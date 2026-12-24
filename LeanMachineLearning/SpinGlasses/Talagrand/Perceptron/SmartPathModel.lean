@@ -490,6 +490,27 @@ theorem hasDerivAt_deriv_mul_exp {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartP
 
 end SmartPathPotential₂
 
+/-- Unpack Talagrand's chapter assumption (2.7) into `SmartPathPotential₂ u D D D` together with
+differentiability of `u''` and the uniform bound `|u'''| ≤ D`. -/
+theorem smartPathPotential_two_of_iteratedDeriv {u : ℝ → ℝ} {D : ℝ}
+    (hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
+    (hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) :
+    SmartPathPotential₂ u D D D ∧
+      Differentiable ℝ (deriv (deriv u)) ∧
+      (∀ x, |deriv (deriv (deriv u)) x| ≤ D) := by
+  have h0 : Differentiable ℝ u := by simpa using hd 0 (by omega)
+  have h1 : Differentiable ℝ (deriv u) := by simpa [iteratedDeriv_one] using hd 1 (by omega)
+  have h2 : Differentiable ℝ (deriv (deriv u)) := by
+    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hd 2 (by omega)
+  have hb0 : ∀ x, |u x| ≤ D := fun x => by simpa using hb 0 (by omega) x
+  have hb1 : ∀ x, |deriv u x| ≤ D := fun x => by
+    simpa [iteratedDeriv_one] using hb 1 (by omega) x
+  have hb2 : ∀ x, |deriv (deriv u) x| ≤ D := fun x => by
+    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hb 2 (by omega) x
+  have hb3 : ∀ x, |deriv (deriv (deriv u)) x| ≤ D := fun x => by
+    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hb 3 le_rfl x
+  exact ⟨⟨⟨h0, hb0, hb1⟩, h1, hb2⟩, h2, hb3⟩
+
 /-- The partial derivatives `V' k` of a function with Fréchet derivative `∑ k, V' k S • dS_k` are
 measurable: `V' k S = fderiv ℝ V S (Pi.single k 1)`. -/
 theorem measurable_partial_of_hasFDerivAt {ι : Type*} [Fintype ι]

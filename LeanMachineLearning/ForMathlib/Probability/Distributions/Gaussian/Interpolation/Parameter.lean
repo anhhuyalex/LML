@@ -23,6 +23,14 @@ parameter `τ(s)` in a normed space `T`, and the derivative acquires the explici
 `𝔼 (∂_τ F)(τ s, Z_s) τ'(s)` besides the covariance-difference term.
 
 * `hasDerivAt_integral_comp_trig_param`.
+
+Its ingredients are stated separately, for any function `G` of exponential growth:
+
+* `abs_comp_cos_mul_add_sin_mul_le`, `abs_neg_sin_mul_add_cos_mul_comp_le`: the growth of `G (Z_s)`
+  and of the velocity `Z_s'` times `G (Z_s)`, uniformly in `s`.
+* `hasDerivAt_comp_cos_mul_add_sin_mul`: the chain rule along the path.
+* `integral_neg_sin_mul_add_cos_mul_comp_eq_sum`: Gaussian integration by parts of `Z_t'` against
+  `G (Z_t)`.
 -/
 
 @[expose] public section
@@ -46,6 +54,41 @@ lemma sum_abs_cos_mul_add_sin_mul_le (s : ℝ) (v : κ ⊕ κ → ℝ) :
           (by rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one s)))
     _ = _ := Finset.sum_add_distrib
 
+/-- The velocity `-sin s a + cos s b` of the rotation is bounded coordinatewise by the `ℓ¹` norm
+of `(a, b)`. -/
+theorem abs_neg_sin_mul_add_cos_mul_le_sum_sum (s : ℝ) (v : κ ⊕ κ → ℝ) (l : κ) :
+    |-Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)| ≤ ∑ p, |v p| := by
+  rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+  exact Real.abs_neg_sin_mul_add_cos_mul_le_sum (fun m => v (Sum.inl m))
+    (fun m => v (Sum.inr m)) s l
+
+/-- **Exponential growth along the rotation.** If `|G y| ≤ C exp (c ‖y‖₁)`, then
+`v = (a, b) ↦ G (cos s a + sin s b)` grows at most like `C exp (|c| ‖v‖₁)`, uniformly in `s`. -/
+theorem abs_comp_cos_mul_add_sin_mul_le {G : (κ → ℝ) → ℝ} {C c : ℝ}
+    (hG : ∀ y, |G y| ≤ C * Real.exp (c * ∑ l, |y l|)) (s : ℝ) (v : κ ⊕ κ → ℝ) :
+    |G fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m)| ≤
+      C * Real.exp (|c| * ∑ p, |v p|) :=
+  (hG _).trans (Real.mul_exp_mul_le_mul_exp_mul le_rfl
+    (by simpa using (abs_nonneg _).trans (hG 0)) (le_abs_self c) (abs_nonneg c)
+    (Finset.sum_nonneg fun _ _ => abs_nonneg _) (sum_abs_cos_mul_add_sin_mul_le s v))
+
+/-- **Exponential growth of the velocity times a function along the rotation.** If
+`|G y| ≤ C exp (c ‖y‖₁)`, then the product of a coordinate of the velocity `-sin s a + cos s b` and
+`G (cos s a + sin s b)` grows at most like `C exp ((|c| + 1) ‖(a, b)‖₁)`, uniformly in `s`. -/
+theorem abs_neg_sin_mul_add_cos_mul_comp_le {G : (κ → ℝ) → ℝ} {C c : ℝ}
+    (hG : ∀ y, |G y| ≤ C * Real.exp (c * ∑ l, |y l|)) (s : ℝ) (l : κ) (v : κ ⊕ κ → ℝ) :
+    |(-Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)) *
+      G fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m)| ≤
+      C * Real.exp ((|c| + 1) * ∑ p, |v p|) := by
+  have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hG 0)
+  rw [abs_mul]
+  calc _ ≤ (∑ p, |v p|) * (C * Real.exp (|c| * ∑ p, |v p|)) :=
+        mul_le_mul (abs_neg_sin_mul_add_cos_mul_le_sum_sum s v l)
+          (abs_comp_cos_mul_add_sin_mul_le hG s v) (abs_nonneg _)
+          (Finset.sum_nonneg fun _ _ => abs_nonneg _)
+    _ = C * ((∑ p, |v p|) * Real.exp (|c| * ∑ p, |v p|)) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left (Real.mul_exp_mul_le_exp_add_one_mul _ _) hC
+
 omit [Fintype κ] in
 /-- Partial derivatives of a function of `(τ, y)` in the `y`-direction are those of the section
 `y ↦ F (c, y)`. -/
@@ -63,6 +106,58 @@ theorem fderiv_section_apply [Finite κ] {F : T × (κ → ℝ) → ℝ} (hF : D
   rfl
 
 variable [DecidableEq κ]
+
+/-- **Chain rule along the rotation with an extra parameter:** the derivative of
+`s ↦ F (τ s, cos s a + sin s b)` is the sum over `l` of the velocity `-sin s a l + cos s b l`
+times `∂_l F`, plus the derivative of `F` in the direction `τ' s` of the parameter. -/
+theorem hasDerivAt_comp_cos_mul_add_sin_mul {F : T × (κ → ℝ) → ℝ} (hF : Differentiable ℝ F)
+    {τ : ℝ → T} {τ' : T} {s : ℝ} (hτ : HasDerivAt τ τ' s) (v : κ ⊕ κ → ℝ) :
+    HasDerivAt
+      (fun s => F (τ s, fun l => Real.cos s * v (Sum.inl l) + Real.sin s * v (Sum.inr l)))
+      ((∑ l, (-Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)) *
+        fderiv ℝ F (τ s, fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m))
+          (0, Pi.single l 1)) +
+        fderiv ℝ F (τ s, fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m))
+          (τ', 0)) s := by
+  have hpath : HasDerivAt (fun s => fun l => Real.cos s * v (Sum.inl l) +
+      Real.sin s * v (Sum.inr l)) (fun l => -Real.sin s * v (Sum.inl l) +
+      Real.cos s * v (Sum.inr l)) s :=
+    hasDerivAt_pi.2 fun l => ((Real.hasDerivAt_cos s).mul_const _).add
+      ((Real.hasDerivAt_sin s).mul_const _)
+  refine ((hF _).hasFDerivAt.comp_hasDerivAt s (hτ.prodMk hpath)).congr_deriv ?_
+  have hsplit : ((τ', fun l => -Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)) :
+      T × (κ → ℝ)) = (τ', 0) + (0, fun l => -Real.sin s * v (Sum.inl l) +
+        Real.cos s * v (Sum.inr l)) := by
+    ext <;> simp
+  rw [hsplit, map_add, ← fderiv_section_apply hF,
+    apply_eq_sum_smul_apply_pi_single (fderiv ℝ (fun y => F (τ s, y)) _)]
+  simp only [fderiv_section_apply hF, smul_eq_mul]
+  ring
+
+/-- **Gaussian integration by parts along the trigonometric path.** For centered jointly Gaussian
+vectors `X`, `Y` with `𝔼 X Y = 0`, the velocity `-sin t X + cos t Y` of the path
+`Z_t = cos t X + sin t Y` satisfies
+`𝔼 (-sin t X_l + cos t Y_l) G (Z_t) = sin t cos t ∑_k (𝔼 Y_l Y_k - 𝔼 X_l X_k) 𝔼 ∂_k G (Z_t)`. -/
+theorem integral_neg_sin_mul_add_cos_mul_comp_eq_sum
+    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ l, ∫ ω, Y l ω ∂P = 0)
+    (h0 : ∀ l k, ∫ ω, X l ω * Y k ω ∂P = 0) {G : (κ → ℝ) → ℝ} (hG : Differentiable ℝ G)
+    {C c : ℝ} (hG0 : ∀ y, |G y| ≤ C * Real.exp (c * ∑ l, |y l|)) {D d : κ → ℝ}
+    (hG1 : ∀ k y, |fderiv ℝ G y (Pi.single k 1)| ≤ D k * Real.exp (d k * ∑ l, |y l|))
+    (t : ℝ) (l : κ) :
+    ∫ ω, (-Real.sin t * X l ω + Real.cos t * Y l ω) *
+        G (fun m => Real.cos t * X m ω + Real.sin t * Y m ω) ∂P =
+      Real.sin t * Real.cos t * ∑ k, ((∫ ω, Y l ω * Y k ω ∂P) - ∫ ω, X l ω * X k ω ∂P) *
+        ∫ ω, fderiv ℝ G (fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (Pi.single k 1) ∂P := by
+  rw [integral_mul_comp_eq_sum_integral_mul_of_sum
+    (W := fun a ω => -Real.sin t * X a ω + Real.cos t * Y a ω)
+    (X := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω)
+    (hasGaussianLaw_sumElim_lincomb hXY _ _ _ _) (i := l)
+    (integral_lincomb_eq_zero hX hY (fun l => (hXY.eval (Sum.inl l)).integrable)
+      (fun l => (hXY.eval (Sum.inr l)).integrable) _ _ l) hG hG0 hG1, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two) h0]
+  ring
 
 /-- **Derivative of a Gaussian functional along the trigonometric path with an extra parameter.**
 For independent centered Gaussian vectors `X`, `Y` and a `C²` functional `F (τ, y)` with
@@ -90,156 +185,49 @@ theorem hasDerivAt_integral_comp_trig_param
         ∫ ω, fderiv ℝ F (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω)
           (τ' t, 0) ∂P) t := by
   have hFd : Differentiable ℝ F := hF.differentiable (by norm_num)
-  have hFc : Continuous F := hFd.continuous
-  have hFt2 : ContDiff ℝ 2 (fun y => F (τ t, y)) := hF.comp (contDiff_const.prodMk contDiff_id)
-  have hFl : ∀ l, Differentiable ℝ
-      (fun y => fderiv ℝ (fun y => F (τ t, y)) y (Pi.single l 1)) := fun l => by
-    have h1 : ContDiff ℝ 1 (fderiv ℝ (fun y => F (τ t, y))) := hFt2.fderiv_right (by norm_num)
-    exact (h1.clm_apply contDiff_const).differentiable one_ne_zero
   have hsec : ∀ c y w, fderiv ℝ (fun y => F (c, y)) y w = fderiv ℝ F (c, y) (0, w) :=
     fun c y w => fderiv_section_apply hFd c y w
-  have hXi : ∀ l, Integrable (X l) P := fun l => (hXY.eval (Sum.inl l)).integrable
-  have hYi : ∀ l, Integrable (Y l) P := fun l => (hXY.eval (Sum.inr l)).integrable
   have hD0 : ∀ l, 0 ≤ D l := fun l => by simpa using (abs_nonneg _).trans (hF1 (τ 0) l 0)
-  have hC₀ : 0 ≤ C₀ := by simpa using (abs_nonneg _).trans (hF0 (τ 0) 0)
   have hCτ : 0 ≤ Cτ := by simpa using (abs_nonneg _).trans (hFτ 0 0)
-  -- the exponential bound on the integrand of the `y`-derivative
-  have hbd : ∀ (s : ℝ) (l : κ) (v : κ ⊕ κ → ℝ),
-      |(-Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)) *
-        fderiv ℝ F (τ s, fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m))
-          (0, Pi.single l 1)| ≤ D l * Real.exp ((|c₁| + 1) * ∑ p, |v p|) := fun s l v => by
-    have hS : (0 : ℝ) ≤ ∑ p, |v p| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-    have hlr : |v (Sum.inl l)| + |v (Sum.inr l)| ≤ ∑ p, |v p| := by
-      rw [Fintype.sum_sum_type]
-      exact add_le_add (Finset.single_le_sum (f := fun m => |v (Sum.inl m)|)
-        (fun _ _ => abs_nonneg _) (Finset.mem_univ l)) (Finset.single_le_sum
-        (f := fun m => |v (Sum.inr m)|) (fun _ _ => abs_nonneg _) (Finset.mem_univ l))
-    have hZ := sum_abs_cos_mul_add_sin_mul_le s v
-    have hexp : Real.exp (c₁ * ∑ m, |Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m)|) ≤
-        Real.exp (|c₁| * ∑ p, |v p|) := Real.exp_le_exp.2 ((mul_le_mul_of_nonneg_right
-          (le_abs_self c₁) (Finset.sum_nonneg fun _ _ => abs_nonneg _)).trans
-          (mul_le_mul_of_nonneg_left hZ (abs_nonneg _)))
-    rw [abs_mul]
-    calc _ ≤ (∑ p, |v p|) * (D l * Real.exp (|c₁| * ∑ p, |v p|)) :=
-          mul_le_mul ((TauCeti.abs_neg_sin_mul_add_cos_mul_le s _ _).trans hlr)
-            ((hF1 _ l _).trans (mul_le_mul_of_nonneg_left hexp (hD0 l))) (abs_nonneg _) hS
-      _ = D l * ((∑ p, |v p|) * Real.exp (|c₁| * ∑ p, |v p|)) := by ring
-      _ ≤ D l * (Real.exp (∑ p, |v p|) * Real.exp (|c₁| * ∑ p, |v p|)) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
-            (by linarith [Real.add_one_le_exp (∑ p, |v p|)]) (Real.exp_pos _).le) (hD0 l)
-      _ = D l * Real.exp ((|c₁| + 1) * ∑ p, |v p|) := by
-          rw [← Real.exp_add]; congr 2; ring
-  have hbτ : ∀ (s : ℝ) (v : κ ⊕ κ → ℝ),
-      |fderiv ℝ F (τ s, fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m))
-        (τ' s, 0)| ≤ Cτ * Real.exp (|cτ| * ∑ p, |v p|) := fun s v =>
-    (hFτ s _).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
-      ((mul_le_mul_of_nonneg_right (le_abs_self cτ)
-        (Finset.sum_nonneg fun _ _ => abs_nonneg _)).trans
-        (mul_le_mul_of_nonneg_left (sum_abs_cos_mul_add_sin_mul_le s v) (abs_nonneg _)))) hCτ)
-  have hFcont : Continuous (fderiv ℝ F) := hF.continuous_fderiv (by norm_num)
-  have hder := hasDerivAt_integral_comp_of_exp_growth (X := Sum.elim X Y) hXY
-    (G := fun s v => F (τ s, fun l => Real.cos s * v (Sum.inl l) + Real.sin s * v (Sum.inr l)))
-    (G' := fun s v => (∑ l, (-Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)) *
-      fderiv ℝ F (τ s, fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m))
-        (0, Pi.single l 1)) +
-      fderiv ℝ F (τ s, fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m))
-        (τ' s, 0)) t
-    (fun s => (hFc.comp (by have := (hτ s).continuousAt; fun_prop)).measurable)
-    (Continuous.measurable (by
-      have hpt : Continuous fun v : κ ⊕ κ → ℝ => ((τ t, fun m => Real.cos t * v (Sum.inl m) +
-          Real.sin t * v (Sum.inr m)) : T × (κ → ℝ)) := continuous_const.prodMk (by fun_prop)
-      exact (continuous_finsetSum _ fun l _ => (by fun_prop : Continuous _).mul
-        ((hFcont.comp hpt).clm_apply continuous_const)).add
-        ((hFcont.comp hpt).clm_apply continuous_const)))
-    (fun s v => by
-      have hpath : HasDerivAt (fun s => fun l => Real.cos s * v (Sum.inl l) +
-          Real.sin s * v (Sum.inr l)) (fun l => -Real.sin s * v (Sum.inl l) +
-          Real.cos s * v (Sum.inr l)) s :=
-        hasDerivAt_pi.2 fun l => ((Real.hasDerivAt_cos s).mul_const _).add
-          ((Real.hasDerivAt_sin s).mul_const _)
-      have hp := (hτ s).prodMk hpath
-      refine ((hFd _).hasFDerivAt.comp_hasDerivAt s hp).congr_deriv ?_
-      have hsplit : ((τ' s, fun l => -Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)) :
-          T × (κ → ℝ)) = (τ' s, 0) + (0, fun l => -Real.sin s * v (Sum.inl l) +
-            Real.cos s * v (Sum.inr l)) := by
-        ext <;> simp
-      rw [hsplit, map_add, ← hsec]
-      rw [apply_eq_sum_smul_apply_pi_single (fderiv ℝ (fun y => F (τ s, y)) _)]
-      simp only [hsec, smul_eq_mul]
-      ring)
-    (C := (∑ l, D l) + Cτ) (c := |c₁| + 1 + |cτ|) (fun s v => by
-      have hS : (0 : ℝ) ≤ ∑ p, |v p| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-      have hA : |∑ l, (-Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)) *
-          fderiv ℝ F (τ s, fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m))
-            (0, Pi.single l 1)| ≤ (∑ l, D l) * Real.exp ((|c₁| + 1 + |cτ|) * ∑ p, |v p|) := by
-        refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        rw [Finset.sum_mul]
-        refine Finset.sum_le_sum fun l _ => (hbd s l v).trans ?_
-        exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right
-          (show |c₁| + 1 ≤ |c₁| + 1 + |cτ| by linarith [abs_nonneg cτ]) hS)) (hD0 l)
-      have hB := (hbτ s v).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
-        (mul_le_mul_of_nonneg_right
-          (show |cτ| ≤ |c₁| + 1 + |cτ| by linarith [abs_nonneg c₁]) hS)) hCτ)
-      calc _ ≤ _ := abs_add_le _ _
-        _ ≤ _ := add_le_add hA hB
-        _ = _ := by ring)
-    (C₀ := C₀) (c₀ := |c₀|) (fun v => by
-      refine (hF0 _ _).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hC₀)
-      exact (mul_le_mul_of_nonneg_right (le_abs_self c₀)
-        (Finset.sum_nonneg fun _ _ => abs_nonneg _)).trans
-          (mul_le_mul_of_nonneg_left (sum_abs_cos_mul_add_sin_mul_le t v) (abs_nonneg _)))
-  refine hder.congr_deriv ?_
-  -- Gaussian integration by parts for the `y`-derivative part
-  have hlin := hasGaussianLaw_sumElim_lincomb hXY (-Real.sin t) (Real.cos t) (Real.cos t)
-    (Real.sin t)
-  have hWmean : ∀ l, ∫ ω, (-Real.sin t * X l ω + Real.cos t * Y l ω) ∂P = 0 :=
-    integral_lincomb_eq_zero hX hY hXi hYi _ _
-  have hstein : ∀ l, ∫ ω, (-Real.sin t * X l ω + Real.cos t * Y l ω) *
-      fderiv ℝ F (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (0, Pi.single l 1) ∂P =
-      Real.sin t * Real.cos t * ∑ k, ((∫ ω, Y l ω * Y k ω ∂P) - ∫ ω, X l ω * X k ω ∂P) *
-        ∫ ω, fderiv ℝ (fun y => fderiv ℝ (fun y => F (τ t, y)) y (Pi.single l 1))
-          (fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (Pi.single k 1) ∂P := fun l => by
-    have h := integral_mul_comp_eq_sum_integral_mul_of_sum
-      (W := fun a ω => -Real.sin t * X a ω + Real.cos t * Y a ω)
-      (X := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω) hlin (i := l) (hWmean l)
-      (F := fun y => fderiv ℝ (fun y => F (τ t, y)) y (Pi.single l 1)) (hFl l) (C := D l)
-      (c := c₁) (fun y => by rw [hsec]; exact hF1 _ l y) (D := fun k => D2 k l) (d := fun _ => c₂)
-      (fun k y => hF2 k l y)
-    have e : ∀ ω, fderiv ℝ F (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω)
-        (0, Pi.single l 1) = fderiv ℝ (fun y => F (τ t, y))
-          (fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (Pi.single l 1) :=
-      fun ω => (hsec _ _ _).symm
-    simp_rw [e]
-    rw [h, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two)
-        h0 (-Real.sin t) (Real.cos t) (Real.cos t)
-      (Real.sin t) l k]
-    ring
-  have hpt : Continuous fun v : κ ⊕ κ → ℝ => ((τ t, fun m => Real.cos t * v (Sum.inl m) +
-      Real.sin t * v (Sum.inr m)) : T × (κ → ℝ)) := continuous_const.prodMk (by fun_prop)
+  -- the bounds on the two parts of the derivative of the integrand
+  have hby := fun s l v => abs_neg_sin_mul_add_cos_mul_comp_le (hF1 (τ s) l) s l v
+  have hbτ := fun s v => abs_comp_cos_mul_add_sin_mul_le (hFτ s) s v
+  have hmeas (w : T × (κ → ℝ)) : Continuous fun v : κ ⊕ κ → ℝ =>
+      fderiv ℝ F (τ t, fun m => Real.cos t * v (Sum.inl m) + Real.sin t * v (Sum.inr m)) w :=
+    ((hF.continuous_fderiv (by norm_num)).comp (continuous_const.prodMk (by fun_prop))).clm_apply
+      continuous_const
+  refine (hasDerivAt_integral_comp_of_exp_growth (X := Sum.elim X Y) hXY t
+    (fun s => (hFd.continuous.comp (by fun_prop)).measurable)
+    ((continuous_finsetSum _ fun l _ => (by fun_prop : Continuous _).mul (hmeas _)).add
+      (hmeas _)).measurable (fun s v => hasDerivAt_comp_cos_mul_add_sin_mul hFd (hτ s) v)
+    (C := (∑ l, D l) + Cτ) (c := |c₁| + 1 + |cτ|) (fun s v => ?_)
+    (abs_comp_cos_mul_add_sin_mul_le (hF0 (τ t)) t)).congr_deriv ?_
+  · have hS : (0 : ℝ) ≤ ∑ p, |v p| := Finset.sum_nonneg fun _ _ => abs_nonneg _
+    rw [add_mul, Finset.sum_mul]
+    refine (abs_add_le _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans
+      (Finset.sum_le_sum fun l _ => (hby s l v).trans ?_)) ((hbτ s v).trans ?_))
+    · exact Real.mul_exp_mul_le_mul_exp_mul le_rfl (hD0 l) (by linarith [abs_nonneg cτ])
+        (by positivity) hS le_rfl
+    · exact Real.mul_exp_mul_le_mul_exp_mul le_rfl hCτ (by linarith [abs_nonneg c₁])
+        (by positivity) hS le_rfl
   have hint : ∀ l, Integrable (fun ω => (-Real.sin t * X l ω + Real.cos t * Y l ω) *
       fderiv ℝ F (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (0, Pi.single l 1)) P :=
     fun l => integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY
-      (F := fun v => (-Real.sin t * v (Sum.inl l) + Real.cos t * v (Sum.inr l)) *
-        fderiv ℝ F (τ t, fun m => Real.cos t * v (Sum.inl m) + Real.sin t * v (Sum.inr m))
-          (0, Pi.single l 1))
-      (Continuous.measurable ((by fun_prop : Continuous _).mul
-        ((hFcont.comp hpt).clm_apply continuous_const)))
-      (C := D l) (c := |c₁| + 1) (fun v => hbd t l v)
+      ((by fun_prop : Continuous _).mul (hmeas _)).measurable (hby t l)
   have hintτ : Integrable (fun ω => fderiv ℝ F
       (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (τ' t, 0)) P :=
-    integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY
-      (F := fun v => fderiv ℝ F (τ t, fun m => Real.cos t * v (Sum.inl m) +
-        Real.sin t * v (Sum.inr m)) (τ' t, 0))
-      (Continuous.measurable ((hFcont.comp hpt).clm_apply continuous_const))
-      (C := Cτ) (c := |cτ|) (fun v => by simpa using hbτ t v)
-  change ∫ ω, ((∑ l, (-Real.sin t * X l ω + Real.cos t * Y l ω) *
-      fderiv ℝ F (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (0, Pi.single l 1)) +
-      fderiv ℝ F (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (τ' t, 0)) ∂P = _
+    integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY (hmeas _).measurable (hbτ t)
+  simp only [Sum.elim_inl, Sum.elim_inr]
   rw [integral_add (integrable_finsetSum _ fun l _ => hint l) hintτ,
-    integral_finsetSum _ fun l _ => hint l]
-  simp_rw [hstein]
-  rw [Finset.mul_sum]
+    integral_finsetSum _ fun l _ => hint l, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun l _ => ?_
+  -- Gaussian integration by parts for the `y`-derivative part
+  have hFl : Differentiable ℝ (fun y => fderiv ℝ (fun y => F (τ t, y)) y (Pi.single l 1)) :=
+    (((hF.comp (contDiff_const.prodMk contDiff_id)).fderiv_right (by norm_num)).clm_apply
+      contDiff_const).differentiable one_ne_zero
+  have h := integral_neg_sin_mul_add_cos_mul_comp_eq_sum hXY hX hY h0 hFl
+    (fun y => by rw [hsec]; exact hF1 _ l y) (fun k y => hF2 k l y) t l
+  simpa only [hsec] using h
 
 end ProbabilityTheory

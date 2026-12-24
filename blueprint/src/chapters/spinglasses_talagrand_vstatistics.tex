@@ -462,6 +462,7 @@ derivative of its Boltzmann weight is $E'$ times the weight.
   \lean{SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq,
         SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_gaussianRows,
         MeasureTheory.fieldCrossTerm_zero_partials_eq_two_mul_replicaPairAverage,
+        MeasureTheory.sum_integral_fieldCrossTerm_zero_partials_eq,
         SpinGlasses.replicaFieldObservable_of_spin,
         SpinGlasses.smartPathField_eq_dotProduct}
   \leanok
@@ -620,6 +621,8 @@ $\mathrm{Cross}(\Gamma)$.
         SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field_eq,
         SpinGlasses.integral_fieldFirstDeriv_cavityBg_eq,
         SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field,
+        MeasureTheory.hasDerivAt_integral_integral_pi_tilted_comp_field,
+        MeasureTheory.integral_sum_mul_add_replicaDiff_sum,
         ProbabilityTheory.integral_fieldFirstDeriv_comp_field_eq_integral_fieldCrossTerm,
         SpinGlasses.ReplicaFieldObservable, SpinGlasses.ReplicaFieldObservable.hasDerivAt_line,
         SpinGlasses.replicaFieldObservable_of_coords,
@@ -653,11 +656,13 @@ $\varphi=0$, $\rho=\mathrm{count}$ is the statement above.
 \end{lemma}
 \begin{proof}
   \leanok
-Differentiate under the integral, now with an observable that moves with $s$. The Gaussian envelope of
+Differentiate under the integral, now with an observable that moves with $s$
+(\texttt{hasDerivAt\_integral\_integral\_pi\_tilted\_comp\_field}, for any path of fields whose speed is
+dominated by a product of a disorder factor and a one-replica factor). The Gaussian envelope of
 the speed $d\tilde S_k/ds$ (a sum over $k\in J$, the fields off $J$ do not move) is integrable against
 $e^{2n\sqrt{1-t}|y|}$. The derivative is
-$\mathrm E\,\mathcal D_h$ with $h=\sum_{k\in J}d\tilde S_k/ds$, and the sum splits over $k\in J$. For each
-$k$, apply Lemma~\ref{lem:sg-tal:vstat-field-ibp}:
+$\mathrm E\,\mathcal D_h$ with $h=\sum_{k\in J}d\tilde S_k/ds$, and the sum splits over $k\in J$
+(\texttt{integral\_sum\_mul\_add\_replicaDiff\_sum}). For each $k$, apply Lemma~\ref{lem:sg-tal:vstat-field-ibp}:
 \begin{itemize}
   \item quenched coordinates $g_{k,j}$ with $b=\cos s\,c_j$, $\beta=-\sin s\,c_j$;
   \item quenched coordinate $z_k$ with $b=\sin s\sqrt q$, $\beta=\cos s\sqrt q$;
@@ -998,7 +1003,13 @@ with the comparison of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path} in place 
 \end{proof}
 
 \begin{lemma}[The first interpolation, (5.54)--(5.58), extended deleted system]\label{lem:sg-tal:vstat-field-first-interpolation}
-\lean{SpinGlasses.exists_replicaFieldObservable_mul_sum_pair, SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_zero_eq, SpinGlasses.cavityFieldVecBg_of_cos_sin_eq, SpinGlasses.cavityFieldEnergyBg_of_cos_sin_eq, SpinGlasses.cavityFieldEnergyBg_self, SpinGlasses.exists_abs_sub_cavity_endpoint_le, MeasureTheory.integral_pi_unique, Real.sqrt_mul_sqrt_add_le_exp_six, Real.exists_angle_le_pi_div_two_of_cos_sin_eq, Real.norm_sub_le_of_norm_deriv_le_bracket}
+\lean{SpinGlasses.exists_replicaFieldObservable_mul_sum_pair, SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_zero_eq, SpinGlasses.cavityFieldVecBg_of_cos_sin_eq, SpinGlasses.cavityFieldEnergyBg_of_cos_sin_eq, SpinGlasses.cavityFieldEnergyBg_self, SpinGlasses.exists_abs_sub_cavity_endpoint_le,
+      SpinGlasses.abs_pairFieldSum_sub_le_of_eqOn_erase,
+      SpinGlasses.integral_integral_nuBg_singleton_le_exp_mul,
+      SpinGlasses.empiricalField_erase_cavityFieldVecBg_singleton,
+      SpinGlasses.hasDerivAt_and_abs_deriv_cavityBg_singleton_le,
+      SpinGlasses.integral_integral_cavityBg_singleton_moments_le,
+      MeasureTheory.integral_pi_unique, Real.sqrt_mul_sqrt_add_le_exp_six, Real.exists_angle_le_pi_div_two_of_cos_sin_eq, Real.norm_sub_le_of_norm_deriv_le_bracket}
 \leanok
 \uses{lem:sg-tal:vstat-cavity-derivative-field-bound,lem:sg-tal:vstat-field-deleted,
       lem:sg-tal:vstat-interp-cavity-path}
@@ -1039,11 +1050,15 @@ gives the claim with $24e^6\cdot2\pi$. For $\varphi=0$ and $\rho$ the counting m
       SpinGlasses.cavityFieldVecBg_glue_of_mem,
       SpinGlasses.cavityFieldEnergyBg_pairFieldSum_glue,
       SpinGlasses.exists_abs_cavity_endpoint_le,
+      SpinGlasses.integral_integral_cavityBg_pi_div_two_eq,
+      SpinGlasses.integral_integral_pi_tilted_sub_eq_zero_of_fixedPoint,
       SpinGlasses.integral_integral_sub_tiltedFieldOperator_eq_zero,
       MeasureTheory.integral_integral_tilted_prod_mul_eq_zero,
       MeasureTheory.integral_integral_tilted_prod_sq_mul_le,
       MeasureTheory.integral_integral_tilted_prod_sub_sq_le,
       MeasureTheory.abs_integral_integral_tilted_prod_mul_le,
+      MeasureTheory.abs_integral_integral_tilted_prod_mul_le_of_le_one,
+      MeasureTheory.integral_integral_tilted_comp_glue_of_energy,
       MeasureTheory.integral_tilted_comp_of_map_eq,
       MeasureTheory.integral_integral_tilted_comp_of_map_eq}
 \leanok
@@ -1065,11 +1080,13 @@ by $\gamma(\theta)$ by the fixed point equation, which makes the average of $(\a
 $\psi_*(0)=0$). Comparing the actual tilt with the decoupled one along the linear path
 $s\,B(\theta)+(1-s)\gamma(\theta)$, a weighted comparison of tilts (Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation})
 and the Cauchy--Schwarz inequality bound the difference by $e^{2\alpha D}(\ell H^2\,\mathbb E\langle A_*^2\rangle+\ell^{-1}S_b)/2$
-for every $\ell>0$, where $H$ bounds the first factor; choosing $\ell$ gives the claim. No integration by parts is needed.
+for every $\ell>0$, where $H=2\alpha D$ bounds the first factor; for $\alpha D>0$ the choice $\ell=1/(\alpha D)$ gives the claim, and for $\alpha D=0$ the first factor vanishes. No integration by parts is needed.
 \end{proof}
 
 \begin{theorem}[Theorem~5.4.3, (5.50), extended deleted system: background angle $\varphi$ and spin law $\rho$]\label{thm:sg-tal:vstat-functional-equation-bg}
 \lean{SpinGlasses.exists_integral_integral_sq_empiricalFieldBg_le,
+      SpinGlasses.exists_sq_empiricalFieldBg_le_sqrt_add_mul,
+      SpinGlasses.le_sqrt_add_mul_of_cavity_steps,
       iSup_le_div_of_le_add_mul_add_mul_iSup,
       ciSup_le_of_le_sqrt_add_mul_ciSup}
 \leanok
@@ -1099,7 +1116,8 @@ Lemma~\ref{lem:sg-tal:vstat-field-first-interpolation} replaces this by the endp
 $C_b\alpha D(\sqrt{\mathbb E\langle A_*^2\rangle}\sqrt r+2c\alpha D)$, and Lemma~\ref{lem:sg-tal:vstat-field-endpoint}
 bounds the endpoint by $C_d\alpha D(\mathbb E\langle A_*^2\rangle_*+S_b)$, with $S_b=2(\sup a+5Dc)$.
 Lemma~\ref{lem:sg-tal:vstat-field-deleted} turns $\mathbb E\langle A_*^2\rangle$ into $a+O(c)$ and $\mathbb E\langle A_*^2\rangle_*$ into $2(a+5Dc)$.
-Altogether $a(y)\le\kappa+C_2p\sqrt{a(y)+\kappa}\sqrt r+C_3p(a(y)+\sup a+\kappa)$ with $p=\alpha D$ and $\kappa=O(c)$.
+Altogether $a(y)\le\kappa+C_2p\sqrt{a(y)+\kappa}\sqrt r+C_3p(a(y)+\sup a+\kappa)$ with $p=\alpha D$ and $\kappa=O(c)$
+(\texttt{exists\_sq\_empiricalFieldBg\_le\_sqrt\_add\_mul}).
 For $c_0$ large, $16C_3p\le1$ and the absorption lemma (taking the supremum over $y$ and using
 $\sup a\le(2\alpha D)^2<\infty$) gives $\sup a\le2\kappa+3(C_2p)^2r$, which is the claim.
 \end{proof}
@@ -1852,7 +1870,10 @@ with the empirical field $A(\theta''_j)$ of the removed constraint expressed thr
 
 \begin{theorem}[Proposition~5.5.1 for the extended cavity, (5.76) with (5.69), (5.70)]\label{thm:sg-tal:vstat-prop-551-bg}
 \lean{SpinGlasses.two_mul_natCast_mul_le_pow_four,
+      SpinGlasses.sqrt_le_of_speed_sq_bound,
       SpinGlasses.abs_le_of_segment_speed_bound,
+      SpinGlasses.abs_integral_integral_nuBg_sub_le_of_segment,
+      SpinGlasses.density_mul_le_one_of_max_mul_le_one,
       SpinGlasses.exists_abs_integral_cavityBg_interp_sub_le}
 \leanok
 \uses{lem:sg-tal:vstat-interp-zero-bg,lem:sg-tal:vstat-segment,thm:sg-tal:vstat-functional-equation-bg,
@@ -1868,7 +1889,7 @@ where $\nu$ is the smart-path average at time $t$ of the effective energy $\math
 \end{theorem}
 \begin{proof}
 \leanok
-The segment bound (Lemma~\ref{lem:sg-tal:vstat-segment}) applied to $E_s=(1-s)E_0+sE_1$ with $|E_1-E_0|\le\delta\le6$ gives $|\nu^{(1)}(\Phi)-\nu^{(0)}(\Phi)|\le2e^{2n\delta}\nu^{(0)}(\Phi^2)^{1/2}\nu^{(0)}(G^2)^{1/2}$; Lemma~\ref{lem:sg-tal:vstat-interp-zero-bg}(b) identifies the average of $\Phi^2\le f^2$ with $\nu(f^2)$, and (d) bounds
+The segment bound (Lemma~\ref{lem:sg-tal:vstat-segment}) applied to $E_s=(1-s)E_0+sE_1$ with $|E_1-E_0|\le\delta\le6$ gives $|\nu^{(1)}(\Phi)-\nu^{(0)}(\Phi)|\le e^{2n\delta}\nu^{(0)}(\Phi^2)^{1/2}\nu^{(0)}(G^2)^{1/2}$; Lemma~\ref{lem:sg-tal:vstat-interp-zero-bg}(b) identifies the average of $\Phi^2\le f^2$ with $\nu(f^2)$, and (d) bounds
 $\nu^{(0)}(G^2)$ with $S_b=L_1(\alpha D)^2Q+K_1/(N+1)$, $Q=\nu((R_{1,2}-q)^2)$, the right side of Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg}, valid for every $y$. The arithmetic ($\sqrt{x+y}\le\sqrt x+\sqrt y$; the factor $2ne^{12n}$ absorbed into $L^n$ by \texttt{two\_mul\_natCast\_mul\_le\_pow\_four}) is \texttt{abs\_le\_of\_segment\_speed\_bound}.
 \end{proof}
 
@@ -2292,7 +2313,10 @@ Compare the weighted averages with the weights $e^{\sum_i\delta(\sigma_i)}$ and 
 \end{proof}
 
 \begin{theorem}[(5.101): the derivative of $p^*$ in $q$]\label{thm:sg-tal:vstat-pstar-q-derivative}
-\lean{SpinGlasses.hasDerivAt_pStar_q}
+\lean{SpinGlasses.hasDerivAt_pStar_q,
+      SpinGlasses.hasDerivAt_integral_log_integral_exp_field_q,
+      SpinGlasses.hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half,
+      ProbabilityTheory.hasDerivAt_integral_log_integral_exp_of_gaussianCoord}
 \leanok
 \talsource{Proof of Proposition~5.5.6, (5.101)}
 For a bounded two-body potential $u$ with the regularity of \texttt{PairPotential}, the function $q\mapsto p^*_{N,M}(q)$ is differentiable and
@@ -2303,7 +2327,7 @@ where the two replicas $\theta^1,\theta^2$ share the quenched Gaussians $z$ and 
 \end{theorem}
 \begin{proof}
 \leanok
-Differentiate $\mathbb E\log\mathbb E_\xi e^{V(\sqrt q z+\sqrt{1-q}\xi)}$ under the integral sign. The derivative of the field in $q$ has a $z$-part $(2\sqrt q)^{-1}z_k$ and a $\xi$-part $-(2\sqrt{1-q})^{-1}\xi_k$; Gaussian integration by parts in $z_k$ and in $\xi_k$ turns the two terms into the second-moment expressions above. Corrected reading of the book: (5.101) has two replicas that share $z$.
+Differentiate $\mathbb E\log\mathbb E_\xi e^{V(\sqrt q z+\sqrt{1-q}\xi)}$ under the integral sign. The derivative of the field in $q$ has a $z$-part $(2\sqrt q)^{-1}z_k$ and a $\xi$-part $-(2\sqrt{1-q})^{-1}\xi_k$. The differentiation and the Gaussian integration by parts in $z_k$ are the general derivative of $\mathbb E\log\int e^{H}$ along a path that changes the variance of Gaussian coordinates (\texttt{hasDerivAt\_integral\_log\_integral\_exp\_of\_gaussianCoord}). Integration by parts in $\xi_k$ under the tilted measure then cancels the one-replica terms $\langle\partial_k^2V+(\partial_kV)^2\rangle$ and leaves the pair product above. Corrected reading of the book: (5.101) has two replicas that share $z$.
 \end{proof}
 
 \begin{remark}[Comparison with the book: (5.101)]\label{rem:sg-tal:vstat-comparison-5101}
@@ -2708,8 +2732,8 @@ Theorem~\ref{thm:sg-tal:vstat-interp-derivative}. Everything stated here is prov
 \begin{lemma}[The effective field energy and the marginalization theorem]\label{lem:sg-tal:vstat-effective-field-energy}
 \lean{SpinGlasses.effectiveFieldEnergy, SpinGlasses.effectiveFieldPartial,
       SpinGlasses.measurable_affineField, SpinGlasses.measurable_affineField_right,
-      SpinGlasses.affineField_update, SpinGlasses.norm_sum_smul_proj_le,
-      SpinGlasses.hasDerivAt_affineField_update, SpinGlasses.integrable_exp_affineField,
+      hasDerivAt_comp_mul_update_add, SpinGlasses.norm_sum_smul_proj_le,
+      SpinGlasses.integrable_exp_affineField,
       SpinGlasses.isProbabilityMeasure_tilted_affineField, SpinGlasses.abs_effectiveFieldEnergy_le,
       SpinGlasses.hasFDerivAt_effectiveFieldEnergy, SpinGlasses.hasDerivAt_effectiveFieldPartial,
       SpinGlasses.abs_effectiveFieldPartial_le, SpinGlasses.integral_pi_tilted_add_effectiveFieldEnergy,

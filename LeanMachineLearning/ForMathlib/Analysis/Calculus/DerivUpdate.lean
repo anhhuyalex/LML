@@ -22,6 +22,7 @@ For a function `W` of a vector `S : K → ℝ` with a partial derivative `W'` in
 move one field at a time along such paths. `hasDerivAt_comp_of_eq_update` is the form for a
 path `F τ = update S₀ k (A + b τ)` given by a pointwise identity; it is how the interpolated
 fields of Talagrand's Chapter 5 move along the Gaussian coordinates of the disorder.
+`hasDerivAt_comp_mul_update_add` is its case of a field `c j * S j + Θ j`, when `S k` moves.
 `hasDerivAt_comp_add_mul_ite` is the derivative of one entry `L (y a)` when one coordinate of `y`
 moves. `hasDerivAt_dotProduct_update` is the case of a linear form `v ⬝ᵥ x`.
 -/
@@ -49,6 +50,20 @@ theorem hasDerivAt_comp_of_eq_update {K : Type*} [DecidableEq K] {W W' : (K → 
     HasDerivAt (fun τ => W (F τ)) (b * W' (F r)) r := by
   simp only [hF]
   exact hasDerivAt_comp_update_const_add_mul hW S₀ A b r
+
+/-- **Chain rule along a coordinate line in an affine field.** If `W` has the partial derivative
+`W'` in the coordinate `k`, and the field is `c j * S j + Θ j`, then `W` of the field has the
+derivative `c k * W'` when the coordinate `k` of `S` moves. -/
+theorem hasDerivAt_comp_mul_update_add {K : Type*} [DecidableEq K] {W W' : (K → ℝ) → ℝ} {k : K}
+    (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (c S Θ : K → ℝ)
+    (r : ℝ) :
+    HasDerivAt (fun τ => W fun j => c j * update S k τ j + Θ j)
+      (c k * W' fun j => c j * update S k r j + Θ j) r := by
+  refine hasDerivAt_comp_of_eq_update hW (S₀ := fun j => c j * S j + Θ j) (A := Θ k)
+    (fun τ => funext fun j => ?_) r
+  obtain rfl | hj := eq_or_ne j k
+  · simp [add_comm]
+  · simp [update_of_ne hj]
 
 /-- If the coordinate `c` of a vector `y` moves with unit speed, then `L (y a)` has the derivative
 `L'` for `a = c`, and `0` for the other coordinates. -/

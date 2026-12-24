@@ -42,7 +42,7 @@ The audits read the commits of 23 December (up to `f328888e`) in waves. So far t
 - [ ] **Sharper statements.** State both halves 0 ≤ φ_RS − φ_N ≤ C/N of Kusuoka–Nakajima (1.11) in one theorem. State the Lipschitz bound for the gradient in Fu–Sohn’s Proposition 7.1.
 - [ ] **One place for notation and hypotheses.** `ℝ^n` is declared again in 45 files. The three hypotheses on the Hopfield patterns are repeated 123 times in 39 files; try one structure on one file first, before step 14.
 - [ ] **Long proofs and files.** Thirteen proofs over 50 lines in new files, `let` in 26 statements, and three files over 1,000 lines. Older files have about 430 more proofs over 50 lines. The longest are in `ReplicaSymmetricIncrement.lean`: eleven proofs, up to 472 lines.
-- [ ] **`Optimization/`.** Correct the false statements in Depth and Approximation, and remove fifteen exact duplicates.
+- [ ] **`Optimization/`.** Remove fifteen exact duplicates. *The false statements in `Depth/` and `Approximation/` are corrected (24 December); `Depth/` has no sorries.*
 - [ ] **Second reader** for random activations and for the theorems of the evening of 23 December.
 
 ### 1. Best return: days to a few weeks
@@ -129,7 +129,7 @@ As of commit `f328888e` (23 December 2026, 22:03 Vancouver time), the spin-glass
 - Krzakala–Zdeborová ch. 1–18, in their rigorous parts (315 of 317 statements); heuristic steps are remarked, not formalized;
 - new chapters on interacting particle systems (24 statements), ridge regression equivalents (17), and two sets of notes by Loureiro (17 and 8), all formalized.
 
-`SpinGlasses/` (1,006 files, about 310,000 lines) and `ForMathlib/` (1,425 files, about 278,000 lines) contain no sorries. The remaining 79 sorries in `LeanMachineLearning/` (2,663 files, about 679,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-23`. These are text searches of the source; we did not compile it.
+`SpinGlasses/` (1,006 files, about 310,000 lines) and `ForMathlib/` (1,425 files, about 278,000 lines) contain no sorries. The remaining 34 sorries in `LeanMachineLearning/` (2,663 files, about 679,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-23`. These are text searches of the source; we did not compile it.
 
 | Blueprint chapter | Content | Source | Status, 23 Dec 2026 |
 | --- | --- | --- | --- |
@@ -761,7 +761,7 @@ Loureiro’s notes have thirteen smaller misprints, listed in `Loureiro_plan.md`
 - The 7 sorries in `gibbs-measure/Mathlib/` no longer gate Phase 9: TauCeti proves the DLR and Dobrushin material. Compare the statements, then remove the submodule rather than proving them.
 - Gaussian integration by parts under C·e^(c‖y‖₁) growth only: generalize before Phases 3a, 5 (GLMs) and 5b (Hopfield free energy). Check TauCeti's singular-covariance IBP first.
 - Book-form cascade statements skipped in ch. 22 ((2.59)–(2.60), Lemma 2.5 general exponents, Thm 2.11): backfill only if Phase 1b invokes them.
-- 79 sorries in `Optimization/`. The 16 in ConvexOpt were closed on 23 December and the 15 in DeepLinear on 24 December.
+- 34 sorries in `Optimization/`: 16 in `Renormalization/`, 17 in `Approximation/` (Barron’s representation 7, the multivariate folklore bound 9, Leshno’s theorem 1) and 1 in `NTK/`. Those in ConvexOpt were closed on 23 December, and those in DeepLinear and `Depth/` on 24 December.
 - Diluted SK Thm 6.4.8 and Lemma 6.4.9 are proved at rate N^(−1/2), where the book has K/N (K log N/N): sharpen only if a later phase needs the rate.
 - The status remark `rem:sg-tal:diluted-status` still lists §§6.3–6.7 as next: refresh it.
 - The status remark `rem:inference-zk:status` still describes only the introduction, chapters 1–3 and §4.1, although the chapter now reaches chapter 9 of the notes: refresh it.

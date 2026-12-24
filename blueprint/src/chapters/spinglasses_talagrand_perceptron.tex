@@ -2483,7 +2483,7 @@ Two relations of the book are the hypotheses on $X,Y$: the \emph{orthogonality} 
 The shared part of the covariance is $C(m,m')=Y_{\mathrm{sh}}(m)\cdot Y_{\mathrm{sh}}(m')-X_{\mathrm{sh}}(m)\cdot X_{\mathrm{sh}}(m')$, which in the cavity is $q-R^t(\boldsymbol\sigma,\boldsymbol\tau)$ up to the term $1/(N+1)$
 absorbed in (2.40).
 The book's (2.50)--(2.51) say precisely that the covariance of the angular derivative $z'$ with the fields of two \emph{different} replicas is $\tfrac12(R^t-q)$.
-Theorem~\ref{thm:sg-tal:perceptron-split-cavity-rotation} applies this dictionary in the split cavity.
+Remark~\ref{rem:sg-tal:perceptron-derivative-241} applies this dictionary in the split cavity.
 
 Three differences with the book are deliberate. (i)~The observable $f$ is a function of the old state only and is assumed merely $L^1$ for the product law, not bounded
 (a bounded $f$ is a special case); the bounds below carry $\int|f|$. (ii)~The hypothesis (2.7) is used as $|u|\le B$, $|u'|\le D_1$, $|u''|\le D_2$ with $u'$ differentiable. For a constant factor $\psi\equiv1$ nothing about $u'''$ is used. For the moving factor $B_v=u'(S^1)u'(S^2)$ one has $\psi=u'$, and the theorem then asks that $\psi'=u''$ be differentiable with $|\psi''|=|u'''|\le M_2$, which is exactly the book's (2.7) for $\ell=3$; the continuity of $u'''$ is never needed.
@@ -2640,16 +2640,23 @@ Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedRotationBound.
 \end{proof}
 
 \begin{corollary}[The rotation derivative is quadratically small]\label{cor:sg-tal:perceptron-tilted-rotation-bound}
-  \lean{ProbabilityTheory.exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le_of_pair_le,
+  \lean{ProbabilityTheory.exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le_of_integral_pair_le,
+        Finset.norm_replica_groups_le_sum,
+        Finset.abs_replica_groups_le,
+        ProbabilityTheory.exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le_of_pair_le,
         ProbabilityTheory.exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le}
   \leanok
   \uses{thm:sg-tal:perceptron-tilted-rotation-ibp-avg}
 \litsource{No source found for this form; compare Talagrand, the bound of $\varphi''$ after Eq.~(2.92)}
-Assume the hypotheses of Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp-avg}. Let $n=|R|$ and
-$\langle\cdot\rangle_0$ the average for the independent replicas with the law $\mu_0(\omega_0)$, and let $Q$ be a
+Assume the hypotheses of Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp-avg}, and let $n=|R|$. The derivative
+at $s_0$ is $\sin s_0\cos s_0\,z$. If, for all pairs $i\ne j$ of the replicas of $f$ and two fresh ones, the averages of
+$|f\,C(\sigma_i,\sigma_j)|$ at the angle $s_0$ are $P_0$-integrable with an integral of at most $m$, then
+\[
+ |z|\le n(n+1)(1+D_1)^2\prod_{r\in R}\bigl(M_{0,r}+M_{1,r}+M_{0,r}D_1\bigr)\,m .
+\]
+The bound can also be given by the old Gibbs laws. Let $\langle\cdot\rangle_0$ the average for the independent replicas with the law $\mu_0(\omega_0)$, and let $Q$ be a
 $P_0$-integrable function with $\langle|f\,C(\sigma_i,\sigma_j)|\rangle_0\le Q(\omega_0)$ for $P_0$-almost every
-$\omega_0$ and all pairs $i\ne j$ of the replicas of $f$ and two fresh ones. Then the derivative at $s_0$ is
-$\sin s_0\cos s_0\,z$ with
+$\omega_0$ and all such pairs. Then
 \[
  |z|\le(n+1)^2(1+D_1)^2\prod_{r\in R}\bigl(M_{0,r}+M_{1,r}+M_{0,r}D_1\bigr)\,e^{2(n+2)B}\int Q\,dP_0 .
 \]
@@ -2664,13 +2671,14 @@ enter the constant.
   \uses{lem:sg-tal:perceptron-tilted-l1-bound}
 Consider one term of the four-group formula. It is a replica average of $f\,C(\sigma_i,\sigma_j)$, with two different
 replicas $i,j$, times a product which is bounded by $\prod_r(M_{0,r}+M_{1,r}+M_{0,r}D_1)$ and by one factor $D_1$ for each
-fresh replica. By Lemma~\ref{lem:sg-tal:perceptron-tilted-l1-bound} the bounded tilt on at most $n+2$ replicas costs
-the factor $e^{2(n+2)B}$, and the old average of $|f\,C(\sigma_i,\sigma_j)|$ is at most $Q$. There are at most
-$n^2$ terms without a fresh replica, $2n^2$ terms with one factor $D_1$, and one term with the factor $n(n+1)D_1^2$. Now
+fresh replica. There are $n(n-1)$ terms without a fresh replica, $2n^2$ terms with one factor $D_1$, and one term with
+the factor $n(n+1)D_1^2$. Now
 \[
- n^2+2n^2D_1+n(n+1)D_1^2\le(n+1)^2(1+D_1)^2 ,
+ n(n-1)+2n^2D_1+n(n+1)D_1^2\le n(n+1)(1+D_1)^2 ,
 \]
-and it remains to integrate over $\omega_0$. For the last statement use $|f\,C|\le\frac12(f^2+C^2)$. Since $i\ne j$ and
+which gives the first bound after integration over $\omega_0$. For the second bound, the bounded tilt on at most $n+2$
+replicas costs the factor $e^{2(n+2)B}$ by Lemma~\ref{lem:sg-tal:perceptron-tilted-l1-bound}, the old average of
+$|f\,C(\sigma_i,\sigma_j)|$ is at most $Q$, and $n(n+1)\le(n+1)^2$. For the last statement use $|f\,C|\le\frac12(f^2+C^2)$. Since $i\ne j$ and
 the replicas are independent, the average of $C(\sigma_i,\sigma_j)^2$ does not depend on the pair.
 Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedRotationBound.lean}.
 \end{proof}
@@ -2810,23 +2818,18 @@ Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaPairBound.lean} and
 \begin{lemma}[Splitting the extended cavity system at the last constraint]\label{lem:sg-tal:perceptron-cavity-split}
   \lean{MeasureTheory.map_tilted_measurableEquiv,
         MeasureTheory.tilted_prod_comp_fst,
-        MeasureTheory.measurable_integral_pi_tilted_prod_tilted,
-        SpinGlasses.cavity_extended_replica_split_eq}
+        MeasureTheory.measurable_integral_pi_tilted_prod_tilted}
   \leanok
   \uses{prop:sg-tal:perceptron-cavity-path, rem:sg-tal:perceptron-model-free-setting}
 \talsource{The decomposition of the configuration into the old system and the new variables $(\xi_M,\xi)$ used throughout Section~2.3}
 Let $\mu_0$ be an $s$-finite measure on $\alpha$, $E_0:\alpha\to\mathbb R$ any function and $\gamma$ a probability law. Then $(\mu_0\otimes\gamma).\mathrm{tilted}(E_0\circ\mathrm{fst})=(\mu_0.\mathrm{tilted}\,E_0)\otimes\gamma$.
 For a $\mu$-preserving measurable equivalence $\psi:\alpha\simeq\beta$ and a measurable $e$, $(\mu.\mathrm{tilted}\,e)\circ\psi^{-1}=\nu.\mathrm{tilted}(e\circ\psi^{-1})$.
-Consequently, at fixed disorder $(\omega,z)$ the replica average of any function of the old state and the two new auxiliary Gaussians $\bigl(\xi_M,\xi\bigr)=\bigl(x_{\mathrm{last}},\xi\bigr)$ in the extended cavity system equals the replica average in the model-free system with
-$\alpha=$ old state $\times\{\text{old auxiliary law}\}$, old law $\mu_0=\mathrm{base}_M.\mathrm{tilted}\,(E_{\mathrm{old}})$, $K_{\mathrm{aux}}=\mathrm{Fin}\,2$ and $u(S_s)$ with
-$S_s=\cos s\bigl(\mathrm{cavityCoef}\cdot(\text{old couplings, last row})+\sqrt{(1-t)/(N+1)}\,\eta_0\bigr)+\sin s\,(\sqrt q\,z+\sqrt{1-q}\,\eta_1)$.
 \end{lemma}
 \begin{proof}
   \leanok
 For the first claim, write the density $e^{E_0(a)}/Z$; the extra factor $\gamma$ is a probability measure so it does not change the normalizer (\texttt{integral\_prod\_fun\_fst\_of\_isProbabilityMeasure}), and a density depending on the first coordinate only commutes with the product. (If $e^{E_0}$ is not integrable then $Z=0$ and both sides vanish, so no measurability of $E_0$ is needed.)
 The second claim compares the density of the pushed-forward measure with the density of the tilted target, using that the normalizers agree because $\psi$ preserves the measures; it is a two-space version of the symmetry statement used for exchangeability in Proposition~\ref{prop:sg-tal:perceptron-smart-path-derivative}, and it replaces a private duplicate that previously existed in the cavity files.
-For the third claim split $(x,\xi)\in\mathrm{State}_{M+1}\times\mathbb R$ by the measurable equivalence $(\text{old state},\ x_{\mathrm{last}},\ \xi)$ and reassociate the product (\texttt{smartPathStateSplit}, \texttt{prodAssoc}, \texttt{piFinTwo}); the tilt energy $E_{\mathrm{old}}(x_{<M})+u(S_s)$ is a function of $(\text{old state},(x_{\mathrm{last}},\xi))$ through the formulas for the cavity coefficients, so the tilt of the product splits as the old tilt times the tilt by $u\circ S_s$ in the second factor.
-Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavitySpecialization.lean} and \texttt{ForMathlib/Probability/Gibbs/ReplicaEquivariance.lean}.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaEquivariance.lean}.
 \end{proof}
 
 \begin{theorem}[Concrete cavity average equals the abstract cavity ratio]\label{thm:sg-tal:perceptron-cavity-concrete-ratio}
@@ -2843,182 +2846,87 @@ Moreover, Talagrand's hypothesis (2.7), in the form that $u,u',u''$ are differen
 \end{theorem}
 \begin{proof}
   \leanok
-The disorder law of the $M+1$ constraints splits measure-preservingly into the old disorder $\omega_0$ (with the shared last field) and an independent standard Gaussian block $\xi$ indexed by $(\mathrm{Fin}\,N\oplus\mathrm{Unit})\oplus\mathrm{Unit}$ (\texttt{measurePreserving\_smartPathDisorder\_cavitySplit}). For fixed $(\omega_0,\xi)$, Lemma~\ref{lem:sg-tal:perceptron-cavity-split}
-rewrites the extended system as the old Gibbs system tensored with the two fresh Gaussians, and Proposition~\ref{prop:sg-tal:perceptron-cavity-spin-only} (together with \texttt{smartPathField\_last\_eq\_dotProduct}, which identifies the last field with $\mathrm{cavityCoef}\cdot\xi$) integrates out
+The disorder law of the $M+1$ constraints splits measure-preservingly into the old disorder $\omega_0$ (with the shared last field) and an independent standard Gaussian block $\xi$ indexed by $(\mathrm{Fin}\,N\oplus\mathrm{Unit})\oplus\mathrm{Unit}$ (\texttt{measurePreserving\_smartPathDisorder\_cavitySplit}). For fixed $(\omega_0,\xi)$, the law of the extended system is the old Gibbs law with two fresh Gaussians, tilted by $u(S_s)$
+(Lemma~\ref{lem:sg-tal:perceptron-cavity-split}), and Proposition~\ref{prop:sg-tal:perceptron-cavity-spin-only} (together with \texttt{smartPathField\_last\_eq\_dotProduct}, which identifies the last field with $\mathrm{cavityCoef}\cdot\xi$) integrates out
 the old auxiliary coordinates to the spin-only ratio with the weights $w_{\omega_0}$ and $\psi$; positivity of $w$ and $\psi$ and measurability in $\omega_0$ follow from $u\le D$ and the measurability statements already proved for the spin-only reduction.
 For the $C^2$ statement: $u'$ is differentiable (second hypothesis, $j=1$), so $u'$ is $C^1$ because its derivative $u''$ is differentiable, hence continuous ($j=2$); then $u$ is differentiable with $C^1$ derivative, i.e.\ $u\in C^2$.
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavitySpecialization.lean}.
 \end{proof}
 
-\begin{theorem}[Gaussian derivative in the split constraint cavity]\label{thm:sg-tal:perceptron-split-cavity-rotation}
-  \lean{SpinGlasses.measurable_integral_integral_pi_cavity_rotation,
-        SpinGlasses.hasDerivAt_integral_integral_pi_cavity_rotation_ibp}
-  \leanok
-  \uses{thm:sg-tal:perceptron-tilted-rotation-ibp-avg,lem:sg-tal:perceptron-cavity-split}
-\talsource{Section~2.3, the derivative (2.41) and the integration by parts after it, for the average
-$\nu_{t,v}$ of (2.35)}
-Fix $t,q\in[0,1]$. Let $\mu_0(\omega_0)$ be the Gibbs law of the old system at time $t$.
-The shared Gaussian block is $w=(g_M,a_M,z)$, and each replica has a fresh auxiliary pair
-$(\xi_M,\xi)$ independent of the old state. Write $S_s=\cos s\,S_{M,t}+\sin s\,\theta$ and let
-$\gamma_{\rm sh}$ and $\gamma_{\rm aux}$ be the standard Gaussian product laws on these two blocks.
-The state space of one replica is the full old state space times the fresh auxiliary pair. For
-the one-replica probability $\nu_{s,w,\omega_0}=(\mu_0(\omega_0)\otimes
-\gamma_{\rm aux})^{u(S_s)}$, the superscript denotes the exponential tilt.
+\begin{remark}[The derivative (2.41)]\label{rem:sg-tal:perceptron-derivative-241}
+\talsource{Section~2.3, Eqs.~(2.35) and~(2.41)}
+The derivative of the cavity average in the angle $s$ is the case of
+Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp-avg} in which the shared Gaussian block is $w=(g_M,a_M,z)$, each
+replica has the fresh pair $(\xi_M,\xi)$, and $S_s=\cos s\,S_{M,t}+\sin s\,\theta$ with $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$.
+The coefficients of $S_{M,t}$ and $\theta$ have disjoint supports and both fields have the variance one. The difference
+of the covariances of two replicas is $C(\sigma,\tau)=q-R^t(\sigma,\tau)$.
 
-The observable $f(\omega_0,\cdot)$ can use the old disorder and the old auxiliary coordinates.
-Assume joint measurability, integrability under almost every old Gibbs replica law, and
-integrability of its old-Gibbs absolute first moment over the old disorder. For $u,\psi_r$ use
-the differentiability and bounds through order two of
-Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp}. Then for every real $s$,
+\emph{Difference from the printed calculation.} Differentiating the denominator $Z^{-n}$ in (2.35) introduces a factor
+$-n$ and one fresh replica. The coefficient in that step follows from the power in (2.35). The printed (2.41) has
+$-(n+1)$ in the corresponding term, where $n+1$ is the index of the fresh replica.
+\end{remark}
+
+\begin{theorem}[Interpolation between two new fields]\label{thm:sg-tal:perceptron-two-new-fields}
+  \lean{ProbabilityTheory.exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le,
+        ProbabilityTheory.integrable_pi_tilted_prod_fst_abs_and_le}
+  \leanok
+  \uses{cor:sg-tal:perceptron-tilted-rotation-bound,lem:sg-tal:perceptron-new-energy-term}
+\litsource{No source found for this general form; compare Talagrand, Lemma~2.3.2, Eq.~(2.40), and its proof}
+Let $P$ be a law of the disorder $\omega$ and $\mu_\omega\propto e^{E_\omega}\mu$ Gibbs laws of an old system, whose
+states $a$ have a label $\pi(a)$ in a finite set. Let $w$ and $\xi$ be independent standard Gaussian vectors, where the
+replicas share $w$ and each replica has its own $\xi$. Add the term $u(S_v)$ to the energy, where
 \[
- \frac{d}{ds}\int\!\int \nu_{s,w,\omega_0}^{\otimes R}
- \left(f\prod_{r\in R}\psi_r(S_s^r)\right)\,d\gamma_{\rm sh}\,dP_0
- =\sin s\cos s\int D_s(\omega_0)\,dP_0(\omega_0),
+ S_v=\sqrt v\,\bigl(X_{\pi(a)}\cdot w+X'_{\pi(a)}\cdot\xi\bigr)
+   +\sqrt{1-v}\,\bigl(Y_{\pi(a)}\cdot w+Y'_{\pi(a)}\cdot\xi\bigr),\qquad 0<v<1 .
 \]
-where $D_s$ is the four-group sum of
-Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp} using $C(\sigma,\tau)=q-R^t(\sigma,\tau)$.
+Assume that $X_l\cdot Y_{l'}=X'_l\cdot Y'_{l'}=0$ and $|X_l|^2+|X'_l|^2=|Y_l|^2+|Y'_l|^2$ for all labels, that $u$ is bounded,
+and that $|u'|\le D_1$ and $u''$ is bounded. Let the functions $\psi_r$ be bounded by $M_{0,r}$, with $|\psi_r'|\le M_{1,r}$ and
+bounded second derivatives. Let $f(\omega,\cdot)$ be a measurable observable of $n$ old replicas, integrable for almost every
+$\omega$, for which the old average of $|f|$ is $P$-integrable. Write $\nu_v$ for the average over $\omega,w$ and the
+replicas. Let $d\ge0$ and $\varepsilon$ satisfy $|Y_l\cdot Y_{l'}-X_l\cdot X_{l'}|\le d(l,l')+\varepsilon$, and let
+$\nu_v(|f|\,d(\pi(a^i),\pi(a^j)))\le m$ for all pairs $i\ne j$ of the replicas of $f$ and two fresh ones. Then
+$v\mapsto\nu_v(f\prod_r\psi_r(S_v^r))$ is differentiable, and
+\[
+ \Bigl|\frac{d}{dv}\nu_v\Bigl(f\prod_r\psi_r(S_v^r)\Bigr)\Bigr|
+ \le\frac{n(n+1)}{2}(1+D_1)^2\prod_r\bigl(M_{0,r}+M_{1,r}+M_{0,r}D_1\bigr)\,
+ \bigl(m+\varepsilon\,\nu_v(|f|)\bigr).
+\]
+The constant does not depend on the bound for $u$.
 \end{theorem}
 \begin{proof}
   \leanok
-Write $E_0$ for the old energy and $\mu$ for its counting-times-Gaussian base measure.
-
-\emph{Step 1 (two tilts).} Attach the fresh auxiliary pair to the old Gibbs law. At any fixed
-$(s,w,\omega_0)$ its tilt by $u(S_s)$ is
-\[
- \nu_{s,w,\omega_0}
- =\bigl(\mu^{E_0}\otimes\gamma_{\rm aux}\bigr)^{u(S_s)}
- =\bigl(\mu\otimes\gamma_{\rm aux}\bigr)^{E_0+u(S_s)} .
-\]
-The old energy uses only the old state. Its exponential is integrable by the smart-path bound.
-The last equality follows from product tilt transport and the double-tilt identity.
-
-\emph{Step 2 (measurability).} The combined energy is jointly measurable in $(\omega_0,w,x)$
-and the observable times $\prod_r\psi_r(S_s^r)$ is jointly measurable in $(\omega_0,w,\sigma)$.
-Apply measurability of the replica tilt and then integration in $w$ to obtain
-\[
- \omega_0\longmapsto
- \int \nu_{s,w,\omega_0}^{\otimes R}\!
- \left(f\prod_{r\in R}\psi_r(S_s^r)\right)\,d\gamma_{\rm sh}(w)
- \quad\text{measurable.}
-\]
-
-\emph{Step 3 (covariance).} The shared blocks for $S_{M,t}$ and $\theta$ are supported on
-disjoint indices, as are the two auxiliary coefficients. The cavity coefficient identities give
-\[
- X_\sigma\cdot Y=A\cdot B=0,\qquad
- |X_\sigma|^2+|A|^2=|Y|^2+|B|^2=1,\qquad
- Y\cdot Y-X_\sigma\cdot X_\tau=q-R^t(\sigma,\tau).
-\]
-The averaged four-group theorem now gives the derivative. This supplies the derivative in the
-split coordinates for the proof of Lemma~2.3.2. The next theorem estimates the four groups.
-
-\emph{Difference from the printed calculation.} Differentiating the denominator $Z^{-n}$ in
-(2.35) introduces a factor $-n$ and one fresh replica. The coefficient in that step follows
-from the power in (2.35). The printed (2.41) has $-(n+1)$ in the corresponding term, where
-$n+1$ is the index of the fresh replica.
-Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRotationDerivative.lean}.
+Put $v=\cos^2s$. Then $S_v$ is the rotated field at the angle $s$, and
+Corollary~\ref{cor:sg-tal:perceptron-tilted-rotation-bound} gives the derivative $\sin s\cos s\,z$ in $s$, where $|z|$ is bounded by
+the averages of $|f|\,|Y\cdot Y-X\cdot X|$ at the same angle. These averages are finite: the term $u(S_v)$ is bounded, so
+Lemma~\ref{lem:sg-tal:perceptron-new-energy-term} compares them with old averages, and the covariances take finitely many
+values. They are at most $m+\varepsilon\,\nu_v(|f|)$, since the replicas that $f$ does not use can be integrated out. The
+derivative of $v\mapsto\arccos\sqrt v$ is $-1/(2\sin s\cos s)$, so the derivative in $v$ is $-z/2$.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/CavityRotation.lean}.
 \end{proof}
 
-\begin{theorem}[Bounds for the four groups in the split cavity]\label{thm:sg-tal:perceptron-split-cavity-pair-bound}
-  \lean{SpinGlasses.measurable_cavity_rotation_field,
-        SpinGlasses.measurable_integral_pi_cavity_rotation,
-        ProbabilityTheory.integrable_pi_tilted_prod_fst_abs_and_le,
-        MeasureTheory.integral_pi_pair_mul_bound,
-        MeasureTheory.integrable_integral_pi_pair_mul_and_abs_le,
-        Finset.abs_replica_groups_le,
-        MeasureTheory.abs_integral_replica_groups_le,
-        SpinGlasses.integrable_integral_pi_cavity_rotation_abs,
-        SpinGlasses.exists_hasDerivAt_cavity_rotation_abs_le_of_pair_bound,
-        SpinGlasses.exists_hasDerivAt_cavity_rotation_abs_le_first_moment,
-        SpinGlasses.exists_hasDerivAt_cavity_rotation_abs_le_holder,
-        SpinGlasses.exists_hasDerivAt_cavity_rotation_abs_le_of_ae_abs_le}
+\begin{theorem}[The last constraint as two new fields]\label{thm:sg-tal:perceptron-split-cavity-transport}
+  \lean{SpinGlasses.integral_integral_cavity_v_eq_two_fields}
   \leanok
-  \uses{thm:sg-tal:perceptron-split-cavity-rotation,thm:sg-tal:perceptron-pair-holder}
-\talsource{(2.40), before the change of variables that identifies the split average with $\nu_{t,v}$}
-Keep the hypotheses and split law of Theorem~\ref{thm:sg-tal:perceptron-split-cavity-rotation},
-with uniform bounds $|\psi_r|\le M_0$, $|\psi_r'|\le M_1$, $|\psi_r''|\le M_2$, and
-$|u'|\le D$. At fixed angle $s$ let $I$ be the split average of $|f|$ and let
-$m\ge0$ bound the split average of $|f|\,|R_{ij}-q|$ for each pair of distinct
-replicas. The latter average uses the same original coordinates of $f$ and permits fresh
-replicas. Write $n=|R|$ for the number of replicas of the observable, and put
-$L=1+|D|+|M_0|+|M_1|+|M_0||D|$. Then its weighted split average has angle derivative
-$\sin s\cos s\,z_s$ with
-\[
- |z_s|\le (4n^2+n)L^{n+2}\left(m+\frac{I}{N+1}\right).
-\]
-In particular the estimate holds with $m=2I$, giving the $(1,\infty)$ endpoint in split
-coordinates, with $N+1$ the full spin count. For conjugate finite exponents
-$p_1,p_2>1$, if the old Gibbs law has integrable $p_1$-moment of $f$, one may take
-\[
- m=\left(\mathbb E_{\rm split}|f|^{p_1}\right)^{1/p_1}
-   \left(\mathbb E_{\rm split}|R_{12}-q|^{p_2}\right)^{1/p_2}.
-\]
-The second moment expression uses only two replicas. If $|f|\le M_f$ almost
-everywhere under the old law, one may take $m=M_f\mathbb E_{\rm split}|R_{12}-q|$,
-the $(\infty,1)$ endpoint.
-\end{theorem}
-\begin{proof}
-  \leanok
-Write $P=P_0\otimes\gamma_{\rm sh}$ for the product law of the old and fresh disorder.
-\emph{Step 1 (integrability after rotation).} Attaching independent coordinates, taking
-the replica marginal and tilting by the bounded energy $u(S_s)$ gives
-\[
- \int |f|\,d\nu_{s,w,\omega_0}^{\otimes n}
- \le e^{2n\|u\|_\infty}\int |f|\,d\mu_0(\omega_0)^{\otimes n}.
-\]
-The joint measurability of the split average and this bound make $I$ finite.
-
-\emph{Step 2 (one covariance term).} Its product of field factors has absolute value at
-most $L^{n+2}$. This uses $|\psi_r'+\psi_r u'|\le L$, $|\psi_r|\le L$, $|u'|\le L$
-and at most $n$ factors in the remaining product. The full overlap corrects the covariance:
-\[
- |q-R^t_{ij}|\le |R_{ij}-q|+\frac{1}{N+1}.
-\]
-Thus the term's absolute integral is at most $L^{n+2}(m+I/(N+1))$.
-The first-moment correction uses the projection of a replica product law to its original
-replicas. The bounded multiplier and bounded overlap make the signed term integrable,
-so Fubini gives the corresponding iterate over $P_0$ and $\gamma_{\rm sh}$.
-
-\emph{Step 3 (counting).} The first group has at most $n^2$ ordered pairs. Each one-fresh
-group has $n$ summands with coefficient $n$. The last term has coefficient $n(n+1)$. Hence
-\[
- n^2+n^2+n^2+n(n+1)=4n^2+n.
-\]
-The first-moment endpoint uses $|R_{ij}-q|\le2$ and the same replica marginal.
-For finite exponents apply Step~1 to $|f|^{p_1}$. The $p_2$-moment of the overlap
-deviation is finite by $|R_{ij}-q|\le2$. Apply
-Theorem~\ref{thm:sg-tal:perceptron-pair-holder} to the two moments, projecting out unused replicas.
-For $(\infty,1)$, the almost-everywhere bound persists after attaching independent
-coordinates and tilting by $u(S_s)$, since the tilted replica law is absolutely continuous
-with respect to the base product law. The same bound gives integrability of $f$, and
-taking the two-replica marginal gives the first moment of the overlap deviation.
-These estimates concern the angle derivative in split coordinates. The book's derivative is in $v=\cos^2s$ and its
-moments are written in the original cavity coordinates.
-Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityOverlapBound.lean}
-and \texttt{ForMathlib/Probability/Gibbs/ReplicaPairBound.lean}.
-\end{proof}
-
-\begin{theorem}[Transport of the split cavity average]\label{thm:sg-tal:perceptron-split-cavity-transport}
-  \lean{SpinGlasses.integral_pi_cavity_rotation_eq_integral_cavity_extended}
-  \leanok
-  \uses{thm:sg-tal:perceptron-split-cavity-rotation}
+  \uses{lem:sg-tal:perceptron-new-energy-term,lem:sg-tal:perceptron-cavity-split}
 \talsource{Section~2.3, the formula (2.35), written with the old and the new variables separated as in the
 proof of (2.40)}
-Let $G$ be jointly measurable in the split disorder and replica coordinates. Assume $u$
-is measurable and bounded above. Its split cavity average, with the old and fresh disorder
-integrated against their product law, equals the full cavity average of $G$ composed with
-the disorder and replica splits.
+Let $u$ be measurable and bounded above and let $x,y$ be real numbers. Consider the system with $M+1$ constraints in which
+the field $S_{M,t}$ of the last constraint is replaced by $x\,S_{M,t}+y\,\theta$ with
+$\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$. Let $\Psi$ be a measurable function of the disorder of the first $M$ constraints, of the
+replicas of the old states and of the last fields of the replicas. Its average equals the average for the system with $M$
+constraints, to which the term $u(x\,S+y\,\theta)$ is added in the energy, where
+\[
+ S=\mathrm{cavityCoef}(\sigma)\cdot(g_M,a_M)+\sqrt{\tfrac{1-t}{N+1}}\,\xi_M ,
+\]
+the replicas share the standard Gaussian vector $(g_M,a_M,z)$, and each replica has its own pair $(\xi_M,\xi)$.
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (replicas).} At each full disorder point, split the old state and the two
-fresh auxiliary Gaussians in each replica. The inner tilted integral changes by the
-state-space identity. The sums of the two disjoint coefficient blocks give the same
-last-row and replacement fields in these coordinates.
-
-\emph{Step 2 (disorder).} The joint split average is a measurable function of the
-split disorder. Composing with the measure-preserving disorder split therefore gives
-the same integral against the full disorder law.
+The map from the disorder to (the disorder of the first $M$ constraints, $(g_M,a_M,z)$) preserves the measure, and so does
+the map from a state to (the old state, $(\xi_M,\xi)$). In the new coordinates the energy is the old energy plus
+$u(x\,S+y\,\theta)$. This is the hypothesis of the statement on split systems in
+Lemma~\ref{lem:sg-tal:perceptron-new-energy-term}.
+Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityInterpolationBound.lean}.
 \end{proof}
 
 \subsection{Source statements of Section 2.3: Lemma 2.3.2 through Lemma 2.3.7}\label{sub:sg-tal:perceptron-cavity-source-results}
@@ -3034,16 +2942,13 @@ square-cosine coordinate $v=\cos^2 s\in(0,1)$ ($s=\arccos\sqrt v$).
 
 \begin{theorem}[Lemma 2.3.2: cavity derivative bound in the book's $v$ coordinate, (2.40)]\label{thm:sg-tal:perceptron-cavity-lemma-232}
   \lean{SpinGlasses.smartPathPotential_two_of_iteratedDeriv,
-        SpinGlasses.integral_integral_pi_cavity_rotation_eq_extended,
-        SpinGlasses.hasDerivAt_cavity_v_of_angle,
-        SpinGlasses.exists_hasDerivAt_cavity_v_abs_le_holder_psi,
-        SpinGlasses.exists_hasDerivAt_cavity_v_abs_le_first_moment_psi,
-        SpinGlasses.exists_hasDerivAt_cavity_v_abs_le_of_ae_abs_le_psi,
+        SpinGlasses.exists_hasDerivAt_cavity_v_abs_le_of_pair_le,
         SpinGlasses.exists_hasDerivAt_cavity_v_prod_deriv_holder,
         SpinGlasses.exists_hasDerivAt_cavity_v_prod_deriv_first_moment,
         SpinGlasses.exists_hasDerivAt_cavity_v_prod_deriv_of_ae_abs_le}
   \leanok
-  \uses{thm:sg-tal:perceptron-split-cavity-pair-bound, thm:sg-tal:perceptron-split-cavity-transport}
+  \uses{thm:sg-tal:perceptron-two-new-fields, thm:sg-tal:perceptron-split-cavity-transport,
+    thm:sg-tal:perceptron-pair-holder}
 \talsource{Lemma~2.3.2, Eq.~(2.40)}
 Let $R$ be a finite replica type ($n=|R|$) and $D\in\mathbb R$. There exists $K=K(n,D)\ge0$, chosen
 before $N,M,t,q,v,r,u,f$ and the H\"older exponents, with the following property. Let $t,q\in[0,1]$,
@@ -3076,37 +2981,26 @@ $\mu_0(\omega_0)^{\otimes R}$-a.e.\ $a$, then
 \end{theorem}
 \begin{proof}
   \leanok
-Write $s_0=\arccos\sqrt v\in(0,\pi/2)$, so $\cos s_0=\sqrt v$ and $\sin s_0=\sqrt{1-v}$, and write $P_0$, $\gamma_{\rm sh}$
-for the old and fresh shared disorder laws.
+\emph{Step 1 (the factors).} By (2.7), $u'$ and $u''$ are differentiable and $|u|,|u'|,|u''|,|u^{(3)}|\le D$. Take $\psi_r=u'$ for
+$r\in T$ and $\psi_r=1$ for $r\notin T$, so that $\prod_{r\in R}\psi_r(S_v^r)=B_v$. These functions are bounded by $1+|D|$, and
+their first two derivatives by $|D|$.
 
-\emph{Step 1 (unpacking (2.7) and moving factors).} From $u^{(j)}$ differentiable ($j<3$) and $|u^{(j)}|\le D$ ($j\le 3$) we
-obtain \texttt{SmartPathPotential}$_2\,u\,D\,D\,D$ together with $u''$ differentiable and $|u'''|\le D$
-(\texttt{smartPathPotential\_two\_of\_iteratedDeriv}). Take $\psi_r=u'$ for $r\in T$ and $\psi_r=1$ for $r\notin T$ ($M_0=1+|D|$,
-$M_1=|D|$, $M_2=|D|$), so $\prod_{r\in R}\psi_r(S_v^r)=\prod_{r\in T}u'(S_v^r)=B_v$. Set $L=1+|D|+|M_0|+|M_1|+|M_0||D|$ and
+\emph{Step 2 (the derivative).} By Theorem~\ref{thm:sg-tal:perceptron-split-cavity-transport}, $\nu_{t,v}(B_vf)$ is the average for
+the system with $M$ constraints and a new field which interpolates between $S_{M,t}$ and $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$.
+Both fields have the variance one and their coefficients have disjoint supports. For two replicas the difference of the
+covariances is $q-R^t$, and
 \[
- K=\frac12\bigl(4n^2+n\bigr)L^{n+2},
+ |q-R^t_{i,j}|\le|R_{i,j}-q|+\frac1{N+1}.
 \]
-which depends only on $n=|R|$ and $D$.
+Theorem~\ref{thm:sg-tal:perceptron-two-new-fields} with $d=|R_{i,j}-q|$ and $\varepsilon=1/(N+1)$ gives
+\[
+ \Bigl|\frac{d}{dv}\nu_{t,v}(B_vf)\Bigr|\le K\Bigl(m+\frac1{N+1}\nu_{t,v}(|f|)\Bigr),\qquad
+ K=\frac{n(n+1)}2(1+|D|)^2\bigl(1+|D|+|D|+(1+|D|)|D|\bigr)^n,
+\]
+where $m$ is any bound of $\nu_{t,v}(|f|\,|R_{i,j}-q|)$ for the pairs $i\ne j$ of the replicas of $f$ and two fresh ones.
 
-\emph{Step 2 (Fubini and split-to-full transport).} By Step~1 of Theorem~\ref{thm:sg-tal:perceptron-split-cavity-pair-bound} and
-$|\prod_r\psi_r|\le|M_0|^n$, the quenched split average $J(\omega_0,w)$ is integrable on $P_0\otimes\gamma_{\rm sh}$. Fubini
-(\texttt{integral\_prod}) and Theorem~\ref{thm:sg-tal:perceptron-split-cavity-transport} therefore give, for every angle $s$,
-\[
- \int\!\int \nu_{s,w,\omega_0}^{\otimes R}\Bigl(f\prod_{r\in R}\psi_r(S_s^r)\Bigr)\,d\gamma_{\rm sh}(w)\,dP_0(\omega_0)
- =\nu_{t,\cos^2 s}\Bigl(f\prod_{r\in R}\psi_r(S_{\cos^2 s}^r)\Bigr)
-\]
-(\texttt{integral\_integral\_pi\_cavity\_rotation\_eq\_extended}), and similarly identify the split $L^1$, $L^{p_1}$ and
-two-replica overlap moments at $s_0$ with the full-cavity moments at $v$.
-
-\emph{Step 3 (change of variable $v=\cos^2 s$ on $(0,1)$).} Theorem~\ref{thm:sg-tal:perceptron-split-cavity-pair-bound} gives
-at $s_0$ an angle derivative $\sin s_0\cos s_0\cdot z$ with $|z|\le(4n^2+n)L^{n+2}(\text{moment bound})$. On the open neighbourhood
-$(0,1)$ of $v$, composing $s\mapsto\text{split average}(s)$ with $v'\mapsto\arccos\sqrt{v'}$ via
-\texttt{HasDerivAt.comp\_arccos\_sqrt\_of\_sin\_cos} cancels the singular square-root derivative against $\sin s_0\cos s_0$:
-\[
- \frac{d}{dv}\nu_{t,v}\Bigl(f\prod_{r\in R}\psi_r(S_v^r)\Bigr)=-\frac{z}{2},\qquad
- \Bigl|-\frac{z}{2}\Bigr|\le\frac12(4n^2+n)L^{n+2}\bigl(\text{moment bound}\bigr)
-\]
-(\texttt{hasDerivAt\_cavity\_v\_of\_angle}). Substituting the full-cavity moment identities from Step~2 completes all three cases.
+\emph{Step 3 (the bound $m$).} Theorem~\ref{thm:sg-tal:perceptron-pair-holder} gives the first and the third case. For the
+second case use $|R_{i,j}-q|\le2$.
 
 \emph{Formalization note (hypothesis audit).} The book allows $f$ to depend on the old auxiliary variables $\xi_k^\ell$ ($k<M$) and
 implicitly assumes $f$ is measurable with finite moments; the Lean statements allow dependence on the old disorder $\omega_0$ as well
@@ -3119,7 +3013,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityInterpola
 Theorem~\ref{thm:sg-tal:perceptron-cavity-lemma-232} completes Lemma~2.3.2 in the book's $v\in(0,1)$ coordinate for
 $B_v=\prod_{r\in T}u'(S_v^r)$ with any set $T$ of replicas, which contains the book's cases $B_v\equiv1$ and
 $B_v=u'(S_v^{r_1})u'(S_v^{r_2})$ ($r_1\ne r_2$). When $B_v\equiv1$, bounds on $u,u',u''$ are enough; this is the case
-$\psi_r\equiv1$ of the general theorems \texttt{exists\_hasDerivAt\_cavity\_v\_abs\_le\_*\_psi}. The theorem covers conjugate interior exponents and both $(1,\infty)$ and
+$\psi_r\equiv1$ of the general form \texttt{exists\_hasDerivAt\_cavity\_v\_abs\_le\_of\_pair\_le}. The theorem covers conjugate interior exponents and both $(1,\infty)$ and
 $(\infty,1)$ endpoints. For endpoint increments between $v=0$ and $v=1$, Proposition~\ref{prop:sg-tal:perceptron-cavity-prop-235}
 integrates directly along $s\in[0,\pi/2]$ using the smooth $\sin s\cos s$ angle derivative, avoiding improper integrals at $v\in\{0,1\}$.
 \end{remark}
@@ -3506,10 +3400,8 @@ $r=q=0$ gives exact decoupling).
 \emph{Formalization note (applying the old-row estimate at fixed $s$).} Part~(1) takes an arbitrary
 base measure $(P_0,\mu_{\rm base},E_0)$ and smart-path parameter $t\in[0,1]$. In Step~2 it is
 applied along $t\in(0,1)$ to the $(s,t)$-smart-path old system. In
-Proposition~\ref{prop:sg-tal:perceptron-interpolating-holder}(5), which Lemma~\ref{lem:sg-tal:perceptron-empirical-variance}
-uses, it is applied at $t=1$ and fixed $s\in[0,1]$ directly to the $M$-constraint $s$-interpolating
-system, where the $t=1$ auxiliary coefficient $\sqrt{s(1-1)/(N+1)}$ vanishes and the unused
-Gaussian coordinate integrates out.
+Proposition~\ref{prop:sg-tal:perceptron-interpolating-holder}(5) the general form of Proposition~2.3.5 is applied
+at fixed $s\in[0,1]$ directly to the $M$-constraint $s$-interpolating system with one new field.
 \emph{Formalization note (site symmetry).} The site-permutation invariance of the $s$-interpolating
 Gibbs average (\texttt{interpolating\_replica\_site\_perm}) is the case $V(S)=\sum_{k<M}u(S_k)$ of the
 general site-symmetry theorem of Chapter~5 (\texttt{integral\_integral\_pi\_interp\_tilted\_comp\_perm}),
@@ -3637,11 +3529,9 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingHamiltonian.
 \label{sub:sg-tal:perceptron-rs-convergence}
 
 \begin{lemma}[Lemma 2.4.3: empirical variance of $u'$ along the $s$-interpolation, (2.85)--(2.86)]\label{lem:sg-tal:perceptron-empirical-variance}
-  \lean{MeasureTheory.integral_integral_finset_sum_dep,
-        SpinGlasses.abs_deriv_interpolating_pressure_add_le_cauchy_schwarz,
-        SpinGlasses.integral_empirical_variance_split_le,
-        MeasureTheory.integral_integral_pi_tilted_sq_le_add,
-        SpinGlasses.integral_interpolating_deriv_empirical_variance_le,
+  \lean{SpinGlasses.integral_interpolating_deriv_empirical_variance_le,
+        SpinGlasses.integral_interpolating_constraint_swap,
+        SpinGlasses.integral_integral_interpolating_succ_eq_new_field,
         SpinGlasses.measurable_interpField_joint,
         SpinGlasses.measurable_interpField_replica_joint,
         SpinGlasses.measurable_interpEnergy_joint,
@@ -3650,8 +3540,8 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingHamiltonian.
         SpinGlasses.measurePreserving_interpStateLastSplit,
         SpinGlasses.measurePreserving_interpConstraintDisorder_lastSplit}
   \leanok
-  \uses{lem:sg-tal:perceptron-interpolating-overlap, prop:sg-tal:perceptron-interpolating-pressure-deriv, prop:sg-tal:perceptron-interpolating-holder}
-\talsource{Lemma~2.4.3, Eqs.~(2.84)--(2.86)}
+  \uses{thm:sg-tal:perceptron-empirical-high-moments}
+\talsource{Lemma~2.4.3, Eqs.~(2.85)--(2.86)}
 Given $D\in\mathbb R$, there exist constants $K=K(D)\ge 0$ and $L_{\rm var}\ge 0$ (chosen before
 $N,M,s,u,q,r$) with the following property. Assume $u$ satisfies (2.7) with constant $D$, write
 $\alpha=M/(N+1)$, assume $\alpha K\le 1$, let $(q,r)$ solve the replica-symmetric system (2.68) for
@@ -3663,56 +3553,30 @@ load $\alpha$, and let $s\in[0,1]$. Then
 \end{lemma}
 \begin{proof}
   \leanok
-For $M=0$, both the empty sum and $r=0\cdot\widehat r(q)=0$ vanish, so the left-hand side is $0$.
-Assume now $M+1$ constraints with $\alpha=(M+1)/(N+1)$, and write
-\[
- f=\frac{1}{N+1}\sum_{k<M+1}u'(S_{k,s}^1)\,u'(S_{k,s}^2)-r,\qquad
- f^-=\frac{1}{N+1}\sum_{k<M}u'(S_{k,s}^1)\,u'(S_{k,s}^2)-r,
-\]
-and $V_f=\nu_s(f^2)$, $V_-=\nu_s((f^-)^2)$, $Q_{\rm ov}=\nu_s((R_{1,2}-q)^2)$.
-
-\emph{Step 1 (constraint exchangeability and splitting off the last row, (2.86)).} Under
-\texttt{interpConstraintDisorderSwap} and \texttt{interpConstraintStateSwap}, every constraint
-$k<M+1$ has the same expectation $\nu_s((\alpha u'(S_{k,s}^1)u'(S_{k,s}^2)-r)f)$. Summing over
-$k<M+1$ via \texttt{integral\_integral\_finset\_sum\_dep} and dividing by $M+1$, then writing
-$f=f^-+(N+1)^{-1}u'(S_{M,s}^1)u'(S_{M,s}^2)$, gives
-\[
- V_f=\nu_s\bigl((\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r)f\bigr)
- \le\nu_s\bigl((\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r)f^-\bigr)
-   +\frac{(\alpha|D|^2+|r|)|D|^2}{N+1}
-\]
-(\texttt{integral\_empirical\_variance\_split\_le}). Measurability of the integrands in the
-disorder and in the replica states is supplied by \texttt{measurable\_interpEnergy\_joint} (which needs only
-$u$ measurable), \texttt{measurable\_interpField\_joint} and \texttt{measurable\_interpField\_replica\_joint}.
-
-\emph{Step 2 (cavity-in-$M$ estimate on $f^-$ at fixed $s$).} Since $r=\alpha\widehat r(q)$ and
-$0\le\widehat r(q)\le|D|^2$, we have $0\le r\le\alpha|D|^2$ and $|f^-|\le 2\alpha|D|^2$. The observable $f^-$
-does not depend on the last constraint. Proposition~\ref{prop:sg-tal:perceptron-interpolating-holder}(5) with
-$\tau_1=\tau_2=2$ applies to it. Since
-$\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r=\alpha(u'(S_{M,s}^1)u'(S_{M,s}^2)-\widehat r(q))$, it yields
-\begin{align*}
- \nu_s\bigl((\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r)f^-\bigr)
- &\le\alpha K_{\rm cav}\left(V_-^{1/2}Q_{\rm ov}^{1/2}+\frac{1}{N+1}\nu_s(|f^-|)\right)\\
- &\le\frac{1}{2}Q_{\rm ov}+\frac{1}{2}V_-+\frac{2|D|^2}{N+1}
-\end{align*}
-for $\alpha K_{\rm cav}\le 1$ and $\alpha\le 1$, using $V_-^{1/2}Q_{\rm ov}^{1/2}\le\frac12(Q_{\rm ov}+V_-)$.
-
-\emph{Step 3 (replacing $V_-$ by $V_f$ and absorbing $\frac12 V_f$).} Pointwise,
-$|f^--f|\le|D|^2/(N+1)$ and $|f^-+f|\le 4\alpha|D|^2\le 4|D|^2$, so
-$|(f^-)^2-f^2|\le 4|D|^4/(N+1)$, and the general comparison of replica second moments
-(\texttt{integral\_integral\_pi\_tilted\_sq\_le\_add}) gives $V_-\le V_f+5|D|^4/(N+1)$. Substituting this and Step~2 into
-Step~1 gives
-\[
- V_f\le\frac{1}{2}Q_{\rm ov}+\frac{1}{2}V_f+\frac{9|D|^4+4|D|^2}{2(N+1)}.
-\]
-Subtracting $\frac12 V_f$, multiplying by $2$, and bounding $Q_{\rm ov}\le L_{\rm ov}/(N+1)$ by
-Lemma~\ref{lem:sg-tal:perceptron-interpolating-overlap}(2) concludes the proof
+This is the case $k=1$ of Theorem~\ref{thm:sg-tal:perceptron-empirical-high-moments}, whose proof does not use
+this lemma. That theorem gives constants $K$ and $L$ with
+$\nu_s(f^2)\le\alpha L/(N+1)$ when $\alpha K\le 1$, where
+$f=\frac1{N+1}\sum_{k<M}u'(S_{k,s}^1)\,u'(S_{k,s}^2)-r$. Assume in addition $\alpha\le 1$, by taking $\max(K,1)$ for
+$K$. Then the bound is at most $L/(N+1)$
 (\texttt{integral\_interpolating\_deriv\_empirical\_variance\_le}).
+
+\emph{The steps of the book for $k=1$.} The book proves the lemma first and repeats the proof for the higher
+powers. For $M+1$ constraints, let $f^-$ be the sum $f$ without the last constraint. Since the constraints are
+exchangeable (\texttt{integral\_interpolating\_constraint\_swap}), every constraint $k$ has the same average
+$\nu_s((\alpha u'(S_{k,s}^1)u'(S_{k,s}^2)-r)f)$, and the removal of the last constraint from $f$ gives (2.86),
+\[
+ \nu_s(f^2)=\nu_s\bigl((\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r)f\bigr)
+ \le\nu_s\bigl((\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r)f^-\bigr)+\frac{(\alpha|D|^2+|r|)|D|^2}{N+1}.
+\]
+Since $r=\alpha\widehat r(q)$, the average on the right is bounded by
+Proposition~\ref{prop:sg-tal:perceptron-interpolating-holder}(5) with $\tau_1=\tau_2=2$, and the term
+$\frac12\nu_s((f^-)^2)$ that this produces is absorbed by the left side. In Lean the split is the case $k=0$ of
+Lemma~\ref{lem:sg-tal:removed-term-moment}(1).
 
 \emph{Formalization note (hypothesis audit).} Lemma~2.4.3 holds on the entire closed interval
 $s\in[0,1]$ (because neither $S_{k,s}$ nor the cavity rotation uses $S'_{k,s}$) and for all
 $N,M\in\mathbb N$, assuming only (2.7), $\alpha K(D)\le 1$, and the fixed-point equations (2.68).
-Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/EmpiricalVariance.lean}.
+Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/EmpiricalVarianceHighMoments.lean}.
 \end{proof}
 
 \begin{definition}[Replica-symmetric functional for the perceptron, (2.74)]\label{def:sg-tal:perceptron-rs-functional}
@@ -3729,12 +3593,13 @@ where $z,\xi\sim\mathcal N(0,1)$ are independent standard Gaussians.
 \end{definition}
 
 \begin{theorem}[Theorem 2.4.2: convergence of the perceptron pressure to the replica-symmetric formula, (2.75)]\label{thm:sg-tal:perceptron-rs-convergence}
-  \lean{SpinGlasses.abs_deriv_interpolating_pressure_add_le,
+  \lean{SpinGlasses.abs_deriv_interpolating_pressure_add_le_cauchy_schwarz,
+        SpinGlasses.abs_deriv_interpolating_pressure_add_le,
         SpinGlasses.abs_perceptron_pressure_sub_rs_free_energy_le,
         SpinGlasses.exists_unique_rs_fixed_point_and_abs_pressure_sub_le}
   \leanok
-  \uses{thm:sg-tal:perceptron-rs-fixed-point, lem:sg-tal:perceptron-interpolating-overlap, prop:sg-tal:perceptron-interpolating-pressure-deriv, lem:sg-tal:perceptron-empirical-variance, def:sg-tal:perceptron-rs-functional}
-\talsource{Theorem~2.4.2, Eqs.~(2.74)--(2.75)}
+  \uses{thm:sg-tal:perceptron-rs-fixed-point, lem:sg-tal:perceptron-interpolating-overlap, prop:sg-tal:perceptron-interpolating-pressure-deriv, lem:sg-tal:perceptron-empirical-variance, def:sg-tal:perceptron-rs-functional, lem:sg-tal:removed-term-moment}
+\talsource{Theorem~2.4.2, Eqs.~(2.74)--(2.75) and (2.84)}
 Given $D\in\mathbb R$, there exist constants $K=K(D)\ge 0$ and $C=C(D)\ge 0$, chosen before
 $N,M,u$, with the following property. Assume $u$ satisfies (2.7) with constant $D$, write
 $\alpha=M/(N+1)$ and assume $\alpha K\le 1$, and write
@@ -3753,9 +3618,9 @@ solution $(q,r)$ of (2.68),
 Write $\varphi(s)=p_{N+1,M,s}(u)+s\cdot\frac{r}{2}(1-q)$ for $s\in[0,1]$.
 
 \emph{Step 1 (Cauchy--Schwarz on $\nu_s$ and $O(1/(N+1))$ derivative bound, (2.84)).} For every
-$s\in(0,1)$, Proposition~\ref{prop:sg-tal:perceptron-interpolating-pressure-deriv}(2) and
-Theorem~\ref{thm:sg-tal:perceptron-pair-holder} (\texttt{integral\_integral\_pair\_holder\_prob}
-with conjugate exponents $2,2$) give
+$s\in(0,1)$, Proposition~\ref{prop:sg-tal:perceptron-interpolating-pressure-deriv}(2) and the
+Cauchy--Schwarz inequality under the joint law of the disorder and the two replicas
+(Lemma~\ref{lem:sg-tal:removed-term-moment}(3)) give
 \[
  \bigl|\varphi'(s)\bigr|
  =\left|\frac{d}{ds}p_{N+1,M,s}(u)+\frac{r}{2}(1-q)\right|
@@ -4255,8 +4120,7 @@ measurable function of the spins of the replicas in $R$ and of the disorder and 
 first $M$ constraints. Then
 \[
  \bigl|\nu_s\bigl((u'(S_M^{r_1})\,u'(S_M^{r_2})-\widehat r(q))\,f\bigr)\bigr|
- \le K\Bigl(\nu_s\bigl(|f|^{\tau_1}\bigr)^{1/\tau_1}\,\nu_s\bigl(|R_{1,2}-q|^{\tau_2}\bigr)^{1/\tau_2}
- +\frac{1}{N+1}\,\nu_s(|f|)\Bigr).
+ \le K\,\nu_s\bigl(|f|^{\tau_1}\bigr)^{1/\tau_1}\,\nu_s\bigl(|R_{1,2}-q|^{\tau_2}\bigr)^{1/\tau_2}.
 \]
 \end{enumerate}
 \end{proposition}
@@ -4287,14 +4151,16 @@ is at most $2\nu_s(F)$ (\texttt{integral\_interpSP\_fin\_two\_le\_two\_mul\_inte
 $\sqrt{s r}\,z+\sqrt{(1-s)r}\,z'\sim\mathcal N(0,r)$, so $\mathbb E\tanh\bigl(\text{field}\bigr)^2=q$ kills the
 correlation exactly as Lemma~2.2.2 does (\texttt{integral\_interpSP\_zero\_old\_spin\_mul\_sub\_eq\_zero}).
 
-\emph{Step 5 (part (5)).} Take part~(1) at $t=1$, with the system of the first $M$ constraints as the old
-system. The last row of the disorder, with its Gaussian coordinate, is the new shared Gaussian vector
-(\texttt{measurePreserving\_interpConstraintDisorder\_lastSplit}). The last auxiliary variable is the new
-private one (\texttt{measurePreserving\_interpStateLastSplit}). This change of coordinates
-(\texttt{integral\_pi\_interpVar\_last\_split\_eq}) identifies the state of part~(1) with $\nu_s$, and the
-new field with $S_M$. This gives each of the five averages in the bound
-(\texttt{exists\_abs\_integral\_last\_constraint\_mul\_le}). The estimate is used twice: with
-$\tau_1=\tau_2=2$ in Lemma~2.4.3, and with $\tau_1=(2k+2)/(2k+1)$, $\tau_2=2k+2$ in Theorem~2.5.2.
+\emph{Step 5 (part (5)).} The last row of the disorder, with its Gaussian coordinate, is a new Gaussian vector
+that the replicas share (\texttt{measurePreserving\_interpConstraintDisorder\_lastSplit}). The last auxiliary
+variable is a new Gaussian variable that they do not share (\texttt{measurePreserving\_interpStateLastSplit}). So
+$\nu_s$ is the state of the first $M$ constraints with one new field in the energy, and $S_M$ is this field
+(\texttt{integral\_integral\_interpolating\_succ\_eq\_new\_field}). The field has variance $1$, and its covariance
+for two replicas is $sR_{1,2}+(1-s)q$, which differs from $q$ by $s(R_{1,2}-q)$. The general form of
+Proposition~2.3.5 (Proposition~\ref{prop:sg-tal:perceptron-cavity-prop-235}) therefore applies without an error
+term in the covariance. For this reason the term of order $1/(N+1)$ of~(1), which comes from the separate weight
+of the last spin, does not appear (\texttt{exists\_abs\_integral\_last\_constraint\_mul\_le}). The estimate is
+used with $\tau_1=(2k+2)/(2k+1)$ and $\tau_2=2k+2$ in Theorem~2.5.2, and $k=0$ is the case of Lemma~2.4.3.
 
 \emph{Formalization note (hypothesis audit).} The book states Proposition~2.3.5 for
 $f$ on $\Sigma_N^n$ and an arbitrary variance of $Y$; the Lean statements add none of
@@ -4461,7 +4327,9 @@ three bounded random variables.
 
 \begin{lemma}[Moment recursion from the removal of one term]\label{lem:sg-tal:removed-term-moment}
   \lean{MeasureTheory.integral_even_pow_le_of_removed_term,
-        MeasureTheory.exists_forall_integral_integral_pi_tilted_eq}
+        MeasureTheory.integral_inv_mul_sum_even_pow_le,
+        MeasureTheory.exists_forall_integral_integral_pi_tilted_eq,
+        MeasureTheory.exists_isProbabilityMeasure_forall_integral_integral_pi_tilted_eq}
   \leanok
   \uses{lem:sg-tal:perceptron-power-difference}
 \talsource{Section~2.5, (2.101)--(2.106) and the end of the induction after (2.106); (2.102) is
@@ -4477,13 +4345,22 @@ $\int X^{2k}\,dQ\le W$ and $\int Y^{2k}\,dQ\le W$. Then
 \[
  \int X^{2k+2}\,dQ\le 2A+\bigl((12k+8)\,b\,d+2\,c\,b\bigr)\,W.
 \]
+\item Let $Q$ be a finite measure, $I$ a finite set, $n\ge|I|$, and let $T_i$, $i\in I$, be measurable with
+$|T_i|\le b$ almost everywhere. For $S\subseteq I$ put $C_S=\frac1n\sum_{i\in S}T_i$. Let $A_k\in\mathbb R$ and
+$W_k\ge0$ satisfy, for all $k\in\mathbb N$ and $S\subseteq I$,
+\begin{align*}
+ \int T_i\,C_S^{2k+1}\,dQ&=\int T_j\,C_S^{2k+1}\,dQ\quad(i,j\in S),\\
+ \Bigl|\int T_i\,C_S^{2k+1}\,dQ\Bigr|&\le\frac12\int C_S^{2k+2}\,dQ+A_k\quad(i\notin S),
+\end{align*}
+$Q(1)\le W_0$ and $2A_k+(12k+8)\frac{b^2}{n}W_k\le W_{k+1}$. Then $\int C_S^{2k}\,dQ\le W_k$ for all $k$ and $S$.
 \item Let $P$ be a finite measure on $\Omega$, $\mu$ a $\sigma$-finite measure on $S$, $E:\Omega\times S\to\mathbb R$
 measurable, and $n\in\mathbb N$. There is a finite measure $Q$ on $\Omega\times S^n$ with
 \[
  \int_\Omega\int_{S^n}G(\omega,\sigma)\,d(\mu_{E(\omega,\cdot)})^{\otimes n}(\sigma)\,dP(\omega)=\int G\,dQ
 \]
 for every bounded measurable $G$, where $\mu_E$ is the Gibbs probability measure with density proportional
-to $e^{E}$ (and $\mu_E=0$ if $\int e^E\,d\mu=\infty$).
+to $e^{E}$ (and $\mu_E=0$ if $\int e^E\,d\mu=\infty$). If $P$ and every $\mu_{E(\omega,\cdot)}$ are
+probability measures, then so is $Q$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -4493,7 +4370,12 @@ $\int TX^{2k+1}\le\int TY^{2k+1}+2(2k+1)\,b\,d\,W$. By the even one and $|x|^{2k
 $\int Y^{2k+2}\le\int X^{2k+2}+2(2k+2)\,b\,d\,W$, and also $\int|Y|^{2k+1}\le b\,W$. Insert these bounds into the two
 hypotheses and solve for $\int X^{2k+2}$, which is finite.
 
-(2) The product of the measures $\mu_{E(\omega,\cdot)}$ is the Gibbs measure on $S^n$ of the energy
+(2) Induction on $k$; the case $k=0$ and the case $S=\emptyset$ are clear. Let $i\in S$. By the first hypothesis,
+$\int C_S^{2k+2}=\frac{|S|}n\int T_i\,C_S^{2k+1}\le\int T_i\,C_S^{2k+1}$, because the left side is not negative and
+$|S|\le n$. Part~(1) with $T=T_i$, $X=C_S$, $Y=C_{S\setminus\{i\}}$, $d=b/n$ and $c=0$, together with the induction
+hypothesis for $S$ and for $S\setminus\{i\}$, gives $\int C_S^{2k+2}\le 2A_k+(12k+8)\frac{b^2}nW_k\le W_{k+1}$.
+
+(3) The product of the measures $\mu_{E(\omega,\cdot)}$ is the Gibbs measure on $S^n$ of the energy
 $\sum_{i\le n}E(\omega,\sigma_i)$. It is a measurable function of $\omega$ with total mass at most $1$, so it is a finite
 kernel; $Q$ is its composition product with $P$, and the identity is Fubini's theorem.
 \end{proof}
@@ -4520,54 +4402,36 @@ with the convention $0^0=1$ at $k=0$; the same holds for $\nu$ at $s=1$.
 Write $\widehat r=\widehat r(q)$, so that $0\le\widehat r\le|D|^2$, $r=\alpha\widehat r$, and
 $|u'(a)u'(b)-\widehat r|\le 2|D|^2$. For $k=0$ both sides are $1$, and for $M=0$ the sum is empty and
 $r=0$, so the left side is $0$. Assume $M+1$ constraints, $\alpha=(M+1)/(N+1)\le 1$ (a consequence of
-$\alpha K\le 1$ with $K\ge1$), and put, for $n\in\mathrm{Fin}(M+1)$,
+$\alpha K\le 1$ with $K\ge1$), and put, for $J\subseteq\mathrm{Fin}(M+1)$,
 \[
- C_n=\frac1{M+1}\sum_{j\in\{n,\dots,M\}}\bigl(u'(S^1_{j,s})\,u'(S^2_{j,s})-\widehat r\bigr),\qquad
- W_n(k)=\nu_s\bigl(C_n^{2k}\bigr).
+ T_j=u'(S^1_{j,s})\,u'(S^2_{j,s})-\widehat r,\qquad C_J=\frac1{M+1}\sum_{j\in J}T_j.
 \]
 
-\emph{Step 1 (reduction).} The quantity in the statement is $\alpha^{2k}W_0(k)$, and
+\emph{Step 1 (reduction).} For $J=\mathrm{Fin}(M+1)$ the quantity in the statement is $\alpha^{2k}\nu_s(C_J^{2k})$, and
 $\alpha^{2k}\bigl(kL/(M+1)\bigr)^k=\bigl(\alpha kL/(N+1)\bigr)^k$ because $\alpha/(M+1)=1/(N+1)$. So it suffices to
-show $W_n(k)\le(kL/(M+1))^k$ for all $n$ and $k$, by induction on $k$ (the case $k=0$ is trivial).
+show $\nu_s(C_J^{2k})\le(kL/(M+1))^k$ for all $J$ and $k$. By Lemma~\ref{lem:sg-tal:removed-term-moment}(3),
+$\nu_s$ is the integral for one probability measure $Q$. The bound follows from part~(2) of that lemma
+with $n=M+1$, $b=2|D|^2$ and $W_k=(kL/(M+1))^k$. The next steps verify its hypotheses.
 
-\emph{Step 2 (the last constraint).} For $n=M$, $|C_M|\le 2|D|^2/(M+1)$, so
-$C_M^{2k+2}\le(4|D|^4/(M+1)^2)^{k+1}\le((k+1)L/(M+1))^{k+1}$ once $L\ge4|D|^4$. Let $n<M$ and put
-$B_{\rm prev}=(kL/(M+1))^k$ and $B_{\rm next}=((k+1)L/(M+1))^{k+1}$.
+\emph{Step 2 (constraint symmetry, (2.101)).} An exchange of two constraints leaves $\nu_s$ invariant
+(\texttt{integral\_interpolating\_constraint\_swap}). If both are in $J$, then $C_J$ does not change. This gives
+$\nu_s(T_iC_J^{2k+1})=\nu_s(T_jC_J^{2k+1})$ for $i,j\in J$.
 
-\emph{Step 3 (constraint symmetry, (2.101)).} Swapping constraint $n$ with the last one leaves $\nu_s$ invariant
-(\texttt{integral\_interpolating\_constraint\_swap}), so
-$W_n(k+1)=\frac{M+1-n}{M+1}\,\nu_s(\widetilde f)\le\nu_s(\widetilde f)$, with
-$\widetilde f=(u'(S^1_{M,s})u'(S^2_{M,s})-\widehat r)\,C_n^{2k+1}$.
-
-\emph{Step 4 (removing the last term from $C_n$, (2.103)--(2.104)).} With $C'=C_n-(M+1)^{-1}(u'u'-\widehat r)_M$
-and $f^*=(u'(S^1_{M,s})u'(S^2_{M,s})-\widehat r)\,C'^{2k+1}$, the power difference estimate (2.102) with
-$|C_n-C'|\le 2|D|^2/(M+1)$ gives
-\[
- \nu_s(\widetilde f)\le|\nu_s(f^*)|+\frac{8(2k+1)|D|^4}{M+1}\,B_{\rm prev},
-\]
-using the induction hypothesis and $\nu_s(C'^{2k})=W_{n+1}(k)$ by symmetry.
-
-\emph{Step 5 (cavity in $M$ and weighted Young, (2.106)).} The observable $C'^{2k+1}$ does not depend on the
-last constraint. Proposition~\ref{prop:sg-tal:perceptron-interpolating-holder}(5), with $\tau_1=\frac{2k+2}{2k+1}$
+\emph{Step 3 (cavity in $M$ and weighted Young, (2.106)).} Let $i\notin J$. By the same symmetry we may assume that
+$i$ is the last constraint. Then $C_J^{2k+1}$ does not depend on it, and
+Proposition~\ref{prop:sg-tal:perceptron-interpolating-holder}(5), with $\tau_1=\frac{2k+2}{2k+1}$
 and $\tau_2=2k+2$, followed by the weighted Young inequality of Lemma~\ref{lem:sg-tal:perceptron-power-difference} with
-$A=2(K_{\rm cav}+1)$, gives
+the weight $2(K_{\rm cav}+1)$, gives
 \[
- |\nu_s(f^*)|\le\frac12\nu_s\bigl(C'^{2k+2}\bigr)+(K_{\rm cav}+1)\bigl(2(K_{\rm cav}+1)\bigr)^{2k+1}
- \nu_s\bigl((R_{1,2}-q)^{2k+2}\bigr)+\frac{K_{\rm cav}}{N+1}\,\nu_s\bigl(|C'|^{2k+1}\bigr).
+ |\nu_s(T_iC_J^{2k+1})|\le\frac12\nu_s\bigl(C_J^{2k+2}\bigr)+(K_{\rm cav}+1)\bigl(2(K_{\rm cav}+1)\bigr)^{2k+1}
+ \nu_s\bigl((R_{1,2}-q)^{2k+2}\bigr).
 \]
+By Theorem~\ref{thm:sg-tal:perceptron-overlap-high-moments}, the last average is at most
+$(64(k+1)/(N+1))^{k+1}$, which gives the constant $A_k$.
 
-\emph{Step 6 (assembling).} In Lean, Steps~4 and~6 are Lemma~\ref{lem:sg-tal:removed-term-moment} for $X=C_n$,
-$Y=C'$, $T=(u'u'-\widehat r)_M$, $b=2|D|^2$ and $d=2|D|^2/(M+1)$. The even power difference of Lemma~\ref{lem:sg-tal:perceptron-power-difference} compares
-$\nu_s(C'^{2k+2})$ with $W_n(k+1)$ up to terms of order $B_{\rm prev}/(M+1)$, since
-$|C|^{2k+1}\le 2|D|^2C^{2k}$. Since $M+1\le N+1$, Theorem~\ref{thm:sg-tal:perceptron-overlap-high-moments} gives
-$\nu_s((R_{1,2}-q)^{2k+2})\le(64(k+1)/(M+1))^{k+1}$, and for $L$ large enough in terms of $K_{\rm cav}$ and $|D|$ this
-overlap contribution is at most $\frac14B_{\rm next}$, and the remaining terms in $B_{\rm prev}/(M+1)$ are at most
-$\frac14B_{\rm next}$. Together with Steps~3--5,
-\[
- W_n(k+1)\le\frac12W_n(k+1)+\frac14B_{\rm next}+\frac14B_{\rm next},
-\]
-so $W_n(k+1)\le B_{\rm next}$ (\texttt{integral\_partial\_constraint\_step\_lt}). The induction on $k$ and
-Step~1 give the theorem (\texttt{integral\_interpolating\_empirical\_variance\_pow\_le}); the case $s=1$ is
+\emph{Step 4 (the constants, (2.103)--(2.106)).} It remains to see that $2A_k+(12k+8)\frac{4|D|^4}{M+1}W_k\le W_{k+1}$.
+Take $L=512(K_{\rm cav}+1)^2+128|D|^4+64$. Since $M+1\le N+1$, each of the two terms is at most $\frac12W_{k+1}$. This
+gives the theorem (\texttt{integral\_interpolating\_empirical\_variance\_pow\_le}); the case $s=1$ is
 \texttt{integral\_perceptron\_empirical\_variance\_pow\_le}.
 
 \emph{Formalization note (hypothesis audit).}
@@ -4576,10 +4440,10 @@ Step~1 give the theorem (\texttt{integral\_interpolating\_empirical\_variance\_p
 writes $\alpha K_0(D)\le1$ with $K_0$ the constant of Theorem~2.5.1) and a solution of~(2.68). The Lean proof
 starts the induction at $k=0$ and obtains the case $k=1$ from the induction step, using Theorem~2.5.1 for
 $k+1=1$; it does not cite Lemma~2.4.3, so the book's phrase ``repeat the proof of Lemma~2.4.3'' is carried out
-inside the step rather than assumed. No derived fact is assumed.
+inside the step, and Lemma~\ref{lem:sg-tal:perceptron-empirical-variance} is the case $k=1$ of the theorem. No derived fact is assumed.
 \item \emph{Differences from the book.} Uniformity in $s\in[0,1]$; the normalization $N+1$ spins and load
-$M/(N+1)$; the constants of the cavity bound and of the Young step are explicit ($A=2(K_{\rm cav}+1)$,
-$L$ built from $K_{\rm cav}$ and $|D|$) instead of ``$K(D)$''. The condition $\alpha\le1$ that the book
+$M/(N+1)$; the constants of the cavity bound and of the Young step are explicit (the weight $2(K_{\rm cav}+1)$ and
+$L=512(K_{\rm cav}+1)^2+128|D|^4+64$) instead of ``$K(D)$''. The condition $\alpha\le1$ that the book
 adds (``we can as well assume'') is derived from $\alpha K\le1$ with $K\ge1$.
 \end{enumerate}
 Formalized in \texttt{EmpiricalVarianceHighMoments.lean}.
@@ -5054,7 +4918,7 @@ removed is the last of $M+1$. \\
 \hline
 Open interpolation intervals & The rotation estimates of Section~2.3 use the angle form of $v\in(0,1)$; the
 endpoints would need one-sided derivatives (Lemma~\ref{lem:sg-tal:perceptron-gibbs-comparison} and
-Theorem~\ref{thm:sg-tal:perceptron-split-cavity-rotation}). \\
+Remark~\ref{rem:sg-tal:perceptron-derivative-241}). \\
 \hline
 Second proof of Theorem~2.4.2 & Uses the overlap bound that the book obtains in Chapter~9; the dependent step is
 conditional and labelled as such
@@ -5075,7 +4939,7 @@ conditional and labelled as such
 (Remark~\ref{rem:sg-tal:perceptron-comparison}). \\
 \hline
 (2.41) & Coefficient $-(n+1)$ from differentiating $Z^{-n}$ & Coefficient $-n$ and one fresh replica
-(Theorem~\ref{thm:sg-tal:perceptron-split-cavity-rotation}). \\
+(Remark~\ref{rem:sg-tal:perceptron-derivative-241}). \\
 \hline
 (2.84) & The factor $\frac12$ of (2.83) is dropped & The factor is kept; the printed bound follows
 (Theorem~\ref{thm:sg-tal:perceptron-rs-convergence}). \\

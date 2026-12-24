@@ -65,6 +65,9 @@ noncomputable def numMultiIndices (d r : ℕ) : ℕ :=
   (Finset.filter (fun α : Fin d → ℕ => ∑ i, α i ≤ r)
     (Fintype.piFinset (fun _ => range (r + 1)))).card
 
+lemma numMultiIndices_def (d r : ℕ) : numMultiIndices d r = #{α ∈ Fintype.piFinset
+    fun _ : Fin d => range (r + 1) | ∑ i, α i ≤ r} := (rfl)
+
 /-- The multi-indices of degree at most `r` in `d` variables correspond to those of degree exactly
 `r` in `d + 1` variables: the remaining degree `r - ∑ α i` is the exponent of the additional
 variable. -/
@@ -117,6 +120,9 @@ theorem two_pow_two_lt_numMultiIndices : 2 ^ 2 < numMultiIndices 2 2 := by
 noncomputable def evalMonomial {d r : ℕ} (α : MultiIndex d r) (x : Fin d → ℝ) : ℝ :=
   ∏ i, x i ^ α.exponents i
 
+lemma evalMonomial_def {d r : ℕ} (α : MultiIndex d r) (x : Fin d → ℝ) :
+    evalMonomial α x = ∏ i, x i ^ α.exponents i := (rfl)
+
 /-! ### Approximate monomials (Lemma 5.4) -/
 
 /-- The approximate monomial `mono_{k,r}(x)_α = prod_{k,q}(x_{v₁}, …, x_{v_q})` for a multi-index
@@ -124,13 +130,17 @@ noncomputable def evalMonomial {d r : ℕ} (α : MultiIndex d r) (x : Fin d → 
 noncomputable def monoApprox (k d r : ℕ) (x : Fin d → ℝ) (α : MultiIndex d r) : ℝ :=
   approxProdL k (∑ i, α.exponents i) fun l => x (finSigmaFinEquiv.symm l).1
 
+lemma monoApprox_def (k d r : ℕ) (x : Fin d → ℝ) (α : MultiIndex d r) :
+    monoApprox k d r x α =
+      approxProdL k (∑ i, α.exponents i) fun l => x (finSigmaFinEquiv.symm l).1 := (rfl)
+
 /-- Lemma 5.4: |mono_{k,r}(x)_α − x^α| ≤ r · 4^{−k} for x ∈ [0,1]ᵈ. -/
 theorem monoApprox_eval (k d r : ℕ) (α : MultiIndex d r) (x : Fin d → ℝ)
     (hx : ∀ i, x i ∈ Set.Icc (0 : ℝ) 1) :
     |monoApprox k d r x α - evalMonomial α x| ≤ r * 4^(-(k : ℤ)) := by
   have h : ∏ l, x ((finSigmaFinEquiv (n := α.exponents)).symm l).1 = evalMonomial α x := by
     rw [Equiv.prod_comp finSigmaFinEquiv.symm fun p : (i : Fin d) × Fin (α.exponents i) => x p.1,
-      Fintype.prod_sigma, evalMonomial]
+      Fintype.prod_sigma, evalMonomial_def]
     simp
   rw [← h]
   refine (approxProdL_eval k _ _ fun l => hx _).trans ?_
@@ -150,7 +160,7 @@ noncomputable instance (d r : ℕ) : Fintype (MultiIndex d r) := .ofEquiv _ (mul
 
 theorem card_multiIndex (d r : ℕ) : Fintype.card (MultiIndex d r) = (d + r).choose r := by
   rw [← numMultiIndices_eq_choose, Fintype.card_congr (multiIndexEquiv d r), Fintype.card_coe,
-    numMultiIndices]
+    numMultiIndices_def]
 
 /-- **Lemma 5.4**, the size. On `[0, 1]ᵈ` the approximate monomials of degree at most `r` are
 computed by one ReLU network with `(k + 1) (r - 1)` hidden layers and
@@ -171,9 +181,12 @@ theorem monoApprox_network_size (k d r : ℕ) :
 noncomputable def univariateBump (s : ℕ) (a : ℝ) : ℝ :=
   NeuralNetwork.relu (s * a + 1) - 2 * NeuralNetwork.relu (s * a) + NeuralNetwork.relu (s * a - 1)
 
+lemma univariateBump_def (s : ℕ) (a : ℝ) : univariateBump s a = NeuralNetwork.relu (s * a + 1) -
+    2 * NeuralNetwork.relu (s * a) + NeuralNetwork.relu (s * a - 1) := (rfl)
+
 /-- The bump is `h(a) = max (1 - |s a|) 0`. -/
 lemma univariateBump_eq (s : ℕ) (a : ℝ) : univariateBump s a = max (1 - |s * a|) 0 := by
-  simp only [univariateBump, NeuralNetwork.relu]
+  simp only [univariateBump_def, NeuralNetwork.relu]
   rcases le_total 0 (s * a : ℝ) with h | h
   · rw [abs_of_nonneg h, max_eq_left h, max_eq_left (by linarith : (0 : ℝ) ≤ s * a + 1)]
     rcases le_total 1 (s * a : ℝ) with h1 | h1
@@ -220,14 +233,23 @@ noncomputable def uniformGrid (d s : ℕ) : Finset (Fin d → ℝ) :=
   (Fintype.piFinset (fun _ : Fin d =>
     (Finset.range (s + 1)).image (fun (k : ℕ) => ((k : ℝ) / (s : ℝ)))))
 
+lemma uniformGrid_def (d s : ℕ) : uniformGrid d s = Fintype.piFinset fun _ : Fin d =>
+    (range (s + 1)).image fun k : ℕ => (k : ℝ) / s := (rfl)
+
 /-- The multivariate bump function for grid point v:
   f_v(x) = prod_{k,d}(h(x₁ − v₁), …, h(xd − vd)). -/
 noncomputable def multivariateBump (k d s : ℕ) (v x : Fin d → ℝ) : ℝ :=
   approxProdL k d (fun i => univariateBump s (x i - v i))
 
+lemma multivariateBump_def (k d s : ℕ) (v x : Fin d → ℝ) :
+    multivariateBump k d s v x = approxProdL k d fun i => univariateBump s (x i - v i) := (rfl)
+
 /-- The approximate partition of unity: part_{k,s}(x)_v = f_v(x). -/
 noncomputable def partitionOfUnity (k d s : ℕ) (x : Fin d → ℝ) (v : Fin d → ℝ) : ℝ :=
   multivariateBump k d s v x
+
+lemma partitionOfUnity_def (k d s : ℕ) (x v : Fin d → ℝ) :
+    partitionOfUnity k d s x v = multivariateBump k d s v x := (rfl)
 
 /-- Lemma 5.5(1): Local support — part_{k,s}(x)_v = 0 for x ∉ ∏ⱼ [vⱼ − 1/s, vⱼ + 1/s]. -/
 theorem partitionOfUnity_support (k d s : ℕ) (hs : 0 < s) (v x : Fin d → ℝ)
@@ -288,7 +310,7 @@ lemma sum_prod_univariateBump {d s : ℕ} (hs : 0 < s) {x : Fin d → ℝ}
   choose h1 T hT hcard hzero using fun j => sum_univariateBump hs (hx j)
   refine ⟨?_, Fintype.piFinset fun j => (T j).image fun k : ℕ => (k : ℝ) / s,
     Fintype.piFinset_subset _ _ fun j => image_subset_image (hT j), ?_, fun v hv hvU => ?_⟩
-  · rw [uniformGrid, Finset.sum_prod_piFinset _ fun j a => univariateBump s (x j - a)]
+  · rw [uniformGrid_def, Finset.sum_prod_piFinset _ fun j a => univariateBump s (x j - a)]
     refine Finset.prod_eq_one fun j _ => ?_
     rw [Finset.sum_image hinj.injOn]
     exact h1 j
@@ -319,7 +341,7 @@ theorem partitionOfUnity_approx (k d s : ℕ) (hs : 0 < s) (x : Fin d → ℝ)
 
 theorem card_uniformGrid {d s : ℕ} (hs : 0 < s) : #(uniformGrid d s) = (s + 1) ^ d := by
   have hs' : (s : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
-  rw [uniformGrid, Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+  rw [uniformGrid_def, Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
     Finset.card_image_of_injective _ fun a b h => by exact_mod_cast (div_left_inj₀ hs').1 h,
     card_range]
 
@@ -351,7 +373,7 @@ theorem partitionOfUnity_network_size (k d s : ℕ) (hs : 0 < s) :
         2 * NeuralNetwork.relu (s * (x j - v.val j) + ![1, 0, -1] (1 : Fin 3)) +
           NeuralNetwork.relu (s * (x j - v.val j) + ![1, 0, -1] (2 : Fin 3)) =
             univariateBump s (x j - v.val j) := by
-      simp [univariateBump, sub_eq_add_neg]
+      simp [univariateBump_def, sub_eq_add_neg]
     simp only [e]
     exact hPx _ fun j => univariateBump_mem_Icc s _
 
@@ -364,6 +386,14 @@ partial derivative with respect to `x_{j 0}, …, x_{j (n - 1)}`. The notes assu
 def SobolevBall (d r : ℕ) (M : ℝ) : Set ((Fin d → ℝ) → ℝ) :=
   {g | ContDiff ℝ r g ∧ ∀ n ≤ r, ∀ (j : Fin n → Fin d) x,
     |iteratedFDeriv ℝ n g x fun i => Pi.single (j i) 1| ≤ M}
+
+lemma sobolevBall_def (d r : ℕ) (M : ℝ) : SobolevBall d r M =
+    {g | ContDiff ℝ r g ∧ ∀ n ≤ r, ∀ (j : Fin n → Fin d) x,
+      |iteratedFDeriv ℝ n g x fun i => Pi.single (j i) 1| ≤ M} := (rfl)
+
+lemma mem_sobolevBall {d r : ℕ} {M : ℝ} {g : (Fin d → ℝ) → ℝ} : g ∈ SobolevBall d r M ↔
+    ContDiff ℝ r g ∧ ∀ n ≤ r, ∀ (j : Fin n → Fin d) x,
+      |iteratedFDeriv ℝ n g x fun i => Pi.single (j i) 1| ≤ M := .rfl
 
 /-- **The Taylor bound in the proof of Theorem 5.4**, for the polynomial of degree `r - 1`: its
 error is at most `M d ^ r / (r! s ^ r)` on the cube with centre `v` and side `2 / s`. -/
@@ -418,11 +448,16 @@ noncomputable def cellInput (s : ℕ) {d : ℕ} (v x : Fin d → ℝ) : Fin d �
     NeuralNetwork.relu ((s * (x j - v j) + 1) / 2) -
       NeuralNetwork.relu ((s * (x j - v j) + 1) / 2 - 1)
 
+lemma cellInput_def (s : ℕ) {d : ℕ} (v x : Fin d → ℝ) : cellInput s v x =
+    Sum.elim (fun j => univariateBump s (x j - v j)) fun j =>
+      NeuralNetwork.relu ((s * (x j - v j) + 1) / 2) -
+        NeuralNetwork.relu ((s * (x j - v j) + 1) / 2 - 1) := (rfl)
+
 lemma cellInput_mem_Icc (s : ℕ) {d : ℕ} (v x : Fin d → ℝ) (p : Fin d ⊕ Fin d) :
     cellInput s v x p ∈ Set.Icc (0 : ℝ) 1 := by
   rcases p with j | j
   · exact univariateBump_mem_Icc s _
-  · simp only [cellInput, Sum.elim_inr, NeuralNetwork.relu]
+  · simp only [cellInput_def, Sum.elim_inr, NeuralNetwork.relu]
     generalize (s * (x j - v j) + 1) / 2 = t
     rcases le_total 0 t with h | h <;> rcases le_total 0 (t - 1) with h' | h' <;>
       simp only [max_eq_left, max_eq_right, h, h', Set.mem_Icc] <;> constructor <;> linarith
@@ -436,7 +471,7 @@ lemma cellInput_inr {s d : ℕ} (hs : 0 < s) {v x : Fin d → ℝ} {j : Fin d}
   have h2 : -1 ≤ s * (x j - v j) := by nlinarith [h1.1]
   have h3 : s * (x j - v j) ≤ 1 := by nlinarith [h1.2]
   constructor
-  · simp only [cellInput, Sum.elim_inr, NeuralNetwork.relu]
+  · simp only [cellInput_def, Sum.elim_inr, NeuralNetwork.relu]
     rw [max_eq_left (by linarith), max_eq_right (by linarith)]
     field_simp
     ring
@@ -449,10 +484,13 @@ indices `j i`. -/
 def cellWord {d n : ℕ} (j : Fin n → Fin d) : Fin (d + n) → Fin d ⊕ Fin d :=
   Fin.append Sum.inl fun i => Sum.inr (j i)
 
+lemma cellWord_def {d n : ℕ} (j : Fin n → Fin d) :
+    cellWord j = Fin.append Sum.inl fun i => Sum.inr (j i) := (rfl)
+
 lemma prod_cellInput_cellWord (s : ℕ) {d n : ℕ} (v x : Fin d → ℝ) (j : Fin n → Fin d) :
     ∏ i, cellInput s v x (cellWord j i) =
       (∏ i, univariateBump s (x i - v i)) * ∏ i, cellInput s v x (.inr (j i)) := by
-  simp [Fin.prod_univ_add, cellWord, cellInput]
+  simp [Fin.prod_univ_add, cellWord_def, cellInput_def]
 
 /-- The coefficient of the word `j` in the Taylor polynomial at the lower corner, in terms of the
 clipped coordinates. -/
@@ -461,6 +499,10 @@ noncomputable def cellCoeff (s : ℕ) {d n : ℕ} (g : (Fin d → ℝ) → ℝ) 
   (n.factorial : ℝ)⁻¹ * (2 / s) ^ n *
     iteratedFDeriv ℝ n g (fun i => v i - 1 / s) fun i => Pi.single (j i) 1
 
+lemma cellCoeff_def (s : ℕ) {d n : ℕ} (g : (Fin d → ℝ) → ℝ) (v : Fin d → ℝ) (j : Fin n → Fin d) :
+    cellCoeff s g v j = (n.factorial : ℝ)⁻¹ * (2 / s) ^ n *
+      iteratedFDeriv ℝ n g (fun i => v i - 1 / s) fun i => Pi.single (j i) 1 := (rfl)
+
 lemma sum_abs_cellCoeff_le {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (Fin d → ℝ) → ℝ}
     (hg : g ∈ SobolevBall d r M) (v : Fin d → ℝ) :
     ∑ n ∈ range r, ∑ j : Fin n → Fin d, |cellCoeff s g v j| ≤ M * (2 * d + 1) ^ r := by
@@ -468,7 +510,7 @@ lemma sum_abs_cellCoeff_le {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (Fin d → 
   have h2 : (2 : ℝ) / s ≤ 2 := div_le_self zero_le_two (by exact_mod_cast hs)
   calc _ ≤ ∑ n ∈ range r, ∑ _j : Fin n → Fin d, 2 ^ n * M := by
         refine Finset.sum_le_sum fun n hn => Finset.sum_le_sum fun j _ => ?_
-        rw [cellCoeff, abs_mul, abs_of_nonneg (by positivity)]
+        rw [cellCoeff_def, abs_mul, abs_of_nonneg (by positivity)]
         refine mul_le_mul ?_ (hg.2 n (Finset.mem_range.1 hn).le j _) (abs_nonneg _) (by positivity)
         refine (mul_le_of_le_one_left (by positivity) (inv_le_one_of_one_le₀ ?_)).trans
           (pow_le_pow_left₀ (by positivity) h2 n)
@@ -530,7 +572,7 @@ lemma abs_sum_cellCoeff_mul_sub_le (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ
     rw [ContinuousMultilinearMap.apply_const_eq_sum_pi_single, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
     simp only [fun i => (cellInput_inr hs (hne (j i))).1, Finset.prod_mul_distrib, smul_eq_mul,
-      cellCoeff, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      cellCoeff_def, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     ring
   refine le_trans (le_of_eq_of_le (congrArg abs ?_) (abs_add_le _ _)) (add_le_add h1 (hH ▸ h2))
   simp only [prod_cellInput_cellWord, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum, ← hH]
@@ -584,8 +626,8 @@ lemma exists_isReLUNetwork_cell (k d r s : ℕ) : ∃ ws : List ℕ,
       ![1, 0, -1, 1 / 2, -1 / 2] (4 : Fin 5))) p) = cellInput s v x := by
     ext p
     rcases p with j | j
-    · simp [cellInput, univariateBump, sub_eq_add_neg]
-    · simp only [Sum.elim_inr, cellInput]
+    · simp [cellInput_def, univariateBump_def, sub_eq_add_neg]
+    · simp only [Sum.elim_inr, cellInput_def]
       congr 2 <;> simp <;> ring
   simp only [e, h _ (cellInput_mem_Icc s v x)]
   rw [Fintype.sum_sigma, Fin.sum_univ_eq_sum_range fun n => ∑ j : Fin n → Fin d, cellCoeff s g v j *
@@ -629,7 +671,7 @@ theorem sobolevBallApprox (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (F
     rw [hFx]
     refine Finset.sum_eq_zero fun n _ => Finset.sum_eq_zero fun w _ => ?_
     rw [approxProdL_zero_of_zero k _ _ (fun i => cellInput_mem_Icc s v x _) (Fin.castAdd n j)
-      (by simpa [cellWord, cellInput] using hj), mul_zero]
+      (by simpa [cellWord_def, cellInput_def] using hj), mul_zero]
   have hg1 : g x = ∑ v ∈ U, (∏ j, univariateBump s (x j - v j)) * g x := by
     rw [← Finset.sum_mul, hsumU, one_mul]
   rw [hNx, hg1, ← Finset.sum_sub_distrib]

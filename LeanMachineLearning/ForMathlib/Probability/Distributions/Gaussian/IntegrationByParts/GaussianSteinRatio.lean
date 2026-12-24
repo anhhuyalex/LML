@@ -33,6 +33,86 @@ open MeasureTheory
 
 namespace ProbabilityTheory
 
+section Product
+
+variable {E E' V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
+  [NormedSpace ℝ E'] [NormedAddCommGroup V] [NormedSpace ℝ V] {F : E → V} {Z : E' → ℝ}
+  {s : Set ℝ} {H H' : ℝ → ℝ}
+
+/-- The derivative of `(x, y) ↦ H(Z(y)) F(x)`. -/
+private theorem hasFDerivAt_comp_snd_smul_comp_fst (hF : Differentiable ℝ F)
+    (hZ : Differentiable ℝ Z) (hZs : ∀ y, Z y ∈ s) (hH : ∀ t ∈ s, HasDerivAt H (H' t) t)
+    (p : E × E') :
+    HasFDerivAt (fun p : E × E' => H (Z p.2) • F p.1)
+      (H (Z p.2) • (fderiv ℝ F p.1).comp (ContinuousLinearMap.fst ℝ E E') +
+        ((H' (Z p.2) • fderiv ℝ Z p.2).comp (ContinuousLinearMap.snd ℝ E E')).smulRight
+          (F p.1)) p :=
+  (((hH _ (hZs p.2)).comp_hasFDerivAt p.2 (hZ p.2).hasFDerivAt).comp p hasFDerivAt_snd).smul
+    ((hF p.1).hasFDerivAt.comp p hasFDerivAt_fst)
+
+/-- The derivative of `(x, y) ↦ H(Z(y)) F(x)` in the direction `v`. -/
+private theorem fderiv_comp_snd_smul_comp_fst_apply (hF : Differentiable ℝ F)
+    (hZ : Differentiable ℝ Z) (hZs : ∀ y, Z y ∈ s) (hH : ∀ t ∈ s, HasDerivAt H (H' t) t)
+    (p v : E × E') :
+    fderiv ℝ (fun p : E × E' => H (Z p.2) • F p.1) p v =
+      H (Z p.2) • fderiv ℝ F p.1 v.1 + (H' (Z p.2) * fderiv ℝ Z p.2 v.2) • F p.1 := by
+  rw [(hasFDerivAt_comp_snd_smul_comp_fst hF hZ hZs hH p).fderiv]
+  simp
+
+variable {C c D d DZ dZ M M' : ℝ}
+
+omit [NormedSpace ℝ E] [NormedSpace ℝ E'] in
+/-- If `H` is bounded on the range of `Z`, then `(x, y) ↦ H(Z(y)) F(x)` grows at most
+exponentially when `F` does. -/
+private theorem norm_comp_snd_smul_comp_fst_le (hFg : ∀ x, ‖F x‖ ≤ C * Real.exp (c * ‖x‖))
+    (hZs : ∀ y, Z y ∈ s) (hHb : ∀ t ∈ s, |H t| ≤ M) (p : E × E') :
+    ‖H (Z p.2) • F p.1‖ ≤ M * |C| * Real.exp (|c| * ‖p‖) := by
+  rw [norm_smul, Real.norm_eq_abs, mul_assoc]
+  exact mul_le_mul (hHb _ (hZs _)) ((hFg _).trans
+    (Real.mul_exp_mul_le_abs_mul_exp_abs_mul C c (norm_nonneg _) (norm_fst_le p)))
+    (norm_nonneg _) ((abs_nonneg _).trans (hHb _ (hZs 0)))
+
+/-- If `H` and `H'` are bounded on the range of `Z`, then the derivative of
+`(x, y) ↦ H(Z(y)) F(x)` grows at most exponentially when `F`, `DF` and `DZ` do. -/
+private theorem norm_fderiv_comp_snd_smul_comp_fst_le (hF : Differentiable ℝ F)
+    (hFg : ∀ x, ‖F x‖ ≤ C * Real.exp (c * ‖x‖))
+    (hFg' : ∀ x, ‖fderiv ℝ F x‖ ≤ D * Real.exp (d * ‖x‖)) (hZ : Differentiable ℝ Z)
+    (hZg : ∀ y, ‖fderiv ℝ Z y‖ ≤ DZ * Real.exp (dZ * ‖y‖)) (hZs : ∀ y, Z y ∈ s)
+    (hH : ∀ t ∈ s, HasDerivAt H (H' t) t) (hHb : ∀ t ∈ s, |H t| ≤ M)
+    (hH'b : ∀ t ∈ s, |H' t| ≤ M') (p : E × E') :
+    ‖fderiv ℝ (fun p : E × E' => H (Z p.2) • F p.1) p‖ ≤
+      (M * |D| + M' * |DZ| * |C|) * Real.exp ((|d| + |dZ| + |c|) * ‖p‖) := by
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hHb _ (hZs 0))
+  have hM' : 0 ≤ M' := (abs_nonneg _).trans (hH'b _ (hZs 0))
+  set R := Real.exp ((|d| + |dZ| + |c|) * ‖p‖) with hR
+  have hD : ‖fderiv ℝ F p.1‖ ≤ |D| * R := (hFg' _).trans
+    (Real.mul_exp_mul_le_mul_exp_mul (le_abs_self D) (abs_nonneg D)
+      (by linarith [le_abs_self d, abs_nonneg dZ, abs_nonneg c]) (by positivity)
+      (norm_nonneg _) (norm_fst_le p))
+  have hZC : ‖fderiv ℝ Z p.2‖ * ‖F p.1‖ ≤ |DZ| * |C| * R := by
+    refine (mul_le_mul ((hZg _).trans (Real.mul_exp_mul_le_abs_mul_exp_abs_mul DZ dZ
+      (norm_nonneg _) (norm_snd_le p))) ((hFg _).trans (Real.mul_exp_mul_le_abs_mul_exp_abs_mul
+        C c (norm_nonneg _) (norm_fst_le p))) (norm_nonneg _) (by positivity)).trans ?_
+    rw [mul_mul_mul_comm, ← Real.exp_add, ← add_mul]
+    exact Real.mul_exp_mul_le_mul_exp_mul le_rfl (by positivity) (by linarith [abs_nonneg d])
+      (by positivity) (norm_nonneg _) le_rfl
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
+  rw [fderiv_comp_snd_smul_comp_fst_apply hF hZ hZs hH]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+  calc |H (Z p.2)| * ‖fderiv ℝ F p.1 v.1‖ + |H' (Z p.2)| * ‖fderiv ℝ Z p.2 v.2‖ * ‖F p.1‖
+      ≤ M * (‖fderiv ℝ F p.1‖ * ‖v‖) + M' * (‖fderiv ℝ Z p.2‖ * ‖v‖) * ‖F p.1‖ := by
+        gcongr
+        · exact hHb _ (hZs _)
+        · exact (fderiv ℝ F p.1).le_opNorm_of_le (norm_fst_le v)
+        · exact hH'b _ (hZs _)
+        · exact (fderiv ℝ Z p.2).le_opNorm_of_le (norm_snd_le v)
+    _ = (M * ‖fderiv ℝ F p.1‖ + M' * (‖fderiv ℝ Z p.2‖ * ‖F p.1‖)) * ‖v‖ := by ring
+    _ ≤ (M * (|D| * R) + M' * (|DZ| * |C| * R)) * ‖v‖ := by gcongr
+    _ = _ := by ring
+
+end Product
+
 /-- **Gaussian integration by parts for `F(X) H(Z(Y))`**, vector-valued. Let `(W, X, Y)` be a
 Gaussian vector with `W` centered, `F` differentiable with exponential growth, `Z` a differentiable
 function with values in `s` and derivative of exponential growth, and `H` differentiable on `s`
@@ -55,101 +135,40 @@ theorem integral_smul_comp_smul_eq_integral_fderiv {Ω E E' V : Type*} {mΩ : Me
       (∫ ω, H (Z (Y ω)) • fderiv ℝ F (X ω) (∫ ω', W ω' • X ω' ∂P) ∂P) +
         ∫ ω, (H' (Z (Y ω)) * fderiv ℝ Z (Y ω) (∫ ω', W ω' • Y ω' ∂P)) • F (X ω) ∂P := by
   have hXY : HasGaussianLaw (fun ω => (X ω, Y ω)) P := hWXY.snd
-  have hXG : HasGaussianLaw X P := hXY.fst
-  have hYG : HasGaussianLaw Y P := hXY.snd
-  have hWG : HasGaussianLaw W P := hWXY.fst
-  set Φ : E × E' → V := fun p => H (Z p.2) • F p.1 with hΦ
-  have hHZ : ∀ y, HasFDerivAt (fun y => H (Z y)) (H' (Z y) • fderiv ℝ Z y) y := fun y =>
-    (hH _ (hZs y)).comp_hasFDerivAt y (hZ y).hasFDerivAt
-  have hΦ' : ∀ p : E × E', HasFDerivAt Φ
-      (H (Z p.2) • (fderiv ℝ F p.1).comp (ContinuousLinearMap.fst ℝ E E') +
-        ((H' (Z p.2) • fderiv ℝ Z p.2).comp (ContinuousLinearMap.snd ℝ E E')).smulRight
-          (F p.1)) p := fun p =>
-    ((hHZ p.2).comp p hasFDerivAt_snd).smul ((hF p.1).hasFDerivAt.comp p hasFDerivAt_fst)
-  have hΦd : Differentiable ℝ Φ := fun p => (hΦ' p).differentiableAt
-  have hΦv : ∀ p v : E × E', fderiv ℝ Φ p v =
-      H (Z p.2) • fderiv ℝ F p.1 v.1 + (H' (Z p.2) * fderiv ℝ Z p.2 v.2) • F p.1 := fun p v => by
-    rw [(hΦ' p).fderiv]
-    simp
-  have hM : 0 ≤ M := (abs_nonneg _).trans (hHb _ (hZs 0))
-  have hM' : 0 ≤ M' := (abs_nonneg _).trans (hH'b _ (hZs 0))
-  have hmono : ∀ (K r t R : ℝ), 0 ≤ t → t ≤ R →
-      K * Real.exp (r * t) ≤ |K| * Real.exp (|r| * R) := fun K r t R ht htR =>
-    mul_le_mul (le_abs_self K) (Real.exp_le_exp.2 ((mul_le_mul_of_nonneg_right (le_abs_self r)
-      ht).trans (mul_le_mul_of_nonneg_left htR (abs_nonneg r)))) (Real.exp_pos _).le
-      (abs_nonneg K)
-  have hΦg : ∀ p : E × E', ‖Φ p‖ ≤ M * |C| * Real.exp (|c| * ‖p‖) := fun p => by
-    rw [norm_smul, Real.norm_eq_abs, mul_assoc]
-    exact mul_le_mul (hHb _ (hZs _)) ((hFg _).trans (hmono C c _ _ (norm_nonneg _)
-      (norm_fst_le p))) (norm_nonneg _) hM
-  have hΦg' : ∀ p : E × E', ‖fderiv ℝ Φ p‖ ≤ (M * |D| + M' * |DZ| * |C|) *
-      Real.exp ((|d| + |dZ| + |c|) * ‖p‖) := fun p => by
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
-    have hle : ∀ a : ℝ, 0 ≤ a → a ≤ |d| + |dZ| + |c| →
-        Real.exp (a * ‖p‖) ≤ Real.exp ((|d| + |dZ| + |c|) * ‖p‖) := fun a _ h =>
-      Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right h (norm_nonneg _))
-    have h1 : ‖H (Z p.2) • fderiv ℝ F p.1 v.1‖ ≤
-        M * |D| * Real.exp ((|d| + |dZ| + |c|) * ‖p‖) * ‖v‖ := by
-      have hD : ‖fderiv ℝ F p.1‖ ≤ |D| * Real.exp ((|d| + |dZ| + |c|) * ‖p‖) :=
-        (hFg' _).trans ((hmono D d _ _ (norm_nonneg _) (norm_fst_le p)).trans
-          (mul_le_mul_of_nonneg_left (hle _ (abs_nonneg _) (by
-            linarith [abs_nonneg dZ, abs_nonneg c])) (abs_nonneg _)))
-      rw [norm_smul, Real.norm_eq_abs]
-      refine (mul_le_mul (hHb _ (hZs _)) (((fderiv ℝ F p.1).le_opNorm v.1).trans
-        (mul_le_mul hD (norm_fst_le v) (norm_nonneg _) (by positivity)))
-        (norm_nonneg _) hM).trans_eq ?_
-      ring
-    have h2 : ‖(H' (Z p.2) * fderiv ℝ Z p.2 v.2) • F p.1‖ ≤
-        M' * |DZ| * |C| * Real.exp ((|d| + |dZ| + |c|) * ‖p‖) * ‖v‖ := by
-      have hDZ : ‖fderiv ℝ Z p.2‖ ≤ |DZ| * Real.exp (|dZ| * ‖p‖) :=
-        (hZg _).trans (hmono DZ dZ _ _ (norm_nonneg _) (norm_snd_le p))
-      have hC : ‖F p.1‖ ≤ |C| * Real.exp (|c| * ‖p‖) :=
-        (hFg _).trans (hmono C c _ _ (norm_nonneg _) (norm_fst_le p))
-      rw [norm_smul, norm_mul, Real.norm_eq_abs]
-      refine (mul_le_mul (mul_le_mul (hH'b _ (hZs _)) (((fderiv ℝ Z p.2).le_opNorm v.2).trans
-        (mul_le_mul hDZ (norm_snd_le v) (norm_nonneg _) (by positivity)))
-        (norm_nonneg _) hM') hC (norm_nonneg _) (by positivity)).trans ?_
-      have he : Real.exp (|dZ| * ‖p‖) * Real.exp (|c| * ‖p‖) ≤
-          Real.exp ((|d| + |dZ| + |c|) * ‖p‖) := by
-        rw [← Real.exp_add, ← add_mul]
-        exact hle _ (add_nonneg (abs_nonneg _) (abs_nonneg _)) (by linarith [abs_nonneg d])
-      calc M' * (|DZ| * Real.exp (|dZ| * ‖p‖) * ‖v‖) * (|C| * Real.exp (|c| * ‖p‖))
-          = M' * |DZ| * |C| * (Real.exp (|dZ| * ‖p‖) * Real.exp (|c| * ‖p‖)) * ‖v‖ := by ring
-        _ ≤ M' * |DZ| * |C| * Real.exp ((|d| + |dZ| + |c|) * ‖p‖) * ‖v‖ := by gcongr
-    rw [hΦv]
-    refine (norm_add_le _ _).trans ((add_le_add h1 h2).trans_eq ?_)
-    ring
   have hWX : Integrable (fun ω => W ω • X ω) P :=
-    memLp_one_iff_integrable.1 (hWG.memLp_two.smul hXG.memLp_two)
+    memLp_one_iff_integrable.1 (hWXY.fst.memLp_two.smul hXY.fst.memLp_two)
   have hWY : Integrable (fun ω => W ω • Y ω) P :=
-    memLp_one_iff_integrable.1 (hWG.memLp_two.smul hYG.memLp_two)
-  have hcov : ∫ ω, W ω • (X ω, Y ω) ∂P = (∫ ω, W ω • X ω ∂P, ∫ ω, W ω • Y ω ∂P) :=
-    integral_pair hWX hWY
+    memLp_one_iff_integrable.1 (hWXY.fst.memLp_two.smul hXY.snd.memLp_two)
+  have hΦd : Differentiable ℝ fun p : E × E' => H (Z p.2) • F p.1 := fun p =>
+    (hasFDerivAt_comp_snd_smul_comp_fst hF hZ hZs hH p).differentiableAt
+  have hΦ' := norm_fderiv_comp_snd_smul_comp_fst_le hF hFg hFg' hZ hZg hZs hH hHb hH'b
   have h := integral_smul_comp_eq_integral_fderiv_apply (X := fun ω => (X ω, Y ω)) hWXY hW
-    hΦd hΦg hΦg'
-  rw [hcov] at h
+    hΦd (norm_comp_snd_smul_comp_fst_le hFg hZs hHb) hΦ'
+  rw [show ∫ ω, W ω • (X ω, Y ω) ∂P = (∫ ω, W ω • X ω ∂P, ∫ ω, W ω • Y ω ∂P) from
+    integral_pair hWX hWY] at h
   set a := ∫ ω, W ω • X ω ∂P
   set b := ∫ ω, W ω • Y ω ∂P
-  have hI : ∀ v : E × E', Integrable (fun ω => fderiv ℝ Φ (X ω, Y ω) v) P := fun v => by
-    refine ((hXY.integrable_exp_mul_norm (|d| + |dZ| + |c|)).const_mul
-      ((M * |D| + M' * |DZ| * |C|) * ‖v‖)).mono'
-      ((stronglyMeasurable_fderiv_apply_of_differentiable hΦd v).aestronglyMeasurable
-        |>.comp_aemeasurable hXY.aemeasurable) (ae_of_all _ fun ω => ?_)
-    refine ((fderiv ℝ Φ (X ω, Y ω)).le_opNorm v).trans
-      ((mul_le_mul_of_nonneg_right (hΦg' _) (norm_nonneg v)).trans_eq ?_)
-    ring
-  have h1 : ∀ ω, H (Z (Y ω)) • fderiv ℝ F (X ω) a = fderiv ℝ Φ (X ω, Y ω) (a, 0) := fun ω => by
-    simp [hΦv]
-  have h2 : ∀ ω, (H' (Z (Y ω)) * fderiv ℝ Z (Y ω) b) • F (X ω) =
-      fderiv ℝ Φ (X ω, Y ω) (0, b) := fun ω => by
-    simp [hΦv]
-  simp only [h1, h2]
-  rw [← integral_add (hI _) (hI _)]
-  refine h.trans (integral_congr_ae (ae_of_all _ fun ω => ?_))
-  simp only [← map_add, Prod.mk_add_mk, add_zero, zero_add]
+  have h1 := hXY.integrable_fderiv_apply_of_exp_growth hΦd hΦ' (a, 0)
+  have h2 := hXY.integrable_fderiv_apply_of_exp_growth hΦd hΦ' (0, b)
+  simp only [fderiv_comp_snd_smul_comp_fst_apply hF hZ hZs hH, map_zero, smul_zero, mul_zero,
+    zero_smul, add_zero, zero_add] at h h1 h2
+  rwa [integral_add h1 h2] at h
 
 variable {Ω κ₁ κ₂ κ₃ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [Finite κ₁] [Fintype κ₂] [Fintype κ₃] [DecidableEq κ₂] [DecidableEq κ₃]
+
+omit [Fintype κ₂] [Fintype κ₃] [DecidableEq κ₂] [DecidableEq κ₃] in
+/-- One variable of a block and two other blocks of a Gaussian family, as a Gaussian triple. -/
+private theorem hasGaussianLaw_prodMk_of_sumElim [Finite κ₂] [Finite κ₃] {W : κ₁ → Ω → ℝ}
+    {X : κ₂ → Ω → ℝ} {Y : κ₃ → Ω → ℝ}
+    (hWXY : HasGaussianLaw (fun ω s => Sum.elim W (Sum.elim X Y) s ω) P)
+    (i : κ₁) : HasGaussianLaw (fun ω => (W i ω, (fun l => X l ω), fun m => Y m ω)) P :=
+  have := Fintype.ofFinite κ₁
+  have := Fintype.ofFinite κ₂
+  have := Fintype.ofFinite κ₃
+  hWXY.map_fun ((ContinuousLinearMap.proj (Sum.inl i)).prod
+    ((ContinuousLinearMap.pi fun l => ContinuousLinearMap.proj (Sum.inr (Sum.inl l))).prod
+      (ContinuousLinearMap.pi fun m => ContinuousLinearMap.proj (Sum.inr (Sum.inr m)))))
 
 /-- **Gaussian integration by parts for `F(X) H(Z(Y))`**, coordinate form. With `(W, X, Y)` a
 Gaussian family in which `W i` is centered,
@@ -171,65 +190,29 @@ theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → �
       ∑ m, (∫ ω, W i ω * Y m ω ∂P) *
         ∫ ω, F (fun l => X l ω) * fderiv ℝ Z (fun k => Y k ω) (Pi.single m 1) *
           H' (Z fun k => Y k ω) ∂P := by
-  have := Fintype.ofFinite κ₁
-  set R : (κ₁ ⊕ κ₂ ⊕ κ₃ → ℝ) →L[ℝ] ℝ × (κ₂ → ℝ) × (κ₃ → ℝ) :=
-    (ContinuousLinearMap.proj (Sum.inl i)).prod
-      ((ContinuousLinearMap.pi fun l => ContinuousLinearMap.proj (Sum.inr (Sum.inl l))).prod
-        (ContinuousLinearMap.pi fun m => ContinuousLinearMap.proj (Sum.inr (Sum.inr m)))) with hR
-  have htrip : HasGaussianLaw (fun ω => (W i ω, (fun l => X l ω), fun m => Y m ω)) P :=
-    hWXY.map_fun R
+  have htrip := hasGaussianLaw_prodMk_of_sumElim hWXY i
   have hXYG : HasGaussianLaw (fun ω => ((fun l => X l ω), fun m => Y m ω)) P := htrip.snd
-  have hXG : HasGaussianLaw (fun ω l => X l ω) P := hXYG.fst
-  have hYG : HasGaussianLaw (fun ω m => Y m ω) P := hXYG.snd
-  have h := integral_smul_comp_smul_eq_integral_fderiv htrip hW hF
-    (fun x => (hFg x).trans (mul_exp_mul_sum_abs_le_mul_exp_norm C c x))
-    (norm_fderiv_le_of_abs_fderiv_pi_single_le hFg') hZ
-    (norm_fderiv_le_of_abs_fderiv_pi_single_le hZg) hZs hH hHb hH'b
+  have hFn (x : κ₂ → ℝ) := (hFg x).trans (mul_exp_mul_sum_abs_le_mul_exp_norm C c x)
+  have hF' := norm_fderiv_le_of_abs_fderiv_pi_single_le hFg'
+  have hZ' := norm_fderiv_le_of_abs_fderiv_pi_single_le hZg
+  have h := integral_smul_comp_smul_eq_integral_fderiv htrip hW hF hFn hF' hZ hZ' hZs hH hHb hH'b
   have hcovX : ∀ l, (∫ ω, W i ω • (fun l => X l ω) ∂P) l = ∫ ω, W i ω * X l ω ∂P :=
-    integral_smul_pi_apply_eq_integral_mul htrip.fst.memLp_two hXG.memLp_two
+    integral_smul_pi_apply_eq_integral_mul htrip.fst.memLp_two hXYG.fst.memLp_two
   have hcovY : ∀ m, (∫ ω, W i ω • (fun m => Y m ω) ∂P) m = ∫ ω, W i ω * Y m ω ∂P :=
-    integral_smul_pi_apply_eq_integral_mul htrip.fst.memLp_two hYG.memLp_two
-  have hHZ : ∀ y, HasFDerivAt (fun y => H (Z y)) (H' (Z y) • fderiv ℝ Z y) y := fun y =>
-    (hH _ (hZs y)).comp_hasFDerivAt y (hZ y).hasFDerivAt
-  have hHZc : Continuous fun y => H (Z y) :=
-    continuous_iff_continuousAt.2 fun y => (hHZ y).continuousAt
-  have hHZm : AEStronglyMeasurable (fun ω => H (Z fun m => Y m ω)) P :=
-    hHZc.comp_aestronglyMeasurable hYG.aemeasurable.aestronglyMeasurable
-  have hi1 : ∀ l, Integrable (fun ω =>
-      fderiv ℝ F (fun k => X k ω) (Pi.single l 1) * H (Z fun m => Y m ω)) P := fun l =>
-    (integrable_comp_of_exp_growth hXG (measurable_fderiv_apply_const ℝ F _)
-      (hFg' l)).mul_bdd (c := M) hHZm (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs]; exact hHb _ (hZs _))
-  have hi2 : ∀ m, Integrable (fun ω => F (fun l => X l ω) *
-      fderiv ℝ Z (fun k => Y k ω) (Pi.single m 1) * H' (Z fun k => Y k ω)) P := fun m => by
-    set rX : ℝ := |c| * Fintype.card κ₂ with hrX
-    set rY : ℝ := |dZ m| * Fintype.card κ₃ with hrY
-    have hm : AEStronglyMeasurable (fun ω => F (fun l => X l ω) *
-        fderiv ℝ Z (fun k => Y k ω) (Pi.single m 1) * H' (Z fun k => Y k ω)) P := by
-      have h2 : StronglyMeasurable fun y => fderiv ℝ (fun y => H (Z y)) y (Pi.single m 1) :=
-        stronglyMeasurable_fderiv_apply_of_differentiable (fun y => (hHZ y).differentiableAt) _
-      refine ((hF.continuous.comp_aestronglyMeasurable
-        hXG.aemeasurable.aestronglyMeasurable).mul (h2.aestronglyMeasurable.comp_aemeasurable
-          hYG.aemeasurable)).congr (ae_of_all _ fun ω => ?_)
-      simp only [Pi.mul_apply, Function.comp_apply, (hHZ _).fderiv, smul_apply, smul_eq_mul]
-      ring
-    refine ((hXYG.integrable_exp_mul_norm (rX + rY)).const_mul
-      (|C| * |DZ m| * M')).mono' hm (ae_of_all _ fun ω => ?_)
-    have hx : |F fun l => X l ω| ≤
-        |C| * Real.exp (rX * ‖((fun l => X l ω), fun m => Y m ω)‖) :=
-      ((hFg _).trans (mul_exp_mul_sum_abs_le_mul_exp_norm C c _)).trans
-        (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
-          (norm_fst_le ((fun l => X l ω), fun m => Y m ω)) (by positivity))) (abs_nonneg _))
-    have hy : |fderiv ℝ Z (fun k => Y k ω) (Pi.single m 1)| ≤
-        |DZ m| * Real.exp (rY * ‖((fun l => X l ω), fun m => Y m ω)‖) :=
-      ((hZg m _).trans (mul_exp_mul_sum_abs_le_mul_exp_norm (DZ m) (dZ m) _)).trans
-        (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
-          (norm_snd_le ((fun l => X l ω), fun m => Y m ω)) (by positivity))) (abs_nonneg _))
-    rw [Real.norm_eq_abs, abs_mul, abs_mul]
-    refine (mul_le_mul (mul_le_mul hx hy (abs_nonneg _) (by positivity)) (hH'b _ (hZs _))
-      (abs_nonneg _) (by positivity)).trans_eq ?_
-    rw [add_mul, Real.exp_add]
-    ring
+    integral_smul_pi_apply_eq_integral_mul htrip.fst.memLp_two hXYG.snd.memLp_two
+  -- the partial derivatives of `H(Z(y)) F(x)` are integrable
+  have hi (v : (κ₂ → ℝ) × (κ₃ → ℝ)) := hXYG.integrable_fderiv_apply_of_exp_growth
+    (fun p => (hasFDerivAt_comp_snd_smul_comp_fst hF hZ hZs hH p).differentiableAt)
+    (norm_fderiv_comp_snd_smul_comp_fst_le hF hFn hF' hZ hZ' hZs hH hHb hH'b) v
+  simp only [fderiv_comp_snd_smul_comp_fst_apply hF hZ hZs hH] at hi
+  have hi1 (l : κ₂) : Integrable (fun ω =>
+      fderiv ℝ F (fun k => X k ω) (Pi.single l 1) * H (Z fun m => Y m ω)) P :=
+    (hi (Pi.single l 1, 0)).congr (ae_of_all _ fun ω => by simp [mul_comm])
+  have hi2 (m : κ₃) : Integrable (fun ω => F (fun l => X l ω) *
+      fderiv ℝ Z (fun k => Y k ω) (Pi.single m 1) * H' (Z fun k => Y k ω)) P :=
+    (hi (0, Pi.single m 1)).congr (ae_of_all _ fun ω => by
+      simp only [map_zero, smul_eq_mul]
+      ring)
   have e1 : ∀ ω, H (Z fun m => Y m ω) • fderiv ℝ F (fun k => X k ω)
         (∫ ω, W i ω • (fun l => X l ω) ∂P) =
       ∑ l, (∫ ω, W i ω * X l ω ∂P) *

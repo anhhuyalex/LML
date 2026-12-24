@@ -43,6 +43,63 @@ namespace ProbabilityTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+/-- **The law of the direction factors.** In polar coordinates the density of the standard Gaussian
+depends on the radius only, so the probability that the direction lies in `s` is the surface measure
+of `s` times a constant, the integral of the density over the radii. -/
+private theorem exists_stdGaussian_preimage_normalize_eq_mul [Nontrivial E] :
+    ∃ m : ℝ≥0∞, ∀ s : Set E, MeasurableSet s → stdGaussian E ((fun x : E => ‖x‖⁻¹ • x) ⁻¹' s) =
+      m * (volume : Measure E).toSphere (Subtype.val ⁻¹' s) := by
+  set ν := (volume : Measure E).toSphere with hν
+  set c : ℝ := (2 * Real.pi) ^ (-(Module.finrank ℝ E : ℝ) / 2) with hc
+  set m : ℝ≥0∞ := ∫⁻ r : Ioi (0 : ℝ), ENNReal.ofReal (c * Real.exp (-(r : ℝ) ^ 2 / 2))
+    ∂(Measure.volumeIoiPow (Module.finrank ℝ E - 1))
+  refine ⟨m, fun s hs => ?_⟩
+  have hψ : Measurable (fun x : E => ‖x‖⁻¹ • x) := by fun_prop
+  have hcompl : stdGaussian E ({0}ᶜ)ᶜ = 0 := by
+    simpa using stdGaussian_submodule_eq_zero (E := E) ⊥ bot_ne_top
+  rw [← measure_inter_conull hcompl, stdGaussian_eq_withDensity,
+    withDensity_apply _ ((hψ hs).inter (measurableSet_singleton 0).compl)]
+  set t : Set ({0}ᶜ : Set E) := Subtype.val ⁻¹' ((fun x : E => ‖x‖⁻¹ • x) ⁻¹' s) with ht
+  have himg : (Subtype.val '' t) = (fun x : E => ‖x‖⁻¹ • x) ⁻¹' s ∩ {0}ᶜ := by
+    rw [ht, Subtype.image_preimage_coe, inter_comm]
+  rw [← himg, ← setLIntegral_subtype (measurableSet_singleton 0).compl]
+  set A : Set (sphere (0 : E) 1) := Subtype.val ⁻¹' s with hA
+  have hAm : MeasurableSet A := measurable_subtypeVal hs
+  set Φ : sphere (0 : E) 1 × Ioi (0 : ℝ) → ℝ≥0∞ := fun p =>
+    A.indicator 1 p.1 * ENNReal.ofReal (c * Real.exp (-(p.2 : ℝ) ^ 2 / 2)) with hΦ
+  have hΦm : Measurable Φ := by
+    have : Measurable (A.indicator (1 : sphere (0 : E) 1 → ℝ≥0∞)) := measurable_one.indicator hAm
+    fun_prop
+  have hcomp : ∀ y : ({0}ᶜ : Set E),
+      t.indicator (fun y : ({0}ᶜ : Set E) =>
+        ENNReal.ofReal (c * Real.exp (-‖(y : E)‖ ^ 2 / 2))) y =
+        Φ (homeomorphUnitSphereProd E y) := by
+    intro y
+    have hmem : y ∈ t ↔ (homeomorphUnitSphereProd E y).1 ∈ A := by simp [ht, hA]
+    simp only [hΦ]
+    by_cases h : y ∈ t
+    · rw [Set.indicator_of_mem h, Set.indicator_of_mem (hmem.1 h)]
+      simp
+    · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (fun h' => h (hmem.2 h'))]
+      simp
+  have htm : MeasurableSet t := (hψ.comp measurable_subtypeVal) hs
+  have hmp := Measure.measurePreserving_homeomorphUnitSphereProd (volume : Measure E)
+  calc _ = ∫⁻ y, Φ (homeomorphUnitSphereProd E y) ∂((volume : Measure E).comap Subtype.val) := by
+        rw [← lintegral_indicator htm]
+        exact lintegral_congr hcomp
+    _ = ∫⁻ b, Φ b ∂(ν.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) :=
+        hmp.lintegral_comp_emb (Homeomorph.measurableEmbedding _) Φ
+    _ = m * ν A := by
+        rw [lintegral_prod _ hΦm.aemeasurable]
+        have h1 : ∀ a : sphere (0 : E) 1, ∫⁻ r, Φ (a, r) ∂(Measure.volumeIoiPow
+            (Module.finrank ℝ E - 1)) = A.indicator 1 a * m := fun a => by
+          simp only [hΦ]
+          exact lintegral_const_mul' _ _ (by
+            by_cases h : a ∈ A <;> simp [Set.indicator, h])
+        simp_rw [h1]
+        rw [lintegral_mul_const _ (measurable_one.indicator hAm), lintegral_indicator_one hAm,
+          mul_comm]
+
 /-- **The direction of a standard Gaussian is uniform on the unit sphere.**  For `E` nontrivial,
 the law of `‖x‖⁻¹ • x` under `stdGaussian E` is the surface measure `ν = volume.toSphere`
 normalized to total mass one, viewed as a measure on `E`. -/
@@ -50,64 +107,10 @@ theorem map_normalize_stdGaussian_eq [Nontrivial E] :
     (stdGaussian E).map (fun x : E => ‖x‖⁻¹ • x) =
       (((volume : Measure E).toSphere univ)⁻¹ • (volume : Measure E).toSphere).map
         (Subtype.val : sphere (0 : E) 1 → E) := by
-  set ν := (volume : Measure E).toSphere with hν
-  set c : ℝ := (2 * Real.pi) ^ (-(Module.finrank ℝ E : ℝ) / 2) with hc
-  set m : ℝ≥0∞ := ∫⁻ r : Ioi (0 : ℝ), ENNReal.ofReal (c * Real.exp (-(r : ℝ) ^ 2 / 2))
-    ∂(Measure.volumeIoiPow (Module.finrank ℝ E - 1)) with hm
-  have key : ∀ s : Set E, MeasurableSet s →
-      stdGaussian E ((fun x : E => ‖x‖⁻¹ • x) ⁻¹' s) = m * ν (Subtype.val ⁻¹' s) := by
-    intro s hs
-    have hψ : Measurable (fun x : E => ‖x‖⁻¹ • x) := by fun_prop
-    have hρ0 : stdGaussian E {0} = 0 := by
-      simpa using stdGaussian_submodule_eq_zero (E := E) ⊥ bot_ne_top
-    have hcompl : stdGaussian E ({0}ᶜ)ᶜ = 0 := by simpa using hρ0
-    rw [← measure_inter_conull hcompl, stdGaussian_eq_withDensity,
-      withDensity_apply _ ((hψ hs).inter (measurableSet_singleton 0).compl)]
-    set t : Set ({0}ᶜ : Set E) := Subtype.val ⁻¹' ((fun x : E => ‖x‖⁻¹ • x) ⁻¹' s) with ht
-    have himg : (Subtype.val '' t) = (fun x : E => ‖x‖⁻¹ • x) ⁻¹' s ∩ {0}ᶜ := by
-      rw [ht, Subtype.image_preimage_coe, inter_comm]
-    rw [← himg, ← setLIntegral_subtype (measurableSet_singleton 0).compl]
-    set A : Set (sphere (0 : E) 1) := Subtype.val ⁻¹' s with hA
-    have hAm : MeasurableSet A := measurable_subtypeVal hs
-    set Φ : sphere (0 : E) 1 × Ioi (0 : ℝ) → ℝ≥0∞ := fun p =>
-      A.indicator 1 p.1 * ENNReal.ofReal (c * Real.exp (-(p.2 : ℝ) ^ 2 / 2)) with hΦ
-    have hΦm : Measurable Φ := by
-      have : Measurable (A.indicator (1 : sphere (0 : E) 1 → ℝ≥0∞)) :=
-        measurable_one.indicator hAm
-      fun_prop
-    have hcomp : ∀ y : ({0}ᶜ : Set E),
-        t.indicator (fun y : ({0}ᶜ : Set E) =>
-          ENNReal.ofReal (c * Real.exp (-‖(y : E)‖ ^ 2 / 2))) y =
-          Φ (homeomorphUnitSphereProd E y) := by
-      intro y
-      have hmem : y ∈ t ↔ (homeomorphUnitSphereProd E y).1 ∈ A := by
-        simp [ht, hA]
-      simp only [hΦ]
-      by_cases h : y ∈ t
-      · rw [Set.indicator_of_mem h, Set.indicator_of_mem (hmem.1 h)]
-        simp
-      · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (fun h' => h (hmem.2 h'))]
-        simp
-    have htm : MeasurableSet t := (hψ.comp measurable_subtypeVal) hs
-    have hmp := Measure.measurePreserving_homeomorphUnitSphereProd (volume : Measure E)
-    calc _ = ∫⁻ y, Φ (homeomorphUnitSphereProd E y) ∂((volume : Measure E).comap Subtype.val) := by
-          rw [← lintegral_indicator htm]
-          exact lintegral_congr hcomp
-      _ = ∫⁻ b, Φ b ∂(ν.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) :=
-          hmp.lintegral_comp_emb (Homeomorph.measurableEmbedding _) Φ
-      _ = m * ν A := by
-          rw [lintegral_prod _ hΦm.aemeasurable]
-          have h1 : ∀ a : sphere (0 : E) 1, ∫⁻ r, Φ (a, r) ∂(Measure.volumeIoiPow
-              (Module.finrank ℝ E - 1)) = A.indicator 1 a * m := fun a => by
-            simp only [hΦ]
-            exact lintegral_const_mul' _ _ (by
-              by_cases h : a ∈ A <;> simp [Set.indicator, h])
-          simp_rw [h1]
-          rw [lintegral_mul_const _ (measurable_one.indicator hAm), lintegral_indicator_one hAm,
-            mul_comm]
+  set ν := (volume : Measure E).toSphere
+  obtain ⟨m, key⟩ := exists_stdGaussian_preimage_normalize_eq_mul (E := E)
   have hm1 : m * ν univ = 1 := by
-    have := key univ MeasurableSet.univ
-    simpa [eq_comm] using this
+    simpa only [preimage_univ, measure_univ] using (key univ .univ).symm
   have hm2 : m = (ν univ)⁻¹ := ENNReal.eq_inv_of_mul_eq_one_left hm1
   ext s hs
   rw [Measure.map_apply (by fun_prop) hs, key s hs,

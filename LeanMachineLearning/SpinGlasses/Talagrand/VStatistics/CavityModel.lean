@@ -596,12 +596,13 @@ theorem ReplicaFieldObservable.mul_spin {X R ι : Type*} [MeasurableSpace X] [Fi
 /-- **The chain rule along a line that moves one field coordinate of all replicas.** If `g` is a
 function of the field coordinates `e i = (r, k')`, `i ∈ κ`, and every field `Y r` moves in the
 coordinate `k` with speed `c r`, only the indices `i` with `(e i).2 = k` contribute. -/
-theorem hasDerivAt_comp_coords_update {R ι κ : Type*} [Fintype R] [Fintype ι] [DecidableEq ι]
+theorem hasDerivAt_comp_coords_update {R ι κ : Type*} [Fintype R] [Finite ι] [DecidableEq ι]
     [DecidableEq R] [Fintype κ] (e : κ → R × ι) {g : (κ → ℝ) → ℝ} {g' : κ → ℝ} (Y : R → ι → ℝ)
     (hg : HasFDerivAt g (∑ i, g' i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) i)
       fun i => Y (e i).1 (e i).2) (k : ι) (c : R → ℝ) :
     HasDerivAt (fun τ => g fun i => update (Y (e i).1) k (Y (e i).1 k + c (e i).1 * τ) (e i).2)
       (∑ r, c r * ∑ i, if (r, k) = e i then g' i else 0) 0 := by
+  have := Fintype.ofFinite ι
   have hline (i : κ) := hasDerivAt_pi.1 (hasDerivAt_pi.1 (hasDerivAt_update_add_mul Y k c)
     (e i).1) (e i).2
   refine (hg.comp_hasDerivAt_of_eq 0 (hasDerivAt_pi.2 hline) (by simp)).congr_deriv ?_
@@ -787,11 +788,10 @@ theorem exists_replicaFieldObservable_pairTriple {R : Type*} [Fintype R]
   have hc {g g₁ g₂ : ℝ → ℝ → ℝ} (h : ∀ x y, HasFDerivAt (uncurry g)
       (g₁ x y • ContinuousLinearMap.fst ℝ ℝ ℝ + g₂ x y • ContinuousLinearMap.snd ℝ ℝ ℝ) (x, y))
       (x : Fin 2 → ℝ) : HasFDerivAt (fun x : Fin 2 → ℝ => g (x 0) (x 1))
-        (∑ i, ![g₁ (x 0) (x 1), g₂ (x 0) (x 1)] i •
+        (∑ i, ![fun x : Fin 2 → ℝ => g₁ (x 0) (x 1), fun x => g₂ (x 0) (x 1)] i x •
           ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) i) x := by
-    refine ((h _ _).comp x ((hasFDerivAt_apply 0 x).prodMk (hasFDerivAt_apply 1 x))).congr_fderiv ?_
-    ext v
-    simp [Fin.sum_univ_two]
+    rw [Fin.sum_univ_two]
+    exact (h _ _).comp x ((hasFDerivAt_apply 0 x).prodMk (hasFDerivAt_apply 1 x))
   obtain ⟨hm₁₁, hm₁₂⟩ := measurable_of_hasFDerivAt_fst_snd hu.hasFDerivAt_w₁
   obtain ⟨-, hm₂₂⟩ := measurable_of_hasFDerivAt_fst_snd hu.hasFDerivAt_w₂
   have hcm {g : ℝ → ℝ → ℝ} (hg : Measurable (uncurry g)) :
@@ -802,16 +802,16 @@ theorem exists_replicaFieldObservable_pairTriple {R : Type*} [Fintype R]
     (g' := ![fun x => w₁ (x 0) (x 1), fun x => w₂ (x 0) (x 1)])
     (g'' := ![![fun x => w₁₁ (x 0) (x 1), fun x => w₁₂ (x 0) (x 1)],
       ![fun x => w₁₂ (x 0) (x 1), fun x => w₂₂ (x 0) (x 1)]]) (D := D)
-    (fun x => by simpa [Fin.sum_univ_two] using hc hu.hasFDerivAt_w x)
-    (Fin.forall_fin_two.2 ⟨fun x => by simpa [Fin.sum_univ_two] using hc hu.hasFDerivAt_w₁ x,
-      fun x => by simpa [Fin.sum_univ_two] using hc hu.hasFDerivAt_w₂ x⟩)
-    (by simpa [Fin.forall_fin_two] using ⟨⟨hcm hm₁₁, hcm hm₁₂⟩, hcm hm₁₂, hcm hm₂₂⟩)
+    (hc hu.hasFDerivAt_w)
+    (Fin.forall_fin_two.2 ⟨hc hu.hasFDerivAt_w₁, hc hu.hasFDerivAt_w₂⟩)
+    (Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨hcm hm₁₁, hcm hm₁₂⟩,
+      Fin.forall_fin_two.2 ⟨hcm hm₁₂, hcm hm₂₂⟩⟩)
     (fun x => hu.abs_partial_le _ _)
-    (by simpa [Fin.forall_fin_two] using
-      ⟨fun x => hu.abs_partial₂_le (x 0) (x 1), fun x => hu.abs_w₂_le (x 0) (x 1)⟩)
-    (by simpa [Fin.forall_fin_two] using
-      ⟨⟨fun x => hu.abs_w₁₁_le (x 0) (x 1), fun x => hu.abs_w₁₂_le (x 0) (x 1)⟩,
-        fun x => hu.abs_w₁₂_le (x 0) (x 1), fun x => hu.abs_w₂₂_le (x 0) (x 1)⟩)
+    (Fin.forall_fin_two.2 ⟨fun x => hu.abs_partial₂_le (x 0) (x 1),
+      fun x => hu.abs_w₂_le (x 0) (x 1)⟩)
+    (Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨fun x => hu.abs_w₁₁_le (x 0) (x 1),
+      fun x => hu.abs_w₁₂_le (x 0) (x 1)⟩, Fin.forall_fin_two.2
+        ⟨fun x => hu.abs_w₁₂_le (x 0) (x 1), fun x => hu.abs_w₂₂_le (x 0) (x 1)⟩⟩)
   simp only [Fintype.card_fin] at hobs
   have hobs12 := (hobs r₁ k₀ k₁).mul (hobs r₂ k₀ k₂)
   have hobs := hobs12.mul_spin (measurable_of_finite f) hCf

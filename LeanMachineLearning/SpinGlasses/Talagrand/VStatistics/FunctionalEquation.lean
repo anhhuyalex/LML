@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.Absorption
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityEndpoint
@@ -34,6 +33,7 @@ The proof assembles the steps proved elsewhere, all for the extended system:
 * the deleted system, `FieldDeleted`: `A_*` is compared with `A`;
 * (b)+(c), `CavityEndpoint`: the first interpolation moves this term to the decoupled endpoint;
 * (d), `FieldFixedPointEndpoint`: the endpoint is small, by the fixed point equation;
+* `exists_sq_empiricalFieldBg_le_sqrt_add_mul`: these steps give (5.63) for one `y`;
 * (e), `ciSup_le_of_le_sqrt_add_mul_ciSup`: the supremum over `y` is absorbed, (5.63)--(5.66).
 
 The theorem is stated for the density `α = |K| / (N + 1)` of the active constraints. The change to
@@ -60,22 +60,10 @@ theorem integral_integral_smartPath_eq_bg_count {N M : ℕ} (V : (Fin M → ℝ)
     (F : (Fin M → ℝ) → ℝ) (P : Measure (SmartPathDisorder N M)) [IsProbabilityMeasure P] :
     𝔼⟨F (smartPathField t ω x)⟩[ω, x; V, t, P] =
       𝔼νBg⟨F (cavityFieldVecBg ∅ t q 0 0 p.1 p.2 (σ 0))⟩[p, σ; Measure.count, Fin 1, V, ∅,
-        t, q, 0, 0, P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
-  have hE : ∀ p : SmartPathDisorder N M × (Fin M → ℝ),
-      cavityFieldEnergyBg V ∅ t q 0 0 p.1 p.2 = cavityFieldEnergy V ∅ t q 0 p.1 p.2 := fun p =>
-    funext fun x => (cavityFieldEnergy_eq_bg _ _ t q 0 p.1 p.2 x).symm
-  have hF : ∀ (p : SmartPathDisorder N M × (Fin M → ℝ)) (a : SmartPathState N M × (Fin M → ℝ)),
-      cavityFieldVecBg (∅ : Finset (Fin M)) t q 0 0 p.1 p.2 a = smartPathField t p.1 a.1 :=
-    fun p a => funext fun k =>
-    (congrFun (cavityFieldVec_eq_bg ∅ t q 0 p.1 p.2 a).symm k).trans
-      (congrFun (cavityFieldVec_zero ∅ t q p.1 p.2 a) k)
-  have h0 := integral_integral_pi_tilted_cavityFieldEnergy_zero_eq (R := Fin 1) V
-    ∅ t q (P := P) (fun ω a => F (smartPathField t ω (a 0)))
-  refine (integral_congr_ae (ae_of_all _ fun ω => (integral_pi_unique _
-    (fun x : SmartPathState N M => F (smartPathField t ω x))).symm)).trans
-    (h0.symm.trans ?_)
-  simp only [hE, hF]
-  rfl
+        t, q, 0, 0, P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
+  (integral_integral_smartPath_eq_cavityBg V t q F P).trans
+    (integral_integral_nuBg_fin_one Measure.count V ∅ t q 0 0
+      (fun p a => F (cavityFieldVecBg ∅ t q 0 0 p.1 p.2 a)) _).symm
 
 /-- **From the extended system to the smart path.** A bound for the second moment of an observable
 `F` of the fields and the overlap in the extended deleted system (`φ = 0`, `ρ` the counting
@@ -96,15 +84,89 @@ theorem integral_integral_smartPath_le_of_bg_le {N M : ℕ} (V : (Fin M → ℝ)
     (integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle (ρ := Measure.count) V q t
       (fun ω τ => R₁₂[N, τ, q] ^ 2) P))
 
-/-- **One replica.** The quenched average over the one-replica product of the extended Gibbs laws
-of `cavityFieldEnergyBg` is the quenched average over the extended Gibbs law itself. -/
-theorem integral_integral_nuBg_fin_one {N M : ℕ} (ρ : Measure (PerceptronSpin N))
-    (V : (Fin M → ℝ) → ℝ) (J : Finset (Fin M)) (t q φ ψ : ℝ)
-    (G : SmartPathDisorder N M × (Fin M → ℝ) → SmartPathState N M × (Fin M → ℝ) → ℝ)
-    (P : Measure (SmartPathDisorder N M × (Fin M → ℝ))) :
-    𝔼νBg⟨G p (σ 0)⟩[p, σ; ρ, Fin 1, V, J, t, q, φ, ψ, P] =
-      𝔼Bg⟨G p a⟩[p, a; ρ, V, J, t, q, φ, ψ, P] :=
-  integral_congr_ae (ae_of_all _ fun p => integral_pi_unique _ (G p))
+/-- **The arithmetic of (5.63).** The symmetry step `hA`, the first interpolation `hT`, the two
+comparisons `hE₂`, `hE₁` of the deleted system and the endpoint bound `hT'` give a bound of the
+second moment `A` by `√(A + κ)` and by `A + S`, with the error `κ = (12 D + 2 C₁) c`. -/
+theorem le_sqrt_add_mul_of_cavity_steps {A S E₁ E₂ T T' r c p D C₁ C₂ : ℝ} (hc : 0 ≤ c)
+    (hD : 0 ≤ D) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hA : A ≤ T + 2 * p * (c * D)) (hT : |T - T'| ≤ C₁ * p * (√E₁ * √r + c * (2 * p)))
+    (hE₂ : E₂ ≤ 2 * E₁) (hE₁ : E₁ ≤ A + 5 * D * c)
+    (hT' : |T'| ≤ C₂ * p * (E₂ + 2 * (S + 5 * D * c))) :
+    A ≤ (12 * D + 2 * C₁) * c + C₁ * p * √(A + (12 * D + 2 * C₁) * c) * √r +
+      2 * C₂ * p * (A + S + (12 * D + 2 * C₁) * c) := by
+  have hDc : 0 ≤ D * c := mul_nonneg hD hc
+  have hCc : 0 ≤ C₁ * c := mul_nonneg hC₁ hc
+  have h1 : p * (D * c) ≤ D * c := mul_le_of_le_one_left hDc hp1
+  have h2 : p * (p * (C₁ * c)) ≤ C₁ * c :=
+    (mul_le_of_le_one_left (mul_nonneg hp0 hCc) hp1).trans (mul_le_of_le_one_left hCc hp1)
+  have h3 : C₁ * p * (√E₁ * √r) ≤ C₁ * p * (√(A + (12 * D + 2 * C₁) * c) * √r) := by
+    gcongr
+    linarith only [hE₁, hDc, hCc]
+  have h4 : C₂ * p * (E₂ + 2 * (S + 5 * D * c)) ≤
+      C₂ * p * (2 * (A + S + (12 * D + 2 * C₁) * c)) := by
+    gcongr
+    linarith only [hE₁, hE₂, hDc, hCc]
+  linarith only [hA, (abs_le.1 hT).2, (abs_le.1 hT').2, h1, h2, h3, h4, hDc]
+
+/-- **One step of the absorption, (5.63).** There are universal constants `C₁, C₂` such that, under
+the hypotheses of Theorem 5.4.3 and `α D ≤ 1/4`, the second moment
+`a(y) = E⟨(N⁻¹ ∑_{k∈K} u(Y_k, y) - γ(y))²⟩` in the extended deleted system satisfies, for every
+upper bound `S` of `a` and `κ = (12 D + 2 C₁) c`, `c = 1 / N`,
+`a(y) ≤ κ + C₁ α D √(a(y) + κ) √E⟨(R₁₂ - q)²⟩ + 2 C₂ α D (a(y) + S + κ)`. -/
+theorem exists_sq_empiricalFieldBg_le_sqrt_add_mul :
+    ∃ C₁ C₂ : ℝ, 0 ≤ C₁ ∧ 0 ≤ C₂ ∧ ∀ {N M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ},
+      PairPotential u w w₁ D → (∀ x y, u x y = u y x) → ∀ {K : Finset (Fin M)}, K.Nonempty →
+      ∀ {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold],
+      (∀ π : Equiv.Perm (Fin M), (∀ k ∈ K, π k ∈ K) → Pold.map (fun g l => g (π l)) = Pold) →
+      (∀ k ∈ K, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
+        (fun g τ => update g k (update (g k) i τ))) →
+      (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {c α : ℝ},
+      c = 1 / ((N : ℝ) + 1) → α = c * K.card → α * D ≤ 1 / 4 →
+      ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {t q φ : ℝ},
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
+      (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) → ∀ {S : ℝ},
+      (∀ y, 𝔼Bg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
+        VK[c, u, K], ∅, t, q, φ, φ,
+        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] ≤ S) →
+      ∀ y, 𝔼Bg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
+          VK[c, u, K], ∅, t, q, φ, φ,
+          (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] ≤
+        (12 * D + 2 * C₁) * c + C₁ * (α * D) *
+          √(𝔼Bg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
+            VK[c, u, K], ∅, t, q, φ, φ,
+            (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] +
+            (12 * D + 2 * C₁) * c) *
+          √(𝔼νBg⟨Rov[N, (fun r => (σ r).1.1), q] ^ 2⟩[p, σ; ρ, Fin 2, VK[c, u, K], ∅, t, q, φ, φ,
+            (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) +
+        2 * C₂ * (α * D) *
+          (𝔼Bg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
+            VK[c, u, K], ∅, t, q, φ, φ,
+            (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] + S +
+            (12 * D + 2 * C₁) * c) := by
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_abs_sub_cavity_endpoint_le
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_abs_cavity_endpoint_le
+  refine ⟨C₁, C₂, hC₁, hC₂, ?_⟩
+  intro N M u w w₁ D hu hsymm K hK Pold _ hexch hstd hint v c α hc hα hαD ρ _ _ t q φ ht hq γ hγfix
+    S hS y
+  obtain ⟨k₀, hk₀⟩ := hK
+  have hc0 : 0 ≤ c := by rw [hc]; positivity
+  have hα0 : 0 ≤ α := by rw [hα]; positivity
+  have hp1 : α * D ≤ 1 := hαD.trans (by norm_num)
+  have hγb : ∀ y, |γ y| ≤ α * D := fun y => by
+    rw [hγfix y]; exact abs_tiltedFieldOperator_le hα0 hu.abs_le _ y
+  have hV := hu.toFieldOn (M := M) c K
+  have h2 (y : ℝ) := sq_empiricalField_deleted_le_two_mul hu hk₀ hc hα hαD hγb (ρ := ρ)
+    (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t q φ y
+  have h5 (y : ℝ) := sq_empiricalField_deleted_le_add hu hk₀ hc hα hp1 hγb hV.measurable hV.le
+    (ρ := ρ) (P := (smartPathDisorder Pold v).prod
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t q φ y
+  exact le_sqrt_add_mul_of_cavity_steps hc0 hu.D_nonneg hC₁ hC₂ (mul_nonneg hα0 hu.D_nonneg) hp1
+    (sq_empiricalField_le_cavity_term hu hk₀ hexch v hc hα hγb (ρ := ρ) t q φ y)
+    (h₁ hu hk₀ (hstd k₀ hk₀) hint v hc hα hp1 hγb (ρ := ρ) ht hq φ y) (h2 y) (h5 y)
+    (h₂ hu hsymm hk₀ (Pold := Pold) v hc hα hp1 hγfix (ρ := ρ) t φ y fun y' =>
+      (h2 y').trans (mul_le_mul_of_nonneg_left ((h5 y').trans (add_le_add_left (hS y') _))
+        zero_le_two))
 
 /-- **Theorem 5.4.3 (5.50) for the extended deleted system.** There are universal constants
 `c₀, L` such that, for a two-body potential `u` with the bound `D`, there is a constant `K_D` with
@@ -141,138 +203,56 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
           fun z => bgEff[M, VK[(1 / ((N : ℝ) + 1)), u, K], q, φ, z], t,
           (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] +
         Kc / ((N : ℝ) + 1) := by
-  obtain ⟨Cb, hCb0, hCb⟩ := exists_abs_sub_cavity_endpoint_le
-  obtain ⟨Cd, hCd0, hCd⟩ := exists_abs_cavity_endpoint_le
+  obtain ⟨Cb, Cd, hCb0, hCd0, hstep⟩ := exists_sq_empiricalFieldBg_le_sqrt_add_mul
   refine ⟨max 4 (32 * Cd), 3 * Cb ^ 2, lt_max_of_lt_left (by norm_num), by positivity,
     fun {u w w₁ D} hu hsymm => ⟨2 * (12 * D + 2 * Cb), ?_, ?_⟩⟩
-  · have := hu.D_nonneg
-    positivity
+  · exact mul_nonneg zero_le_two (by linarith only [hu.D_nonneg, hCb0])
   intro N M K Pold _ hexch hstd hint v α hα hαD ρ _ _ t q φ ht hq γ hγfix y
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hc]
   have hα' : α = c * K.card := by rw [hα, hc]; ring
-  have hc0 : 0 < c := by rw [hc]; positivity
+  have hc0 : 0 ≤ c := by rw [hc]; positivity
   have hα0 : 0 ≤ α := by rw [hα']; positivity
   have hD : 0 ≤ D := hu.D_nonneg
   have hp0 : 0 ≤ α * D := mul_nonneg hα0 hD
-  have hp4 : α * D ≤ 1 / 4 := by
-    linarith [mul_le_mul_of_nonneg_right (le_max_left 4 (32 * Cd)) hp0]
-  have hp1 : α * D ≤ 1 := by linarith
-  have hsmall : 16 * (2 * Cd * (α * D)) ≤ 1 := by
-    linarith [mul_le_mul_of_nonneg_right (le_max_right 4 (32 * Cd)) hp0]
   have hγb : ∀ y, |γ y| ≤ α * D := fun y => by
     rw [hγfix y]; exact abs_tiltedFieldOperator_le hα0 hu.abs_le _ y
-  have hKc : 2 * (12 * D + 2 * Cb) / ((N : ℝ) + 1) = 2 * (12 * D + 2 * Cb) * c := by
-    rw [hc]; ring
   have hV := hu.toFieldOn (M := M) c K
-  have hVm : Measurable (VK[c, u, K] : (Fin M → ℝ) → ℝ) := hV.measurable
-  have hB : ∀ S : Fin M → ℝ, (VK[c, u, K] : (Fin M → ℝ) → ℝ) S ≤ |c| * (K.card : ℝ) ^ 2 * D / 2 :=
-    fun S => hV.le S
-  -- the one-replica average is the average of the extended Gibbs law
-  have hone := integral_integral_nuBg_fin_one ρ (VK[c, u, K]) (t := t) (q := q) (φ := φ)
-    (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-  -- the overlap of the extended replicas is the overlap of the effective smart-path system
-  have hov : 𝔼νBg⟨Rov[N, (fun r => (σ r).1.1), q] ^ 2⟩[p, σ; ρ, Fin 2, VK[c, u, K], ∅, t, q, φ, φ,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-      𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
-        fun z => bgEff[M, VK[c, u, K], q, φ, z], t,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
-    integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin hVm hB ∅ t q φ _
-      fun τ : Fin 2 → PerceptronSpin N => (Rov[N, τ, q]) ^ 2
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, r = 𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
-      fun z => bgEff[M, VK[c, u, K], q, φ, z], t,
-      (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := ⟨_, rfl⟩
-  have hr0 : 0 ≤ r := by
-    rw [hr]; exact integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  rw [hKc, ← hr]
-  refine le_trans (le_of_eq (hone ∅ φ (fun p a => Aemp[c, u, γ, K, y,
-    cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2))) ?_
-  rcases K.eq_empty_or_nonempty with rfl | ⟨k₀, hk₀⟩
+  -- the one-replica average is the average of the extended Gibbs law, and the overlap is that of
+  -- the effective smart-path system
+  rw [integral_integral_nuBg_fin_one ρ (VK[c, u, K]) ∅ t q φ φ
+    fun p a => Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2,
+    ← integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin hV.measurable hV.le ∅ t q φ
+      _ fun τ : Fin 2 → PerceptronSpin N => (Rov[N, τ, q]) ^ 2]
+  have hr0 : 0 ≤ 𝔼νBg⟨Rov[N, (fun r => (σ r).1.1), q] ^ 2⟩[p, σ; ρ, Fin 2, VK[c, u, K], ∅, t, q, φ,
+      φ, (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
+    integral_nonneg fun p => integral_nonneg fun σ => sq_nonneg _
+  have hKc : 2 * (12 * D + 2 * Cb) / ((N : ℝ) + 1) = 2 * ((12 * D + 2 * Cb) * c) := by
+    rw [hc]; ring
+  rcases K.eq_empty_or_nonempty with rfl | hK
   · have hα1 : α = 0 := by rw [hα']; simp
     have hγ0 : ∀ y, γ y = 0 := fun y => abs_nonpos_iff.1 (by simpa [hα1] using hγb y)
-    calc _ ≤ (0 : ℝ) := le_of_eq (by simp [hγ0])
-      _ ≤ _ := add_nonneg (mul_nonneg (mul_nonneg (by positivity) (sq_nonneg _)) hr0)
-        (mul_nonneg (by positivity) hc0.le)
-  obtain ⟨a, ha⟩ : ∃ a : ℝ → ℝ, ∀ y', a y' =
-      𝔼Bg⟨Aemp[c, u, γ, K, y', cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
-        VK[c, u, K], ∅, t, q, φ, φ,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
-    ⟨_, fun _ => rfl⟩
-  have hsq' := fun y' => integral_integral_sq_le_of_abs_le
-    (ν := fun p : SmartPathDisorder N M × (Fin M → ℝ) => ((smartBase[ρ, M]).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ p.1 p.2))
-    (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (F := fun p a => Aemp[c, u, γ, K, y', cavityFieldVecBg ∅ t q φ φ p.1 p.2 a])
-    (C := 2 * (α * D)) (fun p a => abs_empiricalField_le hu.abs_le hc0.le hα'.ge hγb _ y')
-  have ha0 : ∀ y', 0 ≤ a y' := fun y' => by rw [ha]; exact (hsq' y').1
-  have hab : BddAbove (Set.range a) :=
-    ⟨(2 * (α * D)) ^ 2, by rintro _ ⟨y', rfl⟩; rw [ha]; exact (hsq' y').2⟩
-  obtain ⟨S, hS⟩ : ∃ S, S = ⨆ y', a y' := ⟨_, rfl⟩
-  have hle : ∀ y', a y' ≤ S := fun y' => hS ▸ le_ciSup hab y'
-  have hκ : 0 ≤ (12 * D + 2 * Cb) * c := by positivity
-  have hmain : ∀ x', a x' ≤ (12 * D + 2 * Cb) * c +
-      Cb * (α * D) * √(a x' + (12 * D + 2 * Cb) * c) * √r +
-      (2 * Cd) * (α * D) * (a x' + (⨆ y', a y') + (12 * D + 2 * Cb) * c) := by
-    intro x'
-    rw [← hS]
-    have e1 := sq_empiricalField_le_cavity_term hu hk₀ hexch v hc hα' hγb (ρ := ρ) t q φ x'
-    have e2 := abs_le.1 (hCb hu hk₀ (hstd k₀ hk₀) hint v hc hα' hp1 hγb (ρ := ρ) ht hq φ x')
-    rw [hov, ← hr] at e2
-    have eA := fun y' => sq_empiricalField_deleted_le_two_mul hu hk₀ hc hα' hp4 hγb
-      (ρ := ρ) (P := (smartPathDisorder Pold v).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t q φ y'
-    have eB := fun y' => sq_empiricalField_deleted_le_add hu hk₀ hc hα' hp1 hγb hVm hB
-      (ρ := ρ) (P := (smartPathDisorder Pold v).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t q φ y'
-    have e3 := abs_le.1 (hCd hu hsymm hk₀ (Pold := Pold) v hc hα' hp1 hγfix (ρ := ρ) t φ x'
-      (Sb := 2 * (S + 5 * D * c)) fun y' => by
-        have := eA y'
-        have := eB y'
-        have := ha y'
-        have := hle y'
-        linarith)
-    have hsq : √(𝔼Bg⟨Aemp[c, u, γ, K.erase k₀, x', cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[
-        p, a; ρ, VK[c, u, K], ∅, t, q, φ, φ,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) ≤
-        √(a x' + (12 * D + 2 * Cb) * c) :=
-      Real.sqrt_le_sqrt (by
-        have := eB x'
-        have := ha x'
-        linarith [mul_nonneg hD hc0.le, mul_nonneg hCb0 hc0.le])
-    have eA' := eA x'
-    have eB' := eB x'
-    have ha' := ha x'
-    have hc2 : 0 ≤ D * c := mul_nonneg hD hc0.le
-    have hp2 : (α * D) * (α * D) ≤ 1 :=
-      (mul_le_mul hp1 hp1 hp0 zero_le_one).trans_eq (mul_one 1)
-    have hCbp : 0 ≤ Cb * (α * D) := mul_nonneg hCb0 hp0
-    have hCdp : 0 ≤ Cd * (α * D) := mul_nonneg hCd0 hp0
-    have hk1 : Cb * (α * D) * (c * (2 * (α * D))) ≤ 2 * Cb * c := by
-      have : Cb * c * ((α * D) * (α * D)) ≤ Cb * c * 1 :=
-        mul_le_mul_of_nonneg_left hp2 (mul_nonneg hCb0 hc0.le)
-      linarith
-    have hk2 : 2 * (α * D) * (c * D) ≤ 2 * D * c := by
-      linarith [mul_le_mul_of_nonneg_right hp1 hc2]
-    have hk3 : Cb * (α * D) * (√(𝔼Bg⟨Aemp[c, u, γ, K.erase k₀, x',
-          cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ, VK[c, u, K], ∅, t, q, φ, φ,
-          (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) *
-          √r) ≤
-        Cb * (α * D) * (√(a x' + (12 * D + 2 * Cb) * c) * √r) :=
-      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hsq (Real.sqrt_nonneg _)) hCbp
-    have hk4 : Cd * (α * D) * (𝔼Bg⟨Aemp[c, u, γ, K.erase k₀, x',
-          cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ, VK[c, u, K.erase k₀], ∅, t, q, φ, φ,
-          (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] +
-          2 * (S + 5 * D * c)) ≤
-        Cd * (α * D) * (2 * (a x' + S + (12 * D + 2 * Cb) * c)) :=
-      mul_le_mul_of_nonneg_left (by linarith [mul_nonneg hCb0 hc0.le]) hCdp
-    linarith
-  have hfin := ciSup_le_of_le_sqrt_add_mul_ciSup ha0 hab hκ hr0 hsmall hmain
-  have hS2 : S ≤ 2 * ((12 * D + 2 * Cb) * c) + 3 * (Cb * (α * D)) ^ 2 * r := by
-    rw [hS]; exact hfin
-  have h5 := (hle y).trans hS2
-  rw [ha] at h5
-  exact h5.trans (le_of_eq (by ring))
+    refine le_trans (le_of_eq (by simp [hγ0])) (add_nonneg (mul_nonneg (by positivity) hr0) ?_)
+    rw [hKc]
+    positivity
+  obtain ⟨a, ha⟩ : ∃ a : ℝ → ℝ, ∀ y, a y =
+      𝔼Bg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ, VK[c, u, K], ∅,
+        t, q, φ, φ, (smartPathDisorder Pold v).prod
+          (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := ⟨_, fun _ => rfl⟩
+  have hsq (y : ℝ) : 0 ≤ a y ∧ a y ≤ (2 * (α * D)) ^ 2 := by
+    rw [ha]
+    exact integral_integral_sq_le_of_abs_le fun p a =>
+      abs_empiricalField_le hu.abs_le hc0 hα'.ge hγb _ y
+  have hab : BddAbove (Set.range a) := ⟨_, Set.forall_mem_range.2 fun y => (hsq y).2⟩
+  have hone := hstep hu hsymm hK hexch hstd hint v hc hα'
+    (by linarith only [hαD, mul_le_mul_of_nonneg_right (le_max_left 4 (32 * Cd)) hp0]) (ρ := ρ)
+    (φ := φ) ht hq hγfix (S := ⨆ y, a y) fun y => (ha y).symm.trans_le (le_ciSup hab y)
+  simp only [← ha] at hone ⊢
+  rw [hKc]
+  exact (le_ciSup hab y).trans ((ciSup_le_of_le_sqrt_add_mul_ciSup (fun y => (hsq y).1) hab
+    (by positivity) hr0
+    (by linarith only [hαD, mul_le_mul_of_nonneg_right (le_max_right 4 (32 * Cd)) hp0])
+    hone).trans_eq (by ring))
 
 /-- **Theorem 5.4.3 (5.50) for the smart path.** The case `φ = 0`, `ρ` the counting measure of
 `exists_integral_integral_sq_empiricalFieldBg_le`: there are universal constants `c₀, L` such that,

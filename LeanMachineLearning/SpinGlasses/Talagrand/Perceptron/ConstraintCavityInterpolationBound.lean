@@ -5,594 +5,258 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityOverlapBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityDecomposition
 
 /-!
-# Derivative bounds for the cavity in `M` in the book's coordinates (Lemma 2.3.2)
+# The derivative of the cavity in `M` (Lemma 2.3.2)
 
-Talagrand Section 2.3, Lemma 2.3.2, Eq. (2.40). `ConstraintCavityOverlapBound.lean` bounds the
-angle derivative `d/ds` of the split-disorder cavity average by `(4 n² + n) L^{n+2}` times the
-Hölder pair moment plus the `1/(N + 1)` first-moment correction. Here we:
+Talagrand Section 2.3, Lemma 2.3.2, Eq. (2.40). The last of `M + 1` constraints has the field
+`S_v = √v S + √(1 - v) θ`, where `S` is the field of the smart path and `θ = √q z + √(1 - q) ξ` does
+not depend on the spins. The lemma bounds the derivative in `v` of the average of `f B_v`, where `f`
+is an observable of the first `M` constraints and `B_v` is a product of factors `u'(S_v^r)`.
 
-1. apply Fubini (`integral_prod`) and `integral_pi_cavity_rotation_eq_integral_cavity_extended` to
-   identify the iterated split-disorder average and moments with the full extended-cavity average
-   `ν_{t,v}`;
-2. compose with `v ↦ arccos √v` on `(0, 1)` via `HasDerivAt.comp_arccos_sqrt_of_sin_cos`, cancelling
-   the singular chain-rule factor against `sin s * cos s` to obtain `-z / 2`;
-3. take for the moving replica factors `ψ_r` the function `deriv u` on an arbitrary set `T` of
-   replicas and `1` on the others. This contains the two cases `B_v ≡ 1` (`T = ∅`) and
-   `B_v = u'(S_v¹) u'(S_v²)` (`T = {1, 2}`) of the book. We use Talagrand's hypothesis (2.7)
-   (`∀ j < 3, Differentiable ℝ (iteratedDeriv j u)` and `∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D`),
-   with an explicit constant `K(n, D)` chosen before `N, M, t, q, v, variance, f`.
+The field `S_v` interpolates between two Gaussian fields of the variance one, and `u (S_v)` is a new
+term in the energy of the system with `M` constraints. The lemma is therefore a case of
+`exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le`. The covariances of `S` and `θ` for two
+replicas differ by at most `|R - q| + 1 / (N + 1)`, where `R` is the overlap.
+
+## Main declarations
+
+* `SpinGlasses.integral_integral_cavity_v_eq_two_fields`: the average with the field `S_v` is the
+  average with `M` constraints and a new field that interpolates between two Gaussian fields.
+* `SpinGlasses.exists_hasDerivAt_cavity_v_abs_le_of_pair_le`: the derivative for any factors
+  `ψ r (S_v^r)`, bounded by the averages of `|f| |R - q|` for pairs of replicas.
+* `SpinGlasses.exists_hasDerivAt_cavity_v_prod_deriv_holder`, `…_first_moment` and
+  `…_of_ae_abs_le`: Lemma 2.3.2 with conjugate exponents and at the two endpoints. The factors are
+  `u'(S_v^r)` for `r` in any set `T` of replicas. The book has `T = ∅` (`B_v = 1`) and `T = {1, 2}`.
 -/
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Filter
-open scoped BigOperators NNReal ENNReal Topology
+open MeasureTheory ProbabilityTheory
+open scoped BigOperators NNReal ENNReal
 
 namespace SpinGlasses
 
 universe uR
 
-/-- Unpack Talagrand's chapter assumption (2.7) into `SmartPathPotential₂ u D D D` together with
-differentiability of `u''` and the uniform bound `|u'''| ≤ D`. -/
-theorem smartPathPotential_two_of_iteratedDeriv {u : ℝ → ℝ} {D : ℝ}
-    (hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-    (hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) :
-    SmartPathPotential₂ u D D D ∧
-      Differentiable ℝ (deriv (deriv u)) ∧
-      (∀ x, |deriv (deriv (deriv u)) x| ≤ D) := by
-  have h0 : Differentiable ℝ u := by simpa using hd 0 (by omega)
-  have h1 : Differentiable ℝ (deriv u) := by simpa [iteratedDeriv_one] using hd 1 (by omega)
-  have h2 : Differentiable ℝ (deriv (deriv u)) := by
-    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hd 2 (by omega)
-  have hb0 : ∀ x, |u x| ≤ D := fun x => by simpa using hb 0 (by omega) x
-  have hb1 : ∀ x, |deriv u x| ≤ D := fun x => by
-    simpa [iteratedDeriv_one] using hb 1 (by omega) x
-  have hb2 : ∀ x, |deriv (deriv u) x| ≤ D := fun x => by
-    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hb 2 (by omega) x
-  have hb3 : ∀ x, |deriv (deriv (deriv u)) x| ≤ D := fun x => by
-    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hb 3 le_rfl x
-  exact ⟨⟨⟨h0, hb0, hb1⟩, h1, hb2⟩, h2, hb3⟩
+/-- The standard Gaussian law of a vector with the index set `K`. -/
+local notation "γ[" K "]" => Measure.pi fun _ : K => gaussianReal 0 1
 
-/-- **Fubini and split-to-full transport for the weighted cavity average.** When `f` has
-almost-everywhere integrable old-Gibbs sections and integrable old-disorder `L¹` moment, and each
-`ψ r` is measurable and bounded, the iterated integral over `(ω₀, w)` equals the full extended
-cavity average over `(ω, z)`. -/
-theorem integral_integral_pi_cavity_rotation_eq_extended
-    {N M : ℕ} {R : Type uR} [Fintype R]
-    {u : ℝ → ℝ} {B D : ℝ} (hu : SmartPathPotential u B D)
-    (t q s : ℝ) (variance : ℝ≥0)
-    (ψ : R → ℝ → ℝ) (hψm : ∀ r, Measurable (ψ r))
-    {M₀ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀)
-    {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-    (hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) :
-    let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-    let μ₀ (ω : SmartPathDisorder N M) :=
-      (smartPathBase N M).tilted (smartPathEnergy u t ω)
-    let γ_sh := Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1
-    let γ_aux := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
-    let X : PerceptronSpin N → (Fin N ⊕ Unit) ⊕ Unit → ℝ :=
-      fun σ => Sum.elim (cavityCoef N t σ) 0
-    let Y : (Fin N ⊕ Unit) ⊕ Unit → ℝ := Sum.elim 0 (fun _ => Real.sqrt q)
-    let A : Fin 2 → ℝ := Pi.single 0 (Real.sqrt ((1 - t) / (N + 1)))
-    let E : Fin 2 → ℝ := Pi.single 1 (Real.sqrt (1 - q))
-    let S (w : (Fin N ⊕ Unit) ⊕ Unit → ℝ)
-        (x : SmartPathState N M × (Fin 2 → ℝ)) : ℝ :=
-      Real.cos s * (X x.1.1 ⬝ᵥ w + A ⬝ᵥ x.2) +
-        Real.sin s * (Y ⬝ᵥ w + E ⬝ᵥ x.2)
-    let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-    let νfull (p : SmartPathDisorder N (M + 1) × ℝ) :=
-      ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-        fun x : SmartPathState N (M + 1) × ℝ =>
-          smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (x.1.1, Fin.init x.1.2) +
-            u (Real.cos s * smartPathField t p.1 x.1 (Fin.last M) +
-              Real.sin s * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2))
-    (∀ᵐ ω ∂P₀, Integrable (f ω) (Measure.pi fun _ : R => μ₀ ω)) →
-    Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ₀ ω)) P₀ →
-    ∫ ω₀, ∫ w, ∫ σ : R → SmartPathState N M × (Fin 2 → ℝ),
-        f ω₀ (fun r => (σ r).1) * ∏ r, ψ r (S w (σ r))
-        ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (fun x => u (S w x)))
-        ∂γ_sh ∂P₀ =
-      ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-        f ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-          (fun r => ((a r).1.1, Fin.init (a r).1.2)) *
-          ∏ r, ψ r (Real.cos s * smartPathField t p.1 (a r).1 (Fin.last M) +
-            Real.sin s * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * (a r).2))
-        ∂(Measure.pi fun _ : R => νfull p) ∂Pfull := by
-  intro P₀ μ₀ γ_sh γ_aux X Y A E S Pfull νfull hfi hfi₁
-  let Ω := SmartPathDisorder N M
-  let W := (Fin N ⊕ Unit) ⊕ Unit → ℝ
-  let T := SmartPathState N M × (Fin 2 → ℝ)
-  let ν (p : Ω × W) := ((μ₀ p.1).prod γ_aux).tilted fun x => u (S p.2 x)
-  let G (p : Ω × W) (σ : R → T) := f p.1 (fun r => (σ r).1) * ∏ r, ψ r (S p.2 (σ r))
-  have hs : Measurable fun p : W × T => S p.1 p.2 :=
-    measurable_cavity_rotation_field (N := N) (M := M) t q s
-  have hGm : Measurable fun p : (Ω × W) × (R → T) => G p.1 p.2 := by
-    have hproj : Measurable fun p : (Ω × W) × (R → T) =>
-        ((p.1.1, fun r => (p.2 r).1) : Ω × (R → SmartPathState N M)) :=
-      (measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun r =>
-        measurable_fst.comp ((measurable_pi_apply r).comp measurable_snd))
-    have h1 : Measurable fun p : (Ω × W) × (R → T) => f p.1.1 (fun r => (p.2 r).1) :=
-      hf.comp hproj
-    have hpair (r : R) : Measurable fun p : (Ω × W) × (R → T) => (p.1.2, p.2 r) :=
-      (measurable_snd.comp measurable_fst).prodMk ((measurable_pi_apply r).comp measurable_snd)
-    have h2 (r : R) := hs.comp (hpair r)
-    have h3 : Measurable fun p : (Ω × W) × (R → T) => ∏ r, ψ r (S p.1.2 (p.2 r)) := by
-      refine Finset.measurable_prod _ fun r _ => ?_
-      have hm := (hψm r).comp (h2 r)
-      exact hm
-    exact h1.mul h3
-  let J (p : Ω × W) := ∫ σ : R → T, G p σ ∂(Measure.pi fun _ : R => ν p)
-  have hJm : Measurable J :=
-    measurable_integral_pi_cavity_rotation t q s hu.measurable (fun x => hu.le x) (F := G) hGm
-  obtain ⟨hFI, hF₁⟩ :=
-    integrable_integral_pi_cavity_rotation_abs t q s variance hu hf hfi hfi₁
-  let C : ℝ := |M₀| ^ Fintype.card R
-  have hprod_le (w : W) (σ : R → T) : |∏ r, ψ r (S w (σ r))| ≤ C := by
-    rw [Finset.abs_prod]
-    calc _ ≤ ∏ _r : R, |M₀| :=
-          Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _)
-            fun r _ => (hM₀ r _).trans (le_abs_self _)
-      _ = C := by simp [C]
-  have : ∀ ω, IsProbabilityMeasure (μ₀ ω) := fun ω =>
-    isProbabilityMeasure_tilted_perceptron_smart_path_energy (μ := smartPathBase N M)
-      hu.measurable (fun x => hu.le x) ω t
-  have hV (p : Ω × W) : Measurable fun x : T => u (S p.2 x) := by
-    have hp : Measurable fun x : T => (p.2, x) := measurable_const.prodMk measurable_id
-    have h := hu.measurable.comp (hs.comp hp)
-    exact h
-  have : ∀ p, IsProbabilityMeasure (ν p) := fun p =>
-    isProbabilityMeasure_tilted_of_ae_le (hV p).aemeasurable (ae_of_all _ fun _ => hu.le _)
-  have hJi : Integrable J (P₀.prod γ_sh) := by
-    refine (hF₁.mul_const C).mono' hJm.aestronglyMeasurable (hFI.mono fun p hp => ?_)
-    rw [Real.norm_eq_abs]
-    calc |J p| ≤ ∫ σ : R → T, |G p σ| ∂(Measure.pi fun _ : R => ν p) :=
-          abs_integral_le_integral_abs
-      _ ≤ ∫ σ : R → T, |f p.1 (fun r => (σ r).1)| * C ∂(Measure.pi fun _ : R => ν p) := by
-          refine integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
-            (hp.abs.mul_const C) (ae_of_all _ fun σ => ?_)
-          change |f p.1 (fun r => (σ r).1) * ∏ r, ψ r (S p.2 (σ r))| ≤
-            |f p.1 (fun r => (σ r).1)| * C
-          rw [abs_mul]
-          exact mul_le_mul_of_nonneg_left (hprod_le _ _) (abs_nonneg _)
-      _ = (∫ σ : R → T, |f p.1 (fun r => (σ r).1)| ∂(Measure.pi fun _ : R => ν p)) * C :=
-          integral_mul_const _ _
-  have hfub : ∫ ω₀, ∫ w, J (ω₀, w) ∂γ_sh ∂P₀ = ∫ p, J p ∂(P₀.prod γ_sh) :=
-    (integral_prod J hJi).symm
-  have htrans := integral_pi_cavity_rotation_eq_integral_cavity_extended
-    hu.measurable (fun x => hu.le x) t q s variance (G := G) hGm
-  change (∫ ω₀, ∫ w, J (ω₀, w) ∂γ_sh ∂P₀) = _
-  rw [hfub, htrans]
-  refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun a => ?_))
-  change f ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-      (fun r => ((a r).1.1, Fin.init (a r).1.2)) * _ = _
-  congr 1
-  refine Finset.prod_congr rfl fun r _ => congrArg (ψ r) ?_
-  have hfl := smartPathField_last_eq_dotProduct (t := t) p.1 (a r).1
-  have hs_eq : S (Sum.elim (Sum.elim (p.1.1.1 (Fin.last M)) (fun _ : Unit => p.1.1.2 (Fin.last M)))
-        (fun _ : Unit => p.2))
-      (((a r).1.1, Fin.init (a r).1.2), ![(a r).1.2 (Fin.last M), (a r).2]) =
-      Real.cos s *
-        (cavityCoef N t (a r).1.1 ⬝ᵥ
-          Sum.elim (p.1.1.1 (Fin.last M)) (fun _ : Unit => p.1.1.2 (Fin.last M)) +
-          Real.sqrt ((1 - t) / (N + 1)) * (a r).1.2 (Fin.last M)) +
-        Real.sin s * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * (a r).2) := by
-    simp [S, X, Y, A, E, dotProduct]
-  rw [hs_eq, ← hfl]
+/-- The coefficients of the shared Gaussian vector in the field of the smart path. -/
+local notation "X[" N ", " t ", " σ "]" => Sum.elim (cavityCoef N t σ) (0 : Unit → ℝ)
 
-private lemma cavity_moment_split_eq_s
-    {N M : ℕ} {R : Type uR} [Fintype R]
-    {u : ℝ → ℝ} (hu : Measurable u) {D : ℝ} (hD : ∀ x, u x ≤ D)
-    (t q s : ℝ) (variance : ℝ≥0)
-    {g : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-    (hg : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => g p.1 p.2) :
-    let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-    let μ₀ (ω : SmartPathDisorder N M) :=
-      (smartPathBase N M).tilted (smartPathEnergy u t ω)
-    let γ_sh := Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1
-    let γ_aux := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
-    let X : PerceptronSpin N → (Fin N ⊕ Unit) ⊕ Unit → ℝ :=
-      fun σ => Sum.elim (cavityCoef N t σ) 0
-    let Y : (Fin N ⊕ Unit) ⊕ Unit → ℝ := Sum.elim 0 (fun _ => Real.sqrt q)
-    let A : Fin 2 → ℝ := Pi.single 0 (Real.sqrt ((1 - t) / (N + 1)))
-    let E : Fin 2 → ℝ := Pi.single 1 (Real.sqrt (1 - q))
-    let S (w : (Fin N ⊕ Unit) ⊕ Unit → ℝ) (x : SmartPathState N M × (Fin 2 → ℝ)) : ℝ :=
-      Real.cos s * (X x.1.1 ⬝ᵥ w + A ⬝ᵥ x.2) + Real.sin s * (Y ⬝ᵥ w + E ⬝ᵥ x.2)
-    let ν (p : SmartPathDisorder N M × ((Fin N ⊕ Unit) ⊕ Unit → ℝ)) :=
-      ((μ₀ p.1).prod γ_aux).tilted fun x => u (S p.2 x)
-    let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-    let νfull (p : SmartPathDisorder N (M + 1) × ℝ) :=
-      ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-        fun x : SmartPathState N (M + 1) × ℝ =>
-          smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (x.1.1, Fin.init x.1.2) +
-            u (Real.cos s * smartPathField t p.1 x.1 (Fin.last M) +
-              Real.sin s * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2))
-    ∫ p, ∫ a : R → SmartPathState N M × (Fin 2 → ℝ),
-        g p.1 (fun r => (a r).1) ∂(Measure.pi fun _ : R => ν p) ∂(P₀.prod γ_sh) =
-      ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-        g ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-          (fun r => ((a r).1.1, Fin.init (a r).1.2))
-        ∂(Measure.pi fun _ : R => νfull p) ∂Pfull := by
-  intro P₀ μ₀ γ_sh γ_aux X Y A E S ν Pfull νfull
-  let Ω := SmartPathDisorder N M
-  let W := (Fin N ⊕ Unit) ⊕ Unit → ℝ
-  let T := SmartPathState N M × (Fin 2 → ℝ)
-  let G (p : Ω × W) (a : R → T) := g p.1 (fun r => (a r).1)
-  have hGm : Measurable fun p : (Ω × W) × (R → T) => G p.1 p.2 := by
-    have hp : Measurable fun p : (Ω × W) × (R → T) =>
-        ((p.1.1, fun r => (p.2 r).1) : Ω × (R → SmartPathState N M)) :=
-      (measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun r =>
-        measurable_fst.comp ((measurable_pi_apply r).comp measurable_snd))
-    have h := hg.comp hp
-    exact h
-  exact integral_pi_cavity_rotation_eq_integral_cavity_extended hu hD t q s variance hGm
+/-- The coefficients of the shared Gaussian vector in the field `√q z + √(1 - q) ξ`. -/
+local notation "Y[" N ", " q "]" =>
+  Sum.elim (0 : Fin N ⊕ Unit → ℝ) fun _ : Unit => Real.sqrt q
 
-private lemma cavity_overlap_moment_split_eq_s
-    {N M : ℕ}
-    {u : ℝ → ℝ} (hu : Measurable u) {D : ℝ} (hD : ∀ x, u x ≤ D)
-    (t q s p₂ : ℝ) (variance : ℝ≥0) :
-    let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-    let μ₀ (ω : SmartPathDisorder N M) :=
-      (smartPathBase N M).tilted (smartPathEnergy u t ω)
-    let γ_sh := Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1
-    let γ_aux := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
-    let X : PerceptronSpin N → (Fin N ⊕ Unit) ⊕ Unit → ℝ :=
-      fun σ => Sum.elim (cavityCoef N t σ) 0
-    let Y : (Fin N ⊕ Unit) ⊕ Unit → ℝ := Sum.elim 0 (fun _ => Real.sqrt q)
-    let A : Fin 2 → ℝ := Pi.single 0 (Real.sqrt ((1 - t) / (N + 1)))
-    let E : Fin 2 → ℝ := Pi.single 1 (Real.sqrt (1 - q))
-    let S (w : (Fin N ⊕ Unit) ⊕ Unit → ℝ) (x : SmartPathState N M × (Fin 2 → ℝ)) : ℝ :=
-      Real.cos s * (X x.1.1 ⬝ᵥ w + A ⬝ᵥ x.2) + Real.sin s * (Y ⬝ᵥ w + E ⬝ᵥ x.2)
-    let ν (p : SmartPathDisorder N M × ((Fin N ⊕ Unit) ⊕ Unit → ℝ)) :=
-      ((μ₀ p.1).prod γ_aux).tilted fun x => u (S p.2 x)
-    let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-    let νfull (p : SmartPathDisorder N (M + 1) × ℝ) :=
-      ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-        fun x : SmartPathState N (M + 1) × ℝ =>
-          smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (x.1.1, Fin.init x.1.2) +
-            u (Real.cos s * smartPathField t p.1 x.1 (Fin.last M) +
-              Real.sin s * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2))
-    let d_spin (σ τ : PerceptronSpin N) : ℝ :=
-      |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-        ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q|
-    ∫ p, ∫ a : Fin 2 → SmartPathState N M × (Fin 2 → ℝ),
-        d_spin (a 0).1.1 (a 1).1.1 ^ p₂ ∂(Measure.pi fun _ => ν p) ∂(P₀.prod γ_sh) =
-      ∫ p, ∫ a : Fin 2 → SmartPathState N (M + 1) × ℝ,
-        d_spin (a 0).1.1 (a 1).1.1 ^ p₂ ∂(Measure.pi fun _ => νfull p) ∂Pfull := by
-  intro P₀ μ₀ γ_sh γ_aux X Y A E S ν Pfull νfull d_spin
-  let g (_ : SmartPathDisorder N M) (a : Fin 2 → SmartPathState N M) : ℝ :=
-    d_spin (a 0).1 (a 1).1 ^ p₂
-  have hg :
-      Measurable fun p : SmartPathDisorder N M × (Fin 2 → SmartPathState N M) => g p.1 p.2 := by
-    let b : PerceptronSpin N × PerceptronSpin N → ℝ := fun p => d_spin p.1 p.2 ^ p₂
-    have hproj : Measurable fun p : SmartPathDisorder N M × (Fin 2 → SmartPathState N M) =>
-        ((p.2 0).1, (p.2 1).1) :=
-      (measurable_fst.comp ((measurable_pi_apply 0).comp measurable_snd)).prodMk
-        (measurable_fst.comp ((measurable_pi_apply 1).comp measurable_snd))
-    have hb := (measurable_of_finite b).comp hproj
-    exact hb
-  have h := cavity_moment_split_eq_s (R := Fin 2) hu hD t q s variance (g := g) hg
-  exact h
+/-- The field `x S + y θ` in the coordinates of the shared Gaussian vector `w` and of the state
+`a`. -/
+local notation "S[" N ", " t ", " q ", " x ", " y ", " w ", " a "]" =>
+  x * (X[N, t, Prod.fst (Prod.fst a)] ⬝ᵥ w +
+      ![Real.sqrt ((1 - t) / (N + 1)), 0] ⬝ᵥ Prod.snd a) +
+    y * (Y[N, q] ⬝ᵥ w + ![0, Real.sqrt (1 - q)] ⬝ᵥ Prod.snd a)
 
-/-- **Change of variables from angle `s` to `v = cos² s` on `(0, 1)`.** -/
-theorem hasDerivAt_cavity_v_of_angle
-    {N M : ℕ} {R : Type uR} [Fintype R]
-    {u : ℝ → ℝ} {B D : ℝ} (hu : SmartPathPotential u B D)
-    (t q : ℝ) {v : ℝ} (hv : v ∈ Set.Ioo (0 : ℝ) 1) (variance : ℝ≥0)
-    (ψ : R → ℝ → ℝ) (hψm : ∀ r, Measurable (ψ r))
-    {M₀ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀)
-    {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-    (hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) :
-    let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-    let μ₀ (ω : SmartPathDisorder N M) :=
-      (smartPathBase N M).tilted (smartPathEnergy u t ω)
-    let γ_sh := Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1
-    let γ_aux := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
-    let X : PerceptronSpin N → (Fin N ⊕ Unit) ⊕ Unit → ℝ :=
-      fun σ => Sum.elim (cavityCoef N t σ) 0
-    let Y : (Fin N ⊕ Unit) ⊕ Unit → ℝ := Sum.elim 0 (fun _ => Real.sqrt q)
-    let A : Fin 2 → ℝ := Pi.single 0 (Real.sqrt ((1 - t) / (N + 1)))
-    let E : Fin 2 → ℝ := Pi.single 1 (Real.sqrt (1 - q))
-    let S (s : ℝ) (w : (Fin N ⊕ Unit) ⊕ Unit → ℝ)
-        (x : SmartPathState N M × (Fin 2 → ℝ)) : ℝ :=
-      Real.cos s * (X x.1.1 ⬝ᵥ w + A ⬝ᵥ x.2) +
-        Real.sin s * (Y ⬝ᵥ w + E ⬝ᵥ x.2)
-    let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-    let S_v (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ)
-        (x : SmartPathState N (M + 1) × ℝ) : ℝ :=
-      Real.sqrt v' * smartPathField t p.1 x.1 (Fin.last M) +
-        Real.sqrt (1 - v') * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2)
-    let νfull (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ) :=
-      ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-        fun x : SmartPathState N (M + 1) × ℝ =>
-          smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (x.1.1, Fin.init x.1.2) + u (S_v v' p x)
-    (∀ᵐ ω ∂P₀, Integrable (f ω) (Measure.pi fun _ : R => μ₀ ω)) →
-    Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ₀ ω)) P₀ →
-    ∀ {z : ℝ},
-    HasDerivAt
-      (fun s => ∫ ω₀, ∫ w, ∫ σ : R → SmartPathState N M × (Fin 2 → ℝ),
-          f ω₀ (fun r => (σ r).1) * ∏ r, ψ r (S s w (σ r))
-          ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (fun x => u (S s w x)))
-          ∂γ_sh ∂P₀)
-      (Real.sin (Real.arccos (Real.sqrt v)) * Real.cos (Real.arccos (Real.sqrt v)) * z)
-      (Real.arccos (Real.sqrt v)) →
-    HasDerivAt
-      (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-          f ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (fun r => ((a r).1.1, Fin.init (a r).1.2)) * ∏ r, ψ r (S_v v' p (a r))
-        ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
-      (-z / 2) v := by
-  intro P₀ μ₀ γ_sh γ_aux X Y A E S Pfull S_v νfull hfi hfi₁ z hderiv
-  have hcomp := HasDerivAt.comp_arccos_sqrt_of_sin_cos hv.1 hv.2 hderiv
-  refine hcomp.congr_of_eventuallyEq ?_
-  filter_upwards [isOpen_Ioo.mem_nhds hv] with v' hv'
-  rw [integral_integral_pi_cavity_rotation_eq_extended hu t q (Real.arccos (Real.sqrt v'))
-    variance ψ hψm hM₀ hf hfi hfi₁]
-  have hsq_le : Real.sqrt v' ≤ 1 := Real.sqrt_le_one.2 hv'.2.le
-  have hcos : Real.cos (Real.arccos (Real.sqrt v')) = Real.sqrt v' :=
-    Real.cos_arccos (by linarith [Real.sqrt_nonneg v']) hsq_le
-  have hsin : Real.sin (Real.arccos (Real.sqrt v')) = Real.sqrt (1 - v') := by
-    rw [Real.sin_arccos, Real.sq_sqrt hv'.1.le]
-  simp only [S_v, νfull, hcos, hsin]
-  rfl
+/-- The field `x S + y θ` for the disorder `p` and the state `a` with `M + 1` constraints. -/
+local notation "S'[" M ", " t ", " q ", " x ", " y ", " p ", " a "]" =>
+  x * smartPathField t (Prod.fst p) (Prod.fst a) (Fin.last M) +
+    y * (Real.sqrt q * Prod.snd p + Real.sqrt (1 - q) * Prod.snd a)
 
-/-- **General factor bound in `v`-coordinates (interior Hölder exponents).** -/
-theorem exists_hasDerivAt_cavity_v_abs_le_holder_psi
-    {N M : ℕ} {R : Type uR} [Fintype R]
-    {t q v : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (hv : v ∈ Set.Ioo (0 : ℝ) 1)
-    (variance : ℝ≥0) {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂)
-    (ψ : R → ℝ → ℝ) (hψd : ∀ r, Differentiable ℝ (ψ r))
-    (hψ₂d : ∀ r, Differentiable ℝ (deriv (ψ r)))
-    {M₀ M₁ M₂ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀)
-    (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁)
-    (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂)
+/-- The disorder of the first `M` constraints. -/
+local notation "ω₀[" p "]" => ((Fin.init (Prod.fst (Prod.fst (Prod.fst p))),
+  Fin.init (Prod.snd (Prod.fst (Prod.fst p)))), Prod.snd (Prod.fst p))
+
+/-- The state of the first `M` constraints. -/
+local notation "a₀[" a "]" => (Prod.fst (Prod.fst a), Fin.init (Prod.snd (Prod.fst a)))
+
+/-- The Gibbs law of one replica with `M` constraints and the new field. -/
+local notation "ν[" N ", " M ", " u ", " t ", " q ", " x ", " y ", " p "]" => Measure.tilted
+  (Measure.prod (Measure.tilted (smartPathBase N M) (smartPathEnergy u t (Prod.fst p))) γ[Fin 2])
+    fun a : SmartPathState N M × (Fin 2 → ℝ) => u (S[N, t, q, x, y, Prod.snd p, a])
+
+/-- The Gibbs law of one replica of the system with the field `x S + y θ` of the last constraint. -/
+local notation "ν'[" N ", " M ", " u ", " t ", " q ", " x ", " y ", " p "]" => Measure.tilted
+  (Measure.prod (smartPathBase N (M + 1)) (gaussianReal 0 1))
+    fun a : SmartPathState N (M + 1) × ℝ =>
+      smartPathEnergy u t (ω₀[p]) (a₀[a]) + u (S'[M, t, q, x, y, p, a])
+
+/-- The law of the disorder with `M` constraints. -/
+local notation "P[" N ", " M ", " v "]" =>
+  smartPathDisorder (Measure.pi fun _ : Fin M => γ[Fin N]) v
+
+/-- The distance of the overlap of two spin configurations from `q`. -/
+local notation "δ[" N ", " q "](" σ ", " τ ")" => |((∑ i, (((Prod.fst σ i : ℤˣ) : ℤ) : ℝ) *
+  (((Prod.fst τ i : ℤˣ) : ℤ) : ℝ)) + (((Prod.snd σ : ℤˣ) : ℤ) : ℝ) *
+    (((Prod.snd τ : ℤˣ) : ℤ) : ℝ)) / (N + 1) - q|
+
+section Fields
+
+variable {N M : ℕ} {R : Type*} [Fintype R] {u : ℝ → ℝ} {D t q : ℝ}
+
+private theorem measurable_two_fields (t q x y : ℝ) :
+    Measurable fun p : ((Fin N ⊕ Unit) ⊕ Unit → ℝ) × (SmartPathState N M × (Fin 2 → ℝ)) =>
+      S[N, t, q, x, y, p.1, p.2] := by
+  have hπ : Measurable (Prod.fst : SmartPathState N M → PerceptronSpin N) := measurable_fst
+  exact ((measurable_dotProduct_label_add_dotProduct_label hπ (fun σ => X[N, t, σ])
+    fun _ => ![Real.sqrt ((1 - t) / (N + 1)), 0]).const_mul x).add
+    ((measurable_dotProduct_label_add_dotProduct_label hπ (fun _ => Y[N, q])
+      fun _ => ![0, Real.sqrt (1 - q)]).const_mul y)
+
+/-- **The last constraint as an interpolation between two new fields.** The average with `M + 1`
+constraints, where the last field is `x S + y θ` with `θ = √q z + √(1 - q) ξ`, is the average for
+the smart path with `M` constraints to which the term `u (x S + y θ)` is added in the energy. The
+fields `S` and `θ` are linear in a standard Gaussian vector `w` that the replicas share, and in a
+standard Gaussian vector with two coordinates that they do not share. -/
+theorem integral_integral_cavity_v_eq_two_fields (hu : Measurable u) (hD : ∀ x, u x ≤ D)
+    (t q x y : ℝ) (variance : ℝ≥0)
+    {Ψ : SmartPathDisorder N M → (R → SmartPathState N M) → (R → ℝ) → ℝ}
+    (hΨ : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) × (R → ℝ) =>
+      Ψ p.1 p.2.1 p.2.2) :
+    ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
+        Ψ (ω₀[p]) (fun r => a₀[a r]) (fun r => S'[M, t, q, x, y, p, a r])
+        ∂(Measure.pi fun _ : R => ν'[N, M, u, t, q, x, y, p])
+        ∂(P[N, M + 1, variance].prod (gaussianReal 0 1)) =
+      ∫ p, ∫ a : R → SmartPathState N M × (Fin 2 → ℝ),
+        Ψ p.1 (fun r => (a r).1) (fun r => S[N, t, q, x, y, p.2, a r])
+        ∂(Measure.pi fun _ : R => ν[N, M, u, t, q, x, y, p])
+        ∂(P[N, M, variance].prod γ[(Fin N ⊕ Unit) ⊕ Unit]) := by
+  have hS := measurable_two_fields (N := N) (M := M) t q x y
+  have hφ : MeasurePreserving (fun a : SmartPathState N (M + 1) × ℝ =>
+      ((a₀[a], ![a.1.2 (Fin.last M), a.2]) : SmartPathState N M × (Fin 2 → ℝ)))
+      ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)) ((smartPathBase N M).prod γ[Fin 2]) := by
+    have h := ((MeasurePreserving.id (smartPathBase N M)).prod (measurePreserving_piFinTwo
+      fun _ => gaussianReal 0 1).symm).comp ((measurePreserving_prodAssoc _ _ _).comp
+        ((measurePreserving_smartPathStateSplit N M).prod
+          (MeasurePreserving.id (gaussianReal 0 1))))
+    convert h using 1
+    refine funext fun a => Eq.trans (Prod.ext rfl (funext fun i => by fin_cases i <;> rfl))
+      (congrArg (fun c : SmartPathState N M × ℝ => (c.1, (MeasurableEquiv.piFinTwo fun _ => ℝ).symm
+        (c.2, a.2))) (smartPathStateSplit_apply a.1).symm)
+  refine Eq.trans ?_ (integral_integral_pi_tilted_eq_of_split _ _ (smartPathBase N M) γ[Fin 2]
+    (measurable_smartPathEnergy hu t)
+    (fun ω => integrable_exp_perceptron_smart_path_energy hu hD ω t)
+    (measurePreserving_smartPathDisorder_cavitySplit N M variance) hφ
+    (V := fun w a => u (S[N, t, q, x, y, w, a])) (hu.comp hS)
+    (E' := fun p a => smartPathEnergy u t (ω₀[p]) (a₀[a]) + u (S'[M, t, q, x, y, p, a]))
+    (fun p a => ?_)
+    (G := fun p a => Ψ p.1 (fun r => (a r).1) (fun r => S[N, t, q, x, y, p.2, a r]))
+    (hΨ.comp ((measurable_fst.comp measurable_fst).prodMk (Measurable.prodMk (by fun_prop)
+      (Measurable.of_eval fun r => hS.comp (by fun_prop : Measurable fun p :
+        (SmartPathDisorder N M × ((Fin N ⊕ Unit) ⊕ Unit → ℝ)) ×
+          (R → SmartPathState N M × (Fin 2 → ℝ)) => (p.1.2, p.2 r)))))))
+  · simp [smartPathField_last_eq_dotProduct, dotProduct]
+  · simp [smartPathField_last_eq_dotProduct, dotProduct]
+
+end Fields
+
+/-- **Lemma 2.3.2, Eq. (2.40), general form.** Let `f` be an observable of the first `M` constraints
+and let `ψ r` be bounded together with its first two derivatives. The average of
+`f ∏ r, ψ r (S_v^r)` is differentiable in `v`. Let `m` bound the averages of `|f| |R - q|` at the
+same `v`, for all pairs of the replicas of `f` and two fresh ones. The derivative is at most a
+constant times `m` plus the average of `|f|` divided by `N + 1`. The constant does not depend on the
+bound `B` for `u`. -/
+theorem exists_hasDerivAt_cavity_v_abs_le_of_pair_le {N M : ℕ} {R : Type*} [Fintype R] {t q v : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) (hv : v ∈ Set.Ioo (0 : ℝ) 1)
+    (variance : ℝ≥0) {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂) {ψ : R → ℝ → ℝ}
+    (hψd : ∀ r, Differentiable ℝ (ψ r)) (hψ₂d : ∀ r, Differentiable ℝ (deriv (ψ r)))
+    {M₀ M₁ M₂ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r)
+    (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂ r)
     {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
     (hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2)
-    {p₁ p₂ : ℝ} (hp : p₁.HolderConjugate p₂) :
-    let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-    let μ₀ (ω : SmartPathDisorder N M) :=
-      (smartPathBase N M).tilted (smartPathEnergy u t ω)
-    let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-    let S_v (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ)
-        (x : SmartPathState N (M + 1) × ℝ) : ℝ :=
-      Real.sqrt v' * smartPathField t p.1 x.1 (Fin.last M) +
-        Real.sqrt (1 - v') * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2)
-    let νfull (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ) :=
-      ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-        fun x : SmartPathState N (M + 1) × ℝ =>
-          smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (x.1.1, Fin.init x.1.2) + u (S_v v' p x)
-    let f_ext (p : SmartPathDisorder N (M + 1) × ℝ)
-        (a : R → SmartPathState N (M + 1) × ℝ) : ℝ :=
-      f ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-        (fun r => ((a r).1.1, Fin.init (a r).1.2))
-    let d_spin (σ τ : PerceptronSpin N) : ℝ :=
-      |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-        ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q|
-    let n : ℝ := Fintype.card R
-    let L := 1 + |D| + |M₀| + |M₁| + |M₀| * |D|
-    (∀ᵐ ω ∂P₀, Integrable (fun a => |f ω a| ^ p₁) (Measure.pi fun _ : R => μ₀ ω)) →
-    Integrable (fun ω => ∫ a, |f ω a| ^ p₁ ∂(Measure.pi fun _ : R => μ₀ ω)) P₀ →
-    ∃ d',
-      HasDerivAt
-        (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-            f_ext p a * ∏ r, ψ r (S_v v' p (a r))
-          ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
-        d' v ∧
-      |d'| ≤ (1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)) *
-        ((∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-            |f_ext p a| ^ p₁ ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) ^ (1 / p₁) *
-          (∫ p, ∫ a : Fin 2 → SmartPathState N (M + 1) × ℝ,
-            d_spin (a 0).1.1 (a 1).1.1 ^ p₂
-            ∂(Measure.pi fun _ : Fin 2 => νfull v p) ∂Pfull) ^ (1 / p₂) +
-          1 / (N + 1) *
-            ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-              |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
-  intro P₀ μ₀ Pfull S_v νfull f_ext d_spin n L hfp hfp₁
-  obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_rpow P₀
-    (μ := smartPathBase N M) (measurable_smartPathEnergy hu.measurable t) hf hp.lt.le hfp hfp₁
-  let s₀ := Real.arccos (Real.sqrt v)
-  obtain ⟨z, hz, hb⟩ := exists_hasDerivAt_cavity_rotation_abs_le_holder ht hq variance hu ψ
-    hψd hψ₂d hM₀ hM₁ hM₂ hf s₀ hp hfp hfp₁
-  have hv_deriv := hasDerivAt_cavity_v_of_angle hu.toSmartPathPotential t q hv variance ψ
-    (fun r => (hψd r).continuous.measurable) hM₀ hf hfi hfi₁ hz
-  have hcos : Real.cos s₀ = Real.sqrt v :=
-    Real.cos_arccos (by linarith [Real.sqrt_nonneg v]) (Real.sqrt_le_one.2 hv.2.le)
-  have hsin : Real.sin s₀ = Real.sqrt (1 - v) := by
-    rw [Real.sin_arccos, Real.sq_sqrt hv.1.le]
-  have hf_abs_m : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) =>
-      |f p.1 p.2| := by simpa only [Real.norm_eq_abs] using hf.norm
-  have hf_pow_m : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) =>
-      |f p.1 p.2| ^ p₁ := hf_abs_m.pow_const p₁
-  have hm1 := cavity_moment_split_eq_s hu.measurable (fun x => hu.le x) t q s₀ variance
-    (g := fun ω a => |f ω a|) hf_abs_m
-  have hmp := cavity_moment_split_eq_s hu.measurable (fun x => hu.le x) t q s₀ variance
-    (g := fun ω a => |f ω a| ^ p₁) hf_pow_m
-  have hmo := cavity_overlap_moment_split_eq_s (N := N) (M := M) hu.measurable (fun x => hu.le x)
-    t q s₀ p₂ variance
-  dsimp only at hm1 hmp hmo
-  dsimp only at hb
-  simp only [hcos, hsin] at hm1 hmp hmo hb
-  refine ⟨-z / 2, hv_deriv, ?_⟩
-  rw [abs_div, abs_neg, abs_two]
-  have hb' := div_le_div_of_nonneg_right hb zero_le_two
-  rw [hmp, hmo, hm1] at hb'
-  exact hb'.trans_eq (by ring)
+    (hfi : ∀ᵐ ω ∂P[N, M, variance], Integrable (f ω)
+      (Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω)))
+    (hfi₁ : Integrable (fun ω => ∫ a, |f ω a|
+      ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω)))
+      P[N, M, variance]) {m : ℝ} (hm : ∀ i j : Option (Option R), i ≠ j →
+        ∫ p, ∫ a : Option (Option R) → SmartPathState N M × (Fin 2 → ℝ),
+          |f p.1 fun r => (a (some (some r))).1| * δ[N, q]((a i).1.1, (a j).1.1)
+            ∂(Measure.pi fun _ : Option (Option R) =>
+              ν[N, M, u, t, q, Real.sqrt v, Real.sqrt (1 - v), p])
+            ∂(P[N, M, variance].prod γ[(Fin N ⊕ Unit) ⊕ Unit]) ≤ m) :
+    ∃ y, HasDerivAt (fun v => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
+        f (ω₀[p]) (fun r => a₀[a r]) *
+          ∏ r, ψ r (S'[M, t, q, Real.sqrt v, Real.sqrt (1 - v), p, a r])
+        ∂(Measure.pi fun _ : R => ν'[N, M, u, t, q, Real.sqrt v, Real.sqrt (1 - v), p])
+        ∂(P[N, M + 1, variance].prod (gaussianReal 0 1))) y v ∧
+      |y| ≤ Fintype.card R * (Fintype.card R + 1) * (1 + D) ^ 2 *
+        (∏ r, (M₀ r + (M₁ r + M₀ r * D))) / 2 * (m + 1 / (N + 1) *
+          ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ, |f (ω₀[p]) fun r => a₀[a r]|
+            ∂(Measure.pi fun _ : R => ν'[N, M, u, t, q, Real.sqrt v, Real.sqrt (1 - v), p])
+            ∂(P[N, M + 1, variance].prod (gaussianReal 0 1))) := by
+  have hf' : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) × (R → ℝ) =>
+      f p.1 p.2.1 := hf.comp (by fun_prop : Measurable fun p : SmartPathDisorder N M ×
+        (R → SmartPathState N M) × (R → ℝ) => (p.1, p.2.1))
+  have hW (x y : ℝ) := integral_integral_cavity_v_eq_two_fields hu.measurable (fun x => hu.le x) t q
+    x y variance (Ψ := fun ω a S => f ω a * ∏ r, ψ r (S r)) (hf'.mul
+      (Finset.measurable_prod _ fun r _ => (hψd r).continuous.measurable.comp (by fun_prop)))
+  have hA := integral_integral_cavity_v_eq_two_fields hu.measurable (fun x => hu.le x) t q
+    (Real.sqrt v) (Real.sqrt (1 - v)) variance (Ψ := fun ω a (_ : R → ℝ) => |f ω a|) hf'.norm
+  dsimp only at hW hA
+  simp only [hW, hA]
+  have hE : ![0, Real.sqrt (1 - q)] ⬝ᵥ ![0, Real.sqrt (1 - q)] = 1 - q := by
+    simp [dotProduct, Real.mul_self_sqrt (sub_nonneg.2 hq.2)]
+  have hY : (Y[N, q]) ⬝ᵥ (Y[N, q]) = q := by simp [dotProduct, Real.mul_self_sqrt hq.1]
+  have hX (σ τ : PerceptronSpin N) :
+      (X[N, t, σ]) ⬝ᵥ (X[N, t, τ]) = cavityCoef N t σ ⬝ᵥ cavityCoef N t τ := by
+    simp [dotProduct]
+  exact exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le P[N, M, variance]
+    (smartPathBase N M) (E := smartPathEnergy u t) (π := Prod.fst) (fun σ => X[N, t, σ])
+    (fun _ => Y[N, q]) (fun _ => ![Real.sqrt ((1 - t) / (N + 1)), 0])
+    (fun _ => ![0, Real.sqrt (1 - q)]) (d := fun σ τ => δ[N, q](σ, τ))
+    (measurable_smartPathEnergy hu.measurable t)
+    (fun ω => integrable_exp_perceptron_smart_path_energy hu.measurable hu.le ω t) measurable_fst
+    (fun _ _ => by simp [dotProduct]) (fun _ _ => by simp [dotProduct])
+    (fun σ => by
+      rw [hX, hY, hE, add_sub_cancel]
+      simpa [dotProduct, sq] using cavityCoef_dotProduct_self_add ht σ)
+    hu.differentiable hu.differentiable_deriv hu.abs_le hu.abs_deriv_le hu.abs_deriv₂_le hψd hψ₂d
+    hM₀ hM₁ hM₂ hf hfi hfi₁ hv (fun _ _ => abs_nonneg _) (fun σ τ => by
+      rw [hX, hY]
+      exact abs_sub_cavityCoef_dotProduct_le ht q σ τ) hm
 
-/-- **General factor bound in `v`-coordinates (`(1, ∞)` endpoint).** -/
-theorem exists_hasDerivAt_cavity_v_abs_le_first_moment_psi
-    {N M : ℕ} {R : Type uR} [Fintype R]
-    {t q v : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (hv : v ∈ Set.Ioo (0 : ℝ) 1)
-    (variance : ℝ≥0) {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂)
-    (ψ : R → ℝ → ℝ) (hψd : ∀ r, Differentiable ℝ (ψ r))
-    (hψ₂d : ∀ r, Differentiable ℝ (deriv (ψ r)))
-    {M₀ M₁ M₂ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀)
-    (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁)
-    (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂)
-    {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-    (hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) :
-    let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-    let μ₀ (ω : SmartPathDisorder N M) :=
-      (smartPathBase N M).tilted (smartPathEnergy u t ω)
-    let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-    let S_v (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ)
-        (x : SmartPathState N (M + 1) × ℝ) : ℝ :=
-      Real.sqrt v' * smartPathField t p.1 x.1 (Fin.last M) +
-        Real.sqrt (1 - v') * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2)
-    let νfull (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ) :=
-      ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-        fun x : SmartPathState N (M + 1) × ℝ =>
-          smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (x.1.1, Fin.init x.1.2) + u (S_v v' p x)
-    let f_ext (p : SmartPathDisorder N (M + 1) × ℝ)
-        (a : R → SmartPathState N (M + 1) × ℝ) : ℝ :=
-      f ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-        (fun r => ((a r).1.1, Fin.init (a r).1.2))
-    let n : ℝ := Fintype.card R
-    let L := 1 + |D| + |M₀| + |M₁| + |M₀| * |D|
-    (∀ᵐ ω ∂P₀, Integrable (f ω) (Measure.pi fun _ : R => μ₀ ω)) →
-    Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ₀ ω)) P₀ →
-    ∃ d',
-      HasDerivAt
-        (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-            f_ext p a * ∏ r, ψ r (S_v v' p (a r))
-          ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
-        d' v ∧
-      |d'| ≤ (1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)) *
-        ((2 + 1 / (N + 1)) *
-          ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-            |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
-  intro P₀ μ₀ Pfull S_v νfull f_ext n L hfi hfi₁
-  let s₀ := Real.arccos (Real.sqrt v)
-  obtain ⟨z, hz, hb⟩ := exists_hasDerivAt_cavity_rotation_abs_le_first_moment ht hq variance hu ψ
-    hψd hψ₂d hM₀ hM₁ hM₂ hf s₀ hfi hfi₁
-  have hv_deriv := hasDerivAt_cavity_v_of_angle hu.toSmartPathPotential t q hv variance ψ
-    (fun r => (hψd r).continuous.measurable) hM₀ hf hfi hfi₁ hz
-  have hcos : Real.cos s₀ = Real.sqrt v :=
-    Real.cos_arccos (by linarith [Real.sqrt_nonneg v]) (Real.sqrt_le_one.2 hv.2.le)
-  have hsin : Real.sin s₀ = Real.sqrt (1 - v) := by
-    rw [Real.sin_arccos, Real.sq_sqrt hv.1.le]
-  have hf_abs_m : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) =>
-      |f p.1 p.2| := by simpa only [Real.norm_eq_abs] using hf.norm
-  have hm1 := cavity_moment_split_eq_s hu.measurable (fun x => hu.le x) t q s₀ variance
-    (g := fun ω a => |f ω a|) hf_abs_m
-  dsimp only at hm1
-  dsimp only at hb
-  simp only [hcos, hsin] at hm1 hb
-  refine ⟨-z / 2, hv_deriv, ?_⟩
-  rw [abs_div, abs_neg, abs_two]
-  have hb' := div_le_div_of_nonneg_right hb zero_le_two
-  rw [hm1] at hb'
-  exact hb'.trans_eq (by ring)
-
-/-- **General factor bound in `v`-coordinates (`(∞, 1)` endpoint).** -/
-theorem exists_hasDerivAt_cavity_v_abs_le_of_ae_abs_le_psi
-    {N M : ℕ} {R : Type uR} [Fintype R]
-    {t q v : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (hv : v ∈ Set.Ioo (0 : ℝ) 1)
-    (variance : ℝ≥0) {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂)
-    (ψ : R → ℝ → ℝ) (hψd : ∀ r, Differentiable ℝ (ψ r))
-    (hψ₂d : ∀ r, Differentiable ℝ (deriv (ψ r)))
-    {M₀ M₁ M₂ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀)
-    (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁)
-    (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂)
-    {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-    (hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2)
-    {M_f : ℝ} :
-    let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-    let μ₀ (ω : SmartPathDisorder N M) :=
-      (smartPathBase N M).tilted (smartPathEnergy u t ω)
-    let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-    let S_v (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ)
-        (x : SmartPathState N (M + 1) × ℝ) : ℝ :=
-      Real.sqrt v' * smartPathField t p.1 x.1 (Fin.last M) +
-        Real.sqrt (1 - v') * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2)
-    let νfull (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ) :=
-      ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-        fun x : SmartPathState N (M + 1) × ℝ =>
-          smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (x.1.1, Fin.init x.1.2) + u (S_v v' p x)
-    let f_ext (p : SmartPathDisorder N (M + 1) × ℝ)
-        (a : R → SmartPathState N (M + 1) × ℝ) : ℝ :=
-      f ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-        (fun r => ((a r).1.1, Fin.init (a r).1.2))
-    let d_spin (σ τ : PerceptronSpin N) : ℝ :=
-      |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-        ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q|
-    let n : ℝ := Fintype.card R
-    let L := 1 + |D| + |M₀| + |M₁| + |M₀| * |D|
-    (∀ᵐ ω ∂P₀, ∀ᵐ a ∂(Measure.pi fun _ : R => μ₀ ω), |f ω a| ≤ M_f) →
-    ∃ d',
-      HasDerivAt
-        (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-            f_ext p a * ∏ r, ψ r (S_v v' p (a r))
-          ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
-        d' v ∧
-      |d'| ≤ (1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)) *
-        (M_f * (∫ p, ∫ a : Fin 2 → SmartPathState N (M + 1) × ℝ,
-            d_spin (a 0).1.1 (a 1).1.1 ∂(Measure.pi fun _ : Fin 2 => νfull v p) ∂Pfull) +
-          1 / (N + 1) *
-            ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-              |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
-  intro P₀ μ₀ Pfull S_v νfull f_ext d_spin n L hOld
-  let s₀ := Real.arccos (Real.sqrt v)
-  have hfωm (ω : SmartPathDisorder N M) : Measurable (f ω) :=
-    hf.comp (measurable_const.prodMk measurable_id)
-  have hfi : ∀ᵐ ω ∂P₀, Integrable (f ω) (Measure.pi fun _ : R => μ₀ ω) := by
-    filter_upwards [hOld] with ω hω
-    exact Integrable.of_bound (hfωm ω).aestronglyMeasurable M_f (by simpa using hω)
-  have hf_abs_m : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) =>
-      |f p.1 p.2| := by simpa only [Real.norm_eq_abs] using hf.norm
-  have hOld₁ := measurable_integral_pi_tilted (μ := smartPathBase N M)
-    (E := fun ω => smartPathEnergy u t ω) (G := fun ω a => |f ω a|)
-    (measurable_smartPathEnergy hu.measurable t) hf_abs_m
-  have hfi₁ : Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ₀ ω)) P₀ :=
-    integrable_integral_of_bound hOld₁.aestronglyMeasurable M_f
-      (by simpa only [Real.norm_eq_abs, abs_abs] using hOld)
-  obtain ⟨z, hz, hb⟩ := exists_hasDerivAt_cavity_rotation_abs_le_of_ae_abs_le ht hq variance hu ψ
-    hψd hψ₂d hM₀ hM₁ hM₂ hf s₀ hOld
-  have hv_deriv := hasDerivAt_cavity_v_of_angle hu.toSmartPathPotential t q hv variance ψ
-    (fun r => (hψd r).continuous.measurable) hM₀ hf hfi hfi₁ hz
-  have hcos : Real.cos s₀ = Real.sqrt v :=
-    Real.cos_arccos (by linarith [Real.sqrt_nonneg v]) (Real.sqrt_le_one.2 hv.2.le)
-  have hsin : Real.sin s₀ = Real.sqrt (1 - v) := by
-    rw [Real.sin_arccos, Real.sq_sqrt hv.1.le]
-  have hm1 := cavity_moment_split_eq_s hu.measurable (fun x => hu.le x) t q s₀ variance
-    (g := fun ω a => |f ω a|) hf_abs_m
-  have hmo := cavity_overlap_moment_split_eq_s (N := N) (M := M) hu.measurable (fun x => hu.le x)
-    t q s₀ 1 variance
-  dsimp only at hm1 hmo
-  dsimp only at hb
-  simp only [hcos, hsin, Real.rpow_one] at hm1 hmo hb
-  refine ⟨-z / 2, hv_deriv, ?_⟩
-  rw [abs_div, abs_neg, abs_two]
-  have hb' := div_le_div_of_nonneg_right hb zero_le_two
-  rw [hmo, hm1] at hb'
-  exact hb'.trans_eq (by ring)
-
-/-! ### Source-facing Lemma 2.3.2, Eq. (2.40) -/
+/-- Lemma 2.3.2 for the product of the factors `u'(S_v^r)` over a set `T` of replicas, bounded by
+the averages of `|f| |R - q|` for pairs of replicas. The constant depends on `|R|` and `D` only. -/
+private theorem exists_hasDerivAt_cavity_v_prod_deriv_of_pair_le (R : Type uR) [Fintype R] (D : ℝ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (T : Finset R) {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 →
+      q ∈ Set.Icc (0 : ℝ) 1 → v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0) {u : ℝ → ℝ},
+      (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+      (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+      ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+      (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
+      (∀ᵐ ω ∂P[N, M, variance], Integrable (f ω)
+        (Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))) →
+      Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R =>
+        (smartPathBase N M).tilted (smartPathEnergy u t ω))) P[N, M, variance] → ∀ {m : ℝ},
+      (∀ i j : Option (Option R), i ≠ j →
+        ∫ p, ∫ a : Option (Option R) → SmartPathState N M × (Fin 2 → ℝ),
+          |f p.1 fun r => (a (some (some r))).1| * δ[N, q]((a i).1.1, (a j).1.1)
+            ∂(Measure.pi fun _ : Option (Option R) =>
+              ν[N, M, u, t, q, Real.sqrt v, Real.sqrt (1 - v), p])
+            ∂(P[N, M, variance].prod γ[(Fin N ⊕ Unit) ⊕ Unit]) ≤ m) →
+      ∃ y, HasDerivAt (fun v => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
+          f (ω₀[p]) (fun r => a₀[a r]) *
+            ∏ r ∈ T, deriv u (S'[M, t, q, Real.sqrt v, Real.sqrt (1 - v), p, a r])
+          ∂(Measure.pi fun _ : R => ν'[N, M, u, t, q, Real.sqrt v, Real.sqrt (1 - v), p])
+          ∂(P[N, M + 1, variance].prod (gaussianReal 0 1))) y v ∧
+        |y| ≤ K * (m + 1 / (N + 1) *
+          ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ, |f (ω₀[p]) fun r => a₀[a r]|
+            ∂(Measure.pi fun _ : R => ν'[N, M, u, t, q, Real.sqrt v, Real.sqrt (1 - v), p])
+            ∂(P[N, M + 1, variance].prod (gaussianReal 0 1))) := by
+  classical
+  refine ⟨Fintype.card R * (Fintype.card R + 1) * (1 + |D|) ^ 2 *
+    (∏ _r : R, (1 + |D| + (|D| + (1 + |D|) * |D|))) / 2, by positivity, ?_⟩
+  intro N M T t q v ht hq hv variance u hd hb f hf hfi hfi₁ m hm
+  obtain ⟨hu, h2d, hb3⟩ := smartPathPotential_two_of_iteratedDeriv
+    hd fun j hj x => (hb j hj x).trans (le_abs_self D)
+  obtain ⟨hψd, hψ₂d, hM₀, hM₁, hM₂⟩ := differentiable_and_abs_deriv_le_ite_one (p := fun r => r ∈ T)
+    (B₀ := 1 + |D|) hu.differentiable_deriv h2d
+    (fun x => (hu.abs_deriv_le x).trans (by linarith)) hu.abs_deriv₂_le hb3
+    (by linarith [abs_nonneg D])
+  have key := exists_hasDerivAt_cavity_v_abs_le_of_pair_le ht hq hv variance hu hψd hψ₂d
+    (M₀ := fun _ => 1 + |D|) (M₁ := fun _ => |D|) (M₂ := fun _ => |D|) hM₀ hM₁ hM₂ hf hfi hfi₁ hm
+  simpa only [Fintype.prod_ite_mem] using key
 
 /-- **Lemma 2.3.2, Eq. (2.40), interior Hölder exponents.** The weight is the product of the factors
 `u'(S_v^r)` over an arbitrary set `T` of replicas. The book has the two cases `T = ∅` (`B_v ≡ 1`)
@@ -649,29 +313,32 @@ theorem exists_hasDerivAt_cavity_v_prod_deriv_holder
               1 / (N + 1) *
                 ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
                   |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
-  classical
-  let n : ℝ := Fintype.card R
-  let M₀ : ℝ := 1 + |D|
-  let M₁ : ℝ := |D|
-  let L : ℝ := 1 + |D| + |M₀| + |M₁| + |M₀| * |D|
-  refine ⟨(1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)), by positivity, ?_⟩
-  intro N M T t q v ht hq hv variance u hd hb f hf p₁ p₂ hp P₀ μ₀ Pfull S_v νfull
-    f_ext d_spin hfp hfp₁
-  obtain ⟨hu, h2d, hb3⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  let ψ (r : R) (x : ℝ) : ℝ := if r ∈ T then deriv u x else 1
-  obtain ⟨hψd, hψ₂d, hM₀, hM₁, hM₂⟩ :=
-    differentiable_and_abs_deriv_le_ite_one (p := fun i : R => i ∈ T)
-      (B₀ := M₀) (B₁ := M₁) (B₂ := |D|) hu.differentiable_deriv h2d
-      (fun x => by dsimp [M₀]; linarith [hu.abs_deriv_le x, le_abs_self D])
-      (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
-      (fun x => (hb3 x).trans (le_abs_self D))
-      (by dsimp [M₀]; linarith only [abs_nonneg D])
-  obtain ⟨d', hd', hbd⟩ := exists_hasDerivAt_cavity_v_abs_le_holder_psi ht hq hv variance hu
-    ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hp hfp hfp₁
-  refine ⟨d', hd'.congr_of_eventuallyEq (Eventually.of_forall fun v' => ?_), hbd⟩
-  refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun a => ?_))
-  exact congrArg (f_ext p a * ·)
-    (Fintype.prod_ite_mem T fun r => deriv u (S_v v' p (a r))).symm
+  obtain ⟨K, hK, key⟩ := exists_hasDerivAt_cavity_v_prod_deriv_of_pair_le R D
+  refine ⟨K, hK, ?_⟩
+  intro N M T t q v ht hq hv variance u hd hb f hf p₁ p₂ hp P₀ μ₀ Pfull S_v νfull f_ext d_spin hfp
+    hfp₁
+  obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
+  obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_rpow P₀
+    (μ := smartPathBase N M) (measurable_smartPathEnergy hu.measurable t) hf hp.lt.le hfp hfp₁
+  have hA := integral_integral_cavity_v_eq_two_fields hu.measurable (fun x => hu.le x) t q
+    (Real.sqrt v) (Real.sqrt (1 - v)) variance (Ψ := fun ω a (_ : R → ℝ) => |f ω a| ^ p₁)
+    ((hf.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))).norm.pow_const p₁)
+  have hB := integral_integral_cavity_v_eq_two_fields hu.measurable (fun x => hu.le x) t q
+    (Real.sqrt v) (Real.sqrt (1 - v)) variance (Ψ := fun (_ : SmartPathDisorder N M) a
+      (_ : Fin 2 → ℝ) => d_spin (a 0).1 (a 1).1 ^ p₂)
+    ((measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop)).pow_const p₂)
+  exact key N M T ht hq hv variance hd hb hf hfi hfi₁ fun i j hij =>
+    (integral_integral_pi_tilted_prod_abs_mul_le_holder P₀ γ[(Fin N ⊕ Unit) ⊕ Unit]
+      (smartPathBase N M) γ[Fin 2] (E := smartPathEnergy u t)
+      (measurable_smartPathEnergy hu.measurable t)
+      (fun ω => integrable_exp_perceptron_smart_path_energy hu.measurable hu.le ω t) hf
+      ((Option.some_injective _).comp (Option.some_injective _)) hij
+      (V := fun w a => u (S[N, t, q, Real.sqrt v, Real.sqrt (1 - v), w, a]))
+      (hu.measurable.comp (measurable_two_fields t q _ _)) (fun _ _ => hu.abs_le _)
+      (d := fun a b : SmartPathState N M => δ[N, q](a.1, b.1))
+      (measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop))
+      (fun _ _ => abs_nonneg _) (fun _ _ => abs_perceptron_overlap_sub_le_two hq _ _) hp hfp
+      hfp₁).trans_eq (congrArg₂ (fun x y => x ^ (1 / p₁) * y ^ (1 / p₂)) hA.symm hB.symm)
 
 /-- **Lemma 2.3.2, Eq. (2.40), `(1, ∞)` endpoint**, for the product of `u'(S_v^r)` over any set `T`
 of replicas. -/
@@ -715,28 +382,26 @@ theorem exists_hasDerivAt_cavity_v_prod_deriv_first_moment
           |d'| ≤ K * ((2 + 1 / (N + 1)) *
             ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
               |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
-  classical
-  let n : ℝ := Fintype.card R
-  let M₀ : ℝ := 1 + |D|
-  let M₁ : ℝ := |D|
-  let L : ℝ := 1 + |D| + |M₀| + |M₁| + |M₀| * |D|
-  refine ⟨(1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)), by positivity, ?_⟩
+  obtain ⟨K, hK, key⟩ := exists_hasDerivAt_cavity_v_prod_deriv_of_pair_le R D
+  refine ⟨K, hK, ?_⟩
   intro N M T t q v ht hq hv variance u hd hb f hf P₀ μ₀ Pfull S_v νfull f_ext hfi hfi₁
-  obtain ⟨hu, h2d, hb3⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  let ψ (r : R) (x : ℝ) : ℝ := if r ∈ T then deriv u x else 1
-  obtain ⟨hψd, hψ₂d, hM₀, hM₁, hM₂⟩ :=
-    differentiable_and_abs_deriv_le_ite_one (p := fun i : R => i ∈ T)
-      (B₀ := M₀) (B₁ := M₁) (B₂ := |D|) hu.differentiable_deriv h2d
-      (fun x => by dsimp [M₀]; linarith [hu.abs_deriv_le x, le_abs_self D])
-      (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
-      (fun x => (hb3 x).trans (le_abs_self D))
-      (by dsimp [M₀]; linarith only [abs_nonneg D])
-  obtain ⟨d', hd', hbd⟩ := exists_hasDerivAt_cavity_v_abs_le_first_moment_psi ht hq hv variance hu
-    ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hfi hfi₁
-  refine ⟨d', hd'.congr_of_eventuallyEq (Eventually.of_forall fun v' => ?_), hbd⟩
-  refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun a => ?_))
-  exact congrArg (f_ext p a * ·)
-    (Fintype.prod_ite_mem T fun r => deriv u (S_v v' p (a r))).symm
+  obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
+  have hA := integral_integral_cavity_v_eq_two_fields hu.measurable (fun x => hu.le x) t q
+    (Real.sqrt v) (Real.sqrt (1 - v)) variance (Ψ := fun ω a (_ : R → ℝ) => |f ω a|)
+    (hf.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))).norm
+  obtain ⟨y, hy, hyb⟩ := key N M T ht hq hv variance hd hb hf hfi hfi₁ fun i j hij =>
+    (integral_integral_pi_tilted_prod_abs_mul_le_first_moment P₀ γ[(Fin N ⊕ Unit) ⊕ Unit]
+      (smartPathBase N M) γ[Fin 2] (E := smartPathEnergy u t)
+      (measurable_smartPathEnergy hu.measurable t)
+      (fun ω => integrable_exp_perceptron_smart_path_energy hu.measurable hu.le ω t) hf hfi hfi₁
+      ((Option.some_injective _).comp (Option.some_injective _)) hij
+      (V := fun w a => u (S[N, t, q, Real.sqrt v, Real.sqrt (1 - v), w, a]))
+      (hu.measurable.comp (measurable_two_fields t q _ _)) (fun _ _ => hu.abs_le _)
+      (d := fun a b : SmartPathState N M => δ[N, q](a.1, b.1))
+      (measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop))
+      (fun _ _ => abs_nonneg _) fun _ _ => abs_perceptron_overlap_sub_le_two hq _ _).trans_eq
+        (congrArg (· * 2) hA.symm)
+  exact ⟨y, hy, hyb.trans_eq (by rw [mul_comm _ (2 : ℝ), ← add_mul])⟩
 
 /-- **Lemma 2.3.2, Eq. (2.40), `(∞, 1)` endpoint**, for the product of `u'(S_v^r)` over any set `T`
 of replicas. -/
@@ -786,28 +451,27 @@ theorem exists_hasDerivAt_cavity_v_prod_deriv_of_ae_abs_le
               1 / (N + 1) *
                 ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
                   |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
-  classical
-  let n : ℝ := Fintype.card R
-  let M₀ : ℝ := 1 + |D|
-  let M₁ : ℝ := |D|
-  let L : ℝ := 1 + |D| + |M₀| + |M₁| + |M₀| * |D|
-  refine ⟨(1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)), by positivity, ?_⟩
-  intro N M T t q v ht hq hv variance u hd hb f hf M_f P₀ μ₀ Pfull S_v νfull
-    f_ext d_spin hOld
-  obtain ⟨hu, h2d, hb3⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  let ψ (r : R) (x : ℝ) : ℝ := if r ∈ T then deriv u x else 1
-  obtain ⟨hψd, hψ₂d, hM₀, hM₁, hM₂⟩ :=
-    differentiable_and_abs_deriv_le_ite_one (p := fun i : R => i ∈ T)
-      (B₀ := M₀) (B₁ := M₁) (B₂ := |D|) hu.differentiable_deriv h2d
-      (fun x => by dsimp [M₀]; linarith [hu.abs_deriv_le x, le_abs_self D])
-      (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
-      (fun x => (hb3 x).trans (le_abs_self D))
-      (by dsimp [M₀]; linarith only [abs_nonneg D])
-  obtain ⟨d', hd', hbd⟩ := exists_hasDerivAt_cavity_v_abs_le_of_ae_abs_le_psi ht hq hv variance hu
-    ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hOld
-  refine ⟨d', hd'.congr_of_eventuallyEq (Eventually.of_forall fun v' => ?_), hbd⟩
-  refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun a => ?_))
-  exact congrArg (f_ext p a * ·)
-    (Fintype.prod_ite_mem T fun r => deriv u (S_v v' p (a r))).symm
+  obtain ⟨K, hK, key⟩ := exists_hasDerivAt_cavity_v_prod_deriv_of_pair_le R D
+  refine ⟨K, hK, ?_⟩
+  intro N M T t q v ht hq hv variance u hd hb f hf M_f P₀ μ₀ Pfull S_v νfull f_ext d_spin hOld
+  obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
+  obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le
+    (measurable_smartPathEnergy hu.measurable t) hf hOld
+  have hB := integral_integral_cavity_v_eq_two_fields hu.measurable (fun x => hu.le x) t q
+    (Real.sqrt v) (Real.sqrt (1 - v)) variance (Ψ := fun (_ : SmartPathDisorder N M) a
+      (_ : Fin 2 → ℝ) => d_spin (a 0).1 (a 1).1)
+    (measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop))
+  exact key N M T ht hq hv variance hd hb hf hfi hfi₁ fun i j hij =>
+    (integral_integral_pi_tilted_prod_abs_mul_le_of_ae_abs_le P₀ γ[(Fin N ⊕ Unit) ⊕ Unit]
+      (smartPathBase N M) γ[Fin 2] (E := smartPathEnergy u t)
+      (measurable_smartPathEnergy hu.measurable t)
+      (fun ω => integrable_exp_perceptron_smart_path_energy hu.measurable hu.le ω t) hf
+      ((Option.some_injective _).comp (Option.some_injective _)) hij
+      (V := fun w a => u (S[N, t, q, Real.sqrt v, Real.sqrt (1 - v), w, a]))
+      (hu.measurable.comp (measurable_two_fields t q _ _)) (fun _ _ => hu.abs_le _)
+      (d := fun a b : SmartPathState N M => δ[N, q](a.1, b.1))
+      (measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop))
+      (fun _ _ => abs_nonneg _) (fun _ _ => abs_perceptron_overlap_sub_le_two hq _ _)
+      hOld).trans_eq (congrArg (M_f * ·) hB.symm)
 
 end SpinGlasses

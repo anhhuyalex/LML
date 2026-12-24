@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpMulBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
@@ -43,7 +44,9 @@ For product test functions `y ↦ ∏ i, ϕ i (y i)` the partial derivatives are
 `integral_mul_prod_eq_sum_integral_prod_erase`. Linear images of a jointly Gaussian pair stay
 jointly Gaussian (`hasGaussianLaw_sumElim_lincomb`, `HasGaussianLaw.cos_sin_combination`).
 Adding an independent jointly Gaussian pair to a jointly Gaussian pair of fields keeps it jointly
-Gaussian (`HasGaussianLaw.sumElim_add_prod`).  For a Gaussian measure `ρ` on a separable Banach
+Gaussian (`HasGaussianLaw.sumElim_add_prod`).  Sums of two independent centered fields are
+`HasGaussianLaw.add_prod_of_centered`; the field `X + x √n g` is its special case
+`HasGaussianLaw.add_mul_sqrt_mul_prod`.  For a Gaussian measure `ρ` on a separable Banach
 space with centered version `ρ₀`, `(ξ, ξ') ↦ ρ[id] + cos s • ξ + sin s • ξ'` maps `ρ₀ ⊗ ρ₀` to `ρ`
 (`IsGaussian.map_add_cos_smul_add_sin_smul`); two independent copies of a centered Gaussian vector
 are centered, uncorrelated and have equal covariances (`HasGaussianLaw.trig_data_prod_self`), and
@@ -204,6 +207,21 @@ theorem integral_smul_comp_eq_integral_fderiv_apply_of_integrable {E V : Type*}
   simpa [hsnd, hc2, hW] using h
 
 omit [Fintype κ] [DecidableEq κ] in
+/-- A directional derivative of a function of a Gaussian vector is integrable if the derivative
+grows at most exponentially. -/
+theorem HasGaussianLaw.integrable_fderiv_apply_of_exp_growth {E V : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V] {X : Ω → E} (hX : HasGaussianLaw X P)
+    {F : E → V} (hF : Differentiable ℝ F) {D d : ℝ}
+    (hF' : ∀ x, ‖fderiv ℝ F x‖ ≤ D * Real.exp (d * ‖x‖)) (v : E) :
+    Integrable (fun ω => fderiv ℝ F (X ω) v) P :=
+  (((hX.integrable_exp_mul_norm d).const_mul D).mul_const ‖v‖).mono'
+    ((stronglyMeasurable_fderiv_apply_of_differentiable hF v).aestronglyMeasurable
+      |>.comp_aemeasurable hX.aemeasurable)
+    (ae_of_all _ fun ω => ((fderiv ℝ F (X ω)).le_opNorm v).trans
+      (mul_le_mul_of_nonneg_right (hF' _) (norm_nonneg v)))
+
+omit [Fintype κ] [DecidableEq κ] in
 /-- Gaussian integration by parts for vectors
 (`integral_smul_comp_eq_integral_fderiv_apply_of_integrable`) for a function `F` which grows at
 most exponentially, together with its derivative. -/
@@ -216,24 +234,19 @@ theorem integral_smul_comp_eq_integral_fderiv_apply {E V : Type*} [NormedAddComm
     (hFg' : ∀ x, ‖fderiv ℝ F x‖ ≤ D * Real.exp (d * ‖x‖)) :
     ∫ ω, W ω • F (X ω) ∂P = ∫ ω, fderiv ℝ F (X ω) (∫ ω', W ω' • X ω' ∂P) ∂P := by
   have hP := hWX.isProbabilityMeasure
-  refine integral_smul_comp_eq_integral_fderiv_apply_of_integrable hWX hW hF ?_ ?_
-  · refine ((hWX.integrable_exp_mul_norm (1 + |c|)).const_mul |C|).mono'
-      (hWX.fst.aemeasurable.aestronglyMeasurable.smul
-        (hF.continuous.comp_aestronglyMeasurable hWX.snd.aemeasurable.aestronglyMeasurable))
-      (ae_of_all _ fun ω => ?_)
-    have h1 : |W ω| ≤ ‖(W ω, X ω)‖ := norm_fst_le (W ω, X ω)
-    have h2 : ‖X ω‖ ≤ ‖(W ω, X ω)‖ := norm_snd_le (W ω, X ω)
-    rw [norm_smul, Real.norm_eq_abs, add_mul, one_mul, Real.exp_add, mul_left_comm]
-    refine mul_le_mul (h1.trans (by linarith [Real.add_one_le_exp ‖(W ω, X ω)‖]))
-      ((hFg _).trans (mul_le_mul (le_abs_self C) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
-        (abs_nonneg C))) (norm_nonneg _) (Real.exp_pos _).le
-    exact mul_le_mul (le_abs_self c) h2 (norm_nonneg _) (abs_nonneg c)
-  · refine (((hWX.snd.integrable_exp_mul_norm d).const_mul D).mul_const
-      ‖∫ ω, W ω • X ω ∂P‖).mono'
-      ((stronglyMeasurable_fderiv_apply_of_differentiable hF
-        _).aestronglyMeasurable.comp_aemeasurable hWX.snd.aemeasurable) (ae_of_all _ fun ω => ?_)
-    exact ((fderiv ℝ F (X ω)).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right (hFg' _) (norm_nonneg _))
+  refine integral_smul_comp_eq_integral_fderiv_apply_of_integrable hWX hW hF ?_
+    (hWX.snd.integrable_fderiv_apply_of_exp_growth hF hFg' _)
+  refine ((hWX.integrable_exp_mul_norm (|c| + 1)).const_mul |C|).mono'
+    (hWX.fst.aemeasurable.aestronglyMeasurable.smul
+      (hF.continuous.comp_aestronglyMeasurable hWX.snd.aemeasurable.aestronglyMeasurable))
+    (ae_of_all _ fun ω => ?_)
+  rw [norm_smul]
+  calc _ ≤ ‖(W ω, X ω)‖ * (|C| * Real.exp (|c| * ‖(W ω, X ω)‖)) :=
+        mul_le_mul (norm_fst_le (W ω, X ω)) ((hFg _).trans
+          (Real.mul_exp_mul_le_abs_mul_exp_abs_mul C c (norm_nonneg _) (norm_snd_le (W ω, X ω))))
+          (norm_nonneg _) (norm_nonneg _)
+    _ = |C| * (‖(W ω, X ω)‖ * Real.exp (|c| * ‖(W ω, X ω)‖)) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left (Real.mul_exp_mul_le_exp_add_one_mul _ _) (abs_nonneg _)
 
 omit [DecidableEq κ] in
 /-- Exponential growth in `‖y‖₁` implies exponential growth in the supremum norm. -/
@@ -243,11 +256,8 @@ theorem mul_exp_mul_sum_abs_le_mul_exp_norm (K r : ℝ) (y : κ → ℝ) :
     have h := Finset.sum_le_card_nsmul Finset.univ (fun l => |y l|) ‖y‖
       fun l _ => norm_le_pi_norm y l
     rwa [Finset.card_univ, nsmul_eq_mul] at h
-  refine mul_le_mul (le_abs_self K) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (abs_nonneg K)
   rw [mul_assoc]
-  exact (mul_le_mul_of_nonneg_right (le_abs_self r)
-    (Finset.sum_nonneg fun _ _ => abs_nonneg _)).trans
-      (mul_le_mul_of_nonneg_left h1 (abs_nonneg r))
+  exact Real.mul_exp_mul_le_abs_mul_exp_abs_mul K r (Finset.sum_nonneg fun _ _ => abs_nonneg _) h1
 
 omit [DecidableEq κ] in
 /-- **Integrability of exponentially bounded functions of a Gaussian vector**, valued in any
@@ -295,9 +305,8 @@ theorem hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds {X : κ → Ω → �
     integrable_comp_of_exp_growth hX (F := fun y => |C| * Real.exp (|c| * ∑ l, |y l|))
       (by fun_prop) (C := |C|) (c := |c|) fun y => le_of_eq (abs_of_nonneg (by positivity))
   have hle : ∀ y : κ → ℝ, C * Real.exp (c * ∑ l, |y l|) ≤ |C| * Real.exp (|c| * ∑ l, |y l|) :=
-    fun y => mul_le_mul (le_abs_self C) (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right
-      (le_abs_self c) (Finset.sum_nonneg fun _ _ => abs_nonneg _))) (Real.exp_pos _).le
-      (abs_nonneg C)
+    fun y => Real.mul_exp_mul_le_abs_mul_exp_abs_mul C c
+      (Finset.sum_nonneg fun _ _ => abs_nonneg _) le_rfl
   have hint0 : Integrable (fun ω => G s₀ fun k => X k ω) P :=
     integrable_comp_of_exp_growth hX (hGm s₀ (mem_of_mem_nhds hU)) hG₀
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P)
@@ -358,13 +367,10 @@ theorem abs_comp_inr_le_of_exp_growth {G : (κ₂ → ℝ) → ℝ} {C c : ℝ}
     (hG : ∀ y, |G y| ≤ C * Real.exp (c * ∑ l, |y l|)) (v : κ₁ ⊕ κ₂ → ℝ) :
     |G (fun l => v (Sum.inr l))| ≤ C * Real.exp (|c| * ∑ s, |v s|) := by
   have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hG 0)) (Real.exp_pos _)
-  refine (hG _).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hC)
-  calc c * ∑ l, |v (Sum.inr l)| ≤ |c| * ∑ l, |v (Sum.inr l)| :=
-        mul_le_mul_of_nonneg_right (le_abs_self c) (Finset.sum_nonneg fun _ _ => abs_nonneg _)
-    _ ≤ |c| * ∑ s, |v s| := by
-        refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg c)
-        rw [Fintype.sum_sum_type]
-        exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ => abs_nonneg _)
+  refine (hG _).trans (Real.mul_exp_mul_le_mul_exp_mul le_rfl hC (le_abs_self c) (abs_nonneg c)
+    (Finset.sum_nonneg fun _ _ => abs_nonneg _) ?_)
+  rw [Fintype.sum_sum_type]
+  exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ => abs_nonneg _)
 
 variable [DecidableEq κ₂]
 
@@ -486,11 +492,11 @@ theorem integrable_mul_exp_comp_of_sum [Finite κ₁] {W : κ₁ → Ω → ℝ}
     Finset.single_le_sum (f := fun s => |y s|) (fun _ _ => abs_nonneg _) (Finset.mem_univ _)
   rw [abs_mul]
   calc |y (Sum.inl ())| * |Real.exp (A fun l => y (Sum.inr l))|
-      ≤ Real.exp (∑ s, |y s|) * (Real.exp c₁ * Real.exp (|c₂| * ∑ s, |y s|)) :=
-        mul_le_mul ((h2.trans (by linarith [Real.add_one_le_exp (∑ s, |y s|)]))) h1
-          (abs_nonneg _) (Real.exp_pos _).le
-    _ = Real.exp c₁ * Real.exp ((|c₂| + 1) * ∑ s, |y s|) := by
-        rw [add_mul, one_mul, Real.exp_add]; ring
+      ≤ (∑ s, |y s|) * (Real.exp c₁ * Real.exp (|c₂| * ∑ s, |y s|)) :=
+        mul_le_mul h2 h1 (abs_nonneg _) (Finset.sum_nonneg fun _ _ => abs_nonneg _)
+    _ = Real.exp c₁ * ((∑ s, |y s|) * Real.exp (|c₂| * ∑ s, |y s|)) := by ring
+    _ ≤ Real.exp c₁ * Real.exp ((|c₂| + 1) * ∑ s, |y s|) :=
+        mul_le_mul_of_nonneg_left (Real.mul_exp_mul_le_exp_add_one_mul _ _) (Real.exp_pos _).le
 
 omit [Fintype κ₁] in
 /-- **Gaussian integration by parts for the exponential of a smooth functional.**  For a Gaussian
@@ -844,6 +850,27 @@ theorem HasGaussianLaw.mul {Ω κ : Type*} {mΩ : MeasurableSpace Ω}
     (hX : HasGaussianLaw (fun ω k => X k ω) P) (c : κ → ℝ) :
     HasGaussianLaw (fun ω k => c k * X k ω) P :=
   hX.reindex_mul id c
+
+/-- **A centered Gaussian field plus a scaled independent centered Gaussian field.** For `n ≥ 0`
+the field `X + x √n g` is a centered Gaussian field, and its covariance is the covariance of `X`
+plus `x² n` times the covariance of `g`. -/
+theorem HasGaussianLaw.add_mul_sqrt_mul_prod {Ω₁ Ω₂ α : Type*} {m₁ : MeasurableSpace Ω₁}
+    {m₂ : MeasurableSpace Ω₂} {μ : Measure Ω₁} {ν : Measure Ω₂} [Finite α] {X : α → Ω₁ → ℝ}
+    {g : α → Ω₂ → ℝ} (hX : HasGaussianLaw (fun ω a => X a ω) μ)
+    (hg : HasGaussianLaw (fun ω a => g a ω) ν) (hX0 : ∀ a, ∫ ω, X a ω ∂μ = 0)
+    (hg0 : ∀ a, ∫ ω, g a ω ∂ν = 0) (x : ℝ) {n : ℝ} (hn : 0 ≤ n) :
+    HasGaussianLaw (fun (ω : Ω₁ × Ω₂) a => X a ω.1 + x * (√n * g a ω.2)) (μ.prod ν) ∧
+    (∀ a, ∫ ω : Ω₁ × Ω₂, (X a ω.1 + x * (√n * g a ω.2)) ∂μ.prod ν = 0) ∧
+    ∀ a b, ∫ ω : Ω₁ × Ω₂, (X a ω.1 + x * (√n * g a ω.2)) * (X b ω.1 + x * (√n * g b ω.2))
+        ∂μ.prod ν =
+      ∫ ω, X a ω * X b ω ∂μ + x ^ 2 * n * ∫ ω, g a ω * g b ω ∂ν := by
+  obtain ⟨h1, h2, h3⟩ := hX.add_prod_of_centered ((hg.mul fun _ => √n).mul fun _ => x) hX0
+    (fun a => by simp only [integral_const_mul, hg0, mul_zero]) (κ := α) id id
+  refine ⟨h1, h2, fun a b => (h3 a b).trans ?_⟩
+  rw [← integral_const_mul]
+  refine congrArg _ (integral_congr_ae (ae_of_all _ fun ω => ?_))
+  simp only [id]
+  linear_combination (x ^ 2 * g a ω * g b ω) * Real.mul_self_sqrt hn
 
 /-- Linear combinations of the coordinates of a jointly Gaussian pair `(X, Y)` are again jointly
 Gaussian: `(p X + q Y, r X + s Y)` is a Gaussian field on `α ⊕ α`. -/

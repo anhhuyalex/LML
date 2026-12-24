@@ -107,11 +107,10 @@ The results of the book that do not mention a spin-glass model are in `ForMathli
   endpoint), using the replica factorizations of
   `ForMathlib/Probability/Gibbs/ReplicaProdFactorization.lean`; `ConstraintCavityCovariance.lean`
   gives the covariance relations (2.50)-(2.51) and the overlap `R^t` as dot products of
-  coefficient vectors. `ConstraintCavityRotationDerivative.lean` and
-  `ConstraintCavityOverlapBound.lean` give the disorder-averaged angle derivative and its four-group
-  Hölder bounds in split cavity coordinates, allowing observables of the old disorder and old
-  auxiliary coordinates. `ConstraintCavityInterpolationBound.lean` converts these to Talagrand's
-  `v = cos² s` coordinate to prove Lemma 2.3.2 (Eq. (2.40)). `ConstraintCavityTimeCovariance.lean`
+  coefficient vectors. `ConstraintCavityInterpolationBound.lean` proves Lemma 2.3.2 (Eq. (2.40)),
+  for observables that can depend on the old disorder and the old auxiliary coordinates, as a case
+  of the general bound in `ForMathlib/Probability/Gibbs/Gaussian/CavityRotation.lean`.
+  `ConstraintCavityTimeCovariance.lean`
   proves the full Gaussian time covariances (2.60) and Exercise 2.3.3 (one-step Stein formula and
   recovery of term I of (2.23)) for a general field energy. `ConstraintCavityComparison.lean` proves Lemma 2.3.4 (Eq. (2.61))
   and Proposition 2.3.5 (Eq. (2.62)), and `SmartPathCavityBound.lean` proves Proposition 2.3.6

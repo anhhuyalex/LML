@@ -63,6 +63,38 @@ theorem mul_sinh_mul_nonneg {c x : ℝ} (hx : 0 ≤ x) : 0 ≤ c * Real.sinh (c 
   · exact mul_nonneg_of_nonpos_of_nonpos hc
       (Real.sinh_nonpos_iff.2 (mul_nonpos_of_nonpos_of_nonneg hc hx))
 
+/-- For an odd bounded measurable `G`, only the odd part of the density `exp (a u - a² / 2)` of the
+shifted Gaussian contributes: `𝔼 G(z + a) = 𝔼 G(z) sinh (a z) exp (-a² / 2)`. -/
+private theorem integral_odd_comp_add_eq_integral_mul_sinh {G : ℝ → ℝ} (hGm : Measurable G) {B : ℝ}
+    (hB : ∀ y, |G y| ≤ B) (hodd : ∀ y, G (-y) = -G y) (a : ℝ) :
+    ∫ z, G (z + a) ∂(gaussianReal 0 1) =
+      ∫ u, G u * Real.sinh (a * u) * Real.exp (-(a ^ 2 / 2)) ∂(gaussianReal 0 1) := by
+  have hexp (b u : ℝ) :
+      Real.exp (b * u - b ^ 2 / 2) = Real.exp (b * u) * Real.exp (-(b ^ 2 / 2)) := by
+    rw [← Real.exp_add, sub_eq_add_neg]
+  have hint (b : ℝ) : Integrable (fun u => G u * Real.exp (b * u - b ^ 2 / 2))
+      (gaussianReal 0 1) := by
+    simp only [hexp]
+    exact ((integrable_exp_mul_gaussianReal b).mul_const _).bdd_mul hGm.aestronglyMeasurable
+      (ae_of_all _ fun u => by simpa using hB u)
+  rw [integral_gaussianReal_add_const_eq G a]
+  set H : ℝ → ℝ := fun u => G u * Real.exp (a * u - a ^ 2 / 2) with hH
+  have hneg : ∫ u, H (-u) ∂(gaussianReal 0 1) = ∫ u, H u ∂(gaussianReal 0 1) := by
+    have := (Homeomorph.neg ℝ).measurableEmbedding.integral_map (μ := gaussianReal 0 1) H
+    rw [show (Homeomorph.neg ℝ : ℝ → ℝ) = fun x => -x from rfl, gaussianReal_map_neg,
+      neg_zero] at this
+    exact this.symm
+  have hHi' : Integrable (fun u => H (-u)) (gaussianReal 0 1) := by
+    refine (hint (-a)).neg.congr (Filter.Eventually.of_forall fun u => ?_)
+    simp only [hH, hodd, Pi.neg_apply]
+    ring_nf
+  have h2 : ∫ u, H u ∂(gaussianReal 0 1) = ∫ u, (H u + H (-u)) / 2 ∂(gaussianReal 0 1) := by
+    rw [integral_div, integral_add (hint a) hHi', hneg]; ring
+  rw [h2]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun u => ?_)
+  simp only [hH, hodd, Real.sinh_eq, hexp, mul_neg]
+  ring
+
 /-- **The symmetrization of Proposition A.14.1:** for a bounded measurable odd `g` with
 `g ≥ 0` on `[0, ∞)`, `w ≠ 0` and every `h`, `h 𝔼 g(w z + h) ≥ 0`. -/
 theorem integral_odd_comp_affine_nonneg {g : ℝ → ℝ} (hgm : Measurable g) {B : ℝ}
@@ -73,49 +105,10 @@ theorem integral_odd_comp_affine_nonneg {g : ℝ → ℝ} (hgm : Measurable g) {
   set G : ℝ → ℝ := fun u => g (w * u) with hG
   have e1 : ∀ z, g (w * z + h) = G (z + a) := fun z => by
     simp only [hG, ha]; congr 1; field_simp
-  have hint : ∀ b : ℝ, Integrable (fun u => G u * Real.exp (b * u - b ^ 2 / 2))
-      (gaussianReal 0 1) := fun b => by
-    refine ((integrable_exp_mul_gaussianReal (μ := (0 : ℝ)) (v := 1) b).const_mul
-      (B * Real.exp (-(b ^ 2 / 2)))).mono' ?_ ?_
-    · exact ((hgm.comp (measurable_const_mul w)).mul
-        (by fun_prop : Measurable fun u : ℝ => Real.exp (b * u - b ^ 2 / 2))).aestronglyMeasurable
-    · refine Filter.Eventually.of_forall fun u => ?_
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-      have : Real.exp (b * u - b ^ 2 / 2) = Real.exp (-(b ^ 2 / 2)) * Real.exp (b * u) := by
-        rw [← Real.exp_add]; congr 1; ring
-      rw [this]
-      calc |G u| * (Real.exp (-(b ^ 2 / 2)) * Real.exp (b * u))
-          ≤ B * (Real.exp (-(b ^ 2 / 2)) * Real.exp (b * u)) :=
-            mul_le_mul_of_nonneg_right (hB _) (by positivity)
-        _ = _ := by ring
   simp only [e1]
-  rw [integral_gaussianReal_add_const_eq G a]
-  set H : ℝ → ℝ := fun u => G u * Real.exp (a * u - a ^ 2 / 2) with hH
-  have hneg : ∫ u, H (-u) ∂(gaussianReal 0 1) = ∫ u, H u ∂(gaussianReal 0 1) := by
-    have := (Homeomorph.neg ℝ).measurableEmbedding.integral_map (μ := gaussianReal 0 1) H
-    rw [show (Homeomorph.neg ℝ : ℝ → ℝ) = fun x => -x from rfl, gaussianReal_map_neg,
-      neg_zero] at this
-    exact this.symm
-  have hHi : Integrable H (gaussianReal 0 1) := hint a
-  have hHi' : Integrable (fun u => H (-u)) (gaussianReal 0 1) := by
-    refine (hint (-a)).neg.congr (Filter.Eventually.of_forall fun u => ?_)
-    simp only [hH, hG, mul_neg, hodd, Pi.neg_apply]
-    ring_nf
-  have key : ∫ u, H u ∂(gaussianReal 0 1) =
-      ∫ u, G u * Real.sinh (a * u) * Real.exp (-(a ^ 2 / 2)) ∂(gaussianReal 0 1) := by
-    have h2 : ∫ u, H u ∂(gaussianReal 0 1) =
-        ∫ u, (H u + H (-u)) / 2 ∂(gaussianReal 0 1) := by
-      rw [integral_div, integral_add hHi hHi', hneg]; ring
-    rw [h2]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun u => ?_)
-    simp only [hH, hG, mul_neg, hodd, Real.sinh_eq]
-    have e1 : Real.exp (a * u - a ^ 2 / 2) = Real.exp (a * u) * Real.exp (-(a ^ 2 / 2)) := by
-      rw [← Real.exp_add]; ring_nf
-    have e2 : Real.exp (-(a * u) - a ^ 2 / 2) = Real.exp (-(a * u)) * Real.exp (-(a ^ 2 / 2)) := by
-      rw [← Real.exp_add]; ring_nf
-    rw [e1, e2]
-    ring
-  rw [key, ← integral_const_mul]
+  rw [integral_odd_comp_add_eq_integral_mul_sinh (G := G)
+    (hgm.comp (measurable_const_mul w)) (fun y => hB _)
+    (fun y => by simp only [hG, mul_neg, hodd]) a, ← integral_const_mul]
   refine integral_nonneg fun u => ?_
   have hau : a * u = h / w ^ 2 * (w * u) := by simp only [ha]; field_simp
   have hmain : 0 ≤ G u * (h / w ^ 2 * Real.sinh (h / w ^ 2 * (w * u))) := by
@@ -284,6 +277,52 @@ theorem mul_integral_mul_deriv_comp_affine_nonneg (hc1 : ContDiff ℝ 1 φ) (hod
       rwa [Function.Odd.map_zero hodd] at this
     exact mul_nonneg h0 (deriv_mem_Icc hc1 hodd hm hconc y).1
 
+/-- The mean of `φ(Y) (Y φ'(Y) - φ(Y))` for `Y = w z + h` exists and is negative. -/
+private theorem integral_mul_mul_deriv_sub_self_comp_affine_neg (hc1 : ContDiff ℝ 1 φ)
+    (hodd : ∀ y, φ (-y) = -φ y) (hB : ∀ y, |φ y| ≤ B) (hconc : StrictAntiOn (deriv φ) (Ici 0))
+    {w : ℝ} (hw : w ≠ 0) (h : ℝ) :
+    Integrable (fun z => φ (w * z + h) * ((w * z + h) * deriv φ (w * z + h) - φ (w * z + h)))
+        (gaussianReal 0 1) ∧
+      ∫ z, φ (w * z + h) * ((w * z + h) * deriv φ (w * z + h) - φ (w * z + h))
+        ∂(gaussianReal 0 1) < 0 := by
+  have hm := monotone_of_abs_le hc1 hodd hconc hB
+  set D : ℝ := deriv φ 0
+  set f₁ : ℝ → ℝ := fun y => φ y * (y * deriv φ y - φ y) with hf₁
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
+  have hD0 : 0 ≤ D := (deriv_mem_Icc hc1 hodd hm hconc 0).1
+  have hφc : Continuous φ := hc1.continuous
+  have hf₁c : Continuous fun z : ℝ => f₁ (w * z + h) := by simp only [hf₁]; fun_prop
+  have hf₁b : ∀ y, |f₁ y| ≤ B * (D * |y| + B) := fun y => by
+    have h1 := deriv_mem_Icc hc1 hodd hm hconc y
+    simp only [hf₁]
+    rw [abs_mul]
+    refine mul_le_mul (hB y) ((abs_sub _ _).trans ?_) (abs_nonneg _) hB0
+    rw [abs_mul, abs_of_nonneg h1.1, mul_comm |y|]
+    exact add_le_add (mul_le_mul_of_nonneg_right h1.2 (abs_nonneg _)) (hB y)
+  have hIf : Integrable (fun z : ℝ => f₁ (w * z + h)) (gaussianReal 0 1) := by
+    refine ((integrable_abs_id_gaussianReal.const_mul (B * D * |w|)).add
+      (integrable_const (B * (D * |h| + B)))).mono' hf₁c.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun z => (hf₁b _).trans ?_)
+    have : |w * z + h| ≤ |w| * |z| + |h| := by
+      rw [← abs_mul]; exact abs_add_le _ _
+    simp only [Pi.add_apply]
+    nlinarith only [this, mul_nonneg hB0 hD0]
+  refine ⟨hIf, ?_⟩
+  have hpos : 0 < ∫ z : ℝ, -f₁ (w * z + h) ∂(gaussianReal 0 1) := by
+    refine integral_pos_of_integrable_nonneg_ne_zero (x := if h = 0 then 1 else 0)
+      hf₁c.neg hIf.neg (fun z => ?_) ?_
+    · by_cases hz : w * z + h = 0
+      · simp only [hf₁, hz, Pi.zero_apply]
+        nlinarith only [mul_self_nonneg (φ 0)]
+      · exact neg_nonneg.2 (mul_mul_deriv_sub_self_neg hc1 hodd hm hconc hz).le
+    · have hx : w * (if h = 0 then (1 : ℝ) else 0) + h ≠ 0 := by
+        split_ifs with hh
+        · simpa [hh] using hw
+        · simpa using hh
+      exact neg_ne_zero.2 (mul_mul_deriv_sub_self_neg hc1 hodd hm hconc hx).ne
+  rw [integral_neg] at hpos
+  linarith
+
 /-- **The key inequality of Proposition A.14.1:** for `w ≠ 0` and `Y = w z + h`,
 `w 𝔼[φ(Y) φ'(Y) z] < 𝔼 φ(Y)²`.  (This is `x² Ψ'(x) < 0` for `Ψ(x) = 𝔼 φ(√x z + h)²/x`.)
 Monotonicity of `φ` is not assumed: it follows from boundedness (`monotone_of_abs_le`). -/
@@ -292,79 +331,35 @@ theorem integral_mul_deriv_mul_id_lt (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ
     w * ∫ z, φ (w * z + h) * deriv φ (w * z + h) * z ∂(gaussianReal 0 1) <
       ∫ z, φ (w * z + h) ^ 2 ∂(gaussianReal 0 1) := by
   have hm := monotone_of_abs_le hc1 hodd hconc hB
-  set D : ℝ := deriv φ 0 with hD
-  set f₁ : ℝ → ℝ := fun y => φ y * (y * deriv φ y - φ y) with hf₁
-  set g : ℝ → ℝ := fun y => φ y * deriv φ y with hg
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
-  have hD0 : 0 ≤ D := (deriv_mem_Icc hc1 hodd hm hconc 0).1
   have hφc : Continuous φ := hc1.continuous
   have hYc : Continuous fun z : ℝ => w * z + h := by fun_prop
-  have hf₁c : Continuous f₁ := by simp only [hf₁]; fun_prop
-  have hgc : Continuous g := by simp only [hg]; fun_prop
-  have hgb : ∀ y, |g y| ≤ B * D := fun y => by
-    have h1 := deriv_mem_Icc hc1 hodd hm hconc y
-    simp only [hg]
-    rw [abs_mul, abs_of_nonneg h1.1]
-    exact mul_le_mul (hB y) h1.2 h1.1 hB0
-  have hf₁b : ∀ y, |f₁ y| ≤ B * (D * |y| + B) := fun y => by
-    have h1 := deriv_mem_Icc hc1 hodd hm hconc y
-    simp only [hf₁]
-    rw [abs_mul]
-    refine mul_le_mul (hB y) ((abs_sub _ _).trans ?_) (abs_nonneg _) hB0
-    rw [abs_mul, abs_of_nonneg h1.1, mul_comm |y|]
-    exact add_le_add (mul_le_mul_of_nonneg_right h1.2 (abs_nonneg _)) (hB y)
-  have hlin : Integrable (fun z : ℝ => B * D * |w| * |z| + B * (D * |h| + B)) (gaussianReal 0 1) :=
-    (integrable_abs_id_gaussianReal.const_mul (B * D * |w|)).add (integrable_const _)
-  have hIf : Integrable (fun z : ℝ => f₁ (w * z + h)) (gaussianReal 0 1) := by
-    refine hlin.mono' (hf₁c.comp hYc).aestronglyMeasurable (Filter.Eventually.of_forall fun z => ?_)
-    rw [Real.norm_eq_abs]
-    refine (hf₁b _).trans ?_
-    have : |w * z + h| ≤ |w| * |z| + |h| := by
-      rw [← abs_mul]; exact abs_add_le _ _
-    nlinarith only [this, mul_nonneg hB0 hD0, hB0, hD0]
+  set g : ℝ → ℝ := fun y => φ y * deriv φ y with hg
+  have hgm : AEStronglyMeasurable (fun z => g (w * z + h)) (gaussianReal 0 1) :=
+    ((hφc.mul (hc1.continuous_deriv le_rfl)).comp hYc).aestronglyMeasurable
+  have hgb : ∀ z, ‖g (w * z + h)‖ ≤ B * deriv φ 0 := fun z => by
+    have h1 := deriv_mem_Icc hc1 hodd hm hconc (w * z + h)
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg h1.1]
+    exact mul_le_mul (hB _) h1.2 h1.1 ((abs_nonneg _).trans (hB 0))
   have hIg : Integrable (fun z : ℝ => g (w * z + h)) (gaussianReal 0 1) :=
-    (integrable_const (B * D)).mono' (hgc.comp hYc).aestronglyMeasurable
-      (Filter.Eventually.of_forall fun z => by rw [Real.norm_eq_abs]; exact hgb _)
+    .of_bound hgm _ (.of_forall hgb)
+  have hIa : Integrable (fun z : ℝ => g (w * z + h) * z) (gaussianReal 0 1) :=
+    ((memLp_id_gaussianReal 1).integrable le_rfl).bdd_mul hgm (.of_forall hgb)
   have hIsq : Integrable (fun z : ℝ => φ (w * z + h) ^ 2) (gaussianReal 0 1) :=
-    (integrable_const (B ^ 2)).mono' ((hφc.comp hYc).pow 2).aestronglyMeasurable
-      (Filter.Eventually.of_forall fun z => by
-        rw [Real.norm_eq_abs, abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hB _) 2)
-  have hIa : Integrable (fun z : ℝ => g (w * z + h) * z) (gaussianReal 0 1) := by
-    refine (integrable_abs_id_gaussianReal.const_mul (B * D)).mono'
-      ((hgc.comp hYc).mul continuous_id).aestronglyMeasurable
-      (Filter.Eventually.of_forall fun z => ?_)
-    rw [Real.norm_eq_abs, abs_mul]
-    exact mul_le_mul_of_nonneg_right (hgb _) (abs_nonneg _)
-  -- the integral of `f₁ ∘ Y` is negative
-  have hneg' : ∫ z : ℝ, f₁ (w * z + h) ∂(gaussianReal 0 1) < 0 := by
-    have hpos : 0 < ∫ z : ℝ, -f₁ (w * z + h) ∂(gaussianReal 0 1) := by
-      refine integral_pos_of_integrable_nonneg_ne_zero (x := if h = 0 then 1 else 0)
-        (hf₁c.comp hYc).neg hIf.neg (fun z => ?_) ?_
-      · by_cases hz : w * z + h = 0
-        · simp only [hf₁, hz, Pi.zero_apply]
-          nlinarith only [mul_self_nonneg (φ 0)]
-        · exact neg_nonneg.2 (mul_mul_deriv_sub_self_neg hc1 hodd hm hconc hz).le
-      · have hx : w * (if h = 0 then (1 : ℝ) else 0) + h ≠ 0 := by
-          split_ifs with hh
-          · simpa [hh] using hw
-          · simpa using hh
-        exact neg_ne_zero.2 (mul_mul_deriv_sub_self_neg hc1 hodd hm hconc hx).ne
-    rw [integral_neg] at hpos
-    linarith
-  have hsym := mul_integral_mul_deriv_comp_affine_nonneg hc1 hodd hB hconc hw h
-  have hpt : ∀ z : ℝ, w * (g (w * z + h) * z) - φ (w * z + h) ^ 2 =
-      f₁ (w * z + h) - h * g (w * z + h) := fun z => by
-    simp only [hf₁, hg]; ring
+    .of_bound ((hφc.comp hYc).pow 2).aestronglyMeasurable (B ^ 2) (.of_forall fun z => by
+      rw [Real.norm_eq_abs, abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _) (hB _) 2)
+  obtain ⟨hIf, hneg⟩ :=
+    integral_mul_mul_deriv_sub_self_comp_affine_neg hc1 hodd hB hconc hw h
+  have hsym : 0 ≤ h * ∫ z, g (w * z + h) ∂(gaussianReal 0 1) :=
+    mul_integral_mul_deriv_comp_affine_nonneg hc1 hodd hB hconc hw h
   have hmain : w * ∫ z : ℝ, g (w * z + h) * z ∂(gaussianReal 0 1) -
       ∫ z : ℝ, φ (w * z + h) ^ 2 ∂(gaussianReal 0 1) =
-      ∫ z : ℝ, f₁ (w * z + h) ∂(gaussianReal 0 1) -
-        h * ∫ z : ℝ, g (w * z + h) ∂(gaussianReal 0 1) := by
+      ∫ z, φ (w * z + h) * ((w * z + h) * deriv φ (w * z + h) - φ (w * z + h))
+          ∂(gaussianReal 0 1) - h * ∫ z : ℝ, g (w * z + h) ∂(gaussianReal 0 1) := by
     rw [← integral_const_mul, ← integral_sub (hIa.const_mul w) hIsq, ← integral_const_mul,
       ← integral_sub hIf (hIg.const_mul h)]
-    exact integral_congr_ae (Filter.Eventually.of_forall hpt)
+    exact integral_congr_ae (.of_forall fun z => by simp only [hg]; ring)
   change w * ∫ z : ℝ, g (w * z + h) * z ∂(gaussianReal 0 1) < _
-  change 0 ≤ h * ∫ z, g (w * z + h) ∂(gaussianReal 0 1) at hsym
   linarith
 
 /-- **Parameter derivative of the mean of `φ²`** (differentiation under the integral, dominated by
@@ -392,6 +387,44 @@ theorem hasDerivAt_integral_sq_comp_affine {μ : Measure ℝ} [IsFiniteMeasure �
   have := mul_le_mul (hB y) (hD y) (abs_nonneg _) hB0
   nlinarith only [this]
 
+/-- For `F(x) = 𝔼 φ(s √x z + h)²` one has `x F'(x) < F(x)` at every `x > 0`: this is the sign of the
+derivative of `F(x) / x`.  The integral on the left is `F'(x)` as computed by the chain rule. -/
+private theorem mul_deriv_integral_sq_comp_sqrt_lt (hc1 : ContDiff ℝ 1 φ)
+    (hodd : ∀ y, φ (-y) = -φ y) (hB : ∀ y, |φ y| ≤ B) (hconc : StrictAntiOn (deriv φ) (Ici 0))
+    {s h x : ℝ} (hsh : s ≠ 0 ∨ h ≠ 0) (hx : 0 < x) :
+    x * ((∫ z, 2 * (φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h)) * z
+        ∂(gaussianReal 0 1)) * (s * (1 / (2 * Real.sqrt x)))) <
+      ∫ z, φ (s * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := by
+  have hm := monotone_of_abs_le hc1 hodd hconc hB
+  have hsx : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
+  have hxx : Real.sqrt x * Real.sqrt x = x := Real.mul_self_sqrt hx.le
+  have e : ∫ z, 2 * (φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h)) * z
+      ∂(gaussianReal 0 1) =
+      2 * ∫ z, φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h) * z
+        ∂(gaussianReal 0 1) := by
+    rw [← integral_const_mul]
+    exact integral_congr_ae (ae_of_all _ fun z => by ring)
+  rw [e]
+  by_cases hs : s = 0
+  · subst hs
+    have hh : h ≠ 0 := hsh.resolve_left (by simp)
+    have hpos : 0 < ∫ z, φ (0 * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := by
+      simp only [zero_mul, zero_add, integral_const, smul_eq_mul]
+      simpa using pow_pos (abs_pos.2 (apply_ne_zero hc1 hodd hm hconc hh)) 2
+    simpa using hpos
+  · have hw : s * Real.sqrt x ≠ 0 := mul_ne_zero hs hsx.ne'
+    have hlt := integral_mul_deriv_mul_id_lt hc1 hodd hB hconc hw h
+    generalize (∫ z, φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h) * z
+      ∂(gaussianReal 0 1)) = J at hlt ⊢
+    have e2 : x * (2 * J * (s * (1 / (2 * Real.sqrt x)))) = s * Real.sqrt x * J := by
+      have hne : Real.sqrt x ≠ 0 := hsx.ne'
+      calc x * (2 * J * (s * (1 / (2 * Real.sqrt x))))
+          = (Real.sqrt x * Real.sqrt x) * (2 * J * (s * (1 / (2 * Real.sqrt x)))) := by
+            rw [hxx]
+        _ = s * Real.sqrt x * J := by field_simp
+    rw [e2]
+    exact hlt
+
 /-- **Proposition A.14.1 (Latała–Guerra lemma).** Let `φ` be globally `C¹`, bounded and odd, with
 `φ'` strictly decreasing on `[0, ∞)` (implied by the book's `φ'' < 0` on `(0, ∞)`, see
 `strictAntiOn_deriv_Ici`).  If `s ≠ 0` or `h ≠ 0`, then `x ↦ 𝔼 φ(s √x z + h)² / x` is strictly
@@ -407,38 +440,7 @@ theorem strictAntiOn_integral_sq_comp_sqrt_div (hc1 : ContDiff ℝ 1 φ)
     have h1 := deriv_mem_Icc hc1 hodd hm hconc y
     rw [abs_of_nonneg h1.1]
     exact h1.2
-  have hkey : ∀ x : ℝ, 0 < x →
-      x * ((∫ z, 2 * (φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h)) * z
-        ∂(gaussianReal 0 1)) * (s * (1 / (2 * Real.sqrt x)))) <
-      ∫ z, φ (s * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := fun x hx => by
-    have hsx : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
-    have hxx : Real.sqrt x * Real.sqrt x = x := Real.mul_self_sqrt hx.le
-    have e : ∫ z, 2 * (φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h)) * z
-        ∂(gaussianReal 0 1) =
-        2 * ∫ z, φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h) * z
-          ∂(gaussianReal 0 1) := by
-      rw [← integral_const_mul]
-      exact integral_congr_ae (ae_of_all _ fun z => by ring)
-    rw [e]
-    by_cases hs : s = 0
-    · subst hs
-      have hh : h ≠ 0 := hsh.resolve_left (by simp)
-      have hpos : 0 < ∫ z, φ (0 * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := by
-        simp only [zero_mul, zero_add, integral_const, smul_eq_mul]
-        simpa using pow_pos (abs_pos.2 (apply_ne_zero hc1 hodd hm hconc hh)) 2
-      simpa using hpos
-    · have hw : s * Real.sqrt x ≠ 0 := mul_ne_zero hs hsx.ne'
-      have hlt := integral_mul_deriv_mul_id_lt hc1 hodd hB hconc hw h
-      generalize (∫ z, φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h) * z
-        ∂(gaussianReal 0 1)) = J at hlt ⊢
-      have e2 : x * (2 * J * (s * (1 / (2 * Real.sqrt x)))) = s * Real.sqrt x * J := by
-        have hne : Real.sqrt x ≠ 0 := hsx.ne'
-        calc x * (2 * J * (s * (1 / (2 * Real.sqrt x))))
-            = (Real.sqrt x * Real.sqrt x) * (2 * J * (s * (1 / (2 * Real.sqrt x)))) := by
-              rw [hxx]
-          _ = s * Real.sqrt x * J := by field_simp
-      rw [e2]
-      exact hlt
+  have hkey := fun x hx => mul_deriv_integral_sq_comp_sqrt_lt hc1 hodd hB hconc hsh (x := x) hx
   have hd : ∀ y ∈ Ioi (0 : ℝ), HasDerivAt (fun y : ℝ =>
       (∫ z, φ (s * Real.sqrt y * z + h) ^ 2 ∂(gaussianReal 0 1)) / y)
       ((((∫ z, 2 * (φ (s * Real.sqrt y * z + h) * deriv φ (s * Real.sqrt y * z + h)) * z

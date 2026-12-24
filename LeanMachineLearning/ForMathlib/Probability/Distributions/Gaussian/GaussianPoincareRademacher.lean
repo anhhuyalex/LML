@@ -155,6 +155,55 @@ theorem tendsto_integral_comp_inv_sqrt_mul_sum_rademacherMeasure {g : ℝ → �
     (BoundedContinuousFunction.ofNormedAddCommGroup g hg C fun x => by simpa using hC x)
   simpa using this
 
+/-- **The Efron--Stein bound with the derivative**, for `f` bounded with bounded Lipschitz
+derivative and the normalized sum `Z = (m + 1)^{-1/2} ∑_{k ≤ m} ω_k` of signs:
+`Var f(Z) ≤ 𝔼 f'(Z)² + 4 M L (m + 1)^{-1/2}`. -/
+private theorem variance_comp_inv_sqrt_mul_sum_rademacherMeasure_le {f : ℝ → ℝ}
+    (hf : Differentiable ℝ f) {B : ℝ} (hB : ∀ x, |f x| ≤ B) {M L : ℝ≥0} (hM : ∀ x, |deriv f x| ≤ M)
+    (hL : LipschitzWith L (deriv f)) (m : ℕ) {h : ℝ} (hh : h = (√((m + 1 : ℕ) : ℝ))⁻¹) :
+    Var[fun ω => f (h * ∑ k ∈ Finset.range (m + 1), ω k);
+        Measure.infinitePi fun _ : ℕ => rademacherMeasure] ≤
+      ∫ ω, deriv f (h * ∑ k ∈ Finset.range (m + 1), ω k) ^ 2
+        ∂(Measure.infinitePi fun _ : ℕ => rademacherMeasure) + 4 * M * L * h := by
+  set P : Measure (ℕ → ℝ) := Measure.infinitePi fun _ : ℕ => rademacherMeasure
+  have hfc := hf.continuous
+  have hdc := hL.continuous
+  have hpos : 0 < h := by rw [hh]; positivity
+  have hsq : ((m : ℝ) + 1) / 4 = 1 / (4 * h ^ 2) := by
+    rw [hh, inv_pow, Real.sq_sqrt (by positivity)]
+    push_cast
+    field_simp
+  have hpt : ∀ᵐ ω ∂P, ((m : ℝ) + 1) / 4 * (f (h * ∑ k ∈ Finset.range m, ω k + h) -
+      f (h * ∑ k ∈ Finset.range m, ω k - h)) ^ 2 ≤
+        deriv f (h * ∑ k ∈ Finset.range (m + 1), ω k) ^ 2 + 4 * M * L * h := by
+    filter_upwards [(measurePreserving_eval_infinitePi (fun _ : ℕ => rademacherMeasure)
+      m).quasiMeasurePreserving.ae ae_eq_one_or_eq_neg_one_rademacherMeasure] with ω hω
+    have hω : |ω m| = 1 := by rcases hω with h | h <;> simp [h]
+    have h1 := abs_sq_slope_sub_sq_deriv_le hf hM hL hpos
+      (u := h * ∑ k ∈ Finset.range m, ω k) (v := h * ∑ k ∈ Finset.range (m + 1), ω k) (by
+        rw [Finset.sum_range_succ, ← mul_sub, sub_add_cancel_left, abs_mul, abs_neg, hω, mul_one,
+          abs_of_pos hpos])
+    rw [hsq, one_div_mul_eq_div]
+    linarith [(abs_le.1 h1).2]
+  have i1 : Integrable (fun ω => ((m : ℝ) + 1) / 4 * (f (h * ∑ k ∈ Finset.range m, ω k + h) -
+      f (h * ∑ k ∈ Finset.range m, ω k - h)) ^ 2) P := by
+    refine (Integrable.of_bound (C := (2 * B) ^ 2) (Measurable.aestronglyMeasurable (by fun_prop))
+      (ae_of_all _ fun ω => ?_)).const_mul _
+    rw [Real.norm_eq_abs, abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans
+      ((add_le_add (hB _) (hB _)).trans_eq (two_mul B).symm)) 2
+  have i3 : Integrable (fun ω => deriv f (h * ∑ k ∈ Finset.range (m + 1), ω k) ^ 2) P :=
+    .of_bound (C := (M : ℝ) ^ 2) (Measurable.aestronglyMeasurable (by fun_prop))
+      (ae_of_all _ fun ω => by
+        rw [Real.norm_eq_abs, abs_pow]
+        exact pow_le_pow_left₀ (abs_nonneg _) (hM _) 2)
+  refine (variance_comp_sum_rademacherMeasure_le hfc.measurable h m).trans ?_
+  rw [← integral_const_mul]
+  refine (integral_mono_ae i1 (i3.add (integrable_const _)) hpt).trans_eq ?_
+  simp only [Pi.add_apply]
+  rw [integral_add i3 (integrable_const _)]
+  simp
+
 /-- The Gaussian Poincaré inequality from the Rademacher bound and the central limit theorem for
 *bounded* `f`. If `f` is bounded and differentiable with a bounded Lipschitz derivative, then
 `Var f(X) ≤ 𝔼 f'(X)²` for `X ∼ N(0, 1)`. The boundedness is removed by truncation in
@@ -166,77 +215,13 @@ theorem variance_gaussianReal_le_integral_sq_deriv_of_bounded {f : ℝ → ℝ}
   set P : Measure (ℕ → ℝ) := Measure.infinitePi fun _ : ℕ => rademacherMeasure with hP
   have hfc : Continuous f := hf.continuous
   have hdc : Continuous (deriv f) := hL.continuous
-  set S : ℕ → (ℕ → ℝ) → ℝ := fun n ω => ∑ k ∈ Finset.range n, ω k with hSdef
-  set Z : ℕ → (ℕ → ℝ) → ℝ := fun n ω => (√(n : ℝ))⁻¹ * S n ω with hZdef
+  set Z : ℕ → (ℕ → ℝ) → ℝ := fun n ω => (√(n : ℝ))⁻¹ * ∑ k ∈ Finset.range n, ω k with hZdef
   set h : ℕ → ℝ := fun m => (√((m + 1 : ℕ) : ℝ))⁻¹ with hh
-  have hhpos : ∀ m, 0 < h m := fun m => by
-    simp only [hh]; positivity
-  have hhsq : ∀ m, h m ^ 2 = 1 / ((m : ℝ) + 1) := fun m => by
-    simp only [hh, inv_pow]
-    rw [Real.sq_sqrt (by positivity)]
-    push_cast
-    simp
-  have hZ : ∀ m ω, Z (m + 1) ω = h m * S (m + 1) ω := fun m ω => rfl
-  have hmS : ∀ k, Measurable (S k) := fun k => by simp only [hSdef]; fun_prop
-  have hmZ : ∀ n, Measurable (Z n) := fun n => (hmS n).const_mul _
+  have hmZ : ∀ n, Measurable (Z n) := fun n => by simp only [hZdef]; fun_prop
   -- the finite-`n` inequality
   have key : ∀ m, Var[fun ω => f (Z (m + 1) ω); P] ≤
-      ∫ ω, deriv f (Z (m + 1) ω) ^ 2 ∂P + 4 * M * L * h m := by
-    intro m
-    have hv := variance_comp_sum_rademacherMeasure_le hfc.measurable (h m) m
-    have hpt : ∀ᵐ ω ∂P, ((m : ℝ) + 1) / 4 *
-        (f (h m * S m ω + h m) - f (h m * S m ω - h m)) ^ 2 ≤
-        deriv f (Z (m + 1) ω) ^ 2 + 4 * M * L * h m := by
-      filter_upwards [(measurePreserving_eval_infinitePi (fun _ : ℕ => rademacherMeasure)
-        m).quasiMeasurePreserving.ae ae_eq_one_or_eq_neg_one_rademacherMeasure] with ω hω
-      have hω : |ω m| = 1 := by rcases hω with h | h <;> simp [h]
-      have hS : S (m + 1) ω = S m ω + ω m := by
-        simp [hSdef, Finset.sum_range_succ]
-      have huv : |h m * S m ω - Z (m + 1) ω| ≤ h m := by
-        rw [hZ, hS]
-        calc |h m * S m ω - h m * (S m ω + ω m)|
-            = h m * |ω m| := by
-              rw [← mul_sub, abs_mul, abs_of_pos (hhpos m)]
-              simp [abs_neg]
-          _ = h m := by rw [hω, mul_one]
-          _ ≤ h m := le_rfl
-      have h1 := abs_sq_slope_sub_sq_deriv_le hf hM hL (hhpos m) huv
-      have e : ((m : ℝ) + 1) / 4 = 1 / (4 * h m ^ 2) := by
-        rw [hhsq]; field_simp
-      have h2 := (abs_le.1 h1).2
-      calc ((m : ℝ) + 1) / 4 *
-            (f (h m * S m ω + h m) - f (h m * S m ω - h m)) ^ 2
-          = (f (h m * S m ω + h m) - f (h m * S m ω - h m)) ^ 2 / (4 * h m ^ 2) := by
-            rw [e]; ring
-        _ ≤ _ := by linarith
-    have hmeas : ∀ c : ℝ, Measurable fun ω => f (h m * S m ω + c) :=
-      fun c => hfc.measurable.comp (((hmS m).const_mul _).add_const _)
-    have hmZm : Measurable fun ω => deriv f (Z (m + 1) ω) :=
-      hdc.measurable.comp (hmZ _)
-    have i1 : Integrable (fun ω => ((m : ℝ) + 1) / 4 *
-        (f (h m * S m ω + h m) - f (h m * S m ω - h m)) ^ 2) P := by
-      refine Integrable.of_bound (C := ((m : ℝ) + 1) / 4 * (2 * B) ^ 2)
-        (measurable_const.mul
-          (((hmeas _).sub (by simpa [sub_eq_add_neg] using hmeas (-h m))).pow_const 2)
-            ).aestronglyMeasurable
-        (ae_of_all _ fun ω => ?_)
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity), abs_pow]
-      refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) ?_ 2) (by positivity)
-      calc _ ≤ |f (h m * S m ω + h m)| + |f (h m * S m ω - h m)| := abs_sub _ _
-        _ ≤ 2 * B := by linarith [hB (h m * S m ω + h m), hB (h m * S m ω - h m)]
-    have i3 : Integrable (fun ω => deriv f (Z (m + 1) ω) ^ 2) P :=
-      Integrable.of_bound (C := (M : ℝ) ^ 2) (hmZm.pow_const 2).aestronglyMeasurable
-        (ae_of_all _ fun ω => by
-          rw [Real.norm_eq_abs, abs_pow]
-          exact pow_le_pow_left₀ (abs_nonneg _) (hM _) 2)
-    calc Var[fun ω => f (Z (m + 1) ω); P]
-        ≤ ((m : ℝ) + 1) / 4 * ∫ ω, (f (h m * S m ω + h m) -
-            f (h m * S m ω - h m)) ^ 2 ∂P := hv
-      _ = ∫ ω, ((m : ℝ) + 1) / 4 * (f (h m * S m ω + h m) -
-            f (h m * S m ω - h m)) ^ 2 ∂P := (integral_const_mul _ _).symm
-      _ ≤ ∫ ω, (deriv f (Z (m + 1) ω) ^ 2 + 4 * M * L * h m) ∂P :=
-          integral_mono_ae i1 (i3.add (integrable_const _)) hpt
-      _ = _ := by rw [integral_add i3 (integrable_const _)]; simp
+      ∫ ω, deriv f (Z (m + 1) ω) ^ 2 ∂P + 4 * M * L * h m := fun m =>
+    variance_comp_inv_sqrt_mul_sum_rademacherMeasure_le hf hB hM hL m rfl
   -- the limit
   have hshift : ∀ {g : ℝ → ℝ} (hg : Continuous g) {C : ℝ} (hC : ∀ x, |g x| ≤ C),
       Tendsto (fun m : ℕ => ∫ ω, g (Z (m + 1) ω) ∂P) atTop

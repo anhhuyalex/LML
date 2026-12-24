@@ -301,6 +301,16 @@ theorem abs_perceptron_overlap_sub_le_two {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ
   simpa [Fin.sum_univ_castSucc, div_eq_mul_inv, mul_comm] using abs_spin_overlap_sub_le_two hq
     (Fin.snoc σ.1 σ.2 : Fin (N + 1) → ℤˣ) (Fin.snoc τ.1 τ.2)
 
+/-- The distance of the overlap of two random spin configurations from `q` is measurable. -/
+theorem measurable_perceptron_overlap_sub {Ω : Type*} [MeasurableSpace Ω]
+    {σ τ : Ω → PerceptronSpin N} (q : ℝ) (hσ : Measurable σ) (hτ : Measurable τ) :
+    Measurable fun x => |((∑ i, (((σ x).1 i : ℤ) : ℝ) * (((τ x).1 i : ℤ) : ℝ)) +
+      (((σ x).2 : ℤ) : ℝ) * (((τ x).2 : ℤ) : ℝ)) / (N + 1) - q| := by
+  have h := (measurable_of_finite fun p : PerceptronSpin N × PerceptronSpin N =>
+    |((∑ i, ((p.1.1 i : ℤ) : ℝ) * ((p.2.1 i : ℤ) : ℝ)) +
+      ((p.1.2 : ℤ) : ℝ) * ((p.2.2 : ℤ) : ℝ)) / (N + 1) - q|).comp (hσ.prodMk hτ)
+  exact h
+
 end Perceptron
 
 end SpinGlasses

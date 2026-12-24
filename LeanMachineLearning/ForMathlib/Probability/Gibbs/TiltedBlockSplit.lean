@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
@@ -23,6 +24,7 @@ split energy on a product space, to which the factorization lemmas of
 * `MeasureTheory.integral_integral_pi_tilted_comp_glue_of_energy`: the quenched replica average of
   an observable `H` of the glued variables equals the quenched replica average on the doubled
   space, for a general doubled energy `Ed`;
+* `MeasureTheory.integral_integral_tilted_comp_glue_of_energy`: the same for one replica;
 * `MeasureTheory.integral_integral_pi_tilted_comp_glue`: its case of an additively split doubled
   energy `E₁ + E₂`.
 -/
@@ -104,6 +106,39 @@ theorem integral_integral_pi_tilted_comp_glue_of_energy {P₀ : Measure Ω₀} [
     measurable_integral_pi_tilted hEm hH
   rw [← hΨ.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable]
   exact integral_congr_ae (ae_of_all _ hGibbs)
+
+/-- **One replica: doubling the quenched variable and the Gaussian layer.** The case of
+`integral_integral_pi_tilted_comp_glue_of_energy` in which the observable `H` is a function of the
+quenched variable and of one state: its quenched average equals the quenched average of the glued
+observable on the doubled space, for any energy `Ed` there that is the glued energy. -/
+theorem integral_integral_tilted_comp_glue_of_energy {P₀ : Measure Ω₀} [SFinite P₀]
+    {μα : Measure α} [SigmaFinite μα] {ν : Measure Ξ} [IsProbabilityMeasure ν]
+    {E : Ω₀ × (ι → Ξ) → α × (ι → Ξ) → ℝ}
+    {Ed : (Ω₀ × (ι → Ξ)) × (ι → Ξ) → (α × (ι → Ξ)) × (ι → Ξ) → ℝ}
+    (hE : ∀ ω z z'' a ξ ξ'',
+      E (ω, fun i => if i ∈ J then z'' i else z i) (a, fun i => if i ∈ J then ξ'' i else ξ i) =
+        Ed ((ω, z), z'') ((a, ξ), ξ''))
+    (hEm : Measurable fun r : (Ω₀ × (ι → Ξ)) × (α × (ι → Ξ)) => E r.1 r.2)
+    {H : Ω₀ × (ι → Ξ) → α × (ι → Ξ) → ℝ}
+    (hH : Measurable fun r : (Ω₀ × (ι → Ξ)) × (α × (ι → Ξ)) => H r.1 r.2) :
+    (∫ p, ∫ a, H p a ∂(μα.prod (Measure.pi fun _ : ι => ν)).tilted (E p)
+        ∂(P₀.prod (Measure.pi fun _ : ι => ν))) =
+      ∫ p, ∫ a : (α × (ι → Ξ)) × (ι → Ξ),
+        H (p.1.1, fun i => if i ∈ J then p.2 i else p.1.2 i)
+          (a.1.1, fun i => if i ∈ J then a.2 i else a.1.2 i)
+        ∂((μα.prod (Measure.pi fun _ : ι => ν)).prod (Measure.pi fun _ : ι => ν)).tilted (Ed p)
+        ∂((P₀.prod (Measure.pi fun _ : ι => ν)).prod (Measure.pi fun _ : ι => ν)) := by
+  have h := integral_integral_pi_tilted_comp_glue_of_energy (R := Unit) J (P₀ := P₀)
+    (μα := μα) (ν := ν) hE hEm (H := fun p σ => H p (σ ())) (hH.comp (measurable_fst.prodMk
+      ((measurable_pi_apply ()).comp measurable_snd)))
+  have h1 (p : Ω₀ × (ι → Ξ)) := integral_pi_unique (ι := Unit)
+    ((μα.prod (Measure.pi fun _ : ι => ν)).tilted (E p)) (H p)
+  have h2 (p : (Ω₀ × (ι → Ξ)) × (ι → Ξ)) := integral_pi_unique (ι := Unit)
+    (((μα.prod (Measure.pi fun _ : ι => ν)).prod (Measure.pi fun _ : ι => ν)).tilted (Ed p))
+    (fun a => H (p.1.1, fun i => if i ∈ J then p.2 i else p.1.2 i)
+      (a.1.1, fun i => if i ∈ J then a.2 i else a.1.2 i))
+  exact (integral_congr_ae (ae_of_all _ fun p => (h1 p).symm)).trans
+    (h.trans (integral_congr_ae (ae_of_all _ h2)))
 
 /-- **Doubling the quenched variable and the Gaussian layer.** Let `(ω, z) ∼ P₀ ⊗ ν^ι`, base law
 `μα ⊗ ν^ι` of the state `(a, ξ)`, and an energy `E` with

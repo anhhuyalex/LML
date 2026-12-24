@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
@@ -47,5 +48,43 @@ theorem exists_forall_integral_integral_pi_tilted_eq {Ω α ι : Type*} [Measura
     .of_bound hG.aestronglyMeasurable C (.of_forall fun p => hC p.1 p.2)
   simp_rw [pi_tilted_eq_tilted_pi]
   exact (Measure.integral_compProd hint).symm
+
+/-- The joint law of `exists_forall_integral_integral_pi_tilted_eq` is a probability measure if the
+law of the disorder and all Gibbs measures are. This form is for real-valued observables. -/
+theorem exists_isProbabilityMeasure_forall_integral_integral_pi_tilted_eq {Ω α ι : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [Fintype ι] {μ : Measure α} [SigmaFinite μ]
+    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2) (P : Measure Ω)
+    [IsProbabilityMeasure P] (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) :
+    ∃ Q : Measure (Ω × (ι → α)), IsProbabilityMeasure Q ∧ ∀ {G : Ω → (ι → α) → ℝ} {C : ℝ},
+      Measurable (fun p : Ω × (ι → α) => G p.1 p.2) → (∀ ω σ, |G ω σ| ≤ C) →
+      ∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P = ∫ p, G p.1 p.2 ∂Q := by
+  obtain ⟨Q, hQ, hQi⟩ := exists_forall_integral_integral_pi_tilted_eq (ι := ι) (μ := μ) hE P
+  refine ⟨Q, ⟨(ENNReal.toReal_eq_one_iff _).1 ?_⟩, fun hG hC => hQi hG.stronglyMeasurable hC⟩
+  have h := hQi (G := fun (_ : Ω) (_ : ι → α) => (1 : ℝ)) (C := 1) stronglyMeasurable_const
+    fun _ _ => norm_one.le
+  simpa [Measure.real] using h.symm
+
+/-- The average of `(A - c) F` in two parts, for bounded observables `A` and `F` of the disorder and
+the replicas. -/
+theorem integral_integral_pi_tilted_sub_const_mul {Ω α ι : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [Fintype ι] {μ : Measure α} [SigmaFinite μ] {E : Ω → α → ℝ}
+    (hE : Measurable fun p : Ω × α => E p.1 p.2) (P : Measure Ω) [IsFiniteMeasure P]
+    {A F : Ω → (ι → α) → ℝ} (hA : Measurable fun p : Ω × (ι → α) => A p.1 p.2)
+    (hF : Measurable fun p : Ω × (ι → α) => F p.1 p.2) {a C : ℝ} (hAb : ∀ ω σ, |A ω σ| ≤ a)
+    (hFb : ∀ ω σ, |F ω σ| ≤ C) (c : ℝ) :
+    ∫ ω, ∫ σ, (A ω σ - c) * F ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P =
+      ∫ ω, ∫ σ, F ω σ * A ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P -
+        c * ∫ ω, ∫ σ, F ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P := by
+  obtain ⟨Q, hQ, hQi⟩ := exists_forall_integral_integral_pi_tilted_eq (ι := ι) (μ := μ) hE P
+  have hFA (ω σ) : |F ω σ * A ω σ| ≤ C * a := abs_mul_le_mul_of_abs_le (hFb ω σ) (hAb ω σ)
+  have hi : Integrable (fun p : Ω × (ι → α) => F p.1 p.2 * A p.1 p.2) Q :=
+    .of_bound (hF.mul hA).aestronglyMeasurable _ (.of_forall fun p => hFA p.1 p.2)
+  rw [hQi (G := fun ω σ => (A ω σ - c) * F ω σ) ((hA.sub_const c).mul hF).stronglyMeasurable
+      fun ω σ => abs_mul_le_mul_of_abs_le ((abs_sub _ _).trans (add_le_add (hAb ω σ) le_rfl))
+        (hFb ω σ), hQi (G := fun ω σ => F ω σ * A ω σ) (hF.mul hA).stronglyMeasurable hFA,
+    hQi (G := F) hF.stronglyMeasurable hFb, ← integral_const_mul, ← integral_sub hi
+      ((Integrable.of_bound hF.aestronglyMeasurable _ (.of_forall fun p => hFb p.1 p.2)).const_mul
+        c)]
+  exact congrArg (integral Q) (funext fun p => by ring)
 
 end MeasureTheory

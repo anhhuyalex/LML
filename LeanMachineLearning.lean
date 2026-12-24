@@ -200,6 +200,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParam
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpMulBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumAverage
@@ -1139,6 +1140,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDifference
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldPairBridge
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
@@ -1164,7 +1166,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProductObservable
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRatioHessian
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRotation
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSegment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSumBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
@@ -2392,10 +2393,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCav
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityInterpolationBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityOldDisorder
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityOverlapBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityRegularity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityRotationDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavitySpecialization
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavitySpinOnly
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityTimeCovariance

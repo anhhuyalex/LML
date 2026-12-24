@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
@@ -39,6 +40,8 @@ one field into the other and bounds the derivative in the angle.
 * `ProbabilityTheory.abs_integral_mul_comp_mul_comp_cavity_field_sub_le`: the difference between the
   new averages of `f φ (S r₁) φ (S r₂)` and of `f`, times a constant, is bounded by the new averages
   of `|f| d`, where `d` controls the distance of the covariance from `q`.
+* `ProbabilityTheory.exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le`: the derivative of
+  the interpolation `√v S + √(1 - v) S'` between two fields, bounded by averages at the same `v`.
 -/
 
 @[expose] public section
@@ -353,6 +356,91 @@ private theorem integrable_integral_pi_tilted_comp_mul {Ω α R κ : Type*} [Mea
   exact integral_mono hiω.abs ((hcomp ω).integrable_comp_of_integrable (hω.abs.mul_const C))
     fun a => (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left (hcb a) (abs_nonneg _))
 
+section Labels
+
+variable {Ω W α β L R : Type*} [MeasurableSpace Ω] [MeasurableSpace W] [MeasurableSpace α]
+  [MeasurableSpace β] [Finite L] [MeasurableSpace L] [MeasurableSingletonClass L] [Fintype R]
+  (P : Measure Ω) [IsProbabilityMeasure P] (ρ : Measure W) [IsProbabilityMeasure ρ]
+  (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ] (γ : Measure β) [IsProbabilityMeasure γ]
+  {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
+  (hEi : ∀ ω, Integrable (fun a => Real.exp (E ω a)) μ) {π : α → L} (hπ : Measurable π)
+  {f : Ω → (R → α) → ℝ} (hf : Measurable fun p : Ω × (R → α) => f p.1 p.2)
+  (hfi : ∀ᵐ ω ∂P, Integrable (f ω) (Measure.pi fun _ : R => μ.tilted (E ω)))
+  (hfi₁ : Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ.tilted (E ω))) P)
+  {V : W → α × β → ℝ} (hV : Measurable fun p : W × (α × β) => V p.1 p.2) {B : ℝ}
+  (hVb : ∀ w x, |V w x| ≤ B) (i j : Option (Option R))
+
+/-- The Gibbs law of one replica of the new system, with the new term `V` in the energy. -/
+local notation "ν[" p "]" =>
+  Measure.tilted (Measure.prod (Measure.tilted μ (E (Prod.fst p))) γ) (V (Prod.snd p))
+
+include hE hEi hπ hf hfi hfi₁ hV hVb in
+/-- An old observable `f` times a function `c` of the labels of two replicas is integrable in the
+new system, and its old average is bounded by the new one. -/
+private theorem integrable_and_integral_abs_mul_label_le_exp_mul (c : L → L → ℝ) :
+    (∀ᵐ p ∂P.prod ρ, Integrable (fun a : Option (Option R) → α × β =>
+      f p.1 (fun r => (a (some (some r))).1) * c (π (a i).1) (π (a j).1))
+      (Measure.pi fun _ : Option (Option R) => ν[p])) ∧
+    Integrable (fun p : Ω × W => ∫ a : Option (Option R) → α × β,
+      |f p.1 (fun r => (a (some (some r))).1) * c (π (a i).1) (π (a j).1)|
+        ∂(Measure.pi fun _ : Option (Option R) => ν[p])) (P.prod ρ) ∧
+    ∫ ω, ∫ a : Option (Option R) → α, |f ω (fun r => a (some (some r))) * c (π (a i)) (π (a j))|
+        ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (E ω)) ∂P ≤
+      Real.exp (2 * ((Fintype.card R : ℝ) + 2) * B) *
+        ∫ p : Ω × W, ∫ a : Option (Option R) → α × β,
+          |f p.1 (fun r => (a (some (some r))).1) * c (π (a i).1) (π (a j).1)|
+            ∂(Measure.pi fun _ : Option (Option R) => ν[p]) ∂(P.prod ρ) := by
+  have hμ ω : IsProbabilityMeasure (μ.tilted (E ω)) := isProbabilityMeasure_tilted (hEi ω)
+  obtain ⟨C, hC⟩ := exists_abs_le_of_finite fun l : L × L => c l.1 l.2
+  obtain ⟨h₁, h₂, h₃⟩ := integrable_integral_pi_tilted_comp_mul (P := P) hE hf hfi hfi₁
+    (e := fun r : R => some (some r)) ((Option.some_injective _).comp (Option.some_injective _))
+    (c := fun a => c (π (a i)) (π (a j))) ((measurable_of_finite fun l : L × L => c l.1 l.2).comp
+      (by fun_prop : Measurable fun a : Option (Option R) → α => (π (a i), π (a j))))
+    fun a => hC (π (a i), π (a j))
+  have hcard : ((Fintype.card (Option (Option R)) : ℕ) : ℝ) = Fintype.card R + 2 := by
+    simp [add_assoc, one_add_one_eq_two]
+  exact hcard ▸ integrable_and_integral_pi_abs_le_exp_mul_integral_pi_tilted_prod P ρ μ γ hE hEi
+    h₁ h₂ h₃ hV hVb
+
+include hE hEi hπ hf hfi hfi₁ hV hVb in
+/-- If `|c| ≤ d + ε`, then the new average of `|f c|` is at most that of `|f| d` plus `ε` times that
+of `|f|`. -/
+private theorem integral_abs_mul_label_le {c d : L → L → ℝ} {ε : ℝ} (hd0 : ∀ l l', 0 ≤ d l l')
+    (hd : ∀ l l', |c l l'| ≤ d l l' + ε) :
+    ∫ p : Ω × W, ∫ a : Option (Option R) → α × β,
+        |f p.1 (fun r => (a (some (some r))).1) * c (π (a i).1) (π (a j).1)|
+          ∂(Measure.pi fun _ : Option (Option R) => ν[p]) ∂(P.prod ρ) ≤
+      (∫ p : Ω × W, ∫ a : Option (Option R) → α × β,
+        |f p.1 (fun r => (a (some (some r))).1)| * d (π (a i).1) (π (a j).1)
+          ∂(Measure.pi fun _ : Option (Option R) => ν[p]) ∂(P.prod ρ)) +
+      ε * ∫ p : Ω × W, ∫ a : R → α × β, |f p.1 fun r => (a r).1|
+        ∂(Measure.pi fun _ : R => ν[p]) ∂(P.prod ρ) := by
+  have hμ ω : IsProbabilityMeasure (μ.tilted (E ω)) := isProbabilityMeasure_tilted (hEi ω)
+  have hν := isProbabilityMeasure_tilted_prod_tilted μ γ hEi hV hVb
+  have hT := integrable_and_integral_abs_mul_label_le_exp_mul P ρ μ γ hE hEi hπ hf hfi hfi₁ hV hVb
+    i j
+  obtain ⟨hC, hC₁, -⟩ := hT c
+  obtain ⟨hD, hD₁, -⟩ := hT d
+  obtain ⟨hO, hO₁, -⟩ := hT fun _ _ => 1
+  have he : Function.Injective fun r : R => some (some r) :=
+    (Option.some_injective _).comp (Option.some_injective _)
+  have hmarg (p : Ω × W) := integral_pi_comp_injective ν[p] he
+    (fun a : R → α × β => |f p.1 fun r => (a r).1|) ((hf.comp (by fun_prop :
+      Measurable fun a : R → α × β => (p.1, fun r => (a r).1))).norm.aestronglyMeasurable)
+  refine (integral_mono_ae hC₁ (hD₁.add (hO₁.const_mul ε)) ?_).trans_eq ?_
+  · filter_upwards [hC, hD, hO] with p h₁ h₂ h₃
+    simp only [Pi.add_apply]
+    rw [← integral_const_mul, ← integral_add h₂.abs (h₃.abs.const_mul ε)]
+    refine integral_mono h₁.abs (h₂.abs.add (h₃.abs.const_mul ε)) fun a => ?_
+    simp only [abs_mul, mul_one, abs_of_nonneg (hd0 _ _)]
+    linarith [mul_le_mul_of_nonneg_left (hd (π (a i).1) (π (a j).1))
+      (abs_nonneg (f p.1 fun r => (a (some (some r))).1))]
+  · simp only [Pi.add_apply]
+    rw [integral_add hD₁ (hO₁.const_mul ε), integral_const_mul]
+    simp only [abs_mul, mul_one, abs_of_nonneg (hd0 _ _), hmarg]
+
+end Labels
+
 end MeasureTheory
 
 namespace ProbabilityTheory
@@ -538,42 +626,15 @@ private theorem integral_abs_mul_covariance_le {i j : Option (Option R)}
       Real.exp (2 * ((Fintype.card R : ℝ) + 2) * B) * (m + ε * ∫ p : Ω × (K₁ → ℝ),
         ∫ a : R → α × (K₂ → ℝ), |f p.1 fun r => (a r).1|
           ∂(Measure.pi fun _ : R => ν[p]) ∂(P.prod γ[K₁])) := by
-  have hμ ω : IsProbabilityMeasure (μ.tilted (E ω)) := isProbabilityMeasure_tilted (hEi ω)
-  have he : Function.Injective fun r : R => some (some r) :=
-    (Option.some_injective _).comp (Option.some_injective _)
   have hV : Measurable fun p : (K₁ → ℝ) × (α × (K₂ → ℝ)) =>
       u (X (π p.2.1) ⬝ᵥ p.1 + b ⬝ᵥ p.2.2) := hu.continuous.measurable.comp
     (measurable_dotProduct_label_add_dotProduct_label hπ X fun _ => b)
-  have hν := isProbabilityMeasure_tilted_prod_tilted μ γ[K₂] hEi
-    (V := fun w x => u (X (π x.1) ⬝ᵥ w + b ⬝ᵥ x.2)) hV fun _ _ => hB _
-  choose C hC using fun c : L × L → ℝ => exists_abs_le_of_finite c
-  have hold (c : L × L → ℝ) := integrable_integral_pi_tilted_comp_mul (P := P) hE hf hfi hfi₁ he
-    (c := fun a => c (π (a i), π (a j))) ((measurable_of_finite c).comp (by fun_prop :
-      Measurable fun a : Option (Option R) → α => (π (a i), π (a j)))) fun a => hC c _
-  have hT (c : L × L → ℝ) := integrable_and_integral_pi_abs_le_exp_mul_integral_pi_tilted_prod P
-    γ[K₁] μ γ[K₂] hE hEi (V := fun w x => u (X (π x.1) ⬝ᵥ w + b ⬝ᵥ x.2))
-    (f := fun ω a => f ω (fun r => a (some (some r))) * c (π (a i), π (a j)))
-    (hold c).1 (hold c).2.1 (hold c).2.2 hV fun _ _ => hB _
-  obtain ⟨hC, hC₁, hle⟩ := hT fun l => q - X l.1 ⬝ᵥ X l.2
-  obtain ⟨hD, hD₁, -⟩ := hT fun l => d l.1 l.2
-  obtain ⟨hO, hO₁, -⟩ := hT fun _ => 1
-  simp only [Fintype.card_option, Nat.cast_add, add_assoc, one_add_one_eq_two] at hle
-  refine hle.trans (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)
-  have hmarg (p : Ω × (K₁ → ℝ)) := integral_pi_comp_injective ν[p] he
-    (fun a : R → α × (K₂ → ℝ) => |f p.1 fun r => (a r).1|) ((hf.comp (by fun_prop :
-      Measurable fun a : R → α × (K₂ → ℝ) => (p.1, fun r => (a r).1))).norm.aestronglyMeasurable)
-  refine (integral_mono_ae hC₁ (hD₁.add (hO₁.const_mul ε)) ?_).trans ?_
-  · filter_upwards [hC, hD, hO] with p h₁ h₂ h₃
-    simp only [Pi.add_apply]
-    rw [← integral_const_mul, ← integral_add h₂.abs (h₃.abs.const_mul ε)]
-    refine integral_mono h₁.abs (h₂.abs.add (h₃.abs.const_mul ε)) fun a => ?_
-    simp only [abs_mul, mul_one, abs_of_nonneg (hd0 _ _)]
-    linarith [mul_le_mul_of_nonneg_left (hd (π (a i).1) (π (a j).1))
-      (abs_nonneg (f p.1 fun r => (a (some (some r))).1))]
-  · simp only [Pi.add_apply]
-    rw [integral_add hD₁ (hO₁.const_mul ε), integral_const_mul]
-    simp only [abs_mul, mul_one, abs_of_nonneg (hd0 _ _), hmarg]
-    exact add_le_add_left hm _
+  exact (integrable_and_integral_abs_mul_label_le_exp_mul P γ[K₁] μ γ[K₂] hE hEi hπ hf hfi hfi₁
+    (V := fun w x => u (X (π x.1) ⬝ᵥ w + b ⬝ᵥ x.2)) hV (fun _ _ => hB _) i j
+    fun l l' => q - X l ⬝ᵥ X l').2.2.trans (mul_le_mul_of_nonneg_left
+      ((integral_abs_mul_label_le P γ[K₁] μ γ[K₂] hE hEi hπ hf hfi hfi₁
+        (V := fun w x => u (X (π x.1) ⬝ᵥ w + b ⬝ᵥ x.2)) hV (fun _ _ => hB _) i j hd0 hd).trans
+        (add_le_add_left hm _)) (Real.exp_pos _).le)
 
 omit hq hqv hX hu₂ hD₁ hD₂ in
 include hE hEi hπ hB hf hfi hfi₁ hu hd0 hd in
@@ -726,5 +787,98 @@ theorem abs_integral_mul_comp_mul_comp_cavity_field_sub_le {φ : ℝ → ℝ} (h
 end TwoWeights
 
 end NewField
+
+section TwoFields
+
+variable {Ω α L K₁ K₂ R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Finite L]
+  [MeasurableSpace L] [MeasurableSingletonClass L] [Fintype K₁] [Fintype K₂] [Fintype R]
+  (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ]
+  {E : Ω → α → ℝ} {π : α → L} (X Y : L → K₁ → ℝ) (X' Y' : L → K₂ → ℝ) {u : ℝ → ℝ} {B D₁ D₂ : ℝ}
+  {f : Ω → (R → α) → ℝ} {ψ : R → ℝ → ℝ} {M₀ M₁ M₂ : R → ℝ} {d : L → L → ℝ}
+  {v ε m : ℝ}
+
+/-- The new field at the parameter `v`, with the shared Gaussian vector `w` and the state `x`. -/
+local notation "S[" v ", " w ", " x "]" =>
+  Real.sqrt v * (X (π (Prod.fst x)) ⬝ᵥ w + X' (π (Prod.fst x)) ⬝ᵥ Prod.snd x) +
+    Real.sqrt (1 - v) * (Y (π (Prod.fst x)) ⬝ᵥ w + Y' (π (Prod.fst x)) ⬝ᵥ Prod.snd x)
+
+/-- The Gibbs law of one replica, with the new term `u (S)` in the energy. -/
+local notation "ν[" v ", " p "]" =>
+  Measure.tilted (Measure.prod (Measure.tilted μ (E (Prod.fst p))) γ[K₂])
+    fun x : α × (K₂ → ℝ) => u (S[v, Prod.snd p, x])
+
+/-- **Derivative of the interpolation between two new fields.** An old system with the Gibbs laws
+`μ.tilted (E ω)` receives the new term `u (S)` in its energy, where
+`S = √v (X ⬝ᵥ w + X' ⬝ᵥ ξ) + √(1 - v) (Y ⬝ᵥ w + Y' ⬝ᵥ ξ)` interpolates between two independent
+Gaussian fields of the same variance. The coefficients depend on the old state, `w` is shared by the
+replicas and `ξ` is not. The average of `f ∏ r, ψ r (S r)`, for an old observable `f`, is
+differentiable in `v`. Let `d` control the difference of the covariances `Y ⬝ᵥ Y` and `X ⬝ᵥ X` up
+to the constant `ε`, and let `m` bound the averages of `|f| d` at the same `v`, for all pairs of
+the replicas of `f` and two fresh ones. Then the derivative is at most a constant times `m` plus
+`ε` times the average of `|f|`. The constant does not depend on the bound for `u`. -/
+theorem exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le
+    (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    (hEi : ∀ ω, Integrable (fun a => Real.exp (E ω a)) μ) (hπ : Measurable π)
+    (hXY : ∀ l l', X l ⬝ᵥ Y l' = 0) (hXY' : ∀ l l', X' l ⬝ᵥ Y' l' = 0)
+    (hvar : ∀ l, X l ⬝ᵥ X l + X' l ⬝ᵥ X' l = Y l ⬝ᵥ Y l + Y' l ⬝ᵥ Y' l)
+    (hu : Differentiable ℝ u) (hu₂ : Differentiable ℝ (deriv u)) (hB : ∀ x, |u x| ≤ B)
+    (hD₁ : ∀ x, |deriv u x| ≤ D₁) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂)
+    (hψd : ∀ r, Differentiable ℝ (ψ r)) (hψ₂d : ∀ r, Differentiable ℝ (deriv (ψ r)))
+    (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r)
+    (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂ r)
+    (hf : Measurable fun p : Ω × (R → α) => f p.1 p.2)
+    (hfi : ∀ᵐ ω ∂P, Integrable (f ω) (Measure.pi fun _ : R => μ.tilted (E ω)))
+    (hfi₁ : Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ.tilted (E ω))) P)
+    (hv : v ∈ Set.Ioo (0 : ℝ) 1) (hd0 : ∀ l l', 0 ≤ d l l')
+    (hd : ∀ l l', |Y l ⬝ᵥ Y l' - X l ⬝ᵥ X l'| ≤ d l l' + ε) (hm : ∀ i j : Option (Option R),
+      i ≠ j → ∫ p : Ω × (K₁ → ℝ), ∫ a : Option (Option R) → α × (K₂ → ℝ),
+        |f p.1 (fun r => (a (some (some r))).1)| * d (π (a i).1) (π (a j).1)
+          ∂(Measure.pi fun _ : Option (Option R) => ν[v, p]) ∂(P.prod γ[K₁]) ≤ m) :
+    ∃ y, HasDerivAt (fun v => ∫ p : Ω × (K₁ → ℝ), ∫ a : R → α × (K₂ → ℝ),
+        f p.1 (fun r => (a r).1) * ∏ r, ψ r (S[v, p.2, a r])
+          ∂(Measure.pi fun _ : R => ν[v, p]) ∂(P.prod γ[K₁])) y v ∧
+      |y| ≤ Fintype.card R * (Fintype.card R + 1) * (1 + D₁) ^ 2 *
+        (∏ r, (M₀ r + (M₁ r + M₀ r * D₁))) / 2 * (m + ε * ∫ p : Ω × (K₁ → ℝ),
+          ∫ a : R → α × (K₂ → ℝ), |f p.1 fun r => (a r).1|
+            ∂(Measure.pi fun _ : R => ν[v, p]) ∂(P.prod γ[K₁])) := by
+  have hμ ω : IsProbabilityMeasure (μ.tilted (E ω)) := isProbabilityMeasure_tilted (hEi ω)
+  have hS (s : ℝ) := ((measurable_dotProduct_label_add_dotProduct_label hπ X X').const_mul
+    (Real.cos s)).add ((measurable_dotProduct_label_add_dotProduct_label hπ Y Y').const_mul
+      (Real.sin s))
+  have hJ (s : ℝ) := measurable_and_integrable_integral_pi_tilted_prod_mul_prod_comp P γ[K₁] μ
+    γ[K₂] hE hEi hf hfi hfi₁ (S := fun w x => Real.cos s * (X (π x.1) ⬝ᵥ w + X' (π x.1) ⬝ᵥ x.2) +
+      Real.sin s * (Y (π x.1) ⬝ᵥ w + Y' (π x.1) ⬝ᵥ x.2)) (hS s) hu.continuous.measurable hB
+    (fun r => (hψd r).continuous.measurable) hM₀
+  have hcos (v : ℝ) (hv : v ∈ Set.Ioo (0 : ℝ) 1) : Real.cos (Real.arccos √v) = √v :=
+    Real.cos_arccos (by linarith [Real.sqrt_nonneg v]) (Real.sqrt_le_one.2 hv.2.le)
+  have hsin (v : ℝ) (hv : v ∈ Set.Ioo (0 : ℝ) 1) : Real.sin (Real.arccos √v) = √(1 - v) := by
+    rw [Real.sin_arccos, Real.sq_sqrt hv.1.le]
+  have hV : Measurable fun p : (K₁ → ℝ) × (α × (K₂ → ℝ)) => u (S[v, p.1, p.2]) := by
+    have h := hu.continuous.measurable.comp (hS (Real.arccos √v))
+    simp only [hcos v hv, hsin v hv] at h
+    exact h
+  have hpair (i j : Option (Option R)) := (integrable_and_integral_abs_mul_label_le_exp_mul P γ[K₁]
+    μ γ[K₂] hE hEi hπ hf hfi hfi₁ (V := fun w x => u (S[v, w, x])) hV (fun _ _ => hB _) i j
+    fun l l' => Y l ⬝ᵥ Y l' - X l ⬝ᵥ X l').2.1
+  obtain ⟨z, hz, hzm⟩ :=
+    exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le_of_integral_pair_le P
+      (fun ω => μ.tilted (E ω)) π hπ X Y X' Y' hXY hXY' hvar hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁
+      hM₂ hfi hfi₁ (fun s => ((hJ s).1.stronglyMeasurable.integral_prod_right'
+        (ν := γ[K₁])).aestronglyMeasurable) (Real.arccos √v)
+      (fun i j _ => by simpa only [hcos v hv, hsin v hv] using (hpair i j).integral_prod_left)
+      fun i j hij => by
+        simp only [hcos v hv, hsin v hv]
+        exact (integral_prod _ (hpair i j)).symm.trans_le ((integral_abs_mul_label_le P γ[K₁] μ
+          γ[K₂] hE hEi hπ hf hfi hfi₁ (V := fun w x => u (S[v, w, x])) hV (fun _ _ => hB _) i j hd0
+          hd).trans (add_le_add_left (hm i j hij) _))
+  refine ⟨-z / 2, (HasDerivAt.comp_arccos_sqrt_of_sin_cos hv.1 hv.2 hz).congr_of_eventuallyEq ?_,
+    ?_⟩
+  · filter_upwards [isOpen_Ioo.mem_nhds hv] with v' hv'
+    refine Eq.trans ?_ (integral_prod _ (hJ (Real.arccos √v')).2)
+    simp only [hcos v' hv', hsin v' hv']
+  · rw [abs_div, abs_neg, abs_two]
+    exact (div_le_div_of_nonneg_right hzm zero_le_two).trans_eq (by ring)
+
+end TwoFields
 
 end ProbabilityTheory

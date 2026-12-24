@@ -6,9 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
-public import
-  LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityInterpolationBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
 
 /-!
 # Lemma 2.3.4 and Proposition 2.3.5: decoupling the last constraint
@@ -177,14 +176,11 @@ theorem integral_integral_smartPath_succ_eq_cavity_field {N M : ℕ} {R : Type*}
   have hS := measurable_dotProduct_label_add_dotProduct_label (K_aux := Unit)
     (measurable_fst : Measurable (Prod.fst : SmartPathState N M → PerceptronSpin N))
     (cavityCoef N t) fun _ _ => Real.sqrt ((1 - t) / (N + 1))
-  have hEi (ω : SmartPathDisorder N M) :
-      Integrable (fun a => Real.exp (smartPathEnergy u t ω a)) (smartPathBase N M) :=
-    integrable_exp_of_ae_le (measurable_smartPathEnergy_slice hu t ω).aemeasurable
-      (ae_of_all _ (perceptron_smart_path_energy_le hD t ω))
   have hφ := ((MeasurePreserving.id (smartPathBase N M)).prod (measurePreserving_funUnique
     (gaussianReal 0 1) Unit).symm).comp (measurePreserving_smartPathStateSplit N M)
   refine Eq.trans ?_ (integral_integral_pi_tilted_eq_of_split _ _ (smartPathBase N M) γ[Unit]
-    (measurable_smartPathEnergy hu t) hEi
+    (measurable_smartPathEnergy hu t)
+    (fun ω => integrable_exp_perceptron_smart_path_energy hu hD ω t)
     (measurePreserving_smartPathDisorder_lastSplit N M variance) hφ
     (V := fun w x => u (cavityCoef N t x.1.1 ⬝ᵥ w +
       (fun _ => Real.sqrt ((1 - t) / (N + 1))) ⬝ᵥ x.2)) (hu.comp hS)
@@ -266,12 +262,6 @@ local notation "δ[" N ", " q "](" σ ", " τ ")" => |((∑ i, (((Prod.fst σ i 
   (((Prod.fst τ i : ℤˣ) : ℤ) : ℝ)) + (((Prod.snd σ : ℤˣ) : ℤ) : ℝ) *
     (((Prod.snd τ : ℤˣ) : ℤ) : ℝ)) / (N + 1) - q|
 
-private theorem integrable_exp_smartPathEnergy (hu : Measurable u) (hD : ∀ x, u x ≤ D) (t : ℝ)
-    (ω : SmartPathDisorder N M) :
-    Integrable (fun a => Real.exp (smartPathEnergy u t ω a)) (smartPathBase N M) :=
-  integrable_exp_of_ae_le (measurable_smartPathEnergy_slice hu t ω).aemeasurable
-    (ae_of_all _ (perceptron_smart_path_energy_le hD t ω))
-
 private theorem measurable_comp_cavity_field (hu : Measurable u) (t : ℝ) :
     Measurable fun p : (Fin N ⊕ Unit → ℝ) × (SmartPathState N M × (Unit → ℝ)) =>
       u (cavityCoef N t p.2.1.1 ⬝ᵥ p.1 +
@@ -286,21 +276,6 @@ private theorem measurable_old_observable {f : SmartPathDisorder N M → (R → 
     Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) × (R → ℝ) =>
       f p.1 p.2.1 := hf.comp (by fun_prop : Measurable fun p : SmartPathDisorder N M ×
         (R → SmartPathState N M) × (R → ℝ) => (p.1, p.2.1))
-
-private theorem measurable_overlap_sub (q : ℝ) :
-    Measurable fun p : SmartPathState N M × SmartPathState N M => δ[N, q](p.1.1, p.2.1) := by
-  have h := (measurable_of_finite fun p : PerceptronSpin N × PerceptronSpin N =>
-    δ[N, q](p.1, p.2)).comp (by fun_prop : Measurable fun p : SmartPathState N M ×
-      SmartPathState N M => (p.1.1, p.2.1))
-  exact h
-
-omit [Fintype R] in
-private theorem measurable_overlap_sub_pair (q : ℝ) :
-    Measurable fun p : SmartPathDisorder N M × (Fin 2 → SmartPathState N M) × (R → ℝ) =>
-      δ[N, q]((p.2.1 0).1, (p.2.1 1).1) := by
-  have h := (measurable_overlap_sub (N := N) (M := M) q).comp (by fun_prop : Measurable fun p :
-    SmartPathDisorder N M × (Fin 2 → SmartPathState N M) × (R → ℝ) => (p.2.1 0, p.2.1 1))
-  exact h
 
 /-- **Proposition 2.3.5 (2.62) for the smart path, general form.** The bound of
 `exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le` for the last of `M + 1` constraints. Here `m`
@@ -351,7 +326,7 @@ theorem exists_abs_integral_smartPath_deriv_mul_sub_rhat_le (R : Type uR) [Finty
   rw [hW, hU, hA]
   exact key (smartPathDisorder (Measure.pi fun _ : Fin M => γ[Fin N]) variance) (smartPathBase N M)
     (E := smartPathEnergy u t) (measurable_smartPathEnergy hu.measurable t)
-    (integrable_exp_smartPathEnergy hu.measurable (fun x => hu.le x) t) (π := Prod.fst)
+    (fun ω => integrable_exp_perceptron_smart_path_energy hu.measurable hu.le ω t) (π := Prod.fst)
     measurable_fst (cavityCoef N t) (fun _ : Unit => Real.sqrt ((1 - t) / (N + 1))) hq (fun σ => by
       simpa [dotProduct, sq] using cavityCoef_dotProduct_self_add ht σ) hd hb hf hfi hfi₁
     (d := fun σ τ => δ[N, q](σ, τ)) (fun _ _ => abs_nonneg _)
@@ -399,12 +374,13 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_first_moment
     (integral_integral_pi_tilted_prod_abs_mul_le_first_moment P₀ γ[Fin N ⊕ Unit]
       (smartPathBase N M) γ[Unit] (E := smartPathEnergy u t)
       (measurable_smartPathEnergy hu.measurable t)
-      (integrable_exp_smartPathEnergy hu.measurable (fun x => hu.le x) t) hf hfi hfi₁
+      (fun ω => integrable_exp_perceptron_smart_path_energy hu.measurable hu.le ω t) hf hfi hfi₁
       ((Option.some_injective _).comp (Option.some_injective _)) hij
       (V := fun w x => u (cavityCoef N t x.1.1 ⬝ᵥ w +
         (fun _ : Unit => Real.sqrt ((1 - t) / (N + 1))) ⬝ᵥ x.2))
       (measurable_comp_cavity_field hu.measurable t) (fun _ _ => hu.abs_le _)
-      (d := fun a b : SmartPathState N M => δ[N, q](a.1, b.1)) (measurable_overlap_sub q)
+      (d := fun a b : SmartPathState N M => δ[N, q](a.1, b.1))
+      (measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop))
       (fun _ _ => abs_nonneg _)
       fun _ _ => abs_perceptron_overlap_sub_le_two hq _ _).trans_eq
         (congrArg (· * 2) hA.symm)).trans_eq ?_
@@ -464,17 +440,19 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_holder
     ((measurable_old_observable hf).norm.pow_const p₁)
   have hB := integral_integral_smartPath_succ_eq_cavity_field hu.measurable (fun x => hu.le x) t
     variance (Ψ := fun (_ : SmartPathDisorder N M) a (_ : Fin 2 → ℝ) =>
-      d_spin (a 0).1 (a 1).1 ^ p₂) ((measurable_overlap_sub_pair q).pow_const p₂)
+      d_spin (a 0).1 (a 1).1 ^ p₂)
+    ((measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop)).pow_const p₂)
   exact key N M hr ht hq variance hd hb hf hfi hfi₁ fun i j hij =>
     (integral_integral_pi_tilted_prod_abs_mul_le_holder P₀ γ[Fin N ⊕ Unit] (smartPathBase N M)
       γ[Unit] (E := smartPathEnergy u t)
       (measurable_smartPathEnergy hu.measurable t)
-      (integrable_exp_smartPathEnergy hu.measurable (fun x => hu.le x) t) hf
+      (fun ω => integrable_exp_perceptron_smart_path_energy hu.measurable hu.le ω t) hf
       ((Option.some_injective _).comp (Option.some_injective _)) hij
       (V := fun w x => u (cavityCoef N t x.1.1 ⬝ᵥ w +
         (fun _ : Unit => Real.sqrt ((1 - t) / (N + 1))) ⬝ᵥ x.2))
       (measurable_comp_cavity_field hu.measurable t) (fun _ _ => hu.abs_le _)
-      (d := fun a b : SmartPathState N M => δ[N, q](a.1, b.1)) (measurable_overlap_sub q)
+      (d := fun a b : SmartPathState N M => δ[N, q](a.1, b.1))
+      (measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop))
       (fun _ _ => abs_nonneg _)
       (fun _ _ => abs_perceptron_overlap_sub_le_two hq _ _) hp hfp hfp₁).trans_eq
         (congrArg₂ (fun x y => x ^ (1 / p₁) * y ^ (1 / p₂)) hA.symm hB.symm)
@@ -526,17 +504,18 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_of_ae_abs_le
     (measurable_smartPathEnergy hu.measurable t) hf hOld
   have hB := integral_integral_smartPath_succ_eq_cavity_field hu.measurable (fun x => hu.le x) t
     variance (Ψ := fun (_ : SmartPathDisorder N M) a (_ : Fin 2 → ℝ) => d_spin (a 0).1 (a 1).1)
-    (measurable_overlap_sub_pair q)
+    (measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop))
   exact key N M hr ht hq variance hd hb hf hfi hfi₁ fun i j hij =>
     (integral_integral_pi_tilted_prod_abs_mul_le_of_ae_abs_le P₀ γ[Fin N ⊕ Unit]
       (smartPathBase N M) γ[Unit] (E := smartPathEnergy u t)
       (measurable_smartPathEnergy hu.measurable t)
-      (integrable_exp_smartPathEnergy hu.measurable (fun x => hu.le x) t) hf
+      (fun ω => integrable_exp_perceptron_smart_path_energy hu.measurable hu.le ω t) hf
       ((Option.some_injective _).comp (Option.some_injective _)) hij
       (V := fun w x => u (cavityCoef N t x.1.1 ⬝ᵥ w +
         (fun _ : Unit => Real.sqrt ((1 - t) / (N + 1))) ⬝ᵥ x.2))
       (measurable_comp_cavity_field hu.measurable t) (fun _ _ => hu.abs_le _)
-      (d := fun a b : SmartPathState N M => δ[N, q](a.1, b.1)) (measurable_overlap_sub q)
+      (d := fun a b : SmartPathState N M => δ[N, q](a.1, b.1))
+      (measurable_perceptron_overlap_sub q (by fun_prop) (by fun_prop))
       (fun _ _ => abs_nonneg _)
       (fun _ _ => abs_perceptron_overlap_sub_le_two hq _ _) hOld).trans_eq
         (congrArg (M_f * ·) hB.symm)
