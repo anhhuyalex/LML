@@ -259,6 +259,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFiv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPairing
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.PowerSeriesLeftDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
@@ -806,6 +807,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.LocallyLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.BoundedDerivatives
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.EqualVariancePair
@@ -842,6 +844,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianOverlapCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianTrigonometric
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.KernelLeftDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.MomentPairing
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity

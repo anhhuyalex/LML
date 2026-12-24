@@ -391,7 +391,7 @@ values in $[0,1]$, is antitone in $\nu$, and $\nu\,g_M(\nu)$ is monotone.
 \lean{ProbabilityTheory.tendsto_integral_abs_trace_resolvent_sub_of_random_population,
 Matrix.PosSemidef.monotoneOn_mul_trace_mul_inv_add_smul_one,
 Matrix.PosSemidef.trace_mul_inv_add_smul_one_div_card_mem_Icc,
-Matrix.PosSemidef.trace_mul_inv_add_smul_one_eq_card_sub}
+Matrix.trace_mul_inv_add_smul_one_eq_card_sub}
 \leanok
 \litsource{Silverstein and Bai (1995) for a deterministic population}
 Let $K=n^{-1}\sum_{i\le n}(Bz_i)(Bz_i)^\top$, where the $z_i$ have independent entries of mean $0$,
@@ -438,3 +438,91 @@ $\nu m=(1-m)\prod_{\ell<L}(1-c_\ell m)$, which is the equation at depth $L$.
 With $z=-\lambda$, $G(z)=(1-m)/\lambda$, $M(z)=-m$ and $\alpha_\ell=1/c_\ell$, the equation is
 (3.11). The thesis also uses it at complex $z$ to get the density of eigenvalues (3.5); that
 extension, and the structured factors of \S3.2.3, are not proved here.
+
+\section{The kernel at nearly collinear inputs (Chapter 6)}
+
+For $f\in L^2(\gamma)$, with $\gamma=\mathcal N(0,1)$, the kernel of the thesis (6.2) at overlap
+$q\in[0,1]$ is $K_f(q)=\mathbb E[f(Z)f(qZ+\sqrt{1-q^2}W)]$, with $Z,W$ independent standard
+Gaussians. Let $c_n=\mathbb E[\mathrm{He}_n(Z)f(Z)]$. The thesis, following Zavatone-Veth and
+Pehlevan (2021), states that the storage capacity of a wide treelike committee machine is finite
+if the left derivative (6.4) of $K_f$ at $1$ is finite, and diverges otherwise. The capacity
+statement rests on replica calculations and is not formalized here; the statements about the
+kernel are.
+
+\begin{lemma}[Left derivative of a power series]
+\label{lem:zv:powerSeriesLeftDerivative}
+\lean{ENNReal.tendsto_ofReal_tsum_sub_tsum_mul_pow_div}
+\leanok
+If $a_n\ge0$ and $\sum a_n<\infty$, then as $q\uparrow1$
+\[
+ \frac{\sum a_n-\sum a_nq^n}{1-q}\longrightarrow\sum_n na_n\in[0,\infty].
+\]
+This is an elementary complement to Abel's limit theorem.
+\end{lemma}
+\begin{proof}
+\leanok
+The quotient is $\sum_na_n(1+q+\dots+q^{n-1})$, a series of nonnegative terms that increase with
+$q$ to $na_n$.
+\end{proof}
+
+\begin{theorem}[Left derivative of the kernel, Hermite form]
+\label{thm:zv:kernelLeftDerivative}
+\lean{ProbabilityTheory.hasSum_sq_integral_hermite_mul_gaussianReal,
+  ProbabilityTheory.tendsto_ofReal_gaussianKernel_leftDerivative}
+\leanok
+\uses{lem:zv:powerSeriesLeftDerivative}
+For every $f\in L^2(\gamma)$ one has $\sum_nc_n^2/n!=\mathbb Ef(Z)^2$ and, as $q\uparrow1$,
+\[
+ \frac{K_f(1)-K_f(q)}{1-q}\longrightarrow\sum_n\frac{n\,c_n^2}{n!}\in[0,\infty].
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+By Mehler's formula $K_f(q)=\sum_nq^nc_n^2/n!$; apply
+Lemma~\ref{lem:zv:powerSeriesLeftDerivative}.
+\end{proof}
+
+\begin{lemma}[Stein's identity for locally Lipschitz functions]
+\label{lem:zv:steinLocallyLipschitz}
+\lean{LocallyLipschitz.ae_differentiableAt_real,
+  MeasureTheory.integral_deriv_eq_zero_of_locallyLipschitz,
+  LocallyLipschitz.integral_id_mul_gaussianReal}
+\leanok
+Let $f$ be locally Lipschitz and $g\sim\mathcal N(0,v)$ with $gf(g)$ and $f'(g)$ integrable, $f'$
+being the almost everywhere derivative. Then $\mathbb E[gf(g)]=v\,\mathbb Ef'(g)$ (Stein, 1981,
+Lemma 1, for absolutely continuous $f$).
+\end{lemma}
+\begin{proof}
+\leanok
+The product of $f$ and the Gaussian density is locally Lipschitz, integrable, with integrable
+derivative. It therefore has limits at $\pm\infty$, which must vanish, and its derivative
+integrates to zero.
+\end{proof}
+
+\begin{theorem}[The left derivative is $\mathbb Ef'(Z)^2$]
+\label{thm:zv:kernelLeftDerivativeDeriv}
+\lean{ProbabilityTheory.integral_hermite_succ_mul_gaussianReal,
+  ProbabilityTheory.tendsto_ofReal_gaussianKernel_leftDerivative_deriv}
+\leanok
+\uses{thm:zv:kernelLeftDerivative, lem:zv:steinLocallyLipschitz}
+If $f$ is locally Lipschitz and $f,f'\in L^2(\gamma)$, then
+$\mathbb E[\mathrm{He}_{n+1}f]=\mathbb E[\mathrm{He}_nf']$ and, as $q\uparrow1$,
+\[
+ \frac{K_f(1)-K_f(q)}{1-q}\longrightarrow\mathbb Ef'(Z)^2<\infty.
+\]
+In particular the derivative is finite for the rectified linear unit.
+\end{theorem}
+\begin{proof}
+\leanok
+Apply Lemma~\ref{lem:zv:steinLocallyLipschitz} to $\mathrm{He}_nf$ and use
+$\mathrm{He}_{n+1}=x\,\mathrm{He}_n-\mathrm{He}_n'$. Then
+$\sum_nn\,c_n(f)^2/n!=\sum_mc_m(f')^2/m!=\mathbb Ef'(Z)^2$ by Parseval.
+\end{proof}
+
+\paragraph{Comparison with the thesis.}
+The thesis states that (6.4) is finite exactly when $f$ belongs to the Gaussian Sobolev space
+$H^1(\gamma)$. Theorem~\ref{thm:zv:kernelLeftDerivative} gives the criterion
+$\sum_nn\,c_n^2/n!<\infty$ for every square integrable $f$, and
+Theorem~\ref{thm:zv:kernelLeftDerivativeDeriv} identifies the value for locally Lipschitz $f$.
+The identification of the Hermite criterion with weak differentiability for discontinuous $f$
+is not proved here, nor is the divergence for $f=\mathrm{sign}$.

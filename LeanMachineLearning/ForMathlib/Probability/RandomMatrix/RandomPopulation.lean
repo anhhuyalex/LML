@@ -162,8 +162,10 @@ private lemma integral_abs_trace_resolvent_sub_le {d τ ι : Type*} [Fintype d] 
   set e : (ι → τ → ℝ) → ℝ := fun z => ((1 * (K z + lam • 1)⁻¹).trace / Fintype.card d -
     ν / lam * (1 * (B * Bᵀ + ν • 1)⁻¹).trace / Fintype.card d) with he
   have heq (z : ι → τ → ℝ) : 𝔤[d, K z, lam] - 𝔤[d, B * Bᵀ, ν] = -(lam * e z) := by
-    rw [(hKpsd z).trace_mul_inv_add_smul_one_eq_card_sub hlam,
-      hS.trace_mul_inv_add_smul_one_eq_card_sub hν, he]
+    rw [trace_mul_inv_add_smul_one_eq_card_sub
+        ((isUnit_iff_isUnit_det _).1 ((hKpsd z).isUnit_add_smul_one hlam)),
+      trace_mul_inv_add_smul_one_eq_card_sub
+        ((isUnit_iff_isUnit_det _).1 (hS.isUnit_add_smul_one hν)), he]
     simp only [Matrix.one_mul]
     field_simp
     ring

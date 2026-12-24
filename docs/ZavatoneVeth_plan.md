@@ -92,10 +92,32 @@ random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduc
   bound of the previous product is proved for Gaussian entries.
 * The widths hypothesis `n₀ → ∞`, `n₀/n_ℓ → c_ℓ` matches the thesis.
 
+## Chapter 6 (kernel at nearly collinear inputs)
+
+**Done:** (6.4) exists in `[0, ∞]` for every `f ∈ L²` of the Gaussian and equals `∑ n cₙ² / n!`
+(`Gaussian/Moments/KernelLeftDerivative`); it equals `E f'(Z)²` for locally Lipschitz `f` with
+`f, f' ∈ L²` (so it is finite for ReLU). Generic parts: the left derivative of a nonnegative power
+series (`SpecificLimits/PowerSeriesLeftDerivative`) and Stein's identity for locally Lipschitz
+functions (`IntegrationByParts/LocallyLipschitz`).
+
+**Open:**
+* The Sobolev characterisation for discontinuous `f`, and divergence for `sign`.
+* `K(q) = E[f(x) f(y)]` for Cho–Saul closed forms of `sign` and ReLU: not stated.
+* The capacity statement itself (Chapters 4, 5) is a replica computation.
+
 ## Duplicates and generalizations (to do)
 
 Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
 
+* Done: `tr M(M+ν)⁻¹ = d - ν tr (M+ν)⁻¹` is stated over a commutative ring
+  (`Matrix.trace_mul_inv_add_smul_one_eq_card_sub`).
+* `IsHermitian.trace_mul_inv_add_smul_one` (`RidgeEffectiveRegularization`) and
+  `PosSemidef.trace_mul_inv_add_smul_one` (`RidgeResolvent`) overlap; not yet merged.
+* `integral_id_smul_gaussianReal_eq` needs a derivative everywhere; it could be derived from the
+  locally Lipschitz argument when the function is real and `C¹`, but it is vector valued: kept.
+* `GaussianProduct` uses Gaussian entries only through the operator norm bound; sub-Gaussian
+  entries would work with `measureReal_opNorm_gt_le_of_hasSubgaussianMGF`.
+* `RandomPopulation` is stated for a real negative spectral argument and `c > 0`.
 * Done: `gaussianReal_scaling` (`DeepLinear/GaussianLayer`), a copy of
   `gaussianReal_zero_eq_map_sqrt_mul`, is deleted.
 
