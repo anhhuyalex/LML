@@ -57,12 +57,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     the iteration (`AMPCompressedSensing{Stability,Lipschitz,SoftThreshold}.lean`).
 12. [ ] Unbounded signal and noise with finite second moment (truncate, then use
     `norm_csAmp_succ_sub_le` with perturbed data; the stability lemmas assume equal `y`).
-13. [ ] The clamp `max (-|R|) (min |R| s)` in `AMPRectangular.lean` and `AMPCompressedSensing.lean`
-    is `Set.projIcc (-|R|) |R|`; use the Mathlib function and its Lipschitz lemma.
+13. [x] Kept: the clamp `max (-|R|) (min |R| s)` is the value of `Set.projIcc (-|R|) |R|`; using
+    the Mathlib function would add an order proof at each occurrence and a coercion.
 14. [ ] Upstream to Tau Ceti: `softThreshold_eq_max_sub_max` and `lipschitzWith_softThreshold`.
-15. [ ] The hypothesis that the noise is not almost surely zero in the Lipschitz theorem is used
-    only to get `τ_t > 0`; it can be weakened to `τ_t > 0` for the times considered (the noiseless
-    case with `x_0 ≠ η(x_0 + τ Z)`).
+15. [x] The Lipschitz theorem asks only that `τ_s > 0` for `s < t`, not that the noise is nonzero.
 4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
    Lecture 19. Do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains

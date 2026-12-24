@@ -170,8 +170,10 @@ theorem tendsto_measureReal_csAmp_softThreshold {μx μw : Measure ℝ} [IsProba
     {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)] [∀ N, Fintype (κ N)]
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) (hv : 0 < ∫ x, x ^ 2 ∂μw)
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R)
     {lam : ℕ → ℝ} (hlam : ∀ t, 0 ≤ lam t) (t : ℕ)
+    (hv : ∀ s < t, 0 < csStateEvolution μx (∫ x, x ^ 2 ∂μw) α
+      (fun t => TauCeti.softThreshold (lam t)) s)
     {ψ : ℝ × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
     (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + x ^ 2)) {Lψ : ℝ≥0}
     (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + |x| + |x'|) * |x - x'|)
@@ -187,7 +189,7 @@ theorem tendsto_measureReal_csAmp_softThreshold {μx μw : Measure ℝ} [IsProba
       {p | ε ≤ |(Fintype.card (κ N) : ℝ)⁻¹ *
           ∑ j, ψ (csAmpObservation (W N p.2) (W N p.2 *ᵥ p.1.2 + p.1.1) η η' t j, p.1.2 j) -
         ∫ q, ψ (q.1 + τ * q.2, q.1) ∂μx.prod (gaussianReal 0 1)|}) atTop (𝓝 0) :=
-  tendsto_measureReal_csAmp_of_approximation hα hn hmn hμx hμw hv
-    (isAmpApproximation_softThreshold hlam) t hψm hC hψC hψL hε
+  tendsto_measureReal_csAmp_of_approximation hα hn hmn hμx hμw
+    (isAmpApproximation_softThreshold hlam) t hv hψm hC hψC hψL hε
 
 end ProbabilityTheory

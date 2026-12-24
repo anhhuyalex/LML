@@ -525,9 +525,10 @@ private theorem eventually_tendsto_measureReal_csAmp_dist (hα : 0 < α)
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) (hR : 0 ≤ R)
-    (hv : 0 < ∫ x, x ^ 2 ∂μw) (h : IsAmpApproximation η η' S g g' L J K M e ρ) {a : ℝ}
+    (h : IsAmpApproximation η η' S g g' L J K M e ρ) {a : ℝ}
     (ha : 0 < a) (hbad : Tendsto (fun N => (ℙ[N]).real {p | ¬ (‖𝐖[N, p]‖ ≤ a ∧
-      (∀ i, |p.1.1 i| ≤ R) ∧ ∀ j, |p.1.2 j| ≤ R)}) atTop (𝓝 0)) (t : ℕ) {ε : ℝ} (hε : 0 < ε) :
+      (∀ i, |p.1.1 i| ≤ R) ∧ ∀ j, |p.1.2 j| ≤ R)}) atTop (𝓝 0)) (t : ℕ)
+    (hv : ∀ s < t, 0 < csStateEvolution μx (∫ x, x ^ 2 ∂μw) α η s) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ m in atTop, Tendsto (fun N => (ℙ[N]).real {p |
       ε < ‖WithLp.toLp 2 ((csAmp 𝐖[N, p] 𝐲[N, p] η η' t).1 -
           (csAmp 𝐖[N, p] 𝐲[N, p] (g m) (g' m) t).1)‖ / √(Fintype.card (ι N)) ∨
@@ -543,9 +544,7 @@ private theorem eventually_tendsto_measureReal_csAmp_dist (hα : 0 < α)
           ε < ‖WithLp.toLp 2 ((csAmp 𝐖[N, p] 𝐲[N, p] η η' 0).2 -
             (csAmp 𝐖[N, p] 𝐲[N, p] (g m) (g' m) 0).2)‖ / √(Fintype.card (ι N))} = ∅ := by
       refine Set.eq_empty_of_forall_notMem fun p hp => ?_
-      simp only [Set.mem_ofPred_eq, csAmp_zero, sub_self, WithLp.toLp_zero, norm_zero, zero_div,
-        or_self] at hp
-      exact hε.le.not_gt hp
+      exact hε.le.not_gt (by simpa [csAmp_zero] using hp)
     rw [h0, measureReal_empty]
   | succ t ih =>
     obtain ⟨c, hc_def, hc⟩ : ∃ c : ℝ, c = α + 1 ∧ 0 < c := ⟨_, rfl, by positivity⟩
@@ -555,7 +554,7 @@ private theorem eventually_tendsto_measureReal_csAmp_dist (hα : 0 < α)
       W * (c + (J + (2 * L : ℝ≥0)) + J * (a + 1) ^ 2 + K * √c * (a + 1)) with hC_def
     have hC : 0 ≤ C := by positivity
     set σ := √(csStateEvolution μx (∫ x, x ^ 2 ∂μw) α η t) with hσ_def
-    have hσ : σ ≠ 0 := (Real.sqrt_pos.2 (hv.trans_le (le_csStateEvolution μx _ hα.le η t))).ne'
+    have hσ : σ ≠ 0 := (Real.sqrt_pos.2 (hv t t.lt_succ_self)).ne'
     set η₀ := ε / (4 * (C + 1)) with hη₀_def
     have hη₀ : 0 < η₀ := by positivity
     obtain ⟨τ, hτ, hE⟩ := exists_integral_thickenedIndicator_lt (μx := μx) (h.isClosed_jumps t)
@@ -564,7 +563,8 @@ private theorem eventually_tendsto_measureReal_csAmp_dist (hα : 0 < α)
     have hlim := tendsto_integral_thickenedIndicator_field (α := α) (v := ∫ x, x ^ 2 ∂μw) hμx h t
       hτ (Metric.thickening τ (S t))
     rw [← hσ_def] at hlim
-    filter_upwards [ih hδ, hlim.eventually (eventually_lt_nhds hE),
+    have hD' := ih (fun s hs => hv s (hs.trans t.lt_succ_self)) hδ
+    filter_upwards [hD', hlim.eventually (eventually_lt_nhds hE),
       h.tendsto_error.eventually (eventually_le_nhds (lt_min hη₀ one_pos)),
       h.tendsto_radius.eventually (eventually_le_nhds hτ)] with m hD hEm hem hρm
     have hν := tendsto_measureReal_csAmp_thickenedIndicator hα hn hmn hμx hμw (h.isAmpDenoiser m)
@@ -589,13 +589,15 @@ end Main
 /-- **State evolution of approximate message passing in compressed sensing for Lipschitz
 denoisers** which are limits of denoisers with a Lipschitz derivative (Bayati and Montanari 2011,
 Theorem 2). The matrix has i.i.d. `N(0, 1/n)` entries, `card κ / card ι → α`, the signal and the
-noise are i.i.d. and bounded, and the noise is not almost surely zero. -/
+noise are i.i.d. and bounded, and the variances of state evolution are positive before time `t`
+(as they are when the noise is not almost surely zero, by `le_csStateEvolution`). -/
 theorem tendsto_measureReal_csAmp_of_approximation (hα : 0 < α)
     {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)] [∀ N, Fintype (κ N)]
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) (hv : 0 < ∫ x, x ^ 2 ∂μw)
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R)
     (h : IsAmpApproximation η η' S g g' L J K M e ρ) (t : ℕ)
+    (hv : ∀ s < t, 0 < csStateEvolution μx (∫ x, x ^ 2 ∂μw) α η s)
     {ψ : ℝ × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
     (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + x ^ 2)) {Lψ : ℝ≥0}
     (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + |x| + |x'|) * |x - x'|)
@@ -627,8 +629,8 @@ theorem tendsto_measureReal_csAmp_of_approximation (hα : 0 < α)
   set σ := √(csStateEvolution μx (∫ x, x ^ 2 ∂μw) α η t) with hσ_def
   have hlim := tendsto_integral_test_field (α := α) (v := ∫ x, x ^ 2 ∂μw) hμx' h t hψm hC hψC hψL
   rw [← hσ_def] at hlim
-  obtain ⟨m, hD, hI, hem⟩ := ((eventually_tendsto_measureReal_csAmp_dist hα hn hmn hμx' hμw' hR hv h
-    ha hbad t hδ).and ((hlim.eventually (Metric.ball_mem_nhds _ (half_pos (half_pos hε)))).and
+  obtain ⟨m, hD, hI, hem⟩ := ((eventually_tendsto_measureReal_csAmp_dist hα hn hmn hμx' hμw' hR h
+    ha hbad t hv hδ).and ((hlim.eventually (Metric.ball_mem_nhds _ (half_pos (half_pos hε)))).and
       (h.tendsto_error.eventually (eventually_le_nhds one_pos)))).exists
   rw [Real.dist_eq] at hI
   have hν := tendsto_measureReal_csAmp hα hn hmn hμx' hμw' (h.isAmpDenoiser m) t hψm hC hψC hψL
