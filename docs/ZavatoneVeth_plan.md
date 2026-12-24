@@ -208,7 +208,8 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
 * I.4-I.5: modelling variants of the circuit.
 * J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
-  J.4: Price's formula (J.97), (J.158), and hence the form (J.159) of the metric.
+  J.4: (J.158)-(J.160), the chain rule rewriting of (J.157) ((J.97) is the existing
+  `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`).
 
 ## Appendix J.3: the Gaussian evaluation (J.94)-(J.96) (done)
 
@@ -255,7 +256,9 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   Source of the factor: the sign of the quadratic Christoffel terms in (J.3).
 * Kept: the statements about metric functions are on `EuclideanSpace ℝ (Fin n)` because Tau Ceti's
   `coordinateScalarCurvature` is; the jet statements are for any finite index type.
-* Not done: the monotonicity discussion (J.138)-(J.140) of `R` in `|x|`.
+* (J.138)-(J.140) are correct and done in `MonomialCurvature`; uniqueness of the turning point for
+  every `d ≥ 2`, `q > 1/2`, which the thesis only suggests. `1 < d < 2` is not covered (the cubic
+  has a negative leading coefficient; no integer case).
 
 ## Duplicates and generalizations (to do)
 

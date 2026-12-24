@@ -1113,6 +1113,27 @@ that metric is a Hessian metric.
 Substitute in Theorem~\ref{thm:zv:radialCurvature}.
 \end{proof}
 
+\begin{theorem}[Monotonicity of the monomial curvature; (J.138)--(J.140)]
+\label{thm:zv:monomialCurvatureMono}
+\lean{LearningTheory.exists_strictAntiOn_strictMonoOn_monomialCurvature,
+  LearningTheory.strictAntiOn_strictMonoOn_monomialCurvature,
+  LearningTheory.strictAntiOn_strictMonoOn_monomialCurvature_two}
+\leanok
+Let $q>\tfrac12$, $d\ge2$, $z=\zeta^2>0$ and $t=\sigma^2\lVert x\rVert^2$. The profile of (J.135),
+\[
+  R(t)=-\frac{t\,[(d+2)z+(d-2)(2q-1)t]}{(t+z)^q\,[(2q-1)t+z]^2},
+\]
+strictly decreases on $[0,C]$ and strictly increases on $[C,\infty)$, where $C$ is the unique positive
+root of the cubic of (J.138). For $d=2$, $C$ is given by (J.140). The thesis states that (J.138)
+``suggests'' this shape; its formulas (J.138)--(J.140) are correct.
+\end{theorem}
+
+\begin{proof}
+\leanok
+If $p$ is the cubic, $p(t)/t$ is strictly increasing on $(0,\infty)$ since the coefficients of $t^3$
+and $t^2$ are nonnegative and positive and $p(0)<0$.
+\end{proof}
+
 \section{Metrics induced by kernels (Appendices J.1, J.3 and J.6)}
 \label{sec:zv:kernelMetric}
 
@@ -1184,6 +1205,12 @@ the metric (J.152), for any law of $(w,b)$. The last term of (J.150) should read
 The kernel is the Gram kernel of the features $(f(x),c(x),c(x)x)$; apply
 Theorem~\ref{thm:zv:kernelDeriv}.
 \end{proof}
+
+\begin{remark}
+Price's formula (J.97), $\frac{d}{dr}\mathbb E\,h(\sqrt r\,g)=\tfrac12\mathbb E\,h''(\sqrt r\,g)$, is
+\texttt{ProbabilityTheory.hasDerivAt\_integral\_comp\_affine\_gaussianReal\_of\_bounded} with
+$r=w^2$.
+\end{remark}
 
 \begin{theorem}[The tangent kernel metric with Gaussian weights; (J.153)--(J.157)]
 \label{thm:zv:tangentKernelGaussian}

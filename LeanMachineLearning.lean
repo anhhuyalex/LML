@@ -1648,6 +1648,7 @@ public import LeanMachineLearning.Optimization.Renormalization.InitializationUni
 public import LeanMachineLearning.Optimization.Renormalization.Learning
 public import LeanMachineLearning.Optimization.Renormalization.LinearReadoutPosterior
 public import LeanMachineLearning.Optimization.Renormalization.MLPInitialization
+public import LeanMachineLearning.Optimization.Renormalization.MonomialCurvature
 public import LeanMachineLearning.Optimization.Renormalization.MonomialMagnification
 public import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
 public import LeanMachineLearning.Optimization.Renormalization.Network
