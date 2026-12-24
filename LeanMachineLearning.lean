@@ -1008,6 +1008,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.T
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpikeAndSlab
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinDensity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMinimumCoupling

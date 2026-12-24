@@ -1036,6 +1036,68 @@ and leaves a rigorous analysis open; no such condition is needed. The two cell c
 the scalar case. Not covered: the non-negativity constraints, the components of $g$ invisible to
 $q$, and the passage from linear to nonlinear stability.
 
+\begin{remark}[Sign in the sentence after (I.63): cosmetic]
+\label{rem:zv:errorEigenvalueSign}
+\textbf{Severity: cosmetic.} The thesis says that the eigenvalues (I.63) ``always have strictly
+positive real part''. Their real part is strictly negative, which is what stability means and what
+Theorem~\ref{thm:zv:dampedStability} proves. \textbf{Fix:} replace ``positive'' by ``negative''.
+\end{remark}
+
+\section{The circuit with a spike and slab prior (Appendix I.5)}
+
+\begin{theorem}[Soft thresholding gives a spike and slab law; (I.89)--(I.92)]
+\label{thm:zv:spikeAndSlab}
+\lean{map_abs_laplaceMeasure, map_max_sub_expMeasure, map_max_abs_sub_laplaceMeasure,
+  map_pi_withDensity_max_abs_sub}
+\leanok
+Let $U$ have the Laplace density $\tfrac{\lambda}{2}e^{-\lambda|u|}$, let $0<\varpi\le1$,
+$u_0=-\log\varpi/\lambda$ and $c=(|U|-u_0)_+$. Then
+$c\sim(1-\varpi)\delta_0+\varpi\operatorname{Exp}(\lambda)$. For independent coordinates and any
+likelihood $L$, the law with density proportional to $L(c(u))e^{-\lambda\|u\|_1}$ is mapped by
+$c$ to the posterior proportional to $L(c)$ times the spike and slab prior.
+\end{theorem}
+\begin{proof}
+\leanok
+$|U|$ is exponential of rate $\lambda$. It falls below $u_0$ with probability $1-\varpi$, and by
+memorylessness its excess over $u_0$ is again exponential. The posterior statement is the change
+of variables for a density that depends on $u$ through $c(u)$.
+\end{proof}
+
+This is the exact statement behind the thesis's appeal to Fang et al.: a sampler whose stationary
+density in $u$ is $\propto L(c(u))e^{-\lambda\|u\|_1}$ samples the spike and slab posterior in $c$.
+The convergence of the Langevin dynamics to that density is not formalized.
+
+\begin{theorem}[Drift of the sampler in $u$]
+\label{thm:zv:spikeDrift}
+\lean{hasDerivAt_comp_max_abs_sub_sub_mul_abs}
+\leanok
+For $u\ne0$ and $|u|\ne u_0$,
+\[\frac{d}{du}\Big(\ell\big((|u|-u_0)_+\big)-\lambda|u|\Big)
+  =\ell'(c)\,\Theta(|u|-u_0)\operatorname{sign}(u)-\lambda\operatorname{sign}(u).\]
+\end{theorem}
+\begin{proof}
+\leanok
+Chain rule on $|u|>u_0$; on $|u|<u_0$ the first term is constant.
+\end{proof}
+
+\begin{remark}[(I.93)--(I.100) miss a factor $\operatorname{sign}(u)$: serious for this extension]
+\label{rem:zv:errorSpikeDrift}
+\textbf{Severity: serious, confined to Appendix I.5.} The drift (I.93) multiplies the likelihood
+gradient by $\Theta(|u|-u_0)$ only. By Theorem~\ref{thm:zv:spikeDrift} the gradient of the log
+density also carries $\operatorname{sign}(u)$. Without it the likelihood pushes a negative $u_i$
+towards zero exactly when more of odour $i$ is needed, and the stationary law is not the claimed
+posterior. \textbf{Fix:} multiply the likelihood term in (I.93), (I.94), (I.96) and (I.100), and
+the weight (I.98), by $\operatorname{sign}(u)$. The main results of the chapter do not use this
+appendix.
+\end{remark}
+
+\begin{remark}[Missing normalisations in (I.4) and (I.89): cosmetic]
+\label{rem:zv:errorNormalisation}
+\textbf{Severity: cosmetic.} The density (I.4) lacks the factor $\lambda^{\alpha}$ for each
+coordinate, and the slab in (I.89) is $\varpi e^{-\lambda c}$ where the density is
+$\varpi\lambda e^{-\lambda c}$. Gradients of log densities are not affected.
+\end{remark}
+
 \section{Spiking networks that sample (Appendices H.2 and H.3.1)}
 
 The rates $r\in\mathbb R^{n_n}$ encode the estimate $z=\Gamma r$ of the signal $\theta$. Let

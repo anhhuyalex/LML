@@ -275,7 +275,11 @@ To do (no caller yet):
   entrywise covariance (Mathlib's `cov` is scalar).
 * H.2.5 (first spike as `ρ ↑ 1`) is `EquicorrelationLimit.lean`; the later time steps are
   heuristic in the thesis. Kept: `Ψ` with unit variance and a `ρ` independent `Γ`.
-* I.4-I.5: modelling variants of the circuit.
+* I.4: a modelling variant (Gaussian noise); gradient ascent of a quadratic, nothing to prove.
+* I.5: done (`ForMathlib/Probability/Distributions/SpikeAndSlab.lean`): soft thresholding a Laplace
+  variable gives the spike and slab prior, the same for posteriors, and the drift in `u`. (I.93)
+  misses `sign u` (blueprint `rem:zv:errorSpikeDrift`). Not done: convergence of the Langevin
+  dynamics to its stationary density. Kept: a common rate and weight for all coordinates.
 * J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
   (J.97) is the existing `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`.
 
