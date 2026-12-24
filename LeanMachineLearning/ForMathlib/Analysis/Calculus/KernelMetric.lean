@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import TauCeti.Analysis.Calculus.FDeriv.Smul
+public import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
 # Metrics induced by kernels
@@ -113,21 +114,13 @@ private lemma fderiv_fderiv_comp_const_add {G : Type*} [NormedAddCommGroup G] [N
     (L : E →L[ℝ] G) (x u v : E) :
     fderiv ℝ (fun x => fderiv ℝ (fun y => F (a + L y)) x v) x u
       = fderiv ℝ (fderiv ℝ F) (a + L x) (L u) (L v) := by
-  have h1 : ∀ x : E, fderiv ℝ (fun y => F (a + L y)) x v = fderiv ℝ F (a + L x) (L v) :=
-    fun x => by
-      have h : HasFDerivAt (fun y => F (a + L y)) ((fderiv ℝ F (a + L x)).comp L) x :=
-        (hF.differentiable two_ne_zero _).hasFDerivAt.comp x (L.hasFDerivAt.const_add a)
-      rw [h.fderiv]
-      rfl
-  have h2 : HasFDerivAt (fun x => fderiv ℝ F (a + L x))
-      ((fderiv ℝ (fderiv ℝ F) (a + L x)).comp L) x :=
-    ((hF.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero _).hasFDerivAt.comp x
-      (L.hasFDerivAt.const_add a)
-  have h3 : HasFDerivAt (fun x => fderiv ℝ F (a + L x) (L v))
-      (((fderiv ℝ (fderiv ℝ F) (a + L x)).comp L).flip (L v)) x := by
-    simpa using h2.clm_apply (hasFDerivAt_const (L v) x)
-  rw [funext h1, h3.fderiv]
-  rfl
+  have hg : ContDiff ℝ 2 (F ∘ fun y => a + L y) := hF.comp (contDiff_const.add L.contDiff)
+  have hφ : fderiv ℝ (fun y => a + L y) = fun _ => L :=
+    funext fun y => (L.hasFDerivAt.const_add a).fderiv
+  change fderiv ℝ (fun x => fderiv ℝ (F ∘ fun y => a + L y) x v) x u = _
+  rw [fderiv_clm_apply ((hg.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero x)
+    (differentiableAt_const v), TauCeti.fderiv_fderiv_comp hF.contDiffAt (by fun_prop), hφ]
+  simp
 
 /-- **Burges' formula** (J.93): for a symmetric `C²` kernel the metric
 `½ ∂²[k(x, x)] - ∂²ᵧ k(x, y)` at `y = x` is the mixed derivative `∂ₓ∂ᵧ k`. -/

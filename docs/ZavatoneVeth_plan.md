@@ -262,6 +262,20 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 
 ## Duplicates and generalizations (to do)
 
+Second pass, over the kernel metric, Stein and monomial curvature files.
+
+* Done: the second derivative along an affine map in `KernelMetric` is now
+  `TauCeti.fderiv_fderiv_comp`.
+* To do: a product rule for the mixed derivative of `K₁ x y * K₂ x y`. It would contain
+  `fderiv_fderiv_conformal_kernel` and the factor `1 + ⟪x, y⟫` of the tangent kernel, and it is the
+  step of the deep tangent kernel recursion. No second caller yet.
+* To do: `integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt` and the Gaussian
+  tangent kernel metric assume bounded derivatives; polynomial growth would cover monomial
+  activations. Tau Ceti's integration by parts only needs integrability.
+* Kept: `norm_toLp_two_le` (Mathlib gives the norm as a square root, not this bound);
+  `integral_add_const_mul_sum_four` (private bookkeeping); the Gram kernel theorem and the neuron
+  theorem of `FeatureKernelDeriv` (the latter needs one derivative of `φ`, the tangent kernel two).
+
 Pass over the Appendix J files.
 
 * Done: the kernel differentiation theorem is stated for arbitrary square integrable features on a
