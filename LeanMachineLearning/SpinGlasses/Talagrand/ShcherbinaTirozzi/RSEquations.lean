@@ -34,11 +34,9 @@ Statements of Talagrand, *Spin Glasses*, Vol. I, Section 3.2, at the choice (3.6
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal
+open scoped NNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- **The choice (3.69) of the parameters** satisfies `0 ≤ r ≤ α D²` and `r̄ ≤ r`, for every
 `q` and every smoothing scale `c` (the book takes `c = √(ρ - q)`). -/

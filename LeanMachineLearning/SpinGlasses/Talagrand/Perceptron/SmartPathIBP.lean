@@ -5,12 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
 
 /-!
 # Gaussian integration by parts on the smart path
@@ -18,8 +15,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBou
 Talagrand Section 2.2, Proposition 2.2.3. This module contains the algebra and the integration by
 parts of the pieces of the derivative (2.28). Proved: the last-field term `E'_Y`
 (`integral_replicaDiff_smartPathEnergyDerivY`, Stein in `y ∼ 𝒩(0, v)`, giving `-v` times the
-pair average of the last-spin kernel). Not proved yet: the auxiliary-spin term `E'_ξ`, the
-quenched-coupling term `E'_a`, and their assembly over the constraints.
+pair average of the last-spin kernel) and the auxiliary-spin term `E'_ξ`
+(`replicaDiff_smartPathFieldEnergyDerivXi`, Stein in `ξ_k` inside the Gibbs measure). The
+quenched-coupling term `E'_a` and the assembly over the constraints are in
+`SmartPathAssembly.lean`.
 
 * `smartPath_sqrt_scaling_prefactor_eq`, `smartPath_auxiliary_prefactor_eq_neg`: the prefactors
   that cancel the `√s` and `√(1 - s)` denominators of the energy derivative (2.27);
@@ -28,7 +27,12 @@ quenched-coupling term `E'_a`, and their assembly over the constraints.
 * `hasDerivAt_replicaDiff_lastSpin_lastField`, `integral_replicaDiff_smartPathEnergyDerivY`: the
   derivative in the last field of the last-spin replica difference and its Gaussian integration
   by parts, from the model-free `replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage`
-  (`ForMathlib/Probability/Gibbs/ReplicaPairBridge.lean`).
+  (`ForMathlib/Probability/Gibbs/ReplicaPairBridge.lean`);
+* `isStdGaussianCoord_smartPathBase_auxiliary`: `ξ_k` is a standard Gaussian coordinate of the base
+  measure, which is the input of the general integration by parts
+  `ProbabilityTheory.IsStdGaussianCoord.replicaDiff_tilted_mul_update`
+  (`ForMathlib/Probability/Gibbs/ReplicaDiffStein.lean`);
+* `lastSpin_mul_lastField_le`: the last-field energy `ε √(1 - t) y` is bounded above.
 
 The objects of the path (`smartPathEnergy`, `smartPathBase`, ...) are in `SmartPathModel.lean`.
 -/
@@ -181,128 +185,6 @@ theorem integral_replicaDiff_smartPathEnergyDerivY {N M : ℕ}
   rw [hmul, hStein, integral_const_mul]
   field_simp
 
-/-- **The `E'_a` term of Proposition 2.2.3, derivative in one coupling.** The replica difference
-of `ε ∂_kV(S)` has derivative, in the `k`-th quenched coupling `a_k`, equal to
-`√(t/(N+1)) (replicaDiff (∂_k∂_kV + (∂_kV)^2)(S) + 2 · replicaPairAverage of the kernel)`: the
-moving observable contributes `∂_k∂_kV`, the moving measure contributes the diagonal `(∂_kV)^2` and
-the pair term. Only `V ≤ B`, `|∂_kV| ≤ D`, `|∂_k∂_kV| ≤ D₂` are used; the perceptron is
-`∂_kV(S) = u'(S_k)`. -/
-theorem hasDerivAt_replicaDiff_update {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
-    {R : Type*} [Fintype R] [LinearOrder R]
-    {t : ℝ} {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
-    {B D D₂ : ℝ} (hV : SmartPathFieldPotential V V' V'' B D D₂)
-    (ω : SmartPathDisorder N M) (k : Fin M)
-    (F : (R → SmartPathState N M) → ℝ) (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
-    (z : ℝ) :
-    HasDerivAt (fun r => replicaDiff
-        (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-        (fun x => ((x.1.2 : ℤ) : ℝ) *
-          V' k (smartPathField t (smartPathDisorderUpdate ω k r) x)))
-      (Real.sqrt (t / (N + 1)) *
-        replicaDiff (μ.tilted
-          (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k z))) F
-          (fun x => V'' k (smartPathField t (smartPathDisorderUpdate ω k z) x) +
-            V' k (smartPathField t (smartPathDisorderUpdate ω k z) x) ^ 2) +
-        2 * Real.sqrt (t / (N + 1)) * replicaPairAverage
-          (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k z))) F
-          (smartPathFieldKernel V' t (smartPathDisorderUpdate ω k z) k)) z := by
-  have hum : Measurable V := hV.measurable
-  have hdu : Measurable (V' k) := hV.measurable_partial k
-  have hddu : Measurable (V'' k) := hV.measurable_partial₂ k
-  have hκ0 : 0 ≤ Real.sqrt (t / (N + 1)) := Real.sqrt_nonneg _
-  have hν (r : ℝ) : IsProbabilityMeasure
-      (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy hum
-      hV.le _ t
-  have hε : Measurable fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ) := by fun_prop
-  have hfm (r : ℝ) : Measurable fun x : SmartPathState N M =>
-      smartPathField t (smartPathDisorderUpdate ω k r) x :=
-    measurable_smartPathField_vec_slice t _
-  have hXm (r : ℝ) : Measurable fun x : SmartPathState N M =>
-      ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k r) x) :=
-    hε.mul (hdu.comp (hfm r))
-  have hXb (r : ℝ) (x : SmartPathState N M) :
-      |((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k r) x)| ≤ D := by
-    rw [abs_mul, abs_unit_intCast, one_mul]
-    exact hV.abs_partial_le _ _
-  have hX'b (r : ℝ) (x : SmartPathState N M) :
-      |Real.sqrt (t / (N + 1)) *
-        V'' k (smartPathField t (smartPathDisorderUpdate ω k r) x)| ≤
-        Real.sqrt (t / (N + 1)) * D₂ := by
-    rw [abs_mul, abs_of_nonneg hκ0]
-    exact mul_le_mul_of_nonneg_left (hV.abs_partial₂_le _ _) hκ0
-  have hE'b (r : ℝ) (x : SmartPathState N M) :
-      |Real.sqrt (t / (N + 1)) *
-        (((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k r) x))| ≤
-        Real.sqrt (t / (N + 1)) * D := by
-    rw [abs_mul, abs_of_nonneg hκ0]
-    exact mul_le_mul_of_nonneg_left (hXb r x) hκ0
-  have hmov := hasDerivAt_replicaDiff_tilted_moving_replicaDiff
-    (μ := μ) (R := R)
-    (E := fun r => smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))
-    (E' := fun r x => Real.sqrt (t / (N + 1)) *
-      (((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k r) x)))
-    (t := z) (s := Set.univ) Filter.univ_mem
-    (fun r _ => measurable_smartPathFieldEnergy_slice hum t _)
-    ((hXm z).const_mul _)
-    (B := B + Real.sqrt (1 - t) * |ω.2|)
-    (fun r _ x => smartPathFieldEnergy_le hV.le t _ x)
-    (b := fun _ => Real.sqrt (t / (N + 1)) * D) (integrable_const _)
-    (fun r _ x => hE'b r x)
-    (fun x r _ => hasDerivAt_smartPathFieldEnergy_update hV.hasDerivAt_comp_update t ω k x r)
-    hF hFb
-    (h := fun r x => ((x.1.2 : ℤ) : ℝ) *
-      V' k (smartPathField t (smartPathDisorderUpdate ω k r) x))
-    (h' := fun r x => Real.sqrt (t / (N + 1)) *
-      V'' k (smartPathField t (smartPathDisorderUpdate ω k r) x))
-    (fun r _ => hXm r) ((hddu.comp (hfm z)).const_mul _)
-    (H := D) (H' := Real.sqrt (t / (N + 1)) * D₂) (fun r _ x => hXb r x) (fun r _ x => hX'b r x)
-    (fun x r _ => hasDerivAt_lastSpin_mul_partial_update
-      (fun S r => hV.hasDerivAt_partial_comp_update S k r) t ω x r)
-    (integrable_of_measurable_bound ((hXm z).const_mul _) (hE'b z))
-  have := hν z
-  have hbr := replicaDiffWith_replicaDiff_eq
-    (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k z))) F hF hFb
-    (fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ) *
-      V' k (smartPathField t (smartPathDisorderUpdate ω k z) x)) (hXm z) (hXb z)
-    (Real.sqrt (t / (N + 1)))
-  have h2 : ∀ x : SmartPathState N M, ((x.1.2 : ℤ) : ℝ) * ((x.1.2 : ℤ) : ℝ) = 1 := fun x => by
-    rw [← sq]; exact Int.units_cast_sq _
-  have hsq : (fun x : SmartPathState N M => (((x.1.2 : ℤ) : ℝ) *
-      V' k (smartPathField t (smartPathDisorderUpdate ω k z) x)) *
-      (((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k z) x))) =
-      fun x => V' k (smartPathField t (smartPathDisorderUpdate ω k z) x) ^ 2 := by
-    funext x
-    linear_combination (V' k (smartPathField t (smartPathDisorderUpdate ω k z) x) ^ 2) *
-      h2 x
-  have hker : (fun a b : SmartPathState N M => (((a.1.2 : ℤ) : ℝ) *
-      V' k (smartPathField t (smartPathDisorderUpdate ω k z) a)) *
-      (((b.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k z) b))) =
-      smartPathFieldKernel V' t (smartPathDisorderUpdate ω k z) k := by
-    funext a b
-    exact (smartPathFieldKernel_eq_mul _ _ _ _ a b).symm
-  rw [hsq, hker] at hbr
-  refine hmov.congr_deriv ?_
-  rw [hbr, replicaDiff_const_mul]
-  have hI1 : Integrable (fun x : SmartPathState N M =>
-      V'' k (smartPathField t (smartPathDisorderUpdate ω k z) x))
-      (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k z))) :=
-    integrable_of_measurable_bound (hddu.comp (hfm z)) (M := D₂) fun x => hV.abs_partial₂_le _ _
-  have hI2 : Integrable (fun x : SmartPathState N M =>
-      V' k (smartPathField t (smartPathDisorderUpdate ω k z) x) ^ 2)
-      (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k z))) :=
-    integrable_of_measurable_bound ((hdu.comp (hfm z)).pow_const 2) (M := D ^ 2) fun x => by
-      rw [abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hV.abs_partial_le _ _) 2
-  rw [show (fun x : SmartPathState N M =>
-      V'' k (smartPathField t (smartPathDisorderUpdate ω k z) x) +
-        V' k (smartPathField t (smartPathDisorderUpdate ω k z) x) ^ 2) =
-      fun x => V'' k (smartPathField t (smartPathDisorderUpdate ω k z) x) +
-        V' k (smartPathField t (smartPathDisorderUpdate ω k z) x) ^ 2 from rfl,
-    replicaDiff_add _ F hF.aestronglyMeasurable hFb hI1 hI2]
-  ring
-
 /-- The diagonal observable `∂_k∂_kV(S) + ∂_kV(S)^2` is bounded by `D₂ + D²`. -/
 theorem abs_partial₂_add_sq_le {N M : ℕ} {V : (Fin M → ℝ) → ℝ}
     {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
@@ -325,214 +207,34 @@ theorem abs_smartPathFieldKernel_le {N M : ℕ} {V' : Fin M → (Fin M → ℝ) 
     exact hD _ _
   exact mul_le_mul (h a) (h b) (abs_nonneg _) ((abs_nonneg _).trans (h a))
 
-/-- **Stein in one quenched coupling `a_k ∼ 𝒩(0, 1)`** (the other disorder fixed). With
-`h = ε ∂_kV(S)`, `∫ z, z · replicaDiff ν_z F h_z` equals
-`√(t/(N+1)) ∫ z, [replicaDiff ν_z F (∂_k∂_kV + (∂_kV)^2)(S) + 2 replicaPairAverage ν_z F U_k]`:
-the diagonal `(∂_kV)^2` and the pair term of the kernel `U_k`. -/
-theorem integral_mul_replicaDiff_update {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
-    {R : Type*} [Fintype R] [LinearOrder R]
-    {t : ℝ} {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
-    {B D D₂ : ℝ} (hV : SmartPathFieldPotential V V' V'' B D D₂)
-    (ω : SmartPathDisorder N M) (k : Fin M)
-    (F : (R → SmartPathState N M) → ℝ) (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) :
-    ∫ z, z * replicaDiff
-        (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k z))) F
-        (fun x => ((x.1.2 : ℤ) : ℝ) *
-          V' k (smartPathField t (smartPathDisorderUpdate ω k z) x)) ∂(gaussianReal 0 1) =
-      Real.sqrt (t / (N + 1)) * ∫ z,
-        (replicaDiff (μ.tilted
-            (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k z))) F
-          (fun x => V'' k (smartPathField t (smartPathDisorderUpdate ω k z) x) +
-            V' k (smartPathField t (smartPathDisorderUpdate ω k z) x) ^ 2) +
-        2 * replicaPairAverage
-          (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k z))) F
-          (smartPathFieldKernel V' t (smartPathDisorderUpdate ω k z) k))
-        ∂(gaussianReal 0 1) := by
-  have hum : Measurable V := hV.measurable
-  have hdu : Measurable (V' k) := hV.measurable_partial k
-  have hddu : Measurable (V'' k) := hV.measurable_partial₂ k
-  have hκ0 : 0 ≤ Real.sqrt (t / (N + 1)) := Real.sqrt_nonneg _
-  have hν (r : ℝ) : IsProbabilityMeasure
-      (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy hum
-      hV.le _ t
-  have hε : Measurable fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ) := by fun_prop
-  have hfm (r : ℝ) : Measurable fun x : SmartPathState N M =>
-      smartPathField t (smartPathDisorderUpdate ω k r) x :=
-    measurable_smartPathField_vec_slice t _
-  have hLm (r : ℝ) : Measurable fun x : SmartPathState N M =>
-      V'' k (smartPathField t (smartPathDisorderUpdate ω k r) x) +
-        V' k (smartPathField t (smartPathDisorderUpdate ω k r) x) ^ 2 :=
-    (hddu.comp (hfm r)).add ((hdu.comp (hfm r)).pow_const 2)
-  have hLb (r : ℝ) (x : SmartPathState N M) :=
-    abs_partial₂_add_sq_le hV t (smartPathDisorderUpdate ω k r) k x
-  -- the derivative of `G`, its bound, and Stein
-  have hderiv (r : ℝ) := hasDerivAt_replicaDiff_update (μ := μ) (t := t) hV ω k F hF hFb r
-  have hKb (r : ℝ) (a b : SmartPathState N M) :=
-    abs_smartPathFieldKernel_le hV.abs_partial_le t (smartPathDisorderUpdate ω k r) k a b
-  have hG'b (r : ℝ) : |Real.sqrt (t / (N + 1)) * replicaDiff (μ.tilted
-        (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-      (fun x => V'' k (smartPathField t (smartPathDisorderUpdate ω k r) x) +
-        V' k (smartPathField t (smartPathDisorderUpdate ω k r) x) ^ 2) +
-      2 * Real.sqrt (t / (N + 1)) * replicaPairAverage (μ.tilted
-        (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-        (smartPathFieldKernel V' t (smartPathDisorderUpdate ω k r) k)| ≤
-      Real.sqrt (t / (N + 1)) * (C * ((Fintype.card R : ℝ) * (D₂ + D ^ 2) +
-        (Fintype.card R : ℝ) * (D₂ + D ^ 2))) +
-      2 * Real.sqrt (t / (N + 1)) * (C * (2 * (Fintype.card R : ℝ) ^ 2 * (D * D))) := by
-    have := hν r
-    refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [abs_mul, abs_of_nonneg hκ0]
-      exact mul_le_mul_of_nonneg_left
-        (abs_replicaDiff_le _ F hF hFb _ (hLm r) (hLb r)) hκ0
-    · rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * Real.sqrt (t / (N + 1)))]
-      exact mul_le_mul_of_nonneg_left (abs_replicaPairAverage_le _ F hFb
-        (abs_replicaPairCombination_le (hKb r))) (by positivity)
-  have hStein := integral_id_smul_gaussianReal_eq_of_norm_deriv_le 1 hderiv hG'b
-  simp only [smul_eq_mul, NNReal.coe_one, one_mul] at hStein
-  rw [hStein, ← integral_const_mul]
-  exact integral_congr_ae (ae_of_all _ fun r => by ring)
+/-- The auxiliary variable `ξ_k` is a standard Gaussian coordinate of the base law. -/
+theorem isStdGaussianCoord_smartPathBase_auxiliary {N M : ℕ} {ρ : Measure (PerceptronSpin N)}
+    (k : Fin M) : IsStdGaussianCoord (smartBase[ρ, M]) (fun x => x.2 k)
+      fun x τ => (x.1, update x.2 k τ) :=
+  ((IsStdGaussianCoord.pi (μ := fun _ : Fin M => gaussianReal 0 1) (j := k)
+    isStdGaussianCoord_gaussianReal).prod_right (P := ρ) :)
 
-/-- **The `E'_ξ` term of Proposition 2.2.3, one replica and one constraint.** For a spin-only
-observable `f` of the replicas `some r` and any replica `i`, integrating the auxiliary coordinate
-`ξ_k` of replica `i` by parts in the base measure (the normalizer does not depend on `ξ`) gives
-`⟨f ξ_k ∂_kV(S(σ_i))⟩ = √((1-t)/(N+1)) ⟨f (∂_k∂_kV + (∂_kV)^2)(S(σ_i))⟩`. Only the coordinate
-`k` of the field vector moves with `ξ_k`, so only partial derivatives in that coordinate enter. -/
-theorem integral_pi_xi_mul_deriv {N M : ℕ}
-    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
-    {t : ℝ}
-    {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
-    (hV : SmartPathFieldPotential V V' V'' B D D₂) (ω : SmartPathDisorder N M) (k : Fin M)
-    (f : (R → PerceptronSpin N) → ℝ) (i : Option R) :
-    ∫ σ : Option R → SmartPathState N M, f (fun r => (σ (some r)).1) *
-        ((σ i).2 k * V' k (smartPathField t ω (σ i)))
-      ∂(Measure.pi fun _ => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) =
-      Real.sqrt ((1 - t) / (N + 1)) * ∫ σ : Option R → SmartPathState N M,
-        f (fun r => (σ (some r)).1) *
-          (V'' k (smartPathField t ω (σ i)) +
-            V' k (smartPathField t ω (σ i)) ^ 2)
-      ∂(Measure.pi fun _ => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) := by
-  classical
-  obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
-  have hf := measurable_of_finite f
-  rw [prod_spin_gaussian_tilted_eq ρ]
-  rw [integral_pi_tilted_eq_div, integral_pi_tilted_eq_div, ← mul_div_assoc]
-  congr 1
-  set Eσ : (Option R → SmartPathState N M) → ℝ := fun σ => ∑ j, smartPathFieldEnergy V t ω (σ j)
-    with hEσ
-  let Φ : (Option R → SmartPathState N M) → ℝ := fun σ =>
-    f (fun r => (σ (some r)).1) * V' k (smartPathField t ω (σ i)) * Real.exp (Eσ σ)
-  let Φ' : (Option R → SmartPathState N M) → ℝ := fun σ =>
-    f (fun r => (σ (some r)).1) * (Real.sqrt ((1 - t) / (N + 1)) *
-      (V'' k (smartPathField t ω (σ i)) +
-        V' k (smartPathField t ω (σ i)) ^ 2)) * Real.exp (Eσ σ)
-  have hEsum : ∀ (σ : Option R → SmartPathState N M) (y : SmartPathState N M),
-      Eσ (update σ i y) = smartPathFieldEnergy V t ω y +
-        ∑ j ∈ Finset.univ.erase i, smartPathFieldEnergy V t ω (σ j) :=
-    Finset.sum_apply_update (Finset.mem_univ i) fun _ => smartPathFieldEnergy V t ω
-  have hΦ : ∀ σ (s : PerceptronSpin N) (ξ : Fin M → ℝ),
-      HasDerivAt (fun τ => Φ (update σ i (s, update ξ k τ)))
-        (Φ' (update σ i (s, ξ))) (ξ k) := by
-    intro σ s ξ
-    have hspin : ∀ τ : ℝ, (fun r => ((update σ i (s, update ξ k τ)) (some r)).1) =
-        (fun r => ((update σ i (s, ξ)) (some r)).1) := fun τ => funext fun r => by
-      by_cases h : some r = i
-      · subst h; simp
-      · simp [update_of_ne h]
-    obtain ⟨A, hA⟩ : ∃ A : ℝ, A = (f fun r => ((update σ i (s, ξ)) (some r)).1) *
-        Real.exp (((s.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 +
-          ∑ j ∈ Finset.univ.erase i, smartPathFieldEnergy V t ω (σ j)) := ⟨_, rfl⟩
-    set S₀ := smartPathField t ω (s, ξ) with hS₀
-    set a := smartPathField t ω (s, update ξ k 0) k with ha
-    set c := Real.sqrt ((1 - t) / (N + 1)) with hc
-    have hform : ∀ τ : ℝ, Φ (update σ i (s, update ξ k τ)) =
-        A * (V' k (update S₀ k (a + c * τ)) * Real.exp (V (update S₀ k (a + c * τ)))) := by
-      intro τ
-      simp only [Φ]
-      rw [hspin τ, hEsum, update_self, smartPathFieldEnergy_eq,
-        smartPathField_xi_eq t ω k s ξ τ, hA]
-      simp only [Real.exp_add]
-      ring
-    have hP : update S₀ k (a + c * ξ k) = S₀ := by
-      rw [hS₀, ha, hc, ← smartPathField_xi_eq, Function.update_eq_self]
-    simp only [hform]
-    have h1 := hasDerivAt_comp_update_const_add_mul
-      (fun S r => hV.hasDerivAt_partial_comp_update S k r) S₀ a c (ξ k)
-    have h2 := hasDerivAt_comp_update_const_add_mul
-      (fun S r => hV.hasDerivAt_comp_update S k r) S₀ a c (ξ k)
-    refine ((h1.mul h2.exp).const_mul A).congr_deriv ?_
-    rw [hP]
-    simp only [Φ', hEsum, update_self, smartPathFieldEnergy_eq, hA, ← hS₀, Real.exp_add]
-    ring
-  have hum : Measurable V := hV.measurable
-  have hdu : Measurable (V' k) := hV.measurable_partial k
-  have hddu : Measurable (V'' k) := hV.measurable_partial₂ k
-  have hfld : Measurable fun x : SmartPathState N M => smartPathField t ω x :=
-    measurable_smartPathField_vec_slice t ω
-  have hfS : Measurable fun σ : Option R → SmartPathState N M =>
-      f (fun r => (σ (some r)).1) :=
-    hf.comp (measurable_pi_iff.2 fun r => measurable_fst.comp (measurable_pi_apply (some r)))
-  have hfldσ : Measurable fun σ : Option R → SmartPathState N M =>
-      smartPathField t ω (σ i) := hfld.comp (measurable_pi_apply i)
-  have hEm : Measurable Eσ :=
-    Finset.measurable_sum _ fun j _ =>
-      (measurable_smartPathFieldEnergy_slice hum t ω).comp (measurable_pi_apply j)
-  have hEb (σ : Option R → SmartPathState N M) :
-      Eσ σ ≤ (Fintype.card (Option R) : ℝ) * (B + Real.sqrt (1 - t) * |ω.2|) :=
-    calc Eσ σ ≤ ∑ _j : Option R, (B + Real.sqrt (1 - t) * |ω.2|) :=
-          Finset.sum_le_sum fun j _ =>
-            smartPathFieldEnergy_le hV.le t ω (σ j)
-      _ = _ := by simp; ring
-  have hC0 : 0 ≤ C := (abs_nonneg _).trans (hfb fun _ => (fun _ => 1, 1))
-  have hΦm : Measurable Φ := (hfS.mul (hdu.comp hfldσ)).mul hEm.exp
-  have hΦ'm : Measurable Φ' :=
-    (hfS.mul (((hddu.comp hfldσ).add ((hdu.comp hfldσ).pow_const 2)).const_mul _)).mul hEm.exp
-  have hΦb : ∃ K, ∀ σ, |Φ σ| ≤ K :=
-    ⟨C * D * Real.exp ((Fintype.card (Option R) : ℝ) * (B + Real.sqrt (1 - t) * |ω.2|)),
-      fun σ => abs_mul_exp_le (by
-        exact abs_mul_le_mul_of_abs_le (hfb _) (hV.abs_partial_le _ _)) (hEb σ)⟩
-  have hΦ'b : ∃ K, ∀ σ, |Φ' σ| ≤ K :=
-    ⟨C * (Real.sqrt ((1 - t) / (N + 1)) * (D₂ + D ^ 2)) *
-      Real.exp ((Fintype.card (Option R) : ℝ) * (B + Real.sqrt (1 - t) * |ω.2|)),
-      fun σ => abs_mul_exp_le (by
-        have hc0 : 0 ≤ Real.sqrt ((1 - t) / (N + 1)) := Real.sqrt_nonneg _
-        rw [abs_mul, abs_mul, abs_of_nonneg hc0]
-        exact mul_le_mul (hfb _) (mul_le_mul_of_nonneg_left (abs_partial₂_add_sq_le hV t ω k (σ i))
-          hc0) (by positivity) hC0) (hEb σ)⟩
-  obtain ⟨K₁, hK₁⟩ := hΦb
-  obtain ⟨K₂, hK₂⟩ := hΦ'b
-  have h1 : Integrable (fun σ : Option R → SmartPathState N M => (σ i).2 k * Φ σ)
-      (Measure.pi fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M]) := by
-    have hξ : Integrable (fun y : SmartPathState N M => y.2 k)
-        (smartBase[(ρ Set.univ)⁻¹ • ρ, M]) :=
-      (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-        (f := fun x : ℝ => x) (IsGaussian.integrable_id)).comp_snd _
-    have := (integrable_comp_eval (μ := fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M])
-      (i := i) hξ).bdd_mul
-      hΦm.aestronglyMeasurable (ae_of_all _ hK₁)
-    simpa only [mul_comm] using this
-  have h2 : Integrable Φ' (Measure.pi fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M]) :=
-    integrable_of_measurable_bound hΦ'm hK₂
-  have hstein := integral_apply_snd_mul_pi_prod_stdGaussian_eq (J := Option R)
-    ((ρ Set.univ)⁻¹ • ρ) i k (Φ := Φ) (Φ' := Φ') hΦ h1 h2
-  have hL : (∫ σ : Option R → SmartPathState N M, f (fun r => (σ (some r)).1) *
-        ((σ i).2 k * V' k (smartPathField t ω (σ i))) *
-        Real.exp (∑ j, smartPathFieldEnergy V t ω (σ j))
-      ∂(Measure.pi fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M])) =
-      ∫ σ : Option R → SmartPathState N M, (σ i).2 k * Φ σ
-        ∂(Measure.pi fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M]) :=
-    integral_congr_ae (ae_of_all _ fun σ => by simp only [Φ]; ring)
-  rw [hL, hstein, ← integral_const_mul]
-  exact integral_congr_ae (ae_of_all _ fun σ => by simp only [Φ']; ring)
+/-- The auxiliary variable `ξ_k` is integrable under the base law. -/
+theorem integrable_auxiliary_smartPathBase {N M : ℕ} {ρ : Measure (PerceptronSpin N)}
+    [IsFiniteMeasure ρ] (k : Fin M) :
+    Integrable (fun x : SmartPathState N M => x.2 k) (smartBase[ρ, M]) :=
+  (integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
+    IsGaussian.integrable_id).comp_snd ρ
+
+/-- The energy of the last spin in its random field is bounded. -/
+theorem lastSpin_mul_lastField_le {N M : ℕ} (t : ℝ) (ω : SmartPathDisorder N M)
+    (x : SmartPathState N M) :
+    ((x.1.2 : ℤ) : ℝ) * √(1 - t) * ω.2 ≤ |√(1 - t) * ω.2| := by
+  rw [mul_assoc]
+  exact (le_abs_self _).trans (by rw [abs_mul, abs_unit_intCast, one_mul])
 
 /-- **The `E'_ξ` term of Proposition 2.2.3.** For a spin-only observable, the replica difference of
 the auxiliary-spin part `E'_ξ` of the energy derivative is `-1/(2(N+1))` times the sum over the
 constraints of the replica difference of `∂_k∂_kV + (∂_kV)^2` at the field: it is the exact
 opposite of the diagonal contribution of the quenched-coupling term
-(`integral_mul_replicaDiff_update`). -/
+(`integral_coupling_mul_replicaDiff`). -/
 theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ}
-    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] {R : Type*} [Fintype R]
     {t : ℝ}
     (ht : t < 1) {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
     {B D D₂ : ℝ} (hV : SmartPathFieldPotential V V' V'' B D D₂)
@@ -547,47 +249,41 @@ theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ}
           V' k (smartPathField t ω x) ^ 2) := by
   classical
   obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
-  have hf := measurable_of_finite f
-  have hum : Measurable V := hV.measurable
-  have hFm : Measurable fun σ : R → SmartPathState N M => f (fun r => (σ r).1) :=
+  have hF : Measurable fun σ : R → SmartPathState N M => f (fun r => (σ r).1) :=
     measurable_spin_only f
-  have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hfb _
-  -- integrability of `ξ_k ∂_kV(S)` under the Gibbs measure
+  have hstep (k : Fin M) := (isStdGaussianCoord_smartPathBase_auxiliary (N := N) (ρ := ρ) k)
+    |>.replicaDiff_tilted_mul_update (integrable_auxiliary_smartPathBase k) (fun x => by simp)
+      (hV.hasDerivAt_comp_update · k) (hV.hasDerivAt_partial_comp_update · k) hV.measurable
+      (hV.measurable_partial k) (hV.measurable_partial₂ k) hV.le (hV.abs_partial_le k)
+      (hV.abs_partial₂_le k) (e := fun x => ((x.1.2 : ℤ) : ℝ) * √(1 - t) * ω.2)
+      (Y := smartPathField t ω) (X := fun _ => 1) (by fun_prop)
+      (measurable_smartPathField_vec_slice t ω) (B' := |√(1 - t) * ω.2|)
+      (lastSpin_mul_lastField_le t ω)
+      (fun _ _ => rfl) (b := fun _ => √((1 - t) / (N + 1))) measurable_const measurable_const
+      (fun _ => le_rfl) (fun _ => le_rfl) (fun _ _ => rfl)
+      (fun x => ⟨_, fun τ => by rw [smartPathField_xi_eq]⟩) hF (fun _ => hfb _)
+      (fun σ r τ => congrArg f (funext fun r' => by
+        rcases eq_or_ne r' r with rfl | hr <;> simp [*]))
+  have hpre := smartPath_auxiliary_prefactor_eq_neg (N := N) ht
+  push_cast at hpre
+  have hE : smartPathFieldEnergy V t ω =
+      fun x => ((x.1.2 : ℤ) : ℝ) * √(1 - t) * ω.2 + V (smartPathField t ω x) := rfl
+  simp only [one_mul, replicaDiff_const_mul, ← hE] at hstep
   have hint (k : Fin M) : Integrable (fun x : SmartPathState N M =>
       x.2 k * V' k (smartPathField t ω x))
-      ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) := by
-    have hξ : Integrable (fun y : SmartPathState N M => y.2 k) smartBase[ρ, M] :=
-      (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-        (f := fun x : ℝ => x) (IsGaussian.integrable_id)).comp_snd _
-    refine integrable_tilted_of_abs_le_envelope
-      (measurable_smartPathFieldEnergy_slice hum t ω).aemeasurable
-      (((measurable_pi_apply k).comp measurable_snd).mul ((hV.measurable_partial k).comp
-        (measurable_smartPathField_vec_slice t ω))).aestronglyMeasurable
-      (hξ.norm.const_mul D) (A := B + Real.sqrt (1 - t) * |ω.2|)
-      (ae_of_all _ fun x => smartPathFieldEnergy_le
-        hV.le t ω x) (ae_of_all _ fun x => ?_)
-    rw [abs_mul, mul_comm]
-    exact mul_le_mul (by simpa [Real.norm_eq_abs] using hV.abs_partial_le _ _ |>.trans le_rfl)
-      le_rfl (abs_nonneg _) (hV.D_nonneg k)
-  have hxi := smartPathFieldEnergyDerivXi_eq_sum V' t ω
-  have hstep (k : Fin M) : replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
-      (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
-      (fun x => x.2 k * V' k (smartPathField t ω x)) =
-      Real.sqrt ((1 - t) / (N + 1)) * replicaDiff
-        ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
-        (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
-        (fun x => V'' k (smartPathField t ω x) +
-          V' k (smartPathField t ω x) ^ 2) := by
-    rw [replicaDiff_eq, replicaDiff_eq]
-    simp only [integral_pi_xi_mul_deriv hV ω k f]
-    simp only [Finset.mul_sum, ← mul_assoc, mul_sub]
-    ring
-  rw [hxi, replicaDiff_finset_sum _ _ hFm.aestronglyMeasurable hFb Finset.univ _
-    (fun k _ => (hint k).const_mul _)]
-  simp only [replicaDiff_const_mul, hstep, Finset.mul_sum]
+      ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) :=
+    (integrable_tilted_of_ae_le
+      (measurable_smartPathFieldEnergy_slice hV.measurable t ω).aemeasurable
+      (ae_of_all _ (smartPathFieldEnergy_le hV.le t ω))
+      (integrable_auxiliary_smartPathBase k)).mul_bdd
+      ((hV.measurable_partial k).comp
+        (measurable_smartPathField_vec_slice t ω)).aestronglyMeasurable
+      (ae_of_all _ fun x => hV.abs_partial_le k _)
+  rw [smartPathFieldEnergyDerivXi_eq_sum V' t ω, replicaDiff_finset_sum _ _ hF.aestronglyMeasurable
+    (fun _ => hfb _) Finset.univ _ (fun k _ => (hint k).const_mul _)]
+  simp only [replicaDiff_const_mul, hstep, Finset.mul_sum, sq]
   refine Finset.sum_congr rfl fun k _ => ?_
-  have := smartPath_auxiliary_prefactor_eq_neg (N := N) ht
-  push_cast at this ⊢
-  rw [← mul_assoc, this]
+  push_cast
+  rw [← mul_assoc, hpre]
 
 end SpinGlasses

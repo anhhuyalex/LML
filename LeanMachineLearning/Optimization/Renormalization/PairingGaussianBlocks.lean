@@ -36,118 +36,55 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
       ∀ k, V a b k = 0 ∨ V a' b' k = 0)
     (s : ℝ) (hnorm : ∀ a b : L, a ≠ b → V a b ⬝ᵥ V a b = s)
     (P₀ P : Finpartition.Pairing (Finset.univ : Finset L)) :
-    ∫ z : D → ℝ, P₀.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-        P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
+    ∫ z : D → ℝ, P₀.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
+        P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) =
       ∏ B ∈ P₀.val.parts ∪ P.val.parts, if B ∈ P₀.val.parts ∧ B ∈ P.val.parts then s else 0 := by
   classical
-  let W : Finset (Finset L) := P₀.val.parts ∪ P.val.parts
-  let mult : Finset L → ℕ := fun B =>
-    (if B ∈ P₀.val.parts then 1 else 0) + (if B ∈ P.val.parts then 1 else 0)
-  let Cz : (D → ℝ) → L → L → ℝ := fun z a b => V a b ⬝ᵥ z
-  have hCsymm (z : D → ℝ) (a b : L) : Cz z a b = Cz z b a := by simp only [Cz, hVs a b]
-  have hblock (B : Finset L) (hB : B ∈ W) : ∃ a b, a ≠ b ∧ B = {a, b} := by
-    rcases Finset.mem_union.1 hB with h | h
-    · exact Finset.card_eq_two.1 (P₀.property B h)
-    · exact Finset.card_eq_two.1 (P.property B h)
-  let Y : Finset L → (D → ℝ) → ℝ := fun B z => pairWeight (Cz z) B ^ mult B
-  -- product over a sub-collection of the blocks of `W`
-  have hsub (A : Finset (Finset L)) (hA : A ⊆ W) (f : Finset L → ℝ) :
-      ∏ B ∈ W, f B ^ (if B ∈ A then 1 else 0) = ∏ B ∈ A, f B := by
-    have h1 : ∏ B ∈ W, f B ^ (if B ∈ A then 1 else 0) = ∏ B ∈ W, if B ∈ A then f B else 1 :=
-      Finset.prod_congr rfl fun B _ => by split_ifs <;> simp
-    rw [h1, ← Finset.prod_filter]
-    congr 1
-    ext B
-    simp only [Finset.mem_filter]
-    exact ⟨fun h => h.2, fun h => ⟨hA h, h⟩⟩
-  have hint (z : D → ℝ) :
-      P₀.blockProduct (pairWeight (Cz z)) * P.blockProduct (pairWeight (Cz z)) =
-        ∏ B ∈ W, Y B z := by
-    have h1 : ∏ B ∈ W, Y B z =
-        (∏ B ∈ W, pairWeight (Cz z) B ^ (if B ∈ P₀.val.parts then 1 else 0)) *
-        ∏ B ∈ W, pairWeight (Cz z) B ^ (if B ∈ P.val.parts then 1 else 0) := by
-      rw [← Finset.prod_mul_distrib]
-      exact Finset.prod_congr rfl fun B _ => by simp only [Y, mult, pow_add]
-    rw [h1, hsub P₀.val.parts Finset.subset_union_left, hsub P.val.parts Finset.subset_union_right]
+  let w (z : D → ℝ) : Finset L → ℝ := pairWeight fun a b => V a b ⬝ᵥ z
+  have hw (z : D → ℝ) {a b : L} (hab : a ≠ b) : w z {a, b} = V a b ⬝ᵥ z :=
+    pairWeight_pair (fun a b => V a b ⬝ᵥ z) (fun a b => by simp only [hVs a b]) hab
+  have hblock {B : Finset L} (hB : B ∈ P₀.val.parts ∪ P.val.parts) : ∃ a b, a ≠ b ∧ B = {a, b} :=
+    Finset.card_eq_two.1 ((Finset.mem_union.1 hB).elim (P₀.property B) (P.property B))
+  -- the factor of a block: its linear form, squared if the block belongs to both pairings
+  let Y (B : Finset L) (z : D → ℝ) : ℝ :=
+    w z B * if B ∈ P₀.val.parts ∩ P.val.parts then w z B else 1
+  have hint (z : D → ℝ) : P₀.val.blockProduct (w z) * P.val.blockProduct (w z) =
+      ∏ B ∈ P₀.val.parts ∪ P.val.parts, Y B z := by
+    rw [Finset.prod_mul_distrib, Finset.prod_ite_mem, Finset.inter_eq_right.2
+      (Finset.inter_subset_left.trans Finset.subset_union_left), Finset.prod_union_inter]
     rfl
-  have hYB (B : Finset L) (hB : B ∈ W) :
-      ∃ a b, a ≠ b ∧ B = {a, b} ∧ ∀ z, Y B z = (V a b ⬝ᵥ z) ^ mult B := by
-    obtain ⟨a, b, hab, rfl⟩ := hblock B hB
-    refine ⟨a, b, hab, rfl, fun z => ?_⟩
-    simp only [Y]
-    rw [pairWeight_pair (Cz z) (hCsymm z) hab]
-  have hmult0 (B : Finset L) (hB : B ∉ W) : mult B = 0 := by
-    have h1 : B ∉ P₀.val.parts := fun h => hB (Finset.mem_union_left _ h)
-    have h2 : B ∉ P.val.parts := fun h => hB (Finset.mem_union_right _ h)
-    simp [mult, h1, h2]
-  let S : Finset L → Finset D := fun B =>
-    if B ∈ W then Finset.univ.filter fun k => ∃ a b, a ≠ b ∧ B = {a, b} ∧ V a b k ≠ 0 else ∅
-  have hS : ∀ v w, v ≠ w → Disjoint (S v) (S w) := by
-    intro v w hvw
-    by_cases hv : v ∈ W
-    · by_cases hw : w ∈ W
-      · simp only [S, hv, hw, ite_true]
-        rw [Finset.disjoint_left]
-        intro k hk1 hk2
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk1 hk2
-        obtain ⟨a, b, hab, rfl, hk1⟩ := hk1
-        obtain ⟨a', b', hab', rfl, hk2⟩ := hk2
-        rcases hdisj a b a' b' hab hab' hvw k with h | h
-        · exact hk1 h
-        · exact hk2 h
-      · simp [S, hw]
-    · simp [S, hv]
-  have hYm : ∀ B, Measurable (Y B) := by
-    intro B
-    by_cases hB : B ∈ W
-    · obtain ⟨a, b, hab, hBe, hform⟩ := hYB B hB
-      have : Y B = fun z => (V a b ⬝ᵥ z) ^ mult B := funext hform
-      rw [this]
-      exact (Finset.measurable_sum _ fun i _ =>
-        measurable_const.mul (measurable_pi_apply i)).pow_const _
-    · have : Y B = fun _ => 1 := funext fun z => by simp [Y, hmult0 B hB]
-      rw [this]
-      exact measurable_const
-  have hY : ∀ B (z z' : D → ℝ), (∀ d ∈ S B, z d = z' d) → Y B z = Y B z' := by
-    intro B z z' hzz
-    by_cases hB : B ∈ W
-    · obtain ⟨a, b, hab, hBe, hform⟩ := hYB B hB
-      rw [hform, hform]
-      congr 1
-      refine Finset.sum_congr rfl fun k _ => ?_
+  have hYm (a b : L) (hab : a ≠ b) : Measurable (Y {a, b}) := by
+    simp only [Y, hw _ hab]
+    have hV : Measurable fun z : D → ℝ => V a b ⬝ᵥ z :=
+      Finset.measurable_sum _ fun i _ => measurable_const.mul (measurable_pi_apply i)
+    split_ifs
+    exacts [hV.mul hV, hV.mul measurable_const]
+  change ∫ z, P₀.val.blockProduct (w z) * P.val.blockProduct (w z) ∂_ = _
+  simp_rw [hint]
+  rw [integral_pi_prod_of_disjoint_supports (fun _ => gaussianReal 0 1)
+    (fun B => {k | ∃ a b, a ≠ b ∧ B = {a, b} ∧ V a b k ≠ 0}) Y]
+  · refine Finset.prod_congr rfl fun B hB => ?_
+    obtain ⟨a, b, hab, rfl⟩ := hblock hB
+    simp only [Y, hw _ hab, ← Finset.mem_inter]
+    split_ifs
+    · rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, hnorm a b hab]
+    · simpa only [mul_one] using integral_dotProduct_pi_gaussianReal (V a b)
+  · intro B _ C _ hBC
+    refine Finset.disjoint_left.2 fun k hB hC => ?_
+    obtain ⟨-, a, b, hab, rfl, hk⟩ := Finset.mem_filter.1 hB
+    obtain ⟨-, a', b', hab', rfl, hk'⟩ := Finset.mem_filter.1 hC
+    exact (hdisj a b a' b' hab hab' hBC k).elim hk hk'
+  · intro B hB
+    obtain ⟨a, b, hab, rfl⟩ := hblock hB
+    exact hYm a b hab
+  · intro B hB z z' hzz
+    obtain ⟨a, b, hab, rfl⟩ := hblock hB
+    have hform : V a b ⬝ᵥ z = V a b ⬝ᵥ z' := Finset.sum_congr rfl fun k _ => by
       by_cases hk : V a b k = 0
       · simp [hk]
-      · have hkS : k ∈ S B := by
-          simp only [S, hB, ite_true, Finset.mem_filter, Finset.mem_univ, true_and]
-          exact ⟨a, b, hab, hBe, hk⟩
-        rw [hzz k hkS]
-    · simp [Y, hmult0 B hB]
-  have hmain := integral_pi_prod_of_disjoint_supports (fun _ => gaussianReal 0 1) S Y W
-    (fun v _ w _ h => hS v w h) (fun v _ => hYm v) fun v _ => hY v
-  have hval (B : Finset L) (hB : B ∈ W) :
-      ∫ z, Y B z ∂(Measure.pi fun _ : D => gaussianReal 0 1) =
-        if B ∈ P₀.val.parts ∧ B ∈ P.val.parts then s else 0 := by
-    obtain ⟨a, b, hab, hBe, hform⟩ := hYB B hB
-    have h0 : (fun z => Y B z) = fun z => (V a b ⬝ᵥ z) ^ mult B := funext hform
-    rw [h0]
-    by_cases hc : B ∈ P₀.val.parts ∧ B ∈ P.val.parts
-    · have hm : mult B = 2 := by simp [mult, hc.1, hc.2]
-      simp only [hc, hm, pow_two]
-      rw [ProbabilityTheory.integral_dotProduct_mul_dotProduct_pi_gaussianReal, hnorm a b hab]
-      simp
-    · have hm : mult B = 1 := by
-        rcases Finset.mem_union.1 hB with h | h
-        · have h2 : B ∉ P.val.parts := fun h2 => hc ⟨h, h2⟩
-          simp [mult, h, h2]
-        · have h1 : B ∉ P₀.val.parts := fun h1 => hc ⟨h1, h⟩
-          simp [mult, h, h1]
-      simp only [hc, hm, ↓reduceIte, pow_one]
-      exact ProbabilityTheory.integral_dotProduct_pi_gaussianReal _
-  simp_rw [show ∀ z, P₀.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-      P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) = ∏ B ∈ W, Y B z from hint]
-  rw [hmain]
-  exact Finset.prod_congr rfl hval
+      · rw [hzz k (Finset.mem_filter.2 ⟨Finset.mem_univ k, a, b, hab, rfl, hk⟩)]
+    simp only [Y, hw _ hab, hform]
 
 /-- **Same pairing.** The Gaussian mean of the square of a pairing's block product is `s` to the
 number of blocks. -/
@@ -157,8 +94,8 @@ theorem integral_pi_gaussian_pairing_sq [Fintype L] (V : L → L → D → ℝ)
       ∀ k, V a b k = 0 ∨ V a' b' k = 0)
     (s : ℝ) (hnorm : ∀ a b : L, a ≠ b → V a b ⬝ᵥ V a b = s)
     (P : Finpartition.Pairing (Finset.univ : Finset L)) :
-    ∫ z : D → ℝ, P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-        P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
+    ∫ z : D → ℝ, P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
+        P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) = s ^ P.val.parts.card := by
   rw [integral_pi_gaussian_two_pairings_eq_prod V hVs hdisj s hnorm P P, Finset.union_self]
   rw [Finset.prod_congr rfl (g := fun _ => s) (fun B hB => by simp [hB]), Finset.prod_const]
@@ -171,8 +108,8 @@ theorem integral_pi_gaussian_two_pairings_of_ne [Fintype L] (V : L → L → D �
       ∀ k, V a b k = 0 ∨ V a' b' k = 0)
     (s : ℝ) (hnorm : ∀ a b : L, a ≠ b → V a b ⬝ᵥ V a b = s)
     (P₀ P : Finpartition.Pairing (Finset.univ : Finset L)) (hne : P ≠ P₀) :
-    ∫ z : D → ℝ, P₀.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-        P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
+    ∫ z : D → ℝ, P₀.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
+        P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) = 0 := by
   rw [integral_pi_gaussian_two_pairings_eq_prod V hVs hdisj s hnorm P₀ P]
   have hne' : P.val.parts ≠ P₀.val.parts := fun h => hne (Subtype.ext (Finpartition.ext h))

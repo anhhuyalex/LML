@@ -33,6 +33,169 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
+section PowerWeight
+
+variable {N n : ℕ} {β h q : ℝ} {ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ}
+  {ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ}
+
+/-- If `f` and `g` differ by at most `A M⁻¹ (|R_{uv} - q|^k + M^{-k})`, then their averages differ
+by at most `A M⁻¹ (ν(|R₁₂ - q|^k) + M^{-k})`. -/
+private theorem abs_sk_avg_sub_avg_le_mul_pow (hν : skReplicaAverage% N β h ν n)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) {u v : Fin n} (huv : u ≠ v) (k : ℕ) (A : ℝ)
+    {f g : (Fin n → Fin (N + 1) → ℤˣ) → ℝ}
+    (hfg : ∀ σ, |f σ - g σ| ≤ A * ((N + 1 : ℝ)⁻¹ * (|(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) =>
+      (σ u i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ v i : ℝ)) - q| ^ k + (N + 1 : ℝ)⁻¹ ^ k))) :
+    |ν f - ν g| ≤ A * ((N + 1 : ℝ)⁻¹ * (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) =>
+      (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ k) + (N + 1 : ℝ)⁻¹ ^ k)) := by
+  obtain ⟨hadd, hsmul, -, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
+  refine (abs_sk_avg_sub_avg_le N n β h ν hν hfg).trans_eq ?_
+  rw [hsmul, hsmul, hadd, hconst, sk_nu_pair_marginal N β h n ν hν ν₂ hν₂ huv fun x y =>
+    |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
+      fun i : Fin (N + 1) => (y i : ℝ)) - q| ^ k]
+
+/-- **The effect of the last spin on the weight:** replacing `(R_{ac} - q)^{k+1}` by
+`(R⁻_{ac} - q)^{k+1}` in the average with the factor `ε_xε_y - q`. -/
+private theorem abs_sk_avg_last_spin_mul_pow_sub_le (hν : skReplicaAverage% N β h ν n)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) (hq : q ∈ Set.Icc (0 : ℝ) 1) (x y : Fin n) {a c : Fin n}
+    (hac : a ≠ c) (k : ℕ) :
+    |ν (fun σ => (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) *
+          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ a i : ℝ)) ⬝ᵥ
+            fun i : Fin (N + 1) => (σ c i : ℝ)) - q) ^ (k + 1)) -
+        ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ c i.castSucc : ℝ)) - q) ^ (k + 1) *
+          (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q))| ≤
+      2 * ((k + 1) * 2 ^ (k + 1)) * ((N + 1 : ℝ)⁻¹ * (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ k) +
+          (N + 1 : ℝ)⁻¹ ^ k)) := by
+  refine abs_sk_avg_sub_avg_le_mul_pow hν hν₂ hac k _ fun σ => ?_
+  rw [mul_comm (_ - q), ← sub_mul, mul_comm, mul_assoc]
+  refine abs_mul_le_mul_of_abs_le (Int.abs_units_cast_mul_sub_le_two _ _ hq) ?_
+  rw [abs_sub_comm]
+  refine abs_pow_succ_sub_pow_succ_le_of_abs_sub_le ?_ k
+  rw [sub_sub_sub_cancel_right]
+  exact abs_cavity_overlap_sub_overlap_le N (σ a) (σ c)
+
+/-- **From the overlaps without the last spin to the overlaps** in
+`ν((R_{ac} - q)^{k+1} (R_{uv} - q))`. -/
+private theorem abs_sk_avg_cavity_pow_mul_sub_le (hν : skReplicaAverage% N β h ν n)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) (hq : q ∈ Set.Icc (0 : ℝ) 1) {a c : Fin n} (hac : a ≠ c)
+    (u v : Fin n) (k : ℕ) :
+    |ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ c i.castSucc : ℝ)) - q) ^ (k + 1) *
+          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ v i.castSucc : ℝ)) - q)) -
+        ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ a i : ℝ)) ⬝ᵥ
+            fun i : Fin (N + 1) => (σ c i : ℝ)) - q) ^ (k + 1) *
+          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ u i : ℝ)) ⬝ᵥ
+            fun i : Fin (N + 1) => (σ v i : ℝ)) - q))| ≤
+      (3 * ((k + 1) * 2 ^ (k + 1)) + 2) * ((N + 1 : ℝ)⁻¹ * (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ k) +
+          (N + 1 : ℝ)⁻¹ ^ k)) := by
+  have hclose (σ : Fin n → Fin (N + 1) → ℤˣ) (u v : Fin n) :
+      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
+          fun i : Fin N => (σ v i.castSucc : ℝ)) - q - ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) =>
+        (σ u i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ v i : ℝ)) - q)| ≤ (N + 1 : ℝ)⁻¹ := by
+    rw [sub_sub_sub_cancel_right]
+    exact abs_cavity_overlap_sub_overlap_le N (σ u) (σ v)
+  have hbd (σ : Fin n → Fin (N + 1) → ℤˣ) (u v : Fin n) := abs_inv_mul_units_dotProduct_sub_le_two
+    (c := (N : ℝ) + 1) (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩ : |q| ≤ 1) (σ u) (σ v)
+  exact abs_sk_avg_sub_avg_le_mul_pow hν hν₂ hac k _ fun σ =>
+    abs_pow_succ_mul_sub_pow_succ_mul_le (inv_le_one_of_one_le₀ (by simp)) (hclose σ a c)
+      (hclose σ u v) (hbd σ a c) (hbd σ u v) k
+
+/-- **The moment in the Taylor step.** For the exponent `(k + 3) / (k + 1)`, the moment of
+`(R⁻_{ac} - q)^{k+1} (ε_xε_y - q)` is of the order `ν(|R₁₂ - q|^{k+3}) + M^{-(k+3)}`. -/
+private theorem sk_avg_abs_cavity_pow_mul_last_spin_rpow_le (hν : skReplicaAverage% N β h ν n)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) (hq : q ∈ Set.Icc (0 : ℝ) 1) (x y : Fin n) {a c : Fin n}
+    (hac : a ≠ c) (k : ℕ) :
+    ν (fun σ => |((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ c i.castSucc : ℝ)) - q) ^ (k + 1) *
+          (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)| ^
+        ((k + 1 + 2 : ℝ) / (k + 1))) ≤
+      8 * (2 ^ (k + 2) * (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ (k + 3)) + (N + 1 : ℝ)⁻¹ ^ (k + 3))) := by
+  obtain ⟨-, hsmul, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
+  refine (hmono _ (fun σ => 8 * |(N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+      fun i : Fin N => (σ c i.castSucc : ℝ)) - q| ^ (k + 3)) fun σ => ?_).trans ?_
+  · rw [abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _), abs_pow, mul_comm]
+    refine mul_le_mul ?_ (le_of_eq ?_) (by positivity) (by norm_num)
+    · calc _ ≤ (2 : ℝ) ^ ((k + 1 + 2 : ℝ) / (k + 1)) := Real.rpow_le_rpow (abs_nonneg _)
+            (Int.abs_units_cast_mul_sub_le_two _ _ hq) (by positivity)
+        _ ≤ (2 : ℝ) ^ (3 : ℝ) := by
+            refine Real.rpow_le_rpow_of_exponent_le one_le_two ?_
+            rw [div_le_iff₀ (by positivity)]
+            linarith [k.cast_nonneg (α := ℝ)]
+        _ = 8 := by norm_num
+    · rw [← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _), ← Real.rpow_natCast]
+      congr 1
+      push_cast
+      field_simp
+      ring
+  · rw [hsmul]
+    gcongr
+    exact sk_avg_abs_cavity_overlap_sub_pow_le hν hν₂ hac (k + 3)
+
+/-- **The moment in the comparison with the old spins.** For the exponent `(k + 3) / (k + 2)`, the
+moment of `(R⁻_{ac} - q)^{k+1} (R⁻_{uv} - q)` is of the order
+`ν(|R₁₂ - q|^{k+3}) + M^{-(k+3)}`. -/
+private theorem sk_avg_abs_cavity_pow_mul_overlap_rpow_le (hν : skReplicaAverage% N β h ν n)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) {a c u v : Fin n} (hac : a ≠ c) (huv : u ≠ v) (k : ℕ) :
+    ν (fun σ => |((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ c i.castSucc : ℝ)) - q) ^ (k + 1) *
+          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ v i.castSucc : ℝ)) - q)| ^ ((k + 2 + 1 : ℝ) / (k + 2))) ≤
+      2 * (2 ^ (k + 2) * (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ (k + 3)) + (N + 1 : ℝ)⁻¹ ^ (k + 3))) := by
+  obtain ⟨hadd, -, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
+  refine (hmono _ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+        fun i : Fin N => (σ c i.castSucc : ℝ)) - q| ^ (k + 3) +
+      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
+        fun i : Fin N => (σ v i.castSucc : ℝ)) - q| ^ (k + 3)) fun σ => ?_).trans ?_
+  · have h1 := Real.pow_mul_pow_rpow_div_le_add (k := k + 1) (l := 1)
+      (abs_nonneg ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+        fun i : Fin N => (σ c i.castSucc : ℝ)) - q))
+      (abs_nonneg ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
+        fun i : Fin N => (σ v i.castSucc : ℝ)) - q)) (by lia) (k + 3)
+    rw [pow_one, ← abs_pow, ← abs_mul] at h1
+    convert h1 using 2
+    push_cast
+    ring
+  · rw [hadd, two_mul]
+    exact add_le_add (sk_avg_abs_cavity_overlap_sub_pow_le hν hν₂ hac (k + 3))
+      (sk_avg_abs_cavity_overlap_sub_pow_le hν hν₂ huv (k + 3))
+
+end PowerWeight
+
+/-- The error of a row of the cavity system, with the two Hölder inequalities evaluated: `b = β²`,
+`Δ = ν(|R₁₂ - q|^{k+3})`, `S` is the sum of the absolute values of the weights, and `c T` and `d T`
+bound the two remaining errors. -/
+private theorem row_error_le_mul {b B Δ T S c d : ℝ} (k : ℕ) (hb : 0 ≤ b) (hbB : b ≤ B)
+    (hΔ : 0 ≤ Δ) (hΔT : Δ ≤ T) (hS : 0 ≤ S) (hd : 0 ≤ d) :
+    c * T + 4 * 4 ^ 2 * (4 + 2) ^ 2 * b ^ 2 * Real.exp (4 * (4 + 4) ^ 2 * b) *
+        ((8 * 2 ^ (k + 2) * T) ^ (1 / ((k + 1 + 2 : ℝ) / (k + 1))) *
+          Δ ^ (1 / ((k + 1 + 2 : ℝ) / 2))) +
+      S * (b * (2 * (4 + 2) ^ 2 * b * Real.exp (4 * (4 + 4) ^ 2 * b) *
+        ((2 * 2 ^ (k + 2) * T) ^ (1 / ((k + 2 + 1 : ℝ) / (k + 2))) *
+          Δ ^ (1 / ((k + 2 + 1 : ℝ) / 1))) + d * T)) ≤
+    (c + 4 * 4 ^ 2 * (4 + 2) ^ 2 * B ^ 2 * Real.exp (4 * (4 + 4) ^ 2 * B) * (8 * 2 ^ (k + 2)) +
+      S * (B * (2 * (4 + 2) ^ 2 * B * Real.exp (4 * (4 + 4) ^ 2 * B) * (2 * 2 ^ (k + 2)) + d))) *
+        T := by
+  have hT : 0 ≤ T := hΔ.trans hΔT
+  have hB : 0 ≤ B := hb.trans hbB
+  have hpr := Real.holderConjugate_add_div (a := k + 1) (b := 2) (by positivity) two_pos
+  have hpr' := Real.holderConjugate_add_div (a := k + 2) (b := 1) (by positivity) one_pos
+  have h2k : (1 : ℝ) ≤ 2 ^ (k + 2) := one_le_pow₀ one_le_two
+  have h1 := rpow_mul_rpow_le_of_le hpr.one_div_nonneg hpr.symm.one_div_nonneg
+    (hpr.one_div_add_one_div.trans (div_one 1)) (by positivity) le_rfl hΔ hΔT
+    (show (1 : ℝ) ≤ 8 * 2 ^ (k + 2) by linarith)
+  have h2 := rpow_mul_rpow_le_of_le hpr'.one_div_nonneg hpr'.symm.one_div_nonneg
+    (hpr'.one_div_add_one_div.trans (div_one 1)) (by positivity) le_rfl hΔ hΔT
+    (show (1 : ℝ) ≤ 2 * 2 ^ (k + 2) by linarith)
+  calc _ ≤ c * T + 4 * 4 ^ 2 * (4 + 2) ^ 2 * B ^ 2 * Real.exp (4 * (4 + 4) ^ 2 * B) *
+        (8 * 2 ^ (k + 2) * T) + S * (B * (2 * (4 + 2) ^ 2 * B * Real.exp (4 * (4 + 4) ^ 2 * B) *
+          (2 * 2 ^ (k + 2) * T) + d * T)) := by gcongr
+    _ = _ := by ring
+
 /-- **A row of the system for the powers of the overlap.** Let `q` be a fixed point,
 `q̂ = 𝔼 tanh⁴`, and `M = N + 1`. For `a ≠ c` among four replicas, the average
 `ν((R₀₁ - q) (R_{ac} - q)^{k+1})` is `∑_j w_j b(c_j) ν((R_{ac} - q)^{k+1} (R_j - q))` up to an error
@@ -66,18 +229,14 @@ theorem exists_forall_abs_sk_pow_row_le (B : ℝ) (k : ℕ) :
   obtain ⟨B', hB', hBB⟩ : ∃ B' : ℝ, 0 ≤ B' ∧ B ≤ B' := ⟨max B 0, le_max_right _ _, le_max_left _ _⟩
   let c₁ : ℝ := (k + 1) * 2 ^ (k + 1)
   refine ⟨2 * c₁ + 4 * 4 ^ 2 * (4 + 2) ^ 2 * B' ^ 2 * Real.exp (4 * (4 + 4) ^ 2 * B') *
-      (8 * 2 ^ (k + 3)) + (∑ j : SKCavityReplicaPair 4, |skCavityReplicaPairWeight 4 j|) * (B' *
-        (2 * (4 + 2) ^ 2 * B' * Real.exp (4 * (4 + 4) ^ 2 * B') * (2 * 2 ^ (k + 3)) +
+      (8 * 2 ^ (k + 2)) + (∑ j : SKCavityReplicaPair 4, |skCavityReplicaPairWeight 4 j|) * (B' *
+        (2 * (4 + 2) ^ 2 * B' * Real.exp (4 * (4 + 4) ^ 2 * B') * (2 * 2 ^ (k + 2)) +
           (3 * c₁ + 2))),
     by positivity, fun {β h q qhat} hβ hfix hqhat N e ν₂ hν₂ ν₄ hν₄ ν₆ hν₆ {a c} hac => ?_⟩
-  have hβ' : β ^ 2 ≤ B' := hβ.trans hBB
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  have hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨hqhat ▸ integral_nonneg fun x => by positivity,
-      (qhat_le_of_fixedPoint β q h qhat hfix hqhat).trans hq.2⟩
   set m : ℝ := (N + 1 : ℝ)⁻¹ with hm
   have hm0 : 0 < m := by positivity
-  have hm1 : m ≤ 1 := inv_le_one_of_one_le₀ (by linarith [N.cast_nonneg (α := ℝ)])
+  have hm1 : m ≤ 1 := inv_le_one_of_one_le₀ (by simp)
   let D (n : ℕ) : ℝ := ν₂ fun σ => |m * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
     fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ n
   have hD (n : ℕ) : 0 ≤ D n := sk_avg_nonneg N β h 2 ν₂ hν₂ _ fun σ => by positivity
@@ -89,134 +248,34 @@ theorem exists_forall_abs_sk_pow_row_le (B : ℝ) (k : ℕ) :
   have hDT : D (k + 3) ≤ T := by linarith [pow_pos hm0 (k + 1)]
   have hT1 : D (k + 3) + m ^ (k + 3) ≤ T := by linarith
   have hT2 : m * (D k + m ^ k) ≤ T := by linarith [hD (k + 3), pow_succ' m k]
-  -- the averages of the powers of one overlap, with and without the last spin
-  have hmarg {n : ℕ} {ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ} (hν : skReplicaAverage% N β h ν n)
-      {u v : Fin n} (huv : u ≠ v) (l : ℕ) :
-      ν (fun σ => |m * ((fun i : Fin (N + 1) => (σ u i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ v i : ℝ)) - q| ^ l) = D l :=
-    sk_nu_pair_marginal N β h n ν hν ν₂ hν₂ huv fun x y => |m * ((fun i : Fin (N + 1) =>
-      (x i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (y i : ℝ)) - q| ^ l
-  have hclose {n : ℕ} (σ : Fin n → Fin (N + 1) → ℤˣ) (u v : Fin n) :
-      |m * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (σ v i.castSucc : ℝ)) - q -
-        (m * ((fun i : Fin (N + 1) => (σ u i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ v i : ℝ)) - q)| ≤
-          m := by
-    rw [sub_sub_sub_cancel_right]
-    exact abs_cavity_overlap_sub_overlap_le N (σ u) (σ v)
-  have hbd {n : ℕ} (σ : Fin n → Fin (N + 1) → ℤˣ) (u v : Fin n) :
-      |m * ((fun i : Fin (N + 1) => (σ u i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ v i : ℝ)) - q| ≤ 2 :=
-    abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp)
-      (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) (σ u) (σ v)
-  have hpow {n : ℕ} {ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ} (hν : skReplicaAverage% N β h ν n)
-      {u v : Fin n} (huv : u ≠ v) :
-      ν (fun σ => |m * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
-        fun i : Fin N => (σ v i.castSucc : ℝ)) - q| ^ (k + 3)) ≤ 2 ^ (k + 3) * T := by
-    obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
-    have h1 := hmono _ _ fun σ => abs_pow_le_of_abs_sub_le (hclose σ u v) (k + 3)
-    rw [hsmul, hadd, hconst, hmarg hν huv] at h1
-    exact h1.trans (mul_le_mul (pow_le_pow_right₀ one_le_two (Nat.sub_le _ _)) hT1
-      (add_nonneg (hD _) (by positivity)) (by positivity))
-  have hdiff {n : ℕ} {ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ} (hν : skReplicaAverage% N β h ν n)
-      {u v : Fin n} (huv : u ≠ v) (A : ℝ) (hA : 0 ≤ A) :
-      ν (fun σ => A * (m * (|m * ((fun i : Fin (N + 1) => (σ u i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ v i : ℝ)) - q| ^ k + m ^ k))) ≤ A * T := by
-    obtain ⟨hadd, hsmul, -, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
-    rw [hsmul, hsmul, hadd, hconst, hmarg hν huv]
-    gcongr
-  have hc₁ : 0 ≤ c₁ := by positivity
-  -- the conjugate exponents
-  have hpr : (((k + 3 : ℕ) : ℝ) / ((k + 1 + 0 : ℕ) : ℝ)).HolderConjugate ((k + 3 : ℕ) / 2) := by
-    refine Real.holderConjugate_iff.2 ⟨?_, ?_⟩
-    · rw [one_lt_div (by positivity)]; push_cast; linarith
-    · push_cast; field_simp; ring
-  have hpr' : (((k + 3 : ℕ) : ℝ) / ((k + 1 + 1 : ℕ) : ℝ)).HolderConjugate (k + 3 : ℕ) := by
-    refine Real.holderConjugate_iff.2 ⟨?_, ?_⟩
-    · rw [one_lt_div (by positivity)]; push_cast; linarith
-    · push_cast; field_simp; ring
+  have hk : (0 : ℝ) ≤ k := k.cast_nonneg
+  have hpr := Real.holderConjugate_add_div (a := k + 1) (b := 2) (by linarith) two_pos
+  have hpr' := Real.holderConjugate_add_div (a := k + 2) (b := 1) (by linarith) one_pos
   have hso {u v : Fin 4} (huv : u ≠ v) : e (some (some u)) ≠ e (some (some v)) :=
     e.injective.ne (by simpa using huv)
-  have key := abs_sk_weighted_row_sub_le N 4 β q h hfix qhat hqhat hqhat01
-    (fun t => (t - q) ^ (k + 1)) (x := 0) (y := 1) (a := a) (b := c) (by decide) e ν₄ hν₄ ν₆ hν₆ ν₂
-    hν₂ hpr hpr' (S := 0) (ES := 2 * c₁ * T) (EC := (3 * c₁ + 2) * T) (Vf := 8 * 2 ^ (k + 3) * T)
-    (Gb := 2 * 2 ^ (k + 3) * T) ?_ ?_ ?_ ?_
-  · have h1 := rpow_mul_rpow_le_of_le hpr.one_div_nonneg hpr.symm.one_div_nonneg
-      (hpr.one_div_add_one_div.trans (div_one 1)) (by positivity) le_rfl (hD (k + 3)) hDT
-      (show (1 : ℝ) ≤ 8 * 2 ^ (k + 3) by linarith [one_le_pow₀ (n := k + 3) (one_le_two (α := ℝ))])
-    have h2 := rpow_mul_rpow_le_of_le hpr'.one_div_nonneg hpr'.symm.one_div_nonneg
-      (hpr'.one_div_add_one_div.trans (div_one 1)) (by positivity) le_rfl (hD (k + 3)) hDT
-      (show (1 : ℝ) ≤ 2 * 2 ^ (k + 3) by linarith [one_le_pow₀ (n := k + 3) (one_le_two (α := ℝ))])
-    have h3 : 0 ≤ (8 * 2 ^ (k + 3) * T) ^ (1 / (((k + 3 : ℕ) : ℝ) / ((k + 1 + 0 : ℕ) : ℝ))) *
-        D (k + 3) ^ (1 / (((k + 3 : ℕ) : ℝ) / 2)) :=
-      mul_nonneg (by positivity) (Real.rpow_nonneg (hD _) _)
-    have h4 : 0 ≤ (2 * 2 ^ (k + 3) * T) ^ (1 / (((k + 3 : ℕ) : ℝ) / ((k + 1 + 1 : ℕ) : ℝ))) *
-        D (k + 3) ^ (1 / ((k + 3 : ℕ) : ℝ)) :=
-      mul_nonneg (by positivity) (Real.rpow_nonneg (hD _) _)
-    rw [sub_zero] at key
-    simp only [mul_div_cancel₀ _ (two_ne_zero (α := ℝ)), Real.rpow_natCast] at key
-    refine key.trans ?_
-    rw [show β ^ 4 = (β ^ 2) ^ 2 by ring]
-    calc _ ≤ 2 * c₁ * T + 4 * ((4 : ℕ) : ℝ) ^ 2 * (((4 : ℕ) : ℝ) + 2) ^ 2 * B' ^ 2 *
-          Real.exp (4 * (((4 : ℕ) : ℝ) + 4) ^ 2 * B') * (8 * 2 ^ (k + 3) * T) +
-          (∑ j : SKCavityReplicaPair 4, |skCavityReplicaPairWeight 4 j|) * (B' *
-            (2 * (((4 : ℕ) : ℝ) + 2) ^ 2 * B' * Real.exp (4 * (((4 : ℕ) : ℝ) + 4) ^ 2 * B') *
-              (2 * 2 ^ (k + 3) * T) + (3 * c₁ + 2) * T)) := by
-          gcongr
-      _ = _ := by push_cast; ring
-  · -- the effect of the last spin on the weight
-    rw [sub_zero]
-    refine (abs_sk_avg_sub_avg_le N 4 β h ν₄ hν₄ fun σ => ?_).trans
-      (hdiff hν₄ hac (2 * c₁) (by positivity))
-    rw [mul_comm (_ - q), ← sub_mul, mul_comm, mul_assoc]
-    refine abs_mul_le_mul_of_abs_le (Int.abs_units_cast_mul_sub_le_two _ _ hq) ?_
-    rw [abs_sub_comm]
-    exact abs_pow_succ_sub_pow_succ_le_of_abs_sub_le (hclose σ a c) k
-  · -- the moment in the Taylor step
-    obtain ⟨-, hsmul, hmono, -⟩ := sk_replica_avg_calculus N 4 β h ν₄ hν₄
-    refine (hmono _ (fun σ => 8 * |m * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
-        fun i : Fin N => (σ c i.castSucc : ℝ)) - q| ^ (k + 3)) fun σ => ?_).trans ?_
-    · have h2 := Real.pow_mul_pow_rpow_div_le_add (abs_nonneg (m * ((fun i : Fin N =>
-        (σ a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (σ c i.castSucc : ℝ)) - q)) le_rfl
-        (k := k + 1) (l := 0) (by lia) (k + 3)
-      rw [pow_zero, mul_one, zero_pow (by lia)] at h2
-      rw [abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _), abs_pow, mul_comm]
-      refine mul_le_mul ?_ (h2.trans_eq (add_zero _)) (by positivity) (by norm_num)
-      calc _ ≤ (2 : ℝ) ^ (((k + 3 : ℕ) : ℝ) / ((k + 1 + 0 : ℕ) : ℝ)) :=
-            Real.rpow_le_rpow (abs_nonneg _) (Int.abs_units_cast_mul_sub_le_two _ _ hq)
-              hpr.nonneg
-        _ ≤ (2 : ℝ) ^ (3 : ℝ) := by
-            refine Real.rpow_le_rpow_of_exponent_le one_le_two ?_
-            rw [div_le_iff₀ (by positivity)]
-            push_cast
-            linarith [k.cast_nonneg (α := ℝ)]
-        _ = 8 := by norm_num
-    · rw [hsmul, mul_assoc]
-      exact mul_le_mul_of_nonneg_left (hpow hν₄ hac) (by norm_num)
-  · -- the moment in the comparison with the old spins
-    intro j
-    obtain ⟨hadd, -, hmono, -⟩ := sk_replica_avg_calculus N (4 + 2) β h ν₆ hν₆
-    refine (hmono _ (fun σ => |m * ((fun i : Fin N =>
-        (σ (e (some (some a))) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (e (some (some c))) i.castSucc : ℝ)) - q| ^ (k + 3) +
-        |m * ((fun i : Fin N => (σ (e (skCavityReplicaPairMap j).1) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (e (skCavityReplicaPairMap j).2) i.castSucc : ℝ)) - q| ^ (k + 3))
-        fun σ => ?_).trans ?_
-    · have h2 := Real.pow_mul_pow_rpow_div_le_add (k := k + 1) (l := 1)
-        (abs_nonneg (m * ((fun i : Fin N => (σ (e (some (some a))) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (e (some (some c))) i.castSucc : ℝ)) - q))
-        (abs_nonneg (m * ((fun i : Fin N => (σ (e (skCavityReplicaPairMap j).1) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (e (skCavityReplicaPairMap j).2) i.castSucc : ℝ)) - q))
-        (by lia) (k + 3)
-      rwa [pow_one, ← abs_pow, ← abs_mul] at h2
-    · rw [hadd, mul_assoc, two_mul]
-      exact add_le_add (hpow hν₆ (hso hac)) (hpow hν₆ (e.injective.ne (skCavityReplicaPair_ne j)))
-  · -- from the overlaps without the last spin to the overlaps
-    intro j
-    refine (abs_sk_avg_sub_avg_le N (4 + 2) β h ν₆ hν₆ fun σ => ?_).trans
-      (hdiff hν₆ (hso hac) (3 * c₁ + 2) (by positivity))
-    have k1 := hclose σ (e (some (some a))) (e (some (some c)))
-    have k2 := hclose σ (e (skCavityReplicaPairMap j).1) (e (skCavityReplicaPairMap j).2)
-    have k3 := hbd σ (e (some (some a))) (e (some (some c)))
-    have k4 := hbd σ (e (skCavityReplicaPairMap j).1) (e (skCavityReplicaPairMap j).2)
-    exact abs_pow_succ_mul_sub_pow_succ_mul_le hm1 k1 k2 k3 k4 k
+  have key := abs_sk_weighted_row_sub_le N 4 β q h hfix qhat hqhat (fun t => (t - q) ^ (k + 1))
+    (x := 0) (y := 1) (a := a) (b := c) (by decide) e ν₄ hν₄ ν₆ hν₆ ν₂ hν₂ hpr hpr' (S := 0)
+    (ES := 2 * c₁ * T) (EC := (3 * c₁ + 2) * T) (Vf := 8 * 2 ^ (k + 2) * T)
+    (Gb := 2 * 2 ^ (k + 2) * T)
+    (by
+      rw [sub_zero]
+      refine (abs_sk_avg_last_spin_mul_pow_sub_le hν₄ hν₂ hq 0 1 hac k).trans ?_
+      gcongr)
+    ((sk_avg_abs_cavity_pow_mul_last_spin_rpow_le hν₄ hν₂ hq 0 1 hac k).trans (by
+      rw [mul_assoc]
+      gcongr))
+    (fun j => (sk_avg_abs_cavity_pow_mul_overlap_rpow_le hν₆ hν₂ (hso hac)
+      (e.injective.ne (skCavityReplicaPair_ne j)) k).trans (by
+        rw [mul_assoc]
+        gcongr))
+    fun j => (abs_sk_avg_cavity_pow_mul_sub_le hν₆ hν₂ hq (hso hac) _ _ k).trans (by gcongr)
+  rw [sub_zero] at key
+  refine le_trans ?_ (row_error_le_mul k (sq_nonneg β) (hβ.trans hBB) (hD (k + 3)) hDT
+    (by positivity) (by positivity))
+  have e1 : 2 * ((k + 1 + 2 : ℝ) / 2) = ((k + 3 : ℕ) : ℝ) := by push_cast; ring
+  have e2 : (k + 2 + 1 : ℝ) / 1 = ((k + 3 : ℕ) : ℝ) := by push_cast; ring
+  simp only [e1, e2, Real.rpow_natCast, Nat.cast_ofNat, show β ^ 4 = (β ^ 2) ^ 2 by ring] at key ⊢
+  exact key
 
 /-- **The even moments of the overlap, up to the next odd moment.** Let `q` be a fixed point,
 `q̂ = 𝔼 tanh⁴`, and `M = N + 1`. Then `ν((R₁₂ - q)^{2k+2})` is at most
@@ -240,9 +299,6 @@ theorem exists_forall_sk_overlap_even_moment_le (B : ℝ) {δ : ℝ} (hδ : 0 < 
   refine ⟨(16 / δ + (4 * B' / δ + 6 * (10 * B') / δ + 1) / δ) * (K + 1), by positivity,
     fun {β h q qhat} hβ hfix hqhat hD₁ hD₂ N ν₂ hν₂ => ?_⟩
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  have hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨hqhat ▸ integral_nonneg fun x => by positivity,
-      (qhat_le_of_fixedPoint β q h qhat hfix hqhat).trans hq.2⟩
   obtain ⟨ν₃, hν₃⟩ : ∃ ν₃ : ((Fin 3 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, skReplicaAverage% N β h ν₃ 3 :=
     ⟨_, fun _ => rfl⟩
   obtain ⟨ν₄, hν₄⟩ : ∃ ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, skReplicaAverage% N β h ν₄ 4 :=
@@ -257,7 +313,8 @@ theorem exists_forall_sk_overlap_even_moment_le (B : ℝ) {δ : ℝ} (hδ : 0 < 
   simp only [sub_zero] at h0 h1 h2
   have hb (c : ℕ) : |skCavityBCoef β q qhat c| ≤ B' := by
     rw [skCavityBCoef_def, abs_mul, abs_of_nonneg (sq_nonneg β)]
-    exact (mul_le_of_le_one_right (sq_nonneg β) (abs_skCavityBUnscaled_le hq hqhat01 _)).trans
+    exact (mul_le_of_le_one_right (sq_nonneg β) (abs_skCavityBUnscaled_le hq
+      (hqhat ▸ integral_tanh_pow_mem_Icc (by decide) _) _)).trans
       (hβ.trans hBB)
   have e1 : skCavityBCoef β q qhat 2 - 2 * skCavityBCoef β q qhat 1 + skCavityBCoef β q qhat 0 =
       β ^ 2 * (1 - 2 * q + qhat) := by simp [skCavityBCoef_def, skCavityBUnscaled]; ring

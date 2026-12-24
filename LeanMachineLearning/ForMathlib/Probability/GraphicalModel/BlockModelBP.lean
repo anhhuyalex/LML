@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -25,8 +24,8 @@ The graph is *balanced* when every label has the same average degree, `∑ b, c 
 (10.29). The errors made by dropping non-edge factors, (10.13)–(10.16), are bounds on
 normalized weights: see `TauCeti.sum_abs_normalizeWeights_mul_prod_one_sub_sub_le`. Then constant
 messages equal to `n` are a fixed point (10.30), the derivative of the
-update there is `n a * (c a b / d - 1)` (10.33), and the Bethe free entropy is
-`-(d / 2) * (1 - log d)` (10.31). For two affinities, equal group sizes and degree `d`, the
+update there is `n a * (c a b / d - 1)` (10.33), and the Bethe free entropy (10.31) is computed in
+`BlockModel.paramagnet_betheFreeEntropy`. For two affinities, equal group sizes and degree `d`, the
 stability criterion `d * λ² > 1` reads `|c_in - c_out| > q * √d` (10.37).
 
 The Potts model of Section 6 is the case `c a b = 1 - θ * [a = b]` with `n = 1 / q`, so the
@@ -40,7 +39,6 @@ Jacobian below is also (6.19).
   the Kronecker product of the non-backtracking matrix and the transfer matrix (10.39)–(10.41).
 * `BlockModel.transferMatrix_eq_smul_centeringMatrix`: its eigenvalues for two affinities (10.37).
 * `BlockModel.one_lt_mul_sq_iff`: the Kesten–Stigum condition (10.36)–(10.37).
-* `BlockModel.paramagnet_betheFreeEntropy`: the paramagnetic free entropy (10.31).
 -/
 
 @[expose] public section
@@ -138,20 +136,5 @@ theorem one_lt_mul_sq_iff {q d x : ℝ} (hq : 0 < q) (hd : 0 < d) :
     rw [mul_pow, sq_sqrt hd.le]
     field_simp
   rw [h, one_lt_div (by positivity), sq_lt_sq, abs_of_pos (mul_pos hq (sqrt_pos.2 hd))]
-
-/-- **The paramagnetic Bethe free entropy** (10.31). On a graph with `N` vertices and average
-degree `d`, the site terms (10.22) at constant messages are `exp (-d) * d ^ deg` and the edge
-terms (10.20) are `d`, so (10.23) equals `-(d / 2) * (1 - log d)`. -/
-theorem paramagnet_betheFreeEntropy {V : Type*} [Fintype V] [Nonempty V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {d : ℝ} (hd : 0 < d)
-    (hdeg : (2 * G.edgeFinset.card : ℝ) = d * Fintype.card V) :
-    (Fintype.card V : ℝ)⁻¹ * ∑ i, log (exp (-d) * d ^ G.degree i) -
-        (Fintype.card V : ℝ)⁻¹ * ∑ _e ∈ G.edgeFinset, log d + d / 2 =
-      -(d / 2) * (1 - log d) := by
-  have hN : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have hM : (G.edgeFinset.card : ℝ) = d * Fintype.card V / 2 := by linarith
-  rw [G.sum_log_mul_pow_degree (exp_pos _).ne' hd.ne', log_exp, sum_const, nsmul_eq_mul, hM]
-  field_simp
-  ring
 
 end BlockModel

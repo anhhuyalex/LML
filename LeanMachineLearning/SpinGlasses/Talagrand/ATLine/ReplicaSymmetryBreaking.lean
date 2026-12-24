@@ -177,8 +177,8 @@ theorem sSup_sk_free_energy_lt_of_one_lt_almeidaThouless {ν : Measure ℝ}
 line.** Let the fields at the sites be independent with a law `ν` that has a finite first moment,
 and let `q` be a solution of `q = 𝔼 tanh² (β √q Z + h)`. The mean free energy converges to the
 replica-symmetric value at `q` if and only if `β² 𝔼 (1 - tanh² (β √q Z + h))² ≤ 1`. If `ν` is the
-point mass at `0`, then the statement holds for every solution `q`. For all other laws the solution
-is unique by `existsUnique_fixedPoint_random_field`.
+point mass at `0`, then the statement holds for every solution `q`. For all other laws, and for
+`|β| ≤ 1`, the solution is unique by `existsUnique_fixedPoint_random_field`.
 
 For centered Gaussian fields this is the theorem of Chen (arXiv:2103.04802). -/
 theorem tendsto_sk_free_energy_random_field_iff {ν : Measure ℝ} [IsProbabilityMeasure ν]

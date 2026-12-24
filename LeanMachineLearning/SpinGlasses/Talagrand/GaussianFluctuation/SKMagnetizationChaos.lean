@@ -61,7 +61,7 @@ theorem exchangeableFamily_integral_spin (N : ℕ) (β h : ℝ) :
 the replica-symmetric equation, the joint law under the disorder of the Gibbs means of any `m` spins
 converges, as the number of spins tends to infinity, to the law of `m` independent copies of
 `tanh (β √q z + h)`, with `z` standard Gaussian. -/
-theorem isKacChaotic_integral_spin {β : ℝ} (hβ0 : 0 ≤ β) (hβ : 4 * β ^ 2 < 1) {h q : ℝ}
+theorem isKacChaotic_integral_spin {β : ℝ} (hβ : 4 * β ^ 2 < 1) {h q : ℝ}
     (hq : ∫ x : ℝ, Real.tanh (β * √q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) :
     IsKacChaotic (fun N => Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
       (fun N (i : Fin N) g =>
@@ -71,13 +71,13 @@ theorem isKacChaotic_integral_spin {β : ℝ} (hβ0 : 0 ≤ β) (hβ : 4 * β ^ 
   have ht : Measurable fun x => Real.tanh (β * √q * x + h) := by fun_prop
   refine isKacChaotic_of_coupling (fun N i => (hm N i).aemeasurable)
     (fun N => exchangeableFamily_integral_spin N β h) fun m ε hε => ?_
-  obtain ⟨K, -, hK⟩ := sk_local_magnetizations_uniform β hβ0 hβ h m
+  obtain ⟨K, -, hK⟩ := sk_local_magnetizations_uniform |β| (by rwa [sq_abs]) h m
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
   have hδ0 : 0 < δ := ENNReal.ofReal_pos.1 hδε.1
   filter_upwards [eventually_gt_atTop m,
     (tendsto_const_div_atTop_nhds_zero_nat K).eventually_lt_const
       (show 0 < δ ^ 3 by positivity)] with N hN hKN
-  obtain ⟨z, hz, hzl, hzK⟩ := hK β hβ0 le_rfl q hq N hN
+  obtain ⟨z, hz, hzl, hzK⟩ := hK β le_rfl q hq N hN (Fin.castLEEmb hN.le)
   refine ⟨Fin.castLEEmb hN.le, fun g i => Real.tanh (β * √q * z g i + h), by fun_prop, ?_,
     fun j => ?_⟩
   · have := Measure.pi_map_pi (μ := fun _ : Fin m => gaussianReal 0 1)
@@ -102,7 +102,7 @@ theorem isKacChaotic_integral_spin {β : ℝ} (hβ0 : 0 ≤ β) (hβ : 4 * β ^ 
 replica-symmetric equation, every neighbourhood of the law of `tanh (β √q z + h)`, with `z` standard
 Gaussian, contains the empirical measure of the Gibbs means of the spins with a probability which
 tends to one. -/
-theorem tendsto_measure_empiricalMeasure_integral_spin_notMem_nhds {β : ℝ} (hβ0 : 0 ≤ β)
+theorem tendsto_measure_empiricalMeasure_integral_spin_notMem_nhds {β : ℝ}
     (hβ : 4 * β ^ 2 < 1) {h q : ℝ}
     (hq : ∫ x : ℝ, Real.tanh (β * √q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
     {U : Set (ProbabilityMeasure ℝ)}
@@ -119,6 +119,6 @@ theorem tendsto_measure_empiricalMeasure_integral_spin_notMem_nhds {β : ℝ} (h
   have hshift : Tendsto (fun p : Σ N, Fin 2 ↪ Fin (N + 1) =>
       (⟨p.1 + 1, p.2⟩ : Σ N, Fin 2 ↪ Fin N)) (comap Sigma.fst atTop) (comap Sigma.fst atTop) :=
     tendsto_comap_iff.2 ((tendsto_add_atTop_nat 1).comp tendsto_comap)
-  exact (isKacChaotic_integral_spin hβ0 hβ hq 2).comp_tendsto hshift
+  exact (isKacChaotic_integral_spin hβ hq 2).comp_tendsto hshift
 
 end SpinGlasses

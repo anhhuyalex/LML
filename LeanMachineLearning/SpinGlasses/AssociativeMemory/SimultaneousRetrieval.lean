@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExpSumUpperTail
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 
@@ -149,14 +150,6 @@ theorem measureReal_pi_softmax_le {f : Z → Z → ℝ} (hf : Measurable (uncurr
       integral_add' (hIθ.const_mul _) (integrable_const _), integral_const_mul,
       integral_const_mul, integral_const, probReal_univ, one_smul]
 
-omit [Fintype κ] in
-/-- A union bound over the patterns in a finite set. -/
-private theorem measureReal_exists_mem_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {E : κ → Set Ω} (A : Finset κ) {b : ℝ}
-    (h : ∀ ν ∈ A, P.real (E ν) ≤ b) : P.real {ω | ∃ ν ∈ A, ω ∈ E ν} ≤ A.card * b := by
-  rw [show {ω | ∃ ν ∈ A, ω ∈ E ν} = ⋃ ν ∈ A, E ν by ext; simp, ← nsmul_eq_mul]
-  exact (measureReal_biUnion_finset_le _ _).trans (sum_le_card_nsmul _ _ _ h)
-
 end Rows
 
 section Coordinates
@@ -205,8 +198,8 @@ theorem measureReal_pi_exists_softmax_le (hx : Measurable x) (hs : Measurable s)
   have hpow (z : ι → E) : (∏ j, exp (-(r * (x (z j) * s (z j)))) * mgf x ρ (r * s (z j))) ^ p =
       ∏ j, (exp (-(r * (x (z j) * s (z j)))) * mgf x ρ (r * s (z j))) ^ p :=
     (finsetProd_rpow _ _ (fun j _ => mul_nonneg (exp_pos _).le mgf_nonneg) p).symm
-  refine measureReal_exists_mem_le (E := fun ν => {ξ : κ → ι → E |
-    softmax (fun μ => lam * ∑ j, x (ξ μ j) * s (ξ ν j)) ν ≤ 1 - δ}) A fun ν _ => ?_
+  refine measureReal_le_card_mul_of_forall_exists A (t := fun ν => {ξ : κ → ι → E |
+    softmax (fun μ => lam * ∑ j, x (ξ μ j) * s (ξ ν j)) ν ≤ 1 - δ}) (fun _ h => h) fun ν _ => ?_
   refine (measureReal_pi_softmax_le (f := fun y z : ι → E => ∑ j, x (y j) * s (z j))
     (by simp only [uncurry_def]; fun_prop) ν hθ hr hrl hp (ae_of_all _ (hint θ))
     (ae_of_all _ (hint r)) ?_ ?_ u δ).trans_eq ?_
@@ -329,8 +322,8 @@ theorem measureReal_pi_exists_softmax_le_rademacher {κ ι : Type*} [Fintype κ]
           exp (-((θ * m - log (cosh θ)) * Fintype.card ι)) +
         exp (2 - δ * exp (lam * u)) + (Fintype.card κ * exp (r * u)) ^ p *
           exp (-(p * (r * m - log (cosh r)) * Fintype.card ι))) := by
-  refine measureReal_exists_mem_le (E := fun ν => {ξ : κ → ι → ℝ |
-    softmax (fun μ => lam * ∑ j, ξ μ j * (d ν j * ξ ν j)) ν ≤ 1 - δ}) A fun ν hν => ?_
+  refine measureReal_le_card_mul_of_forall_exists A (t := fun ν => {ξ : κ → ι → ℝ |
+    softmax (fun μ => lam * ∑ j, ξ μ j * (d ν j * ξ ν j)) ν ≤ 1 - δ}) (fun _ h => h) fun ν hν => ?_
   set f : (ι → ℝ) → (ι → ℝ) → ℝ := fun y z => ∑ j, y j * (d ν j * z j) with hf
   set Q : Measure (ι → ℝ) := Measure.pi fun _ => rademacherMeasure with hQ
   have hae : ∀ᵐ z ∂Q, f z z = ∑ j, d ν j ∧ ∀ t, mgf (fun y => f y z) Q t =

@@ -179,7 +179,9 @@ theorem exists_const_measureReal_scaledRows_smoothedGibbs_le :
   rw [← ha] at ha0 hrow2' ⊢
   obtain ⟨a', ha'⟩ : ∃ a', a' = s ^ 2 * a + (1 - s ^ 2) := ⟨_, rfl⟩
   rw [← ha'] at hrow2'
-  have haa' : a ≤ a' := by nlinarith [pow_le_one₀ hs0 hs1 (n := 2)]
+  have haa' : a ≤ a' := by
+    have h1 : 0 ≤ 1 - a := by linarith only [ha, hm2]
+    linarith only [ha', mul_nonneg (sub_nonneg.2 (pow_le_one₀ hs0 hs1 (n := 2))) h1]
   have ha'0 : 0 < a' := ha0.trans_le haa'
   -- the partition function from below
   have hden := hL (fun i => orthogonalScaling[ℝ ∙ e, s] (η i)) hβ hN hh hm he hηe' hroot

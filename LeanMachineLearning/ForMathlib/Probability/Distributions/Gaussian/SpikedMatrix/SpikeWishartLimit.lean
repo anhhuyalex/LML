@@ -192,13 +192,6 @@ private theorem exists_forall_eventually_abs_bipartiteFreeEntropy_sub_le [∀ i,
   rw [← bipartiteFreeEntropy_one hf hfb hμ₁ hμ₂ hlam hx hr]
   exact hshift le_rfl hx hr
 
-/-- A bounded random variable has a second moment. -/
-private theorem integrable_sq_of_ae_abs_le {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hμ : ∀ᵐ x ∂μ, |x| ≤ R) : Integrable (fun x => x ^ 2) μ :=
-  .of_bound (by fun_prop) (R ^ 2) (hμ.mono fun x hx => by
-    rw [Real.norm_eq_abs, abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) hx 2)
-
 omit [IsProbabilityMeasure μ₁] in
 /-- The slopes of the function `x ↦ ψ₂(k x)` of the adaptive interpolation method. -/
 private theorem mul_scalarChannelOverlap_mem_Icc (h₂ : Integrable (fun x => x ^ 2) μ₂) {k t : ℝ}
@@ -206,7 +199,7 @@ private theorem mul_scalarChannelOverlap_mem_Icc (h₂ : Integrable (fun x => x 
     k * (scalarChannelOverlap μ₂ t / 2) ∈ Icc 0 (k * ((∫ x, x ^ 2 ∂μ₂) / 2)) :=
   ⟨mul_nonneg hk (div_nonneg (scalarChannelOverlap_nonneg _ _) zero_le_two),
     mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
-      (scalarChannelOverlap_le_of_integrable_sq h₂ ht) zero_le_two) hk⟩
+      (scalarChannelOverlap_le h₂ ht) zero_le_two) hk⟩
 
 /-- The function `r ↦ k ψ₁(r)` of the adaptive interpolation method is Lipschitz. -/
 private theorem lipschitzOnWith_const_mul_scalarChannelFreeEntropy
@@ -259,8 +252,7 @@ private theorem tendsto_bipartiteFreeEntropy_zero_sub [∀ i, Nonempty (ι₂ i)
     hf.comp (measurable_pi_apply _)
   have hρ₁ : 0 ≤ ∫ x, x ^ 2 ∂μ₁ := integral_nonneg fun _ => sq_nonneg _
   have hρ₂ : 0 ≤ ∫ x, x ^ 2 ∂μ₂ := integral_nonneg fun _ => sq_nonneg _
-  have hk (i : κ) : 0 ≤ lam * ((Fintype.card (ι₁ i) : ℝ) / Fintype.card (ι₂ i)) :=
-    mul_nonneg hlam (by positivity)
+  have hk (i : κ) : 0 ≤ lam * ((Fintype.card (ι₁ i) : ℝ) / Fintype.card (ι₂ i)) := by positivity
   have key := tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation (l := l)
     (c := fun i => (Fintype.card (ι₁ i) : ℝ) / (2 * Fintype.card (ι₂ i)))
     (A := fun i x => scalarChannelFreeEntropy μ₂

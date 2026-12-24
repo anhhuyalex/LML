@@ -346,8 +346,6 @@ theorem exists_abs_integral_cavityBg_interp_sub_le :
     hE0m hE1m (A := fun p => Bv + √(1 - t) * |p.1.2|)
     (fun p a => abs_cavityFieldEnergyBg_le (fun S => hEb 0 ⟨le_rfl, zero_le_one⟩ S) J t q φ _
       p.1 p.2 a)
-    (fun p a => abs_cavityFieldEnergyBg_le (fun S => hEb 1 ⟨zero_le_one, le_rfl⟩ S) J t q φ _
-      p.1 p.2 a)
     hAint hδ
     (Φ := fun p σ => Φ (fun r => (σ r).1.1)
       (fun r => cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ r)))
@@ -376,6 +374,9 @@ theorem exists_abs_integral_cavityBg_interp_sub_le :
       K₁ / ((N : ℝ) + 1)) hSb'
   simp only [sq_abs, hG] at hseg
   rw [h7] at hseg
+  have hseg := hseg.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+    (le_mul_of_one_le_left (Real.exp_pos _).le one_le_two) (Real.sqrt_nonneg _))
+    (Real.sqrt_nonneg _))
   have hj : (J.card : ℝ) ≤ 3 := by exact_mod_cast hJ
   have hδ6 : δ ≤ 6 := by
     have h1 : |1 / ((N : ℝ) + 1)| * J.card * M * D ≤ 3 := by

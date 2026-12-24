@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianAffineCover
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
 
 /-!
 # Repairing slightly violated half-space constraints
@@ -40,12 +41,9 @@ constraints in Section 8.3 of Talagrand's book.
 public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped RealInnerProductSpace Topology
+open scoped RealInnerProductSpace Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n => EuclideanSpace ℝ (Fin n)
 
 /-- One repaired constraint: if `x` is below the threshold `t` by at most `l (δ + v)`, then a convex
 combination with a value `s ≥ t + δ + v` reaches the threshold. -/

@@ -15,10 +15,11 @@ Talagrand, Section 5.4, (5.54)--(5.57). In the proof of Theorem 5.4.3 the quanti
 at the removed constraint `k₀`, where `A_*(y) = c ∑_{k ∈ K \ {k₀}} u(S_k, y) - γ(y)` does not
 depend on the field `S_{k₀}`. This file builds the observable
 `Φ(Y) = (a u(Y_{r₀ k₀}, y) - g₁) (c ∑_{k ∈ K \ {k₀}} u(Y_{r₀ k}, y) - g₂)` of the field vectors of
-the replicas as a `ReplicaFieldObservable`, from the one-coordinate observable
-`replicaFieldObservable_of_oneCoord` and the combinators `ReplicaFieldObservable.smul`, `.add`,
-`.sum`, `.mul`, and shows that its value and its `k₀`-partials are dominated by a multiple of the
-second factor, which is what the bound (5.37) of `CavityDerivativeBound` needs.
+the replicas as a `ReplicaFieldObservable`, from the observables
+`Y ↦ u(Y_{r₀ k}, y)` of one coordinate (`replicaFieldObservable_of_coords`) and the combinators
+`ReplicaFieldObservable.smul`, `.add`, `.sum`, `.mul`, and shows that its value and its
+`k₀`-partials are dominated by a multiple of the second factor, which is what the bound (5.37) of
+`CavityDerivativeBound` needs.
 
 ## Main statements
 
@@ -52,76 +53,47 @@ theorem exists_replicaFieldObservable_mul_sum_pair {X R ι : Type*} [MeasurableS
           (|a| * D + |g₁|) * |c * ∑ k ∈ K.erase k₀, u (Y r₀ k) y - g₂|) := by
   classical
   have hD : 0 ≤ D := hu.D_nonneg
-  have hUm : Measurable (uncurry u) := hu.measurable_uncurry
-  have hy : Measurable fun x : ℝ => (x, y) := measurable_id.prodMk measurable_const
-  have hud : ∀ x, HasDerivAt (fun x => u x y) (w x y) x := fun x => hu.hasDerivAt_fst x y
   have one (k : ι) : ReplicaFieldObservable (fun (_ : X) (Y : R → ι → ℝ) => u (Y r₀ k) y)
       (fun k' r _ Y => if r = r₀ ∧ k' = k then w (Y r₀ k) y else 0)
-      (fun k' s₁ s₂ _ Y => if s₁ = r₀ ∧ s₂ = r₀ ∧ k' = k then w₁ (Y r₀ k) y else 0) D D D :=
-    replicaFieldObservable_of_oneCoord (g := fun x => u x y) (g₁ := fun x => w x y)
-      (g₁₁ := fun x => w₁ x y) r₀ k hud (fun x => hu.hasDerivAt_partial x y)
-      (fun x => hu.abs_le x y) (fun x => hu.abs_partial_le x y) (fun x => hu.abs_partial₂_le x y)
-      (hUm.comp hy) (hu.measurable_partial.comp hy) (hu.measurable_partial₂.comp hy)
+      (fun k' r r' _ Y => if r = r₀ ∧ k' = k then
+        if r' = r₀ ∧ k' = k then w₁ (Y r₀ k) y else 0 else 0) D D D := by
+    simpa using replicaFieldObservable_of_coords (X := X) (fun _ : Unit => (r₀, k))
+      (g := fun x => u (x ()) y) (g' := fun _ x => w (x ()) y) (g'' := fun _ _ x => w₁ (x ()) y)
+      (fun x => ((hu.hasDerivAt_fst _ y).comp_hasFDerivAt x
+        (hasFDerivAt_apply () x)).congr_fderiv (by simp))
+      (fun _ x => ((hu.hasDerivAt_partial _ y).comp_hasFDerivAt x
+        (hasFDerivAt_apply () x)).congr_fderiv (by simp))
+      (fun _ _ => hu.measurable_partial₂.comp
+        (by fun_prop : Measurable fun x : Unit → ℝ => (x (), y)))
+      (fun x => hu.abs_le _ y) (fun _ x => hu.abs_partial_le _ y)
+      fun _ _ x => hu.abs_partial₂_le _ y
   have hA := ((one k₀).smul a).add (replicaFieldObservable_const (X := X) (R := R) (ι := ι) (-g₁))
   have hB := (ReplicaFieldObservable.sum (K.erase k₀) fun k _ => (one k).smul c).add
     (replicaFieldObservable_const (X := X) (R := R) (ι := ι) (-g₂))
   have hAB := hA.mul hB
-  have hΦ : (fun (_ : X) (Y : R → ι → ℝ) =>
-      (a * u (Y r₀ k₀) y - g₁) * (c * ∑ k ∈ K.erase k₀, u (Y r₀ k) y - g₂)) =
-      fun (_ : X) (Y : R → ι → ℝ) => (a * u (Y r₀ k₀) y + -g₁) *
-        (∑ k ∈ K.erase k₀, c * u (Y r₀ k) y + -g₂) := by
-    funext x Y
-    rw [Finset.mul_sum]
-    ring
-  refine ⟨_, _, _, _, _, (by rw [hΦ]; exact hAB), ?_, ?_, ?_⟩
-  · intro x Y
-    rw [abs_mul]
-    refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-    refine (abs_sub _ _).trans (add_le_add ?_ le_rfl)
+  have hF (Y : R → ι → ℝ) : ∑ k ∈ K.erase k₀, c * u (Y r₀ k) y + -g₂ =
+      c * ∑ k ∈ K.erase k₀, u (Y r₀ k) y - g₂ := by
+    rw [← Finset.mul_sum, sub_eq_add_neg]
+  have hz (p : Prop) [Decidable p] (v : ι → ℝ) :
+      ∑ j ∈ K.erase k₀, c * (if p ∧ k₀ = j then v j else 0) = 0 :=
+    Finset.sum_eq_zero fun j hj => by simp [(Finset.ne_of_mem_erase hj).symm]
+  have hle {p : Prop} [Decidable p] {v F : ℝ} (hv : |v| ≤ D) :
+      |a * (if p then v else 0) * F| ≤ (|a| * D + |g₁|) * |F| := by
+    rw [abs_mul, abs_mul]
+    refine mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_left ?_ (abs_nonneg a)).trans
+      (le_add_of_nonneg_right (abs_nonneg g₁))) (abs_nonneg _)
+    split_ifs
+    exacts [hv, by rwa [abs_zero]]
+  refine ⟨_, _, _, _, _, by simpa only [hF, ← sub_eq_add_neg] using hAB, fun x Y => ?_,
+    fun r x Y => ?_, fun r r' x Y => ?_⟩
+  · rw [abs_mul]
+    refine mul_le_mul_of_nonneg_right ((abs_sub _ _).trans (add_le_add ?_ le_rfl)) (abs_nonneg _)
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (hu.abs_le _ _) (abs_nonneg a)
-  · intro r x Y
-    have hz : ∑ j ∈ K.erase k₀, c * (if r = r₀ ∧ k₀ = j then w (Y r₀ j) y else 0) = 0 :=
-      Finset.sum_eq_zero fun j hj => by
-        have : k₀ ≠ j := (Finset.ne_of_mem_erase hj).symm
-        simp [this]
-    have hF : ∑ j ∈ K.erase k₀, c * u (Y r₀ j) y + -g₂ =
-        c * ∑ k ∈ K.erase k₀, u (Y r₀ k) y - g₂ := by
-      rw [← Finset.mul_sum]; ring
-    simp only [hz, hF, add_zero, mul_zero, and_true]
-    rw [abs_mul]
-    refine mul_le_mul ?_ le_rfl (abs_nonneg _) (by positivity)
-    split_ifs
-    · rw [abs_mul]
-      linarith [mul_le_mul_of_nonneg_left (hu.abs_partial_le (Y r₀ k₀) y) (abs_nonneg a),
-        abs_nonneg g₁]
-    · simp only [mul_zero, abs_zero]
-      positivity
-  · intro r r' x Y
-    have hz1 : ∑ j ∈ K.erase k₀, c * (if r = r₀ ∧ k₀ = j then w (Y r₀ j) y else 0) = 0 :=
-      Finset.sum_eq_zero fun j hj => by
-        have : k₀ ≠ j := (Finset.ne_of_mem_erase hj).symm
-        simp [this]
-    have hz2 : ∑ j ∈ K.erase k₀, c * (if r' = r₀ ∧ k₀ = j then w (Y r₀ j) y else 0) = 0 :=
-      Finset.sum_eq_zero fun j hj => by
-        have : k₀ ≠ j := (Finset.ne_of_mem_erase hj).symm
-        simp [this]
-    have hz3 : ∑ j ∈ K.erase k₀, c * (if r = r₀ ∧ r' = r₀ ∧ k₀ = j then w₁ (Y r₀ j) y else 0)
-        = 0 :=
-      Finset.sum_eq_zero fun j hj => by
-        have : k₀ ≠ j := (Finset.ne_of_mem_erase hj).symm
-        simp [this]
-    have hF : ∑ j ∈ K.erase k₀, c * u (Y r₀ j) y + -g₂ =
-        c * ∑ k ∈ K.erase k₀, u (Y r₀ k) y - g₂ := by
-      rw [← Finset.mul_sum]; ring
-    simp only [hz1, hz2, hz3, hF, add_zero, mul_zero, and_true]
-    rw [abs_mul]
-    refine mul_le_mul ?_ le_rfl (abs_nonneg _) (by positivity)
-    split_ifs
-    · rw [abs_mul]
-      linarith [mul_le_mul_of_nonneg_left (hu.abs_partial₂_le (Y r₀ k₀) y) (abs_nonneg a),
-        abs_nonneg g₁]
-    · simp only [mul_zero, abs_zero]
-      positivity
+  · simpa only [hz _ fun j => w (Y r₀ j) y, hF, add_zero, mul_zero, and_true] using
+      hle (p := r = r₀) (hu.abs_partial_le _ y)
+  · simp only [hz _ fun j => w (Y r₀ j) y, hz _ fun j => if r' = r₀ ∧ k₀ = j then _ else 0,
+      add_zero, mul_zero, and_true]
+    exact hle (by split_ifs; exacts [hu.abs_partial₂_le _ y, by rwa [abs_zero]])
 
 end SpinGlasses

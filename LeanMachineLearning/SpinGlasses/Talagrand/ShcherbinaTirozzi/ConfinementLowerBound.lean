@@ -56,17 +56,9 @@ they can be integrated over random potentials.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Real SpinGlasses.ConstraintOverlaps
+open scoped Real SpinGlasses.ConstraintOverlaps SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- The logarithm of the partition function at the disorder `d`. -/
-local notation "logZ[" κ ", " h ", " u ", " d "]" =>
-  Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u (Prod.fst d) (Prod.snd d) σ))
-
-/-- The mean free energy. -/
-local notation "free[" N ", " M ", " κ ", " h ", " u "]" =>
-  (N : ℝ)⁻¹ * ∫ d : Dis[N, M], logZ[κ, h, u, d] ∂law[N, M]
 
 /-- The mean of the constants of the potentials, divided by the dimension. -/
 local notation "avg[" N ", " b "]" => ((N : ℝ)⁻¹ * ∑ k, b k)

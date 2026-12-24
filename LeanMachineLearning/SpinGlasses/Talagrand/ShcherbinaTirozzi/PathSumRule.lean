@@ -43,20 +43,11 @@ path.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Function
-open scoped RealInnerProductSpace SpinGlasses.ConstraintOverlaps
+open scoped RealInnerProductSpace SpinGlasses.ConstraintOverlaps SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
 variable {N M : ℕ}
-
-/-- The law of the disorder `(g, v, g₀)`, with independent standard Gaussian entries. -/
-local notation "pathLaw[" N ", " M "]" => Measure.prod
-  (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-  (Measure.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1))
-
-/-- The disorder `(g, v, g₀)` of the path. -/
-local notation "PathDis[" N ", " M "]" => ((Fin M → Fin N → ℝ) × (Fin M → ℝ) × (Fin N → ℝ))
 
 /-- The Gibbs measure on the spins is the first marginal of the Gibbs measure on the spins and the
 auxiliary variables `ξ k`. -/
@@ -101,7 +92,7 @@ theorem exists_integral_averaged_path_overlaps_sub_sq_le (κ₀ κ₁ h₀ D ρ�
     (hκ₀ : 0 < κ₀) (hr₁ : 0 ≤ r₁) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h ρ : ℝ) (θ : ℝ × ℝ × ℝ) (u : Fin M → ℝ → ℝ)
       (G : PathDis[N, M] → Measure (ℝ^N)) (R q : ℝ),
-      κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → 0 ≤ ρ → ρ ≤ ρ₁ → θ ∈ adaptivePathRegion ρ r₁ →
+      κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → 0 ≤ ρ → ρ ≤ ρ₁ → θ ∈ adaptiveRegion 0 ρ r₁ →
       M ≤ 10 * N → 0 < N →
       (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) →
       (∀ k x, -D * (1 + |x|) ≤ u k x) → (∀ k, Differentiable ℝ (u k)) →
@@ -120,7 +111,7 @@ theorem exists_integral_averaged_path_overlaps_sub_sq_le (κ₀ κ₁ h₀ D ρ�
   obtain ⟨K, hK, H⟩ := exists_integral_path_overlaps_sub_sq_le_of_time κ₀ κ₁ h₀ D ρ₁ r₁ hκ₀
   refine ⟨K, hK, ?_⟩
   intro N M κ h ρ θ u G R q hκ hκ1 hh hρ0 hρ hθ hM hN huc hu0 huD hu hD hD₂ hG hR hq
-  obtain ⟨h1, h2, h3⟩ := hθ
+  obtain ⟨h1, h2, h3⟩ := mem_adaptiveRegion_zero.1 hθ
   have key := H N M κ h θ.1 ρ θ.2.1 θ.2.2 u _ R q hκ hκ1 hh h1.1 h1.2 h2.1 h2.2 hρ0 hρ
     (h3.2.trans (mul_le_of_le_one_left hr₁ h1.2)) hM hN huc hu0 huD hu hD hD₂ fun _ => rfl
   have hm (ω) : MeasurePreserving Prod.fst _ (G ω) := ⟨measurable_fst, (map_fst_path_gibbs
@@ -139,24 +130,24 @@ theorem exists_integral_averaged_path_overlaps_sub_sq_le (κ₀ κ₁ h₀ D ρ�
 
 /-- The means of `u'` and of `u'' + u' ^ 2` over the auxiliary variable are bounded, and jointly
 continuous in the argument and in the standard deviation. -/
-private theorem smoothed_derivative_bounds {D : ℝ} {u : ℝ → ℝ} (hu : Differentiable ℝ u)
-    (hu' : Differentiable ℝ (deriv u)) (hu'' : Continuous (deriv (deriv u))) (hu0 : ∀ y, u y ≤ 0)
-    (huD : ∀ y, -D * (1 + |y|) ≤ u y) (hD : ∀ y, |deriv u y| ≤ D)
-    (hD₂ : ∀ y, |deriv (deriv u) y| ≤ D) {A T : ℝ × ℝ → ℝ}
+private theorem smoothed_derivative_bounds {D : ℝ} {u : ℝ → ℝ} (hu : IsSoftPotential D u)
+    (hu'' : Continuous (deriv (deriv u))) {A T : ℝ × ℝ → ℝ}
     (hA : ∀ y, A y = ∫ ξ, deriv u (y.1 + y.2 * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => u (y.1 + y.2 * ξ))
     (hT : ∀ y, T y = ∫ ξ, (deriv (deriv u) (y.1 + y.2 * ξ) + deriv u (y.1 + y.2 * ξ) ^ 2)
       ∂(gaussianReal 0 1).tilted fun ξ => u (y.1 + y.2 * ξ)) :
     (Continuous A ∧ ∀ y, |A y| ≤ D) ∧ Continuous T ∧ ∀ y, |T y| ≤ D + D ^ 2 := by
-  have h (y : ℝ × ℝ) := smoothedPotential_bounds hu hu' hu0 huD hD hD₂ (le_refl |y.2|)
+  have h (y : ℝ × ℝ) := smoothedPotential_bounds hu (le_refl |y.2|)
     (A := fun x => A (x, y.2)) (T := fun x => T (x, y.2)) (fun x => hA _) (fun x => hT _) y.1
-  have hL := hu.lipschitzWith_of_abs_deriv_le hD
+  have hL := hu.differentiable.lipschitzWith_of_abs_deriv_le hu.abs_deriv_le
+  have hu' := hu.differentiable_deriv.continuous
   refine ⟨⟨?_, fun y => (h y).2.2.1⟩, ?_, fun y => (h y).2.2.2.1⟩
   · rw [funext hA]
-    exact (continuous_smoothedPotential hL).2 hu'.continuous hD
+    exact (continuous_smoothedPotential hL).2 hu' hu.abs_deriv_le
   · rw [funext hT]
     exact (continuous_smoothedPotential hL).2 (f := fun x => deriv (deriv u) x + deriv u x ^ 2)
-      (hu''.add (hu'.continuous.pow 2)) fun x => abs_deriv_deriv_add_sq_deriv_le hD hD₂ x
+      (hu''.add (hu'.pow 2)) fun x =>
+        abs_deriv_deriv_add_sq_deriv_le hu.abs_deriv_le hu.abs_deriv_deriv_le x
 
 /-- A number which increases linearly from a nonnegative value is positive or vanishes. -/
 private theorem pos_or_eventually_eq_zero {a b s : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hs : 0 < s)
@@ -200,9 +191,7 @@ variable {κ h ρ r₁ D : ℝ} {u : Fin M → ℝ → ℝ} {Y : ℝ × ℝ × �
 
 /-- **The directional derivative of the free energy** inside a segment of the region of the path. -/
 private theorem hasDerivAt_path_direction (hN : 0 < N) (hκ : 0 < κ)
-    (hu : ∀ k, Differentiable ℝ (u k)) (hu' : ∀ k, Differentiable ℝ (deriv (u k)))
-    (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y)
-    (hD : ∀ k y, |deriv (u k) y| ≤ D) (hD₂ : ∀ k y, |deriv (deriv (u k)) y| ≤ D)
+    (hu : ∀ k, IsSoftPotential D (u k))
     (hY : ∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k)
     (he : ∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
       √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
@@ -212,8 +201,8 @@ private theorem hasDerivAt_path_direction (hN : 0 < N) (hκ : 0 < κ)
     (hT : ∀ k y, T k y =
       ∫ ξ, (deriv (deriv (u k)) (y.1 + y.2 * ξ) + deriv (u k) (y.1 + y.2 * ξ) ^ 2)
         ∂(gaussianReal 0 1).tilted fun ξ => u k (y.1 + y.2 * ξ))
-    {θ : ℝ × ℝ × ℝ} (hθ : θ ∈ adaptivePathRegion ρ r₁) {q r : ℝ} (hq : q ∈ Icc 0 ρ) (hr : 0 ≤ r)
-    {l s : ℝ} (hl : θ + l • ((1, q, r) : ℝ × ℝ × ℝ) ∈ adaptivePathRegion ρ r₁) (hs : s ∈ Ioo 0 l)
+    {θ : ℝ × ℝ × ℝ} (hθ : θ ∈ adaptiveRegion 0 ρ r₁) {q r : ℝ} (hq : q ∈ Icc 0 ρ) (hr : 0 ≤ r)
+    {l s : ℝ} (hl : θ + l • ((1, q, r) : ℝ × ℝ × ℝ) ∈ adaptiveRegion 0 ρ r₁) (hs : s ∈ Ioo 0 l)
     {θ' : ℝ × ℝ × ℝ} (hθ' : θ' = θ + s • ((1, q, r) : ℝ × ℝ × ℝ)) :
     HasDerivAt (fun x : ℝ => (N : ℝ)⁻¹ * ∫ ω, Real.log (∫ σ, Real.exp
         (e (θ + x • ((1, q, r) : ℝ × ℝ × ℝ)) κ ω σ)) ∂pathLaw[N, M])
@@ -232,17 +221,18 @@ private theorem hasDerivAt_path_direction (hN : 0 < N) (hκ : 0 < κ)
   have hlin (a b x : ℝ) : HasDerivAt (fun x => a + (x - θ.1) * b) b x := by
     simpa using (((hasDerivAt_id x).sub_const θ.1).mul_const b).const_add a
   have key := hasDerivAt_path_freeEnergy (h := h) (ρ := ρ) (t := θ.1 + s) hN hκ
-    (by linarith only [h1, hs.2]) hu hu' hu0 huD hD hD₂ (Q := fun x => θ.2.1 + (x - θ.1) * q)
+    (by linarith only [h1, hs.2]) hu (Q := fun x => θ.2.1 + (x - θ.1) * q)
     (Q' := fun _ => q) (R := fun x => θ.2.2 + (x - θ.1) * r) (R' := fun _ => r)
-    (.of_forall fun x => ⟨hlin _ _ x, continuousAt_const⟩)
-    (.of_forall fun x => ⟨hlin _ _ x, continuousAt_const⟩)
-    (pos_or_eventually_eq_zero hθ.2.1.1 hq.1 hs.1 (fun _ => rfl) rfl)
+    ⟨pos_or_eventually_eq_zero hθ.2.1.1 hq.1 hs.1 (fun _ => rfl) rfl,
+      .of_forall fun x => ⟨hlin _ _ x, continuousAt_const⟩⟩
     (pos_or_eventually_eq_zero (a := θ.1 * ρ - θ.2.1) (b := ρ - q) (c := θ.1)
-      (f := fun x => x * ρ - (θ.2.1 + (x - θ.1) * q)) (sub_nonneg.2 hθ.2.1.2) (sub_nonneg.2 hq.2)
-      hs.1 (fun x => by ring) rfl)
-    (pos_or_eventually_eq_zero (a := h ^ 2 + θ.2.2) (b := r) (c := θ.1)
+      (f := fun x => x * ρ - (θ.2.1 + (x - θ.1) * q))
+      (sub_nonneg.2 (mem_adaptiveRegion_zero.1 hθ).2.1.2) (sub_nonneg.2 hq.2) hs.1
+      (fun x => by ring) rfl)
+    ⟨pos_or_eventually_eq_zero (a := h ^ 2 + θ.2.2) (b := r) (c := θ.1)
       (f := fun x => h ^ 2 + (θ.2.2 + (x - θ.1) * r)) (add_nonneg (sq_nonneg h) hθ.2.2.1) hr
-      hs.1 (fun x => by ring) rfl)
+      hs.1 (fun x => by ring) rfl,
+      .of_forall fun x => ⟨(hlin _ _ x).const_add _, continuousAt_const⟩⟩
     (A := fun k y => A k (y, √((θ.1 + s) * ρ - (θ.2.1 + (θ.1 + s - θ.1) * q))))
     (T := fun k y => T k (y, √((θ.1 + s) * ρ - (θ.2.1 + (θ.1 + s - θ.1) * q))))
     (fun k y => hA k _) (fun k y => hT k _)
@@ -304,15 +294,15 @@ private theorem integral_overlap_mem_Icc {Ω : Type*} [MeasurableSpace Ω] {P : 
 /-- **The derivative on the path**: it is continuous in the point, in the confinement and in the
 slopes, and it is the product form up to a small error if the overlaps concentrate. The functions
 `A k` and `T k` are any bounded continuous functions. -/
-private theorem path_derivative_facts {κ₀ κ₁ C B D' : ℝ} {S : PathDis[N, M] → ℝ} (hN : 0 < N)
-    (hM : (M : ℝ) ≤ 2 * N) (hκ₀ : 0 < κ₀) (hC : 0 ≤ C) (hS1 : ∀ ω, 1 ≤ S ω)
-    (hSm : Integrable (fun ω => S ω ^ 2) pathLaw[N, M])
+private theorem exists_path_derivative_continuousOn_and_abs_sub_le {κ₀ κ₁ C B D' : ℝ}
+    {S : PathDis[N, M] → ℝ} (hN : 0 < N) (hM : (M : ℝ) ≤ 2 * N) (hκ₀ : 0 < κ₀) (hC : 0 ≤ C)
+    (hS1 : ∀ ω, 1 ≤ S ω) (hSm : Integrable (fun ω => S ω ^ 2) pathLaw[N, M])
     (hem : ∀ θ κ, Measurable (uncurry (e θ κ)))
-    (hc : ∀ p ∈ adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ,
+    (hc : ∀ p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ,
       e p.1 p.2 ω σ ≤ C * S ω * ‖σ‖ - κ₀ * ‖σ‖ ^ 2)
-    (hl : ∀ p ∈ adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ, ‖σ‖ ≤ 1 → -(C * S ω) ≤ e p.1 p.2 ω σ)
+    (hl : ∀ p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ, ‖σ‖ ≤ 1 → -(C * S ω) ≤ e p.1 p.2 ω σ)
     (hcont : ∀ ω σ, ContinuousOn (fun p : (ℝ × ℝ × ℝ) × ℝ => e p.1 p.2 ω σ)
-      (adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁))
+      (adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁))
     (hY : ∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k)
     (hD : 0 ≤ D) (hD' : 0 ≤ D') (hB : B = 2 * (D ^ 2 + D'))
     (hA : ∀ k, Continuous (A k) ∧ ∀ y, |A k y| ≤ D)
@@ -325,8 +315,8 @@ private theorem path_derivative_facts {κ₀ κ₁ C B D' : ℝ} {S : PathDis[N,
           ((N : ℝ)⁻¹ * ‖σ‖ ^ 2 - ρ) ∂volume.tilted (e θ κ ω)) +
         r / 2 * ((∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ κ ω)) - ρ))) ∂pathLaw[N, M]) ∧
       ContinuousOn (fun p : ((ℝ × ℝ × ℝ) × ℝ) × ℝ × ℝ => g p.1.1 p.1.2 p.2.1 p.2.2)
-        ((adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁) ×ˢ univ) ∧
-      ∀ p ∈ adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ (G : PathDis[N, M] → Measure (ℝ^N)) (δ R : ℝ),
+        ((adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁) ×ˢ univ) ∧
+      ∀ p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ (G : PathDis[N, M] → Measure (ℝ^N)) (δ R : ℝ),
         (∀ ω, G ω = volume.tilted (e p.1 p.2 ω)) →
         ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂G ω ∂pathLaw[N, M] = ρ →
         ∫ ω, ∫ z, (N : ℝ)⁻¹ * ⟪z.1, z.2⟫ ∂(G ω).prod (G ω) ∂pathLaw[N, M] = R →
@@ -417,21 +407,19 @@ private theorem integral_confined_overlap_mem_Icc {Ω : Type*} [MeasurableSpace 
 where the mean self-overlap is `ρ`, and the overlaps concentrate at all points `(θ, κ θ)`. -/
 private theorem path_sum_rule_of_confinement {κ₀ κ₁ c δ ε : ℝ} {κ : ℝ × ℝ × ℝ → ℝ} (hN : 0 < N)
     (hc : c ≤ 2) (hM : (M : ℝ) ≤ c * N) (hκ₀ : 0 < κ₀) (hρ : 0 ≤ ρ) (hr₁ : 0 ≤ r₁)
-    (hcr : c * D ^ 2 ≤ r₁) (hD0 : 0 ≤ D) (hu : ∀ k, Differentiable ℝ (u k))
-    (hu' : ∀ k, Differentiable ℝ (deriv (u k))) (hu'' : ∀ k, Continuous (deriv (deriv (u k))))
-    (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y)
-    (hD : ∀ k y, |deriv (u k) y| ≤ D) (hD₂ : ∀ k y, |deriv (deriv (u k)) y| ≤ D)
+    (hcr : c * D ^ 2 ≤ r₁) (hD0 : 0 ≤ D) (hu : ∀ k, IsSoftPotential D (u k))
+    (hu'' : ∀ k, Continuous (deriv (deriv (u k))))
     (hY : ∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k)
     (he : ∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
       √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
         κ * ‖σ‖ ^ 2) {F : ℝ × ℝ × ℝ → ℝ → ℝ}
     (hF : ∀ θ κ, F θ κ =
       (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ ω σ)) ∂pathLaw[N, M]) + κ * ρ)
-    (hκc : ContinuousOn κ (adaptivePathRegion ρ r₁))
-    (hκ : ∀ θ ∈ adaptivePathRegion ρ r₁, κ θ ∈ Icc κ₀ κ₁ ∧
+    (hκc : ContinuousOn κ (adaptiveRegion 0 ρ r₁))
+    (hκ : ∀ θ ∈ adaptiveRegion 0 ρ r₁, κ θ ∈ Icc κ₀ κ₁ ∧
       ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ (κ θ) ω) ∂pathLaw[N, M] = ρ ∧
       ∀ κ' ∈ Icc κ₀ κ₁, F θ (κ θ) ≤ F θ κ')
-    (hδ : ∀ θ ∈ adaptivePathRegion ρ r₁, ∀ (G : PathDis[N, M] → Measure (ℝ^N)) (R q : ℝ),
+    (hδ : ∀ θ ∈ adaptiveRegion 0 ρ r₁, ∀ (G : PathDis[N, M] → Measure (ℝ^N)) (R q : ℝ),
       (∀ ω, G ω = volume.tilted (e θ (κ θ) ω)) →
       R = ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂G ω ∂pathLaw[N, M] →
       q = ∫ ω, ∫ z, (N : ℝ)⁻¹ * ⟪z.1, z.2⟫ ∂(G ω).prod (G ω) ∂pathLaw[N, M] →
@@ -450,23 +438,24 @@ private theorem path_sum_rule_of_confinement {κ₀ κ₁ c δ ε : ℝ} {κ : �
       ∀ r ∈ Icc 0 r₁, ∃ q ∈ Icc 0 ρ, |F (1, q, r) (κ (1, q, r)) - F 0 (κ 0) -
         1 / 2 * r * (ρ - q)| ≤ 2 * (D ^ 2 + (D + D ^ 2)) * √δ + ε := by
   obtain ⟨C, S, hC, hS1, hSm, hem, hco, hl, hcont⟩ := exists_confining_path (κ₁ := κ₁) hN hκ₀ hρ hr₁
-    hD0 (fun k => (hu k).lipschitzWith_of_abs_deriv_le (hD k)) hu0 huD hY he
+    hD0 (fun k => (hu k).differentiable.lipschitzWith_of_abs_deriv_le (hu k).abs_deriv_le)
+    (fun k => (hu k).nonpos) (fun k => (hu k).growth) hY he
   obtain ⟨A, hA⟩ : ∃ A : Fin M → ℝ × ℝ → ℝ, ∀ k y, A k y = ∫ ξ, deriv (u k) (y.1 + y.2 * ξ)
     ∂(gaussianReal 0 1).tilted fun ξ => u k (y.1 + y.2 * ξ) := ⟨_, fun _ _ => rfl⟩
   obtain ⟨T, hT⟩ : ∃ T : Fin M → ℝ × ℝ → ℝ, ∀ k y, T k y =
       ∫ ξ, (deriv (deriv (u k)) (y.1 + y.2 * ξ) + deriv (u k) (y.1 + y.2 * ξ) ^ 2)
         ∂(gaussianReal 0 1).tilted fun ξ => u k (y.1 + y.2 * ξ) := ⟨_, fun _ _ => rfl⟩
-  have hAT (k) := smoothed_derivative_bounds (hu k) (hu' k) (hu'' k) (hu0 k) (huD k) (hD k) (hD₂ k)
-    (hA k) (hT k)
-  have hν (θ) (hθ : θ ∈ adaptivePathRegion ρ r₁) (ω) :
+  have hAT (k) := smoothed_derivative_bounds (hu k) (hu'' k) (hA k) (hT k)
+  have hν (θ) (hθ : θ ∈ adaptiveRegion 0 ρ r₁) (ω) :
       IsProbabilityMeasure (volume.tilted (e θ (κ θ) ω)) := by
     refine isProbabilityMeasure_tilted (integrable_exp_of_confining hκ₀
       (hem θ (κ θ)).of_uncurry_left.aestronglyMeasurable (A := 0) (B := C * S ω) fun σ => ?_)
     rw [zero_add]
     exact hco (θ, κ θ) ⟨hθ, (hκ θ hθ).1⟩ ω σ
   have hM2 : (M : ℝ) ≤ 2 * N := hM.trans (mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg N))
-  obtain ⟨g, hgd, hg, herr⟩ := path_derivative_facts (κ₁ := κ₁) hN hM2 hκ₀ hC hS1 (hSm 2) hem hco hl
-    hcont hY hD0 (by positivity : 0 ≤ D + D ^ 2) rfl (fun k => (hAT k).1) fun k => (hAT k).2
+  obtain ⟨g, hgd, hg, herr⟩ :=
+    exists_path_derivative_continuousOn_and_abs_sub_le (κ₁ := κ₁) hN hM2 hκ₀ hC hS1 (hSm 2) hem hco
+      hl hcont hY hD0 (by positivity : 0 ≤ D + D ^ 2) rfl (fun k => (hAT k).1) fun k => (hAT k).2
   refine exists_abs_min_sub_le_of_product_error (c := 1 / 2) (m := κ) hρ hr₁ hκc
     (fun θ hθ => (hκ θ hθ).1) (fun θ hθ => (hκ θ hθ).2.2) (fun x hx => ?_) hg
     (fun θ hθ x hx q hq r hr l hl s hs => ?_) (fun θ hθ q _ r _ => ?_)
@@ -484,8 +473,8 @@ private theorem path_sum_rule_of_confinement {κ₀ κ₁ c δ ε : ℝ} {κ : �
       continuousOn_const
     simpa only [pow_one] using (hSm 1).aestronglyMeasurable
   · simp only [hF, hgd]
-    exact (hasDerivAt_path_direction hN (hκ₀.trans_le hx.1) hu hu' hu0 huD hD hD₂ hY he hA hT hθ hq
-      hr.1 hl hs rfl).add_const _
+    exact (hasDerivAt_path_direction hN (hκ₀.trans_le hx.1) hu hY he hA hT hθ hq hr.1 hl hs
+      rfl).add_const _
   · exact herr (θ, κ θ) ⟨hθ, (hκ θ hθ).1⟩ _ δ _ (fun _ => rfl) (hκ θ hθ).2.1 rfl
       (hδ θ hθ _ ρ _ (fun _ => rfl) (hκ θ hθ).2.1.symm rfl) q r
   · have := hν θ hθ
@@ -521,20 +510,17 @@ theorem exists_path_sum_rule {a : ℝ} (ha : a < 2) {D : ℝ} (hD0 : 0 ≤ D) (h
       (u : Fin M → ℝ → ℝ) (Y : ℝ × ℝ × ℝ → PathDis[N, M] → ℝ^N → Fin M → ℝ)
       (e : ℝ × ℝ × ℝ → ℝ → PathDis[N, M] → ℝ^N → ℝ) (F : ℝ × ℝ × ℝ → ℝ → ℝ),
       N₀ ≤ N → (M : ℝ) ≤ a * N → |h| ≤ h₀ → ρ ∈ Icc ρ₀ ρ₁ →
-      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k y, u k y ≤ 0) →
-      (∀ k y, -D * (1 + |y|) ≤ u k y) →
+      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k, IsSoftPotential D (u k)) →
       (a < 1 ∨ ∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
-      (∀ k, Differentiable ℝ (u k)) → (∀ k, Differentiable ℝ (deriv (u k))) →
-      (∀ k, Continuous (deriv (deriv (u k)))) → (∀ k y, |deriv (u k) y| ≤ D) →
-      (∀ k y, |deriv (deriv (u k)) y| ≤ D) →
+      (∀ k, Continuous (deriv (deriv (u k)))) →
       (∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k) →
       (∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
         √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
           κ * ‖σ‖ ^ 2) →
       (∀ θ κ, F θ κ =
         (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ ω σ)) ∂pathLaw[N, M]) + κ * ρ) →
-      ∃ κ : ℝ × ℝ × ℝ → ℝ, ContinuousOn κ (adaptivePathRegion ρ r₁) ∧
-        (∀ θ ∈ adaptivePathRegion ρ r₁, κ θ ∈ Icc κ₀ κ₁ ∧
+      ∃ κ : ℝ × ℝ × ℝ → ℝ, ContinuousOn κ (adaptiveRegion 0 ρ r₁) ∧
+        (∀ θ ∈ adaptiveRegion 0 ρ r₁, κ θ ∈ Icc κ₀ κ₁ ∧
           ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ (κ θ) ω) ∂pathLaw[N, M] = ρ ∧
           ∀ κ', 0 < κ' → F θ (κ θ) ≤ F θ κ') ∧
         (∀ ψ : ℝ → ℝ, (∀ r ∈ Icc 0 r₁, ψ r ∈ Icc 0 ρ) → ∃ n : ℕ, 0 < n ∧ ∃ r : ℕ → ℝ,
@@ -548,11 +534,14 @@ theorem exists_path_sum_rule {a : ℝ} (ha : a < 2) {D : ℝ} (hD0 : 0 ≤ D) (h
   obtain ⟨κ₀, κ₁, hκ₀, hκ, N₀, hN₀, H⟩ := exists_path_confinement ha hD0 h₀ ρ₁ hr₁ hρ₀
   obtain ⟨K, hK, L⟩ := exists_integral_averaged_path_overlaps_sub_sq_le κ₀ κ₁ h₀ D ρ₁ hκ₀ hr₁
   refine ⟨κ₀, κ₁, 2 * (D ^ 2 + (D + D ^ 2)) * √K + 1, hκ₀, hκ, by positivity, N₀, hN₀, ?_⟩
-  intro N M h ρ u Y e F hN hM hh hρ huc hu0 huD hu1 hu hu' hu'' hD hD₂ hY he hF
+  intro N M h ρ u Y e F hN hM hh hρ huc hu hu1 hu'' hY he hF
+  have hu0 (k) := (hu k).nonpos
+  have huD (k) := (hu k).growth
   have hN1 : 0 < N := hN₀.trans_le hN
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN1
   obtain ⟨κ, hκc, hκm⟩ := H N M h ρ _ u Y e hN hM hh hρ
-    (fun k => (hu k).lipschitzWith_of_abs_deriv_le (hD k)) hu0 huD hu1 hY he
+    (fun k => (hu k).differentiable.lipschitzWith_of_abs_deriv_le (hu k).abs_deriv_le) hu0 huD hu1
+    hY he
   simp only [← hF] at hκm
   have hM10 : M ≤ 10 * N := by
     have h1 : (M : ℝ) ≤ 10 * N := hM.trans
@@ -564,13 +553,15 @@ theorem exists_path_sum_rule {a : ℝ} (ha : a < 2) {D : ℝ} (hD0 : 0 ≤ D) (h
     ring
   rw [← e1]
   exact ⟨κ, hκc, hκm, path_sum_rule_of_confinement hN1 ha.le hM hκ₀ (hρ₀.le.trans hρ.1) hr₁ har hD0
-    hu hu' hu'' hu0 huD hD hD₂ hY he hF hκc (fun θ hθ => ⟨(hκm θ hθ).1, (hκm θ hθ).2.1,
+    hu hu'' hY he hF hκc (fun θ hθ => ⟨(hκm θ hθ).1, (hκm θ hθ).2.1,
       fun κ' hκ' => (hκm θ hθ).2.2 κ' (hκ₀.trans_le hκ'.1)⟩)
     (fun θ hθ G R q hG hR hq => L N M (κ θ) h ρ θ u G R q
-      (hκm θ hθ).1.1 (hκm θ hθ).1.2 hh (hρ₀.le.trans hρ.1) hρ.2 hθ hM10 hN1 huc hu0 huD hu hD
+      (hκm θ hθ).1.1 (hκm θ hθ).1.2 hh (hρ₀.le.trans hρ.1) hρ.2 hθ hM10 hN1 huc hu0 huD
+      (fun k => (hu k).differentiable) (fun k => (hu k).abs_deriv_le)
       (fun k x y => by
         simpa only [Real.dist_eq, Real.coe_toNNReal _ hD0] using
-          ((hu' k).lipschitzWith_of_abs_deriv_le (hD₂ k)).dist_le_mul x y)
+          ((hu k).differentiable_deriv.lipschitzWith_of_abs_deriv_le
+            (hu k).abs_deriv_deriv_le).dist_le_mul x y)
       (fun ω => (hG ω).trans (congrArg _ (funext fun σ => by rw [he]; simp only [hY]))) hR hq)
     (by positivity)⟩
 

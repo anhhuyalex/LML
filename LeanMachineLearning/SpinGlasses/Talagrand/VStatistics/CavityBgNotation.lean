@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
 
@@ -92,7 +93,7 @@ smart-path average of `V`. -/
 theorem integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle {N M : ℕ} {R : Type*}
     [Fintype R] {ρ : Measure (PerceptronSpin N)} (V : (Fin M → ℝ) → ℝ) (q t : ℝ)
     (F : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ)
-    (P : Measure (SmartPathDisorder N M)) [IsProbabilityMeasure P] :
+    (P : Measure (SmartPathDisorder N M)) [SFinite P] :
     𝔼ρ⟨F p.1 σ⟩[p, σ; ρ, R, fun z => bgEff[M, V, q, 0, z], t,
         P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
       ∫ ω, ∫ σ : R → SmartPathState N M, F ω σ ∂(Measure.pi fun _ : R =>
@@ -102,6 +103,36 @@ theorem integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle {N M : ℕ} 
   rw [integral_fun_fst (μ := P) (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1)
     (fun ω => ∫ σ : R → SmartPathState N M, F ω σ ∂(Measure.pi fun _ : R =>
       (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)))]
+  simp
+
+/-- **The smart path is the extended system at `φ = 0` with the counting measure.** The quenched
+smart-path Gibbs average of an observable `F` of the disorder and of the fields `S_{k,t}` is the
+average over the extended Gibbs law of the cavity without removed constraints, background angle `0`
+and spin law the counting measure: the extra layer `ξ̂` of the extended state does not enter the
+energy. -/
+theorem integral_integral_smartPath_eq_cavityBg {N M : ℕ} (V : (Fin M → ℝ) → ℝ) (t q : ℝ)
+    (F : (Fin M → ℝ) → ℝ) (P : Measure (SmartPathDisorder N M)) [SFinite P] :
+    𝔼⟨F (smartPathField t ω x)⟩[ω, x; V, t, P] =
+      𝔼Bg⟨F (cavityFieldVecBg ∅ t q 0 0 p.1 p.2 a)⟩[p, a; Measure.count, V, ∅, t, q, 0, 0,
+        P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
+  have hE (p : SmartPathDisorder N M × (Fin M → ℝ)) :
+      cavityFieldEnergyBg V ∅ t q 0 0 p.1 p.2 = cavityFieldEnergy V ∅ t q 0 p.1 p.2 :=
+    funext fun x => (cavityFieldEnergy_eq_bg _ _ t q 0 p.1 p.2 x).symm
+  have h (p : SmartPathDisorder N M × (Fin M → ℝ)) :
+      ∫ a : SmartPathState N M × (Fin M → ℝ), F (cavityFieldVecBg ∅ t q 0 0 p.1 p.2 a)
+          ∂(((smartBase[Measure.count, M]).prod (Measure.pi fun _ : Fin M =>
+            gaussianReal 0 1)).tilted (cavityFieldEnergyBg V ∅ t q 0 0 p.1 p.2)) =
+        ∫ x, F (smartPathField t p.1 x)
+          ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t p.1)) := by
+    simp only [← cavityFieldVec_eq_bg, hE, cavityFieldVec_zero]
+    rw [← integral_pi_unique (ι := Unit), ← integral_pi_unique (ι := Unit)
+      ((smartPathBase N M).tilted (smartPathFieldEnergy V t p.1))]
+    exact integral_pi_tilted_cavityFieldEnergy_zero (R := Unit) V ∅ t q p.1 p.2
+      fun σ => F (smartPathField t p.1 (σ default))
+  simp only [h]
+  rw [integral_fun_fst (μ := P) (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1)
+    fun ω => ∫ x, F (smartPathField t ω x)
+      ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))]
   simp
 
 /-- **The spin marginal at `ψ = φ`, quenched.** For an observable of the spins of the replicas,

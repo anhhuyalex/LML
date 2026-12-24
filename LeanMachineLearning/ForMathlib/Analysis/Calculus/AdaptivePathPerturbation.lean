@@ -75,45 +75,6 @@ theorem abs_sub_inv_mul_sum_le_add {n : ℕ} {D ε : ℝ} {d l e : ℕ → ℝ}
       (Finset.sum_le_sum fun i hi => he i (Finset.mem_range.1 hi))) (by positivity)
   exact (abs_sub_le _ _ _).trans (add_le_add h h2)
 
-/-- The points `(t, a, b)` that paths with slopes in `[0, X] × [0, R]` can reach at the times
-`t ∈ [0, 1]`, if they start in the square `[s, 2 s] ^ 2` at time `0`. -/
-def adaptiveRegion (s X R : ℝ) : Set (ℝ × ℝ × ℝ) :=
-  {θ | θ.1 ∈ Icc 0 1 ∧ θ.2.1 ∈ Icc s (2 * s + θ.1 * X) ∧ θ.2.2 ∈ Icc s (2 * s + θ.1 * R)}
-
-theorem mem_adaptiveRegion {s X R : ℝ} {θ : ℝ × ℝ × ℝ} : θ ∈ adaptiveRegion s X R ↔
-    θ.1 ∈ Icc 0 1 ∧ θ.2.1 ∈ Icc s (2 * s + θ.1 * X) ∧ θ.2.2 ∈ Icc s (2 * s + θ.1 * R) :=
-  .rfl
-
-theorem convex_adaptiveRegion (s X R : ℝ) : Convex ℝ (adaptiveRegion s X R) := by
-  rintro ⟨t, a, b⟩ ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6⟩ ⟨t', a', b'⟩ ⟨⟨k1, k2⟩, ⟨k3, k4⟩, k5, k6⟩
-    x y hx hy hxy
-  dsimp only at h1 h2 h3 h4 h5 h6 k1 k2 k3 k4 k5 k6
-  obtain rfl : y = 1 - x := by linarith
-  simp only [mem_adaptiveRegion, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-    smul_eq_mul, mem_Icc]
-  refine ⟨⟨by positivity, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
-  · linarith [mul_le_mul_of_nonneg_left h2 hx, mul_le_mul_of_nonneg_left k2 hy]
-  · linarith [mul_le_mul_of_nonneg_left h3 hx, mul_le_mul_of_nonneg_left k3 hy]
-  · linarith [mul_le_mul_of_nonneg_left h4 hx, mul_le_mul_of_nonneg_left k4 hy]
-  · linarith [mul_le_mul_of_nonneg_left h5 hx, mul_le_mul_of_nonneg_left k5 hy]
-  · linarith [mul_le_mul_of_nonneg_left h6 hx, mul_le_mul_of_nonneg_left k6 hy]
-
-theorem adaptiveRegion_subset_prod {s X R : ℝ} (hX : 0 ≤ X) (hR : 0 ≤ R) :
-    adaptiveRegion s X R ⊆ Icc 0 1 ×ˢ Icc s (2 * s + X) ×ˢ Icc s (2 * s + R) :=
-  fun _ h => ⟨h.1, ⟨h.2.1.1, h.2.1.2.trans (by linarith [mul_le_of_le_one_left hX h.1.2])⟩,
-    h.2.2.1, h.2.2.2.trans (by linarith [mul_le_of_le_one_left hR h.1.2])⟩
-
-theorem isCompact_adaptiveRegion {s X R : ℝ} (hX : 0 ≤ X) (hR : 0 ≤ R) :
-    IsCompact (adaptiveRegion s X R) := by
-  refine (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)).of_isClosed_subset ?_
-    (adaptiveRegion_subset_prod hX hR)
-  simp only [adaptiveRegion, mem_Icc]
-  exact ((isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop)
-    (by fun_prop))).inter (((isClosed_le (by fun_prop) (by fun_prop)).inter
-      (isClosed_le (by fun_prop) (by fun_prop))).inter
-        ((isClosed_le (by fun_prop) (by fun_prop)).inter
-          (isClosed_le (by fun_prop) (by fun_prop))))
-
 /-- **The setting of the adaptive interpolation method.** `φ (t, a, b)` is a free energy at time
 `t` with two further signal-to-noise ratios `a` and `b`, and `g θ v` is its derivative at `θ` in the
 direction `v = (1, a', b')` with `a' ∈ [0, X]` and `b' ∈ [0, R]`. The adaptive slope `q` has values

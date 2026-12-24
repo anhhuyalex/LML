@@ -173,12 +173,7 @@ theorem integrable_prod_pow_integral {p : ℕ} {θ : T → (Fin p → ℝ) → �
   refine Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun j _ => ?_
   rw [abs_pow]
   refine pow_le_pow_left₀ (abs_nonneg _) ?_ _
-  have := norm_integral_le_of_norm_le_const (μ := (Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-    (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) (f := F j) (C := B)
-    (ae_of_all _ fun τ => by rw [Real.norm_eq_abs]; exact hFb j τ)
-  have h2 : ‖∫ τ : ι → ℝ, F j τ ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-      (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))‖ ≤ B := by simpa using this
-  exact h2.trans (le_abs_self B) |> fun h => by simpa using h
+  exact (abs_integral_le_of_forall_abs_le _ (hFb j)).trans (le_abs_self B)
 
 end Fixed
 

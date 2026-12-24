@@ -179,7 +179,7 @@ theorem exists_isMonotonePath_eq_randomPerceptronParisiValue {Θ : Type*} [Measu
         randomPerceptronParisiValue ν f α :=
   ((isPathContinuous_integral_monotonePathRecursion hf hC 1).const_mul α).exists_isMonotonePath_eq
     ((iInf_isMonotonePath_eq_random hf hC α).trans
-      (coe_randomPerceptronParisiValue (fun _ => hf.of_uncurry_left) hC hα).symm)
+      ((IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue hα).symm)
 
 /-! ### The functional at the quantile path of an overlap law -/
 
@@ -190,9 +190,7 @@ theorem IsMonotonePath.exists_isGhirlandaGuerraOverlapLaw {p : ℝ → ℝ} (hp 
       IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p := by
   obtain ⟨Γ, hΓ, h⟩ := SpinGlasses.exists_isGhirlandaGuerraOverlapLaw (q := 1)
     (ζ := ⟨(volume.restrict (Ioo (0 : ℝ) 1)).map p,
-      (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance⟩)
-    ((ae_map_iff hp.aemeasurable measurableSet_Icc).2
-      ((ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc))
+      hp.isProbabilityMeasure_map⟩) hp.ae_map_mem_Icc
   refine ⟨Γ, hΓ, hp, ?_⟩
   rw [← ProbabilityMeasure.toMeasure_map, h]
   rfl

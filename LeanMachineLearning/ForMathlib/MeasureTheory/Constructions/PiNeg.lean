@@ -19,6 +19,8 @@ A finite product of σ-finite measures that are invariant under `x ↦ -x` is in
 after the substitution `g ↦ -g`.
 
 * `MeasureTheory.Measure.pi_map_neg_eq`: negation invariance of the product measure.
+* `MeasureTheory.measurePreserving_units_mul_pi`: a product of symmetric measures on `ℝ` is
+  invariant under a change of the signs of the coordinates.
 * `MeasureTheory.integral_comp_neg_pi_gaussianReal`, `MeasureTheory.integral_comp_neg_gaussianReal`:
   `𝔼 F(-g) = 𝔼 F(g)` for centred Gaussians of variance `v`; `integral_neg_pi_gaussianReal` and
   `integral_neg_gaussianReal` are the standard (`v = 1`) cases.
@@ -45,6 +47,19 @@ theorem Measure.pi_map_neg_eq {ι : Type*} [Fintype ι] {α : Type*} [Measurable
     (fun _ => (measurable_neg (G := α)).aemeasurable)
   simp only [hμ] at h
   exact h
+
+/-- A product of symmetric measures on `ℝ` is invariant under a change of the signs of the
+coordinates. -/
+theorem measurePreserving_units_mul_pi {ι : Type*} [Fintype ι] (μ : ι → Measure ℝ)
+    [∀ i, SigmaFinite (μ i)] [∀ i, (μ i).IsNegInvariant] (s : ι → ℤˣ) :
+    MeasurePreserving (fun (y : ι → ℝ) i => ((s i : ℤ) : ℝ) * y i) (Measure.pi μ)
+      (Measure.pi μ) :=
+  measurePreserving_pi _ _ fun i => by
+    rcases Int.units_eq_one_or (s i) with h | h
+    · rw [h, show HMul.hMul (((1 : ℤˣ) : ℤ) : ℝ) = (id : ℝ → ℝ) by ext y; simp]
+      exact .id (μ i)
+    · rw [h, show HMul.hMul (((-1 : ℤˣ) : ℤ) : ℝ) = (Neg.neg : ℝ → ℝ) by ext y; simp]
+      exact Measure.measurePreserving_neg (μ i)
 
 /-- **A centred Gaussian vector is symmetric:** `𝔼 F(-g) = 𝔼 F(g)` for the product of centred
 Gaussians of any variance `v`, for `F` valued in any real normed space. -/

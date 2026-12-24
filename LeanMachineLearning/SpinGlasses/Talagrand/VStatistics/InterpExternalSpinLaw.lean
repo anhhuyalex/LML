@@ -32,7 +32,7 @@ law of `interpEnergy` on `interpBase` is the Gibbs law of `V(S_{·,s})` on the p
 spin law `count.withDensity (σ ↦ exp ∑_i σ_i b_i)`, `b_i = √(1-s) z'_i √r`, with the Gaussian law
 of `ξ`. -/
 theorem tilted_interpBase_interpEnergy_eq {N M : ℕ} (V : (Fin M → ℝ) → ℝ)
-    (hV : Measurable V) (q r s : ℝ) (ω : InterpDisorder N M) :
+    (q r s : ℝ) (ω : InterpDisorder N M) :
     (interpBase N M).tilted (interpEnergy N M V q r s ω) =
       (((Measure.count : Measure (Fin (N + 1) → ℤˣ)).withDensity fun σ => ENNReal.ofReal
           (Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (Real.sqrt (1 - s) * ω.2 i * Real.sqrt r)))).prod
@@ -42,18 +42,8 @@ theorem tilted_interpBase_interpEnergy_eq {N M : ℕ} (V : (Fin M → ℝ) → �
       ∑ i, ((x.1 i : ℤ) : ℝ) * (Real.sqrt (1 - s) * ω.2 i * Real.sqrt r) :=
     (measurable_of_countable (fun σ : Fin (N + 1) → ℤˣ =>
       ∑ i, ((σ i : ℤ) : ℝ) * (Real.sqrt (1 - s) * ω.2 i * Real.sqrt r))).comp measurable_fst
-  have hE : Measurable fun x : InterpState N M => V (interpField N M q s ω x) := by
-    refine hV.comp (measurable_pi_iff.2 fun k => ?_)
-    have h1 : Measurable fun x : InterpState N M =>
-        ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ) :=
-      (measurable_of_countable (fun σ : Fin (N + 1) → ℤˣ =>
-        ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ))).comp measurable_fst
-    exact (h1.const_mul _ |>.const_mul _).add
-      ((((measurable_pi_apply k).comp measurable_snd).const_mul _).const_add _ |>.const_mul _)
   rw [prod_withDensity_left (measurable_of_countable _)]
-  have := Measure.tilted_withDensity_exp
-    (interpBase N M) hh hE
-  refine Eq.trans ?_ this.symm
+  refine Eq.trans ?_ (Measure.tilted_withDensity_exp (interpBase N M) hh).symm
   congr 1
   funext x
   simp only [interpEnergy, mul_assoc, add_comm]

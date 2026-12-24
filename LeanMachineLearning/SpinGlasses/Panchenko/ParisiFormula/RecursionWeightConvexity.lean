@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpWeight
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
@@ -68,6 +69,23 @@ theorem abs_parisiRecursion_sub_weight_le (hf : LipschitzWith K f) :
     refine (abs_sub_le _ _ _).trans ((add_le_add h1 h2).trans_eq ?_)
     ring
 
+/-- The error terms of the two tangent inequalities at a convex combination of the weights. -/
+theorem sum_error_combination_le {r : ℕ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
+    {ζ ζ' : ℕ → ℝ} (δ : ℕ → ℝ) (h : ∀ p < r, ζ p ∈ Ioc (0 : ℝ) 1)
+    (h' : ∀ p < r, ζ' p ∈ Ioc (0 : ℝ) 1) :
+    a * ∑ p ∈ Finset.range r, (a * ζ p + b * ζ' p) ^ 2 / (2 * ζ p) * (δ p ^ 4 * L ^ 2) +
+      b * ∑ p ∈ Finset.range r, (a * ζ p + b * ζ' p) ^ 2 / (2 * ζ' p) * (δ p ^ 4 * L ^ 2) ≤
+        ∑ p ∈ Finset.range r, (a / (2 * ζ p) + b / (2 * ζ' p)) * (δ p ^ 4 * L ^ 2) := by
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun p hp => ?_
+  have hp := Finset.mem_range.1 hp
+  have hz := convex_Ioc (0 : ℝ) 1 (h p hp) (h' p hp) ha hb hab
+  have h4 : (a * ζ p + b * ζ' p) ^ 2 ≤ 1 := pow_le_one₀ hz.1.le hz.2
+  have h5 : 0 ≤ (a / (2 * ζ p) + b / (2 * ζ' p)) * (δ p ^ 4 * L ^ 2) := by
+    have := (h p hp).1; have := (h' p hp).1
+    positivity
+  exact (le_of_eq (by ring)).trans (mul_le_of_le_one_left h5 h4)
+
 /-- Convexity up to the error of the tangent inequality, for positive weights. -/
 private theorem parisiRecursion_combination_le_add_sum (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
@@ -93,18 +111,7 @@ private theorem parisiRecursion_combination_le_add_sum (hf : Differentiable ℝ 
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun p _ => ?_
     linear_combination (-(a * ζ p + b * ζ' p) / 2 * δ p ^ 2 * G p) * hab
-  have hE : a * ∑ p ∈ Finset.range r, (a * ζ p + b * ζ' p) ^ 2 / (2 * ζ p) * (δ p ^ 4 * L ^ 2) +
-      b * ∑ p ∈ Finset.range r, (a * ζ p + b * ζ' p) ^ 2 / (2 * ζ' p) * (δ p ^ 4 * L ^ 2) ≤
-        ∑ p ∈ Finset.range r, (a / (2 * ζ p) + b / (2 * ζ' p)) * (δ p ^ 4 * L ^ 2) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_le_sum fun p hp => ?_
-    have hp := Finset.mem_range.1 hp
-    have h4 : (a * ζ p + b * ζ' p) ^ 2 ≤ 1 := pow_le_one₀ (hz p hp).1 (hz p hp).2
-    have h5 : 0 ≤ (a / (2 * ζ p) + b / (2 * ζ' p)) * (δ p ^ 4 * L ^ 2) := by
-      have := (h p hp).1; have := (h' p hp).1
-      positivity
-    refine (le_of_eq ?_).trans (mul_le_of_le_one_left h5 h4)
-    ring
+  have hE := sum_error_combination_le (L := L) ha hb hab δ h h'
   have hlin : a * (U (a * x + b * x') + deriv U (a * x + b * x') * (x - (a * x + b * x'))) +
       b * (U (a * x + b * x') + deriv U (a * x + b * x') * (x' - (a * x + b * x'))) =
         U (a * x + b * x') := by
@@ -140,21 +147,12 @@ private theorem parisiRecursion_combination_le_add_div_two_pow (hf : Differentia
     have h1 := ih (r := 2 * r) (ζ := fun P => ζ (P / 2)) (ζ' := fun P => ζ' (P / 2))
       (fun P => δ (P / 2) / √2) (fun P hP => h _ (by omega)) fun P hP => h' _ (by omega)
     rw [hsub fun p => a * ζ p + b * ζ' p, hsub, hsub] at h1
-    have hpair (F : ℕ → ℝ) (r : ℕ) : ∑ P ∈ Finset.range (2 * r), F (P / 2) =
-        2 * ∑ p ∈ Finset.range r, F p := by
-      induction r with
-      | zero => simp
-      | succ r ihr =>
-        rw [show 2 * (r + 1) = 2 * r + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ,
-          Finset.sum_range_succ, ihr, show 2 * r / 2 = r by omega,
-          show (2 * r + 1) / 2 = r by omega]
-        ring
     have h4 : √(2 : ℝ) ^ 4 = 4 := by
       rw [show 4 = 2 * 2 by rfl, pow_mul, Real.sq_sqrt zero_le_two]
       norm_num
-    rw [hpair fun p => (a / (2 * ζ p) + b / (2 * ζ' p)) *
+    rw [Finset.sum_range_mul_div two_pos fun p => (a / (2 * ζ p) + b / (2 * ζ' p)) *
       ((δ p / √2) ^ 4 * (D₂ + D ^ 2) ^ 2)] at h1
-    simp only [div_pow, h4] at h1
+    simp only [div_pow, h4, nsmul_eq_mul, Nat.cast_ofNat] at h1
     refine h1.trans_eq (congrArg _ ?_)
     rw [pow_succ, Finset.mul_sum, Finset.sum_div, Finset.sum_div]
     exact Finset.sum_congr rfl fun p _ => by ring

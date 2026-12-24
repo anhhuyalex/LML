@@ -7,9 +7,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRatioHessian
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 
 /-!
 # Extra replicas for the kernel sums of the cavity derivative
@@ -337,43 +337,6 @@ section Holder
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty κ]
 
 omit [DecidableEq κ] [Fintype κ] in
-/-- **Hölder for a pair average of a random Gibbs state.** For a replica family `ι` containing the
-`R` replicas of an observable `F` (via an injection `e`) and two distinct replicas `i ≠ j`,
-`𝔼⟨|F| m(σ_i, σ_j)⟩ ≤ (𝔼⟨|F|^p⟩)^{1/p} (𝔼⟨m(σ_1, σ_2)^r⟩)^{1/r}` with the pair average reduced to
-two replicas. -/
-theorem integral_integral_pair_holder [Finite κ] (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (E : Ω → κ → ℝ) (hE : ∀ a, Measurable fun ω => E ω a) {e : R → ι} (he : Function.Injective e)
-    {i j : ι} (hij : i ≠ j) (F : (R → κ) → ℝ) (m : κ → κ → ℝ) (hm : ∀ a b, 0 ≤ m a b) {p r : ℝ}
-    (hpr : p.HolderConjugate r) :
-    ∫ ω, ∫ σ : ι → κ, |F (fun s => σ (e s))| * m (σ i) (σ j)
-        ∂(Measure.pi fun _ : ι => Measure.count.tilted (E ω)) ∂μ ≤
-      (∫ ω, ∫ σ : R → κ, |F σ| ^ p ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) ∂μ) ^
-        (1 / p) *
-      (∫ ω, ∫ τ : Fin 2 → κ, m (τ 0) (τ 1) ^ r
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E ω)) ∂μ) ^ (1 / r) := by
-  have key := integral_integral_mul_le_Lp_mul_Lq μ
-    (fun ω => Measure.pi fun _ : ι => Measure.count.tilted (E ω)) hpr
-    (A := fun σ : ι → κ => |F (fun s => σ (e s))|) (B := fun σ : ι → κ => m (σ i) (σ j))
-    (fun _ => abs_nonneg _) (fun σ => hm _ _)
-    (measurable_integral_pi_count_tilted (Θ := fun _ τ => |F (fun s => τ (e s))| ^ p) hE
-      fun _ => measurable_const).aestronglyMeasurable
-    (measurable_integral_pi_count_tilted (Θ := fun _ τ => m (τ i) (τ j) ^ r) hE
-      fun _ => measurable_const).aestronglyMeasurable
-  have e1 : ∀ ω, ∫ σ : ι → κ, |F (fun s => σ (e s))| ^ p
-        ∂(Measure.pi fun _ : ι => Measure.count.tilted (E ω)) =
-      ∫ σ : R → κ, |F σ| ^ p ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) := fun ω =>
-    integral_pi_comp_injective (Measure.count.tilted (E ω)) he (fun σ => |F σ| ^ p)
-      (measurable_of_finite _).aestronglyMeasurable
-  have hρ : Function.Injective (![i, j] : Fin 2 → ι) := Matrix.injective_pair_iff_ne.2 hij
-  have e2 : ∀ ω, ∫ σ : ι → κ, m (σ i) (σ j) ^ r
-        ∂(Measure.pi fun _ : ι => Measure.count.tilted (E ω)) =
-      ∫ τ : Fin 2 → κ, m (τ 0) (τ 1) ^ r
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E ω)) := fun ω =>
-    integral_pi_comp_injective (Measure.count.tilted (E ω)) hρ (fun τ => m (τ 0) (τ 1) ^ r)
-      (measurable_of_finite _).aestronglyMeasurable
-  simpa only [e1, e2] using key
-
-omit [DecidableEq κ] [Fintype κ] in
 /-- **Hölder for a pair average against `α d + β`.** For `α ≥ 0` and a nonnegative kernel `d`,
 `𝔼⟨|F| (α d(σ_i,σ_j) + β)⟩ ≤ α (𝔼⟨|F|^p⟩)^{1/p} (𝔼⟨d^r⟩)^{1/r} + β 𝔼⟨|F|⟩`. -/
 theorem integral_integral_pair_holder_affine [Finite κ] (μ : Measure Ω) [IsProbabilityMeasure μ]
@@ -408,14 +371,12 @@ theorem integral_integral_pair_holder_affine [Finite κ] (μ : Measure Ω) [IsPr
       ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) μ :=
     integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
   rw [integral_add (i1.const_mul α) (i2.const_mul β), integral_const_mul, integral_const_mul]
-  have hH := integral_integral_pair_holder μ E hE he hij F d hd hpr
-  have hH' : ∫ ω, ∫ σ : ι → κ, |F (fun s => σ (e s))| * d (σ i) (σ j)
-        ∂(Measure.pi fun _ : ι => Measure.count.tilted (E ω)) ∂μ ≤
-      (∫ ω, ∫ σ : R → κ, |F σ| ^ p ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))
-          ∂μ) ^ (1 / p) *
-        (∫ ω, ∫ τ : Fin 2 → κ, d (τ 0) (τ 1) ^ r
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E ω)) ∂μ) ^ (1 / r) := hH
-  exact add_le_add (mul_le_mul_of_nonneg_left hH' hα) le_rfl
+  exact add_le_add (mul_le_mul_of_nonneg_left (integral_integral_pair_holder_prob μ
+    (fun ω => Measure.count.tilted (E ω)) he hij (f := fun _ => F) hd hpr
+    (ae_of_all _ fun _ => .of_discrete)
+    (integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _)
+    (ae_of_all _ fun _ => .of_discrete)
+    (integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _)) hα) le_rfl
 
 omit [DecidableEq κ] in
 /-- **The disorder-averaged bound for `𝔼⟨fΘ⟩`.** If the kernels satisfy `|c ω a b| ≤ α d a b + β`

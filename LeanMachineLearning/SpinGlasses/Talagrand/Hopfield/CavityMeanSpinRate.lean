@@ -281,46 +281,46 @@ private theorem integral_sum_offPivotProj_pow_four_le {ι κ : Type*} [Fintype �
       field_simp
 
 /-- The four error terms of the cavity estimate, with arbitrary centres `μ` and `r` close to the
-means. -/
+means. In the application `T` is the adjoint of `A`. -/
 private theorem integral_fluctuations_localizedGibbs_le {ι κ : Type*} [Fintype ι]
-    [Fintype κ] [DecidableEq κ] (k₀ : κ) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
+    [Fintype κ] [DecidableEq κ] (k₀ : κ) {A T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
     {B : Set (EuclideanSpace ℝ κ)} (hB : IsCompact B)
     (hB0 : volume B ≠ 0) (hBR : ∀ z ∈ B, ‖z‖ ≤ 2) {β h : ℝ} (hN : (1 : ℝ) ≤ Fintype.card ι)
     {K₀ K₂ K₃ μ r ρ : ℝ}
-    (b1 : ∫ e, ∫ z, (A.adjoint z k₀ - ∫ e, ∫ z, A.adjoint z k₀
+    (b1 : ∫ e, ∫ z, (T z k₀ - ∫ e, ∫ z, T z k₀
       ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
         ∂signMatrixLaw[ι, κ]) ^ 2 ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
         ∂signMatrixLaw[ι, κ] ≤ K₂ / Fintype.card ι)
-    (b2 : ∫ e, ∫ z, (‖offPivotProj k₀ (A.adjoint z)‖ ^ 2 - ρ) ^ 2
+    (b2 : ∫ e, ∫ z, (‖offPivotProj k₀ (T z)‖ ^ 2 - ρ) ^ 2
       ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
         ∂signMatrixLaw[ι, κ] ≤ K₂ / Fintype.card ι)
-    (b3 : ∫ e, ∫ p, (⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫ -
-          ∫ e, ∫ p, ⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫
+    (b3 : ∫ e, ∫ p, (⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫ -
+          ∫ e, ∫ p, ⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫
             ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
               hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] ∂signMatrixLaw[ι, κ]) ^ 2
         ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
           hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
         ∂signMatrixLaw[ι, κ] ≤ K₂ / Fintype.card ι)
-    (b4 : ∫ e, ∫ z, ∑ k, offPivotProj k₀ (A.adjoint z) k ^ 4
+    (b4 : ∫ e, ∫ z, ∑ k, offPivotProj k₀ (T z) k ^ 4
       ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
       ∂signMatrixLaw[ι, κ] ≤ K₃ / Fintype.card ι)
-    (hμ : |μ - ∫ e, ∫ z, A.adjoint z k₀ ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
+    (hμ : |μ - ∫ e, ∫ z, T z k₀ ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
       ∂signMatrixLaw[ι, κ]| ≤
       K₀ / Fintype.card ι)
-    (hr : |r - ∫ e, ‖∫ z, offPivotProj k₀ (A.adjoint z)
+    (hr : |r - ∫ e, ‖∫ z, offPivotProj k₀ (T z)
       ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]‖ ^ 2
       ∂signMatrixLaw[ι, κ]| ≤ K₀ / Fintype.card ι) :
-    ∫ e, ∫ p, ((A.adjoint p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ (A.adjoint p.1)‖ ^ 2 - ρ) ^ 2 +
-        (⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫ - r) ^ 2 +
-        ∑ k, offPivotProj k₀ (A.adjoint p.1) k ^ 4)
+    ∫ e, ∫ p, ((T p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ (T p.1)‖ ^ 2 - ρ) ^ 2 +
+        (⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫ - r) ^ 2 +
+        ∑ k, offPivotProj k₀ (T p.1) k ^ 4)
       ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
         hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
       ∂signMatrixLaw[ι, κ] ≤ (5 * K₂ + 4 * K₀ ^ 2 + K₃) / Fintype.card ι := by
   have hNr : (0 : ℝ) < Fintype.card ι := one_pos.trans_le hN
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
     isProbabilityMeasure_localizedGibbs hB hB0
-  have hTc : Continuous fun z => offPivotProj k₀ (A.adjoint z) :=
-    (offPivotProj k₀).continuous_of_finiteDimensional.comp A.adjoint.continuous
+  have hTc : Continuous fun z => offPivotProj k₀ (T z) :=
+    (offPivotProj k₀).continuous_of_finiteDimensional.comp T.continuous
   have hsq {x y : ℝ} (hx : |x - y| ≤ K₀ / Fintype.card ι) :
       (y - x) ^ 2 ≤ K₀ ^ 2 / Fintype.card ι := by
     rw [← sq_abs, abs_sub_comm]
@@ -333,20 +333,20 @@ private theorem integral_fluctuations_localizedGibbs_le {ι κ : Type*} [Fintype
   simp only [RCLike.ofReal_real_eq_id, id_eq] at hinner
   have t1 := integral_integral_sub_const_sq_le_two_mul (P := signMatrixLaw[ι, κ])
     (G := fun e => hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e])
-    (F := fun _ z => A.adjoint z k₀) (fun e => memLp_localizedGibbs hB hB0 (by fun_prop) 2)
-    (fun _ => .of_finite) (∫ e, ∫ z, A.adjoint z k₀ ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
+    (F := fun _ z => T z k₀) (fun e => memLp_localizedGibbs hB hB0 (by fun_prop) 2)
+    (fun _ => .of_finite) (∫ e, ∫ z, T z k₀ ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
       ∂signMatrixLaw[ι, κ]) μ
   have t3 := integral_integral_sub_const_sq_le_two_mul (P := signMatrixLaw[ι, κ])
     (G := fun e => hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
       hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e])
-    (F := fun _ p => ⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫)
+    (F := fun _ p => ⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫)
     (fun e => (memLp_two_iff_integrable_sq (Continuous.aestronglyMeasurable (by fun_prop))).2
       (integrable_localizedGibbs_prod hB hB0 _ _ (by fun_prop)))
-    (fun _ => .of_finite) (∫ e, ‖∫ z, offPivotProj k₀ (A.adjoint z)
+    (fun _ => .of_finite) (∫ e, ‖∫ z, offPivotProj k₀ (T z)
       ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]‖ ^ 2 ∂signMatrixLaw[ι, κ]) r
   simp only [hinner] at b3
   simp only [integral_prod_fluctuations_eq k₀ ((ae_mem_localizedGibbs hB).mono fun z hz =>
-    hBR z hz) A.adjoint.continuous]
+    hBR z hz) T.continuous]
   rw [integral_add .of_finite .of_finite, integral_add .of_finite .of_finite,
     integral_add .of_finite .of_finite]
   have h1 := hsq hμ

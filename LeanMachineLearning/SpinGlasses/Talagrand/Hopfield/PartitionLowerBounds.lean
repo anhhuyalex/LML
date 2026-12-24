@@ -6,8 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianJensen
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 
@@ -35,6 +34,13 @@ namespace SpinGlasses
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The linear term of the expansion of the exponent of the partition function. -/
+private theorem inner_smul_sum_smul_sub_smul (η : ι → E) (t : ι → ℝ) (β q : ℝ) (z₀ v : E) :
+    ⟪β • ∑ i, t i • η i - q • z₀, v⟫ = ∑ i, t i * (β * ⟪η i, v⟫) - q * ⟪z₀, v⟫ := by
+  rw [inner_sub_left, real_inner_smul_left, real_inner_smul_left, sum_inner, Finset.mul_sum]
+  simp only [real_inner_smul_left, mul_left_comm]
+
 /-- **The tangent lower bound (Proposition 4.3.4).** For `β > 0`, rows `η i`, fields `h i`, and any
 centre `z₀`, put `q = β N`, `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - q ‖z‖² / 2` and
 `g = β ∑ i, tanh (β ⟪η i, z₀⟫ + h i) • η i - q • z₀`. Then
@@ -49,64 +55,33 @@ theorem exp_add_le_mul_integral_exp_of_tangent (η : ι → E) {β : ℝ} (hβ :
       ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
         β * Fintype.card ι * ‖z‖ ^ 2 / 2) := by
   classical
-  set q : ℝ := β * Fintype.card ι with hq
-  have hq0 : 0 < q := by positivity
-  set ψ : E → ℝ := fun z => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
-    q * ‖z‖ ^ 2 / 2 with hψ
-  set g : E := β • ∑ i, Real.tanh (β * ⟪η i, z₀⟫ + h i) • η i - q • z₀ with hg
-  have hint : Integrable fun z : E => Real.exp (ψ z) :=
-    (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1
-  -- the pointwise tangent bound
-  have hpt : ∀ v : E, ψ z₀ + ⟪g, v⟫ - q / 2 * ‖v‖ ^ 2 ≤ ψ (z₀ + v) := fun v => by
-    have h1 : ∀ i, Real.log (Real.cosh (β * ⟪η i, z₀⟫ + h i)) +
-        Real.tanh (β * ⟪η i, z₀⟫ + h i) * (β * ⟪η i, v⟫) ≤
-        Real.log (Real.cosh (β * ⟪η i, z₀ + v⟫ + h i)) := fun i => by
-      have := Real.log_cosh_add_tanh_mul_sub_le_log_cosh (β * ⟪η i, z₀⟫ + h i)
-        (β * ⟪η i, z₀ + v⟫ + h i)
-      rw [inner_add_right] at this ⊢
-      convert this using 3
-      ring
-    have h2 := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => h1 i
-    rw [Finset.sum_add_distrib] at h2
-    have h3 : ⟪g, v⟫ = β * ∑ i, Real.tanh (β * ⟪η i, z₀⟫ + h i) * ⟪η i, v⟫ - q * ⟪z₀, v⟫ := by
-      rw [hg, inner_sub_left, inner_smul_left, inner_smul_left, sum_inner]
-      simp only [inner_smul_left, conj_trivial]
-    have h4 : ∑ i, Real.tanh (β * ⟪η i, z₀⟫ + h i) * (β * ⟪η i, v⟫) =
-        β * ∑ i, Real.tanh (β * ⟪η i, z₀⟫ + h i) * ⟪η i, v⟫ := by
-      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-    have h5 : ‖z₀ + v‖ ^ 2 = ‖z₀‖ ^ 2 + 2 * ⟪z₀, v⟫ + ‖v‖ ^ 2 := norm_add_sq_real z₀ v
-    rw [hψ]
-    simp only
-    rw [h3, h5]
-    nlinarith [h2, h4]
-  have hb : 0 < q / 2 := by positivity
-  have hG := integrable_exp_neg_mul_sq_norm_add_inner (E := E) hb g
-  have hlin : Integrable fun v : E => Real.exp (ψ z₀) * Real.exp (-(q / 2) * ‖v‖ ^ 2 + ⟪g, v⟫) :=
-    hG.const_mul _
-  have hshift : ∫ z, Real.exp (ψ z) = ∫ v, Real.exp (ψ (z₀ + v)) :=
-    (integral_add_left_eq_self (μ := volume) (fun z => Real.exp (ψ z)) z₀).symm
-  have hmono : ∫ v, Real.exp (ψ z₀) * Real.exp (-(q / 2) * ‖v‖ ^ 2 + ⟪g, v⟫) ≤
-      ∫ v, Real.exp (ψ (z₀ + v)) := by
-    refine integral_mono hlin ((hint.comp_add_left z₀)) fun v => ?_
-    rw [← Real.exp_add]
-    exact Real.exp_le_exp.2 (by linarith [hpt v])
-  rw [integral_const_mul, integral_exp_neg_mul_sq_norm_add_inner hb g, ← hshift] at hmono
-  have hpos : 0 < (q / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) := by positivity
-  have hk : (q / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
-      (Real.pi / (q / 2)) ^ ((finrank ℝ E : ℝ) / 2) = 1 := by
-    rw [← Real.mul_rpow (by positivity) (by positivity)]
-    have : q / (2 * Real.pi) * (Real.pi / (q / 2)) = 1 := by field_simp
-    rw [this, Real.one_rpow]
-  calc Real.exp (ψ z₀ + ‖g‖ ^ 2 / (2 * q)) =
-        Real.exp (ψ z₀) * Real.exp (‖g‖ ^ 2 / (4 * (q / 2))) := by
-        rw [← Real.exp_add]; congr 2; field_simp; ring
-    _ = (q / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
-        (Real.exp (ψ z₀) * ((Real.pi / (q / 2)) ^ ((finrank ℝ E : ℝ) / 2) *
-          Real.exp (‖g‖ ^ 2 / (4 * (q / 2))))) := by
-        have := hk
-        calc _ = 1 * (Real.exp (ψ z₀) * Real.exp (‖g‖ ^ 2 / (4 * (q / 2)))) := (one_mul _).symm
-          _ = _ := by rw [← this]; ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left hmono hpos.le
+  have hq : 0 < β * Fintype.card ι := mul_pos hβ (Nat.cast_pos.2 hN)
+  have hint := (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1
+  set q : ℝ := β * Fintype.card ι
+  -- the point `z₀ + w` is the maximum of the tangent lower bound
+  obtain ⟨w, hw⟩ : ∃ w : E, β • ∑ i, Real.tanh (β * ⟪η i, z₀⟫ + h i) • η i - q • z₀ = q • w :=
+    ⟨q⁻¹ • _, (smul_inv_smul₀ hq.ne' _).symm⟩
+  rw [hw]
+  refine le_of_eq_of_le ?_ (exp_integral_le_mul_integral_exp_of_le_add_sq_norm hq (z₀ + w) hint
+    (integrable_const (∑ i, Real.log (Real.cosh (β * ⟪η i, z₀⟫ + h i)) - q * ‖z₀‖ ^ 2 / 2 +
+      ‖q • w‖ ^ 2 / (2 * q))) fun v => ?_)
+  · simp
+  have h1 : ∑ i, (Real.log (Real.cosh (β * ⟪η i, z₀⟫ + h i)) +
+      Real.tanh (β * ⟪η i, z₀⟫ + h i) * (β * ⟪η i, w + v⟫)) ≤
+      ∑ i, Real.log (Real.cosh (β * ⟪η i, z₀ + (w + v)⟫ + h i)) := by
+    refine Finset.sum_le_sum fun i _ => ?_
+    have := Real.log_cosh_add_tanh_mul_sub_le_log_cosh (β * ⟪η i, z₀⟫ + h i)
+      (β * ⟪η i, z₀ + (w + v)⟫ + h i)
+    rwa [show β * ⟪η i, z₀ + (w + v)⟫ + h i - (β * ⟪η i, z₀⟫ + h i) = β * ⟪η i, w + v⟫ by
+      rw [inner_add_right]; ring] at this
+  have h2 := inner_smul_sum_smul_sub_smul η (fun i => Real.tanh (β * ⟪η i, z₀⟫ + h i)) β q z₀
+    (w + v)
+  rw [hw, real_inner_smul_left, inner_add_right w, real_inner_self_eq_norm_sq] at h2
+  have h3 : ‖q • w‖ ^ 2 / (2 * q) = q * ‖w‖ ^ 2 / 2 := by
+    rw [norm_smul, Real.norm_of_nonneg hq.le]; field_simp
+  rw [Finset.sum_add_distrib] at h1
+  rw [h3, add_assoc, norm_add_sq_real z₀, norm_add_sq_real w]
+  linarith
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **Third-order lower bound for the sum of `log cosh` terms (from (4.60)).** For the
@@ -142,148 +117,49 @@ theorem rpow_mul_exp_sub_le_mul_integral_exp_of_gaussian_average (η : ι → E)
         ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
           β * Fintype.card ι * ‖z‖ ^ 2 / 2) := by
   classical
-  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-  have hN' : 0 < N := by rw [hNdef]; exact_mod_cast hN
-  set q : ℝ := β * N with hq
-  have hq0 : 0 < q := mul_pos hβ hN'
-  set s : ℝ := q * a with hs
-  have hs0 : 0 < s := mul_pos hq0 ha
-  set d : ℝ := (finrank ℝ E : ℝ) with hd
-  set ν : Measure E := (stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g) with hν
-  set ψ : E → ℝ := fun z => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) - q * ‖z‖ ^ 2 / 2
-    with hψ
-  set t : ι → ℝ := fun i => Real.tanh (β * ⟪η i, z₀⟫ + h i) with ht
-  set w : E := β • ∑ i, t i • η i - q • z₀ with hw
-  set P : E → ℝ := fun v => ψ z₀ + ⟪w, v⟫ + ∑ i, (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 2 / 2 -
-    q * (1 - a) / 2 * ‖v‖ ^ 2 - ∑ i, t i * (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 3 / 3 -
-    ∑ i, (β * ⟪η i, v⟫) ^ 4 / 12 with hP
-  -- pointwise lower bound
-  have hP1 : ∀ v, P v ≤ ψ (z₀ + v) + s / 2 * ‖v‖ ^ 2 := fun v => by
+  have hq : 0 < β * Fintype.card ι := mul_pos hβ (Nat.cast_pos.2 hN)
+  have hint := (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1
+  set q : ℝ := β * Fintype.card ι
+  set d : ℝ := (finrank ℝ E : ℝ)
+  set t : ι → ℝ := fun i => Real.tanh (β * ⟪η i, z₀⟫ + h i)
+  set c : ℝ := ∑ i, Real.log (Real.cosh (β * ⟪η i, z₀⟫ + h i)) - q * ‖z₀‖ ^ 2 / 2 with hc
+  have hs : 0 < q * a := mul_pos hq ha
+  obtain ⟨hPi, hPm⟩ := integrable_and_integral_quartic_map_inv_sqrt_smul_stdGaussian hs
+    (fun i => β • η i) (β • ∑ i, t i • η i - q • z₀) c (-(q * (1 - a) / 2))
+    (fun i => (1 - t i ^ 2) / 2) (fun i => -(t i * (1 - t i ^ 2) / 3)) fun _ => -(1 / 12)
+  -- the Taylor polynomial is below the exponent, and its mean is computed from the moments
+  have key := exp_integral_le_mul_integral_exp_of_le_add_sq_norm hs z₀ hint hPi fun v => by
     have h1 := sum_log_cosh_taylor_le η β h z₀ v
-    simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib] at h1
-    have hwv : ⟪w, v⟫ = ∑ i, t i * (β * ⟪η i, v⟫) - q * ⟪z₀, v⟫ := by
-      rw [hw, inner_sub_left, inner_smul_left, inner_smul_left, sum_inner, Finset.mul_sum]
-      simp only [conj_trivial, inner_smul_left]
-      congr 1
-      refine Finset.sum_congr rfl fun i _ => by ring
-    have hn : ‖z₀ + v‖ ^ 2 = ‖z₀‖ ^ 2 + 2 * ⟪z₀, v⟫ + ‖v‖ ^ 2 := norm_add_sq_real z₀ v
-    simp only [hP, hψ, hn, hs, hwv, ht]
-    linarith [h1]
-  -- moments under `ν`
-  have hx : ∀ i (k : ℕ), ∫ v, (β * ⟪η i, v⟫) ^ k ∂ν =
-      ((Real.sqrt s)⁻¹ * (β * ‖η i‖)) ^ k * ∫ y : ℝ, y ^ k ∂gaussianReal 0 1 := fun i k => by
-    have := integral_inner_pow_map_inv_sqrt_smul_stdGaussian s (β • η i) k
-    simpa [real_inner_smul_left, norm_smul, abs_of_pos hβ] using this
-  have hxi : ∀ i (k : ℕ), Integrable (fun v => (β * ⟪η i, v⟫) ^ k) ν := fun i k => by
-    have := integrable_inner_pow_map_inv_sqrt_smul_stdGaussian s (β • η i) k
-    simpa [real_inner_smul_left] using this
-  have hiw : Integrable (fun v => ⟪w, v⟫) ν := by
-    simpa using integrable_inner_pow_map_inv_sqrt_smul_stdGaussian s w 1
-  have hiC : Integrable (fun v => ∑ i, (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 2 / 2) ν :=
-    integrable_finsetSum _ fun i _ => ((hxi i 2).const_mul _).div_const _
-  have hiD : Integrable (fun v => ∑ i, t i * (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 3 / 3) ν :=
-    integrable_finsetSum _ fun i _ => ((hxi i 3).const_mul _).div_const _
-  have hiE : Integrable (fun v => ∑ i, (β * ⟪η i, v⟫) ^ 4 / 12) ν :=
-    integrable_finsetSum _ fun i _ => (hxi i 4).div_const _
-  have hiQ : Integrable (fun v => q * (1 - a) / 2 * ‖v‖ ^ 2) ν :=
-    (integrable_norm_sq_map_inv_sqrt_smul_stdGaussian s).const_mul _
-  have hi1 : Integrable (fun v => ψ z₀ + ⟪w, v⟫) ν := (integrable_const _).add hiw
-  have hi2 : Integrable (fun v => ψ z₀ + ⟪w, v⟫ +
-      ∑ i, (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 2 / 2) ν := hi1.add hiC
-  have hi3 : Integrable (fun v => ψ z₀ + ⟪w, v⟫ + ∑ i, (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 2 / 2 -
-      q * (1 - a) / 2 * ‖v‖ ^ 2) ν := hi2.sub hiQ
-  have hi4 : Integrable (fun v => ψ z₀ + ⟪w, v⟫ + ∑ i, (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 2 / 2 -
-      q * (1 - a) / 2 * ‖v‖ ^ 2 - ∑ i, t i * (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 3 / 3) ν :=
-    hi3.sub hiD
-  have hiP : Integrable P ν := hi4.sub hiE
-  have hs2 : (Real.sqrt s)⁻¹ ^ 2 = s⁻¹ := by rw [inv_pow, Real.sq_sqrt hs0.le]
-  have hmean : ψ z₀ - β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * s ^ 2) ≤ ∫ v, P v ∂ν := by
-    have e1 : ∫ v, ⟪w, v⟫ ∂ν = 0 := by
-      have := integral_inner_pow_map_inv_sqrt_smul_stdGaussian s w 1
-      simp only [pow_one, integral_id_gaussianReal, mul_zero] at this
-      simpa using this
-    have e2 : ∫ v, ∑ i, (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 2 / 2 ∂ν =
-        β ^ 2 / (2 * s) * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 := by
-      rw [integral_finsetSum _ fun i _ => ((hxi i 2).const_mul _).div_const _, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [integral_div, integral_const_mul, hx, integral_sq_gaussianReal_zero_one, mul_pow,
-        mul_pow, hs2]
-      field_simp
-    have e3 : ∫ v, ∑ i, t i * (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 3 / 3 ∂ν = 0 := by
-      rw [integral_finsetSum _ fun i _ => ((hxi i 3).const_mul _).div_const _]
-      refine Finset.sum_eq_zero fun i _ => ?_
-      rw [integral_div, integral_const_mul, hx]
-      simp [show ∫ y : ℝ, y ^ 3 ∂gaussianReal 0 1 = 0 by
-        simpa using integral_pow_scaled_gaussianReal_of_odd 1 (m := 3) (by decide)]
-    have e4 : ∫ v, ∑ i, (β * ⟪η i, v⟫) ^ 4 / 12 ∂ν = β ^ 4 / (4 * s ^ 2) * ∑ i, ‖η i‖ ^ 4 := by
-      rw [integral_finsetSum _ fun i _ => (hxi i 4).div_const _, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      have : (Real.sqrt s)⁻¹ ^ 4 = (s ^ 2)⁻¹ := by
-        rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hs2, ← inv_pow]
-      rw [integral_div, hx, integral_pow_four_gaussianReal_zero_one, mul_pow, mul_pow, this]
-      field_simp
-      ring
-    have e5 : ∫ v, q * (1 - a) / 2 * ‖v‖ ^ 2 ∂ν = q * (1 - a) / 2 * (d / s) := by
-      rw [integral_const_mul, integral_norm_sq_map_inv_sqrt_smul_stdGaussian hs0]
-    have hPint : ∫ v, P v ∂ν = ψ z₀ + 0 + β ^ 2 / (2 * s) * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 -
-        q * (1 - a) / 2 * (d / s) - 0 - β ^ 4 / (4 * s ^ 2) * ∑ i, ‖η i‖ ^ 4 := by
-      simp only [hP]
-      rw [integral_sub hi4 hiE, integral_sub hi3 hiD, integral_sub hi2 hiQ,
-        integral_add hi1 hiC, integral_add (integrable_const _) hiw, integral_const,
-        e1, e2, e3, e4, e5]
-      simp
-    have hAs : 0 ≤ β ^ 2 / (2 * s) * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 -
-        q * (1 - a) / 2 * (d / s) := by
-      have : β ^ 2 / (2 * s) * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 - q * (1 - a) / 2 * (d / s) =
-          (β ^ 2 * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 - q * (1 - a) * d) / (2 * s) := by
-        field_simp
-      rw [this]
-      exact div_nonneg (by linarith) (by positivity)
-    have e6 : β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * s ^ 2) = β ^ 4 / (4 * s ^ 2) * ∑ i, ‖η i‖ ^ 4 := by
-      rw [← Finset.sum_div]; ring
-    rw [hPint, e6]
+    have h2 : ∑ i, (Real.log (Real.cosh (β * ⟪η i, z₀⟫ + h i)) + t i * (β * ⟪η i, v⟫) +
+        (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 2 / 2 - t i * (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 3 / 3 -
+        (β * ⟪η i, v⟫) ^ 4 / 12) = ∑ i, Real.log (Real.cosh (β * ⟪η i, z₀⟫ + h i)) +
+        ∑ i, t i * (β * ⟪η i, v⟫) + ∑ i, (1 - t i ^ 2) / 2 * (β * ⟪η i, v⟫) ^ 2 +
+        ∑ i, -(t i * (1 - t i ^ 2) / 3) * (β * ⟪η i, v⟫) ^ 3 +
+        ∑ i, -(1 / 12) * (β * ⟪η i, v⟫) ^ 4 := by
+      simp only [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [h2] at h1
+    simp only [inner_smul_sum_smul_sub_smul, real_inner_smul_left, norm_add_sq_real z₀ v, hc]
     linarith
-  -- integrability of `exp ∘ P`
-  have hhint : Integrable (fun z : E => Real.exp (ψ z)) :=
-    (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1
-  have hG : Integrable (fun v => Real.exp (ψ (z₀ + v) + s / 2 * ‖v‖ ^ 2)) ν := by
-    refine integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul hs0 ?_
-    refine (hhint.comp_add_left z₀).congr (Filter.Eventually.of_forall fun z => ?_)
-    simp only [← Real.exp_add]
-    congr 1
-    ring
-  have hexpP : Integrable (fun v => Real.exp (P v)) ν :=
-    hG.mono' (by fun_prop) (Filter.Eventually.of_forall fun v => by
-      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-      exact Real.exp_le_exp.2 (hP1 v))
-  have hJ : Real.exp (∫ v, P v ∂ν) ≤ ∫ v, Real.exp (P v) ∂ν :=
-    convexOn_exp.map_integral_le Real.continuous_exp.continuousOn isClosed_univ
-      (Filter.Eventually.of_forall fun _ => Set.mem_univ _) hiP hexpP
-  have hmono : ∫ v, Real.exp (P v) ∂ν ≤ ∫ v, Real.exp (ψ (z₀ + v) + s / 2 * ‖v‖ ^ 2) ∂ν :=
-    integral_mono hexpP hG fun v => Real.exp_le_exp.2 (hP1 v)
-  have hI : ∫ v, Real.exp (ψ (z₀ + v) + s / 2 * ‖v‖ ^ 2) ∂ν =
-      (s / (2 * Real.pi)) ^ (d / 2) * ∫ z, Real.exp (ψ z) := by
-    rw [integral_map_inv_sqrt_smul_stdGaussian hs0]
-    have : ∀ z : E, Real.exp (-(s * ‖z‖ ^ 2 / 2)) * Real.exp (ψ (z₀ + z) + s / 2 * ‖z‖ ^ 2) =
-        Real.exp (ψ (z₀ + z)) := fun z => by
-      rw [← Real.exp_add]; congr 1; ring
-    simp_rw [this]
-    rw [integral_add_left_eq_self (μ := volume) (fun z => Real.exp (ψ z)) z₀]
-  have hpow : (s / (2 * Real.pi)) ^ (d / 2) =
-      a ^ (d / 2) * (q / (2 * Real.pi)) ^ (d / 2) := by
-    rw [← Real.mul_rpow ha.le (by positivity)]
-    congr 1
-    rw [hs]; field_simp
-  have hmeanexp : Real.exp (ψ z₀ - β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * s ^ 2)) ≤
-      a ^ (d / 2) * ((q / (2 * Real.pi)) ^ (d / 2) * ∫ z, Real.exp (ψ z)) := by
-    calc _ ≤ Real.exp (∫ v, P v ∂ν) := Real.exp_le_exp.2 hmean
-      _ ≤ _ := hJ.trans (hmono.trans (by rw [hI, hpow, mul_assoc]))
-  calc a ^ (-(d / 2)) * Real.exp (ψ z₀ - β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * s ^ 2))
-      ≤ a ^ (-(d / 2)) * (a ^ (d / 2) * ((q / (2 * Real.pi)) ^ (d / 2) *
-        ∫ z, Real.exp (ψ z))) :=
-        mul_le_mul_of_nonneg_left hmeanexp (Real.rpow_nonneg ha.le _)
-    _ = (q / (2 * Real.pi)) ^ (d / 2) * ∫ z, Real.exp (ψ z) := by
-        rw [← mul_assoc, ← Real.rpow_add ha, neg_add_cancel, Real.rpow_zero, one_mul]
+  have hmean : c - β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * (q * a) ^ 2) ≤ c +
+      (∑ i, (1 - t i ^ 2) / 2 * ‖β • η i‖ ^ 2 + -(q * (1 - a) / 2) * d) / (q * a) +
+        3 * (∑ i, -(1 / 12) * ‖β • η i‖ ^ 4) / (q * a) ^ 2 := by
+    have e2 : ∑ i, (1 - t i ^ 2) / 2 * ‖β • η i‖ ^ 2 =
+        β ^ 2 * (∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2) / 2 := by
+      simp only [norm_smul, Real.norm_of_nonneg hβ.le, Finset.mul_sum, Finset.sum_div]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    have e4 : 3 * (∑ i, -(1 / 12) * ‖β • η i‖ ^ 4) / (q * a) ^ 2 =
+        -(β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * (q * a) ^ 2)) := by
+      simp only [norm_smul, Real.norm_of_nonneg hβ.le, Finset.mul_sum, Finset.sum_div,
+        ← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [e2, e4]
+    linarith [div_nonneg (by linarith : 0 ≤ β ^ 2 * (∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2) / 2 +
+      -(q * (1 - a) / 2) * d) hs.le]
+  rw [hPm, show q * a / (2 * Real.pi) = a * (q / (2 * Real.pi)) by ring,
+    Real.mul_rpow ha.le (by positivity), mul_assoc (a ^ _)] at key
+  rw [Real.rpow_neg ha.le, inv_mul_le_iff₀ (Real.rpow_pos_of_pos ha _)]
+  exact (Real.exp_le_exp.2 hmean).trans key
 
 section Root
 
@@ -356,7 +232,7 @@ theorem rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : �
         ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
         ∑ i, h * ((σ i : ℤ) : ℝ)) := by
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-  set d : ℝ := (finrank ℝ E : ℝ) with hd
+  set d : ℝ := (finrank ℝ E : ℝ)
   have hd0 : 0 ≤ d := Nat.cast_nonneg _
   have ha23 : 2 / 3 * m ^ 2 ≤ a :=
     (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ hh hm hroot).trans ha
@@ -428,25 +304,23 @@ theorem exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp :
   · -- `β ≤ 2`: (4.59)
     refine le_trans ?_ (rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root η hβ hβ2 hN hh hm he hηe
       hroot ha hrow2 hrow4 hα)
-    have hlogL : 9 / 2 ≤ Real.log L :=
-      (Real.le_log_iff_exp_le hL0).2 (le_max_left _ _)
+    have hlogL : 9 / 2 ≤ Real.log L := (Real.le_log_iff_exp_le hL0).2 (le_max_left _ _)
     have hLp : L ^ (-((finrank ℝ E : ℝ) / 2)) ≤ Real.exp (-(9 / 4 * (finrank ℝ E : ℝ))) := by
       rw [Real.rpow_def_of_pos hL0]
       refine Real.exp_le_exp.2 ?_
       nlinarith [mul_le_mul_of_nonneg_right hlogL hd0]
-    have hap : 0 ≤ a ^ (-((finrank ℝ E : ℝ) / 2)) := Real.rpow_nonneg ha0.le _
     set X : ℝ := Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) with hX
     calc (L * a) ^ (-((finrank ℝ E : ℝ) / 2)) * Real.exp X
         = L ^ (-((finrank ℝ E : ℝ) / 2)) * (a ^ (-((finrank ℝ E : ℝ) / 2)) * Real.exp X) := by
           rw [Real.mul_rpow hL0.le ha0.le, mul_assoc]
       _ ≤ Real.exp (-(9 / 4 * (finrank ℝ E : ℝ))) *
           (a ^ (-((finrank ℝ E : ℝ) / 2)) * Real.exp X) :=
-          mul_le_mul_of_nonneg_right hLp (mul_nonneg hap (Real.exp_pos _).le)
+          mul_le_mul_of_nonneg_right hLp (mul_nonneg (Real.rpow_nonneg ha0.le _)
+            (Real.exp_pos _).le)
       _ = a ^ (-((finrank ℝ E : ℝ) / 2)) * Real.exp (X - 9 / 4 * (finrank ℝ E : ℝ)) := by
           rw [sub_eq_add_neg, Real.exp_add]; ring
   · -- `β ≥ 2`: (4.70) and `L a ≥ 1`
-    have hm₂m : m₂ ≤ m := Real.le_of_tanh_root_of_le hβ2 le_rfl hh hm₂ hm
-      hroot₂ hroot
+    have hm₂m : m₂ ≤ m := Real.le_of_tanh_root_of_le hβ2 le_rfl hh hm₂ hm hroot₂ hroot
     have hLa : 1 ≤ L * a := by
       have h1 : 3 / (2 * m₂ ^ 2) ≤ L := le_max_right _ _
       have h2 : 2 / 3 * m₂ ^ 2 ≤ a := by

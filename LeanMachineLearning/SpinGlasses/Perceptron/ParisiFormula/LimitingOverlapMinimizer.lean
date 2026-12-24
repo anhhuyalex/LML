@@ -270,7 +270,7 @@ theorem tendsto_measureReal_familyOverlapLaw_mem_and_typedIncrement_le {ι : Typ
 /-- **Markov's inequality for the increments.** If the mean of the increments is close to the
 variational value, then the increments are close to it at most types and parameters. -/
 theorem eventually_measureReal_le_typedIncrement_le {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
+    {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
     (hα : Tendsto (fun i => (M i : ℝ) / N i) l (𝓝 α)) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hfc : ∀ θ, HasCompactSupport (f θ)) {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i) (hs' : ∀ i, 0 ≤ s' i)
     (hst : Tendsto s l atTop) (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0))

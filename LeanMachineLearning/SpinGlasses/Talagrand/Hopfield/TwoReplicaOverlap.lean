@@ -220,9 +220,7 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   obtain ⟨K, hK, hprob⟩ := hrest h m hh hm hroot
   refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hpiv hind hlaw hload => ?_⟩
   set B₂ : Set (EuclideanSpace ℝ (Fin 2 × κ)) := hopfieldBallTwo[L, β, m; k₀]
-  refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
-    (hprob Ω P ι κ k₀ ζ hpiv hind hlaw hload)
-  intro ω hω
+  refine le_trans (measureReal_mono fun ω hω => ?_) (hprob Ω P ι κ k₀ ζ hpiv hind hlaw hload)
   by_contra hgood
   rw [Set.mem_ofPred_eq, not_not] at hgood
   refine hω fun t ht htκ f A hA hlip k _ hdef => ?_
@@ -230,7 +228,7 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   set c : EuclideanSpace ℝ κ := m • EuclideanSpace.single k₀ (1 : ℝ)
   set rB : ℝ := m / (L * Real.sqrt β)
   have hrpos : 0 < rB := by positivity
-  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
+  set N : ℝ := (Fintype.card ι : ℝ)
   have hNpos : 0 < N := Nat.cast_pos.2 hN
   set η : ι → EuclideanSpace ℝ κ := fun i => WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ)
   set g : EuclideanSpace ℝ (Fin 2 × κ) → ℝ := fun z =>
@@ -256,8 +254,7 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   have hB₂cl : IsClosed B₂ := isClosed_setOf_forall_replicaProj_mem isClosed_closedBall
   have hB₂cpt : IsCompact B₂ := (isCompact_closedBall _ _).of_isClosed_subset hB₂cl
     (setOf_forall_replicaProj_mem_subset_closedBall (by positivity) hRc)
-  have hgc : Continuous g := by
-    fun_prop
+  have hgc : Continuous g := by fun_prop
   have key := hconc.integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume)
     (volume_setOf_forall_replicaProj_mem_closedBall_ne_zero c hrpos)
     (hgc.rexp.continuousOn.integrableOn_compact hB₂cpt) (by positivity) hA hlip k
@@ -320,13 +317,10 @@ theorem exists_const_integral_twoReplica_overlap_sub_pow_le :
         (replicaProj 0 y) (replicaProj 1 y)
       simp only [replicaProj_apply, ← map_sub] at h1
       refine h1.trans ?_
-      have a1 := norm_replicaProj_le (0 : Fin 2) (x - y)
-      have a2 := norm_replicaProj_le (1 : Fin 2) (x - y)
-      have b1 := hπR x hx 0
-      have b2 := hπR y hy 1
-      nlinarith [norm_nonneg (replicaProj 0 x), norm_nonneg (replicaProj 1 y),
-        norm_nonneg (replicaProj (0 : Fin 2) (x - y)),
-        norm_nonneg (replicaProj (1 : Fin 2) (x - y))]
+      have hR : 0 ≤ R := by positivity
+      linarith [mul_le_mul (hπR x hx 0) (norm_replicaProj_le (1 : Fin 2) (x - y))
+        (norm_nonneg _) hR, mul_le_mul (norm_replicaProj_le (0 : Fin 2) (x - y)) (hπR y hy 1)
+        (norm_nonneg _) (norm_nonneg _)]
   refine hgen Ω P ι κ k₀ ζ (EuclideanSpace ℝ (Fin 2 × κ)) volume replicaProj B₂ _ _ hN hpiv hind
     hlaw norm_replicaProj_le
     ((isCompact_closedBall _ _).of_isClosed_subset

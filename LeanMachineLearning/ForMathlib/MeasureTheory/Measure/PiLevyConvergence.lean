@@ -26,9 +26,8 @@ variable {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, NormedAddCommGroup
   [∀ i, InnerProductSpace ℝ (E i)] [∀ i, FiniteDimensional ℝ (E i)]
   [∀ i, MeasurableSpace (E i)] [∀ i, BorelSpace (E i)]
 
-/-- **Lévy's convergence theorem** on a finite product of finite-dimensional inner product
-spaces. -/
-theorem tendsto_pi_iff_tendsto_charFun {μ : ℕ → ProbabilityMeasure (∀ i, E i)}
+/-- Lévy's convergence theorem for sequences; `tendsto_pi_iff_tendsto_charFun` is more general. -/
+private theorem tendsto_atTop_pi_iff_tendsto_charFun {μ : ℕ → ProbabilityMeasure (∀ i, E i)}
     {μ₀ : ProbabilityMeasure (∀ i, E i)} :
     Tendsto μ atTop (𝓝 μ₀) ↔ ∀ t : PiLp 2 E, Tendsto
       (fun n => charFun ((μ n : Measure (∀ i, E i)).map (WithLp.toLp 2)) t) atTop
@@ -49,5 +48,16 @@ theorem tendsto_pi_iff_tendsto_charFun {μ : ℕ → ProbabilityMeasure (∀ i, 
       tendsto_map_of_tendsto_of_continuous _ _ h (PiLp.continuous_ofLp 2 E)
   rw [h, tendsto_iff_tendsto_charFun]
   rfl
+
+/-- **Lévy's convergence theorem** on a finite product of finite-dimensional inner product
+spaces, along a countably generated filter. -/
+theorem tendsto_pi_iff_tendsto_charFun {I : Type*} {l : Filter I} [l.IsCountablyGenerated]
+    {μ : I → ProbabilityMeasure (∀ i, E i)} {μ₀ : ProbabilityMeasure (∀ i, E i)} :
+    Tendsto μ l (𝓝 μ₀) ↔ ∀ t : PiLp 2 E, Tendsto
+      (fun n => charFun ((μ n : Measure (∀ i, E i)).map (WithLp.toLp 2)) t) l
+      (𝓝 (charFun ((μ₀ : Measure (∀ i, E i)).map (WithLp.toLp 2)) t)) := by
+  simp only [tendsto_iff_seq_tendsto (k := l)]
+  exact ⟨fun h t u hu => tendsto_atTop_pi_iff_tendsto_charFun.1 (h u hu) t,
+    fun h u hu => tendsto_atTop_pi_iff_tendsto_charFun.2 fun t => h t u hu⟩
 
 end MeasureTheory.ProbabilityMeasure

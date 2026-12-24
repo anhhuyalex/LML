@@ -166,5 +166,16 @@ theorem integrable_prod_pi {D J K α : Type*} [Fintype D] [DecidableEq D] [Finty
     Integrable (fun z : D → α => ∏ j, f (d j) (z (d j))) (Measure.pi μ) :=
   integrable_prod_pi_dep μ d f h
 
+/-- **Integral of a product of coordinate functions with repeated indices.** The coordinates are
+independent, so the mean is the product over the coordinates of the means of the powers. -/
+theorem integral_prod_pi {D J 𝕜 : Type*} [Fintype D] [DecidableEq D] [Fintype J] [RCLike 𝕜]
+    {X : D → Type*} [∀ d, MeasurableSpace (X d)] (μ : (d : D) → Measure (X d))
+    [∀ d, SigmaFinite (μ d)] (d : J → D) (f : (κ : D) → X κ → 𝕜) :
+    ∫ z : (κ : D) → X κ, ∏ j, f (d j) (z (d j)) ∂Measure.pi μ =
+      ∏ κ, ∫ x, f κ x ^ (univ.filter fun j => d j = κ).card ∂μ κ := by
+  rw [← integral_fintype_prod_eq_prod]
+  exact integral_congr_ae (ae_of_all _ fun z => by
+    simpa only [prod_const] using (prod_fiberwise' univ d fun κ => f κ (z κ)).symm)
+
 end MeasureTheory
 

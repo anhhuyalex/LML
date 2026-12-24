@@ -54,6 +54,7 @@ $\varepsilon\sqrt{1-t}\,y+\log\int\exp V\big(S^\circ_{\cdot,t}(\sigma)+\sqrt{(1-
 where $S^\circ$ is the field without auxiliary spins.
 \end{lemma}
 \begin{proof}
+  \leanok
 The base measure is a product of the counting measure on spins and $\gamma^{\otimes M}$, and the energy is a
 function of the spins plus a function of the spins and the auxiliary coordinates. Integrate the auxiliary
 coordinates out (Lemma~\ref{lem:sg-tal:perceptron-auxiliary-marginal}, the general form
@@ -71,6 +72,7 @@ $I\subset\{1,\dots,n\}$,
 $\nu_0(F\prod_{\ell\in I}\varepsilon_\ell)=\mathrm E(\operatorname{th}Y)^{|I|}\,\nu_0(F)=\nu_0(\prod_{\ell\in I}\varepsilon_\ell)\,\nu_0(F)$.
 \end{lemma}
 \begin{proof}
+  \leanok
 At $t=0$ the field $S_{k,0}$ does not involve the cavity spin, so after integrating the auxiliary spins
 (Lemma~\ref{lem:sg-tal:vstat-auxiliary}) the energy is a function of the old spins plus $\varepsilon y$.
 Lemma~\ref{lem:sg-tal:perceptron-decoupled-disorder} then factors the average.
@@ -150,6 +152,7 @@ $\varepsilon_x\varepsilon_y\,c^2\sum_{k_2\ne k}\sum_{k_3\ne k}w(S_k(x),S_{k_2}(x
 If $u$ is symmetric, $V(S)=c\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$.
 \end{lemma}
 \begin{proof}
+  \leanok
 The derivative of $S\mapsto u(S_{k_1},S_{k_2})$ is $w(S_{k_1},S_{k_2})\,dS_{k_1}+w(S_{k_2},S_{k_1})\,dS_{k_2}$
 (chain rule). Summing over ordered pairs $k_1\ne k_2$ and exchanging the names of $k_1$ and $k_2$ in the
 second half, every pair contributes $w(S_k,S_{k'})$ twice to the coefficient of $dS_k$, which the factor
@@ -617,7 +620,9 @@ $\mathrm{Cross}(\Gamma)$.
         SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field_eq,
         SpinGlasses.integral_fieldFirstDeriv_cavityBg_eq,
         SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field,
+        ProbabilityTheory.integral_fieldFirstDeriv_comp_field_eq_integral_fieldCrossTerm,
         SpinGlasses.ReplicaFieldObservable, SpinGlasses.ReplicaFieldObservable.hasDerivAt_line,
+        SpinGlasses.replicaFieldObservable_of_coords,
         hasDerivAt_comp_pi_update_const_add_mul, SpinGlasses.abs_cavityFieldDeriv_le,
         SpinGlasses.integrable_exp_mul_cavityEnvelope}
   \leanok
@@ -696,6 +701,7 @@ the spin space is finite.
   \lean{SpinGlasses.abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le,
         SpinGlasses.abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_field_le,
         MeasureTheory.abs_integral_fieldCrossTerm_tilted_le,
+        MeasureTheory.integral_integral_pi_tilted_abs_mul_add_le,
         MeasureTheory.abs_integral_integral_pi_tilted_le_of_pairs}
   \leanok
   \uses{lem:sg-tal:vstat-cavity-derivative-field, lem:sg-tal:vstat-cavity-derivative-bound}
@@ -778,6 +784,7 @@ $Y$ under $\nu$ tilted by $\psi$, i.e.\ $\int Ye^{\psi}\,d\nu/\int e^{\psi}\,d\n
 $|\langle Y\rangle_{\psi_1}-\langle Y\rangle_{\psi_2}|\le D(e^{2\delta}-1)$.
 \end{lemma}
 \begin{proof}
+  \leanok
 Tilting by $\psi_1$ is tilting by $\psi_2$ and then by $W=\psi_1-\psi_2$, so it suffices to treat
 $\psi_2=0$ and $|W|\le\delta$. With $Z=\int e^{W}\,d\nu$,
 $\langle Y\rangle_W-\int Y\,d\nu=Z^{-1}\int Y\,(e^{W}-Z)\,d\nu$. Since $e^{W}/Z\in[e^{-2\delta},e^{2\delta}]$,
@@ -812,6 +819,7 @@ The continuity statement holds with any finite outer measure $\mu$ and any inner
 measure $\nu$.
 \end{lemma}
 \begin{proof}
+  \leanok
 The first bound holds because averages of $u$ are bounded by $D$. For the second, apply
 Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation} for each $z$ and integrate in $z$. For the third, replace
 $\delta$ by $\min(\delta,2)$, which is allowed since $|\psi_1-\psi_2|\le2$. Then use
@@ -841,6 +849,7 @@ $|\gamma-\gamma_*|\le2\varepsilon$ everywhere (5.47). The equation $\gamma=U(\ga
 among all functions $\gamma:T\to\mathbb R$: every solution is measurable and has values in $[-1,1]$.
 \end{lemma}
 \begin{proof}
+  \leanok
 The closed unit ball of the bounded continuous functions $T\to\mathbb R$ is complete, and $U$ maps it into
 itself because $\alpha D\le1$. By Lemma~\ref{lem:sg-tal:vstat-field-contraction}, $U$ is a contraction with
 constant $1/2$ there. Banach's fixed point theorem gives $\gamma$. For (5.47), let
@@ -1351,22 +1360,25 @@ factorize (Fubini on the product of the tilted laws); the two cavities $j=k_1,k_
 
 \begin{lemma}[Segment bound, (5.76)]\label{lem:sg-tal:vstat-segment}
 \lean{MeasureTheory.abs_integral_mul_sub_integral_mul_integral_le,
+      MeasureTheory.hasDerivAt_integral_integral_pi_tilted_add_mul,
+      MeasureTheory.integrable_and_integral_integral_pi_tilted_sq_le,
       MeasureTheory.abs_integral_integral_pi_tilted_sub_le_of_segment}
 \leanok
 \talsource{Proof of Proposition~5.5.1, (5.76)}
-Let $E_s=(1-s)E_0+sE_1$ be energies with $|E_1-E_0|\le\delta$ and envelope $A$, $\Phi$ an observable of $n$ replicas with $|\Phi|\le\varphi$. Then
-$|\nu_1(\Phi)-\nu_0(\Phi)|\le 2e^{2n\delta}\,\nu_0(\varphi^2)^{1/2}\,\nu_0(G^2)^{1/2}$ with $G=\sum_\ell(E_1-E_0)(\sigma_\ell)$.
+Let $E_s=(1-s)E_0+sE_1$ be energies with $|E_1-E_0|\le\delta$ and $|E_0|\le A$, where $e^{2nA}$ is integrable over the environment, and let $\Phi$ be an
+observable of $n$ replicas with $|\Phi|\le\varphi$ and $\varphi$ bounded. Then
+$|\nu_1(\Phi)-\nu_0(\Phi)|\le e^{2n\delta}\,\nu_0(\varphi^2)^{1/2}\,\nu_0(G^2)^{1/2}$ with $G=\sum_\ell(E_1-E_0)(\sigma_\ell)$.
 \end{lemma}
 \begin{proof}
 \leanok
-The derivative of $s\mapsto\nu_s(\Phi)$ is $\mathbb E[\langle\Phi G\rangle_s-\langle\Phi\rangle_s\langle G\rangle_s]$, bounded by $2\nu_s(\varphi^2)^{1/2}\nu_s(G^2)^{1/2}$ by
-Cauchy--Schwarz; compare $\nu_s$ with $\nu_0$ by Lemma~5.3.3 and apply the mean value theorem. (The book glosses over the product $\langle\Phi\rangle\langle G\rangle$ in the second term.)
+The derivative of $s\mapsto\nu_s(\Phi)$ is $\mathbb E[\langle\Phi G\rangle_s-\langle\Phi\rangle_s\langle G\rangle_s]$, the mean of a covariance, bounded by
+$\nu_s(\varphi^2)^{1/2}\nu_s(G^2)^{1/2}$ by Cauchy--Schwarz for the replicas and then for the environment; compare $\nu_s$ with $\nu_0$ by Lemma~5.3.3 and apply the
+mean value inequality. (The book glosses over the product $\langle\Phi\rangle\langle G\rangle$ in the second term; treating the difference as a covariance costs no constant.)
 \end{proof}
 
 \begin{lemma}[Second moment of the speed, (5.75)]\label{lem:sg-tal:vstat-speed}
 \lean{SpinGlasses.integral_integral_pi_tilted_interp_zero_speed_sq_le,
-      SpinGlasses.sq_sum_interpFieldEnergy_sub_le, SpinGlasses.aemp_cavityFieldVec_pi_div_two,
-      SpinGlasses.integrable_and_integral_integral_tilted_interp_zero_le,
+      SpinGlasses.sq_sum_interpFieldEnergy_sub_le, SpinGlasses.integral_integral_smartPath_eq_cavityBg,
       MeasureTheory.integral_pi_tilted_comp_eval_le_exp_mul,
       MeasureTheory.integral_integral_integral_prod_pi_tilted_comp_le,
       MeasureTheory.integral_integral_pi_le_mul_sum_add}
@@ -1809,9 +1821,10 @@ is the smart path of the effective energy (Lemma~\ref{lem:sg-tal:vstat-interp-ca
 
 \begin{lemma}[The endpoint $s=0$ and the speed of the interpolation with a background angle, (5.73)--(5.75)]\label{lem:sg-tal:vstat-interp-zero-bg}
 \lean{SpinGlasses.cavityFieldEnergyBg_interpFieldEnergy_zero_glue,
+      SpinGlasses.integral_integral_pi_tilted_interp_zero_mulBg,
       SpinGlasses.integral_integral_pi_tilted_interp_zero_spinBg,
       SpinGlasses.integral_integral_pi_tilted_interp_zero_pairTripleBg,
-      SpinGlasses.aemp_cavityFieldVecBg_glue,
+      SpinGlasses.aemp_cavityFieldVecBg_glue, SpinGlasses.sq_sum_interpFieldEnergy_sub_glue_le,
       SpinGlasses.exists_sq_aempBg_observable,
       SpinGlasses.isProbabilityMeasure_tilted_cavityFieldEnergyBg_add_tilt,
       SpinGlasses.integrable_and_integral_integral_tilted_interp_zero_leBg,
@@ -1824,7 +1837,7 @@ Let $E_s$ be the interpolating energy of Lemma~\ref{lem:sg-tal:vstat-interp-ener
 the extended cavity of $E_s$ at the angle $\psi=\pi/2$ on $J$ and the background angle $\varphi$ elsewhere, with a finite nonzero spin law $\rho$. Glue two independent copies of $(z,\hat\xi)$, the first off $J$ and the second on $J$.
 (a) Under the gluing the energy at $s=0$ is the energy of the deleted system $V_{J^c}$ in the fields of the first copy (background angle $\varphi$, no removed constraint) plus $\sum_{j\in J}\gamma(\theta''_j)$, $\theta''_j=\sqrt q\,z''_j+\sqrt{1-q}\,\hat\xi''_j$.
 (b) (5.73): if $u$ is measurable with $|u|\le D$, $\gamma$ is measurable with $|\gamma|\le B$, $\rho$ is finite and the disorder law $P$ is s-finite, then for every spin observable $f$ of $n$ replicas the average of $f$ at $s=0$ equals the quenched smart-path average
-of $f$ in the Gibbs law of $z\mapsto\mathrm{bgEff}[M,V_{J^c},q,\varphi,z]$ with spin law $\rho$. (c) (5.74): if moreover $u$ satisfies \texttt{PairPotential} (constant $D$), $\gamma$ is a fixed point of (5.46) at density $\alpha$ (for any $c$), $k_0,k_1,k_2\in J$ are distinct and $r_1\ne r_2$,
+of $f$ in the Gibbs law of $z\mapsto\mathrm{bgEff}[M,V_{J^c},q,\varphi,z]$ with spin law $\rho$. More generally, for a measurable $H$ of the variables $(z_j,\hat\xi_j)_{j\in J}$ of the replicas, the average of $f\,H$ at $s=0$ is the product of that average and of the average of $H$ over the laws of $\hat\xi$ tilted by $\sum_{j\in J}\gamma(\sqrt q\,z_j+\sqrt{1-q}\,\hat\xi_j)$. (c) (5.74): if moreover $u$ satisfies \texttt{PairPotential} (constant $D$), $\gamma$ is a fixed point of (5.46) at density $\alpha$ (for any $c$), $k_0,k_1,k_2\in J$ are distinct and $r_1\ne r_2$,
 then the average at $s=0$ of $\alpha^2B_0f$, $B_0=w(\theta^{r_1}_{k_0},\theta^{r_1}_{k_1})w(\theta^{r_2}_{k_0},\theta^{r_2}_{k_2})$ (5.36), equals $r^*$ times the average in (b), with $r^*$ of (5.67).
 (d) (5.75): let $u$ satisfy \texttt{PairPotential} and be symmetric, $K=J^c$, $c\ge0$, $\alpha=c|K|$, $\gamma$ measurable with $|\gamma|\le\alpha D$, $\rho$ finite nonzero, $P$ a probability measure, and suppose $\mathbb E\langle A(y)^2\rangle\le S_b$ for all $y$ in the extended deleted system on $K$ (background angle $\varphi$, no removed constraint).
 Then the second moment of the energy speed $G=\sum_{\ell}(E_1-E_0)(Y^\ell)$ over $n$ replicas at $s=0$ satisfies $\nu^{(0)}_{t,\pi/2}(G^2)\le2(n|J|)^2e^{2\alpha D}S_b+2\bigl(n\tfrac c2|J|^2D\bigr)^2$.
@@ -2224,6 +2237,7 @@ the limiting pressure in Theorem~5.5.8 displays $\sqrt q$ in that term.
 \begin{lemma}[Comparing logarithms of partition integrals, model-free]\label{lem:sg-tal:vstat-log-fresh}
 \lean{MeasureTheory.abs_log_integral_integral_exp_sub_log_integral_exp_le,
       MeasureTheory.integral_integral_tilted_abs_le_sqrt,
+      MeasureTheory.measurable_and_abs_log_integral_integral_exp_tilted_le,
       MeasureTheory.abs_integral_integral_log_sub_le}
 \leanok
 \talsource{Proof of Proposition~5.5.6, (5.100)}
@@ -2388,13 +2402,22 @@ Severity: misprints.
 
 \begin{theorem}[Derivative of the interpolating pressure along $s$, general field energy]\label{thm:sg-tal:vstat-interp-derivative}
 \lean{SpinGlasses.hasDerivAt_interpPressure_eq, SpinGlasses.integral_interp_external_field_ibp,
+      SpinGlasses.integrable_and_integral_interp_external_field_mul_comp_log_ibp,
+      SpinGlasses.integral_interp_external_coord_mul_comp_log_ibp,
+      ProbabilityTheory.IsStdGaussianCoord.integral_mul_integral_tilted_mul_comp_log,
       SpinGlasses.integral_interp_external_field_ibp_coord,
         ProbabilityTheory.IsGaussian.hasGaussianLaw_id}
 \leanok
 \talsource{Proof of Theorem~5.5.8, derivative of (5.86)--(5.87) in $s$}
 Let $V:\mathbb R^M\to\mathbb R$ be differentiable with $|V|\le B$ and $|\partial_kV|\le D$. For $0<s<1$ the interpolating pressure $s\mapsto p_s$ is differentiable, with derivative the disorder average of the Gibbs average of
 $\sum_k\partial_kV(S_{\cdot,s})\,S'_{k,s}-(2\sqrt{1-s})^{-1}\sum_i\sigma_i z'_i\sqrt r$, where $S_{k,s}=\sqrt sS_k+\sqrt{1-s}\theta_k$ and $S'_{k,s}=(2\sqrt s)^{-1}S_k-(2\sqrt{1-s})^{-1}\theta_k$. The external-field part is
-$\frac1{N+1}\mathbb E\langle(2\sqrt{1-s})^{-1}\sum_i\sigma_iz'_i\sqrt r\rangle=\frac r2\bigl(1-\mathbb E\langle R_{1,2}\rangle\bigr)$ for $r\ge0$.
+$\frac1{N+1}\mathbb E\langle(2\sqrt{1-s})^{-1}\sum_i\sigma_iz'_i\sqrt r\rangle=\frac r2\bigl(1-\mathbb E\langle R_{1,2}\rangle\bigr)$ for $r\ge0$; here $V$ is only measurable with $V\le B$. More generally, for a
+differentiable $g$ and the partition function $Z_s$,
+\[
+ \frac1{N+1}\mathbb E\Big[\Big\langle(2\sqrt{1-s})^{-1}\sum_i\sigma_iz'_i\sqrt r\Big\rangle g(\log Z_s)\Big]
+ =\frac r2\,\mathbb E\big[g(\log Z_s)+\langle R_{1,2}\rangle(g'-g)(\log Z_s)\big],
+\]
+if $g(\log Z_s)$, $g'(\log Z_s)$ and all products $z'_i\,g(\log Z_s)$ are integrable.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -2404,6 +2427,9 @@ Gaussians are jointly Gaussian: \texttt{ProbabilityTheory.hasGaussianLaw\_pi\_co
 
 \begin{theorem}[The derivative of the interpolating pressure, regrouped; (5.105)]\label{thm:sg-tal:vstat-interp-derivative-regrouped}
 \lean{SpinGlasses.hasDerivAt_interpPressure, SpinGlasses.hasDerivAt_interpPressure_of_field,
+      SpinGlasses.integral_interpEnergyDeriv_mul_comp_log_ibp,
+      SpinGlasses.integrable_integral_interp_regrouped_pair_mul,
+      SpinGlasses.integrable_integral_interp_pair_mul,
       SpinGlasses.interpPairProduct_eq, SpinGlasses.integrable_integral_interp_pair_of_bound}
 \leanok
 \uses{thm:sg-tal:vstat-interp-derivative, thm:sg-tal:vstat-interp-field-ibp}
@@ -2418,6 +2444,14 @@ where
  T=c^3\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}
  w(S^1_{k_1,s},S^1_{k_2,s})\,w(S^2_{k_1,s},S^2_{k_3,s}).
 \]
+For a general field energy $V$ with $|V|\le B$ and bounded first and second partials, let
+$T=\frac1{N+1}\sum_k\partial_kV(S^1_{\cdot,s})\,\partial_kV(S^2_{\cdot,s})$, let $Z_s$ be the partition function, and let $g$ be differentiable such that
+$g(\log Z_s)$, $g'(\log Z_s)$ and the products of $g(\log Z_s)$ with the Gaussians of the disorder are integrable. Then the energy $E_s$ satisfies
+\[
+ \frac1{N+1}\mathbb E\big[\langle\partial_sE_s\rangle_s\,g(\log Z_s)\big]
+ =\tfrac12\,\mathbb E\big[\langle(R_{1,2}-q)(T-r)\rangle_s\,(g'-g)(\log Z_s)\big]-\frac{rq}2\,\mathbb E\,g'(\log Z_s)-\frac{r(1-q)}2\,\mathbb E\,g(\log Z_s).
+\]
+The derivative of the pressure is the case $g=1$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -2591,6 +2625,10 @@ book's average for spin-only observables by integrating $\xi$ out (Theorem~\ref{
       SpinGlasses.integrable_interpBase_xi,
       SpinGlasses.integrable_and_integral_interp_fieldDeriv_ibp,
       SpinGlasses.integral_interp_fieldDeriv_ibp, SpinGlasses.integrable_integral_interp_fieldDeriv,
+      SpinGlasses.integrable_and_integral_interp_fieldDeriv_mul_comp_log_ibp,
+      SpinGlasses.hasDerivAt_comp_interpField_quenchedUpdate,
+      SpinGlasses.hasDerivAt_comp_interpField_update_xi,
+      ProbabilityTheory.integral_integral_coord_sum_tilted_mul_comp_log_eq,
       SpinGlasses.integrable_interpFieldDeriv_mul_tilted, SpinGlasses.integral_interp_fieldSum_eq_sum,
       SpinGlasses.integrable_integral_interp_fieldSum, SpinGlasses.measurable_overlapPair,
       SpinGlasses.abs_overlapPair_le, SpinGlasses.integrable_overlapPair,
@@ -2614,6 +2652,12 @@ and, summing over $k$,
 \[
  \nu_s\Big(\sum_k\partial_kV(S_{\cdot,s})S'_{k,s}\Big)=-\tfrac12\,\nu_s\Big((R_{1,2}-q)\sum_k\partial_kV(S^1_{\cdot,s})\,\partial_kV(S^2_{\cdot,s})\Big).
 \]
+The first identity is the case $g=1$ of a formula with a function of the partition function $Z_s$. Let $g$ be differentiable, and let
+$g(\log Z_s)$, $g'(\log Z_s)$, $g_{k,i}\,g(\log Z_s)$ and $z_k\,g(\log Z_s)$ be integrable. Then, with the Gibbs average $\langle\cdot\rangle_s$,
+\[
+ \mathbb E\big[\langle S'_{k,s}\,\partial_kV(S_{\cdot,s})\rangle_s\,g(\log Z_s)\big]=\tfrac12\,\mathbb E\big[\langle(R_{1,2}-q)\,\partial_kV(S^1_{\cdot,s})\,\partial_kV(S^2_{\cdot,s})\rangle_s\,(g'-g)(\log Z_s)\big].
+\]
+The powers $g(t)=(t/(N+1)-a)^m$ give the integration by parts in the proof of (2.107)--(2.108).
 \end{theorem}
 \begin{proof}
 \leanok
@@ -2625,7 +2669,7 @@ coordinates, with coefficients $(2\sqrt s)^{-1}(N+1)^{-1/2}\sigma_i$, $-(2\sqrt{
 $-(2\sqrt{1-s})^{-1}\sqrt{1-q}$ (\texttt{interpFieldSlope}, \texttt{interpSpeedCoef}). Each of these coordinates is an
 integrable standard Gaussian coordinate. \emph{Step 2 (one Stein lemma per coordinate).} Apply the first-moment Gaussian
 integration by parts for a Gibbs average along coordinate lines
-(\texttt{integral\_integral\_coord\_sum\_tilted\_eq}, the machinery of Lemma~\ref{lem:sg-tal:vstat-field-ibp}) to the energy
+(\texttt{integral\_integral\_coord\_sum\_tilted\_mul\_comp\_log\_eq}, the machinery of Lemma~\ref{lem:sg-tal:vstat-field-ibp}) to the energy
 $E=-H_s$, with $v_1=\partial_kV$ and $v_2=\partial_k\partial_kV$ evaluated at the field vector. Its hypotheses are checked
 from the bundle: along every line $V(S)$ and $\partial_kV(S)$ have the derivatives $\partial_kV\cdot$slope and
 $\partial_k\partial_kV\cdot$slope (the second partial $V''_k$ is what lets one differentiate the speed $\partial_kV(S)$ along a
@@ -2709,7 +2753,7 @@ Let $\rho$ be a finite nonzero measure on the spin space $\{\pm1\}^N\times\{\pm1
 write $\rho\otimes\gamma^{\otimes M}$ for the smart-path base law with spin law $\rho$; the counting measure is the case of Chapter~\ref{chap:sg-talagrand-perceptron}.
 (a) $\rho\otimes\gamma^{\otimes M}=\rho(\Omega)\cdot(\bar\rho\otimes\gamma^{\otimes M})$ with $\bar\rho=\rho/\rho(\Omega)$; hence the Gibbs measure
 for every energy does not depend on the scale of $\rho$. (b) For $b\in\mathbb R^{N+1}$ let $\rho_b$ be the counting measure with density
-$\exp(\sum_i\sigma_ib_i)$ (the last spin is the $(N+1)$-st). It is finite and nonzero, and for every measurable energy $E$ on the smart-path state,
+$\exp(\sum_i\sigma_ib_i)$ (the last spin is the $(N+1)$-st). It is finite and nonzero, and for every energy $E$ on the smart-path state,
 tilting $\rho_b\otimes\gamma^{\otimes M}$ by $E$ is tilting $\mathrm{count}\otimes\gamma^{\otimes M}$ by $\sum_i\sigma_ib_i+E$. (c) Under the identification
 of the pair (old spins, last spin) with $\{\pm1\}^{N+1}$ by appending the last spin, $\rho_b$ is the counting measure on $\{\pm1\}^{N+1}$ with density $e^{\sum_{i\le N+1}\sigma_ib_i}$.
 \end{lemma}
@@ -2805,7 +2849,7 @@ and the pointwise inequality is preserved by integration.
 \leanok
 \uses{thm:sg-tal:vstat-interp-gronwall, lem:sg-tal:vstat-effective-field-energy, lem:sg-tal:vstat-spin-law}
 \talsource{(5.86)--(5.87): $\nu_{1}=\nu$ for the interpolating system (compare Corollary~5.2.3, where $\nu_1=\nu$)}
-(a) Let $V$ be measurable, $b\in\mathbb R^{N+1}$, $g\in\mathbb R^{M\times(N+1)}$ and $y\in\mathbb R$. For every function $F$ of the spins of $R$ replicas, the smart-path replica average at $t=1$ with the external spin law $\rho_b$ and energy $\varepsilon\sqrt{1-t}\,y+V(S_{\cdot,1})$
+(a) Let $V:\mathbb R^M\to\mathbb R$ be any function, $b\in\mathbb R^{N+1}$, $g\in\mathbb R^{M\times(N+1)}$ and $y\in\mathbb R$. For every function $F$ of the spins of $R$ replicas, the smart-path replica average at $t=1$ with the external spin law $\rho_b$ and energy $\varepsilon\sqrt{1-t}\,y+V(S_{\cdot,1})$
 of $F(\text{old spins, last spin})$ equals the replica average of $F(\sigma)$ for the Gibbs law on $\{\pm1\}^{N+1}$ with energy $\sum_i\sigma_ib_i+V\big((N+1)^{-1/2}\sum_ig_{k,i}\sigma_i\big)$. (b) The same after averaging over the old couplings, the last column of $g$ and $y\sim\mathcal N(0,v)$ for every $v\ge0$.
 (c) Let $V$ be measurable and bounded above, $q,r,s\in\mathbb R$ and $v\ge0$. Then the average of the $t=1$ smart-path replica averages for the energy $V^{s,q,z}_{\mathrm{eff}}$ and the external spin law $\rho_b$, $b_i=\sqrt{1-s}\,z'_i\sqrt r$, over $(z,z')$ standard Gaussian and the smart-path disorder, equals
 the average over $\omega=((g,z),z')$ of the spin-only replica average of the interpolating Gibbs law of Definition~\ref{def:sg-tal:vstat-interp-system}: $\nu_{1,s}(F)=\nu_s(F)$.
@@ -3515,6 +3559,7 @@ Exercise~5.5.9 asks to improve the rate $K/\sqrt N$ of (5.104) to $K/N$. Two lin
 \begin{lemma}[Second-order expansion of a bounded tilt, model-free]\label{lem:sg-tal:vstat-tilted-second-order}
 \lean{Real.abs_exp_sub_one_le_abs_mul_exp_abs, MeasureTheory.integral_le_log_integral_exp,
       MeasureTheory.abs_log_integral_exp_sub_integral_le,
+      MeasureTheory.abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero,
       MeasureTheory.abs_integral_tilted_sub_sub_covariance_le}
 \leanok
 \talsource{Exercise~5.5.9; used for (5.100) at rate $K/N$}

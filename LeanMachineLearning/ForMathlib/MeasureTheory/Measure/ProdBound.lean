@@ -22,6 +22,8 @@ Two small tools for conditioning arguments on a product `μ ⊗ ν` of probabili
 * `MeasureTheory.measure_prod_preimage_swap`: swapping the two factors of a product does not change
   the measure of any event pulled back along `Prod.swap` (`measure_prod_swap_le` is the inequality
   form);
+* `MeasureTheory.measure_prod_le_add`: if the sections of `s` have measure at most `c` off a set
+  `E`, then `(μ ⊗ ν) s ≤ μ E + c`;
 * `MeasureTheory.lintegral_min_one_ofReal_le`: a truncated integrand `min 1 (ofReal (f x))` that
   is at most `c` off an event `E` has integral at most `μ E + ofReal c`. This turns the integrated
   Chebyshev bounds of `NTK/Initialization/GaussianConditioning.lean` into probability bounds;
@@ -66,6 +68,25 @@ theorem lintegral_min_one_ofReal_le {α : Type*} [MeasurableSpace α] (μ : Meas
     _ = μ E + ENNReal.ofReal c := by
         rw [lintegral_add_right _ measurable_const, lintegral_indicator_one hE, lintegral_const,
           measure_univ, mul_one]
+
+/-- **An event of a product space, off a small event of the first factor.** If the section of `s`
+at `x` has measure at most `c` for all `x ∉ E`, then `s` has measure at most `μ E + c`. The set `E`
+need not be measurable. -/
+theorem measure_prod_le_add {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {s : Set (α × β)} (hs : NullMeasurableSet s (μ.prod ν)) {E : Set α} {c : ℝ≥0∞}
+    (h : ∀ x ∉ E, ν (Prod.mk x ⁻¹' s) ≤ c) : μ.prod ν s ≤ μ E + c := by
+  rw [Measure.prod_apply₀ hs]
+  calc ∫⁻ x, ν (Prod.mk x ⁻¹' s) ∂μ ≤ ∫⁻ x, ((toMeasurable μ E).indicator 1 x + c) ∂μ := by
+        refine lintegral_mono fun x => ?_
+        by_cases hx : x ∈ toMeasurable μ E
+        · rw [Set.indicator_of_mem hx]
+          exact prob_le_one.trans le_self_add
+        · exact (h x fun hE => hx (subset_toMeasurable μ E hE)).trans le_add_self
+    _ = μ E + c := by
+        rw [lintegral_add_right _ measurable_const, lintegral_indicator_one
+          (measurableSet_toMeasurable _ _), measure_toMeasurable, lintegral_const, measure_univ,
+          mul_one]
 
 /-- **Union bound for the complement of a rectangle.** For probability measures `μ` and `ν`,
 `(μ ⊗ ν) (s ×ˢ t)ᶜ ≤ μ sᶜ + ν tᶜ`, since `(s ×ˢ t)ᶜ = sᶜ ×ˢ univ ∪ univ ×ˢ tᶜ`. -/

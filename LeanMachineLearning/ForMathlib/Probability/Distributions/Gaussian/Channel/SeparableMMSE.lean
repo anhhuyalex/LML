@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
+import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 
 /-!
 # Monotonicity of the minimum mean square error in the signal strength
@@ -389,14 +390,8 @@ theorem hasDerivAt_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k)) {B :
 theorem convexOn_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B)
     (hub : ∀ k x, |u k x| ≤ B) {c : K → ℝ} (hc : ∀ k, 0 ≤ c k) :
     ConvexOn ℝ (Ioi 0) fun lam => separableFreeEntropy ν (fun k => √lam * c k) u := by
-  have hd (lam : ℝ) (hlam : 0 < lam) :=
-    hasDerivAt_separableFreeEntropy_sqrt (ν := ν) hu hB hub c hlam
-  refine MonotoneOn.convexOn_of_deriv (convex_Ioi 0)
-    (fun x hx => (hd x hx).continuousAt.continuousWithinAt)
-    (fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt) ?_
-  rw [interior_Ioi]
-  intro x hx y hy hxy
-  rw [(hd x hx).deriv, (hd y hy).deriv]
+  refine MonotoneOn.convexOn_of_hasDerivAt (convex_Ioi 0) isOpen_Ioi (fun _ hlam =>
+    hasDerivAt_separableFreeEntropy_sqrt hu hB hub c hlam) fun x _ y _ hxy => ?_
   refine Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left ?_ (by positivity)
   refine integral_sq_separableMean_mono hu (fun j => ?_) (hu k) (hub k)
   rw [abs_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) (hc j))]

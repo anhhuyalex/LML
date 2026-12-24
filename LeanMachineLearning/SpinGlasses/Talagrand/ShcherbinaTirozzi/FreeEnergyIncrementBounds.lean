@@ -27,83 +27,54 @@ endpoint identities then give Talagrand's Lemma 3.3.5.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped RealInnerProductSpace NNReal Matrix
+open scoped RealInnerProductSpace NNReal Matrix SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
-
-/-- The disorder `((y, (g, g₀)), z)` of the auxiliary cavity system with `M + 1` constraints and
-shared Gaussian `z`. -/
-local notation "AuxDis[" N ", " M "]" =>
-  (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ
-
-/-- The law of `AuxDis` with `y ~ 𝒩(0, r)` and standard Gaussian `g, g₀, z`. -/
-local notation "auxLaw[" N ", " M ", " r "]" =>
-  Measure.prod
-    (Measure.prod (gaussianReal 0 r)
-      (Measure.prod
-        (Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
-    (gaussianReal 0 1)
-
-/-- The cavity field `S_{k,t}` on `ℝ^(N+1)`. -/
-local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
-  (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k (Fin.castSucc i) * σ (Fin.castSucc i)) +
-    Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))
-
-
-local notation "Dis[" N ", " M "]" => ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))
-local notation "law[" N ", " M "]" =>
-  Measure.prod (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-    (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
 
 /-- At the full-spin endpoint, the auxiliary centered overlap retains an order-one
 second-moment bound of order `1 / (N + 1)`. -/
 theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_one
     (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h v : ℝ) (u : ℝ → ℝ)
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h v ρ q : ℝ) (u : ℝ → ℝ)
       {R : Type} [Fintype R] [DecidableEq R] (a b : R),
       κ₀ ≤ κ → |h| ≤ h₀ → M + 1 ≤ 10 * (N + 1) → v ∈ Icc 0 1 →
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       Differentiable ℝ u → Differentiable ℝ (deriv u) →
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
-      let P := law[N, M + 1]
-      let G (d : Dis[N, M + 1]) := (volume : Measure (ℝ^(N + 1))).tilted
-        fun x => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 x
-      let ρ := ∫ d, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G d) ∂P
-      let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂(G d)) ^ 2 ∂P
-      let E₀ (w : AuxDis[N, M]) (x : ℝ^(N + 1)) :=
-        -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 w.1.1 (fun _ => u)
-          (fun j => w.1.2.1 j.castSucc) w.1.2.2 x
-      let S (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
-        Real.sqrt v * cfield[N, 1, w.1.2.1, Fin.last M, p.1] +
-          Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-      let A (w : AuxDis[N, M]) := ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-        fun p => E₀ w p.1 + u (S w p)
-      let U (σ : R → ℝ^(N + 1) × ℝ) :=
-        ((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q
-      Integrable (fun w => ∫ σ, U σ ^ 2 ∂(Measure.pi fun _ : R => A w)) auxLaw[N, M, 0] ∧
-        ∫ w, ∫ σ, U σ ^ 2 ∂(Measure.pi fun _ : R => A w) ∂auxLaw[N, M, 0]
+      ρ = ∫ d, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂((volume : Measure (ℝ^(N + 1))).tilted
+        fun x => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 x) ∂law[N + 1, M + 1] →
+      q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂((volume : Measure (ℝ^(N + 1))).tilted
+        fun x => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 x)) ^ 2
+          ∂law[N + 1, M + 1] →
+      Integrable (fun w => ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
+        ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h 0 0 1 v q ρ u w)) auxLaw[N, M, 0] ∧
+      ∫ w, ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
+        ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h 0 0 1 v q ρ u w) ∂auxLaw[N, M, 0]
           ≤ K / ((N : ℝ) + 1) := by
   obtain ⟨Q, -, hphys⟩ := exists_shcherbinaTirozzi_physical_parameter_bounds κ₀ h₀ D hκ₀
   obtain ⟨Km, hKm, hmom⟩ := exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le κ₀ h₀ D hκ₀
   obtain ⟨Kc, hKc, haux⟩ := exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
     κ₀ h₀ D Q 0 0 hκ₀
   refine ⟨Kc * (Km + 1), by positivity, ?_⟩
-  intro N M κ h v u R _ _ a b hκ hh hM hv huc hu0 hgrow hu hu₂ hD hD₂ P G ρ q E₀ S A U
+  intro N M κ h v ρ q u R _ _ a b hκ hh hM hv huc hu0 hgrow hu hu₂ hD hD₂ hρ hqd
+  let P := law[N + 1, M + 1]
+  let G (d : Dis[N + 1, M + 1]) := (volume : Measure (ℝ^(N + 1))).tilted
+    fun x => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 x
   have hum := hu.continuous.measurable
   have hκpos := hκ₀.trans_le hκ
   obtain ⟨hq, hqρ, hρQ, -⟩ :=
     hphys N (M + 1) κ h D u hκ hh hM huc hu0 hgrow hu hu₂ hD hD₂
+  rw [← hqd] at hq
+  rw [← hρ, ← hqd] at hqρ
+  rw [← hρ] at hρQ
   have hDlip := norm_sub_le_mul_norm_sub_of_norm_deriv_le hu₂ hD₂
   have hm := hmom (N + 1) (M + 1) κ h (fun _ => u) hκ hh hM (by omega) (fun _ => huc)
     (fun _ => hu0) (fun _ => hgrow) (fun _ => hu) (fun _ => hD) fun _ => hDlip
-  simp only [Nat.cast_add_one] at hm
+  simp only [Nat.cast_add_one, ← hρ] at hm
   let n : ℝ := (N : ℝ) + 1
   have hqe : (∫ d, ∫ p : ℝ^(N + 1) × ℝ^(N + 1), n⁻¹ * ⟪p.1, p.2⟫
       ∂((G d).prod (G d)) ∂P) = q := by
-    refine integral_congr_ae (ae_of_all _ fun d => ?_)
+    refine .trans (integral_congr_ae (ae_of_all _ fun d => ?_)) hqd.symm
     change (∫ p : ℝ^(N + 1) × ℝ^(N + 1), n⁻¹ * ⟪p.1, p.2⟫
       ∂((G d).prod (G d))) = n⁻¹ * ∑ i, (∫ x, x i ∂(G d)) ^ 2
     rw [integral_const_mul]
@@ -153,24 +124,19 @@ private theorem abs_integral_pi_shcherbinaTirozziCavity_overlap_mul_le
     let S (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
       Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ * ∑ i, w (Sum.inl i) * p.1 i) +
         Real.sqrt (1 - v) * (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-    let G (d : Dis[N, M]) (w : Fin (N + 1) ⊕ Unit → ℝ) :=
+    let G (d : Dis[N + 1, M]) (w : Fin (N + 1) ⊕ Unit → ℝ) :=
       ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
         fun p => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 p.1 + u (S w p)
-    let E₀ (w : AuxDis[N, M]) (x : ℝ^(N + 1)) :=
-      -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 w.1.1 (fun _ => u)
-        (fun j => w.1.2.1 j.castSucc) w.1.2.2 x
-    let S₀ (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
-      Real.sqrt v * cfield[N, 1, w.1.2.1, Fin.last M, p.1] +
-        Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-    let A (w : AuxDis[N, M]) := ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-      fun p => E₀ w p.1 + u (S₀ w p)
     let U (σ : R → ℝ^(N + 1) × ℝ) :=
       ((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m
-    Integrable (fun w => ∫ σ, U σ ^ 2 ∂(Measure.pi fun _ : R => A w)) auxLaw[N, M, 0] →
-    (∫ w, ∫ σ, U σ ^ 2 ∂(Measure.pi fun _ : R => A w) ∂auxLaw[N, M, 0]) ≤ T →
-    |∫ d, ∫ w, ∫ σ, U σ * V w σ ∂(Measure.pi fun _ : R => G d w) ∂γ ∂law[N, M]| ≤
+    Integrable (fun w => ∫ σ, U σ ^ 2
+      ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h 0 0 1 v q ρ u w)) auxLaw[N, M, 0] →
+    ∫ w, ∫ σ, U σ ^ 2 ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h 0 0 1 v q ρ u w)
+      ∂auxLaw[N, M, 0] ≤ T →
+    |∫ d, ∫ w, ∫ σ, U σ * V w σ ∂(Measure.pi fun _ : R => G d w) ∂γ ∂law[N + 1, M]| ≤
       B * Real.sqrt T := by
-  intro γ S G E₀ S₀ A U hi hTbound
+  intro γ S G U hi hTbound
+  let A (w : AuxDis[N, M]) := shcherbinaTirozziAuxGibbs κ h 0 0 1 v q ρ u w
   have hUm : Measurable U := by dsimp only [U]; fun_prop
   have hC : 0 < 2 / κ := div_pos two_pos hκ
   have hCi : (2 / κ)⁻¹ < κ := by
@@ -182,16 +148,15 @@ private theorem abs_integral_pi_shcherbinaTirozziCavity_overlap_mul_le
   have hprob (w : AuxDis[N, M]) : IsProbabilityMeasure (A w) := hstate.1 w
   let fresh (w : AuxDis[N, M]) : Fin (N + 1) ⊕ Unit → ℝ :=
     Sum.elim (w.1.2.1 (Fin.last M)) (fun _ => w.2)
-  let old (w : AuxDis[N, M]) : Dis[N, M] := ((fun j => w.1.2.1 j.castSucc), w.1.2.2)
+  let old (w : AuxDis[N, M]) : Dis[N + 1, M] := ((fun j => w.1.2.1 j.castSucc), w.1.2.2)
   have hAeq (w : AuxDis[N, M]) : G (old w) (fresh w) = A w := by
     dsimp only [G, A]
+    rw [shcherbinaTirozziAuxGibbs_def]
     congr 1
     funext p
-    have hs : S (fresh w) p = S₀ w p := by
-      simp only [S, S₀, fresh, Sum.elim_inl, Sum.elim_inr, Real.sqrt_one, one_mul]
-      rw [Fin.sum_univ_castSucc (fun i => w.1.2.1 (Fin.last M) i * p.1 i)]
-    rw [hs]
-    simp only [E₀, old, shcherbinaTirozziCavityHamiltonian_one]
+    simp only [S, shcherbinaTirozziAuxField_def, old, fresh, Sum.elim_inl, Sum.elim_inr,
+      Real.sqrt_one, one_mul, shcherbinaTirozziCavityHamiltonian_one]
+    rw [Fin.sum_univ_castSucc (fun i => w.1.2.1 (Fin.last M) i * p.1 i)]
   have hi' : Integrable (fun w => ∫ σ, |U σ| ^ 2 ∂(Measure.pi fun _ : R => A w))
       auxLaw[N, M, 0] := by simpa only [sq_abs] using hi
   have hT' : (∫ w, ∫ σ, |U σ| ^ 2 ∂(Measure.pi fun _ : R => A w)
@@ -218,7 +183,7 @@ private theorem abs_integral_pi_shcherbinaTirozziCavity_overlap_mul_le
     exact (mul_le_mul hb (hVb w σ) (abs_nonneg _) (by positivity)).trans_eq (by ring)
   have htr := integral_pi_shcherbinaTirozziCavity_eq_auxiliary (N := N) (M := M) (h := h)
     hκ hv q ρ (U := fun _ => u) (fun _ => hu) (fun _ => hu0) (fun _ => hD) hu hu0 hD hm hpoly
-  have htr' : (∫ d, ∫ w, ∫ σ, U σ * V w σ ∂(Measure.pi fun _ : R => G d w) ∂γ ∂law[N, M]) =
+  have htr' : (∫ d, ∫ w, ∫ σ, U σ * V w σ ∂(Measure.pi fun _ : R => G d w) ∂γ ∂law[N + 1, M]) =
       ∫ w, ∫ σ, U σ * V (fresh w) σ ∂(Measure.pi fun _ : R => G (old w) (fresh w))
         ∂auxLaw[N, M, 0] := htr
   rw [htr']
@@ -228,7 +193,7 @@ private theorem abs_integral_pi_shcherbinaTirozziCavity_overlap_mul_le
 private theorem isProbabilityMeasure_tilted_prod_gaussianReal_shcherbinaTirozzi
     {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
     (hum : Measurable u) (hu0 : ∀ x, u x ≤ 0)
-    (d : Dis[N, M]) {S : ℝ^(N + 1) × ℝ → ℝ} (hS : Measurable S) :
+    (d : Dis[N + 1, M]) {S : ℝ^(N + 1) × ℝ → ℝ} (hS : Measurable S) :
     IsProbabilityMeasure (((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
       fun p => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 p.1 + u (S p)) := by
   have hc x := neg_shcherbinaTirozziCavityHamiltonian_le κ h 0 (r := 0) (rBar := 0) (t := 1)
@@ -248,29 +213,23 @@ private theorem exists_hasDerivAt_log_integral_exp_shcherbinaTirozziCavity_abs_l
     let S (v : ℝ) (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
       Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ * ∑ i, w (Sum.inl i) * p.1 i) +
         Real.sqrt (1 - v) * (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-    let B (d : Dis[N, M]) := (volume : Measure (ℝ^(N + 1))).tilted
+    let B (d : Dis[N + 1, M]) := (volume : Measure (ℝ^(N + 1))).tilted
       fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     let Φ (v : ℝ) := ∫ d, ∫ w, Real.log (∫ p, Real.exp (u (S v w p))
-      ∂((B d).prod (gaussianReal 0 1))) ∂γ ∂law[N, M]
-    let E₀ (w : AuxDis[N, M]) (x : ℝ^(N + 1)) :=
-      -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 w.1.1 (fun _ => u)
-        (fun j => w.1.2.1 j.castSucc) w.1.2.2 x
-    let S₀ (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
-      Real.sqrt v * cfield[N, 1, w.1.2.1, Fin.last M, p.1] +
-        Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-    let A₀ (w : AuxDis[N, M]) := ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-      fun p => E₀ w p.1 + u (S₀ w p)
+      ∂((B d).prod (gaussianReal 0 1))) ∂γ ∂law[N + 1, M]
     let U (a b : Fin 2) (z : ℝ) (σ : Fin 2 → ℝ^(N + 1) × ℝ) :=
       ((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - z
-    (Integrable (fun w => ∫ σ, U 0 0 ρ σ ^ 2 ∂(Measure.pi fun _ : Fin 2 => A₀ w))
-      auxLaw[N, M, 0] ∧
-      ∫ w, ∫ σ, U 0 0 ρ σ ^ 2 ∂(Measure.pi fun _ : Fin 2 => A₀ w) ∂auxLaw[N, M, 0] ≤ T) →
-    (Integrable (fun w => ∫ σ, U 0 1 q σ ^ 2 ∂(Measure.pi fun _ : Fin 2 => A₀ w))
-      auxLaw[N, M, 0] ∧
-      ∫ w, ∫ σ, U 0 1 q σ ^ 2 ∂(Measure.pi fun _ : Fin 2 => A₀ w) ∂auxLaw[N, M, 0] ≤ T) →
+    (Integrable (fun w => ∫ σ, U 0 0 ρ σ ^ 2 ∂(Measure.pi fun _ : Fin 2 =>
+        shcherbinaTirozziAuxGibbs κ h 0 0 1 v q ρ u w)) auxLaw[N, M, 0] ∧
+      ∫ w, ∫ σ, U 0 0 ρ σ ^ 2 ∂(Measure.pi fun _ : Fin 2 =>
+        shcherbinaTirozziAuxGibbs κ h 0 0 1 v q ρ u w) ∂auxLaw[N, M, 0] ≤ T) →
+    (Integrable (fun w => ∫ σ, U 0 1 q σ ^ 2 ∂(Measure.pi fun _ : Fin 2 =>
+        shcherbinaTirozziAuxGibbs κ h 0 0 1 v q ρ u w)) auxLaw[N, M, 0] ∧
+      ∫ w, ∫ σ, U 0 1 q σ ^ 2 ∂(Measure.pi fun _ : Fin 2 =>
+        shcherbinaTirozziAuxGibbs κ h 0 0 1 v q ρ u w) ∂auxLaw[N, M, 0] ≤ T) →
     ∃ d, HasDerivAt Φ d v ∧ |d| ≤ ((D + 2 * D ^ 2) / 2) * Real.sqrt T := by
-  intro γ S B Φ E₀ S₀ A₀ U hda hoa
-  let A (v : ℝ) (d : Dis[N, M]) (w : Fin (N + 1) ⊕ Unit → ℝ) :=
+  intro γ S B Φ U hda hoa
+  let A (v : ℝ) (d : Dis[N + 1, M]) (w : Fin (N + 1) ⊕ Unit → ℝ) :=
     ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
       fun p => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 p.1 + u (S v w p)
   have hv' : v ∈ Icc (0 : ℝ) 1 := ⟨hv.1.le, hv.2.le⟩
@@ -308,15 +267,15 @@ private theorem exists_hasDerivAt_log_integral_exp_shcherbinaTirozziCavity_abs_l
       rw [abs_mul, pow_two]
       exact mul_le_mul (hD _) (hD _) (abs_nonneg _) hD0) hoa.1 hoa.2
   let Id := ∫ d, ∫ w, ∫ p, (n⁻¹ * ‖p.1‖ ^ 2 - ρ) *
-    (deriv (deriv u) (S v w p) + deriv u (S v w p) ^ 2) ∂(A v d w) ∂γ ∂law[N, M]
+    (deriv (deriv u) (S v w p) + deriv u (S v w p) ^ 2) ∂(A v d w) ∂γ ∂law[N + 1, M]
   let Io := ∫ d, ∫ w, ∫ σ : Fin 2 → ℝ^(N + 1) × ℝ,
     (n⁻¹ * (∑ i, (σ 0).1 i * (σ 1).1 i) - q) *
       deriv u (S v w (σ 0)) * deriv u (S v w (σ 1))
-    ∂(Measure.pi fun _ : Fin 2 => A v d w) ∂γ ∂law[N, M]
+    ∂(Measure.pi fun _ : Fin 2 => A v d w) ∂γ ∂law[N + 1, M]
   have hδeq :
       (∫ d, ∫ w, ∫ σ : Fin 2 → ℝ^(N + 1) × ℝ,
         (n⁻¹ * ⟪(σ 0).1, (σ 0).1⟫ - ρ) * Vd w σ
-        ∂(Measure.pi fun _ : Fin 2 => A v d w) ∂γ ∂law[N, M]) = Id := by
+        ∂(Measure.pi fun _ : Fin 2 => A v d w) ∂γ ∂law[N + 1, M]) = Id := by
     refine integral_congr_ae (ae_of_all _ fun d =>
       integral_congr_ae (ae_of_all _ fun w => ?_))
     have hSm : Measurable (S v w) := by dsimp only [S]; fun_prop
@@ -335,7 +294,7 @@ private theorem exists_hasDerivAt_log_integral_exp_shcherbinaTirozziCavity_abs_l
     exact hd
   have hoeq : Io = ∫ d, ∫ w, ∫ σ : Fin 2 → ℝ^(N + 1) × ℝ,
       (n⁻¹ * ⟪(σ 0).1, (σ 1).1⟫ - q) * Vo w σ
-      ∂(Measure.pi fun _ : Fin 2 => A v d w) ∂γ ∂law[N, M] := by
+      ∂(Measure.pi fun _ : Fin 2 => A v d w) ∂γ ∂law[N + 1, M] := by
     refine integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun _ =>
       integral_congr_ae (ae_of_all _ fun σ => ?_)))
     simp only [Vo, mul_assoc]
@@ -358,13 +317,13 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : �
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       Differentiable ℝ u → Differentiable ℝ (deriv u) →
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
-      let L (m : ℕ) (d : Dis[N, m]) :=
+      let L (m : ℕ) (d : Dis[N + 1, m]) :=
         Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))
-      let G (d : Dis[N, M + 1]) := (volume : Measure (ℝ^(N + 1))).tilted
+      let G (d : Dis[N + 1, M + 1]) := (volume : Measure (ℝ^(N + 1))).tilted
         fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
-      let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂law[N, M + 1]
-      let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂law[N, M + 1]
-      |((∫ d, L (M + 1) d ∂law[N, M + 1]) - ∫ d, L M d ∂law[N, M]) -
+      let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂law[N + 1, M + 1]
+      let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂law[N + 1, M + 1]
+      |((∫ d, L (M + 1) d ∂law[N + 1, M + 1]) - ∫ d, L M d ∂law[N + 1, M]) -
           ∫ z, Real.log (∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (ρ - q) * ξ))
             ∂(gaussianReal 0 1)) ∂(gaussianReal 0 1)| ≤ K / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨K, hK, haux⟩ :=
@@ -380,10 +339,10 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : �
   let S (v : ℝ) (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
     Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ * ∑ i, w (Sum.inl i) * p.1 i) +
       Real.sqrt (1 - v) * (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-  let B (d : Dis[N, M]) := (volume : Measure (ℝ^(N + 1))).tilted
+  let B (d : Dis[N + 1, M]) := (volume : Measure (ℝ^(N + 1))).tilted
     fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
   let Φ (v : ℝ) := ∫ d, ∫ w, Real.log (∫ p, Real.exp (u (S v w p))
-    ∂((B d).prod (gaussianReal 0 1))) ∂γ ∂law[N, M]
+    ∂((B d).prod (gaussianReal 0 1))) ∂γ ∂law[N + 1, M]
   let n : ℝ := (N : ℝ) + 1
   obtain ⟨hcont, -⟩ := hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity
     (N := N) (M := M) (h := h) hκpos hq hqρ (U := fun _ => u)
@@ -393,8 +352,10 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : �
       |d| ≤ ((D + 2 * D ^ 2) / 2) * Real.sqrt (K / n) := by
     intro v hv
     have hv' : v ∈ Icc (0 : ℝ) 1 := ⟨hv.1.le, hv.2.le⟩
-    have hda := haux N M κ h v u (0 : Fin 2) 0 hκ hh hM hv' huc hu0 hgrow hu hu₂ hD hD₂
-    have hoa := haux N M κ h v u (0 : Fin 2) 1 hκ hh hM hv' huc hu0 hgrow hu hu₂ hD hD₂
+    have hda := haux N M κ h v ρ q u (0 : Fin 2) 0 hκ hh hM hv' huc hu0 hgrow hu hu₂ hD hD₂
+      rfl rfl
+    have hoa := haux N M κ h v ρ q u (0 : Fin 2) 1 hκ hh hM hv' huc hu0 hgrow hu hu₂ hD hD₂
+      rfl rfl
     simp only [ite_true] at hda
     simp only [show (0 : Fin 2) ≠ 1 by decide, ite_false] at hoa
     exact exists_hasDerivAt_log_integral_exp_shcherbinaTirozziCavity_abs_le (N := N) (M := M)
@@ -407,7 +368,7 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : �
     simpa only [Φ, S, Real.sqrt_zero, zero_mul, zero_add, sub_zero, Real.sqrt_one, one_mul]
       using integral_log_integral_exp_shcherbinaTirozziCavity_zero (N := N) (M := M) (h := h)
         (q := q) (ρ := ρ) hκpos (fun _ => hum) (fun _ => hu0) hum
-  have hΦ1 : Φ 1 = (∫ d, L (M + 1) d ∂law[N, M + 1]) - ∫ d, L M d ∂law[N, M] := by
+  have hΦ1 : Φ 1 = (∫ d, L (M + 1) d ∂law[N + 1, M + 1]) - ∫ d, L M d ∂law[N + 1, M] := by
     simpa only [Φ, S, sub_self, Real.sqrt_zero, zero_mul, add_zero, Real.sqrt_one, one_mul]
       using integral_log_integral_exp_shcherbinaTirozziCavity_one (N := N) (M := M) (h := h)
         hκpos (fun _ => hum) (fun _ => hu0) fun _ => hgrow

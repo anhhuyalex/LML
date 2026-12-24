@@ -15,8 +15,9 @@ public import Mathlib.Data.Fintype.BigOperators
 * `Fintype.prod_dite_eq_prod_subtype`, `Fintype.sum_dite_eq_sum_subtype`: a product (sum) over a
   finite type of `if h : P a then g ⟨a, h⟩ else 1` (`else 0`) is the product (sum) of `g` over the
   subtype `{a // P a}`. This is how a function on a subtype is extended by zero.
-* `Finset.card_univ_filter_coe`, `Finset.prod_univ_erase_erase_coe`: counting and multiplying over a
-  finset viewed as a type.
+* `Finset.card_univ_filter_coe`, `Finset.prod_univ_erase_coe`, `Finset.prod_univ_erase_erase_coe`:
+  counting and multiplying over a finset viewed as a type.
+* `Finset.prod_erase_eq_prod_erase`: removing either of two members with the same value of `f`.
 * `Finset.sum_ite_mul_eq_card_mul`: the sum over a class on which the summand is constant.
 -/
 
@@ -47,6 +48,14 @@ theorem card_univ_filter_coe {α : Type*} (s : Finset α) (P : α → Prop) [Dec
   simp only [card_filter]
   exact sum_coe_sort s fun a => if P a then 1 else 0
 
+/-- A product over `s` without one of its elements, with `s` viewed as a type or as a finset. -/
+@[to_additive /-- A sum over `s` without one of its elements, with `s` viewed as a type or as a
+finset. -/]
+theorem prod_univ_erase_coe {α M : Type*} [DecidableEq α] [CommMonoid M] (s : Finset α)
+    (a : s) (f : α → M) : ∏ x ∈ univ.erase a, f x = ∏ x ∈ s.erase a, f x :=
+  (prod_map (univ.erase a) (Function.Embedding.subtype _) f).symm.trans <| by
+    rw [map_erase, univ_eq_attach, attach_map_val, Function.Embedding.subtype_apply]
+
 /-- A product over `s` without two of its elements, with `s` viewed as a type or as a finset. -/
 @[to_additive /-- A sum over `s` without two of its elements, with `s` viewed as a type or as a
 finset. -/]
@@ -69,5 +78,15 @@ theorem sum_ite_mul_eq_card_mul {α R : Type*} [NonAssocSemiring R] (s : Finset 
     ∑ a ∈ s, (if P a then 1 else 0) * Y a = ((s.filter P).card : R) * y := by
   rw [← nsmul_eq_mul, ← sum_const, sum_filter]
   exact sum_congr rfl fun a ha => by split_ifs with h <;> simp [*]
+
+/-- If `f` takes the same value at two members of `s`, removing either of them leaves the same
+product. No cancellation is needed. -/
+theorem prod_erase_eq_prod_erase {J A : Type*} [DecidableEq J] [CommMonoid A] {s : Finset J}
+    {i j : J} (hi : i ∈ s) (hj : j ∈ s) {f : J → A} (hf : f i = f j) :
+    ∏ x ∈ s.erase i, f x = ∏ x ∈ s.erase j, f x := by
+  obtain rfl | hij := eq_or_ne i j
+  · rfl
+  rw [← mul_prod_erase _ f (mem_erase.2 ⟨hij.symm, hj⟩), ← mul_prod_erase _ f
+    (mem_erase.2 ⟨hij, hi⟩), hf, erase_right_comm]
 
 end Finset

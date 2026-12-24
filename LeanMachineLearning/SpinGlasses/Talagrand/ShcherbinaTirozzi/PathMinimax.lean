@@ -31,6 +31,11 @@ the sum rule on the adaptive interpolation path. For the upper bound the overlap
 fixed. For the lower bound `q` depends on the parameter `r` of the path, and the free energy of one
 constraint is concave in `q`. The formula for `F(κ)` follows with the convexity of `F`.
 
+Theorem 2.1 of Camilli, Contucci and Mingione, for one potential and without a rate, holds for every
+load, and it needs no lower bound for the potential on a half-line. Here the load is less than two,
+and for `a ≥ 1` the potentials must be bounded below on a half-line. Both restrictions come from
+keeping the self-overlap fixed along the path.
+
 ## Main results
 
 * `SpinGlasses.exists_confined_free_energy_bounds`: the formula for a prescribed self-overlap.
@@ -47,26 +52,11 @@ constraint is concave in `q`. The formula for `F(κ)` follows with the convexity
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped RealInnerProductSpace SpinGlasses.ConstraintOverlaps
+open scoped RealInnerProductSpace SpinGlasses.ConstraintOverlaps SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
 variable {N M : ℕ}
-
-/-- The law of the disorder `(g, v, g₀)`, with independent standard Gaussian entries. -/
-local notation "pathLaw[" N ", " M "]" => Measure.prod
-  (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-  (Measure.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1))
-
-/-- The disorder `(g, v, g₀)` of the path. -/
-local notation "PathDis[" N ", " M "]" => ((Fin M → Fin N → ℝ) × (Fin M → ℝ) × (Fin N → ℝ))
-
-/-- The mean free energy. -/
-local notation "free[" N ", " M ", " κ ", " h ", " u "]" =>
-  (N : ℝ)⁻¹ * ∫ d : Dis[N, M],
-    Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u (Prod.fst d) (Prod.snd d) σ))
-      ∂law[N, M]
 
 /-- The constant `log (2 π e) / 2`. -/
 private theorem log_two_mul_pi_mul_exp_one_mul {v : ℝ} (hv : 0 < v) :
@@ -163,12 +153,9 @@ theorem exists_confined_free_energy_bounds {a : ℝ} (ha : a < 2) {D : ℝ} (hD0
     {ρ₀ : ℝ} (hρ₀ : 0 < ρ₀) :
     ∃ (K : ℝ) (N₀ : ℕ), 0 ≤ K ∧ 0 < N₀ ∧ ∀ (N M : ℕ) (h ρ : ℝ) (u : Fin M → ℝ → ℝ) (A : ℝ → ℝ),
       N₀ ≤ N → (M : ℝ) ≤ a * N → |h| ≤ h₀ → ρ ∈ Icc ρ₀ ρ₁ →
-      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k y, u k y ≤ 0) →
-      (∀ k y, -D * (1 + |y|) ≤ u k y) →
+      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k, IsSoftPotential D (u k)) →
       (a < 1 ∨ ∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
-      (∀ k, Differentiable ℝ (u k)) → (∀ k, Differentiable ℝ (deriv (u k))) →
-      (∀ k, Continuous (deriv (deriv (u k)))) → (∀ k y, |deriv (u k) y| ≤ D) →
-      (∀ k y, |deriv (deriv (u k)) y| ≤ D) →
+      (∀ k, Continuous (deriv (deriv (u k)))) →
       (∀ κ', A κ' = free[N, M, κ', h, u] - Real.log (2 * Real.pi * Real.exp 1) / 2 + κ' * ρ) →
       ∃ κ, 0 < κ ∧ (∀ κ', 0 < κ' → A κ ≤ A κ') ∧
         (∀ q, 0 ≤ q → q < ρ → A κ ≤ rsFunctional[N, 0, h, u, ρ, q] + K / √N) ∧
@@ -177,28 +164,32 @@ theorem exists_confined_free_energy_bounds {a : ℝ} (ha : a < 2) {D : ℝ} (hD0
   obtain ⟨κ₀, κ₁, K, hκ₀, -, hK, N₀, hN₀, H⟩ := exists_path_sum_rule ha hD0 h₀ ρ₁ hr₁
     (mul_le_mul_of_nonneg_right ha.le (sq_nonneg D)) hρ₀
   refine ⟨K + 1, N₀, by positivity, hN₀, ?_⟩
-  intro N M h ρ u A hN hM hh hρ huc hu0 huD hu1 hu hu' hu'' hD hD₂ hA
+  intro N M h ρ u A hN hM hh hρ huc hu hu1 hu'' hA
+  have hu0 (k) := (hu k).nonpos
+  have huD (k) := (hu k).growth
   have hN1 : 0 < N := hN₀.trans_le hN
   have hρ0 : 0 < ρ := hρ₀.trans_le hρ.1
-  have hl (k) := (hu k).lipschitzWith_of_abs_deriv_le (hD k)
-  obtain ⟨κ, -, hκ, hsum, -⟩ := H N M h ρ u _ _ _ hN hM hh hρ huc hu0 huD hu1 hu hu' hu'' hD hD₂
+  have hl (k) := (hu k).differentiable.lipschitzWith_of_abs_deriv_le (hu k).abs_deriv_le
+  obtain ⟨κ, -, hκ, hsum, -⟩ := H N M h ρ u _ _ _ hN hM hh hρ huc hu hu1 hu''
     (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) fun _ _ => rfl
   have hP (κ' : ℝ) (hκ' : 0 < κ') := path_freeEnergy_zero (N := N) (ρ := ρ) (h := h) hκ'
-    (fun k => (hu k).continuous.measurable) hu0 huD (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
+    (fun k => (hu k).differentiable.continuous.measurable) hu0 huD
+    (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
   have hE (κ' q r : ℝ) (hκ' : 0 < κ') (hr : 0 ≤ r) := path_freeEnergy_one (N := N) (ρ := ρ)
     (h := h) hκ' hN1 hl hu0 huD (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) q hr
-  have h0 : (0 : ℝ × ℝ × ℝ) ∈ adaptivePathRegion ρ (2 * D ^ 2) := by
-    simp [adaptivePathRegion_def]
+  have h0 : (0 : ℝ × ℝ × ℝ) ∈ adaptiveRegion 0 ρ (2 * D ^ 2) := by
+    simp [mem_adaptiveRegion_zero]
   have h1 (q r : ℝ) (hq : q ∈ Icc 0 ρ) (hr : r ∈ Icc 0 (2 * D ^ 2)) :
-      ((1, q, r) : ℝ × ℝ × ℝ) ∈ adaptivePathRegion ρ (2 * D ^ 2) := by
-    simpa [adaptivePathRegion_def] using ⟨hq, hr⟩
+      ((1, q, r) : ℝ × ℝ × ℝ) ∈ adaptiveRegion 0 ρ (2 * D ^ 2) := by
+    simpa [mem_adaptiveRegion_zero] using ⟨hq, hr⟩
   have hκ0 := hκ₀.trans_le (hκ 0 h0).1.1
   have e0 := hA (κ 0)
   rw [← hP _ hκ0] at e0
   have hNi : (0 : ℝ) ≤ (N : ℝ)⁻¹ := by positivity
   have hPc : ConcaveOn ℝ (Ico 0 ρ) fun q => (N : ℝ)⁻¹ * ∑ k, rowFree[u k, q, (ρ - q)] :=
     (ConcaveOn.sum (convex_Ico 0 ρ) Finset.univ fun k _ => concaveOn_integral_log_integral_exp_line
-      (huc k) (hu0 k) (hu k) (hu' k) (hD k) (hD₂ k) ρ).smul hNi
+      (huc k) (hu0 k) (hu k).differentiable (hu k).differentiable_deriv (hu k).abs_deriv_le
+      (hu k).abs_deriv_deriv_le ρ).smul hNi
   have hη : (K + 1) / √N = K / √N + 1 / √N := add_div ..
   have hη0 : 0 < 1 / √(N : ℝ) := by positivity
   obtain ⟨b1, q, hq, b2⟩ := bounds_of_sum_rule hρ0 (sq_nonneg h) hη0 hPc
@@ -299,12 +290,9 @@ theorem exists_free_energy_minimax_bounds_of_load_lt_two {κ₀ : ℝ} (hκ₀ :
     {D : ℝ} (hD0 : 0 ≤ D) {a : ℝ} (ha : a < 2) :
     ∃ (K Q : ℝ) (N₀ : ℕ), 0 ≤ K ∧ 0 ≤ Q ∧ 0 < N₀ ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ)
       (F : ℝ), N₀ ≤ N → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → (M : ℝ) ≤ a * N →
-      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k y, u k y ≤ 0) →
-      (∀ k y, -D * (1 + |y|) ≤ u k y) →
+      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k, IsSoftPotential D (u k)) →
       (a < 1 ∨ ∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
-      (∀ k, Differentiable ℝ (u k)) → (∀ k, Differentiable ℝ (deriv (u k))) →
-      (∀ k, Continuous (deriv (deriv (u k)))) → (∀ k y, |deriv (u k) y| ≤ D) →
-      (∀ k y, |deriv (deriv (u k)) y| ≤ D) →
+      (∀ k, Continuous (deriv (deriv (u k)))) →
       F = free[N, M, κ, h, u] - Real.log (2 * Real.pi * Real.exp 1) / 2 →
       (∃ ρ, 0 < ρ ∧ ρ ≤ Q ∧ ∀ q, 0 ≤ q → q < ρ →
         F ≤ rsFunctional[N, κ, h, u, ρ, q] + K / √N) ∧
@@ -315,18 +303,20 @@ theorem exists_free_energy_minimax_bounds_of_load_lt_two {κ₀ : ℝ} (hκ₀ :
   obtain ⟨K, N₀, hK, hN₀, H3⟩ := exists_confined_free_energy_bounds ha hD0 h₀ (max m₁ Q₁)
     (lt_min hm₀ hc₁)
   refine ⟨K, m₁, N₀, hK, hm₀.le.trans hm, hN₀, ?_⟩
-  intro N M κ h u F hN hκ hκ' hh hM huc hu0 huD hu1 hu hu' hu'' hD hD₂ hF
+  intro N M κ h u F hN hκ hκ' hh hM huc hu hu1 hu'' hF
+  have hu0 (k) := (hu k).nonpos
+  have huD (k) := (hu k).growth
   have hN1 : 0 < N := hN₀.trans_le hN
   have hκ0 := hκ₀.trans_le hκ
   have hM10 := le_ten_mul_of_le_mul ha hM
-  have hum (k) := (hu k).continuous.measurable
+  have hum (k) := (hu k).differentiable.continuous.measurable
   obtain ⟨hmI, hCF⟩ := H1 N M κ h u hN1 hM10 ⟨hκ, hκ'⟩ hh hum hu0 huD
   have hKN : 0 ≤ K / √N := by positivity
   constructor
   · refine ⟨selfOverlap[N, M, κ, h, u], hm₀.trans_le hmI.1, hmI.2, fun q hq hqρ => ?_⟩
     obtain ⟨κ', hκ'0, -, h1, -⟩ := H3 N M h _ u _ hN hM hh
-      ⟨(min_le_left _ _).trans hmI.1, hmI.2.trans (le_max_left _ _)⟩ huc hu0 huD hu1 hu hu' hu''
-      hD hD₂ fun _ => rfl
+      ⟨(min_le_left _ _).trans hmI.1, hmI.2.trans (le_max_left _ _)⟩ huc hu hu1 hu''
+      fun _ => rfl
     have h2 := sub_mul_selfOverlap_le_freeEnergy_sub (h := h) hκ0 hκ'0 hN1 hM10 hum hu0 huD
     have h3 := h1 q hq hqρ
     rw [hF]
@@ -334,8 +324,8 @@ theorem exists_free_energy_minimax_bounds_of_load_lt_two {κ₀ : ℝ} (hκ₀ :
   · intro ρ hρ
     by_cases hρI : ρ ∈ Icc c₁ Q₁
     · obtain ⟨κ', -, h1, -, q, hq, hqρ, h2⟩ := H3 N M h ρ u _ hN hM hh
-        ⟨(min_le_right _ _).trans hρI.1, hρI.2.trans (le_max_right _ _)⟩ huc hu0 huD hu1 hu hu'
-        hu'' hD hD₂ fun _ => rfl
+        ⟨(min_le_right _ _).trans hρI.1, hρI.2.trans (le_max_right _ _)⟩ huc hu hu1 hu''
+        fun _ => rfl
       refine ⟨q, hq, hqρ, ?_⟩
       have h3 := h1 κ hκ0
       rw [hF]
@@ -384,25 +374,22 @@ theorem exists_abs_free_energy_sub_iSup_iInf_le {κ₀ : ℝ} (hκ₀ : 0 < κ�
     {D : ℝ} (hD0 : 0 ≤ D) {a : ℝ} (ha : a < 2) :
     ∃ (K : ℝ) (N₀ : ℕ), 0 ≤ K ∧ 0 < N₀ ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ),
       N₀ ≤ N → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → (M : ℝ) ≤ a * N →
-      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k y, u k y ≤ 0) →
-      (∀ k y, -D * (1 + |y|) ≤ u k y) →
+      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k, IsSoftPotential D (u k)) →
       (a < 1 ∨ ∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
-      (∀ k, Differentiable ℝ (u k)) → (∀ k, Differentiable ℝ (deriv (u k))) →
-      (∀ k, Continuous (deriv (deriv (u k)))) → (∀ k y, |deriv (u k) y| ≤ D) →
-      (∀ k y, |deriv (deriv (u k)) y| ≤ D) →
+      (∀ k, Continuous (deriv (deriv (u k)))) →
       |free[N, M, κ, h, u] - Real.log (2 * Real.pi * Real.exp 1) / 2 -
         ⨆ ρ : Ioi (0 : ℝ), ⨅ q : Ico 0 (ρ : ℝ), rsFunctional[N, κ, h, u, (ρ : ℝ), (q : ℝ)]| ≤
           K / √N := by
   obtain ⟨K, Q, N₀, hK, -, hN₀, H⟩ :=
     exists_free_energy_minimax_bounds_of_load_lt_two hκ₀ κ₁ h₀ hD0 ha
   refine ⟨K, N₀, hK, hN₀, ?_⟩
-  intro N M κ h u hN hκ hκ' hh hM huc hu0 huD hu1 hu hu' hu'' hD hD₂
-  obtain ⟨⟨ρ, hρ, -, h1⟩, h2⟩ := H N M κ h u _ hN hκ hκ' hh hM huc hu0 huD hu1 hu hu' hu'' hD hD₂
-    rfl
+  intro N M κ h u hN hκ hκ' hh hM huc hu hu1 hu''
+  obtain ⟨⟨ρ, hρ, -, h1⟩, h2⟩ := H N M κ h u _ hN hκ hκ' hh hM huc hu hu1 hu'' rfl
   exact abs_sub_iSup_iInf_le (κ := fun ρ : Ioi (0 : ℝ) => Ico 0 (ρ : ℝ))
     (f := fun ρ q => rsFunctional[N, κ, h, u, (ρ : ℝ), (q : ℝ)])
     (fun ρ => bddBelow_rsFunctional_line κ h ρ.property
-      (fun k => (hu k).lipschitzWith_of_abs_deriv_le (hD k)) hu0 huD)
+      (fun k => (hu k).differentiable.lipschitzWith_of_abs_deriv_le (hu k).abs_deriv_le)
+      (fun k => (hu k).nonpos) fun k => (hu k).growth)
     (fun ρ => by
       obtain ⟨q, hq, hqρ, h3⟩ := h2 ρ ρ.property
       exact ⟨⟨q, hq, hqρ⟩, h3⟩) ⟨⟨ρ, hρ⟩, fun q => h1 q q.property.1 q.property.2⟩

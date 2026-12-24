@@ -35,11 +35,9 @@ to exact solutions of the soft RS equations.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped Topology
+open scoped Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 section Continuity
 

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Tactic.FieldSimp
@@ -27,6 +28,7 @@ Cauchy–Schwarz inequality, so that the moments of `y` enter linearly.
   `ε/2 ∑ (‖y_k‖² + ‖y'_k‖²) + card s (d²/ε + d²)` for every `ε > 0`.
 * `pow_four_le_of_abs_sub_le`, `sum_pow_four_le_of_abs_sub_le`: in any linearly ordered field,
   `x⁴ ≤ ε y² + 16/ε y⁶ + ε d² + 16/ε d⁶`, from `2 ε x⁴ ≤ ε² x² + x⁶`.
+* `abs_sum_mul_le_div`: `|∑ w_k x_k| ≤ (∑ |w_k| C_k) / D` if `|x_k| ≤ C_k / D`.
 -/
 
 @[expose] public section
@@ -106,3 +108,13 @@ theorem sum_pow_four_le_of_abs_sub_le {K : Type*} [Field K] [LinearOrder K]
   rw [Finset.mul_sum, Finset.mul_sum, ← nsmul_eq_mul, ← Finset.sum_const,
     ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun k _ => pow_four_le_of_abs_sub_le hε (hxy k)
+
+/-- **A weighted sum of errors with a common denominator.** If `|x k| ≤ C k / D` for every `k ∈ s`,
+then `|∑ w_k x_k| ≤ (∑ |w_k| C_k) / D`. -/
+theorem abs_sum_mul_le_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (s : Finset κ) (w x C : κ → K) {D : K} (h : ∀ k ∈ s, |x k| ≤ C k / D) :
+    |∑ k ∈ s, w k * x k| ≤ (∑ k ∈ s, |w k| * C k) / D := by
+  rw [sum_div]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k hk => ?_)
+  rw [abs_mul, mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left (h k hk) (abs_nonneg _)

@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingExternalFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 
 /-!
 # Gaussian integration by parts for the field part of the interpolating pressure derivative
@@ -18,8 +19,9 @@ and Chapter 2, Section 2.4, (2.82) for the one-body energy. In the derivative of
 `s ↦ p_{N,M,s}` (`hasDerivAt_interpPressure_eq`) the field part of `interpEnergyDeriv` is
 `∑_k ∂_kV(S_{·,s}) S'_{k,s}`, with `S'_{k,s} = (2 √s)⁻¹ S_k - (2 √(1-s))⁻¹ θ_k` linear in the
 Gaussian coordinates `(g_{k i})_i`, `z_k` of the disorder and `ξ_k` of the state. Gaussian
-integration by parts in each of them (`ProbabilityTheory.integral_integral_coord_sum_tilted_eq`)
-cancels the same-replica terms exactly, because `E S'_k S_k = 0` for one configuration
+integration by parts in each of them
+(`ProbabilityTheory.integral_integral_coord_sum_tilted_mul_comp_log_eq`) cancels the same-replica
+terms exactly, because `E S'_k S_k = 0` for one configuration
 (`sum_interpFieldSlope_mul_interpSpeedCoef`), and leaves the cross-replica term with the covariance
 `E S'_k(τ¹) S_k(τ²) = (R₁₂ - q) / 2` (`sum_interpSpeedCoef_mul_interpFieldSlope`). No heuristic
 principle is used. Only the field `k` moves with the coordinates `(g_{k ·}, z_k, ξ_k)`; the
@@ -31,8 +33,10 @@ speed `∂_kV(S)` along the coordinate lines).
 
 * `SpinGlasses.integral_interp_fieldDeriv_ibp`: for `0 < s < 1`, `q ∈ [0, 1]`,
   `ν_s(S'_{k,s} ∂_kV(S_{·,s})) = -(1/2) ν_s((R₁₂ - q) ∂_kV(S¹) ∂_kV(S²))`;
-* `SpinGlasses.integral_interp_fieldSum_ibp`: the same summed over `k`, the Gibbs average of the
-  field part of `interpEnergyDeriv`;
+* `SpinGlasses.integrable_and_integral_interp_fieldDeriv_mul_comp_log_ibp`: the same with a factor
+  `g(log Z)`, where `Z` is the partition function;
+* `SpinGlasses.integral_interp_fieldSum_ibp`: the first identity summed over `k`, the
+  Gibbs average of the field part of `interpEnergyDeriv`;
 * `SpinGlasses.integrable_integral_interp_fieldDeriv`, `integrable_integral_interp_fieldSum`:
   the integrability in the disorder needed to combine them with the other terms;
 * `SpinGlasses.sum_interpSpeedCoef_mul_interpFieldSlope`,
@@ -263,15 +267,19 @@ theorem interpFieldDeriv_eq_sum (N M : ℕ) (q s : ℝ) (k : Fin M) (ω : Interp
 
 /-! ### Gaussian integration by parts for the field of one constraint -/
 
-/-- The coordinates `g_{k i}`, `z_k` are integrable under the disorder law. -/
-theorem integrable_interpQuenchedCoord (N M : ℕ) (k : Fin M) (j : Fin (N + 1) ⊕ Unit) :
-    Integrable (interpQuenchedCoord N M k j) (interpDisorderLaw N M) := by
+/-- The quenched coordinates have moments of all orders in the disorder. -/
+theorem memLp_interpQuenchedCoord (N M : ℕ) (k : Fin M) (j : Fin (N + 1) ⊕ Unit) (p : ℝ≥0) :
+    MemLp (interpQuenchedCoord N M k j) p (interpDisorderLaw N M) := by
   rcases j with i | u
-  · exact ((integrable_comp_eval (μ := fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) =>
-      gaussianReal 0 1) (i := k) (f := fun v : Fin (N + 1) → ℝ => v i)
-      (integrable_eval IsGaussian.integrable_id)).comp_fst _).comp_fst _
-  · exact ((integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-      IsGaussian.integrable_id).comp_snd _).comp_fst _
+  · exact (((memLp_coord_pi_gaussianReal i p).comp_measurePreserving (measurePreserving_eval
+      (fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) k)).comp_fst _).comp_fst
+      _
+  · exact ((memLp_coord_pi_gaussianReal k p).comp_snd _).comp_fst _
+
+/-- The quenched coordinates are integrable in the disorder. -/
+theorem integrable_interpQuenchedCoord (N M : ℕ) (k : Fin M) (j : Fin (N + 1) ⊕ Unit) :
+    Integrable (interpQuenchedCoord N M k j) (interpDisorderLaw N M) :=
+  memLp_one_iff_integrable.1 (memLp_interpQuenchedCoord N M k j 1)
 
 /-- The coordinate `ξ_k` is integrable under the base law. -/
 theorem integrable_interpBase_xi (N M : ℕ) (k : Fin M) :
@@ -282,6 +290,103 @@ theorem integrable_interpBase_xi (N M : ℕ) (k : Fin M) :
 section Stein
 
 variable {N M : ℕ} {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
+
+/-- Along a quenched coordinate of `S_k` a function of the field vector moves with the slope
+`interpFieldSlope` times its partial derivative in the coordinate `k`. -/
+theorem hasDerivAt_comp_interpField_quenchedUpdate {W W' : (Fin M → ℝ) → ℝ} {k : Fin M}
+    (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (q s : ℝ)
+    (j : Fin (N + 1) ⊕ Unit) (ω : InterpDisorder N M) (x : InterpState N M) (r : ℝ) :
+    HasDerivAt (fun τ => W (interpField N M q s (interpQuenchedUpdate N M k j ω τ) x))
+      (interpFieldSlope N q s j x *
+        W' (interpField N M q s (interpQuenchedUpdate N M k j ω r) x)) r :=
+  hasDerivAt_comp_of_eq_update hW (fun τ => interpField_quenchedUpdate N M q s k j ω x τ) r
+
+/-- Along the coordinate `ξ_k` of the state a function of the field vector moves with the slope
+`√(1-s) √(1-q)` times its partial derivative in the coordinate `k`. -/
+theorem hasDerivAt_comp_interpField_update_xi {W W' : (Fin M → ℝ) → ℝ} {k : Fin M}
+    (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (q s : ℝ)
+    (ω : InterpDisorder N M) (x : InterpState N M) :
+    HasDerivAt (fun τ => W (interpField N M q s ω (x.1, update x.2 k τ)))
+      (√(1 - s) * √(1 - q) * W' (interpField N M q s ω x)) (x.2 k) := by
+  have h := hasDerivAt_comp_of_eq_update hW
+    (fun τ => interpField_update_xi N M q s k ω x.1 x.2 τ) (x.2 k)
+  simpa only [update_eq_self] using h
+
+/-- **Gaussian integration by parts for the field of one constraint, with a function of the free
+energy.** Let `Z` be the partition function of the interpolating energy. If `g(log Z)`,
+`g'(log Z)` and the products of `g(log Z)` with the Gaussians `g_{k i}`, `z_k` are integrable, then
+`𝔼[⟨S'_{k,s} ∂_kV(S)⟩ g(log Z)] = (1/2) 𝔼[⟨(R₁₂ - q) ∂_kV(S¹) ∂_kV(S²)⟩ (g' - g)(log Z)]`, and the
+left-hand side is integrable. -/
+theorem integrable_and_integral_interp_fieldDeriv_mul_comp_log_ibp
+    (hV : SmartPathFieldPotential V V' V'' B D D₂) {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1)
+    (r : ℝ) {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1) (k : Fin M) {g : ℝ → ℝ} (hg : Differentiable ℝ g)
+    (hcg : ∀ j, Integrable (fun ω => interpQuenchedCoord N M k j ω *
+      g (Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M)))
+      (interpDisorderLaw N M))
+    (hgi : Integrable (fun ω =>
+      g (Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M)))
+      (interpDisorderLaw N M))
+    (hg' : Integrable (fun ω =>
+      deriv g (Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M)))
+      (interpDisorderLaw N M)) :
+    Integrable (fun ω => (∫ x, interpFieldDeriv N M q s ω x k * V' k (interpField N M q s ω x)
+        ∂(interpBase N M).tilted (interpEnergy N M V q r s ω)) *
+      g (Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M)))
+      (interpDisorderLaw N M) ∧
+    ∫ ω, (∫ x, interpFieldDeriv N M q s ω x k * V' k (interpField N M q s ω x)
+        ∂(interpBase N M).tilted (interpEnergy N M V q r s ω)) *
+      g (Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M))
+        ∂interpDisorderLaw N M =
+      1 / 2 * ∫ ω, (∫ τ : Fin 2 → InterpState N M,
+        ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
+          V' k (interpField N M q s ω (τ 0)) * V' k (interpField N M q s ω (τ 1))
+        ∂(Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω))) *
+        (deriv g (Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M)) -
+          g (Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M)))
+        ∂interpDisorderLaw N M := by
+  have hfield : Measurable fun p : InterpDisorder N M × InterpState N M =>
+      fun k' => interpField N M q s p.1 p.2 k' :=
+    measurable_pi_iff.2 fun k' => measurable_interpField_uncurry N M q s k'
+  have key := integral_integral_coord_sum_tilted_mul_comp_log_eq (μ := interpBase N M)
+    (isStdGaussianCoord_interpQuenchedCoord N M k) (interpQuenchedUpdate_self N M k)
+    (isStdGaussianCoord_interpBase_xi N M k) (integrable_interpBase_xi N M k) (fun x => by simp)
+    (E := interpEnergy N M V q r s) (v₁ := fun ω x => V' k (interpField N M q s ω x))
+    (v₂ := fun ω x => V'' k (interpField N M q s ω x)) (b := interpFieldSlope N q s)
+    (β := interpSpeedCoef N q s) (bd := fun _ => √(1 - s) * √(1 - q))
+    (βd := fun _ => -((2 * √(1 - s))⁻¹ * √(1 - q)))
+    (measurable_interpEnergy_uncurry N M hV.measurable q r s)
+    ((hV.measurable_partial k).comp hfield) ((hV.measurable_partial₂ k).comp hfield)
+    (measurable_interpFieldSlope N q s) (measurable_interpSpeedCoef N q s)
+    measurable_const measurable_const
+    (fun ω => ⟨_, interpEnergy_le_add_sum_abs N M hV.le q r s ω⟩)
+    (fun ω a => hV.abs_partial_le k _) (fun ω a => hV.abs_partial₂_le k _)
+    (fun j a => (abs_interpFieldSlope_le N q s j a).trans (le_add_of_nonneg_right (by positivity)))
+    (fun j a => (abs_interpSpeedCoef_le N q s j a).trans (le_add_of_nonneg_right (abs_nonneg _)))
+    (fun a => (abs_of_nonneg (by positivity)).trans_le (le_add_of_nonneg_left (by positivity)))
+    (fun a => le_add_of_nonneg_left (by positivity))
+    (fun j ω a r' => by
+      simpa only [interpEnergy_def, interpQuenchedUpdate_snd] using
+        (hasDerivAt_comp_interpField_quenchedUpdate (fun S t => hV.hasDerivAt_comp_update S k t)
+          q s j ω a r').add_const (∑ i, ((a.1 i : ℤ) : ℝ) * √(1 - s) * ω.2 i * √r))
+    (fun j ω a r' => hasDerivAt_comp_interpField_quenchedUpdate
+      (fun S t => hV.hasDerivAt_partial_comp_update S k t) q s j ω a r')
+    (fun ω a => by
+      simpa only [interpEnergy_def] using
+        (hasDerivAt_comp_interpField_update_xi (fun S t => hV.hasDerivAt_comp_update S k t)
+          q s ω a).add_const (∑ i, ((a.1 i : ℤ) : ℝ) * √(1 - s) * ω.2 i * √r))
+    (fun ω a => hasDerivAt_comp_interpField_update_xi
+      (fun S t => hV.hasDerivAt_partial_comp_update S k t) q s ω a)
+    (fun _ _ => rfl) (sum_interpFieldSlope_mul_interpSpeedCoef N hs hq) hg hcg hgi hg'
+  simp only [← interpFieldDeriv_eq_sum] at key
+  refine ⟨key.1, key.2.trans ?_⟩
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  beta_reduce
+  rw [← mul_assoc, ← integral_const_mul]
+  refine congrArg (· * _) (integral_congr_ae (ae_of_all _ fun τ => ?_))
+  beta_reduce
+  rw [sum_interpSpeedCoef_mul_interpFieldSlope N hs hq.1, div_eq_inv_mul]
+  ring
 
 /-- **Integrability and the Gaussian integration by parts for the field of one constraint**
 (both halves of `integral_interp_fieldDeriv_ibp`). -/
@@ -297,122 +402,10 @@ theorem integrable_and_integral_interp_fieldDeriv_ibp
           V' k (interpField N M q s ω (τ 0)) * V' k (interpField N M q s ω (τ 1))
         ∂(Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω))
         ∂interpDisorderLaw N M := by
-  have hVm := hV.measurable
-  have hfield : Measurable fun p : InterpDisorder N M × InterpState N M =>
-      fun k' => interpField N M q s p.1 p.2 k' :=
-    measurable_pi_iff.2 fun k' => measurable_interpField_uncurry N M q s k'
-  have key := integral_integral_coord_sum_tilted_eq (μ := interpBase N M)
-    (P := interpDisorderLaw N M) (c := interpQuenchedCoord N M k)
-    (upd := interpQuenchedUpdate N M k) (d := fun x : InterpState N M => x.2 k)
-    (updb := fun x τ => (x.1, Function.update x.2 k τ))
-    (E := fun ω x => interpEnergy N M V q r s ω x)
-    (v₁ := fun ω x => V' k (fun k' => interpField N M q s ω x k'))
-    (v₂ := fun ω x => V'' k (fun k' => interpField N M q s ω x k'))
-    (b := fun j x => interpFieldSlope N q s j x) (β := fun j x => interpSpeedCoef N q s j x)
-    (bd := fun _ => √(1 - s) * √(1 - q))
-    (βd := fun _ => -((2 * √(1 - s))⁻¹ * √(1 - q)))
-    (isStdGaussianCoord_interpQuenchedCoord N M k)
-    (integrable_interpQuenchedCoord N M k)
-    (fun j ω => interpQuenchedUpdate_self N M k j ω)
-    (isStdGaussianCoord_interpBase_xi N M k) (integrable_interpBase_xi N M k)
-    (fun x => by simp)
-    (measurable_interpEnergy_uncurry N M hVm q r s)
-    ((hV.measurable_partial k).comp hfield) ((hV.measurable_partial₂ k).comp hfield)
-    (fun j => measurable_interpFieldSlope N q s j) (fun j => measurable_interpSpeedCoef N q s j)
-    measurable_const measurable_const
-    (fun j ω => ⟨B + ∑ i, |√(1 - s) * ω.2 i * √r|, fun r' a => by
-      have := interpEnergy_le_add_sum_abs N M hV.le q r s (interpQuenchedUpdate N M k j ω r') a
-      rwa [interpQuenchedUpdate_snd] at this⟩)
-    (fun ω => ⟨B + ∑ i, |√(1 - s) * ω.2 i * √r|, fun a =>
-      interpEnergy_le_add_sum_abs N M hV.le q r s ω a⟩)
-    (D₁ := D) (D₂ := D₂) (fun ω a => hV.abs_partial_le k _) (fun ω a => hV.abs_partial₂_le k _)
-    (Bb := √s * (Real.sqrt (N + 1 : ℕ))⁻¹ + √(1 - s) * √q + √(1 - s) * √(1 - q))
-    (Bβ := (2 * √s)⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ + (2 * √(1 - s))⁻¹ * √q +
-      (2 * √(1 - s))⁻¹ * √(1 - q))
-    (fun j a => by
-      have := abs_interpFieldSlope_le N q s j a
-      have h0 : 0 ≤ √(1 - s) * √(1 - q) := by positivity
-      linarith)
-    (fun j a => by
-      have := abs_interpSpeedCoef_le N q s j a
-      have h0 : 0 ≤ (2 * √(1 - s))⁻¹ * √(1 - q) := by positivity
-      linarith)
-    (fun a => by
-      have h0 : 0 ≤ √(1 - s) * √(1 - q) := by positivity
-      have h1 : 0 ≤ √s * (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
-      have h2 : 0 ≤ √(1 - s) * √q := by positivity
-      rw [abs_of_nonneg h0]; linarith)
-    (fun a => by
-      have h0 : 0 ≤ (2 * √(1 - s))⁻¹ * √(1 - q) := by positivity
-      have h1 : 0 ≤ (2 * √s)⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
-      have h2 : 0 ≤ (2 * √(1 - s))⁻¹ * √q := by positivity
-      rw [abs_neg, abs_of_nonneg h0]; linarith)
-    (fun j ω a r' => by
-      have h := hasDerivAt_comp_of_eq_update (W := V) (W' := V' k) (k := k)
-        (fun S t => hV.hasDerivAt_comp_update S k t)
-        (F := fun τ => fun k' => interpField N M q s (interpQuenchedUpdate N M k j ω τ) a k')
-        (S₀ := fun k' => interpField N M q s ω a k')
-        (A := interpField N M q s (interpQuenchedUpdate N M k j ω 0) a k)
-        (b := interpFieldSlope N q s j a)
-        (fun τ => interpField_quenchedUpdate N M q s k j ω a τ) r'
-      have h2 := h.add_const (∑ i, ((a.1 i : ℤ) : ℝ) * √(1 - s) * ω.2 i * √r)
-      have e : (fun q' => interpEnergy N M V q r s (interpQuenchedUpdate N M k j ω q') a) =
-          fun τ => V (fun k' => interpField N M q s (interpQuenchedUpdate N M k j ω τ) a k') +
-            ∑ i, ((a.1 i : ℤ) : ℝ) * √(1 - s) * ω.2 i * √r := by
-        funext q'
-        simp only [interpEnergy_def, interpQuenchedUpdate_snd]
-      rw [e]
-      exact h2)
-    (fun j ω a r' => by
-      exact hasDerivAt_comp_of_eq_update (W := V' k) (W' := V'' k) (k := k)
-        (fun S t => hV.hasDerivAt_partial_comp_update S k t)
-        (F := fun τ => fun k' => interpField N M q s (interpQuenchedUpdate N M k j ω τ) a k')
-        (S₀ := fun k' => interpField N M q s ω a k')
-        (A := interpField N M q s (interpQuenchedUpdate N M k j ω 0) a k)
-        (b := interpFieldSlope N q s j a)
-        (fun τ => interpField_quenchedUpdate N M q s k j ω a τ) r')
-    (fun ω a => by
-      obtain ⟨σ, ξ⟩ := a
-      have h := hasDerivAt_comp_of_eq_update (W := V) (W' := V' k) (k := k)
-        (fun S t => hV.hasDerivAt_comp_update S k t)
-        (F := fun τ => fun k' => interpField N M q s ω (σ, Function.update ξ k τ) k')
-        (S₀ := fun k' => interpField N M q s ω (σ, ξ) k')
-        (A := interpField N M q s ω (σ, Function.update ξ k 0) k) (b := √(1 - s) * √(1 - q))
-        (fun τ => interpField_update_xi N M q s k ω σ ξ τ) (ξ k)
-      have h2 := h.add_const (∑ i, ((σ i : ℤ) : ℝ) * √(1 - s) * ω.2 i * √r)
-      simpa only [Function.update_eq_self, interpEnergy_def] using h2)
-    (fun ω a => by
-      obtain ⟨σ, ξ⟩ := a
-      have h := hasDerivAt_comp_of_eq_update (W := V' k) (W' := V'' k) (k := k)
-        (fun S t => hV.hasDerivAt_partial_comp_update S k t)
-        (F := fun τ => fun k' => interpField N M q s ω (σ, Function.update ξ k τ) k')
-        (S₀ := fun k' => interpField N M q s ω (σ, ξ) k')
-        (A := interpField N M q s ω (σ, Function.update ξ k 0) k) (b := √(1 - s) * √(1 - q))
-        (fun τ => interpField_update_xi N M q s k ω σ ξ τ) (ξ k)
-      simpa only [Function.update_eq_self] using h)
-    (fun _ _ => rfl)
-    (fun a => sum_interpFieldSlope_mul_interpSpeedCoef N hs hq a)
-  obtain ⟨hint, heq⟩ := key
-  simp only [← interpFieldDeriv_eq_sum] at hint heq
-  refine ⟨hint, ?_⟩
-  rw [heq]
-  have hpt : ∀ ω : InterpDisorder N M, ∫ τ : Fin 2 → InterpState N M,
-      (∑ j, interpSpeedCoef N q s j (τ 0) * interpFieldSlope N q s j (τ 1)) *
-        (V' k (fun k' => interpField N M q s ω (τ 0) k') *
-          V' k (fun k' => interpField N M q s ω (τ 1) k'))
-      ∂(Measure.pi fun _ : Fin 2 => (interpBase N M).tilted fun x => interpEnergy N M V q r s ω x) =
-      (1 / 2) * ∫ τ : Fin 2 → InterpState N M,
-        ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
-          V' k (interpField N M q s ω (τ 0)) * V' k (interpField N M q s ω (τ 1))
-      ∂(Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
-    fun ω => by
-      rw [← integral_const_mul]
-      refine integral_congr_ae (ae_of_all _ fun τ => ?_)
-      beta_reduce
-      rw [sum_interpSpeedCoef_mul_interpFieldSlope N hs hq.1, div_eq_inv_mul]
-      ring
-  simp_rw [hpt, integral_const_mul]
-  ring
+  have h := integrable_and_integral_interp_fieldDeriv_mul_comp_log_ibp (N := N) hV hq r hs k
+    (g := fun _ => 1) (differentiable_const 1)
+    (fun j => by simpa using integrable_interpQuenchedCoord N M k j) (integrable_const 1) (by simp)
+  simpa [integral_neg] using h
 
 /-- **Gaussian integration by parts on the field of one constraint** (the term `S'_{k,s}` of the
 derivative of the interpolating pressure, Chapter 2 (2.82), without the heuristic principle):

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityBelowFirstMoment
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveMaxBound
@@ -33,6 +34,8 @@ values of `r`, and one average of `log γ{ξ | √s z + √(1 - s) ξ ∈ C}`.
   for Gaussian patterns.
 * `SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments`: the
   capacity bound for patterns with independent entries.
+* `SpinGlasses.exists_forall_measureReal_exists_le_patternField_le_of_moments`: the case of a
+  half-space `[κ, ∞)`.
 * `SpinGlasses.exists_integral_tanh_sq_eq_and_le_add_max`: the bound from three values of `r`.
 -/
 
@@ -177,6 +180,26 @@ theorem exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments 
     (measurable_const.indicator hC.compl) (abs_indicator_compl_neg_le C β)
     (ae_continuousAt_indicator_compl hC' _) (fun y hy => by simp [hy]) hα hr hs hβ
 
+/-- **The capacity bound for the half-space `[κ, ∞)`.** The entries of the patterns are independent
+with mean `0`, variance `1` and a finite third moment. If the replica-symmetric value at the density
+`α` is negative for some field parameter `r ≥ 0` and `s = 𝔼 tanh² (z √r)`, then the probability that
+`M ≥ α N` patterns have a common solution with margin `κ` is exponentially small in `N`, uniformly
+in `M`. -/
+theorem exists_forall_measureReal_exists_le_patternField_le_of_moments {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
+    (h2 : ∫ x, x ^ 2 ∂μ = 1) {κ : ℝ} (hα : 0 ≤ α)
+    (h : ∃ r s : ℝ, 0 ≤ r ∧ s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 ∧
+      ∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2 +
+        α * ∫ z, Real.log ((gaussianReal 0 1).real {ξ | √s * z + √(1 - s) * ξ ∈ Ici κ})
+          ∂gaussianReal 0 1 < 0) :
+    ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
+      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+        {x | ∃ σ : Fin N → ℤˣ, ∀ b, κ ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) := by
+  obtain ⟨r, s, hr, hs, hneg⟩ := h
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  exact exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments h3 h1 h2
+    measurableSet_Ici (by rw [frontier_Ici]; exact measure_singleton _) hα hr hs hneg
+
 /-! ### The field parameter for a given overlap -/
 
 /-- The function `r ↦ 𝔼 log (2 cosh (z √r)) - r (1 - s) / 2` is concave on `(0, ∞)`. -/
@@ -188,12 +211,7 @@ theorem concaveOn_integral_log_two_mul_cosh_sqrt_sub (s : ℝ) :
       ((s - ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) / 2) r :=
     ((hasDerivAt_integral_log_two_cosh_sqrt hr).sub
       (((hasDerivAt_id' r).mul_const (1 - s)).div_const 2)).congr_deriv (by ring)
-  refine AntitoneOn.concaveOn_of_deriv (convex_Ioi 0)
-    (fun r hr => (hd r hr).continuousAt.continuousWithinAt)
-    (fun r hr => (hd r (interior_subset hr)).differentiableAt.differentiableWithinAt) ?_
-  rw [interior_Ioi]
-  intro r hr r' hr' h
-  rw [(hd r hr).deriv, (hd r' hr').deriv]
+  refine AntitoneOn.concaveOn_of_hasDerivAt (convex_Ioi 0) isOpen_Ioi hd fun r hr r' hr' h => ?_
   have := strictMonoOn_integral_tanh_sq_sqrt.monotoneOn (mem_Ici_of_Ioi hr) (mem_Ici_of_Ioi hr') h
   linarith
 

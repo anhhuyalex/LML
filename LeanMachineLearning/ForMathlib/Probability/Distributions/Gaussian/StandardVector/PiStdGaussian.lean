@@ -26,23 +26,25 @@ namespace ProbabilityTheory
 
 variable {κ : Type*} [Fintype κ]
 
+/-- Independent centred Gaussian variables of variance `v` are `√v` times standard ones. -/
+theorem pi_gaussianReal_eq_map_sqrt_mul (v : ℝ≥0) :
+    (Measure.pi fun _ : κ => gaussianReal 0 v) =
+      (Measure.pi fun _ : κ => gaussianReal 0 1).map fun z j => √(v : ℝ) * z j := by
+  have h : (gaussianReal 0 1).map (√(v : ℝ) * ·) = gaussianReal 0 v := by
+    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
+    congr 1
+    ext
+    exact Real.sq_sqrt v.coe_nonneg
+  rw [← h]
+  exact (Measure.pi_map_pi (f := fun _ => (√(v : ℝ) * ·)) fun _ => by fun_prop).symm
+
 /-- **Independent `N(0, v)` coordinates are a scaled standard Gaussian:** the law of the vector
 of i.i.d. `N(0, v)` coordinates, seen in `EuclideanSpace ℝ κ`, is the image of `stdGaussian`
 under `x ↦ √v • x`. -/
 theorem map_toLp_pi_gaussianReal (v : ℝ≥0) :
     (Measure.pi fun _ : κ => gaussianReal 0 v).map (WithLp.toLp 2) =
       (stdGaussian (EuclideanSpace ℝ κ)).map (fun x => Real.sqrt v • x) := by
-  have hsc : (Measure.pi fun _ : κ => gaussianReal 0 v) =
-      (Measure.pi fun _ : κ => gaussianReal 0 1).map (fun x i => Real.sqrt v * x i) := by
-    rw [Measure.pi_map_pi (fun _ => (measurable_const_mul (Real.sqrt v)).aemeasurable)]
-    congr 1
-    ext1 i
-    rw [gaussianReal_map_const_mul]
-    congr 1
-    · simp
-    · ext
-      simp
-  rw [hsc, Measure.map_map (WithLp.measurable_toLp 2 _) (by fun_prop),
+  rw [pi_gaussianReal_eq_map_sqrt_mul, Measure.map_map (WithLp.measurable_toLp 2 _) (by fun_prop),
     ← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (WithLp.measurable_toLp 2 _)]
   congr 1
 

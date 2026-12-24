@@ -1071,8 +1071,8 @@ inductively a new column avoids the proper span of the others a.s., since a prop
   \uses{rmk:dd:route}
 For the radial moments three routes were weighed. (i) Induction on $k$ with Fubini on $\mathbb R^k=\mathbb R\times\mathbb R^{k-1}$ needs a Gamma
 convolution identity that Mathlib lacks. (ii) Gaussian integration by parts (Stein recursion) proves $\mathbb EY^{j+1}=(k+2j)\mathbb EY^j$ for integer $j\ge0$
-only; the existing proof of this in the DeepLinear files is about six hundred lines and cannot produce $\mathbb EY^{-1}$ or $\mathbb EY^{-2}$, which the inverse-Gram
-calculation requires. (iii) Polar coordinates against the density (Theorem~\ref{thm:ntkf:gaussianDensity}) turned out to be the shortest: the unit-ball volume
+only and cannot produce $\mathbb EY^{-1}$ or $\mathbb EY^{-2}$, which the inverse-Gram
+calculation requires. An earlier proof by this route in the files on deep linear networks has been replaced by route (iii). (iii) Polar coordinates against the density (Theorem~\ref{thm:ntkf:gaussianDensity}) turned out to be the shortest: the unit-ball volume
 $\mu(B(0,1))$ and the Gaussian normalization constant enter through the single constant $K$ of Theorem~\ref{thm:ntkf:radialMoments}, which is eliminated
 by the normalization $\int1\,d\gamma_E=1$ and never evaluated. The density itself was obtained by comparing characteristic functions with
 Mathlib's Gaussian Fourier integral (Lemma~\ref{lem:ntkf:mathlibGamma}) rather than by tensorizing one-dimensional densities.

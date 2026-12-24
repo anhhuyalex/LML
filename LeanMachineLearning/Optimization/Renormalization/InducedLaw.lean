@@ -10,17 +10,16 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberL
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.MeasureTheory.Measure.LevyConvergence
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.Distributions.Gaussian.CharFun
-public import Mathlib.Probability.Distributions.Gaussian.Fernique
-public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
-public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.Composition.Comp
 public import Mathlib.Probability.Kernel.Composition.MapComap
 public import Mathlib.Probability.Kernel.Composition.Prod
-public import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Distributions.Gaussian.Continuity
+import TauCeti.Probability.Kernel.Randomization
 
 /-!
 # Induced laws and randomized neural-network layers
@@ -56,30 +55,27 @@ namespace ParamModel
 variable {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
   [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
 
-/-- Evaluate one parameter value on every entry of a dataset. -/
-def evalBatch (F : ParamModel Θ X Y) (D : A → X) (θ : Θ) : A → Y :=
-  fun a => F.eval θ (D a)
-
 theorem measurable_eval_fixed (F : ParamModel Θ X Y) (x : X) :
     Measurable fun θ => F.eval θ x := by
   exact F.measurable_eval.comp (measurable_id.prodMk measurable_const)
 
+/-- The outputs on a dataset are measurable in the parameters. -/
 theorem measurable_evalBatch (F : ParamModel Θ X Y) (D : A → X) :
-    Measurable (F.evalBatch D) := by
+    Measurable fun θ a => F.eval θ (D a) := by
   exact Measurable.of_eval fun a => F.measurable_eval_fixed (D a)
 
 /-- Distribution of the finite-dataset outputs induced by a parameter law. -/
 def outputLaw (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) : Measure (A → Y) :=
-  μ.map (F.evalBatch D)
+  μ.map fun θ a => F.eval θ (D a)
 
 /-- The defining formula of `outputLaw`, for rewriting. -/
 theorem outputLaw_def (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) :
     outputLaw F D μ =
-      μ.map (F.evalBatch D) := rfl
+      μ.map fun θ a => F.eval θ (D a) := rfl
 
 /-- A measurable pushforward of a probability measure is a probability measure.
 
-Informal proof: evaluate `μ.map (F.evalBatch D)` on the whole space; measurability of the batched
+Informal proof: evaluate the pushforward on the whole space; measurability of the batched
 evaluator turns the preimage of `univ` into `univ`, whose mass is one. See
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Measure/Map.html>. -/
 instance instIsProbabilityMeasureOutputLaw (F : ParamModel Θ X Y) (D : A → X)
@@ -96,37 +92,25 @@ See <https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/
 theorem integral_outputLaw [NormedAddCommGroup E] [NormedSpace ℝ E]
     (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) (G : (A → Y) → E)
     (hG : AEStronglyMeasurable G (F.outputLaw D μ)) :
-    ∫ y, G y ∂F.outputLaw D μ = ∫ θ, G (F.evalBatch D θ) ∂μ := by
+    ∫ y, G y ∂F.outputLaw D μ = ∫ θ, G (fun a => F.eval θ (D a)) ∂μ := by
   simp only [outputLaw_def] at hG ⊢
   exact integral_map (F.measurable_evalBatch D).aemeasurable hG
 
-/-- Conditional output kernel at fixed parameters, with datasets as inputs. -/
-def deterministicOutputKernel (F : ParamModel Θ X Y) (θ : Θ) : Kernel (A → X) (A → Y) :=
-  Kernel.deterministic (fun D a => F.eval θ (D a)) <| by
-    exact Measurable.of_eval fun a =>
-      F.measurable_eval.comp (measurable_const.prodMk (measurable_pi_apply a))
+/-- For fixed parameters the outputs on a dataset are measurable in the dataset.  So
+`Kernel.deterministic (fun D a => F.eval θ (D a)) (F.measurable_evalBatch_dataset θ)` is the
+conditional law of the outputs given the dataset. -/
+theorem measurable_evalBatch_dataset (F : ParamModel Θ X Y) (θ : Θ) :
+    Measurable fun (D : A → X) a => F.eval θ (D a) :=
+  Measurable.of_eval fun a =>
+    F.measurable_eval.comp (measurable_const.prodMk (measurable_pi_apply a))
 
-/-- Deterministic conditional-output kernel with the parameter as kernel input and the dataset
-fixed.  This orientation is the one composed with a parameter measure. -/
-def parameterOutputKernel (F : ParamModel Θ X Y) (D : A → X) : Kernel Θ (A → Y) :=
-  Kernel.deterministic (F.evalBatch D) (F.measurable_evalBatch D)
-
-/-- The defining formula of `parameterOutputKernel`, for rewriting. -/
-theorem parameterOutputKernel_def (F : ParamModel Θ X Y) (D : A → X) :
-    parameterOutputKernel F D =
-      Kernel.deterministic (F.evalBatch D) (F.measurable_evalBatch D) := rfl
-
-/-- Integrating deterministic conditional outputs against the parameter law is the output
-pushforward. -/
-theorem parameterOutputKernel_comp_eq_outputLaw (F : ParamModel Θ X Y) (D : A → X)
-    (μ : Measure Θ) : F.parameterOutputKernel D ∘ₘ μ = F.outputLaw D μ := by
-  simp only [parameterOutputKernel_def, outputLaw_def]
-  exact Measure.deterministic_comp_eq_map (F.measurable_evalBatch D)
-
-@[simp] theorem deterministicOutputKernel_apply (F : ParamModel Θ X Y) (θ : Θ)
-    (D : A → X) : F.deterministicOutputKernel θ D = Measure.dirac (F.evalBatch D θ) := by
-  rw [deterministicOutputKernel, Kernel.deterministic_apply]
-  rfl
+/-- Integrating the deterministic conditional outputs of a fixed dataset against the parameter law
+gives the output law. -/
+theorem deterministic_evalBatch_comp_eq_outputLaw (F : ParamModel Θ X Y) (D : A → X)
+    (μ : Measure Θ) :
+    Kernel.deterministic (fun θ a => F.eval θ (D a)) (F.measurable_evalBatch D) ∘ₘ μ =
+      F.outputLaw D μ :=
+  Measure.deterministic_comp_eq_map (F.measurable_evalBatch D)
 
 end ParamModel
 
@@ -158,90 +142,15 @@ theorem outputLaw_gaussianInit_eq_map {m n : ℕ} (S : MLPShape m n) (σ : ℝ �
 
 end MLPShape
 
-/-- A probability law is self-averaging at `s` when every bounded continuous observable has the
-same expectation as under the point mass at `s`. -/
-def SelfAveragingAt (μ : Measure ℝ) (s : ℝ) : Prop :=
-  ∀ f : BoundedContinuousFunction ℝ ℝ, ∫ x, f x ∂μ = f s
-
-theorem selfAveragingAt_dirac (s : ℝ) : SelfAveragingAt (Measure.dirac s) s := fun f =>
-  integral_dirac f s
-
--- Agreement with the point mass at `s` on every bounded continuous observable forces the
--- measures to be equal: bounded continuous functions separate finite Borel measures on `ℝ`.
-private lemma eq_dirac_of_selfAveragingAt (μ : Measure ℝ) [IsFiniteMeasure μ] (s : ℝ)
-    (hμ : SelfAveragingAt μ s) : μ = Measure.dirac s :=
-  MeasureTheory.ext_of_forall_integral_eq_of_IsFiniteMeasure (μ := μ) (ν := Measure.dirac s)
-    fun f => (hμ f).trans (integral_dirac f s).symm
-
-/-- Self-averaging for every bounded continuous observable characterizes a Dirac law.  Only
-finiteness of `μ` is assumed; total mass one then follows from self-averaging (take `f = 1`).
-
-Informal proof: bounded continuous functions separate finite Borel measures on `ℝ`.  The defining
-identity says that `μ` and `dirac s` integrate every such function equally, so the measures are
-equal; the reverse direction is `integral_dirac`.  See the bounded-continuous characterization of
-weak equality in Mathlib's finite-measure API:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Measure/FiniteMeasure.html>. -/
-theorem selfAveragingAt_iff_eq_dirac (μ : Measure ℝ) [IsFiniteMeasure μ] (s : ℝ) :
-    SelfAveragingAt μ s ↔ μ = Measure.dirac s :=
-  ⟨eq_dirac_of_selfAveragingAt μ s, fun hμ => hμ ▸ selfAveragingAt_dirac s⟩
-
-/-- Characteristic function of a deterministic real law. -/
-theorem charFun_dirac (s t : ℝ) :
-    charFun (Measure.dirac s) t = Complex.exp ((t * s : ℂ) * Complex.I) := by
-  rw [MeasureTheory.charFun_dirac]
-  congr 2
-  simp [mul_comm]
-
-/-- A Gaussian law bundled with its probability certificate. -/
-def gaussianProbabilityMeasure (m : ℝ) (v : ℝ≥0) : ProbabilityMeasure ℝ :=
-  ⟨gaussianReal m v, inferInstance⟩
-
-/-- A Dirac law bundled as a probability measure. -/
-def diracProbabilityMeasure (s : ℝ) : ProbabilityMeasure ℝ :=
-  ⟨Measure.dirac s, inferInstance⟩
-
 /-- The source's zero-variance Gaussian limit, stated rigorously as weak convergence of probability
-measures.
-
-Informal proof: write a Gaussian sample as `s + sqrt(v) Z` with `Z` standard normal.  As `v → 0`,
-this converges to `s` in probability, hence in distribution.  Equivalently, dominated convergence
-applied to every bounded continuous test function gives the weak limit.  See
-<https://en.wikipedia.org/wiki/Convergence_of_random_variables#Convergence_in_distribution>. -/
-theorem tendsto_gaussianProbabilityMeasure_zero_variance (s : ℝ) :
-    Tendsto (gaussianProbabilityMeasure s) (nhds 0) (nhds (diracProbabilityMeasure s)) := by
-  rw [tendsto_nhds_iff_seq_tendsto]
-  intro u hu
-  refine ProbabilityMeasure.tendsto_of_tendsto_charFun ?_
-  intro t
-  have hlin : Tendsto (fun n : ℕ => ((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2)
-      atTop (nhds (((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2)) := by
-    exact (((NNReal.continuous_coe.tendsto 0).comp hu).ofReal.mul tendsto_const_nhds).div_const 2
-  have hneg : Tendsto (fun n : ℕ => -(((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))
-      atTop (nhds (-(((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))) := hlin.neg
-  have hexp : Tendsto (fun n : ℕ => Complex.exp ((t : ℂ) * s * Complex.I -
-        ((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))
-      atTop (nhds (Complex.exp ((t : ℂ) * s * Complex.I -
-        ((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))) := by
-    have harg : Tendsto (fun n : ℕ => (t : ℂ) * s * Complex.I +
-        -(((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))
-        atTop (nhds ((t : ℂ) * s * Complex.I +
-          -(((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))) :=
-      tendsto_const_nhds.add hneg
-    change Tendsto (Complex.exp ∘ fun n : ℕ => (t : ℂ) * s * Complex.I +
-        -(((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2)) atTop
-      (nhds (Complex.exp ((t : ℂ) * s * Complex.I +
-        -(((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))))
-    exact (Complex.continuous_exp.tendsto _).comp harg
-  have htarget : Complex.exp ((t : ℂ) * s * Complex.I - ((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2) =
-      charFun (diracProbabilityMeasure s) t := by
-    simp [diracProbabilityMeasure]
-  have hrew : (fun n : ℕ => charFun ((gaussianProbabilityMeasure s ∘ u) n) t) =
-      fun n : ℕ => Complex.exp ((t : ℂ) * s * Complex.I -
-        ((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2) := by
-    funext n
-    simp [Function.comp, gaussianProbabilityMeasure, charFun_gaussianReal]
-  rw [hrew, ← htarget]
-  exact hexp
+measures: the laws `𝒩(s, v)` converge to the point mass at `s` as `v → 0`. -/
+theorem tendsto_gaussianReal_zero_variance (s : ℝ) :
+    Tendsto (fun v : ℝ≥0 => (gaussianReal s v).toProbabilityMeasure) (nhds 0)
+      (nhds (diracProba s)) := by
+  have h : (gaussianReal s 0).toProbabilityMeasure = diracProba s :=
+    Subtype.ext (gaussianReal_zero_var s)
+  rw [← h]
+  exact (TauCeti.Probability.continuous_gaussianReal.comp (Continuous.prodMk_right s)).tendsto 0
 
 /-- The unregularized Fourier kernel in the source's formal delta representation is not Lebesgue
 integrable.
@@ -279,114 +188,38 @@ theorem gaussianPDFReal_eq_regularizedFourierIntegral (s z : ℝ) (K : ℝ≥0) 
       (1 / (2 * Real.pi) : ℂ) *
         ∫ Λ : ℝ, Complex.exp
           (-(K : ℂ) / 2 * (Λ : ℂ) ^ 2 + Complex.I * (Λ : ℂ) * ((z - s : ℝ) : ℂ)) := by
-  let b : ℂ := (K : ℂ) / 2
-  let t : ℂ := ((z - s : ℝ) : ℂ)
-  have hKpos : 0 < (K : ℝ) := by exact_mod_cast (pos_iff_ne_zero.mpr hK)
-  have hK_ne : (K : ℂ) ≠ 0 := by exact_mod_cast (ne_of_gt hKpos)
-  have h2pi_pos : 0 < 2 * Real.pi := mul_pos (by norm_num) Real.pi_pos
-  have h2piK_pos : 0 < 2 * Real.pi * (K : ℝ) := mul_pos h2pi_pos hKpos
-  have h2pi_over_K_pos : 0 < 2 * Real.pi / (K : ℝ) := div_pos h2pi_pos hKpos
-  have hb : 0 < b.re := by
-    dsimp [b]
-    change 0 < ((K : ℂ) / ((2 : ℝ) : ℂ)).re
-    rw [← Complex.ofReal_div]
-    simp only [Complex.ofReal_re]
-    exact div_pos hKpos (by norm_num : (0 : ℝ) < 2)
-  -- The regularized Fourier integrand is exactly the Fourier integral of the Gaussian
-  -- `cexp (I * t * Λ) * cexp (-b * Λ²)`, evaluated by `fourierIntegral_gaussian`.
-  have hInt : (∫ Λ : ℝ, Complex.exp
+  have hKpos : 0 < (K : ℝ) := by exact_mod_cast pos_iff_ne_zero.mpr hK
+  have hKne : (K : ℂ) ≠ 0 := by exact_mod_cast hKpos.ne'
+  have hb : (-(K : ℂ) / 2).re < 0 := by
+    have h : -(K : ℂ) / 2 = ((-(K : ℝ) / 2 : ℝ) : ℂ) := by push_cast; rfl
+    rw [h, Complex.ofReal_re]
+    linarith
+  have hsqrt : ((Real.pi : ℂ) / -(-(K : ℂ) / 2)) ^ (1 / 2 : ℂ) =
+      (Real.sqrt (2 * Real.pi / (K : ℝ)) : ℂ) := by
+    have h : (Real.pi : ℂ) / -(-(K : ℂ) / 2) = ((2 * Real.pi / (K : ℝ) : ℝ) : ℂ) := by
+      push_cast
+      field_simp
+    rw [h, Real.sqrt_eq_rpow, Complex.ofReal_cpow (by positivity)]
+    norm_num
+  have hreal : (Real.sqrt (2 * Real.pi * (K : ℝ)))⁻¹ =
+      1 / (2 * Real.pi) * Real.sqrt (2 * Real.pi / (K : ℝ)) := by
+    rw [Real.sqrt_div (by positivity), Real.sqrt_mul (by positivity)]
+    have h := Real.sq_sqrt (show 0 ≤ 2 * Real.pi by positivity)
+    field_simp
+    exact h.symm
+  -- The integrand is the exponential of a quadratic polynomial in the frequency.
+  have hint : (∫ Λ : ℝ, Complex.exp
         (-(K : ℂ) / 2 * (Λ : ℂ) ^ 2 + Complex.I * (Λ : ℂ) * ((z - s : ℝ) : ℂ))) =
-      ((Real.pi : ℂ) / b) ^ (1 / 2 : ℂ) * Complex.exp (-t ^ 2 / (4 * b)) := by
-    calc
-      (∫ Λ : ℝ, Complex.exp (-(K : ℂ) / 2 * (Λ : ℂ) ^ 2 +
-            Complex.I * (Λ : ℂ) * ((z - s : ℝ) : ℂ))) =
-          (∫ Λ : ℝ, Complex.exp (Complex.I * t * (Λ : ℂ)) *
-            Complex.exp (-b * (Λ : ℂ) ^ 2)) := by
-        congr 1
-        funext Λ
-        rw [← Complex.exp_add]
-        congr 1
-        dsimp [b, t]
-        ring
-      _ = ((Real.pi : ℂ) / b) ^ (1 / 2 : ℂ) * Complex.exp (-t ^ 2 / (4 * b)) :=
-        fourierIntegral_gaussian hb t
-  -- The normalization constant `1/(2π)` times `(π/b)^(1/2)` is the inverse square root of
-  -- `2πK`, and the translated exponent is `-(z - s)² / (2K)`.
-  have hConst : (1 / (2 * Real.pi) : ℂ) * ((Real.pi : ℂ) / b) ^ (1 / 2 : ℂ) =
-      (Real.sqrt (2 * Real.pi * (K : ℝ)))⁻¹ := by
-    have hbase : (Real.pi : ℂ) / b = ((2 * Real.pi / (K : ℝ) : ℝ) : ℂ) := by
-      change (Real.pi : ℂ) / ((K : ℂ) / ((2 : ℝ) : ℂ)) = ((2 * Real.pi / (K : ℝ) : ℝ) : ℂ)
-      rw [← Complex.ofReal_div]
-      rw [← Complex.ofReal_div]
-      exact_mod_cast (by
-        field_simp [hKpos.ne', (by norm_num : (2 : ℝ) ≠ 0)]
-        norm_num)
-    have hcpow : ((Real.pi : ℂ) / b) ^ (1 / 2 : ℂ) =
-        (Real.sqrt (2 * Real.pi / (K : ℝ)) : ℂ) := by
-      calc
-        ((Real.pi : ℂ) / b) ^ (1 / 2 : ℂ) = ((2 * Real.pi / (K : ℝ) : ℝ) : ℂ) ^ (1 / 2 : ℂ) := by
-          rw [hbase]
-        _ = (Real.sqrt (2 * Real.pi / (K : ℝ)) : ℂ) := by
-          have hE : (1 / 2 : ℂ) = (((1 / 2 : ℝ) : ℂ)) := by norm_num
-          rw [hE]
-          rw [← Complex.ofReal_cpow h2pi_over_K_pos.le (1 / 2 : ℝ)]
-          congr 1
-          rw [Real.sqrt_eq_rpow]
-    rw [hcpow]
-    have hReal : (1 / (2 * Real.pi)) * Real.sqrt (2 * Real.pi / (K : ℝ)) =
-        (Real.sqrt (2 * Real.pi * (K : ℝ)))⁻¹ := by
-      rw [Real.sqrt_div h2pi_pos.le (K : ℝ), Real.sqrt_mul h2pi_pos.le (K : ℝ)]
-      field_simp [ne_of_gt (Real.sqrt_pos.2 h2pi_pos), ne_of_gt hKpos]
-      nlinarith [Real.sq_sqrt h2pi_pos.le, Real.sq_sqrt hKpos.le]
-    exact_mod_cast hReal
-  have hExp : Complex.exp (-t ^ 2 / (4 * b)) =
-      Complex.exp (-((z - s) ^ 2) / (2 * (K : ℝ))) := by
-    congr 1
-    dsimp [b, t]
-    field_simp [hK_ne]
-    push_cast
-    ring
-  calc
-    (gaussianPDFReal s K z : ℂ) =
-        (Real.sqrt (2 * Real.pi * (K : ℝ)))⁻¹ *
-          Complex.exp (-((z - s) ^ 2) / (2 * (K : ℝ))) := by
-      rw [gaussianPDFReal_def]
-      simp [Complex.ofReal_exp, Complex.ofReal_inv]
-    _ = (1 / (2 * Real.pi) : ℂ) * ((Real.pi : ℂ) / b) ^ (1 / 2 : ℂ) *
-        Complex.exp (-t ^ 2 / (4 * b)) := by
-      rw [← hConst, ← hExp]
-    _ = (1 / (2 * Real.pi) : ℂ) * (((Real.pi : ℂ) / b) ^ (1 / 2 : ℂ) *
-        Complex.exp (-t ^ 2 / (4 * b))) := by
-      ring
-    _ = (1 / (2 * Real.pi) : ℂ) *
-        (∫ Λ : ℝ, Complex.exp (-(K : ℂ) / 2 * (Λ : ℂ) ^ 2 +
-            Complex.I * (Λ : ℂ) * ((z - s : ℝ) : ℂ))) := by
-      rw [← hInt]
-
-/-- A randomized map, represented as a kernel.  The same random parameter is used throughout one
-evaluation.  For a jointly measurable `F` the kernel at `x` is `ν.map (F · x)`
-(`randomMapKernel_apply`); otherwise `Kernel.map` returns the zero kernel, so no measurability
-argument is needed in the definition. -/
-def randomMapKernel {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
-    [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
-    (ν : Measure Θ) (F : Θ → X → Y) : Kernel X Y :=
-  (Kernel.id ×ₖ Kernel.const X ν).map fun p : X × Θ => F p.2 p.1
-
-/-- Pointwise description of `randomMapKernel`, for any s-finite parameter law `ν`.
-
-Informal proof: `Kernel.prod_apply` turns `Kernel.id ×ₖ Kernel.const` into
-`dirac x × ν`; mapping `(x,θ) ↦ F θ x` and integrating out the Dirac coordinate leaves
-`ν.map (fun θ ↦ F θ x)`.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Kernel/Composition/Prod.html>. -/
-theorem randomMapKernel_apply {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
-    [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
-    (ν : Measure Θ) [SFinite ν] (F : Θ → X → Y)
-    (hF : Measurable fun p : Θ × X => F p.1 p.2) (x : X) :
-    randomMapKernel ν F x = ν.map fun θ => F θ x := by
-  have hswap : Measurable (fun p : X × Θ => F p.2 p.1) := hF.comp measurable_swap
-  rw [randomMapKernel, Kernel.map_apply _ hswap, Kernel.prod_apply, Kernel.id_apply,
-    Kernel.const_apply, Measure.dirac_prod, Measure.map_map hswap measurable_prodMk_left]
-  rfl
+      ∫ Λ : ℝ, Complex.exp
+        (-(K : ℂ) / 2 * (Λ : ℂ) ^ 2 + Complex.I * ((z - s : ℝ) : ℂ) * (Λ : ℂ) + 0) := by
+    congr 1 with Λ
+    ring_nf
+  rw [hint, integral_cexp_quadratic hb, hsqrt, gaussianPDFReal_def, hreal, mul_pow, Complex.I_sq]
+  push_cast
+  rw [mul_assoc]
+  congr 3
+  field_simp
+  ring
 
 /-- Batched affine preactivation, with sample and neuron indices kept separate. -/
 def batchPreactivation [Fintype ι] (q : LayerParams ι κ)
@@ -404,25 +237,14 @@ theorem measurable_batchPreactivation [Fintype ι] [Finite κ] :
       batchPreactivation p.1 p.2) := by
   let _ := Fintype.ofFinite κ
   exact Measurable.of_eval fun a => DenseLayer.measurable_preactivation.comp
+    (f := fun p : LayerParams ι κ × (A → ι → ℝ) => (p.1, p.2 a))
     (measurable_fst.prodMk ((measurable_pi_apply a).comp measurable_snd))
 
-/-- Apply an activation coordinatewise to every sample in a batch. -/
-def batchActivate (σ : ℝ → ℝ) (z : A → ι → ℝ) : A → ι → ℝ :=
-  fun a i => σ (z a i)
-
-theorem measurable_batchActivate {σ : ℝ → ℝ} (hσ : Measurable σ) :
-    Measurable (batchActivate σ : (A → ι → ℝ) → A → ι → ℝ) := by
-  exact Measurable.of_eval fun a => Measurable.of_eval fun i =>
+/-- Applying a measurable activation coordinatewise to every sample of a batch is measurable. -/
+theorem measurable_comp_batch {σ : ℝ → ℝ} (hσ : Measurable σ) :
+    Measurable fun (z : A → ι → ℝ) a i => σ (z a i) :=
+  Measurable.of_eval fun a => Measurable.of_eval fun i =>
     hσ.comp ((measurable_pi_apply i).comp (measurable_pi_apply a))
-
-/-- Deterministic kernel applying an activation to a batch. -/
-def batchActivationKernel (σ : ℝ → ℝ) (hσ : Measurable σ) :
-    Kernel (A → ι → ℝ) (A → ι → ℝ) :=
-  Kernel.deterministic (batchActivate σ) (measurable_batchActivate hσ)
-
-@[simp] theorem batchActivationKernel_apply (σ : ℝ → ℝ) (hσ : Measurable σ)
-    (z : A → ι → ℝ) : batchActivationKernel σ hσ z = Measure.dirac (batchActivate σ z) := by
-  exact Kernel.deterministic_apply _ _
 
 /-- Covariance across samples for one initialized output neuron. -/
 def layerCovariance (p : InitHyperparams) (s : A → ι → ℝ) [Fintype ι] : Matrix A A ℝ :=
@@ -467,285 +289,80 @@ theorem layerCovariance_posSemidef [Fintype ι]
     (Matrix.PosSemidef.smul hG
       (show 0 ≤ (scaledWeightVariance p ι : ℝ) from (scaledWeightVariance p ι : ℝ≥0).val_nonneg))
 
-/-- Convert one neuron's raw sample vector to Mathlib's Euclidean representation. -/
-def batchToEuclidean (z : A → κ → ℝ) (j : κ) : EuclideanSpace ℝ A :=
-  (EuclideanSpace.equiv A ℝ).symm fun a => z a j
+/-- The quadratic form of the layer covariance is a sum of squares. -/
+private lemma dotProduct_layerCovariance_mulVec [Fintype ι] [Fintype A] (p : InitHyperparams)
+    (s : A → ι → ℝ) (t : A → ℝ) :
+    t ⬝ᵥ (layerCovariance p s).mulVec t =
+      p.biasVariance * (∑ a, t a) ^ 2 +
+        scaledWeightVariance p ι * ∑ i, (∑ a, t a * s a i) ^ 2 := by
+  simp only [dotProduct, Matrix.mulVec, layerCovariance, sq, add_mul, mul_add,
+    Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
+  congr 1
+  · exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
+  · rw [Finset.sum_comm' (t' := Finset.univ) (s' := fun _ => Finset.univ) (by simp)]
+    simp_rw [Finset.sum_comm (s := (Finset.univ : Finset ι))]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
+      Finset.sum_congr rfl fun i _ => by ring
 
-/-- The batched preactivation `b + ∑ i, w i * s a i` of one output neuron has covariance
-`layerCovariance p s` under the row law `(∏ᵢ gaussianReal 0 σw²) × gaussianReal 0 σb²`. -/
-private lemma cov_row_preactivation [Fintype ι] (p : InitHyperparams) (s : A → ι → ℝ) (a a' : A) :
-    cov[fun q : (ι → ℝ) × ℝ => q.2 + ∑ i, q.1 i * s a i,
-        fun q : (ι → ℝ) × ℝ => q.2 + ∑ j, q.1 j * s a' j;
-        (Measure.pi (fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))).prod
-          (gaussianReal 0 p.biasVariance)] =
-      (layerCovariance p s a a' : ℝ) := by
-  classical
-  let ρW : Measure (ι → ℝ) := Measure.pi (fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))
-  let νB : Measure ℝ := gaussianReal 0 p.biasVariance
-  let ρ : Measure ((ι → ℝ) × ℝ) := ρW.prod νB
-  let α : Type (max uX 0) := ι ⊕ PUnit
-  let C (a : A) : α → ((ι → ℝ) × ℝ) → ℝ := fun c q =>
-    match c with | Sum.inl i => s a i * q.1 i | Sum.inr _ => q.2
-  have hmapW (i : ι) : ρW.map (fun w : ι → ℝ => w i) =
-      gaussianReal 0 (scaledWeightVariance p ι) := by
-    simpa [ρW] using
-      (Measure.pi_map_eval (μ := fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι)) i)
-  have hmapWi (i : ι) : ρ.map (fun q : (ι → ℝ) × ℝ => q.1 i) =
-      gaussianReal 0 (scaledWeightVariance p ι) := by
-    rw [show (fun q : (ι → ℝ) × ℝ => q.1 i) = (fun w : ι → ℝ => w i) ∘ Prod.fst from rfl]
-    rw [← Measure.map_map (measurable_pi_apply i) measurable_fst, Measure.map_fst_prod]
-    simp only [measure_univ, one_smul]
-    exact hmapW i
-  have hmapB : ρ.map (fun q : (ι → ℝ) × ℝ => q.2) = gaussianReal 0 p.biasVariance := by
-    rw [Measure.map_snd_prod]
-    simp only [measure_univ, one_smul]
+/-- The characteristic function of the parameters `(w, b)` of one output neuron, with
+independent centred Gaussian weights and bias. -/
+private lemma integral_exp_row_params [Fintype ι] (v c : ℝ≥0) (u : ι → ℝ) (x : ℝ) :
+    ∫ q : (ι → ℝ) × ℝ, Complex.exp (((q.2 * x + ∑ i, q.1 i * u i : ℝ) : ℂ) * Complex.I)
+        ∂((Measure.pi fun _ : ι => gaussianReal 0 v).prod (gaussianReal 0 c)) =
+      Complex.exp (((-(c * x ^ 2 + v * ∑ i, u i ^ 2) / 2 : ℝ) : ℂ)) := by
+  have hchar (w : ℝ≥0) (y : ℝ) : ∫ x : ℝ, Complex.exp (((x * y : ℝ) : ℂ) * Complex.I)
+      ∂gaussianReal 0 w = Complex.exp ((-(w * y ^ 2) / 2 : ℝ) : ℂ) := by
+    have h := charFun_gaussianReal (μ := 0) (v := w) y
+    rw [charFun_apply_real] at h
+    push_cast
+    simpa [mul_comm, neg_div] using h
+  have hsplit (q : (ι → ℝ) × ℝ) :
+      Complex.exp (((q.2 * x + ∑ i, q.1 i * u i : ℝ) : ℂ) * Complex.I) =
+        (∏ i, Complex.exp (((q.1 i * u i : ℝ) : ℂ) * Complex.I)) *
+          Complex.exp (((q.2 * x : ℝ) : ℂ) * Complex.I) := by
+    rw [← Complex.exp_sum, ← Complex.exp_add, ← Finset.sum_mul, ← add_mul, add_comm]
+    push_cast
     rfl
-  have hmemW (i : ι) : MemLp (fun q : (ι → ℝ) × ℝ => q.1 i) 2 ρ := by
-    exact memLp_two_of_map_eq_gaussianReal ρ _
-      (((measurable_pi_apply i).comp measurable_fst).aemeasurable) _ (hmapWi i)
-  have hmemB : MemLp (fun q : (ι → ℝ) × ℝ => q.2) 2 ρ := by
-    exact memLp_two_of_map_eq_gaussianReal ρ _ measurable_snd.aemeasurable _ hmapB
-  have hmemW_ρW (i : ι) : MemLp (fun w : ι → ℝ => w i) 2 ρW := by
-    exact memLp_two_of_map_eq_gaussianReal ρW _ (measurable_pi_apply i).aemeasurable _ (hmapW i)
-  have hmemC (a : A) (c : α) : MemLp (C a c) 2 ρ := by
-    cases c with
-    | inl i => simpa [C, mul_comm] using (hmemW i).const_mul (s a i)
-    | inr _ => simpa [C] using hmemB
-  have hXsum (a : A) :
-      (fun q : (ι → ℝ) × ℝ => q.2 + ∑ i, q.1 i * s a i) = ∑ c : α, C a c := by
-    funext q
-    simp [C, α, Fintype.sum_sum_type, mul_comm, add_comm]
-  have hcovBB : cov[fun q : (ι → ℝ) × ℝ => q.2, fun q : (ι → ℝ) × ℝ => q.2; ρ] =
-      (p.biasVariance : ℝ) := by
-    rw [covariance_self (by simpa using measurable_snd.aemeasurable)]
-    rw [← variance_id_map (by simpa using measurable_snd.aemeasurable)]
-    rw [hmapB]
-    exact variance_id_gaussianReal
-  have hcovWB (i : ι) : cov[fun q : (ι → ℝ) × ℝ => q.1 i, fun q : (ι → ℝ) × ℝ => q.2; ρ] = 0 := by
-    exact covariance_fst_snd_prod (hmemW_ρW i) (memLp_id_gaussianReal 2)
-  have hcovBW (i : ι) : cov[fun q : (ι → ℝ) × ℝ => q.2, fun q : (ι → ℝ) × ℝ => q.1 i; ρ] = 0 := by
-    rw [covariance_comm, hcovWB i]
-  have hfamW : iIndepFun (fun i : ι => fun q : (ι → ℝ) × ℝ => q.1 i) ρ := by
-    rw [iIndepFun_iff_map_fun_eq_pi_map (μ := ρ)
-      (f := fun (i : ι) (q : (ι → ℝ) × ℝ) => q.1 i)
-      (hf := fun i => ((measurable_pi_apply i).comp measurable_fst).aemeasurable)]
-    rw [show (fun q : (ι → ℝ) × ℝ => fun i : ι => q.1 i) =
-        (fun w : ι → ℝ => fun i : ι => w i) ∘ Prod.fst from rfl]
-    rw [← Measure.map_map (Measurable.of_eval fun i => measurable_pi_apply i) measurable_fst]
-    rw [Measure.map_fst_prod]
-    simp [ρ, ρW, hmapWi]
-  have hcovWW (i j : ι) : cov[fun q : (ι → ℝ) × ℝ => q.1 i, fun q : (ι → ℝ) × ℝ => q.1 j; ρ] =
-      if i = j then (scaledWeightVariance p ι : ℝ) else 0 := by
-    by_cases hij : i = j
-    · subst j
-      rw [covariance_self (by simpa using (hmemW i).aemeasurable)]
-      rw [← variance_id_map (by simpa using (hmemW i).aemeasurable)]
-      rw [hmapWi i]
-      simp
-    · simpa [hij] using IndepFun.covariance_eq_zero (hfamW.indepFun hij) (hmemW i) (hmemW j)
-  have hcovC (c d : α) : cov[C a c, C a' d; ρ] =
-      match c, d with
-      | Sum.inl i, Sum.inl j =>
-          s a i * s a' j * (if i = j then (scaledWeightVariance p ι : ℝ) else 0)
-      | Sum.inl i, Sum.inr _ => 0
-      | Sum.inr _, Sum.inl j => 0
-      | Sum.inr _, Sum.inr _ => (p.biasVariance : ℝ) := by
-    cases c with
-    | inl i =>
-        cases d with
-        | inl j =>
-            change cov[fun q : (ι → ℝ) × ℝ => s a i * q.1 i,
-                fun q : (ι → ℝ) × ℝ => s a' j * q.1 j; ρ] =
-              s a i * s a' j * (if i = j then (scaledWeightVariance p ι : ℝ) else 0)
-            rw [covariance_const_mul_left, covariance_const_mul_right, hcovWW]
-            simp [mul_assoc]
-        | inr _ =>
-            change cov[fun q : (ι → ℝ) × ℝ => s a i * q.1 i,
-                fun q : (ι → ℝ) × ℝ => q.2; ρ] = 0
-            rw [covariance_const_mul_left, hcovWB i]
-            simp
-    | inr _ =>
-        cases d with
-        | inl j =>
-            change cov[fun q : (ι → ℝ) × ℝ => q.2,
-                fun q : (ι → ℝ) × ℝ => s a' j * q.1 j; ρ] = 0
-            rw [covariance_const_mul_right, hcovBW j]
-            simp
-        | inr _ =>
-            change cov[fun q : (ι → ℝ) × ℝ => q.2, fun q : (ι → ℝ) × ℝ => q.2; ρ] =
-              (p.biasVariance : ℝ)
-            exact hcovBB
-  calc
-    cov[fun q : (ι → ℝ) × ℝ => q.2 + ∑ i, q.1 i * s a i,
-        fun q : (ι → ℝ) × ℝ => q.2 + ∑ j, q.1 j * s a' j; ρ]
-        = cov[∑ c : α, C a c, ∑ c : α, C a' c; ρ] := by
-          rw [hXsum a, hXsum a']
-    _ = ∑ c : α, ∑ d : α, cov[C a c, C a' d; ρ] := by
-          simpa [Finset.sum_fn] using
-            covariance_fun_sum_fun_sum (X := C a) (Y := C a') (hX := hmemC a) (hY := hmemC a')
-    _ = (p.biasVariance : ℝ) + (scaledWeightVariance p ι : ℝ) * ∑ i, s a i * s a' i := by
-          simp_rw [hcovC]
-          change (∑ c : ι ⊕ PUnit, ∑ d : ι ⊕ PUnit,
-            match c, d with
-            | Sum.inl i, Sum.inl j =>
-                s a i * s a' j * (if i = j then (scaledWeightVariance p ι : ℝ) else 0)
-            | Sum.inl i, Sum.inr _ => 0
-            | Sum.inr _, Sum.inl j => 0
-            | Sum.inr _, Sum.inr _ => (p.biasVariance : ℝ)) =
-            (p.biasVariance : ℝ) + (scaledWeightVariance p ι : ℝ) * ∑ i, s a i * s a' i
-          simp_rw [Fintype.sum_sum_type]
-          simp [Finset.mul_sum, mul_assoc, mul_comm, add_comm]
-    _ = (layerCovariance p s a a' : ℝ) := by
-          simp [layerCovariance]
+  simp_rw [hsplit]
+  rw [integral_prod_mul (fun w : ι → ℝ => ∏ i, Complex.exp (((w i * u i : ℝ) : ℂ) * Complex.I))
+      (fun b : ℝ => Complex.exp (((b * x : ℝ) : ℂ) * Complex.I)),
+    integral_fintype_prod_eq_prod (fun i (y : ℝ) =>
+      Complex.exp (((y * u i : ℝ) : ℂ) * Complex.I))]
+  simp_rw [hchar]
+  rw [← Complex.exp_sum, ← Complex.exp_add]
+  congr 1
+  norm_cast
+  rw [Finset.mul_sum, ← Finset.sum_div, Finset.sum_neg_distrib]
+  ring
 
 /-- One initialized output neuron's batched preactivation has the multivariate Gaussian law with
-covariance `layerCovariance p s`. -/
+covariance `layerCovariance p s`: the two characteristic functions agree. -/
 private theorem map_row_preactivation [Fintype ι] [Fintype A] [DecidableEq A]
     (p : InitHyperparams) (s : A → ι → ℝ) :
     ((Measure.pi (fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))).prod
         (gaussianReal 0 p.biasVariance)).map
-      (fun q : (ι → ℝ) × ℝ => (EuclideanSpace.equiv A ℝ).symm (fun a => q.2 + ∑ i, q.1 i * s a i)) =
+      (fun q : (ι → ℝ) × ℝ => WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i) =
       multivariateGaussian 0 (layerCovariance p s) := by
-  classical
-  let ρW : Measure (ι → ℝ) := Measure.pi (fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))
-  let νB : Measure ℝ := gaussianReal 0 p.biasVariance
-  let ρ : Measure ((ι → ℝ) × ℝ) := ρW.prod νB
-  let Sₗ : (ι → ℝ) × ℝ →ₗ[ℝ] (A → ℝ) :=
-    { toFun := fun q a => q.2 + ∑ i, q.1 i * s a i
-      map_add' := by
-        intro q q'
-        funext a
-        simp [Finset.sum_add_distrib, add_mul, add_assoc, add_left_comm]
-      map_smul' := by
-        intro c q
-        funext a
-        calc
-          (c • q).2 + ∑ x, (c • q).1 x * s a x
-              = c * q.2 + ∑ x, (c * q.1 x) * s a x := by
-                simp [Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]
-          _ = c * q.2 + c * (∑ x, q.1 x * s a x) := by
-                rw [Finset.mul_sum]
-                congr 1
-                exact Finset.sum_congr rfl (by intro i hi; rw [mul_assoc])
-          _ = c * (q.2 + ∑ x, q.1 x * s a x) := by
-                ring
-          _ = (c • (fun q a => q.2 + ∑ x, q.1 x * s a x)) q a := by
-                simp [Pi.smul_apply, smul_eq_mul] }
-  let T : (ι → ℝ) × ℝ →L[ℝ] EuclideanSpace ℝ A :=
-    (EuclideanSpace.equiv A ℝ).symm.toContinuousLinearMap.comp Sₗ.toContinuousLinearMap
-  have hT : (fun q : (ι → ℝ) × ℝ =>
-        (EuclideanSpace.equiv A ℝ).symm (fun a => q.2 + ∑ i, q.1 i * s a i)) = T := by
-    funext q
-    rfl
-  have hmapW (i : ι) : ρW.map (fun w : ι → ℝ => w i) =
-      gaussianReal 0 (scaledWeightVariance p ι) := by
-    simpa [ρW] using
-      (Measure.pi_map_eval (μ := fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι)) i)
-  have hmapWi (i : ι) : ρ.map (fun q : (ι → ℝ) × ℝ => q.1 i) =
-      gaussianReal 0 (scaledWeightVariance p ι) := by
-    rw [show (fun q : (ι → ℝ) × ℝ => q.1 i) = (fun w : ι → ℝ => w i) ∘ Prod.fst from rfl]
-    rw [← Measure.map_map (measurable_pi_apply i) measurable_fst, Measure.map_fst_prod]
-    simp only [measure_univ, one_smul]
-    exact hmapW i
-  have hmapB : ρ.map (fun q : (ι → ℝ) × ℝ => q.2) = gaussianReal 0 p.biasVariance := by
-    rw [Measure.map_snd_prod]
-    simp only [measure_univ, one_smul]
-    rfl
-  have hmemW (i : ι) : MemLp (fun q : (ι → ℝ) × ℝ => q.1 i) 2 ρ := by
-    exact memLp_two_of_map_eq_gaussianReal ρ _
-      (((measurable_pi_apply i).comp measurable_fst).aemeasurable) _ (hmapWi i)
-  have hmemB : MemLp (fun q : (ι → ℝ) × ℝ => q.2) 2 ρ := by
-    exact memLp_two_of_map_eq_gaussianReal ρ _ measurable_snd.aemeasurable _ hmapB
-  have hmemW_ρW (i : ι) : MemLp (fun w : ι → ℝ => w i) 2 ρW := by
-    exact memLp_two_of_map_eq_gaussianReal ρW _ (measurable_pi_apply i).aemeasurable _ (hmapW i)
-  have hIsG_ρW : IsGaussian ρW := by
-    let μ : ι → Measure ℝ := fun _ => gaussianReal 0 (scaledWeightVariance p ι)
-    have hX1 : ∀ i : ι, HasGaussianLaw (fun w : ι → ℝ => w i) (Measure.pi μ) := by
-      intro i
-      exact ⟨(measurable_pi_apply i).aemeasurable, by
-        rw [Measure.pi_map_eval]
-        simp only [measure_univ, Finset.prod_const_one, one_smul]
-        infer_instance⟩
-    have hX2 : iIndepFun (fun i : ι => fun w : ι → ℝ => w i) (Measure.pi μ) :=
-      iIndepFun_pi (mX := fun i : ι => measurable_id.aemeasurable)
-    have h := (iIndepFun.hasGaussianLaw hX1 hX2).isGaussian_map
-    simpa [ρW, μ] using h
-  have hIsG_ρ : IsGaussian ρ := inferInstance
-  have hIsG_map : IsGaussian (ρ.map T) := inferInstance
-  let : IsGaussian ρW := hIsG_ρW
-  let : IsGaussian ρ := hIsG_ρ
-  have hInt : Integrable (id : ((ι → ℝ) × ℝ) → (ι → ℝ) × ℝ) ρ :=
-    IsGaussian.integrable_id
-  have h_int_rhoW : (∫ w : ι → ℝ, w ∂ρW) = 0 := by
-    funext i
-    calc
-      (∫ w : ι → ℝ, w ∂ρW) i = ∫ w : ι → ℝ, w i ∂ρW := by
-        exact eval_integral (fun i => (hmemW_ρW i).integrable (by norm_num)) i
-      _ = 0 := by
-        change ∫ x : ι → ℝ, id (x i) ∂ρW = 0
-        rw [← integral_map (by simpa using (measurable_pi_apply i).aemeasurable)
-          (by fun_prop : AEStronglyMeasurable id (ρW.map (fun w : ι → ℝ => w i)))]
-        rw [hmapW i]
-        exact integral_id_gaussianReal
-  have h_int_rho : (∫ q : (ι → ℝ) × ℝ, q ∂ρ) = 0 := by
-    refine Prod.ext ?_ ?_
-    · calc
-        (∫ q : (ι → ℝ) × ℝ, q ∂ρ).1 = ∫ q : (ι → ℝ) × ℝ, q.1 ∂ρ := fst_integral hInt
-        _ = ∫ w : ι → ℝ, w ∂ρW := by
-          change ∫ q : (ι → ℝ) × ℝ, id (Prod.fst q) ∂ρ = ∫ w : ι → ℝ, w ∂ρW
-          rw [← integral_map (by fun_prop : AEMeasurable Prod.fst ρ)
-            (by fun_prop : AEStronglyMeasurable id (ρ.map Prod.fst))]
-          rw [Measure.map_fst_prod]
-          simp [ρW]
-        _ = 0 := h_int_rhoW
-    · calc
-        (∫ q : (ι → ℝ) × ℝ, q ∂ρ).2 = ∫ q : (ι → ℝ) × ℝ, q.2 ∂ρ := snd_integral hInt
-        _ = ∫ b : ℝ, b ∂νB := by
-          change ∫ q : (ι → ℝ) × ℝ, id (Prod.snd q) ∂ρ = ∫ b : ℝ, b ∂νB
-          rw [← integral_map measurable_snd.aemeasurable
-            (by fun_prop : AEStronglyMeasurable id (ρ.map Prod.snd))]
-          rw [Measure.map_snd_prod]
-          simp [ρW]
-        _ = 0 := by
-          simp [νB]
-  have hm : (ρ.map T)[id] = (multivariateGaussian 0 (layerCovariance p s))[id] := by
-    have hRHS : (multivariateGaussian 0 (layerCovariance p s))[id] = 0 := by
-      simp
-    rw [hRHS]
-    calc
-      (ρ.map T)[id] = ∫ q : (ι → ℝ) × ℝ, T q ∂ρ := by
-        rw [integral_map T.measurable.aemeasurable
-          (by fun_prop : AEStronglyMeasurable id (ρ.map T))]
-        rfl
-      _ = T (∫ q : (ι → ℝ) × ℝ, q ∂ρ) := by
-        exact T.integral_comp_comm hInt
-      _ = 0 := by
-        rw [h_int_rho]
-        simp
-  have hmemX (a : A) : MemLp (fun q : (ι → ℝ) × ℝ => q.2 + ∑ i, q.1 i * s a i) 2 ρ := by
-    have hmem (i : ι) : MemLp (fun q : (ι → ℝ) × ℝ => q.1 i * s a i) 2 ρ := by
-      simpa [mul_comm] using (hmemW i).const_mul (s a i)
-    exact (by
-      have hb : MemLp (fun q : (ι → ℝ) × ℝ => q.2) 2 ρ := by simpa using hmemB
-      have hs : MemLp (fun q : (ι → ℝ) × ℝ => ∑ i, q.1 i * s a i) 2 ρ := by
-        refine memLp_finsetSum Finset.univ (p := 2) (μ := ρ) (f := fun i q => q.1 i * s a i) ?_
-        intro i hi
-        exact hmem i
-      exact hb.add hs)
-  have hv : covarianceBilin (ρ.map T) =
-      covarianceBilin (multivariateGaussian 0 (layerCovariance p s)) := by
-    ext x y
-    rw [covarianceBilin_multivariateGaussian (layerCovariance_posSemidef p s)]
-    change covarianceBilin (ρ.map (fun q : (ι → ℝ) × ℝ =>
-        WithLp.toLp 2 (fun a => q.2 + ∑ i, q.1 i * s a i))) x y =
-        dotProduct x (Matrix.mulVec (layerCovariance p s) y)
-    rw [covarianceBilin_apply_pi (μ := ρ) (X := fun a q => q.2 + ∑ i, q.1 i * s a i)
-      (hX := hmemX) x y]
-    dsimp [ρ, ρW, νB]
-    simp_rw [cov_row_preactivation p s]
-    simp [Matrix.mulVec, dotProduct, Finset.mul_sum, mul_left_comm, mul_comm]
-  rw [hT]
-  exact IsGaussian.ext (μ := ρ.map T) (ν := multivariateGaussian 0 (layerCovariance p s)) hm hv
+  have hmeas : Measurable fun q : (ι → ℝ) × ℝ =>
+      WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i := by fun_prop
+  refine Measure.ext_of_charFun (funext fun t => ?_)
+  have hinner (q : (ι → ℝ) × ℝ) :
+      inner ℝ (WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i) t =
+        q.2 * ∑ a, t a + ∑ i, q.1 i * ∑ a, t a * s a i := by
+    simp only [PiLp.inner_apply, RCLike.inner_apply,
+      conj_trivial, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+    rw [Finset.sum_comm (s := (Finset.univ : Finset ι))]
+    congr 1
+    · exact Finset.sum_congr rfl fun a _ => mul_comm _ _
+    · exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun i _ => by ring
+  rw [charFun_apply, integral_map hmeas.aemeasurable (by fun_prop),
+    charFun_multivariateGaussian (layerCovariance_posSemidef p s)]
+  simp_rw [hinner]
+  rw [integral_exp_row_params, dotProduct_layerCovariance_mulVec, inner_zero_right]
+  congr 1
+  push_cast
+  ring
 
 /-- Exact joint law of all batched preactivations in one initialized layer.
 
@@ -757,71 +374,38 @@ product of the per-neuron row laws; `map_row_preactivation` identifies each row 
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Distributions/Gaussian/Multivariate.html>. -/
 theorem map_evalBatch_layerGaussianInit [Fintype ι] [Fintype κ] [Fintype A] [DecidableEq A]
     (p : InitHyperparams) (s : A → ι → ℝ) :
-    Measure.map (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q s) j)
-        (layerGaussianInit p ι κ) =
+    (layerGaussianInit p ι κ).map (fun q j => WithLp.toLp 2 fun a => batchPreactivation q s a j) =
       Measure.pi (fun _ : κ => multivariateGaussian 0 (layerCovariance p s)) := by
-  let ρW : Measure (ι → ℝ) := Measure.pi (fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))
-  let νB : Measure ℝ := gaussianReal 0 p.biasVariance
-  let rowLaw : κ → Measure ((ι → ℝ) × ℝ) := fun _ => ρW.prod νB
+  let rowLaw : Measure ((ι → ℝ) × ℝ) :=
+    (Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι)).prod
+      (gaussianReal 0 p.biasVariance)
   let T : (ι → ℝ) × ℝ → EuclideanSpace ℝ A := fun q =>
-    (EuclideanSpace.equiv A ℝ).symm (fun a => q.2 + ∑ i, q.1 i * s a i)
+    WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i
   let e : (κ → ι → ℝ) × (κ → ℝ) ≃ᵐ (κ → (ι → ℝ) × ℝ) :=
     (MeasurableEquiv.arrowProdEquivProdArrow (ι → ℝ) ℝ κ).symm
-  have hT_meas : Measurable T := by
-    dsimp [T]
-    fun_prop
-  have he_apply (q : LayerParams ι κ) (j : κ) : e q j = (q.1 j, q.2 j) := by
-    dsimp [e]
-    change (Equiv.arrowProdEquivProdArrow κ (fun _ : κ => ι → ℝ) (fun _ : κ => ℝ)).symm q j =
-      (q.1 j, q.2 j)
-    rfl
-  have hF : (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q s) j) =
+  have hT : Measurable T := by fun_prop
+  have hmap_e : (layerGaussianInit p ι κ).map e = Measure.pi fun _ : κ => rowLaw :=
+    (measurePreserving_arrowProdEquivProdArrow (ι → ℝ) ℝ κ
+      (fun _ => Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))
+      (fun _ => gaussianReal 0 p.biasVariance)).symm.map_eq
+  have hrow : rowLaw.map T = multivariateGaussian 0 (layerCovariance p s) :=
+    map_row_preactivation p s
+  have hF : (fun (q : LayerParams ι κ) j => WithLp.toLp 2 fun a => batchPreactivation q s a j) =
       (fun r : κ → (ι → ℝ) × ℝ => fun j => T (r j)) ∘ e := by
     funext q j
-    change batchToEuclidean (batchPreactivation q s) j = T (e q j)
-    rw [he_apply]
-    simp [T, batchToEuclidean, batchPreactivation, DenseLayer.ofParams]
-  have hmap_e : (layerGaussianInit p ι κ).map e = Measure.pi rowLaw := by
-    have h := (measurePreserving_arrowProdEquivProdArrow (α := ι → ℝ) (β := ℝ) (γ := κ)
-      (μ := fun _ : κ => ρW) (ν := fun _ : κ => gaussianReal 0 p.biasVariance)).symm
-    simpa [e, rowLaw, ρW, νB, layerGaussianInit, gaussianWeightLaw, gaussianBiasLaw] using h.map_eq
-  have hpi : (Measure.pi rowLaw).map (fun r : κ → (ι → ℝ) × ℝ => fun j : κ => T (r j)) =
-      Measure.pi (fun j : κ => (rowLaw j).map T) := by
-    have h' := iIndepFun.map_fun_eq_pi_map (μ := Measure.pi rowLaw)
-      (f := fun (j : κ) (r : κ → (ι → ℝ) × ℝ) => T (r j))
-      (hf := fun j => (hT_meas.comp (measurable_pi_apply j)).aemeasurable)
-      (iIndepFun_pi (mX := fun j : κ => hT_meas.aemeasurable))
-    calc
-      (Measure.pi rowLaw).map (fun r : κ → (ι → ℝ) × ℝ => fun j : κ => T (r j))
-          = Measure.pi (fun j : κ => (Measure.pi rowLaw).map
-              (fun r : κ → (ι → ℝ) × ℝ => T (r j))) := h'
-      _ = Measure.pi (fun j : κ => (rowLaw j).map T) := by
-            congr
-            funext j
-            rw [show (fun r : κ → (ι → ℝ) × ℝ => T (r j)) =
-                T ∘ (fun r : κ → (ι → ℝ) × ℝ => r j) from rfl]
-            rw [← Measure.map_map hT_meas (measurable_pi_apply j)]
-            rw [(measurePreserving_eval rowLaw j).map_eq]
-  calc
-    Measure.map (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q s) j)
-        (layerGaussianInit p ι κ)
-        = Measure.map (fun r : κ → (ι → ℝ) × ℝ => fun j => T (r j))
-            ((layerGaussianInit p ι κ).map e) := by
-          rw [hF]
-          exact (Measure.map_map (Measurable.of_eval fun j =>
-            hT_meas.comp (measurable_pi_apply j)) e.measurable).symm
-    _ = Measure.pi (fun j : κ => (rowLaw j).map T) := by
-          rw [hmap_e]
-          exact hpi
-    _ = Measure.pi (fun _ : κ => multivariateGaussian 0 (layerCovariance p s)) := by
-          congr
-          funext j
-          exact map_row_preactivation p s
+    change (WithLp.toLp 2 fun a => batchPreactivation q s a j) = T (q.1 j, q.2 j)
+    simp [T, batchPreactivation, DenseLayer.ofParams]
+  have hTpi : Measurable fun (r : κ → (ι → ℝ) × ℝ) j => T (r j) :=
+    Measurable.of_eval fun j => hT.comp (measurable_pi_apply j)
+  have : IsProbabilityMeasure (rowLaw.map T) := by rw [hrow]; infer_instance
+  rw [hF, ← Measure.map_map hTpi e.measurable, hmap_e,
+    Measure.pi_map_pi fun _ => hT.aemeasurable, hrow]
 
-/-- Randomized dense-layer kernel under independent Gaussian initialization. -/
+/-- Randomized dense-layer kernel under independent Gaussian initialization: one draw of the
+parameters is used for the whole batch. -/
 def randomLayerKernel [Fintype ι] [Fintype κ] (p : InitHyperparams) :
     Kernel (A → ι → ℝ) (A → κ → ℝ) :=
-  randomMapKernel (layerGaussianInit p ι κ) batchPreactivation
+  (Kernel.id ×ₖ Kernel.const _ (layerGaussianInit p ι κ)).map fun q => batchPreactivation q.2 q.1
 
 /-- The conditional law of a deeper affine layer is the pushforward of a fresh independent
 parameter law, the rigorous measure-theoretic form of the source's product-of-Dirac display. -/
@@ -829,33 +413,10 @@ theorem randomLayerKernel_apply [Fintype ι] [Fintype κ] (p : InitHyperparams)
     (s : A → ι → ℝ) :
     randomLayerKernel p s =
       Measure.map (fun q : LayerParams ι κ => batchPreactivation q s)
-        (layerGaussianInit p ι κ) := by
-  exact randomMapKernel_apply _ _ measurable_batchPreactivation _
+        (layerGaussianInit p ι κ) :=
+  Kernel.map_id_prod_const_apply _ _ (measurable_batchPreactivation.comp measurable_swap) s
 
-/-- A shape-safe list of independently initialized layer laws. -/
-inductive MLPEnsemble (σ : ℝ → ℝ) : ℕ → ℕ → Type where
-  | output {m n : ℕ} : InitHyperparams → MLPEnsemble σ m n
-  | hidden {m n k : ℕ} : InitHyperparams → MLPEnsemble σ k n → MLPEnsemble σ m n
-
-namespace MLPEnsemble
-
-/-- The fixed parameterized shape underlying an ensemble architecture. -/
-def shape {σ : ℝ → ℝ} {m n : ℕ} : MLPEnsemble σ m n → MLPShape m n
-  | .output _ => .output
-  | .hidden _ N => .hidden N.shape
-
-/-- The layerwise initialization hyperparameters, viewed as data for `shape.gaussianInit`. -/
-def hyperparams {σ : ℝ → ℝ} {m n : ℕ} : (N : MLPEnsemble σ m n) → N.shape.Hyperparams
-  | .output p => p
-  | .hidden p N => (p, N.hyperparams)
-
-/-- Depth of an ensemble architecture. -/
-def depth {σ : ℝ → ℝ} {m n : ℕ} (N : MLPEnsemble σ m n) : ℕ :=
-  N.shape.depth
-
-/-- Input width followed by all layer widths of an ensemble architecture. -/
-def widths {σ : ℝ → ℝ} {m n : ℕ} (N : MLPEnsemble σ m n) : List ℕ :=
-  N.shape.widths
+namespace MLPShape
 
 /-- Kernel semantics of an independently initialized MLP on a shared finite batch.
 
@@ -864,93 +425,62 @@ random affine kernel, the deterministic coordinatewise activation kernel, and th
 constructed tail.  Kernel composition integrates over the fresh parameter law at each layer,
 which is exactly independent initialization.  See
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Kernel/Composition/Comp.html>. -/
-def outputKernel {σ : ℝ → ℝ} (hσ : Measurable σ) {m n : ℕ} (N : MLPEnsemble σ m n)
-    (A : Type uA) : Kernel (A → Fin m → ℝ) (A → Fin n → ℝ) :=
-  match N with
-  | .output p => randomLayerKernel p
-  | .hidden p N => N.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ ∘ₖ randomLayerKernel p
+def outputKernel {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA) {m n : ℕ} :
+    (S : MLPShape m n) → S.Hyperparams → Kernel (A → Fin m → ℝ) (A → Fin n → ℝ)
+  | .output, p => randomLayerKernel p
+  | .hidden tail, p =>
+      tail.outputKernel hσ A p.2 ∘ₖ Kernel.deterministic _ (measurable_comp_batch hσ) ∘ₖ
+        randomLayerKernel p.1
 
-@[simp] theorem outputKernel_output {σ : ℝ → ℝ} (hσ : Measurable σ) {m n : ℕ}
-    (p : InitHyperparams) (A : Type uA) :
-    (MLPEnsemble.output p : MLPEnsemble σ m n).outputKernel hσ A = randomLayerKernel p := rfl
+@[simp] theorem outputKernel_output {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA) {m n : ℕ}
+    (p : InitHyperparams) :
+    (MLPShape.output : MLPShape m n).outputKernel hσ A p = randomLayerKernel p := rfl
 
-@[simp] theorem outputKernel_hidden {σ : ℝ → ℝ} (hσ : Measurable σ) {m n k : ℕ}
-    (p : InitHyperparams) (N : MLPEnsemble σ k n) (A : Type uA) :
-    (@MLPEnsemble.hidden σ m n k p N).outputKernel hσ A =
-      N.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ ∘ₖ
+@[simp] theorem outputKernel_hidden {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA) {m n k : ℕ}
+    (p : InitHyperparams) (tail : MLPShape k n) (p' : tail.Hyperparams) :
+    (MLPShape.hidden (m := m) tail).outputKernel hσ A (p, p') =
+      tail.outputKernel hσ A p' ∘ₖ Kernel.deterministic _ (measurable_comp_batch hσ) ∘ₖ
         (randomLayerKernel (A := A) (ι := Fin m) (κ := Fin k) p) := rfl
 
 /-- Recursive integration of fresh layer parameters agrees with one global pushforward of the
 joint independent parameter law.
 
-Informal proof: induct on `N`. The output case is `randomLayerKernel_apply`. In the hidden case,
-expand kernel composition, use Tonelli/Fubini for the product probability measure, and apply the
-induction hypothesis. The evaluator recursion `MLPShape.eval_hidden` identifies the composed
+Informal proof: induct on the shape. The output case is `randomLayerKernel_apply`. In the hidden
+case, expand kernel composition, use Tonelli/Fubini for the product probability measure, and apply
+the induction hypothesis. The evaluator recursion `MLPShape.eval_hidden` identifies the composed
 integrand with full MLP evaluation. See Mathlib's kernel-composition API:
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Kernel/Composition/Comp.html>. -/
-theorem outputKernel_apply_eq_outputLaw {σ : ℝ → ℝ} (hσ : Measurable σ)
-    {m n : ℕ} (N : MLPEnsemble σ m n) (A : Type uA) (D : A → Fin m → ℝ) :
-    N.outputKernel hσ A D =
-      (N.shape.paramModel σ hσ).outputLaw D (N.shape.gaussianInit N.hyperparams) := by
-  induction N with
-  | output p =>
-      simp only [ParamModel.outputLaw, outputKernel_output, MLPShape.paramModel]
-      rw [randomLayerKernel_apply]
-      rfl
-  | hidden p N' ih =>
+theorem outputKernel_apply_eq_outputLaw {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA)
+    {m n : ℕ} (S : MLPShape m n) (p : S.Hyperparams) (D : A → Fin m → ℝ) :
+    S.outputKernel hσ A p D = (S.paramModel σ hσ).outputLaw D (S.gaussianInit p) := by
+  induction S with
+  | output => exact randomLayerKernel_apply p D
+  | hidden tail ih =>
       rename_i m n k
-      let μ : Measure (LayerParams (Fin m) (Fin k)) := layerGaussianInit p (Fin m) (Fin k)
-      let ν : Measure N'.shape.Params := N'.shape.gaussianInit N'.hyperparams
       let f : LayerParams (Fin m) (Fin k) → A → Fin k → ℝ := fun q => batchPreactivation q D
-      let act : (A → Fin k → ℝ) → A → Fin k → ℝ := batchActivate σ
-      have hf_meas : Measurable f := by
-        dsimp [f]
-        exact Measurable.of_eval fun a => DenseLayer.measurable_preactivation.comp
-          (measurable_id.prodMk measurable_const)
-      have hact_meas : Measurable act := measurable_batchActivate hσ
-      have hcomp : (N'.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ) =
-          fun z => N'.outputKernel hσ A (act z) := by
+      let act : (A → Fin k → ℝ) → A → Fin k → ℝ := fun z a i => σ (z a i)
+      have hf : Measurable f := measurable_batchPreactivation.comp measurable_prodMk_right
+      have hact : Measurable act := measurable_comp_batch hσ
+      let G : (LayerParams (Fin m) (Fin k) × tail.Params) → A → Fin n → ℝ :=
+        fun q a => tail.eval σ q.2 (act (f q.1) a)
+      have hG : Measurable G := Measurable.of_eval fun a =>
+        (tail.measurable_eval hσ).comp (measurable_snd.prodMk
+          (((measurable_pi_apply a).comp hact).comp (hf.comp measurable_fst)))
+      have hcomp : ⇑(tail.outputKernel hσ A p.2 ∘ₖ Kernel.deterministic act hact) =
+          fun z => tail.outputKernel hσ A p.2 (act z) := by
         funext z
-        rw [Kernel.comp_apply, batchActivationKernel_apply]
-        exact Measure.dirac_bind (N'.outputKernel hσ A).measurable (batchActivate σ z)
-      let G : (LayerParams (Fin m) (Fin k) × N'.shape.Params) → A → Fin n → ℝ :=
-        fun p a => N'.shape.eval σ p.2 (act (f p.1) a)
-      have hG_meas : Measurable G := by
-        dsimp [G]
-        refine Measurable.of_eval fun a => ?_
-        exact (N'.shape.measurable_eval hσ).comp
-          (measurable_snd.prodMk
-            (((measurable_pi_apply a).comp hact_meas).comp (hf_meas.comp measurable_fst)))
-      have hprod :
-          (μ.prod ν).map G =
-          μ.bind (fun q => ν.map (fun θ' => G (q, θ'))) := by
-        exact Measure.map_prod_eq_bind_map μ ν hG_meas
-      calc
-        (@MLPEnsemble.hidden σ m n k p N').outputKernel hσ A D
-            = (N'.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ ∘ₖ
-                randomLayerKernel (A := A) (ι := Fin m) (κ := Fin k) p) D := by
-          rw [outputKernel_hidden]
-        _ = (randomLayerKernel (A := A) (ι := Fin m) (κ := Fin k) p D).bind
-              (N'.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ) := by
-          rw [Kernel.comp_apply]
-        _ = (layerGaussianInit p (Fin m) (Fin k)).bind
-              (fun q => N'.outputKernel hσ A (act (f q))) := by
-          rw [randomLayerKernel_apply]
-          rw [hcomp]
-          exact Measure.bind_map hf_meas.aemeasurable
-            ((N'.outputKernel hσ A).measurable.comp hact_meas).aemeasurable
-        _ = (layerGaussianInit p (Fin m) (Fin k)).bind
-              (fun q => ν.map (fun θ' => fun a => N'.shape.eval σ θ' (act (f q) a))) := by
-          apply congrArg (Measure.bind (layerGaussianInit p (Fin m) (Fin k)))
-          funext q
-          rw [ih (act (f q))]
-          rfl
-        _ = ((layerGaussianInit p (Fin m) (Fin k)).prod
-              (N'.shape.gaussianInit N'.hyperparams)).map G := hprod.symm
-        _ = ((MLPShape.hidden N'.shape).paramModel σ hσ).outputLaw D
-              ((MLPShape.hidden N'.shape).gaussianInit (p, N'.hyperparams)) := rfl
+        rw [Kernel.comp_deterministic_eq_comap, Kernel.comap_apply]
+      rw [outputKernel, Kernel.comp_apply, randomLayerKernel_apply, hcomp]
+      refine (Measure.bind_map hf.aemeasurable
+        ((tail.outputKernel hσ A p.2).measurable.comp hact).aemeasurable).trans ?_
+      -- After the first layer is drawn, the induction hypothesis gives the law of the rest.
+      have hbind : (fun q => tail.outputKernel hσ A p.2 (act (f q))) = fun q =>
+          (tail.gaussianInit p.2).map fun θ' => G (q, θ') :=
+        funext fun q => ih p.2 (act (f q))
+      exact (congrArg (Measure.bind (layerGaussianInit p.1 (Fin m) (Fin k))) hbind).trans
+        (Measure.map_prod_eq_bind_map _ _ hG).symm
 
-end MLPEnsemble
+end MLPShape
 
 end NeuralNetwork
 

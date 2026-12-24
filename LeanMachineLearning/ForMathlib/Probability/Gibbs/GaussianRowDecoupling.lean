@@ -157,6 +157,24 @@ theorem integral_integral_pi_tilted_row_le {R : Type*} [Fintype R]
   simp only [h2, Pi.add_def] at h1
   exact h1.symm
 
+/-- The coefficient vectors of the fields `s ∑ i, g i x i` and `√q z`, in the common Gaussian vector
+`(g, z)`, and their covariances. -/
+private theorem exists_row_field_coefficients (s : ℝ) {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) :
+    ∃ (X : EuclideanSpace ℝ ι → ι ⊕ Unit → ℝ) (Y : ι ⊕ Unit → ℝ),
+      (∀ x w, X x ⬝ᵥ w = s * ∑ i, w (Sum.inl i) * x i) ∧
+      (∀ w, Y ⬝ᵥ w = Real.sqrt q * w (Sum.inr ())) ∧ (∀ x, X x ⬝ᵥ Y = 0) ∧ Y ⬝ᵥ Y = q ∧
+      (∀ x y, X x ⬝ᵥ X y = s ^ 2 * ⟪x, y⟫) ∧ q + Real.sqrt (ρ - q) ^ 2 = ρ ∧
+      (∀ k, Measurable fun x => X x k) ∧ ∀ k x, |X x k| ≤ |s| * (1 + ‖x‖) ^ 1 := by
+  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
+    exists_weighted_field_coefficients (fun _ : ι => s) (abs_nonneg s) (fun _ => le_rfl)
+      (Real.sqrt q)
+  refine ⟨X, Y, fun x w => ?_, hY, horth, by rw [hYY, Real.mul_self_sqrt hq], fun x y => ?_,
+    by rw [Real.sq_sqrt (sub_nonneg.2 hqρ), add_sub_cancel], hXm, by simpa only [pow_one] using hXb⟩
+  · rw [hX, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  · rw [hXX, ← Finset.mul_sum, PiLp.inner_apply]
+    simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+
 /-- **Adding a Gaussian row, for a general observable.** After the change of density
 `exp (u (s ∑ i, g i x i))`, averaged over the row `g`, the replica average of an observable `F`
 changes by at most a constant times the averages of `|F|` against the distances of the overlaps
@@ -186,25 +204,14 @@ theorem abs_integral_pi_tilted_row_sub_self_le {R : Type*} [Fintype R] [Decidabl
                 ∂(Measure.pi fun _ : Option (Option R) => volume.tilted E₀)) *
             ∫ x, Real.exp (((Fintype.card R + 2 : ℕ) * D) ^ 2 * (s ^ 2 * ‖x‖ ^ 2 + ρ) / 2)
               ∂(volume.tilted E₀) := by
-  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
-    exists_weighted_field_coefficients (fun _ : ι => s) (abs_nonneg s) (fun _ => le_rfl)
-      (Real.sqrt q)
-  have hYq : Y ⬝ᵥ Y = q := by rw [hYY, Real.mul_self_sqrt hq]
-  have hρ : q + Real.sqrt (ρ - q) ^ 2 = ρ := by
-    rw [Real.sq_sqrt (sub_nonneg.2 hqρ), add_sub_cancel]
-  have hdot (x y : EuclideanSpace ℝ ι) : X x ⬝ᵥ X y = s ^ 2 * ⟪x, y⟫ := by
-    rw [hXX, ← Finset.mul_sum, PiLp.inner_apply]
-    simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+  obtain ⟨X, Y, hXw, hY, horth, hYq, hdot, hρ, hXm, hXb⟩ :=
+    exists_row_field_coefficients (ι := ι) s hq hqρ
   have hsq (x : EuclideanSpace ℝ ι) : X x ⬝ᵥ X x = s ^ 2 * ‖x‖ ^ 2 := by
     rw [hdot, real_inner_self_eq_norm_sq]
   have hif (a b : Option (Option R)) : (q + if a = b then Real.sqrt (ρ - q) ^ 2 else 0) =
       if a = b then ρ else q := by split <;> simp only [hρ, add_zero]
-  have hXw (x : EuclideanSpace ℝ ι) (w : ι ⊕ Unit → ℝ) :
-      X x ⬝ᵥ w = s * ∑ i, w (Sum.inl i) * x i := by
-    rw [hX, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
   have h := abs_integral_pi_tilted_field_sub_self_le volume hκ hB₀ hE₀m hE₀_conf hE₀_low hXm
-    (L_X := |s|) (n_X := 1) (fun k x => by rw [pow_one]; exact hXb k x) horth (Real.sqrt (ρ - q))
+    (L_X := |s|) (n_X := 1) hXb horth (Real.sqrt (ρ - q))
     hu hu₂ hu0 hD hD₁ hD₂ hFm hFb (by simpa only [hYq, hρ, hsq] using hJ)
     (by simpa only [hYq, hif, hdot] using hi)
   simp only [hYq, hρ, hdot, real_inner_self_eq_norm_sq, hif] at h
@@ -277,29 +284,16 @@ theorem exists_abs_integral_pi_tilted_row_sub_le (R : Type*) [Fintype R]
     by positivity, ?_⟩
   intro ι _ κ B₀ c₀ hκ hB₀ E₀ hE₀m hconf hlow s q ρ hq hqρ u hu hu₂ hu0 hD hD₁ hD₂ ψ hψ hψ₂ hM₀ hM₁
     hM₂ hJ
-  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
-    exists_weighted_field_coefficients (fun _ : ι => s) (abs_nonneg s) (fun _ => le_rfl)
-      (Real.sqrt q)
-  have hYc : Y ⬝ᵥ Y + Real.sqrt (ρ - q) ^ 2 = ρ := by
-    rw [hYY, Real.mul_self_sqrt hq, Real.sq_sqrt (sub_nonneg.2 hqρ), add_sub_cancel]
-  have hYq : Y ⬝ᵥ Y = q := by rw [hYY, Real.mul_self_sqrt hq]
-  have hdot (x y : EuclideanSpace ℝ ι) : X x ⬝ᵥ X y = s ^ 2 * ⟪x, y⟫ := by
-    rw [hXX, ← Finset.mul_sum, PiLp.inner_apply]
-    simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+  obtain ⟨X, Y, hXw, hY, horth, hYq, hdot, hρ, hXm, hXb⟩ :=
+    exists_row_field_coefficients (ι := ι) s hq hqρ
   have hsq (x : EuclideanSpace ℝ ι) : X x ⬝ᵥ X x = s ^ 2 * ‖x‖ ^ 2 := by
     rw [hdot, real_inner_self_eq_norm_sq]
   obtain ⟨h₁, h₂⟩ := integrable_abs_overlap_sub_of_confining hκ hE₀m hconf s q ρ
   have h := abs_integral_pi_tilted_field_sub_le volume hκ hB₀ hE₀m hconf hlow hXm
-    (L_X := |s|) (n_X := 1) (fun k x => by rw [pow_one]; exact hXb k x) horth (Real.sqrt (ρ - q))
-    hu hu₂ hu0 hD hD₁ hD₂ hψ hψ₂ hM₀ hM₁ hM₂ (by simpa only [hYc, hsq] using hJ)
-    (by simpa only [hYc, hsq] using h₁) (by simpa only [hYq, hdot] using h₂)
-  have hρ : q + Real.sqrt (ρ - q) ^ 2 = ρ := by
-    rw [Real.sq_sqrt (sub_nonneg.2 hqρ), add_sub_cancel]
+    (L_X := |s|) (n_X := 1) hXb horth (Real.sqrt (ρ - q))
+    hu hu₂ hu0 hD hD₁ hD₂ hψ hψ₂ hM₀ hM₁ hM₂ (by simpa only [hYq, hρ, hsq] using hJ)
+    (by simpa only [hYq, hρ, hsq] using h₁) (by simpa only [hYq, hdot] using h₂)
   simp only [hYq, hρ, hsq, hdot] at h
-  have hXw (x : EuclideanSpace ℝ ι) (w : ι ⊕ Unit → ℝ) :
-      X x ⬝ᵥ w = s * ∑ i, w (Sum.inl i) * x i := by
-    rw [hX, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
   have hconf' (x : EuclideanSpace ℝ ι) : E₀ x ≤ 0 + B₀ * ‖x‖ - κ * ‖x‖ ^ 2 := by
     simpa only [zero_add] using hconf x
   have := isProbabilityMeasure_tilted_of_confining volume hκ hE₀m hconf'
@@ -335,24 +329,13 @@ theorem abs_integral_log_integral_exp_row_sub_le {κ B₀ c₀ : ℝ} (hκ : 0 <
           ∫ p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι, |s ^ 2 * ⟪p.1, p.2⟫ - q|
             ∂((volume.tilted E₀).prod (volume.tilted E₀))) *
         ∫ x, Real.exp ((2 * D) ^ 2 * (s ^ 2 * ‖x‖ ^ 2 + ρ) / 2) ∂(volume.tilted E₀)) := by
-  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
-    exists_weighted_field_coefficients (fun _ : ι => s) (abs_nonneg s) (fun _ => le_rfl)
-      (Real.sqrt q)
-  have hYq : Y ⬝ᵥ Y = q := by rw [hYY, Real.mul_self_sqrt hq]
-  have hρ : q + Real.sqrt (ρ - q) ^ 2 = ρ := by
-    rw [Real.sq_sqrt (sub_nonneg.2 hqρ), add_sub_cancel]
-  have hdot (x y : EuclideanSpace ℝ ι) : X x ⬝ᵥ X y = s ^ 2 * ⟪x, y⟫ := by
-    rw [hXX, ← Finset.mul_sum, PiLp.inner_apply]
-    simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+  obtain ⟨X, Y, hXw, hY, horth, hYq, hdot, hρ, hXm, hXb⟩ :=
+    exists_row_field_coefficients (ι := ι) s hq hqρ
   have hsq (x : EuclideanSpace ℝ ι) : X x ⬝ᵥ X x = s ^ 2 * ‖x‖ ^ 2 := by
     rw [hdot, real_inner_self_eq_norm_sq]
-  have hXw (x : EuclideanSpace ℝ ι) (w : ι ⊕ Unit → ℝ) :
-      X x ⬝ᵥ w = s * ∑ i, w (Sum.inl i) * x i := by
-    rw [hX, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
   have hum := hu.continuous.measurable
   have h := abs_integral_log_integral_exp_field_sub_le volume hκ hB₀ hE₀m hE₀_conf hE₀_low hXm
-    (L_X := |s|) (n_X := 1) (fun k x => by rw [pow_one]; exact hXb k x) horth (Real.sqrt (ρ - q))
+    (L_X := |s|) (n_X := 1) hXb horth (Real.sqrt (ρ - q))
     hu hu₂ hu0 hD hD₁ hD₂ (by simpa only [hYq, hρ, hsq] using hJ)
     (by simpa only [hYq, hdot] using (integrable_abs_overlap_sub_of_confining hκ hE₀m hE₀_conf
       s q ρ).2)

@@ -28,9 +28,8 @@ Most of the polynomial estimates hold in any linearly ordered commutative ring o
   by `n x (|a| + x)^(n-1)`.
 * `prod_abs_le_sum_pow`: the crude arithmetic-geometric inequality `∏ |a_j| ≤ ∑ |a_j|^n` for `n`
   numbers.
-* `rpow_mul_rpow_le_of_le`, `mul_sq_le_cube_third`, `add_pow_three_le`,
-  `mul_rpow_three_halves_le`: weighted AM-GM and the cubic Young-type inequalities with exponents
-  `3` and `3/2`; `abs_sub_pow_three_le`: `|x - δ|³ ≤ 4 (|x|³ + c³)` for `|δ| ≤ c`.
+* `rpow_mul_rpow_le_of_le`, `mul_sq_le_cube_third`, `add_pow_three_le`: weighted AM-GM and the cubic
+  Young-type inequalities; `Real.mul_rpow_half_le`: `(u v)^{p/2} ≤ (u^p + v^p)/2` for `u, v ≥ 0`.
 * `abs_pow_le_of_abs_sub_le`, `abs_pow_succ_sub_pow_succ_le_of_abs_sub_le`,
   `abs_pow_succ_mul_sub_pow_succ_mul_le`: powers of two numbers at distance at most `c`.
 * `abs_pow_succ_le_add_indicator`: `|x|^(n+1) ≤ t |x|^n + A^(n+1) 1{t ≤ |x|}` for `|x| ≤ A`.
@@ -212,12 +211,17 @@ theorem abs_add_pow_two_mul_le {k : ℕ} (a : 𝕜) {b : 𝕜} (hb : 0 ≤ b) :
   refine h.trans ?_
   nlinarith [mul_le_mul_of_nonneg_right (one_add_inv_four_mul_pow_le_two (𝕜 := 𝕜) k) hpow]
 
+/-- The pair `((a + b) / a, (a + b) / b)` is Hölder conjugate for `a, b > 0`. -/
+theorem Real.holderConjugate_add_div {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    ((a + b) / a).HolderConjugate ((a + b) / b) := by
+  rw [Real.holderConjugate_iff]
+  refine ⟨by rw [lt_div_iff₀ ha]; linarith, ?_⟩
+  field_simp
+
 /-- The pair `((m + 1) / m, m + 1)` is Hölder conjugate for `m > 0`. -/
 theorem Real.HolderConjugate.succ_div_self {m : ℝ} (hm : 0 < m) :
     ((m + 1) / m).HolderConjugate (m + 1) := by
-  rw [Real.holderConjugate_iff]
-  refine ⟨by rw [lt_div_iff₀ hm]; linarith, ?_⟩
-  field_simp
+  simpa using Real.holderConjugate_add_div hm one_pos
 
 /-- Linear-to-exponential domination: `A + B ≤ (A + 1) * exp B` for `A, B ≥ 0`. -/
 theorem Real.add_le_add_one_mul_exp {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) :
@@ -241,12 +245,6 @@ theorem add_pow_two_mul_le {k : ℕ} (x y : R) :
   have h_even : Even (2 * k) := ⟨k, by ring⟩
   rw [← Even.pow_abs h_even (x + y), ← Even.pow_abs h_even x, ← Even.pow_abs h_even y]
   exact abs_add_pow_le x y _
-
-/-- `(x - y)^(2k) ≤ 2^(2k-1) (x^(2k) + y^(2k))`, in any linearly ordered commutative ring. -/
-theorem sub_pow_two_mul_le {k : ℕ} (x y : R) :
-    (x - y) ^ (2 * k) ≤ 2 ^ (2 * k - 1) * (x ^ (2 * k) + y ^ (2 * k)) := by
-  have h := add_pow_two_mul_le (k := k) x (-y)
-  rwa [Even.neg_pow ⟨k, by ring⟩, ← sub_eq_add_neg] at h
 
 /-- `(x₁ + x₂ + x₃ + x₄)^(2k) ≤ 4^(2k-1) (x₁^(2k) + x₂^(2k) + x₃^(2k) + x₄^(2k))`, in any linearly
 ordered commutative ring. -/
@@ -332,21 +330,14 @@ theorem add_pow_three_le {x y : R} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     (x + y) ^ 3 ≤ 4 * (x ^ 3 + y ^ 3) := by
   nlinarith only [mul_nonneg (sq_nonneg (x - y)) (add_nonneg hx hy)]
 
-/-- `|x - δ|³ ≤ 4 (|x|³ + c³)` when `|δ| ≤ c`, in any linearly ordered commutative ring. -/
-theorem abs_sub_pow_three_le {x δ c : R} (hδ : |δ| ≤ c) :
-    |x - δ| ^ 3 ≤ 4 * (|x| ^ 3 + c ^ 3) := by
-  have hc : 0 ≤ c := (abs_nonneg _).trans hδ
-  calc |x - δ| ^ 3 ≤ (|x| + c) ^ 3 := by gcongr; exact (abs_sub _ _).trans (by gcongr)
-    _ ≤ 4 * (|x| ^ 3 + c ^ 3) := add_pow_three_le (abs_nonneg _) hc
-
-/-- `(u v)^{3/2} ≤ (u³ + v³)/2` for `u, v ≥ 0`. -/
-theorem mul_rpow_three_halves_le {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
-    (u * v) ^ (3 / 2 : ℝ) ≤ (u ^ 3 + v ^ 3) / 2 := by
-  have e : ∀ w : ℝ, 0 ≤ w → (w ^ (3 / 2 : ℝ)) ^ 2 = w ^ 3 := fun w hw => by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hw]
+/-- `(u v)^{p/2} ≤ (u^p + v^p)/2` for `u, v ≥ 0` and every real exponent `p`. -/
+theorem Real.mul_rpow_half_le {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) (p : ℝ) :
+    (u * v) ^ (p / 2) ≤ (u ^ p + v ^ p) / 2 := by
+  have e {w : ℝ} (hw : 0 ≤ w) : (w ^ (p / 2)) ^ 2 = w ^ p := by
+    rw [← Real.rpow_mul_natCast hw]
     norm_num
   rw [Real.mul_rpow hu hv]
-  nlinarith only [sq_nonneg (u ^ (3 / 2 : ℝ) - v ^ (3 / 2 : ℝ)), e u hu, e v hv]
+  linarith [two_mul_le_add_sq (u ^ (p / 2)) (v ^ (p / 2)), e hu, e hv]
 
 /-- `|x|^{(3 : ℝ)} = |x|^3`. -/
 theorem abs_rpow_three (x : ℝ) : |x| ^ (3 : ℝ) = |x| ^ 3 := Real.rpow_natCast |x| 3

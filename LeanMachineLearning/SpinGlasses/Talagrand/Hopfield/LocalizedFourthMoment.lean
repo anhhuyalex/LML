@@ -46,27 +46,6 @@ variable {ι E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [Finite X] [MeasurableSpace X] [MeasurableSingletonClass X] {ν : Measure X}
   [IsProbabilityMeasure ν] {r : X → E} {B : Set E} {β a h κ R : ℝ}
 
-/-- `sinh y ^ 4 ≤ cosh (4 y)`. -/
-private theorem sinh_pow_four_le (y : ℝ) : Real.sinh y ^ 4 ≤ Real.cosh (4 * y) := by
-  have h1 : Real.sinh y ^ 2 ≤ Real.cosh (2 * y) := by
-    rw [Real.cosh_two_mul]; linarith [sq_nonneg (Real.cosh y)]
-  have h2 : Real.cosh (2 * y) ^ 2 ≤ Real.cosh (4 * y) := by
-    rw [show 4 * y = 2 * (2 * y) by ring, Real.cosh_two_mul (2 * y)]
-    linarith [sq_nonneg (Real.sinh (2 * y))]
-  calc Real.sinh y ^ 4 = (Real.sinh y ^ 2) ^ 2 := by ring
-    _ ≤ Real.cosh (2 * y) ^ 2 := pow_le_pow_left₀ (sq_nonneg _) h1 2
-    _ ≤ _ := h2
-
-/-- `q ^ 4 ≤ 48 cosh q`. -/
-private theorem pow_four_le_cosh (q : ℝ) : q ^ 4 ≤ 48 * Real.cosh q := by
-  have h := Real.pow_div_factorial_le_exp |q| (abs_nonneg q) 4
-  have h2 : Real.exp |q| ≤ 2 * Real.cosh q := by
-    rw [← Real.cosh_abs q, Real.cosh_eq]
-    linarith [Real.exp_pos (-|q|)]
-  rw [(by decide : Even 4).pow_abs, div_le_iff₀ (by positivity)] at h
-  norm_num [Nat.factorial] at h
-  linarith
-
 /-- **The gradient of the weight of a random row in a fixed direction, fourth moments.** For
 `‖z‖ ≤ R` the fourth moment of `⟪β sinh (β ⟪r, z⟫ + h) r, v⟫` is bounded by a constant that does not
 depend on the dimension. -/
@@ -75,56 +54,12 @@ theorem integral_inner_sinh_smul_pow_four_le
     (hz : ‖z‖ ≤ R) (v : E) :
     ∫ e, ⟪(β * Real.sinh (β * ⟪r e, z⟫ + h)) • r e, v⟫ ^ 4 ∂ν ≤
       24 * β ^ 2 * rowMomentBound β h R * ‖v‖ ^ 4 := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
-  set p := 4 * |β| * R + 1 with hp
-  set w := ‖v‖⁻¹ • v with hw
-  have hw1 : ‖w‖ = 1 := by simp [hw, norm_smul, hv0.ne']
-  have hbd : ∀ τ : ℝ, |τ| = 1 → ∫ e, Real.cosh (⟪r e, (4 * β) • z + τ • w⟫ + 4 * h) ∂ν ≤
-      Real.exp (4 * |h|) * Real.exp (p + p ^ 2 / 2) := fun τ hτ => by
-    have hn : ‖(4 * β) • z + τ • w‖ ≤ p := (norm_add_le _ _).trans (by
-      rw [norm_smul, norm_smul, hw1, Real.norm_eq_abs, Real.norm_eq_abs, hτ, abs_mul,
-        abs_of_pos (by norm_num : (0 : ℝ) < 4), hp]
-      have := mul_le_mul_of_nonneg_left hz (by positivity : 0 ≤ 4 * |β|)
-      linarith)
-    refine (integral_cosh_inner_add_le hr _ _).trans ?_
-    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
-    gcongr
-  have hpt : ∀ e, ⟪(β * Real.sinh (β * ⟪r e, z⟫ + h)) • r e, v⟫ ^ 4 ≤ 24 * β ^ 4 * ‖v‖ ^ 4 *
-      (Real.cosh (⟪r e, (4 * β) • z + (1 : ℝ) • w⟫ + 4 * h) +
-        Real.cosh (⟪r e, (4 * β) • z + (-1 : ℝ) • w⟫ + 4 * h)) := fun e => by
-    set y := β * ⟪r e, z⟫ + h with hy
-    set q := ⟪r e, w⟫ with hq
-    have e0 : ⟪r e, v⟫ = ‖v‖ * q := by
-      rw [hq, hw, inner_smul_right, mul_inv_cancel_left₀ hv0.ne']
-    have e1 : ⟪r e, (4 * β) • z + (1 : ℝ) • w⟫ + 4 * h = 4 * y + q := by
-      rw [inner_add_right, inner_smul_right, inner_smul_right]; ring
-    have e2 : ⟪r e, (4 * β) • z + (-1 : ℝ) • w⟫ + 4 * h = 4 * y - q := by
-      rw [inner_add_right, inner_smul_right, inner_smul_right]; ring
-    rw [e1, e2, Real.cosh_add, Real.cosh_sub, inner_smul_left, e0]
-    have hmul := mul_le_mul (sinh_pow_four_le y) (pow_four_le_cosh q) (by positivity)
-      (Real.cosh_pos _).le
-    calc _ = β ^ 4 * ‖v‖ ^ 4 * (Real.sinh y ^ 4 * q ^ 4) := by simp; ring
-      _ ≤ β ^ 4 * ‖v‖ ^ 4 * (Real.cosh (4 * y) * (48 * Real.cosh q)) :=
-        mul_le_mul_of_nonneg_left hmul (by positivity)
-      _ = _ := by ring
-  calc _ ≤ ∫ e, 24 * β ^ 4 * ‖v‖ ^ 4 *
-        (Real.cosh (⟪r e, (4 * β) • z + (1 : ℝ) • w⟫ + 4 * h) +
-          Real.cosh (⟪r e, (4 * β) • z + (-1 : ℝ) • w⟫ + 4 * h)) ∂ν :=
-        integral_mono .of_finite .of_finite hpt
-    _ ≤ 24 * β ^ 4 * ‖v‖ ^ 4 * (Real.exp (4 * |h|) * Real.exp (p + p ^ 2 / 2) +
-          Real.exp (4 * |h|) * Real.exp (p + p ^ 2 / 2)) := by
-        rw [integral_const_mul, integral_add .of_finite .of_finite]
-        gcongr
-        · exact hbd 1 (by simp)
-        · exact hbd (-1) (by simp)
-    _ = 24 * β ^ 2 * (2 * β ^ 2 * Real.exp (4 * |h|) * Real.exp (p + p ^ 2 / 2)) * ‖v‖ ^ 4 := by
-        ring
-    _ ≤ 24 * β ^ 2 * rowMomentBound β h R * ‖v‖ ^ 4 := by
-        rw [rowMomentBound_def, ← hp]
-        gcongr
-        linarith
+  refine (integral_inner_sinh_smul_pow_le (by decide : Even 4) four_ne_zero hr hz v).trans ?_
+  rw [rowMomentBound_def, Nat.cast_ofNat, (by decide : Nat.factorial 4 = 24), Nat.cast_ofNat]
+  have h1 := mul_nonneg (sq_nonneg β) (add_nonneg (sq_nonneg β) zero_le_two)
+  have h2 : 24 * β ^ 4 ≤ 24 * β ^ 2 * (2 * (β ^ 2 + 1)) := by linarith
+  linarith [mul_le_mul_of_nonneg_right h2 (by positivity : 0 ≤ Real.exp (4 * |h|) *
+    Real.exp (4 * |β| * R + 1 + (4 * |β| * R + 1) ^ 2 / 2) * ‖v‖ ^ 4)]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 

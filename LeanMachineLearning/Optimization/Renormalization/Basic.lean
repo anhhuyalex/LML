@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Integral.OddSymmetric
 public import Mathlib.Probability.Moments.Basic
 
 /-!
-# Joint moments and centering
+# Joint moments
 
 This file defines finite joint moments independently of cumulants and Gaussianity.  Indexing by an
 arbitrary finite type keeps repeated observables distinct and makes reindexing explicit.
@@ -55,10 +55,6 @@ theorem jointMoment_def [Fintype ι] (μ : Measure Ω) (X : ι → Ω → ℝ) :
 multilinearity and independence arguments. -/
 def HasFiniteJointMoments (μ : Measure Ω) (X : ι → Ω → ℝ) : Prop :=
   ∀ B : Finset ι, Integrable (fun ω ↦ ∏ i ∈ B, X i ω) μ
-
-/-- The centered version of a real-valued observable. -/
-def center (μ : Measure Ω) (X : Ω → ℝ) : Ω → ℝ :=
-  fun ω ↦ X ω - ∫ x, X x ∂μ
 
 /-- The empty joint moment is one under a probability measure; the index type is any empty finite
 type.
@@ -125,17 +121,6 @@ theorem jointMoment_eq_zero_of_odd [Fintype ι] {E : Type*} [MeasurableSpace E] 
     (hX : ∀ i, Function.Odd (X i)) (hι : Odd (Fintype.card ι)) :
     jointMoment ν X = 0 :=
   blockMoment_eq_zero_of_odd ν hX (by simpa using hι)
-
-/-- An integrable observable has centered expectation zero.
-
-Informal proof: split the integral of the difference, integrate the constant using the probability
-mass one, and cancel the two copies of the expectation. -/
-theorem integral_center [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : Integrable X μ) :
-    ∫ ω, center μ X ω ∂μ = 0 := by
-  dsimp [center]
-  have h_const : Integrable (fun _ : Ω ↦ ∫ x, X x ∂μ) μ := integrable_const _
-  rw [integral_sub hX h_const]
-  simp [integral_const]
 
 end Renormalization
 

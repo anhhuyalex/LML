@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDistributionalEquation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+public import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
 # The cavity recursion on laws for Ising models on random trees
@@ -20,6 +21,8 @@ their law (Krzakala–Zdeborová, Section 4.3.2, "population dynamics"). A node 
 
 ## Main results
 
+* `Real.tendsto_iterate_tanh_mul_artanh`: the recursion at zero field contracts to `0` below the
+  critical coupling;
 * `MeasureTheory.existsUnique_isFixedPt_cavityBias`: if `E[d |tanh J|] < 1` (the high temperature
   or low connectivity regime) there is exactly one law of the bias which reproduces itself;
 * `MeasureTheory.existsUnique_isFixedPt_cavityMagnetization`: for a fixed coupling, the same for
@@ -35,6 +38,71 @@ Geometric convergence of the iteration is
 
 open Real Set Finset ProbabilityTheory
 open scoped ENNReal NNReal
+
+namespace Real
+
+/-- **The magnetization of a spin whose `d` neighbours have magnetizations at most `u`**: it is at
+most `tanh (d artanh (a u))`, where `a` is the hyperbolic tangent of the coupling. -/
+theorem abs_tanh_sum_artanh_le {ι : Type*} (s : Finset ι) {a u : ℝ} (ha : 0 ≤ a) (hau : a * u < 1)
+    {w : ι → ℝ} (hw : ∀ i ∈ s, |w i| ≤ u) :
+    |tanh (∑ i ∈ s, artanh (a * w i))| ≤ tanh (#s * artanh (a * u)) := by
+  have hmsg (i) (hi : i ∈ s) : |artanh (a * w i)| ≤ artanh (a * u) := by
+    have hbound : |a * w i| ≤ a * u := by
+      rw [abs_mul, abs_of_nonneg ha]
+      exact mul_le_mul_of_nonneg_left (hw i hi) ha
+    obtain ⟨h1, h2⟩ := abs_le.1 hbound
+    refine abs_le.2 ⟨?_, artanh_le_artanh (by linarith) hau h2⟩
+    rw [neg_le, ← artanh_neg_eq_neg_artanh]
+    exact artanh_le_artanh (by linarith) hau (by linarith)
+  obtain ⟨h1, h2⟩ := abs_le.1 ((abs_sum_le_sum_abs _ _).trans
+    ((sum_le_card_nsmul _ _ _ hmsg).trans_eq (nsmul_eq_mul _ _)))
+  refine abs_le.2 ⟨?_, tanh_strictMono.monotone h2⟩
+  rw [← tanh_neg]
+  exact tanh_strictMono.monotone h1
+
+/-- **Below the critical coupling the cavity recursion at zero field contracts to `0`**: if
+`d a ≤ 1`, the iterates of `M ↦ tanh (d artanh (a M))` started from `1` stay in `[0, 1]` and tend to
+`0`. -/
+theorem tendsto_iterate_tanh_mul_artanh {a d : ℝ} (ha0 : 0 ≤ a) (ha1 : |a| < 1) (hd0 : 0 ≤ d)
+    (hd : d * a ≤ 1) :
+    (∀ n, (fun M => tanh (d * artanh (a * M)))^[n] 1 ∈ Icc (0 : ℝ) 1) ∧
+      Filter.Tendsto (fun n => (fun M => tanh (d * artanh (a * M)))^[n] 1) Filter.atTop
+        (nhds 0) := by
+  set g : ℝ → ℝ := fun M => tanh (d * artanh (a * M)) with hg
+  have hmem : ∀ M ∈ Icc (0 : ℝ) 1, a * M ∈ Ioo (-1 : ℝ) 1 := fun M hM =>
+    ⟨by linarith [mul_nonneg ha0 hM.1],
+      (mul_le_of_le_one_right ha0 hM.2).trans_lt (abs_lt.1 ha1).2⟩
+  have hgmono : MonotoneOn g (Icc 0 1) := fun x hx y hy hxy => tanh_strictMono.monotone <|
+    mul_le_mul_of_nonneg_left (artanh_le_artanh (hmem x hx).1 (hmem y hy).2
+      (mul_le_mul_of_nonneg_left hxy ha0)) hd0
+  have hgmaps : MapsTo g (Icc 0 1) (Icc 0 1) := fun M hM => by
+    refine ⟨?_, (tanh_lt_one _).le⟩
+    simpa [hg] using hgmono (left_mem_Icc.2 zero_le_one) hM hM.1
+  set u : ℕ → ℝ := fun n => g^[n] 1 with hu
+  have humem : ∀ n, u n ∈ Icc (0 : ℝ) 1 := fun n => hgmaps.iterate n (by simp)
+  have husucc : ∀ n, u (n + 1) = g (u n) := fun n => Function.iterate_succ_apply' g n 1
+  have huanti : Antitone u := by
+    refine antitone_nat_of_succ_le fun n => ?_
+    induction n with
+    | zero => exact (humem 1).2
+    | succ n ih =>
+      rw [husucc (n + 1), husucc n]
+      exact hgmono (husucc n ▸ humem (n + 1)) (humem n) (husucc n ▸ ih)
+  have hlim := tendsto_atTop_ciInf huanti ⟨0, forall_mem_range.2 fun n => (humem n).1⟩
+  have hlmem : ⨅ n, u n ∈ Icc (0 : ℝ) 1 := isClosed_Icc.mem_of_tendsto hlim (.of_forall humem)
+  -- the limit is a fixed point, and `0` is the only one
+  have hgl : g (⨅ n, u n) = ⨅ n, u n := by
+    refine isFixedPt_of_tendsto_iterate hlim (continuous_tanh.continuousAt.comp ?_)
+    exact continuousAt_const.mul ((continuousOn_artanh.continuousAt
+      (isOpen_Ioo.mem_nhds (hmem _ hlmem))).comp (continuousAt_const.mul continuousAt_id))
+  have hl0 : ⨅ n, u n = 0 := by
+    by_contra h
+    refine (not_lt.2 hd) ((exists_ne_zero_tanh_mul_artanh_iff hd0 ha1).1 ⟨_, h, ?_⟩)
+    rw [mul_comm _ a]
+    exact hgl
+  exact ⟨humem, hl0 ▸ hlim⟩
+
+end Real
 
 namespace MeasureTheory
 
@@ -178,81 +246,29 @@ theorem forall_isFixedPt_cavityMagnetization_eq_dirac_iff (d : ℕ) {J : ℝ} (h
     have := congrArg (fun μ : Measure ℝ => μ {0}) hfix
     simp [hm0] at this
   intro hd Q hQ hfix
-  set g : ℝ → ℝ := fun M => tanh (d * artanh (a * M)) with hg
-  have hmem : ∀ M ∈ Icc (0 : ℝ) 1, a * M ∈ Ioo (-1 : ℝ) 1 := fun M hM => by
-    refine ⟨by linarith [mul_nonneg ha0 hM.1], ?_⟩
-    exact (mul_le_of_le_one_right ha0 hM.2).trans_lt (abs_lt.1 ha1).2
-  have hgmaps : MapsTo g (Icc 0 1) (Icc 0 1) := fun M hM => by
-    have hart : 0 ≤ artanh (a * M) := by
-      have := artanh_le_artanh (by norm_num) (hmem M hM).2 (mul_nonneg ha0 hM.1)
-      rwa [artanh_zero] at this
-    refine ⟨?_, (tanh_lt_one _).le⟩
-    simpa [hg] using tanh_strictMono.monotone (mul_nonneg (Nat.cast_nonneg d) hart)
-  have hgmono : MonotoneOn g (Icc 0 1) := fun x hx y hy hxy => tanh_strictMono.monotone <|
-    mul_le_mul_of_nonneg_left (artanh_le_artanh (hmem x hx).1 (hmem y hy).2
-      (mul_le_mul_of_nonneg_left hxy ha0)) (Nat.cast_nonneg d)
-  -- the bounds `u n = g^[n] 1` on the support decrease to the only fixed point `0`
-  set u : ℕ → ℝ := fun n => g^[n] 1 with hu
-  have humem : ∀ n, u n ∈ Icc (0 : ℝ) 1 := fun n => hgmaps.iterate n (by simp)
-  have husucc : ∀ n, u (n + 1) = g (u n) := fun n => Function.iterate_succ_apply' g n 1
-  have huanti : Antitone u := by
-    refine antitone_nat_of_succ_le fun n => ?_
-    induction n with
-    | zero => exact (humem 1).2
-    | succ n ih =>
-      rw [husucc (n + 1), husucc n]
-      exact hgmono (husucc n ▸ humem (n + 1)) (humem n) (husucc n ▸ ih)
-  have hbdd : BddBelow (range u) := ⟨0, forall_mem_range.2 fun n => (humem n).1⟩
-  have hlim := tendsto_atTop_ciInf huanti hbdd
-  set l := ⨅ n, u n with hl
-  have hlmem : l ∈ Icc (0 : ℝ) 1 := isClosed_Icc.mem_of_tendsto hlim (.of_forall humem)
-  have hgl : g l = l := by
-    have hcont : ContinuousAt g l :=
-      continuous_tanh.continuousAt.comp <| continuousAt_const.mul <|
-        (continuousOn_artanh.continuousAt (isOpen_Ioo.mem_nhds (hmem l hlmem))).comp
-          (continuousAt_const.mul continuousAt_id)
-    refine tendsto_nhds_unique ((hcont.tendsto.comp hlim).congr fun n => (husucc n).symm) ?_
-    exact hlim.comp (Filter.tendsto_add_atTop_nat 1)
-  have hl0 : l = 0 := by
-    by_contra h
-    refine (not_lt.2 hd) (hroot.1 ⟨l, h, ?_⟩)
-    rw [mul_comm l]
-    exact hgl
-  -- an invariant law is supported on `[-u n, u n]`
-  have hsupp : ∀ n, ∀ᵐ x ∂Q, |x| ≤ u n := by
+  obtain ⟨humem, hlim⟩ := tendsto_iterate_tanh_mul_artanh ha0 ha1 (Nat.cast_nonneg d) hd
+  -- an invariant law is supported on `[-u n, u n]` for every iterate `u n`
+  have hsupp : ∀ n, ∀ᵐ x ∂Q, |x| ≤ (fun M => tanh (d * artanh (a * M)))^[n] 1 := by
     intro n
+    rw [← hfix]
+    refine (ae_map_iff hF.aemeasurable
+      (measurableSet_le continuous_abs.measurable measurable_const)).2 ?_
     induction n with
-    | zero =>
-      rw [← hfix]
-      exact (ae_map_iff hF.aemeasurable
-        (measurableSet_le continuous_abs.measurable measurable_const)).2
-        (ae_of_all _ fun _ => (abs_tanh_lt_one _).le)
+    | zero => exact ae_of_all _ fun _ => (abs_tanh_lt_one _).le
     | succ n ih =>
-      have hae : ∀ᵐ w ∂Measure.infinitePi fun _ : ℕ => Q, ∀ i, |w i| ≤ u n :=
-        ae_all_iff.2 fun i =>
-          (measurePreserving_eval_infinitePi (fun _ : ℕ => Q) i).quasiMeasurePreserving.ae ih
-      rw [← hfix]
-      refine (ae_map_iff hF.aemeasurable
-        (measurableSet_le continuous_abs.measurable measurable_const)).2 ?_
-      filter_upwards [hae] with w hw
-      have hmsg : ∀ i, |artanh (a * w i)| ≤ artanh (a * u n) := fun i => by
-        have hau := hmem _ (humem n)
-        have hbound : |a * w i| ≤ a * u n := by
-          rw [abs_mul, abs_of_nonneg ha0]
-          exact mul_le_mul_of_nonneg_left (hw i) ha0
-        obtain ⟨h1, h2⟩ := abs_le.1 hbound
-        refine abs_le.2 ⟨?_, artanh_le_artanh (by linarith [hau.2]) hau.2 h2⟩
-        rw [neg_le, ← artanh_neg_eq_neg_artanh]
-        exact artanh_le_artanh (by linarith [hau.2]) hau.2 (by linarith)
-      have hsum : |∑ i ∈ range d, artanh (a * w i)| ≤ d * artanh (a * u n) :=
-        (abs_sum_le_sum_abs _ _).trans <|
-          (sum_le_card_nsmul _ _ _ fun i _ => hmsg i).trans_eq (by simp)
-      obtain ⟨h1, h2⟩ := abs_le.1 hsum
-      rw [husucc]
-      exact abs_le.2 ⟨by simpa [hg] using tanh_strictMono.monotone h1, tanh_strictMono.monotone h2⟩
+      have ih' : ∀ᵐ x ∂Q, |x| ≤ (fun M => tanh (d * artanh (a * M)))^[n] 1 := by
+        rw [← hfix]
+        exact (ae_map_iff hF.aemeasurable
+          (measurableSet_le continuous_abs.measurable measurable_const)).2 ih
+      filter_upwards [ae_all_iff.2 fun i =>
+        (measurePreserving_eval_infinitePi (fun _ : ℕ => Q) i).quasiMeasurePreserving.ae ih']
+        with w hw
+      rw [Function.iterate_succ_apply']
+      simpa only [card_range] using abs_tanh_sum_artanh_le (range d) ha0
+        ((mul_le_of_le_one_right ha0 (humem n).2).trans_lt (abs_lt.1 ha1).2) fun i _ => hw i
   have hzero : id =ᵐ[Q] fun _ => (0 : ℝ) := by
     filter_upwards [ae_all_iff.2 hsupp] with x hx
-    exact abs_nonpos_iff.1 (ge_of_tendsto' (hl0 ▸ hlim) hx)
+    exact abs_nonpos_iff.1 (ge_of_tendsto' hlim hx)
   rw [← Measure.map_id (μ := Q), Measure.map_congr hzero, Measure.map_const, measure_univ,
     one_smul]
 

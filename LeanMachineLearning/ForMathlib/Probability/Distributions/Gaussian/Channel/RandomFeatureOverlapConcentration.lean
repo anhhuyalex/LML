@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentration
+import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 
 /-!
 # Overlap concentration for a Gaussian channel with random features
@@ -218,14 +219,9 @@ theorem convexOn_separableFreeEntropy_sumElim_sqrt (hw : ∀ k, Measurable (w k)
   have hu (k : K ⊕ ι) : Measurable (Sum.elim w v k) := by
     rcases k with k | j
     exacts [hw k, hv j]
-  have hd {t : ℝ} (ht : 0 < t) := hasDerivAt_separableFreeEntropy_sumElim_sqrt (ν := ν) (b := b)
-    hw hv hB hwb hvb ht
-  refine MonotoneOn.convexOn_of_deriv (convex_Ioi 0)
-    (fun t ht => (hd ht).continuousAt.continuousWithinAt)
-    (fun t ht => (hd (interior_subset ht)).differentiableAt.differentiableWithinAt) ?_
-  rw [interior_Ioi]
-  intro x hx y hy hxy
-  rw [(hd hx).deriv, (hd hy).deriv, quenchedPosterior_sideOverlap_eq_sum hw hv hB hwb hvb,
+  refine MonotoneOn.convexOn_of_hasDerivAt (convex_Ioi 0) isOpen_Ioi (fun _ ht =>
+    hasDerivAt_separableFreeEntropy_sumElim_sqrt hw hv hB hwb hvb ht) fun x _ y _ hxy => ?_
+  rw [quenchedPosterior_sideOverlap_eq_sum hw hv hB hwb hvb,
     quenchedPosterior_sideOverlap_eq_sum hw hv hB hwb hvb]
   refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun j _ =>
     integral_sq_separableMean_mono hu ?_ (hv j) (hvb j)) zero_le_two

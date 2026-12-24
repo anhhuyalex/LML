@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Topology.Order.Monotone.Helly
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableSupport
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
-public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneSelection
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 
 /-!
@@ -21,6 +21,9 @@ onto the uniform grid `{k / (m + 1) : 0 ≤ k ≤ m + 1}` and mixing with weight
    `0 = q 0 < … < q r = 1`;
 3. never split atoms of `μ`, so integrals against them rewrite directly as integrals against `μ`
    up to an `O(1 / (m + 2))` boundary term.
+
+They live on the grid (`ae_roundedCascadeMeasure_mem_grid`) and have atoms at `0` and `1`
+(`roundedCascadeMeasure_singleton_ne_zero`).
 -/
 
 @[expose] public section
@@ -134,6 +137,40 @@ noncomputable def roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m : ℕ) 
         (1 + 1 / ((m : ℝ) + 2) + 1 / ((m : ℝ) + 2)) = 1 by field_simp; ring,
       ENNReal.ofReal_one]⟩
 
+lemma roundedCascadeMeasure_def (μ : ProbabilityMeasure ℝ) (m : ℕ) :
+    (roundedCascadeMeasure μ m : Measure ℝ) = ENNReal.ofReal (1 + 2 * (1 / ((m : ℝ) + 2)))⁻¹ •
+      ((μ : Measure ℝ).map (fun x => max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))) +
+        ENNReal.ofReal (1 / ((m : ℝ) + 2)) • Measure.dirac 0 +
+        ENNReal.ofReal (1 / ((m : ℝ) + 2)) • Measure.dirac 1) := rfl
+
+/-- The rounded measures live on the grid `{k / (m + 1) : k ≤ m + 1}`. -/
+theorem ae_roundedCascadeMeasure_mem_grid (μ : ProbabilityMeasure ℝ) (m : ℕ) :
+    ∀ᵐ x ∂(roundedCascadeMeasure μ m : Measure ℝ),
+      x ∈ (Finset.range (m + 2)).image (fun k : ℕ => (k : ℝ) / ((m : ℝ) + 1)) := by
+  have hG := ((Finset.range (m + 2)).image fun k : ℕ => (k : ℝ) / ((m : ℝ) + 1)).measurableSet
+  have h0 : max 0 (min 1 ((⌊((m : ℝ) + 1) * 0⌋ : ℝ) / ((m : ℝ) + 1))) = 0 := by simp
+  have h1 := floor_div_grid_mem_finset m 1
+  rw [floor_div_grid_one] at h1
+  rw [roundedCascadeMeasure_def]
+  refine Measure.ae_smul_measure (ae_add_measure_iff.2 ⟨ae_add_measure_iff.2 ⟨?_, ?_⟩, ?_⟩) _
+  · exact (ae_map_iff (monotone_floor_div_grid m).measurable.aemeasurable hG).2
+      (.of_forall fun x => floor_div_grid_mem_finset m x)
+  · exact Measure.ae_smul_measure ((ae_dirac_iff hG).2
+      (h0 ▸ floor_div_grid_mem_finset m 0)) _
+  · exact Measure.ae_smul_measure ((ae_dirac_iff hG).2
+      h1) _
+
+/-- The rounded measures have atoms at the endpoints `0` and `1`. -/
+theorem roundedCascadeMeasure_singleton_ne_zero (μ : ProbabilityMeasure ℝ) (m : ℕ) {x : ℝ}
+    (hx : x = 0 ∨ x = 1) : (roundedCascadeMeasure μ m : Measure ℝ) {x} ≠ 0 := by
+  have h : (0 : ℝ) < (1 + 2 * (1 / ((m : ℝ) + 2)))⁻¹ := by positivity
+  have h' : (0 : ℝ) < (m : ℝ) + 2 := by positivity
+  rw [roundedCascadeMeasure_def, smul_apply, smul_eq_mul]
+  refine mul_ne_zero (ENNReal.ofReal_pos.2 h).ne' fun h0 => ?_
+  rcases hx with rfl | rfl <;>
+  · simp at h0
+    linarith
+
 theorem integral_roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m : ℕ)
     {g : ℝ → ℝ} (hg : Measurable g) {M : ℝ} (hM : ∀ x, |g x| ≤ M) :
     ∫ x, g x ∂(roundedCascadeMeasure μ m : Measure ℝ) =
@@ -150,11 +187,7 @@ theorem integral_roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m : ℕ)
     (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
   have hint_1 : Integrable g (ENNReal.ofReal (1 / ((m : ℝ) + 2)) • Measure.dirac 1) :=
     (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
-  change ∫ x, g x ∂(ENNReal.ofReal (1 + 2 * (1 / ((m : ℝ) + 2)))⁻¹ •
-      ((μ : Measure ℝ).map (fun x => max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))) +
-        ENNReal.ofReal (1 / ((m : ℝ) + 2)) • Measure.dirac 0 +
-        ENNReal.ofReal (1 / ((m : ℝ) + 2)) • Measure.dirac 1)) = _
-  rw [integral_smul_measure, ENNReal.toReal_ofReal h1, smul_eq_mul,
+  rw [roundedCascadeMeasure_def, integral_smul_measure, ENNReal.toReal_ofReal h1, smul_eq_mul,
     integral_add_measure (hint_m.add_measure hint_0) hint_1,
     integral_add_measure hint_m hint_0,
     integral_map (monotone_floor_div_grid m).measurable.aemeasurable hg.aestronglyMeasurable,
@@ -224,9 +257,15 @@ theorem exists_monotone_integral_eq_of_tendsto_roundedCascadeMeasure {μ : Proba
         ∀ x, Tendsto (fun m =>
           φ (θ m) (max 0 (min 1 ((⌊((θ m : ℝ) + 1) * x⌋ : ℝ) / ((θ m : ℝ) + 1))))) atTop
           (𝓝 (a x)) := by
-  obtain ⟨θ, a, hθ, ha, haB, hlim⟩ := exists_subseq_monotone_tendsto
-    (d := fun m x => φ m (max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))))
-    (fun m => (hφ m).comp (monotone_floor_div_grid m)) fun m x => hφB m _
+  obtain ⟨θ, hθ, a, hlim⟩ := TauCeti.exists_strictMono_forall_tendsto_of_monotoneOn (s := univ)
+    (g := fun m x => φ m (max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))))
+    (fun m => ((hφ m).comp (monotone_floor_div_grid m)).monotoneOn _)
+    fun m x _ => abs_le_max_abs_abs (hφB m _).1 (hφB m _).2
+  replace hlim := fun x => hlim x (mem_univ x)
+  have ha : Monotone a := fun x y hxy => le_of_tendsto_of_tendsto' (hlim x) (hlim y) fun m =>
+    hφ _ (monotone_floor_div_grid _ hxy)
+  have haB : ∀ x, a x ∈ Icc c B := fun x =>
+    isClosed_Icc.mem_of_tendsto (hlim x) (.of_forall fun m => hφB _ _)
   refine ⟨a, ha, haB, fun j => ?_, θ, hθ, hlim⟩
   obtain ⟨C, hC⟩ := hΦB j
   refine tendsto_nhds_unique ((hv j).comp hθ.tendsto_atTop) ?_
@@ -250,54 +289,24 @@ theorem exists_cascade_of_roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m
         Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
           ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
             Measure.dirac (q p)) := by
-  classical
   let G : Finset ℝ :=
     (Finset.range (m + 2)).image (fun k : ℕ => (k : ℝ) / ((m : ℝ) + 1))
-  let S : Finset ℝ := G.filter fun x => (roundedCascadeMeasure μ m : Measure ℝ) {x} ≠ 0
-  have hε : (0 : ℝ) < 1 / ((m : ℝ) + 2) := by positivity
-  have hmem_pos : ∀ x ∈ ({0, 1} : Set ℝ), (roundedCascadeMeasure μ m : Measure ℝ) {x} ≠ 0 := by
-    intro x hx
-    change ENNReal.ofReal (1 + 2 * (1 / ((m : ℝ) + 2)))⁻¹ *
-      (((μ : Measure ℝ).map fun x => max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1))))
-          {x} +
-        ENNReal.ofReal (1 / ((m : ℝ) + 2)) * Measure.dirac 0 {x} +
-        ENNReal.ofReal (1 / ((m : ℝ) + 2)) * Measure.dirac 1 {x}) ≠ 0
-    have hc : ENNReal.ofReal (1 + 2 * (1 / ((m : ℝ) + 2)))⁻¹ ≠ 0 :=
-      (ENNReal.ofReal_pos.2 (inv_pos.2 (by linarith))).ne'
-    have hε' : ENNReal.ofReal (1 / ((m : ℝ) + 2)) ≠ 0 := (ENNReal.ofReal_pos.2 hε).ne'
-    refine mul_ne_zero hc ?_
-    rcases hx with rfl | rfl
-    · have : Measure.dirac (0 : ℝ) {0} = 1 := by simp
-      positivity
-    · have : Measure.dirac (1 : ℝ) {1} = 1 := by simp
-      positivity
+  let S : Finset ℝ := {x ∈ G | (roundedCascadeMeasure μ m : Measure ℝ) {x} ≠ 0}
   have h0G : (0 : ℝ) ∈ G := Finset.mem_image.2 ⟨0, Finset.mem_range.2 (by omega), by simp⟩
   have h1G : (1 : ℝ) ∈ G := Finset.mem_image.2 ⟨m + 1, Finset.mem_range.2 (by omega), by
     push_cast; field_simp⟩
-  have h0S : (0 : ℝ) ∈ S := Finset.mem_filter.2 ⟨h0G, hmem_pos 0 (Or.inl rfl)⟩
-  have h1S : (1 : ℝ) ∈ S := Finset.mem_filter.2 ⟨h1G, hmem_pos 1 (Or.inr rfl)⟩
+  have h0S : (0 : ℝ) ∈ S := Finset.mem_filter.2 ⟨h0G,
+    roundedCascadeMeasure_singleton_ne_zero μ m (.inl rfl)⟩
+  have h1S : (1 : ℝ) ∈ S := Finset.mem_filter.2 ⟨h1G,
+    roundedCascadeMeasure_singleton_ne_zero μ m (.inr rfl)⟩
   have hSI : ∀ x ∈ S, x ∈ Icc (0 : ℝ) 1 := fun x hx => by
     obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 (Finset.mem_filter.1 hx).1
     have hk' : k ≤ m + 1 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
     refine ⟨by positivity, (div_le_one (by positivity : (0 : ℝ) < (m : ℝ) + 1)).2 ?_⟩
     exact_mod_cast hk'
-  have haeG : ∀ᵐ x ∂(roundedCascadeMeasure μ m : Measure ℝ), x ∈ (G : Set ℝ) := by
-    rw [ae_iff]
-    change ENNReal.ofReal (1 + 2 * (1 / ((m : ℝ) + 2)))⁻¹ *
-      (((μ : Measure ℝ).map fun x => max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1))))
-          (G : Set ℝ)ᶜ +
-        ENNReal.ofReal (1 / ((m : ℝ) + 2)) * Measure.dirac 0 (G : Set ℝ)ᶜ +
-        ENNReal.ofReal (1 / ((m : ℝ) + 2)) * Measure.dirac 1 (G : Set ℝ)ᶜ) = 0
-    have hmap : ((μ : Measure ℝ).map
-        fun x => max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))) (G : Set ℝ)ᶜ = 0 := by
-      rw [Measure.map_apply (monotone_floor_div_grid m).measurable G.measurableSet.compl]
-      have : (fun x : ℝ => max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))) ⁻¹'
-          (G : Set ℝ)ᶜ = ∅ :=
-        eq_empty_iff_forall_notMem.2 fun x hx => hx (floor_div_grid_mem_finset m x)
-      simp [this]
-    simp [hmap, h0G, h1G]
   have haeS : ∀ᵐ x ∂(roundedCascadeMeasure μ m : Measure ℝ), x ∈ (S : Set ℝ) :=
-    (ae_mem_and_measure_singleton_ne_zero G.countable_toSet haeG).mono fun _ hx =>
+    (ae_mem_and_measure_singleton_ne_zero G.countable_toSet
+      (ae_roundedCascadeMeasure_mem_grid μ m)).mono fun _ hx =>
       Finset.mem_filter.2 hx
   obtain ⟨r, ζ, p, hζ0, hζ1, hmono, hp, hp0, hp1, hνp⟩ :=
     exists_parameters_eq_sum_dirac h0S h1S hSI haeS (fun x hx => (Finset.mem_filter.1 hx).2)

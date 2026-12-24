@@ -115,8 +115,9 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
       have hlt : (N : ℝ) < 2 * p * k ^ 2 := by exact_mod_cast not_le.1 hk
       have h1 : 2 * (k : ℝ) ≤ k ^ 3 * A₀ / N := by
         rw [le_div_iff₀ hNpos]
-        nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ k) (sub_nonneg.2 hk1'),
-          mul_nonneg (by positivity : (0 : ℝ) ≤ (k : ℝ) ^ 2) (sub_nonneg.2 hA₀)]
+        have h3 := mul_le_mul_of_nonneg_left hlt.le (by positivity : 0 ≤ 2 * (k : ℝ))
+        have h4 := mul_le_mul_of_nonneg_left hA₀ (by positivity : (0 : ℝ) ≤ (k : ℝ) ^ 3)
+        linarith only [h3, h4]
       have h2 : (k : ℝ) ^ 3 * A₀ / N ≤ k ^ 3 * A (n + 1) / N := by
         gcongr
         exact (hAn (n + 1))
@@ -128,7 +129,8 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
       simp only [Nat.cast_zero, mul_zero] at this ⊢
       simpa using this
     have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
-    have hkN : 2 * k ≤ N := by nlinarith
+    have hkN : 2 * k ≤ N :=
+      (Nat.mul_le_mul (Nat.le_mul_of_pos_right 2 hp) (Nat.le_self_pow two_ne_zero k)).trans hk
     have hpk : p ≤ p * k := Nat.le_mul_of_pos_right p hk1
     have hpk2 : p * k ≤ p * k ^ 2 := by
       rw [pow_two, ← mul_assoc]; exact Nat.le_mul_of_pos_right _ hk1

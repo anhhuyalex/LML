@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
+public import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumGaussianComparison
 
 /-!
@@ -13,15 +15,14 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSum
 For a function `f` with bounded derivatives and a standard Gaussian variable `g`, the function
 `(u, s) ↦ 𝔼 f (u + √s g)` on `ℝ × [0, ∞)` has a first-order Taylor expansion with a remainder of
 order two, also at the boundary `s = 0`. The coefficient of `s` is `𝔼 f'' (u + √s g) / 2`, by the
-heat equation; the proof does not differentiate in `s`, it adds an independent Gaussian variable.
+heat equation. The dependence on `s` alone is in `LogSmoothingTaylor.lean`
+(`abs_integral_comp_sqrt_mul_gaussianReal_sub_sub_le`).
 
 Consequently, if `U` and `S ≥ 0` are random variables, then `𝔼 f (U + √S g)` is
 `𝔼 f (𝔼 U + √(𝔼 S) g)` up to a constant times `Var U + Var S`.
 
 ## Main results
 
-* `ProbabilityTheory.abs_integral_comp_sqrt_sub_le`: Lipschitz dependence on the variance.
-* `ProbabilityTheory.abs_integral_comp_sqrt_sub_sub_le`: the expansion in the variance.
 * `ProbabilityTheory.abs_integral_gaussianReal_comp_add_sub_sub_le`: the expansion in the shift.
 * `ProbabilityTheory.abs_integral_comp_add_sqrt_sub_sub_le`: the expansion in both variables.
 * `ProbabilityTheory.abs_integral_integral_comp_add_sqrt_sub_le`: random shift and variance.
@@ -33,142 +34,7 @@ open MeasureTheory Set
 
 namespace ProbabilityTheory
 
-/-- Iterated derivatives of iterated derivatives. -/
-private theorem iteratedDeriv_iteratedDeriv_add (f : ℝ → ℝ) (i j : ℕ) :
-    iteratedDeriv i (iteratedDeriv j f) = iteratedDeriv (i + j) f := by
-  rw [iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate,
-    Function.iterate_add_apply]
-
-/-- An iterated derivative of a smooth function is smooth. -/
-private theorem contDiff_iteratedDeriv {f : ℝ → ℝ} {n k : ℕ} (hf : ContDiff ℝ (n + k : ℕ) f) :
-    ContDiff ℝ n (iteratedDeriv k f) := by
-  rw [iteratedDeriv_eq_iterate]
-  exact hf.iterate_deriv' n k
-
 variable {f : ℝ → ℝ} {K : ℝ}
-
-/-- A bounded continuous function of a continuous function is integrable. -/
-private theorem integrable_comp_gaussianReal (hf : Continuous f) (hK : ∀ y, |f y| ≤ K) {h : ℝ → ℝ}
-    (hh : Continuous h) : Integrable (fun g => f (h g)) (gaussianReal 0 1) :=
-  .of_bound (hf.comp hh).aestronglyMeasurable K (.of_forall fun _ => hK _)
-
-/-- Adding a small independent centred Gaussian variable. -/
-private theorem abs_integral_comp_add_mul_sub_le (hf : ContDiff ℝ 2 f)
-    (hK : ∀ i ≤ 2, ∀ y, |iteratedDeriv i f y| ≤ K) (x a : ℝ) :
-    |∫ g, f (x + a * g) ∂gaussianReal 0 1 - f x| ≤ K / 2 * a ^ 2 := by
-  have hd : ∀ i < 2, ∀ z, HasDerivAt (iteratedDeriv i f) (iteratedDeriv (i + 1) f z) z :=
-    fun i hi z => by
-      rw [iteratedDeriv_succ]
-      exact ((hf.differentiable_iteratedDeriv i (by exact_mod_cast hi)) z).hasDerivAt
-  obtain ⟨i1, j1⟩ := integral_quartic_gaussianReal (f x) (a * iteratedDeriv 1 f x) 0 0 0
-  obtain ⟨i2, j2⟩ := integral_quartic_gaussianReal 0 0 (K / 2 * a ^ 2) 0 0
-  have i3 := integrable_comp_gaussianReal hf.continuous (hK 0 (by norm_num))
-    (h := fun g => x + a * g) (by fun_prop)
-  have e1 : f x = f x + 0 + 3 * 0 := by ring
-  rw [e1, ← j1, ← integral_sub i3 i1, ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le i2 (.of_forall fun g => ?_)).trans_eq (j2.trans (by ring))
-  have h := norm_sub_sub_smul_le_of_norm_deriv_deriv_le (f := f) (C := K)
-    (f' := iteratedDeriv 1 f) (x₀ := x) (x := x + a * g)
-    (fun t _ => by simpa using (hd 0 (by norm_num) t).hasDerivWithinAt)
-    (fun t _ => (hd 1 (by norm_num) t).hasDerivWithinAt) fun t _ => hK 2 (by norm_num) t
-  simp only [add_sub_cancel_left, smul_eq_mul, sq_abs] at h
-  convert h using 1 <;> ring_nf
-
-/-- Adding a small independent centred Gaussian variable, up to order four. -/
-private theorem abs_integral_comp_add_mul_sub_sub_le (hf : ContDiff ℝ 4 f)
-    (hK : ∀ i ≤ 4, ∀ y, |iteratedDeriv i f y| ≤ K) (x a : ℝ) :
-    |∫ g, f (x + a * g) ∂gaussianReal 0 1 - f x - a ^ 2 / 2 * iteratedDeriv 2 f x| ≤
-      K / 8 * (a ^ 2) ^ 2 := by
-  obtain ⟨i1, j1⟩ := integral_quartic_gaussianReal (f x) (a * iteratedDeriv 1 f x)
-    (a ^ 2 / 2 * iteratedDeriv 2 f x) (a ^ 3 / 6 * iteratedDeriv 3 f x) 0
-  obtain ⟨i2, j2⟩ := integral_quartic_gaussianReal 0 0 0 0 (K / 24 * a ^ 4)
-  have i3 := integrable_comp_gaussianReal hf.continuous (hK 0 (by norm_num))
-    (h := fun g => x + a * g) (by fun_prop)
-  have e1 : ∫ g, f (x + a * g) ∂gaussianReal 0 1 - f x - a ^ 2 / 2 * iteratedDeriv 2 f x =
-      ∫ g, f (x + a * g) ∂gaussianReal 0 1 -
-        (f x + a ^ 2 / 2 * iteratedDeriv 2 f x + 3 * 0) := by ring
-  rw [e1, ← j1, ← integral_sub i3 i1, ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le i2 (.of_forall fun g => ?_)).trans_eq (j2.trans (by ring))
-  have h := abs_sub_taylor_three_le hf (hK 4 le_rfl) x (a * g)
-  rw [Real.norm_eq_abs]
-  convert h using 1 <;> ring_nf
-
-/-- Adding an independent centred Gaussian variable adds the variances. -/
-private theorem integral_comp_sqrt_eq (hf : Continuous f) (hK : ∀ y, |f y| ≤ K) (u : ℝ) {s₀ s : ℝ}
-    (h0 : 0 ≤ s₀) (hs : s₀ ≤ s) :
-    Integrable (fun y => ∫ g, f (u + √s₀ * y + √(s - s₀) * g) ∂gaussianReal 0 1)
-        (gaussianReal 0 1) ∧
-      ∫ y, ∫ g, f (u + √s₀ * y + √(s - s₀) * g) ∂gaussianReal 0 1 ∂gaussianReal 0 1 =
-        ∫ g, f (u + √s * g) ∂gaussianReal 0 1 := by
-  obtain ⟨h1, h2⟩ := integrable_and_integral_comp_add_mul_prod_gaussianReal hf.measurable (x := u)
-    (a := √s₀) (b := √(s - s₀)) (c := √s) (by
-      rw [Real.sq_sqrt h0, Real.sq_sqrt (sub_nonneg.2 hs), Real.sq_sqrt (h0.trans hs)]
-      ring) (integrable_comp_gaussianReal hf hK (by fun_prop))
-  exact ⟨h1.integral_prod_left, h2⟩
-
-/-- **Lipschitz dependence on the variance.** -/
-theorem abs_integral_comp_sqrt_sub_le (hf : ContDiff ℝ 2 f)
-    (hK : ∀ i ≤ 2, ∀ y, |iteratedDeriv i f y| ≤ K) (u : ℝ) {s₀ s : ℝ} (h0 : 0 ≤ s₀) (hs : 0 ≤ s) :
-    |∫ g, f (u + √s * g) ∂gaussianReal 0 1 - ∫ g, f (u + √s₀ * g) ∂gaussianReal 0 1| ≤
-      K / 2 * |s - s₀| := by
-  wlog h : s₀ ≤ s generalizing s₀ s
-  · rw [abs_sub_comm, abs_sub_comm s]
-    exact this hs h0 (le_of_not_ge h)
-  have hKf := hK 0 (by norm_num)
-  simp only [iteratedDeriv_zero] at hKf
-  obtain ⟨h1, h2⟩ := integral_comp_sqrt_eq hf.continuous hKf u h0 h
-  have i3 := integrable_comp_gaussianReal hf.continuous hKf (h := fun g => u + √s₀ * g)
-    (by fun_prop)
-  rw [← h2, ← integral_sub h1 i3, ← Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 h)]
-  refine (norm_integral_le_of_norm_le_const (.of_forall fun y => ?_)).trans_eq
-    (by rw [probReal_univ, mul_one])
-  have h3 := abs_integral_comp_add_mul_sub_le hf hK (u + √s₀ * y) (√(s - s₀))
-  rwa [Real.sq_sqrt (sub_nonneg.2 h)] at h3
-
-/-- **Expansion in the variance**, at `s₀ ≥ 0` (one-sided if `s₀ = 0`). -/
-theorem abs_integral_comp_sqrt_sub_sub_le (hf : ContDiff ℝ 4 f)
-    (hK : ∀ i ≤ 4, ∀ y, |iteratedDeriv i f y| ≤ K) (u : ℝ) {s₀ s : ℝ} (h0 : 0 ≤ s₀) (hs : 0 ≤ s) :
-    |∫ g, f (u + √s * g) ∂gaussianReal 0 1 - ∫ g, f (u + √s₀ * g) ∂gaussianReal 0 1 -
-        (s - s₀) / 2 * ∫ g, iteratedDeriv 2 f (u + √s₀ * g) ∂gaussianReal 0 1| ≤
-      K / 2 * (s - s₀) ^ 2 := by
-  have hKf := hK 0 (by norm_num)
-  simp only [iteratedDeriv_zero] at hKf
-  have hK0 : 0 ≤ K := (abs_nonneg _).trans (hKf 0)
-  have hf2 : ContDiff ℝ 2 (iteratedDeriv 2 f) := contDiff_iteratedDeriv (by exact_mod_cast hf)
-  have hK2 : ∀ i ≤ 2, ∀ y, |iteratedDeriv i (iteratedDeriv 2 f) y| ≤ K := fun i hi y => by
-    rw [iteratedDeriv_iteratedDeriv_add]
-    exact hK _ (by lia) y
-  -- the expansion at the smaller variance
-  have key {s₀ s : ℝ} (h0 : 0 ≤ s₀) (h : s₀ ≤ s) :
-      |∫ g, f (u + √s * g) ∂gaussianReal 0 1 - ∫ g, f (u + √s₀ * g) ∂gaussianReal 0 1 -
-        (s - s₀) / 2 * ∫ g, iteratedDeriv 2 f (u + √s₀ * g) ∂gaussianReal 0 1| ≤
-      K / 8 * (s - s₀) ^ 2 := by
-    obtain ⟨h1, h2⟩ := integral_comp_sqrt_eq hf.continuous hKf u h0 h
-    have i3 := integrable_comp_gaussianReal hf.continuous hKf (h := fun g => u + √s₀ * g)
-      (by fun_prop)
-    have i4 := integrable_comp_gaussianReal hf2.continuous (hK 2 (by norm_num))
-      (h := fun g => u + √s₀ * g) (by fun_prop)
-    have e1 := integral_sub (h1.sub i3) (i4.const_mul ((s - s₀) / 2))
-    rw [integral_sub' h1 i3, integral_const_mul] at e1
-    rw [← h2, ← e1, ← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le_const (.of_forall fun y => ?_)).trans_eq
-      (by rw [probReal_univ, mul_one])
-    have h3 := abs_integral_comp_add_mul_sub_sub_le hf hK (u + √s₀ * y) (√(s - s₀))
-    rwa [Real.sq_sqrt (sub_nonneg.2 h)] at h3
-  have hsq := sq_nonneg (s - s₀)
-  rcases le_total s₀ s with h | h
-  · exact (key h0 h).trans (by gcongr; norm_num)
-  · have h1 := abs_le.1 (key hs h)
-    have h2 := abs_integral_comp_sqrt_sub_le hf2 hK2 u h0 hs
-    set I := ∫ g, iteratedDeriv 2 f (u + √s * g) ∂gaussianReal 0 1
-    set I₀ := ∫ g, iteratedDeriv 2 f (u + √s₀ * g) ∂gaussianReal 0 1
-    have h3 : |(s - s₀) / 2 * (I - I₀)| ≤ K / 4 * (s - s₀) ^ 2 := by
-      rw [abs_mul, abs_div, abs_two, ← sq_abs (s - s₀)]
-      calc _ ≤ |s - s₀| / 2 * (K / 2 * |s - s₀|) := by gcongr
-        _ = _ := by ring
-    have h4 := abs_le.1 h3
-    have h5 := mul_nonneg hK0 hsq
-    exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- **Expansion in the shift.** -/
 theorem abs_integral_gaussianReal_comp_add_sub_sub_le (hf : ContDiff ℝ 4 f)
@@ -187,10 +53,7 @@ theorem abs_integral_gaussianReal_comp_add_sub_sub_le (hf : ContDiff ℝ 4 f)
   rw [← e1, ← Real.norm_eq_abs]
   refine (norm_integral_le_of_norm_le_const (.of_forall fun g => ?_)).trans_eq
     (by rw [probReal_univ, mul_one])
-  have hd : ∀ i < 4, ∀ z, HasDerivAt (iteratedDeriv i f) (iteratedDeriv (i + 1) f z) z :=
-    fun i hi z => by
-      rw [iteratedDeriv_succ]
-      exact ((hf.differentiable_iteratedDeriv i (by exact_mod_cast hi)) z).hasDerivAt
+  have hd (i : ℕ) (hi : i < 4) := hf.hasDerivAt_iteratedDeriv (r := i) (mod_cast hi)
   have h := norm_sub_sub_smul_le_of_norm_deriv_deriv_le (f := f) (C := K)
     (f' := iteratedDeriv 1 f) (x₀ := y + s * g) (x := y + s * g + u)
     (fun t _ => by simpa using (hd 0 (by norm_num) t).hasDerivWithinAt)
@@ -206,11 +69,14 @@ theorem abs_integral_comp_add_sqrt_sub_sub_le (hf : ContDiff ℝ 4 f)
         (s - s₀) / 2 * ∫ g, iteratedDeriv 2 f (u₀ + √s₀ * g) ∂gaussianReal 0 1| ≤
       K * ((u - u₀) ^ 2 + (s - s₀) ^ 2) := by
   have hK0 : 0 ≤ K := (abs_nonneg _).trans (hK 0 (by norm_num) 0)
-  have h1 := abs_le.1 (abs_integral_comp_sqrt_sub_sub_le hf hK u₀ h0 hs)
-  have h2 := abs_integral_comp_sqrt_sub_le (f := iteratedDeriv 1 f)
-    (contDiff_iteratedDeriv (hf.of_le (by norm_num))) (fun i hi y => by
-      rw [iteratedDeriv_iteratedDeriv_add]
-      exact hK _ (by lia) y) u₀ h0 hs
+  have hd (i : ℕ) (hi : i < 4) := hf.hasDerivAt_iteratedDeriv (r := i) (mod_cast hi)
+  have h1 := abs_integral_comp_sqrt_mul_gaussianReal_sub_sub_le (hd 0 (by norm_num))
+    (hd 1 (by norm_num)) (hd 2 (by norm_num)) (hd 3 (by norm_num)) (hK 2 (by norm_num))
+    (hK 4 le_rfl) h0 hs u₀
+  rw [iteratedDeriv_zero] at h1
+  replace h1 := abs_le.1 h1
+  have h2 := abs_integral_comp_sqrt_mul_gaussianReal_sub_le (hd 1 (by norm_num))
+    (hd 2 (by norm_num)) (hK 3 (by norm_num)) h0 hs u₀
   have h3 := abs_integral_gaussianReal_comp_add_sub_sub_le hf hK u₀ (√s) (u - u₀)
   rw [add_sub_cancel] at h3
   set I := ∫ g, iteratedDeriv 1 f (u₀ + √s * g) ∂gaussianReal 0 1
@@ -224,6 +90,7 @@ theorem abs_integral_comp_add_sqrt_sub_sub_le (hf : ContDiff ℝ 4 f)
         linarith [sq_nonneg (|u - u₀| - |s - s₀|), sq_nonneg |u - u₀|, sq_nonneg |s - s₀|]
   have h5 := abs_le.1 h3
   have h6 := abs_le.1 h4
+  have h7 := mul_nonneg hK0 (sq_nonneg (s - s₀))
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- The Gaussian mean of a continuous function is measurable in a random shift and variance. -/

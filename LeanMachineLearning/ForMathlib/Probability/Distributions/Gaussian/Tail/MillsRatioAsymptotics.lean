@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
 
 /-!
 # The inverse Mills ratio of a widely spread Gaussian variable
@@ -53,23 +54,10 @@ theorem exists_gaussianPDFReal_div_measureReal_Ici_le_max_add :
   · rw [max_eq_left hv, add_comm]
     exact (hC v).trans_eq (by rw [abs_of_nonneg hv])
 
-/-- The square of the positive part of a shifted Gaussian variable is integrable. -/
-theorem integrable_max_add_zero_sq_gaussianReal (T : ℝ) :
-    Integrable (fun z => max (z + T) 0 ^ 2) (gaussianReal 0 1) := by
-  have h : MemLp (fun z : ℝ => z + T) 2 (gaussianReal 0 1) :=
-    (memLp_id_gaussianReal 2).add (memLp_const T)
-  refine h.integrable_sq.mono' (by fun_prop) (ae_of_all _ fun z => ?_)
-  rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs (z + T)]
-  exact pow_le_pow_left₀ (le_max_right _ _) (max_le (le_abs_self _) (abs_nonneg _)) 2
-
 /-- Reflection: the positive parts of `T - z` and `z + T` have the same second moment. -/
 theorem integral_max_sub_zero_sq_eq (T : ℝ) :
     ∫ z, max (T - z) 0 ^ 2 ∂(gaussianReal 0 1) = ∫ z, max (z + T) 0 ^ 2 ∂(gaussianReal 0 1) := by
-  have hmap : (gaussianReal 0 1).map (fun z => -z) = gaussianReal 0 1 := by
-    rw [gaussianReal_map_neg, neg_zero]
-  conv_rhs => rw [← hmap]
-  rw [integral_map (by fun_prop) (by fun_prop)]
-  simp only [sub_eq_neg_add]
+  simpa [add_comm, sub_eq_add_neg] using integral_max_add_neg_mul_sq_gaussianReal T 1
 
 /-- The argument of the inverse Mills ratio, with the factor `√x` taken out. -/
 private theorem mul_sqrt_one_add_add_eq (T : ℝ) {x : ℝ} (hx : 0 < x) (z : ℝ) :

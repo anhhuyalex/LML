@@ -23,6 +23,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 * `Real.one_add_sq_div_two_le_cosh`: `1 + x² / 2 ≤ cosh x`.
 * `Real.two_cosh_le_exp_abs_mul`: `2 cosh x ≤ 2 exp |x|`.
 * `Real.inv_two_cosh_le_exp_abs_mul`: `(2 cosh x)⁻¹ ≤ exp |x|`.
+* `Real.cosh_pow_le_cosh_nat_mul`: `cosh x ^ n ≤ cosh (n x)`.
+* `Real.pow_le_factorial_mul_cosh`: `x ^ n ≤ n! cosh x` for even `n`.
 -/
 
 @[expose] public section
@@ -173,5 +175,29 @@ theorem inv_two_cosh_le_exp_abs_mul (x : ℝ) :
   calc
     (2 * Real.cosh x)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
     _ ≤ _ := h2
+
+/-- `cosh y ^ n ≤ cosh (n y)`. -/
+theorem cosh_pow_le_cosh_nat_mul (n : ℕ) (y : ℝ) :
+    Real.cosh y ^ n ≤ Real.cosh (n * y) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h : 0 ≤ Real.sinh (n * y) * Real.sinh y := by
+      rcases le_total 0 y with hy | hy
+      · exact mul_nonneg (Real.sinh_nonneg_iff.2 (by positivity)) (Real.sinh_nonneg_iff.2 hy)
+      · exact mul_nonneg_of_nonpos_of_nonpos (Real.sinh_nonpos_iff.2
+          (mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg hy)) (Real.sinh_nonpos_iff.2 hy)
+    rw [Nat.cast_succ, add_one_mul, Real.cosh_add, pow_succ]
+    linarith [mul_le_mul_of_nonneg_right ih (Real.cosh_pos y).le]
+
+/-- An even power is at most a multiple of the hyperbolic cosine. -/
+theorem pow_le_factorial_mul_cosh {n : ℕ} (hn : Even n) (q : ℝ) :
+    q ^ n ≤ n.factorial * Real.cosh q := by
+  obtain ⟨m, rfl⟩ := hn.two_dvd
+  have h := (Real.hasSum_cosh q).summable.le_tsum m fun j _ => by
+    have := (even_two_mul j).pow_nonneg q
+    positivity
+  rw [(Real.hasSum_cosh q).tsum_eq, div_le_iff₀ (by positivity)] at h
+  linarith
 
 end Real

@@ -14,10 +14,15 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 If a triangular array of complex numbers has row sums tending to `L` and row sums of squares
 tending to `0`, then the row products of `1 + z` tend to `exp L`. This is the last step in the
 computation of the limit of the characteristic functions of sums of independent small variables.
+The hypothesis on the squares holds when the largest entry of the row tends to `0` and the row sums
+of the absolute values stay bounded.
 
-## Main statement
+## Main statements
 
-* `Complex.tendsto_prod_one_add_exp`.
+* `Complex.tendsto_prod_one_add_exp`, `Real.tendsto_prod_one_add_exp`: row sums of squares tend
+  to `0`.
+* `Real.tendsto_prod_one_add_exp_of_norm_le`: the largest entry tends to `0` and the row sums of the
+  absolute values are bounded.
 -/
 
 public section
@@ -54,3 +59,52 @@ theorem tendsto_prod_one_add_exp {ι : Type*} {l : Filter ι} {κ : ι → Type*
   linarith [hi j]
 
 end Complex
+
+/-- If the largest norm in the row `i` tends to `0` and the row sums of the norms stay bounded, then
+the row sums of the squared norms tend to `0`. -/
+theorem tendsto_sum_norm_sq_zero {ι E : Type*} {l : Filter ι} {κ : ι → Type*} [∀ i, Fintype (κ i)]
+    [SeminormedAddCommGroup E] {z : ∀ i, κ i → E}
+    (hmax : ∀ ε > 0, ∀ᶠ i in l, ∀ j, ‖z i j‖ ≤ ε) {C : ℝ}
+    (hsum : ∀ᶠ i in l, ∑ j, ‖z i j‖ ≤ C) :
+    Tendsto (fun i => ∑ j, ‖z i j‖ ^ 2) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε => ?_
+  have hD : 0 < |C| + 1 := by positivity
+  filter_upwards [hmax (ε / (|C| + 1)) (by positivity), hsum] with i hi hC
+  rw [Real.dist_0_eq_abs, abs_of_nonneg (by positivity)]
+  calc ∑ j, ‖z i j‖ ^ 2 ≤ ∑ j, ε / (|C| + 1) * ‖z i j‖ := by
+        refine Finset.sum_le_sum fun j _ => ?_
+        rw [sq]
+        exact mul_le_mul_of_nonneg_right (hi j) (norm_nonneg _)
+    _ ≤ ε / (|C| + 1) * |C| := by
+        rw [← Finset.mul_sum]
+        gcongr
+        exact hC.trans (le_abs_self C)
+    _ < ε := by
+        rw [div_mul_eq_mul_div, div_lt_iff₀ hD]
+        exact mul_lt_mul_of_pos_left (lt_add_one _) hε
+
+namespace Real
+
+variable {ι : Type*} {l : Filter ι} {κ : ι → Type*} [∀ i, Fintype (κ i)] {a : ∀ i, κ i → ℝ} {r : ℝ}
+
+/-- **Real factors near one.** If `∑ⱼ a i j → r` and `∑ⱼ (a i j)² → 0` along a filter, then
+`∏ⱼ (1 + a i j) → exp r`. -/
+theorem tendsto_prod_one_add_exp (ha : Tendsto (fun i => ∑ j, a i j) l (𝓝 r))
+    (ha2 : Tendsto (fun i => ∑ j, a i j ^ 2) l (𝓝 0)) :
+    Tendsto (fun i => ∏ j, (1 + a i j)) l (𝓝 (exp r)) := by
+  have h := Complex.tendsto_prod_one_add_exp (L := (r : ℂ)) (z := fun i j => (a i j : ℂ))
+    (by simpa only [← Complex.ofReal_sum, Function.comp_def] using
+      (Complex.continuous_ofReal.tendsto _).comp ha)
+    (by simpa only [Complex.norm_real, Real.norm_eq_abs, sq_abs] using ha2)
+  simpa only [Function.comp_def, ← Complex.ofReal_one, ← Complex.ofReal_add, ← Complex.ofReal_prod,
+    ← Complex.ofReal_exp, Complex.ofReal_re] using (Complex.continuous_re.tendsto _).comp h
+
+/-- If the largest `|a i j|` in the row `i` tends to `0`, the row sums of `|a i j|` stay bounded and
+`∑ⱼ a i j → r`, then `∏ⱼ (1 + a i j) → exp r`. -/
+theorem tendsto_prod_one_add_exp_of_norm_le (hmax : ∀ ε > 0, ∀ᶠ i in l, ∀ j, |a i j| ≤ ε) {C : ℝ}
+    (hsum : ∀ᶠ i in l, ∑ j, |a i j| ≤ C) (ha : Tendsto (fun i => ∑ j, a i j) l (𝓝 r)) :
+    Tendsto (fun i => ∏ j, (1 + a i j)) l (𝓝 (exp r)) :=
+  tendsto_prod_one_add_exp ha (by
+    simpa only [Real.norm_eq_abs, sq_abs] using tendsto_sum_norm_sq_zero (z := a) hmax hsum)
+
+end Real

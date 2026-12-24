@@ -81,14 +81,9 @@ theorem le_sq_mul_of_mem_support (hf : Differentiable ℝ f) (hD : ∀ x, |deriv
 theorem abs_deriv_deriv_parisiRecursion_log_two_mul_cosh_le (r : ℕ) (ζ δ : ℕ → ℝ)
     (hζ : ∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) (x : ℝ) :
     |deriv (deriv (parisiRecursion (fun x => Real.log (2 * Real.cosh x)) r ζ δ)) x| ≤ 1 := by
-  obtain ⟨hf, hD, hf', hD₂, -⟩ := Real.log_two_mul_cosh_add_derivative_bounds 0
-  simp only [add_zero] at hf hD hf' hD₂
-  refine abs_deriv_deriv_parisiRecursion_le hf hD hf' hD₂ (fun x => (abs_le.1 (hD₂ x)).1)
-    (fun x => ?_) δ hζ x
-  have e1 := Real.deriv_log_two_mul_cosh_comp_add 0
-  have e2 := Real.deriv_deriv_log_two_mul_cosh_comp_add 0
-  simp only [add_zero] at e1 e2
-  rw [e2, e1, sub_add_cancel]
+  have h := abs_deriv_deriv_parisiRecursion_log_cosh_sub_le (-Real.log 2) r ζ δ hζ x
+  simpa only [sub_neg_eq_add, add_comm (Real.log (Real.cosh _)),
+    ← Real.log_mul two_ne_zero (Real.cosh_pos _).ne'] using h
 
 section MixedPSpin
 
@@ -119,19 +114,13 @@ theorem mixed_pSpin_le_of_mem_support {x : Icc (0 : ℝ) 1} (hx : x ∈ μ.suppo
     · rcases p with _ | p
       · simp
       · rw [Nat.add_sub_cancel, zero_pow (by omega), mul_zero]
-  have hzc : ContinuousOn (fun x : ℝ => ∑' p : ℕ, p * a p * x ^ (p - 1)) (Icc 0 1) := fun x hx =>
-    (hd x hx).1.continuousWithinAt
-  have hzm : MonotoneOn (fun x : ℝ => ∑' p : ℕ, p * a p * x ^ (p - 1)) (Icc 0 1) :=
-    monotoneOn_of_deriv_nonneg (convex_Icc 0 1) hzc (fun y hy => by
-      rw [interior_Icc] at hy
-      exact ((hd y (Ioo_subset_Icc_self hy)).1.hasDerivAt
-        (Icc_mem_nhds hy.1 hy.2)).differentiableAt.differentiableWithinAt) fun y hy => by
-      rw [interior_Icc] at hy
-      rw [((hd y (Ioo_subset_Icc_self hy)).1.hasDerivAt (Icc_mem_nhds hy.1 hy.2)).deriv]
-      exact (hc hp y (Ioo_subset_Ioc_self hy)).le
+  obtain ⟨-, -, hzm, -⟩ := continuousOn_and_monotoneOn_mixed_pSpin_of_nonneg ha
+    (hs.of_nonneg_of_le (fun p => mul_nonneg p.cast_nonneg (ha p)) fun p =>
+      mul_le_mul_of_nonneg_right (mod_cast Nat.le_self_pow two_ne_zero p) (ha p))
   have h := le_sq_mul_of_mem_support hf hD hf' hD₂
     abs_deriv_deriv_parisiRecursion_log_two_mul_cosh_le hconv
-    (fun x => by simp only [Real.cosh_neg]) hzm hz0 hzc
+    (fun x => by simp only [Real.cosh_neg]) hzm hz0
+    (fun x hx => (hd x hx).1.continuousWithinAt)
     (fun x hx => (hd x hx).2.continuousWithinAt) hμ hx (hc hp x ⟨hx0, x.property.2⟩)
     (hd x x.property).1 (hd x x.property).2
   rwa [one_pow, one_mul] at h

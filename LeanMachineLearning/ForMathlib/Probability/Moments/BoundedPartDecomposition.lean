@@ -145,8 +145,10 @@ theorem exists_boundedPart (hμ : Integrable (fun x => |x| ^ 3) μ) (hμ1 : ∫ 
     have h : p * |c| ≤ 1 / 8 := by
       rw [← abs_of_nonneg (by linarith : 0 ≤ p), ← abs_mul, hpc, abs_neg]
       exact b1
-    nlinarith [abs_nonneg c]
-  have hc2 : c ^ 2 ≤ 1 / 16 := by nlinarith [abs_nonneg c, sq_abs c]
+    linarith only [h, abs_nonneg c, mul_le_mul_of_nonneg_right hp0 (abs_nonneg c)]
+  have hc2 : c ^ 2 ≤ 1 / 16 := by
+    rw [← sq_abs]
+    exact (pow_le_pow_left₀ (abs_nonneg c) hc4 2).trans_eq (by norm_num)
   have hν := cond_isProbabilityMeasure hμA
   have hνA : ∀ᵐ v ∂μ[|A], |v| ≤ B := ae_cond_mem hA
   have hν2 : 7 / 8 ≤ ∫ v, v ^ 2 ∂μ[|A] := by
@@ -173,6 +175,6 @@ theorem exists_boundedPart (hμ : Integrable (fun x => |x| ^ 3) μ) (hμ1 : ∫ 
   · simp only [apply_ite abs, ite_pow]
     rw [hite hμ]
     have h : |c| ^ 3 ≤ 1 := pow_le_one₀ (abs_nonneg c) (by linarith)
-    nlinarith [pow_nonneg (abs_nonneg c) 3]
+    linarith [(mul_le_of_le_one_left (pow_nonneg (abs_nonneg c) 3) hp1).trans h]
 
 end ProbabilityTheory

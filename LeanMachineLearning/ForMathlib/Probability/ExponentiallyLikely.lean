@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Measure.Real
@@ -300,25 +301,6 @@ theorem tendsto_asymptoticallyLikely_iff_tendstoInMeasure {α : Type*} [Measurab
 
 /-! ### Conditioning on the first variable -/
 
-/-- The measure of an event for a product measure is at most the measure of a set `B` of first
-variables plus a bound for the conditional measure outside `B`. -/
-theorem prod_le_add_of_forall_notMem {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {s : Set (α × β)} (hs : NullMeasurableSet s (μ.prod ν)) {B : Set α} {b : ℝ≥0∞}
-    (h : ∀ x, x ∉ B → ν (Prod.mk x ⁻¹' s) ≤ b) : μ.prod ν s ≤ μ B + b := by
-  rw [Measure.prod_apply₀ hs]
-  calc ∫⁻ x, ν (Prod.mk x ⁻¹' s) ∂μ
-      ≤ ∫⁻ x, ((toMeasurable μ B).indicator 1 x + b) ∂μ := by
-        refine lintegral_mono fun x => ?_
-        by_cases hx : x ∈ toMeasurable μ B
-        · rw [indicator_of_mem hx]
-          exact prob_le_one.trans le_self_add
-        · exact (h x fun hB => hx (subset_toMeasurable μ B hB)).trans le_add_self
-    _ = μ B + b := by
-        rw [lintegral_add_right _ measurable_const, lintegral_indicator_one
-          (measurableSet_toMeasurable _ _), measure_toMeasurable, lintegral_const, measure_univ,
-          mul_one]
-
 section Conditioning
 
 variable [∀ i, IsProbabilityMeasure (P i)] [∀ i, IsProbabilityMeasure (Q i)]
@@ -333,8 +315,8 @@ theorem eventually_exponentiallyLikely_prod
     ∀ᶠ z in exponentiallyLikely l n fun i => (P i).prod (Q i), p z.1 z.2.1 z.2.2 := by
   obtain ⟨K, hK, L, hL, h⟩ := h
   refine ⟨L + K, by positivity, h.mono fun i hi => ?_⟩
-  refine (prod_le_add_of_forall_notMem (hp i)
-    (B := {x | ¬Q i {y | ¬p i x y} ≤ ENNReal.ofReal (K * Real.exp (-n i / K))})
+  refine (measure_prod_le_add (hp i)
+    (E := {x | ¬Q i {y | ¬p i x y} ≤ ENNReal.ofReal (K * Real.exp (-n i / K))})
     fun x hx => not_not.1 hx).trans
     ((add_le_add_left hi _).trans ?_)
   rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
@@ -358,8 +340,8 @@ theorem eventually_asymptoticallyLikely_prod (hn : Tendsto n l atTop)
   rw [add_zero] at h2
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h2 (fun _ => zero_le)
     fun i => ?_
-  exact prod_le_add_of_forall_notMem (hp i)
-    (B := {x | ¬Q i {y | ¬p i x y} ≤ ENNReal.ofReal (K * Real.exp (-n i / K))})
+  exact measure_prod_le_add (hp i)
+    (E := {x | ¬Q i {y | ¬p i x y} ≤ ENNReal.ofReal (K * Real.exp (-n i / K))})
     fun x hx => not_not.1 hx
 
 end Conditioning

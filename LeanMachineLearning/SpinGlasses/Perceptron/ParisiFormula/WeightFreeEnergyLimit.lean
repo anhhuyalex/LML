@@ -91,6 +91,16 @@ theorem integrable_log_max_weight {b : ℝ} (hb : b ≤ 0) (hw : Measurable w) (
     (.of_forall fun x => abs_log_max_le (Real.exp_pos _) (Real.exp_le_one_iff.2 hb)
       (integral_prod_weight_mem_Icc hw0 hw1 x).2)
 
+/-- The logarithm of the truncated fraction of the solutions is integrable, for any law `Q` of the
+patterns. This is the case of an indicator function. -/
+theorem integrable_log_max_ncard_patternField_mem {C : Set ℝ} {M : ℕ} {b : ℝ} (hb : b ≤ 0)
+    (hC : MeasurableSet C) (Q : Measure (Fin M → Fin N → ℝ)) [IsProbabilityMeasure Q] :
+    Integrable (fun x => Real.log (max (Real.exp b)
+      (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N))) Q := by
+  simp only [ncard_patternField_mem_div_eq_integral]
+  exact integrable_log_max_weight hb (measurable_one.indicator hC)
+    (indicator_nonneg fun _ _ => zero_le_one) (indicator_le_self' fun _ _ => zero_le_one) Q
+
 /-- **Comparison of two weights, uniformly in the size of the system.** Let
 `1_[τ, ∞) ≤ v ≤ w ≤ 1`, and let the mass of the configurations that have an overlap larger than `c`
 with a given one be at most `exp (-κ' N)`, where `κ' > κ ≥ 0`. The logarithms of the partition

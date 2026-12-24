@@ -147,6 +147,27 @@ theorem glueDisorder_of_not_disjoint (p : ℕ) (A : Finset ι)
     glueDisorder p A ω₀ ω₁ I = ω₁ ⟨I, h⟩ := by
   simp [glueDisorder, h]
 
+/-- A sum over the terms of the clauses meeting `A` in terms of the clause data of these clauses. -/
+theorem sum_terms_glueDisorder {M : Type*} [AddCommMonoid M] (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) (g : T → M) :
+    ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+        Fin (glueDisorder p A ω₀ ω₁ I.val).1), g ((glueDisorder p A ω₀ ω₁ j.1.val).2 j.2) =
+      ∑ I, ∑ k ∈ range (ω₁ I).1, g ((ω₁ I).2 k) := by
+  rw [Fintype.sum_sigma]
+  refine sum_congr rfl fun I _ => ?_
+  rw [Fin.sum_univ_eq_sum_range (fun k => g ((glueDisorder p A ω₀ ω₁ I.val).2 k)),
+    glueDisorder_of_not_disjoint p A ω₀ ω₁ I.val I.property]
+
+/-- The number of terms of the clauses meeting `A` in terms of the clause data of these clauses. -/
+theorem card_terms_glueDisorder (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) :
+    Fintype.card (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+      Fin (glueDisorder p A ω₀ ω₁ I.val).1) = ∑ I, (ω₁ I).1 := by
+  simp only [Fintype.card_sigma, Fintype.card_fin]
+  exact sum_congr rfl fun I _ => by rw [glueDisorder_of_not_disjoint p A ω₀ ω₁ I.val I.property]
+
 end Glue
 
 /-- **The rare event `Ω`** (Talagrand (6.78)) in per-clause form: (a) a clause with two sites in `A`
@@ -277,34 +298,6 @@ theorem measurable_cavityRatio (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
 
 end Measurability
 
-/-- `|cavityRatio| ≤ 1`: the weights `exp E_cav` are positive and `|ε_ℓ| ≤ 1` (the integrals are
-over finite spaces, so no integrability hypothesis is needed). -/
-theorem abs_cavityRatio_le_one (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι) {ℓ : ι}
-    (hℓ : ℓ ∈ A) (r : {I : Finset ι // I.card = p} → ℕ)
-    (t : {I : Finset ι // I.card = p} → ℕ → T) (μ : Measure ({j // j ∉ A} → ℤˣ))
-    [IsFiniteMeasure μ] : |cavityRatio p θ A hℓ r t μ| ≤ 1 := by
-  set η := Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)
-  set E : ({j // j ∉ A} → ℤˣ) → ({j // ¬ j ∉ A} → ℤˣ) → ℝ := fun ρ ε =>
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
-      ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε)))
-  have hs : ∀ ε : {j // ¬ j ∉ A} → ℤˣ, |(((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ)| ≤ 1 := fun ε =>
-    Int.abs_units_cast_le_one _
-  have hin : ∀ ρ, |∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) * E ρ ε ∂η| ≤ ∫ ε, E ρ ε ∂η :=
-    fun ρ => by
-    refine (abs_integral_le_integral_abs).trans (integral_mono Integrable.of_finite
-      Integrable.of_finite fun ε => ?_)
-    rw [abs_mul, abs_of_pos (exp_pos _)]
-    exact mul_le_of_le_one_left (exp_pos _).le (hs ε)
-  have hout : |∫ ρ, ∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) * E ρ ε ∂η ∂μ| ≤
-      ∫ ρ, ∫ ε, E ρ ε ∂η ∂μ :=
-    (abs_integral_le_integral_abs).trans
-      (integral_mono Integrable.of_finite Integrable.of_finite hin)
-  have hb : 0 ≤ ∫ ρ, ∫ ε, E ρ ε ∂η ∂μ :=
-    integral_nonneg fun ρ => integral_nonneg fun ε => (exp_pos _).le
-  simp only [cavityRatio]
-  rw [abs_div, abs_of_nonneg hb]
-  exact div_le_one_of_le₀ hout hb
-
 omit [Fintype ι] in
 /-- The rare event only depends on the counts of the clauses, so it is measurable. -/
 theorem measurableSet_removedSitesBad [Finite ι] [MeasurableSpace T] (p : ℕ) (A : Finset ι) :
@@ -318,7 +311,6 @@ theorem measurableSet_removedSitesBad [Finite ι] [MeasurableSpace T] (p : ℕ) 
   have hc : Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => fun I => (ω I).1 :=
     measurable_pi_iff.2 fun I => measurable_fst.comp (measurable_pi_apply I)
   exact hc (MeasurableSet.of_discrete (s := S))
-
 
 omit [Fintype ι] in
 /-- The glued disorder depends measurably on its two parts. -/

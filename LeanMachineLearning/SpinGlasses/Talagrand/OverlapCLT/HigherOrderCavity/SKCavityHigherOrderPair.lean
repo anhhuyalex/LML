@@ -67,9 +67,7 @@ theorem sk_cavity_pair_prod_expansion_uniform
     skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j)
   have hc : (∑ j, |c j|) ≤ D := by
     have hq := fixedPoint_mem_Icc hfix
-    have hh : qhat ∈ Set.Icc (0 : ℝ) 1 :=
-      ⟨by rw [← hqhat]; exact integral_nonneg fun _ => by positivity,
-        (qhat_le_of_fixedPoint β q h qhat hfix hqhat).trans hq.2⟩
+    have hh : qhat ∈ Set.Icc (0 : ℝ) 1 := hqhat ▸ integral_tanh_pow_mem_Icc (by decide) _
     calc
       _ ≤ ∑ j : SKCavityReplicaPair n, |skCavityReplicaPairWeight n j| * A₀ := by
         apply Finset.sum_le_sum

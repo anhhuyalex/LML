@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenFullOverlapBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # The reduced cavity system in Hanen's moment proof
@@ -24,27 +23,6 @@ one uniform constant.
 open MeasureTheory ProbabilityTheory Finset
 open scoped Real BigOperators Matrix
 namespace SpinGlasses
-
-/-- The cavity fixed-point shift holds for either sign of the inverse temperature. -/
-theorem exists_fixedPoint_cavity_of_sq_lt (β h q : ℝ) (hβ4 : 4 * β ^ 2 < 1)
-    (hq : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (N : ℕ) :
-    ∃ qm ∈ Set.Icc (0 : ℝ) 1,
-      (∫ z : ℝ, Real.tanh
-        (β * Real.sqrt ((N : ℝ) / (N + 1)) * Real.sqrt qm * z + h) ^ 2
-        ∂gaussianReal 0 1 = qm) ∧ |q - qm| ≤ 1 / ((N : ℝ) + 1) := by
-  have hsign (c d : ℝ) :
-      (∫ z : ℝ, Real.tanh (|β| * c * d * z + h) ^ 2 ∂gaussianReal 0 1) =
-      ∫ z : ℝ, Real.tanh (β * c * d * z + h) ^ 2 ∂gaussianReal 0 1 := by
-    have he := integral_gaussianReal_abs_mul 1
-      (fun z => Real.tanh (z * c * d + h) ^ 2) β
-    convert he using 1 <;> congr 1 <;> funext z <;> congr 1 <;> congr 1 <;> ring
-  have hqabs : ∫ z : ℝ, Real.tanh (|β| * Real.sqrt q * z + h) ^ 2
-      ∂gaussianReal 0 1 = q := by
-    simpa only [mul_one] using (hsign 1 (Real.sqrt q)).trans (by simpa only [mul_one] using hq)
-  obtain ⟨qm, hqm, hfix, hshift⟩ := exists_fixedPoint_cavity h q (abs_nonneg β)
-    (by simpa only [sq_abs] using hβ4) hqabs (N := N)
-  exact ⟨qm, hqm, (hsign _ _).symm.trans hfix, hshift⟩
 
 /-- The reduced system: `N + 1` spins with inverse temperature `βm` have the energy of the old spins
 in the `(N+2)`-spin system, when `βm / √(N+1) = β / √(N+2)`. -/

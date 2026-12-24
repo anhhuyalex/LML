@@ -31,6 +31,8 @@ averages are the free energies.
 
 ## Main declarations
 
+* `SpinGlasses.exists_continuousMap_le_perturbed_increment`: the increments of the free energy are
+  bounded below by a continuous functional of the law of the overlap array.
 * `SpinGlasses.eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp`: the lower bound.
 * `SpinGlasses.tendsto_inv_mul_integral_log_sum_exp_parisiInfimum`: the Parisi formula for every `ξ`
   that is convex on `[0, 1]` and for which the matrices in the argument are positive semidefinite.
@@ -57,6 +59,88 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
+/-- **The increments of the free energy are bounded below by a functional of the overlaps**
+(Panchenko, Section 3.6). Under the assumptions of the lower bound in the Parisi formula there is a
+continuous functional `Φ` of the law of the overlap array with two properties. Its values at the
+laws with the Ghirlanda–Guerra identities are at least the infimum of the Parisi functional. For the
+Hamiltonians `H N` with a perturbation of the size `s N`, where `s (N + 1) ^ 2 - s N ^ 2 → 0`, the
+increments of the mean free energy are eventually at least `Φ Λ - δ`, uniformly in the parameters
+`y`. Here `Λ` is the law of the overlap array for a perturbed Gaussian Hamiltonian with the
+covariance `(N + 1) ξ(N R / (N + 1))`. -/
+theorem exists_continuousMap_le_perturbed_increment {ξ ξ' : ℝ → ℝ}
+    (hξ : ∀ x ∈ Icc (-1 : ℝ) 1, HasDerivWithinAt ξ (ξ' x) (Icc (-1) 1) x)
+    (hξ' : ContinuousOn ξ' (Icc (-1) 1))
+    (hconv : ∀ a ∈ Icc (0 : ℝ) 1, ∀ b ∈ Icc (0 : ℝ) 1, ξ b + ξ' b * (a - b) ≤ ξ a)
+    (h0 : ξ 0 = 0) (h0' : 0 ≤ ξ' 0)
+    (hpsd : ∀ N : ℕ, (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      ((N : ℝ) + 1) * ξ (N * overlap[N, σ, τ] / (N + 1))).PosSemidef)
+    (hpsd' : ∀ N : ℕ, (Matrix.of fun σ τ : Fin N → ℤˣ => ξ' overlap[N, σ, τ]).PosSemidef)
+    (hpsdθ : ∀ N : ℕ, (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      overlap[N, σ, τ] * ξ' overlap[N, σ, τ] - ξ overlap[N, σ, τ]).PosSemidef)
+    {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {μ : ∀ N, Measure (Ω N)}
+    {H : ∀ N, Ω N → (Fin N → ℤˣ) → ℝ} (hH : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N ω σ) (μ N))
+    (hH0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N ω σ ∂μ N = 0)
+    (hHc : ∀ N, 0 < N → ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N = N * ξ overlap[N, σ, τ]) :
+    ∃ Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
+      (∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ), IsGhirlandaGuerraOverlapLaw 1 Γ.toMeasure →
+        parisiInfimum ξ' (fun x => x * ξ' x - ξ x) ≤ Φ Γ) ∧
+      ∀ {s : ℕ → ℝ}, (∀ N, 0 ≤ s N) → Tendsto (fun N => s (N + 1) ^ 2 - s N ^ 2) atTop (𝓝 0) →
+        ∀ δ > 0, ∀ᶠ N : ℕ in atTop, ∀ y : ℕ → ℝ, (∀ q, y q ∈ Icc (1 : ℝ) 2) →
+          ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ), Λ.toMeasure =
+            (((multivariateGaussian 0 (Matrix.of fun σ τ : Fin N → ℤˣ =>
+              ((N : ℝ) + 1) * ξ (N * overlap[N, σ, τ] / (N + 1)))).prod tensorField[N]).bind
+                fun ω => Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ =>
+                  ω.1 σ + perturbation[N, s N, y, σ, ω.2]).map
+                    (fun σ k k' => overlap[N, σ k, σ k']) →
+          Φ Λ - δ ≤ ∫ ω, Real.log (∑ σ, Real.exp (H (N + 1) ω.1 σ +
+              perturbation[N + 1, s (N + 1), y, σ, ω.2])) ∂((μ (N + 1)).prod tensorField[N + 1]) -
+            ∫ ω, Real.log (∑ σ, Real.exp (H N ω.1 σ + perturbation[N, s N, y, σ, ω.2]))
+              ∂((μ N).prod tensorField[N]) := by
+  have hcont : ContinuousOn ξ (Icc (-1) 1) := fun x hx => (hξ x hx).continuousWithinAt
+  obtain ⟨Φ, hΦ, hΦ'⟩ := exists_continuousMap_eq_parisiFunctional (Cz := ξ')
+    (Cy := fun x => x * ξ' x - ξ x) hξ' ((continuousOn_id.mul hξ').sub hcont)
+    (fun a ha b hb hab => (mul_sub_le_of_subgradient hconv ha hb hab).1)
+    (fun a ha b hb hab => (mul_sub_le_of_subgradient hconv ha hb hab).2) h0' (by simp [h0])
+  have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun hN =>
+    inv_mul_units_dotProduct_self (by simp) (by positivity)
+  refine ⟨Φ, fun Γ hΓ => parisiInfimum_le hΦ' hΓ, fun {s} hs0 hs2 δ hδ => ?_⟩
+  filter_upwards [eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le
+    (H := fun N σ ω => H N ω σ) hξ hξ' hs0 hs2 hH
+    (fun N => hasGaussianLaw_ofLp_multivariateGaussian (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      ((N : ℝ) + 1) * ξ (N * overlap[N, σ, τ] / (N + 1))))
+    (fun N => hasGaussianLaw_ofLp_multivariateGaussian (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      ξ' overlap[N, σ, τ]))
+    (fun N => hasGaussianLaw_ofLp_multivariateGaussian (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      overlap[N, σ, τ] * ξ' overlap[N, σ, τ] - ξ overlap[N, σ, τ])) hH0
+    (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _) hHc
+    (fun N => integral_mul_eval_multivariateGaussian (hpsd N))
+    (fun N => integral_mul_eval_multivariateGaussian (hpsd' N))
+    (fun N => integral_mul_eval_multivariateGaussian (hpsdθ N)) hδ, eventually_gt_atTop 0]
+    with N hN hN0 y hy Λ hΛ
+  let G : (EuclideanSpace ℝ (Fin N → ℤˣ) × ∀ q : ℕ, (Fin (q + 1) → Fin N) → ℝ) →
+      Measure (Fin N → ℤˣ) := fun ω =>
+    Measure.count.tilted fun σ => ω.1 σ + perturbation[N, s N, y, σ, ω.2]
+  have hGp : ∀ ω, IsProbabilityMeasure (G ω) := fun ω => isProbabilityMeasure_tilted .of_finite
+  have hm : Measurable (uncurry fun (σ : Fin N → ℤˣ) (ω : EuclideanSpace ℝ (Fin N → ℤˣ)) =>
+      ω σ) :=
+    measurable_from_prod_countable_right fun σ => by simp only [uncurry]; fun_prop
+  have h := hΦ (Fin N → ℤˣ) (fun σ τ => overlap[N, σ, τ]) (measurable_of_finite _)
+    overlap_mem_Icc (hR1 hN0) _ _ G (measurable_count_tilted _ fun σ =>
+      Measurable.add (by fun_prop) ((measurable_tsum_dotProduct _).comp measurable_snd))
+    (EuclideanSpace ℝ (Fin N → ℤˣ)) _
+    (fun σ ω => ω σ) (EuclideanSpace ℝ (Fin N → ℤˣ)) _
+    (fun σ ω => ω σ) hm (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
+    (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (integral_mul_eval_multivariateGaussian (hpsd' N)) hm
+    (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
+    (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (integral_mul_eval_multivariateGaussian (hpsdθ N)) Λ
+    hΛ
+  rw [h]
+  exact (sub_eq_neg_add _ _).trans_le (le_sub_iff_add_le.1 (abs_le.1 (hN y hy)).1)
+
 /-- **The lower bound in the Parisi formula** (Panchenko, Section 3.6). Let `ξ` be a function on
 `[-1, 1]` with a continuous derivative `ξ'`, convex on `[0, 1]`, with `ξ(0) = 0` and `ξ'(0) ≥ 0`.
 Suppose that for every `N` there are Gaussian fields on `{-1, 1}^N` with the covariances
@@ -82,10 +166,8 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
       (N : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ, Real.exp (H N ω σ)) ∂μ N := by
   obtain ⟨s, hs0, hst, hs4, hs2⟩ := exists_tendsto_atTop_and_tendsto_sq_sub_sq
   have hcont : ContinuousOn ξ (Icc (-1) 1) := fun x hx => (hξ x hx).continuousWithinAt
-  obtain ⟨Φ, hΦ, hΦ'⟩ := exists_continuousMap_eq_parisiFunctional (Cz := ξ')
-    (Cy := fun x => x * ξ' x - ξ x) hξ' ((continuousOn_id.mul hξ').sub hcont)
-    (fun a ha b hb hab => (mul_sub_le_of_subgradient hconv ha hb hab).1)
-    (fun a ha b hb hab => (mul_sub_le_of_subgradient hconv ha hb hab).2) h0' (by simp [h0])
+  obtain ⟨Φ, hΦ, hinc⟩ := exists_continuousMap_le_perturbed_increment hξ hξ' hconv h0 h0' hpsd hpsd'
+    hpsdθ hH hH0 hHc
   obtain ⟨L, hL⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont
   have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun hN =>
     inv_mul_units_dotProduct_self (by simp) (by positivity)
@@ -113,57 +195,20 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
         (div_le_iff₀ hN).2 (by nlinarith [this.2])⟩)
     (fun _ _ => 0) hst (by simpa [mul_div_right_comm] using hs4.mul_const L)
     (fun N => tensor_dotProduct_tensor) ((eventually_gt_atTop 0).mono fun N hN => hR1 hN)
-    (fun _ _ _ => rfl) (Φ := Φ) (fun Γ hΓ => parisiInfimum_le hΦ' hΓ)
+    (fun _ _ _ => rfl) (Φ := Φ) hΦ
     (A := fun N y => u (N + 1) y - u N y) ((eventually_gt_atTop 0).mono fun N hN =>
-      (hu N.succ_pos).1.sub (hu hN).1) (fun δ hδ => ?_) (half_pos (half_pos hε))
-  · have h1 := Eventually.sub_le_inv_mul_of_le_sub
-      (u := fun N => ∫ y, u N y ∂uniformParameters[ℕ])
-      ((key.and (eventually_gt_atTop 0)).mono fun N hN => hN.1.trans_eq
-        (integral_sub (hu N.succ_pos).1 (hu hN.2).1)) (half_pos (half_pos hε))
-    have h2 := (Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2)
-      hs2).eventually_le_const (half_pos hε)
-    filter_upwards [h1, h2, eventually_gt_atTop 0] with N hN1 hN2 hN
-    have h3 := mul_le_mul_of_nonneg_left (hu hN).2 (show 0 ≤ (N : ℝ)⁻¹ by positivity)
-    rw [mul_add, inv_mul_eq_div _ (s N ^ 2)] at h3
-    linarith
-  · filter_upwards [eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le
-      (H := fun N σ ω => H N ω σ) hξ hξ' hs0 hs2 hH
-      (fun N => hasGaussianLaw_ofLp_multivariateGaussian (Matrix.of fun σ τ : Fin N → ℤˣ =>
-        ((N : ℝ) + 1) * ξ (N * overlap[N, σ, τ] / (N + 1))))
-      (fun N => hasGaussianLaw_ofLp_multivariateGaussian (Matrix.of fun σ τ : Fin N → ℤˣ =>
-        ξ' overlap[N, σ, τ]))
-      (fun N => hasGaussianLaw_ofLp_multivariateGaussian (Matrix.of fun σ τ : Fin N → ℤˣ =>
-        overlap[N, σ, τ] * ξ' overlap[N, σ, τ] - ξ overlap[N, σ, τ])) hH0
-      (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
-      (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
-      (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _) hHc
-      (fun N => integral_mul_eval_multivariateGaussian (hpsd N))
-      (fun N => integral_mul_eval_multivariateGaussian (hpsd' N))
-      (fun N => integral_mul_eval_multivariateGaussian (hpsdθ N)) hδ, eventually_gt_atTop 0]
-      with N hN hN0 y hy Λ hΛ
-    let G : (EuclideanSpace ℝ (Fin N → ℤˣ) × ∀ q : ℕ, (Fin (q + 1) → Fin N) → ℝ) →
-        Measure (Fin N → ℤˣ) := fun ω =>
-      Measure.count.tilted fun σ => ω.1 σ + perturbation[N, s N, y, σ, ω.2]
-    have hGp : ∀ ω, IsProbabilityMeasure (G ω) := fun ω => isProbabilityMeasure_tilted .of_finite
-    have hm : Measurable (uncurry fun (σ : Fin N → ℤˣ) (ω : EuclideanSpace ℝ (Fin N → ℤˣ)) =>
-        ω σ) :=
-      measurable_from_prod_countable_right fun σ => by simp only [uncurry]; fun_prop
-    have h := hΦ (Fin N → ℤˣ) (fun σ τ => overlap[N, σ, τ]) (measurable_of_finite _)
-      overlap_mem_Icc (hR1 hN0) _ _ G (measurable_count_tilted _ fun σ =>
-        Measurable.add (by fun_prop) ((measurable_tsum_dotProduct _).comp measurable_snd))
-      (EuclideanSpace ℝ (Fin N → ℤˣ)) _
-      (fun σ ω => ω σ) (EuclideanSpace ℝ (Fin N → ℤˣ)) _
-      (fun σ ω => ω σ) hm (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
-      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
-      (integral_mul_eval_multivariateGaussian (hpsd' N)) hm
-      (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
-      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
-      (integral_mul_eval_multivariateGaussian (hpsdθ N)) Λ
-      (hΛ.trans (by simp only [add_zero]; rfl))
-    have h' : -δ ≤ u (N + 1) y - u N y - Φ Λ := by
-      rw [h]
-      exact (abs_le.1 (hN y hy)).1
-    linarith
+      (hu N.succ_pos).1.sub (hu hN).1) (fun δ hδ => (hinc hs0 hs2 δ hδ).mono fun N h y hy Λ hΛ =>
+      h y hy Λ (hΛ.trans (by simp only [add_zero]))) (half_pos (half_pos hε))
+  have h1 := Eventually.sub_le_inv_mul_of_le_sub
+    (u := fun N => ∫ y, u N y ∂uniformParameters[ℕ])
+    ((key.and (eventually_gt_atTop 0)).mono fun N hN => hN.1.trans_eq
+      (integral_sub (hu N.succ_pos).1 (hu hN.2).1)) (half_pos (half_pos hε))
+  have h2 := (Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2)
+    hs2).eventually_le_const (half_pos hε)
+  filter_upwards [h1, h2, eventually_gt_atTop 0] with N hN1 hN2 hN
+  have h3 := mul_le_mul_of_nonneg_left (hu hN).2 (show 0 ≤ (N : ℝ)⁻¹ by positivity)
+  rw [mul_add, inv_mul_eq_div _ (s N ^ 2)] at h3
+  linarith
 
 /-- The number `parisiInfimum` is the greatest lower bound of the values of the Parisi functional:
 the set of the values is nonempty and bounded below. -/

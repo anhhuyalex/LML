@@ -297,35 +297,6 @@ theorem neg_mul_le_perceptronParisiValue_of_nonpos (hf : Measurable f)
   · linarith
   · exact h1
 
-/-- The logarithm of the truncated fraction of the solutions is integrable, for any law `Q` of the
-patterns. -/
-theorem integrable_log_max_ncard_patternField_mem {b : ℝ} (hb : b ≤ 0) (hC : MeasurableSet C)
-    (Q : Measure (Fin M → Fin N → ℝ)) [IsProbabilityMeasure Q] :
-    Integrable (fun x => Real.log (max (Real.exp b)
-      (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N))) Q := by
-  refine .of_bound (Real.measurable_log.comp (measurable_const.max
-    (measurable_ncard_patternField_mem_div hC N M))).aestronglyMeasurable _
-    (.of_forall fun x => abs_log_max_le (Real.exp_pos _)
-      (Real.exp_le_one_iff.2 hb) ?_)
-  rw [ncard_patternField_mem_div_eq_integral]
-  exact (integral_mem_Icc_of_forall_mem_Icc
-    (fun σ => Finset.prod_nonneg fun a _ => Set.indicator_nonneg (fun _ _ => zero_le_one) _)
-    fun σ => Finset.prod_le_one₀ (fun a _ => Set.indicator_nonneg (fun _ _ => zero_le_one) _)
-      fun a _ => Set.indicator_le_self' (fun _ _ => zero_le_one) _).2
-
-/-- The logarithm of the truncated fraction of the solutions for `C` is at most the truncated free
-energy of a function which is nonnegative on `C`. -/
-theorem log_max_ncard_le_max_perceptronFreeEnergy (b : ℝ) (hfC : ∀ y ∈ C, 0 ≤ f y)
-    (x : Fin M → Fin N → ℝ) :
-    Real.log (max (Real.exp b)
-        (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) ≤
-      max b (perceptronFreeEnergy f x) := by
-  rw [← log_max_exp_perceptronFreeEnergy]
-  refine Real.log_le_log (lt_max_of_lt_left (Real.exp_pos _)) (max_le_max le_rfl ?_)
-  rw [div_le_iff₀ (by positivity)]
-  refine (ncard_patternField_mem_le hfC x).trans_eq ?_
-  rw [Real.exp_add, Real.exp_natCast_mul, Real.exp_log two_pos]
-
 /-- The variational value of a function `f ≤ 0` is at most zero. -/
 theorem perceptronParisiValue_nonpos (hf : Measurable f) (hfO : f =O[⊤] fun x => 1 + |x|)
     (hf0 : ∀ y, f y ≤ 0) (hα : 0 ≤ α) : perceptronParisiValue f α ≤ 0 := by

@@ -35,6 +35,8 @@ book, which puts the points multiplied by a function of the marks in decreasing 
 
 ## Main results
 
+* `SpinGlasses.gluedPerm`: the permutation of the leaves that is glued from a permutation of the
+  children of the root and permutations of the leaves below them.
 * `SpinGlasses.exists_perm_identDistrib_pathLabel`: local permutations glue to a permutation of the
   leaves.
 * `SpinGlasses.exists_perm_identDistrib_cascade_pathMark`: the application to a Ruelle cascade with
@@ -69,6 +71,123 @@ private lemma measurable_cons_parameter {A : Type*} [MeasurableSpace A] (p : ℕ
   measurable_fst.fst.prodMk (((measurable_fin_cons_pair (α := fun _ => E)).comp
     (measurable_fst.snd.prodMk measurable_snd.fst)).prodMk measurable_snd.snd)
 
+private lemma measurable_cons_snd (p : ℕ) : Measurable fun q : E × (Fin p → E) × 𝒟 =>
+    ((Fin.cons q.1 q.2.1 : Fin (p + 1) → E), q.2.2) :=
+  measurable_snd.comp ((measurable_cons_parameter p).comp
+    (f := fun q : E × (Fin p → E) × 𝒟 => ((q.1, q.1), q.2)) (by fun_prop))
+
+/-- The permutation of the leaves of a tree of depth `r + 1` that is glued from a permutation `σ` of
+the children of the root and, for every child `n`, a permutation `π n` of the leaves of a tree of
+depth `r`: it moves the tree below `n` to the tree below `σ n` and permutes it by `π n`. -/
+def gluedPerm {r : ℕ} (σ : Equiv.Perm V) (π : V → Equiv.Perm (Fin r → V)) :
+    Equiv.Perm (Fin (r + 1) → V) :=
+  (Fin.consEquiv fun _ : Fin (r + 1) => V).symm.trans
+    ((Equiv.prodShear σ π).trans (Fin.consEquiv fun _ : Fin (r + 1) => V))
+
+omit [Countable V] [MeasurableSpace V] [MeasurableSingletonClass V] in
+lemma gluedPerm_def {r : ℕ} (σ : Equiv.Perm V) (π : V → Equiv.Perm (Fin r → V)) :
+    gluedPerm σ π = (Fin.consEquiv fun _ : Fin (r + 1) => V).symm.trans
+      ((Equiv.prodShear σ π).trans (Fin.consEquiv fun _ : Fin (r + 1) => V)) := rfl
+
+omit [Countable V] [MeasurableSpace V] [MeasurableSingletonClass V] in
+@[simp]
+lemma gluedPerm_cons {r : ℕ} (σ : Equiv.Perm V) (π : V → Equiv.Perm (Fin r → V)) (n : V)
+    (β : Fin r → V) : gluedPerm σ π (Fin.cons n β) = Fin.cons (σ n) (π n β) := rfl
+
+omit [Countable V] [MeasurableSpace V] [MeasurableSingletonClass V] in
+/-- If the permutations below the children preserve the common prefixes, then so does the glued
+permutation. -/
+lemma prefixOverlap_gluedPerm [DecidableEq V] {r : ℕ} (σ : Equiv.Perm V)
+    {π : V → Equiv.Perm (Fin r → V)}
+    (h : ∀ n α β, prefixOverlap (π n α) (π n β) = prefixOverlap α β) (α β : Fin (r + 1) → V) :
+    prefixOverlap (gluedPerm σ π α) (gluedPerm σ π β) = prefixOverlap α β := by
+  obtain ⟨n, α, rfl⟩ : ∃ n α', α = Fin.cons n α' := ⟨_, _, (Fin.cons_self_tail α).symm⟩
+  obtain ⟨m, β, rfl⟩ : ∃ m β', β = Fin.cons m β' := ⟨_, _, (Fin.cons_self_tail β).symm⟩
+  refine Fin.ext ?_
+  rw [gluedPerm_cons, gluedPerm_cons, prefixOverlap_cons, prefixOverlap_cons]
+  simp only [σ.injective.eq_iff]
+  split_ifs with h0
+  · rw [h0, h]
+  · rfl
+
+omit [Countable V] [MeasurableSingletonClass V] in
+lemma measurable_gluedPerm {Ω : Type*} [MeasurableSpace Ω] {r : ℕ} {σ : Ω → Equiv.Perm V}
+    {π : Ω → V → Equiv.Perm (Fin r → V)} (hσ : Measurable fun ω n => σ ω n)
+    (hπ : ∀ n, Measurable fun ω β => π ω n β) : Measurable fun ω α => gluedPerm (σ ω) (π ω) α :=
+  measurable_pi_iff.2 fun α => measurable_pi_iff.2 fun i => by
+    refine Fin.consCases (fun n β => ?_) α
+    simp only [gluedPerm_cons]
+    cases i using Fin.cases with
+    | zero => exact hσ.eval
+    | succ j => exact (hπ n).eval.eval
+
+/-- The labels along the leaves permuted by a random permutation are measurable, also in a
+parameter. -/
+private lemma measurable_pathLabel_perm {A : Type*} [MeasurableSpace A] {r : ℕ}
+    {F : (p : ℕ) → A → (Fin p → E) → 𝒟 → V → E}
+    (hF : ∀ p, Measurable fun q : A × (Fin p → E) × 𝒟 => F p q.1 q.2.1 q.2.2)
+    {π : A → ((Σ p : ℕ, Fin p → V) → 𝒟) → Equiv.Perm (Fin r → V)}
+    (hπ : Measurable fun (q : A × ((Σ p : ℕ, Fin p → V) → 𝒟)) α => π q.1 q.2 α) :
+    Measurable (uncurry fun a s α => pathLabel (fun p => F p a) s r (π a s α)) :=
+  measurable_pi_iff.2 fun _ => measurable_pi_iff.2 fun i => Measurable.apply_countable_index
+    (f := fun γ (q : A × ((Σ p : ℕ, Fin p → V) → 𝒟)) => pathLabel (fun p => F p q.1) q.2 r γ i)
+    (fun γ => (measurable_pathLabel hF r γ).eval) hπ.eval
+
+/-- The law of the labels on the paths for a glued permutation. If the permutation `σ` of the
+children of the root changes the labels `F 0` into labels with the law of `G 0`, and if, for every
+label `x` of a child, the permutation `π x` of the leaves below this child does so for the labels
+below it, then the glued permutation does so for the labels on all the paths. -/
+private lemma map_pathLabel_gluedPerm {r : ℕ} (𝔡 : ℕ → Measure 𝒟) [∀ p, IsProbabilityMeasure (𝔡 p)]
+    (𝔡' : ℕ → Measure 𝒟') [∀ p, IsProbabilityMeasure (𝔡' p)]
+    {F : (p : ℕ) → (Fin p → E) → 𝒟 → V → E} {G : (p : ℕ) → (Fin p → E) → 𝒟' → V → E}
+    (hF : ∀ p, Measurable fun q : (Fin p → E) × 𝒟 => F p q.1 q.2)
+    (hG : ∀ p, Measurable fun q : (Fin p → E) × 𝒟' => G p q.1 q.2)
+    {σ : 𝒟 → Equiv.Perm V} (hσ : Measurable fun d n => σ d n)
+    {π : E → ((Σ p : ℕ, Fin p → V) → 𝒟) → Equiv.Perm (Fin r → V)}
+    (hπ : Measurable fun (q : E × ((Σ p : ℕ, Fin p → V) → 𝒟)) α => π q.1 q.2 α)
+    (h0 : (𝔡 0).map (fun d n => F 0 Fin.elim0 d (σ d n)) = (𝔡' 0).map (G 0 Fin.elim0))
+    (h : ∀ x, (Measure.infinitePi fun v : Σ p : ℕ, Fin p → V => 𝔡 (v.1 + 1)).map
+          (fun s α => pathLabel (fun p y => F (p + 1) (Fin.cons x y)) s r (π x s α)) =
+        (Measure.infinitePi fun v : Σ p : ℕ, Fin p → V => 𝔡' (v.1 + 1)).map
+          (fun s α => pathLabel (fun p y => G (p + 1) (Fin.cons x y)) s r α)) :
+    (Measure.infinitePi fun v : Σ p : ℕ, Fin p → V => 𝔡 v.1).map
+        (fun s α => pathLabel F s (r + 1) (gluedPerm (σ (s ⟨0, Fin.elim0⟩)) (fun n =>
+          π (F 0 Fin.elim0 (s ⟨0, Fin.elim0⟩) (σ (s ⟨0, Fin.elim0⟩) n))
+            fun v => s ⟨v.1 + 1, Fin.cons (σ (s ⟨0, Fin.elim0⟩) n) v.2⟩) α)) =
+      (Measure.infinitePi fun v : Σ p : ℕ, Fin p → V => 𝔡' v.1).map
+        (fun s α => pathLabel G s (r + 1) α) := by
+  have hΦ := measurable_pathLabel_perm (F := fun p x y => F (p + 1) (Fin.cons x y))
+    (fun p => (hF (p + 1)).comp (measurable_cons_snd p)) hπ
+  have hΨ := measurable_pathLabel_perm (r := r) (F := fun p x y => G (p + 1) (Fin.cons x y))
+    (fun p => (hG (p + 1)).comp (measurable_cons_snd p)) (π := fun _ _ => 1) (by fun_prop)
+  have hℓ : Measurable fun d n => F 0 Fin.elim0 d (σ d n) := measurable_pi_iff.2 fun n =>
+    Measurable.apply_countable_index (f := fun k d => F 0 Fin.elim0 d k)
+      (fun k => ((hF 0).comp measurable_prodMk_left).eval) hσ.eval
+  have hG₀ : Measurable (G 0 Fin.elim0) := (hG 0).comp measurable_prodMk_left
+  -- the labels of the children and the labels below them
+  have key := Measure.map_prod_infinitePi_eq_of_forall_map_eq hℓ hG₀ hΦ hΨ h0 h
+  have hR := (Measure.measurePreserving_prodMk_comp_infinitePi (𝔡 0)
+    (Measure.infinitePi fun v : Σ p : ℕ, Fin p → V => 𝔡 (v.1 + 1)) hσ
+    (.of_forall fun d => (σ d).injective)).comp (measurePreserving_root_subtrees 𝔡)
+  have hR' := measurePreserving_root_subtrees (V := V) 𝔡'
+  have hm1 := (hΦ.prodMk_uncurry_apply (V := V)).comp (hℓ.prodMap measurable_id)
+  have hm2 := (hΨ.prodMk_uncurry_apply (V := V)).comp (hG₀.prodMap measurable_id)
+  have hglue : Measurable fun (p : (V → E) × (V → (Fin r → V) → Fin r → E)) (α : Fin (r + 1) → V) =>
+      (Fin.cons (p.1 (α 0)) (p.2 (α 0) (Fin.tail α)) : Fin (r + 1) → E) :=
+    measurable_pi_iff.2 fun α => (measurable_fin_cons_pair (α := fun _ => E)).comp
+      (f := fun p : (V → E) × (V → (Fin r → V) → Fin r → E) =>
+        (p.1 (α 0), p.2 (α 0) (Fin.tail α))) (by fun_prop)
+  rw [← hR.map_eq, ← hR'.map_eq] at key
+  have key' := (Measure.map_map hglue (hm1.comp hR.measurable)).symm.trans
+    ((congrArg (Measure.map _) ((Measure.map_map hm1 hR.measurable).symm.trans
+      (key.trans (Measure.map_map hm2 hR'.measurable)))).trans
+        (Measure.map_map hglue (hm2.comp hR'.measurable)))
+  convert key' using 2 <;>
+  · funext s α
+    refine Fin.consCases (fun n β => ?_) α
+    simp only [gluedPerm_cons, pathLabel_cons]
+    rfl
+
 /-- The gluing theorem for functions that depend on a parameter `a`. The induction uses it for the
 trees below the children of the root, where the label of the child is an additional parameter. -/
 private theorem exists_perm_map_pathLabel_eq {A : Type u} [MeasurableSpace A] [DecidableEq V]
@@ -101,101 +220,28 @@ private theorem exists_perm_map_pathLabel_eq {A : Type u} [MeasurableSpace A] [D
       (fun p => (hG (p + 1)).comp (measurable_cons_parameter p))
       (fun p => (hσ (p + 1)).comp (measurable_cons_parameter p))
       fun p hp b x => h (p + 1) (by omega) b.1 _
-    let o : Σ p : ℕ, Fin p → V := ⟨0, Fin.elim0⟩
-    let below : V → ((Σ p : ℕ, Fin p → V) → 𝒟) → (Σ p : ℕ, Fin p → V) → 𝒟 :=
-      fun n s v => s ⟨v.1 + 1, Fin.cons n v.2⟩
-    let e := Fin.consEquiv fun _ : Fin (r + 1) => V
-    let σ₀ : A → 𝒟 → Equiv.Perm V := fun a d => σ 0 a Fin.elim0 d
-    let ℓ : A → 𝒟 → V → E := fun a d n => F 0 a Fin.elim0 d (σ₀ a d n)
-    let π : A → ((Σ p : ℕ, Fin p → V) → 𝒟) → Equiv.Perm (Fin (r + 1) → V) := fun a s =>
-      e.symm.trans ((Equiv.prodShear (σ₀ a (s o)) fun n =>
-        π' (a, ℓ a (s o) n) (below (σ₀ a (s o) n) s)).trans e)
-    have hπ : ∀ a s n β, π a s (Fin.cons n β) = Fin.cons (σ₀ a (s o) n)
-      (π' (a, ℓ a (s o) n) (below (σ₀ a (s o) n) s) β) := fun a s n β => rfl
-    have hσ₀ : Measurable fun (q : A × 𝒟) n => σ₀ q.1 q.2 n :=
-      (hσ 0).comp (f := fun q : A × 𝒟 => (q.1, (Fin.elim0, q.2))) (by fun_prop)
-    have hF₀ : ∀ k, Measurable fun q : A × 𝒟 => F 0 q.1 Fin.elim0 q.2 k := fun k =>
-      ((hF 0).comp (f := fun q : A × 𝒟 => (q.1, (Fin.elim0, q.2))) (by fun_prop)).eval
-    have hℓ : Measurable fun (q : A × 𝒟) n => ℓ q.1 q.2 n := measurable_pi_iff.2 fun n =>
-      Measurable.apply_countable_index (f := fun k (q : A × 𝒟) => F 0 q.1 Fin.elim0 q.2 k) hF₀
-        hσ₀.eval
-    have hroot : Measurable fun q : A × ((Σ p : ℕ, Fin p → V) → 𝒟) => (q.1, q.2 o) := by fun_prop
-    have hb : ∀ n, Measurable (below n) := fun n => by fun_prop
-    refine ⟨π, ?_, fun a s α α' => Fin.ext ?_, fun a => ?_⟩
-    · refine measurable_pi_iff.2 fun α => measurable_pi_iff.2 fun i => ?_
-      obtain ⟨n, β, rfl⟩ : ∃ n β, α = Fin.cons n β := ⟨_, _, (Fin.cons_self_tail α).symm⟩
-      simp only [hπ]
-      cases i using Fin.cases with
-      | zero => exact hσ₀.eval.comp hroot
-      | succ j =>
-        exact Measurable.apply_countable_index
-          (f := fun k (q : A × ((Σ p : ℕ, Fin p → V) → 𝒟)) =>
-            π' (q.1, ℓ q.1 (q.2 o) n) (below k q.2) β j)
-          (fun k => ((hπ'm.comp (f := fun q : A × ((Σ p : ℕ, Fin p → V) → 𝒟) =>
-            ((q.1, ℓ q.1 (q.2 o) n), below k q.2)) ((measurable_fst.prodMk
-              (hℓ.eval.comp hroot)).prodMk ((hb k).comp measurable_snd))).eval (a := β)).eval)
-          (hσ₀.eval.comp hroot)
-    · obtain ⟨n, β, rfl⟩ : ∃ n β, α = Fin.cons n β := ⟨_, _, (Fin.cons_self_tail α).symm⟩
-      obtain ⟨m, γ, rfl⟩ : ∃ m γ, α' = Fin.cons m γ := ⟨_, _, (Fin.cons_self_tail α').symm⟩
-      rw [hπ, hπ, prefixOverlap_cons, prefixOverlap_cons]
-      simp only [(σ₀ a (s o)).injective.eq_iff]
-      split_ifs with h0
-      · rw [h0, hπ'o]
-      · rfl
-    · let Φ : E → ((Σ p : ℕ, Fin p → V) → 𝒟) → (Fin r → V) → Fin r → E := fun x s β =>
-        pathLabel (fun p y => F (p + 1) a (Fin.cons x y)) s r (π' (a, x) s β)
-      let Ψ : E → ((Σ p : ℕ, Fin p → V) → 𝒟') → (Fin r → V) → Fin r → E := fun x s β =>
-        pathLabel (fun p y => G (p + 1) a (Fin.cons x y)) s r β
-      have hΨ : Measurable (uncurry Ψ) := measurable_pi_iff.2 fun β =>
-        measurable_pathLabel (A := E) (F := fun p x y => G (p + 1) a (Fin.cons x y))
-          (fun p => (hG (p + 1)).comp ((measurable_cons_parameter p).comp
-            (f := fun q : E × (Fin p → E) × 𝒟' => ((a, q.1), q.2)) (by fun_prop))) r β
-      have hΦ : Measurable (uncurry Φ) := measurable_pi_iff.2 fun β => measurable_pi_iff.2 fun i =>
-        Measurable.apply_countable_index (f := fun γ (q : E × ((Σ p : ℕ, Fin p → V) → 𝒟)) =>
-          pathLabel (fun p y => F (p + 1) a (Fin.cons q.1 y)) q.2 r γ i)
-          (fun γ => (measurable_pathLabel (A := E) (F := fun p x y => F (p + 1) a (Fin.cons x y))
-            (fun p => (hF (p + 1)).comp ((measurable_cons_parameter p).comp
-              (f := fun q : E × (Fin p → E) × 𝒟 => ((a, q.1), q.2)) (by fun_prop))) r γ).eval)
-          (hπ'm.comp (f := fun q : E × ((Σ p : ℕ, Fin p → V) → 𝒟) => ((a, q.1), q.2))
-            (by fun_prop)).eval
-      have hσa : Measurable fun d n => σ₀ a d n := hσ₀.comp measurable_prodMk_left
-      have hℓa : Measurable (ℓ a) := hℓ.comp measurable_prodMk_left
-      have hGa : Measurable (G 0 a Fin.elim0) :=
-        (hG 0).comp (f := fun d : 𝒟' => (a, (Fin.elim0, d))) (by fun_prop)
-      have key := Measure.map_prod_infinitePi_eq_of_forall_map_eq hℓa hGa hΦ hΨ
+    have hroot {S : Type _} [MeasurableSpace S] : Measurable fun q : A × S =>
+        (q.1, ((Fin.elim0 : Fin 0 → E), q.2)) := by fun_prop
+    have hσ₀ : Measurable fun (q : A × 𝒟) n => σ 0 q.1 Fin.elim0 q.2 n := (hσ 0).comp hroot
+    refine ⟨fun a s => gluedPerm (σ 0 a Fin.elim0 (s ⟨0, Fin.elim0⟩)) fun n =>
+      π' (a, F 0 a Fin.elim0 (s ⟨0, Fin.elim0⟩) (σ 0 a Fin.elim0 (s ⟨0, Fin.elim0⟩) n))
+        fun v => s ⟨v.1 + 1, Fin.cons (σ 0 a Fin.elim0 (s ⟨0, Fin.elim0⟩) n) v.2⟩, ?_,
+      fun a s => prefixOverlap_gluedPerm _ fun n => hπ'o _ _, fun a => ?_⟩
+    · have hs : Measurable fun q : A × ((Σ p : ℕ, Fin p → V) → 𝒟) => (q.1, q.2 ⟨0, Fin.elim0⟩) := by
+        fun_prop
+      refine measurable_gluedPerm (hσ₀.comp hs) fun n => measurable_pi_iff.2 fun β => ?_
+      exact Measurable.apply_countable_index
+        (f := fun k (q : A × ((Σ p : ℕ, Fin p → V) → 𝒟)) =>
+          π' (q.1, F 0 q.1 Fin.elim0 (q.2 ⟨0, Fin.elim0⟩) k)
+            (fun v => q.2 ⟨v.1 + 1, Fin.cons k v.2⟩)
+            β)
+        (fun k => (hπ'm.comp ((measurable_fst.prodMk (((hF 0).comp hroot).eval.comp hs)).prodMk
+          (measurable_pi_iff.2 fun v => by fun_prop))).eval) (hσ₀.eval.comp hs)
+    · exact map_pathLabel_gluedPerm 𝔡 𝔡' (F := fun p => F p a) (G := fun p => G p a)
+        (fun p => (hF p).comp measurable_prodMk_left) (fun p => (hG p).comp measurable_prodMk_left)
+        (hσ₀.comp measurable_prodMk_left) (π := fun x => π' (a, x))
+        (hπ'm.comp (f := fun q : E × ((Σ p : ℕ, Fin p → V) → 𝒟) => ((a, q.1), q.2)) (by fun_prop))
         (h 0 r.succ_pos a Fin.elim0) fun x => hπ' (a, x)
-      have hR := (Measure.measurePreserving_prodMk_comp_infinitePi (𝔡 0)
-        (Measure.infinitePi fun v : Σ p : ℕ, Fin p → V => 𝔡 (v.1 + 1)) hσa
-        (.of_forall fun d => (σ₀ a d).injective)).comp (measurePreserving_root_subtrees 𝔡)
-      have hR' := measurePreserving_root_subtrees (V := V) 𝔡'
-      have hglue : Measurable fun (p : (V → E) × (V → (Fin r → V) → Fin r → E))
-          (α : Fin (r + 1) → V) => (Fin.cons (p.1 (α 0)) (p.2 (α 0) (Fin.tail α)) :
-            Fin (r + 1) → E) := measurable_pi_iff.2 fun α =>
-          (measurable_fin_cons_pair (α := fun _ => E)).comp
-          (f := fun p : (V → E) × (V → (Fin r → V) → Fin r → E) =>
-            (p.1 (α 0), p.2 (α 0) (Fin.tail α))) (by fun_prop)
-      have hm1 : Measurable fun p : 𝒟 × (V → (Σ p : ℕ, Fin p → V) → 𝒟) =>
-          (ℓ a p.1, fun n => Φ (ℓ a p.1 n) (p.2 n)) :=
-        (hΦ.prodMk_uncurry_apply).comp (hℓa.prodMap measurable_id)
-      have hm2 : Measurable fun p : 𝒟' × (V → (Σ p : ℕ, Fin p → V) → 𝒟') =>
-          (G 0 a Fin.elim0 p.1, fun n => Ψ (G 0 a Fin.elim0 p.1 n) (p.2 n)) :=
-        (hΨ.prodMk_uncurry_apply).comp (hGa.prodMap measurable_id)
-      rw [← hR.map_eq, ← hR'.map_eq, Measure.map_map hm1 hR.measurable,
-        Measure.map_map hm2 hR'.measurable] at key
-      have key' := congrArg (Measure.map fun (p : (V → E) × (V → (Fin r → V) → Fin r → E))
-          (α : Fin (r + 1) → V) => (Fin.cons (p.1 (α 0)) (p.2 (α 0) (Fin.tail α)) :
-            Fin (r + 1) → E)) key
-      rw [Measure.map_map hglue (hm1.comp hR.measurable),
-        Measure.map_map hglue (hm2.comp hR'.measurable)] at key'
-      convert key' using 2
-      · funext s α
-        obtain ⟨n, β, rfl⟩ : ∃ n β, α = Fin.cons n β := ⟨_, _, (Fin.cons_self_tail α).symm⟩
-        rw [hπ, pathLabel_cons]
-        rfl
-      · funext s α
-        obtain ⟨n, β, rfl⟩ : ∃ n β, α = Fin.cons n β := ⟨_, _, (Fin.cons_self_tail α).symm⟩
-        rw [pathLabel_cons]
-        rfl
 
 /-- **Local permutations glue to a permutation of the leaves.** Let the data of the vertices of the
 tree be independent, with the law `𝔡 p` at level `p`. Let `F p x d n` be a label of the child `n` of
@@ -226,12 +272,8 @@ theorem exists_perm_identDistrib_pathLabel [DecidableEq V] (r : ℕ) (𝔡 : ℕ
     (fun p => (hσ p).comp measurable_snd) fun p hp _ x => (h p hp x).map_eq
   have hπm' : Measurable fun s α => π ⟨⟩ s α := hπm.comp measurable_prodMk_left
   refine ⟨π ⟨⟩, hπm', hπo _, Measurable.aemeasurable ?_, Measurable.aemeasurable ?_, hπ _⟩
-  · refine measurable_pi_iff.2 fun α => measurable_pi_iff.2 fun i => ?_
-    exact Measurable.apply_countable_index
-      (f := fun γ (s : (Σ p : ℕ, Fin p → V) → 𝒟) => pathLabel F s r γ i)
-      (fun γ => ((measurable_pathLabel (A := PUnit.{u + 1}) (F := fun p _ => F p)
-        (fun p => (hF p).comp measurable_snd) r γ).comp
-          (measurable_prodMk_left (x := PUnit.unit))).eval) hπm'.eval
+  · exact (measurable_pathLabel_perm (F := fun p _ => F p) (fun p => (hF p).comp measurable_snd)
+      hπm).comp (measurable_prodMk_left (x := PUnit.unit))
   · exact measurable_pi_iff.2 fun α => (measurable_pathLabel (A := PUnit.{u + 1})
       (F := fun p _ => G p) (fun p => (hG p).comp measurable_snd) r α).comp
         (measurable_prodMk_left (x := PUnit.unit))
@@ -245,11 +287,15 @@ variable {Ω T S X : Type*} [MeasurableSpace Ω] [MeasurableSpace T] [Measurable
   [∀ p, IsProbabilityMeasure (τ p)] {τ' : ℕ → Measure S} [∀ p, IsProbabilityMeasure (τ' p)]
   {u : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} {η : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → T}
 
+private lemma measurable_snd_comp_prodMk {T X : Type*} [MeasurableSpace T] [MeasurableSpace X]
+    {p : ℕ} : Measurable fun q : (Fin p → ℝ≥0∞ × X) × T => (Prod.snd ∘ q.1, q.2) :=
+  (measurable_pi_iff.2 fun i => by simp only [Function.comp_apply]; fun_prop).prodMk measurable_snd
+
 private lemma measurable_snd_comp_prodMk_eval {T X : Type*} [MeasurableSpace T]
     [MeasurableSpace X] {p : ℕ} (n : ℕ) : Measurable
     fun q : (Fin p → ℝ≥0∞ × X) × ((ℕ → ℝ≥0∞) × (ℕ → T)) => (Prod.snd ∘ q.1, q.2.2 n) :=
-  (measurable_pi_iff.2 fun i => by simp only [Function.comp_apply]; fun_prop).prodMk
-    (by fun_prop)
+  measurable_snd_comp_prodMk.comp (f := fun q : (Fin p → ℝ≥0∞ × X) × ((ℕ → ℝ≥0∞) × (ℕ → T)) =>
+    (q.1, q.2.2 n)) (by fun_prop)
 
 /-- **The points and the marks of a cascade after a change of density**, when the marks are
 generated from the root. Let `u` be the points of a Ruelle cascade whose vertices have children with
@@ -288,9 +334,8 @@ theorem exists_perm_identDistrib_cascade_pathMark (hζ0 : ∀ p < r, 0 < ζ p) (
         ((rankedZetaPoissonLaw (ζ p)).prod (Measure.infinitePi fun _ : ℕ => τ' p))) := by
     intro p
     by_cases hp : p < r
-    · obtain ⟨σ, hσ, hlaw⟩ := exists_perm_identDistrib_ranked_marks_parameter (hζ0 p hp) (hζ1 p hp)
-        (hW p) (hW0 p hp) (hF p) (hF' p) (hτ p hp)
-      exact ⟨σ, hσ, fun _ => hlaw⟩
+    · exact (exists_perm_identDistrib_ranked_marks_parameter (hζ0 p hp) (hζ1 p hp) (hW p) (hW0 p hp)
+        (hF p) (hF' p) (hτ p hp)).imp fun σ h => ⟨h.1, fun _ => h.2⟩
     · exact ⟨fun _ _ => 1, by fun_prop, fun h => absurd h hp⟩
   choose σ hσ hloc using hloc
   -- the labels are the pairs of the points and the marks, and the points are not used
@@ -306,17 +351,12 @@ theorem exists_perm_identDistrib_cascade_pathMark (hζ0 : ∀ p < r, 0 < ζ p) (
     fun p => measurable_pi_iff.2 fun n =>
       .prodMk (by fun_prop) ((hF' p).comp (measurable_snd_comp_prodMk_eval n))
   obtain ⟨π, hπm, hπo, hπ⟩ := exists_perm_identDistrib_pathLabel r _ _ hA hB
-    (σ := fun p x => σ p (Prod.snd ∘ x)) (fun p => (hσ p).comp
-      (f := fun q : (Fin p → ℝ≥0∞ × X) × (ℕ → ℝ≥0∞) × (ℕ → T) => (Prod.snd ∘ q.1, q.2))
-      ((measurable_pi_iff.2 fun i => by simp only [Function.comp_apply]; fun_prop).prodMk
-        measurable_snd)) fun p hp x => hloc p hp (Prod.snd ∘ x)
+    (σ := fun p x => σ p (Prod.snd ∘ x)) (fun p => (hσ p).comp measurable_snd_comp_prodMk)
+    fun p hp x => hloc p hp (Prod.snd ∘ x)
   have hz := hasLaw_cascade_zip h
   -- the marks in the labels on a path
   have hsnd (s : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℝ≥0∞) × (ℕ → T)) (α : Fin r → ℕ) :
       Prod.snd ∘ pathLabel A s r α = pathMark(F, fun v => (s v).2) α :=
-    pathLabel_comp Prod.snd Prod.snd (fun _ _ _ _ => rfl) s r α
-  have hsnd' (s : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℝ≥0∞) × (ℕ → S)) (α : Fin r → ℕ) :
-      Prod.snd ∘ pathLabel B s r α = pathMark(F', fun v => (s v).2) α :=
     pathLabel_comp Prod.snd Prod.snd (fun _ _ _ _ => rfl) s r α
   refine ⟨fun ω => π fun v => (u ω v, η ω v), hπm.comp_aemeasurable hz.aemeasurable,
     fun ω => hπo _, ?_⟩
@@ -326,15 +366,12 @@ theorem exists_perm_identDistrib_cascade_pathMark (hζ0 : ∀ p < r, 0 < ζ p) (
   convert hl.identDistrib hl' using 1
   · funext ω α i
     have h2 := hsnd (fun v => (u ω v, η ω v)) (π (fun v => (u ω v, η ω v)) α)
-    refine Prod.ext ?_ (congrFun h2 i).symm
-    simp only [Function.comp_apply]
-    rw [pathLabel_apply]
+    refine Prod.ext (.trans ?_ (congrArg Prod.fst (pathLabel_apply ..).symm)) (congrFun h2 i).symm
     exact congrArg (fun y => _ * W i y _) (funext fun j => congrFun h2.symm _)
   · funext z α i
-    refine Prod.ext ?_ (congrFun (hsnd' (fun v => (z.1 v, z.2 v)) α) i).symm
-    simp only [Function.comp_apply]
-    rw [pathLabel_apply]
-    rfl
+    exact Prod.ext (congrArg Prod.fst (pathLabel_apply B (fun v => (z.1 v, z.2 v)) α i)).symm
+      (congrFun (pathLabel_comp Prod.snd Prod.snd (fun _ _ _ _ => rfl)
+        (fun v => (z.1 v, z.2 v)) r α) i).symm
 
 end PathMark
 

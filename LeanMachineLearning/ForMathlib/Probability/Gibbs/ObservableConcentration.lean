@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.IntervalIntegralBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
@@ -109,14 +110,10 @@ theorem mul_integral_integral_abs_sub_count_tilted_le
   have hconv := convexOn_integral_log_sum_exp_add_mul hX hb hZ
   simp only [← hφ, ← hF] at hd hconv
   have hFt : HasDerivAt F m t := hm ▸ (hd t).2
-  have hp : 0 ≤ F (t + y) - F t - y * m := by
-    have := hconv.le_slope_of_hasDerivAt (mem_univ t) (mem_univ (t + y)) (by linarith) hFt
-    rw [slope_def_field, add_sub_cancel_left, le_div_iff₀ hy] at this
-    linarith
-  have hn : 0 ≤ F (t - y) - F t + y * m := by
-    have := hconv.slope_le_of_hasDerivAt (mem_univ (t - y)) (mem_univ t) (by linarith) hFt
-    rw [slope_def_field, sub_sub_cancel, div_le_iff₀ hy] at this
-    linarith
+  have htan (s : ℝ) := hconv.add_mul_sub_le_of_hasDerivWithinAt (mem_univ t) (mem_univ s)
+    hFt.hasDerivWithinAt
+  have hp : 0 ≤ F (t + y) - F t - y * m := by linarith [htan (t + y)]
+  have hn : 0 ≤ F (t - y) - F t + y * m := by linarith [htan (t - y)]
   simp only [← hF] at hv ⊢
   have hi : ∀ s, Integrable (fun ω => |φ s ω - F s|) P := fun s =>
     ((hd s).1.sub (integrable_const _)).abs
@@ -203,23 +200,11 @@ theorem intervalIntegral_integral_abs_sub_count_tilted_le
     have := (hasDerivAt_integral_log_sum_exp_add_mul_random hX hb hZ t).2
     simpa only [← hφ, ← hF, ← hm] using this
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun t => (hd t).continuousAt
-  -- the integral of the second difference of `F` is an integral over two short intervals
-  have hsecond : ∫ t in t₁..t₂, (F (t + y) + F (t - y) - 2 * F t) ≤ 2 * y * (y * M) := by
-    have h := intervalIntegral_comp_add_sub_comp_sub_le
-      (m := fun t => F (t + y / 2) - F (t - y / 2)) (M := y * M) (y := y / 2) ht (by positivity)
-      ((by fun_prop : Continuous fun t => F (t + y / 2) - F (t - y / 2)).intervalIntegrable _ _)
-      fun t ht => by
-        have := (convex_Icc (t₁ - y) (t₂ + y)).norm_image_sub_le_of_norm_hasDerivWithin_le
-          (fun s _ => (hd s).hasDerivWithinAt) hM (x := t - y / 2) (y := t + y / 2)
-          ⟨by linarith [ht.1], by linarith [ht.2]⟩ ⟨by linarith [ht.1], by linarith [ht.2]⟩
-        rwa [add_sub_sub_cancel, add_halves, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hy,
-          mul_comm] at this
-    calc _ = ∫ t in t₁..t₂, (F (t + y / 2 + y / 2) - F (t + y / 2 - y / 2) -
-          (F (t - y / 2 + y / 2) - F (t - y / 2 - y / 2))) := by
-          congr 1 with t
-          ring_nf
-      _ ≤ _ := h
-      _ = _ := by ring
+  have hsecond : ∫ t in t₁..t₂, (F (t + y) + F (t - y) - 2 * F t) ≤ 2 * y ^ 2 * M := by
+    lift M to NNReal using (abs_nonneg _).trans (hM t₁ ⟨by linarith, by linarith⟩)
+    exact intervalIntegral_add_sub_two_mul_le_of_lipschitzOnWith ht hy.le
+      ((convex_Icc _ _).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
+        (fun s _ => (hd s).hasDerivWithinAt) hM)
   refine le_of_mul_le_mul_left ?_ hy
   calc y * ∫ t in t₁..t₂, ∫ ω, ∫ a, |b ω a - m t|
         ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P
@@ -238,7 +223,7 @@ theorem intervalIntegral_integral_abs_sub_count_tilted_le
         rw [intervalIntegral.integral_add intervalIntegrable_const
           ((by fun_prop : Continuous fun t => F (t + y) + F (t - y) - 2 * F t).intervalIntegrable
             _ _), intervalIntegral.integral_const, smul_eq_mul]
-    _ ≤ (t₂ - t₁) * (Real.log 2 + 3 * v) + 2 * y * (y * M) := by gcongr
+    _ ≤ (t₂ - t₁) * (Real.log 2 + 3 * v) + 2 * y ^ 2 * M := by gcongr
     _ = _ := by field_simp
 
 end ProbabilityTheory

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Approximation.Basic
+public import LeanMachineLearning.Optimization.Renormalization.Network
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
@@ -307,33 +308,81 @@ lemma deltaTentIter_copies (L : ℕ) (hL : 1 ≤ L) :
     ∀ k : Fin (2^(L-1 : ℕ)), ∀ x : ℝ,
       x ∈ Set.Icc ((k : ℝ) / 2^(L-1 : ℕ)) (((k : ℝ) + 1) / 2^(L-1 : ℕ)) →
       deltaTentIter L x = deltaTent (2^(L-1 : ℕ) * x - k) := by
-  sorry
+  intro k x ⟨h0, h1⟩
+  have hp : (0 : ℝ) < 2 ^ (L - 1) := by positivity
+  have hk : ((k : ℕ) : ℝ) + 1 ≤ 2 ^ (L - 1) := by exact_mod_cast k.isLt
+  have hx : x ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨le_trans (by positivity) h0, h1.trans ((div_le_one hp).2 hk)⟩
+  rw [div_le_iff₀' hp] at h0
+  rw [le_div_iff₀' hp] at h1
+  rw [deltaTentIter_eq L hL x hx]
+  rcases h1.lt_or_eq with h1 | h1
+  · have h : Int.fract (2 ^ (L - 1) * x) = 2 ^ (L - 1) * x - ((k : ℕ) : ℝ) :=
+      Int.fract_eq_iff.2 ⟨by linarith, by linarith, (k : ℕ), by push_cast; ring⟩
+    rw [h]
+  · rw [h1, show ((k : ℕ) : ℝ) + 1 = ((k + 1 : ℕ) : ℝ) by push_cast; ring, Int.fract_natCast,
+      deltaTent_reflection 0 (by simp)]
+    push_cast
+    ring_nf
 
-/-! ### ReLU network model -/
+/-- The value of `Δ^L` on the dyadic interval `[j / 2^L, (j + 1) / 2^L]`: it rises from `0` to `1`
+if `j` is even and falls from `1` to `0` if `j` is odd. -/
+lemma deltaTentIter_of_mem_Icc {L j : ℕ} (hj : j < 2 ^ L) {x : ℝ}
+    (hx : x ∈ Set.Icc ((j : ℝ) / 2 ^ L) ((j + 1 : ℝ) / 2 ^ L)) :
+    deltaTentIter L x = if Even j then 2 ^ L * x - j else j + 1 - 2 ^ L * x := by
+  induction L generalizing j with
+  | zero => simp [show j = 0 by simpa using hj, deltaTentIter_zero]
+  | succ L ih =>
+    have hp : (0 : ℝ) < 2 ^ L := by positivity
+    rw [Set.mem_Icc, div_le_iff₀' (by positivity), le_div_iff₀' (by positivity), pow_succ] at hx
+    have h2 : j = 2 * (j / 2) ∨ j = 2 * (j / 2) + 1 := by omega
+    obtain ⟨m, hm⟩ : ∃ m, m = j / 2 := ⟨_, rfl⟩
+    rw [← hm] at h2
+    have hx' : x ∈ Set.Icc ((m : ℝ) / 2 ^ L) ((m + 1 : ℝ) / 2 ^ L) := by
+      rw [Set.mem_Icc, div_le_iff₀' hp, le_div_iff₀' hp]
+      rcases h2 with rfl | rfl <;> push_cast at hx <;> constructor <;> linarith
+    have hv := ih (by rw [pow_succ] at hj; omega) hx'
+    rw [Set.mem_Icc, div_le_iff₀' hp, le_div_iff₀' hp] at hx'
+    have h01 : deltaTentIter L x ∈ Set.Icc (0 : ℝ) 1 := by
+      rw [hv]
+      split_ifs <;> constructor <;> linarith
+    rw [deltaTentIter_succ, deltaTent_of_Icc _ h01, hv, pow_succ]
+    rcases h2 with rfl | rfl <;> push_cast at hx ⊢ <;> split_ifs <;>
+      first | linarith | (exfalso; grind)
 
-/-- A univariate ReLU network specified by layer widths (m₁, …, mL).
-  Each node in layer i computes σ(aᵀh + b) where h is the output of layer i-1. -/
-structure ReLUNetwork (L : ℕ) where
-  /-- The network has at least one layer (L ≥ 1). -/
-  hLpos : 0 < L
-  /-- Width of each layer. -/
-  widths : Fin L → ℕ
-  /-- Weight parameters: weights[i][j][k] is the weight from node k of layer i-1
-  to node j of layer i. -/
-  weights : ∀ (i : Fin L), Fin (widths i) → (Fin (if i.val = 0 then 1 else widths ⟨i.val - 1, by
-    have hi : i.val < L := i.isLt
-    exact Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) hi
-    ⟩)) → ℝ
-  /-- Bias parameters. -/
-  biases : ∀ (i : Fin L), Fin (widths i) → ℝ
-  /-- Output layer: a linear combination of the last layer's outputs. -/
-  outWeights : Fin (widths ⟨L - 1, Nat.sub_lt hLpos (by decide)⟩) → ℝ
-  /-- Output layer bias. -/
-  outBias : ℝ
+/-- `Δ^L` vanishes outside `[0, 1]` for `L ≥ 1`. -/
+lemma deltaTentIter_of_notMem_Icc {L : ℕ} (hL : L ≠ 0) {x : ℝ} (hx : x ∉ Set.Icc (0 : ℝ) 1) :
+    deltaTentIter L x = 0 := by
+  obtain ⟨L, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hL
+  induction L with
+  | zero => exact deltaTent_of_outside x fun h => hx (Set.Ico_subset_Icc_self h)
+  | succ L ih =>
+    rw [deltaTentIter_succ, ih L.succ_ne_zero]
+    simp [deltaTent, NeuralNetwork.relu]
 
-/-- Total number of nodes in a ReLU network. -/
-noncomputable def ReLUNetwork.totalNodes {L : ℕ} (net : ReLUNetwork L) : ℕ :=
-  ∑ i, net.widths i
+/-- `Δ^L` maps `[0, 1]` to `[0, 1]`. -/
+lemma deltaTentIter_mem_Icc (L : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    deltaTentIter L x ∈ Set.Icc (0 : ℝ) 1 := by
+  induction L with
+  | zero => exact hx
+  | succ L ih =>
+    rw [deltaTentIter_succ, deltaTent_of_Icc _ ih]
+    split_ifs <;> constructor <;> linarith [ih.1, ih.2]
+
+lemma continuous_deltaTent : Continuous deltaTent := by
+  change Continuous fun x : ℝ => 2 * max x 0 - 4 * max (x - 1 / 2) 0 + 2 * max (x - 1) 0
+  fun_prop
+
+lemma continuous_deltaTentIter (L : ℕ) : Continuous (deltaTentIter L) := by
+  induction L with
+  | zero => exact continuous_id
+  | succ L ih => exact continuous_deltaTent.comp ih
+
+/-! ### ReLU networks
+
+A ReLU network is a `NeuralNetwork.MLP NeuralNetwork.relu m n`. Its layers, in the sense of the
+notes, are its hidden layers; their number is `N.hiddenWidths.length`, and the number of nodes is
+`N.hiddenWidths.sum`. The affine output map is not counted. -/
 
 end Depth
 

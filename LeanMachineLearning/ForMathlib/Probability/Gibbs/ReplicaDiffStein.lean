@@ -270,7 +270,7 @@ theorem measurable_replicaDiffWith_replicaDiff_tilted {Ω α R : Type*} [Measura
 of the disorder.** Let `c` be a standard Gaussian coordinate of the disorder law `P` along the
 lines `upd ω ·` (with `upd ω (c ω) = ω`), and let the energy `E ω` and the one-replica observable
 `h ω` be differentiable along these lines, with derivatives `E'`, `h'`. If `c` is integrable, the
-energy is bounded above on each line, and `|E'| ≤ D`, `|h| ≤ H`, `|h'| ≤ H'`, then
+energy `E ω` is bounded above for each `ω`, and `|E'| ≤ D`, `|h| ≤ H`, `|h'| ≤ H'`, then
 `𝔼[c · replicaDiff F h] = 𝔼[replicaDiff F h' + replicaDiffWith (replicaDiff · E') F h]`. -/
 theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_tilted
     {Ω α R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R] {μ : Measure α}
@@ -280,7 +280,7 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_til
     (hc : Integrable c P) (hupd : ∀ ω, upd ω (c ω) = ω)
     {E E' : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
     (hE' : Measurable fun p : Ω × α => E' p.1 p.2)
-    (hEb : ∀ ω, ∃ B, ∀ r a, E (upd ω r) a ≤ B) {D : ℝ} (hE'b : ∀ ω a, |E' ω a| ≤ D)
+    (hEb : ∀ ω, ∃ B, ∀ a, E ω a ≤ B) {D : ℝ} (hE'b : ∀ ω a, |E' ω a| ≤ D)
     (hEd : ∀ ω a r, HasDerivAt (fun q => E (upd ω q) a) (E' (upd ω r) a) r)
     {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
     {h h' : Ω → α → ℝ} (hh : Measurable fun p : Ω × α => h p.1 p.2)
@@ -292,9 +292,7 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_til
         replicaDiffWith (fun G => replicaDiff (μ.tilted (E ω)) G (E' ω)) F (h ω)) ∂P := by
   have hν (ω : Ω) : IsProbabilityMeasure (μ.tilted (E ω)) := by
     obtain ⟨B, hB⟩ := hEb ω
-    refine isProbabilityMeasure_tilted_of_ae_le hE.of_uncurry_left.aemeasurable
-      (ae_of_all _ fun a => ?_) (C := B)
-    simpa only [hupd] using hB (c ω) a
+    exact isProbabilityMeasure_tilted_of_ae_le hE.of_uncurry_left.aemeasurable (ae_of_all _ hB)
   have hGm : Measurable fun ω => replicaDiff (μ.tilted (E ω)) F (h ω) :=
     measurable_replicaDiff_tilted (E := E) hE hh hF
   have hGb (ω : Ω) : |replicaDiff (μ.tilted (E ω)) F (h ω)| ≤
@@ -317,10 +315,18 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_til
   obtain ⟨B, hB⟩ := hEb ω
   have hI : Integrable (E' ω) (μ.tilted (E ω)) :=
     integrable_of_measurable_bound hE'.of_uncurry_left (hE'b ω)
+  have hEB (r : ℝ) (hr : r ∈ Metric.ball (c ω) 1) (a : α) : E (upd ω r) a ≤ B + D := by
+    have h1 := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le (C := D)
+      (fun q _ => (hEd ω a q).hasDerivWithinAt) (fun q _ => hE'b (upd ω q) a)
+      (Set.mem_univ (c ω)) (Set.mem_univ r)
+    rw [hupd, Real.norm_eq_abs, Real.norm_eq_abs] at h1
+    have h2 := mul_le_mul_of_nonneg_left (Metric.mem_ball.1 hr).le ((abs_nonneg _).trans (hE'b ω a))
+    rw [Real.dist_eq] at h2
+    linarith [le_abs_self (E (upd ω r) a - E ω a), hB a]
   have hd := hasDerivAt_replicaDiff_tilted_moving_replicaDiff (μ := μ) (R := R)
-    (E := fun r => E (upd ω r)) (E' := fun r => E' (upd ω r)) (t := c ω) (s := Set.univ)
-    Filter.univ_mem (fun r _ => hE.of_uncurry_left)
-    (hE'.of_uncurry_left) (fun r _ a => hB r a) (integrable_const D)
+    (E := fun r => E (upd ω r)) (E' := fun r => E' (upd ω r)) (t := c ω)
+    (Metric.ball_mem_nhds _ one_pos) (fun r _ => hE.of_uncurry_left)
+    (hE'.of_uncurry_left) hEB (integrable_const D)
     (fun r _ a => hE'b _ a) (fun a r _ => hEd ω a r) hF hFb
     (h := fun r => h (upd ω r)) (h' := fun r => h' (upd ω r))
     (fun r _ => hh.of_uncurry_left) hh'.of_uncurry_left (fun r _ a => hhb _ a)
@@ -376,7 +382,7 @@ theorem IsStdGaussianCoord.integral_mul_replicaDiff_tilted_update {μ : Measure 
     (((hX.comp measurable_snd).mul (hb.comp measurable_snd)).mul (hV''m.comp hY))
     (H := BX * D) (H' := BX * Bb * D₂) (fun ω a => ?_) (fun ω a => ?_) (fun ω a r => ?_)
   · obtain ⟨B', hB'⟩ := heb ω
-    exact ⟨B' + B, fun r a => by simp only [he_upd]; linarith [hB' a, hB (Y (upd ω r) a)]⟩
+    exact ⟨B' + B, fun a => add_le_add (hB' a) (hB _)⟩
   · exact abs_mul_le_mul_of_abs_le (hbb a) (hD _)
   · simp only [he_upd]
     exact (hline hV ω a r).const_add _

@@ -19,6 +19,11 @@ Talagrand, Section 4.2, Proposition 4.2.6. For rows `r i` and a direction `w`, l
 * `SpinGlasses.sum_sq_inner_filter_le_of_good`: the deterministic selection argument. If every
   `j`-subset `J` of rows satisfies `∑ i ∈ J, ⟪r i, v⟫ ^ 2 ≤ (j + t) ‖v‖ ^ 2` and
   `t < j (b ^ 2 - 1)`, then `∑ i ∈ J(w), ⟪r i, v⟫ ^ 2 ≤ (j + t) ‖v‖ ^ 2` for all `v` and `w ≠ 0`.
+* `SpinGlasses.measureReal_exists_card_eq_sum_sq_inner_gt_le`: the bound of these quadratic forms
+  for all `j`-subsets of sign rows, except with probability `4 exp (-A)`. The two theorems below use
+  it with different sizes `j`.
+* `SpinGlasses.measureReal_exists_sum_sq_inner_filter_gt_le`: Proposition 4.2.6.
+* `SpinGlasses.measureReal_exists_card_le_sum_sq_inner_gt_le_of_load`: Proposition A.9.5.
 -/
 
 @[expose] public section
@@ -57,27 +62,36 @@ theorem sum_sq_inner_filter_le_of_good {E ι : Type*} [NormedAddCommGroup E] [In
     exact (Finset.sum_le_sum_of_subset_of_nonneg hSJ fun i _ _ => sq_nonneg _).trans
       (hgood J hJc v)
 
-/-- Exponent arithmetic of Proposition 4.2.6: if `0 < j ≤ A`, `M ≤ A` and `C ≤ exp A`, then
-`C * (4 * 25 ^ M * exp (-min ((100 A) ^ 2 / (1600 j)) (100 A / 16))) ≤ 4 exp (-A)`. -/
-private theorem selection_exponent_le {A C : ℝ} {j M : ℕ} (hj : 0 < j) (hjA : (j : ℝ) ≤ A)
-    (hM : (M : ℝ) ≤ A) (hC : C ≤ Real.exp A) :
-    C * (4 * 25 ^ M * Real.exp (-min ((100 * A) ^ 2 / (1600 * (j : ℝ))) (100 * A / 16))) ≤
+/-- **Uniform bound over all subsets of size `j`** (Talagrand, (A.60)). Let `ζ : ι × κ → Ω → ℤˣ`
+have column `k₀` identically one and the other entries independent uniform signs, `N = |ι|` and
+`M = |κ|`. If `C(N, j) ≤ exp A`, `M ≤ A` and `6 A ≤ min (s² / (1600 j)) (s / 16)`, then except with
+probability at most `4 exp (-A)`, every subset `J` of `j` rows and every `v` satisfy
+`∑ i ∈ J, ⟪η i, v⟫² ≤ (j + 8 s) ‖v‖²`. -/
+theorem measureReal_exists_card_eq_sum_sq_inner_gt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
+    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {j : ℕ} {A s : ℝ} (hchoose : ((Fintype.card ι).choose j : ℝ) ≤ Real.exp A)
+    (hload : (Fintype.card κ : ℝ) ≤ A) (hs : 6 * A ≤ min (s ^ 2 / (1600 * j)) (s / 16)) :
+    P.real {ω | ∃ J : Finset ι, J.card = j ∧ ∃ v : EuclideanSpace ℝ κ,
+        (j + 8 * s) * ‖v‖ ^ 2 <
+          ∑ i ∈ J, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), v⟫ ^ 2} ≤
       4 * Real.exp (-A) := by
-  have hj' : (0 : ℝ) < j := Nat.cast_pos.2 hj
-  have hA0 : 0 < A := hj'.trans_le hjA
-  have hmin : 25 / 4 * A ≤ min ((100 * A) ^ 2 / (1600 * (j : ℝ))) (100 * A / 16) := by
-    refine le_min ?_ (by linarith)
-    rw [le_div_iff₀ (by positivity)]
-    nlinarith [mul_le_mul_of_nonneg_left hjA hA0.le]
-  have hM4 : Real.exp (4 * (M : ℝ)) ≤ Real.exp (4 * A) := Real.exp_le_exp.2 (by linarith)
-  calc C * (4 * 25 ^ M * Real.exp (-min ((100 * A) ^ 2 / (1600 * (j : ℝ))) (100 * A / 16)))
-      ≤ Real.exp A * (4 * Real.exp (4 * A) * Real.exp (-(25 / 4 * A))) := by
-        gcongr
-        exact (Real.twentyFive_pow_le_exp M).trans hM4
-    _ = 4 * Real.exp (-(5 / 4 * A)) := by
+  refine (measureReal_mono ?_ (measure_ne_top _ _)).trans
+    ((measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
+      Finset.univ j s).trans ?_)
+  · rintro ω ⟨J, hJ, v, hv⟩
+    refine ⟨J, Finset.subset_univ _, hJ, not_le.1 fun hle => hv.not_ge ?_⟩
+    simpa only [hJ] using sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
+      (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) J hle v
+  · rw [Finset.card_univ]
+    have h25 : (25 : ℝ) ^ Fintype.card κ ≤ Real.exp (4 * A) :=
+      (Real.twentyFive_pow_le_exp _).trans (Real.exp_le_exp.2 (by linarith))
+    calc _ ≤ Real.exp A * (4 * Real.exp (4 * A) * Real.exp (-(6 * A))) := by gcongr
+      _ = 4 * Real.exp (-A) := by
         rw [mul_left_comm, mul_assoc, ← Real.exp_add, ← Real.exp_add]
         congr 2; ring
-    _ ≤ 4 * Real.exp (-A) := by gcongr; linarith
 
 /-- The index of Proposition 4.2.6. For `0 < a < 1`, `l = 4 (1 + log (1 / a))` and
 `2 l ≤ A = N a ^ 2`, the integer `j = ⌊A / l⌋` satisfies `0 < j`, `A / (2 l) ≤ j ≤ A` and
@@ -152,39 +166,23 @@ theorem measureReal_exists_sum_sq_inner_filter_gt_le {Ω ι κ : Type*} {mΩ : M
     linarith
   by_cases hA : 2 * (4 * (1 + u)) ≤ Fintype.card ι * a ^ 2
   · obtain ⟨j, hjpos, hjlow, hjA, hjbin⟩ := exists_selection_index ha0 ha1 hA
-    have hjN : j ≤ Fintype.card ι := by
-      have : (j : ℝ) ≤ Fintype.card ι := hjA.trans hAN
-      exact_mod_cast this
-    have hpv := measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
-      Finset.univ j (100 * (Fintype.card ι * a ^ 2))
-    rw [Finset.card_univ] at hpv
-    refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
-      (hpv.trans (selection_exponent_le hjpos hjA hload
-        hjbin))
-    have hA0 : 0 < (Fintype.card ι : ℝ) * a ^ 2 := by linarith
+    have hjN : j ≤ Fintype.card ι := by exact_mod_cast hjA.trans hAN
+    have hj0 : (0 : ℝ) < j := Nat.cast_pos.2 hjpos
     have hjb : 8 * (100 * (Fintype.card ι * a ^ 2)) < j * (b ^ 2 - 1) := by
-      have hbl : 1600 * (4 * (1 + u)) < b ^ 2 - 1 := by linarith
-      have hpos : 0 < (Fintype.card ι : ℝ) * a ^ 2 / (2 * (4 * (1 + u))) := by positivity
-      calc 8 * (100 * ((Fintype.card ι : ℝ) * a ^ 2))
-          = (Fintype.card ι : ℝ) * a ^ 2 / (2 * (4 * (1 + u))) * (1600 * (4 * (1 + u))) := by
-            field_simp; ring
-        _ < (Fintype.card ι : ℝ) * a ^ 2 / (2 * (4 * (1 + u))) * (b ^ 2 - 1) :=
-            mul_lt_mul_of_pos_left hbl hpos
-        _ ≤ j * (b ^ 2 - 1) := mul_le_mul_of_nonneg_right hjlow (by linarith)
-    intro ω ⟨w, hw, v, hv⟩
-    by_contra hnot
-    have hgood : ∀ J : Finset ι, J.card = j → ∀ x : EuclideanSpace ℝ κ,
-        ∑ i ∈ J, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), x⟫ ^ 2 ≤
-          (j + 8 * (100 * ((Fintype.card ι : ℝ) * a ^ 2))) * ‖x‖ ^ 2 := fun J hJ x => by
-      have := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
-        (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) J
-        (t := 8 * (100 * ((Fintype.card ι : ℝ) * a ^ 2)))
-        (not_lt.1 fun hlt => hnot ⟨J, Finset.subset_univ _, hJ, hlt⟩) x
-      rwa [hJ] at this
-    have := sum_sq_inner_filter_le_of_good
-      (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hjN hb0
-      hgood hjb hw v
-    nlinarith [sq_nonneg ‖v‖]
+      have h1 := (div_le_iff₀ (by positivity)).1 hjlow
+      linarith [mul_lt_mul_of_pos_left (by linarith : 1600 * (4 * (1 + u)) < b ^ 2 - 1) hj0]
+    refine (measureReal_mono ?_ (measure_ne_top _ _)).trans
+      (measureReal_exists_card_eq_sum_sq_inner_gt_le k₀ hpiv hind hlaw hjbin hload
+        (s := 100 * (Fintype.card ι * a ^ 2)) (le_min ?_ (by linarith)))
+    · intro ω ⟨w, hw, v, hv⟩
+      by_contra hnot
+      have := sum_sq_inner_filter_le_of_good
+        (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hjN hb0
+        (fun J hJ x => not_lt.1 fun hlt => hnot ⟨J, hJ, x, hlt⟩) hjb hw v
+      linarith [mul_le_mul_of_nonneg_right hjA (sq_nonneg ‖v‖)]
+    · rw [le_div_iff₀ (by positivity)]
+      linarith [mul_le_mul_of_nonneg_left hjA (hj0.le.trans hjA),
+        mul_self_nonneg (Fintype.card ι * a ^ 2)]
   · rw [not_le] at hA
     refine le_trans (measureReal_mono (s₂ := ∅) ?_ (measure_ne_top _ _)) ?_
     · intro ω ⟨w, hw, v, hv⟩
@@ -220,78 +218,31 @@ theorem measureReal_exists_card_le_sum_sq_inner_gt_le_of_load {Ω ι κ : Type*}
             ‖v‖ ^ 2 <
           ∑ i ∈ J, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), v⟫ ^ 2} ≤
       4 * Real.exp (-(Fintype.card ι * a ^ 2)) := by
-  rcases ha.eq_or_lt with rfl | ha0
+  rcases Nat.eq_zero_or_pos N₀ with rfl | hN₀pos
   · refine le_trans (measureReal_mono (s₂ := ∅) ?_ (measure_ne_top _ _))
       (by rw [measureReal_empty]; positivity)
-    rintro ω ⟨J, -, v, hv⟩
-    have hM0 : Fintype.card κ = 0 :=
-      Nat.le_zero.1 (by exact_mod_cast (by simpa using hload : (Fintype.card κ : ℝ) ≤ 0))
-    have : IsEmpty κ := Fintype.card_eq_zero_iff.1 hM0
-    have hv0 : v = 0 := Subsingleton.elim v 0
-    simp [hv0] at hv
-  · rcases Nat.eq_zero_or_pos N₀ with rfl | hN₀pos
-    · refine le_trans (measureReal_mono (s₂ := ∅) ?_ (measure_ne_top _ _))
-        (by rw [measureReal_empty]; positivity)
-      rintro ω ⟨J, hJ, v, hv⟩
-      rw [Nat.le_zero, Finset.card_eq_zero] at hJ
-      subst hJ
-      simp only [Finset.sum_empty, Nat.cast_zero, mul_zero, Real.sqrt_zero, zero_mul] at hv
-      have : 0 ≤ (0 + 1280 * max (Fintype.card ι * a ^ 2) 0) * ‖v‖ ^ 2 := by positivity
-      linarith
-    · have hNpos : 0 < Fintype.card ι := hN₀pos.trans_le hN₀N
-      set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-      set A : ℝ := N * a ^ 2 with hAdef
-      set B : ℝ := Real.sqrt (N * N₀) * a with hBdef
-      set s : ℝ := 160 * max A B with hsdef
-      have hchoose : ((Fintype.card ι).choose N₀ : ℝ) ≤ Real.exp A :=
-        Nat.cast_choose_le_exp_of_exp_one_mul_div_le _
-          (Real.exp_log (by positivity)).symm.le (hN₀ent hN₀pos)
-      have hpiv_bound := measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv
-        hind hlaw Finset.univ N₀ s
-      rw [Finset.card_univ] at hpiv_bound
-      have hprob : ((Fintype.card ι).choose N₀ : ℝ) * (4 * 25 ^ Fintype.card κ *
-          Real.exp (-min (s ^ 2 / (1600 * N₀)) (s / 16))) ≤ 4 * Real.exp (-A) := by
-        have hmin : 10 * A ≤ min (s ^ 2 / (1600 * N₀)) (s / 16) := by
-          refine le_min ?_ ?_
-          · rw [le_div_iff₀ (by positivity)]
-            have hB2 : B ^ 2 = A * N₀ := by
-              rw [hBdef, mul_pow, Real.sq_sqrt (by positivity), hAdef]
-              ring
-            have hBs : 160 * B ≤ s := by rw [hsdef]; gcongr; exact le_max_right _ _
-            have hBs2 : (160 * B) ^ 2 ≤ s ^ 2 := pow_le_pow_left₀ (by positivity) hBs 2
-            nlinarith
-          · have hAs : 160 * A ≤ s := by rw [hsdef]; gcongr; exact le_max_left _ _
-            linarith
-        have h25 : (25 : ℝ) ^ Fintype.card κ ≤ Real.exp (4 * A) :=
-          (Real.twentyFive_pow_le_exp _).trans (Real.exp_le_exp.2 (by linarith [hload]))
-        calc ((Fintype.card ι).choose N₀ : ℝ) * (4 * 25 ^ Fintype.card κ *
-              Real.exp (-min (s ^ 2 / (1600 * N₀)) (s / 16)))
-            ≤ Real.exp A * (4 * Real.exp (4 * A) * Real.exp (-(10 * A))) := by
-              gcongr
-          _ = 4 * Real.exp (-(5 * A)) := by
-              rw [mul_left_comm, mul_assoc, ← Real.exp_add, ← Real.exp_add]
-              congr 2; ring
-          _ ≤ 4 * Real.exp (-A) := by gcongr; linarith
-      refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) (hpiv_bound.trans hprob)
-      intro ω ⟨J, hJ, v, hv⟩
-      by_contra hnot
-      obtain ⟨J', hJJ', hJ'c⟩ := Finset.exists_superset_card_eq hJ (by simpa using hN₀N)
-      have hJ'norm : ‖∑ i ∈ J', ((innerSL ℝ (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
-          EuclideanSpace ℝ κ)).smulRight
-          (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) -
-          ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖ ≤ 8 * s :=
-        not_lt.1 fun hlt => hnot ⟨J', Finset.subset_univ _, hJ'c, hlt⟩
-      have hsq := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
-        (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
-        J' hJ'norm v
-      rw [hJ'c] at hsq
-      have hsub : ∑ i ∈ J, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
-            EuclideanSpace ℝ κ), v⟫ ^ 2 ≤
-          ∑ i ∈ J', ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
-            EuclideanSpace ℝ κ), v⟫ ^ 2 :=
-        Finset.sum_le_sum_of_subset_of_nonneg hJJ' fun i _ _ => sq_nonneg _
-      have h8s : 8 * s = 1280 * max A B := by rw [hsdef]; ring
-      rw [h8s] at hsq
-      linarith
+    rintro ω ⟨J, hJ, v, hv⟩
+    rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hJ), Finset.sum_empty] at hv
+    exact hv.not_ge (by positivity)
+  set A : ℝ := Fintype.card ι * a ^ 2 with hAdef
+  set B : ℝ := Real.sqrt (Fintype.card ι * N₀) * a with hBdef
+  have hN : 0 < Fintype.card ι := hN₀pos.trans_le hN₀N
+  have hA : 0 ≤ A := by positivity
+  have hB : 0 ≤ B := by positivity
+  have hB2 : B ^ 2 = A * N₀ := by
+    rw [hBdef, mul_pow, Real.sq_sqrt (by positivity), hAdef]
+    ring
+  refine (measureReal_mono ?_ (measure_ne_top _ _)).trans
+    (measureReal_exists_card_eq_sum_sq_inner_gt_le k₀ hpiv hind hlaw (j := N₀)
+      (Nat.cast_choose_le_exp_of_exp_one_mul_div_le _ (Real.exp_log (by positivity)).symm.le
+        (hN₀ent hN₀pos)) hload (s := 160 * max A B) (le_min ?_ ?_))
+  · rintro ω ⟨J, hJ, v, hv⟩
+    obtain ⟨J', hJJ', hJ'⟩ := Finset.exists_superset_card_eq hJ hN₀N
+    refine ⟨J', hJ', v, lt_of_eq_of_lt (by ring) (hv.trans_le ?_)⟩
+    exact Finset.sum_le_sum_of_subset_of_nonneg hJJ' fun i _ _ => sq_nonneg _
+  · rw [le_div_iff₀ (by positivity)]
+    have := pow_le_pow_left₀ hB (le_max_right A B) 2
+    nlinarith [mul_nonneg hA (Nat.cast_nonneg (α := ℝ) N₀)]
+  · linarith [le_max_left A B]
 
 end SpinGlasses

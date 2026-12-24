@@ -5,13 +5,17 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Order.Iterate
 public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
 
 /-!
 # Approximation and learning vocabulary for parameterized models
 
-This file makes the source's distinction between a target, a parameterized family, approximation,
-and a learning algorithm explicit.  It intentionally asserts no universal-approximation or
+This file makes the source's distinction between a target, a parameterized family and approximation
+explicit.  The set of functions that a model `F` represents exactly is `Set.range F.eval`.  A
+deterministic learning rule is a map `step : Θ → Θ`, and the parameters after `n` updates are
+`step^[n] θ₀`; that a risk which no step increases does not increase along the updates is
+`Function.antitone_comp_iterate`.  The file intentionally asserts no universal-approximation or
 optimizer-convergence theorem: those require hypotheses absent from the source chapter.
 -/
 
@@ -23,22 +27,12 @@ open scoped BigOperators
 
 namespace NeuralNetwork
 
-universe uΘ uX uY uA
+universe uΘ uX uY
 
 namespace ParamModel
 
 variable {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
   [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
-
-/-- The set of functions represented exactly by a parameterized model. -/
-def functionClass (F : ParamModel Θ X Y) : Set (X → Y) := Set.range F.eval
-
-/-- A model realizes a target exactly when some parameter evaluates to that target. -/
-def Realizes (F : ParamModel Θ X Y) (target : X → Y) : Prop :=
-  ∃ θ, F.eval θ = target
-
-theorem realizes_iff_mem_functionClass (F : ParamModel Θ X Y) (target : X → Y) :
-    F.Realizes target ↔ target ∈ F.functionClass := Iff.rfl
 
 /-- Pointwise approximation on a specified domain.  This formulation avoids assuming compactness
 or the existence of a supremum norm. -/
@@ -46,14 +40,9 @@ def ApproximatesOn [PseudoMetricSpace Y] (F : ParamModel Θ X Y) (target : X →
     (s : Set X) (ε : ℝ) : Prop :=
   ∃ θ, ∀ x ∈ s, dist (F.eval θ x) (target x) ≤ ε
 
-/-- Approximation to arbitrary positive accuracy on a domain. -/
-def IsDenseOn [PseudoMetricSpace Y] (F : ParamModel Θ X Y) (target : X → Y)
-    (s : Set X) : Prop :=
-  ∀ ε, 0 < ε → F.ApproximatesOn target s ε
-
-/-- An exact realization gives every nonnegative approximation tolerance. -/
-theorem Realizes.approximatesOn [PseudoMetricSpace Y] {F : ParamModel Θ X Y}
-    {target : X → Y} (h : F.Realizes target) (s : Set X) {ε : ℝ} (hε : 0 ≤ ε) :
+/-- An exactly represented target is approximated within every nonnegative tolerance. -/
+theorem approximatesOn_of_mem_range [PseudoMetricSpace Y] {F : ParamModel Θ X Y}
+    {target : X → Y} (h : target ∈ Set.range F.eval) (s : Set X) {ε : ℝ} (hε : 0 ≤ ε) :
     F.ApproximatesOn target s ε := by
   obtain ⟨θ, hθ⟩ := h
   refine ⟨θ, fun x _ => ?_⟩
@@ -68,12 +57,11 @@ structure EmbedsInto {Θ' : Type*} [MeasurableSpace Θ']
   /-- Embedded parameters compute the same function. -/
   eval_eq : ∀ θ x, G.eval (param θ) x = F.eval θ x
 
-/-- Expressivity is monotone under a parameter embedding. -/
-theorem EmbedsInto.realizes {Θ' : Type*} [MeasurableSpace Θ']
-    {F : ParamModel Θ X Y} {G : ParamModel Θ' X Y} (h : F.EmbedsInto G)
-    {target : X → Y} (ht : F.Realizes target) : G.Realizes target := by
-  obtain ⟨θ, rfl⟩ := ht
-  exact ⟨h.param θ, funext (h.eval_eq θ)⟩
+/-- A parameter embedding can only enlarge the set of functions that are represented exactly. -/
+theorem EmbedsInto.range_eval_subset {Θ' : Type*} [MeasurableSpace Θ']
+    {F : ParamModel Θ X Y} {G : ParamModel Θ' X Y} (h : F.EmbedsInto G) :
+    Set.range F.eval ⊆ Set.range G.eval :=
+  Set.range_subset_iff.2 fun θ => ⟨h.param θ, funext (h.eval_eq θ)⟩
 
 /-- Approximation is monotone under a parameter embedding. -/
 theorem EmbedsInto.approximatesOn {Θ' : Type*} [MeasurableSpace Θ'] [PseudoMetricSpace Y]
@@ -84,62 +72,6 @@ theorem EmbedsInto.approximatesOn {Θ' : Type*} [MeasurableSpace Θ'] [PseudoMet
   exact ⟨h.param θ, fun x hx => by rw [h.eval_eq]; exact hθ x hx⟩
 
 end ParamModel
-
-/-- A supervised learning problem separates the target from the model and records the loss used to
-compare predictions with target values. -/
-structure SupervisedProblem (X : Type uX) (Y : Type uY) where
-  /-- The function to be learned or approximated. -/
-  target : X → Y
-  /-- Pointwise discrepancy between a prediction and a target value. -/
-  loss : Y → Y → ℝ
-
-namespace SupervisedProblem
-
-variable {X : Type uX} {Y : Type uY} {A : Type uA} {Θ : Type uΘ}
-
-/-- Average empirical risk on a finite indexed dataset.  For an empty index type the conventional
-Lean value is zero because both the sum and natural-cardinality denominator are zero. -/
-def empiricalRisk [Fintype A] (P : SupervisedProblem X Y) (eval : Θ → X → Y)
-    (D : A → X) (θ : Θ) : ℝ :=
-  (∑ a, P.loss (eval θ (D a)) (P.target (D a))) / Fintype.card A
-
-@[simp] theorem empiricalRisk_apply [Fintype A] (P : SupervisedProblem X Y)
-    (eval : Θ → X → Y) (D : A → X) (θ : Θ) :
-    P.empiricalRisk eval D θ =
-      (∑ a, P.loss (eval θ (D a)) (P.target (D a))) / Fintype.card A := rfl
-
-end SupervisedProblem
-
-/-- A deterministic one-step learning rule on a parameter space. -/
-abbrev UpdateRule (Θ : Type uΘ) := Θ → Θ
-
-namespace UpdateRule
-
-variable {Θ : Type uΘ}
-
-/-- Parameter value after `n` updates. -/
-def trajectory (step : UpdateRule Θ) (θ₀ : Θ) : ℕ → Θ
-  | 0 => θ₀
-  | n + 1 => step (trajectory step θ₀ n)
-
-@[simp] theorem trajectory_zero (step : UpdateRule Θ) (θ₀ : Θ) :
-    step.trajectory θ₀ 0 = θ₀ := rfl
-
-@[simp] theorem trajectory_succ (step : UpdateRule Θ) (θ₀ : Θ) (n : ℕ) :
-    step.trajectory θ₀ (n + 1) = step (step.trajectory θ₀ n) := rfl
-
-/-- A learning rule is risk-nonincreasing for a specified risk functional. -/
-def NonincreasingFor (step : UpdateRule Θ) (risk : Θ → ℝ) : Prop :=
-  ∀ θ, risk (step θ) ≤ risk θ
-
-theorem NonincreasingFor.trajectory (step : UpdateRule Θ) (risk : Θ → ℝ)
-    (h : step.NonincreasingFor risk) (θ₀ : Θ) :
-    Antitone fun n => risk (step.trajectory θ₀ n) := by
-  apply antitone_nat_of_succ_le
-  intro n
-  exact h _
-
-end UpdateRule
 
 end NeuralNetwork
 

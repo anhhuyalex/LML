@@ -365,7 +365,7 @@ theorem ae_restored_covariance_of_tendsto {Ω : ι → Type} [∀ i, MeasurableS
   · -- the exact identity (6.14)
     have ham := hmono.measurable
     have hid := integral_patternArray_correction_add_covariance_eq_of_tendsto
-      (hN.eventually_ne_atTop 0) hH hu hu' (fun x => (le_abs_self _).trans (huB x)) hu'b hu''b hxu'
+      (hN.eventually_ne_atTop 0) hH hu hu' hu'b hu''b hxu'
       ((hα.eventually_lt_const (lt_add_one α)).mono fun _ h => h.le) hΛ hlim
     rw [← hR, Measure.map_map (by fun_prop) (by fun_prop),
       integral_map (Measurable.aemeasurable (by fun_prop)) (by fun_prop)]

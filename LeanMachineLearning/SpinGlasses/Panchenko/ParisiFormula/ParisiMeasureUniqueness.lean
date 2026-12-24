@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
 public import Mathlib.MeasureTheory.Measure.DiracProba
@@ -68,7 +69,7 @@ theorem existsUnique_forall_parisiFunctionalOfLaw_le {D D₂ κ k : ℝ} (hf : D
   refine ⟨μ, fun ν => hμ (mem_univ ν), fun ν hν => of_not_not fun hne => ?_⟩
   have : IsProbabilityMeasure (ENNReal.ofReal (1 / 2) • (ν : Measure (Icc (0 : ℝ) 1)) +
       ENNReal.ofReal (1 / 2) • (μ : Measure (Icc (0 : ℝ) 1))) :=
-    ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
+    isProbabilityMeasure_ofReal_smul_add one_half_pos.le one_half_pos.le (add_halves 1)
   have h1 := parisiFunctionalOfLaw_lt_of_eq_add hf hD hf' hD₂ hκ h hzm hz0 hCy one_half_pos
     one_half_pos rfl fun heq => hne (ProbabilityMeasure.toMeasure_injective heq)
   have h2 := hν ⟨_, this⟩

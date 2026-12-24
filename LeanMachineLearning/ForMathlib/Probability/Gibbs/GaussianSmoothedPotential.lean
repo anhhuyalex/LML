@@ -20,6 +20,11 @@ potential, where `ξ` is a standard Gaussian variable. Its derivative is the mea
 law of `ξ` with the weight `exp (u (y + δ ξ))`, and `A' = T - A ^ 2`, where `T` is the mean of
 `u'' + u' ^ 2` for the same law.
 
+## Main definitions
+
+* `ProbabilityTheory.IsSoftPotential`: nonpositive potentials with at most linear growth and two
+  bounded derivatives.
+
 ## Main results
 
 * `ProbabilityTheory.log_integral_exp_nonpos`: the potential is nonpositive if `u` is.
@@ -36,6 +41,22 @@ law of `ξ` with the weight `exp (u (y + δ ξ))`, and `A' = T - A ^ 2`, where `
 open MeasureTheory Filter Topology Function
 
 namespace ProbabilityTheory
+
+/-- A nonpositive potential with at most linear growth and two bounded derivatives. The constant `D`
+bounds the growth and the derivatives. -/
+structure IsSoftPotential (D : ℝ) (u : ℝ → ℝ) : Prop where
+  /-- The potential is differentiable. -/
+  differentiable : Differentiable ℝ u
+  /-- The derivative is differentiable. -/
+  differentiable_deriv : Differentiable ℝ (deriv u)
+  /-- The potential is nonpositive. -/
+  nonpos : ∀ y, u y ≤ 0
+  /-- The potential decreases at most linearly. -/
+  growth : ∀ y, -D * (1 + |y|) ≤ u y
+  /-- The first derivative is bounded. -/
+  abs_deriv_le : ∀ y, |deriv u y| ≤ D
+  /-- The second derivative is bounded. -/
+  abs_deriv_deriv_le : ∀ y, |deriv (deriv u) y| ≤ D
 
 variable {u : ℝ → ℝ} {D : ℝ}
 
@@ -112,16 +133,14 @@ theorem neg_mul_le_log_integral_exp_comp_shift {L : NNReal} (hL : LipschitzWith 
     · linarith only [h _ h0, h3]
 
 /-- The potential `W = log 𝔼 exp u (y + δ ξ)`: bounds, and the second derivative. -/
-theorem smoothedPotential_bounds (hu : Differentiable ℝ u)
-    (hu' : Differentiable ℝ (deriv u)) (hu0 : ∀ y, u y ≤ 0) (huD : ∀ y, -D * (1 + |y|) ≤ u y)
-    (hD : ∀ y, |deriv u y| ≤ D) (hD₂ : ∀ y, |deriv (deriv u) y| ≤ D) {δ B : ℝ} (hδ : |δ| ≤ B)
-    {A T : ℝ → ℝ}
+theorem smoothedPotential_bounds (hu : IsSoftPotential D u) {δ B : ℝ} (hδ : |δ| ≤ B) {A T : ℝ → ℝ}
     (hA : ∀ y, A y = ∫ ξ, deriv u (y + δ * ξ) ∂(gaussianReal 0 1).tilted fun ξ => u (y + δ * ξ))
     (hT : ∀ y, T y = ∫ ξ, (deriv (deriv u) (y + δ * ξ) + deriv u (y + δ * ξ) ^ 2)
       ∂(gaussianReal 0 1).tilted fun ξ => u (y + δ * ξ)) (y : ℝ) :
     Real.log (∫ ξ, Real.exp (u (y + δ * ξ)) ∂gaussianReal 0 1) ≤ 0 ∧
     -(D * (1 + B)) * (1 + |y|) ≤ Real.log (∫ ξ, Real.exp (u (y + δ * ξ)) ∂gaussianReal 0 1) ∧
     |A y| ≤ D ∧ |T y| ≤ D + D ^ 2 ∧ HasDerivAt A (T y - A y ^ 2) y := by
+  obtain ⟨hu, hu', hu0, huD, hD, hD₂⟩ := hu
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have hL := hu.lipschitzWith_of_abs_deriv_le hD
   have hi (y) : Integrable (fun ξ => Real.exp (u (y + δ * ξ))) (gaussianReal 0 1) := by

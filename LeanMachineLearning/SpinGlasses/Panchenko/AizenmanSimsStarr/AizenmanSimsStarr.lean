@@ -342,6 +342,21 @@ theorem map_skHamiltonian_eq_add {N : ℕ} (hN : 0 < N) :
   simp only [mul_dotProduct_mulVec_eq_dotProduct]
   exact h
 
+omit hH in
+/-- The scalar Gaussian shift `β (√(N+1))⁻¹ g_{00}` of the log-partition function is centered. -/
+private lemma integrable_and_integral_cavity_shift_eq_zero (β : ℝ) (N : ℕ) :
+    Integrable (fun q : (Fin N × Fin N → ℝ) × (Fin (N + 1) ⊕ Fin N → ℝ) =>
+      β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ * q.2 (Sum.inl 0)))
+      ((γ[Fin N × Fin N]).prod (γ[Fin (N + 1) ⊕ Fin N])) ∧
+    ∫ q : (Fin N × Fin N → ℝ) × (Fin (N + 1) ⊕ Fin N → ℝ),
+      β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ * q.2 (Sum.inl 0))
+        ∂((γ[Fin N × Fin N]).prod (γ[Fin (N + 1) ⊕ Fin N])) = 0 := by
+  obtain ⟨h0, hi0⟩ := integral_coord_eq_zero (K := Fin (N + 1) ⊕ Fin N) (Sum.inl 0)
+  refine ⟨((hi0.comp_snd (γ[Fin N × Fin N])).const_mul _).const_mul _, ?_⟩
+  rw [integral_const_mul, integral_const_mul,
+    integral_fun_snd (fun ζ : Fin (N + 1) ⊕ Fin N → ℝ => ζ (Sum.inl 0)), h0]
+  simp
+
 /-- **`𝔼 log Z_{N+1}` through the cavity** ([Panchenko, 2013, Eq. (1.55)]): summing out the cavity
 spin gives `∑_ε exp (β ε z) = 2 cosh (β z)`, and the scalar Gaussian `g_{00}` shifts `log Z_{N+1}`
 by the centered `β (√(N+1))⁻¹ g_{00}`, so
@@ -370,17 +385,7 @@ theorem integral_log_partition_succ_eq {β : ℝ} (N : ℕ) :
   have hint' := hid.integrable_snd hint
   rw [Function.comp_def] at hid
   -- peel off the centered shift `β (√(N+1))⁻¹ g_{00}`
-  obtain ⟨h0, hi0⟩ := integral_coord_eq_zero (K := Fin (N + 1) ⊕ Fin N) (Sum.inl 0)
-  have hshift_int : Integrable (fun q : (Fin N × Fin N → ℝ) × (Fin (N + 1) ⊕ Fin N → ℝ) =>
-      β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ * q.2 (Sum.inl 0)))
-      ((γ[Fin N × Fin N]).prod (γ[Fin (N + 1) ⊕ Fin N])) :=
-    ((hi0.comp_snd (γ[Fin N × Fin N])).const_mul _).const_mul _
-  have hshift : ∫ q : (Fin N × Fin N → ℝ) × (Fin (N + 1) ⊕ Fin N → ℝ),
-      β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ * q.2 (Sum.inl 0))
-        ∂((γ[Fin N × Fin N]).prod (γ[Fin (N + 1) ⊕ Fin N])) = 0 := by
-    rw [integral_const_mul, integral_const_mul,
-      integral_fun_snd (fun ζ : Fin (N + 1) ⊕ Fin N → ℝ => ζ (Sum.inl 0)), h0]
-    simp
+  obtain ⟨hshift_int, hshift⟩ := integrable_and_integral_cavity_shift_eq_zero β N
   obtain ⟨R, hRdef⟩ : ∃ R : (Fin N × Fin N → ℝ) × (Fin (N + 1) ⊕ Fin N → ℝ) → ℝ, ∀ q,
       R q = Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
               ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => q.1 (i, j)) *ᵥ
@@ -496,25 +501,8 @@ theorem integrable_and_eq_aizenman_sims_starr {β : ℝ} {N : ℕ} (hN : 0 < N)
       (fun σ : Fin N → ℤˣ => Real.exp (β * ((Real.sqrt ((N : ℝ) * ((N : ℝ) + 1)))⁻¹ *
         ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => v (i, j)) *ᵥ
           fun i => ((σ i : ℤ) : ℝ)))))) fun σ => Real.exp_pos _
-    have e2' : ∀ v : Fin N × Fin N → ℝ,
-        Real.log (∫ σ, Real.exp (β * ((Real.sqrt ((N : ℝ) * ((N : ℝ) + 1)))⁻¹ *
-            ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => v (i, j)) *ᵥ
-              fun i => ((σ i : ℤ) : ℝ)))))
-          ∂(Measure.count.tilted fun σ : Fin N → ℤˣ => β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
-            ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => u (i, j)) *ᵥ
-              fun i => ((σ i : ℤ) : ℝ)))))) =
-        Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
-              ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => u (i, j)) *ᵥ
-                fun i => ((σ i : ℤ) : ℝ))) +
-            (Real.sqrt ((N : ℝ) * ((N : ℝ) + 1)))⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
-              (Matrix.of (fun i j => v (i, j)) *ᵥ fun i => ((σ i : ℤ) : ℝ)))))) -
-          Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
-            ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => u (i, j)) *ᵥ
-              fun i => ((σ i : ℤ) : ℝ)))))) := fun v => by
-      rw [e2 v]
-      congr 2
-      exact Finset.sum_congr rfl fun σ _ => by rw [← Real.exp_add, ← mul_add]
-    simp_rw [e1, e2']
+    simp only [← Real.exp_add, ← mul_add] at e2
+    simp_rw [e1, e2]
     rw [integral_sub hu1 (integrable_const _), integral_sub hu2 (integrable_const _)]
     simp
   refine ⟨(h1i.integral_prod_left.sub h2i.integral_prod_left).congr hae, ?_⟩

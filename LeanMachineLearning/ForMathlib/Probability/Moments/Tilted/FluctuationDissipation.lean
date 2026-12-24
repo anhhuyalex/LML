@@ -129,19 +129,17 @@ theorem hasDerivAt_variance_tilted_mul (ht : t ∈ interior (integrableExpSet X 
 
 end Derivatives
 
-/-- **Fluctuation--dissipation identity for a bounded variable:** the tilted variance integrated
-over an interval is the increment of the tilted mean,
-`∫ t in a..b, Var[X; μ.tilted (t X)] = 𝔼_b X - 𝔼_a X`. -/
-theorem intervalIntegral_variance_tilted_mul_eq_sub [IsFiniteMeasure μ] {B : ℝ}
-    (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, |X ω| ≤ B) (a b : ℝ) :
+/-- **Fluctuation--dissipation identity:** the tilted variance integrated over an interval is the
+increment of the tilted mean, `∫ t in a..b, Var[X; μ.tilted (t X)] = 𝔼_b X - 𝔼_a X`. The variable
+needs exponential moments near every point of the interval, and need not be bounded. -/
+theorem intervalIntegral_variance_tilted_mul_eq_sub {a b : ℝ}
+    (h : Set.uIcc a b ⊆ interior (integrableExpSet X μ)) :
     ∫ t in a..b, Var[X; μ.tilted (t * X ·)] =
-      (∫ ω, X ω ∂μ.tilted (b * X ·)) - ∫ ω, X ω ∂μ.tilted (a * X ·) := by
-  have hint : ∀ t : ℝ, t ∈ interior (integrableExpSet X μ) := fun t => by
-    simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
-  exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun t _ => hasDerivAt_integral_tilted_mul_self (hint t))
-    ((continuous_iff_continuousAt.2 fun t =>
-      (hasDerivAt_variance_tilted_mul (hint t)).continuousAt).intervalIntegrable _ _)
+      (∫ ω, X ω ∂μ.tilted (b * X ·)) - ∫ ω, X ω ∂μ.tilted (a * X ·) :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun _ ht => hasDerivAt_integral_tilted_mul_self (h ht))
+    (ContinuousOn.intervalIntegrable fun _ ht =>
+      (hasDerivAt_variance_tilted_mul (h ht)).continuousAt.continuousWithinAt)
 
 /-- **Fluctuation--dissipation bound for a variable with values in `[A, B]`:** the tilted variance
 integrated over any interval is at most the length of the range,
@@ -151,7 +149,7 @@ theorem intervalIntegral_variance_tilted_mul_le_sub [IsFiniteMeasure μ] [NeZero
     ∫ t in a..b, Var[X; μ.tilted (t * X ·)] ≤ B - A := by
   have hb' := hb.mono fun ω hω => abs_le_max_abs_abs hω.1 hω.2
   have hset := integrableExpSet_eq_univ_of_ae_abs_le hX hb'
-  rw [intervalIntegral_variance_tilted_mul_eq_sub hX hb',
+  rw [intervalIntegral_variance_tilted_mul_eq_sub (by simp [hset]),
     integral_tilted_mul_self (by simp [hset]), integral_tilted_mul_self (by simp [hset])]
   exact sub_le_sub (deriv_cgf_mem_Icc_of_ae_mem_Icc hX hb b).2
     (deriv_cgf_mem_Icc_of_ae_mem_Icc hX hb a).1

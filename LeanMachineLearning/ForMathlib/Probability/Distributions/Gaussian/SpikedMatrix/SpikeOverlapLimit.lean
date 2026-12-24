@@ -62,6 +62,7 @@ theorem hasDerivAt_sSup_spikeRSFreeEntropy {μ : Measure ℝ} [IsProbabilityMeas
     (huniq : ∀ m ∈ Icc 0 (R ^ 2), IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m →
       m = m₀) :
     HasDerivAt (fun l => sSup (spikeRSFreeEntropy μ l '' Icc 0 (R ^ 2))) (m₀ ^ 2 / 4) lam := by
+  have hsq := integrable_sq_of_ae_abs_le hμ
   set F := fun h t : ℝ => spikeRSFreeEntropy μ (exp h) t with hF
   set F' := fun h t : ℝ => exp h * (t * scalarChannelOverlap μ (exp h * t) / 2 - t ^ 2 / 4)
     with hF'
@@ -70,11 +71,11 @@ theorem hasDerivAt_sSup_spikeRSFreeEntropy {μ : Measure ℝ} [IsProbabilityMeas
   have hc : Continuous fun p : ℝ × ℝ => exp p.1 * p.2 := by fun_prop
   have hFc : UpperSemicontinuousOn (F (log lam)) (Icc 0 (R ^ 2)) := by
     simp only [hF, spikeRSFreeEntropy_def]
-    exact (((continuousOn_scalarChannelFreeEntropy_Ici hμ).comp (by fun_prop)
+    exact (((continuousOn_scalarChannelFreeEntropy hsq).comp (by fun_prop)
       fun t (ht : t ∈ Icc (0 : ℝ) (R ^ 2)) => mul_nonneg (exp_pos _).le ht.1).sub
         (by fun_prop)).upperSemicontinuousOn
   have hF'c : ContinuousOn (Function.uncurry F') (univ ×ˢ Icc 0 (R ^ 2)) := by
-    have hq := (continuousOn_scalarChannelOverlap_Ici hμ).comp hc.continuousOn hmaps
+    have hq := (continuousOn_scalarChannelOverlap hsq).comp hc.continuousOn hmaps
     exact (continuous_exp.comp continuous_fst).continuousOn.mul
       (((continuous_snd.continuousOn.mul hq).div_const 2).sub (by fun_prop))
   have hd (h : ℝ) (t : ℝ) (ht : t ∈ Icc 0 (R ^ 2)) :
@@ -82,7 +83,7 @@ theorem hasDerivAt_sSup_spikeRSFreeEntropy {μ : Measure ℝ} [IsProbabilityMeas
     rcases ht.1.eq_or_lt with rfl | ht0
     · simp only [hF, hF', spikeRSFreeEntropy_def, mul_zero]
       simpa using hasDerivAt_const h (scalarChannelFreeEntropy μ 0)
-    have h1 := (hasDerivAt_scalarChannelFreeEntropy hμ (mul_pos (exp_pos h) ht0)).comp h
+    have h1 := (hasDerivAt_scalarChannelFreeEntropy hsq (mul_pos (exp_pos h) ht0)).comp h
       ((hasDerivAt_exp h).mul_const t)
     have h2 := ((hasDerivAt_exp h).mul_const (t ^ 2)).div_const 4
     simp only [hF, spikeRSFreeEntropy_def]
@@ -96,7 +97,7 @@ theorem hasDerivAt_sSup_spikeRSFreeEntropy {μ : Measure ℝ} [IsProbabilityMeas
     fun t ht htm => by rw [huniq t ht (hFlam ▸ htm)]
   have hq : scalarChannelOverlap μ (lam * m₀) = m₀ := by
     have h1 := eq_second_moment_sub_mmse_of_isMaxOn hμ hlam hm₀ hmax
-    rw [scalarChannelMMSE_eq hμ (mul_nonneg hlam.le hm₀.1)] at h1
+    rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm₀.1)] at h1
     linarith
   have heq : (fun l => sSup (spikeRSFreeEntropy μ l '' Icc 0 (R ^ 2))) =ᶠ[𝓝 lam]
       (fun h => sSup (F h '' Icc 0 (R ^ 2))) ∘ log := by
@@ -121,8 +122,8 @@ private theorem hasDerivAt_spikeRSFreeEntropy_of_isMaxOn {lam m : ℝ} (hlam : 0
   rcases hm.1.eq_or_lt with rfl | hm0
   · simpa using hasDerivAt_const lam (scalarChannelFreeEntropy μ 0)
   have hq := eq_second_moment_sub_mmse_of_isMaxOn hμ hlam hm hmax
-  rw [scalarChannelMMSE_eq hμ (mul_nonneg hlam.le hm.1), sub_sub_cancel] at hq
-  have h1 := (hasDerivAt_scalarChannelFreeEntropy hμ (mul_pos hlam hm0)).comp lam
+  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm.1), sub_sub_cancel] at hq
+  have h1 := (hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ (mul_pos hlam hm0)).comp lam
     ((hasDerivAt_id' lam).mul_const m)
   have h2 := ((hasDerivAt_id' lam).mul_const (m ^ 2)).div_const 4
   refine (h1.sub h2).congr_deriv ?_
@@ -168,7 +169,8 @@ theorem convexOn_sSup_spikeRSFreeEntropy :
       rcases m.property.1.eq_or_lt with h0 | h0
       · simpa only [← h0, mul_zero] using convexOn_const _ (convex_Ioi 0)
       · refine ⟨convex_Ioi 0, fun x hx y hy a b ha hb hab => ?_⟩
-        have h := (convexOn_scalarChannelFreeEntropy hμ).2 (mul_pos hx h0) (mul_pos hy h0) ha hb hab
+        have h := (convexOn_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ)).2
+          (mul_pos hx h0) (mul_pos hy h0) ha hb hab
         simpa only [smul_eq_mul, add_mul, mul_assoc] using h
     refine (hψ.add hlin).congr fun l _ => ?_
     simp only [Pi.add_apply, spikeRSFreeEntropy_def, sub_eq_add_neg]
@@ -258,12 +260,13 @@ omit [Nonempty ι] [Nonempty (Icc (-R) R)] in
 /-- The pair sum of the posterior means against the signal features is the squared overlap plus a
 diagonal remainder. -/
 private theorem two_mul_integral_sum_mul_mean_eq (a : SymPairs ι → ℝ) :
-    let ν := Measure.pi fun _ : ι => μ
-    2 * ∫ p, ∑ k, 𝓊 k p.1 * separableMean ν a 𝓊 p.1 p.2 k
-        ∂ν.prod (Measure.pi fun _ : SymPairs ι => gaussianReal 0 1) =
-      quenchedPosterior ν a 𝓊 (fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2) +
-        quenchedPosterior ν a 𝓊 (fun p x => ∑ i, ((p.1 i : ℝ) * x i) ^ 2) := by
-  intro ν
+    2 * ∫ p, ∑ k, 𝓊 k p.1 * separableMean (Measure.pi fun _ : ι => μ) a 𝓊 p.1 p.2 k
+        ∂(Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : SymPairs ι => gaussianReal 0 1) =
+      quenchedPosterior (Measure.pi fun _ : ι => μ) a 𝓊
+          (fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2) +
+        quenchedPosterior (Measure.pi fun _ : ι => μ) a 𝓊
+          (fun p x => ∑ i, ((p.1 i : ℝ) * x i) ^ 2) := by
+  set ν := Measure.pi fun _ : ι => μ
   set P := ν.prod (Measure.pi fun _ : SymPairs ι => gaussianReal 0 1)
   have hm : ∀ k : SymPairs ι, Measurable (𝓊 k) := measurable_pairFeature
   have hpost (p : (ι → Icc (-R) R) × (SymPairs ι → ℝ)) :=
@@ -273,8 +276,7 @@ private theorem two_mul_integral_sum_mul_mean_eq (a : SymPairs ι → ℝ) :
     have h (y : ι → Icc (-R) R) : |(y i : ℝ)| ≤ R := abs_le.2 (y i).property
     rw [abs_mul]
     exact mul_le_mul (h _) (h _) (abs_nonneg _) ((abs_nonneg _).trans (h ξ))
-  have hsum (ξ x : ι → Icc (-R) R) :
-      |∑ i, (ξ i : ℝ) * x i| ≤ Fintype.card ι * (R * R) := by
+  have hsum (ξ x : ι → Icc (-R) R) : |∑ i, (ξ i : ℝ) * x i| ≤ Fintype.card ι * (R * R) := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     rw [← nsmul_eq_mul, ← Finset.card_univ]
     exact Finset.sum_le_card_nsmul _ _ _ fun i _ => hb ξ x i
@@ -289,7 +291,8 @@ private theorem two_mul_integral_sum_mul_mean_eq (a : SymPairs ι → ℝ) :
     · have := hpost p
       exact abs_integral_le_of_forall_abs_le _ (hC p)
   have h1 := hint (G := fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2)
-    (by simp only [Function.uncurry_def]; fun_prop) (C := (Fintype.card ι * (R * R)) ^ 2) fun p x => by
+    (by simp only [Function.uncurry_def]; fun_prop)
+    (C := (Fintype.card ι * (R * R)) ^ 2) fun p x => by
       rw [abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) (hsum p.1 x) 2
   have h2 := hint (G := fun p x => ∑ i, ((p.1 i : ℝ) * x i) ^ 2)
@@ -317,12 +320,13 @@ private theorem two_mul_integral_sum_mul_mean_eq (a : SymPairs ι → ℝ) :
 omit [Nonempty ι] in
 /-- `∑_{i ≤ j} E ⟨x_i x_j⟩²` in terms of the overlap, by the Nishimori identity. -/
 private theorem two_mul_integral_sum_sq_pairMean (a : SymPairs ι → ℝ) :
-    let ν := Measure.pi fun _ : ι => μ
-    2 * ∫ p, ∑ k, separableMean ν a 𝓊 p.1 p.2 k ^ 2
-        ∂ν.prod (Measure.pi fun _ : SymPairs ι => gaussianReal 0 1) =
-      quenchedPosterior ν a 𝓊 (fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2) +
-        quenchedPosterior ν a 𝓊 (fun p x => ∑ i, ((p.1 i : ℝ) * x i) ^ 2) := by
-  intro ν
+    2 * ∫ p, ∑ k, separableMean (Measure.pi fun _ : ι => μ) a 𝓊 p.1 p.2 k ^ 2
+        ∂(Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : SymPairs ι => gaussianReal 0 1) =
+      quenchedPosterior (Measure.pi fun _ : ι => μ) a 𝓊
+          (fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2) +
+        quenchedPosterior (Measure.pi fun _ : ι => μ) a 𝓊
+          (fun p x => ∑ i, ((p.1 i : ℝ) * x i) ^ 2) := by
+  set ν := Measure.pi fun _ : ι => μ
   set P := ν.prod (Measure.pi fun _ : SymPairs ι => gaussianReal 0 1)
   have hR2 : 0 ≤ R * R := mul_self_nonneg R
   have hm : ∀ k : SymPairs ι, Measurable (𝓊 k) := measurable_pairFeature
@@ -353,15 +357,16 @@ private theorem two_mul_integral_sum_sq_pairMean (a : SymPairs ι → ℝ) :
 /-- The finite-size free entropy per site, as a function of the signal-to-noise ratio, has
 derivative `E ⟨(x · x* / N)²⟩ / 4` up to a diagonal remainder. -/
 private theorem hasDerivAt_separableFreeEntropy_spikeWigner {lam : ℝ} (hlam : 0 < lam) :
-    let ν := Measure.pi fun _ : ι => μ
-    let N : ℝ := Fintype.card ι
-    let a : SymPairs ι → ℝ := fun _ => √(lam / N)
-    HasDerivAt (fun l => separableFreeEntropy ν (fun _ => √(l / N)) 𝓊 / N)
-      ((quenchedPosterior ν a 𝓊 (fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2) +
-        quenchedPosterior ν a 𝓊 (fun p x => ∑ i, ((p.1 i : ℝ) * x i) ^ 2)) / (4 * N ^ 2))
-      lam := by
-  intro ν N a
-  have hN : 0 < N := by simpa only [N, Nat.cast_pos] using Fintype.card_pos
+    HasDerivAt (fun l => separableFreeEntropy (Measure.pi fun _ : ι => μ)
+        (fun _ => √(l / Fintype.card ι)) 𝓊 / Fintype.card ι)
+      ((quenchedPosterior (Measure.pi fun _ : ι => μ) (fun _ => √(lam / Fintype.card ι)) 𝓊
+          (fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2) +
+        quenchedPosterior (Measure.pi fun _ : ι => μ) (fun _ => √(lam / Fintype.card ι)) 𝓊
+          (fun p x => ∑ i, ((p.1 i : ℝ) * x i) ^ 2)) / (4 * (Fintype.card ι : ℝ) ^ 2)) lam := by
+  set ν := Measure.pi fun _ : ι => μ
+  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  set N := (Fintype.card ι : ℝ)
+  set a : SymPairs ι → ℝ := fun _ => √(lam / N)
   have hsqrt {l : ℝ} (hl : 0 ≤ l) : √(l / N) = √l * √(1 / N) := by
     rw [← Real.sqrt_mul hl, mul_one_div]
   have ha : (fun _ : SymPairs ι => √lam * √(1 / N)) = a := by

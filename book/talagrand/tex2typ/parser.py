@@ -9,6 +9,7 @@ import re
 import unicodedata
 from typing import Iterator
 
+from .citations import bibliography
 from .errors import ConversionError
 from .model import (Block, Center, DisplayMath, Document, Environment, Heading, Inline, LineBreak, Link,
                     ListBlock, ListItem, Math, Meta, Paragraph, Proof, Ref, RunInHead, Styled, Table,
@@ -178,6 +179,9 @@ class Parser:
             flush_text()
             out.append(Styled("strong", [Text("["), *self.parse_inline(lo_, hi_), Text("]")]))
             return after
+        if name == "cite":
+            flush_text()
+            return self.parse_citation(pos, after, out)
         if name == "texorpdfstring":
             # `\texorpdfstring{typeset}{bookmark}`: the document keeps the typeset form
             lo_, hi_, after = self.group(skip_space(self.text, after))
@@ -201,6 +205,26 @@ class Parser:
         if name in ACCENTS:
             return self.parse_accent(ACCENTS[name], skip_space(self.text, after), buffer)
         raise self.error(f"unsupported command \\{name}", pos)
+
+    def parse_citation(self, pos: int, after: int, out: list[Inline]) -> int:
+        """``\\cite[note]{keys}`` becomes ``Authors (year, note)`` for each key."""
+        note: list[Inline] = []
+        after = skip_space(self.text, after)
+        if self.text.startswith("[", after):
+            close = self.text.find("]", after)
+            if close < 0:
+                raise self.error("unterminated optional argument", pos)
+            note, after = [Text(", "), *self.parse_inline(after + 1, close)], close + 1
+        lo_, hi_, after = self.group(skip_space(self.text, after))
+        keys = [key.strip() for key in self.text[lo_:hi_].split(",") if key.strip()]
+        for i, key in enumerate(keys):
+            if key not in bibliography():
+                raise self.error(f"citation of an unknown entry {key}", pos)
+            authors, year = bibliography()[key]
+            names = Parser(authors, f"biblio.bib, {key}")
+            out += [Text("; ")] * (i > 0) + names.parse_inline(0, len(names.text))
+            out += [Text(f" ({year}"), *(note if i == len(keys) - 1 else []), Text(")")]
+        return after
 
     def parse_control_symbol(self, pos: int, hi: int, out: list[Inline], buffer: list[str], flush_text) -> int:
         if pos + 1 >= hi:

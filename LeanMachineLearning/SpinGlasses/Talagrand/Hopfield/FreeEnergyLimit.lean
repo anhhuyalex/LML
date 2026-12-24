@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfBoundaryAtTop
+public import LeanMachineLearning.ForMathlib.Order.Filter.CountablyGeneratedReduction
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FreeEnergyLargeField
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricConvergence
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFieldCurve
@@ -120,7 +121,7 @@ replica-symmetric equations. The case `h = 0` is included. -/
 theorem exists_const_tendsto_hopfield_freeEnergy :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 < β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
       ∀ {α : ℝ}, 0 ≤ α → α ≤ m ^ 4 / (L * β) → ∀ {μ q r : ℝ}, IsHopfieldRSSolution α β β h m μ q r →
-      ∀ {I : Type*} {l : Filter I} [l.IsCountablyGenerated] {Ω : I → Type w} {ι : I → Type u}
+      ∀ {I : Type*} {l : Filter I} {Ω : I → Type w} {ι : I → Type u}
       {κ : I → Type v} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
       [∀ i, IsProbabilityMeasure (P i)] [∀ i, Fintype (ι i)] [∀ i, DecidableEq (ι i)]
       [∀ i, Fintype (κ i)] (k₀ : ∀ i, κ i) {ζ : ∀ i, ι i × κ i → Ω i → ℤˣ},
@@ -138,15 +139,17 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
   obtain ⟨L₁, hL₁, H₁⟩ := exists_const_tendsto_overlap_replicaSymmetric.{u, v, w}
   obtain ⟨L₂, hL₂, H₂⟩ := exists_const_hopfieldRS_field_curve
   refine ⟨L₁ + L₂, by linarith, fun {β h m} hβ hh hm hroot {α} hα hαle {μ q r} hS => ?_⟩
-  intro I l _ Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
+  intro I l₀ Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN₀ hload₀
+  -- it suffices to consider the countably generated filters
+  refine (hN₀.prodMk hload₀).of_forall_isCountablyGenerated fun l _ hl => ?_
+  obtain ⟨hN, hload⟩ := tendsto_prod_iff'.1 hl
   have hβ0 : 0 < β := by linarith
   have hm1 : m ≤ 1 := hroot ▸ (Real.tanh_lt_one _).le
   obtain ⟨hα1, hadm⟩ :=
     hopfield_load_admissible_of_le_div hL₂ (by linarith : L₂ ≤ L₁ + L₂) hβ hm hm1 hαle
   obtain ⟨m', x, hm', hx, hcont, hder, hlim⟩ := H₂ hβ hh hm hroot hα hadm
   obtain ⟨rfl, rfl, rfl⟩ : μ = (x h).1 ∧ q = (x h).2.1 ∧ r = (x h).2.2 := by
-    rw [← (hx h self_mem_Ici).2.2.2 (μ, q, r) (hm' ▸ hS)]
-    exact ⟨rfl, rfl, rfl⟩
+    simp [← (hx h self_mem_Ici).2.2.2 (μ, q, r) (hm' ▸ hS)]
   have hαlt : α < 1 := by
     refine hαle.trans_lt ((div_lt_one (by positivity)).2 ((pow_le_one₀ hm.le hm1).trans_lt ?_))
     nlinarith
@@ -174,8 +177,7 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
     gcongr
     linarith
   · have e1 := eventually_abs_hopfield_freeEnergy_sub_le_atTop k₀ hpiv hind hlaw
-      hN hαlt hload hβ0.le
-      (half_pos hε)
+      hN hαlt hload hβ0.le (half_pos hε)
     have e2 := Metric.tendsto_nhds.1 hlim (ε / 2) (half_pos hε)
     filter_upwards [e1, e2] with t h1 h2
     filter_upwards [h1] with i h3

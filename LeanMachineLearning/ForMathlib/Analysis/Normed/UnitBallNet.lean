@@ -234,8 +234,9 @@ theorem ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symme
     (A ×ˢ A).image fun p => (1 / 2 : ℝ) • (p.1 - p.2)
   have hadd {a b : E} (ha : a ∈ A) (hb : b ∈ A) : (1 / 2 : ℝ) • (a + b) ∈ S :=
     mem_union_left _ (mem_image_of_mem _ (mk_mem_product ha hb))
-  have hsub {a b : E} (ha : a ∈ A) (hb : b ∈ A) : (1 / 2 : ℝ) • (a - b) ∈ S :=
-    mem_union_right _ (mem_image_of_mem (fun p => (1 / 2 : ℝ) • (p.1 - p.2)) (mk_mem_product ha hb))
+  have hsub {a b : E} (ha : a ∈ A) (hb : b ∈ A) : (1 / 2 : ℝ) • (a - b) ∈ S := by
+    have h := mem_image_of_mem (fun p : E × E => (1 / 2 : ℝ) • (p.1 - p.2)) (mk_mem_product ha hb)
+    exact mem_union_right _ h
   refine ⟨S, ?_, fun x hx => ?_, fun T hT => ?_⟩
   · have h1 : (A ×ˢ A).card ≤ 25 ^ finrank ℝ E := by
       rw [card_product, show 25 = 5 * 5 from rfl, mul_pow]

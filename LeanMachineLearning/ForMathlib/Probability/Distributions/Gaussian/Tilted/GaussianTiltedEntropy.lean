@@ -24,6 +24,8 @@ principle with a linear function, because `∫ y dν = ∫ F' dν`.
 
 ## Main results
 
+* `ProbabilityTheory.integrable_tilted_gaussianReal_of_isBigO_pow`: a function of polynomial growth
+  is integrable for `ν`.
 * `ProbabilityTheory.integral_id_tilted_gaussianReal`: the mean of a tilted Gaussian measure.
 * `ProbabilityTheory.sq_integral_deriv_tilted_le`,
   `ProbabilityTheory.integral_tilted_sub_log_integral_exp_le`: the two bounds.
@@ -43,26 +45,35 @@ theorem integrable_exp_gaussianReal_of_abs_deriv_le (hF : Differentiable ℝ F)
   simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hF.continuous.measurable
     (hF.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs 1 0 1
 
+/-- A function of polynomial growth is integrable for a Gaussian measure that is tilted by a
+function with a bounded derivative. -/
+theorem integrable_tilted_gaussianReal_of_isBigO_pow (hF : Differentiable ℝ F)
+    (hD : ∀ x, |deriv F x| ≤ D) {G : ℝ → ℝ} (hG : Measurable G) {k : ℕ}
+    (hO : G =O[⊤] fun x => (1 + |x|) ^ k) : Integrable G ((gaussianReal 0 1).tilted F) := by
+  have hFO := (hF.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
+  have hFm := hF.continuous.measurable
+  obtain ⟨C, hC, h⟩ := hO.exists_nonneg
+  have hi := integrable_exp_mul_comp_gaussianReal_of_isBigO (U := fun x => F x + k * (1 + |x|))
+    (by fun_prop) (hFO.add ((Asymptotics.isBigO_refl _ _).const_mul_left _)) 1 0 1
+  rw [integrable_tilted_iff (integrable_exp_gaussianReal_of_abs_deriv_le hF hD)]
+  refine (hi.const_mul C).mono' (Measurable.aestronglyMeasurable (by fun_prop))
+    (ae_of_all _ fun y => ?_)
+  have h1 : (1 + |y|) ^ k ≤ Real.exp (k * (1 + |y|)) := by
+    rw [Real.exp_natCast_mul]
+    exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (1 + |y|)]) k
+  have h2 : |G y| ≤ C * (1 + |y|) ^ k := by
+    simpa [abs_of_nonneg (by positivity : 0 ≤ 1 + |y|)] using Filter.eventually_top.1 h.bound y
+  rw [smul_eq_mul, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
+  simp only [one_mul, zero_add, Real.exp_add (F y), mul_left_comm C]
+  gcongr
+  exact h2.trans (by gcongr)
+
 /-- A function of linear growth is integrable for a Gaussian measure that is tilted by a function
 with a bounded derivative. -/
 theorem integrable_tilted_gaussianReal_of_isBigO (hF : Differentiable ℝ F)
     (hD : ∀ x, |deriv F x| ≤ D) {G : ℝ → ℝ} (hG : Measurable G)
-    (hO : G =O[⊤] fun x => 1 + |x|) : Integrable G ((gaussianReal 0 1).tilted F) := by
-  have hFO := (hF.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
-  have hFm := hF.continuous.measurable
-  obtain ⟨C, hC, h⟩ := hO.exists_abs_le_one_add_abs
-  have hi := integrable_exp_mul_comp_gaussianReal_of_isBigO (U := fun x => F x + (1 + |x|))
-    (by fun_prop) (hFO.add (Asymptotics.isBigO_refl _ _)) 1 0 1
-  rw [integrable_tilted_iff (integrable_exp_gaussianReal_of_abs_deriv_le hF hD)]
-  refine (hi.const_mul C).mono' (Measurable.aestronglyMeasurable (by fun_prop))
-    (ae_of_all _ fun y => ?_)
-  rw [smul_eq_mul, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
-  simp only [one_mul, zero_add, Real.exp_add (F y)]
-  have h1 : 1 + |y| ≤ Real.exp (1 + |y|) := by linarith [Real.add_one_le_exp (1 + |y|)]
-  calc Real.exp (F y) * |G y| ≤ Real.exp (F y) * (C * Real.exp (1 + |y|)) :=
-        mul_le_mul_of_nonneg_left ((h y).trans (mul_le_mul_of_nonneg_left h1 hC))
-          (Real.exp_pos _).le
-    _ = C * (Real.exp (F y) * Real.exp (1 + |y|)) := by ring
+    (hO : G =O[⊤] fun x => 1 + |x|) : Integrable G ((gaussianReal 0 1).tilted F) :=
+  integrable_tilted_gaussianReal_of_isBigO_pow hF hD hG (k := 1) (by simpa using hO)
 
 /-- **The mean of a tilted Gaussian measure** is the mean of the derivative of the exponent. -/
 theorem integral_id_tilted_gaussianReal (hF : Differentiable ℝ F) (hD : ∀ x, |deriv F x| ≤ D) :

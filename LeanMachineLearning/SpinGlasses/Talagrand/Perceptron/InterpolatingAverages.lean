@@ -124,11 +124,11 @@ theorem abs_interpSPAvg_le {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB :
   exact interpSPAvg_mono hu hB s q r v t fun a => (neg_le_abs _).trans (h a)
 
 /-- **Terminal identity `ν_{s,1} = ν_s`** on spin observables. -/
-theorem interpSPAvg_one {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
-    (s q r : ℝ) (v : ℝ≥0) (F : (R → Fin (N + 1) → ℤˣ) → ℝ) :
+theorem interpSPAvg_one {u : ℝ → ℝ} (hu : Measurable u) (s q r : ℝ) (v : ℝ≥0)
+    (F : (R → Fin (N + 1) → ℤˣ) → ℝ) :
     interpSPAvg u M s q r v 1
         (fun a => F fun l => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (a l).1 (a l).2) =
       interpFieldAvg u M s q r F :=
-  integral_interpSP_one_eq hu hB s q r v F
+  integral_interpSP_one_eq hu s q r v F
 
 end SpinGlasses

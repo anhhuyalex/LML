@@ -10,8 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
-public import
-    LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianTail
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 

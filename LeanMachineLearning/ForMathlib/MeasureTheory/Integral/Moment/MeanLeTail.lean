@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogApproximation
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The mean of a variable in `[0, 1]` is at most `δ` plus its tail
@@ -17,6 +18,8 @@ Talagrand, Section 4.3, before Proposition 4.3.6: `E G ≤ P (G ≥ ε) + ε` si
 * `integral_le_integral_add_mul_measureReal`: the good-event/bad-event split
   `E X ≤ E Y + c + M P(B)` when `X ≤ Y + c` off `B` and `X ≤ M` on `B`, for `X ≥ 0`
   (`integral_le_integral_add_mul_measureReal_of_integrable`: for integrable `X` of any sign).
+* `integral_le_mul_measureReal_add_of_le_indicator_add`: `E X ≤ M P(B) + y` when
+  `X ≤ M 1_B + Y` and `∫⁻ Y₊ ≤ y`, without measurability of `X`, `Y` or `B`.
 * `measureReal_ge_half_of_le_integral`: a variable in `[0, 1]` with mean at least `e` is at least
   `e / 2` with probability at least `e / 2`.
 * `lt_integral_sub_of_tail`: a samplewise lower bound `m ≤ A - B` on the event `{X ≥ e / 2}`
@@ -107,6 +110,33 @@ theorem integral_le_integral_add_mul_measureReal {Ω : Type*} [MeasurableSpace �
   rcases B.eq_empty_or_nonempty with rfl | ⟨ω, hω⟩
   · simp
   · exact mul_nonneg ((hX0 ω).trans (hbad ω hω)) measureReal_nonneg
+
+/-- **Bad event plus a remainder controlled by its lower integral.** If `X ≤ M 1_B + Y` almost
+everywhere and the lower integral of the positive part of `Y` is at most `y`, then
+`∫ X ≤ M P(B) + y`. Neither `X`, `Y` nor `B` has to be measurable. -/
+theorem integral_le_mul_measureReal_add_of_le_indicator_add {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsFiniteMeasure P] {X Y : Ω → ℝ} {B : Set Ω} {M y : ℝ} (hM : 0 ≤ M)
+    (hy : 0 ≤ y) (hX : ∀ᵐ ω ∂P, X ω ≤ B.indicator (fun _ => M) ω + Y ω)
+    (hY : ∫⁻ ω, ENNReal.ofReal (Y ω) ∂P ≤ ENNReal.ofReal y) :
+    ∫ ω, X ω ∂P ≤ M * P.real B + y := by
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg (mul_nonneg hM measureReal_nonneg) hy)]
+  calc ENNReal.ofReal (∫ ω, X ω ∂P) ≤ ∫⁻ ω, ENNReal.ofReal (X ω) ∂P :=
+        TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal
+    _ ≤ ∫⁻ ω, ((toMeasurable P B).indicator (fun _ => ENNReal.ofReal M) ω +
+          ENNReal.ofReal (Y ω)) ∂P := by
+        refine lintegral_mono_ae (hX.mono fun ω h => (ENNReal.ofReal_le_ofReal h).trans
+          (ENNReal.ofReal_add_le.trans (add_le_add_left ?_ _)))
+        by_cases hω : ω ∈ B
+        · simp [hω, subset_toMeasurable P B hω]
+        · simp [hω]
+    _ ≤ ENNReal.ofReal M * P B + ENNReal.ofReal y := by
+        have hT := measurableSet_toMeasurable P B
+        rw [lintegral_add_left (measurable_const.indicator hT), lintegral_indicator_const hT,
+          measure_toMeasurable]
+        exact add_le_add_right hY _
+    _ = _ := by
+        rw [ENNReal.ofReal_add (mul_nonneg hM measureReal_nonneg) hy, ENNReal.ofReal_mul hM,
+          measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
 /-- **A bounded variable with mean at least `e` is at least `e / 2` with probability at least
 `e / 2`:** `𝔼 X ≤ e / 2 + ℙ(X ≥ e / 2)` for `0 ≤ X ≤ 1`. No measurability is needed. -/

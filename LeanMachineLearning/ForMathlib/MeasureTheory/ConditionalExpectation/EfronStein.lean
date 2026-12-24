@@ -348,8 +348,8 @@ theorem integral_sq_sq_sub_sq_le_of_update {φ ψ : (∀ i, Ω i) → ℝ}
     integral_indicator hS, integral_indicator hS.compl]
   simpa [mul_comm (D ^ 4)] using hgood
 
-/-- **Fourth moments from leave-one-out approximations of the square.** For bounded `φ` and `ψ i`,
-where `ψ i` does not depend on the coordinate `i`,
+/-- **Fourth moments from leave-one-out approximations of the square.** For `φ` and `ψ i`
+with finite fourth moments, where `ψ i` does not depend on the coordinate `i`,
 `∫ φ⁴ ≤ (∫ φ²)² + ∑ i, ∫ (φ² - (ψ i)²)²`. -/
 theorem integral_pow_four_le_of_update_eq {φ : (∀ i, Ω i) → ℝ} (hφ : MemLp φ 4 (Measure.pi μ))
     {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i)) (hψ4 : ∀ i, MemLp (ψ i) 4 (Measure.pi μ))

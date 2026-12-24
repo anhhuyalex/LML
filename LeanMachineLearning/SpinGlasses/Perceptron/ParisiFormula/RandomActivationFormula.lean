@@ -10,7 +10,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareCo
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
-import TauCeti.Probability.Distributions.Chi.Gaussian
 
 /-!
 # The Parisi formula for the Ising perceptron with random activation functions
@@ -28,7 +27,8 @@ upper bound of `ContactPointUpperBound.lean` and of the lower bound of
 type and the field, to a random function with finitely many smooth values. The general case is
 reduced to the bounded one in `RandomActivationReplacement.lean`.
 
-The conditions hold if `|f θ y| ≤ k θ + L θ |y|` with `k` integrable and `L` square integrable.
+The conditions hold if `|f θ y| ≤ k θ + L θ |y|` with `k` integrable and `L` square integrable, see
+`SpinGlasses.IsIntegrableActivation.of_abs_le_add_mul_abs`.
 Fu and Sohn assume one Lipschitz constant for all types, and an integrable value at `0`; this is the
 case of a constant `L`. The formula for one activation function is the case of a constant family.
 
@@ -41,13 +41,12 @@ case of a constant `L`. The formula for one activation function is the case of a
   in mean and in probability.
 * `SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub`: convergence in mean square, if
   `exp |f θ (G)|` is integrable over the type and the field.
-* `SpinGlasses.IsIntegrableActivation.of_abs_le_add_mul_abs`: the case of linear growth.
 
 ## References
 
 * OpenAI, *The free energy of the Ising random perceptron*, 2026, Theorems 2.3 and 8.3 for one
   activation function.
-* S. Fu, Y. Sohn, *Parisi formula for Ising and spherical perceptrons*, 2026, Theorem 1.1, for
+* D. Fu, Y. Sohn, *Parisi formula for Ising and spherical perceptrons*, 2026, Theorem 1.1, for
   random Lipschitz functions.
 -/
 
@@ -368,14 +367,10 @@ theorem tendsto_integral_isingPatternFreeEnergy (hf : IsIntegrableActivation ν 
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
         (𝓝 (randomPerceptronParisiValue ν f α)) := by
-  rw [tendsto_iff_dist_tendsto_zero]
-  refine squeeze_zero' (.of_forall fun _ => dist_nonneg)
-    ((eventually_ne_atTop 0).mono fun N hN => ?_)
+  simpa only [integral_const_mul] using tendsto_integral_of_tendsto_integral_norm_sub
+    ((eventually_ne_atTop 0).mono fun N hN =>
+      (hf.integrable_isingPatternFreeEnergy hN (M N)).const_mul _)
     (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM)
-  have hF := hf.integrable_isingPatternFreeEnergy hN (M N)
-  refine le_trans (le_of_eq ?_) abs_integral_le_integral_abs
-  rw [integral_sub (hF.const_mul _) (integrable_const _), integral_const_mul, Real.dist_eq]
-  simp
 
 /-- **The free energy per spin converges in probability** to the variational value under the
 integrability conditions. -/
@@ -387,41 +382,6 @@ theorem tendsto_measureReal_isingPatternFreeEnergy_sub (hf : IsIntegrableActivat
   tendsto_measureReal_le_abs_of_tendsto_integral_abs ((eventually_ne_atTop 0).mono fun N hN =>
     ((hf.integrable_isingPatternFreeEnergy hN (M N)).const_mul _).sub (integrable_const _))
     (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM) hε
-
-/-- **The case of linear growth.** Let `|f θ y| ≤ k θ + L θ |y|`, where `k` is integrable and `L` is
-square integrable. Then the integrability conditions hold. A constant `L` is the case of a common
-Lipschitz constant and an integrable value at `0`. -/
-theorem of_abs_le_add_mul_abs (hf : Measurable (uncurry f)) {k L : Θ → ℝ} (hk : Integrable k ν)
-    (hL : MemLp L 2 ν) (hfL : ∀ θ y, |f θ y| ≤ k θ + L θ * |y|) : IsIntegrableActivation ν f := by
-  have hexp (θ : Θ) : Integrable (fun y => Real.exp (k θ + L θ * |y|)) (gaussianReal 0 1) := by
-    simpa only [Real.exp_add] using (integrable_exp_mul_abs_gaussianReal (L θ)).const_mul _
-  have hfθ (θ : Θ) : Integrable (fun y => Real.exp (f θ y)) (gaussianReal 0 1) :=
-    (hexp θ).mono' hf.of_uncurry_left.exp.aestronglyMeasurable (ae_of_all _ fun y => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_exp.2 (le_of_abs_le (hfL θ y)))
-  have hbound : Integrable (fun z : Θ × ℝ => k z.1 + L z.1 * |z.2|) (ν.prod (gaussianReal 0 1)) :=
-    (hk.comp_fst _).add ((hL.integrable one_le_two).mul_prod integrable_abs_id_gaussianReal)
-  have hi : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)) :=
-    hbound.mono' hf.aestronglyMeasurable (ae_of_all _ fun z => hfL z.1 z.2)
-  refine ⟨hf, hi, ae_of_all _ hfθ, ?_⟩
-  refine (hi.integral_prod_left.abs.add ((hk.add (hL.integrable_sq.div_const 2)).add
-    (integrable_const (Real.log 2))).abs).mono' (hf.exp.stronglyMeasurable.integral_prod_right'
-      (ν := gaussianReal 0 1)).measurable.log.aestronglyMeasurable ?_
-  filter_upwards [hi.prod_right_ae] with θ hθ
-  have h1 : ∫ y, f θ y ∂gaussianReal 0 1 ≤ Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) :=
-    integral_le_log_integral_exp hθ (hfθ θ)
-  have h2 : Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) ≤
-      k θ + L θ ^ 2 / 2 + Real.log 2 := by
-    refine (Real.log_le_log (integral_exp_pos (hfθ θ)) ((integral_mono (hfθ θ) (hexp θ) fun y =>
-      Real.exp_le_exp.2 (le_of_abs_le (hfL θ y))).trans ?_)).trans_eq
-        (Real.log_exp (k θ + L θ ^ 2 / 2 + Real.log 2))
-    simp only [Real.exp_add, integral_const_mul, Real.exp_log two_pos,
-      TauCeti.Probability.integral_exp_mul_abs_gaussianReal, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-    rw [mul_comm (Real.exp _) 2]
-    exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (Real.exp_pos _).le (cdf_le_one _ _))
-      two_pos.le
-  exact (abs_le_max_abs_abs h1 h2).trans (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
 
 end IsIntegrableActivation
 

@@ -13,7 +13,7 @@ public import Mathlib.Data.Finset.Powerset
 
 `card_fourTwoPartition_fin_six` is not used by any other theorem in this project; it exists only
 to record the count claimed informally in `NearlyGaussian.lean`'s six-point worked example. It
-used to be proved by `native_decide` directly over `IsFourTwoPartition`, which was expensive to
+used to be proved by `native_decide` directly over the partitions, which was expensive to
 *compile* (minutes and 100GB+ of memory, even though the runtime search itself was fast). It is
 proved here instead by the honest bijective argument the theorem's own docstring already
 describes: a `(4,2)`-partition is determined by its two-element block, whose complement is the
@@ -73,9 +73,9 @@ private lemma pairPartition_parts (B : Finset (Fin 6)) (hB : B.card = 2) :
     rw [← h] at hcard
     simp at hcard
 
-private lemma isFourTwoPartition_pairPartition (B : Finset (Fin 6)) (hB : B.card = 2) :
-    IsFourTwoPartition (pairPartition B) := by
-  rw [IsFourTwoPartition, pairPartition_parts B hB]
+private lemma pairPartition_mem_fourTwoPartitions (B : Finset (Fin 6)) (hB : B.card = 2) :
+    pairPartition B ∈ fourTwoPartitions := by
+  rw [mem_fourTwoPartitions, pairPartition_parts B hB]
   have hne : B ≠ Finset.univ \ B := by
     intro h
     have hcard : (Finset.univ \ B).card = 4 := by simp [Finset.card_sdiff, hB]
@@ -91,9 +91,10 @@ private lemma isFourTwoPartition_pairPartition (B : Finset (Fin 6)) (hB : B.card
     simp [Finset.card_sdiff, hB]
 
 -- Every `(4,2)`-partition of `Fin 6` is `pairPartition B` for its (unique) two-element block.
-private lemma exists_twoBlock_of_isFourTwoPartition
-    (P : Finpartition (Finset.univ : Finset (Fin 6))) (hP : IsFourTwoPartition P) :
+private lemma exists_twoBlock_of_mem_fourTwoPartitions
+    (P : Finpartition (Finset.univ : Finset (Fin 6))) (hP : P ∈ fourTwoPartitions) :
     ∃ B, B.card = 2 ∧ P.parts = {B, Finset.univ \ B} := by
+  rw [mem_fourTwoPartitions] at hP
   obtain ⟨B, C, hBC, hPparts⟩ := Finset.card_eq_two.mp hP.1
   have hBmem : B ∈ P.parts := by rw [hPparts]; simp
   have hCmem : C ∈ P.parts := by rw [hPparts]; simp
@@ -136,8 +137,7 @@ theorem card_fourTwoPartition_fin_six :
   have hbij : ((Finset.univ : Finset (Fin 6)).powersetCard 2).card = fourTwoPartitions.card := by
     apply Finset.card_bij (fun B _ => pairPartition B)
     · intro B hB
-      simp only [fourTwoPartitions, Finset.mem_filter, Finset.mem_univ, true_and]
-      exact isFourTwoPartition_pairPartition B (Finset.mem_powersetCard.mp hB).2
+      exact pairPartition_mem_fourTwoPartitions B (Finset.mem_powersetCard.mp hB).2
     · intro B1 hB1 B2 hB2 heq
       have h1 := (Finset.mem_powersetCard.mp hB1).2
       have h2 := (Finset.mem_powersetCard.mp hB2).2
@@ -154,8 +154,7 @@ theorem card_fourTwoPartition_fin_six :
         rw [← h] at hcard4
         omega
     · intro P hP
-      simp only [fourTwoPartitions, Finset.mem_filter, Finset.mem_univ, true_and] at hP
-      obtain ⟨B, hB2, hBparts⟩ := exists_twoBlock_of_isFourTwoPartition P hP
+      obtain ⟨B, hB2, hBparts⟩ := exists_twoBlock_of_mem_fourTwoPartitions P hP
       refine ⟨B, ?_, ?_⟩
       · rw [Finset.mem_powersetCard]; exact ⟨Finset.subset_univ B, hB2⟩
       · apply Finpartition.ext

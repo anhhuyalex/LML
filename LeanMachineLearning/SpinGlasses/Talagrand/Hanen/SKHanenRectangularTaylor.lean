@@ -76,7 +76,7 @@ theorem sk_hanen_pairing_rect_prod_sq_le {Θ : Set (ℝ × ℝ × ℝ)}
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
         (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
       ∀ W : (Fin n → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, |W σ| ≤ M) →
-      skCavityPathMean N n β q h 1 (fun σ => (W σ * P.blockProduct
+      skCavityPathMean N n β q h 1 (fun σ => (W σ * P.val.blockProduct
         (Renormalization.pairWeight fun u v =>
           skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) ^ 2) ≤
         C / ((N : ℝ) + 1) ^ m := by
@@ -86,7 +86,7 @@ theorem sk_hanen_pairing_rect_prod_sq_le {Θ : Set (ℝ × ℝ × ℝ)}
   obtain ⟨u, v, huv, hlabels⟩ := Renormalization.exists_labels_prod_pairWeight (m := m) P (by simp)
   have hprod (ρ : Fin n → Fin N → ℤˣ) :
       (∏ j : Fin m, skCavityRectTrunc N n m q pairMap (u j) (v j) ρ) =
-        P.blockProduct (Renormalization.pairWeight fun u v =>
+        P.val.blockProduct (Renormalization.pairWeight fun u v =>
           skCavityRectTrunc N n m q pairMap u v ρ) :=
     hlabels _ fun a b => skCavityRectTrunc_comm N n m q pairMap a b ρ
   simpa only [hprod] using hCb β h q hx N n m pairMap hdisj u v huv W hW
@@ -110,12 +110,12 @@ theorem sk_hanen_rect_product_taylor {Θ : Set (ℝ × ℝ × ℝ)}
       |skCavityPathMean N n β q h 1 (fun σ =>
           (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
             (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
-          P.blockProduct (Renormalization.pairWeight fun u v =>
+          P.val.blockProduct (Renormalization.pairWeight fun u v =>
             skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) -
         (m.factorial : ℝ)⁻¹ * iteratedDerivWithin m (fun t => skCavityPathMean N n β q h t (fun σ =>
             (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
               (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
-            P.blockProduct (Renormalization.pairWeight fun u v =>
+            P.val.blockProduct (Renormalization.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))))
           (Set.Icc 0 1) 0| ≤
         K * M / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
@@ -123,7 +123,7 @@ theorem sk_hanen_rect_product_taylor {Θ : Set (ℝ × ℝ × ℝ)}
   obtain ⟨C, hC, hCb⟩ := sk_hanen_pairing_rect_prod_sq_le hΘ m (2 ^ (2 * m))
   refine ⟨D * Real.sqrt C, mul_pos hD (Real.sqrt_pos.2 hC), ?_⟩
   intro β h q hx N P pairMap hdisj fhat M hfbound hfhat
-  let F := fun ρ : Fin n → Fin N → ℤˣ => P.blockProduct
+  let F := fun ρ : Fin n → Fin N → ℤˣ => P.val.blockProduct
     (Renormalization.pairWeight fun u v => skCavityRectTrunc N n m q pairMap u v ρ)
   let f := fun σ : Fin n → Fin (N + 1) → ℤˣ =>
     (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -

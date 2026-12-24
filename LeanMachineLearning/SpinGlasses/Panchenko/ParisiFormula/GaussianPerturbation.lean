@@ -27,6 +27,8 @@ In the book the finite set is `{-1, 1}^N`, `C` is the power `R^p` of the overlap
 ## Main declarations
 
 * `ProbabilityTheory.intervalIntegral_integral_abs_sub_gaussian_le`: Theorem 3.3.
+* `ProbabilityTheory.integral_gibbs_replica_average_mul_gaussian`: integration by parts for a
+  function of the replicas.
 * `ProbabilityTheory.abs_gibbs_replica_defect_le`: the defect in the identities is bounded by the
   fluctuations of the field.
 * `ProbabilityTheory.intervalIntegral_abs_gibbs_replica_defect_le`: Eq. (3.37).
@@ -148,6 +150,51 @@ theorem intervalIntegral_integral_abs_sub_gaussian_le [Fintype α]
         field_simp
         ring
 
+/-- **Gaussian integration by parts for a function of the replicas**, when `C(σ, σ) = 1`: for the
+Gibbs average `⟨·⟩` with the energy `X + x s g` and a function `Φ` of `n = |R|` replicas,
+`𝔼⟨Φ g(σ^{r₀})⟩ = x s (𝔼⟨Φ⟩ + 𝔼⟨Φ (∑_{r ≠ r₀} C(σ^{r₀}, σʳ) - n C(σ^{r₀}, σ^{n+1}))⟩)`. -/
+theorem integral_gibbs_replica_average_mul_gaussian [DecidableEq R]
+    (hX : ∀ a, AEMeasurable (fun ω => X ω a) P₀)
+    (hg : HasGaussianLaw (fun ω a => g a ω) P) (hg0 : ∀ a, ∫ ω, g a ω ∂P = 0)
+    (hC : ∀ a b, C a b = ∫ ω, g a ω * g b ω ∂P) (hC1 : ∀ a, C a a = 1) {x : ℝ}
+    {G : Ω₀ × Ω → Measure α}
+    (hG : ∀ ω, G ω = Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) (r₀ : R)
+    (Φ : (R → α) → ℝ) :
+    ∫ ω, ∫ σ, Φ σ * g (σ r₀) ω.2 ∂(Measure.pi fun _ : R => G ω) ∂(P₀.prod P) =
+      x * s * (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G ω) ∂(P₀.prod P) +
+        ∫ ω, ∫ τ, Φ (fun r => τ (some r)) *
+          (∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r)) -
+            Fintype.card R * C (τ (some r₀)) (τ none)) ∂(Measure.pi fun _ : Option R => G ω)
+              ∂(P₀.prod P)) := by
+  have hP := hg.isProbabilityMeasure
+  obtain rfl : G = fun ω => Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2) := funext hG
+  have hE : ∀ a, AEMeasurable (fun ω : Ω₀ × Ω => X ω.1 a + x * (s * g a ω.2)) (P₀.prod P) :=
+    fun a => (hX a).comp_fst.add ((((hg.aemeasurable.eval a).comp_snd).const_mul s).const_mul x)
+  set G : Ω₀ × Ω → Measure α := fun ω =>
+    Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)
+  -- the term `C(σ^{r₀}, σ^{r₀}) = 1` is split off
+  have hsplit : ∀ ω, ∫ τ, Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
+        Fintype.card R * C (τ (some r₀)) (τ none)) ∂(Measure.pi fun _ : Option R => G ω) =
+      ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G ω) + ∫ τ, Φ (fun r => τ (some r)) *
+        (∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r)) -
+          Fintype.card R * C (τ (some r₀)) (τ none)) ∂(Measure.pi fun _ : Option R => G ω) :=
+    fun ω => by
+      have h1 := ProbabilityTheory.integral_pi_option_mul_sub (fun a => X ω.1 a + x * (s * g a ω.2))
+        Φ (fun _ => 1) (fun _ _ => 0) 0
+      simp only [zero_mul, sub_zero, mul_one] at h1
+      rw [← h1, ← integral_add .of_finite .of_finite]
+      refine integral_congr_ae (ae_of_all _ fun τ => ?_)
+      simp only
+      rw [← add_sum_erase _ _ (mem_univ r₀), hC1]
+      ring
+  have hibp := integral_prod_gibbs_replica_average_gaussian hX hg hg0 hC (x * s) r₀ Φ
+  simp only [mul_assoc x s] at hibp
+  rw [mul_assoc]
+  refine hibp.trans ?_
+  congr 2
+  exact (integral_congr_ae (ae_of_all _ hsplit)).trans (integral_add
+    (integrable_integral_pi_count_tilted_det hE _) (integrable_integral_pi_count_tilted_det hE _))
+
 /-- **The defect in the Ghirlanda–Guerra identities is bounded by the fluctuations of the field**
 (Panchenko, Eq. (3.36)).  Let `⟨·⟩` be the Gibbs average for the energy `X + x s g`, and let
 `|Φ| ≤ 1` be a function of `n = |R|` replicas. With `C(σ, σ) = 1`,
@@ -180,30 +227,9 @@ theorem abs_gibbs_replica_defect_le [DecidableEq R] (hX : ∀ a, AEMeasurable (f
     (∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r)) -
       Fintype.card R * C (τ (some r₀)) (τ none)) ∂(Measure.pi fun _ : Option R => G ω) ∂(P₀.prod P)
   set F : ℝ := ∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G ω) ∂(P₀.prod P)
-  -- integration by parts, with the term `C(σ^{r₀}, σ^{r₀}) = 1` split off
-  have hsplit : ∀ ω, ∫ τ, Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
-        Fintype.card R * C (τ (some r₀)) (τ none)) ∂(Measure.pi fun _ : Option R => G ω) =
-      ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G ω) + ∫ τ, Φ (fun r => τ (some r)) *
-        (∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r)) -
-          Fintype.card R * C (τ (some r₀)) (τ none)) ∂(Measure.pi fun _ : Option R => G ω) :=
-    fun ω => by
-      have h1 := ProbabilityTheory.integral_pi_option_mul_sub (fun a => X ω.1 a + x * (s * g a ω.2))
-        Φ (fun _ => 1) (fun _ _ => 0) 0
-      simp only [zero_mul, sub_zero, mul_one] at h1
-      rw [← h1, ← integral_add .of_finite .of_finite]
-      refine integral_congr_ae (ae_of_all _ fun τ => ?_)
-      simp only
-      rw [← add_sum_erase _ _ (mem_univ r₀), hC1]
-      ring
   have hA : ∫ ω, ∫ σ, Φ σ * g (σ r₀) ω.2 ∂(Measure.pi fun _ : R => G ω) ∂(P₀.prod P) =
-      x * s * (F + A) := by
-    have hibp := integral_prod_gibbs_replica_average_gaussian hX hg hg0 hC (x * s) r₀ Φ
-    simp only [mul_assoc x s] at hibp
-    rw [mul_assoc]
-    refine hibp.trans ?_
-    congr 2
-    exact (integral_congr_ae (ae_of_all _ hsplit)).trans (integral_add
-      (integrable_integral_pi_count_tilted_det hE _) (integrable_integral_pi_count_tilted_det hE _))
+      x * s * (F + A) :=
+    integral_gibbs_replica_average_mul_gaussian hX hg hg0 hC hC1 (fun _ => rfl) r₀ Φ
   have hD : x * s * (A + F * ∫ ω, ∫ τ, C (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 => G ω)
       ∂(P₀.prod P)) = ∫ ω, ∫ σ, Φ σ * (g (σ r₀) ω.2 - m) ∂(Measure.pi fun _ : R => G ω)
         ∂(P₀.prod P) := by

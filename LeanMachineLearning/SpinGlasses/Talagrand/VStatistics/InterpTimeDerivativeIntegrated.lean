@@ -119,12 +119,7 @@ theorem integrable_integral_integral_pi_interpEffective {N M : ℕ} {R : Type*} 
         rw [Real.norm_eq_abs]; exact hC _
   refine (hint.integral_prod_left (μ := P)).congr (ae_of_all _ fun a => ?_)
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  have hslice : Measurable (smartPathFieldEnergy interpEff[M, V, q, s, z a] t ω) := by
-    -- elaborated before it is unified with the goal, which is much cheaper
-    have h := hEn.comp (measurable_const.prodMk measurable_id :
-        Measurable fun x : SmartPathState N M => ((a, ω), x))
-    exact h
-  simp only [tilted_smartBase_extSpin (b a) hslice]
+  simp only [tilted_smartBase_extSpin (b a)]
 
 /-- **Grönwall along the smart path for the interpolating system, averaged over the quenched
 parameters `(z, b)`** (Corollary 5.2.3 with the factor `s`, for the average `ν_{t,s}`): for any

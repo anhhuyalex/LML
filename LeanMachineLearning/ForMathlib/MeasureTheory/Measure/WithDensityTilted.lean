@@ -24,11 +24,11 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- **An exponential density is a tilt of the base measure.** For a measurable `h`, tilting
-`μ.withDensity (exp h)` by `E` equals tilting `μ` by `h + E` (the normalizers agree, so no
-integrability hypothesis is needed). -/
+/-- **An exponential density is a tilt of the base measure.** For a measurable `h` and any `E`,
+tilting `μ.withDensity (exp h)` by `E` equals tilting `μ` by `h + E`. The normalizers agree. If
+`exp (h + E)` is not integrable, then both sides are `0`. -/
 theorem Measure.tilted_withDensity_exp (μ : Measure α) {h : α → ℝ} (hh : Measurable h)
-    {E : α → ℝ} (hE : Measurable E) :
+    {E : α → ℝ} :
     (μ.withDensity fun x => ENNReal.ofReal (Real.exp (h x))).tilted E =
       μ.tilted fun x => h x + E x := by
   have hm : Measurable fun x => ENNReal.ofReal (Real.exp (h x)) :=
@@ -39,11 +39,16 @@ theorem Measure.tilted_withDensity_exp (μ : Measure α) {h : α → ℝ} (hh : 
       (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
     simp only [smul_eq_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le, Real.exp_add]
-  have hg : Measurable fun x => ENNReal.ofReal (Real.exp (E x) /
-      ∫ x, Real.exp (h x + E x) ∂μ) :=
-    ((Real.measurable_exp.comp hE).div_const _).ennreal_ofReal
+  have hg : AEMeasurable (fun x => ENNReal.ofReal (Real.exp (E x) /
+      ∫ x, Real.exp (h x + E x) ∂μ)) μ := by
+    by_cases hi : Integrable (fun x => Real.exp (h x + E x)) μ
+    · have hE : AEMeasurable E μ := by
+        simpa only [Pi.sub_def, Real.log_exp, add_sub_cancel_left] using
+          hi.aemeasurable.log.sub hh.aemeasurable
+      exact (hE.exp.div_const _).ennreal_ofReal
+    · simp [integral_undef hi]
   rw [Measure.tilted_eq_withDensity_ofReal, Measure.tilted_eq_withDensity_ofReal, hZ,
-    ← withDensity_mul μ hm (hg)]
+    ← withDensity_mul₀ hm.aemeasurable hg]
   congr 1
   funext x
   simp only [Pi.mul_apply]

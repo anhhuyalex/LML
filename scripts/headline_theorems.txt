@@ -23,7 +23,7 @@ SpinGlasses.mixedPSpin_tendsto_parisiInfimum_of_iIndepFun  # Theorem 3.9, genera
 SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum  # Auffinger-Chen, uniqueness
 SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum_iff  # when it is unique, p-spin
 SpinGlasses.tendsto_sk_free_energy_of_almeidaThouless_le_one  # replica symmetry up to the AT line
-SpinGlasses.exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact  # rate 1/N
+SpinGlasses.exists_forall_mem_rsFunctional_sub_sk_free_energy_mem_Icc_of_isCompact  # rate 1/N
 SpinGlasses.exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one  # concentration
 SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one  # second moments
 SpinGlasses.exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one  # even moments

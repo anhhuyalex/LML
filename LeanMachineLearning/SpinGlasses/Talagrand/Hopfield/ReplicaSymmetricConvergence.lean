@@ -470,9 +470,10 @@ theorem exists_const_abs_scaled_overlap_sub_replicaSymmetric_le :
     (fun q => (hlaw q).aemeasurable) (Nat.cast_le.1 ((div_le_one hNr).1 hα1)) β h s
   have hK01 {a : ℝ} (ha : a ≤ K₀ + K₁) : a / Fintype.card ι ≤ (K₀ + K₁) / Fintype.card ι :=
     div_le_div_of_nonneg_right ha hNr.le
+  have h0 := hK01 (le_add_of_nonneg_right hK₁.le)
+  have h1 := hK01 (le_add_of_nonneg_left hK₀.le)
   exact H₄ (by positivity) hα1 hCα hS hb (Nat.one_le_cast.2 hN) g0 g4 g1 g2 g3 f1 f2
-    (e1.trans (hK01 (by linarith))) (e2.trans (hK01 (by linarith)))
-    (e3.trans (hK01 (by linarith))) (e4.trans (hK01 (by linarith)))
+    (e1.trans h0) (e2.trans h0) (e3.trans h1) (e4.trans h1)
 
 /-- **The overlaps of the Hopfield model are within `K / N` of the replica-symmetric solution.**
 There is a universal `L ≥ 1` such that, for `β > 1`, `h > 0` and the positive root

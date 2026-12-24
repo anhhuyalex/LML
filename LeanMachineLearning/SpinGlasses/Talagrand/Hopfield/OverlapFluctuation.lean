@@ -86,7 +86,7 @@ theorem integral_cgf_restricted_sub_pow_le {Ω ι κ ρ E : Type*} [MeasurableSp
       EuclideanSpace ℝ κ), π r z⟫ + h)) + (-(β * Fintype.card ι / 2 * ‖z‖ ^ 2) + t * X z)) ∂μ₀)
   have hF := fun t => integral_restrictedPressure_sub_integral_pow_le k₀ hpiv hind hlaw hN π hπ
     hβ hR (fun _ => h) hB.isClosed.measurableSet hB0 hBR
-    (V₀ := fun z => -(β * Fintype.card ι / 2 * ‖z‖ ^ 2) + t * X z) (by fun_prop) hk
+    (V₀ := fun z => -(β * Fintype.card ι / 2 * ‖z‖ ^ 2) + t * X z) (by fun_prop) k
     (F := fun ω => F t fun p => ζ p ω) rfl
   have hint : ∀ ω (t : ℝ), Integrable (fun z => Real.exp
       (hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z] + t * X z)) (μ₀.restrict B) := fun ω t =>

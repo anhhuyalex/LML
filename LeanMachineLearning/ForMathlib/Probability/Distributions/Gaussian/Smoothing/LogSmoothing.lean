@@ -329,20 +329,28 @@ theorem _root_.Monotone.log_integral_exp_add {Ω : Type*} [MeasurableSpace Ω]
   exact Real.log_le_log (integral_exp_pos (hi x))
     (integral_mono (hi x) (hi y) fun z => Real.exp_le_exp.mpr (hu (by gcongr)))
 
+/-- The smoothed Boltzmann weight `𝔼 e^{u (y + c ξ)}`. -/
+local notation "Z[" u ", " c ", " y "]" => ∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1
+
+/-- The first derivative `𝔼 u'(y + c ξ) e^{u (y + c ξ)}` of the smoothed Boltzmann weight. -/
+local notation "A[" u ", " c ", " y "]" =>
+  ∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1
+
+/-- The second derivative `𝔼 (u'' + u'²)(y + c ξ) e^{u (y + c ξ)}` of the smoothed Boltzmann
+weight. -/
+local notation "K[" u ", " c ", " y "]" => ∫ ξ, (deriv (deriv u) (y + c * ξ) +
+  deriv u (y + c * ξ) ^ 2) * Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1
+
 /-- **Talagrand, Lemma 3.3.10:** the first two derivatives of `v x = log 𝔼 e^{u (x + c ξ)}` are
 `v' = A / Z` and `v'' = K / Z - (A / Z)²`, where `Z = 𝔼 e^{u}`, `A = 𝔼 u' e^{u}` and
 `K = 𝔼 (u'' + u'²) e^{u}`. -/
 theorem hasDerivAt_log_integral_exp_comp_add_gaussianReal (hu : Differentiable ℝ u)
     (hu' : Differentiable ℝ (deriv u)) (hu0 : ∀ x, u x ≤ 0) {D D₂ : ℝ}
     (hD : ∀ x, |deriv u x| ≤ D) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (c x : ℝ) :
-    let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-    let A : ℝ → ℝ := fun y =>
-      ∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-    let K : ℝ → ℝ := fun y => ∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
-      Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-    0 < Z x ∧ HasDerivAt (fun y => Real.log (Z y)) (A x / Z x) x ∧
-      HasDerivAt (fun y => A y / Z y) (K x / Z x - (A x / Z x) ^ 2) x := by
-  intro Z A K
+    0 < Z[u, c, x] ∧
+      HasDerivAt (fun y => Real.log Z[u, c, y]) (A[u, c, x] / Z[u, c, x]) x ∧
+      HasDerivAt (fun y => A[u, c, y] / Z[u, c, y])
+        (K[u, c, x] / Z[u, c, x] - (A[u, c, x] / Z[u, c, x]) ^ 2) x := by
   let f : ℕ → ℝ → ℝ
     | 0 => fun x => Real.exp (u x)
     | 1 => fun x => deriv u x * Real.exp (u x)
@@ -480,16 +488,14 @@ theorem differentiable_and_abs_deriv_deriv_le_log_integral_exp_comp_add_gaussian
     {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu₂ : Differentiable ℝ (deriv u))
     (hu0 : ∀ x, u x ≤ 0) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
     (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (c : ℝ) :
-    let v (y : ℝ) := Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1)
-    Differentiable ℝ v ∧ Differentiable ℝ (deriv v) ∧ (∀ y, v y ≤ 0) ∧
-      (∀ y, |deriv v y| ≤ D) ∧ ∀ y, |deriv (deriv v) y| ≤ D₂ + 2 * D ^ 2 := by
-  intro v
+    Differentiable ℝ (fun y => Real.log Z[u, c, y]) ∧
+      Differentiable ℝ (deriv fun y => Real.log Z[u, c, y]) ∧ (∀ y, Real.log Z[u, c, y] ≤ 0) ∧
+      (∀ y, |deriv (fun y => Real.log Z[u, c, y]) y| ≤ D) ∧
+      ∀ y, |deriv (deriv fun y => Real.log Z[u, c, y]) y| ≤ D₂ + 2 * D ^ 2 := by
+  set v : ℝ → ℝ := fun y => Real.log Z[u, c, y]
   have hum : Measurable u := hu.continuous.measurable
   have h (y : ℝ) := hasDerivAt_log_integral_exp_comp_add_gaussianReal hu hu₂ hu0 hD hD₂ c y
-  have hfun : deriv v = fun y =>
-      (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1) /
-        ∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1 :=
-    funext fun y => (h y).2.1.deriv
+  have hfun : deriv v = fun y => A[u, c, y] / Z[u, c, y] := funext fun y => (h y).2.1.deriv
   have hi (y : ℝ) := integrable_exp_comp_add_gaussianReal hum hu0 y c
   have h1 (y : ℝ) : |deriv v y| ≤ D := by
     rw [hfun]

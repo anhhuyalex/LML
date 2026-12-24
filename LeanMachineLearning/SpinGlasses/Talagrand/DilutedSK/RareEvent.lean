@@ -25,7 +25,8 @@ with `γ = λ binom(N-1, p-1)`.
 * `SpinGlasses.card_clause_not_disjoint_singleton_le`,
   `SpinGlasses.card_clause_not_disjoint_singleton`: counting the clauses through a site.
 * `SpinGlasses.card_mul_card_filter_pair_subset_clause_le`: counting the clauses through two sites.
-* `SpinGlasses.measure_exists_clause_ne_zero_not_disjoint_le`: the bound on `P(Ω₁)`.
+* `SpinGlasses.measure_exists_clause_ne_zero_not_disjoint_le`: the bound on `P(Ω₁)`;
+  `SpinGlasses.measureReal_exists_clause_ne_zero_not_disjoint_le` in real numbers.
 
 ## References
 
@@ -151,5 +152,24 @@ theorem measure_exists_clause_ne_zero_not_disjoint_le [MeasurableSpace T] (p : �
     _ ≤ ∑ _j ∈ K.erase i, (p - 1) * (Fintype.card ι - 1).choose (p - 1) :=
       sum_le_sum fun j hj => card_mul_card_filter_pair_subset_clause_le p (mem_erase.1 hj).1.symm
     _ = _ := by rw [sum_const, smul_eq_mul]
+
+/-- **The rare event (6.25)**: `P ≤ |K| (p - 1) γ / (N - 1)`, for any upper bound `γ` of the mean
+number `λ binom(N - 1, p - 1)` of terms through the site `i`. -/
+theorem measureReal_exists_clause_ne_zero_not_disjoint_le [MeasurableSpace T] (p : ℕ)
+    (ν : Measure T) [IsProbabilityMeasure ν] (r : ℝ≥0) (i : ι) (K : Finset ι)
+    (hN : 2 ≤ Fintype.card ι) {γ : ℝ} (hγ : (r : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ) :
+    (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {i}} =>
+        (poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ => ν)).real
+        {ω | ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.val.val.erase i) K} ≤
+      K.card * (p - 1 : ℕ) * γ / (Fintype.card ι - 1 : ℕ) := by
+  have h := ENNReal.toReal_mono (by finiteness)
+    (measure_exists_clause_ne_zero_not_disjoint_le p ν r i K)
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.coe_toReal] at h
+  have hK : ((K.erase i).card : ℝ) ≤ K.card := by exact_mod_cast card_erase_le
+  rw [le_div_iff₀ (Nat.cast_pos.2 (by omega)), mul_comm]
+  calc _ ≤ _ := h
+    _ = (K.erase i).card * (p - 1 : ℕ) * ((r : ℝ) * (Fintype.card ι - 1).choose (p - 1)) := by
+        push_cast; ring
+    _ ≤ K.card * (p - 1 : ℕ) * γ := by gcongr
 
 end SpinGlasses

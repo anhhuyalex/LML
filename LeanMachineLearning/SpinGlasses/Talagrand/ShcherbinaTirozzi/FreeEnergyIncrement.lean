@@ -38,7 +38,7 @@ coordinates used for the auxiliary cavity bounds.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Matrix NNReal
+open scoped Matrix NNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
@@ -303,7 +303,6 @@ theorem hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity
     (Real.sqrt (ρ - q)) hu hu₂ hu0 hD hD₂
   simp only [hS, hdiag] at h
   simpa only [hXX, hYY', Φ, P, G, γ] using h
-
 
 /-- At the Gaussian endpoint the spin variable drops out of the inner integral. -/
 theorem integral_log_integral_exp_shcherbinaTirozziCavity_zero {N M : ℕ} {κ h q ρ : ℝ}

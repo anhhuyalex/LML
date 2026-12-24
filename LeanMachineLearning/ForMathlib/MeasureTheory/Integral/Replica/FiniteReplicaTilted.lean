@@ -389,6 +389,20 @@ theorem integral_nested_gibbs_finset_sum {Ω₀ Ω : Type*} [MeasurableSpace Ω�
   exact integral_gibbs_finset_sum (P₀.prod P) (fun x => E x.1 x.2)
     (fun a => (hE a).aemeasurable) s c G
 
+/-- Two nested Gibbs averages with a relative factor: `⟨F - c G⟩ = ⟨F⟩ - c ⟨G⟩`. -/
+theorem integral_nested_gibbs_sub_mul {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
+    (P₀ : Measure Ω₀) [IsFiniteMeasure P₀] (P : Measure Ω) [IsFiniteMeasure P]
+    {R α : Type*} [Fintype R] [Finite α] [MeasurableSpace α] [MeasurableSingletonClass α]
+    (E : Ω₀ → Ω → α → ℝ) (hE : ∀ a, Measurable (fun x : Ω₀ × Ω => E x.1 x.2 a)) (c : ℝ)
+    (F G : (R → α) → ℝ) :
+    ∫ η, ∫ ω, ∫ τ, (F τ - c * G τ) ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω))
+        ∂P ∂P₀ =
+      ∫ η, ∫ ω, ∫ τ, F τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ -
+        c * ∫ η, ∫ ω, ∫ τ, G τ
+          ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ := by
+  simpa [← sub_eq_add_neg] using integral_nested_gibbs_finset_sum P₀ P E hE Finset.univ
+    (fun u : Bool => if u then 1 else -c) fun u => if u then F else G
+
 /-- **Monotonicity of a nested replica average.** -/
 theorem integral_nested_gibbs_mono {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
     (P₀ : Measure Ω₀) [IsFiniteMeasure P₀] (P : Measure Ω) [IsFiniteMeasure P]
@@ -417,5 +431,32 @@ theorem abs_integral_nested_gibbs_le {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] 
     (G := fun _ _ τ => G τ) (H := fun _ _ τ => H τ) (fun _ _ τ => hGH τ)
     (fun _ _ => Integrable.of_finite) (integrable_integral_nested_gibbs_inner P E hE H)
     (integrable_integral_integral_nested_gibbs P₀ P E hE H)
+
+/-- **Linearity of the averaged replica average for observables that depend on the disorder through
+a bounded parameter.** Let `m ω` be a measurable function of the disorder with values in a compact
+set (a vector of Gibbs means, for example), and let each `P i · σ` be continuous. Then finite linear
+combinations of the observables `P i (m ω) σ` can be averaged termwise. -/
+theorem integral_integral_pi_count_tilted_sum_mul_comp {Ω α R ι E : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] [Finite α] [Nonempty α] [Fintype R]
+    [MeasurableSpace α] [MeasurableSingletonClass α]
+    [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) {m : Ω → E} (hm : Measurable m)
+    {K : Set E} (hK : IsCompact K) (hmK : ∀ ω, m ω ∈ K) (t : Finset ι) (w : ι → ℝ)
+    (P : ι → E → (R → α) → ℝ) (hP : ∀ i σ, Continuous fun x => P i x σ) :
+    ∫ ω, ∫ σ, ∑ i ∈ t, w i * P i (m ω) σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f ω)) ∂μ =
+      ∑ i ∈ t, w i * ∫ ω, ∫ σ, P i (m ω) σ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (f ω)) ∂μ := by
+  have hint (i : ι) : Integrable (fun ω => ∫ σ, P i (m ω) σ
+      ∂(Measure.pi fun _ : R => Measure.count.tilted (f ω))) μ := by
+    choose B hB using fun σ => hK.exists_bound_of_continuousOn (hP i σ).continuousOn
+    obtain ⟨M, hM⟩ := Finite.exists_le B
+    exact integrable_integral_pi_count_tilted_of_bound f hf (fun ω => P i (m ω))
+      (fun σ => (hP i σ).measurable.comp hm) M fun ω σ => (hB σ _ (hmK ω)).trans (hM σ)
+  have hinner (ω : Ω) := integral_finsetSum (μ := Measure.pi fun _ : R =>
+    Measure.count.tilted (f ω)) t (f := fun i σ => w i * P i (m ω) σ) fun _ _ =>
+      Integrable.of_finite
+  simp_rw [hinner, integral_const_mul]
+  rw [integral_finsetSum _ fun i _ => (hint i).const_mul _]
+  simp_rw [integral_const_mul]
 
 end MeasureTheory

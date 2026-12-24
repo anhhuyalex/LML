@@ -41,12 +41,6 @@ variable {ι : Type u} {κ : Type v}
 /-- Integer offsets in a radius-`k` convolution window. -/
 def window (k : ℕ) : Finset ℤ := Finset.Icc (-(k : ℤ)) (k : ℤ)
 
-/-- An offset occurring in a radius-`k` convolutional window. -/
-abbrev WindowIndex (k : ℕ) := {d : ℤ // d ∈ window k}
-
-/-- The finite input-coordinate type seen by one convolutional output location. -/
-abbrev PatchIndex (ι : Type u) (k : ℕ) := ι × (WindowIndex k × WindowIndex k)
-
 /-- The two-dimensional convolutional preactivation from the source, in the usual generality where
 the kernel may depend on the relative offset. -/
 def preactivation [Fintype ι] (L : Conv2DLayer ι κ) (k : ℕ)
@@ -68,74 +62,39 @@ theorem preactivation_def [Fintype ι] (L : Conv2DLayer ι κ) (k : ℕ) (x : ι
       ∑ i, ∑ dc ∈ window k, ∑ dd ∈ window k,
         L.weight o i dc dd * x i (c + dc) (d + dd) := rfl
 
-/-- Spatial translation of a channel-indexed signal. -/
-def shift (a b : ℤ) (x : ι → ℤ → ℤ → ℝ) : ι → ℤ → ℤ → ℝ :=
-  fun i c d => x i (c + a) (d + b)
-
 /-- Convolution commutes with spatial translations.  This is translation equivariance, the precise
 mathematical content behind the source's informal phrase "translational invariance". -/
 theorem preactivation_shift [Fintype ι] (L : Conv2DLayer ι κ) (k : ℕ)
     (x : ι → ℤ → ℤ → ℝ) (a b : ℤ) :
-    L.preactivation k (shift a b x) = shift a b (L.preactivation k x) := by
+    L.preactivation k (fun i c d => x i (c + a) (d + b)) =
+      fun o c d => L.preactivation k x o (c + a) (d + b) := by
   funext o c d
-  simp only [preactivation_apply, shift]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  apply Finset.sum_congr rfl
-  intro dc _
-  apply Finset.sum_congr rfl
-  intro dd _
-  congr 2 <;> omega
+  simp only [preactivation_apply, add_right_comm]
 
-/-- Extract the finite local patch centered at spatial coordinate `(c,d)`. -/
-def extractPatch (k : ℕ) (x : ι → ℤ → ℤ → ℝ) (c d : ℤ) : PatchIndex ι k → ℝ :=
-  fun p => x p.1 (c + p.2.1) (d + p.2.2)
-
-/-- The dense affine layer applied at every spatial location of a convolution. -/
-def toLocalDenseLayer (L : Conv2DLayer ι κ) (k : ℕ) : DenseLayer (PatchIndex ι k) κ where
+/-- The dense affine layer applied at every spatial location of a convolution.  Its input
+coordinates are an input channel and the two offsets of the window. -/
+def toLocalDenseLayer (L : Conv2DLayer ι κ) (k : ℕ) :
+    DenseLayer (ι × window k × window k) κ where
   weight o p := L.weight o p.1 p.2.1 p.2.2
   bias := L.bias
 
-/-- Summing over integer offsets in the window is the same as summing over the corresponding
-subtype of admissible offsets. -/
-private theorem sum_window_eq_sum_windowIndex (k : ℕ) (f : ℤ → ℝ) :
-    (∑ z ∈ window k, f z) = ∑ z : WindowIndex k, f z :=
-  Finset.sum_subtype (window k) (fun _ => Iff.rfl) f
+/-- A convolutional preactivation is one fixed dense affine map applied to every local patch
+`fun p => x p.1 (c + p.2.1) (d + p.2.2)`. This is the precise weight-tying statement from Chapter 2.
 
-/-- A sum over a local patch decomposes as nested sums over the channel and the two window
-offsets. -/
-private theorem sum_patchIndex [Fintype ι] (k : ℕ)
-    (f : ι → WindowIndex k → WindowIndex k → ℝ) :
-    (∑ p : PatchIndex ι k, f p.1 p.2.1 p.2.2) =
-      ∑ i, ∑ dc : WindowIndex k, ∑ dd : WindowIndex k, f i dc dd := by
-  exact (Fintype.sum_prod_type
-    (fun (iq : ι × (WindowIndex k × WindowIndex k)) => f iq.1 iq.2.1 iq.2.2)).trans
-    (Finset.sum_congr rfl (fun i _ => Fintype.sum_prod_type' (f i)))
-
--- Nested sums over integer offsets in the window equal the single sum over the local patch, for
--- arbitrary weights `w` read at the patch offsets.  This is the weight-tying identity with both
--- preactivation definitions unfolded and the shared bias cancelled: it turns the convolutional
--- window sums into the dense preactivation sum over `PatchIndex`.
-private theorem sum_window_eq_sum_patch [Fintype ι] (k : ℕ)
-    (w : ι → ℤ → ℤ → ℝ) (x : ι → ℤ → ℤ → ℝ) (c d : ℤ) :
-    (∑ i, ∑ dc ∈ window k, ∑ dd ∈ window k, w i dc dd * x i (c + dc) (d + dd)) =
-      ∑ p : PatchIndex ι k, w p.1 p.2.1 p.2.2 * x p.1 (c + p.2.1) (d + p.2.2) := by
-  simp_rw [sum_window_eq_sum_windowIndex]
-  exact (sum_patchIndex k (fun i dc dd => w i dc dd * x i (c + dc) (d + dd))).symm
-
-/-- A convolutional preactivation is one fixed dense affine map applied to every extracted local
-patch. This is the precise weight-tying statement from Chapter 2.
-
-Informal proof: expand both preactivations. A sum over the subtype `WindowIndex k` is the same as a
-sum over integers restricted to `window k`; after this finite-sum reindexing, corresponding
+Informal proof: expand both preactivations. A sum over the finite set `window k` is the same as a
+sum over the corresponding subtype; after this finite-sum reindexing, corresponding
 summands are definitionally equal. See the standard sparse-matrix description of convolution:
 <https://en.wikipedia.org/wiki/Toeplitz_matrix#Discrete_convolution>. -/
 theorem preactivation_eq_toLocalDenseLayer [Fintype ι] (L : Conv2DLayer ι κ) (k : ℕ)
     (x : ι → ℤ → ℤ → ℝ) (o : κ) (c d : ℤ) :
     L.preactivation k x o c d =
-      (L.toLocalDenseLayer k).preactivation (extractPatch k x c d) o := by
-  simp [toLocalDenseLayer, extractPatch, sum_window_eq_sum_patch]
+      (L.toLocalDenseLayer k).preactivation
+        (fun p => x p.1 (c + p.2.1) (d + p.2.2)) o := by
+  simp only [preactivation_apply, DenseLayer.preactivation_apply, toLocalDenseLayer,
+    Fintype.sum_prod_type]
+  refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)
+  rw [← Finset.sum_coe_sort]
+  exact Finset.sum_congr rfl fun dc _ => (Finset.sum_coe_sort (window k) _).symm
 
 /-- Embed the literal source formula, whose displayed weights do not carry offset indices, into the
 more general convolutional representation. -/

@@ -19,6 +19,7 @@ for an arbitrary cost `c` and an arbitrary set.
 ## Main declarations
 
 * `MeasureTheory.enorm_integral_sub_le_transportCost_of_lipschitzOn`.
+* `MeasureTheory.norm_integral_sub_le_of_transportCost_le`: the same with real constants.
 -/
 
 @[expose] public section
@@ -56,6 +57,24 @@ theorem enorm_integral_sub_le_transportCost_of_lipschitzOn {μ ν : Measure α} 
   refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
   filter_upwards [a₁, a₂] with p hp₁ hp₂
   exact hg p.1 hp₁ p.2 hp₂
+
+/-- **Lipschitz test functions for a general cost, with real constants.** If
+`‖g x - g y‖ ≤ K c(x, y)` for `x, y` in a set `s` of full `μ`- and `ν`-measure, `K > 0`, `g` is
+integrable for both measures and the transport cost is at most `r`, then
+`‖∫ g dμ - ∫ g dν‖ ≤ K r`. -/
+theorem norm_integral_sub_le_of_transportCost_le {μ ν : Measure α} {c : α × α → ℝ≥0∞}
+    {g : α → E} {K r : ℝ} (hK : 0 < K) (hr : 0 ≤ r) {s : Set α} (hμ : ∀ᵐ x ∂μ, x ∈ s)
+    (hν : ∀ᵐ x ∂ν, x ∈ s)
+    (hg : ∀ x ∈ s, ∀ y ∈ s, ENNReal.ofReal ‖g x - g y‖ ≤ ENNReal.ofReal K * c (x, y))
+    (hgμ : Integrable g μ) (hgν : Integrable g ν)
+    (hc : transportCost c μ ν ≤ ENNReal.ofReal r) :
+    ‖∫ x, g x ∂μ - ∫ x, g x ∂ν‖ ≤ K * r := by
+  have h := enorm_integral_sub_le_transportCost_of_lipschitzOn (K := K.toNNReal)
+    (Real.toNNReal_pos.2 hK).ne' hμ hν
+    (fun x hx y hy => by rw [← ofReal_norm]; exact hg x hx y hy) hgμ hgν
+  rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg hK.le hr), ofReal_norm,
+    ENNReal.ofReal_mul hK.le]
+  exact h.trans (mul_le_mul_right hc _)
 
 end MeasureTheory
 

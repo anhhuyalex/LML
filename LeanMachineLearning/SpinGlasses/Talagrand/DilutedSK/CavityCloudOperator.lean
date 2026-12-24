@@ -458,13 +458,9 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
         (fun i => clipDensity (gaussianReal 0 w) (X i)) ε ∂gaussianReal 0 w
       ∂Measure.pi (fun _ => μ N) ∂Measure.pi (fun _ => ν) with hΦ
   have hΦb : ∀ N r, |Φ N r| ≤ 1 := fun N r => by
-    rw [← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le_const (C := 1) (ae_of_all _ fun u => ?_)).trans
-      (by simp)
-    refine (norm_integral_le_of_norm_le_const (C := 1) (ae_of_all _ fun X => ?_)).trans
-      (by simp)
-    exact (Real.norm_eq_abs _).le.trans
-      (abs_prod_integral_mul_normalizedProductAverage_le_one hθjoint hθ0 hfb u X)
+    refine abs_integral_le_of_forall_abs_le _ fun u =>
+      abs_integral_le_of_forall_abs_le _ fun X => ?_
+    exact abs_prod_integral_mul_normalizedProductAverage_le_one hθjoint hθ0 hfb u X
   have hD : ∀ N, ∫ r, ∫ u : Fin r → T,
       decoupledAt (q + 1) θ w
         (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N))

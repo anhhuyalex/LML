@@ -111,6 +111,26 @@ theorem prefixSecondMoment_last (r : ℕ) (h : (Fin r → E) → ℝ) :
       ∫ u : Fin r → E, (h u) ^ 2 ∂(Measure.pi fun _ => τ) :=
   integral_congr_ae (ae_of_all _ fun u => congrArg (· ^ 2) (prefixCondMean_last τ r h u))
 
+omit [MeasurableSpace E] in
+/-- The first coordinate of the suffix can be moved to the end of the prefix. -/
+private lemma joinPrefixSuffix_cons {r k : ℕ} (hk : k < r) (u : Fin k → E) (t : E)
+    (v : Fin (r - (k + 1)) → E) :
+    joinPrefixSuffix r ⟨k, by omega⟩ u
+        (fun i => (Fin.cons t v : Fin (r - (k + 1) + 1) → E) (Fin.cast (by simp only; omega) i)) =
+      joinPrefixSuffix r ⟨k + 1, by omega⟩ (Fin.snoc u t) v := by
+  funext j
+  dsimp only [joinPrefixSuffix]
+  rcases lt_trichotomy j.val k with h | h | h
+  · rw [dite_eq_left h, dite_eq_left (by omega)]
+    exact (Fin.snoc_castSucc (α := fun _ => E) t u ⟨j, h⟩).symm
+  · rw [dite_eq_right (by omega), dite_eq_left (by omega)]
+    obtain rfl : j = ⟨k, hk⟩ := Fin.ext h
+    simp [Fin.snoc]
+  · rw [dite_eq_right (by omega), dite_eq_right (by omega)]
+    have e : Fin.cast (by omega) (⟨j - k, by omega⟩ : Fin (r - k)) =
+        (⟨j - (k + 1), by omega⟩ : Fin (r - (k + 1))).succ := Fin.ext (by simp; omega)
+    exact (congrArg _ e).trans (Fin.cons_succ (α := fun _ => E) t v _)
+
 /-- **Tower property of the prefix means**: conditioning on `k` coordinates is the average over
 coordinate `k` of conditioning on `k + 1` coordinates. -/
 theorem prefixCondMean_eq_integral_snoc {r : ℕ} {h : (Fin r → E) → ℝ} (hh : Measurable h)
@@ -125,39 +145,10 @@ theorem prefixCondMean_eq_integral_snoc {r : ℕ} {h : (Fin r → E) → ℝ} (h
       (Measure.pi fun _ : Fin (r - k) => τ) :=
     (measurePreserving_piCongrLeft (fun _ => τ) (finCongr hsub.symm)).comp
       (measurePreserving_piFinSuccAbove (fun _ : Fin ((r - (k + 1)) + 1) => τ) 0).symm
-  have hjoin : ∀ (u : Fin k → E) (t : E) (v' : Fin (r - (k + 1)) → E),
-      joinPrefixSuffix r ⟨k, by omega⟩ u (e (t, v')) =
-        joinPrefixSuffix r ⟨k + 1, by omega⟩ (Fin.snoc u t) v' := fun u t v' => by
-    funext j
-    dsimp only [joinPrefixSuffix]
-    by_cases h1 : j.val < k
-    · have h2 : j.val < k + 1 := by omega
-      simp only [h1, ↓reduceDIte, h2]
-      have hcast : (⟨j.val, h2⟩ : Fin (k + 1)) = (⟨j.val, h1⟩ : Fin k).castSucc := rfl
-      rw [hcast, Fin.snoc_castSucc]
-    · by_cases h2 : j.val = k
-      · have h3 : j.val < k + 1 := by omega
-        simp only [h1, ↓reduceDIte, h3]
-        have hlast : (⟨j.val, h3⟩ : Fin (k + 1)) = Fin.last k := Fin.ext h2
-        rw [hlast, Fin.snoc_last]
-        have hidx : (finCongr hsub.symm).symm ⟨j.val - k, by omega⟩ =
-            (0 : Fin ((r - (k + 1)) + 1)) := Fin.ext (by simp [h2])
-        change (MeasurableEquiv.piFinSuccAbove (fun _ : Fin ((r - (k + 1)) + 1) => E) 0).symm
-          (t, v') ((finCongr hsub.symm).symm ⟨j.val - k, by omega⟩) = t
-        rw [hidx, MeasurableEquiv.piFinSuccAbove_symm_apply]
-        simp
-      · have h3 : ¬ j.val < k + 1 := by omega
-        simp only [h1, ↓reduceDIte, h3]
-        have hidx : (finCongr hsub.symm).symm ⟨j.val - k, by omega⟩ =
-            (⟨j.val - (k + 1), by omega⟩ : Fin (r - (k + 1))).succ := by
-          apply Fin.ext
-          change j.val - k = (j.val - (k + 1)) + 1
-          omega
-        change (MeasurableEquiv.piFinSuccAbove (fun _ : Fin ((r - (k + 1)) + 1) => E) 0).symm
-          (t, v') ((finCongr hsub.symm).symm ⟨j.val - k, by omega⟩) = v' ⟨j.val - (k + 1), by omega⟩
-        rw [hidx, MeasurableEquiv.piFinSuccAbove_symm_apply]
-        exact Fin.insertNth_apply_succAbove (α := fun _ => E) 0 t v'
-          ⟨j.val - (k + 1), by omega⟩
+  have hjoin (t : E) (v : Fin (r - (k + 1)) → E) : joinPrefixSuffix r ⟨k, by omega⟩ u (e (t, v)) =
+      joinPrefixSuffix r ⟨k + 1, by omega⟩ (Fin.snoc u t) v :=
+    (congrArg (joinPrefixSuffix r ⟨k, by omega⟩ u) (funext fun i =>
+      congrFun (Fin.insertNth_zero' (β := E) t v) _)).trans (joinPrefixSuffix_cons hk u t v)
   change ∫ v, h (joinPrefixSuffix r ⟨k, by omega⟩ u v) ∂(Measure.pi fun _ => τ) = _
   rw [← hmp.integral_comp' (g := fun v => h (joinPrefixSuffix r ⟨k, by omega⟩ u v))]
   simp_rw [hjoin]
@@ -369,6 +360,37 @@ private lemma integral_leafLabel_cons_mul {r : ℕ} {h : (Fin (r + 1) → E) →
   refine integral_congr_ae (ae_of_all _ fun s => ?_)
   simp only [Function.comp_apply, F, leafLabel_cons]
 
+/-- For two leaves below different children `n ≠ m` of the root, the two factors are independent. -/
+private lemma integral_leafLabel_cons_mul_of_ne {r : ℕ} {h : (Fin (r + 1) → E) → ℝ}
+    (hh : Measurable h) {M : ℝ} (hM : ∀ x, |h x| ≤ M) {n m : ℕ} (hnm : n ≠ m) (α' β' : Fin r → ℕ) :
+    ∫ x, ∫ y, h (Fin.cons (x n) (leafLabel (y n) α')) * h (Fin.cons (x m) (leafLabel (y m) β'))
+        ∂(Measure.infinitePi fun _ : ℕ => labelLaw(fun _ => τ))
+        ∂(Measure.infinitePi fun _ : ℕ => τ) = prefixSecondMoment τ (r + 1) h 0 := by
+  have hinner : ∀ x : ℕ → E,
+      ∫ y, h (Fin.cons (x n) (leafLabel (y n) α')) * h (Fin.cons (x m) (leafLabel (y m) β'))
+          ∂(Measure.infinitePi fun _ : ℕ => labelLaw(fun _ => τ)) =
+        (∫ v : Fin r → E, h (Fin.cons (x n) v) ∂(Measure.pi fun _ => τ)) *
+        (∫ v : Fin r → E, h (Fin.cons (x m) v) ∂(Measure.pi fun _ => τ)) := fun x => by
+    rw [← integral_leafLabel_eq τ (h := fun v => h (Fin.cons (x n) v))
+        (hh.comp (measurable_fin_cons_const (x n))) α',
+      ← integral_leafLabel_eq τ (h := fun v => h (Fin.cons (x m) v))
+        (hh.comp (measurable_fin_cons_const (x m))) β']
+    exact integral_infinitePi_mul_of_ne (fun _ : ℕ => labelLaw(fun _ => τ)) hnm
+      (g := fun s => h (Fin.cons (x n) (leafLabel s α')))
+      (g' := fun s => h (Fin.cons (x m) (leafLabel s β')))
+      (hh.comp ((measurable_fin_cons_const (x n)).comp
+        (measurable_leafLabel measurable_id α'))).aestronglyMeasurable
+      (hh.comp ((measurable_fin_cons_const (x m)).comp
+        (measurable_leafLabel measurable_id β'))).aestronglyMeasurable
+  simp_rw [hinner]
+  have hgm : Measurable fun t : E =>
+      ∫ v : Fin r → E, h (Fin.cons t v) ∂(Measure.pi fun _ => τ) :=
+    (StronglyMeasurable.integral_prod_right (f := fun t v => h (Fin.cons t v))
+      (hh.comp (measurable_fin_cons_pair (α := fun _ => E))).stronglyMeasurable).measurable
+  rw [integral_infinitePi_mul_of_ne (fun _ : ℕ => τ) hnm hgm.aestronglyMeasurable
+    hgm.aestronglyMeasurable, ← sq]
+  exact sq_integral_integral_cons_eq_prefixSecondMoment_zero τ hh hM
+
 /-- For any two leaves `α, β : Fin r → ℕ` with `Fin.prefixOverlap α β = i`, the expectation of
 `h (label α) * h (label β)` under i.i.d. vertex-child labels of law `τ` is
 `prefixSecondMoment τ r h i`. -/
@@ -416,30 +438,7 @@ theorem integral_leafLabel_mul_eq_prefixSecondMoment {r : ℕ} {h : (Fin r → E
       exact integral_prefixSecondMoment_cons τ hh hM _
     · -- different children: the two factors are independent
       simp only [hnm, ↓reduceIte]
-      have hinner : ∀ x : ℕ → E,
-          ∫ y, h (Fin.cons (x n) (leafLabel (y n) α')) * h (Fin.cons (x m) (leafLabel (y m) β'))
-              ∂(Measure.infinitePi fun _ : ℕ => labelLaw(fun _ => τ)) =
-            (∫ v : Fin r → E, h (Fin.cons (x n) v) ∂(Measure.pi fun _ => τ)) *
-            (∫ v : Fin r → E, h (Fin.cons (x m) v) ∂(Measure.pi fun _ => τ)) := fun x => by
-        rw [← integral_leafLabel_eq τ (h := fun v => h (Fin.cons (x n) v))
-            (hh.comp (measurable_fin_cons_const (x n))) α',
-          ← integral_leafLabel_eq τ (h := fun v => h (Fin.cons (x m) v))
-            (hh.comp (measurable_fin_cons_const (x m))) β']
-        exact integral_infinitePi_mul_of_ne (fun _ : ℕ => labelLaw(fun _ => τ)) hnm
-          (g := fun s => h (Fin.cons (x n) (leafLabel s α')))
-          (g' := fun s => h (Fin.cons (x m) (leafLabel s β')))
-          (hh.comp ((measurable_fin_cons_const (x n)).comp
-            (measurable_leafLabel measurable_id α'))).aestronglyMeasurable
-          (hh.comp ((measurable_fin_cons_const (x m)).comp
-            (measurable_leafLabel measurable_id β'))).aestronglyMeasurable
-      simp_rw [hinner]
-      have hgm : Measurable fun t : E =>
-          ∫ v : Fin r → E, h (Fin.cons t v) ∂(Measure.pi fun _ => τ) :=
-        (StronglyMeasurable.integral_prod_right (f := fun t v => h (Fin.cons t v))
-          (hh.comp (measurable_fin_cons_pair (α := fun _ => E))).stronglyMeasurable).measurable
-      rw [integral_infinitePi_mul_of_ne (fun _ : ℕ => τ) hnm hgm.aestronglyMeasurable
-        hgm.aestronglyMeasurable, ← sq]
-      exact sq_integral_integral_cons_eq_prefixSecondMoment_zero τ hh hM
+      exact integral_leafLabel_cons_mul_of_ne τ hh hM hnm α' β'
 
 /-- Transposing each label vector gives independently labelled trees, one for each component. -/
 theorem hasLaw_labelLaw_pi {ι : Type*} [Fintype ι] :

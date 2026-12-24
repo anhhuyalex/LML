@@ -45,7 +45,7 @@ with the external spin law `extSpin[N, b]` equals the Gibbs average of the `(N +
 with the energy `∑_i τ_i b_i + V((N+1)^{-1/2} ∑_i g_{k,i} τ_i)`. (The case `b = 0` is
 `integral_pi_smartPathFieldEnergy_one`, whose proof is followed.) -/
 theorem integral_pi_smartPathFieldEnergy_one_extSpin {N M : ℕ} {R : Type*} [Fintype R]
-    (V : (Fin M → ℝ) → ℝ) (hV : Measurable V) (b : Fin (N + 1) → ℝ)
+    (V : (Fin M → ℝ) → ℝ) (b : Fin (N + 1) → ℝ)
     (g : Fin M → Fin (N + 1) → ℝ) (y : ℝ) (F : (R → Fin (N + 1) → ℤˣ) → ℝ) :
     ∫ x : R → SmartPathState N M,
       F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
@@ -78,8 +78,7 @@ theorem integral_pi_smartPathFieldEnergy_one_extSpin {N M : ℕ} {R : Type*} [Fi
       V fun k => smartPathFieldNoAux 1 ω (x.1, 0) k := by
     funext x
     simp [smartPathFieldEnergy_eq, smartPathField_eq, smartPathFieldNoAux_eq]
-  have hmeas := measurable_smartPathFieldEnergy_slice (N := N) hV 1 ω
-  rw [hH, tilted_smartBase_extSpin b hmeas, hEn]
+  rw [hH, tilted_smartBase_extSpin b, hEn]
   have := integral_pi_tilted_prod_comp_fst (μ := (Measure.count : Measure (PerceptronSpin N)))
     (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1) (R := R)
     (E₁ := fun σ : PerceptronSpin N => (∑ i : Fin (N + 1), (((Fin.snoc (α := fun _ : Fin (N + 1) =>
@@ -95,7 +94,7 @@ standard Gaussian old couplings and any `v`, the quenched `t = 1` smart-path ave
 external spin law is the average over the Gaussian matrix `g` of the `(N + 1)`-spin Gibbs average
 with the energy `∑_i τ_i b_i + V((N+1)^{-1/2} ∑_i g_{k,i} τ_i)`. -/
 theorem integral_integral_pi_smartPathFieldEnergy_one_extSpin_eq {N M : ℕ} {R : Type*}
-    [Fintype R] (V : (Fin M → ℝ) → ℝ) (hV : Measurable V) (b : Fin (N + 1) → ℝ) (v : ℝ≥0)
+    [Fintype R] (V : (Fin M → ℝ) → ℝ) (b : Fin (N + 1) → ℝ) (v : ℝ≥0)
     (F : (R → Fin (N + 1) → ℤˣ) → ℝ) :
     ∫ ω, ∫ x : R → SmartPathState N M,
         F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
@@ -130,7 +129,7 @@ theorem integral_integral_pi_smartPathFieldEnergy_one_extSpin_eq {N M : ℕ} {R 
   rw [← integral_pi_pi_finSuccProd (fun _ : Fin M => γ₁) N Ψ]
   refine integral_congr_ae (ae_of_all _ fun g => ?_)
   dsimp only [Ψ]
-  exact integral_pi_smartPathFieldEnergy_one_extSpin V hV b g 0 F
+  exact integral_pi_smartPathFieldEnergy_one_extSpin V b g 0 F
 
 
 /-- **The terminal identity `ν_{1,s} = ν_s` for the interpolating system.** The quenched
@@ -180,9 +179,7 @@ theorem integral_integral_integral_pi_interpEffective_one_eq {N M : ℕ} {R : Ty
         ∂smartPathDisorder
           (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v) =
       ∫ g, H (g, p) ∂Pg := fun p => by
-    have hmV : Measurable interpEff[M, V, q, s, p.1] :=
-      (measurable_interpEff hV q s).comp (measurable_const.prodMk measurable_id)
-    rw [integral_integral_pi_smartPathFieldEnergy_one_extSpin_eq interpEff[M, V, q, s, p.1] hmV
+    rw [integral_integral_pi_smartPathFieldEnergy_one_extSpin_eq interpEff[M, V, q, s, p.1]
       (fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r) v F]
     refine integral_congr_ae (ae_of_all _ fun g => ?_)
     beta_reduce

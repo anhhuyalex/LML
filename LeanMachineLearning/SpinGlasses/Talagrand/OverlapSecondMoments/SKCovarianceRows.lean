@@ -26,7 +26,7 @@ remainder of Section 1.9.
   expansion, and the comparison of the averages at the two ends of the cavity interpolation.
 * `SpinGlasses.abs_sk_weighted_row_sub_le`: one row of the system, for a weight `φ(R_{ab} - q)`.
 * `SpinGlasses.abs_sk_weighted_system_sub_le`: the three rows for the weight `φ`.
-* `SpinGlasses.sk_cov_system`: the system for the second moments of the overlap.
+* `SpinGlasses.sk_at_exact_errors`: the exact solution of the system, in terms of its errors.
 
 ## References
 
@@ -174,6 +174,36 @@ theorem sk_old_spin_compare (N m : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : 
   rw [h0, ← hν, ← hν] at T
   rwa [hν₂]
 
+/-- The bound of `sk_old_spin_compare` for `m` replicas that are indexed by an arbitrary type, and
+with an upper bound `B` of the moment `ν(|G|^p)`. -/
+theorem sk_old_spin_compare_of_equiv (N m : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
+    {R : Type*} [Fintype R] (e : R ≃ Fin m) (G : (R → Fin N → ℤˣ) → ℝ)
+    (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (hν : skReplicaAverage% N β h ν m)
+    (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (hν₂ : skReplicaAverage% N β h ν₂ 2)
+    {p r : ℝ} (hpr : p.HolderConjugate r) {B : ℝ}
+    (hB : ν (fun σ => |G (fun r i => σ (e r) i.castSucc)| ^ p) ≤ B) :
+    |ν (fun σ => G (fun r i => σ (e r) i.castSucc)) -
+      ∫ g', ∫ ρ : R → Fin N → ℤˣ, G ρ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted
+          (fun r : Fin N → ℤˣ =>
+            (Real.sqrt (N + 1))⁻¹ * β *
+              (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
+            h * ∑ i : Fin N, (r i : ℝ)))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)| ≤
+    2 * (m : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * ((m : ℝ) + 2) ^ 2 * β ^ 2) *
+      (B ^ (1 / p) * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ r) ^ (1 / r)) := by
+  have hp := hpr.pos
+  have h1 := sk_old_spin_compare N m β q h hq (fun ρ => G fun r => ρ (e r)) ν hν ν₂ hν₂ hpr
+  simp only [integral_pi_comp_equiv e G]
+  refine h1.trans ?_
+  have h2 := sk_avg_nonneg N β h m ν hν (fun σ => |G (fun r i => σ (e r) i.castSucc)| ^ p)
+    fun σ => by positivity
+  have h3 := sk_avg_nonneg N β h 2 ν₂ hν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
+    ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ r)
+    fun σ => by positivity
+  gcongr
+
 /-- **The last-spin term of a row:** for `x ≠ y`, `a ≠ b`,
 `|ν((ε_xε_y - q) ε_aε_b) - b(c)| ≤ 4 n² β² exp (4 (n+2)² β²) ν(|R_{1,2} - q|)`, where `c` is the
 number of coincidences of `{x, y}` and `{a, b}` and `b(c) = 𝔼 tanh^{4-2c} - q²` (the unscaled
@@ -281,74 +311,44 @@ theorem sk_row_conv (m : ℕ)
             fun i : Fin (N + 1) => (σ r₂ i : ℝ)) - q))| ≤
     2 * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|) / (N + 1) + 1 / (N + 1) ^ 2 := by
-  obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N m β h ν hν
-  have hM0 : (0 : ℝ) < N + 1 := by positivity
-  set c : ℝ := (N + 1 : ℝ)⁻¹ with hc
-  let X : (Fin m → Fin (N + 1) → ℤˣ) → ℝ := fun σ => (N + 1 : ℝ)⁻¹ *
-    ((fun i : Fin (N + 1) => (σ p₁ i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ p₂ i : ℝ)) - q
-  let Y : (Fin m → Fin (N + 1) → ℤˣ) → ℝ := fun σ => (N + 1 : ℝ)⁻¹ *
-    ((fun i : Fin (N + 1) => (σ r₁ i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ r₂ i : ℝ)) - q
-  have hpt : ∀ σ : Fin m → Fin (N + 1) → ℤˣ,
-      |((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ p₁ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ p₂ i.castSucc : ℝ)) - q) *
-          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ r₁ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ r₂ i.castSucc : ℝ)) - q) +
-        (-1 : ℝ) * (X σ * Y σ)| ≤ c * |X σ| + c * |Y σ| + c * c := fun σ => by
-    have e1 : ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ p₁ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ p₂ i.castSucc : ℝ)) - q) =
-        X σ - (N + 1 : ℝ)⁻¹ *
-          (((σ p₁ (Fin.last N) : ℤˣ) : ℝ) * ((σ p₂ (Fin.last N) : ℤˣ) : ℝ)) := by
-      simp only [X]; rw [sk_overlap_succ_eq_cavity]; ring
-    have e2 : ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ r₁ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ r₂ i.castSucc : ℝ)) - q) =
-        Y σ - (N + 1 : ℝ)⁻¹ *
-          (((σ r₁ (Fin.last N) : ℤˣ) : ℝ) * ((σ r₂ (Fin.last N) : ℤˣ) : ℝ)) := by
-      simp only [Y]; rw [sk_overlap_succ_eq_cavity]; ring
-    rw [e1, e2, neg_one_mul, ← sub_eq_add_neg]
-    exact abs_mul_sub_sub_le _ _ _ _ c (abs_inv_mul_sign_le _ hM0 _ _)
-      (abs_inv_mul_sign_le _ hM0 _ _)
-  let A : (Fin m → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-    ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ p₁ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ p₂ i.castSucc : ℝ)) - q) *
-          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ r₁ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ r₂ i.castSucc : ℝ)) - q)
-  have hdiff : ν A - ν (fun σ => X σ * Y σ) = ν (fun σ => A σ + (-1 : ℝ) * (X σ * Y σ)) := by
-    rw [hadd, hsmul]; ring
-  have hX : ν (fun σ => |X σ|) = ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
+  obtain ⟨hadd, hsmul, -, hconst⟩ := sk_replica_avg_calculus N m β h ν hν
+  let X (u v : Fin m) (σ : Fin m → Fin (N + 1) → ℤˣ) : ℝ := (N + 1 : ℝ)⁻¹ *
+    ((fun i : Fin (N + 1) => (σ u i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ v i : ℝ)) - q
+  have hX {u v : Fin m} (huv : u ≠ v) : ν (fun σ => |X u v σ|) = ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
       ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|) :=
-    sk_nu_pair_marginal N β h m ν hν ν₂ hν₂ hp
-      (fun a b => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (b i : ℝ)) - q|)
-  have hY : ν (fun σ => |Y σ|) = ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
-      ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|) :=
-    sk_nu_pair_marginal N β h m ν hν ν₂ hν₂ hr
-      (fun a b => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (b i : ℝ)) - q|)
-  have hlin : ν (fun σ => c * |X σ| + c * |Y σ| + c * c) =
-      c * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|) +
-      c * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|) + c * c := by
-    rw [hadd (fun σ => c * |X σ| + c * |Y σ|) (fun _ => c * c), hadd (fun σ => c * |X σ|)
-      (fun σ => c * |Y σ|), hsmul, hsmul, hconst, hX, hY]
-  have hle : |ν (fun σ => A σ + (-1 : ℝ) * (X σ * Y σ))| ≤
-      c * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|) +
-      c * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|) + c * c := by
-    rw [← hlin]
-    exact (sk_nu_abs_le N β h m ν hν _).trans (hmono _ _ hpt)
-  calc |ν A - ν (fun σ => X σ * Y σ)| = |ν (fun σ => A σ + (-1 : ℝ) * (X σ * Y σ))| := by
-        rw [hdiff]
-    _ ≤ _ := hle
-    _ = _ := by
-        rw [hc]
-        field_simp
-        ring
+    sk_nu_pair_marginal N β h m ν hν ν₂ hν₂ huv fun a b => |(N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (b i : ℝ)) - q|
+  have hd (u v : Fin m) (σ : Fin m → Fin (N + 1) → ℤˣ) : |X u v σ - ((N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (σ v i.castSucc : ℝ)) - q)| ≤
+        (N + 1 : ℝ)⁻¹ := by
+    rw [sub_sub_sub_cancel_right, abs_sub_comm]
+    exact abs_cavity_overlap_sub_overlap_le N (σ u) (σ v)
+  refine (abs_sk_avg_sub_avg_le N m β h ν hν fun σ => by
+    simpa only [sub_sub_cancel] using
+      abs_mul_sub_sub_le (X p₁ p₂ σ) (X r₁ r₂ σ) _ _ _ (hd p₁ p₂ σ) (hd r₁ r₂ σ)).trans_eq ?_
+  rw [hadd (fun σ => _ * |X p₁ p₂ σ| + _ * |X r₁ r₂ σ|), hadd (fun σ => _ * |X p₁ p₂ σ|), hsmul,
+    hsmul, hconst, hX hp, hX hr]
+  field_simp
+  ring
 
 end Moments
 
 section Row
+
+/-- An error of at most `E` in every average of the cavity formula changes the weighted sum with the
+coefficients `β² b(c_j)` by at most `(∑_j |w_j|) β² E`. -/
+theorem abs_sum_skCavityBCoef_mul_sub_le {n : ℕ} {β q qhat : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1)
+    (hqhat : qhat ∈ Set.Icc (0 : ℝ) 1) (x y : Fin n) {A A' : SKCavityReplicaPair n → ℝ} {E : ℝ}
+    (hA : ∀ j, |A j - A' j| ≤ E) :
+    |∑ j, skCavityReplicaPairWeight n j *
+        (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j) * A j) -
+      ∑ j, skCavityReplicaPairWeight n j *
+        (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j) * A' j)| ≤
+    (∑ j, |skCavityReplicaPairWeight n j|) * (β ^ 2 * E) := by
+  simp only [← Finset.sum_sub_distrib, ← mul_sub]
+  refine Weights.abs_weighted_sum_le _ _ fun j => abs_mul_le_mul_of_abs_le ?_ (hA j)
+  rw [skCavityBCoef_def, abs_mul, abs_of_nonneg (sq_nonneg β)]
+  exact mul_le_of_le_one_right (sq_nonneg β) (abs_skCavityBUnscaled_le hq hqhat _)
 
 /-- **One row of the cavity system for a weighted overlap.** Let `x ≠ y` and `a, b` be replicas
 among `n`, let `e` be a numbering of the `n + 2` replicas of the cavity formula, and let
@@ -364,7 +364,7 @@ theorem abs_sk_weighted_row_sub_le (N n : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (qhat : ℝ)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
-    (hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1) (φ : ℝ → ℝ)
+    (φ : ℝ → ℝ)
     {x y a b : Fin n} (hxy : x ≠ y) (e : Option (Option (Fin n)) ≃ Fin (n + 2))
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (hν : skReplicaAverage% N β h ν n)
     (νm : ((Fin (n + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (hνm : skReplicaAverage% N β h νm (n + 2))
@@ -432,56 +432,20 @@ theorem abs_sk_weighted_row_sub_le (N n : ℕ) (β q h : ℝ)
       (sk_avg_nonneg N β h n ν hν _ fun σ => by positivity) hV (by positivity))
       (Real.rpow_nonneg (hdev _) _)) (by positivity))
   -- from the old spins back to all spins
-  have h3 (j : SKCavityReplicaPair n) :
-      |(∫ g', ∫ ρ : Option (Option (Fin n)) → Fin N → ℤˣ, F (fun r => ρ (some (some r))) *
-            ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
-              fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)
-          ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-            (fun r : Fin N → ℤˣ => (Real.sqrt (N + 1))⁻¹ * β *
-                (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-              h * ∑ i : Fin N, (r i : ℝ)))
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) -
-        νm (fun σ => φ ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ (e (some (some a))) i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ (e (some (some b))) i : ℝ))) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ (e (skCavityReplicaPairMap j).1) i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ (e (skCavityReplicaPairMap j).2) i : ℝ)) - q))| ≤
-      2 * ((n : ℝ) + 2) ^ 2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) *
-        (Gb ^ (1 / p') * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ r') ^ (1 / r')) + EC := by
-    have h4 := sk_old_spin_compare N (n + 2) β q h hq
-      (fun ρ' => F (fun r => ρ' (e (some (some r)))) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ' (e (skCavityReplicaPairMap j).1) i : ℝ)) ⬝ᵥ
-          fun i : Fin N => (ρ' (e (skCavityReplicaPairMap j).2) i : ℝ)) - q)) νm hνm ν₂ hν₂ hpr'
-    have h5 := h4.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow (sk_avg_nonneg N β h (n + 2) νm hνm _ fun σ => by positivity) (hG j)
-        (by positivity)) (Real.rpow_nonneg (hdev _) _)) (by positivity))
-    have h6 (g' : FinPairs N → ℝ) := integral_pi_comp_equiv (μ := Measure.count.tilted
-        (fun r : Fin N → ℤˣ => (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-          h * ∑ i : Fin N, (r i : ℝ))) e (fun ρ : Option (Option (Fin n)) → Fin N → ℤˣ =>
-        F (fun r => ρ (some (some r))) *
-          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
-            fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q))
-    simp only [h6]
-    rw [abs_sub_comm] at h5
-    refine (abs_sub_le _ _ _).trans (add_le_add (h5.trans_eq ?_) (hC j))
-    push_cast
-    ring_nf
-  have h7 (A A' : SKCavityReplicaPair n → ℝ) {E : ℝ} (hA : ∀ j, |A j - A' j| ≤ E) :
-      |∑ j, skCavityReplicaPairWeight n j *
-          (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j) * A j) -
-        ∑ j, skCavityReplicaPairWeight n j *
-          (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j) * A' j)| ≤
-      (∑ j, |skCavityReplicaPairWeight n j|) * (β ^ 2 * E) := by
-    simp only [← Finset.sum_sub_distrib, ← mul_sub]
-    refine Weights.abs_weighted_sum_le _ _ fun j => abs_mul_le_mul_of_abs_le ?_ (hA j)
-    rw [skCavityBCoef_def, abs_mul, abs_of_nonneg (sq_nonneg β)]
-    exact mul_le_of_le_one_right (sq_nonneg β) (abs_skCavityBUnscaled_le hq hqhat01 _)
-  have h8 := h7 _ _ h3
-  dsimp only [F] at h2 h8
+  have h3 (j : SKCavityReplicaPair n) := (abs_sub_le _ _ _).trans (add_le_add
+    ((abs_sub_comm _ _).trans_le (sk_old_spin_compare_of_equiv N (n + 2) β q h hq e
+      (fun ρ => F (fun r => ρ (some (some r))) *
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
+          fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)) νm hνm ν₂ hν₂ hpr' (hG j)))
+    (hC j))
+  have h4 := abs_sum_skCavityBCoef_mul_sub_le (β := β) hq
+    (hqhat ▸ integral_tanh_pow_mem_Icc (by decide) _) x y h3
+  push_cast at h4
+  rw [show (n : ℝ) + 2 + 2 = n + 4 by ring] at h4
+  dsimp only [F] at h2 h4
   rw [h1]
-  rw [abs_le] at hS h2 h8 ⊢
-  constructor <;> linarith only [hS.1, hS.2, h2.1, h2.2, h8.1, h8.2]
+  rw [abs_le] at hS h2 h4 ⊢
+  constructor <;> linarith only [hS.1, hS.2, h2.1, h2.2, h4.1, h4.2]
 
 /-- **One row of the cavity covariance system.** Let `x ≠ y` and `a ≠ b` be replicas among `n`, let
 `e` be a numbering of the `n + 2` replicas of the cavity formula, and let `M = N + 1`. Then
@@ -495,7 +459,6 @@ theorem sk_row_equation (N n : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (qhat : ℝ)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
-    (hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1)
     {x y a b : Fin n} (hxy : x ≠ y) (hab : a ≠ b) (e : Option (Option (Fin n)) ≃ Fin (n + 2))
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (hν : skReplicaAverage% N β h ν n)
     (νm : ((Fin (n + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (hνm : skReplicaAverage% N β h νm (n + 2))
@@ -531,7 +494,7 @@ theorem sk_row_equation (N n : ℕ) (β q h : ℝ)
           (Gb ^ (1 / p') * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ r') ^ (1 / r')) +
           (2 * Dabs / ((N : ℝ) + 1) + 1 / ((N : ℝ) + 1) ^ 2))) := by
-  refine abs_sk_weighted_row_sub_le N n β q h hfix qhat hqhat hqhat01 (fun t => t - q) hxy e ν hν νm
+  refine abs_sk_weighted_row_sub_le N n β q h hfix qhat hqhat (fun t => t - q) hxy e ν hν νm
     hνm ν₂ hν₂ hpr hpr' ?_ hVf hGb fun j => ?_
   · -- the effect of the last spin
     obtain ⟨hadd, hsmul, -, -⟩ := sk_replica_avg_calculus N n β h ν hν
@@ -633,256 +596,71 @@ theorem sk_nu_overlap_class (N : ℕ) (β h : ℝ) (φ ψ : ℝ → ℝ) {m : �
 
 section Bounds
 
-/-- `(x y)² ≤ (x⁴ + y⁴)/2`. -/
-theorem mul_sq_le_half_pow_four (x y : ℝ) : (x * y) ^ 2 ≤ (x ^ 4 + y ^ 4) / 2 := by
-  nlinarith only [sq_nonneg (x ^ 2 - y ^ 2)]
+variable {N n : ℕ} {β h q : ℝ} {ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ}
+  {ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ}
 
-variable (N : ℕ) (β h q : ℝ)
-
-/-- **The `L²` size of `f = (R⁻_{ab} - q)(ε_xε_y - q)`:**
-`ν(f²) ≤ 8 ν((R_{1,2} - q)²) + 8/M²`. -/
-theorem sk_row_Vf_bound (n : ℕ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% N β h ν n)
-    (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% N β h ν₂ 2)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) {x y a b : Fin n} (hab : a ≠ b) :
-    ν (fun σ => (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ b i.castSucc : ℝ)) - q) *
-        (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) ^ 2) ≤
-      8 * ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) + 8 / (N + 1) ^ 2 := by
+/-- **The moments of an overlap without the last spin.** For every `p : ℕ`, with `M = N + 1`,
+`ν(|R⁻_{ab} - q|^p) ≤ 2^{p-1} (ν(|R_{12} - q|^p) + M^{-p})`. -/
+theorem sk_avg_abs_cavity_overlap_sub_pow_le (hν : skReplicaAverage% N β h ν n)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) {a b : Fin n} (hab : a ≠ b) (p : ℕ) :
+    ν (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+          fun i : Fin N => (σ b i.castSucc : ℝ)) - q| ^ p) ≤
+      2 ^ (p - 1) * (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ p) + (N + 1 : ℝ)⁻¹ ^ p) := by
   obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
-  have hmarg : ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ a i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ b i : ℝ)) - q) ^ 2) =
-      ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) :=
-    sk_nu_pair_marginal N β h n ν hν ν₂ hν₂ hab
-      (fun u v => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (u i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (v i : ℝ)) - q) ^ 2)
-  have hpt : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
-      (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ b i.castSucc : ℝ)) - q) *
-        (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) ^ 2 ≤
-      8 * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ a i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ b i : ℝ)) - q) ^ 2 + 8 / (N + 1) ^ 2 := fun σ => by
-    set X : ℝ := (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ a i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ b i : ℝ)) - q with hX
-    set δ : ℝ := (N + 1 : ℝ)⁻¹ * (((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ))
-      with hδ
-    have e1 : (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ b i.castSucc : ℝ)) - q = X - δ := by
-      rw [hX, hδ, sk_overlap_succ_eq_cavity]; ring
-    have hδ1 : δ ^ 2 = 1 / (N + 1) ^ 2 := by
-      simp only [hδ, mul_pow, Int.units_cast_sq, mul_one, inv_pow, one_div]
-    have hs : (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) ^ 2 ≤ 4 := by
-      simpa only [sq_abs, show (2 : ℝ) ^ 2 = 4 by norm_num] using
-        pow_le_pow_left₀ (abs_nonneg _) (Int.abs_units_cast_mul_sub_le_two _ _ hq) 2
-    rw [e1, mul_pow]
-    have := sub_pow_two_mul_le (k := 1) X δ
-    norm_num at this
-    have hp := mul_le_mul_of_nonneg_left hs (sq_nonneg (X - δ))
-    have e8 : 8 / ((N : ℝ) + 1) ^ 2 = 8 * (1 / ((N : ℝ) + 1) ^ 2) := by ring
-    linarith only [hp, this, hδ1, e8]
-  have h1 := hmono _ _ hpt
-  rw [hadd, hsmul, hconst, hmarg] at h1
-  exact h1
+  have h1 := hmono _ _ fun σ => abs_pow_le_of_abs_sub_le (c := (N + 1 : ℝ)⁻¹)
+    (x := (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ a i : ℝ)) ⬝ᵥ
+      fun i : Fin (N + 1) => (σ b i : ℝ)) - q)
+    (by rw [sub_sub_sub_cancel_right]; exact abs_cavity_overlap_sub_overlap_le N (σ a) (σ b)) p
+  rwa [hsmul, hadd, hconst, sk_nu_pair_marginal N β h n ν hν ν₂ hν₂ hab fun x y =>
+    |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
+      fun i : Fin (N + 1) => (y i : ℝ)) - q| ^ p] at h1
 
-/-- **The `L²` size of a product of two truncated overlaps:**
-`ν(((R⁻_P - q)(R⁻_Q - q))²) ≤ 8 ν((R_{1,2} - q)⁴) + 8/M⁴`. -/
-theorem sk_row_Gb_bound (m : ℕ)
-    (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% N β h ν m)
-    (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% N β h ν₂ 2)
-    {p₁ p₂ r₁ r₂ : Fin m} (hp : p₁ ≠ p₂) (hr : r₁ ≠ r₂) :
-    ν (fun σ => (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ p₁ i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ p₂ i.castSucc : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ r₁ i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ r₂ i.castSucc : ℝ)) - q)) ^ 2) ≤
-      8 * ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 4) + 8 / (N + 1) ^ 4 := by
-  obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N m β h ν hν
-  have hmarg : ∀ {u v : Fin m}, u ≠ v →
-      ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ u i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ v i : ℝ)) - q) ^ 4) =
-      ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 4) := fun {u v} huv =>
-    sk_nu_pair_marginal N β h m ν hν ν₂ hν₂ huv
-      (fun u v => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (u i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (v i : ℝ)) - q) ^ 4)
-  have hdelta : ∀ (σ : Fin m → Fin (N + 1) → ℤˣ) (u v : Fin m),
-      ((N + 1 : ℝ)⁻¹ * (((σ u (Fin.last N) : ℤˣ) : ℝ) * ((σ v (Fin.last N) : ℤˣ) : ℝ))) ^ 4 =
-        1 / (N + 1) ^ 4 := fun σ u v => by
-    have h4 : ∀ w : ℤˣ, ((w : ℤ) : ℝ) ^ 4 = 1 := fun w => by
-      rw [show 4 = 2 * 2 from rfl, pow_mul, Int.units_cast_sq, one_pow]
-    simp only [mul_pow, h4, mul_one, inv_pow, one_div]
-  have hpt : ∀ σ : Fin m → Fin (N + 1) → ℤˣ,
-      (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ p₁ i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ p₂ i.castSucc : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ r₁ i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ r₂ i.castSucc : ℝ)) - q)) ^ 2 ≤
-      4 * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ p₁ i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ p₂ i : ℝ)) - q) ^ 4 +
-        4 * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ r₁ i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ r₂ i : ℝ)) - q) ^ 4 + 8 / (N + 1) ^ 4 := fun σ => by
-    set X : ℝ := (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ p₁ i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ p₂ i : ℝ)) - q with hX
-    set Y : ℝ := (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ r₁ i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ r₂ i : ℝ)) - q with hY
-    set δ : ℝ := (N + 1 : ℝ)⁻¹ * (((σ p₁ (Fin.last N) : ℤˣ) : ℝ) * ((σ p₂ (Fin.last N) : ℤˣ) : ℝ))
-      with hδ
-    set δ' : ℝ := (N + 1 : ℝ)⁻¹ * (((σ r₁ (Fin.last N) : ℤˣ) : ℝ) * ((σ r₂ (Fin.last N) : ℤˣ) : ℝ))
-      with hδ'
-    have e1 : (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ p₁ i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ p₂ i.castSucc : ℝ)) - q = X - δ := by
-      rw [hX, hδ, sk_overlap_succ_eq_cavity]; ring
-    have e2 : (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ r₁ i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ r₂ i.castSucc : ℝ)) - q = Y - δ' := by
-      rw [hY, hδ', sk_overlap_succ_eq_cavity]; ring
-    rw [e1, e2]
-    have h1 := mul_sq_le_half_pow_four (X - δ) (Y - δ')
-    have h2 := sub_pow_two_mul_le (k := 2) X δ
-    have h3 := sub_pow_two_mul_le (k := 2) Y δ'
-    norm_num at h2 h3
-    have h4 := hdelta σ p₁ p₂
-    have h5 := hdelta σ r₁ r₂
-    have e8 : 8 / ((N : ℝ) + 1) ^ 4 = 8 * (1 / ((N : ℝ) + 1) ^ 4) := by ring
-    linarith only [h1, h2, h3, h4, h5, e8]
-  have h1 := hmono _ _ hpt
-  rw [hadd, hadd, hsmul, hsmul, hconst, hmarg hp, hmarg hr] at h1
-  linarith only [h1]
+/-- **The moments of `(R⁻_{ab} - q)(ε_xε_y - q)`:** they are at most
+`2^p 2^{p-1} (ν(|R_{12} - q|^p) + M^{-p})`. -/
+theorem sk_avg_abs_cavity_overlap_mul_pow_le (hν : skReplicaAverage% N β h ν n)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) (hq : q ∈ Set.Icc (0 : ℝ) 1) {x y a b : Fin n}
+    (hab : a ≠ b) (p : ℕ) :
+    ν (fun σ => |((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+          fun i : Fin N => (σ b i.castSucc : ℝ)) - q) *
+        (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)| ^ p) ≤
+      2 ^ p * (2 ^ (p - 1) * (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ p) +
+          (N + 1 : ℝ)⁻¹ ^ p)) := by
+  obtain ⟨-, hsmul, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
+  refine (hmono _ (fun σ => 2 ^ p * |(N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+    fun i : Fin N => (σ b i.castSucc : ℝ)) - q| ^ p) fun σ => ?_).trans ?_
+  · rw [abs_mul, mul_pow, mul_comm]
+    gcongr
+    exact Int.abs_units_cast_mul_sub_le_two _ _ hq
+  · rw [hsmul]
+    gcongr
+    exact sk_avg_abs_cavity_overlap_sub_pow_le hν hν₂ hab p
+
+/-- **The moments of a product of two overlaps without the last spin:**
+`ν(|(R⁻_{ab} - q)(R⁻_{cd} - q)|^{p/2}) ≤ 2^{p-1} (ν(|R_{12} - q|^p) + M^{-p})`. -/
+theorem sk_avg_abs_cavity_overlap_mul_rpow_le (hν : skReplicaAverage% N β h ν n)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) {a b c d : Fin n} (hab : a ≠ b) (hcd : c ≠ d) (p : ℕ) :
+    ν (fun σ => |((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+          fun i : Fin N => (σ b i.castSucc : ℝ)) - q) *
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ c i.castSucc : ℝ)) ⬝ᵥ
+          fun i : Fin N => (σ d i.castSucc : ℝ)) - q)| ^ (p / 2 : ℝ)) ≤
+      2 ^ (p - 1) * (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ p) + (N + 1 : ℝ)⁻¹ ^ p) := by
+  obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
+  have h1 := hmono _ _ fun σ => (congrArg (· ^ (p / 2 : ℝ)) (abs_mul _ _)).trans_le
+    ((Real.mul_rpow_half_le (abs_nonneg ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
+      fun i : Fin N => (σ b i.castSucc : ℝ)) - q)) (abs_nonneg ((N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin N => (σ c i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (σ d i.castSucc : ℝ)) - q))
+          p).trans_eq (by rw [Real.rpow_natCast, Real.rpow_natCast, add_div, div_eq_inv_mul,
+            div_eq_inv_mul]))
+  rw [hadd, hsmul, hsmul] at h1
+  linarith [sk_avg_abs_cavity_overlap_sub_pow_le (q := q) hν hν₂ hab p,
+    sk_avg_abs_cavity_overlap_sub_pow_le (q := q) hν hν₂ hcd p]
 
 end Bounds
 
 section RowSums
-
-/-- The three-family signed sum of a class-valued kernel, in the filter form. -/
-theorem sk_row_sum_eq_filter_sum (n : ℕ) (b : ℕ → ℝ) (x y a c : Fin n) (U V W : ℝ) :
-    ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
-      (b (skCavityReplicaPairCoincidences x y j) *
-        (if (some (some a) = (skCavityReplicaPairMap j).1 ∧
-              some (some c) = (skCavityReplicaPairMap j).2) ∨
-            (some (some a) = (skCavityReplicaPairMap j).2 ∧
-              some (some c) = (skCavityReplicaPairMap j).1) then U
-          else if some (some a) = (skCavityReplicaPairMap j).1 ∨
-              some (some a) = (skCavityReplicaPairMap j).2 ∨
-              some (some c) = (skCavityReplicaPairMap j).1 ∨
-              some (some c) = (skCavityReplicaPairMap j).2 then V else W)) =
-    ∑ p : Fin n × Fin n with p.1 < p.2,
-      (b (skCavityCoincidences (some (some x)) (some (some y)) (some (some p.1)) (some (some p.2)))
-        *
-        (if (some (some a) = some (some p.1) ∧ some (some c) = some (some p.2)) ∨
-            (some (some a) = some (some p.2) ∧ some (some c) = some (some p.1)) then U
-          else if some (some a) = some (some p.1) ∨ some (some a) = some (some p.2) ∨
-              some (some c) = some (some p.1) ∨ some (some c) = some (some p.2) then V else W))
-    - n * ∑ r : Fin n, (b (skCavityCoincidences (some (some x)) (some (some y)) (some (some r))
-      (some none)) *
-        (if (some (some a) = some (some r) ∧ some (some c) = some none) ∨
-            (some (some a) = some none ∧ some (some c) = some (some r)) then U
-          else if some (some a) = some (some r) ∨ some (some a) = some none ∨
-              some (some c) = some (some r) ∨ some (some c) = some none then V else W))
-    + n * (n + 1) / 2 * (b (skCavityCoincidences (some (some x)) (some (some y)) (some none) none) *
-        (if (some (some a) = some none ∧ some (some c) = none) ∨
-            (some (some a) = none ∧ some (some c) = some none) then U
-          else if some (some a) = some none ∨ some (some a) = none ∨
-              some (some c) = some none ∨ some (some c) = none then V else W)) := by
-  have := sk_cavity_signed_pair_sum (n := n) (fun α β : Option (Option (Fin n)) =>
-    b (skCavityCoincidences (some (some x)) (some (some y)) α β) *
-      (if (some (some a) = α ∧ some (some c) = β) ∨ (some (some a) = β ∧ some (some c) = α) then U
-        else if some (some a) = α ∨ some (some a) = β ∨ some (some c) = α ∨ some (some c) = β
-          then V else W)) id
-  rw [MeasureTheory.replicaPairCombination_fin] at this
-  simp only [id] at this
-  simp only [skCavityReplicaPairCoincidences_def]
-  exact this.symm
-
-/-- First row of the AT matrix: the signed three-family sum for the pair `(1,2)` against `(1,2)`. -/
-theorem sk_row_sum_zero (b : ℕ → ℝ) (U V W : ℝ) :
-    ∑ p : Fin 4 × Fin 4 with p.1 < p.2,
-      (b (skCavityCoincidences (some (some (0:Fin 4))) (some (some 1)) (some (some p.1)) (some
-        (some p.2))) *
-        (if (some (some (0:Fin 4)) = some (some p.1) ∧ some (some (1:Fin 4)) = some (some p.2)) ∨
-            (some (some (0:Fin 4)) = some (some p.2) ∧ some (some (1:Fin 4)) = some (some p.1))
-              then U
-          else if some (some (0:Fin 4)) = some (some p.1) ∨ some (some (0:Fin 4)) = some (some p.2)
-            ∨
-              some (some (1:Fin 4)) = some (some p.1) ∨ some (some (1:Fin 4)) = some (some p.2)
-                then V else W))
-    - (4:ℕ) * ∑ r : Fin 4, (b (skCavityCoincidences (some (some (0:Fin 4))) (some (some 1)) (some
-      (some r)) (some none)) *
-        (if (some (some (0:Fin 4)) = some (some r) ∧ some (some (1:Fin 4)) = some none) ∨
-            (some (some (0:Fin 4)) = some none ∧ some (some (1:Fin 4)) = some (some r)) then U
-          else if some (some (0:Fin 4)) = some (some r) ∨ some (some (0:Fin 4)) = some none ∨
-              some (some (1:Fin 4)) = some (some r) ∨ some (some (1:Fin 4)) = some none then V else
-                W))
-    + (4:ℕ) * ((4:ℕ) + 1) / 2 * (b (skCavityCoincidences (some (some (0:Fin 4))) (some (some 1))
-      (some none) none) *
-        (if (some (some (0:Fin 4)) = some none ∧ some (some (1:Fin 4)) = none) ∨
-            (some (some (0:Fin 4)) = none ∧ some (some (1:Fin 4)) = some none) then U
-          else if some (some (0:Fin 4)) = some none ∨ some (some (0:Fin 4)) = none ∨
-              some (some (1:Fin 4)) = some none ∨ some (some (1:Fin 4)) = none then V else W))
-   = b 2 * U - 4 * b 1 * V + 3 * b 0 * W := by
-  simp [Fin.sum_univ_four, Finset.sum_filter, Fintype.sum_prod_type, skCavityCoincidences]
-  ring
-
-/-- Second row of the AT matrix: pair `(1,2)` against `(1,3)`. -/
-theorem sk_row_sum_one (b : ℕ → ℝ) (U V W : ℝ) :
-    ∑ p : Fin 4 × Fin 4 with p.1 < p.2,
-      (b (skCavityCoincidences (some (some (0:Fin 4))) (some (some 1)) (some (some p.1)) (some
-        (some p.2))) *
-        (if (some (some (0:Fin 4)) = some (some p.1) ∧ some (some (2:Fin 4)) = some (some p.2)) ∨
-            (some (some (0:Fin 4)) = some (some p.2) ∧ some (some (2:Fin 4)) = some (some p.1))
-              then U
-          else if some (some (0:Fin 4)) = some (some p.1) ∨ some (some (0:Fin 4)) = some (some p.2)
-            ∨
-              some (some (2:Fin 4)) = some (some p.1) ∨ some (some (2:Fin 4)) = some (some p.2)
-                then V else W))
-    - (4:ℕ) * ∑ r : Fin 4, (b (skCavityCoincidences (some (some (0:Fin 4))) (some (some 1)) (some
-      (some r)) (some none)) *
-        (if (some (some (0:Fin 4)) = some (some r) ∧ some (some (2:Fin 4)) = some none) ∨
-            (some (some (0:Fin 4)) = some none ∧ some (some (2:Fin 4)) = some (some r)) then U
-          else if some (some (0:Fin 4)) = some (some r) ∨ some (some (0:Fin 4)) = some none ∨
-              some (some (2:Fin 4)) = some (some r) ∨ some (some (2:Fin 4)) = some none then V else
-                W))
-    + (4:ℕ) * ((4:ℕ) + 1) / 2 * (b (skCavityCoincidences (some (some (0:Fin 4))) (some (some 1))
-      (some none) none) *
-        (if (some (some (0:Fin 4)) = some none ∧ some (some (2:Fin 4)) = none) ∨
-            (some (some (0:Fin 4)) = none ∧ some (some (2:Fin 4)) = some none) then U
-          else if some (some (0:Fin 4)) = some none ∨ some (some (0:Fin 4)) = none ∨
-              some (some (2:Fin 4)) = some none ∨ some (some (2:Fin 4)) = none then V else W))
-   = b 1 * U + (b 2 - 2 * b 1 - 3 * b 0) * V + (6 * b 0 - 3 * b 1) * W := by
-  simp [Fin.sum_univ_four, Finset.sum_filter, Fintype.sum_prod_type, skCavityCoincidences]
-  ring
-
-/-- Third row of the AT matrix: pair `(1,2)` against `(3,4)`. -/
-theorem sk_row_sum_two (b : ℕ → ℝ) (U V W : ℝ) :
-    ∑ p : Fin 4 × Fin 4 with p.1 < p.2,
-      (b (skCavityCoincidences (some (some (0:Fin 4))) (some (some 1)) (some (some p.1)) (some
-        (some p.2))) *
-        (if (some (some (2:Fin 4)) = some (some p.1) ∧ some (some (3:Fin 4)) = some (some p.2)) ∨
-            (some (some (2:Fin 4)) = some (some p.2) ∧ some (some (3:Fin 4)) = some (some p.1))
-              then U
-          else if some (some (2:Fin 4)) = some (some p.1) ∨ some (some (2:Fin 4)) = some (some p.2)
-            ∨
-              some (some (3:Fin 4)) = some (some p.1) ∨ some (some (3:Fin 4)) = some (some p.2)
-                then V else W))
-    - (4:ℕ) * ∑ r : Fin 4, (b (skCavityCoincidences (some (some (0:Fin 4))) (some (some 1)) (some
-      (some r)) (some none)) *
-        (if (some (some (2:Fin 4)) = some (some r) ∧ some (some (3:Fin 4)) = some none) ∨
-            (some (some (2:Fin 4)) = some none ∧ some (some (3:Fin 4)) = some (some r)) then U
-          else if some (some (2:Fin 4)) = some (some r) ∨ some (some (2:Fin 4)) = some none ∨
-              some (some (3:Fin 4)) = some (some r) ∨ some (some (3:Fin 4)) = some none then V else
-                W))
-    + (4:ℕ) * ((4:ℕ) + 1) / 2 * (b (skCavityCoincidences (some (some (0:Fin 4))) (some (some 1))
-      (some none) none) *
-        (if (some (some (2:Fin 4)) = some none ∧ some (some (3:Fin 4)) = none) ∨
-            (some (some (2:Fin 4)) = none ∧ some (some (3:Fin 4)) = some none) then U
-          else if some (some (2:Fin 4)) = some none ∨ some (some (2:Fin 4)) = none ∨
-              some (some (3:Fin 4)) = some none ∨ some (some (3:Fin 4)) = none then V else W))
-   = b 0 * U + (4 * b 1 - 8 * b 0) * V + (b 2 - 8 * b 1 + 10 * b 0) * W := by
-  simp [Fin.sum_univ_four, Finset.sum_filter, Fintype.sum_prod_type, skCavityCoincidences]
-  ring
 
 /-- The first row of the AT matrix as a sum over the replica families `j`. -/
 theorem sk_row_sum_zero_j (b : ℕ → ℝ) (U V W : ℝ) :
@@ -895,8 +673,17 @@ theorem sk_row_sum_zero_j (b : ℕ → ℝ) (U V W : ℝ) :
             = (skCavityReplicaPairMap j).2 ∨ some (some (1 : Fin 4)) = (skCavityReplicaPairMap j).1
             ∨ some (some (1 : Fin 4)) = (skCavityReplicaPairMap j).2 then V else W)) =
       b 2 * U - 4 * b 1 * V + 3 * b 0 * W := by
-  rw [sk_row_sum_eq_filter_sum 4 b 0 1 0 1 U V W]
-  exact sk_row_sum_zero b U V W
+  let G : Option (Option (Fin 4)) → Option (Option (Fin 4)) → ℝ := fun α β =>
+    if (some (some 0) = α ∧ some (some 1) = β) ∨ (some (some 0) = β ∧ some (some 1) = α)
+    then U else if some (some 0) = α ∨ some (some 0) = β ∨ some (some 1) = α ∨
+      some (some 1) = β then V else W
+  have hG (r s : Fin 4) :
+      G (some (some r)) (some (some s)) = G (some (some s)) (some (some r)) := by
+    fin_cases r <;> fin_cases s <;> simp [G]
+  refine (sk_cavity_coincidence_sum b (by decide) G hG).trans ?_
+  rw [sk_cavity_replica_pair_sum_eq G hG]
+  simp [G, Fin.sum_univ_four]
+  ring
 
 /-- The second row of the AT matrix as a sum over the replica families `j`. -/
 theorem sk_row_sum_one_j (b : ℕ → ℝ) (U V W : ℝ) :
@@ -909,8 +696,17 @@ theorem sk_row_sum_one_j (b : ℕ → ℝ) (U V W : ℝ) :
             = (skCavityReplicaPairMap j).2 ∨ some (some (2 : Fin 4)) = (skCavityReplicaPairMap j).1
             ∨ some (some (2 : Fin 4)) = (skCavityReplicaPairMap j).2 then V else W)) =
       b 1 * U + (b 2 - 2 * b 1 - 3 * b 0) * V + (6 * b 0 - 3 * b 1) * W := by
-  rw [sk_row_sum_eq_filter_sum 4 b 0 1 0 2 U V W]
-  exact sk_row_sum_one b U V W
+  let G : Option (Option (Fin 4)) → Option (Option (Fin 4)) → ℝ := fun α β =>
+    if (some (some 0) = α ∧ some (some 2) = β) ∨ (some (some 0) = β ∧ some (some 2) = α)
+    then U else if some (some 0) = α ∨ some (some 0) = β ∨ some (some 2) = α ∨
+      some (some 2) = β then V else W
+  have hG (r s : Fin 4) :
+      G (some (some r)) (some (some s)) = G (some (some s)) (some (some r)) := by
+    fin_cases r <;> fin_cases s <;> simp [G]
+  refine (sk_cavity_coincidence_sum b (by decide) G hG).trans ?_
+  rw [sk_cavity_replica_pair_sum_eq G hG]
+  simp [G, Fin.sum_univ_four]
+  ring
 
 /-- The third row of the AT matrix as a sum over the replica families `j`. -/
 theorem sk_row_sum_two_j (b : ℕ → ℝ) (U V W : ℝ) :
@@ -923,24 +719,19 @@ theorem sk_row_sum_two_j (b : ℕ → ℝ) (U V W : ℝ) :
             = (skCavityReplicaPairMap j).2 ∨ some (some (3 : Fin 4)) = (skCavityReplicaPairMap j).1
             ∨ some (some (3 : Fin 4)) = (skCavityReplicaPairMap j).2 then V else W)) =
       b 0 * U + (4 * b 1 - 8 * b 0) * V + (b 2 - 8 * b 1 + 10 * b 0) * W := by
-  rw [sk_row_sum_eq_filter_sum 4 b 0 1 2 3 U V W]
-  exact sk_row_sum_two b U V W
+  let G : Option (Option (Fin 4)) → Option (Option (Fin 4)) → ℝ := fun α β =>
+    if (some (some 2) = α ∧ some (some 3) = β) ∨ (some (some 2) = β ∧ some (some 3) = α)
+    then U else if some (some 2) = α ∨ some (some 2) = β ∨ some (some 3) = α ∨
+      some (some 3) = β then V else W
+  have hG (r s : Fin 4) :
+      G (some (some r)) (some (some s)) = G (some (some s)) (some (some r)) := by
+    fin_cases r <;> fin_cases s <;> simp [G]
+  refine (sk_cavity_coincidence_sum b (by decide) G hG).trans ?_
+  rw [sk_cavity_replica_pair_sum_eq G hG]
+  simp [G, Fin.sum_univ_four]
+  ring
 
 end RowSums
-
-/-- The vector equation `v = S + A v + R` holds for the remainder defined by the three scalar
-equations. -/
-theorem sk_at_vec_eq (U V W q qhat M b2 b1 b0 : ℝ) :
-    ![U, V, W] = skAtSource q qhat M + atMatrix b2 b1 b0 *ᵥ ![U, V, W] +
-      ![U - (1 - q ^ 2) / M - atRowZero b2 b1 b0 U V W,
-        V - (q - q ^ 2) / M - atRowOne b2 b1 b0 U V W,
-        W - (qhat - q ^ 2) / M - atRowTwo b2 b1 b0 U V W] := by
-  rw [sk_at_covariance_equations_iff]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-    Matrix.tail_cons]
-  exact ⟨by ring, by ring, by ring⟩
-
-section RowBound
 
 /-- The weights of the replica pairs of the cavity formula for four replicas have total absolute
 value `32`. -/
@@ -950,107 +741,6 @@ theorem sum_abs_skCavityReplicaPairWeight_four :
     rw [TauCeti.card_finStrictUpper]; decide
   simp [Fintype.sum_sum_type, skCavityReplicaPairWeight, hc]
   norm_num
-
-/-- **One row with explicit error bounds in terms of the overlap moments.**  Let
-`𝔼⟨(R_{1,2} - q)²⟩ ≤ K₁/M` and `𝔼⟨(R_{1,2} - q)⁴⟩ ≤ K₂/M²`.  For `x = 0`, `y = 1` and any
-`a ≠ c` among `4` replicas, `ν((R₀₁ - q)(R_{ac} - q))` differs from `M⁻¹ b(c) +
-∑_j w_j b(c_j) ν₆((R_{ac} - q)(R_j - q))` by at most `E`. -/
-theorem sk_cov_row_bound (N : ℕ) (β q h : ℝ)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (qhat : ℝ)
-    (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
-    (hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1) (K₁ K₂ : ℝ) (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂)
-    (e : Option (Option (Fin 4)) ≃ Fin (4 + 2))
-    (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% N β h ν₂ 2)
-    (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₄ : skReplicaAverage% N β h ν₄ 4)
-    (ν₆ : ((Fin (4 + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₆ : skReplicaAverage% N β h ν₆ (4 + 2))
-    (hD2 : ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) ≤ K₁ / ((N : ℝ) + 1))
-    (hD4 : ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 4) ≤ K₂ / ((N : ℝ) + 1) ^ 2)
-    {a c : Fin 4} (hac : a ≠ c) (E : ℝ)
-    (hE : E = 2304 * β ^ 4 * Real.exp (256 * β ^ 2) *
-        (Real.sqrt ((8 * K₁ + 8) / ((N : ℝ) + 1)) * Real.sqrt (K₂ / ((N : ℝ) + 1) ^ 2)) +
-      32 * β ^ 2 * (72 * β ^ 2 * Real.exp (256 * β ^ 2) *
-          (Real.sqrt ((8 * K₂ + 8) / ((N : ℝ) + 1) ^ 2) * Real.sqrt (K₁ / ((N : ℝ) + 1))) +
-        (2 * ((K₁ + 1) / (2 * Real.sqrt ((N : ℝ) + 1))) / ((N : ℝ) + 1) +
-          1 / ((N : ℝ) + 1) ^ 2)) +
-      (N + 1 : ℝ)⁻¹ * (64 * β ^ 2 * Real.exp (144 * β ^ 2) *
-        ((K₁ + 1) / (2 * Real.sqrt ((N : ℝ) + 1))))) :
-    |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ a i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ c i : ℝ)) - q)) -
-      (N + 1 : ℝ)⁻¹ * skCavityBUnscaled q qhat (skCavityCoincidences (0 : Fin 4) 1 a c) -
-      ∑ j : SKCavityReplicaPair 4, skCavityReplicaPairWeight 4 j *
-        (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences (0 : Fin 4) 1 j) *
-          ν₆ (fun τ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (τ (e (some (some a))) i : ℝ)) ⬝ᵥ
-              fun i : Fin (N + 1) => (τ (e (some (some c))) i : ℝ)) - q) *
-            ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (τ (e (skCavityReplicaPairMap j).1) i : ℝ)) ⬝ᵥ
-              fun i : Fin (N + 1) => (τ (e (skCavityReplicaPairMap j).2) i : ℝ)) - q)))| ≤ E := by
-  have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  have hM0 : (0 : ℝ) < N + 1 := by positivity
-  have hM1 : (1 : ℝ) ≤ N + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
-  have hD2' : (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤ K₁ / ((N : ℝ) + 1) := by
-    rw [← hν₂]; exact hD2
-  have hDabs := sk_abs_dev_le N β h q K₁ hD2'
-  rw [← hν₂] at hDabs
-  have hVf := sk_row_Vf_bound N β h q 4 ν₄ hν₄ ν₂ hν₂ hq (x := 0) (y := 1) hac
-  have hso : ∀ r r' : Fin 4, r ≠ r' → e (some (some r)) ≠ e (some (some r')) :=
-    fun r r' hr he' => hr (Option.some.inj (Option.some.inj (e.injective he')))
-  have hGb : ∀ j : SKCavityReplicaPair 4, ν₆ (fun σ =>
-      (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ (e (some (some a))) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (e (some (some c))) i.castSucc : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ (e (skCavityReplicaPairMap j).1) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (e (skCavityReplicaPairMap j).2) i.castSucc : ℝ)) - q)) ^ 2) ≤
-      (8 * K₂ + 8) / ((N : ℝ) + 1) ^ 2 := fun j => by
-    have := sk_row_Gb_bound N β h q (4 + 2) ν₆ hν₆ ν₂ hν₂ (hso a c hac)
-      (fun he' => skCavityReplicaPair_ne j (e.injective he'))
-    refine this.trans ?_
-    have h8 : 8 / ((N : ℝ) + 1) ^ 4 ≤ 8 / ((N : ℝ) + 1) ^ 2 :=
-      div_le_div_of_nonneg_left (by norm_num) (by positivity)
-        (pow_le_pow_right₀ hM1 (by norm_num))
-    have e8 : (8 * K₂ + 8) / ((N : ℝ) + 1) ^ 2 = 8 * (K₂ / ((N : ℝ) + 1) ^ 2) +
-        8 / ((N : ℝ) + 1) ^ 2 := by ring
-    rw [e8]
-    nlinarith only [hD4, h8]
-  have hVf' : ν₄ (fun σ => (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ c i.castSucc : ℝ)) - q) *
-        (((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ) - q)) ^ 2) ≤
-      (8 * K₁ + 8) / ((N : ℝ) + 1) := by
-    refine hVf.trans ?_
-    have h8 : 8 / ((N : ℝ) + 1) ^ 2 ≤ 8 / ((N : ℝ) + 1) :=
-      div_le_div_of_nonneg_left (by norm_num) hM0 (by nlinarith only [hM1])
-    have e8 : (8 * K₁ + 8) / ((N : ℝ) + 1) = 8 * (K₁ / ((N : ℝ) + 1)) + 8 / ((N : ℝ) + 1) := by
-      ring
-    rw [e8]
-    nlinarith only [hD2, h8]
-  have key := sk_row_equation N 4 β q h hfix qhat hqhat hqhat01 (x := 0) (y := 1) (a := a)
-    (b := c) (by decide) hac e ν₄ hν₄ ν₆ hν₆ ν₂ hν₂ .two_two .two_two
-    (Vf := (8 * K₁ + 8) / ((N : ℝ) + 1)) (Gb := (8 * K₂ + 8) / ((N : ℝ) + 1) ^ 2)
-    (by simpa only [Real.rpow_two, sq_abs] using hVf')
-    (fun j => by simpa only [Real.rpow_two, sq_abs] using hGb j) rfl
-  have e4 (x : ℝ) : |x| ^ (2 * (2 : ℝ)) = x ^ 4 := by
-    rw [show (2 * (2 : ℝ)) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, Even.pow_abs ⟨2, rfl⟩]
-  simp only [Real.rpow_two, sq_abs, e4, ← Real.sqrt_eq_rpow, sum_abs_skCavityReplicaPairWeight_four,
-    Nat.cast_ofNat] at key
-  refine key.trans ?_
-  rw [hE]
-  have h1 := Real.sqrt_le_sqrt hD2
-  have h2 := Real.sqrt_le_sqrt hD4
-  norm_num
-  rw [add_assoc, add_comm, ← mul_assoc 32]
-  gcongr
 
 /-- **The system for the averages of a weighted overlap, from a bound on each row.** Let
 `φ : ℝ → ℝ`, and let `U = ν(φ(R₀₁) (R₀₁ - q))`, `V = ν(φ(R₀₁) (R₀₂ - q))` and
@@ -1117,81 +807,6 @@ theorem abs_sk_weighted_system_sub_le (N : ℕ) (β q h qhat : ℝ) (φ : ℝ �
     by simpa [skCavityCoincidences, atRowOne] using r1,
     by simpa [skCavityCoincidences, atRowTwo] using r2⟩
 
-/-- **The covariance system (Talagrand Eqs. (1.231)-(1.233)) with explicit errors.**  Let
-`U = 𝔼⟨(R₁₂ - q)²⟩`, `V = 𝔼⟨(R₁₂ - q)(R₁₃ - q)⟩`, `W = 𝔼⟨(R₁₂ - q)(R₃₄ - q)⟩` for the
-`(N+1)`-spin system. If `𝔼⟨(R₁₂ - q)²⟩ ≤ K₁/M` and `𝔼⟨(R₁₂ - q)⁴⟩ ≤ K₂/M²`, there is a
-remainder `R` with `|R_i| ≤ E` such that `(U, V, W) = S + A (U, V, W) + R`, where `S` is the source
-`skAtSource` and `A` the AT matrix `atMatrix`. -/
-theorem sk_cov_system (N : ℕ) (β q h : ℝ)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (qhat : ℝ)
-    (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
-    (hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1) (K₁ K₂ : ℝ) (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂)
-    (e : Option (Option (Fin 4)) ≃ Fin (4 + 2))
-    (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% N β h ν₂ 2)
-    (ν₃ : ((Fin 3 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₃ : skReplicaAverage% N β h ν₃ 3)
-    (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₄ : skReplicaAverage% N β h ν₄ 4)
-    (ν₆ : ((Fin (4 + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₆ : skReplicaAverage% N β h ν₆ (4 + 2))
-    (hD2 : ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) ≤ K₁ / ((N : ℝ) + 1))
-    (hD4 : ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 4) ≤ K₂ / ((N : ℝ) + 1) ^ 2)
-    (E : ℝ)
-    (hE : E = 2304 * β ^ 4 * Real.exp (256 * β ^ 2) *
-        (Real.sqrt ((8 * K₁ + 8) / ((N : ℝ) + 1)) * Real.sqrt (K₂ / ((N : ℝ) + 1) ^ 2)) +
-      32 * β ^ 2 * (72 * β ^ 2 * Real.exp (256 * β ^ 2) *
-          (Real.sqrt ((8 * K₂ + 8) / ((N : ℝ) + 1) ^ 2) * Real.sqrt (K₁ / ((N : ℝ) + 1))) +
-        (2 * ((K₁ + 1) / (2 * Real.sqrt ((N : ℝ) + 1))) / ((N : ℝ) + 1) +
-          1 / ((N : ℝ) + 1) ^ 2)) +
-      (N + 1 : ℝ)⁻¹ * (64 * β ^ 2 * Real.exp (144 * β ^ 2) *
-        ((K₁ + 1) / (2 * Real.sqrt ((N : ℝ) + 1))))) :
-    ∃ R : Fin 3 → ℝ,
-      (![ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0
-            i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)),
-         ν₃ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0
-            i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 2 i : ℝ)) - q)),
-         ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2
-            i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q))] =
-        skAtSource q qhat ((N : ℝ) + 1) +
-          atMatrix (skCavityBCoef β q qhat 2) (skCavityBCoef β q qhat 1)
-            (skCavityBCoef β q qhat 0) *ᵥ
-          ![ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0
-            i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)),
-            ν₃ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0
-            i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 2 i : ℝ)) - q)),
-            ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2
-            i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q))] + R) ∧
-      ∀ i, |R i| ≤ E := by
-  obtain ⟨h0, h1, h2⟩ := abs_sk_weighted_system_sub_le N β q h qhat (fun t => t - q)
-    (fun c => (N + 1 : ℝ)⁻¹ * skCavityBUnscaled q qhat c) e ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ ν₆ hν₆ rfl rfl rfl
-    fun {a c} hac => sk_cov_row_bound N β q h hfix qhat hqhat hqhat01 K₁ K₂ hK₁ hK₂ e ν₂ hν₂ ν₄ hν₄
-      ν₆ hν₆ hD2 hD4 hac E hE
-  refine ⟨_, sk_at_vec_eq _ _ _ q qhat _ _ _ _, fun i => ?_⟩
-  fin_cases i
-  · simpa [skCavityBUnscaled, inv_mul_eq_div] using h0
-  · simpa [skCavityBUnscaled, inv_mul_eq_div] using h1
-  · simpa [skCavityBUnscaled, inv_mul_eq_div] using h2
-
-end RowBound
-
-section Solve
-
 /-- Algebra of the difference of two resolvent-type fractions. -/
 theorem frac_sub_half (c₂ d D₁ D₂ M n : ℝ) (hM : M ≠ 0) (hD₁ : D₁ ≠ 0) (hD₂ : D₂ ≠ 0)
     (hnum : c₂ * D₂ - d * D₁ = n) :
@@ -1199,45 +814,10 @@ theorem frac_sub_half (c₂ d D₁ D₂ M n : ℝ) (hM : M ≠ 0) (hD₁ : D₁ 
   rw [← hnum]
   field_simp
 
-
-/-- The error bookkeeping of the covariance system: with `a = ρ₁/D₁`, `b' = (ρ₁/D₁ - ρ₂/D₂)/2`
-and `w = (b₀ a + g b' + R₂)/D₂`, `D_i ≥ 3/4`, `|R_i| ≤ E`, `|b₀| ≤ 1/4`, `|g| ≤ 3/2`, one has
-`|a| ≤ 16E/3`, `|b'| ≤ 8E` and `|w| ≤ 20E`. -/
-theorem at_error_bound {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E : ℝ} (hD₁ : 3 / 4 ≤ D₁) (hD₂ : 3 / 4 ≤ D₂)
-    (hR₀ : |R₀| ≤ E) (hR₁ : |R₁| ≤ E) (hR₂ : |R₂| ≤ E) (hb₀ : |b₀| ≤ 1 / 4) (hg : |g| ≤ 3 / 2)
-    (ha : a = (R₀ - 2 * R₁ + R₂) / D₁)
-    (hb : b' = ((R₀ - 2 * R₁ + R₂) / D₁ - (R₀ - 4 * R₁ + 3 * R₂) / D₂) / 2)
-    (hw : w = (b₀ * a + g * b' + R₂) / D₂) :
-    |a| ≤ 16 / 3 * E ∧ |b'| ≤ 8 * E ∧ |w| ≤ 20 * E := by
-  have hE : 0 ≤ E := (abs_nonneg _).trans hR₀
-  have hρ1 := abs_div_le_mul_of_inv_le (A := 4 / 3) (by norm_num) ((inv_div _ _).trans_le hD₁)
-    (Matrix.abs_atEigenvectorOne_dot_le hR₀ hR₁ hR₂)
-  have hρ2 := abs_div_le_mul_of_inv_le (A := 4 / 3) (by norm_num) ((inv_div _ _).trans_le hD₂)
-    (Matrix.abs_atEigenvectorTwo_dot_le hR₀ hR₁ hR₂)
-  have hα' : |a| ≤ 16 / 3 * E := by
-    rw [ha]; exact hρ1.trans (by linarith)
-  have hB' : |b'| ≤ 8 * E := by
-    rw [hb]
-    have a1 := abs_le.1 hρ1
-    have a2 := abs_le.1 hρ2
-    rw [abs_le]; constructor <;> linarith
-  have hnumW : |b₀ * a + g * b' + R₂| ≤ 43 / 3 * E := by
-    have t1 : |b₀ * a| ≤ 1 / 4 * (16 / 3 * E) :=
-      abs_mul_le_mul_of_abs_le hb₀ hα'
-    have t2 : |g * b'| ≤ 3 / 2 * (8 * E) :=
-      abs_mul_le_mul_of_abs_le hg hB'
-    have a1 := abs_le.1 t1; have a2 := abs_le.1 t2; have a3 := abs_le.1 hR₂
-    rw [abs_le]; constructor <;> linarith
-  refine ⟨hα', hB', ?_⟩
-  rw [hw]
-  exact (abs_div_le_mul_of_inv_le (A := 4 / 3) (by norm_num) ((inv_div _ _).trans_le hD₂)
-    hnumW).trans (by linarith)
-
-
-/-- **Exact reconstruction of the covariance system (shared by the high-temperature and the
-beyond-AT solvers).**  If `U, V, W` solve the three covariance equations with errors `R₀, R₁, R₂`
-and `D₁ = 1 - β² c₂`, `D₂ = 1 - β² d` are nonzero, then with `A2 = c₂/(M D₁)`,
-`B2 = (q - q̂)/(M D₁ D₂)` and `C2` as in `sk_at_scalar_solution`, the deviations of
+/-- **Exact reconstruction of the covariance system.**  If `U, V, W` solve the three covariance
+equations with errors `R₀, R₁, R₂` and `D₁ = 1 - β² c₂`, `D₂ = 1 - β² d` are nonzero, then
+with `A2 = c₂/(M D₁)`, `B2 = (q - q̂)/(M D₁ D₂)` and
+`C2 = ((q̂ - q²)/M + β²(q̂ - q²) A2 + 2β²(2q + q² - 3q̂) B2)/D₂`, the deviations of
 `U - 2V + W`, `V - W` and `W` from `A2`, `B2`, `C2` are given exactly by the displayed fractions of
 the errors.  No size assumption on `D₁`, `D₂` and no bound on the errors enter. -/
 theorem sk_at_exact_errors {β q qhat M U V W R₀ R₁ R₂ c₂ d D₁ D₂ A2 B2 C2 : ℝ} (hM : M ≠ 0)
@@ -1293,77 +873,5 @@ theorem sk_at_exact_errors {β q qhat M U V W R₀ R₁ R₂ c₂ d D₁ D₂ A2
       2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * ((V - W) - B2) + R₂) hD₂0
     (by linear_combination e3)
   rwa [← hC2] at this
-
-/-- **Solving the covariance system (the algebra of Theorem 1.8.12).**  Let
-`U = (1 - q²)/M + b(2) U - 4 b(1) V + 3 b(0) W + R₀`, ... be the three covariance equations with
-`b(c) = β² (𝔼 tanh^{4-2c} - q²)`, `|R_i| ≤ E`, `4 β² < 1`, `0 ≤ q̂ ≤ q ≤ 1`.
-Put `c₂ = 1 - 2q + q̂`,
-`d = 1 - 4q + 3q̂`, `D₁ = 1 - β² c₂`, `D₂ = 1 - β² d`, and
-`A² = c₂/(M D₁)`, `B² = (q - q̂)/(M D₁ D₂)`,
-`C² = ((q̂ - q²)/M + β²(q̂ - q²) A² + 2β²(2q + q² - 3q̂) B²)/D₂`.  Then
-`|U - (A² + 2B² + C²)|`, `|V - (B² + C²)|`, `|W - C²|` are all at most `44 E`. -/
-theorem sk_at_scalar_solution (β q qhat M U V W R₀ R₁ R₂ E : ℝ) (hM : 0 < M)
-    (hβ : 4 * β ^ 2 < 1) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q)
-    (hR₀ : |R₀| ≤ E) (hR₁ : |R₁| ≤ E) (hR₂ : |R₂| ≤ E)
-    (h₀ : U = (1 - q ^ 2) / M + (β ^ 2 * (1 - q ^ 2) * U - 4 * (β ^ 2 * (q - q ^ 2)) * V +
-      3 * (β ^ 2 * (qhat - q ^ 2)) * W) + R₀)
-    (h₁ : V = (q - q ^ 2) / M + (β ^ 2 * (q - q ^ 2) * U +
-      (β ^ 2 * (1 - q ^ 2) - 2 * (β ^ 2 * (q - q ^ 2)) - 3 * (β ^ 2 * (qhat - q ^ 2))) * V +
-      (6 * (β ^ 2 * (qhat - q ^ 2)) - 3 * (β ^ 2 * (q - q ^ 2))) * W) + R₁)
-    (h₂ : W = (qhat - q ^ 2) / M + (β ^ 2 * (qhat - q ^ 2) * U +
-      (4 * (β ^ 2 * (q - q ^ 2)) - 8 * (β ^ 2 * (qhat - q ^ 2))) * V +
-      (β ^ 2 * (1 - q ^ 2) - 8 * (β ^ 2 * (q - q ^ 2)) + 10 * (β ^ 2 * (qhat - q ^ 2))) * W) +
-      R₂) :
-    let c₂ := 1 - 2 * q + qhat
-    let d := 1 - 4 * q + 3 * qhat
-    let D₁ := 1 - β ^ 2 * c₂
-    let D₂ := 1 - β ^ 2 * d
-    let A2 := c₂ / (M * D₁)
-    let B2 := (q - qhat) / (M * D₁ * D₂)
-    let C2 := ((qhat - q ^ 2) / M + β ^ 2 * (qhat - q ^ 2) * A2 +
-      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2) / D₂
-    |U - (A2 + 2 * B2 + C2)| ≤ 44 * E ∧ |V - (B2 + C2)| ≤ 44 * E ∧ |W - C2| ≤ 44 * E := by
-  intro c₂ d D₁ D₂ A2 B2 C2
-  have hE : 0 ≤ E := (abs_nonneg _).trans hR₀
-  have hb2 : β ^ 2 ≤ 1 / 4 := by linarith
-  have hb0 : 0 ≤ β ^ 2 := sq_nonneg β
-  have hD₁ : 3 / 4 ≤ D₁ := by
-    change 3 / 4 ≤ 1 - β ^ 2 * (1 - 2 * q + qhat)
-    nlinarith only [hb2, hb0, hq0, hq1, hqh0, hqhq]
-  have hD₂ : 3 / 4 ≤ D₂ := by
-    change 3 / 4 ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qhat)
-    nlinarith only [hb2, hb0, hq0, hq1, hqh0, hqhq]
-  have hD₁0 : 0 < D₁ := by linarith
-  have hD₂0 : 0 < D₂ := by linarith
-  obtain ⟨hαA, hBB, hWC⟩ := sk_at_exact_errors (β := β) (q := q) (qhat := qhat) (M := M)
-    (hM.ne') rfl rfl rfl rfl hD₁0.ne' hD₂0.ne' rfl rfl rfl h₀ h₁ h₂
-  set α : ℝ := U - 2 * V + W with hα
-  set B : ℝ := V - W with hB
-  set b0 : ℝ := β ^ 2 * (qhat - q ^ 2) with hb0def
-  set g : ℝ := 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) with hg
-  have hb0' : |b0| ≤ 1 / 4 := by
-    rw [hb0def, abs_mul, abs_of_nonneg hb0]
-    have : |qhat - q ^ 2| ≤ 1 := by
-      rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]
-    nlinarith only [this, hb2, hb0, abs_nonneg (qhat - q ^ 2)]
-  have hg' : |g| ≤ 3 / 2 := by
-    rw [hg, abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), abs_of_nonneg hb0]
-    have : |2 * q + q ^ 2 - 3 * qhat| ≤ 3 := by
-      rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]
-    nlinarith only [this, hb2, hb0, abs_nonneg (2 * q + q ^ 2 - 3 * qhat)]
-  obtain ⟨hα', hB', hW'⟩ := at_error_bound (a := α - A2) (b' := B - B2) (w := W - C2)
-    hD₁ hD₂ hR₀ hR₁ hR₂ hb0' hg' hαA hBB hWC
-  have hV : V - (B2 + C2) = (B - B2) + (W - C2) := by simp only [hB]; ring
-  have hU : U - (A2 + 2 * B2 + C2) = (α - A2) + 2 * (B - B2) + (W - C2) := by
-    simp only [hα, hB]; ring
-  refine ⟨?_, ?_, hW'.trans (by linarith only [hE])⟩
-  · rw [hU]
-    have a1 := abs_le.1 hα'; have a2 := abs_le.1 hB'; have a3 := abs_le.1 hW'
-    rw [abs_le]; constructor <;> linarith only [a1.1, a1.2, a2.1, a2.2, a3.1, a3.2, hE]
-  · rw [hV]
-    have a2 := abs_le.1 hB'; have a3 := abs_le.1 hW'
-    rw [abs_le]; constructor <;> linarith only [a2.1, a2.2, a3.1, a3.2, hE]
-
-end Solve
 
 end SpinGlasses

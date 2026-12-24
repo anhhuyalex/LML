@@ -5,16 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityField
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 
 /-!
 # The average `⟨Av ℰ⟩_X` for an arbitrary finite set of terms
 
 For terms indexed by a finite type `F`, with clause parameters `Θ j : (Fin (q + 1) → ℤˣ) → ℝ` and
 cavity means `X (j, k)`, the quantity `⟨Av ℰ⟩_X = Av_ε ⟨exp ∑_j Θ_j(σ_j, ε)⟩_X` of Talagrand's
-(6.105) is the denominator of the field `termsCavityField` of (6.51) divided by `2`. Its logarithm
-is bounded by the sum of the bounds of the parameters, and it does not depend on the enumeration
-of the terms.
+(6.105) is the denominator of the field (6.51) divided by `2`. Its logarithm is bounded by the sum
+of the bounds of the parameters, and it does not depend on the enumeration of the terms.
 
 ## Main declarations
 
@@ -134,12 +135,6 @@ theorem abs_log_termsCavityAverage_le (Θ : F → (Fin (q + 1) → ℤˣ) → �
     (hΘ : ∀ j x, |Θ j x| ≤ S j) {X : F × Fin q → ℝ} (hX : ∀ i, |X i| ≤ 1) :
     |Real.log (termsCavityAverage Θ X)| ≤ ∑ j, S j := by
   obtain ⟨h1, h2⟩ := exp_neg_le_termsCavityAverage_and_le Θ S hΘ hX
-  have hpos : 0 < termsCavityAverage Θ X := (Real.exp_pos _).trans_le h1
-  rw [abs_le]
-  constructor
-  · have := Real.log_le_log (Real.exp_pos _) h1
-    rwa [Real.log_exp] at this
-  · have := Real.log_le_log hpos h2
-    rwa [Real.log_exp] at this
+  exact Real.abs_log_le_of_exp_neg_le_of_le_exp h1 h2
 
 end SpinGlasses

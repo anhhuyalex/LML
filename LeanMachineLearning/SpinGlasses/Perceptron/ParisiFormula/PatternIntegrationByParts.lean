@@ -121,14 +121,14 @@ private theorem integrable_integral_overlap_mul_patternField {Ω : Type*} [Measu
 energy of a configuration `σ ∈ {±1}^N` be `∑ b, u(b_b(σ)) + H(q, σ)`, where
 `b_b(σ) = N^{-1/2} σ · x_b` is the field of the standard Gaussian pattern `x_b ∈ ℝ^N`, and `H`
 depends only on a variable `q ∼ Q` independent of the patterns (the perturbation, for example).
-If `u` is bounded above and `u'`, `u''` are bounded, then for every pattern `a`
+If `u'` and `u''` are bounded, then for every pattern `a`
 `𝔼⟨b_a u'(b_a)⟩ = 𝔼⟨u''(b_a) + u'(b_a)²⟩ - 𝔼⟨R₁₂ u'(b_a(σ¹)) u'(b_a(σ²))⟩`.
 The paper takes `u = f ∈ C_c^∞`; summed over the patterns this is the identity behind (6.14). -/
 theorem integral_patternField_mul_deriv_eq {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω}
     [IsProbabilityMeasure Q] {N M : ℕ} (hN : N ≠ 0) {H : Ω → (Fin N → ℤˣ) → ℝ}
     (hH : ∀ σ, Measurable fun q => H q σ) {u u' u'' : ℝ → ℝ}
-    (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x) {B D₁ D₂ : ℝ}
-    (huB : ∀ x, u x ≤ B) (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂) (a : Fin M) :
+    (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x) {D₁ D₂ : ℝ}
+    (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂) (a : Fin M) :
     ∫ ω, ∫ σ, patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a]
         ∂Measure.count.tilted (fun σ => ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ)
         ∂(patternLaw[M, N].prod Q) =
@@ -173,10 +173,7 @@ theorem integral_patternField_mul_deriv_eq {Ω : Type*} [MeasurableSpace Ω] {Q 
     (S := fun ω σ => patternField[N, σ, ω.1 a])
     (measurable_patternEnergy hH huc)
     (measurable_from_prod_countable_left fun σ => by fun_prop)
-    (fun i ω => ⟨M * B + ∑ σ, |H ω.2 σ|, fun r σ => add_le_add
-      ((Finset.sum_le_sum fun b _ => huB _).trans (by simp))
-      ((le_abs_self _).trans (Finset.single_le_sum (f := fun σ => |H ω.2 σ|)
-        (fun _ _ => abs_nonneg _) (Finset.mem_univ σ)))⟩)
+    (fun _ => .of_finite)
     (w := fun i σ => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) (fun i => measurable_of_finite _)
     (W := (√(N : ℝ))⁻¹) (fun i σ => abs_inv_sqrt_mul_units_le N (σ i))
     (fun ω σ => by simp only [dotProduct, mul_comm])
@@ -199,8 +196,8 @@ the patterns. -/
 theorem integral_patternCorrection_add_patternCovariance_eq {Ω : Type*} [MeasurableSpace Ω]
     {Q : Measure Ω} [IsProbabilityMeasure Q] {N M : ℕ} (hN : N ≠ 0) {H : Ω → (Fin N → ℤˣ) → ℝ}
     (hH : ∀ σ, Measurable fun q => H q σ) {u u' u'' : ℝ → ℝ}
-    (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x) {B D₁ D₂ : ℝ}
-    (huB : ∀ x, u x ≤ B) (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂) :
+    (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x) {D₁ D₂ : ℝ}
+    (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂) :
     ∫ ω, ∫ σ, ((N : ℝ)⁻¹ * ∑ a, (u'' patternField[N, σ, ω.1 a] -
         patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a]) +
         (N : ℝ)⁻¹ * ∑ a, u' patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a])
@@ -272,7 +269,7 @@ theorem integral_patternCorrection_add_patternCovariance_eq {Ω : Type*} [Measur
   rw [integral_congr_ae (ae_of_all _ hLHS), integral_congr_ae (ae_of_all _ hRHS),
     integral_const_mul, integral_const_mul, hsum, integral_finsetSum _ fun a _ => hY a]
   refine congrArg _ (Finset.sum_congr rfl fun a _ => ?_)
-  rw [integral_sub (hA a) (hL a), integral_patternField_mul_deriv_eq hN hH hu hu' huB hu'b hu''b a,
+  rw [integral_sub (hA a) (hL a), integral_patternField_mul_deriv_eq hN hH hu hu' hu'b hu''b a,
     integral_sub (hA a) (hY a)]
   ring
 
@@ -331,8 +328,8 @@ hypotheses, `x u'(x)` is bounded, which holds when `u'` has compact support. -/
 theorem integral_patternArray_correction_add_covariance_eq {Ω : Type*} [MeasurableSpace Ω]
     {Q : Measure Ω} [IsProbabilityMeasure Q] {N M : ℕ} (hN : N ≠ 0) {H : Ω → (Fin N → ℤˣ) → ℝ}
     (hH : ∀ σ, Measurable fun q => H q σ) {u u' u'' : ℝ → ℝ}
-    (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x) {B D₁ D₂ D₃ : ℝ}
-    (huB : ∀ x, u x ≤ B) (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂)
+    (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x) {D₁ D₂ D₃ : ℝ}
+    (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂)
     (hxu' : ∀ x, |x * u' x| ≤ D₃) :
     ∫ X, (X.2 0 + (X.1 0 0).2) ∂((patternLaw[M, N].prod Q).bind fun ω =>
       (Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
@@ -362,7 +359,7 @@ theorem integral_patternArray_correction_add_covariance_eq {Ω : Type*} [Measura
         ∑ a, u' patternField[N, τ 0, ω.1 a] * u' patternField[N, τ 1, ω.1 a]))
       (by fun_prop : Measurable _).stronglyMeasurable (fun _ _ => rfl)
       fun ω τ => abs_overlap_mul_patternCovariance_le hu'b _ _ _,
-    ← integral_patternCorrection_add_patternCovariance_eq hN hH hu hu' huB hu'b hu''b]
+    ← integral_patternCorrection_add_patternCovariance_eq hN hH hu hu' hu'b hu''b]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   exact integral_comp_eval (X := fun _ : Fin 2 => Fin N → ℤˣ) (μ := fun _ => _) (i := 0)
     (f := fun σ : Fin N → ℤˣ => (N : ℝ)⁻¹ * ∑ a, (u'' patternField[N, σ, ω.1 a] -
@@ -379,7 +376,7 @@ theorem integral_patternArray_correction_add_covariance_eq_of_tendsto {ι : Type
     [∀ i, IsProbabilityMeasure (Q i)] {N M : ι → ℕ} (hN : ∀ᶠ i in l, N i ≠ 0)
     {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} (hH : ∀ i σ, Measurable fun q => H i q σ)
     {u u' u'' : ℝ → ℝ} (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x)
-    {B D₁ D₂ D₃ : ℝ} (huB : ∀ x, u x ≤ B) (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂)
+    {D₁ D₂ D₃ : ℝ} (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂)
     (hxu' : ∀ x, |x * u' x| ≤ D₃) {A : ℝ} (hMN : ∀ᶠ i in l, (M i : ℝ) / N i ≤ A)
     {Λ : ι → ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))}
     {Λ' : ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))}
@@ -419,7 +416,7 @@ theorem integral_patternArray_correction_add_covariance_eq_of_tendsto {ι : Type
       abs_overlap_mul_patternCovariance_le hu'b _ _ _).mono fun X hX => hX.trans hi) ?_
   refine tendsto_const_nhds.congr' (hN.mono fun i hNi => ?_)
   dsimp only
-  rw [hΛ i, integral_patternArray_correction_add_covariance_eq hNi (hH i) hu hu' huB hu'b
+  rw [hΛ i, integral_patternArray_correction_add_covariance_eq hNi (hH i) hu hu' hu'b
     hu''b hxu', sub_self]
 
 end SpinGlasses

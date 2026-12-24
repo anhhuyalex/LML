@@ -190,7 +190,7 @@ theorem integral_typed_increments_eq (hf : ∀ θ, Measurable (f θ)) (hB : ∀ 
 /-- **The lower bound for the mean increments of the free energy, for random types.** The increments
 may be cut off at any level that is not below the variational value. -/
 theorem eventually_le_integral_min_typedIncrement {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
+    {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
     (hα : Tendsto (fun i => (M i : ℝ) / N i) l (𝓝 α)) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hfc : ∀ θ, HasCompactSupport (f θ)) {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i)
     (hs' : ∀ i, 0 ≤ s' i) (hst : Tendsto s l atTop)
@@ -202,6 +202,15 @@ theorem eventually_le_integral_min_typedIncrement {ι : Type*} {l : Filter ι}
       ∫ ω : (ℕ → Θ) × (ℕ → ℝ), min typedIncrement[N i, M i, ν, f, α, s i, s' i, ω] c
         ∂typesAndParameters[ν] := by
   classical
+  -- the largest filter with these limits is countably generated
+  wlog hl : l.IsCountablyGenerated generalizing l with H
+  · have hlim := hN.prodMk (hα.prodMk (hst.prodMk (hMs.prodMk (hss.prodMk hsN))))
+    have hc' := tendsto_comap (f := fun i => (N i, (M i : ℝ) / N i, s i, M i / s i ^ 4,
+      s' i ^ 2 - s i ^ 2, s i ^ 2 / ((N i : ℝ) + 1)))
+      (x := (atTop : Filter ℕ) ×ˢ 𝓝 α ×ˢ (atTop : Filter ℝ) ×ˢ 𝓝 0 ×ˢ 𝓝 0 ×ˢ 𝓝 0)
+    simp only [tendsto_prod_iff'] at hc'
+    exact (H hc'.1 hc'.2.1 hc'.2.2.1 hc'.2.2.2.1 hc'.2.2.2.2.1 hc'.2.2.2.2.2
+      inferInstance).filter_mono (tendsto_iff_comap.1 hlim)
   rcases l.eq_or_neBot with rfl | _
   · exact eventually_bot
   have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity

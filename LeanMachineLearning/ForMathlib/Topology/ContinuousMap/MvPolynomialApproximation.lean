@@ -12,12 +12,23 @@ public import Mathlib.Topology.Algebra.MvPolynomial
 # Weierstrass approximation by multivariate polynomials
 
 The Stone-Weierstrass theorem for the subalgebra of polynomials in the coordinates of `S → ℝ`,
-on any compact set (`ContinuousMap.exists_mvPolynomial_abs_sub_lt`).
+on any compact set (`ContinuousMap.exists_mvPolynomial_abs_sub_lt`), and the bound of a continuous
+function on a cube (`Continuous.exists_abs_le_of_forall_abs_le`).
 -/
 
 @[expose] public section
 
 open MvPolynomial
+
+/-- A continuous function of finitely or infinitely many reals is bounded on the cube of the points
+whose coordinates are all at most `C` in absolute value. -/
+theorem _root_.Continuous.exists_abs_le_of_forall_abs_le {J : Type*} {V : (J → ℝ) → ℝ}
+    (hV : Continuous V) (C : ℝ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ y : J → ℝ, (∀ j, |y j| ≤ C) → |V y| ≤ M := by
+  obtain ⟨M, hM⟩ := (isCompact_univ_pi fun _ : J =>
+    isCompact_Icc (a := -C) (b := C)).exists_bound_of_continuousOn hV.continuousOn
+  exact ⟨max M 0, le_max_right _ _, fun y hy =>
+    (hM y fun j _ => abs_le.1 (hy j)).trans (le_max_left _ _)⟩
 
 namespace ContinuousMap
 

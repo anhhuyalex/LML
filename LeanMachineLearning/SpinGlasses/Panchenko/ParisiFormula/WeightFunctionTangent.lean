@@ -192,8 +192,8 @@ theorem IsMonotonePath.integral_measureReal_Iic_sub_mul_le (hq : IsMonotonePath 
     (∫ t in 0..T, (𝔽[q', t] - 𝔽[q, t]) *
       parisiDerivSecondMomentOfWeight f T (fun s => 𝔽[q, s]) t) / 2 ≤
       monotonePathRecursion f T q' - monotonePathRecursion f T q := by
-  have := (Measure.isProbabilityMeasure_map_iff hq.aemeasurable).2 inferInstance
-  have := (Measure.isProbabilityMeasure_map_iff hq'.aemeasurable).2 inferInstance
+  have := hq.isProbabilityMeasure_map
+  have := hq'.isProbabilityMeasure_map
   have hL := hf.lipschitzWith_of_abs_deriv_le hD
   exact integral_weight_sub_mul_le_of_tendsto hf hD hf' hD₂ hconv hq.nonneg_total
     ((monotone_measureReal_Iic _).monotoneOn _)
@@ -217,7 +217,7 @@ theorem IsMonotonePath.tendsto_monotonePathRecursion_sub_div (hq : IsMonotonePat
   have hu := (uIcc_of_le hT).le
   have hw {p : ℝ → ℝ} (hp : IsMonotonePath T p) : MonotoneOn (fun t => 𝔽[p, t]) (Icc 0 T) ∧
       MapsTo (fun t => 𝔽[p, t]) (Icc 0 T) (Icc 0 1) := by
-    have := (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
+    have := hp.isProbabilityMeasure_map
     exact ⟨(monotone_measureReal_Iic _).monotoneOn _,
       fun _ _ => ⟨measureReal_nonneg, measureReal_le_one⟩⟩
   have hi : IntervalIntegrable (fun t => 𝔽[q', t] - 𝔽[q, t]) volume 0 T :=

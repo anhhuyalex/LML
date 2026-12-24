@@ -60,16 +60,6 @@ theorem exists_halfSpace_zero_value_neg :
     integral_log_two_mul_cosh_mem_Icc_middle integral_log_two_mul_cosh_mem_Icc_right ?_ ?_ ?_ ?_ <;>
   rw [hc] <;> norm_num
 
-/-- **A certified capacity bound.** For `M ≥ 0.8331 N` independent Gaussian patterns, the
-probability that some point `σ` of the cube `{-1, 1}^N` satisfies `σ · x_b ≥ 0` for all patterns
-`x_b` is at most `A exp (-N / A)`, with a constant `A` that does not depend on `N` and `M`. -/
-theorem exists_forall_measureReal_exists_patternField_nonneg_le :
-    ∃ A > 0, ∀ N M : ℕ, 0.8331 * (N : ℝ) ≤ M → patternLaw[M, N].real
-      {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) := by
-  obtain ⟨r, s, hr, hs, hneg⟩ := exists_halfSpace_zero_value_neg
-  exact exists_forall_measureReal_exists_patternField_mem_le_of_hard measurableSet_Ici
-    (by norm_num) hr hs hneg
-
 /-- **A certified capacity bound for general patterns.** The entries of the patterns are independent
 with mean `0`, variance `1` and a finite third moment, for example random signs. For `M ≥ 0.8331 N`
 patterns, the probability that some point `σ` of the cube satisfies `σ · x_b ≥ 0` for all patterns
@@ -79,10 +69,18 @@ theorem exists_forall_measureReal_exists_patternField_nonneg_le_of_moments {μ :
     (h2 : ∫ x, x ^ 2 ∂μ = 1) :
     ∃ A > 0, ∀ N M : ℕ, 0.8331 * (N : ℝ) ≤ M →
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
-        {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) := by
-  obtain ⟨r, s, hr, hs, hneg⟩ := exists_halfSpace_zero_value_neg
-  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-  exact exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments h3 h1 h2
-    measurableSet_Ici (by rw [frontier_Ici]; exact measure_singleton 0) (by norm_num) hr hs hneg
+        {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) :=
+  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 h1 h2 (by norm_num)
+    exists_halfSpace_zero_value_neg
+
+/-- **A certified capacity bound.** For `M ≥ 0.8331 N` independent Gaussian patterns, the
+probability that some point `σ` of the cube `{-1, 1}^N` satisfies `σ · x_b ≥ 0` for all patterns
+`x_b` is at most `A exp (-N / A)`, with a constant `A` that does not depend on `N` and `M`. -/
+theorem exists_forall_measureReal_exists_patternField_nonneg_le :
+    ∃ A > 0, ∀ N M : ℕ, 0.8331 * (N : ℝ) ≤ M → patternLaw[M, N].real
+      {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) :=
+  exists_forall_measureReal_exists_patternField_nonneg_le_of_moments
+    ((memLp_id_gaussianReal 3).integrable_norm_pow three_ne_zero) integral_id_gaussianReal
+    integral_sq_gaussianReal_zero_one
 
 end SpinGlasses

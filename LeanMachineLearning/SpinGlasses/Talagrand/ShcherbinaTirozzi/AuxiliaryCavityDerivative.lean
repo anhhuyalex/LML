@@ -42,11 +42,9 @@ of the field is; Eq. (3.96) is printed with the full overlap and an error `ν (|
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function Set
-open scoped NNReal Topology Matrix
+open scoped NNReal Topology Matrix SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 universe u
 

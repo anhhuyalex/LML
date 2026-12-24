@@ -61,16 +61,6 @@ these are i.i.d. weights of variance `1 / n` summed across the input coordinates
 def normalizedPreactivation (I : IIDScalarInitialization Ω P) (n : ℕ) (ω : Ω) : ℝ :=
   (Real.sqrt n)⁻¹ * ∑ k ∈ Finset.range n, I.weight k ω
 
-/-- A deterministic triangular array of input coefficients applied to the i.i.d. weights.  This is
-the appropriate scalar preactivation for inputs that vary with width. -/
-def weightedPreactivation (I : IIDScalarInitialization Ω P)
-    (a : ℕ → ℕ → ℝ) (n : ℕ) (ω : Ω) : ℝ :=
-  ∑ k ∈ Finset.range n, a n k * I.weight k ω
-
-/-- The initialization law itself need not be Gaussian. -/
-def IsNonGaussian (I : IIDScalarInitialization Ω P) : Prop :=
-  Measure.map (I.weight 0) P ≠ gaussianReal 0 1
-
 /-- An i.i.d. normalized preactivation converges in distribution to a standard Gaussian.
 
 This is an exact specialization of Mathlib's central limit theorem.  Notice that Gaussianity of a
@@ -83,16 +73,6 @@ theorem tendstoInDistribution_normalizedPreactivation [IsProbabilityMeasure P]
     TendstoInDistribution I.normalizedPreactivation atTop Z (fun _ => P) PG := by
   exact tendstoInDistribution_inv_sqrt_mul_sum hZ I.centered I.unitSecondMoment
     I.independent I.identicallyDistributed
-
-/-- Explicit non-Gaussian-initialization form of the CLT.  The non-Gaussian hypothesis records the
-intended use case; the proof works because the underlying CLT does not require Gaussian summands. -/
-theorem IsNonGaussian.tendstoInDistribution_normalizedPreactivation [IsProbabilityMeasure P]
-    {I : IIDScalarInitialization Ω P} (hI : I.IsNonGaussian)
-    {ΩG : Type uΩG} [MeasurableSpace ΩG] {PG : Measure ΩG} [IsProbabilityMeasure PG]
-    {Z : ΩG → ℝ} (hZ : HasLaw Z (gaussianReal 0 1) PG) :
-    TendstoInDistribution I.normalizedPreactivation atTop Z (fun _ => P) PG := by
-  let _ := hI
-  exact I.tendstoInDistribution_normalizedPreactivation hZ
 
 /-- Two possibly different i.i.d. initialization distributions with matching mean and variance
 have the same Gaussian wide-width limit.  This is the precise qualitative universality statement;
@@ -108,7 +88,9 @@ theorem same_limit_of_matching_first_two_moments
   ⟨I.tendstoInDistribution_normalizedPreactivation hZ,
     J.tendstoInDistribution_normalizedPreactivation hZ⟩
 
-/-- Lyapunov universality for deterministic width-dependent inputs.
+/-- Lyapunov universality for deterministic width-dependent inputs: the preactivation
+`∑ k < n, a n k * X k` with a triangular array `a` of input coefficients is asymptotically
+standard Gaussian.
 
 Informal proof: for row `n`, the independent summands are `a n k * X k`.  Their total variance is
 the sum of coefficient squares.  The third absolute moment sum is
@@ -127,7 +109,8 @@ theorem tendstoInDistribution_weightedPreactivation [IsProbabilityMeasure P]
       atTop (nhds 0))
     {ΩG : Type uΩG} [MeasurableSpace ΩG] {PG : Measure ΩG} [IsProbabilityMeasure PG]
     {Z : ΩG → ℝ} (hZ : HasLaw Z (gaussianReal 0 1) PG) :
-    TendstoInDistribution (I.weightedPreactivation a) atTop Z (fun _ => P) PG := by
+    TendstoInDistribution (fun n ω => ∑ k ∈ Finset.range n, a n k * I.weight k ω) atTop Z
+      (fun _ => P) PG := by
   sorry
 
 /-- Berry--Esseen bound for normalized i.i.d. preactivations.

@@ -37,9 +37,8 @@ structure EvenCoupling (ι : Type uI) (m : ℕ) where
 namespace EvenCoupling
 
 /-- The zero coupling at any even order. -/
-def zero (ι : Type uI) (m : ℕ) : EvenCoupling ι m where
-  coeff := 0
-  coeff_perm := by simp
+instance (ι : Type uI) (m : ℕ) : Zero (EvenCoupling ι m) where
+  zero := { coeff := 0, coeff_perm := by simp }
 
 /-- Even homogeneous potential with the conventional `1 / (2m)!` symmetry factor. -/
 def potential {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι m)
@@ -53,10 +52,6 @@ theorem potential_def {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι
     potential s z =
       (((2 * m).factorial : ℝ)⁻¹) *
       ∑ q : Fin (2 * m) → ι, s.coeff q * coordinateMonomial q z := rfl
-
-/-- Pointwise nonnegativity, used as a sufficient normalizability hypothesis. -/
-def Nonnegative {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι m) : Prop :=
-  ∀ z, 0 ≤ s.potential z
 
 /-- An even homogeneous potential is invariant under the global sign flip. -/
 theorem potential_neg {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι m)

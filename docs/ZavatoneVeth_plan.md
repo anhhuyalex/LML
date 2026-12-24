@@ -449,3 +449,22 @@ formula with two means and two positive definite covariances (Tau Ceti had only 
 case), and the form `-(tr E + log det (1 - E)) / 2` for covariances `(1 - E) S` and `S`.
 Positive definiteness of `(1 - E) S` is a hypothesis. The 2-Wasserstein formulas (H.100),
 (H.102), (H.115) follow from `Gaussian/WassersteinCommute` (same displays as (14.14), (14.15)).
+
+## Duplicate and reuse pass with the remote deep linear library (to do)
+
+From Octo, LeanExplore and grep after merging `origin/main`:
+* `NeuralNetwork.integral_normalizedGram_preactivation` (remote `DeepLinear/BatchCovariance`, with
+  biases) is the mean part of `integral_normalizedGram_layer`: derive ours from it or drop it.
+* The remote `DeepLinear/ScaleMixture` (biases, general widths) supersedes the linear case of our
+  scale mixture; keep only the positively homogeneous activations and port them onto it.
+* The kernel of one layer is a Wishart matrix over the width: Tau Ceti's
+  `memLp_coe_apply_wishartGramMeasure` can replace `memLp_eval_layer`, and
+  `integrable_prod_pow_sub_multivariateGaussian` the integrability half of
+  `integral_pow_eight_eval`.
+* `sum_mul_pow_four_le` is a power mean inequality (`TauCeti.powerMean_le_powerMean`, unnormalized
+  weights); replace it if the normalization is not longer than the proof.
+* Split `integral_succ_sub_pow_four_le` (76 lines).
+* Generalize `exists_integral_sub_pow_four_mixedLinearLaw_le` to moments of order `2k`
+  (Marcinkiewicz-Zygmund is already stated for every `k`) and to layers with biases.
+* Tau Ceti's delta method is in distribution; `tendsto_mul_reweighted_mean_sub` is about means and
+  is not covered by it. Its scalar `F` could be Hilbert valued.

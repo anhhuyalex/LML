@@ -29,7 +29,8 @@ the rows and for the columns of a random matrix.
   is integrable, and its integral is bounded, when an integrable function bounds it.
 * `MeasureTheory.integrable_prod_and_integral_le_of_integral_le`: the same for the integrability on
   the product.
-* `MeasureTheory.sq_integral_comp_sub_le_of_lipschitz`,
+* `LipschitzWith.integral_dist_comp_pow_le`: composition with a Lipschitz map, in `L^p`.
+* `LipschitzWith.norm_integral_comp_sub_sq_le`,
   `MeasureTheory.integral_sq_average_sub_average_le`: the averages of a Lipschitz function of two
   variables that are close in mean square are close in mean square.
 * `MeasureTheory.abs_integral_mul_sub_average_le`: two centred functions of variables that are close
@@ -94,72 +95,84 @@ theorem integrable_integral_of_ae_ae_le {Ω Λ : Type*} [MeasurableSpace Ω]
     (hC.mono fun ω hω => by simpa using
       integral_mono_of_nonneg (ae_of_all Q (h0 ω)) (integrable_const C) hω)).1
 
-/-- The mean square of a difference is at most twice the sum of the mean squares of two steps. -/
+/-- The mean square of a difference is at most twice the sum of the mean squares of two steps. The
+integrability of `(X - Z)²` is not needed, because the integral of a function which is not
+integrable is `0`. -/
 theorem integral_sq_sub_le_two_mul_add {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {X Y Z : Ω → ℝ} (hXZ : Integrable (fun ω => (X ω - Z ω) ^ 2) P)
-    (hXY : Integrable (fun ω => (X ω - Y ω) ^ 2) P)
+    {X Y Z : Ω → ℝ} (hXY : Integrable (fun ω => (X ω - Y ω) ^ 2) P)
     (hYZ : Integrable (fun ω => (Y ω - Z ω) ^ 2) P) :
     ∫ ω, (X ω - Z ω) ^ 2 ∂P ≤ 2 * ∫ ω, (X ω - Y ω) ^ 2 ∂P + 2 * ∫ ω, (Y ω - Z ω) ^ 2 ∂P := by
   rw [← integral_const_mul, ← integral_const_mul,
     ← integral_add (hXY.const_mul 2) (hYZ.const_mul 2)]
-  refine integral_mono hXZ ((hXY.const_mul 2).add (hYZ.const_mul 2)) fun ω => ?_
+  refine integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _)
+    ((hXY.const_mul 2).add (hYZ.const_mul 2)) (ae_of_all _ fun ω => ?_)
   dsimp only
   nlinarith [sq_nonneg (X ω - Y ω - (Y ω - Z ω))]
 
-/-- If `f` is `K`-Lipschitz with values in `[0, 1]` and `X, Y` are measurable on a probability space
-`(Ω, Q)`, then `(∫ f (X ω) ∂Q - ∫ f (Y ω) ∂Q)² ≤ K² * ∫ (X ω - Y ω)² ∂Q` whenever `(X - Y)²` is
-integrable. -/
-theorem sq_integral_comp_sub_le_of_lipschitz {Ω : Type*} [MeasurableSpace Ω]
-    {Q : Measure Ω} [IsProbabilityMeasure Q]
-    {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1)
-    {X Y : Ω → ℝ} (hXm : Measurable X) (hYm : Measurable Y)
-    (hint : Integrable (fun ω => (X ω - Y ω) ^ 2) Q) :
-    (∫ ω, f (X ω) ∂Q - ∫ ω, f (Y ω) ∂Q) ^ 2 ≤ (K : ℝ) ^ 2 * ∫ ω, (X ω - Y ω) ^ 2 ∂Q := by
-  have h1 : Integrable (fun ω => f (X ω)) Q :=
-    Integrable.of_bound (hfK.continuous.measurable.comp hXm).aestronglyMeasurable 1
-      (Eventually.of_forall fun ω => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (hf01 _).1]; exact (hf01 _).2)
-  have h2 : Integrable (fun ω => f (Y ω)) Q :=
-    Integrable.of_bound (hfK.continuous.measurable.comp hYm).aestronglyMeasurable 1
-      (Eventually.of_forall fun ω => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (hf01 _).1]; exact (hf01 _).2)
-  have hsq_int : Integrable (fun ω => (f (X ω) - f (Y ω)) ^ 2) Q :=
-    Integrable.of_bound ((h1.sub h2).aestronglyMeasurable.pow 2) 1
-      (Eventually.of_forall fun ω => by
-        have hx := hf01 (X ω)
-        have hy := hf01 (Y ω)
-        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-        exact (sq_le_one_iff_abs_le_one _).2 (abs_sub_le_iff.2
-          ⟨by linarith [hx.2, hy.1], by linarith [hx.1, hy.2]⟩))
-  calc (∫ ω, f (X ω) ∂Q - ∫ ω, f (Y ω) ∂Q) ^ 2
-      = (∫ ω, (f (X ω) - f (Y ω)) ∂Q) ^ 2 := by rw [integral_sub h1 h2]
-    _ ≤ ∫ ω, (f (X ω) - f (Y ω)) ^ 2 ∂Q :=
-        (Even.convexOn_pow (by decide)).map_integral_le (continuous_pow 2).continuousOn
-          isClosed_univ (Eventually.of_forall fun _ => Set.mem_univ _) (h1.sub h2) hsq_int
-    _ ≤ ∫ ω, ((K : ℝ) ^ 2 * (X ω - Y ω) ^ 2) ∂Q :=
-        integral_mono hsq_int (hint.const_mul _) fun ω => by
-          have hLip : |f (X ω) - f (Y ω)| ≤ K * |X ω - Y ω| := by
-            simpa [Real.dist_eq] using hfK.dist_le_mul (X ω) (Y ω)
-          rw [← sq_abs (f _ - f _), ← sq_abs (X ω - Y ω), ← mul_pow]
-          exact pow_le_pow_left₀ (abs_nonneg _) hLip 2
-    _ = (K : ℝ) ^ 2 * ∫ ω, (X ω - Y ω) ^ 2 ∂Q := integral_const_mul _ _
+/-- **Composition with a Lipschitz map.** If `f` is `K`-Lipschitz and `dist (X, Y) ^ p` is
+integrable, then the integral of `dist (f X, f Y) ^ p` is at most `K ^ p` times that of
+`dist (X, Y) ^ p`. No measurability of `f`, `X` or `Y` is needed. -/
+theorem _root_.LipschitzWith.integral_dist_comp_pow_le {Ω E F : Type*} [MeasurableSpace Ω]
+    [PseudoMetricSpace E] [PseudoMetricSpace F] {P : Measure Ω} {f : E → F} {K : NNReal}
+    (hf : LipschitzWith K f) (p : ℕ) {X Y : Ω → E}
+    (hint : Integrable (fun ω => dist (X ω) (Y ω) ^ p) P) :
+    ∫ ω, dist (f (X ω)) (f (Y ω)) ^ p ∂P ≤ (K : ℝ) ^ p * ∫ ω, dist (X ω) (Y ω) ^ p ∂P := by
+  rw [← integral_const_mul]
+  refine integral_mono_of_nonneg (ae_of_all _ fun _ => pow_nonneg dist_nonneg p)
+    (hint.const_mul _) (ae_of_all _ fun ω => ?_)
+  dsimp only
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ dist_nonneg (hf.dist_le_mul _ _) p
+
+/-- **Means of a Lipschitz function of two variables.** If `f` is `K`-Lipschitz with values in a
+normed space and `X, Y` are random variables with values in a metric space, then
+`‖E f(X) - E f(Y)‖² ≤ K² E dist(X, Y)²`. The function `f ∘ X` need not be integrable: `f ∘ X` is
+integrable if and only if `f ∘ Y` is, and otherwise both Bochner integrals are `0`. -/
+theorem _root_.LipschitzWith.norm_integral_comp_sub_sq_le {Ω E F : Type*} [MeasurableSpace Ω]
+    [PseudoMetricSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {f : E → F} {K : NNReal} (hf : LipschitzWith K f) {X Y : Ω → E}
+    (hX : AEStronglyMeasurable X Q) (hY : AEStronglyMeasurable Y Q)
+    (hint : Integrable (fun ω => dist (X ω) (Y ω) ^ 2) Q) :
+    ‖∫ ω, f (X ω) ∂Q - ∫ ω, f (Y ω) ∂Q‖ ^ 2 ≤ (K : ℝ) ^ 2 * ∫ ω, dist (X ω) (Y ω) ^ 2 ∂Q := by
+  have hle : ∀ᵐ ω ∂Q, ‖f (X ω) - f (Y ω)‖ ≤ K * dist (X ω) (Y ω) :=
+    ae_of_all _ fun ω => by simpa only [dist_eq_norm] using hf.dist_le_mul (X ω) (Y ω)
+  have hd : Integrable (fun ω => (K : ℝ) * dist (X ω) (Y ω)) Q :=
+    (((memLp_two_iff_integrable_sq (hX.dist hY)).2 hint).integrable one_le_two).const_mul _
+  have hD : Integrable (fun ω => f (X ω) - f (Y ω)) Q :=
+    hd.mono' ((hf.continuous.comp_aestronglyMeasurable hX).sub
+      (hf.continuous.comp_aestronglyMeasurable hY)) hle
+  have h1 : ‖∫ ω, f (X ω) ∂Q - ∫ ω, f (Y ω) ∂Q‖ ≤ K * ∫ ω, dist (X ω) (Y ω) ∂Q := by
+    by_cases hfY : Integrable (fun ω => f (Y ω)) Q
+    · have hfX : Integrable (fun ω => f (X ω)) Q :=
+        (hD.add hfY).congr (ae_of_all _ fun ω => sub_add_cancel _ _)
+      rw [← integral_sub hfX hfY, ← integral_const_mul]
+      exact norm_integral_le_of_norm_le hd hle
+    · have hfX : ¬ Integrable (fun ω => f (X ω)) Q := fun h =>
+        hfY ((h.sub hD).congr (ae_of_all _ fun ω => sub_sub_cancel _ _))
+      rw [integral_undef hfX, integral_undef hfY, sub_zero, norm_zero]
+      positivity
+  refine (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans ?_
+  rw [mul_pow]
+  exact mul_le_mul_of_nonneg_left (sq_integral_le_integral_sq hint) (sq_nonneg _)
 
 /-- **Two averages of a Lipschitz function, mean square.** Let `B ω` and `B₀ ω` be the averages of
-`f (F (v ω) c)` and `f (F (v₀ ω) c)` over an independent `c`. If `f` is `K`-Lipschitz with values in
-`[0, 1]`, then `E (B - B₀)² ≤ K² E ∫ (F (v ω) c - F (v₀ ω) c)² dQ(c)`. -/
+`f (F (v ω) c)` and `f (F (v₀ ω) c)` over an independent `c`. If `f` is `K`-Lipschitz, then
+`E (B - B₀)² ≤ K² E ∫ (F (v ω) c - F (v₀ ω) c)² dQ(c)`. -/
 theorem integral_sq_average_sub_average_le {Ω Λ V : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace Λ] [MeasurableSpace V] {P : Measure Ω} {Q : Measure Λ}
-    [IsProbabilityMeasure Q] {F : V → Λ → ℝ} (hF : Measurable (Function.uncurry F)) (v v₀ : Ω → V)
-    {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1)
+    [MeasurableSpace Λ] {P : Measure Ω} {Q : Measure Λ} [IsProbabilityMeasure Q] (F : V → Λ → ℝ)
+    (hF : ∀ u, AEStronglyMeasurable (F u) Q) (v v₀ : Ω → V)
+    {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f)
     (hae : ∀ᵐ ω ∂P, Integrable (fun c => (F (v ω) c - F (v₀ ω) c) ^ 2) Q)
     (hint : Integrable (fun ω => ∫ c, (F (v ω) c - F (v₀ ω) c) ^ 2 ∂Q) P) {δ : ℝ}
     (hδ : ∫ ω, ∫ c, (F (v ω) c - F (v₀ ω) c) ^ 2 ∂Q ∂P ≤ δ) :
     ∫ ω, (∫ c, f (F (v ω) c) ∂Q - ∫ c, f (F (v₀ ω) c) ∂Q) ^ 2 ∂P ≤ (K : ℝ) ^ 2 * δ := by
-  have hFv : ∀ u, Measurable (F u) := fun u => hF.comp (measurable_const.prodMk measurable_id)
   calc ∫ ω, (∫ c, f (F (v ω) c) ∂Q - ∫ c, f (F (v₀ ω) c) ∂Q) ^ 2 ∂P
       ≤ ∫ ω, (K : ℝ) ^ 2 * ∫ c, (F (v ω) c - F (v₀ ω) c) ^ 2 ∂Q ∂P :=
         integral_mono_of_nonneg (Eventually.of_forall fun _ => sq_nonneg _) (hint.const_mul _)
-          (hae.mono fun ω h => sq_integral_comp_sub_le_of_lipschitz hfK hf01 (hFv _) (hFv _) h)
+          (hae.mono fun ω h => by
+            simpa only [Real.dist_eq, Real.norm_eq_abs, sq_abs] using
+              hfK.norm_integral_comp_sub_sq_le (hF (v ω)) (hF (v₀ ω))
+                (by simpa only [Real.dist_eq, sq_abs] using h))
     _ ≤ (K : ℝ) ^ 2 * δ := by
         rw [integral_const_mul]; exact mul_le_mul_of_nonneg_left hδ (sq_nonneg _)
 

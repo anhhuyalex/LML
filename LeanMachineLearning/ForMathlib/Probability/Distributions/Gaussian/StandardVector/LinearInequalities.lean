@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.StandardGaussianOperator
 public import Mathlib.Analysis.Real.Pi.Bounds
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
 import LeanMachineLearning.ForMathlib.Analysis.Convex.OrthantSeparation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.Distributions.Chi.Gaussian
@@ -266,15 +267,6 @@ theorem IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le
     rw [inner_add_right, real_inner_smul_right, hu1, one_mul] at h2
     simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, b'] at h2
     linarith
-
-/-- The second moment of the positive part of `a + R z` does not depend on the sign of `R`. -/
-theorem integral_max_add_neg_mul_sq_gaussianReal (a R : ℝ) :
-    ∫ z, max (a + -R * z) 0 ^ 2 ∂gaussianReal 0 1 =
-      ∫ z, max (a + R * z) 0 ^ 2 ∂gaussianReal 0 1 := by
-  have h : (gaussianReal 0 1).map (fun x : ℝ => -x) = gaussianReal 0 1 := by
-    simpa using gaussianReal_map_neg (μ := 0) (v := 1)
-  conv_rhs => rw [← h, integral_map (by fun_prop) (by fun_prop)]
-  simp
 
 /-- **Solvability of a random system of linear inequalities, uniformly in the right-hand side.**
 Let `A : E → ℝ^κ` be a standard Gaussian operator and `R > 0`. If

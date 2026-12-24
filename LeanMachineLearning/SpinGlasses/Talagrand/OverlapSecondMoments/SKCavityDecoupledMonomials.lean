@@ -235,91 +235,24 @@ theorem sk_cavity_decoupled_endpoint_pair_cov (N : ℕ) (β q h : ℝ)
       Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 a) := by
     dsimp [E, B]
     fun_prop
-  let cw : Bool → ℝ := fun u => if u then 1 else -q
-  let Gj : Bool → (R → Fin (N + 1) → ℤˣ) → ℝ := fun u σ =>
-    if u then
+  have hpt (σ : R → Fin (N + 1) → ℤˣ) : F (fun r i => σ r i.castSucc) *
+      ((((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) *
+        (((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ))) =
       F (fun r i => σ r i.castSucc) *
         (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) *
-          ((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ))
-    else
-      F (fun r i => σ r i.castSucc) *
-        (((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ))
-  have hpt : ∀ σ : R → Fin (N + 1) → ℤˣ,
-      F (fun r i => σ r i.castSucc) *
-        ((((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) *
-          (((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ))) =
-        ∑ u : Bool, cw u * Gj u σ := fun σ => by
-    simp only [cw, Gj, Fintype.sum_bool, ite_true, ite_false, Bool.false_eq_true]
+          ((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ)) -
+      q * (F (fun r i => σ r i.castSucc) *
+        ∏ r ∈ ({a, b} : Finset R), ((σ r (Fin.last N) : ℤˣ) : ℝ)) := by
+    rw [prod_pair hab]
     ring
-  simp_rw [hpt]
-  have hlin := integral_nested_gibbs_finset_sum
-    (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-    ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-    (E (π / 2)) hEm Finset.univ cw Gj
-  refine hlin.trans ?_
-  have hT' : (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ, Gj true σ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
-      (∫ z, Real.tanh (β * z * Real.sqrt q + h) ^
-        (4 - 2 * skCavityCoincidences x y a b) ∂(gaussianReal 0 1)) *
-        ∫ g', ∫ ρ : R → Fin N → ℤˣ, F ρ
-          ∂(Measure.pi fun _ : R => Measure.count.tilted
-            (fun r : Fin N → ℤˣ =>
-              (Real.sqrt (N + 1))⁻¹ * β *
-                (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-              h * ∑ i : Fin N, (r i : ℝ)))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-    have hgt : ∀ σ : R → Fin (N + 1) → ℤˣ, Gj true σ =
-        F (fun r i => σ r i.castSucc) *
-          (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) *
-            ((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ)) := fun σ => by
-      simp only [Gj, ite_true]
-    simp_rw [hgt]
-    have key := sk_cavity_decoupled_endpoint_quartic N β q h hxy hab F
-    have hco : (4 - 2 * ((if x = a then 1 else 0) + (if x = b then 1 else 0) +
-        (if y = a then 1 else 0) + (if y = b then 1 else 0))) =
-        4 - 2 * skCavityCoincidences x y a b := rfl
-    rw [hco] at key
-    exact key
-  have hF' : ∀ σ : R → Fin (N + 1) → ℤˣ,
-      Gj false σ = F (fun r i => σ r i.castSucc) * ∏ r ∈ ({a, b} : Finset R),
-        ((σ r (Fin.last N) : ℤˣ) : ℝ) := fun σ => by
-    simp only [Gj, ite_false, Bool.false_eq_true, prod_pair hab, mul_assoc]
-  have hF : (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ, Gj false σ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
-      (∫ z, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1)) *
-        ∫ g', ∫ ρ : R → Fin N → ℤˣ, F ρ
-          ∂(Measure.pi fun _ : R => Measure.count.tilted
-            (fun r : Fin N → ℤˣ =>
-              (Real.sqrt (N + 1))⁻¹ * β *
-                (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-              h * ∑ i : Fin N, (r i : ℝ)))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-    simp_rw [hF']
-    have key := sk_cavity_decoupled_endpoint_replicas N β q h ({a, b} : Finset R) F
-    rw [card_pair hab] at key
-    exact key
-  have hfix' : (∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1)) = q := by
-    rw [integral_tanh_pow_mul_z_sqrt_eq, hfix]
-  simp only [Fintype.sum_bool, cw, ite_true, ite_false, one_mul, Bool.false_eq_true]
-  rw [hT', hF, hfix']
-  set O : ℝ := ∫ g', ∫ ρ : R → Fin N → ℤˣ, F ρ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted
-          (fun r : Fin N → ℤˣ =>
-            (Real.sqrt (N + 1))⁻¹ * β *
-              (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-            h * ∑ i : Fin N, (r i : ℝ)))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-  have hc : skCavityCoincidences x y a b ≤ 2 := sk_cavity_coincidences_le_two hab
-  have hdiff := sk_cavity_b_unscaled_eq β q h hfix qhat hqhat (skCavityCoincidences x y a b) hc
-  calc (∫ z, Real.tanh (β * z * Real.sqrt q + h) ^ (4 - 2 * skCavityCoincidences x y a b)
-          ∂(gaussianReal 0 1)) * O + -q * (q * O) =
-      ((∫ z, Real.tanh (β * z * Real.sqrt q + h) ^ (4 - 2 * skCavityCoincidences x y a b)
-          ∂(gaussianReal 0 1)) - q ^ 2) * O := by ring
-    _ = skCavityBUnscaled q qhat (skCavityCoincidences x y a b) * O := by rw [hdiff]
+  have h₁ := sk_cavity_decoupled_endpoint_quartic N β q h hxy hab F
+  have h₂ := sk_cavity_decoupled_endpoint_replicas N β q h ({a, b} : Finset R) F
+  rw [card_pair hab, integral_tanh_pow_mul_z_sqrt_eq, hfix] at h₂
+  simp only [hpt]
+  refine (integral_nested_gibbs_sub_mul _ _ (E (π / 2)) hEm q _ _).trans ?_
+  rw [h₁, h₂, ← sk_cavity_b_unscaled_eq β q h hfix qhat hqhat _ (sk_cavity_coincidences_le_two hab),
+    skCavityCoincidences_def]
+  ring
 
 /-- **The decoupled average of a centered pair monomial vanishes:** for `x ≠ y`,
 `ν₀(F (ε_xε_y - q)) = 0` when `𝔼 tanh² Y = q` (the first term of Eq. (1.216)). -/
@@ -343,29 +276,19 @@ theorem sk_cavity_decoupled_pair_zero (N : ℕ) (β q h : ℝ)
       Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 a) := by
     dsimp [E, B]
     fun_prop
-  let Gj : Bool → (R → Fin (N + 1) → ℤˣ) → ℝ := fun u σ =>
-    if u then F (fun r i => σ r i.castSucc) *
-        (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ))
-    else F (fun r i => σ r i.castSucc)
-  let cw : Bool → ℝ := fun u => if u then 1 else -q
-  have hpt : ∀ σ : R → Fin (N + 1) → ℤˣ,
-      F (fun r i => σ r i.castSucc) *
-        (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) =
-      ∑ u ∈ Finset.univ, cw u * Gj u σ := fun σ => by
-    simp only [Fintype.sum_bool, cw, Gj, ite_true, ite_false, Bool.false_eq_true]
+  have hpt (σ : R → Fin (N + 1) → ℤˣ) : F (fun r i => σ r i.castSucc) *
+      (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) =
+      F (fun r i => σ r i.castSucc) * ∏ r ∈ ({x, y} : Finset R), ((σ r (Fin.last N) : ℤˣ) : ℝ) -
+        q * (F (fun r i => σ r i.castSucc) *
+          ∏ r ∈ (∅ : Finset R), ((σ r (Fin.last N) : ℤˣ) : ℝ)) := by
+    rw [prod_pair hxy, prod_empty]
     ring
-  simp_rw [hpt]
-  rw [integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-    ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) (E (π / 2)) hEm
-    Finset.univ cw Gj]
-  have h1 := sk_cavity_decoupled_endpoint_replicas N β q h ({x, y} : Finset R) F
-  have h0 := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset R) F
-  rw [Finset.card_pair hxy, hfix] at h1
-  simp only [Finset.prod_pair hxy] at h1
-  simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, integral_const,
-    probReal_univ, one_smul, one_mul] at h0
-  simp only [Fintype.sum_bool, cw, Gj, ite_true, ite_false, Bool.false_eq_true]
-  rw [h1, h0]
-  ring
+  have h₁ := sk_cavity_decoupled_endpoint_replicas N β q h ({x, y} : Finset R) F
+  have h₀ := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset R) F
+  rw [card_pair hxy, hfix] at h₁
+  simp only [hpt]
+  refine (integral_nested_gibbs_sub_mul _ _ (E (π / 2)) hEm q _ _).trans ?_
+  rw [h₁, h₀]
+  simp
 
 end SpinGlasses

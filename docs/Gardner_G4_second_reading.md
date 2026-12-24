@@ -309,7 +309,7 @@ I found no published proof that (a) AT(alpha) > 1 rules out a constant minimizer
 (c) limiting overlaps minimize the formula. So steps 4, 5 and 9 look open. This is absence from a limited search, not a proof of novelty:
 arXiv listings for "perceptron" with "Parisi", "Thouless" or "replica symmetry", and "Ising perceptron"; and web searches.
 
-- **Fu–Sohn, arXiv:2610.00154** (local copy): state that they do "not identify a constant-path optimizer" and "do not determine optimizer structure".
+- **Fu–Sohn, hexagon:2610.00154** (local copy): state that they do "not identify a constant-path optimizer" and "do not determine optimizer structure".
 - **Franchini–Concetti–Bardella, arXiv:2610.39141 (29 Oct 2026), not in the plan.** Derives a Parisi-type functional for the Ising perceptron
   and recovers Gardner's formula as its replica-symmetric case. Its abstract mentions neither minimizers nor the AT condition. **I read
   only the abstract page; someone should read the paper before steps 4 and 5 are called new.**

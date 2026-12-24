@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantP
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
+public import TauCeti.Analysis.Convex.Function.Uniform
 
 /-!
 # The minimizer of the variational formula at low density
@@ -189,8 +190,8 @@ private theorem exists_forall_stepPath_add_mul_integral_sq_sub_le (hf : Measurab
     exact h k ζ q hp hq
   exact fun k ζ q h hq => coe_add_mul_integral_sq_sub_le hf hC hf0 hL hα₁ hΛ hΛ0 hα hαL hc
     ((hmin ⟨le_rfl, by norm_num⟩).trans (hΦ0 hα)) (fun m hm => by
-      have h := hconv.add_mul_sq_norm_sub_le_of_isMinOn hmin hc hm
-      rwa [mul_div_cancel_left₀ _ two_ne_zero, Real.norm_eq_abs, sq_abs] at h) h hq
+      have h := UniformConvexOn.add_le_of_isMinOn hconv hc hmin hm
+      rwa [mul_div_cancel_left₀ _ two_ne_zero, norm_sub_rev, Real.norm_eq_abs, sq_abs] at h) h hq
 
 /-- The square of the distance of a monotone path to a constant is integrable. -/
 theorem IsMonotonePath.intervalIntegrable_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q)

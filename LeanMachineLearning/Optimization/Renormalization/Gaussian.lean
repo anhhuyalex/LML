@@ -5,15 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianCentralMoments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import LeanMachineLearning.Optimization.Renormalization.PairingWick
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
+public import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+public import TauCeti.Probability.Distributions.Gaussian.MomentRecursion
+public import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Wick calculus for Gaussian measures
@@ -22,14 +23,14 @@ This file uses the canonical pairing sums of `PairingWick.lean` and states scala
 coordinate-free, and coordinate Wick formulae.  The coordinate-free theorem is primary; the
 multivariate-coordinate theorem and the sixth-moment theorem are direct specializations.
 
-Deferred proof references:
+Wick's theorem follows by induction from Gaussian integration by parts.
+
+References:
 
 * L. Isserlis, *On a Formula for the Product-Moment Coefficient of any Order of a Normal Frequency
   Distribution in any Number of Variables*: <https://doi.org/10.1093/biomet/12.1-2.134>.
 * Mathlib's Gaussian MGF and `IsGaussian` API:
   see `Mathlib/Probability/Distributions/Gaussian`.
-
-Every deferred theorem below includes its own informal proof.
 -/
 
 @[expose] public section
@@ -45,7 +46,8 @@ variable {ι : Type*} [DecidableEq ι]
 
 /-- Odd moments of a centered real Gaussian vanish.
 
-This is Tau Ceti's `TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal` at mean `0`. -/
+This is Tau Ceti's `TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal` at mean
+`0`. -/
 theorem integral_pow_gaussianReal_odd (v : ℝ≥0) (m : ℕ) :
     ∫ x, x ^ (2 * m + 1) ∂gaussianReal 0 v = 0 := by
   simpa using TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal 0 v m
@@ -53,7 +55,8 @@ theorem integral_pow_gaussianReal_odd (v : ℝ≥0) (m : ℕ) :
 /-- Exact even moments of a centered real Gaussian.
 
 Tau Ceti gives `𝔼 g^(2m) = v^m (2m - 1)‼`
-(`TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal`), and `(2m - 1)‼ = (2m)! / (2^m m!)`. -/
+(`TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal`), and
+`(2m - 1)‼ = (2m)! / (2^m m!)`. -/
 theorem integral_pow_gaussianReal_even (v : ℝ≥0) (m : ℕ) :
     ∫ x, x ^ (2 * m) ∂gaussianReal 0 v =
       ((2 * m).factorial : ℝ) / ((2 : ℝ) ^ m * (m.factorial : ℝ)) * (v : ℝ) ^ m := by
@@ -61,480 +64,46 @@ theorem integral_pow_gaussianReal_even (v : ℝ≥0) (m : ℕ) :
 
 /-! ## Coordinate-free Wick theorem -/
 
-/-- Center a continuous linear functional under `μ`. -/
-def centeredDual {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-    (μ : Measure E) (L : StrongDual ℝ E) : E → ℝ :=
-  fun x ↦ L x - ∫ y, L y ∂μ
-
-/-- The defining formula of `centeredDual`, for rewriting. -/
-theorem centeredDual_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-    (μ : Measure E) (L : StrongDual ℝ E) :
-    centeredDual μ L =
-      fun x ↦ L x - ∫ y, L y ∂μ := rfl
-
-lemma centeredDual_aemeasurable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) (L : StrongDual ℝ E) :
-    AEMeasurable (centeredDual μ L) μ :=
-  (L.continuous.sub continuous_const).measurable.aemeasurable
-
-/-- Covariance kernel of two continuous linear functionals. -/
-def dualCovariance {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] (μ : Measure E) (L K : StrongDual ℝ E) : ℝ :=
-  covariance (fun x ↦ L x) (fun x ↦ K x) μ
-
-/-- The defining formula of `dualCovariance`, for rewriting. -/
-theorem dualCovariance_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-    (μ : Measure E) (L K : StrongDual ℝ E) :
-    dualCovariance μ L K =
-      covariance (fun x ↦ L x) (fun x ↦ K x) μ := rfl
-
 namespace IsGaussian
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
--- Any finite linear combination of centered continuous linear observables is
--- Gaussian: it is a translate of the pushforward by one continuous linear functional.
-private lemma isGaussian_map_centeredDual_linearCombination (μ : Measure E)
-    [ProbabilityTheory.IsGaussian μ] {κ : Type*} [Fintype κ] (L : StrongDual ℝ E)
-    (K : κ → StrongDual ℝ E) (a₀ : ℝ) (a : κ → ℝ) :
-    ProbabilityTheory.IsGaussian
-      (Measure.map
-        (fun x ↦ a₀ * centeredDual μ L x + ∑ i, a i * centeredDual μ (K i) x) μ) := by
-  -- Combine the finitely many continuous linear functionals into one continuous
-  -- linear functional.  Its centered pushforward is the displayed scalar linear
-  -- combination of centered observables.
-  let H : StrongDual ℝ E := a₀ • L + ∑ i, a i • K i
-  let c : ℝ := a₀ * (∫ y, L y ∂μ) + ∑ i, a i * (∫ y, K i y ∂μ)
-  -- Pointwise algebra identifies the centered linear combination with an
-  -- affine translate of the single continuous linear observable `H`.
-  have h_pointwise :
-      (fun x ↦ a₀ * centeredDual μ L x + ∑ i, a i * centeredDual μ (K i) x)
-        = (fun x ↦ H x - c) := by
-    funext x
-    simp [centeredDual, H, c]
-    ring_nf
-    rw [Finset.sum_sub_distrib]
-    ring
-  -- Translating the resulting real Gaussian law by a constant preserves Gaussianity.
-  have h_translated_gaussian :
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun y : ℝ ↦ y - c) (Measure.map (fun x ↦ H x) μ)) := by
-    have : ProbabilityTheory.IsGaussian (Measure.map (fun x ↦ H x) μ) := by
-      change ProbabilityTheory.IsGaussian (Measure.map H μ)
-      infer_instance
-    infer_instance
-  -- Functoriality of pushforward measures identifies the affine map from `E`
-  -- with first applying `H` and then translating by `-c`.
-  have h_map_comp :
-      Measure.map (fun x ↦ H x - c) μ =
-        Measure.map (fun y : ℝ ↦ y - c) (Measure.map (fun x ↦ H x) μ) := by
-    simpa [Function.comp_def] using
-      (Measure.map_map (μ := μ) (f := fun x : E ↦ H x) (g := fun y : ℝ ↦ y - c)
-        (continuous_id.sub continuous_const).measurable H.continuous.measurable).symm
-  exact h_pointwise ▸ h_map_comp ▸ h_translated_gaussian
+/-- Coordinate-free Wick theorem on a finite set of positions: the block moments of centered
+continuous linear observables of a Gaussian measure are the Wick sums of their covariances.
 
--- Finite products of centered Gaussian linear observables are integrable.  This
--- is the reusable Hölder estimate behind erased-product moments in Stein/Wick
--- recurrences; the empty product is handled separately as the constant `1`.
-private lemma integrable_finset_prod_centeredDual (μ : Measure E)
-    [ProbabilityTheory.IsGaussian μ] {ι : Type*} (s : Finset ι)
-    (K : ι → StrongDual ℝ E) :
-    Integrable (fun x ↦ ∏ i ∈ s, centeredDual μ (K i) x) μ := by
-  by_cases hs : s.Nonempty
-  · -- Nonempty products: put every factor in the same `L^{|s|}` space and use Hölder.
-    have h_centered_memLp : ∀ i ∈ s,
-        MemLp (centeredDual μ (K i)) (((s.card : ℕ) : ℝ≥0∞)) μ := fun i _hi ↦ by
-      change MemLp (fun ω ↦ K i ω - _)
-        (((s.card : ℕ) : ℝ≥0∞)) μ
-      exact MemLp.sub
-        (ProbabilityTheory.IsGaussian.memLp_dual μ (K i)
-          (((s.card : ℕ) : ℝ≥0∞)) (ENNReal.natCast_ne_top _))
-        (memLp_const _)
-    have h_holder_product :
-        MemLp (fun x ↦ ∏ i ∈ s, centeredDual μ (K i) x)
-          ((∑ i ∈ s, (((s.card : ℕ) : ℝ≥0∞))⁻¹)⁻¹) μ := by
-      convert
-        (MeasureTheory.MemLp.prod
-          (μ := μ)
-          (f := fun i x ↦ centeredDual μ (K i) x)
-          (p := fun _ : ι ↦ (((s.card : ℕ) : ℝ≥0∞)))
-          (s := s)
-          h_centered_memLp) using 1
-      ext x
-      simp
-    -- Since `s` has `s.card` elements, the Hölder exponent collapses to `1`.
-    have h_exponent :
-        ((∑ i ∈ s, (((s.card : ℕ) : ℝ≥0∞))⁻¹)⁻¹) =
-          (1 : ℝ≥0∞) := by
-      rw [Finset.sum_const]
-      rw [nsmul_eq_mul]
-      have hcard_pos : 0 < s.card := Finset.card_pos.mpr hs
-      have hcard_ne_zero : s.card ≠ 0 := Nat.ne_of_gt hcard_pos
-      have h0 : (((s.card : ℕ) : ℝ≥0∞) ≠ 0) := by
-        norm_num [hcard_ne_zero]
-      have htop : (((s.card : ℕ) : ℝ≥0∞) ≠ ∞) := ENNReal.natCast_ne_top _
-      have hmul :
-          (((s.card : ℕ) : ℝ≥0∞) * (((s.card : ℕ) : ℝ≥0∞)⁻¹)) =
-            (1 : ℝ≥0∞) :=
-        ENNReal.mul_inv_cancel h0 htop
-      change ((((s.card : ℕ) : ℝ≥0∞) *
-        (((s.card : ℕ) : ℝ≥0∞)⁻¹))⁻¹) = (1 : ℝ≥0∞)
-      rw [hmul]
-      simp
-    exact (h_exponent ▸ h_holder_product :
-      MemLp (fun x ↦ ∏ i ∈ s, centeredDual μ (K i) x) 1 μ).integrable (by norm_num)
-  · -- Empty products reduce to the integrable constant `1`.
-    have hs_empty : s = ∅ := Finset.not_nonempty_iff_eq_empty.mp hs
-    simp [hs_empty]
+Informal proof: induction on the set.  Remove one position `a`.  The Gaussian integration by parts
+formula `ProbabilityTheory.IsGaussian.integral_sub_clm_mul_prod_sub_clm` of Tau Ceti pairs `a` with
+each remaining position `b`, and `wick_erase` is the same recurrence for the Wick sum. -/
+theorem blockMoment_centered_dual_eq_wick (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
+    (L : ι → StrongDual ℝ E) :
+    blockMoment μ (fun i x ↦ L i x - μ[L i]) = wick fun i j ↦ cov[L i, L j; μ] := by
+  funext s
+  induction s using Finset.strongInduction with
+  | H s ih =>
+    obtain rfl | ⟨a, ha⟩ := s.eq_empty_or_nonempty
+    · rw [blockMoment_empty, wick_empty]
+    · rw [wick_erase _ (fun i j ↦ covariance_comm _ _) s ha, blockMoment_def]
+      simp only [← Finset.mul_prod_erase s _ ha]
+      rw [ProbabilityTheory.IsGaussian.integral_sub_clm_mul_prod_sub_clm μ (s.erase a) (L a) L]
+      refine Finset.sum_congr rfl fun b hb ↦ ?_
+      rw [← ih _ ((Finset.erase_ssubset hb).trans (Finset.erase_ssubset ha))]
+      rfl
 
--- Centering subtracts exactly the mean, so the centered observable has integral zero.
-private lemma integral_centeredDual_eq_zero (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
-    (A : StrongDual ℝ E) :
-    ∫ x, centeredDual μ A x ∂μ = 0 := by
-  simp only [centeredDual_def]
-  rw [MeasureTheory.integral_sub
-    ((ProbabilityTheory.IsGaussian.memLp_dual μ A 2 (by norm_num)).integrable (by norm_num))
-    (integrable_const _)]
-  simp [MeasureTheory.integral_const]
+/-- Coordinate-free Wick theorem for centered continuous linear observables: the joint moment is
+the sum over all pairings of the products of the covariances.  This is
+`blockMoment_centered_dual_eq_wick` for the set of all positions.  Tau Ceti states the theorem with
+a sum over perfect matchings as
+`ProbabilityTheory.IsGaussian.integral_prod_sub_dual_eq_sum_perfectMatching`. -/
+theorem integral_prod_centered_dual_eq_wick (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
+    [Fintype ι] (L : ι → StrongDual ℝ E) :
+    jointMoment μ (fun i x ↦ L i x - μ[L i]) =
+      wick (fun i j ↦ cov[L i, L j; μ]) Finset.univ :=
+  congrFun (blockMoment_centered_dual_eq_wick μ L) Finset.univ
 
--- Subtracting constants from both arguments does not change covariance, so the
--- covariance of centered observables is the covariance kernel used in this file.
-private lemma covariance_centeredDual_eq_dualCovariance (μ : Measure E)
-    [ProbabilityTheory.IsGaussian μ] (L K : StrongDual ℝ E) :
-    covariance (centeredDual μ L) (centeredDual μ K) μ = dualCovariance μ L K := by
-  simp only [centeredDual_def, dualCovariance_def]
-  change cov[fun ω ↦ L ω - _, fun ω ↦ K ω - _; μ] =
-    cov[fun x ↦ L x, fun x ↦ K x; μ]
-  rw [covariance_sub_const_left
-    (X := fun x : E ↦ L x) (Y := fun x : E ↦ K x - ∫ y, K y ∂μ)
-    ((ProbabilityTheory.IsGaussian.memLp_dual μ L 2 (by norm_num)).integrable
-      (by norm_num)),
-    covariance_sub_const_right
-    (X := fun x : E ↦ L x) (Y := fun x : E ↦ K x)
-    ((ProbabilityTheory.IsGaussian.memLp_dual μ K 2 (by norm_num)).integrable
-      (by norm_num))]
+end IsGaussian
 
--- Cramér-Wold joint Gaussianity restricts to the subtype of indices in a finset.
--- Extend subtype coefficients by zero so the restricted sum is the original sum.
-private lemma jointGaussian_restrict_finset_subtype {Ω ι : Type*} [MeasurableSpace Ω]
-    [Fintype ι] (ν : Measure Ω) (Z : ι → Ω → ℝ) (s : Finset ι)
-    (h_joint : ∀ a : ι → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k, a k * Z k ω) ν)) :
-    ∀ a : {k : ι // k ∈ s} → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k : {k : ι // k ∈ s}, a k * Z k.val ω) ν) := by
-  classical
-  intro a
-  let a_ext : ι → ℝ := fun k ↦ if hk : k ∈ s then a ⟨k, hk⟩ else 0
-  have h_sum_restrict :
-      (fun ω ↦ ∑ k : {k : ι // k ∈ s}, a k * Z k.val ω) =
-        (fun ω ↦ ∑ k : ι, a_ext k * Z k ω) := by
-    -- Reindex the subtype sum as the sum over `s`; zero coefficients remove all
-    -- indices outside `s` from the ambient finite sum.
-    funext ω
-    dsimp [a_ext]
-    calc
-      ∑ k : {k : ι // k ∈ s}, a k * Z (↑k) ω =
-          ∑ k ∈ s, (if hk : k ∈ s then a ⟨k, hk⟩ else 0) * Z k ω := by
-        rw [← Finset.sum_attach s
-          (fun k ↦ (if hk : k ∈ s then a ⟨k, hk⟩ else 0) * Z k ω),
-          ← Finset.attach_eq_univ]
-        refine Finset.sum_congr rfl fun x _hx ↦ ?_
-        simp
-      _ = ∑ k : ι, (if hk : k ∈ s then a ⟨k, hk⟩ else 0) * Z k ω :=
-        Finset.sum_subset (Finset.subset_univ s) (fun k _ hk ↦ by simp [hk])
-  exact h_sum_restrict ▸ h_joint a_ext
-
--- Componentwise centering is unchanged after restricting to a finset subtype.
-private lemma centered_restrict_finset_subtype {Ω ι : Type*} [MeasurableSpace Ω]
-    (ν : Measure Ω) (Z : ι → Ω → ℝ) (s : Finset ι)
-    (h_centered : ∀ k : ι, ∫ ω, Z k ω ∂ν = 0) :
-    ∀ k : {k : ι // k ∈ s}, ∫ ω, Z k.val ω ∂ν = 0 :=
-  fun k ↦ h_centered k.val
-
--- A product over a finset is definitionally the product over its attached subtype
--- after reindexing by the subtype value map.
-private lemma prod_finset_eq_prod_subtype {Ω ι : Type*}
-    (Z : ι → Ω → ℝ) (s : Finset ι) (ω : Ω) :
-    (∏ k ∈ s, Z k ω) = ∏ k : {k : ι // k ∈ s}, Z k.val ω :=
-  (Finset.prod_attach s (fun k ↦ Z k ω)).symm
-
--- A Cramér-Wold hypothesis includes the zero linear combination.  Its Gaussian
--- constant pushforward is a probability measure, and comparing masses of `univ`
--- transfers probability normalization back to the original measure.
-private lemma isProbabilityMeasure_of_jointGaussian_zero_linear {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] (ν : Measure Ω) (Z : ι → Ω → ℝ)
-    (h_joint : ∀ a : ι → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k, a k * Z k ω) ν)) :
-    IsProbabilityMeasure ν := by
-  have : ProbabilityTheory.IsGaussian (Measure.map (fun _ : Ω ↦ (0 : ℝ)) ν) := by
-    simpa using h_joint (fun _ : ι ↦ 0)
-  have : IsProbabilityMeasure (Measure.map (fun _ : Ω ↦ (0 : ℝ)) ν) := inferInstance
-  exact Measure.isProbabilityMeasure_of_map (f := fun _ : Ω ↦ (0 : ℝ)) aemeasurable_const
-
--- A coordinate is a jointly Gaussian linear combination: choose the one-hot
--- coefficient vector and identify the finite sum with the selected coordinate.
--- Integrability then pulls back from the one-dimensional Gaussian pushforward.
-private lemma integrable_coordinate_of_jointGaussian {Ω ι : Type*} [MeasurableSpace Ω]
-    [Fintype ι] (ν : Measure Ω)
-    (Z : ι → Ω → ℝ)
-    (h_joint : ∀ a : ι → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k : ι, a k * Z k ω) ν))
-    (hZ_ae : ∀ k : ι, AEMeasurable (fun ω ↦ Z k ω) ν) :
-    ∀ k : ι, Integrable (fun ω ↦ Z k ω) ν := by
-  classical
-  intro k
-  let e : ι → ℝ := fun l ↦ if l = k then 1 else 0
-  have : ProbabilityTheory.IsGaussian (Measure.map (fun ω ↦ Z k ω) ν) := by
-    simpa [e] using h_joint e
-  simpa [id, Function.comp_def] using
-    (ProbabilityTheory.IsGaussian.integrable_dual
-      (Measure.map (fun ω ↦ Z k ω) ν)
-      (ContinuousLinearMap.id ℝ ℝ)).comp_aemeasurable (hZ_ae k)
-
--- Once coordinates are integrable, centering passes to every finite linear
--- combination by integrating the finite sum termwise and pulling out constants.
-private lemma integral_linear_combination_eq_zero_of_centered_jointGaussian {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] (ν : Measure Ω)
-    (Z : ι → Ω → ℝ)
-    (h_joint : ∀ a : ι → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k : ι, a k * Z k ω) ν))
-    (hZ_ae : ∀ k : ι, AEMeasurable (fun ω ↦ Z k ω) ν)
-    (h_centered : ∀ k : ι, ∫ ω, Z k ω ∂ν = 0) (a : ι → ℝ) :
-    ∫ ω, (∑ k : ι, a k * Z k ω) ∂ν = 0 := by
-  calc
-    ∫ ω, (∑ k : ι, a k * Z k ω) ∂ν =
-        ∑ k : ι, ∫ ω, a k * Z k ω ∂ν := by
-      simpa using
-        (MeasureTheory.integral_finsetSum (Finset.univ : Finset ι)
-          (μ := ν) (f := fun k ω ↦ a k * Z k ω)
-          (fun k _hk ↦
-            (integrable_coordinate_of_jointGaussian ν Z h_joint hZ_ae k).const_mul (a k)))
-    _ = ∑ k : ι, a k * ∫ ω, Z k ω ∂ν := by
-      simp [MeasureTheory.integral_const_mul]
-    _ = 0 := by
-      simp [h_centered]
-
--- A coordinate has finite second moment because it is itself a jointly
--- Gaussian linear combination (the one-hot combination).  This mirrors the
--- integrability helper above, but uses the Gaussian `MemLp` API needed for
--- covariance and variance calculations.
-private lemma memLp_coordinate_of_jointGaussian {Ω ι : Type*} [MeasurableSpace Ω]
-    [Fintype ι] (ν : Measure Ω)
-    (Z : ι → Ω → ℝ)
-    (h_joint : ∀ a : ι → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k : ι, a k * Z k ω) ν))
-    (hZ_ae : ∀ k : ι, AEMeasurable (fun ω ↦ Z k ω) ν) :
-    ∀ k : ι, MemLp (fun ω ↦ Z k ω) 2 ν := by
-  classical
-  intro k
-  let e : ι → ℝ := fun l ↦ if l = k then 1 else 0
-  have : ProbabilityTheory.IsGaussian (Measure.map (fun ω ↦ Z k ω) ν) := by
-    simpa [e] using h_joint e
-  have h_id_memLp : MemLp id 2 (Measure.map (fun ω ↦ Z k ω) ν) := by
-    simpa [id] using
-      (ProbabilityTheory.IsGaussian.memLp_dual
-        (Measure.map (fun ω ↦ Z k ω) ν)
-        (ContinuousLinearMap.id ℝ ℝ) 2 (by norm_num))
-  simpa [id, Function.comp_def] using h_id_memLp.comp_of_map (hZ_ae k)
-
--- Variance of a finite weighted sum is the covariance quadratic form.
--- The only analytic input needed here is `MemLp` for each coordinate; the rest
--- is finite covariance bilinearity, so this helper is independent of Gaussianity.
-private lemma variance_linear_combination_eq_covariance_quadratic {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] (ν : Measure Ω) [IsFiniteMeasure ν]
-    (Z : ι → Ω → ℝ)
-    (hZ_memLp : ∀ k : ι, MemLp (fun ω ↦ Z k ω) 2 ν) (a : ι → ℝ) :
-    Var[(fun ω ↦ ∑ k : ι, a k * Z k ω); ν] =
-      ∑ i : ι, ∑ j : ι, a i * a j * covariance (Z i) (Z j) ν := by
-  calc
-    Var[(fun ω ↦ ∑ k : ι, a k * Z k ω); ν] =
-        ∑ i : ι, ∑ j : ι,
-          covariance (fun ω ↦ a i * Z i ω) (fun ω ↦ a j * Z j ω) ν := by
-      simpa using
-        (ProbabilityTheory.variance_fun_sum
-          (μ := ν) (X := fun i ω ↦ a i * Z i ω)
-          (fun i ↦ (hZ_memLp i).const_mul (a i)))
-    _ = ∑ i : ι, ∑ j : ι, a i * a j * covariance (Z i) (Z j) ν := by
-      refine Finset.sum_congr rfl fun i _hi ↦ ?_
-      refine Finset.sum_congr rfl fun j _hj ↦ ?_
-      simp only [ProbabilityTheory.covariance_const_mul_left,
-        ProbabilityTheory.covariance_const_mul_right]
-      ring
-
--- For a centered jointly Gaussian finite family, every scalar linear
--- combination has the one-dimensional Gaussian MGF whose variance is the
--- covariance quadratic form.  This isolates the analytic Gaussian calculation
--- from the later finite partition/cumulant bookkeeping.
-private lemma mgf_linear_combination_centered_jointGaussian {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] (ν : Measure Ω) [IsProbabilityMeasure ν]
-    (Z : ι → Ω → ℝ)
-    (h_joint : ∀ a : ι → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k : ι, a k * Z k ω) ν))
-    (hZ_ae : ∀ k : ι, AEMeasurable (fun ω ↦ Z k ω) ν)
-    (h_centered : ∀ k : ι, ∫ ω, Z k ω ∂ν = 0) :
-    ∀ a : ι → ℝ,
-      (fun t : ℝ ↦ ProbabilityTheory.mgf
-          (fun ω ↦ ∑ k : ι, a k * Z k ω) ν t) =
-        (fun t : ℝ ↦ Real.exp
-          (((∑ i : ι, ∑ j : ι,
-              a i * a j * covariance (Z i) (Z j) ν) * t ^ 2) / 2)) := fun a ↦ by
-  let X : Ω → ℝ := fun ω ↦ ∑ k : ι, a k * Z k ω
-  -- The Cramér-Wold hypothesis says that this scalar linear combination has a
-  -- Gaussian pushforward law.
-  have hX_gaussian : ProbabilityTheory.IsGaussian (Measure.map X ν) := by
-    simpa [X] using h_joint a
-  -- Centering of coordinates passes to finite linear combinations once the
-  -- Gaussian law supplies integrability of each coordinate.
-  have hX_mean_zero : ∫ ω, X ω ∂ν = 0 := by
-    simpa [X] using
-      integral_linear_combination_eq_zero_of_centered_jointGaussian ν Z h_joint hZ_ae
-        h_centered a
-  -- The variance is the covariance quadratic form by finite covariance
-  -- bilinearity.
-  have hX_variance :
-      Var[X; ν] =
-        ∑ i : ι, ∑ j : ι,
-          a i * a j * covariance (Z i) (Z j) ν := by
-    simpa [X] using
-      variance_linear_combination_eq_covariance_quadratic ν Z
-        (memLp_coordinate_of_jointGaussian ν Z h_joint hZ_ae) a
-  -- Identify the one-dimensional Gaussian law by its pushed-forward mean and
-  -- variance, then pull those parameters back along `X`.
-  have hX_ae : AEMeasurable X ν := by
-    have h_eq : X = ∑ k : ι, (fun ω ↦ a k * Z k ω) := by
-      ext ω
-      simp only [X, Finset.sum_apply]
-    rw [h_eq]
-    exact Finset.aemeasurable_sum (Finset.univ : Finset ι) (fun k _ ↦ (hZ_ae k).const_mul (a k))
-  have hX_law :
-      Measure.map X ν = gaussianReal 0 (Var[X; ν]).toNNReal := by
-    have : ProbabilityTheory.IsGaussian (Measure.map X ν) := hX_gaussian
-    calc
-      Measure.map X ν
-          = gaussianReal (Measure.map X ν)[id]
-              (Var[id; Measure.map X ν]).toNNReal :=
-            hX_gaussian.eq_gaussianReal (Measure.map X ν)
-      _ = gaussianReal ν[X] (Var[X; ν]).toNNReal := by
-            rw [MeasureTheory.integral_map hX_ae (by fun_prop),
-              ProbabilityTheory.variance_map (by fun_prop) hX_ae]
-            rfl
-      _ = gaussianReal 0 (Var[X; ν]).toNNReal := by
-            simp [hX_mean_zero]
-  -- Apply the one-dimensional Gaussian MGF formula and replace the variance by
-  -- the covariance quadratic form.
-  have hX_mgf :
-      (fun t : ℝ ↦ ProbabilityTheory.mgf X ν t) =
-        fun t : ℝ ↦ Real.exp ((Var[X; ν] * t ^ 2) / 2) := by
-    ext t
-    have hvar_coe : ((Var[X; ν]).toNNReal : ℝ) = Var[X; ν] := by
-      simp [Real.toNNReal_of_nonneg (ProbabilityTheory.variance_nonneg X ν)]
-    rw [ProbabilityTheory.mgf_gaussianReal ⟨hX_ae, hX_law⟩ t]
-    simp [hvar_coe]
-  calc
-    (fun t : ℝ ↦ ProbabilityTheory.mgf
-        (fun ω ↦ ∑ k : ι, a k * Z k ω) ν t)
-        = (fun t : ℝ ↦ Real.exp ((Var[X; ν] * t ^ 2) / 2)) := by
-          simpa [X] using hX_mgf
-    _ = (fun t : ℝ ↦ Real.exp
-          (((∑ i : ι, ∑ j : ι,
-              a i * a j * covariance (Z i) (Z j) ν) * t ^ 2) / 2)) :=
-          funext fun t ↦ by rw [hX_variance]
-
--- On a two-element block, the cumulant transform is the covariance, which is
--- exactly the symmetric pairing weight.  This separates the finite partition
--- bookkeeping from the higher-order Gaussian coefficient extraction in Isserlis.
-private lemma cumulantTransform_pair_eq_pairWeight_covariance {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι] (ν : Measure Ω)
-    [IsProbabilityMeasure ν] (Z : ι → Ω → ℝ)
-    (h_joint : ∀ a : ι → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k : ι, a k * Z k ω) ν))
-    (hZ_ae : ∀ k : ι, AEMeasurable (fun ω ↦ Z k ω) ν)
-    (hsym : ∀ i j : ι, covariance (Z i) (Z j) ν = covariance (Z j) (Z i) ν)
-    {B : Finset ι} (hBcard : B.card = 2) :
-    Finpartition.cumulantTransform (blockMoment ν Z) B =
-      pairWeight (fun k l : ι ↦ covariance (Z k) (Z l) ν) B := by
-  -- First reduce the two-element block to an explicit unordered pair.
-  have h_pair_decomp : ∃ i j : ι, i ≠ j ∧ B = ({i, j} : Finset ι) := by
-    simpa using (Finset.card_eq_two.mp hBcard)
-  rcases h_pair_decomp with ⟨i, j, hij, rfl⟩
-  -- The explicit two-block cumulant is the second moment minus the product of
-  -- first moments; covariance rewrites this probabilistic expression.
-  have h_lhs_cov :
-      Finpartition.cumulantTransform (blockMoment ν Z) ({i, j} : Finset ι) =
-        covariance (Z i) (Z j) ν := by
-    have hMem : ∀ k : ι, MemLp (fun ω ↦ Z k ω) 2 ν :=
-      memLp_coordinate_of_jointGaussian ν Z h_joint hZ_ae
-    have hiMem : MemLp (fun ω ↦ Z i ω) 2 ν := hMem i
-    have hjMem : MemLp (fun ω ↦ Z j ω) 2 ν := hMem j
-    have h_cumulant_expand :
-        Finpartition.cumulantTransform (blockMoment ν Z) ({i, j} : Finset ι) =
-          blockMoment ν Z ({i, j} : Finset ι)
-            - blockMoment ν Z ({i} : Finset ι) * blockMoment ν Z ({j} : Finset ι) := by
-      dsimp [Finpartition.cumulantTransform]
-      rw [ite_eq_right]
-      · rw [sum_Finpartition_pair i j hij]
-        have hne : ({i, j} : Finset ι).Nonempty := by simp
-        rw [cumulantCoefficient_top hne, Finpartition.blockProduct_top hne,
-          cumulantCoefficient_bot_pair i j hij, blockProduct_bot_pair i j hij]
-        ring
-      · simp
-    have h_pair_moment :
-        blockMoment ν Z ({i, j} : Finset ι) =
-          ∫ ω, Z i ω * Z j ω ∂ν := by
-      dsimp [blockMoment]
-      congr 1
-      ext ω
-      simp [Finset.prod_insert, Finset.prod_singleton, hij]
-    have h_single_i :
-        blockMoment ν Z ({i} : Finset ι) = ∫ ω, Z i ω ∂ν := by
-      dsimp [blockMoment]
-      simp
-    have h_single_j :
-        blockMoment ν Z ({j} : Finset ι) = ∫ ω, Z j ω ∂ν := by
-      dsimp [blockMoment]
-      simp
-    calc
-      Finpartition.cumulantTransform (blockMoment ν Z) ({i, j} : Finset ι)
-          = blockMoment ν Z ({i, j} : Finset ι)
-              - blockMoment ν Z ({i} : Finset ι) * blockMoment ν Z ({j} : Finset ι) :=
-            h_cumulant_expand
-      _ = (∫ ω, Z i ω * Z j ω ∂ν)
-              - (∫ ω, Z i ω ∂ν) * ∫ ω, Z j ω ∂ν := by
-            rw [h_pair_moment, h_single_i, h_single_j]
-      _ = covariance (Z i) (Z j) ν := by
-            exact (covariance_eq_sub hiMem hjMem).symm
-  -- The pairing weight averages the two orientations; symmetry identifies them.
-  have h_rhs_cov :
-      pairWeight (fun k l : ι ↦ covariance (Z k) (Z l) ν) ({i, j} : Finset ι) =
-        covariance (Z i) (Z j) ν := by
-    exact pairWeight_pair (fun k l : ι ↦ covariance (Z k) (Z l) ν) hsym hij
-  exact h_lhs_cov.trans h_rhs_cov.symm
-
-/-- A finite sum over a subtype is the ambient sum of the extension by zero.
-
-This elementary reindexing lemma is useful whenever an analytic statement about a finite family is
-restricted to a block of indices. -/
-private lemma sum_subtype_eq_sum_ite {α R : Type*} [Fintype α] [DecidableEq α]
-    [AddCommMonoid R] (s : Finset α) (f : s → R) :
-    (∑ x : s, f x) = ∑ x : α, if hx : x ∈ s then f ⟨x, hx⟩ else 0 := by
-  calc
-    (∑ x : s, f x) = ∑ x ∈ s, (if hx : x ∈ s then f ⟨x, hx⟩ else 0) := by
-      rw [← Finset.sum_attach s
-        (fun x ↦ if hx : x ∈ s then f ⟨x, hx⟩ else 0), ← Finset.attach_eq_univ]
-      apply Finset.sum_congr rfl
-      intro x _hx
-      simp
-    _ = ∑ x : α, (if hx : x ∈ s then f ⟨x, hx⟩ else 0) :=
-      Finset.sum_subset (Finset.subset_univ s) (fun x _ hx ↦ by simp [hx])
+/-! ## Cumulants of laws with a quadratic cumulant generating function -/
 
 /-- Exponential moments of every scalar linear combination give finite joint moments for every
 matrix of linear combinations.
@@ -549,46 +118,45 @@ References: Mathlib, `Probability.Moments.IntegrableExpMul`,
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Moments/IntegrableExpMul.html>;
 and Terence Tao, *An Introduction to Measure Theory*, §1.11 (Hölder's inequality),
 <https://terrytao.files.wordpress.com/2011/01/measure-book1.pdf>. -/
-lemma hasFiniteJointMoments_linearCombinationFamily_of_integrable_exp {Ω ι κ : Type*}
+lemma hasFiniteJointMoments_sum_mul_of_integrable_exp {Ω ι κ : Type*}
     [MeasurableSpace Ω] [Fintype κ] (ν : Measure Ω) [IsFiniteMeasure ν]
     (Z : κ → Ω → ℝ)
     (h_exp_integrable : ∀ a : κ → ℝ,
       Integrable (fun ω ↦ Real.exp (∑ j : κ, a j * Z j ω)) ν)
     (A : ι → κ → ℝ) :
-    HasFiniteJointMoments ν (linearCombinationFamily Z A) := by
+    HasFiniteJointMoments ν fun i ω ↦ ∑ j, A i j * Z j ω := by
   intro B
   by_cases hB : B.Nonempty
   · have hrow_memLp : ∀ r ∈ B,
-        MemLp (linearCombinationFamily Z A r) (((B.card : ℕ) : ℝ≥0∞)) ν := by
+        MemLp (fun ω ↦ ∑ j, A r j * Z j ω) (((B.card : ℕ) : ℝ≥0∞)) ν := by
       intro r _hr
-      have hset : integrableExpSet (linearCombinationFamily Z A r) ν = Set.univ := by
+      have hset : integrableExpSet (fun ω ↦ ∑ j, A r j * Z j ω) ν = Set.univ := by
         ext t
         simp only [Set.mem_univ, iff_true]
         change Integrable
-          (fun ω ↦ Real.exp (t * linearCombinationFamily Z A r ω)) ν
+          (fun ω ↦ Real.exp (t * ∑ j, A r j * Z j ω)) ν
         have heq :
-            (fun ω ↦ Real.exp (t * linearCombinationFamily Z A r ω)) =
+            (fun ω ↦ Real.exp (t * ∑ j, A r j * Z j ω)) =
               (fun ω ↦ Real.exp (∑ j : κ, (t * A r j) * Z j ω)) := by
           funext ω
           congr 1
-          change t * (∑ j : κ, A r j * Z j ω) = _
           rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro j _hj
           ring
         rw [heq]
         exact h_exp_integrable (fun j ↦ t * A r j)
-      have hzero : 0 ∈ interior (integrableExpSet (linearCombinationFamily Z A r) ν) := by
+      have hzero : 0 ∈ interior (integrableExpSet (fun ω ↦ ∑ j, A r j * Z j ω) ν) := by
         rw [hset]
         simp
       simpa using
         (ProbabilityTheory.memLp_of_mem_interior_integrableExpSet hzero (B.card : ℝ≥0))
     have hprod :
-        MemLp (fun ω ↦ ∏ r ∈ B, linearCombinationFamily Z A r ω)
+        MemLp (fun ω ↦ ∏ r ∈ B, ∑ j, A r j * Z j ω)
           ((∑ r ∈ B, (((B.card : ℕ) : ℝ≥0∞))⁻¹)⁻¹) ν := by
       convert
         (MeasureTheory.MemLp.prod
-          (μ := ν) (f := fun r ω ↦ linearCombinationFamily Z A r ω)
+          (μ := ν) (f := fun r ω ↦ ∑ j, A r j * Z j ω)
           (p := fun _ : ι ↦ (((B.card : ℕ) : ℝ≥0∞))) (s := B) hrow_memLp) using 1
       ext ω
       simp
@@ -602,7 +170,7 @@ lemma hasFiniteJointMoments_linearCombinationFamily_of_integrable_exp {Ω ι κ 
       rw [ENNReal.mul_inv_cancel hzero htop]
       simp
     exact (hexponent ▸ hprod :
-      MemLp (fun ω ↦ ∏ r ∈ B, linearCombinationFamily Z A r ω) 1 ν).integrable
+      MemLp (fun ω ↦ ∏ r ∈ B, ∑ j, A r j * Z j ω) 1 ν).integrable
         (by norm_num)
   · have hB_empty : B = ∅ := Finset.not_nonempty_iff_eq_empty.mp hB
     simp [hB_empty]
@@ -670,762 +238,41 @@ lemma jointCumulant_eq_zero_of_log_mgf_quadratic {Ω ι : Type*}
     jointCumulant ν Z = 0 := by
   apply jointCumulant_eq_zero_of_diagonal_linearCombination Z
   · intro A
-    exact hasFiniteJointMoments_linearCombinationFamily_of_integrable_exp ν Z
+    exact hasFiniteJointMoments_sum_mul_of_integrable_exp ν Z
       h_exp_integrable A
   · intro a
     let X : Ω → ℝ := fun ω ↦ ∑ j : ι, a j * Z j ω
-    have hset : integrableExpSet X ν = Set.univ := by
-      ext t
-      simp only [Set.mem_univ, iff_true]
+    have hscale (t : ℝ) (ω : Ω) : t * X ω = ∑ j : ι, (t * a j) * Z j ω := by
+      simp only [X, Finset.mul_sum, mul_assoc]
+    have hset : integrableExpSet X ν = Set.univ := Set.eq_univ_of_forall fun t ↦ by
       change Integrable (fun ω ↦ Real.exp (t * X ω)) ν
-      have heq :
-          (fun ω ↦ Real.exp (t * X ω)) =
-            (fun ω ↦ Real.exp (∑ j : ι, (t * a j) * Z j ω)) := by
-        funext ω
-        apply congrArg Real.exp
-        dsimp [X]
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j _hj
-        ring
-      rw [heq]
-      exact h_exp_integrable (fun j ↦ t * a j)
-    have hzero : 0 ∈ interior (integrableExpSet X ν) := by
-      rw [hset]
-      simp
-    let q : ℝ := (∑ i : ι, ∑ j : ι,
-      a i * a j * covariance (Z i) (Z j) ν) / 2
+      simpa only [hscale] using h_exp_integrable fun j ↦ t * a j
+    let q : ℝ := (∑ i : ι, ∑ j : ι, a i * a j * covariance (Z i) (Z j) ν) / 2
     have hcgf : cgf X ν = fun t ↦ q * t ^ 2 := by
       funext t
-      have hmgf_reindex :
-          mgf X ν t = mgf (fun ω ↦ ∑ j : ι, (t * a j) * Z j ω) ν 1 := by
-        simp only [ProbabilityTheory.mgf_def]
-        congr 1
-        ext ω
-        apply congrArg Real.exp
-        dsimp [X]
-        simp only [one_mul]
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j _hj
-        ring
-      have hlog := congrFun h_log_mgf (fun j ↦ t * a j)
-      change Real.log (mgf X ν t) = q * t ^ 2
-      rw [hmgf_reindex, hlog]
-      dsimp [q]
-      simp_rw [show ∀ i j : ι,
-        (t * a i) * (t * a j) * covariance (Z i) (Z j) ν =
-          t ^ 2 * (a i * a j * covariance (Z i) (Z j) ν) by
-            intro i j
-            ring]
-      simp only [← Finset.mul_sum]
-      ring
-    exact jointCumulant_const_eq_zero_of_cgf_eq_quadratic ν X q hzero hcgf hcard
+      have hlog := congrFun h_log_mgf fun j ↦ t * a j
+      simp only [mgf, one_mul] at hlog
+      simp only [cgf, mgf, hscale, hlog, q, div_mul_eq_mul_div, Finset.sum_mul]
+      congr 1
+      exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    exact jointCumulant_const_eq_zero_of_cgf_eq_quadratic ν X q (by simp [hset]) hcgf hcard
 
-/-- Analytic coefficient-extraction bridge for higher Gaussian cumulants.
-
-This is the finite-dimensional joint-cumulant generating-function theorem that is not yet available
-in Mathlib or in the local cumulant API.  It says that if the logarithm of the joint MGF
-`a ↦ E[exp (∑ i, a i * Z i)]` is the quadratic covariance polynomial, then every squarefree
-joint cumulant of order at least three vanishes.
-
-Informal proof.  Expand the joint MGF as the exponential generating series whose squarefree
-coefficient on a finite set `S` is the raw block moment `blockMoment ν Z S`.  Taking `Real.log`
-gives the joint cumulant generating series; the Möbius inversion formula on the partition lattice
-identifies the squarefree coefficient of this logarithm with
-`Finpartition.cumulantTransform (blockMoment ν Z) S`.  Under `h_log_mgf`, the logarithm is a
-polynomial of total degree at most two.  A squarefree coefficient indexed by `B` with
-`3 ≤ B.card` therefore has degree at least three and is zero.
-
-Formal Lean proof sketch.  Restrict the family to the subtype `σ = {k // k ∈ B}`.  Reindex
-all subtype sums as ambient sums with coefficients extended by zero, first for the exponent in the
-MGF and then for the covariance quadratic form.  These two reindexing steps transfer both the
-exponential-integrability hypothesis and the log-MGF identity to the restricted family.  Finally,
-rewrite the block cumulant as the full joint cumulant of this subtype family using
-`blockCumulant_eq_jointCumulant_subtype`, and apply the full-family theorem
-`jointCumulant_eq_zero_of_log_mgf_quadratic`.
-
-References: Wikipedia, *Cumulant*, section "Joint cumulants"
-<https://en.wikipedia.org/wiki/Cumulant#Joint_cumulants>, and the local
-moment-cumulant partition identity `jointMoment_eq_sum_partition_jointCumulant` in
-`Renormalization.Cumulant`. -/
-private lemma cumulantTransform_blockMoment_eq_zero_of_log_mgf_quadratic {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι] (ν : Measure Ω)
-    [IsProbabilityMeasure ν] (Z : ι → Ω → ℝ)
-    (h_exp_integrable : ∀ a : ι → ℝ,
-      Integrable (fun ω ↦ Real.exp (∑ k : ι, a k * Z k ω)) ν)
-    (h_log_mgf :
-      (fun a : ι → ℝ ↦
-          Real.log (ProbabilityTheory.mgf
-            (fun ω ↦ ∑ k : ι, a k * Z k ω) ν 1)) =
-        (fun a : ι → ℝ ↦
-          (∑ i : ι, ∑ j : ι, a i * a j * covariance (Z i) (Z j) ν) / 2))
-    {B : Finset ι} (hBcard : 3 ≤ B.card) :
-    Finpartition.cumulantTransform (blockMoment ν Z) B = 0 := by
-  classical
-  let σ := {k : ι // k ∈ B}
-  let Zs : σ → Ω → ℝ := fun k ω ↦ Z k.val ω
-  have h_sum (a : σ → ℝ) :
-      (fun ω ↦ ∑ k : σ, a k * Zs k ω) =
-        (fun ω ↦ ∑ k : ι, (if hk : k ∈ B then a ⟨k, hk⟩ else 0) * Z k ω) := by
-    funext ω
-    change (∑ k : B, a k * Z k.val ω) =
-      ∑ k : ι, (if hk : k ∈ B then a ⟨k, hk⟩ else 0) * Z k ω
-    rw [sum_subtype_eq_sum_ite B]
-    apply Finset.sum_congr rfl
-    intro k _hk
-    by_cases hk : k ∈ B <;> simp [hk]
-  have h_exp_integrable_s : ∀ a : σ → ℝ,
-      Integrable (fun ω ↦ Real.exp (∑ k : σ, a k * Zs k ω)) ν := by
-    intro a
-    apply (h_exp_integrable
-      (fun k ↦ if hk : k ∈ B then a ⟨k, hk⟩ else 0)).congr
-    filter_upwards with ω
-    rw [congrFun (h_sum a) ω]
-  have h_quadratic_sum (a : σ → ℝ) :
-      (∑ i : σ, ∑ j : σ,
-          a i * a j * covariance (Zs i) (Zs j) ν) =
-        ∑ i : ι, ∑ j : ι,
-          (if hi : i ∈ B then a ⟨i, hi⟩ else 0) *
-            (if hj : j ∈ B then a ⟨j, hj⟩ else 0) *
-              covariance (Z i) (Z j) ν := by
-    rw [sum_subtype_eq_sum_ite B]
-    apply Finset.sum_congr rfl
-    intro i _hi
-    by_cases hi : i ∈ B
-    · simp only [hi, ↓reduceDIte]
-      rw [sum_subtype_eq_sum_ite B]
-      apply Finset.sum_congr rfl
-      intro j _hj
-      by_cases hj : j ∈ B <;> simp [Zs, hj]
-    · simp [hi]
-  have h_log_mgf_s :
-      (fun a : σ → ℝ ↦
-          Real.log (ProbabilityTheory.mgf
-            (fun ω ↦ ∑ k : σ, a k * Zs k ω) ν 1)) =
-        (fun a : σ → ℝ ↦
-          (∑ i : σ, ∑ j : σ,
-            a i * a j * covariance (Zs i) (Zs j) ν) / 2) := by
-    funext a
-    rw [h_sum a, congrFun h_log_mgf
-      (fun k ↦ if hk : k ∈ B then a ⟨k, hk⟩ else 0)]
-    rw [h_quadratic_sum a]
-  change blockCumulant ν Z B = 0
-  rw [blockCumulant_eq_jointCumulant_subtype]
-  exact jointCumulant_eq_zero_of_log_mgf_quadratic ν Zs h_exp_integrable_s h_log_mgf_s
-    (by simpa [σ] using hBcard)
-
--- Evaluating the Gaussian MGF identity at `t = 1` and taking logs converts the pointwise MGF
--- hypothesis `MGF(a)(t) = exp ((q a * t^2) / 2)` into the log-MGF identity
--- `log (MGF(a)(1)) = q a / 2`.  It is generic over the quadratic form `q`, so it only depends
--- on the shape of the MGF, not on how `q` is built (e.g. from a covariance polynomial).
-private lemma log_mgf_quadratic_of_mgf_exp_quadratic {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] (ν : Measure Ω) (Z : ι → Ω → ℝ)
-    (q : (ι → ℝ) → ℝ)
-    (h_mgf : ∀ a : ι → ℝ,
-      (fun t : ℝ ↦ ProbabilityTheory.mgf
-          (fun ω ↦ ∑ k : ι, a k * Z k ω) ν t) =
-        (fun t : ℝ ↦ Real.exp ((q a * t ^ 2) / 2))) :
-    (fun a : ι → ℝ ↦
-        Real.log (ProbabilityTheory.mgf
-          (fun ω ↦ ∑ k : ι, a k * Z k ω) ν 1)) =
-      (fun a : ι → ℝ ↦ q a / 2) := by
-  funext a
-  rw [congrFun (h_mgf a) (1 : ℝ), Real.log_exp]
-  norm_num
-
--- A pointwise Gaussian MGF identity also supplies the exponential-integrability hypothesis needed
--- by analytic coefficient extraction: Mathlib's undefined MGF is zero, whereas an exponential is
--- never zero.
-private lemma integrable_exp_linear_of_mgf_exp_quadratic {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] (ν : Measure Ω) (Z : ι → Ω → ℝ)
-    (q : (ι → ℝ) → ℝ)
-    (h_mgf : ∀ a : ι → ℝ,
-      (fun t : ℝ ↦ ProbabilityTheory.mgf
-          (fun ω ↦ ∑ k : ι, a k * Z k ω) ν t) =
-        (fun t : ℝ ↦ Real.exp ((q a * t ^ 2) / 2))) :
-    ∀ a : ι → ℝ, Integrable (fun ω ↦ Real.exp (∑ k : ι, a k * Z k ω)) ν := by
-  intro a
-  by_contra h_not_integrable
-  have h_mgf_zero :
-      ProbabilityTheory.mgf (fun ω ↦ ∑ k : ι, a k * Z k ω) ν 1 = 0 := by
-    apply ProbabilityTheory.mgf_undef
-    simpa using h_not_integrable
-  have h_exp_zero := congrFun (h_mgf a) (1 : ℝ)
-  rw [h_mgf_zero] at h_exp_zero
-  exact (Real.exp_ne_zero (q a / 2)) (by simpa using h_exp_zero.symm)
-
-/-- Higher centered Gaussian cumulants vanish.
-
-This is the analytic coefficient-extraction step used in the finite-dimensional Wick proof.
-If every linear combination of the finite family has MGF
-`exp ((t^2 / 2) * aᵀ C a)`, then the cumulant generating function is the quadratic polynomial
-`(1 / 2) * aᵀ C a`.  Hence every squarefree mixed coefficient of total degree at least three is
-zero, and this coefficient is exactly the Möbius/partition-lattice cumulant
-`Finpartition.cumulantTransform (blockMoment ν Z) B`.
-
-Informal references: the equivalence between joint cumulants and coefficients of the joint CGF is
-standard; see Scholarpedia, *Cumulants*, <http://www.scholarpedia.org/article/Cumulants>, and
-Wikipedia, *Cumulant*, <https://en.wikipedia.org/wiki/Cumulant#Joint_cumulants>. -/
-private lemma cumulantTransform_blockMoment_centered_gaussian_eq_zero_of_three_le {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι] (ν : Measure Ω)
-    [IsProbabilityMeasure ν] (Z : ι → Ω → ℝ)
-    (h_mgf : ∀ a : ι → ℝ,
-      (fun t : ℝ ↦ ProbabilityTheory.mgf
-          (fun ω ↦ ∑ k : ι, a k * Z k ω) ν t) =
-        (fun t : ℝ ↦ Real.exp
-          (((∑ i : ι, ∑ j : ι,
-              a i * a j * covariance (Z i) (Z j) ν) * t ^ 2) / 2)))
-    {B : Finset ι} (hBcard : 3 ≤ B.card) :
-    Finpartition.cumulantTransform (blockMoment ν Z) B = 0 :=
-  cumulantTransform_blockMoment_eq_zero_of_log_mgf_quadratic ν Z
-    (integrable_exp_linear_of_mgf_exp_quadratic ν Z
-      (fun a : ι → ℝ ↦ ∑ i : ι, ∑ j : ι, a i * a j * covariance (Z i) (Z j) ν) h_mgf)
-    (log_mgf_quadratic_of_mgf_exp_quadratic ν Z
-      (fun a : ι → ℝ ↦ ∑ i : ι, ∑ j : ι, a i * a j * covariance (Z i) (Z j) ν) h_mgf) hBcard
-
-/-- Centered Gaussian block cumulants vanish in every cardinality except two.
-
-The proof is purely combinatorial for cardinalities `0` and `1`: the empty cumulant is zero by the
-project convention, while a singleton cumulant is the corresponding mean and therefore vanishes by
-centering.  Cardinalities at least `3` are delegated to the analytic CGF coefficient-extraction
-lemma above. -/
-private lemma cumulantTransform_blockMoment_centered_gaussian_eq_zero_of_card_ne_two {Ω ι : Type*}
-    [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι] (ν : Measure Ω)
-    [IsProbabilityMeasure ν] (Z : ι → Ω → ℝ)
-    (h_mgf : ∀ a : ι → ℝ,
-      (fun t : ℝ ↦ ProbabilityTheory.mgf
-          (fun ω ↦ ∑ k : ι, a k * Z k ω) ν t) =
-        (fun t : ℝ ↦ Real.exp
-          (((∑ i : ι, ∑ j : ι,
-              a i * a j * covariance (Z i) (Z j) ν) * t ^ 2) / 2)))
-    (h_centered : ∀ k : ι, ∫ ω, Z k ω ∂ν = 0)
-    {B : Finset ι} (hBcard : B.card ≠ 2) :
-    Finpartition.cumulantTransform (blockMoment ν Z) B = 0 := by
-  classical
-  rcases Nat.lt_trichotomy B.card 2 with hlt | heq | hgt
-  · have hzero_or_one : B.card = 0 ∨ B.card = 1 := by omega
-    rcases hzero_or_one with hB0 | hB1
-    · have hBempty : B = ∅ := Finset.card_eq_zero.mp hB0
-      simp [Finpartition.cumulantTransform, hBempty]
-    · obtain ⟨i, rfl⟩ := Finset.card_eq_one.mp hB1
-      have h_single :
-          Finpartition.cumulantTransform (blockMoment ν Z) ({i} : Finset ι) =
-            blockMoment ν Z ({i} : Finset ι) := by
-        dsimp [Finpartition.cumulantTransform]
-        rw [sum_Finpartition_singleton i]
-        rw [cumulantCoefficient_top (Finset.singleton_nonempty i)]
-        rw [Finpartition.blockProduct_top (Finset.singleton_nonempty i)]
-        ring
-      rw [h_single]
-      dsimp [blockMoment]
-      simpa using h_centered i
-  · exact False.elim (hBcard heq)
-  · have hB3 : 3 ≤ B.card := by omega
-    exact cumulantTransform_blockMoment_centered_gaussian_eq_zero_of_three_le ν Z h_mgf hB3
-
--- Combine the two cardinality branches for a block-local formula.  This keeps
--- analytic proofs focused on the pair and non-pair cases, leaving the `if`
--- bookkeeping to a reusable finite-set helper.
-private lemma eq_if_card_two_of_eq_of_ne {ι : Type*}
-    (F K : Finset ι → ℝ)
-    (h_pair : ∀ {B : Finset ι}, B.card = 2 → F B = K B)
-    (h_not_pair : ∀ {B : Finset ι}, B.card ≠ 2 → F B = 0)
-    (B : Finset ι) :
-    F B = if B.card = 2 then K B else 0 := by
-  by_cases hBcard : B.card = 2
-  · exact (ite_eq_left hBcard).symm ▸ h_pair hBcard
-  · exact (ite_eq_right hBcard).symm ▸ h_not_pair hBcard
+/-! ## Cumulants of Wick sums and of translated families -/
 
 /-- The partition transform of a block weight that vanishes off two-element blocks is exactly the
-pairing sum of that weight.
-
-Informal proof: expand `partitionTransform`; a partition with a block of cardinality different
-from two has a zero factor in its block product, while a partition whose blocks all have
-cardinality two is exactly a `Pairing`, and on such partitions the block product is the pairing
-block product. -/
+pairing sum of that weight: a partition with a block of cardinality different from two has a zero
+factor in its block product. -/
 private lemma partitionTransform_card_two_eq_pairingSum {α : Type*} [DecidableEq α]
     (K : Finset α → ℝ) (s : Finset α) :
     Finpartition.partitionTransform (fun B : Finset α ↦ if B.card = 2 then K B else 0) s =
       Finpartition.pairingSum K s := by
-  classical
-  rw [Finpartition.partitionTransform, Finpartition.pairingSum]
-  rw [← Finset.sum_filter_add_sum_filter_not
-    (s := (Finset.univ : Finset (Finpartition s)))
-    (p := fun P : Finpartition s ↦ ∀ B ∈ P.parts, B.card = 2)
-    (f := fun P : Finpartition s ↦
-      P.blockProduct (fun B : Finset α ↦ if B.card = 2 then K B else 0))]
-  have h_rest :
-      (∑ P ∈ (Finset.univ.filter fun P : Finpartition s ↦ ¬ ∀ B ∈ P.parts, B.card = 2),
-        P.blockProduct (fun B : Finset α ↦ if B.card = 2 then K B else 0)) = 0 := by
-    apply Finset.sum_eq_zero
-    intro P hP
-    have hnot : ¬ ∀ B ∈ P.parts, B.card = 2 := (Finset.mem_filter.mp hP).2
-    rcases (not_forall.mp hnot) with ⟨B, hB⟩
-    rcases (Classical.not_imp.mp hB) with ⟨hBmem, hBcard⟩
-    exact Finset.prod_eq_zero hBmem (by simp [hBcard])
-  rw [h_rest, add_zero]
-  -- Reindex the remaining filtered sum (over the pairings) back to the `Pairing s` subtype.
-  refine Finset.sum_bij (fun P hp => (⟨P, (Finset.mem_filter.mp hp).2⟩ : Finpartition.Pairing s))
-    ?_ ?_ ?_ ?_
-  · intro P hp
-    exact Finset.mem_univ _
-  · intro P₁ hp₁ P₂ hp₂ h
-    exact Subtype.ext_iff.mp h
-  · intro Q hQ
-    exact ⟨Q.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Q.property⟩, rfl⟩
-  · intro P hp
-    calc
-      P.blockProduct (fun B : Finset α ↦ if B.card = 2 then K B else 0)
-          = P.blockProduct K := by
-            apply Finset.prod_congr rfl
-            intro B hB
-            have hB2 : B.card = 2 := (Finset.mem_filter.mp hp).2 B hB
-            simp [hB2]
-      _ = Finpartition.Pairing.blockProduct
-            (⟨P, (Finset.mem_filter.mp hp).2⟩ : Finpartition.Pairing s) K := rfl
-
-/-- Reindexing a double sum over the erase-neighborhood of a subtype preimage.
-
-Informal proof: the subtype embedding is injective, so `j ↦ j.1` bijects the elements of
-`(A.preimage φ).erase (⟨a, hA ha⟩ : {x : α // x ∈ s})` with the elements of `A.erase a`. -/
-private lemma sum_erase_preimage {α : Type*} [DecidableEq α] (s A : Finset α) (hA : A ⊆ s)
-    (w : α → α → ℝ) (a : α) (ha : a ∈ A) :
-    (∑ j ∈ (A.preimage (Function.Embedding.subtype (· ∈ s))
-          (by intro x _hx y _hy h; exact Subtype.ext h)).erase (⟨a, hA ha⟩ : {x : α // x ∈ s}),
-      w a j.val) = ∑ b ∈ A.erase a, w a b := by
-  let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
-  refine Finset.sum_bij (fun j hj => (j : α)) ?_ ?_ ?_ ?_
-  · intro j hj
-    rcases Finset.mem_erase.mp hj with ⟨hj_ne, hj_mem⟩
-    have hjA : (j : α) ∈ A := Finset.mem_preimage.mp hj_mem
-    have hne : (j : α) ≠ a := by
-      intro hja
-      exact hj_ne (Subtype.ext hja)
-    exact Finset.mem_erase.mpr ⟨hne, hjA⟩
-  · intro j₁ hj₁ j₂ hj₂ h
-    exact Subtype.ext h
-  · intro b hb
-    rcases Finset.mem_erase.mp hb with ⟨hb_ne, hbA⟩
-    refine ⟨⟨b, hA hbA⟩, ?_, rfl⟩
-    apply Finset.mem_erase.mpr
-    constructor
-    · intro h_eq
-      apply hb_ne
-      exact Subtype.ext_iff.mp h_eq
-    · exact Finset.mem_preimage.mpr hbA
-  · intro j hj
-    rfl
-
-/-- The `pairWeight` of a covariance kernel is invariant under taking the subtype preimage of a
-block.
-
-Informal proof: unfold `pairWeight` and reindex the double sum by the bijection `i ↦ i.1` from
-`A.preimage φ` onto `A`; the inner sums reindex by `sum_erase_preimage`. -/
-private lemma pairWeight_preimage {α : Type*} [DecidableEq α] (s : Finset α)
-    (w : α → α → ℝ) (A : Finset α) (hA : A ⊆ s) :
-    pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)
-      (A.preimage (Function.Embedding.subtype (· ∈ s))
-        (by intro x _hx y _hy h; exact Subtype.ext h)) =
-    pairWeight w A := by
-  let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
-  simp only [pairWeight_def]
-  congr 1
-  refine Finset.sum_bij (fun i hi => (i : α)) ?_ ?_ ?_ ?_
-  · intro i hi
-    exact Finset.mem_preimage.mp hi
-  · intro i₁ hi₁ i₂ hi₂ h
-    exact Subtype.ext h
-  · intro a ha
-    exact ⟨⟨a, hA ha⟩, Finset.mem_preimage.mpr ha, rfl⟩
-  · intro i hi
-    have hmem : (i : α) ∈ A := Finset.mem_preimage.mp hi
-    have hpair : (⟨(i : α), hA hmem⟩ : {x : α // x ∈ s}) = i := Subtype.ext rfl
-    rw [← hpair]
-    exact sum_erase_preimage s A hA w (i : α) hmem
-
-/-- The equivalence between pairings of a finite set and pairings of its subtype universe,
-restricting `finpartitionSubtypeEquiv` to pairings.
-
-Informal proof: the forward map sends a part `A` to `A.preimage φ`, which preserves cardinality
-because `φ` is injective; the inverse sends `C` to `C.map φ`, which preserves cardinality by
-`Finset.card_map`. -/
-private noncomputable def pairingSubtypeEquiv {α : Type*} [DecidableEq α] (s : Finset α) :
-    Finpartition.Pairing s ≃ Finpartition.Pairing (Finset.univ : Finset s) where
-  toFun P := by
-    refine ⟨finpartitionSubtypeEquiv s P.val, ?_⟩
-    intro B hB
-    let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
-    have h_parts : (finpartitionSubtypeEquiv s P.val).parts =
-        P.val.parts.image (fun A : Finset α => A.preimage φ φ.injective.injOn) := rfl
-    rw [h_parts] at hB
-    rcases Finset.mem_image.mp hB with ⟨A, hA, rfl⟩
-    have hA_sub : A ⊆ s := P.val.subset hA
-    have h_roundtrip : (A.preimage φ φ.injective.injOn).map φ = A := by
-      apply Finset.ext
-      intro x
-      constructor
-      · intro hx
-        rcases Finset.mem_map.mp hx with ⟨y, hy, hyx⟩
-        rw [← hyx]
-        exact Finset.mem_preimage.mp hy
-      · intro hx
-        exact Finset.mem_map.mpr ⟨⟨x, hA_sub hx⟩, Finset.mem_preimage.mpr hx, rfl⟩
-    rw [← Finset.card_map, h_roundtrip]
-    exact P.property A hA
-  invFun Q := by
-    refine ⟨(finpartitionSubtypeEquiv s).symm Q.val, ?_⟩
-    intro B hB
-    let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
-    have h_parts : ((finpartitionSubtypeEquiv s).symm Q.val).parts =
-        Q.val.parts.image (fun C : Finset {x : α // x ∈ s} => C.map φ) := rfl
-    rw [h_parts] at hB
-    rcases Finset.mem_image.mp hB with ⟨C, hC, rfl⟩
-    rw [Finset.card_map]
-    exact Q.property C hC
-  left_inv P := by
-    apply Subtype.ext
-    exact (finpartitionSubtypeEquiv s).left_inv P.val
-  right_inv Q := by
-    apply Subtype.ext
-    exact (finpartitionSubtypeEquiv s).right_inv Q.val
-
-/-- The pairing sum of a kernel weight is unchanged when the carrier is replaced by its subtype.
-
-Informal proof: reindex the pairing sum over `Pairing (Finset.univ : Finset s)` back to
-`Pairing s` with `pairingSubtypeEquiv`, and observe that each block weight is preserved by
-`pairWeight_preimage`. -/
-private lemma pairingSum_subtype_weight {α : Type*} [DecidableEq α] (s : Finset α)
-    (w : α → α → ℝ) :
-    Finpartition.pairingSum
-      (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val))
-      (Finset.univ : Finset {x : α // x ∈ s}) =
-    Finpartition.pairingSum (pairWeight w) s := by
-  let e : Finpartition.Pairing s ≃ Finpartition.Pairing (Finset.univ : Finset s) :=
-    pairingSubtypeEquiv s
-  let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
-  calc
-    Finpartition.pairingSum
-        (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val))
-        (Finset.univ : Finset {x : α // x ∈ s})
-        = ∑ Q : Finpartition.Pairing (Finset.univ : Finset {x : α // x ∈ s}),
-            Q.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := rfl
-    _ = ∑ P : Finpartition.Pairing s,
-            (e P).blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := by
-          exact (e.sum_comp (fun Q : Finpartition.Pairing (Finset.univ : Finset s) ↦
-            Q.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)))).symm
-    _ = ∑ P : Finpartition.Pairing s, P.blockProduct (pairWeight w) := by
-          apply Finset.sum_congr rfl
-          intro P hP
-          have h_parts : (e P).val.parts =
-              P.val.parts.image (fun A : Finset α => A.preimage φ φ.injective.injOn) := rfl
-          have h_roundtrip : ∀ A ∈ P.val.parts,
-              (A.preimage φ φ.injective.injOn).map φ = A := by
-            intro A hA
-            apply Finset.ext
-            intro x
-            constructor
-            · intro hx
-              rcases Finset.mem_map.mp hx with ⟨y, hy, hyx⟩
-              rw [← hyx]
-              exact Finset.mem_preimage.mp hy
-            · intro hx
-              exact Finset.mem_map.mpr ⟨⟨x, P.val.subset hA hx⟩,
-                Finset.mem_preimage.mpr hx, rfl⟩
-          have h_pre_inj :
-              Set.InjOn (fun A : Finset α => A.preimage φ φ.injective.injOn) (↑P.val.parts) := by
-            intro A hA A' hA' hAA'
-            simpa [h_roundtrip A hA, h_roundtrip A' hA'] using
-              congrArg (fun C : Finset {x : α // x ∈ s} => C.map φ) hAA'
-          calc
-            (e P).blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val))
-                = (e P).val.blockProduct (pairWeight
-                    (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := rfl
-            _ = P.val.blockProduct (fun A : Finset α =>
-                    pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)
-                      (A.preimage φ φ.injective.injOn)) := by
-                  simp only [Finpartition.blockProduct]
-                  rw [h_parts, Finset.prod_image h_pre_inj]
-            _ = P.val.blockProduct (pairWeight w) := by
-                  apply Finset.prod_congr rfl
-                  intro A hA
-                  exact pairWeight_preimage s w A (P.val.subset hA)
-            _ = P.blockProduct (pairWeight w) := rfl
-    _ = Finpartition.pairingSum (pairWeight w) s := rfl
-
-/-- Finite-dimensional centered Wick/Isserlis theorem for a jointly Gaussian real family.
-
-The Cramér-Wold hypothesis `h_joint` says that every real linear combination of the finite family
-`Z` is Gaussian, and `h_centered` removes the linear term in the multivariate MGF.  No separate
-integrability hypothesis on the product is needed: Gaussian variables have moments of all orders.
-The standard proof derives
-`exp ((1 / 2) * ∑ i, ∑ j, t i * t j * covariance (Z i) (Z j) ν)` as the multivariate MGF and
-extracts the squarefree coefficient indexed by `s`, which is exactly the Wick pairing sum. -/
-private lemma isserlis_centered_jointGaussian_finset {Ω ι : Type*} [MeasurableSpace Ω]
-    [Fintype ι] [DecidableEq ι] (ν : Measure Ω) (Z : ι → Ω → ℝ) (s : Finset ι)
-    (h_joint : ∀ a : ι → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k, a k * Z k ω) ν))
-    (hZ_ae : ∀ k : ι, AEMeasurable (fun ω ↦ Z k ω) ν)
-    (h_centered : ∀ k : ι, ∫ ω, Z k ω ∂ν = 0) :
-    ∫ ω, ∏ k ∈ s, Z k ω ∂ν =
-      wick (fun k l ↦ covariance (Z k) (Z l) ν) s := by
-  let C : ι → ι → ℝ := fun k l ↦ covariance (Z k) (Z l) ν
-  -- Step 1: analytic Gaussian input.  From the Cramér-Wold hypothesis `h_joint`,
-  -- the finite vector `(Z k)_{k : ι}` is jointly Gaussian.  Since `h_centered`
-  -- makes all first moments vanish, its multivariate MGF is
-  --   `exp ((1 / 2) * ∑ i, ∑ j, t i * t j * C i j)`.
-  -- Differentiating once in each squarefree direction indexed by `s` gives the pairing
-  -- expansion below (Gaussian variables have all moments, which justifies the differentiation).
-  have h_pairing_formula :
-      ∫ ω, ∏ k ∈ s, Z k ω ∂ν =
-        Finpartition.pairingSum (pairWeight C) s := by
-    -- Work on the subtype of indices actually appearing in the product.  This
-    -- isolates the genuinely finite-dimensional vector whose full mixed moment
-    -- is being computed.
-    let σ := {k : ι // k ∈ s}
-    let Zs : σ → Ω → ℝ := fun k ω ↦ Z k.val ω
-    have hZ_ae_s : ∀ k : σ, AEMeasurable (fun ω ↦ Zs k ω) ν := fun k ↦ hZ_ae k.val
-    -- The Cramér-Wold, centering, and integrability hypotheses all restrict to
-    -- the subtype of indices in `s`; the helpers isolate this bookkeeping so the
-    -- remaining proof can focus on the analytic Isserlis input.
-    have h_joint_s : ∀ a : σ → ℝ,
-        ProbabilityTheory.IsGaussian
-          (Measure.map (fun ω ↦ ∑ k : σ, a k * Zs k ω) ν) :=
-      jointGaussian_restrict_finset_subtype ν Z s h_joint
-    have h_centered_s : ∀ k : σ, ∫ ω, Zs k ω ∂ν = 0 :=
-      centered_restrict_finset_subtype ν Z s h_centered
-    -- Analytic Wick/Isserlis input on the restricted finite vector.  This is the
-    -- missing theorem: from `h_joint_s`, `h_centered_s`, and `h_integrability_s`,
-    -- derive the multivariate Gaussian MGF `exp (1 / 2 * tᵀ C t)` and extract the
-    -- coefficient of the squarefree monomial containing every subtype index.
-    have h_isserlis_subtype :
-        ∫ ω, ∏ k : σ, Zs k ω ∂ν =
-          Finpartition.pairingSum
-            (pairWeight (fun k l : σ ↦ covariance (Zs k) (Zs l) ν))
-            Finset.univ := by
-      -- This is the finite-dimensional centered Isserlis theorem for the subtype
-      -- family.  We record the standard proof as a chain of reusable subgoals:
-      -- compute the centered Gaussian MGF of every linear combination, translate
-      -- that MGF computation into the statement that all cumulants except the
-      -- quadratic ones vanish, and then apply the moment-cumulant inversion.
-      let K : Finset σ → ℝ :=
-        pairWeight (fun k l : σ ↦ covariance (Zs k) (Zs l) ν)
-      -- The zero linear combination supplies the probability normalization
-      -- required by moment-cumulant inversion.
-      have : IsProbabilityMeasure ν :=
-        isProbabilityMeasure_of_jointGaussian_zero_linear ν Zs h_joint_s
-      -- Analytic Gaussian input: Cramér-Wold plus centering gives the
-      -- multivariate MGF `exp ((t^2 / 2) * aᵀ C a)` for each direction `a`.
-      have h_mgf_linear :
-          ∀ a : σ → ℝ,
-            (fun t : ℝ ↦ ProbabilityTheory.mgf
-                (fun ω ↦ ∑ k : σ, a k * Zs k ω) ν t) =
-              (fun t : ℝ ↦ Real.exp
-                (((∑ i : σ, ∑ j : σ,
-                    a i * a j * covariance (Zs i) (Zs j) ν) * t ^ 2) / 2)) :=
-        mgf_linear_combination_centered_jointGaussian ν Zs h_joint_s hZ_ae_s h_centered_s
-      -- Coefficient extraction from the logarithm of the MGF: the only nonzero
-      -- joint cumulants of a centered Gaussian vector are the second cumulants,
-      -- and on a two-element block the cumulant is exactly the covariance weight.
-      have h_cumulant_blocks :
-          ∀ B : Finset σ,
-            Finpartition.cumulantTransform (blockMoment ν Zs) B =
-              if B.card = 2 then K B else 0 := fun B ↦ by
-        -- Second-order coefficient extraction.  If `B = {i,j}`, the mixed
-        -- second derivative of `log M(a)` is the coefficient of `a i * a j` in
-        -- `(1 / 2) * ∑ p q, a p * a q * cov[Zs p,Zs q]`, namely the covariance.
-        -- Formally, one first rewrites the block cumulant as a two-variable
-        -- joint cumulant (`blockCumulant_eq_jointCumulant_subtype`), applies
-        -- `jointCumulant_two_eq_covariance`, and finally uses `pairWeight_pair`
-        -- together with `h_cov_symm`.
-        have h_pair_from_cgf :
-            (∀ a : σ → ℝ,
-              (fun t : ℝ ↦ ProbabilityTheory.mgf
-                  (fun ω ↦ ∑ k : σ, a k * Zs k ω) ν t) =
-                (fun t : ℝ ↦ Real.exp
-                  (((∑ i : σ, ∑ j : σ,
-                      a i * a j * covariance (Zs i) (Zs j) ν) * t ^ 2) / 2))) →
-            (∀ i j : σ,
-              covariance (Zs i) (Zs j) ν = covariance (Zs j) (Zs i) ν) →
-            ∀ {B : Finset σ}, B.card = 2 →
-              Finpartition.cumulantTransform (blockMoment ν Zs) B = K B := by
-          intro _ hsym B hBcard
-          dsimp [K]
-          exact cumulantTransform_pair_eq_pairWeight_covariance ν Zs h_joint_s hZ_ae_s hsym hBcard
-        -- Non-quadratic coefficient extraction.  The same logarithmic MGF is a
-        -- homogeneous quadratic polynomial in the coefficients `a`; hence every
-        -- squarefree mixed derivative of order other than two vanishes.  The
-        -- order-one case is also zero because the coordinates are centered.
-        have h_not_pair_from_cgf :
-            (∀ a : σ → ℝ,
-              (fun t : ℝ ↦ ProbabilityTheory.mgf
-                  (fun ω ↦ ∑ k : σ, a k * Zs k ω) ν t) =
-                (fun t : ℝ ↦ Real.exp
-                  (((∑ i : σ, ∑ j : σ,
-                      a i * a j * covariance (Zs i) (Zs j) ν) * t ^ 2) / 2))) →
-            (∀ k : σ, ∫ ω, Zs k ω ∂ν = 0) →
-            ∀ {B : Finset σ}, B.card ≠ 2 →
-              Finpartition.cumulantTransform (blockMoment ν Zs) B = 0 := by
-          intro hmgf hcent B hBcard
-          exact cumulantTransform_blockMoment_centered_gaussian_eq_zero_of_card_ne_two
-            ν Zs hmgf hcent hBcard
-        exact eq_if_card_two_of_eq_of_ne
-          (Finpartition.cumulantTransform (blockMoment ν Zs)) K
-          (h_pair_from_cgf h_mgf_linear (fun i j ↦ covariance_comm (Zs i) (Zs j)))
-          (h_not_pair_from_cgf h_mgf_linear h_centered_s) B
-      -- Moment-cumulant inversion expresses the full moment as the partition
-      -- transform of the block cumulants.  The explicit integrability hypothesis
-      -- `h_integrability_s` is the side condition for the left-hand moment.
-      have h_moment_cumulant :
-          ∫ ω, ∏ k : σ, Zs k ω ∂ν =
-            Finpartition.partitionTransform
-              (Finpartition.cumulantTransform (blockMoment ν Zs))
-              (Finset.univ : Finset σ) := by
-        rw [partitionTransform_cumulantTransform_univ
-          (blockMoment ν Zs) (blockMoment_empty Zs)]
-        simp [blockMoment]
-      -- If the block weight is zero away from two-element blocks, then the
-      -- partition transform restricts exactly to pair partitions, i.e. to the
-      -- project's `pairingSum`.
-      have h_partition_to_pairings :
-          Finpartition.partitionTransform
-              (fun B : Finset σ ↦ if B.card = 2 then K B else 0)
-              (Finset.univ : Finset σ) =
-            Finpartition.pairingSum K (Finset.univ : Finset σ) := by
-        -- Expand `Finpartition.partitionTransform`; every partition containing a
-        -- block of cardinality different from two has product zero, while the
-        -- remaining partitions are precisely `Finpartition.Pairing`.
-        exact partitionTransform_card_two_eq_pairingSum K (Finset.univ : Finset σ)
-      rw [h_moment_cumulant, funext h_cumulant_blocks]
-      simpa [K] using h_partition_to_pairings
-    -- Transport the subtype statement back to the original finset `s`.  The left
-    -- side is just the same product, and the right side is the same sum over
-    -- pairings after relabelling blocks by the subtype equivalence.
-    calc
-      ∫ ω, ∏ k ∈ s, Z k ω ∂ν = ∫ ω, ∏ k : σ, Zs k ω ∂ν := by
-        -- Pointwise reindex the product over `s` by the subtype `σ`.
-        rw [funext (prod_finset_eq_prod_subtype Z s)]
-      _ = Finpartition.pairingSum (pairWeight fun k l : σ ↦ covariance (Zs k) (Zs l) ν)
-            Finset.univ := h_isserlis_subtype
-      _ = Finpartition.pairingSum (pairWeight C) s := by
-        -- Relabel pairings of `Finset.univ : Finset σ` as pairings of `s` by
-        -- the subtype-value equivalence.  Block weights agree by unfolding `C`
-        -- and `Zs`.
-        have h_weight :
-            (pairWeight (fun k l : σ ↦ covariance (Zs k) (Zs l) ν)) =
-              (pairWeight (fun k l : {x : ι // x ∈ s} ↦ C k.val l.val)) := rfl
-        rw [h_weight]
-        exact pairingSum_subtype_weight s C
-  -- Step 2: unfold the local definition of the Wick sum.  The previous step is
-  -- already expressed with exactly the block weight used by `wick`.
-  simpa [wick, C] using h_pairing_formula
-
-/-- Stein's Lemma (Integration by parts) for Gaussian measures.
-For a centered Gaussian measure `μ` on `E` and continuous linear functionals `L`, `K j`, the
-family `(centeredDual μ L, centeredDual μ (K j))` is a centered Gaussian vector, and
-`ProbabilityTheory.integral_mul_prod_eq_sum_integral_prod_erase` (Stein's identity for the
-monomial `y ↦ ∏ yᵢ`) gives
-`∫ x, L(x) * ∏ K_j(x) dμ = ∑_j Cov(L, K_j) ∫ x, ∏_{k ≠ j} K_k(x) dμ`.
-(Source: Stein's lemma, Wikipedia, https://en.wikipedia.org/wiki/Stein%27s_lemma) -/
-theorem integral_mul_prod_centered_dual_eq_sum (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
-    {κ : Type*} [Fintype κ] [DecidableEq κ] (L : StrongDual ℝ E) (K : κ → StrongDual ℝ E) :
-    ∫ x, centeredDual μ L x * ∏ i, centeredDual μ (K i) x ∂μ =
-      ∑ j, dualCovariance μ L (K j) *
-        ∫ x, ∏ i ∈ Finset.univ.erase j, centeredDual μ (K i) x ∂μ := by
-  -- The centered duals form a Gaussian vector: a continuous linear image of `μ`, translated.
-  let Λ : E →L[ℝ] (Unit ⊕ κ → ℝ) := ContinuousLinearMap.pi (Sum.elim (fun _ ↦ L) K)
-  let c : Unit ⊕ κ → ℝ := fun s ↦ ∫ y, Λ y s ∂μ
-  have hvec : (fun x s ↦ Sum.elim (fun _ : Unit ↦ centeredDual μ L) (fun i ↦ centeredDual μ (K i))
-      s x) = fun x ↦ Λ x - c := by
-    ext x (s | s) <;> simp [Λ, c, centeredDual]
-  have hG : HasGaussianLaw (fun x s ↦ Sum.elim (fun _ : Unit ↦ centeredDual μ L)
-      (fun i ↦ centeredDual μ (K i)) s x) μ := by
-    rw [hvec]
-    have : IsGaussian (μ.map fun x ↦ Λ x - c) := by
-      have hsub : Measurable fun z : Unit ⊕ κ → ℝ ↦ z - c := measurable_id.sub_const c
-      rw [show (fun x ↦ Λ x - c) = (fun z ↦ z - c) ∘ Λ from rfl,
-        ← Measure.map_map hsub Λ.measurable]
-      infer_instance
-    exact this.hasGaussianLaw (by fun_prop)
-  have hmem : ∀ A : StrongDual ℝ E, MemLp (centeredDual μ A) 2 μ := fun A ↦
-    (IsGaussian.memLp_dual μ A 2 (by norm_num)).sub (memLp_const _)
-  rw [integral_mul_prod_eq_sum_integral_prod_erase hG (integral_centeredDual_eq_zero μ L)]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← covariance_centeredDual_eq_dualCovariance μ L (K j),
-    covariance_eq_sub (hmem L) (hmem (K j)), integral_centeredDual_eq_zero μ L,
-    integral_centeredDual_eq_zero μ (K j)]
-  simp
-
-
-/-- Coordinate-free Wick theorem for centered continuous linear observables.
-
-Informal proof:
-For centered continuous linear observables `L i` of a Gaussian measure `μ`, any linear combination
-`L = ∑_i t_i L_i` is a one-dimensional centered Gaussian variable. By considering the MGF of this
-combination, which is `exp(1/2 Cov(L, L))`, the multivariate Taylor coefficients match the Wick
-expansion.
-Specifically, every linear combination `∑_i t_i L_i` has a one-dimensional Gaussian pushforward by
-`ProbabilityTheory.IsGaussian.map_eq_gaussianReal`. Its centered MGF is therefore the exponential
-of the quadratic covariance form.
-Comparing finite multivariate coefficients (using the scalar exact moments) and applying
-`wick_erase` yields the pairing recurrence and hence the formula. Alternatively, this can
-be proved using Gaussian integration by parts (Stein's lemma).
-All products are integrable by `ProbabilityTheory.IsGaussian.memLp_dual` and finite Hölder.
-(Source: Wick's probability theorem, Wikipedia,
-https://en.wikipedia.org/wiki/Isserlis%27_theorem#Coordinate-free_Wick's_theorem) -/
-theorem integral_prod_centered_dual_eq_wick (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
-    [Fintype ι] (L : ι → StrongDual ℝ E) :
-    jointMoment μ (fun i ↦ centeredDual μ (L i)) =
-      wick (fun i j ↦ dualCovariance μ (L i) (L j)) Finset.univ := by
-  have h_joint : ∀ a : ι → ℝ,
-      ProbabilityTheory.IsGaussian
-        (Measure.map (fun x ↦ ∑ k, a k * centeredDual μ (L k) x) μ) := by
-    intro a
-    simpa using
-      isGaussian_map_centeredDual_linearCombination μ (0 : StrongDual ℝ E) L 0 a
-  have h_moment :
-      ∫ x, ∏ k ∈ (Finset.univ : Finset ι), centeredDual μ (L k) x ∂μ =
-        wick (fun k l ↦ covariance (centeredDual μ (L k)) (centeredDual μ (L l)) μ)
-          (Finset.univ : Finset ι) :=
-    isserlis_centered_jointGaussian_finset μ (fun k x ↦ centeredDual μ (L k) x)
-      (Finset.univ : Finset ι) h_joint
-      (fun k ↦ centeredDual_aemeasurable μ (L k))
-      (fun k ↦ integral_centeredDual_eq_zero μ (L k))
-  calc
-    jointMoment μ (fun i ↦ centeredDual μ (L i)) =
-        ∫ x, ∏ k ∈ (Finset.univ : Finset ι), centeredDual μ (L k) x ∂μ := by
-          simp [jointMoment, blockMoment]
-    _ = wick (fun k l ↦ covariance (centeredDual μ (L k)) (centeredDual μ (L l)) μ)
-          (Finset.univ : Finset ι) := h_moment
-    _ = wick (fun i j ↦ dualCovariance μ (L i) (L j)) Finset.univ := by
-          congr 1
-          funext i j
-          exact covariance_centeredDual_eq_dualCovariance μ (L i) (L j)
-
-/-- The centered second joint cumulant of Gaussian linear observables is their covariance.
-
-Informal proof:
-The second joint cumulant of any distribution is precisely the covariance.
-For Gaussian variables, this is well-defined as they have all moments.
-Apply `jointCumulant_two_eq_covariance`; Gaussian dual observables lie in every finite
-`L^p` by `IsGaussian.memLp_dual`. -/
-theorem jointCumulant_two_centered_dual (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
-    (L : Fin 2 → StrongDual ℝ E) :
-    jointCumulant μ (fun i ↦ centeredDual μ (L i)) = dualCovariance μ (L 0) (L 1) := by
-  have h0 : MemLp (centeredDual μ (L 0)) 2 μ := by
-    change MemLp (fun ω ↦ L 0 ω - _) 2 μ
-    exact MemLp.sub (IsGaussian.memLp_dual μ (L 0) 2 (by norm_num)) (memLp_const _)
-  have h1 : MemLp (centeredDual μ (L 1)) 2 μ := by
-    change MemLp (fun ω ↦ L 1 ω - _) 2 μ
-    exact MemLp.sub (IsGaussian.memLp_dual μ (L 1) 2 (by norm_num)) (memLp_const _)
-  rw [jointCumulant_two_eq_covariance _ h0 h1]
-  change cov[fun ω ↦ L 0 ω - _, fun ω ↦ L 1 ω - _; μ] = _
-  rw [covariance_sub_const_left]
-  · rw [covariance_sub_const_right]
-    · rfl
-    · exact (IsGaussian.memLp_dual μ (L 1) 2 (by norm_num)).integrable (by norm_num)
-  · exact (IsGaussian.memLp_dual μ (L 0) 2 (by norm_num)).integrable (by norm_num)
+  rw [Finpartition.partitionTransform, Finpartition.pairingSum_eq_sum_filter, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun P _ ↦ ?_
+  split_ifs with hP
+  · exact Finset.prod_congr rfl fun B hB ↦ ite_eq_left (hP B hB)
+  · push Not at hP
+    obtain ⟨B, hB, hcard⟩ := hP
+    exact Finset.prod_eq_zero hB (ite_eq_right hcard)
 
 /-- Cumulants of a Wick-moment sequence vanish in orders other than two.
 Informal proof:
@@ -1476,34 +323,35 @@ private lemma hasFiniteJointMoments_add_const {ι : Type*} {Ω : Type*} [Measura
   exact MeasureTheory.integrable_finsetSum B.powerset
     (fun T _hT => (hX (B \ T)).const_mul (∏ j ∈ T, d j))
 
+/-- Block moments of a family in which one coordinate is replaced by a constant: the constant
+factors out of the blocks that contain this coordinate. -/
+private lemma blockMoment_update_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    (Y : ι → Ω → ℝ) (i : ι) (c : ℝ) (s : Finset ι) :
+    blockMoment μ (Function.update Y i fun _ ↦ c) s =
+      if i ∈ s then c * blockMoment μ Y (s.erase i) else blockMoment μ Y s := by
+  split_ifs with hi
+  · rw [blockMoment_def, blockMoment_def, ← integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+    dsimp only
+    rw [← Finset.mul_prod_erase s _ hi, Function.update_self]
+    exact congrArg _ (Finset.prod_congr rfl fun j hj ↦ by
+      rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)])
+  · exact blockMoment_update_not_mem Y i _ s hi
+
 -- Replacing one coordinate by a constant preserves finite joint moments: on blocks containing
 -- the coordinate the product acquires a constant factor, and elsewhere it is unchanged.
 private lemma hasFiniteJointMoments_update_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     (Y : ι → Ω → ℝ) (i : ι) (c : ℝ) (hY : HasFiniteJointMoments μ Y) :
-    HasFiniteJointMoments μ (Function.update Y i (fun _ => c)) := by
+    HasFiniteJointMoments μ (Function.update Y i (fun _ ↦ c)) := by
   intro s
   by_cases hi : i ∈ s
-  · have h_int : Integrable (fun ω => c * ∏ j ∈ s.erase i, Y j ω) μ :=
-      (hY (s.erase i)).const_mul c
-    convert h_int using 1
-    ext ω
-    rw [← Finset.mul_prod_erase s (fun j : ι => (Function.update Y i (fun _ => c)) j ω) hi]
-    have hrest : (∏ j ∈ s.erase i, (Function.update Y i (fun _ => c)) j ω) =
-        ∏ j ∈ s.erase i, Y j ω := by
-      apply Finset.prod_congr rfl
-      intro j hj
-      have hj_ne : j ≠ i := (Finset.mem_erase.mp hj).1
-      simp [hj_ne]
-    rw [hrest]
-    simp
-  · convert hY s using 1
-    ext ω
-    apply Finset.prod_congr rfl
-    intro j hj
-    have hj_ne : j ≠ i := by
-      intro hji
-      exact hi (by simpa [hji] using hj)
-    simp [hj_ne]
+  · refine ((hY (s.erase i)).const_mul c).congr (ae_of_all _ fun ω ↦ ?_)
+    dsimp only
+    rw [← Finset.mul_prod_erase s _ hi, Function.update_self]
+    exact congrArg _ (Finset.prod_congr rfl fun j hj ↦ by
+      rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)])
+  · refine (hY s).congr (ae_of_all _ fun ω ↦ Finset.prod_congr rfl fun j hj ↦ ?_)
+    rw [Function.update_of_ne (ne_of_mem_of_not_mem hj hi)]
 
 /-- A family with one constant coordinate has zero cumulant transform on a carrier of
 cardinality at least two.
@@ -1513,266 +361,89 @@ so `cumulantTransform_eq_zero_of_split` forces the cumulant transform on `univ` 
 private lemma cumulantTransform_const_coordinate_eq_zero {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsProbabilityMeasure μ] [Fintype ι]
     (hs : 1 < Fintype.card ι) (Y : ι → Ω → ℝ) (i : ι) (c : ℝ) :
-    Finpartition.cumulantTransform (blockMoment μ (Function.update Y i (fun _ => c)))
+    Finpartition.cumulantTransform (blockMoment μ (Function.update Y i (fun _ ↦ c)))
       (Finset.univ : Finset ι) = 0 := by
-  let U : ι → Ω → ℝ := Function.update Y i (fun _ => c)
-  apply cumulantTransform_eq_zero_of_split (blockMoment μ U) ({i} : Finset ι)
-  · simp
-  · rcases (Fintype.one_lt_card_iff.mp hs) with ⟨a, b, hab⟩
-    by_cases hia : a ≠ i
-    · exact ⟨a, by simp [hia]⟩
-    · have ha_eq : a = i := by
-        by_contra h
-        exact hia h
-      refine ⟨b, ?_⟩
-      simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_singleton, true_and]
-      intro hbi
-      exact hab (ha_eq.trans hbi.symm)
-  · intro s
-    by_cases hi : i ∈ s
-    · have h_inter : s ∩ ({i} : Finset ι) = {i} := by
-        ext x
-        simp only [Finset.mem_inter, Finset.mem_singleton, and_iff_right_iff_imp]
-        intro hx
-        simpa [hx] using hi
-      have h_sdiff : s \ ({i} : Finset ι) = s.erase i := by
-        rw [Finset.sdiff_singleton_eq_erase]
-      have h_erased : blockMoment μ U (s.erase i) = blockMoment μ Y (s.erase i) := by
-        dsimp [blockMoment, U]
-        apply MeasureTheory.integral_congr_ae
-        filter_upwards with ω
-        apply Finset.prod_congr rfl
-        intro j hj
-        have hj_ne : j ≠ i := (Finset.mem_erase.mp hj).1
-        simp [hj_ne]
-      have h_single : blockMoment μ U ({i} : Finset ι) = c := by
-        dsimp [blockMoment, U]
-        simp
-      have h_lhs : blockMoment μ U s = c * blockMoment μ Y (s.erase i) := by
-        dsimp [blockMoment]
-        calc
-          ∫ ω, ∏ j ∈ s, U j ω ∂μ = ∫ ω, c * (∏ j ∈ s.erase i, Y j ω) ∂μ := by
-            apply MeasureTheory.integral_congr_ae
-            filter_upwards with ω
-            rw [← Finset.mul_prod_erase s (fun j : ι => U j ω) hi]
-            have hrest : (∏ j ∈ s.erase i, U j ω) = ∏ j ∈ s.erase i, Y j ω := by
-              apply Finset.prod_congr rfl
-              intro j hj
-              have hj_ne : j ≠ i := (Finset.mem_erase.mp hj).1
-              simp [U, hj_ne]
-            rw [hrest]
-            simp [U]
-          _ = c * blockMoment μ Y (s.erase i) := by
-            dsimp [blockMoment]
-            rw [MeasureTheory.integral_const_mul]
-      have h_rhs : blockMoment μ U (s ∩ ({i} : Finset ι)) *
-            blockMoment μ U (s \ ({i} : Finset ι)) =
-          c * blockMoment μ Y (s.erase i) := by
-        rw [h_inter, h_sdiff, h_single, h_erased]
-      exact h_lhs.trans h_rhs.symm
-    · have h_inter : s ∩ ({i} : Finset ι) = ∅ := by
-        ext x
-        rw [Finset.mem_inter, Finset.mem_singleton]
-        constructor
-        · intro hx
-          exfalso
-          exact hi (hx.2 ▸ hx.1)
-        · intro hx
-          simp at hx
-      have h_sdiff : s \ ({i} : Finset ι) = s := by
-        ext x
-        rw [Finset.mem_sdiff, Finset.mem_singleton]
-        constructor
-        · intro hx
-          exact hx.1
-        · intro hx
-          exact ⟨hx, by intro hxi; exact hi (hxi ▸ hx)⟩
-      have h_empty : blockMoment μ U ∅ = 1 := by
-        dsimp [blockMoment]
-        simp
-      have h_rhs : blockMoment μ U (s ∩ ({i} : Finset ι)) *
-            blockMoment μ U (s \ ({i} : Finset ι)) =
-          blockMoment μ U s := by
-        rw [h_inter, h_sdiff, h_empty]
-        ring
-      exact h_rhs.symm
-
-/-- Block-moment version of translation invariance for cumulants of order at least two.
-
-This is the combinatorial heart of `jointCumulant_add_const`.  The hypothesis
-`HasFiniteJointMoments μ X` is essential: without it Lean's total Bochner integral sends
-non-integrable functions to `0`, and integral additivity/finite-sum expansion of block moments
-is unavailable (indeed the unqualified statement is false).
-
-Informal proof: expand every translated block moment by the finite product identity
-`∏ i ∈ B, (X i + c i) = ∑ S ⊆ B, (∏ i ∈ S, c i) * ∏ i ∈ B \ S, X i` and integrate termwise using
-`hX`.  In the partition-lattice moment--cumulant relation this corresponds to adding the
-singleton cumulant `c i` to each one-point block and leaving all higher cumulants unchanged.
-By Möbius inversion (`Finpartition.cumulantTransform_partitionTransform`), the cumulant on
-`univ` is therefore unchanged once `univ.card > 1`, which is exactly `hs`.
-
-Reference: the standard joint-cumulant partition formula and translation invariance are stated in
-Wikipedia, *Cumulant*, §Joint cumulants and §Some basic properties,
-<https://en.wikipedia.org/wiki/Cumulant>. -/
-lemma cumulantTransform_blockMoment_add_const {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsProbabilityMeasure μ] [Fintype ι]
-    (hs : 1 < Fintype.card ι) (X : ι → Ω → ℝ) (c : ι → ℝ)
-    (hX : HasFiniteJointMoments μ X) :
-    Finpartition.cumulantTransform (blockMoment μ (fun i x ↦ X i x + c i))
-        (Finset.univ : Finset ι) =
-      Finpartition.cumulantTransform (blockMoment μ X) (Finset.univ : Finset ι) := by
-  -- The family obtained by adding the constants indexed by `S` to `X`.
-  let XS : Finset ι → ι → Ω → ℝ := fun S j x => X j x + (if j ∈ S then c j else 0)
-  -- Adding one constant at a time preserves the cumulant transform on `univ`: the block moments
-  -- differ only on blocks containing the updated coordinate, where the difference is the block
-  -- moment of the constant-coordinate family; `cumulantTransform_add` distributes the Möbius sum
-  -- and the constant-coordinate cumulant vanishes (`cumulantTransform_const_coordinate_eq_zero`).
-  have h_step : ∀ (Y : ι → Ω → ℝ), HasFiniteJointMoments μ Y → ∀ i : ι,
-      Finpartition.cumulantTransform
-        (blockMoment μ (Function.update Y i (Y i + (fun _ => c i))))
-        (Finset.univ : Finset ι) =
-      Finpartition.cumulantTransform (blockMoment μ Y) (Finset.univ : Finset ι) := by
-    intro Y hY i
-    let U : ι → Ω → ℝ := Function.update Y i (fun _ => c i)
-    have hU : HasFiniteJointMoments μ U :=
-      hasFiniteJointMoments_update_const (μ := μ) Y i (c i) hY
-    have h_add := cumulantTransform_add
-      (blockMoment μ (Function.update Y i (Y i + (fun _ => c i))))
-      (blockMoment μ Y) (blockMoment μ U) i
-      (fun s => blockMoment_add_update (μ := μ) Y i (fun _ => c i) hY hU s)
-      (fun s hs => blockMoment_update_not_mem (μ := μ) Y i (fun _ => c i) s hs)
-    have hUzero : Finpartition.cumulantTransform (blockMoment μ U)
-        (Finset.univ : Finset ι) = 0 :=
-      cumulantTransform_const_coordinate_eq_zero (μ := μ) hs Y i (c i)
-    calc
-      Finpartition.cumulantTransform
-          (blockMoment μ (Function.update Y i (Y i + (fun _ => c i))))
-          (Finset.univ : Finset ι)
-          = Finpartition.cumulantTransform (blockMoment μ Y) (Finset.univ : Finset ι) +
-              Finpartition.cumulantTransform (blockMoment μ U) (Finset.univ : Finset ι) :=
-            h_add
-      _ = Finpartition.cumulantTransform (blockMoment μ Y) (Finset.univ : Finset ι) := by
-            rw [hUzero, add_zero]
-  -- Induction over the set of shifted coordinates.
-  have h_main : ∀ S : Finset ι,
-      Finpartition.cumulantTransform (blockMoment μ (XS S)) (Finset.univ : Finset ι) =
-        Finpartition.cumulantTransform (blockMoment μ X) (Finset.univ : Finset ι) := by
-    intro S
-    induction S using Finset.induction_on with
-    | empty =>
-        simp [XS]
-    | insert i S hi ih =>
-        have hXS : HasFiniteJointMoments μ (XS S) :=
-          hasFiniteJointMoments_add_const (μ := μ) X (fun j => if j ∈ S then c j else 0) hX
-        have h_id : Function.update (XS S) i ((XS S) i + (fun _ => c i)) = XS (insert i S) := by
-          funext j x
-          by_cases hji : j = i
-          · subst j
-            simp [XS, hi]
-          · simp [XS, hji]
-        calc
-          Finpartition.cumulantTransform (blockMoment μ (XS (insert i S)))
-              (Finset.univ : Finset ι)
-              = Finpartition.cumulantTransform
-                  (blockMoment μ (Function.update (XS S) i ((XS S) i + (fun _ => c i))))
-                  (Finset.univ : Finset ι) := by
-                  rw [← h_id]
-          _ = Finpartition.cumulantTransform (blockMoment μ (XS S)) (Finset.univ : Finset ι) := by
-                  exact h_step (XS S) hXS i
-          _ = Finpartition.cumulantTransform (blockMoment μ X) (Finset.univ : Finset ι) := ih
-  -- At `S = univ` every coordinate is shifted by exactly `c i`.
-  have h_final : XS Finset.univ = (fun j x => X j x + c j) := by
-    funext j x
-    simp [XS]
-  rw [← h_final]
-  exact h_main Finset.univ
+  have : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.1 hs
+  obtain ⟨j, hj⟩ := exists_ne i
+  refine cumulantTransform_eq_zero_of_split _ {i} (Finset.singleton_nonempty i)
+    ⟨j, by simpa using hj⟩ fun s ↦ ?_
+  by_cases hi : i ∈ s
+  · simp [blockMoment_update_const, hi, blockMoment_empty, Finset.sdiff_singleton_eq_erase]
+  · simp [hi, blockMoment_empty, Finset.sdiff_singleton_eq_erase, Finset.erase_eq_of_notMem]
 
 /-- Adding constants to random variables only affects their first cumulant.
 
 The finite-moment hypothesis is necessary: the version without it is false for Lean's total
 Bochner integral convention, since non-integrable block moments are assigned value `0` and the
-usual finite-sum expansion of translated moments can fail. -/
+usual finite-sum expansion of translated moments can fail.
+
+Informal proof: add the constants one coordinate at a time.  By additivity in this coordinate the
+cumulant changes by the cumulant of a family with a constant coordinate, which vanishes in order
+at least two. -/
 theorem jointCumulant_add_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] [Fintype ι]
     (hs : 1 < Fintype.card ι) (X : ι → Ω → ℝ) (c : ι → ℝ)
     (hX : HasFiniteJointMoments μ X) :
     jointCumulant μ (fun i x ↦ X i x + c i) = jointCumulant μ X := by
-  dsimp [jointCumulant, blockCumulant]
-  exact cumulantTransform_blockMoment_add_const hs X c hX
+  have hstep (Y : ι → Ω → ℝ) (hY : HasFiniteJointMoments μ Y) (i : ι) :
+      jointCumulant μ (Function.update Y i (Y i + fun _ ↦ c i)) = jointCumulant μ Y := by
+    rw [jointCumulant_add Y i _ hY (hasFiniteJointMoments_update_const Y i (c i) hY)]
+    exact add_eq_left.2 (cumulantTransform_const_coordinate_eq_zero hs Y i (c i))
+  have hmain (S : Finset ι) :
+      jointCumulant μ (fun j x ↦ X j x + if j ∈ S then c j else 0) = jointCumulant μ X := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | insert i S hi ih =>
+      refine Eq.trans ?_ ((hstep _
+        (hasFiniteJointMoments_add_const X (fun j ↦ if j ∈ S then c j else 0) hX) i).trans ih)
+      congr 1
+      funext j x
+      obtain rfl | hji := eq_or_ne j i <;> simp [*]
+  simpa using hmain Finset.univ
+
+namespace IsGaussian
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- Subtracting the means does not change the joint cumulants of order at least two of Gaussian
+linear observables. -/
+private lemma jointCumulant_centered_dual (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
+    [Fintype ι] (hι : 1 < Fintype.card ι) (L : ι → StrongDual ℝ E) :
+    jointCumulant μ (fun i x ↦ L i x - μ[L i]) = jointCumulant μ fun i ↦ ⇑(L i) := by
+  simpa only [sub_eq_add_neg] using jointCumulant_add_const hι (fun i ↦ ⇑(L i)) (fun i ↦ -μ[L i])
+    fun B ↦ by simpa using ProbabilityTheory.IsGaussian.integrable_prod_clm μ B L 0
+
+/-- The centered second joint cumulant of Gaussian linear observables is their covariance. -/
+theorem jointCumulant_two_centered_dual (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
+    (L : Fin 2 → StrongDual ℝ E) :
+    jointCumulant μ (fun i x ↦ L i x - μ[L i]) = cov[L 0, L 1; μ] := by
+  rw [jointCumulant_centered_dual μ (by simp) L]
+  exact jointCumulant_two_eq_covariance _ (IsGaussian.memLp_dual μ (L 0) 2 (by simp))
+    (IsGaussian.memLp_dual μ (L 1) 2 (by simp))
 
 /-- Centered Gaussian cumulants vanish in every order other than two.
 
-Informal proof:
-Combine the general moment-cumulant identity with the coordinate-free Wick theorem.
-The joint moments of a centered Gaussian are given by the sum over all pairings
-(coordinate-free Wick's theorem). The moment-cumulant formula relates moments to cumulants
-via a sum over partitions. By Möbius inversion, the cumulants are non-zero only for connected
-components of the moments. Since Gaussian Wick moments contain only pair blocks (size 2),
-Möbius inversion leaves a connected contribution only when the full index set itself is a pair.
-Therefore, cumulants of size `n ≠ 2` must vanish. -/
+Informal proof: by the coordinate-free Wick theorem the block moments are Wick sums, and Möbius
+inversion recovers from them the block weight, which vanishes off two-element blocks
+(`cumulantTransform_wick_eq_zero`). -/
 theorem jointCumulant_centered_dual_eq_zero (μ : Measure E)
     [ProbabilityTheory.IsGaussian μ] [Fintype ι] (hn : Fintype.card ι ≠ 2)
     (L : ι → StrongDual ℝ E) :
-    jointCumulant μ (fun i ↦ centeredDual μ (L i)) = 0 := by
-  let C : ι → ι → ℝ := fun i j ↦ dualCovariance μ (L i) (L j)
-  have h_blocks : blockMoment μ (fun i ↦ centeredDual μ (L i)) = wick C := by
-    funext B
-    have h_joint : ∀ a : ι → ℝ,
-        ProbabilityTheory.IsGaussian
-          (Measure.map (fun x ↦ ∑ k, a k * centeredDual μ (L k) x) μ) := by
-      intro a
-      simpa using
-        isGaussian_map_centeredDual_linearCombination μ (0 : StrongDual ℝ E) L 0 a
-    have h_moment :
-        ∫ x, ∏ k ∈ B, centeredDual μ (L k) x ∂μ =
-          wick (fun k l ↦ covariance (centeredDual μ (L k)) (centeredDual μ (L l)) μ) B :=
-      isserlis_centered_jointGaussian_finset μ (fun k x ↦ centeredDual μ (L k) x) B
-        h_joint (fun k ↦ centeredDual_aemeasurable μ (L k))
-        (fun k ↦ integral_centeredDual_eq_zero μ (L k))
-    calc
-      blockMoment μ (fun i ↦ centeredDual μ (L i)) B =
-          ∫ x, ∏ k ∈ B, centeredDual μ (L k) x ∂μ := rfl
-      _ = wick (fun k l ↦ covariance (centeredDual μ (L k)) (centeredDual μ (L l)) μ) B :=
-          h_moment
-      _ = wick C B := by
-          congr 1
-          funext i j
-          exact covariance_centeredDual_eq_dualCovariance μ (L i) (L j)
-  dsimp [jointCumulant, blockCumulant]
-  rw [h_blocks]
-  exact cumulantTransform_wick_eq_zero C (by simpa using hn)
+    jointCumulant μ (fun i x ↦ L i x - μ[L i]) = 0 := by
+  dsimp only [jointCumulant, blockCumulant]
+  rw [blockMoment_centered_dual_eq_wick]
+  exact cumulantTransform_wick_eq_zero _ (by simpa using hn)
 
 /-- Noncentered Gaussian linear observables have no cumulants above order two.
 
-Informal proof:
-Adding constants (the mean) changes only the first cumulant. For `n > 2`, the cumulants
-of noncentered variables are identical to those of centered variables, which vanish by the
-previous theorem.
-Center every `L i`, apply multilinearity and translation invariance of cumulants for
-`n > 1`, apply the preceding centered theorem, and use `2 < n`. -/
+Informal proof: subtracting the means changes only the first cumulant, and the centered cumulants
+vanish by the previous theorem. -/
 theorem jointCumulant_dual_eq_zero (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
     [Fintype ι] (hn : 2 < Fintype.card ι) (L : ι → StrongDual ℝ E) :
     jointCumulant μ (fun i x ↦ L i x) = 0 := by
-  have hcard : 1 < Fintype.card ι := by omega
-  let X : ι → E → ℝ := fun i x ↦ centeredDual μ (L i) x
-  let c : ι → ℝ := fun i ↦ ∫ y, L i y ∂μ
-  have hXfinite : HasFiniteJointMoments μ X := by
-    intro B
-    exact integrable_finset_prod_centeredDual μ B L
-  have htranslate :
-      jointCumulant μ (fun i x ↦ X i x + c i) = jointCumulant μ X :=
-    jointCumulant_add_const (μ := μ) hcard X c hXfinite
-  have hpoint : (fun i x ↦ X i x + c i) = (fun i x ↦ L i x) := by
-    funext i x
-    simp [X, c, centeredDual]
-  calc
-    jointCumulant μ (fun i x ↦ L i x)
-        = jointCumulant μ (fun i x ↦ X i x + c i) := by
-            rw [hpoint]
-    _ = jointCumulant μ X := htranslate
-    _ = 0 := by
-        have hn_ne : Fintype.card ι ≠ 2 := by omega
-        simpa [X] using jointCumulant_centered_dual_eq_zero μ hn_ne L
+  rw [← jointCumulant_centered_dual_eq_zero μ hn.ne' L]
+  exact (jointCumulant_centered_dual μ (by omega) L).symm
 
 end IsGaussian
 
@@ -1781,85 +452,22 @@ end IsGaussian
 /-- A centered multivariate Gaussian is invariant under global negation. -/
 instance instIsNegInvariantMultivariateGaussianZero
     {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Matrix ι ι ℝ) :
-    Measure.IsNegInvariant (multivariateGaussian (0 : EuclideanSpace ℝ ι) S) where
-  neg_eq_self := by
-    let L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι :=
-      Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S)
-    have hstd : (stdGaussian (EuclideanSpace ℝ ι)).map (fun x ↦ -x) =
-        stdGaussian (EuclideanSpace ℝ ι) := by
-      simpa using
-        (stdGaussian_map (E := EuclideanSpace ℝ ι) (F := EuclideanSpace ℝ ι)
-          (LinearIsometryEquiv.neg ℝ))
-    rw [Measure.neg_def]
-    change (multivariateGaussian (0 : EuclideanSpace ℝ ι) S).map (fun x ↦ -x) = _
-    rw [multivariateGaussian]
-    simp only [zero_add]
-    change ((stdGaussian (EuclideanSpace ℝ ι)).map L).map (fun x ↦ -x) = _
-    calc
-      ((stdGaussian (EuclideanSpace ℝ ι)).map L).map (fun x ↦ -x) =
-          (stdGaussian (EuclideanSpace ℝ ι)).map (fun x ↦ -(L x)) := by
-        rw [Measure.map_map (by fun_prop) (by fun_prop)]
-        rfl
-      _ = (stdGaussian (EuclideanSpace ℝ ι)).map (fun x ↦ L (-x)) := by
-        congr 1
-        funext x
-        exact (L.map_neg x).symm
-      _ = ((stdGaussian (EuclideanSpace ℝ ι)).map (fun x ↦ -x)).map L := by
-        rw [Measure.map_map (by fun_prop) (by fun_prop)]
-        rfl
-      _ = (stdGaussian (EuclideanSpace ℝ ι)).map L := by rw [hstd]
+    Measure.IsNegInvariant (multivariateGaussian (0 : EuclideanSpace ℝ ι) S) :=
+  ⟨IsGaussian.map_neg_eq_self _ (by rw [integral_id_multivariateGaussian])⟩
 
-/-- Finite products of coordinate projections are integrable under any Gaussian measure.
-
-This is the coordinate specialization of the finite Hölder estimate used in the coordinate-free
-Wick theorem.  It is public because polynomial observables recur throughout Gaussian
-perturbation theory. -/
+/-- Finite products of coordinate projections are integrable under any Gaussian measure. -/
 theorem integrable_finset_prod_gaussian_coordinate
     {ι : Type*} [Finite ι] (μ : Measure (EuclideanSpace ℝ ι))
     [ProbabilityTheory.IsGaussian μ] {α : Type*} (s : Finset α) (coord : α → ι) :
     Integrable (fun z : EuclideanSpace ℝ ι ↦ ∏ a ∈ s, z (coord a)) μ := by
   let _ : Fintype ι := Fintype.ofFinite ι
-  by_cases hs : s.Nonempty
-  · have h_coord_memLp : ∀ (a : α), a ∈ s →
-        MemLp (fun z : EuclideanSpace ℝ ι ↦ z (coord a))
-          (((s.card : ℕ) : ENNReal)) μ := fun a _ha ↦ by
-      simpa [EuclideanSpace.coe_proj] using
-        (ProbabilityTheory.IsGaussian.memLp_dual μ (EuclideanSpace.proj (coord a))
-          (((s.card : ℕ) : ENNReal)) (ENNReal.natCast_ne_top _))
-    have h_holder_product :
-        MemLp (fun z : EuclideanSpace ℝ ι ↦ ∏ a ∈ s, z (coord a))
-          ((∑ a ∈ s, (((s.card : ℕ) : ENNReal))⁻¹)⁻¹) μ := by
-      convert
-        (MeasureTheory.MemLp.prod
-          (μ := μ)
-          (f := fun a (z : EuclideanSpace ℝ ι) ↦ z (coord a))
-          (p := fun _ : α ↦ (((s.card : ℕ) : ENNReal)))
-          (s := s)
-          h_coord_memLp) using 1
-      ext z
-      simp
-    have h_exponent :
-        ((∑ a ∈ s, (((s.card : ℕ) : ENNReal))⁻¹)⁻¹) =
-          (1 : ENNReal) := by
-      rw [Finset.sum_const, nsmul_eq_mul,
-        ENNReal.mul_inv_cancel (by norm_num [Nat.ne_of_gt (Finset.card_pos.mpr hs)])
-          (ENNReal.natCast_ne_top s.card)]
-      simp
-    exact (h_exponent ▸ h_holder_product :
-      MemLp (fun z : EuclideanSpace ℝ ι ↦ ∏ a ∈ s, z (coord a)) (1 : ENNReal) μ).integrable
-        (by norm_num)
-  · have hs_empty : s = ∅ := Finset.not_nonempty_iff_eq_empty.mp hs
-    simp [hs_empty]
+  simpa using IsGaussian.integrable_prod_clm μ s
+    (fun a ↦ (EuclideanSpace.proj (coord a) : StrongDual ℝ (EuclideanSpace ℝ ι))) 0
 
 /-- Wick theorem for repeated coordinates of a multivariate Gaussian, with positions indexed by any
-finite type `α`.
-
-Informal proof:
-This is a direct specialization of the coordinate-free Wick theorem to coordinate projections
-of a multivariate Gaussian. The covariance is given by the matrix `S`.
-Specialize the coordinate-free theorem (`integral_prod_centered_dual_eq_wick`) to
-coordinate projections. Rewrite their means with `integral_id_multivariateGaussian` and
-their covariances with `covariance_eval_multivariateGaussian hS`. -/
+finite type `α`.  This is the coordinate-free theorem
+`IsGaussian.integral_prod_centered_dual_eq_wick` for coordinate projections, whose covariances are
+the entries of `S`. -/
 theorem integral_prod_multivariateGaussian_centered_eq_wick
     {κ α : Type*} [Fintype κ] [DecidableEq κ] [Fintype α] [DecidableEq α]
     (m : EuclideanSpace ℝ κ) (S : Matrix κ κ ℝ) (hS : S.PosSemidef)
@@ -1867,43 +475,53 @@ theorem integral_prod_multivariateGaussian_centered_eq_wick
     jointMoment (multivariateGaussian m S)
         (fun r z ↦ z (index r) - m (index r)) =
       wick (fun r q ↦ S (index r) (index q)) Finset.univ := by
-  let L : α → StrongDual ℝ (EuclideanSpace ℝ κ) := fun r ↦ EuclideanSpace.proj (index r)
-  have hwick := Renormalization.IsGaussian.integral_prod_centered_dual_eq_wick
-    (μ := multivariateGaussian m S) L
-  have hcenter :
-      (fun r z ↦ centeredDual (multivariateGaussian m S) (L r) z) =
-        (fun r z ↦ z (index r) - m (index r)) := by
-    funext r z
-    have hmean_coord :
-        ∫ y, y.ofLp (index r) ∂multivariateGaussian m S = m.ofLp (index r) := by
-      have hmean_vec : ∫ y, y ∂multivariateGaussian m S = m :=
-        ProbabilityTheory.integral_id_multivariateGaussian (μ := m) (S := S)
-      let P : (EuclideanSpace ℝ κ) →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) (index r)
-      have hcomm :
-          ∫ y, P y ∂multivariateGaussian m S = P (∫ y, y ∂multivariateGaussian m S) := by
-        exact ContinuousLinearMap.integral_comp_comm P
-          (ProbabilityTheory.IsGaussian.integrable_id (μ := multivariateGaussian m S))
-      calc
-        ∫ y, y.ofLp (index r) ∂multivariateGaussian m S =
-            ∫ y, P y ∂multivariateGaussian m S := by
-          apply MeasureTheory.integral_congr_ae
-          filter_upwards with y
-          rfl
-        _ = P (∫ y, y ∂multivariateGaussian m S) := hcomm
-        _ = m.ofLp (index r) := by
-          rw [hmean_vec]
-          rfl
-    simp [centeredDual, L, hmean_coord]
-  have hcov : ∀ r q : α,
-      dualCovariance (multivariateGaussian m S) (L r) (L q) = S (index r) (index q) := by
-    intro r q
-    simp only [dualCovariance_def]
-    simpa [L] using ProbabilityTheory.covariance_eval_multivariateGaussian (μ := m) (S := S) hS
-      (index r) (index q)
-  rw [hcenter] at hwick
-  convert hwick using 2
-  ext r q
-  exact (hcov r q).symm
+  have h := IsGaussian.integral_prod_centered_dual_eq_wick (multivariateGaussian m S)
+    fun r ↦ (EuclideanSpace.proj (index r) : StrongDual ℝ (EuclideanSpace ℝ κ))
+  simp_rw [IsGaussian.integral_dual, integral_id_multivariateGaussian] at h
+  simpa only [EuclideanSpace.coe_proj, covariance_eval_multivariateGaussian hS] using h
+
+/-- `M[K, S, T, a, q]` is the moment of the coordinates `a s`, for `s ∈ S`, and `q r`, for `r ∈ T`,
+under the centered Gaussian law with covariance `K`. -/
+local notation "M[" K ", " S ", " T ", " a ", " q "]" =>
+  ∫ z : EuclideanSpace ℝ _, (∏ s ∈ S, z (a s)) * ∏ r ∈ T, z (q r) ∂multivariateGaussian 0 K
+
+/-- Integration by parts in a sum over index tuples `q`, with a weight `c` that is symmetric under
+the exchanges of `t` with the other elements of `T`.  The factor `z (a s₀)` is contracted with
+another factor `z (a s)`, or with one of the factors `z (q r)`.  By symmetry the latter terms are
+all equal to the one for `r = t`, which gives the factor `#T`. -/
+theorem sum_mul_integral_insert_multivariateGaussian {ι α κ : Type*} [Fintype ι] [DecidableEq ι]
+    [DecidableEq α] [Fintype κ] [DecidableEq κ]
+    {K : Matrix ι ι ℝ} (hK : K.PosSemidef) (a : α → ι) {s₀ : α} {S : Finset α} (hs₀ : s₀ ∉ S)
+    {t : κ} {T : Finset κ} (ht : t ∈ T) (c : (κ → ι) → ℝ)
+    (hc : ∀ r ∈ T, ∀ q, c (q ∘ Equiv.swap t r) = c q) :
+    ∑ q, c q * M[K, insert s₀ S, T, a, q] =
+      ∑ s ∈ S, K (a s₀) (a s) * ∑ q, c q * M[K, S.erase s, T, a, q] +
+        T.card * ∑ q, c q * K (a s₀) (q t) * M[K, S, T.erase t, a, q] := by
+  have hstep (q : κ → ι) : M[K, insert s₀ S, T, a, q] =
+      ∑ s ∈ S, K (a s₀) (a s) * M[K, S.erase s, T, a, q] +
+        ∑ r ∈ T, K (a s₀) (q r) * M[K, S, T.erase r, a, q] := by
+    have h := TauCeti.Probability.integral_eval_mul_prod_multivariateGaussian hK (S.disjSum T)
+      (Sum.elim a q) (a s₀)
+    have hl (s) : (S.disjSum T).erase (Sum.inl s) = (S.erase s).disjSum T := by ext (x | x) <;> simp
+    have hr (r) : (S.disjSum T).erase (Sum.inr r) = S.disjSum (T.erase r) := by ext (x | x) <;> simp
+    simpa only [Finset.prod_insert hs₀, mul_assoc, Finset.sum_disjSum, Finset.prod_disjSum, hl, hr,
+      Sum.elim_inl, Sum.elim_inr] using h
+  have hslot (r) (hr : r ∈ T) : ∑ q, c q * (K (a s₀) (q r) * M[K, S, T.erase r, a, q]) =
+      ∑ q, c q * K (a s₀) (q t) * M[K, S, T.erase t, a, q] := by
+    rw [← ((Equiv.swap t r).arrowCongr (Equiv.refl ι)).sum_comp]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    have hprod (z : EuclideanSpace ℝ ι) : ∏ x ∈ T.erase r, z (q (Equiv.swap t r x)) =
+        ∏ x ∈ T.erase t, z (q x) := by
+      refine Finset.prod_nbij' (Equiv.swap t r) (Equiv.swap t r) ?_ ?_ ?_ ?_ ?_ <;> grind
+    change c (q ∘ Equiv.swap t r) * (K (a s₀) (q (Equiv.swap t r r)) *
+      ∫ z : EuclideanSpace ℝ ι, (∏ s ∈ S, z (a s)) * ∏ x ∈ T.erase r, z (q (Equiv.swap t r x))
+        ∂multivariateGaussian 0 K) = _
+    simp only [hc r hr, hprod, Equiv.swap_apply_right, mul_assoc]
+  simp only [hstep, mul_add, Finset.mul_sum, Finset.sum_add_distrib]
+  rw [Finset.sum_comm, Finset.sum_comm (t := T), Finset.sum_congr rfl hslot, Finset.sum_const,
+    nsmul_eq_mul, Finset.mul_sum]
+  exact congrArg (· + _) (Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun q _ =>
+    mul_left_comm _ _ _)
 
 end Renormalization
 

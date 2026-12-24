@@ -168,21 +168,26 @@ Every incoming factor equals $d$. The normalization cancels the common factor $e
 \end{proof}
 
 \begin{theorem}[Paramagnetic Bethe free entropy]\label{thm:inference-zk:block-paramagnet-bethe}
-  \lean{SimpleGraph.sum_log_mul_pow_degree, BlockModel.paramagnet_betheFreeEntropy}
+  \lean{SimpleGraph.sum_log_mul_pow_degree, BlockModel.betheFreeEntropy_const,
+        BlockModel.paramagnet_betheFreeEntropy}
   \leanok
   \uses{thm:inference-zk:block-paramagnet}
 \zksource{Chapter 10, Section~10.4, (10.31)}
-On a nonempty finite simple graph with average degree $d>0$, the paramagnetic site factors
-$e^{-d}d^{\deg i}$ and edge factors $d$ give the Bethe expression with the global term from (10.23)
+Let $G=(V,E)$ be a finite simple graph with $N\ge 1$ vertices and average degree $d>0$, that is
+$2|E|=dN$. Let $\sum_a n_a=1$ and $\sum_b c_{ab}n_b=d$ for every label $a$, as in (10.29). Let
+$\Phi$ be the Bethe free entropy (10.23), with $c/2$ written as $\frac12\sum_{a,b}n_ac_{ab}n_b$. At
+the messages $\chi^{i\to j}=n$ for all edges,
 \[
-\frac1N\sum_i\log(e^{-d}d^{\deg i})
--\frac1N\sum_{ij\in E}\log d + \frac d2
-= -\frac d2(1-\log d).
+N\Phi=\sum_i\log(e^{-d}d^{\deg i})-|E|\log d+\frac{Nd}2,
+\qquad\text{and so}\qquad \Phi=-\frac d2(1-\log d).
 \]
+The first equation holds for every $d$, also without the condition $2|E|=dN$.
 \end{theorem}
 \begin{proof}
   \leanok
-Expand the logarithms and use $\sum_i\deg i=2|E|=Nd$.
+The site factor (10.22) at $i$ is $\sum_a n_ae^{-d}\prod_{k\in\partial i}d=e^{-d}d^{\deg i}$, the edge
+factor (10.20) is $\sum_{a,b}n_ac_{ab}n_b=d$, and the global term is $d/2$. This is the first
+equation. For the second, expand the logarithms and use $\sum_i\deg i=2|E|=Nd$.
 \end{proof}
 
 \begin{theorem}[Transfer matrix and linear stability criterion]\label{thm:inference-zk:block-transfer}

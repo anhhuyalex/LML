@@ -156,7 +156,7 @@ theorem tendsto_integral_dotProduct_pi_gaussianReal {A γ E : Type*} [Fintype A]
   refine hlim.congr fun n => ?_
   have hm : Measurable fun ξ : K n → ℝ => WithLp.toLp 2 fun r => a n r ⬝ᵥ ξ :=
     ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun r => by
-      unfold dotProduct; fun_prop)).measurable
+      simp only [dotProduct]; fun_prop)).measurable
   rw [Function.comp_apply, ← map_toLp_dotProduct_pi_gaussianReal,
     integral_map hm.aemeasurable F.continuous.aestronglyMeasurable]
 
@@ -206,7 +206,7 @@ theorem map_toLp_dotProduct_pi_pi_gaussianReal {ρ A K : Type*} [Fintype ρ] [Fi
         multivariateGaussian (0 : EuclideanSpace ℝ A) (Matrix.of fun r s => a r ⬝ᵥ a s) := by
   have hm : Measurable fun ξ : K → ℝ => WithLp.toLp 2 fun r => a r ⬝ᵥ ξ :=
     ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun r => by
-      unfold dotProduct; fun_prop)).measurable
+      simp only [dotProduct]; fun_prop)).measurable
   have : IsProbabilityMeasure ((Measure.pi fun _ : K => gaussianReal 0 1).map
       fun ξ => WithLp.toLp 2 fun r => a r ⬝ᵥ ξ) :=
     ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩

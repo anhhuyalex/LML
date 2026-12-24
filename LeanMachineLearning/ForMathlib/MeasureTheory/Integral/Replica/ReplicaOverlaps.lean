@@ -24,10 +24,10 @@ exact identity.
 The statements with the suffix `_inner` are in this generality; those without it are the special
 case of coordinate vectors on a finite space, where the overlap is `N⁻¹ ∑ᵢ σᵢˣ σᵢᵈ`.
 
-The three basic identities are:
-* a block `c ⟪v σˣ, v σᵈ⟫ - q` whose two replicas appear nowhere else becomes the constant
-  `c ⟪b, b⟫ - q`;
-* a pendant replica `d` of such a block (appearing nowhere else) is replaced by the mean `b`;
+The basic identities are:
+* in a product of overlaps of disjoint blocks of replicas, every replica that appears nowhere else
+  can be replaced by the mean `b` (`integral_pi_mul_prod_overlap_eq`); a block whose two replicas
+  appear nowhere else becomes the constant `c ⟪b, b⟫ - q`;
 * a factor that is centered in an absent replica integrates to zero.
 
 These are model-free. They are used for the global stage of the overlap central limit theorem
@@ -49,33 +49,6 @@ theorem ne_of_sum_elim_injective {V R : Type*} {ca da : V → R}
   ⟨fun u w h hh => h (Sum.inl_injective (hinj (by simpa using hh))),
     fun u w h hh => h (Sum.inr_injective (hinj (by simpa using hh))),
     fun u w hh => Sum.inl_ne_inr (hinj (a₁ := Sum.inl u) (a₂ := Sum.inr w) (by simpa using hh))⟩
-
-/-- Facts about a block `{x, x'}` of a family of pairwise disjoint blocks. -/
-theorem ne_and_forall_ne_of_injective_sum_elim {V R : Type*} {ca da : V → R}
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {u0 : V} {x x' : R}
-    (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x)) :
-    x ≠ x' ∧ ∀ u, u ≠ u0 → ca u ≠ x ∧ ca u ≠ x' ∧ da u ≠ x ∧ da u ≠ x' := by
-  obtain ⟨hcc, hdd, hcd⟩ := ne_of_sum_elim_injective hinj
-  rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · subst h1 h2
-    exact ⟨hcd u0 u0, fun u hu => ⟨hcc u u0 hu, (hcd u u0), (hcd u0 u).symm, hdd u u0 hu⟩⟩
-  · subst h1 h2
-    exact ⟨(hcd u0 u0).symm, fun u hu => ⟨hcd u u0, hcc u u0 hu, hdd u u0 hu,
-      (hcd u0 u).symm⟩⟩
-
-theorem ov_update_of_ne {α R H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    (v : α → H) (c q : ℝ) [DecidableEq R] (ov : (R → α) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
-    (ρ : R → α) (s : α) {r a a' : R} (h : a ≠ r) (h' : a' ≠ r) :
-    ov (Function.update ρ r s) a a' = ov ρ a a' := by
-  rw [hov, hov, Function.update_of_ne h, Function.update_of_ne h']
-
-theorem A_update_of_ne {α R H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    (v : α → H) (b : H) (c : ℝ) [DecidableEq R] (A : R → (R → α) → ℝ)
-    (hA : ∀ x ρ, A x ρ = c * inner ℝ (v (ρ x) - b) b)
-    (ρ : R → α) (s : α) {r a : R} (h : a ≠ r) :
-    A a (Function.update ρ r s) = A a ρ := by
-  rw [hA, hA, Function.update_of_ne h]
 
 section Inner
 
@@ -114,54 +87,99 @@ theorem memLp_top_comp_eval (μ : Measure α) [IsProbabilityMeasure μ] {v : α 
 
 variable [CompleteSpace H]
 
-/-- **A pendant replica is replaced by the Gibbs mean.** If `Z` does not depend on the replica
-`d ≠ x`, then `d` can be averaged out of `R_{x d} - q`. -/
-theorem integral_pi_overlap_pendant_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ) {x d : R}
-    (hxd : x ≠ d) (Z : (R → α) → ℝ) (hZ : ∀ ρ s, Z (Function.update ρ d s) = Z ρ)
-    (hZi : Integrable Z (Measure.pi fun _ : R => μ)) :
-    ∫ ρ, Z ρ * (c * inner ℝ (v (ρ x)) (v (ρ d)) - q) ∂(Measure.pi fun _ : R => μ) =
-      ∫ ρ, Z ρ * (c * inner ℝ (v (ρ x)) b - q) ∂(Measure.pi fun _ : R => μ) := by
-  have hvi : Integrable v μ := hv.integrable le_top
-  have h := integral_pi_integrate_out_coordinate (fun _ => μ) d
-    (fun ρ t => Z ρ * (c * inner ℝ (v (ρ x)) (v t) - q)) (fun ρ s t => by
-      simp only [hZ, Function.update_of_ne hxd])
-    (hZi.mul_of_top_left (memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
-      (memLp_top_comp_eval μ hv d)))
-  refine h.trans (integral_congr_ae (Filter.Eventually.of_forall fun ρ => ?_))
-  have hi : Integrable (fun t => c * inner ℝ (v (ρ x)) (v t)) μ :=
-    (hvi.const_inner (𝕜 := ℝ) (v (ρ x))).const_mul c
-  simp only
-  rw [integral_const_mul, integral_sub hi (integrable_const _), integral_const_mul,
-    integral_inner hvi, hb]
-  simp only [integral_const, probReal_univ, one_smul]
+omit [Fintype R] in
+/-- **Averaging one replica of a product of disjoint block overlaps.** The replica `r` lies in at
+most one block, so the product is affine in its vector, which the average replaces by the mean. -/
+theorem integral_prod_overlap_update (μ : Measure α) [IsProbabilityMeasure μ] {v : α → H}
+    (hv : Integrable v μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ) {V : Type*} {ca da : V → R}
+    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) (W : Finset V) (z : R → H) (r : R) :
+    ∫ t, ∏ u ∈ W, (c * inner ℝ (Function.update z r (v t) (ca u))
+        (Function.update z r (v t) (da u)) - q) ∂μ =
+      ∏ u ∈ W, (c * inner ℝ (Function.update z r b (ca u)) (Function.update z r b (da u)) - q) := by
+  classical
+  obtain ⟨hcc, hdd, hcd⟩ := ne_of_sum_elim_injective hinj
+  obtain ⟨k, L, h⟩ : ∃ (k : ℝ) (L : H →L[ℝ] ℝ), ∀ y, ∏ u ∈ W, (c * inner ℝ
+      (Function.update z r y (ca u)) (Function.update z r y (da u)) - q) = k + L y := by
+    have hconst (U : Finset V) (hU : ∀ u ∈ U, ca u ≠ r ∧ da u ≠ r) (y : H) : ∏ u ∈ U, (c * inner ℝ
+        (Function.update z r y (ca u)) (Function.update z r y (da u)) - q) =
+        ∏ u ∈ U, (c * inner ℝ (z (ca u)) (z (da u)) - q) := prod_congr rfl fun u hu => by
+      rw [Function.update_of_ne (hU u hu).1, Function.update_of_ne (hU u hu).2]
+    by_cases hr : ∀ u ∈ W, ca u ≠ r ∧ da u ≠ r
+    · exact ⟨_, 0, fun y => by rw [hconst W hr y, zero_apply, add_zero]⟩
+    push Not at hr
+    obtain ⟨w, hw, hwr⟩ := hr
+    have hU : ∀ u ∈ W.erase w, ca u ≠ r ∧ da u ≠ r := fun u hu => by
+      have := ne_of_mem_erase hu
+      grind
+    refine ⟨-q * ∏ u ∈ W.erase w, (c * inner ℝ (z (ca u)) (z (da u)) - q),
+      ((∏ u ∈ W.erase w, (c * inner ℝ (z (ca u)) (z (da u)) - q)) * c) •
+        innerSL ℝ (z (if ca w = r then da w else ca w)), fun y => ?_⟩
+    rw [← mul_prod_erase W _ hw, hconst _ hU]
+    simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+    by_cases hc : ca w = r
+    · rw [ite_eq_left hc, hc, Function.update_self, Function.update_of_ne (hc ▸ (hcd w w).symm),
+        real_inner_comm]
+      ring
+    · rw [ite_eq_right hc, hwr hc, Function.update_self, Function.update_of_ne hc]
+      ring
+  simp only [h]
+  rw [integral_add (integrable_const _) (L.integrable_comp hv), L.integral_comp_comm hv, hb]
+  simp
 
-/-- **Integrating out a block.** If `Z` depends on neither replica of the block `{x, d}`, then
-`R_{x d} - q` integrates to the global factor `c ⟪b, b⟫ - q`. -/
-theorem integral_pi_overlap_block_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ) {x d : R}
-    (hxd : x ≠ d) (Z : (R → α) → ℝ) (hZx : ∀ ρ s, Z (Function.update ρ x s) = Z ρ)
-    (hZd : ∀ ρ s, Z (Function.update ρ d s) = Z ρ)
-    (hZi : Integrable Z (Measure.pi fun _ : R => μ)) :
-    ∫ ρ, Z ρ * (c * inner ℝ (v (ρ x)) (v (ρ d)) - q) ∂(Measure.pi fun _ : R => μ) =
-      (∫ ρ, Z ρ ∂(Measure.pi fun _ : R => μ)) * (c * inner ℝ b b - q) := by
-  have hvi : Integrable v μ := hv.integrable le_top
-  rw [integral_pi_overlap_pendant_inner μ hv hb c q hxd Z hZd hZi]
-  have h := integral_pi_integrate_out_coordinate (fun _ => μ) x
-    (fun ρ t => Z ρ * (c * inner ℝ (v t) b - q)) (fun ρ s t => by simp only [hZx])
-    (hZi.mul_of_top_left (memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
-      (memLp_const b)))
-  rw [h, ← integral_mul_const]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun ρ => ?_)
-  have hi : Integrable (fun t => c * inner ℝ (v t) b) μ := by
-    simpa only [real_inner_comm b] using
-      Integrable.const_mul (hvi.const_inner (𝕜 := ℝ) b) c
-  have e : ∫ t, inner ℝ (v t) b ∂μ = inner ℝ b b := by
-    simp only [real_inner_comm b]
-    rw [integral_inner hvi, hb]
-  simp only
-  rw [integral_const_mul, integral_sub hi (integrable_const _), integral_const_mul, e]
-  simp only [integral_const, probReal_univ, one_smul]
+/-- **Integrating out replicas in a product of disjoint block overlaps.** Let the blocks
+`{ca u, da u}` be pairwise disjoint and let `Z` not depend on the replicas in `T`. In the average of
+`Z` times the product of the block overlaps, the vectors of all replicas in `T` can be replaced by
+their mean `b`: the vector `v (ρ r)` becomes `m ρ r`. -/
+theorem integral_pi_mul_prod_overlap_eq (μ : Measure α) [IsProbabilityMeasure μ]
+    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
+    {V : Type*} {ca da : V → R} (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
+    (W : Finset V) (T : Finset R) (Z : (R → α) → ℝ)
+    (hZ : ∀ r ∈ T, ∀ ρ s, Z (Function.update ρ r s) = Z ρ)
+    (hZi : Integrable Z (Measure.pi fun _ : R => μ)) {m : (R → α) → R → H}
+    (hmT : ∀ ρ, ∀ r ∈ T, m ρ r = b) (hm : ∀ ρ, ∀ r ∉ T, m ρ r = v (ρ r)) :
+    ∫ ρ, Z ρ * ∏ u ∈ W, (c * inner ℝ (v (ρ (ca u))) (v (ρ (da u))) - q)
+        ∂(Measure.pi fun _ : R => μ) =
+      ∫ ρ, Z ρ * ∏ u ∈ W, (c * inner ℝ (m ρ (ca u)) (m ρ (da u)) - q)
+        ∂(Measure.pi fun _ : R => μ) := by
+  induction T using Finset.induction_on generalizing m with
+  | empty => simp only [hm _ _ (notMem_empty _)]
+  | insert r T hr ih =>
+    rw [ih (fun r' h => hZ r' (mem_insert_of_mem h))
+      (m := fun ρ => Function.update (m ρ) r (v (ρ r)))
+      (fun ρ r' h => by
+        rw [Function.update_of_ne (ne_of_mem_of_not_mem h hr), hmT ρ r' (mem_insert_of_mem h)])
+      (fun ρ r' h => by
+        rcases eq_or_ne r' r with rfl | hne
+        · rw [Function.update_self]
+        · rw [Function.update_of_ne hne, hm ρ r' (by simp [hne, h])])]
+    have hbd r' : MemLp (fun ρ => Function.update (m ρ) r (v (ρ r)) r') ∞
+        (Measure.pi fun _ : R => μ) := by
+      rcases eq_or_ne r' r with rfl | hne
+      · simpa only [Function.update_self] using memLp_top_comp_eval μ hv r'
+      simp only [Function.update_of_ne hne]
+      by_cases h : r' ∈ insert r T
+      · simpa only [hmT _ r' h] using memLp_const b
+      · simpa only [hm _ r' h] using memLp_top_comp_eval μ hv r'
+    have hprod := MemLp.fun_prod (s := W) (p := fun _ => ∞) fun u _ =>
+      memLp_top_const_mul_inner_sub c q (hbd (ca u)) (hbd (da u))
+    simp only [ENNReal.inv_top, sum_const_zero, ENNReal.inv_zero] at hprod
+    refine (integral_pi_integrate_out_coordinate (fun _ => μ) r (fun ρ t => Z ρ * ∏ u ∈ W,
+      (c * inner ℝ (Function.update (m ρ) r (v t) (ca u))
+        (Function.update (m ρ) r (v t) (da u)) - q)) (fun ρ s t => ?_)
+      (hZi.mul_of_top_left hprod)).trans (integral_congr_ae (ae_of_all _ fun ρ => ?_))
+    · have h : Function.update (m (Function.update ρ r s)) r (v t) =
+          Function.update (m ρ) r (v t) := by
+        ext1 r'
+        rcases eq_or_ne r' r with rfl | hne
+        · simp only [Function.update_self]
+        simp only [Function.update_of_ne hne]
+        by_cases h : r' ∈ insert r T
+        · rw [hmT _ r' h, hmT _ r' h]
+        · rw [hm _ r' h, hm _ r' h, Function.update_of_ne hne]
+      rw [hZ r (mem_insert_self r T), h]
+    · beta_reduce
+      rw [integral_const_mul, integral_prod_overlap_update μ (hv.integrable le_top) hb c q hinj,
+        ← hmT ρ r (mem_insert_self r T), Function.update_eq_self]
 
 omit [DecidableEq R] in
 /-- Independent replicas have mean overlap equal to the squared norm of their mean vector,
@@ -239,370 +257,43 @@ theorem integral_pi_prod_overlap_blocks_inner (μ : Measure α) [IsProbabilityMe
     (hZi : Integrable Z (Measure.pi fun _ : R => μ)) :
     ∫ ρ, Z ρ * ∏ u ∈ W, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
       (∫ ρ, Z ρ ∂(Measure.pi fun _ : R => μ)) * Tg ^ W.card := by
-  classical
-  obtain ⟨hcc, hdd, hcd⟩ := ne_of_sum_elim_injective hinj
-  have hne : ∀ u, ca u ≠ da u := fun u => hcd u u
-  have hovm : ∀ x y, MemLp (fun ρ => ov ρ x y) ∞ (Measure.pi fun _ : R => μ) := fun x y => by
-    simp only [hov]
-    exact memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
-      (memLp_top_comp_eval μ hv y)
-  induction W using Finset.induction_on generalizing Z with
-  | empty => simp
-  | insert w W hw ih =>
-    have hind : ∀ (r : R) (s : α) (ρ : R → α), (∀ u ∈ W, r ≠ ca u ∧ r ≠ da u) →
-        (∏ u ∈ W, ov (Function.update ρ r s) (ca u) (da u)) =
-          ∏ u ∈ W, ov ρ (ca u) (da u) := fun r s ρ h => by
-      refine Finset.prod_congr rfl fun u hu => ?_
-      rw [hov, hov, Function.update_of_ne (h u hu).1.symm, Function.update_of_ne (h u hu).2.symm]
-    have hwu : ∀ u ∈ W, u ≠ w := fun u hu huw => hw (huw ▸ hu)
-    have hZ'c : ∀ ρ s, (Z ρ * ∏ u ∈ W, ov ρ (ca u) (da u)) =
-        (Z (Function.update ρ (ca w) s) *
-          ∏ u ∈ W, ov (Function.update ρ (ca w) s) (ca u) (da u)) := fun ρ s => by
-      rw [hZc w (Finset.mem_insert_self w W), hind _ _ _ fun u hu =>
-        ⟨(hcc u w (hwu u hu)).symm, (hcd w u)⟩]
-    have hZ'd : ∀ ρ s, (Z ρ * ∏ u ∈ W, ov ρ (ca u) (da u)) =
-        (Z (Function.update ρ (da w) s) *
-          ∏ u ∈ W, ov (Function.update ρ (da w) s) (ca u) (da u)) := fun ρ s => by
-      rw [hZd w (Finset.mem_insert_self w W), hind _ _ _ fun u hu =>
-        ⟨(hcd u w).symm, (hdd u w (hwu u hu)).symm⟩]
-    have hprodm : ∀ T : Finset V, MemLp (fun ρ => ∏ u ∈ T, ov ρ (ca u) (da u)) ∞
-        (Measure.pi fun _ : R => μ) := fun T => by
-      induction T using Finset.induction_on with
-      | empty => simpa using memLp_const (μ := Measure.pi fun _ : R => μ) (p := ∞) (1 : ℝ)
-      | insert u T hu ih' =>
-        simp only [Finset.prod_insert hu]
-        exact (ContinuousLinearMap.mul ℝ ℝ).memLp_of_bilin ∞ (hovm _ _) ih'
-    have h1 := integral_pi_overlap_block_inner μ hv hb c q (hne w)
-      (fun ρ => Z ρ * ∏ u ∈ W, ov ρ (ca u) (da u)) (fun ρ s => (hZ'c ρ s).symm)
-      (fun ρ s => (hZ'd ρ s).symm) (hZi.mul_of_top_left (hprodm W))
-    have h2 := ih Z (fun u hu => hZc u (Finset.mem_insert_of_mem hu))
-      (fun u hu => hZd u (Finset.mem_insert_of_mem hu)) hZi
-    simp only [Finset.prod_insert hw, Finset.card_insert_of_notMem hw, pow_succ]
-    simp only [← hov] at h1
-    calc _ = ∫ ρ, (Z ρ * ∏ u ∈ W, ov ρ (ca u) (da u)) * ov ρ (ca w) (da w)
-          ∂(Measure.pi fun _ : R => μ) :=
-          integral_congr_ae (Filter.Eventually.of_forall fun ρ => by ring)
-      _ = _ := by rw [h1, h2, ← hTg]; ring
-
-/-- **No block touches `x, y`:** the blocks contribute `Tg ^ card V`. -/
-theorem integral_pi_blocks_untouched_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
-    (ov : (R → α) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
-    (Tg : ℝ) (hTg : Tg = c * inner ℝ b b - q)
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (Y : (R → α) → ℝ)
-    (hY : ∀ ρ s r, r ≠ x → r ≠ y → Y (Function.update ρ r s) = Y ρ)
-    (hYi : Integrable Y (Measure.pi fun _ : R => μ))
-    (hx : ∀ u, x ≠ ca u ∧ x ≠ da u) (hy : ∀ u, y ≠ ca u ∧ y ≠ da u) :
-    ∫ ρ, Y ρ * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      (∫ ρ, Y ρ ∂(Measure.pi fun _ : R => μ)) * Tg ^ Fintype.card V := by
-  have h := integral_pi_prod_overlap_blocks_inner μ hv hb c q ov hov Tg hTg ca da hinj
-    Finset.univ Y (fun u _ ρ s => hY ρ s _ (hx u).1.symm (hy u).1.symm)
-    (fun u _ ρ s => hY ρ s _ (hx u).2.symm (hy u).2.symm) hYi
-  simpa only [Finset.card_univ] using h
-
-/-- **One replica of the pair touches a block.** Let `x` belong to the block `u0` with partner `x'`,
-while `y` belongs to no block. Then the block `u0` is replaced by `T_x + T`. -/
-theorem integral_pi_blocks_one_touched_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
-    (ov : (R → α) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
-    (Tg : ℝ) (hTg : Tg = c * inner ℝ b b - q)
-    (A : R → (R → α) → ℝ) (hA : ∀ x ρ, A x ρ = c * inner ℝ (v (ρ x) - b) b)
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (Y : (R → α) → ℝ)
-    (hY : ∀ ρ s r, r ≠ x → r ≠ y → Y (Function.update ρ r s) = Y ρ)
-    (hYi : Integrable Y (Measure.pi fun _ : R => μ))
-    (u0 : V) (x' : R) (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
-    (hy : ∀ u, y ≠ ca u ∧ y ≠ da u) :
-    ∫ ρ, Y ρ * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      (∫ ρ, Y ρ * (A x ρ + Tg) ∂(Measure.pi fun _ : R => μ)) * Tg ^ (Fintype.card V - 1) := by
-  classical
-  obtain ⟨hxx', hfac⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hx0
-  have hy0 := hy u0
-  have hyx' : x' ≠ y := by
-    rcases hx0 with ⟨-, h2⟩ | ⟨h1, -⟩
-    · exact h2 ▸ hy0.2.symm
-    · exact h1 ▸ hy0.1.symm
-  have hsymm : ∀ ρ a a', ov ρ a a' = ov ρ a' a := fun ρ a a' => by
-    rw [hov, hov, real_inner_comm]
-  have hov0 : ∀ ρ, ov ρ (ca u0) (da u0) = ov ρ x x' := fun ρ => by
-    rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1, h2]
-    · rw [h1, h2, hsymm]
-  have hprod : ∀ ρ : R → α, Y ρ * ∏ u, ov ρ (ca u) (da u) =
-      (Y ρ * ov ρ x x') * ∏ u ∈ Finset.univ.erase u0, ov ρ (ca u) (da u) := fun ρ => by
-    rw [← Finset.mul_prod_erase Finset.univ (fun u => ov ρ (ca u) (da u)) (Finset.mem_univ u0),
-      hov0]
-    ring
-  simp_rw [hprod]
-  have hovm : MemLp (fun ρ => ov ρ x x') ∞ (Measure.pi fun _ : R => μ) := by
-    simp only [hov]
-    exact memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
-      (memLp_top_comp_eval μ hv x')
-  have h := integral_pi_prod_overlap_blocks_inner μ hv hb c q ov hov Tg hTg ca da hinj
-    (Finset.univ.erase u0) (fun ρ => Y ρ * ov ρ x x')
-    (fun u hu ρ s => by
-      have hu0 := Finset.ne_of_mem_erase hu
-      obtain ⟨h1, h2, h3, h4⟩ := hfac u hu0
-      rw [hY ρ s _ h1 (hy u).1.symm, ov_update_of_ne v c q ov hov ρ s h1.symm h2.symm])
-    (fun u hu ρ s => by
-      have hu0 := Finset.ne_of_mem_erase hu
-      obtain ⟨h1, h2, h3, h4⟩ := hfac u hu0
-      rw [hY ρ s _ h3 (hy u).2.symm, ov_update_of_ne v c q ov hov ρ s h3.symm h4.symm])
-    (hYi.mul_of_top_left hovm)
-  rw [h, Finset.card_erase_of_mem (Finset.mem_univ u0), Finset.card_univ]
-  congr 1
   simp only [hov]
-  rw [integral_pi_overlap_pendant_inner μ hv hb c q hxx' Y
-    (fun ρ s => hY ρ s _ hxx'.symm hyx') hYi]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun ρ => ?_)
-  have := overlap_mean_eq_inner c q (v (ρ x)) b
-  simp only [hA, hTg, this]
+  rw [integral_pi_mul_prod_overlap_eq μ hv hb c q hinj W (W.image ca ∪ W.image da) Z
+    (fun r hr => by
+      simp only [mem_union, mem_image] at hr
+      rcases hr with ⟨u, hu, rfl⟩ | ⟨u, hu, rfl⟩
+      exacts [hZc u hu, hZd u hu]) hZi
+    (m := fun ρ r => if r ∈ W.image ca ∪ W.image da then b else v (ρ r))
+    (fun ρ r hr => ite_eq_left hr) (fun ρ r hr => ite_eq_right hr), ← integral_mul_const]
+  refine integral_congr_ae (ae_of_all _ fun ρ => congrArg (Z ρ * ·)
+    (prod_eq_pow_card fun u hu => ?_))
+  rw [ite_eq_left (mem_union_left _ (mem_image_of_mem ca hu)),
+    ite_eq_left (mem_union_right _ (mem_image_of_mem da hu)), hTg]
 
-/-- **Both replicas lie in one block.** The block `{x, y}` stays as the overlap `R_{x y} - q`. -/
-theorem integral_pi_blocks_same_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
-    (ov : (R → α) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
-    (Tg : ℝ) (hTg : Tg = c * inner ℝ b b - q)
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (Y : (R → α) → ℝ)
-    (hY : ∀ ρ s r, r ≠ x → r ≠ y → Y (Function.update ρ r s) = Y ρ)
-    (hYi : Integrable Y (Measure.pi fun _ : R => μ))
-    (u0 : V) (hx0 : (ca u0 = x ∧ da u0 = y) ∨ (ca u0 = y ∧ da u0 = x)) :
-    ∫ ρ, Y ρ * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      (∫ ρ, Y ρ * ov ρ x y ∂(Measure.pi fun _ : R => μ)) * Tg ^ (Fintype.card V - 1) := by
-  classical
-  obtain ⟨hxx', hfac⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hx0
-  have hsymm : ∀ ρ a a', ov ρ a a' = ov ρ a' a := fun ρ a a' => by
-    rw [hov, hov, real_inner_comm]
-  have hov0 : ∀ ρ, ov ρ (ca u0) (da u0) = ov ρ x y := fun ρ => by
-    rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1, h2]
-    · rw [h1, h2, hsymm]
-  have hprod : ∀ ρ : R → α, Y ρ * ∏ u, ov ρ (ca u) (da u) =
-      (Y ρ * ov ρ x y) * ∏ u ∈ Finset.univ.erase u0, ov ρ (ca u) (da u) := fun ρ => by
-    rw [← Finset.mul_prod_erase Finset.univ (fun u => ov ρ (ca u) (da u)) (Finset.mem_univ u0),
-      hov0]
-    ring
-  simp_rw [hprod]
-  have hovm : MemLp (fun ρ => ov ρ x y) ∞ (Measure.pi fun _ : R => μ) := by
-    simp only [hov]
-    exact memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
-      (memLp_top_comp_eval μ hv y)
-  have h := integral_pi_prod_overlap_blocks_inner μ hv hb c q ov hov Tg hTg ca da hinj
-    (Finset.univ.erase u0) (fun ρ => Y ρ * ov ρ x y)
-    (fun u hu ρ s => by
-      obtain ⟨h1, h2, h3, h4⟩ := hfac u (Finset.ne_of_mem_erase hu)
-      rw [hY ρ s _ h1 h2, ov_update_of_ne v c q ov hov ρ s h1.symm h2.symm])
-    (fun u hu ρ s => by
-      obtain ⟨h1, h2, h3, h4⟩ := hfac u (Finset.ne_of_mem_erase hu)
-      rw [hY ρ s _ h3 h4, ov_update_of_ne v c q ov hov ρ s h3.symm h4.symm])
-    (hYi.mul_of_top_left hovm)
-  rw [h, Finset.card_erase_of_mem (Finset.mem_univ u0), Finset.card_univ]
-
-/-- **The two replicas lie in different blocks.** Both blocks are replaced by the pendant
-expressions `T_x + T` and `T_y + T`. -/
-theorem integral_pi_blocks_two_touched_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
-    (ov : (R → α) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
-    (Tg : ℝ) (hTg : Tg = c * inner ℝ b b - q)
-    (A : R → (R → α) → ℝ) (hA : ∀ x ρ, A x ρ = c * inner ℝ (v (ρ x) - b) b)
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (Y : (R → α) → ℝ)
-    (hY : ∀ ρ s r, r ≠ x → r ≠ y → Y (Function.update ρ r s) = Y ρ)
-    (hYi : Integrable Y (Measure.pi fun _ : R => μ))
-    (u0 u1 : V) (hu01 : u0 ≠ u1) (x' y' : R)
-    (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
-    (hy0 : (ca u1 = y ∧ da u1 = y') ∨ (ca u1 = y' ∧ da u1 = y)) :
-    ∫ ρ, Y ρ * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      (∫ ρ, Y ρ * ((A x ρ + Tg) * (A y ρ + Tg)) ∂(Measure.pi fun _ : R => μ)) *
-        Tg ^ (Fintype.card V - 2) := by
-  classical
-  obtain ⟨hxx', hfx⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hx0
-  obtain ⟨hyy', hfy⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hy0
-  have hx1 := hfx u1 hu01.symm
-  -- the replicas of the two blocks are pairwise distinct
-  have hxy' : x ≠ y' := by
-    rcases hy0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [← h2]; exact fun h => hx1.2.2.1 h.symm
-    · rw [← h1]; exact fun h => hx1.1 h.symm
-  have hx'y : x' ≠ y := by
-    rcases hy0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [← h1]; exact fun h => hx1.2.1 h.symm
-    · rw [← h2]; exact fun h => hx1.2.2.2 h.symm
-  have hx'y' : x' ≠ y' := by
-    rcases hy0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [← h2]; exact fun h => hx1.2.2.2 h.symm
-    · rw [← h1]; exact fun h => hx1.2.1 h.symm
-  have hsymm : ∀ ρ a a', ov ρ a a' = ov ρ a' a := fun ρ a a' => by
-    rw [hov, hov, real_inner_comm]
-  have hov0 : ∀ ρ, ov ρ (ca u0) (da u0) = ov ρ x x' := fun ρ => by
-    rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1, h2]
-    · rw [h1, h2, hsymm]
-  have hov1 : ∀ ρ, ov ρ (ca u1) (da u1) = ov ρ y y' := fun ρ => by
-    rcases hy0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1, h2]
-    · rw [h1, h2, hsymm]
-  have hprod : ∀ ρ : R → α, Y ρ * ∏ u, ov ρ (ca u) (da u) =
-      (Y ρ * ov ρ x x' * ov ρ y y') *
-        ∏ u ∈ (Finset.univ.erase u0).erase u1, ov ρ (ca u) (da u) := fun ρ => by
-    rw [← Finset.mul_prod_erase Finset.univ (fun u => ov ρ (ca u) (da u)) (Finset.mem_univ u0),
-      ← Finset.mul_prod_erase (Finset.univ.erase u0) (fun u => ov ρ (ca u) (da u))
-        (Finset.mem_erase.mpr ⟨hu01.symm, Finset.mem_univ u1⟩), hov0, hov1]
-    ring
-  simp_rw [hprod]
-  have hrest : ∀ u ∈ (Finset.univ.erase u0).erase u1, u ≠ u0 ∧ u ≠ u1 := fun u hu =>
-    ⟨Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hu), Finset.ne_of_mem_erase hu⟩
-  have hovm : ∀ a a', MemLp (fun ρ => ov ρ a a') ∞ (Measure.pi fun _ : R => μ) := fun a a' => by
-    simp only [hov]
-    exact memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv a)
-      (memLp_top_comp_eval μ hv a')
-  have hAm : ∀ z, MemLp (fun ρ => A z ρ + Tg) ∞ (Measure.pi fun _ : R => μ) := fun z => by
-    simp only [hA]
-    have hs : MemLp (fun ρ : R → α => v (ρ z) - b) ∞ (Measure.pi fun _ : R => μ) :=
-      (memLp_top_comp_eval μ hv z).sub (memLp_const b)
-    have h := memLp_top_const_mul_inner_sub c (-Tg) hs (memLp_const b)
-    simp only [sub_neg_eq_add] at h
-    exact h
-  have h := integral_pi_prod_overlap_blocks_inner μ hv hb c q ov hov Tg hTg ca da hinj
-    ((Finset.univ.erase u0).erase u1) (fun ρ => Y ρ * ov ρ x x' * ov ρ y y')
-    (fun u hu ρ s => by
-      obtain ⟨hu0, hu1⟩ := hrest u hu
-      obtain ⟨h1, h2, h3, h4⟩ := hfx u hu0
-      obtain ⟨l1, l2, l3, l4⟩ := hfy u hu1
-      rw [hY ρ s _ h1 l1, ov_update_of_ne v c q ov hov ρ s h1.symm h2.symm,
-        ov_update_of_ne v c q ov hov ρ s l1.symm l2.symm])
-    (fun u hu ρ s => by
-      obtain ⟨hu0, hu1⟩ := hrest u hu
-      obtain ⟨h1, h2, h3, h4⟩ := hfx u hu0
-      obtain ⟨l1, l2, l3, l4⟩ := hfy u hu1
-      rw [hY ρ s _ h3 l3, ov_update_of_ne v c q ov hov ρ s h3.symm h4.symm,
-        ov_update_of_ne v c q ov hov ρ s l3.symm l4.symm])
-    ((hYi.mul_of_top_left (hovm x x')).mul_of_top_left (hovm y y'))
-  have hcard : ((Finset.univ.erase u0).erase u1).card = Fintype.card V - 2 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hu01.symm, Finset.mem_univ u1⟩),
-      Finset.card_erase_of_mem (Finset.mem_univ u0), Finset.card_univ]
-    omega
-  rw [h, hcard]
-  congr 1
-  -- first integrate out `x'`, then `y'`
-  have e1 := integral_pi_overlap_pendant_inner μ hv hb c q hxx' (fun ρ => Y ρ * ov ρ y y')
-    (fun ρ s => by
-      rw [hY ρ s _ hxx'.symm hx'y, ov_update_of_ne v c q ov hov ρ s hx'y.symm hx'y'.symm])
-    (hYi.mul_of_top_left (hovm y y'))
-  have e2 := integral_pi_overlap_pendant_inner μ hv hb c q hyy' (fun ρ => Y ρ * (A x ρ + Tg))
-    (fun ρ s => by
-      rw [hY ρ s _ hxy'.symm hyy'.symm, A_update_of_ne v b c A hA ρ s hxy'])
-    (hYi.mul_of_top_left (hAm x))
-  have hmx := fun ρ : R → α => overlap_mean_eq_inner c q (v (ρ x)) b
-  have hmy := fun ρ : R → α => overlap_mean_eq_inner c q (v (ρ y)) b
-  calc _ = ∫ ρ, (Y ρ * ov ρ y y') * (c * inner ℝ (v (ρ x)) (v (ρ x')) - q)
-          ∂(Measure.pi fun _ : R => μ) :=
-        integral_congr_ae (Filter.Eventually.of_forall fun ρ => by
-          beta_reduce
-          rw [hov ρ x x']; ring)
-    _ = ∫ ρ, (Y ρ * ov ρ y y') * (c * inner ℝ (v (ρ x)) b - q)
-          ∂(Measure.pi fun _ : R => μ) := e1
-    _ = ∫ ρ, (Y ρ * (A x ρ + Tg)) * (c * inner ℝ (v (ρ y)) (v (ρ y')) - q)
-          ∂(Measure.pi fun _ : R => μ) :=
-        integral_congr_ae (Filter.Eventually.of_forall fun ρ => by
-          beta_reduce
-          rw [hov ρ y y', hmx ρ, hA, hTg]; ring)
-    _ = ∫ ρ, (Y ρ * (A x ρ + Tg)) * (c * inner ℝ (v (ρ y)) b - q)
-          ∂(Measure.pi fun _ : R => μ) := e2
-    _ = _ := integral_congr_ae (Filter.Eventually.of_forall fun ρ => by
-          beta_reduce
-          rw [hmy ρ, hA y ρ, hTg]; ring)
-
-omit [DecidableEq R] in
-/-- **Orthogonality of the single-replica and pair variables of two distinct replicas.**
-Let `A x`, `A y` be the centered single variables and `P x y` the doubly centered pair variable.
-Every product in which some replica enters exactly once and centered has mean zero. -/
-theorem integral_pi_two_replica_orthogonality_inner (μ : Measure α) [IsProbabilityMeasure μ]
+/-- **A factor that is linear and centred in one replica has mean zero.** Let `A y` be the
+single-replica variable and `P x y` the doubly centred pair variable. If `Z` does not depend on the
+replica `y`, then `Z A_y` and `Z P_{xy}` have mean zero. -/
+theorem integral_pi_mul_centered_overlap_inner (μ : Measure α) [IsProbabilityMeasure μ]
     {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c : ℝ)
     (A : R → (R → α) → ℝ) (hA : ∀ x ρ, A x ρ = c * inner ℝ (v (ρ x) - b) b)
     (P : R → R → (R → α) → ℝ)
     (hP : ∀ x y ρ, P x y ρ = c * inner ℝ (v (ρ x) - b) (v (ρ y) - b))
-    {x y : R} (hxy : x ≠ y) :
-    (∫ ρ, A x ρ ∂(Measure.pi fun _ : R => μ)) = 0 ∧
-    (∫ ρ, A y ρ ∂(Measure.pi fun _ : R => μ)) = 0 ∧
-    (∫ ρ, P x y ρ ∂(Measure.pi fun _ : R => μ)) = 0 ∧
-    (∫ ρ, A x ρ * P x y ρ ∂(Measure.pi fun _ : R => μ)) = 0 ∧
-    (∫ ρ, A y ρ * P x y ρ ∂(Measure.pi fun _ : R => μ)) = 0 ∧
-    (∫ ρ, A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ)) = 0 ∧
-    (∫ ρ, A x ρ ^ 2 * A y ρ ∂(Measure.pi fun _ : R => μ)) = 0 ∧
-    (∫ ρ, A x ρ * A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) = 0 := by
-  classical
-  have hAx : ∀ ρ s r, r ≠ x → A x (Function.update ρ r s) = A x ρ := fun ρ s r h =>
-    A_update_of_ne v b c A hA ρ s h.symm
-  have hAy : ∀ ρ s r, r ≠ y → A y (Function.update ρ r s) = A y ρ := fun ρ s r h =>
-    A_update_of_ne v b c A hA ρ s h.symm
-  have hcomm : ∀ (ρ : R → α) (z : R), A z ρ = c * inner ℝ b (v (ρ z) - b) := fun ρ z => by
-    rw [hA, real_inner_comm]
-  have hcomm' : ∀ (ρ : R → α) (z z' : R), P z z' ρ =
-      c * inner ℝ (v (ρ z') - b) (v (ρ z) - b) := fun ρ z z' => by
-    rw [hP, real_inner_comm]
-  have hw : ∀ z, MemLp (fun ρ : R → α => v (ρ z) - b) ∞ (Measure.pi fun _ : R => μ) :=
-    fun z => (memLp_top_comp_eval μ hv z).sub (memLp_const b)
-  have hAm : ∀ z, MemLp (A z) ∞ (Measure.pi fun _ : R => μ) := fun z => by
-    rw [show A z = fun ρ => c * inner ℝ (v (ρ z) - b) b - 0 from
-      funext fun ρ => by rw [hA, sub_zero]]
-    exact memLp_top_const_mul_inner_sub c 0 (hw z) (memLp_const b)
-  have hAi : ∀ z, Integrable (A z) (Measure.pi fun _ : R => μ) := fun z =>
-    (hAm z).integrable le_top
-  have hA2 : ∀ z, Integrable (fun ρ => A z ρ ^ 2) (Measure.pi fun _ : R => μ) := fun z => by
-    have h : Integrable (fun ρ => A z ρ * A z ρ) (Measure.pi fun _ : R => μ) :=
-      (hAi z).mul_of_top_left (hAm z)
-    simpa only [pow_two] using h
-  have hone : Integrable (fun _ : R → α => (1 : ℝ)) (Measure.pi fun _ : R => μ) :=
-    integrable_const 1
-  have hbt : MemLp (fun _ : R → α => b) ∞ (Measure.pi fun _ : R => μ) := memLp_const b
-  have hwx : ∀ (ρ : R → α) (s : α), v (Function.update ρ y s x) - b = v (ρ x) - b :=
-    fun ρ s => by rw [Function.update_of_ne hxy]
-  have hwy : ∀ (ρ : R → α) (s : α), v (Function.update ρ x s y) - b = v (ρ y) - b :=
-    fun ρ s => by rw [Function.update_of_ne hxy.symm]
-  have e1 := integral_pi_centered_replica_inner μ hv hb c x (fun _ => 1) (fun _ _ => rfl) hone
-    (fun _ => b) (fun _ _ => rfl) hbt
-  have e2 := integral_pi_centered_replica_inner μ hv hb c y (fun _ => 1) (fun _ _ => rfl) hone
-    (fun _ => b) (fun _ _ => rfl) hbt
-  have e3 := integral_pi_centered_replica_inner μ hv hb c y (fun _ => 1) (fun _ _ => rfl) hone
-    (fun ρ => v (ρ x) - b) hwx (hw x)
-  have e4 := integral_pi_centered_replica_inner μ hv hb c y (A x)
-    (fun ρ s => hAx ρ s y hxy.symm) (hAi x) (fun ρ => v (ρ x) - b) hwx (hw x)
-  have e5 := integral_pi_centered_replica_inner μ hv hb c x (A y)
-    (fun ρ s => hAy ρ s x hxy) (hAi y) (fun ρ => v (ρ y) - b) hwy (hw y)
-  have e6 := integral_pi_centered_replica_inner μ hv hb c y (A x)
-    (fun ρ s => hAx ρ s y hxy.symm) (hAi x) (fun _ => b) (fun _ _ => rfl) hbt
-  have e7 := integral_pi_centered_replica_inner μ hv hb c y (fun ρ => A x ρ ^ 2)
-    (fun ρ s => by rw [hAx ρ s y hxy.symm]) (hA2 x) (fun _ => b) (fun _ _ => rfl) hbt
-  have e8 := integral_pi_centered_replica_inner μ hv hb c x (fun ρ => A y ρ ^ 2)
-    (fun ρ s => by rw [hAy ρ s x hxy]) (hA2 y) (fun _ => b) (fun _ _ => rfl) hbt
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simpa only [one_mul, ← hcomm] using e1
-  · simpa only [one_mul, ← hcomm] using e2
-  · simpa only [one_mul, ← hP] using e3
-  · simpa only [← hP] using e4
-  · simpa only [← hcomm'] using e5
-  · simpa only [← hcomm] using e6
-  · simpa only [← hcomm, ← mul_assoc, pow_two] using e7
-  · simp only [← hcomm] at e8
-    rw [← e8]
-    exact integral_congr_ae (Filter.Eventually.of_forall fun ρ => mul_comm _ _)
+    {x y : R} (hxy : x ≠ y) (Z : (R → α) → ℝ) (hZi : Integrable Z (Measure.pi fun _ : R => μ))
+    (hZ : ∀ ρ s, Z (Function.update ρ y s) = Z ρ) :
+    ∫ ρ, Z ρ * A y ρ ∂(Measure.pi fun _ : R => μ) = 0 ∧
+      ∫ ρ, Z ρ * P x y ρ ∂(Measure.pi fun _ : R => μ) = 0 := by
+  simp only [hA, hP, real_inner_comm b]
+  exact ⟨integral_pi_centered_replica_inner μ hv hb c y Z hZ hZi _ (fun _ _ => rfl) (memLp_const b),
+    integral_pi_centered_replica_inner μ hv hb c y Z hZ hZi _
+      (fun ρ s => by rw [Function.update_of_ne hxy])
+      ((memLp_top_comp_eval μ hv x).sub (memLp_const b))⟩
 
 omit [DecidableEq R] in
-/-- **The two-replica integrals needed in Theorem 1.10.1.** With `R_{xy} - q = P + A_x + A_y + Tg`,
-the integral of `R_{xy} - q` against the pendant expressions of the touching blocks reduces to the
-second moments of the centered variables and the third mixed moment `∫ P A_x A_y`. -/
-theorem integral_pi_two_replica_overlap_moments_inner (μ : Measure α) [IsProbabilityMeasure μ]
+/-- **A centred overlap against a polynomial in the variables of its two replicas.** Here `A x`,
+`A y` are the single-replica variables, `P x y` is the doubly centred pair variable, and
+`R_{xy} - q = P + A_x + A_y + Tg`. Every product in which a replica enters exactly once and centred
+has mean zero; what is left are the second moments and the mixed moment of `P A_x A_y`. -/
+theorem integral_pi_overlap_mul_two_replica_inner (μ : Measure α) [IsProbabilityMeasure μ]
     {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
     (ov : (R → α) → R → R → ℝ)
     (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
@@ -610,127 +301,134 @@ theorem integral_pi_two_replica_overlap_moments_inner (μ : Measure α) [IsProba
     (A : R → (R → α) → ℝ) (hA : ∀ x ρ, A x ρ = c * inner ℝ (v (ρ x) - b) b)
     (P : R → R → (R → α) → ℝ)
     (hP : ∀ x y ρ, P x y ρ = c * inner ℝ (v (ρ x) - b) (v (ρ y) - b))
-    {x y : R} (hxy : x ≠ y) :
-    (∫ ρ, ov ρ x y ∂(Measure.pi fun _ : R => μ)) = Tg ∧
-    (∫ ρ, ov ρ x y * (A x ρ + Tg) ∂(Measure.pi fun _ : R => μ)) =
-      (∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) + Tg ^ 2 ∧
-    (∫ ρ, ov ρ x y * ov ρ x y ∂(Measure.pi fun _ : R => μ)) =
-      (∫ ρ, P x y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) + Tg ^ 2 ∧
-    (∫ ρ, ov ρ x y * ((A x ρ + Tg) * (A y ρ + Tg)) ∂(Measure.pi fun _ : R => μ)) =
-      Tg ^ 3 + Tg * ((∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ))) +
-        ∫ ρ, P x y ρ * A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ) := by
-  obtain ⟨o1, o2, o3, o4, o5, o6, o7, o8⟩ :=
-    integral_pi_two_replica_orthogonality_inner μ hv hb c A hA P hP hxy
-  have hexp : ∀ ρ, ov ρ x y = P x y ρ + A x ρ + A y ρ + Tg := fun ρ => by
-    rw [hov, hTg, hP, hA, hA]
-    exact overlap_T_expansion_inner c q (v (ρ x)) (v (ρ y)) b
-  have hw : ∀ z, MemLp (fun ρ : R → α => v (ρ z) - b) ∞ (Measure.pi fun _ : R => μ) :=
-    fun z => (memLp_top_comp_eval μ hv z).sub (memLp_const b)
-  have hAm : ∀ z, MemLp (A z) ∞ (Measure.pi fun _ : R => μ) := fun z => by
-    rw [show A z = fun ρ => c * inner ℝ (v (ρ z) - b) b - 0 from
-      funext fun ρ => by rw [hA, sub_zero]]
-    exact memLp_top_const_mul_inner_sub c 0 (hw z) (memLp_const b)
+    {x y : R} (hxy : x ≠ y) (k a₁ a₂ p a₃ : ℝ) :
+    ∫ ρ, ov ρ x y * (k + a₁ * A x ρ + a₂ * A y ρ + p * P x y ρ + a₃ * (A x ρ * A y ρ))
+        ∂(Measure.pi fun _ : R => μ) =
+      k * Tg + a₁ * ∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ) +
+        a₂ * ∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ) +
+        p * ∫ ρ, P x y ρ ^ 2 ∂(Measure.pi fun _ : R => μ) +
+        a₃ * ∫ ρ, P x y ρ * A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ) := by
+  classical
+  have hw z : MemLp (fun ρ : R → α => v (ρ z) - b) ∞ (Measure.pi fun _ : R => μ) :=
+    (memLp_top_comp_eval μ hv z).sub (memLp_const b)
+  have hAm z : MemLp (A z) ∞ (Measure.pi fun _ : R => μ) := by
+    simpa only [sub_zero, ← hA] using memLp_top_const_mul_inner_sub c 0 (hw z) (memLp_const b)
   have hPm : MemLp (P x y) ∞ (Measure.pi fun _ : R => μ) := by
-    rw [show P x y = fun ρ => c * inner ℝ (v (ρ x) - b) (v (ρ y) - b) - 0 from
-      funext fun ρ => by rw [hP, sub_zero]]
-    exact memLp_top_const_mul_inner_sub c 0 (hw x) (hw y)
-  -- every polynomial in the bounded variables is integrable
-  have hmul : ∀ f g : (R → α) → ℝ, MemLp f ∞ (Measure.pi fun _ : R => μ) →
-      MemLp g ∞ (Measure.pi fun _ : R => μ) →
-      MemLp (fun ρ => f ρ * g ρ) ∞ (Measure.pi fun _ : R => μ) := fun f g hf hg =>
-    (ContinuousLinearMap.mul ℝ ℝ).memLp_of_bilin ∞ hf hg
-  have hint : ∀ f : (R → α) → ℝ, MemLp f ∞ (Measure.pi fun _ : R => μ) →
-      Integrable f (Measure.pi fun _ : R => μ) := fun f hf => hf.integrable le_top
-  have hc : ∀ k : ℝ, ∫ _ρ : R → α, k ∂(Measure.pi fun _ : R => μ) = k := fun k => by
+    simpa only [sub_zero, ← hP] using memLp_top_const_mul_inner_sub c 0 (hw x) (hw y)
+  have hAu {z z'} (h : z ≠ z') ρ s : A z (Function.update ρ z' s) = A z ρ := by
+    rw [hA, hA, Function.update_of_ne h]
+  have e {z z'} (h : z ≠ z') := integral_pi_mul_centered_overlap_inner μ hv hb c A hA P hP h
+  have hZ₁ : MemLp (fun ρ => k + p * Tg + (a₁ + p) * A x ρ) ∞ (Measure.pi fun _ : R => μ) :=
+    (memLp_const _).add ((hAm x).const_mul _)
+  have hZ₂ : MemLp (fun ρ => k + a₂ * Tg + (a₁ + a₂ + a₃ * Tg) * A x ρ +
+      a₃ * (A x ρ * A x ρ)) ∞ (Measure.pi fun _ : R => μ) :=
+    ((memLp_const _).add ((hAm x).const_mul _)).add (((hAm x).fun_mul (hAm x)).const_mul _)
+  have hZ₃ : MemLp (fun ρ => (a₂ + p) * A y ρ) ∞ (Measure.pi fun _ : R => μ) :=
+    (hAm y).const_mul _
+  have hZ₄ : MemLp (fun ρ => k + a₁ * Tg + a₃ * (A y ρ * A y ρ)) ∞ (Measure.pi fun _ : R => μ) :=
+    (memLp_const _).add (((hAm y).fun_mul (hAm y)).const_mul _)
+  have hP' ρ : P y x ρ = P x y ρ := by rw [hP, hP, real_inner_comm]
+  have key ρ : ov ρ x y * (k + a₁ * A x ρ + a₂ * A y ρ + p * P x y ρ + a₃ * (A x ρ * A y ρ)) =
+      k * Tg + a₁ * (A x ρ * A x ρ) + a₂ * (A y ρ * A y ρ) + p * (P x y ρ * P x y ρ) +
+        a₃ * (P x y ρ * A x ρ * A y ρ) + (k + p * Tg + (a₁ + p) * A x ρ) * P x y ρ +
+        (k + a₂ * Tg + (a₁ + a₂ + a₃ * Tg) * A x ρ + a₃ * (A x ρ * A x ρ)) * A y ρ +
+        (a₂ + p) * A y ρ * P x y ρ + (k + a₁ * Tg + a₃ * (A y ρ * A y ρ)) * A x ρ := by
+    rw [hov, overlap_T_expansion_inner c q _ _ b, ← hTg, ← hP, ← hA, ← hA]
+    ring
+  simp only [key, pow_two]
+  have hi {f : (R → α) → ℝ} (hf : MemLp f ∞ (Measure.pi fun _ : R => μ)) :
+      Integrable f (Measure.pi fun _ : R => μ) := hf.integrable le_top
+  have h₁ := hi ((hAm x).fun_mul (hAm x))
+  have h₂ := hi ((hAm y).fun_mul (hAm y))
+  have h₃ := hi (hPm.fun_mul hPm)
+  have h₄ := hi ((hPm.fun_mul (r := ∞) (hAm x)).fun_mul (hAm y))
+  have h₅ := hi (hZ₁.fun_mul hPm)
+  have h₆ := hi (hZ₂.fun_mul (hAm y))
+  have h₇ := hi (hZ₃.fun_mul hPm)
+  have h₈ := hi (hZ₄.fun_mul (hAm x))
+  iterate 8 rw [integral_add (by fun_prop) (by fun_prop)]
+  rw [(e hxy _ (hi hZ₁) fun ρ s => by simp only [hAu hxy]).2,
+    (e hxy _ (hi hZ₂) fun ρ s => by simp only [hAu hxy]).1,
+    (e hxy.symm _ (hi hZ₄) fun ρ s => by simp only [hAu hxy.symm]).1]
+  have e₃ := (e hxy.symm _ (hi hZ₃) fun ρ s => by simp only [hAu hxy.symm]).2
+  simp only [hP'] at e₃
+  rw [e₃]
+  simp only [integral_const, probReal_univ, one_smul, integral_const_mul, add_zero]
+
+omit [Fintype R] [DecidableEq R] [CompleteSpace H] in
+/-- The product of the block overlaps after all replicas except `x` and `y` have been replaced by
+the mean `b`, as a polynomial in the variables of `x` and `y`. The numbers `t` and `s` are the
+indicators of the replicas in a block and of the blocks. -/
+theorem prod_overlap_blocks_eq_two_replica (c q : ℝ) (b : H) {V : Type*} [Fintype V] {ca da : V → R}
+    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {x y : R} (hxy : x ≠ y)
+    (z : R → H) (hz : ∀ r, r ≠ x → r ≠ y → z r = b)
+    (t : R → ℝ) (ht1 : ∀ u, t (ca u) = 1 ∧ t (da u) = 1)
+    (ht0 : ∀ z, (∀ u, z ≠ ca u ∧ z ≠ da u) → t z = 0)
+    (s : R → R → ℝ) (hs1 : ∀ u, s (ca u) (da u) = 1 ∧ s (da u) (ca u) = 1)
+    (hs0 : ∀ z z', (∀ u, ¬(z = ca u ∧ z' = da u) ∧ ¬(z = da u ∧ z' = ca u)) → s z z' = 0)
+    {Tg A₁ A₂ P : ℝ} (hTg : Tg = c * inner ℝ b b - q) (hA₁ : A₁ = c * inner ℝ (z x - b) b)
+    (hA₂ : A₂ = c * inner ℝ (z y - b) b) (hP : P = c * inner ℝ (z x - b) (z y - b)) :
+    ∏ u, (c * inner ℝ (z (ca u)) (z (da u)) - q) =
+      Tg ^ Fintype.card V + t x * Tg ^ (Fintype.card V - 1) * A₁ +
+        t y * Tg ^ (Fintype.card V - 1) * A₂ + s x y * Tg ^ (Fintype.card V - 1) * P +
+        (t x * t y - s x y) * Tg ^ (Fintype.card V - 2) * (A₁ * A₂) := by
+  classical
+  subst hA₁ hA₂ hP
+  obtain ⟨hcc, hdd, hcd⟩ := ne_of_sum_elim_injective hinj
+  have hrest (U : Finset V) (hU : ∀ u ∉ U, (x ≠ ca u ∧ x ≠ da u) ∧ y ≠ ca u ∧ y ≠ da u) :
+      ∏ u, (c * inner ℝ (z (ca u)) (z (da u)) - q) =
+        (∏ u ∈ U, (c * inner ℝ (z (ca u)) (z (da u)) - q)) * Tg ^ (Fintype.card V - U.card) := by
+    rw [← prod_mul_prod_compl U, ← card_compl]
+    refine congrArg (_ * ·) (prod_eq_pow_card fun u hu => ?_)
+    have h := hU u (mem_compl.1 hu)
+    rw [hz _ h.1.1.symm h.2.1.symm, hz _ h.1.2.symm h.2.2.symm, hTg]
+  have hpow (u : V) := (pow_sub_one_mul (Fintype.card_pos_iff.2 ⟨u⟩).ne' Tg).symm
+  by_cases hs : ∃ u, (x = ca u ∧ y = da u) ∨ (x = da u ∧ y = ca u)
+  · obtain ⟨u, hu⟩ := hs
+    have h1 : t x = 1 ∧ t y = 1 ∧ s x y = 1 ∧
+        c * inner ℝ (z (ca u)) (z (da u)) - q = c * inner ℝ (z x - b) (z y - b) +
+          c * inner ℝ (z x - b) b + c * inner ℝ (z y - b) b + Tg := by
+      rw [hTg, ← overlap_T_expansion_inner]
+      rcases hu with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [ht1, hs1, real_inner_comm]
+    rw [hrest {u} (by grind), prod_singleton, h1.1, h1.2.1, h1.2.2.1, h1.2.2.2, card_singleton,
+      hpow u]
+    ring
+  have hp r u (hr : r = x ∨ r = y) (h : r = ca u ∨ r = da u) :
+      t r = 1 ∧ c * inner ℝ (z (ca u)) (z (da u)) - q = c * inner ℝ (z r - b) b + Tg := by
+    rcases h with rfl | rfl
+    exacts [⟨(ht1 u).1, by rw [hz (da u) (by grind) (by grind), overlap_mean_eq_inner, hTg]⟩,
+      ⟨(ht1 u).2, by
+        rw [hz (ca u) (by grind) (by grind), real_inner_comm, overlap_mean_eq_inner, hTg]⟩]
+  have hx u := hp x u (.inl rfl)
+  have hy u := hp y u (.inr rfl)
+  rw [hs0 x y fun u => not_or.1 fun h => hs ⟨u, h⟩]
+  by_cases hx' : ∀ u, x ≠ ca u ∧ x ≠ da u <;> by_cases hy' : ∀ u, y ≠ ca u ∧ y ≠ da u
+  · rw [hrest ∅ fun u _ => ⟨hx' u, hy' u⟩, ht0 x hx', ht0 y hy']
     simp
-  have hsq : ∀ f : (R → α) → ℝ, MemLp f ∞ (Measure.pi fun _ : R => μ) →
-      MemLp (fun ρ => f ρ ^ 2) ∞ (Measure.pi fun _ : R => μ) := fun f hf => by
-    simpa only [pow_two] using hmul f f hf hf
-  have hadd : ∀ f g : (R → α) → ℝ, MemLp f ∞ (Measure.pi fun _ : R => μ) →
-      MemLp g ∞ (Measure.pi fun _ : R => μ) →
-      MemLp (fun ρ => f ρ + g ρ) ∞ (Measure.pi fun _ : R => μ) := fun f g hf hg =>
-    MemLp.add hf hg
-  refine ⟨?_, ?_, ?_, ?_⟩
-  all_goals
-    have hAx := hAm x
-    have hAy := hAm y
-  · simp_rw [hexp]
-    rw [integral_add, integral_add, integral_add, hc, o1, o2, o3]
-    · ring
-    all_goals
-      refine hint _ ?_
-      repeat' with_reducible first
-        | exact hAx
-        | exact hAy
-        | exact hPm
-        | exact memLp_const _
-        | apply hadd
-  · have h : ∀ ρ, ov ρ x y * (A x ρ + Tg) = A x ρ * P x y ρ + Tg * P x y ρ + A x ρ ^ 2 +
-        2 * Tg * A x ρ + A x ρ * A y ρ + Tg * A y ρ + Tg ^ 2 := fun ρ => by
-      rw [hexp]; ring
-    simp_rw [h]
-    rw [integral_add, integral_add, integral_add, integral_add, integral_add, integral_add,
-      integral_const_mul, integral_const_mul, integral_const_mul, hc, o1, o2, o3, o4, o6]
-    · ring
-    all_goals
-      refine hint _ ?_
-      repeat' with_reducible first
-        | exact hAx
-        | exact hAy
-        | exact hPm
-        | exact memLp_const _
-        | apply hadd
-        | apply hsq
-        | apply hmul
-  · have h : ∀ ρ, ov ρ x y * ov ρ x y = P x y ρ ^ 2 + A x ρ ^ 2 + A y ρ ^ 2 + Tg ^ 2 +
-        2 * (A x ρ * P x y ρ) + 2 * (A y ρ * P x y ρ) + 2 * Tg * P x y ρ +
-        2 * (A x ρ * A y ρ) + 2 * Tg * A x ρ + 2 * Tg * A y ρ := fun ρ => by
-      rw [hexp]; ring
-    simp_rw [h]
-    rw [integral_add, integral_add, integral_add, integral_add, integral_add, integral_add,
-      integral_add, integral_add, integral_add, integral_const_mul, integral_const_mul,
-      integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul, hc,
-      o1, o2, o3, o4, o5, o6]
-    · ring
-    all_goals
-      refine hint _ ?_
-      repeat' with_reducible first
-        | exact hAx
-        | exact hAy
-        | exact hPm
-        | exact memLp_const _
-        | apply hadd
-        | apply hsq
-        | apply hmul
-  · have h : ∀ ρ, ov ρ x y * ((A x ρ + Tg) * (A y ρ + Tg)) =
-        P x y ρ * A x ρ * A y ρ + Tg * (A x ρ * P x y ρ) + Tg * (A y ρ * P x y ρ) +
-        Tg ^ 2 * P x y ρ + A x ρ ^ 2 * A y ρ + Tg * A x ρ ^ 2 + Tg * (A x ρ * A y ρ) +
-        Tg ^ 2 * A x ρ + A x ρ * A y ρ ^ 2 + Tg * (A x ρ * A y ρ) + Tg * A y ρ ^ 2 +
-        Tg ^ 2 * A y ρ + Tg * (A x ρ * A y ρ) + Tg ^ 2 * A x ρ + Tg ^ 2 * A y ρ + Tg ^ 3 :=
-      fun ρ => by rw [hexp]; ring
-    simp_rw [h]
-    rw [integral_add, integral_add, integral_add, integral_add, integral_add, integral_add,
-      integral_add, integral_add, integral_add, integral_add, integral_add, integral_add,
-      integral_add, integral_add, integral_add]
-    · simp only [integral_const_mul, hc, o1, o2, o3, o4, o5, o6, o7, o8]
-      ring
-    all_goals
-      refine hint _ ?_
-      repeat' with_reducible first
-        | exact hAx
-        | exact hAy
-        | exact hPm
-        | exact memLp_const _
-        | apply hadd
-        | apply hsq
-        | apply hmul
+  all_goals simp only [not_forall, not_and_or, not_not] at hx' hy'
+  · obtain ⟨u, hu⟩ := hy'
+    rw [hrest {u} (by grind), prod_singleton, (hy u hu).1, (hy u hu).2, ht0 x hx', card_singleton,
+      hpow u]
+    ring
+  · obtain ⟨u, hu⟩ := hx'
+    rw [hrest {u} (by grind), prod_singleton, (hx u hu).1, (hx u hu).2, ht0 y hy', card_singleton,
+      hpow u]
+    ring
+  · obtain ⟨u, hu⟩ := hx'
+    obtain ⟨w, hw⟩ := hy'
+    have huw : u ≠ w := by grind
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card_iff.2 ⟨u, w, huw⟩)
+    rw [hrest {u, w} (by grind), prod_pair huw, (hx u hu).1, (hx u hu).2, (hy w hw).1, (hy w hw).2,
+      card_pair huw, hm, Nat.add_sub_cancel, Nat.add_succ_sub_one]
+    ring
 
 omit [DecidableEq R] in
-/-- **Case 0: neither `x` nor `y` lies in a block.** -/
-theorem integral_pi_overlap_blocks_untouched_inner (μ : Measure α) [IsProbabilityMeasure μ]
+/-- **A centred overlap against a product of disjoint blocks.** Let `t` be the indicator of the
+replicas that lie in one of the blocks `{ca u, da u}`, and `s` the indicator of the blocks, as a
+function of two replicas. With `m` blocks, the average of the overlap of `x ≠ y` times the product
+of the block overlaps is a combination of `T ^ (m + 1)`, of the second moments of `T_x`, `T_y` and
+`T_{xy}`, and of the mixed moment of `T_{xy} T_x T_y`. -/
+theorem integral_pi_overlap_blocks_inner (μ : Measure α) [IsProbabilityMeasure μ]
     {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
     (ov : (R → α) → R → R → ℝ)
     (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
@@ -739,108 +437,42 @@ theorem integral_pi_overlap_blocks_untouched_inner (μ : Measure α) [IsProbabil
     (P : R → R → (R → α) → ℝ)
     (hP : ∀ x y ρ, P x y ρ = c * inner ℝ (v (ρ x) - b) (v (ρ y) - b))
     {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (hx : ∀ u, x ≠ ca u ∧ x ≠ da u) (hy : ∀ u, y ≠ ca u ∧ y ≠ da u) :
+    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {x y : R} (hxy : x ≠ y)
+    (t : R → ℝ) (ht1 : ∀ u, t (ca u) = 1 ∧ t (da u) = 1)
+    (ht0 : ∀ z, (∀ u, z ≠ ca u ∧ z ≠ da u) → t z = 0)
+    (s : R → R → ℝ) (hs1 : ∀ u, s (ca u) (da u) = 1 ∧ s (da u) (ca u) = 1)
+    (hs0 : ∀ z z', (∀ u, ¬(z = ca u ∧ z' = da u) ∧ ¬(z = da u ∧ z' = ca u)) → s z z' = 0) :
     ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      Tg ^ (Fintype.card V + 1) := by
+      Tg ^ (Fintype.card V + 1) +
+        t x * (Tg ^ (Fintype.card V - 1) * ∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        t y * (Tg ^ (Fintype.card V - 1) * ∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        s x y * (Tg ^ (Fintype.card V - 1) * ∫ ρ, P x y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        (t x * t y - s x y) * (Tg ^ (Fintype.card V - 2) *
+          ∫ ρ, P x y ρ * A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ)) := by
   classical
   have hovi : Integrable (fun ρ => ov ρ x y) (Measure.pi fun _ : R => μ) := by
     simp only [hov]
     exact (memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
       (memLp_top_comp_eval μ hv y)).integrable le_top
-  rw [integral_pi_blocks_untouched_inner μ hv hb c q ov hov Tg hTg ca da hinj
-    (fun ρ => ov ρ x y)
-    (fun ρ s r hx hy => ov_update_of_ne v c q ov hov ρ s hx.symm hy.symm) hovi hx hy,
-    (integral_pi_two_replica_overlap_moments_inner μ hv hb c q ov hov Tg hTg A hA P hP hxy).1]
+  have h := integral_pi_mul_prod_overlap_eq μ hv hb c q hinj univ (univ \ {x, y})
+    (fun ρ => ov ρ x y) (fun r hr ρ a => by
+      simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, not_or] at hr
+      rw [hov, hov, Function.update_of_ne (Ne.symm hr.1), Function.update_of_ne (Ne.symm hr.2)])
+    hovi
+    (m := fun ρ r => if r ∈ univ \ {x, y} then b else v (ρ r))
+    (fun ρ r hr => ite_eq_left hr) (fun ρ r hr => ite_eq_right hr)
+  simp only [← hov] at h
+  rw [h]
+  have hx : x ∉ univ \ {x, y} := by simp
+  have hy : y ∉ univ \ {x, y} := by simp
+  refine (integral_congr_ae (ae_of_all _ fun ρ => congrArg (ov ρ x y * ·)
+    (prod_overlap_blocks_eq_two_replica (A₁ := A x ρ) (A₂ := A y ρ) (P := P x y ρ) c q b hinj hxy
+      (fun r => if r ∈ univ \ {x, y} then b else v (ρ r))
+      (fun r hx hy => ite_eq_left (by simp [hx, hy])) t ht1 ht0 s hs1 hs0 hTg
+      (by rw [ite_eq_right hx, hA]) (by rw [ite_eq_right hy, hA])
+      (by rw [ite_eq_right hx, ite_eq_right hy, hP])))).trans ?_
+  rw [integral_pi_overlap_mul_two_replica_inner μ hv hb c q ov hov Tg hTg A hA P hP hxy]
   ring
-
-omit [DecidableEq R] in
-/-- **Case 1: `x` lies in a block, `y` does not.** -/
-theorem integral_pi_overlap_blocks_one_touched_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
-    (ov : (R → α) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
-    (Tg : ℝ) (hTg : Tg = c * inner ℝ b b - q)
-    (A : R → (R → α) → ℝ) (hA : ∀ x ρ, A x ρ = c * inner ℝ (v (ρ x) - b) b)
-    (P : R → R → (R → α) → ℝ)
-    (hP : ∀ x y ρ, P x y ρ = c * inner ℝ (v (ρ x) - b) (v (ρ y) - b))
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (u0 : V) (x' : R) (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
-    (hy : ∀ u, y ≠ ca u ∧ y ≠ da u) :
-    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      ((∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) + Tg ^ 2) * Tg ^ (Fintype.card V - 1) := by
-  classical
-  have hovi : Integrable (fun ρ => ov ρ x y) (Measure.pi fun _ : R => μ) := by
-    simp only [hov]
-    exact (memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
-      (memLp_top_comp_eval μ hv y)).integrable le_top
-  rw [integral_pi_blocks_one_touched_inner μ hv hb c q ov hov Tg hTg A hA ca da hinj
-    (fun ρ => ov ρ x y)
-    (fun ρ s r hx hy => ov_update_of_ne v c q ov hov ρ s hx.symm hy.symm) hovi u0 x' hx0 hy,
-    (integral_pi_two_replica_overlap_moments_inner μ hv hb c q ov hov Tg hTg A hA P hP hxy).2.1]
-
-omit [DecidableEq R] in
-/-- **Case 2: `x` and `y` form one block.** -/
-theorem integral_pi_overlap_blocks_same_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
-    (ov : (R → α) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
-    (Tg : ℝ) (hTg : Tg = c * inner ℝ b b - q)
-    (A : R → (R → α) → ℝ) (hA : ∀ x ρ, A x ρ = c * inner ℝ (v (ρ x) - b) b)
-    (P : R → R → (R → α) → ℝ)
-    (hP : ∀ x y ρ, P x y ρ = c * inner ℝ (v (ρ x) - b) (v (ρ y) - b))
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (u0 : V) (hx0 : (ca u0 = x ∧ da u0 = y) ∨ (ca u0 = y ∧ da u0 = x)) :
-    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      ((∫ ρ, P x y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) + Tg ^ 2) *
-        Tg ^ (Fintype.card V - 1) := by
-  classical
-  have hovi : Integrable (fun ρ => ov ρ x y) (Measure.pi fun _ : R => μ) := by
-    simp only [hov]
-    exact (memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
-      (memLp_top_comp_eval μ hv y)).integrable le_top
-  rw [integral_pi_blocks_same_inner μ hv hb c q ov hov Tg hTg ca da hinj (fun ρ => ov ρ x y)
-    (fun ρ s r hx hy => ov_update_of_ne v c q ov hov ρ s hx.symm hy.symm) hovi u0 hx0,
-    (integral_pi_two_replica_overlap_moments_inner μ hv hb c q ov hov Tg hTg A hA P hP hxy).2.2.1]
-
-omit [DecidableEq R] in
-/-- **Case 3: `x` and `y` lie in different blocks.** -/
-theorem integral_pi_overlap_blocks_two_touched_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
-    (ov : (R → α) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
-    (Tg : ℝ) (hTg : Tg = c * inner ℝ b b - q)
-    (A : R → (R → α) → ℝ) (hA : ∀ x ρ, A x ρ = c * inner ℝ (v (ρ x) - b) b)
-    (P : R → R → (R → α) → ℝ)
-    (hP : ∀ x y ρ, P x y ρ = c * inner ℝ (v (ρ x) - b) (v (ρ y) - b))
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (u0 u1 : V) (hu01 : u0 ≠ u1) (x' y' : R)
-    (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
-    (hy0 : (ca u1 = y ∧ da u1 = y') ∨ (ca u1 = y' ∧ da u1 = y)) :
-    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      (Tg ^ 3 + Tg * ((∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ))) +
-        ∫ ρ, P x y ρ * A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ)) *
-        Tg ^ (Fintype.card V - 2) := by
-  classical
-  have hovi : Integrable (fun ρ => ov ρ x y) (Measure.pi fun _ : R => μ) := by
-    simp only [hov]
-    exact (memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
-      (memLp_top_comp_eval μ hv y)).integrable le_top
-  rw [integral_pi_blocks_two_touched_inner μ hv hb c q ov hov Tg hTg A hA ca da hinj
-    (fun ρ => ov ρ x y)
-    (fun ρ s r hx hy => ov_update_of_ne v c q ov hov ρ s hx.symm hy.symm) hovi u0 u1 hu01 x' y'
-    hx0 hy0,
-    (integral_pi_two_replica_overlap_moments_inner μ hv hb c q ov hov Tg hTg A hA P hP hxy).2.2.2]
 
 /-! ### Coordinates on a finite space -/
 
@@ -897,8 +529,9 @@ theorem integral_pi_prod_overlap_blocks (μ : Measure β) [IsProbabilityMeasure 
     ca da hinj W Z hZc hZd Integrable.of_finite
 
 omit [DecidableEq R] in
-/-- **Case 0: neither `x` nor `y` lies in a block**, for coordinate vectors. -/
-theorem integral_pi_overlap_blocks_untouched (μ : Measure β) [IsProbabilityMeasure μ]
+/-- **A centred overlap against a product of disjoint blocks**, for coordinate vectors on a finite
+space; see `integral_pi_overlap_blocks_inner`. -/
+theorem integral_pi_overlap_blocks (μ : Measure β) [IsProbabilityMeasure μ]
     (v : β → I → ℝ) (b : I → ℝ) (hb : ∀ i, ∫ t, v t i ∂μ = b i) (c q : ℝ)
     (ov : (R → β) → R → R → ℝ)
     (hov : ∀ ρ x y, ov ρ x y = (c * ∑ i, v (ρ x) i * v (ρ y) i) - q)
@@ -907,103 +540,26 @@ theorem integral_pi_overlap_blocks_untouched (μ : Measure β) [IsProbabilityMea
     (P : R → R → (R → β) → ℝ)
     (hP : ∀ x y ρ, P x y ρ = c * ∑ i, (v (ρ x) i - b i) * (v (ρ y) i - b i))
     {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (hx : ∀ u, x ≠ ca u ∧ x ≠ da u) (hy : ∀ u, y ≠ ca u ∧ y ≠ da u) :
+    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {x y : R} (hxy : x ≠ y)
+    (t : R → ℝ) (ht1 : ∀ u, t (ca u) = 1 ∧ t (da u) = 1)
+    (ht0 : ∀ z, (∀ u, z ≠ ca u ∧ z ≠ da u) → t z = 0)
+    (s : R → R → ℝ) (hs1 : ∀ u, s (ca u) (da u) = 1 ∧ s (da u) (ca u) = 1)
+    (hs0 : ∀ z z', (∀ u, ¬(z = ca u ∧ z' = da u) ∧ ¬(z = da u ∧ z' = ca u)) → s z z' = 0) :
     ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      Tg ^ (Fintype.card V + 1) :=
-  integral_pi_overlap_blocks_untouched_inner μ (v := fun t => WithLp.toLp 2 (v t))
+      Tg ^ (Fintype.card V + 1) +
+        t x * (Tg ^ (Fintype.card V - 1) * ∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        t y * (Tg ^ (Fintype.card V - 1) * ∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        s x y * (Tg ^ (Fintype.card V - 1) * ∫ ρ, P x y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        (t x * t y - s x y) * (Tg ^ (Fintype.card V - 2) *
+          ∫ ρ, P x y ρ * A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ)) :=
+  integral_pi_overlap_blocks_inner μ (v := fun t => WithLp.toLp 2 (v t))
     MemLp.of_discrete (integral_toLp_two_eq_of_finite μ v hb) c q ov
     (fun ρ x y => by rw [hov, inner_toLp_two_eq_sum]) Tg (by rw [hTg, inner_toLp_two_eq_sum]) A
     (fun x ρ => by
       rw [hA, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]; simp only [Pi.sub_apply]) P
     (fun x y ρ => by
       rw [hP, ← WithLp.toLp_sub, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]
-      simp only [Pi.sub_apply]) ca da hinj hxy hx hy
-
-omit [DecidableEq R] in
-/-- **Case 1: `x` lies in a block, `y` does not**, for coordinate vectors. -/
-theorem integral_pi_overlap_blocks_one_touched (μ : Measure β) [IsProbabilityMeasure μ]
-    (v : β → I → ℝ) (b : I → ℝ) (hb : ∀ i, ∫ t, v t i ∂μ = b i) (c q : ℝ)
-    (ov : (R → β) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = (c * ∑ i, v (ρ x) i * v (ρ y) i) - q)
-    (Tg : ℝ) (hTg : Tg = (c * ∑ i, b i * b i) - q)
-    (A : R → (R → β) → ℝ) (hA : ∀ x ρ, A x ρ = c * ∑ i, (v (ρ x) i - b i) * b i)
-    (P : R → R → (R → β) → ℝ)
-    (hP : ∀ x y ρ, P x y ρ = c * ∑ i, (v (ρ x) i - b i) * (v (ρ y) i - b i))
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (u0 : V) (x' : R) (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
-    (hy : ∀ u, y ≠ ca u ∧ y ≠ da u) :
-    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      ((∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) + Tg ^ 2) * Tg ^ (Fintype.card V - 1) :=
-  integral_pi_overlap_blocks_one_touched_inner μ (v := fun t => WithLp.toLp 2 (v t))
-    MemLp.of_discrete (integral_toLp_two_eq_of_finite μ v hb) c q ov
-    (fun ρ x y => by rw [hov, inner_toLp_two_eq_sum]) Tg (by rw [hTg, inner_toLp_two_eq_sum]) A
-    (fun x ρ => by
-      rw [hA, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]; simp only [Pi.sub_apply]) P
-    (fun x y ρ => by
-      rw [hP, ← WithLp.toLp_sub, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]
-      simp only [Pi.sub_apply]) ca da hinj hxy u0 x' hx0 hy
-
-omit [DecidableEq R] in
-/-- **Case 2: `x` and `y` form one block**, for coordinate vectors. -/
-theorem integral_pi_overlap_blocks_same (μ : Measure β) [IsProbabilityMeasure μ]
-    (v : β → I → ℝ) (b : I → ℝ) (hb : ∀ i, ∫ t, v t i ∂μ = b i) (c q : ℝ)
-    (ov : (R → β) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = (c * ∑ i, v (ρ x) i * v (ρ y) i) - q)
-    (Tg : ℝ) (hTg : Tg = (c * ∑ i, b i * b i) - q)
-    (A : R → (R → β) → ℝ) (hA : ∀ x ρ, A x ρ = c * ∑ i, (v (ρ x) i - b i) * b i)
-    (P : R → R → (R → β) → ℝ)
-    (hP : ∀ x y ρ, P x y ρ = c * ∑ i, (v (ρ x) i - b i) * (v (ρ y) i - b i))
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (u0 : V) (hx0 : (ca u0 = x ∧ da u0 = y) ∨ (ca u0 = y ∧ da u0 = x)) :
-    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      ((∫ ρ, P x y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) + Tg ^ 2) *
-        Tg ^ (Fintype.card V - 1) :=
-  integral_pi_overlap_blocks_same_inner μ (v := fun t => WithLp.toLp 2 (v t))
-    MemLp.of_discrete (integral_toLp_two_eq_of_finite μ v hb) c q ov
-    (fun ρ x y => by rw [hov, inner_toLp_two_eq_sum]) Tg (by rw [hTg, inner_toLp_two_eq_sum]) A
-    (fun x ρ => by
-      rw [hA, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]; simp only [Pi.sub_apply]) P
-    (fun x y ρ => by
-      rw [hP, ← WithLp.toLp_sub, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]
-      simp only [Pi.sub_apply]) ca da hinj hxy u0 hx0
-
-omit [DecidableEq R] in
-/-- **Case 3: `x` and `y` lie in different blocks**, for coordinate vectors. -/
-theorem integral_pi_overlap_blocks_two_touched (μ : Measure β) [IsProbabilityMeasure μ]
-    (v : β → I → ℝ) (b : I → ℝ) (hb : ∀ i, ∫ t, v t i ∂μ = b i) (c q : ℝ)
-    (ov : (R → β) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = (c * ∑ i, v (ρ x) i * v (ρ y) i) - q)
-    (Tg : ℝ) (hTg : Tg = (c * ∑ i, b i * b i) - q)
-    (A : R → (R → β) → ℝ) (hA : ∀ x ρ, A x ρ = c * ∑ i, (v (ρ x) i - b i) * b i)
-    (P : R → R → (R → β) → ℝ)
-    (hP : ∀ x y ρ, P x y ρ = c * ∑ i, (v (ρ x) i - b i) * (v (ρ y) i - b i))
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (u0 u1 : V) (hu01 : u0 ≠ u1) (x' y' : R)
-    (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
-    (hy0 : (ca u1 = y ∧ da u1 = y') ∨ (ca u1 = y' ∧ da u1 = y)) :
-    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      (Tg ^ 3 + Tg * ((∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ))) +
-        ∫ ρ, P x y ρ * A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ)) *
-        Tg ^ (Fintype.card V - 2) :=
-  integral_pi_overlap_blocks_two_touched_inner μ (v := fun t => WithLp.toLp 2 (v t))
-    MemLp.of_discrete (integral_toLp_two_eq_of_finite μ v hb) c q ov
-    (fun ρ x y => by rw [hov, inner_toLp_two_eq_sum]) Tg (by rw [hTg, inner_toLp_two_eq_sum]) A
-    (fun x ρ => by
-      rw [hA, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]; simp only [Pi.sub_apply]) P
-    (fun x y ρ => by
-      rw [hP, ← WithLp.toLp_sub, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]
-      simp only [Pi.sub_apply]) ca da hinj hxy u0 u1 hu01 x' y' hx0 hy0
+      simp only [Pi.sub_apply]) ca da hinj hxy t ht1 ht0 s hs1 hs0
 
 end Coordinates
 

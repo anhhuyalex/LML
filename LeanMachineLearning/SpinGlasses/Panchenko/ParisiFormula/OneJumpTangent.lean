@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
 
 /-!
@@ -37,24 +38,17 @@ variable {f : ℝ → ℝ} {D D₂ L T c : ℝ} {N j : ℕ} {τ σ ζ : ℕ → 
 
 /-- **A subdivision of every level into two levels** with the same weight does not change the
 recursion. -/
-theorem parisiRecursion_eq_of_subdivision (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) :
-    ∀ {r : ℕ} {ζ δ ζ' δ' : ℕ → ℝ}, (∀ p < r, ζ' (2 * p) = ζ p ∧ ζ' (2 * p + 1) = ζ p) →
-      (∀ p < r, δ p ^ 2 = δ' (2 * p) ^ 2 + δ' (2 * p + 1) ^ 2) →
-        parisiRecursion f (2 * r) ζ' δ' = parisiRecursion f r ζ δ
-  | 0, _, _, _, _, _, _ => rfl
-  | r + 1, ζ, δ, ζ', δ', hζ, hδ => by
-    have h := parisiRecursion_eq_of_subdivision hf hO (r := r) (ζ := fun p => ζ (1 + p))
-      (δ := fun p => δ (1 + p)) (ζ' := fun p => ζ' (2 + p)) (δ' := fun p => δ' (2 + p))
-      (fun p hp => by simpa only [mul_add, mul_one, add_assoc] using hζ (1 + p) (by omega))
-      fun p hp => by simpa only [mul_add, mul_one, add_assoc] using hδ (1 + p) (by omega)
-    have h1 := hζ 0 r.succ_pos
-    have h2 := hδ 0 r.succ_pos
-    rw [show 2 * (r + 1) = 2 + 2 * r by ring, add_comm r]
-    refine parisiRecursion_add_levels_congr hf hO (t := ζ 0) (fun p hp => ?_)
-      (fun p hp => by rw [Nat.lt_one_iff.1 hp]) ?_ h
-    · interval_cases p
-      exacts [h1.1, h1.2]
-    · simpa [Finset.sum_range_succ] using h2.symm
+theorem parisiRecursion_eq_of_subdivision (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    {r : ℕ} {ζ δ ζ' δ' : ℕ → ℝ} (hζ : ∀ p < r, ζ' (2 * p) = ζ p ∧ ζ' (2 * p + 1) = ζ p)
+    (hδ : ∀ p < r, δ p ^ 2 = δ' (2 * p) ^ 2 + δ' (2 * p + 1) ^ 2) :
+    parisiRecursion f (2 * r) ζ' δ' = parisiRecursion f r ζ δ := by
+  have hI (p : ℕ) : Finset.Ico (2 * p) (2 * (p + 1)) = {2 * p, 2 * p + 1} := by
+    ext q
+    simp only [Finset.mem_Ico, Finset.mem_insert, Finset.mem_singleton]
+    omega
+  simpa using parisiRecursion_eq_of_blocks hf hO (b := fun p => 2 * p) (ζ' := ζ') (δ' := δ')
+    (fun p _ => by omega) (fun p hp => by simpa [hI] using hζ p hp)
+    fun p hp => by simpa [hI] using (hδ p hp).symm
 
 /-- A sum over an even number of terms, in pairs. -/
 private theorem sum_range_two_mul (F : ℕ → ℝ) (n : ℕ) :
@@ -121,14 +115,6 @@ private theorem sum_mul_integral_subdividedTime {g : ℝ → ℝ}
     intervalIntegral.integral_add_adjacent_intervals
       ((hg p hp).mono_set (uIcc_subset_uIcc_left hm))
       ((hg p hp).mono_set (uIcc_subset_uIcc_right hm))]
-
-/-- The times of the levels are nondecreasing. -/
-private theorem time_le_time (hτ : ∀ p < N, τ p ≤ τ (p + 1)) {a b : ℕ} (hab : a ≤ b)
-    (hb : b ≤ N) : τ a ≤ τ b := by
-  have := sum_range_sq_sqrt_sub hτ a (b - a) (by omega)
-  rw [Nat.add_sub_cancel' hab] at this
-  linarith [Finset.sum_nonneg fun p (_ : p ∈ Finset.range (b - a)) =>
-    sq_nonneg √(τ (a + p + 1) - τ (a + p))]
 
 /-- The second moment is interval integrable. -/
 theorem intervalIntegrable_oneJumpSecondMoment (hf : Differentiable ℝ f)
@@ -197,7 +183,8 @@ private theorem oneJump_tangent_sub_le_parisiRecursion (hf : Differentiable ℝ 
   refine add_le_add_right (Finset.sum_le_sum fun p hp => ?_) _
   have hp := Finset.mem_range.1 hp
   have hz₀ : (if p < j then 0 else 1 : ℝ) ∈ Icc (0 : ℝ) 1 := by split_ifs <;> simp
-  have hmono {a b : ℕ} (hab : a ≤ b) (hb : b ≤ N) := time_le_time hτ hab hb
+  have hmono {a b : ℕ} (hab : a ≤ b) (hb : b ≤ N) :=
+    monotoneOn_nat_Iic_of_le_succ hτ (hab.trans hb) hb hab
   refine level_term_le hm (hζ p hp) hz₀ (sub_nonneg.2 (hτ p hp)) ?_
   by_cases hcase : p < j ∧ τ p < τ j ∨ j ≤ p ∧ τ j ≤ τ p
   · rw [parisiDerivSecondMoment_eq_oneJumpSecondMoment hf hD hτ h0 hj hp.le hcase]
@@ -237,7 +224,8 @@ private theorem oneJump_tangent_sub_div_two_pow_le (hf : Differentiable ℝ f)
       ((subdividedTime_two_mul τ _ 0).trans h0) (by omega) (fun P hP => hζ _ (by omega))
     have hw (P : ℕ) : (if P < 2 * j then 0 else 1 : ℝ) = if P / 2 < j then 0 else 1 :=
       ite_cond_congr (propext (by omega))
-    have hmono {a b : ℕ} (hab : a ≤ b) (hb : b ≤ N) := time_le_time hτ hab hb
+    have hmono {a b : ℕ} (hab : a ≤ b) (hb : b ≤ N) :=
+      monotoneOn_nat_Iic_of_le_succ hτ (hab.trans hb) hb hab
     have hmem (p : ℕ) (hp : p ≤ N) : τ p ∈ Icc 0 (τ N) :=
       ⟨h0 ▸ hmono p.zero_le hp, hmono hp le_rfl⟩
     simp only [hw] at h
@@ -262,8 +250,8 @@ private theorem parisiRecursion_one_jump_eq (hf : Measurable f) (hO : f =O[⊤] 
       parisiRecursion f 2 (fun p => if p < 1 then 0 else 1)
         fun p => √(if p = 0 then τ j else τ N - τ j) := by
   have h1 := sum_range_sq_sqrt_sub hτ 0 j (by omega)
-  have h2 := time_le_time hτ j.zero_le hj
-  have h3 := time_le_time hτ hj le_rfl
+  have h2 := monotoneOn_nat_Iic_of_le_succ hτ N.zero_le hj j.zero_le
+  have h3 := monotoneOn_nat_Iic_of_le_succ hτ hj (le_refl N) hj
   obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hj
   refine parisiRecursion_eq_of_two_blocks (a' := 1) (b' := 1) (u := 0) (v := 1) hf hO
     (fun p hp => ite_eq_left hp) (fun p hp => ite_eq_left hp)
@@ -285,7 +273,8 @@ private theorem oneJump_tangent_le_of_jump_at_level (hf : Differentiable ℝ f)
         (∑ p ∈ Finset.range N, ζ p * (∫ t in τ p..τ (p + 1), oneJumpSecondMoment f (τ N) (τ j) t) -
           ∫ t in τ j..τ N, oneJumpSecondMoment f (τ N) (τ j) t) / 2 ≤
       parisiRecursion f N ζ (fun p => √(τ (p + 1) - τ p)) 0 := by
-  have hmono {a b : ℕ} (hab : a ≤ b) (hb : b ≤ N) := time_le_time hτ hab hb
+  have hmono {a b : ℕ} (hab : a ≤ b) (hb : b ≤ N) :=
+    monotoneOn_nat_Iic_of_le_succ hτ (hab.trans hb) hb hab
   have hmem (p : ℕ) (hp : p ≤ N) : τ p ∈ Icc 0 (τ N) :=
     ⟨h0 ▸ hmono p.zero_le hp, hmono hp le_rfl⟩
   have hlim : Tendsto (fun k : ℕ => parisiRecursion f N (fun p => if p < j then 0 else 1)
@@ -347,7 +336,8 @@ private theorem oneJump_tangent_le_of_pos (hf : Differentiable ℝ f)
     ⟨le_max_left _ _, max_le (hτ p hp) (min_le_right _ _)⟩
   have hci' : max (τ i) (min c (τ (i + 1))) = c := by
     rw [min_eq_left hci.2, max_eq_right hci.1]
-  have hmono {a b : ℕ} (hab : a ≤ b) (hb : b ≤ N + 1) := time_le_time hτ hab hb
+  have hmono {a b : ℕ} (hab : a ≤ b) (hb : b ≤ N + 1) :=
+    monotoneOn_nat_Iic_of_le_succ hτ (hab.trans hb) hb hab
   have hmem (p : ℕ) (hp : p ≤ N + 1) : τ p ∈ Icc 0 (τ (N + 1)) :=
     ⟨h0 ▸ hmono p.zero_le hp, hmono hp le_rfl⟩
   have h := oneJump_tangent_le_of_jump_at_level hf hD hf' hD₂ hc hL (N := 2 * (N + 1))

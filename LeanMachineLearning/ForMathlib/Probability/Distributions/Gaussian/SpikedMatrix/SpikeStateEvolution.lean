@@ -53,12 +53,14 @@ namespace ProbabilityTheory
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {R : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R)
 include hμ
 
+omit hμ in
 /-- **Eq. (9.45):** the state evolution `m ↦ 𝔼 [x₀ η(lam m, lam m x₀ + √(lam m) z)]` is the
 overlap `q(lam m)` of the scalar Gaussian channel. -/
-theorem integral_mul_denoiser_eq_overlap {s : ℝ} (hs : 0 ≤ s) :
+theorem integral_mul_denoiser_eq_overlap (h2 : Integrable (fun x => x ^ 2) μ) {s : ℝ}
+    (hs : 0 ≤ s) :
     ∫ p : ℝ × ℝ, p.1 * η[μ, s, (s * p.1 + √s * p.2)] ∂μ.prod (gaussianReal 0 1) =
       scalarChannelOverlap μ s := by
-  rw [← integral_mul_scalarChannelPosteriorMean_eq_overlap hμ hs]
+  rw [← integral_mul_scalarChannelPosteriorMean_eq_overlap h2 hs]
   refine integral_congr_ae (.of_forall fun p => ?_)
   beta_reduce
   rw [show s * p.1 + √s * p.2 = √s * (√s * p.1 + p.2) by
@@ -81,7 +83,8 @@ private theorem monotoneOn_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
 /-- The state-evolution map is continuous on `[0, ∞)`. -/
 private theorem continuousOn_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
     ContinuousOn (fun m => scalarChannelOverlap μ (lam * m)) (Ici 0) :=
-  (continuousOn_scalarChannelOverlap_Ici hμ).comp (continuous_const.mul continuous_id).continuousOn
+  (continuousOn_scalarChannelOverlap (integrable_sq_of_ae_abs_le hμ)).comp
+    (continuous_const.mul continuous_id).continuousOn
     fun _ hm => mul_nonneg hlam hm
 
 /-- **State evolution from below** (Section 9.3, Eq. (9.45)): started at `m₀ ∈ [0, R²]` with
@@ -139,10 +142,10 @@ theorem exists_tendsto_iterate_scalarChannelOverlap_from_top (hlam : 0 < lam) {m
     hlam.le hR2 (scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam.le hR2.1)).2
   have hmfix : scalarChannelOverlap μ (lam * m) = m := by
     have := eq_second_moment_sub_mmse_of_isMaxOn hμ hlam hm hmax
-    rw [scalarChannelMMSE_eq hμ (mul_nonneg hlam.le hm.1)] at this
+    rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm.1)] at this
     linarith
   refine ⟨L, hL, ?_, hgreat m ⟨hm.1, hm.2⟩ hmfix, hlim⟩
-  rw [scalarChannelMMSE_eq hμ (mul_nonneg hlam.le hL.1)]
+  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hL.1)]
   linarith
 
 end ProbabilityTheory

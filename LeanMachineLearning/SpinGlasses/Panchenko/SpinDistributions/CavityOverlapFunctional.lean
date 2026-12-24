@@ -128,6 +128,21 @@ theorem cavityMean_congr_ae {H' : Ω₀ → α → ℝ} (h : H =ᵐ[P] H') (A B 
     (((Measure.quasiMeasurePreserving_fst.comp Measure.quasiMeasurePreserving_fst).ae h).mono
       fun ω hω => by simp only [comp_apply] at hω; simp only [hω]))
 
+omit [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α] in
+/-- Independent copies of a Gaussian vector on `α`, extended to `α × S` by functions that do not
+depend on the second coordinate. -/
+private lemma infinitePi_multivariateGaussian_submatrix_fst {S : Type*} [Fintype S] [DecidableEq S]
+    {D : Matrix α α ℝ} (hD : D.PosSemidef) :
+    Measure.infinitePi (fun _ : ℕ => multivariateGaussian 0
+      (D.submatrix (Prod.fst : α × S → α) Prod.fst)) =
+        (Measure.infinitePi fun _ : ℕ => multivariateGaussian 0 D).map
+          fun w k => WithLp.toLp 2 fun x : α × S => w k x.1 := by
+  have h := Measure.infinitePi_map_pi (fun _ : ℕ => multivariateGaussian 0 D)
+    (f := fun _ z => WithLp.toLp 2 fun x : α × S => z x.1) fun _ => by fun_prop
+  simp only [TauCeti.Probability.map_comp_multivariateGaussian 0 hD, PiLp.zero_apply,
+    show (WithLp.toLp 2 fun _ : α × S => (0 : ℝ)) = 0 from rfl] at h
+  exact h.symm
+
 /-- **The cavity coordinates as a Gaussian tilt of the Gibbs measure.** Attach `n` independent
 signs `ε` to the configurations of the system. The system with `n` cavity coordinates is the Gibbs
 measure of the system, tilted by the energy `∑ k, ε k * z k`, where the copies `z k` of the field
@@ -170,17 +185,10 @@ theorem cavityMean_eq_integral_tilted [IsProbabilityMeasure P]
   let e : (ℕ → EuclideanSpace ℝ α) → ℕ → EuclideanSpace ℝ (α × (Fin n → ℤˣ)) :=
     fun w k => WithLp.toLp 2 fun x => w k x.1
   have hem : Measurable e := by fun_prop
-  have he : ∀ {D : Matrix α α ℝ}, D.PosSemidef →
-      Measure.infinitePi (fun _ : ℕ => multivariateGaussian 0 (D.submatrix Prod.fst Prod.fst)) =
-        (Measure.infinitePi fun _ : ℕ => multivariateGaussian 0 D).map e := fun {D} hD => by
-    have h := Measure.infinitePi_map_pi (fun _ : ℕ => multivariateGaussian 0 D)
-      (f := fun _ z => WithLp.toLp 2 fun x : α × (Fin n → ℤˣ) => z x.1) fun _ => by fun_prop
-    simp only [TauCeti.Probability.map_comp_multivariateGaussian 0 hD, PiLp.zero_apply,
-      show (WithLp.toLp 2 fun _ : α × (Fin n → ℤˣ) => (0 : ℝ)) = 0 from rfl] at h
-    exact h.symm
   have hT : (P.prod Z).prod copies(A.submatrix Prod.fst Prod.fst, B.submatrix Prod.fst Prod.fst) =
       ((P.prod Z).prod copies(A, B)).map (Prod.map id (Prod.map e e)) := by
-    rw [he hA, he hB, Measure.map_prod_map _ _ hem hem,
+    rw [infinitePi_multivariateGaussian_submatrix_fst hA,
+      infinitePi_multivariateGaussian_submatrix_fst hB, Measure.map_prod_map _ _ hem hem,
       ← Measure.map_prod_map _ _ measurable_id (hem.prodMap hem), Measure.map_id]
   have hm : Measurable fun q : (Ω₀ × (ℕ → EuclideanSpace ℝ α)) ×
       (ℕ → EuclideanSpace ℝ α) × (ℕ → EuclideanSpace ℝ α) => F ((p, q.1.1, q.2), q.1.2) :=

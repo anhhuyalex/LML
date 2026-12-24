@@ -39,7 +39,7 @@ theorem skCavityPairing_signed_fiber_sum {m n : ℕ}
         (∏ v ∈ (Pe.2 i).val,
           if (pairMap v).1 ∈ ({(p i).val.1, (p i).val.2} : Finset (Fin n)) then
             (1 : ℝ) else -1) * K (p i).val.1 (p i).val.2) =
-      Pe.1.blockProduct (Renormalization.pairWeight fun u v =>
+      Pe.1.val.blockProduct (Renormalization.pairWeight fun u v =>
         K (pairMap u).1 (pairMap v).1 - K (pairMap u).2 (pairMap v).1 -
           K (pairMap u).1 (pairMap v).2 + K (pairMap u).2 (pairMap v).2) := by
   obtain ⟨u, v, hB, hh⟩ := skCavityPairing_fiber_eq_piFinset pairMap hxy hdisj Pe

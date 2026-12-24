@@ -271,9 +271,7 @@ theorem integral_cascade_lt_overlap (j : Fin r) {n : ℕ} (f : (Fin n → Fin n 
       f (fun l l' => R l l') * Q (R k₀ l)) Λ := by
     refine .of_bound (by fun_prop : Measurable _).aestronglyMeasurable C (.of_forall fun R => ?_)
     rw [Real.norm_eq_abs, abs_mul]
-    refine (mul_le_of_le_one_right (abs_nonneg _) ?_).trans (hC _)
-    simp only [Q]
-    split_ifs <;> simp
+    exact (mul_le_of_le_one_right (abs_nonneg _) (by grind)).trans (hC _)
   have hself : ∫ R, f (fun l l' => R l l') * Q (R k₀ k₀) ∂Λ = ∫ R, f (fun l l' => R l l') ∂Λ :=
     integral_congr_ae (hdiag.mono fun R hR => by simp [hR, Q])
   have hsum : ∫ R, f (fun l l' => R l l') * (∑ k : Fin n, Q (R k₀ k) - n * Q (R k₀ n)) ∂Λ =

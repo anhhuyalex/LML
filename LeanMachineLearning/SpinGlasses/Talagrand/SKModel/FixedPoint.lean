@@ -15,7 +15,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
 
 /-!
 # The replica-symmetric fixed-point equation of the SK model
@@ -27,7 +29,7 @@ This module shows that the map `ψ(x) = 𝔼 tanh²(β z √x + h)` is continuou
 
 It also establishes the stability of the fixed point under perturbation of inverse temperature
 (Talagrand, Lemma 1.7.5): when changing $\beta$ to $\beta_- = \beta \sqrt{1 - 1/N}$, the fixed point
-satisfies $|q - q_-| \le 1/N$ for all $4\beta^2 < 1$.
+satisfies $|q - q_-| \le 1/N$ for all $2\beta^2 \le 1$.
 
 ## Main declarations
 
@@ -35,7 +37,7 @@ satisfies $|q - q_-| \le 1/N$ for all $4\beta^2 < 1$.
 * `SpinGlasses.exists_fixedPoint`: the existence of a fixed point `q ∈ [0, 1]`.
 * `SpinGlasses.hasDerivAt_fixedPointMap_param`: the derivative of `H(w) = 𝔼 tanh²(w z + h)`
   by Stein's lemma.
-* `SpinGlasses.abs_fixedPointMap_sub_le`: Lipschitz bound $|H(w_1) - H(w_2)| \le 2 |w_1^2 - w_2^2|$.
+* `SpinGlasses.abs_fixedPointMap_sub_le`: Lipschitz bound $|H(w_1) - H(w_2)| \le |w_1^2 - w_2^2|$.
 * `SpinGlasses.sk_fixed_point_shift_le`: Lemma 1.7.5, $|q - q_-| \le 1/N$.
 * `SpinGlasses.qhat_le_of_fixedPoint`, `SpinGlasses.one_sub_two_mul_add_qhat_eq`,
   `SpinGlasses.tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint`: the fourth moment
@@ -133,177 +135,54 @@ theorem hasDerivAt_fixedPointMap_param (h : ℝ) (w : ℝ) :
   hasDerivAt_integral_comp_affine_gaussianReal_of_bounded (f := fun y => Real.tanh y ^ 2)
     Real.hasDerivAt_tanh_sq Real.hasDerivAt_tanh_sq_deriv Real.abs_tanh_sq_second_deriv_le h w
 
-/-- The parameter derivative $|H'(w)|$ is bounded by $2 |w|$. -/
-theorem abs_deriv_fixedPointMap_param_le (h : ℝ) (w : ℝ) :
-    |w * ∫ z : ℝ, 2 * (1 - Real.tanh (w * z + h) ^ 2) * (1 - 3 * Real.tanh (w * z + h) ^ 2)
-      ∂(gaussianReal 0 1)| ≤ 2 * |w| := by
-  rw [abs_mul, mul_comm]
-  have h_int_le : |∫ z : ℝ, 2 * (1 - Real.tanh (w * z + h) ^ 2) *
-      (1 - 3 * Real.tanh (w * z + h) ^ 2) ∂(gaussianReal 0 1)| ≤ 2 := by
-    calc |∫ z : ℝ, 2 * (1 - Real.tanh (w * z + h) ^ 2) * (1 - 3 * Real.tanh (w * z + h) ^ 2)
-        ∂(gaussianReal 0 1)|
-      _ ≤ ∫ z : ℝ, |2 * (1 - Real.tanh (w * z + h) ^ 2) * (1 - 3 * Real.tanh (w * z + h) ^ 2)|
-        ∂(gaussianReal 0 1) := abs_integral_le_integral_abs
-      _ ≤ ∫ z : ℝ, (2 : ℝ) ∂(gaussianReal 0 1) := by
-          refine integral_mono ?_ (integrable_const 2) (fun z => Real.abs_tanh_sq_second_deriv_le _)
-          refine (integrable_const (2 : ℝ)).mono'
-            (by fun_prop : Continuous fun z : ℝ => 2 * (1 - Real.tanh (w * z + h) ^ 2) *
-              (1 - 3 * Real.tanh (w * z + h) ^ 2)).norm.aestronglyMeasurable ?_
-          refine ae_of_all _ fun z => ?_
-          simpa using Real.abs_tanh_sq_second_deriv_le _
-      _ = 2 := by simp
-  exact mul_le_mul_of_nonneg_right h_int_le (abs_nonneg w)
-
-/-- **Lipschitz bound on the fixed-point map:**
-$$|H(w_1) - H(w_2)| \le 2 |w_1^2 - w_2^2|.$$ -/
-theorem abs_fixedPointMap_sub_le (h : ℝ) {w₁ w₂ : ℝ} (hw₁ : 0 ≤ w₁) (hw₂ : 0 ≤ w₂) :
+/-- **Lipschitz bound on the fixed-point map:** `H(w) = 𝔼 tanh²(w z + h)` satisfies
+`|H(w₁) - H(w₂)| ≤ |w₁² - w₂²|`, because `|(tanh²)''| ≤ 2`. -/
+theorem abs_fixedPointMap_sub_le (h w₁ w₂ : ℝ) :
     |(∫ z : ℝ, Real.tanh (w₁ * z + h) ^ 2 ∂(gaussianReal 0 1)) -
-      (∫ z : ℝ, Real.tanh (w₂ * z + h) ^ 2 ∂(gaussianReal 0 1))| ≤ 2 * |w₁ ^ 2 - w₂ ^ 2| := by
-  set F := fun w => ∫ z : ℝ, Real.tanh (w * z + h) ^ 2 ∂(gaussianReal 0 1)
-  set g := fun t => F ((1 - t) * w₁ + t * w₂)
-  have h_lin : ∀ t, HasDerivAt (fun s => (1 - s) * w₁ + s * w₂) (w₂ - w₁) t := by
-    intro t
-    have h1 : HasDerivAt (fun s => (1 - s) * w₁) (-w₁) t := by
-      simpa using ((hasDerivAt_const t (1:ℝ)).sub (hasDerivAt_id' t)).mul_const w₁
-    have h2 : HasDerivAt (fun s => s * w₂) w₂ t := by
-      simpa using (hasDerivAt_id' t).mul_const w₂
-    have hsum := h1.add h2
-    have heq : -w₁ + w₂ = w₂ - w₁ := by ring
-    exact heq ▸ hsum
-  have hg_deriv : ∀ t, HasDerivAt g (deriv F ((1 - t) * w₁ + t * w₂) * (w₂ - w₁)) t := by
-    intro t
-    have hF_deriv := hasDerivAt_fixedPointMap_param h ((1 - t) * w₁ + t * w₂)
-    have h_comp := hF_deriv.comp t (h_lin t)
-    rw [hF_deriv.deriv]
-    convert h_comp using 1
-    rfl
-  have hg_bdd : ∀ t ∈ Icc (0 : ℝ) 1, |deriv g t| ≤ 2 * |w₁ ^ 2 - w₂ ^ 2| := by
-    rintro t ⟨ht0, ht1⟩
-    have h_dg := (hg_deriv t).deriv
-    rw [h_dg, abs_mul]
-    have hF_deriv := hasDerivAt_fixedPointMap_param h ((1 - t) * w₁ + t * w₂)
-    rw [hF_deriv.deriv]
-    have h_dF_le := abs_deriv_fixedPointMap_param_le h ((1 - t) * w₁ + t * w₂)
-    have h_wt_nonneg : 0 ≤ (1 - t) * w₁ + t * w₂ := by
-      have : 0 ≤ 1 - t := by linarith
-      nlinarith
-    rw [abs_of_nonneg h_wt_nonneg] at h_dF_le
-    have h_wt_le : (1 - t) * w₁ + t * w₂ ≤ w₁ + w₂ := by
-      calc (1 - t) * w₁ + t * w₂ = w₁ + t * (w₂ - w₁) := by ring
-        _ ≤ w₁ + 1 * w₂ := by nlinarith
-        _ = w₁ + w₂ := by ring
-    have h_step1 : |((1 - t) * w₁ + t * w₂) * ∫ z, 2 *
-        (1 - Real.tanh (((1 - t) * w₁ + t * w₂) * z + h) ^ 2) *
-        (1 - 3 * Real.tanh (((1 - t) * w₁ + t * w₂) * z + h) ^ 2) ∂(gaussianReal 0 1)| * |w₂ - w₁|
-      ≤ (2 * ((1 - t) * w₁ + t * w₂)) * |w₂ - w₁| :=
-        mul_le_mul_of_nonneg_right h_dF_le (abs_nonneg _)
-    have h_step2 : (2 * ((1 - t) * w₁ + t * w₂)) * |w₂ - w₁| ≤ (2 * (w₁ + w₂)) * |w₂ - w₁| := by
-      refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-      nlinarith
-    have h_step3 : (2 * (w₁ + w₂)) * |w₂ - w₁| = 2 * |w₁ ^ 2 - w₂ ^ 2| := by
-      have : (w₁ + w₂) * |w₂ - w₁| = |w₁ ^ 2 - w₂ ^ 2| := by
-        rw [← abs_of_nonneg (by linarith : 0 ≤ w₁ + w₂), ← abs_mul]
-        have heq : (w₁ + w₂) * (w₂ - w₁) = -(w₁ ^ 2 - w₂ ^ 2) := by ring
-        rw [heq, abs_neg]
-      linarith
-    linarith
-  have hg_diff : ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ g t :=
-    fun t _ => (hg_deriv t).differentiableAt
-  have h_mvt := Convex.norm_image_sub_le_of_norm_deriv_le hg_diff
-    (fun t ht => by simpa [Real.norm_eq_abs] using hg_bdd t ht)
-    (convex_Icc (0 : ℝ) 1) (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)
-  simp only [Real.norm_eq_abs, sub_zero, abs_one, mul_one] at h_mvt
-  have hg0 : g 0 = F w₁ := by
-    change F ((1 - 0) * w₁ + 0 * w₂) = F w₁
-    have : (1 - 0 : ℝ) * w₁ + 0 * w₂ = w₁ := by ring
-    rw [this]
-  have hg1 : g 1 = F w₂ := by
-    change F ((1 - 1) * w₁ + 1 * w₂) = F w₂
-    have : (1 - 1 : ℝ) * w₁ + 1 * w₂ = w₂ := by ring
-    rw [this]
-  rw [hg0, hg1] at h_mvt
-  rw [abs_sub_comm]
-  exact h_mvt
+      (∫ z : ℝ, Real.tanh (w₂ * z + h) ^ 2 ∂(gaussianReal 0 1))| ≤ |w₁ ^ 2 - w₂ ^ 2| := by
+  have habs (w : ℝ) : ∫ z, Real.tanh (h + √(w ^ 2) * z) ^ 2 ∂gaussianReal 0 1 =
+      ∫ z, Real.tanh (w * z + h) ^ 2 ∂gaussianReal 0 1 := by
+    rw [Real.sqrt_sq_eq_abs]
+    rcases abs_choice w with hw | hw
+    · simp only [hw, add_comm h]
+    · rw [← integral_neg_gaussianReal]
+      simp only [hw, neg_mul_neg, add_comm h]
+  have h1 := abs_integral_comp_sqrt_mul_gaussianReal_sub_le (F := fun y => Real.tanh y ^ 2)
+    Real.hasDerivAt_tanh_sq Real.hasDerivAt_tanh_sq_deriv Real.abs_tanh_sq_second_deriv_le
+    (sq_nonneg w₂) (sq_nonneg w₁) h
+  simpa only [habs, div_self (two_ne_zero' ℝ), one_mul] using h1
 
-/-- **Fixed-point shift under small parameter change (Talagrand Lemma 1.7.5):**
-For $\beta < 1/2$, changing $\beta$ to $\beta_- = \beta \sqrt{1 - 1/N}$ shifts the fixed point
-$q = \mathbb{E}\tanh^2(\beta z \sqrt{q} + h)$ by at most $1/N$:
-$$|q - q_-| \le \frac{1}{N}.$$ -/
-theorem sk_fixed_point_shift_le {N : ℕ} (hN : 0 < N) (β h q q_minus : ℝ)
-    (hβ_pos : 0 ≤ β) (hβ : 4 * β ^ 2 < 1)
+/-- **Stability of the fixed point in the inverse temperature:** if `q` and `q'` are fixed points at
+`β` and `β'` with the same field, then `(1 - β²) |q - q'| ≤ |β² - β'²|`. -/
+theorem one_sub_sq_mul_abs_fixedPoint_sub_le {β β' h q q' : ℝ}
+    (hq : ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
+    (hq' : ∫ z : ℝ, Real.tanh (β' * √q' * z + h) ^ 2 ∂(gaussianReal 0 1) = q') :
+    (1 - β ^ 2) * |q - q'| ≤ |β ^ 2 - β' ^ 2| := by
+  have h0 := fixedPoint_mem_Icc hq
+  have h0' := fixedPoint_mem_Icc hq'
+  have h1 := abs_fixedPointMap_sub_le h (β * √q) (β' * √q')
+  rw [hq, hq', mul_pow, mul_pow, Real.sq_sqrt h0.1, Real.sq_sqrt h0'.1,
+    show β ^ 2 * q - β' ^ 2 * q' = β ^ 2 * (q - q') + (β ^ 2 - β' ^ 2) * q' by ring] at h1
+  have h2 := h1.trans (abs_add_le _ _)
+  rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β), abs_of_nonneg h0'.1] at h2
+  linarith only [h2, mul_le_of_le_one_right (abs_nonneg (β ^ 2 - β' ^ 2)) h0'.2]
+
+/-- **Fixed-point shift under a small change of the parameter (Talagrand, Lemma 1.7.5):** for
+`2 β² ≤ 1`, changing `β` to `β₋ = β √(1 - 1/N)` moves the fixed point `q = 𝔼 tanh²(β z √q + h)` by
+at most `1/N`. The book assumes `β < 1/2`. -/
+theorem sk_fixed_point_shift_le {N : ℕ} (hN : 0 < N) {β h q q_minus : ℝ} (hβ : 2 * β ^ 2 ≤ 1)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hfix_minus : ∫ z : ℝ, Real.tanh (β * Real.sqrt (1 - (N : ℝ)⁻¹) * Real.sqrt q_minus * z + h) ^ 2
       ∂(gaussianReal 0 1) = q_minus) :
     |q - q_minus| ≤ 1 / (N : ℝ) := by
-  have hq_mem := fixedPoint_mem_Icc hfix
-  have hqm_mem := fixedPoint_mem_Icc hfix_minus
-  have hq0 : 0 ≤ q := hq_mem.1
-  have hq1 : q ≤ 1 := hq_mem.2
-  have hqm0 : 0 ≤ q_minus := hqm_mem.1
-  have hN_ge : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
-  have hN_pos : (0 : ℝ) < (N : ℝ) := by positivity
-  have hN_inv_le : (N : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hN_ge
-  have h1N : 0 ≤ 1 - (N : ℝ)⁻¹ := by linarith
-  set β_minus := β * Real.sqrt (1 - (N : ℝ)⁻¹)
-  have hβm_pos : 0 ≤ β_minus := mul_nonneg hβ_pos (Real.sqrt_nonneg _)
-  have hw1 : 0 ≤ β * Real.sqrt q := mul_nonneg hβ_pos (Real.sqrt_nonneg _)
-  have hw2 : 0 ≤ β_minus * Real.sqrt q_minus := mul_nonneg hβm_pos (Real.sqrt_nonneg _)
-  have h_bound := abs_fixedPointMap_sub_le h hw1 hw2
-  rw [hfix, hfix_minus] at h_bound
-  have hw1_sq : (β * Real.sqrt q) ^ 2 = β ^ 2 * q := by
-    rw [mul_pow, Real.sq_sqrt hq0]
-  have hw2_sq : (β_minus * Real.sqrt q_minus) ^ 2 = β_minus ^ 2 * q_minus := by
-    rw [mul_pow, Real.sq_sqrt hqm0]
-  rw [hw1_sq, hw2_sq] at h_bound
-  have hβm_sq : β_minus ^ 2 = β ^ 2 * (1 - (N : ℝ)⁻¹) := by
-    dsimp [β_minus]
-    rw [mul_pow, Real.sq_sqrt h1N]
-  have h_sub_id : β ^ 2 * q - β_minus ^ 2 * q_minus =
-      (β ^ 2 - β_minus ^ 2) * q + β_minus ^ 2 * (q - q_minus) := by ring
-  rw [h_sub_id] at h_bound
-  have h_diff_sq : β ^ 2 - β_minus ^ 2 = β ^ 2 / (N : ℝ) := by
-    rw [hβm_sq]
-    ring
-  have h_tri : |(β ^ 2 - β_minus ^ 2) * q + β_minus ^ 2 * (q - q_minus)| ≤
-      (β ^ 2 - β_minus ^ 2) * q + β_minus ^ 2 * |q - q_minus| := by
-    refine (abs_add_le _ _).trans ?_
-    have h1 : 0 ≤ (β ^ 2 - β_minus ^ 2) * q := by
-      rw [h_diff_sq]
-      exact mul_nonneg (div_nonneg (sq_nonneg _) hN_pos.le) hq0
-    have h2 : 0 ≤ β_minus ^ 2 := sq_nonneg _
-    rw [abs_of_nonneg h1, abs_mul, abs_of_nonneg h2]
-  have h_le1 : 2 * |(β ^ 2 - β_minus ^ 2) * q + β_minus ^ 2 * (q - q_minus)| ≤
-      2 * ((β ^ 2 / (N : ℝ)) * 1 + β ^ 2 * |q - q_minus|) := by
-    refine mul_le_mul_of_nonneg_left ?_ (by norm_num : (0:ℝ) ≤ 2)
-    refine h_tri.trans ?_
-    rw [h_diff_sq]
-    have hqm_le : β_minus ^ 2 ≤ β ^ 2 := by
-      rw [hβm_sq]
-      have : 0 ≤ β ^ 2 * (N : ℝ)⁻¹ := mul_nonneg (sq_nonneg _) (inv_nonneg.mpr hN_pos.le)
-      linarith
-    have hq_le : (β ^ 2 / (N : ℝ)) * q ≤ (β ^ 2 / (N : ℝ)) * 1 :=
-      mul_le_mul_of_nonneg_left hq1 (div_nonneg (sq_nonneg _) hN_pos.le)
-    have h_sec : β_minus ^ 2 * |q - q_minus| ≤ β ^ 2 * |q - q_minus| :=
-      mul_le_mul_of_nonneg_right hqm_le (abs_nonneg _)
-    linarith
-  have h_comb : |q - q_minus| ≤ 2 * (β ^ 2 / (N : ℝ)) + 2 * β ^ 2 * |q - q_minus| := by
-    linarith [h_bound, h_le1]
-  have h_rearr : (1 - 2 * β ^ 2) * |q - q_minus| ≤ 2 * (β ^ 2 / (N : ℝ)) := by
-    calc (1 - 2 * β ^ 2) * |q - q_minus| = |q - q_minus| - 2 * β ^ 2 * |q - q_minus| := by ring
-      _ ≤ 2 * (β ^ 2 / (N : ℝ)) := by linarith [h_comb]
-  have h_denom_pos : 0 < 1 - 2 * β ^ 2 := by linarith
-  have h_ratio : 2 * β ^ 2 / (1 - 2 * β ^ 2) ≤ 1 := by
-    rw [div_le_one₀ h_denom_pos]
-    linarith
-  have h_final : |q - q_minus| ≤ (2 * β ^ 2 / (1 - 2 * β ^ 2)) * (1 / (N : ℝ)) := by
-    rw [mul_comm] at h_rearr
-    have h_div : |q - q_minus| ≤ (2 * (β ^ 2 / (N : ℝ))) / (1 - 2 * β ^ 2) := by
-      rwa [le_div_iff₀ h_denom_pos]
-    calc |q - q_minus| ≤ (2 * (β ^ 2 / (N : ℝ))) / (1 - 2 * β ^ 2) := h_div
-      _ = (2 * β ^ 2 / (1 - 2 * β ^ 2)) * (1 / (N : ℝ)) := by ring
-  calc |q - q_minus| ≤ (2 * β ^ 2 / (1 - 2 * β ^ 2)) * (1 / (N : ℝ)) := h_final
-    _ ≤ 1 * (1 / (N : ℝ)) := mul_le_mul_of_nonneg_right h_ratio (by positivity)
-    _ = 1 / (N : ℝ) := one_mul _
+  have hN1 : (N : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast hN)
+  have h1 := one_sub_sq_mul_abs_fixedPoint_sub_le hfix hfix_minus
+  rw [mul_pow, Real.sq_sqrt (sub_nonneg.2 hN1), mul_one_sub, sub_sub_cancel,
+    abs_of_nonneg (mul_nonneg (sq_nonneg β) (by positivity : (0 : ℝ) ≤ (N : ℝ)⁻¹))] at h1
+  rw [one_div]
+  have h2 : (1 - β ^ 2) * |q - q_minus| ≤ (1 - β ^ 2) * (N : ℝ)⁻¹ :=
+    h1.trans (mul_le_mul_of_nonneg_right (by linarith only [hβ]) (by positivity))
+  exact le_of_mul_le_mul_left h2 (by linarith only [hβ])
 
 end Stability
 

@@ -121,12 +121,12 @@ theorem sk_hanen_pairing_derivative_of_old_pairs (N m n : ℕ) (β q h : ℝ)
   let w := fun (ρ : Fin n → Fin N → ℤˣ) => Renormalization.pairWeight (C ρ)
   have horder (ρ : Fin n → Fin N → ℤˣ) :
       (∑ Pe : (Σ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
-          Fin m ≃ P.val.parts), Pe.1.blockProduct (w ρ)) =
+          Fin m ≃ P.val.parts), Pe.1.val.blockProduct (w ρ)) =
         (m.factorial : ℝ) * Renormalization.wick (C ρ) univ := by
     rw [Fintype.sum_sigma]
     have he (P : Finpartition.Pairing (univ : Finset (Fin (2 * m))))
         (e : Fin m ≃ P.val.parts) :
-        P.blockProduct (w ρ) = ∏ i : Fin m, w ρ (e i).val := by
+        P.val.blockProduct (w ρ) = ∏ i : Fin m, w ρ (e i).val := by
       exact (P.prod_equiv_eq_blockProduct e (w ρ)).symm
     calc
       _ = ∑ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
@@ -151,7 +151,7 @@ theorem sk_hanen_pairing_derivative_of_old_pairs (N m n : ℕ) (β q h : ℝ)
           ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
             (∑ i : Fin N, (σ (p r).val.1 i.castSucc : ℝ) *
               (σ (p r).val.2 i.castSucc : ℝ)) - q))) =
-        Z * oldMean (fun ρ => F ρ * Pe.1.blockProduct (w ρ)) := by
+        Z * oldMean (fun ρ => F ρ * Pe.1.val.blockProduct (w ρ)) := by
     let s := univ.filter fun p : Fin m → FinPairs n => ∀ i v, v ∈ (Pe.2 i).val ↔
       (p i).val.1 ∈ ({(pairMap v).1, (pairMap v).2} : Finset (Fin n)) ∨
       (p i).val.2 ∈ ({(pairMap v).1, (pairMap v).2} : Finset (Fin n))
@@ -178,7 +178,7 @@ theorem sk_hanen_pairing_derivative_of_old_pairs (N m n : ℕ) (β q h : ℝ)
   rw [← mul_sum, ← hlin]
   have hsum : (fun ρ => ∑ Pe : (Σ P : Finpartition.Pairing
       (univ : Finset (Fin (2 * m))), Fin m ≃ P.val.parts),
-      F ρ * Pe.1.blockProduct (w ρ)) =
+      F ρ * Pe.1.val.blockProduct (w ρ)) =
       fun ρ => (m.factorial : ℝ) * (F ρ * Renormalization.wick (C ρ) univ) := by
     funext ρ
     rw [← mul_sum, horder]

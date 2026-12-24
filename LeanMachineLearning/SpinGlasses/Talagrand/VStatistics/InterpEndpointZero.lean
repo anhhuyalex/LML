@@ -83,7 +83,6 @@ theorem integral_pi_tilted_spinLaw_decoupled_endpoint {N M : ℕ} {W : (Fin M �
         (h x.1.1 + ((x.1.2 : ℤˣ) : ℝ) * β) + smartPathFieldEnergy W 0 ((g, a), y) x := by
     rw [prod_withDensity_left (measurable_of_countable _)]
     exact Measure.tilted_withDensity_exp (smartPathBase N M) hH
-      (measurable_smartPathFieldEnergy_slice hW 0 _)
   simp_rw [hbase]
   -- integrate out the auxiliary Gaussian coordinates
   obtain ⟨A, hA⟩ : ∃ A : (Fin N → ℤˣ) → ℝ, A = fun σ => h σ +

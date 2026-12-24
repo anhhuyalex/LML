@@ -13,8 +13,9 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 # Exponential perturbations of probability measures
 
 This file fixes the sign and normalization conventions for perturbing a base measure by a
-potential.  Normalizability is an explicit predicate, and every theorem that promotes a deformed
-measure to a probability measure takes the corresponding integrability proof as an argument.
+potential `V`: the law is `μ.tilted (-ε V)`, and its partition function relative to `μ` is Mathlib's
+moment generating function `ProbabilityTheory.mgf V μ (-ε)`.  The theorem that promotes a deformed
+measure to a probability measure takes the integrability of `exp (-ε V)` as an argument.
 
 Deferred proof references:
 
@@ -32,7 +33,7 @@ display the filter `nhdsWithin 0 (Set.Ici 0)` in their conclusions.
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 open Filter
 open scoped Topology
 
@@ -43,15 +44,6 @@ variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 /-- Exponential deformation by the action `ε V`, with the minus sign fixed by convention. -/
 def deform (μ : Measure Ω) (V : Ω → ℝ) (ε : ℝ) : Measure Ω :=
   μ.tilted (fun x ↦ -ε * V x)
-
-/-- Partition function relative to the base measure. -/
-def partitionFunction (μ : Measure Ω) (V : Ω → ℝ) (ε : ℝ) : ℝ :=
-  ∫ x, Real.exp (-ε * V x) ∂μ
-
-/-- The exact integrability condition that makes `deform μ V ε` a probability measure when the
-base measure is nonzero. -/
-def Normalizable (μ : Measure Ω) (V : Ω → ℝ) (ε : ℝ) : Prop :=
-  Integrable (fun x ↦ Real.exp (-ε * V x)) μ
 
 /-- The unnormalized numerator of a deformed expectation. -/
 def weightedIntegral [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -76,21 +68,15 @@ needed for the equality because Mathlib defines a nonnormalizable tilt to be the
 theorem integral_deform [NormedAddCommGroup E] [NormedSpace ℝ E]
     (μ : Measure Ω) (V : Ω → ℝ) (O : Ω → E) (ε : ℝ) :
     ∫ x, O x ∂deform μ V ε =
-      ∫ x, (Real.exp (-ε * V x) / partitionFunction μ V ε) • O x ∂μ := by
-  simpa only [deform, partitionFunction] using
+      ∫ x, (Real.exp (-ε * V x) / mgf V μ (-ε)) • O x ∂μ := by
+  simpa only [deform, mgf] using
     MeasureTheory.integral_tilted (μ := μ) (fun x ↦ -ε * V x) O
 
 /-- An explicit normalizability proof promotes a deformation to a probability measure. -/
 theorem isProbabilityMeasure_deform [IsProbabilityMeasure μ]
-    (V : Ω → ℝ) (ε : ℝ) (hnorm : Normalizable μ V ε) :
+    (V : Ω → ℝ) (ε : ℝ) (hnorm : Integrable (fun x ↦ Real.exp (-ε * V x)) μ) :
     IsProbabilityMeasure (deform μ V ε) :=
   MeasureTheory.isProbabilityMeasure_tilted hnorm
-
--- The exponential of an (a.e.) measurable real function is (a.e.) measurable.
--- This isolates the measurability step of `normalizable_of_nonnegative`.
-private lemma aemeasurable_exp {f : Ω → ℝ} (hf : AEMeasurable f μ) :
-    AEMeasurable (fun x ↦ Real.exp (f x)) μ :=
-  hf.exp
 
 -- For `ε ≥ 0` and `v ≥ 0`, the scalar `exp (-ε * v)` lies in `[0, 1]`.
 -- This is the pointwise content behind "the exponential lies between zero and one":
@@ -100,25 +86,16 @@ private lemma exp_neg_mul_nonneg_mem_Icc {ε v : ℝ} (hε : 0 ≤ ε) (hv : 0 �
   ⟨(Real.exp_pos _).le,
     Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hε) hv)⟩
 
-/-- A nonnegative potential is normalizable for every nonnegative coupling.
+/-- The exponential weight of a nonnegative potential is integrable for every nonnegative coupling.
 
 Informal proof: for `ε ≥ 0` and `V ≥ 0`, the exponential lies between zero and one.  Its strong
 measurability follows from that of `V`, and the constant one function is integrable under a finite
 measure; domination gives integrability. -/
-theorem normalizable_of_nonnegative [IsFiniteMeasure μ] {V : Ω → ℝ}
+theorem integrable_exp_neg_mul_of_nonneg [IsFiniteMeasure μ] {V : Ω → ℝ}
     (hVmeas : AEStronglyMeasurable V μ) (hVnonneg : 0 ≤ V) {ε : ℝ} (hε : 0 ≤ ε) :
-    Normalizable μ V ε :=
-  Integrable.of_mem_Icc 0 1 (aemeasurable_exp (hVmeas.aemeasurable.const_mul (-ε)))
+    Integrable (fun x ↦ Real.exp (-ε * V x)) μ :=
+  Integrable.of_mem_Icc 0 1 (hVmeas.aemeasurable.const_mul (-ε)).exp
     (ae_of_all μ fun x => exp_neg_mul_nonneg_mem_Icc hε (hVnonneg x))
-
-/-- The partition function of a normalizable nonzero base measure is strictly positive.
-
-Informal proof: unfold the partition function and apply positivity of the integral of an
-integrable strictly positive exponential. -/
-theorem partitionFunction_pos [NeZero μ] {V : Ω → ℝ} {ε : ℝ}
-    (hnorm : Normalizable μ V ε) :
-    0 < partitionFunction μ V ε :=
-  MeasureTheory.integral_exp_pos (f := fun x ↦ -ε * V x) hnorm
 
 /-! ## First-order response -/
 
@@ -146,15 +123,6 @@ private lemma tendsto_diffQuot_exp_neg_mul {v : ℝ} :
   simpa [slope_fun_def_field] using
     (hasDerivWithinAt_iff_tendsto_slope' (s := Set.Ioi (0 : ℝ)) (x := 0) (by simp)).mp hderiv
 
--- For `ε ≥ 0`, the exponential `x ↦ exp (-ε * V x)` is integrable: it is measurable and lies
--- pointwise in `[0, 1]`, while the base measure is finite.
-private lemma integrable_exp_neg_mul_nonneg [IsFiniteMeasure μ] {V : Ω → ℝ}
-    (hVmeas : AEStronglyMeasurable V μ) (hVnonneg : 0 ≤ V) {ε : ℝ} (hε : 0 ≤ ε) :
-    Integrable (fun x : Ω => Real.exp (-ε * V x)) μ :=
-  Integrable.of_mem_Icc 0 1
-    (hVmeas.aemeasurable.const_mul (-ε)).exp
-    (ae_of_all μ fun x => exp_neg_mul_nonneg_mem_Icc hε (hVnonneg x))
-
 -- The slope of the integrated exponential equals the integral of the pointwise difference
 -- quotients, as functions on the right half-line `𝓝[Ioi 0] 0`.  This lets us read the limit of
 -- the slopes off the dominated-convergence limit of the integrated difference quotients.
@@ -165,19 +133,20 @@ private lemma slope_integral_exp_neg_mul_eq_integral_diffQuot [IsFiniteMeasure �
   filter_upwards [self_mem_nhdsWithin] with h hh
   -- For `0 < h` the slope is the integral of the pointwise difference quotients: pull the
   -- scalar `h⁻¹` through the integral and combine the two resulting integrals with
-  -- `integral_sub` (both exponentials are integrable by `integrable_exp_neg_mul_nonneg`).
+  -- `integral_sub` (both exponentials are integrable by `integrable_exp_neg_mul_of_nonneg`).
   calc
     slope (fun ε : ℝ => ∫ x, Real.exp (-ε * V x) ∂μ) 0 h
         = h⁻¹ * ((∫ x, Real.exp (-h * V x) ∂μ) - (∫ x, 1 ∂μ)) := by
             simp [slope_def_module]
     _ = ∫ x, (Real.exp (-h * V x) - 1) / h ∂μ := by
-            rw [← integral_sub (integrable_exp_neg_mul_nonneg hV.aestronglyMeasurable hVnonneg
+            rw [← integral_sub (integrable_exp_neg_mul_of_nonneg hV.aestronglyMeasurable hVnonneg
               hh.le) (integrable_const (1 : ℝ)), ← integral_const_mul]
             exact integral_congr_ae (ae_of_all μ (fun x => by ring))
 
 /-- Right differentiation under the integral for a nonnegative exponential tilt at the origin.
 
-This is the reusable analytic core of `hasDerivWithinAt_partitionFunction_zero`.
+The integral is the partition function `ProbabilityTheory.mgf V μ (-ε)` relative to the base
+measure; the mass of `μ` cancels in the difference quotient, so `μ` only has to be finite.
 
 Informal proof: by `hasDerivWithinAt_iff_tendsto_slope`, it suffices to prove convergence of the
 right-hand difference quotients.  For `h > 0` and `h ≥ 0`,
@@ -193,10 +162,10 @@ is integrable because `μ` is finite) identifies these integrals with the slope 
 argument recorded in `blueprint/src/chapters/renormalization.tex`, Section "Actions as exponential
 deformations"; the one-sided restriction is essential without exponential integrability for
 negative couplings. -/
-private theorem hasDerivWithinAt_integral_exp_neg_mul_zero [IsFiniteMeasure μ]
+theorem hasDerivWithinAt_partitionFunction_zero [IsFiniteMeasure μ]
     {V : Ω → ℝ} (hVnonneg : 0 ≤ V) (hV : Integrable V μ) :
-    HasDerivWithinAt (fun ε : ℝ ↦ ∫ x, Real.exp (-ε * V x) ∂μ)
-      (-(∫ x, V x ∂μ)) (Set.Ici 0) 0 := by
+    HasDerivWithinAt (fun ε : ℝ ↦ mgf V μ (-ε)) (-(∫ x, V x ∂μ)) (Set.Ici 0) 0 := by
+  simp only [mgf]
   -- The derivative is a limit of right difference quotients of the integrated exponential along
   -- the punctured right half-line `𝓝[Ioi 0] 0` (`hasDerivWithinAt_iff_tendsto_slope`).
   rw [← hasDerivWithinAt_Ioi_iff_Ici (x := 0),
@@ -227,17 +196,6 @@ private theorem hasDerivWithinAt_integral_exp_neg_mul_zero [IsFiniteMeasure μ]
   -- dominated-convergence limit is the slope limit, and `∫ -V = -∫ V` finishes the proof.
   exact (tendsto_congr' (slope_integral_exp_neg_mul_eq_integral_diffQuot (μ := μ) hVnonneg hV)).2
     (integral_neg V ▸ hDCT)
-
-/-- Right derivative of the relative partition function at zero, for any finite base measure.
-
-Informal proof: for nonnegative `ε` and `V`, differentiate the exponential pointwise and dominate
-the difference quotient by `V`.  Dominated convergence gives the derivative `-∫ V`.  The mass of
-`μ` only enters through `Z(0) = μ(Ω)`, which cancels in the difference quotient, so no probability
-normalization is needed. -/
-theorem hasDerivWithinAt_partitionFunction_zero [IsFiniteMeasure μ]
-    {V : Ω → ℝ} (hVnonneg : 0 ≤ V) (hV : Integrable V μ) :
-    HasDerivWithinAt (partitionFunction μ V) (-(∫ x, V x ∂μ)) (Set.Ici 0) 0 :=
-  hasDerivWithinAt_integral_exp_neg_mul_zero (μ := μ) hVnonneg hV
 
 /-- On the punctured right half-line, the slope of the weighted numerator is the integral of
 pointwise difference quotients.
@@ -345,7 +303,7 @@ theorem hasDerivWithinAt_weightedIntegral_zero
 private lemma integral_deform_eq_inv_smul_weightedIntegral
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     (V : Ω → ℝ) (O : Ω → E) (ε : ℝ) :
-    ∫ x, O x ∂deform μ V ε = (partitionFunction μ V ε)⁻¹ • weightedIntegral μ V O ε := by
+    ∫ x, O x ∂deform μ V ε = (mgf V μ (-ε))⁻¹ • weightedIntegral μ V O ε := by
   rw [integral_deform]
   dsimp [weightedIntegral]
   rw [← integral_smul]
@@ -353,7 +311,7 @@ private lemma integral_deform_eq_inv_smul_weightedIntegral
     simp [div_eq_mul_inv, mul_comm, smul_smul]))
 
 -- The quotient rule at zero for the normalized weighted numerator `Z⁻¹ • N`, where
--- `Z = partitionFunction μ V` and `N = weightedIntegral μ V O`.  The reciprocal of the partition
+-- `Z = mgf V μ (-ε)` and `N = weightedIntegral μ V O`.  The reciprocal of the partition
 -- function has derivative `∫ V` at zero because `Z 0 = 1`; the product rule then leaves
 -- `-covarianceWith μ O V` as the derivative, using `N 0 = ∫ O` and the known derivatives of
 -- `Z` and `N` from `hasDerivWithinAt_partitionFunction_zero` and
@@ -365,12 +323,12 @@ private lemma hasDerivWithinAt_inv_partitionFunction_smul_weightedIntegral_zero
     (hV : Integrable V μ) (hO : Integrable O μ)
     (hVO : Integrable (fun x ↦ V x • O x) μ) :
     HasDerivWithinAt
-      (fun ε : ℝ => (partitionFunction μ V ε)⁻¹ • weightedIntegral μ V O ε)
+      (fun ε : ℝ => (mgf V μ (-ε))⁻¹ • weightedIntegral μ V O ε)
       (-covarianceWith μ O V) (Set.Ici 0) 0 := by
-  let Z : ℝ → ℝ := partitionFunction μ V
+  let Z : ℝ → ℝ := fun ε => mgf V μ (-ε)
   let N : ℝ → E := weightedIntegral μ V O
   have hZ0 : Z 0 = 1 := by
-    simp [Z, partitionFunction]
+    simp [Z, mgf]
   have hN0 : N 0 = ∫ x, O x ∂μ := by
     simp [N, weightedIntegral]
   have hN' : HasDerivWithinAt N (-(∫ x, V x • O x ∂μ)) (Set.Ici 0) 0 :=
@@ -447,13 +405,13 @@ private lemma integral_partitionFunction_sub_linear [IsProbabilityMeasure μ]
     {V : Ω → ℝ} {ε : ℝ}
     (hExp : Integrable (fun x : Ω ↦ Real.exp (-ε * V x)) μ)
     (hV : Integrable V μ) :
-    partitionFunction μ V ε - 1 + ε * ∫ x, V x ∂μ =
+    mgf V μ (-ε) - 1 + ε * ∫ x, V x ∂μ =
       ∫ x, (Real.exp (-ε * V x) - 1 + ε * V x) ∂μ := by
   calc
-    partitionFunction μ V ε - 1 + ε * ∫ x, V x ∂μ
+    mgf V μ (-ε) - 1 + ε * ∫ x, V x ∂μ
         = (∫ x, Real.exp (-ε * V x) ∂μ) - (∫ x, (1 : ℝ) ∂μ) +
             ε * ∫ x, V x ∂μ := by
-            simp [partitionFunction]
+            simp [mgf]
     _ = ∫ x, (Real.exp (-ε * V x) - 1) ∂μ + ε * ∫ x, V x ∂μ := by
             rw [integral_sub hExp (integrable_const (1 : ℝ))]
     _ = ∫ x, (Real.exp (-ε * V x) - 1) ∂μ + ∫ x, ε * V x ∂μ := by
@@ -474,9 +432,9 @@ argument recorded in `blueprint/src/chapters/renormalization.tex`, Theorem
 private lemma norm_partitionFunction_sub_linear_le [IsProbabilityMeasure μ]
     {V : Ω → ℝ} (hVnonneg : 0 ≤ V) (hV : Integrable V μ)
     (hV2 : Integrable (fun x ↦ V x ^ 2) μ) {ε : ℝ} (hε : 0 ≤ ε) :
-    ‖partitionFunction μ V ε - 1 + ε * ∫ x, V x ∂μ‖ ≤
+    ‖mgf V μ (-ε) - 1 + ε * ∫ x, V x ∂μ‖ ≤
       ((∫ x, V x ^ 2 ∂μ) / 2) * ‖ε ^ 2‖ := by
-  have hExp := integrable_exp_neg_mul_nonneg hV.aestronglyMeasurable hVnonneg hε
+  have hExp := integrable_exp_neg_mul_of_nonneg hV.aestronglyMeasurable hVnonneg hε
   -- Rewrite the linear remainder as the integral of the pointwise remainder
   -- (`integral_partitionFunction_sub_linear`); this is Bochner-integral linearity.
   rw [integral_partitionFunction_sub_linear hExp hV]
@@ -525,7 +483,7 @@ theorem partitionFunction_sub_linear_isBigO [IsProbabilityMeasure μ]
     {V : Ω → ℝ} (hVnonneg : 0 ≤ V) (hV : AEStronglyMeasurable V μ)
     (hV2 : Integrable (fun x ↦ V x ^ 2) μ) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
-      (fun ε ↦ partitionFunction μ V ε - 1 + ε * ∫ x, V x ∂μ)
+      (fun ε ↦ mgf V μ (-ε) - 1 + ε * ∫ x, V x ∂μ)
       (fun ε : ℝ ↦ ε ^ 2) :=
   Asymptotics.IsBigO.of_bound ((∫ x, V x ^ 2 ∂μ) / 2) (by
     filter_upwards [self_mem_nhdsWithin] with ε hε
@@ -535,7 +493,7 @@ theorem partitionFunction_sub_linear_isBigO [IsProbabilityMeasure μ]
 -- For `ε ≥ 0` and `V ≥ 0`, the weighted exponential `x ↦ exp (-ε * V x) • O x` is integrable:
 -- the scalar factor is ae-strongly measurable and has norm at most one, so `hO.bdd_smul`
 -- supplies the integrable envelope.  This is the vector-valued analogue of
--- `integrable_exp_neg_mul_nonneg` above; it provides the integrability of the tilted weighted
+-- `integrable_exp_neg_mul_of_nonneg` above; it provides the integrability of the tilted weighted
 -- integrand required by `norm_weightedIntegral_sub_linear_le`.
 private lemma integrable_exp_neg_mul_nonneg_smul
     [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -674,112 +632,31 @@ theorem integral_deform_sub_linear_isBigO [IsProbabilityMeasure μ]
       (fun ε ↦ (∫ x, O x ∂deform μ V ε) - (∫ x, O x ∂μ) +
         ε • covarianceWith μ O V)
       (fun ε : ℝ ↦ ε ^ 2) := by
-  let l : Filter ℝ := nhdsWithin 0 (Set.Ici 0)
-  let sq : ℝ → ℝ := fun ε => ε ^ 2
-  let Z : ℝ → ℝ := partitionFunction μ V
-  let N : ℝ → E := weightedIntegral μ V O
-  let C : E := ∫ x, O x ∂μ
-  let A : E := ∫ x, V x • O x ∂μ
-  let B : ℝ := ∫ x, V x ∂μ
-  let w : ℝ → ℝ := fun ε => (Z ε)⁻¹
-  let rZ : ℝ → ℝ := fun ε => Z ε - 1 + ε * B
-  let rN : ℝ → E := fun ε => N ε - C + ε • A
-  have hZrem : Asymptotics.IsBigO l rZ sq := by
-    simpa [l, sq, Z, B, rZ] using
-      partitionFunction_sub_linear_isBigO (μ := μ) hVnonneg hV hV2
-  have hNrem : Asymptotics.IsBigO l rN sq := by
-    simpa [l, sq, N, C, A, rN] using
-      weightedIntegral_sub_linear_isBigO (μ := μ) hVnonneg hV hO hV2O
-  -- `ε ^ 2` is `o(ε)` at zero on the right half-line.
-  have hsq_id : Asymptotics.IsLittleO l sq (fun ε : ℝ => ε) := by
-    have h0 : Asymptotics.IsLittleO (𝓝 0) (fun ε : ℝ => ε ^ 2) (fun ε : ℝ => ε) := by
-      simpa using (Asymptotics.isLittleO_pow_id (n := 2) (𝕜 := ℝ) (by norm_num : 1 < (2 : ℕ)))
-    simpa [l, sq] using h0.mono (nhdsWithin_le_nhds (s := Set.Ici 0) (a := 0))
-  -- `ε * B` is `O(ε)`.
-  have hεB : Asymptotics.IsBigO l (fun ε => ε * B) (fun ε : ℝ => ε) := by
-    simpa using ((Asymptotics.isBigO_refl (fun ε : ℝ => ε) l).mul
-      (Asymptotics.isBigO_const_one (F := ℝ) B l)).congr_right (fun _ => mul_one _)
-  -- `Z` is continuous at zero, tends to `1`, and is eventually nonzero.
-  have hsq0 : Tendsto sq l (𝓝 0) := by
-    have h0 : Tendsto (fun ε : ℝ => ε ^ 2) (𝓝 0) (𝓝 0) := by
-      simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).pow 2
-    simpa [l, sq] using tendsto_nhdsWithin_of_tendsto_nhds (s := Set.Ici 0) h0
-  have hZtend : Tendsto Z l (𝓝 1) := by
-    have hεB0 : Tendsto (fun ε => ε * B) l (𝓝 0) := by
-      simpa [l, mul_comm] using tendsto_nhdsWithin_of_tendsto_nhds (s := Set.Ici 0)
-        ((tendsto_id (x := 𝓝 (0 : ℝ))).const_mul B)
-    have hZsub1 : Tendsto (fun ε => Z ε - 1) l (𝓝 0) := by
-      have hsub : Tendsto (fun ε => rZ ε - ε * B) l (𝓝 (0 - 0)) :=
-        (hZrem.trans_tendsto hsq0).sub hεB0
-      have hcongr : ∀ ε, rZ ε - ε * B = Z ε - 1 := fun ε => by
-        dsimp [rZ]
-        ring
-      simpa using Tendsto.congr hcongr hsub
-    have hadd : Tendsto (fun ε => (Z ε - 1) + 1) l (𝓝 (0 + 1)) :=
-      hZsub1.add (tendsto_const_nhds (x := (1 : ℝ)))
-    have hcongr : ∀ ε, (Z ε - 1) + 1 = Z ε := fun ε => by ring
-    simpa using Tendsto.congr hcongr hadd
-  have hZne0 : ∀ᶠ ε in l, Z ε ≠ 0 := hZtend.eventually_ne (by norm_num : (1 : ℝ) ≠ 0)
-  have hw_tend : Tendsto w l (𝓝 1) := by
-    simpa [w] using hZtend.inv₀ (by norm_num : (1 : ℝ) ≠ 0)
-  have hw_bigO : Asymptotics.IsBigO l w (fun _ : ℝ => (1 : ℝ)) := hw_tend.isBigO_one ℝ
-  -- `sZ := w - 1` is `O(ε)`, and `tZ := w - 1 - ε * B` is `O(ε²)`.
-  have hrZ_id : Asymptotics.IsBigO l rZ (fun ε : ℝ => ε) :=
-    (hZrem.trans_isLittleO hsq_id).isBigO
-  have h1mZ : Asymptotics.IsBigO l (fun ε => 1 - Z ε) (fun ε : ℝ => ε) := by
-    exact (hεB.sub hrZ_id).congr_left (fun ε => by dsimp [rZ]; ring)
-  have hwsub : Asymptotics.IsBigO l (fun ε => w ε - 1) (fun ε : ℝ => ε) := by
-    have heq : (fun ε => w ε - 1) =ᶠ[l] fun ε => (1 - Z ε) * w ε := by
-      filter_upwards [hZne0] with ε hε
-      have hsZ : w ε - 1 = (1 - Z ε) * w ε := by
-        dsimp [w]
-        field_simp [hε]
-      exact hsZ
-    have hRHS : Asymptotics.IsBigO l (fun ε => (1 - Z ε) * w ε) (fun ε : ℝ => ε) := by
-      simpa using (h1mZ.mul hw_bigO).congr_right (fun _ => mul_one _)
-    exact hRHS.congr' heq.symm (EventuallyEq.refl l (fun ε : ℝ => ε))
-  have htZ : Asymptotics.IsBigO l (fun ε => w ε - 1 - ε * B) sq := by
-    have heq : (fun ε => w ε - 1 - ε * B) =ᶠ[l]
-        fun ε => (ε * B) * (w ε - 1) - rZ ε * w ε := by
-      filter_upwards [hZne0] with ε hε
-      have hsZ : w ε - 1 = (1 - Z ε) * w ε := by
-        dsimp [w]
-        field_simp [hε]
-      rw [hsZ]
-      dsimp [w, rZ]
-      field_simp [hε]
-      ring
-    have hRHS : Asymptotics.IsBigO l
-        (fun ε => (ε * B) * (w ε - 1) - rZ ε * w ε) sq := by
-      have h1 : Asymptotics.IsBigO l (fun ε => (ε * B) * (w ε - 1)) sq := by
-        simpa [sq, pow_two] using (hεB.mul hwsub).congr_right (fun ε => (pow_two ε).symm)
-      have h2 : Asymptotics.IsBigO l (fun ε => rZ ε * w ε) sq := by
-        simpa [sq] using (hZrem.mul hw_bigO).congr_right (fun _ => mul_one _)
-      exact h1.sub h2
-    exact hRHS.congr' heq.symm (EventuallyEq.refl l sq)
-  -- The normalized remainder splits pointwise as
-  -- `(w - 1 - εB) • C - (w - 1) • (ε • A) + w • rN`, each piece of which is `O(ε²)`.
-  have hq_pieces : Asymptotics.IsBigO l
-      (fun ε => (w ε - 1 - ε * B) • C - (w ε - 1) • (ε • A) + w ε • rN ε) sq := by
-    have hC1 : Asymptotics.IsBigO l (fun ε => (w ε - 1 - ε * B) • C) sq := by
-      have hsmul := htZ.smul (Asymptotics.isBigO_const_one (F := ℝ) C l)
-      simpa [sq, smul_eq_mul] using hsmul.congr_right (fun ε => by simp [sq, smul_eq_mul])
-    have hC2 : Asymptotics.IsBigO l (fun ε => (w ε - 1) • (ε • A)) sq := by
-      have hεA : Asymptotics.IsBigO l (fun ε => ε • A) (fun ε : ℝ => ε) := by
-        have hsmul := (Asymptotics.isBigO_refl (fun ε : ℝ => ε) l).smul
-          (Asymptotics.isBigO_const_one (F := ℝ) A l)
-        simpa [smul_eq_mul] using hsmul.congr_right (fun ε => by simp [smul_eq_mul])
-      have hprod : Asymptotics.IsBigO l (fun ε => (w ε - 1) • (ε • A))
-          (fun ε : ℝ => ε • ε) := hwsub.smul hεA
-      simpa [sq, smul_eq_mul] using hprod.congr_right (fun ε => by simp [pow_two, smul_eq_mul])
-    have hC3 : Asymptotics.IsBigO l (fun ε => w ε • rN ε) sq := by
-      have hsmul := hw_bigO.smul hNrem
-      simpa [sq, smul_eq_mul] using hsmul.congr_right (fun ε => by simp [sq, smul_eq_mul])
-    exact hC1.sub hC2 |>.add hC3
-  have hq : Asymptotics.IsBigO l (fun ε => w ε • N ε - C + ε • (A - B • C)) sq := by
-    exact hq_pieces.congr (fun ε => by dsimp [rN]; module) (fun _ => rfl)
-  simpa [l, sq, Z, N, C, A, B, w, rZ, rN, covarianceWith,
-    integral_deform_eq_inv_smul_weightedIntegral] using hq
+  set l : Filter ℝ := nhdsWithin 0 (Set.Ici 0)
+  have hZ := partitionFunction_sub_linear_isBigO (μ := μ) hVnonneg hV hV2
+  have hN := weightedIntegral_sub_linear_isBigO (μ := μ) hVnonneg hV hO hV2O
+  have hid : Tendsto (fun ε : ℝ ↦ ε) l (𝓝 0) := tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
+  have hsq : Asymptotics.IsBigO l (fun ε : ℝ ↦ ε ^ 2) (fun ε ↦ ε) :=
+    (Asymptotics.isLittleO_pow_id one_lt_two).isBigO.mono nhdsWithin_le_nhds
+  -- `Z(ε) - 1 = O(ε)`; hence `Z(ε) → 1`, and `Z(ε)⁻¹` is bounded.
+  have hZ₁ : Asymptotics.IsBigO l (fun ε ↦ mgf V μ (-ε) - 1) (fun ε ↦ ε) :=
+    ((hZ.trans hsq).sub ((Asymptotics.isBigO_refl _ l).const_mul_left (∫ x, V x ∂μ))).congr_left
+      fun ε ↦ by ring
+  have hZlim : Tendsto (fun ε ↦ mgf V μ (-ε)) l (𝓝 1) :=
+    tendsto_sub_nhds_zero_iff.1 (hZ₁.trans_tendsto hid)
+  have hsmul {f : ℝ → ℝ} (hf : Asymptotics.IsBigO l f (fun ε ↦ ε ^ 2)) (c : E) :
+      Asymptotics.IsBigO l (fun ε ↦ f ε • c) (fun ε ↦ ε ^ 2) := by
+    simpa using hf.smul (Asymptotics.isBigO_const_one ℝ c l)
+  -- After multiplication by `Z(ε)` the remainder consists of three terms of order `ε²`.
+  have hrem := ((hZlim.inv₀ one_ne_zero).isBigO_one ℝ).smul
+    ((hN.sub (hsmul hZ (∫ x, O x ∂μ))).add
+      (hsmul (((Asymptotics.isBigO_refl _ l).mul hZ₁).congr_right fun ε ↦ (sq ε).symm)
+        (covarianceWith μ O V)))
+  refine (hrem.congr' ?_ (.of_eq (funext fun ε ↦ one_smul ℝ _)))
+  filter_upwards [hZlim.eventually_ne one_ne_zero] with ε hε
+  rw [integral_deform_eq_inv_smul_weightedIntegral, inv_smul_eq_iff₀ hε, smul_add, smul_sub,
+    smul_inv_smul₀ hε, covarianceWith_def]
+  module
 
 /-- Products preserve a first-order expansion with a quadratic remainder.
 

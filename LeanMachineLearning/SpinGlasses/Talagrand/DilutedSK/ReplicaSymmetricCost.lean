@@ -68,6 +68,15 @@ theorem isProbabilityMeasure_magnetizationLaw (hθm : Measurable (Function.uncur
   (Measure.isProbabilityMeasure_map_iff (measurable_magnetizations hθm).aemeasurable).2
     inferInstance
 
+/-- The magnetizations lie in `[-1, 1]`. -/
+theorem ae_magnetizationLaw_mem_Icc (hθm : Measurable (Function.uncurry θ)) (ν : Measure T)
+    (lam : ℝ≥0) : ∀ᵐ m ∂magnetizationLaw q (ι := ι) θ ν lam, ∀ i, m i ∈ Set.Icc (-1 : ℝ) 1 := by
+  have h := (ae_map_iff (measurable_magnetizations (ι := ι) hθm).aemeasurable
+    (MeasurableSet.univ_pi fun _ => measurableSet_Icc)).2 (ae_of_all (dilutedDisorder ι (q + 1) ν
+      lam) fun ω => Set.mem_univ_pi.2 fun i =>
+        abs_le.1 (abs_integral_tilted_dilutedEnergy_le_one (q + 1) (θ := θ) ω i))
+  exact h.mono fun _ hm => Set.mem_univ_pi.1 hm
+
 /-- The cost of the magnetizations on a set `A` of sites is at most `2 |A|`. -/
 theorem transportCost_magnetizationLaw_le (hθm : Measurable (Function.uncurry θ))
     (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (A : Finset ι) (μ : Measure ℝ)
@@ -78,19 +87,11 @@ theorem transportCost_magnetizationLaw_le (hθm : Measurable (Function.uncurry �
   refine (transportCost_le_lintegral (π := (magnetizationLaw q (ι := ι) θ ν lam).prod
     (Measure.pi fun _ : ι => μ)) ⟨Measure.fst_prod, Measure.snd_prod⟩ _).trans ?_
   have h1 : ∀ᵐ x ∂(magnetizationLaw q (ι := ι) θ ν lam), x ∈ Set.univ.pi fun _ : ι =>
-      Set.Icc (-1 : ℝ) 1 := by
-    refine (ae_map_iff (measurable_magnetizations hθm).aemeasurable
-      (MeasurableSet.univ_pi fun i => measurableSet_Icc)).2 (ae_of_all _ fun ω => ?_)
-    refine Set.mem_univ_pi.2 fun i => ?_
-    exact abs_le.1 (abs_integral_tilted_dilutedEnergy_le_one (q + 1) (θ := θ) _ i)
-  have h2 : ∀ᵐ y ∂(Measure.pi fun _ : ι => μ), y ∈ Set.univ.pi fun _ : ι => Set.Icc (-1 : ℝ) 1 := by
-    have : ∀ᵐ y ∂(Measure.pi fun _ : ι => μ), ∀ i, y i ∈ Set.Icc (-1 : ℝ) 1 := by
-      rw [ae_all_iff]
-      intro i
-      refine ae_of_ae_map (measurable_pi_apply i).aemeasurable ?_
-      rw [(measurePreserving_eval (fun _ : ι => μ) i).map_eq]
-      exact (ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ))
-    filter_upwards [this] with y hy using Set.mem_univ_pi.2 hy
+      Set.Icc (-1 : ℝ) 1 :=
+    (ae_magnetizationLaw_mem_Icc hθm ν lam).mono fun _ h => Set.mem_univ_pi.2 h
+  have h2 : ∀ᵐ y ∂(Measure.pi fun _ : ι => μ), y ∈ Set.univ.pi fun _ : ι => Set.Icc (-1 : ℝ) 1 :=
+    (Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ)).mono
+      fun _ h => Set.mem_univ_pi.2 h
   have a1 : ∀ᵐ z ∂((magnetizationLaw q (ι := ι) θ ν lam).prod (Measure.pi fun _ : ι => μ)),
       z.1 ∈ Set.univ.pi fun _ : ι => Set.Icc (-1 : ℝ) 1 := by
     refine ae_of_ae_map (f := Prod.fst) measurable_fst.aemeasurable ?_

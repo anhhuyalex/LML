@@ -61,113 +61,6 @@ theorem abs_sqrt_path_coeff_le_of_norm_le_one {E K : Type*} [SeminormedAddCommGr
       (Finset.single_le_sum (f := fun j => |Y j|) (fun _ _ => abs_nonneg _)
         (Finset.mem_univ k)))).trans_eq (by rw [one_mul, one_mul]))
 
-/-- Bounds for `ψ r`, `u'`, the first two derivatives of `ψ r * exp u` relative to `exp u`, and the
-second derivative of `exp u` relative to `exp u`, by powers of one number `B ≥ 1`. -/
-theorem abs_tiltedDeriv_le_pow {R : Type*} {ψ : R → ℝ → ℝ} {u : ℝ → ℝ} {M₀ M₁ M₂ D₁ D₂ B : ℝ}
-    (hM₀ : ∀ r x, |ψ r x| ≤ M₀) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁)
-    (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (hB : 1 + |M₀| + |M₁| + |M₂| + |D₁| + |D₂| ≤ B) :
-    1 ≤ B ∧ (∀ r x, |ψ r x| ≤ B) ∧ (∀ r x, |deriv (ψ r) x| ≤ B) ∧
-      (∀ x, |deriv u x| ≤ B) ∧ (∀ x, |deriv (deriv u) x| ≤ B) ∧
-      (∀ r x, |deriv (ψ r) x + ψ r x * deriv u x| ≤ B ^ 2) ∧
-      (∀ r x, |deriv (deriv (ψ r)) x + 2 * deriv (ψ r) x * deriv u x +
-        ψ r x * deriv (deriv u) x + ψ r x * deriv u x ^ 2| ≤ B ^ 3) ∧
-      ∀ x, |deriv (deriv u) x + deriv u x ^ 2| ≤ B ^ 2 := by
-  obtain ⟨t, rfl⟩ : ∃ t, B = 1 + t := ⟨B - 1, by ring⟩
-  have h (y M : ℝ) (hy : |y| ≤ M) (hM : |M| ≤ t) : |y| ≤ t := hy.trans ((le_abs_self M).trans hM)
-  have a0 := abs_nonneg M₀; have a1 := abs_nonneg M₁; have a2 := abs_nonneg M₂
-  have a3 := abs_nonneg D₁; have a4 := abs_nonneg D₂
-  have ht0 : 0 ≤ t := by linarith only [hB, a0, a1, a2, a3, a4]
-  have b0 r x := h _ _ (hM₀ r x) (by linarith only [hB, a1, a2, a3, a4])
-  have b1 r x := h _ _ (hM₁ r x) (by linarith only [hB, a0, a2, a3, a4])
-  have b2 r x := h _ _ (hM₂ r x) (by linarith only [hB, a0, a1, a3, a4])
-  have b3 x := h _ _ (hD₁ x) (by linarith only [hB, a0, a1, a2, a4])
-  have b4 x := h _ _ (hD₂ x) (by linarith only [hB, a0, a1, a2, a3])
-  have hsq (x : ℝ) : |deriv u x ^ 2| ≤ t ^ 2 := by
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (b3 x) 2
-  have htB : t ≤ 1 + t := le_add_of_nonneg_left zero_le_one
-  refine ⟨le_add_of_nonneg_right ht0, fun r x => (b0 r x).trans htB,
-    fun r x => (b1 r x).trans htB, fun x => (b3 x).trans htB, fun x => (b4 x).trans htB,
-    fun r x => ?_, fun r x => ?_, fun x => ?_⟩
-  · refine (abs_add_le _ _).trans ((add_le_add (b1 r x)
-      (abs_mul_le_mul_of_abs_le (b0 r x) (b3 x))).trans ?_)
-    linarith only [ht0]
-  · have h2 : |2 * deriv (ψ r) x| ≤ 2 * t := by
-      rw [abs_mul, abs_two]
-      exact mul_le_mul_of_nonneg_left (b1 r x) zero_le_two
-    refine (abs_add_le _ _).trans ((add_le_add ((abs_add_le _ _).trans (add_le_add
-      ((abs_add_le _ _).trans (add_le_add (b2 r x) (abs_mul_le_mul_of_abs_le h2 (b3 x))))
-      (abs_mul_le_mul_of_abs_le (b0 r x) (b4 x))))
-      (abs_mul_le_mul_of_abs_le (b0 r x) (hsq x))).trans ?_)
-    linarith only [ht0, pow_nonneg ht0 2, pow_nonneg ht0 3]
-  · refine (abs_add_le _ _).trans ((add_le_add (b4 x) (hsq x)).trans ?_)
-    linarith only [ht0]
-
-/-- One bound `B ≥ 1` for all functions in `abs_tiltedDeriv_le_pow`. -/
-private theorem exists_one_le_abs_tiltedDeriv_le {R : Type*} {ψ : R → ℝ → ℝ} {u : ℝ → ℝ}
-    {M₀ M₁ M₂ D₁ D₂ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁)
-    (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) :
-    ∃ B : ℝ, 1 ≤ B ∧ (∀ r x, |ψ r x| ≤ B) ∧ (∀ r x, |deriv (ψ r) x| ≤ B) ∧
-      (∀ x, |deriv u x| ≤ B) ∧ (∀ x, |deriv (deriv u) x| ≤ B) ∧
-      (∀ r x, |deriv (ψ r) x + ψ r x * deriv u x| ≤ B) ∧
-      (∀ r x, |deriv (deriv (ψ r)) x + 2 * deriv (ψ r) x * deriv u x +
-        ψ r x * deriv (deriv u) x + ψ r x * deriv u x ^ 2| ≤ B) ∧
-      ∀ x, |deriv (deriv u) x + deriv u x ^ 2| ≤ B := by
-  obtain ⟨hB, h0, h1, d1, d2, h01, h02, d12⟩ := abs_tiltedDeriv_le_pow hM₀ hM₁ hM₂ hD₁ hD₂ le_rfl
-  have hB1 := le_self_pow₀ hB three_ne_zero
-  have hB2 := pow_le_pow_right₀ hB (Nat.le_succ 2)
-  exact ⟨_, one_le_pow₀ hB, fun r x => (h0 r x).trans hB1, fun r x => (h1 r x).trans hB1,
-    fun x => (d1 x).trans hB1, fun x => (d2 x).trans hB1, fun r x => (h01 r x).trans hB2, h02,
-    fun x => (d12 x).trans hB2⟩
-
-/-- **Pointwise bounds for the integrands of the covariance groups.** A product of `F`, `C` and the
-factors of one group is at most `B ^ (|R| + 2) |F| |C|`. The groups contain the products of the
-`ψ r`, where up to two derivatives, relative to `exp u`, fall on the factors or on `exp u`. -/
-theorem abs_mul_mul_tiltedDeriv_prod_le {R : Type*} [Fintype R] [DecidableEq R] {ψ : R → ℝ → ℝ}
-    {u : ℝ → ℝ} {M₀ M₁ M₂ D₁ D₂ B : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀)
-    (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁) (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂)
-    (hD₁ : ∀ x, |deriv u x| ≤ D₁) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂)
-    (hB : 1 + |M₀| + |M₁| + |M₂| + |D₁| + |D₂| ≤ B) (F C : ℝ) (x : R → ℝ) :
-    (∀ i, |F * C * ((deriv (deriv (ψ i)) (x i) + 2 * deriv (ψ i) (x i) * deriv u (x i) +
-        ψ i (x i) * deriv (deriv u) (x i) + ψ i (x i) * deriv u (x i) ^ 2) *
-          ∏ r ∈ Finset.univ.erase i, ψ r (x r))| ≤ B ^ (Fintype.card R + 2) * (|F| * |C|)) ∧
-      (∀ i, ∀ j ∈ Finset.univ.erase i, |F * C * ((deriv (ψ i) (x i) + ψ i (x i) * deriv u (x i)) *
-        (deriv (ψ j) (x j) + ψ j (x j) * deriv u (x j)) *
-          ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (x r))| ≤
-            B ^ (Fintype.card R + 2) * (|F| * |C|)) ∧
-      (∀ i y, |F * C * ((deriv (ψ i) (x i) + ψ i (x i) * deriv u (x i)) *
-        ∏ r ∈ Finset.univ.erase i, ψ r (x r)) * deriv u y| ≤
-          B ^ (Fintype.card R + 2) * (|F| * |C|)) ∧
-      (∀ y, |F * C * (∏ r, ψ r (x r)) * (deriv (deriv u) y + deriv u y ^ 2)| ≤
-        B ^ (Fintype.card R + 2) * (|F| * |C|)) ∧
-      ∀ y z, |F * C * (∏ r, ψ r (x r)) * deriv u y * deriv u z| ≤
-        B ^ (Fintype.card R + 2) * (|F| * |C|) := by
-  obtain ⟨hB1, hψ0, -, hu1, -, hψ1, hψ2, hW⟩ := abs_tiltedDeriv_le_pow hM₀ hM₁ hM₂ hD₁ hD₂ hB
-  have hprod (s : Finset R) : |∏ r ∈ s, ψ r (x r)| ≤ B ^ s.card :=
-    s.abs_prod_le_pow_card fun r _ => hψ0 r _
-  have hu1 (x : ℝ) : |deriv u x| ≤ B ^ 1 := (hu1 x).trans_eq (pow_one B).symm
-  have hmul {x y : ℝ} {a b : ℕ} (hx : |x| ≤ B ^ a) (hy : |y| ≤ B ^ b) : |x * y| ≤ B ^ (a + b) :=
-    (abs_mul_le_mul_of_abs_le hx hy).trans_eq (pow_add _ _ _).symm
-  have hfin {P : ℝ} {k : ℕ} (hP : |P| ≤ B ^ k) (hk : k ≤ Fintype.card R + 2) :
-      |F * C * P| ≤ B ^ (Fintype.card R + 2) * (|F| * |C|) := by
-    rw [abs_mul, abs_mul, mul_comm (B ^ _)]
-    exact mul_le_mul_of_nonneg_left (hP.trans (pow_le_pow_right₀ hB1 hk)) (by positivity)
-  have hcard (i : R) : (Finset.univ.erase i).card + 1 = Fintype.card R :=
-    Finset.card_erase_add_one (Finset.mem_univ i)
-  have huniv : (Finset.univ : Finset R).card = Fintype.card R := Finset.card_univ
-  refine ⟨fun i => hfin (hmul (hψ2 i _) (hprod _)) (by have := hcard i; omega),
-    fun i j hj => hfin (hmul (hmul (hψ1 i _) (hψ1 j _)) (hprod _))
-      (by have := hcard i; have := Finset.card_erase_add_one hj; omega),
-    fun i y => ?_, fun y => ?_, fun y z => ?_⟩
-  · rw [mul_assoc (F * C)]
-    exact hfin (hmul (hmul (hψ1 i _) (hprod _)) (hu1 _)) (by have := hcard i; omega)
-  · rw [mul_assoc (F * C)]
-    exact hfin (hmul (hprod _) (hW _)) (by omega)
-  · rw [mul_assoc (F * C * _), mul_assoc (F * C)]
-    exact hfin (hmul (hprod _) (hmul (hu1 _) (hu1 _))) (by omega)
-
 /-- The algebra which combines the integrations by parts of the `R`-replica terms and of the
 normalization term. -/
 private theorem sum_sub_mul_eq_half_mul [Fintype R] [DecidableEq R] {n L' D' Q : ℝ}
@@ -670,22 +563,11 @@ theorem exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le {ι : Typ
   refine ⟨fun w => A_m ^ Fintype.card ι * W₀ w ^ (m * Fintype.card ι),
     fun w => by dsimp only [W₀]; positivity, fun n => ?_,
     fun {v} hv0 hv1 {G} hGm {C_G} hCG0 hGb => ⟨?_, fun ω w => ?_⟩⟩
-  · -- both factors are powers of `1 + ∑ |w k|` up to a constant
-    refine ((integrable_const_add_mul_sum_abs_pow_pi_gaussianReal 1 1
-      (n + m * Fintype.card ι)).const_mul (A_m ^ Fintype.card ι *
-        (1 + |u 0| + |D₁| * (s_A + |c_ξ|) + 1 / 2) ^ (m * Fintype.card ι))).mono'
-      (by fun_prop) (ae_of_all _ fun w => ?_)
-    have hs : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-    have hW₀ : W₀ w ≤ (1 + |u 0| + |D₁| * (s_A + |c_ξ|) + 1 / 2) * (1 + ∑ k, |w k|) := by
-      have h1 : 0 ≤ (1 + |u 0| + |D₁| * |c_ξ| + 1 / 2) * ∑ k, |w k| := by positivity
-      have h2 : 0 ≤ |D₁| * s_A := by positivity
-      dsimp only [W₀]
-      linarith only [h1, h2]
-    have h0 : 0 ≤ W₀ w := by dsimp only [W₀]; positivity
-    rw [Real.norm_of_nonneg (by positivity), one_mul, pow_add]
-    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ h0 hW₀ _) (by positivity)) (by positivity)).trans_eq ?_
-    rw [mul_pow]
+  · -- both factors are powers of affine functions of `∑ |w k|`
+    refine ((integrable_const_add_mul_sum_abs_pow_mul_pow_pi_gaussianReal 1 1
+      (1 + |u 0| + |D₁| * |c_ξ| + 1 / 2) (|D₁| * s_A) n (m * Fintype.card ι)).const_mul
+        (A_m ^ Fintype.card ι)).congr (ae_of_all _ fun w => ?_)
+    dsimp only [W₀]
     ring
   · simp only [tilted_prod_gaussianReal_zero_one]
     exact measurable_integral_pi_tilted (μ := μ.prod (volume : Measure ℝ))

@@ -50,7 +50,7 @@ functional is larger than at `s`.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Real ENNReal
+open scoped Real ENNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

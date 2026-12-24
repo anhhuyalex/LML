@@ -97,7 +97,7 @@ private theorem abs_sub_comp_cl_le {ψ : (A → ℝ) → ℝ} {C : ℝ} (hC : 0 
     have := min_le_right (t m ^ 2) (T ^ 2 / 2)
     linarith
   have hcl : ∑ a, cl[t] a ^ 2 ≤ ∑ a, t a ^ 2 := sum_le_sum fun a _ =>
-    sq_le_sq.2 (by simpa only [min_comm T] using abs_max_neg_min_left_le_abs hT0 (t a))
+    sq_le_sq.2 (by simpa only [min_comm T] using TauCeti.abs_max_min_le_abs hT0 (t a))
   have h1 : |ψ t - ψ cl[t]| ≤ 2 * C * (1 + ∑ a, t a ^ 2) :=
     (abs_sub _ _).trans ((add_le_add (hψ _) ((hψ _).trans
       (mul_le_mul_of_nonneg_left (add_le_add le_rfl hcl) hC))).trans_eq (by ring))

@@ -43,7 +43,7 @@ large radius.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal
+open scoped ENNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

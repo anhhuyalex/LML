@@ -98,18 +98,14 @@ theorem sk_cavity_term_I_multiplicity {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUn
   have hAB (j : J) (i : Bool × Bool) : A j i ≠ B j i :=
     flagged_pair_ne (a j) (b j) j (L j) (S j)
       (fun hL hS => ne_of_lt (hord j hL hS)) i
-  have hV (j : J) (ρ : (R ⊕ (J ⊕ J)) → Fin N → ℤˣ) :
-      (∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v : Fin N => (ρ (A j i) v : ℝ)) ⬝ᵥ
-          fun v : Fin N => (ρ (B j i) v : ℝ)) - q)) = V j ρ := by
-    simpa only [dotProduct] using Finset.sum_centered_pairs_eq_fresh_overlap
-      (fun (s : Fin N → ℤˣ) (v : Fin N) => (s v : ℝ)) ρ
-      (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
   have hVfull (j : J) (σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) :
       (∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
         ((fun v : Fin N => (σ (A j i) v.castSucc : ℝ)) ⬝ᵥ
           fun v : Fin N => (σ (B j i) v.castSucc : ℝ)) - q)) =
-        V j (fun r v => σ r v.castSucc) := hV j (fun r v => σ r v.castSucc)
+        V j (fun r v => σ r v.castSucc) :=
+    Finset.sum_centered_pairs_eq_fresh_overlap
+      (fun (s : Fin (N + 1) → ℤˣ) (v : Fin N) => (s v.castSucc : ℝ)) σ
+      (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
   let δ : J → ℝ := fun u => if L u && S u then
     (if a p = a u ∧ b p = b u then 1 else 0) +
     (if a p = b u ∧ b p = a u then 1 else 0) else 0

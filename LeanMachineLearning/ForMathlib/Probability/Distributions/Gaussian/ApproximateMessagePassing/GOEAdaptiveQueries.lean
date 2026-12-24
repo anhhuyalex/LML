@@ -114,7 +114,9 @@ theorem measurable_goeMul {A : Type*} [MeasurableSpace A] {G : A → M} {q : A �
     have h3 (j : ι) : Continuous fun x : M × V => (x.1 (i, j) + x.1 (j, i)) * x.2 j :=
       ((h1 _).add (h1 _)).mul (h2 j)
     exact (continuous_finsetSum _ fun j _ => h3 j).div_const _
-  exact h.measurable.comp (hG.prodMk hq)
+  -- elaborated before it is unified with the goal, which is much cheaper
+  have h' := h.measurable.comp (hG.prodMk hq)
+  exact h'
 
 /-- The symmetric matrix `(u qᵀ + q uᵀ) / √2`. -/
 private def symTensor (q u : V) : M :=
@@ -357,7 +359,8 @@ private theorem measurable_adjoint_apply {A : Type*} [MeasurableSpace A]
     (hT : Measurable T) {x : A → EuclideanSpace ℝ (ι × ι)} (hx : Measurable x) :
     Measurable fun a => (T a).adjoint (x a) := by
   have h : Measurable fun q : (EuclideanSpace ℝ (ι × ι) →L[ℝ] EuclideanSpace ℝ ι) ×
-      EuclideanSpace ℝ (ι × ι) => q.1 q.2 := by fun_prop
+      EuclideanSpace ℝ (ι × ι) => q.1 q.2 :=
+    (continuous_fst.clm_apply continuous_snd).measurable
   exact h.comp (((ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := EuclideanSpace ℝ ι)
     (F := EuclideanSpace ℝ (ι × ι))).continuous.measurable.comp hT).prodMk hx)
 
@@ -448,7 +451,8 @@ private theorem exists_observations_of_noise
       simp only [hΦ, hTpred k y y' h]) 0) k).symm⟩
   refine Function.measurable_iterate_param (Measurable.of_eval fun k => ?_) 0 K
   have happ : Measurable fun q : (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ (ι × ι)) ×
-      EuclideanSpace ℝ ι => q.1 q.2 := by fun_prop
+      EuclideanSpace ℝ ι => q.1 q.2 :=
+    (continuous_fst.clm_apply continuous_snd).measurable
   have hA : Measurable fun p : (Fin K → EuclideanSpace ℝ ι) × (Fin K → EuclideanSpace ℝ ι) =>
       T k p.2 := (hTm k).comp measurable_snd
   exact measurable_adjoint_apply hA

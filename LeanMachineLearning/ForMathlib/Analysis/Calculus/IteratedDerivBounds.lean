@@ -52,6 +52,28 @@ theorem lipschitzWith_iteratedDeriv_of_forall_norm_le {𝕜 F : Type*} [RCLike �
   rw [Real.coe_toNNReal D hD, ← iteratedDeriv_succ]
   exact hb (j + 1) (by omega) x
 
+/-- Four bounded iterated derivatives, written with `deriv`: the function and its first three
+derivatives are differentiable, and the first four derivatives are bounded by `D`. -/
+theorem differentiable_and_norm_deriv_le_of_iteratedDeriv_four {𝕜 F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {u : 𝕜 → F} {D : ℝ}
+    (hd : ∀ k < 4, Differentiable 𝕜 (iteratedDeriv k u))
+    (hb : ∀ k, 1 ≤ k → k ≤ 4 → ∀ x, ‖iteratedDeriv k u x‖ ≤ D) :
+    (Differentiable 𝕜 u ∧ Differentiable 𝕜 (deriv u) ∧ Differentiable 𝕜 (deriv (deriv u)) ∧
+      Differentiable 𝕜 (deriv (deriv (deriv u)))) ∧
+    (∀ x, ‖deriv u x‖ ≤ D) ∧ (∀ x, ‖deriv (deriv u) x‖ ≤ D) ∧
+      (∀ x, ‖deriv (deriv (deriv u)) x‖ ≤ D) ∧
+        ∀ x, ‖deriv (deriv (deriv (deriv u))) x‖ ≤ D := by
+  have h0 := hd 0 (by omega)
+  have h1 := hd 1 (by omega)
+  have h2 := hd 2 (by omega)
+  have h3 := hd 3 (by omega)
+  have b1 := hb 1 le_rfl (by omega)
+  have b2 := hb 2 (by omega) (by omega)
+  have b3 := hb 3 (by omega) (by omega)
+  have b4 := hb 4 (by omega) le_rfl
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at h0 h1 h2 h3 b1 b2 b3 b4
+  exact ⟨⟨h0, h1, h2, h3⟩, b1, b2, b3, b4⟩
+
 /-- Select a function or the constant one using a predicate on a separate index. -/
 theorem differentiable_and_abs_deriv_le_ite_one {R : Type*} {p : R → Prop} [DecidablePred p]
     {g : ℝ → ℝ} {B₀ B₁ B₂ : ℝ}

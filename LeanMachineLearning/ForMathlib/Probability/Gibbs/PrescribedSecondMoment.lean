@@ -20,8 +20,8 @@ unique `κ(t) ∈ [κ₀, κ₁]` where it is `c`. The function `κ` is continuo
 
 ## Main results
 
-* `ProbabilityTheory.confined_second_moment_facts`: the mean second moment is strictly decreasing in
-  `κ`, and it is the slope of the mean free energy.
+* `ProbabilityTheory.strictAntiOn_integral_second_moment_and_sub_mul_le`: the mean second moment is
+  strictly decreasing in `κ`, and it is the slope of the mean free energy.
 * `ProbabilityTheory.exists_continuousOn_confinement_second_moment_eq`: the function `κ`.
 -/
 
@@ -50,9 +50,10 @@ theorem not_ae_eq_const_norm_sq [Nontrivial E] (c : ℝ) :
 `κ ∈ s`, are confined up to a random linear term, uniformly in `κ`. Then the disorder average of
 `⟨‖x‖²⟩` is strictly decreasing on `s`, and it satisfies the integrated derivative formula of the
 mean free energy. -/
-theorem confined_second_moment_facts [NeZero P] [Nontrivial E] (hκ₀ : 0 < κ₀) (hC : 0 ≤ C)
-    (hS1 : ∀ ω, 1 ≤ S ω) (hS : Integrable S P) (hS2 : Integrable (fun ω => S ω ^ 2) P) {s : Set ℝ}
-    {e₀ : Ω → E → ℝ} (he : Measurable (uncurry e₀))
+theorem strictAntiOn_integral_second_moment_and_sub_mul_le [NeZero P] [Nontrivial E]
+    (hκ₀ : 0 < κ₀) (hC : 0 ≤ C) (hS1 : ∀ ω, 1 ≤ S ω) (hS : Integrable S P)
+    (hS2 : Integrable (fun ω => S ω ^ 2) P) {s : Set ℝ} {e₀ : Ω → E → ℝ}
+    (he : Measurable (uncurry e₀))
     (hconf : ∀ κ ∈ s, ∀ ω x, e₀ ω x - κ * ‖x‖ ^ 2 ≤ C * S ω * ‖x‖ - κ₀ * ‖x‖ ^ 2)
     (hlow : ∀ κ ∈ s, ∀ ω x, ‖x‖ ≤ 1 → -(C * S ω) ≤ e₀ ω x - κ * ‖x‖ ^ 2) :
     StrictAntiOn (fun κ => ∫ ω, ∫ x, ‖x‖ ^ 2 ∂μ.tilted (fun x => e₀ ω x - κ * ‖x‖ ^ 2) ∂P) s ∧
@@ -108,7 +109,8 @@ theorem exists_continuousOn_confinement_second_moment_eq [NeZero P] [Nontrivial 
     (measurable_snd.norm.pow_const 2).stronglyMeasurable
   have hm (t) (ht : t ∈ s) (κ : ℝ) : Measurable (uncurry fun ω x => e₀ t ω x - κ * ‖x‖ ^ 2) :=
     (he t ht).sub ((measurable_snd.norm.pow_const 2).const_mul κ)
-  have hf (t) (ht : t ∈ s) := confined_second_moment_facts (μ := μ) hκ₀ hC hS1 hS hS2 (he t ht)
+  have hf (t) (ht : t ∈ s) := strictAntiOn_integral_second_moment_and_sub_mul_le (μ := μ) hκ₀ hC
+    hS1 hS hS2 (he t ht)
     (hconf t ht) (hlow t ht)
   obtain ⟨κ, hκc, hκm⟩ := exists_continuousOn_apply_eq_of_strictAntiOn hκ
     (f := fun t κ => ∫ ω, ∫ x, ‖x‖ ^ 2 ∂μ.tilted (fun x => e₀ t ω x - κ * ‖x‖ ^ 2) ∂P)

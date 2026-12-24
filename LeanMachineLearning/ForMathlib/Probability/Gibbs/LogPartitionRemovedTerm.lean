@@ -53,8 +53,7 @@ theorem log_integral_exp_add_sub_log_integral_exp_mem_Icc {g e : α → ℝ}
     exact (div_pos_iff_of_pos_right hZ).1 hpos
   rw [← Real.log_div hge.ne' hZ.ne', ← hE]
   constructor
-  · have hlow := mul_integral_le_cgf (μ := μ.tilted g) (X := e) (t := 1) hei (by simpa using hee)
-    simpa [cgf, mgf] using hlow
+  · exact integral_le_log_integral_exp hei hee
   · rw [integral_sub hee (integrable_const _)]
     simpa using Real.log_le_sub_one_of_pos hpos
 

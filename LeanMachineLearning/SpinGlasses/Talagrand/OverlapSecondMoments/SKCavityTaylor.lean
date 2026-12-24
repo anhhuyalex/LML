@@ -70,83 +70,97 @@ theorem integral_abs_lifted_mul_dev_le (N n : ℕ) (β q h : ℝ)
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r)) := by
   intro Esk U dev F₂
-  have hEg (c : Fin (N + 1) → ℤˣ) : Measurable (fun g : FinPairs (N + 1) → ℝ => Esk g c) := by
-    dsimp [Esk]
-    fun_prop
   obtain ⟨ι, _, pr, cw, hpairs, hc, hcw, hW⟩ := exists_replica_pair_weights n
   obtain ⟨ι', _, pr', cw', hpairs', hc', hcw', hW'⟩ := exists_replica_pair_weights (n + 2)
   let κ : Option (Option (Fin n)) → Option (Option (Fin (n + 2))) := fun o => some (some (e o))
-  have hκ : Function.Injective κ := fun a b hab =>
-    e.injective (Option.some_injective _ (Option.some_injective _ hab))
-  let ρ : Fin n → Option (Option (Fin (n + 2))) := fun r => κ (some (some r))
-  have hρ : Function.Injective ρ := fun a b hab =>
-    Option.some_injective _ (Option.some_injective _ (hκ hab))
-  let G : ι × ι' → (Option (Option (Fin (n + 2))) → Fin (N + 1) → ℤˣ) → ℝ := fun jj τ =>
-    |f (fun s => τ (ρ s))| * (dev (τ (κ (pr jj.1).1)) (τ (κ (pr jj.1).2)) *
-      dev (τ (pr' jj.2).1) (τ (pr' jj.2).2))
-  have hpt : ∀ τ : Option (Option (Fin (n + 2))) → Fin (N + 1) → ℤˣ,
-      |F₂ (fun r => τ (some (some r)))| *
-        ((∑ p : Fin (n + 2) × Fin (n + 2) with p.1 < p.2,
-            dev (τ (some (some p.1))) (τ (some (some p.2)))) +
-          ((n + 2 : ℕ) : ℝ) * ∑ r : Fin (n + 2), dev (τ (some (some r))) (τ (some none)) +
-          ((n + 2 : ℕ) : ℝ) * (((n + 2 : ℕ) : ℝ) + 1) / 2 * dev (τ (some none)) (τ none)) ≤
-        ∑ jj : ι × ι', (2 * β ^ 2 * (cw jj.1 * cw' jj.2)) * G jj τ := fun τ => by
-    have hU := abs_sk_cavity_angle_combination_le N n β q (fun o => τ (κ o))
-    have hD : 0 ≤ ∑ j', cw' j' * dev (τ (pr' j').1) (τ (pr' j').2) :=
-      Finset.sum_nonneg fun j' _ => mul_nonneg (hc' j') (abs_nonneg _)
-    rw [hW' dev τ]
-    calc _ ≤ (|f (fun s => τ (ρ s))| * (2 * β ^ 2 * ∑ j, cw j *
-            dev (τ (κ (pr j).1)) (τ (κ (pr j).2)))) *
-          ∑ j', cw' j' * dev (τ (pr' j').1) (τ (pr' j').2) := by
-          refine mul_le_mul_of_nonneg_right ?_ hD
-          rw [show F₂ (fun r => τ (some (some r))) = f (fun s => τ (ρ s)) * _ from rfl, abs_mul]
-          refine mul_le_mul_of_nonneg_left (hU.trans (le_of_eq ?_)) (abs_nonneg _)
-          rw [← hW dev (fun o => τ (κ o))]
-      _ = _ := by
-          rw [show (|f (fun s => τ (ρ s))| * (2 * β ^ 2 * ∑ j, cw j *
-              dev (τ (κ (pr j).1)) (τ (κ (pr j).2)))) *
-              ∑ j', cw' j' * dev (τ (pr' j').1) (τ (pr' j').2) =
-              2 * β ^ 2 * |f (fun s => τ (ρ s))| *
-                ((∑ j, cw j * dev (τ (κ (pr j).1)) (τ (κ (pr j).2))) *
-                  ∑ j', cw' j' * dev (τ (pr' j').1) (τ (pr' j').2)) by ring,
-            Finset.sum_mul_sum, Finset.mul_sum, Fintype.sum_prod_type]
-          refine Finset.sum_congr rfl fun j _ => ?_
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j' _ => ?_
-          simp only [G]
-          ring
+  have hκ : Function.Injective κ :=
+    (Option.some_injective _).comp ((Option.some_injective _).comp e.injective)
+  have hρ : Function.Injective fun r : Fin n => κ (some (some r)) :=
+    hκ.comp ((Option.some_injective _).comp (Option.some_injective _))
   have hdet (Θ : (Option (Option (Fin (n + 2))) → Fin (N + 1) → ℤˣ) → ℝ) :
-      Integrable (fun g : FinPairs (N + 1) → ℝ =>
-        ∫ τ : Option (Option (Fin (n + 2))) → Fin (N + 1) → ℤˣ, Θ τ
-          ∂(Measure.pi fun _ : Option (Option (Fin (n + 2))) => Measure.count.tilted (Esk g)))
+      Integrable (fun g => ∫ τ, Θ τ
+        ∂(Measure.pi fun _ : Option (Option (Fin (n + 2))) => Measure.count.tilted (Esk g)))
         (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-    integrable_integral_pi_count_tilted_det
-      (g := fun (a : Fin (N + 1) → ℤˣ) (g : FinPairs (N + 1) → ℝ) => Esk g a)
-      (fun a => (hEg a).aemeasurable) Θ
-  set X : ℝ := (∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / p) *
-      (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ (2 * r)
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r) with hX
-  refine (integral_mono (hdet _) (hdet fun τ =>
-    ∑ jj : ι × ι', (2 * β ^ 2 * (cw jj.1 * cw' jj.2)) * G jj τ) fun g =>
-    integral_mono Integrable.of_finite Integrable.of_finite hpt).trans ?_
+    integrable_integral_pi_count_tilted_det (g := fun a g => Esk g a) (fun a => by fun_prop) Θ
+  -- the sum over the pairs of pairs, each term bounded by Hölder's inequality
   have key := integral_integral_finset_sum_le
     (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     (fun g => Measure.pi fun _ : Option (Option (Fin (n + 2))) => Measure.count.tilted (Esk g))
-    (Finset.univ : Finset (ι × ι')) (fun jj => 2 * β ^ 2 * (cw jj.1 * cw' jj.2)) G X
-    (fun _ _ => Integrable.of_finite) (fun jj => hdet (G jj))
+    (Finset.univ : Finset (ι × ι')) (fun jj => 2 * β ^ 2 * (cw jj.1 * cw' jj.2))
+    (fun jj τ => |f (fun s => τ (κ (some (some s))))| *
+      (dev (τ (κ (pr jj.1).1)) (τ (κ (pr jj.1).2)) * dev (τ (pr' jj.2).1) (τ (pr' jj.2).2))) _
+    (fun _ _ => Integrable.of_finite) (fun _ => hdet _)
     (fun jj _ => mul_nonneg (by positivity) (mul_nonneg (hc _) (hc' _)))
     (fun jj _ => sk_replica_holder_dev_dev N n β h q hρ f hpr
       (fun h => hpairs jj.1 (hκ h)) (hpairs' jj.2))
-  refine key.trans (le_of_eq ?_)
-  have hsum : ∑ jj : ι × ι', 2 * β ^ 2 * (cw jj.1 * cw' jj.2) =
-      2 * β ^ 2 * ((∑ j, cw j) * ∑ j', cw' j') := by
-    rw [Fintype.sum_prod_type, Finset.sum_mul_sum, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => by rw [Finset.mul_sum]
-  rw [hsum, hcw, hcw']
-  push_cast
+  refine ((integral_mono (hdet _) (hdet _) fun g => integral_mono Integrable.of_finite
+    Integrable.of_finite fun τ => ?_).trans key).trans_eq ?_
+  · have hU := (abs_sk_cavity_angle_combination_le N n β q (fun o => τ (κ o))).trans_eq
+      (congrArg _ (hW dev fun o => τ (κ o)))
+    beta_reduce
+    rw [hW' dev τ]
+    refine (mul_le_mul_of_nonneg_right ((abs_mul _ _).trans_le
+      (mul_le_mul_of_nonneg_left hU (abs_nonneg _)))
+      (Finset.sum_nonneg fun j' _ => mul_nonneg (hc' j') (abs_nonneg _))).trans_eq ?_
+    rw [← mul_assoc, mul_assoc _ (∑ j, _), Finset.sum_mul_sum, ← Fintype.sum_prod_type',
+      Finset.mul_sum]
+    exact Finset.sum_congr rfl fun jj _ => by ring
+  · rw [← Finset.mul_sum, Fintype.sum_prod_type' (fun j j' => cw j * cw' j'),
+      ← Finset.sum_mul_sum, hcw, hcw']
+    push_cast
+    ring
+
+/-- **The second derivative of the cavity path** (the second step of the proof of Proposition
+1.8.1). Along the angle `s`, the first-derivative average `G` of an observable `f` of `n` replicas
+has derivative `sin s cos s · D`, and on `[0, π/2]` one has
+`|D| ≤ 16 n² (n+2)² β⁴ exp (4 (n+4)² β²) ν(|f|^p)^{1/p} ν(|R_{1,2} - q|^{2r})^{1/r}`. -/
+theorem exists_hasDerivAt_sk_cavity_angle_deriv_le (N n : ℕ) (β q h : ℝ)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {p r : ℝ}
+    (hpr : p.HolderConjugate r) (s : ℝ) :
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
+    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
+    let U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
+      β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
+        (q - (N + 1 : ℝ)⁻¹ *
+          ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))
+    ∃ D, HasDerivAt (fun s => ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
+        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ, f (fun r => τ (some (some r))) *
+          (2 * (∑ p : Fin n × Fin n with p.1 < p.2,
+              U (τ (some (some p.1))) (τ (some (some p.2)))) -
+            2 * (n : ℝ) * ∑ r : Fin n, U (τ (some (some r))) (τ (some none)) +
+            (n : ℝ) * ((n : ℝ) + 1) * U (τ (some none)) (τ none))
+          ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E s g' ω))
+        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
+        (Real.sin s * Real.cos s * D) s ∧
+      (s ∈ Set.Icc (0 : ℝ) (π / 2) → |D| ≤
+        16 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) *
+          ((∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
+              ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+            ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / p) *
+          (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, |(N + 1 : ℝ)⁻¹ *
+                ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) -
+                q| ^ (2 * r)
+              ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+            ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r))) := by
+  intro B E Esk U
+  let e : Option (Option (Fin n)) ≃ Fin (n + 2) :=
+    (Equiv.optionCongr (finSuccEquiv n).symm).trans (finSuccEquiv (n + 1)).symm
+  -- the first-derivative average is an average over `n + 2` replicas
+  let F₂ : (Fin (n + 2) → Fin (N + 1) → ℤˣ) → ℝ := fun σ => f (fun r => σ (e (some (some r)))) *
+    (2 * (∑ p : Fin n × Fin n with p.1 < p.2,
+        U (σ (e (some (some p.1)))) (σ (e (some (some p.2))))) -
+      2 * (n : ℝ) * ∑ r : Fin n, U (σ (e (some (some r)))) (σ (e (some none))) +
+      (n : ℝ) * ((n : ℝ) + 1) * U (σ (e (some none))) (σ (e none)))
+  refine ⟨_, (hasDerivAt_integral_sk_cavity_path_angle_offDiag N (n + 2) β q h hq F₂ s
+    ).congr_of_eventuallyEq (.of_forall fun s => integral_congr_ae (ae_of_all _ fun g' =>
+      integral_congr_ae (ae_of_all _ fun ω => integral_pi_comp_equiv e _))), fun hs => ?_⟩
+  refine (abs_sk_cavity_angle_derivative_le N (n + 2) β q h hq F₂ hs).trans
+    ((mul_le_mul_of_nonneg_left (integral_abs_lifted_mul_dev_le N n β q h f hpr e)
+      (by positivity)).trans_eq ?_)
+  rw [show ((n + 2 : ℕ) : ℝ) + 2 = (n : ℝ) + 4 by push_cast; ring]
   ring
 
 /-- **Talagrand's Proposition 1.8.1, Eq. (1.216).**  For an observable `f` of `n` replicas and
@@ -199,99 +213,28 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
     β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       (q - (N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))
-  have hUK : ∀ a b, U a b = -K a b := fun a b => by simp only [U, K]; ring
-  let e : Option (Option (Fin n)) ≃ Fin (n + 2) :=
-    (Equiv.optionCongr (finSuccEquiv n).symm).trans (finSuccEquiv (n + 1)).symm
-  let Ucomb : (Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ := fun τ =>
-    2 * (∑ p : Fin n × Fin n with p.1 < p.2, U (τ (some (some p.1))) (τ (some (some p.2)))) -
-      2 * (n : ℝ) * ∑ r : Fin n, U (τ (some (some r))) (τ (some none)) +
-      (n : ℝ) * ((n : ℝ) + 1) * U (τ (some none)) (τ none)
-  let F₂ : (Fin (n + 2) → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-    f (fun r => σ (e (some (some r)))) * Ucomb (fun o => σ (e o))
-  let Ψ : ℝ → ℝ := fun s => ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-    ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E s g' ω)) ∂P ∂P₀
-  let G : ℝ → ℝ := fun s => ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-    ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ, f (fun r => τ (some (some r))) * Ucomb τ
-    ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E s g' ω)) ∂P ∂P₀
-  set X : ℝ := (∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / p) *
-      (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ (2 * r)
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r) with hX
-  set Kb : ℝ := 16 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 *
-    Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) * X with hKb
-  have hΨ : ∀ s, HasDerivAt Ψ (Real.sin s * Real.cos s * G s) s := fun s =>
-    hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f s
-  have hGe : G = fun s => ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin (n + 2) → Fin (N + 1) → ℤˣ,
-      F₂ σ ∂(Measure.pi fun _ : Fin (n + 2) => Measure.count.tilted (E s g' ω)) ∂P ∂P₀ := by
-    funext s
-    refine integral_congr_ae (ae_of_all _ fun g' => ?_)
-    refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    exact integral_pi_comp_equiv (μ := Measure.count.tilted (E s g' ω)) e
-      (fun τ => f (fun r => τ (some (some r))) * Ucomb τ)
-  let Ucomb₂ : (Option (Option (Fin (n + 2))) → Fin (N + 1) → ℤˣ) → ℝ := fun τ =>
-    2 * (∑ p : Fin (n + 2) × Fin (n + 2) with p.1 < p.2,
-        U (τ (some (some p.1))) (τ (some (some p.2)))) -
-      2 * ((n + 2 : ℕ) : ℝ) * ∑ r : Fin (n + 2), U (τ (some (some r))) (τ (some none)) +
-      ((n + 2 : ℕ) : ℝ) * (((n + 2 : ℕ) : ℝ) + 1) * U (τ (some none)) (τ none)
-  let D₂ : ℝ → ℝ := fun s => ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-    ∫ τ : Option (Option (Fin (n + 2))) → Fin (N + 1) → ℤˣ,
-      F₂ (fun r => τ (some (some r))) * Ucomb₂ τ
-    ∂(Measure.pi fun _ : Option (Option (Fin (n + 2))) => Measure.count.tilted (E s g' ω))
-    ∂P ∂P₀
-  have hd₂ : ∀ s, HasDerivAt G (Real.sin s * Real.cos s * D₂ s) s := fun s => by
-    rw [hGe]
-    exact hasDerivAt_integral_sk_cavity_path_angle_offDiag N (n + 2) β q h hq F₂ s
-  have hG : ∀ s, ∃ D, HasDerivAt G (Real.sin s * Real.cos s * D) s ∧
-      (s ∈ Set.Icc (0 : ℝ) (π / 2) → |D| ≤ Kb) := fun s => by
-    refine ⟨D₂ s, hd₂ s, fun hs => ?_⟩
-    · refine (abs_sk_cavity_angle_derivative_le N (n + 2) β q h hq F₂ hs).trans ?_
-      have hT := integral_abs_lifted_mul_dev_le N n β q h f hpr e
-      have hc : ((n + 2 : ℕ) : ℝ) + 2 = (n : ℝ) + 4 := by push_cast; ring
-      rw [hc]
-      calc _ ≤ 2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) *
-            (8 * β ^ 2 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * X) :=
-            mul_le_mul_of_nonneg_left hT (by positivity)
-        _ = Kb := by rw [hKb]; ring
-  have h2 := Real.abs_sub_sub_half_le_of_second_order hΨ hG
-  have h0 : Ψ 0 = ∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-    integral_sk_cavity_path_zero N n β q h f
-  have hder : (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f (fun r => τ (some (some r))) *
-            ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω)) ∂P ∂P₀) = -(G (π / 2) / 2) := by
-    have hpt : ∀ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-        f (fun r => τ (some (some r))) *
-            ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none)) =
-          -(1 / 2) * (f (fun r => τ (some (some r))) * Ucomb τ) := fun τ => by
-      simp only [Ucomb, hUK]
-      simp only [Finset.sum_neg_distrib]
-      ring
-    simp only [hpt, integral_const_mul, G]
+  have hKU (a b : Fin (N + 1) → ℤˣ) : K a b = -U a b := by simp only [U, K]; ring
+  -- in the angle `s`, the first derivative of the cavity path is `sin s cos s · G s`
+  have h2 := Real.abs_sub_sub_half_le_of_second_order
+    (hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f)
+    (exists_hasDerivAt_sk_cavity_angle_deriv_le N n β q h hq f hpr)
+  have hpt (τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) :
+      f (fun r => τ (some (some r))) *
+        ((∑ p : Fin n × Fin n with p.1 < p.2, K (τ (some (some p.1))) (τ (some (some p.2)))) -
+          (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
+          (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none)) =
+      -(1 / 2) * (f (fun r => τ (some (some r))) *
+        (2 * (∑ p : Fin n × Fin n with p.1 < p.2,
+            U (τ (some (some p.1))) (τ (some (some p.2)))) -
+          2 * (n : ℝ) * ∑ r : Fin n, U (τ (some (some r))) (τ (some none)) +
+          (n : ℝ) * ((n : ℝ) + 1) * U (τ (some none)) (τ none))) := by
+    simp only [hKU, Finset.sum_neg_distrib]
     ring
-  rw [hder, ← h0]
-  have h3 : Ψ (π / 2) = ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω)) ∂P ∂P₀ := rfl
-  rw [← h3]
-  have h4 := h2
-  rw [abs_sub_comm] at h4
-  calc _ = |Ψ (π / 2) - Ψ 0 - G (π / 2) / 2| := by
-        rw [← abs_neg]
-        congr 1
-        ring
-    _ ≤ Kb / 4 := h2
-    _ = _ := by rw [hKb]; ring
+  simp only [hpt, integral_const_mul]
+  rw [← integral_sk_cavity_path_zero N n β q h f, ← abs_neg]
+  refine (le_of_eq (congrArg abs ?_)).trans (h2.trans_eq ?_)
+  · ring
+  · ring
 
 /-- **Talagrand's Eq. (1.216) with `τ₁ = τ₂ = 2`.**  For an observable `f` of `n` replicas,
 `|ν(f) - ν₀(f) - ν₀'(f)| ≤ K(n, β) ν(f²)^{1/2} ν((R_{1,2} - q)⁴)^{1/2}`,

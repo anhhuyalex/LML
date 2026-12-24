@@ -21,6 +21,7 @@ Krzakala--Zdeborová, Appendix 1.B: the Landau expansion of the potential
 
 * `Real.abs_binEntropy_half_add_sub_le`: `|binEntropy ((1 + m) / 2) - (log 2 - m² / 2)| ≤ 3 m⁴`.
 * `Real.abs_tanh_sub_self_le`: `|tanh x - x| ≤ |x|³ / 3`.
+* `Real.sq_sub_two_thirds_mul_pow_four_le_tanh_sq`: `x² - 2 x⁴ / 3 ≤ tanh² x`.
 * `Real.iterate_tanh_mul_le_pow_mul`: `t` iterations from `x ≥ 0` reach at most `βᵗ x`.
 * `Real.log_div_div_log_le_of_le_iterate_tanh_mul`: hence reaching a level `δ` needs at least
   `log (δ / x) / log β` iterations, which diverges as `β → 1⁺`.
@@ -88,6 +89,13 @@ theorem abs_tanh_sub_self_le (x : ℝ) : |tanh x - x| ≤ |x| ^ 3 / 3 := by
   simp at h0
   rw [abs_of_nonpos (by linarith), abs_of_nonneg hx]
   linarith
+
+/-- A lower bound of `tanh²` with the correct second-order term. -/
+theorem sq_sub_two_thirds_mul_pow_four_le_tanh_sq (x : ℝ) :
+    x ^ 2 - 2 / 3 * x ^ 4 ≤ tanh x ^ 2 := by
+  have h := mul_le_mul_of_nonneg_left (abs_tanh_sub_self_le x) (abs_nonneg x)
+  rw [← abs_mul, show |x| * (|x| ^ 3 / 3) = (|x| ^ 2) ^ 2 / 3 by ring, sq_abs] at h
+  linear_combination 2 * neg_le_of_abs_le h + sq_nonneg (tanh x - x)
 
 /-- Iterating `x ↦ tanh (β x)` from `x ≥ 0` grows at most geometrically with ratio `β`. -/
 theorem iterate_tanh_mul_le_pow_mul {β x : ℝ} (hβ : 0 ≤ β) (hx : 0 ≤ x) (t : ℕ) :

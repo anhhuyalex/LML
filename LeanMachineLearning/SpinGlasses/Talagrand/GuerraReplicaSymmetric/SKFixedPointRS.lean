@@ -26,8 +26,9 @@ integration by parts formula (1.75).  This file formalizes that explanation:
 * `SpinGlasses.fixedPoint_of_isMinOn_rsFunctional`: for `β ≠ 0` a minimizer of `RS` on `[0, ∞)`
   is a fixed point (a minimizer at `0` forces `h = 0`);
 * `SpinGlasses.exists_fixedPoint_isMinOn_rsFunctional`: a minimizing fixed point exists;
-* `SpinGlasses.fixedPoint_unique_of_abs_lt_one`: for `|β| < 1` the fixed point is unique for every
-  `h`, including `h = 0` (the short argument of the book, `Φ' ≤ β²`).
+* `SpinGlasses.deriv_fixedPointMap_sqrt_le`: `Φ' ≤ β²`, the short argument of the book for the
+  uniqueness of the fixed point if `β < 1` (see `SpinGlasses.existsUnique_fixedPoint` for the full
+  statement).
 
 ## References
 
@@ -262,31 +263,5 @@ theorem deriv_fixedPointMap_sqrt_le (β h x : ℝ) :
       abs_le] at hb
     linarith [hb.2]
   nlinarith [sq_nonneg β]
-
-/-- **Uniqueness of the fixed point for `|β| < 1`, every `h`** (Talagrand, Proposition 1.3.8, the
-short argument): since `Φ' ≤ β² < 1`, `Φ(x) - x` is strictly decreasing on `[0, ∞)`, so (1.74) has
-at most one solution `q ≥ 0`; this includes `h = 0`, where the solution is `0`. -/
-theorem fixedPoint_unique_of_abs_lt_one {β h q r : ℝ} (hβ : |β| < 1) (hq : 0 ≤ q) (hr : 0 ≤ r)
-    (hqe : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (hre : ∫ z : ℝ, Real.tanh (β * Real.sqrt r * z + h) ^ 2 ∂(gaussianReal 0 1) = r) :
-    q = r := by
-  have hβ2 : β ^ 2 < 1 := by
-    have := sq_abs β
-    nlinarith [abs_nonneg β]
-  set g : ℝ → ℝ := fun y =>
-    (∫ z : ℝ, Real.tanh (β * Real.sqrt y * z + h) ^ 2 ∂(gaussianReal 0 1)) - y with hg
-  have hanti : StrictAntiOn g (Ici 0) := by
-    refine strictAntiOn_of_deriv_neg (convex_Ici 0)
-      (((continuous_fixedPointMap β h).sub continuous_id).continuousOn) ?_
-    intro x hx
-    rw [interior_Ici] at hx
-    have hx0 : 0 < x := hx
-    have hd := (hasDerivAt_fixedPointMap_sqrt β h hx0).sub (hasDerivAt_id x)
-    have e : deriv g x = β ^ 2 * ∫ z : ℝ, (1 - Real.tanh (β * Real.sqrt x * z + h) ^ 2) *
-        (1 - 3 * Real.tanh (β * Real.sqrt x * z + h) ^ 2) ∂(gaussianReal 0 1) - 1 := hd.deriv
-    rw [e]
-    linarith [deriv_fixedPointMap_sqrt_le β h x]
-  refine hanti.injOn hq hr ?_
-  simp only [hg, hqe, hre, sub_self]
 
 end SpinGlasses

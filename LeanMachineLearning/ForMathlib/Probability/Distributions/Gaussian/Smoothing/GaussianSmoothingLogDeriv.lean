@@ -109,12 +109,13 @@ theorem hasDerivAt_log_integral_gaussianReal (hv : v ≠ 0) (hψm : Measurable �
 /-- **The second derivative of the log-smoothing** (equation (D.15) of the Loureiro notes). -/
 theorem hasDerivAt_posteriorMean_sub_div (hψm : Measurable ψ) (hψ0 : ∀ z, 0 ≤ ψ z)
     (hψC : ∀ z, ψ z ≤ C) (ω : ℝ) :
-    let μ := (gaussianReal 0 v).withDensity fun z => ENNReal.ofReal (ψ z)
-    HasDerivAt (fun w => ((∫ z, z ∂μ.tilted fun z => w / v * z) - w) / v)
-      (Var[id; μ.tilted fun z => ω / v * z] / v ^ 2 - 1 / v) ω := by
-  intro μ
+    HasDerivAt (fun w => ((∫ z, z ∂(((gaussianReal 0 v).withDensity fun z =>
+        ENNReal.ofReal (ψ z)).tilted fun z => w / v * z)) - w) / v)
+      (Var[id; ((gaussianReal 0 v).withDensity fun z => ENNReal.ofReal (ψ z)).tilted
+        fun z => ω / v * z] / v ^ 2 - 1 / v) ω := by
+  set μ := (gaussianReal 0 v).withDensity fun z => ENNReal.ofReal (ψ z) with hμ
   have hint (t : ℝ) : t ∈ interior (integrableExpSet id μ) := by
-    rw [integrableExpSet_withDensity_gaussianReal hψm hψ0 hψC, interior_univ]
+    rw [hμ, integrableExpSet_withDensity_gaussianReal hψm hψ0 hψC, interior_univ]
     exact mem_univ t
   have hmean : (fun w => ((∫ z, z ∂μ.tilted fun z => w / v * z) - w) / v) =
       fun w : ℝ => (deriv (cgf id μ) (w / v) - w) / v := by

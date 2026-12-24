@@ -54,12 +54,9 @@ comparison with the sphere.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Real RealInnerProductSpace
+open scoped Real RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- The law of the configuration with confinement `κ`. -/
 local notation "confined[" κ ", " N "]" =>

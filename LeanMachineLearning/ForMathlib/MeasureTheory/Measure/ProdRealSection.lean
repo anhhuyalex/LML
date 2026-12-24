@@ -13,8 +13,8 @@ import Mathlib.MeasureTheory.Integral.Prod
 
 Let `S` be an event of a product of two probability spaces. If all sections of `S`, except those
 over a set `E`, have probability at most `c`, then `S` has probability at most `μ E + c`. The bounds
-are for real-valued measures. The bound without `E` for measures in `ℝ≥0∞` is
-`MeasureTheory.measure_prod_le_of_ae_section_le`.
+are for real-valued measures. The bounds for measures in `ℝ≥0∞` are
+`MeasureTheory.measure_prod_le_add` and `MeasureTheory.measure_prod_le_of_ae_section_le`.
 
 For the preimage of a set of one factor all sections are equal or empty and full, and the measure of
 the preimage is the measure of the set. This holds for sets that are not measurable.
@@ -61,31 +61,20 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X}
 /-- **An event of a product space, off a small event of the first factor.** If the section of `S`
 at `x` has measure at most `c` for all `x ∉ E`, then `S` has measure at most `μ E + c`. The set `E`
 need not be measurable. -/
-theorem measureReal_prod_le_add (hS : MeasurableSet S) (E : Set X) (hc : 0 ≤ c)
+theorem measureReal_prod_le_add (hS : NullMeasurableSet S (μ.prod ν)) (E : Set X) (hc : 0 ≤ c)
     (h : ∀ x ∉ E, ν.real (Prod.mk x ⁻¹' S) ≤ c) : (μ.prod ν).real S ≤ μ.real E + c := by
-  set E' := toMeasurable μ E with hE'
-  have hE'm : MeasurableSet E' := measurableSet_toMeasurable _ _
-  have h1 : (μ.prod ν) (S \ E' ×ˢ univ) ≤ ENNReal.ofReal c := by
-    refine measure_prod_le_of_ae_section_le μ ν (hS.diff (hE'm.prod .univ)) (.of_forall fun x => ?_)
-    by_cases hx : x ∈ E'
-    · have e : Prod.mk x ⁻¹' (S \ E' ×ˢ univ) = ∅ := by ext y; simp [hx]
-      rw [e, measure_empty]
-      exact zero_le
-    · refine (measure_mono (preimage_mono sdiff_subset)).trans ?_
-      rw [← ofReal_measureReal]
-      exact ENNReal.ofReal_le_ofReal (h x fun hxE => hx (subset_toMeasurable μ E hxE))
-  have h2 : (μ.prod ν).real (S \ E' ×ˢ univ) ≤ c := ENNReal.toReal_le_of_le_ofReal hc h1
-  calc _ ≤ (μ.prod ν).real (E' ×ˢ univ ∪ S \ E' ×ˢ univ) :=
-        measureReal_mono (by rw [union_sdiff_self]; exact subset_union_right)
-    _ ≤ _ := (measureReal_union_le _ _).trans (add_le_add_left (le_of_eq (by
-        rw [measureReal_prod_prod, probReal_univ, mul_one, measureReal_def, measureReal_def,
-          measure_toMeasurable])) _ |>.trans (add_le_add_right h2 _))
+  refine (ENNReal.toReal_mono (by finiteness) (measure_prod_le_add hS (E := E)
+    (c := ENNReal.ofReal c) fun x hx => ?_)).trans_eq ?_
+  · exact (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) hc).2 (h x hx)
+  · rw [ENNReal.toReal_add (measure_ne_top _ _) ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hc,
+      measureReal_def]
 
 /-- If all sections of a set of pairs have a probability of at most `c`, then so does the set. -/
 theorem measureReal_prod_le_of_forall_measureReal_le (hS : MeasurableSet S)
     (h : ∀ x, ν.real (Prod.mk x ⁻¹' S) ≤ c) : (μ.prod ν).real S ≤ c := by
   obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ
-  simpa using measureReal_prod_le_add hS ∅ (measureReal_nonneg.trans (h x)) fun x _ => h x
+  simpa using measureReal_prod_le_add hS.nullMeasurableSet ∅ (measureReal_nonneg.trans (h x))
+    fun x _ => h x
 
 /-- **From the sections in one direction to the sections in the other direction.** If the event
 `{x | (x, y) ∈ S}` has probability at most `q` for all `y`, then the probability of the points `x`

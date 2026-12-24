@@ -97,6 +97,15 @@ theorem abs_log_sum_exp_le_of_forall (u : α → ℝ) {M : ℝ} (hM : ∀ a, |u 
   · linarith [h_tri.1, hlog_nonneg]
   · linarith [h_tri.2]
 
+/-- `abs_log_sum_exp_le_of_forall` with positive weights `pₐ`: if `|uₐ| ≤ M` and `|log pₐ| ≤ b` for
+all `a`, then `|log ∑ₐ exp (uₐ) pₐ| ≤ log (card α) + M + b`. -/
+theorem abs_log_sum_exp_mul_le_of_forall {u p : α → ℝ} {M b : ℝ} (hM : ∀ a, |u a| ≤ M)
+    (hp : ∀ a, 0 < p a) (hb : ∀ a, |Real.log (p a)| ≤ b) :
+    |Real.log (∑ a, Real.exp (u a) * p a)| ≤ Real.log (Fintype.card α) + M + b := by
+  have h := abs_log_sum_exp_le_of_forall (fun a => u a + Real.log (p a)) (M := M + b) fun a =>
+    (abs_add_le _ _).trans (add_le_add (hM a) (hb a))
+  simpa only [Real.exp_add, Real.exp_log (hp _), add_assoc] using h
+
 /-- **Finite-cover bound.** If every configuration `a` has an index `j` with `E a ≤ ε + T j a`,
 then `log ∑ₐ exp (E a) ≤ ε + log ∑ⱼ ∑ₐ exp (T j a)`. -/
 theorem log_sum_exp_le_add_log_sum_sum_exp {ι : Type*} [Fintype ι] [Nonempty ι]
@@ -131,6 +140,18 @@ theorem log_sum_mem_Icc_sup'_log {ι : Type*} {s : Finset ι} (hs : s.Nonempty) 
     rw [← exp_log (hy i hi), exp_le_exp]
     exact le_sup' (fun i => log (y i)) hi
 
+/-- **The logarithm of a partition function is the largest one over the fibres of a map** `H`, up to
+the logarithm of the number of values of `H`. -/
+theorem log_sum_exp_mem_Icc_sup'_fiber {κ : Type*} [DecidableEq κ] (H : α → κ) (E : α → ℝ) :
+    log (∑ a, exp (E a)) ∈ Set.Icc
+      ((univ.image H).sup' (univ_nonempty.image H) fun e => log (∑ a with H a = e, exp (E a)))
+      ((univ.image H).sup' (univ_nonempty.image H) (fun e => log (∑ a with H a = e, exp (E a))) +
+        log #(univ.image H)) := by
+  rw [← sum_fiberwise_of_maps_to (g := H) (t := univ.image H) (by simp)]
+  refine log_sum_mem_Icc_sup'_log _ fun e he => sum_pos (fun _ _ => exp_pos _) ?_
+  obtain ⟨a, -, ha⟩ := mem_image.1 he
+  exact ⟨a, by simpa using ha⟩
+
 /-- **The logarithm of a partition function is the largest term of its sum over energy levels**, up
 to the logarithm of the number of levels: if `N e` configurations have the energy level `e`,
 `log ∑ₐ exp (f (H a))` lies in `[M, M + log #levels]` for `M = max_e (log N e + f e)`. -/
@@ -139,20 +160,16 @@ theorem log_sum_exp_comp_mem_Icc {κ : Type*} [DecidableEq κ] (H : α → κ) (
       ((univ.image H).sup' (univ_nonempty.image H) fun e => log #{a | H a = e} + f e)
       ((univ.image H).sup' (univ_nonempty.image H) (fun e => log #{a | H a = e} + f e) +
         log #(univ.image H)) := by
-  have hcard {e : κ} (he : e ∈ univ.image H) : (0 : ℝ) < #{a | H a = e} := by
-    obtain ⟨a, -, ha⟩ := mem_image.1 he
-    exact_mod_cast card_pos.2 ⟨a, by simpa using ha⟩
-  have hsum : ∑ a, exp (f (H a)) = ∑ e ∈ univ.image H, #{a | H a = e} * exp (f e) := by
-    rw [← sum_fiberwise_of_maps_to (g := H) (t := univ.image H) (by simp)]
-    refine sum_congr rfl fun e _ => ?_
-    rw [sum_congr rfl fun a ha => by rw [(mem_filter.1 ha).2], sum_const, nsmul_eq_mul]
-  have := log_sum_mem_Icc_sup'_log (univ_nonempty.image H)
-    (y := fun e => #{a | H a = e} * exp (f e)) fun e he => mul_pos (hcard he) (exp_pos _)
   have hsup : (univ.image H).sup' (univ_nonempty.image H)
-        (fun e => log (#{a | H a = e} * exp (f e))) =
-      (univ.image H).sup' (univ_nonempty.image H) fun e => log #{a | H a = e} + f e :=
-    sup'_congr _ rfl fun e he => by rw [log_mul (hcard he).ne' (exp_pos _).ne', log_exp]
-  rwa [hsup, ← hsum] at this
+        (fun e => log (∑ a with H a = e, exp (f (H a)))) =
+      (univ.image H).sup' (univ_nonempty.image H) fun e => log #{a | H a = e} + f e := by
+    refine sup'_congr _ rfl fun e he => ?_
+    obtain ⟨a, -, ha⟩ := mem_image.1 he
+    have hcard : (0 : ℝ) < #{a | H a = e} := by
+      exact_mod_cast card_pos.2 ⟨a, by simpa using ha⟩
+    rw [sum_congr rfl fun a ha => by rw [(mem_filter.1 ha).2], sum_const, nsmul_eq_mul,
+      log_mul hcard.ne' (exp_pos _).ne', log_exp]
+  exact hsup ▸ log_sum_exp_mem_Icc_sup'_fiber H fun a => f (H a)
 
 namespace MeasureTheory
 

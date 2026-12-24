@@ -116,39 +116,40 @@ the same leading term as an exact reference recurrence, with error `K / ν ^ ((c
 The moments take values in any real normed space. The reference agrees on the unselected base
 family. All constants precede the parameter and system size; the coefficient may vary with the
 parameter but is bounded. A zero recurrence weight needs no lower-degree hypothesis, covering odd
-singleton classes. -/
+singleton classes. The hypotheses are only needed on a class `V` of families that is stable under
+the recurrence, for instance the subsets of a given set. -/
 theorem exists_finset_moment_error_of_two_factor_recurrence_normalized_smul
     {J Θ E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (P : J → Prop)
     (valid : Θ → Prop) (F G : Θ → ℕ → Finset J → E)
     (c : Θ → ℝ) (B : ℝ) (hc : ∀ θ, valid θ → |c θ| ≤ B)
     (D : Finset J → J → Finset J) (w : Finset J → J → ℝ)
-    (ν : Θ → ℕ → ℝ) (hν : ∀ θ, valid θ → ∀ N, 0 < ν θ N)
-    (hD : ∀ s p, p ∈ s → P p → w s p = 0 ∨ (D s p).card + 2 = s.card)
-    (hbase : ∀ s, (∀ p ∈ s, ¬P p) → ∀ θ, valid θ → ∀ N, F θ N s = G θ N s)
-    (hG : ∀ s p, p ∈ s → P p → ∀ θ, valid θ → ∀ N,
+    (ν : Θ → ℕ → ℝ) (hν : ∀ θ, valid θ → ∀ N, 0 < ν θ N) (V : Finset J → Prop)
+    (hD : ∀ s p, V s → p ∈ s → P p → w s p = 0 ∨ V (D s p) ∧ (D s p).card + 2 = s.card)
+    (hbase : ∀ s, V s → (∀ p ∈ s, ¬P p) → ∀ θ, valid θ → ∀ N, F θ N s = G θ N s)
+    (hG : ∀ s p, V s → p ∈ s → P p → ∀ θ, valid θ → ∀ N,
       G θ N s = (w s p * c θ / ν θ N) • G θ N (D s p))
-    (hF : ∀ s p, p ∈ s → P p → ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N,
+    (hF : ∀ s p, V s → p ∈ s → P p → ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N,
       ‖F θ N s - (w s p * c θ / ν θ N) • F θ N (D s p)‖ ≤
         K / ν θ N ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
-    ∀ s, ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N,
+    ∀ s, V s → ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N,
       ‖F θ N s - G θ N s‖ ≤ K / ν θ N ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
   classical
-  intro s
+  intro s hs
   induction hn : s.card using Nat.strong_induction_on generalizing s with
   | ind n ih =>
     rw [← hn]
     by_cases hp : (s.filter P).Nonempty
     · obtain ⟨p, hp⟩ := hp
       obtain ⟨hps, hP⟩ := Finset.mem_filter.mp hp
-      obtain ⟨K₀, hK₀, hrem⟩ := hF s p hps hP
-      rcases hD s p hps hP with hw | hcard
+      obtain ⟨K₀, hK₀, hrem⟩ := hF s p hs hps hP
+      rcases hD s p hs hps hP with hw | ⟨hsD, hcard⟩
       · refine ⟨K₀ + 1, by positivity, fun θ hθ N => ?_⟩
-        rw [hG s p hps hP θ hθ N, hw, zero_mul, zero_div, zero_smul]
+        rw [hG s p hs hps hP θ hθ N, hw, zero_mul, zero_div, zero_smul]
         have h := hrem θ hθ N
         rw [hw, zero_mul, zero_div, zero_smul] at h
         exact h.trans (div_le_div_of_nonneg_right
           (le_add_of_nonneg_right zero_le_one) (Real.rpow_nonneg (hν θ hθ N).le _))
-      · obtain ⟨K₁, hK₁, hprev⟩ := ih (D s p).card (by omega) (D s p) rfl
+      · obtain ⟨K₁, hK₁, hprev⟩ := ih (D s p).card (by omega) (D s p) hsD rfl
         refine ⟨K₀ + |w s p| * |B| * K₁ + 1, by positivity, fun θ hθ N => ?_⟩
         have hm : (0 : ℝ) < ν θ N := hν θ hθ N
         have hpow : ∀ x : ℝ, 0 < ν θ N ^ x := Real.rpow_pos_of_pos hm
@@ -165,7 +166,7 @@ theorem exists_finset_moment_error_of_two_factor_recurrence_normalized_smul
             push_cast
             ring
           rw [hexp, Real.rpow_add hm, Real.rpow_one]
-        rw [hG s p hps hP θ hθ N]
+        rw [hG s p hs hps hP θ hθ N]
         calc
           _ ≤ ‖F θ N s - (w s p * c θ / ν θ N) • F θ N (D s p)‖ +
               ‖(w s p * c θ / ν θ N) • F θ N (D s p) -
@@ -188,48 +189,7 @@ theorem exists_finset_moment_error_of_two_factor_recurrence_normalized_smul
       have hnone : ∀ p ∈ s, ¬P p := by
         intro p hps hP
         exact hp ⟨p, Finset.mem_filter.mpr ⟨hps, hP⟩⟩
-      rw [hbase s hnone θ hθ N, sub_self, norm_zero]
+      rw [hbase s hs hnone θ hθ N, sub_self, norm_zero]
       exact div_nonneg zero_le_one (Real.rpow_nonneg (hν θ hθ N).le _)
-
-/-- An approximate two-factor recurrence, for moments valued in any real normed space, has the
-same leading term as an exact reference recurrence, with normalization `N + 1`
-(`exists_finset_moment_error_of_two_factor_recurrence_normalized_smul`). -/
-theorem exists_finset_moment_error_of_two_factor_recurrence_smul
-    {J Θ E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (P : J → Prop)
-    (valid : Θ → Prop) (F G : Θ → ℕ → Finset J → E)
-    (c : Θ → ℝ) (B : ℝ) (hc : ∀ θ, valid θ → |c θ| ≤ B)
-    (D : Finset J → J → Finset J) (w : Finset J → J → ℝ)
-    (hD : ∀ s p, p ∈ s → P p → w s p = 0 ∨ (D s p).card + 2 = s.card)
-    (hbase : ∀ s, (∀ p ∈ s, ¬P p) → ∀ θ, valid θ → ∀ N, F θ N s = G θ N s)
-    (hG : ∀ s p, p ∈ s → P p → ∀ θ, valid θ → ∀ N,
-      G θ N s = (w s p * c θ / (N + 1 : ℝ)) • G θ N (D s p))
-    (hF : ∀ s p, p ∈ s → P p → ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N,
-      ‖F θ N s - (w s p * c θ / (N + 1 : ℝ)) • F θ N (D s p)‖ ≤
-        K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
-    ∀ s, ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N,
-      ‖F θ N s - G θ N s‖ ≤ K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2) :=
-  exists_finset_moment_error_of_two_factor_recurrence_normalized_smul P valid F G c B hc D w
-    (fun _ N => N + 1) (fun _ _ N => by positivity) hD hbase hG hF
-
-/-- An approximate two-factor recurrence has the same leading term as an exact reference
-recurrence. The reference agrees on the unselected base family. All constants precede the
-parameter and system size; the coefficient may vary with the parameter but is bounded.
-A zero recurrence weight needs no lower-degree hypothesis, covering odd singleton classes. -/
-theorem exists_finset_moment_error_of_two_factor_recurrence
-    {J Θ : Type*} (P : J → Prop)
-    (valid : Θ → Prop) (F G : Θ → ℕ → Finset J → ℝ)
-    (c : Θ → ℝ) (B : ℝ) (hc : ∀ θ, valid θ → |c θ| ≤ B)
-    (D : Finset J → J → Finset J) (w : Finset J → J → ℝ)
-    (hD : ∀ s p, p ∈ s → P p → w s p = 0 ∨ (D s p).card + 2 = s.card)
-    (hbase : ∀ s, (∀ p ∈ s, ¬P p) → ∀ θ, valid θ → ∀ N, F θ N s = G θ N s)
-    (hG : ∀ s p, p ∈ s → P p → ∀ θ, valid θ → ∀ N,
-      G θ N s = (w s p * c θ / (N + 1 : ℝ)) * G θ N (D s p))
-    (hF : ∀ s p, p ∈ s → P p → ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N,
-      |F θ N s - (w s p * c θ / (N + 1 : ℝ)) * F θ N (D s p)| ≤
-        K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
-    ∀ s, ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N,
-      |F θ N s - G θ N s| ≤ K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2) :=
-  exists_finset_moment_error_of_two_factor_recurrence_normalized_smul P valid F G c B hc D w
-    (fun _ N => N + 1) (fun _ _ N => by positivity) hD hbase hG hF
 
 end ProbabilityTheory

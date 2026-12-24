@@ -28,11 +28,9 @@ observables `f B_v` of Lemma 3.2.8 and of the second order estimate in Theorem 3
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Matrix NNReal
+open scoped Matrix NNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 universe u
 

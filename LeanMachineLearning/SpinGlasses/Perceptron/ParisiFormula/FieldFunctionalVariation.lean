@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 
@@ -32,32 +33,20 @@ namespace SpinGlasses
 
 variable {T : ℝ} {k k' : ℕ} {ζ ζ' h h' : ℕ → ℝ}
 
-/-- **The functions `x ↦ log cosh (x + h) + c` have bounded derivatives:** the first derivative is
-`tanh (x + h)`, and the second one is `1 - tanh² (x + h)`. -/
-theorem log_cosh_add_add_const_derivative_bounds (h c : ℝ) :
-    Differentiable ℝ (fun x => Real.log (Real.cosh (x + h)) + c) ∧
-      (∀ x, |deriv (fun x => Real.log (Real.cosh (x + h)) + c) x| ≤ 1) ∧
-      Differentiable ℝ (deriv fun x => Real.log (Real.cosh (x + h)) + c) ∧
-      ∀ x, |deriv (deriv fun x => Real.log (Real.cosh (x + h)) + c) x| ≤ 1 := by
-  have h1 (x : ℝ) : HasDerivAt (fun x => Real.log (Real.cosh (x + h)) + c) (Real.tanh (x + h)) x :=
-    ((Real.hasDerivAt_log_cosh _).comp_add_const x h).add_const c
-  have e : (deriv fun x => Real.log (Real.cosh (x + h)) + c) = fun x => Real.tanh (x + h) :=
-    funext fun x => (h1 x).deriv
-  have h2 (x : ℝ) : HasDerivAt (fun x => Real.tanh (x + h)) (1 - Real.tanh (x + h) ^ 2) x :=
-    (Real.hasDerivAt_tanh_one_sub_sq _).comp_add_const x h
-  have ht (x : ℝ) : |Real.tanh x| ≤ 1 := (Real.abs_tanh_lt_one x).le
-  refine ⟨fun x => (h1 x).differentiableAt, fun x => by rw [e]; exact ht _, ?_, fun x => ?_⟩
-  · rw [e]; exact fun x => (h2 x).differentiableAt
-  · rw [e, (h2 x).deriv, abs_of_nonneg (sub_nonneg.2 ((sq_le_one_iff_abs_le_one _).2 (ht _)))]
-    exact sub_le_self _ (sq_nonneg _)
-
 /-- **The terminal functions of the field functional have bounded derivatives.** -/
 theorem log_cosh_sub_const_derivative_bounds (c : ℝ) :
     Differentiable ℝ (fun x => Real.log (Real.cosh x) - c) ∧
       (∀ x, |deriv (fun x => Real.log (Real.cosh x) - c) x| ≤ 1) ∧
       Differentiable ℝ (deriv fun x => Real.log (Real.cosh x) - c) ∧
       ∀ x, |deriv (deriv fun x => Real.log (Real.cosh x) - c) x| ≤ 1 := by
-  simpa only [add_zero, sub_eq_add_neg] using log_cosh_add_add_const_derivative_bounds 0 (-c)
+  have e : (fun x => Real.log (Real.cosh x) - c) =
+      fun x => Real.log (2 * Real.cosh (x + 0)) - (Real.log 2 + c) := by
+    funext x
+    rw [Real.log_mul two_ne_zero (Real.cosh_pos _).ne', add_zero]
+    ring
+  obtain ⟨h1, h2, h3, h4, -⟩ := Real.log_two_mul_cosh_add_derivative_bounds 0
+  rw [e, deriv_sub_const_fun]
+  exact ⟨h1.sub_const _, h2, h3, h4⟩
 
 /-- **The second moments `ρ i = 𝔼 (U i' (Z i)) ^ 2` of a field path** (Eq. (3.6)), where `U i` is
 the function at level `i` of the recursion of `log cosh` and `Z i` is the chain that starts at `0`.

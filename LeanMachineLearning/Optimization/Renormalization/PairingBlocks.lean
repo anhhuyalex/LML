@@ -24,6 +24,40 @@ namespace Finpartition
 
 variable {α ι : Type*} [DecidableEq α] [Fintype ι]
 
+/-- The parts of a partition, listed by a bijection with an index type. -/
+theorem image_equiv_parts {s : Finset α} (P : Finpartition s) (e : ι ≃ P.parts) :
+    univ.image (fun i => (e i).val) = P.parts := by
+  ext B
+  simp only [mem_image, mem_univ, true_and]
+  exact ⟨by rintro ⟨i, rfl⟩; exact (e i).property, fun hB => ⟨e.symm ⟨B, hB⟩, by simp⟩⟩
+
+/-- An indexed family of disjoint nonempty sets lists the parts of a partition of its union.
+For partitions of a whole finite type, Tau Ceti describes the same labelled partitions by
+surjections in `Finpartition.labelledEquivSurjective`. -/
+theorem exists_equiv_parts_of_pairwise_disjoint {s : Finset α} (b : ι → Finset α)
+    (hne : ∀ i, (b i).Nonempty) (hd : Pairwise fun i j => Disjoint (b i) (b j))
+    (hcover : univ.biUnion b = s) :
+    ∃ (P : Finpartition s) (e : ι ≃ P.parts), ∀ i, (e i).val = b i := by
+  have hinj : Function.Injective b := fun i j h => by
+    by_contra hij
+    have hij := hd hij
+    simp only [h, disjoint_self_iff_empty] at hij
+    exact (hne j).ne_empty hij
+  let P : Finpartition s :=
+    { parts := univ.image b
+      supIndep := by
+        rw [supIndep_iff_pairwiseDisjoint, coe_image, coe_univ, Set.image_univ]
+        rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ h
+        exact hd fun hij => h (congrArg b hij)
+      sup_parts := by rw [sup_image, Function.id_comp, sup_eq_biUnion, hcover]
+      bot_notMem := by
+        simp only [bot_eq_empty, mem_image, mem_univ, true_and, not_exists]
+        exact fun i => (hne i).ne_empty }
+  exact ⟨P, Equiv.ofBijective (fun i => ⟨b i, mem_image_of_mem b (mem_univ i)⟩)
+    ⟨fun _ _ h => hinj (congrArg Subtype.val h), fun ⟨B, hB⟩ => by
+      obtain ⟨i, -, rfl⟩ := mem_image.1 hB
+      exact ⟨i, rfl⟩⟩, fun _ => rfl⟩
+
 /-- A pairing with an indexed ordering of its parts is exactly an indexed family of
 disjoint two-element blocks covering the set. No linear order on the ambient set is needed.
 The equivalence retains the block ordering needed to reindex finite sums; it reuses the
@@ -32,88 +66,24 @@ noncomputable def Pairing.equivOrderedBlocks (s : Finset α) :
     (Σ P : Pairing s, ι ≃ P.val.parts) ≃
       {b : ι → Finset α // (∀ i, (b i).card = 2) ∧
         (Pairwise fun i j => Disjoint (b i) (b j)) ∧ univ.biUnion b = s} := by
-  let f : (Σ P : Pairing s, ι ≃ P.val.parts) →
-      {b : ι → Finset α // (∀ i, (b i).card = 2) ∧
-        (Pairwise fun i j => Disjoint (b i) (b j)) ∧ univ.biUnion b = s} := fun Pe =>
-    ⟨fun i => (Pe.2 i).val, (fun i => Pe.1.property _ (Pe.2 i).property),
-      (by
-        intro i j hij
-        apply Pe.1.val.disjoint (Pe.2 i).property (Pe.2 j).property
-        intro he
-        exact hij (Pe.2.injective (Subtype.ext he))), (by
-        calc
-          _ = Pe.1.val.parts.biUnion id := by
-            ext x
-            simp only [mem_biUnion, mem_univ, true_and, id_eq]
-            constructor
-            · rintro ⟨i, hi⟩
-              exact ⟨_, (Pe.2 i).property, hi⟩
-            · rintro ⟨B, hB, hx⟩
-              exact ⟨Pe.2.symm ⟨B, hB⟩, by simpa using hx⟩
-          _ = s := Pe.1.val.biUnion_parts)⟩
-  apply Equiv.ofBijective f
-  constructor
+  refine Equiv.ofBijective (fun Pe => ⟨fun i => (Pe.2 i).val,
+    fun i => Pe.1.property _ (Pe.2 i).property,
+    fun i j hij => Pe.1.val.disjoint (Pe.2 i).property (Pe.2 j).property
+      fun h => hij (Pe.2.injective (Subtype.ext h)), ?_⟩) ⟨?_, ?_⟩
+  · refine Eq.trans ?_ Pe.1.val.biUnion_parts
+    simp only [← Pe.1.val.image_equiv_parts Pe.2, image_biUnion, id]
   · rintro ⟨P, e⟩ ⟨Q, d⟩ h
-    have hb : ∀ i, (e i).val = (d i).val := fun i => congrFun (congrArg Subtype.val h) i
-    have hP : P = Q := by
-      apply Subtype.ext
-      apply Finpartition.ext
-      ext B
-      constructor
-      · intro hB
-        have he := hb (e.symm ⟨B, hB⟩)
-        rw [e.apply_symm_apply] at he
-        simpa only [← he] using (d (e.symm ⟨B, hB⟩)).property
-      · intro hB
-        have he := hb (d.symm ⟨B, hB⟩)
-        rw [d.apply_symm_apply] at he
-        simpa only [he] using (e (d.symm ⟨B, hB⟩)).property
-    subst Q
-    have he : e = d := by
-      apply Equiv.ext
-      intro i
-      exact Subtype.ext (hb i)
-    subst d
+    have hb (i : ι) : (e i).val = (d i).val := congrFun (congrArg Subtype.val h) i
+    obtain rfl : P = Q := Subtype.ext <| Finpartition.ext <| by
+      rw [← P.val.image_equiv_parts e, ← Q.val.image_equiv_parts d]
+      simp only [hb]
+    obtain rfl : e = d := Equiv.ext fun i => Subtype.ext (hb i)
     rfl
   · rintro ⟨b, hc, hd, hcover⟩
-    have hne (i) : (b i).Nonempty := card_pos.mp (by rw [hc]; decide)
-    let P0 : Finpartition s :=
-      ofExistsUnique (univ.image b)
-        (by
-          rintro B hB x hx
-          obtain ⟨i, _, rfl⟩ := mem_image.mp hB
-          rw [← hcover]
-          exact mem_biUnion.mpr ⟨i, mem_univ _, hx⟩)
-        (by
-          intro x hx
-          rw [← hcover] at hx
-          obtain ⟨i, _, hi⟩ := mem_biUnion.mp hx
-          refine ⟨b i, ⟨mem_image.mpr ⟨i, mem_univ _, rfl⟩, hi⟩, ?_⟩
-          rintro B ⟨hB, hxB⟩
-          obtain ⟨j, _, rfl⟩ := mem_image.mp hB
-          have hji : j = i := by
-            by_contra hji
-            exact disjoint_left.mp (hd hji) hxB hi
-          exact congrArg b hji)
-        (by
-          intro h
-          obtain ⟨i, _, hi⟩ := mem_image.mp h
-          exact (hne i).ne_empty hi)
-    let P : Pairing s := ⟨P0, by
-      intro B hB
-      obtain ⟨i, _, rfl⟩ := mem_image.mp hB
-      exact hc i⟩
-    let e : ι ≃ P.val.parts := Equiv.ofBijective
-      (fun i => ⟨b i, mem_image.mpr ⟨i, mem_univ _, rfl⟩⟩) ⟨by
-        intro i j hij
-        by_contra hneij
-        have he : b i = b j := congrArg Subtype.val hij
-        obtain ⟨x, hx⟩ := hne i
-        exact disjoint_left.mp (hd hneij) hx (he ▸ hx), by
-        rintro ⟨B, hB⟩
-        obtain ⟨i, _, rfl⟩ := mem_image.mp hB
-        exact ⟨i, rfl⟩⟩
-    exact ⟨⟨P, e⟩, rfl⟩
+    obtain ⟨P, e, he⟩ := exists_equiv_parts_of_pairwise_disjoint b
+      (fun i => card_pos.1 (by rw [hc]; decide)) hd hcover
+    refine ⟨⟨⟨P, fun B hB => ?_⟩, e⟩, Subtype.ext (funext he)⟩
+    rw [← hc (e.symm ⟨B, hB⟩), ← he, e.apply_symm_apply]
 
 /-- The equivalence retains the specified block at each index. -/
 @[simp] theorem Pairing.equivOrderedBlocks_apply (s : Finset α)
@@ -217,68 +187,41 @@ theorem exists_endpoint_choices_of_pairing_fiber {κ γ : Type*}
   let : Fintype ι := Fintype.ofEquiv Pe.1.val.parts Pe.2.symm
   let S : κ → Set γ := fun v => {(pairMap v).1, (pairMap v).2}
   let endpoint : ι × Bool → γ := fun j => if j.2 then (p j.1).1 else (p j.1).2
-  have hd : Pairwise fun u v => Disjoint (S u) (S v) :=
-    pairwise_disjoint_pair_endpoints pairMap hdisj
+  have hmem (i : ι) (v : κ) (hv : v ∈ (Pe.2 i).val) : ∃ c, endpoint (i, c) ∈ S v := by
+    rcases (hp i v).mp hv with hv | hv
+    · exact ⟨true, by simpa [endpoint, S] using hv⟩
+    · exact ⟨false, by simpa [endpoint, S] using hv⟩
   have hhit (v : κ) : ∃ j, endpoint j ∈ S v := by
-    obtain ⟨i, hi⟩ := Pe.2.surjective
-      ⟨Pe.1.val.part v, Pe.1.val.part_mem.mpr (mem_univ v)⟩
-    have hv : v ∈ (Pe.2 i).val := by
-      rw [hi]
-      exact Pe.1.val.mem_part (mem_univ v)
-    rcases (hp i v).mp hv with hv | hv
-    · exact ⟨(i, true), by simpa [endpoint, S] using hv⟩
-    · exact ⟨(i, false), by simpa [endpoint, S] using hv⟩
+    obtain ⟨c, hc⟩ := hmem (Pe.2.symm ⟨Pe.1.val.part v, Pe.1.val.part_mem.mpr (mem_univ v)⟩) v
+      (by simp)
+    exact ⟨_, hc⟩
   have hc : Fintype.card κ = Fintype.card (ι × Bool) := by
-    have hi : Pe.1.val.parts.card = Fintype.card ι := by
-      simpa only [Fintype.card_coe] using (Fintype.card_congr Pe.2).symm
     have hc := (Finpartition.isPairing_iff.2 Pe.1.property).card_eq_two_mul
-    rw [hi, card_univ] at hc
-    simpa only [Fintype.card_prod, Fintype.card_bool, mul_comm] using hc
-  obtain ⟨e, he, _⟩ := exists_equiv_of_pairwiseDisjoint_of_hits S endpoint hc hd hhit
-  have hb0 (v : κ) : ∃ b : Bool,
-      endpoint (e v) = if b then (pairMap v).1 else (pairMap v).2 := by
-    have hv := (he v (e v)).mpr rfl
-    simp only [S, Set.mem_insert_iff, Set.mem_singleton_iff] at hv
-    rcases hv with hv | hv
-    · exact ⟨true, hv⟩
-    · exact ⟨false, hv⟩
-  choose b hb using hb0
+    rwa [← Fintype.card_coe Pe.1.val.parts, ← Fintype.card_congr Pe.2, card_univ, mul_comm,
+      ← Fintype.card_bool, ← Fintype.card_prod] at hc
+  obtain ⟨e, he, _⟩ := exists_equiv_of_pairwiseDisjoint_of_hits S endpoint hc
+    (pairwise_disjoint_pair_endpoints pairMap hdisj) hhit
   have hi (i : ι) (v : κ) (hv : v ∈ (Pe.2 i).val) : (e v).1 = i := by
-    rcases (hp i v).mp hv with hv | hv
-    · have hj : e v = (i, true) := (he v (i, true)).mp (by
-        simpa [endpoint, S] using hv)
-      exact congrArg Prod.fst hj
-    · have hj : e v = (i, false) := (he v (i, false)).mp (by
-        simpa [endpoint, S] using hv)
-      exact congrArg Prod.fst hj
-  refine ⟨e, b, hb, hi, ?_⟩
-  intro i v hv
-  constructor
-  · intro hbtrue
-    simp only [mem_insert, mem_singleton]
-    have h := hb v
-    rw [hbtrue] at h
-    cases ht : (e v).2
-    · right
-      simpa [endpoint, ht, hi i v hv] using h.symm
-    · left
-      simpa [endpoint, ht, hi i v hv] using h.symm
-  · intro hm
-    have hfirst : (pairMap v).1 = endpoint (e v) := by
-      simp only [mem_insert, mem_singleton] at hm
-      rcases hm with hm | hm
-      · have hj : e v = (i, true) := (he v (i, true)).mp (by
-          simp [endpoint, S, ← hm])
-        rw [hj]
-        exact hm
-      · have hj : e v = (i, false) := (he v (i, false)).mp (by
-          simp [endpoint, S, ← hm])
-        rw [hj]
-        exact hm
-    have h := hfirst.trans (hb v)
-    cases hbv : b v
-    · exact False.elim (hxy v (by simpa [hbv] using h))
-    · rfl
+    obtain ⟨c, hc⟩ := hmem i v hv
+    rw [(he v (i, c)).mp hc]
+  -- `b v` records whether the endpoint chosen in the pair `v` is the first one.
+  refine ⟨e, fun v => decide ((pairMap v).1 = endpoint (e v)), fun v => ?_, hi, fun i v hv => ?_⟩
+  · change endpoint (e v) = _
+    rcases (he v (e v)).mpr rfl with h | h
+    · simp [h]
+    · rw [Set.mem_singleton_iff] at h
+      simp [h, hxy v]
+  · have hfirst (c : Bool) (h : (pairMap v).1 = endpoint (i, c)) :
+        (pairMap v).1 = endpoint (e v) := by
+      rw [(he v (i, c)).mp (h ▸ Set.mem_insert _ _), ← h]
+    rw [decide_eq_true_iff, mem_insert, mem_singleton]
+    constructor
+    · intro h
+      rw [h, ← hi i v hv]
+      cases hc : (e v).2 <;> simp [endpoint, hc]
+    · rintro (h | h)
+      · exact hfirst true h
+      · exact hfirst false h
 
 /-- Multiplying element weights inside each part is the product over the partitioned set.
 The weights take values in an arbitrary commutative monoid. -/

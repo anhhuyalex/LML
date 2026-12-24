@@ -20,9 +20,10 @@ and Jensen's inequality gives `|ν(R₁₂) - x| ≤ ν(|R₁₂ - x|)`.  With t
 `|x - q| ≤ K |x - Φ(x)|` of `SKModel/FixedPointResidual` this proves `|x - q| ≤ K ν(|R₁₂ - x|)`
 (Eq. (1.279)); here the cavity is exact in `ε` so the book's `1/N` correction does not appear.
 
-The residual bound needs `h ≠ 0`: for `h = 0` the number `0` is a second fixed point, and the bound
-is false at `x = 0` if `q > 0`. For `h = 0` the inequality (1.279) follows from the lower bound of
-`ν(|R₁₂ - x|)` for `β² > 1` in `SKZeroFieldOverlap`, since `q > 0` is possible only for `β² > 1`.
+The residual bound needs `|β| < 1` or `h ≠ 0`: for `h = 0` and `|β| > 1` there are two fixed
+points, and the bound is false at the other one. For `h = 0` the inequality (1.279) follows from the
+lower bound of `ν(|R₁₂ - x|)` for `β² > 1` in `SKZeroFieldOverlap`, since `q > 0` is possible only
+for `β² > 1`.
 
 ## References
 
@@ -130,7 +131,7 @@ private theorem sk_overlap_center_bound_of_ne_zero (β h q : ℝ) (hh : h ≠ 0)
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) (x : ℝ), 0 ≤ x →
       |x - q| ≤ K * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) := by
-  obtain ⟨K₀, hK₀, hres⟩ := exists_abs_sub_le_mul_abs_sub_fixedPointMap hh hfix rfl
+  obtain ⟨K₀, hK₀, hres⟩ := exists_abs_sub_le_mul_abs_sub_fixedPointMap (.inr hh) hfix
   set K₁ : ℝ := K₀ * (8 * β ^ 2 * Real.exp (64 * β ^ 2) + 1) with hK₁
   have hK₁0 : 0 < K₁ := by positivity
   refine ⟨1 + K₁, by positivity, fun N ν₂ hν₂ x hx => ?_⟩

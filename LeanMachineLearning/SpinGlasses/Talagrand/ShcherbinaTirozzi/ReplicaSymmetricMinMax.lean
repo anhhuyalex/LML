@@ -40,7 +40,7 @@ is `g(q) / (2 (ρ - q)²)` with a function `g` that has slope at least `1 - a`. 
 public section
 
 open MeasureTheory ProbabilityTheory Module Set Filter
-open scoped RealInnerProductSpace Real Topology
+open scoped RealInnerProductSpace Real Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
@@ -242,9 +242,9 @@ theorem exists_free_energy_minimax_bounds (κ₀ κ₁ h₀ D a : ℝ) (hκ₀ :
   have hu' (k) : IsConstraintPotential |D| (u k) := by
     rw [abs_of_nonneg (hu k).bound_nonneg]
     exact hu k
-  exact H N M κ h u F hN hκ hκ' hh hM (fun k => (hu k).concaveOn) (fun k => (hu k).nonpos)
-    (fun k => (hu' k).growth) (.inl ha) (fun k => (hu k).differentiable)
-    (fun k => (hu k).differentiable_deriv) (fun k => (hu k).deriv_bounds.1.continuous)
-    (fun k => (hu' k).abs_deriv_le) (fun k => (hu' k).abs_deriv_deriv_le) hF
+  exact H N M κ h u F hN hκ hκ' hh hM (fun k => (hu k).concaveOn)
+    (fun k => ⟨(hu k).differentiable, (hu k).differentiable_deriv, (hu k).nonpos, (hu' k).growth,
+      (hu' k).abs_deriv_le, (hu' k).abs_deriv_deriv_le⟩) (.inl ha)
+    (fun k => (hu k).deriv_bounds.1.continuous) hF
 
 end SpinGlasses

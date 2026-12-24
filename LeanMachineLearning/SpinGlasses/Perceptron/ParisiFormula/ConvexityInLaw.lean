@@ -55,10 +55,8 @@ variable {ι : Type*} {s : Finset ι} {c : ι → ℝ} {Q : ι → ℝ → ℝ} 
 private theorem sum_eq_one_of_map_eq (hq : IsMonotonePath T q) (hc : ∀ i ∈ s, 0 ≤ c i)
     (hQ : ∀ i ∈ s, IsMonotonePath T (Q i))
     (hlaw : 𝓛[q] = ∑ i ∈ s, ENNReal.ofReal (c i) • 𝓛[Q i]) : ∑ i ∈ s, c i = 1 := by
-  have hprob {p : ℝ → ℝ} (hp : IsMonotonePath T p) : IsProbabilityMeasure 𝓛[p] :=
-    (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
-  have := hprob hq
-  exact sum_eq_one_of_eq_sum_smul (fun i hi => hprob (hQ i hi)) hc hlaw
+  have := hq.isProbabilityMeasure_map
+  exact sum_eq_one_of_eq_sum_smul (fun i hi => (hQ i hi).isProbabilityMeasure_map) hc hlaw
 
 /-- **The value of the recursion is convex in the law of the path,** for a convex Lipschitz
 function: if the law of `q` is the convex combination of the laws of the paths `Q i` with the

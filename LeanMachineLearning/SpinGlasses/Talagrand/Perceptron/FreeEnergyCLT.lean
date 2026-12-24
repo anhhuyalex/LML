@@ -343,8 +343,6 @@ private lemma exists_hasDerivAt_interpolating_centered_moment_sub_le (D : ℝ) :
     (mul_le_mul_of_nonneg_left ((le_max_left _ _).trans (le_max_right _ _)) hα0).trans hα
   have hq_mem : q ∈ Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 (perceptronRhat_nonneg u q)
-  have hode := hasDerivAt_interpolating_centered_moment_pow (N := N) (M := M) hu hq_mem hr0 hs m
-  dsimp only at hode
   let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
       (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (j : Fin M) : ℝ :=
     Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
@@ -371,6 +369,10 @@ private lemma exists_hasDerivAt_interpolating_centered_moment_sub_le (D : ℝ) :
   have hε_le1 : ε ≤ 1 := by
     dsimp only [ε]
     exact inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by linarith [Nat.cast_nonneg (α := ℝ) N]))
+  have hode : HasDerivAt (fun s' => ∫ ω, V s' ω ^ m ∂P)
+      (VII + VIII + -(r * q / (2 * ((N : ℝ) + 1))) * (m : ℝ) * ((m : ℝ) - 1) *
+        ∫ ω, V s ω ^ (m - 2) ∂P) s :=
+    hasDerivAt_interpolating_centered_moment_pow (N := N) (M := M) hu hq_mem hr0 hs m
   refine ⟨VII + VIII, hode.congr_deriv ?_, ?_⟩
   · have hIX_eq :
         -(r * q / (2 * ((N : ℝ) + 1))) * (m : ℝ) * ((m : ℝ) - 1) *
@@ -380,7 +382,6 @@ private lemma exists_hasDerivAt_interpolating_centered_moment_sub_le (D : ℝ) :
       rw [hε2]
       generalize (∫ ω, V s ω ^ (m - 2) ∂P) = IV2
       field_simp
-    dsimp only [P, P_g, P_z, P_z', μ_s, E_s, A, RS, V, S_fn, VII, VIII] at hIX_eq ⊢
     rw [hIX_eq, add_comm]
   · rcases Nat.eq_zero_or_pos m with rfl | hm_pos
     · have h0 : VII + VIII = 0 := by dsimp only [VII, VIII]; simp

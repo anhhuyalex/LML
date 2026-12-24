@@ -76,6 +76,73 @@ theorem sq_tsum_le_tsum_mul_exp_mul_tsum {α : Type*} {G y : α → ℝ} (hG : �
     have : T ^ 2 / Z ≤ N := by linarith
     rwa [div_le_iff₀ hpos, mul_comm] at this
 
+/-- **Normalization by the total mass.** For weights `G ≥ 0` with sum `T`, the average of `c ≥ 0`
+for the weights `G e^y` is at most `(∑ (G / T) c e^y) (∑ (G / T) e^{-y})`. The denominator
+`∑ G e^y` is replaced with the help of `sq_tsum_le_tsum_mul_exp_mul_tsum`. -/
+theorem tsum_mul_exp_div_tsum_mul_le {α : Type*} {G y c : α → ℝ} (hG : ∀ a, 0 ≤ G a)
+    (hc : ∀ a, 0 ≤ c a) (hs : Summable G) (h1 : Summable fun a => G a * Real.exp (y a))
+    (h2 : Summable fun a => G a * Real.exp (-y a)) :
+    ∑' a, G a * Real.exp (y a) / (∑' b, G b * Real.exp (y b)) * c a ≤
+      (∑' a, G a / (∑' b, G b) * (c a * Real.exp (y a))) *
+        ∑' a, G a / (∑' b, G b) * Real.exp (-y a) := by
+  have hJ := sq_tsum_le_tsum_mul_exp_mul_tsum hG hs h1 h2
+  have hT : 0 ≤ ∑' b, G b := tsum_nonneg hG
+  have hZ : 0 ≤ ∑' b, G b * Real.exp (y b) :=
+    tsum_nonneg fun a => mul_nonneg (hG a) (Real.exp_pos _).le
+  have hA : 0 ≤ ∑' a, G a * (c a * Real.exp (y a)) :=
+    tsum_nonneg fun a => mul_nonneg (hG a) (mul_nonneg (hc a) (Real.exp_pos _).le)
+  have e : ∀ a, G a * Real.exp (y a) / (∑' b, G b * Real.exp (y b)) * c a =
+      G a * (c a * Real.exp (y a)) / ∑' b, G b * Real.exp (y b) := fun a => by ring
+  simp_rw [e, div_mul_eq_mul_div, tsum_div_const]
+  rcases hT.eq_or_lt with h0 | hTpos
+  · have : G = 0 := (hasSum_zero_iff_of_nonneg hG).1 (by rw [h0]; exact hs.hasSum)
+    simp [this]
+  have hZpos : 0 < ∑' b, G b * Real.exp (y b) := hZ.lt_of_ne fun h => by
+    rw [← h, zero_mul] at hJ
+    exact (pow_pos hTpos 2).not_ge hJ
+  rw [div_mul_div_comm, ← sq, div_le_div_iff₀ hZpos (pow_pos hTpos 2)]
+  linarith [mul_le_mul_of_nonneg_left hJ hA]
+
+/-- **A Gibbs average as an average over two replicas of the reference measure.** For weights
+`G ≥ 0` with sum `T` and `c ≥ 0`, the average of `c` for the weights `G e^y` is at most
+`∑ₐ ∑ᵦ (G a / T) (G b / T) c(a) e^{y(a) - y(b)}`, as a series in `[0, ∞]`. -/
+theorem ofReal_tsum_mul_exp_div_tsum_mul_le {α : Type*} {G y c : α → ℝ} (hG : ∀ a, 0 ≤ G a)
+    (hc : ∀ a, 0 ≤ c a) (hs : Summable G) (h1 : Summable fun a => G a * Real.exp (y a))
+    (h2 : Summable fun a => G a * Real.exp (-y a))
+    (h3 : Summable fun a => G a * (c a * Real.exp (y a))) :
+    ENNReal.ofReal (∑' a, G a * Real.exp (y a) / (∑' b, G b * Real.exp (y b)) * c a) ≤
+      ∑' a, ENNReal.ofReal (G a / ∑' b, G b) * ∑' b, ENNReal.ofReal (G b / ∑' b, G b) *
+        ENNReal.ofReal (c a * Real.exp (y a - y b)) := by
+  have hp : ∀ a, 0 ≤ G a / ∑' b, G b := fun a => div_nonneg (hG a) (tsum_nonneg hG)
+  have hce : ∀ a, 0 ≤ c a * Real.exp (y a) := fun a => mul_nonneg (hc a) (Real.exp_pos _).le
+  have s1 : Summable fun a => G a / (∑' b, G b) * (c a * Real.exp (y a)) := by
+    simpa only [div_mul_eq_mul_div] using h3.div_const _
+  have s2 : Summable fun a => G a / (∑' b, G b) * Real.exp (-y a) := by
+    simpa only [div_mul_eq_mul_div] using h2.div_const _
+  refine (ENNReal.ofReal_le_ofReal (tsum_mul_exp_div_tsum_mul_le hG hc hs h1 h2)).trans_eq ?_
+  rw [ENNReal.ofReal_mul (tsum_nonneg fun a => mul_nonneg (hp a) (hce a)),
+    ENNReal.ofReal_tsum_of_nonneg (fun a => mul_nonneg (hp a) (hce a)) s1,
+    ENNReal.ofReal_tsum_of_nonneg (fun a => mul_nonneg (hp a) (Real.exp_pos _).le) s2,
+    ← ENNReal.tsum_mul_right]
+  refine tsum_congr fun a => ?_
+  rw [ENNReal.ofReal_mul (hp a), mul_assoc, ← ENNReal.tsum_mul_left]
+  congr 1
+  refine tsum_congr fun b => ?_
+  rw [ENNReal.ofReal_mul (hp b), sub_eq_add_neg, Real.exp_add, ← mul_assoc (c a),
+    ENNReal.ofReal_mul (hce a), mul_left_comm]
+
+/-- The integral of a countable combination `∑ᵢ qᵢ hᵢ` of functions with `∫ hᵢ ≤ K` is at most
+`(∑ᵢ qᵢ) K`. -/
+theorem _root_.MeasureTheory.lintegral_tsum_const_mul_le {Ω ι : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [Countable ι] (q : ι → ℝ≥0∞) {h : ι → Ω → ℝ≥0∞}
+    (hm : ∀ i, AEMeasurable (h i) μ) {K : ℝ≥0∞} (hK : ∀ i, ∫⁻ ω, h i ω ∂μ ≤ K) :
+    ∫⁻ ω, ∑' i, q i * h i ω ∂μ ≤ (∑' i, q i) * K := by
+  rw [lintegral_tsum fun i => (hm i).const_mul _, ← ENNReal.tsum_mul_right]
+  refine _root_.tsum_le_tsum fun i => ?_
+  rw [lintegral_const_mul'' _ (hm i)]
+  gcongr
+  exact hK i
+
 /-- **A bound that does not depend on the weights.** For Gaussian variables `y a` that are centred
 with variance at most `v`, and variables `x a` with second moment at most `v`, the expected Gibbs
 average of `|x a|` for the weights `G a * exp (y a)` is at most `√v * exp (4 v)`. -/
@@ -87,100 +154,39 @@ theorem lintegral_gibbs_mul_abs_le {Ω α : Type*} [MeasurableSpace Ω] {μ : Me
     ∫⁻ ω, ENNReal.ofReal (∑' a, G a * Real.exp (y a ω) / (∑' b, G b * Real.exp (y b ω)) *
       |x a ω|) ∂μ ≤ ENNReal.ofReal (√v * Real.exp (4 * v)) := by
   have hP := hy.isProbabilityMeasure
-  set K := √v * Real.exp (4 * v)
-  set T := ∑' a, G a with hTdef
-  have hT : 0 ≤ T := tsum_nonneg hG
   have hym : ∀ b, MemLp (y b) 2 μ := fun b => (hy.hasGaussianLaw_eval b).memLp_two
   have hZv : ∀ a b, ∫ ω, (y a ω - y b ω) ^ 2 ∂μ ≤ 4 * v := fun a b => by
-    have h := integral_sq_sub_le_two_mul_add (Y := fun _ => 0) ((hym a).sub (hym b)).integrable_sq
+    have h := integral_sq_sub_le_two_mul_add (Y := fun _ => 0)
       (by simpa using (hym a).integrable_sq) (by simpa using (hym b).integrable_sq)
     simp only [sub_zero, zero_sub, neg_sq] at h
     linarith [hyv a, hyv b]
+  have hm : ∀ a b, AEStronglyMeasurable (fun ω => |x a ω| * Real.exp (y a ω - y b ω)) μ :=
+    fun a b => (hx a).abs.aestronglyMeasurable.mul
+      (Real.continuous_exp.comp_aestronglyMeasurable ((hym a).sub (hym b)).aestronglyMeasurable)
   have hterm : ∀ a b, ∫⁻ ω, ENNReal.ofReal (|x a ω| * Real.exp (y a ω - y b ω)) ∂μ ≤
-      ENNReal.ofReal K := fun a b => by
+      ENNReal.ofReal (√v * Real.exp (4 * v)) := fun a b => by
     have h := eLpNorm_one_mul_exp_le (X := fun ω => |x a ω|) (Z := fun ω => y a ω - y b ω)
       hy.hasGaussianLaw_fun_sub
       (by rw [integral_sub ((hym a).integrable one_le_two) ((hym b).integrable one_le_two),
         hy0, hy0, sub_zero]) (hx a).abs (a := v) (v := 4 * v) (by simpa using hxv a) (hZv a b)
-    have hh : AEStronglyMeasurable (fun ω => |x a ω| * Real.exp (y a ω - y b ω)) μ :=
-      (hx a).abs.aestronglyMeasurable.mul (Real.measurable_exp.comp_aemeasurable
-      ((hym a).aestronglyMeasurable.aemeasurable.sub
-        (hym b).aestronglyMeasurable.aemeasurable)).aestronglyMeasurable
-    rw [eLpNorm_one_eq_lintegral_eNorm hh] at h
+    rw [eLpNorm_one_eq_lintegral_eNorm (hm a b)] at h
     refine le_trans (le_of_eq (lintegral_congr fun ω => ?_)) h
     rw [Real.eNorm_eq_ofReal (by positivity)]
-  have hpos1 := (ae_summable_and_integrable_tsum_exp hG hGs hy.hasGaussianLaw_eval hyv).1
-  have hneg := (ae_summable_and_integrable_tsum_exp (Z := fun a ω => - y a ω) hG hGs
-    (fun a => (hy.hasGaussianLaw_eval a).fun_neg) (v := v) (by simpa using hyv)).1
-  have hxs := (ae_summable_and_integrable_tsum_mul_exp hG hGs hy.hasGaussianLaw_eval hx hxv hyv).1
-  rcases hT.eq_or_lt with h0 | hTpos
-  · have : G = 0 := (hasSum_zero_iff_of_nonneg hG).1 (by rw [h0]; exact hGs.hasSum)
-    simp [this]
-  have hpt : ∀ᵐ ω ∂μ, ENNReal.ofReal (∑' a, G a * Real.exp (y a ω) /
-      (∑' b, G b * Real.exp (y b ω)) * |x a ω|) ≤
-      ∑' a, ∑' b, ENNReal.ofReal (G a / T) * ENNReal.ofReal (G b / T) *
-        ENNReal.ofReal (|x a ω| * Real.exp (y a ω - y b ω)) := by
-    filter_upwards [hpos1, hneg, hxs] with ω h1 h2 h3
-    have hJ := sq_tsum_le_tsum_mul_exp_mul_tsum hG hGs h1 h2
-    set Z := ∑' b, G b * Real.exp (y b ω) with hZdef
-    set N := ∑' b, G b * Real.exp (-y b ω)
-    have hZ0 : 0 ≤ Z := tsum_nonneg fun a => mul_nonneg (hG a) (Real.exp_pos _).le
-    have hZ : 0 < Z := hZ0.lt_of_ne fun h => by
-      rw [← h, zero_mul] at hJ
-      nlinarith
-    have hA0 : ∀ a, 0 ≤ G a * (|x a ω| * Real.exp (y a ω)) := fun a =>
-      mul_nonneg (hG a) (by positivity)
-    have e : ∑' a, G a * Real.exp (y a ω) / Z * |x a ω| =
-        (∑' a, G a * (|x a ω| * Real.exp (y a ω))) / Z := by
-      rw [← tsum_div_const]; exact tsum_congr fun a => by ring
-    rw [e]
-    have hle : (∑' a, G a * (|x a ω| * Real.exp (y a ω))) / Z ≤
-        (∑' a, G a * (|x a ω| * Real.exp (y a ω))) * N / T ^ 2 := by
-      rw [div_le_div_iff₀ hZ (by positivity)]
-      have hA : 0 ≤ ∑' a, G a * (|x a ω| * Real.exp (y a ω)) := tsum_nonneg hA0
-      calc _ ≤ (∑' a, G a * (|x a ω| * Real.exp (y a ω))) * (Z * N) :=
-            mul_le_mul_of_nonneg_left hJ hA
-        _ = _ := by ring
-    refine (ENNReal.ofReal_le_ofReal hle).trans (le_of_eq ?_)
-    have e2 : (∑' a, G a * (|x a ω| * Real.exp (y a ω))) * N / T ^ 2 =
-        (∑' a, G a / T * (|x a ω| * Real.exp (y a ω))) * ∑' b, G b / T * Real.exp (-y b ω) := by
-      simp_rw [div_mul_eq_mul_div, tsum_div_const]
-      field_simp
-      rfl
-    have s1 : Summable fun a => G a / T * (|x a ω| * Real.exp (y a ω)) := by
-      simpa only [div_mul_eq_mul_div] using h3.div_const T
-    have s2 : Summable fun b => G b / T * Real.exp (-y b ω) := by
-      simpa only [div_mul_eq_mul_div] using h2.div_const T
-    have p1 : ∀ a, 0 ≤ G a / T := fun a => div_nonneg (hG a) hT
-    rw [e2, ENNReal.ofReal_mul (tsum_nonneg fun a => mul_nonneg (p1 a) (by positivity)),
-      ENNReal.ofReal_tsum_of_nonneg (fun a => mul_nonneg (p1 a) (by positivity)) s1,
-      ENNReal.ofReal_tsum_of_nonneg (fun a => mul_nonneg (p1 a) (by positivity)) s2,
-      ← ENNReal.tsum_mul_right]
-    refine tsum_congr fun a => ?_
-    rw [← ENNReal.tsum_mul_left]
-    refine tsum_congr fun b => ?_
-    rw [← ENNReal.ofReal_mul (mul_nonneg (p1 a) (by positivity)), ← ENNReal.ofReal_mul (p1 a),
-      ← ENNReal.ofReal_mul (mul_nonneg (p1 a) (p1 b)), sub_eq_add_neg, Real.exp_add]
-    congr 1; ring
-  refine (lintegral_mono_ae hpt).trans ?_
-  have hm : ∀ a b, AEMeasurable (fun ω => ENNReal.ofReal (|x a ω| *
-      Real.exp (y a ω - y b ω))) μ := fun a b =>
-    (((hx a).abs.aestronglyMeasurable.aemeasurable).mul (Real.measurable_exp.comp_aemeasurable
-      ((hym a).aestronglyMeasurable.aemeasurable.sub
-        (hym b).aestronglyMeasurable.aemeasurable))).ennreal_ofReal
-  rw [lintegral_tsum fun a => AEMeasurable.tsum fun b => (hm a b).const_mul _]
-  have hsum1 : ∑' a, ENNReal.ofReal (G a / T) = 1 := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun a => div_nonneg (hG a) hT) (hGs.div_const _),
-      tsum_div_const, div_self hTpos.ne', ENNReal.ofReal_one]
-  calc _ ≤ ∑' a, ∑' b, ENNReal.ofReal (G a / T) * ENNReal.ofReal (G b / T) * ENNReal.ofReal K := by
-        refine _root_.tsum_le_tsum fun a => ?_
-        rw [lintegral_tsum fun b => (hm a b).const_mul _]
-        refine _root_.tsum_le_tsum fun b => ?_
-        rw [lintegral_const_mul'' _ (hm a b)]
-        gcongr
-        exact hterm a b
-    _ = ENNReal.ofReal K := by
-        simp_rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_left, hsum1, mul_one, hsum1, one_mul]
+  have hsum : ∑' a, ENNReal.ofReal (G a / ∑' b, G b) ≤ 1 := by
+    rw [← ENNReal.ofReal_tsum_of_nonneg (fun a => div_nonneg (hG a) (tsum_nonneg hG))
+      (hGs.div_const _), tsum_div_const]
+    exact ENNReal.ofReal_le_one.2 (div_self_le_one _)
+  have hone : ∀ {q C : ℝ≥0∞}, q ≤ 1 → q * C ≤ C := fun h => mul_le_of_le_one_left' h
+  refine (lintegral_mono_ae ?_).trans <| (lintegral_tsum_const_mul_le _
+    (fun a => AEMeasurable.tsum fun b => (hm a b).aemeasurable.ennreal_ofReal.const_mul _)
+    fun a => (lintegral_tsum_const_mul_le _ (fun b => (hm a b).aemeasurable.ennreal_ofReal)
+      (hterm a)).trans (hone hsum)).trans (hone hsum)
+  filter_upwards [(ae_summable_and_integrable_tsum_exp hG hGs hy.hasGaussianLaw_eval hyv).1,
+    (ae_summable_and_integrable_tsum_exp (Z := fun a ω => - y a ω) hG hGs
+      (fun a => (hy.hasGaussianLaw_eval a).fun_neg) (v := v) (by simpa using hyv)).1,
+    (ae_summable_and_integrable_tsum_mul_exp hG hGs hy.hasGaussianLaw_eval hx hxv hyv).1]
+    with ω h1 h2 h3
+  exact ofReal_tsum_mul_exp_div_tsum_mul_le hG (fun _ => abs_nonneg _) hGs h1 h2 h3
 
 section Product
 

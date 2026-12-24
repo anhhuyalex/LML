@@ -44,12 +44,9 @@ Both bounds are special cases of the theorems for independent sub-Gaussian entri
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Real RealInnerProductSpace
+open scoped Real RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- Independent standard Gaussian vectors, from independent standard Gaussian entries. -/
 theorem measurePreserving_toLp_pi_gaussianReal (N M : ℕ) :

@@ -6,13 +6,16 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 
 /-!
 # The logarithm of the average of a bounded positive function
 
 If `e^{-S} ≤ g ≤ e^S` then the average of `g` against a probability measure lies in
-`[e^{-S}, e^S]`, so its logarithm is bounded by `S` in absolute value.
+`[e^{-S}, e^S]`, so its logarithm is bounded by `S` in absolute value. For two functions `a`, `b`
+with values in `[e^{-S}, e^S]`, `|∫ log a - ∫ log b| ≤ e^S ∫ |a - b|`.
 -/
 
 @[expose] public section
@@ -37,12 +40,26 @@ theorem integral_mem_Icc_exp_of_bounds (h0 : ∀ a, exp (-S) ≤ g a) (hS : ∀ 
 in absolute value. -/
 theorem abs_log_integral_le_of_bounds (h0 : ∀ a, exp (-S) ≤ g a) (hS : ∀ a, g a ≤ exp S)
     (hg : Integrable g G) : |log (∫ a, g a ∂G)| ≤ S := by
-  obtain ⟨h1, h2⟩ := integral_mem_Icc_exp_of_bounds h0 hS hg
-  rw [abs_le]
-  constructor
-  · have := Real.log_le_log (exp_pos _) h1
-    rw [Real.log_exp] at this; linarith
-  · have := Real.log_le_log ((exp_pos _).trans_le h1) h2
-    rw [Real.log_exp] at this; exact this
+  have h := integral_mem_Icc_exp_of_bounds h0 hS hg
+  exact abs_log_le_of_exp_neg_le_of_le_exp h.1 h.2
+
+/-- **The mean logarithms of two functions with values in `[e^{-S}, e^S]`** differ by at most `e^S`
+times the `L¹` distance of the functions. -/
+theorem abs_integral_log_sub_integral_log_le {a b : α → ℝ} (ham : AEMeasurable a G)
+    (hbm : AEMeasurable b G) (ha : ∀ x, exp (-S) ≤ a x ∧ a x ≤ exp S)
+    (hb : ∀ x, exp (-S) ≤ b x ∧ b x ≤ exp S) :
+    |∫ x, log (a x) ∂G - ∫ x, log (b x) ∂G| ≤ exp S * ∫ x, |a x - b x| ∂G := by
+  have hlog : ∀ f : α → ℝ, AEMeasurable f G → (∀ x, exp (-S) ≤ f x ∧ f x ≤ exp S) →
+      Integrable (fun x => log (f x)) G := fun f hfm hf =>
+    .of_bound (measurable_log.comp_aemeasurable hfm).aestronglyMeasurable S
+      (ae_of_all _ fun x => abs_log_le_of_exp_neg_le_of_le_exp (hf x).1 (hf x).2)
+  have hint : ∀ f : α → ℝ, AEMeasurable f G → (∀ x, exp (-S) ≤ f x ∧ f x ≤ exp S) →
+      Integrable f G := fun f hfm hf =>
+    .of_bound hfm.aestronglyMeasurable (exp S)
+      (ae_of_all _ fun x => abs_le.2 ⟨by linarith [(hf x).1, exp_pos S, exp_pos (-S)], (hf x).2⟩)
+  rw [← integral_sub (hlog a ham ha) (hlog b hbm hb), ← integral_const_mul]
+  exact norm_integral_le_of_norm_le (f := fun x => log (a x) - log (b x))
+    (g := fun x => exp S * |a x - b x|) (((hint a ham ha).sub (hint b hbm hb)).abs.const_mul _)
+    (ae_of_all _ fun x => abs_log_sub_log_le_exp_mul (ha x).1 (hb x).1)
 
 end MeasureTheory

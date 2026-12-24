@@ -147,7 +147,7 @@ theorem measureReal_stdGaussian_measureReal_le_le_of_exp_sq {G : Measure E}
   have hdN : d ≤ N := hdK.trans <| le_of_mul_exp_neg_div_le_inv hK4 <| (hε1.trans hε2).trans <|
     div_le_div_of_nonneg_right (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
       (by linarith)
-  have hL := (memLp_two_and_integral_sq_sub_le_of_exp_sq hβ lipschitzWith_one_norm
+  have hL := (memLp_two_and_integral_sq_sub_le_of_exp_sq hβ continuous_norm.aestronglyMeasurable
     (hG _ lipschitzWith_one_norm)).1
   rw [((memLp_norm_iff (by fun_prop)).1 hL :
     MemLp (fun x : E => x) 2 G).integral_norm_sub_integral_sq] at hV
@@ -289,8 +289,8 @@ theorem exists_forall_measureReal_stdGaussian_tilted_restrict_le_le {κ₀ : ℝ
       funext fun x => congrArg Real.exp (congrFun hV x)] at hZ
   obtain ⟨hprob, hG⟩ :=
     isProbabilityMeasure_and_exp_sq_tilted_restrict hU' hκ₀ ((Real.exp_pos _).trans_le hZ)
-  have hL := (memLp_two_and_integral_sq_sub_le_of_exp_sq (by positivity) lipschitzWith_one_norm
-    (hG _ lipschitzWith_one_norm)).1
+  have hL := (memLp_two_and_integral_sq_sub_le_of_exp_sq (by positivity)
+    continuous_norm.aestronglyMeasurable (hG _ lipschitzWith_one_norm)).1
   have hid := (memLp_norm_iff (f := fun x : E => x) (by fun_prop)).1 hL
   have hCm : NullMeasurableSet C := hU.1.nullMeasurableSet _
   refine hmain E _ _ ε τ hN hG

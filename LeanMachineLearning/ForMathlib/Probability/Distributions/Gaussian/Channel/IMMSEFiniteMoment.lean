@@ -22,11 +22,11 @@ taking `a i = id` gives continuity in the signal-to-noise ratio.
 
 * `ProbabilityTheory.tendsto_scalarChannelFreeEntropy`,
   `ProbabilityTheory.tendsto_integral_scalarChannel_observable`: continuity in the prior and SNR.
-* `ProbabilityTheory.hasDerivAt_scalarChannelFreeEntropy_of_integrable_sq`: `F'(lam) = q(lam) / 2`.
-* `ProbabilityTheory.scalarChannelMMSE_eq_of_integrable_sq`: `MMSE(lam) = 𝔼 [X²] - q(lam)`.
-* `ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo_of_integrable_sq`: the I-MMSE theorem.
-* `ProbabilityTheory.convexOn_scalarChannelFreeEntropy_of_integrable_sq`,
-  `ProbabilityTheory.concaveOn_scalarChannelMutualInfo_of_integrable_sq`.
+* `ProbabilityTheory.hasDerivAt_scalarChannelFreeEntropy`: `F'(lam) = q(lam) / 2`.
+* `ProbabilityTheory.scalarChannelMMSE_eq`: `MMSE(lam) = 𝔼 [X²] - q(lam)`.
+* `ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo`: the I-MMSE theorem.
+* `ProbabilityTheory.convexOn_scalarChannelFreeEntropy`,
+  `ProbabilityTheory.concaveOn_scalarChannelMutualInfo`.
 * `ProbabilityTheory.scalarChannelFreeEntropy_add_mul_sub_le`,
   `ProbabilityTheory.lipschitzOnWith_scalarChannelFreeEntropy`: supporting lines and the Lipschitz
   constant on `[0, ∞)`.
@@ -48,6 +48,13 @@ open scoped ENNReal NNReal
 namespace ProbabilityTheory
 
 variable {μ : Measure ℝ} {lam : ℝ}
+
+/-- A bounded random variable has a second moment. -/
+theorem integrable_sq_of_ae_abs_le [IsFiniteMeasure μ] {R : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R) :
+    Integrable (fun x => x ^ 2) μ :=
+  .of_bound (by fun_prop) (R ^ 2) (hμ.mono fun x hx => by
+    rw [Real.norm_eq_abs, abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) hx 2)
 
 /-- The scalar channel likelihood is at most `exp (y² / 2)`, uniformly in the signal and SNR. -/
 theorem exp_scalarChannelEnergy_le_exp_sq_div_two (hlam : 0 ≤ lam) (x y : ℝ) :
@@ -557,7 +564,7 @@ private theorem tendsto_max_zero_nhdsWithin {t₀ : ℝ} :
     (eventually_nhdsWithin_of_forall fun _ ht => (max_eq_left (mem_Ici.1 ht)).symm)
 
 /-- The free entropy is continuous in the SNR on `[0, ∞)`. -/
-theorem continuousOn_scalarChannelFreeEntropy_of_integrable_sq :
+theorem continuousOn_scalarChannelFreeEntropy :
     ContinuousOn (scalarChannelFreeEntropy μ) (Ici 0) := fun t₀ ht₀ => by
   have h := tendsto_scalarChannelFreeEntropy (μ := μ) (l := 𝓝[Ici 0] t₀) (a := fun _ => id)
     (s := fun t => max t 0) (lam := t₀) (fun _ => measurable_id) (fun _ _ => le_rfl)
@@ -568,7 +575,7 @@ theorem continuousOn_scalarChannelFreeEntropy_of_integrable_sq :
   rw [max_eq_left (mem_Ici.1 ht)]
 
 /-- The overlap is continuous in the SNR on `[0, ∞)`. -/
-theorem continuousOn_scalarChannelOverlap_of_integrable_sq :
+theorem continuousOn_scalarChannelOverlap :
     ContinuousOn (scalarChannelOverlap μ) (Ici 0) := fun t₀ ht₀ => by
   have h := tendsto_integral_scalarChannel_observable (μ := μ) (l := 𝓝[Ici 0] t₀)
     (a := fun _ => id) (s := fun t => max t 0) (lam := t₀) (fun _ => measurable_id)
@@ -581,7 +588,7 @@ theorem continuousOn_scalarChannelOverlap_of_integrable_sq :
   rw [max_eq_left (mem_Ici.1 ht)]
 
 /-- `q ≤ 𝔼 [X²]`. -/
-theorem scalarChannelOverlap_le_of_integrable_sq {t : ℝ} (ht : 0 ≤ t) :
+theorem scalarChannelOverlap_le {t : ℝ} (ht : 0 ≤ t) :
     scalarChannelOverlap μ t ≤ ∫ x, x ^ 2 ∂μ := by
   have h := integral_scalarChannel_posteriorSecondMoment h2 ht
   rw [scalarChannelOverlap_def, ← h.2]
@@ -629,13 +636,13 @@ theorem scalarChannelFreeEntropy_sub_eq_integral_overlap {b c : ℝ} (hb : 0 < b
     exact sq_le_sq.2 (abs_truncation_le n x)
   have hcont (n : ℕ) : ContinuousOn (fun t => scalarChannelOverlap (μ.map (truncation n)) t / 2)
       (uIcc b c) :=
-    ((continuousOn_scalarChannelOverlap_of_integrable_sq (hsq n)).mono
+    ((continuousOn_scalarChannelOverlap (hsq n)).mono
       (hpos.trans Ioi_subset_Ici_self)).div_const 2
   have hn (n : ℕ) : ∫ t in b..c, scalarChannelOverlap (μ.map (truncation n)) t / 2 =
       scalarChannelFreeEntropy (μ.map (truncation n)) c -
         scalarChannelFreeEntropy (μ.map (truncation n)) b :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t ht =>
-      hasDerivAt_scalarChannelFreeEntropy (ae_abs_le_map_truncation μ n) (hpos ht))
+      hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le (ae_abs_le_map_truncation μ n) (hpos ht))
       (hcont n).intervalIntegrable
   refine tendsto_nhds_unique ((tendsto_scalarChannelFreeEntropy_truncation h2 hc.le).sub
     (tendsto_scalarChannelFreeEntropy_truncation h2 hb.le)) ?_
@@ -650,17 +657,17 @@ theorem scalarChannelFreeEntropy_sub_eq_integral_overlap {b c : ℝ} (hb : 0 < b
   have ht0 : 0 ≤ t := le_of_lt (hpos (uIoc_subset_uIcc ht))
   rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (scalarChannelOverlap_nonneg _ _) zero_le_two)]
   refine div_le_div_of_nonneg_right
-    ((scalarChannelOverlap_le_of_integrable_sq (hsq n) ht0).trans ?_) zero_le_two
+    ((scalarChannelOverlap_le (hsq n) ht0).trans ?_) zero_le_two
   rw [integral_map (measurable_truncation n).aemeasurable (by fun_prop)]
   exact integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) h2
     (.of_forall fun x => sq_le_sq.2 (abs_truncation_le n x))
 
 /-- **`F'(lam) = q(lam) / 2`** (7.43) for every prior with a finite second moment. -/
-theorem hasDerivAt_scalarChannelFreeEntropy_of_integrable_sq (hlam : 0 < lam) :
+theorem hasDerivAt_scalarChannelFreeEntropy (hlam : 0 < lam) :
     HasDerivAt (scalarChannelFreeEntropy μ) (scalarChannelOverlap μ lam / 2) lam := by
   have hb : 0 < lam / 2 := half_pos hlam
   have hcont : ContinuousOn (fun t => scalarChannelOverlap μ t / 2) (Ioi 0) :=
-    ((continuousOn_scalarChannelOverlap_of_integrable_sq h2).mono
+    ((continuousOn_scalarChannelOverlap h2).mono
       Ioi_subset_Ici_self).div_const 2
   have hpos : uIcc (lam / 2) lam ⊆ Ioi 0 := fun t ht => (lt_min hb hlam).trans_le ht.1
   have hd := intervalIntegral.integral_hasDerivAt_right
@@ -672,7 +679,7 @@ theorem hasDerivAt_scalarChannelFreeEntropy_of_integrable_sq (hlam : 0 < lam) :
   rw [← scalarChannelFreeEntropy_sub_eq_integral_overlap h2 hb ht, add_sub_cancel]
 
 /-- **Nishimori identity** `𝔼 [x₀ ⟨x⟩] = 𝔼 [⟨x⟩²]` for every prior with a finite second moment. -/
-theorem integral_mul_scalarChannelPosteriorMean_eq_overlap_of_integrable_sq (hlam : 0 ≤ lam) :
+theorem integral_mul_scalarChannelPosteriorMean_eq_overlap (hlam : 0 ≤ lam) :
     ∫ p : ℝ × ℝ, p.1 * postMean[μ, lam, (√lam * p.1 + p.2)] ∂μ.prod (gaussianReal 0 1) =
       scalarChannelOverlap μ lam := by
   refine tendsto_nhds_unique (tendsto_observable_truncation h2 hlam (φ := fun x m => x * m)
@@ -680,11 +687,11 @@ theorem integral_mul_scalarChannelPosteriorMean_eq_overlap_of_integrable_sq (hla
   · rw [abs_mul, ← sq_abs x, ← sq_abs m]
     nlinarith [sq_nonneg (|x| - |m|), abs_nonneg x, abs_nonneg m]
   · exact (tendsto_scalarChannelOverlap_truncation h2 hlam).congr fun n =>
-      (integral_mul_scalarChannelPosteriorMean_eq_overlap
+      (integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le
         (ae_abs_le_map_truncation μ n) hlam).symm
 
 /-- `MMSE(lam) = 𝔼 [X²] - q(lam)` for every prior with a finite second moment. -/
-theorem scalarChannelMMSE_eq_of_integrable_sq (hlam : 0 ≤ lam) :
+theorem scalarChannelMMSE_eq (hlam : 0 ≤ lam) :
     scalarChannelMMSE μ lam = (∫ x, x ^ 2 ∂μ) - scalarChannelOverlap μ lam := by
   have h1 : Tendsto (fun n => scalarChannelMMSE (μ.map (truncation n)) lam) atTop
       (𝓝 (scalarChannelMMSE μ lam)) := by
@@ -696,37 +703,38 @@ theorem scalarChannelMMSE_eq_of_integrable_sq (hlam : 0 ≤ lam) :
   have h3 := tendsto_integral_sq_map (μ := μ) (l := atTop) measurable_truncation
     abs_truncation_le tendsto_truncation h2
   refine tendsto_nhds_unique h1 ((h3.sub (tendsto_scalarChannelOverlap_truncation h2 hlam)).congr
-    fun n => (scalarChannelMMSE_eq (ae_abs_le_map_truncation μ n) hlam).symm)
+    fun n => (scalarChannelMMSE_eq_of_ae_abs_le (ae_abs_le_map_truncation μ n) hlam).symm)
 
 /-- **The I-MMSE theorem** (Theorem 14, (7.42)) for every prior with a finite second moment. -/
-theorem hasDerivAt_scalarChannelMutualInfo_of_integrable_sq (hlam : 0 < lam) :
+theorem hasDerivAt_scalarChannelMutualInfo (hlam : 0 < lam) :
     HasDerivAt (scalarChannelMutualInfo μ) (scalarChannelMMSE μ lam / 2) lam := by
   have h := (((hasDerivAt_id lam).mul_const (∫ x, x ^ 2 ∂μ)).div_const 2).sub
-    (hasDerivAt_scalarChannelFreeEntropy_of_integrable_sq h2 hlam)
+    (hasDerivAt_scalarChannelFreeEntropy h2 hlam)
   refine (h.congr_of_eventuallyEq (.of_forall fun t => ?_)).congr_deriv ?_
   · rw [scalarChannelMutualInfo_def, Pi.sub_apply, id_eq]
-  · rw [scalarChannelMMSE_eq_of_integrable_sq h2 hlam.le]
+  · rw [scalarChannelMMSE_eq h2 hlam.le]
     ring
 
 /-- Convexity of the free entropy (Exercise 7.3) for every prior with a finite second moment. -/
-theorem convexOn_scalarChannelFreeEntropy_of_integrable_sq :
+theorem convexOn_scalarChannelFreeEntropy :
     ConvexOn ℝ (Ioi 0) (scalarChannelFreeEntropy μ) := by
   refine ⟨convex_Ioi 0, fun x hx y hy α β hα hβ hαβ => ?_⟩
   have hz := convex_Ioi (0 : ℝ) hx hy hα hβ hαβ
   have ht (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :=
     tendsto_scalarChannelFreeEntropy_truncation h2 (le_of_lt ht)
   exact le_of_tendsto_of_tendsto' (ht _ hz) (((ht x hx).const_smul α).add ((ht y hy).const_smul β))
-    fun n => (convexOn_scalarChannelFreeEntropy (ae_abs_le_map_truncation μ n)).2 hx hy hα hβ hαβ
+    fun n => (convexOn_scalarChannelFreeEntropy_of_ae_abs_le (ae_abs_le_map_truncation μ n)).2
+      hx hy hα hβ hαβ
 
 /-- Concavity of the mutual information (Exercise 7.3) for every prior with a finite second
 moment. -/
-theorem concaveOn_scalarChannelMutualInfo_of_integrable_sq :
+theorem concaveOn_scalarChannelMutualInfo :
     ConcaveOn ℝ (Ioi 0) (scalarChannelMutualInfo μ) := by
   have hlin : ConcaveOn ℝ (Ioi 0) fun t : ℝ => t * (∫ x, x ^ 2 ∂μ) / 2 := by
     refine ⟨convex_Ioi 0, fun x _ y _ α β _ _ _ => le_of_eq ?_⟩
     simp only [smul_eq_mul]
     ring
-  exact (hlin.sub (convexOn_scalarChannelFreeEntropy_of_integrable_sq h2)).congr
+  exact (hlin.sub (convexOn_scalarChannelFreeEntropy h2)).congr
     fun t _ => (scalarChannelMutualInfo_def μ t).symm
 
 /-- **Supporting lines of the free entropy**: `F(s) + q(s) / 2 * (t - s) ≤ F(t)` for all `s, t ≥ 0`,
@@ -734,8 +742,8 @@ also at the end point `0`. -/
 theorem scalarChannelFreeEntropy_add_mul_sub_le {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
     scalarChannelFreeEntropy μ s + scalarChannelOverlap μ s / 2 * (t - s) ≤
       scalarChannelFreeEntropy μ t := by
-  have hF := continuousOn_scalarChannelFreeEntropy_of_integrable_sq h2
-  have hq := continuousOn_scalarChannelOverlap_of_integrable_sq h2
+  have hF := continuousOn_scalarChannelFreeEntropy h2
+  have hq := continuousOn_scalarChannelOverlap h2
   have hcl : closure (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) = Ici 0 ×ˢ Ici 0 := by
     rw [closure_prod_eq, closure_Ioi]
   have hm₁ : MapsTo Prod.fst (Ici (0 : ℝ) ×ˢ Ici (0 : ℝ)) (Ici 0) := fun _ h => h.1
@@ -744,8 +752,8 @@ theorem scalarChannelFreeEntropy_add_mul_sub_le {s t : ℝ} (hs : 0 ≤ s) (ht :
     scalarChannelFreeEntropy μ p.1 + scalarChannelOverlap μ p.1 / 2 * (p.2 - p.1))
     (g := fun p => scalarChannelFreeEntropy μ p.2) (fun p hp => ?_) ?_ ?_ (x := (s, t))
     (hcl ▸ ⟨hs, ht⟩)
-  · have hc := convexOn_scalarChannelFreeEntropy_of_integrable_sq h2
-    have hd := hasDerivAt_scalarChannelFreeEntropy_of_integrable_sq h2 hp.1
+  · have hc := convexOn_scalarChannelFreeEntropy h2
+    have hd := hasDerivAt_scalarChannelFreeEntropy h2 hp.1
     rcases lt_trichotomy p.1 p.2 with h | h | h
     · have h1 := hc.le_slope_of_hasDerivAt hp.1 hp.2 h hd
       rw [slope_def_field, le_div_iff₀ (sub_pos.2 h)] at h1
@@ -768,7 +776,7 @@ theorem lipschitzOnWith_scalarChannelFreeEntropy :
   have h1 := mul_le_mul_of_nonneg_left (le_abs_self (s - t))
     (div_nonneg (scalarChannelOverlap_nonneg μ s) zero_le_two)
   have h3 := mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right
-    (scalarChannelOverlap_le_of_integrable_sq h2 hs) zero_le_two) (abs_nonneg (s - t))
+    (scalarChannelOverlap_le h2 hs) zero_le_two) (abs_nonneg (s - t))
   rw [Real.dist_eq]
   linarith
 

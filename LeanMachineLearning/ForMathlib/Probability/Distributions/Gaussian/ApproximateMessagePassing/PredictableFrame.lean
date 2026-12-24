@@ -239,8 +239,10 @@ private theorem measurePreserving_completion (hT : ∀ k, Measurable (T k))
   have hTZ (k : Fin K) : Measurable fun g => T k (Z g) := (hT k).comp hZ
   have hadj (k : Fin K) : Measurable fun g => (adjoint (T k (Z g))) :=
     (adjoint (𝕜 := ℝ) (E := F) (F := E)).continuous.measurable.comp (hTZ k)
-  have happ : Measurable fun q : (F →L[ℝ] E) × F => q.1 q.2 := by fun_prop
-  have happ' : Measurable fun q : (E →L[ℝ] F) × E => q.1 q.2 := by fun_prop
+  have happ : Measurable fun q : (F →L[ℝ] E) × F => q.1 q.2 :=
+    (continuous_fst.clm_apply continuous_snd).measurable
+  have happ' : Measurable fun q : (E →L[ℝ] F) × E => q.1 q.2 :=
+    (continuous_fst.clm_apply continuous_snd).measurable
   have hXm : Measurable X := by
     have h1 (k : Fin K) : Measurable fun p : (Fin K → F) × E => T k (Z p.1) (p.1 k) :=
       happ.comp (((hTZ k).comp measurable_fst).prodMk

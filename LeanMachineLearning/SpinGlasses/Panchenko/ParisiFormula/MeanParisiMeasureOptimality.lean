@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: LML Contributors
 -/
 module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentFamily
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureOptimality
@@ -128,7 +130,7 @@ theorem tendsto_integral_parisiFunctionalOfLaw_sub_div (μ μ' : Measure (Icc (0
     (fun θ => (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) hzm hz0 hCy
   have hprob {e : ℝ} (he : e ∈ Ioo (0 : ℝ) 1) :
       IsProbabilityMeasure (ENNReal.ofReal (1 - e) • μ + ENNReal.ofReal e • μ') :=
-    ⟨by simp [← ENNReal.ofReal_add (sub_nonneg.2 he.2.le) he.1.le]⟩
+    isProbabilityMeasure_mixture ⟨he.1.le, he.2.le⟩
   have hP (μ' : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ'] :=
     (integrable_parisiPotential_prod (ν := ν) hm hf hD hf' hD₂ hzm hz0 hCy μ μ').integral_prod_left
   have h := tendsto_integral_filter_of_dominated_convergence (μ := ν) (l := 𝓝[>] (0 : ℝ))

@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPair
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -27,9 +26,6 @@ For continuous-spin models on a finite-dimensional normed space `E` with an addi
   `MeasureTheory.isProbabilityMeasure_tilted_prod_gaussianReal_of_confining`,
   `MeasureTheory.exists_integral_one_add_norm_pow_tilted_prod_gaussian_le`: confinement, the
   normalization and polynomial moment bounds of the extended state.
-* Deterministic bounds on products of bounded factors and their derivatives
-  (`abs_prod_le_one_add_pow`, `abs_deriv_mul_prod_erase_le`, `abs_tiltedDeriv_mul_prod_erase_le`),
-  used by `Gibbs/ReplicaConfinedSteinCoord` and `Gibbs/ReplicaConfinedStein`.
 * The field `√v (X x ⬝ᵥ w) + √(1 - v) (Y ⬝ᵥ w + c_ξ ξ)` as a linear form in `(w, ξ)`
   (`mul_dotProduct_add_mul_dotProduct_add`), the growth of its coefficients
   (`abs_mul_add_mul_le_mul_one_add_norm_pow`) and the covariance of its `v`-derivative with the
@@ -69,43 +65,6 @@ theorem prod_gaussian_exponent_confining {κ B₀ : ℝ} (hκ : 0 < κ) (hB₀ :
   have hm0 : 0 ≤ min κ (1 / 2) := le_min hκ.le (by positivity)
   nlinarith [hu0 (S p), hE₀ p.1, sq_nonneg ‖p.1‖, sq_nonneg p.2,
     mul_le_mul_of_nonneg_left h1 hB₀, mul_le_mul_of_nonneg_left h2 hm0]
-
-/-- If every `|ψ r|` is at most `M₀`, every sub-product of the `ψ r` is at most
-`(1 + |M₀| + |M₁|) ^ |R|`. -/
-theorem abs_prod_le_one_add_pow {R : Type*} [Fintype R] {ψ : R → ℝ → ℝ} {M₀ : ℝ}
-    (hM₀ : ∀ r x, |ψ r x| ≤ M₀) (M₁ : ℝ) (s : Finset R) (x : R → ℝ) :
-    |∏ r ∈ s, ψ r (x r)| ≤ (1 + |M₀| + |M₁|) ^ Fintype.card R :=
-  (s.abs_prod_le_pow_card fun r _ => (hM₀ r _).trans
-      ((le_abs_self _).trans (by linarith [abs_nonneg M₁]))).trans
-    (pow_le_pow_right₀ (by linarith [abs_nonneg M₀, abs_nonneg M₁]) s.card_le_univ)
-
-/-- Replacing the factor `ψ j` of a product by its derivative keeps the bound
-`(1 + |M₀| + |M₁|) ^ |R|`. -/
-theorem abs_deriv_mul_prod_erase_le {R : Type*} [Fintype R] [DecidableEq R]
-    {ψ : R → ℝ → ℝ} {M₀ M₁ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀)
-    (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁) (j : R) (x : R → ℝ) :
-    |deriv (ψ j) (x j) * ∏ r ∈ Finset.univ.erase j, ψ r (x r)| ≤
-      (1 + |M₀| + |M₁|) ^ Fintype.card R := by
-  rw [abs_mul, ← Finset.card_univ, ← Finset.card_erase_add_one (Finset.mem_univ j), pow_succ']
-  exact mul_le_mul ((hM₁ j _).trans ((le_abs_self _).trans (by linarith [abs_nonneg M₀])))
-    ((Finset.univ.erase j).abs_prod_le_pow_card fun r _ => (hM₀ r _).trans
-      ((le_abs_self _).trans (by linarith [abs_nonneg M₁])))
-    (abs_nonneg _) (by positivity)
-
-/-- The same bound for the derivative of the tilted factor `ψ j * exp u` times the other
-factors, with an extra `1 + |D₁|` from `|u'| ≤ D₁`. -/
-theorem abs_tiltedDeriv_mul_prod_erase_le {R : Type*} [Fintype R] [DecidableEq R]
-    {ψ : R → ℝ → ℝ} {u : ℝ → ℝ} {M₀ M₁ D₁ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀)
-    (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁) (hD₁ : ∀ x, |deriv u x| ≤ D₁) (j : R) (x : R → ℝ) :
-    |(deriv (ψ j) (x j) + ψ j (x j) * deriv u (x j)) *
-        ∏ r ∈ Finset.univ.erase j, ψ r (x r)| ≤
-      (1 + |D₁|) * (1 + |M₀| + |M₁|) ^ Fintype.card R := by
-  rw [add_mul, one_add_mul]
-  refine (abs_add_le _ _).trans
-    (add_le_add (abs_deriv_mul_prod_erase_le hM₀ hM₁ j x) ?_)
-  rw [mul_right_comm, Finset.mul_prod_erase _ (fun r => ψ r (x r)) (Finset.mem_univ j), abs_mul]
-  exact (mul_le_mul (abs_prod_le_one_add_pow hM₀ M₁ _ x) ((hD₁ _).trans (le_abs_self _))
-    (abs_nonneg _) (by positivity)).trans_eq (mul_comm _ _)
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- A confined energy which is at least `-c₀` on the unit ball forces `0 ≤ c₀`. -/

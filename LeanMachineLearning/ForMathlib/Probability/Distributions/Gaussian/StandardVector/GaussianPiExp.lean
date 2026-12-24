@@ -495,6 +495,24 @@ theorem integrable_const_add_mul_sum_abs_pow_pi_gaussianReal {ι : Type*} [Finty
   exact h.integrable_norm_pow'.mono' (h.aestronglyMeasurable.pow n)
     (ae_of_all _ fun y => (norm_pow _ _).le)
 
+/-- A product of powers of two affine functions of `∑ |yᵢ|` is integrable under the i.i.d. standard
+Gaussian law. -/
+theorem integrable_const_add_mul_sum_abs_pow_mul_pow_pi_gaussianReal {ι : Type*} [Fintype ι]
+    (a b c d : ℝ) (m n : ℕ) :
+    Integrable (fun y : ι → ℝ => (a + b * ∑ i, |y i|) ^ m * (c + d * ∑ i, |y i|) ^ n)
+      (Measure.pi fun _ : ι => gaussianReal 0 1) := by
+  refine (integrable_const_add_mul_sum_abs_pow_pi_gaussianReal (|a| + |c|) (|b| + |d|)
+    (m + n)).mono' (by fun_prop) (ae_of_all _ fun y => ?_)
+  have hs : 0 ≤ ∑ i, |y i| := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have h (a b : ℝ) : |a + b * (∑ i, |y i|)| ≤ |a| + |b| * ∑ i, |y i| :=
+    (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_of_nonneg hs])
+  have hbs := mul_nonneg (abs_nonneg b) hs
+  have hds := mul_nonneg (abs_nonneg d) hs
+  rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_pow, pow_add]
+  gcongr
+  · linarith only [h a b, abs_nonneg c, hds]
+  · linarith only [h c d, abs_nonneg a, hbs]
+
 /-- An exponential of `∑ k, |w k|` times a power of `1 + ∑ k, |w k|` is integrable for a standard
 Gaussian vector `w`. -/
 theorem integrable_exp_mul_one_add_sum_abs_pow_pi_gaussianReal {K : Type*} [Fintype K]

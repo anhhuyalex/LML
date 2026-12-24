@@ -132,16 +132,23 @@ theorem integrable_tanh_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     Integrable (fun ω => Real.tanh (Y ω) ^ 2) μ :=
   integrable_tanh_pow Y hY 2
 
+/-- `𝔼 tanh^k Y ∈ [0, 1]` for a probability measure and an even exponent `k` (no measurability is
+needed: the integral of a non-integrable function is `0`). -/
+theorem integral_tanh_pow_mem_Icc {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {k : ℕ} (hk : Even k) (Y : Ω → ℝ) :
+    ∫ ω, Real.tanh (Y ω) ^ k ∂P ∈ Set.Icc (0 : ℝ) 1 := by
+  refine ⟨integral_nonneg fun ω => hk.pow_nonneg _, ?_⟩
+  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => hk.pow_nonneg _) (integrable_const 1)
+    (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
+  rw [← hk.pow_abs]
+  exact pow_le_one₀ (abs_nonneg _) (Real.abs_tanh_lt_one _).le
+
 /-- `𝔼 tanh² Y ∈ [0, 1]` for a probability measure (no measurability is needed: the integral of a
 non-integrable function is `0`). -/
 theorem integral_tanh_sq_mem_Icc {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] (Y : Ω → ℝ) :
-    ∫ ω, Real.tanh (Y ω) ^ 2 ∂P ∈ Set.Icc (0 : ℝ) 1 := by
-  refine ⟨integral_nonneg fun ω => sq_nonneg _, ?_⟩
-  calc ∫ ω, Real.tanh (Y ω) ^ 2 ∂P ≤ ∫ _ω, (1 : ℝ) ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _) (integrable_const _)
-          (ae_of_all _ fun ω => (Real.tanh_sq_lt_one _).le)
-    _ = 1 := by simp
+    ∫ ω, Real.tanh (Y ω) ^ 2 ∂P ∈ Set.Icc (0 : ℝ) 1 :=
+  integral_tanh_pow_mem_Icc even_two Y
 
 /-- `𝔼 tanh⁴ Y ≤ 𝔼 tanh² Y` for any finite measure. -/
 theorem integral_tanh_pow_four_le_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -208,19 +215,6 @@ theorem integral_norm_add_add_sq_le {Ω E : Type*} [MeasurableSpace Ω] {μ : Me
     _ = _ := by
         rw [integral_add hab (hc.const_mul 3), integral_add (ha.const_mul 3) (hb.const_mul 3),
           integral_const_mul, integral_const_mul, integral_const_mul]
-
-/-- **Three-term triangle inequality in `L²`:**
-`∫ (a + b + c)² ≤ 3 ∫ a² + 3 ∫ b² + 3 ∫ c²` for square-integrable real `a, b, c` (real form of
-`integral_norm_add_add_sq_le`). -/
-theorem integral_sq_add_add_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a b c : Ω → ℝ} (ha : Integrable (fun ω => a ω ^ 2) μ) (hb : Integrable (fun ω => b ω ^ 2) μ)
-    (hc : Integrable (fun ω => c ω ^ 2) μ) :
-    ∫ ω, (a ω + b ω + c ω) ^ 2 ∂μ ≤
-      3 * ∫ ω, a ω ^ 2 ∂μ + 3 * ∫ ω, b ω ^ 2 ∂μ + 3 * ∫ ω, c ω ^ 2 ∂μ := by
-  simpa only [Real.norm_eq_abs, sq_abs] using integral_norm_add_add_sq_le (μ := μ)
-    (a := a) (b := b) (c := c) (by simpa only [Real.norm_eq_abs, sq_abs] using ha)
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hb)
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hc)
 
 /-- **Three-term triangle inequality in `L^{2k}`**, vector-valued: if `‖Δ‖ ≤ a + b + c` almost
 everywhere and `a^{2k}, b^{2k}, c^{2k}` are integrable then

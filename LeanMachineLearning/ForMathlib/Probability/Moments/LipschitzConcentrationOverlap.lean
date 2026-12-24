@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 public import TauCeti.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
 
 /-!
 # Self-overlap and overlap under concentration of Lipschitz functions
@@ -21,7 +22,8 @@ The gap between the two values is `S - ‖m‖² = ∫ ‖σ - m‖² dG`.
 
 ## Main declarations
 
-* `MeasureTheory.measureReal_le_abs_sub_integral_le_exp`: the tail bound for a Lipschitz function.
+* `MeasureTheory.measureReal_le_abs_sub_integral_le_exp`: the tail bound under an exponential square
+  bound.
 * `MeasureTheory.one_sub_le_measureReal_norm_sq_mem`: concentration of `‖σ‖²`.
 * `MeasureTheory.one_sub_le_measureReal_prod_inner_le`: the upper bound for `⟪σ, σ'⟫`.
 
@@ -36,15 +38,15 @@ The gap between the two values is `S - ‖m‖² = ∫ ‖σ - m‖² dG`.
 namespace MeasureTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
-  {G : Measure E} [IsProbabilityMeasure G] {β : ℝ}
+  {G : Measure E} [IsProbabilityMeasure G] {β K : ℝ}
 
 omit [NormedAddCommGroup E] [BorelSpace E] in
-/-- If `∫ exp (β (f - ∫ f)²) ≤ 4`, then `|f - ∫ f| ≥ r` with probability at most
-`4 exp (-β r²)`. -/
+/-- If `∫ exp (β (f - ∫ f)²) ≤ K`, then `|f - ∫ f| ≥ r` with probability at most
+`K exp (-β r²)`. -/
 theorem measureReal_le_abs_sub_integral_le_exp (hβ : 0 ≤ β) {f : E → ℝ}
     (hf : Integrable (fun x => Real.exp (β * (f x - ∫ y, f y ∂G) ^ 2)) G ∧
-      ∫ x, Real.exp (β * (f x - ∫ y, f y ∂G) ^ 2) ∂G ≤ 4) {r : ℝ} (hr : 0 ≤ r) :
-    G.real {x | r ≤ |f x - ∫ y, f y ∂G|} ≤ 4 * Real.exp (-(β * r ^ 2)) := by
+      ∫ x, Real.exp (β * (f x - ∫ y, f y ∂G) ^ 2) ∂G ≤ K) {r : ℝ} (hr : 0 ≤ r) :
+    G.real {x | r ≤ |f x - ∫ y, f y ∂G|} ≤ K * Real.exp (-(β * r ^ 2)) := by
   have h1 := (mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => (Real.exp_pos _).le) hf.1
     (Real.exp (β * r ^ 2))).trans hf.2
   have h2 : G.real {x | r ≤ |f x - ∫ y, f y ∂G|} ≤
@@ -54,17 +56,18 @@ theorem measureReal_le_abs_sub_integral_le_exp (hβ : 0 ≤ β) {f : E → ℝ}
   rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _), mul_comm]
   exact (mul_le_mul_of_nonneg_left h2 (Real.exp_pos _).le).trans h1
 
-/-- The mean square deviation of a function with Lipschitz constant `1` is at most `3 / β`, and the
-function is square integrable. -/
+omit [NormedAddCommGroup E] [BorelSpace E] in
+/-- If `∫ exp (β (f - ∫ f)²) ≤ K`, then `f` is square integrable, and its mean square deviation is
+at most `(K - 1) / β`. -/
 theorem memLp_two_and_integral_sq_sub_le_of_exp_sq (hβ : 0 < β) {f : E → ℝ}
-    (hfl : LipschitzWith 1 f)
+    (hfm : AEStronglyMeasurable f G)
     (hf : Integrable (fun x => Real.exp (β * (f x - ∫ y, f y ∂G) ^ 2)) G ∧
-      ∫ x, Real.exp (β * (f x - ∫ y, f y ∂G) ^ 2) ∂G ≤ 4) :
-    MemLp f 2 G ∧ ∫ x, (f x - ∫ y, f y ∂G) ^ 2 ∂G ≤ 3 / β := by
+      ∫ x, Real.exp (β * (f x - ∫ y, f y ∂G) ^ 2) ∂G ≤ K) :
+    MemLp f 2 G ∧ ∫ x, (f x - ∫ y, f y ∂G) ^ 2 ∂G ≤ (K - 1) / β := by
   have hle (x : E) : β * (f x - ∫ y, f y ∂G) ^ 2 ≤ Real.exp (β * (f x - ∫ y, f y ∂G) ^ 2) - 1 := by
     linarith [Real.add_one_le_exp (β * (f x - ∫ y, f y ∂G) ^ 2)]
   have hm : AEStronglyMeasurable (fun x => f x - ∫ y, f y ∂G) G :=
-    (hfl.continuous.measurable.sub_const _).aestronglyMeasurable
+    hfm.sub aestronglyMeasurable_const
   have hi : Integrable (fun x => β * (f x - ∫ y, f y ∂G) ^ 2) G :=
     (hf.1.sub (integrable_const 1)).mono' ((hm.pow 2).const_mul β) (.of_forall fun x => by
       rw [Real.norm_of_nonneg (by positivity)]
@@ -72,8 +75,8 @@ theorem memLp_two_and_integral_sq_sub_le_of_exp_sq (hβ : 0 < β) {f : E → ℝ
   have hi2 : Integrable (fun x => (f x - ∫ y, f y ∂G) ^ 2) G := by
     simpa [← mul_assoc, inv_mul_cancel₀ hβ.ne'] using hi.const_mul β⁻¹
   constructor
-  · refine (((memLp_two_iff_integrable_sq hm).2 hi2).add (memLp_const (∫ y, f y ∂G))).congr_norm
-      hfl.continuous.measurable.aestronglyMeasurable (.of_forall fun x => ?_)
+  · refine (((memLp_two_iff_integrable_sq hm).2 hi2).add (memLp_const (∫ y, f y ∂G))).ae_eq
+      (.of_forall fun x => ?_)
     rw [Pi.add_apply, sub_add_cancel]
   · have h1 := integral_mono hi (hf.1.sub (integrable_const 1)) hle
     rw [integral_const_mul, Pi.sub_def, integral_sub hf.1 (integrable_const 1), integral_const,
@@ -88,9 +91,11 @@ theorem one_sub_le_measureReal_norm_sq_mem (hβ : 0 < β)
       ∫ x, Real.exp (β * (‖x‖ - ∫ y, ‖y‖ ∂G) ^ 2) ∂G ≤ 4) {r : ℝ} (hr : 0 ≤ r) :
     1 - 4 * Real.exp (-(β * r ^ 2)) ≤ G.real {σ | (∫ x, ‖x‖ ^ 2 ∂G) - 3 / β -
         2 * r * √(∫ x, ‖x‖ ^ 2 ∂G) ≤ ‖σ‖ ^ 2 ∧ ‖σ‖ ≤ √(∫ x, ‖x‖ ^ 2 ∂G) + r} := by
-  obtain ⟨hL, hvar⟩ := memLp_two_and_integral_sq_sub_le_of_exp_sq hβ lipschitzWith_one_norm hG
+  obtain ⟨hL, hvar⟩ := memLp_two_and_integral_sq_sub_le_of_exp_sq hβ
+    continuous_norm.aestronglyMeasurable hG
   set M := ∫ y, ‖y‖ ∂G
   set S := ∫ x, ‖x‖ ^ 2 ∂G
+  rw [show (4 : ℝ) - 1 = 3 by norm_num] at hvar
   have hM0 : 0 ≤ M := integral_nonneg fun _ => norm_nonneg _
   have hSM : ∫ x, (‖x‖ - M) ^ 2 ∂G = S - M ^ 2 := by
     have h1 := ProbabilityTheory.variance_eq_sub hL
@@ -142,7 +147,7 @@ theorem measureReal_inner_integral_add_le_le_exp (hβ : 0 < β)
     {v : E} (hv : ‖v‖ ≤ R) :
     G.real {σ | inner ℝ v (∫ x, x ∂G) + r * R ≤ inner ℝ v σ} ≤ 4 * Real.exp (-(β * r ^ 2)) := by
   have hid : Integrable (fun x : E => x) G := (integrable_norm_iff (by fun_prop)).1
-    ((memLp_two_and_integral_sq_sub_le_of_exp_sq hβ lipschitzWith_one_norm
+    ((memLp_two_and_integral_sq_sub_le_of_exp_sq hβ continuous_norm.aestronglyMeasurable
       (hG _ lipschitzWith_one_norm)).1.integrable one_le_two)
   have hL : LipschitzWith 1 fun x : E => R⁻¹ * inner ℝ v x := by
     refine LipschitzWith.of_dist_le_mul fun x y => ?_
@@ -160,34 +165,6 @@ theorem measureReal_inner_integral_add_le_le_exp (hβ : 0 < β)
   have h1 : inner ℝ v (∫ x, x ∂G) + r * R ≤ inner ℝ v σ := hσ
   linarith
 
-/-- The tail bound for `⟪σ, σ'⟫ - ⟪σ, m⟫` for two independent points, on the event `‖σ‖ ≤ R`. -/
-theorem measureReal_prod_inner_integral_add_le_le_exp (hβ : 0 < β)
-    (hG : ∀ f : E → ℝ, LipschitzWith 1 f →
-      Integrable (fun x => Real.exp (β * (f x - ∫ y, f y ∂G) ^ 2)) G ∧
-        ∫ x, Real.exp (β * (f x - ∫ y, f y ∂G) ^ 2) ∂G ≤ 4) {R r : ℝ} (hR : 0 < R) (hr : 0 ≤ r) :
-    (G.prod G).real {q | ‖q.1‖ ≤ R ∧ inner ℝ q.1 (∫ x, x ∂G) + r * R ≤ inner ℝ q.1 q.2} ≤
-      4 * Real.exp (-(β * r ^ 2)) := by
-  set m := ∫ x, x ∂G
-  have hDm : MeasurableSet {q : E × E | ‖q.1‖ ≤ R ∧ inner ℝ q.1 m + r * R ≤ inner ℝ q.1 q.2} :=
-    (measurableSet_le (f := fun q : E × E => ‖q.1‖) (by fun_prop) measurable_const).inter
-      (measurableSet_le (f := fun q : E × E => inner ℝ q.1 m + r * R)
-        (g := fun q => inner ℝ q.1 q.2) (by fun_prop) (by fun_prop))
-  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
-  rw [Measure.prod_apply hDm]
-  refine (lintegral_mono (g := fun _ => ENNReal.ofReal (4 * Real.exp (-(β * r ^ 2))))
-    fun σ => ?_).trans_eq (by simp)
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ?_
-  by_cases hσ : ‖σ‖ ≤ R
-  · refine le_trans (measureReal_mono (s₂ := {σ' | inner ℝ σ m + r * R ≤ inner ℝ σ σ'})
-      fun σ' h => ?_) (measureReal_inner_integral_add_le_le_exp hβ hG hR hr hσ)
-    exact And.right (show ‖σ‖ ≤ R ∧ inner ℝ σ m + r * R ≤ inner ℝ σ σ' from h)
-  · have h1 : Prod.mk σ ⁻¹' {q : E × E | ‖q.1‖ ≤ R ∧ inner ℝ q.1 m + r * R ≤ inner ℝ q.1 q.2} =
-        ∅ := Set.eq_empty_of_forall_notMem fun σ' h =>
-      hσ (show ‖σ‖ ≤ R ∧ inner ℝ σ m + r * R ≤ inner ℝ σ σ' from h).1
-    rw [h1, measureReal_empty]
-    positivity
-
 /-- **Upper bound for the overlap of two independent points.** With `m = ∫ σ dG`,
 `S = ∫ ‖σ‖² dG` and `R = √S + r`, the bound `⟪σ, σ'⟫ ≤ ‖m‖² + 2 r R` holds with
 `G ⊗ G`-probability at least `1 - 12 exp (-β r²)`. -/
@@ -198,7 +175,8 @@ theorem one_sub_le_measureReal_prod_inner_le (hβ : 0 < β)
     1 - 12 * Real.exp (-(β * r ^ 2)) ≤ (G.prod G).real {q | inner ℝ q.1 q.2 ≤
         ‖∫ x, x ∂G‖ ^ 2 + 2 * r * (√(∫ x, ‖x‖ ^ 2 ∂G) + r)} := by
   have hGn := hG _ lipschitzWith_one_norm
-  have hL := (memLp_two_and_integral_sq_sub_le_of_exp_sq hβ lipschitzWith_one_norm hGn).1
+  have hL := (memLp_two_and_integral_sq_sub_le_of_exp_sq hβ continuous_norm.aestronglyMeasurable
+    hGn).1
   set m := ∫ x, x ∂G
   set S := ∫ x, ‖x‖ ^ 2 ∂G
   set R := √S + r
@@ -209,29 +187,23 @@ theorem one_sub_le_measureReal_prod_inner_le (hβ : 0 < β)
       simpa using ProbabilityTheory.variance_nonneg (fun x : E => ‖x‖) G |>.trans_eq
         (ProbabilityTheory.variance_eq_sub hL)
     linarith [Real.le_sqrt_of_sq_le h2]
-  -- the exceptional set of the first point, and the exceptional set of pairs
-  set B : Set E := {σ | R < ‖σ‖} ∪ {σ | inner ℝ m m + r * R ≤ inner ℝ m σ}
-  set D : Set (E × E) := {q | ‖q.1‖ ≤ R ∧ inner ℝ q.1 m + r * R ≤ inner ℝ q.1 q.2}
-  have hB : G.real B ≤ 8 * Real.exp (-(β * r ^ 2)) := by
-    linarith [measureReal_union_le (μ := G) {σ : E | R < ‖σ‖}
-      {σ | inner ℝ m m + r * R ≤ inner ℝ m σ}, measureReal_sqrt_add_lt_norm_le_exp hβ hGn hr.le,
-      measureReal_inner_integral_add_le_le_exp hβ hG hR hr.le hmR]
-  have hD : (G.prod G).real D ≤ 4 * Real.exp (-(β * r ^ 2)) :=
-    measureReal_prod_inner_integral_add_le_le_exp hβ hG hR hr.le
-  have hcover : Set.univ ⊆ {q : E × E | inner ℝ q.1 q.2 ≤ ‖m‖ ^ 2 + 2 * r * R} ∪
-      (B ×ˢ Set.univ ∪ D) := by
-    intro q _
-    refine or_iff_not_imp_right.2 fun h => ?_
-    simp only [B, D, Set.mem_union, Set.mem_prod, Set.mem_univ, and_true, Set.mem_ofPred_eq,
-      not_or, not_lt, not_le, not_and] at h
-    have h1 := h.2 h.1.1
-    have h2 := h.1.2
-    rw [real_inner_comm, real_inner_self_eq_norm_sq] at h2
-    change inner ℝ q.1 q.2 ≤ _
-    linarith
-  have h1 := (measureReal_mono (μ := G.prod G) hcover).trans ((measureReal_union_le _ _).trans
-    (add_le_add le_rfl (measureReal_union_le _ _)))
-  rw [probReal_univ, measureReal_prod_prod, probReal_univ, mul_one] at h1
-  linarith
+  -- outside an exceptional set of the first point, the bound for a linear form in the second point
+  have hA : MeasurableSet {q : E × E | inner ℝ q.1 q.2 ≤ ‖m‖ ^ 2 + 2 * r * R} :=
+    measurableSet_le (by fun_prop) measurable_const
+  have h1 := measureReal_prod_le_add (μ := G) (ν := G) hA.compl.nullMeasurableSet
+    ({σ | R < ‖σ‖} ∪ {σ | inner ℝ m m + r * R ≤ inner ℝ m σ})
+    (by positivity : 0 ≤ 4 * Real.exp (-(β * r ^ 2))) fun σ hσ => by
+      simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_lt, not_le] at hσ
+      refine le_trans (measureReal_mono fun σ' h => ?_)
+        (measureReal_inner_integral_add_le_le_exp hβ hG hR hr.le hσ.1)
+      have h2 := hσ.2
+      rw [real_inner_comm, real_inner_self_eq_norm_sq] at h2
+      have h3 : ‖m‖ ^ 2 + 2 * r * R < inner ℝ σ σ' := not_le.1 h
+      change inner ℝ σ m + r * R ≤ inner ℝ σ σ'
+      linarith
+  rw [probReal_compl_eq_one_sub hA] at h1
+  linarith [measureReal_union_le (μ := G) {σ : E | R < ‖σ‖}
+    {σ | inner ℝ m m + r * R ≤ inner ℝ m σ}, measureReal_sqrt_add_lt_norm_le_exp hβ hGn hr.le,
+    measureReal_inner_integral_add_le_le_exp hβ hG hR hr.le hmR]
 
 end MeasureTheory

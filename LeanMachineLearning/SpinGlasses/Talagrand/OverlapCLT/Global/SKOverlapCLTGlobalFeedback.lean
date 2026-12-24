@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalClassify
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalCounting
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalInterface
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Perturbation
 
 /-!
 # The feedback term of the global recurrence (Talagrand, Eqs. (1.327)-(1.328))
@@ -45,61 +47,56 @@ theorem sk_global_trunc_to_full_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
           (σ (ca u) v : ℝ) * (σ (da u) v : ℝ) - q)) *
         ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ x v : ℝ) * (σ y v : ℝ) - q))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := by
-  let n₂ := Fintype.card R
-  let e₂ : R ≃ Fin n₂ := Fintype.equivFin R
-  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_sub_truncated_le hΘ (κ := B ⊕ Unit)
-    (ι := fun _ => Unit) (fun _ _ => (1 : ℝ)) 1
+  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_full_sub_truncated_uniform hΘ (κ := B ⊕ Unit)
+    (ι := fun _ => Unit) (fun _ _ => (1 : ℝ))
   refine ⟨C, hC0, fun β h q hx N x y hxy => ?_⟩
   intro Esk ν₂
-  let a : B ⊕ Unit → Unit → Fin n₂ := fun w _ => Sum.elim (fun u => e₂ (ca u)) (fun _ => e₂ x) w
-  let b : B ⊕ Unit → Unit → Fin n₂ := fun w _ => Sum.elim (fun u => e₂ (da u)) (fun _ => e₂ y) w
-  have hab : ∀ j i, a j i ≠ b j i := fun j i => by
-    rcases j with u | u
-    · exact e₂.injective.ne (hca u)
-    · exact e₂.injective.ne hxy
-  let νF : ((Fin n₂ → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-    ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n₂ => Measure.count.tilted (Esk g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have havg (H : (R → Fin (N + 1) → ℤˣ) → ℝ) :
-      ν₂ H = νF (fun σ => H (fun r => σ (e₂ r))) := by
-    dsimp only [ν₂, νF]
-    apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) e₂ H
-  let Uf : B ⊕ Unit → (Fin n₂ → Fin (N + 1) → ℤˣ) → ℝ := fun w σ => ∑ i : Unit, (1 : ℝ) *
-    ((N + 1 : ℝ)⁻¹ * ((fun v : Fin (N + 1) => (σ (a w i) v : ℝ)) ⬝ᵥ
-      fun v : Fin (N + 1) => (σ (b w i) v : ℝ)) - q)
-  let Um : B ⊕ Unit → (Fin n₂ → Fin (N + 1) → ℤˣ) → ℝ := fun w σ => ∑ i : Unit, (1 : ℝ) *
-    ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (σ (a w i) v.castSucc : ℝ)) ⬝ᵥ
-      fun v : Fin N => (σ (b w i) v.castSucc : ℝ)) - q)
-  have hcmp := hC β h q hx N n₂ a b hab νF (fun _ => rfl) Uf Um
-    (fun w σ => ∑ i : Unit, (1 : ℝ) * ((σ (a w i) (Fin.last N) : ℝ) * (σ (b w i) (Fin.last N) : ℝ)))
-    (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => 1) (fun _ => by norm_num)
-  obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N n₂ β h νF (fun _ => rfl)
-  let Λ : ((Fin n₂ → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ := ⟨⟨νF, hadd⟩, hsmul⟩
-  have hdiff : |νF (fun σ => ∏ j, Uf j σ) - νF (fun σ => ∏ j, Um j σ)| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := by
-    change |Λ (fun σ => ∏ j, Uf j σ) - Λ (fun σ => ∏ j, Um j σ)| ≤ _
-    rw [← map_sub]
-    refine (Λ.abs_apply_le_apply_abs hmono _).trans ?_
-    simpa only [one_mul, Pi.sub_apply, Λ, LinearMap.coe_mk, AddHom.coe_mk, Fintype.card_sum,
-      Fintype.card_unit, add_assoc] using hcmp
-  have hUf : ∀ σ : Fin n₂ → Fin (N + 1) → ℤˣ, ∏ j, Uf j σ =
-      (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-          (σ (e₂ (ca u)) v : ℝ) * (σ (e₂ (da u)) v : ℝ) - q)) *
-        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ (e₂ x) v : ℝ) * (σ (e₂ y) v : ℝ) - q) :=
-    fun σ => by
-    simp [Fintype.prod_sum_type, Uf, a, b, dotProduct]
-  have hUm : ∀ σ : Fin n₂ → Fin (N + 1) → ℤˣ, ∏ j, Um j σ =
-      (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-          (σ (e₂ (ca u)) v.castSucc : ℝ) * (σ (e₂ (da u)) v.castSucc : ℝ) - q)) *
-        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e₂ x) v.castSucc : ℝ) * (σ (e₂ y) v.castSucc : ℝ) - q) :=
-    fun σ => by
-    simp [Fintype.prod_sum_type, Um, a, b, dotProduct]
-  simp only [hUf, hUm] at hdiff
-  rw [havg, havg]
-  beta_reduce
+  have key := hC β h q hx N R (fun j _ => Sum.elim ca (fun _ => x) j)
+    (fun j _ => Sum.elim da (fun _ => y) j)
+    (fun j _ => by cases j <;> simp [hca, hxy]) _ rfl _ _ (fun _ _ => rfl) fun _ _ => rfl
   rw [abs_sub_comm]
-  exact hdiff
+  simpa only [Fintype.prod_sum_type, univ_unique, prod_singleton, sum_singleton, one_mul,
+    Sum.elim_inl, Sum.elim_inr, Fintype.card_sum, Fintype.card_unit, add_assoc,
+    one_add_one_eq_two] using key
+
+/-- **The classification of `𝔼 ∏_u (R⁻_{ca u, da u} - q) (R⁻_{xy} - q)`** for the overlaps `R⁻` of
+the first `N` sites. Let `t` be the indicator of the replicas of the blocks `{ca u, da u}` and `s`
+the indicator of the blocks, as a function of two replicas. The average is
+`ν_{m+1} + ((t x + t y) B² + s x y A²) ν_{m-1} / (N+1) + O(m+2)`, where `m` is the number of blocks;
+this is the classification of the full overlaps, `sk_overlap_blocks_uniform`. -/
+theorem sk_truncated_overlap_blocks_uniform {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) {R B : Type*} [Fintype R] [Fintype B] (ca da : B → R)
+    (hinj : Function.Injective (Sum.elim ca da)) {x y : R} (hxy : x ≠ y) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ) (t : R → ℝ) (s : R → R → ℝ),
+      (∀ u, t (ca u) = 1 ∧ t (da u) = 1) → (∀ z, (∀ u, z ≠ ca u ∧ z ≠ da u) → t z = 0) →
+      (∀ u, s (ca u) (da u) = 1 ∧ s (da u) (ca u) = 1) →
+      (∀ z z', (∀ u, ¬(z = ca u ∧ z' = da u) ∧ ¬(z = da u ∧ z' = ca u)) → s z z' = 0) →
+      ∀ (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ), E = skEnergy% N β h →
+      ∀ (bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ),
+      (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
+      ∀ (ν : ℕ → ℝ), (∀ j, ν j = ∫ g, (((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i) - q) ^ j
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+      ∀ qh α A2 B2 : ℝ, qh = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
+      α = qh - 2 * q + 1 → A2 = α / (1 - β ^ 2 * α) / (N + 1 : ℝ) →
+      B2 = (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
+        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ) →
+      |(∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
+            (σ (ca u) v.castSucc : ℝ) * (σ (da u) v.castSucc : ℝ) - q)) *
+          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ x v.castSucc : ℝ) * (σ y v.castSucc : ℝ) - q)
+          ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+        (ν (Fintype.card B + 1) + ((t x + t y) * B2 + s x y * A2) * ν (Fintype.card B - 1))| ≤
+      C / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := by
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_global_trunc_to_full_uniform hΘ ca da
+    fun u => (Sum.elim_injective.1 hinj).2.2 u u
+  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_overlap_blocks_uniform hΘ ca da hinj hxy
+  refine ⟨C₁ + C₂, add_pos hC₁0 hC₂0, fun β h q hx N t s ht1 ht0 hs1 hs0 E hE bmean hb ν hν qh α
+    A2 B2 hqh hα hA hB => ?_⟩
+  have h1 := hC₁ β h q hx N x y hxy
+  have h2 := hC₂ β h q hx N t s ht1 ht0 hs1 hs0 E hE bmean hb ν hν qh α A2 B2 hqh hα hA hB
+  subst hE
+  simp only [mul_comm (∏ u : B, _)] at h1 ⊢
+  exact (abs_sub_le _ _ _).trans ((add_le_add h1 h2).trans_eq (add_div _ _ _).symm)
 
 /-- **The feedback sum of the global recurrence** (Eqs. (1.327)-(1.328)): the signed sum over the
 replica pairs of Lemma 1.10.2 equals
@@ -137,255 +134,55 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
         ((Fintype.card V - 1 : ℕ) : ℝ) * (β ^ 2 * (qh - q ^ 2) * A2 +
           2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2) * ν (Fintype.card V - 2))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-  let R₂ := Option (Option (Fin n))
-  let f : R₂ → ℕ := fun z => match z with
-    | none => 0
-    | some none => 1
-    | some (some i) => i.val + 2
-  have hf : Function.Injective f := by
-    intro a b hab
-    rcases a with _ | _ | a <;> rcases b with _ | _ | b <;> simp only [f] at hab ⊢ <;>
-      first | omega | exact congrArg (fun i => some (some i)) (Fin.ext (by omega))
-  let _ : LinearOrder R₂ := LinearOrder.lift' f hf
-  let B := {u : V // u ≠ p}
-  let ca : B → R₂ := fun u => some (some (e (.inl u.val)))
-  let da : B → R₂ := fun u => some (some (e (.inr u.val)))
-  have hinj : Function.Injective (Sum.elim ca da : B ⊕ B → R₂) := by
-    intro a b hab
-    rcases a with a | a <;> rcases b with b | b <;> simp only [Sum.elim_inl, Sum.elim_inr, ca, da]
-      at hab
-    · have := e.injective (Option.some.inj (Option.some.inj hab))
-      simp only [Sum.inl.injEq] at this
-      exact congrArg Sum.inl (Subtype.ext this)
-    · exact absurd (e.injective (Option.some.inj (Option.some.inj hab))) (by simp)
-    · exact absurd (e.injective (Option.some.inj (Option.some.inj hab))) (by simp)
-    · have := e.injective (Option.some.inj (Option.some.inj hab))
-      simp only [Sum.inr.injEq] at this
-      exact congrArg Sum.inr (Subtype.ext this)
-  have hca : ∀ u, ca u ≠ da u := fun u h =>
-    Sum.inl_ne_inr (hinj (a₁ := Sum.inl u) (a₂ := Sum.inr u) h)
-  have hcardB : Fintype.card B = Fintype.card V - 1 := by
-    rw [Fintype.card_subtype, Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ p),
-      Finset.card_univ]
-  have hV1 : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨p⟩
+  have hinj : Function.Injective fun r => some (some (e r)) :=
+    (Option.some_injective _).comp ((Option.some_injective _).comp e.injective)
+  choose C hC0 hC using fun j : SKCavityReplicaPair n => sk_truncated_overlap_blocks_uniform hΘ
+    (fun u : {u // u ≠ p} => some (some (e (.inl u.val)))) (fun u => some (some (e (.inr u.val))))
+    (injective_sumElim_subtype hinj _) (skCavityReplicaPair_ne j)
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
-  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_global_trunc_to_full_uniform hΘ ca da hca
-  choose Cc hCc0 hCc using fun j : SKCavityReplicaPair n =>
-    sk_overlap_blocks_uniform hΘ ca da hinj (x := (skCavityReplicaPairMap j).1)
-      (y := (skCavityReplicaPairMap j).2) (skCavityReplicaPair_ne j)
-  refine ⟨(∑ j, |skCavityReplicaPairWeight n j| * A₀ * (C₃ + Cc j)) + 1, by
-    have := Finset.sum_nonneg (fun j (_ : j ∈ (Finset.univ : Finset (SKCavityReplicaPair n))) =>
-      mul_nonneg (mul_nonneg (abs_nonneg (skCavityReplicaPairWeight n j)) hA₀0.le)
-        (add_pos hC₃0 (hCc0 j)).le)
-    linarith, ?_⟩
-  intro β h q hx N Esk bmean Tg qh α ν₂ ν B2 A2
-  have hfix := hΘ.fixedPoint hx
-  let tchf : R₂ → ℝ := fun z => match z with
+  refine ⟨(∑ j, |skCavityReplicaPairWeight n j| * (A₀ * C j)) + 1, add_pos_of_nonneg_of_pos
+    (sum_nonneg fun j _ => by have := hC0 j; positivity) one_pos, fun β h q hx N => ?_⟩
+  intro Esk bmean Tg qh α ν₂ ν B2 A2
+  let t : Option (Option (Fin n)) → ℝ := fun z => match z with
     | some (some r) => 1 - (if r = e (.inl p) ∨ r = e (.inr p) then 1 else 0)
     | _ => 0
-  let blkf : R₂ → R₂ → ℝ := fun z z' => match z, z' with
-    | some (some r), some (some s) =>
-        if r ≠ e (.inl p) ∧ r ≠ e (.inr p) ∧ s = blockPartner e r then 1 else 0
+  let s : Option (Option (Fin n)) → Option (Option (Fin n)) → ℝ := fun z z' => match z, z' with
+    | some (some r), some (some r') =>
+        if r ≠ e (.inl p) ∧ r ≠ e (.inr p) ∧ r' = blockPartner e r then 1 else 0
     | _, _ => 0
-  have hnone : ∀ u : B, none ≠ ca u ∧ none ≠ da u ∧ some none ≠ ca u ∧ some none ≠ da u :=
-    fun u => by simp [ca, da]
-  have htch_eq : ∀ (z : R₂) (d : Decidable (∃ u : B, z = ca u ∨ z = da u)),
-      (@ite ℝ (∃ u : B, z = ca u ∨ z = da u) d 1 0) = tchf z := fun z d => by
-    rcases z with _ | _ | r
-    · rw [ite_eq_right (by
-        rintro ⟨u, h | h⟩
-        · exact (hnone u).1 h
-        · exact (hnone u).2.1 h)]
-    · rw [ite_eq_right (by
-        rintro ⟨u, h | h⟩
-        · exact (hnone u).2.2.1 h
-        · exact (hnone u).2.2.2 h)]
-    · have hP : (∃ u : B, some (some r) = ca u ∨ some (some r) = da u) ↔
-          ¬(r = e (.inl p) ∨ r = e (.inr p)) := by
-        rw [← exists_block_iff e p r]
-        simp only [ca, da, Option.some.injEq]
-        exact Iff.rfl
-      by_cases hr : r = e (.inl p) ∨ r = e (.inr p)
-      · rw [ite_eq_right (fun hp => (hP.mp hp) hr)]
-        simp [tchf, hr]
-      · rw [ite_eq_left (hP.mpr hr)]
-        simp [tchf, hr]
-  have hblk_eq : ∀ (z z' : R₂)
-      (d : Decidable (∃ u : B, (z = ca u ∧ z' = da u) ∨ (z = da u ∧ z' = ca u))),
-      (@ite ℝ (∃ u : B, (z = ca u ∧ z' = da u) ∨ (z = da u ∧ z' = ca u)) d 1 0) = blkf z z' := by
-    intro z z' d
-    have hfalse : ∀ (P : Prop) [Decidable P] (hP : ¬P), (if P then (1 : ℝ) else 0) = 0 :=
-      fun P _ hP => ite_eq_right hP
-    rcases z with _ | _ | r
-    · rw [hfalse _ (by
-        rintro ⟨u, ⟨h, -⟩ | ⟨h, -⟩⟩
-        · exact (hnone u).1 h
-        · exact (hnone u).2.1 h)]
-    · rw [hfalse _ (by
-        rintro ⟨u, ⟨h, -⟩ | ⟨h, -⟩⟩
-        · exact (hnone u).2.2.1 h
-        · exact (hnone u).2.2.2 h)]
-    rcases z' with _ | _ | s
-    · rw [hfalse _ (by
-        rintro ⟨u, ⟨-, h⟩ | ⟨-, h⟩⟩
-        · exact (hnone u).2.1 h
-        · exact (hnone u).1 h)]
-    · rw [hfalse _ (by
-        rintro ⟨u, ⟨-, h⟩ | ⟨-, h⟩⟩
-        · exact (hnone u).2.2.2 h
-        · exact (hnone u).2.2.1 h)]
-    · have hP : (∃ u : B, (some (some r) = ca u ∧ some (some s) = da u) ∨
-          (some (some r) = da u ∧ some (some s) = ca u)) ↔
-          (r ≠ e (.inl p) ∧ r ≠ e (.inr p) ∧ s = blockPartner e r) := by
-        rw [← exists_block_pair_iff e p r s]
-        simp only [ca, da, Option.some.injEq]
-        exact Iff.rfl
-      by_cases hr : r ≠ e (.inl p) ∧ r ≠ e (.inr p) ∧ s = blockPartner e r
-      · rw [ite_eq_left (hP.mpr hr)]
-        simp [blkf, hr]
-      · rw [ite_eq_right (fun hp => hr (hP.mp hp))]
-        simp [blkf, hr]
-  have hB1 : Fintype.card B + 1 = Fintype.card V := by omega
-  have hB2 : Fintype.card B - 1 = Fintype.card V - 2 := by omega
-  have hexp : Fintype.card B + 2 = Fintype.card V + 1 := by omega
-  have hj : ∀ j : SKCavityReplicaPair n,
-      |ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
-                (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q)) *
-            ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (skCavityReplicaPairMap j).1 v.castSucc : ℝ) *
-                (σ (skCavityReplicaPairMap j).2 v.castSucc : ℝ) - q)) -
-        (ν (Fintype.card V) + ((tchf (skCavityReplicaPairMap j).1 +
-          tchf (skCavityReplicaPairMap j).2) * B2 +
-          blkf (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 * A2) *
-          ν (Fintype.card V - 2))| ≤
-        (C₃ + Cc j) / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := fun j => by
-    have h3 := hC₃ β h q hx N (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2
-      (skCavityReplicaPair_ne j)
-    have h4 := hCc j β h q hx N
-    dsimp only at h4
-    simp only [htch_eq, hblk_eq] at h4
-    set x := (skCavityReplicaPairMap j).1 with hx
-    set y := (skCavityReplicaPairMap j).2 with hy
-    have h3' : |ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
-                (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q)) *
-            ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ x v.castSucc : ℝ) * (σ y v.castSucc : ℝ) - q)) -
-        ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ (some (some (e (.inl u.val)))) v : ℝ) *
-                (σ (some (some (e (.inr u.val)))) v : ℝ) - q)) *
-            ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ x v : ℝ) * (σ y v : ℝ) - q))| ≤
-        C₃ / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := h3
-    have h4' : |ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ x v : ℝ) * (σ y v : ℝ) - q) *
-            ∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ (some (some (e (.inl u.val)))) v : ℝ) *
-                (σ (some (some (e (.inr u.val)))) v : ℝ) - q)) -
-        (ν (Fintype.card B + 1) + ((tchf x + tchf y) * B2 + blkf x y * A2) *
-          ν (Fintype.card B - 1))| ≤
-        Cc j / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := h4
-    have hmc : ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ (some (some (e (.inl u.val)))) v : ℝ) *
-                (σ (some (some (e (.inr u.val)))) v : ℝ) - q)) *
-            ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ x v : ℝ) * (σ y v : ℝ) - q)) =
-        ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ x v : ℝ) * (σ y v : ℝ) - q) *
-            ∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ (some (some (e (.inl u.val)))) v : ℝ) *
-                (σ (some (some (e (.inr u.val)))) v : ℝ) - q)) := by
-      congr 1
-      funext σ
-      exact mul_comm _ _
-    rw [hmc, hexp] at h3'
-    rw [hexp, hB1, hB2] at h4'
-    calc _ ≤ _ := abs_sub_le _ _ _
-      _ ≤ C₃ / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) +
-          Cc j / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := add_le_add h3' h4'
-      _ = _ := by ring
-  -- the counting
-  have hn : n = 2 * Fintype.card V := by
-    have := Fintype.card_congr e
-    simp only [Fintype.card_sum, Fintype.card_fin] at this
-    omega
-  have hxy0 : e (.inl p) ≠ e (.inr p) := e.injective.ne (by simp)
-  let b : ℕ → ℝ := skCavityBCoef β q qh
-  have hA := sk_count_plain hxy0 b
-  have hB := sk_count_touched hxy0 b tchf (fun r => rfl) rfl rfl
-  have hC := sk_count_blocks hxy0 b (blockPartner e) (blockPartner_spec e p) blkf
-    (fun r s => rfl) (fun r => rfl) rfl
-  have hcount : ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
-      (b (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
-        (ν (Fintype.card V) + ((tchf (skCavityReplicaPairMap j).1 +
-          tchf (skCavityReplicaPairMap j).2) * B2 +
-          blkf (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 * A2) *
-          ν (Fintype.card V - 2))) =
-      β ^ 2 * (1 - 4 * q + 3 * qh) * ν (Fintype.card V) +
-        ((Fintype.card V - 1 : ℕ) : ℝ) * (β ^ 2 * (qh - q ^ 2) * A2 +
-          2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2) * ν (Fintype.card V - 2) := by
-    have hsplit : ∀ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
-        (b (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
-          (ν (Fintype.card V) + ((tchf (skCavityReplicaPairMap j).1 +
-            tchf (skCavityReplicaPairMap j).2) * B2 +
-            blkf (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 * A2) *
-            ν (Fintype.card V - 2))) =
-        ν (Fintype.card V) * (skCavityReplicaPairWeight n j *
-            (b (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) * 1)) +
-        (B2 * ν (Fintype.card V - 2)) * (skCavityReplicaPairWeight n j *
-            (b (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
-              (tchf (skCavityReplicaPairMap j).1 + tchf (skCavityReplicaPairMap j).2))) +
-        (A2 * ν (Fintype.card V - 2)) * (skCavityReplicaPairWeight n j *
-            (b (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
-              blkf (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2)) := fun j => by
-      ring
-    simp only [hsplit, Finset.sum_add_distrib, ← Finset.mul_sum, hA, hB, hC]
-    have hn' : (n : ℝ) = 2 * (Fintype.card V : ℝ) := by rw [hn]; push_cast; ring
-    have hcV : ((Fintype.card V - 1 : ℕ) : ℝ) = (Fintype.card V : ℝ) - 1 := by
-      rw [Nat.cast_sub hV1]; simp
-    simp only [b, skCavityBCoef, skCavityBUnscaled] at *
-    rw [hn', hcV]
-    norm_num
-    ring
-  have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  have hdq : 0 ≤ q - qh := (sub_integral_tanh_fourth_mem_Icc_of_fixedPoint hfix).1
-  have hqh0 : 0 ≤ qh := integral_nonneg fun t => by positivity
-  have hqh : qh ∈ Set.Icc (0 : ℝ) 1 := ⟨hqh0, by linarith [hq.2]⟩
-  have hbj : ∀ c : ℕ, |b c| ≤ A₀ := fun c => by
-    dsimp only [b, skCavityBCoef]
-    rw [abs_mul, abs_of_nonneg (sq_nonneg β)]
-    calc β ^ 2 * |skCavityBUnscaled q qh c| ≤ β ^ 2 * 1 :=
-          mul_le_mul_of_nonneg_left (abs_skCavityBUnscaled_le hq hqh c) (sq_nonneg β)
-      _ ≤ A₀ := (mul_one _).trans_le (hbd hx).1
-  rw [← hcount, ← Finset.sum_sub_distrib]
-  have hterm : ∀ j : SKCavityReplicaPair n, |skCavityReplicaPairWeight n j *
-        (b (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
-          ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
-                (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q)) *
-            ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (skCavityReplicaPairMap j).1 v.castSucc : ℝ) *
-                (σ (skCavityReplicaPairMap j).2 v.castSucc : ℝ) - q))) -
-      skCavityReplicaPairWeight n j *
-        (b (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
-          (ν (Fintype.card V) + ((tchf (skCavityReplicaPairMap j).1 +
-            tchf (skCavityReplicaPairMap j).2) * B2 +
-            blkf (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 * A2) *
-            ν (Fintype.card V - 2)))| ≤
-      |skCavityReplicaPairWeight n j| * A₀ * (C₃ + Cc j) /
-        ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := fun j => by
-    rw [← mul_sub, ← mul_sub, abs_mul, abs_mul]
-    have := hj j
-    calc |skCavityReplicaPairWeight n j| * (|b (skCavityReplicaPairCoincidences (e (.inl p))
-          (e (.inr p)) j)| * _) ≤ |skCavityReplicaPairWeight n j| * (A₀ *
-            ((C₃ + Cc j) / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2))) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul (hbj _) this (abs_nonneg _) hA₀0.le)
-            (abs_nonneg _)
-      _ = _ := by ring
-  refine (Finset.abs_sum_le_sum_abs _ Finset.univ).trans ?_
-  refine (Finset.sum_le_sum fun j _ => hterm j).trans ?_
-  rw [← Finset.sum_div]
-  refine div_le_div_of_nonneg_right ?_ (by positivity)
-  linarith
+  have hj j := hC j β h q hx N t s (fun u => by simp [t, u.property])
+    (fun z hz => by
+      rcases z with _ | _ | r
+      · rfl
+      · rfl
+      · have hr := (exists_block_iff e p r).not.1 (by simpa [not_or] using hz)
+        simp only [t, ite_eq_left (not_not.1 hr), sub_self])
+    (fun u => by simp [s, u.property, blockPartner])
+    (fun z z' hz => by
+      rcases z with _ | _ | r <;> rcases z' with _ | _ | r' <;> try rfl
+      exact ite_eq_right ((exists_block_pair_iff e p r r').not.1 (by
+        simpa [not_or] using hz)))
+    _ rfl bmean (fun _ _ => rfl) ν (fun _ => rfl) qh α A2 B2 rfl rfl rfl rfl
+  have hV : 0 < Fintype.card V := Fintype.card_pos_iff.2 ⟨p⟩
+  have hcard : Fintype.card {u : V // u ≠ p} = Fintype.card V - 1 := Set.card_ne_eq p
+  rw [hcard, Nat.sub_add_cancel hV, Nat.sub_sub, one_add_one_eq_two,
+    show Fintype.card V - 1 + 2 = Fintype.card V + 1 by omega] at hj
+  have hcount := sk_count_feedback (by simpa [two_mul] using (Fintype.card_congr e).symm) hV
+    (e.injective.ne Sum.inl_ne_inr) β q qh _ (blockPartner_spec e p) t (fun _ => rfl) rfl rfl s
+    (fun _ _ => rfl) (fun _ => rfl) rfl (ν (Fintype.card V)) (ν (Fintype.card V - 2)) A2 B2
+  have hb c : |skCavityBCoef β q qh c| ≤ A₀ := by
+    rw [skCavityBCoef_def, abs_mul, abs_of_nonneg (sq_nonneg β)]
+    exact (mul_le_of_le_one_right (sq_nonneg β) (abs_skCavityBUnscaled_le (fixedPoint_mem_Icc
+      (hΘ.fixedPoint hx)) (integral_tanh_pow_mem_Icc (by decide) _) c)).trans (hbd hx).1
+  have key := abs_sum_mul_le_div univ (skCavityReplicaPairWeight n) _ (fun j => A₀ * C j)
+    (D := ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2)) fun j _ => by
+      rw [mul_div_assoc]
+      exact (abs_mul _ _).trans_le (mul_le_mul
+        (hb (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j)) (hj j) (abs_nonneg _)
+        hA₀0.le)
+  rw [← hcount, ← sum_sub_distrib]
+  simp only [← mul_sub]
+  exact key.trans (div_le_div_of_nonneg_right (by linarith) (by positivity))
 
 end SpinGlasses

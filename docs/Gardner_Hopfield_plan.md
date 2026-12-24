@@ -68,8 +68,8 @@ Written on 24 December. The review read the Lean statements of the main theorems
 **To do, in this order.**
 
 1. - [ ] Step 16: carry the minimax formula over to hard constraints and to the volume in balls, for densities in [1, 2). No such theorem was found. It would remove the condition α < 1 from step 9.
-2. - [ ] Use the existing notation file. `ShcherbinaTirozzi/OverlapNotation.lean` has scoped notations for `ℝ^n` and `Dis[N, M]`, but about 40 files in `ShcherbinaTirozzi/` and 5 in `Gardner/` declare `ℝ^n` again, and 10 declare `Dis[N, M]` again. Move into it also the cavity field `cfield[…]` (declared in 14 files), `cavLaw[…]` (9 files), `auxLaw[…]` and `AuxDis[…]` (8 files each), and `pathLaw[…]` (6 files).
-3. - [ ] Rename three lemmas whose names end in `_facts`: `path_derivative_facts` (`PathSumRule.lean`, line 307), `gibbs_facts` (`ForMathlib/Probability/Gibbs/RandomConstraintPathVariance.lean`, line 218) and `confined_second_moment_facts` (`ForMathlib/Probability/Gibbs/PrescribedSecondMoment.lean`, line 53). The name should state the conclusion.
+2. - [x] Done 24 December: the notations are in `ShcherbinaTirozzi/DisorderNotation.lean`, scope `SpinGlasses.DisorderNotation`. The item was: use the existing notation file. `ShcherbinaTirozzi/OverlapNotation.lean` has scoped notations for `ℝ^n` and `Dis[N, M]`, but about 40 files in `ShcherbinaTirozzi/` and 5 in `Gardner/` declare `ℝ^n` again, and 10 declare `Dis[N, M]` again. Move into it also the cavity field `cfield[…]` (declared in 14 files), `cavLaw[…]` (9 files), `auxLaw[…]` and `AuxDis[…]` (8 files each), and `pathLaw[…]` (6 files).
+3. - [x] Done 24 December (`exists_path_derivative_continuousOn_and_abs_sub_le`, `isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le`, `strictAntiOn_integral_second_moment_and_sub_mul_le`). The item was: rename three lemmas whose names end in `_facts`: `path_derivative_facts` (`PathSumRule.lean`, line 307), `gibbs_facts` (`ForMathlib/Probability/Gibbs/RandomConstraintPathVariance.lean`, line 218) and `confined_second_moment_facts` (`ForMathlib/Probability/Gibbs/PrescribedSecondMoment.lean`, line 53). The name should state the conclusion.
 
 **Hopfield part (second pass).** H1 is proved for h > 0, H2 for h ≥ 0, and H3 for β(1 + √α) < 1, for the pattern array of the book and for independent signs. Steps 12a and 12b are proved for M ≤ m⁴N/(Lβ).
 
@@ -79,8 +79,32 @@ For step 12c, the part about the equations is ready. The contraction, the existe
 
 1. - [ ] Bundle the three hypotheses on the pattern array (column k₀ is one, the other entries are independent, and they are uniform signs) in one structure. They are repeated in 39 files of `Hopfield/`. Do this before step 12c, which will add more statements.
 2. - [ ] In `OverlapSecondMoments.lean` and `SmoothedTransfer.lean`, prove the bounds for two replicas and deduce the ones for one replica.
-3. - [ ] Move `hasDerivAt_integral_tilted_moving_of_ae_envelope` to `BoundedTilted.lean` and deduce it from `hasDerivAt_integral_tilted_moving_of_dominated`. The same theorem gives `hasDerivAt_integral_tilted_of_forall_exists_envelope`. Both deductions compile.
+3. - [ ] Partly done 24 December: both deductions are in the library. Left: move the general theorem to `BoundedTilted.lean` when that file is next changed, because 1,188 modules depend on it. The item was: move `hasDerivAt_integral_tilted_moving_of_ae_envelope` to `BoundedTilted.lean` and deduce it from `hasDerivAt_integral_tilted_moving_of_dominated`. The same theorem gives `hasDerivAt_integral_tilted_of_forall_exists_envelope`. Both deductions compile.
 4. - [ ] Give the energy on the path of step 16 a name. Its definition is repeated as a hypothesis in four files of `ShcherbinaTirozzi/`.
+
+### Search for duplicates of the new general lemmas (24 December 2026)
+
+Searched by meaning in LML and Mathlib. None of the new lemmas has to be merged with an older one.
+
+- `Asymptotics.isBigO_principal_of_forall_nhdsWithin` (from local bounds to one bound on a compact set): Mathlib has only the comparison with a constant, `ContinuousOn.isBigO_principal`.
+- `TendstoInMeasure.exists_isCountablyGenerated`: used by `tendsto_integral_of_tendstoInMeasure_of_bounded`, which therefore holds for every filter.
+- `tendsto_mul_one_sub_cdf_gaussianReal_atTop`: `MillsRatio.lean` has the inequality `v P(ξ ≥ v) ≤ p(v)`; the new lemma is the limit, and its proof uses the bound of Tau Ceti.
+- The characterization of a Dirac mass by integrals replaces `NeuralNetwork.selfAveragingAt_iff_eq_dirac`.
+
+Second search, for the lemmas of audit round 17 (`LipschitzWith.integral_dist_comp_pow_le`, `abs_prod_tiltedDeriv_le`, `norm_deriv_le_of_norm_deriv_deriv_le`):
+
+- `abs_deriv_le_div_add_mul` is the bound on the whole line and is already derived from `norm_deriv_le_of_norm_deriv_deriv_le`.
+- `SpinGlasses.abs_derivProd_le_of_bound` allows exponential growth of the derivatives, so it is not a copy of `abs_prod_tiltedDeriv_le`.
+- [x] `MeasureTheory.sq_integral_comp_sub_le_of_lipschitz` assumed `0 ≤ f ≤ 1`. This was unnecessary, because `f ∘ X` is integrable if and only if `f ∘ Y` is. It is now `LipschitzWith.norm_integral_comp_sub_sq_le`, for maps from a pseudometric space to a normed space (audit round 19).
+
+Third search, for the lemmas of audit round 18 and of the deep linear networks. Four items:
+
+- [ ] `SpinGlasses.cosh_pow_le_exp_bound` should follow from the new `Real.cosh_pow_le_cosh_nat_mul`, since `cosh y ^ n ≤ cosh (n y)`. (`hopfield`)
+- [ ] `MeasureTheory.hasDerivAt_integral_inner_prod_self` is stated on `EuclideanSpace ℝ ι` with derivatives of the coordinates. The natural form is on a Hilbert space, with the derivative of the barycenter as the hypothesis. The coordinate form is then a corollary. (`sphere`)
+- [ ] `pi_gaussianReal_eq_map_sqrt_mul` (deep linear networks) and `ProbabilityTheory.map_toLp_pi_gaussianReal` say the same thing on `κ → ℝ` and on `EuclideanSpace ℝ κ`. Prove one from the other and keep both next to each other in `ForMathlib/`. (`chaos`)
+- [ ] `tendsto_prod_one_add_div_of_tendsto_sum_inv` is stated for numbers `c / n`. The general statement: if the largest `|a|` tends to `0`, the sums of `|a|` stay bounded and the sums of `a` tend to `r`, then `∏ (1 + a)` tends to `exp r`. Mathlib has no such statement for finite families that change with the index. (`chaos`)
+
+Checked and kept: `isProbabilityMeasure_ofReal_smul_add` (Mathlib's instance is for coefficients of the form `p` and `1 - p` in the unit interval, not for two real numbers).
 
 ## What LML already has
 
@@ -261,6 +285,69 @@ These do not replace H1, H2 and H4, which describe the overlaps and give explici
 | H3 High temperature | `ForMathlib` annealed tools | M | Annealed value for β(1 + √α) < 1 |
 | H4 Rates and region | Cavity files of chapters 3 and 4 | L | Theorem 10.7.1. Rate K/N for the overlaps and the free energy done (Theorem 10.8.1); the region (10.1) open |
 | H5 All parameters | Panchenko chapter, M14 | XL | Not scheduled |
+
+## Dense associative memories
+
+The files are in `SpinGlasses/AssociativeMemory/`, and the blueprint is the part of
+`spinglasses_talagrand_hopfield.tex` with the labels `dam-`. The sources are Demircigil et al. 2017
+(arXiv:1702.01929), Lucibello and Mézard 2024 (arXiv:2304.14964) and Ramsauer et al.
+(arXiv:2008.02217).
+
+| File | Content |
+| --- | --- |
+| `InteractionFunction` | Error of one update for a general interaction function |
+| `PolynomialInteraction`, `ExponentialInteraction` | The capacities of Demircigil et al. |
+| `SoftmaxRetrieval`, `RetrievalThreshold` | Threshold for one pattern, from the random energy model, and its closed forms |
+| `SimultaneousRetrieval` | A sufficient condition for the retrieval of all patterns at once |
+| `AttentionEnergy` | One update is a row of attention and lowers the energy; the softmax weight bounds the error of a step |
+
+**Open, in this order.**
+
+1. Combine the bound for one attention step with the retrieval theorems: for random signs directly,
+   and for Gaussian patterns after a bound on the norms that holds with high probability.
+2. The converse for signs: for `α > (log 2) / 2` two patterns are equal with probability tending to
+   one, so not all patterns are retrieved. A birthday bound that compiles is saved in
+   `lml-worktrees/memory-notes/drafts-round4/`.
+3. The basins of attraction, and patterns on the sphere (Lucibello and Mézard).
+4. Parts (1) of Theorems 1.1 and 1.2 of Demircigil et al., where a small fraction of errors is
+   allowed.
+5. Convergence of the iterates of the attention map (Ramsauer et al., Theorem 2).
+
+**Limits of what is proved.** The condition for all patterns is sufficient. For Gaussian patterns we
+do not know that it is sharp, and the paper leaves this open too. The wrong signs of a query are
+independent of the patterns; signs chosen by an adversary are not covered.
+
+## Duplicate search of 24 December 2026
+
+Two lemmas behind the concavity of Gaussian marginals were simplified (audit round 21).
+
+- The lemma on a function whose derivative changes sign from plus to minus is gone. Mathlib's `isMaxOn_univ_of_deriv` has weaker hypotheses.
+- The moment bound for a shifted Gaussian is now `integrable_norm_sub_pow_mul_exp_of_le_sub_mul_sq` (`QuadraticTilt.lean`), on finite-dimensional normed spaces with an additive Haar measure.
+
+A second search looked at the general lemmas added in audit rounds 20 and 21. Its findings are carried out in round 22.
+
+- `abs_log_clamp_le` and `abs_log_clamp_sub_le` (`LogAverageTruncation.lean`) follow from the bounds in `LogRatio.lean`.
+- `List.prod_le_sum_div_length_pow` follows from Tau Ceti's `Real.prod_le_sum_div_card_pow`, which states the inequality for finite sets.
+- Of the four lower bounds from Jensen's inequality, none is a special case that can be deleted. `exp_neg_integral_le_integral_exp` is now derived from `integral_le_log_integral_exp`.
+
+No counterpart was found in Mathlib for `TendstoInDistribution.prodMap`, `variance_sum_le_mul_sq_sum` and `ConvexOn.add_le_add_of_add_eq`. They stay.
+
+A third search looked at the general lemmas of audit rounds 22 to 24.
+
+- **Maurey's lemma.** Tau Ceti has it for the convex hull (`TauCeti.maurey_convexHull`) and for a finite convex combination (`TauCeti.exists_norm_sub_inv_smul_sum_sq_le`). `maureySamplingExistence` in `Optimization/Approximation/Sampling.lean` states the same result with `B` for `b ^ 2`. The versions for random vectors have no counterpart. Changing this file needs a decision of the user.
+- **Taylor's theorem on a normed space.** Mathlib has the remainder in integral form (`map_add_eq_sum_add_integral_iteratedFDeriv`), not the Lagrange form. `ContDiff.exists_sub_sum_iteratedFDeriv_eq` stays. Its conclusion should say that the point lies in `(0, 1)`.
+- **Chain rule in one coordinate.** `hasDerivAt_comp_field_update_ξ` and `hasDerivAt_comp_field_update_z` (`FreeEnergyDerivativeQ.lean`) are special cases of `hasDerivAt_affineField_update` (`InterpMarginal.lean`). One lemma is enough.
+- **Hölder's inequality for a pair of replicas.** The version for finite state spaces was a special case of `integral_integral_pair_holder_prob` (`ReplicaPairBound.lean`, any state space). It is deleted in round 25.
+
+**Fourth search (rounds 24 and 25).**
+
+- Done: `integral_apply_snd_mul_pi_prod_stdGaussian_eq` had no user and was a special case of `integral_apply_snd_smul_pi_prod_eq`; it is deleted.
+- To do: `abs_log_integral_exp_le_integral_abs` (exponent at most 0) and `abs_log_integral_exp_le_exp_mul_integral_abs` (exponent bounded in absolute value) should follow from one bound for an exponent at most `a` almost everywhere, with constant `exp (max a 0)`.
+- To do: gather the scalar bounds on `exp t - 1` (`abs_exp_sub_one_le_abs_mul_exp_abs`, `Real.abs_exp_sub_one_le_abs_add_sq_mul_exp`, `abs_exp_sub_one_sub_le_sq_mul_exp_abs`) in one file under `ForMathlib/Analysis/SpecialFunctions`. Compare them with Tau Ceti's `norm_exp_sub_one_le` and its second-order version in `Analysis/Normed/Algebra/Exponential.lean`.
+- To do: state `measurePreserving_smul_add_sub_smul` for `stdGaussian E` on a finite-dimensional inner product space, and compare it with `stdGaussian_eq_map_prod_orthogonal`.
+- To do: state `measurePreserving_units_mul_pi` for measures invariant under negation on a measurable group.
+- To check: the derivative theorems for replica averages should all be derived from `hasDerivAt_integral_pi_tilted_moving_of_integrable`.
+- Keep: `tendsto_integral_of_tendsto_integral_norm_sub` differs from Mathlib's `tendsto_integral_of_L1`, because the probability space varies.
 
 ## Risks
 

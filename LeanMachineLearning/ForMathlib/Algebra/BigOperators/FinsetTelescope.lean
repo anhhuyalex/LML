@@ -24,6 +24,17 @@ involutions, for instance in Talagrand's (6.31)–(6.32).
 
 namespace Finset
 
+/-- The elements of `s` that are at most `a ∈ s` are `a` and the elements of `s` below `a`. -/
+theorem filter_le_eq_insert_filter_lt_of_mem {α : Type*} [LinearOrder α] [DecidableEq α]
+    {s : Finset α} {a : α} (ha : a ∈ s) : {x ∈ s | x ≤ a} = insert a {x ∈ s | x < a} := by
+  ext x
+  simp only [mem_filter, mem_insert, le_iff_eq_or_lt]
+  constructor
+  · rintro ⟨hx, rfl | h⟩
+    exacts [Or.inl rfl, Or.inr ⟨hx, h⟩]
+  · rintro (rfl | ⟨hx, h⟩)
+    exacts [⟨ha, Or.inl rfl⟩, ⟨hx, Or.inr h⟩]
+
 /-- **Telescoping along a finite linearly ordered set**: the increments of `g` obtained by adding
 the elements of `s` one at a time in increasing order sum to `g ∅ - g s`. -/
 theorem sum_filter_lt_sub_filter_le {α M : Type*} [LinearOrder α] [AddCommGroup M]

@@ -369,8 +369,8 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud
       exact abs_decoupledAt_le_of_ratio hθjoint hθ0 (lam N) w (hWu r u) (fun y => (hWf r u y).1)
         (fun j y => (hWf r u y).2 j) (hWC r u) zero_le_one hVb _
     refine ⟨Integrable.of_bound (measurable_of_countable _).aestronglyMeasurable 1
-      (ae_of_all _ fun r => norm_integral_le_of_norm_le_const (ae_of_all _ (hb1 r)) |>.trans
-        (by simp)), fun r => Integrable.of_bound ?_ 1 (ae_of_all _ (hb1 r))⟩
+      (ae_of_all _ fun r => abs_integral_le_of_forall_abs_le _ (hb1 r)),
+      fun r => Integrable.of_bound ?_ 1 (ae_of_all _ (hb1 r))⟩
     exact (measurable_decoupledAt_param hθjoint hθ0 w
       (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (hWm r) hV
       (fun _ => ⟨b N, hb N⟩)).aestronglyMeasurable

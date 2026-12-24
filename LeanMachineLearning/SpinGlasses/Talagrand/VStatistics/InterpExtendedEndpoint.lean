@@ -115,7 +115,7 @@ theorem map_count_prod_prod_snocSpin :
 the extended base law with the spin law `extSpin[N, b]` is the Gibbs law of
 `∑_i σ_i b_i + E` on the extended base law with the counting spin law. -/
 theorem tilted_smartBase_extSpin_prod (b : Fin (N + 1) → ℝ)
-    {E : SmartPathState N M × (Fin M → ℝ) → ℝ} (hE : Measurable E) :
+    {E : SmartPathState N M × (Fin M → ℝ) → ℝ} :
     ((smartBase[extSpin[N, b], M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted E =
       (((Measure.count : Measure (PerceptronSpin N)).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
@@ -133,7 +133,7 @@ theorem tilted_smartBase_extSpin_prod (b : Fin (N + 1) → ℝ)
       (∑ i : Fin (N + 1), (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) z.1.1 z.1.2 i : ℤˣ) :
         ℤ) : ℝ) * b i)) := hf.comp measurable_fst
   rw [prod_withDensity_left hf, prod_withDensity_left hf2]
-  exact Measure.tilted_withDensity_exp _ hh hE
+  exact Measure.tilted_withDensity_exp _ hh
 
 /-- **The disorder of the extended cavity is carried to the disorder of the interpolating
 system.** Forgetting `y` and gluing the last column `a` to the old columns `g` carries the law of
@@ -249,8 +249,7 @@ theorem integrable_and_integral_cavityBg_one_eq_interp {R : Type*} [Fintype R]
           (cavityFieldEnergyBg V J 1 q φ φ w.2.1 w.2.2)) =
       ∫ σ, h (Tz w) (fun l => Tξ (σ l))
         ∂(Measure.pi fun _ : R => ν.tilted fun x => interpEnergy N M V q r s (Tz w) (Tξ x)) := by
-    rw [tilted_smartBase_extSpin_prod _ (measurable_cavityFieldEnergyBg_slice hV J 1 q φ φ w.2),
-      hEn w]
+    rw [tilted_smartBase_extSpin_prod, hEn w]
     exact integral_congr_ae (ae_of_all _ fun σ => hF w σ)
   have hTzm : Measurable Tz := hTz.measurable
   have hEm : Measurable fun w : ((Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ))) ×

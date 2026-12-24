@@ -28,7 +28,6 @@ derivative of a nonpositive function by its value.
 * `convexOn_add_mul_sq_of_hasDerivAt`: the criterion for the convexity of `F x + M x² / 4`.
 * `convexOn_of_forall_exists_add_mul_sub_le`: a function with a supporting line at every point is
   convex.
-* `StrongConvexOn.add_mul_sq_norm_sub_le_of_isMinOn`: the quadratic growth at a minimizer.
 -/
 
 public section
@@ -131,22 +130,3 @@ theorem convexOn_of_forall_exists_add_mul_sub_le {F : ℝ → ℝ} {s : Set ℝ}
         linear_combination (r * (a * x + b * y) - F (a * x + b * y)) * hab
     _ ≤ a * F x + b * F y := add_le_add (mul_le_mul_of_nonneg_left (hr x hx) ha)
         (mul_le_mul_of_nonneg_left (hr y hy) hb)
-
-/-- **Quadratic growth at a minimizer:** if `b` minimizes an `m`-strongly convex function `f` on
-`s`, then `f b + m / 2 * ‖y - b‖ ^ 2 ≤ f y` for every `y ∈ s`. -/
-theorem StrongConvexOn.add_mul_sq_norm_sub_le_of_isMinOn {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {s : Set E} {f : E → ℝ} {m : ℝ} (hf : StrongConvexOn s m f) {b y : E}
-    (hmin : IsMinOn f s b) (hb : b ∈ s) (hy : y ∈ s) : f b + m / 2 * ‖y - b‖ ^ 2 ≤ f y := by
-  have h : Tendsto (fun t : ℝ => f b + (1 - t) * (m / 2 * ‖y - b‖ ^ 2)) (𝓝[>] 0)
-      (𝓝 (f b + (1 - 0) * (m / 2 * ‖y - b‖ ^ 2))) :=
-    ((show Continuous fun t : ℝ => f b + (1 - t) * (m / 2 * ‖y - b‖ ^ 2) by fun_prop).tendsto
-      0).mono_left nhdsWithin_le_nhds
-  rw [sub_zero, one_mul] at h
-  refine le_of_tendsto h ?_
-  filter_upwards [Ioo_mem_nhdsGT (zero_lt_one (α := ℝ))] with t ht
-  have h0 := sub_nonneg.2 ht.2.le
-  have h1 := hf.2 hy hb ht.1.le h0 (add_sub_cancel t 1)
-  have h2 := hmin (hf.1 hy hb ht.1.le h0 (add_sub_cancel t 1))
-  simp only [smul_eq_mul, mem_ofPred_eq] at h1 h2
-  refine le_of_mul_le_mul_left ?_ ht.1
-  linarith

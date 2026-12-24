@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
@@ -57,12 +58,7 @@ variable {Ω ι κ : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace Ω] {P : 
 /-- `D exp (-x / D) √(b⁴) ≤ D² b² / x`. -/
 theorem mul_exp_mul_sqrt_le {D x b Q : ℝ} (hD : 0 < D) (hx : 0 < x) (hQ : Q ≤ b ^ 4) :
     D * Real.exp (-(x / D)) * √Q ≤ D ^ 2 * b ^ 2 / x := by
-  have h1 : Real.exp (-(x / D)) ≤ D / x := by
-    rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by positivity), inv_div]
-    linarith [Real.add_one_le_exp (x / D)]
-  have h2 : √Q ≤ b ^ 2 := Real.sqrt_le_iff.2 ⟨sq_nonneg b, hQ.trans_eq (by ring)⟩
-  calc D * Real.exp (-(x / D)) * √Q ≤ D * (D / x) * b ^ 2 := by gcongr
-    _ = _ := by ring
+  simpa using Real.mul_exp_mul_sqrt_le_div_pow 1 hD hx (sq_nonneg b) (hQ.trans_eq (by ring))
 
 /-- **Second moments of a function of the magnetization, one replica.** Let `g` have quadratic
 growth, and let the Gaussian noise change its mean by a constant. If the mean square distance of `g`

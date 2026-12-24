@@ -5,11 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Topology.Order.Monotone.Helly
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
-public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
-import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneSelection
-import Mathlib.Order.Monotone.Extension
 
 /-!
 # The recursion at monotone paths
@@ -25,6 +23,9 @@ path, and it is uniformly continuous in `L¹`. So the bounds for step paths hold
 * `SpinGlasses.IsMonotonePath`: nondecreasing on `(0, 1)`, with values in `[0, T]`.
 * `SpinGlasses.IsMonotonePath.exists_isStepPath_le_le`,
   `SpinGlasses.IsMonotonePath.exists_seq_isStepPath`: step paths below and above a monotone path.
+* `SpinGlasses.IsMonotonePath.isProbabilityMeasure_map`,
+  `SpinGlasses.IsMonotonePath.ae_map_mem_Icc`: the law of a path is a probability measure on
+  `[0, T]`.
 * `SpinGlasses.monotonePathRecursion`: the value at a monotone path.
 * `SpinGlasses.monotonePathRecursion_stepPath`,
   `SpinGlasses.tendsto_stepPathRecursion_monotonePathRecursion`: it agrees with the recursion at
@@ -102,6 +103,17 @@ theorem nonneg_total : 0 ≤ T :=
 theorem aemeasurable : AEMeasurable q (volume.restrict (Ioo 0 1)) :=
   aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
 
+/-- The law of a monotone path at a uniform point of `(0, 1)` is a probability measure. -/
+theorem isProbabilityMeasure_map :
+    IsProbabilityMeasure (Measure.map q (volume.restrict (Ioo (0 : ℝ) 1))) :=
+  (Measure.isProbabilityMeasure_map_iff h.aemeasurable).2 inferInstance
+
+/-- The law of a monotone path with values in `[0, T]` lives on `[0, T]`. -/
+theorem ae_map_mem_Icc :
+    ∀ᵐ x ∂Measure.map q (volume.restrict (Ioo (0 : ℝ) 1)), x ∈ Icc 0 T :=
+  (ae_map_iff h.aemeasurable measurableSet_Icc).2
+    ((ae_restrict_mem measurableSet_Ioo).mono h.mem_Icc)
+
 /-- A monotone path is integrable on the open interval. -/
 theorem integrableOn_Ioo : IntegrableOn q (Ioo 0 1) := by
   refine Integrable.of_bound h.aemeasurable.aestronglyMeasurable T
@@ -124,57 +136,46 @@ theorem exists_isStepPath_le_le {n : ℕ} (hn : 0 < n) : ∃ ζ p p' : ℕ → �
         ∫ u in (0 : ℝ)..1, (stepPath n ζ p' u - stepPath n ζ p u) = T / n := by
   have hT := h.nonneg_total
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  set a : ℕ → ℝ := fun i => if i = 0 then 0 else if n ≤ i then T else q (i / n)
-  have ha0 : a 0 = 0 := rfl
-  have haT : ∀ i, n ≤ i → a i = T := fun i hi => by
-    simp [a, hi, (hn.trans_le hi).ne']
-  have haq : ∀ i, 0 < i → i < n → a i = q (i / n) ∧ (i / n : ℝ) ∈ Ioo (0 : ℝ) 1 := fun i h0 hi =>
-    ⟨by simp [a, h0.ne', not_le.2 hi], div_pos (Nat.cast_pos.2 h0) hn',
-      (div_lt_one hn').2 (Nat.cast_lt.2 hi)⟩
-  have hamem : ∀ i, a i ∈ Icc 0 T := fun i => by
-    rcases i.eq_zero_or_pos with rfl | h0
-    · exact ⟨ha0.ge, ha0.trans_le hT⟩
-    rcases lt_or_ge i n with hi | hi
-    · rw [(haq i h0 hi).1]; exact h.mem_Icc _ (haq i h0 hi).2
-    · rw [haT i hi]; exact ⟨hT, le_rfl⟩
-  have ham : Monotone a := fun i j hij => by
-    rcases i.eq_zero_or_pos with rfl | h0
-    · exact ha0.trans_le (hamem j).1
-    rcases lt_or_ge j n with hj | hj
-    · rw [(haq i h0 (hij.trans_lt hj)).1, (haq j (h0.trans_le hij) hj).1]
-      exact h.monotoneOn (haq i h0 (hij.trans_lt hj)).2 (haq j (h0.trans_le hij) hj).2
-        (by gcongr)
-    · rw [haT j hj]; exact (hamem i).2
-  clear_value a
-  have hw : ∀ i j : ℕ, i < j → (i : ℝ) / n < j / n := fun i j hij => by gcongr
-  have h1 : IsStepPath n (fun i => i / n) (fun i => if i = 0 then 0 else a (i - 1)) :=
-    ⟨by simp, div_self hn'.ne', fun i _ j _ hij => hw i j hij, rfl, fun i _ j _ hij => by
-      rcases i.eq_zero_or_pos with rfl | h0
-      · simp only [ite_true]; split_ifs <;> [exact le_rfl; exact (hamem _).1]
-      · simp only [h0.ne', (h0.trans_le hij).ne', ite_false]
-        exact ham (Nat.sub_le_sub_right hij 1)⟩
-  have h2 : IsStepPath n (fun i => i / n) a :=
-    ⟨by simp, div_self hn'.ne', fun i _ j _ hij => hw i j hij, ha0, ham.monotoneOn _⟩
-  refine ⟨_, _, a, h1, h2, ?_, (hamem n).2, fun u hu => ?_, ?_⟩
-  · simp only [hn.ne', ite_false]; exact (hamem _).2
+  -- the extension of `q` by `0` and `T`
+  set g : ℝ → ℝ := fun u => if u ≤ 0 then 0 else if 1 ≤ u then T else q u
+  have hgq : ∀ u ∈ Ioo (0 : ℝ) 1, g u = q u := fun u hu => by
+    simp [g, not_le.2 hu.1, not_le.2 hu.2]
+  have hg0 : g 0 = 0 := by simp [g]
+  have hg1 : g 1 = T := by simp [g]
+  have hgmem : ∀ u, g u ∈ Icc 0 T := fun u => by
+    simp only [g]
+    split_ifs with h0 h1
+    exacts [⟨le_rfl, hT⟩, ⟨hT, le_rfl⟩, h.mem_Icc u ⟨not_le.1 h0, not_le.1 h1⟩]
+  have hg : Monotone g := fun u v huv => by
+    rcases le_or_gt u 0 with hu | hu
+    · simpa [g, hu] using (hgmem v).1
+    rcases le_or_gt 1 v with hv | hv
+    · rw [show g v = T by simp [g, hv, not_le.2 (hu.trans_le huv)]]
+      exact (hgmem u).2
+    rw [hgq u ⟨hu, huv.trans_lt hv⟩, hgq v ⟨hu.trans_le huv, hv⟩]
+    exact h.monotoneOn ⟨hu, huv.trans_lt hv⟩ ⟨hu.trans_le huv, hv⟩ huv
+  clear_value g
+  have ha : Monotone fun i : ℕ => g (i / n) := fun i j hij => hg (by gcongr)
+  have hw : StrictMonoOn (fun i : ℕ => (i / n : ℝ)) (Iic n) := fun i _ j _ hij => by
+    dsimp only; gcongr
+  have h1 : IsStepPath n (fun i => i / n) fun i => g ((i - 1 : ℕ) / n) :=
+    ⟨by simp, div_self hn'.ne', hw, by simp [hg0],
+      (ha.comp fun i j hij => Nat.sub_le_sub_right hij 1).monotoneOn _⟩
+  have h2 : IsStepPath n (fun i => i / n) fun i => g (i / n) :=
+    ⟨by simp, div_self hn'.ne', hw, by simp [hg0], ha.monotoneOn _⟩
+  refine ⟨_, _, _, h1, h2, (hgmem _).2, (hgmem _).2, fun u hu => ?_, ?_⟩
   · obtain ⟨i, hi, hiu⟩ := h1.exists_mem_Ico ⟨hu.1.le, hu.2⟩
-    rw [h1.stepPath_of_mem_Ico hi hiu, h2.stepPath_of_mem_Ico hi hiu]
-    simp only [i.succ_ne_zero, ite_false, Nat.add_sub_cancel]
-    constructor
-    · rcases i.eq_zero_or_pos with rfl | h0
-      · rw [ha0]; exact (h.mem_Icc u hu).1
-      · rw [(haq i h0 hi).1]; exact h.monotoneOn (haq i h0 hi).2 hu hiu.1
-    · rcases lt_or_ge (i + 1) n with hi' | hi'
-      · rw [(haq _ i.succ_pos hi').1]; exact h.monotoneOn hu (haq _ i.succ_pos hi').2 hiu.2.le
-      · rw [haT _ hi']; exact (h.mem_Icc u hu).2
-  · have := h1.integral_eq_sum (g := fun u => stepPath n (fun i => i / n) a u -
-      stepPath n (fun i => i / n) (fun i => if i = 0 then 0 else a (i - 1)) u)
-      (c := fun i => a (i + 1) - a i) (fun i hi u hu => by
+    rw [h1.stepPath_of_mem_Ico hi hiu, h2.stepPath_of_mem_Ico hi hiu, ← hgq u hu]
+    exact ⟨hg hiu.1, hg hiu.2.le⟩
+  · have := h1.integral_eq_sum (g := fun u => stepPath n (fun i => i / n) (fun i => g (i / n)) u -
+      stepPath n (fun i => i / n) (fun i => g ((i - 1 : ℕ) / n)) u)
+      (c := fun i => g ((i + 1 : ℕ) / n) - g (i / n)) (fun i hi u hu => by
         rw [h1.stepPath_of_mem_Ico hi hu, h2.stepPath_of_mem_Ico hi hu]; simp) n.zero_le
     simp only [CharP.cast_eq_zero, zero_div] at this
     rw [this, Finset.sum_congr rfl fun i _ => by
       rw [show ((i + 1 : ℕ) : ℝ) / n - i / n = 1 / n by push_cast; ring], ← Finset.mul_sum,
-      Nat.Ico_zero_eq_range, Finset.sum_range_sub, haT n le_rfl, ha0]
+      Nat.Ico_zero_eq_range, Finset.sum_range_sub fun i : ℕ => g (i / n), div_self hn'.ne', hg1,
+      Nat.cast_zero, zero_div, hg0]
     ring
 
 /-- **Density:** there are step paths `p n ≤ q ≤ p' n` with values in `[0, T]` that converge to `q`
@@ -218,11 +219,12 @@ path. -/
 theorem exists_subseq_isMonotonePath_tendsto {q : ℕ → ℝ → ℝ} (hq : ∀ n, IsMonotonePath T (q n)) :
     ∃ (φ : ℕ → ℕ) (ρ : ℝ → ℝ), StrictMono φ ∧ IsMonotonePath T ρ ∧
       ∀ u ∈ Ioo (0 : ℝ) 1, Tendsto (fun n => q (φ n) u) atTop (𝓝 (ρ u)) := by
-  choose g hg hgT hgq using fun n =>
-    (hq n).monotoneOn.exists_monotone_extension_mem_Icc (hq n).nonneg_total (hq n).mem_Icc
-  obtain ⟨φ, ρ, hφ, hρ, hρT, hlim⟩ := exists_subseq_monotone_tendsto hg hgT
-  exact ⟨φ, ρ, hφ, ⟨hρ.monotoneOn _, fun u _ => hρT u⟩, fun u hu => (hlim u).congr fun n =>
-    (hgq _ hu).symm⟩
+  obtain ⟨φ, hφ, ρ, hlim⟩ := TauCeti.exists_strictMono_forall_tendsto_of_monotoneOn
+    (fun n => (hq n).monotoneOn) fun n u hu =>
+      (abs_of_nonneg ((hq n).mem_Icc u hu).1).trans_le ((hq n).mem_Icc u hu).2
+  exact ⟨φ, ρ, hφ, ⟨fun u hu v hv huv => le_of_tendsto_of_tendsto' (hlim u hu) (hlim v hv) fun n =>
+    (hq _).monotoneOn hu hv huv, fun u hu => isClosed_Icc.mem_of_tendsto (hlim u hu)
+      (.of_forall fun n => (hq _).mem_Icc u hu)⟩, hlim⟩
 
 /-! ### The value at a monotone path -/
 
@@ -318,6 +320,11 @@ theorem abs_monotonePathRecursion_le (hf : Measurable f) {C : ℝ} (hC : ∀ x, 
   exact le_of_tendsto' (tendsto_stepPathRecursion_monotonePathRecursion hf
     (isBigO_one_add_abs_of_forall_abs_le hC) h (fun n => (hr n).1) (fun n => (hr n).2.1) hlr).abs
       fun _ => abs_stepPathRecursion_le hf hC _ _ _ _
+
+/-- The value at every monotone path is zero for the function zero. -/
+theorem monotonePathRecursion_zero (h : IsMonotonePath T q) :
+    monotonePathRecursion (fun _ => 0) T q = 0 := by
+  simpa using abs_monotonePathRecursion_le (f := fun _ => 0) measurable_const (C := 0) (by simp) h
 
 /-- **The tail order** (Eq. (3.9)) for monotone paths: if `∫ q ≤ ∫ q'` over `[s, 1]` for every
 `s ∈ [0, 1]`, then the value at `q'` is at most the value at `q`. -/

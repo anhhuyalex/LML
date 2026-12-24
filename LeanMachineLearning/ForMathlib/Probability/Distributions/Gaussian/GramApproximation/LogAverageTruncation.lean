@@ -86,12 +86,9 @@ theorem abs_log_sub_log_clamp_le {a x : ℝ} (ha : 0 ≤ a) (hx : 0 < x) :
 /-- The truncated logarithm is `e^a`-Lipschitz on `[0, ∞)` in the argument. -/
 theorem abs_log_clamp_sub_le (a x y : ℝ) :
     |Real.log (max (min x (Real.exp a)) (Real.exp (-a))) -
-        Real.log (max (min y (Real.exp a)) (Real.exp (-a)))| ≤ Real.exp a * |x - y| := by
-  have h := Real.mul_abs_log_sub_log_le (le_max_right (min x (Real.exp a)) (Real.exp (-a)))
-    (le_max_right (min y (Real.exp a)) (Real.exp (-a)))
-  replace h := mul_le_mul_of_nonneg_left h (Real.exp_pos a).le
-  rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at h
-  exact h.trans (mul_le_mul_of_nonneg_left (abs_max_min_sub_max_min_le _ _ _ _) (Real.exp_pos _).le)
+        Real.log (max (min y (Real.exp a)) (Real.exp (-a)))| ≤ Real.exp a * |x - y| :=
+  (Real.abs_log_sub_log_le_exp_mul (le_max_right _ _) (le_max_right _ _)).trans
+    (mul_le_mul_of_nonneg_left (abs_max_min_sub_max_min_le _ _ _ _) (Real.exp_pos _).le)
 
 /-- `|log x| ≤ x + x⁻¹` for `x > 0`. -/
 theorem abs_log_le_add_inv {x : ℝ} (hx : 0 < x) : |Real.log x| ≤ x + x⁻¹ := by
@@ -126,16 +123,9 @@ theorem abs_sub_comp_clamp_le {φ : ℝ → ℝ} {A : ℝ} (hφ : ∀ x, 0 < φ 
 
 /-- The truncated logarithm is bounded by `a`. -/
 theorem abs_log_clamp_le {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
-    |Real.log (max (min x (Real.exp a)) (Real.exp (-a)))| ≤ a := by
-  have hle : Real.exp (-a) ≤ Real.exp a := Real.exp_le_exp.2 (by linarith)
-  rw [abs_le]
-  constructor
-  · calc -a = Real.log (Real.exp (-a)) := (Real.log_exp _).symm
-      _ ≤ _ := Real.log_le_log (Real.exp_pos _) (le_max_right _ _)
-  · calc _ ≤ Real.log (Real.exp a) := Real.log_le_log
-          ((Real.exp_pos _).trans_le (le_max_right _ _))
-          (max_le (min_le_right _ _) hle)
-      _ = a := Real.log_exp _
+    |Real.log (max (min x (Real.exp a)) (Real.exp (-a)))| ≤ a :=
+  Real.abs_log_le_of_exp_neg_le_of_le_exp (le_max_right _ _)
+    (max_le (min_le_right _ _) (Real.exp_le_exp.2 (by linarith)))
 
 /-- A function with `0 < φ x ≤ A e^{|x|}` is bounded by `A e^a` on `[-a, a]`. -/
 theorem abs_comp_clamp_le {φ : ℝ → ℝ} {A : ℝ} (hφ : ∀ x, 0 < φ x)

@@ -446,6 +446,32 @@ Steps~2 and~3 are the interchange of two limits, of which one is uniform, in a c
 integrable by Theorem~\ref{thm:sg:sksmooth}(a).
 \end{proof}
 
+\begin{theorem}[The zero-temperature limit in $L^1$]\label{thm:sg:zerotemp-l1}
+  \lean{MeasureTheory.tendsto_integral_abs_mul_max_sub_iInf, MeasureTheory.inv_mul_sub_iInf_mem_Icc,
+        MeasureTheory.iInf_Ioi_eq_of_sub_mem_Icc, MeasureTheory.integrable_max_of_integrable_log_sum_exp,
+        MeasureTheory.tendsto_integral_of_tendsto_integral_norm_sub}
+  \leanok
+  \uses{thm:sg:smooth}
+\litsource{No source found for this form; for the means see Panchenko 2013, (1.10)}
+For each index $k$ let $H_k$ be a random energy on a finite nonempty set $\alpha_k$, defined on a probability space that may depend on $k$. Let $c_k\ge0$ with $c_k\log|\alpha_k|\le C$, and put $Z_k(\beta)=\sum_{a\in\alpha_k}e^{\beta H_k(a)}$. Suppose that for every $\beta>0$ the variable $\log Z_k(\beta)$ is integrable for all large $k$.
+
+(1) If $c_k\,\mathbb E\log Z_k(\beta)\to F(\beta)$ for every $\beta>0$, and $E_0=\inf_{\gamma>0}F(\gamma)/\gamma$, then $0\le F(\beta)/\beta-E_0\le C/\beta$ for every $\beta>0$.
+
+(2) If $\mathbb E|c_k\log Z_k(\beta)-F(\beta)|\to0$ for every $\beta>0$, then $\mathbb E|c_k\max_aH_k(a)-E_0|\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For every sample, $\max_a H_k(a)\le\beta^{-1}\log Z_k(\beta)\le\max_aH_k(a)+\beta^{-1}\log|\alpha_k|$.
+
+(1) Use the upper bound at $\beta$ and the lower bound at $\gamma$. This gives $\beta^{-1}\log Z_k(\beta)\le\gamma^{-1}\log Z_k(\gamma)+\beta^{-1}\log|\alpha_k|$. Multiply by $c_k$, take the mean, and let $k$ tend to its limit: $F(\beta)/\beta\le F(\gamma)/\gamma+C/\beta$. Take the infimum over $\gamma$.
+
+(2) Convergence in $L^1$ to a constant implies convergence of the means, so (1) applies. Hence
+\[
+ \big|c_k\max_aH_k(a)-E_0\big|\le\frac1\beta\big|c_k\log Z_k(\beta)-F(\beta)\big|+\frac{2C}\beta .
+\]
+The mean of the first term tends to $0$ for fixed $\beta$, and $\beta$ is arbitrary.
+\end{proof}
+
 \begin{remark}[Comparison with the book, (1.10)]\label{rem:sg:zerotemp-comparison}
 \pansource{(1.10)}
 \emph{What the book states.} For the SK model the limit $F(\beta)$ exists (proved in Section~1.2 of the
@@ -8163,6 +8189,9 @@ and $i<\alpha\wedge\beta$. Therefore
 \begin{theorem}[Gaussian integration by parts for random weights independent of the field]\label{thm:sg:leaf-ibp}
   \lean{ProbabilityTheory.measurable_tsum_prod_div_mul,
         ProbabilityTheory.sq_tsum_le_tsum_mul_exp_mul_tsum,
+        ProbabilityTheory.tsum_mul_exp_div_tsum_mul_le,
+        ProbabilityTheory.ofReal_tsum_mul_exp_div_tsum_mul_le,
+        MeasureTheory.lintegral_tsum_const_mul_le,
         ProbabilityTheory.lintegral_gibbs_mul_abs_le,
         abs_tsum_prod_div_mul_le_of_nonneg,
         ProbabilityTheory.integrable_prod_gibbs_mul_eval,
@@ -11541,8 +11570,8 @@ Let $\mu$ be a measure and $X$ a random variable. For $t$ in the interior of the
 \[
  \frac d{dt}\langle X^n\rangle_t=\langle X^{n+1}\rangle_t-\langle X^n\rangle_t\langle X\rangle_t,\qquad\frac d{dt}\langle X\rangle_t=\mathrm{Var}_t(X),\qquad\frac d{dt}\mathrm{Var}_t(X)=\big\langle(X-\langle X\rangle_t)^3\big\rangle_t .
 \]
-\item Let $\mu$ be finite and nonzero and $|X|\le B$ almost everywhere. Then $\int_a^b\mathrm{Var}_t(X)\,dt=\langle X\rangle_b-\langle X\rangle_a$, and $|\mathrm{Var}_s(X)-\mathrm{Var}_t(X)|\le2B^3|s-t|$.
-\item If moreover $\mu$ is a probability measure, then for all $t\in\mathbb R$
+\item If every point between $a$ and $b$ is in this interior, then $\int_a^b\mathrm{Var}_t(X)\,dt=\langle X\rangle_b-\langle X\rangle_a$. If $\mu$ is finite and nonzero and $|X|\le B$ almost everywhere, then this holds for all real $a,b$, and $|\mathrm{Var}_s(X)-\mathrm{Var}_t(X)|\le2B^3|s-t|$.
+\item If $|X|\le B$ almost everywhere and $\mu$ is a probability measure, then for all $t\in\mathbb R$
 \[
  \Big|\log\int e^{tX}d\mu-t\,\langle X\rangle_0-\frac{t^2}2\mathrm{Var}_0(X)\Big|\le\frac{B^3|t|^3}3 .
 \]

@@ -25,61 +25,32 @@ open scoped BigOperators Real Matrix
 namespace SpinGlasses
 
 /-- Combining the recurrence, the evaluation of the term II and the replacement of the truncated
-by the full product. -/
-theorem single_recurrence_combine (F D' Dm II κ a1 d w m c₂ ε1 ε2 ε3 : ℝ)
-    (h1 : |(1 - κ * a1) * F - w * D' - κ * d * II| ≤ ε1) (h2 : |II - m * c₂ * Dm| ≤ ε2)
-    (h3 : |D' - Dm| ≤ ε3) :
-    |(1 - κ * a1) * F - (w + κ * d * m * c₂) * D'| ≤ ε1 + |κ * d| * ε2 + |κ * d * m * c₂| * ε3 := by
-  have e : (1 - κ * a1) * F - (w + κ * d * m * c₂) * D' =
-      ((1 - κ * a1) * F - w * D' - κ * d * II) + κ * d * (II - m * c₂ * Dm) +
-        κ * d * m * c₂ * (Dm - D') := by ring
-  rw [e]
-  refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add h1 ?_)) ?_)
-  · rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left h2 (abs_nonneg _)
-  · rw [abs_mul, abs_sub_comm]
-    exact mul_le_mul_of_nonneg_left h3 (abs_nonneg _)
-
-/-- The numerical estimate for the combined error. -/
-theorem add_mul_add_mul_le_div_of_bounds {A : ℝ} (ε1 ε2 ε3 C1 C2 C3 t m c N' Dd κ : ℝ)
-    (ht : |t| ≤ A) (hm : 0 ≤ m) (hc0 : 0 ≤ c) (hc : c ≤ A / N') (hN : 0 < N') (hκ : 0 < κ)
-    (hε2 : 0 ≤ ε2) (hε3 : 0 ≤ ε3) (hDdκ : m ≠ 0 → Dd = N' * κ) (h1 : ε1 ≤ C1 / Dd)
-    (h2 : ε2 ≤ C2 / Dd) (h3 : ε3 ≤ C3 / κ) :
-    ε1 + |t| * ε2 + |t * m * c| * ε3 ≤ (C1 + A * C2 + A ^ 2 * m * C3) / Dd := by
-  have hA : 0 ≤ A := (abs_nonneg t).trans ht
-  have e2 : |t| * ε2 ≤ A * C2 / Dd :=
-    (mul_le_mul ht h2 hε2 hA).trans_eq (mul_div_assoc _ _ _).symm
-  have e3 : |t * m * c| * ε3 ≤ A ^ 2 * m * C3 / Dd := by
-    by_cases hm0 : m = 0
-    · subst hm0
-      simp
-    · calc |t * m * c| * ε3 ≤ (A * m * (A / N')) * (C3 / κ) := by
-            rw [abs_mul, abs_mul, abs_of_nonneg hm, abs_of_nonneg hc0]
+by the full product, whose errors have the rates `1 / r`, `1 / r` and `1 / r'`. The last rate is
+compensated by the size `A / n` of the coefficient `c₂`. -/
+theorem abs_single_recurrence_sub_le {A F D' Dm II κ a₁ d w m c₂ C₁ C₂ C₃ n r r' : ℝ}
+    (ht : |κ * d| ≤ A) (hm : 0 ≤ m) (hc : c₂ ∈ Set.Icc 0 (A / n)) (hn : 0 < n)
+    (hr' : 0 < r') (hrr : m ≠ 0 → r = n * r')
+    (h₁ : |(1 - κ * a₁) * F - w * D' - κ * d * II| ≤ C₁ / r)
+    (h₂ : |II - m * c₂ * Dm| ≤ C₂ / r) (h₃ : |D' - Dm| ≤ C₃ / r') :
+    |(1 - κ * a₁) * F - (w + κ * d * m * c₂) * D'| ≤ (C₁ + A * C₂ + A ^ 2 * m * C₃) / r := by
+  have hA : 0 ≤ A := (abs_nonneg _).trans ht
+  have e₃ : |κ * d * m * c₂| * |Dm - D'| ≤ A ^ 2 * m * C₃ / r := by
+    obtain rfl | hm0 := eq_or_ne m 0
+    · simp
+    · rw [hrr hm0, abs_mul, abs_mul, abs_of_nonneg hm, abs_of_nonneg hc.1, abs_sub_comm]
+      calc |κ * d| * m * c₂ * |D' - Dm| ≤ A * m * (A / n) * (C₃ / r') := by
+            have := hc.1
             gcongr
-        _ = A ^ 2 * m * C3 / Dd := by
-          rw [hDdκ hm0]
-          field_simp
-  calc ε1 + |t| * ε2 + |t * m * c| * ε3 ≤ C1 / Dd + A * C2 / Dd + A ^ 2 * m * C3 / Dd :=
-        add_le_add (add_le_add h1 e2) e3
+            exact hc.2
+        _ = _ := by field_simp
+  calc |(1 - κ * a₁) * F - (w + κ * d * m * c₂) * D'| =
+        |((1 - κ * a₁) * F - w * D' - κ * d * II) + κ * d * (II - m * c₂ * Dm) +
+          κ * d * m * c₂ * (Dm - D')| := by ring_nf
+    _ ≤ C₁ / r + A * (C₂ / r) + A ^ 2 * m * C₃ / r := by
+        refine (abs_add_three _ _ _).trans (add_le_add_three h₁ ?_ ((abs_mul _ _).trans_le e₃))
+        rw [abs_mul]
+        exact mul_le_mul ht h₂ (abs_nonneg _) hA
     _ = _ := by ring
-
-/-- Removing two distinct elements of a finite type lowers the exponent of `(N+1)` by one. -/
-theorem rpow_card_erase_erase {J : Type*} [Fintype J] [DecidableEq J] (p u₀ : J) (hu₀p : u₀ ≠ p)
-    (N : ℕ) : ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) =
-      ((N : ℝ) + 1) * ((N : ℝ) + 1) ^
-        ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2) := by
-  have hmem0 : u₀ ∈ (Finset.univ : Finset J).erase p :=
-    Finset.mem_erase.mpr ⟨hu₀p, Finset.mem_univ u₀⟩
-  have hcardd : (((Finset.univ : Finset J).erase p).erase u₀).card + 3 =
-      Fintype.card J + 1 := by
-    have h1 := Finset.card_erase_add_one (Finset.mem_univ p)
-    have h2 := Finset.card_erase_add_one hmem0
-    simp only [Finset.card_univ] at h1
-    omega
-  have hexp : ((Fintype.card J + 1 : ℕ) : ℝ) / 2 =
-      1 + (((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2 := by
-    rw [← hcardd]; push_cast; ring
-  rw [hexp, Real.rpow_add (by positivity), Real.rpow_one]
 
 /-- **Eq. (1.320) for the fresh-factor products.** The recurrence of the leading single factor
 with the term II evaluated: the leading product is the multiplicity `|cls| - 1` times
@@ -122,55 +93,24 @@ theorem sk_cavity_fresh_single_recurrence_final_uniform
   refine ⟨_, hCpos, fun β h q hx N => ?_⟩
   have hfix := hΘ.fixedPoint hx
   intro Esk U ν qh α cls
-  have h1 := hC₁ β h q hx N
-  have h2 := hC₂ β h q hx N
-  have h3 := hC₃ β h q hx N
-  have key := single_recurrence_combine _ _ _ _ (β ^ 2) (1 - 4 * q + 3 * qh) (q - qh)
-    (((q - qh) / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ)) ((cls.card - 1 : ℕ) : ℝ)
-    (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) _ _ _ h1 h2 h3
   have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-  have hden : A₀⁻¹ ≤ 1 - β ^ 2 * α := (hbd hx).2
-  have hc2 := div_one_sub_sq_mul_div_bounds (N := N) hA₀0 hα hden
   have ht : |β ^ 2 * (q - qh)| ≤ A₀ := by
-    have hd1 : |q - qh| ≤ 1 := abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix
     rw [abs_mul, abs_of_nonneg (sq_nonneg β)]
-    calc β ^ 2 * |q - qh| ≤ β ^ 2 * 1 := mul_le_mul_of_nonneg_left hd1 (sq_nonneg _)
-      _ ≤ A₀ := (mul_one _).trans_le (hbd hx).1
-  have hDd : 0 < ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by positivity
-  have hκ : 0 < ((N : ℝ) + 1) ^
-      ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2) := by positivity
-  have hDdκ : ((cls.card - 1 : ℕ) : ℝ) ≠ 0 → ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) =
+    exact (mul_le_of_le_one_right (sq_nonneg β)
+      (abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix)).trans (hbd hx).1
+  have hr : ((cls.card - 1 : ℕ) : ℝ) ≠ 0 → ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) =
       ((N : ℝ) + 1) * ((N : ℝ) + 1) ^
-        ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2) := by
-    intro hm
+        ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2) := fun hm => by
     have hne : (cls.erase p).Nonempty := by
-      apply Finset.card_pos.mp
-      rw [Finset.card_erase_of_mem (by simp [cls, hLp, hnp p])]
-      have : cls.card - 1 ≠ 0 := fun h0 => hm (by rw [h0, Nat.cast_zero])
-      omega
+      rw [← Finset.card_pos, Finset.card_erase_of_mem (by simp [cls, hLp, hnp p])]
+      exact Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 hm)
     exact rpow_card_erase_erase p u₀ (Finset.ne_of_mem_erase (href hne)) N
-  have hfin := add_mul_add_mul_le_div_of_bounds
-    (C₁ / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2))
-    (C₂ / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2))
-    (C₃ / ((N : ℝ) + 1) ^
-      ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2))
-    C₁ C₂ C₃ (β ^ 2 * (q - qh)) ((cls.card - 1 : ℕ) : ℝ)
-    (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) ((N : ℝ) + 1)
-    (((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2))
-    (((N : ℝ) + 1) ^ ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2))
-    ht (Nat.cast_nonneg _) hc2.1 hc2.2 (by positivity) hκ
-    (by positivity) (by positivity) hDdκ le_rfl le_rfl le_rfl
-  have hbound : (C₁ + A₀ * C₂ + A₀ ^ 2 * ((cls.card - 1 : ℕ) : ℝ) * C₃) /
-        ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) ≤
-      (C₁ + A₀ * C₂ + A₀ ^ 2 * ((clsF.card - 1 : ℕ) : ℝ) * C₃ + 1) /
-        ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) :=
-    div_le_div_of_nonneg_right (by linarith) hDd.le
-  calc _ = |(1 - β ^ 2 * (1 - 4 * q + 3 * qh)) * ν (fun σ => ∏ j, U j σ) -
-        (((q - qh) / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ) +
-          β ^ 2 * (q - qh) * ((cls.card - 1 : ℕ) : ℝ) * (α / (1 - β ^ 2 * α) / (N + 1 : ℝ))) *
-        ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, U j σ)| :=
-        congrArg abs (by ring)
-    _ ≤ _ := key.trans (hfin.trans hbound)
+  have key := abs_single_recurrence_sub_le ht (Nat.cast_nonneg _)
+    (div_one_sub_sq_mul_div_bounds (N := N) hA₀0 hα (hbd hx).2) (by positivity)
+    (by positivity) hr (hC₁ β h q hx N) (hC₂ β h q hx N) (hC₃ β h q hx N)
+  refine (congrArg abs ?_).trans_le (key.trans ?_)
+  · ring
+  · exact div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity)
 
 /-- **Eq. (1.320) for the actual Gibbs-mean `T`-moments.** -/
 theorem sk_T_single_recurrence_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
@@ -223,7 +163,7 @@ theorem sk_T_single_recurrence_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsU
 theorem sk_T_single_recurrence_finset_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [DecidableEq R] [DecidableEq J]
-    (L S : J → Bool) (hnp : ∀ j, S j = false) (s : Finset J) (p : J) (hp : p ∈ s)
+    (L S : J → Bool) (s : Finset J) (hnp : ∀ j ∈ s, S j = false) (p : J) (hp : p ∈ s)
     (hLp : L p = true) (a b : J → R) (u₀ : J) (hu₀ : u₀ ∈ s)
     (href : ((s.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p).Nonempty →
       u₀ ∈ (s.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p) :
@@ -259,7 +199,7 @@ theorem sk_T_single_recurrence_finset_uniform
     have hu := href ⟨v, Finset.mem_erase.2 ⟨hv.1, Finset.mem_filter.2 ⟨v.property, hv.2⟩⟩⟩
     exact ⟨Finset.ne_of_mem_erase hu, (Finset.mem_filter.1 (Finset.mem_of_mem_erase hu)).2⟩
   obtain ⟨C, hC0, hC⟩ := sk_T_single_recurrence_uniform hΘ
-    (fun j : s => L j.val) (fun j : s => S j.val) (fun j => hnp j.val) p' hLp
+    (fun j : s => L j.val) (fun j : s => S j.val) (fun j => hnp j.val j.property) p' hLp
     (fun j : s => a j.val) (fun j : s => b j.val) u' href'
   refine ⟨C, hC0, ?_⟩
   intro β h q hx N E bmean T νT qh α cls
@@ -331,7 +271,7 @@ the non-single factors, up to `O(k+1)`. -/
 theorem sk_T_single_gaussian_moment_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [DecidableEq R]
-    (L S : J → Bool) (hnp : ∀ j, S j = false) (a b : J → R) (s : Finset J) :
+    (L S : J → Bool) (a b : J → R) (s : Finset J) (hnp : ∀ j ∈ s, S j = false) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
@@ -357,69 +297,36 @@ theorem sk_T_single_gaussian_moment_uniform
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   let P : J → Prop := fun j => L j = true ∧ S j = false
-  let valid : ℝ × ℝ × ℝ → Prop := fun θ => θ ∈ Θ
-  let qhf : ℝ × ℝ × ℝ → ℝ := fun θ =>
+  let qh : ℝ × ℝ × ℝ → ℝ := fun θ =>
     ∫ t : ℝ, Real.tanh (θ.1 * t * Real.sqrt θ.2.2 + θ.2.1) ^ 4 ∂gaussianReal 0 1
-  let cf : ℝ × ℝ × ℝ → ℝ := fun θ =>
-    (θ.2.2 - qhf θ) * (1 + θ.1 ^ 2 * ((qhf θ - 2 * θ.2.2 + 1) /
-      (1 - θ.1 ^ 2 * (qhf θ - 2 * θ.2.2 + 1)))) /
-    (1 - θ.1 ^ 2 * (1 - 4 * θ.2.2 + 3 * qhf θ))
+  let c : ℝ × ℝ × ℝ → ℝ := fun θ =>
+    (θ.2.2 - qh θ) * (1 + θ.1 ^ 2 * ((qh θ - 2 * θ.2.2 + 1) /
+      (1 - θ.1 ^ 2 * (qh θ - 2 * θ.2.2 + 1)))) / (1 - θ.1 ^ 2 * (1 - 4 * θ.2.2 + 3 * qh θ))
+  have hc : ∀ θ ∈ Θ, c θ ∈ Set.Icc 0 (A₀ ^ 2) := fun θ hθ =>
+    (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) (hbd hθ).2).2.2
+  let m : ℝ × ℝ × ℝ → (N : ℕ) → (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun θ N g i =>
+    ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted ((skEnergy% N θ.1 θ.2.1) g))
   let F : ℝ × ℝ × ℝ → ℕ → Finset J → ℝ := fun θ N s =>
-    ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, ∏ j ∈ s,
-      (((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted
-            (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N + 1))⁻¹ * θ.1 *
-              (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-              θ.2.1 * ∑ i : Fin (N + 1), (σ i : ℝ)))
-          else ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted
-            (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N + 1))⁻¹ * θ.1 *
-              (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-              θ.2.1 * ∑ i : Fin (N + 1), (σ i : ℝ)))) *
-        (if S j then (ρ (b j) i : ℝ) - ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted
-            (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N + 1))⁻¹ * θ.1 *
-              (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-              θ.2.1 * ∑ i : Fin (N + 1), (σ i : ℝ)))
-          else ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted
-            (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N + 1))⁻¹ * θ.1 *
-              (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-              θ.2.1 * ∑ i : Fin (N + 1), (σ i : ℝ))))) -
-        (if L j || S j then 0 else θ.2.2))
-      ∂(Measure.pi fun _ : R => Measure.count.tilted
-        (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N + 1))⁻¹ * θ.1 *
-          (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-          θ.2.1 * ∑ i : Fin (N + 1), (σ i : ℝ)))
+    ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, ∏ j ∈ s, (((N + 1 : ℝ)⁻¹ * ∑ i,
+        (if L j then (ρ (a j) i : ℝ) - m θ N g i else m θ N g i) *
+        (if S j then (ρ (b j) i : ℝ) - m θ N g i else m θ N g i)) -
+          (if L j || S j then 0 else θ.2.2))
+      ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N θ.1 θ.2.1) g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have hF : ∀ (s' : Finset J) (p u : J), p ∈ s' → P p → u ∈ s' →
-      (((s'.filter fun j => P j ∧ a j = a p).erase p).Nonempty →
-        u ∈ (s'.filter fun j => P j ∧ a j = a p).erase p) →
-      ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N : ℕ,
-        |F θ N s' - ((((s'.filter fun j => P j ∧ a j = a p).card - 1 : ℕ) : ℝ) * cf θ /
-            (N + 1 : ℝ)) * F θ N ((s'.erase p).erase u)| ≤
-          K / (N + 1 : ℝ) ^ (((s'.card + 1 : ℕ) : ℝ) / 2) := by
-    intro s' p u hps hPp hus href
-    have hcls : (s'.filter fun j => P j ∧ a j = a p) =
-        (s'.filter fun u => L u = true ∧ S u = false ∧ a u = a p) :=
-      Finset.filter_congr fun j _ => by simp [P, and_assoc]
-    rw [hcls] at href ⊢
-    obtain ⟨C, hC0, hC⟩ := sk_T_single_recurrence_finset_uniform hΘ L S hnp s' p hps hPp.1
-      a b u hus href
-    refine ⟨A₀ * C, by positivity, ?_⟩
-    rintro ⟨β, h, q⟩ hx N
-    have hfix := hΘ.fixedPoint hx
-    have h1 := hC β h q hx N
-    obtain ⟨-, hD, -, -⟩ := sk_single_variance_coefficient_bounds hA₀0 hfix (hbd hx).2
-    have h2 := div_recurrence_step _ _ _ _ _ hA₀0 hD h1
-    refine le_trans (le_of_eq ?_) (h2.trans (le_of_eq ?_))
-    · congr 2
-      ring
-    · ring
-  have hcf : ∀ θ, valid θ → 0 ≤ cf θ ∧ |cf θ| ≤ A₀ ^ 2 := by
-    rintro ⟨β, h, q⟩ hx
-    obtain ⟨-, -, h0, h2⟩ :=
-      sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hx) (hbd hx).2
-    exact ⟨h0, by rw [abs_of_nonneg h0]; exact h2⟩
-  obtain ⟨K, hK0, hK⟩ := exists_gaussian_class_moment_error_smul (J := J) (ι := R) P a valid F cf
-    (A₀ ^ 2) (fun θ hθ => (hcf θ hθ).1) (fun θ hθ => (hcf θ hθ).2) hF s
-  exact ⟨K, hK0, fun β h q hx N => hK (β, h, q) hx N⟩
+  obtain ⟨K, hK, hK'⟩ := exists_gaussian_class_moment_error_smul (J := J) (ι := R) P a (· ∈ Θ) F c
+    (A₀ ^ 2) (fun θ hθ => (hc θ hθ).1)
+    (fun θ hθ => (abs_of_nonneg (hc θ hθ).1).trans_le (hc θ hθ).2) s
+    (fun s hs p u hps hP hus href => by
+      simp only [P, and_assoc] at href ⊢
+      obtain ⟨C, hC0, hC⟩ := sk_T_single_recurrence_finset_uniform hΘ L S s
+        (fun j hj => hnp j (hs hj)) p hps hP.1 a b u hus href
+      refine ⟨A₀ * C, by positivity, ?_⟩
+      rintro ⟨β, h, q⟩ hθ N
+      have hD := (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) (hbd hθ).2).2.1
+      refine Eq.trans_le ?_ ((div_recurrence_step _ _ _ _ _ hA₀0 hD (hC β h q hθ N)).trans_eq
+        (mul_div_assoc _ _ _).symm)
+      rw [smul_eq_mul]
+      exact congrArg abs (by ring))
+  exact ⟨K, hK, fun β h q => hK' (β, h, q)⟩
 
 end SpinGlasses

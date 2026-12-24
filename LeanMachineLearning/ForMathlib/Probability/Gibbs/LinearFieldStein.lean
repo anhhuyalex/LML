@@ -86,13 +86,13 @@ theorem integrable_integral_tilted_field_mul {μ : Measure α} {P : Measure Ω} 
 /-- **Stein's identity for a field linear in Gaussian coordinates.** Let `c i` be standard Gaussian
 coordinates of `P` along the lines `upd i ω ·`, let `S ω a = ∑ i, c i ω * w i a` with bounded
 `w i`, and let the energy `E` move with slope `w i a * u'(S)` along `c i`, where `u'` has a bounded
-derivative `u''`. If `E` is bounded above along each line, then
+derivative `u''`. If the partition function is finite, then
 `𝔼⟨S u'(S)⟩ = 𝔼[⟨(∑ i, (w i)²) (u''(S) + u'(S)²)⟩ - ∑ i, ⟨w i u'(S)⟩²]`. -/
-theorem integral_integral_tilted_field_mul_deriv_eq {μ : Measure α} [IsFiniteMeasure μ]
-    [NeZero μ] {P : Measure Ω} [IsFiniteMeasure P] {c : ι → Ω → ℝ} {upd : ι → Ω → ℝ → Ω}
+theorem integral_integral_tilted_field_mul_deriv_eq {μ : Measure α} [NeZero μ]
+    {P : Measure Ω} [IsFiniteMeasure P] {c : ι → Ω → ℝ} {upd : ι → Ω → ℝ → Ω}
     (hP : ∀ i, IsStdGaussianCoord P (c i) (upd i)) (hc : ∀ i, Integrable (c i) P)
     (hupd : ∀ i ω, upd i ω (c i ω) = ω) {E S : Ω → α → ℝ} (hE : Measurable (uncurry E))
-    (hS : Measurable (uncurry S)) (hEb : ∀ i ω, ∃ B, ∀ r a, E (upd i ω r) a ≤ B)
+    (hS : Measurable (uncurry S)) (hexp : ∀ ω, Integrable (fun a => Real.exp (E ω a)) μ)
     {w : ι → α → ℝ} (hw : ∀ i, Measurable (w i)) {W : ℝ} (hwb : ∀ i a, |w i a| ≤ W)
     (hSw : ∀ ω a, S ω a = ∑ i, c i ω * w i a) {u' u'' : ℝ → ℝ} (hu' : Measurable u')
     (hu'' : Measurable u'') {D₁ D₂ : ℝ} (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂)
@@ -105,7 +105,7 @@ theorem integral_integral_tilted_field_mul_deriv_eq {μ : Measure α} [IsFiniteM
   -- one Gaussian coordinate at a time
   have hstein (i : ι) := (hP i).integral_mul_integral_tilted_mul (μ := μ) (hc i) (hupd i) hE
     (v₁ := fun ω a => u' (S ω a)) (v₂ := fun ω a => u'' (S ω a)) (b := w i) (β := w i)
-    (hu'.comp hS) (hu''.comp hS) (hw i) (hw i) (hEb i) (fun _ _ => hu'b _) (fun _ _ => hu''b _)
+    (hu'.comp hS) (hu''.comp hS) (hw i) (hw i) hexp (fun _ _ => hu'b _) (fun _ _ => hu''b _)
     (hwb i) (hwb i) (hEd i)
     (fun ω a r => by
       have h := (hu (S (upd i ω r) a)).comp r (hSd i ω a r)

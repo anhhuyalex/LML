@@ -22,6 +22,8 @@ Talagrand, Section 4.3, Proposition 4.3.13, (4.108). Write `ψ z = ∑ i, log co
   truncated penalty `∑ i, min d ((⟪η i, z⟫² - m²)²)` is at least `T` on a measurable set `A`, then
   `Ḡ A ≤ (β N L a / 2 π) ^ (d / 2) exp (-β T / 512) ∫_A exp (β Q z / 2)`, combining the pointwise
   bound (4.80), the density formula (4.58) and the partition lower bound (4.71).
+* `SpinGlasses.measureReal_le_of_forall_exists_penalty_lt`: the probability of the two exceptional
+  events (a large Gram operator norm, a small truncated penalty on `A`) for the sign patterns.
 * `SpinGlasses.exists_const_measureReal_smoothedGibbs_gt_le`: **Proposition 4.3.13** for the
   Hopfield sign patterns, from Proposition 4.3.8 and Lemma 4.3.11.
 * `SpinGlasses.exists_const_measureReal_scaledRows_le_of_opNorm_le`: the Gaussian step of
@@ -102,16 +104,14 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_penalty :
     have hc : 0 < (L * a) ^ (d₀ / 2) := Real.rpow_pos_of_pos (by positivity) _
     rw [Real.rpow_neg (by positivity), inv_mul_le_iff₀ hc] at hden
     rw [Real.mul_rpow hq (by positivity)]
-    calc Real.exp (N * b) ≤ _ := hden
-      _ = _ := by ring
+    exact hden.trans_eq (by ring)
   rw [measureReal_hopfield_gibbs_map_conv_gaussian η hβ0 hN (fun _ => h) hA,
     div_le_iff₀ hIpos]
-  set K : ℝ := ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) with hK
-  have hK0 : 0 ≤ K := integral_nonneg fun z => (Real.exp_pos _).le
-  have hE0 : 0 ≤ Real.exp (-(β * T / 512)) := (Real.exp_pos _).le
-  calc _ ≤ Real.exp (N * b) * Real.exp (-(β * T / 512)) * K := hnum
-    _ ≤ (((β * N / (2 * Real.pi)) * (L * a)) ^ (d₀ / 2) * I) * Real.exp (-(β * T / 512)) * K :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hpow hE0) hK0
+  calc _ ≤ _ := hnum
+    _ ≤ (((β * N / (2 * Real.pi)) * (L * a)) ^ (d₀ / 2) * I) * Real.exp (-(β * T / 512)) *
+          ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hpow (Real.exp_pos _).le)
+          (integral_nonneg fun z => (Real.exp_pos _).le)
     _ = _ := by ring
 
 /-- **The truncated penalty is uniformly large on `A` (Proposition 4.3.8 with Lemma 4.3.11).**
@@ -178,6 +178,38 @@ theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : Meas
     Finset.sum_le_sum fun i _ => min_le_min_right _ hd1
   linarith
 
+/-- **The two exceptional events of Section 4.3.** In the setting of
+`measureReal_gram_and_exists_penalty_lt_le`, let `0 < a ≤ 1 / 1280` and `M ≤ N a²`. Let `S` be an
+event such that, whenever `S` holds and `‖∑ i, (η i ⊗ η i - id)‖ ≤ 1280 N a`, the truncated penalty
+is below the threshold of that theorem at some point of `A`. Then
+`ℙ S ≤ 4 exp (-6 N a²) + exp (-N ξ² m⁴ / 3317760)`. -/
+theorem measureReal_le_of_forall_exists_penalty_lt {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
+    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {m ξ ρ : ℝ} (hm : 0 < m) (hm1 : m ≤ 1) (hξ0 : 0 < ξ) (hξ1 : ξ ≤ 1) (hρ : 0 ≤ ρ)
+    (z₀ : EuclideanSpace ℝ κ) (hr : ∀ z ∈ Metric.closedBall z₀ ρ, ‖z‖ ≤ 2 * m)
+    {A : Set (EuclideanSpace ℝ κ)} (hAB : A ⊆ Metric.closedBall z₀ ρ)
+    (hAz : ∀ z ∈ A, ∀ k, ξ * m ≤ ‖z - m • EuclideanSpace.single k (1 : ℝ)‖ ∧
+      ξ * m ≤ ‖z + m • EuclideanSpace.single k (1 : ℝ)‖)
+    {a : ℝ} (ha0 : 0 < a) (ha1 : a ≤ 1 / 1280)
+    (hload : (Fintype.card κ : ℝ) ≤ Fintype.card ι * a ^ 2) {S : Set Ω}
+    (hS : ∀ ω ∈ S, ‖∑ i, ((innerSL ℝ (patternRows[ζ, ω] i)).smulRight (patternRows[ζ, ω] i) -
+        ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖ ≤ 1280 * (Fintype.card ι * a) →
+      ∃ z ∈ A, ∑ i, min 1 ((⟪patternRows[ζ, ω] i, z⟫ ^ 2 - m ^ 2) ^ 2) <
+        Fintype.card ι * (ξ ^ 2 * m ^ 4) / 3317760 -
+          Fintype.card κ * Real.log (1 + 3317760 * ρ / (ξ * m))) :
+    P.real S ≤ 4 * Real.exp (-(6 * (Fintype.card ι * a ^ 2))) +
+      Real.exp (-(Fintype.card ι * (ξ ^ 2 * m ^ 4) / 3317760)) := by
+  refine le_trans (measureReal_mono fun ω hω => ?_) ((measureReal_union_le _ _).trans (add_le_add
+    (measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hpiv hind hlaw ha0 (by linarith) hload)
+    (measureReal_gram_and_exists_penalty_lt_le k₀ hpiv hind hlaw hm hm1 hξ0 hξ1 hρ z₀ hr hAB hAz)))
+  refine or_iff_not_imp_left.2 fun (hop : ¬_ < _) => ?_
+  rw [not_lt] at hop
+  refine ⟨sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le _ (hop.trans ?_), hS ω hω hop⟩
+  linarith [mul_le_mul_of_nonneg_left ha1 (Nat.cast_nonneg (α := ℝ) (Fintype.card ι))]
+
 /-- **Proposition 4.3.13, (4.108).** There is a universal `L ≥ 1` such that the following holds. Let
 `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀` identically one and the other entries independent
 uniform signs, with rows `η i ω = (ζ (i, k))ₖ`, `N = |ι|`, `M = |κ|`. Let `β ≥ 1`, `h ≥ 0`,
@@ -225,63 +257,43 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   set L : ℝ := max L₁ 3317760 with hL
   have hL1 : (3317760 : ℝ) ≤ L := le_max_right _ _
-  have hLL : L₁ ≤ L := le_max_left _ _
   have hLpos : 0 < L := by linarith
   have ha0 : 0 < 1 - β * (1 - m ^ 2) := lt_of_lt_of_le (by positivity)
     (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot)
-  have hm4 : m ^ 4 ≤ 1 := pow_le_one₀ hm.le hm1.le
-  have hξ2 : ξ ^ 2 ≤ 1 := pow_le_one₀ hξ0.le hξ1
   have hload' : M ≤ N * m ^ 4 := hload.trans (div_le_self (by positivity) (by linarith))
   have hload2 : M ≤ N * (1 / 1280 : ℝ) ^ 2 := by
     refine hload.trans ?_
     rw [div_le_iff₀ hLpos]
-    nlinarith [mul_le_mul_of_nonneg_left hm4 hNr.le]
+    nlinarith [mul_le_mul_of_nonneg_left (pow_le_one₀ hm.le hm1.le : m ^ 4 ≤ 1) hNr.le]
   set U : ℝ := N * (ξ ^ 2 * m ^ 4) with hU
   have hU0 : 0 ≤ U := by positivity
-  have hB := measureReal_gram_and_exists_penalty_lt_le k₀ hpiv hind hlaw hm hm1.le hξ0 hξ1 hρ z₀ hr
-    hAB hAz
-  have hG := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hpiv hind hlaw
-    (a := 1 / 1280) (by norm_num) (by norm_num) hload2
-  have hB' := hB.trans (Real.exp_le_exp.2 (neg_le_neg
-    (div_le_div_of_nonneg_left hU0 (by norm_num) hL1)))
-  refine le_trans ?_ (add_le_add hG hB')
-  refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) (measureReal_union_le _ _)
-  intro ω hω
-  by_contra hnot
-  simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_lt, not_and, not_exists] at hnot hω
-  obtain ⟨hop, hlow⟩ := hnot
-  set rows : ι → EuclideanSpace ℝ κ := fun i =>
-    WithLp.toLp 2 fun k => (((ζ (i, k) ω : ℤˣ) : ℤ) : ℝ) with hrows
-  have hgram := sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le rows
-    (by convert hop using 1; ring)
+  refine (measureReal_le_of_forall_exists_penalty_lt k₀ hpiv hind hlaw hm hm1.le hξ0 hξ1 hρ z₀ hr
+    hAB hAz (a := 1 / 1280) (by norm_num) le_rfl hload2 fun ω hω _ => ?_).trans (add_le_add_right
+      (Real.exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left hU0 (by norm_num) hL1))) _)
+  by_contra! hlow
+  set rows : ι → EuclideanSpace ℝ κ := patternRows[ζ, ω] with hrows
   set T : ℝ := N * (ξ ^ 2 * m ^ 4) / L - M * Real.log (1 + L * ρ / (ξ * m)) with hT
   have hTT : T ≤ N * (ξ ^ 2 * m ^ 4) / 3317760 -
       M * Real.log (1 + 3317760 * ρ / (ξ * m)) :=
     sub_le_sub (div_le_div_of_nonneg_left hU0 (by norm_num) hL1)
       (mul_le_mul_of_nonneg_left (Real.log_le_log (by positivity) (by gcongr)) hM0)
-  have hTz' : ∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪rows i, z⟫ ^ 2 - m ^ 2) ^ 2) := fun z hz =>
-    hTT.trans (hlow hgram z hz)
   -- the rows satisfy the hypotheses of (4.71)
   obtain ⟨-, hrow2, hrow4, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
     rows fun i => rfl
-  have hcont : Continuous fun z : EuclideanSpace ℝ κ =>
-      Real.exp (β / 2 * (∑ i, ⟪rows i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) := by fun_prop
   have hint : IntegrableOn (fun z : EuclideanSpace ℝ κ =>
       Real.exp (β / 2 * (∑ i, ⟪rows i, z⟫ ^ 2 - N * ‖z‖ ^ 2))) A :=
-    (hcont.continuousOn.integrableOn_compact (isCompact_closedBall z₀ ρ)).mono_set hAB
+    ((by fun_prop : Continuous _).continuousOn.integrableOn_compact
+      (isCompact_closedBall z₀ ρ)).mono_set hAB
   have hmain := hL₁ rows hβ hN hh hm (e := EuclideanSpace.single k₀ (1 : ℝ)) (by simp) hηe hroot
-    hrow2 hrow4 (by rwa [finrank_euclideanSpace]) hA hint hTz'
+    hrow2 hrow4 (by rwa [finrank_euclideanSpace]) hA hint fun z hz => hTT.trans (hlow z hz)
   rw [finrank_euclideanSpace] at hmain
-  have hK0 : 0 ≤ ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪rows i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) :=
-    integral_nonneg fun z => (Real.exp_pos _).le
   have hbase : (β * N / (2 * Real.pi) * (L₁ * (1 - β * (1 - m ^ 2)))) ^ (M / 2) ≤
       (β * N / (2 * Real.pi) * (L * (1 - β * (1 - m ^ 2)))) ^ (M / 2) :=
     Real.rpow_le_rpow (by positivity)
-      (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hLL ha0.le) (by positivity))
-      (by positivity)
-  have := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hbase (Real.exp_pos
-    (-(β * T / 512))).le) hK0
-  exact absurd hω (not_lt.2 (hmain.trans this))
+      (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (le_max_left _ _) ha0.le)
+        (by positivity)) (by positivity)
+  exact absurd hω (not_lt.2 (hmain.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+    hbase (Real.exp_pos _).le) (integral_nonneg fun z => (Real.exp_pos _).le))))
 
 /-- **The Gaussian step of (4.108)--(4.115), fixed rows.** There is a universal `L > 0` such that
 the following holds. Let the rows `η` satisfy the hypotheses of
@@ -320,7 +332,7 @@ theorem exists_const_measureReal_scaledRows_le_of_opNorm_le :
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have ha0 : 0 < 1 - β * (1 - m ^ 2) := lt_of_lt_of_le (by positivity)
     (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot)
-  have hs2 : 0 ≤ 1 - s ^ 2 := by nlinarith
+  have hs2 : 0 ≤ 1 - s ^ 2 := sub_nonneg.2 (pow_le_one₀ hs0 hs1)
   obtain ⟨a, ha⟩ : ∃ a, a = 1 - β * (1 - m ^ 2) := ⟨_, rfl⟩
   have hmain := hL η hβ0 hN hh hm he hηe hroot hrow2 hrow4 hα hs0 hs1 (c := c)
     (D := 2048 * a * Fintype.card ι * ρ ^ 2 / T) (X := β * T / 2048) hA

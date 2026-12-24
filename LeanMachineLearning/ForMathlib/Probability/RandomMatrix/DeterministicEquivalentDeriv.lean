@@ -203,7 +203,6 @@ private theorem abs_second_derivative_le {lam l H H1 H2 ν1 ν2 a b1 b2 K N : �
     (hdiv e3 3))
 
 
-
 /-- `|tr (C (M + t)⁻ᵏ)| / dim ≤ b / lam ^ k` for `lam ≤ t` and `‖C‖ ≤ b`. -/
 private theorem abs_trace_mul_inv_pow_div_le_of_le {M : Matrix d d ℝ} (hM : M.PosSemidef)
     {t b lam : ℝ} (hlam : 0 < lam) (ht : lam ≤ t) (hb : 0 ≤ b) (C : Matrix d d ℝ) (hC : ‖C‖ ≤ b)
@@ -349,12 +348,11 @@ private theorem exists_hasDerivAt_deterministic {S A : Matrix d d ℝ} (hS : S.P
   exact abs_second_derivative_le hlam hl.1 hHle hH1le hH2le hν1le hν2le
 
 
-
 /-- `exists_hasDerivAt_deterministic`, with the size conditions as a premise of the conclusion, so
 that the derivatives can be chosen for every member of a sequence. -/
-private theorem exists_hasDerivAt_deterministic_of_good {S A : Matrix d d ℝ} (hS : S.PosSemidef)
-    {n : ℕ} {a s c lam : ℝ} (hlam : 0 < lam) (ha : ‖A‖ ≤ a) (hs : ‖S‖ ≤ s) {ν : ℝ → ℝ}
-    (hν : ∀ l, 0 < l → 0 < ν l)
+private theorem exists_hasDerivAt_deterministic_of_good {S A : Matrix d d ℝ} {n : ℕ}
+    (hS : 0 < n → S.PosSemidef) {a s c lam : ℝ} (hlam : 0 < lam) (ha : ‖A‖ ≤ a) (hs : ‖S‖ ≤ s)
+    {ν : ℝ → ℝ} (hν : ∀ l, 0 < l → 0 < ν l)
     (he : ∀ l, 0 < l → ν l - l = ν l * (S * 𝐓[S, ν l]).trace / n)
     {K : ℝ} (hK : K = (lam + 1 + c * s) / lam) :
     ∃ g' g'' : ℝ → ℝ, 0 < n ∧ (0 : ℝ) < Fintype.card d ∧ (Fintype.card d : ℝ) / n ≤ c →
@@ -369,7 +367,7 @@ private theorem exists_hasDerivAt_deterministic_of_good {S A : Matrix d d ℝ} (
             a * s / lam ^ 2 * (2 * c * s ^ 2 / lam ^ 3 * K ^ 3)) / lam +
           2 * (a * s / lam ^ 2 * K) / lam ^ 2 + 2 * a / lam ^ 3 := by
   by_cases h : 0 < n ∧ (0 : ℝ) < Fintype.card d ∧ (Fintype.card d : ℝ) / n ≤ c
-  · obtain ⟨g', g'', hg⟩ := exists_hasDerivAt_deterministic hS (Nat.cast_pos.2 h.1) hlam ha hs
+  · obtain ⟨g', g'', hg⟩ := exists_hasDerivAt_deterministic (hS h.1) (Nat.cast_pos.2 h.1) hlam ha hs
       h.2.2 h.2.1 hν he hK
     exact ⟨g', g'', fun _ => hg⟩
   · exact ⟨0, 0, fun h' => absurd h' h⟩
@@ -427,7 +425,7 @@ theorem tendsto_integral_sq_trace_resolvent_sq_sub {d ι : ℕ → Type*} [∀ k
     (hmean : ∀ k i (C : Matrix (d k) (d k) ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ k i = (C * S k).trace)
     (hvar : ∀ k i (C : Matrix (d k) (d k) ℝ),
       ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S k).trace) ^ 2 ∂ρ k i ≤ v k * ‖C‖ ^ 2)
-    (hv : ∀ k, 0 ≤ v k) (hS : ∀ k, (S k).PosSemidef) (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam)
+    (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam)
     (hν : ∀ k l, 0 < l → 0 < ν k l)
     (hνeq : ∀ k l, 0 < l → ν k l - l =
       ν k l * (S k * (S k + ν k l • 1)⁻¹).trace / Fintype.card (ι k))
@@ -445,6 +443,8 @@ theorem tendsto_integral_sq_trace_resolvent_sq_sub {d ι : ℕ → Type*} [∀ k
   set C := 2 * a / lam ^ 3 + ((2 * (a * s) / lam ^ 3 * K ^ 2 +
     a * s / lam ^ 2 * (2 * (α + 1) * s ^ 2 / lam ^ 3 * K ^ 3)) / lam +
     2 * (a * s / lam ^ 2 * K) / lam ^ 2 + 2 * a / lam ^ 3) with hC
+  have hS (k : ℕ) (hk : 0 < Fintype.card (ι k)) : (S k).PosSemidef :=
+    posSemidef_of_integral_quadForm (hmean k (Fintype.card_pos_iff.1 hk).some)
   have hev := eventually_sizes hα hn hratio
   have H (k : ℕ) := exists_hasDerivAt_deterministic_of_good (n := Fintype.card (ι k))
     (c := α + 1) (hS k) hlam (ha k) (hs k) (hν k) (hνeq k) hK
@@ -468,12 +468,10 @@ theorem tendsto_integral_sq_trace_resolvent_sq_sub {d ι : ℕ → Type*} [∀ k
     ring
   · filter_upwards [hev] with k hk z l hl
     refine ((hasDerivAt_resolvent_trace_div (posSemidef_smul_sum_vecMulVec (by positivity) z)
-      (hIcc hl) (A k)).1.fun_sub
-      ((hg k hk).1 l (hIcc hl))).congr_deriv rfl
+      (hIcc hl) (A k)).1.fun_sub ((hg k hk).1 l (hIcc hl))).congr_deriv rfl
   · filter_upwards [hev] with k hk z l hl
     refine ((hasDerivAt_resolvent_trace_div (posSemidef_smul_sum_vecMulVec (by positivity) z)
-      (hIcc hl) (A k)).2.fun_sub
-      ((hg k hk).2.1 l (hIcc hl))).congr_deriv rfl
+      (hIcc hl) (A k)).2.fun_sub ((hg k hk).2.1 l (hIcc hl))).congr_deriv rfl
   · filter_upwards [hev] with k hk z l hl
     refine (abs_sub _ _).trans (add_le_add ?_ ((hg k hk).2.2.2 l hl))
     exact abs_two_mul_trace_cube_le (posSemidef_smul_sum_vecMulVec (by positivity) z) hlam hl.1
@@ -484,13 +482,12 @@ theorem tendsto_integral_sq_trace_resolvent_sq_sub {d ι : ℕ → Type*} [∀ k
       (Φ := fun G => ((A k * G).trace / _ - _) ^ 2) (by fun_prop)
   · intro l hl
     have h := tendsto_integral_sq_trace_resolvent_sub (ρ := ρ) (S := S) (A := A) (v := v)
-      (ν := fun k => ν k l) h4 hmean hvar hv hs (hIcc hl) (fun k => hν k l (hIcc hl))
+      (ν := fun k => ν k l) h4 hmean hvar hs (hIcc hl) (fun k => hν k l (hIcc hl))
       (fun k => hνeq k l (hIcc hl)) ha hα hn hratio hvd
-    refine h.congr fun k => integral_congr_ae (.of_forall fun z => ?_)
+    refine h.congr' (hev.mono fun k hk => integral_congr_ae (.of_forall fun z => ?_))
     simp only [hf, Real.norm_eq_abs, sq_abs]
-    rw [trace_sub_trace_mul_resolvent (hS k) (hν k l (hIcc hl))]
+    rw [trace_sub_trace_mul_resolvent (hS k hk.1) (hν k l (hIcc hl))]
     ring
-
 
 /-- **The deterministic equivalent of `tr (A S_hat G²)`** (Corollary 1 of the Loureiro notes,
 equation (C.22)), where `S_hat` is the sample covariance and `G` its resolvent. -/
@@ -501,7 +498,7 @@ theorem tendsto_integral_sq_trace_cov_resolvent_sq_sub {d ι : ℕ → Type*} [�
     (hmean : ∀ k i (C : Matrix (d k) (d k) ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ k i = (C * S k).trace)
     (hvar : ∀ k i (C : Matrix (d k) (d k) ℝ),
       ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S k).trace) ^ 2 ∂ρ k i ≤ v k * ‖C‖ ^ 2)
-    (hv : ∀ k, 0 ≤ v k) (hS : ∀ k, (S k).PosSemidef) (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam)
+    (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam)
     (hν : ∀ k l, 0 < l → 0 < ν k l)
     (hνeq : ∀ k l, 0 < l → ν k l - l =
       ν k l * (S k * (S k + ν k l • 1)⁻¹).trace / Fintype.card (ι k))
@@ -517,20 +514,23 @@ theorem tendsto_integral_sq_trace_cov_resolvent_sq_sub {d ι : ℕ → Type*} [�
           (1 - (S k * S k * 𝐓[S k, ν k lam] ^ 2).trace / (Fintype.card (ι k) : ℝ))⁻¹) ^ 2
           ∂Measure.pi (ρ k)) atTop (𝓝 0) := by
   have h1 := tendsto_integral_sq_trace_resolvent_sub (ρ := ρ) (S := S) (A := A) (v := v)
-    (ν := fun k => ν k lam) h4 hmean hvar hv hs hlam (fun k => hν k lam hlam)
+    (ν := fun k => ν k lam) h4 hmean hvar hs hlam (fun k => hν k lam hlam)
     (fun k => hνeq k lam hlam) ha hα hn hratio hvd
-  have h2 := tendsto_integral_sq_trace_resolvent_sq_sub h4 hmean hvar hv hS hs hlam hν hνeq ha hα
+  have h2 := tendsto_integral_sq_trace_resolvent_sq_sub h4 hmean hvar hs hlam hν hνeq ha hα
     hn hratio hvd
   refine (tendsto_integral_sq_linear_combination 1 (-lam)
     (.of_forall fun k => (fun b c : ℝ => integrable_comp_resolvent (ρ := ρ k) hlam
       (Φ := fun G => ((A k * G).trace / b - c) ^ 2) (by fun_prop)) _ _)
-    (.of_forall fun k => ?_) h1 h2).congr fun k => integral_congr_ae (.of_forall fun z => ?_)
+    (.of_forall fun k => ?_) h1 h2).congr' ?_
   · exact (fun b c e : ℝ => integrable_comp_resolvent (ρ := ρ k) hlam
       (Φ := fun G => ((A k * G ^ 2).trace / b - c + e) ^ 2) (by fun_prop)) _ _ _
+  filter_upwards [hn.eventually_gt_atTop 0] with k hk
+  have hS := posSemidef_of_integral_quadForm (hmean k (Fintype.card_pos_iff.1 hk).some)
+  refine integral_congr_ae (.of_forall fun z => ?_)
   dsimp only
   rw [sampleCovariance_mul_resolvent_sq z hlam, Matrix.mul_sub, Matrix.mul_smul, trace_sub,
     trace_smul, smul_eq_mul, mul_div_assoc,
-    trace_sub_trace_mul_resolvent (hS k) (hν k lam hlam)]
+    trace_sub_trace_mul_resolvent hS (hν k lam hlam)]
   field_simp
   ring
 
@@ -543,7 +543,7 @@ theorem tendsto_integral_sq_trace_cov_sq_resolvent_sq_sub {d ι : ℕ → Type*}
     (hmean : ∀ k i (C : Matrix (d k) (d k) ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ k i = (C * S k).trace)
     (hvar : ∀ k i (C : Matrix (d k) (d k) ℝ),
       ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S k).trace) ^ 2 ∂ρ k i ≤ v k * ‖C‖ ^ 2)
-    (hv : ∀ k, 0 ≤ v k) (hS : ∀ k, (S k).PosSemidef) (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam)
+    (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam)
     (hν : ∀ k l, 0 < l → 0 < ν k l)
     (hνeq : ∀ k l, 0 < l → ν k l - l =
       ν k l * (S k * (S k + ν k l • 1)⁻¹).trace / Fintype.card (ι k))
@@ -563,21 +563,24 @@ theorem tendsto_integral_sq_trace_cov_sq_resolvent_sq_sub {d ι : ℕ → Type*}
                 (Fintype.card (ι k) : ℝ))⁻¹)))) ^ 2
           ∂Measure.pi (ρ k)) atTop (𝓝 0) := by
   have h1 := tendsto_integral_sq_trace_resolvent_sub (ρ := ρ) (S := S) (A := A) (v := v)
-    (ν := fun k => ν k lam) h4 hmean hvar hv hs hlam (fun k => hν k lam hlam)
+    (ν := fun k => ν k lam) h4 hmean hvar hs hlam (fun k => hν k lam hlam)
     (fun k => hνeq k lam hlam) ha hα hn hratio hvd
-  have h2 := tendsto_integral_sq_trace_resolvent_sq_sub h4 hmean hvar hv hS hs hlam hν hνeq ha hα
+  have h2 := tendsto_integral_sq_trace_resolvent_sq_sub h4 hmean hvar hs hlam hν hνeq ha hα
     hn hratio hvd
   refine (tendsto_integral_sq_linear_combination (-(2 * lam)) (lam ^ 2)
     (.of_forall fun k => (fun b c : ℝ => integrable_comp_resolvent (ρ := ρ k) hlam
       (Φ := fun G => ((A k * G).trace / b - c) ^ 2) (by fun_prop)) _ _)
-    (.of_forall fun k => ?_) h1 h2).congr fun k => integral_congr_ae (.of_forall fun z => ?_)
+    (.of_forall fun k => ?_) h1 h2).congr' ?_
   · exact (fun b c e : ℝ => integrable_comp_resolvent (ρ := ρ k) hlam
       (Φ := fun G => ((A k * G ^ 2).trace / b - c + e) ^ 2) (by fun_prop)) _ _ _
+  filter_upwards [hn.eventually_gt_atTop 0] with k hk
+  have hS := posSemidef_of_integral_quadForm (hmean k (Fintype.card_pos_iff.1 hk).some)
+  refine integral_congr_ae (.of_forall fun z => ?_)
   dsimp only
   rw [sampleCovariance_sq_mul_resolvent_sq z hlam, Matrix.mul_add, Matrix.mul_sub, Matrix.mul_one,
     Matrix.mul_smul, Matrix.mul_smul, trace_add, trace_sub, trace_smul, trace_smul, smul_eq_mul,
     smul_eq_mul,
-    trace_sub_trace_mul_resolvent (hS k) (hν k lam hlam)]
+    trace_sub_trace_mul_resolvent hS (hν k lam hlam)]
   field_simp
   ring
 

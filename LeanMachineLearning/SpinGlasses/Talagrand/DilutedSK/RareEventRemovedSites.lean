@@ -62,6 +62,17 @@ theorem card_filter_not_disjoint_le :
   have := card_filter_subset_clause_le p ({a} : Finset ι)
   rwa [card_singleton] at this
 
+/-- The clauses that meet a set `A` of `k` sites have total rate at most
+`k lam binom(N - 1, p - 1)`. -/
+theorem sum_rate_not_disjoint_le (lam : ℝ≥0) :
+    ((∑ _I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, lam : ℝ≥0) : ℝ) ≤
+      A.card * ((lam : ℝ) * (Fintype.card ι - 1).choose (p - 1)) := by
+  rw [sum_const, card_univ, nsmul_eq_mul, Fintype.card_subtype]
+  have h := mul_le_mul_of_nonneg_right (Nat.cast_le (α := ℝ).2 (card_filter_not_disjoint_le p A))
+    (NNReal.coe_nonneg lam)
+  push_cast at h ⊢
+  exact h.trans_eq (by ring)
+
 /-- Clauses with two sites in `A`:
 `(N - 1) · #{I | 2 ≤ |I ∩ A|} ≤ k² (p - 1) binom(N - 1, p - 1)`. -/
 theorem card_mul_card_filter_two_le_card_inter_le :

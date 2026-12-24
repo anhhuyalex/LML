@@ -27,7 +27,7 @@ the spins only): the lines along which each coordinate moves the field vector
 (`cavityFieldVecBg_cavityQuenchedUpdate`, `cavityFieldVecBg_update_z`,
 `cavityFieldVecBg_update_xi`, `cavityFieldVecBg_update_xiHat`), the coordinates are standard
 Gaussian (`isStdGaussianCoord_*`), measurability and integrability, bounds for the coefficients
-`cavityCoef`, and the decomposition `mul_cavityFieldDeriv_eq` of the energy speed.
+`cavityCoef`, and the decomposition `cavityFieldDeriv_eq_sum_coordinates` of the field speed.
 
 The field vector is the one with a background angle `φ` off the removed constraints `J`
 (`cavityFieldVecBg`) and the base law has any finite nonzero spin law `ρ` (`smartBase[ρ, M]`); the
@@ -278,21 +278,86 @@ theorem measurable_cavityCoef_dotProduct (t : ℝ) :
   ((measurable_pi_iff.2 (measurable_cavityCoef t)).comp measurable_fst).dotProduct
     ((measurable_pi_iff.2 (measurable_cavityCoef t)).comp measurable_snd)
 
-/-- **The speed of one interpolated field, coordinate by coordinate.** For `k ∈ J`,
-`∂_kV(S̃) · dS̃_k/ds = ∑_j g_{k,j} (−sin s · cavityCoef_j ∂_kV) + z_k cos s √q ∂_kV
-+ ξ_k (−sin s √((1-t)/(N+1))) ∂_kV + ξ̂_k cos s √(1-q) ∂_kV`. -/
-theorem mul_cavityFieldDeriv_eq {J : Finset (Fin M)} {k : Fin M} (hk : k ∈ J) (t q s w : ℝ)
-    (p : SmartPathDisorder N M × (Fin M → ℝ)) (x : SmartPathState N M × (Fin M → ℝ)) :
-    w * cavityFieldDeriv J t q s p.1 p.2 x k =
-      (∑ j, quenchedCoord[k, j, p] * (-Real.sin s * (cavityCoef N t x.1.1 j * w))) +
-        p.2 k * (Real.cos s * (Real.sqrt q * w)) +
-        x.1.2 k * (-Real.sin s * Real.sqrt ((1 - t) / (N + 1)) * w) +
-        x.2 k * (Real.cos s * Real.sqrt (1 - q) * w) := by
-  have hsum : ∑ j, quenchedCoord[k, j, p] * (-Real.sin s * (cavityCoef N t x.1.1 j * w)) =
-      -Real.sin s * w * (cavityCoef N t x.1.1 ⬝ᵥ Sum.elim (p.1.1.1 k) (fun _ => p.1.1.2 k)) := by
+/-- The slopes and speeds of the cavity field along its Gaussian coordinates have a common bound:
+they are the factors `cavityCoef_j`, `√q`, `√((1 - t)/(N + 1))`, `√(1 - q)` times `± sin s` or
+`cos s`. -/
+theorem exists_abs_cavitySlope_le (N : ℕ) (t q s : ℝ) :
+    ∃ B : ℝ, ((∀ j σ, |Real.cos s * cavityCoef N t σ j| ≤ B) ∧ |Real.cos s * √q| ≤ B ∧
+        |Real.cos s * √((1 - t) / (N + 1))| ≤ B ∧ |Real.cos s * √(1 - q)| ≤ B) ∧
+      (|Real.sin s * √q| ≤ B ∧ |Real.sin s * √(1 - q)| ≤ B) ∧
+      (∀ j σ, |-Real.sin s * cavityCoef N t σ j| ≤ B) ∧
+        |-Real.sin s * √((1 - t) / (N + 1))| ≤ B := by
+  have hc (x : ℝ) : |Real.cos s * x| ≤ |x| :=
+    (abs_mul _ x).trans_le (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_cos_le_one s))
+  have hs (x : ℝ) : |Real.sin s * x| ≤ |x| :=
+    (abs_mul _ x).trans_le (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one s))
+  have hn (x : ℝ) : |-Real.sin s * x| ≤ |x| := by rw [neg_mul, abs_neg]; exact hs x
+  have h : 0 ≤ (√(N + 1 : ℕ))⁻¹ + √(t / (N + 1)) := by positivity
+  have hB {x : ℝ} (hx : x = (√(N + 1 : ℕ))⁻¹ + √(t / (N + 1)) ∨ x = |√q| ∨
+      x = |√((1 - t) / (N + 1))| ∨ x = |√(1 - q)|) : x ≤ (√(N + 1 : ℕ))⁻¹ + √(t / (N + 1)) +
+        |√q| + |√((1 - t) / (N + 1))| + |√(1 - q)| := by
+    have h₁ := abs_nonneg √q
+    have h₂ := abs_nonneg √((1 - t) / (N + 1))
+    have h₃ := abs_nonneg √(1 - q)
+    rcases hx with rfl | rfl | rfl | rfl <;> linarith only [h, h₁, h₂, h₃]
+  exact ⟨_, ⟨fun j σ => (hc _).trans ((abs_cavityCoef_le t σ j).trans (hB (by simp))),
+    (hc _).trans (hB (by simp)), (hc _).trans (hB (by simp)), (hc _).trans (hB (by simp))⟩,
+    ⟨(hs _).trans (hB (by simp)), (hs _).trans (hB (by simp))⟩,
+    fun j σ => (hn _).trans ((abs_cavityCoef_le t σ j).trans (hB (by simp))),
+    (hn _).trans (hB (by simp))⟩
+
+/-- **The covariance of the cavity field and its speed.** The quenched coordinates `g_{k,j}`, `z_k`
+give the kernel `sin s cos s (q - R^t)` between two replicas. -/
+theorem sum_cavitySlope_mul_cavitySpeed {q : ℝ} (hq : 0 ≤ q) (t s : ℝ) (σ τ : PerceptronSpin N) :
+    ∑ j, Real.cos s * cavityCoef N t σ j * (-Real.sin s * cavityCoef N t τ j) +
+        Real.sin s * √q * (Real.cos s * √q) =
+      Real.sin s * Real.cos s * (q - cavityCoef N t σ ⬝ᵥ cavityCoef N t τ) := by
+  have h : ∑ j, Real.cos s * cavityCoef N t σ j * (-Real.sin s * cavityCoef N t τ j) =
+      -(Real.sin s * Real.cos s) * (cavityCoef N t σ ⬝ᵥ cavityCoef N t τ) := by
     rw [dotProduct, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => by
-      rcases j with i | u <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> ring
+    exact Finset.sum_congr rfl fun j _ => by ring
+  linear_combination h + (Real.sin s * Real.cos s) * Real.sq_sqrt hq
+
+/-- **The cavity field and its speed are uncorrelated at one state.** The variance of the field is
+the same at all angles: the part `sin s cos s (q - R^t(σ, σ))` of the quenched coordinates cancels
+the part of the base coordinates `ξ_k`, `ξ̂_k`. -/
+theorem cavitySlope_mul_cavitySpeed_self {t q : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ≤ 1)
+    (s : ℝ) (σ : PerceptronSpin N) :
+    Real.sin s * Real.cos s * (q - cavityCoef N t σ ⬝ᵥ cavityCoef N t σ) +
+      (Real.cos s * √((1 - t) / (N + 1)) * (-Real.sin s * √((1 - t) / (N + 1))) +
+        Real.sin s * √(1 - q) * (Real.cos s * √(1 - q))) = 0 := by
+  linear_combination (-(Real.sin s * Real.cos s)) * cavityCoef_dotProduct_self_add ht σ +
+    (Real.sin s * Real.cos s) * Real.sq_sqrt (sub_nonneg.2 hq)
+
+/-- The shared Gaussian `z_k` is integrable under the cavity disorder law. -/
+theorem integrable_cavity_z (Pold : Measure (Fin M → Fin N → ℝ)) [IsFiniteMeasure Pold] (v : ℝ≥0)
+    (k : Fin M) :
+    Integrable (fun p : SmartPathDisorder N M × (Fin M → ℝ) => p.2 k)
+      ((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
+  (integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
+    IsGaussian.integrable_id).comp_snd _
+
+/-- **The speed of one cavity field in its Gaussian coordinates.** For `k ∈ J`,
+`dS̃_k/ds = ∑_j (−sin s · cavityCoef_j) g_{k,j} + cos s √q z_k − sin s √((1-t)/(N+1)) ξ_k
++ cos s √(1-q) ξ̂_k`, written as the sum over the quenched coordinates (`g_{k,j}`, `z_k`) and the
+sum over the base coordinates (`ξ_k`, `ξ̂_k`). -/
+theorem cavityFieldDeriv_eq_sum_coordinates {J : Finset (Fin M)} {k : Fin M} (hk : k ∈ J)
+    (t q s : ℝ) (p : SmartPathDisorder N M × (Fin M → ℝ)) (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldDeriv J t q s p.1 p.2 x k =
+      ∑ i, Sum.elim (fun j (σ : PerceptronSpin N) => -Real.sin s * cavityCoef N t σ j)
+          (fun (_ : Unit) _ => Real.cos s * √q) i x.1.1 *
+        Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) => quenchedCoord[k, j, p])
+          (fun (_ : Unit) p => p.2 k) i p +
+      ∑ l, Sum.elim (fun (_ : Unit) (_ : PerceptronSpin N) => -Real.sin s * √((1 - t) / (N + 1)))
+          (fun (_ : Unit) _ => Real.cos s * √(1 - q)) l x.1.1 *
+        Sum.elim (fun (_ : Unit) (x : SmartPathState N M × (Fin M → ℝ)) => x.1.2 k)
+          (fun (_ : Unit) x => x.2 k) l x := by
+  have hsum : ∑ j, -Real.sin s * cavityCoef N t x.1.1 j * quenchedCoord[k, j, p] =
+      -Real.sin s * (cavityCoef N t x.1.1 ⬝ᵥ Sum.elim (p.1.1.1 k) (fun _ => p.1.1.2 k)) := by
+    rw [dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => mul_assoc _ _ _
+  rw [Fintype.sum_sum_type (α₁ := Fin N ⊕ Unit), Fintype.sum_sum_type (α₁ := Unit)]
+  simp only [Fintype.sum_unique, Sum.elim_inl, Sum.elim_inr]
   rw [hsum, cavityFieldDeriv_def, ite_eq_left hk, smartPathField_eq_dotProduct]
   ring
 

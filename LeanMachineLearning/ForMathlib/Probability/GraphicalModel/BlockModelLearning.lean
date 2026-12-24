@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Combinatorics.SimpleGraph.Dart
@@ -28,8 +29,14 @@ The global term is written with the marginal average `m`, where (10.23) has the 
 exact; with `n` the derivative in `n` has the extra term `c *ᵥ n`, which is constant only for
 balanced affinities.
 
+If every label has the same average degree `d`, the constant messages `χ = n` are a fixed point
+(`BlockModel.bpUpdate_const`), and the Bethe free entropy there is `-(d / 2) * (1 - log d)` per
+vertex.
+
 ## Main results
 
+* `BlockModel.betheFreeEntropy_const`: the Bethe free entropy at constant messages.
+* `BlockModel.paramagnet_betheFreeEntropy`: the paramagnetic free entropy (10.31).
 * `BlockModel.hasDerivAt_betheFreeEntropy_fraction`: the derivative in the group fractions.
 * `BlockModel.hasDerivAt_betheFreeEntropy_affinity`: the derivative in the affinities.
 -/
@@ -65,6 +72,47 @@ theorem betheFreeEntropy_def (n m : Λ → ℝ) (c : Matrix Λ Λ ℝ) (χ : G.D
       ∑ i, Real.log (∑ t, vertexWeight G n m c χ i t) -
           (∑ b : G.Dart, Real.log (χ b ⬝ᵥ c *ᵥ χ b.symm)) / 2 +
         Fintype.card V / 2 * (m ⬝ᵥ c *ᵥ m) := (rfl)
+
+/-- The Bethe free entropy at the constant messages `χ = n`, when each label has the same average
+degree `c *ᵥ n = d` (10.29). The site factors (10.22) are `exp (-d) * d ^ deg i`, and the edge
+factors (10.20) are `d`. -/
+theorem betheFreeEntropy_const [DecidableRel G.Adj] {n : Λ → ℝ} {c : Matrix Λ Λ ℝ} {d : ℝ}
+    (hn : ∑ t, n t = 1) (hc : ∀ t, (c *ᵥ n) t = d) :
+    betheFreeEntropy G n n c (fun _ => n) =
+      ∑ i, Real.log (Real.exp (-d) * d ^ G.degree i) - G.edgeFinset.card * Real.log d +
+        Fintype.card V / 2 * d := by
+  have hcn : c *ᵥ n = fun _ => d := funext hc
+  have hd : n ⬝ᵥ (fun _ : Λ => d) = d := by rw [dotProduct, ← sum_mul, hn, one_mul]
+  have hdeg (i : V) : #{a : G.Dart | a.snd = i} = G.degree i := by
+    rw [← G.dart_fst_fiber_card_eq_degree i]
+    exact card_bij (fun a _ => a.symm) (by simp)
+      (fun a _ b _ h => by simpa using congrArg SimpleGraph.Dart.symm h)
+      fun b hb => ⟨b.symm, by simpa using hb, by simp⟩
+  have hw (i : V) : ∑ t, vertexWeight G n n c (fun _ => n) i t =
+      Real.exp (-d) * d ^ G.degree i := by
+    simp only [vertexWeight_def, hcn, prod_const, hdeg, mul_assoc]
+    rw [← sum_mul, hn, one_mul]
+  have h2 : (Fintype.card G.Dart : ℝ) = 2 * G.edgeFinset.card :=
+    by
+    rw [← Nat.card_eq_fintype_card, @Nat.card_eq_fintype_card _ SimpleGraph.Dart.fintype]
+    exact_mod_cast G.dart_card_eq_twice_card_edges
+  simp only [betheFreeEntropy_def, hw, hcn, hd, sum_const, card_univ, nsmul_eq_mul, h2]
+  ring
+
+/-- **The paramagnetic Bethe free entropy** (10.31). On a graph with `N` vertices and average
+degree `d`, the Bethe free entropy (10.23) at the uninformative fixed point `χ = n` is
+`-(d / 2) * (1 - log d)` per vertex. -/
+theorem paramagnet_betheFreeEntropy [DecidableRel G.Adj] [Nonempty V] {n : Λ → ℝ}
+    {c : Matrix Λ Λ ℝ} {d : ℝ} (hn : ∑ t, n t = 1) (hc : ∀ t, (c *ᵥ n) t = d) (hd : 0 < d)
+    (hdeg : (2 * G.edgeFinset.card : ℝ) = d * Fintype.card V) :
+    (Fintype.card V : ℝ)⁻¹ * betheFreeEntropy G n n c (fun _ => n) =
+      -(d / 2) * (1 - Real.log d) := by
+  have hN : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have hM : (G.edgeFinset.card : ℝ) = d * Fintype.card V / 2 := by linarith
+  rw [betheFreeEntropy_const G hn hc, G.sum_log_mul_pow_degree (Real.exp_pos _).ne' hd.ne',
+    Real.log_exp, hM]
+  field_simp
+  ring
 
 /-- **Stationarity in the group fractions** (10.45). If `N m` is the sum of the vertex marginals,
 the derivative in the direction `δ` is `N ∑ t, m t * δ t / n t`. At `n = m` it is `N ∑ t, δ t`,

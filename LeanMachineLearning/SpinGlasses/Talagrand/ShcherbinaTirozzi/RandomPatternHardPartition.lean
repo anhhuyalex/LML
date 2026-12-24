@@ -54,6 +54,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped Real NNReal RealInnerProductSpace Matrix ContDiff SpinGlasses.ConstraintOverlaps
+  SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
@@ -444,8 +445,8 @@ their mean is `0`, and let their variance be `1`. By Hoeffding's lemma this hold
 for entries in `[-B, B]` of mean `0` and variance `1`, for example random signs. Then the two bounds
 of `exists_forall_measureReal_hardPartition_le_of_moments` hold for all `N`, with probabilities of
 at most `K exp (-N / K)` for the exceptional events. The constant `K` depends only on `κ₀`, `κ₁`,
-`α₀`, `τ`, `ε` and `V`. This is Theorem 8.3.1 of Talagrand's book for patterns that are not
-Gaussian. -/
+`α₀`, `τ`, `ε` and `V`. This is Theorem 8.3.1 of Talagrand's book for `h = 0` (no external field)
+and patterns that are not Gaussian. -/
 theorem exists_measureReal_hardPartition_le_exp_of_hasSubgaussianMGF {κ₀ κ₁ α₀ τ ε : ℝ}
     (V : ℝ≥0) (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ q₀ ρ₀ : ℝ), κ₀ ≤ κ → κ ≤ κ₁ → (M : ℝ) ≤ α₀ * N → 0 ≤ q₀ →

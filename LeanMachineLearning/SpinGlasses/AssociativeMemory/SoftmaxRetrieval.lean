@@ -44,7 +44,7 @@ the query `σ = x` it is `Λ θ = θ² / 2` and `m = 1`, so the threshold is `λ
   queries.
 * `SpinGlasses.tendsto_measureReal_softmaxWeight_le_of_iid`,
   `SpinGlasses.exists_tendsto_measureReal_le_softmaxWeight_of_iid`: a random pattern and a random
-  query, with independent pairs of coordinates.
+  query, which are functions `x (z j)` and `s (z j)` of independent variables `z j`.
 * `SpinGlasses.tendsto_measureReal_softmaxWeight_le_rademacher`,
   `SpinGlasses.exists_tendsto_measureReal_le_softmaxWeight_rademacher`: patterns with signs.
 * `SpinGlasses.tendsto_measureReal_softmaxWeight_le_gaussian`,
@@ -261,10 +261,11 @@ end Quenched
 section Iid
 
 variable {κ : ℕ → Type*} [∀ n, Fintype (κ n)] [∀ n, Nonempty (κ n)] {η : Measure ℝ}
-  [IsProbabilityMeasure η] {ρ : Measure (ℝ × ℝ)} [IsProbabilityMeasure ρ] {α lam : ℝ}
+  [IsProbabilityMeasure η] {E : Type*} [MeasurableSpace E] {ρ : Measure E}
+  [IsProbabilityMeasure ρ] {x s : E → ℝ} {α lam : ℝ}
 
 /-- The strong law of large numbers for the coordinates of a sequence with a product law. -/
-private theorem ae_tendsto_inv_mul_sum_fin {f : ℝ × ℝ → ℝ} (hf : Measurable f)
+private theorem ae_tendsto_inv_mul_sum_fin {f : E → ℝ} (hf : Measurable f)
     (hint : Integrable f ρ) :
     ∀ᵐ z ∂(Measure.infinitePi fun _ : ℕ => ρ), Tendsto
       (fun n : ℕ => (Fintype.card (Fin n) : ℝ)⁻¹ * ∑ j : Fin n, f (z j)) atTop
@@ -297,28 +298,28 @@ private theorem cgf_id_gaussianReal_mul (θ y : ℝ) :
   rw [cgf_gaussianReal (μ := 0) (v := 1) HasLaw.id, NNReal.coe_one]
   ring
 
-/-- **Retrieval of a random pattern below the threshold.** The pairs (coordinate of the pattern,
-coordinate of the query) are independent with the law `ρ`, and the other patterns have independent
-coordinates with the law `η`. Let `m = E x σ` and `Λ θ = E log ∫ exp (θ y σ) dη(y)`, and let
-`log |κ n| / n → α`. If `α < θ m - Λ θ` for some `θ ∈ (0, λ]`, then the softmax weight of the
-pattern is larger than `1 - exp (-c n)`, with probability tending to one, for every
-`c < λ m - (λ / θ) (α + Λ θ)`. -/
-theorem tendsto_measureReal_softmaxWeight_le_of_iid
+/-- **Retrieval of a random pattern below the threshold.** The variables `z j` are independent
+with the law `ρ` on any space. The pattern is `x (z j)` and the query is `s (z j)`, and the other
+patterns have independent coordinates with the law `η`. Let `m = E x s` and
+`Λ θ = E log ∫ exp (θ y s) dη(y)`, and let `log |κ n| / n → α`. If `α < θ m - Λ θ` for some
+`θ ∈ (0, λ]`, then the softmax weight of the pattern is larger than `1 - exp (-c n)`, with
+probability tending to one, for every `c < λ m - (λ / θ) (α + Λ θ)`. -/
+theorem tendsto_measureReal_softmaxWeight_le_of_iid (hx : Measurable x) (hs : Measurable s)
     (hκ : Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * log (Fintype.card (κ n))) atTop (𝓝 α))
-    (hη : ∀ t, Integrable (fun y => exp (t * y)) η) (hρ : Integrable (fun p => p.1 * p.2) ρ)
-    {θ : ℝ} (hθ : θ ∈ Set.Ioc 0 lam) (hθρ : Integrable (fun p => cgf id η (θ * p.2)) ρ) {c : ℝ}
-    (hc : c < lam * ∫ p, p.1 * p.2 ∂ρ - lam / θ * (α + ∫ p, cgf id η (θ * p.2) ∂ρ)) :
+    (hη : ∀ t, Integrable (fun y => exp (t * y)) η) (hρ : Integrable (fun p => x p * s p) ρ)
+    {θ : ℝ} (hθ : θ ∈ Set.Ioc 0 lam) (hθρ : Integrable (fun p => cgf id η (θ * s p)) ρ) {c : ℝ}
+    (hc : c < lam * ∫ p, x p * s p ∂ρ - lam / θ * (α + ∫ p, cgf id η (θ * s p) ∂ρ)) :
     Tendsto (fun n : ℕ => ((Measure.pi fun _ : Fin n => ρ).prod
       (Measure.pi fun _ : κ n => Measure.pi fun _ : Fin n => η)).real
-      {q | exp (lam * ∑ j, (q.1 j).1 * (q.1 j).2) / (exp (lam * ∑ j, (q.1 j).1 * (q.1 j).2) +
-        ∑ μ, exp (lam * ∑ j, q.2 μ j * (q.1 j).2)) ≤ 1 - exp (-(c * n))}) atTop (𝓝 0) := by
+      {q | exp (lam * ∑ j, x (q.1 j) * s (q.1 j)) / (exp (lam * ∑ j, x (q.1 j) * s (q.1 j)) +
+        ∑ μ, exp (lam * ∑ j, q.2 μ j * s (q.1 j))) ≤ 1 - exp (-(c * n))}) atTop (𝓝 0) := by
   refine tendsto_measureReal_pi_prod_of_ae_infinitePi ρ
     (fun n => measurableSet_le (by fun_prop) (by fun_prop)) ?_
   have hcm := (continuous_cgf_id hη).measurable
   filter_upwards [ae_tendsto_inv_mul_sum_fin (by fun_prop) hρ,
     ae_tendsto_inv_mul_sum_fin (by fun_prop) hθρ] with z hm hΛ
   have h := tendsto_measureReal_softmaxWeight_le (ι := fun n => Fin n) (l := atTop)
-    (Λ := fun θ => ∫ p, cgf id η (θ * p.2) ∂ρ) (x := fun n j => (z j).1) (σ := fun n j => (z j).2)
+    (Λ := fun θ => ∫ p, cgf id η (θ * s p) ∂ρ) (x := fun n j => x (z j)) (σ := fun n j => s (z j))
     (by simpa only [Fintype.card_fin] using! tendsto_id)
     (by simpa only [Fintype.card_fin] using hκ) hη hθ hΛ hm hc
   refine h.congr fun n => ?_
@@ -329,20 +330,21 @@ theorem tendsto_measureReal_softmaxWeight_le_of_iid
 `tendsto_measureReal_softmaxWeight_le_of_iid`, let `Λ` be differentiable on an open convex set that
 contains `[0, λ]`. If `θ m - Λ θ < α` for all `θ ∈ (0, λ]`, then the softmax weight of the pattern
 is exponentially small, with probability tending to one. -/
-theorem exists_tendsto_measureReal_le_softmaxWeight_of_iid (hα : 0 < α) (hlam : 0 < lam)
+theorem exists_tendsto_measureReal_le_softmaxWeight_of_iid (hx : Measurable x)
+    (hs : Measurable s) (hα : 0 < α) (hlam : 0 < lam)
     (hκ : Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * log (Fintype.card (κ n))) atTop (𝓝 α))
-    (hη : ∀ t, Integrable (fun y => exp (t * y)) η) (hρ : Integrable (fun p => p.1 * p.2) ρ)
+    (hη : ∀ t, Integrable (fun y => exp (t * y)) η) (hρ : Integrable (fun p => x p * s p) ρ)
     {D : Set ℝ} (hD : IsOpen D) (hDc : Convex ℝ D) (hsub : Set.Icc 0 lam ⊆ D)
-    (hΛρ : ∀ θ ∈ D, Integrable (fun p => cgf id η (θ * p.2)) ρ)
-    (hd : DifferentiableOn ℝ (fun θ => ∫ p, cgf id η (θ * p.2) ∂ρ) D)
+    (hΛρ : ∀ θ ∈ D, Integrable (fun p => cgf id η (θ * s p)) ρ)
+    (hd : DifferentiableOn ℝ (fun θ => ∫ p, cgf id η (θ * s p) ∂ρ) D)
     (hmα : ∀ θ ∈ Set.Ioc 0 lam,
-      θ * ∫ p, p.1 * p.2 ∂ρ - ∫ p, cgf id η (θ * p.2) ∂ρ < α) :
+      θ * ∫ p, x p * s p ∂ρ - ∫ p, cgf id η (θ * s p) ∂ρ < α) :
     ∃ c > 0, Tendsto (fun n : ℕ => ((Measure.pi fun _ : Fin n => ρ).prod
       (Measure.pi fun _ : κ n => Measure.pi fun _ : Fin n => η)).real
-      {q | exp (-(c * n)) ≤ exp (lam * ∑ j, (q.1 j).1 * (q.1 j).2) /
-        (exp (lam * ∑ j, (q.1 j).1 * (q.1 j).2) + ∑ μ, exp (lam * ∑ j, q.2 μ j * (q.1 j).2))})
+      {q | exp (-(c * n)) ≤ exp (lam * ∑ j, x (q.1 j) * s (q.1 j)) /
+        (exp (lam * ∑ j, x (q.1 j) * s (q.1 j)) + ∑ μ, exp (lam * ∑ j, q.2 μ j * s (q.1 j)))})
       atTop (𝓝 0) := by
-  have h0 : ∫ p, cgf id η (0 * p.2) ∂ρ = 0 := by simp [cgf_zero]
+  have h0 : ∫ p, cgf id η (0 * s p) ∂ρ = 0 := by simp [cgf_zero]
   obtain ⟨c, hc, hgap⟩ := exists_pos_forall_mul_add_lt hα hlam (hd.continuousOn.mono hsub) h0 hmα
   refine ⟨c, hc, tendsto_measureReal_pi_prod_of_ae_infinitePi ρ
     (fun n => measurableSet_le (by fun_prop) (by fun_prop)) ?_⟩
@@ -350,16 +352,16 @@ theorem exists_tendsto_measureReal_le_softmaxWeight_of_iid (hα : 0 < α) (hlam 
   have hcm := hcc.measurable
   obtain ⟨S, hSc, hSd⟩ := TopologicalSpace.exists_countable_dense ℝ
   have hae : ∀ᵐ z ∂(Measure.infinitePi fun _ : ℕ => ρ), ∀ θ ∈ D ∩ S, Tendsto
-      (fun n : ℕ => (Fintype.card (Fin n) : ℝ)⁻¹ * ∑ j : Fin n, cgf id η (θ * (z j).2)) atTop
-        (𝓝 (∫ p, cgf id η (θ * p.2) ∂ρ)) :=
+      (fun n : ℕ => (Fintype.card (Fin n) : ℝ)⁻¹ * ∑ j : Fin n, cgf id η (θ * s (z j))) atTop
+        (𝓝 (∫ p, cgf id η (θ * s p) ∂ρ)) :=
     (ae_ball_iff (hSc.mono Set.inter_subset_right)).2 fun θ hθ =>
       ae_tendsto_inv_mul_sum_fin (by fun_prop) (hΛρ θ hθ.1)
   filter_upwards [ae_tendsto_inv_mul_sum_fin (by fun_prop) hρ, hae] with z hm hΛ
   have hconv (n : ℕ) : ConvexOn ℝ D fun θ =>
-      (Fintype.card (Fin n) : ℝ)⁻¹ * ∑ j : Fin n, cgf id η (θ * (z j).2) :=
+      (Fintype.card (Fin n) : ℝ)⁻¹ * ∑ j : Fin n, cgf id η (θ * s (z j)) :=
     convexOn_inv_card_mul_sum_cgf hη hDc _
   have h := tendsto_measureReal_le_softmaxWeight (ι := fun n => Fin n) (l := atTop)
-    (Λ := fun θ => ∫ p, cgf id η (θ * p.2) ∂ρ) (x := fun n j => (z j).1) (σ := fun n j => (z j).2)
+    (Λ := fun θ => ∫ p, cgf id η (θ * s p) ∂ρ) (x := fun n j => x (z j)) (σ := fun n j => s (z j))
     (by simpa only [Fintype.card_fin] using! tendsto_id) hα hlam
     (by simpa only [Fintype.card_fin] using hκ) hη hD hDc hsub
     (fun θ hθ => ConvexOn.tendsto_of_forall_mem_dense hD (.of_forall hconv) hd.continuousOn hSd hΛ
@@ -369,21 +371,21 @@ theorem exists_tendsto_measureReal_le_softmaxWeight_of_iid (hα : 0 < α) (hlam 
   rfl
 
 /-- **Retrieval of a Gaussian pattern below the threshold.** The other patterns have standard
-Gaussian coordinates. The pairs (coordinate of the pattern, coordinate of the query) are independent
-with a law `ρ`. Let `m = E x σ` and `v = E σ²`. If `α < θ m - θ² v / 2` for some `θ ∈ (0, λ]`, then
-the softmax weight of the pattern tends to one. For the query `σ = x` with a standard Gaussian `x`
-one has `m = v = 1`, and the condition is `α < λ - λ² / 2` for `λ ≤ 1` and `α < 1 / 2` for
-`λ ≥ 1`. -/
-theorem tendsto_measureReal_softmaxWeight_le_gaussian
+Gaussian coordinates. The pattern `x (z j)` and the query `s (z j)` are functions of independent
+variables `z j` with a law `ρ`. Let `m = E x s` and `v = E s²`. If `α < θ m - θ² v / 2` for some
+`θ ∈ (0, λ]`, then the softmax weight of the pattern tends to one. For the query `s = x` with a
+standard Gaussian `x` one has `m = v = 1`, and the condition is `α < λ - λ² / 2` for `λ ≤ 1` and
+`α < 1 / 2` for `λ ≥ 1`. -/
+theorem tendsto_measureReal_softmaxWeight_le_gaussian (hx : Measurable x) (hs : Measurable s)
     (hκ : Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * log (Fintype.card (κ n))) atTop (𝓝 α))
-    (hρ : Integrable (fun p => p.1 * p.2) ρ) (hρ2 : Integrable (fun p => p.2 ^ 2) ρ)
+    (hρ : Integrable (fun p => x p * s p) ρ) (hρ2 : Integrable (fun p => s p ^ 2) ρ)
     {θ : ℝ} (hθ : θ ∈ Set.Ioc 0 lam) {c : ℝ}
-    (hc : c < lam * ∫ p, p.1 * p.2 ∂ρ - lam / θ * (α + θ ^ 2 / 2 * ∫ p, p.2 ^ 2 ∂ρ)) :
+    (hc : c < lam * ∫ p, x p * s p ∂ρ - lam / θ * (α + θ ^ 2 / 2 * ∫ p, s p ^ 2 ∂ρ)) :
     Tendsto (fun n : ℕ => ((Measure.pi fun _ : Fin n => ρ).prod
       (Measure.pi fun _ : κ n => Measure.pi fun _ : Fin n => gaussianReal 0 1)).real
-      {q | exp (lam * ∑ j, (q.1 j).1 * (q.1 j).2) / (exp (lam * ∑ j, (q.1 j).1 * (q.1 j).2) +
-        ∑ μ, exp (lam * ∑ j, q.2 μ j * (q.1 j).2)) ≤ 1 - exp (-(c * n))}) atTop (𝓝 0) := by
-  refine tendsto_measureReal_softmaxWeight_le_of_iid hκ
+      {q | exp (lam * ∑ j, x (q.1 j) * s (q.1 j)) / (exp (lam * ∑ j, x (q.1 j) * s (q.1 j)) +
+        ∑ μ, exp (lam * ∑ j, q.2 μ j * s (q.1 j))) ≤ 1 - exp (-(c * n))}) atTop (𝓝 0) := by
+  refine tendsto_measureReal_softmaxWeight_le_of_iid hx hs hκ
     (fun t => integrable_exp_mul_gaussianReal t) hρ hθ ?_ ?_
   · simpa only [cgf_id_gaussianReal_mul] using hρ2.const_mul (θ ^ 2 / 2)
   · simpa only [cgf_id_gaussianReal_mul, integral_const_mul] using hc
@@ -391,17 +393,18 @@ theorem tendsto_measureReal_softmaxWeight_le_gaussian
 /-- **No retrieval of a Gaussian pattern above the threshold.** Under the assumptions of
 `tendsto_measureReal_softmaxWeight_le_gaussian`, if `θ m - θ² v / 2 < α` for all `θ ∈ (0, λ]`, then
 the softmax weight of the pattern is exponentially small, with probability tending to one. -/
-theorem exists_tendsto_measureReal_le_softmaxWeight_gaussian (hα : 0 < α) (hlam : 0 < lam)
+theorem exists_tendsto_measureReal_le_softmaxWeight_gaussian (hx : Measurable x)
+    (hs : Measurable s) (hα : 0 < α) (hlam : 0 < lam)
     (hκ : Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * log (Fintype.card (κ n))) atTop (𝓝 α))
-    (hρ : Integrable (fun p => p.1 * p.2) ρ) (hρ2 : Integrable (fun p => p.2 ^ 2) ρ)
+    (hρ : Integrable (fun p => x p * s p) ρ) (hρ2 : Integrable (fun p => s p ^ 2) ρ)
     (hmα : ∀ θ ∈ Set.Ioc 0 lam,
-      θ * ∫ p, p.1 * p.2 ∂ρ - θ ^ 2 / 2 * ∫ p, p.2 ^ 2 ∂ρ < α) :
+      θ * ∫ p, x p * s p ∂ρ - θ ^ 2 / 2 * ∫ p, s p ^ 2 ∂ρ < α) :
     ∃ c > 0, Tendsto (fun n : ℕ => ((Measure.pi fun _ : Fin n => ρ).prod
       (Measure.pi fun _ : κ n => Measure.pi fun _ : Fin n => gaussianReal 0 1)).real
-      {q | exp (-(c * n)) ≤ exp (lam * ∑ j, (q.1 j).1 * (q.1 j).2) /
-        (exp (lam * ∑ j, (q.1 j).1 * (q.1 j).2) + ∑ μ, exp (lam * ∑ j, q.2 μ j * (q.1 j).2))})
+      {q | exp (-(c * n)) ≤ exp (lam * ∑ j, x (q.1 j) * s (q.1 j)) /
+        (exp (lam * ∑ j, x (q.1 j) * s (q.1 j)) + ∑ μ, exp (lam * ∑ j, q.2 μ j * s (q.1 j)))})
       atTop (𝓝 0) := by
-  refine exists_tendsto_measureReal_le_softmaxWeight_of_iid hα hlam hκ
+  refine exists_tendsto_measureReal_le_softmaxWeight_of_iid hx hs hα hlam hκ
     (fun t => integrable_exp_mul_gaussianReal t) hρ isOpen_univ convex_univ (Set.subset_univ _)
     (fun θ _ => ?_) ?_ ?_
   · simpa only [cgf_id_gaussianReal_mul] using hρ2.const_mul (θ ^ 2 / 2)

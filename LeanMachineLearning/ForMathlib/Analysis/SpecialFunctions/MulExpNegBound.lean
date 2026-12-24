@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # `β exp (-β c)` is small for large `β`
@@ -15,6 +16,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
   `32 β exp (-(β c)) ≤ 1`.
 * `Real.exists_nat_forall_mul_exp_neg_lt`: `M exp (-κ M) < ε` for all large natural `M`.
 * `Real.tendsto_natCast_add_one_pow_mul_exp_neg`: `(N + 1)^k exp (-δ N) → 0` for `δ > 0`.
+* `Real.mul_exp_mul_sqrt_le_div_pow`: `D exp (-x / D) √Q ≤ n! D^(n+1) c / x^n` if `Q ≤ c²`.
 -/
 
 @[expose] public section
@@ -55,5 +57,16 @@ theorem tendsto_natCast_add_one_pow_mul_exp_neg (k : ℕ) {δ : ℝ} (hδ : 0 < 
   rw [mul_assoc, ← exp_add]
   congr 2
   ring
+
+/-- **An exponentially small multiple of a square root:**
+`D exp (-x / D) √Q ≤ n! D^(n+1) c / x^n` if `Q ≤ c²`, for every `n`. -/
+theorem mul_exp_mul_sqrt_le_div_pow (n : ℕ) {D x c Q : ℝ} (hD : 0 < D) (hx : 0 < x) (hc : 0 ≤ c)
+    (hQ : Q ≤ c ^ 2) :
+    D * exp (-(x / D)) * √Q ≤ n.factorial * D ^ (n + 1) * c / x ^ n := by
+  calc _ ≤ D * (n.factorial / (x / D) ^ n) * c := by
+        gcongr
+        · exact TauCeti.exp_neg_le_factorial_div_pow (by positivity) n
+        · exact sqrt_le_iff.2 ⟨hc, hQ⟩
+    _ = _ := by rw [div_pow]; field_simp; ring
 
 end Real

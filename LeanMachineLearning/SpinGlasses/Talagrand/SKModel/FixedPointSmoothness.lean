@@ -44,23 +44,12 @@ theorem contDiffAt_fixedPoint {Q : ℝ × ℝ → ℝ}
     have h1 : ContDiffAt ℝ 1 (fun u : (ℝ × ℝ) × ℝ => (u.1.1 * √u.2, u.1.2)) (p, Q p) :=
       ((contDiffAt_fst.fst).mul (contDiffAt_snd.sqrt hpos.ne')).prodMk contDiffAt_fst.snd
     exact contDiffAt_snd.sub (hΦ1.contDiffAt.comp (p, Q p) h1)
-  have hD : HasDerivAt (fun x => F (p, x)) (1 - p.1 ^ 2 *
-      ∫ z : ℝ, (1 - Real.tanh (p.1 * √(Q p) * z + p.2) ^ 2) *
-        (1 - 3 * Real.tanh (p.1 * √(Q p) * z + p.2) ^ 2) ∂(gaussianReal 0 1)) (Q p) := by
-    simp only [F, hΦ]
-    exact (hasDerivAt_id' (Q p)).sub (hasDerivAt_fixedPointMap_sqrt p.1 p.2 hpos)
-  refine hF.of_forall_apply_eq_imp_eq one_ne_zero hD ?_ ?_
-  · -- the partial derivative in `x` is positive
-    have h1 := sk_beta_sq_mul_one_sub_four_add_three_lt_one hpos (hQ p hp) rfl
-    have h2 := integral_tanh_sq_second_deriv_eq (hQ p hp) rfl
-    rw [integral_two_mul_tanh_sq_second_deriv] at h2
-    refine (sub_pos.2 (lt_of_eq_of_lt ?_ h1)).ne'
-    congr 1
-    linarith only [h2]
-  · filter_upwards [continuous_snd.continuousAt.eventually_ne hp] with r hr0 x hx
-    have h0 : Φ (p.1 * √(Q p), p.2) = Q p := (hΦ (p.1 * √(Q p), p.2)).trans (hQ p hp)
-    have h1 : x - Φ (r.1 * √x, r.2) = Q p - Φ (p.1 * √(Q p), p.2) := hx
-    rw [h0, sub_self, sub_eq_zero] at h1
-    exact fixedPoint_unique hr0 ((hΦ (r.1 * √x, r.2)).symm.trans h1.symm) (hQ r hr0)
+  obtain ⟨D, hD0, hD⟩ := exists_pos_hasDerivAt_sub_fixedPointMap hpos (hQ p hp)
+  refine hF.of_forall_apply_eq_imp_eq one_ne_zero (by simpa only [F, hΦ] using hD) hD0.ne' ?_
+  filter_upwards [continuous_snd.continuousAt.eventually_ne hp] with r hr0 x hx
+  have h0 : Φ (p.1 * √(Q p), p.2) = Q p := (hΦ (p.1 * √(Q p), p.2)).trans (hQ p hp)
+  have h1 : x - Φ (r.1 * √x, r.2) = Q p - Φ (p.1 * √(Q p), p.2) := hx
+  rw [h0, sub_self, sub_eq_zero] at h1
+  exact fixedPoint_unique (.inr hr0) ((hΦ (r.1 * √x, r.2)).symm.trans h1.symm) (hQ r hr0)
 
 end SpinGlasses
