@@ -779,7 +779,7 @@ theorem tendsto_measureReal_rectAmpField_snd_joint (hα : 0 < α)
       (gu' := gu') (gv' := gv') (G := G) (by simpa using hN) hy (k j)).2 (by simp) i
 
 /-- A pseudo-Lipschitz function of one variable, read as a function of a one point family. -/
-private theorem pseudoLipschitz_unit {ψ : ℝ × ℝ → ℝ} {Lψ : ℝ≥0}
+theorem pseudoLipschitz_unit {ψ : ℝ × ℝ → ℝ} {Lψ : ℝ≥0}
     (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + |x| + |x'|) * |x - x'|)
     (x x' : Unit → ℝ) (v : ℝ) :
     |ψ (x (), v) - ψ (x' (), v)| ≤ Lψ * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖ := by

@@ -244,6 +244,47 @@ passing without a spike, with denoisers $(w,u)\mapsto u-w$ on the measurements a
 $(x_0,v)\mapsto\eta_t(x_0-v)-x_0$ on the signal, started at $v^0=x_0$ with denoiser $-x_0$.
 \end{proof}
 
+\begin{theorem}[State evolution at several times]\label{thm:mei:cs-amp-joint}
+  \lean{ProbabilityTheory.csAmpError,
+        ProbabilityTheory.csStateCovariance,
+        ProbabilityTheory.csStateCovariance_succ_succ,
+        ProbabilityTheory.csStateCovariance_self,
+        ProbabilityTheory.rectAmpField_cs,
+        ProbabilityTheory.rectAmpStateEvolution_cs,
+        ProbabilityTheory.tendsto_measureReal_csAmp_joint,
+        ProbabilityTheory.tendsto_measureReal_csAmp_increment}
+  \uses{thm:mei:cs-amp}
+  \leanok
+\textbf{[Bayati--Montanari (LASSO risk), Theorem 4.2 and equations (4.13)--(4.14)].} In the setting
+of Theorem~\ref{thm:mei:cs-amp}, define $R_{s,t}$ with $R_{0,t}=R_{t,0}=0$ and
+\[R_{s+1,t+1}=\mathbb EW^2+\alpha\,\mathbb E\big[e_s(X,Z_s)\,e_t(X,Z_t)\big],\qquad
+e_0(x,z)=-x,\quad e_{t+1}(x,z)=\eta_t(x+z)-x,\]
+where $(Z_s,Z_t)$ is a centred Gaussian pair, independent of $X$, with variances
+$\tau_{s-1}^2,\tau_{t-1}^2$ (zero at time $0$) and covariance $R_{s,t}$. Then
+$R_{t+1,t+1}=\tau_t^2$, and for finitely many times $k_a$ and a pseudo-Lipschitz $\psi$,
+\[\frac1d\sum_j\psi\Big(\big((A^Tz^{k_a}+x^{k_a})_j\big)_a,x_{0j}\Big)\to
+\mathbb E\,\psi\big((X+Z_a)_a,X\big)\]
+in probability, where $Z$ is centred Gaussian with covariances $R_{k_a+1,k_b+1}$. In particular
+$\frac1d\|x^{s+1}-x^{t+1}\|^2\to\mathbb E\big(\eta_s(X+Z_s)-\eta_t(X+Z_t)\big)^2$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp}
+In the chain of rectangular message passing of Theorem~\ref{thm:mei:cs-amp}, the covariance of the
+chain at the times $2s$ and $2t$ is $R_{s,t}$, by induction: the step from the even to the odd times
+gives $\alpha\,\mathbb E\,e_se_t$, and the step from the odd to the even times adds $\mathbb EW^2$.
+The joint state evolution of the chain then gives the limit. The increment is the case of two times
+with $\psi$ the square of a Lipschitz function.
+\end{proof}
+
+\begin{remark}[Comparison with Bayati--Montanari, Theorem 4.2]\label{rem:mei:cs-amp-joint}
+  \uses{thm:mei:cs-amp-joint}
+\leanok
+The source states two times and almost sure convergence, and allows soft thresholding. Here the
+times are any finite family, the convergence is in probability, the denoisers have bounded
+Lipschitz derivatives, and the signal and the noise are bounded. The source's $R_{s,t}$ is
+$R_{s+1,t+1}$ above, so that the index $0$ is the starting point $x^0=0$.
+\end{remark}
+
 \begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
   \lean{ProbabilityTheory.exists_forall_norm_csAmp_le,
         ProbabilityTheory.norm_csAmp_succ_sub_le,
@@ -328,6 +369,151 @@ Bayati and Montanari assume finite moments of the signal and the noise and prove
 convergence. Here the signal and the noise are bounded and the convergence is in probability. Their
 proof conditions on the past of the iteration; here the Lipschitz case follows from the smooth case
 by stability of the iteration.
+\end{remark}
+
+\begin{theorem}[Calibration of the lasso threshold]\label{thm:mei:lasso-calibration}
+  \lean{ProbabilityTheory.exists_softThreshold_stateEvolution_calibration,
+    TauCeti.softThresholdRisk_zero_lt_two_mul_measureReal_Ioi,
+    continuousOn_of_strictAntiOn_apply_eq}
+  \leanok
+  \uses{thm:mei:lasso-se}
+  [Bayati--Montanari 2012, Proposition 1.4; Lecture 12] Let $\sigma > 0$, $\delta > 0$ and
+  $\lambda > 0$, and let $X$ be independent of the standard Gaussian $Z$; if $\delta \ge 1$ assume
+  $\mathbb{E}X^2 < \infty$. Then there are $\alpha > 0$ and $\tau > 0$ with
+  \[
+    \tau^2 = \sigma^2 + \delta^{-1}\,\mathbb{E}\big(\eta_{\alpha\tau}(X + \tau Z) - X\big)^2,
+    \qquad
+    \lambda = \alpha\tau\Big(1 - \delta^{-1}\,\mathbb{P}\big(|X + \tau Z| > \alpha\tau\big)\Big).
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Let $r_\alpha(\theta) = \mathbb{E}(\eta_\alpha(\theta + Z) - \theta)^2$ and let $s$ be the set of
+  $\alpha \ge 0$ with $r_\alpha(0) < \delta$. On $s$ the first equation has exactly one solution
+  $\tau(\alpha)$, and after division by $\tau^2$ its right side is strictly decreasing in $\tau$, so
+  $\tau(\alpha)$ is continuous in $\alpha$. Call $\lambda(\alpha)$ the right side of the second
+  equation. Since $\tau(\alpha) \ge \sigma$, the probability in $\lambda(\alpha)$ tends to $0$ and
+  $\lambda(\alpha) \to \infty$ as $\alpha \to \infty$. It remains to find $\alpha \in s$ with
+  $\lambda(\alpha) < \lambda$ and to apply the intermediate value theorem.
+
+  \emph{Case $\delta < 1$.} There is $\alpha_0 > 0$ with $r_{\alpha_0}(0) \ge \delta$ such that $s$
+  contains $(\alpha_0, \alpha_1]$ for some $\alpha_1$. Then $\tau(\alpha) \to \infty$ as
+  $\alpha \downarrow \alpha_0$, the probability tends to $2\,\mathbb{P}(Z > \alpha_0)$, and Mills'
+  inequality $\alpha\,\mathbb{P}(Z > \alpha) < \varphi(\alpha)$ gives
+  $\delta \le r_{\alpha_0}(0) < 2\,\mathbb{P}(Z > \alpha_0)$. Hence $\lambda(\alpha) \le 0$ near
+  $\alpha_0$.
+
+  \emph{Case $\delta \ge 1$.} Here $1 - r_\alpha(0) \ge c\alpha$ for small $\alpha \ge 0$ and some
+  $c > 0$, and $r_\alpha(\theta) \le r_\alpha(0) + \theta^2$ gives
+  $\tau(\alpha)^2\,(\delta - r_\alpha(0)) \le \delta\sigma^2 + \mathbb{E}X^2$. Hence
+  $\alpha\tau(\alpha) = O(\sqrt{\alpha})$, and $\lambda(\alpha) \le \alpha\tau(\alpha)$.
+\end{proof}
+
+\begin{remark}[Comparison with Proposition 1.4 of Bayati--Montanari]\label{rem:mei:lasso-calibration}
+  \uses{thm:mei:lasso-calibration}
+  The proposition states that $\lambda(\alpha) \to -\infty$ at the left end of the range of
+  $\alpha$. This holds for $\delta < 1$. For $\delta = 1$ the left end is $\alpha = 0$ and
+  $\lambda(\alpha) \to 0$; for $\delta > 1$ one has $\lambda(0) = 0$. The error is minor: the
+  consequence that every $\lambda > 0$ is attained is true, by the second case of the proof. Their
+  standing assumptions include a moment of $X$ of order $2k - 2$ and, for $\delta < 1$, no moment is
+  needed here. Uniqueness of $\alpha$ (their Corollary 1.7) follows from the lasso risk limit and is
+  not formalized.
+\end{remark}
+
+\begin{theorem}[Approximate solutions of the lasso]\label{thm:mei:lasso-stability}
+  \lean{norm_le_of_lasso_objective_le}
+  \leanok
+  [after Bayati--Montanari 2012, Lemma 3.1] Let $f(b) = \tfrac12\|y - Ab\|^2 + \lambda\|b\|_1$ with
+  $\lambda > 0$, let $v$ be a subgradient of $\|\cdot\|_1$ at $x$, and let $r$ satisfy
+  $f(x + r) \le f(x)$ and $\langle \lambda v - A^\top(y - Ax), r\rangle \ge -\varepsilon\|r\|$.
+  Assume $\|Aw\| \le L\|w\|$ for all $w$, and $\|Aw\| \ge c\|w\|$ with $c > 0$ whenever $w$ is
+  supported on $\{i : |v_i| \ge 1 - \kappa\}$ and at most $k \ge 1$ further coordinates, where
+  $\kappa > 0$. If $2(L + c)\,\varepsilon \le c\,\lambda\kappa\sqrt k$, then
+  \[
+    \|r\| \le \frac{8\varepsilon}{c^2}.
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Put $S = \{i : |v_i| \ge 1 - \kappa\}$. Then
+  \begin{align*}
+    0 &\ge f(x + r) - f(x) && \text{(assumption)}\\
+    &= \lambda \sum_i \big(|x_i + r_i| - |x_i| - v_i r_i\big) + \tfrac12 \|Ar\|^2
+      + \langle \lambda v - A^\top(y - Ax), r\rangle && \text{(expanding the square)}.
+  \end{align*}
+  Each summand is nonnegative, and it is at least $\kappa|r_i|$ for $i \notin S$, where $x_i = 0$.
+  Hence $\|Ar\|^2 \le 2\varepsilon\|r\|$ and $\lambda\kappa\|r_{S^c}\|_1 \le \varepsilon\|r\|$. Let
+  $T$ be the $k$ largest coordinates of $r$ off $S$ and $u$ the restriction of $r$ to the complement
+  of $S \cup T$. Stechkin's inequality gives $\|u\| \le \|r_{S^c}\|_1 / \sqrt k$, and $r - u$ is
+  supported on $S \cup T$, so
+  \begin{align*}
+    c\|r\| &\le c\|r - u\| + c\|u\| && \text{(triangle inequality)}\\
+    &\le \|Ar\| + (L + c)\|u\| && \text{(lower bound on } A \text{ at } r - u)\\
+    &\le \|Ar\| + \tfrac c2 \|r\| && \text{(smallness of } \varepsilon).
+  \end{align*}
+  Therefore $(c\|r\|/2)^2 \le \|Ar\|^2 \le 2\varepsilon\|r\|$.
+\end{proof}
+
+\begin{remark}[Comparison with Lemma 3.1 of Bayati--Montanari]\label{rem:mei:lasso-stability}
+  \uses{thm:mei:lasso-stability}
+  Their lemma assumes a bound $\|r\| \le c_1\sqrt N$ and concludes $\|r\| \le \sqrt N\,\xi(\varepsilon)$
+  with $\xi(\varepsilon) \to 0$, using the singular vectors of $A$. The statement above needs no a
+  priori bound and is linear in $\varepsilon$. In their normalization $\varepsilon$ and $\sqrt k$
+  both scale as $\sqrt N$, so the smallness condition does not depend on the dimension. To apply it
+  to the iterates of approximate message passing one needs the restricted lower bound for Gaussian
+  matrices and the convergence of consecutive iterates, neither of which is formalized here.
+\end{remark}
+
+\begin{theorem}[Increments of a Lipschitz function]\label{thm:mei:gaussian-increment}
+  \lean{ProbabilityTheory.integral_sq_comp_add_sub_comp_sub_le}
+  \leanok
+  Let $U$ and $V$ be independent standard Gaussian vectors in a finite-dimensional real inner
+  product space and let $f$ be Lipschitz. For all real $a, b$,
+  \[
+    \mathbb{E}\big(f(aU + bV) - f(aU - bV)\big)^2 \le 4b^2\,\mathbb{E}\|\nabla f(aU + bV)\|^2 .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Fix $U = u$. The function $g(v) = f(au + bv) - f(au - bv)$ is odd, so $\mathbb{E}g(V) = 0$, and by
+  the Gaussian Poincar\'e inequality $\mathbb{E}g(V)^2 \le \mathbb{E}\|\nabla g(V)\|^2$. Here
+  $\nabla g(v) = b\,(\nabla f(au + bv) + \nabla f(au - bv))$ for almost every $v$ by Rademacher's
+  theorem, and $V$, $-V$ have the same law. Integrate over $u$.
+\end{proof}
+
+\begin{theorem}[Contraction of the two-time state evolution]\label{thm:mei:lasso-increment}
+  \lean{ProbabilityTheory.integral_sq_softThreshold_increment_le,
+    ProbabilityTheory.softThreshold_stateEvolution_increment_contraction}
+  \leanok
+  \uses{thm:mei:gaussian-increment}
+  Let $\theta, \tau, \delta, \lambda > 0$ satisfy
+  $\lambda = \theta\,(1 - q)$ with $q = \delta^{-1}\mathbb{P}(|X + \tau Z| > \theta)$, let
+  $a^2 + b^2 = \tau^2$, and set $Z_\pm = aU \pm bV$ for standard Gaussians $U, V$ independent of
+  $X$. Then $q < 1$ and
+  \[
+    \delta^{-1}\,\mathbb{E}\big(\eta_\theta(X + Z_+) - \eta_\theta(X + Z_-)\big)^2
+    \le q\,\mathbb{E}(Z_+ - Z_-)^2 .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  \uses{thm:mei:gaussian-increment}
+  $q = 1 - \lambda/\theta < 1$. Apply Theorem~\ref{thm:mei:gaussian-increment} to
+  $f(t) = \eta_\theta(x + t)$, whose derivative is $1$ for $|x + t| > \theta$ and $0$ for
+  $|x + t| < \theta$. Then $\mathbb{E}(Z_+ - Z_-)^2 = 4b^2$ and $Z_+$ has the law of $\tau Z$.
+\end{proof}
+
+\begin{remark}[Comparison with Bayati--Montanari, Section 5]\label{rem:mei:lasso-increment}
+  \uses{thm:mei:lasso-increment}
+  They show $\mathbb{E}(Z_t - Z_{t-1})^2 \to 0$ (their Theorem 4.2 and Lemma 5.7) through convexity
+  of the two-time map and its derivative at $0$, which is $q$. The inequality above holds for every
+  pair of equal variances and gives the geometric rate $q$ when the variance is stationary. It does
+  not treat variances which only converge to $\tau^2$, and the two-time state evolution of the
+  iterates themselves is not formalized.
 \end{remark}
 
 \begin{remark}[Approximate message passing]\label{rem:mei:amp}
