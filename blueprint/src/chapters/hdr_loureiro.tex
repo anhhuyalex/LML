@@ -403,6 +403,8 @@ $SRS=R\Omega$, which is self-adjoint, and the three identities are three choices
 \end{proof}
 
 \begin{remark}[Remark 2.5.1: the equivalent model]\label{rem:hdr:conditioning}
+\lean{ProbabilityTheory.HasGaussianLaw.exists_indepFun_sub_inner}
+\leanok
 \hdrsource{Remark 2.5.1; the conditional law is formalized in the Tau Ceti library}
 Let $(u,v)$ be centred Gaussian with covariance
 $\left(\begin{smallmatrix}\Psi&\Phi^\top\\\Phi&\Omega\end{smallmatrix}\right)$. The conditional law of $u$
@@ -410,10 +412,13 @@ given $v$ is Gaussian with mean $\Phi^\top\Omega^{+}v$ and covariance
 $\Psi-\Phi^\top\Omega^{+}\Phi$, where $\Omega^{+}$ is the pseudoinverse; the covariance need only be
 positive semidefinite, so $\Omega$ may be singular (the thesis assumes it is positive definite). This is the
 decomposition (2.78)--(2.79). The conditional law is the theorem
-\texttt{TauCeti.Probability.condDistrib\_multivariateGaussian}. It follows (not formalized here) that
-$\langle\theta_\star,u\rangle=\langle\beta_\star,v\rangle+\xi$ with $\beta_\star=\Omega^{+}\Phi\theta_\star$
-and a centred Gaussian $\xi$, independent of $v$, of variance
-$\langle\theta_\star,(\Psi-\Phi^\top\Omega^{+}\Phi)\,\theta_\star\rangle$.
+\texttt{TauCeti.Probability.condDistrib\_multivariateGaussian}. Moreover
+$\langle\theta_\star,u\rangle=\langle\beta_\star,v\rangle+\xi$ for a vector $\beta_\star$ and a variable $\xi$
+independent of $v$: for every Gaussian pair $(X,Y)$ with $X$ real there is $\beta$ with $X-\langle\beta,Y\rangle$
+independent of $Y$, because the orthogonal projection of $X$ in $L^2$ on the linear forms of $Y$ leaves a
+residual which is uncorrelated with them. No centring or invertibility is needed. (The explicit values
+$\beta_\star=\Omega^{+}\Phi\theta_\star$ and
+$\mathrm{Var}\,\xi=\langle\theta_\star,(\Psi-\Phi^\top\Omega^{+}\Phi)\theta_\star\rangle$ are not formalized.)
 \end{remark}
 
 \begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
