@@ -341,6 +341,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.FiniteProductBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolvent
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ChainProduct
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DampedStability
@@ -1601,6 +1602,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Sa
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckLimits
 public import LeanMachineLearning.Optimization.LinearRegression.GaussianCovariateRidge
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
+public import LeanMachineLearning.Optimization.LinearRegression.RandomFeatureWhitening
 public import LeanMachineLearning.Optimization.LinearRegression.ReplicaArchitecture
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeAnisotropic
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeClassicalLimit
