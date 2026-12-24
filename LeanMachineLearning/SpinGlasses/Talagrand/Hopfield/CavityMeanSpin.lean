@@ -22,6 +22,8 @@ of the overlaps and the sum of the fourth moments of the magnetizations.
 
 * `SpinGlasses.exists_const_abs_integral_pivotRow_ratio_pow_sub_le`: the mean over one random row
   for an arbitrary probability measure.
+* `SpinGlasses.exists_const_abs_integral_integral_map_pivotRow_ratio_pow_sub_le`: the mean over the
+  row `A x` and over a random measure independent of it, for a linear contraction `A`.
 * `SpinGlasses.exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le`: the mean over all rows for
   the localized Gibbs measure.
 
@@ -40,31 +42,39 @@ namespace SpinGlasses
 
 universe u v
 
-/-- The four error terms as one integral over two replicas. -/
+/-- Continuous functions of two replicas are integrable for a measure on a ball. -/
+private theorem integrable_prod_of_ae_norm_le {κ : Type*} [Fintype κ]
+    {γ : Measure (EuclideanSpace ℝ κ)} [IsFiniteMeasure γ] {R : ℝ} (hγ : ∀ᵐ z ∂γ, ‖z‖ ≤ R)
+    {f : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hf : Continuous f) :
+    Integrable f (γ.prod γ) := by
+  refine integrable_comp_of_continuous_of_ae_norm_le hf (X := id) aestronglyMeasurable_id
+    (R := R) ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hγ,
+    Measure.quasiMeasurePreserving_snd.ae hγ] with p h1 h2
+  exact max_le h1 h2
+
+/-- The four error terms as one integral over two replicas, at the image of `z` under a continuous
+map `S`. -/
 theorem integral_prod_fluctuations_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
     {γ : Measure (EuclideanSpace ℝ κ)} [IsProbabilityMeasure γ] {R : ℝ} (hγ : ∀ᵐ z ∂γ, ‖z‖ ≤ R)
-    (μ ρ r : ℝ) :
-    ∫ p, ((p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ p.1‖ ^ 2 - ρ) ^ 2 +
-        (⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫ - r) ^ 2 + ∑ k, offPivotProj k₀ p.1 k ^ 4)
-        ∂γ.prod γ =
-      ∫ z, (z k₀ - μ) ^ 2 ∂γ + ∫ z, (‖offPivotProj k₀ z‖ ^ 2 - ρ) ^ 2 ∂γ +
-        ∫ p, (⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫ - r) ^ 2 ∂γ.prod γ +
-        ∫ z, ∑ k, offPivotProj k₀ z k ^ 4 ∂γ := by
+    {S : EuclideanSpace ℝ κ → EuclideanSpace ℝ κ} (hS : Continuous S) (μ ρ r : ℝ) :
+    ∫ p, ((S p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ (S p.1)‖ ^ 2 - ρ) ^ 2 +
+        (⟪offPivotProj k₀ (S p.1), offPivotProj k₀ (S p.2)⟫ - r) ^ 2 +
+        ∑ k, offPivotProj k₀ (S p.1) k ^ 4) ∂γ.prod γ =
+      ∫ z, (S z k₀ - μ) ^ 2 ∂γ + ∫ z, (‖offPivotProj k₀ (S z)‖ ^ 2 - ρ) ^ 2 ∂γ +
+        ∫ p, (⟪offPivotProj k₀ (S p.1), offPivotProj k₀ (S p.2)⟫ - r) ^ 2 ∂γ.prod γ +
+        ∫ z, ∑ k, offPivotProj k₀ (S z) k ^ 4 ∂γ := by
   have hTc : Continuous (offPivotProj k₀) := (offPivotProj k₀).continuous_of_finiteDimensional
   have hi {f : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hf : Continuous f) :
-      Integrable f (γ.prod γ) := by
-    refine integrable_comp_of_ae_mem_isCompact (Z := id) ((isCompact_closedBall
-      (0 : EuclideanSpace ℝ κ) R).prod (isCompact_closedBall 0 R)) aemeasurable_id ?_ hf
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hγ,
-      Measure.quasiMeasurePreserving_snd.ae hγ] with p h1 h2
-    exact ⟨mem_closedBall_zero_iff.2 h1, mem_closedBall_zero_iff.2 h2⟩
+      Integrable f (γ.prod γ) := integrable_prod_of_ae_norm_le hγ hf
   have hfst := integral_prod_fun_fst_of_isProbabilityMeasure (E := ℝ) γ γ
-  have h1 := hi (f := fun p => (p.1 k₀ - μ) ^ 2) (by fun_prop)
-  have h2 := hi (f := fun p => (‖offPivotProj k₀ p.1‖ ^ 2 - ρ) ^ 2) (by fun_prop)
-  have h3 := hi (f := fun p => (⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫ - r) ^ 2) (by fun_prop)
-  have h4 := hi (f := fun p => ∑ k, offPivotProj k₀ p.1 k ^ 4) (by fun_prop)
-  rw [← hfst (fun z => (z k₀ - μ) ^ 2), ← hfst (fun z => (‖offPivotProj k₀ z‖ ^ 2 - ρ) ^ 2),
-    ← hfst (fun z => ∑ k, offPivotProj k₀ z k ^ 4), ← integral_add' h1 h2,
+  have h1 := hi (f := fun p => (S p.1 k₀ - μ) ^ 2) (by fun_prop)
+  have h2 := hi (f := fun p => (‖offPivotProj k₀ (S p.1)‖ ^ 2 - ρ) ^ 2) (by fun_prop)
+  have h3 := hi (f := fun p => (⟪offPivotProj k₀ (S p.1), offPivotProj k₀ (S p.2)⟫ - r) ^ 2)
+    (by fun_prop)
+  have h4 := hi (f := fun p => ∑ k, offPivotProj k₀ (S p.1) k ^ 4) (by fun_prop)
+  rw [← hfst (fun z => (S z k₀ - μ) ^ 2), ← hfst (fun z => (‖offPivotProj k₀ (S z)‖ ^ 2 - ρ) ^ 2),
+    ← hfst (fun z => ∑ k, offPivotProj k₀ (S z) k ^ 4), ← integral_add' h1 h2,
     ← integral_add' (h1.add h2) h3, ← integral_add' ((h1.add h2).add h3) h4]
   rfl
 
@@ -237,91 +247,180 @@ private theorem abs_integral_gaussian_tanh_pow_sub_le {A : Type*} [MeasurableSpa
   simp only [e1, e3, ← mul_sub, e2, integral_const_mul, abs_mul, abs_pow, sq_abs] at hBd
   exact hBd.trans (by gcongr)
 
-/-- The comparison of constants in `exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le`. -/
-private theorem cavity_constants_le {K₁ K₂ C Q δ₁ δ₂ : ℝ} (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂)
-    (hC : 0 ≤ C) (hQ : 0 ≤ Q) (hδ₁ : 0 ≤ δ₁) (hδ₂ : 0 ≤ δ₂) (β : ℝ) :
-    K₁ * (C * Q) + K₂ * (|β| * δ₁ + β ^ 2 * δ₂ + β ^ 2 * (C * Q) + β ^ 4 * (C * Q)) ≤
-      (K₁ * C + K₂ * (|β| + β ^ 2 + β ^ 2 * C + β ^ 4 * C)) * (Q + δ₁ + δ₂) := by
-  have h2 : 0 ≤ K₁ * C * (δ₁ + δ₂) := by positivity
-  have h3 : 0 ≤ K₂ * (|β| * (Q + δ₂) + β ^ 2 * (Q + δ₁) + (β ^ 2 * C + β ^ 4 * C) * (δ₁ + δ₂)) := by
+/-- The comparison of constants in `exists_const_abs_integral_integral_pivotRow_ratio_pow_sub_le`.
+-/
+private theorem cavity_constants_le {K₁ K₂ Q δ₁ δ₂ : ℝ} (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂)
+    (hQ : 0 ≤ Q) (hδ₁ : 0 ≤ δ₁) (hδ₂ : 0 ≤ δ₂) (β : ℝ) :
+    K₁ * Q + K₂ * (|β| * δ₁ + β ^ 2 * δ₂ + β ^ 2 * Q + β ^ 4 * Q) ≤
+      (K₁ + K₂ * (|β| + 2 * β ^ 2 + β ^ 4)) * (Q + δ₁ + δ₂) := by
+  have h2 : 0 ≤ K₁ * (δ₁ + δ₂) := by positivity
+  have h3 : 0 ≤ K₂ * (|β| * (Q + δ₂) + β ^ 2 * (Q + 2 * δ₁ + δ₂) + β ^ 4 * (δ₁ + δ₂)) := by
     positivity
   linarith only [h2, h3]
 
-/-- **The mean of one spin for the localized Gibbs measure.** Let `⟨·⟩` be the average for the
-localized Gibbs measure of independent rows on a compact set `B` in the ball of radius `R`. For
-`j = 1, 2` the number `𝔼 ⟨tanh (β ⟪x i, z⟫ + h)⟩ ^ j` is `𝔼 tanh (β μ + h + β √r g) ^ j` with a
-standard Gaussian `g`, up to a constant times the sum of the mean square distances of the overlaps
-to `μ`, `ρ` and `r`, of the mean of `∑ k, (z k) ^ 4` over `k ≠ k₀`, and of the distances of `μ` and
-`r` to the mean overlaps without the row `i`. The constant depends only on `β`, `h` and `R`. -/
-theorem exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le (β h R : ℝ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ {ι : Type u} {κ : Type v} [Fintype ι] [DecidableEq ι] [Fintype κ]
-        [DecidableEq κ]
-      (k₀ : κ) {B : Set (EuclideanSpace ℝ κ)}, IsCompact B → volume B ≠ 0 → (∀ z ∈ B, ‖z‖ ≤ R) →
-      ∀ (a μ ρ : ℝ) {r : ℝ}, 0 ≤ r → ∀ (i : ι) (j : ℕ), (j = 1 ∨ j = 2) →
-      |∫ e, (∫ z, Real.tanh (β * ⟪pivotRow k₀ (e i), z⟫ + h)
-            ∂localizedGibbs B β a h Finset.univ (fun l => pivotRow k₀ (e l))) ^ j
-          ∂signMatrixLaw[ι, κ] -
+/-- The case `A = id` of `exists_const_abs_integral_integral_map_pivotRow_ratio_pow_sub_le`. -/
+private theorem exists_const_abs_integral_integral_pivotRow_ratio_pow_sub_le (β h R : ℝ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {X : Type u} {κ : Type v} [MeasurableSpace X] [Finite X]
+      [MeasurableSingletonClass X] {P : Measure X} [IsProbabilityMeasure P] [Fintype κ]
+      [DecidableEq κ] (k₀ : κ) {γ : X → Measure (EuclideanSpace ℝ κ)}
+      [∀ a, IsProbabilityMeasure (γ a)], (∀ a, ∀ᵐ z ∂γ a, ‖z‖ ≤ R) →
+      ∀ (μ ρ : ℝ) {r : ℝ}, 0 ≤ r → ∀ j : ℕ, (j = 1 ∨ j = 2) →
+      |∫ a, ∫ e, ((∫ z, Real.sinh (β * ⟪pivotRow k₀ e, z⟫ + h) ∂γ a) /
+            ∫ z, Real.cosh (β * ⟪pivotRow k₀ e, z⟫ + h) ∂γ a) ^ j
+          ∂Measure.pi (fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) ∂P -
         ∫ g, Real.tanh (β * μ + h + √(β ^ 2 * r) * g) ^ j ∂gaussianReal 0 1| ≤
-      K * (∫ e, ∫ p, ((p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ p.1‖ ^ 2 - ρ) ^ 2 +
+      K * (∫ a, ∫ p, ((p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ p.1‖ ^ 2 - ρ) ^ 2 +
               (⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫ - r) ^ 2 +
-              ∑ k, offPivotProj k₀ p.1 k ^ 4)
-            ∂(localizedGibbs B β a h Finset.univ (fun l => pivotRow k₀ (e l))).prod
-              (localizedGibbs B β a h Finset.univ (fun l => pivotRow k₀ (e l)))
-          ∂signMatrixLaw[ι, κ] +
-        |∫ e, ∫ z, z k₀ ∂localizedGibbs B β a h (Finset.univ.erase i) (fun l => pivotRow k₀ (e l))
-          ∂signMatrixLaw[ι, κ] - μ| +
-        |∫ e, ‖∫ z, offPivotProj k₀ z
-            ∂localizedGibbs B β a h (Finset.univ.erase i) (fun l => pivotRow k₀ (e l))‖ ^ 2
-          ∂signMatrixLaw[ι, κ] - r|) := by
+              ∑ k, offPivotProj k₀ p.1 k ^ 4) ∂(γ a).prod (γ a) ∂P +
+        |∫ a, ∫ z, z k₀ ∂γ a ∂P - μ| + |∫ a, ‖∫ z, offPivotProj k₀ z ∂γ a‖ ^ 2 ∂P - r|) := by
   obtain ⟨K₁, hK₁, H₁⟩ := exists_const_abs_integral_pivotRow_ratio_pow_sub_le.{v} β h R
   obtain ⟨K₂, hK₂0, H₂⟩ := Real.exists_const_forall_iteratedDeriv_tanh_pow_le 4
+  refine ⟨K₁ + K₂ * (|β| + 2 * β ^ 2 + β ^ 4), by positivity, ?_⟩
+  intro X κ _ _ _ P _ _ _ k₀ γ _ hγ μ ρ r hr0 j hj
+  have hTc : Continuous (offPivotProj k₀) := (offPivotProj k₀).continuous_of_finiteDimensional
+  have hT (a : X) : Integrable (fun z => offPivotProj k₀ z) (γ a) :=
+    .of_bound hTc.aestronglyMeasurable R
+      ((hγ a).mono fun z hz => (norm_offPivotProj_le k₀ z).trans hz)
+  have hXY (a : X) :=
+    sq_mean_sub_le_integral_prod_fluctuations k₀
+      (fun _ hf => integrable_prod_of_ae_norm_le (hγ a) hf) (hT a) μ ρ r
+  have hBd := abs_integral_gaussian_tanh_pow_sub_le (P := P) hK₂0.le (H₂ j hj).1
+    (H₂ j hj).2 β h μ hr0 (X := fun a => ∫ z, z k₀ ∂γ a)
+    (fun a => sq_nonneg ‖∫ z, offPivotProj k₀ z ∂γ a‖)
+    (integral_mono .of_finite .of_finite fun a => (hXY a).1)
+    (integral_mono .of_finite .of_finite fun a => (hXY a).2)
+  refine (abs_sub_le _ (∫ a, ∫ g, Real.tanh (β * ∫ z, z k₀ ∂γ a + h +
+    √(β ^ 2 * ‖∫ z, offPivotProj k₀ z ∂γ a‖ ^ 2) * g) ^ j ∂gaussianReal 0 1 ∂P) _).trans
+    ((add_le_add ?_ hBd).trans (cavity_constants_le hK₁.le hK₂0.le
+      (integral_nonneg fun a => integral_nonneg fun p => by positivity) (abs_nonneg _)
+      (abs_nonneg _) β))
+  rw [← integral_sub .of_finite .of_finite, ← integral_const_mul, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le .of_finite (.of_forall fun a => ?_)
+  rw [Real.norm_eq_abs, integral_prod_fluctuations_eq k₀ (hγ a) (S := fun z => z) continuous_id]
+  exact H₁ k₀ (hγ a) μ ρ r j hj
+
+/-- The comparison of constants in `exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le`. -/
+private theorem add_add_le_mul_add_add {C Q a b : ℝ} (hC : 0 ≤ C) (hQ : 0 ≤ Q) (ha : 0 ≤ a)
+    (hb : 0 ≤ b) : C * Q + a + b ≤ (C + 1) * (Q + a + b) := by
+  linarith only [hQ, mul_nonneg hC ha, mul_nonneg hC hb]
+
+/-- Two independent replicas of the image of a measure under a continuous map. -/
+private theorem integral_prod_map_map_eq {E F : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
+    [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F] (γ : Measure E) [SFinite γ]
+    {T : E → F} (hT : Continuous T) {f : F × F → ℝ} (hf : Continuous f) :
+    ∫ p, f p ∂(γ.map T).prod (γ.map T) = ∫ p, f (T p.1, T p.2) ∂γ.prod γ := by
+  rw [Measure.map_prod_map _ _ hT.measurable hT.measurable,
+    integral_map (hT.measurable.prodMap hT.measurable).aemeasurable hf.aestronglyMeasurable]
+  rfl
+
+/-- **The mean of one spin for a random measure.** Let `γ a` be a random probability measure on the
+ball of radius `R`, and let `x = A (pivotRow k₀ e)` be a random row that is independent of it, with
+a linear contraction `A`. Let `y = A† z`, so that `⟪x, z⟫ = ⟪pivotRow k₀ e, y⟫`. For `j = 1, 2` the
+mean over `a` and `x` of the `j`-th power of
+`∫ sinh (β ⟪x, z⟫ + h) dγ / ∫ cosh (β ⟪x, z⟫ + h) dγ` is `𝔼 tanh (β μ + h + β √r g) ^ j` with a
+standard Gaussian `g`. The error is a constant, which depends only on `β`, `h` and `R`, times the
+sum of the mean square distances of `y k₀`, `‖T y‖²` and `⟪T y¹, T y²⟫` to `μ`, `ρ` and `r`, of the
+mean of `∑ k, (T y k) ^ 4`, and of the distances of `μ` and `r` to the means of `∫ y k₀ dγ` and
+`‖∫ T y dγ‖²`. Here `T` removes the coordinate `k₀`. -/
+theorem exists_const_abs_integral_integral_map_pivotRow_ratio_pow_sub_le (β h R : ℝ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {X : Type u} {κ : Type v} [MeasurableSpace X] [Finite X]
+      [MeasurableSingletonClass X] {P : Measure X} [IsProbabilityMeasure P] [Fintype κ]
+      [DecidableEq κ] (k₀ : κ) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}, ‖A‖ ≤ 1 →
+      ∀ {γ : X → Measure (EuclideanSpace ℝ κ)} [∀ a, IsProbabilityMeasure (γ a)],
+      (∀ a, ∀ᵐ z ∂γ a, ‖z‖ ≤ R) → ∀ (μ ρ : ℝ) {r : ℝ}, 0 ≤ r → ∀ j : ℕ, (j = 1 ∨ j = 2) →
+      |∫ a, ∫ e, ((∫ z, Real.sinh (β * ⟪A (pivotRow k₀ e), z⟫ + h) ∂γ a) /
+            ∫ z, Real.cosh (β * ⟪A (pivotRow k₀ e), z⟫ + h) ∂γ a) ^ j
+          ∂Measure.pi (fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) ∂P -
+        ∫ g, Real.tanh (β * μ + h + √(β ^ 2 * r) * g) ^ j ∂gaussianReal 0 1| ≤
+      K * (∫ a, ∫ p, ((A.adjoint p.1 k₀ - μ) ^ 2 +
+              (‖offPivotProj k₀ (A.adjoint p.1)‖ ^ 2 - ρ) ^ 2 +
+              (⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫ - r) ^ 2 +
+              ∑ k, offPivotProj k₀ (A.adjoint p.1) k ^ 4) ∂(γ a).prod (γ a) ∂P +
+        |∫ a, ∫ z, A.adjoint z k₀ ∂γ a ∂P - μ| +
+        |∫ a, ‖∫ z, offPivotProj k₀ (A.adjoint z) ∂γ a‖ ^ 2 ∂P - r|) := by
+  obtain ⟨K, hK, H⟩ := exists_const_abs_integral_integral_pivotRow_ratio_pow_sub_le.{u, v} β h R
+  refine ⟨K, hK, ?_⟩
+  intro X κ _ _ _ P _ _ _ k₀ A hA γ _ hγ μ ρ r hr0 j hj
+  have hTc : Continuous (offPivotProj k₀) := (offPivotProj k₀).continuous_of_finiteDimensional
+  have hSc : Continuous A.adjoint := A.adjoint.continuous
+  have hprob (a : X) : IsProbabilityMeasure ((γ a).map A.adjoint) :=
+    (Measure.isProbabilityMeasure_map_iff hSc.aemeasurable).2 inferInstance
+  have h1 := H (P := P) k₀ (γ := fun a => (γ a).map A.adjoint) (fun a =>
+    (ae_map_iff hSc.aemeasurable (measurableSet_le (by fun_prop) (by fun_prop))).2
+      ((hγ a).mono fun z hz =>
+        (ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA z).trans hz)) μ ρ hr0 j hj
+  have hφ {φ : ℝ → ℝ} (hφ : Continuous φ) (a : X) (e) :
+      ∫ z, φ (β * ⟪pivotRow k₀ e, z⟫ + h) ∂(γ a).map A.adjoint =
+        ∫ z, φ (β * ⟪A (pivotRow k₀ e), z⟫ + h) ∂γ a := by
+    refine (integral_map hSc.aemeasurable (hφ.comp (by fun_prop : Continuous fun z =>
+      β * ⟪pivotRow k₀ e, z⟫ + h)).aestronglyMeasurable).trans ?_
+    simp only [Function.comp_apply, ContinuousLinearMap.adjoint_inner_right]
+  have hcoord (a : X) : ∫ z, z k₀ ∂(γ a).map A.adjoint = ∫ z, A.adjoint z k₀ ∂γ a :=
+    integral_map hSc.aemeasurable (Continuous.aestronglyMeasurable (by fun_prop))
+  simpa only [hφ Real.continuous_sinh, hφ Real.continuous_cosh, hcoord,
+    integral_map hSc.aemeasurable hTc.aestronglyMeasurable,
+    integral_prod_map_map_eq _ hSc (f := fun p => (p.1 k₀ - μ) ^ 2 +
+      (‖offPivotProj k₀ p.1‖ ^ 2 - ρ) ^ 2 + (⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫ - r) ^ 2 +
+      ∑ k, offPivotProj k₀ p.1 k ^ 4) (by fun_prop)] using h1
+
+/-- **The mean of one spin for the localized Gibbs measure.** Let `⟨·⟩` be the average for the
+localized Gibbs measure on a compact set `B` in the ball of radius `R`, for the independent rows
+`x i = A (pivotRow k₀ (e i))` with a linear contraction `A`. Let `y = A† z`, so that
+`⟪x i, z⟫ = ⟪pivotRow k₀ (e i), y⟫`. For `j = 1, 2` the number `𝔼 ⟨tanh (β ⟪x i, z⟫ + h)⟩ ^ j` is
+`𝔼 tanh (β μ + h + β √r g) ^ j` with a standard Gaussian `g`, up to a constant times the sum of the
+mean square distances of the overlaps of `y` to `μ`, `ρ` and `r`, of the mean of `∑ k, (y k) ^ 4`
+over `k ≠ k₀`, and of the distances of `μ` and `r` to the mean overlaps without the row `i`. The
+constant depends only on `β`, `h` and `R`. The Hopfield model has `A = id`. -/
+theorem exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le (β h R : ℝ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {ι : Type u} {κ : Type v} [Fintype ι] [DecidableEq ι] [Fintype κ]
+        [DecidableEq κ] (k₀ : κ) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}, ‖A‖ ≤ 1 →
+      ∀ {B : Set (EuclideanSpace ℝ κ)}, IsCompact B → volume B ≠ 0 → (∀ z ∈ B, ‖z‖ ≤ R) →
+      ∀ (a μ ρ : ℝ) {r : ℝ}, 0 ≤ r → ∀ (i : ι) (j : ℕ), (j = 1 ∨ j = 2) →
+      |∫ e, (∫ z, Real.tanh (β * ⟪A (pivotRow k₀ (e i)), z⟫ + h)
+            ∂localizedGibbs B β a h Finset.univ (fun l => A (pivotRow k₀ (e l)))) ^ j
+          ∂signMatrixLaw[ι, κ] -
+        ∫ g, Real.tanh (β * μ + h + √(β ^ 2 * r) * g) ^ j ∂gaussianReal 0 1| ≤
+      K * (∫ e, ∫ p, ((A.adjoint p.1 k₀ - μ) ^ 2 +
+              (‖offPivotProj k₀ (A.adjoint p.1)‖ ^ 2 - ρ) ^ 2 +
+              (⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫ - r) ^ 2 +
+              ∑ k, offPivotProj k₀ (A.adjoint p.1) k ^ 4)
+            ∂(localizedGibbs B β a h Finset.univ (fun l => A (pivotRow k₀ (e l)))).prod
+              (localizedGibbs B β a h Finset.univ (fun l => A (pivotRow k₀ (e l))))
+          ∂signMatrixLaw[ι, κ] +
+        |∫ e, ∫ z, A.adjoint z k₀
+            ∂localizedGibbs B β a h (Finset.univ.erase i) (fun l => A (pivotRow k₀ (e l)))
+          ∂signMatrixLaw[ι, κ] - μ| +
+        |∫ e, ‖∫ z, offPivotProj k₀ (A.adjoint z)
+            ∂localizedGibbs B β a h (Finset.univ.erase i) (fun l => A (pivotRow k₀ (e l)))‖ ^ 2
+          ∂signMatrixLaw[ι, κ] - r|) := by
+  obtain ⟨K, hK, H⟩ :=
+    exists_const_abs_integral_integral_map_pivotRow_ratio_pow_sub_le.{max u v, v} β h R
   set C := (Real.exp |h| * Real.exp (|β| * R + (|β| * R) ^ 2 / 2)) ^ 2
   have hC : 0 < C := by positivity
-  refine ⟨K₁ * C + K₂ * (|β| + β ^ 2 + β ^ 2 * C + β ^ 4 * C), by positivity, ?_⟩
-  intro ι κ _ _ _ _ k₀ B hB hB0 hBR a μ ρ r hr0 i j hj
-  set T := offPivotProj k₀
-  have hTc : Continuous T := T.continuous_of_finiteDimensional
-  set F : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ := fun p =>
-    (p.1 k₀ - μ) ^ 2 + (‖T p.1‖ ^ 2 - ρ) ^ 2 + (⟪T p.1, T p.2⟫ - r) ^ 2 + ∑ k, T p.1 k ^ 4
-  have hFc : Continuous F := by fun_prop
-  have hF0 (p) : 0 ≤ F p := by positivity
+  refine ⟨K * (C + 1), by positivity, ?_⟩
+  intro ι κ _ _ _ _ k₀ A hA B hB hB0 hBR a μ ρ r hr0 i j hj
+  have hTc : Continuous (offPivotProj k₀) := (offPivotProj k₀).continuous_of_finiteDimensional
+  have hSc : Continuous A.adjoint := A.adjoint.continuous
+  have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure (localizedGibbs B β a h (Finset.univ.erase i)
+      (fun l => A (pivotRow k₀ (e l)))) := isProbabilityMeasure_localizedGibbs hB hB0
+  have h1 := H (P := signMatrixLaw[ι, κ]) k₀ hA (γ := fun e => localizedGibbs B β a h
+    (Finset.univ.erase i) (fun l => A (pivotRow k₀ (e l))))
+    (fun e => (ae_mem_localizedGibbs hB).mono fun z hz => hBR z hz) μ ρ hr0 j hj
+  have h2 := abs_integral_localizedGibbs_tanh_pow_sub_le_of_forall (β := β) (a := a) (h := h)
+    (ν := Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ))
+    (r := fun e => A (pivotRow k₀ e)) hB i j (G := fun _ => 0) fun ω => by rw [sub_self, abs_zero]
+  rw [integral_zero, abs_nonpos_iff, sub_eq_zero] at h2
+  rw [h2]
   have herase := integral_prod_localizedGibbs_erase_le (β := β) (a := a) (h := h)
-    (integral_exp_inner_pivotRow_le (κ := κ) k₀) hB hB0 hBR hFc hF0 i
-  set Q := ∫ e, ∫ p, F p ∂(localizedGibbs B β a h Finset.univ (fun l => pivotRow k₀ (e l))).prod
-    (localizedGibbs B β a h Finset.univ (fun l => pivotRow k₀ (e l))) ∂signMatrixLaw[ι, κ]
-  have hQ0 : 0 ≤ Q := integral_nonneg fun e => integral_nonneg hF0
-  set γ : (ι → κ → ℤˣ) → Measure (EuclideanSpace ℝ κ) := fun e =>
-    localizedGibbs B β a h (Finset.univ.erase i) (fun l => pivotRow k₀ (e l))
-  have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure (γ e) :=
-    isProbabilityMeasure_localizedGibbs hB hB0
-  have hmem (e : ι → κ → ℤˣ) : ∀ᵐ z ∂γ e, ‖z‖ ≤ R :=
-    (ae_mem_localizedGibbs hB).mono fun z hz => hBR z hz
-  have i2 (e : ι → κ → ℤˣ) {f : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}
-      (hf : Continuous f) : Integrable f ((γ e).prod (γ e)) :=
-    integrable_localizedGibbs_prod hB hB0 _ _ hf
-  set Ψ : (ι → κ → ℤˣ) → ℝ := fun e => ∫ g, Real.tanh (β * ∫ z, z k₀ ∂γ e + h +
-    √(β ^ 2 * ‖∫ z, T z ∂γ e‖ ^ 2) * g) ^ j ∂gaussianReal 0 1
-  have hA : |∫ e, (∫ z, Real.tanh (β * ⟪pivotRow k₀ (e i), z⟫ + h)
-        ∂localizedGibbs B β a h Finset.univ (fun l => pivotRow k₀ (e l))) ^ j
-      ∂signMatrixLaw[ι, κ] - ∫ e, Ψ e ∂signMatrixLaw[ι, κ]| ≤ K₁ * (C * Q) := by
-    refine (abs_integral_localizedGibbs_tanh_pow_sub_le_of_forall
-      (ν := Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) (r := pivotRow k₀) hB i j
-      (Ψ := Ψ) (G := fun e => K₁ * ∫ p, F p ∂(γ e).prod (γ e)) fun e => ?_).trans ?_
-    · have h1 := H₁ k₀ (hmem e) μ ρ r j hj
-      rwa [← integral_prod_fluctuations_eq k₀ (hmem e)] at h1
-    · rw [integral_const_mul]
-      exact mul_le_mul_of_nonneg_left herase hK₁.le
-  have hT (e : ι → κ → ℤˣ) : Integrable (fun z => T z) (γ e) :=
-    (memLp_localizedGibbs hB hB0 hTc 1).integrable le_rfl
-  have hXY (e : ι → κ → ℤˣ) :=
-    sq_mean_sub_le_integral_prod_fluctuations k₀ (fun _ hf => i2 e hf) (hT e) μ ρ r
-  have hBd := abs_integral_gaussian_tanh_pow_sub_le (P := signMatrixLaw[ι, κ]) hK₂0.le (H₂ j hj).1
-    (H₂ j hj).2 β h μ hr0 (X := fun e => ∫ z, z k₀ ∂γ e) (fun e => sq_nonneg ‖∫ z, T z ∂γ e‖)
-    ((integral_mono .of_finite .of_finite fun e => (hXY e).1).trans herase)
-    ((integral_mono .of_finite .of_finite fun e => (hXY e).2).trans herase)
-  set δ₁ := |∫ e, ∫ z, z k₀ ∂γ e ∂signMatrixLaw[ι, κ] - μ|
-  set δ₂ := |∫ e, ‖∫ z, T z ∂γ e‖ ^ 2 ∂signMatrixLaw[ι, κ] - r|
-  exact (abs_sub_le _ (∫ e, Ψ e ∂signMatrixLaw[ι, κ]) _).trans ((add_le_add hA hBd).trans
-    (cavity_constants_le hK₁.le hK₂0.le hC.le hQ0 (abs_nonneg _) (abs_nonneg _) β))
+    (integral_exp_inner_map_pivotRow_le k₀ hA) hB hB0 hBR
+    (f := fun p => (A.adjoint p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ (A.adjoint p.1)‖ ^ 2 - ρ) ^ 2 +
+      (⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫ - r) ^ 2 +
+      ∑ k, offPivotProj k₀ (A.adjoint p.1) k ^ 4) (by fun_prop) (fun p => by positivity) i
+  refine (h1.trans (mul_le_mul_of_nonneg_left (add_le_add_left (add_le_add_left herase _) _)
+    hK.le)).trans ?_
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left (add_add_le_mul_add_add hC.le (integral_nonneg fun e =>
+    integral_nonneg fun p => by positivity) (abs_nonneg _) (abs_nonneg _)) hK.le
 
 end SpinGlasses

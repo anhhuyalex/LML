@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+public import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Bounds on integrals by one coordinate or by an average
@@ -18,6 +19,10 @@ Two elementary devices of cavity arguments, stated for any probability space.
   is at most `C`, then `∫ f ≤ C`. No integrability or measurability is assumed: when `f` is not
   integrable both sides are compared through the junk value `0`. ("Take expectation first in the
   variables of row `j`.")
+* `MeasureTheory.integral_pi_le_integral_of_ae_integral_update_le`,
+  `MeasureTheory.measureReal_pi_le_integral_of_ae_update_le`: if, for almost every value `t` of the
+  `j`-th coordinate, the integral of a nonnegative `f` over the other coordinates is at most `g t`,
+  then `∫ f ≤ ∫ g`. The second form is for the probability of an event.
 * `MeasureTheory.integral_le_div_card_of_sum_le`: if the integrals of `f j`, `j ∈ s`, all agree
   ("by symmetry") and `∑_{j ∈ s} f j ≤ c` almost everywhere, then each integral is at most
   `c / card s`.
@@ -50,6 +55,40 @@ theorem integral_pi_le_of_integral_update_le {ι : Type*} [Fintype ι] [Decidabl
       _ = C := by simp
   · rw [integral_undef hint]
     exact hC0
+
+/-- **Integrating out all coordinates but one gives an upper bound.** For a product of probability
+measures and a nonnegative `f`, let the integral of `f` with the `j`-th coordinate set to `t` be at
+most `g t`, for almost every `t`. Then `∫ f ≤ ∫ g`. No integrability of `f` is assumed. The bound
+`integral_pi_le_of_integral_update_le` integrates over the `j`-th coordinate first. -/
+theorem integral_pi_le_integral_of_ae_integral_update_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (μ i)] (j : ι) {f : (∀ i, X i) → ℝ} (hf0 : ∀ x, 0 ≤ f x)
+    {g : X j → ℝ} (hg : Integrable g (μ j))
+    (h : ∀ᵐ t ∂μ j, ∫ x, f (update x j t) ∂Measure.pi μ ≤ g t) :
+    ∫ x, f x ∂Measure.pi μ ≤ ∫ t, g t ∂μ j := by
+  have h0 (t : X j) : 0 ≤ ∫ x, f (update x j t) ∂Measure.pi μ := integral_nonneg fun x => hf0 _
+  by_cases hint : Integrable f (Measure.pi μ)
+  · have h1 := TauCeti.integral_integral_update_pi_swap μ j hint
+    rw [probReal_univ, one_smul] at h1
+    rw [← h1]
+    exact integral_mono_of_nonneg (ae_of_all _ h0) hg h
+  · rw [integral_undef hint]
+    exact integral_nonneg_of_ae (h.mono fun t ht => (h0 t).trans ht)
+
+/-- **Conditioning on one coordinate bounds a probability.** If, for almost every value `t` of the
+`j`-th coordinate, an event has probability at most `g t` after this coordinate is set to `t`, then
+its probability is at most `∫ g`. -/
+theorem measureReal_pi_le_integral_of_ae_update_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (μ i)] (j : ι) {S : Set (∀ i, X i)} (hS : MeasurableSet S)
+    {g : X j → ℝ} (hg : Integrable g (μ j))
+    (h : ∀ᵐ t ∂μ j, (Measure.pi μ).real {x | update x j t ∈ S} ≤ g t) :
+    (Measure.pi μ).real S ≤ ∫ t, g t ∂μ j := by
+  rw [← integral_indicator_one hS]
+  refine integral_pi_le_integral_of_ae_integral_update_le μ j
+    (Set.indicator_nonneg fun _ _ => zero_le_one) hg (h.mono fun t ht => ?_)
+  have hm : Measurable fun x : ∀ i, X i => update x j t := measurable_update_left
+  exact (integral_indicator_one (hm hS)).trans_le ht
 
 /-- **Averaging over exchangeable terms.** If the integrals of the functions `f j`, `j ∈ s`, are
 all equal to that of `f j₀`, and `∑_{j ∈ s} f j ≤ c` almost everywhere, then

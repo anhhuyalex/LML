@@ -148,10 +148,16 @@ theorem measureReal_exists_sign_interactionField_polynomial_le {F : ℝ → ℝ}
       linarith [hm p hp]
     refine le_trans ?_ (hlow _ (h1N.trans h3))
     gcongr
-  · refine (measureReal_mono fun y hy => ?_).trans
-      (measureReal_pi_rademacherMeasure_lt_abs_sum_le (univ.erase i) hu.le)
-    have hy := lt_of_mul_lt_mul_left ((show _ < _ from hy).trans_le (hup _)) hK.le
-    exact lt_of_add_lt_add_right (lt_of_pow_lt_pow_left₀ k (by positivity) hy)
+  · have hind := iIndepFun_eval_pi_rademacherMeasure (ι := ι)
+    refine (measureReal_mono fun y hy => ?_).trans
+      ((hind.measureReal_le_abs_sum_mul_le_of_hasLaw_rademacherMeasure (S := univ.erase i)
+        hasLaw_eval_pi_rademacherMeasure (y := fun _ => 1) (s := u * N) (by positivity) hN0
+        (by simp [hN])).trans_eq ?_)
+    · have hy := lt_of_mul_lt_mul_left ((show _ < _ from hy).trans_le (hup _)) hK.le
+      simpa only [mul_one, Set.mem_ofPred_eq] using
+        (lt_of_add_lt_add_right (lt_of_pow_lt_pow_left₀ k (by positivity) hy)).le
+    · congr 2
+      field_simp
   · have hu1 : 1 + 1 / u = (u + u ^ 2) / u ^ 2 := by
       field_simp
       ring

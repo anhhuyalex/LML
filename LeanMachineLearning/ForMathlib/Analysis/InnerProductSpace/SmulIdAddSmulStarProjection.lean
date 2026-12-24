@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 
@@ -20,7 +21,8 @@ expression above.
 
 * `smul_id_add_smul_starProjection_of_mem`, `one_smul_id_add_smul_starProjection`: the map fixes
   `K`, and it is the identity for `s = 1`;
-* `inner_smul_id_add_smul_starProjection_left`: the adjoint is the map with the conjugate factor;
+* `inner_smul_id_add_smul_starProjection_left`, `adjoint_smul_id_add_smul_starProjection`: the
+  adjoint is the map with the conjugate factor;
 * `norm_sq_smul_id_add_smul_starProjection`: the squared norm of the image of `z` is
   `‖s‖² ‖z‖² + (1 - ‖s‖²) ‖K.starProjection z‖²`;
 * `norm_smul_id_add_smul_starProjection_le`: the map is a contraction for `‖s‖ ≤ 1`;
@@ -51,11 +53,17 @@ theorem one_smul_id_add_smul_starProjection :
     orthogonalScaling[K, (1 : 𝕜)] = ContinuousLinearMap.id 𝕜 E := by
   simp
 
-/-- The adjoint is the map with the conjugate factor. -/
+/-- The adjoint is the map with the conjugate factor, in terms of inner products. -/
 theorem inner_smul_id_add_smul_starProjection_left (s : 𝕜) (x z : E) :
     ⟪orthogonalScaling[K, s] x, z⟫_𝕜 = ⟪x, orthogonalScaling[K, starRingEnd 𝕜 s] z⟫_𝕜 := by
   simp [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
     K.inner_starProjection_left_eq_right]
+
+/-- The adjoint of the map for the factor `s` is the map for the conjugate factor. -/
+theorem adjoint_smul_id_add_smul_starProjection [CompleteSpace E] (s : 𝕜) :
+    (orthogonalScaling[K, s]).adjoint = orthogonalScaling[K, starRingEnd 𝕜 s] :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun x z => by
+    rw [inner_smul_id_add_smul_starProjection_left, RCLike.conj_conj]).symm
 
 variable {K}
 

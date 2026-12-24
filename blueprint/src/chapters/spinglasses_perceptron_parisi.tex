@@ -4494,7 +4494,8 @@ Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ and $\alpha\ge0$.
 \end{proof}
 
 \begin{lemma}[Large overlaps]\label{lem:pp:large-overlaps}
-  \lean{ProbabilityTheory.measureReal_uniformOn_le_sum_units_mul_le_exp,
+  \lean{ProbabilityTheory.iIndepFun.measureReal_le_sum_mul_le_exp_of_hasLaw_rademacherMeasure,
+        ProbabilityTheory.measureReal_uniformOn_le_sum_units_mul_le_exp,
         ProbabilityTheory.exists_lt_one_forall_measureReal_uniformOn_le_sum_units_mul_le,
         SpinGlasses.exists_lt_one_forall_measureReal_lt_overlap_le}
   \leanok
@@ -5530,23 +5531,25 @@ By Lemma~\ref{lem:pp:weight-lipschitz} the recursion changes by at most $\frac12
 \begin{theorem}[The Parisi measure is unique]\label{thm:pp:parisi-measure-unique}
   \lean{SpinGlasses.parisiFunctionalOfLaw_lt_of_eq_add,
         SpinGlasses.existsUnique_forall_parisiFunctionalOfLaw_le,
+        SpinGlasses.existsUnique_forall_parisiFunctionalOfLaw_log_cosh_add_le,
         SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum,
         SpinGlasses.continuousOn_and_monotoneOn_mixed_pSpin_of_nonneg,
         SpinGlasses.continuousOn_and_monotoneOn_mixed_pSpin,
         SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum_iff}
   \leanok
   \uses{thm:pp:strict-law-convexity, thm:pp:parisi-functional-convex, thm:sg:parisi-extension}
+\litsource{Auffinger and Chen 2014, arXiv:1402.5132, Theorem~2 and Corollary~1, for mixed $p$-spin models with $f(x)=\log\cosh(x+h)$; no source found for general $f$, $\psi$ and $\theta$}
 Let $\psi,\theta$ be continuous on $[0,1]$, let $\psi$ be strictly increasing on $[0,1]$, and $\psi(0)\ge0$.
 \begin{enumerate}
 \item For $f$ as in this section the functional $\mathscr P^f_{\psi,\theta}$ is strictly convex: $\mathscr P^f_{\psi,\theta}(a\nu+b\nu')<a\mathscr P^f_{\psi,\theta}(\nu)+b\mathscr P^f_{\psi,\theta}(\nu')$ for $\nu\ne\nu'$ and $a,b>0$ with $a+b=1$. It has exactly one minimizer among the laws on $[0,1]$.
-\item There is exactly one law $\mu$ on $[0,1]$ with $\mathscr P_{\psi,\theta}(\mu)=\mathscr P^*_{\psi,\theta}$.
+\item For every $h\in\mathbb R$ the functional with $f(x)=\log(2\cosh(x+h))$ has exactly one minimizer. For $h=0$ this means that there is exactly one law $\mu$ on $[0,1]$ with $\mathscr P_{\psi,\theta}(\mu)=\mathscr P^*_{\psi,\theta}$.
 \item Let $\xi(x)=\sum_pc_px^p$ with $c_p\ge0$ and $\sum_ppc_p<\infty$, and let $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$. There is exactly one law $\mu$ on $[0,1]$ with $\mathscr P_{\xi',\theta}(\mu)=\mathscr P^*[c]$ if and only if $c_p>0$ for some $p\ge2$.
 \end{enumerate}
-In particular the Parisi measure of the Sherrington--Kirkpatrick model, where only $c_2>0$, is unique at every positive inverse temperature.
+In particular the Parisi measure of the Sherrington--Kirkpatrick model, where only $c_2>0$, is unique at every positive inverse temperature, for every constant field $h$.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Since $\psi$ is injective, the paths $\psi\circ q_\nu$ and $\psi\circ q_{\nu'}$ have different laws for $\nu\ne\nu'$. So the first term of the functional is strictly convex by Theorem~\ref{thm:pp:strict-law-convexity}, and the second term is affine. The functional is continuous on a compact space (Theorem~\ref{thm:sg:parisi-extension}(2)), so a minimizer exists, and the midpoint of two different minimizers would have a smaller value. (2) The function $\log(2\cosh x)$ satisfies \eqref{eq:pp:cosh-lower-bound}, and $\mathscr P^*_{\psi,\theta}$ is the minimum by Theorem~\ref{thm:sg:parisi-extension}(4).
+(1) Since $\psi$ is injective, the paths $\psi\circ q_\nu$ and $\psi\circ q_{\nu'}$ have different laws for $\nu\ne\nu'$. So the first term of the functional is strictly convex by Theorem~\ref{thm:pp:strict-law-convexity}, and the second term is affine. The functional is continuous on a compact space (Theorem~\ref{thm:sg:parisi-extension}(2)), so a minimizer exists, and the midpoint of two different minimizers would have a smaller value. (2) The second derivative of $\log(2\cosh(x+h))$ is $\cosh(x+h)^{-2}\ge e^{-2|h|}/\cosh(2x)$, so \eqref{eq:pp:cosh-lower-bound} holds, and $\mathscr P^*_{\psi,\theta}$ is the minimum by Theorem~\ref{thm:sg:parisi-extension}(4).
 
 (3) If $c_p>0$ for some $p\ge2$, then $\xi'(x)=\sum_ppc_px^{p-1}$ is strictly increasing on $[0,1]$, and (2) applies. If $c_p=0$ for all $p\ge2$, then $\xi(x)=c_0+c_1x$, so $\xi'=c_1$ and $\theta=-c_0$ are constant. Then $\mathscr P_{\xi',\theta}(\mu)$ is the same number for every $\mu$, and every law on $[0,1]$ is a minimizer.
 \end{proof}

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Probability.Independence.InfinitePi
+public import TauCeti.Probability.ProductMeasure
 
 /-!
 # Convergence in probability from almost every sequence
@@ -42,10 +42,9 @@ theorem tendsto_measureReal_pi_prod_of_ae_infinitePi {X : Type*} [MeasurableSpac
   have hmeas (n : ℕ) : Measurable fun x : Fin n → X => (Q n).real (Prod.mk x ⁻¹' S n) :=
     (measurable_measure_prodMk_left (hS n)).ennreal_toReal
   have hmap (n : ℕ) : MeasurePreserving (fun (z : ℕ → X) (i : Fin n) => z i)
-      (Measure.infinitePi fun _ : ℕ => ρ) (Measure.pi fun _ : Fin n => ρ) :=
-    ⟨by fun_prop, by
-      rw [← Measure.infinitePi_eq_pi]
-      exact Measure.map_infinitePi_infinitePi_of_inj (P := fun _ : ℕ => ρ) Fin.val_injective⟩
+      (Measure.infinitePi fun _ : ℕ => ρ) (Measure.pi fun _ : Fin n => ρ) := by
+    rw [← Measure.infinitePi_eq_pi]
+    exact TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ => ρ) Fin.val_injective
   have heq (n : ℕ) : ((Measure.pi fun _ : Fin n => ρ).prod (Q n)).real (S n) =
       ∫ z, (Q n).real (Prod.mk (fun i : Fin n => z i) ⁻¹' S n)
         ∂(Measure.infinitePi fun _ : ℕ => ρ) := by

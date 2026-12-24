@@ -290,6 +290,87 @@ theorem integral_sq_separableMean_mono (hu : ∀ k, Measurable (u k)) {a c : K �
 
 /-! ### The free entropy as a function of the signal-to-noise ratio -/
 
+/-- For small `δ > 0` the numbers `s k + δ * sin r * s' k` stay between `s k / 2` and `2 * s k`. -/
+private theorem exists_forall_add_mul_sin_mem_Ioo {K : Type*} [Finite K] {s s' : K → ℝ}
+    (hs : ∀ k, s' k ≠ 0 → 0 < s k) :
+    ∃ δ > 0, ∀ k, s' k ≠ 0 → ∀ r, s k / 2 < s k + δ * sin r * s' k ∧
+      s k + δ * sin r * s' k < 2 * s k := by
+  obtain ⟨δ, hδ, hδs⟩ : ∃ δ > 0, ∀ k, s' k ≠ 0 → δ * |s' k| < s k / 2 := by
+    have h : ∀ᶠ δ : ℝ in nhdsWithin 0 (Ioi 0), ∀ k, s' k ≠ 0 → δ * |s' k| < s k / 2 := by
+      refine Filter.eventually_all.2 fun k => ?_
+      by_cases hk : s' k = 0
+      · exact .of_forall fun _ h => absurd hk h
+      · have h0 : Filter.Tendsto (fun δ : ℝ => δ * |s' k|) (nhds 0) (nhds 0) := by
+          simpa using (Filter.tendsto_id (α := ℝ) (x := nhds 0)).mul_const |s' k|
+        filter_upwards [(h0.eventually_lt_const (half_pos (hs k hk))).filter_mono
+          nhdsWithin_le_nhds] with δ h _ using h
+    obtain ⟨δ, h1, h2⟩ := (h.and self_mem_nhdsWithin).exists
+    exact ⟨δ, h2, h1⟩
+  refine ⟨δ, hδ, fun k hk r => ?_⟩
+  have h1 : |δ * sin r * s' k| ≤ δ * |s' k| := by
+    rw [abs_mul, abs_mul, abs_of_pos hδ]
+    exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right hδ.le (abs_sin_le_one r))
+      (abs_nonneg _)
+  have h2 := abs_lt.1 (h1.trans_lt (hδs k hk))
+  constructor <;> linarith [h2.1, h2.2, hs k hk]
+
+/-- **I-MMSE for a separable channel, along a line of signal-to-noise ratios.** At the strengths
+`√(s k + h * s' k) * c k` the derivative in `h` of the free entropy at `h = 0` is
+`∑ k, s' k * c k ^ 2 / 2 * E ⟨u k⟩ ^ 2`. The ratios that move have to be positive. -/
+theorem hasDerivAt_separableFreeEntropy_sqrt_add_mul (hu : ∀ k, Measurable (u k)) {B : ℝ}
+    (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (c : K → ℝ) {s s' : K → ℝ}
+    (hs : ∀ k, s' k ≠ 0 → 0 < s k) :
+    HasDerivAt (fun h => separableFreeEntropy ν (fun k => √(s k + h * s' k) * c k) u)
+      (∑ k, s' k * c k ^ 2 / 2 * ∫ p, separableMean ν (fun k => √(s k) * c k) u p.1 p.2 k ^ 2
+        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1)) 0 := by
+  -- `h = δ * sin r` gives a path which is defined for all `r` and has bounded derivatives
+  obtain ⟨δ, hδ, hsin⟩ := exists_forall_add_mul_sin_mem_Ioo hs
+  have hsum {f : K → ℝ} (hf : ∀ k, 0 ≤ f k) (k : K) : f k ≤ ∑ k, f k :=
+    Finset.single_le_sum (fun i _ => hf i) (Finset.mem_univ k)
+  have h := hasDerivAt_separableFreeEntropy (ν := ν) (u := u) hu hB hub
+    (a := fun k r => √(s k + δ * sin r * s' k) * c k)
+    (a' := fun k r => δ * cos r * s' k / (2 * √(s k + δ * sin r * s' k)) * c k)
+    (fun k r => by
+      by_cases hk : s' k = 0
+      · simpa [hk] using hasDerivAt_const r (√(s k) * c k)
+      · exact ((((hasDerivAt_sin r).const_mul δ).mul_const (s' k)).const_add (s k)).sqrt
+          ((half_pos (hs k hk)).trans (hsin k hk r).1).ne' |>.mul_const (c k))
+    (A := ∑ k, √(2 * |s k|) * |c k|) (C := ∑ k, δ * |s' k| / (2 * √(s k / 2)) * |c k|)
+    (fun k r => by
+      refine le_trans ?_ (hsum (fun k => by positivity) k)
+      rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+      refine mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt ?_) (abs_nonneg _)
+      by_cases hk : s' k = 0
+      · rw [hk, mul_zero, add_zero]
+        linarith [le_abs_self (s k), abs_nonneg (s k)]
+      · linarith [(hsin k hk r).2, le_abs_self (s k)])
+    (fun k r => by
+      refine le_trans ?_ (hsum (fun k => by positivity) k)
+      by_cases hk : s' k = 0
+      · simp [hk]
+      · have h1 : 0 < √(s k / 2) := Real.sqrt_pos.2 (half_pos (hs k hk))
+        rw [abs_mul, abs_div, abs_mul, abs_mul, abs_of_pos hδ,
+          abs_of_nonneg (by positivity : 0 ≤ 2 * √(s k + δ * sin r * s' k))]
+        gcongr
+        · exact mul_le_of_le_one_right hδ.le (abs_cos_le_one r)
+        · exact (hsin k hk r).1.le) 0
+  have h0 : arcsin (0 / δ) = 0 := by simp
+  have hθ : HasDerivAt (fun h => arcsin (h / δ)) (1 / δ) 0 :=
+    (HasDerivAt.comp_of_eq (h₂ := arcsin) 0 (Real.hasDerivAt_arcsin (x := 0) (by simp) (by simp))
+      ((hasDerivAt_id' (0 : ℝ)).div_const δ) (zero_div δ).symm).congr_deriv (by simp)
+  refine ((h.comp_of_eq 0 hθ h0.symm).congr_of_eventuallyEq ?_).congr_deriv ?_
+  · filter_upwards [Ioo_mem_nhds (neg_lt_zero.2 hδ) hδ] with h hh
+    have h1 : -1 ≤ h / δ := by rw [le_div_iff₀ hδ]; linarith [hh.1]
+    simp only [Function.comp_apply, sin_arcsin h1 ((div_le_one hδ).2 hh.2.le),
+      mul_div_cancel₀ _ hδ.ne']
+  · rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    simp only [sin_zero, cos_zero, mul_zero, zero_mul, add_zero, mul_one]
+    by_cases hk : s' k = 0
+    · simp [hk]
+    · have h1 : √(s k) ≠ 0 := (Real.sqrt_pos.2 (hs k hk)).ne'
+      field_simp
+
 /-- **I-MMSE for a separable channel**: at strengths `√lam c_k`, the derivative in `lam` of the
 free entropy is `∑_k c_k² E ⟨u_k⟩² / 2`. -/
 theorem hasDerivAt_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B)
@@ -297,52 +378,12 @@ theorem hasDerivAt_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k)) {B :
     HasDerivAt (fun s => separableFreeEntropy ν (fun k => √s * c k) u)
       (∑ k, c k ^ 2 / 2 * ∫ p, separableMean ν (fun k => √lam * c k) u p.1 p.2 k ^ 2
         ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1)) lam := by
-  set M := √(2 * lam) with hM
-  have hM0 : 0 < M := Real.sqrt_pos.2 (by positivity)
-  set C := ∑ k, |c k| with hC
-  have hcC (k : K) : |c k| ≤ C :=
-    Finset.single_le_sum (fun i _ => abs_nonneg (c i)) (Finset.mem_univ k)
-  have hC0 : 0 ≤ C := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  set θ := fun s : ℝ => arcsin (√s / M) with hθ
-  have hsin {s : ℝ} (hs : s ∈ Ioo 0 (2 * lam)) : M * sin (θ s) = √s := by
-    have h1 : √s / M ≤ 1 := (div_le_one hM0).2 (Real.sqrt_le_sqrt hs.2.le)
-    have h0 : (-1 : ℝ) ≤ √s / M := le_trans (by norm_num) (div_nonneg (Real.sqrt_nonneg _) hM0.le)
-    rw [hθ]
-    dsimp only
-    rw [sin_arcsin h0 h1, mul_div_cancel₀ _ hM0.ne']
-  have hlm : lam ∈ Ioo 0 (2 * lam) := ⟨hlam, by linarith⟩
-  have h := hasDerivAt_separableFreeEntropy (ν := ν) (u := u) hu hB hub
-    (a := fun k r => M * sin r * c k) (a' := fun k r => M * cos r * c k)
-    (fun k r => ((hasDerivAt_sin r).const_mul M).mul_const (c k)) (A := M * C) (C := M * C)
-    (fun k r => by
-      rw [abs_mul, abs_mul, abs_of_pos hM0]
-      exact mul_le_mul (mul_le_of_le_one_right hM0.le (abs_sin_le_one r)) (hcC k)
-        (abs_nonneg _) hM0.le)
-    (fun k r => by
-      rw [abs_mul, abs_mul, abs_of_pos hM0]
-      exact mul_le_mul (mul_le_of_le_one_right hM0.le (abs_cos_le_one r)) (hcC k)
-        (abs_nonneg _) hM0.le) (θ lam)
-  have hy : √lam / M < 1 := (div_lt_one hM0).2 (Real.sqrt_lt_sqrt hlam.le (by linarith))
-  have hy0 : 0 ≤ √lam / M := div_nonneg (Real.sqrt_nonneg _) hM0.le
-  have hy1 : √lam / M ≠ -1 := fun h => by linarith
-  have hθd : HasDerivAt θ (1 / √(1 - (√lam / M) ^ 2) * (1 / (2 * √lam) / M)) lam :=
-    HasDerivAt.comp (h₂ := arcsin) lam (Real.hasDerivAt_arcsin hy1 hy.ne)
-      ((Real.hasDerivAt_sqrt hlam.ne').div_const M)
-  have heq : (fun s => separableFreeEntropy ν (fun k => √s * c k) u) =ᶠ[nhds lam]
-      (fun r => separableFreeEntropy ν (fun k => M * sin r * c k) u) ∘ θ := by
-    filter_upwards [Ioo_mem_nhds hlm.1 hlm.2] with s hs
-    simp only [Function.comp_apply, hsin hs]
-  refine ((h.comp lam hθd).congr_of_eventuallyEq heq).congr_deriv ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  have hs : √lam ≠ 0 := (Real.sqrt_pos.2 hlam).ne'
-  have hc : √(1 - (√lam / M) ^ 2) ≠ 0 := by
-    refine (Real.sqrt_pos.2 (sub_pos.2 ?_)).ne'
-    exact pow_lt_one₀ hy0 hy two_ne_zero
-  have e1 : cos (θ lam) = √(1 - (√lam / M) ^ 2) := cos_arcsin _
-  simp only [hsin hlm, e1]
-  generalize √(1 - (√lam / M) ^ 2) = q at hc ⊢
-  field_simp
+  have h := hasDerivAt_separableFreeEntropy_sqrt_add_mul (ν := ν) hu hB hub c
+    (s := fun _ => lam) (s' := fun _ => 1) fun _ _ => hlam
+  simp only [mul_one, one_mul] at h
+  refine ((h.comp_of_eq lam ((hasDerivAt_id' lam).sub_const lam)
+    (sub_self lam).symm).congr_deriv (mul_one _)).congr_of_eventuallyEq (.of_forall fun x => ?_)
+  simp only [Function.comp_apply, add_sub_cancel]
 
 /-- **The free entropy of a separable channel is convex in the signal-to-noise ratio.** -/
 theorem convexOn_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B)

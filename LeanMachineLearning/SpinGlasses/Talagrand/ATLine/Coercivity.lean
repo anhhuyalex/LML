@@ -7,9 +7,10 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.EqualVariancePair
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshStepOverlap
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianHyperbolicRatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TwoPointHoeffding
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoshStepOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
 
 /-!
@@ -18,15 +19,17 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
 The bound `SpinGlasses.integral_log_sum_exp_pair_le` for the free energy of two replicas with the
 overlap `v` depends on parameters. This file chooses the parameters, for every `v`, in such a way
 that the bound is smaller than twice the replica symmetric free energy by `κ (v - q)²`, where `q` is
-the replica symmetric overlap. The only hypotheses are a positive external field and the strict
-de Almeida–Thouless condition.
+the replica symmetric overlap. The bound is
+averaged over a law of the external field. The hypotheses are the strict de Almeida–Thouless
+condition and a lower bound for the mean square of the magnetization. The constant `κ` is uniform in
+the law, so the result holds for the empirical law of fields that depend on the site.
 
 There are three cases.
 
 * `|v| ≤ q`: a replica symmetric bound. The two fields have the covariance of the overlap `v`. The
   gain comes from the multiplier `lam`, and its coefficient is the de Almeida–Thouless condition.
 * `v > q`: one step of the overlap from `q` to `v`. The overlap after the step is estimated in
-  `LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoshStepOverlap`.
+  `GaussianCoshStepOverlap.lean` by a bound that is linear in the law of the field.
 * `v < -q`: one step of the overlap from `-q` to `v`, with opposite signs in the two replicas. If
   the step is short, the replica symmetric bound is sufficient. If it is long, the gain comes from
   the strict convexity of the log-partition function and from the magnetization, which is not zero.
@@ -35,7 +38,9 @@ There are three cases.
 
 * `SpinGlasses.pairGuerraBound_zero_le`, `SpinGlasses.pairGuerraBound_self_le`,
   `SpinGlasses.pairGuerraBound_neg_le`: the bounds for the three choices of the parameters.
-* `SpinGlasses.exists_pos_forall_pairGuerraBound_le`: coercivity.
+* `SpinGlasses.mul_integral_integral_coshStep_tanh_sq_le`: the overlap after a step, averaged over
+  the field.
+* `SpinGlasses.exists_pos_forall_integral_pairGuerraBound_le`: coercivity.
 -/
 
 @[expose] public section
@@ -105,17 +110,10 @@ theorem logMeanExp_pairLogCosh_self_le (lam s x : ℝ) :
       ∂gaussianReal 0 1) ≤ Real.log 2 + lam ^ 2 / 4 + Real.log (∫ z,
         Real.exp (Real.log (Real.cosh (x + s * z)) + lam / 2 * Real.tanh (x + s * z) ^ 2)
           ∂gaussianReal 0 1) := by
-    rcases (integral_nonneg fun z => (Real.exp_pos
-      (1 / 2 * pairLogCosh lam (x + s * z) (x + s * z))).le :
-        0 ≤ ∫ z, Real.exp (1 / 2 * pairLogCosh lam (x + s * z) (x + s * z))
-          ∂gaussianReal 0 1).eq_or_lt with h0 | h0
-    · have := integral_exp_pos hint
-      rw [← h0, Real.log_zero]
-      exact absurd h0 (integral_exp_pos (by
-        simpa using (lipschitzWith_pairLogCosh_add lam x x 1).integrable_exp_mul_gaussianReal
-          (1 / 2) 0 s)).ne
-    · refine (Real.log_le_log h0 hle).trans_eq ?_
-      rw [Real.log_mul (Real.exp_pos _).ne' (integral_exp_pos hint).ne', Real.log_exp]
+    refine (Real.log_le_log (integral_exp_pos (by
+      simpa using (lipschitzWith_pairLogCosh_add lam x x 1).integrable_exp_mul_gaussianReal
+        (1 / 2) 0 s)) hle).trans_eq ?_
+    rw [Real.log_mul (Real.exp_pos _).ne' (integral_exp_pos hint).ne', Real.log_exp]
   norm_num
   linarith
 
@@ -201,14 +199,6 @@ private theorem integrable_of_abs_le_one {F : ℝ → ℝ} (hF : Measurable F) (
     (h w : ℝ) : Integrable (fun z => F (h + w * z)) (gaussianReal 0 1) :=
   .of_bound (by fun_prop : Measurable _).aestronglyMeasurable 1 (.of_forall fun _ => h1 _)
 
-private theorem integrable_logMeanExp_root (lam h s₁ s₂ e δ m : ℝ) :
-    Integrable (fun y : ℝ × ℝ => logMeanExp (fun g => pairLogCosh lam
-      (h + s₁ * y.1 + s₂ * y.2 + δ * g) (h + s₁ * y.1 - s₂ * y.2 + e * (δ * g)))
-        (gaussianReal 0 1) m) ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-  obtain ⟨L, hL⟩ := lipschitzWith_logMeanExp_pairLogCosh lam h s₁ s₂ e δ m
-  exact hL.integrable_comp (((memLp_id_gaussianReal 1).integrable le_rfl).comp_fst _ |>.prodMk
-    (((memLp_id_gaussianReal 1).integrable le_rfl).comp_snd _))
-
 /-- **The replica symmetric bound.** Without a step (`d = 0`) the bound is the replica symmetric
 free energy of two independent replicas, with an error of second order in `v - u` and in the
 multiplier `lam`, and with a gain which is linear in `lam`. -/
@@ -228,7 +218,7 @@ theorem pairGuerraBound_zero_le (hw : s₁ ^ 2 + s₂ ^ 2 = w ^ 2) (c h q u m v 
       rw [Real.norm_eq_abs, abs_mul]
       exact (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_tanh_lt_one _).le).trans
         (Real.abs_tanh_lt_one _).le)
-  have hle := integral_mono (integrable_logMeanExp_root lam h s₁ s₂ 1 0 m)
+  have hle := integral_mono (integrable_logMeanExp_pairLogCosh lam h s₁ s₂ 1 0 m)
     ((((integrable_const (2 * Real.log 2)).add i1.1).add i2.1).add
       ((i3.const_mul lam).add (integrable_const (lam ^ 2 / 2)))) fun y => by
         simp only [zero_mul, mul_zero, add_zero, logMeanExp_const, Pi.add_apply]
@@ -276,7 +266,7 @@ theorem pairGuerraBound_self_le (hc : 0 ≤ c) (hd : 0 ≤ d) (h q w lam : ℝ) 
     (integrable_log_cosh_root h w)
   have i2 := integrable_and_integral_root (F := coshStep (fun y => Real.tanh y ^ 2) (√(c * d))) hTm
     hw (integrable_of_abs_le_one hTm (fun x => abs_coshStep_le Real.abs_tanh_sq_le_one _ x) h w)
-  have hle := integral_mono (integrable_logMeanExp_root lam h w 0 1 (√(c * d)) (1 / 2))
+  have hle := integral_mono (integrable_logMeanExp_pairLogCosh lam h w 0 1 (√(c * d)) (1 / 2))
     (((i1.1.const_mul 2).add (i2.1.const_mul lam)).add
       (integrable_const (2 * Real.log 2 + √(c * d) ^ 2 + 9 / 16 * lam ^ 2))) fun y => by
         have h1 := logMeanExp_pairLogCosh_self_le lam (√(c * d)) (h + w * y.1 + 0 * y.2)
@@ -307,7 +297,7 @@ theorem pairGuerraBound_neg_le (hc : 0 ≤ c) (hd : 0 ≤ d) (hw : s₁ ^ 2 + s�
   have i3 := integrable_and_integral_root (F := Real.tanh) (by fun_prop) hw hT
   have i4 := integrable_and_integral_root_sub (F := Real.tanh) (by fun_prop) hw hT
   -- a linear lower bound of the square replaces Jensen's inequality
-  have hle := integral_mono (integrable_logMeanExp_root 0 h s₁ s₂ (-1) (√(c * d)) (1 / 2))
+  have hle := integral_mono (integrable_logMeanExp_pairLogCosh 0 h s₁ s₂ (-1) (√(c * d)) (1 / 2))
     (((i1.1.add i2.1).add ((i3.1.add i4.1).const_mul (-(M * μ)))).add
       (integrable_const (2 * Real.log 2 + √(c * d) ^ 2 + M * μ ^ 2))) fun y => by
         have h1 := logMeanExp_pairLogCosh_neg_le (√(c * d)) (h + s₁ * y.1 + s₂ * y.2)
@@ -329,200 +319,318 @@ theorem pairGuerraBound_neg_le (hc : 0 ≤ c) (hd : 0 ≤ d) (hw : s₁ ^ 2 + s�
   change _ ≤ _ + -(M * μ) * (μ + μ) + (_ + M * μ ^ 2) at hle
   linarith
 
-private theorem integrable_exp_mul_tanh (w a : ℝ) :
-    Integrable (fun y => Real.exp (a * y) * Real.tanh (w * y)) (gaussianReal 0 1) :=
-  (integrable_exp_mul_gaussianReal a).mul_bdd (c := 1)
-    (by fun_prop : Measurable _).aestronglyMeasurable
-      (.of_forall fun y => (Real.abs_tanh_lt_one _).le)
+/-! ### Averages over the external field
 
-/-- The magnetization is positive for a positive external field. -/
-theorem integral_tanh_pos {h : ℝ} (hh : 0 < h) (w : ℝ) :
-    0 < ∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1 := by
-  have ht (y : ℝ) (hy : 0 < y) : 0 < Real.tanh y := by
-    rw [← Real.tanh_zero]; exact Real.tanh_strictMono hy
-  rcases eq_or_ne w 0 with rfl | hw
-  · simpa using ht h hh
-  · exact integral_comp_add_mul_gaussianReal_pos_of_odd (fun y => Real.tanh_neg y) ht hw hh
-      (integrable_exp_mul_tanh w)
+From here on the external field is random with the law `ν`, and all bounds are averaged over `ν`.
+-/
 
-/-- **Coercivity for an overlap `|v| ≤ q`.** Without a step and with `u = v`, the best multiplier
-gives the gap `(1 - c 𝔼 (1 - tanh²)²)² (v - q)² / 2`. -/
-private theorem exists_pairGuerraBound_le_of_mem_Icc {a : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c)
-    (hac : a + c * q = w ^ 2) (hq : ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 = q)
-    (hA : c * ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1)
+section RandomField
+
+variable {ν : Measure ℝ} [IsProbabilityMeasure ν]
+
+private theorem integrable_integral_of_abs_le_one {F : ℝ → ℝ} (hF : Measurable F)
+    (h1 : ∀ x, |F x| ≤ 1) (w : ℝ) :
+    Integrable (fun h => ∫ z, F (h + w * z) ∂gaussianReal 0 1) ν :=
+  (Integrable.of_bound (μ := ν.prod (gaussianReal 0 1)) (f := fun p => F (p.1 + w * p.2))
+    (by fun_prop : Measurable _).aestronglyMeasurable 1
+      (.of_forall fun _ => h1 _)).integral_prod_left
+
+/-- The mean overlap is at most one. -/
+theorem integral_integral_tanh_sq_le_one (w : ℝ) :
+    ∫ h, ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ∂ν ≤ 1 := by
+  have h1 (h : ℝ) : ‖∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1‖ ≤ 1 := by
+    simpa only [probReal_univ, mul_one] using norm_integral_le_of_norm_le_const
+      (μ := gaussianReal 0 1) (.of_forall fun z => Real.abs_tanh_sq_le_one (h + w * z))
+  have h2 := norm_integral_le_of_norm_le_const (μ := ν) (.of_forall h1)
+  rw [probReal_univ, mul_one] at h2
+  exact (le_abs_self _).trans h2
+
+/-- A bound of the two-replica bound for every field gives a bound for the average over the
+field. -/
+private theorem integral_pairGuerraBound_le (hν : Integrable (fun h => h) ν) {F : ℝ → ℝ}
+    (hF : Integrable F ν) {a e lam m : ℝ} (w : ℝ)
+    (hle : ∀ h, pairGuerraBound c h q u e d s₁ s₂ lam m v ≤
+      a + 2 * ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 + F h) :
+    ∫ h, pairGuerraBound c h q u e d s₁ s₂ lam m v ∂ν ≤
+      a + 2 * ∫ h, ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 ∂ν + ∫ h, F h ∂ν := by
+  have hL : Integrable (fun h => ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1) ν := by
+    simpa only [add_comm] using
+      (integrable_log_cosh_affine_prod (m := 0) (v := 1) hν w).integral_prod_left
+  have hi := (integrable_const (μ := ν) a).add (hL.const_mul 2)
+  have hB := (lipschitzWith_pairGuerraBound_field c q u e d s₁ s₂ lam m v).integrable_comp hν
+  refine (integral_mono hB (hi.add hF) hle).trans_eq ?_
+  rw [integral_add' hi hF, integral_add' (integrable_const _) (hL.const_mul 2),
+    integral_const_mul, integral_const, probReal_univ, one_smul]
+
+/-- **The overlap after a step, averaged over the field.** If `w² = k q` with `q = 𝔼 tanh² X > 0`
+and `k 𝔼 (1 - tanh² X)² ≤ 1 - δ`, then a step of variance `s²` increases the mean of `k tanh²` at
+most by `s² (1 - δ exp (-s² / 2))`. -/
+theorem mul_integral_integral_coshStep_tanh_sq_le {k δ s : ℝ} (hq0 : 0 < q) (hs : 0 ≤ s)
+    (hδ : 0 ≤ δ) (hwq : w ^ 2 = k * q)
+    (hq : ∫ h, ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ∂ν = q)
+    (hAT : k * ∫ h, ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν ≤ 1 - δ) :
+    k * ∫ h, ∫ z, coshStep (fun y => Real.tanh y ^ 2) s (h + w * z) ∂gaussianReal 0 1 ∂ν ≤
+      k * q + s ^ 2 * (1 - δ * Real.exp (-(s ^ 2 / 2))) := by
+  have hT := integrable_integral_of_abs_le_one (ν := ν)
+    (measurable_coshStep (φ := fun y => Real.tanh y ^ 2) (by fun_prop) s)
+      (abs_coshStep_le Real.abs_tanh_sq_le_one s) w
+  have hQ := integrable_integral_of_abs_le_one (ν := ν) (F := fun y => Real.tanh y ^ 2)
+    (by fun_prop) Real.abs_tanh_sq_le_one w
+  have hA := integrable_integral_of_abs_le_one (ν := ν) (F := fun y => (1 - Real.tanh y ^ 2) ^ 2)
+    (by fun_prop) Real.abs_one_sub_tanh_sq_sq_le w
+  have key := integral_mono (hT.const_mul (w ^ 2)) (((hQ.const_mul (w ^ 2)).add
+    ((hA.const_mul (w ^ 2)).const_mul (2 * (1 - Real.exp (-(s ^ 2 / 2)))))).add
+      (hQ.const_mul (s ^ 2 - 2 * (1 - Real.exp (-(s ^ 2 / 2))))))
+        fun h => sq_mul_integral_coshStep_tanh_sq_le h w hs
+  rw [integral_add' ((hQ.const_mul _).add ((hA.const_mul _).const_mul _)) (hQ.const_mul _),
+    integral_add' (hQ.const_mul _) ((hA.const_mul _).const_mul _)] at key
+  simp only [integral_const_mul, hq, hwq] at key
+  set E := Real.exp (-(s ^ 2 / 2)) with hE
+  have hE1 : s ^ 2 / 2 * E ≤ 1 - E := by
+    have h1 := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (s ^ 2 / 2)) (Real.exp_pos
+      (-(s ^ 2 / 2))).le
+    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, ← hE] at h1
+    linarith
+  have hE0 : 0 ≤ 1 - E := (by positivity : 0 ≤ s ^ 2 / 2 * E).trans hE1
+  have h2 := mul_le_mul_of_nonneg_left hAT (mul_nonneg zero_le_two hE0)
+  have h3 := mul_le_mul_of_nonneg_left hE1 (mul_nonneg zero_le_two hδ)
+  refine le_of_mul_le_mul_left ?_ hq0
+  have h4 := mul_le_mul_of_nonneg_left (h2.trans (by linarith :
+    2 * (1 - E) * (1 - δ) ≤ 2 * (1 - E) - s ^ 2 * (δ * E))) hq0.le
+  linarith
+
+/-- **Coercivity without a step.** For `u ≥ v` with `2 s₂² = c (q - u)`, the best multiplier gives
+the gap `g² / 2` with `g = q - v - c (q - u) 𝔼 (1 - tanh²)²`, up to the error `c (v - u)² / 2`. -/
+private theorem exists_integral_pairGuerraBound_zero_le (hν : Integrable (fun h => h) ν)
+    (hsw : s₁ ^ 2 + s₂ ^ 2 = w ^ 2) (hs : 2 * s₂ ^ 2 = c * (q - u))
+    (hq : ∫ h, ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ∂ν = q) {g : ℝ} (hg : 0 ≤ g)
+    (hgA : g ≤ q - v -
+      c * (q - u) * ∫ h, ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν) :
+    ∃ lam, ∫ h, pairGuerraBound c h q u 1 0 s₁ s₂ lam (1 / 2) v ∂ν ≤
+      2 * Real.log 2 + 2 * ∫ h, ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 ∂ν +
+        c / 2 * (1 - q) ^ 2 + c / 2 * (v - u) ^ 2 - g ^ 2 / 2 := by
+  have hQ := integrable_integral_of_abs_le_one (ν := ν) (F := fun y => Real.tanh y ^ 2)
+    (by fun_prop) Real.abs_tanh_sq_le_one w
+  have hA := integrable_integral_of_abs_le_one (ν := ν) (F := fun y => (1 - Real.tanh y ^ 2) ^ 2)
+    (by fun_prop) Real.abs_one_sub_tanh_sq_sq_le w
+  have hi := (hQ.const_mul (-g)).add (hA.const_mul (g * (c * (q - u))))
+  refine ⟨-g, (integral_pairGuerraBound_le hν hi w (a := 2 * Real.log 2 + c / 2 * (1 - q) ^ 2 +
+    c / 2 * (v - u) ^ 2 + g ^ 2 / 2 + g * v) fun h => ?_).trans ?_⟩
+  · have h1 := pairGuerraBound_zero_le hsw c h q u (1 / 2) v (-g)
+    have h2 := mul_le_mul_of_nonneg_left (sub_le_integral_tanh_mul_tanh hsw h) hg
+    rw [hs] at h2
+    simp only [Pi.add_apply]
+    linarith
+  · rw [integral_add' (hQ.const_mul _) (hA.const_mul _), integral_const_mul, integral_const_mul,
+      hq]
+    have h1 := mul_le_mul_of_nonneg_left hgA hg
+    linarith
+
+/-- **Coercivity for an overlap `q + d > q`.** If the mean overlap after the step is at most
+`q + d - g` with `g ≥ 0`, the best multiplier gives the gap `4 / 9 g²`. -/
+private theorem exists_integral_pairGuerraBound_self_le (hν : Integrable (fun h => h) ν)
+    (hc : 0 ≤ c) (hd : 0 ≤ d) {g : ℝ} (hg : 0 ≤ g)
+    (hstep : ∫ h, ∫ z, coshStep (fun y => Real.tanh y ^ 2) (√(c * d)) (h + w * z)
+      ∂gaussianReal 0 1 ∂ν ≤ q + d - g) :
+    ∃ lam, ∫ h, pairGuerraBound c h q q 1 d w 0 lam (1 / 2) (q + d) ∂ν ≤
+      2 * Real.log 2 + 2 * ∫ h, ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 ∂ν +
+        c / 2 * (1 - q) ^ 2 - 4 / 9 * g ^ 2 := by
+  have hT := integrable_integral_of_abs_le_one (ν := ν)
+    (measurable_coshStep (φ := fun y => Real.tanh y ^ 2) (by fun_prop) (√(c * d)))
+      (abs_coshStep_le Real.abs_tanh_sq_le_one _) w
+  refine ⟨8 / 9 * g, (integral_pairGuerraBound_le hν (hT.const_mul (8 / 9 * g)) w
+    (a := 2 * Real.log 2 + c / 2 * (1 - q) ^ 2 + 9 / 16 * (8 / 9 * g) ^ 2 - 8 / 9 * g * (q + d))
+      fun h => ?_).trans ?_⟩
+  · linarith [pairGuerraBound_self_le hc hd h q w (8 / 9 * g)]
+  · rw [integral_const_mul]
+    have h1 := mul_le_mul_of_nonneg_left hstep hg
+    linarith
+
+/-- **Coercivity for an overlap `-q - d < -q`.** The gain is the mean square of the
+magnetization. -/
+private theorem integral_pairGuerraBound_neg_le (hν : Integrable (fun h => h) ν) (hc : 0 ≤ c)
+    (hd : 0 ≤ d) (hsw : s₁ ^ 2 + s₂ ^ 2 = w ^ 2) (q : ℝ) :
+    ∫ h, pairGuerraBound c h q (-q) (-1) d s₁ s₂ 0 (1 / 2) (-q - d) ∂ν ≤
+      2 * Real.log 2 + 2 * ∫ h, ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 ∂ν +
+        c / 2 * (1 - q) ^ 2 - (1 - Real.exp (-(c * d / 2))) ^ 2 *
+          ∫ h, (∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1) ^ 2 ∂ν := by
+  have hM := integrable_integral_of_abs_le_one (ν := ν) (F := Real.tanh) (by fun_prop)
+    (fun x => (Real.abs_tanh_lt_one x).le) w
+  have hM2 : Integrable (fun h => (∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1) ^ 2) ν :=
+    .of_bound (hM.aestronglyMeasurable.pow 2) 1 (.of_forall fun h => by
+      rw [norm_pow]
+      refine pow_le_one₀ (norm_nonneg _) ((norm_integral_le_of_norm_le_const (C := 1)
+        (.of_forall fun z => (Real.abs_tanh_lt_one _).le)).trans_eq (by simp)))
+  refine (integral_pairGuerraBound_le hν
+    (hM2.const_mul (-(1 - Real.exp (-(c * d / 2))) ^ 2)) w
+      (a := 2 * Real.log 2 + c / 2 * (1 - q) ^ 2) fun h => ?_).trans_eq ?_
+  · linarith [pairGuerraBound_neg_le hc hd hsw h q]
+  · rw [integral_const_mul]
+    ring
+
+/-- **Coercivity for an overlap `|v| ≤ q`,** with the gap `δ² (v - q)² / 2`. -/
+private theorem exists_integral_pairGuerraBound_le_of_mem_Icc (hν : Integrable (fun h => h) ν)
+    {a δ : ℝ} (hδ : 0 ≤ δ) (ha : 0 ≤ a) (hc : 0 ≤ c) (hac : a + c * q = w ^ 2)
+    (hq : ∫ h, ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ∂ν = q)
+    (hAT : c * ∫ h, ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν ≤ 1 - δ)
     (hv : v ∈ Set.Icc (-q) q) :
-    ∃ s₁ s₂ lam, s₁ ^ 2 + s₂ ^ 2 = w ^ 2 ∧ s₁ ^ 2 - s₂ ^ 2 = a + c * v ∧
-      pairGuerraBound c h q v 1 0 s₁ s₂ lam (1 / 2) v ≤
-        2 * Real.log 2 + 2 * ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 +
-          c / 2 * (1 - q) ^ 2 -
-            (1 - c * ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1) ^ 2 / 2 *
-              (v - q) ^ 2 := by
+    ∃ s₁ s₂ lam, s₁ ^ 2 + s₂ ^ 2 = a + c * q ∧ s₁ ^ 2 - s₂ ^ 2 = a + c * v ∧
+      ∫ h, pairGuerraBound c h q v 1 0 s₁ s₂ lam (1 / 2) v ∂ν ≤
+        2 * Real.log 2 + 2 * ∫ h, ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 ∂ν +
+          c / 2 * (1 - q) ^ 2 - δ ^ 2 / 2 * (v - q) ^ 2 := by
   obtain ⟨h2, h1⟩ := hv
   have hs2 : √(c * (q - v) / 2) ^ 2 = c * (q - v) / 2 :=
     Real.sq_sqrt (div_nonneg (mul_nonneg hc (by linarith)) zero_le_two)
   have hs1 : √(a + c * (q + v) / 2) ^ 2 = a + c * (q + v) / 2 :=
     Real.sq_sqrt (add_nonneg ha (div_nonneg (mul_nonneg hc (by linarith)) zero_le_two))
-  have hsw : √(a + c * (q + v) / 2) ^ 2 + √(c * (q - v) / 2) ^ 2 = w ^ 2 := by
-    rw [hs1, hs2, ← hac]; ring
-  have hG := sub_le_integral_tanh_mul_tanh hsw h
-  have key := pairGuerraBound_zero_le hsw c h q v (1 / 2) v
-  set A := ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1
-  set G := ∫ y : ℝ × ℝ, Real.tanh (h + √(a + c * (q + v) / 2) * y.1 + √(c * (q - v) / 2) * y.2) *
-    Real.tanh (h + √(a + c * (q + v) / 2) * y.1 - √(c * (q - v) / 2) * y.2)
-      ∂(gaussianReal 0 1).prod (gaussianReal 0 1)
-  rw [hq, hs2] at hG
-  refine ⟨_, _, v - G, hsw, by rw [hs1, hs2]; ring, (key (v - G)).trans ?_⟩
-  have h3 : (1 - c * A) * (q - v) ≤ G - v := by linarith
-  have h4 := pow_le_pow_left₀ (mul_nonneg (sub_nonneg.2 hA) (by linarith)) h3 2
-  linarith
+  have hqv : 0 ≤ q - v := sub_nonneg.2 h1
+  have h3 := mul_le_mul_of_nonneg_left hAT hqv
+  obtain ⟨lam, key⟩ := exists_integral_pairGuerraBound_zero_le (u := v) (v := v)
+    (s₁ := √(a + c * (q + v) / 2)) (s₂ := √(c * (q - v) / 2)) hν (by rw [hs1, hs2, ← hac]; ring)
+    (by rw [hs2]; ring) hq (mul_nonneg hδ hqv) (by linarith)
+  exact ⟨_, _, lam, by rw [hs1, hs2]; ring, by rw [hs1, hs2]; ring, key.trans_eq (by ring)⟩
 
-/-- **Coercivity for an overlap `q + d > q`.** If the overlap after the step is at most `q + c d B`
-with `c B ≤ 1`, the best multiplier gives the gap `4 / 9 (1 - c B)² d²`. -/
-private theorem exists_pairGuerraBound_self_le {B : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) (hB : c * B ≤ 1)
-    (hstep : ∫ z, coshStep (fun y => Real.tanh y ^ 2) (√(c * d)) (h + w * z) ∂gaussianReal 0 1 ≤
-      q + c * d * B) :
-    ∃ lam, pairGuerraBound c h q q 1 d w 0 lam (1 / 2) (q + d) ≤
-      2 * Real.log 2 + 2 * ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 +
-        c / 2 * (1 - q) ^ 2 - 4 / 9 * (1 - c * B) ^ 2 * d ^ 2 := by
-  set g := ∫ z, coshStep (fun y => Real.tanh y ^ 2) (√(c * d)) (h + w * z) ∂gaussianReal 0 1
-  refine ⟨8 / 9 * (q + d - g), (pairGuerraBound_self_le hc hd h q w _).trans ?_⟩
-  have hg : (1 - c * B) * d ≤ q + d - g := by linarith
-  have h2 := pow_le_pow_left₀ (mul_nonneg (sub_nonneg.2 hB) hd) hg 2
-  change _ + _ + _ - 8 / 9 * (q + d - g) * (q + d - g) ≤ _
-  linarith
+/-- **Coercivity for an overlap `v > q`,** with the gap `4 / 9 (δ exp (-k / 2))² (v - q)²`. -/
+private theorem exists_integral_pairGuerraBound_le_of_gt (hν : Integrable (fun h => h) ν)
+    {k δ : ℝ} (hδ : 0 ≤ δ) (hq0 : 0 < q) (hc : 0 ≤ c) (hck : c ≤ k) (hwq : w ^ 2 = k * q)
+    (hq : ∫ h, ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ∂ν = q)
+    (hAT : k * ∫ h, ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν ≤ 1 - δ)
+    (hv : q < v) (hv1 : v ≤ 1) :
+    ∃ lam, ∫ h, pairGuerraBound c h q q 1 (v - q) w 0 lam (1 / 2) v ∂ν ≤
+      2 * Real.log 2 + 2 * ∫ h, ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 ∂ν +
+        c / 2 * (1 - q) ^ 2 - 4 / 9 * (δ * Real.exp (-(k / 2))) ^ 2 * (v - q) ^ 2 := by
+  have hd : 0 ≤ v - q := by linarith
+  have hk : 0 ≤ k := hc.trans hck
+  have hs : √(c * (v - q)) ^ 2 = c * (v - q) := Real.sq_sqrt (mul_nonneg hc hd)
+  set E := Real.exp (-(k / 2)) with hE
+  have hE1 : E ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+  have hδ1 : δ ≤ 1 := by
+    have := mul_nonneg hk (integral_nonneg fun h => integral_nonneg fun z => sq_nonneg _ :
+      0 ≤ ∫ h, ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν)
+    linarith
+  have hδE : δ * E ≤ 1 := (mul_le_of_le_one_right hδ hE1).trans hδ1
+  have hstep : ∫ h, ∫ z, coshStep (fun y => Real.tanh y ^ 2) (√(c * (v - q))) (h + w * z)
+      ∂gaussianReal 0 1 ∂ν ≤ q + (v - q) - δ * E * (v - q) := by
+    rcases hk.eq_or_lt with rfl | hk0
+    · obtain rfl : c = 0 := le_antisymm hck hc
+      simp only [zero_mul, Real.sqrt_zero, coshStep_zero, hq]
+      linarith [mul_nonneg (sub_nonneg.2 hδE) hd]
+    · have h1 := mul_integral_integral_coshStep_tanh_sq_le (s := √(c * (v - q))) hq0
+        (Real.sqrt_nonneg _) hδ hwq hq hAT
+      rw [hs] at h1
+      have h2 : E ≤ Real.exp (-(c * (v - q) / 2)) := by
+        refine Real.exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_right ?_ zero_le_two))
+        exact (mul_le_of_le_one_right hc (by linarith)).trans hck
+      have h3 := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h2 hδ) (mul_nonneg hc hd)
+      have h4 := mul_le_mul_of_nonneg_right hck (mul_nonneg hd (sub_nonneg.2 hδE))
+      exact le_of_mul_le_mul_left (by linarith) hk0
+  obtain ⟨lam, key⟩ := exists_integral_pairGuerraBound_self_le hν hc hd
+    (mul_nonneg (mul_nonneg hδ (Real.exp_pos _).le) hd) hstep
+  rw [add_sub_cancel] at key
+  exact ⟨lam, key.trans_eq (by ring)⟩
 
-/-- **An overlap `v` slightly smaller than `-q`.** The parameters of the case `v = -q` give the gap
-`2 q² (1 - c 𝔼 (1 - tanh²)²)²`, up to the error `c (v + q)² / 2`. -/
-private theorem exists_pairGuerraBound_le_of_le_neg {a : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c)
-    (hq0 : 0 ≤ q) (hac : a + c * q = w ^ 2)
-    (hq : ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 = q)
-    (hA : c * ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1) (hv : v ≤ -q) :
-    ∃ lam, pairGuerraBound c h q (-q) 1 0 (√a) (√(c * q)) lam (1 / 2) v ≤
-      2 * Real.log 2 + 2 * ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 +
-        c / 2 * (1 - q) ^ 2 + c / 2 * (v + q) ^ 2 -
-          2 * (q * (1 - c * ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1)) ^ 2 := by
-  have hsw : √a ^ 2 + √(c * q) ^ 2 = w ^ 2 := by
-    rw [Real.sq_sqrt ha, Real.sq_sqrt (mul_nonneg hc hq0), hac]
-  have hG := sub_le_integral_tanh_mul_tanh hsw h
-  have key := pairGuerraBound_zero_le hsw c h q (-q) (1 / 2) v
-  set A := ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1
-  set G := ∫ y : ℝ × ℝ, Real.tanh (h + √a * y.1 + √(c * q) * y.2) *
-    Real.tanh (h + √a * y.1 - √(c * q) * y.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1)
-  rw [hq, Real.sq_sqrt (mul_nonneg hc hq0)] at hG
-  refine ⟨v - G, (key (v - G)).trans ?_⟩
-  have h4 : 2 * (q * (1 - c * A)) ≤ G - v := by linarith
-  have h5 := pow_le_pow_left₀ (mul_nonneg zero_le_two (mul_nonneg hq0 (sub_nonneg.2 hA))) h4 2
-  rw [sub_neg_eq_add]
-  linarith
+/-- **Coercivity for an overlap `v < -q`.** If the step from `-q` to `v` is short, the parameters of
+the case `v = -q` give the gap. If it is long, the gain comes from the magnetization. -/
+private theorem exists_integral_pairGuerraBound_le_of_lt_neg (hν : Integrable (fun h => h) ν)
+    {a δ : ℝ} (hδ : 0 ≤ δ) (hq0 : 0 ≤ q) (ha : 0 ≤ a) (hc : 0 ≤ c) (hac : a + c * q = w ^ 2)
+    (hq : ∫ h, ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ∂ν = q)
+    (hAT : c * ∫ h, ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν ≤ 1 - δ)
+    (hv : v < -q) (hv1 : -1 ≤ v) :
+    ∃ e d s₁ s₂ lam, 0 ≤ d ∧ e ^ 2 = 1 ∧ 0 ≤ q + e * -q + d ∧ s₁ ^ 2 + s₂ ^ 2 = a + c * q ∧
+      s₁ ^ 2 - s₂ ^ 2 = a + c * -q ∧ ∫ h, pairGuerraBound c h q (-q) e d s₁ s₂ lam (1 / 2) v ∂ν ≤
+        2 * Real.log 2 + 2 * ∫ h, ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 ∂ν +
+          c / 2 * (1 - q) ^ 2 - min (q ^ 2 * δ ^ 2) ((1 - Real.exp (-(q ^ 2 * δ ^ 2))) ^ 2 *
+            ∫ h, (∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1) ^ 2 ∂ν) := by
+  have hs1 : √a ^ 2 = a := Real.sq_sqrt ha
+  have hs2 : √(c * q) ^ 2 = c * q := Real.sq_sqrt (mul_nonneg hc hq0)
+  have hsw : √a ^ 2 + √(c * q) ^ 2 = a + c * q := by rw [hs1, hs2]
+  have hsw' : √a ^ 2 - √(c * q) ^ 2 = a + c * -q := by rw [hs1, hs2]; ring
+  rcases le_or_gt (c * (v + q) ^ 2) (2 * (q ^ 2 * δ ^ 2)) with h3 | h3
+  · have h4 := mul_le_mul_of_nonneg_left hAT (mul_nonneg zero_le_two hq0)
+    obtain ⟨lam, key⟩ := exists_integral_pairGuerraBound_zero_le (u := -q) (v := v)
+      (g := 2 * q * δ) hν (hsw.trans hac) (by rw [hs2]; ring) hq (by positivity) (by linarith)
+    refine ⟨1, 0, √a, √(c * q), lam, le_rfl, one_pow 2, by linarith, hsw, hsw', key.trans ?_⟩
+    have h5 := min_le_left (q ^ 2 * δ ^ 2) ((1 - Real.exp (-(q ^ 2 * δ ^ 2))) ^ 2 *
+      ∫ h, (∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1) ^ 2 ∂ν)
+    linarith
+  · have hy : 0 ≤ -v - q := by linarith
+    refine ⟨-1, -v - q, √a, √(c * q), 0, hy, by norm_num, by linarith, hsw, hsw', ?_⟩
+    have key := integral_pairGuerraBound_neg_le hν hc hy (hsw.trans hac) q
+    rw [show -q - (-v - q) = v by ring] at key
+    refine key.trans (sub_le_sub_left ((min_le_right _ _).trans ?_) _)
+    refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (sub_nonneg.2
+      (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))) (sub_le_sub_left
+        (Real.exp_le_exp.2 (neg_le_neg ?_)) 1) 2) (integral_nonneg fun h => sq_nonneg _)
+    have := mul_le_mul_of_nonneg_left (mul_le_of_le_one_left hy (by linarith : -v - q ≤ 1)) hc
+    linarith
 
-/-- **Coercivity of the two-replica bound.** Let `q = 𝔼 tanh² (h + w Z)` with `w² = K q` and
-`h > 0`, and assume the strict de Almeida–Thouless condition `K 𝔼 (1 - tanh² (h + w Z))² < 1`. Then
-there is one constant `κ > 0` such that, for all points `(a, c)` of the path `a + c q = K q` and all
-overlaps `v`, some choice of the parameters makes the two-replica bound smaller than twice the
-replica symmetric free energy by `κ (v - q)²`. The parameter of the cascade is always `1 / 2`. -/
-theorem exists_pos_forall_pairGuerraBound_le {K h q w : ℝ} (hh : 0 < h)
-    (hwq : w ^ 2 = K * q) (hq : ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 = q)
-    (hAT : K * ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
-    ∃ κ > 0, ∀ a c, 0 ≤ a → 0 ≤ c → a + c * q = w ^ 2 → ∀ v ∈ Set.Icc (-1 : ℝ) 1,
+/-- **Coercivity of the two-replica bound, for a random external field.** Let `h` have the law `ν`
+with a finite first moment, and let `q = 𝔼 tanh² (h + w Z)` with `w² = k q`. Assume the strict de
+Almeida–Thouless condition `k 𝔼 (1 - tanh² (h + w Z))² ≤ 1 - δ`, and that the mean square
+`𝔼 (𝔼 [tanh (h + w Z) | h])²` of the magnetization is at least `μ₀`. Then, for all points `(a, c)`
+of the path `a + c q = k q` and all overlaps `v`, some choice of the parameters makes the averaged
+two-replica bound smaller than twice the replica symmetric free energy by `κ (v - q)²`.
+
+The constant `κ > 0` depends only on lower bounds of `δ`, `q` and `μ₀` and on an upper bound of
+`k`. It does not depend on the law `ν`. The parameters do not depend on the value of `h`. The
+parameter of the cascade is always `1 / 2`. -/
+theorem exists_pos_forall_integral_pairGuerraBound_le {K δ q₀ μ₀ : ℝ} (hδ : 0 < δ) (hq₀ : 0 < q₀)
+    (hμ₀ : 0 < μ₀) :
+    ∃ κ > 0, ∀ {ν : Measure ℝ} [IsProbabilityMeasure ν], Integrable (fun h => h) ν →
+      ∀ {k q w : ℝ}, k ≤ K → q₀ ≤ q → w ^ 2 = k * q →
+      ∫ h, ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ∂ν = q →
+      k * ∫ h, ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν ≤ 1 - δ →
+      μ₀ ≤ ∫ h, (∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1) ^ 2 ∂ν →
+      ∀ a c, 0 ≤ a → 0 ≤ c → a + c * q = w ^ 2 → ∀ v ∈ Set.Icc (-1 : ℝ) 1,
       ∃ u e d s₁ s₂ lam, 0 ≤ d ∧ e ^ 2 = 1 ∧ 0 ≤ q + e * u + d ∧ s₁ ^ 2 + s₂ ^ 2 = a + c * q ∧
-        s₁ ^ 2 - s₂ ^ 2 = a + c * u ∧ pairGuerraBound c h q u e d s₁ s₂ lam (1 / 2) v ≤
-          2 * Real.log 2 + 2 * ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 +
+        s₁ ^ 2 - s₂ ^ 2 = a + c * u ∧ ∫ h, pairGuerraBound c h q u e d s₁ s₂ lam (1 / 2) v ∂ν ≤
+          2 * Real.log 2 + 2 * ∫ h, ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 ∂ν +
             c / 2 * (1 - q) ^ 2 - κ * (v - q) ^ 2 := by
-  set A := ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2 ∂gaussianReal 0 1 with hA
-  set V := 2 * Real.log 2 + 2 * ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1
-  set μ := ∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1
-  have hμ : 0 < μ := integral_tanh_pos hh w
-  have hA0 : 0 ≤ A := integral_nonneg fun z => sq_nonneg _
-  -- `0 < q ≤ 1`
-  have hq0 : 0 < q := by
-    have h1 := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (μ := gaussianReal 0 1)
-      (f := fun z => Real.tanh (h + w * z)) (g := fun _ => 1)
-      (.of_bound (by fun_prop : Measurable _).aestronglyMeasurable 1
-        (.of_forall fun z => (Real.abs_tanh_lt_one _).le)) (memLp_const 1)
-    simp only [mul_one, one_pow, integral_const, probReal_univ, one_smul, hq] at h1
-    exact (pow_pos hμ 2).trans_le h1
-  have hq1 : q ≤ 1 := by
-    have h1 := integral_mono (integrable_of_abs_le_one (F := fun y => Real.tanh y ^ 2)
-      (by fun_prop) Real.abs_tanh_sq_le_one h w) (integrable_const 1)
-        fun z => (Real.tanh_sq_lt_one (h + w * z)).le
-    simpa only [hq, integral_const, probReal_univ, one_smul] using h1
-  -- the constant of the step of the overlap
-  obtain ⟨B, hB1, hB⟩ : ∃ B, K * B < 1 ∧ 0 ≤ B ∧ ∀ s, 0 ≤ s →
-      ∫ z, coshStep (fun y => Real.tanh y ^ 2) s (h + w * z) ∂gaussianReal 0 1 ≤ q + s ^ 2 * B := by
-    rcases le_or_gt |h| (w ^ 2) with h1 | h1
-    · refine ⟨A, hAT, hA0, fun s hs => ?_⟩
-      simpa only [hq, ← hA] using integral_coshStep_tanh_sq_gaussianReal_le h1 hs
-    · refine ⟨1 - q, ?_, sub_nonneg.2 hq1, fun s hs => ?_⟩
-      · have h2 := sq_mul_one_sub_integral_tanh_sq_lt h1
-        rw [hq, hwq] at h2
-        exact lt_of_mul_lt_mul_left (by linarith) hq0.le
-      · simpa only [hq] using integral_coshStep_tanh_sq_le (μ := gaussianReal 0 1)
-          (X := fun z => h + w * z) (by fun_prop) hs
-  set δ := 1 - K * A with hδ
-  set δ' := 1 - K * B with hδ'
-  have hδ0 : 0 < δ := sub_pos.2 hAT
-  have hδ0' : 0 < δ' := sub_pos.2 hB1
-  set M := 1 - Real.exp (-(q ^ 2 * δ ^ 2)) with hM
+  set M := 1 - Real.exp (-(q₀ ^ 2 * δ ^ 2)) with hM
   have hM0 : 0 < M := sub_pos.2 (Real.exp_lt_one_iff.2 (neg_lt_zero.2 (by positivity)))
-  refine ⟨min (min (δ ^ 2 / 2) (4 / 9 * δ' ^ 2)) (min (q ^ 2 * δ ^ 2 / 4) (M ^ 2 * μ ^ 2 / 4)),
-    by positivity, fun a c ha hc hac v hv => ?_⟩
-  set κ := min (min (δ ^ 2 / 2) (4 / 9 * δ' ^ 2)) (min (q ^ 2 * δ ^ 2 / 4) (M ^ 2 * μ ^ 2 / 4))
+  set δ' := δ * Real.exp (-(K / 2)) with hδ'
+  have hδ0' : 0 < δ' := by positivity
+  refine ⟨min (min (δ ^ 2 / 2) (4 / 9 * δ' ^ 2)) (min (q₀ ^ 2 * δ ^ 2 / 4) (M ^ 2 * μ₀ / 4)),
+    by positivity, fun {ν} _ hν {k q w} hkK hq₀q hwq hq hAT hμ a c ha hc hac v hv => ?_⟩
+  set κ := min (min (δ ^ 2 / 2) (4 / 9 * δ' ^ 2)) (min (q₀ ^ 2 * δ ^ 2 / 4) (M ^ 2 * μ₀ / 4))
   have hκ1 : κ ≤ δ ^ 2 / 2 := (min_le_left _ _).trans (min_le_left _ _)
   have hκ2 : κ ≤ 4 / 9 * δ' ^ 2 := (min_le_left _ _).trans (min_le_right _ _)
-  have hκ3 : κ ≤ q ^ 2 * δ ^ 2 / 4 := (min_le_right _ _).trans (min_le_left _ _)
-  have hκ4 : κ ≤ M ^ 2 * μ ^ 2 / 4 := (min_le_right _ _).trans (min_le_right _ _)
-  have hcK : c ≤ K := le_of_mul_le_mul_right (by linarith [hac.trans hwq]) hq0
+  have hκ3 : κ ≤ q₀ ^ 2 * δ ^ 2 / 4 := (min_le_right _ _).trans (min_le_left _ _)
+  have hκ4 : κ ≤ M ^ 2 * μ₀ / 4 := (min_le_right _ _).trans (min_le_right _ _)
+  have hq0 : 0 < q := hq₀.trans_le hq₀q
+  have hck : c ≤ k := le_of_mul_le_mul_right (by linarith [hac.trans hwq]) hq0
   have hvq : (v - q) ^ 2 ≤ 4 := by
+    have hq1 : q ≤ 1 := hq ▸ integral_integral_tanh_sq_le_one w
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
     exact sq_le_sq' (by linarith [hv.1]) (by linarith [hv.2])
-  have hcA : δ ≤ 1 - c * A := sub_le_sub_left (mul_le_mul_of_nonneg_right hcK hA0) 1
-  have hcA1 : c * A ≤ 1 := by linarith
+  have hATc := (mul_le_mul_of_nonneg_right hck (integral_nonneg fun h => integral_nonneg
+    fun z => sq_nonneg _ : 0 ≤ ∫ h, ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ^ 2
+      ∂gaussianReal 0 1 ∂ν)).trans hAT
   rcases lt_or_ge q v with h1 | h1
-  · -- the overlap `v > q`
-    have hd : 0 ≤ v - q := by linarith
-    have hs := hB.2 (√(c * (v - q))) (Real.sqrt_nonneg _)
-    rw [Real.sq_sqrt (mul_nonneg hc hd)] at hs
-    have hcB : δ' ≤ 1 - c * B := sub_le_sub_left (mul_le_mul_of_nonneg_right hcK hB.1) 1
-    obtain ⟨lam, key⟩ := exists_pairGuerraBound_self_le hc hd (by linarith) hs
-    rw [add_sub_cancel] at key
-    refine ⟨q, 1, v - q, w, 0, lam, hd, one_pow 2, by linarith, by rw [hac]; ring,
-      by rw [hac]; ring, key.trans (sub_le_sub_left ?_ _)⟩
-    have h2 := pow_le_pow_left₀ hδ0'.le hcB 2
-    exact mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
+  · obtain ⟨lam, key⟩ :=
+      exists_integral_pairGuerraBound_le_of_gt hν hδ.le hq0 hc hck hwq hq hAT h1 hv.2
+    refine ⟨q, 1, v - q, w, 0, lam, by linarith, one_pow 2, by linarith, by rw [hac]; ring,
+      by rw [hac]; ring, key.trans (sub_le_sub_left (mul_le_mul_of_nonneg_right (hκ2.trans ?_)
+        (sq_nonneg _)) _)⟩
+    have h2 : δ' ≤ δ * Real.exp (-(k / 2)) :=
+      mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) hδ.le
+    linarith [pow_le_pow_left₀ hδ0'.le h2 2]
   rcases le_or_gt (-q) v with h2 | h2
-  · -- the overlap `|v| ≤ q`
-    obtain ⟨s₁, s₂, lam, hs, hs', key⟩ :=
-      exists_pairGuerraBound_le_of_mem_Icc ha hc hac hq hcA1 ⟨h2, h1⟩
-    refine ⟨v, 1, 0, s₁, s₂, lam, le_rfl, one_pow 2, by linarith, hs.trans hac.symm, hs',
-      key.trans (sub_le_sub_left ?_ _)⟩
-    have h3 := pow_le_pow_left₀ hδ0.le hcA 2
-    exact mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
-  -- the overlap `v < -q`
-  have hsw : √a ^ 2 + √(c * q) ^ 2 = w ^ 2 := by
-    rw [Real.sq_sqrt ha, Real.sq_sqrt (mul_nonneg hc hq0.le), hac]
-  have hsw' : √a ^ 2 - √(c * q) ^ 2 = a + c * -q := by
-    rw [Real.sq_sqrt ha, Real.sq_sqrt (mul_nonneg hc hq0.le)]; ring
-  have hy : 0 ≤ -v - q := by linarith
-  have hy1 : -v - q ≤ 1 := by linarith [hv.1]
-  rcases le_or_gt (c * (v + q) ^ 2) (2 * (q ^ 2 * δ ^ 2)) with h3 | h3
-  · obtain ⟨lam, key⟩ := exists_pairGuerraBound_le_of_le_neg ha hc hq0.le hac hq hcA1 h2.le
-    refine ⟨-q, 1, 0, _, _, lam, le_rfl, one_pow 2, by linarith, hsw.trans hac.symm, hsw',
-      key.trans ?_⟩
-    have h5 := pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left hcA hq0.le) 2
-    have h6 := mul_le_mul hκ3 hvq (sq_nonneg _) (by positivity)
-    linarith
-  · refine ⟨-q, -1, -v - q, √a, √(c * q), 0, hy, by norm_num, by linarith, hsw.trans hac.symm,
-      hsw', ?_⟩
-    have key := pairGuerraBound_neg_le hc hy hsw h q
-    rw [show -q - (-v - q) = v by ring] at key
-    refine key.trans ?_
-    have h4 : M ≤ 1 - Real.exp (-(c * (-v - q) / 2)) := by
-      refine sub_le_sub_left (Real.exp_le_exp.2 (neg_le_neg ?_)) 1
-      have := mul_le_mul_of_nonneg_left (mul_le_of_le_one_left hy hy1) hc
+  · obtain ⟨s₁, s₂, lam, hs, hs', key⟩ :=
+      exists_integral_pairGuerraBound_le_of_mem_Icc hν hδ.le ha hc hac hq hATc ⟨h2, h1⟩
+    exact ⟨v, 1, 0, s₁, s₂, lam, le_rfl, one_pow 2, by linarith, hs, hs', key.trans
+      (sub_le_sub_left (mul_le_mul_of_nonneg_right hκ1 (sq_nonneg _)) _)⟩
+  · obtain ⟨e, d, s₁, s₂, lam, hd, he, hu, hs, hs', key⟩ :=
+      exists_integral_pairGuerraBound_le_of_lt_neg hν hδ.le hq0.le ha hc hac hq hATc h2 hv.1
+    refine ⟨-q, e, d, s₁, s₂, lam, hd, he, hu, hs, hs', key.trans (sub_le_sub_left
+      ((mul_le_mul_of_nonneg_left hvq (by positivity)).trans (le_min ?_ ?_)) _)⟩
+    · have := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hq₀.le hq₀q 2) (sq_nonneg δ)
       linarith
-    have h5 := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hM0.le h4 2) (sq_nonneg μ)
-    have h6 := mul_le_mul hκ4 hvq (sq_nonneg _) (by positivity)
-    change V + _ - _ * μ ^ 2 ≤ _
-    linarith
+    · have h3 : M ≤ 1 - Real.exp (-(q ^ 2 * δ ^ 2)) := sub_le_sub_left (Real.exp_le_exp.2
+        (neg_le_neg (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hq₀.le hq₀q 2) (sq_nonneg δ)))) 1
+      have := mul_le_mul (pow_le_pow_left₀ hM0.le h3 2) hμ hμ₀.le (sq_nonneg _)
+      linarith
+
+end RandomField
 
 end SpinGlasses

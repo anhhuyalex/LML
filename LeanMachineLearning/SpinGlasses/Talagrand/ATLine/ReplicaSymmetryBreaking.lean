@@ -17,8 +17,8 @@ Let `q` be a solution of `q = 𝔼 tanh² (β √q Z + h)`, and let
 `α = β² 𝔼 (1 - tanh² (β √q Z + h))²`. Toninelli proved that the limit of the mean free energy of the
 Sherrington-Kirkpatrick model is smaller than the replica-symmetric value if `α > 1`. This file
 contains the theorem for independent random fields with a finite first moment. With the formula for
-`α ≤ 1` (`ReplicaSymmetricFormula.lean`), the limit for a constant field is the replica-symmetric
-value if and only if `α ≤ 1`.
+`α ≤ 1` (`RandomFieldReplicaSymmetry.lean`), the limit is the replica-symmetric value if and only if
+`α ≤ 1`. A constant field is the case of a point mass.
 
 For `h = 0` the number `q = 0` is a solution, and `α = β²` there. At every solution `q > 0` the
 inequality `α > 1` holds, for all `β`. The proof is an integration by parts:
@@ -31,12 +31,13 @@ inequality `α > 1` holds, for all `β`. The proof is an integration by parts:
 * `SpinGlasses.exists_lt_forall_sk_free_energy_le_of_one_lt_almeidaThouless`: Toninelli's theorem,
   as a bound for every number of spins.
 * `SpinGlasses.sSup_sk_free_energy_lt_of_one_lt_almeidaThouless`: the limit.
-* `SpinGlasses.tendsto_sk_free_energy_rsFunctional_iff`: replica symmetry holds if and only if
-  `α ≤ 1`.
+* `SpinGlasses.tendsto_sk_free_energy_random_field_iff`: replica symmetry holds if and only if
+  `α ≤ 1`; `SpinGlasses.tendsto_sk_free_energy_rsFunctional_iff` is the case of a constant field.
 * `SpinGlasses.tendsto_sk_free_energy_zero_field_iff`: the case `h = 0`.
 * `SpinGlasses.one_lt_almeidaThouless_zero_field`: `α > 1` at the solutions `q > 0` for `h = 0`.
-* `SpinGlasses.forall_rsFunctional_le_parisiFunctionalOfLaw_iff`: the point mass at `q` minimizes
-  the Parisi functional if and only if `α ≤ 1`.
+* `SpinGlasses.forall_le_integral_parisiFunctionalOfLaw_iff`: the point mass at `q` minimizes the
+  mean of the Parisi functional over the law of the field if and only if `α ≤ 1`;
+  `SpinGlasses.forall_rsFunctional_le_parisiFunctionalOfLaw_iff` is the case of a constant field.
 * `SpinGlasses.parisiInfimum_sk_eq_iff`: for `h = 0` the point mass at `0` is a Parisi measure if
   and only if `β² ≤ 1`.
 
@@ -44,6 +45,8 @@ inequality `α > 1` holds, for all `β`. The proof is an integration by parts:
 
 * F. Toninelli, *About the Almeida-Thouless transition line in the Sherrington-Kirkpatrick
   mean-field spin glass model*, Europhys. Lett. 60, 2002.
+* W.-K. Chen, *On the Almeida-Thouless transition line in the Sherrington-Kirkpatrick model with
+  centered Gaussian external field*, arXiv:2103.04802.
 * [M. Talagrand, *Mean Field Models for Spin Glasses*, Volume II], Theorem 13.3.1.
 -/
 
@@ -80,19 +83,6 @@ private theorem integral_comp_sqrt_sq_mul_prod (F : ℝ → ℝ) (β q : ℝ) (�
       fun p : ℝ × ℝ => F (β * √q * p.2 + p.1)
   rw [← h]
   simp
-
-/-- The mean free energy with a constant field is the case of a point mass as the law of the
-field. -/
-private theorem integral_pi_dirac_prod_sk_free_energy (β h : ℝ) (N : ℕ) :
-    ∫ ω : (Fin N → ℝ) × (FinPairs N → ℝ), Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * β *
-        ∑ p : FinPairs N, ω.2 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) +
-          ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) ∂((Measure.pi fun _ : Fin N => Measure.dirac h).prod
-            (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
-      ∫ g : FinPairs N → ℝ, Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * β *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-          h * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  rw [Measure.pi_dirac (fun _ : Fin N => h), integral_dirac_prod]
-  simp only [Finset.mul_sum]
 
 /-- The covariance of the pair field of the SK model in the difference form of Guerra's bound. -/
 private theorem integral_sk_pair_field_self_sub_eq (β : ℝ) {N : ℕ} (hN : 0 < N)
@@ -185,6 +175,68 @@ theorem sSup_sk_free_energy_lt_of_one_lt_almeidaThouless {ν : Measure ℝ}
     exists_lt_forall_sk_free_energy_le_of_one_lt_almeidaThouless hν hfix hAT
   exact (csSup_le (nonempty_Ici.image _) (forall_mem_image.2 fun N hN => h N hN)).trans_lt hL
 
+/-! ### The equivalence -/
+
+/-- **The SK model with a random field is replica symmetric exactly up to the de Almeida–Thouless
+line.** Let the fields at the sites be independent with a law `ν` that has a finite first moment,
+and let `q` be a solution of `q = 𝔼 tanh² (β √q Z + h)`. The mean free energy converges to the
+replica-symmetric value at `q` if and only if `β² 𝔼 (1 - tanh² (β √q Z + h))² ≤ 1`. If `ν` is the
+point mass at `0`, then the statement holds for every solution `q`. For all other laws the solution
+is unique by `existsUnique_fixedPoint_random_field`.
+
+For centered Gaussian fields this is the theorem of Chen (arXiv:2103.04802). -/
+theorem tendsto_sk_free_energy_random_field_iff {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    (hν : Integrable (fun y => y) ν)
+    (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(ν.prod (gaussianReal 0 1)) = q) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ ω : (Fin N → ℝ) × (FinPairs N → ℝ),
+        Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω.2 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) +
+            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))
+        ∂((Measure.pi fun _ : Fin N => ν).prod
+          (Measure.pi fun _ : FinPairs N => gaussianReal 0 1))) atTop
+      (𝓝 (Real.log 2 + ∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1))
+        ∂(ν.prod (gaussianReal 0 1)) + β ^ 2 / 4 * (1 - q) ^ 2)) ↔
+    β ^ 2 * ∫ p : ℝ × ℝ, (1 - Real.tanh (β * √q * p.2 + p.1) ^ 2) ^ 2
+      ∂(ν.prod (gaussianReal 0 1)) ≤ 1 := by
+  refine ⟨fun hlim => not_lt.1 fun hAT => ?_,
+    tendsto_sk_free_energy_random_field_of_almeidaThouless_le_one hν hfix⟩
+  obtain ⟨L, hL, hle⟩ := exists_lt_forall_sk_free_energy_le_of_one_lt_almeidaThouless hν hfix hAT
+  exact (le_of_tendsto hlim ((eventually_gt_atTop 0).mono hle)).not_gt hL
+
+/-- **The point mass at `q` is a Parisi measure exactly up to the de Almeida–Thouless line,** for a
+random field with a finite first moment. Let `q` be a solution of `q = 𝔼 tanh² (β √q Z + h)`. The
+replica-symmetric value at `q` is a lower bound of the mean of the Parisi functional over the law
+`ν` of the field if and only if `β² 𝔼 (1 - tanh² (β √q Z + h))² ≤ 1`. It is the value of this mean
+at the point mass at `q`.
+
+For laws with two atoms, the direction from right to left answers Talagrand's Research Problem
+13.3.5. -/
+theorem forall_le_integral_parisiFunctionalOfLaw_iff {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    (hν : Integrable (fun y => y) ν)
+    (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(ν.prod (gaussianReal 0 1)) = q) :
+    (∀ μ : ProbabilityMeasure (Icc (0 : ℝ) 1),
+      Real.log 2 + ∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1))
+        ∂(ν.prod (gaussianReal 0 1)) + β ^ 2 / 4 * (1 - q) ^ 2 ≤
+      ∫ y, parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh (x + y))) (fun x => β ^ 2 * x)
+        (fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) μ ∂ν) ↔
+    β ^ 2 * ∫ p : ℝ × ℝ, (1 - Real.tanh (β * √q * p.2 + p.1) ^ 2) ^ 2
+      ∂(ν.prod (gaussianReal 0 1)) ≤ 1 := by
+  refine ⟨fun hle => not_lt.1 fun hAT => ?_, fun hAT μ => ?_⟩
+  · obtain ⟨hd, -⟩ := sk_covariance_function_bounds β
+    obtain ⟨μ, hμ⟩ := exists_integral_parisiFunctionalOfLaw_log_cosh_lt (a := β ^ 2) (q := q) hν
+      (fun x _ y _ hxy => mul_le_mul_of_nonneg_left hxy (sq_nonneg β)) (by simp) (by fun_prop)
+      (fun x _ => (hd x).hasDerivWithinAt)
+      (((hasDerivAt_id q).const_mul (β ^ 2)).congr_deriv (mul_one _)).hasDerivWithinAt
+      ((integral_comp_sqrt_sq_mul_prod (fun x => Real.tanh x ^ 2) β q _).trans hfix)
+      (hAT.trans_eq (congrArg _
+        (integral_comp_sqrt_sq_mul_prod (fun x => (1 - Real.tanh x ^ 2) ^ 2) β q ν).symm))
+    rw [integral_comp_sqrt_sq_mul_prod (fun x => Real.log (Real.cosh x))] at hμ
+    refine (hle μ).not_gt (hμ.trans_eq ?_)
+    ring
+  · exact le_of_tendsto (tendsto_sk_free_energy_random_field_of_almeidaThouless_le_one hν hfix hAT)
+      ((eventually_gt_atTop 0).mono fun N hN =>
+        inv_mul_integral_log_sk_partition_random_field_le_parisiFunctionalOfLaw β _ hν hN μ)
+
 /-! ### Constant fields -/
 
 /-- **Toninelli's theorem for a constant field,** for every number of spins. -/
@@ -212,45 +264,23 @@ theorem tendsto_sk_free_energy_rsFunctional_iff
             h * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
       atTop (𝓝 (rsFunctional β h q)) ↔
     β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1 := by
-  refine ⟨fun hlim => not_lt.1 fun hAT => ?_,
-    tendsto_sk_free_energy_of_almeidaThouless_le_one hfix⟩
-  obtain ⟨L, hL, hle⟩ := exists_lt_rsFunctional_forall_sk_free_energy_le hfix hAT
-  exact (le_of_tendsto hlim ((eventually_gt_atTop 0).mono hle)).not_gt hL
+  simpa only [integral_pi_dirac_prod_sk_free_energy, integral_dirac_prod, rsFunctional_def] using
+    tendsto_sk_free_energy_random_field_iff (β := β) (q := q) (ν := Measure.dirac h)
+      (integrable_dirac (by simp)) (by simpa only [integral_dirac_prod])
 
 /-- **The point mass at `q` is a Parisi measure exactly up to the de Almeida–Thouless line.** Let
 `q` be a solution of `q = 𝔼 tanh² (β √q Z + h)`. The replica-symmetric value at `q` is a lower bound
 of the Parisi functional of the SK model with the field `h` if and only if
-`β² 𝔼 (1 - tanh² (β √q Z + h))² ≤ 1`. It is the value of the functional at the point mass at `q`.
-
-For laws with two atoms, the direction from right to left answers Talagrand's Research Problem
-13.3.5 for constant fields. -/
+`β² 𝔼 (1 - tanh² (β √q Z + h))² ≤ 1`. It is the value of the functional at the point mass at `q`. -/
 theorem forall_rsFunctional_le_parisiFunctionalOfLaw_iff
     (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q) :
     (∀ μ : ProbabilityMeasure (Icc (0 : ℝ) 1), rsFunctional β h q ≤
       parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh (x + h))) (fun x => β ^ 2 * x)
         (fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) μ) ↔
     β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1 := by
-  have hi : Integrable (fun y : ℝ => y) (Measure.dirac h) := integrable_dirac (by simp)
-  refine ⟨fun hle => not_lt.1 fun hAT => ?_, fun hAT μ => ?_⟩
-  · obtain ⟨hd, -⟩ := sk_covariance_function_bounds β
-    obtain ⟨μ, hμ⟩ := exists_integral_parisiFunctionalOfLaw_log_cosh_lt (a := β ^ 2) (q := q) hi
-      (fun x _ y _ hxy => mul_le_mul_of_nonneg_left hxy (sq_nonneg β)) (by simp) (by fun_prop)
-      (fun x _ => (hd x).hasDerivWithinAt)
-      (((hasDerivAt_id q).const_mul (β ^ 2)).congr_deriv (mul_one _)).hasDerivWithinAt
-      ((integral_comp_sqrt_sq_mul_prod (fun x => Real.tanh x ^ 2) β q _).trans
-        (by simpa only [integral_dirac_prod]))
-      (hAT.trans_eq (congrArg _ ((integral_comp_sqrt_sq_mul_prod
-        (fun x => (1 - Real.tanh x ^ 2) ^ 2) β q (Measure.dirac h)).trans
-          (integral_dirac_prod _ _)).symm))
-    rw [integral_comp_sqrt_sq_mul_prod (fun x => Real.log (Real.cosh x)), integral_dirac_prod,
-      integral_dirac] at hμ
-    refine (hle μ).not_gt (hμ.trans_eq ?_)
-    rw [rsFunctional_def]
-    ring
-  · refine le_of_tendsto (tendsto_sk_free_energy_of_almeidaThouless_le_one hfix hAT)
-      ((eventually_gt_atTop 0).mono fun N hN => ?_)
-    simpa only [integral_pi_dirac_prod_sk_free_energy, integral_dirac] using
-      inv_mul_integral_log_sk_partition_random_field_le_parisiFunctionalOfLaw β _ hi hN μ
+  simpa only [integral_dirac_prod, integral_dirac, rsFunctional_def] using
+    forall_le_integral_parisiFunctionalOfLaw_iff (β := β) (q := q) (ν := Measure.dirac h)
+      (integrable_dirac (by simp)) (by simpa only [integral_dirac_prod])
 
 /-! ### The case `h = 0` -/
 

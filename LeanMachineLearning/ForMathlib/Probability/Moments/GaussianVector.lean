@@ -17,6 +17,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.CovarianceBilin
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.Pi
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
@@ -33,7 +34,9 @@ integration by parts of Panchenko, Eq. (1.25):
 `𝔼[X i F(X)] = ∑ l, 𝔼[X i X l] 𝔼[∂ₗ F(X)]` (`integral_mul_comp_eq_sum_integral_mul`).
 Both it and the version with a separate test variable are the coordinate form of the identity
 `𝔼[W • F(X)] = 𝔼[DF(X) (𝔼[W • X])]` for vector-valued `X` and `F`
-(`integral_smul_comp_eq_integral_fderiv_apply`).
+(`integral_smul_comp_eq_integral_fderiv_apply_of_integrable`), which only assumes that both sides
+are integrable and comes from Tau Ceti; `integral_smul_comp_eq_integral_fderiv_apply` is the version
+for functions of exponential growth.
 
 For product test functions `y ↦ ∏ i, ϕ i (y i)` the partial derivatives are
 `fderiv_prod_comp_apply_pi_single`, which gives the multilinear Stein identity
@@ -163,193 +166,74 @@ theorem HasGaussianLaw.integrable_exp_mul_norm {E : Type*} [NormedAddCommGroup E
   exact (integrable_map_measure hm.aestronglyMeasurable hX.aemeasurable).1 h
 
 omit [Fintype κ] [DecidableEq κ] in
-/-- The centered case of `integral_smul_comp_eq_integral_fderiv_apply`. -/
-private theorem integral_smul_comp_eq_integral_fderiv_apply_of_integral_eq_zero {E V : Type*}
-    [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {W : Ω → ℝ} {X : Ω → E}
-    (hWX : HasGaussianLaw (fun ω => (W ω, X ω)) P) (hW : ∫ ω, W ω ∂P = 0)
-    (hX : ∫ ω, X ω ∂P = 0) {F : E → V} (hF : Differentiable ℝ F) {C c D d : ℝ}
-    (hFg : ∀ x, ‖F x‖ ≤ C * Real.exp (c * ‖x‖))
-    (hFg' : ∀ x, ‖fderiv ℝ F x‖ ≤ D * Real.exp (d * ‖x‖)) :
+/-- **Gaussian integration by parts for vectors.** Let `(W, X)` be a Gaussian vector with `W`
+centered and `X` with values in a separable Banach space (and any mean), and let `F` be
+differentiable. If both sides are integrable, then `𝔼[W • F(X)] = 𝔼[DF(X) (𝔼[W • X])]`. This is
+Tau Ceti's integration by parts along the first coordinate of `(W, X)`. -/
+theorem integral_smul_comp_eq_integral_fderiv_apply_of_integrable {E V : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {W : Ω → ℝ} {X : Ω → E} (hWX : HasGaussianLaw (fun ω => (W ω, X ω)) P)
+    (hW : ∫ ω, W ω ∂P = 0) {F : E → V} (hF : Differentiable ℝ F)
+    (hWF : Integrable (fun ω => W ω • F (X ω)) P)
+    (hF' : Integrable (fun ω => fderiv ℝ F (X ω) (∫ ω', W ω' • X ω' ∂P)) P) :
     ∫ ω, W ω • F (X ω) ∂P = ∫ ω, fderiv ℝ F (X ω) (∫ ω', W ω' • X ω' ∂P) ∂P := by
-  classical
-  -- coordinates of `(W, X)` in a basis, and their representation by i.i.d. Gaussians
-  set n := Module.finrank ℝ E
-  set b := Module.finBasis ℝ E with hb
-  set T : ℝ × E →L[ℝ] (Unit ⊕ Fin n → ℝ) := ContinuousLinearMap.pi
-    (Sum.elim (fun _ => ContinuousLinearMap.fst ℝ ℝ E) fun l =>
-      (LinearMap.toContinuousLinearMap (b.coord l)).comp (ContinuousLinearMap.snd ℝ ℝ E)) with hT
-  set S : (Unit ⊕ Fin n → ℝ) →L[ℝ] ℝ × E :=
-    (ContinuousLinearMap.proj (Sum.inl ())).prod
-      (∑ l, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Unit ⊕ Fin n => ℝ)
-        (Sum.inr l)).smulRight (b l)) with hS
-  have hST : ∀ p, S (T p) = p := fun p => by
-    refine Prod.ext (by simp [hS, hT]) ?_
-    simp [hS, hT, sum_apply]
-  have hY : HasGaussianLaw (fun ω s => T (W ω, X ω) s) P := hWX.map_fun T
-  have hXint : Integrable X P := hWX.snd.integrable
-  have hYmean : ∀ s, ∫ ω, T (W ω, X ω) s ∂P = 0 := by
-    rintro (_ | l)
-    · simpa [hT] using hW
-    · have h := (LinearMap.toContinuousLinearMap (b.coord l)).integral_comp_comm hXint
-      rw [hX, map_zero] at h
-      simpa [hT] using h
-  obtain ⟨A, hlaw, -⟩ := exists_matrix_map_eq_pi_gaussianReal
-    (X := fun s ω => T (W ω, X ω) s) hY hYmean
-  set π : Measure (Unit ⊕ Fin n → ℝ) := Measure.pi fun _ => gaussianReal 0 1 with hπ
-  set M : (Unit ⊕ Fin n → ℝ) →L[ℝ] ℝ × E :=
-    S.comp (LinearMap.toContinuousLinearMap A.mulVecLin) with hM
-  have hlawM : P.map (fun ω => (W ω, X ω)) = π.map M := by
-    have h := congrArg (Measure.map S) hlaw
-    rw [AEMeasurable.map_map_of_aemeasurable S.continuous.aemeasurable hY.aemeasurable,
-      Measure.map_map S.continuous.measurable (by fun_prop)] at h
-    change P.map (fun ω => (W ω, X ω)) = π.map (fun x => S (A *ᵥ x))
-    simpa only [Function.comp_def, hST] using h
-  have htr : ∀ g : ℝ × E → V, StronglyMeasurable g →
-      ∫ ω, g (W ω, X ω) ∂P = ∫ ξ, g (M ξ) ∂π := fun g hg => by
-    rw [← integral_map hWX.aemeasurable hg.aestronglyMeasurable, hlawM,
-      integral_map M.continuous.aemeasurable hg.aestronglyMeasurable]
-  -- the representation `W = a ⬝ᵥ ξ`, `X = L ξ`
-  set L : (Unit ⊕ Fin n → ℝ) →L[ℝ] E := (ContinuousLinearMap.snd ℝ ℝ E).comp M with hL
-  set a : Unit ⊕ Fin n → ℝ := fun j => (M (Pi.single j 1)).1 with ha
-  have hMa : ∀ ξ, (M ξ).1 = a ⬝ᵥ ξ := fun ξ => by
-    have : ξ = ∑ j, ξ j • (Pi.single j (1 : ℝ) : Unit ⊕ Fin n → ℝ) := by
-      ext m; simp [Pi.single_apply]
-    conv_lhs => rw [this]
-    simp only [map_sum, map_smul, Prod.fst_sum, Prod.smul_fst, smul_eq_mul, dotProduct, ha,
-      mul_comm]
-  have hnorm : ∀ ξ : Unit ⊕ Fin n → ℝ, ‖ξ‖ ≤ ∑ k, |ξ k| := fun ξ =>
-    (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun k =>
-      Finset.single_le_sum (f := fun k => |ξ k|) (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
-  -- integrability against the Gaussians of anything of exponential growth along `L`
-  have hint : ∀ (G : (Unit ⊕ Fin n → ℝ) → V), AEStronglyMeasurable G π → ∀ K r : ℝ,
-      (∀ ξ, ‖G ξ‖ ≤ K * Real.exp (r * ∑ k, |ξ k|)) → Integrable G π := fun G hG K r h => by
-    refine ((integrable_exp_sum_mul_abs_pi_stdGaussian fun _ => r).const_mul K).mono' hG
-      (ae_of_all _ fun ξ => (h ξ).trans_eq ?_)
-    rw [Finset.mul_sum]
-  have hexp : ∀ (K r : ℝ) (ξ : Unit ⊕ Fin n → ℝ),
-      K * Real.exp (r * ‖L ξ‖) ≤ |K| * Real.exp (|r| * ‖L‖ * ∑ k, |ξ k|) := fun K r ξ => by
-    refine mul_le_mul (le_abs_self K) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (abs_nonneg K)
-    rw [mul_assoc]
-    exact (mul_le_mul_of_nonneg_right (le_abs_self r) (norm_nonneg _)).trans
-      (mul_le_mul_of_nonneg_left ((L.le_opNorm ξ).trans
-        (mul_le_mul_of_nonneg_left (hnorm ξ) (norm_nonneg L))) (abs_nonneg r))
-  have hdm : ∀ w : E, StronglyMeasurable fun x => fderiv ℝ F x w := fun w =>
-    stronglyMeasurable_fderiv_apply_of_differentiable hF w
-  have hcomp : ∀ ξ w, fderiv ℝ (F ∘ L) ξ w = fderiv ℝ F (L ξ) (L w) := fun ξ w => by
-    rw [((hF (L ξ)).hasFDerivAt.comp ξ L.hasFDerivAt).fderiv]
-    rfl
-  have h1 : ∀ j : Unit ⊕ Fin n, Integrable (fun ξ => ξ j • F (L ξ)) π := fun j => by
-    refine hint _ ((continuous_apply j).smul (hF.continuous.comp
-      L.continuous)).aestronglyMeasurable |C| (1 + |c| * ‖L‖) fun ξ => ?_
-    have hj : |ξ j| ≤ Real.exp (∑ k, |ξ k|) :=
-      (Finset.single_le_sum (f := fun k => |ξ k|) (fun _ _ => abs_nonneg _)
-        (Finset.mem_univ j)).trans (by linarith [Real.add_one_le_exp (∑ k, |ξ k|)])
-    rw [norm_smul, Real.norm_eq_abs]
-    refine (mul_le_mul hj ((hFg _).trans (hexp C c ξ)) (norm_nonneg _)
-      (Real.exp_pos _).le).trans_eq ?_
-    rw [add_mul, one_mul, Real.exp_add]
-    ring
-  have h2 : ∀ w : E, Integrable (fun ξ => fderiv ℝ F (L ξ) w) π := fun w => by
-    refine hint _ ((hdm w).comp_measurable L.continuous.measurable).aestronglyMeasurable
-      (|D| * ‖w‖) (|d| * ‖L‖) fun ξ => ?_
-    refine ((fderiv ℝ F (L ξ)).le_opNorm w).trans ?_
-    refine (mul_le_mul_of_nonneg_right ((hFg' _).trans (hexp D d ξ)) (norm_nonneg w)).trans_eq ?_
-    ring
-  -- Stein's identity along the direction `a`
-  have hstein := integral_dotProduct_smul_pi_gaussianReal_eq (fun _ => (1 : ℝ≥0)) a
-    (G := F ∘ L) (hF.comp L.differentiable) h1
-    (fun j => by simpa only [hcomp] using h2 (L (Pi.single j 1)))
-  simp only [NNReal.coe_one, one_mul, hcomp, Function.comp_apply] at hstein
-  have hcov : ∫ ω, W ω • X ω ∂P = L a := by
-    have htr' : ∫ ω, W ω • X ω ∂P = ∫ ξ, (M ξ).1 • (M ξ).2 ∂π := by
-      have hg : Continuous fun p : ℝ × E => p.1 • p.2 := by fun_prop
-      rw [← integral_map (f := fun p : ℝ × E => p.1 • p.2) hWX.aemeasurable
-        hg.aestronglyMeasurable, hlawM,
-        integral_map M.continuous.aemeasurable hg.aestronglyMeasurable]
-    have h1L : ∀ j : Unit ⊕ Fin n, Integrable (fun ξ => ξ j • L ξ) π := fun j => by
-      refine ((integrable_exp_sum_mul_abs_pi_stdGaussian fun _ => (2 : ℝ)).const_mul ‖L‖).mono'
-        ((continuous_apply j).smul L.continuous).aestronglyMeasurable (ae_of_all _ fun ξ => ?_)
-      have hle : ∑ k, |ξ k| ≤ Real.exp (∑ k, |ξ k|) := by
-        linarith [Real.add_one_le_exp (∑ k, |ξ k|)]
-      have hj : |ξ j| ≤ Real.exp (∑ k, |ξ k|) :=
-        (Finset.single_le_sum (f := fun k => |ξ k|) (fun _ _ => abs_nonneg _)
-          (Finset.mem_univ j)).trans hle
-      rw [norm_smul, Real.norm_eq_abs, ← Finset.mul_sum, two_mul, Real.exp_add]
-      refine (mul_le_mul hj ((L.le_opNorm ξ).trans
-        (mul_le_mul_of_nonneg_left ((hnorm ξ).trans hle) (norm_nonneg L))) (norm_nonneg _)
-        (Real.exp_pos _).le).trans_eq ?_
-      ring
-    have h := integral_dotProduct_smul_pi_gaussianReal_eq (fun _ => (1 : ℝ≥0)) a
-      (G := L) L.differentiable h1L (fun j => by
-        simp only [ContinuousLinearMap.fderiv]; exact integrable_const _)
-    simp only [NNReal.coe_one, one_mul, ContinuousLinearMap.fderiv] at h
-    rw [htr']
-    simp only [hMa]
-    refine h.trans ?_
-    rw [integral_const, probReal_univ, one_smul]
-  have hg1 : StronglyMeasurable fun p : ℝ × E => p.1 • F p.2 :=
-    (continuous_fst.smul (hF.continuous.comp continuous_snd)).stronglyMeasurable
-  have hg2 : StronglyMeasurable fun p : ℝ × E => fderiv ℝ F p.2 (L a) :=
-    (hdm (L a)).comp_measurable measurable_snd
-  rw [hcov, htr _ hg1, htr _ hg2]
-  simp only [hMa]
-  exact hstein
+  by_cases hV : CompleteSpace V
+  swap
+  · rw [integral_of_not_completeSpace hV, integral_of_not_completeSpace hV]
+  have hP := hWX.isProbabilityMeasure
+  have hW2 : MemLp W 2 P := hWX.fst.memLp_two
+  have hint : Integrable (fun ω => W ω • (W ω, X ω)) P := memLp_one_iff_integrable.1
+    (hW2.smul hWX.memLp_two)
+  have hsnd (x : ℝ × E) : fderiv ℝ (fun p : ℝ × E => F p.2) x =
+      (fderiv ℝ F x.2).comp (ContinuousLinearMap.snd ℝ ℝ E) :=
+    ((hF x.2).hasFDerivAt.comp x hasFDerivAt_snd).fderiv
+  obtain ⟨c, hc⟩ : ∃ c, c = ∫ ω, W ω • (W ω, X ω) ∂P := ⟨_, rfl⟩
+  have hc2 : c.2 = ∫ ω, W ω • X ω ∂P := by
+    rw [hc]; exact ((ContinuousLinearMap.snd ℝ ℝ E).integral_comp_comm hint).symm
+  have hcov (L : StrongDual ℝ (ℝ × E)) : L c = cov[fun ω => L (W ω, X ω),
+      fun ω => ContinuousLinearMap.fst ℝ ℝ E (W ω, X ω); P] := by
+    simp only [ContinuousLinearMap.coe_fst']
+    rw [hc, ← L.integral_comp_comm hint, covariance_eq_sub (hWX.map_fun L).memLp_two hW2, hW,
+      mul_zero, sub_zero]
+    exact integral_congr_ae (ae_of_all _ fun ω => (L.map_smul (W ω) (W ω, X ω)).trans
+      (mul_comm _ _))
+  have h := hWX.integral_dual_sub_smul_eq_integral_fderiv (ContinuousLinearMap.fst ℝ ℝ E) hcov
+    (fun p => F p.2) (hF.comp differentiable_snd) (by simpa [hW] using hWF)
+    (by simpa [hsnd, hc2] using hF')
+  simpa [hsnd, hc2, hW] using h
 
 omit [Fintype κ] [DecidableEq κ] in
-/-- **Gaussian integration by parts for vectors.** Let `(W, X)` be a Gaussian vector with `W`
-centered, `X` with values in a finite-dimensional normed space `E` (and any mean), and let
-`F : E → V` be differentiable with `F` and its derivative growing at most exponentially. Then
-`𝔼[W • F(X)] = 𝔼[DF(X) (𝔼[W • X])]`. Only `W` needs to be centered: the general case reduces to
-the centered one by translating `X` by its mean, which does not change `𝔼[W • X]`. -/
+/-- Gaussian integration by parts for vectors
+(`integral_smul_comp_eq_integral_fderiv_apply_of_integrable`) for a function `F` which grows at
+most exponentially, together with its derivative. -/
 theorem integral_smul_comp_eq_integral_fderiv_apply {E V : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {W : Ω → ℝ} {X : Ω → E}
+    [NormedSpace ℝ E] [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V] {W : Ω → ℝ} {X : Ω → E}
     (hWX : HasGaussianLaw (fun ω => (W ω, X ω)) P) (hW : ∫ ω, W ω ∂P = 0)
     {F : E → V} (hF : Differentiable ℝ F) {C c D d : ℝ}
     (hFg : ∀ x, ‖F x‖ ≤ C * Real.exp (c * ‖x‖))
     (hFg' : ∀ x, ‖fderiv ℝ F x‖ ≤ D * Real.exp (d * ‖x‖)) :
     ∫ ω, W ω • F (X ω) ∂P = ∫ ω, fderiv ℝ F (X ω) (∫ ω', W ω' • X ω' ∂P) ∂P := by
   have hP := hWX.isProbabilityMeasure
-  obtain ⟨m, hm⟩ : ∃ m : E, m = ∫ ω, X ω ∂P := ⟨_, rfl⟩
-  have hXint : Integrable X P := hWX.snd.integrable
-  -- the translated vector `(W, X - m)` is a centered Gaussian vector
-  have hc : HasGaussianLaw (fun ω => (W ω, X ω) + ((0 : ℝ), -m)) P := by
-    have := hWX.isGaussian_map
-    have : IsGaussian (P.map fun ω => (W ω, X ω) + ((0 : ℝ), -m)) := by
-      rw [show (fun ω => (W ω, X ω) + ((0 : ℝ), -m)) =
-          (fun p : ℝ × E => p + ((0 : ℝ), -m)) ∘ fun ω => (W ω, X ω) from rfl,
-        ← AEMeasurable.map_map_of_aemeasurable (measurable_add_const _).aemeasurable
-          hWX.aemeasurable]
-      infer_instance
-    exact IsGaussian.hasGaussianLaw (hWX.aemeasurable.add_const _)
-  have hWX₀ : HasGaussianLaw (fun ω => (W ω, X ω - m)) P :=
-    hc.congr (ae_of_all _ fun ω => by simp [sub_eq_add_neg])
-  have hX₀ : ∫ ω, (X ω - m) ∂P = 0 := by
-    rw [integral_sub hXint (integrable_const m), integral_const, probReal_univ, one_smul, hm,
-      sub_self]
-  -- exponential growth is preserved by the translation
-  have hgr : ∀ (K r : ℝ) (x : E),
-      K * Real.exp (r * ‖m + x‖) ≤ |K| * Real.exp (|r| * ‖m‖) * Real.exp (|r| * ‖x‖) := by
-    intro K r x
-    calc K * Real.exp (r * ‖m + x‖) ≤ |K| * Real.exp (|r| * (‖m‖ + ‖x‖)) :=
-          mul_le_mul (le_abs_self K) (Real.exp_le_exp.2 ((mul_le_mul_of_nonneg_right
-            (le_abs_self r) (norm_nonneg _)).trans (mul_le_mul_of_nonneg_left (norm_add_le _ _)
-              (abs_nonneg r)))) (Real.exp_pos _).le (abs_nonneg K)
-      _ = |K| * Real.exp (|r| * ‖m‖) * Real.exp (|r| * ‖x‖) := by
-          rw [mul_add, Real.exp_add, mul_assoc]
-  have h := integral_smul_comp_eq_integral_fderiv_apply_of_integral_eq_zero hWX₀ hW hX₀
-    (F := fun x => F (m + x)) (hF.comp (differentiable_id.const_add m))
-    (fun x => (hFg (m + x)).trans (hgr C c x))
-    (fun x => by rw [fderiv_comp_add_left]; exact (hFg' (m + x)).trans (hgr D d x))
-  have hWXi : Integrable (fun ω => W ω • X ω) P :=
-    memLp_one_iff_integrable.1 (hWX.fst.memLp_two.smul hWX.snd.memLp_two)
-  have hcov : ∫ ω, W ω • (X ω - m) ∂P = ∫ ω, W ω • X ω ∂P := by
-    simp_rw [smul_sub]
-    rw [integral_sub hWXi (hWX.fst.integrable.smul_const m), integral_smul_const, hW, zero_smul,
-      sub_zero]
-  simpa only [add_sub_cancel, fderiv_comp_add_left, hcov] using h
+  refine integral_smul_comp_eq_integral_fderiv_apply_of_integrable hWX hW hF ?_ ?_
+  · refine ((hWX.integrable_exp_mul_norm (1 + |c|)).const_mul |C|).mono'
+      (hWX.fst.aemeasurable.aestronglyMeasurable.smul
+        (hF.continuous.comp_aestronglyMeasurable hWX.snd.aemeasurable.aestronglyMeasurable))
+      (ae_of_all _ fun ω => ?_)
+    have h1 : |W ω| ≤ ‖(W ω, X ω)‖ := norm_fst_le (W ω, X ω)
+    have h2 : ‖X ω‖ ≤ ‖(W ω, X ω)‖ := norm_snd_le (W ω, X ω)
+    rw [norm_smul, Real.norm_eq_abs, add_mul, one_mul, Real.exp_add, mul_left_comm]
+    refine mul_le_mul (h1.trans (by linarith [Real.add_one_le_exp ‖(W ω, X ω)‖]))
+      ((hFg _).trans (mul_le_mul (le_abs_self C) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
+        (abs_nonneg C))) (norm_nonneg _) (Real.exp_pos _).le
+    exact mul_le_mul (le_abs_self c) h2 (norm_nonneg _) (abs_nonneg c)
+  · refine (((hWX.snd.integrable_exp_mul_norm d).const_mul D).mul_const
+      ‖∫ ω, W ω • X ω ∂P‖).mono'
+      ((stronglyMeasurable_fderiv_apply_of_differentiable hF
+        _).aestronglyMeasurable.comp_aemeasurable hWX.snd.aemeasurable) (ae_of_all _ fun ω => ?_)
+    exact ((fderiv ℝ F (X ω)).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right (hFg' _) (norm_nonneg _))
 
 omit [DecidableEq κ] in
 /-- Exponential growth in `‖y‖₁` implies exponential growth in the supremum norm. -/

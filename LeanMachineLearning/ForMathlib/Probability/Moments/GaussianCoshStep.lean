@@ -6,8 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RadialAntitone
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
@@ -38,11 +36,6 @@ root is the density.
   random point.
 * `ProbabilityTheory.integral_tilted_log_cosh_eq_coshStep`: the step is the mean under the Gaussian
   law tilted by `log cosh`.
-* `ProbabilityTheory.integral_cosh_sq_mul_coshStep_le`: the step is reversible for `cosh² x dx`, so
-  it decreases the correlation of two similarly ordered functions.
-* `ProbabilityTheory.integral_coshStep_comp_add_mul_gaussianReal_le`: if `φ` is a nonincreasing
-  function of `|x|`, then one step from a Gaussian point with mean `h` and variance `w² ≥ |h|`
-  decreases the mean of `φ`.
 -/
 
 @[expose] public section
@@ -237,136 +230,6 @@ theorem even_coshStep (hφ : φ.Even) (s : ℝ) : (coshStep φ s).Even := fun x 
   rw [neg_sub', sub_neg_eq_add] at h2
   rw [coshStep_def, coshStep_def, h1, h2, Real.tanh_neg]
   ring
-
-/-- **The step is reversible for the measure `cosh² x dx`,** hence it decreases the correlation of
-two similarly ordered functions under this measure. -/
-theorem integral_cosh_sq_mul_coshStep_le (hφ : Measurable φ) (hC : ∀ y, |φ y| ≤ C) {b : ℝ → ℝ}
-    (hb : Integrable fun x => Real.cosh x ^ 2 * b x)
-    (h : ∀ x y, 0 ≤ (φ x - φ y) * (b x - b y)) (s : ℝ) :
-    ∫ x, Real.cosh x ^ 2 * b x * coshStep φ s x ≤ ∫ x, Real.cosh x ^ 2 * b x * φ x := by
-  let μ : Measure (ℝ × ℝ) := (gaussianReal 0 1).prod volume
-  let θ : ℝ × ℝ → ℝ × ℝ := fun p => (-p.1, p.2 + s * p.1)
-  let K : ℝ × ℝ → ℝ := fun p => Real.cosh p.2 * Real.cosh (p.2 + s * p.1)
-  have hneg : MeasurePreserving (fun z : ℝ => -z) (gaussianReal 0 1) (gaussianReal 0 1) :=
-    ⟨by fun_prop, by simp⟩
-  have hθ : MeasurePreserving θ μ μ :=
-    hneg.skew_product (g := fun z x => x + s * z) (by fun_prop)
-      (.of_forall fun z => (measurePreserving_add_right volume (s * z)).map_eq)
-  have hinv : Function.Involutive θ := fun p => by simp [θ]
-  have hKb : Integrable (fun p => K p * b p.2) μ := by
-    have ht : Integrable fun x => Real.tanh x * (Real.cosh x ^ 2 * b x) :=
-      hb.bdd_mul (c := 1) (by fun_prop : Measurable _).aestronglyMeasurable
-        (.of_forall fun x => (Real.abs_tanh_lt_one x).le)
-    have hexp (e : ℝ) := integrable_exp_mul_gaussianReal (μ := 0) (v := 1) (e * s)
-    have hc : Integrable (fun z => Real.cosh (s * z)) (gaussianReal 0 1) :=
-      (((hexp 1).add (hexp (-1))).div_const 2).congr (.of_forall fun z => by
-        simp only [Pi.add_apply, Real.cosh_eq]; ring_nf)
-    have hs : Integrable (fun z => Real.sinh (s * z)) (gaussianReal 0 1) :=
-      (((hexp 1).sub (hexp (-1))).div_const 2).congr (.of_forall fun z => by
-        simp only [Pi.sub_apply, Real.sinh_eq]; ring_nf)
-    refine ((hc.mul_prod hb).add (hs.mul_prod ht)).congr (.of_forall fun p => ?_)
-    simp only [Pi.add_apply, K, Real.cosh_add, Real.tanh_eq_sinh_div_cosh]
-    field_simp
-  have hbdd {f : ℝ × ℝ → ℝ} (hf : Measurable f) (hfC : ∀ p, |f p| ≤ C) :
-      Integrable (fun p => K p * (f p * b p.2)) μ :=
-    (hKb.bdd_mul (c := C) hf.aestronglyMeasurable (.of_forall hfC)).congr
-      (.of_forall fun p => mul_left_comm _ _ _)
-  have h1 := hbdd (f := fun p => φ p.2) (by fun_prop) fun p => hC _
-  have h2 := hbdd (f := fun p => φ (p.2 + s * p.1)) (by fun_prop) fun p => hC _
-  have key := integral_mul_comp_le_of_involutive (K := K) (a := fun p => φ p.2)
-    (b := fun p => b p.2) hθ hinv
-    (fun p => (mul_pos (Real.cosh_pos _) (Real.cosh_pos _)).le)
-    (fun p => by simp only [K, θ, mul_neg, add_neg_cancel_right, mul_comm]) h1 h2
-    (.of_forall fun p => h _ _)
-  have e1 : ∫ p, K p * (φ (p.2 + s * p.1) * b p.2) ∂μ =
-      Real.exp (s ^ 2 / 2) * ∫ x, Real.cosh x ^ 2 * b x * coshStep φ s x := by
-    rw [integral_prod_symm _ h2, ← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun x => ?_)
-    calc _ = ∫ z, Real.cosh x * b x * (φ (x + s * z) * Real.cosh (x + s * z)) ∂gaussianReal 0 1 :=
-          integral_congr_ae (.of_forall fun z => by simp only [K]; ring)
-      _ = _ := by rw [integral_const_mul, integral_comp_mul_cosh_gaussianReal hφ hC]; ring
-  have e2 : ∫ p, K p * (φ p.2 * b p.2) ∂μ =
-      Real.exp (s ^ 2 / 2) * ∫ x, Real.cosh x ^ 2 * b x * φ x := by
-    rw [integral_prod_symm _ h1, ← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun x => ?_)
-    have h3 := integral_comp_mul_cosh_gaussianReal (φ := fun _ => 1) (C := 1) (by fun_prop)
-      (by simp) s x
-    simp only [one_mul, coshStep_const, mul_one] at h3
-    calc _ = ∫ z, Real.cosh x * b x * φ x * Real.cosh (x + s * z) ∂gaussianReal 0 1 :=
-          integral_congr_ae (.of_forall fun z => by simp only [K]; ring)
-      _ = _ := by rw [integral_const_mul, h3]; ring
-  rw [e1, e2] at key
-  exact le_of_mul_le_mul_left key (Real.exp_pos _)
-
-/-- **A step decreases the mean of a function of `|x|` that is nonincreasing,** if the starting
-point is Gaussian with mean `h` and variance `w²` and `|h| ≤ w²`. -/
-theorem integral_coshStep_comp_add_mul_gaussianReal_le (hφ : Measurable φ) (hC : ∀ y, |φ y| ≤ C)
-    (hanti : ∀ x y, |x| ≤ |y| → φ y ≤ φ x) {h w : ℝ} (hh : |h| ≤ w ^ 2) (s : ℝ) :
-    ∫ z, coshStep φ s (h + w * z) ∂gaussianReal 0 1 ≤ ∫ z, φ (h + w * z) ∂gaussianReal 0 1 := by
-  rcases eq_or_ne w 0 with rfl | hw
-  · obtain rfl : h = 0 := by simpa using hh
-    simp only [zero_mul, add_zero, integral_const, probReal_univ, one_smul, coshStep_def,
-      Real.tanh_zero, zero_add, zero_sub, sub_zero]
-    have hle (m : ℝ) : ∫ z, φ (m + s * z) ∂gaussianReal 0 1 ≤ φ 0 := by
-      simpa using integral_mono (integrable_comp hφ hC m s) (integrable_const (φ 0))
-        fun z => hanti 0 _ (by simp)
-    linarith [hle (s ^ 2), hle (-s ^ 2)]
-  have heven : φ.Even := fun x =>
-    le_antisymm (hanti _ _ (abs_neg x).ge) (hanti _ _ (abs_neg x).le)
-  have hexp {F : ℝ → ℝ} (hF : Measurable F) (hFC : ∀ y, |F y| ≤ C) (a : ℝ) :
-      Integrable (fun y => Real.exp (a * y) * F (w * y)) (gaussianReal 0 1) :=
-    (integrable_exp_mul_gaussianReal a).mul_bdd (c := C)
-      (by fun_prop : Measurable _).aestronglyMeasurable (.of_forall fun y => hFC _)
-  let b : ℝ → ℝ := fun x =>
-    gaussianPDFReal 0 1 (w⁻¹ * x) * (Real.cosh (h / w ^ 2 * x) / Real.cosh x ^ 2)
-  have hmean {F : ℝ → ℝ} (hF : Measurable F) (hFC : ∀ y, |F y| ≤ C) (hFe : F.Even) :
-      ∫ z, F (h + w * z) ∂gaussianReal 0 1 =
-        Real.exp (-((h / w) ^ 2 / 2)) * (|w⁻¹| * ∫ x, Real.cosh x ^ 2 * b x * F x) := by
-    rw [integral_comp_add_mul_gaussianReal_of_even hFe hw h (hexp hF hFC),
-      integral_gaussianReal_eq_integral_smul one_ne_zero, ← smul_eq_mul |w⁻¹|,
-      ← Measure.integral_comp_mul_left]
-    congr 1
-    refine integral_congr_ae (.of_forall fun y => ?_)
-    have hc := (Real.cosh_pos (w * y)).ne'
-    have e : h / w ^ 2 * (w * y) = h / w * y := by field_simp
-    simp only [b, smul_eq_mul, inv_mul_cancel_left₀ hw, e]
-    field_simp
-  rw [hmean hφ hC heven, hmean (measurable_coshStep hφ s) (abs_coshStep_le hC s)
-    (even_coshStep heven s)]
-  refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-    (integral_cosh_sq_mul_coshStep_le hφ hC ?_ ?_ s) (abs_nonneg _)) (Real.exp_pos _).le
-  · have hi : Integrable (fun y => gaussianPDFReal 0 1 y * Real.cosh (h / w * y)) := by
-      have hc : Integrable (fun y => Real.cosh (h / w * y)) (gaussianReal 0 1) :=
-        (((integrable_exp_mul_gaussianReal (h / w)).add
-          (integrable_exp_mul_gaussianReal (-(h / w)))).div_const 2).congr (.of_forall fun y => by
-            simp only [Pi.add_apply, Real.cosh_eq, neg_mul])
-      rw [gaussianReal_of_var_ne_zero _ one_ne_zero, integrable_withDensity_iff_integrable_smul₀'
-        (by fun_prop) (.of_forall fun _ => gaussianPDF_lt_top)] at hc
-      simpa only [toReal_gaussianPDF, smul_eq_mul] using hc
-    refine (hi.comp_mul_left' (inv_ne_zero hw)).congr (.of_forall fun x => ?_)
-    have hc := (Real.cosh_pos x).ne'
-    have e : h / w * (w⁻¹ * x) = h / w ^ 2 * x := by field_simp
-    simp only [b, e]
-    field_simp
-  · have hb : ∀ x y, |x| ≤ |y| → b y ≤ b x := fun x y hxy => by
-      have h1 : gaussianPDFReal 0 1 (w⁻¹ * y) ≤ gaussianPDFReal 0 1 (w⁻¹ * x) :=
-        gaussianPDFReal_zero_le_of_abs_le 1 (by
-          rw [abs_mul, abs_mul]; exact mul_le_mul_of_nonneg_left hxy (abs_nonneg _))
-      have h2 := Real.cosh_mul_cosh_le_cosh_mul_cosh (a := h / w ^ 2) (b := 1) (z := x) (w := y)
-        (by rw [abs_div, abs_of_pos (by positivity : 0 < w ^ 2), abs_one]
-            exact div_le_one_of_le₀ hh (by positivity)) hxy
-      have h3 := Real.cosh_le_cosh.2 hxy
-      have px := Real.cosh_pos x
-      have py := Real.cosh_pos y
-      simp only [one_mul] at h2
-      refine mul_le_mul h1 ?_ (by positivity) (gaussianPDFReal_nonneg _ _ _)
-      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [mul_le_mul h2 h3 px.le (mul_pos py (Real.cosh_pos _)).le]
-    intro x y
-    rcases le_total |x| |y| with hxy | hxy
-    · exact mul_nonneg (sub_nonneg.2 (hanti _ _ hxy)) (sub_nonneg.2 (hb _ _ hxy))
-    · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hanti _ _ hxy))
-        (sub_nonpos.2 (hb _ _ hxy))
 
 section Mean
 

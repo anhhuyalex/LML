@@ -1326,6 +1326,14 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 
 - `PrefixSecondMoment.lean`: **done**. Share the two-component computations through finite-product transposition and weighted sample evaluation. Octo found the existing pair and path moment computations and the kernel Fubini identities. The fixed-sample integration uses Mathlib's `integral_integral_swap`; for the additional cascade-disorder average, `Measure.measurable_pi_const` makes the replica measure a kernel and `integral_integral_integral_kernel_comm` gives Fubini with the independent label law.
 
+**Added on 23 December 2026 (coordinator's reviews of the worktree hand-ins and Octo searches; hits checked with grep in the current tree).**
+
+- `integral_inv_smul_sum_dirac` (`ShcherbinaTirozzi/HardFunctionalThresholdLaw.lean`): the integral against a scaled sum of point masses. Open: compare it with Tau Ceti's lemma on integrals against empirical measures, and delete or generalize our copy. It has four uses, all in the Shcherbina–Tirozzi files.
+- `exists_abs_sub_sum_le_of_rule` (`ForMathlib/Analysis/Calculus/AdaptivePath.lean`, private) and `abs_sub_inv_mul_sum_le_add` (`AdaptivePathPerturbation.lean`): both bound a difference by a sum of increments along a rule. Open: derive the first from the second.
+- `integral_sq_average_le` (`Exchangeable/KacChaos.lean`) bounds the mean square of an average by a diagonal and an off-diagonal term. `integral_sq_average_sub_eq` (`MeasureTheory/Integral/ExchangeableAverage.lean`) gives the equality when all terms of each kind are equal. Open: prove both from one expansion of the square. Assigned to the propagation-of-chaos work.
+- `ConvexDistance`: the median theorem now holds for independent coordinates with any laws on bounded intervals (from Tau Ceti's inequality), and no longer only for finite alphabets. Open: whether `MeasurableSet C` can be removed from `integral_exp_sq_sub_integral_le_four` and `integral_sub_integral_pow_le_of_lipschitz`.
+- `ae_tendsto_zero_of_summable_measureReal` is already stated for seminormed groups, and nothing more general was found. No action.
+
 ### M12 Route A: proof design (22 December 2026, carried out)
 
 This follows Kusuoka–Nakajima, with a shorter coercivity argument. All constants are explicit, so no compactness argument is needed. The free-energy limit needs steps I–III and the boundary step IV; the cavity bootstrap (12.5) is needed only for the rate 1/N.

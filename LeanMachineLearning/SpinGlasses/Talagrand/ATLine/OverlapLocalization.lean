@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.Coercivity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
 
 /-!
 # Localization of the overlap below the de Almeida–Thouless line
@@ -77,11 +77,11 @@ private theorem pair_tilted_eq_map_and_log_sum_exp_eq {S : Type*} [Fintype S]
 
 /-- **The free energy of two replicas with a reward for the overlap.** Let `H` be a centered
 Gaussian field on the spin configurations with the covariance `a σ⬝τ + c (σ⬝τ)² / (2 N) + κ₀` and
-variances at most `N C`, and let `h` be an external field. Suppose that for every overlap
-`v ∈ [-1, 1]` some choice of the parameters makes the two-replica bound
-`SpinGlasses.pairGuerraBound` at most `V - K (v - q)²`. Then, for `0 < θ ≤ 1`, the mean free energy
-of two replicas with the additional energy `N K (R - q)²` is at most
-`N V + log (N + 1) / θ + 4 N C θ`.
+variances at most `N C`, and let `h i` be the external field at the site `i`. Suppose that for every
+overlap `v ∈ [-1, 1]` some choice of the parameters makes the two-replica bound
+`SpinGlasses.pairGuerraBound`, averaged over the sites, at most `V - K (v - q)²`. Then, for
+`0 < θ ≤ 1`, the mean free energy of two replicas with the additional energy `N K (R - q)²` is at
+most `N V + log (N + 1) / θ + 4 N C θ`.
 
 The overlap has `N + 1` values. This is the reason for the logarithmic term. -/
 theorem integral_log_sum_exp_pair_add_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]
@@ -91,21 +91,22 @@ theorem integral_log_sum_exp_pair_add_overlap_sub_sq_le {Ω : Type*} [Measurable
     (hHc : ∀ σ τ : ι → ℤˣ, ∫ ω, H σ ω * H τ ω ∂P =
       a * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) + c / (2 * Fintype.card ι) *
         ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) ^ 2 + κ₀)
-    {C : ℝ} (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h : ℝ) {q V K : ℝ}
+    {C : ℝ} (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h : ι → ℝ) {q V K : ℝ}
     (hK : ∀ v ∈ Set.Icc (-1 : ℝ) 1,
       ∃ u e d s₁ s₂ lam, 0 ≤ d ∧ e ^ 2 = 1 ∧ 0 ≤ q + e * u + d ∧ s₁ ^ 2 + s₂ ^ 2 = a + c * q ∧
         s₁ ^ 2 - s₂ ^ 2 = a + c * u ∧
-          pairGuerraBound c h q u e d s₁ s₂ lam (1 / 2) v ≤ V - K * (v - q) ^ 2)
+          ∑ i, pairGuerraBound c (h i) q u e d s₁ s₂ lam (1 / 2) v ≤
+            Fintype.card ι * (V - K * (v - q) ^ 2))
     {θ : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) :
     ∫ ω, Real.log (∑ p : (ι → ℤˣ) × (ι → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
-        (h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ)) +
+        (∑ i, h i * ((p.1 i : ℤ) : ℝ) + ∑ i, h i * ((p.2 i : ℤ) : ℝ)) +
           Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ
             fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))) ∂P ≤
       Fintype.card ι * V + Real.log (Fintype.card ι + 1) / θ + 4 * (Fintype.card ι * C) * θ := by
   have hP := hH.isProbabilityMeasure
   set n : ℝ := (Fintype.card ι : ℝ) with hn
   have hn0 : 0 < n := Nat.cast_pos.2 Fintype.card_pos
-  let E : (ι → ℤˣ) → ℝ := fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
+  let E : (ι → ℤˣ) → ℝ := fun σ => ∑ i, h i * ((σ i : ℤ) : ℝ)
   -- the number of sites where the two configurations differ
   let f : (ι → ℤˣ) × (ι → ℤˣ) → Fin (Fintype.card ι + 1) := fun p =>
     ⟨(Finset.univ.filter fun i => p.1 i ≠ p.2 i).card, Nat.lt_succ_of_le (Finset.card_le_univ _)⟩
@@ -129,7 +130,6 @@ theorem integral_log_sum_exp_pair_add_overlap_sub_sq_le {Ω : Type*} [Measurable
         (by obtain ⟨p, rfl⟩ := hk; exact ⟨p, by simp⟩)
         (fun p hp => by rw [← (Finset.mem_filter.1 hp).2]; exact hr p) h lam
         (m := 1 / 2) (by norm_num) (by norm_num)
-      have h2 := mul_le_mul_of_nonneg_left hB hn0.le
       simp only [Finset.sum_add_distrib, mul_add] at h1
       simp only [E]
       linarith) hθ hθ1
@@ -150,29 +150,30 @@ theorem mul_integral_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]
     (hHc : ∀ σ τ : ι → ℤˣ, ∫ ω, H σ ω * H τ ω ∂P =
       a * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) + c / (2 * Fintype.card ι) *
         ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) ^ 2 + κ₀)
-    {C : ℝ} (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h : ℝ) {q V K : ℝ}
+    {C : ℝ} (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h : ι → ℝ) {q V K : ℝ}
     (hK : ∀ v ∈ Set.Icc (-1 : ℝ) 1,
       ∃ u e d s₁ s₂ lam, 0 ≤ d ∧ e ^ 2 = 1 ∧ 0 ≤ q + e * u + d ∧ s₁ ^ 2 + s₂ ^ 2 = a + c * q ∧
         s₁ ^ 2 - s₂ ^ 2 = a + c * u ∧
-          pairGuerraBound c h q u e d s₁ s₂ lam (1 / 2) v ≤ V - K * (v - q) ^ 2)
+          ∑ i, pairGuerraBound c (h i) q u e d s₁ s₂ lam (1 / 2) v ≤
+            Fintype.card ι * (V - K * (v - q) ^ 2))
     {θ : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) :
     K * ∫ ω, ∫ σ : Fin 2 → (ι → ℤˣ), ((Fintype.card ι : ℝ)⁻¹ *
         ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q) ^ 2
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : ι → ℤˣ =>
-            H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)) ∂P ≤
+            H σ ω + ∑ i, h i * ((σ i : ℤ) : ℝ)) ∂P ≤
       V - 2 * ((Fintype.card ι : ℝ)⁻¹ *
-          ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P) +
+          ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + ∑ i, h i * ((σ i : ℤ) : ℝ))) ∂P) +
         Real.log (Fintype.card ι + 1) / (Fintype.card ι * θ) + 4 * C * θ := by
   have hn0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have h1 := integral_log_sum_exp_pair_add_overlap_sub_sq_le hc hH hH0 hHc hC h hK hθ hθ1
   have h2 := integral_integral_tilted_le_integral_log_sum_exp_sub
     (hasGaussianLaw_pair_and_integral_sq_le hH hC).1
-    (fun p => h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ))
+    (fun p => ∑ i, h i * ((p.1 i : ℤ) : ℝ) + ∑ i, h i * ((p.2 i : ℤ) : ℝ))
     fun p => Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ *
       ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2)
   have h3 := h2.trans (sub_le_sub_right h1 _)
   have hp (ω : Ω) := pair_tilted_eq_map_and_log_sum_exp_eq (fun σ => H σ ω)
-    fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
+    fun σ => ∑ i, h i * ((σ i : ℤ) : ℝ)
   have hi (Θ : (ι → ℤˣ) × (ι → ℤˣ) → ℝ) (μ : Measure (Fin 2 → ι → ℤˣ)) :
       ∫ p, Θ p ∂(μ.map fun σ => (σ 0, σ 1)) = ∫ σ, Θ (σ 0, σ 1) ∂μ :=
     integral_map (measurable_of_finite _).aemeasurable (measurable_of_finite _).aestronglyMeasurable
@@ -182,30 +183,31 @@ theorem mul_integral_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]
   ring
 
 /-- **Exponential concentration of the overlap from the free energy of two replicas.** Let `H` be a
-Gaussian field on the spin configurations with second moments at most `N C`, and let `D` be such
+Gaussian field on the spin configurations with second moments at most `N C`, let `b` be any energy
+without disorder, and let `D` be such
 that the additional energy `N K (R - q)²`, `K > 0`, increases the mean free energy of two replicas
 by at most `N D`. Then `𝔼 ⟨1{|R - q| ≥ ε}⟩ ≤ exp (- N (l (K ε² - D) - 16 C l²))` for `0 ≤ l ≤ 1` and
 `ε ≥ 0`. -/
 theorem integral_real_overlap_sub_abs_ge_le_of_free_energy_le {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {H : (ι → ℤˣ) → Ω → ℝ} (hH : HasGaussianLaw (fun ω σ => H σ ω) P) {C : ℝ}
-    (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h : ℝ) {q K D : ℝ} (hK0 : 0 < K)
+    (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (b : (ι → ℤˣ) → ℝ) {q K D : ℝ} (hK0 : 0 < K)
     (hD : ∫ ω, Real.log (∑ p : (ι → ℤˣ) × (ι → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
-        (h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ)) +
+        (b p.1 + b p.2) +
           Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ
             fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))) ∂P -
-      2 * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P ≤
+      2 * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + b σ)) ∂P ≤
         Fintype.card ι * D)
     {ε l : ℝ} (hε : 0 ≤ ε) (hl : 0 ≤ l) (hl1 : l ≤ 1) :
     ∫ ω, (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : ι → ℤˣ =>
-        H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)).real {σ | ε ≤ |(Fintype.card ι : ℝ)⁻¹ *
+        H σ ω + b σ).real {σ | ε ≤ |(Fintype.card ι : ℝ)⁻¹ *
           ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q|} ∂P ≤
       Real.exp (-(Fintype.card ι * (l * (K * ε ^ 2 - D) - 16 * C * l ^ 2))) := by
   have hn0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   obtain ⟨hg, hv⟩ := hasGaussianLaw_pair_and_integral_sq_le hH hC
   have hp (ω : Ω) := pair_tilted_eq_map_and_log_sum_exp_eq (fun σ => H σ ω)
-    fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
+    b
   have h2 := integral_tilted_real_setOf_le_le_exp hg hv
-    (fun p => h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ))
+    (fun p => b p.1 + b p.2)
     (fun p => Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ *
       ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))
     (Δ := Fintype.card ι * D) (by simpa only [(hp _).2, integral_const_mul] using hD)
@@ -227,22 +229,22 @@ theorem exists_pos_forall_integral_real_overlap_sub_abs_ge_le {K ε : ℝ} (hK :
     (C : ℝ) :
     ∃ c > 0, ∀ {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] [MeasurableSpace Ω]
       {P : Measure Ω} {H : (ι → ℤˣ) → Ω → ℝ}, HasGaussianLaw (fun ω σ => H σ ω) P →
-      (∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) → ∀ (h q : ℝ),
+      (∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) → ∀ (b : (ι → ℤˣ) → ℝ) (q : ℝ),
       ∫ ω, Real.log (∑ p : (ι → ℤˣ) × (ι → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
-          (h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ)) +
+          (b p.1 + b p.2) +
             Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ
               fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))) ∂P -
-        2 * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P ≤
+        2 * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + b σ)) ∂P ≤
           Fintype.card ι * (K * ε ^ 2 / 2) →
       ∫ ω, (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : ι → ℤˣ =>
-          H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)).real {σ | ε ≤ |(Fintype.card ι : ℝ)⁻¹ *
+          H σ ω + b σ).real {σ | ε ≤ |(Fintype.card ι : ℝ)⁻¹ *
             ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q|} ∂P ≤
         Real.exp (-(c * Fintype.card ι)) := by
   obtain ⟨l, hl, hl1, hlC⟩ : ∃ l : ℝ, 0 < l ∧ l ≤ 1 ∧ (64 * |C| + 1) * l ≤ K * ε ^ 2 :=
     ⟨min 1 (K * ε ^ 2 / (64 * |C| + 1)), by positivity, min_le_left _ _,
       (le_div_iff₀' (by positivity)).1 (min_le_right _ _)⟩
-  refine ⟨l * (K * ε ^ 2) / 4, by positivity, fun {ι Ω} _ _ _ _ P H hH hC h q hD => ?_⟩
-  refine (integral_real_overlap_sub_abs_ge_le_of_free_energy_le hH hC h hK hD hε.le hl.le
+  refine ⟨l * (K * ε ^ 2) / 4, by positivity, fun {ι Ω} _ _ _ _ P H hH hC b q hD => ?_⟩
+  refine (integral_real_overlap_sub_abs_ge_le_of_free_energy_le hH hC b hK hD hε.le hl.le
     hl1).trans (Real.exp_le_exp.2 (neg_le_neg ?_))
   rw [mul_comm]
   gcongr

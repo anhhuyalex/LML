@@ -10,26 +10,25 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedA
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
 
 /-!
-# The Almeida-Thouless line is approximated from the replica-symmetric region
+# Gaussian means at the Almeida-Thouless line
 
 For the Sherrington-Kirkpatrick model let `q = 𝔼 tanh² (β √q Z + h)` and
-`α = β² 𝔼 (1 - tanh² (β √q Z + h))² = β² 𝔼 sech⁴ (β √q Z + h)`. This file proves that every point
-`(β, h)` with `h ≥ 0` and `α ≤ 1` is a limit of points with a larger field and `α < 1`. So a
-statement that is closed under limits needs a proof only in the open region `α < 1`.
+`α = β² 𝔼 (1 - tanh² (β √q Z + h))² = β² 𝔼 sech⁴ (β √q Z + h)`. This file contains the facts that
+reduce a statement for `α ≤ 1`, which is closed under limits, to the open region `α < 1`.
 
-If `q > 0`, the proof keeps the standard deviation `w = β √q` of the Gaussian variable fixed and
-increases `h`. For every `h'` the numbers `q' = 𝔼 tanh² (w Z + h')` and `β' = w / √q'` solve the
-fixed-point equation at `h'`, because `β' √q' = w`. Here `q'` is strictly increasing in `h'`, and
-`𝔼 (1 - tanh² (w Z + h'))²` is strictly decreasing, so `α'` is strictly decreasing. If `q = 0`,
-then `h = 0` and `β² ≤ 1`, and the proof uses `β' = β / (1 + h')`.
+If `w = β √q` is fixed and `|h|` increases, then `q` strictly increases and `𝔼 (1 - tanh²)²`
+strictly decreases, so `α` strictly decreases. `RandomFieldReplicaSymmetry.lean` uses this for a
+random field. If `q = 0`, then `h = 0` and `β² ≤ 1`. In this case the field `ε` and the inverse
+temperature `β / (1 + ε)` give the approximation.
 
 ## Main results
 
 * `SpinGlasses.integral_tanh_sq_lt_of_abs_lt` and
   `SpinGlasses.integral_one_sub_tanh_sq_sq_lt_of_abs_lt`: the two Gaussian means are strictly
   monotone in the absolute value of the field.
+* `SpinGlasses.integral_tanh_ne_zero`: the magnetization is not zero for a field `h ≠ 0`.
 * `SpinGlasses.fixedPoint_mul_one_sub_sq_le`: `q (1 - β²) ≤ h²` for every solution `q`.
-* `SpinGlasses.exists_tendsto_almeidaThouless_lt_one`: the approximation.
+* `SpinGlasses.exists_tendsto_almeidaThouless_zero_field`: the approximation for `h = 0`.
 * `SpinGlasses.exists_forall_sq_mul_integral_one_sub_tanh_sq_sq_lt`: for a large field the strict
   condition holds for all `w` in a bounded set.
 
@@ -63,6 +62,25 @@ theorem integral_tanh_sq_lt_of_abs_lt (hw : w ≠ 0) (hh : |h| < |h'|) :
     (fun x y hxy => sq_lt_sq.2 (Real.abs_tanh_lt_abs_tanh.2 hxy)) hw
     (integrable_exp_mul_mul_of_bound (A := fun x => Real.tanh x ^ 2) (by fun_prop)
       Real.abs_tanh_sq_le_one w) hh
+
+/-- The magnetization `𝔼 tanh (w Z + h)` is not zero if the field `h` is not zero. -/
+theorem integral_tanh_ne_zero (hh : h ≠ 0) (w : ℝ) :
+    ∫ z, Real.tanh (w * z + h) ∂gaussianReal 0 1 ≠ 0 := by
+  have hpos {h : ℝ} (hh : 0 < h) : 0 < ∫ z, Real.tanh (w * z + h) ∂gaussianReal 0 1 := by
+    have ht (y : ℝ) (hy : 0 < y) : 0 < Real.tanh y := by
+      rw [← Real.tanh_zero]; exact Real.tanh_strictMono hy
+    rcases eq_or_ne w 0 with rfl | hw
+    · simpa using ht h hh
+    · simpa only [add_comm] using integral_comp_add_mul_gaussianReal_pos_of_odd
+        (fun y => Real.tanh_neg y) ht hw hh fun a => by
+          simpa only [zero_add] using integrable_exp_mul_mul_of_bound (by fun_prop)
+            (fun x => (Real.abs_tanh_lt_one x).le) w 0 a
+  rcases hh.lt_or_gt with hh | hh
+  · have h1 := hpos (neg_pos.2 hh)
+    rw [← integral_comp_neg_gaussianReal] at h1
+    simp only [mul_neg, ← neg_add, Real.tanh_neg, integral_neg, neg_pos] at h1
+    exact h1.ne
+  · exact (hpos hh).ne'
 
 /-- The mean `𝔼 (1 - tanh² (w Z + h))² = 𝔼 sech⁴ (w Z + h)` is strictly decreasing in `|h|`. -/
 theorem integral_one_sub_tanh_sq_sq_lt_of_abs_lt (hw : w ≠ 0) (hh : |h| < |h'|) :
@@ -112,95 +130,41 @@ theorem fixedPoint_mul_one_sub_sq_le
   simp only [mul_one, mul_zero, add_zero, one_smul] at key
   linarith
 
-/-- **Every point of the closed Almeida-Thouless region is a limit of points of the open region.**
-Let `h ≥ 0` and `q = 𝔼 tanh² (β √q Z + h)`, and let `β² 𝔼 (1 - tanh² (β √q Z + h))² ≤ 1`. Then there
-are functions `β'` and `q'` of the field `h' > h` that tend to `β` and `q` as `h' → h`, such that
-`q' h'` is a solution of the fixed-point equation at `(β' h', h')` and the Almeida-Thouless number
-at this point is smaller than `1`.
-
-For `q > 0` the product `β √q` is kept fixed. The case `q = 0` is `h = 0`, `β² ≤ 1`; there one takes
-`β' = β / (1 + h')`. -/
-theorem exists_tendsto_almeidaThouless_lt_one (hh : 0 ≤ h)
-    (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1) :
-    ∃ β' q' : ℝ → ℝ, Tendsto β' (𝓝[>] h) (𝓝 β) ∧ Tendsto q' (𝓝[>] h) (𝓝 q) ∧
-      ∀ h' > h,
-        ∫ z, Real.tanh (β' h' * √(q' h') * z + h') ^ 2 ∂gaussianReal 0 1 = q' h' ∧
-        β' h' ^ 2 * ∫ z, (1 - Real.tanh (β' h' * √(q' h') * z + h') ^ 2) ^ 2 ∂gaussianReal 0 1 <
-          1 := by
-  rcases (hfix ▸ integral_nonneg fun _ => sq_nonneg _ : 0 ≤ q).eq_or_lt with rfl | hq
-  · -- `q = 0` forces `h = 0` and `β² ≤ 1`; approach from a smaller inverse temperature
-    have h0 : h = 0 := Real.tanh_strictMono.injective
-      (by simpa using hfix : Real.tanh h = Real.tanh 0)
-    subst h0
-    have hβ : β ^ 2 ≤ 1 := by simpa using hAT
-    choose Q hQ hQfix using fun h' : ℝ => exists_fixedPoint (β / (1 + h')) h'
-    refine ⟨fun h' => β / (1 + h'), Q, ?_, ?_, fun h' h1 => ⟨(hQfix h').symm, ?_⟩⟩
-    · have h2 : Tendsto (fun h' : ℝ => β / (1 + h')) (𝓝 0) (𝓝 (β / (1 + 0))) :=
-        tendsto_const_nhds.div (tendsto_const_nhds.add tendsto_id) (by norm_num)
-      simpa using h2.mono_left nhdsWithin_le_nhds
-    · have h2 : Tendsto (fun h' : ℝ => h' * (1 + h') ^ 2) (𝓝[>] 0) (𝓝 0) := by
-        have : Continuous fun h' : ℝ => h' * (1 + h') ^ 2 := by fun_prop
-        simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-      refine squeeze_zero' (.of_forall fun h' => (hQ h').1) ?_ h2
-      filter_upwards [self_mem_nhdsWithin] with h' h1
-      rw [Set.mem_Ioi] at h1
-      have h3 := fixedPoint_mul_one_sub_sq_le (hQfix h').symm
-      have h5 : 0 < (1 + h') ^ 2 := by positivity
-      have h6 : Q h' * (1 - (β / (1 + h')) ^ 2) * (1 + h') ^ 2 =
-        Q h' * ((1 + h') ^ 2 - β ^ 2) := by field_simp
-      have h7 := mul_le_mul_of_nonneg_left
-        (by nlinarith : h' ≤ (1 + h') ^ 2 - β ^ 2) (hQ h').1
-      have h8 := mul_le_mul_of_nonneg_right h3 h5.le
-      rw [h6] at h8
-      exact le_of_mul_le_mul_right (h7.trans (h8.trans_eq (by ring))) h1
-    · have h2 : (β / (1 + h')) ^ 2 < 1 := by
-        have h3 : (0 : ℝ) < h' := h1
-        rw [div_pow, div_lt_one (by positivity)]
-        nlinarith
-      exact (mul_le_of_le_one_right (sq_nonneg _) (integral_one_sub_tanh_sq_sq_le_one _ _)).trans_lt
-        h2
-  rcases eq_or_ne β 0 with rfl | hβ
-  · refine ⟨fun _ => 0, fun h' => Real.tanh h' ^ 2, tendsto_const_nhds, ?_, fun h' _ => by simp⟩
-    have h1 : Real.tanh h ^ 2 = q := by simpa using hfix
-    rw [← h1]
-    exact ((by fun_prop : Continuous fun x => Real.tanh x ^ 2).tendsto h).mono_left
-      nhdsWithin_le_nhds
-  have hq0 : 0 < √q := Real.sqrt_pos.2 hq
-  have hw : β * √q ≠ 0 := mul_ne_zero hβ hq0.ne'
-  set w := β * √q with hwdef
-  set Q : ℝ → ℝ := fun h' => ∫ z, Real.tanh (w * z + h') ^ 2 ∂gaussianReal 0 1 with hQ
-  have hQlt {h' : ℝ} (h1 : h < h') : q < Q h' := hfix.symm.trans_lt
-    (integral_tanh_sq_lt_of_abs_lt hw (by rwa [abs_of_nonneg hh, abs_of_pos (hh.trans_lt h1)]))
-  have hQc : Continuous Q := continuous_of_dominated (bound := fun _ => 1)
-    (fun h' => (Continuous.aestronglyMeasurable (by fun_prop)))
-    (fun h' => .of_forall fun z => by
-      rw [Real.norm_of_nonneg (sq_nonneg _)]; exact (Real.tanh_sq_lt_one _).le)
-    (integrable_const 1) (.of_forall fun z => by fun_prop)
-  have hlim : Tendsto Q (𝓝[>] h) (𝓝 q) := by
-    have := hQc.tendsto h
-    rw [show Q h = q from hfix] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  refine ⟨fun h' => w / √(Q h'), Q, ?_, hlim, fun h' h1 => ?_⟩
-  · have := (tendsto_const_nhds (x := w)).div hlim.sqrt hq0.ne'
-    rwa [hwdef, mul_div_cancel_right₀ _ hq0.ne'] at this
-  · have hQ0 : 0 < Q h' := hq.trans (hQlt h1)
-    have hs : 0 < √(Q h') := Real.sqrt_pos.2 hQ0
-    have e : w / √(Q h') * √(Q h') = w := div_mul_cancel₀ _ hs.ne'
-    refine ⟨by dsimp only; rw [e], ?_⟩
-    dsimp only
-    rw [e, div_pow, Real.sq_sqrt hQ0.le]
-    have hlt := integral_one_sub_tanh_sq_sq_lt_of_abs_lt hw
-      (h := h) (h' := h') (by rwa [abs_of_nonneg hh, abs_of_pos (hh.trans_lt h1)])
-    have hw2 : w ^ 2 = β ^ 2 * q := by rw [hwdef, mul_pow, Real.sq_sqrt hq.le]
-    rw [div_mul_eq_mul_div, div_lt_one hQ0]
-    calc w ^ 2 * ∫ z, (1 - Real.tanh (w * z + h') ^ 2) ^ 2 ∂gaussianReal 0 1
-        < w ^ 2 * ∫ z, (1 - Real.tanh (w * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 :=
-          mul_lt_mul_of_pos_left hlt (by positivity)
-      _ = q * (β ^ 2 * ∫ z, (1 - Real.tanh (w * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1) := by
-          rw [hw2]; ring
-      _ ≤ q := mul_le_of_le_one_right hq.le hAT
-      _ < Q h' := hQlt h1
+/-- **The point `β² ≤ 1`, `h = 0` is a limit of points with a strict inequality.** For every field
+`ε > 0` let `β' ε = β / (1 + ε)`. Then there is a solution `q' ε` of the fixed-point equation at
+`(β' ε, ε)` that tends to `0` as `ε → 0`, and the Almeida-Thouless number at this point is smaller
+than `1`. -/
+theorem exists_tendsto_almeidaThouless_zero_field (hβ : β ^ 2 ≤ 1) :
+    ∃ β' q' : ℝ → ℝ, Tendsto β' (𝓝[>] 0) (𝓝 β) ∧ Tendsto q' (𝓝[>] 0) (𝓝 0) ∧
+      ∀ ε > 0,
+        ∫ z, Real.tanh (β' ε * √(q' ε) * z + ε) ^ 2 ∂gaussianReal 0 1 = q' ε ∧
+        β' ε ^ 2 * ∫ z, (1 - Real.tanh (β' ε * √(q' ε) * z + ε) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1 := by
+  choose Q hQ hQfix using fun h' : ℝ => exists_fixedPoint (β / (1 + h')) h'
+  refine ⟨fun h' => β / (1 + h'), Q, ?_, ?_, fun h' h1 => ⟨(hQfix h').symm, ?_⟩⟩
+  · have h2 : Tendsto (fun h' : ℝ => β / (1 + h')) (𝓝 0) (𝓝 (β / (1 + 0))) :=
+      tendsto_const_nhds.div (tendsto_const_nhds.add tendsto_id) (by norm_num)
+    simpa using h2.mono_left nhdsWithin_le_nhds
+  · have h2 : Tendsto (fun h' : ℝ => h' * (1 + h') ^ 2) (𝓝[>] 0) (𝓝 0) := by
+      have : Continuous fun h' : ℝ => h' * (1 + h') ^ 2 := by fun_prop
+      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine squeeze_zero' (.of_forall fun h' => (hQ h').1) ?_ h2
+    filter_upwards [self_mem_nhdsWithin] with h' h1
+    rw [Set.mem_Ioi] at h1
+    have h3 := fixedPoint_mul_one_sub_sq_le (hQfix h').symm
+    have h5 : 0 < (1 + h') ^ 2 := by positivity
+    have h6 : Q h' * (1 - (β / (1 + h')) ^ 2) * (1 + h') ^ 2 =
+      Q h' * ((1 + h') ^ 2 - β ^ 2) := by field_simp
+    have h7 := mul_le_mul_of_nonneg_left
+      (by nlinarith : h' ≤ (1 + h') ^ 2 - β ^ 2) (hQ h').1
+    have h8 := mul_le_mul_of_nonneg_right h3 h5.le
+    rw [h6] at h8
+    exact le_of_mul_le_mul_right (h7.trans (h8.trans_eq (by ring))) h1
+  · have h2 : (β / (1 + h')) ^ 2 < 1 := by
+      have h3 : (0 : ℝ) < h' := h1
+      rw [div_pow, div_lt_one (by positivity)]
+      nlinarith
+    exact (mul_le_of_le_one_right (sq_nonneg _) (integral_one_sub_tanh_sq_sq_le_one _ _)).trans_lt
+      h2
 
 /-- For every `w₀` there is a field `H ≥ h` such that the de Almeida–Thouless condition holds at
 `(w, H)` for all `|w| ≤ |w₀|`. -/

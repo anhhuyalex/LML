@@ -1000,6 +1000,7 @@ used.
 
 \begin{theorem}[Gaussian integration by parts for jointly Gaussian vectors]\label{thm:sg:steinvec}
   \lean{ProbabilityTheory.integral_smul_comp_eq_integral_fderiv_apply,
+        ProbabilityTheory.integral_smul_comp_eq_integral_fderiv_apply_of_integrable,
         ProbabilityTheory.integral_dotProduct_smul_pi_gaussianReal_eq,
         ProbabilityTheory.HasGaussianLaw.integrable_exp_mul_norm,
         ProbabilityTheory.sum_mul_abs_mulVec_le, ProbabilityTheory.exp_sum_mul_abs_mulVec_le,
@@ -10758,6 +10759,42 @@ with independent standard Gaussian coefficients. Then (1) holds with $a_p=\beta_
 Theorem~\ref{thm:sg:mixedgauss}. (3) By (2) the limit of the free energy exists at every temperature. Use Theorem~\ref{thm:sg:zerotemp}(2).
 \end{proof}
 
+\begin{lemma}[Convergence of the means gives almost sure convergence]\label{lem:sg:ae-from-means}
+  \lean{ProbabilityTheory.ae_tendsto_div_of_hasSubgaussianMGF_sub,
+        ProbabilityTheory.ae_tendsto_log_sum_exp_div}
+  \leanok
+\litsource{Standard: concentration and the Borel--Cantelli lemma. No source found for this form; auxiliary for Theorem~\ref{thm:sg:parisi-formula-ae}. The concentration inequality for part~(2) is Panchenko, Theorem~1.2}
+Let $a_n$ be real numbers with $\sum_ne^{-ca_n}<\infty$ for every $c>0$.
+\begin{enumerate}
+\item Let $F_n$ be random variables on one probability space such that, for all large $n$, $F_n-m_n$ is sub-Gaussian with the variance proxy $v_n\le Ca_n$. If $m_n/a_n\to L$, then $F_n/a_n\to L$ almost surely.
+\item Let $g_n$ be a Gaussian family on a finite set $A_n$, with variances at most $Ca_n$ for large $n$, and let $h_n:A_n\to\mathbb R$. If $a_n^{-1}\mathbb E\log\sum_{i\in A_n}e^{g_n(i)+h_n(i)}\to L$, then $a_n^{-1}\log\sum_{i\in A_n}e^{g_n(i)+h_n(i)}\to L$ almost surely.
+\end{enumerate}
+The joint law for different $n$ is arbitrary.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) For $\varepsilon>0$ the probability of $|F_n-m_n|\ge\varepsilon a_n$ is at most $2e^{-\varepsilon^2a_n/(2C)}$ for large $n$. The sum over $n$ is finite, so by the Borel--Cantelli lemma $|F_n-m_n|<\varepsilon a_n$ for all large $n$, almost surely. Take a sequence $\varepsilon\to0$. (2) By Gaussian concentration the logarithm of the sum is sub-Gaussian around its mean, with the largest variance as variance proxy.
+\end{proof}
+
+\begin{theorem}[The Parisi formula holds almost surely]\label{thm:sg:parisi-formula-ae}
+  \lean{SpinGlasses.ae_tendsto_inv_mul_log_sum_exp_of_tendsto_integral,
+        SpinGlasses.ae_tendsto_inv_mul_log_sum_exp_parisiInfimum,
+        SpinGlasses.ae_tendsto_inv_mul_log_sum_exp_parisiInfimum_of_tsum,
+        SpinGlasses.mixedPSpin_ae_tendsto_parisiInfimum}
+  \leanok
+  \uses{lem:sg:ae-from-means, thm:sg:parisi-formula, thm:sg:parisi-formula-general}
+\litsource{Auffinger and Chen 2014, arXiv:1402.5132, Theorem~1, quotes the almost sure limit for mixed $p$-spin models with a constant field from Talagrand and Panchenko. Compare Panchenko, Theorem~3.1, for the limit of the means. No source found for part~(1) in this form}
+Let the fields $H_N$, $N\ge1$, be defined on one probability space, with any joint law.
+\begin{enumerate}
+\item Let $H_N$ be centered Gaussian fields on $\{-1,1\}^N$ with the covariances $N\xi(R)$, where $\xi$ is any function, and let $h_N:\{-1,1\}^N\to\mathbb R$. If the means of $N^{-1}\log\sum_\sigma e^{H_N(\sigma)+h_N(\sigma)}$ converge to $L$, then these random variables converge to $L$ almost surely.
+\item Under the hypotheses of Theorem~\ref{thm:sg:parisi-formula-general}, and of Theorem~\ref{thm:sg:parisi-formula}(1) and~(2), $N^{-1}\log\sum_\sigma e^{H_N(\sigma)}$ converges almost surely to the value of the Parisi formula.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The variance of $H_N(\sigma)$ is $N\xi(1)$. Use Lemma~\ref{lem:sg:ae-from-means}(2) with $a_N=N$. (2) The means converge by the two theorems.
+\end{proof}
+
 \begin{remark}[Comparison with the book, Theorem~3.1]\label{rem:sg:parisi-formula-comparison}
 \pansource{Theorem~3.1 and Section~3.6}
 \emph{Hypotheses.} The book assumes that the coefficients $\beta_p$ decrease fast enough, for instance $\sum_p2^p\beta_p^2<\infty$. This implies $\sum_p|\beta_p|<\infty$, which makes the Hamiltonian a convergent series, and $\sum_pp\beta_p^2<\infty$, which gives a $C^1$ function $\xi$. Only these two
@@ -10775,14 +10812,9 @@ $G$ on a Hilbert space, (3.81), is not used in this step. Lemma~3.4 is stated as
 
 \begin{remark}[What the formula does not say]\label{rem:sg:parisi-formula-open}
 \pansource{Theorem~3.1}
-\emph{Means only.} Theorem~\ref{thm:sg:parisi-formula} is a limit of the mean free energies, as in the book. The free energy of one disorder converges to the same limit. This is not formalized. On paper it follows in a few lines: $F_N=\frac1N\log\sum_\sigma e^{H_N(\sigma)}$ is a
-Lipschitz function of the Gaussian coefficients with the constant $(\xi(1)/N)^{1/2}$, because the variance of $H_N(\sigma)$ is $N\xi(1)$. If $\xi(1)>0$, Gaussian concentration gives
-\[
- \mathbb P\big(|F_N-\mathbb EF_N|\ge t\big)\le2\exp\Big(-\frac{Nt^2}{2\xi(1)}\Big)\qquad(t>0).
-\]
-The right side is summable in $N$, so $F_N-\mathbb EF_N\to0$ almost surely by the Borel--Cantelli lemma, whatever the joint law of the Hamiltonians of different sizes is. If $\xi(1)=0$, then $H_N=0$ almost surely.
+\emph{One disorder.} Theorem~\ref{thm:sg:parisi-formula} is a limit of the mean free energies, as in the book. The almost sure limit is Theorem~\ref{thm:sg:parisi-formula-ae}. It holds for every joint law of the Hamiltonians of different sizes.
 
-\emph{No fixed external field.} The term $p=1$ is a field with independent Gaussian values at the sites. A deterministic field $h\sum_i\sigma_i$ is not covered by the theorem.
+\emph{No fixed external field (open here).} The term $p=1$ is a field with independent Gaussian values at the sites. A deterministic field $h\sum_i\sigma_i$ is not covered by Theorem~\ref{thm:sg:parisi-formula}, and the formula with such a field is not formalized. These parts are proved: the upper bound for every $N$ (Theorem~\ref{thm:at:guerra-field}), the existence and uniqueness of the minimizer for the terminal function $\log(2\cosh(x+h))$ (Theorem~\ref{thm:pp:parisi-measure-unique}(2)), and the step from the means to almost sure convergence (Theorem~\ref{thm:sg:parisi-formula-ae}(1)). The lower bound is missing. On paper the proof of Theorem~\ref{thm:sg:parisi-lower-bound} changes at one place: the field is a sum over the sites, so a new spin $\varepsilon$ gets the factor $e^{h\varepsilon}$, and $2\cosh z$ is replaced by $2\cosh(z+h)$ in the functional of the overlap array. The concentration of the free energy, the perturbation and the Ghirlanda--Guerra identities do not depend on the reference measure on the spins.
 \end{remark}
 
 \section{Generic mixed models (Panchenko Section~3.7)}\label{sec:sg:generic-models}
@@ -12435,6 +12467,7 @@ not use the support of the measure. See Remark~\ref{rem:sg:gg-section-25}.
 
 \begin{enumerate}
 \item \emph{Theorem~3.1 (lines 2719--2769; sharper in Lean).} The coefficients $\beta_p$ have to decrease ``fast enough''. The conditions $\sum_p|\beta_p|<\infty$ and $\sum_pp\beta_p^2<\infty$ are sufficient. See Remark~\ref{rem:sg:parisi-formula-comparison}.
+\item \emph{Theorem~3.1 with a deterministic field (open point).} The book treats a field only as the term $p=1$. The formula with $h\sum_i\sigma_i$ is not formalized: the lower bound is missing. See Remark~\ref{rem:sg:parisi-formula-open}.
 \item \emph{Convention $\zeta_0=0$, $\zeta_{r-1}=1$ after Theorem~3.1 (restriction in the formalization).} The relaxed parameters are not included. The infimum is over the strict inequalities, as in (3.6). See Remark~\ref{rem:sg:parisi-functional-comparison}.
 \item \emph{Lemma~3.1 (line 2791; skipped step).} Theorem~2.9 needs an exponential moment of $X_r$. It exists, because $X_r$ is a Lipschitz function of Gaussian variables. See Remark~\ref{rem:sg:parisi-functional-comparison}.
 \item \emph{Theorem~3.3 (line 2951; different constant).} The bound $2+48\sqrt v$ under the condition $s^{-2}v\le4^{-p}$ is replaced by $15(1+\sqrt v)$ under the condition $1+\sqrt v\le s2^{-p}$. See Remark~\ref{rem:sg:gg-perturbation-comparison}.

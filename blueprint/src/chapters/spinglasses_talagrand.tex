@@ -6702,7 +6702,7 @@ Section~1.9 is partly formalized.  Proved here, with no condition $4\beta^2<1$ a
 Lemma~1.9.3 for a fixed point $q>0$ (Theorem~\ref{thm:sg-tal:lemma-193}); the cavity expansions of Section~1.8 with the
 cubic remainder $K(M^{-3/2}+\nu(|R_{1,2}-q|^3))$ (Theorems~\ref{thm:sg-tal:holder-three}, \ref{thm:sg-tal:row-three});
 Lemma~1.9.4 for the SK model (Theorem~\ref{thm:sg-tal:lemma-194}); and the concrete Proposition~1.9.2 for the SK model
-(Theorem~\ref{thm:sg-tal:prop-192}); and Proposition~1.9.5 for $h\ne0$ (Theorems~\ref{thm:sg-tal:residual}, \ref{thm:sg-tal:prop-195}).
+(Theorem~\ref{thm:sg-tal:prop-192}); and Proposition~1.9.5 (Theorems~\ref{thm:sg-tal:residual}, \ref{thm:sg-tal:prop-195}). For $h=0$ and the positive solution $q$ its proof is not the one in the book: it uses the Parisi formula (Theorem~\ref{thm:sg-tal:zero-field-overlap}).
 The real-variable deduction (Theorem~\ref{thm:sg-tal:beyond-at-deduction}) is the last step of Proposition~1.9.2.
 The coupled free energy of Eqs.~(1.283)--(1.286) is formalized in finite volume: its derivative and convexity
 (Theorem~\ref{thm:sg-tal:coupled-calculus}), its Gaussian concentration and the lower bound from a Gibbs tail
@@ -6710,8 +6710,7 @@ The coupled free energy of Eqs.~(1.283)--(1.286) is formalized in finite volume:
 Theorem~1.9.6 is Theorem~\ref{thm:sg-tal:thm-196}. The limit of $\psi_N(\lambda)$ exists for all $\beta$, $h$ and $\lambda$
 (Theorem~\ref{thm:sg-tal:coupled-limit}), and beyond the AT line it is not differentiable at $0$
 (via the model-independent Theorem~\ref{thm:sg-tal:convex-kink}).
-Not formalized: Proposition~1.9.5 at $h=0$ (the zero fixed point coexists with the selected positive one, so the global residual
-bound fails at $x=0$). Proposition~A.14.1 for general $\varphi$ is Theorem~\ref{thm:sg-tal:latala-guerra} (under explicit regularity at $0$), and the solution of (1.74) is unique for $h\ne0$ (Theorem~\ref{thm:sg-tal:fixed-point-unique}).
+Proposition~A.14.1 for general $\varphi$ is Theorem~\ref{thm:sg-tal:latala-guerra} (under explicit regularity at $0$), and the solution of (1.74) is unique for $h\ne0$ (Theorem~\ref{thm:sg-tal:fixed-point-unique}).
 
 \begin{theorem}[Lemma~1.9.3: $\beta^2(1-4q+3\hat q)<1$]
 \label{thm:sg-tal:lemma-193}
@@ -6969,16 +6968,43 @@ x-\Phi(x)=x\Big(1-\frac{\Phi(x)}x\Big)\ge q\,c_1 ,
 and likewise for $\delta_0\le x\le q-\varepsilon$; for $x<\delta_0$ use continuity of $\Phi$ at $0$ and $\Phi(0)=\tanh^2h>0$.
 \end{proof}
 
-\begin{theorem}[Proposition~1.9.5 (nonzero field)]
+\begin{theorem}[The overlap of the SK model without a field for $\beta>1$]
+\label{thm:sg-tal:zero-field-overlap}
+  \uses{thm:sg:parisi-overlap-moments, thm:at:zero-field}
+  \lean{SpinGlasses.integral_sq_pos_of_parisiFunctionalOfLaw_sk_eq,
+        SpinGlasses.tendsto_integral_sq_sk_overlap_zero_field,
+        SpinGlasses.exists_pos_forall_le_integral_sq_sk_overlap_zero_field,
+        SpinGlasses.sk_mean_comp_neg_overlap_zero_field,
+        SpinGlasses.max_le_sk_mean_abs_overlap_sub_zero_field,
+        SpinGlasses.exists_pos_forall_le_sk_mean_abs_overlap_sub_zero_field}
+  \leanok
+\litsource{Part~(1): Talagrand, Volume~II, (14.417), from Theorem~14.11.6. No source found for parts~(2) and~(3) in this form; auxiliary for Theorem~\ref{thm:sg-tal:prop-195} at $h=0$}
+Let $h=0$, and let $\nu_N$ be the mean of the product of two Gibbs measures of the SK model with $N$ spins.
+\begin{enumerate}
+\item Let $\beta\ne0$, and let $\mu$ be the Parisi measure. Then $\nu_N(R_{1,2}^2)\to\int x^2\,d\mu$.
+\item If $\beta^2>1$, there is $c>0$ with $\nu_N(R_{1,2}^2)\ge c$ for all $N\ge1$.
+\item If $\beta^2>1$, there is $c>0$ with $\nu_N(|R_{1,2}-x|)\ge c$ for all $N\ge1$ and all $x\in\mathbb R$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) This is Theorem~\ref{thm:sg:parisi-overlap-moments}(3) for $p=2$ and $t^2=\beta^2/2$. Apply it to $H_N(\sigma)=\frac\beta{\sqrt{2N}}\sum_{i,j\le N}G_{ij}\sigma_i\sigma_j$ with independent standard Gaussian $G_{ij}$, which has the covariance $N\frac{\beta^2}2R^2$. The terms with $i=j$ do not depend on $\sigma$ and do not change the Gibbs measure. The other terms are $\frac\beta{\sqrt N}\sum_{i<j}g_{ij}\sigma_i\sigma_j$ with $g_{ij}=(G_{ij}+G_{ji})/\sqrt2$, which is the energy of the SK model.
+
+(2) By Theorem~\ref{thm:at:zero-field}(2) the point mass at $0$ is not the Parisi measure. So $\int x^2\,d\mu>0$, and (1) gives a lower bound for large $N$. For each of the other $N\ge1$ the mean is positive, because all configurations have positive weight and $R_{1,1}=1$.
+
+(3) The energy is even in the spins. So the reflection $\sigma^2\mapsto-\sigma^2$ does not change $\nu_N$, and it changes the sign of $R_{1,2}$. Hence $\nu_N(|R_{1,2}-x|)=\frac12\nu_N(|R_{1,2}-x|+|R_{1,2}+x|)\ge\nu_N(|R_{1,2}|)\ge\nu_N(R_{1,2}^2)$, because $|R_{1,2}|\le1$.
+\end{proof}
+
+\begin{theorem}[Proposition~1.9.5]
 \label{thm:sg-tal:prop-195}
-  \uses{thm:sg-tal:residual, thm:sg-tal:prop-192}
+  \uses{thm:sg-tal:residual, thm:sg-tal:prop-192, thm:sg-tal:zero-field-overlap, thm:at:zero-field}
   \lean{SpinGlasses.sk_overlap_mean_sub_fixedPointMap_le,
         SpinGlasses.sk_abs_mean_overlap_sub_le,
         SpinGlasses.sk_overlap_center_bound,
         SpinGlasses.sk_overlap_center_indicator}
   \leanok
 \talsource{Section~1.9, Proposition~1.9.5, Eqs.~(1.279)--(1.282) and (1.280)}
-Let $h\ne0$, $q$ a fixed point, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$, and $\nu$ the $(N+1)$-spin two-replica SK average.
+Let $q$ be a fixed point, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$, and $\nu$ the $(N+1)$-spin two-replica SK average.
 (a) There is $K=K(\beta,h)$ such that for every $N$ and every $x\ge0$: $|x-q|\le K\,\nu(|R_{1,2}-x|)$ (the book's $1/N$ term is absent because
 the last-spin product $\varepsilon_1\varepsilon_2$ is handled exactly).
 (b) If moreover $\beta^2(1-2q+\hat q)>1$, there are $\delta'>0$ and $N_0$ such that for all $N\ge N_0$ and all $x\ge0$:
@@ -6986,36 +7012,38 @@ $\nu(\mathbf 1_{\{|R_{1,2}-x|\ge\delta'\}})\ge\delta'/(N+1)$.
 \end{theorem}
 \begin{proof}
   \leanok
-(a) For $x\in[0,1]$ the first-order cavity estimate (Proposition~1.8.1, Eq.~(1.215) with $\tau_1=\infty$, $\tau_2=1$, centered at $x$; no fixed-point property is
+(a) First let $h\ne0$. For $x\in[0,1]$ the first-order cavity estimate (Proposition~1.8.1, Eq.~(1.215) with $\tau_1=\infty$, $\tau_2=1$, centered at $x$; no fixed-point property is
 used) applied to $f=\varepsilon_1\varepsilon_2$ bounds $|\nu(f)-\nu_0(f)|$ by $8\beta^2e^{64\beta^2}\nu(|R_{1,2}-x|)$, with $\nu_0(f)=\Phi(x)$.  Site symmetry gives
 $\nu(f)=\nu(R_{1,2})$ and Jensen gives $|\nu(R_{1,2})-x|\le\nu(|R_{1,2}-x|)$.  Hence $|x-\Phi(x)|\le C\nu(|R_{1,2}-x|)$ and the residual bound of
 Theorem~\ref{thm:sg-tal:residual} applies.  For $x>1$ compare with the center $1$: $|R-1|\le|R-x|$ and $\nu(|R-x|)\ge x-1$.
-(b) Let $\delta$ be as in Proposition~1.9.2.  If $|x-q|\le\delta/4$, then $\{|R-q|\ge\delta/2\}\subset\{|R-x|\ge\delta/4\}$ and (1.271) applies.  If $|x-q|>\delta/4$ and $x\le2$, then
+
+Now let $h=0$. By symmetry $\nu(R_{1,2})=0$, so $x\le\nu(|R_{1,2}-x|)$ for $x\ge0$. This is the claim with $K=1$ if $q=0$. If $q>0$, then
+$\beta^2>1$ by Theorem~\ref{thm:at:zero-field}(3), and Theorem~\ref{thm:sg-tal:zero-field-overlap}(3) gives $c>0$ with $\nu(|R_{1,2}-x|)\ge c$. So
+$|x-q|\le x+q\le(1+q/c)\,\nu(|R_{1,2}-x|)$.
+
+(b) If $q=0$, then $h=0$, and the condition says $\beta^2>1$. Theorem~\ref{thm:sg-tal:zero-field-overlap}(3) gives $\nu(|R_{1,2}-x|)\ge c$ for all $x$, and
+the bound for the indicator follows as in the case $|x-q|>\delta/4$ below. So Proposition~1.9.2 is needed only for $q>0$. Let $q>0$, and let $\delta$ be as in Proposition~1.9.2.  If $|x-q|\le\delta/4$, then $\{|R-q|\ge\delta/2\}\subset\{|R-x|\ge\delta/4\}$ and (1.271) applies.  If $|x-q|>\delta/4$ and $x\le2$, then
 (a) gives $\nu|R-x|\ge c_0=\delta/(4K)$ and $|R-x|\le3$ gives $\nu(\mathbf 1_{\{|R-x|\ge c_0/2\}})\ge c_0/6$.  If $x>2$ then $|R-x|\ge1$.  Take $\delta'$ the minimum of the
 resulting thresholds.
 \end{proof}
 
 \begin{remark}[Erratum: the proof of Proposition~1.9.5 does not cover $h=0$]\label{rem:sg-tal:prop-195-zero-field}
-\uses{thm:sg-tal:prop-195, thm:sg-tal:residual}
+\uses{thm:sg-tal:prop-195, thm:sg-tal:residual, thm:sg-tal:zero-field-overlap}
 The book states Proposition~1.9.5 for all $\beta$ and $h$, with $q$ the solution of (1.74). Its proof of (1.279) uses the following step:
 since $\Phi(q)=q$ and $\Phi(x)/x$ is strictly decreasing (Proposition~A.14.1), $x-\Phi(x)\ne0$ for every $x\ne q$, so
 $|x-\Phi(x)|\ge K^{-1}|x-q|$ for all $x\ge0$. When $h=0$ this step fails: $\Phi(0)=\mathbb E\tanh^2(0)=0$, so $x=0$ is a second solution
-of $\Phi(x)=x$, and $|x-\Phi(x)|\to0$ as $x\to0$. The two possible readings of ``$q$'' at $h=0$ give the following.
+of $\Phi(x)=x$, and $|x-\Phi(x)|\to0$ as $x\to0$. The statement is true for $h=0$, for both solutions, but it needs another proof.
 \begin{itemize}
-\item \emph{$q=0$.} Then (1.279) is true with $K=1$, for a trivial reason. Flipping the second replica, $\sigma^2\mapsto-\sigma^2$, leaves the
-two-replica Gibbs measure unchanged when $h=0$ and changes the sign of $R_{1,2}$, so $\nu(R_{1,2})=0$; Jensen's inequality then gives
-$|x|=|x-\nu(R_{1,2})|\le\nu(|R_{1,2}-x|)$. Part (b), however, needs (1.271) at $q=0$, that is, Proposition~1.9.2 at $q=0$. The book's proof of Lemma~1.9.4 cites
-Lemma~1.9.3, Eq.~(1.272), $\beta^2(1-4q+3\hat q)<1$, to divide by $1-\beta^2(1-4q+3\hat q)$. At $q=0$ that inequality reads $\beta^2<1$ and
-contradicts (1.266), which reads $\beta^2>1$ at $q=0$. The divisor $1-\beta^2$ is still nonzero, but whether the Section~1.8 expansion behind
-Lemma~1.9.4 holds at $q=0$, $\beta>1$ is not checked here, and the Lean form of Proposition~1.9.2 assumes $q>0$.
-\item \emph{$q>0$, the positive solution.} Proposition~1.9.2 is then true but carries no information: the same symmetry gives
-$\nu((R_{1,2}-q)^2)=\nu(R_{1,2}^2)+q^2\ge q^2$. Taking $x=0$ in (1.279) gives $q\le K(\nu(|R_{1,2}|)+1/N)$, that is, $\mathbb E\langle|R_{1,2}|\rangle$
-stays bounded away from $0$ for large $N$. This says that the overlap does not concentrate at $0$, and it is expected to hold for $\beta>1$
-(from the Parisi theory of Volume~II). It is a much deeper fact than anything proved in this section, and the book's argument does not give it.
+\item \emph{$q=0$.} Then (1.279) is true with $K=1$ by symmetry. Part (b) needs (1.271) at $q=0$, that is, Proposition~1.9.2 at $q=0$. The book's proof of
+Lemma~1.9.4 cites Lemma~1.9.3, Eq.~(1.272), $\beta^2(1-4q+3\hat q)<1$. At $q=0$ that inequality reads $\beta^2<1$ and contradicts (1.266), which reads
+$\beta^2>1$.
+\item \emph{$q>0$, the positive solution.} Taking $x=0$ in (1.279) gives $q\le K(\nu(|R_{1,2}|)+1/N)$. So the statement implies that
+$\mathbb E\langle|R_{1,2}|\rangle$ stays bounded away from $0$ for large $N$. The cavity method of this section does not give that.
 \end{itemize}
-Consequently the book's proofs of Proposition~1.9.5, Proposition~1.9.7 and Theorem~1.9.6 cover $h\ne0$ only. The Lean statements
-(Theorems~\ref{thm:sg-tal:prop-195}, \ref{thm:sg-tal:prop-197} and~\ref{thm:sg-tal:thm-196}) carry the hypothesis $h\ne0$ for this reason,
-and the case $h=0$ is not formalized. The Lean form of (1.279) is also slightly sharper than the book's: the term $1/N$ is absent, because the
+Both cases follow from Theorem~\ref{thm:sg-tal:zero-field-overlap}: for $\beta^2>1$ and $h=0$ the mean of $|R_{1,2}-x|$ is at least a constant $c>0$, for all $N$
+and all $x$. That theorem uses the Parisi formula and Toninelli's theorem, which are proved in Volume~II and in Panchenko's book. The Lean statements
+(Theorems~\ref{thm:sg-tal:prop-195}, \ref{thm:sg-tal:prop-197} and~\ref{thm:sg-tal:thm-196}) have no hypothesis on $h$ and hold for every fixed point $q$.
+Proposition~1.9.2 is used only for $q>0$. The Lean form of (1.279) is also slightly sharper than the book's: the term $1/N$ is absent, because the
 last-spin product $\varepsilon_1\varepsilon_2$ is handled exactly.
 \end{remark}
 
@@ -7110,7 +7138,7 @@ needs the samplewise bound only almost surely on $\{X\ge e/2\}$.
         deriv_sub_deriv_gt_of_convex}
   \leanok
 \talsource{Section~1.9, Proposition~1.9.7 and its proof}
-Let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$ and $\beta^2(1-2q+\hat q)>1$ (Eq.~(1.266)).
+Let $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$ and $\beta^2(1-2q+\hat q)>1$ (Eq.~(1.266)).
 Then there is $\delta'>0$ (that of Eq.~(1.280)) such that for every $\lambda>0$ there is $N_0$ with, for all $N\ge N_0$ and $M=N+1$,
 $\psi_M'(\lambda)-\psi_M'(-\lambda)>\delta'/2$, where $\psi_M'(\lambda)=\mathbb E\langle R_{1,2}\rangle_\lambda$.
 \end{theorem}
@@ -7337,7 +7365,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/BeyondATLine/SKCoupledLimit.lean} an
   \leanok
   \uses{thm:sg-tal:coupled-limit, thm:sg-tal:convex-kink, thm:sg-tal:prop-197, thm:sg-tal:coupled-calculus}
 \talsource{Section~1.9, Theorem~1.9.6}
-For all $\beta$ and $h$ the limit $\psi(\lambda)=\lim_N\psi_N(\lambda)$ exists for every $\lambda\in\mathbb R$. Let $h\ne0$,
+For all $\beta$ and $h$ the limit $\psi(\lambda)=\lim_N\psi_N(\lambda)$ exists for every $\lambda\in\mathbb R$. Let
 $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$ and $\beta^2(1-2q+\hat q)>1$.  Then $\psi$ is not
 differentiable at $0$.
 \end{theorem}
@@ -7358,8 +7386,7 @@ Theorem~\ref{thm:sg-tal:convex-kink} with $c=\delta'/2$.
 \item \emph{Lemma~1.9.3} is proved for a fixed point $q>0$.  The hypothesis $q>0$ is automatic for $h\ne0$ (as $\mathbb E\tanh^2>0$) but is a genuine selection of the fixed point for $h=0$, where $q=0$ always solves the equation and the strict inequality fails for $\beta\ge1$.  The derivative $\Phi'$ is not formed: the inequality $x\Phi'(x)-\Phi(x)<0$ of Proposition~A.14.1 is proved directly at $x=\beta^2q$, Proposition~A.14.1 for general $\varphi$, including the vanishing at infinity, is Theorem~\ref{thm:sg-tal:latala-guerra}, under the explicit regularity hypotheses stated there.
 \item \emph{Coupled free energy.} $\psi_M$, $Z_{M,\lambda}$ and $m_M$ are defined for the explicit SK energy with the coupling written as
 $\lambda\sum_i\sigma_i\tau_i=\lambda MR_{1,2}$, so no normalisation by $M$ appears in $Z_{M,\lambda}$.  The concentration constant is $K=8\beta^2$
-from the variance bound $2\beta^2M$ (the book's $K$ is unspecified); the separation bound proved is $3\delta'/4>\delta'/2$.  Proposition~1.9.7 inherits
-$h\ne0$ from Proposition~1.9.5; the threshold $N_0$ depends on $\lambda$ (the size conditions degenerate as $\lambda\to0$), as in the book.
+from the variance bound $2\beta^2M$ (the book's $K$ is unspecified); the separation bound proved is $3\delta'/4>\delta'/2$.  In Proposition~1.9.7 the threshold $N_0$ depends on $\lambda$ (the size conditions degenerate as $\lambda\to0$), as in the book.
 \item \emph{Theorem~1.9.6.} The existence of the limit is proved for all $\beta$ and $h$ (Theorem~\ref{thm:sg-tal:coupled-limit}). The non-differentiability at $0$ is proved for $h\ne0$, as for Proposition~1.9.7. The one-sided derivatives $\psi'(0\pm)$ are not computed.
 \item \emph{Research Problem~1.9.1} (the pointwise-in-$N$ bound $\nu(|R_{1,2}-q|)>\delta$ beyond the AT line, Eq.~(1.268)) is an open problem of the book, not a theorem; it is recorded in Remark~\ref{rem:sg-tal:research-191} and is not part of the formalization targets.
 \end{itemize}
@@ -13123,9 +13150,9 @@ a severity, and the remark that explains it. Severities: \emph{misprint}, \emph{
 formalization} (the book is fine, Lean does not cover the case yet).
 \begin{itemize}
 \item \textbf{Section 1.9, Proposition~1.9.5 (lines 3959--3991).} Printed: (1.279) and (1.280) for all $\beta,h$, with the proof
-``$\Phi(x)/x$ is decreasing, so $|x-\Phi(x)|\ne0$ for $x\ne q$''. True: at $h=0$, $x=0$ also solves $\Phi(x)=x$, so the proof covers only $h\ne0$; at $h=0$
-the statement with the positive solution $q$ asserts that $\mathbb E\langle|R_{1,2}|\rangle$ stays bounded away from $0$, which this volume does not prove.
-The same restriction applies to Proposition~1.9.7 and Theorem~1.9.6. Severity: \emph{missing hypothesis} ($h\ne0$). Remark~\ref{rem:sg-tal:prop-195-zero-field}.
-\item \textbf{Section 1.9, Eq.~(1.279) (line 3962).} Printed: $|x-q|\le K(\nu(|R_{1,2}-x|)+1/N)$. Lean proves it without the term $1/N$ (for $h\ne0$).
+``$\Phi(x)/x$ is decreasing, so $|x-\Phi(x)|\ne0$ for $x\ne q$''. True: at $h=0$, $x=0$ also solves $\Phi(x)=x$, so this proof covers only $h\ne0$. The statement is true for $h=0$ too. With the positive solution $q$ it implies
+that $\mathbb E\langle|R_{1,2}|\rangle$ stays bounded away from $0$, which this volume does not prove. Lean proves it from the Parisi formula. The same applies to
+Proposition~1.9.7 and Theorem~1.9.6. Severity: \emph{skipped step} (the case $h=0$). Remark~\ref{rem:sg-tal:prop-195-zero-field}.
+\item \textbf{Section 1.9, Eq.~(1.279) (line 3962).} Printed: $|x-q|\le K(\nu(|R_{1,2}-x|)+1/N)$. Lean proves it without the term $1/N$.
 Severity: \emph{sharper in Lean}. Remark~\ref{rem:sg-tal:prop-195-zero-field}.
 \end{itemize}
