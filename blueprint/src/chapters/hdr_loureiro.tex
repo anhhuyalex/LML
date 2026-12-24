@@ -421,6 +421,30 @@ $\beta_\star=\Omega^{+}\Phi\theta_\star$ and
 $\mathrm{Var}\,\xi=\langle\theta_\star,(\Psi-\Phi^\top\Omega^{+}\Phi)\theta_\star\rangle$ are not formalized.)
 \end{remark}
 
+\begin{theorem}[Lower bound for predictors in a fixed finite-dimensional space]\label{thm:hdr:dimension-lower-bound}
+\lean{Orthonormal.sum_norm_sq_starProjection_le_finrank,
+      Orthonormal.card_sub_finrank_le_sum_norm_sub_sq}
+\leanok
+\hdrsource{the counting step behind Theorem 2.4.1; this form is not in the thesis, and the theorem is due to
+Ghorbani, Mei, Misiakiewicz and Montanari}
+Let $(v_i)_{i\in I}$ be orthonormal in an inner product space, $s\subseteq I$ finite and $U$ a subspace of
+dimension $m$. Then $\sum_{i\in s}\|P_Uv_i\|^2\le m$, and for any choice of $g_i\in U$,
+\[
+  \sum_{i\in s}\|v_i-g_i\|^2\ge |s|-m .
+\]
+So a predictor built from $m$ features, or from kernel sections at $m$ inputs, has excess risk at least
+$1-m/|s|$ on average over the targets $v_i$, whatever it does with the labels and the noise. With the $v_i$
+the spherical harmonics of degree $k$, of which there are of order $d^k$, the degree $k$ part is not learned
+on average when $\min(n,p)=O(d^{\kappa+\delta})$ and $k>\kappa+\delta$. This is weaker than
+Theorem 2.4.1: it is an average over targets, not a statement for each target, and it does not show
+that the degrees up to $\kappa$ are learned.
+\end{theorem}
+\begin{proof}
+\leanok
+Expand $\|P_Uv_i\|^2$ in an orthonormal basis of $U$, exchange the sums and apply Bessel's inequality to
+each basis vector. Then use $\|v_i-g_i\|^2\ge 1-\|P_Uv_i\|^2$.
+\end{proof}
+
 \begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
 \hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollary 2.6.1, Remarks 2.4.1, 2.5.2}
 \emph{Not formalized.} Theorems 2.4.1, 2.5.1 and 2.5.2 are research results (Gaussian equivalence, and an
@@ -920,4 +944,38 @@ formalized are the statements about the state evolution map (Theorem~\ref{thm:hd
 Theorem~\ref{thm:hdr:threshold}), and the one step recovery of Theorem 4.2.1 on finitely many samples
 (Theorem~\ref{thm:hdr:trivial-subspace-samples}). Theorem 4.4.1 (the spectral
 transition), Proposition 4.3.1 and Conjecture 4.2.1 are research results and a conjecture quoted without proof.
+\end{remark}
+
+\begin{remark}[Work plan for the statements not yet formalized]\label{rem:hdr:workplan}
+\hdrsource{Chapters 2--4}
+Each route lists its steps in order; a step is marked done when the library has it.
+\begin{enumerate}
+\item \emph{Lemma 4.1.1, then Theorems 4.2.1, 4.2.2 on the iterates.} (a) Approximate message passing with
+Lipschitz denoisers and self-tuned parameters: done. (b) The denoiser $g_{\mathrm{out}}$ is regular in the
+point, the variance and the label: done for one index. (c) Bounded second and third derivatives of
+$(\omega,z)\mapsto g_{\mathrm{out}}$ when the label is a smooth function of the teacher field $z$: open.
+(d) Assembly of (4.4)--(4.7) and the overlaps (4.8). (e) Theorem 4.2.2 from (d) and
+Theorem~\ref{thm:hdr:threshold}. (f) Several indices.
+\item \emph{Theorems 2.5.1, 2.5.2 (Gaussian equivalence).} (a) Gordon's comparison inequality: in the Tau
+Ceti library. (b) The convex Gaussian minimax theorem of Thrampoulidis, Oymak and Hassibi: the Gaussian
+comparison of the primary and auxiliary problems on finite sets, then compact sets, then the minimax
+exchange under convexity. (c) The order parameters of Theorem 2.5.2 for a convex loss. (d) Universality
+from the random features to the Gaussian features.
+\item \emph{Theorem 2.4.1.} (a) The dimension count: done
+(Theorem~\ref{thm:hdr:dimension-lower-bound}). (b) Spherical harmonics of degree $k$ and their number.
+(c) The upper bound, from concentration of the kernel matrix.
+\item \emph{Theorem 2.1.1.} (a) Deterministic equivalents for one and two resolvents: done. (b) Random
+features conditionally on the weights, then the random population covariance, in the proportional regime.
+(c) The dimension-free rates of Defilippis, Loureiro and Misiakiewicz.
+\item \emph{Chapter 3.} (a) The first gradient step: done. (b) A lower bound on the overlap of the updated
+weights with the teacher for information exponent one (Corollary 3.2.1). (c) The rank-one plus small
+remainder decomposition of Lemma 3.4.1. (d) Theorems 3.4.1, 3.4.2 by Gaussian equivalence conditionally on
+the spike, which uses route 2.
+\item \emph{Proposition 4.3.1.} The linearization of Theorem~\ref{thm:hdr:linearisation} at a fixed point
+supported on a subspace, instead of at zero.
+\item \emph{Theorems 2.7.1, 3.2.2, 3.3.1, 4.4.1.} Research results with long proofs; they depend on routes
+2 and 5, or on random matrix results which the library does not have.
+\item \emph{Conjectures 2.7.1, 3.3.1, 4.2.1.} Open. The cases proved in the literature are Theorems 2.7.1 and
+3.3.1; the conjectures themselves cannot be formalized as theorems.
+\end{enumerate}
 \end{remark}
