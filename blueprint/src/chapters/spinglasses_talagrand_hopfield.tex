@@ -4858,8 +4858,10 @@ exponential rate.
 \item $x$ and $\sigma$ are fixed for every $N$, $\frac1N\langle x,\sigma\rangle\to m$ and $\frac1N\sum_j\log\int e^{\theta y\sigma_j}\,d\eta(y)\to\Lambda(\theta)$ on an open
 interval that contains $[0,\lambda]$, and $\Lambda$ is differentiable there.
 \item $\eta$ is the law of a uniform sign, $\sigma$ has signs, and $\frac1N\langle x,\sigma\rangle\to m$. Here $\Lambda=\log\cosh$.
-\item The pairs $(x_j,\sigma_j)$ are independent with a law $\varrho$ and independent of the other patterns, $m=\mathbb E x_1\sigma_1$ and
-$\Lambda(\theta)=\mathbb E\log\int e^{\theta y\sigma_1}\,d\eta(y)$, these means exist, and $\Lambda$ is differentiable.
+\item $x_j=x(z_j)$ and $\sigma_j=s(z_j)$ for independent variables $z_j$ with a law $\varrho$ on a measurable space $E$ and measurable functions
+$x,s:E\to\mathbb R$. The $z_j$ are independent of the other patterns, $m=\mathbb E x_1\sigma_1$ and
+$\Lambda(\theta)=\mathbb E\log\int e^{\theta y\sigma_1}\,d\eta(y)$, these means exist, and $\Lambda$ is differentiable. For $E=\mathbb R^2$ with the two coordinates as
+$x$ and $s$, $\varrho$ is the law of the pair $(x_1,\sigma_1)$.
 \item As in (3) with a standard Gaussian law $\eta$, and $\Lambda(\theta)=\frac{\theta^2}2\mathbb E\sigma_1^2$.
 \end{enumerate}
 \end{theorem}
@@ -4867,7 +4869,7 @@ $\Lambda(\theta)=\mathbb E\log\int e^{\theta y\sigma_1}\,d\eta(y)$, these means 
 (1) For a fixed query the overlaps $\frac1N\langle\xi^\mu,\sigma\rangle$ are independent with the same law, and
 $\frac1N\log\mathbb Ee^{\theta\langle\xi^\mu,\sigma\rangle}=\frac1N\sum_j\log\int e^{\theta y\sigma_j}\,d\eta(y)$. Theorem~\ref{thm:sg-tal:dam-rem-weight} with $a_N=N$ applies.
 (2) $\log\cosh(\theta\sigma_j)=\log\cosh\theta$.
-(3) Let the pairs be the first $N$ terms of an infinite sequence. By the strong law of large numbers, for almost every sequence the
+(3) Let the $z_j$ be the first $N$ terms of an infinite sequence. By the strong law of large numbers, for almost every sequence the
 overlap converges to $m$ and the averages converge to $\Lambda(\theta)$ for all $\theta$ in a countable dense set. The averages are convex in
 $\theta$ and $\Lambda$ is continuous, so they converge for all $\theta$. By (1) the conditional probability of the event tends to zero for almost every
 sequence. By dominated convergence its mean tends to zero.
@@ -5013,7 +5015,7 @@ $\alpha>\lambda-\log\cosh\lambda$ one given pattern is not retrieved, by Theorem
 \subsection{The energy and the attention map}\label{sec:sg-tal:dam-attention}
 
 \begin{theorem}[Energy decrease]\label{thm:sg-tal:dam-attention}
-  \lean{SpinGlasses.attentionEnergy, SpinGlasses.attentionEnergy_def, SpinGlasses.attentionUpdate, SpinGlasses.attentionUpdate_def, SpinGlasses.hasFDerivAt_attentionEnergy, SpinGlasses.attentionUpdate_eq_self_iff, SpinGlasses.attentionEnergy_le_add, SpinGlasses.attentionEnergy_attentionUpdate_le, SpinGlasses.neg_le_attentionEnergy, SpinGlasses.summable_norm_sq_attentionUpdate_sub, SpinGlasses.tendsto_norm_attentionUpdate_sub, SpinGlasses.norm_attentionUpdate_sub_le, SpinGlasses.attention_eq_attentionUpdate}
+  \lean{SpinGlasses.attentionEnergy, SpinGlasses.attentionEnergy_def, SpinGlasses.attentionUpdate, SpinGlasses.attentionUpdate_def, SpinGlasses.hasFDerivAt_attentionEnergy, SpinGlasses.attentionUpdate_eq_self_iff, SpinGlasses.attentionEnergy_le_add, SpinGlasses.attentionEnergy_attentionUpdate_le, SpinGlasses.neg_le_attentionEnergy, SpinGlasses.summable_norm_sq_attentionUpdate_sub, SpinGlasses.tendsto_norm_attentionUpdate_sub, SpinGlasses.norm_attentionUpdate_sub_le, SpinGlasses.measureReal_exists_lt_norm_attentionUpdate_sub_le, SpinGlasses.attention_eq_attentionUpdate}
   \leanok
 \litsource{Ramsauer et al., \emph{Hopfield networks is all you need}, arXiv:2008.02217, (2), (3), (10), Theorems~1 and~2 for parts (1)--(3) and (5), Lemma~A4 for part~(4)}
 Let $\xi^\mu$ be finitely many (at least one) points of a real inner product space and $\lambda>0$. Let
@@ -5023,7 +5025,9 @@ $T(x)=\sum_\mu p_\mu(x)\xi^\mu$.
 \item The gradient of $E$ at $x$ is $x-T(x)$. So the fixed points of $T$ are the critical points of $E$.
 \item $E(T(x))\le E(x)-\frac12\|T(x)-x\|^2$.
 \item $\sum_k\|T^{k+1}(x)-T^k(x)\|^2<\infty$, so the lengths of the steps tend to zero.
-\item If $\|\xi^\mu\|\le C$ for all $\mu$, then $\|T(x)-\xi^\nu\|\le2C(1-p_\nu(x))$.
+\item If $\|\xi^\mu\|\le C$ for all $\mu$, then $\|T(x)-\xi^\nu\|\le2C(1-p_\nu(x))$. So for random patterns with $\|\xi^\mu\|\le C$ almost surely
+and random queries $x^\nu$, the probability that $\|T(x^\nu)-\xi^\nu\|>2C\delta$ for some $\nu$ in a finite set $A$ is at most the probability that
+$p_\nu(x^\nu)\le1-\delta$ for some $\nu\in A$.
 \item In $\mathbb R^d$, $T(x)$ is the row of the attention map with the query $\lambda\sqrt d\,x$ and with the patterns as keys and values.
 \end{enumerate}
 \end{theorem}
@@ -5036,7 +5040,8 @@ $T(x)=\sum_\mu p_\mu(x)\xi^\mu$.
 So $E(y)\le E(x)+\frac12(\|y\|^2-\|x\|^2)-\langle T(x),y-x\rangle$. For $y=T(x)$ the right side is $E(x)-\frac12\|y-x\|^2$.
 (3) With $C=\max_\mu\|\xi^\mu\|$ and the number $M$ of patterns, $E(x)\ge\frac12\|x\|^2-C\|x\|-\frac1\lambda\log M\ge-\frac12C^2-\frac1\lambda\log M$.
 Sum (2) over the steps.
-(4) $T(x)-\xi^\nu=\sum_{\mu\ne\nu}p_\mu(x)(\xi^\mu-\xi^\nu)$, and $\sum_{\mu\ne\nu}p_\mu(x)=1-p_\nu(x)$.
+(4) $T(x)-\xi^\nu=\sum_{\mu\ne\nu}p_\mu(x)(\xi^\mu-\xi^\nu)$, and $\sum_{\mu\ne\nu}p_\mu(x)=1-p_\nu(x)$. If the distance is larger than
+$2C\delta$, then $1-p_\nu(x)>\delta$.
 (5) The scores of the attention map are $\langle\lambda\sqrt d\,x,\xi^\mu\rangle/\sqrt d$.
 \end{proof}
 

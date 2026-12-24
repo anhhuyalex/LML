@@ -96,7 +96,7 @@ realization `z` of the previous layer's activations: this is a direct instance o
 `NeuralNetwork.map_evalBatch_layerGaussianInit` with the input batch `s := fun a i => σ (z a i)`,
 and needs no new proof. Randomizing `z` according to its own (previous-layer) law and applying the
 tower property recovers the source's `eq:general-layer-conditional`; see
-`RGFlow.integral_coordinateProduct_eq_wick_stochasticMetric` below for the resulting even-moment
+`RGFlow.integral_coordinateMonomial_eq_wick_stochasticMetric` below for the resulting even-moment
 formula.
 
 Source: `eq:general-layer-conditional`. -/
@@ -168,7 +168,7 @@ Fubini/tower-property argument), which for each fixed `z` is exactly
 `integral_prod_multivariateGaussian_centered_eq_wick` (already proved in `Gaussian.lean`, applied
 with mean `0`) evaluated at covariance `stochasticMetric p σ z`.
 Source: `eq:general-even-moment` and `eq:general-layer-conditional`, book lines 2840-2854. -/
-theorem integral_coordinateProduct_eq_wick_stochasticMetric
+theorem integral_coordinateMonomial_eq_wick_stochasticMetric
     (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : ℝ → ℝ)
     (κ : Type*) [Fintype κ]
     (j₀ : κ) (m : ℕ) (index : Fin (2 * m) → A) :

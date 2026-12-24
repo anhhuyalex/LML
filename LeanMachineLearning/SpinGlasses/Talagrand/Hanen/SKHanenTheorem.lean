@@ -251,8 +251,8 @@ theorem exists_reduced_parameters_of_sq_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
     ∃ q' : ℝ, (β * √((N : ℝ) / ((N : ℝ) + 1)), h, q') ∈ {x : ℝ × ℝ × ℝ |
       ∫ t, Real.tanh (x.1 * √x.2.2 * t + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2 ∧
         x.1 ^ 2 ≤ β₀ ^ 2} ∧ |q - q'| ≤ 1 / ((N : ℝ) + 1) := by
-  obtain ⟨q', -, hfix', hq'⟩ := exists_fixedPoint_cavity_of_sq_lt β h q
-    ((mul_le_mul_of_nonneg_left hx.2 zero_le_four).trans_lt hβ₀) hx.1 N
+  obtain ⟨q', -, hfix', hq'⟩ := exists_fixedPoint_cavity h q
+    (by linarith only [hx.2, hβ₀, sq_nonneg β₀]) hx.1 (N := N)
   refine ⟨q', ⟨hfix', ?_⟩, hq'⟩
   rw [mul_pow, Real.sq_sqrt (by positivity)]
   exact (mul_le_of_le_one_right (sq_nonneg β)

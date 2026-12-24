@@ -487,13 +487,7 @@ theorem sk_live_T_square_factor_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
   have hc0 : 0 ≤ α / (1 - β ^ 2 * α) / (N + 1 : ℝ) :=
     div_nonneg (div_nonneg hα01.1 hden.le) (by positivity)
   have hsq : ∫ z : ℝ, (Real.sqrt (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) * z) ^ 2 ∂gaussianReal 0 1 =
-      α / (1 - β ^ 2 * α) / (N + 1 : ℝ) := by
-    have := integral_pow_add_two_scaled_gaussianReal
-      (Real.sqrt (α / (1 - β ^ 2 * α) / (N + 1 : ℝ))) 0
-    simp only [zero_add, pow_zero, integral_const, probReal_univ, smul_eq_mul, mul_one,
-      Nat.cast_zero] at this
-    rw [this, Real.sq_sqrt hc0]
-    ring
+      α / (1 - β ^ 2 * α) / (N + 1 : ℝ) := integral_sq_sqrt_mul_gaussianReal hc0
   have hsumF : ∀ F : (Bool ⊕ K → M) → ℝ, ∑ f, F f = ∑ fb : Bool → M, ∑ fr : K → M,
       F (Sum.elim fb fr) := fun F => by
     rw [← (Equiv.sumArrowEquivProdArrow Bool K M).symm.sum_comp F, Fintype.sum_prod_type]

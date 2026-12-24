@@ -116,7 +116,7 @@ theorem integral_abs_integral_spins_sub_le {N m : ℕ} (hN : 0 < N) {β h q : �
 and let `q` solve the replica-symmetric equation. Draw the disorder, and then the `N` spins from the
 Gibbs measure. As `N` tends to infinity, the joint law of any `m` spins converges to the law of `m`
 independent spins with mean `E tanh (β √q z + h)`, where `z` is standard Gaussian. -/
-theorem isKacChaotic_spin {β : ℝ} (hβ0 : 0 ≤ β) (hβ : 4 * β ^ 2 < 1) {h q : ℝ}
+theorem isKacChaotic_spin {β : ℝ} (hβ : 4 * β ^ 2 < 1) {h q : ℝ}
     (hq : ∫ x : ℝ, Real.tanh (β * √q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
     {ν : ProbabilityMeasure ℤˣ} (hν : ∫ s, ((s : ℤ) : ℝ) ∂(ν : Measure ℤˣ) =
       ∫ x, Real.tanh (β * √q * x + h) ∂(gaussianReal 0 1)) :
@@ -129,7 +129,7 @@ theorem isKacChaotic_spin {β : ℝ} (hβ0 : 0 ≤ β) (hβ : 4 * β ^ 2 < 1) {h
   have (N : ℕ) : IsMarkovKernel (G N) := ⟨fun g => isProbabilityMeasure_tilted .of_finite⟩
   have hKm : Measurable fun t => (K t : Measure ℤˣ) :=
     measurable_subtypeVal.comp hKc.measurable_probabilityMeasure
-  refine isKacChaotic_of_conditional (G := G) (isKacChaotic_integral_spin hβ0 hβ hq) hKc
+  refine isKacChaotic_of_conditional (G := G) (isKacChaotic_integral_spin hβ hq) hKc
     (fun N i => measurable_pi_apply i) (fun m F => ?_) ?_
   · set c := 4 ^ m * spinDecorrConst m * (((√(1 / 2 - 2 * β ^ 2))⁻¹ - 1) / (1 / 4 - β ^ 2))
     have hlim : Tendsto (fun N : ℕ => ‖F‖ * √(c / N)) atTop (𝓝 0) := by

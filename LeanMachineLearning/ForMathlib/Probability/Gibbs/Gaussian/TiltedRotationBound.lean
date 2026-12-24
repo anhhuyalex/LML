@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
@@ -113,35 +114,6 @@ theorem abs_integral_pi_tilted_prod_fst_mul_le
       rw [mul_comm M_H]
       exact abs_mul_le_mul_of_abs_le le_rfl (hHb σ)
   simpa only [integral_dirac] using h
-
-/-- One bound for the products of the factors `ψ r` in which no factor, one factor or two factors
-are replaced by the derivative `ψ r' + ψ r u'` relative to `exp u`. -/
-private theorem abs_prod_tiltedDeriv_le {R : Type*} [Fintype R] [DecidableEq R]
-    {ψ : R → ℝ → ℝ} {u : ℝ → ℝ} {M₀ M₁ : R → ℝ} {D₁ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r)
-    (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r) (hD₁ : ∀ x, |deriv u x| ≤ D₁) :
-    0 ≤ ∏ r, (M₀ r + (M₁ r + M₀ r * D₁)) ∧
-      (∀ x : R → ℝ, |∏ r, ψ r (x r)| ≤ ∏ r, (M₀ r + (M₁ r + M₀ r * D₁))) ∧
-      (∀ i, ∀ x : R → ℝ, |(deriv (ψ i) (x i) + ψ i (x i) * deriv u (x i)) *
-        ∏ r ∈ Finset.univ.erase i, ψ r (x r)| ≤ ∏ r, (M₀ r + (M₁ r + M₀ r * D₁))) ∧
-      ∀ i j, i ≠ j → ∀ x : R → ℝ, |(deriv (ψ i) (x i) + ψ i (x i) * deriv u (x i)) *
-        (deriv (ψ j) (x j) + ψ j (x j) * deriv u (x j)) *
-        ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (x r)| ≤
-          ∏ r, (M₀ r + (M₁ r + M₀ r * D₁)) := by
-  let ψ_d (r : R) (x : ℝ) : ℝ := deriv (ψ r) x + ψ r x * deriv u x
-  have h0 r : 0 ≤ M₀ r := (abs_nonneg _).trans (hM₀ r 0)
-  have h1 r : 0 ≤ M₁ r + M₀ r * D₁ := add_nonneg ((abs_nonneg _).trans (hM₁ r 0))
-    (mul_nonneg (h0 r) ((abs_nonneg _).trans (hD₁ 0)))
-  let M_ψ (r : R) : ℝ := M₀ r + (M₁ r + M₀ r * D₁)
-  have hψ_d r x : |ψ_d r x| ≤ M_ψ r := ((abs_add_le _ _).trans (add_le_add (hM₁ r x)
-    (abs_mul_le_mul_of_abs_le (hM₀ r x) (hD₁ x)))).trans (le_add_of_nonneg_left (h0 r))
-  have hprod (s : Finset R) (x : R → ℝ) : |∏ r ∈ s, ψ r (x r)| ≤ ∏ r ∈ s, M_ψ r :=
-    s.abs_prod_le_prod fun r _ => (hM₀ r _).trans (le_add_of_nonneg_right (h1 r))
-  refine ⟨Finset.prod_nonneg fun r _ => add_nonneg (h0 r) (h1 r), hprod _,
-    fun i x => (abs_mul_le_mul_of_abs_le (hψ_d i _) (hprod _ x)).trans_eq
-      (Finset.mul_prod_erase _ M_ψ (Finset.mem_univ i)), fun i j hij x => ?_⟩
-  rw [mul_assoc, ← Finset.mul_prod_erase _ M_ψ (Finset.mem_univ i),
-    ← Finset.mul_prod_erase _ M_ψ (Finset.mem_erase.2 ⟨hij.symm, Finset.mem_univ j⟩)]
-  exact abs_mul_le_mul_of_abs_le (hψ_d i _) (abs_mul_le_mul_of_abs_le (hψ_d j _) (hprod _ x))
 
 /-- The standard Gaussian law of a vector with the index set `K`. -/
 local notation "γ[" K "]" => Measure.pi fun _ : K => gaussianReal 0 1

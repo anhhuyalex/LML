@@ -485,9 +485,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private theorem integral_gaussianReal_affine_smul_eq_integral_density_smul {c : ℝ} (hc : c ≠ 0)
     (s : ℝ) (g : ℝ → E) :
-    let v : ℝ≥0 := ⟨c ^ 2, sq_nonneg _⟩
-    ∫ ξ, g (s + c * ξ) ∂gaussianReal 0 1 = ∫ x, gaussianPDFReal 0 v (x - s) • g x := by
-  intro v
+    ∫ ξ, g (s + c * ξ) ∂gaussianReal 0 1 =
+      ∫ x, gaussianPDFReal 0 ⟨c ^ 2, sq_nonneg c⟩ (x - s) • g x := by
+  let v : ℝ≥0 := ⟨c ^ 2, sq_nonneg c⟩
   have hv : v ≠ 0 := NNReal.coe_ne_zero.1 (pow_ne_zero 2 hc)
   have hm : (gaussianReal 0 1).map (fun ξ => s + c * ξ) = gaussianReal s v := by
     rw [show (fun ξ : ℝ => s + c * ξ) = (s + ·) ∘ (c * ·) from rfl,
@@ -599,14 +599,12 @@ theorem iteratedDeriv_succ_succ_integral_comp_add_mul_gaussianReal {E : Type*}
     (hm : AEStronglyMeasurable (iteratedDeriv n f) volume)
     {C : ℝ} (hC : ∀ j ≤ n, ∀ x, ‖iteratedDeriv j f x‖ ≤ C)
     {c : ℝ} (hc : c ≠ 0) :
-    let W (s : ℝ) := ∫ z, f (s + c * z) ∂gaussianReal 0 1
-    (iteratedDeriv (n + 1) W =
+    (iteratedDeriv (n + 1) (fun s => ∫ z, f (s + c * z) ∂gaussianReal 0 1) =
       fun s => ∫ z, (z / c) • iteratedDeriv n f (s + c * z) ∂gaussianReal 0 1) ∧
-    (iteratedDeriv (n + 2) W =
+    (iteratedDeriv (n + 2) (fun s => ∫ z, f (s + c * z) ∂gaussianReal 0 1) =
       fun s => ∫ z, ((z ^ 2 - 1) / c ^ 2) • iteratedDeriv n f (s + c * z) ∂gaussianReal 0 1) := by
-  intro W
   have hB := ae_of_all volume (hC n le_rfl)
-  have h1 : iteratedDeriv (n + 1) W =
+  have h1 : iteratedDeriv (n + 1) (fun s => ∫ z, f (s + c * z) ∂gaussianReal 0 1) =
       fun s => ∫ z, (z / c) • iteratedDeriv n f (s + c * z) ∂gaussianReal 0 1 := by
     rw [iteratedDeriv_succ,
       iteratedDeriv_integral_comp_add_mul_of_norm_le (μ := gaussianReal 0 1) c hd hC]
@@ -625,29 +623,21 @@ theorem differentiable_iteratedDeriv_integral_comp_add_mul_gaussianReal
     (hm : AEStronglyMeasurable (iteratedDeriv n f) volume)
     {C : ℝ} (hC : ∀ j ≤ n, ∀ x, ‖iteratedDeriv j f x‖ ≤ C)
     {c : ℝ} (hc : c ≠ 0) :
-    let W (s : ℝ) := ∫ z, f (s + c * z) ∂gaussianReal 0 1
-    ∀ j < n + 2, Differentiable ℝ (iteratedDeriv j W) := by
-  intro W j hj
-  let γ := gaussianReal 0 1
+    ∀ j < n + 2, Differentiable ℝ
+      (iteratedDeriv j fun s => ∫ z, f (s + c * z) ∂gaussianReal 0 1) := by
+  intro j hj
   have hB := ae_of_all volume (hC n le_rfl)
   by_cases hjn : j < n
-  · have hWj : iteratedDeriv j W = fun s => ∫ z, iteratedDeriv j f (s + c * z) ∂γ :=
-      iteratedDeriv_integral_comp_add_mul_of_norm_le c
-        (fun i hi => hd i (hi.trans hjn)) (fun i hi => hC i (hi.trans hjn.le))
-    rw [hWj]
-    exact fun t => (hasDerivAt_integral_comp_add_mul_of_norm_le (μ := γ) (hd j hjn)
+  · rw [iteratedDeriv_integral_comp_add_mul_of_norm_le c
+      (fun i hi => hd i (hi.trans hjn)) (fun i hi => hC i (hi.trans hjn.le))]
+    exact fun t => (hasDerivAt_integral_comp_add_mul_of_norm_le (hd j hjn)
       (hC j hjn.le) (fun x => by rw [← iteratedDeriv_succ]; exact hC _ (by omega) x)
       c t).differentiableAt
   rcases (show j = n ∨ j = n + 1 by omega) with he | he
-  · rw [he]
-    change Differentiable ℝ (iteratedDeriv n (fun s => ∫ z, f (s + c * z) ∂γ))
-    rw [iteratedDeriv_integral_comp_add_mul_of_norm_le c hd hC]
+  · rw [he, iteratedDeriv_integral_comp_add_mul_of_norm_le c hd hC]
     exact fun s =>
       (hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded hm hB hc s).differentiableAt
-  · rw [he]
-    obtain ⟨hWj, -⟩ := iteratedDeriv_succ_succ_integral_comp_add_mul_gaussianReal hd hm hC hc
-    change iteratedDeriv (n + 1) W = _ at hWj
-    rw [hWj]
+  · rw [he, (iteratedDeriv_succ_succ_integral_comp_add_mul_gaussianReal hd hm hC hc).1]
     exact fun s =>
       (hasDerivAt_integral_id_div_smul_comp_add_mul_gaussianReal hm hB hc s).differentiableAt
 

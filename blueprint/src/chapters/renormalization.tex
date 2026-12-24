@@ -885,11 +885,13 @@ enough.
 
 \begin{definition}[Symmetric quartic coupling]
 \label{def:renorm:quarticCoupling}
-\lean{Renormalization.QuarticCoupling, Renormalization.QuarticCoupling.potential}
+\uses{def:renorm:evenAction}
+\lean{Renormalization.EvenCoupling.potential_two}
 \litsource{Roberts--Yaida, (1.71) and the text after it}
-\texttt{QuarticCoupling}~$\iota$ contains the coefficient function and a proof of invariance under
-permutations.  Nonnegativity is a separate predicate on its potential, since useful contraction
-identities need symmetry but not positivity.
+A quartic coupling is an even coupling of half-degree $2$, \texttt{EvenCoupling $\iota$ 2}
+(Definition~\ref{def:renorm:evenAction}): it contains the coefficient function and a proof of
+invariance under permutations.  Nonnegativity, $V_A(z)\geq0$ for all $z$, is a separate hypothesis
+on its potential, since useful contraction identities need symmetry but not positivity.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Pretraining'', Section ``Nearly-Gaussian Distributions'' (\texttt{sec:perturbation}),
@@ -901,9 +903,9 @@ symmetric.
 \begin{lemma}[Quartic potential moments]
 \label{lem:renorm:quarticMoments}
 \uses{def:renorm:quarticCoupling, cor:renorm:multivariateWick}
-\lean{Renormalization.QuarticCoupling.integral_potential,
-Renormalization.QuarticCoupling.integral_coord_mul_potential,
-Renormalization.QuarticCoupling.integral_fourCoords_mul_potential}
+\lean{Renormalization.EvenCoupling.integral_potential,
+Renormalization.EvenCoupling.integral_coord_mul_potential,
+Renormalization.EvenCoupling.integral_fourCoords_mul_potential}
 \litsource{Roberts--Yaida, the Wick contractions in the derivation of (1.73)--(1.75)}
 The Gaussian expectations of $V_A$, $z_i z_jV_A$, and
 $z_i z_j z_k z_lV_A$ reduce to Wick sums.  Total symmetry of $A$ combines terms in the same orbit;
@@ -923,7 +925,7 @@ never contain a manually written list of $105$ eighth-order pairings.
 \begin{theorem}[Relative partition function to first order]
 \label{thm:renorm:quarticPartition}
 \uses{lem:renorm:quarticMoments, thm:renorm:quadraticResponse}
-\lean{Renormalization.QuarticCoupling.partitionFunction_isBigO}
+\lean{Renormalization.EvenCoupling.partitionFunction_isBigO}
 \litsource{Roberts--Yaida, (1.73), divided by the Gaussian normalization}
 If $V_A\geq0$, then, as $\epsilon\to0^+$,
 \[
@@ -944,7 +946,7 @@ with normalization recast relative to the Gaussian probability measure.
 \begin{theorem}[Two-point linear response]
 \label{thm:renorm:quarticTwoPoint}
 \uses{lem:renorm:quarticMoments, thm:renorm:quadraticResponse}
-\lean{Renormalization.QuarticCoupling.twoPoint_isBigO}
+\lean{Renormalization.EvenCoupling.twoPoint_isBigO}
 \litsource{Roberts--Yaida, (1.74)}
 If $V_A\geq0$, then
 \[
@@ -963,7 +965,7 @@ Chapter ``Pretraining'', subsection ``Quartic action and perturbation theory'' o
 \label{thm:renorm:quarticFourPoint}
 \uses{lem:renorm:lowCumulants, lem:renorm:quarticMoments,
 thm:renorm:quarticTwoPoint, thm:renorm:quadraticResponse}
-\lean{Renormalization.QuarticCoupling.fourthCumulant_isBigO}
+\lean{Renormalization.EvenCoupling.fourthCumulant_isBigO}
 \litsource{Roberts--Yaida, (1.78)}
 If $V_A\geq0$, then
 \[
@@ -992,12 +994,11 @@ equivalent terms into the displayed contraction and cancels the $1/4!$ in $V_A$.
 \begin{theorem}[Full four-point linear response]
 \label{thm:renorm:quarticFullFourPoint}
 \uses{thm:renorm:quarticTwoPoint, thm:renorm:quarticFourPoint}
-\lean{Renormalization.QuarticCoupling.deformedTwoPoint,
-Renormalization.QuarticCoupling.deformedFourPoint,
-Renormalization.QuarticCoupling.fullFourPoint_isBigO}
+\lean{Renormalization.EvenCoupling.fullFourPoint_isBigO}
 \litsource{Roberts--Yaida, (1.75)}
-The full deformed four-point function equals the sum of the three products of deformed two-point
-functions minus
+Let $V_A\geq0$.  The full deformed four-point function
+$\mathbb E_{\gamma_{K,\epsilon A}}[z_iz_jz_kz_l]$ equals the sum of the three products of deformed
+two-point functions $\mathbb E_{\gamma_{K,\epsilon A}}[z_iz_j]$ minus
 \[
  \epsilon\sum_{a,b,c,d}A_{abcd}K_{i a}K_{j b}K_{k c}K_{l d}
 \]
@@ -1008,7 +1009,7 @@ intermediate result \texttt{eq:full-four-point-intro}, rather than only its conn
 \begin{corollary}[One-dimensional quartic self-interaction]
 \label{cor:renorm:oneDimensionalSelfInteraction}
 \uses{thm:renorm:quarticTwoPoint}
-\lean{Renormalization.QuarticCoupling.oneDimensional_selfInteraction_isBigO}
+\lean{Renormalization.EvenCoupling.oneDimensional_selfInteraction_isBigO}
 \litsource{Roberts--Yaida, (1.74), the case $N=1$}
 For $\iota=\operatorname{Fin}(1)$, the same two-point expansion holds at the unique coordinate.
 Thus the quartic interaction has a nontrivial self-interaction correction even though there are no
@@ -1106,8 +1107,8 @@ Lines 807--817 and \texttt{eq:gaussian-statistical-independence-day}.
 \begin{theorem}[A mixed quartic response obstructs factorization]
 \label{thm:renorm:quarticNonfactorization}
 \uses{prop:renorm:independentCumulant, thm:renorm:quarticFourPoint}
-\lean{Renormalization.not_indepAcross_of_jointCumulant_ne_zero,
-Renormalization.QuarticCoupling.eventually_not_indepAcross_of_fourPointContraction_ne_zero}
+\lean{Renormalization.not_indepFun_of_jointCumulant_ne_zero,
+Renormalization.EvenCoupling.eventually_not_indepFun_of_fourPointContraction_ne_zero}
 \litsource{Compare Roberts--Yaida, Section~1.3, the paragraph after (1.80); the precise hypothesis on the contraction is not in this source}
 A nonzero joint cumulant rules out independence across any nontrivial split of its observables.
 Consequently, if a specified four-point contraction of a nonnegative quartic coupling is nonzero,
@@ -1120,9 +1121,9 @@ law.
 \begin{definition}[General even-order action hierarchy]
 \label{def:renorm:evenAction}
 \lean{Renormalization.EvenCoupling, Renormalization.EvenCoupling.potential,
-Renormalization.EvenCoupling.Nonnegative, Renormalization.EvenAction,
+Renormalization.EvenAction,
 Renormalization.EvenAction.interactionPotential, Renormalization.EvenAction.potential,
-Renormalization.EvenAction.measure, Renormalization.EvenAction.truncate,
+Renormalization.EvenAction.measure,
 Renormalization.EvenAction.ofQuartic}
 \litsource{Compare Roberts--Yaida, (1.81), the general even action; the weights $\epsilon^{m-1}$ are chosen here to obtain (1.83)}
 An \texttt{EvenCoupling $\iota$ $m$} is a totally symmetric tensor with $2m$ slots and potential
@@ -1137,7 +1138,14 @@ every half-degree.  Its hierarchically scaled action and law are
    \sum_{m=2}^{k}\epsilon^{m-1}V_m(z),\qquad
  \mu_\epsilon=(dz).\texttt{tilted}(-S_\epsilon).
 \]
-The quartic API embeds as the case $k=2$.  Defining the law from the stored full action prevents
+The quartic API embeds as the case $k=2$.  The truncation of the action at half-degree $r$ is the
+action with the same precision and couplings and with the cutoff $\min(k,r)$,
+\[
+ S^{\leq r}_\epsilon(z)=\tfrac12z^\top Pz+
+   \sum_{m=2}^{\min(k,r)}\epsilon^{m-1}V_m(z);
+\]
+this is (1.81) of Roberts--Yaida with a smaller $k$, as in their text after (1.83).  It has no name
+in Lean.  Defining the law from the stored full action prevents
 the precision matrix and the Gaussian base law from silently disagreeing.
 \end{definition}
 
@@ -2279,8 +2287,7 @@ than only $z^{(L)}$.
 \label{def:renorm:learningVocabulary}
 \uses{def:renorm:paramModel}
 \lean{NeuralNetwork.ParamModel.functionClass, NeuralNetwork.ParamModel.Realizes,
-NeuralNetwork.ParamModel.ApproximatesOn, NeuralNetwork.ParamModel.IsDenseOn,
-NeuralNetwork.ParamModel.EmbedsInto,
+NeuralNetwork.ParamModel.ApproximatesOn, NeuralNetwork.ParamModel.EmbedsInto,
 NeuralNetwork.ParamModel.EmbedsInto.realizes,
 NeuralNetwork.ParamModel.EmbedsInto.approximatesOn,
 NeuralNetwork.SupervisedProblem}
@@ -2292,6 +2299,12 @@ $\varepsilon$ when
 \[
   \exists\theta,\ \forall x\in S,\quad d(F(\theta,x),f(x))\le\varepsilon.
 \]
+The model approximates $f$ on $S$ to arbitrary accuracy when this holds for every tolerance,
+\[
+  \forall\varepsilon>0,\ \exists\theta,\ \forall x\in S,\quad d(F(\theta,x),f(x))\le\varepsilon.
+\]
+This is a precise form of $f(x;\theta^\star)\approx f(x)$ in the source, which stands in the text before
+(2.2) without a number.  The condition has no name in Lean.
 An evaluation-preserving parameter embedding transports realization and approximation.  This is
 the reusable expressivity monotonicity theorem; no universal-approximation theorem is attributed to
 this chapter.
@@ -4087,7 +4100,7 @@ $\mathrm{Cov}[\mathcal F(z_{i_1;B_1}),\mathcal G(z_{i_2;B_2})]$ for \emph{arbitr
 $\mathcal F,\mathcal G$ of a subsample, not just coordinate products. This is exactly
 \texttt{Renormalization.Perturbation.covarianceWith} applied to the quartic-tilted measure of
 Theorem~\ref{thm:renorm:quarticTwoPoint}'s proof architecture, together with
-\texttt{Renormalization.QuarticCoupling.covarianceWith\_coordinateProduct\_potential}. No new
+\texttt{Renormalization.EvenCoupling.covarianceWith\_coordinateMonomial\_potential}. No new
 definition is needed for it; it is recorded here as a reuse target
 (\S\ref{sec:ngp:refactors}), not a new theorem statement.
 \end{remark}
@@ -4096,7 +4109,7 @@ definition is needed for it; it is recorded here as a reuse target
 The subsubsection ``Running couplings with partial marginalizations'' (book lines 3067--3124)
 introduces a family of couplings $g_{(\ell),m_\ell}$ indexed by how many neurons are kept. Formally
 introducing a coupling-valued function of a sub-width would duplicate
-\texttt{Renormalization.QuarticCoupling}/\texttt{EvenAction}, whose index type $\iota$ is already
+\texttt{Renormalization.EvenCoupling}/\texttt{EvenAction}, whose index type $\iota$ is already
 an arbitrary \texttt{Fintype}. The content of this subsubsection is exactly
 Theorem~\ref{thm:ngp:fourPointVertexMatch} applied twice, once with $\iota$ the full neuron set and
 once with $\iota$ a sub-\texttt{Finset} coerced to a subtype, plus the marginalization rule of
@@ -4110,7 +4123,7 @@ and is not planned.
 
 The new code is a subtree of the existing library, reusing
 \texttt{NeuralNetwork.layerCovariance}/\texttt{map\_evalBatch\_layerGaussianInit} from
-\texttt{InducedLaw.lean} and \texttt{Renormalization.QuarticCoupling}/\texttt{EvenAction}/
+\texttt{InducedLaw.lean} and \texttt{Renormalization.EvenCoupling}/\texttt{EvenAction}/
 \texttt{HierarchicallyNearlyGaussian} from \texttt{Quartic.lean}/\texttt{NearlyGaussian.lean}
 rather than re-deriving any of them:
 \begin{verbatim}
@@ -4176,7 +4189,7 @@ statement-complete milestone in the sense of Chapter~\ref{chap:deep-linear-renor
 definition and theorem below compiles, but the following are recorded with \texttt{sorry} and a
 cited informal proof rather than a completed proof term, exactly as licensed for reusable API by
 the task instructions and by Rule~9 of \texttt{lessons\_learned.md}: the even-moment Wick formula
-\texttt{RGFlow.integral\_coordinateProduct\_eq\_wick\_stochasticMetric} (needs the kernel-conditional
+\texttt{RGFlow.integral\_coordinateMonomial\_eq\_wick\_stochasticMetric} (needs the kernel-conditional
 integration lemma of item~1 below); the full $S_4$-symmetry of the vertex,
 \texttt{RGFlow.fourPointVertex\_perm}, which is false (Remark~\ref{rem:ngp:vertex-symmetry}); the propagation of hierarchical near-Gaussianity,
 \texttt{RGFlow.hierarchicallyNearlyGaussian\_of\_orderOneLayer}; the two halves of the depth
@@ -4211,7 +4224,7 @@ Verifying every declaration cited an exact scratch-file signature check before i
     \texttt{Action.lean}/\texttt{Perturbation.lean}.
   \item The originally planned single declaration \texttt{RGFlow.EvenAction.ofLayer} is
     implemented as two declarations, \texttt{RGFlow.QuarticCouplingOfLayer} (packaging
-    \texttt{fourPointVertex}$/n$ as a \texttt{Renormalization.QuarticCoupling}, which needs its own
+    \texttt{fourPointVertex}$/n$ as a \texttt{Renormalization.EvenCoupling} of half-degree $2$, which needs its own
     permutation-invariance proof, \texttt{RGFlow.fourPointVertex\_perm}) and
     \texttt{RGFlow.EvenActionOfLayer} (applying \texttt{EvenAction.ofQuartic} to that coupling and
     the mean metric), because the total-$S_4$-symmetry proof obligation is more naturally attached
@@ -4272,7 +4285,7 @@ The sentence immediately following \texttt{eq:metric-fluctuation-general-layer}.
 \label{thm:ngp:generalEvenMoment}
 \uses{def:ngp:stochasticMetric, thm:renorm:gaussianLayerLaw, thm:renorm:wick}
 \lean{RGFlow.map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric,
-RGFlow.integral_coordinateProduct_eq_wick_stochasticMetric}
+RGFlow.integral_coordinateMonomial_eq_wick_stochasticMetric}
 \litsource{Roberts--Yaida, (4.69) for the conditional law and (4.71) for the moments}
 Conditionally on $z^{(\ell)}$, the law of $z^{(\ell+1)}$ is
 $\bigotimes_{j}\texttt{multivariateGaussian}(0,\widehat G^{(\ell+1)})$ — an immediate instance of
@@ -4290,7 +4303,7 @@ batch). Consequently, for any pairing-indexed even correlator, Wick's theorem
 \end{theorem}
 
 \begin{remark}[The Lean moment formula needs integrability]\label{rem:ngp:even-moment-lean}
-  The Lean theorem \texttt{RGFlow.integral\_coordinateProduct\_eq\_wick\_stochasticMetric} has an arbitrary measure $\nu$ for the previous layer and no integrability hypothesis. It is false in this generality. Take two samples, two neurons in the previous layer, $\sigma=\mathrm{id}$, $C_b=0$ and $C_W=2$, so that each weight has variance $1$. Let $\nu$ be the law of $z_1=(t,1)$, $z_2=(0,1)$, where $t$ has the Cauchy law. Then $\widehat G_{12}=t\cdot0+1\cdot1=1$, and the right side for $m=1$ and the samples $(1,2)$ is $1$.
+  The Lean theorem \texttt{RGFlow.integral\_coordinateMonomial\_eq\_wick\_stochasticMetric} has an arbitrary measure $\nu$ for the previous layer and no integrability hypothesis. It is false in this generality. Take two samples, two neurons in the previous layer, $\sigma=\mathrm{id}$, $C_b=0$ and $C_W=2$, so that each weight has variance $1$. Let $\nu$ be the law of $z_1=(t,1)$, $z_2=(0,1)$, where $t$ has the Cauchy law. Then $\widehat G_{12}=t\cdot0+1\cdot1=1$, and the right side for $m=1$ and the samples $(1,2)$ is $1$.
   On the left side the two outputs are $w_1=tg+h$ and $w_2=h$ with independent standard Gaussians $g,h$ that are independent of $t$. Since $\mathbb E|w_1w_2|\ge\mathbb E|t|\,\mathbb E|g|\,\mathbb E|h|-\mathbb E h^2=\infty$, the product is not integrable, and its Lean integral is $0$.
   The corrected statement assumes that $\nu$ is a probability measure, that $\sigma$ is measurable, and that $(\widehat G_{\alpha\alpha})^m$ is $\nu$-integrable for each sample $\alpha$ that occurs. The Lean proof is \texttt{sorry}.
 \end{remark}
@@ -4355,7 +4368,7 @@ thm:renorm:quarticTwoPoint, thm:renorm:quarticFourPoint}
 \lean{RGFlow.QuarticCouplingOfLayer, RGFlow.EvenActionOfLayer, RGFlow.twoPoint_ofLayer_isBigO,
 RGFlow.fourthCumulant_ofLayer_isBigO, RGFlow.fourPointVertex_perm}
 \litsource{Compare Roberts--Yaida, (4.44)--(4.52) and (4.80)--(4.83), which have another sign and other indices; see Remark~\ref{rem:ngp:match}}
-Let $A:=\texttt{EvenAction.ofQuartic}\ G^{(\ell+1)}\ (\texttt{QuarticCoupling.ofVertex}\
+Let $A:=\texttt{EvenAction.ofQuartic}\ G^{(\ell+1)}\ (\texttt{EvenCoupling.ofVertex}\
 V^{(\ell+1)})$, an \texttt{EvenAction} on $A$ (the sample type) with precision $G^{(\ell+1)}$ and
 quartic coupling $V^{(\ell+1)}/n_\ell$. Then, as $n_\ell\to\infty$ along any sequence realizing the
 scaling $V^{(\ell+1)}=O(1)$,
@@ -4466,7 +4479,7 @@ and give the displayed Gaussian-bracket difference, and distinct-neuron terms, w
 suppressed by an extra $1/n_{\ell-1}$ because they route through the previous layer's
 \emph{connected} four-point vertex $V^{(\ell)}$. This proof must not enumerate the disconnected
 pairings by hand; it should call
-\texttt{Renormalization.QuarticCoupling.covarianceWith\_coordinateProduct\_potential} (or its
+\texttt{Renormalization.EvenCoupling.covarianceWith\_coordinateMonomial\_potential} (or its
 generalization proposed in \S\ref{sec:ngp:refactors}) exactly as
 that section's proofs do.
 \end{proof}
@@ -4693,12 +4706,12 @@ chapter's own scope.
     covariance. \texttt{RGFlow.Metric.lean} would then be a thin specialization, and any future
     chapter with a randomized covariance (e.g.\ dropout, random features) inherits the lemma for
     free.
-  \item \textbf{\texttt{QuarticCoupling.ofVertex} bridge.} Definition~\ref{def:ngp:fourPointVertex}
+  \item \textbf{\texttt{EvenCoupling.ofVertex} bridge.} Definition~\ref{def:ngp:fourPointVertex}
     needs a constructor turning a symmetric fourth-cumulant tensor into a
-    \texttt{QuarticCoupling}. Propose adding \texttt{QuarticCoupling.ofFourthCumulant} to
+    quartic coupling. Propose adding \texttt{EvenCoupling.ofFourthCumulant} to
     \texttt{Quartic.lean}: given a family $X:\iota\to\iota\to\Omega\to\mathbb R$ with the right
     symmetry, package $n\cdot\text{(fourth joint cumulant of appropriate pairs)}$ as a
-    \texttt{QuarticCoupling}, with the permutation-invariance proof obligation reduced to
+    \texttt{EvenCoupling} of half-degree $2$, with the permutation-invariance proof obligation reduced to
     \texttt{jointCumulant\_perm}. This directly benefits \texttt{DeepLinear/Fluctuations.lean},
     whose \texttt{jointCumulant\_four\_outputLaw} could be restated as an instance once the bridge
     exists, though no change to \texttt{DeepLinear.lean} is proposed at this time (churn is not justified until \texttt{RGFlow} exists and the bridge is
@@ -4734,8 +4747,8 @@ Open a scratch file importing \texttt{InducedLaw}, \texttt{NearlyGaussian}, \tex
 \texttt{Cumulant}, and \texttt{\#check} every name cited by
 \S\S\ref{sec:ngp:metric}--\ref{sec:ngp:flow} above (in particular the exact dotted names of
 \texttt{NeuralNetwork.layerCovariance}, \texttt{NeuralNetwork.map\_evalBatch\_layerGaussianInit},
-\texttt{Renormalization.QuarticCoupling.twoPoint\_isBigO},
-\texttt{Renormalization.QuarticCoupling.fourthCumulant\_isBigO}, and
+\texttt{Renormalization.EvenCoupling.twoPoint\_isBigO},
+\texttt{Renormalization.EvenCoupling.fourthCumulant\_isBigO}, and
 \texttt{Renormalization.jointCumulant\_two\_eq\_covariance}). Acceptance: the scratch file compiles
 with zero \texttt{sorry} and zero unknown identifiers before any file in
 \S\ref{sec:ngp:modules} is started, per Rule~8/Rule~11.

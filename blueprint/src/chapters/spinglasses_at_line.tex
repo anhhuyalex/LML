@@ -655,6 +655,16 @@ Put $w=\beta\sqrt q$, $a=\mathbb E(1-\tanh^2(wG+h))^2$ and $m=\mathbb E_h(\mathb
 Theorem~\ref{thm:at:random-field-tail} does not hold for $\nu=\delta_0$ by this proof, since then $m=0$. In this case the field is $0$, $q=0$ is a solution, and the strict condition for it is $\beta^2<1$. Theorem~\ref{thm:at:overlap-tail} has the hypothesis $\mu_0>0$ and does not apply. For $\beta<\frac12$ the concentration follows from Talagrand, Volume~I, Theorem~1.4.1. For $\frac12\le|\beta|<1$ it is not stated in this chapter.
 \end{remark}
 
+\begin{remark}[Open point: the constant field $h=0$ with $\frac14\le\beta^2<1$]\label{rem:at:zero-field-open}
+The theorems of this chapter for one constant field assume $h\ne0$. For $h=0$ the strict condition $\alpha<1$ holds exactly if $q=0$ and $\beta^2<1$: at every solution $q>0$ one has $\alpha>1$ (Theorem~\ref{thm:at:zero-field}), and at $q=0$ one has $\alpha=\beta^2$. For $\beta^2<\frac14$ and every $h$, also $h=0$, the concentration and the moments of the overlap are proved (Theorems~\ref{thm:sg-tal:overlap-conc} and~\ref{thm:sg-tal:overlap-moments-all}), and so is the free energy with the error $O(1/N)$ (Theorem~\ref{thm:sg-tal:alr}). For $h=0$ and $\frac14\le\beta^2<1$ we expect the following theorems to hold too, and we have not proved them there:
+\begin{itemize}
+\item the concentration and the moments of the overlap (Theorems~\ref{thm:at:overlap-tail-uniform}, \ref{thm:at:even-moments}, \ref{thm:at:second-moments}, \ref{thm:at:second-moments-uniform} and~\ref{thm:at:uniformly-rs}),
+\item the free energy with the error $O(1/N)$ (Theorem~\ref{thm:at:rate}); the limit itself is known (Theorem~\ref{thm:at:zero-field}),
+\item the central limit theorem for the overlap and Hanen's theorem (Theorems~\ref{thm:at:overlap-clt} and~\ref{thm:at:hanen}).
+\end{itemize}
+Uniqueness of $q$ is not the obstacle, since it holds for $|\beta|\le1$ (Theorem~\ref{thm:sg-tal:fixed-point-unique}). The proofs use positive lower bounds of $q$ and of the squared mean $(\mathbb E\tanh(\beta\sqrt q\,G+h))^2$, and both numbers are $0$ here. The missing input is an exponential bound $\mathbb E\langle\mathbf 1_{\{|R_{1,2}|\ge\varepsilon\}}\rangle\le Ce^{-cN}$ for $h=0$ and $\frac14\le\beta^2<1$. A possible route is the second moment method.
+\end{remark}
+
 \begin{remark}[Relation to the theorem of Chen]\label{rem:at:chen}
 W.-K.~Chen (arXiv:2103.04802) proves for centered Gaussian fields that the transition occurs exactly at the Almeida--Thouless line. Theorem~\ref{thm:at:iff} contains this case. Chen uses the Parisi formula and the first-order condition for a minimizer. His main step, for $s\ge q$, is
 \[
@@ -754,19 +764,19 @@ For smooth $f$ of moderate growth the Stein identity gives $\frac d{ds}\mathbb E
         SpinGlasses.abs_deriv_rsFunctional_sub_sk_free_energy_le,
         SpinGlasses.exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le,
         SpinGlasses.exists_eventually_abs_rsFunctional_sub_sk_free_energy_le,
-        SpinGlasses.exists_eventually_abs_sk_free_energy_sub_rsFunctional_le_of_almeidaThouless_lt_one,
-        SpinGlasses.exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact}
+        SpinGlasses.exists_eventually_rsFunctional_sub_sk_free_energy_mem_Icc_of_almeidaThouless_lt_one,
+        SpinGlasses.exists_forall_mem_rsFunctional_sub_sk_free_energy_mem_Icc_of_isCompact}
   \leanok
-  \uses{thm:at:second-moments-uniform, lem:at:curve-derivatives, lem:at:parameters, thm:at:boundary}
+  \uses{thm:at:second-moments-uniform, lem:at:curve-derivatives, lem:at:parameters, thm:at:boundary, thm:sg-tal:guerra-rs-bound}
 \litsource{Kusuoka and Nakajima, arXiv:2608.23413, Theorem~1.1, (1.11), for $h>0$}
 Let $K$ be a compact set of triples $(\beta,h,q)$ with $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2<1$. There is a constant $C$ such that
 \[
- |F_N(\beta,h)-\operatorname{RS}(\beta,h,q)|\le\frac CN\qquad(N\ge1,\;(\beta,h,q)\in K).
+ 0\le\operatorname{RS}(\beta,h,q)-F_N(\beta,h)\le\frac CN\qquad(N\ge1,\;(\beta,h,q)\in K).
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-By symmetry let $h>0$. Use the coordinates $(w,h)$ with $w=\beta\sqrt q$. Every point with $h>0$ belongs to exactly one solution, $q=\mathbb E\tanh^2(wG+h)>0$ and $\beta=w/\sqrt q$, and these are $C^1$ functions of $(w,h)$. The condition is $w^2\,\mathbb E(1-\tanh^2(wG+h))^2<q$. Let $\Delta_N=\operatorname{RS}-F_N$. By Lemma~\ref{lem:at:curve-derivatives} the derivative of $\Delta_N$ along a segment is
+The lower bound is Guerra's bound (Theorem~\ref{thm:sg-tal:guerra-rs-bound}). It holds for every $q\ge0$. For the upper bound let $h>0$ by symmetry. Use the coordinates $(w,h)$ with $w=\beta\sqrt q$. Every point with $h>0$ belongs to exactly one solution, $q=\mathbb E\tanh^2(wG+h)>0$ and $\beta=w/\sqrt q$, and these are $C^1$ functions of $(w,h)$. The condition is $w^2\,\mathbb E(1-\tanh^2(wG+h))^2<q$. Let $\Delta_N=\operatorname{RS}-F_N$. By Lemma~\ref{lem:at:curve-derivatives} the derivative of $\Delta_N$ along a segment is
 \[
  \frac{\beta\beta'}2\big(\mathbb E\langle R_{12}^2\rangle-q^2\big)+h'\big(\mathbb E\tanh(wG+h)-\mathbb E\langle\sigma_N\rangle\big),
 \]
@@ -804,7 +814,7 @@ For fixed numbers $h_i$ the left side without the factor $1/N$ is at most $\sum_
 Fix the numbers $h_i$ and a discrete order parameter. Interpolate between $H$ and independent copies of the cascade field at the sites. The term $\sum_ih_i\sigma_i$ is the same along the path. The derivative has the sign of $-\big(\xi(R)-\xi(b)-\xi'(b)(R-b)\big)\le0$, where $b\in[0,1]$ is the overlap of two leaves and $R\in[-1,1]$. So there is no error term. At the end point the spins are independent, and the site $i$ contributes the recursion with the terminal function $f_{h_i}$. The functional is continuous in $\mu$, and the discrete order parameters are dense. The mean over $h_1,\dots,h_N$ gives the first claim. The function $h\mapsto\mathscr P^{f_h}(\mu)$ is integrable, because $|\mathscr P^{f_h}(\mu)|\le|f_h(0)|+B$ with a constant $B$ that does not depend on $h$ and $\mu$.
 \end{proof}
 
-\begin{theorem}[A point mass as an order parameter]\label{thm:at:point-mass}
+\begin{theorem}[The first variation at a point mass]\label{thm:at:point-mass}
   \lean{SpinGlasses.parisiFunctionalOfLaw_dirac,
         SpinGlasses.parisiFunctionalOfLaw_two_values,
         SpinGlasses.tendsto_parisiFunctionalOfLaw_mix_sub_div,
@@ -813,24 +823,20 @@ Fix the numbers $h_i$ and a discrete order parameter. Interpolate between $H$ an
         SpinGlasses.exists_forall_abs_parisiFunctionalOfLaw_le,
         SpinGlasses.integrable_parisiFunctionalOfLaw_left,
         SpinGlasses.continuous_integral_parisiFunctionalOfLaw,
-        SpinGlasses.tendsto_integral_parisiFunctionalOfLaw_mix_sub_div,
-        SpinGlasses.forall_integral_parisiFunctionalOfLaw_dirac_le_iff,
-        SpinGlasses.forall_parisiFunctionalOfLaw_dirac_le_iff}
+        SpinGlasses.tendsto_integral_parisiFunctionalOfLaw_mix_sub_div}
   \leanok
   \uses{def:sg:parisi-functional-law, thm:sg:parisi-extension, lem:pp:constant-tangent, lem:pp:mass-transfer}
-\litsource{Jagannath and Tobasco, arXiv:1504.02731, Lemma~3.5 and Corollary~3.7, for every law $\mu$ and $f(x)=\log\cosh x$; also Chen, arXiv:2103.04802, Proposition~1, and Lopatto, arXiv:2604.11921, Proposition~2.3. For general convex $f_\theta$ and a random $\theta$ no source was found. Compare Talagrand, Volume~II, (13.39) and (13.41)}
+\litsource{Jagannath and Tobasco, arXiv:1504.02731, Lemma~3.2 with Example~3.4, for every law $\mu$ and $f(x)=\log\cosh x$. For general $f_\theta$ and a random $\theta$ no source was found. Compare Talagrand, Volume~II, (13.39) and (13.41)}
 Let $f_\theta$ be terminal functions with $|f_\theta'|\le D$ and $|f_\theta''|\le D_2$ that depend measurably on $\theta$, let $\theta$ have the law $\nu$, and let $\int|f_\theta(0)|\,d\nu<\infty$. Let $\xi'$ be nondecreasing on $[0,1]$ with $\xi'(0)\ge0$ and let $\eta$ be continuous. For $c\in[0,1]$ let $g_\theta(t)$ be the second moment of the derivative at the time $t$ along the recursion of the constant path $\xi'(c)$.
-\begin{enumerate}
-\item For $v\in[0,1]$ the derivative of $e\mapsto\int\mathscr P^{f_\theta}((1-e)\delta_c+e\delta_v)\,d\nu$ at $e=0$ from the right is
+For $v\in[0,1]$ the derivative of $e\mapsto\int\mathscr P^{f_\theta}((1-e)\delta_c+e\delta_v)\,d\nu$ at $e=0$ from the right is
 \[
  \frac12\Big(\eta(v)-\eta(c)-\int\!\int_{\xi'(c)}^{\xi'(v)}g_\theta(t)\,dt\,d\nu\Big).
 \]
-\item Let the functions $f_\theta$ be convex and let $\xi'$ be continuous. The point mass $\delta_c$ minimizes $\mu\mapsto\int\mathscr P^{f_\theta}(\mu)\,d\nu$ if and only if the number in (1) is nonnegative for all $v\in[0,1]$.
-\end{enumerate}
+The functions $f_\theta$ need not be convex. For convex $f_\theta$ the point mass $\delta_c$ is a minimizer if and only if this number is nonnegative for all $v\in[0,1]$ (Theorem~\ref{thm:at:first-order-family}).
 \end{theorem}
 \begin{proof}
   \leanok
-(1) The value at a law with two atoms is the value of the recursion at a path with two values. Its derivative in the mass is known (Lemma~\ref{lem:pp:mass-transfer}), and the second term of the functional is affine in the law. The difference quotients are at most $\frac12(D^2|\xi'(v)-\xi'(c)|+|\eta(v)-\eta(c)|)$, so the limit can be taken under the integral over $\theta$. (2) If $\delta_c$ is a minimizer, the numbers in (1) are nonnegative. For the converse, Lemma~\ref{lem:pp:constant-tangent} bounds $\mathscr P^{f_\theta}(\mu)$ for a law $\mu$ with finitely many atoms from below by $\mathscr P^{f_\theta}(\delta_c)$ plus the mean over $v\sim\mu$ of the numbers in (1) for $\theta$. Take the mean over $\theta$. General laws are limits of these laws.
+The value at a law with two atoms is the value of the recursion at a path with two values. Its derivative in the mass is known (Lemma~\ref{lem:pp:mass-transfer}), and the second term of the functional is affine in the law. The difference quotients are at most $\frac12(D^2|\xi'(v)-\xi'(c)|+|\eta(v)-\eta(c)|)$, so the limit can be taken under the integral over $\theta$.
 \end{proof}
 
 \begin{theorem}[The second-order term]\label{thm:at:second-order}
@@ -849,7 +855,7 @@ If $a>0$ and $aM>1$, then there is $v>q$ such that $\int\mathscr P^{f_\theta}((1
 \end{theorem}
 \begin{proof}
   \leanok
-The function $g_\theta$ is continuous on $[\xi'(q),\xi'(1)]$. Its value at $\xi'(q)$ is $\mathbb EF_\theta'(\sqrt{\xi'(q)}\,G)^2$, and its right derivative there is $\mathbb EF_\theta''(\sqrt{\xi'(q)}\,G)^2$. Put $\Delta=\xi'(v)-\xi'(q)$. The mean of the integral of $g_\theta$ is $q\Delta+\frac12M\Delta^2+o(\Delta^2)$. The remainders are at most $(D_2+D^2)^2\Delta^2$, which allows the mean over $\theta$. On the other side $\eta(v)-\eta(q)-q\Delta=(v-q)\Delta-\int_q^v(\xi'(x)-\xi'(q))\,dx=\frac a2(v-q)^2+o((v-q)^2)$. The last claim follows from Theorem~\ref{thm:at:point-mass}(1).
+The function $g_\theta$ is continuous on $[\xi'(q),\xi'(1)]$. Its value at $\xi'(q)$ is $\mathbb EF_\theta'(\sqrt{\xi'(q)}\,G)^2$, and its right derivative there is $\mathbb EF_\theta''(\sqrt{\xi'(q)}\,G)^2$. Put $\Delta=\xi'(v)-\xi'(q)$. The mean of the integral of $g_\theta$ is $q\Delta+\frac12M\Delta^2+o(\Delta^2)$. The remainders are at most $(D_2+D^2)^2\Delta^2$, which allows the mean over $\theta$. On the other side $\eta(v)-\eta(q)-q\Delta=(v-q)\Delta-\int_q^v(\xi'(x)-\xi'(q))\,dx=\frac a2(v-q)^2+o((v-q)^2)$. The last claim follows from Theorem~\ref{thm:at:point-mass}.
 \end{proof}
 
 \begin{theorem}[Toninelli's theorem]\label{thm:at:toninelli}
@@ -926,7 +932,7 @@ Theorem~\ref{thm:at:iff} holds for every solution $q$. For $h=0$ the number $q=0
 \end{remark}
 
 \begin{remark}[Differences from the book]\label{rem:at:toninelli-book}
-This is Theorem~13.3.1 in Volume~II of Talagrand's book. The book assumes a Gaussian field, which may have a mean. Here the field has any law with a finite first moment, and the covariance is that of a mixed $p$-spin model. The book uses order parameters with two atoms at $q$ and $q'$ and the derivative in the mass at $m=1$. This is the first variation of Theorem~\ref{thm:at:point-mass}(1). For mixed $p$-spin models with a constant field the theorem is due to Jagannath and Tobasco (arXiv:1504.02731, Theorem~1.8: a replica-symmetric model satisfies $\alpha\le1$ for some solution $q$).
+This is Theorem~13.3.1 in Volume~II of Talagrand's book. The book assumes a Gaussian field, which may have a mean. Here the field has any law with a finite first moment, and the covariance is that of a mixed $p$-spin model. The book uses order parameters with two atoms at $q$ and $q'$ and the derivative in the mass at $m=1$. This is the first variation of Theorem~\ref{thm:at:point-mass}. For mixed $p$-spin models with a constant field the theorem is due to Jagannath and Tobasco (arXiv:1504.02731, Theorem~1.8: a replica-symmetric model satisfies $\alpha\le1$ for some solution $q$).
 
 Research Problem~13.3.5 asks whether the best bound with two atoms is the replica-symmetric value if $\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,G+h)<1$. The answer is yes, for all fields with a finite first moment, because Theorem~\ref{thm:at:iff} gives the lower bound for all laws $\mu$.
 \end{remark}
@@ -936,7 +942,7 @@ The last display of the proof of Lemma~13.3.6 in the book has the left side $W''
 \end{remark}
 
 \begin{remark}[Other mixed $p$-spin models]\label{rem:at:mixed-models}
-Theorem~\ref{thm:at:toninelli} is one direction for all mixed $p$-spin models with a convex $\xi$. The other direction is proved here only for the Sherrington--Kirkpatrick model. Jagannath and Tobasco (arXiv:1504.02731, Conjecture~1.6) conjectured it for all mixed $p$-spin models. J.-C.~Mourrat and A.~Schertzer (arXiv:2602.04383, Theorem~1 and Remark~2) show that it is false for some of them. Their theorem is only cited. It is not formalized. The exact criterion for these models is Theorem~\ref{thm:at:point-mass}(2), which has a condition for every $v\in[0,1]$.
+Theorem~\ref{thm:at:toninelli} is one direction for all mixed $p$-spin models with a convex $\xi$. The other direction is proved here only for the Sherrington--Kirkpatrick model. Jagannath and Tobasco (arXiv:1504.02731, Conjecture~1.6) conjectured it for all mixed $p$-spin models. J.-C.~Mourrat and A.~Schertzer (arXiv:2602.04383, Theorem~1 and Remark~2) show that it is false for some of them. Their theorem is only cited. It is not formalized. The exact criterion for these models is in Theorem~\ref{thm:at:first-order-family}, which has a condition for every $v\in[0,1]$.
 \end{remark}
 
 \section{Errata, differences and open points}\label{sec:at:errata}
@@ -966,7 +972,7 @@ None of these affects a theorem of the book. They are not formalized.
 \begin{remark}[Open points]\label{rem:at:open}
 \begin{itemize}
 \item Random fields: a rate for the free energy, and the moments and the central limit theorem of the overlap (Remark~\ref{rem:at:random-field-open}).
-\item The concentration of the overlap for $h=0$ and $\beta^2<1$ (Remark~\ref{rem:at:random-field-tail}).
+\item The concentration of the overlap for $h=0$ and $\frac14\le\beta^2<1$ (Remarks~\ref{rem:at:random-field-tail} and~\ref{rem:at:zero-field-open}).
 \item Proposition~1.2 of Lopatto, on the curve $\alpha=1$, is not formalized.
 \item Theorem~\ref{thm:at:hanen} is not proved for $h=0$ and $1/4\le\beta^2<1$.
 \item The counterexamples of Mourrat and Schertzer for mixed $p$-spin models are not formalized (Remark~\ref{rem:at:mixed-models}).
@@ -1058,17 +1064,28 @@ By Fubini's theorem $\int_0^Tw_\nu G_\mu\,dt=\int_0^TG_\mu\,dt-\int\int_0^{\psi(
         SpinGlasses.half_integral_integral_parisiPotential_sub_le,
         SpinGlasses.tendsto_integral_parisiFunctionalOfLaw_sub_div,
         SpinGlasses.forall_integral_parisiFunctionalOfLaw_le_iff,
-        SpinGlasses.integral_parisiPotential_eq_of_mem_support}
+        SpinGlasses.integral_parisiPotential_eq_of_mem_support,
+        SpinGlasses.parisiPotential_dirac_sub,
+        SpinGlasses.forall_integral_parisiFunctionalOfLaw_dirac_le_iff,
+        SpinGlasses.forall_parisiFunctionalOfLaw_dirac_le_iff}
   \leanok
-  \uses{thm:at:first-order, thm:at:point-mass}
-\litsource{No source found for a random terminal function; compare Jagannath and Tobasco 2015, arXiv:1504.02731, Proposition~1.1 and Corollaries~3.6 and~3.7, for one terminal function}
+  \uses{thm:at:first-order, thm:at:point-mass, thm:at:second-moment}
+\litsource{No source found for a random terminal function; compare Jagannath and Tobasco 2015, arXiv:1504.02731, Proposition~1.1 and Corollaries~3.6 and~3.7, for one terminal function. For point masses compare also Chen, arXiv:2103.04802, Proposition~1, and Lopatto, arXiv:2604.11921, Proposition~2.3}
 Let $f_\vartheta$ be convex terminal functions with $|f_\vartheta'|\le D$ and $|f_\vartheta''|\le D_2$ that depend measurably on $\vartheta$, let $\vartheta$ have the law $\kappa$, and let $\int|f_\vartheta(0)|\,d\kappa<\infty$. Let $\Psi_\mu^\vartheta$ be the potential of $\mu$ for $f_\vartheta$, and put $\bar{\mathscr P}(\mu)=\int\mathscr P^{f_\vartheta}(\mu)\,d\kappa$ and $\bar\Psi_\mu=\int\Psi_\mu^\vartheta\,d\kappa$. Then the three statements of Theorem~\ref{thm:at:first-order} hold for $\bar{\mathscr P}$ and $\bar\Psi_\mu$. In particular $\mu$ minimizes $\bar{\mathscr P}$ if and only if $\int\bar\Psi_\mu\,d\mu\le\bar\Psi_\mu(x)$ for every $x\in[0,1]$.
 
-For independent random fields with the law $\kappa$ at the sites the terminal functions are $f_h(x)=\log(2\cosh(x+h))$. For $\mu=\delta_c$ this is Theorem~\ref{thm:at:point-mass}(2).
+For independent random fields with the law $\kappa$ at the sites the terminal functions are $f_h(x)=\log(2\cosh(x+h))$.
+
+Let $c\in[0,1]$, and let $g_\vartheta$ be the function of Theorem~\ref{thm:at:point-mass} for $f_\vartheta$ and $c$. The point mass $\delta_c$ minimizes $\bar{\mathscr P}$ if and only if, for every $v\in[0,1]$,
+\[
+ \int\!\int_{\psi(c)}^{\psi(v)}g_\vartheta(t)\,dt\,d\kappa\le\theta(v)-\theta(c).
+\]
+The function $\psi$ need not be continuous here.
 \end{theorem}
 \begin{proof}
   \leanok
 The potentials are jointly measurable in $\vartheta$ and $x$, because $G_\mu$ is a limit of finite recursions and it is continuous in the time. They are bounded by $\max|\theta|+D^2\psi(1)$. So Fubini's theorem allows the mean over $\vartheta$ of the inequality in Theorem~\ref{thm:at:first-order}(1). By this inequality for the pairs $(\mu,\mu_e)$ and $(\mu_e,\mu)$ the difference quotients are also bounded by $\max|\theta|+D^2\psi(1)$, and the limit follows by dominated convergence. The remaining steps use only the tangent and the first variation. Let $F$ be a function on laws and let $\Psi$ be integrable with $F(\nu)-F(\mu)\ge C(\int\Psi\,d\nu-\int\Psi\,d\mu)$ for all $\nu$ and a number $C>0$, and let the right side be the derivative of $F$ at $\mu$ in the direction of $\nu$ if $\nu$ is a point mass. Then $\mu$ minimizes $F$ if and only if $\Psi\ge\int\Psi\,d\mu$ at every point.
+
+For $\mu=\delta_c$ the function $G_\mu$ is $g_\vartheta$ by Theorem~\ref{thm:at:second-moment}(3), so $\Psi_{\delta_c}^\vartheta(v)-\Psi_{\delta_c}^\vartheta(c)=\theta(v)-\theta(c)-\int_{\psi(c)}^{\psi(v)}g_\vartheta(t)\,dt$. The last claim is the condition $\bar\Psi_{\delta_c}(v)\ge\bar\Psi_{\delta_c}(c)$.
 \end{proof}
 
 \begin{theorem}[The support of a Parisi measure]\label{thm:at:support}
@@ -1077,12 +1094,11 @@ The potentials are jointly measurable in $\vartheta$ and $x$, because $G_\mu$ is
         SpinGlasses.parisiDerivSecondMomentOfWeight_eq_of_mem_support,
         SpinGlasses.parisiDerivSecondMomentOfWeight_log_cosh_le,
         SpinGlasses.le_one_sub_exp_neg_of_mem_support,
-        SpinGlasses.parisiPotential_dirac_sub,
         SpinGlasses.parisiInfimum_eq_dirac_iff,
         SpinGlasses.exists_hasDerivWithinAt_mixed_pSpin,
         SpinGlasses.mixed_pSpin_support_le_one_sub_exp}
   \leanok
-  \uses{thm:at:first-order}
+  \uses{thm:at:first-order, thm:at:first-order-family}
 \litsource{Part~(1): Auffinger and Chen 2013, arXiv:1303.3573, Theorem~5, attributed there to Talagrand 2006, \emph{Parisi measures}, Proposition~3.2; also Jagannath and Tobasco 2015, arXiv:1504.02731, (1.1.4) and Corollary~3.10. Part~(2): compare Jagannath and Tobasco 2015, arXiv:1504.02731, Lemma~3.8, that $1$ is not in the support; no source found for the explicit bound. Part~(3): the case $\mu=\delta_q$ of Jagannath and Tobasco 2015, arXiv:1504.02731, Corollary~3.7}
 Let $\psi$ be continuous and let $\mu$ be a minimizer of $\mathscr P$.
 \begin{enumerate}
@@ -1102,7 +1118,7 @@ In particular, let $\xi(x)=\sum_pa_px^p$ with $a_p\ge0$, $\sum_pp^2a_p<\infty$ a
 
 (2) We have $1-f'(y)^2=\cosh(y+h)^{-2}=4e^{-2f(y)}$. Let $U(f)$ be the value at $0$ of a recursion with weights in $[0,1]$ and the total variance $T=\psi(1)$. One level of variance $d^2$ adds at most $d^2/2$ to $f$, and it subtracts at most $d^2/2$ from $-f$. So $U(f)\le f(0)+T/2$ and $U(-f)\ge-f(0)-T/2$. The mean of $e^{-2f}$ under the tilted measures of the recursion for $f$ is at least $e^{U(-f)-U(f)}\ge e^{-2f(0)-T}$. Hence $G_\mu(T)\le1-e^{-T}(1-\tanh^2h)$, and $G_\mu$ is nondecreasing.
 
-(3) For $\mu=\delta_q$ the integral of $G_\mu$ is the integral of $g$ by Theorem~\ref{thm:at:second-moment}(3). Use Theorem~\ref{thm:at:first-order}(2).
+(3) This is the last claim of Theorem~\ref{thm:at:first-order-family} for one terminal function.
 \end{proof}
 
 \begin{lemma}[Bounded functions that are nearly additive]\label{lem:at:nearly-additive}
@@ -1219,7 +1235,7 @@ By the tangent inequality and Fubini's theorem $V(q)\ge V(p)-\frac12\big(\int J(
   \leanok
   \uses{thm:at:support, thm:sg:parisi-formula, thm:sg:parisi-differentiable}
 \litsource{Parts~(2) and~(3): Talagrand, Volume~II, Theorem~14.11.6, (14.409), for even powers in mixed models with a field; compare Panchenko, Theorem~3.7. No source found for the scaling identity in part~(1)}
-Let $p\ge2$ and $t\ne0$, let $\xi_t(x)=t^2x^p$, and let $\mu$ be the Parisi measure for $\xi_t$ and $h=0$. Let $\mathscr P^*(t)$ be the infimum of the Parisi functional.
+Let $p\ge2$ and $t\in\mathbb R$, let $\xi_t(x)=t^2x^p$, and let $\mu$ be a minimizer of the Parisi functional for $\xi_t$ and $h=0$. For $t\ne0$ it is the Parisi measure. For $t=0$ every law is a minimizer. Let $\mathscr P^*(t)$ be the infimum of the Parisi functional.
 \begin{enumerate}
 \item Let $s,s',\rho\ge0$ with $s'\rho^{p-1}=s$, and let $\nu$ be a law on $[0,1]$ such that $\rho x\le1$ for almost every $x$. Let $\nu'$ be the image of $\nu$ under $x\mapsto\rho x$. Then the values of the functionals for $s'x^p$ at $\nu'$ and for $sx^p$ at $\nu$ satisfy
 \[
@@ -1227,14 +1243,14 @@ Let $p\ge2$ and $t\ne0$, let $\xi_t(x)=t^2x^p$, and let $\mu$ be the Parisi meas
 \]
 This holds for every constant field $h$.
 \item $(\mathscr P^*)'(t)=t\big(1-\int x^p\,d\mu\big)$.
-\item For all centered Gaussian fields $H_N$ with the covariances $Nt^2R^p$ the mean of $R_{1,2}^p$ under two independent copies of the Gibbs measure converges to $\int x^p\,d\mu$.
+\item Let $t\ne0$. For all centered Gaussian fields $H_N$ with the covariances $Nt^2R^p$ the mean of $R_{1,2}^p$ under two independent copies of the Gibbs measure converges to $\int x^p\,d\mu$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 (1) The two paths $s'p(\rho q)^{p-1}$ and $spq^{p-1}$ are equal. After the last value of the path the weight is $1$, and there the recursion for $\log(2\cosh(x+h))$ only adds half of the variance. The remaining terms are explicit.
 
-(2) By Theorem~\ref{thm:at:support}(2) the support of $\mu$ lies in $[0,b]$ with $b<1$. So for $t'$ close to $t$ we can use (1) with $s=t^2$, $s'=t'^2$ and $\rho=(t/t')^{2/(p-1)}$, also for $\rho>1$. This gives a differentiable upper bound for $\mathscr P^*(t')$ with equality at $t'=t$. The function $\mathscr P^*$ is differentiable at $t$ (Theorem~\ref{thm:sg:parisi-differentiable}), so its derivative is that of the upper bound.
+(2) The function $\mathscr P^*$ is even, so both sides are $0$ for $t=0$. Let $t\ne0$. By Theorem~\ref{thm:at:support}(2) the support of $\mu$ lies in $[0,b]$ with $b<1$. So for $t'$ close to $t$ we can use (1) with $s=t^2$, $s'=t'^2$ and $\rho=(t/t')^{2/(p-1)}$, also for $\rho>1$. This gives a differentiable upper bound for $\mathscr P^*(t')$ with equality at $t'=t$. The function $\mathscr P^*$ is differentiable at $t$ (Theorem~\ref{thm:sg:parisi-differentiable}), so its derivative is that of the upper bound.
 
 (3) Gaussian integration by parts gives the derivative $t(1-\mathbb E\langle R_{1,2}^p\rangle)$ of the free energy per spin. Convex functions that converge to a differentiable function have convergent derivatives.
 \end{proof}

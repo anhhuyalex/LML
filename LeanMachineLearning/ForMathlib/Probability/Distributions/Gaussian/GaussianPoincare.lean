@@ -64,8 +64,9 @@ theorem memLp_and_variance_le_integral_norm_fderiv_sq_map_stdGaussian
     (m : F) (T : E →L[ℝ] F) {f : F → ℝ} (hf : LocallyLipschitz f)
     (hd : ∀ᵐ y ∂(stdGaussian E).map (fun x => m + T x), DifferentiableAt ℝ f y)
     (hi : Integrable (fun y => ‖fderiv ℝ f y‖ ^ 2) ((stdGaussian E).map (fun x => m + T x))) :
-    let G := (stdGaussian E).map (fun x => m + T x)
-    MemLp f 2 G ∧ Var[f; G] ≤ ‖T‖ ^ 2 * ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂G := by
+    MemLp f 2 ((stdGaussian E).map fun x => m + T x) ∧
+      Var[f; (stdGaussian E).map fun x => m + T x] ≤
+        ‖T‖ ^ 2 * ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂(stdGaussian E).map fun x => m + T x := by
   let Y (x : E) : F := m + T x
   let X : E → ℝ := f ∘ Y
   have hY : LipschitzWith ‖T‖₊ Y := by

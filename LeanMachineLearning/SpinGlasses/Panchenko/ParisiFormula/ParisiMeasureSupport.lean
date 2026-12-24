@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfStepWeight
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureOptimality
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.TerminalSecondMomentBound
 
@@ -23,17 +22,12 @@ support with `Cz' x > 0`.
 * `x ≤ 1 - exp (-Cz 1) * (1 - tanh² h)` for the terminal function `log (2 cosh (x + h))`. So the
   support does not come close to `1`, and there is an explicit bound.
 
-For a point mass, the potential is an integral of `SpinGlasses.oneJumpSecondMoment`, and the
-first-order condition is the known criterion for a replica-symmetric minimizer.
-
 ## Main results
 
 * `SpinGlasses.hasDerivWithinAt_parisiPotential`: the derivative of the potential.
 * `SpinGlasses.parisiDerivSecondMomentOfWeight_eq_of_mem_support`,
   `SpinGlasses.le_parisiDerivSecondMomentOfWeight_of_mem_support`: the equation on the support.
 * `SpinGlasses.le_one_sub_exp_neg_of_mem_support`: the largest point of the support.
-* `SpinGlasses.parisiPotential_dirac_sub`: the potential of a point mass.
-* `SpinGlasses.parisiInfimum_eq_dirac_iff`: replica symmetry as a condition in one variable.
 
 ## References
 
@@ -154,56 +148,5 @@ theorem le_one_sub_exp_neg_of_mem_support (h : ℝ) (hzm : MonotoneOn Cz (Icc 0 
   · exact (le_parisiDerivSecondMomentOfWeight_of_mem_support hzm hz0 hf hD hf' hD₂ hconv hzc hCy hμ
       hx hc hCzx hCyx).trans (parisiDerivSecondMomentOfWeight_log_cosh_le h hT hw.1 hw.2
         ⟨hz0.trans hx0, hx1⟩)
-
-/-! ### Point masses -/
-
-/-- **The potential of a point mass** at `q` is an integral of the second moments for one jump. -/
-theorem parisiPotential_dirac_sub (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
-    (hz1 : 0 < Cz 1) (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D)
-    (hf' : Differentiable ℝ (deriv f)) (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
-    (q v : Icc (0 : ℝ) 1) :
-    parisiPotential f Cz Cy (Measure.dirac q) v - parisiPotential f Cz Cy (Measure.dirac q) q =
-      Cy v - Cy q - ∫ s in Cz q..Cz v, oneJumpSecondMoment f (Cz 1) (Cz q) s := by
-  have hmem (x : Icc (0 : ℝ) 1) : Cz x ∈ Icc 0 (Cz 1) :=
-    ⟨hz0.trans (hzm (left_mem_Icc.2 zero_le_one) x.property x.property.1),
-      hzm x.property (right_mem_Icc.2 zero_le_one) x.property.2⟩
-  have h0 : (0 : ℝ) ∈ Icc 0 (Cz 1) := left_mem_Icc.2 hz1.le
-  have hw := weight_map_variance hzm (Measure.dirac q)
-  have hi {a b : ℝ} (ha : a ∈ Icc 0 (Cz 1)) (hb : b ∈ Icc 0 (Cz 1)) :=
-    intervalIntegrable_parisiDerivSecondMomentOfWeight hf hD hf' hD₂ hw.1 hw.2 ha hb
-  rw [parisiPotential_def, parisiPotential_def, sub_sub_sub_comm,
-    intervalIntegral.integral_interval_sub_left (hi h0 (hmem v)) (hi h0 (hmem q))]
-  refine congrArg _ (intervalIntegral.integral_congr fun s hs => ?_)
-  have e : (fun t => Measure.real (Measure.map (fun x : Icc (0 : ℝ) 1 => Cz x) (Measure.dirac q))
-      (Iic t)) = fun t => if Cz q ≤ t then 1 else 0 := by
-    funext t
-    rw [Measure.map_dirac' (Monotone.measurable fun (x y : Icc (0 : ℝ) 1) hxy =>
-      hzm x.property y.property hxy), measureReal_def, Measure.dirac_apply' _ measurableSet_Iic]
-    by_cases h : Cz q ≤ t <;> simp [h]
-  rw [e]
-  exact parisiDerivSecondMomentOfWeight_eq_oneJumpSecondMoment hf hD hf' hD₂ hz1 (hmem q)
-    (ordConnected_Icc.uIcc_subset (hmem q) (hmem v) hs)
-
-/-- **Replica symmetry is a condition in one variable.** The Parisi infimum is the value of the
-functional at the point mass at `q` if and only if the integral of the second moments for one jump
-at `Cz q` over `[Cz q, Cz v]` is at most `Cy v - Cy q` for all `v ∈ [0, 1]`. -/
-theorem parisiInfimum_eq_dirac_iff (hzc : ContinuousOn Cz (Icc 0 1))
-    (hCy : ContinuousOn Cy (Icc 0 1)) (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
-    (q : Icc (0 : ℝ) 1) :
-    parisiInfimum Cz Cy =
-        parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x)) Cz Cy (Measure.dirac q) ↔
-      ∀ v ∈ Icc (0 : ℝ) 1, ∫ s in Cz q..Cz v,
-        oneJumpSecondMoment (fun x => Real.log (2 * Real.cosh x)) (Cz 1) (Cz q) s ≤
-          Cy v - Cy q := by
-  have h := Real.log_two_mul_cosh_add_derivative_bounds 0
-  simp only [add_zero] at h
-  obtain ⟨hf, hD, hf', hD₂, hconv⟩ := h
-  have hL := isLeast_parisiInfimum hzc hCy hzm hz0
-  rw [← forall_parisiFunctionalOfLaw_dirac_le_iff hf hD hf' hD₂ hconv hzc hzm hz0 hCy q]
-  refine ⟨fun h μ => h ▸ hL.2 (mem_range_self μ), fun h => le_antisymm
-    (hL.2 (mem_range_self (⟨Measure.dirac q, inferInstance⟩ : ProbabilityMeasure (Icc (0 : ℝ) 1))))
-    ?_⟩
-  obtain ⟨μ, hμ⟩ := hL.1
-  exact (h μ).trans_eq hμ
 
 end SpinGlasses

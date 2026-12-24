@@ -19,7 +19,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKA
 
 Let `F_N(β, h)` be the free energy per spin of the SK model, let `h ≠ 0`, and let
 `q = 𝔼 tanh² (β √q Z + h)`. If the strict de Almeida–Thouless condition holds, then
-`|F_N(β, h) - RS(β, h, q)| ≤ C / N`, with one constant on every compact set of such `(β, h, q)`.
+`0 ≤ RS(β, h, q) - F_N(β, h) ≤ C / N`, with one constant on every compact set of such `(β, h, q)`.
 
 The proof uses the coordinates `(w, h)` with `w = β √q`. For `h ≠ 0` every point `(w, h)` belongs to
 exactly one solution of the fixed point equation, `q = 𝔼 tanh² (w Z + h)` and `β = w / √q`. The
@@ -27,13 +27,13 @@ derivative of `RS - F_N` along a curve of solutions is a combination of the erro
 `R₁₂²` and of one spin. They are of the order `1 / N`. So the error of the formula changes by
 `O(1 / N)` along a curve in the region. Every point of the region is connected to a point with
 `w = 0` by two segments: `h` increases, and then `w` decreases to `0`. At `w = 0` the spins are
-independent and the formula is exact.
+independent and the formula is exact. The sign of `RS - F_N` is Guerra's bound.
 
 ## Main results
 
-* `SpinGlasses.exists_eventually_abs_sk_free_energy_sub_rsFunctional_le_of_almeidaThouless_lt_one`:
+* `SpinGlasses.exists_eventually_rsFunctional_sub_sk_free_energy_mem_Icc_of_almeidaThouless_lt_one`:
   the bound near a point.
-* `SpinGlasses.exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact`: the bound on
+* `SpinGlasses.exists_forall_mem_rsFunctional_sub_sk_free_energy_mem_Icc_of_isCompact`: the bound on
   a compact set.
 
 ## References
@@ -272,18 +272,20 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_le {p₀ : ℝ × 
 /-- **The replica symmetric formula with the error `O(1 / N)`, locally uniformly.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition
 `β² 𝔼 (1 - tanh² (β √q Z + h))² < 1`. Then there is a constant `C` such that the mean free energy
-`F_N` of the SK model satisfies `|F_N(β', h') - RS(β', h', q')| ≤ C / N` for all `N ≥ 1` and for all
-solutions `(β', h', q')` of the fixed point equation in a neighbourhood of `(β, h, q)`. -/
-theorem exists_eventually_abs_sk_free_energy_sub_rsFunctional_le_of_almeidaThouless_lt_one
+`F_N` of the SK model satisfies `0 ≤ RS(β', h', q') - F_N(β', h') ≤ C / N` for all `N ≥ 1` and for
+all solutions `(β', h', q')` of the fixed point equation in a neighbourhood of `(β, h, q)`. The
+lower bound is `SpinGlasses.sk_replica_symmetric_upper_bound`. -/
+theorem exists_eventually_rsFunctional_sub_sk_free_energy_mem_Icc_of_almeidaThouless_lt_one
     {β h q : ℝ} (hh : h ≠ 0) (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
     (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
-    ∃ C ≥ 0, ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q),
+    ∃ C ≥ (0 : ℝ), ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q),
       ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2 →
       ∀ N : ℕ, 0 < N →
-        |(N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ, Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * x.1 *
+        rsFunctional x.1 x.2.1 x.2.2 - (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ,
+          Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * x.1 *
             (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-              x.2.1 * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) -
-          rsFunctional x.1 x.2.1 x.2.2| ≤ C / N := by
+              x.2.1 * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∈
+          Set.Icc 0 (C / N) := by
   -- the free energy and the overlap are even in the field
   have hneg (w h : ℝ) := integral_comp_mul_add_neg_gaussianReal (f := fun x => Real.tanh x ^ 2)
     (fun x => by simp) 1 w h
@@ -310,43 +312,47 @@ theorem exists_eventually_abs_sk_free_energy_sub_rsFunctional_le_of_almeidaThoul
   have hqx : ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q), 0 < x.2.2 :=
     continuousAt_snd.snd.eventually_const_lt hq
   refine ⟨C, hC, ((hc.eventually hb).and hqx).mono fun x ⟨hx, hx0⟩ h1 N hN => ?_⟩
+  refine ⟨sub_nonneg.2 (sk_replica_symmetric_upper_bound hN _ _ _ hx0.le),
+    (le_abs_self _).trans ?_⟩
   obtain ⟨N, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN.ne'
   have h2 := hx N _ fun _ => rfl
   dsimp only at h2
   rw [h1, mul_div_cancel_right₀ _ (Real.sqrt_pos.2 hx0).ne'] at h2
-  rw [abs_sub_comm, Nat.succ_eq_add_one, Nat.cast_add_one N (R := ℝ)]
+  rw [Nat.succ_eq_add_one, Nat.cast_add_one N (R := ℝ)]
   exact_mod_cast h2
 
 /-- **The replica symmetric formula with the error `O(1 / N)`, uniformly on compact sets**
 (Kusuoka–Nakajima, the estimate (1.11), for both signs of the field). Let `K` be a compact set of
 solutions `(β, h, q)` of the fixed point equation `q = 𝔼 tanh² (β √q Z + h)` with `h ≠ 0` and with
 the strict de Almeida–Thouless condition. Then there is a constant `C` such that the mean free
-energy `F_N` of the SK model satisfies `|F_N(β, h) - RS(β, h, q)| ≤ C / N` for all `N ≥ 1` and all
-`(β, h, q) ∈ K`. -/
-theorem exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact
+energy `F_N` of the SK model satisfies `0 ≤ RS(β, h, q) - F_N(β, h) ≤ C / N` for all `N ≥ 1` and
+all `(β, h, q) ∈ K`. -/
+theorem exists_forall_mem_rsFunctional_sub_sk_free_energy_mem_Icc_of_isCompact
     {K : Set (ℝ × ℝ × ℝ)} (hK : IsCompact K) (hh : ∀ x ∈ K, x.2.1 ≠ 0)
     (hfix : ∀ x ∈ K, ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2)
     (hAT : ∀ x ∈ K,
       x.1 ^ 2 * ∫ z, (1 - Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
-    ∃ C ≥ 0, ∀ x ∈ K, ∀ N : ℕ, 0 < N →
-      |(N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ, Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * x.1 *
+    ∃ C ≥ (0 : ℝ), ∀ x ∈ K, ∀ N : ℕ, 0 < N →
+      rsFunctional x.1 x.2.1 x.2.2 - (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ,
+        Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * x.1 *
           (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-            x.2.1 * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) -
-        rsFunctional x.1 x.2.1 x.2.2| ≤ C / N := by
+            x.2.1 * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∈
+        Set.Icc 0 (C / N) := by
   obtain ⟨C, hC⟩ := hK.exists_forall_mem_of_eventually_of_monotone (α := ℝ)
-    (p := fun C x => ∀ N : ℕ, 0 < N → |(N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ,
-      Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * x.1 *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-          x.2.1 * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) -
-        rsFunctional x.1 x.2.1 x.2.2| ≤ C / N)
-    (fun x _ C C' hCC' h N hN => (h N hN).trans (by gcongr)) fun x hx => by
+    (p := fun C x => ∀ N : ℕ, 0 < N →
+      rsFunctional x.1 x.2.1 x.2.2 - (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ,
+        Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * x.1 *
+          (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          x.2.1 * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∈
+        Set.Icc 0 (C / N))
+    (fun x _ C C' hCC' h N hN => Set.Icc_subset_Icc_right (by gcongr) (h N hN)) fun x hx => by
       obtain ⟨C, -, hC⟩ :=
-        exists_eventually_abs_sk_free_energy_sub_rsFunctional_le_of_almeidaThouless_lt_one
+        exists_eventually_rsFunctional_sub_sk_free_energy_mem_Icc_of_almeidaThouless_lt_one
           (hh x hx) (hfix x hx) (hAT x hx)
       refine ⟨C, ?_⟩
       filter_upwards [hC.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with y hy hyK
         using hy (hfix y hyK)
-  exact ⟨max C 0, le_max_right _ _, fun x hx N hN => (hC x hx N hN).trans (by
-    gcongr; exact le_max_left _ _)⟩
+  exact ⟨max C 0, le_max_right _ _, fun x hx N hN =>
+    Set.Icc_subset_Icc_right (by gcongr; exact le_max_left _ _) (hC x hx N hN)⟩
 
 end SpinGlasses

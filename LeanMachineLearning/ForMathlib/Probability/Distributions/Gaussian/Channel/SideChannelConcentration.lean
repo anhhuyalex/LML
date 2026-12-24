@@ -81,7 +81,8 @@ private theorem measurable_sideDrift_disorder (hv : ∀ j, Measurable (v j)) :
     Measurable fun q : (ℝ × Ω × α × (K ⊕ ι → ℝ)) × α => sideDrift v q.1.1 q.1.2.2 q.2 := by
   have hm : Measurable fun q : (ℝ × Ω × α × (K ⊕ ι → ℝ)) × α =>
       ((q.1.1, q.1.2.2), q.2) := by fun_prop
-  exact (measurable_sideDrift_joint (K := K) hv).comp hm
+  have h := (measurable_sideDrift_joint (K := K) hv).comp hm
+  exact h
 
 omit [IsProbabilityMeasure ν] in
 private theorem measurable_sideMean_disorder (hW : ∀ k, Measurable (Function.uncurry (W k)))
@@ -150,9 +151,10 @@ private theorem memLp_sideLogZ_disorder (hW : ∀ k, Measurable (Function.uncurr
         Real.log (∫ x, Real.exp (sideEnergy b (fun k => W k q.1) v t q.2 x) ∂ν)) 2
       (P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) := by
   have hm : Measurable fun q : (Ω × α × (K ⊕ ι → ℝ)) × α =>
-      sideEnergy b (fun k => W k q.1.1) v t q.1.2 q.2 :=
-    (measurable_sideEnergy_disorder hW hv).comp
-      ((measurable_const.prodMk measurable_fst).prodMk measurable_snd)
+      sideEnergy b (fun k => W k q.1.1) v t q.1.2 q.2 := by
+    have h := (measurable_sideEnergy_disorder (b := b) hW hv).comp
+      (((measurable_const (a := t)).prodMk measurable_fst).prodMk measurable_snd)
+    exact h
   set A := (∑ k, |b k|) + √t
   have hD : MemLp (fun q : Ω × α × (K ⊕ ι → ℝ) =>
       ∑ k, ((A * B + |q.2.2 k|) * (A * B) + (A * B) ^ 2 / 2)) 2

@@ -56,20 +56,20 @@ theorem exists_confining_path (hN : 0 < N) {κ₀ κ₁ h ρ r₁ D : ℝ} (hκ�
     ∃ (C : ℝ) (S : PathDis[N, M] → ℝ), 0 ≤ C ∧ (∀ ω, 1 ≤ S ω) ∧
       (∀ n : ℕ, Integrable (fun ω => S ω ^ n) pathLaw[N, M]) ∧
       (∀ θ κ, Measurable (uncurry (e θ κ))) ∧
-      (∀ p ∈ adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ,
+      (∀ p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ,
         e p.1 p.2 ω σ ≤ C * S ω * ‖σ‖ - κ₀ * ‖σ‖ ^ 2) ∧
-      (∀ p ∈ adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ, ‖σ‖ ≤ 1 → -(C * S ω) ≤ e p.1 p.2 ω σ) ∧
+      (∀ p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ, ‖σ‖ ≤ 1 → -(C * S ω) ≤ e p.1 p.2 ω σ) ∧
       ∀ ω σ, ContinuousOn (fun p : (ℝ × ℝ × ℝ) × ℝ => e p.1 p.2 ω σ)
-        (adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁) := by
+        (adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁) := by
   have hN1 : (√N)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by exact_mod_cast hN))
   have b1 := Real.sqrt_nonneg ρ
   have b2 := Real.sqrt_nonneg (h ^ 2 + r₁)
-  have hb (p : (ℝ × ℝ × ℝ) × ℝ) (hp : p ∈ adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁) :
+  have hb (p : (ℝ × ℝ × ℝ) × ℝ) (hp : p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁) :
       |(√N)⁻¹ * √(1 - p.1.1)| ≤ 1 + √ρ + √(h ^ 2 + r₁) ∧
         |√p.1.2.1| ≤ 1 + √ρ + √(h ^ 2 + r₁) ∧
         |√(p.1.1 * ρ - p.1.2.1)| ≤ 1 + √ρ + √(h ^ 2 + r₁) ∧
         |√(h ^ 2 + p.1.2.2)| ≤ 1 + √ρ + √(h ^ 2 + r₁) := by
-    obtain ⟨⟨h1, h2, h3⟩, -⟩ := hp
+    obtain ⟨h1, h2, h3⟩ := mem_adaptiveRegion_zero.1 hp.1
     have h4 := mul_le_of_le_one_left hρ h1.2
     have h5 := Real.sqrt_le_sqrt (h2.2.trans h4)
     have h6 : √(p.1.1 * ρ - p.1.2.1) ≤ √ρ := Real.sqrt_le_sqrt (by linarith only [h4, h2.1])
@@ -82,7 +82,7 @@ theorem exists_confining_path (hN : 0 < N) {κ₀ κ₁ h ρ r₁ D : ℝ} (hκ�
     exact ⟨by linarith only [h8, b1, b2], by linarith only [h5, b2], by linarith only [h6, b2],
       by linarith only [h7, b1]⟩
   obtain ⟨C, S, hC, hS1, hSm, hem, hc, hl, hcont⟩ := exists_confining_random_constraints
-    (T := (ℝ × ℝ × ℝ) × ℝ) (s := adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁) (κ₀ := κ₀) (κ₁ := κ₁)
+    (T := (ℝ × ℝ × ℝ) × ℝ) (s := adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁) (κ₀ := κ₀) (κ₁ := κ₁)
     (L := 1) (B := 1 + √ρ + √(h ^ 2 + r₁)) hκ₀ (by positivity) (X := fun i (σ : ℝ^N) => σ i)
     (by fun_prop) (fun i σ => PiLp.norm_apply_le σ i) (q := fun σ => ‖σ‖ ^ 2) (by fun_prop)
     (fun _ => le_rfl) (fun σ hσ => pow_le_one₀ (norm_nonneg _) hσ) hu hu0 hD huD
@@ -208,7 +208,7 @@ theorem path_freeEnergy_add_mul_le_of_selfOverlap_eq (hN : 0 < N) {h ρ r₁ D �
     {e : ℝ × ℝ × ℝ → ℝ → PathDis[N, M] → ℝ^N → ℝ}
     (he : ∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
       √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
-        κ * ‖σ‖ ^ 2) {θ : ℝ × ℝ × ℝ} (hθ : θ ∈ adaptivePathRegion ρ r₁) (hκ : 0 < κ) (hκ' : 0 < κ')
+        κ * ‖σ‖ ^ 2) {θ : ℝ × ℝ × ℝ} (hθ : θ ∈ adaptiveRegion 0 ρ r₁) (hκ : 0 < κ) (hκ' : 0 < κ')
     (hm : ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ κ ω) ∂pathLaw[N, M] = ρ) :
     (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ ω σ)) ∂pathLaw[N, M]) + κ * ρ ≤
       (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ' ω σ)) ∂pathLaw[N, M]) + κ' * ρ := by
@@ -251,8 +251,8 @@ theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) 
       (∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
         √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
           κ * ‖σ‖ ^ 2) →
-      ∃ κ : ℝ × ℝ × ℝ → ℝ, ContinuousOn κ (adaptivePathRegion ρ r₁) ∧
-        ∀ θ ∈ adaptivePathRegion ρ r₁, κ θ ∈ Icc κ₀ κ₁ ∧
+      ∃ κ : ℝ × ℝ × ℝ → ℝ, ContinuousOn κ (adaptiveRegion 0 ρ r₁) ∧
+        ∀ θ ∈ adaptiveRegion 0 ρ r₁, κ θ ∈ Icc κ₀ κ₁ ∧
           ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ (κ θ) ω) ∂pathLaw[N, M] = ρ ∧
           ∀ κ', 0 < κ' →
             (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ (κ θ) ω σ)) ∂pathLaw[N, M]) + κ θ * ρ ≤
@@ -264,7 +264,7 @@ theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) 
   have hρ0 : 0 ≤ ρ := hρ₀.le.trans hρ.1
   obtain ⟨C, S, hC, hS1, hSm, hem, hc, hl, hcont⟩ := exists_confining_path (κ₁ := κ₁) hN1 hκ₀ hρ0
     hr₁ hD hu hu0 huD hY he
-  have hend (θ) (hθ : θ ∈ adaptivePathRegion ρ r₁) (κ) (hκ : κ ∈ Icc κ₀ κ₁) :
+  have hend (θ) (hθ : θ ∈ adaptiveRegion 0 ρ r₁) (κ) (hκ : κ ∈ Icc κ₀ κ₁) :
       ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ κ ω) ∂pathLaw[N, M] =
         ∫ v, selfOverlap[N, M, κ, √(h ^ 2 + θ.2.2), fun k x => Real.log (∫ ξ, Real.exp
           (u k (√(1 - θ.1) * x + √θ.2.1 * v k + √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)]
@@ -276,8 +276,8 @@ theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) 
           rw [Real.norm_of_nonneg (by positivity)]
           exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _)
             (by linarith only) 2) (by positivity))
-  have hends (θ) (hθ : θ ∈ adaptivePathRegion ρ r₁) := by
-    obtain ⟨h1, h2, h3⟩ := hθ
+  have hends (θ) (hθ : θ ∈ adaptiveRegion 0 ρ r₁) := by
+    obtain ⟨h1, h2, h3⟩ := mem_adaptiveRegion_zero.1 hθ
     have h4 := mul_le_of_le_one_left hρ0 h1.2
     have h5 : h ^ 2 ≤ h₀ ^ 2 := sq_le_sq' (abs_le.1 hh).1 (abs_le.1 hh).2
     obtain ⟨p1, p2, p3, p4, p5, p6⟩ := path_potential_bounds (t := θ.1) (Q := θ.2.1) hD
@@ -289,9 +289,9 @@ theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) 
         exact Real.sqrt_le_sqrt (add_le_add h5 (h3.2.trans (mul_le_of_le_one_left hr₁ h1.2))))
       p1 p2 p3 (fun k => (p4 k).trans (mul_le_mul_of_nonneg_left (by
         linarith only [Real.sqrt_le_sqrt hρ.2]) hD)) p5 (hu1.imp_right fun h v k => p6 v k (h k))
-  have hc₀ (θ) (hθ : θ ∈ adaptivePathRegion ρ r₁) :=
+  have hc₀ (θ) (hθ : θ ∈ adaptiveRegion 0 ρ r₁) :=
     (hend θ hθ κ₀ ⟨le_rfl, hκ⟩).symm ▸ (hends θ hθ).1
-  have hc₁ (θ) (hθ : θ ∈ adaptivePathRegion ρ r₁) :=
+  have hc₁ (θ) (hθ : θ ∈ adaptiveRegion 0 ρ r₁) :=
     (hend θ hθ κ₁ ⟨hκ, le_rfl⟩).symm ▸ (hends θ hθ).2
   obtain ⟨κ, hκc, hκm⟩ := exists_confinement_of_mean_bounds hN1 hκ₀ hκ hC hS1
     (by simpa only [pow_one] using hSm 1) (hSm 2) hem hc hl hcont

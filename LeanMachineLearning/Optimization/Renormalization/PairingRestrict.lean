@@ -33,7 +33,7 @@ theorem exists_relabel_pairing_subset (P : Finpartition.Pairing (univ : Finset �
     ∃ (w : Fin (2 * S.card) → α) (Q : Finpartition.Pairing (univ : Finset (Fin (2 * S.card)))),
       Function.Injective w ∧ (∀ a, a ∈ Set.range w ↔ ∃ B ∈ S, a ∈ B) ∧
       ∀ C : α → α → ℝ, (∀ i j, C i j = C j i) →
-        Q.blockProduct (pairWeight fun a b => C (w a) (w b)) = ∏ B ∈ S, pairWeight C B := by
+        Q.val.blockProduct (pairWeight fun a b => C (w a) (w b)) = ∏ B ∈ S, pairWeight C B := by
   classical
   have hcard : ∀ B ∈ S, B.card = 2 := fun B hB => P.property B (hS hB)
   let F : Fin S.card ≃ S := (S.equivFin).symm

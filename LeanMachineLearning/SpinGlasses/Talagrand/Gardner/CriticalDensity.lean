@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatioAsymptotics
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintStability
@@ -59,8 +60,10 @@ theorem integral_max_add_zero_sq_strictMono :
   intro a b hab
   have hle (z : ℝ) : max (z + a) 0 ^ 2 ≤ max (z + b) 0 ^ 2 :=
     pow_le_pow_left₀ (le_max_right _ _) (max_le_max (by linarith only [hab]) le_rfl) 2
-  have ha := integrable_max_add_zero_sq_gaussianReal a
-  have hb := integrable_max_add_zero_sq_gaussianReal b
+  have hi (τ : ℝ) : Integrable (fun z => max (z + τ) 0 ^ 2) (gaussianReal 0 1) := by
+    simpa [add_comm] using integrable_max_add_mul_sq_gaussianReal τ 1
+  have ha := hi a
+  have hb := hi b
   have hsub : Ici (-a) ⊆ Function.support fun z => max (z + b) 0 ^ 2 - max (z + a) 0 ^ 2 :=
     fun z hz => by
     have h0 : 0 ≤ z + a := by linarith only [mem_Ici.1 hz]

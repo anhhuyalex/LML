@@ -536,7 +536,6 @@ private theorem integral_sq_rowRatio_sub_erase_erase_le_uniformCost {γ s : ℝ}
   have h₂ := integral_sq_sub_cavityW_erase_le_uniformCost hγ hi (mem_erase.2 ⟨hj.symm, hj₂⟩)
     (s := s) (by rwa [hT₂, card_erase_of_mem hi]) hγs
   linarith [integral_sq_sub_le_two_mul_add
-    (integrable_sq_sub_rowRatio_uniformCost hγ0.le hi hi hST hST₂)
     (integrable_sq_sub_rowRatio_uniformCost hγ0.le hi hi hST hST₁)
     (integrable_sq_sub_rowRatio_uniformCost hγ0.le hi hi hST₁ hST₂)]
 
@@ -748,7 +747,7 @@ private theorem integral_sq_inv_sum_colRatio_sub_erase_erase_le_uniformCost {γ 
       ha
   have hint₀₂ := hint hST hT₂ (by linarith) (by linarith)
   refine ⟨hint₀₂, ?_⟩
-  have h := integral_sq_sub_le_two_mul_add hint₀₂ (hint hST hT₁ (by linarith) (by linarith))
+  have h := integral_sq_sub_le_two_mul_add (hint hST hT₁ (by linarith) (by linarith))
     (hint hT₁ hT₂ (by linarith) (by linarith))
   have h₁ := integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost hγ hi₁ hST hs hγs ha
   have h₂ := integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost hγ

@@ -347,7 +347,7 @@ lemma sum_Finpartition_singleton {α : Type*} [DecidableEq α] (x : α)
     exfalso
     apply hP
     apply Finpartition.ext
-    rw [singleton_parts_eq P, Finpartition.top_parts_eq_singleton (by simp : ({x} : Finset α) ≠ ∅)]
+    rw [singleton_parts_eq P, Finpartition.parts_top (by simp : ({x} : Finset α) ≠ ∅)]
 
 /-- The cumulant coefficient of the top partition is 1.
 
@@ -355,7 +355,7 @@ Informal proof: The top partition has 1 block, so the formula `(-1)^(1-1) * (1-1
 lemma cumulantCoefficient_top {α : Type*} [DecidableEq α] {s : Finset α} (hs : s.Nonempty) :
     (Finpartition.cumulantCoefficient (⊤ : Finpartition s) : ℝ) = 1 := by
   dsimp [Finpartition.cumulantCoefficient]
-  rw [Finpartition.top_parts_eq_singleton (Finset.ne_empty_iff_nonempty.mpr hs)]
+  rw [Finpartition.parts_top (Finset.ne_empty_iff_nonempty.mpr hs)]
   simp
 
 /-- The first cumulant is the expectation; the index type is any one-element type.
@@ -392,7 +392,7 @@ private lemma pair_part_eq_bot_or_top {α : Type*} [DecidableEq α] {x y : α} (
     ext B
     constructor
     · intro hB
-      rw [Finpartition.top_parts_eq_singleton (by simp : ({x, y} : Finset α) ≠ ∅),
+      rw [Finpartition.parts_top (by simp : ({x, y} : Finset α) ≠ ∅),
         Finset.mem_singleton]
       by_contra hB_ne
       have hB_sub : B ⊆ ({x, y} : Finset α) := P.le hB
@@ -414,7 +414,7 @@ private lemma pair_part_eq_bot_or_top {α : Type*} [DecidableEq α] {x y : α} (
       rw [hcontra]
       exact hpx_full
     · intro hB
-      rw [Finpartition.top_parts_eq_singleton (by simp : ({x, y} : Finset α) ≠ ∅)] at hB
+      rw [Finpartition.parts_top (by simp : ({x, y} : Finset α) ≠ ∅)] at hB
       rw [Finset.mem_singleton] at hB
       rw [hB]
       simpa [hpx_full] using P.part_mem.2 hx_mem
@@ -730,7 +730,7 @@ private lemma finFourTop_no_singleton :
     ∀ i : Fin 4, ({i} : Finset (Fin 4)) ∉
       (⊤ : Finpartition (Finset.univ : Finset (Fin 4))).parts := by
   intro i hi
-  rw [Finpartition.top_parts_eq_singleton finFour_univ_ne_empty, Finset.mem_singleton] at hi
+  rw [Finpartition.parts_top finFour_univ_ne_empty, Finset.mem_singleton] at hi
   have hc1 : ({i} : Finset (Fin 4)).card = 1 := by simp
   have hc2 : (Finset.univ : Finset (Fin 4)).card = 4 := by simp
   rw [hi, hc2] at hc1
@@ -889,7 +889,7 @@ private lemma finFour_no_singleton_eq_top_or_pairing
         simp
     have hP_top : P = ⊤ := by
       apply Finpartition.ext
-      rw [hB, hB_univ, Finpartition.top_parts_eq_singleton finFour_univ_ne_empty]
+      rw [hB, hB_univ, Finpartition.parts_top finFour_univ_ne_empty]
     exact Or.inl hP_top
   · -- exactly two blocks: `P` is one of the three pairings
     exact Or.inr (finFour_two_block_eq_pairing P hno hcard)
@@ -1360,95 +1360,51 @@ theorem jointCumulant_smul [Fintype ι] [DecidableEq ι]
   ext s
   exact blockMoment_smul_update X i c s
 
-/-- Apply a matrix of coefficients to a finite family of real observables.  The first index is
-the output position and the second index selects an observable in the original family. -/
-def linearCombinationFamily [Fintype κ] (X : κ → Ω → ℝ) (A : ι → κ → ℝ) :
-    ι → Ω → ℝ :=
-  fun i ω ↦ ∑ j : κ, A i j * X j ω
+omit [MeasurableSpace Ω] in
+/-- Replacing one row of the coefficient matrix replaces one member of the family of linear
+combinations. -/
+private lemma sum_update_mul [DecidableEq ι] [Fintype κ] (X : κ → Ω → ℝ) (A : ι → κ → ℝ) (i : ι)
+    (x : κ → ℝ) :
+    (fun r ω ↦ ∑ j, Function.update A i x r j * X j ω) =
+      Function.update (fun r ω ↦ ∑ j, A r j * X j ω) i fun ω ↦ ∑ j, x j * X j ω := by
+  ext r ω
+  obtain rfl | hri := eq_or_ne r i
+  · simp
+  · simp [hri]
 
-/-- Joint cumulant, viewed as a multilinear map in the coefficient vectors of its arguments.
+/-- Joint cumulant of linear combinations of the observables `X`, viewed as a multilinear map in
+the coefficient vectors.
 
 The hypothesis is deliberately stated for every coefficient matrix: `jointCumulant_add` needs
 integrability both before and after replacing one row.  Exponential moments of all scalar linear
 combinations imply this hypothesis by finite Hölder; see
-`hasFiniteJointMoments_linearCombinationFamily_of_integrable_exp` in `Gaussian.lean`. -/
+`hasFiniteJointMoments_sum_mul_of_integrable_exp` in `Gaussian.lean`. -/
 def jointCumulantMultilinearMap [Fintype ι] [DecidableEq ι] [Fintype κ]
     (X : κ → Ω → ℝ)
-    (hfinite : ∀ A : ι → κ → ℝ, HasFiniteJointMoments μ (linearCombinationFamily X A)) :
+    (hfinite : ∀ A : ι → κ → ℝ, HasFiniteJointMoments μ fun i ω ↦ ∑ j, A i j * X j ω) :
     (ι → κ → ℝ) →ₘₗ[ℝ] ℝ :=
   MultilinearMap.mk'
-    (fun A ↦ jointCumulant μ (linearCombinationFamily X A))
+    (fun A ↦ jointCumulant μ fun i ω ↦ ∑ j, A i j * X j ω)
     (fun A i x y ↦ by
-      let U := linearCombinationFamily X (Function.update A i x)
-      let Y : Ω → ℝ := fun ω ↦ ∑ j : κ, y j * X j ω
-      have hadd := jointCumulant_add U i Y
-        (hfinite (Function.update A i x)) (by
-          convert hfinite (Function.update A i y) using 1
-          ext r ω
-          by_cases hri : r = i
-          · subst r
-            simp [U, Y, linearCombinationFamily]
-          · simp [U, Y, linearCombinationFamily, hri])
-      have hleft :
-          linearCombinationFamily X (Function.update A i (x + y)) =
-            Function.update U i (U i + Y) := by
-        ext r ω
-        by_cases hri : r = i
-        · subst r
-          simp [U, Y, linearCombinationFamily, add_mul, Finset.sum_add_distrib]
-        · simp [U, Y, linearCombinationFamily, hri]
-      have hright :
-          linearCombinationFamily X (Function.update A i y) =
-            Function.update U i Y := by
-        ext r ω
-        by_cases hri : r = i
-        · subst r
-          simp [U, Y, linearCombinationFamily]
-        · simp [U, Y, linearCombinationFamily, hri]
-      calc
-        jointCumulant μ (linearCombinationFamily X (Function.update A i (x + y))) =
-            jointCumulant μ (Function.update U i (U i + Y)) := congrArg _ hleft
-        _ = jointCumulant μ U + jointCumulant μ (Function.update U i Y) := hadd
-        _ = jointCumulant μ (linearCombinationFamily X (Function.update A i x)) +
-            jointCumulant μ (linearCombinationFamily X (Function.update A i y)) := by
-              rw [hright])
+      have hx := hfinite (Function.update A i x)
+      have hy := hfinite (Function.update A i y)
+      simp only [sum_update_mul] at hx hy ⊢
+      have hadd := jointCumulant_add _ i (fun ω ↦ ∑ j, y j * X j ω) hx
+        (by rwa [Function.update_idem])
+      rw [Function.update_idem, Function.update_idem, Function.update_self] at hadd
+      rw [← hadd]
+      congr 2
+      ext ω
+      simp [add_mul, Finset.sum_add_distrib])
     (fun A i c x ↦ by
-      let U := linearCombinationFamily X (Function.update A i x)
-      have hsmul := jointCumulant_smul (μ := μ) U i c
-      have hleft :
-          linearCombinationFamily X (Function.update A i (c • x)) =
-            Function.update U i (c • U i) := by
-        ext r ω
-        by_cases hri : r = i
-        · subst r
-          simp [U, linearCombinationFamily, Finset.mul_sum, mul_assoc]
-        · simp [U, linearCombinationFamily, hri]
-      calc
-        jointCumulant μ (linearCombinationFamily X (Function.update A i (c • x))) =
-            jointCumulant μ (Function.update U i (c • U i)) := congrArg _ hleft
-        _ = c * jointCumulant μ U := hsmul
-        _ = c • jointCumulant μ (linearCombinationFamily X (Function.update A i x)) := rfl)
-
--- The joint-cumulant multilinear map is symmetric: permuting the argument coefficient vectors is
--- absorbed by the invariance of joint cumulants under equivalences of position types
--- (`jointCumulant_perm`).  Stated directly in terms of `jointCumulantMultilinearMap` (no `let`
--- binding) so that it unifies cleanly at use sites.
-private lemma jointCumulantMultilinearMap_symm [Fintype ι] [DecidableEq ι] [Fintype κ]
-    (X : κ → Ω → ℝ)
-    (hfinite : ∀ A : ι → κ → ℝ, HasFiniteJointMoments μ (linearCombinationFamily X A))
-    (e : Equiv.Perm ι) (A : ι → κ → ℝ) :
-    jointCumulantMultilinearMap (μ := μ) X hfinite (fun i ↦ A (e.symm i)) =
-      jointCumulantMultilinearMap (μ := μ) X hfinite A :=
-  jointCumulant_perm e (linearCombinationFamily X A)
-
--- Applying `linearCombinationFamily` with the identity matrix (diagonal `1`s, zero elsewhere)
--- recovers the original family; this is the notation conversion that turns the basis value of the
--- multilinear map back into a joint cumulant of `X`.
-omit [MeasurableSpace Ω] in
-private lemma linearCombinationFamily_id_eq_self [Fintype κ] [DecidableEq κ] (X : κ → Ω → ℝ) :
-    linearCombinationFamily X (fun i j : κ ↦ if i = j then (1 : ℝ) else 0) = X := by
-  ext i ω
-  simp [linearCombinationFamily]
+      simp only [sum_update_mul]
+      have hsmul := jointCumulant_smul (μ := μ)
+        (Function.update (fun r ω ↦ ∑ j, A r j * X j ω) i fun ω ↦ ∑ j, x j * X j ω) i c
+      rw [Function.update_idem, Function.update_self] at hsmul
+      refine Eq.trans ?_ hsmul
+      congr 2
+      ext ω
+      simp [Finset.mul_sum, mul_assoc])
 
 /-- Polarization for joint cumulants: if every repeated-variable cumulant in the linear span of
 `X` vanishes, then the mixed cumulant vanishes.
@@ -1465,20 +1421,17 @@ Reference: Erik G. F. Thomas, *A polarization identity for multilinear maps*, Th
 whose characteristic does not divide `n!`, hence in particular over `ℝ`. -/
 theorem jointCumulant_eq_zero_of_diagonal_linearCombination [Fintype ι] [DecidableEq ι]
     (X : ι → Ω → ℝ)
-    (hfinite : ∀ A : ι → ι → ℝ,
-      HasFiniteJointMoments μ (linearCombinationFamily X A))
+    (hfinite : ∀ A : ι → ι → ℝ, HasFiniteJointMoments μ fun i ω ↦ ∑ j, A i j * X j ω)
     (hdiag : ∀ a : ι → ℝ,
       jointCumulant μ (fun _ : ι ↦ fun ω ↦ ∑ j : ι, a j * X j ω) = 0) :
     jointCumulant μ X = 0 := by
-  let M := jointCumulantMultilinearMap X hfinite
-  exact (linearCombinationFamily_id_eq_self X).symm ▸
-    MultilinearMap.apply_eq_zero_of_diagonal_eq_zero M
-      (jointCumulantMultilinearMap_symm X hfinite) (by apply hdiag) _
-
-/-- Independence of the observables indexed by `A` from those indexed by its complement. -/
-def IndepAcross (μ : Measure Ω) (X : ι → Ω → ℝ)
-    (A : Finset ι) : Prop :=
-  IndepFun (fun ω (i : A) ↦ X i.val ω) (fun ω (i : {i : ι // i ∉ A}) ↦ X i.val ω) μ
+  -- the identity matrix gives back the family `X`
+  have hid : (fun i ω ↦ ∑ j, (if i = j then (1 : ℝ) else 0) * X j ω) = X := by
+    ext i ω
+    simp
+  exact hid ▸ MultilinearMap.apply_eq_zero_of_diagonal_eq_zero
+    (jointCumulantMultilinearMap (μ := μ) X hfinite)
+    (fun e A ↦ jointCumulant_perm e fun i ω ↦ ∑ j, A i j * X j ω) (by apply hdiag) _
 
 -- Independence of the restrictions of `X` to `A` and to its complement factors the integral of
 -- the product over `s` into the product of the integrals over `s ∩ A` and `s \ A`.  The two
@@ -1487,7 +1440,8 @@ def IndepAcross (μ : Measure Ω) (X : ι → Ω → ℝ)
 -- measurability of the factors is used, for the integral of the product.
 private lemma indepFun_split_integral [DecidableEq ι]
     (X : ι → Ω → ℝ) (A : Finset ι) (hmeas : ∀ i, AEStronglyMeasurable (X i) μ)
-    (hindep : IndepAcross μ X A) (s : Finset ι) :
+    (hindep : IndepFun (fun ω (i : A) ↦ X i.val ω)
+      (fun ω (i : {i : ι // i ∉ A}) ↦ X i.val ω) μ) (s : Finset ι) :
     (∫ ω, (∏ i ∈ s ∩ A, X i ω) * (∏ i ∈ s \ A, X i ω) ∂μ) =
       (∫ ω, ∏ i ∈ s ∩ A, X i ω ∂μ) * (∫ ω, ∏ i ∈ s \ A, X i ω ∂μ) := by
   -- `φ` and `ψ` evaluate a tuple of observables into the product over the corresponding part.
@@ -1509,8 +1463,7 @@ private lemma indepFun_split_integral [DecidableEq ι]
       fun ω ↦ ∏ i ∈ s \ A, X i ω := by
     funext ω
     simpa [ψ] using (Finset.prod_attach (s \ A) (fun i ↦ X i ω))
-  have hindep' := (show IndepFun (fun ω (i : A) ↦ X i.val ω)
-    (fun ω (i : {i : ι // i ∉ A}) ↦ X i.val ω) μ from hindep).comp hφ hψ
+  have hindep' := hindep.comp hφ hψ
   rw [hφ_eval, hψ_eval] at hindep'
   exact hindep'.integral_mul_eq_mul_integral
     (Finset.aestronglyMeasurable_fun_prod _ fun i _ ↦ hmeas i)
@@ -1518,7 +1471,8 @@ private lemma indepFun_split_integral [DecidableEq ι]
 
 lemma blockMoment_indepFun_split [DecidableEq ι]
     (X : ι → Ω → ℝ) (A : Finset ι)
-    (hmeas : ∀ i, AEStronglyMeasurable (X i) μ) (hindep : IndepAcross μ X A) (s : Finset ι) :
+    (hmeas : ∀ i, AEStronglyMeasurable (X i) μ) (hindep : IndepFun (fun ω (i : A) ↦ X i.val ω)
+      (fun ω (i : {i : ι // i ∉ A}) ↦ X i.val ω) μ) (s : Finset ι) :
     blockMoment μ X s = blockMoment μ X (s ∩ A) * blockMoment μ X (s \ A) := by
   simpa [blockMoment, Finset.prod_inter_mul_prod_sdiff] using
     indepFun_split_integral X A hmeas hindep s
@@ -1785,7 +1739,8 @@ theorem jointCumulant_eq_zero_of_indepFun_split [Fintype ι] [DecidableEq ι]
     (X : ι → Ω → ℝ) (A : Finset ι)
     (hA : A.Nonempty) (hAc : (Finset.univ \ A).Nonempty)
     (hmeas : ∀ i, AEStronglyMeasurable (X i) μ)
-    (hindep : IndepAcross μ X A) :
+    (hindep : IndepFun (fun ω (i : A) ↦ X i.val ω)
+      (fun ω (i : {i : ι // i ∉ A}) ↦ X i.val ω) μ) :
     jointCumulant μ X = 0 :=
   cumulantTransform_eq_zero_of_split (blockMoment μ X) A hA hAc
     (blockMoment_indepFun_split X A hmeas hindep)
@@ -1868,175 +1823,45 @@ noncomputable def toFinpartition (n : ℕ) (c : OrderedFinpartition n) :
     rw [himg] at hne
     exact Finset.not_nonempty_empty hne
 
-/-- The maximum element of a part of a finite partition of `Finset.univ`. -/
-noncomputable def maxOfPart (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    {A : Finset (Fin n) // A ∈ P.parts} → Fin n := fun A =>
-  A.val.max' (P.nonempty_of_mem_parts A.property)
+/-- The parts of a finite partition of `Fin n`, sorted by their greatest element: the `m`-th one is
+the part of the `m`-th point which is the greatest point of its part. -/
+noncomputable def sortedParts (P : Finpartition (Finset.univ : Finset (Fin n)))
+    (m : Fin P.parts.card) : Finset (Fin n) :=
+  P.part (Finset.orderEmbOfFin _ P.card_filter_forall_mem_part_le m)
 
-/-- Distinct parts have distinct maxima. -/
-lemma maxOfPart_injective (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    Function.Injective (maxOfPart P) := by
-  intro A B hAB
-  apply Subtype.ext
-  by_contra hne
-  have hdisj : Disjoint A.val B.val := P.disjoint A.property B.property hne
-  have hmemA : A.val.max' (P.nonempty_of_mem_parts A.property) ∈ A.val :=
-    Finset.max'_mem A.val (P.nonempty_of_mem_parts A.property)
-  have hmemB' : A.val.max' (P.nonempty_of_mem_parts A.property) ∈ B.val := by
-    dsimp [maxOfPart] at hAB
-    rw [hAB]
-    exact Finset.max'_mem B.val (P.nonempty_of_mem_parts B.property)
-  exact (Finset.disjoint_left.mp hdisj) hmemA hmemB'
-
-/-- The part of `P` whose maximum is `v`, for `v` the maximum of some part. -/
-noncomputable def partOfMax (P : Finpartition (Finset.univ : Finset (Fin n))) (v : Fin n) :
-    Finset (Fin n) := by
-  by_cases hv : v ∈ (P.parts.attach.image (maxOfPart P))
-  · exact (Classical.choose (Finset.mem_image.mp hv)).val
-  · exact ∅
-
-/-- `partOfMax` sends a maximum element back to a part of `P`. -/
-lemma partOfMax_mem (P : Finpartition (Finset.univ : Finset (Fin n))) {v : Fin n}
-    (hv : v ∈ (P.parts.attach.image (maxOfPart P))) : partOfMax P v ∈ P.parts := by
-  dsimp [partOfMax]
-  rw [dite_eq_left hv]
-  exact (Classical.choose (Finset.mem_image.mp hv)).property
-
-/-- `partOfMax` is a right inverse of `maxOfPart` on the image. -/
-lemma partOfMax_maxOfPart (P : Finpartition (Finset.univ : Finset (Fin n))) {v : Fin n}
-    (hv : v ∈ (P.parts.attach.image (maxOfPart P))) :
-    maxOfPart P ⟨partOfMax P v, partOfMax_mem P hv⟩ = v := by
-  have hsub : (⟨partOfMax P v, partOfMax_mem P hv⟩ : {A : Finset (Fin n) // A ∈ P.parts}) =
-      Classical.choose (Finset.mem_image.mp hv) := by
-    apply Subtype.ext
-    dsimp [partOfMax]
-    rw [dite_eq_left hv]
-  simpa [hsub] using (Classical.choose_spec (Finset.mem_image.mp hv)).2
-
-/-- `partOfMax` is a left inverse of `maxOfPart` on the parts. -/
-lemma partOfMax_eq_of_mem (P : Finpartition (Finset.univ : Finset (Fin n)))
-    {A : Finset (Fin n)} (hA : A ∈ P.parts) : partOfMax P (maxOfPart P ⟨A, hA⟩) = A := by
-  let v : Fin n := maxOfPart P ⟨A, hA⟩
-  have hv : v ∈ (P.parts.attach.image (maxOfPart P)) :=
-    Finset.mem_image.mpr ⟨⟨A, hA⟩, Finset.mem_attach (P.parts) ⟨A, hA⟩, rfl⟩
-  have hsub : (⟨partOfMax P v, partOfMax_mem P hv⟩ :
-      {A : Finset (Fin n) // A ∈ P.parts}) = ⟨A, hA⟩ :=
-    (maxOfPart_injective P) (by
-      simpa [v] using partOfMax_maxOfPart P hv)
-  exact congrArg Subtype.val hsub
-
-/-- The maxima of the parts of `P`, sorted increasingly. -/
-noncomputable def maxes (P : Finpartition (Finset.univ : Finset (Fin n))) : List (Fin n) :=
-  (P.parts.attach.image (maxOfPart P)).sort (· ≤ ·)
-
-lemma maxes_length (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    (maxes P).length = P.parts.card := by
-  rw [maxes, Finset.length_sort, Finset.card_image_of_injective (P.parts.attach)
-    (maxOfPart_injective P), Finset.card_attach]
-
-lemma maxes_sorted (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    (maxes P).SortedLT :=
-  Finset.sortedLT_sort (P.parts.attach.image (maxOfPart P))
-
-lemma maxes_nodup (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    (maxes P).Nodup :=
-  Finset.sort_nodup _ _
-
-/-- Elements of the sorted list of maxima are maxima of some part. -/
-lemma maxes_mem_image (P : Finpartition (Finset.univ : Finset (Fin n))) (v : Fin n) :
-    v ∈ maxes P → v ∈ (P.parts.attach.image (maxOfPart P)) := by
-  simp [maxes]
-
-/-- The parts of a finite partition of `Finset.univ`, sorted by increasing maximum element and
-indexed by `Fin (P.parts.card)`. -/
-noncomputable def sortedParts (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    Fin (P.parts.card) → Finset (Fin n) := fun m =>
-  partOfMax P ((maxes P).get ⟨m.val, by
-    rw [maxes_length P]
-    exact m.isLt⟩)
-
-/-- Each sorted part is indeed a part of `P`. -/
+/-- Each sorted part is a part of `P`. -/
 lemma sortedParts_mem (P : Finpartition (Finset.univ : Finset (Fin n)))
-    (m : Fin (P.parts.card)) : sortedParts P m ∈ P.parts := by
-  simpa [sortedParts] using partOfMax_mem P (maxes_mem_image P ((maxes P).get ⟨m.val, by
-    rw [maxes_length P]; exact m.isLt⟩)
-    (List.get_mem (maxes P) ⟨m.val, by rw [maxes_length P]; exact m.isLt⟩))
+    (m : Fin P.parts.card) : sortedParts P m ∈ P.parts :=
+  P.part_mem.2 (Finset.mem_univ _)
 
-/-- Sorting parts by maximum is injective: distinct indices give distinct parts. -/
+/-- The greatest elements of the sorted parts are strictly increasing. -/
+private lemma sortedParts_max_strictMono (P : Finpartition (Finset.univ : Finset (Fin n))) :
+    StrictMono fun m => (sortedParts P m).max' (P.nonempty_of_mem_parts (sortedParts_mem P m)) := by
+  have hmax (m : Fin P.parts.card) :
+      (sortedParts P m).max' (P.nonempty_of_mem_parts (sortedParts_mem P m)) =
+        Finset.orderEmbOfFin _ P.card_filter_forall_mem_part_le m := by
+    have hmem := Finset.orderEmbOfFin_mem _ P.card_filter_forall_mem_part_le m
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hmem
+    exact (Finset.max'_eq_iff _ _ _).2 ⟨P.mem_part (Finset.mem_univ _), hmem⟩
+  simpa only [hmax] using
+    (Finset.orderEmbOfFin _ P.card_filter_forall_mem_part_le).strictMono
+
+/-- Distinct indices give distinct sorted parts. -/
 lemma sortedParts_injective (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    Function.Injective (sortedParts P) := by
-  intro m m' hmm
-  apply Fin.ext
-  let im : Fin (maxes P).length := ⟨m.val, by rw [maxes_length P]; exact m.isLt⟩
-  let im' : Fin (maxes P).length := ⟨m'.val, by rw [maxes_length P]; exact m'.isLt⟩
-  let x₁ : Fin n := (maxes P).get im
-  let x₂ : Fin n := (maxes P).get im'
-  let h₁ : x₁ ∈ (P.parts.attach.image (maxOfPart P)) := by
-    apply maxes_mem_image
-    simp [x₁]
-  let h₂ : x₂ ∈ (P.parts.attach.image (maxOfPart P)) := by
-    apply maxes_mem_image
-    simp [x₂]
-  have hx : partOfMax P x₁ = partOfMax P x₂ := by
-    simpa [sortedParts, x₁, x₂] using hmm
-  have hm' : maxOfPart P ⟨partOfMax P x₁, partOfMax_mem P h₁⟩ =
-      maxOfPart P ⟨partOfMax P x₂, partOfMax_mem P h₂⟩ := by
-    apply congrArg (maxOfPart P)
-    apply Subtype.ext
-    simpa [h₁, h₂] using hx
-  have hleft : maxOfPart P ⟨partOfMax P x₁, partOfMax_mem P h₁⟩ = x₁ :=
-    partOfMax_maxOfPart P h₁
-  have hright : maxOfPart P ⟨partOfMax P x₂, partOfMax_mem P h₂⟩ = x₂ :=
-    partOfMax_maxOfPart P h₂
-  have hx12 : x₁ = x₂ := (hleft.symm.trans hm').trans hright
-  have hget : (maxes P).get ⟨m.val, by rw [maxes_length P]; exact m.isLt⟩ =
-      (maxes P).get ⟨m'.val, by rw [maxes_length P]; exact m'.isLt⟩ := by
-    simpa [x₁, x₂] using hx12
-  exact congrArg (fun k : Fin (maxes P).length => k.val)
-    ((List.Nodup.injective_get (maxes_nodup P)) hget)
+    Function.Injective (sortedParts P) := fun m m' h =>
+  (sortedParts_max_strictMono P).injective (by simp only [h])
 
 /-- Every part of `P` appears among the sorted parts. -/
-lemma sortedParts_surj (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    ∀ A ∈ P.parts, ∃ m : Fin (P.parts.card), sortedParts P m = A := by
-  intro A hA
-  let v : Fin n := maxOfPart P ⟨A, hA⟩
-  have hv : v ∈ (P.parts.attach.image (maxOfPart P)) :=
-    Finset.mem_image.mpr ⟨⟨A, hA⟩, Finset.mem_attach (P.parts) ⟨A, hA⟩, rfl⟩
-  have hmem : v ∈ maxes P := by simpa [maxes] using hv
-  rcases List.mem_iff_get.1 hmem with ⟨i, hi⟩
-  let m : Fin (P.parts.card) := i.cast (maxes_length P)
-  refine ⟨m, ?_⟩
-  change partOfMax P ((maxes P).get ⟨m.val, by rw [maxes_length P]; exact m.isLt⟩) = A
-  have hfin : (⟨m.val, by rw [maxes_length P]; exact m.isLt⟩ : Fin (maxes P).length) = i := rfl
-  have hget : (maxes P).get ⟨m.val, by rw [maxes_length P]; exact m.isLt⟩ = v := by
-    rw [hfin, hi]
-  rw [hget]
-  exact partOfMax_eq_of_mem P hA
-
-/-- The maximum of `sortedParts P m` is the `m`-th sorted maximum. -/
-lemma sortedParts_max (P : Finpartition (Finset.univ : Finset (Fin n)))
-    (m : Fin (P.parts.card)) :
-    (sortedParts P m).max' (P.nonempty_of_mem_parts (sortedParts_mem P m)) =
-      (maxes P).get ⟨m.val, by rw [maxes_length P]; exact m.isLt⟩ := by
-  have hv : (maxes P).get ⟨m.val, by rw [maxes_length P]; exact m.isLt⟩ ∈
-      (P.parts.attach.image (maxOfPart P)) :=
-    maxes_mem_image P _ (List.get_mem (maxes P) ⟨m.val, by rw [maxes_length P]; exact m.isLt⟩)
-  rw [← show maxOfPart P ⟨sortedParts P m, sortedParts_mem P m⟩ =
-      (sortedParts P m).max' (P.nonempty_of_mem_parts (sortedParts_mem P m)) by rfl,
-    show (⟨sortedParts P m, sortedParts_mem P m⟩ : {A : Finset (Fin n) // A ∈ P.parts}) =
-      ⟨partOfMax P ((maxes P).get ⟨m.val, by rw [maxes_length P]; exact m.isLt⟩),
-        partOfMax_mem P hv⟩ by
-      apply Subtype.ext
-      rfl]
-  exact partOfMax_maxOfPart P hv
-
-/-- The maxima of the sorted parts are strictly increasing in the index. -/
-private lemma sortedPartList_max_strictMono (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    StrictMono fun m : Fin (P.parts.card) =>
-      (sortedParts P m).max' (P.nonempty_of_mem_parts (sortedParts_mem P m)) := by
-  intro m₁ m₂ hm₁₂
-  simpa [sortedParts_max] using (List.SortedLT.getElem_lt_getElem_of_lt (maxes_sorted P)
-    (Fin.lt_def.mpr hm₁₂))
+lemma sortedParts_surj (P : Finpartition (Finset.univ : Finset (Fin n)))
+    {A : Finset (Fin n)} (hA : A ∈ P.parts) : ∃ m, sortedParts P m = A := by
+  have hne := P.nonempty_of_mem_parts hA
+  have hpart : P.part (A.max' hne) = A := P.part_eq_of_mem hA (A.max'_mem hne)
+  have hmem : A.max' hne ∈ Set.range
+      (Finset.orderEmbOfFin _ P.card_filter_forall_mem_part_le) := by
+    rw [Finset.range_orderEmbOfFin]
+    simpa [hpart] using fun y hy => A.le_max' y hy
+  obtain ⟨m, hm⟩ := hmem
+  exact ⟨m, by rw [sortedParts, hm, hpart]⟩
 
 /-- The ordered finpartition of `Fin n` whose parts are the parts of `P` sorted by increasing
 maximum element, each part enumerated in increasing order. -/
@@ -2061,7 +1886,7 @@ noncomputable def ofFinpartition (P : Finpartition (Finset.univ : Finset (Fin n)
         simpa using (Finset.orderEmbOfFin_last
           (rfl : (sortedParts P m₁).card = (sortedParts P m₁).card) hpos₁)
       _ < (sortedParts P m₂).max' (P.nonempty_of_mem_parts (sortedParts_mem P m₂)) := by
-        exact sortedPartList_max_strictMono P hm₁₂
+        exact sortedParts_max_strictMono P hm₁₂
       _ = (Finset.orderEmbOfFin (sortedParts P m₂) rfl)
           ⟨(sortedParts P m₂).card - 1, Nat.sub_one_lt_of_lt hpos₂⟩ := by
         simpa using ((Finset.orderEmbOfFin_last
@@ -2085,7 +1910,7 @@ noncomputable def ofFinpartition (P : Finpartition (Finset.univ : Finset (Fin n)
     have ha : a ∈ (Finset.univ : Finset (Fin n)) := Finset.mem_univ a
     rw [← P.sup_parts] at ha
     rcases Finset.mem_sup.mp ha with ⟨A, hA_mem, haA⟩
-    rcases sortedParts_surj P A hA_mem with ⟨m, hm⟩
+    rcases sortedParts_surj P hA_mem with ⟨m, hm⟩
     refine ⟨m, ?_⟩
     -- `a ∈ sortedParts P m = A`, and `orderEmbOfFin (sortedParts P m)` enumerates it.
     exact Set.mem_range.mpr
@@ -2127,22 +1952,6 @@ lemma toFinpartition_parts_card (c : OrderedFinpartition n) :
     (toFinpartition_parts_injective c)]
   simp
 
-/-- Sorting the image of a strictly increasing family on `Fin l` gives back the family in its
-original order. -/
-private lemma sort_image_strictMono {α : Type*} [LinearOrder α] (l : ℕ) (f : Fin l → α)
-    (hf : StrictMono f) :
-    ((Finset.univ : Finset (Fin l)).image f).sort (· ≤ ·) = List.ofFn f := by
-  apply List.SortedLT.eq_of_mem_iff
-  · exact Finset.sortedLT_sort _
-  · exact hf.sortedLT_ofFn
-  · intro a
-    rw [Finset.mem_sort, Finset.mem_image, List.mem_ofFn]
-    constructor
-    · rintro ⟨i, -, rfl⟩
-      exact ⟨i, rfl⟩
-    · rintro ⟨i, rfl⟩
-      exact ⟨i, Finset.mem_univ i, rfl⟩
-
 /-- `toFinpartition` undoes `ofFinpartition`: reconstructing a finite partition from its sorted
 parts gives back `P` itself. -/
 lemma toFinpartition_ofFinpartition (P : Finpartition (Finset.univ : Finset (Fin n))) :
@@ -2161,127 +1970,53 @@ lemma toFinpartition_ofFinpartition (P : Finpartition (Finset.univ : Finset (Fin
     rcases Finset.mem_image.mp hA with ⟨m, hm, rfl⟩
     exact sortedParts_mem P m
   · intro hA
-    rcases sortedParts_surj P A hA with ⟨m, hm⟩
+    rcases sortedParts_surj P hA with ⟨m, hm⟩
     exact Finset.mem_image.mpr ⟨m, Finset.mem_univ m, hm⟩
 
+/-- An ordered finite partition is determined by the ranges of its embeddings. -/
+private lemma eq_of_range_emb_eq {c c' : OrderedFinpartition n} (h : c.length = c'.length)
+    (hrange : ∀ m, Set.range (c.emb m) = Set.range (c'.emb (Fin.cast h m))) : c = c' := by
+  obtain ⟨l, p, hp, e, he, hs, hd, hc⟩ := c
+  obtain ⟨l', p', hp', e', he', hs', hd', hc'⟩ := c'
+  obtain rfl : l = l' := h
+  obtain rfl : p = p' := funext fun m => by
+    simpa [Set.ncard_range_of_injective, (he m).injective, (he' m).injective] using
+      congrArg Set.ncard (hrange m)
+  obtain rfl : e = e' := funext fun m => ((he m).range_inj_of_wellFoundedLT (he' m)).1 (hrange m)
+  rfl
+
+/-- The sorted parts of the partition given by `c` are the ranges of the embeddings of `c`, in the
+same order. -/
+private lemma sortedParts_toFinpartition (c : OrderedFinpartition n) (m : Fin c.length) :
+    sortedParts (toFinpartition n c) (Fin.cast (toFinpartition_parts_card c).symm m) =
+      (Finset.univ : Finset (Fin (c.partSize m))).image (c.emb m) := by
+  let P := toFinpartition n c
+  -- the greatest point of the `m`-th range
+  let top (m : Fin c.length) : Fin n :=
+    c.emb m ⟨c.partSize m - 1, Nat.sub_one_lt_of_lt (c.partSize_pos m)⟩
+  have hpart (m : Fin c.length) :
+      P.part (top m) = (Finset.univ : Finset (Fin (c.partSize m))).image (c.emb m) :=
+    P.part_eq_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ m))
+      (Finset.mem_image_of_mem _ (Finset.mem_univ _))
+  have htop : top = Finset.orderEmbOfFin _
+      (P.card_filter_forall_mem_part_le.trans (toFinpartition_parts_card c)) := by
+    refine Finset.orderEmbOfFin_unique _ (fun m => ?_) c.parts_strictMono
+    simpa [hpart] using fun r : Fin (c.partSize m) =>
+      (c.emb_strictMono m).monotone (Nat.le_pred_of_lt r.isLt)
+  rw [← hpart m, htop, sortedParts]
+  exact congrArg P.part (Finset.orderEmbOfFin_eq_orderEmbOfFin_iff.2 rfl)
+
 /-- `ofFinpartition` undoes `toFinpartition`: sorting the parts of `toFinpartition c` by their
-maxima and re-enumerating them recovers exactly `c`. -/
+greatest elements and enumerating them again recovers `c`. -/
 lemma ofFinpartition_toFinpartition (c : OrderedFinpartition n) :
-    ofFinpartition (toFinpartition n c) = c := by
-  let P : Finpartition (Finset.univ : Finset (Fin n)) := toFinpartition n c
-  -- `B m` is the range of the `m`-th embedding of `c`; these are the parts of `P`
-  let B : Fin c.length → Finset (Fin n) := fun m =>
-    (Finset.univ : Finset (Fin (c.partSize m))).image (c.emb m)
-  -- `idx m` is `m` viewed as an index into `P.parts`
-  let idx (m : Fin c.length) : Fin P.parts.card :=
-    ⟨m.val, by rw [toFinpartition_parts_card]; exact m.isLt⟩
-  have mem (m : Fin c.length) : B m ∈ P.parts := by
-    simp [P, B, toFinpartition_parts]
-  -- The maximum of the part `B m` is the last element of its increasing enumeration
-  have hmaxOfPart (m : Fin c.length) :
-      maxOfPart P ⟨B m, mem m⟩ =
-        c.emb m ⟨c.partSize m - 1, Nat.sub_one_lt_of_lt (c.partSize_pos m)⟩ := by
-    dsimp [maxOfPart, B]
-    rw [Finset.max'_image (c.emb_strictMono m).monotone]
-    congr 1
-    rw [Finset.max'_eq_iff]
-    constructor
-    · simp
-    · intro a ha
-      exact Nat.le_pred_of_lt a.isLt
-  -- The maxima of the parts, sorted increasingly, are the values `maxOfPart P ⟨B m, mem m⟩`
-  have hmax_image :
-      P.parts.attach.image (maxOfPart P) =
-        (Finset.univ : Finset (Fin c.length)).image
-          (fun m : Fin c.length => maxOfPart P ⟨B m, mem m⟩) := by
-    ext v
-    constructor
-    · intro hv
-      rcases Finset.mem_image.mp hv with ⟨⟨A, hA⟩, hmemA, rfl⟩
-      have hA' : A ∈ (Finset.univ : Finset (Fin c.length)).image B := by
-        simpa [P, B, toFinpartition_parts] using hA
-      rcases Finset.mem_image.mp hA' with ⟨m, hm, rfl⟩
-      exact Finset.mem_image.mpr ⟨m, Finset.mem_univ m,
-        congrArg (maxOfPart P) (Subtype.ext (rfl : B m = B m))⟩
-    · intro hv
-      rcases Finset.mem_image.mp hv with ⟨m, hm, rfl⟩
-      refine Finset.mem_image.mpr ⟨⟨B m, mem m⟩, ?_, rfl⟩
-      exact Finset.mem_attach P.parts ⟨B m, mem m⟩
-  have hmax : maxes P = List.ofFn (fun m : Fin c.length => maxOfPart P ⟨B m, mem m⟩) := by
-    simpa [maxes, hmax_image] using sort_image_strictMono c.length
-      (fun m => maxOfPart P ⟨B m, mem m⟩)
-      (by
-        intro m₁ m₂ hm₁₂
-        simpa [hmaxOfPart] using c.parts_strictMono hm₁₂)
-  -- The `m`-th sorted part is exactly the range `B m`
-  have hpart (m : Fin c.length) : sortedParts P (idx m) = B m := by
-    -- `sortedParts` picks the part whose maximum is the `m`-th element of `maxes P`
-    change partOfMax P ((maxes P).get ⟨m.val, by rw [maxes_length P]; exact (idx m).isLt⟩) = B m
-    have hget : (maxes P).get ⟨m.val, by rw [maxes_length P]; exact (idx m).isLt⟩ =
-        maxOfPart P ⟨B m, mem m⟩ := by
-      simp [hmax]
-    rw [hget]
-    exact partOfMax_eq_of_mem P (mem m)
-  -- The `m`-th part size of `ofFinpartition P` is `c.partSize m`
-  have hpartSize (m : Fin c.length) : (ofFinpartition P).partSize (idx m) = c.partSize m := by
-    simp [ofFinpartition, hpart m, B,
-      Finset.card_image_of_injective (Finset.univ : Finset (Fin (c.partSize m)))
-        (c.emb_strictMono m).injective]
-  -- The `m`-th embedding of `ofFinpartition P` is `c.emb m` (after aligning the part-size cast)
-  have hemb (m : Fin c.length) (r : Fin (c.partSize m)) :
-      (ofFinpartition P).emb (idx m) (Fin.cast (hpartSize m).symm r) = c.emb m r := by
-    -- `(ofFinpartition P).emb (idx m) = orderEmbOfFin (sortedParts P (idx m)) rfl`, and the
-    -- increasing enumeration of the sorted part is `c.emb m`
-    have hunique : (sortedParts P (idx m)).orderEmbOfFin (hpartSize m) = c.emb m := by
-      exact (Finset.orderEmbOfFin_unique (hpartSize m) (by
-        intro x
-        -- `c.emb m x` lies in the sorted part `sortedParts P (idx m) = B m`
-        rw [hpart m]
-        exact Finset.mem_image.mpr ⟨x, Finset.mem_univ x, rfl⟩) (c.emb_strictMono m)).symm
-    change ((sortedParts P (idx m)).orderEmbOfFin rfl) (Fin.cast (hpartSize m).symm r) =
-      c.emb m r
-    rw [← hunique]
-    -- `orderEmbOfFin` depends only on the index, not on the cardinality proof
-    exact (Finset.orderEmbOfFin_eq_orderEmbOfFin_iff (s := sortedParts P (idx m))
-      (h := rfl) (h' := hpartSize m)).2 rfl
-  -- Compare the three data fields of `ofFinpartition P` and `c`
-  have hlength : (ofFinpartition P).length = c.length := by
-    simp [ofFinpartition, P, toFinpartition_parts_card]
-  have hpartSize' (m : Fin (ofFinpartition P).length) :
-      (ofFinpartition P).partSize m = c.partSize (Fin.cast hlength m) := by
-    have hm' : m = idx (Fin.cast hlength m) := rfl
-    rw [hm']
-    exact hpartSize (Fin.cast hlength m)
-  have hemb' (m : Fin (ofFinpartition P).length) :
-      (ofFinpartition P).emb m ≍ c.emb (Fin.cast hlength m) := by
-    refine (Fin.heq_fun_iff (hpartSize' m)).2 ?_
-    -- transport `m` to the `idx`-form (this also aligns the domain of the quantifier)
-    have hm' : m = idx (Fin.cast hlength m) := rfl
-    rw [hm'] at ⊢
-    intro r
-    -- `r : Fin ((ofFinpartition P).partSize (idx (Fin.cast hlength m)))`; align `r` with the
-    -- cast inside `hemb`, whose conclusion now matches the goal exactly
-    have hr : r = Fin.cast (hpartSize (Fin.cast hlength m)).symm
-        ⟨r.val, hpartSize' (idx (Fin.cast hlength m)) ▸ r.isLt⟩ := by
-      apply Fin.ext
-      rfl
-    rw [hr]
-    exact hemb (Fin.cast hlength m) ⟨r.val, hpartSize' (idx (Fin.cast hlength m)) ▸ r.isLt⟩
-  apply OrderedFinpartition.ext
-  · -- lengths agree
-    exact hlength
-  · -- block sizes agree
-    refine (Fin.heq_fun_iff hlength).2 ?_
-    · intro m
-      exact hpartSize' m
-  · -- embedding functions agree
-    refine Function.hfunext (congrArg Fin hlength) ?_
-    · intro m m' hm
-      -- `m : Fin ((ofFinpartition P).length)`, `m' : Fin c.length`, `hm : m ≍ m'`
-      have hm' : m' = Fin.cast hlength m :=
-        Fin.eq_of_val_eq ((Fin.val_eq_val_of_heq hm.symm).trans rfl)
-      subst m'
-      exact hemb' m
+    ofFinpartition (toFinpartition n c) = c :=
+  eq_of_range_emb_eq (toFinpartition_parts_card c) fun m => by
+    change Set.range ((sortedParts (toFinpartition n c) m).orderEmbOfFin rfl) = _
+    rw [Finset.range_orderEmbOfFin]
+    refine (congrArg (fun s : Finset (Fin n) => (s : Set (Fin n)))
+      (sortedParts_toFinpartition c (Fin.cast (toFinpartition_parts_card c) m))).trans ?_
+    rw [Finset.coe_image, Finset.coe_univ, Set.image_univ]
+    rfl
 
 /-- The Möbius coefficient of `toFinpartition c` is `(-1)^(c.length - 1) * (c.length - 1)!`,
 which is exactly the value of the `c.length`-th derivative of `Real.log` at `1`. -/

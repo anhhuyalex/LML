@@ -96,7 +96,7 @@ theorem tendstoWithGrowth_map_truncation [IsFiniteMeasure ν] (hν : Integrable 
     fun t => tendsto_nhds_of_eventually_eq (eventually_max_neg_min_left_eq_self t)
   · rwa [Measure.map_id'] at h
   · filter_upwards [eventually_ge_atTop 0] with L hL t
-    linarith only [sq_le_sq.2 (abs_max_neg_min_left_le_abs hL t)]
+    linarith only [sq_le_sq.2 (TauCeti.abs_max_min_le_abs hL t)]
 
 /-- **The mean squared error of the truncation tends to zero.** -/
 theorem tendsto_integral_sq_sub_truncation (hν : Integrable (fun t => t ^ 2) ν) :

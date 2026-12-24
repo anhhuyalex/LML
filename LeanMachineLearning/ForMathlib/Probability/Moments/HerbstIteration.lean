@@ -273,7 +273,7 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
   have hV₀ : 0 ≤ V := nonneg_of_variance_exp_truncation_le hV
   have hTm (n : ℕ) : AEMeasurable (T n) μ := aemeasurable_const.max (aemeasurable_const.min hX)
   have hTn (n : ℕ) (x : Ω) : |T n x| ≤ n := abs_max_neg_min_left_le n.cast_nonneg _
-  have hTx (n : ℕ) (x : Ω) : |T n x| ≤ |X x| := abs_max_neg_min_left_le_abs n.cast_nonneg _
+  have hTx (n : ℕ) (x : Ω) : |T n x| ≤ |X x| := TauCeti.abs_max_min_le_abs n.cast_nonneg _
   have hTlim (x : Ω) : Tendsto (fun n => T n x) atTop (𝓝 (X x)) :=
     tendsto_nhds_of_eventually_eq
       (tendsto_natCast_atTop_atTop.eventually (eventually_max_neg_min_left_eq_self (X x)))

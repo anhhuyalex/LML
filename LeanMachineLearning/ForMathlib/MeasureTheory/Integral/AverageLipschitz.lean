@@ -29,6 +29,7 @@ the rows and for the columns of a random matrix.
   is integrable, and its integral is bounded, when an integrable function bounds it.
 * `MeasureTheory.integrable_prod_and_integral_le_of_integral_le`: the same for the integrability on
   the product.
+* `LipschitzWith.integral_dist_comp_pow_le`: composition with a Lipschitz map, in `L^p`.
 * `MeasureTheory.sq_integral_comp_sub_le_of_lipschitz`,
   `MeasureTheory.integral_sq_average_sub_average_le`: the averages of a Lipschitz function of two
   variables that are close in mean square are close in mean square.
@@ -94,17 +95,34 @@ theorem integrable_integral_of_ae_ae_le {Ω Λ : Type*} [MeasurableSpace Ω]
     (hC.mono fun ω hω => by simpa using
       integral_mono_of_nonneg (ae_of_all Q (h0 ω)) (integrable_const C) hω)).1
 
-/-- The mean square of a difference is at most twice the sum of the mean squares of two steps. -/
+/-- The mean square of a difference is at most twice the sum of the mean squares of two steps. The
+integrability of `(X - Z)²` is not needed, because the integral of a function which is not
+integrable is `0`. -/
 theorem integral_sq_sub_le_two_mul_add {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {X Y Z : Ω → ℝ} (hXZ : Integrable (fun ω => (X ω - Z ω) ^ 2) P)
-    (hXY : Integrable (fun ω => (X ω - Y ω) ^ 2) P)
+    {X Y Z : Ω → ℝ} (hXY : Integrable (fun ω => (X ω - Y ω) ^ 2) P)
     (hYZ : Integrable (fun ω => (Y ω - Z ω) ^ 2) P) :
     ∫ ω, (X ω - Z ω) ^ 2 ∂P ≤ 2 * ∫ ω, (X ω - Y ω) ^ 2 ∂P + 2 * ∫ ω, (Y ω - Z ω) ^ 2 ∂P := by
   rw [← integral_const_mul, ← integral_const_mul,
     ← integral_add (hXY.const_mul 2) (hYZ.const_mul 2)]
-  refine integral_mono hXZ ((hXY.const_mul 2).add (hYZ.const_mul 2)) fun ω => ?_
+  refine integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _)
+    ((hXY.const_mul 2).add (hYZ.const_mul 2)) (ae_of_all _ fun ω => ?_)
   dsimp only
   nlinarith [sq_nonneg (X ω - Y ω - (Y ω - Z ω))]
+
+/-- **Composition with a Lipschitz map.** If `f` is `K`-Lipschitz and `dist (X, Y) ^ p` is
+integrable, then the integral of `dist (f X, f Y) ^ p` is at most `K ^ p` times that of
+`dist (X, Y) ^ p`. No measurability of `f`, `X` or `Y` is needed. -/
+theorem _root_.LipschitzWith.integral_dist_comp_pow_le {Ω E F : Type*} [MeasurableSpace Ω]
+    [PseudoMetricSpace E] [PseudoMetricSpace F] {P : Measure Ω} {f : E → F} {K : NNReal}
+    (hf : LipschitzWith K f) (p : ℕ) {X Y : Ω → E}
+    (hint : Integrable (fun ω => dist (X ω) (Y ω) ^ p) P) :
+    ∫ ω, dist (f (X ω)) (f (Y ω)) ^ p ∂P ≤ (K : ℝ) ^ p * ∫ ω, dist (X ω) (Y ω) ^ p ∂P := by
+  rw [← integral_const_mul]
+  refine integral_mono_of_nonneg (ae_of_all _ fun _ => pow_nonneg dist_nonneg p)
+    (hint.const_mul _) (ae_of_all _ fun ω => ?_)
+  dsimp only
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ dist_nonneg (hf.dist_le_mul _ _) p
 
 /-- If `f` is `K`-Lipschitz with values in `[0, 1]` and `X, Y` are measurable on a probability space
 `(Ω, Q)`, then `(∫ f (X ω) ∂Q - ∫ f (Y ω) ∂Q)² ≤ K² * ∫ (X ω - Y ω)² ∂Q` whenever `(X - Y)²` is
@@ -136,13 +154,9 @@ theorem sq_integral_comp_sub_le_of_lipschitz {Ω : Type*} [MeasurableSpace Ω]
     _ ≤ ∫ ω, (f (X ω) - f (Y ω)) ^ 2 ∂Q :=
         (Even.convexOn_pow (by decide)).map_integral_le (continuous_pow 2).continuousOn
           isClosed_univ (Eventually.of_forall fun _ => Set.mem_univ _) (h1.sub h2) hsq_int
-    _ ≤ ∫ ω, ((K : ℝ) ^ 2 * (X ω - Y ω) ^ 2) ∂Q :=
-        integral_mono hsq_int (hint.const_mul _) fun ω => by
-          have hLip : |f (X ω) - f (Y ω)| ≤ K * |X ω - Y ω| := by
-            simpa [Real.dist_eq] using hfK.dist_le_mul (X ω) (Y ω)
-          rw [← sq_abs (f _ - f _), ← sq_abs (X ω - Y ω), ← mul_pow]
-          exact pow_le_pow_left₀ (abs_nonneg _) hLip 2
-    _ = (K : ℝ) ^ 2 * ∫ ω, (X ω - Y ω) ^ 2 ∂Q := integral_const_mul _ _
+    _ ≤ (K : ℝ) ^ 2 * ∫ ω, (X ω - Y ω) ^ 2 ∂Q := by
+        simpa only [Real.dist_eq, sq_abs] using hfK.integral_dist_comp_pow_le 2
+          (X := X) (Y := Y) (by simpa only [Real.dist_eq, sq_abs] using hint)
 
 /-- **Two averages of a Lipschitz function, mean square.** Let `B ω` and `B₀ ω` be the averages of
 `f (F (v ω) c)` and `f (F (v₀ ω) c)` over an independent `c`. If `f` is `K`-Lipschitz with values in

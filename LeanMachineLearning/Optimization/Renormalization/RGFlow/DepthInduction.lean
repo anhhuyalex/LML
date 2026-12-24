@@ -48,7 +48,7 @@ hypotheses of `Renormalization.EvenAction.connectedCorrelatorHierarchy`.
 Source: the inductive assumption stated at `eq:wide-regime` and the paragraph immediately
 following. -/
 def OrderOneLayer (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ) : Prop :=
-  (meanMetric ν p σ).PosDef ∧ (QuarticCouplingOfLayer ν n p σ).Nonnegative
+  (meanMetric ν p σ).PosDef ∧ ∀ z, 0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z
 
 /-- An order-one layer's marginal law is hierarchically nearly Gaussian at cutoff `2`, i.e. its
 connected correlators above degree two obey the linked-cluster scaling of
@@ -72,7 +72,7 @@ V^{(ℓ+1)}_{(a₁a₂)(a₃a₄)} = C_W² [⟨σ_{a₁}σ_{a₂}σ_{a₃}σ_{a�
 The leading terms are recorded exactly (no `O(1/n)` bookkeeping); the two-point identity is a
 direct instance of `map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric`'s mean, and
 the four-point identity's leading part is the coincident-neuron term of
-`integral_coordinateProduct_eq_wick_stochasticMetric`, discarding the sub-leading distinct-neuron
+`integral_coordinateMonomial_eq_wick_stochasticMetric`, discarding the sub-leading distinct-neuron
 term identified in the source's `eq:activation-four-point-different-neurons`. The full `O(1/n)`
 remainder bookkeeping is deferred together with the asymptotic-family gap noted in the module
 docstring.

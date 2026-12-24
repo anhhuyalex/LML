@@ -22,7 +22,7 @@ rules, the subleading (next-to-leading-order) metric correction, and the relevan
 coupling vocabulary of representation-group flow.
 
 The library reuses `NeuralNetwork.layerCovariance`/`map_evalBatch_layerGaussianInit`
-(`InducedLaw.lean`) and `Renormalization.QuarticCoupling`/`EvenAction`/
+(`InducedLaw.lean`) and `Renormalization.EvenCoupling`/`EvenAction`/
 `HierarchicallyNearlyGaussian` (`Quartic.lean`/`NearlyGaussian.lean`) throughout; no Wick-pairing
 enumeration or quartic-response calculation is re-derived here.
 

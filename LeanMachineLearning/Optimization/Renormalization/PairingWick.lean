@@ -91,7 +91,7 @@ of the block weights `pairWeight C`. -/
 theorem exists_labels_prod_pairWeight {s : Finset ι} {m : ℕ} (P : Finpartition.Pairing s)
     (hs : s.card = 2 * m) :
     ∃ u v : Fin m → ι, (∀ j, u j ≠ v j) ∧ ∀ C : ι → ι → ℝ, (∀ i j, C i j = C j i) →
-      ∏ j : Fin m, C (u j) (v j) = P.blockProduct (pairWeight C) := by
+      ∏ j : Fin m, C (u j) (v j) = P.val.blockProduct (pairWeight C) := by
   have hparts : P.val.parts.card = m := P.card_parts_of_card_eq hs
   let e : Fin m ≃ P.val.parts := Fintype.equivOfCardEq (by simp [hparts])
   choose u v huv hB using fun j : Fin m =>
@@ -112,7 +112,7 @@ theorem exists_labels_prod_pairWeight_mul {s : Finset ι} {m : ℕ} (P P' : Finp
     (hs : s.card = 2 * m) :
     ∃ u v : Fin (m + m) → ι, (∀ j, u j ≠ v j) ∧ ∀ C : ι → ι → ℝ, (∀ i j, C i j = C j i) →
       ∏ j : Fin (m + m), C (u j) (v j) =
-        P.blockProduct (pairWeight C) * P'.blockProduct (pairWeight C) := by
+        P.val.blockProduct (pairWeight C) * P'.val.blockProduct (pairWeight C) := by
   obtain ⟨u₁, v₁, h₁, e₁⟩ := exists_labels_prod_pairWeight P hs
   obtain ⟨u₂, v₂, h₂, e₂⟩ := exists_labels_prod_pairWeight P' hs
   refine ⟨Fin.append u₁ u₂, Fin.append v₁ v₂, fun j => ?_, fun C hC => ?_⟩
@@ -223,7 +223,7 @@ theorem pairingSum_map {α β : Type*} [DecidableEq α] [DecidableEq β]
       Finpartition.pairingSum (fun B : Finset α ↦ f (B.map e.toEmbedding)) s := by
   simp only [Finpartition.pairingSum_def]
   exact (((pairingMapEquivEquiv e s).sum_comp
-    (fun Q : Finpartition.Pairing (s.map e.toEmbedding) ↦ Q.blockProduct f)).symm.trans
+    (fun Q : Finpartition.Pairing (s.map e.toEmbedding) ↦ Q.val.blockProduct f)).symm.trans
     (Finset.sum_congr rfl (fun P _hP ↦ Finpartition.blockProduct_mapEquiv e P.val f)))
 
 /-- The weight of a pair is natural under relabelling of its two positions. -/
@@ -247,7 +247,7 @@ theorem wick_map {α β : Type*} [DecidableEq α] [DecidableEq β]
   simp only [Finpartition.pairingSum_def]
   apply Finset.sum_congr rfl
   intro P hP
-  simp only [Finpartition.Pairing.blockProduct, Finpartition.blockProduct]
+  simp only [Finpartition.blockProduct]
   apply Finset.prod_congr rfl
   intro B hB
   exact (pairWeight_map e C B).symm
@@ -271,10 +271,10 @@ theorem pairWeight_const_mul (c : ℝ) (C : ι → ι → ℝ) :
 
 /-- The block product of a constant multiple of a block weight is the constant to the number
 of blocks times the block product. -/
-theorem blockProduct_const_mul {s : Finset ι} (P : Finpartition.Pairing s) (c : ℝ)
-    (f : Finset ι → ℝ) :
-    P.blockProduct (fun B => c * f B) = c ^ P.val.parts.card * P.blockProduct f := by
-  simp only [Finpartition.Pairing.blockProduct_def, Finpartition.blockProduct_def]
+theorem blockProduct_const_mul {R : Type*} [CommMonoid R] {s : Finset ι} (P : Finpartition s)
+    (c : R) (f : Finset ι → R) :
+    P.blockProduct (fun B => c * f B) = c ^ P.parts.card * P.blockProduct f := by
+  simp only [Finpartition.blockProduct_def]
   rw [Finset.prod_mul_distrib, Finset.prod_const]
 
 end Renormalization

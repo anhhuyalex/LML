@@ -13,9 +13,9 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 
 Let `g k`, `k ∈ κ`, be independent vectors of i.i.d. standard Gaussian coordinates indexed by `ν`,
 and let `N = card ν`. This file states the results of
-`LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.LinearInequalities` for the
-half-spaces `{ρ | τ k ≤ N^{-1/2} g k ⬝ᵥ ρ}` and the ball or the sphere of radius of order `√N`,
-which is the scaling of the perceptron. The thresholds `τ k` may depend on `k`.
+`Gaussian/StandardVector/LinearInequalities.lean` for the half-spaces
+`{ρ | τ k ≤ N^{-1/2} g k ⬝ᵥ ρ}` and the ball or the sphere of radius of order `√N`, which is the
+scaling of the perceptron. The thresholds `τ k` may depend on `k`.
 
 ## Main results
 
@@ -155,51 +155,6 @@ theorem exists_forall_measureReal_pi_not_forall_exists_le_exp {α m R : ℝ}
     linarith
   · congr 2
     ring
-
-/-- The square of the positive part of an affine function of a standard Gaussian variable is
-integrable. -/
-theorem integrable_max_add_mul_sq_gaussianReal (a R : ℝ) :
-    Integrable (fun z : ℝ => max (a + R * z) 0 ^ 2) (gaussianReal 0 1) := by
-  have : MemLp (fun z : ℝ => a + R * z) 2 (gaussianReal 0 1) :=
-    (memLp_const _).add ((memLp_id_gaussianReal 2).const_mul R)
-  exact this.pos_part.integrable_sq
-
-/-- The second moment of the positive part of a standard Gaussian variable is `1 / 2`. -/
-theorem integral_max_sq_gaussianReal : ∫ z, max z 0 ^ 2 ∂gaussianReal 0 1 = 1 / 2 := by
-  have h1 := integral_max_add_neg_mul_sq_gaussianReal 0 1
-  have hint (a : ℝ) := integrable_max_add_mul_sq_gaussianReal 0 a
-  have h2 : ∫ z, (max (0 + -1 * z) 0 ^ 2 + max (0 + 1 * z) 0 ^ 2) ∂gaussianReal 0 1 = 1 := by
-    refine (integral_congr_ae (.of_forall fun z => ?_)).trans integral_sq_gaussianReal_zero_one
-    rcases le_total z 0 with hz | hz <;> simp [hz]
-  rw [integral_add (hint _) (hint _), h1] at h2
-  simp only [zero_add, one_mul] at h2
-  linarith
-
-/-- For `R ≥ 0` and `d > 0`, `E (a + R z)₊² ≤ (1 + 1/d) a₊² + (1 + d) R² / 2`. Only the positive
-part of `a` occurs, so very negative values of `a` cost nothing. -/
-theorem integral_max_add_mul_sq_gaussianReal_le (a : ℝ) {R d : ℝ} (hR : 0 ≤ R) (hd : 0 < d) :
-    ∫ z, max (a + R * z) 0 ^ 2 ∂gaussianReal 0 1 ≤
-      (1 + d⁻¹) * max a 0 ^ 2 + (1 + d) * R ^ 2 / 2 := by
-  have hi : Integrable (fun z : ℝ => max z 0 ^ 2) (gaussianReal 0 1) := by
-    simpa using integrable_max_add_mul_sq_gaussianReal 0 1
-  have hle (z : ℝ) : max (a + R * z) 0 ^ 2 ≤
-      (1 + d⁻¹) * max a 0 ^ 2 + (1 + d) * R ^ 2 * max z 0 ^ 2 := by
-    set p := max z 0
-    set b := max a 0
-    have h1 : max (a + R * z) 0 ≤ b + R * p :=
-      max_le (add_le_add (le_max_left _ _) (mul_le_mul_of_nonneg_left (le_max_left _ _) hR))
-        (add_nonneg (le_max_right _ _) (mul_nonneg hR (le_max_right _ _)))
-    refine (pow_le_pow_left₀ (le_max_right _ _) h1 2).trans ?_
-    have h2 : (1 + d⁻¹) * b ^ 2 + (1 + d) * R ^ 2 * p ^ 2 - (b + R * p) ^ 2 =
-        d⁻¹ * (b - d * (R * p)) ^ 2 := by
-      field_simp
-      ring
-    linarith [mul_nonneg (inv_pos.2 hd).le (sq_nonneg (b - d * (R * p)))]
-  refine (integral_mono (integrable_max_add_mul_sq_gaussianReal a R)
-    ((integrable_const _).add (hi.const_mul _)) hle).trans_eq ?_
-  rw [integral_add' (integrable_const _) (hi.const_mul _), integral_const, probReal_univ,
-    one_smul, integral_const_mul, integral_max_sq_gaussianReal]
-  ring
 
 /-- **Existence of a radius below density `2`.** Let `0 ≤ α < 2` and `C ≥ 0`. Some `R ≥ 1` and
 `m < R²` satisfy `∑ k, E (τ k + R z)₊² ≤ m N` for every `N` and all thresholds `τ` with

@@ -42,7 +42,7 @@ variable {α : Type*} [DecidableEq α]
     pairingSum w (∅ : Finset α) = 1 := by
   have hp (P : Pairing (∅ : Finset α)) : P.val.parts = ∅ :=
     P.val.parts_eq_empty_iff.mpr rfl
-  simp only [pairingSum, Pairing.blockProduct, blockProduct, hp, prod_empty,
+  simp only [pairingSum, blockProduct, hp, prod_empty,
     sum_const, card_univ, Pairing.card_empty, one_nsmul]
 
 /-- Count pairings by choosing the partner of a distinguished element.
@@ -50,7 +50,7 @@ This is the constant-weight instance of the existing weighted pairing recursion.
 theorem Pairing.card_erase (s : Finset α) {a : α} (ha : a ∈ s) :
     Fintype.card (Pairing s) =
       ∑ b ∈ s.erase a, Fintype.card (Pairing ((s.erase a).erase b)) := by
-  simpa [pairingSum, Pairing.blockProduct, Finpartition.blockProduct] using
+  simpa [pairingSum, Finpartition.blockProduct] using
     (pairingSum_erase (R := ℕ) (fun _ => 1) s ha)
 
 /-- Counting ordered lists and orientations of the blocks of a pairing gives `(2m)!`.
@@ -148,23 +148,20 @@ theorem Pairing.card_insert_subset_parts (s : Finset α) {a : α} (ha : a ∈ s)
   · rw [Pairing.insertErasedPair_parts]
     exact insert_subset_insert _ Q.property
   · intro Q₁ Q₂ h
-    have hnot (Q : Pairing ((s.erase a).erase b.val)) : {a, b.val} ∉ Q.val.parts := fun h =>
-      by simpa using Q.val.subset h (by simp : a ∈ ({a, b.val} : Finset α))
     have hp : (Pairing.insertErasedPair s a ha b Q₁.val).val.parts =
         (Pairing.insertErasedPair s a ha b Q₂.val).val.parts :=
       congrArg (fun P : {P : Pairing s // _} => P.val.val.parts) h
     rw [Pairing.insertErasedPair_parts, Pairing.insertErasedPair_parts] at hp
     refine Subtype.ext (Subtype.ext (Finpartition.ext ?_))
-    simpa [erase_insert (hnot Q₁.val), erase_insert (hnot Q₂.val)] using
+    simpa [erase_insert Q₁.val.pair_notMem_parts, erase_insert Q₂.val.pair_notMem_parts] using
       congrArg (fun t => t.erase {a, b.val}) hp
   · rintro ⟨P, hP⟩
     have hB : {a, b.val} ∈ P.val.parts := hP (mem_insert_self _ _)
-    let pd : P.PartnerData a := ⟨b.val, b.property, Finpartition.part_eq_of_mem P.val hB (by simp)⟩
-    refine ⟨⟨P.erasePair ha pd, fun C hC => ?_⟩,
+    refine ⟨⟨P.erasePair hB, fun C hC => ?_⟩,
       Subtype.ext (Subtype.ext (Finpartition.ext ?_))⟩
     · rw [Pairing.erasePair_parts]
       exact mem_erase.2 ⟨hE' C hC, hP (mem_insert_of_mem hC)⟩
-    · change (Pairing.insertErasedPair s a ha b (P.erasePair ha pd)).val.parts = P.val.parts
+    · change (Pairing.insertErasedPair s a ha b (P.erasePair hB)).val.parts = P.val.parts
       rw [Pairing.insertErasedPair_parts, Pairing.erasePair_parts]
       exact insert_erase hB
 
@@ -363,7 +360,7 @@ theorem Pairing.card_parts_of_card_eq {α : Type*} [DecidableEq α] {s : Finset 
 block weight. -/
 theorem Pairing.prod_equiv_eq_blockProduct {α R ι : Type*} [DecidableEq α] [CommMonoid R]
     [Fintype ι] {s : Finset α} (P : Pairing s) (e : ι ≃ P.val.parts) (w : Finset α → R) :
-    (∏ i : ι, w (e i).val) = P.blockProduct w := by
+    (∏ i : ι, w (e i).val) = P.val.blockProduct w := by
   calc
     _ = ∏ B : P.val.parts, w B.val := e.prod_comp (fun B : P.val.parts => w B.val)
     _ = _ := Finset.prod_coe_sort P.val.parts w

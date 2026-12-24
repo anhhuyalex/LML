@@ -27,27 +27,30 @@ open scoped BigOperators Real Matrix
 
 namespace ProbabilityTheory
 
+variable {R : Type*} [Fintype R]
+
+/-- The Gaussian variable `U_xy + U_x + U_y` of the pair `p = (x, y)`, where `z` contains the
+standard Gaussian variables of all pairs and of all labels. -/
+local notation "U[" a ", " b ", " p ", " z "]" =>
+  Real.sqrt a * z (Sum.inl p) + Real.sqrt b * z (Sum.inr (Prod.fst p)) +
+    Real.sqrt b * z (Sum.inr (Prod.snd p))
+
+/-- The law of the independent standard Gaussian variables of all pairs and of all labels. -/
+local notation "P" => Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1
+
 /-- The centered Gaussian family `U_xy + U_x + U_y` and its covariance, including
 repeated endpoint labels. No replica order or spin-glass hypothesis is needed. -/
-theorem gaussian_overlap_reference {R : Type*} [Fintype R] [DecidableEq R]
-    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    let G := fun (p : R × R) (z : (R × R) ⊕ R → ℝ) =>
-      Real.sqrt a * z (.inl p) + Real.sqrt b * z (.inr p.1) +
-        Real.sqrt b * z (.inr p.2)
-    let P := Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1
-    HasGaussianLaw (fun z p => G p z) P ∧
-      (∀ p, ∫ z, G p z ∂P = 0) ∧ ∀ p q,
-    (∫ z, G p z * G q z
-      ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)) =
-        (if p = q then a else 0) + b *
+theorem gaussian_overlap_reference [DecidableEq R] {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    HasGaussianLaw (fun z (p : R × R) => U[a, b, p, z]) P ∧
+      (∀ p : R × R, ∫ z, U[a, b, p, z] ∂P = 0) ∧ ∀ p q : R × R,
+        ∫ z, U[a, b, p, z] * U[a, b, q, z] ∂P = (if p = q then a else 0) + b *
           ((if p.1 = q.1 then 1 else 0) + (if p.1 = q.2 then 1 else 0) +
             (if p.2 = q.1 then 1 else 0) + (if p.2 = q.2 then 1 else 0)) := by
-  intro G P
   let c := fun p : R × R =>
     (Pi.single (.inl p) (Real.sqrt a) : (R × R) ⊕ R → ℝ) +
       Pi.single (.inr p.1) (Real.sqrt b) + Pi.single (.inr p.2) (Real.sqrt b)
-  have hlin (p : R × R) (z : (R × R) ⊕ R → ℝ) : G p z = c p ⬝ᵥ z := by
-    simp [G, c, add_dotProduct]
+  have hlin (p : R × R) (z : (R × R) ⊕ R → ℝ) : U[a, b, p, z] = c p ⬝ᵥ z := by
+    simp [c, add_dotProduct]
   refine ⟨?_, ?_, fun p q => ?_⟩
   · simpa only [hlin] using hasGaussianLaw_dotProduct_family c
   · intro p
@@ -64,17 +67,11 @@ theorem gaussian_overlap_reference {R : Type*} [Fintype R] [DecidableEq R]
 set_option linter.flexible false in
 /-- For ordered distinct pairs, the covariance has the three cases in Talagrand's
 discussion after (1.295): identical pairs, one common endpoint, or disjoint pairs. -/
-theorem gaussian_overlap_covariance_of_lt {R : Type*} [Fintype R] [LinearOrder R]
-    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (p q : R × R)
-    (hp : p.1 < p.2) (hq : q.1 < q.2) :
-    let G := fun (p : R × R) (z : (R × R) ⊕ R → ℝ) =>
-      Real.sqrt a * z (.inl p) + Real.sqrt b * z (.inr p.1) +
-        Real.sqrt b * z (.inr p.2)
-    (∫ z, G p z * G q z
-      ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)) =
-        if p = q then a + 2 * b else
-          if (({p.1, p.2} : Finset R) ∩ {q.1, q.2}).Nonempty then b else 0 := by
-  intro G
+theorem gaussian_overlap_covariance_of_lt [LinearOrder R] {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (p q : R × R) (hp : p.1 < p.2) (hq : q.1 < q.2) :
+    ∫ z, U[a, b, p, z] * U[a, b, q, z] ∂P =
+      if p = q then a + 2 * b else
+        if (({p.1, p.2} : Finset R) ∩ {q.1, q.2}).Nonempty then b else 0 := by
   rw [(gaussian_overlap_reference ha hb).2.2 p q]
   rcases p with ⟨x, y⟩
   rcases q with ⟨u, v⟩

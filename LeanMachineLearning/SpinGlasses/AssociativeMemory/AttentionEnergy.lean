@@ -34,6 +34,8 @@ and Mézard. The proof does not use the concave-convex procedure.
 * `SpinGlasses.summable_norm_sq_attentionUpdate_sub`: the steps are square summable.
 * `SpinGlasses.norm_attentionUpdate_sub_le`: the update is close to a pattern if its softmax weight
   is close to one.
+* `SpinGlasses.measureReal_exists_lt_norm_attentionUpdate_sub_le`: for random patterns, the
+  probability that a step misses a pattern is at most the probability of a small softmax weight.
 * `SpinGlasses.attention_eq_attentionUpdate`: the update is a row of the attention map.
 
 ## References
@@ -45,7 +47,7 @@ and Mézard. The proof does not use the concave-convex procedure.
 
 @[expose] public section
 
-open Finset Filter Real TauCeti
+open Finset Filter MeasureTheory Real TauCeti
 open scoped Topology RealInnerProductSpace
 
 namespace SpinGlasses
@@ -193,6 +195,25 @@ theorem norm_attentionUpdate_sub_le [Nonempty κ] (lam : ℝ) {ξ : κ → E} {C
     _ = 2 * C * (1 - p ν) := by
         rw [← sum_mul, show ∑ μ ∈ univ.erase ν, p μ = 1 - p ν by linarith]
         ring
+
+/-- **Retrieval by one step of the attention map.** Let the patterns and the queries `x ω ν` be
+random, and let the norms of the patterns be at most `C`. The update of the query `x ω ν` has a
+distance larger than `2 C δ` from the pattern `ν` only if the softmax weight of this pattern is
+smaller than `1 - δ`. So the bounds for the softmax weights, for example
+`measureReal_pi_exists_softmax_le`, are bounds for the error of one step. -/
+theorem measureReal_exists_lt_norm_attentionUpdate_sub_le {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsFiniteMeasure P] (lam : ℝ) {ξ x : Ω → κ → E} {C : ℝ}
+    (hξ : ∀ᵐ ω ∂P, ∀ μ, ‖ξ ω μ‖ ≤ C) (A : Finset κ) (δ : ℝ) :
+    P.real {ω | ∃ ν ∈ A, 2 * C * δ < ‖attentionUpdate lam (ξ ω) (x ω ν) - ξ ω ν‖} ≤
+      P.real {ω | ∃ ν ∈ A, softmax (fun μ => lam * ⟪ξ ω μ, x ω ν⟫) ν ≤ 1 - δ} := by
+  refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
+  filter_upwards [hξ] with ω hω
+  rintro ⟨ν, hA, hν⟩
+  have := Nonempty.intro ν
+  refine ⟨ν, hA, not_lt.1 fun h => hν.not_ge ?_⟩
+  exact (norm_attentionUpdate_sub_le lam hω (x ω ν) ν).trans
+    (mul_le_mul_of_nonneg_left (by linarith)
+      (mul_nonneg zero_le_two ((norm_nonneg _).trans (hω ν))))
 
 /-- **The update is a row of the attention map** of `TauCeti.attention`, for which the query is
 `λ √d x` and the patterns are the keys and the values. The factor `√d` cancels the scale of the

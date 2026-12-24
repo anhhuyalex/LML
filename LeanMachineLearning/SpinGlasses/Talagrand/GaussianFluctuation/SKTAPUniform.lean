@@ -74,14 +74,14 @@ theorem sum_skSymmCoupling_last {N : ℕ} (m : Fin (N + 1) → ℝ) (g : FinPair
   simp only [not_lt.mpr (Fin.castSucc_lt_last i).le, Fin.castSucc_lt_last i, ↓reduceDIte]
 
 /-- **Talagrand, Corollary 1.7.8, Eq. (1.194): the TAP equations hold at all sites.**  For
-`4 β₀² < 1`, `h` and `ε > 0` there is `K = K(β₀, h, ε)` such that for all `0 ≤ β ≤ β₀`, every fixed
+`4 β₀² < 1`, `h` and `ε > 0` there is `K = K(β₀, h, ε)` such that for all `|β| ≤ β₀`, every fixed
 point `q` and `N ≥ 1`, in the `(N+1)`-spin SK system with the symmetric couplings `g_{ij}` (`g_{ij}`
 for `i < j`, `g_{ji}` for `j < i`, `0` on the diagonal) and Gibbs mean `⟨·⟩`,
 `𝔼 max_i |⟨σ_i⟩ - tanh (β (N+1)^{-1/2} ∑_j g_{ij} ⟨σ_j⟩ + h - β² (1-q) ⟨σ_i⟩)|
   ≤ K / (N+1)^{1/2-ε}`. -/
-theorem sk_tap_uniform (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) {ε : ℝ}
+theorem sk_tap_uniform (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, 0 ≤ β → β ≤ β₀ → ∀ q : ℝ,
+    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, |β| ≤ β₀ → ∀ q : ℝ,
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
       ∀ N : ℕ, 0 < N →
       ∫ g : FinPairs (N + 1) → ℝ, Finset.univ.sup' Finset.univ_nonempty (fun i : Fin (N + 1) =>
@@ -97,8 +97,8 @@ theorem sk_tap_uniform (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
         K / ((N : ℝ) + 1) ^ (1 / 2 - ε) := by
   obtain ⟨k, hk, hεk⟩ := exists_nat_one_le_one_div_two_mul_le hε
-  obtain ⟨K, hK0, hK⟩ := sk_tap_equation β₀ hβ₀ hβ₀' h hk
-  refine ⟨1 + K, by positivity, fun β hβ0 hββ₀ q hq N hN => ?_⟩
+  obtain ⟨K, hK0, hK⟩ := sk_tap_equation β₀ hβ₀' h k
+  refine ⟨1 + K, by positivity, fun β hβ q hq N hN => ?_⟩
   set P : Measure (FinPairs (N + 1) → ℝ) := Measure.pi fun _ => gaussianReal 0 1 with hP
   let m : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g j =>
     ∫ σ : Fin (N + 1) → ℤˣ, ((σ j : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g))
@@ -116,11 +116,8 @@ theorem sk_tap_uniform (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀
     (hm_meas i).sub (Real.continuous_tanh.measurable.comp (((measurable_const.mul
       (Finset.measurable_sum _ fun j _ => (hG_meas i j).mul (hm_meas j))).add_const h).sub
       (measurable_const.mul (hm_meas i))))
-  have hbdd : ∀ i g, |Δ i g| ≤ 2 := fun i g => by
-    have h1 : |m g i| ≤ 1 := abs_integral_spin_le_one _ i
-    have h2 := (Real.abs_tanh_lt_one ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β *
-      ∑ j, skSymmCoupling g i j * m g j + h - β ^ 2 * (1 - q) * m g i)).le
-    exact (abs_sub _ _).trans (by linarith)
+  have hbdd : ∀ i g, |Δ i g| ≤ 1 + 1 := fun i g => (abs_sub _ _).trans
+    (add_le_add (abs_integral_spin_le_one _ i) (Real.abs_tanh_lt_one _).le)
   have hint : ∀ i, Integrable (fun g => Δ i g ^ (2 * k)) P := fun i =>
     integrable_pow_of_abs_le (hmeas i).aestronglyMeasurable (2 * k) (hbdd i)
   have hsymm : ∀ π : Equiv.Perm (Fin (N + 1)), ∃ φ : (FinPairs (N + 1) → ℝ) → _,
@@ -131,7 +128,7 @@ theorem sk_tap_uniform (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀
         (β ^ 2 * (1 - q)) π.symm g i⟩
   have hlast : ∫ g, Δ (Fin.last N) g ^ (2 * k) ∂P ≤ K / ((N : ℝ) + 1) ^ k := by
     refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun g => ?_)))
-      (hK β hβ0 hββ₀ q hq N hN)
+      (hK β hβ q hq N hN)
     change (m g (Fin.last N) -
       Real.tanh (_ * ∑ j, skSymmCoupling g (Fin.last N) j * m g j + h - _)) ^ (2 * k) = _
     rw [sum_skSymmCoupling_last (m g) g]
@@ -140,8 +137,7 @@ theorem sk_tap_uniform (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀
       rw [integral_comp_eq_of_perm_equivariant Δ hmeas (G := fun x => x ^ (2 * k))
         (measurable_id.pow_const _) hsymm i (Fin.last N)]
       simpa using hlast
-  have hmax := integral_sup'_abs_le_rpow (P := P) Δ hk hint hmom
-  refine hmax.trans ?_
+  refine (integral_sup'_abs_le_rpow (P := P) Δ hk hint hmom).trans ?_
   have hM1 : (1 : ℝ) ≤ (Fintype.card (Fin (N + 1)) : ℝ) := by
     simp only [Fintype.card_fin]; push_cast; linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have h2 := rpow_neg_div_le_of_inv_le hM1 hk hεk

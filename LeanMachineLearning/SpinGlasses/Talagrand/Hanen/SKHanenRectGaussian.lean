@@ -180,13 +180,13 @@ theorem integral_pi_gaussian_rect_pairing_sq {m n : ℕ} (pairMap : Fin (2 * m) 
       (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) (A : ℝ)
     (P : Finpartition.Pairing (Finset.univ : Finset (Fin (2 * m)))) :
     ∫ z : (Fin n × Fin n) ⊕ Fin n → ℝ,
-        P.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
+        P.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
           ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) * (A * z (Sum.inl
             (min (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1),
              max (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
-        P.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
+        P.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
           ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) * (A * z (Sum.inl
             (min (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1),
@@ -208,13 +208,13 @@ theorem integral_pi_gaussian_rect_pairings_of_ne {m n : ℕ}
       (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) (A : ℝ)
     (P₀ P : Finpartition.Pairing (Finset.univ : Finset (Fin (2 * m)))) (hne : P ≠ P₀) :
     ∫ z : (Fin n × Fin n) ⊕ Fin n → ℝ,
-        P₀.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
+        P₀.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
           ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) * (A * z (Sum.inl
             (min (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1),
              max (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
-        P.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
+        P.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
           ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) * (A * z (Sum.inl
             (min (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1),

@@ -177,11 +177,11 @@ theorem exists_confined_free_energy_bounds {a : ℝ} (ha : a < 2) {D : ℝ} (hD0
     (fun k => (hu k).continuous.measurable) hu0 huD (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
   have hE (κ' q r : ℝ) (hκ' : 0 < κ') (hr : 0 ≤ r) := path_freeEnergy_one (N := N) (ρ := ρ)
     (h := h) hκ' hN1 hl hu0 huD (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) q hr
-  have h0 : (0 : ℝ × ℝ × ℝ) ∈ adaptivePathRegion ρ (2 * D ^ 2) := by
-    simp [adaptivePathRegion_def]
+  have h0 : (0 : ℝ × ℝ × ℝ) ∈ adaptiveRegion 0 ρ (2 * D ^ 2) := by
+    simp [mem_adaptiveRegion_zero]
   have h1 (q r : ℝ) (hq : q ∈ Icc 0 ρ) (hr : r ∈ Icc 0 (2 * D ^ 2)) :
-      ((1, q, r) : ℝ × ℝ × ℝ) ∈ adaptivePathRegion ρ (2 * D ^ 2) := by
-    simpa [adaptivePathRegion_def] using ⟨hq, hr⟩
+      ((1, q, r) : ℝ × ℝ × ℝ) ∈ adaptiveRegion 0 ρ (2 * D ^ 2) := by
+    simpa [mem_adaptiveRegion_zero] using ⟨hq, hr⟩
   have hκ0 := hκ₀.trans_le (hκ 0 h0).1.1
   have e0 := hA (κ 0)
   rw [← hP _ hκ0] at e0

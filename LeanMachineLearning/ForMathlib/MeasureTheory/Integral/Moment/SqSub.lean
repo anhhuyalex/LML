@@ -132,16 +132,23 @@ theorem integrable_tanh_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     Integrable (fun ω => Real.tanh (Y ω) ^ 2) μ :=
   integrable_tanh_pow Y hY 2
 
+/-- `𝔼 tanh^k Y ∈ [0, 1]` for a probability measure and an even exponent `k` (no measurability is
+needed: the integral of a non-integrable function is `0`). -/
+theorem integral_tanh_pow_mem_Icc {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {k : ℕ} (hk : Even k) (Y : Ω → ℝ) :
+    ∫ ω, Real.tanh (Y ω) ^ k ∂P ∈ Set.Icc (0 : ℝ) 1 := by
+  refine ⟨integral_nonneg fun ω => hk.pow_nonneg _, ?_⟩
+  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => hk.pow_nonneg _) (integrable_const 1)
+    (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
+  rw [← hk.pow_abs]
+  exact pow_le_one₀ (abs_nonneg _) (Real.abs_tanh_lt_one _).le
+
 /-- `𝔼 tanh² Y ∈ [0, 1]` for a probability measure (no measurability is needed: the integral of a
 non-integrable function is `0`). -/
 theorem integral_tanh_sq_mem_Icc {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] (Y : Ω → ℝ) :
-    ∫ ω, Real.tanh (Y ω) ^ 2 ∂P ∈ Set.Icc (0 : ℝ) 1 := by
-  refine ⟨integral_nonneg fun ω => sq_nonneg _, ?_⟩
-  calc ∫ ω, Real.tanh (Y ω) ^ 2 ∂P ≤ ∫ _ω, (1 : ℝ) ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _) (integrable_const _)
-          (ae_of_all _ fun ω => (Real.tanh_sq_lt_one _).le)
-    _ = 1 := by simp
+    ∫ ω, Real.tanh (Y ω) ^ 2 ∂P ∈ Set.Icc (0 : ℝ) 1 :=
+  integral_tanh_pow_mem_Icc even_two Y
 
 /-- `𝔼 tanh⁴ Y ≤ 𝔼 tanh² Y` for any finite measure. -/
 theorem integral_tanh_pow_four_le_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}

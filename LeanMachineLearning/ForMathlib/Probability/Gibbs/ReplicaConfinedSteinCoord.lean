@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowthIsBigO
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedGaussianProduct
@@ -422,8 +423,7 @@ theorem integrable_integral_stein_pi_tilted_prod_gaussianReal [DecidableEq R] :
   have hψm r := (hψd r).continuous.measurable
   have hum' := measurable_deriv u
   have hψm' r := measurable_deriv (ψ r)
-  have hψB : ∀ x : R → ℝ, |∏ r, ψ r (x r)| ≤ (1 + |M₀| + |M₁|) ^ Fintype.card R :=
-    abs_prod_le_one_add_pow hM₀ M₁ _
+  obtain ⟨-, hψB, hψ₁B, -⟩ := abs_prod_tiltedDeriv_le hM₀ hM₁ hD₁
   have hA_low (k : K) (x : E) (hx : ‖x‖ ≤ 1) : |A x k| ≤ L_A * 2 ^ n_A :=
     norm_le_mul_two_pow_of_norm_le_one (f := fun x => A x k) (hAb k) hx
   have hcrit {ι : Type _} [Fintype ι] :=
@@ -444,8 +444,7 @@ theorem integrable_integral_stein_pi_tilted_prod_gaussianReal [DecidableEq R] :
       (by fun_prop [dotProduct]) ((hf'.mul_prod_one_add_norm_pow
         ((isBigO_dotProduct_comp_eval hBb hAb i₀ j).add
           (isBigO_prod_one_add_norm_pow_of_forall_norm_le (fun _ => le_rfl) _)))
-        |>.mul_of_forall_norm_le (fun p => abs_tiltedDeriv_mul_prod_erase_le hM₀ hM₁ hD₁ j
-          fun r => S[p.1, p.2 r])
+        |>.mul_of_forall_norm_le (fun p => hψ₁B j fun r => S[p.1, p.2 r])
         |>.one_add_sum_abs_mul Prod.fst)).2,
     (hcrit (G := fun w σ => f (fun r => (σ (some r)).1) *
       (B (σ (some i₀)).1 ⬝ᵥ A (σ none).1) * (∏ r, ψ r (S[w, σ (some r)])) *

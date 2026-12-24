@@ -8,17 +8,19 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.UnitVectorField
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointPositive
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinApprox
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKOldSpinCavity
 
 /-!
 # The last spin is a function of an independent standard Gaussian (Talagrand, Lemma 1.7.6)
 
-For `0 ≤ β ≤ β₀`, `4 β₀² < 1` and the fixed point `q = 𝔼 tanh²(β √q z + h)` there is a standard
+For `|β| ≤ β₀`, `4 β₀² < 1` and a fixed point `q = 𝔼 tanh²(β √q z + h)` there is a standard
 Gaussian `z`, a measurable function of the couplings of the `(N+1)`-spin system and independent
 of the couplings of the first `N` spins, with
 `𝔼 (⟨σ_{N+1}⟩ - tanh(β √q z + h))² ≤ K / (N+1)` (`SpinGlasses.sk_last_spin_gaussian_approx`).
@@ -125,9 +127,9 @@ theorem integral_spin_eq_zero_of_field_zero (N : ℕ) (β : ℝ) (g : FinPairs N
   linarith
 
 /-- **The fixed point of the cavity system** (Lemma 1.7.5 in the `(N+1)`-spin indexing).  For
-`0 ≤ β`, `4 β² < 1` and a fixed point `q` at `β`, the `N`-spin system at
+`2 β² ≤ 1` and a fixed point `q` at `β`, the `N`-spin system at
 `β_- = β √(N/(N+1))` has a fixed point `q_-` with `|q - q_-| ≤ 1/(N+1)`. -/
-theorem exists_fixedPoint_cavity {β : ℝ} (h q : ℝ) (hβ0 : 0 ≤ β) (hβ4 : 4 * β ^ 2 < 1)
+theorem exists_fixedPoint_cavity {β : ℝ} (h q : ℝ) (hβ : 2 * β ^ 2 ≤ 1)
     (hq : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
     {N : ℕ} :
     ∃ qm : ℝ, qm ∈ Set.Icc (0 : ℝ) 1 ∧
@@ -135,7 +137,7 @@ theorem exists_fixedPoint_cavity {β : ℝ} (h q : ℝ) (hβ0 : 0 ≤ β) (hβ4 
         ∂(gaussianReal 0 1) = qm ∧ |q - qm| ≤ 1 / ((N : ℝ) + 1) := by
   obtain ⟨qm, hqmI, hqm⟩ := exists_fixedPoint (β * Real.sqrt ((N : ℝ) / (N + 1))) h
   refine ⟨qm, hqmI, hqm.symm, ?_⟩
-  have := sk_fixed_point_shift_le (N := N + 1) (Nat.succ_pos N) β h q qm hβ0 hβ4 hq (by
+  have := sk_fixed_point_shift_le (Nat.succ_pos N) hβ hq (by
     rw [one_sub_inv_succ_eq_div]; exact hqm.symm)
   simpa using this
 
@@ -147,72 +149,58 @@ theorem measurable_integral_spin_skGibbsEnergy (N : ℕ) (β h : ℝ) (i : Fin N
     (measurable_skGibbsEnergy N β h) _
 
 /-- **The renormalization defect of the old magnetizations** (Eq. (1.189)).  With
-`R̄ = N⁻¹ ∑_i ⟨σ_i⟩_-²` the mean overlap of the `N`-spin system at `β_- = β √(N/(N+1))`, the
-quantity `q - (N/(N+1)) R̄` has a dominating integrable function `B` of the old couplings with
-`∫ B ≤ K / (N+1)`; `q` is the fixed point at `β` and `K` depends on `β₀` only. -/
-theorem sk_old_overlap_dev_bound (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, 0 ≤ β → β ≤ β₀ → ∀ q : ℝ,
+`⟨σ_i⟩_-` the Gibbs means of the `N`-spin system at `β_- = β √(N/(N+1))`, the quantity
+`q - (N+1)⁻¹ ∑_i ⟨σ_i⟩_-²` has a second moment of at most `K / (N+1)`; `q` is a fixed point at `β`
+and `K` depends on `β₀` only, not on `h`. The sum has `N` terms, so it is `N/(N+1)` times the mean
+overlap of the `N`-spin system. -/
+theorem sk_old_overlap_dev_bound (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) :
+    ∃ K : ℝ, 0 < K ∧ ∀ β h : ℝ, |β| ≤ β₀ → ∀ q : ℝ,
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
-      ∀ N : ℕ, 0 < N → ∃ B : (FinPairs N → ℝ) → ℝ,
-        Integrable B (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∧
-        ∫ g, B g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) ∧
-        ∀ g : FinPairs N → ℝ, (q - (N : ℝ) / ((N : ℝ) + 1) * ((N : ℝ)⁻¹ * ∑ i : Fin N,
-          (∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
-            (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g))) ^ 2)) ^ 2 ≤ B g := by
+      ∀ N : ℕ, 0 < N →
+        Integrable (fun g : FinPairs N → ℝ => (q - ((N : ℝ) + 1)⁻¹ *
+          ∑ i : Fin N, (∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
+            (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g))) ^ 2) ^ 2)
+          (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∧
+        ∫ g : FinPairs N → ℝ, (q - ((N : ℝ) + 1)⁻¹ *
+          ∑ i : Fin N, (∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
+            (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g))) ^ 2) ^ 2
+          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) := by
   obtain ⟨K', hK'0, hK'⟩ := sk_overlap_moment_le_of_exp_unif β₀ hβ₀' 1
-  refine ⟨8 * K' + 6, by positivity, fun β hβ0 hββ₀ q hq N hN => ?_⟩
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  have hβ2 : β ^ 2 ≤ β₀ ^ 2 := pow_le_pow_left₀ hβ0 hββ₀ 2
-  have hβ4 : 4 * β ^ 2 < 1 := by linarith
+  refine ⟨8 * K' + 6, by positivity, fun β h hβ q hq N hN => ?_⟩
+  have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  have hβ2 : β ^ 2 ≤ β₀ ^ 2 := sq_le_sq.2 (hβ.trans (le_abs_self _))
+  have hε : ((N : ℝ) + 1)⁻¹ = (1 - 1 / ((N : ℝ) + 1)) * (N : ℝ)⁻¹ := by field_simp; ring
+  have hε1 : 1 / ((N : ℝ) + 1) ≤ 1 := (div_le_one hN1).2 (by linarith)
+  obtain ⟨qm, -, hqm, hshift⟩ := exists_fixedPoint_cavity (N := N) h q
+    (by linarith only [hβ₀', hβ2, sq_nonneg β]) hq
   have hbm2 : (β * Real.sqrt ((N : ℝ) / (N + 1))) ^ 2 ≤ β₀ ^ 2 := by
     rw [mul_pow, Real.sq_sqrt (by positivity)]
-    calc β ^ 2 * ((N : ℝ) / (N + 1)) ≤ β ^ 2 * 1 :=
-          mul_le_mul_of_nonneg_left ((div_le_one (by positivity)).mpr (by linarith)) (sq_nonneg _)
-      _ ≤ β₀ ^ 2 := by rw [mul_one]; exact hβ2
-  obtain ⟨qm, hqmI, hqm, hshift⟩ := exists_fixedPoint_cavity (N := N) h q hβ0 hβ4 hq
-  have hOM : ∫ g, overlapMoment (fun (j : Fin N) (a : Fin N → ℤˣ) => ((a j : ℤ) : ℝ))
-      (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g) qm 1
-      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K' / N := by
-    have := hK' _ h qm hqm hbm2 N hN
-    rw [pow_one] at this
-    exact this
-  have hint := integrable_overlapMoment_skGibbsEnergy N
-    (β * Real.sqrt ((N : ℝ) / (N + 1))) h qm 1
-  refine ⟨fun g => 4 * overlapMoment (fun (j : Fin N) (a : Fin N → ℤˣ) => ((a j : ℤ) : ℝ))
-    (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g) qm 1 +
-      6 * (1 / ((N : ℝ) + 1)) ^ 2, (hint.const_mul 4).add (integrable_const _), ?_, fun g => ?_⟩
-  · rw [integral_add (hint.const_mul 4) (integrable_const _), integral_const_mul,
-      integral_const]
-    simp only [probReal_univ, smul_eq_mul, one_mul]
-    have h1 : K' / N ≤ 2 * K' / ((N : ℝ) + 1) := by
-      rw [div_le_div_iff₀ hN0 (by positivity)]
-      nlinarith
-    have h2 : 6 * (1 / ((N : ℝ) + 1)) ^ 2 ≤ 6 / ((N : ℝ) + 1) := by
-      have hp : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-      rw [div_pow, one_pow, mul_one_div, div_le_div_iff₀ (by positivity) hp]
-      nlinarith
-    calc 4 * ∫ g, overlapMoment (fun (j : Fin N) (a : Fin N → ℤˣ) => ((a j : ℤ) : ℝ))
-          (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g) qm 1
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) +
-          6 * (1 / ((N : ℝ) + 1)) ^ 2
-        ≤ 4 * (K' / N) + 6 / ((N : ℝ) + 1) :=
-          add_le_add (mul_le_mul_of_nonneg_left hOM (by norm_num)) h2
-      _ ≤ 4 * (2 * K' / ((N : ℝ) + 1)) + 6 / ((N : ℝ) + 1) := by gcongr
-      _ = (8 * K' + 6) / ((N : ℝ) + 1) := by ring
-  · have hJ := sq_meanOverlap_sub_le_overlapMoment
-      (fun (j : Fin N) (a : Fin N → ℤˣ) => ((a j : ℤ) : ℝ))
-      (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g) qm
-    have hε : (N : ℝ) / ((N : ℝ) + 1) = 1 - 1 / ((N : ℝ) + 1) := by
-      field_simp; ring
-    have hε1 : 1 / ((N : ℝ) + 1) ≤ 1 := by
-      rw [div_le_one (by positivity)]; linarith
-    have := sq_sub_mul_le (by positivity) hε1 (fixedPoint_mem_Icc hq) hshift
-      (R := (N : ℝ)⁻¹ * ∑ i : Fin N, (∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
-        (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g))) ^ 2)
-    rw [← hε] at this
-    beta_reduce
-    linarith
+    exact (mul_le_of_le_one_right (sq_nonneg _) ((div_le_one hN1).2 (by linarith))).trans hβ2
+  have hOM := (hK' _ h qm hqm hbm2 N hN).trans (div_pow_le_two_pow_mul_div_succ_pow hN 1 hK'0.le)
+  have hint := (integrable_overlapMoment_skGibbsEnergy N
+    (β * Real.sqrt ((N : ℝ) / (N + 1))) h qm 1).const_mul 4
+  have hpt : ∀ g : FinPairs N → ℝ, (q - ((N : ℝ) + 1)⁻¹ *
+      ∑ i : Fin N, (∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
+        (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g))) ^ 2) ^ 2 ≤
+      4 * overlapMoment (fun (j : Fin N) (a : Fin N → ℤˣ) => ((a j : ℤ) : ℝ))
+        (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g) qm 1 +
+          6 * (1 / ((N : ℝ) + 1)) ^ 2 := fun g => by
+    rw [hε, mul_assoc]
+    refine (sq_sub_mul_le (by positivity) hε1 (fixedPoint_mem_Icc hq) hshift).trans ?_
+    gcongr
+    exact sq_meanOverlap_sub_le_overlapMoment _ _ _
+  refine ⟨(hint.add (integrable_const _)).mono' (Measurable.aestronglyMeasurable ?_)
+    (ae_of_all _ fun g => (Real.norm_of_nonneg (sq_nonneg _)).trans_le (hpt g)), ?_⟩
+  · exact (((Finset.measurable_sum _ fun i _ => (measurable_integral_spin_skGibbsEnergy N _ h
+      i).pow_const 2).const_mul _).const_sub q).pow_const 2
+  refine (integral_mono_of_nonneg (ae_of_all _ fun g => sq_nonneg _)
+    (hint.add (integrable_const _)) (ae_of_all _ hpt)).trans ?_
+  rw [integral_add' hint (integrable_const _), integral_const_mul, integral_const, probReal_univ,
+    one_smul]
+  calc _ ≤ 4 * (2 ^ 1 * K' / ((N : ℝ) + 1) ^ 1) + 6 * (1 / ((N : ℝ) + 1)) := by
+        gcongr
+        exacts [hOM, pow_le_of_le_one (by positivity) hε1 two_ne_zero]
+    _ = (8 * K' + 6) / ((N : ℝ) + 1) := by ring
 
 /-- The square of a difference of two measurable functions bounded by `1` is integrable. -/
 theorem integrable_sq_sub_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -222,165 +210,106 @@ theorem integrable_sq_sub_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
   integrable_sq_of_abs_le (ha.sub hb).aestronglyMeasurable (C := 2) fun ω =>
     (abs_sub _ _).trans (by linarith [ha1 ω, hb1 ω])
 
+/-- **A Gaussian with a perturbed variance under `tanh`.** Suppose that the mean square distance of
+`U` to `√q Z` is `(a - √q)²`, as for two centred Gaussian variables with the same direction and with
+standard deviations `a` and `√q`. Then
+`𝔼 (tanh(β U + h) - tanh(β √q Z + h))² ≤ β² (q - a²)² / q`. -/
+theorem integral_sq_tanh_sub_tanh_le {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
+    {U Z : Y → ℝ} {a q : ℝ} (hq : 0 < q) (ha : 0 ≤ a)
+    (hi : Integrable (fun y => (U y - √q * Z y) ^ 2) Q)
+    (hint : ∫ y, (U y - √q * Z y) ^ 2 ∂Q = (a - √q) ^ 2) (β h : ℝ) :
+    ∫ y, (Real.tanh (β * U y + h) - Real.tanh (β * √q * Z y + h)) ^ 2 ∂Q ≤
+      β ^ 2 * ((q - a ^ 2) ^ 2 / q) := by
+  have hlin : ∀ y, (β * U y + h - (β * √q * Z y + h)) ^ 2 = β ^ 2 * (U y - √q * Z y) ^ 2 :=
+    fun y => by ring
+  have hL := Real.lipschitzWith_tanh.integral_dist_comp_pow_le 2 (P := Q)
+    (X := fun y => β * U y + h) (Y := fun y => β * √q * Z y + h)
+    (by simpa only [Real.dist_eq, sq_abs, hlin] using hi.const_mul _)
+  simp only [Real.dist_eq, sq_abs, hlin, integral_const_mul, hint, NNReal.coe_one, one_pow,
+    one_mul] at hL
+  refine hL.trans (mul_le_mul_of_nonneg_left ?_ (sq_nonneg β))
+  rw [← neg_sub, neg_sq]
+  exact Real.sq_sqrt_sub_le hq ha
+
 /-- **The cavity field against the renormalized Gaussian** (Eq. (1.188) and what follows).
-For `h ≠ 0`, if `m` is the vector of old magnetizations `⟨σ_i⟩_-` and `Z` is a projection with
-`𝔼_y (c m ⬝ᵥ y - t Z)² = (c ‖m‖ - t)²`, then
-`𝔼 (tanh(β (N+1)^{-1/2} m ⬝ᵥ y + h) - tanh(β √q Z + h))² ≤ K / (N+1)`, with `K` depending on
-`β₀` and `h` only. -/
-theorem sk_cavity_tanh_gaussian_sub_le (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) (hh : h ≠ 0) :
-    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, 0 ≤ β → β ≤ β₀ → ∀ q : ℝ,
+Let `m_i = ⟨σ_i⟩_-` be the old magnetizations at `β_- = β √(N/(N+1))`, and `y` the couplings of the
+last spin. There is a standard Gaussian `z`, a measurable function of the couplings which is
+independent of the couplings among the first `N` spins, with
+`𝔼 (tanh(β (N+1)^{-1/2} m ⬝ᵥ y + h) - tanh(β √q z + h))² ≤ K / (N+1)`, where `K` depends on `β₀`
+and `h` only. For `h = 0` both terms vanish. -/
+theorem sk_cavity_tanh_gaussian_sub_le (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, |β| ≤ β₀ → ∀ q : ℝ,
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
-      ∀ N : ℕ, 0 < N → ∀ (Z : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ)
-        (m : (FinPairs N → ℝ) → Fin N → ℝ),
-      (∀ g i, m g i = ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
-        (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g))) →
-      (∀ (c t : ℝ) (g : FinPairs N → ℝ), Integrable
-        (fun y : Fin N → ℝ => (c * (m g ⬝ᵥ y) - t * Z (g, y)) ^ 2)
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) →
-      (∀ (c t : ℝ) (g : FinPairs N → ℝ), ∫ y : Fin N → ℝ, (c * (m g ⬝ᵥ y) - t * Z (g, y)) ^ 2
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
-          (c * Real.sqrt (m g ⬝ᵥ m g) - t) ^ 2) →
-      ∫ g : FinPairs (N + 1) → ℝ, (Real.tanh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β *
-          ∑ i : Fin N, (skCavityDisorderEquiv N g).2 i * m (skCavityDisorderEquiv N g).1 i + h) -
-        Real.tanh (β * Real.sqrt q * Z (skCavityDisorderEquiv N g) + h)) ^ 2
+      ∀ N : ℕ, 0 < N → ∃ z : (FinPairs (N + 1) → ℝ) → ℝ, Measurable z ∧
+        (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).map z = gaussianReal 0 1 ∧
+        IndepFun z (fun g => (skCavityDisorderEquiv N g).1)
+          (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ∧
+        ∫ g : FinPairs (N + 1) → ℝ, (Real.tanh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β *
+            ∑ i : Fin N, (skCavityDisorderEquiv N g).2 i *
+              ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
+                (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h
+                  (skCavityDisorderEquiv N g).1)) + h) -
+          Real.tanh (β * Real.sqrt q * z g + h)) ^ 2
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) := by
-  obtain ⟨K₂, hK₂0, hK₂⟩ := sk_old_overlap_dev_bound β₀ hβ₀' h
-  set qmin : ℝ := (Real.sinh (2 * |h|) / (Real.cosh (2 * h) + Real.exp (1 / 2))) ^ 2 with hqmin
-  have hqminpos : 0 < qmin := by
-    have h1 : 0 < Real.sinh (2 * |h|) :=
-      Real.sinh_pos_iff.mpr (by have := abs_pos.mpr hh; linarith)
-    have h2 := Real.cosh_pos (2 * h)
-    positivity
-  refine ⟨β₀ ^ 2 / qmin * K₂ + 1, by positivity, fun β hβ0 hββ₀ q hq N hN Z m hm hZi hZ => ?_⟩
-  obtain ⟨B, hBint, hBle, hBpt⟩ := hK₂ β hβ0 hββ₀ q hq N hN
-  have hβ2 : β ^ 2 ≤ β₀ ^ 2 := pow_le_pow_left₀ hβ0 hββ₀ 2
-  have hβ4 : 4 * β ^ 2 ≤ 1 := by linarith
-  have hqle : qmin ≤ q := fixedPoint_lower_bound hβ4 hq
-  have hqpos : 0 < q := lt_of_lt_of_le hqminpos hqle
-  set c : ℝ := (Real.sqrt ((N : ℝ) + 1))⁻¹ with hc
-  have hc2 : c ^ 2 = 1 / ((N : ℝ) + 1) := by
-    rw [hc, inv_pow, Real.sq_sqrt (by positivity)]; ring
-  have hc0 : 0 ≤ c := by positivity
-  obtain ⟨F2, hF2⟩ : ∃ F2 : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ, ∀ w, F2 w =
-      (Real.tanh (c * β * ∑ i : Fin N, w.2 i * m w.1 i + h) -
-        Real.tanh (β * Real.sqrt q * Z w + h)) ^ 2 := ⟨_, fun _ => rfl⟩
-  have hpt : ∀ g : FinPairs N → ℝ, ∫ y, F2 (g, y) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
-      ≤ β₀ ^ 2 / qmin * B g := fun g => by
-    have hLip : ∀ y : Fin N → ℝ, F2 (g, y) ≤
-        β ^ 2 * (c * (m g ⬝ᵥ y) - Real.sqrt q * Z (g, y)) ^ 2 := fun y => by
-      rw [hF2]
-      have hdot : ∑ i : Fin N, y i * m g i = m g ⬝ᵥ y := by simp [dotProduct, mul_comm]
-      have h1 := Real.abs_tanh_sub_tanh_le (c * β * ∑ i : Fin N, y i * m g i + h)
-        (β * Real.sqrt q * Z (g, y) + h)
-      have h2 : (c * β * ∑ i : Fin N, y i * m g i + h) - (β * Real.sqrt q * Z (g, y) + h) =
-          β * (c * (m g ⬝ᵥ y) - Real.sqrt q * Z (g, y)) := by rw [hdot]; ring
-      rw [h2] at h1
-      calc _ ≤ (β * (c * (m g ⬝ᵥ y) - Real.sqrt q * Z (g, y))) ^ 2 :=
-            sq_le_sq.mpr (by simpa using h1)
-        _ = _ := by ring
-    have hS : m g ⬝ᵥ m g = ∑ i : Fin N, (∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
-        (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g))) ^ 2 := by
-      simp [dotProduct, hm, sq]
-    have hA : (c * Real.sqrt (m g ⬝ᵥ m g)) ^ 2 = (N : ℝ) / ((N : ℝ) + 1) * ((N : ℝ)⁻¹ * ∑ i : Fin N,
-        (∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
-          (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g))) ^ 2) := by
-      rw [mul_pow, hc2, Real.sq_sqrt (by rw [hS]; exact Finset.sum_nonneg fun i _ => sq_nonneg _),
-        hS]
-      field_simp
-    have hB' : (q - (c * Real.sqrt (m g ⬝ᵥ m g)) ^ 2) ^ 2 ≤ B g := by rw [hA]; exact hBpt g
-    have hB0 : 0 ≤ B g := le_trans (sq_nonneg _) hB'
-    have ha0 : 0 ≤ c * Real.sqrt (m g ⬝ᵥ m g) := mul_nonneg hc0 (Real.sqrt_nonneg _)
-    calc ∫ y, F2 (g, y) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
-        ≤ ∫ y, β ^ 2 * (c * (m g ⬝ᵥ y) - Real.sqrt q * Z (g, y)) ^ 2
-          ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-          integral_mono_of_nonneg (ae_of_all _ fun y => by
-              change 0 ≤ F2 (g, y)
-              rw [hF2]; exact sq_nonneg _)
-            ((hZi c (Real.sqrt q) g).const_mul _) (ae_of_all _ hLip)
-      _ = β ^ 2 * (c * Real.sqrt (m g ⬝ᵥ m g) - Real.sqrt q) ^ 2 := by
-          rw [integral_const_mul, hZ]
-      _ ≤ β ^ 2 * ((q - (c * Real.sqrt (m g ⬝ᵥ m g)) ^ 2) ^ 2 / q) := by
-          refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
-          rw [← neg_sub, neg_sq]
-          exact Real.sq_sqrt_sub_le hqpos ha0
-      _ ≤ β₀ ^ 2 * (B g / qmin) :=
-          mul_le_mul hβ2 (div_le_div₀ hB0 hB' hqminpos hqle) (by positivity) (sq_nonneg _)
-      _ = β₀ ^ 2 / qmin * B g := by ring
-  calc _ = ∫ w, F2 w ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-        rw [← (measurePreserving_skCavityDisorderEquiv N).integral_comp' F2]
-        simp only [hF2, hc]
-    _ ≤ ∫ g, ∫ y, F2 (g, y) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-        integral_prod_le_integral_integral_of_nonneg fun w => by rw [hF2]; exact sq_nonneg _
-    _ ≤ ∫ g, β₀ ^ 2 / qmin * B g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-        integral_mono_of_nonneg
-          (ae_of_all _ fun g => integral_nonneg fun y => by rw [hF2]; exact sq_nonneg _)
-          (hBint.const_mul _) (ae_of_all _ hpt)
-    _ = β₀ ^ 2 / qmin * ∫ g, B g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-        integral_const_mul _ _
-    _ ≤ β₀ ^ 2 / qmin * (K₂ / ((N : ℝ) + 1)) :=
-        mul_le_mul_of_nonneg_left hBle (by positivity)
-    _ ≤ (β₀ ^ 2 / qmin * K₂ + 1) / ((N : ℝ) + 1) := by
-        rw [← mul_div_assoc]
-        exact div_le_div_of_nonneg_right (by linarith) (by positivity)
-
-/-- **The renormalized cavity Gaussian of the `(N+1)`-spin system** (Talagrand's
-`z = A⁻¹ ∑_i g_i ⟨σ_i⟩_-`): with `m g' i = ⟨σ_i⟩_-` the old magnetizations at
-`β_- = β √(N/(N+1))`, there is a projection `Z` of (old couplings, new edges) such that `Z ∘ e` is
-a standard Gaussian independent of the old couplings, with the `y`-average of Eq. (1.188). -/
-theorem exists_sk_cavity_gaussian (β h : ℝ) {N : ℕ} (hN : 0 < N) :
-    ∃ (m : (FinPairs N → ℝ) → Fin N → ℝ) (Z : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ),
-      (∀ g i, m g i = ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted
-        (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g))) ∧
-      (∀ i, Measurable fun g => m g i) ∧ Measurable Z ∧
-      IndepFun (fun g => Z (skCavityDisorderEquiv N g)) (fun g => (skCavityDisorderEquiv N g).1)
-        (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ∧
-      (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).map
-        (fun g => Z (skCavityDisorderEquiv N g)) = gaussianReal 0 1 ∧
-      (∀ (c t : ℝ) (g : FinPairs N → ℝ), Integrable
-        (fun y : Fin N → ℝ => (c * (m g ⬝ᵥ y) - t * Z (g, y)) ^ 2)
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ∧
-      (∀ (c t : ℝ) (g : FinPairs N → ℝ), ∫ y : Fin N → ℝ, (c * (m g ⬝ᵥ y) - t * Z (g, y)) ^ 2
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
-          (c * Real.sqrt (m g ⬝ᵥ m g) - t) ^ 2) := by
-  obtain ⟨m, hm⟩ : ∃ m : (FinPairs N → ℝ) → Fin N → ℝ, ∀ g i, m g i = ∫ b, ((b i : ℤ) : ℝ)
-      ∂(Measure.count.tilted (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g)) :=
-    ⟨fun g i => _, fun _ _ => rfl⟩
-  have hmeas : ∀ i, Measurable fun g => m g i := fun i => by
-    simp_rw [hm]
-    exact measurable_integral_spin_skGibbsEnergy N _ h i
+  obtain ⟨K₂, hK₂0, hK₂⟩ := sk_old_overlap_dev_bound β₀ hβ₀'
+  set qmin : ℝ := (Real.sinh (2 * |h|) / (Real.cosh (2 * h) + Real.exp (2 * β₀ ^ 2))) ^ 2 with hqmin
+  refine ⟨β₀ ^ 2 / qmin * K₂ + 1, by positivity, fun β hβ q hq N hN => ?_⟩
+  have hβ2 : β ^ 2 ≤ β₀ ^ 2 := sq_le_sq.2 (hβ.trans (le_abs_self _))
+  obtain ⟨hDint, hDle⟩ := hK₂ β h hβ q hq N hN
+  have hmm := measurable_integral_spin_skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h
+  obtain ⟨m, hm⟩ : ∃ m : (FinPairs N → ℝ) → Fin N → ℝ, ∀ g i, ∫ b, ((b i : ℤ) : ℝ)
+      ∂(Measure.count.tilted (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g)) = m g i :=
+    ⟨_, fun _ _ => rfl⟩
+  simp only [hm] at hDint hDle hmm ⊢
   obtain ⟨Z, hZ, hind, hlaw, hZi, hZint⟩ := exists_independent_gaussian_projection hN
-    (measurePreserving_skCavityDisorderEquiv N) hmeas
-  exact ⟨m, Z, hm, hmeas, hZ, hind, hlaw, hZi, hZint⟩
+    (measurePreserving_skCavityDisorderEquiv N) hmm
+  refine ⟨fun g => Z (skCavityDisorderEquiv N g), hZ.comp (skCavityDisorderEquiv N).measurable,
+    hlaw, hind, ?_⟩
+  rcases eq_or_ne h 0 with rfl | hh
+  · have hq0 : q = 0 := (fixedPoint_zero_field_iff ((sq_le_one_iff_abs_le_one β).1 (by
+      linarith only [hβ2, hβ₀', sq_nonneg β₀]))).1 (by simpa only [add_zero] using hq)
+    exact le_of_eq_of_le (by simp [hq0, ← hm, integral_spin_eq_zero_of_field_zero])
+      (by positivity : (0 : ℝ) ≤ _)
+  have hqmin0 : 0 < qmin := by
+    have := Real.sinh_pos_iff.2 (mul_pos two_pos (abs_pos.2 hh))
+    positivity
+  have hqle : qmin ≤ q := fixedPoint_lower_bound hβ2 hq
+  set c : ℝ := (Real.sqrt ((N : ℝ) + 1))⁻¹ with hc
+  -- the average over the couplings of the last spin, for fixed old couplings
+  have hpt : ∀ g : FinPairs N → ℝ, ∫ y : Fin N → ℝ, (Real.tanh (c * β * ∑ i, y i * m g i + h) -
+        Real.tanh (β * √q * Z (g, y) + h)) ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
+      β₀ ^ 2 / qmin * (q - ((N : ℝ) + 1)⁻¹ * ∑ i, m g i ^ 2) ^ 2 :=
+    fun g => by
+      have hA : (c * √(m g ⬝ᵥ m g)) ^ 2 = ((N : ℝ) + 1)⁻¹ * ∑ i, m g i ^ 2 := by
+        simp only [dotProduct, ← sq]
+        rw [mul_pow, hc, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
+      have hlin : ∀ y : Fin N → ℝ, c * β * ∑ i, y i * m g i = β * (c * (m g ⬝ᵥ y)) := fun y => by
+        simp only [dotProduct, mul_comm (m g _)]; ring
+      simp only [hlin, ← hA]
+      refine (integral_sq_tanh_sub_tanh_le (hqmin0.trans_le hqle) (by positivity)
+        (hZi c (√q) g) (hZint c (√q) g) β h).trans ?_
+      rw [div_mul_eq_mul_div, mul_div_assoc]
+      exact mul_le_mul hβ2 (div_le_div_of_nonneg_left (sq_nonneg _) hqmin0 hqle)
+        (div_nonneg (sq_nonneg _) (hqmin0.le.trans hqle)) (sq_nonneg _)
+  calc _ = _ := (measurePreserving_skCavityDisorderEquiv N).integral_comp' fun w =>
+          (Real.tanh (c * β * ∑ i, w.2 i * m w.1 i + h) - Real.tanh (β * √q * Z w + h)) ^ 2
+    _ ≤ _ := integral_prod_le_integral_integral_of_nonneg fun w => sq_nonneg _
+    _ ≤ _ := integral_mono_of_nonneg
+          (ae_of_all _ fun g => integral_nonneg fun y => sq_nonneg _)
+          (hDint.const_mul (β₀ ^ 2 / qmin)) (ae_of_all _ hpt)
+    _ ≤ _ := by
+        rw [integral_const_mul, add_div, mul_div_assoc]
+        exact (mul_le_mul_of_nonneg_left hDle (by positivity)).trans
+          (le_add_of_nonneg_right (by positivity))
 
-/-- With no external field the fixed point vanishes. -/
-theorem fixedPoint_eq_zero_of_field_zero {β q : ℝ} (hβ : 4 * β ^ 2 < 1)
-    (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + 0) ^ 2 ∂(gaussianReal 0 1) = q) :
-    q = 0 := by
-  have hq := fixedPoint_mem_Icc hfix
-  have hint : Integrable (fun x : ℝ => (β * Real.sqrt q * x) ^ 2) (gaussianReal 0 1) :=
-    ((memLp_id_gaussianReal 2).integrable_sq.const_mul ((β * Real.sqrt q) ^ 2)).congr
-      (Filter.Eventually.of_forall fun x => by simp [mul_pow])
-  have h1 : q ≤ β ^ 2 * q := by
-    calc q = ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + 0) ^ 2 ∂(gaussianReal 0 1) := hfix.symm
-      _ ≤ ∫ x : ℝ, (β * Real.sqrt q * x) ^ 2 ∂(gaussianReal 0 1) :=
-          integral_mono (integrable_tanh_sq_affine _ _) hint fun x => by
-            rw [add_zero]
-            exact sq_le_sq.mpr (by simpa using Real.abs_tanh_le_abs (β * Real.sqrt q * x))
-      _ = β ^ 2 * q := by
-          simp_rw [mul_pow]
-          rw [integral_const_mul, integral_sq_gaussianReal_zero_one, mul_one, Real.sq_sqrt hq.1]
-  nlinarith [hq.1, sq_nonneg β]
-
-/-- **Lemma 1.7.6 (Talagrand).**  Let `0 ≤ β ≤ β₀`, `4 β₀² < 1` and let `q` solve the fixed-point
+/-- **Lemma 1.7.6 (Talagrand).**  Let `|β| ≤ β₀`, `4 β₀² < 1` and let `q` solve the fixed-point
 equation (1.74).  For the `(N+1)`-spin SK system there is a standard Gaussian `z`, a measurable
 function of all couplings that is independent of the couplings among the first `N` spins, with
 `𝔼 (⟨σ_{N+1}⟩ - tanh(β z √q + h))² ≤ K / (N+1)`.  The constant `K` depends on `β₀` and `h` only
 (it degenerates as `h → 0`, as the book remarks); for `h = 0` one has `q = 0` and the bound is
 trivial.  Here `⟨σ_{N+1}⟩` is the Gibbs mean of the last spin. -/
-theorem sk_last_spin_gaussian_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, 0 ≤ β → β ≤ β₀ → ∀ q : ℝ,
+theorem sk_last_spin_gaussian_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, |β| ≤ β₀ → ∀ q : ℝ,
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
       ∀ N : ℕ, 0 < N → ∃ z : (FinPairs (N + 1) → ℝ) → ℝ, Measurable z ∧
         (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).map z = gaussianReal 0 1 ∧
@@ -390,79 +319,25 @@ theorem sk_last_spin_gaussian_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ�
           (∫ σ, ((σ (Fin.last N) : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) -
             Real.tanh (β * Real.sqrt q * z g + h)) ^ 2
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) := by
-  obtain ⟨K₁, hK₁0, hK₁⟩ := sk_last_spin_tanh_approx β₀ hβ₀ hβ₀' h
-  by_cases hh : h = 0
-  · refine ⟨1, one_pos, fun β hβ0 hββ₀ q hq N hN => ?_⟩
-    subst hh
-    obtain ⟨m, Z, -, -, hZ, hind, hlaw, -, -⟩ := exists_sk_cavity_gaussian β 0 hN
-    have hβ4 : 4 * β ^ 2 < 1 := by nlinarith [pow_le_pow_left₀ hβ0 hββ₀ 2]
-    have hq0 := fixedPoint_eq_zero_of_field_zero hβ4 hq
-    refine ⟨fun g => Z (skCavityDisorderEquiv N g), hZ.comp (skCavityDisorderEquiv N).measurable,
-      hlaw, hind, ?_⟩
-    simp only [hq0, integral_spin_eq_zero_of_field_zero, Real.sqrt_zero, mul_zero, zero_mul,
-      add_zero, Real.tanh_zero, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, integral_zero]
-    positivity
-  obtain ⟨K₃, hK₃0, hK₃⟩ := sk_cavity_tanh_gaussian_sub_le β₀ hβ₀' h hh
-  refine ⟨2 * K₁ + 2 * K₃, by positivity, fun β hβ0 hββ₀ q hq N hN => ?_⟩
-  obtain ⟨m, Z, hm, hmm, hZ, hind, hlaw, hZi, hZint⟩ := exists_sk_cavity_gaussian β h hN
-  have hem := (skCavityDisorderEquiv N).measurable
-  refine ⟨fun g => Z (skCavityDisorderEquiv N g), hZ.comp hem, hlaw, hind, ?_⟩
-  have h2 := hK₃ β hβ0 hββ₀ q hq N hN Z m hm hZi hZint
-  have h1 := hK₁ β (by rw [abs_of_nonneg hβ0]; exact hββ₀) N hN
-  obtain ⟨X, hX⟩ : ∃ X : (FinPairs (N + 1) → ℝ) → ℝ, ∀ g, X g =
-      ∫ σ, ((σ (Fin.last N) : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) :=
-    ⟨fun g => _, fun _ => rfl⟩
-  obtain ⟨T, hT⟩ : ∃ T : (FinPairs (N + 1) → ℝ) → ℝ, ∀ g, T g =
-      Real.tanh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β *
-        ∑ i : Fin N, (skCavityDisorderEquiv N g).2 i * m (skCavityDisorderEquiv N g).1 i + h) :=
-    ⟨fun g => _, fun _ => rfl⟩
-  obtain ⟨W, hW⟩ : ∃ W : (FinPairs (N + 1) → ℝ) → ℝ, ∀ g, W g =
-      Real.tanh (β * Real.sqrt q * Z (skCavityDisorderEquiv N g) + h) :=
-    ⟨fun g => _, fun _ => rfl⟩
-  have h1' : ∫ g, (X g - T g) ^ 2 ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
-      K₁ / ((N : ℝ) + 1) := by
-    simpa only [hX, hT, hm] using h1
-  have h2' : ∫ g, (T g - W g) ^ 2 ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
-      K₃ / ((N : ℝ) + 1) := by
-    simpa only [hT, hW] using h2
-  have hXm : Measurable X := by
-    rw [show X = fun g => ∫ σ, ((σ (Fin.last N) : ℤ) : ℝ)
-      ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) from funext hX]
-    exact measurable_integral_spin_skGibbsEnergy (N + 1) β h (Fin.last N)
-  have hTm : Measurable T := by
-    rw [show T = fun g => Real.tanh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β *
-        ∑ i : Fin N, (skCavityDisorderEquiv N g).2 i * m (skCavityDisorderEquiv N g).1 i + h)
-      from funext hT]
-    refine Real.continuous_tanh.measurable.comp ((Measurable.const_mul ?_ _).add_const h)
-    exact Finset.measurable_sum _ fun i _ =>
-      ((measurable_pi_apply i).comp (measurable_snd.comp hem)).mul
-        ((hmm i).comp (measurable_fst.comp hem))
-  have hWm : Measurable W := by
-    rw [show W = fun g => Real.tanh (β * Real.sqrt q * Z (skCavityDisorderEquiv N g) + h)
-      from funext hW]
-    exact Real.continuous_tanh.measurable.comp (((hZ.comp hem).const_mul _).add_const h)
-  have hX1 : ∀ g, |X g| ≤ 1 := fun g => by rw [hX]; exact abs_integral_spin_le_one _ _
-  have hT1 : ∀ g, |T g| ≤ 1 := fun g => by rw [hT]; exact (Real.abs_tanh_lt_one _).le
-  have hW1 : ∀ g, |W g| ≤ 1 := fun g => by rw [hW]; exact (Real.abs_tanh_lt_one _).le
-  have hi1 := integrable_sq_sub_of_abs_le
-    (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) hXm hTm hX1 hT1
-  have hi2 := integrable_sq_sub_of_abs_le
-    (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) hTm hWm hT1 hW1
-  have hgoal : ∫ g, (X g - W g) ^ 2 ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
-      ∫ g, (2 * (X g - T g) ^ 2 + 2 * (T g - W g) ^ 2)
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-    integral_mono_of_nonneg (ae_of_all _ fun g => sq_nonneg _)
-      ((hi1.const_mul 2).add (hi2.const_mul 2)) (ae_of_all _ fun g => by
-        nlinarith [sq_nonneg ((X g - T g) - (T g - W g))])
-  rw [integral_add (hi1.const_mul 2) (hi2.const_mul 2), integral_const_mul,
-    integral_const_mul] at hgoal
-  simp only [hX, hW] at hgoal
-  calc _ ≤ _ := hgoal
-    _ ≤ 2 * (K₁ / ((N : ℝ) + 1)) + 2 * (K₃ / ((N : ℝ) + 1)) := by
-        have := h1'; have := h2'
-        simp only [hX, hT] at *
-        nlinarith
-    _ = (2 * K₁ + 2 * K₃) / ((N : ℝ) + 1) := by ring
+  obtain ⟨K₁, hK₁0, hK₁⟩ := sk_last_spin_tanh_approx |β₀| (abs_nonneg _) (by rwa [sq_abs]) h
+  obtain ⟨K₂, hK₂0, hK₂⟩ := sk_cavity_tanh_gaussian_sub_le β₀ hβ₀' h
+  refine ⟨2 * K₁ + 2 * K₂, by positivity, fun β hβ q hq N hN => ?_⟩
+  obtain ⟨z, hz, hlaw, hind, hle⟩ := hK₂ β hβ q hq N hN
+  have hT : Measurable fun g : FinPairs (N + 1) → ℝ => Real.tanh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β *
+      ∑ i : Fin N, (skCavityDisorderEquiv N g).2 i * ∫ b, ((b i : ℤ) : ℝ)
+        ∂(Measure.count.tilted (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h
+          (skCavityDisorderEquiv N g).1)) + h) := by
+    have he := (skCavityDisorderEquiv N).measurable
+    exact Real.continuous_tanh.measurable.comp (((Finset.measurable_sum _ fun i _ =>
+      ((measurable_pi_apply i).comp he.snd).mul
+        ((measurable_integral_spin_skGibbsEnergy N _ h i).comp he.fst)).const_mul _).add_const h)
+  refine ⟨z, hz, hlaw, hind, (integral_sq_sub_le_two_mul_add
+    (integrable_sq_sub_of_abs_le (measurable_integral_spin_skGibbsEnergy (N + 1) β h (Fin.last N))
+      hT (fun _ => abs_integral_spin_le_one _ _) fun _ => (Real.abs_tanh_lt_one _).le)
+    (integrable_sq_sub_of_abs_le hT (by fun_prop) (fun _ => (Real.abs_tanh_lt_one _).le)
+      fun _ => (Real.abs_tanh_lt_one _).le)).trans ?_⟩
+  rw [add_div, mul_div_assoc, mul_div_assoc]
+  gcongr
+  exact hK₁ β (hβ.trans (le_abs_self _)) N hN
 
 end SpinGlasses

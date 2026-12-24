@@ -27,20 +27,23 @@ Every expectation over `(x₀, z)` is transferred to a Gaussian integral over `y
 
 ## Main results
 
-* `ProbabilityTheory.hasDerivAt_scalarChannelFreeEntropy`: `F'(lam) = q(lam) / 2` (7.43).
-* `ProbabilityTheory.integral_mul_scalarChannelPosteriorMean_eq_overlap`: the Nishimori identity
-  `𝔼 [x₀ ⟨x⟩] = 𝔼 [⟨x⟩²]`.
-* `ProbabilityTheory.scalarChannelMMSE_eq`: `MMSE(lam) = 𝔼 [X²] - q(lam)`.
-* `ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo`: the I-MMSE theorem
+* `ProbabilityTheory.hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le`:
+  `F'(lam) = q(lam) / 2` (7.43).
+* `ProbabilityTheory.integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le`:
+  the Nishimori identity `𝔼 [x₀ ⟨x⟩] = 𝔼 [⟨x⟩²]`.
+* `ProbabilityTheory.scalarChannelMMSE_eq_of_ae_abs_le`: `MMSE(lam) = 𝔼 [X²] - q(lam)`.
+* `ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le`: the I-MMSE theorem
   `I'(lam) = MMSE(lam) / 2` (7.42).
 * `ProbabilityTheory.hasDerivAt_scalarChannelOverlap_posteriorVar`:
   `q'(lam) = 𝔼 [Var(x | Y)²]` (Exercise 7.3).
-* `ProbabilityTheory.convexOn_scalarChannelFreeEntropy`,
-  `ProbabilityTheory.concaveOn_scalarChannelMutualInfo`: convexity of `F` and concavity of `I`
-  on `(0, ∞)` (Exercise 7.3).
+* `ProbabilityTheory.convexOn_scalarChannelFreeEntropy_of_ae_abs_le`,
+  `ProbabilityTheory.concaveOn_scalarChannelMutualInfo_of_ae_abs_le`:
+  convexity of `F` and concavity of `I` on `(0, ∞)` (Exercise 7.3).
 
-The book needs only a finite second moment; we assume `∀ᵐ x ∂μ, |x| ≤ R` so that every
-differentiation under the integral sign is elementary (see the blueprint comparison remark).
+The book needs only a finite second moment. Here `∀ᵐ x ∂μ, |x| ≤ R`, so that every differentiation
+under the integral sign is elementary. `IMMSEFiniteMoment.lean` removes this assumption by
+truncation. The theorems there have the plain names, and those here have the suffix
+`_of_ae_abs_le`.
 
 ## References
 
@@ -305,7 +308,7 @@ theorem scalarChannelOverlap_eq_integral (hlam : 0 ≤ lam) :
 
 
 /-- **Free entropy derivative (7.43):** `F'(lam) = q(lam) / 2`. -/
-theorem hasDerivAt_scalarChannelFreeEntropy (hlam : 0 < lam) :
+theorem hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le (hlam : 0 < lam) :
     HasDerivAt (scalarChannelFreeEntropy μ) (scalarChannelOverlap μ lam / 2) lam := by
   refine (hasDerivAt_scalarChannelFreeEntropy_aux hμ hlam).congr_deriv ?_
   rw [integral_dFreeEntropy_eq hμ hlam, scalarChannelOverlap_eq_integral hμ hlam.le,
@@ -331,7 +334,7 @@ theorem scalarChannelPosteriorVar_eq (hlam : 0 ≤ lam) (y : ℝ) :
   rw [h2, ← h1]
 
 /-- **Nishimori identity for the scalar Gaussian channel:** `𝔼 [x₀ ⟨x⟩] = 𝔼 [⟨x⟩²] = q(lam)`. -/
-theorem integral_mul_scalarChannelPosteriorMean_eq_overlap (hlam : 0 ≤ lam) :
+theorem integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le (hlam : 0 ≤ lam) :
     ∫ p : ℝ × ℝ, p.1 * postMean[μ, lam, (√lam * p.1 + p.2)]
       ∂μ.prod (gaussianReal 0 1) = scalarChannelOverlap μ lam := by
   have hm := abs_scalarChannelPosteriorMean_le hμ hlam
@@ -352,7 +355,7 @@ theorem integral_mul_scalarChannelPosteriorMean_eq_overlap (hlam : 0 ≤ lam) :
   field_simp
 
 /-- **Nishimori identity, MMSE form:** `MMSE(lam) = 𝔼[X²] - q(lam)`. -/
-theorem scalarChannelMMSE_eq (hlam : 0 ≤ lam) :
+theorem scalarChannelMMSE_eq_of_ae_abs_le (hlam : 0 ≤ lam) :
     scalarChannelMMSE μ lam = (∫ x, x ^ 2 ∂μ) - scalarChannelOverlap μ lam := by
   have hR := nonneg_of_ae_abs_le hμ
   have hm := abs_scalarChannelPosteriorMean_le hμ hlam
@@ -386,17 +389,18 @@ theorem scalarChannelMMSE_eq (hlam : 0 ≤ lam) :
             postMean[μ, lam, (√lam * p.1 + p.2)])) (μ.prod (gaussianReal 0 1)) :=
           i1.sub (i2.const_mul 2)
         rw [integral_add iA i3, integral_sub i1 (i2.const_mul 2),
-          integral_const_mul, hx2, integral_mul_scalarChannelPosteriorMean_eq_overlap hμ hlam,
+          integral_const_mul, hx2,
+          integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le hμ hlam,
           ← scalarChannelOverlap_def]
         ring
 
 
 /-- **The I-MMSE theorem (7.42):** `I'(lam) = MMSE(lam) / 2`. -/
-theorem hasDerivAt_scalarChannelMutualInfo (hlam : 0 < lam) :
+theorem hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le (hlam : 0 < lam) :
     HasDerivAt (scalarChannelMutualInfo μ) (scalarChannelMMSE μ lam / 2) lam := by
   refine ((((hasDerivAt_id lam).mul_const (∫ x, x ^ 2 ∂μ)).div_const 2).sub
-    (hasDerivAt_scalarChannelFreeEntropy hμ hlam)).congr_deriv ?_
-  rw [scalarChannelMMSE_eq hμ hlam.le]
+    (hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ hlam)).congr_deriv ?_
+  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ hlam.le]
   ring
 
 end Posterior
@@ -617,15 +621,18 @@ theorem integral_overlap_deriv_nonneg (hlam : 0 ≤ lam) :
   integral_nonneg fun y => mul_nonneg (scalarChannelZ_pos hμ hlam y).le (sq_nonneg _)
 
 /-- **Convexity of the free entropy (Exercise 7.3).** -/
-theorem convexOn_scalarChannelFreeEntropy : ConvexOn ℝ (Ioi 0) (scalarChannelFreeEntropy μ) := by
+theorem convexOn_scalarChannelFreeEntropy_of_ae_abs_le :
+    ConvexOn ℝ (Ioi 0) (scalarChannelFreeEntropy μ) := by
   refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Ioi 0)
     (f' := fun x => scalarChannelOverlap μ x / 2)
     (f'' := fun x => (∫ y, Z[μ, x, y] * (Mom[2, μ, x, y] /
       Z[μ, x, y] - (Mom[1, μ, x, y] /
         Z[μ, x, y]) ^ 2) ^ 2 ∂gaussianReal 0 1) / 2)
-    (fun x hx => (hasDerivAt_scalarChannelFreeEntropy hμ hx).continuousAt.continuousWithinAt)
+    (fun x hx =>
+      (hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ hx).continuousAt.continuousWithinAt)
     (fun x hx => by
-      rw [interior_Ioi] at hx ⊢; exact (hasDerivAt_scalarChannelFreeEntropy hμ hx).hasDerivWithinAt)
+      rw [interior_Ioi] at hx ⊢
+      exact (hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ hx).hasDerivWithinAt)
     (fun x hx => by
       rw [interior_Ioi] at hx ⊢
       exact ((hasDerivAt_scalarChannelOverlap hμ hx).div_const 2).hasDerivWithinAt)
@@ -634,21 +641,24 @@ theorem convexOn_scalarChannelFreeEntropy : ConvexOn ℝ (Ioi 0) (scalarChannelF
       exact div_nonneg (integral_overlap_deriv_nonneg hμ (le_of_lt hx)) zero_le_two)
 
 /-- **Concavity of the mutual information (Exercise 7.3).** -/
-theorem concaveOn_scalarChannelMutualInfo : ConcaveOn ℝ (Ioi 0) (scalarChannelMutualInfo μ) := by
+theorem concaveOn_scalarChannelMutualInfo_of_ae_abs_le :
+    ConcaveOn ℝ (Ioi 0) (scalarChannelMutualInfo μ) := by
   refine concaveOn_of_hasDerivWithinAt2_nonpos (convex_Ioi 0)
     (f' := fun x => scalarChannelMMSE μ x / 2)
     (f'' := fun x => -(∫ y, Z[μ, x, y] * (Mom[2, μ, x, y] /
       Z[μ, x, y] - (Mom[1, μ, x, y] /
         Z[μ, x, y]) ^ 2) ^ 2 ∂gaussianReal 0 1) / 2)
-    (fun x hx => (hasDerivAt_scalarChannelMutualInfo hμ hx).continuousAt.continuousWithinAt)
+    (fun x hx =>
+      (hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le hμ hx).continuousAt.continuousWithinAt)
     (fun x hx => by
-      rw [interior_Ioi] at hx ⊢; exact (hasDerivAt_scalarChannelMutualInfo hμ hx).hasDerivWithinAt)
+      rw [interior_Ioi] at hx ⊢
+      exact (hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le hμ hx).hasDerivWithinAt)
     (fun x hx => by
       rw [interior_Ioi] at hx ⊢
       have h := ((hasDerivAt_scalarChannelOverlap hμ hx).const_sub (∫ x, x ^ 2 ∂μ)).div_const 2
       refine (h.congr_of_eventuallyEq ?_).hasDerivWithinAt
       filter_upwards [Ioi_mem_nhds (mem_Ioi.1 hx)] with t ht
-      rw [scalarChannelMMSE_eq hμ (le_of_lt ht)])
+      rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (le_of_lt ht)])
     (fun x hx => by
       rw [interior_Ioi] at hx
       have := integral_overlap_deriv_nonneg hμ (le_of_lt hx)

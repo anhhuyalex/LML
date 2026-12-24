@@ -60,15 +60,11 @@ theorem exists_const_hopfieldRS_field_curve :
   have hβ0 : 0 < β := by linarith
   have hΛ0 : 0 < Λ := by linarith
   -- the root at each field
-  have hexm (h : ℝ) : ∃ m : ℝ, h ∈ Ici h₁ → 0 < m ∧ Real.tanh (β * m + h) = m := by
-    by_cases hh : h ∈ Ici h₁
-    · obtain ⟨m, h1, -, h2⟩ := Real.exists_pos_tanh_mul_add_eq_self (β := β) (h := h) (by
-        rcases (hh₁.trans hh).eq_or_lt with h0 | h0
-        · exact Or.inr ⟨h0.symm, hβ⟩
-        · exact Or.inl h0)
-      exact ⟨m, fun _ => ⟨h1, h2⟩⟩
-    · exact ⟨0, fun h => absurd h hh⟩
-  choose m hm using hexm
+  have hexm : ∀ h ∈ Ici h₁, ∃ m : ℝ, 0 < m ∧ Real.tanh (β * m + h) = m := fun h hh => by
+    obtain ⟨m, h1, -, h2⟩ := Real.exists_pos_tanh_mul_add_eq_self (β := β) (h := h)
+      ((hh₁.trans hh).eq_or_lt.symm.imp_right fun h0 => ⟨h0.symm, hβ⟩)
+    exact ⟨m, h1, h2⟩
+  choose! m hm using hexm
   have hle (h : ℝ) (hh : h ∈ Ici h₁) := Real.root_le_root_of_field_le hh₁ hh hroot₁ (hm h hh).1
     (hm h hh).2
   have hm1 (h : ℝ) (hh : h ∈ Ici h₁) : m h ≤ 1 := (hm h hh).2 ▸ (Real.tanh_lt_one _).le
@@ -80,15 +76,11 @@ theorem exists_const_hopfieldRS_field_curve :
   have hτ0 (h : ℝ) (hh : h ∈ Ici h₁) : 0 ≤ τ β (m h) :=
     le_trans (mul_nonneg (Real.sqrt_nonneg _) (hm h hh).1.le)
       (H β h (m h) hβ (hh₁.trans hh) (hm h hh).1 (hm h hh).2).1
-  have hexx (h : ℝ) : ∃ x : ℝ × ℝ × ℝ, h ∈ Ici h₁ →
+  have hexx : ∀ h ∈ Ici h₁, ∃ x : ℝ × ℝ × ℝ,
       IsHopfieldRSSolution α β β h (m h) x.1 x.2.1 x.2.2 ∧
-        ∀ y : ℝ × ℝ × ℝ, IsHopfieldRSSolution α β β h (m h) y.1 y.2.1 y.2.2 → y = x := by
-    by_cases hh : h ∈ Ici h₁
-    · obtain ⟨x, h1, h2⟩ :=
-        (hC h hh).existsUnique_isHopfieldRSSolution (hm h hh).1 (hm1 h hh) (hτ0 h hh)
-      exact ⟨x, fun _ => ⟨h1, h2⟩⟩
-    · exact ⟨0, fun h => absurd h hh⟩
-  choose x hx using hexx
+        ∀ y : ℝ × ℝ × ℝ, IsHopfieldRSSolution α β β h (m h) y.1 y.2.1 y.2.2 → y = x := fun h hh =>
+    (hC h hh).existsUnique_isHopfieldRSSolution (hm h hh).1 (hm1 h hh) (hτ0 h hh)
+  choose! x hx using hexx
   have hderiv {h : ℝ} (hh : h ∈ Ici h₁) : HasDerivWithinAt
       (fun h => hopfieldRSFreeEnergy α β β h (x h).1 (x h).2.1 (x h).2.2) (x h).1 (Ici h₁) h := by
     have hmt : ContinuousWithinAt m (Ici h₁) h := Real.tendsto_root_field (Ici_subset_Ici.2 hh₁) hh

@@ -56,10 +56,10 @@ namespace EvenAction
 variable {ι : Type uI} [Fintype ι]
 
 /-- Embed the existing quartic action into the general even-action hierarchy. -/
-def ofQuartic (P : Matrix ι ι ℝ) (A : QuarticCoupling ι) : EvenAction ι where
+def ofQuartic (P : Matrix ι ι ℝ) (A : EvenCoupling ι 2) : EvenAction ι where
   precision := P
   cutoff := 2
-  coupling := fun m => if h : m = 2 then h ▸ EvenCoupling.ofQuartic A else EvenCoupling.zero ι m
+  coupling := fun m => if h : m = 2 then h ▸ A else 0
 
 /-- The interaction part of the action, with the order-`2m` coupling weighted by `ε^(m-1)`. -/
 def interactionPotential (A : EvenAction ι) (ε : ℝ) (z : EuclideanSpace ℝ ι) : ℝ :=
@@ -83,12 +83,6 @@ theorem potential_def (A : EvenAction ι) (ε : ℝ) (z : EuclideanSpace ℝ ι)
 def measure (A : EvenAction ι) (ε : ℝ) : Measure (EuclideanSpace ℝ ι) :=
   Action.measure volume (A.potential ε)
 
-/-- Truncate an even action by lowering its interaction cutoff. -/
-def truncate (A : EvenAction ι) (k : ℕ) : EvenAction ι where
-  precision := A.precision
-  cutoff := min A.cutoff k
-  coupling := A.coupling
-
 -- An action with cutoff `2` has interaction potential equal to its single half-degree-two term:
 -- the sum in `interactionPotential` runs over `m ∈ Icc 2 2 = {2}` with weight `ε^(2-1) = ε`.
 private lemma interactionPotential_eq_of_cutoff_two {ι : Type uI} [Fintype ι]
@@ -98,16 +92,9 @@ private lemma interactionPotential_eq_of_cutoff_two {ι : Type uI} [Fintype ι]
 
 -- The half-degree-two slot of `ofQuartic` carries the original quartic coupling.
 private lemma ofQuartic_coupling_two {ι : Type uI}
-    (P : Matrix ι ι ℝ) (A : QuarticCoupling ι) :
-    (ofQuartic P A).coupling 2 = EvenCoupling.ofQuartic A := by
+    (P : Matrix ι ι ℝ) (A : EvenCoupling ι 2) :
+    (ofQuartic P A).coupling 2 = A := by
   simp [ofQuartic]
-
--- The even potential of the embedded quartic coupling is the quartic potential: both expand to
--- `(4!)⁻¹ * ∑ q, A.coeff q * ∏ r, z (q r)`, since `(2*2)! = 4!`.
-private lemma evenCoupling_ofQuartic_potential {ι : Type uI} [Fintype ι]
-    (A : QuarticCoupling ι) (z : EuclideanSpace ℝ ι) :
-    (EvenCoupling.ofQuartic A).potential z = A.potential z := by
-  exact QuarticCoupling.evenCoupling_ofQuartic_potential A z
 
 /-- The general interaction potential specializes to the existing quartic potential.
 
@@ -116,11 +103,11 @@ Informal proof: `Finset.Icc 2 2` contains only two, the assigned scaling is `ε^
 `eq:quartic-action-intro` with `eq:schematic-action-decomposition` in
 `docs/Renormalization.md`.
 -/
-theorem interactionPotential_ofQuartic (P : Matrix ι ι ℝ) (A : QuarticCoupling ι)
+theorem interactionPotential_ofQuartic (P : Matrix ι ι ℝ) (A : EvenCoupling ι 2)
     (ε : ℝ) (z : EuclideanSpace ℝ ι) :
     (ofQuartic P A).interactionPotential ε z = ε * A.potential z := by
   rw [interactionPotential_eq_of_cutoff_two (ofQuartic P A) rfl,
-    ofQuartic_coupling_two, evenCoupling_ofQuartic_potential]
+    ofQuartic_coupling_two]
 
 /-- The full action is invariant under the global sign flip.
 
@@ -242,7 +229,7 @@ potential.
 private lemma EvenAction.interactionPotential_nonneg_of_nonneg
     {ι : Type uI} [Fintype ι]
     (A : EvenAction ι)
-    (hnonneg : ∀ d ∈ Finset.Icc 2 A.cutoff, (A.coupling d).Nonnegative)
+    (hnonneg : ∀ d ∈ Finset.Icc 2 A.cutoff, ∀ z, 0 ≤ (A.coupling d).potential z)
     {ε : ℝ} (hε : 0 ≤ ε) (z : EuclideanSpace ℝ ι) :
     0 ≤ A.interactionPotential ε z := by
   simp only [EvenAction.interactionPotential_def]
@@ -259,7 +246,7 @@ side is integrable by positive definiteness of `P`.
 private lemma EvenAction.integrable_exp_neg_potential_of_nonneg
     {ι : Type uI} [Fintype ι]
     (A : EvenAction ι) (hP : A.precision.PosDef)
-    (hnonneg : ∀ d ∈ Finset.Icc 2 A.cutoff, (A.coupling d).Nonnegative)
+    (hnonneg : ∀ d ∈ Finset.Icc 2 A.cutoff, ∀ z, 0 ≤ (A.coupling d).potential z)
     {ε : ℝ} (hε : 0 ≤ ε) :
     Integrable (fun z : EuclideanSpace ℝ ι => Real.exp (-(A.potential ε z))) volume := by
   refine Integrable.mono (integrable_exp_neg_quadraticAction_of_posDef A.precision hP) ?_ ?_
@@ -290,7 +277,7 @@ summary at <https://en.wikipedia.org/wiki/Linked-cluster_theorem>.
 private theorem EvenAction.linkedCluster_power_counting_bound
     {ι : Type uI} [Fintype ι]
     (A : EvenAction ι) (hP : A.precision.PosDef)
-    (hnonneg : ∀ m ∈ Finset.Icc 2 A.cutoff, (A.coupling m).Nonnegative)
+    (hnonneg : ∀ m ∈ Finset.Icc 2 A.cutoff, ∀ z, 0 ≤ (A.coupling m).potential z)
     (m : ℕ) (hm : 2 ≤ m) (index : Fin (2 * m) → ι) :
     ParametricallySmall (nhdsWithin 0 (Set.Ici 0)) (m - 1)
       (fun ε => jointCumulant (A.measure ε)
@@ -326,7 +313,7 @@ remainder by Gaussian polynomial moments.  This is the linked-cluster theorem; s
 theorem EvenAction.connectedCorrelatorHierarchy
     {ι : Type uI} [Fintype ι]
     (A : EvenAction ι) (hP : A.precision.PosDef)
-    (hnonneg : ∀ m ∈ Finset.Icc 2 A.cutoff, (A.coupling m).Nonnegative) :
+    (hnonneg : ∀ m ∈ Finset.Icc 2 A.cutoff, ∀ z, 0 ≤ (A.coupling m).potential z) :
     HierarchicallyNearlyGaussian A.measure (fun i z => z i)
       (nhdsWithin 0 (Set.Ici 0)) :=
   fun m hm index => EvenAction.linkedCluster_power_counting_bound A hP hnonneg m hm index
@@ -342,7 +329,7 @@ definition of nearly-Gaussianity and equation `eq:connected-correlator-hierarchy
 theorem EvenAction.nearlyGaussian
     {ι : Type uI} [Fintype ι]
     (A : EvenAction ι) (hP : A.precision.PosDef)
-    (hnonneg : ∀ m ∈ Finset.Icc 2 A.cutoff, (A.coupling m).Nonnegative) :
+    (hnonneg : ∀ m ∈ Finset.Icc 2 A.cutoff, ∀ z, 0 ≤ (A.coupling m).potential z) :
     NearlyGaussian A.measure (fun i z => z i) (nhdsWithin 0 (Set.Ici 0)) := by
   sorry
 
@@ -530,7 +517,7 @@ private lemma sixPoint_card_one_eq_top
   have hBsu : B = (Finset.univ : Finset (Fin 6)) :=
     Finset.eq_of_subset_of_card_le hBsub (le_of_eq hsum.symm)
   have hParts : P.parts = (⊤ : Finpartition (Finset.univ : Finset (Fin 6))).parts := by
-    rw [hBparts, hBsu, Finpartition.top_parts_eq_singleton Finset.univ_nonempty.ne_empty]
+    rw [hBparts, hBsu, Finpartition.parts_top Finset.univ_nonempty.ne_empty]
   exact Finpartition.ext hParts
 
 /-- A two-block all-even partition of `Fin 6` has block sizes `4` and `2`. -/
@@ -582,7 +569,7 @@ private lemma sixPoint_even_partitions_card_one :
   · intro h
     exact sixPoint_card_one_eq_top h.2
   · rintro rfl
-    have htop_parts := Finpartition.top_parts_eq_singleton (s := (Finset.univ : Finset (Fin 6)))
+    have htop_parts := Finpartition.parts_top (a := (Finset.univ : Finset (Fin 6)))
       Finset.univ_nonempty.ne_empty
     refine ⟨⟨Finset.mem_univ _, ?_⟩, ?_⟩
     · intro B hB
@@ -964,13 +951,13 @@ theorem map_multivariateGaussian_eq_pi_of_orthogonal_diagonalization
   rw [hstep, multivariateGaussian_diagonal_eq_map_pi_gaussianReal]
 
 /-- A nonzero mixed cumulant rules out independence across that split. -/
-theorem not_indepAcross_of_jointCumulant_ne_zero
+theorem not_indepFun_of_jointCumulant_ne_zero
     {Ω : Type uΩ} {ι : Type uI} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι]
     (μ : Measure Ω) (X : ι → Ω → ℝ) (A : Finset ι)
     (hA : A.Nonempty) (hAc : (Finset.univ \ A).Nonempty)
     (hmeas : ∀ i, AEStronglyMeasurable (X i) μ)
     (hne : jointCumulant μ X ≠ 0) :
-    ¬ IndepAcross μ X A := by
+    ¬ IndepFun (fun ω (i : A) ↦ X i.val ω) (fun ω (i : {i : ι // i ∉ A}) ↦ X i.val ω) μ := by
   intro hindep
   exact hne (jointCumulant_eq_zero_of_indepFun_split X A hA hAc hmeas hindep)
 
@@ -992,23 +979,24 @@ No moment hypothesis on the deformed law is needed: the vanishing of split cumul
 (`jointCumulant_eq_zero_of_indepFun_split`) is purely algebraic once independence factors every
 block moment, with non-integrable blocks handled by the junk value of the integral.
 -/
-theorem QuarticCoupling.eventually_not_indepAcross_of_fourPointContraction_ne_zero
+theorem EvenCoupling.eventually_not_indepFun_of_fourPointContraction_ne_zero
     {ι : Type uI} [Fintype ι] [DecidableEq ι]
-    (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
-    (hK : K.PosSemidef) (hA : A.Nonnegative)
+    (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
+    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (index : Fin 4 → ι)
     (hV2two : ∀ r s : Fin 4,
       Integrable (fun z ↦ A.potential z ^ 2 * (z (index r) * z (index s)))
         (multivariateGaussian 0 K))
     (hV2four : Integrable
-      (fun z ↦ A.potential z ^ 2 * QuarticCoupling.coordinateProduct index z)
+      (fun z ↦ A.potential z ^ 2 * coordinateMonomial index z)
       (multivariateGaussian 0 K))
     (B : Finset (Fin 4)) (hB : B.Nonempty) (hBc : (Finset.univ \ B).Nonempty)
     (hcontract : A.fourPointContraction K index ≠ 0) :
     ∀ᶠ ε in nhdsWithin 0 (Set.Ioi 0),
-      ¬ IndepAcross (deform (multivariateGaussian 0 K) A.potential ε)
-        (fun r : Fin 4 => fun z => z (index r)) B := by
+      ¬ IndepFun (fun z (r : B) ↦ z (index r.val))
+        (fun z (r : {r : Fin 4 // r ∉ B}) ↦ z (index r.val))
+        (deform (multivariateGaussian 0 K) A.potential ε) := by
   set l : Filter ℝ := nhdsWithin 0 (Set.Ioi (0 : ℝ)) with hl_def
   set c : ℝ := A.fourPointContraction K index with hc_def
   set f : ℝ → ℝ := fun ε => jointCumulant (deform (multivariateGaussian 0 K) A.potential ε)
@@ -1036,7 +1024,7 @@ theorem QuarticCoupling.eventually_not_indepAcross_of_fourPointContraction_ne_ze
     filter_upwards [hne] with ε hε
     exact fun h => hε (by rw [h, zero_div])
   filter_upwards [hfne] with ε hεne
-  exact not_indepAcross_of_jointCumulant_ne_zero _ _ B hB hBc (fun r => by fun_prop) hεne
+  exact not_indepFun_of_jointCumulant_ne_zero _ _ B hB hBc (fun r => by fun_prop) hεne
 
 end Renormalization
 

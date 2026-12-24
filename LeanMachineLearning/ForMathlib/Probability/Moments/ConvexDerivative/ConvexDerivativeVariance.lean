@@ -205,9 +205,10 @@ theorem integral_sq_deriv_sub_le
     rwa [variance_eq_integral (hg r (hm.trans_le hr.1)).aestronglyMeasurable.aemeasurable] at h
   set Δ := (∫ ω, g' (t + δ) ω ∂μ) - ∫ ω, g' (t - δ) ω ∂μ with hΔ
   have hpt (ω : Ω) : (g' t ω - ∫ ω', g' t ω' ∂μ) ^ 2 ≤
-      2 * Δ ^ 2 + 6 / δ ^ 2 * (D (t + δ) ω ^ 2 + D (t - δ) ω ^ 2 + D t ω ^ 2) :=
-    sq_le_of_abs_le_add_div hδ ((hconv ω).abs_deriv_sub_deriv_le hGconv hδ (mem_Ioi.2 hm)
-      (mem_Ioi.2 hp) (hderiv ω t h0) (hG h0) (hG hm) (hG hp))
+      2 * Δ ^ 2 + 6 / δ ^ 2 * (D (t + δ) ω ^ 2 + D (t - δ) ω ^ 2 + D t ω ^ 2) := by
+    have h := (hconv ω).abs_deriv_sub_deriv_le hGconv hδ (mem_Ioi.2 hm) (mem_Ioi.2 hp)
+      (hderiv ω t h0) (hG h0) (hG hm) (hG hp)
+    exact sq_le_of_abs_le_add_div hδ h
   have hint : Integrable (fun ω => 2 * Δ ^ 2 +
       6 / δ ^ 2 * (D (t + δ) ω ^ 2 + D (t - δ) ω ^ 2 + D t ω ^ 2)) μ :=
     (integrable_const _).add ((((hD2 _ hp).add (hD2 _ hm)).add (hD2 _ h0)).const_mul _)

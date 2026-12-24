@@ -12,8 +12,8 @@ public import LeanMachineLearning.Optimization.Renormalization.Perturbation
 /-!
 # Symmetric quartic Gaussian perturbations
 
-This file represents a quartic interaction by a coefficient function on ordered four-tuples plus
-an explicit total-symmetry proof.  Positivity is deliberately separate from symmetry: symmetry
+A quartic interaction is an `EvenCoupling ι 2`: a totally symmetric coefficient function on ordered
+four-tuples.  Positivity is deliberately separate from symmetry: symmetry
 drives contraction identities, whereas nonnegativity supplies right-hand normalizability.
 
 The contraction statements use finite sums over tuples and Wick sums over pairings.  Their proofs
@@ -39,96 +39,43 @@ open scoped BigOperators Topology
 
 namespace Renormalization
 
-/-- A totally symmetric coefficient tensor with four finite-index slots. -/
-structure QuarticCoupling (ι : Type*) where
-  /-- Coefficient of an ordered four-tuple. -/
-  coeff : (Fin 4 → ι) → ℝ
-  /-- Coefficients are invariant under every permutation of the four slots. -/
-  coeff_perm : ∀ (σ : Equiv.Perm (Fin 4)) (q : Fin 4 → ι), coeff (q ∘ σ) = coeff q
-
 namespace EvenCoupling
-
-/-- Regard a quartic coupling as an even coupling of half-degree two. -/
-def ofQuartic {ι : Type*} (A : QuarticCoupling ι) : EvenCoupling ι 2 where
-  coeff := A.coeff
-  coeff_perm := A.coeff_perm
-
-end EvenCoupling
-
-namespace QuarticCoupling
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Quartic potential with the conventional `1 / 4!` symmetry factor. -/
-def potential (A : QuarticCoupling ι) (z : EuclideanSpace ℝ ι) : ℝ :=
-  (((4 : ℕ).factorial : ℝ)⁻¹) * ∑ q : Fin 4 → ι, A.coeff q * ∏ r, z (q r)
-
 omit [DecidableEq ι] in
-/-- The defining formula of `potential`, for rewriting. -/
-theorem potential_def (A : QuarticCoupling ι) (z : EuclideanSpace ℝ ι) :
-    potential A z =
+/-- The potential of a coupling with four slots, with the conventional `1 / 4!` symmetry factor. -/
+theorem potential_two (A : EvenCoupling ι 2) (z : EuclideanSpace ℝ ι) :
+    A.potential z =
       (((4 : ℕ).factorial : ℝ)⁻¹) * ∑ q : Fin 4 → ι, A.coeff q * ∏ r, z (q r) := rfl
 
-omit [DecidableEq ι] in
-/-- The quartic potential is the half-degree-two even potential. -/
-@[simp] theorem evenCoupling_ofQuartic_potential (A : QuarticCoupling ι)
-    (z : EuclideanSpace ℝ ι) :
-    (EvenCoupling.ofQuartic A).potential z = A.potential z := by
-  rfl
-
-/-- Pointwise nonnegativity of a quartic potential.  This is not implied by total symmetry. -/
-def Nonnegative (A : QuarticCoupling ι) : Prop :=
-  ∀ z, 0 ≤ A.potential z
-
-/-- A product of coordinates, allowing repetitions through the index map. -/
-def coordinateProduct {n : ℕ} (index : Fin n → ι) (z : EuclideanSpace ℝ ι) : ℝ :=
-  ∏ r, z (index r)
-
 /-- Vacuum contraction appearing in the first-order relative partition function. -/
-def quarticContraction (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) : ℝ :=
+def quarticContraction (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) : ℝ :=
   ∑ q : Fin 4 → ι,
     A.coeff q * K (q 0) (q 1) * K (q 2) (q 3)
 
 /-- Contraction with two external coordinate legs. -/
-def twoPointContraction (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) (i j : ι) : ℝ :=
+def twoPointContraction (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (i j : ι) : ℝ :=
   ∑ q : Fin 4 → ι,
     A.coeff q * K i (q 0) * K j (q 1) * K (q 2) (q 3)
 
 /-- Fully connected contraction with four external coordinate legs. -/
-def fourPointContraction (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
+def fourPointContraction (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (index : Fin 4 → ι) : ℝ :=
   ∑ q : Fin 4 → ι, A.coeff q * ∏ r, K (index r) (q r)
 
-omit [DecidableEq ι] in
-/-- The quartic potential is continuous.
+/-- Nonnegative even potentials are normalizable at every nonnegative coupling.
 
-Informal proof: coordinate evaluation is continuous on Euclidean space; finite products, scalar
-multiples, and finite sums of continuous real-valued functions remain continuous. -/
-theorem continuous_potential (A : QuarticCoupling ι) : Continuous A.potential := by
-  rw [← show (EvenCoupling.ofQuartic A).potential = A.potential by
-    funext z
-    exact evenCoupling_ofQuartic_potential A z]
-  exact EvenCoupling.continuous_potential (EvenCoupling.ofQuartic A)
-
-omit [DecidableEq ι] in
-/-- A quartic potential is invariant under the global sign flip. -/
-theorem potential_neg (A : QuarticCoupling ι) (z : EuclideanSpace ℝ ι) :
-    A.potential (-z) = A.potential z := by
-  rw [← evenCoupling_ofQuartic_potential A (-z), ← evenCoupling_ofQuartic_potential A z]
-  exact EvenCoupling.potential_neg (EvenCoupling.ofQuartic A) z
-
-/-- Nonnegative quartic potentials are normalizable at every nonnegative coupling.
-
-Informal proof: `continuous_potential` supplies measurability, and `A.Nonnegative` gives the
+Informal proof: `continuous_potential` supplies measurability, and nonnegativity gives the
 pointwise bound `exp (-ε V_A) ≤ 1` for `ε ≥ 0`.  Apply
 `Renormalization.normalizable_of_nonnegative` to the Gaussian probability measure. -/
-theorem normalizable (A : QuarticCoupling ι) {K : Matrix ι ι ℝ}
-    (hA : A.Nonnegative) {ε : ℝ} (hε : 0 ≤ ε) :
+theorem normalizable {m : ℕ} (A : EvenCoupling ι m) {K : Matrix ι ι ℝ}
+    (hA : ∀ z, 0 ≤ A.potential z) {ε : ℝ} (hε : 0 ≤ ε) :
     Normalizable (multivariateGaussian 0 K) A.potential ε :=
   normalizable_of_nonnegative A.continuous_potential.aestronglyMeasurable hA hε
 
-/-- Every coordinate remains centered under an even quartic deformation of a centered Gaussian. -/
-theorem integral_coordinate_deform_eq_zero (A : QuarticCoupling ι)
+/-- Every coordinate remains centered under an even deformation of a centered Gaussian. -/
+theorem integral_coordinate_deform_eq_zero {m : ℕ} (A : EvenCoupling ι m)
     (K : Matrix ι ι ℝ) (ε : ℝ) (i : ι) :
     ∫ z, z i ∂deform (multivariateGaussian 0 K) A.potential ε = 0 := by
   rw [integral_deform]
@@ -145,60 +92,60 @@ theorem integral_coordinate_deform_eq_zero (A : QuarticCoupling ι)
 
 /-- Expanding the quartic potential inside a Gaussian integral.
 
-Informal proof: unfold `coordinateProduct` and `potential`, distribute multiplication over the
+Informal proof: unfold `coordinateMonomial` and `potential`, distribute multiplication over the
 finite sum over quartic labels, and use finite linearity of the Bochner integral.  The required
 integrability statements are polynomial-moment bounds for a finite-dimensional Gaussian. -/
-theorem integrable_coordinateProduct_mul_potential
-    {n : ℕ} (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) (index : Fin n → ι) :
-    Integrable (fun z : EuclideanSpace ℝ ι ↦ coordinateProduct index z * A.potential z)
+theorem integrable_coordinateMonomial_mul_potential
+    {n : ℕ} (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (index : Fin n → ι) :
+    Integrable (fun z : EuclideanSpace ℝ ι ↦ coordinateMonomial index z * A.potential z)
       (multivariateGaussian 0 K) := by
   let μ : Measure (EuclideanSpace ℝ ι) := multivariateGaussian 0 K
   have hmono : ∀ q : Fin 4 → ι, Integrable (fun z : EuclideanSpace ℝ ι ↦
-      coordinateProduct index z * ∏ r : Fin 4, z (q r)) μ := fun q ↦ by
-    simpa [coordinateProduct, Fintype.prod_sum_type] using
+      coordinateMonomial index z * ∏ r : Fin 4, z (q r)) μ := fun q ↦ by
+    simpa [coordinateMonomial, Fintype.prod_sum_type] using
       (integrable_finset_prod_gaussian_coordinate (μ := μ)
         (s := (Finset.univ : Finset (Sum (Fin n) (Fin 4)))) (coord := Sum.elim index q))
   have hsum : Integrable (fun z : EuclideanSpace ℝ ι ↦
       ∑ q : Fin 4 → ι, A.coeff q *
-        (coordinateProduct index z * ∏ r : Fin 4, z (q r))) μ :=
+        (coordinateMonomial index z * ∏ r : Fin 4, z (q r))) μ :=
     integrable_finsetSum Finset.univ (fun q _hq ↦ (hmono q).const_mul (A.coeff q))
-  have hfun : (fun z : EuclideanSpace ℝ ι ↦ coordinateProduct index z * A.potential z) =
+  have hfun : (fun z : EuclideanSpace ℝ ι ↦ coordinateMonomial index z * A.potential z) =
       fun z ↦ (((4 : ℕ).factorial : ℝ)⁻¹) *
         ∑ q : Fin 4 → ι, A.coeff q *
-          (coordinateProduct index z * ∏ r : Fin 4, z (q r)) := by
+          (coordinateMonomial index z * ∏ r : Fin 4, z (q r)) := by
     funext z
-    simp only [potential_def]
+    simp only [potential_two]
     calc
-      coordinateProduct index z *
+      coordinateMonomial index z *
           ((((4 : ℕ).factorial : ℝ)⁻¹) *
             ∑ q : Fin 4 → ι, A.coeff q * ∏ r : Fin 4, z (q r)) =
           (((4 : ℕ).factorial : ℝ)⁻¹) *
-            (coordinateProduct index z *
+            (coordinateMonomial index z *
               ∑ q : Fin 4 → ι, A.coeff q * ∏ r : Fin 4, z (q r)) := by ring
       _ = (((4 : ℕ).factorial : ℝ)⁻¹) *
             ∑ q : Fin 4 → ι,
-              coordinateProduct index z * (A.coeff q * ∏ r : Fin 4, z (q r)) := by
+              coordinateMonomial index z * (A.coeff q * ∏ r : Fin 4, z (q r)) := by
         rw [Finset.mul_sum]
       _ = (((4 : ℕ).factorial : ℝ)⁻¹) *
             ∑ q : Fin 4 → ι, A.coeff q *
-              (coordinateProduct index z * ∏ r : Fin 4, z (q r)) := by
+              (coordinateMonomial index z * ∏ r : Fin 4, z (q r)) := by
         congr 1
         exact Finset.sum_congr rfl (fun q _hq ↦ by ring)
   rw [hfun]
   exact hsum.const_mul _
 
-theorem integral_coordinateProduct_mul_potential_eq_sum_integral
-    {n : ℕ} (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) (index : Fin n → ι) :
-    ∫ z, coordinateProduct index z * A.potential z ∂multivariateGaussian 0 K =
+theorem integral_coordinateMonomial_mul_potential_eq_sum_integral
+    {n : ℕ} (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (index : Fin n → ι) :
+    ∫ z, coordinateMonomial index z * A.potential z ∂multivariateGaussian 0 K =
       (((4 : ℕ).factorial : ℝ)⁻¹) *
         ∑ q : Fin 4 → ι, A.coeff q *
-          ∫ z, coordinateProduct index z * ∏ r, z (q r) ∂multivariateGaussian 0 K := by
+          ∫ z, coordinateMonomial index z * ∏ r, z (q r) ∂multivariateGaussian 0 K := by
   let μ : Measure (EuclideanSpace ℝ ι) := multivariateGaussian 0 K
   let c : ℝ := (((4 : ℕ).factorial : ℝ)⁻¹)
   let monomial (q : Fin 4 → ι) (z : EuclideanSpace ℝ ι) : ℝ :=
-    coordinateProduct index z * ∏ r, z (q r)
+    coordinateMonomial index z * ∏ r, z (q r)
   have h_integrable_monomial : ∀ q : Fin 4 → ι, Integrable (monomial q) μ := fun q => by
-    simpa [monomial, coordinateProduct, Fintype.prod_sum_type] using
+    simpa [monomial, coordinateMonomial, Fintype.prod_sum_type] using
       (integrable_finset_prod_gaussian_coordinate (μ := μ)
         (s := (Finset.univ : Finset (Sum (Fin n) (Fin 4)))) (coord := Sum.elim index q))
   have h_integrable_summand :
@@ -206,10 +153,10 @@ theorem integral_coordinateProduct_mul_potential_eq_sum_integral
         Integrable (fun z : EuclideanSpace ℝ ι ↦ A.coeff q * monomial q z) μ :=
     fun q _ => (h_integrable_monomial q).const_mul _
   calc
-    ∫ z, coordinateProduct index z * A.potential z ∂multivariateGaussian 0 K =
+    ∫ z, coordinateMonomial index z * A.potential z ∂multivariateGaussian 0 K =
         ∫ z, c * ∑ q : Fin 4 → ι, A.coeff q * monomial q z ∂μ := by
       congr with z
-      simp [c, monomial, coordinateProduct, potential, Finset.mul_sum]
+      simp [c, monomial, coordinateMonomial, potential_two, Finset.mul_sum]
       ring_nf
     _ = c * ∫ z, ∑ q : Fin 4 → ι, A.coeff q * monomial q z ∂μ := by
       rw [MeasureTheory.integral_const_mul]
@@ -217,20 +164,20 @@ theorem integral_coordinateProduct_mul_potential_eq_sum_integral
       rwa [MeasureTheory.integral_finsetSum]
     _ = (((4 : ℕ).factorial : ℝ)⁻¹) *
         ∑ q : Fin 4 → ι, A.coeff q *
-          ∫ z, coordinateProduct index z * ∏ r, z (q r) ∂multivariateGaussian 0 K := by
+          ∫ z, coordinateMonomial index z * ∏ r, z (q r) ∂multivariateGaussian 0 K := by
       simp [μ, c, monomial, MeasureTheory.integral_const_mul]
 
 /-- A finite product of coordinates of a centered multivariate Gaussian is its Wick sum. -/
-theorem integral_coordinateProduct_eq_wick {n : ℕ} (K : Matrix ι ι ℝ)
+theorem integral_coordinateMonomial_eq_wick {n : ℕ} (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (index : Fin n → ι) :
-    ∫ z, coordinateProduct index z ∂multivariateGaussian 0 K =
+    ∫ z, coordinateMonomial index z ∂multivariateGaussian 0 K =
       wick (fun r s : Fin n ↦ K (index r) (index s)) Finset.univ := by
   calc
-    (∫ z, coordinateProduct index z ∂multivariateGaussian 0 K) =
+    (∫ z, coordinateMonomial index z ∂multivariateGaussian 0 K) =
         jointMoment (multivariateGaussian 0 K)
           (fun r : Fin n ↦ fun z ↦ z (index r) -
             (0 : EuclideanSpace ℝ ι) (index r)) := by
-      simp [jointMoment, blockMoment, coordinateProduct]
+      simp [jointMoment, blockMoment, coordinateMonomial]
     _ = wick (fun r s : Fin n ↦ K (index r) (index s)) Finset.univ :=
       integral_prod_multivariateGaussian_centered_eq_wick
         (m := (0 : EuclideanSpace ℝ ι)) (S := K) hK index
@@ -240,30 +187,31 @@ omit [Fintype ι] [DecidableEq ι] in
 -- zero-centered joint moment of the coordinate family `Sum.elim index q` indexed by the disjoint
 -- union `Sum (Fin n) (Fin 4)`.  This puts integrals of the shape needed by the centered Wick
 -- theorem, and holds for any measure (no Gaussian hypothesis is required).
-private lemma integral_coordinateProduct_mul_prod_eq_jointMoment
+private lemma integral_coordinateMonomial_mul_prod_eq_jointMoment
     {n : ℕ} (μ : Measure (EuclideanSpace ℝ ι))
     (index : Fin n → ι) (q : Fin 4 → ι) :
-    ∫ z, coordinateProduct index z * ∏ r, z (q r) ∂μ =
+    ∫ z, coordinateMonomial index z * ∏ r, z (q r) ∂μ =
       jointMoment μ
         (fun a : Sum (Fin n) (Fin 4) ↦ fun z ↦
           z (Sum.elim index q a) - (0 : EuclideanSpace ℝ ι) (Sum.elim index q a)) := by
-  simp [jointMoment, blockMoment, coordinateProduct, Fintype.prod_sum_type]
+  simp [jointMoment, blockMoment, coordinateMonomial, Fintype.prod_sum_type]
 
 /-- Wick evaluation of the monomial obtained by adjoining a quartic tuple to external
 coordinates.
 
 Informal proof: identify
-`(coordinateProduct index z) * (∏ r, z (q r))` with the product over the disjoint union
+`(coordinateMonomial index z) * (∏ r, z (q r))` with the product over the disjoint union
 `Sum (Fin n) (Fin 4)` of the coordinate family `Sum.elim index q`.  Then apply the centered
 multivariate Wick theorem/Isserlis formula to the Gaussian `multivariateGaussian 0 K`; its
 covariance entries are `K`, by `covariance_eval_multivariateGaussian hK`. -/
-theorem integral_coordinateProduct_mul_quarticMonomial_eq_wick
+theorem integral_coordinateMonomial_mul_quarticMonomial_eq_wick
     {n : ℕ} (K : Matrix ι ι ℝ) (hK : K.PosSemidef)
     (index : Fin n → ι) (q : Fin 4 → ι) :
-    ∫ z, coordinateProduct index z * ∏ r, z (q r) ∂multivariateGaussian 0 K =
+    ∫ z, coordinateMonomial index z * ∏ r, z (q r) ∂multivariateGaussian 0 K =
       wick (fun r s : Sum (Fin n) (Fin 4) ↦
         K (Sum.elim index q r) (Sum.elim index q s)) Finset.univ :=
-  (integral_coordinateProduct_mul_prod_eq_jointMoment (μ := multivariateGaussian 0 K) index q).trans
+  (integral_coordinateMonomial_mul_prod_eq_jointMoment (μ := multivariateGaussian 0 K)
+    index q).trans
     (integral_prod_multivariateGaussian_centered_eq_wick
       (m := (0 : EuclideanSpace ℝ ι)) (S := K) hK (Sum.elim index q))
 
@@ -273,27 +221,27 @@ tuple.
 Informal proof: distribute the finite tuple sum in `potential` through the integral.  For each
 tuple `q`, apply the multivariate-coordinate Wick theorem to the family indexed by
 `Sum (Fin n) (Fin 4)`, with the external indices on the left and `q` on the right. -/
-theorem integral_coordinateProduct_mul_potential_eq_sum_wick
-    {n : ℕ} (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) (hK : K.PosSemidef)
+theorem integral_coordinateMonomial_mul_potential_eq_sum_wick
+    {n : ℕ} (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (hK : K.PosSemidef)
     (index : Fin n → ι) :
-    ∫ z, coordinateProduct index z * A.potential z ∂multivariateGaussian 0 K =
+    ∫ z, coordinateMonomial index z * A.potential z ∂multivariateGaussian 0 K =
       (((4 : ℕ).factorial : ℝ)⁻¹) *
         ∑ q : Fin 4 → ι, A.coeff q *
           wick (fun r s : Sum (Fin n) (Fin 4) ↦
             K (Sum.elim index q r) (Sum.elim index q s)) Finset.univ :=
-  (integral_coordinateProduct_mul_potential_eq_sum_integral A K index).trans (by
-    simp [integral_coordinateProduct_mul_quarticMonomial_eq_wick K hK index])
+  (integral_coordinateMonomial_mul_potential_eq_sum_integral A K index).trans (by
+    simp [integral_coordinateMonomial_mul_quarticMonomial_eq_wick K hK index])
 
 /-- Vacuum version of the quartic Wick reduction, with the empty external product removed
 and the indexing type `Sum (Fin 0) (Fin 4)` transported to `Fin 4`.
 
-Informal proof: apply `integral_coordinateProduct_mul_potential_eq_sum_wick` with `n = 0` and the
-unique empty index map.  The factor `coordinateProduct` is an empty product, hence `1`.  On the
+Informal proof: apply `integral_coordinateMonomial_mul_potential_eq_sum_wick` with `n = 0` and the
+unique empty index map.  The factor `coordinateMonomial` is an empty product, hence `1`.  On the
 right-hand side, the equivalence `Sum (Fin 0) (Fin 4) ≃ Fin 4` identifies the Wick sum over the
 coproduct with the Wick sum over the quartic slots; this is exactly the reindexing lemma
 `wick_univ_equiv` from `Gaussian.lean`. -/
 private lemma integral_potential_eq_sum_wick_fin_four
-    (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) (hK : K.PosSemidef) :
+    (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (hK : K.PosSemidef) :
     ∫ z, A.potential z ∂multivariateGaussian 0 K =
       (((4 : ℕ).factorial : ℝ)⁻¹) *
         ∑ q : Fin 4 → ι, A.coeff q *
@@ -311,8 +259,8 @@ private lemma integral_potential_eq_sum_wick_fin_four
       · exact Fin.elim0 r
       · rfl
     simpa [hfun'] using wick_univ_equiv e (fun r s : Fin 4 ↦ K (q r) (q s))
-  simp_rw [← hstep, ← integral_coordinateProduct_mul_potential_eq_sum_wick A K hK (index := index)]
-  simp [coordinateProduct]
+  simp_rw [← hstep, ← integral_coordinateMonomial_mul_potential_eq_sum_wick A K hK (index := index)]
+  simp [coordinateMonomial]
 
 -- Isserlis' fourth-moment formula on four slots: the Wick sum of a symmetric covariance
 -- `C : Fin 4 → Fin 4 → ℝ` is the sum over the three pairings `01|23`, `02|13`, `03|12`.
@@ -331,7 +279,7 @@ omit [DecidableEq ι] in
 
 This packages total symmetry of `A` together with equivariance of finite sums under
 `Equiv.arrowCongr`. -/
-theorem coeff_sum_perm (A : QuarticCoupling ι) (σ : Equiv.Perm (Fin 4))
+theorem coeff_sum_perm (A : EvenCoupling ι 2) (σ : Equiv.Perm (Fin 4))
     (g : (Fin 4 → ι) → ℝ) :
     (∑ q : Fin 4 → ι, A.coeff q * g (q ∘ σ)) = ∑ q : Fin 4 → ι, A.coeff q * g q := by
   simpa [A.coeff_perm, Equiv.arrowCongr, Equiv.symm_symm] using
@@ -339,7 +287,7 @@ theorem coeff_sum_perm (A : QuarticCoupling ι) (σ : Equiv.Perm (Fin 4))
 
 omit [DecidableEq ι] in
 /-- Every ordering of the four vertex legs gives the same two-point contraction. -/
-theorem twoPointContraction_sum_perm (A : QuarticCoupling ι)
+theorem twoPointContraction_sum_perm (A : EvenCoupling ι 2)
     (K : Matrix ι ι ℝ) (i j : ι) (σ : Equiv.Perm (Fin 4)) :
     (∑ q : Fin 4 → ι, A.coeff q *
       (K i (q (σ 0)) * (K j (q (σ 1)) * K (q (σ 2)) (q (σ 3))))) =
@@ -356,7 +304,7 @@ a two-external quartic contraction.
 
 Informal proof: commute and reassociate the constant to the outside of each summand, distribute it
 over the finite sum, and apply `twoPointContraction_sum_perm`. -/
-theorem twoPointContraction_sum_perm_mul_const (A : QuarticCoupling ι)
+theorem twoPointContraction_sum_perm_mul_const (A : EvenCoupling ι 2)
     (K : Matrix ι ι ℝ) (i j : ι) (σ : Equiv.Perm (Fin 4)) (c : ℝ) :
     (∑ q : Fin 4 → ι, A.coeff q * K i (q (σ 0)) *
       (c * (K j (q (σ 1)) * K (q (σ 2)) (q (σ 3))))) =
@@ -374,7 +322,7 @@ omit [DecidableEq ι] in
 
 Informal proof: apply `coeff_sum_perm` to the product of the four external-to-vertex covariance
 factors. Total symmetry of `A.coeff` absorbs the permutation of the vertex tuple. -/
-theorem fourPointContraction_sum_perm (A : QuarticCoupling ι)
+theorem fourPointContraction_sum_perm (A : EvenCoupling ι 2)
     (K : Matrix ι ι ℝ) (index : Fin 4 → ι) (σ : Equiv.Perm (Fin 4)) :
     (∑ q : Fin 4 → ι, A.coeff q * ∏ r : Fin 4, K (index r) (q (σ r))) =
       A.fourPointContraction K index := by
@@ -388,7 +336,7 @@ Informal proof: for each ordered tuple `q`, Isserlis' fourth-moment formula give
 are reindexed by the transpositions of the four slots sending their pairings to `01|23`; the
 coefficient tensor is invariant under all such permutations by `A.coeff_perm`. -/
 theorem quartic_wick_sum_eq_three_quarticContraction
-    (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) (hKsymm : ∀ i j, K i j = K j i) :
+    (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (hKsymm : ∀ i j, K i j = K j i) :
     (∑ q : Fin 4 → ι, A.coeff q *
       wick (fun r s : Fin 4 ↦ K (q r) (q s)) Finset.univ) =
         3 * A.quarticContraction K := by
@@ -433,7 +381,7 @@ theorem quartic_wick_sum_eq_three_quarticContraction
 Informal proof: specialize the preceding Wick reduction to no external legs.  The three pairings
 of four slots form one orbit under slot permutations; symmetry of `A` identifies their sums, so
 the multiplicity `3 / 4! = 1 / 8` is derived from the orbit equivalence. -/
-theorem integral_potential (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
+theorem integral_potential (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) :
     ∫ z, A.potential z ∂multivariateGaussian 0 K =
       (1 / 8 : ℝ) * A.quarticContraction K := by
@@ -444,7 +392,7 @@ theorem integral_potential (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
 omit [DecidableEq ι] in
 /-- The vacuum part of the two-external-leg Wick sum: the three internal pairings of the quartic
 vertex collapse to `3 * quarticContraction`. -/
-private lemma quartic_vacuum_sum (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
+private lemma quartic_vacuum_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hKsymm : ∀ i j, K i j = K j i) (i j : ι) :
     (∑ q : Fin 4 → ι, A.coeff q *
       (K i j * (K (q 0) (q 1) * K (q 2) (q 3) +
@@ -473,7 +421,7 @@ private lemma quartic_vacuum_sum (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
 omit [DecidableEq ι] in
 /-- The mixed part of the two-external-leg Wick sum: the twelve mixed pairings collapse to
 `12 * twoPointContraction`. -/
-private lemma quartic_mixed_sum (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) (i j : ι) :
+private lemma quartic_mixed_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (i j : ι) :
     (∑ q : Fin 4 → ι, A.coeff q *
       (K i (q 0) * (K j (q 1) * K (q 2) (q 3)) +
         K i (q 0) * (K j (q 2) * K (q 1) (q 3)) +
@@ -539,7 +487,7 @@ with `A.quarticContraction K` and all twelve mixed sums with
 `docs/Renormalization.md`, equation `eq:second-moment-interaction`, and in Isserlis' theorem
 <https://doi.org/10.1093/biomet/12.1-2.134>. -/
 private lemma two_external_wick_sum_eq_three_twelve_contractions
-    (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) (hKsymm : ∀ i j, K i j = K j i)
+    (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (hKsymm : ∀ i j, K i j = K j i)
     (i j : ι) :
     (∑ q : Fin 4 → ι, A.coeff q *
       wick (fun r s : Sum (Fin 2) (Fin 4) ↦
@@ -668,25 +616,25 @@ private lemma two_external_wick_sum_eq_three_twelve_contractions
 -- Two-coordinate specialization of the quartic Wick reduction: `z i * z j * V_A` expands into
 -- one Wick sum per coefficient tuple `q` over the disjoint union `Sum (Fin 2) (Fin 4)`.  The
 -- coordinate product over the family `t ↦ if t = 0 then i else j` is exactly `z i * z j`, so the
--- generic `integral_coordinateProduct_mul_potential_eq_sum_wick` applies verbatim.
+-- generic `integral_coordinateMonomial_mul_potential_eq_sum_wick` applies verbatim.
 private lemma integral_coord_mul_potential_eq_sum_wick
-    (A : QuarticCoupling ι) (K : Matrix ι ι ℝ) (hK : K.PosSemidef) (i j : ι) :
+    (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (hK : K.PosSemidef) (i j : ι) :
     ∫ z, z i * z j * A.potential z ∂multivariateGaussian 0 K =
       (((4 : ℕ).factorial : ℝ)⁻¹) *
         ∑ q : Fin 4 → ι, A.coeff q *
           wick (fun r s : Sum (Fin 2) (Fin 4) ↦
             K (Sum.elim (fun t : Fin 2 ↦ if t = 0 then i else j) q r)
               (Sum.elim (fun t : Fin 2 ↦ if t = 0 then i else j) q s)) Finset.univ := by
-  rw [← integral_coordinateProduct_mul_potential_eq_sum_wick A K hK
+  rw [← integral_coordinateMonomial_mul_potential_eq_sum_wick A K hK
     (index := (fun t : Fin 2 ↦ if t = 0 then i else j))]
-  simp [coordinateProduct]
+  simp [coordinateMonomial]
 
 /-- Gaussian moment of two coordinates times a symmetric quartic potential.
 
 Informal proof: the sixth-order pairings split equivariantly into three pairings where the two
 external legs pair together and twelve where they pair to distinct quartic legs.  Symmetry of `A`
 identifies each orbit, producing coefficients `3 / 4! = 1 / 8` and `12 / 4! = 1 / 2`. -/
-theorem integral_coord_mul_potential (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
+theorem integral_coord_mul_potential (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (i j : ι) :
     ∫ z, z i * z j * A.potential z ∂multivariateGaussian 0 K =
       K i j * ((1 / 8 : ℝ) * A.quarticContraction K) +
@@ -699,30 +647,30 @@ theorem integral_coord_mul_potential (A : QuarticCoupling ι) (K : Matrix ι ι 
 /-- Gaussian moment of four coordinates times the potential, retained as an eighth-order Wick
 sum rather than a list of 105 terms.
 
-Informal proof: this is `integral_coordinateProduct_mul_potential_eq_sum_wick` at `n=4`.  Keeping
+Informal proof: this is `integral_coordinateMonomial_mul_potential_eq_sum_wick` at `n=4`.  Keeping
 the result as a pairing sum is the reusable form from which orbit cancellations in the connected
 four-point theorem are derived. -/
-theorem integral_fourCoords_mul_potential (A : QuarticCoupling ι)
+theorem integral_fourCoords_mul_potential (A : EvenCoupling ι 2)
     (K : Matrix ι ι ℝ) (hK : K.PosSemidef) (index : Fin 4 → ι) :
-    ∫ z, coordinateProduct index z * A.potential z ∂multivariateGaussian 0 K =
+    ∫ z, coordinateMonomial index z * A.potential z ∂multivariateGaussian 0 K =
       (((4 : ℕ).factorial : ℝ)⁻¹) *
         ∑ q : Fin 4 → ι, A.coeff q *
           wick (fun r s : Sum (Fin 4) (Fin 4) ↦
             K (Sum.elim index q r) (Sum.elim index q s)) Finset.univ :=
-  integral_coordinateProduct_mul_potential_eq_sum_wick A K hK index
+  integral_coordinateMonomial_mul_potential_eq_sum_wick A K hK index
 
 /-- Fourth centered Gaussian coordinate moment, in the explicit three-pairing form.
 
 This is the four-slot specialization of Isserlis' theorem already encoded in
-`integral_coordinateProduct_eq_wick`; the remaining step is the local pairing enumeration
+`integral_coordinateMonomial_eq_wick`; the remaining step is the local pairing enumeration
 `wick_quartic_slots`. -/
-theorem integral_coordinateProduct_four (K : Matrix ι ι ℝ) (hK : K.PosSemidef)
+theorem integral_coordinateMonomial_four (K : Matrix ι ι ℝ) (hK : K.PosSemidef)
     (index : Fin 4 → ι) :
-    ∫ z, coordinateProduct index z ∂multivariateGaussian 0 K =
+    ∫ z, coordinateMonomial index z ∂multivariateGaussian 0 K =
       K (index 0) (index 1) * K (index 2) (index 3) +
         K (index 0) (index 2) * K (index 1) (index 3) +
           K (index 0) (index 3) * K (index 1) (index 2) := by
-  rw [integral_coordinateProduct_eq_wick K hK index]
+  rw [integral_coordinateMonomial_eq_wick K hK index]
   exact wick_quartic_slots (fun r s : Fin 4 ↦ K (index r) (index s))
     (fun r s ↦ hK.isHermitian.apply (index s) (index r))
 
@@ -879,7 +827,7 @@ private lemma wick_six_external (C : Sum (Fin 4) (Fin 4) → Sum (Fin 4) (Fin 4)
 -- Sum-level sixth-order collapse for a two-external residual set, used in the eighth-order
 -- orbit computation.  Generic in the two external Fin indices `m n`.
 omit [DecidableEq ι] in
-private lemma external_partner_wick_sum (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
+private lemma external_partner_wick_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hKsymm : ∀ i j, K i j = K j i) (index : Fin 4 → ι) {m n : Fin 4} (hmn : m ≠ n) :
     (∑ q : Fin 4 → ι, A.coeff q *
       wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
@@ -930,7 +878,7 @@ private lemma external_partner_wick_sum (A : QuarticCoupling ι) (K : Matrix ι 
 -- `K (index a) (index b) * twoPointContraction (0, c)` terms and the connected
 -- `fourPointContraction` terms of the eighth-order orbit collapse.
 omit [DecidableEq ι] in
-private lemma vertex_partner_wick_sum_zero (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
+private lemma vertex_partner_wick_sum_zero (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hKsymm : ∀ i j, K i j = K j i) (index : Fin 4 → ι) :
     (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
       wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
@@ -1168,7 +1116,7 @@ private lemma vertex_partner_wick_sum_zero (A : QuarticCoupling ι) (K : Matrix 
 -- by the transposition `swap 0 a` and transport with `wick_map`, reducing the sum to the
 -- already-computed `vertex_partner_wick_sum_zero` case.
 omit [DecidableEq ι] in
-private lemma vertex_partner_wick_sum (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
+private lemma vertex_partner_wick_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hKsymm : ∀ i j, K i j = K j i) (index : Fin 4 → ι) (a : Fin 4) :
     (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q a) *
       wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
@@ -1245,7 +1193,7 @@ private lemma vertex_partner_wick_sum (A : QuarticCoupling ι) (K : Matrix ι ι
 -- Erase external leg `0` and split over its seven partners: three external legs reduce to the
 -- two-external sixth-order collapse, and four quartic legs reduce to the three-external collapse.
 omit [DecidableEq ι] in
-private lemma four_external_wick_sum (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
+private lemma four_external_wick_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hKsymm : ∀ i j, K i j = K j i) (index : Fin 4 → ι) :
     (∑ q : Fin 4 → ι, A.coeff q *
       wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
@@ -1459,9 +1407,9 @@ without hand enumeration into three equivariant classes:
 This is exactly the orbit count recorded in `docs/Renormalization.md`, equation
 `eq:full-four-point-intro`, and follows from Isserlis' theorem
 <https://doi.org/10.1093/biomet/12.1-2.134>. -/
-theorem integral_fourCoords_mul_potential_closed (A : QuarticCoupling ι)
+theorem integral_fourCoords_mul_potential_closed (A : EvenCoupling ι 2)
     (K : Matrix ι ι ℝ) (hK : K.PosSemidef) (index : Fin 4 → ι) :
-    ∫ z, coordinateProduct index z * A.potential z ∂multivariateGaussian 0 K =
+    ∫ z, coordinateMonomial index z * A.potential z ∂multivariateGaussian 0 K =
       ((1 / 8 : ℝ) * A.quarticContraction K) *
         (K (index 0) (index 1) * K (index 2) (index 3) +
           K (index 0) (index 2) * K (index 1) (index 3) +
@@ -1494,9 +1442,9 @@ orbit uses `coeff_sum_perm` and total symmetry of `A`; no list of 105 pairings i
 This is the orbit calculation in `docs/Renormalization.md`, equation
 `eq:full-four-point-intro`, and is an instance of Isserlis' formula
 <https://doi.org/10.1093/biomet/12.1-2.134>. -/
-theorem covarianceWith_coordinateProduct_potential (A : QuarticCoupling ι)
+theorem covarianceWith_coordinateMonomial_potential (A : EvenCoupling ι 2)
     (K : Matrix ι ι ℝ) (hK : K.PosSemidef) (index : Fin 4 → ι) :
-    covarianceWith (multivariateGaussian 0 K) (coordinateProduct index) A.potential =
+    covarianceWith (multivariateGaussian 0 K) (coordinateMonomial index) A.potential =
       (1 / 2 : ℝ) *
         (K (index 0) (index 1) * A.twoPointContraction K (index 2) (index 3) +
           K (index 0) (index 2) * A.twoPointContraction K (index 1) (index 3) +
@@ -1518,12 +1466,12 @@ theorem covarianceWith_coordinateProduct_potential (A : QuarticCoupling ι)
       K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
       K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)
   have hVO :
-      (∫ z, A.potential z * coordinateProduct index z ∂μ) =
+      (∫ z, A.potential z * coordinateMonomial index z ∂μ) =
         ((1 / 8 : ℝ) * A.quarticContraction K) * E₄ +
           (1 / 2 : ℝ) * mixed + A.fourPointContraction K index := by
     calc
-      (∫ z, A.potential z * coordinateProduct index z ∂μ) =
-          ∫ z, coordinateProduct index z * A.potential z ∂μ := by
+      (∫ z, A.potential z * coordinateMonomial index z ∂μ) =
+          ∫ z, coordinateMonomial index z * A.potential z ∂μ := by
         congr with z
         ring
       _ = ((1 / 8 : ℝ) * A.quarticContraction K) * E₄ +
@@ -1531,12 +1479,12 @@ theorem covarianceWith_coordinateProduct_potential (A : QuarticCoupling ι)
         simpa [μ, E₄, mixed] using integral_fourCoords_mul_potential_closed A K hK index
   have hV : (∫ z, A.potential z ∂μ) = (1 / 8 : ℝ) * A.quarticContraction K := by
     simpa [μ] using integral_potential A K hK
-  have hO : (∫ z, coordinateProduct index z ∂μ) = E₄ := by
-    simpa [μ, E₄] using integral_coordinateProduct_four K hK index
+  have hO : (∫ z, coordinateMonomial index z ∂μ) = E₄ := by
+    simpa [μ, E₄] using integral_coordinateMonomial_four K hK index
   calc
-    covarianceWith μ (coordinateProduct index) A.potential =
-        (∫ z, A.potential z * coordinateProduct index z ∂μ) -
-          (∫ z, A.potential z ∂μ) * ∫ z, coordinateProduct index z ∂μ := by
+    covarianceWith μ (coordinateMonomial index) A.potential =
+        (∫ z, A.potential z * coordinateMonomial index z ∂μ) -
+          (∫ z, A.potential z ∂μ) * ∫ z, coordinateMonomial index z ∂μ := by
       simp [covarianceWith, smul_eq_mul, μ]
     _ = (1 / 2 : ℝ) * mixed + A.fourPointContraction K index := by
       rw [hVO, hV, hO]
@@ -1561,8 +1509,8 @@ hypothesis is needed: a nonnegative coupling already makes every tilt a probabil
 Informal proof: apply `partitionFunction_sub_linear_isBigO` and rewrite `∫ V_A` using
 `integral_potential`.  The coefficient is `3 / 4! = 1 / 8`, obtained from the pairing orbit rather
 than a manual list. -/
-theorem partitionFunction_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
-    (hK : K.PosSemidef) (hA : A.Nonnegative)
+theorem partitionFunction_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
+    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K)) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ partitionFunction (multivariateGaussian 0 K) A.potential ε -
@@ -1596,8 +1544,8 @@ normalizability is automatic for a nonnegative coupling.
 Informal proof: apply `integral_deform_sub_linear_isBigO` to `O(z)=z_i z_j`.  Substitute
 `integral_coord_mul_potential` and `integral_potential`; the disconnected `K i j` term cancels in
 the covariance, leaving the twelve-element pairing orbit and hence the coefficient `1 / 2`. -/
-theorem twoPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
-    (hK : K.PosSemidef) (hA : A.Nonnegative) (i j : ι)
+theorem twoPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
+    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z) (i j : ι)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (hV2O : Integrable (fun z ↦ A.potential z ^ 2 * (z i * z j))
       (multivariateGaussian 0 K)) :
@@ -1684,15 +1632,15 @@ quadratic response theorem to the four-point and each two-point observable, and 
 moments by Wick.  Pairing orbits containing an internal or disconnected external pair cancel via
 finite-sum equivalences.  The remaining orbit bijects the four external legs with the four coupling
 legs; its cardinality is `4!`, cancelling the potential's symmetry factor. -/
-theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
-    (hK : K.PosSemidef) (hA : A.Nonnegative)
+theorem fourthCumulant_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
+    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (index : Fin 4 → ι)
     (hV2two : ∀ r s : Fin 4,
       Integrable (fun z ↦ A.potential z ^ 2 * (z (index r) * z (index s)))
         (multivariateGaussian 0 K))
     (hV2four : Integrable
-      (fun z ↦ A.potential z ^ 2 * coordinateProduct index z)
+      (fun z ↦ A.potential z ^ 2 * coordinateMonomial index z)
       (multivariateGaussian 0 K)) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ jointCumulant (deform (multivariateGaussian 0 K) A.potential ε)
@@ -1700,7 +1648,7 @@ theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
       (fun ε : ℝ ↦ ε ^ 2) := by
   let μ : Measure (EuclideanSpace ℝ ι) := multivariateGaussian 0 K
   let V : EuclideanSpace ℝ ι → ℝ := A.potential
-  let O₄ : EuclideanSpace ℝ ι → ℝ := coordinateProduct index
+  let O₄ : EuclideanSpace ℝ ι → ℝ := coordinateMonomial index
   let P : Fin 4 → Fin 4 → ℝ → ℝ := fun r s ε ↦
     ∫ z, z (index r) * z (index s) ∂deform μ V ε
   let k : Fin 4 → Fin 4 → ℝ := fun r s ↦ K (index r) (index s)
@@ -1720,8 +1668,8 @@ theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
         (s := (Finset.univ : Finset (Fin 4))) (coord := index))
   have hM₄ : (∫ z, O₄ z ∂μ) = M₄ := by
     rw [show (∫ z, O₄ z ∂μ) =
-        ∫ z, coordinateProduct index z ∂multivariateGaussian 0 K by rfl,
-      integral_coordinateProduct_eq_wick K hK index,
+        ∫ z, coordinateMonomial index z ∂multivariateGaussian 0 K by rfl,
+      integral_coordinateMonomial_eq_wick K hK index,
       wick_quartic_slots (fun r s : Fin 4 ↦ K (index r) (index s))
         (fun r s ↦ hK.isHermitian.apply (index s) (index r))]
   have hC₄ : C₄ =
@@ -1729,7 +1677,7 @@ theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
         (k 0 1 * t 2 3 + k 0 2 * t 1 3 + k 0 3 * t 1 2 +
           k 1 2 * t 0 3 + k 1 3 * t 0 2 + k 2 3 * t 0 1) +
         A.fourPointContraction K index := by
-    exact A.covarianceWith_coordinateProduct_potential K hK index
+    exact A.covarianceWith_coordinateMonomial_potential K hK index
   have hfourBase : Asymptotics.IsBigO l
       (fun ε ↦ (∫ z, O₄ z ∂deform μ V ε) - (∫ z, O₄ z ∂μ) + ε • C₄)
       (fun ε : ℝ ↦ ε ^ 2) :=
@@ -1762,7 +1710,7 @@ theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
         ∫ z, z (index r) ∂deform μ V ε = 0 := by
       intro r
       exact A.integral_coordinate_deform_eq_zero K ε (index r)
-    simpa [O₄, P, coordinateProduct, Fin.prod_univ_four] using
+    simpa [O₄, P, coordinateMonomial, Fin.prod_univ_four] using
       (jointCumulant_four_of_centered
         (μ := deform μ V ε) (fun r : Fin 4 ↦ fun z ↦ z (index r)) hcenter)
   have hrem := hfour.sub hp01 |>.sub hp02 |>.sub hp03
@@ -1772,15 +1720,10 @@ theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
   dsimp [M₄]
   ring
 
-/-- Two-point function of the quartically deformed Gaussian law. -/
-def deformedTwoPoint (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
-    (ε : ℝ) (i j : ι) : ℝ :=
-  ∫ z, z i * z j ∂deform (multivariateGaussian 0 K) A.potential ε
-
-/-- Full, non-connected four-point function of the quartically deformed Gaussian law. -/
-def deformedFourPoint (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
-    (ε : ℝ) (index : Fin 4 → ι) : ℝ :=
-  ∫ z, coordinateProduct index z ∂deform (multivariateGaussian 0 K) A.potential ε
+/-- The two-point function of the Gaussian law with covariance `K` deformed by `A` at coupling
+`ε`. -/
+local notation "twoPoint(" A ", " K ", " ε ", " i ", " j ")" =>
+  ∫ z, z i * z j ∂deform (multivariateGaussian 0 K) (EvenCoupling.potential A) ε
 
 /-- First-order formula for the full, rather than connected, four-point correlator.
 
@@ -1794,24 +1737,24 @@ connected fourth cumulant plus the three products of two-point functions.  Apply
 `eq:full-four-point-intro` and its simplified display immediately before
 `eq:single-variable-connected-four-point` in `docs/Renormalization.md`.
 -/
-theorem fullFourPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
-    (hK : K.PosSemidef) (hA : A.Nonnegative)
+theorem fullFourPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
+    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (index : Fin 4 → ι)
     (hV2two : ∀ r s : Fin 4,
       Integrable (fun z ↦ A.potential z ^ 2 * (z (index r) * z (index s)))
         (multivariateGaussian 0 K))
     (hV2four : Integrable
-      (fun z ↦ A.potential z ^ 2 * coordinateProduct index z)
+      (fun z ↦ A.potential z ^ 2 * coordinateMonomial index z)
       (multivariateGaussian 0 K)) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
-      (fun ε ↦ A.deformedFourPoint K ε index -
-        (A.deformedTwoPoint K ε (index 0) (index 1) *
-            A.deformedTwoPoint K ε (index 2) (index 3) +
-          A.deformedTwoPoint K ε (index 0) (index 2) *
-            A.deformedTwoPoint K ε (index 1) (index 3) +
-          A.deformedTwoPoint K ε (index 0) (index 3) *
-            A.deformedTwoPoint K ε (index 1) (index 2) -
+      (fun ε ↦ ∫ z, coordinateMonomial index z ∂deform (multivariateGaussian 0 K) A.potential ε -
+        (twoPoint(A, K, ε, index 0, index 1) *
+            twoPoint(A, K, ε, index 2, index 3) +
+          twoPoint(A, K, ε, index 0, index 2) *
+            twoPoint(A, K, ε, index 1, index 3) +
+          twoPoint(A, K, ε, index 0, index 3) *
+            twoPoint(A, K, ε, index 1, index 2) -
           ε * A.fourPointContraction K index))
       (fun ε : ℝ ↦ ε ^ 2) := by
   have hconnected := A.fourthCumulant_isBigO K hK hA hV2 index hV2two hV2four
@@ -1824,7 +1767,7 @@ theorem fullFourPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
   rw [jointCumulant_four_of_centered
     (μ := deform (multivariateGaussian 0 K) A.potential ε)
     (fun r : Fin 4 ↦ fun z ↦ z (index r)) hcenter]
-  simp only [deformedFourPoint, deformedTwoPoint, coordinateProduct, Fin.prod_univ_four]
+  simp only [coordinateMonomial, Fin.prod_univ_four]
   ring
 
 /-- One-dimensional specialization exhibiting quartic self-interaction.
@@ -1837,19 +1780,18 @@ Informal proof: specialize `twoPoint_isBigO` to the unique coordinate `0 : Fin 1
 `docs/Renormalization.md`.
 -/
 theorem oneDimensional_selfInteraction_isBigO
-    (A : QuarticCoupling (Fin 1)) (K : Matrix (Fin 1) (Fin 1) ℝ)
-    (hK : K.PosSemidef) (hA : A.Nonnegative)
+    (A : EvenCoupling (Fin 1) 2) (K : Matrix (Fin 1) (Fin 1) ℝ)
+    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (hV2O : Integrable (fun z ↦ A.potential z ^ 2 * (z 0 * z 0))
       (multivariateGaussian 0 K)) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
-      (fun ε ↦ A.deformedTwoPoint K ε 0 0 -
+      (fun ε ↦ ∫ z, z 0 * z 0 ∂deform (multivariateGaussian 0 K) A.potential ε -
         (K 0 0 - (ε / 2) * A.twoPointContraction K 0 0))
-      (fun ε : ℝ ↦ ε ^ 2) := by
-  simpa only [deformedTwoPoint] using
-    A.twoPoint_isBigO K hK hA 0 0 hV2 hV2O
+      (fun ε : ℝ ↦ ε ^ 2) :=
+  A.twoPoint_isBigO K hK hA 0 0 hV2 hV2O
 
-end QuarticCoupling
+end EvenCoupling
 
 end Renormalization
 

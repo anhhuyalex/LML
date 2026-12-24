@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import Mathlib.Analysis.Calculus.MeanValue
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSecondDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -17,8 +17,6 @@ derivatives are uniformly bounded, then their derivatives tend to `0` in mean sq
 
 ## Main results
 
-* `norm_deriv_le_of_norm_deriv_deriv_le`: the derivative is bounded by the difference quotient plus
-  the bound on the second derivative times the length.
 * `MeasureTheory.tendsto_integral_sq_deriv_of_tendsto_integral_sq`: the limit theorem.
 * `MeasureTheory.tendsto_integral_sq_linear_combination`: stability under linear combinations.
 -/
@@ -26,37 +24,6 @@ derivatives are uniformly bounded, then their derivatives tend to `0` in mean sq
 @[expose] public section
 
 open MeasureTheory Filter Set Topology
-
-/-- The derivative at the left end of an interval is controlled by the difference quotient and a
-bound on the second derivative. -/
-theorem norm_deriv_le_of_norm_deriv_deriv_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f f' f'' : ℝ → E} {x η C : ℝ} (hη : 0 < η)
-    (hf : ∀ y ∈ Icc x (x + η), HasDerivAt f (f' y) y)
-    (hf' : ∀ y ∈ Icc x (x + η), HasDerivAt f' (f'' y) y)
-    (hbound : ∀ y ∈ Icc x (x + η), ‖f'' y‖ ≤ C) :
-    ‖f' x‖ ≤ ‖f (x + η) - f x‖ / η + C * η := by
-  have hx : x ∈ Icc x (x + η) := left_mem_Icc.2 (le_add_of_nonneg_right hη.le)
-  have hx' : x + η ∈ Icc x (x + η) := right_mem_Icc.2 (le_add_of_nonneg_right hη.le)
-  have hC : 0 ≤ C := (norm_nonneg _).trans (hbound x hx)
-  have hdiff : ∀ y ∈ Icc x (x + η), ‖f' y - f' x‖ ≤ C * η := fun y hy => by
-    have h := (convex_Icc x (x + η)).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun z hz => (hf' z hz).hasDerivWithinAt) hbound hx hy
-    rw [Real.norm_of_nonneg (sub_nonneg.2 hy.1)] at h
-    exact h.trans (mul_le_mul_of_nonneg_left (by linarith [hy.2]) hC)
-  have h := (convex_Icc x (x + η)).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun y => f y - y • f' x) (f' := fun y => f' y - f' x)
-    (fun y hy => by
-      simpa only [one_smul] using
-        ((hf y hy).fun_sub ((hasDerivAt_id' y).smul_const (f' x))).hasDerivWithinAt)
-    hdiff hx hx'
-  have e : f (x + η) - (x + η) • f' x - (f x - x • f' x) = (f (x + η) - f x) - η • f' x := by
-    rw [add_smul]
-    abel
-  rw [e, add_sub_cancel_left, Real.norm_of_nonneg hη.le] at h
-  have h2 := norm_le_norm_add_norm_sub' (η • f' x) (f (x + η) - f x)
-  rw [norm_smul, Real.norm_of_nonneg hη.le] at h2
-  rw [div_add' _ _ _ hη.ne', le_div_iff₀ hη, mul_comm]
-  exact h2.trans (add_le_add le_rfl ((norm_sub_rev _ _).trans_le h))
 
 /-- **Mean square convergence passes to derivatives** when the second derivatives are uniformly
 bounded. -/

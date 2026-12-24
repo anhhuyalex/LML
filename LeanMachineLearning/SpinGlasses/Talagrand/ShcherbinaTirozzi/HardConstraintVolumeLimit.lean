@@ -232,7 +232,7 @@ private theorem tendstoWithGrowth_truncation (h : TendstoWithGrowth (fun t => t 
       (ν.map fun t => max (-L) (min L t)) := by
   have h1 := h.map (w' := fun t => t ^ 2) (fun t => sq_nonneg t)
     (φ := fun t => max (-L) (min L t)) (by fun_prop) (K := 1)
-    fun t => by linarith only [sq_le_sq.2 (abs_max_neg_min_left_le_abs hL.le t)]
+    fun t => by linarith only [sq_le_sq.2 (TauCeti.abs_max_min_le_abs hL.le t)]
   refine h1.congr fun i => ?_
   exact map_smul_sum_dirac _ _ (by fun_prop)
 
@@ -247,7 +247,7 @@ private theorem truncation_mass_and_moment (hν1 : ν.real univ < 1)
   rw [integrable_map_measure (by fun_prop) hφ.aemeasurable]
   refine hν.mono' (by fun_prop) (ae_of_all _ fun t => ?_)
   rw [Function.comp_apply, Real.norm_of_nonneg (sq_nonneg _)]
-  exact sq_le_sq.2 (abs_max_neg_min_left_le_abs hL.le t)
+  exact sq_le_sq.2 (TauCeti.abs_max_min_le_abs hL.le t)
 
 /-- **The lower bound of the volume.** -/
 private theorem eventually_exp_le_volume (hn : Tendsto n l atTop) (hν1 : ν.real univ < 1)
@@ -273,7 +273,7 @@ private theorem eventually_exp_le_volume (hn : Tendsto n l atTop) (hν1 : ν.rea
   have hm := truncation_mass_and_moment hν1 hν hL
   filter_upwards [H s τ (fun i k => max (-L) (min L (τ i k))) hs hs1.le
       (hsq.mono fun i hi => (Finset.sum_le_sum fun k _ =>
-        sq_le_sq.2 (abs_max_neg_min_left_le_abs hL.le _)).trans hi.1)
+        sq_le_sq.2 (TauCeti.abs_max_min_le_abs hL.le _)).trans hi.1)
       (hsq.mono fun i hi => hi.2),
     eventually_exp_le_volume_le_exp (fun i k => abs_max_neg_min_left_le hL.le (τ i k)) hn hm.1 hm.2
       (tendstoWithGrowth_truncation h hL) hne (sub_pos.2 hb)] with z hz1 hz2

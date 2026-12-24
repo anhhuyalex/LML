@@ -3932,7 +3932,7 @@ Formalized in \texttt{ForMathlib/Probability/Gibbs/LogPartitionSqrtPath.lean}.
 Write $\mu_M(g_0)$ for the quenched $M$-constraint perceptron Gibbs measure on $\Sigma_{N+1}$ and
 $\nu$ for its quenched two-replica expectation.
 \begin{enumerate}
-\item \emph{Exact discrete increment (2.90).} If $u$ is measurable and integrable against $\mathcal N(0,1)$ (for instance bounded), then
+\item \emph{Exact discrete increment (2.90).} If $u$ is integrable against $\mathcal N(0,1)$ (for instance bounded and measurable), then
 \[
  p_{N+1,M+1}(u)-p_{N+1,M}(u)
  =\frac{1}{N+1}\,\mathbb E\log\int_{\Sigma_{N+1}}
@@ -3972,7 +3972,7 @@ then
  \le\frac{C+\frac12 D^2 K_{\rm bias}}{(N+1)^2}.
 \]
 \item If this centered-overlap bound holds for every intermediate constraint count $m<M$ at its
-fixed-point parameter $(q_m,r_m)$ ($K_{\rm bias}\ge 0$), then summing over $m<M$ gives
+fixed-point parameter $(q_m,r_m)$, then summing over $m<M$ gives
 \[
  \bigl|p_{N+1,M}(u)-F(\alpha,r,q)\bigr|
  \le\frac{\alpha}{N+1}\,\Bigl(C+\frac12 D^2 K_{\rm bias}\Bigr).

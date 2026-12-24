@@ -75,7 +75,7 @@ the recursion displayed at `eq:NLO-metric-recursion`, an explicit bilinear expre
 **This theorem is deferred and recorded with `sorry`.** Informal proof: substitute the
 `1/n_{ℓ-1}`-expansions `eq:self-energy-decomposition`/`eq:vertex-decomposition` into the exact
 two-point matching identity `eq:second-moment-from-action-reprinted` (an instance of
-`Renormalization.QuarticCoupling.twoPoint_isBigO` at one further order), invert to isolate
+`Renormalization.EvenCoupling.twoPoint_isBigO` at one further order), invert to isolate
 `g^{(ℓ)} - K^{(ℓ)}` (`eq:inverse-difference`), substitute the quartic-coupling correction into the
 leading two-activation Gaussian bracket via a first-order tilted-measure expansion
 (`eq:subleading-sigma-sigma`, an instance of

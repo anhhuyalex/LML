@@ -151,10 +151,7 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
   intro c₂ d D₁ D₂ A2 B2 C2
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   have hqh_le : qhat ≤ q := qhat_le_of_fixedPoint β q h qhat hfix hqhat
-  have hqh_ge : 0 ≤ qhat := by
-    rw [← hqhat]
-    exact integral_nonneg fun x => by positivity
-  have hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1 := ⟨hqh_ge, hqh_le.trans hq.2⟩
+  have hqh_ge : 0 ≤ qhat := hqhat ▸ integral_nonneg fun x => by positivity
   have hM0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   obtain ⟨ν₆, hν₆⟩ : ∃ ν₆ : ((Fin (4 + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, ∀ Φ, ν₆ Φ =
       ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin (4 + 2) → Fin (N + 1) → ℤˣ, Φ σ
@@ -167,7 +164,7 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
     ⟨(Fintype.equivFin (Option (Option (Fin 4)))).trans (finCongr (by simp))⟩
   obtain ⟨hR₀, hR₁, hR₂⟩ := abs_sk_weighted_system_sub_le N β q h qhat (fun t => t - q)
     (fun c => (N + 1 : ℝ)⁻¹ * skCavityBUnscaled q qhat c) e ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ ν₆ hν₆ rfl rfl rfl
-    fun {a c} hac => sk_cov_row_bound_three N β q h hfix qhat hqhat hqhat01 e ν₂ hν₂ ν₄ hν₄
+    fun {a c} hac => sk_cov_row_bound_three N β q h hfix qhat hqhat e ν₂ hν₂ ν₄ hν₄
       ν₆ hν₆ hac E hE
   have bu2 : skCavityBUnscaled q qhat 2 = 1 - q ^ 2 := by simp [skCavityBUnscaled]
   have bu1 : skCavityBUnscaled q qhat 1 = q - q ^ 2 := by simp [skCavityBUnscaled]

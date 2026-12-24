@@ -60,6 +60,19 @@ theorem integral_pow_sqrt_mul_gaussianReal {v : ℝ} (hv : 0 ≤ v) (n : ℕ) :
     simp only [one_mul] at hz
     rw [hz, zero_mul]
 
+/-- The second moment of `√v` times a standard Gaussian variable is `v`. -/
+theorem integral_sq_sqrt_mul_gaussianReal {v : ℝ} (hv : 0 ≤ v) :
+    ∫ x : ℝ, (√v * x) ^ 2 ∂gaussianReal 0 1 = v := by
+  simpa [Real.sq_sqrt hv] using integral_pow_add_two_scaled_gaussianReal √v 0
+
+/-- A product of Gaussian moments in which one factor is a second moment and the others are of
+order zero is the variance. -/
+theorem prod_integral_sqrt_mul_pow_ite_gaussianReal {K : Type*} [Fintype K] [DecidableEq K]
+    (k₀ : K) {v : ℝ} (hv : 0 ≤ v) :
+    ∏ k : K, ∫ z : ℝ, (√v * z) ^ (if k₀ = k then 2 else 0) ∂gaussianReal 0 1 = v := by
+  rw [Finset.prod_eq_single k₀ (fun k _ hk => by simp [hk.symm]) (by simp), ite_eq_left rfl,
+    integral_sq_sqrt_mul_gaussianReal hv]
+
 /-- **Gaussian reference for a two-factor recurrence, for a coefficient of any sign.** Let `P`
 select the factors that carry a class `label`. Suppose that for every selected `p`, every partner
 `u` of the same class (whenever one exists) and every parameter the moment `F s` equals

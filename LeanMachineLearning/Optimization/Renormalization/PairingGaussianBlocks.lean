@@ -36,8 +36,8 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
       ∀ k, V a b k = 0 ∨ V a' b' k = 0)
     (s : ℝ) (hnorm : ∀ a b : L, a ≠ b → V a b ⬝ᵥ V a b = s)
     (P₀ P : Finpartition.Pairing (Finset.univ : Finset L)) :
-    ∫ z : D → ℝ, P₀.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-        P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
+    ∫ z : D → ℝ, P₀.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
+        P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) =
       ∏ B ∈ P₀.val.parts ∪ P.val.parts, if B ∈ P₀.val.parts ∧ B ∈ P.val.parts then s else 0 := by
   classical
@@ -62,7 +62,7 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
     simp only [Finset.mem_filter]
     exact ⟨fun h => h.2, fun h => ⟨hA h, h⟩⟩
   have hint (z : D → ℝ) :
-      P₀.blockProduct (pairWeight (Cz z)) * P.blockProduct (pairWeight (Cz z)) =
+      P₀.val.blockProduct (pairWeight (Cz z)) * P.val.blockProduct (pairWeight (Cz z)) =
         ∏ B ∈ W, Y B z := by
     have h1 : ∏ B ∈ W, Y B z =
         (∏ B ∈ W, pairWeight (Cz z) B ^ (if B ∈ P₀.val.parts then 1 else 0)) *
@@ -144,8 +144,8 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
           simp [mult, h, h1]
       simp only [hc, hm, ↓reduceIte, pow_one]
       exact ProbabilityTheory.integral_dotProduct_pi_gaussianReal _
-  simp_rw [show ∀ z, P₀.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-      P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) = ∏ B ∈ W, Y B z from hint]
+  simp_rw [show ∀ z, P₀.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
+      P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) = ∏ B ∈ W, Y B z from hint]
   rw [hmain]
   exact Finset.prod_congr rfl hval
 
@@ -157,8 +157,8 @@ theorem integral_pi_gaussian_pairing_sq [Fintype L] (V : L → L → D → ℝ)
       ∀ k, V a b k = 0 ∨ V a' b' k = 0)
     (s : ℝ) (hnorm : ∀ a b : L, a ≠ b → V a b ⬝ᵥ V a b = s)
     (P : Finpartition.Pairing (Finset.univ : Finset L)) :
-    ∫ z : D → ℝ, P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-        P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
+    ∫ z : D → ℝ, P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
+        P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) = s ^ P.val.parts.card := by
   rw [integral_pi_gaussian_two_pairings_eq_prod V hVs hdisj s hnorm P P, Finset.union_self]
   rw [Finset.prod_congr rfl (g := fun _ => s) (fun B hB => by simp [hB]), Finset.prod_const]
@@ -171,8 +171,8 @@ theorem integral_pi_gaussian_two_pairings_of_ne [Fintype L] (V : L → L → D �
       ∀ k, V a b k = 0 ∨ V a' b' k = 0)
     (s : ℝ) (hnorm : ∀ a b : L, a ≠ b → V a b ⬝ᵥ V a b = s)
     (P₀ P : Finpartition.Pairing (Finset.univ : Finset L)) (hne : P ≠ P₀) :
-    ∫ z : D → ℝ, P₀.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-        P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
+    ∫ z : D → ℝ, P₀.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
+        P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) = 0 := by
   rw [integral_pi_gaussian_two_pairings_eq_prod V hVs hdisj s hnorm P₀ P]
   have hne' : P.val.parts ≠ P₀.val.parts := fun h => hne (Subtype.ext (Finpartition.ext h))

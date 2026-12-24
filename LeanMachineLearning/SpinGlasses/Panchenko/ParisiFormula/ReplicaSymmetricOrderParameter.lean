@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConstantOrderParameter
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctional
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfStepWeight
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiMeasureOptimality
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpExpansion
 
 /-!
@@ -31,9 +33,11 @@ for the Sherrington-Kirkpatrick model, and it is false for some mixed `p`-spin m
 
 ## Main results
 
+* `SpinGlasses.parisiPotential_dirac_sub`: the potential of a point mass.
 * `SpinGlasses.tendsto_integral_parisiFunctionalOfLaw_mix_sub_div`: the first variation.
 * `SpinGlasses.forall_integral_parisiFunctionalOfLaw_dirac_le_iff`: the criterion with one variable.
   `SpinGlasses.forall_parisiFunctionalOfLaw_dirac_le_iff` is the case of one terminal function.
+* `SpinGlasses.parisiInfimum_eq_dirac_iff`: the criterion for the infimum without a field.
 * `SpinGlasses.tendsto_integral_massTransferSlope_div_sq`: the second-order term.
 * `SpinGlasses.exists_eventually_integral_parisiFunctionalOfLaw_mix_lt_dirac`: the instability.
 
@@ -75,6 +79,34 @@ private theorem abs_integral_oneJumpSecondMoment_sub_le {g : ℝ → ℝ} (hg : 
   rwa [intervalIntegral.integral_sub hi intervalIntegrable_const, intervalIntegral.integral_const,
     smul_eq_mul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hcv), mul_assoc, ← sq] at h
 
+/-- **The potential of a point mass** at `q` is an integral of the second moments for one jump. -/
+theorem parisiPotential_dirac_sub {f : ℝ → ℝ} (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
+    (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (q v : Icc (0 : ℝ) 1) :
+    parisiPotential f Cz Cy (Measure.dirac q) v - parisiPotential f Cz Cy (Measure.dirac q) q =
+      Cy v - Cy q - ∫ s in Cz q..Cz v, oneJumpSecondMoment f (Cz 1) (Cz q) s := by
+  have hmem (x : Icc (0 : ℝ) 1) : Cz x ∈ Icc 0 (Cz 1) :=
+    Icc_subset_Icc_left hz0 (hzm.mapsTo_Icc x.property)
+  rcases ((hmem q).1.trans (hmem q).2).eq_or_lt with hz1 | hz1
+  · have h (x : Icc (0 : ℝ) 1) : Cz x = 0 := le_antisymm ((hmem x).2.trans_eq hz1.symm) (hmem x).1
+    simp [parisiPotential_def, h]
+  have h0 : (0 : ℝ) ∈ Icc 0 (Cz 1) := left_mem_Icc.2 hz1.le
+  have hw := weight_map_variance hzm (Measure.dirac q)
+  have hi {a b : ℝ} (ha : a ∈ Icc 0 (Cz 1)) (hb : b ∈ Icc 0 (Cz 1)) :=
+    intervalIntegrable_parisiDerivSecondMomentOfWeight hf hD hf' hD₂ hw.1 hw.2 ha hb
+  rw [parisiPotential_def, parisiPotential_def, sub_sub_sub_comm,
+    intervalIntegral.integral_interval_sub_left (hi h0 (hmem v)) (hi h0 (hmem q))]
+  refine congrArg _ (intervalIntegral.integral_congr fun s hs => ?_)
+  have e : (fun t => Measure.real (Measure.map (fun x : Icc (0 : ℝ) 1 => Cz x) (Measure.dirac q))
+      (Iic t)) = fun t => if Cz q ≤ t then 1 else 0 := by
+    funext t
+    rw [Measure.map_dirac' (Monotone.measurable fun (x y : Icc (0 : ℝ) 1) hxy =>
+      hzm x.property y.property hxy), measureReal_def, Measure.dirac_apply' _ measurableSet_Iic]
+    by_cases h : Cz q ≤ t <;> simp [h]
+  rw [e]
+  exact parisiDerivSecondMomentOfWeight_eq_oneJumpSecondMoment hf hD hf' hD₂ hz1 (hmem q)
+    (ordConnected_Icc.uIcc_subset (hmem q) (hmem v) hs)
+
 section Family
 
 variable [IsProbabilityMeasure ν] (hm : Measurable (Function.uncurry f))
@@ -85,34 +117,18 @@ include hm h0 hf hD hf' hD₂
 
 /-! ### The first variation -/
 
+omit h0 in
 /-- The first variation is an integrable function of the terminal function. -/
 theorem integrable_integral_oneJumpSecondMoment (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
     (c v : Icc (0 : ℝ) 1) :
     Integrable (fun θ => ∫ s in Cz c..Cz v, oneJumpSecondMoment (f θ) (Cz 1) (Cz c) s) ν := by
-  have hint := integrable_parisiFunctionalOfLaw_left (Cy := fun _ => 0) hm h0
-    (fun θ => (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) hzm hz0 continuousOn_const
-  refine .of_bound (C := D ^ 2 * |Cz v - Cz c|) ?_ (ae_of_all _ fun θ => ?_)
-  · have h1 := aestronglyMeasurable_of_tendsto_ae (μ := ν) (𝓝[>] (0 : ℝ))
-      (f := fun e θ => (parisiFunctionalOfLaw (f θ) Cz (fun _ => 0)
-        (ENNReal.ofReal (1 - max 0 (min e 1)) • Measure.dirac c +
-          ENNReal.ofReal (max 0 (min e 1)) • Measure.dirac v) -
-          parisiFunctionalOfLaw (f θ) Cz (fun _ => 0) (Measure.dirac c)) / max 0 (min e 1))
-      (fun e => ?_) (ae_of_all _ fun θ => (tendsto_parisiFunctionalOfLaw_mix_sub_div
-        (Cy := fun _ => 0) (hf θ) (hD θ) (hf' θ) (hD₂ θ) hzm hz0 continuousOn_const c v).congr' ?_)
-    · refine (h1.const_mul (-2)).congr (ae_of_all _ fun θ => ?_)
-      ring
-    · have he : max 0 (min e 1) ∈ Icc (0 : ℝ) 1 :=
-        ⟨le_max_left _ _, max_le zero_le_one (min_le_right _ _)⟩
-      generalize max 0 (min e 1) = t at he ⊢
-      have : IsProbabilityMeasure (ENNReal.ofReal (1 - t) • Measure.dirac c +
-          ENNReal.ofReal t • Measure.dirac v) :=
-        ⟨by simp [← ENNReal.ofReal_add (sub_nonneg.2 he.2) he.1]⟩
-      exact (((hint _).sub (hint _)).aemeasurable.div_const _).aestronglyMeasurable
-    · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with e he
-      rw [min_eq_left he.2.le, max_eq_right he.1.le]
-  · refine intervalIntegral.norm_integral_le_of_norm_le_const fun s _ => ?_
-    rw [Real.norm_of_nonneg (oneJumpSecondMoment_nonneg _ _ _ _)]
-    exact oneJumpSecondMoment_le (hf θ) (hD θ) _ _ _
+  have h (x : Icc (0 : ℝ) 1) := (integrable_parisiPotential_prod (ν := ν) (Cy := fun _ => 0) hm hf
+    hD hf' hD₂ hzm hz0 continuousOn_const (Measure.dirac c) (Measure.dirac x)).integral_prod_left
+  simp only [integral_dirac] at h
+  refine ((h c).sub (h v)).congr (ae_of_all _ fun θ => ?_)
+  have h1 := parisiPotential_dirac_sub (Cy := fun _ => 0) hzm hz0 (hf θ) (hD θ) (hf' θ) (hD₂ θ) c v
+  rw [Pi.sub_apply]
+  linarith only [h1]
 
 /-- **The first variation of the mean functional at a point mass.** If the mass `e` is moved from
 `c` to `v`, then the derivative at `e = 0` is half of `Cy v - Cy c` minus the mean of the integrals
@@ -128,7 +144,7 @@ theorem tendsto_integral_parisiFunctionalOfLaw_mix_sub_div (hzm : MonotoneOn Cz 
     (fun θ => (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) hzm hz0 hCy
   have hprob {e : ℝ} (he : e ∈ Ioo (0 : ℝ) 1) : IsProbabilityMeasure
       (ENNReal.ofReal (1 - e) • Measure.dirac c + ENNReal.ofReal e • Measure.dirac v) :=
-    ⟨by simp [← ENNReal.ofReal_add (sub_nonneg.2 he.2.le) he.1.le]⟩
+    isProbabilityMeasure_mixture ⟨he.1.le, he.2.le⟩
   have h := tendsto_integral_filter_of_dominated_convergence (μ := ν) (l := 𝓝[>] (0 : ℝ))
     (fun _ => (D ^ 2 * |Cz v - Cz c| + |Cy v - Cy c|) / 2)
     (F := fun e θ => (parisiFunctionalOfLaw (f θ) Cz Cy
@@ -143,7 +159,7 @@ theorem tendsto_integral_parisiFunctionalOfLaw_mix_sub_div (hzm : MonotoneOn Cz 
       exact abs_parisiFunctionalOfLaw_mix_sub_le (hf θ) (hD θ) (hf' θ) (hD₂ θ) hzm hz0 hCy c v he)
     (integrable_const _) (ae_of_all _ fun θ =>
       tendsto_parisiFunctionalOfLaw_mix_sub_div (hf θ) (hD θ) (hf' θ) (hD₂ θ) hzm hz0 hCy c v)
-  rw [integral_div, integral_sub (integrable_const _) (integrable_integral_oneJumpSecondMoment hm h0
+  rw [integral_div, integral_sub (integrable_const _) (integrable_integral_oneJumpSecondMoment hm
     hf hD hf' hD₂ hzm hz0 c v), integral_const, probReal_univ, one_smul] at h
   refine h.congr' ?_
   filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with e he
@@ -157,51 +173,24 @@ mass at `c` minimizes the mean Parisi functional on all laws on `[0, 1]` if and 
 `∫ g θ over [Cz c, Cz v]` is at most `Cy v - Cy c` for all `v ∈ [0, 1]`. The condition has one
 variable. -/
 theorem forall_integral_parisiFunctionalOfLaw_dirac_le_iff (hconv : ∀ θ, ConvexOn ℝ univ (f θ))
-    (hCz : ContinuousOn Cz (Icc 0 1)) (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
-    (hCy : ContinuousOn Cy (Icc 0 1)) (c : Icc (0 : ℝ) 1) :
+    (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0) (hCy : ContinuousOn Cy (Icc 0 1))
+    (c : Icc (0 : ℝ) 1) :
     (∀ μ : ProbabilityMeasure (Icc (0 : ℝ) 1),
       ∫ θ, parisiFunctionalOfLaw (f θ) Cz Cy (Measure.dirac c) ∂ν ≤
         ∫ θ, parisiFunctionalOfLaw (f θ) Cz Cy μ ∂ν) ↔
     ∀ v ∈ Icc (0 : ℝ) 1,
       ∫ θ, (∫ s in Cz c..Cz v, oneJumpSecondMoment (f θ) (Cz 1) (Cz c) s) ∂ν ≤ Cy v - Cy c := by
-  have hL (θ : Θ) := (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)
-  have hint := integrable_parisiFunctionalOfLaw_left hm h0 hL hzm hz0 hCy
-  refine ⟨fun h v hv => ?_, fun h μ => ?_⟩
-  · have h1 := ge_of_tendsto (tendsto_integral_parisiFunctionalOfLaw_mix_sub_div hm h0 hf hD hf' hD₂
-      hzm hz0 hCy c ⟨v, hv⟩) (b := 0) ?_
-    · dsimp only at h1
-      linarith
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with e he
-    have : IsProbabilityMeasure (ENNReal.ofReal (1 - e) • Measure.dirac c +
-        ENNReal.ofReal e • Measure.dirac (⟨v, hv⟩ : Icc (0 : ℝ) 1)) := ⟨by
-      simp [← ENNReal.ofReal_add (sub_nonneg.2 he.2.le) he.1.le]⟩
-    exact div_nonneg (sub_nonneg.2 (h ⟨_, this⟩)) he.1.le
-  · obtain ⟨μ', hμ', h'⟩ := exists_tendsto_discrete_order_parameter μ
-    refine ge_of_tendsto' (((continuous_integral_parisiFunctionalOfLaw hm h0 hL hCz hzm hz0
-      hCy).tendsto μ).comp hμ') fun n => ?_
-    obtain ⟨r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01⟩ := h' n
-    have hs := isStepPath_cascade hζ0 hζ1 hmono hq.monotoneOn hq0
-    have hq1 : (fun i => q (i - 1)) (r + 1) ≤ 1 := by simp [hqr]
-    have hqm {p : ℕ} (hp : p ∈ Finset.range (r + 1)) : q p ∈ Icc (0 : ℝ) 1 :=
-      ⟨hs.value_nonneg (Nat.succ_le_of_lt (Finset.mem_range.1 hp)),
-        (hs.value_le_last (Nat.succ_le_of_lt (Finset.mem_range.1 hp))).trans hq1⟩
-    have hI {p : ℕ} (hp : p ∈ Finset.range (r + 1)) :=
-      ((integrable_const (μ := ν) (Cy (q p) - Cy c)).sub (integrable_integral_oneJumpSecondMoment hm
-        h0 hf hD hf' hD₂ hzm hz0 c ⟨q p, hqm hp⟩)).div_const 2
-    have h1 := integral_mono ((hint _).add (integrable_finsetSum _ fun p hp =>
-      (hI hp).const_mul (cascadePartition[r, ζ] (p + 1) - cascadePartition[r, ζ] p))) (hint _)
-      fun θ => hs.parisiFunctionalOfLaw_dirac_add_le hq1 (hf θ) (hD θ) (hf' θ) (hD₂ θ) (hconv θ) hzm
-        hz0 hCy c (h01.trans (map_stepPath_cascade hζ0 hζ1 hmono hq.monotoneOn hq0).symm)
-    refine le_trans ?_ h1
-    rw [integral_add' (hint _) (integrable_finsetSum _ fun p hp => (hI hp).const_mul _),
-      integral_finsetSum _ fun p hp => (hI hp).const_mul _]
-    refine le_add_of_nonneg_right (Finset.sum_nonneg fun p hp => ?_)
-    rw [integral_const_mul]
-    refine mul_nonneg (hs.weight_sub_nonneg (Finset.mem_range.1 hp)) ?_
-    simp only [Nat.add_sub_cancel]
-    rw [integral_div, integral_sub (integrable_const _) (integrable_integral_oneJumpSecondMoment hm
-      h0 hf hD hf' hD₂ hzm hz0 c ⟨q p, hqm hp⟩), integral_const, probReal_univ, one_smul]
-    exact div_nonneg (sub_nonneg.2 (h _ (hqm hp))) zero_le_two
+  have hI (x : Icc (0 : ℝ) 1) := (integrable_parisiPotential_prod (ν := ν) hm hf hD hf' hD₂ hzm hz0
+    hCy (Measure.dirac c) (Measure.dirac x)).integral_prod_left
+  simp only [integral_dirac] at hI
+  rw [forall_integral_parisiFunctionalOfLaw_le_iff hm hf hD hf' hD₂ hzm hz0 hCy h0 hconv,
+    Subtype.forall]
+  refine forall₂_congr fun v hv => ?_
+  have h := integral_sub (hI ⟨v, hv⟩) (hI c)
+  simp only [parisiPotential_dirac_sub hzm hz0 (hf _) (hD _) (hf' _) (hD₂ _) c ⟨v, hv⟩] at h
+  rw [integral_sub (integrable_const _) (integrable_integral_oneJumpSecondMoment hm hf hD hf' hD₂
+    hzm hz0 c ⟨v, hv⟩), integral_const, probReal_univ, one_smul] at h
+  rw [integral_dirac, ← sub_nonneg, ← h, sub_nonneg]
 
 /-! ### The second-order term -/
 
@@ -230,6 +219,7 @@ theorem integrable_oneJumpSecondMoment_self (T c : ℝ) :
   · rw [Real.norm_of_nonneg (oneJumpSecondMoment_nonneg _ _ _ _)]
     exact oneJumpSecondMoment_le (hf θ) (hD θ) _ _ _
 
+omit h0 in
 /-- The mean of the second-order remainders of the integrals of the second moments. -/
 private theorem tendsto_integral_oneJumpSecondMoment_remainder
     (hf'' : ∀ θ, Continuous (deriv (deriv (f θ))))
@@ -257,7 +247,7 @@ private theorem tendsto_integral_oneJumpSecondMoment_remainder
   refine tendsto_integral_filter_of_dominated_convergence
     (fun _ => (D₂ + D ^ 2) ^ 2 * (|a| + 1) ^ 2) (hIoo.mono fun v h => ?_) ?_ (integrable_const _)
       (ae_of_all _ fun θ => ?_)
-  · exact (((integrable_integral_oneJumpSecondMoment hm h0 hf hD hf' hD₂ hzm hz0 ⟨q, hqm⟩
+  · exact (((integrable_integral_oneJumpSecondMoment (ν := ν) hm hf hD hf' hD₂ hzm hz0 ⟨q, hqm⟩
       ⟨v, hq0.trans h.1.le, h.2.le⟩).sub ((integrable_oneJumpSecondMoment_self (ν := ν) hm hf hD
         (ξ' 1) (ξ' q)).const_mul _)).aemeasurable.div_const _).aestronglyMeasurable
   · filter_upwards [hIoo, h1.abs.eventually_lt_const (lt_add_one |a|)] with v h h2
@@ -279,6 +269,7 @@ private theorem tendsto_integral_oneJumpSecondMoment_remainder
     simp only [Function.comp_apply]
     field
 
+omit h0 in
 /-- **The second-order term of the first variation** at a solution `q` of the replica-symmetric
 equation `∫ θ, g θ (ξ'(q)) ∂ν = q`. Let `a` be the right derivative of `ξ'` at `q`, and let
 `M = ∫ θ, 𝔼 F_θ''(√ξ'(q) z)² ∂ν`. For `η(x) = x ξ'(x) - ξ(x)` and `v → q` from above,
@@ -307,11 +298,11 @@ theorem tendsto_integral_massTransferSlope_div_sq (hf'' : ∀ θ, Continuous (de
     (left_mem_Icc.2 hq1.le) hξ hξ').mono hle).tendsto_div_nhds_zero
   have hmem : ∀ᶠ v in 𝓝[>] q, 0 < v - q ∧ v ∈ Icc q 1 := by
     filter_upwards [Ioo_mem_nhdsGT hq1] with v hv using ⟨sub_pos.2 hv.1, hv.1.le, hv.2.le⟩
-  have h3 := tendsto_integral_oneJumpSecondMoment_remainder hm h0 hf hD hf' hD₂ hf'' hzm hz0 hq0
-    hq1 h1
+  have h3 := tendsto_integral_oneJumpSecondMoment_remainder (ν := ν) hm hf hD hf' hD₂ hf'' hzm hz0
+    hq0 hq1 h1
   refine (((h1.sub h2).sub_const (a / 2)).sub h3 |>.congr' ?_).trans_eq (by congr 1; ring)
   filter_upwards [hmem] with v hv
-  have h4 := integrable_integral_oneJumpSecondMoment hm h0 hf hD hf' hD₂ hzm hz0 ⟨q, hqm⟩
+  have h4 := integrable_integral_oneJumpSecondMoment (ν := ν) hm hf hD hf' hD₂ hzm hz0 ⟨q, hqm⟩
     ⟨v, hsub hv.2⟩
   have h5 := integrable_oneJumpSecondMoment_self (ν := ν) hm hf hD (ξ' 1) (ξ' q)
   have hne := hv.1.ne'
@@ -339,7 +330,7 @@ theorem exists_eventually_integral_parisiFunctionalOfLaw_mix_lt_dirac
       ∫ θ, parisiFunctionalOfLaw (f θ) ξ' (fun x => x * ξ' x - ξ x)
           (ENNReal.ofReal (1 - e) • Measure.dirac q + ENNReal.ofReal e • Measure.dirac v) ∂ν <
         ∫ θ, parisiFunctionalOfLaw (f θ) ξ' (fun x => x * ξ' x - ξ x) (Measure.dirac q) ∂ν := by
-  have h := tendsto_integral_massTransferSlope_div_sq hm h0 hf hD hf' hD₂ hf'' hzm hz0 q.property.1
+  have h := tendsto_integral_massTransferSlope_div_sq hm hf hD hf' hD₂ hf'' hzm hz0 q.property.1
     hq1 hξ hξ' (by simpa only [oneJumpSecondMoment_self] using hfix)
   obtain ⟨v, hv, hqv, hv1⟩ := ((h.eventually_lt_const (u := 0) (by
     nlinarith [mul_pos ha (sub_pos.2 hAT)])).and (Ioo_mem_nhdsGT hq1)).exists
@@ -357,14 +348,36 @@ end Family
 theorem forall_parisiFunctionalOfLaw_dirac_le_iff {f : ℝ → ℝ} (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hconv : ConvexOn ℝ univ f)
-    (hCz : ContinuousOn Cz (Icc 0 1)) (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
-    (hCy : ContinuousOn Cy (Icc 0 1)) (c : Icc (0 : ℝ) 1) :
+    (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0) (hCy : ContinuousOn Cy (Icc 0 1))
+    (c : Icc (0 : ℝ) 1) :
     (∀ μ : ProbabilityMeasure (Icc (0 : ℝ) 1),
       parisiFunctionalOfLaw f Cz Cy (Measure.dirac c) ≤ parisiFunctionalOfLaw f Cz Cy μ) ↔
     ∀ v ∈ Icc (0 : ℝ) 1,
       ∫ s in Cz c..Cz v, oneJumpSecondMoment f (Cz 1) (Cz c) s ≤ Cy v - Cy c := by
   simpa using forall_integral_parisiFunctionalOfLaw_dirac_le_iff (ν := Measure.dirac ())
     (f := fun _ => f) (hf.continuous.measurable.comp measurable_snd) (integrable_const _)
-    (fun _ => hf) (fun _ => hD) (fun _ => hf') (fun _ => hD₂) (fun _ => hconv) hCz hzm hz0 hCy c
+    (fun _ => hf) (fun _ => hD) (fun _ => hf') (fun _ => hD₂) (fun _ => hconv) hzm hz0 hCy c
+
+/-- **Replica symmetry is a condition in one variable.** The Parisi infimum is the value of the
+functional at the point mass at `q` if and only if the integral of the second moments for one jump
+at `Cz q` over `[Cz q, Cz v]` is at most `Cy v - Cy q` for all `v ∈ [0, 1]`. -/
+theorem parisiInfimum_eq_dirac_iff (hzc : ContinuousOn Cz (Icc 0 1))
+    (hCy : ContinuousOn Cy (Icc 0 1)) (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
+    (q : Icc (0 : ℝ) 1) :
+    parisiInfimum Cz Cy =
+        parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x)) Cz Cy (Measure.dirac q) ↔
+      ∀ v ∈ Icc (0 : ℝ) 1, ∫ s in Cz q..Cz v,
+        oneJumpSecondMoment (fun x => Real.log (2 * Real.cosh x)) (Cz 1) (Cz q) s ≤
+          Cy v - Cy q := by
+  have h := Real.log_two_mul_cosh_add_derivative_bounds 0
+  simp only [add_zero] at h
+  obtain ⟨hf, hD, hf', hD₂, hconv⟩ := h
+  have hL := isLeast_parisiInfimum hzc hCy hzm hz0
+  rw [← forall_parisiFunctionalOfLaw_dirac_le_iff hf hD hf' hD₂ hconv hzm hz0 hCy q]
+  refine ⟨fun h μ => h ▸ hL.2 (mem_range_self μ), fun h => le_antisymm
+    (hL.2 (mem_range_self (⟨Measure.dirac q, inferInstance⟩ : ProbabilityMeasure (Icc (0 : ℝ) 1))))
+    ?_⟩
+  obtain ⟨μ, hμ⟩ := hL.1
+  exact (h μ).trans_eq hμ
 
 end SpinGlasses

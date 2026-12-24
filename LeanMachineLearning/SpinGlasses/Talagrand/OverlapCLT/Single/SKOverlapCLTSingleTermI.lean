@@ -203,18 +203,14 @@ theorem sk_cavity_single_term_I_multiplicity
     if S j && i.2 then .inl (b j) else .inr (.inr j)
   have hAB (j : J) (i : Bool × Bool) : A j i ≠ B j i :=
     flagged_pair_ne (a j) (b j) j (L j) (S j) (hab j) i
-  have hV (j : J) (ρ : (R ⊕ (J ⊕ J)) → Fin N → ℤˣ) :
-      (∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v : Fin N => (ρ (A j i) v : ℝ)) ⬝ᵥ
-          fun v : Fin N => (ρ (B j i) v : ℝ)) - q)) = V j ρ := by
-    simpa only [dotProduct] using Finset.sum_centered_pairs_eq_fresh_overlap
-      (fun (s : Fin N → ℤˣ) (v : Fin N) => (s v : ℝ)) ρ
-      (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
   have hVfull (j : J) (σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) :
       (∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
         ((fun v : Fin N => (σ (A j i) v.castSucc : ℝ)) ⬝ᵥ
           fun v : Fin N => (σ (B j i) v.castSucc : ℝ)) - q)) =
-        V j (fun r v => σ r v.castSucc) := hV j (fun r v => σ r v.castSucc)
+        V j (fun r v => σ r v.castSucc) :=
+    Finset.sum_centered_pairs_eq_fresh_overlap
+      (fun (s : Fin (N + 1) → ℤˣ) (v : Fin N) => (s v.castSucc : ℝ)) σ
+      (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
   let δ : J → ℝ := fun u => (if L u && !S u then (if a p = a u then 1 else 0) else 0) +
     (if S u && !L u then (if a p = b u then 1 else 0) else 0)
   have ht := hC β h q hx N (a p) (fun u : base => a u) (fun u : base => b u) p

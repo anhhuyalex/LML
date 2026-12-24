@@ -35,25 +35,25 @@ theorem exists_integral_log_integral_sub_log_tail_le {Ω : Type*} [MeasurableSpa
     ∃ δ > 0, ∀ {w : ℝ → ℝ}, Measurable w → (∀ x, 0 ≤ w x) → (∀ x, w x ≤ 1) →
       (∀ x, τ ≤ x → 1 ≤ w x) → (∀ x, x ≤ τ - δ → w x ≤ δ) →
       ∀ {Y : Ω → ℝ}, Measurable Y → (∀ᵐ z ∂μ, |Y z| ≤ |X z|) → ∀ {c : ℝ}, c₀ ≤ c →
-        let a z := ν.real (Ici ((τ - Y z) / c))
-        let b z := ∫ ξ, w (Y z + c * ξ) ∂ν
-        Integrable (fun z => Real.log (a z)) μ ∧ Integrable (fun z => Real.log (b z)) μ ∧
-        0 ≤ (∫ z, Real.log (b z) ∂μ) - ∫ z, Real.log (a z) ∂μ ∧
-        (∫ z, Real.log (b z) ∂μ) - ∫ z, Real.log (a z) ∂μ ≤ ε := by
+        Integrable (fun z => Real.log (ν.real (Ici ((τ - Y z) / c)))) μ ∧
+        Integrable (fun z => Real.log (∫ ξ, w (Y z + c * ξ) ∂ν)) μ ∧
+        (∫ z, Real.log (∫ ξ, w (Y z + c * ξ) ∂ν) ∂μ) -
+          ∫ z, Real.log (ν.real (Ici ((τ - Y z) / c))) ∂μ ∈ Icc 0 ε := by
   have ht : Measurable fun x : ℝ => ν.real (Ici x) :=
     (show Antitone fun x : ℝ => ν.real (Ici x) from
       fun _ _ h => measureReal_mono (Ici_subset_Ici.2 h)).measurable
   let W (z : Ω) : ℝ := (|τ| + |X z|) / c₀
   let p (z : Ω) : ℝ := ν.real (Ici (W z))
-  have hW : AEMeasurable W μ :=
-    ((continuous_abs.measurable.comp_aemeasurable hX).const_add |τ|).div_const c₀
+  have hW : AEMeasurable W μ := (hX.norm.const_add |τ|).div_const c₀
   obtain ⟨η, hη, happ⟩ := exists_integral_log_sub_le_of_envelopes
     (ae_of_all μ fun z => hpos (W z)) (ae_of_all μ fun z => measureReal_le_one)
     hlog (by simp) hε
   let B : ℝ := C / c₀ + 1
   have hB : 0 < B := by dsimp only [B]; positivity
   refine ⟨η / B, div_pos hη hB, ?_⟩
-  intro w hw hw0 hw1 hwt hwl Y hYm hY c hcc a b
+  intro w hw hw0 hw1 hwt hwl Y hYm hY c hcc
+  let a (z : Ω) : ℝ := ν.real (Ici ((τ - Y z) / c))
+  let b (z : Ω) : ℝ := ∫ ξ, w (Y z + c * ξ) ∂ν
   have hc := hc₀.trans_le hcc
   have hδ := (div_pos hη hB).le
   have ha : Measurable a := ht.comp ((measurable_const.sub hYm).div_const c)
@@ -62,8 +62,7 @@ theorem exists_integral_log_integral_sub_log_tail_le {Ω : Type*} [MeasurableSpa
       (measurable_snd.const_mul c))).stronglyMeasurable.integral_prod_right' (ν := ν)).measurable
   refine happ ha.aemeasurable hb.aemeasurable ?_
   filter_upwards [hY] with z hz
-  have hfm : Measurable fun ξ => w (Y z + c * ξ) :=
-    hw.comp ((measurable_id.const_mul c).const_add (Y z))
+  have hfm : Measurable fun ξ => w (Y z + c * ξ) := by fun_prop
   have hfi : Integrable (fun ξ => w (Y z + c * ξ)) ν :=
     (integrable_const (1 : ℝ)).mono' hfm.aestronglyMeasurable
       (ae_of_all _ fun ξ => (Real.norm_of_nonneg (hw0 _)).trans_le (hw1 _))
@@ -100,11 +99,10 @@ theorem exists_integral_log_integral_exp_sub_log_gaussianTail_le {Ω : Type*}
       (∀ x, τ ≤ x → u x = 0) → (∀ x, x ≤ τ - δ → Real.exp (u x) ≤ δ) →
       ∀ {Y : Ω → ℝ}, Measurable Y → (∀ᵐ z ∂μ, |Y z| ≤ |X z|) →
         ∀ {c : ℝ}, c₀ ≤ c →
-        let a z := tail((τ - Y z) / c)
-        let b z := ∫ ξ, Real.exp (u (Y z + c * ξ)) ∂γ
-        Integrable (fun z => Real.log (a z)) μ ∧ Integrable (fun z => Real.log (b z)) μ ∧
-        0 ≤ (∫ z, Real.log (b z) ∂μ) - ∫ z, Real.log (a z) ∂μ ∧
-        (∫ z, Real.log (b z) ∂μ) - ∫ z, Real.log (a z) ∂μ ≤ ε := by
+        Integrable (fun z => Real.log (tail((τ - Y z) / c))) μ ∧
+        Integrable (fun z => Real.log (∫ ξ, Real.exp (u (Y z + c * ξ)) ∂γ)) μ ∧
+        (∫ z, Real.log (∫ ξ, Real.exp (u (Y z + c * ξ)) ∂γ) ∂μ) -
+          ∫ z, Real.log (tail((τ - Y z) / c)) ∂μ ∈ Icc 0 ε := by
   have hW : MemLp (fun z => (|τ| + |X z|) / c₀) 2 μ :=
     (((memLp_const |τ|).add hX.abs).const_mul c₀⁻¹).ae_eq
       (ae_of_all _ fun z => (div_eq_inv_mul _ _).symm)

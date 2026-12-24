@@ -29,22 +29,11 @@ It has no probability or measure-theory imports.
 * `Finpartition.Pairing`: a finite partition whose blocks all have cardinality two.
 * `Finpartition.pairingSum`: sum of block products over pairings.
 
-## Verified external API
+## Implementation notes
 
-The declarations used from the pinned Mathlib revision were checked in: `Finpartition.map`,
-`Finpartition.bind`, `Finpartition.bind_parts`, `Finpartition.mem_bind`, `Finpartition.card_bind`,
-`Finpartition.sum_card_parts`, `Equiv.finsetCongr`, `Finset.prod_biUnion`,
-`Finset.prod_sum`, `Fintype.prod_sum`, and
-`IncidenceAlgebra.moebius_inversion_bot`.
-
-## Deferred proofs
-
-The theorem statements in this first skeleton intentionally use `sorry`.  The structural map and
-bind results follow by transporting partitions with `Finpartition.map`, expanding
-`Finpartition.bind_parts`, and applying the standard finite product reindexing lemmas.  The pairing
-cardinality result follows from `Finpartition.sum_card_parts`, since every block contributes two.
-The two inversion theorems are Möbius inversion on the lattice of set partitions, whose interval
-coefficient is `(-1)^(k-1) * (k-1)!` for a partition with `k` blocks.
+`Finpartition.IsPairing`, the lemmas on the partition into one part and the partition obtained by
+adding a block are those of Tau Ceti and Mathlib. Equivalences of element types act on partitions
+through `Finpartition.map`.
 
 References:
 
@@ -62,6 +51,32 @@ namespace Finpartition
 
 variable {α β R : Type*} [DecidableEq α]
 
+/-- Removing one of its parts `b` from a finite partition deletes exactly this part. -/
+theorem parts_avoid_of_mem {γ : Type*} [GeneralizedBooleanAlgebra γ] [DecidableEq γ] {a b : γ}
+    (P : Finpartition a) (hb : b ∈ P.parts) : (P.avoid b).parts = P.parts.erase b := by
+  ext c
+  rw [Finset.mem_erase, mem_avoid]
+  constructor
+  · rintro ⟨d, hd, hdb, rfl⟩
+    have hne : d ≠ b := fun h => hdb h.le
+    have hdisj : Disjoint d b := P.disjoint hd hb hne
+    rw [hdisj.sdiff_eq_left]
+    exact ⟨hne, hd⟩
+  · rintro ⟨hne, hc⟩
+    have hdisj : Disjoint c b := P.disjoint hc hb hne
+    exact ⟨c, hc, fun h => P.ne_bot hc (hdisj.eq_bot_of_le h), hdisj.sdiff_eq_left⟩
+
+/-- A nonzero element disjoint from `a` is not a part of a finite partition of `a`. -/
+theorem notMem_parts_of_disjoint {γ : Type*} [Lattice γ] [OrderBot γ] {a b : γ}
+    (P : Finpartition a) (hb : b ≠ ⊥) (hab : Disjoint a b) : b ∉ P.parts :=
+  fun h => hb (hab.symm.eq_bot_of_le (P.le h))
+
+/-- Finite partitions of equal elements with the same parts are heterogeneously equal. -/
+theorem heq_of_parts_eq {γ : Type*} [Lattice γ] [OrderBot γ] {a b : γ} (h : a = b)
+    {P : Finpartition a} {Q : Finpartition b} (hparts : P.parts = Q.parts) : P ≍ Q := by
+  subst h
+  exact heq_of_eq (Finpartition.ext hparts)
+
 /-- The product of `f` over all blocks of a finite partition. -/
 def blockProduct [CommMonoid R] {s : Finset α} (P : Finpartition s)
     (f : Finset α → R) : R :=
@@ -70,6 +85,19 @@ def blockProduct [CommMonoid R] {s : Finset α} (P : Finpartition s)
 /-- The defining formula of `blockProduct`, for rewriting. -/
 theorem blockProduct_def [CommMonoid R] {s : Finset α} (P : Finpartition s) (f : Finset α → R) :
     P.blockProduct f = ∏ B ∈ P.parts, f B := rfl
+
+/-- Adding a new block multiplies the block product by the value of the block. -/
+theorem blockProduct_extend [CommMonoid R] {s t B : Finset α} (P : Finpartition s) (hB : B ≠ ∅)
+    (hdisj : Disjoint s B) (hsup : s ∪ B = t) (f : Finset α → R) :
+    (P.extend hB hdisj hsup).blockProduct f = f B * P.blockProduct f := by
+  rw [blockProduct, blockProduct, extend_parts,
+    Finset.prod_insert (P.notMem_parts_of_disjoint hB hdisj)]
+
+/-- The block product is the value of one block times the block product of the others. -/
+theorem blockProduct_eq_mul_blockProduct_avoid [CommMonoid R] {s B : Finset α}
+    (P : Finpartition s) (hB : B ∈ P.parts) (f : Finset α → R) :
+    P.blockProduct f = f B * (P.avoid B).blockProduct f := by
+  rw [blockProduct, blockProduct, P.parts_avoid_of_mem hB, Finset.mul_prod_erase _ _ hB]
 
 /-- The partition transform: sum over partitions of the product of their block weights. -/
 def partitionTransform [CommSemiring R] (f : Finset α → R) (s : Finset α) : R :=
@@ -101,24 +129,14 @@ noncomputable instance {s : Finset α} : Fintype (Pairing s) := by
     intro P
     simp)
 
-/-- The product of `f` over the two-element blocks of a pairing. -/
-def Pairing.blockProduct [CommMonoid R] {s : Finset α} (P : Pairing s)
-    (f : Finset α → R) : R :=
-  P.val.blockProduct f
-
-/-- The defining formula of `Pairing.blockProduct`, for rewriting. -/
-theorem Pairing.blockProduct_def [CommMonoid R] {s : Finset α} (P : Pairing s) (f : Finset α → R) :
-    Pairing.blockProduct P f =
-      P.val.blockProduct f := rfl
-
 /-- The sum of block products over all pairings of a finite set. -/
 noncomputable def pairingSum [CommSemiring R] (f : Finset α → R) (s : Finset α) : R :=
-  ∑ P : Pairing s, P.blockProduct f
+  ∑ P : Pairing s, P.val.blockProduct f
 
 /-- The defining formula of `pairingSum`, for rewriting. -/
 theorem pairingSum_def [CommSemiring R] (f : Finset α → R) (s : Finset α) :
     pairingSum f s =
-      ∑ P : Pairing s, P.blockProduct f := rfl
+      ∑ P : Pairing s, P.val.blockProduct f := rfl
 
 /-- A finite set of odd cardinality has no pairing. -/
 theorem Pairing.isEmpty_of_odd_card {s : Finset α} (hs : Odd s.card) : IsEmpty (Pairing s) :=
@@ -126,47 +144,16 @@ theorem Pairing.isEmpty_of_odd_card {s : Finset α} (hs : Odd s.card) : IsEmpty 
 
 /-- In a pairing, an element has a unique distinct partner in its block.
 
-Informal proof: the block `P.1.part a` exists and contains `a`; its cardinality is two, so it has
-exactly one other member.  Uniqueness follows because `Finpartition.part` is the unique block
-containing `a`. -/
+Informal proof: this is `Finpartition.IsPairing.existsUnique_mem_part_ne`, and a block with two
+elements which contains `a` and `b ≠ a` is `{a, b}`. -/
 theorem Pairing.existsUnique_partner {s : Finset α} (P : Pairing s) {a : α} (ha : a ∈ s) :
     ∃! b : α, b ∈ s ∧ b ≠ a ∧ P.val.part a = {a, b} := by
-  have h_mem : P.val.part a ∈ P.val.parts := P.val.part_mem.2 ha
-  have h_card : (P.val.part a).card = 2 := P.property (P.val.part a) h_mem
-  have ha_in : a ∈ P.val.part a := P.val.mem_part ha
-  set t := P.val.part a \ {a} with ht
-  have ht_card : t.card = 1 := by
-    rw [ht, Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.2 ha_in)]
-    simp [h_card]
-  obtain ⟨b, hb_eq⟩ := Finset.card_eq_one.1 ht_card
-  have hbt : b ∈ t := by rw [hb_eq]; simp
-  have hb_in : b ∈ P.val.part a := (Finset.mem_sdiff.1 hbt).1
-  have hb_ne : b ≠ a := by
-    intro h
-    exact (Finset.mem_sdiff.1 hbt).2 (by rw [h]; simp)
-  use b
-  have h_card_ab : ({a, b} : Finset α).card = 2 := by
-    rw [Finset.card_insert_of_notMem (by simpa using hb_ne.symm)]
-    simp
-  have h_eq_ab : P.val.part a = {a, b} := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro x hx
-      by_cases h : x = a
-      · simp [h]
-      · have hx_t : x ∈ t := by
-          rw [ht]
-          exact Finset.mem_sdiff.2 ⟨hx, by simpa using h⟩
-        rw [hb_eq] at hx_t
-        simp [hx_t]
-    · rw [h_card, h_card_ab]
-  constructor
-  · exact ⟨P.val.subset h_mem hb_in, hb_ne, h_eq_ab⟩
-  · intro c hc
-    rcases hc with ⟨_, hc_ne, hc_eq⟩
-    have : c ∈ t := by
-      rw [ht]
-      exact Finset.mem_sdiff.2 ⟨by rw [hc_eq]; simp, by simpa using hc_ne⟩
-    rwa [hb_eq, Finset.mem_singleton] at this
+  obtain ⟨b, ⟨hb, hne⟩, huniq⟩ :=
+    (Finpartition.isPairing_iff.2 P.property).existsUnique_mem_part_ne ha
+  refine ⟨b, ⟨P.val.part_subset a hb, hne, ?_⟩, fun c hc => huniq c ⟨by simp [hc.2.2], hc.2.1⟩⟩
+  exact (Finset.eq_of_subset_of_card_le
+    (Finset.insert_subset (P.val.mem_part ha) (Finset.singleton_subset_iff.2 hb))
+    (by rw [Finset.card_pair hne.symm, P.property _ (P.val.part_mem.2 ha)])).symm
 
 /-- Add a fresh two-element block to a pairing.
 
@@ -198,67 +185,17 @@ theorem Pairing.insertPair_parts {s : Finset α} (P : Pairing s) {a b : α} (hab
 noncomputable abbrev Pairing.copy {s t : Finset α} (P : Pairing s) (h : s = t) : Pairing t :=
   ⟨P.val.copy h, P.property⟩
 
-/-- The data of the partner of `a` in `P`: the partner itself, its membership in `s.erase a`,
-and the identity of the block containing `a`.  Bundling these as a subtype keeps the proof data
-out of the signature of `Pairing.erasePair`, so equality of residual pairings does not require
-proof irrelevance. -/
-abbrev Pairing.PartnerData {s : Finset α} (P : Pairing s) (a : α) :=
-  {b : α // b ∈ s.erase a ∧ P.val.part a = {a, b}}
-
-/-- The residual pairing obtained by deleting the block `{a, b}` containing `a`.
-
-The argument `pd : P.PartnerData a` identifies the partner `b = pd.1` of `a` together with the
-identity of the block `P.1.part a = {a, b}`.  The parts of the result are exactly
-`P.1.parts.erase {a, pd.1}` (see `Pairing.erasePair_parts`), so all blocks remain two-element
-sets. -/
-noncomputable abbrev Pairing.erasePair {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s)
-    (pd : P.PartnerData a) : Pairing ((s.erase a).erase pd.val) := by
-  refine ⟨Finpartition.ofExistsUnique (P.val.parts.erase {a, pd.val}) ?_ ?_ ?_, ?_⟩
-  · -- every remaining part avoids both `a` and `pd.1`, hence stays inside the residual carrier
-    intro p hp
-    rcases Finset.mem_erase.mp hp with ⟨hp_ne, hp_mem⟩
-    intro x hx
-    have hx_s : x ∈ s := P.val.subset hp_mem hx
-    have hx_ne_a : x ≠ a := by
-      intro hxa
-      subst x
-      exact hp_ne ((P.val.part_eq_of_mem hp_mem hx).symm.trans pd.property.2)
-    have hx_ne_b : x ≠ pd.val := by
-      intro hxb
-      subst x
-      have hb_mem_part : pd.val ∈ P.val.part a := by
-        simp [pd.property.2]
-      exact hp_ne ((P.val.eq_of_mem_parts hp_mem (P.val.part_mem.2 ha) hx hb_mem_part).trans
-          pd.property.2)
-    exact Finset.mem_erase.mpr ⟨hx_ne_b, Finset.mem_erase.mpr ⟨hx_ne_a, hx_s⟩⟩
-  · -- every element of the residual carrier lies in exactly one remaining part
-    intro x hx
-    rcases Finset.mem_erase.mp hx with ⟨hx_ne_b, hx_sa⟩
-    rcases Finset.mem_erase.mp hx_sa with ⟨hx_ne_a, hx_s⟩
-    obtain ⟨t, ht1, ht_uniq⟩ := P.val.existsUnique_mem hx_s
-    rcases ht1 with ⟨ht_mem, ht_x⟩
-    have ht_ne : t ≠ {a, pd.val} := by
-      intro ht
-      have : x ∈ ({a, pd.val} : Finset α) := by
-        rw [← ht]
-        exact ht_x
-      rcases Finset.mem_insert.mp this with (hxa | hxb)
-      · exact hx_ne_a hxa
-      · exact hx_ne_b (Finset.mem_singleton.mp hxb)
-    refine ⟨t, ⟨Finset.mem_erase.mpr ⟨ht_ne, ht_mem⟩, ht_x⟩, ?_⟩
-    intro u hu
-    exact ht_uniq u ⟨(Finset.mem_erase.mp hu.1).2, hu.2⟩
-  · -- the empty set is not a remaining part
-    intro h
-    exact P.val.bot_notMem (Finset.mem_erase.mp h).2
-  · -- deleting a two-element block preserves the pairing property
-    intro B hB
-    exact P.property B (Finset.mem_erase.mp hB).2
+/-- The residual pairing obtained by deleting a block `{a, b}`. -/
+noncomputable def Pairing.erasePair {s : Finset α} {a b : α} (P : Pairing s)
+    (h : {a, b} ∈ P.val.parts) : Pairing ((s.erase a).erase b) :=
+  ⟨(P.val.avoid {a, b}).copy (by
+      rw [Finset.sdiff_insert, Finset.sdiff_singleton_eq_erase, Finset.erase_right_comm]),
+    fun B hB => P.property B (Finset.mem_of_mem_erase (P.val.parts_avoid_of_mem h ▸ hB))⟩
 
 @[simp]
-lemma Pairing.erasePair_parts {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s)
-    (pd : P.PartnerData a) :
-    (P.erasePair ha pd).val.parts = P.val.parts.erase {a, pd.val} := rfl
+lemma Pairing.erasePair_parts {s : Finset α} {a b : α} (P : Pairing s)
+    (h : {a, b} ∈ P.val.parts) : (P.erasePair h).val.parts = P.val.parts.erase {a, b} :=
+  P.val.parts_avoid_of_mem h
 
 /-- Reconstruct a pairing of `s` from the partner `b` of `a` and a pairing of the residual set.
 
@@ -276,36 +213,29 @@ lemma Pairing.insertErasedPair_parts (s : Finset α) (a : α) (ha : a ∈ s)
     (insertErasedPair s a ha b Q).val.parts = insert {a, b.val} Q.val.parts := by
   simp [insertPair_parts]
 
+/-- The new block of a reconstructed pairing is not a block of the residual pairing. -/
+lemma Pairing.pair_notMem_parts {s : Finset α} {a b : α}
+    (Q : Pairing ((s.erase a).erase b)) : {a, b} ∉ Q.val.parts := fun h => by
+  simpa using Q.val.subset h (Finset.mem_insert_self a {b})
+
 /-- The block product of a reconstructed pairing factors into the new pair and the residual. -/
 lemma Pairing.blockProduct_insertErasedPair [CommMonoid R] (s : Finset α) (a : α) (ha : a ∈ s)
     (b : {b : α // b ∈ s.erase a}) (Q : Pairing ((s.erase a).erase b.val)) (f : Finset α → R) :
-    (insertErasedPair s a ha b Q).blockProduct f = f {a, b.val} * Q.blockProduct f := by
-  -- the new block `{a, b.1}` is not among the old parts, so `Finset.prod_insert` applies
-  have hnot : {a, b.val} ∉ Q.val.parts := by
-    intro h
-    have : a ∈ (s.erase a).erase b.val := Q.val.subset h (by simp)
-    simp at this
-  rw [Pairing.blockProduct_def, Pairing.blockProduct_def, Finpartition.blockProduct_def,
-    Finpartition.blockProduct_def, insertErasedPair_parts, Finset.prod_insert hnot]
+    (insertErasedPair s a ha b Q).val.blockProduct f = f {a, b.val} * Q.val.blockProduct f := by
+  rw [Finpartition.blockProduct_def, Finpartition.blockProduct_def, insertErasedPair_parts,
+    Finset.prod_insert Q.pair_notMem_parts]
 
-/-- The partner data of `a` in `P`, obtained from `Pairing.existsUnique_partner`. -/
-noncomputable def Pairing.partnerData {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) :
-    P.PartnerData a := by
-  refine ⟨Classical.choose (P.existsUnique_partner ha), ?_⟩
-  rcases Classical.choose_spec (P.existsUnique_partner ha) with ⟨⟨hb, hne, hpart⟩, _⟩
-  exact ⟨Finset.mem_erase.mpr ⟨hne, hb⟩, hpart⟩
-
-/-- The partner of `a` in `P`, as an element of `s.erase a` (the projection of `partnerData`). -/
-noncomputable abbrev Pairing.partner {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) :
+/-- The partner of `a` in `P`, as an element of `s.erase a`. For a pairing of a whole finite type
+this is the value at `a` of `Finpartition.IsPairing.toPerfectMatching`. -/
+noncomputable def Pairing.partner {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) :
     {b : α // b ∈ s.erase a} :=
-  ⟨(P.partnerData ha).val, (P.partnerData ha).property.1⟩
+  ⟨(P.existsUnique_partner ha).choose, Finset.mem_erase.2
+    ⟨(P.existsUnique_partner ha).choose_spec.1.2.1, (P.existsUnique_partner ha).choose_spec.1.1⟩⟩
 
-/-- The partner of `a` is the unique element satisfying the given partner data. -/
-lemma Pairing.partnerData_eq {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) {b : α}
-    (hb : b ∈ s) (hne : b ≠ a) (hpart : P.val.part a = {a, b}) :
-    P.partnerData ha = ⟨b, Finset.mem_erase.mpr ⟨hne, hb⟩, hpart⟩ := by
-  rcases Classical.choose_spec (P.existsUnique_partner ha) with ⟨_, huniq⟩
-  exact Subtype.ext (huniq b ⟨hb, hne, hpart⟩).symm
+/-- The block of an element consists of the element and its partner. -/
+theorem Pairing.part_eq_pair_partner {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) :
+    P.val.part a = {a, (P.partner ha : α)} :=
+  (P.existsUnique_partner ha).choose_spec.1.2.2
 
 /-- The partner of `a` is different from `a`. -/
 theorem Pairing.partner_ne {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) :
@@ -315,17 +245,20 @@ theorem Pairing.partner_ne {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ 
 /-- An element and its partner form a block. -/
 theorem Pairing.partner_mem_parts {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) :
     {a, (P.partner ha : α)} ∈ P.val.parts :=
-  (P.partnerData ha).property.2 ▸ P.val.part_mem.2 ha
+  P.part_eq_pair_partner ha ▸ P.val.part_mem.2 ha
+
+/-- If `{a, b}` is a block, then `b` is the partner of `a`. -/
+theorem Pairing.partner_eq_of_mem_parts {s : Finset α} {a b : α} (P : Pairing s) (ha : a ∈ s)
+    (h : {a, b} ∈ P.val.parts) : (P.partner ha : α) = b := by
+  have hb : (P.partner ha : α) ∈ ({a, b} : Finset α) := by
+    rw [← P.val.part_eq_of_mem h (Finset.mem_insert_self a {b}), P.part_eq_pair_partner ha]
+    exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+  exact Finset.mem_singleton.1 ((Finset.mem_insert.1 hb).resolve_left (P.partner_ne ha))
 
 /-- Taking the partner is an involution. -/
 theorem Pairing.partner_partner {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s)
-    (hb : (P.partner ha : α) ∈ s) : (P.partner hb : α) = a := by
-  have h := P.val.part_eq_of_mem (P.partner_mem_parts ha)
-    (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
-  rw [Finset.pair_comm] at h
-  exact congrArg Subtype.val (congrArg (fun pd : P.PartnerData _ =>
-    (⟨pd.val, pd.property.1⟩ : {b // b ∈ s.erase (P.partner ha : α)}))
-    (P.partnerData_eq hb ha (P.partner_ne ha).symm h))
+    (hb : (P.partner ha : α) ∈ s) : (P.partner hb : α) = a :=
+  P.partner_eq_of_mem_parts hb (Finset.pair_comm a _ ▸ P.partner_mem_parts ha)
 
 /-- The blocks of a pairing are the pairs formed by the elements and their partners. -/
 theorem Pairing.parts_eq_image_partner {s : Finset α} (P : Pairing s) :
@@ -362,14 +295,14 @@ theorem Pairing.exists_partner_eq {s : Finset α} {f : α → α} (hmaps : ∀ a
   have hQp : ∀ B ∈ Q.parts, B.card = 2 := fun B hB => by
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hB
     exact Finset.card_pair (hne a ha).symm
-  refine ⟨⟨Q, hQp⟩, fun a ha => ?_⟩
-  have h := Q.eq_of_mem_parts (Pairing.partner_mem_parts ⟨Q, hQp⟩ ha)
-    (show {a, f a} ∈ Q.parts from Finset.mem_image_of_mem _ ha) (Finset.mem_insert_self _ _)
-    (Finset.mem_insert_self _ _)
-  have h' : (Pairing.partner ⟨Q, hQp⟩ ha : α) ∈ ({a, f a} : Finset α) :=
-    h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-  rcases Finset.mem_insert.1 h' with h' | h'
-  exacts [absurd h' (Pairing.partner_ne _ ha), Finset.mem_singleton.1 h']
+  exact ⟨⟨Q, hQp⟩, fun a ha =>
+    Pairing.partner_eq_of_mem_parts ⟨Q, hQp⟩ ha (Finset.mem_image_of_mem _ ha)⟩
+
+/-- Pairings of equal sets with the same blocks are heterogeneously equal. -/
+private lemma Pairing.heq_of_parts_eq {s t : Finset α} (h : s = t) {P : Pairing s} {Q : Pairing t}
+    (hparts : P.val.parts = Q.val.parts) : P ≍ Q := by
+  subst h
+  exact heq_of_eq (Subtype.ext (Finpartition.ext hparts))
 
 /-- A pairing of `s` is determined by the partner `b` of `a` and the residual pairing.
 
@@ -378,57 +311,22 @@ theorem Pairing.exists_partner_eq {s : Finset α} {f : α → α} (hmaps : ∀ a
 unique. -/
 noncomputable def Pairing.eraseEquiv (s : Finset α) (a : α) (ha : a ∈ s) :
     Pairing s ≃ Σ b : {b : α // b ∈ s.erase a}, Pairing ((s.erase a).erase b) where
-  toFun P := ⟨P.partner ha, P.erasePair ha (P.partnerData ha)⟩
+  toFun P := ⟨P.partner ha, P.erasePair (P.partner_mem_parts ha)⟩
   invFun x := Pairing.insertErasedPair s a ha x.1 x.2
-  left_inv P := by
-    -- deleting the block containing `a` and reinserting it recovers the original parts
-    change (Pairing.insertErasedPair s a ha
-      (⟨(P.partnerData ha).val, (P.partnerData ha).property.1⟩ : {b : α // b ∈ s.erase a})
-      (P.erasePair ha (P.partnerData ha))) = P
-    apply Subtype.ext
-    ext B
-    have hmem : {a, (P.partnerData ha).val} ∈ P.val.parts := by
-      rw [← (P.partnerData ha).property.2]
-      exact P.val.part_mem.2 ha
-    rw [insertErasedPair_parts, erasePair_parts, Finset.insert_erase hmem]
+  left_inv P := Subtype.ext (Finpartition.ext (by
+    rw [insertErasedPair_parts, erasePair_parts, Finset.insert_erase (P.partner_mem_parts ha)]))
   right_inv x := by
-    -- the partner of `a` in the reconstructed pairing is `b`, and the residual is `Q`
-    rcases x with ⟨b, Q⟩
-    have hb_ne_a : b.val ≠ a := (Finset.mem_erase.mp b.property).1
-    have hb_mem_s : b.val ∈ s := (Finset.mem_erase.mp b.property).2
-    have hR_part : (insertErasedPair s a ha b Q).val.part a = {a, b.val} := by
-      -- the block of `a` in the reconstructed pairing is the freshly inserted pair
-      apply Finpartition.part_eq_of_mem
-      · rw [insertErasedPair_parts]
-        simp
-      · simp
-    have hpd : (insertErasedPair s a ha b Q).partnerData ha =
-        ⟨b.val, Finset.mem_erase.mpr ⟨hb_ne_a, hb_mem_s⟩, hR_part⟩ :=
-      Pairing.partnerData_eq (insertErasedPair s a ha b Q) ha hb_mem_s hb_ne_a hR_part
-    have hQ_eq : (insertErasedPair s a ha b Q).erasePair ha
-        ⟨b.val, Finset.mem_erase.mpr ⟨hb_ne_a, hb_mem_s⟩, hR_part⟩ = Q := by
-      -- the residual parts are `(insertErasedPair ...).1.parts.erase {a, b.1}` = `Q.1.parts`
-      apply Subtype.ext
-      ext B
-      have hnot : {a, b.val} ∉ Q.val.parts := by
-        intro h
-        have : a ∈ (s.erase a).erase b.val := Q.val.subset h (by simp)
-        simp at this
-      simp [insertPair_parts, Finset.erase_insert hnot]
-    have hb_val :
-        (⟨b.val, Finset.mem_erase.mpr ⟨hb_ne_a, hb_mem_s⟩⟩ : {x : α // x ∈ s.erase a}) = b :=
-      Subtype.ext rfl
-    -- unfold the forward map: the partner of `a` is `b.1` and the residual is `Q`
-    change (⟨(insertErasedPair s a ha b Q).partner ha,
-      (insertErasedPair s a ha b Q).erasePair ha ((insertErasedPair s a ha b Q).partnerData ha)⟩ :
-        Σ b : {b : α // b ∈ s.erase a}, Pairing ((s.erase a).erase b)) = ⟨b, Q⟩
-    apply Sigma.ext
-    · -- the partner of `a` in the reconstructed pairing is `b.1`
-      simp [Pairing.partner, hpd, hb_val]
-    · -- the residual pairing is `Q`
-      change (insertErasedPair s a ha b Q).erasePair ha
-        ((insertErasedPair s a ha b Q).partnerData ha) ≍ Q
-      rw [hpd, hQ_eq]
+    obtain ⟨b, Q⟩ := x
+    -- the partner of `a` in the reconstructed pairing is `b`
+    have hpartner : (insertErasedPair s a ha b Q).partner ha = b :=
+      Subtype.ext (partner_eq_of_mem_parts _ ha
+        (by rw [insertErasedPair_parts]; exact Finset.mem_insert_self _ _))
+    refine Sigma.ext hpartner ?_
+    -- the residual pairing has the blocks of `Q`
+    have hset : (s.erase a).erase ((insertErasedPair s a ha b Q).partner ha).val =
+        (s.erase a).erase b.val := by rw [hpartner]
+    refine Pairing.heq_of_parts_eq hset ?_
+    rw [erasePair_parts, hpartner, insertErasedPair_parts, Finset.erase_insert Q.pair_notMem_parts]
 
 /-- Auxiliary form of the recursive decomposition of pairings by a distinguished element.
 
@@ -439,7 +337,7 @@ Informal proof: send a pairing `P` of `s` to the unique partner `b` of `a` in `P
 freshness hypotheses required by `Pairing.insertPair` are immediate from membership in the erased
 set.  Under the resulting equivalence `Pairing.eraseEquiv`, `Pairing.insertErasedPair_parts`
 identifies the parts as `insert {a, b} Q.1.parts`, so the block product factors as
-`f {a, b} * Q.blockProduct f`.  Reindexing the finite sum over the equivalence and using
+`f {a, b} * Q.val.blockProduct f`.  Reindexing the finite sum over the equivalence and using
 `Finset.mul_sum` gives the displayed identity.
 
 This is the standard "choose the partner of a fixed vertex" recursion for perfect matchings;
@@ -451,26 +349,26 @@ theorem pairingSum_erase_aux {R : Type*} [CommSemiring R] (f : Finset α → R)
       ∑ b ∈ s.erase a, f {a, b} * pairingSum f ((s.erase a).erase b) := by
   -- Step 1: reindex the pairing sum along the erase equivalence
   calc
-    pairingSum f s = ∑ P : Pairing s, P.blockProduct f := rfl
+    pairingSum f s = ∑ P : Pairing s, P.val.blockProduct f := rfl
     _ = ∑ x : Σ b : {b : α // b ∈ s.erase a}, Pairing ((s.erase a).erase b),
-          ((Pairing.eraseEquiv s a ha).symm x).blockProduct f :=
-      ((Pairing.eraseEquiv s a ha).symm.sum_comp (fun P : Pairing s ↦ P.blockProduct f)).symm
+          ((Pairing.eraseEquiv s a ha).symm x).val.blockProduct f :=
+      ((Pairing.eraseEquiv s a ha).symm.sum_comp (fun P : Pairing s ↦ P.val.blockProduct f)).symm
     _ = ∑ b : {b : α // b ∈ s.erase a},
-          ∑ Q : Pairing ((s.erase a).erase b), f {a, b.val} * Q.blockProduct f := by
+          ∑ Q : Pairing ((s.erase a).erase b), f {a, b.val} * Q.val.blockProduct f := by
       -- the block product of the reconstructed pairing splits over the fresh block
       have hsummand :
           ∀ x : Σ b : {b : α // b ∈ s.erase a}, Pairing ((s.erase a).erase b),
-            ((Pairing.eraseEquiv s a ha).symm x).blockProduct f =
-              f {a, x.1.val} * x.2.blockProduct f := fun x =>
+            ((Pairing.eraseEquiv s a ha).symm x).val.blockProduct f =
+              f {a, x.1.val} * x.2.val.blockProduct f := fun x =>
         Pairing.blockProduct_insertErasedPair s a ha x.1 x.2 f
       simp only [hsummand]
       exact Fintype.sum_sigma
         (fun x : Σ b : {b : α // b ∈ s.erase a}, Pairing ((s.erase a).erase b) ↦
-          f {a, x.1.val} * x.2.blockProduct f)
+          f {a, x.1.val} * x.2.val.blockProduct f)
     _ = ∑ b ∈ s.erase a, f {a, b} * pairingSum f ((s.erase a).erase b) := by
       -- reindex the subtype-indexed sum as a bounded sum over `s.erase a`
       rw [Finset.sum_coe_sort (s.erase a) (fun b : α ↦ (∑ Q : Pairing ((s.erase a).erase b),
-        f {a, b} * Q.blockProduct f))]
+        f {a, b} * Q.val.blockProduct f))]
       -- unfold `pairingSum` on the right and factor `f {a, b}` out of each inner sum
       simp [pairingSum, Finset.mul_sum]
 
@@ -479,103 +377,41 @@ theorem pairingSum_erase_aux {R : Type*} [CommSemiring R] (f : Finset α → R)
 Informal proof: Every perfect matching of `s` pairs a distinguished element `a ∈ s` with a unique
 element `b ∈ s \ {a}`. Thus, the sum over all pairings of `s` equals the sum over all `b ∈ s \ {a}`
 of the block weight `f {a, b}` multiplied by the sum over all pairings of `s \ {a, b}`.
-This formalizes the recursive structure of perfect matchings. (Source: Perfect matching, Wikipedia, https://en.wikipedia.org/wiki/Perfect_matching) -/
+This formalizes the recursive structure of perfect matchings.
+(Source: Perfect matching, Wikipedia, https://en.wikipedia.org/wiki/Perfect_matching) -/
 theorem pairingSum_erase {R : Type*} [CommSemiring R] (f : Finset α → R)
     (s : Finset α) {a : α} (ha : a ∈ s) :
     pairingSum f s =
       ∑ b ∈ s.erase a, f {a, b} * pairingSum f ((s.erase a).erase b) :=
   pairingSum_erase_aux f s ha
 
-/-- The order isomorphism on finite sets induced by an equivalence of element types. -/
-def _root_.Equiv.finsetOrderIso (e : α ≃ β) : Finset α ≃o Finset β where
-  toEquiv := e.finsetCongr
-  map_rel_iff' := by
-    intro s t
-    simp [Equiv.finsetCongr_apply]
-
-/-- Reindex a finite partition along an equivalence. -/
+/-- Reindex a finite partition along an equivalence of the element types. This is
+`Finpartition.map` for the action of the equivalence on finite sets, with carrier `s.map e`. -/
 def mapEquiv [DecidableEq β] (e : α ≃ β) {s : Finset α} (P : Finpartition s) :
     Finpartition (s.map e.toEmbedding) :=
-  P.map e.finsetOrderIso
+  P.map (e := { toEquiv := e.finsetCongr, map_rel_iff' := by simp })
 
-/-- Reindexing maps every block along the same equivalence.
-
-Informal proof: this is `Finpartition.parts_map` followed by
-`Equiv.finsetCongr_apply`. -/
+/-- Reindexing maps every block along the same equivalence. -/
 theorem parts_mapEquiv [DecidableEq β] (e : α ≃ β) {s : Finset α}
     (P : Finpartition s) :
-    (P.mapEquiv e).parts = P.parts.map e.finsetOrderIso.toEmbedding := by
-  simp [mapEquiv, Finpartition.parts_map]
-  rfl
+    (P.mapEquiv e).parts = P.parts.map e.finsetCongr.toEmbedding := rfl
 
 omit [DecidableEq α] in
-/-- `mapEquiv e` is an equivalence of finpartition types, with inverse `mapEquiv e.symm`. -/
-@[simp]
-lemma finsetOrderIso_symm_apply (e : α ≃ β) (B : Finset α) :
-    e.symm.finsetOrderIso (e.finsetOrderIso B) = B := by
-  change e.symm.finsetCongr (e.finsetCongr B) = B
-  simp [Equiv.finsetCongr_apply, Finset.map_map]
-
-omit [DecidableEq α] in
-@[simp]
-lemma finsetOrderIso_apply_symm (e : α ≃ β) (B : Finset β) :
-    e.finsetOrderIso (e.symm.finsetOrderIso B) = B := by
-  change e.finsetCongr (e.symm.finsetCongr B) = B
-  simp [Equiv.finsetCongr_apply, Finset.map_map]
-
-lemma mapEquivEquiv_parts_eq [DecidableEq β] (e : α ≃ β) {s : Finset α} (P : Finpartition s) :
-    (mapEquiv e.symm (mapEquiv e P)).parts = P.parts := by
-  ext B
-  simp only [parts_mapEquiv, Finset.mem_map, Equiv.finsetOrderIso]
-  constructor
-  · rintro ⟨B', ⟨B'', h1, h2⟩, h3⟩
-    subst h2 h3
-    have H : e.symm.finsetCongr.toEmbedding (e.finsetCongr.toEmbedding B'') = B'' := by
-      ext b
-      simp
-    rwa [H]
-  · intro h
-    exact ⟨e.finsetCongr B, ⟨B, h, rfl⟩, Equiv.symm_apply_apply e.finsetCongr B⟩
-
-lemma mapEquivEquiv_parts_eq' [DecidableEq β] (e : α ≃ β) {s : Finset α}
-    (Q : Finpartition (s.map e.toEmbedding)) :
-    (mapEquiv e (mapEquiv e.symm Q)).parts = Q.parts := by
-  ext B
-  simp only [parts_mapEquiv, Finset.mem_map, Equiv.finsetOrderIso]
-  constructor
-  · rintro ⟨B', ⟨B'', h1, h2⟩, h3⟩
-    subst h2 h3
-    have H : e.finsetCongr.toEmbedding (e.symm.finsetCongr.toEmbedding B'') = B'' := by
-      ext b
-      simp
-    rwa [H]
-  · intro h
-    exact ⟨e.symm.finsetCongr B, ⟨B, h, rfl⟩, Equiv.apply_symm_apply e.finsetCongr B⟩
-
-omit [DecidableEq α] in
-lemma mapEquivEquiv_finset_eq (e : α ≃ β) (s : Finset α) :
-    (s.map e.toEmbedding).map e.symm.toEmbedding = s := by
+/-- Reindexing a family of finite sets along `e` and then along `e.symm` recovers the family. -/
+lemma map_finsetCongr_symm (e : α ≃ β) (S : Finset (Finset α)) :
+    (S.map e.finsetCongr.toEmbedding).map e.symm.finsetCongr.toEmbedding = S := by
   rw [Finset.map_map]
-  simp
-
-@[simp]
-lemma parts_mapEquiv_copy [DecidableEq β] (e : α ≃ β) {s s' : Finset α}
-    (P : Finpartition s) (h : s = s') :
-    (mapEquiv e (P.copy h)).parts = (mapEquiv e P).parts := by
-  subst h
-  rfl
+  convert Finset.map_refl
+  ext B : 1
+  simp [Finset.map_map]
 
 /-- Reindexing a finite partition along `e` as an equivalence of partition types. -/
 def mapEquivEquiv [DecidableEq β] (e : α ≃ β) (s : Finset α) :
     Finpartition s ≃ Finpartition (s.map e.toEmbedding) where
   toFun P := mapEquiv e P
-  invFun Q := (mapEquiv e.symm Q).copy (mapEquivEquiv_finset_eq e s)
-  left_inv P := by
-    ext B
-    simp only [Finpartition.copy_parts, mapEquivEquiv_parts_eq]
-  right_inv Q := by
-    ext B
-    simp only [mapEquivEquiv_parts_eq' e Q, parts_mapEquiv_copy]
+  invFun Q := (mapEquiv e.symm Q).copy (by simp [Finset.map_map])
+  left_inv P := Finpartition.ext (map_finsetCongr_symm e P.parts)
+  right_inv Q := Finpartition.ext (map_finsetCongr_symm e.symm Q.parts)
 
 /-- Block products are natural under reindexing.
 
@@ -670,449 +506,118 @@ theorem partitionTransform_bind [CommSemiring R] {s : Finset α} (P : Finpartiti
   simp_rw [blockProduct_bind, partitionTransform]
   exact Fintype.prod_sum (fun (B : P.parts) (q : Finpartition B.val) ↦ q.blockProduct f) |>.symm
 
-/-- Insert a new block `B` into a partition of `s \ B`, giving a partition of `s`.
-
-This is the inverse of `Finpartition.avoid B`: the new part `B` is added to the parts of `Q`, and
-the resulting parts cover `s = B ∪ (s \ B)`. -/
-private def insertBlock {s : Finset α} (B : Finset α) (hBne : B ≠ ∅)
-    (hBsub : B ⊆ s) (Q : Finpartition (s \ B)) : Finpartition s :=
-  Q.extend hBne disjoint_sdiff_self_left (Finset.sdiff_union_of_subset hBsub)
-
-/-- The parts of `insertBlock` are the new block together with the old parts. -/
-private lemma insertBlock_parts {s : Finset α} (B : Finset α) (hBne : B ≠ ∅)
-    (hBsub : B ⊆ s) (Q : Finpartition (s \ B)) :
-    (Q.insertBlock B hBne hBsub).parts = insert B Q.parts := rfl
-
-/-- Avoiding a part `B` of a partition removes exactly that part. -/
-private lemma avoid_parts_of_mem {s : Finset α} (P : Finpartition s) (B : Finset α)
-    (hB : B ∈ P.parts) :
-    (P.avoid B).parts = P.parts.erase B := by
-  ext C
-  rw [Finset.mem_erase, Finpartition.mem_avoid]
-  constructor
-  · rintro ⟨D, hD, hD_not_le, hD_eq⟩
-    have hdisj : Disjoint D B := P.disjoint hD hB (fun h => hD_not_le (h.symm ▸ subset_refl _))
-    have hD_sdiff : D \ B = D := sdiff_eq_left.mpr hdisj
-    rw [hD_sdiff] at hD_eq
-    subst hD_eq
-    exact ⟨fun h => hD_not_le (h ▸ subset_refl _), hD⟩
-  · rintro ⟨hC_ne, hC⟩
-    have hdisj : Disjoint C B := P.disjoint hC hB hC_ne
-    refine ⟨C, hC, ?_, sdiff_eq_left.mpr hdisj⟩
-    intro hCB
-    have hC_empty : C = ∅ := disjoint_self.mp (hdisj.mono_right hCB)
-    exact P.ne_empty hC hC_empty
-
-/-- Deleting the block containing `a` and then reinserting it recovers the partition. -/
-private lemma insertBlock_avoid_part {s : Finset α} (P : Finpartition s)
-    (a : α) (ha : a ∈ s) :
-    (P.avoid (P.part a)).insertBlock (P.part a)
-      (P.ne_empty (P.part_mem.2 ha)) (P.part_subset a) = P := by
-  apply Finpartition.ext
-  ext B
-  rw [insertBlock_parts, avoid_parts_of_mem _ _ (P.part_mem.2 ha)]
-  by_cases h : B = P.part a
-  · -- `B` is the distinguished block: present on both sides
-    subst B
-    constructor
-    · intro _
-      exact P.part_mem.2 ha
-    · intro _
-      exact Finset.mem_insert.mpr (Or.inl rfl)
-  · -- any other part of the rebuilt partition is an original part and conversely
-    constructor
-    · intro hB
-      exact (Finset.mem_erase.mp (Finset.mem_insert.mp hB |>.resolve_left h)).2
-    · intro hB
-      exact Finset.mem_insert.mpr (Or.inr (Finset.mem_erase.mpr ⟨h, hB⟩))
-
-/-- In a reinserted partition, the block containing `a` is the new block `B`. -/
-private lemma insertBlock_part_of_mem {s : Finset α} (B : Finset α) (hBne : B ≠ ∅)
-    (hBsub : B ⊆ s) (Q : Finpartition (s \ B)) (a : α) (hBa : a ∈ B) :
-    (Q.insertBlock B hBne hBsub).part a = B := by
-  apply part_eq_of_mem
-  · change B ∈ insert B Q.parts
-    simp
-  · exact hBa
-
-/-- Casting a partition along a carrier equality preserves its parts. -/
-private lemma cast_congrArg_parts (t u : Finset α) (h : t = u) (Q : Finpartition t) :
-    (cast (congrArg Finpartition h) Q).parts = Q.parts := by
-  cases h
-  rfl
-
-/-- Reinserting a block and deleting the block containing `a` recovers the original partition.
-
-The residual carriers (`s \ B` versus `s \ (insertBlock ...).part a`) differ only by the equality
-`(insertBlock ...).part a = B`, so the two residual partitions are heterogeneously equal. -/
-private lemma avoid_part_insertBlock {s : Finset α} (B : Finset α) (hBne : B ≠ ∅)
-    (hBsub : B ⊆ s) (Q : Finpartition (s \ B)) (a : α) (ha : a ∈ s) (hBa : a ∈ B) :
-    (Q.insertBlock B hBne hBsub).avoid ((Q.insertBlock B hBne hBsub).part a) ≍ Q := by
-  have hX1 : (Q.insertBlock B hBne hBsub).part a = B :=
-    insertBlock_part_of_mem B hBne hBsub Q a hBa
-  -- cast `Q` to the residual carrier and compare parts (the membership proof is not rewritten)
-  refine heq_of_eq_cast ?e ?h
-  · exact congrArg Finpartition (congrArg (fun t : Finset α => s \ t) hX1).symm
-  · apply Finpartition.ext
-    ext C
-    rw [cast_congrArg_parts (s \ B) (s \ (Q.insertBlock B hBne hBsub).part a)
-      (congrArg (fun t : Finset α => s \ t) hX1).symm]
-    rw [avoid_parts_of_mem _ _ ((Q.insertBlock B hBne hBsub).part_mem.2 ha), insertBlock_parts]
-    rw [hX1]
-    by_cases h : C = B
-    · -- the new block is deleted, so it is absent from the residual parts
-      subst C
-      constructor
-      · intro hC
-        exact False.elim ((Finset.mem_erase.mp hC).1 rfl)
-      · intro hBQ
-        -- `B ∈ Q.parts` would force `B ⊆ s \ B`, hence `B = ∅`, contradicting nonemptiness
-        exact False.elim (hBne (Finset.eq_empty_iff_forall_notMem.2
-          (fun x hx => (Finset.mem_sdiff.mp (Q.subset hBQ hx)).2 hx)))
-    · -- old blocks are kept exactly
-      constructor
-      · intro hC
-        exact (Finset.mem_insert.mp (Finset.mem_erase.mp hC).2).resolve_left h
-      · intro hC
-        exact Finset.mem_erase.mpr ⟨h, Finset.mem_insert.mpr (Or.inr hC)⟩
-
-/-- The block product factors over the block containing `a` and the remaining blocks. -/
-private lemma blockProduct_eq_mul_blockProduct_avoid [CommMonoid R] {s : Finset α}
-    (P : Finpartition s)
-    (g : Finset α → R) (a : α) (ha : a ∈ s) :
-    P.blockProduct g =
-      g (P.part a) * (P.avoid (P.part a)).blockProduct g := by
-  rw [blockProduct, blockProduct, avoid_parts_of_mem _ _ (P.part_mem.2 ha),
-    ← Finset.insert_erase (P.part_mem.2 ha),
-    Finset.prod_insert]
-  · simp
-  · simp
-
-/-- Add a new block `D` to a partition of `B`, giving a partition of `B ∪ D`.
-
-This is `Finpartition.extend` specialised to finsets: the carrier becomes `s` via `B ∪ D = s`. -/
-private def extendBlock {s B D : Finset α} (Q : Finpartition B) (hDne : D ≠ ∅)
-    (hdisj : Disjoint B D) (hsup : B ∪ D = s) : Finpartition s :=
-  Q.extend hDne hdisj hsup
-
-/-- The parts of `extendBlock` are the new block together with the old parts. -/
-private lemma extendBlock_parts {s B D : Finset α} (Q : Finpartition B)
-    (hDne : D ≠ ∅) (hdisj : Disjoint B D) (hsup : B ∪ D = s) :
-    (Q.extendBlock hDne hdisj hsup).parts = insert D Q.parts := rfl
-
-/-- The block product of an extended partition factors over the new block. -/
-private lemma blockProduct_extendBlock [CommMonoid R] {s B D : Finset α} (Q : Finpartition B)
-    (hDne : D ≠ ∅) (hdisj : Disjoint B D) (hsup : B ∪ D = s) (f : Finset α → R) :
-    (Q.extendBlock hDne hdisj hsup).blockProduct f = f D * Q.blockProduct f := by
-  rw [blockProduct, blockProduct, extendBlock_parts, Finset.prod_insert]
-  · -- `D ∉ Q.parts`: `D ⊆ B` would contradict `Disjoint B D` unless `D = ∅`
-    intro hD
-    exact hDne (Finset.eq_empty_iff_forall_notMem.2
-      (fun x hx => (Finset.disjoint_left.mp hdisj (Q.subset hD hx)) hx))
-
-/-- Distinct blocks of a partition stay unchanged when intersected with the complement of another
-block: the blocks are disjoint, and both lie inside the carrier. -/
-private lemma inter_sdiff_self_of_mem {s : Finset α} {T : Finpartition s} {D E : Finset α}
-    (hE : E ∈ T.parts) (hD : D ∈ T.parts) (hED : E ≠ D) :
-    E ⊓ (s \ D) = E :=
-  Finset.inter_eq_left.2 (fun _ hx => Finset.mem_sdiff.mpr ⟨T.subset hE hx, fun hxD =>
-    (Finset.disjoint_left.mp (T.disjoint hE hD hED)) hx hxD⟩)
-
-/-- Restricting a partition to `s \ D`, for a block `D`, deletes exactly that block. -/
-private lemma Finpartition.restrict_parts_of_mem {s : Finset α} (T : Finpartition s) {D : Finset α}
-    (hD : D ∈ T.parts) :
-    (T.restrict (Finset.sdiff_subset : s \ D ⊆ s)).parts = T.parts.erase D := by
-  ext C
-  constructor
-  · intro hC
-    rw [restrict, Finset.mem_erase, Finset.mem_image] at hC
-    rcases hC with ⟨hC_ne, ⟨E, hE, hE_eq⟩⟩
-    by_cases hED : E = D
-    · -- `E = D` would make `E ∩ (s \ D) = ∅`, contradicting `C ≠ ∅`
-      exfalso
-      exact hC_ne (by rw [← hE_eq, hED]; ext x; simp)
-    · rw [Finset.mem_erase]
-      constructor
-      · -- `C ≠ D`: `C = E` and `E ≠ D`
-        intro hC_D
-        exact hED ((show C = E by rw [← hE_eq, inter_sdiff_self_of_mem hE hD hED]).symm.trans hC_D)
-      · -- `C = E ∩ (s \ D)` is the image of the part `E`
-        rwa [show C = E by rw [← hE_eq, inter_sdiff_self_of_mem hE hD hED]]
-  · intro hC
-    rw [Finset.mem_erase] at hC
-    rw [restrict, Finset.mem_erase]
-    constructor
-    · exact T.ne_empty hC.2
-    · exact Finset.mem_image.mpr ⟨C, hC.2, inter_sdiff_self_of_mem hC.2 hD hC.1⟩
-
-/-- The parts of the indiscrete partition `⊤` is exactly the singleton containing the set. -/
-lemma top_parts_eq_singleton {s : Finset α} (hs : s ≠ ∅) :
-    (⊤ : Finpartition s).parts = {s} := by
-  apply Finset.eq_singleton_iff_unique_mem.2
-  constructor
-  · rcases Finpartition.parts_nonempty (⊤ : Finpartition s) hs with ⟨B, hB⟩
-    have hB_eq : B = s :=
-      Finset.mem_singleton.mp (Finset.mem_of_subset (Finpartition.parts_top_subset s) hB)
-    simpa [hB_eq] using hB
-  · exact fun D hD =>
-      Finset.mem_singleton.mp (Finset.mem_of_subset (Finpartition.parts_top_subset s) hD)
-
-/-- The indiscrete partition `⊤` is the unique partition with a single block. -/
-private lemma Finpartition.eq_top_iff_card_parts_eq_one {s : Finset α} (T : Finpartition s)
-    (hs : s ≠ ∅) : T = ⊤ ↔ T.parts.card = 1 := by
-  have hpartsT : (⊤ : Finpartition s).parts = {s} := top_parts_eq_singleton hs
-  constructor
-  · intro h
-    rw [h, hpartsT]
-    simp
-  · intro hcard
-    -- a single block must be `s` itself, since the blocks cover `s`
-    exact Finpartition.ext (by
-      rcases Finset.card_eq_one.mp hcard with ⟨B, hB⟩
-      rw [hB, show B = s by simpa [hB] using T.biUnion_parts]
-      exact hpartsT.symm)
-
 /-- The coefficient identity for the Möbius inversion on the partition lattice.
 
 For a partition `T` of a nonempty set `s` and a distinguished element `a ∈ s`, the signed sum
-`c T + Σ_{D ∈ T.parts, a ∉ D} c (T restricted to s \ D)` is `1` exactly when `T` is the one-block
+`c T + Σ_{D ∈ T.parts, a ∉ D} c (T without D)` is `1` exactly when `T` is the one-block
 partition `⊤`, and `0` otherwise.  For `k = |T.parts| ≥ 2` blocks the cancellation is the
-telescoping identity `(-1)^(k-1)(k-1)! + (k-1)(-1)^(k-2)(k-2)! = 0`. -/
+identity `(-1)^(k-1)(k-1)! + (k-1)(-1)^(k-2)(k-2)! = 0`. -/
 private lemma cumulantCoefficient_sum_coarser [CommRing R] (s : Finset α) (a : α) (ha : a ∈ s)
     (T : Finpartition s) :
-    cumulantCoefficient T +
-      ∑ D ∈ T.parts.filter (fun D => a ∉ D),
-        cumulantCoefficient (T.restrict (Finset.sdiff_subset : s \ D ⊆ s)) =
+    cumulantCoefficient T + ∑ D ∈ T.parts with a ∉ D, cumulantCoefficient (T.avoid D) =
       if T = ⊤ then (1 : R) else 0 := by
-  have hs : s ≠ ∅ := Finset.ne_empty_iff_nonempty.2 ⟨a, ha⟩
+  have hs : s ≠ ⊥ := Finset.ne_empty_iff_nonempty.2 ⟨a, ha⟩
   by_cases hT : T = ⊤
-  · -- `T = ⊤`: single block `s`, no block avoids `a`, and `c (⊤) = 1`
+  · -- the only block contains `a`, and the coefficient of one block is `1`
     subst hT
-    have hparts : (⊤ : Finpartition s).parts = {s} := top_parts_eq_singleton hs
-    -- the only block `s` contains `a`, so the filter over blocks avoiding `a` is empty
-    have hfilter_empty : ({s} : Finset (Finset α)).filter (fun D => a ∉ D) = ∅ := by
-      simp [ha]
-    simp [hparts, hfilter_empty, cumulantCoefficient]
-  · -- `T ≠ ⊤`: `k = |T.parts| ≥ 2` blocks, and the identity telescopes
-    have hk : 2 ≤ T.parts.card := by
-      have hne1 : T.parts.card ≠ 1 := fun h1 =>
-        hT ((Finpartition.eq_top_iff_card_parts_eq_one T hs).2 h1)
-      have hpos : 0 < T.parts.card :=
-        Finset.card_pos.mpr (Finpartition.parts_nonempty T hs)
-      omega
-    set k := T.parts.card with hk_def
-    -- the blocks avoiding `a` are exactly the blocks other than `T.part a`
-    have hfilter : T.parts.filter (fun D => a ∉ D) = T.parts.erase (T.part a) := by
-      ext D
-      constructor
-      · intro hD
-        rw [Finset.mem_filter] at hD
-        exact Finset.mem_erase.mpr ⟨fun h_eq => hD.2 (h_eq ▸ T.mem_part ha), hD.1⟩
-      · intro hD
-        rw [Finset.mem_erase] at hD
-        exact Finset.mem_filter.mpr ⟨hD.2, fun haD =>
-          hD.1 (T.eq_of_mem_parts hD.2 (T.part_mem.2 ha) haD (T.mem_part ha))⟩
-    -- each restricted coefficient is the constant `(-1)^(k-2)(k-2)!`
-    have hsummand : ∀ D ∈ T.parts.filter (fun D => a ∉ D),
-        cumulantCoefficient (T.restrict (Finset.sdiff_subset : s \ D ⊆ s)) =
-          (-1 : R) ^ (k - 2) * Nat.factorial (k - 2) := by
-      intro D hD
-      rw [Finset.mem_filter] at hD
-      simp only [cumulantCoefficient_def]
-      have hcard : (T.restrict (Finset.sdiff_subset : s \ D ⊆ s)).parts.card - 1 =
-          k - 2 := by
-        rw [Finpartition.restrict_parts_of_mem T hD.1, Finset.card_erase_of_mem hD.1, hk_def]
-        omega
-      rw [hcard]
-    have hsum :
-        ∑ D ∈ T.parts.filter (fun D => a ∉ D),
-          cumulantCoefficient (T.restrict (Finset.sdiff_subset : s \ D ⊆ s)) =
-          ((k - 1 : ℕ) : R) * ((-1 : R) ^ (k - 2) * Nat.factorial (k - 2)) := by
-      rw [Finset.sum_congr rfl hsummand, Finset.sum_const, nsmul_eq_mul]
-      congr 1
-      rw [hfilter, Finset.card_erase_of_mem (T.part_mem.2 ha), hk_def]
-    -- the two summands cancel: `(-1)^(k-1)(k-1)! + (k-1)(-1)^(k-2)(k-2)! = 0`
-    have htest : k - 1 = (k - 2) + 1 := by
-      rw [hk_def]
-      omega
-    have hpow : (-1 : R) ^ (k - 1) = -((-1 : R) ^ (k - 2)) := by
-      rw [htest, pow_succ, mul_neg_one]
-    have hfac : (Nat.factorial (k - 1) : R) = ((k - 1 : ℕ) : R) * Nat.factorial (k - 2) := by
-      rw [htest, Nat.factorial_succ, Nat.cast_mul, htest.symm]
-    rw [ite_eq_right hT, hsum,
-      show cumulantCoefficient T = (-1 : R) ^ (k - 1) * Nat.factorial (k - 1) by rfl,
-      hpow, hfac]
-    -- the two summands cancel: `-p * (x * f) + x * (p * f) = 0`
-    rw [neg_mul, mul_left_comm]
-    exact neg_add_cancel (((k - 1 : ℕ) : R) * ((-1 : R) ^ (k - 2) * Nat.factorial (k - 2)))
+    simp [parts_top hs, Finset.filter_singleton, ha, cumulantCoefficient]
+  -- otherwise there are `k + 2` blocks
+  have hk : ∃ k, T.parts.card = k + 2 := by
+    have h1 : T.parts.card ≠ 1 := fun h => hT ((card_parts_eq_one_iff hs).1 h)
+    have h0 : 0 < T.parts.card := Finset.card_pos.2 (T.parts_nonempty hs)
+    exact ⟨T.parts.card - 2, by omega⟩
+  obtain ⟨k, hk⟩ := hk
+  -- the blocks avoiding `a` are the blocks other than `T.part a`
+  have hfilter : {D ∈ T.parts | a ∉ D} = T.parts.erase (T.part a) := by
+    ext D
+    rw [Finset.mem_filter, Finset.mem_erase, and_comm, and_congr_left_iff]
+    exact fun hD => not_congr ⟨fun h => (T.part_eq_of_mem hD h).symm, fun h => h ▸ T.mem_part ha⟩
+  have hsummand : ∀ D ∈ T.parts.filter (a ∉ ·),
+      cumulantCoefficient (T.avoid D) = (-1 : R) ^ k * k.factorial := fun D hD => by
+    have hD := (Finset.mem_filter.1 hD).1
+    rw [cumulantCoefficient, T.parts_avoid_of_mem hD, Finset.card_erase_of_mem hD, hk]
+    simp
+  rw [ite_eq_right hT, Finset.sum_congr rfl hsummand, Finset.sum_const, hfilter,
+    Finset.card_erase_of_mem (T.part_mem.2 ha), hk, cumulantCoefficient, hk]
+  simp only [Nat.add_succ_sub_one, nsmul_eq_mul, Nat.factorial_succ, Nat.cast_mul, pow_succ]
+  rw [mul_neg_one, neg_mul, mul_left_comm, neg_add_cancel]
+
+/-- Reindexing of a sum over the partitions of the proper subsets `B` of `s` which contain `a`:
+adding the block `s \ B` gives the partitions of `s` with a distinguished block `D` which does not
+contain `a`, and deleting `D` is the inverse. -/
+private lemma sum_sigma_extend_sdiff [CommRing R] (f : Finset α → R) (s : Finset α) (a : α)
+    (ha : a ∈ s) :
+    ∑ x ∈ (s.powerset.filter fun B => a ∈ B ∧ B ≠ s).sigma
+        fun B => (Finset.univ : Finset (Finpartition B)),
+      cumulantCoefficient x.2 * x.2.blockProduct f * f (s \ x.1) =
+    ∑ y ∈ (Finset.univ : Finset (Finpartition s)).sigma fun T => {D ∈ T.parts | a ∉ D},
+      cumulantCoefficient (y.1.avoid y.2) * y.1.blockProduct f := by
+  have hB {x : Σ B : Finset α, Finpartition B}
+      (hx : x ∈ (s.powerset.filter fun B => a ∈ B ∧ B ≠ s).sigma
+        fun B => (Finset.univ : Finset (Finpartition B))) :
+      x.1 ⊆ s ∧ a ∈ x.1 ∧ s \ x.1 ≠ ∅ := by
+    simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_powerset] at hx
+    exact ⟨hx.1.1, hx.1.2.1, fun h =>
+      hx.1.2.2 (hx.1.1.antisymm (Finset.sdiff_eq_empty_iff_subset.1 h))⟩
+  have hD {y : Σ _ : Finpartition s, Finset α}
+      (hy : y ∈ (Finset.univ : Finset (Finpartition s)).sigma fun T => {D ∈ T.parts | a ∉ D}) :
+      y.2 ∈ y.1.parts ∧ a ∉ y.2 := Finset.mem_filter.1 (Finset.mem_sigma.1 hy).2
+  refine (Finset.sum_bij' (fun y _ => ⟨s \ y.2, y.1.avoid y.2⟩)
+    (fun x hx => ⟨x.2.extend (hB hx).2.2 Finset.disjoint_sdiff
+      (Finset.union_sdiff_of_subset (hB hx).1), s \ x.1⟩) ?_ ?_ ?_ ?_ ?_).symm
+  · intro y hy
+    refine Finset.mem_sigma.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_powerset.2 Finset.sdiff_subset,
+      Finset.mem_sdiff.2 ⟨ha, (hD hy).2⟩, fun h => y.1.ne_empty (hD hy).1 ?_⟩, Finset.mem_univ _⟩
+    rw [← Finset.inter_eq_right.2 (y.1.subset (hD hy).1)]
+    exact Finset.disjoint_iff_inter_eq_empty.1 (Finset.sdiff_eq_self_iff_disjoint.1 h)
+  · intro x hx
+    exact Finset.mem_sigma.2 ⟨Finset.mem_univ _, Finset.mem_filter.2
+      ⟨Finset.mem_insert_self _ _, fun h => (Finset.mem_sdiff.1 h).2 (hB hx).2.1⟩⟩
+  · intro y hy
+    have hsdiff : s \ (s \ y.2) = y.2 := Finset.sdiff_sdiff_eq_self (y.1.subset (hD hy).1)
+    refine Sigma.ext (Finpartition.ext ?_) (heq_of_eq hsdiff)
+    rw [extend_parts, y.1.parts_avoid_of_mem (hD hy).1, hsdiff, Finset.insert_erase (hD hy).1]
+  · intro x hx
+    refine Sigma.ext (Finset.sdiff_sdiff_eq_self (hB hx).1)
+      (heq_of_parts_eq (Finset.sdiff_sdiff_eq_self (hB hx).1) ?_)
+    rw [parts_avoid_of_mem _ (Finset.mem_insert_self _ _), extend_parts,
+      Finset.erase_insert (x.2.notMem_parts_of_disjoint (hB hx).2.2 Finset.disjoint_sdiff)]
+  · intro y hy
+    have hsdiff : s \ (s \ y.2) = y.2 := Finset.sdiff_sdiff_eq_self (y.1.subset (hD hy).1)
+    rw [hsdiff, y.1.blockProduct_eq_mul_blockProduct_avoid (hD hy).1, mul_assoc, mul_comm (f y.2)]
 
 /-- The regrouping identity behind the Möbius inversion.
 
 Expanding every `cumulantTransform` in `K f s + Σ_{B ⊊ s, a ∈ B} K f B * f (s \ B)` and
-reindexing the second double sum by the glued partition `T = Q` extended with the block `s \ B`
+reindexing the second double sum by the partition `T` of `s` obtained by adding the block `s \ B`
 yields, for each partition `T` of `s`, the coefficient
-`c T + Σ_{D ∈ T.parts, a ∉ D} c (T restricted to s \ D)`, which is `1` for `T = ⊤` and `0`
-otherwise (`cumulantCoefficient_sum_coarser`).  Only the one-block partition survives. -/
+`c T + Σ_{D ∈ T.parts, a ∉ D} c (T without D)`, which is `1` for `T = ⊤` and `0` otherwise
+(`cumulantCoefficient_sum_coarser`).  Only the one-block partition survives. -/
 private lemma sum_block_cumulant [CommRing R] (f : Finset α → R) (s : Finset α) (a : α)
     (ha : a ∈ s) :
     cumulantTransform f s +
       ∑ B ∈ s.powerset.filter (fun B => a ∈ B ∧ B ≠ s),
         cumulantTransform f B * f (s \ B) = f s := by
-  let t : Finset (Finset α) := s.powerset.filter (fun B => a ∈ B ∧ B ≠ s)
-  have hs : s ≠ ∅ := Finset.ne_empty_iff_nonempty.2 ⟨a, ha⟩
-  have hK (u : Finset α) (hu : u ≠ ∅) :
+  have hK {u : Finset α} (hu : a ∈ u) :
       cumulantTransform f u = ∑ Q : Finpartition u, cumulantCoefficient Q * Q.blockProduct f := by
-    simp [cumulantTransform, hu]
-  -- Step 1: expand both `cumulantTransform` sums (all carriers are nonempty)
-  have hstep1 :
-      cumulantTransform f s +
-        ∑ B ∈ t, cumulantTransform f B * f (s \ B) =
-        (∑ Q : Finpartition s, cumulantCoefficient Q * Q.blockProduct f) +
-          ∑ x ∈ t.sigma (fun B => (Finset.univ : Finset (Finpartition B))),
-            (cumulantCoefficient x.2 * x.2.blockProduct f) * f (s \ x.1) := by
-    -- expand every `cumulantTransform` (all carriers are nonempty) and distribute the products
-    rw [hK s hs, Finset.sum_sigma, add_left_cancel_iff]
-    refine Finset.sum_congr rfl ?_
-    intro B hB
-    rw [hK B (Finset.ne_empty_iff_nonempty.2 ⟨a, (Finset.mem_filter.mp hB).2.1⟩)]
-    simp [Finset.sum_mul]
-  -- Step 2: reindex the second double sum by the glued partition `T = Q` extended with `s \ B`
-  have hstep2 :
-      ∑ x ∈ t.sigma (fun B => (Finset.univ : Finset (Finpartition B))),
-        (cumulantCoefficient x.2 * x.2.blockProduct f) * f (s \ x.1) =
-        ∑ y ∈ (Finset.univ : Finset (Finpartition s)).sigma
-          (fun T => T.parts.filter (fun D => a ∉ D)),
-          cumulantCoefficient (y.1.restrict (Finset.sdiff_subset : s \ y.2 ⊆ s)) *
-            y.1.blockProduct f := by
-    -- forward map: glue the block `s \ B` onto `Q` and record it as the distinguished block
-    let i : ∀ x ∈ t.sigma (fun B => (Finset.univ : Finset (Finpartition B))),
-        Sigma (fun T : Finpartition s => Finset α) :=
-      fun x hx =>
-        let hB : x.1 ∈ s.powerset ∧ a ∈ x.1 ∧ x.1 ≠ s :=
-          Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1
-        let hDne : s \ x.1 ≠ ∅ := fun h =>
-          hB.2.2 (le_antisymm (Finset.mem_powerset.mp hB.1) (Finset.sdiff_eq_empty_iff_subset.mp h))
-        let hdisj : Disjoint x.1 (s \ x.1) := by simp [Finset.disjoint_iff_inter_eq_empty]
-        let hsup : x.1 ∪ (s \ x.1) = s := Finset.union_sdiff_of_subset (Finset.mem_powerset.mp hB.1)
-        Sigma.mk (x.2.extendBlock hDne hdisj hsup) (s \ x.1)
-    -- backward map: delete the block `D` from `T` and restrict to the complement
-    let j : ∀ y ∈ (Finset.univ : Finset (Finpartition s)).sigma
-          (fun T => T.parts.filter (fun D => a ∉ D)),
-        Sigma (fun B : Finset α => Finpartition B) :=
-      fun y hy => Sigma.mk (s \ y.2) (y.1.restrict (Finset.sdiff_subset : s \ y.2 ⊆ s))
-    rw [← Finset.sum_bij' (s := t.sigma (fun B => (Finset.univ : Finset (Finpartition B))))
-      (t := (Finset.univ : Finset (Finpartition s)).sigma
-        (fun T => T.parts.filter (fun D => a ∉ D)))
-      (i := i) (j := j)
-      (hi := fun x hx => Finset.mem_sigma.mpr ⟨Finset.mem_univ _, by
-        rw [Finset.mem_filter]
-        exact ⟨by simp [i, extendBlock_parts],
-          fun h =>
-            (Finset.mem_sdiff.mp h).2 (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).2.1⟩⟩)
-      (hj := fun y hy => Finset.mem_sigma.mpr ⟨by
-        rw [Finset.mem_filter]
-        exact ⟨Finset.mem_powerset.mpr (Finset.sdiff_subset), ⟨Finset.mem_sdiff.mpr ⟨ha,
-          (Finset.mem_filter.mp (Finset.mem_sigma.mp hy).2).2⟩, fun h => by
-          have hne : y.2 ≠ ∅ :=
-            y.1.ne_empty (Finset.mem_filter.mp (Finset.mem_sigma.mp hy).2).1
-          rcases Finset.ne_empty_iff_nonempty.1 hne with ⟨x, hx⟩
-          -- `s \ y.2 = s` would put every element of the nonempty block `y.2` in `s \ y.2`
-          have hx_sd : x ∈ s \ y.2 := by
-            rw [show s \ y.2 = s by simpa [j] using h]
-            exact Finset.mem_of_subset
-              (y.1.subset (Finset.mem_filter.mp (Finset.mem_sigma.mp hy).2).1) hx
-          exact (Finset.mem_sdiff.mp hx_sd).2 hx⟩⟩
-        , Finset.mem_univ _⟩)]
-    · -- deleting then gluing back recovers the pair `⟨B, Q⟩`
-      intro x hx
-      rcases x with ⟨B, Q⟩
-      have hB : B ∈ s.powerset ∧ a ∈ B ∧ B ≠ s := Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1
-      have hBsub : B ⊆ s := Finset.mem_powerset.mp hB.1
-      have hBne' : s \ B ≠ ∅ := fun h =>
-        hB.2.2 (le_antisymm hBsub (Finset.sdiff_eq_empty_iff_subset.mp h))
-      have hdisj' : Disjoint B (s \ B) := by simp [Finset.disjoint_iff_inter_eq_empty]
-      have hsup' : B ∪ (s \ B) = s := Finset.union_sdiff_of_subset hBsub
-      have hsdiff : s \ (s \ B) = B := by
-        simp [hBsub]
-      dsimp [i, j]
-      apply Sigma.ext
-      · exact hsdiff
-      · -- the restricted extended partition is `Q`
-        refine heq_of_eq_cast (congrArg Finpartition hsdiff.symm) ?_
-        apply Finpartition.ext
-        ext C
-        rw [cast_congrArg_parts B (s \ (s \ B)) hsdiff.symm]
-        -- the restriction deletes the new block `s \ B` and keeps the old parts
-        have hnew : s \ B ∈ (Q.extendBlock hBne' hdisj' hsup').parts := by
-          simp [extendBlock_parts]
-        rw [Finpartition.restrict_parts_of_mem (Q.extendBlock hBne' hdisj' hsup') hnew]
-        rw [extendBlock_parts, Finset.erase_insert]
-        · -- `s \ B ∉ Q.parts`: `s \ B ⊆ B` would force `s \ B = ∅`
-          intro hD
-          exact hBne' (by
-            rw [Finset.eq_empty_iff_forall_notMem]
-            intro x hx
-            exact (Finset.mem_sdiff.mp hx).2 (Q.subset hD hx))
-    · -- gluing then deleting recovers the pair `⟨T, D⟩`
-      intro y hy
-      rcases y with ⟨T, D⟩
-      have hD : D ∈ T.parts ∧ a ∉ D := Finset.mem_filter.mp (Finset.mem_sigma.mp hy).2
-      have hDsub : D ⊆ s := T.subset hD.1
-      have hsdiff : s \ (s \ D) = D := by
-        simp [hDsub]
-      dsimp [i, j]
-      exact Sigma.ext (Finpartition.ext (by
-        rw [extendBlock_parts, Finpartition.restrict_parts_of_mem T hD.1, hsdiff]
-        exact Finset.insert_erase hD.1)) (heq_of_eq hsdiff)
-    · -- the summands match:
-      -- `(c Q * Q.blockProduct f) * f (s \ B) = c (T.restrict B) * T.blockProduct f`
-      intro x hx
-      rcases x with ⟨B, Q⟩
-      have hB : B ∈ s.powerset ∧ a ∈ B ∧ B ≠ s := Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1
-      have hBsub : B ⊆ s := Finset.mem_powerset.mp hB.1
-      have hsdiff : s \ (s \ B) = B := by
-        simp [hBsub]
-      have hDne : s \ B ≠ ∅ := fun h =>
-        hB.2.2 (le_antisymm hBsub (Finset.sdiff_eq_empty_iff_subset.mp h))
-      have hdisj : Disjoint B (s \ B) := by simp [Finset.disjoint_iff_inter_eq_empty]
-      have hsup : B ∪ (s \ B) = s := Finset.union_sdiff_of_subset hBsub
-      -- the restriction to `s \ (s \ B) = B` deletes the new block and recovers `Q`
-      -- (retyped along `hsdiff` so that the carriers agree)
-      have hrestrict : (Q.extendBlock hDne hdisj hsup).restrict
-          (Finset.sdiff_subset : s \ (s \ B) ⊆ s) = Q.copy hsdiff.symm :=
-        Finpartition.ext (by
-          rw [Finpartition.restrict_parts_of_mem (Q.extendBlock hDne hdisj hsup)
-            (show s \ B ∈ (Q.extendBlock hDne hdisj hsup).parts from by simp [extendBlock_parts])]
-          rw [extendBlock_parts, Finset.erase_insert]
-          · rfl
-          · intro hD
-            exact hDne (by
-              rw [Finset.eq_empty_iff_forall_notMem]
-              intro x hx
-              exact (Finset.mem_sdiff.mp hx).2 (Q.subset hD hx)))
-      dsimp [i, j]
-      rw [hrestrict]
-      rw [blockProduct_extendBlock]
-      -- `c Q * (f (s \ B) * Q.blockProduct f) = (c Q * Q.blockProduct f) * f (s \ B)`
-      -- (`Q.copy hsdiff.symm` has the same parts as `Q`, so the coefficients agree)
-      rw [show (Q.copy hsdiff.symm).cumulantCoefficient = Q.cumulantCoefficient by rfl]
-      ac_rfl
-  -- Step 3: combine the two sums over `T` and apply the coefficient identity
-  rw [hstep1, hstep2, Finset.sum_sigma, ← Finset.sum_add_distrib]
-  trans ∑ T : Finpartition s, (if T = ⊤ then (1 : R) else 0) * T.blockProduct f
-  · -- the coefficient of each `T` is `1` exactly for `T = ⊤`, and `0` otherwise
-    refine Finset.sum_congr rfl ?_
-    intro T hT
-    -- reduce the sigma projections, then pull the common factor `T.blockProduct f` out
-    change T.cumulantCoefficient * T.blockProduct f +
-      ∑ s_1 ∈ T.parts.filter (fun s_1 => a ∉ s_1),
-        (T.restrict (Finset.sdiff_subset : s \ s_1 ⊆ s)).cumulantCoefficient * T.blockProduct f
-      = (if T = ⊤ then 1 else 0) * T.blockProduct f
-    rw [← Finset.sum_mul, ← add_mul]
-    exact congrArg (· * T.blockProduct f) (cumulantCoefficient_sum_coarser s a ha T)
-  · -- only the one-block partition `⊤` survives, contributing `⊤.blockProduct f = f s`
-    have hparts : (⊤ : Finpartition s).parts = {s} := top_parts_eq_singleton hs
-    simp [Finset.sum_ite_eq', hparts, blockProduct, ite_mul, one_mul, zero_mul]
+    simp [cumulantTransform, Finset.ne_empty_of_mem hu]
+  have hexpand : ∑ B ∈ s.powerset.filter (fun B => a ∈ B ∧ B ≠ s),
+        cumulantTransform f B * f (s \ B) =
+      ∑ x ∈ (s.powerset.filter fun B => a ∈ B ∧ B ≠ s).sigma
+          fun B => (Finset.univ : Finset (Finpartition B)),
+        cumulantCoefficient x.2 * x.2.blockProduct f * f (s \ x.1) := by
+    rw [Finset.sum_sigma]
+    exact Finset.sum_congr rfl fun B hB => by
+      rw [hK (Finset.mem_filter.1 hB).2.1, Finset.sum_mul]
+  rw [hK ha, hexpand, sum_sigma_extend_sdiff f s a ha, Finset.sum_sigma, ← Finset.sum_add_distrib]
+  -- the coefficient of `T.blockProduct f` is `1` for `T = ⊤` and `0` otherwise
+  have hcoeff (T : Finpartition s) : cumulantCoefficient T * T.blockProduct f +
+      ∑ D ∈ T.parts with a ∉ D, cumulantCoefficient (T.avoid D) * T.blockProduct f =
+        if T = ⊤ then T.blockProduct f else 0 := by
+    rw [← Finset.sum_mul, ← add_mul, cumulantCoefficient_sum_coarser s a ha T, ite_mul, one_mul,
+      zero_mul]
+  simp only [hcoeff, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [blockProduct, parts_top (Finset.ne_empty_of_mem ha), Finset.prod_singleton]
 
 /-- The partition transform of the empty set is the empty product `1`. -/
 private lemma partitionTransform_empty [CommSemiring R] (g : Finset α → R) :
@@ -1122,6 +627,21 @@ private lemma partitionTransform_empty [CommSemiring R] (g : Finset α → R) :
   have hparts : (default : Finpartition (⊥ : Finset α)).parts = ∅ := by simp
   simpa [partitionTransform, blockProduct, hparts] using
     (Fintype.sum_unique (fun P : Finpartition (⊥ : Finset α) ↦ P.blockProduct g))
+
+/-- Deleting the block of `a` after adding a block `B` which contains `a` recovers the original
+partition. The two carriers `s \ B` and `s \ (Q.extend ...).part a` are equal, but not by
+definition. -/
+private lemma heq_avoid_part_extend {s B : Finset α} {a : α} (hBne : B ≠ ∅) (hBsub : B ⊆ s)
+    (Q : Finpartition (s \ B)) (haB : a ∈ B) :
+    (Q.extend hBne disjoint_sdiff_self_left (Finset.sdiff_union_of_subset hBsub)).avoid
+      ((Q.extend hBne disjoint_sdiff_self_left (Finset.sdiff_union_of_subset hBsub)).part a)
+        ≍ Q := by
+  have hpart := part_eq_of_mem
+    (Q.extend hBne disjoint_sdiff_self_left (Finset.sdiff_union_of_subset hBsub))
+    (Finset.mem_insert_self B Q.parts) haB
+  refine heq_of_parts_eq (congrArg (s \ ·) hpart) ?_
+  rw [parts_avoid_of_mem _ (part_mem _ |>.2 (hBsub haB)), hpart, extend_parts,
+    Finset.erase_insert (Q.notMem_parts_of_disjoint hBne disjoint_sdiff_self_left)]
 
 /-- The partition transform of the cumulant transform decomposes by the block containing `a`.
 
@@ -1148,17 +668,20 @@ private lemma partitionTransform_cumulantTransform_rec [CommRing R] (f : Finset 
         -- reindex along the bijection `P ↦ (P.part a, avoid ...)`
         rw [← Finset.sum_bij' (s := Finset.univ) (t := t.sigma (fun B => Finset.univ))
           (i := fun P _ => ⟨P.part a, P.avoid (P.part a)⟩)
-          (j := fun x hx => x.2.insertBlock x.1
+          (j := fun x hx => x.2.extend (b := x.1)
             (Finset.ne_empty_iff_nonempty.2
-              ⟨a, (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).2⟩)
-            (Finset.mem_powerset.mp (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).1))]
+              ⟨a, (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).2⟩) disjoint_sdiff_self_left
+            (Finset.sdiff_union_of_subset
+              (Finset.mem_powerset.mp (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).1)))]
         · -- membership of the forward image in the sigma finset
           exact fun P _ => Finset.mem_sigma.mpr ⟨Finset.mem_filter.mpr
             ⟨Finset.mem_powerset.mpr (P.part_subset a), P.mem_part ha⟩, Finset.mem_univ _⟩
         · -- membership of the backward image in the partition finset
           exact fun _ _ => Finset.mem_univ _
         · -- deleting then reinserting the block containing `a` recovers `P`
-          exact fun P _ => insertBlock_avoid_part P a ha
+          exact fun P _ => Finpartition.ext (by
+            rw [extend_parts, P.parts_avoid_of_mem (P.part_mem.2 ha),
+              Finset.insert_erase (P.part_mem.2 ha)])
         · -- inserting then deleting recovers `⟨B, Q⟩`
           intro x hx
           rcases x with ⟨B, Q⟩
@@ -1167,10 +690,10 @@ private lemma partitionTransform_cumulantTransform_rec [CommRing R] (f : Finset 
           have hBsub : B ⊆ s :=
             Finset.mem_powerset.mp (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).1
           have hBa : a ∈ B := (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).2
-          exact Sigma.ext (insertBlock_part_of_mem B hBne hBsub Q a hBa)
-            (avoid_part_insertBlock B hBne hBsub Q a (hBsub hBa) hBa)
+          exact Sigma.ext (part_eq_of_mem _ (Finset.mem_insert_self _ _) hBa)
+            (heq_avoid_part_extend hBne hBsub Q hBa)
         · -- the block products match: `P.blockProduct = K f (P.part a) * residual product`
-          exact fun P _ => blockProduct_eq_mul_blockProduct_avoid P (cumulantTransform f) a ha
+          exact fun P _ => P.blockProduct_eq_mul_blockProduct_avoid (P.part_mem.2 ha) _
       _ = ∑ B ∈ t, cumulantTransform f B * partitionTransform (cumulantTransform f) (s \ B) := by
         -- convert the sigma sum over `B ∈ t` into the double sum
         rw [Finset.sum_sigma]
@@ -1205,8 +728,8 @@ This is proved by strong induction on `|s|`.  The induction step decomposes
 `a ∈ s` (`partitionTransform_cumulantTransform_rec`), applies the induction hypothesis to each
 proper subset `s \ B`, and finishes with the one-level Möbius identity
 `sum_block_cumulant`: expanding every inner `cumulantTransform` and regrouping the resulting
-double sum by the glued partition `Q ∪ {s \ B}` gives, for each partition `T` of `s`, the
-coefficient `c T + ∑_{D ∈ T.parts, a ∉ D} c (T restricted to s \ D)`, which is `1` exactly for
+double sum by the partition `Q ∪ {s \ B}` gives, for each partition `T` of `s`, the
+coefficient `c T + ∑_{D ∈ T.parts, a ∉ D} c (T without D)`, which is `1` exactly for
 the one-block partition `⊤` and `0` otherwise (`cumulantCoefficient_sum_coarser`).  Only `⊤`
 survives, contributing `f s`.
 
@@ -1296,33 +819,14 @@ theorem partitionTransform_cumulantTransform [CommRing R] (f : Finset α → R)
 /-- The indiscrete partition has block product `f s` on a nonempty carrier. -/
 lemma blockProduct_top [CommMonoid R] {s : Finset α} (hs : s.Nonempty) (f : Finset α → R) :
     (⊤ : Finpartition s).blockProduct f = f s := by
-  have hparts : (⊤ : Finpartition s).parts = {s} := top_parts_eq_singleton hs.ne_empty
-  rw [blockProduct, hparts, Finset.prod_singleton]
-
-/-- If a part of `P` is the whole carrier, then `P` is the indiscrete partition. -/
-private lemma eq_top_of_mem_parts_eq_self {s : Finset α} (P : Finpartition s) {B : Finset α}
-    (hB : B ∈ P.parts) (hBs : B = s) :
-    P = ⊤ := by
-  rcases eq_or_ne s ∅ with rfl | hs
-  · exact (P.empty_notMem_parts (hBs ▸ hB)).elim
-  · refine (Finpartition.eq_top_iff_card_parts_eq_one P hs).2 ?_
-    have hparts : P.parts = {s} := by
-      apply Finset.eq_singleton_iff_unique_mem.2
-      constructor
-      · exact hBs ▸ hB
-      · intro C hC
-        by_contra hCs
-        rcases Finset.ne_empty_iff_nonempty.1 (P.ne_empty hC) with ⟨x, hxC⟩
-        exact hCs ((P.eq_of_mem_parts hC hB hxC (hBs.symm ▸ P.subset hC hxC)).trans hBs)
-    rw [hparts]
-    simp
+  rw [blockProduct, parts_top hs.ne_empty, Finset.prod_singleton]
 
 /-- Every block of a non-top partition is a proper subset of the carrier, hence smaller. -/
 private lemma card_lt_card_of_mem_parts_of_ne_top {s : Finset α} (P : Finpartition s)
     {B : Finset α} (hB : B ∈ P.parts) (hP : P ≠ ⊤) :
     B.card < s.card :=
   Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
-    ⟨P.subset hB, fun hBs => hP (eq_top_of_mem_parts_eq_self P hB hBs)⟩)
+    ⟨P.subset hB, fun hBs => hP (eq_top_of_mem_parts (hBs ▸ hB))⟩)
 
 /-- Split the partition transform into the top partition and all lower partitions. -/
 private lemma partitionTransform_eq_top_add_erase [CommSemiring R] (f : Finset α → R)
@@ -1469,9 +973,6 @@ lemma union_inter_right_of_subset {p q : Finset α} (hAB : Disjoint A B) (hp : p
 namespace Matching
 
 variable {π : Finpartition A} {σ : Finpartition B}
-
-/-- The number of glued pairs in a matching. -/
-def size (M : Matching π σ) : ℕ := M.S.card
 
 /-- The blocks of the glued partition: unmatched blocks of `π`, unmatched blocks of `σ`, and the
 unions of matched pairs. -/
@@ -1646,10 +1147,10 @@ lemma disjoint_unmatched_merged (M : Matching π σ) (hAB : Disjoint A B) :
       (σ.subset (Finset.mem_sdiff.mp ht).1 (Finset.mem_inter.mp hx).1)
 
 /-- The glued partition has `p + q - m` blocks, where `p = |π.parts|`, `q = |σ.parts|`, and
-`m = M.size` is the number of glued pairs: the `m` matched pairs merge into `m` blocks, and
+`m = M.S.card` is the number of glued pairs: the `m` matched pairs merge into `m` blocks, and
 `p - m`, `q - m` blocks remain unmatched on each side. -/
 lemma card_glueParts (M : Matching π σ) (hAB : Disjoint A B) :
-    M.glueParts.card = π.parts.card + σ.parts.card - M.size := by
+    M.glueParts.card = π.parts.card + σ.parts.card - M.S.card := by
   have hcard : M.glueParts.card = (π.parts \ M.S).card + (σ.parts \ M.T).card +
       (M.S.attach.image (fun s => (s.val : Finset α) ∪ (M.e s).val)).card := by
     rw [glueParts, Finset.card_union_of_disjoint (M.disjoint_unmatched_merged hAB),
@@ -1661,7 +1162,6 @@ lemma card_glueParts (M : Matching π σ) (hAB : Disjoint A B) :
   have hSle : M.S.card ≤ π.parts.card := Finset.card_le_card M.hS
   have hTle : M.T.card ≤ σ.parts.card := Finset.card_le_card M.hT
   have hTS : M.T.card = M.S.card := M.card_T_eq_card_S
-  simp only [size]
   omega
 
 /-- The block product of the glued partition factors as the product of the block products of `π`
@@ -1716,78 +1216,39 @@ lemma injOn_inter_right_mergedOf (T : Finpartition (A ∪ B)) :
     (T.disjoint hD1.1 hD2.1 hne).mono inf_le_left inf_le_left
   exact (Finset.ne_empty_iff_nonempty.mpr hD2.2.2) (by simpa [heq, disjoint_self] using hdisj)
 
-/-- The (unique) merged `T`-block whose `A`-trace is `t`. -/
-noncomputable def mergedOfLeft (T : Finpartition (A ∪ B)) {t : Finset α}
-    (ht : t ∈ (mergedOf T).image (· ∩ A)) : Finset α :=
-  (Finset.mem_image.mp ht).choose
-
-lemma mergedOfLeft_mem (T : Finpartition (A ∪ B)) {t : Finset α}
-    (ht : t ∈ (mergedOf T).image (· ∩ A)) : mergedOfLeft T ht ∈ mergedOf T :=
-  (Finset.mem_image.mp ht).choose_spec.1
-
-lemma mergedOfLeft_inter (T : Finpartition (A ∪ B)) {t : Finset α}
-    (ht : t ∈ (mergedOf T).image (· ∩ A)) : mergedOfLeft T ht ∩ A = t :=
-  (Finset.mem_image.mp ht).choose_spec.2
-
-/-- The (unique) merged `T`-block whose `B`-trace is `t`. -/
-noncomputable def mergedOfRight (T : Finpartition (A ∪ B)) {t : Finset α}
-    (ht : t ∈ (mergedOf T).image (· ∩ B)) : Finset α :=
-  (Finset.mem_image.mp ht).choose
-
-lemma mergedOfRight_mem (T : Finpartition (A ∪ B)) {t : Finset α}
-    (ht : t ∈ (mergedOf T).image (· ∩ B)) : mergedOfRight T ht ∈ mergedOf T :=
-  (Finset.mem_image.mp ht).choose_spec.1
-
-lemma mergedOfRight_inter (T : Finpartition (A ∪ B)) {t : Finset α}
-    (ht : t ∈ (mergedOf T).image (· ∩ B)) : mergedOfRight T ht ∩ B = t :=
-  (Finset.mem_image.mp ht).choose_spec.2
+/-- A map which is injective on a finite set gives a bijection onto its image. -/
+lemma _root_.Set.InjOn.bijective_finset_image {γ δ : Type*} [DecidableEq δ] {s : Finset γ}
+    {f : γ → δ}
+    (hf : Set.InjOn f s) :
+    Function.Bijective fun x : {x // x ∈ s} =>
+      (⟨f x.val, Finset.mem_image_of_mem f x.property⟩ : {y // y ∈ s.image f}) :=
+  ⟨fun x y h => Subtype.ext (hf x.property y.property (congrArg Subtype.val h)), fun y => by
+    obtain ⟨x, hx, hxy⟩ := Finset.mem_image.1 y.property
+    exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩
 
 namespace Matching
 
 variable {π : Finpartition A} {σ : Finpartition B}
 
-/-- The partial matching extracted from a finpartition of `A ∪ B`: the merged blocks, split into
-their `A`- and `B`-traces. -/
+/-- The partial matching extracted from a finpartition of `A ∪ B`: the merged blocks `D`, split into
+their traces `D ∩ A` and `D ∩ B`. -/
 noncomputable def ofFinpartition (T : Finpartition (A ∪ B)) :
-    Matching (T.restrict (Finset.subset_union_left)) (T.restrict (Finset.subset_union_right)) := by
-  refine
-    { S := (mergedOf T).image (· ∩ A)
-      T := (mergedOf T).image (· ∩ B)
-      hS := ?_
-      hT := ?_
-      e :=
-        { toFun := fun s => ⟨mergedOfLeft T s.property ∩ B,
-            Finset.mem_image.mpr ⟨mergedOfLeft T s.property, mergedOfLeft_mem T s.property, rfl⟩⟩
-          invFun := fun t => ⟨mergedOfRight T t.property ∩ A,
-            Finset.mem_image.mpr ⟨mergedOfRight T t.property, mergedOfRight_mem T t.property, rfl⟩⟩
-          left_inv := ?_
-          right_inv := ?_ } }
-  · intro t ht
-    obtain ⟨D, hD, rfl⟩ := Finset.mem_image.mp ht
-    rw [restrict]
-    exact Finset.mem_erase.mpr
-      ⟨Finset.ne_empty_iff_nonempty.mpr (Finset.mem_filter.mp hD).2.1,
-        Finset.mem_image.mpr ⟨D, (Finset.mem_filter.mp hD).1, rfl⟩⟩
-  · intro t ht
-    obtain ⟨D, hD, rfl⟩ := Finset.mem_image.mp ht
-    rw [restrict]
-    exact Finset.mem_erase.mpr
-      ⟨Finset.ne_empty_iff_nonempty.mpr (Finset.mem_filter.mp hD).2.2,
-        Finset.mem_image.mpr ⟨D, (Finset.mem_filter.mp hD).1, rfl⟩⟩
-  · intro s
-    apply Subtype.ext
-    change mergedOfRight T (Finset.mem_image.mpr
-      ⟨mergedOfLeft T s.property, mergedOfLeft_mem T s.property, rfl⟩) ∩ A = s.val
-    rw [T.injOn_inter_right_mergedOf (mergedOfRight_mem T _) (mergedOfLeft_mem T s.property)
-      (mergedOfRight_inter T _)]
-    exact mergedOfLeft_inter T s.property
-  · intro t
-    apply Subtype.ext
-    change mergedOfLeft T (Finset.mem_image.mpr
-      ⟨mergedOfRight T t.property, mergedOfRight_mem T t.property, rfl⟩) ∩ B = t.val
-    rw [T.injOn_inter_left_mergedOf (mergedOfLeft_mem T _) (mergedOfRight_mem T t.property)
-      (mergedOfLeft_inter T _)]
-    exact mergedOfRight_inter T t.property
+    Matching (T.restrict (Finset.subset_union_left)) (T.restrict (Finset.subset_union_right)) where
+  S := (mergedOf T).image (· ∩ A)
+  T := (mergedOf T).image (· ∩ B)
+  hS := Finset.image_subset_iff.2 fun _ hD => Finset.mem_erase.2
+    ⟨(Finset.mem_filter.1 hD).2.1.ne_empty, Finset.mem_image_of_mem _ (Finset.mem_filter.1 hD).1⟩
+  hT := Finset.image_subset_iff.2 fun _ hD => Finset.mem_erase.2
+    ⟨(Finset.mem_filter.1 hD).2.2.ne_empty, Finset.mem_image_of_mem _ (Finset.mem_filter.1 hD).1⟩
+  e := (Equiv.ofBijective _ (T.injOn_inter_left_mergedOf.bijective_finset_image)).symm.trans
+    (Equiv.ofBijective _ (T.injOn_inter_right_mergedOf.bijective_finset_image))
+
+/-- The matching extracted from `T` pairs the two traces of every merged block. -/
+lemma ofFinpartition_e_apply (T : Finpartition (A ∪ B)) {D : Finset α} (hD : D ∈ mergedOf T)
+    (h : D ∩ A ∈ (ofFinpartition T).S) : ((ofFinpartition T).e ⟨D ∩ A, h⟩).val = D ∩ B :=
+  congrArg (fun x : {D // D ∈ mergedOf T} => x.val ∩ B)
+    ((Equiv.ofBijective _ (T.injOn_inter_left_mergedOf.bijective_finset_image)).symm_apply_apply
+      ⟨D, hD⟩)
 
 -- A set contained in `A ∪ B` is the union of its two traces: `D = (D ∩ A) ∪ (D ∩ B)`.
 private lemma union_inter_inter_eq_self {D A B : Finset α} (hD : D ⊆ A ∪ B) :
@@ -1834,13 +1295,11 @@ private lemma glueParts_subset_parts (T : Finpartition (A ∪ B)) :
     rcases inter_eq_empty_of_not_merged T hD (fun hDm => hnot ⟨D, hDm, rfl⟩) with hDA | hDB
     · simpa [hDA] using hsplit hD
     · exact (htne hDB).elim
-  · -- Merged block: `t = s.1 ∪ (mergedOfLeft T s.2 ∩ B)`, and `mergedOfLeft T s.2` is a part.
-    obtain ⟨s, -, rfl⟩ := ht
-    change (s.val : Finset α) ∪ (mergedOfLeft T s.property ∩ B) ∈ T.parts
-    have hDmem : mergedOfLeft T s.property ∈ T.parts :=
-        (Finset.mem_filter.mp (mergedOfLeft_mem T s.property)).1
-    convert hDmem using 1
-    simpa [mergedOfLeft_inter T s.property] using hsplit hDmem
+  · -- Merged block: `t` is the union of the two traces of a merged block `D`.
+    obtain ⟨⟨_, hs⟩, rfl⟩ := ht
+    obtain ⟨D, hD, rfl⟩ := Finset.mem_image.1 hs
+    have hDT : D ∈ T.parts := (Finset.mem_filter.1 hD).1
+    exact ((congrArg ((D ∩ A) ∪ ·) (ofFinpartition_e_apply T hD hs)).trans (hsplit hDT)).symm ▸ hDT
 
 -- Backward inclusion of `glue_ofFinpartition`: every block of `T` appears in the glued parts.
 private lemma parts_subset_glueParts (T : Finpartition (A ∪ B)) :
@@ -1855,12 +1314,8 @@ private lemma parts_subset_glueParts (T : Finpartition (A ∪ B)) :
   by_cases htm : t ∈ mergedOf T
   · right
     -- `t` spans the cut: it is the merged block of the matched pair `⟨t ∩ A, t ∩ B⟩`.
-    let hs : t ∩ A ∈ (mergedOf T).image (· ∩ A) :=
-      Finset.mem_image.mpr ⟨t, htm, rfl⟩
-    refine ⟨⟨t ∩ A, hs⟩, ?_⟩
-    change (t ∩ A) ∪ (mergedOfLeft T hs ∩ B) = t
-    simpa [T.injOn_inter_left_mergedOf (mergedOfLeft_mem T hs) htm (mergedOfLeft_inter T hs)]
-      using hsplit
+    exact ⟨⟨t ∩ A, Finset.mem_image_of_mem (· ∩ A) htm⟩,
+      (congrArg ((t ∩ A) ∪ ·) (ofFinpartition_e_apply T htm _)).trans hsplit⟩
   · by_cases hA : t ∩ A = ∅
     · left
       right
@@ -1889,8 +1344,8 @@ both sides), forcing `D ⊆ B` or `D ⊆ A` respectively via the first fact.
 
 `(⊇)`: for `t ∈ T.parts`, either `t ∈ mergedOf T`, in which case `t = (t ∩ A) ∪ (t ∩ B)` is (by
 construction of `ofFinpartition`) exactly the image of the matched pair `⟨t ∩ A, _⟩ : ↥M.S` under
-`fun s => s.1 ∪ (M.e s).1` (using `mergedOfLeft_inter`/`injOn_inter_left_mergedOf` to identify the
-witness block as `t` itself); or `t ∉ mergedOf T`, in which case `t` is pure and lands in
+`fun s => s.1 ∪ (M.e s).1`, see `ofFinpartition_e_apply`; or `t ∉ mergedOf T`, in which case `t` is
+pure and lands in
 `π₀.parts \ M.S` or `σ₀.parts \ M.T` (it is not in `M.S`/`M.T` since any block matched from that
 side would, being nonempty and sharing a point with `t`, equal `t` by `Finpartition.eq_of_mem_parts`
 and hence lie in `mergedOf T`, contradiction).
@@ -1898,15 +1353,8 @@ and hence lie in `mergedOf T`, contradiction).
 `(⊆)`: for `t ∈ π₀.parts \ M.S`, unfolding `restrict` gives `t = D ∩ A` for some `D ∈ T.parts`
 with `t ≠ ∅`; since `t ∉ M.S` forces `D ∉ mergedOf T` (else `D ∩ A ∈ M.S`), purity gives
 `D ∩ A = ∅` (impossible, `t ≠ ∅`) or `D ∩ B = ∅`, so `D = D ∩ A = t ∈ T.parts`.  Symmetrically for
-`σ₀.parts \ M.T`.  For `t` in the merged-block image, `t = s.1 ∪ (M.e s).1` with
-`s.1 = mergedOfLeft T s.2 ∩ A` and (by definition of `ofFinpartition`'s `e`)
-`(M.e s).1 = mergedOfLeft T s.2 ∩ B`, so `t = mergedOfLeft T s.2 ∈ T.parts`.
-
-This closure argument was fully carried out in an earlier draft of this file (all cases above were
-individually verified against `lake env lean`) but tripped on a parenthesisation bug in the
-`t ∈ (T.restrict h).parts` rewrites (`T.restrict h |>.parts` mis-parses); redo those four
-occurrences with explicit parentheses `(T.restrict h).parts` and the proof goes through with the
-same case structure as `restrict_glue_left`/`restrict_glue_right` below. -/
+`σ₀.parts \ M.T`.  For `t` in the merged-block image, `t = (D ∩ A) ∪ (D ∩ B)` for a merged block
+`D`, so `t = D ∈ T.parts`. -/
 lemma glue_ofFinpartition (T : Finpartition (A ∪ B)) (hAB : Disjoint A B) :
     (ofFinpartition T).glue hAB = T := by
   apply Finpartition.ext
@@ -2147,18 +1595,7 @@ lemma glue_injective (hAB : Disjoint A B) :
     Function.Injective (fun M : Matching π σ => M.glue hAB) :=
   fun M₁ M₂ hglue => eq_of_glue_eq M₁ M₂ hAB hglue
 
-/-- The number of size-`m` matchings between `π` and `σ` is `p.choose m * q.choose m * m!`, where
-`p = π.parts.card`, `q = σ.parts.card`.
-
-Informal proof.  A size-`m` matching is the same data as a choice of `m`-element subsets
-`S ⊆ π.parts`, `T ⊆ σ.parts` (`p.choose m * q.choose m` ways, by `Finset.card_powersetCard`)
-together with a bijection `↥S ≃ ↥T` (`m!` ways by `Fintype.card_equiv`, applicable since
-`|S| = |T| = m`).  Formally: biject `{M : Matching π σ // M.size = m}` with
-`Σ (S ∈ π.parts.powersetCard m) (T ∈ σ.parts.powersetCard m), (↥S ≃ ↥T)` via
-`M ↦ ⟨M.S, M.T, M.e⟩` (using `card_T_eq_card_S` for well-definedness of the target `T`'s membership
-in `σ.parts.powersetCard m`), with inverse packaging `⟨S, T, e⟩` plus the subset proofs back into a
-`Matching`; then take `Fintype.card` of both sides via `Fintype.card_congr` and
-`Fintype.card_sigma`. -/
+/-- Two finite sets with `m` elements have `m!` bijections. -/
 private lemma card_equiv_between_finsets_of_card_eq {γ δ : Type*} [DecidableEq γ] [DecidableEq δ]
     (S : Finset γ) (T : Finset δ)
     {m : ℕ} (hS : S.card = m) (hT : T.card = m) :
@@ -2166,86 +1603,52 @@ private lemma card_equiv_between_finsets_of_card_eq {γ δ : Type*} [DecidableEq
   rw [Fintype.card_equiv (Fintype.card_eq.mp (by simp [hS, hT])).some,
     Fintype.card_coe, hS]
 
--- The data of a size-`m` matching: an `m`-subset of `π.parts`, an `m`-subset of `σ.parts`,
--- and a bijection between the two.  `π` and `σ` are explicit so that the type is fully
--- determined at use sites (the original `let Ω` relied on `classical` to fill them in).
-private abbrev matchingSizeFiber (π : Finpartition A) (σ : Finpartition B) (m : ℕ) : Type _ :=
-  Σ (S' : {S : Finset (Finset α) // S ∈ π.parts.powersetCard m}),
-    Σ (T' : {T : Finset (Finset α) // T ∈ σ.parts.powersetCard m}),
-      ({p // p ∈ S'.val} ≃ {q // q ∈ T'.val})
+/-- A matching of `m` pairs of blocks is the same data as `m`-element sets `S ⊆ π.parts` and
+`T ⊆ σ.parts` together with a bijection between them. -/
+private noncomputable def matchingCardEquiv (m : ℕ) :
+    {M : Matching π σ // M.S.card = m} ≃
+      Σ (S' : {S : Finset (Finset α) // S ∈ π.parts.powersetCard m})
+        (T' : {T : Finset (Finset α) // T ∈ σ.parts.powersetCard m}),
+        ({p // p ∈ S'.val} ≃ {q // q ∈ T'.val}) where
+  toFun M := ⟨⟨M.val.S, Finset.mem_powersetCard.2 ⟨M.val.hS, M.property⟩⟩,
+    ⟨M.val.T, Finset.mem_powersetCard.2 ⟨M.val.hT, M.val.card_T_eq_card_S.trans M.property⟩⟩,
+    M.val.e⟩
+  invFun x := ⟨⟨x.1.val, x.2.1.val, (Finset.mem_powersetCard.1 x.1.property).1,
+    (Finset.mem_powersetCard.1 x.2.1.property).1, x.2.2⟩,
+    (Finset.mem_powersetCard.1 x.1.property).2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
--- A size-`m` matching is the same data as a choice of `m`-subsets `S ⊆ π.parts`, `T ⊆ σ.parts`
--- together with a bijection `↥S ≃ ↥T`; this bijection exhibits that equivalence, so cardinalities
--- can be transported between the two types.
-private noncomputable def matchingSizeEquiv (m : ℕ) :
-    {M : Matching π σ // M.size = m} ≃ matchingSizeFiber π σ m :=
-  { toFun := fun ⟨M, hsize⟩ =>
-      ⟨⟨M.S, Finset.mem_powersetCard.mpr ⟨M.hS, by simpa [size] using hsize⟩⟩,
-        ⟨⟨M.T, Finset.mem_powersetCard.mpr ⟨M.hT,
-          by simpa [size, card_T_eq_card_S M] using hsize⟩⟩, M.e⟩⟩
-    invFun := fun x =>
-      ⟨{ S := x.1.val
-         T := x.2.1.val
-         hS := (Finset.mem_powersetCard.mp x.1.property).1
-         hT := (Finset.mem_powersetCard.mp x.2.1.property).1
-         e := x.2.2 },
-        by simpa [size] using (Finset.mem_powersetCard.mp x.1.property).2⟩
-    left_inv := by
-      rintro ⟨⟨S, T, hS, hT, e⟩, hsize⟩
-      simp
-    right_inv := by
-      rintro ⟨⟨S, hS⟩, ⟨⟨T, hT⟩, e⟩⟩
-      simp }
-
--- Counting the fibers: choosing `S`, `T`, and a bijection between them yields
--- `p.choose m * q.choose m * m!` elements (via `Finset.card_powersetCard` for the choices).
-private lemma card_matchingSizeFiber (m : ℕ) :
-    Fintype.card (matchingSizeFiber π σ m) =
+/-- The number of matchings of `m` pairs of blocks of `π` and `σ` is `p.choose m * q.choose m * m!`,
+where `p` and `q` are the numbers of blocks of `π` and `σ`. -/
+lemma card_filter_card_S_eq (m : ℕ) :
+    (Finset.univ.filter (fun M : Matching π σ => M.S.card = m)).card =
       π.parts.card.choose m * σ.parts.card.choose m * m.factorial := by
-  have hfiber : ∀ (S' : {S : Finset (Finset α) // S ∈ π.parts.powersetCard m})
-      (T' : {T : Finset (Finset α) // T ∈ σ.parts.powersetCard m}),
+  have hfiber (S' : {S : Finset (Finset α) // S ∈ π.parts.powersetCard m})
+      (T' : {T : Finset (Finset α) // T ∈ σ.parts.powersetCard m}) :
       Fintype.card ({p // p ∈ S'.val} ≃ {q // q ∈ T'.val}) = m.factorial :=
-    fun S' T' =>
-      card_equiv_between_finsets_of_card_eq S'.val T'.val
-        (Finset.mem_powersetCard.mp S'.property).2 (Finset.mem_powersetCard.mp T'.property).2
-  simp [matchingSizeFiber, hfiber, Finset.sum_const, Nat.mul_assoc]
+    card_equiv_between_finsets_of_card_eq S'.val T'.val
+      (Finset.mem_powersetCard.mp S'.property).2 (Finset.mem_powersetCard.mp T'.property).2
+  rw [← Fintype.card_subtype (fun M : Matching π σ => M.S.card = m),
+    Fintype.card_congr (matchingCardEquiv m)]
+  simp [hfiber, Nat.mul_assoc]
 
-lemma card_filter_size_eq (m : ℕ) :
-    (Finset.univ.filter (fun M : Matching π σ => M.size = m)).card =
-      π.parts.card.choose m * σ.parts.card.choose m * m.factorial := by
-  rw [← Fintype.card_subtype (fun M : Matching π σ => M.size = m),
-    Fintype.card_congr (matchingSizeEquiv m), card_matchingSizeFiber m]
+/-- A matching has at most as many pairs as the smaller number of available blocks. -/
+lemma card_S_le_min (M : Matching π σ) : M.S.card ≤ Nat.min π.parts.card σ.parts.card :=
+  le_min (Finset.card_le_card M.hS) (M.card_T_eq_card_S ▸ Finset.card_le_card M.hT)
 
-/-- A matching has size at most the smaller number of available blocks. -/
-lemma size_le_min (M : Matching π σ) : M.size ≤ Nat.min π.parts.card σ.parts.card := by
-  simp only [size]
-  exact le_min (Finset.card_le_card M.hS)
-    (by simpa [M.card_T_eq_card_S] using (Finset.card_le_card M.hT))
-
-/-- Sum a coefficient depending only on the matching size by first choosing the size.
-
-This is the purely enumerative last step in the trace-pair decomposition: the fiber of
-`M ↦ M.size` over `m` has cardinality `(p choose m) (q choose m) m!`, as counted by
-`card_filter_size_eq`, and there are no fibers outside `range (min p q + 1)` by `size_le_min`. -/
-lemma sum_coeff_by_size {R : Type*} [CommRing R]
-    (c : ℕ → R) :
-    (∑ M : Matching π σ, c M.size) =
+/-- Sum a coefficient depending only on the number of pairs of a matching by first choosing this
+number: `card_filter_card_S_eq` counts the matchings with `m` pairs, and `card_S_le_min` bounds
+`m`. -/
+lemma sum_coeff_card_S {R : Type*} [CommRing R] (c : ℕ → R) :
+    (∑ M : Matching π σ, c M.S.card) =
       ∑ m ∈ Finset.range (Nat.min π.parts.card σ.parts.card + 1),
         (((π.parts.card.choose m) * (σ.parts.card.choose m) * m.factorial : ℕ) : R) * c m := by
-  have hmaps : ((Finset.univ : Finset (Matching π σ)) : Set (Matching π σ)).MapsTo size
-      (Finset.range (Nat.min π.parts.card σ.parts.card + 1)) :=
-    fun M _ => by simpa [Finset.mem_range] using Nat.lt_succ_of_le M.size_le_min
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-  simp_rw [Finset.sum_filter]
-  exact Finset.sum_congr rfl (fun m _ => by
-    calc
-      ∑ x : Matching π σ, (if size x = m then c (size x) else 0) =
-          ∑ x : Matching π σ, (if size x = m then c m else 0) := by
-        exact Finset.sum_congr rfl (fun x _ => by by_cases hx : size x = m <;> simp [hx])
-      _ = ((Finset.univ.filter (fun M : Matching π σ => M.size = m)).card : R) * c m := by
-        simp [Finset.sum_const, nsmul_eq_mul, ← Finset.sum_filter]
-      _ = (((π.parts.card.choose m) * (σ.parts.card.choose m) * m.factorial : ℕ) : R) * c m := by
-        rw [Matching.card_filter_size_eq])
+  rw [← Finset.sum_fiberwise_of_maps_to (g := fun M : Matching π σ => M.S.card)
+    (fun M _ => Finset.mem_range.2 (Nat.lt_succ_of_le M.card_S_le_min))]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [Finset.sum_congr rfl fun M hM => congrArg c (Finset.mem_filter.1 hM).2, Finset.sum_const,
+    card_filter_card_S_eq, nsmul_eq_mul]
 
 end Matching
 
@@ -2294,7 +1697,7 @@ private lemma traceFiberToMatching_congr (π : Finpartition A) (σ : Finpartitio
   rfl
 
 -- The cumulant summand of a glued partition `M.glue hAB` factors into the two trace block
--- products and a coefficient depending only on `M.size`: the block product splits across the cut
+-- products and a coefficient depending only on `M.S.card`: the block product splits across the cut
 -- (`hsplit` applied to each matched pair), and `Matching.card_glueParts` identifies the number of
 -- blocks of the glued partition as `p + q - |M|`.
 private lemma glue_summand_eq {R : Type*} [CommRing R] (hAB : Disjoint A B)
@@ -2302,11 +1705,11 @@ private lemma glue_summand_eq {R : Type*} [CommRing R] (hAB : Disjoint A B)
     (π : Finpartition A) (σ : Finpartition B) (M : Matching π σ) :
     cumulantCoefficient (M.glue hAB) * (M.glue hAB).blockProduct f =
       (π.blockProduct f * σ.blockProduct f) *
-        ((-1 : R) ^ (π.parts.card + σ.parts.card - M.size - 1) *
-          ((π.parts.card + σ.parts.card - M.size - 1).factorial : R)) := by
+        ((-1 : R) ^ (π.parts.card + σ.parts.card - M.S.card - 1) *
+          ((π.parts.card + σ.parts.card - M.S.card - 1).factorial : R)) := by
   have hcoeff : cumulantCoefficient (M.glue hAB) =
-      (-1 : R) ^ (π.parts.card + σ.parts.card - M.size - 1) *
-        ((π.parts.card + σ.parts.card - M.size - 1).factorial : R) := by
+      (-1 : R) ^ (π.parts.card + σ.parts.card - M.S.card - 1) *
+        ((π.parts.card + σ.parts.card - M.S.card - 1).factorial : R) := by
     simp [cumulantCoefficient, Matching.card_glueParts M hAB]
   have hblock : (M.glue hAB).blockProduct f = π.blockProduct f * σ.blockProduct f :=
     Matching.blockProduct_glue M hAB f (fun s => by
@@ -2383,33 +1786,9 @@ private lemma sum_traceFiber_eq_sum_matching {R : Type*} [CommRing R] (hAB : Dis
     rw [glue_traceFiberToMatching π σ hAB T (Finset.mem_filter.mp hT).2.1
       (Finset.mem_filter.mp hT).2.2]
 
-/-- The cumulant transform of a function that factors multiplicatively across a cut `A | B`
-reindexes as a double sum over the trace partitions of `A` and `B`, with the fiber over each trace
-pair collapsing to the partial-matching coefficient sum.  This is the reusable regrouping identity
-behind `Renormalization.cumulantTransform_tracePair_partialMatching_regrouping`.
-
-Informal proof.  Unfold `cumulantTransform` (using `A ∪ B ≠ ∅`) as
-`∑ T : Finpartition (A ∪ B), cumulantCoefficient T * T.blockProduct f`.  Group this sum by the pair
-of traces `(T.restrict subset_union_left, T.restrict subset_union_right)` using
-`Finset.sum_fiberwise` twice (first by the `A`-trace, then by the `B`-trace within each class).  For
-fixed traces `π, σ`, the fiber `{T // T.restrict_left = π ∧ T.restrict_right = σ}` is in bijection
-with `Matching π σ` via `M ↦ M.glue hAB`: injective by `Matching.glue_injective`, and surjective
-because for `T` in the fiber, `M := Matching.ofFinpartition T` satisfies
-`M.glue hAB = T` (`Matching.glue_ofFinpartition`) after transporting `M`'s type along
-`Matching.restrict_glue_left`/`Matching.restrict_glue_right`-style trace identities (here directly
-`T.restrict_left = π`, `T.restrict_right = σ` from fiber membership).  Reindexing the fiber sum
-along this bijection (`Finset.sum_bij` using `Matching.glue_injective` for injectivity and the above
-for surjectivity) and applying `Matching.blockProduct_glue` (with `hsplit` supplying the per-pair
-multiplicativity hypothesis via `union_inter_left_of_subset`/`union_inter_right_of_subset`) and
-`Matching.card_glueParts` (for `cumulantCoefficient`, i.e. `Finpartition.cumulantCoefficient`)
-turns each fiber sum into
-`(π.blockProduct f * σ.blockProduct f) * ∑ M : Matching π σ, coeff (M.size)`
-where `coeff k := (-1) ^ (p + q - k - 1) * (p + q - k - 1)!`.  Finally, group `Matching π σ` by
-`M.size` (`Finset.sum_fiberwise` once more) and use `Matching.card_filter_size_eq` to identify the
-count of each size class as `p.choose m * q.choose m * m!`; restrict the resulting sum over `m : ℕ`
-to `Finset.range (min p q + 1)` since `Matching.size` never exceeds `min p q` (`M.S ⊆ π.parts`,
-`M.T ⊆ σ.parts`), so every term with `m > min p q` has an empty size-class and contributes `0`. -/
-/- The trace/glue regrouping before counting matchings by size.
+/-- The cumulant transform on `A ∪ B` of a function that factors across the cut `A | B`, as a sum
+over the traces of the partitions on `A` and `B` and over the matchings between the blocks of the
+traces.
 
 Informal proof. Expand `cumulantTransform` using `hne`. Regroup a partition `T` of `A ∪ B` by
 its two restrictions to `A` and `B`. For fixed traces `π` and `σ`, the fiber is in bijection with
@@ -2419,16 +1798,16 @@ round-trip lemmas `glue_traceFiberToMatching`/`traceFiberToMatching_glue`). On a
 `Matching.blockProduct_glue` turns the block product into `π.blockProduct f * σ.blockProduct f`,
 with `hsplit` applied to each matched union using `union_inter_left_of_subset` and
 `union_inter_right_of_subset`; `Matching.card_glueParts` changes the cumulant coefficient to the
-coefficient depending on `M.size` displayed below. The separate, fully formalized counting of
-matchings by size happens in `cumulantTransform_eq_sum_matching`. -/
+coefficient depending on `M.S.card` displayed below. The matchings are counted in
+`cumulantTransform_eq_sum_matching`. -/
 lemma cumulantTransform_eq_sum_matchings_by_trace {R : Type*} [CommRing R]
     (hAB : Disjoint A B) (hne : A ∪ B ≠ ∅) (f : Finset α → R)
     (hsplit : ∀ D : Finset α, f D = f (D ∩ A) * f (D ∩ B)) :
     cumulantTransform f (A ∪ B) =
       ∑ π : Finpartition A, ∑ σ : Finpartition B, (π.blockProduct f * σ.blockProduct f) *
         (∑ M : Matching π σ,
-          ((-1 : R) ^ (π.parts.card + σ.parts.card - M.size - 1) *
-            ((π.parts.card + σ.parts.card - M.size - 1).factorial : R))) := by
+          ((-1 : R) ^ (π.parts.card + σ.parts.card - M.S.card - 1) *
+            ((π.parts.card + σ.parts.card - M.S.card - 1).factorial : R))) := by
   calc
     cumulantTransform f (A ∪ B) =
         ∑ T : Finpartition (A ∪ B), cumulantCoefficient T * T.blockProduct f := by
@@ -2446,12 +1825,16 @@ lemma cumulantTransform_eq_sum_matchings_by_trace {R : Type*} [CommRing R]
         sum_traceFiber_eq_sum_matching hAB f π σ))
     _ = ∑ π : Finpartition A, ∑ σ : Finpartition B, (π.blockProduct f * σ.blockProduct f) *
           (∑ M : Matching π σ,
-            ((-1 : R) ^ (π.parts.card + σ.parts.card - M.size - 1) *
-              ((π.parts.card + σ.parts.card - M.size - 1).factorial : R))) :=
+            ((-1 : R) ^ (π.parts.card + σ.parts.card - M.S.card - 1) *
+              ((π.parts.card + σ.parts.card - M.S.card - 1).factorial : R))) :=
       Finset.sum_congr rfl (fun π _ => Finset.sum_congr rfl (fun σ _ =>
         (Finset.sum_congr rfl (fun M _ => glue_summand_eq hAB f hsplit π σ M)).trans (by
           simp [Finset.mul_sum])))
 
+/-- The cumulant transform on `A ∪ B` of a function that factors across the cut `A | B`, as a double
+sum over the partitions `π` of `A` and `σ` of `B`. The coefficient of `(π, σ)` is the sum of
+`cumulantTransform_eq_sum_matchings_by_trace` over the matchings, grouped by their number `m` of
+pairs with `Matching.sum_coeff_card_S`. -/
 lemma cumulantTransform_eq_sum_matching {R : Type*} [CommRing R] (hAB : Disjoint A B)
     (hne : A ∪ B ≠ ∅) (f : Finset α → R) (hsplit : ∀ D : Finset α, f D = f (D ∩ A) * f (D ∩ B)) :
     cumulantTransform f (A ∪ B) =
@@ -2462,7 +1845,7 @@ lemma cumulantTransform_eq_sum_matching {R : Type*} [CommRing R] (hAB : Disjoint
               ((π.parts.card + σ.parts.card - m - 1).factorial : R)))) := by
   rw [cumulantTransform_eq_sum_matchings_by_trace hAB hne f hsplit]
   exact Finset.sum_congr rfl (fun π _ => Finset.sum_congr rfl (fun σ _ => by
-    rw [Matching.sum_coeff_by_size
+    rw [Matching.sum_coeff_card_S
       (π := π) (σ := σ)
       (c := fun m : ℕ =>
         ((-1 : R) ^ (π.parts.card + σ.parts.card - m - 1) *

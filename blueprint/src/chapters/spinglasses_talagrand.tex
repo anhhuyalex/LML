@@ -4937,12 +4937,13 @@ Formalized in \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianFluctu
 \begin{lemma}[Fixed-point shift under parameter perturbation (Lemma~1.7.5)]
 \label{lem:sg-tal:fixed-point-shift}
   \lean{SpinGlasses.hasDerivAt_fixedPointMap_param,
-        SpinGlasses.abs_deriv_fixedPointMap_param_le,
+        ProbabilityTheory.abs_integral_comp_sqrt_mul_gaussianReal_sub_le,
         SpinGlasses.abs_fixedPointMap_sub_le,
+        SpinGlasses.one_sub_sq_mul_abs_fixedPoint_sub_le,
         SpinGlasses.sk_fixed_point_shift_le}
   \leanok
 \talsource{Lemma~1.7.5, Eq.~(1.187)}
-Let $\beta\ge 0$ with $4\beta^2 < 1$, $h\in\mathbb R$, and $N\ge 1$. Let $q$ be the fixed point at $\beta$,
+Let $2\beta^2\le1$, $h\in\mathbb R$, and $N\ge 1$ (the book has $0\le\beta<1/2$). Let $q$ be the fixed point at $\beta$,
 $q = \mathbb E\tanh^2(\beta\sqrt q\,z + h)$, and $q_-$ the fixed point at $\beta_- = \beta\sqrt{1 - 1/N}$.
 Then
 \[
@@ -4951,13 +4952,13 @@ Then
 \end{lemma}
 \begin{proof}
   \leanok
-Follows from the mean value theorem applied to the parameter map $w \mapsto F(w) = \int \tanh^2(w z + h)\,d\gamma(z)$,
-where the derivative is bounded by $2w$, giving $|F(w_1) - F(w_2)| \le 2|w_1^2 - w_2^2|$.
-Since $q = F(\beta\sqrt q)$ and $q_- = F(\beta_-\sqrt{q_-})$,
+Let $F(w)=\mathbb E\tanh^2(wz+h)$. A general estimate for Gaussian means is $|\mathbb Ef(\sqrt a\,z+h)-\mathbb Ef(\sqrt b\,z+h)|\le\frac12\sup|f''|\,|a-b|$ for $a,b\ge0$. It follows from the derivative
+$\frac{d}{dw}\mathbb Ef(wz+h)=w\,\mathbb Ef''(wz+h)$. For $f=\tanh^2$ we have $|f''|\le2$, and $F(-w)=F(w)$, so $|F(w_1)-F(w_2)|\le|w_1^2-w_2^2|$.
+Let $q=F(\beta\sqrt q)$ and $q'=F(\beta'\sqrt{q'})$. Since $q'\le1$,
 \[
-|q - q_-| \le 2|\beta^2 q - \beta_-^2 q_-| \le 2(\beta^2 - \beta_-^2)q + 2\beta_-^2|q - q_-| \le \frac{2\beta^2}{N} + 2\beta^2|q - q_-|.
+|q-q'|\le|\beta^2q-\beta'^2q'|\le\beta^2|q-q'|+|\beta^2-\beta'^2|,\qquad\text{so}\qquad(1-\beta^2)|q-q'|\le|\beta^2-\beta'^2| .
 \]
-Since $4\beta^2 < 1$, $1 - 2\beta^2 > 1/2 \ge 2\beta^2$, which yields $|q - q_-| \le \frac{2\beta^2}{1 - 2\beta^2}\frac{1}{N} \le \frac{1}{N}$.
+For $\beta'=\beta_-$ the right side is $\beta^2/N$, and $2\beta^2\le1$ gives $\beta^2\le1-\beta^2$. So $|q-q_-|\le1/N$.
 Formalized in \texttt{SpinGlasses/Talagrand/SKModel/FixedPoint.lean}.
 \end{proof}
 
@@ -5603,7 +5604,7 @@ Write $m_i=\langle\sigma_i\rangle_-$ for the old magnetizations, $A=\|m\|$, and 
 (ii) Combine Eq.~(1.185) with $|\tanh x-\tanh y|\le|x-y|$; what is left is the $y$-average $\mathbb E_y(\beta(N+1)^{-1/2}m\cdot y-\beta\sqrt q\,z)^2=\beta^2(\sqrt q-A/\sqrt{N+1})^2$ (Eq.~(1.188)).
 (iii) For $h\ne0$ the fixed point is bounded below, so $(\sqrt q-a)^2\le(q-a^2)^2/q$ costs a constant that blows up as $h\to0$; this is the ``discontinuity'' the book mentions.
 (iv) The normalization trap of the book: $A^2/(N+1)=\frac N{N+1}\bar R$ where $\bar R=N^{-1}\sum_im_i^2=\langle R_{1,2}\rangle_-$ is the overlap of the \emph{$N$-spin} system, so $q-A^2/(N+1)=\frac N{N+1}(q-\bar R)+\frac q{N+1}$; the extra $\frac q{N+1}$ is harmless.  Then Jensen, the overlap moment at $q_-$ (Eq.~(1.88)) and the fixed-point shift (Lemma~1.7.5, Part~G) finish.
-For $h=0$ one has $q=0$ and $\langle\sigma_{N+1}\rangle=0$ by symmetry.
+For $h=0$ one has $q=0$, and both $\langle\sigma_{N+1}\rangle$ and the old magnetizations vanish by symmetry.
 \emph{Uses:} Parts~G, J and the overlap moments of Section~1.4.  \emph{Status:} fully proved.
 
 \begin{lemma}[Constant fibre law implies independence]
@@ -5626,14 +5627,13 @@ For a measurable set $s$, $(A\otimes B)\{(a,b):(a,F(a,b))\in s\}=\int B\{b:(a,F(
   \lean{ProbabilityTheory.map_dotProduct_pi_gaussianReal,
         ProbabilityTheory.map_dotProduct_pi_gaussianReal_of_dotProduct_self,
         exists_measurable_unit_field,
-        SpinGlasses.exists_independent_gaussian_projection,
-        SpinGlasses.exists_sk_cavity_gaussian}
+        SpinGlasses.exists_independent_gaussian_projection}
   \leanok
 \talsource{Section~1.7, proof of Lemma~1.7.6: the definition $z=A^{-1}\sum_{i\le N-1}g_i\langle\sigma_i\rangle_-$ and Eq.~(1.188)}
 (a) For $\xi$ a vector of $N$ i.i.d.\ standard Gaussians and $a\in\mathbb R^N$, $a\cdot\xi\sim\mathcal N(0,a\cdot a)$; in particular a unit vector gives a standard Gaussian.
 (b) For $N\ge1$ and a measurable family of vectors $m(\omega)\in\mathbb R^N$ there is a measurable family of unit vectors $u(\omega)$ with $m=\sqrt{m\cdot m}\;u$.
 (c) Let $e$ carry $P$ to $P'\otimes\gamma^N$ measure-preservingly, with components $(\omega',y)$, and let $m$ be a measurable vector of $\omega'$.  Then there is a measurable $Z(\omega',y)=u(\omega')\cdot y$ such that $Z\circ e$ is a standard Gaussian independent of $\omega'$, and for all $c,t$ the map $y\mapsto(c\,m\cdot y-t\,Z)^2$ is integrable with integral $(c\sqrt{m\cdot m}-t)^2$.
-For the SK system $e=\mathrm{skCavityDisorderEquiv}$ and $m_i=\langle\sigma_i\rangle_-$ at $\beta_-=\beta\sqrt{N/(N+1)}$ with the old couplings.
+This is applied to the SK system with $e=\mathrm{skCavityDisorderEquiv}$ and $m_i=\langle\sigma_i\rangle_-$ at $\beta_-=\beta\sqrt{N/(N+1)}$ with the old couplings.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -5642,21 +5642,23 @@ For the SK system $e=\mathrm{skCavityDisorderEquiv}$ and $m_i=\langle\sigma_i\ra
 
 \begin{lemma}[Lower bound for the fixed point when $h\ne0$]
 \label{lem:sg-tal:fixed-point-lower}
+  \uses{thm:sg-tal:fixed-point-zero-field}
   \lean{SpinGlasses.fixedPoint_lower_bound,
         SpinGlasses.integral_tanh_affine_lower,
-        two_div_sub_div_sq_le_inv,
+        SpinGlasses.integral_tanh_affine_eq,
+        MeasureTheory.inv_integral_le_integral_inv,
         Real.tanh_add_tanh_sub,
         Real.abs_tanh_sub_tanh_le,
         Real.abs_tanh_le_abs,
         ProbabilityTheory.integral_sq_gaussianReal_zero_one,
-        SpinGlasses.fixedPoint_eq_zero_of_field_zero}
+        SpinGlasses.fixedPoint_zero_field_iff}
   \leanok
 \talsource{Section~1.7, proof of Lemma~1.7.6: ``we can and do assume $h\ne0$, for otherwise $q=0$'' and the division by $q$ in the last display (the book gives no lower bound)}
-Let $4\beta^2\le1$ and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$.  Then $q\ge\bigl(\sinh(2|h|)/(\cosh2h+e^{1/2})\bigr)^2$, independently of $\beta$; the bound is positive when $h\ne0$ (for $h=0$ it is $q\ge0$, so the Lean statement needs no hypothesis $h\ne0$).  If $4\beta^2<1$ and $h=0$ then $q=0$.  Moreover $\tanh$ is $1$-Lipschitz.
+Let $\beta^2\le b$ and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$.  Then $q\ge\bigl(\sinh(2|h|)/(\cosh2h+e^{2b})\bigr)^2$, a bound that depends on $\beta$ only through $b$; it is positive when $h\ne0$ (for $h=0$ it is $q\ge0$, so the Lean statement needs no hypothesis $h\ne0$).  If $|\beta|\le1$ and $h=0$ then $q=0$ (Theorem~\ref{thm:sg-tal:fixed-point-zero-field}).  Moreover $\tanh$ is $1$-Lipschitz.
 \end{lemma}
 \begin{proof}
   \leanok
-Let $s=\beta\sqrt q$, so $s^2\le\beta^2\le1/4$.  For $h>0$, $\tanh(h+x)+\tanh(h-x)=2\sinh2h/(\cosh2h+\cosh2x)$; by the symmetry $z\mapsto-z$, $\mathbb E\tanh(sz+h)=\mathbb E\sinh2h/(\cosh2h+\cosh2sz)$.  The tangent line bound $1/y\ge2/D-y/D^2$ with $D=\cosh2h+e^{1/2}$ and $\mathbb E\cosh2sz=e^{2s^2}\le e^{1/2}$ give $\mathbb E\tanh(sz+h)\ge\sinh2h/D$.  For $h<0$ use oddness of $\tanh$.  Jensen gives $q=\mathbb E\tanh^2\ge(\mathbb E\tanh)^2$.  For $h=0$, $\tanh^2x\le x^2$ gives $q\le\beta^2q\le q/4$.  The Lipschitz bound is the mean value theorem with $\tanh'=1-\tanh^2\in[0,1]$.
+Let $s=\beta\sqrt q$, so $s^2\le\beta^2\le b$.  Since $\tanh^2$ is even, $q=\mathbb E\tanh^2(sz+|h|)$, so let $h\ge0$.  We have $\tanh(h+x)+\tanh(h-x)=2\sinh2h/(\cosh2h+\cosh2x)$; by the symmetry $z\mapsto-z$, $\mathbb E\tanh(sz+h)=\mathbb E\sinh2h/(\cosh2h+\cosh2sz)$.  Jensen's inequality $\mathbb E\,Y^{-1}\ge(\mathbb EY)^{-1}$ and $\mathbb E\cosh2sz=e^{2s^2}\le e^{2b}$ give $\mathbb E\tanh(sz+h)\ge\sinh2h/(\cosh2h+e^{2b})$.  Jensen's inequality also gives $q=\mathbb E\tanh^2\ge(\mathbb E\tanh)^2$.  The Lipschitz bound is the mean value theorem with $\tanh'=1-\tanh^2\in[0,1]$.
 \end{proof}
 
 \begin{lemma}[The renormalization defect of the old magnetizations]
@@ -5669,55 +5671,63 @@ Let $s=\beta\sqrt q$, so $s^2\le\beta^2\le1/4$.  For $h>0$, $\tanh(h+x)+\tanh(h-
         SpinGlasses.sq_meanOverlap_sub_le_overlapMoment}
   \leanok
 \talsource{Section~1.7, proof of Lemma~1.7.6, Eq.~(1.189) (with the normalization $N/(N+1)$ made explicit)}
-Let $4\beta_0^2<1$, $0\le\beta\le\beta_0$, $q$ a fixed point at $\beta$, $N\ge1$, and let $\bar R=N^{-1}\sum_{i\le N}\langle\sigma_i\rangle_-^2$ be the mean overlap of the $N$-spin system at $\beta_-=\beta\sqrt{N/(N+1)}$.  There is an integrable function $B$ of the old couplings with $\bigl(q-\frac N{N+1}\bar R\bigr)^2\le B$ and $\mathbb E B\le K/(N+1)$, where $K$ depends on $(\beta_0,h)$ only.
+Let $4\beta_0^2<1$.  There is $K>0$, which depends on $\beta_0$ only, such that for all $|\beta|\le\beta_0$, all $h$, every fixed point $q$ at $\beta$ and every $N\ge1$ the function $\bigl(q-\frac1{N+1}\sum_{i\le N}\langle\sigma_i\rangle_-^2\bigr)^2$ of the old couplings is integrable and
+\[
+\mathbb E\Bigl(q-\frac1{N+1}\sum_{i\le N}\langle\sigma_i\rangle_-^2\Bigr)^2\le\frac K{N+1}.
+\]
+Here $\langle\cdot\rangle_-$ is the Gibbs mean of the $N$-spin system at $\beta_-=\beta\sqrt{N/(N+1)}$, so that $\frac1{N+1}\sum_{i\le N}\langle\sigma_i\rangle_-^2=\frac N{N+1}\bar R$ with the mean overlap $\bar R=N^{-1}\sum_{i\le N}\langle\sigma_i\rangle_-^2$.
 \end{lemma}
 \begin{proof}
   \leanok
-Let $q_-$ be a fixed point at $\beta_-$; by Lemma~\ref{lem:sg-tal:fixed-point-shift} (with $N+1$ for $N$) $|q-q_-|\le\frac1{N+1}$.  For $\varepsilon=\frac1{N+1}$, $q-(1-\varepsilon)\bar R=(1-\varepsilon)(q-\bar R)+\varepsilon q$ and $(a+b)^2\le2a^2+2b^2$ twice give $(q-(1-\varepsilon)\bar R)^2\le4(\bar R-q_-)^2+6\varepsilon^2$.  Since replicas are independent, $\bar R-q_-=\mathbb E\langle R_{1,2}-q_-\rangle_-$, so Jensen gives $(\bar R-q_-)^2\le\langle(R_{1,2}-q_-)^2\rangle_-$, whose disorder average is at most $K'/N$ by the overlap moment of Section~1.4 (uniform in $|\beta|\le\beta_0$).  Take $B=4\langle(R_{1,2}-q_-)^2\rangle_-+6\varepsilon^2$; $1/N\le2/(N+1)$.
+Let $q_-$ be a fixed point at $\beta_-$; by Lemma~\ref{lem:sg-tal:fixed-point-shift} (with $N+1$ for $N$) $|q-q_-|\le\frac1{N+1}$.  For $\varepsilon=\frac1{N+1}$, $q-(1-\varepsilon)\bar R=(1-\varepsilon)(q-\bar R)+\varepsilon q$ and $(a+b)^2\le2a^2+2b^2$ twice give $(q-(1-\varepsilon)\bar R)^2\le4(\bar R-q_-)^2+6\varepsilon^2$.  Since replicas are independent, $\bar R-q_-=\mathbb E\langle R_{1,2}-q_-\rangle_-$, so Jensen gives $(\bar R-q_-)^2\le\langle(R_{1,2}-q_-)^2\rangle_-$, whose disorder average is at most $K'/N$ by the overlap moment of Section~1.4 (uniform in $|\beta|\le\beta_0$ and in $h$).  Integrate the bound $4\langle(R_{1,2}-q_-)^2\rangle_-+6\varepsilon^2$, and use $1/N\le2/(N+1)$ and $\varepsilon^2\le\varepsilon$.
 \end{proof}
 
 \begin{theorem}[The cavity field against the renormalized Gaussian]
 \label{thm:sg-tal:cavity-gaussian-sub}
   \uses{lem:sg-tal:gaussian-projection, lem:sg-tal:fixed-point-lower, lem:sg-tal:old-overlap-defect}
-  \lean{SpinGlasses.sk_cavity_tanh_gaussian_sub_le}
+  \lean{SpinGlasses.sk_cavity_tanh_gaussian_sub_le,
+        SpinGlasses.integral_sq_tanh_sub_tanh_le,
+        LipschitzWith.integral_dist_comp_pow_le,
+        SpinGlasses.integral_spin_eq_zero_of_field_zero}
   \leanok
 \talsource{Section~1.7, proof of Lemma~1.7.6: Eq.~(1.188) and the display after it}
-Let $4\beta_0^2<1$ and $h\ne0$.  There is $K>0$ (depending on $(\beta_0,h)$) such that for $0\le\beta\le\beta_0$, every fixed point $q$ at $\beta$, $N\ge1$, and every pair $(m,Z)$ as in Lemma~\ref{lem:sg-tal:gaussian-projection}(c) for the old magnetizations,
+Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ (depending on $(\beta_0,h)$) such that for all $|\beta|\le\beta_0$, every fixed point $q$ at $\beta$ and every $N\ge1$ there is a measurable function $z$ of the couplings of the $(N+1)$-spin system which is a standard Gaussian, is independent of the old couplings, and satisfies
 \[
-\mathbb E\Bigl(\tanh\Bigl(\frac\beta{\sqrt{N+1}}\sum_{i\le N}y_im_i+h\Bigr)-\tanh(\beta\sqrt q\,Z+h)\Bigr)^2\le\frac K{N+1}.
+\mathbb E\Bigl(\tanh\Bigl(\frac\beta{\sqrt{N+1}}\sum_{i\le N}y_i\langle\sigma_i\rangle_-+h\Bigr)-\tanh(\beta\sqrt q\,z+h)\Bigr)^2\le\frac K{N+1}.
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-By Proposition~\ref{lem:sg-tal:disorder-split} and nonnegativity, the left side is at most the iterated integral over $(g_{\mathrm{old}},y)$.  For fixed $g_{\mathrm{old}}$, $|\tanh x-\tanh y|\le|x-y|$ and Lemma~\ref{lem:sg-tal:gaussian-projection}(c) with $c=(N+1)^{-1/2}$, $t=\sqrt q$ bound the $y$-integral by $\beta^2(c\|m\|-\sqrt q)^2\le\beta^2(q-c^2\|m\|^2)^2/q$.  Here $c^2\|m\|^2=\frac N{N+1}\bar R$, so Lemma~\ref{lem:sg-tal:old-overlap-defect} bounds the integrand by $B$, and $q\ge q_{\min}(h)>0$ by Lemma~\ref{lem:sg-tal:fixed-point-lower}.  Hence the bound $\beta_0^2q_{\min}^{-1}K_B/(N+1)$.
+Let $m_i=\langle\sigma_i\rangle_-$ and take $z=Z\circ e$ from Lemma~\ref{lem:sg-tal:gaussian-projection}(c).  If $h=0$, then $q=0$ (Lemma~\ref{lem:sg-tal:fixed-point-lower}) and $m=0$ (the energy is even in the spins), so the left side is $0$.  Let $h\ne0$.  By Proposition~\ref{lem:sg-tal:disorder-split} and nonnegativity, the left side is at most the iterated integral over $(g_{\mathrm{old}},y)$.  For fixed $g_{\mathrm{old}}$, $|\tanh x-\tanh y|\le|x-y|$ and Lemma~\ref{lem:sg-tal:gaussian-projection}(c) with $c=(N+1)^{-1/2}$, $t=\sqrt q$ bound the $y$-integral by $\beta^2(c\|m\|-\sqrt q)^2\le\beta^2(q-c^2\|m\|^2)^2/q$.  Here $c^2\|m\|^2=\frac N{N+1}\bar R$, so Lemma~\ref{lem:sg-tal:old-overlap-defect} bounds the integral of $(q-c^2\|m\|^2)^2$ by $K'/(N+1)$, and $q\ge q_{\min}(h)>0$ by Lemma~\ref{lem:sg-tal:fixed-point-lower}.  Hence the bound $\beta_0^2q_{\min}^{-1}K'/(N+1)$.
 \end{proof}
 
 \begin{theorem}[Lemma~1.7.6]
 \label{thm:sg-tal:lemma-176}
-  \uses{thm:sg-tal:lemma-174-a, thm:sg-tal:cavity-gaussian-sub, lem:sg-tal:gaussian-projection, lem:sg-tal:fixed-point-lower, lem:sg:measurable-tilt}
+  \uses{thm:sg-tal:lemma-174-a, thm:sg-tal:cavity-gaussian-sub, lem:sg:measurable-tilt}
   \lean{SpinGlasses.sk_last_spin_gaussian_approx,
-        SpinGlasses.integral_spin_eq_zero_of_field_zero,
+        MeasureTheory.integral_sq_sub_le_two_mul_add,
         SpinGlasses.integrable_sq_sub_of_abs_le,
+        MeasureTheory.integrable_sq_of_abs_le,
         MeasureTheory.abs_integral_spin_le_one,
         MeasureTheory.measurable_integral_count_tilted}
   \leanok
 \talsource{Lemma~1.7.6, for the system of $N+1$ spins}
-Let $\beta_0\ge0$ with $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ (depending on $(\beta_0,h)$ only) such that for all $0\le\beta\le\beta_0$, every solution $q$ of $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ and all $N\ge1$ there is a measurable function $z$ of the couplings of the $(N+1)$-spin system such that $z$ is a standard Gaussian, $z$ is independent of the couplings $(g_{ij})_{i<j\le N}$ among the first $N$ spins, and
+Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ (depending on $(\beta_0,h)$ only) such that for all $|\beta|\le\beta_0$, every solution $q$ of $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ and all $N\ge1$ there is a measurable function $z$ of the couplings of the $(N+1)$-spin system such that $z$ is a standard Gaussian, $z$ is independent of the couplings $(g_{ij})_{i<j\le N}$ among the first $N$ spins, and
 \[
 \mathbb E\bigl(\langle\sigma_{N+1}\rangle-\tanh(\beta z\sqrt q+h)\bigr)^2\le\frac K{N+1}.
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-For $h=0$: $q=0$ (Lemma~\ref{lem:sg-tal:fixed-point-lower}), $\langle\sigma_{N+1}\rangle=0$ (the energy is even in the spins), and $z=Z\circ e$ from Lemma~\ref{lem:sg-tal:gaussian-projection} works.  For $h\ne0$ take $z=Z\circ e$ for the old magnetizations at $\beta_-$.  Write the integrand as $(X-W)^2$ with $X=\langle\sigma_{N+1}\rangle$, $W=\tanh(\beta\sqrt q\,z+h)$ and let $T$ be the $\tanh$ of Eq.~(1.185).  Then $(X-W)^2\le2(X-T)^2+2(T-W)^2$; all three functions are measurable and bounded (the Gibbs mean is bounded by $1$, and its measurability follows from the TauCeti
+Take $z$ from Theorem~\ref{thm:sg-tal:cavity-gaussian-sub}.  Write the integrand as $(X-W)^2$ with $X=\langle\sigma_{N+1}\rangle$, $W=\tanh(\beta\sqrt q\,z+h)$ and let $T$ be the $\tanh$ of Eq.~(1.185).  Then $(X-W)^2\le2(X-T)^2+2(T-W)^2$; all three functions are measurable and bounded (the Gibbs mean is bounded by $1$, and its measurability follows from the TauCeti
 argument in Lemma~\ref{lem:sg:measurable-tilt}), so the integrals add.  The first term is bounded by Theorem~\ref{thm:sg-tal:lemma-174-a} ($k=1$) and the second by Theorem~\ref{thm:sg-tal:cavity-gaussian-sub}.
 \end{proof}
 
 \begin{remark}[Differences from the book in Lemma~1.7.6]
 \label{rem:sg-tal:dev-176}
 \begin{itemize}
-\item \emph{Indexing and sign of $\beta$.}  We write $N+1$ spins and $N$ old ones; $\beta\ge0$, because the fixed-point shift (Lemma~\ref{lem:sg-tal:fixed-point-shift}) is stated for $\beta\ge0$ (the model is symmetric under $\beta\mapsto-\beta$).
-\item \emph{Uniformity.}  $K$ is uniform in $0\le\beta\le\beta_0$ and in the solution $q$, as the induction of Theorem~1.7.1 needs; it depends on $h$ and degenerates as $h\to0$, as the book says (here through $q_{\min}(h)=(\sinh|2h|/(\cosh2h+e^{1/2}))^2$).
+\item \emph{Indexing and sign of $\beta$.}  We write $N+1$ spins and $N$ old ones.  The book has $\beta\ge0$; here $\beta$ can have either sign.
+\item \emph{Uniformity.}  $K$ is uniform in $|\beta|\le\beta_0$ and in the solution $q$, as the induction of Theorem~1.7.1 needs; it depends on $h$ and degenerates as $h\to0$, as the book says (here through $q_{\min}(h)=(\sinh|2h|/(\cosh2h+e^{2\beta_0^2}))^2$).
 \item \emph{No case split on $A=0$.}  The renormalized Gaussian is $u\cdot y$ with a measurable unit vector $u$ (equal to $m/\|m\|$ when $m\ne0$) instead of $A^{-1}\sum_ig_i\langle\sigma_i\rangle_-$.
 \item \emph{Normalization.}  The book writes $A^2=N\langle R_{1,2}^-\rangle_-$ with $N$ replaced by $N-1$ in the overlap of the smaller system; we keep the factor $N/(N+1)$ explicit and absorb the remainder $q/(N+1)$.
 \item \emph{Lower bound for $q$.}  The book uses $1/q$ without comment; we prove $q\ge q_{\min}(h)>0$ explicitly.
@@ -5728,28 +5738,26 @@ argument in Lemma~\ref{lem:sg:measurable-tilt}), so the integrals add.  The firs
 \label{sec:sg-tal:fluct-iid}
 
 \emph{Content.}  Fix $n$.  Theorem~1.7.1 asserts that the first $n$ Gibbs means $\langle\sigma_i\rangle$ are close in $L^2$, up to $K/N$, to $\tanh(\beta z_i\sqrt q+h)$ for independent standard Gaussians $z_i$ that are functions of the couplings.
-We follow the book's induction on $n$, in the uniform form (1.190): $K=K(n,\beta_0)$ for all $0\le\beta\le\beta_0$ (uniformity is needed because the induction step applies the hypothesis at $\beta_-=\beta\sqrt{N/(N+1)}$, which moves with $N$).
+We follow the book's induction on $n$, in the uniform form (1.190): $K=K(n,\beta_0,h)$ for all $|\beta|\le\beta_0$ (uniformity is needed because the induction step applies the hypothesis at $\beta_-=\beta\sqrt{N/(N+1)}$, which moves with $N$).
 The step from $n$ to $n+1$ uses the system of $N+1$ spins:
 (i) apply the hypothesis to the first $N$ spins at $\beta_-$ (with a fixed point $q_-$ of that system); this gives Gaussians $z^-_i$ that are functions of the old couplings and Eq.~(1.191);
 (ii) replace $\beta_-\sqrt{q_-}$ by $\beta\sqrt q$ (bounded by $1/(N+1)$ through $|\sqrt a-\sqrt b|^2\le|a-b|$, Lemma~\ref{lem:sg-tal:fixed-point-shift} and $\beta-\beta_-\le\beta/(N+1)$) and $\langle\sigma_i\rangle_-$ by $\langle\sigma_i\rangle$ (Eq.~(1.186));
 (iii) append the new Gaussian of Lemma~1.7.6 for the last site; it is independent of the old couplings, hence of the $z^-_i$, so the vector has the i.i.d.\ law;
-(iv) exchange the last site with the new site $n$.
+(iv) exchange the $n+1$ sites of this construction with the given ones.
 \emph{The exchange must move the Gaussian vector as well:} if $\varphi$ is the measure-preserving relabelling of the couplings with $\langle\sigma_{\pi^{-1}i}\rangle_g=\langle\sigma_i\rangle_{\varphi g}$, the new vector is $z\circ\varphi$, whose law is unchanged and whose error terms are the same integrals transported by $\varphi$.  Exchanging only the expectations would not prove the theorem.
 \emph{Uses:} Parts~G, J, K, L and Proposition~1.4.14.  \emph{Status:} fully proved.
 
 \begin{lemma}[Appending an independent coordinate to an i.i.d.\ vector]
 \label{lem:sg-tal:append-coordinate}
   \lean{measurePreserving_finSuccProd,
-        map_finSuccProd_symm_eq_pi,
-        SpinGlasses.integral_sq_coord_eq_one,
-        SpinGlasses.integrable_sq_coord}
+        map_finSuccProd_symm_eq_pi}
   \leanok
 \talsource{Section~1.7, proof of Theorem~1.7.1: ``$z$ is standard Gaussian and probabilistically independent of the r.v.s $(z_i)_{i\le n}$ \dots''}
-Let $\mu$ be a probability measure, $Y$ a random vector in $X^n$ with law $\mu^{\otimes n}$ and $W$ a random variable with law $\mu$, independent of $Y$.  Then $(Y,W)$ (the vector with $W$ appended as the last coordinate) has the law $\mu^{\otimes(n+1)}$.  If a vector has the i.i.d.\ standard Gaussian law, each coordinate has second moment $1$ and an integrable square.
+Let $\mu$ be a probability measure, $Y$ a random vector in $X^n$ with law $\mu^{\otimes n}$ and $W$ a random variable with law $\mu$, independent of $Y$.  Then $(Y,W)$ (the vector with $W$ appended as the last coordinate) has the law $\mu^{\otimes(n+1)}$.
 \end{lemma}
 \begin{proof}
   \leanok
-The law of the pair is $\mu^{\otimes n}\otimes\mu$ by independence, and the measurable equivalence $(X^{n+1})\simeq X^n\times X$ (splitting off the last coordinate) carries $\mu^{\otimes(n+1)}$ to this product.  The coordinate statement is the marginal of a product measure and $\int x^2\,d\gamma=1$.
+The law of the pair is $\mu^{\otimes n}\otimes\mu$ by independence, and the measurable equivalence $(X^{n+1})\simeq X^n\times X$ (splitting off the last coordinate) carries $\mu^{\otimes(n+1)}$ to this product.
 \end{proof}
 
 \begin{lemma}[Site exchange for the Gibbs means]
@@ -5761,64 +5769,78 @@ The law of the pair is $\mu^{\otimes n}\otimes\mu$ by independence, and the meas
   \leanok
 \talsource{Section~1.7, proof of Theorem~1.7.1: ``exchanging the sites $N$ and $n+1$'' and the estimate $(\beta_-\sqrt{q_-}-\beta\sqrt q)^2\le L/N$}
 (a) For every permutation $\pi$ of the sites of the $M$-spin SK system there is a measure-preserving map $\varphi$ of the couplings with $\langle\sigma_i\rangle_{\varphi g}=\langle\sigma_{\pi^{-1}(i)}\rangle_g$ for all $g,i$; Gibbs means of spins are measurable in the couplings.
-(b) For $0\le\beta$, $4\beta^2<1$ and a fixed point $q$ at $\beta$, the $N$-spin system at $\beta_-=\beta\sqrt{N/(N+1)}$ has a fixed point $q_-$ with $|q-q_-|\le\frac1{N+1}$, and then $(\beta_-\sqrt{q_-}-\beta\sqrt q)^2\le\frac1{N+1}$.
+(b) For $4\beta^2<1$ and a fixed point $q$ at $\beta$, the $N$-spin system at $\beta_-=\beta\sqrt{N/(N+1)}$ has a fixed point $q_-$ with $|q-q_-|\le\frac1{N+1}$, and then $(\beta_-\sqrt{q_-}-\beta\sqrt q)^2\le\frac1{N+1}$.
 \end{lemma}
 \begin{proof}
   \leanok
 (a) The relabelling $g\mapsto g\circ\pi^{-1}$ of the pair couplings preserves the Gaussian product measure and relabels the Gibbs weights (Proposition~1.4.14); the Gibbs mean is then reindexed along the configuration relabelling.  (b) The first claim is Lemma~\ref{lem:sg-tal:fixed-point-shift} with $N+1$ for $N$.  The second needs only $q\le1$: write $s=\sqrt{N/(N+1)}$, then $\beta s\sqrt{q_-}-\beta\sqrt q=\beta s(\sqrt{q_-}-\sqrt q)+\beta(s-1)\sqrt q$, $(\sqrt{q_-}-\sqrt q)^2\le|q_--q|$, $0\le1-s\le\frac1{N+1}$ and $4\beta^2<1$.
 \end{proof}
 
+\begin{lemma}[An old site in the induction for Theorem~1.7.1]
+\label{lem:sg-tal:old-site-gaussian}
+  \uses{thm:sg-tal:lemma-174-b, lem:sg-tal:site-exchange}
+  \lean{SpinGlasses.sk_old_spin_gaussian_approx}
+  \leanok
+\talsource{Section~1.7, proof of Theorem~1.7.1: the step from Eq.~(1.191) to the $(N+1)$-spin system by Eq.~(1.186)}
+Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ (depending on $(\beta_0,h)$ only) such that the following holds for all $|\beta|\le\beta_0$, all $N\ge1$, and all reals $q\le1$ and $q_-$ with $|q-q_-|\le\frac1{N+1}$.  Let $z$ be a measurable function of the couplings of the $N$-spin system with the standard Gaussian law, let $\beta_-=\beta\sqrt{N/(N+1)}$, and let $i\le N$.  Then
+\[
+\mathbb E\bigl(\langle\sigma_i\rangle-\tanh(\beta\sqrt q\,z+h)\bigr)^2\le\frac K{N+1}+4\,\mathbb E\bigl(\langle\sigma_i\rangle_--\tanh(\beta_-\sqrt{q_-}\,z+h)\bigr)^2,
+\]
+where $\langle\cdot\rangle$ is the Gibbs mean of the $(N+1)$-spin system at $\beta$ and $\langle\cdot\rangle_-$ that of the $N$-spin system at $\beta_-$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Use $\mathbb E(a+b)^2\le2\mathbb Ea^2+2\mathbb Eb^2$ twice, for the decomposition
+\[
+\langle\sigma_i\rangle-\tanh(\beta\sqrt q\,z+h)=\big(\langle\sigma_i\rangle-\langle\sigma_i\rangle_-\big)+\big(\langle\sigma_i\rangle_--\tanh(\beta_-\sqrt{q_-}z+h)\big)+\big(\tanh(\beta_-\sqrt{q_-}z+h)-\tanh(\beta\sqrt q\,z+h)\big).
+\]
+All terms are bounded and measurable.  The first one has a second moment of at most $K_{(1.186)}/(N+1)$ by Theorem~\ref{thm:sg-tal:lemma-174-b}.  Since $\tanh$ is $1$-Lipschitz and $\mathbb Ez^2=1$, the last one has a second moment of at most $(\beta_-\sqrt{q_-}-\beta\sqrt q)^2\le\frac1{N+1}$ (Lemma~\ref{lem:sg-tal:site-exchange}(b)).  This gives $K=2K_{(1.186)}+4$.
+\end{proof}
+
 \begin{theorem}[Induction step for Theorem~1.7.1]
 \label{thm:sg-tal:theorem-171-step}
-  \uses{thm:sg-tal:lemma-174-b, thm:sg-tal:lemma-176, lem:sg-tal:append-coordinate, lem:sg-tal:site-exchange}
-  \lean{SpinGlasses.sk_local_magnetizations_step,
-        MeasureTheory.integral_sq_add_add_le,
-        MeasureTheory.integral_norm_add_add_sq_le,
-        MeasureTheory.integrable_sq_of_abs_le}
+  \uses{lem:sg-tal:old-site-gaussian, thm:sg-tal:lemma-176, lem:sg-tal:append-coordinate}
+  \lean{SpinGlasses.sk_local_magnetizations_step}
   \leanok
 \talsource{Section~1.7, proof of Theorem~1.7.1 (induction step from $n$ to $n+1$)}
-Let $\beta_0\ge0$ with $4\beta_0^2<1$ and $h\in\mathbb R$.  Suppose that for $n$ there is $K_n$ such that for all $0\le\beta\le\beta_0$, every fixed point $q$ and every $N>n$ there is a measurable vector $z$ of the couplings with the i.i.d.\ standard Gaussian law and $\sum_{i<n}\mathbb E(\langle\sigma_i\rangle-\tanh(\beta z_i\sqrt q+h))^2\le K_n/N$.  Then the same holds for $n+1$ (and every $N>n+1$) with $K_{n+1}=3nK_{(1.186)}+6K_n+3n+K_{1.7.6}+1$.
+Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ (depending on $(\beta_0,h)$ only) such that the following holds for all $|\beta|\le\beta_0$, every fixed point $q$ at $\beta$, all $N\ge1$ and every real $q_-$ with $|q-q_-|\le\frac1{N+1}$.  Let $s_1,\dots,s_n\le N$ be sites, and let $z=(z_1,\dots,z_n)$ be a measurable vector of functions of the couplings of the $N$-spin system with the i.i.d.\ standard Gaussian law.  Then there is a measurable vector $z'=(z'_1,\dots,z'_{n+1})$ of functions of the couplings of the $(N+1)$-spin system with the i.i.d.\ standard Gaussian law such that, with $s_{n+1}=N+1$,
+\[
+\sum_{i\le n+1}\mathbb E\bigl(\langle\sigma_{s_i}\rangle-\tanh(\beta\sqrt q\,z'_i+h)\bigr)^2\le\frac{(n+1)K}{N+1}+4\sum_{i\le n}\mathbb E\bigl(\langle\sigma_{s_i}\rangle_--\tanh(\beta_-\sqrt{q_-}\,z_i+h)\bigr)^2 .
+\]
 \end{theorem}
 \begin{proof}
   \leanok
-Write the system size as $N+1$ with $N>n$.
-\emph{Step 1 (construct $z$).} Apply the hypothesis to the first $N$ spins at $\beta_-$ and a fixed point $q_-$ (Lemma~\ref{lem:sg-tal:site-exchange}(b)), take the Gaussian $z_{\mathrm{new}}$ of Theorem~\ref{thm:sg-tal:lemma-176} for the last spin, and form $z'=(z^-\circ\mathrm{old},z_{\mathrm{new}})$, which has the i.i.d.\ law by Lemma~\ref{lem:sg-tal:append-coordinate}. Let $\pi$ swap the new site $n$ and the last site and $\varphi$ the measure-preserving map of Lemma~\ref{lem:sg-tal:site-exchange}(a); the claimed vector is $z=z'\circ\varphi$. By change of variables along $\varphi$ each summand is the corresponding summand for $z'$ at the site $\pi(i)$.
-\emph{Step 2 (three pieces for an old site $i<n$).}
-\[
-\langle\sigma_i\rangle-\tanh(\beta\sqrt q\,z^-_i)=\underbrace{\big(\langle\sigma_i\rangle-\langle\sigma_i\rangle_-\big)}_{a}+\underbrace{\big(\langle\sigma_i\rangle_--\tanh(\beta_-\sqrt{q_-}z^-_i)\big)}_{b}+\underbrace{\big(\tanh(\beta_-\sqrt{q_-}z^-_i)-\tanh(\beta\sqrt q\,z^-_i)\big)}_{c}.
-\]
-The first piece satisfies $\sum_i\mathbb Ea^2\le K/(N+1)$ by Theorem~\ref{thm:sg-tal:lemma-174-b}. The second is the hypothesis, summed over $i$ and transported from the old disorder to the full one, and $\frac1N\le\frac2{N+1}$. The third, since $\tanh$ is $1$-Lipschitz and $\mathbb E(z^-_i)^2=1$, satisfies
-\[
-\mathbb Ec^2\le\big(\beta_-\sqrt{q_-}-\beta\sqrt q\big)^2\,\mathbb E(z^-_i)^2\le\frac1{N+1}.
-\]
-\emph{Step 3 (add up).} With $(a+b+c)^2\le3(a^2+b^2+c^2)$ the old sites contribute at most $3\big(nK_{(1.186)}+2K_n+n\big)/(N+1)$ in total; the last site is Theorem~\ref{thm:sg-tal:lemma-176}, which contributes $K_{1.7.6}/(N+1)$. This gives $K_{n+1}=3nK_{(1.186)}+6K_n+3n+K_{1.7.6}+1$.
+Take the Gaussian $z_{\mathrm{new}}$ of Theorem~\ref{thm:sg-tal:lemma-176} for the last spin and put $z'=(z\circ\mathrm{old},z_{\mathrm{new}})$.  Since $z_{\mathrm{new}}$ is independent of the old couplings, $z'$ has the i.i.d.\ law by Lemma~\ref{lem:sg-tal:append-coordinate}.  Lemma~\ref{lem:sg-tal:old-site-gaussian} bounds the terms $i\le n$, and Theorem~\ref{thm:sg-tal:lemma-176} the term $i=n+1$.
 \end{proof}
 
 \begin{theorem}[Theorem~1.7.1]
 \label{thm:sg-tal:theorem-171}
-  \uses{thm:sg-tal:theorem-171-step}
+  \uses{thm:sg-tal:theorem-171-step, lem:sg-tal:site-exchange}
   \lean{SpinGlasses.sk_local_magnetizations_uniform,
         SpinGlasses.sk_local_magnetizations_gaussian}
   \leanok
 \talsource{Theorem~1.7.1, Eq.~(1.183) and the induction hypothesis (1.190)}
-Let $\beta\ge0$ with $4\beta^2<1$, $h\in\mathbb R$, $n\in\mathbb N$ and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$.  There is $K>0$ depending only on $(n,\beta,h)$ such that for every $N>n$ there are measurable functions $z_1,\dots,z_n$ of the couplings $(g_{ij})_{i<j\le N}$, independent standard Gaussians, with
+Let $4\beta^2<1$, $h\in\mathbb R$, $n\in\mathbb N$ and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$.  There is $K>0$ depending only on $(n,\beta,h)$ such that for every $N>n$ there are measurable functions $z_1,\dots,z_n$ of the couplings $(g_{ij})_{i<j\le N}$, independent standard Gaussians, with
 \[
 \sum_{i<n}\mathbb E\bigl(\langle\sigma_i\rangle-\tanh(\beta z_i\sqrt q+h)\bigr)^2\le\frac KN.
 \]
-More precisely (uniform form (1.190)): for $\beta_0\ge0$ with $4\beta_0^2<1$ the constant can be chosen depending only on $(n,\beta_0,h)$, uniformly in $0\le\beta\le\beta_0$ and in the solution $q$.
+More precisely (uniform form (1.190)): if $4\beta_0^2<1$, the constant can be chosen depending only on $(n,\beta_0,h)$, uniformly in $|\beta|\le\beta_0$ and in the solution $q$; and the first $n$ sites can be replaced by any $n$ distinct sites $s_1,\dots,s_n\le N$, with functions $z_i$ which depend on the choice of the sites.
 \end{theorem}
 \begin{proof}
   \leanok
-Induction on $n$ using Theorem~\ref{thm:sg-tal:theorem-171-step}; for $n=0$ the sum is empty.  The independence and the marginals follow from the joint i.i.d.\ law.
+Induction on $n$, for all choices of the sites; for $n=0$ the sum is empty.  Let the constant $K_n$ be given for $n$, and let $n+1$ distinct sites of the $(N+1)$-spin system be given, with $N>n$.
+\emph{Step 1.}  Let $q_-$ be the fixed point at $\beta_-$ of Lemma~\ref{lem:sg-tal:site-exchange}(b).  Apply the hypothesis to the first $n$ sites of the $N$-spin system at $\beta_-$, and then Theorem~\ref{thm:sg-tal:theorem-171-step}.  This gives a vector $z'$ for the first $n$ sites and the last site, with a sum of errors of at most $\frac{(n+1)K}{N+1}+\frac{4K_n}N\le\frac{(n+1)K+8K_n}{N+1}$.
+\emph{Step 2.}  Let $\pi$ be a permutation of the sites which carries the given sites to those of Step~1, and $\varphi$ the measure-preserving map of Lemma~\ref{lem:sg-tal:site-exchange}(a) for $\pi$.  The vector $z'\circ\varphi$ has the same law as $z'$, and by the change of variables along $\varphi$ its errors at the given sites are the errors of $z'$ in Step~1.  So $K_{n+1}=(n+1)K+8K_n$.
+The independence and the marginals follow from the joint i.i.d.\ law.
 \end{proof}
 
 \begin{remark}[Differences from the book in Theorem~1.7.1]
 \label{rem:sg-tal:dev-171}
 \begin{itemize}
-\item \emph{Hypotheses.}  $\beta\ge0$ (the model is symmetric in the sign of $\beta$, but the fixed-point shift is stated for $\beta\ge0$) and $N>n$ (the book says ``any $N$''; for $N\le n$ there are fewer couplings than Gaussians required, e.g.\ no pair coupling for $N=1$, so the statement cannot hold literally).
+\item \emph{Hypotheses.}  $\beta$ can have either sign (the book has $\beta\ge0$), and $N>n$ (the book says ``any $N$''; for $N\le n$ there are fewer couplings than Gaussians required, e.g.\ no pair coupling for $N=1$, so the statement cannot hold literally).
 \item \emph{Independence is a joint-law statement.}  The Gaussians are given as one measurable vector with the law $\gamma^{\otimes n}$; independence and the marginals are corollaries.
-\item \emph{Site sets.}  The sites are $0,\dots,n-1$ (the book uses $1,\dots,n$).  The induction runs through the $(N+1)$-spin system with the new site exchanged with the last one, and the Gaussian vector is transported with the exchange (see the discussion above).
-\item \emph{Constants.}  $K$ is explicit in the induction: $K_{n+1}=3nK_{(1.186)}+6K_n+3n+K_{1.7.6}+1$, with $K_{(1.186)}$ and $K_{1.7.6}$ the constants of Theorems~\ref{thm:sg-tal:lemma-174-b} and~\ref{thm:sg-tal:lemma-176}.
+\item \emph{Site sets.}  In Lean the sites are numbered from $0$.  The book takes the first $n$ sites; here any $n$ distinct sites are allowed.  The induction runs through the $(N+1)$-spin system, where the last site is the new one, and a permutation then carries the sites to the given ones.  The Gaussian vector is transported with this exchange (see the discussion above).
+\item \emph{Constants.}  $K$ is explicit in the induction: $K_{n+1}=(n+1)(2K_{(1.186)}+4+K_{1.7.6})+8K_n$, with $K_{(1.186)}$ and $K_{1.7.6}$ the constants of Theorems~\ref{thm:sg-tal:lemma-174-b} and~\ref{thm:sg-tal:lemma-176}.
 \end{itemize}
 \end{remark}
 
@@ -5841,7 +5863,8 @@ By the cavity formula for an old magnetization, $\langle\sigma_i\rangle-\langle\
 \label{lem:sg-tal:tap-algebra}
   \lean{SpinGlasses.abs_sub_tanh_tap_le,
         SpinGlasses.abs_tap_coef_le,
-        SpinGlasses.integrable_pow_tap_field,
+        SpinGlasses.memLp_tap_field,
+        SpinGlasses.integral_tap_defect_pow_le,
         MeasureTheory.integral_pow_le_of_abs_le_add_add,
         MeasureTheory.integral_norm_pow_le_of_ae_norm_le_add_add}
   \leanok
@@ -5849,49 +5872,57 @@ By the cavity formula for an old magnetization, $\langle\sigma_i\rangle-\langle\
 (a) If $c\sqrt N=b$ and $|s|\le1$, then for all reals $q,q_-,\beta,h$ and vectors $y,m,f$,
 $|s-\tanh(c\sum y_if_i+h-\beta^2(1-q)s)|\le|s-\tanh(c\sum y_im_i+h)|+|b|\,|X|+|\beta^2(1-q)-b^2(1-q_-)|$, where $X=N^{-1/2}\sum y_if_i-b(1-q_-)s-N^{-1/2}\sum y_im_i$.
 (b) If $4\beta^2<1$, $q,q_-\in[0,1]$ and $|q-q_-|\le\frac1{N+1}$ then $|\beta^2(1-q)-\beta^2\frac N{N+1}(1-q_-)|\le\frac1{N+1}$.
-(c) If $|f_i|,|m_i|,|s|,|b|\le1$ (all measurable in the disorder and in $y$), then $X^{2k}$ is integrable for the product of any probability measure with $\gamma^{\otimes N}$.
+(c) Let $y_i$, $f_i$, $m_i$ and $s$ be random variables on a probability space with $y_i\in L^p$ and $|f_i|,|m_i|,|s|\le1$. Then $X\in L^p$ for all reals $b,q_-$.
 (d) If $|\Delta|\le a+b+c$ pointwise and $a^{2k},b^{2k},c^{2k}$ are integrable, then $\int\Delta^{2k}\le2^{2k-1}\int a^{2k}+2^{2k-1}(2^{2k-1}\int b^{2k}+2^{2k-1}\int c^{2k})$.
+(e) In the situation of (c) with $p=2k$ and $N\ge1$, let $c\sqrt N=b$, $|b|\le B$ and $|\beta^2(1-q)-b^2(1-q_-)|\le\varepsilon$.  With $\Delta=s-\tanh(c\sum y_if_i+h-\beta^2(1-q)s)$ and $U=s-\tanh(c\sum y_im_i+h)$,
+\[
+\mathbb E\Delta^{2k}\le2^{2k-1}\mathbb EU^{2k}+2^{2k-1}\bigl(2^{2k-1}B^{2k}\,\mathbb EX^{2k}+2^{2k-1}\varepsilon^{2k}\bigr).
+\]
 \end{lemma}
 \begin{proof}
   \leanok
-(a) $|\tanh u-\tanh v|\le|u-v|$ and $(c\sum y_im_i+h)-(c\sum y_if_i+h-\beta^2(1-q)s)=-bX+(\beta^2(1-q)-b^2(1-q_-))s$.  (b) Write the difference as $(\beta^2-b^2)(1-q)+b^2(q_--q)$ with $b^2=\beta^2\frac N{N+1}$, $\beta^2-b^2=\frac{\beta^2}{N+1}\le\frac1{4(N+1)}$ and $b^2\le\frac14$.  (c) $|X|\le2N^{-1/2}\sum|y_i|+1$ and the $2k$-th power of the right side is integrable because each $y_i$ is in every $L^p$.  (d) Two applications of $(x+y)^{2k}\le2^{2k-1}(x^{2k}+y^{2k})$.
+(a) $|\tanh u-\tanh v|\le|u-v|$ and $(c\sum y_im_i+h)-(c\sum y_if_i+h-\beta^2(1-q)s)=-bX+(\beta^2(1-q)-b^2(1-q_-))s$.  (b) Write the difference as $(\beta^2-b^2)(1-q)+b^2(q_--q)$ with $b^2=\beta^2\frac N{N+1}$, $\beta^2-b^2=\frac{\beta^2}{N+1}\le\frac1{4(N+1)}$ and $b^2\le\frac14$.  (c) The product of $y_i\in L^p$ with a function bounded by $1$ is in $L^p$, and $s$ is bounded.  (d) Two applications of $(x+y)^{2k}\le2^{2k-1}(x^{2k}+y^{2k})$.  (e) By (a), $|\Delta|\le|U|+B|X|+\varepsilon$; $U$ is bounded and $X\in L^{2k}$ by (c), so (d) applies.
+\end{proof}
+
+\begin{theorem}[Eq.~(1.210) with the Gibbs means of the larger system]
+\label{thm:sg-tal:reaction-succ}
+  \uses{lem:sg-tal:old-spin-ratio, thm:sg-tal:cor-1715-reaction-book}
+  \lean{SpinGlasses.sk_reaction_approx_succ}
+  \leanok
+\talsource{Section~1.7, proof of Theorem~1.7.7: Eq.~(1.210) for the $N$-spin system at $\beta_-$}
+Let $\beta_0\ge0$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K=K(\beta_0,h,k)>0$ such that the following holds for all $\beta$ and $N\ge1$ with $|\beta_-|\le\beta_0$, where $\beta_-=\beta\sqrt{N/(N+1)}$, and every fixed point $q_-$ at $\beta_-$.  Let $g_i$ be the couplings of the last spin, $\langle\cdot\rangle$ the Gibbs mean of the $(N+1)$-spin system at $\beta$ and $\langle\cdot\rangle_-$ that of the $N$-spin system at $\beta_-$.  Then
+\[
+\mathbb E\Bigl(\frac1{\sqrt N}\sum_{i\le N}g_i\langle\sigma_i\rangle-\beta_-(1-q_-)\langle\sigma_{N+1}\rangle-\frac1{\sqrt N}\sum_{i\le N}g_i\langle\sigma_i\rangle_-\Bigr)^{2k}\le\frac K{(N+1)^k}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By the cavity formulas (Lemma~\ref{lem:sg-tal:old-spin-ratio} for $\langle\sigma_i\rangle$, and $\langle\sigma_{N+1}\rangle=\langle\sinh L\rangle_-/\langle\cosh L\rangle_-$) the integrand is that of Eq.~(1.210) in the form of Theorem~\ref{thm:sg-tal:cor-1715-reaction-book}, for the $N$-spin system at $\beta_-$ and $q_-$.  Hence the bound $K'/N^k\le2^kK'/(N+1)^k$.
 \end{proof}
 
 \begin{theorem}[Theorem~1.7.7, Eq.~(1.193): the TAP equations]
 \label{thm:sg-tal:theorem-177}
-  \uses{lem:sg-tal:old-spin-ratio, lem:sg-tal:tap-algebra, thm:sg-tal:lemma-174-a, thm:sg-tal:cor-1715-reaction-book, lem:sg-tal:fixed-point-shift, lem:sg-tal:site-exchange}
+  \uses{lem:sg-tal:tap-algebra, thm:sg-tal:lemma-174-a, thm:sg-tal:reaction-succ, lem:sg-tal:fixed-point-shift, lem:sg-tal:site-exchange}
   \lean{SpinGlasses.sk_tap_equation}
   \leanok
 \talsource{Theorem~1.7.7, Eq.~(1.193), proof at source text lines 3152--3190}
-Let $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K=K(\beta_0,h,k)>0$ such that for every $0\le\beta\le\beta_0$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ and every $N\ge1$, in the $(N+1)$-spin SK system with Gibbs mean $\langle\cdot\rangle$ and last-spin couplings $g_i$ ($i\le N$),
+Let $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge0$.  There is $K=K(\beta_0,h,k)>0$ such that for every $|\beta|\le\beta_0$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ and every $N\ge1$, in the $(N+1)$-spin SK system with Gibbs mean $\langle\cdot\rangle$ and last-spin couplings $g_i$ ($i\le N$),
 \[
 \mathbb E\Bigl(\langle\sigma_{N+1}\rangle-\tanh\Bigl(\frac\beta{\sqrt{N+1}}\sum_{i\le N}g_i\langle\sigma_i\rangle+h-\beta^2(1-q)\langle\sigma_{N+1}\rangle\Bigr)\Bigr)^{2k}\le\frac K{(N+1)^k}.
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-Let $\beta_-=\beta\sqrt{N/(N+1)}$ and let $q_-$ be a fixed point at $\beta_-$ with $|q-q_-|\le\frac1{N+1}$ (Lemma~\ref{lem:sg-tal:fixed-point-shift}, as in Lemma~\ref{lem:sg-tal:site-exchange}(b)); note $\beta/\sqrt{N+1}=\beta_-/\sqrt N$.
-\emph{Step 1 (cavity formulas, Lemma~\ref{lem:sg-tal:old-spin-ratio}).}
-\[
-\langle\sigma_{N+1}\rangle=\frac{\langle\sinh L\rangle_-}{\langle\cosh L\rangle_-}=:s,\qquad\langle\sigma_i\rangle=f_i:=\frac{\langle\sigma_i\cosh L\rangle_-}{\langle\cosh L\rangle_-},\qquad m_i=\langle\sigma_i\rangle_- .
-\]
-\emph{Step 2 (two small quantities).} Put $U=s-\tanh\big(\frac\beta{\sqrt{N+1}}\sum_ig_im_i+h\big)$. By Theorem~\ref{thm:sg-tal:lemma-174-a} ($2k$-version), $\mathbb EU^{2k}\le K_1/(N+1)^k$. Let $X$ be the integrand of Eq.~(1.210) in the book form (Theorem~\ref{thm:sg-tal:cor-1715-reaction-book}) for the $N$-spin system at $\beta_-$, $q_-$, so $\mathbb EX^{2k}\le K_2/N^k$.
-\emph{Step 3 (pointwise).} Lemma~\ref{lem:sg-tal:tap-algebra}(a),(b) give for the quantity $\Delta$ inside the expectation
-\[
-|\Delta|\le|U|+\beta_0|X|+\frac1{N+1}.
-\]
-\emph{Step 4 (moments).} Lemma~\ref{lem:sg-tal:tap-algebra}(c),(d) with $(a+b)^{2k}\le2^{2k-1}(a^{2k}+b^{2k})$ give
-\[
-\mathbb E\Delta^{2k}\le2^{2k-1}\frac{K_1}{(N+1)^k}+2^{2k-1}\Big(2^{2k-1}\beta_0^{2k}\frac{K_2}{N^k}+2^{2k-1}(N+1)^{-2k}\Big),
-\]
-and $N^{-k}\le2^k(N+1)^{-k}$ finishes.
+For $k=0$ the left side is $1$, so let $k\ge1$.  Let $\beta_-=\beta\sqrt{N/(N+1)}$ and let $q_-$ be a fixed point at $\beta_-$ with $|q-q_-|\le\frac1{N+1}$ (Lemma~\ref{lem:sg-tal:fixed-point-shift}, as in Lemma~\ref{lem:sg-tal:site-exchange}(b)); note $\beta/\sqrt{N+1}=\beta_-/\sqrt N$.
+Apply Lemma~\ref{lem:sg-tal:tap-algebra}(e) to $s=\langle\sigma_{N+1}\rangle$, $f_i=\langle\sigma_i\rangle$, $m_i=\langle\sigma_i\rangle_-$ and $y_i=g_i$, with $B=|\beta_0|$ and $\varepsilon=\frac1{N+1}$ from Lemma~\ref{lem:sg-tal:tap-algebra}(b).
+By Theorem~\ref{thm:sg-tal:lemma-174-a} ($2k$-version), $\mathbb EU^{2k}\le K_1/(N+1)^k$, and by Theorem~\ref{thm:sg-tal:reaction-succ}, $\mathbb EX^{2k}\le K_2/(N+1)^k$.  Finally $\varepsilon^{2k}\le(N+1)^{-k}$.
 \end{proof}
 
 \begin{remark}[Differences from the book in Theorem~1.7.7]
 \label{rem:sg-tal:dev-177}
 \begin{itemize}
 \item \emph{Indexing.}  The system has $N+1$ spins and the last spin is the one singled out (the book writes $N$ and $N-1$); the sites are $0,\dots,N$ and $g_i$ is the coupling of the pair $(i,N)$.
-\item \emph{Hypotheses.}  $0\le\beta\le\beta_0$ with $4\beta_0^2<1$ (the book: $\beta<1/2$), with $K$ depending only on $\beta_0,h,k$, and $q$ an arbitrary fixed point (no uniqueness is used).
+\item \emph{Hypotheses.}  $|\beta|\le\beta_0$ with $4\beta_0^2<1$ (the book: $\beta<1/2$), with $K$ depending only on $\beta_0,h,k$, and $q$ an arbitrary fixed point (no uniqueness is used).
 \item \emph{Gibbs means.}  Both $\langle\sigma_i\rangle$ and $\langle\sigma_{N+1}\rangle$ are means in the $(N+1)$-spin system, as in the book; their cavity expressions are the ratios of Lemma~\ref{lem:sg-tal:old-spin-ratio}.
 \end{itemize}
 \end{remark}
@@ -5934,7 +5965,7 @@ Let $\Delta_1,\dots,\Delta_M$ be random variables with $\Delta_i^{2k}$ integrabl
   \lean{SpinGlasses.sk_tap_uniform}
   \leanok
 \talsource{Corollary~1.7.8, Eq.~(1.194)}
-Let $4\beta_0^2<1$, $h\in\mathbb R$ and $\varepsilon>0$.  There is $K=K(\beta_0,h,\varepsilon)>0$ such that for every $0\le\beta\le\beta_0$, every fixed point $q$ and every $N\ge1$, in the $(N+1)$-spin SK system with Gibbs mean $\langle\cdot\rangle$ and symmetric couplings $g_{ij}$,
+Let $4\beta_0^2<1$, $h\in\mathbb R$ and $\varepsilon>0$.  There is $K=K(\beta_0,h,\varepsilon)>0$ such that for every $|\beta|\le\beta_0$, every fixed point $q$ and every $N\ge1$, in the $(N+1)$-spin SK system with Gibbs mean $\langle\cdot\rangle$ and symmetric couplings $g_{ij}$,
 \[
 \mathbb E\max_{i\le N+1}\Bigl|\langle\sigma_i\rangle-\tanh\Bigl(\frac\beta{\sqrt{N+1}}\sum_{j\ne i}g_{ij}\langle\sigma_j\rangle+h-\beta^2(1-q)\langle\sigma_i\rangle\Bigr)\Bigr|\le\frac K{(N+1)^{1/2-\varepsilon}}.
 \]
@@ -5947,7 +5978,7 @@ Choose $k\ge1$ with $\frac1{2k}\le\varepsilon$ and let $K_k$ be the constant of 
 \begin{remark}[Differences from the book in Corollary~1.7.8]
 \label{rem:sg-tal:dev-178}
 \begin{itemize}
-\item \emph{Indexing and hypotheses} as in Remark~\ref{rem:sg-tal:dev-177}: $N+1$ spins, $0\le\beta\le\beta_0$, any fixed point $q$.  The sum over $j\ne i$ is written as a sum over all $j$ with $g_{ii}=0$.
+\item \emph{Indexing and hypotheses} as in Remark~\ref{rem:sg-tal:dev-177}: $N+1$ spins, $|\beta|\le\beta_0$, any fixed point $q$.  The sum over $j\ne i$ is written as a sum over all $j$ with $g_{ii}=0$.
 \item \emph{No Lyapunov inequality.}  The book passes from $\mathbb E\max^{2k}$ to $\mathbb E\max$ by Jensen; the formalization uses the pointwise bound $x\le a+x^{2k}/a^{2k-1}$ with a tuned $a$, which gives the same exponent with the constant $1+K$.
 \item \emph{Symmetric couplings.}  Only the couplings $g_{ij}$ with $i<j$ are stored; $g_{ij}$ for $i>j$ is $g_{ji}$.
 \end{itemize}
@@ -6641,6 +6672,7 @@ $T$-basis identities of Theorem~\ref{thm:sg-tal:overlap-covariances-T}.
         SpinGlasses.sk_cavity_decoupled_pair_zero,
         SpinGlasses.sk_pair_taylor,
         SpinGlasses.sk_old_spin_compare,
+        SpinGlasses.sk_old_spin_compare_of_equiv,
         SpinGlasses.sk_row_last_site,
         SpinGlasses.sk_row_conv,
         SpinGlasses.abs_cavity_overlap_sub_overlap_le,
@@ -6847,8 +6879,10 @@ $S_2\ge S_3/2\ge c/(4KM)$.  Take $\delta=\min(1/K',c/(4K))$.
 \begin{theorem}[The two H\"older steps with exponents $(3,3/2)$ and $(3/2,3)$]
 \label{thm:sg-tal:holder-three}
   \uses{thm:sg-tal:row-expansion}
-  \lean{SpinGlasses.sk_row_Vf_three,
-        SpinGlasses.sk_row_Gb_three,
+  \lean{SpinGlasses.sk_avg_abs_cavity_overlap_sub_pow_le,
+        SpinGlasses.sk_avg_abs_cavity_overlap_mul_pow_le,
+        SpinGlasses.sk_avg_abs_cavity_overlap_mul_rpow_le,
+        Real.mul_rpow_half_le,
         SpinGlasses.sk_inv_mul_abs_le_cube,
         rpow_mul_rpow_le_of_le,
         mul_sq_le_cube_third}
@@ -6858,15 +6892,16 @@ Let $\beta,h\in\mathbb R$, $q$ a fixed point, $\hat q=\mathbb E\tanh^4(\beta\sqr
 (a) For $x\ne y$, an observable $F$ of the old spins and $f=F\,(\varepsilon_x\varepsilon_y-q)$, the second-order Taylor
 error of Eq.~(1.216) is at most $4n^2(n+2)^2\beta^4e^{4(n+4)^2\beta^2}\,\nu(|f|^3)^{1/3}\Delta^{2/3}$.
 (b) For an observable $G$ of the old spins of $m$ replicas, $|\nu(G)-\mathbb E\langle G\rangle_{\rm old}|\le 2m^2\beta^2e^{4(m+2)^2\beta^2}\nu(|G|^{3/2})^{2/3}\Delta^{1/3}$.
-(c) For $f=(R^-_{ab}-q)(\varepsilon_x\varepsilon_y-q)$ one has $\nu(|f|^3)\le32\Delta+32/M^3$; for a product of two truncated overlaps,
-$\nu(|G|^{3/2})\le4\Delta+4/M^3$; and $M^{-1}\nu(|R_{1,2}-q|)\le\Delta/3+\frac23M^{-3/2}$.
+(c) For every integer $p\ge1$ and $a\ne b$, let $m_p=2^{p-1}\bigl(\nu(|R_{1,2}-q|^p)+M^{-p}\bigr)$.  Then $\nu(|R^-_{ab}-q|^p)\le m_p$.
+For $f=(R^-_{ab}-q)(\varepsilon_x\varepsilon_y-q)$ one has $\nu(|f|^p)\le2^pm_p$, and for a product $G$ of two factors $R^-_{ab}-q$, $R^-_{cd}-q$ with $a\ne b$, $c\ne d$,
+$\nu(|G|^{p/2})\le m_p$.  For $p=3$ these bounds are $32\Delta+32/M^3$ and $4\Delta+4/M^3$.  Moreover $M^{-1}\nu(|R_{1,2}-q|)\le\Delta/3+\frac23M^{-3/2}$.
 (d) If $A\le cD'$, $D\le D'$, $c\ge1$ and $s+t=1$, then $A^sD^t\le cD'$.
 \end{theorem}
 \begin{proof}
   \leanok
 (a), (b) are parts (b), (c) of Theorem~\ref{thm:sg-tal:row-expansion} with $(p,r)=(3,3/2)$ resp.\ $(3/2,3)$; the exponent $2r=3$ in (a) is why the same $\Delta$ appears.
-(c) $R^-_{ab}-q=(R_{ab}-q)-\varepsilon_a\varepsilon_b/M$, $|\varepsilon_x\varepsilon_y-q|\le2$, $(x+y)^3\le4(x^3+y^3)$,
-$(uv)^{3/2}\le(u^3+v^3)/2$ and the marginal of $\nu$ on two distinct replicas; the last bound is Young's inequality
+(c) $R^-_{ab}-q=(R_{ab}-q)-\varepsilon_a\varepsilon_b/M$, $|\varepsilon_x\varepsilon_y-q|\le2$, $(x+y)^p\le2^{p-1}(x^p+y^p)$ and
+$(uv)^{p/2}\le(u^p+v^p)/2$ for $x,y,u,v\ge0$, and the marginal of $\nu$ on two distinct replicas; the last bound is Young's inequality
 $tm^2\le t^3/3+2m^3/3$ with $m=M^{-1/2}$.  (d) is $A^sD^t\le c^sD'^s D'^t=c^sD'$.
 \end{proof}
 
@@ -10132,13 +10167,13 @@ K_I\,(N+1)^{-|I|}\,(N+1)^{-\frac12\left(\lceil(s-2|I|)/2\rceil+m-|I|\right)}\le 
 \end{proof}
 
 \begin{lemma}[Decoupled factorization and reduced-system bound]\label{lem:sg-tal:hanen-reduced-system}
-\lean{SpinGlasses.skCavityPathMean_zero_mul, SpinGlasses.exists_fixedPoint_cavity_of_sq_lt, SpinGlasses.exists_reduced_parameters_of_sq_le, SpinGlasses.sk_energy_eq_skCavityOldEnergy, SpinGlasses.inv_sqrt_mul_cavity_beta, SpinGlasses.sk_hanen_reduced_overlap_bound, Real.div_rpow_le_rpow_mul_div_rpow, ProbabilityTheory.integral_gaussianReal_abs_mul}
+\lean{SpinGlasses.skCavityPathMean_zero_mul, SpinGlasses.exists_reduced_parameters_of_sq_le, SpinGlasses.sk_energy_eq_skCavityOldEnergy, SpinGlasses.inv_sqrt_mul_cavity_beta, SpinGlasses.sk_hanen_reduced_overlap_bound, Real.div_rpow_le_rpow_mul_div_rpow, ProbabilityTheory.integral_gaussianReal_abs_mul}
 \leanok
 \uses{cor:sg-tal:eta-full-overlap-shifted-bound}
 \talsource{Eqs.~(1.353)--(1.357)}
 At $u=0$, an old-spin observable and a last-spin observable factor after averaging over
 their independent disorders; all old replicas share the same old disorder.
-For any signed $\beta$ with $4\beta^2<1$, the reduced inverse temperature
+For $4\beta^2<1$, the reduced inverse temperature
 $\beta_- = \beta\sqrt{(N+1)/(N+2)}$ has a fixed point $q_-$ with
 $|q-q_-|\le1/(N+2)$. Consequently the preceding corollary applies to the
 $(N+1)$-spin old system while retaining the original $(N+2)^{-1}$ overlap normalization:

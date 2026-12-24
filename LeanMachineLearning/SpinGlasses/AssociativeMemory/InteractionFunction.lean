@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
 public import Mathlib.Basic.Real.Sign
@@ -284,13 +285,7 @@ theorem measureReal_exists_mul_interactionField_nonpos_le {F : ℝ → ℝ} (hF 
         measureReal_mul_interactionField_nonpos_le hF ((hE d h).1 p.1) p.1 p.2 hs0 hB
           ((hE d h).2 p hp) (hτ p.2) (hv p.2)
     rwa [hE0, zero_add] at h
-  calc _ = (R.prod (Measure.pi fun _ : κ => Measure.pi fun _ : ι => rademacherMeasure)).real
-        (⋃ p ∈ A, S p) := by
-        congr 1
-        ext q
-        simp [S]
-    _ ≤ ∑ p ∈ A, c := (measureReal_biUnion_finset_le _ _).trans (sum_le_sum hone)
-    _ = A.card * c := by rw [sum_const, nsmul_eq_mul]
+  exact measureReal_le_card_mul_of_forall_exists A (fun _ h => h) hone
 
 /-- If the product of the field with the pattern is positive, then the updated neuron, the sign of
 the field, is the value of the pattern. So the events of this file contain the errors of the

@@ -46,11 +46,6 @@ def ApproximatesOn [PseudoMetricSpace Y] (F : ParamModel Θ X Y) (target : X →
     (s : Set X) (ε : ℝ) : Prop :=
   ∃ θ, ∀ x ∈ s, dist (F.eval θ x) (target x) ≤ ε
 
-/-- Approximation to arbitrary positive accuracy on a domain. -/
-def IsDenseOn [PseudoMetricSpace Y] (F : ParamModel Θ X Y) (target : X → Y)
-    (s : Set X) : Prop :=
-  ∀ ε, 0 < ε → F.ApproximatesOn target s ε
-
 /-- An exact realization gives every nonnegative approximation tolerance. -/
 theorem Realizes.approximatesOn [PseudoMetricSpace Y] {F : ParamModel Θ X Y}
     {target : X → Y} (h : F.Realizes target) (s : Set X) {ε : ℝ} (hε : 0 ≤ ε) :

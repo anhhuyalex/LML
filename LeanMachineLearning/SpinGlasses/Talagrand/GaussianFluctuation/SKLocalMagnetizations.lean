@@ -8,10 +8,13 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
+public import Mathlib.Data.Fin.Tuple.Embedding
+public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 
 /-!
 # The local magnetizations are asymptotically i.i.d. (Talagrand, Theorem 1.7.1)
@@ -20,10 +23,12 @@ For `4 β² < 1` and `n` fixed, the Gibbs means `⟨σ_i⟩`, `i < n`, of the `N
 in `L²`, up to `K/N`, to `tanh(β √q z_i + h)` for i.i.d. standard Gaussians `z_i` that are
 measurable functions of the couplings (`SpinGlasses.sk_local_magnetizations_gaussian`).
 
-The proof is the book's induction on `n`, run in the uniform-in-`β` form (1.190): the step uses
-Eq. (1.186), Lemma 1.7.6 and the fixed-point shift at `β_- = β √(N/(N+1))`, and finally exchanges
-the last site with the new site.  The site exchange has to move the Gaussian vector as well, which
-is done by composing it with the measure preserving relabelling of the couplings.
+The proof is the book's induction on `n`, run in the uniform-in-`β` form (1.190). The step
+(`SpinGlasses.sk_local_magnetizations_step`) uses Eq. (1.186), Lemma 1.7.6 and the fixed-point shift
+at `β_- = β √(N/(N+1))`; the last spin is the additional site. A permutation of the sites then gives
+the statement for every choice of `n` distinct sites. The permutation has to move the Gaussian
+vector as well, which is done by composing it with the measure preserving relabelling of the
+couplings.
 
 ## References
 
@@ -68,300 +73,138 @@ theorem exists_sk_site_exchange (M : ℕ) (β h : ℝ) (π : Equiv.Perm (Fin M))
     measurePreserving_comp_equiv_symm (gaussianReal 0 1) (pairPerm π),
     integral_spin_comp_pairPerm M β h π⟩
 
-/-- Every coordinate of a vector with the i.i.d. standard Gaussian law has second moment `1`. -/
-theorem integral_sq_coord_eq_one {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
-    {z : Ω → ι → ℝ} (hz : Measurable z)
-    (hl : P.map z = Measure.pi fun _ : ι => gaussianReal 0 1) (i : ι) :
-    ∫ ω, z ω i ^ 2 ∂P = 1 := by
-  have h1 : P.map (fun ω => z ω i) = gaussianReal 0 1 :=
-    Measure.map_apply_eq_of_map_eq_pi (μ := fun _ : ι => gaussianReal 0 1) hz hl i
-  have hm : Measurable fun ω => z ω i := (measurable_pi_apply i).comp hz
-  rw [← integral_sq_gaussianReal_zero_one, ← h1, integral_map hm.aemeasurable (by fun_prop)]
-
-/-- A coordinate of a vector with the i.i.d. standard Gaussian law has an integrable square. -/
-theorem integrable_sq_coord {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
-    {z : Ω → ι → ℝ} (hz : Measurable z)
-    (hl : P.map z = Measure.pi fun _ : ι => gaussianReal 0 1) (i : ι) :
-    Integrable (fun ω => z ω i ^ 2) P := by
-  by_contra hni
-  have := integral_undef hni
-  rw [integral_sq_coord_eq_one hz hl i] at this
-  exact one_ne_zero this
-
-/-- **The induction step of Theorem 1.7.1** (uniform form (1.190) from `n` to `n + 1`).  If the
-statement holds for `n` sites (with constant `Kn`, uniformly in `0 ≤ β ≤ β₀` and the fixed point
-`q`), then it holds for `n + 1` sites with an explicit constant. -/
-theorem sk_local_magnetizations_step (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ)
-    (n : ℕ) (Kn : ℝ) (hKn : 0 ≤ Kn)
-    (ih : ∀ β : ℝ, 0 ≤ β → β ≤ β₀ → ∀ q : ℝ,
-      (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
-      ∀ (N : ℕ) (hN : n < N), ∃ z : (FinPairs N → ℝ) → Fin n → ℝ, Measurable z ∧
-        (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).map z =
-          Measure.pi (fun _ : Fin n => gaussianReal 0 1) ∧
-        ∑ i : Fin n, ∫ g : FinPairs N → ℝ,
-          (∫ σ : Fin N → ℤˣ, ((σ (Fin.castLE hN.le i) : ℤ) : ℝ)
-              ∂(Measure.count.tilted (skGibbsEnergy N β h g)) -
-            Real.tanh (β * Real.sqrt q * z g i + h)) ^ 2
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ Kn / N) :
-    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, 0 ≤ β → β ≤ β₀ → ∀ q : ℝ,
-      (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
-      ∀ (N : ℕ) (hN : n + 1 < N), ∃ z : (FinPairs N → ℝ) → Fin (n + 1) → ℝ, Measurable z ∧
-        (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).map z =
-          Measure.pi (fun _ : Fin (n + 1) => gaussianReal 0 1) ∧
-        ∑ i : Fin (n + 1), ∫ g : FinPairs N → ℝ,
-          (∫ σ : Fin N → ℤˣ, ((σ (Fin.castLE hN.le i) : ℤ) : ℝ)
-              ∂(Measure.count.tilted (skGibbsEnergy N β h g)) -
-            Real.tanh (β * Real.sqrt q * z g i + h)) ^ 2
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / N := by
-  obtain ⟨Kb, hKb0, hKb⟩ := sk_old_spin_cavity_approx β₀ hβ₀' h
-  obtain ⟨Kc, hKc0, hKc⟩ := sk_last_spin_gaussian_approx β₀ hβ₀ hβ₀' h
-  refine ⟨3 * n * Kb + 6 * Kn + 3 * n + Kc + 1, by positivity,
-    fun β hβ0 hββ₀ q hq N' hN' => ?_⟩
-  obtain ⟨N, rfl⟩ : ∃ N, N' = N + 1 := ⟨N' - 1, by omega⟩
-  have hnN : n < N := by omega
-  have hNpos : 0 < N := by omega
-  have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hβ2 : β ^ 2 ≤ β₀ ^ 2 := pow_le_pow_left₀ hβ0 hββ₀ 2
-  have hβ4 : 4 * β ^ 2 < 1 := by linarith
-  have hs1 : Real.sqrt ((N : ℝ) / (N + 1)) ≤ 1 :=
-    Real.sqrt_le_one.mpr ((div_le_one hN1).mpr (by linarith))
-  have hβm0 : 0 ≤ β * Real.sqrt ((N : ℝ) / (N + 1)) := mul_nonneg hβ0 (Real.sqrt_nonneg _)
-  have hβm : β * Real.sqrt ((N : ℝ) / (N + 1)) ≤ β₀ := (mul_le_of_le_one_right hβ0 hs1).trans hββ₀
-  obtain ⟨qm, -, hqm, hshift⟩ := exists_fixedPoint_cavity (N := N) h q hβ0 hβ4 hq
-  have hcparam := sq_cavity_param_le (N := N) hβ4 (fixedPoint_mem_Icc hq).2 hshift
-  obtain ⟨zm, hzm, hzml, hzms⟩ := ih _ hβm0 hβm qm hqm N hnN
-  obtain ⟨znew, hznew, hznewl, hznewi, hznewb⟩ := hKc β hβ0 hββ₀ q hq N hNpos
-  set P : Measure (FinPairs (N + 1) → ℝ) := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1
-    with hP
-  set P' : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1 with hP'
+/-- **An old site.**  Let `⟨σ_i⟩_-` be the Gibbs mean of a spin of the `N`-spin system at
+`β_- = β √(N/(N+1))`, and let `z` be a function of the couplings of this system with the standard
+Gaussian law. If `⟨σ_i⟩_-` is close in mean square to `tanh (β_- √q_- z + h)`, then the Gibbs mean
+`⟨σ_i⟩` in the `(N+1)`-spin system at `β` is close to `tanh (β √q z + h)`, with an additional error
+of order `1/N`, whenever `|q - q_-| ≤ 1/(N+1)`. -/
+theorem sk_old_spin_gaussian_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, |β| ≤ β₀ → ∀ q qm : ℝ, q ≤ 1 → ∀ N : ℕ, 0 < N →
+      |q - qm| ≤ 1 / ((N : ℝ) + 1) → ∀ (i : Fin N) (z : (FinPairs N → ℝ) → ℝ), Measurable z →
+      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).map z = gaussianReal 0 1 →
+      ∫ g : FinPairs (N + 1) → ℝ,
+          (∫ σ : Fin (N + 1) → ℤˣ, ((σ i.castSucc : ℤ) : ℝ)
+              ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) -
+            Real.tanh (β * Real.sqrt q * z (skCavityDisorderEquiv N g).1 + h)) ^ 2
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
+        K / ((N : ℝ) + 1) + 4 * ∫ g : FinPairs N → ℝ,
+          (∫ σ : Fin N → ℤˣ, ((σ i : ℤ) : ℝ) ∂(Measure.count.tilted
+              (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g)) -
+            Real.tanh (β * Real.sqrt ((N : ℝ) / (N + 1)) * Real.sqrt qm * z g + h)) ^ 2
+          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
+  obtain ⟨K, hK0, hK⟩ := sk_old_spin_cavity_approx β₀ hβ₀' h
+  refine ⟨2 * K + 4, by positivity, fun β hβ q qm hq1 N hN hshift i z hz hzl => ?_⟩
+  set bm : ℝ := β * Real.sqrt ((N : ℝ) / (N + 1)) with hbm
   have hfst : MeasurePreserving (fun g : FinPairs (N + 1) → ℝ => (skCavityDisorderEquiv N g).1)
-      P P' := (measurePreserving_fst).comp (measurePreserving_skCavityDisorderEquiv N)
-  -- the Gaussian vector for the sites `0, …, n - 1, last`
-  obtain ⟨zp, hzp⟩ : ∃ zp : (FinPairs (N + 1) → ℝ) → Fin (n + 1) → ℝ, ∀ g, zp g =
-      (MeasurableEquiv.finSuccProd ℝ n).symm (zm (skCavityDisorderEquiv N g).1, znew g) :=
-    ⟨_, fun _ => rfl⟩
-  have hzp_cs : ∀ g (j : Fin n), zp g (Fin.castSucc j) = zm (skCavityDisorderEquiv N g).1 j := by
-    intro g j; rw [hzp]; simp
-  have hzp_last : ∀ g, zp g (Fin.last n) = znew g := by
-    intro g; rw [hzp]; simp
-  have hY : Measurable fun g => zm (skCavityDisorderEquiv N g).1 := hzm.comp hfst.measurable
-  have hzp_meas : Measurable zp := by
-    rw [show zp = fun g => (MeasurableEquiv.finSuccProd ℝ n).symm
-      (zm (skCavityDisorderEquiv N g).1, znew g) from funext hzp]
-    exact (MeasurableEquiv.measurable _).comp (hY.prodMk hznew)
-  have hzp_law : P.map zp = Measure.pi (fun _ : Fin (n + 1) => gaussianReal 0 1) := by
-    have hind : IndepFun (fun g => zm (skCavityDisorderEquiv N g).1) znew P :=
-      hznewi.symm.comp hzm measurable_id
-    have hYl : P.map (fun g => zm (skCavityDisorderEquiv N g).1) =
-        Measure.pi fun _ : Fin n => gaussianReal 0 1 := by
-      rw [show (fun g => zm (skCavityDisorderEquiv N g).1) =
-        zm ∘ (fun g => (skCavityDisorderEquiv N g).1) from rfl,
-        ← Measure.map_map hzm hfst.measurable, hfst.map_eq, hzml]
-    have := map_finSuccProd_symm_eq_pi (P := P) hY hznew hind hYl hznewl
-    rw [show zp = fun g => (MeasurableEquiv.finSuccProd ℝ n).symm
-      (zm (skCavityDisorderEquiv N g).1, znew g) from funext hzp]
-    exact this
-  -- the site exchange of the new site `n` with the last site
-  set π : Equiv.Perm (Fin (N + 1)) := Equiv.swap (⟨n, by omega⟩ : Fin (N + 1)) (Fin.last N)
-    with hπ
-  obtain ⟨φ, hφ, hφX⟩ := exists_sk_site_exchange (N + 1) β h π
-  have hpi_old : ∀ j' : Fin n, π (Fin.castLE hN'.le (Fin.castSucc j')) =
-      Fin.castSucc (Fin.castLE hnN.le j') := by
-    intro j'
-    rw [hπ, Equiv.swap_apply_of_ne_of_ne]
-    · exact Fin.ext (by simp)
-    · intro h1; have := congrArg Fin.val h1; simp at this; omega
-    · intro h1; have := congrArg Fin.val h1; simp at this; omega
-  have hpi_new : π (Fin.castLE hN'.le (Fin.last n)) = Fin.last N := by
-    have : Fin.castLE hN'.le (Fin.last n) = (⟨n, by omega⟩ : Fin (N + 1)) := Fin.ext (by simp)
-    rw [this, hπ, Equiv.swap_apply_left]
-  -- Gibbs means as abstract measurable bounded functions
-  obtain ⟨X, hX⟩ : ∃ X : Fin (N + 1) → (FinPairs (N + 1) → ℝ) → ℝ, ∀ i g, X i g =
-      ∫ σ : Fin (N + 1) → ℤˣ, ((σ i : ℤ) : ℝ)
-        ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) := ⟨fun i g => _, fun _ _ => rfl⟩
-  obtain ⟨Xo, hXo⟩ : ∃ Xo : Fin N → (FinPairs N → ℝ) → ℝ, ∀ i g, Xo i g =
-      ∫ σ : Fin N → ℤˣ, ((σ i : ℤ) : ℝ) ∂(Measure.count.tilted
-        (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g)) := ⟨fun i g => _, fun _ _ => rfl⟩
-  have hXm : ∀ i, Measurable (X i) := fun i => by
-    rw [show X i = fun g => ∫ σ : Fin (N + 1) → ℤˣ, ((σ i : ℤ) : ℝ)
-      ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) from funext (hX i)]
-    exact measurable_integral_spin_skGibbsEnergy (N + 1) β h i
-  have hXom : ∀ i, Measurable (Xo i) := fun i => by
-    rw [show Xo i = fun g => ∫ σ : Fin N → ℤˣ, ((σ i : ℤ) : ℝ) ∂(Measure.count.tilted
-      (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g)) from funext (hXo i)]
-    exact measurable_integral_spin_skGibbsEnergy N _ h i
-  have hXb : ∀ i g, |X i g| ≤ 1 := fun i g => by rw [hX]; exact abs_integral_spin_le_one _ _
-  have hXob : ∀ i g, |Xo i g| ≤ 1 := fun i g => by rw [hXo]; exact abs_integral_spin_le_one _ _
-  -- the transported integrals
-  obtain ⟨F, hF⟩ : ∃ F : Fin (n + 1) → (FinPairs (N + 1) → ℝ) → ℝ, ∀ j g,
-      F j g = (X (π (Fin.castLE hN'.le j)) g - Real.tanh (β * Real.sqrt q * zp g j + h)) ^ 2 :=
-    ⟨fun j g => _, fun _ _ => rfl⟩
-  have hFm : ∀ j, Measurable (F j) := fun j => by
-    rw [show F j = fun g => (X (π (Fin.castLE hN'.le j)) g -
-      Real.tanh (β * Real.sqrt q * zp g j + h)) ^ 2 from funext (hF j)]
-    exact ((hXm _).sub (Real.continuous_tanh.measurable.comp
-      ((((measurable_pi_apply j).comp hzp_meas).const_mul _).add_const h))).pow_const 2
-  have hterm : ∀ j : Fin (n + 1), ∫ g, (∫ σ : Fin (N + 1) → ℤˣ,
-        ((σ (Fin.castLE hN'.le j) : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) -
-      Real.tanh (β * Real.sqrt q * zp (φ g) j + h)) ^ 2 ∂P = ∫ g, F j g ∂P := fun j => by
-    have e1 : ∀ g, ∫ σ : Fin (N + 1) → ℤˣ, ((σ (Fin.castLE hN'.le j) : ℤ) : ℝ)
-        ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) = X (π (Fin.castLE hN'.le j)) (φ g) :=
-      fun g => by rw [hX, hφX g (π (Fin.castLE hN'.le j)), Equiv.symm_apply_apply]
-    have e2 : ∀ g, (∫ σ : Fin (N + 1) → ℤˣ, ((σ (Fin.castLE hN'.le j) : ℤ) : ℝ)
-        ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) -
-        Real.tanh (β * Real.sqrt q * zp (φ g) j + h)) ^ 2 = F j (φ g) := fun g => by
-      rw [e1, hF]
-    simp_rw [e2]
-    have := integral_map hφ.aemeasurable (hFm j).aestronglyMeasurable (μ := P)
-    rw [hφ.map_eq] at this
-    exact this.symm
-  refine ⟨fun g => zp (φ g), hzp_meas.comp hφ.measurable, ?_, ?_⟩
-  · rw [show (fun g => zp (φ g)) = zp ∘ φ from rfl, ← Measure.map_map hzp_meas hφ.measurable,
-      hφ.map_eq]
-    exact hzp_law
-  simp_rw [hterm]
-  rw [Fin.sum_univ_castSucc]
-  -- the last site
-  have hlast : ∫ g, F (Fin.last n) g ∂P ≤ Kc / ((N : ℝ) + 1) := by
-    refine le_trans (le_of_eq ?_) hznewb
-    refine integral_congr_ae (ae_of_all _ fun g => ?_)
-    rw [hF, hpi_new, hX, hzp_last]
-  -- the old sites
-  obtain ⟨A, hA⟩ : ∃ A : Fin n → ℝ, ∀ j', A j' = ∫ g' : FinPairs N → ℝ,
-      (Xo (Fin.castLE hnN.le j') g' - Real.tanh ((β * Real.sqrt ((N : ℝ) / (N + 1))) *
-        Real.sqrt qm * zm g' j' + h)) ^ 2 ∂P' := ⟨fun j' => _, fun _ => rfl⟩
-  have hAsum : ∑ j', A j' ≤ Kn / N := by simpa only [hA, hXo] using hzms
-  have hgen : ∀ G : (FinPairs N → ℝ) → ℝ, Measurable G →
-      ∫ g, G (skCavityDisorderEquiv N g).1 ∂P = ∫ g', G g' ∂P' := fun G hG => by
-    rw [← hfst.map_eq, integral_map hfst.aemeasurable hG.aestronglyMeasurable]
-  have hold : ∀ j' : Fin n, ∫ g, F (Fin.castSucc j') g ∂P ≤
-      3 * (Kb / ((N : ℝ) + 1)) + 3 * A j' + 3 * (1 / ((N : ℝ) + 1)) := fun j' => by
-    set c : Fin N := Fin.castLE hnN.le j' with hc
-    have hzmj : Measurable fun g' => zm g' j' := (measurable_pi_apply j').comp hzm
-    obtain ⟨Tm, hTm⟩ : ∃ Tm : (FinPairs N → ℝ) → ℝ, ∀ g', Tm g' =
-        Real.tanh ((β * Real.sqrt ((N : ℝ) / (N + 1))) * Real.sqrt qm * zm g' j' + h) :=
-      ⟨fun g' => _, fun _ => rfl⟩
-    obtain ⟨T, hT⟩ : ∃ T : (FinPairs N → ℝ) → ℝ, ∀ g', T g' =
-        Real.tanh (β * Real.sqrt q * zm g' j' + h) := ⟨fun g' => _, fun _ => rfl⟩
-    have hTmm : Measurable Tm := by
-      rw [show Tm = fun g' => Real.tanh ((β * Real.sqrt ((N : ℝ) / (N + 1))) * Real.sqrt qm *
-        zm g' j' + h) from funext hTm]
-      exact Real.continuous_tanh.measurable.comp ((hzmj.const_mul _).add_const h)
-    have hTmeas : Measurable T := by
-      rw [show T = fun g' => Real.tanh (β * Real.sqrt q * zm g' j' + h) from funext hT]
-      exact Real.continuous_tanh.measurable.comp ((hzmj.const_mul _).add_const h)
-    have hTb : ∀ g', |T g'| ≤ 1 := fun g' => by rw [hT]; exact (Real.abs_tanh_lt_one _).le
-    have hTmb : ∀ g', |Tm g'| ≤ 1 := fun g' => by rw [hTm]; exact (Real.abs_tanh_lt_one _).le
-    have hfe : ∀ g, F (Fin.castSucc j') g =
-        ((X (Fin.castSucc c) g - Xo c (skCavityDisorderEquiv N g).1) +
-          (Xo c (skCavityDisorderEquiv N g).1 - Tm (skCavityDisorderEquiv N g).1) +
-          (Tm (skCavityDisorderEquiv N g).1 - T (skCavityDisorderEquiv N g).1)) ^ 2 := fun g => by
-      rw [hF, hpi_old, hzp_cs, hT]
-      congr 1; ring
-    have ha : Integrable (fun g => (X (Fin.castSucc c) g - Xo c (skCavityDisorderEquiv N g).1) ^ 2)
-        P := integrable_sq_of_abs_le
-          ((hXm _).sub ((hXom c).comp hfst.measurable)).aestronglyMeasurable (C := 2)
-          fun g => by
-            have := abs_sub (X (Fin.castSucc c) g) (Xo c (skCavityDisorderEquiv N g).1)
-            linarith [hXb (Fin.castSucc c) g, hXob c (skCavityDisorderEquiv N g).1]
-    have hb : Integrable (fun g => (Xo c (skCavityDisorderEquiv N g).1 -
-        Tm (skCavityDisorderEquiv N g).1) ^ 2) P :=
-      integrable_sq_of_abs_le (((hXom c).sub hTmm).comp hfst.measurable).aestronglyMeasurable
-        (C := 2) fun g => by
-        have := abs_sub (Xo c (skCavityDisorderEquiv N g).1) (Tm (skCavityDisorderEquiv N g).1)
-        linarith [hXob c (skCavityDisorderEquiv N g).1, hTmb (skCavityDisorderEquiv N g).1]
-    have hcc : Integrable (fun g => (Tm (skCavityDisorderEquiv N g).1 -
-        T (skCavityDisorderEquiv N g).1) ^ 2) P :=
-      integrable_sq_of_abs_le ((hTmm.sub hTmeas).comp hfst.measurable).aestronglyMeasurable
-        (C := 2) fun g => by
-        have := abs_sub (Tm (skCavityDisorderEquiv N g).1) (T (skCavityDisorderEquiv N g).1)
-        linarith [hTmb (skCavityDisorderEquiv N g).1, hTb (skCavityDisorderEquiv N g).1]
-    simp_rw [hfe]
-    refine (integral_sq_add_add_le ha hb hcc).trans ?_
-    have h1 : ∫ g, (X (Fin.castSucc c) g - Xo c (skCavityDisorderEquiv N g).1) ^ 2 ∂P ≤
-        Kb / ((N : ℝ) + 1) := by
-      have := hKb β (by rw [abs_of_nonneg hβ0]; exact hββ₀) N hNpos c
-      simpa only [hX, hXo] using this
-    have h2 : ∫ g, (Xo c (skCavityDisorderEquiv N g).1 - Tm (skCavityDisorderEquiv N g).1) ^ 2
-        ∂P = A j' := by
-      have hm2 : Measurable fun g' => (Xo c g' - Tm g') ^ 2 := ((hXom c).sub hTmm).pow_const 2
-      have := hgen _ hm2
-      rw [hA]
-      simp only [hTm] at this ⊢
-      exact this
-    have hzint : Integrable (fun g => zm (skCavityDisorderEquiv N g).1 j' ^ 2) P := by
-      have := integrable_sq_coord hzm hzml j'
-      exact (integrable_map_measure (hzmj.pow_const 2).aestronglyMeasurable
-        hfst.aemeasurable).1 (by rw [hfst.map_eq]; exact this)
-    have h3 : ∫ g, (Tm (skCavityDisorderEquiv N g).1 - T (skCavityDisorderEquiv N g).1) ^ 2 ∂P ≤
-        1 / ((N : ℝ) + 1) := by
-      calc _ ≤ ∫ g, (β * Real.sqrt ((N : ℝ) / (N + 1)) * Real.sqrt qm - β * Real.sqrt q) ^ 2 *
-            zm (skCavityDisorderEquiv N g).1 j' ^ 2 ∂P :=
-          integral_mono_of_nonneg (ae_of_all _ fun g => sq_nonneg _) (hzint.const_mul _)
-            (ae_of_all _ fun g => by
-              change (Tm _ - T _) ^ 2 ≤ _
-              rw [hTm, hT]
-              have := Real.abs_tanh_sub_tanh_le
-                (β * Real.sqrt ((N : ℝ) / (N + 1)) * Real.sqrt qm *
-                  zm (skCavityDisorderEquiv N g).1 j' + h)
-                (β * Real.sqrt q * zm (skCavityDisorderEquiv N g).1 j' + h)
-              calc _ ≤ ((β * Real.sqrt ((N : ℝ) / (N + 1)) * Real.sqrt qm *
-                    zm (skCavityDisorderEquiv N g).1 j' + h) -
-                  (β * Real.sqrt q * zm (skCavityDisorderEquiv N g).1 j' + h)) ^ 2 :=
-                  sq_le_sq.mpr (by simpa using this)
-                _ = _ := by ring)
-        _ = (β * Real.sqrt ((N : ℝ) / (N + 1)) * Real.sqrt qm - β * Real.sqrt q) ^ 2 *
-            ∫ g, zm (skCavityDisorderEquiv N g).1 j' ^ 2 ∂P := integral_const_mul _ _
-        _ = (β * Real.sqrt ((N : ℝ) / (N + 1)) * Real.sqrt qm - β * Real.sqrt q) ^ 2 := by
-            rw [hgen (fun g' => zm g' j' ^ 2) (hzmj.pow_const 2),
-              integral_sq_coord_eq_one hzm hzml j', mul_one]
-        _ ≤ _ := hcparam
-    rw [h2] at *
-    linarith
-  -- assemble
-  have hsum_old : ∑ j' : Fin n, ∫ g, F (Fin.castSucc j') g ∂P ≤
-      n * (3 * (Kb / ((N : ℝ) + 1))) + 3 * (Kn / N) + n * (3 * (1 / ((N : ℝ) + 1))) := by
-    calc _ ≤ ∑ j' : Fin n, (3 * (Kb / ((N : ℝ) + 1)) + 3 * A j' + 3 * (1 / ((N : ℝ) + 1))) :=
-          Finset.sum_le_sum fun j' _ => hold j'
-      _ = n * (3 * (Kb / ((N : ℝ) + 1))) + 3 * ∑ j', A j' + n * (3 * (1 / ((N : ℝ) + 1))) := by
-          rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-            Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
-          ring
-      _ ≤ _ := by linarith
-  have hKnN : Kn / N ≤ 2 * Kn / ((N : ℝ) + 1) := by
-    simpa using div_pow_le_two_pow_mul_div_succ_pow hNpos 1 hKn
-  calc _ ≤ (n * (3 * (Kb / ((N : ℝ) + 1))) + 3 * (Kn / N) + n * (3 * (1 / ((N : ℝ) + 1)))) +
-        Kc / ((N : ℝ) + 1) := add_le_add hsum_old hlast
-    _ ≤ (n * (3 * (Kb / ((N : ℝ) + 1))) + 3 * (2 * Kn / ((N : ℝ) + 1)) +
-        n * (3 * (1 / ((N : ℝ) + 1)))) + Kc / ((N : ℝ) + 1) := by gcongr
-    _ = (3 * n * Kb + 6 * Kn + 3 * n + Kc) / ((N : ℝ) + 1) := by
-        field_simp
-        ring
-    _ ≤ (3 * n * Kb + 6 * Kn + 3 * n + Kc + 1) / (((N + 1 : ℕ) : ℝ)) := by
-        push_cast
-        exact div_le_div_of_nonneg_right (by linarith) hN1.le
+      (Measure.pi fun _ => gaussianReal 0 1) (Measure.pi fun _ => gaussianReal 0 1) :=
+    measurePreserving_fst.comp (measurePreserving_skCavityDisorderEquiv N)
+  have hX := measurable_integral_spin_skGibbsEnergy N bm h i
+  have hT : ∀ a : ℝ, Measurable fun g => Real.tanh (a * z g + h) := fun a => by fun_prop
+  have hT1 : ∀ x : ℝ, |Real.tanh x| ≤ 1 := fun x => (Real.abs_tanh_lt_one x).le
+  -- replace `⟨σ_i⟩` by `⟨σ_i⟩_-`, and then `β_- √q_-` by `β √q`
+  have h1 := integral_sq_sub_le_two_mul_add
+    (integrable_sq_sub_of_abs_le (measurable_integral_spin_skGibbsEnergy (N + 1) β h i.castSucc)
+      (hX.comp hfst.measurable) (fun _ => abs_integral_spin_le_one _ _)
+      fun _ => abs_integral_spin_le_one _ _)
+    (integrable_sq_sub_of_abs_le (μ := Measure.pi fun _ => gaussianReal 0 1)
+      (hX.comp hfst.measurable) ((hT (β * √q)).comp hfst.measurable)
+      (fun _ => abs_integral_spin_le_one _ _) fun _ => hT1 _)
+  have h2 := integral_sq_sub_le_two_mul_add
+    (integrable_sq_sub_of_abs_le (μ := Measure.pi fun _ => gaussianReal 0 1) hX (hT (bm * √qm))
+      (fun _ => abs_integral_spin_le_one _ _) fun _ => hT1 _)
+    (integrable_sq_sub_of_abs_le (hT (bm * √qm)) (hT (β * √q)) (fun _ => hT1 _) fun _ => hT1 _)
+  have h3 := hfst.integral_comp_of_aestronglyMeasurable
+    ((hX.sub (hT (β * √q))).pow_const 2).aestronglyMeasurable
+  have h4 : ∫ g, (Real.tanh (bm * √qm * z g + h) - Real.tanh (β * √q * z g + h)) ^ 2
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ 1 / ((N : ℝ) + 1) := by
+    have hlin : ∀ x : ℝ, (bm * √qm * x + h - (β * √q * x + h)) ^ 2 =
+        (bm * √qm - β * √q) ^ 2 * x ^ 2 := fun x => by ring
+    have hL := Real.lipschitzWith_tanh.integral_dist_comp_pow_le 2 (P := gaussianReal 0 1)
+      (X := fun x => bm * √qm * x + h) (Y := fun x => β * √q * x + h) (by
+        simpa only [Real.dist_eq, sq_abs, hlin, id_eq] using
+          (memLp_id_gaussianReal 2).integrable_sq.const_mul _)
+    simp only [Real.dist_eq, sq_abs, hlin, integral_const_mul, integral_sq_gaussianReal_zero_one,
+      NNReal.coe_one, one_pow, one_mul, mul_one] at hL
+    rw [← hzl, integral_map hz.aemeasurable (by fun_prop)] at hL
+    exact hL.trans (sq_cavity_param_le
+      (by linarith only [hβ₀', sq_le_sq.2 (hβ.trans (le_abs_self _))]) hq1 hshift)
+  have h5 := hK β hβ N hN i
+  simp only [Function.comp_def, Pi.sub_apply] at h1 h3
+  rw [h3] at h1
+  have h6 : (2 * K + 4) / ((N : ℝ) + 1) = 2 * (K / (N + 1)) + 4 * (1 / (N + 1)) := by ring
+  linarith
 
-/-- **Theorem 1.7.1, uniform form (1.190).**  Let `0 ≤ β₀` with `4 β₀² < 1`, `h ∈ ℝ` and `n ∈ ℕ`.
-There is `K` (depending on `n, β₀, h` only) such that for all `0 ≤ β ≤ β₀`, every solution `q` of
-`q = 𝔼 tanh²(β √q z + h)` and every `N > n` there is a measurable function
-`z : (FinPairs N → ℝ) → (Fin n → ℝ)` of the couplings with the i.i.d. standard Gaussian law and
-`∑_{i<n} 𝔼(⟨σ_i⟩ - tanh(β z_i √q + h))² ≤ K / N`. -/
-theorem sk_local_magnetizations_uniform (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ)
-    (n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, 0 ≤ β → β ≤ β₀ → ∀ q : ℝ,
+/-- **The induction step of Theorem 1.7.1.**  Let `z` be a vector of `n` functions of the couplings
+of the `N`-spin system with the i.i.d. standard Gaussian law, and `s` a choice of `n` sites. Then
+there is such a vector `z'` of length `n + 1` for the `(N+1)`-spin system, where the last spin is
+the additional site. The sum of the mean square errors `𝔼 (⟨σ_i⟩ - tanh (β √q z_i + h))²` grows at
+most by the factor `4` and an additional term of order `1/N`. -/
+theorem sk_local_magnetizations_step (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, |β| ≤ β₀ → ∀ q qm : ℝ,
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
-      ∀ (N : ℕ) (hN : n < N), ∃ z : (FinPairs N → ℝ) → Fin n → ℝ, Measurable z ∧
+      ∀ N : ℕ, 0 < N → |q - qm| ≤ 1 / ((N : ℝ) + 1) → ∀ (n : ℕ) (s : Fin n → Fin N)
+        (z : (FinPairs N → ℝ) → Fin n → ℝ), Measurable z →
+      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).map z =
+        Measure.pi (fun _ : Fin n => gaussianReal 0 1) →
+      ∃ z' : (FinPairs (N + 1) → ℝ) → Fin (n + 1) → ℝ, Measurable z' ∧
+        (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).map z' =
+          Measure.pi (fun _ : Fin (n + 1) => gaussianReal 0 1) ∧
+        ∑ i : Fin (n + 1), ∫ g : FinPairs (N + 1) → ℝ,
+          (∫ σ : Fin (N + 1) → ℤˣ,
+              ((σ (Fin.snoc (α := fun _ => Fin (N + 1)) (Fin.castSucc ∘ s) (Fin.last N) i) : ℤ) : ℝ)
+              ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) -
+            Real.tanh (β * Real.sqrt q * z' g i + h)) ^ 2
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
+        (n + 1) * K / ((N : ℝ) + 1) + 4 * ∑ i : Fin n, ∫ g : FinPairs N → ℝ,
+          (∫ σ : Fin N → ℤˣ, ((σ (s i) : ℤ) : ℝ) ∂(Measure.count.tilted
+              (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h g)) -
+            Real.tanh (β * Real.sqrt ((N : ℝ) / (N + 1)) * Real.sqrt qm * z g i + h)) ^ 2
+          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
+  obtain ⟨K₁, hK₁0, hK₁⟩ := sk_old_spin_gaussian_approx β₀ hβ₀' h
+  obtain ⟨K₂, hK₂0, hK₂⟩ := sk_last_spin_gaussian_approx β₀ hβ₀' h
+  refine ⟨K₁ + K₂, by positivity, fun β hβ q qm hq N hN hshift n s z hz hzl => ?_⟩
+  obtain ⟨w, hw, hwl, hwi, hwb⟩ := hK₂ β hβ q hq N hN
+  have hfst : MeasurePreserving (fun g : FinPairs (N + 1) → ℝ => (skCavityDisorderEquiv N g).1)
+      (Measure.pi fun _ => gaussianReal 0 1) (Measure.pi fun _ => gaussianReal 0 1) :=
+    measurePreserving_fst.comp (measurePreserving_skCavityDisorderEquiv N)
+  have hz' := hz.comp hfst.measurable
+  refine ⟨fun g => (MeasurableEquiv.finSuccProd ℝ n).symm (z (skCavityDisorderEquiv N g).1, w g),
+    (MeasurableEquiv.measurable _).comp (hz'.prodMk hw),
+    map_finSuccProd_symm_eq_pi hz' hw (hwi.symm.comp hz measurable_id)
+      ((Measure.map_map hz hfst.measurable).symm.trans (by rw [hfst.map_eq, hzl])) hwl, ?_⟩
+  simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Function.comp_apply,
+    MeasurableEquiv.finSuccProd_symm_apply]
+  refine (add_le_add (Finset.sum_le_sum fun i _ => hK₁ β hβ q qm (fixedPoint_mem_Icc hq).2 N hN
+    hshift (s i) (fun g => z g i) ((measurable_pi_apply i).comp hz)
+    (Measure.map_apply_eq_of_map_eq_pi (μ := fun _ : Fin n => gaussianReal 0 1) hz hzl i))
+    hwb).trans ?_
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
+  have hK₁n : 0 ≤ K₁ / ((N : ℝ) + 1) := by positivity
+  have hK₂n : 0 ≤ n * (K₂ / ((N : ℝ) + 1)) := by positivity
+  have hsplit : (n + 1) * (K₁ + K₂) / ((N : ℝ) + 1) = n * (K₁ / (N + 1)) + K₁ / (N + 1) +
+    n * (K₂ / (N + 1)) + K₂ / (N + 1) := by ring
+  linarith
+
+/-- **Theorem 1.7.1, uniform form (1.190).**  Let `4 β₀² < 1`, `h ∈ ℝ` and `n ∈ ℕ`.  There is `K`
+(depending on `n, β₀, h` only) such that for all `|β| ≤ β₀`, every solution `q` of
+`q = 𝔼 tanh²(β √q z + h)`, every `N > n` and every choice `s` of `n` distinct sites there is a
+measurable function `z : (FinPairs N → ℝ) → (Fin n → ℝ)` of the couplings with the i.i.d. standard
+Gaussian law and `∑_{i<n} 𝔼(⟨σ_{s i}⟩ - tanh(β z_i √q + h))² ≤ K / N`. -/
+theorem sk_local_magnetizations_uniform (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) (n : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, |β| ≤ β₀ → ∀ q : ℝ,
+      (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
+      ∀ N : ℕ, n < N → ∀ s : Fin n ↪ Fin N, ∃ z : (FinPairs N → ℝ) → Fin n → ℝ, Measurable z ∧
         (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).map z =
           Measure.pi (fun _ : Fin n => gaussianReal 0 1) ∧
         ∑ i : Fin n, ∫ g : FinPairs N → ℝ,
-          (∫ σ : Fin N → ℤˣ, ((σ (Fin.castLE hN.le i) : ℤ) : ℝ)
+          (∫ σ : Fin N → ℤˣ, ((σ (s i) : ℤ) : ℝ)
               ∂(Measure.count.tilted (skGibbsEnergy N β h g)) -
             Real.tanh (β * Real.sqrt q * z g i + h)) ^ 2
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / N := by
   induction n with
   | zero =>
-    refine ⟨1, one_pos, fun β _ _ q _ N hN => ⟨fun _ i => i.elim0, measurable_const, ?_, ?_⟩⟩
+    refine ⟨1, one_pos, fun β _ q _ N hN s => ⟨fun _ i => i.elim0, measurable_const, ?_, ?_⟩⟩
     · rw [Measure.pi_of_empty (μ := fun _ : Fin 0 => gaussianReal 0 1), Measure.map_const,
         measure_univ, one_smul]
       congr 1
@@ -369,13 +212,43 @@ theorem sk_local_magnetizations_uniform (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (h�
       positivity
   | succ n ihn =>
     obtain ⟨Kn, hKn0, ih⟩ := ihn
-    exact sk_local_magnetizations_step β₀ hβ₀ hβ₀' h n Kn hKn0.le ih
+    obtain ⟨K, hK0, hK⟩ := sk_local_magnetizations_step β₀ hβ₀' h
+    refine ⟨(n + 1) * K + 8 * Kn, by positivity, fun β hβ q hq N' hN' s => ?_⟩
+    obtain ⟨N, rfl⟩ : ∃ N, N' = N + 1 := ⟨N' - 1, by omega⟩
+    have hN : 0 < N := by omega
+    have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+    obtain ⟨qm, -, hqm, hshift⟩ := exists_fixedPoint_cavity (N := N) h q
+      (by nlinarith only [hβ₀', sq_le_sq.2 (hβ.trans (le_abs_self _))]) hq
+    have hβm : |β * Real.sqrt ((N : ℝ) / (N + 1))| ≤ β₀ := by
+      rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+      exact (mul_le_of_le_one_right (abs_nonneg β)
+        (Real.sqrt_le_one.2 ((div_le_one hN1).2 (by linarith)))).trans hβ
+    obtain ⟨z, hz, hzl, hzb⟩ := ih _ hβm qm hqm N (by omega) (Fin.castLEEmb (by omega))
+    obtain ⟨z', hz', hzl', hzb'⟩ := hK β hβ q qm hq N hN hshift n _ z hz hzl
+    -- a permutation of the sites carries the given sites to the first `n` sites and the last one
+    obtain ⟨π, hπ⟩ := (Equiv.Perm.isMultiplyPretransitive (Fin (N + 1)) (n + 1)).exists_smul_eq s
+      (Fin.Embedding.snoc ((Fin.castLEEmb (by omega : n ≤ N)).trans Fin.castSuccEmb)
+        (a := Fin.last N) fun ⟨_, hi⟩ => Fin.castSucc_ne_last _ hi)
+    obtain ⟨φ, hφ, hφm⟩ := exists_sk_site_exchange (N + 1) β h π
+    refine ⟨z' ∘ φ, hz'.comp hφ.measurable, by
+      rw [← Measure.map_map hz' hφ.measurable, hφ.map_eq, hzl'], ?_⟩
+    have hterm := fun i => hφ.integral_comp_of_aestronglyMeasurable (((
+      measurable_integral_spin_skGibbsEnergy (N + 1) β h (π (s i))).sub
+        (Real.continuous_tanh.measurable.comp ((((measurable_pi_apply i).comp hz').const_mul
+          (β * √q)).add_const h))).pow_const 2).aestronglyMeasurable
+    simp only [Pi.sub_apply, Function.comp_apply, hφm, Equiv.symm_apply_apply] at hterm ⊢
+    have hKn := div_pow_le_two_pow_mul_div_succ_pow hN 1 hKn0.le
+    calc _ = _ := Finset.sum_congr rfl fun i _ =>
+          (hterm i).trans (by rw [show π (s i) = _ from DFunLike.congr_fun hπ i]; rfl)
+      _ ≤ (n + 1) * K / ((N : ℝ) + 1) + 4 * (2 ^ 1 * Kn / ((N : ℝ) + 1) ^ 1) :=
+          hzb'.trans (by gcongr; exact hzb.trans (by simpa using hKn))
+      _ = _ := by push_cast; ring
 
-/-- **Theorem 1.7.1 (Talagrand).**  Let `0 ≤ β` with `4 β² < 1`, `h ∈ ℝ`, `n ∈ ℕ` and `q` a
+/-- **Theorem 1.7.1 (Talagrand).**  Let `4 β² < 1`, `h ∈ ℝ`, `n ∈ ℕ` and `q` a
 solution of `q = 𝔼 tanh²(β √q z + h)`.  There is `K` (depending on `n, β, h` only) such that for
 every `N > n` there are measurable functions `z_i` of the couplings, independent standard Gaussians,
 with `∑_{i<n} 𝔼(⟨σ_i⟩ - tanh(β z_i √q + h))² ≤ K / N`. -/
-theorem sk_local_magnetizations_gaussian (β : ℝ) (hβ0 : 0 ≤ β) (hβ : 4 * β ^ 2 < 1) (h q : ℝ)
+theorem sk_local_magnetizations_gaussian (β : ℝ) (hβ : 4 * β ^ 2 < 1) (h q : ℝ)
     (hq : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) (n : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (hN : n < N), ∃ z : (FinPairs N → ℝ) → Fin n → ℝ,
       Measurable z ∧
@@ -388,9 +261,9 @@ theorem sk_local_magnetizations_gaussian (β : ℝ) (hβ0 : 0 ≤ β) (hβ : 4 *
             ∂(Measure.count.tilted (skGibbsEnergy N β h g)) -
           Real.tanh (β * Real.sqrt q * z g i + h)) ^ 2
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / N := by
-  obtain ⟨K, hK0, hK⟩ := sk_local_magnetizations_uniform β hβ0 hβ h n
+  obtain ⟨K, hK0, hK⟩ := sk_local_magnetizations_uniform |β| (by rwa [sq_abs]) h n
   refine ⟨K, hK0, fun N hN => ?_⟩
-  obtain ⟨z, hz, hl, hs⟩ := hK β hβ0 le_rfl q hq N hN
+  obtain ⟨z, hz, hl, hs⟩ := hK β le_rfl q hq N hN (Fin.castLEEmb hN.le)
   have hmarg : ∀ i : Fin n, (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).map
       (fun g => z g i) = gaussianReal 0 1 := fun i =>
     Measure.map_apply_eq_of_map_eq_pi (μ := fun _ : Fin n => gaussianReal 0 1) hz hl i

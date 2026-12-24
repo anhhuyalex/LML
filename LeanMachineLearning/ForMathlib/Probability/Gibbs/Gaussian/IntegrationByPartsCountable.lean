@@ -336,7 +336,7 @@ theorem ae_summable_and_integrable_tsum_gibbs_ratio_mul_abs [Countable α] {x y 
         G b * Real.exp (y b ω) / (G a₀ * Real.exp (y a₀ ω)) * |x b ω|) P := by
   have hym : ∀ b, MemLp (y b) 2 P := fun b => (hy.hasGaussianLaw_eval b).memLp_two
   have hZv : ∀ b, ∫ ω, (y b ω - y a₀ ω) ^ 2 ∂P ≤ 2 * v + 2 * v := fun b => by
-    have h := integral_sq_sub_le_two_mul_add (Y := fun _ => 0) ((hym b).sub (hym a₀)).integrable_sq
+    have h := integral_sq_sub_le_two_mul_add (Y := fun _ => 0)
       (by simpa using (hym b).integrable_sq) (by simpa using (hym a₀).integrable_sq)
     simp only [sub_zero, zero_sub, neg_sq] at h
     linarith [hyv b, hyv a₀]

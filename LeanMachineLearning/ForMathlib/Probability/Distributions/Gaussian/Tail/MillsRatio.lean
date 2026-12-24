@@ -118,9 +118,7 @@ theorem measureReal_gaussianReal_Ici (v : ℝ) :
 /-- The mass of `[v, ∞)` is one minus the distribution function at `v`. -/
 theorem measureReal_gaussianReal_Ici_eq_one_sub_cdf (v : ℝ) :
     (gaussianReal 0 1).real (Ici v) = 1 - cdf (gaussianReal 0 1) v := by
-  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
-  rw [cdf_eq_real, ← probReal_compl_eq_one_sub measurableSet_Iic, compl_Iic]
-  exact measureReal_congr Ioi_ae_eq_Ici.symm
+  simpa using TauCeti.Probability.measureReal_Ici_gaussianReal_eq_one_sub_cdf 0 one_ne_zero v
 
 /-- The tail is Tau Ceti's `millsRatio` times the density. -/
 theorem millsRatio_mul_gaussianPDFReal_eq_measureReal_Ici (v : ℝ) :

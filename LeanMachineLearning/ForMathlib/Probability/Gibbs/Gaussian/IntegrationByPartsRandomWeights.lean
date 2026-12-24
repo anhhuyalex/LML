@@ -92,7 +92,7 @@ theorem lintegral_gibbs_mul_abs_le {Ω α : Type*} [MeasurableSpace Ω] {μ : Me
   have hT : 0 ≤ T := tsum_nonneg hG
   have hym : ∀ b, MemLp (y b) 2 μ := fun b => (hy.hasGaussianLaw_eval b).memLp_two
   have hZv : ∀ a b, ∫ ω, (y a ω - y b ω) ^ 2 ∂μ ≤ 4 * v := fun a b => by
-    have h := integral_sq_sub_le_two_mul_add (Y := fun _ => 0) ((hym a).sub (hym b)).integrable_sq
+    have h := integral_sq_sub_le_two_mul_add (Y := fun _ => 0)
       (by simpa using (hym a).integrable_sq) (by simpa using (hym b).integrable_sq)
     simp only [sub_zero, zero_sub, neg_sq] at h
     linarith [hyv a, hyv b]

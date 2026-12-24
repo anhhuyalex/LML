@@ -49,6 +49,13 @@ theorem ProbabilityTheory.integrable_exp_mul_abs_smul_gaussianReal_of_norm_le_po
 
 namespace ProbabilityTheory
 
+/-- The smoothed Boltzmann weight `W(x) = 𝔼 exp (u (x + c z))`, as a function of `x`. -/
+local notation "W[" u ", " c "]" =>
+  fun x : ℝ => ∫ z, Real.exp (u (x + c * z)) ∂gaussianReal 0 1
+
+/-- The value of the smoothed Boltzmann weight at `x`. -/
+local notation "W[" u ", " c ", " x "]" => ∫ z, Real.exp (u (x + c * z)) ∂gaussianReal 0 1
+
 /-- Bounded derivatives of the potential give location derivatives of its smoothed Boltzmann
 weight through two further orders. A nonzero thermal scale is needed for the extra derivatives. -/
 theorem differentiable_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
@@ -56,8 +63,7 @@ theorem differentiable_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
     (hd : ∀ j < n, Differentiable ℝ (iteratedDeriv j u))
     (hD : ∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D)
     {c : ℝ} (hc : c ≠ 0) :
-    let W (x : ℝ) := ∫ z, Real.exp (u (x + c * z)) ∂gaussianReal 0 1
-    ∀ j < n + 2, Differentiable ℝ (iteratedDeriv j W) := by
+    ∀ j < n + 2, Differentiable ℝ (iteratedDeriv j W[u, c]) := by
   obtain ⟨C, -, h⟩ := exists_norm_iteratedDeriv_exp_comp_le_of_forall_le n D
   obtain ⟨hdf, hnorm⟩ := h u U hU hd hD
   exact differentiable_iteratedDeriv_integral_comp_add_mul_gaussianReal
@@ -71,21 +77,15 @@ theorem integral_iteratedDeriv_exp_div_mul_exp {μ : Measure ℝ} [IsFiniteMeasu
     (hd : ∀ j < n, Differentiable ℝ (iteratedDeriv j u))
     (hD : ∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D)
     {j : ℕ} (hj : j ≤ n) (c x : ℝ) :
-    let f (s : ℝ) := Real.exp (u s)
-    let W (s : ℝ) := ∫ z, f (s + c * z) ∂μ
-    (∫ z, (iteratedDeriv j f (x + c * z) / f (x + c * z)) * f (x + c * z) ∂μ) / W x =
-      iteratedDeriv j W x / W x := by
-  intro f W
+    (∫ z, iteratedDeriv j (fun s => Real.exp (u s)) (x + c * z) / Real.exp (u (x + c * z)) *
+        Real.exp (u (x + c * z)) ∂μ) / ∫ z, Real.exp (u (x + c * z)) ∂μ =
+      iteratedDeriv j (fun s => ∫ z, Real.exp (u (s + c * z)) ∂μ) x /
+        ∫ z, Real.exp (u (x + c * z)) ∂μ := by
   obtain ⟨K, -, h⟩ := exists_norm_iteratedDeriv_exp_comp_le_of_forall_le n D
   obtain ⟨hdf, hnorm⟩ := h u U hU hd hD
-  have hw := iteratedDeriv_integral_comp_add_mul_of_norm_le (μ := μ)
-    (f := f) c (fun i hi => hdf i (hi.trans_le hj)) fun i hi => hnorm i (hi.trans hj)
-  change iteratedDeriv j W = _ at hw
-  rw [hw]
-  have hcancel (z : ℝ) : (iteratedDeriv j f (x + c * z) / f (x + c * z)) *
-      f (x + c * z) = iteratedDeriv j f (x + c * z) :=
-    div_mul_cancel₀ _ (Real.exp_pos _).ne'
-  simp only [hcancel]
+  simp only [div_mul_cancel₀ _ (Real.exp_pos _).ne']
+  exact congrArg (· / _) (congrFun (iteratedDeriv_integral_comp_add_mul_of_norm_le (μ := μ) c
+    (fun i hi => hdf i (hi.trans_le hj)) fun i hi => hnorm i (hi.trans hj)) x).symm
 
 /-- On a bounded range of thermal scales, derivatives of the smoothed Boltzmann
 weight are bounded relative to the weight. Each of the two orders gained from the
@@ -96,12 +96,10 @@ theorem exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le
       (∃ U : ℝ, ∀ x, u x ≤ U) →
       (∀ j < n, Differentiable ℝ (iteratedDeriv j u)) →
       (∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D) →
-      ∀ c : ℝ, |c| ≤ S →
-      let W (s : ℝ) := ∫ z, Real.exp (u (s + c * z)) ∂gaussianReal 0 1
-      ∀ s, 0 < W s ∧
-        (∀ j ≤ n, |iteratedDeriv j W s| ≤ K * W s) ∧
-        (c ≠ 0 → |c| * |iteratedDeriv (n + 1) W s| ≤ K * W s ∧
-                  c ^ 2 * |iteratedDeriv (n + 2) W s| ≤ K * W s) := by
+      ∀ c : ℝ, |c| ≤ S → ∀ s, 0 < W[u, c, s] ∧
+        (∀ j ≤ n, |iteratedDeriv j W[u, c] s| ≤ K * W[u, c, s]) ∧
+        (c ≠ 0 → |c| * |iteratedDeriv (n + 1) W[u, c] s| ≤ K * W[u, c, s] ∧
+                  c ^ 2 * |iteratedDeriv (n + 2) W[u, c] s| ≤ K * W[u, c, s]) := by
   obtain ⟨C, hC, hAll⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le n D
   have hC₀ : 0 ≤ C := zero_le_one.trans hC
   let γ := gaussianReal 0 1
@@ -125,7 +123,8 @@ theorem exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le
     exact (hb j hj x).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (huU x)) hC₀)
   have hm (j : ℕ) : Measurable (iteratedDeriv j f) :=
     (Real.measurable_exp.comp hu.continuous.measurable).iteratedDeriv j
-  intro W s
+  intro s
+  set W : ℝ → ℝ := W[u, c]
   have hZ : 0 < W s :=
     integral_exp_pos_of_ae_le (hu.continuous.measurable.comp (by fun_prop)).aemeasurable
       (ae_of_all γ fun z => huU _)
@@ -202,11 +201,10 @@ theorem exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
       (∀ j < n, Differentiable ℝ (iteratedDeriv j u)) →
       (∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D) →
       ∀ δ ∈ Icc δ₀ δ₁, ∀ w ∈ Icc (0 : ℝ) 1,
-        let c := Real.sqrt (w * δ)
-        let W (x : ℝ) := ∫ z, Real.exp (u (x + c * z)) ∂gaussianReal 0 1
         ∀ {I : Type*} (s : Finset I) (d : I → ℕ) (x : I → ℝ),
           (∑ i ∈ s, d i ≤ n + 2) →
-          w * ∏ i ∈ s, |iteratedDeriv (d i) W (x i) / W (x i)| ≤ K ^ s.card := by
+          w * ∏ i ∈ s, |iteratedDeriv (d i) W[u, Real.sqrt (w * δ)] (x i) /
+            W[u, Real.sqrt (w * δ), x i]| ≤ K ^ s.card := by
   let S : ℝ≥0 := ⟨Real.sqrt δ₁, Real.sqrt_nonneg δ₁⟩
   obtain ⟨K₀, hK₀, hK⟩ := exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le
     n D D.toNNReal S
@@ -222,7 +220,9 @@ theorem exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
     rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal D hD₀, Real.norm_eq_abs,
       ← iteratedDeriv_one]
     exact hD 1 le_rfl hn x
-  intro c W I s d x hsum
+  intro I s d x hsum
+  set c := Real.sqrt (w * δ)
+  set W : ℝ → ℝ := W[u, c]
   rcases eq_or_lt_of_le hw.1 with hw0 | hw_pos
   · rw [← hw0, zero_mul]
     exact pow_nonneg (zero_le_one.trans hK₁) _
@@ -281,15 +281,13 @@ theorem exists_differentiable_iteratedDeriv_and_abs_div_le_gaussian_smoothing
     ∃ K : ℝ, 1 ≤ K ∧ ∀ (u : ℝ → ℝ) {U : ℝ}, (∀ x, u x ≤ U) →
       (∀ j < n, Differentiable ℝ (iteratedDeriv j u)) →
       (∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D) →
-      let W (x : ℝ) := ∫ z, Real.exp (u (x + c * z)) ∂gaussianReal 0 1
-      (∀ x, 0 < W x ∧ W x ≤ Real.exp U) ∧
-        (∀ j < n + 2, Differentiable ℝ (iteratedDeriv j W)) ∧
-        ∀ j ≤ n + 2, ∀ x, |iteratedDeriv j W x / W x| ≤ K := by
+      (∀ x, 0 < W[u, c, x] ∧ W[u, c, x] ≤ Real.exp U) ∧
+        (∀ j < n + 2, Differentiable ℝ (iteratedDeriv j W[u, c])) ∧
+        ∀ j ≤ n + 2, ∀ x, |iteratedDeriv j W[u, c] x / W[u, c, x]| ≤ K := by
   obtain ⟨K, hK, hb⟩ :=
     exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_div_le
       n hn D (sq_pos_of_ne_zero hc) (c ^ 2)
   refine ⟨K, hK, fun u U hU hd hD => ?_⟩
-  intro W
   have hu : Measurable u := (by simpa only [iteratedDeriv_zero] using hd 0 (by omega) :
     Differentiable ℝ u).continuous.measurable
   refine ⟨fun x => ?_,
@@ -301,13 +299,11 @@ theorem exists_differentiable_iteratedDeriv_and_abs_div_le_gaussian_smoothing
     exact (integral_mono_of_nonneg (ae_of_all _ fun _ => (Real.exp_pos _).le)
       (integrable_const (Real.exp U)) (hbound.mono fun _ h => Real.exp_le_exp.2 h)).trans_eq
       (by simp)
-  · have hW : W = fun x => ∫ z, Real.exp (u (x + Real.sqrt (c ^ 2) * z)) ∂gaussianReal 0 1 :=
-      funext fun x => by
-        rw [Real.sqrt_sq_eq_abs]
-        exact (integral_gaussianReal_abs_mul 1 (fun z => Real.exp (u (x + z))) c).symm
+  · have hW (x : ℝ) : W[u, c, x] = W[u, Real.sqrt (c ^ 2), x] := by
+      rw [Real.sqrt_sq_eq_abs]
+      exact (integral_gaussianReal_abs_mul 1 (fun z => Real.exp (u (x + z))) c).symm
     have h := hb u ⟨U, hU⟩ hd hD (c ^ 2) ⟨le_rfl, le_rfl⟩ 1 ⟨zero_le_one, le_rfl⟩
       ({()} : Finset Unit) (fun _ => j) (fun _ => x) (by simpa only [Finset.sum_singleton] using hj)
-    rw [hW]
-    simpa only [one_mul, Finset.prod_singleton, Finset.card_singleton, pow_one] using h
+    simpa only [hW, one_mul, Finset.prod_singleton, Finset.card_singleton, pow_one] using h
 
 end ProbabilityTheory

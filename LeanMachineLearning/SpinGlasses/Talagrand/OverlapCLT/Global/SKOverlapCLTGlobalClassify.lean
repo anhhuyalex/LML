@@ -262,108 +262,27 @@ theorem sk_overlap_blocks_same_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsU
     rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact h1 ▸ h2 ▸ (ne_of_sum_elim_injective hinj).2.2 u0 u0
     · exact h1 ▸ h2 ▸ ((ne_of_sum_elim_injective hinj).2.2 u0 u0).symm
-  have hm : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨u0⟩
-  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform hΘ x (Fintype.card V - 1)
-  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform hΘ y (Fintype.card V - 1)
-  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_pair_square_moment_uniform hΘ hxy (Fintype.card V - 1)
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.card_pos_iff.2 ⟨u0⟩)
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform hΘ x m
+  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform hΘ y m
+  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_pair_square_moment_uniform hΘ hxy m
   refine ⟨C₁ + C₂ + C₃, by positivity, fun β h q hx N => ?_⟩
   intro E bmean Tg qh α ν B2 A2 Φ
-  have h1 := hC₁ β h q hx N
-  have h2 := hC₂ β h q hx N
-  have h3 := hC₃ β h q hx N
-  have hint := sk_global_integrable_monomials N β h q x y (Fintype.card V + 1)
-  have hint' := sk_global_integrable_monomials N β h q x y (Fintype.card V - 1)
-  have hint'' := sk_global_integrable_monomials N β h q y x (Fintype.card V - 1)
-  have hg : ∀ g, (∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, (ρ x i : ℝ) * (ρ y i : ℝ)) - q) *
-          ∏ u, (((N + 1 : ℝ)⁻¹ * ∑ i, (ρ (ca u) i : ℝ) * (ρ (da u) i : ℝ)) - q)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))) =
-      Tg g ^ (Fintype.card V + 1) +
-      Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * ((ρ y i : ℝ) - bmean g i))) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) +
-      Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) +
-      Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) := fun g => by
-    have := integral_pi_overlap_blocks_same (Measure.count.tilted (E g))
-      (fun σ i => (σ i : ℝ)) (bmean g) (fun i => rfl) ((N + 1 : ℝ)⁻¹) q
-      (fun ρ a a' => ((N + 1 : ℝ)⁻¹ * ∑ i, (ρ a i : ℝ) * (ρ a' i : ℝ)) - q) (fun _ _ _ => rfl)
-      (Tg g) rfl (fun z ρ => (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ z i : ℝ) - bmean g i) * bmean g i)
-      (fun _ _ => rfl)
-      (fun a a' ρ => (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ a i : ℝ) - bmean g i) * ((ρ a' i : ℝ) - bmean g i))
-      (fun _ _ _ => rfl) ca da hinj hxy u0 hx0
-    rw [this]
-    have hp : Tg g ^ (Fintype.card V + 1) = Tg g ^ 2 * Tg g ^ (Fintype.card V - 1) := by
-      rw [← pow_add]
-      congr 1
-      omega
-    rw [hp]
+  have hint := sk_global_integrable_monomials N β h q x y m
+  rw [hm, add_div, add_div]
+  refine norm_integral_sub_add_le_of_eq_add_four
+    (sk_global_integrable_monomials N β h q x y (m + 1 + 1)).1 hint.2.1
+    (sk_global_integrable_monomials N β h q y x m).2.1 hint.2.2.1 (fun g => ?_)
+    ?_ (hC₁ β h q hx N) (hC₂ β h q hx N) (hC₃ β h q hx N)
+  · refine (integral_pi_overlap_blocks_same
+      (Measure.count.tilted (E g)) (fun σ i => (σ i : ℝ)) (bmean g) (fun _ => rfl) (N + 1 : ℝ)⁻¹ q
+      (fun ρ a a' => (N + 1 : ℝ)⁻¹ * ∑ i, (ρ a i : ℝ) * (ρ a' i : ℝ) - q) (fun _ _ _ => rfl)
+      (Tg g) rfl _ (fun _ _ => rfl) _ (fun _ _ _ => rfl)
+      ca da hinj hxy u0 hx0).trans ?_
+    rw [hm, Nat.add_sub_cancel]
     ring
-  have e1 : Φ x y = ν (Fintype.card V + 1) +
-      (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * ((ρ y i : ℝ) - bmean g i))) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) +
-      (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) +
-      (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) := by
-    exact (integral_congr_ae (Filter.Eventually.of_forall hg)).trans
-      (integral_add_four hint.1 hint'.2.2.1 hint'.2.1 hint''.2.1)
-  have hexp : Fintype.card V - 1 + 3 = Fintype.card V + 2 := by omega
-  have h1' : |(∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      B2 * ν (Fintype.card V - 1)| ≤
-      C₁ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-    rw [← hexp]; exact h1
-  have h2' : |(∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      B2 * ν (Fintype.card V - 1)| ≤
-      C₂ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-    rw [← hexp]; exact h2
-  have h3' : |(∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * ((ρ y i : ℝ) - bmean g i))) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      A2 * ν (Fintype.card V - 1)| ≤
-      C₃ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-    rw [← hexp]; exact h3
-  rw [e1]
-  generalize (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * ((ρ y i : ℝ) - bmean g i))) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) = IP at h3' ⊢
-  generalize (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) = IX at h1' ⊢
-  generalize (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) = IY at h2' ⊢
-  have hsplit : ν (Fintype.card V + 1) + IP + IX + IY -
-      (ν (Fintype.card V + 1) + (A2 + 2 * B2) * ν (Fintype.card V - 1)) =
-      (IP - A2 * ν (Fintype.card V - 1)) + (IX - B2 * ν (Fintype.card V - 1)) +
-        (IY - B2 * ν (Fintype.card V - 1)) := by ring
-  rw [hsplit]
-  refine (abs_add_three _ _ _).trans ?_
-  have : (C₁ + C₂ + C₃) / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) =
-      C₃ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) +
-      C₁ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) +
-      C₂ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by ring
-  rw [this]
-  exact add_le_add (add_le_add h3' h1') h2'
+  · rw [Nat.add_sub_cancel]
+    ring
 
 /-- **The two replicas lie in different blocks.** -/
 theorem sk_overlap_blocks_two_touched_uniform
@@ -399,121 +318,28 @@ theorem sk_overlap_blocks_two_touched_uniform
     rcases hy0 with ⟨h5, -⟩ | ⟨-, h5⟩
     · exact fun h => h1 (h5.trans h.symm)
     · exact fun h => h3 (h5.trans h.symm)
-  have hm : 2 ≤ Fintype.card V := Fintype.one_lt_card_iff.mpr ⟨u0, u1, hu01⟩
-  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform hΘ x (Fintype.card V - 1)
-  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform hΘ y (Fintype.card V - 1)
-  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_pair_two_singles_moment_uniform hΘ hxy (Fintype.card V - 2)
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card_iff.2 ⟨u0, u1, hu01⟩)
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform hΘ x (m + 1)
+  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform hΘ y (m + 1)
+  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_pair_two_singles_moment_uniform hΘ hxy m
   refine ⟨C₁ + C₂ + C₃, by positivity, fun β h q hx N => ?_⟩
   intro E bmean Tg qh α ν B2 Φ
-  have h1 := hC₁ β h q hx N
-  have h2 := hC₂ β h q hx N
-  have h3 := hC₃ β h q hx N
-  have hint := sk_global_integrable_monomials N β h q x y (Fintype.card V + 1)
-  have hint' := sk_global_integrable_monomials N β h q x y (Fintype.card V - 1)
-  have hint'' := sk_global_integrable_monomials N β h q y x (Fintype.card V - 1)
-  have hint3 := sk_global_integrable_monomials N β h q x y (Fintype.card V - 2)
-  have hg : ∀ g, (∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, (ρ x i : ℝ) * (ρ y i : ℝ)) - q) *
-          ∏ u, (((N + 1 : ℝ)⁻¹ * ∑ i, (ρ (ca u) i : ℝ) * (ρ (da u) i : ℝ)) - q)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))) =
-      Tg g ^ (Fintype.card V + 1) +
-      Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) +
-      Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) +
-      Tg g ^ (Fintype.card V - 2) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * ((ρ y i : ℝ) - bmean g i)) *
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i) *
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) := fun g => by
-    have := integral_pi_overlap_blocks_two_touched (Measure.count.tilted (E g))
-      (fun σ i => (σ i : ℝ)) (bmean g) (fun i => rfl) ((N + 1 : ℝ)⁻¹) q
-      (fun ρ a a' => ((N + 1 : ℝ)⁻¹ * ∑ i, (ρ a i : ℝ) * (ρ a' i : ℝ)) - q) (fun _ _ _ => rfl)
-      (Tg g) rfl (fun z ρ => (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ z i : ℝ) - bmean g i) * bmean g i)
-      (fun _ _ => rfl)
-      (fun a a' ρ => (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ a i : ℝ) - bmean g i) * ((ρ a' i : ℝ) - bmean g i))
-      (fun _ _ _ => rfl) ca da hinj hxy u0 u1 hu01 x' y' hx0 hy0
-    rw [this]
-    have hp : Tg g ^ (Fintype.card V + 1) = Tg g ^ 3 * Tg g ^ (Fintype.card V - 2) := by
-      rw [← pow_add]
-      congr 1
-      omega
-    have hp' : Tg g ^ (Fintype.card V - 1) = Tg g * Tg g ^ (Fintype.card V - 2) := by
-      rw [← pow_succ']
-      congr 1
-      omega
-    rw [hp, hp']
+  rw [hm, add_div, add_div]
+  refine norm_integral_sub_add_le_of_eq_add_four (a₃ := 0)
+    (sk_global_integrable_monomials N β h q x y (m + 2 + 1)).1
+    (sk_global_integrable_monomials N β h q x y (m + 1)).2.1
+    (sk_global_integrable_monomials N β h q y x (m + 1)).2.1
+    (sk_global_integrable_monomials N β h q x y m).2.2.2 (fun g => ?_)
+    ?_ (hC₁ β h q hx N) (hC₂ β h q hx N) (by rw [sub_zero]; exact hC₃ β h q hx N)
+  · refine (integral_pi_overlap_blocks_two_touched
+      (Measure.count.tilted (E g)) (fun σ i => (σ i : ℝ)) (bmean g) (fun _ => rfl) (N + 1 : ℝ)⁻¹ q
+      (fun ρ a a' => (N + 1 : ℝ)⁻¹ * ∑ i, (ρ a i : ℝ) * (ρ a' i : ℝ) - q) (fun _ _ _ => rfl)
+      (Tg g) rfl _ (fun _ _ => rfl) _ (fun _ _ _ => rfl)
+      ca da hinj hxy u0 u1 hu01 x' y' hx0 hy0).trans ?_
+    rw [hm, Nat.add_sub_cancel]
     ring
-  have e1 : Φ x y = ν (Fintype.card V + 1) +
-      (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) +
-      (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) +
-      (∫ g, Tg g ^ (Fintype.card V - 2) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * ((ρ y i : ℝ) - bmean g i)) *
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i) *
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) :=
-    (integral_congr_ae (Filter.Eventually.of_forall hg)).trans
-      (integral_add_four hint.1 hint'.2.1 hint''.2.1 hint3.2.2.2)
-  have hexp : Fintype.card V - 1 + 3 = Fintype.card V + 2 := by omega
-  have hexp3 : Fintype.card V - 2 + 4 = Fintype.card V + 2 := by omega
-  have h1' : |(∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      B2 * ν (Fintype.card V - 1)| ≤
-      C₁ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-    rw [← hexp]; exact h1
-  have h2' : |(∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      B2 * ν (Fintype.card V - 1)| ≤
-      C₂ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-    rw [← hexp]; exact h2
-  have h3' : |(∫ g, Tg g ^ (Fintype.card V - 2) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * ((ρ y i : ℝ) - bmean g i)) *
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i) *
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
-      C₃ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-    rw [← hexp3]; exact h3
-  rw [e1]
-  generalize (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) = IX at h1' ⊢
-  generalize (∫ g, Tg g ^ (Fintype.card V - 1) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        (((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)) ^ 2
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) = IY at h2' ⊢
-  generalize (∫ g, Tg g ^ (Fintype.card V - 2) * ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * ((ρ y i : ℝ) - bmean g i)) *
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i) *
-        ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) = IZ at h3' ⊢
-  have hsplit : ν (Fintype.card V + 1) + IX + IY + IZ -
-      (ν (Fintype.card V + 1) + (2 * B2) * ν (Fintype.card V - 1)) =
-      (IX - B2 * ν (Fintype.card V - 1)) + (IY - B2 * ν (Fintype.card V - 1)) + (IZ - 0) := by
+  · rw [Nat.add_succ_sub_one]
     ring
-  rw [hsplit]
-  refine (abs_add_three _ _ _).trans ?_
-  have : (C₁ + C₂ + C₃) / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) =
-      C₁ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) +
-      C₂ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) +
-      C₃ / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by ring
-  rw [this]
-  exact add_le_add (add_le_add h1' h2') (by simpa using h3')
 
 /-- **No replica of the pair lies in a block.** -/
 theorem sk_overlap_blocks_untouched_exact (N : ℕ) (β h q : ℝ)

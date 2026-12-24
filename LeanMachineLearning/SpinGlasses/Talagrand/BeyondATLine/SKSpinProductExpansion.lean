@@ -79,6 +79,50 @@ private theorem exists_finset_prod_mul_pair_eq (n : ℕ) (j : SKCavityReplicaPai
       simp only [skCavityReplicaPairMap, hso]
       ring
 
+/-- **The average for one pair of replicas at the decoupled endpoint.** The product of the last
+spins of `n` replicas, times the cavity kernel of the pair `j`, has the average `T l β² m`. Here `l`
+is the number of spins that remain when equal spins cancel (`exists_finset_prod_mul_pair_eq`), and
+`m` is the average of `R⁻₁₂ - q` for the system without the last spin. -/
+private theorem integral_prod_last_spin_mul_kernel_eq (N n : ℕ) (β q h : ℝ) {T : ℕ → ℝ}
+    (hT : ∀ k, T k = ∫ z, Real.tanh (β * z * √q + h) ^ k ∂gaussianReal 0 1) {m : ℝ}
+    (hm : m = ∫ g', ∫ ρ : Fin 2 → Fin N → ℤˣ, ((N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin N => (ρ 0 i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ 1 i : ℝ)) - q)
+      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (fun r : Fin N → ℤˣ =>
+        (√(N + 1))⁻¹ * β * (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
+          h * ∑ i : Fin N, (r i : ℝ)))
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) (j : SKCavityReplicaPair n) :
+    ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
+          (∏ r : Fin n, ((τ (some (some r)) (Fin.last N) : ℤˣ) : ℝ)) *
+            (skCavityKernel% N β q) (τ (skCavityReplicaPairMap j).1)
+              (τ (skCavityReplicaPairMap j).2)
+        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
+          ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
+        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
+      T (match j with
+        | Sum.inl _ => n - 2
+        | Sum.inr (Sum.inl _) => n
+        | Sum.inr (Sum.inr _) => n + 2) * (β ^ 2 * m) := by
+  obtain ⟨S, hS, hprod⟩ := exists_finset_prod_mul_pair_eq n j
+  have h1 := sk_cavity_decoupled_endpoint_replicas N β q h S fun ρ =>
+    β ^ 2 * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
+      fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)
+  simp only [hS, ← hT, integral_const_mul] at h1
+  have h2 := Matrix.injective_pair_iff_ne.2 (skCavityReplicaPair_ne j)
+  rw [hm]
+  refine Eq.trans ?_ (h1.trans (congrArg (T _ * ·) (congrArg (β ^ 2 * ·)
+    (integral_congr_ae (ae_of_all _ fun g' => ?_)))))
+  · refine integral_congr_ae (ae_of_all _ fun g' => integral_congr_ae (ae_of_all _ fun ω =>
+      integral_congr_ae (ae_of_all _ fun τ => ?_)))
+    have h3 := hprod (fun a => ((τ a (Fin.last N) : ℤˣ) : ℝ)) fun a => by
+      rcases Int.units_eq_one_or (τ a (Fin.last N)) with h | h <;> simp [h]
+    dsimp only at h3 ⊢
+    rw [← h3]
+    ring
+  · exact integral_pi_comp_injective _ h2 (fun ρ : Fin 2 → Fin N → ℤˣ => (N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin N => (ρ 0 i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ 1 i : ℝ)) - q)
+      (measurable_of_finite _).aestronglyMeasurable
+
 /-- **The spin of one site in `n` replicas: first order expansion.** Let `ε_r` be the last spin of
 the replica `r`, let `T k = 𝔼 tanh^k (β √q Z + h)`, and let `m⁻` be the average of `R⁻₁₂ - q` for
 the system without the last spin. For `q ∈ [0, 1]`
@@ -117,36 +161,6 @@ theorem abs_sk_avg_prod_last_spin_sub_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ 
       Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E x.1 x.2 a) := by
     dsimp [E]
     fun_prop
-  -- the average for one pair of replicas
-  have hpair (j : SKCavityReplicaPair n) : ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f τ * K (τ (skCavityReplicaPairMap j).1) (τ (skCavityReplicaPairMap j).2)
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
-      T (match j with
-        | Sum.inl _ => n - 2
-        | Sum.inr (Sum.inl _) => n
-        | Sum.inr (Sum.inr _) => n + 2) * (β ^ 2 * m) := by
-    obtain ⟨S, hS, hprod⟩ := exists_finset_prod_mul_pair_eq n j
-    have h1 := sk_cavity_decoupled_endpoint_replicas N β q h S fun ρ =>
-      β ^ 2 * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
-        fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)
-    simp only [hS, ← hT, integral_const_mul] at h1
-    have h2 := Matrix.injective_pair_iff_ne.2 (skCavityReplicaPair_ne j)
-    rw [hm]
-    refine Eq.trans ?_ (h1.trans (congrArg (T _ * ·) (congrArg (β ^ 2 * ·)
-      (integral_congr_ae (ae_of_all _ fun g' => ?_)))))
-    · refine integral_congr_ae (ae_of_all _ fun g' => integral_congr_ae (ae_of_all _ fun ω =>
-        integral_congr_ae (ae_of_all _ fun τ => ?_)))
-      have h3 := hprod (fun a => ((τ a (Fin.last N) : ℤˣ) : ℝ)) fun a => by
-        rcases Int.units_eq_one_or (τ a (Fin.last N)) with h | h <;> simp [h]
-      dsimp only [f, K] at h3 ⊢
-      rw [← h3]
-      ring
-    · exact integral_pi_comp_injective _ h2 (fun ρ : Fin 2 → Fin N → ℤˣ => (N + 1 : ℝ)⁻¹ *
-        ((fun i : Fin N => (ρ 0 i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ 1 i : ℝ)) - q)
-        (measurable_of_finite _).aestronglyMeasurable
   have hsum : ∀ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
       f τ * ((∑ p : Fin n × Fin n with p.1 < p.2, K (τ (some (some p.1))) (τ (some (some p.2)))) -
           (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
@@ -160,7 +174,8 @@ theorem abs_sk_avg_prod_last_spin_sub_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ 
     ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) E hEm Finset.univ
     (skCavityReplicaPairWeight n) fun j τ =>
       f τ * K (τ (skCavityReplicaPairMap j).1) (τ (skCavityReplicaPairMap j).2)
-  simp only [hpair, ← hsum] at hderiv
+  have hpair := integral_prod_last_spin_mul_kernel_eq N n β q h hT hm
+  simp only [f, K, E, hpair, ← hsum] at hderiv
   dsimp only at key
   rw [Z, hderiv, ← hν, ← hν₂, mul_one] at key
   refine le_of_eq_of_le (congrArg abs (sub_right_inj.2 ?_)) key
@@ -186,63 +201,35 @@ private theorem abs_sk_avg_overlap_sub_old_le (N : ℕ) (β q h : ℝ)
     (1 + 12 * β ^ 2 * Real.exp (64 * β ^ 2)) *
       (ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) + 1 / (N + 1)) := by
-  obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N 2 β h ν hν
-  have hM : (0 : ℝ) < N + 1 := by positivity
+  obtain ⟨-, -, -, hconst⟩ := sk_replica_avg_calculus N 2 β h ν hν
   have h1 := sk_old_spin_compare N 2 β q h (fixedPoint_mem_Icc hfix) (fun ρ => (N + 1 : ℝ)⁻¹ *
     ((fun i : Fin N => (ρ 0 i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ 1 i : ℝ)) - q) ν hν ν hν .two_two
-  simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow] at h1
-  set U := ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) with hU
-  set W := ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q) ^ 2) with hW
-  have hU0 : 0 ≤ U := sk_avg_nonneg N β h 2 ν hν _ fun σ => sq_nonneg _
-  have hW0 : 0 ≤ W := sk_avg_nonneg N β h 2 ν hν _ fun σ => sq_nonneg _
-  have hd (σ : Fin 2 → Fin (N + 1) → ℤˣ) := abs_inv_mul_sign_le ((N : ℝ) + 1) hM
-    (σ 0 (Fin.last N)) (σ 1 (Fin.last N))
-  have e (σ : Fin 2 → Fin (N + 1) → ℤˣ) :
-      (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q =
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q) +
-        (N + 1 : ℝ)⁻¹ * (((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) := by
-    simp only [dotProduct, Fin.sum_univ_castSucc]
-    ring
   -- the last spin changes the overlap by at most `1 / M`
-  have h2 : |ν (fun σ => (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) -
-      ν (fun σ => (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q)| ≤ 1 / (N + 1) := by
-    simp only [e, hadd, add_sub_cancel_left]
-    refine (sk_nu_abs_le N β h 2 ν hν _).trans ((hmono _ (fun _ => ((N : ℝ) + 1)⁻¹) hd).trans_eq ?_)
-    rw [hconst, one_div]
-  have h3 : W ≤ 2 * U + 2 * (1 / ((N : ℝ) + 1)) := by
-    have i1 : ((N : ℝ) + 1)⁻¹ ^ 2 ≤ 1 / (N + 1) := by
-      rw [one_div]
-      exact pow_le_of_le_one (by positivity)
-        (inv_le_one_of_one_le₀ (by linarith [N.cast_nonneg (α := ℝ)])) two_ne_zero
-    refine (hmono _ (fun σ => 2 * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2 + 2 * (1 / ((N : ℝ) + 1)))
-      fun σ => ?_).trans_eq ?_
-    · have i2 := (sq_le_sq₀ (abs_nonneg _) (by positivity)).2 (hd σ)
-      rw [sq_abs] at i2
-      rw [e σ]
-      nlinarith [sq_nonneg ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q + 2 * ((N + 1 : ℝ)⁻¹ *
-            (((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ))))]
-    · rw [hadd, hsmul, hconst]
-  have h4 : √W * √U ≤ (W + U) / 2 := by
-    nlinarith [sq_nonneg (√W - √U), Real.sq_sqrt hW0, Real.sq_sqrt hU0]
-  have h5 : 0 ≤ β ^ 2 * Real.exp (64 * β ^ 2) := by positivity
-  have h6 := mul_le_mul_of_nonneg_left h4 h5
-  have h7 := mul_le_mul_of_nonneg_left h3 h5
-  have h8 : 0 ≤ 1 / ((N : ℝ) + 1) := by positivity
-  have h9 := mul_nonneg h5 h8
-  have e1 : 2 * ((2 : ℕ) : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * (((2 : ℕ) : ℝ) + 2) ^ 2 * β ^ 2) *
-      (√W * √U) = 8 * (β ^ 2 * Real.exp (64 * β ^ 2) * (√W * √U)) := by
-    norm_num
-    ring
-  rw [e1] at h1
+  have h2 := (abs_sk_avg_sub_avg_le N 2 β h ν hν (f := fun σ => (N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)
+    (g := fun σ => (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
+      fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q) (G := fun _ => (N + 1 : ℝ)⁻¹) fun σ => by
+    rw [sub_sub_sub_cancel_right, abs_sub_comm]
+    exact abs_cavity_overlap_sub_overlap_le N (σ 0) (σ 1)).trans_eq (hconst _)
+  have h3 := sk_avg_abs_cavity_overlap_sub_pow_le (q := q) hν hν (show (0 : Fin 2) ≠ 1 by decide) 2
+  simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow] at h1 h3
+  have hM : (N + 1 : ℝ)⁻¹ ^ 2 ≤ (N + 1 : ℝ)⁻¹ :=
+    pow_le_of_le_one (by positivity) (inv_le_one_of_one_le₀ (by simp)) two_ne_zero
+  have hU := sk_avg_nonneg N β h 2 ν hν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) =>
+    (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) fun σ => sq_nonneg _
+  have hW := sk_avg_nonneg N β h 2 ν hν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N =>
+    (σ 0 i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q) ^ 2) fun σ => sq_nonneg _
   refine (abs_sub_le _ _ _).trans ((add_le_add h2 h1).trans ?_)
+  rw [one_div]
+  generalize ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+    fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) = U at h3 hU ⊢
+  generalize ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
+    fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q) ^ 2) = W at h3 hW ⊢
+  have h4 : √W * √U ≤ 3 / 2 * (U + (N + 1 : ℝ)⁻¹) := by
+    nlinarith [sq_nonneg (√W - √U), Real.sq_sqrt hW, Real.sq_sqrt hU]
+  have h5 := mul_le_mul_of_nonneg_left h4
+    (show 0 ≤ 8 * (β ^ 2 * Real.exp (64 * β ^ 2)) by positivity)
+  norm_num at h5 ⊢
   linarith
 
 /-- The coefficient of the first moment of the overlap in `abs_sk_avg_prod_last_spin_sub_le` is at
@@ -265,6 +252,60 @@ private theorem abs_spin_product_coefficient_le (n : ℕ) {T : ℕ → ℝ} (hT1
   rw [← abs_of_nonneg i2, ← abs_mul, abs_of_nonneg i2] at j3
   refine (abs_add_le _ _).trans ((add_le_add_left (abs_sub _ _) _).trans ?_)
   linarith
+
+/-- **The expansions for all numbers of replicas, with one bounded coefficient.** There is `m` such
+that the expansion of `abs_sk_avg_prod_last_spin_sub_le` holds for every number `n` of replicas, and
+`|1 - β² (1 - 4q + 3 T 4)| |m|` is of the order `ν((R₁₂ - q)²) + 1 / M`. The number `m` is the
+average of `R⁻₁₂ - q` for the system without the last spin, and the bound for `m` is the expansion
+for two replicas: symmetry between the sites gives `ν(ε_1 ε_2) = ν(R₁₂)`. -/
+private theorem exists_abs_sk_avg_prod_last_spin_sub_le (N : ℕ) {β q h : ℝ} {T : ℕ → ℝ}
+    (hT : ∀ k, T k = ∫ z, Real.tanh (β * √q * z + h) ^ k ∂gaussianReal 0 1) (hfix : T 2 = q)
+    (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (hν₂ : skReplicaAverage% N β h ν₂ 2) {U : ℝ}
+    (hU : ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) = U) :
+    ∃ m : ℝ, |1 - β ^ 2 * (1 - 4 * q + 3 * T 4)| * |m| ≤
+        (1 + 12 * β ^ 2 * Real.exp (64 * β ^ 2) +
+          4 * 2 ^ 2 * (2 + 2) ^ 2 * β ^ 4 * Real.exp (4 * (2 + 4) ^ 2 * β ^ 2)) *
+            (U + 1 / (N + 1)) ∧
+      ∀ (n : ℕ) (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν n →
+        |ν (fun σ => ∏ r, ((σ r (Fin.last N) : ℤˣ) : ℝ)) - T n -
+          β ^ 2 * ((n : ℝ) * (n - 1) / 2 * T (n - 2) - n ^ 2 * T n +
+            (n : ℝ) * (n + 1) / 2 * T (n + 2)) * m| ≤
+        4 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) *
+          U := by
+  have hfix' := (hT 2).symm.trans hfix
+  have key (n : ℕ) (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (hν : skReplicaAverage% N β h ν n) :=
+    abs_sk_avg_prod_last_spin_sub_le N n β q h (fixedPoint_mem_Icc hfix') ν hν ν₂ hν₂ (T := T)
+      (fun k => by rw [hT, integral_tanh_pow_mul_z_sqrt_eq]) rfl
+  rw [hU] at key
+  refine ⟨_, ?_, key⟩
+  have h1 := abs_sk_avg_overlap_sub_old_le N β q h hfix' ν₂ hν₂
+  have h2 := key 2 ν₂ hν₂
+  have hsite := sk_overlap_mul_eq_last_site_of_perm N 2 β h q ν₂ hν₂ 0 1 (fun _ => 1)
+    fun _ _ => rfl
+  simp only [mul_one] at hsite
+  obtain ⟨hadd, -, -, hconst⟩ := sk_replica_avg_calculus N 2 β h ν₂ hν₂
+  rw [hsite, hU] at h1
+  generalize (∫ g' : FinPairs N → ℝ, _ ∂_ : ℝ) = m at h1 h2 ⊢
+  have e1 : ν₂ (fun σ => ∏ r, ((σ r (Fin.last N) : ℤˣ) : ℝ)) =
+      ν₂ (fun σ => ((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ) - q) + q := by
+    simp only [Fin.prod_univ_two, sub_eq_add_neg, hadd, hconst]
+    ring
+  rw [e1] at h2
+  generalize ν₂ (fun σ => ((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ) - q) = r
+    at h1 h2
+  have hT0 : T 0 = 1 := by simp [hT]
+  have e2 : (1 - β ^ 2 * (1 - 4 * q + 3 * T 4)) * m =
+      -(r - m) + (r + q - T 2 - β ^ 2 * (((2 : ℕ) : ℝ) * (((2 : ℕ) : ℝ) - 1) / 2 * T (2 - 2) -
+        ((2 : ℕ) : ℝ) ^ 2 * T 2 + ((2 : ℕ) : ℝ) * (((2 : ℕ) : ℝ) + 1) / 2 * T (2 + 2)) * m) := by
+    simp only [Nat.sub_self, hT0, hfix, Nat.reduceAdd]
+    push_cast
+    ring
+  rw [← abs_mul, e2, add_mul _ _ (U + _)]
+  refine (abs_add_le _ _).trans (add_le_add (by rwa [abs_neg]) (h2.trans ?_))
+  push_cast
+  gcongr
+  exact le_add_of_nonneg_right (by positivity)
 
 /-- **The first moments of the spins, with uniform constants.** Let `q = 𝔼 tanh² (β √q Z + h)` and
 `q̂ = 𝔼 tanh⁴ (β √q Z + h)`, and suppose that `D₂ = 1 - β² (1 - 4q + 3q̂)` satisfies `δ ≤ |D₂|`. For
@@ -295,84 +336,43 @@ theorem exists_forall_abs_sk_avg_prod_last_spin_sub_le (B : ℝ) {δ : ℝ} (hδ
     have := hβ.trans hBB
     dsimp only [G, a, k]
     gcongr
-  obtain ⟨T, hT⟩ : ∃ T : ℕ → ℝ, ∀ k, T k = ∫ z, Real.tanh (β * z * √q + h) ^ k ∂gaussianReal 0 1 :=
+  obtain ⟨T, hT⟩ : ∃ T : ℕ → ℝ, ∀ k, T k = ∫ z, Real.tanh (β * √q * z + h) ^ k ∂gaussianReal 0 1 :=
     ⟨_, fun _ => rfl⟩
-  have hT' (k : ℕ) : T k = ∫ z, Real.tanh (β * √q * z + h) ^ k ∂gaussianReal 0 1 := by
-    rw [hT, integral_tanh_pow_mul_z_sqrt_eq]
   have hT1 (k : ℕ) : |T k| ≤ 1 := by
-    rw [hT', ← Real.norm_eq_abs]
+    rw [hT, ← Real.norm_eq_abs]
     refine (norm_integral_le_of_norm_le_const (C := 1) (.of_forall fun z => ?_)).trans_eq (by simp)
     rw [norm_pow, Real.norm_eq_abs]
     exact pow_le_one₀ (abs_nonneg _) (Real.abs_tanh_lt_one _).le
-  have hq := fixedPoint_mem_Icc hfix
-  obtain ⟨m, hm⟩ : ∃ m : ℝ, m = ∫ g', ∫ ρ : Fin 2 → Fin N → ℤˣ, ((N + 1 : ℝ)⁻¹ *
-        ((fun i : Fin N => (ρ 0 i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ 1 i : ℝ)) - q)
-      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (fun r : Fin N → ℤˣ =>
-        (√(N + 1))⁻¹ * β * (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-          h * ∑ i : Fin N, (r i : ℝ)))
-      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := ⟨_, rfl⟩
-  have h1 := abs_sk_avg_overlap_sub_old_le N β q h hfix ν₂ hν₂
-  have h2 := abs_sk_avg_prod_last_spin_sub_le N 2 β q h hq ν₂ hν₂ ν₂ hν₂ hT hm
-  have h3 := abs_sk_avg_prod_last_spin_sub_le N n β q h hq ν hν ν₂ hν₂ hT hm
-  rw [← hm] at h1
-  rw [← hT' 4] at hD
-  rw [← hT' n]
-  have hsite := sk_overlap_mul_eq_last_site_of_perm N 2 β h q ν₂ hν₂ 0 1 (fun _ => 1)
-    fun _ _ => rfl
-  simp only [mul_one] at hsite
-  obtain ⟨hadd, -, -, hconst⟩ := sk_replica_avg_calculus N 2 β h ν₂ hν₂
-  rw [hsite] at h1
-  simp only [Fin.prod_univ_two] at h2
-  have hq2 : T 2 = q := (hT' 2).trans hfix
-  have hT0 : T 0 = 1 := by simp [hT]
-  have e1 : ν₂ (fun σ => ((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) =
-      ν₂ (fun σ => ((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ) - q) + q := by
-    simp only [sub_eq_add_neg, hadd, hconst]
-    ring
-  rw [e1] at h2
-  have hU0 := sk_avg_nonneg N β h 2 ν₂ hν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) =>
+  have hU := sk_avg_nonneg N β h 2 ν₂ hν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) =>
     (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) fun σ => sq_nonneg _
-  generalize ν₂ (fun σ => ((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ) - q) = r
-    at h1 h2
+  obtain ⟨m, hm, H⟩ := exists_abs_sk_avg_prod_last_spin_sub_le N hT ((hT 2).trans hfix) ν₂ hν₂ rfl
+  have h1 := H n ν hν
+  rw [← hT 4] at hD
+  rw [← hT n]
   generalize ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-    fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) = U at h1 h2 h3 hU0 ⊢
-  generalize ν (fun σ => ∏ r, ((σ r (Fin.last N) : ℤˣ) : ℝ)) = Y at h3 ⊢
-  have hMi : 0 ≤ 1 / ((N : ℝ) + 1) := by positivity
+    fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) = U at hm h1 hU ⊢
   set V := U + 1 / ((N : ℝ) + 1) with hV
-  have hUV : U ≤ V := by linarith
-  have hk (n : ℕ) : 0 ≤ k n (β ^ 2) := by positivity
-  have e4 (n : ℕ) : 4 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 *
-      Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) = k n (β ^ 2) := by dsimp only [k]; ring
-  rw [e4] at h2 h3
-  -- the equation for the first moment of the overlap
+  have hUV : U ≤ V := le_add_of_nonneg_right (by positivity)
   have hmV : |m| ≤ a (β ^ 2) / δ * V := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hδ, mul_comm]
-    refine (mul_le_mul_of_nonneg_right hD (abs_nonneg _)).trans ?_
-    rw [← abs_mul]
-    have h4 : (1 - β ^ 2 * (1 - 4 * q + 3 * T 4)) * m =
-        -(r - m) + (r + q - T 2 - β ^ 2 * (((2 : ℕ) : ℝ) * (((2 : ℕ) : ℝ) - 1) / 2 * T (2 - 2) -
-          ((2 : ℕ) : ℝ) ^ 2 * T 2 + ((2 : ℕ) : ℝ) * (((2 : ℕ) : ℝ) + 1) / 2 * T (2 + 2)) * m) := by
-      simp only [Nat.sub_self, hT0, hq2, Nat.reduceAdd]
-      push_cast
-      ring
-    rw [h4]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_neg]
-    have h5 := mul_le_mul_of_nonneg_left hUV (hk 2)
-    dsimp only [a]
-    linarith
-  have hcoef := abs_spin_product_coefficient_le n hT1
+    refine (mul_le_mul_of_nonneg_right hD (abs_nonneg _)).trans (hm.trans_eq ?_)
+    simp only [a, k]
+    push_cast
+    ring
   set c := (n : ℝ) * (n - 1) / 2 * T (n - 2) - n ^ 2 * T n + (n : ℝ) * (n + 1) / 2 * T (n + 2)
-  have h6 : |β ^ 2 * c * m| ≤ β ^ 2 * (2 * (n : ℝ) ^ 2) * (a (β ^ 2) / δ * V) := by
-    rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β)]
-    gcongr
-  have h7 := mul_le_mul_of_nonneg_left hUV (hk n)
-  calc |Y - T n| ≤ |Y - T n - β ^ 2 * c * m| + |β ^ 2 * c * m| := by
-        have h8 := abs_add_le (Y - T n - β ^ 2 * c * m) (β ^ 2 * c * m)
-        rwa [sub_add_cancel (Y - T n)] at h8
-    _ ≤ G (β ^ 2) * V := by
-        dsimp only [G]
-        linarith
-    _ ≤ G B' * V := mul_le_mul_of_nonneg_right hG (by linarith)
+  calc |ν (fun σ => ∏ r, ((σ r (Fin.last N) : ℤˣ) : ℝ)) - T n| ≤ |β ^ 2 * c * m| +
+        |ν (fun σ => ∏ r, ((σ r (Fin.last N) : ℤˣ) : ℝ)) - T n - β ^ 2 * c * m| := by
+        have h2 := abs_add_le (β ^ 2 * c * m)
+          (ν (fun σ => ∏ r, ((σ r (Fin.last N) : ℤˣ) : ℝ)) - T n - β ^ 2 * c * m)
+        rwa [add_sub_cancel] at h2
+    _ ≤ β ^ 2 * (2 * (n : ℝ) ^ 2) * (a (β ^ 2) / δ * V) + k n (β ^ 2) * V := by
+        rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β)]
+        refine add_le_add ?_ (h1.trans ?_)
+        · gcongr
+          exact abs_spin_product_coefficient_le n hT1
+        · rw [show β ^ 4 = (β ^ 2) ^ 2 by ring]
+          exact mul_le_mul_of_nonneg_left hUV (by positivity)
+    _ = G (β ^ 2) * V := by dsimp only [G]; ring
+    _ ≤ G B' * V := mul_le_mul_of_nonneg_right hG (hU.trans hUV)
 
 end SpinGlasses

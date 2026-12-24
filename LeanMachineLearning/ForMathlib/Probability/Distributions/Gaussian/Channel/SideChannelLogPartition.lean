@@ -249,15 +249,16 @@ private theorem abs_sideEnergy_le (hwb : ∀ k x, |w k x| ≤ B)
     exact hf k x
 
 private theorem measurable_sideEnergy (hw : ∀ k, Measurable (w k)) (hv : ∀ j, Measurable (v j))
-    (t : ℝ) (p : α × (K ⊕ ι → ℝ)) : Measurable (sideEnergy b w v t p) :=
-  (measurable_sideEnergy_joint hw hv).comp
-    ((measurable_const (a := (t, p))).prodMk measurable_id)
+    (t : ℝ) (p : α × (K ⊕ ι → ℝ)) : Measurable (sideEnergy b w v t p) := by
+  -- elaborated before it is unified with the goal, which is much cheaper
+  have h := (measurable_sideEnergy_joint (b := b) hw hv).comp (measurable_prodMk_left (x := (t, p)))
+  exact h
 
 omit [Fintype K] in
 private theorem measurable_sideDrift (hv : ∀ j, Measurable (v j)) (t : ℝ)
-    (p : α × (K ⊕ ι → ℝ)) : Measurable (sideDrift v t p) :=
-  (measurable_sideDrift_joint (K := K) hv).comp
-    ((measurable_const (a := (t, p))).prodMk measurable_id)
+    (p : α × (K ⊕ ι → ℝ)) : Measurable (sideDrift v t p) := by
+  have h := (measurable_sideDrift_joint (K := K) hv).comp (measurable_prodMk_left (x := (t, p)))
+  exact h
 
 /-- Integrability and domination facts used to differentiate under the posterior, on a
 neighbourhood of `t`. -/
@@ -471,8 +472,9 @@ private theorem measurable_sideMean (hw : ∀ k, Measurable (w k))
     (hv : ∀ j, Measurable (v j)) (t : ℝ) : Measurable (sideMean ν b w v t) := by
   have h : Measurable fun q : (α × (K ⊕ ι → ℝ)) × α => ((t, q.1), q.2) :=
     (measurable_const.prodMk measurable_fst).prodMk measurable_snd
-  exact measurable_integral_tilted_dep (μ := ν) (e := sideEnergy b w v t) (Y := sideDrift v t)
-    ((measurable_sideEnergy_joint hw hv).comp h) ((measurable_sideDrift_joint hv).comp h)
+  have he := (measurable_sideEnergy_joint (b := b) hw hv).comp h
+  have hY := (measurable_sideDrift_joint hv).comp h
+  exact measurable_integral_tilted_dep (μ := ν) (e := sideEnergy b w v t) (Y := sideDrift v t) he hY
 
 private theorem memLp_sideNoise :
     MemLp (sideNoise (α := α) (K := K) (ι := ι)) 2

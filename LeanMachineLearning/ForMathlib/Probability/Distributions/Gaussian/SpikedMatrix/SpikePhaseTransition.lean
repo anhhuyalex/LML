@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeUpperBoundLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
@@ -29,8 +30,6 @@ scalar channel rather than through the bounded-prior matrix limit theorem. Numer
 
 ## Main results
 
-* `ProbabilityTheory.continuousOn_scalarChannelFreeEntropy_Ici`: continuity of `Φ_den` on
-  `[0, ∞)`.
 * `ProbabilityTheory.exists_isMaxOn_spikeRSFreeEntropy`: the supremum of
   `Φ_den(λ m) - λ m² / 4` on `[0, R²]` is attained.
 * `ProbabilityTheory.tendsto_integral_log_spikeWignerZ`:
@@ -56,141 +55,18 @@ open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
-/-! ### Continuity of `Φ_den` and the spike-Wigner limit theorem -/
+/-! ### The spike-Wigner limit theorem -/
 
 section Limit
 
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {R : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R)
 include hμ
 
-/-- Continuity of `s ↦ scalarChannelMoment μ s (√s * p.1 + p.2) (· ^ k)` on `[0, u]` for a
-bounded prior `μ`. -/
-private theorem continuousOn_scalarChannelMoment_pow_comp (k : ℕ) (u : ℝ) (p : ℝ × ℝ) :
-    ContinuousOn (fun s => Mom[k, μ, s, (√s * p.1 + p.2)]) (Icc 0 u) := by
-  have hR := nonneg_of_ae_abs_le hμ
-  intro s hs
-  refine continuousWithinAt_of_dominated
-    (bound := fun _x => R ^ k * exp (√u * R * (√u * |p.1| + |p.2|) + u * R ^ 2 / 2)) ?_ ?_
-    (integrable_const _) ?_
-  · exact .of_forall fun t => (by fun_prop :
-      Continuous fun x => x ^ k * exp (√t * x * (√t * p.1 + p.2) - t * x ^ 2 / 2))
-      |>.aestronglyMeasurable
-  · refine eventually_of_mem self_mem_nhdsWithin fun t ht => ?_
-    filter_upwards [hμ] with x hx
-    rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_of_nonneg (exp_pos _).le]
-    have htri : |√t * p.1 + p.2| ≤ √u * |p.1| + |p.2| := by
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_of_nonneg (sqrt_nonneg _)]
-      gcongr; exact ht.2
-    have hxp : |x| ^ k ≤ R ^ k := pow_le_pow_left₀ (abs_nonneg x) hx k
-    have he : exp (√t * x * (√t * p.1 + p.2) - t * x ^ 2 / 2) ≤
-        exp (√u * R * (√u * |p.1| + |p.2|) + u * R ^ 2 / 2) := by
-      refine exp_le_exp.2 ((le_abs_self _).trans ((abs_scalarChannelEnergy_le ht.1 hx _).trans ?_))
-      gcongr
-      · exact ht.2
-      · exact ht.2
-    exact mul_le_mul hxp he (exp_pos _).le (pow_nonneg hR k)
-  · exact .of_forall fun x => (by
-      fun_prop :
-      Continuous fun t => x ^ k * exp (√t * x * (√t * p.1 + p.2) - t * x ^ 2 / 2)
-      ).continuousWithinAt
-
-omit hμ in
-/-- `[0, s₀ + 1]` is a neighbourhood of `s₀` within `[0, ∞)`. -/
-private theorem Icc_mem_nhdsWithin_Ici_succ (s₀ : ℝ) : Icc 0 (s₀ + 1) ∈ 𝓝[Ici 0] s₀ :=
-  mem_nhdsWithin.2 ⟨Iio (s₀ + 1), isOpen_Iio, by simp, fun _ ⟨h2, h1⟩ => ⟨h1, h2.le⟩⟩
-
-/-- Continuity of `s ↦ scalarChannelFreeEntropy μ s` on `[0, ∞)` for a bounded prior `μ`. -/
-theorem continuousOn_scalarChannelFreeEntropy_Ici :
-    ContinuousOn (scalarChannelFreeEntropy μ) (Ici 0) := by
-  have hR := nonneg_of_ae_abs_le hμ
-  intro s₀ hs₀
-  set u : ℝ := s₀ + 1
-  have hu : 0 ≤ u := by linarith [mem_Ici.1 hs₀]
-  obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hu
-  have hbound (s : ℝ) (hs : s ∈ Icc 0 u) (p : ℝ × ℝ) :
-      |log (Z[μ, s, (√s * p.1 + p.2)])| ≤
-        C * exp (c * (√u * |p.1| + |p.2|)) := by
-    refine (hb s hs (√s * p.1 + p.2)).trans ?_
-    have htri : |√s * p.1 + p.2| ≤ √u * |p.1| + |p.2| := by
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_of_nonneg (sqrt_nonneg _)]
-      gcongr; exact hs.2
-    gcongr
-  have hint_dom : Integrable (fun p : ℝ × ℝ => C * exp (c * (√u * |p.1| + |p.2|)))
-      (μ.prod (gaussianReal 0 1)) := by
-    have hg : Integrable (fun ω : ℝ => exp (c * |ω|)) (gaussianReal 0 1) :=
-      integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) c
-    have h1 := (hg.comp_snd μ).const_mul (C * exp (c * √u * R))
-    refine h1.mono' (by fun_prop) ?_
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hμ] with p hp
-    rw [Real.norm_of_nonneg (by positivity)]
-    have hexp : c * (√u * |p.1| + |p.2|) ≤ c * √u * R + c * |p.2| := by
-      have hmul : √u * |p.1| ≤ √u * R := mul_le_mul_of_nonneg_left hp (sqrt_nonneg _)
-      linarith [mul_le_mul_of_nonneg_left hmul hc]
-    calc C * exp (c * (√u * |p.1| + |p.2|))
-        ≤ C * exp (c * √u * R + c * |p.2|) := by gcongr
-      _ = C * exp (c * √u * R) * exp (c * |p.2|) := by rw [exp_add]; ring
-  have hcont_pt (p : ℝ × ℝ) :
-      ContinuousOn (fun s => log (Z[μ, s, (√s * p.1 + p.2)])) (Icc 0 u) := by
-    have hZ : ContinuousOn (fun s => Z[μ, s, (√s * p.1 + p.2)]) (Icc 0 u) := by
-      simpa [] using
-        continuousOn_scalarChannelMoment_pow_comp hμ 0 u p
-    exact fun s hs => (hZ s hs).log (scalarChannelZ_pos hμ hs.1 _).ne'
-  have hcont_Icc : ContinuousOn (fun s =>
-      ∫ p : ℝ × ℝ, log (Z[μ, s, (√s * p.1 + p.2)])
-        ∂μ.prod (gaussianReal 0 1))
-      (Icc 0 u) :=
-    continuousOn_of_dominated (s := Icc 0 u)
-      (fun s hs => ((continuous_log_scalarChannelZ hμ hs.1).comp
-        (by fun_prop : Continuous fun p : ℝ × ℝ => √s * p.1 + p.2)).aestronglyMeasurable)
-      (fun s hs => .of_forall fun p => by
-        simpa [Real.norm_eq_abs] using hbound s hs p)
-      hint_dom
-      (.of_forall fun p => hcont_pt p)
-  have hmem : Icc 0 u ∈ 𝓝[Ici 0] s₀ := Icc_mem_nhdsWithin_Ici_succ s₀
-  exact (hcont_Icc s₀ ⟨hs₀, by linarith⟩).mono_of_mem_nhdsWithin hmem
-
-/-- Continuity of `s ↦ scalarChannelOverlap μ s` on `[0, ∞)` for a bounded prior `μ`. -/
-theorem continuousOn_scalarChannelOverlap_Ici :
-    ContinuousOn (scalarChannelOverlap μ) (Ici 0) := by
-  have hR := nonneg_of_ae_abs_le hμ
-  intro s₀ hs₀
-  set u : ℝ := s₀ + 1
-  have hu : 0 ≤ u := by linarith [mem_Ici.1 hs₀]
-  have hcont_pt (p : ℝ × ℝ) :
-      ContinuousOn (fun s => postMean[μ, s, (√s * p.1 + p.2)] ^ 2) (Icc 0 u) := by
-    have h1 := continuousOn_scalarChannelMoment_pow_comp hμ 1 u p
-    have h0 : ContinuousOn (fun s => Z[μ, s, (√s * p.1 + p.2)]) (Icc 0 u) := by
-      simpa [] using
-        continuousOn_scalarChannelMoment_pow_comp hμ 0 u p
-    have hmean : ContinuousOn (fun s => postMean[μ, s, (√s * p.1 + p.2)])
-        (Icc 0 u) :=
-      (h1.div h0 fun s hs => (scalarChannelZ_pos hμ hs.1 _).ne').congr fun s _ =>
-        scalarChannelPosteriorMean_eq (√s * p.1 + p.2)
-    exact hmean.pow 2
-  have hcont_Icc : ContinuousOn (scalarChannelOverlap μ) (Icc 0 u) := by
-    rw [show scalarChannelOverlap μ = fun s =>
-        ∫ p : ℝ × ℝ, postMean[μ, s, (√s * p.1 + p.2)] ^ 2
-          ∂μ.prod (gaussianReal 0 1) from rfl]
-    exact continuousOn_of_dominated (s := Icc 0 u)
-      (fun s hs => (((continuous_scalarChannelPosteriorMean hμ hs.1).comp
-        (by fun_prop : Continuous fun p : ℝ × ℝ => √s * p.1 + p.2)).pow 2
-        ).aestronglyMeasurable)
-      (fun s hs => .of_forall fun p => by
-        rw [Real.norm_of_nonneg (sq_nonneg _)]
-        have hbd := abs_scalarChannelPosteriorMean_le hμ hs.1 (√s * p.1 + p.2)
-        simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hbd 2)
-      (integrable_const (R ^ 2))
-      (.of_forall hcont_pt)
-  have hmem : Icc 0 u ∈ 𝓝[Ici 0] s₀ := Icc_mem_nhdsWithin_Ici_succ s₀
-  exact (hcont_Icc s₀ ⟨hs₀, by linarith⟩).mono_of_mem_nhdsWithin hmem
-
 /-- Continuity of `m ↦ spikeRSFreeEntropy μ lam m` on `[0, R²]`. -/
 theorem continuousOn_spikeRSFreeEntropy {lam : ℝ} (hlam : 0 ≤ lam) :
     ContinuousOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) := by
   have h1 : ContinuousOn (fun m => scalarChannelFreeEntropy μ (lam * m)) (Icc 0 (R ^ 2)) :=
-    (continuousOn_scalarChannelFreeEntropy_Ici hμ).comp (by fun_prop)
+    (continuousOn_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ)).comp (by fun_prop)
       fun m hm => mul_nonneg hlam hm.1
   exact h1.sub (by fun_prop)
 
@@ -276,12 +152,14 @@ theorem tendsto_integral_log_spikeWignerZ_Ici {lam : ℝ} (hlam : 0 ≤ lam) :
 
 /-! ### Self-consistent equation (8.2) at every maximizer -/
 
+omit hμ in
 /-- Derivative of `spikeRSFreeEntropy μ lam` on `(0, ∞)`:
 `Φ_RS'(m) = (lam / 2) * (q(lam * m) - m)`. -/
-theorem hasDerivAt_spikeRSFreeEntropy {lam m : ℝ} (hlam : 0 < lam) (hm : 0 < m) :
+theorem hasDerivAt_spikeRSFreeEntropy (h2 : Integrable (fun x => x ^ 2) μ) {lam m : ℝ}
+    (hlam : 0 < lam) (hm : 0 < m) :
     HasDerivAt (spikeRSFreeEntropy μ lam)
       (lam / 2 * (scalarChannelOverlap μ (lam * m) - m)) m := by
-  have h1 := (hasDerivAt_scalarChannelFreeEntropy hμ (mul_pos hlam hm)).comp m
+  have h1 := (hasDerivAt_scalarChannelFreeEntropy h2 (mul_pos hlam hm)).comp m
     ((hasDerivAt_id m).const_mul lam)
   have h2 := ((hasDerivAt_pow 2 m).const_mul lam).div_const 4
   exact (h1.sub h2).congr_deriv (by ring)
@@ -289,7 +167,7 @@ theorem hasDerivAt_spikeRSFreeEntropy {lam m : ℝ} (hlam : 0 < lam) (hm : 0 < m
 /-- **The overlap is nondecreasing in the SNR** (`q' = 𝔼 [Var(x | Y)²] ≥ 0`). -/
 theorem monotoneOn_scalarChannelOverlap_Ici : MonotoneOn (scalarChannelOverlap μ) (Ici 0) := by
   refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    (continuousOn_scalarChannelOverlap_Ici hμ) ?_ ?_
+    (continuousOn_scalarChannelOverlap (integrable_sq_of_ae_abs_le hμ)) ?_ ?_
   · intro x hx
     rw [interior_Ici] at hx
     exact (hasDerivAt_scalarChannelOverlap hμ hx).differentiableAt.differentiableWithinAt
@@ -330,10 +208,10 @@ private theorem scalarChannelOverlap_zero_le_of_isMaxOn_zero {lam : ℝ} (hlam :
   have ht_pos : 0 < t := lt_min hRpos hpos
   have ht_mem : t ∈ Icc 0 (R ^ 2) := ⟨ht_pos.le, min_le_left _ _⟩
   have hlt_cont : ContinuousOn (scalarChannelFreeEntropy μ) (Icc 0 (lam * t)) :=
-    (continuousOn_scalarChannelFreeEntropy_Ici hμ).mono Icc_subset_Ici_self
+    (continuousOn_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ)).mono Icc_subset_Ici_self
   obtain ⟨c, hc, hmv⟩ := exists_hasDerivAt_eq_slope (scalarChannelFreeEntropy μ)
     (fun s => scalarChannelOverlap μ s / 2) (mul_pos hlam ht_pos) hlt_cont
-    (fun s hs => hasDerivAt_scalarChannelFreeEntropy hμ hs.1)
+    (fun s hs => hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ hs.1)
   rw [sub_zero, eq_div_iff (mul_pos hlam ht_pos).ne'] at hmv
   have hqc : scalarChannelOverlap μ 0 ≤ scalarChannelOverlap μ c :=
     hq_mono (mem_Ici.2 le_rfl) (mem_Ici.2 hc.1.le) hc.1.le
@@ -359,7 +237,7 @@ private theorem le_scalarChannelOverlap_of_isMaxOn_right {lam : ℝ} (hlam : 0 <
     R ^ 2 ≤ scalarChannelOverlap μ (lam * R ^ 2) := by
   have h := IsLocalMaxOn.hasDerivWithinAt_Iic_nonneg
     (by filter_upwards [Icc_mem_nhdsLE hmpos] with x hx using hmax hx)
-    (hasDerivAt_spikeRSFreeEntropy hμ hlam hmpos).hasDerivWithinAt
+    (hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ) hlam hmpos).hasDerivWithinAt
   exact sub_nonneg.1 (nonneg_of_mul_nonneg_right h (half_pos hlam))
 
 /-- **Self-consistent equation (8.2) at every maximizer `m ∈ [0, R²]` (for `lam > 0`).**
@@ -369,7 +247,7 @@ theorem eq_second_moment_sub_mmse_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
     (hm : m ∈ Icc 0 (R ^ 2))
     (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m) :
     m = (∫ x, x ^ 2 ∂μ) - scalarChannelMMSE μ (lam * m) := by
-  rw [scalarChannelMMSE_eq hμ (mul_nonneg hlam.le hm.1)]
+  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm.1)]
   suffices h : scalarChannelOverlap μ (lam * m) = m by linarith
   by_cases hm0 : m = 0
   · subst hm0
@@ -386,7 +264,8 @@ theorem eq_second_moment_sub_mmse_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
     · have hmlt : m < R ^ 2 := lt_of_le_of_ne hm.2 hmR
       have hloc : IsLocalMax (spikeRSFreeEntropy μ lam) m :=
         hmax.isLocalMax (Icc_mem_nhds hmpos hmlt)
-      have hz := hloc.hasDerivAt_eq_zero (hasDerivAt_spikeRSFreeEntropy hμ hlam hmpos)
+      have hz := hloc.hasDerivAt_eq_zero
+        (hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ) hlam hmpos)
       have hlp : lam / 2 ≠ 0 := by positivity
       linarith [(mul_eq_zero.1 hz).resolve_left hlp]
 
@@ -400,7 +279,7 @@ theorem eq_second_moment_sub_mmse_of_isMaxOn_Ici {lam m : ℝ} (hlam : 0 < lam) 
       (hmax.of_subset Icc_subset_Ici_self)
   · have h0 : 0 < m := (sq_nonneg R).trans_lt hmR
     have hz := (hmax.isLocalMax (Ici_mem_nhds h0)).hasDerivAt_eq_zero
-      (hasDerivAt_spikeRSFreeEntropy hμ hlam h0)
+      (hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ) hlam h0)
     have h1 := (mul_eq_zero.1 hz).resolve_left (by positivity)
     have h2 := (scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam.le hm)).2
     linarith
@@ -596,7 +475,7 @@ theorem scalarChannelOverlap_rademacher_eq {s : ℝ} :
 /-- Continuity of `s ↦ scalarChannelOverlap ℛ s` on `[0, ∞)`. -/
 theorem continuousOn_scalarChannelOverlap_rademacher :
     ContinuousOn (scalarChannelOverlap ℛ) (Ici 0) :=
-  continuousOn_scalarChannelOverlap_Ici ae_abs_le_one_rademacher
+  continuousOn_scalarChannelOverlap (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacher)
 
 /-- For `c > 0` the mean of `(1 - tanh² (√c (√c x + ω)))²` is below one. -/
 theorem integral_one_sub_tanh_sq_sq_lt_one (q : Measure ℝ) [IsProbabilityMeasure q] {c : ℝ}
@@ -752,7 +631,7 @@ theorem pos_of_isMaxOn_spikeRSFreeEntropy_rademacher {lam m : ℝ} (hlam : 1 < l
     (continuousOn_spikeRSFreeEntropy ae_abs_le_one_rademacher hlam0.le).mono
       (Icc_subset_Icc_right (by simpa using hlt.le))
   obtain ⟨c, hc, he⟩ := exists_hasDerivAt_eq_slope _ _ hpos hc fun t ht =>
-    hasDerivAt_spikeRSFreeEntropy ae_abs_le_one_rademacher hlam0 ht.1
+    hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacher) hlam0 ht.1
   have h1 : 0 < lam / 2 * (scalarChannelOverlap ℛ (lam * c) - c) :=
     mul_pos (half_pos hlam0) (sub_pos.2 (h c ⟨hc.1, hc.2.le⟩))
   rw [he, sub_zero] at h1

@@ -150,13 +150,12 @@ theorem exists_integral_parisiFunctionalOfLaw_log_cosh_lt (hν : Integrable (fun
     (continuousOn_id.mul hc').sub fun x hx => (hξ x hx).continuousWithinAt
   have ha : 0 < a := pos_of_mul_pos_left (zero_lt_one.trans hAT)
     (integral_nonneg fun _ => sq_nonneg _)
-  have hb (y : ℝ) := log_cosh_add_add_const_derivative_bounds y (Real.log 2)
-  simp only [add_comm _ (Real.log 2), ← Real.log_two_mul_cosh] at hb
+  have hb := Real.log_two_mul_cosh_add_derivative_bounds
   have hd (y : ℝ) := deriv_log_two_mul_cosh_add y 0
   simp only [add_zero] at hd
   obtain ⟨v, -, hv⟩ := exists_eventually_integral_parisiFunctionalOfLaw_mix_lt_dirac
     measurable_uncurry_log_two_mul_cosh_add (by simpa using integrable_log_two_mul_cosh_add hν 0)
-    (fun y => (hb y).1) (fun y => (hb y).2.1) (fun y => (hb y).2.2.1) (fun y => (hb y).2.2.2)
+    (fun y => (hb y).1) (fun y => (hb y).2.1) (fun y => (hb y).2.2.1) (fun y => (hb y).2.2.2.1)
     (fun y => by
       rw [hd, deriv_tanh_add]
       exact continuous_const.sub ((Real.continuous_tanh.comp (continuous_add_const y)).pow 2))

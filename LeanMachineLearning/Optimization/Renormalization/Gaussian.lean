@@ -45,7 +45,8 @@ variable {ι : Type*} [DecidableEq ι]
 
 /-- Odd moments of a centered real Gaussian vanish.
 
-This is Tau Ceti's `TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal` at mean `0`. -/
+This is Tau Ceti's `TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal` at mean
+`0`. -/
 theorem integral_pow_gaussianReal_odd (v : ℝ≥0) (m : ℕ) :
     ∫ x, x ^ (2 * m + 1) ∂gaussianReal 0 v = 0 := by
   simpa using TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal 0 v m
@@ -53,7 +54,8 @@ theorem integral_pow_gaussianReal_odd (v : ℝ≥0) (m : ℕ) :
 /-- Exact even moments of a centered real Gaussian.
 
 Tau Ceti gives `𝔼 g^(2m) = v^m (2m - 1)‼`
-(`TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal`), and `(2m - 1)‼ = (2m)! / (2^m m!)`. -/
+(`TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal`), and
+`(2m - 1)‼ = (2m)! / (2^m m!)`. -/
 theorem integral_pow_gaussianReal_even (v : ℝ≥0) (m : ℕ) :
     ∫ x, x ^ (2 * m) ∂gaussianReal 0 v =
       ((2 * m).factorial : ℝ) / ((2 : ℝ) ^ m * (m.factorial : ℝ)) * (v : ℝ) ^ m := by
@@ -549,46 +551,45 @@ References: Mathlib, `Probability.Moments.IntegrableExpMul`,
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Moments/IntegrableExpMul.html>;
 and Terence Tao, *An Introduction to Measure Theory*, §1.11 (Hölder's inequality),
 <https://terrytao.files.wordpress.com/2011/01/measure-book1.pdf>. -/
-lemma hasFiniteJointMoments_linearCombinationFamily_of_integrable_exp {Ω ι κ : Type*}
+lemma hasFiniteJointMoments_sum_mul_of_integrable_exp {Ω ι κ : Type*}
     [MeasurableSpace Ω] [Fintype κ] (ν : Measure Ω) [IsFiniteMeasure ν]
     (Z : κ → Ω → ℝ)
     (h_exp_integrable : ∀ a : κ → ℝ,
       Integrable (fun ω ↦ Real.exp (∑ j : κ, a j * Z j ω)) ν)
     (A : ι → κ → ℝ) :
-    HasFiniteJointMoments ν (linearCombinationFamily Z A) := by
+    HasFiniteJointMoments ν fun i ω ↦ ∑ j, A i j * Z j ω := by
   intro B
   by_cases hB : B.Nonempty
   · have hrow_memLp : ∀ r ∈ B,
-        MemLp (linearCombinationFamily Z A r) (((B.card : ℕ) : ℝ≥0∞)) ν := by
+        MemLp (fun ω ↦ ∑ j, A r j * Z j ω) (((B.card : ℕ) : ℝ≥0∞)) ν := by
       intro r _hr
-      have hset : integrableExpSet (linearCombinationFamily Z A r) ν = Set.univ := by
+      have hset : integrableExpSet (fun ω ↦ ∑ j, A r j * Z j ω) ν = Set.univ := by
         ext t
         simp only [Set.mem_univ, iff_true]
         change Integrable
-          (fun ω ↦ Real.exp (t * linearCombinationFamily Z A r ω)) ν
+          (fun ω ↦ Real.exp (t * ∑ j, A r j * Z j ω)) ν
         have heq :
-            (fun ω ↦ Real.exp (t * linearCombinationFamily Z A r ω)) =
+            (fun ω ↦ Real.exp (t * ∑ j, A r j * Z j ω)) =
               (fun ω ↦ Real.exp (∑ j : κ, (t * A r j) * Z j ω)) := by
           funext ω
           congr 1
-          change t * (∑ j : κ, A r j * Z j ω) = _
           rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro j _hj
           ring
         rw [heq]
         exact h_exp_integrable (fun j ↦ t * A r j)
-      have hzero : 0 ∈ interior (integrableExpSet (linearCombinationFamily Z A r) ν) := by
+      have hzero : 0 ∈ interior (integrableExpSet (fun ω ↦ ∑ j, A r j * Z j ω) ν) := by
         rw [hset]
         simp
       simpa using
         (ProbabilityTheory.memLp_of_mem_interior_integrableExpSet hzero (B.card : ℝ≥0))
     have hprod :
-        MemLp (fun ω ↦ ∏ r ∈ B, linearCombinationFamily Z A r ω)
+        MemLp (fun ω ↦ ∏ r ∈ B, ∑ j, A r j * Z j ω)
           ((∑ r ∈ B, (((B.card : ℕ) : ℝ≥0∞))⁻¹)⁻¹) ν := by
       convert
         (MeasureTheory.MemLp.prod
-          (μ := ν) (f := fun r ω ↦ linearCombinationFamily Z A r ω)
+          (μ := ν) (f := fun r ω ↦ ∑ j, A r j * Z j ω)
           (p := fun _ : ι ↦ (((B.card : ℕ) : ℝ≥0∞))) (s := B) hrow_memLp) using 1
       ext ω
       simp
@@ -602,7 +603,7 @@ lemma hasFiniteJointMoments_linearCombinationFamily_of_integrable_exp {Ω ι κ 
       rw [ENNReal.mul_inv_cancel hzero htop]
       simp
     exact (hexponent ▸ hprod :
-      MemLp (fun ω ↦ ∏ r ∈ B, linearCombinationFamily Z A r ω) 1 ν).integrable
+      MemLp (fun ω ↦ ∏ r ∈ B, ∑ j, A r j * Z j ω) 1 ν).integrable
         (by norm_num)
   · have hB_empty : B = ∅ := Finset.not_nonempty_iff_eq_empty.mp hB
     simp [hB_empty]
@@ -670,7 +671,7 @@ lemma jointCumulant_eq_zero_of_log_mgf_quadratic {Ω ι : Type*}
     jointCumulant ν Z = 0 := by
   apply jointCumulant_eq_zero_of_diagonal_linearCombination Z
   · intro A
-    exact hasFiniteJointMoments_linearCombinationFamily_of_integrable_exp ν Z
+    exact hasFiniteJointMoments_sum_mul_of_integrable_exp ν Z
       h_exp_integrable A
   · intro a
     let X : Ω → ℝ := fun ω ↦ ∑ j : ι, a j * Z j ω
@@ -982,8 +983,6 @@ private lemma partitionTransform_card_two_eq_pairingSum {α : Type*} [DecidableE
             intro B hB
             have hB2 : B.card = 2 := (Finset.mem_filter.mp hp).2 B hB
             simp [hB2]
-      _ = Finpartition.Pairing.blockProduct
-            (⟨P, (Finset.mem_filter.mp hp).2⟩ : Finpartition.Pairing s) K := rfl
 
 /-- Reindexing a double sum over the erase-neighborhood of a subtype preimage.
 
@@ -1109,12 +1108,12 @@ private lemma pairingSum_subtype_weight {α : Type*} [DecidableEq α] (s : Finse
         (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val))
         (Finset.univ : Finset {x : α // x ∈ s})
         = ∑ Q : Finpartition.Pairing (Finset.univ : Finset {x : α // x ∈ s}),
-            Q.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := rfl
+            Q.val.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := rfl
     _ = ∑ P : Finpartition.Pairing s,
-            (e P).blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := by
+            (e P).val.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := by
           exact (e.sum_comp (fun Q : Finpartition.Pairing (Finset.univ : Finset s) ↦
-            Q.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)))).symm
-    _ = ∑ P : Finpartition.Pairing s, P.blockProduct (pairWeight w) := by
+            Q.val.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)))).symm
+    _ = ∑ P : Finpartition.Pairing s, P.val.blockProduct (pairWeight w) := by
           apply Finset.sum_congr rfl
           intro P hP
           have h_parts : (e P).val.parts =
@@ -1138,10 +1137,8 @@ private lemma pairingSum_subtype_weight {α : Type*} [DecidableEq α] (s : Finse
             simpa [h_roundtrip A hA, h_roundtrip A' hA'] using
               congrArg (fun C : Finset {x : α // x ∈ s} => C.map φ) hAA'
           calc
-            (e P).blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val))
-                = (e P).val.blockProduct (pairWeight
-                    (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := rfl
-            _ = P.val.blockProduct (fun A : Finset α =>
+            (e P).val.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val))
+                = P.val.blockProduct (fun A : Finset α =>
                     pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)
                       (A.preimage φ φ.injective.injOn)) := by
                   simp only [Finpartition.blockProduct]
@@ -1150,7 +1147,6 @@ private lemma pairingSum_subtype_weight {α : Type*} [DecidableEq α] (s : Finse
                   apply Finset.prod_congr rfl
                   intro A hA
                   exact pairWeight_preimage s w A (P.val.subset hA)
-            _ = P.blockProduct (pairWeight w) := rfl
     _ = Finpartition.pairingSum (pairWeight w) s := rfl
 
 /-- Finite-dimensional centered Wick/Isserlis theorem for a jointly Gaussian real family.
@@ -1787,9 +1783,7 @@ instance instIsNegInvariantMultivariateGaussianZero
       Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S)
     have hstd : (stdGaussian (EuclideanSpace ℝ ι)).map (fun x ↦ -x) =
         stdGaussian (EuclideanSpace ℝ ι) := by
-      simpa using
-        (stdGaussian_map (E := EuclideanSpace ℝ ι) (F := EuclideanSpace ℝ ι)
-          (LinearIsometryEquiv.neg ℝ))
+      simp
     rw [Measure.neg_def]
     change (multivariateGaussian (0 : EuclideanSpace ℝ ι) S).map (fun x ↦ -x) = _
     rw [multivariateGaussian]

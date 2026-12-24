@@ -203,10 +203,7 @@ theorem sk_overlap_covariances_nu (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
   have hβ4 : 4 * β ^ 2 < 1 := by linarith
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   have hqh_le : qhat ≤ q := qhat_le_of_fixedPoint β q h qhat hfix hqhat
-  have hqh_ge : 0 ≤ qhat := by
-    rw [← hqhat]
-    exact integral_nonneg fun x => by positivity
-  have hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1 := ⟨hqh_ge, hqh_le.trans hq.2⟩
+  have hqh_ge : 0 ≤ qhat := hqhat ▸ integral_nonneg fun x => by positivity
   have hM0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hs1 : 1 ≤ Real.sqrt ((N : ℝ) + 1) := by
     rw [Real.one_le_sqrt]
@@ -238,7 +235,7 @@ theorem sk_overlap_covariances_nu (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
           1 / ((N : ℝ) + 1) ^ 2)) +
       (N + 1 : ℝ)⁻¹ * (64 * β ^ 2 * Real.exp (144 * β ^ 2) *
         ((K₁ + 1) / (2 * Real.sqrt ((N : ℝ) + 1)))) with hEdef
-  obtain ⟨R, hv, hR⟩ := sk_cov_system N β q h hfix qhat hqhat hqhat01 K₁ K₂ hK₁.le hK₂.le e
+  obtain ⟨R, hv, hR⟩ := sk_cov_system N β q h hfix qhat hqhat K₁ K₂ hK₁.le hK₂.le e
     ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ ν₆ hν₆ hD2' hD4' E hEdef
   have hEle : E ≤ CE / Real.sqrt ((N : ℝ) + 1) ^ 3 := by
     have := covariance_error_le_div_pow_three (s := Real.sqrt ((N : ℝ) + 1)) hs1 hβ2 hK₁.le hK₂.le

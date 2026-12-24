@@ -90,7 +90,7 @@ theorem sk_hanen_pairing_derivative_eq_sum (N m n : ℕ) (β q h : ℝ) (hq : q 
       (∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (4 * m))⁻¹ ∂gaussianReal 0 1) *
       ∑ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
         ∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
-            F ρ * P.blockProduct (Renormalization.pairWeight fun u v =>
+            F ρ * P.val.blockProduct (Renormalization.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v ρ)
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
@@ -101,14 +101,14 @@ theorem sk_hanen_pairing_derivative_eq_sum (N m n : ℕ) (β q h : ℝ) (hq : q 
   congr 1
   have hsum := skCavityPathMean_finset_sum N n β q h 0
     (univ : Finset (Finpartition.Pairing (univ : Finset (Fin (2 * m))))) (fun _ => 1)
-    (fun P σ => F (fun k i => σ k i.castSucc) * P.blockProduct (Renormalization.pairWeight
+    (fun P σ => F (fun k i => σ k i.castSucc) * P.val.blockProduct (Renormalization.pairWeight
       fun u v => skCavityRectTrunc N n m q pairMap u v (fun k i => σ k i.castSucc)))
   simp only [one_mul, ← Finset.mul_sum] at hsum
   have hold (G : (Fin n → Fin N → ℤˣ) → ℝ) := (skCavityPathMean_zero_old N n β q h G).symm
   rw [hold fun ρ => F ρ * Renormalization.wick
     (fun u v => skCavityRectTrunc N n m q pairMap u v ρ) univ]
   refine hsum.trans (Finset.sum_congr rfl fun P _ => ?_)
-  exact (hold fun ρ => F ρ * P.blockProduct (Renormalization.pairWeight fun u v =>
+  exact (hold fun ρ => F ρ * P.val.blockProduct (Renormalization.pairWeight fun u v =>
     skCavityRectTrunc N n m q pairMap u v ρ)).symm
 
 end SpinGlasses

@@ -166,8 +166,10 @@ private theorem exists_const_abs_integral_tanh_pow_sqrt_sub_le :
         ∫ z, Real.tanh (b * √r * z + a) ^ j ∂gaussianReal 0 1| ≤ K * b ^ 2 * |r' - r| := by
   obtain ⟨K, hK, H⟩ := Real.exists_const_forall_iteratedDeriv_tanh_pow_le 2
   refine ⟨K / 2, by positivity, fun j hj {b a r r'} hb hr hr' => ?_⟩
-  have h := abs_integral_comp_sqrt_sub_le (H j hj).1 (H j hj).2 a
-    (mul_nonneg (sq_nonneg b) hr) (mul_nonneg (sq_nonneg b) hr')
+  have hd (i : ℕ) (hi : i < 2) := (H j hj).1.hasDerivAt_iteratedDeriv (r := i) (mod_cast hi)
+  have h := abs_integral_comp_sqrt_mul_gaussianReal_sub_le (hd 0 two_pos) (hd 1 one_lt_two)
+    ((H j hj).2 2 le_rfl) (mul_nonneg (sq_nonneg b) hr) (mul_nonneg (sq_nonneg b) hr') a
+  rw [iteratedDeriv_zero] at h
   have e : ∀ x z : ℝ, a + √(b ^ 2 * x) * z = b * √x * z + a := fun x z => by
     rw [Real.sqrt_mul (sq_nonneg b), Real.sqrt_sq hb, add_comm]
   simp only [e] at h

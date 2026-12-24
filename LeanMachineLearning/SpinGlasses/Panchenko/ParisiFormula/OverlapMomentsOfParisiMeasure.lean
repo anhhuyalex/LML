@@ -210,10 +210,8 @@ private theorem exists_lt_one_ae_le : ∃ b : ℝ, b < 1 ∧ ∀ᵐ x : Icc (0 :
     h2.hasDerivWithinAt
   simpa using h
 
-/-- **The derivative of the Parisi formula of a pure `p`-spin model.** Let `p ≥ 2` and `t ≠ 0`, and
-let `μ` minimize the Parisi functional for the covariance function `t² x^p`. The derivative of the
-infimum in `t` is `t (1 - ∫ x^p dμ)`. -/
-theorem deriv_parisiInfimum_pow_eq :
+/-- The case `t ≠ 0` of `deriv_parisiInfimum_pow_eq`. -/
+private theorem deriv_parisiInfimum_pow_eq_of_ne_zero :
     deriv (fun t : ℝ => parisiInfimum (fun x => t ^ 2 * (p * x ^ (p - 1)))
       fun x => t ^ 2 * ((p - 1) * x ^ p)) t = t * (1 - ∫ x, (x : ℝ) ^ p ∂μ) := by
   have hp0 : p ≠ 0 := by omega
@@ -266,6 +264,22 @@ theorem deriv_parisiInfimum_pow_eq :
   refine mul_right_cancel₀ (mul_ne_zero ht hp1) ?_
   linear_combination -2 * h0
 
+omit ht in
+/-- **The derivative of the Parisi formula of a pure `p`-spin model.** Let `p ≥ 2`, and let `μ`
+minimize the Parisi functional for the covariance function `t² x^p`. The derivative of the infimum
+in `t` is `t (1 - ∫ x^p dμ)`. For `t = 0` every law is a minimizer, and both sides are `0`. -/
+theorem deriv_parisiInfimum_pow_eq :
+    deriv (fun t : ℝ => parisiInfimum (fun x => t ^ 2 * (p * x ^ (p - 1)))
+      fun x => t ^ 2 * ((p - 1) * x ^ p)) t = t * (1 - ∫ x, (x : ℝ) ^ p ∂μ) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · -- the infimum is an even function of `t`
+    have h := (Function.Even.deriv (f := fun t : ℝ => parisiInfimum
+      (fun x => t ^ 2 * (p * x ^ (p - 1))) fun x => t ^ 2 * ((p - 1) * x ^ p))
+        fun t => by simp only [neg_sq]) 0
+    rw [neg_zero] at h
+    linarith only [h]
+  · exact deriv_parisiInfimum_pow_eq_of_ne_zero hp ht hμ
+
 /-- **The overlap moments of a pure `p`-spin model.** Let `p ≥ 2` and `t ≠ 0`, and let `μ` minimize
 the Parisi functional for the covariance function `t² x^p`. For all centered Gaussian Hamiltonians
 with the covariance `N t² R^p`, the mean Gibbs averages of `R₁₂^p` converge to `∫ x^p dμ`. -/
@@ -287,7 +301,7 @@ theorem tendsto_integral_overlap_pow_integral_parisiMeasure {Ω : ℕ → Type*}
     (Pi.single_eq_of_ne hp0.symm 1) (by simp) (summable_of_ne_finset_zero (s := {p}) fun q hq => by
       rw [Pi.single_eq_of_ne (by simpa using hq), mul_zero]) (fun _ _ => rfl) (t := t) hH hH0
     (fun N hN σ τ => by simp only [zero_add, mul_assoc, tsum_mul_left, hsum, hHc N hN])
-  simp only [parisiInfimum_single_eq hp0, deriv_parisiInfimum_pow_eq hp ht hμ, tsum_pi_single,
+  simp only [parisiInfimum_single_eq hp0, deriv_parisiInfimum_pow_eq hp hμ, tsum_pi_single,
     hsum] at h
   have h1 := (h.const_mul t⁻¹).const_sub 1
   simpa only [inv_mul_cancel_left₀ ht, sub_sub_cancel] using h1

@@ -57,7 +57,7 @@ section SecondProofIncrement
 quenched Gibbs measure on `Fin (N + 1) → ℤˣ` and `S_M(τ) = (√(N + 1))⁻¹ ∑ᵢ g_{M, i} τᵢ` is the
 fresh constraint field. -/
 theorem perceptron_pressure_succ_sub_eq
-    {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u) (hi : Integrable u (gaussianReal 0 1)) :
+    {N M : ℕ} {u : ℝ → ℝ} (hi : Integrable u (gaussianReal 0 1)) :
     let γ : Measure ℝ := gaussianReal 0 1
     let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
     let P_M1 := Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ
@@ -79,74 +79,33 @@ theorem perceptron_pressure_succ_sub_eq
           Real.exp (u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, p.2 i * ((τ i : ℤ) : ℝ)))
           ∂(μ_M p.1)) ∂(P_M.prod γ_row) := by
   intro γ P_M P_M1 γ_row μ_M p_M1 p_M
-  let H (g : Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) : ℝ :=
-    (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g i * ((τ i : ℤ) : ℝ)
-  have hH_m (τ : Fin (N + 1) → ℤˣ) : Measurable fun g => H g τ := by dsimp only [H]; fun_prop
-  have hH_i (τ : Fin (N + 1) → ℤˣ) : Integrable (fun g => u (H g τ)) γ_row := by
-    have hm : Measure.map (fun g => H g τ) γ_row = gaussianReal 0 1 :=
-      map_normalized_constraint_field_eq_gaussianReal (Nat.succ_pos N) τ
-    have hm_i : Integrable u (Measure.map (fun g => H g τ) γ_row) := by rwa [hm]
-    exact hm_i.comp_measurable (hH_m τ)
-  let pEnergy (p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))
-      (τ : Fin (N + 1) → ℤˣ) : ℝ := ∑ k : Fin M, u (H (p.1 k) τ)
-  let Z_M (g₀ : Fin M → Fin (N + 1) → ℝ) : ℝ :=
-    ∑ τ : Fin (N + 1) → ℤˣ, Real.exp (∑ k : Fin M, u (H (g₀ k) τ))
-  let R_inc (p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) : ℝ :=
-    ∫ τ : Fin (N + 1) → ℤˣ, Real.exp (u (H p.2 τ)) ∂(μ_M p.1)
-  have hlog_add (p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :
-      Real.log (∑ τ : Fin (N + 1) → ℤˣ, Real.exp (pEnergy p τ + u (H p.2 τ))) =
-        Real.log (Z_M p.1) + Real.log (R_inc p) :=
-    log_sum_exp_add_eq_log_sum_exp_add_log_integral_exp (pEnergy p) (fun τ => u (H p.2 τ))
-  have hE_m (τ : Fin (N + 1) → ℤˣ) : Measurable fun p => pEnergy p τ :=
-    Finset.measurable_sum _ fun k _ => ((hu.comp (hH_m τ)).comp
-      ((measurable_pi_apply k).comp measurable_fst))
-  have hE1_m (τ : Fin (N + 1) → ℤˣ) :
-      Measurable fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-        pEnergy p τ + u (H p.2 τ) :=
-    (hE_m τ).add ((hu.comp (hH_m τ)).comp measurable_snd)
-  have hFM1_m : Measurable fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-      Real.log (∑ τ, Real.exp (pEnergy p τ + u (H p.2 τ))) := by
-    simpa only [one_mul] using measurable_log_sum_exp hE1_m 1
-  have hp_M1_eq :
-      (∫ g : Fin (M + 1) → Fin (N + 1) → ℝ,
-        Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-          Real.exp (∑ k : Fin (M + 1), u (H (g k) τ))) ∂P_M1) =
-      ∫ p, (Real.log (Z_M p.1) + Real.log (R_inc p)) ∂(P_M.prod γ_row) := by
+  let V (g : Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) : ℝ :=
+    u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g i * ((τ i : ℤ) : ℝ))
+  have hV (τ : Fin (N + 1) → ℤˣ) : Integrable (fun g => V g τ) γ_row :=
+    (show Integrable u (Measure.map _ γ_row) from
+      (map_normalized_constraint_field_eq_gaussianReal N.succ_pos τ).symm ▸ hi).comp_measurable
+        (by fun_prop)
+  have hE (τ : Fin (N + 1) → ℤˣ) :
+      Integrable (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
+        ∑ k, V (p.1 k) τ) (P_M.prod γ_row) :=
+    (integrable_sum_comp_eval fun _ => hV τ).comp_fst γ_row
+  have hEV := integrable_log_sum_exp fun τ => (hE τ).add ((hV τ).comp_snd P_M)
+  have e1 : ∫ g : Fin (M + 1) → Fin (N + 1) → ℝ,
+        Real.log (∑ τ, Real.exp (∑ k, V (g k) τ)) ∂P_M1 =
+      ∫ p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ),
+        Real.log (∑ τ, Real.exp (∑ k, V (p.1 k) τ + V p.2 τ)) ∂(P_M.prod γ_row) := by
     have hmp := measurePreserving_finSuccProd γ_row M
-    have hcomp := hmp.integral_comp_of_aestronglyMeasurable
-      (g := fun p => Real.log (∑ τ, Real.exp (pEnergy p τ + u (H p.2 τ))))
-      hFM1_m.aestronglyMeasurable
     refine (integral_congr_ae (ae_of_all _ fun g => ?_)).trans
-      (hcomp.trans (integral_congr_ae (ae_of_all _ hlog_add)))
-    dsimp only [Function.comp_apply, pEnergy]
-    congr 1; refine Finset.sum_congr rfl fun τ _ => congrArg Real.exp ?_
-    rw [Fin.sum_univ_castSucc]
-    simp [MeasurableEquiv.finSuccProd_apply]
-  have hE_i (τ : Fin (N + 1) → ℤˣ) :
-      Integrable (fun p => pEnergy p τ) (P_M.prod γ_row) :=
-    (integrable_sum_comp_eval fun _ => hH_i τ).comp_fst γ_row
-  have hZM_int : Integrable (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-      Real.log (Z_M p.1)) (P_M.prod γ_row) :=
-    integrable_log_sum_exp hE_i
-  have hR_int : Integrable (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-      Real.log (R_inc p)) (P_M.prod γ_row) := by
-    have hNew := integrable_log_sum_exp (μ := P_M.prod γ_row)
-      (H := fun p τ => pEnergy p τ + u (H p.2 τ))
-      (fun τ => (hE_i τ).add ((hH_i τ).comp_snd P_M))
-    exact (hNew.sub hZM_int).congr (ae_of_all _ fun p => by
-      simp only [Pi.sub_apply]; linarith [hlog_add p])
-  have hZM_fst :
-      (∫ p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ), Real.log (Z_M p.1)
-        ∂(P_M.prod γ_row)) =
-      ∫ g₀ : Fin M → Fin (N + 1) → ℝ, Real.log (Z_M g₀) ∂P_M :=
-    integral_prod_fun_fst_of_isProbabilityMeasure P_M γ_row (fun g₀ => Real.log (Z_M g₀))
-  dsimp only [p_M1, p_M]
-  change ((N : ℝ) + 1)⁻¹ * (∫ g : Fin (M + 1) → Fin (N + 1) → ℝ,
-        Real.log (∑ τ, Real.exp (∑ k, u (H (g k) τ))) ∂P_M1) -
-      ((N : ℝ) + 1)⁻¹ * (∫ g₀ : Fin M → Fin (N + 1) → ℝ, Real.log (Z_M g₀) ∂P_M) =
-    ((N : ℝ) + 1)⁻¹ * ∫ p, Real.log (R_inc p) ∂(P_M.prod γ_row)
-  rw [hp_M1_eq, integral_add hZM_int hR_int, hZM_fst]
-  ring
+      (hmp.integral_comp_of_aestronglyMeasurable hEV.aestronglyMeasurable)
+    simp [Fin.sum_univ_castSucc, MeasurableEquiv.finSuccProd_apply]
+  have e2 : ∫ g₀, Real.log (∑ τ, Real.exp (∑ k, V (g₀ k) τ)) ∂P_M =
+      ∫ p, Real.log (∑ τ, Real.exp (∑ k, V (p.1 k) τ)) ∂(P_M.prod γ_row) :=
+    (integral_prod_fun_fst_of_isProbabilityMeasure P_M γ_row fun g₀ =>
+      Real.log (∑ τ, Real.exp (∑ k, V (g₀ k) τ))).symm
+  refine (mul_sub _ _ _).symm.trans (congrArg _ ?_)
+  refine (congrArg₂ _ e1 e2).trans ((integral_sub hEV (integrable_log_sum_exp hE)).symm.trans
+    (integral_congr_ae (ae_of_all _ fun p => ?_)))
+  exact sub_eq_of_eq_add' (log_sum_exp_add_eq_log_sum_exp_add_log_integral_exp _ (V p.2))
 
 variable {N M : ℕ} {u : ℝ → ℝ}
 
@@ -922,7 +881,7 @@ theorem exists_abs_perceptron_pressure_succ_sub_add_le (D : ℝ) :
   have hui : Integrable u γ :=
     Integrable.of_bound hu.measurable.aestronglyMeasurable |D|
       (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact (hu.abs_le x).trans (le_abs_self D))
-  have h290 := perceptron_pressure_succ_sub_eq (N := N) (M := M) hu.measurable hui
+  have h290 := perceptron_pressure_succ_sub_eq (N := N) (M := M) hui
   dsimp only at h290
   obtain ⟨hφ_c, hφ'_c, hφ1, hφ0, hφ'0⟩ :=
     secondProof_continuity_and_endpoints (N := N) (M := M)
@@ -935,11 +894,26 @@ theorem exists_abs_perceptron_pressure_succ_sub_add_le (D : ℝ) :
   rw [hφ1, hφ0, hφ'0] at htay
   exact abs_increment_le (by positivity) h290 htay
 
+/-- The arithmetic of Eq. (2.93): the Taylor bound of the increment `Δ` together with bounds for the
+first and the second moment of the centered overlap. -/
+private theorem abs_le_of_abs_add_overlap_le {Δ r E B b K Q c L : ℝ} (hL : 0 < L) (hK : 0 ≤ K)
+    (hr : 0 ≤ r) (hrE : r ≤ E) (h : |Δ + r / (2 * L) * B| ≤ K / (2 * L) * Q) (hQ : Q ≤ c / L)
+    (hB : |B| ≤ b / L) : |Δ| ≤ (K / 2 * c + E / 2 * b) / L ^ 2 := by
+  have h1 : |r / (2 * L) * B| ≤ E / (2 * L) * (b / L) := by
+    rw [abs_mul, abs_of_nonneg (by positivity)]
+    gcongr
+    exact div_nonneg (hr.trans hrE) (by positivity)
+  calc |Δ| ≤ |Δ + r / (2 * L) * B| + |r / (2 * L) * B| := by
+        simpa only [add_sub_cancel_right] using abs_sub (Δ + r / (2 * L) * B) (r / (2 * L) * B)
+    _ ≤ K / (2 * L) * (c / L) + E / (2 * L) * (b / L) :=
+        add_le_add (h.trans (mul_le_mul_of_nonneg_left hQ (by positivity))) h1
+    _ = (K / 2 * c + E / 2 * b) / L ^ 2 := by field_simp
+
 /-- **Conditional Eq. (2.93) (discrete increment rate `O((N + 1)⁻²)` under the Chapter 9
 centered-overlap hypothesis):**
 Given `D`, there exist `K, C ≥ 0` such that under (2.7), `(M / (N + 1)) * K ≤ 1`, `(q, r)` solving
 (2.68) at load `M / (N + 1)`, and the explicit Chapter 9 centered-overlap hypothesis
-`|ν(R_{1, 2} - q)| ≤ K_bias / (N + 1)` (`K_bias ≥ 0`),
+`|ν(R_{1, 2} - q)| ≤ K_bias / (N + 1)`,
 $$\left|p_{N+1, M+1}(u) - p_{N+1, M}(u) -
     \frac{1}{N + 1}\,\mathbb{E}\log\mathbb{E}_\xi \exp u(\sqrt{q}\,z + \sqrt{1 - q}\,\xi)\right|
   \le \frac{C + (D^2 / 2)\,K_{\mathrm{bias}}}{(N + 1)^2}.$$
@@ -988,47 +962,8 @@ theorem abs_perceptron_pressure_succ_sub_le_of_centered_overlap (D : ℝ) :
   have hrhat_mem : perceptronRhat u q ∈ Icc (0 : ℝ) (|D| ^ 2) :=
     rhat_mem_Icc hu.abs_deriv_le_abs q
       (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hu.le_abs q z)
-  have hrhat_le : perceptronRhat u q ≤ D ^ 2 := by simpa only [sq_abs] using hrhat_mem.2
-  have h1 := h_inc N M hq_mem hd hb
-  have h2 := h_ov N M hd hb hα hq hr
-  dsimp only at h1 h2 hbias
-  let μ_M (g₀ : Fin M → Fin (N + 1) → ℝ) :=
-    (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-      (fun τ => ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))
-  let B_ov : ℝ := ∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-    ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - q)
-    ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) ∂P_M
-  let Q_ov : ℝ := ∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-    ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - q) ^ 2
-    ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) ∂P_M
-  let Δ : ℝ := p_M1 - p_M -
-    ((N : ℝ) + 1)⁻¹ * (∫ z : ℝ, Real.log (∫ ξ : ℝ,
-      Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ) ∂γ)
-  have h_tri : |Δ| ≤ |Δ + (perceptronRhat u q / (2 * ((N : ℝ) + 1))) * B_ov| +
-      |(perceptronRhat u q / (2 * ((N : ℝ) + 1))) * B_ov| := by
-    simpa only [add_sub_cancel_right] using
-      abs_sub (Δ + (perceptronRhat u q / (2 * ((N : ℝ) + 1))) * B_ov)
-        ((perceptronRhat u q / (2 * ((N : ℝ) + 1))) * B_ov)
-  have h_part1 : |Δ + (perceptronRhat u q / (2 * ((N : ℝ) + 1))) * B_ov| ≤
-      ((K_sec / 2) * L_ov) / ((N : ℝ) + 1) ^ 2 := by
-    calc |Δ + (perceptronRhat u q / (2 * ((N : ℝ) + 1))) * B_ov|
-        ≤ (K_sec / (2 * ((N : ℝ) + 1))) * Q_ov := h1
-      _ ≤ (K_sec / (2 * ((N : ℝ) + 1))) * (L_ov / ((N : ℝ) + 1)) :=
-          mul_le_mul_of_nonneg_left h2 (by positivity)
-      _ = ((K_sec / 2) * L_ov) / ((N : ℝ) + 1) ^ 2 := by field_simp
-  have h_part2 : |(perceptronRhat u q / (2 * ((N : ℝ) + 1))) * B_ov| ≤
-      ((D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2 := by
-    rw [abs_mul, abs_div, abs_of_nonneg hrhat_mem.1, abs_of_pos (by positivity)]
-    calc (perceptronRhat u q / (2 * ((N : ℝ) + 1))) * |B_ov|
-        ≤ (D ^ 2 / (2 * ((N : ℝ) + 1))) * (K_bias / ((N : ℝ) + 1)) :=
-          mul_le_mul (div_le_div_of_nonneg_right hrhat_le (by positivity)) hbias
-            (abs_nonneg _) (by positivity)
-      _ = ((D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2 := by field_simp
-  calc |Δ| ≤ ((K_sec / 2) * L_ov) / ((N : ℝ) + 1) ^ 2 +
-          ((D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2 :=
-        h_tri.trans (add_le_add h_part1 h_part2)
-    _ = ((K_sec / 2) * L_ov + (D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2 :=
-        (add_div _ _ _).symm
+  exact abs_le_of_abs_add_overlap_le (by positivity) hKsec0 hrhat_mem.1
+    (hrhat_mem.2.trans_eq (sq_abs D)) (h_inc N M hq_mem hd hb) (h_ov N M hd hb hα hq hr) hbias
 
 /-- Without constraints the pressure is `log 2`. -/
 private theorem perceptron_pressure_no_constraint (u : ℝ → ℝ) (N : ℕ) :
@@ -1040,6 +975,27 @@ private theorem perceptron_pressure_no_constraint (u : ℝ → ℝ) (N : ℕ) :
     mul_one, Nat.cast_pow, Nat.cast_two, Real.log_pow, integral_const, probReal_univ, one_smul]
   push_cast
   field_simp
+
+/-- At load `0` a solution of (2.68) is `(0, 0)`, and the replica symmetric functional is
+`log 2`. -/
+private theorem perceptronRSFunctional_zero_of_fixedPoint {u : ℝ → ℝ} {q r : ℝ}
+    (hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
+    (hr : r = 0 * perceptronRhat u q) : perceptronRSFunctional u 0 r q = Real.log 2 := by
+  obtain rfl : r = 0 := hr.trans (zero_mul _)
+  obtain rfl : q = 0 := by rw [hq]; simp
+  simp [perceptronRSFunctional_eq_log_two_add]
+
+/-- The sum of `M` steps: two sequences with the same first value, whose increments are close to the
+same number `I m`, differ by at most `M` times the error of one step. -/
+private theorem abs_sub_le_mul_of_abs_increment_sub_le {p F I : ℕ → ℝ} {a b : ℝ} {M : ℕ}
+    (h0 : p 0 = F 0) (hp : ∀ m < M, |p (m + 1) - p m - I m| ≤ a)
+    (hF : ∀ m < M, |F (m + 1) - F m - I m| ≤ b) : |p M - F M| ≤ M * (a + b) := by
+  have h := dist_le_range_sum_of_dist_le (f := fun m => p m - F m) (d := fun _ => a + b) M
+    fun {m} hm => by
+      rw [dist_comm, Real.dist_eq, show p (m + 1) - F (m + 1) - (p m - F m) =
+        (p (m + 1) - p m - I m) - (F (m + 1) - F m - I m) by ring]
+      exact (abs_sub _ _).trans (add_le_add (hp m hm) (hF m hm))
+  simpa [h0, dist_comm, Real.dist_eq, mul_add] using h
 
 /-- **Summation step completing the second proof of Theorem 2.4.2 (conditional on the Chapter 9
 centered-overlap hypothesis):**
@@ -1062,7 +1018,7 @@ theorem abs_perceptron_pressure_sub_rs_le_of_centered_overlap (D : ℝ) :
         ∀ {q r : ℝ},
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        ∀ {K_bias : ℝ}, 0 ≤ K_bias →
+        ∀ {K_bias : ℝ},
         (∀ (m : ℕ), m < M →
           ∀ {qm rm : ℝ},
             qm = (∫ z : ℝ, Real.tanh (z * Real.sqrt rm) ^ 2 ∂gaussianReal 0 1) →
@@ -1089,103 +1045,37 @@ theorem abs_perceptron_pressure_sub_rs_le_of_centered_overlap (D : ℝ) :
     abs_perceptron_pressure_succ_sub_le_of_centered_overlap D
   obtain ⟨K_br, hKbr_pos, h_br⟩ := exists_branch_taylor_perceptronRSFunctional_le D
   obtain ⟨K_uniq, hKuniq0, h_uniq⟩ := exists_unique_rs_fixed_point D
-  let K : ℝ := max (max K_inc K_br) (max K_uniq 1)
-  let C : ℝ := C_inc + D ^ 4 / 2
-  refine ⟨K, C, by positivity, by positivity, ?_⟩
-  intro N M u hd hb hα q r hq hr K_bias hKbias0 hbias γ P_M α p_M
+  refine ⟨max (max K_inc K_br) K_uniq, C_inc + D ^ 4 / 2, le_max_of_le_right hKuniq0,
+    by positivity, ?_⟩
+  intro N M u hd hb hα q r hq hr K_bias hbias γ P_M α p_M
   obtain ⟨q_br, r_br, hspec_br, -, htay_br⟩ := h_br hd hb
-  have hL_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  have hK_ge_br : K_br ≤ K := (le_max_right K_inc K_br).trans (le_max_left _ _)
-  have hK_ge_inc : K_inc ≤ K := (le_max_left K_inc K_br).trans (le_max_left _ _)
-  have hK_ge_uniq : K_uniq ≤ K := (le_max_left K_uniq 1).trans (le_max_right _ _)
-  let p_seq (m : ℕ) : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ g : Fin m → Fin (N + 1) → ℝ,
-    Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-      Real.exp (∑ k : Fin m,
+  have hα0 (m : ℕ) : 0 ≤ (m : ℝ) / ((N : ℝ) + 1) := by positivity
+  have hle {K' : ℝ} (hK : K' ≤ max (max K_inc K_br) K_uniq) {m : ℕ} (hm : m ≤ M) :
+      (m : ℝ) / ((N : ℝ) + 1) * K' ≤ 1 :=
+    ((mul_le_mul_of_nonneg_left hK (hα0 m)).trans (by gcongr)).trans hα
+  have hbr {m : ℕ} (hm : m ≤ M) := hle (K' := K_br) (by simp) hm
+  have hspec {m : ℕ} (hm : m ≤ M) := hspec_br _ (hα0 m) (hbr hm)
+  -- `(q, r)` is the value of the branch at `α`
+  obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 ((h_uniq hd hb (hα0 M) (hle (le_max_right _ _) le_rfl)).unique
+    (y₁ := (q, r)) (y₂ := (q_br α, r_br α)) ⟨hq, hr⟩ (hspec le_rfl))
+  let F (m : ℕ) : ℝ := perceptronRSFunctional u ((m : ℝ) / ((N : ℝ) + 1))
+    (r_br ((m : ℝ) / ((N : ℝ) + 1))) (q_br ((m : ℝ) / ((N : ℝ) + 1)))
+  have hF0 : F 0 = Real.log 2 := by
+    have h := hspec M.zero_le; simp only [F, Nat.cast_zero, zero_div] at h ⊢
+    exact perceptronRSFunctional_zero_of_fixedPoint h.1 h.2
+  refine (abs_sub_le_mul_of_abs_increment_sub_le (F := F)
+    (p := fun m => ((N : ℝ) + 1)⁻¹ * ∫ g : Fin m → Fin (N + 1) → ℝ,
+      Real.log (∑ τ : Fin (N + 1) → ℤˣ, Real.exp (∑ k : Fin m,
         u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))))
-    ∂(Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin (N + 1) => γ)
-  let F_seq (m : ℕ) : ℝ :=
-    perceptronRSFunctional u ((m : ℝ) / ((N : ℝ) + 1))
-      (r_br ((m : ℝ) / ((N : ℝ) + 1))) (q_br ((m : ℝ) / ((N : ℝ) + 1)))
-  -- Base case `m = 0`: `p_seq 0 = log 2` and `F_seq 0 = log 2`.
-  have hp0_eq : p_seq 0 = Real.log 2 := perceptron_pressure_no_constraint u N
-  have hF0_eq : F_seq 0 = Real.log 2 := by
-    dsimp only [F_seq]
-    rw [Nat.cast_zero, zero_div]
-    have hspec0 := hspec_br 0 le_rfl (by simp)
-    have hr0 : r_br 0 = 0 := by rw [hspec0.2, zero_mul]
-    have hq0 : q_br 0 = 0 := by rw [hspec0.1, hr0, Real.sqrt_zero]; simp
-    rw [hr0, hq0, perceptronRSFunctional_eq_log_two_add]
-    simp [Real.sqrt_zero]
-  -- Uniqueness at `m = M` identifies `(q, r)` with `(q_br α, r_br α)`:
-  have huniq_M := h_uniq hd hb hα0 ((mul_le_mul_of_nonneg_left hK_ge_uniq hα0).trans hα)
-  have hqr_eq : (q, r) = (q_br α, r_br α) := by
-    obtain ⟨p₀, hp₀, huniq⟩ := huniq_M
-    have h1 : (q, r) = p₀ := huniq (q, r) ⟨hq, hr⟩
-    have h2 : (q_br α, r_br α) = p₀ :=
-      huniq (q_br α, r_br α) (hspec_br α hα0 ((mul_le_mul_of_nonneg_left hK_ge_br hα0).trans hα))
-    exact h1.trans h2.symm
-  have hFM_eq : F_seq M = perceptronRSFunctional u α r q := by
-    have hq_eq : q = q_br α := congrArg Prod.fst hqr_eq
-    have hr_eq : r = r_br α := congrArg Prod.snd hqr_eq
-    dsimp only [F_seq, α] at hq_eq hr_eq ⊢
-    rw [← hq_eq, ← hr_eq]
-  -- Step bound for each `m < M`:
-  have hstep (m : ℕ) (hm : m < M) :
-      |(p_seq (m + 1) - F_seq (m + 1)) - (p_seq m - F_seq m)| ≤
-        (C + (D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2 := by
-    let am : ℝ := (m : ℝ) / ((N : ℝ) + 1)
-    let bm : ℝ := ((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)
-    have ham0 : 0 ≤ am := by dsimp only [am]; positivity
-    have hbm0 : 0 ≤ bm := by dsimp only [bm]; positivity
-    have hbm_le_α : bm ≤ α := by
-      dsimp only [bm, α]
-      exact div_le_div_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hm) hL_pos.le
-    have ham_le_α : am ≤ α := by
-      dsimp only [am, α]
-      exact div_le_div_of_nonneg_right (by exact_mod_cast hm.le) hL_pos.le
-    have hamK_br : am * K_br ≤ 1 :=
-      (mul_le_mul ham_le_α hK_ge_br (by positivity) hα0).trans hα
-    have hbmK_br : bm * K_br ≤ 1 :=
-      (mul_le_mul hbm_le_α hK_ge_br (by positivity) hα0).trans hα
-    have hamK_inc : am * K_inc ≤ 1 :=
-      (mul_le_mul ham_le_α hK_ge_inc (by positivity) hα0).trans hα
-    obtain ⟨hqm, hrm⟩ := hspec_br am ham0 hamK_br
-    have hbias_m := hbias m hm hqm hrm
-    have hp_step := h_inc N m hd hb hamK_inc hqm hrm hbias_m
-    have hF_step := htay_br am bm ham0 hamK_br hbm0 hbmK_br
-    have hbm_sub_am : bm - am = ((N : ℝ) + 1)⁻¹ := by
-      dsimp only [bm, am]; push_cast; field_simp; ring
-    rw [hbm_sub_am] at hF_step
-    let I_m : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ z : ℝ, Real.log (∫ ξ : ℝ,
-      Real.exp (u (Real.sqrt (q_br am) * z + Real.sqrt (1 - q_br am) * ξ)) ∂γ) ∂γ
-    have hrew : (p_seq (m + 1) - F_seq (m + 1)) - (p_seq m - F_seq m) =
-        (p_seq (m + 1) - p_seq m - I_m) - (F_seq (m + 1) - F_seq m - I_m) := by ring
-    rw [hrew]
-    refine (abs_sub _ _).trans ?_
-    calc |p_seq (m + 1) - p_seq m - I_m| + |F_seq (m + 1) - F_seq m - I_m|
-        ≤ (C_inc + (D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2 +
-            (D ^ 4 / 2) * (((N : ℝ) + 1)⁻¹) ^ 2 :=
-          add_le_add hp_step hF_step
-      _ = (C + (D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2 := by
-          dsimp only [C]; rw [inv_pow]; field_simp; ring
-  -- Telescope over `m ∈ Finset.range M`:
-  let δ (m : ℕ) : ℝ := p_seq m - F_seq m
-  have hδ0 : δ 0 = 0 := by dsimp only [δ]; rw [hp0_eq, hF0_eq, sub_self]
-  have htel : δ M - δ 0 = ∑ m ∈ Finset.range M, (δ (m + 1) - δ m) :=
-    (Finset.sum_range_sub δ M).symm
-  rw [hδ0, sub_zero] at htel
-  have hδM : δ M = p_M - perceptronRSFunctional u α r q := by
-    dsimp only [δ, p_seq, p_M, P_M]; rw [hFM_eq]
-  rw [← hδM, htel]
-  calc |∑ m ∈ Finset.range M, (δ (m + 1) - δ m)|
-      ≤ ∑ m ∈ Finset.range M, |δ (m + 1) - δ m| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _m ∈ Finset.range M, (C + (D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2 :=
-        Finset.sum_le_sum fun m hm => hstep m (Finset.mem_range.1 hm)
-    _ = (M : ℝ) * ((C + (D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2) := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    _ = (α / ((N : ℝ) + 1)) * (C + (D ^ 2 / 2) * K_bias) := by
-        dsimp only [α]; field_simp
+      ∂(Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin (N + 1) => γ))
+    ((perceptron_pressure_no_constraint u N).trans hF0.symm)
+    (fun m hm => h_inc N m hd hb (hle (by simp) hm.le) (hspec hm.le).1 (hspec hm.le).2
+      (hbias m hm (hspec hm.le).1 (hspec hm.le).2))
+    (b := D ^ 4 / 2 * (((N : ℝ) + 1)⁻¹) ^ 2) fun m hm => ?_).trans_eq ?_
+  · have h := htay_br _ _ (hα0 m) (hbr hm.le) (hα0 (m + 1)) (hbr hm)
+    rw [← sub_div, Nat.cast_add_one, add_sub_cancel_left, one_div] at h
+    simpa only [F, Nat.cast_add_one] using h
+  · simp only [α]; field_simp; ring
 
 end SecondProofIncrement
 
