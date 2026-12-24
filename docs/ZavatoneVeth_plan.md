@@ -258,8 +258,8 @@ To do (no caller yet):
   formalized: the stochastic differential equations as processes (H.3.2-H.3.4, H.4).
   Kept: `ℝ` valued matrices and vectors, since the model is stated coordinatewise.
 * H.4: the covariance at time `t` for any skew part is `ForMathlib/Analysis/Normed/Algebra/`
-  `ExpSylvester.lean` (Banach algebra identity), the `W₂` formulas were done before. Not done: the
-  KL formulas (H.99), (H.101), (H.114) (Tau Ceti has isotropic Gaussian KL only) and the two time
+  `ExpSylvester.lean` (Banach algebra identity), the `W₂` formulas were done before, and the
+  KL formulas are in the section "Gaussian KL divergence" below. Not done: the two time
   covariance.
 * H.2.5 (first spike as `ρ ↑ 1`) is `EquicorrelationLimit.lean`; the later time steps are
   heuristic in the thesis. Kept: `Ψ` with unit variance and a `ρ` independent `Γ`.
@@ -435,3 +435,11 @@ Other:
   deleted.
 * `NTK.chebyshev_average_pi` against Tau Ceti's sample-mean bounds: not checked.
 * `iidGaussianProbabilityMeasure` (`DeepLinear/Limits`) against `Measure.pi` of `gaussianReal`.
+
+## Gaussian KL divergence (H.99), (H.101), (H.114)
+
+Done: `ForMathlib/Probability/Distributions/Gaussian/KLDivCovariance.lean` proves the general
+formula with two means and two positive definite covariances (Tau Ceti had only the isotropic
+case), and the form `-(tr E + log det (1 - E)) / 2` for covariances `(1 - E) S` and `S`.
+Positive definiteness of `(1 - E) S` is a hypothesis. The 2-Wasserstein formulas (H.100),
+(H.102), (H.115) follow from `Gaussian/WassersteinCommute` (same displays as (14.14), (14.15)).

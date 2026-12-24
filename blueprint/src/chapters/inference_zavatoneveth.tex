@@ -916,7 +916,7 @@ $\mathcal N(0,(1-e^{-2t})\Sigma)$. Both covariances commute with $\Sigma$, so
 Lemma~\ref{lem:zv:wassersteinCommute} gives, in the eigenvalues $\sigma_i$ of $\Sigma$,
 $\sum_i\sigma_i\bigl(1-(1-e^{-2t/\sigma_i})^{1/2}\bigr)^2$ and
 $\bigl(1-(1-e^{-2t})^{1/2}\bigr)^2\sum_i\sigma_i$. The displays (14.14) and (14.15) are the square
-roots. The two laws at time $t$ are the standard solutions of the linear stochastic differential
+roots. The same displays appear as (H.100), (H.102) and (H.115). The two laws at time $t$ are the standard solutions of the linear stochastic differential
 equations and are not formalized here.
 
 \section{Dimensionality of representations (Chapter 9)}
@@ -1080,6 +1080,32 @@ The derivative of $-e^{-sa}xe^{-sb}$ is the integrand. For the matrices, $a\Sigm
 The left side is the covariance at time $t$ of $dz=-az\,dt+\sqrt{2D}\,dW$ from $z_0=0$, for any
 $S$ and with no normality of $a$; the existence of the process is not formalized. With $S=0$,
 $D=1$ this is (H.97), and with $D=\Sigma$, $S=0$ it is (H.104).
+
+\begin{theorem}[Kullback--Leibler divergence of Gaussian laws; relaxation of a linear sampler, Eqs.~(H.99), (H.114)]
+\label{thm:zv:gaussianKL}
+\lean{ProbabilityTheory.klDiv_multivariateGaussian_of_posDef,
+  ProbabilityTheory.klDiv_multivariateGaussian_one_sub_mul}
+\leanok
+For positive definite $C, S \in \mathbb{R}^{d\times d}$ and $a, b\in\mathbb{R}^d$,
+\[
+  \mathrm{KL}\big(\mathcal{N}(a,C)\,\|\,\mathcal{N}(b,S)\big)
+  = \tfrac12\Big(\operatorname{tr}(S^{-1}C) + (a-b)^\top S^{-1}(a-b) - d
+    - \log\frac{\det C}{\det S}\Big).
+\]
+In particular, if $C=(I-E)S$ is positive definite, then
+$\mathrm{KL}(\mathcal{N}(0,C)\,\|\,\mathcal{N}(0,S)) = -\tfrac12\big(\operatorname{tr}E + \log\det(I-E)\big)$.
+The first formula is classical and is not stated in the thesis. Taking
+$E = e^{-2t\Sigma^{-1}}$, $S=\Sigma$ in the second gives (H.99), and hence its eigenvalue form
+(H.101); taking $E = e^{-2t}I$ gives
+$-\tfrac{d}{2}\big(e^{-2t} + \log(1-e^{-2t})\big)$ for sampling in the space of natural
+parameters, which does not depend on $\Sigma$.
+\end{theorem}
+\begin{proof}
+\leanok
+Both laws have densities with respect to Lebesgue measure, so the log-likelihood ratio is a
+difference of two quadratic forms plus $\tfrac12\log(\det S/\det C)$. Integrate under
+$\mathcal{N}(a,C)$ using $\mathbb{E}\,(x-b)^\top M (x-b) = \operatorname{tr}(MC) + (a-b)^\top M(a-b)$.
+\end{proof}
 
 \section{Monomial networks (Appendix J.5.2)}
 
