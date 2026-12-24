@@ -756,6 +756,27 @@ At $M=0$ the signal vanishes, so $X=\alpha Q$ with $Q=\mathbb E\,mm^\top$, $m(y)
 $M_1=(I+X)^{-1}X$. Hence $M_1v=0$ if and only if $v^\top Qv=\mathbb E\langle v,m\rangle^2=0$.
 \end{proof}
 
+\begin{theorem}[Theorem 4.2.1: recovery in one step on finitely many samples]\label{thm:hdr:trivial-subspace-samples}
+\lean{MultiIndex.integral_inner_condExp_mul_inner,
+      MultiIndex.ae_exists_le_average_inner_condExp_mul_inner}
+\leanok
+\uses{thm:hdr:trivial-subspace}
+\hdrsource{Theorem 4.2.1, Definition 4.2.1 and the definition (1.12) of weak recovery, after Troiani et al.}
+Let $(z_i,y_i)$ be i.i.d.\ with $z$ square integrable in a finite dimensional Euclidean space, let
+$h(y)=\mathbb E[z\mid y]$, and let $T$ be a subspace with no nonzero $v$ such that $\langle h(y),v\rangle=0$ almost
+surely. There is $c>0$ such that almost surely, for all large $n$ and all $v\in T$,
+\[\frac1n\sum_{i\le n}\langle h(y_i),v\rangle\langle z_i,v\rangle\ge c\|v\|^2.\]
+For $z_i=W_\star x_i$ this is the overlap with the teacher of the estimator after one step, up to the invertible
+linear denoiser. The inputs need not be Gaussian, the channel is arbitrary, and the convergence is almost sure.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Since $h(y)$ is a conditional expectation, $\mathbb E\langle h,u\rangle\langle z,v\rangle=
+\mathbb E\langle h,u\rangle\langle h,v\rangle$. By the strong law of large numbers the averages over a basis converge
+to these numbers, and the limiting quadratic form is positive definite on $T$.
+\end{proof}
+
 \begin{remark}[The remaining statements]\label{rem:hdr:remaining}
 \hdrsource{Theorems 4.2.1, 4.2.2, 4.4.1, Conjecture 4.2.1, Definition 4.3.1, Proposition 4.3.1,
 Remarks 4.2.2, 4.4.1}
