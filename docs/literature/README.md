@@ -94,3 +94,35 @@ Added 23 December 2026. Sources of the section on dense associative memories in
 
 Ramsauer et al., *Hopfield networks is all you need*, arXiv:2008.02217 (energy, update rule, Theorems 1 and 2), was
 read but is not stored here because the file has 16 MB.
+
+## Loureiro_HDR
+
+Added 23 December 2026. Papers cited by the thesis in `docs/SpinGlasses_Loureiro_HDR_source_text.md`, used by the blueprint
+chapter `blueprint/src/chapters/hdr_loureiro.tex`. The arXiv titles were checked against the bibliography.
+
+| File | Why it is here |
+| --- | --- |
+| Bach_2024_double_descent_random_projections_2303.01372.pdf | [Bac24]: ridge risk at proportional size with a general covariance (Proposition 2.1.1, Section 2.2) |
+| Defilippis_Loureiro_Misiakiewicz_2024_dimension_free_random_features_2405.15699.pdf | [DLM24]: Theorem 2.1.1, deterministic equivalents for random feature ridge regression |
+| Cheng_Montanari_2022_dimension_free_ridge_regression_2210.08571.pdf | Not in the list above from the thesis; non-asymptotic ridge risk in any dimension |
+| Bartlett_Mendelson_2002_Rademacher_Gaussian_complexities.pdf | [BM02]: Rademacher complexity bounds (from jmlr.org) |
+| Cui_et_al_2021_kernel_regression_rates_2105.15004.pdf | [Cui+21]: rates of Theorems 2.3.1 and 2.3.2 |
+| Loureiro_et_al_2021_teacher_student_learning_curves_2102.08127.pdf | [Lou+21a]: Theorems 2.5.1, 2.5.2 (convex losses, Gaussian covariate model) |
+| Mei_Misiakiewicz_Montanari_2022_hypercontractivity_kernel_concentration_2101.10588.pdf | [MMM22]: Theorem 2.4.1 |
+| Goldt_et_al_2022_Gaussian_equivalence_2006.14709.pdf | [Gol+22]: Gaussian equivalence of generative models |
+| Hu_Lu_2022_universality_random_features_2009.07669.pdf | [HL22]: universality for random features |
+| Montanari_Saeed_2022_universality_empirical_risk_2202.08832.pdf | [MS22]: universality of empirical risk minimisation |
+| Schroder_et_al_2023_deep_random_features_2302.00401.pdf | [Sch+23]: deep random features |
+| Schroder_et_al_2024_deep_structured_features_2402.13999.pdf | [Sch+24b]: Conjecture 2.7.1 and Theorem 2.7.1 |
+| Dandi_et_al_2024_one_giant_step_2305.18270.pdf | [Dan+24a]: Theorems 3.2.1, 3.2.2, 3.3.1 |
+| Cui_et_al_2024_one_gradient_step_2402.04980.pdf | [Cui+24]: Theorems 3.4.1, 3.4.2 |
+| Dandi_et_al_2025_spectrum_learned_features_2410.18938.pdf | [Dan+25]: spectrum of the features after one step |
+| Troiani_et_al_2025_weak_learnability_multi_index_2405.15480.pdf | [Tro+25]: Theorems 4.2.1, 4.2.2 |
+| Defilippis_et_al_2025_spectral_transitions_multi_index_2502.02545.pdf | [Def+25]: Theorem 4.4.1 |
+| Aubin_et_al_2018_committee_machine_1806.05451.pdf | [Aub+18]: committee machine, state evolution with matrix iterates |
+| Gerbelot_Berthier_2023_graph_based_AMP_2109.11905.pdf | [GB23]: state evolution for graph-based, matrix-valued, non-separable AMP (Lemma 4.1.1) |
+
+Related papers already stored elsewhere: Javanmard-Montanari state evolution is cited by the AMP files, and
+Berthier-Montanari-Nguyen (1708.03950) is in `Zdeborova_ch9`.
+
+**Not** here: A. Tsybakov, *Introduction to Nonparametric Estimation*, Springer 2008 (Theorem 1.2.1), a book.
