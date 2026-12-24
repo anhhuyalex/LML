@@ -103,6 +103,21 @@ theorem softThresholdRisk_le_of_abs_le {lam : ℝ} (hlam : 0 ≤ lam) {a b : ℝ
   rw [habs a, habs b]
   exact hmono (abs_nonneg a) (abs_nonneg b) hab
 
+/-- The mean squared error of soft thresholding at noise level `τ` and threshold `ατ` is `τ²` times
+the risk of unit noise at the rescaled signal `x / τ`. -/
+theorem integral_sq_softThreshold_mul_add_mul_sub {τ : ℝ} (hτ : 0 < τ) (α x : ℝ) :
+    ∫ z, (softThreshold (α * τ) (x + τ * z) - x) ^ 2 ∂gaussianReal 0 1 =
+      τ ^ 2 * softThresholdRisk α (τ⁻¹ * x) := by
+  rw [softThresholdRisk_def, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  have hx : x = τ * (τ⁻¹ * x) := by field_simp
+  have e : x + τ * z = τ * (τ⁻¹ * x + z) := by rw [mul_add, ← hx]
+  change (softThreshold (α * τ) (x + τ * z) - x) ^ 2 =
+    τ ^ 2 * (softThreshold α (τ⁻¹ * x + z) - τ⁻¹ * x) ^ 2
+  rw [e, mul_comm α, softThreshold_mul hτ.le]
+  conv_lhs => arg 1; arg 2; rw [hx]
+  rw [← mul_sub, mul_pow]
+
 end TauCeti
 
 namespace ProbabilityTheory
@@ -114,7 +129,9 @@ variable {E : Type*} [TopologicalSpace E] [Zero E] [MulActionWithZero ℝ E] [Co
   {ρ : E → ℝ} {σ C : ℝ}
 
 omit [TopologicalSpace E] [ContinuousSMul ℝ E] [OpensMeasurableSpace E] [IsProbabilityMeasure μ] in
-private theorem strictAntiOn_sq_div_add_integral
+/-- The function `τ ↦ σ² / τ² + ∫ ρ (τ⁻¹ • x) ∂μ` is strictly decreasing on the positive reals if
+`ρ` increases along the rays from the origin and `σ > 0`. -/
+theorem strictAntiOn_sq_div_add_integral
     (hρm : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, ρ (t • x) ≤ ρ x) (hσ : 0 < σ)
     (hint : ∀ τ : ℝ, Integrable (fun x => ρ (τ⁻¹ • x)) μ) :
     StrictAntiOn (fun τ : ℝ => σ ^ 2 / τ ^ 2 + ∫ x, ρ (τ⁻¹ • x) ∂μ) (Ioi 0) := by
@@ -214,19 +231,8 @@ theorem existsUnique_softThreshold_stateEvolution_iff {δ α : ℝ} (hσ : 0 < �
         ∂gaussianReal 0 1 ∂μ = τ ^ 2) ↔ softThresholdRisk α 0 < δ := by
   have hscale (τ : ℝ) (hτ : 0 < τ) :
       δ⁻¹ * ∫ x, ∫ z, (softThreshold (α * τ) (x + τ * z) - x) ^ 2 ∂gaussianReal 0 1 ∂μ =
-        τ ^ 2 * ∫ x, δ⁻¹ * softThresholdRisk α (x / τ) ∂μ := by
-    have h (x : ℝ) : ∫ z, (softThreshold (α * τ) (x + τ * z) - x) ^ 2 ∂gaussianReal 0 1 =
-        τ ^ 2 * softThresholdRisk α (x / τ) := by
-      rw [softThresholdRisk_def, ← integral_const_mul]
-      refine integral_congr_ae (ae_of_all _ fun z => ?_)
-      have e : x + τ * z = τ * (x / τ + z) := by field_simp
-      have hx : x = τ * (x / τ) := by field_simp
-      change (softThreshold (α * τ) (x + τ * z) - x) ^ 2 =
-        τ ^ 2 * (softThreshold α (x / τ + z) - x / τ) ^ 2
-      rw [e, mul_comm α, softThreshold_mul hτ.le]
-      conv_lhs => arg 1; arg 2; rw [hx]
-      rw [← mul_sub, mul_pow]
-    simp only [h, integral_const_mul]
+        τ ^ 2 * ∫ x, δ⁻¹ * softThresholdRisk α (τ⁻¹ * x) ∂μ := by
+    simp only [integral_sq_softThreshold_mul_add_mul_sub hτ, integral_const_mul]
     ring
   have key := existsUnique_sq_add_sq_mul_integral_comp_div_eq_iff (μ := μ) (σ := σ)
     (ρ := fun θ : ℝ => δ⁻¹ * softThresholdRisk α θ) (C := δ⁻¹ * (1 + α ^ 2))
@@ -236,10 +242,9 @@ theorem existsUnique_softThreshold_stateEvolution_iff {δ α : ℝ} (hσ : 0 < �
       exact mul_le_of_le_one_left (abs_nonneg x) ht.2)) (inv_nonneg.2 hδ.le))
     (fun θ => mul_le_mul_of_nonneg_left (softThresholdRisk_le_one_add_sq hα θ)
       (inv_nonneg.2 hδ.le)) hσ
-  simp only [smul_eq_mul, inv_mul_eq_div _ (_ : ℝ)] at key
-  rw [div_lt_one hδ] at key
+  simp only [smul_eq_mul] at key
+  rw [inv_mul_eq_div, div_lt_one hδ] at key
   refine Iff.trans (existsUnique_congr fun τ => and_congr_right fun hτ => ?_) key
   rw [hscale τ hτ]
-  simp only [inv_mul_eq_div]
 
 end ProbabilityTheory

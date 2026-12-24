@@ -330,6 +330,56 @@ proof conditions on the past of the iteration; here the Lipschitz case follows f
 by stability of the iteration.
 \end{remark}
 
+\begin{theorem}[Calibration of the lasso threshold]\label{thm:mei:lasso-calibration}
+  \lean{ProbabilityTheory.exists_softThreshold_stateEvolution_calibration,
+    TauCeti.softThresholdRisk_zero_lt_two_mul_measureReal_Ioi,
+    continuousOn_of_strictAntiOn_apply_eq}
+  \leanok
+  \uses{thm:mei:lasso-se}
+  [Bayati--Montanari 2012, Proposition 1.4; Lecture 12] Let $\sigma > 0$, $\delta > 0$ and
+  $\lambda > 0$, and let $X$ be independent of the standard Gaussian $Z$; if $\delta \ge 1$ assume
+  $\mathbb{E}X^2 < \infty$. Then there are $\alpha > 0$ and $\tau > 0$ with
+  \[
+    \tau^2 = \sigma^2 + \delta^{-1}\,\mathbb{E}\big(\eta_{\alpha\tau}(X + \tau Z) - X\big)^2,
+    \qquad
+    \lambda = \alpha\tau\Big(1 - \delta^{-1}\,\mathbb{P}\big(|X + \tau Z| > \alpha\tau\big)\Big).
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Let $r_\alpha(\theta) = \mathbb{E}(\eta_\alpha(\theta + Z) - \theta)^2$ and let $s$ be the set of
+  $\alpha \ge 0$ with $r_\alpha(0) < \delta$. On $s$ the first equation has exactly one solution
+  $\tau(\alpha)$, and after division by $\tau^2$ its right side is strictly decreasing in $\tau$, so
+  $\tau(\alpha)$ is continuous in $\alpha$. Call $\lambda(\alpha)$ the right side of the second
+  equation. Since $\tau(\alpha) \ge \sigma$, the probability in $\lambda(\alpha)$ tends to $0$ and
+  $\lambda(\alpha) \to \infty$ as $\alpha \to \infty$. It remains to find $\alpha \in s$ with
+  $\lambda(\alpha) < \lambda$ and to apply the intermediate value theorem.
+
+  \emph{Case $\delta < 1$.} There is $\alpha_0 > 0$ with $r_{\alpha_0}(0) \ge \delta$ such that $s$
+  contains $(\alpha_0, \alpha_1]$ for some $\alpha_1$. Then $\tau(\alpha) \to \infty$ as
+  $\alpha \downarrow \alpha_0$, the probability tends to $2\,\mathbb{P}(Z > \alpha_0)$, and Mills'
+  inequality $\alpha\,\mathbb{P}(Z > \alpha) < \varphi(\alpha)$ gives
+  $\delta \le r_{\alpha_0}(0) < 2\,\mathbb{P}(Z > \alpha_0)$. Hence $\lambda(\alpha) \le 0$ near
+  $\alpha_0$.
+
+  \emph{Case $\delta \ge 1$.} Here $1 - r_\alpha(0) \ge c\alpha$ for small $\alpha \ge 0$ and some
+  $c > 0$, and $r_\alpha(\theta) \le r_\alpha(0) + \theta^2$ gives
+  $\tau(\alpha)^2\,(\delta - r_\alpha(0)) \le \delta\sigma^2 + \mathbb{E}X^2$. Hence
+  $\alpha\tau(\alpha) = O(\sqrt{\alpha})$, and $\lambda(\alpha) \le \alpha\tau(\alpha)$.
+\end{proof}
+
+\begin{remark}[Comparison with Proposition 1.4 of Bayati--Montanari]\label{rem:mei:lasso-calibration}
+  \uses{thm:mei:lasso-calibration}
+  The proposition states that $\lambda(\alpha) \to -\infty$ at the left end of the range of
+  $\alpha$. This holds for $\delta < 1$. For $\delta = 1$ the left end is $\alpha = 0$ and
+  $\lambda(\alpha) \to 0$; for $\delta > 1$ one has $\lambda(0) = 0$. The error is minor: the
+  consequence that every $\lambda > 0$ is attained is true, by the second case of the proof. Their
+  standing assumptions include a moment of $X$ of order $2k - 2$ and, for $\delta < 1$, no moment is
+  needed here. Uniqueness of $\alpha$ (their Corollary 1.7) follows from the lasso risk limit and is
+  not formalized.
+\end{remark}
+
 \begin{remark}[Approximate message passing]\label{rem:mei:amp}
   \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz}
   \leanok

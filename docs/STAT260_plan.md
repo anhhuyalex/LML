@@ -11,7 +11,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | Lecture | Content | Status |
 |---|---|---|
 | 1 | LASSO, restricted strong convexity bound | covered by Tau Ceti (`lasso_restrictedEigenvalue`) |
-| 12 | existence and uniqueness for the lasso state evolution equation | new: `SoftThresholdStateEvolution.lean` |
+| 12 | existence and uniqueness for the lasso state evolution equation | new: `SoftThresholdStateEvolution.lean`; calibration to the penalty in `SoftThresholdCalibration.lean` |
 | 1, 12 | Bayati–Montanari asymptotic risk | not formalized (below) |
 | 2 | derivatives of the free energy | covered |
 | 3 | Curie–Weiss free entropy | covered |
@@ -74,6 +74,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
    Lecture 19. Do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains
    `integral_le_integral_multivariateGaussian_of_sum_nonneg` as the bounded-Hessian case.
+20. [x] Calibration of the lasso threshold. New general lemmas:
+    `continuousOn_of_strictAntiOn_apply_eq` (`ParametricRoot.lean`) and
+    `integral_sq_softThreshold_mul_add_mul_sub`. Kept on `ℝ`: the signal, which is a coordinate
+    of the unknown vector; kept Gaussian: the noise, which enters through Mills' inequality.
 
 ## Kept specific, and why
 
@@ -99,7 +103,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   (`isLassoSolution_iff_eq_softThreshold_of_residual`) are done. Missing: the convergence of the
   iterates to the minimizer. Possible next project; the alternative route is the
   CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
-  threshold `α` to the penalty `λ` (second equation of Lecture 12) is also not formalized.
+  threshold `α` to the penalty `λ` (second equation of Lecture 12) is done
+  (`exists_softThreshold_stateEvolution_calibration`); uniqueness of `α` follows in the source from
+  the risk limit, so it waits for it.
 * **Fan–Mei–Montanari TAP theorem** (Lecture 24): a Kac–Rice complexity computation. Tau Ceti has
   only the Kac–Rice upper bound.
 * **Mei–Montanari random features asymptotics** (Lecture 24): a linear pencil analysis; the
@@ -107,4 +113,6 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 
 ## Errata found
 
+* Bayati–Montanari (LASSO risk), Proposition 1.4: `λ(α) → −∞` at the left end holds only for
+  `δ < 1`; for `δ ≥ 1` the limit is `0`. Minor: every `λ > 0` is still attained.
 * Lecture 9, solution text: states `λ < 1` where `λ > 1` is meant.

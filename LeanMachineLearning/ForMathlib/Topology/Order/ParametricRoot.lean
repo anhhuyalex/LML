@@ -18,6 +18,8 @@ continuity, no derivative and no compactness of `K` is needed.
 ## Main results
 
 * `exists_continuousOn_apply_eq_of_strictAntiOn`: this statement.
+* `continuousOn_of_strictAntiOn_apply_eq`: a root which has already been chosen in an open set of
+  strict decrease depends continuously on the parameter.
 -/
 
 @[expose] public section
@@ -57,3 +59,30 @@ theorem exists_continuousOn_apply_eq_of_strictAntiOn {X α δ : Type*} [Topologi
     have h1 : f x y < c := hgc ▸ hanti x hx hgx hyI hy
     filter_upwards [self_mem_nhdsWithin, (hcont y hyI x hx).eventually_lt_const h1] with z hz hz'
     exact (hanti z hz).lt_iff_gt hyI (hg z hz).1 |>.1 (hz'.trans_eq (hg z hz).2.symm)
+
+/-- **A chosen root depends continuously on the parameter.** Let `t` be open, let `f x` be strictly
+decreasing on `t` for every `x ∈ s`, and let `f · y` be continuous on `s` for every `y ∈ t`. If
+`r x ∈ t` solves `f x (r x) = c` for every `x ∈ s`, then `r` is continuous on `s`. -/
+theorem continuousOn_of_strictAntiOn_apply_eq {X α δ : Type*} [TopologicalSpace X] [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α]
+    [LinearOrder δ] [TopologicalSpace δ] [OrderClosedTopology δ] {s : Set X} {t : Set α}
+    (ht : IsOpen t) {f : X → α → δ} {r : X → α} {c : δ} (hanti : ∀ x ∈ s, StrictAntiOn (f x) t)
+    (hcont : ∀ y ∈ t, ContinuousOn (fun x => f x y) s) (hr : ∀ x ∈ s, r x ∈ t ∧ f x (r x) = c) :
+    ContinuousOn r s := by
+  intro x hx
+  obtain ⟨hxt, hxc⟩ := hr x hx
+  refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
+  · obtain ⟨l, hl, hsub⟩ := exists_Ioc_subset_of_mem_nhds (ht.mem_nhds hxt) (exists_lt _)
+    obtain ⟨y, hy, hyr⟩ := exists_between (max_lt ha hl)
+    have hyt : y ∈ t := hsub ⟨(le_max_right _ _).trans_lt hy, hyr.le⟩
+    have h1 : c < f x y := hxc ▸ hanti x hx hyt hxt hyr
+    filter_upwards [self_mem_nhdsWithin, (hcont y hyt x hx).eventually_const_lt h1] with z hz hz'
+    exact (le_max_left _ _).trans_lt hy |>.trans
+      (((hanti z hz).lt_iff_gt (hr z hz).1 hyt).1 ((hr z hz).2.trans_lt hz'))
+  · obtain ⟨u, hu, hsub⟩ := exists_Ico_subset_of_mem_nhds (ht.mem_nhds hxt) (exists_gt _)
+    obtain ⟨y, hry, hy⟩ := exists_between (lt_min ha hu)
+    have hyt : y ∈ t := hsub ⟨hry.le, hy.trans_le (min_le_right _ _)⟩
+    have h1 : f x y < c := hxc ▸ hanti x hx hxt hyt hry
+    filter_upwards [self_mem_nhdsWithin, (hcont y hyt x hx).eventually_lt_const h1] with z hz hz'
+    exact (((hanti z hz).lt_iff_gt hyt (hr z hz).1).1
+      (hz'.trans_eq (hr z hz).2.symm)).trans_le (hy.le.trans (min_le_left _ _))
