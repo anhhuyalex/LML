@@ -125,6 +125,54 @@ For $\mu=0$ take $f=1$. Conclude by the scale-mixture representation and continu
 pushforwards of probability measures.
 \end{proof}
 
+\begin{lemma}[The optimal exponent of a stretched exponential tail]
+\label{lem:zv:weibullExponent}
+\lean{Real.exists_forall_le_mul_exp_neg_rpow_iff}
+\leanok
+\litsource{No source found}
+Let $r\ge0$, $a,A>0$ and suppose that $Ae^{-B\rho^r}\le p(\rho)\le C_1e^{-a\rho^r}$ for all
+$\rho\ge0$. For $s>0$ there are $C$ and $K>0$ with $p(\rho)\le Ce^{-(\rho/K)^s}$ for all
+$\rho\ge0$ if and only if $s\le r$.
+\end{lemma}
+\begin{proof}
+\leanok
+If $s\le r$ use $\rho^s\le1+\rho^r$. If $s>r$ then $(\rho/K)^s-B\rho^r\to\infty$, which contradicts
+$Ae^{-B\rho^r}\le Ce^{-(\rho/K)^s}$.
+\end{proof}
+
+\begin{theorem}[Tails of the prior, (2.19)]
+\label{thm:zv:tails}
+\uses{thm:zv:homogeneous, lem:zv:weibullExponent}
+\lean{NeuralNetwork.DeepLinear.measureReal_le_abs_eval_le,
+NeuralNetwork.DeepLinear.le_measureReal_le_abs_eval,
+NeuralNetwork.DeepLinear.exists_forall_measureReal_le_abs_eval_le_iff}
+\leanok
+\litsource{Zavatone-Veth, (2.19), after Vladimirova, Verbeek, Mesejo and Arbel (ICML 2019)}
+Let $\sigma$ be positively homogeneous, $d$ the depth and $y_j$ an output coordinate. There is $K>0$
+such that for all $\rho\ge0$
+\[
+ \mathbb P(|y_j|\ge\rho)\le2\Big(\sum_{\ell<d}n_\ell+1\Big)\exp\Big(-\frac12(\rho/K)^{2/d}\Big).
+\]
+If moreover $\sigma\ne0$, $x\ne0$, $C_W\ne0$ and all hidden widths are positive, there are $A>0$
+and $B$ with $\mathbb P(|y_j|\ge\rho)\ge Ae^{-B\rho^{2/d}}$. Consequently, for $\theta>0$, a bound
+$\mathbb P(|y_j|\ge\rho)\le Ce^{-(\rho/K)^{1/\theta}}$ holds for some $C$ and $K>0$ if and only if
+$\theta\ge d/2$.
+\end{theorem}
+\begin{proof}
+\leanok
+By Theorem~\ref{thm:zv:homogeneous}, $y_j=\sqrt{c\prod_{\ell<d}\|\sigma(g_\ell)\|^2/n_\ell}\;g_j$.
+For the upper bound, if all coordinates of the $g_\ell$ and $g_j$ are below $t$ in absolute value
+then $|y_j|\le\sqrt c\,M^{d-1}t^{d}$ with $M=|\sigma(1)|+|\sigma(-1)|$; apply the union bound and the
+Gaussian tail. For the lower bound, take $s=\pm1$ with $\sigma(s)\ne0$: if the first coordinate of
+every $g_\ell$ satisfies $sg_{\ell,1}\ge t$ and $|g_j|\ge t$, then $|y_j|$ is at least a constant
+times $t^{d}$, and these $d$ independent events each have probability at least a constant times
+$e^{-t^2}$. The equivalence follows from Lemma~\ref{lem:zv:weibullExponent}.
+\end{proof}
+
+The thesis states (2.19) as $\mathbb P(|y_j|\ge\rho)\le C\exp(-\rho^{1/\theta})$. A rate constant
+$K$ in the exponent is necessary: at $\theta=d/2$ the bound without it fails when the output scale
+$c$ is large. The proof above does not use the moment growth of the source.
+
 \begin{theorem}[Moments of every real order, (2.17)]
 \label{thm:zv:realMoments}
 \uses{thm:zv:scaleMixture}

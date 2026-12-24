@@ -50,7 +50,11 @@ Done: the Gaussian limit for every positively homogeneous `σ`
 Done: the measure-level ReLU mixture (2.16)
 (`DeepLinear/ReLUMixture.map_eval_relu_gaussianInit_eq_sum`).
 
-**Open in P1:** the Bessel-`K` density (2.11), the tail parameter (2.19).
+Done: the tail parameter (2.19) (`DeepLinear/Tails`): matching bounds `exp(-c ρ^{2/d})` for every
+positively homogeneous activation and the resulting equivalence `θ ≥ d/2`. The thesis's bound needs a
+rate constant inside the exponent.
+
+**Open in P1:** the Bessel-`K` density (2.11).
 
 **Kept specific:** the mixture is for ReLU. A leaky ReLU does not switch units off, so its layer is
 a sum of two differently scaled chi-squared variables and the components are not linear networks.

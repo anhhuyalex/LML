@@ -180,16 +180,7 @@ lemma memLp_sq_of_posHomogeneous {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) :
     MemLp (fun t => σ t ^ 2) 2 (gaussianReal 0 1) ∧
       (∫ t, σ t ^ 2 ∂gaussianReal 0 1 = 0 → ∀ t, σ t = 0) := by
   set M := |σ 1| + |σ (-1)| with hM
-  have hbound : ∀ t, |σ t| ≤ M * |t| := fun t => by
-    rcases le_total 0 t with ht | ht
-    · have h := hσ.map_mul_of_nonneg ht 1
-      rw [mul_one] at h
-      rw [h, abs_mul, mul_comm]
-      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (abs_nonneg _)) (abs_nonneg _)
-    · have h := hσ.map_mul_of_nonneg (neg_nonneg.2 ht) (-1)
-      rw [neg_mul_neg, mul_one] at h
-      rw [h, abs_mul, abs_neg, mul_comm]
-      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (abs_nonneg _)) (abs_nonneg _)
+  have hbound : ∀ t, |σ t| ≤ M * |t| := hσ.abs_le
   have hmeas := hσ.measurable
   have h4 : Integrable (fun t : ℝ => M ^ 4 * ‖t‖ ^ 4) (gaussianReal 0 1) :=
     ((memLp_id_gaussianReal 4).integrable_norm_pow (by norm_num)).const_mul _

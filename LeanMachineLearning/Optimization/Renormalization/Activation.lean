@@ -1214,6 +1214,19 @@ lemma PosHomogeneous.map_mul_of_nonneg {σ : ℝ → ℝ} (hσ : PosHomogeneous 
   · simp [hσ.zero]
   · exact hσ hc t
 
+/-- A positively homogeneous activation grows at most linearly. -/
+lemma PosHomogeneous.abs_le {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) (t : ℝ) :
+    |σ t| ≤ (|σ 1| + |σ (-1)|) * |t| := by
+  rcases le_total 0 t with ht | ht
+  · have h := hσ.map_mul_of_nonneg ht 1
+    rw [mul_one] at h
+    rw [h, abs_mul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (abs_nonneg _)) (abs_nonneg _)
+  · have h := hσ.map_mul_of_nonneg (neg_nonneg.2 ht) (-1)
+    rw [neg_mul_neg, mul_one] at h
+    rw [h, abs_mul, abs_neg, mul_comm]
+    exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (abs_nonneg _)) (abs_nonneg _)
+
 /-- A positively homogeneous activation is measurable. -/
 @[fun_prop]
 lemma PosHomogeneous.measurable {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) : Measurable σ := by
