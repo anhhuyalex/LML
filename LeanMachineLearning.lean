@@ -1643,6 +1643,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Kernel
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LargeWidth
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedKernelMoments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ReLUMixture
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture

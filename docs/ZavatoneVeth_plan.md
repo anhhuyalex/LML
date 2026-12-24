@@ -249,7 +249,12 @@ To do (no caller yet):
 * D.3.2, D.5: the one layer mean and second moment for convolutional and skip layers, given the
   earlier layers (`normalizedGram_sqrt_mul_sigma` with `integral_normalizedGram_layer`).
 * D.8 and (D.176) at depth two: done (`DeepLinear/DepthTwoKernel.lean`).
-* To do: the unrolled convolutional covariance; D.4-D.6 at depth above two and
+* D.3.2 unrolled: done (`DeepLinear/MixedKernelMoments.lean`), exact mean and second moment
+  recursions at all widths for any mixing (convolution, skip). **(D.112) is false from depth two
+  on** (`variance_kernel_depthTwo_shift`): position shifts are shared between the two factors. The
+  posterior corrections for convolutional networks that use it need the shared-shift formula.
+  Kept: the law is over a finite input batch of coordinates `Fin (n ℓ)`, as in `MLPShape`.
+* To do: D.4-D.6 at depth above two and
   the predictor corrections of D.7. Only the depth independent mechanism of Chapter 8 is formalized.
 * G.5, F.6: asymptotic expansions of replica formulas.
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
