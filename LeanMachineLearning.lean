@@ -170,6 +170,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.Ultramet
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.TwoPositiveNorm
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.ExpSylvester
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth

@@ -237,6 +237,10 @@ To do:
   (H.74) are substitutions into the membrane dynamics plus the modelling step `θ ← Γr`. Not
   formalized: the stochastic differential equations as processes (H.3.2-H.3.4, H.4).
   Kept: `ℝ` valued matrices and vectors, since the model is stated coordinatewise.
+* H.4: the covariance at time `t` for any skew part is `ForMathlib/Analysis/Normed/Algebra/`
+  `ExpSylvester.lean` (Banach algebra identity), the `W₂` formulas were done before. Not done: the
+  KL formulas (H.99), (H.101), (H.114) (Tau Ceti has isotropic Gaussian KL only) and the two time
+  covariance.
 * H.2.5 (first spike as `ρ ↑ 1`) is `EquicorrelationLimit.lean`; the later time steps are
   heuristic in the thesis. Kept: `Ψ` with unit variance and a `ρ` independent `Γ`.
 * I.4-I.5: modelling variants of the circuit.

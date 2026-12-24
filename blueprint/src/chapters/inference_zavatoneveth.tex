@@ -1062,6 +1062,26 @@ contributes $(1-\Delta/\tau)^k$ to the discrete rate. The formula (H.36)--(H.37)
 trains is covered between spikes by Theorem~\ref{thm:zv:membraneDynamics} with $o=0$, and at a
 spike by the jump $V(r+e_j)=V(r)-(A\Gamma+\lambda)e_j$, which is (H.13).
 
+\section{Speed of Langevin samplers (Appendix H.4)}
+
+\begin{theorem}[Finite-time covariance; (H.96)--(H.112)]
+\label{thm:zv:sylvester}
+\lean{intervalIntegral_exp_neg_smul_mul_mul_exp_neg_smul,
+  Matrix.two_smul_intervalIntegral_langevin_covariance}
+\leanok
+In a real Banach algebra, $\int_0^te^{-sa}(ax+xb)e^{-sb}\,ds=x-e^{-ta}xe^{-tb}$. Hence for
+$\Sigma$ symmetric invertible, $D$ symmetric, $S$ skew and $a=(D+S)\Sigma^{-1}$,
+\[2\int_0^te^{-sa}De^{-sa^\top}ds=\Sigma-e^{-ta}\Sigma e^{-ta^\top}.\]
+\end{theorem}
+\begin{proof}
+\leanok
+The derivative of $-e^{-sa}xe^{-sb}$ is the integrand. For the matrices, $a\Sigma+\Sigma a^\top=2D$.
+\end{proof}
+
+The left side is the covariance at time $t$ of $dz=-az\,dt+\sqrt{2D}\,dW$ from $z_0=0$, for any
+$S$ and with no normality of $a$; the existence of the process is not formalized. With $S=0$,
+$D=1$ this is (H.97), and with $D=\Sigma$, $S=0$ it is (H.104).
+
 \section{Monomial networks (Appendix J.5.2)}
 
 \begin{theorem}[The magnification factor; (J.193)--(J.197)]
