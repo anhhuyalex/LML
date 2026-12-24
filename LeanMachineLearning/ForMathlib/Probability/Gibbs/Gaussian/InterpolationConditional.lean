@@ -162,11 +162,10 @@ theorem integral_conditional_replica_trig_le
     have hmarg (η : Ω₀) (ω : Ω) : ∫ τ, H τ
         ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted (E s η ω)) =
         (∫ σ, Φ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E s η ω))) *
-          (2 * n * (2 * n + 1) * C) := by
-      rw [integral_mul_const]
-      exact congrArg (· * _) (integral_pi_comp_injective _
+          (2 * n * (2 * n + 1) * C) :=
+      (integral_mul_const _ _).trans (congrArg (· * _) (integral_pi_comp_injective _
         ((Option.some_injective _).comp (Option.some_injective _)) Φ
-        (measurable_of_finite _).aestronglyMeasurable)
+        (measurable_of_finite _).aestronglyMeasurable))
     have hnest := abs_integral_integral_integral_le P₀ P
       (fun η ω => Measure.pi fun _ : Option (Option R) => Measure.count.tilted (E s η ω))
       (H := fun _ _ => H)

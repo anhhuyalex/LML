@@ -3595,8 +3595,8 @@ Done:
   `SpikePhaseTransition.lean`.
 
 - D4: `SlutskyTightness.lean` is model-independent and is now in `ForMathlib/Probability/`. The
-  bound behind the varying-space Slutsky theorem is a separate lemma,
-  `abs_integral_comp_sub_le_of_lipschitzWith`.
+  bound behind the varying-space Slutsky theorem was a separate lemma until audit round 46, which
+  shortened the proof and removed it.
 
 Kept: `tendsto_measure_add_smul_deviation` is a case of `tendsto_measure_le_edist_prodMk` and
 continuous mapping, but it is stated with norms, as its callers are, and follows from the

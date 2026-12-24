@@ -26,14 +26,37 @@ open scoped ENNReal
 
 namespace NTK
 
+/-- **Events in the past and an independent Gaussian readout.** Let `S n` be measurable sets of
+pairs `(w, a)` with `a ∈ ℝⁿ`. If for all large `n` and every fixed past `w` the section of `S n` has
+probability at most `b n w` under `a ~ 𝒩(0, Iₙ)`, and `b n → 0` in measure, then the probability of
+`(w, a) ∈ S n` tends to `0`, where `a` consists of the first `n` coordinates of an independent
+standard Gaussian sequence. -/
+theorem tendsto_measure_gaussianReadout_of_section_le
+    {Ω : Type*} [MeasurableSpace Ω] (νH : Measure Ω) [IsFiniteMeasure νH]
+    {S : ∀ n : ℕ, Set (Ω × (Fin n → ℝ))} (hS : ∀ n, MeasurableSet (S n)) {b : ℕ → Ω → ℝ}
+    (hb : TendstoInMeasure νH b atTop (fun _ => 0))
+    (hsec : ∀ᶠ n in atTop, ∀ w, (Measure.pi fun _ : Fin n => gaussianReal 0 1)
+      {a | (w, a) ∈ S n} ≤ ENNReal.ofReal (b n w)) :
+    Tendsto (fun n : ℕ => (νH.prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
+      {q | (q.1, fun j : Fin n => q.2 j.val) ∈ S n}) atTop (nhds 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (tendsto_lintegral_min_one_ofReal hb) (Eventually.of_forall fun _ => zero_le) ?_
+  filter_upwards [hsec] with n hn
+  calc _ = (νH.prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)) (S n) :=
+        ((MeasurePreserving.id νH).prod (Measure.measurePreserving_prefixMap (gaussianReal 0 1) n)
+          ).measure_preimage (hS n).nullMeasurableSet
+    _ = ∫⁻ w, (Measure.pi fun _ : Fin n => gaussianReal 0 1) {a | (w, a) ∈ S n} ∂νH :=
+        Measure.prod_apply (hS n)
+    _ ≤ _ := lintegral_mono fun w => le_min prob_le_one (hn w)
+
 /-- **Gaussian-weighted averages.** Let `a ~ 𝒩(0, I)` be independent of the weights `y n w`. If the
 plain average `n⁻¹ ∑ⱼ yⱼ → c₁` and the average of squares `n⁻¹ ∑ⱼ yⱼ² → c₂` converge in measure
 (the latter is only used to make the fluctuation tight), then the Gaussian-weighted average
 `n⁻¹ ∑ⱼ aⱼ² yⱼ → c₁` in measure.
 
 Proof: `n⁻¹ ∑ⱼ aⱼ² yⱼ - n⁻¹ ∑ⱼ yⱼ = n⁻¹ ∑ⱼ (aⱼ² - 1) yⱼ` has conditional Chebyshev bound
-`Var(a₁² - 1) · (n⁻¹ ∑ⱼ yⱼ²) / (n ε²)` (`chebyshev_centeredSquare_weighted`); Fubini and
-`tendsto_of_lintegral_section_bound` localize `n⁻¹ ∑ⱼ yⱼ²` near `c₂`. -/
+`Var(a₁² - 1) · (n⁻¹ ∑ⱼ yⱼ²) / (n ε²)` (`chebyshev_centeredSquare_weighted`), which tends to `0` in
+measure; `tendsto_measure_gaussianReadout_of_section_le` integrates over the past. -/
 theorem tendstoInMeasure_gaussianSq_weighted_average
     {Ω : Type*} [MeasurableSpace Ω] (νH : Measure Ω) [IsProbabilityMeasure νH]
     (y : ∀ n : ℕ, Ω → Fin n → ℝ) (hy : ∀ n j, Measurable fun w => y n w j) (c₁ c₂ : ℝ)
@@ -44,120 +67,20 @@ theorem tendstoInMeasure_gaussianSq_weighted_average
     TendstoInMeasure (νH.prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
       (fun (n : ℕ) (q : Ω × (ℕ → ℝ)) => (n : ℝ)⁻¹ * ∑ j : Fin n, q.2 j.val ^ 2 * y n q.1 j)
       atTop (fun _ => c₁) := by
-  have hmp : MeasurePreserving Prod.fst (νH.prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
-      νH := measurePreserving_fst
-  have hmeasD : ∀ n : ℕ, Measurable (fun w : Ω => (n : ℝ)⁻¹ * ∑ j : Fin n, y n w j) :=
-    fun n => measurable_const.mul (Finset.measurable_sum _ fun j _ => hy n j)
-  have hmeasM : ∀ n : ℕ, Measurable (fun w : Ω => (n : ℝ)⁻¹ * ∑ j : Fin n, y n w j ^ 2) :=
-    fun n => measurable_const.mul (Finset.measurable_sum _ fun j _ => (hy n j).pow_const 2)
-  have hD0 := tendstoInMeasure_comp_measurePreserving hD hmp hmeasD measurable_const
-  have hM0 := tendstoInMeasure_comp_measurePreserving hM hmp hmeasM measurable_const
-  -- the fluctuation `G - D = n⁻¹ ∑ (aⱼ² - 1) yⱼ` tends to `0` in measure
-  have hdev : ∀ ε : ℝ, 0 < ε → Tendsto (fun n : ℕ =>
-      (νH.prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
-        {q : Ω × (ℕ → ℝ) | ε ≤ dist ((n : ℝ)⁻¹ * ∑ j : Fin n, q.2 j.val ^ 2 * y n q.1 j)
-          ((n : ℝ)⁻¹ * ∑ j : Fin n, y n q.1 j)}) atTop (nhds 0) := by
-    intro ε hε
-    set S : ℕ → Set (Ω × (ℕ → ℝ)) := fun n =>
-      {q | ε ≤ dist ((n : ℝ)⁻¹ * ∑ j : Fin n, q.2 j.val ^ 2 * y n q.1 j)
-        ((n : ℝ)⁻¹ * ∑ j : Fin n, y n q.1 j)} with hS
-    have hS_meas : ∀ n, MeasurableSet (S n) := by
-      intro n
-      have h1 : Measurable (fun q : Ω × (ℕ → ℝ) =>
-          (n : ℝ)⁻¹ * ∑ j : Fin n, q.2 j.val ^ 2 * y n q.1 j) :=
-        measurable_const.mul (Finset.measurable_sum _ fun j _ =>
-          (((measurable_pi_apply j.val).comp measurable_snd).pow_const 2).mul
-            ((hy n j).comp measurable_fst))
-      have h2 : Measurable (fun q : Ω × (ℕ → ℝ) => (n : ℝ)⁻¹ * ∑ j : Fin n, y n q.1 j) :=
-        measurable_const.mul (Finset.measurable_sum _ fun j _ => (hy n j).comp measurable_fst)
-      exact measurableSet_le measurable_const (h1.dist h2)
-    have hP : ∀ n, (νH.prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) (S n) =
-        ∫⁻ w, (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) {v | (w, v) ∈ S n} ∂νH :=
-      fun n => Measure.prod_apply (hS_meas n)
-    -- localization of the empirical second moment
-    set Mn : ℕ → Ω → ℝ := fun n w => (n : ℝ)⁻¹ * ∑ j : Fin n, y n w j ^ 2 with hMn
-    set E : ℕ → Set Ω := fun n => {w | c₂ + 1 < Mn n w} with hE_def
-    set u : ℕ → ℝ≥0∞ := fun n => (νH.prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
-      {q : Ω × (ℕ → ℝ) | (1 : ℝ≥0∞) ≤ edist (Mn n q.1) c₂} with hu_def
-    have hu : Tendsto u atTop (nhds 0) := hM0 1 one_pos
-    have hE : ∀ n, νH (E n) ≤ u n := by
-      intro n
-      have h1 : νH (E n) = (νH.prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
-          (E n ×ˢ Set.univ) := by
-        rw [Measure.prod_prod, measure_univ, mul_one]
-      rw [h1]
-      refine measure_mono ?_
-      rintro ⟨w, v⟩ ⟨hw, -⟩
-      simp only [Set.mem_ofPred_eq, edist_dist, Real.dist_eq]
-      exact ENNReal.one_le_ofReal.2 (by
-        have : c₂ + 1 < Mn n w := hw
-        rw [le_abs]; left; linarith)
-    set c : ℕ → ℝ≥0∞ := fun n =>
-      ENNReal.ofReal ((ProbabilityTheory.variance (fun x : ℝ => x ^ 2 - 1) (gaussianReal 0 1)) * (c₂
-          + 1) / ((n : ℝ) * ε ^ 2)) with hc_def
-    have hc : Tendsto c atTop (nhds 0) := by
-      have h0 : Tendsto (fun n : ℕ => ((ProbabilityTheory.variance (fun x : ℝ => x ^ 2 - 1)
-          (gaussianReal 0 1)) * (c₂ + 1) / ε ^ 2) / (n : ℝ))
-          atTop (nhds 0) := tendsto_const_div_atTop_nhds_zero_nat _
-      have h1 : Tendsto (fun n : ℕ => ENNReal.ofReal
-          (((ProbabilityTheory.variance (fun x : ℝ => x ^ 2 - 1) (gaussianReal 0 1)) * (c₂ + 1) / ε
-              ^ 2) / (n : ℝ))) atTop (nhds 0) := by
-        simpa using ENNReal.tendsto_ofReal h0
-      refine h1.congr fun n => ?_
-      simp only [hc_def]
-      congr 1
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · simp
-      · have : (n : ℝ) ≠ 0 := by positivity
-        field_simp
-    have hσ : ∀ᶠ n in atTop, ∀ w, (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
-        {v | (w, v) ∈ S n} ≤ (E n).indicator (1 : Ω → ℝ≥0∞) w + c n := by
-      filter_upwards [eventually_gt_atTop 0] with n hn w
-      by_cases hw : w ∈ E n
-      · rw [Set.indicator_of_mem hw]
-        exact prob_le_one.trans le_self_add
-      · rw [Set.indicator_of_notMem hw, zero_add]
-        have hrestr : Measurable (fun v : ℕ → ℝ => fun j : Fin n => v j.val) :=
-          measurable_pi_iff.2 fun j => measurable_pi_apply j.val
-        have hT : MeasurableSet {a : Fin n → ℝ |
-            ε ≤ |(n : ℝ)⁻¹ * ∑ j : Fin n, (a j ^ 2 - 1) * y n w j|} := by
-          refine measurableSet_le measurable_const (continuous_abs.measurable.comp ?_)
-          exact measurable_const.mul (Finset.measurable_sum _ fun j _ =>
-            (((measurable_pi_apply j).pow_const 2).sub_const 1).mul_const _)
-        have hsec : {v | (w, v) ∈ S n} = (fun v : ℕ → ℝ => fun j : Fin n => v j.val) ⁻¹'
-            {a : Fin n → ℝ | ε ≤ |(n : ℝ)⁻¹ * ∑ j : Fin n, (a j ^ 2 - 1) * y n w j|} := by
-          ext v
-          simp only [hS, Set.mem_ofPred_eq, Set.mem_preimage, Real.dist_eq]
-          have : (n : ℝ)⁻¹ * ∑ j : Fin n, v j.val ^ 2 * y n w j - (n : ℝ)⁻¹ * ∑ j : Fin n, y n w j =
-              (n : ℝ)⁻¹ * ∑ j : Fin n, (v j.val ^ 2 - 1) * y n w j := by
-            rw [← mul_sub, ← Finset.sum_sub_distrib]
-            congr 1
-            refine Finset.sum_congr rfl fun j _ => by ring
-          rw [this]
-        rw [hsec, ← Measure.map_apply hrestr hT, map_infinitePi_real_eq_gaussianReadoutMeasure]
-        refine (chebyshev_centeredSquare_weighted n (y n w) hε).trans ?_
-        refine ENNReal.ofReal_le_ofReal ?_
-        have hMw : Mn n w ≤ c₂ + 1 := not_lt.1 hw
-        have hsum : ∑ j : Fin n, y n w j ^ 2 = n * Mn n w := by
-          simp only [hMn]
-          have hn0 : (n : ℝ) ≠ 0 := by positivity
-          field_simp
-        rw [hsum]
-        have hV := gaussianSqCenteredVariance_nonneg
-        have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-        calc (ProbabilityTheory.variance (fun x : ℝ => x ^ 2 - 1) (gaussianReal 0 1)) * (n * Mn n
-            w) / ((n : ℝ) ^ 2 * ε ^ 2)
-            = (ProbabilityTheory.variance (fun x : ℝ => x ^ 2 - 1)
-                (gaussianReal 0 1)) * Mn n w / ((n : ℝ) * ε ^ 2) := by
-              field_simp
-          _ ≤ (ProbabilityTheory.variance (fun x : ℝ => x ^ 2 - 1) (gaussianReal 0 1)) * (c₂ +
-              1) / ((n : ℝ) * ε ^ 2) := by
-              gcongr
-    exact tendsto_of_lintegral_section_bound νH
-      (fun n => (νH.prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) (S n))
-      (fun n w => (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) {v | (w, v) ∈ S n})
-      E u c hP hσ hE hu hc
-  exact tendstoInMeasure_trans hdev hD0
+  have hD0 := tendstoInMeasure_comp_measurePreserving hD
+    (measurePreserving_fst (ν := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
+    (fun n => by fun_prop) measurable_const
+  -- the fluctuation `n⁻¹ ∑ (aⱼ² - 1) yⱼ` tends to `0` in measure
+  refine tendstoInMeasure_trans (fun ε hε => ?_) hD0
+  refine (tendsto_measure_gaussianReadout_of_section_le νH
+    (S := fun n => {q | ε ≤ |(n : ℝ)⁻¹ * ∑ j : Fin n, (q.2 j ^ 2 - 1) * y n q.1 j|})
+    (fun n => measurableSet_le measurable_const (by fun_prop))
+    (tendstoInMeasure_const_mul_inv_nat_mul
+      (Var[fun x : ℝ => x ^ 2 - 1; gaussianReal 0 1] * (ε ^ 2)⁻¹) hM) ?_).congr fun n => ?_
+  · filter_upwards [eventually_gt_atTop 0] with n hn w
+    refine (chebyshev_centeredSquare_weighted n (y n w) hε).trans_eq (congrArg ENNReal.ofReal ?_)
+    field_simp
+  · simp only [Set.mem_ofPred_eq, Real.dist_eq, ← mul_sub, ← Finset.sum_sub_distrib, sub_one_mul]
 
 end NTK
 

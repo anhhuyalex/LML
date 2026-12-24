@@ -409,14 +409,18 @@ Convergence in distribution along a filter $l$ of random variables defined on pr
 $(\Omega_i,\mu_i)$ that change with the index (for example the width of a network).
 
 \begin{lemma}[Perturbation by a vanishing term]\label{lem:ntkf:slutskyPerturb}
-  \lean{MeasureTheory.abs_integral_comp_sub_le_of_lipschitzWith,
-        MeasureTheory.tendstoInDistribution_of_tendsto_measure_norm_sub}
+  \lean{MeasureTheory.tendstoInDistribution_of_tendsto_measure_norm_sub}
   \leanok
 \litsource{No source found for this form; part of the proof of Theorem~\ref{thm:ntkf:slutsky}}
 Suppose $X_i\to Z$ in distribution along $l$, and $Y_i-X_i\to0$ in measure, i.e.\
 $\mu_i\{\|Y_i-X_i\|\ge\varepsilon\}\to0$ for every $\varepsilon>0$, and each $Y_i$ is a.e.\ measurable.
 Then $Y_i\to Z$ in distribution.
 \end{lemma}
+
+\begin{proof}
+  \leanok
+This is the case of a seminorm of Slutsky's theorem in a uniform space, \texttt{TendstoInDistribution.of\_tendsto\_asymptoticallyLikely\_uniformity}: for every entourage, $X_i$ and $Y_i$ are close with a probability that tends to one.
+\end{proof}
 
 \begin{theorem}[Varying-space Slutsky theorem]\label{thm:ntkf:slutsky}
   \uses{lem:ntkf:slutskyPerturb}

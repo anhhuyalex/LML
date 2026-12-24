@@ -52,6 +52,27 @@ lemma scaled_snoc {m d : ℕ} (X : Fin m → Fin d → ℝ) (x : Fin d → ℝ) 
   funext α
   refine Fin.lastCases ?_ (fun i => ?_) α <;> simp
 
+/-- The limiting NTK of the training set is the leading block of that of the extended dataset. -/
+lemma limitingFullNTKMatrix_snoc_castSucc {m d : ℕ} (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
+    (x : Fin d → ℝ) :
+    (limitingFullNTKMatrix φ (Fin.snoc (α := fun _ => Fin d → ℝ) X x :
+      Fin (m + 1) → Fin d → ℝ)).submatrix Fin.castSucc Fin.castSucc =
+        limitingFullNTKMatrix φ X := by
+  ext α β
+  simp [limitingFullNTKMatrix_apply, limitingCovariance_apply]
+
+/-- The empirical NTK Gram matrix of the training set is at least as close to the leading block of
+`L'` as the one of the extended dataset is to `L'`. -/
+lemma norm_empiricalNTKMatrix_sub_submatrix_le {ι : Type*} {P m : ℕ}
+    (f : ι → EuclideanSpace ℝ (Fin P) → ℝ) (Xs : Fin m → ι) (xs : ι)
+    (θ₀ : EuclideanSpace ℝ (Fin P)) (L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) :
+    ‖empiricalNTKMatrix f Xs θ₀ - L'.submatrix Fin.castSucc Fin.castSucc‖ ≤
+      ‖empiricalNTKMatrix f (Fin.snoc (α := fun _ => ι) Xs xs : Fin (m + 1) → ι) θ₀ - L'‖ := by
+  refine le_of_eq_of_le (congrArg _ ?_) (norm_submatrix_le _ (Fin.castSucc_injective m)
+    (Fin.castSucc_injective m))
+  ext α β
+  simp [empiricalNTKMatrix_apply]
+
 /-- **Cross kernel and tangent feature from the extended NTK Gram matrix.** If the extended
 empirical Gram matrix of the dataset `(Xs, xs)` at `θ₀` is within `e ≤ 1` of `L'` in Frobenius
 norm, then the train-test cross kernel `J(θ₀) ∇f(xs; θ₀)` is within `e` of the last row
@@ -103,11 +124,10 @@ private lemma norm_crossKernel_sub_le {φ : ℝ → ℝ} {C₁ C₂ : ℝ} (hact
         (gradParams φ n d xs θ₀).ofLp)‖ ≤
       jr * G₀ + (M + jr) * ((Real.sqrt (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, xs j ^ 2) ^ 2 +
         3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) / Real.sqrt (n : ℝ)) * Cd) := by
-  obtain ⟨hC₁, hC₂, hφ_lip, -⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
+  obtain ⟨-, -, hφ_lip, -⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
     hact.deriv_lip hact.differentiable
-  have hR0 : 0 ≤ R := (abs_nonneg _).trans (hR ⟨0, hn⟩)
-  have hg := norm_gradParams_sub_le φ hact.differentiable n d hn xs θ₀ θ C₁ C₂ R hC₁ hC₂ hR0
-    hφ_lip hact.deriv_bdd hact.deriv_lip hR
+  have hg := norm_gradParams_sub_le φ hact.differentiable n d hn xs θ₀ θ C₁ C₂ R hφ_lip
+    hact.deriv_bdd hact.deriv_lip hR
   set Lx : ℝ := Real.sqrt (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, xs j ^ 2) ^ 2 +
     3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) / Real.sqrt (n : ℝ) with hLx
   have hLx0 : 0 ≤ Lx := by positivity
@@ -168,12 +188,10 @@ theorem tendsto_initMeasure_crossKernel_ge_eps
               (Fin.last m) (Fin.castSucc α))‖})
       Filter.atTop (nhds 0) := by
   have hφ := hact.differentiable
-  obtain ⟨-, -, -, hderiv_meas⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
-    hact.deriv_lip hφ
   obtain ⟨-, hL2mul, -, hdL2mul⟩ := activation_memLp_two hact (d := d)
   set X' : Fin (m + 1) → Fin d → ℝ :=
     (Fin.snoc (α := fun _ => Fin d → ℝ) X x : Fin (m + 1) → Fin d → ℝ) with hX'
-  have hU' := tendsto_initMeasure_empiricalNTKMatrix_ge_eps (Nat.succ_pos m) hd φ hφ hderiv_meas X'
+  have hU' := tendsto_initMeasure_empiricalNTKMatrix_ge_eps (Nat.succ_pos m) hd φ hφ X'
     (fun α β => hL2mul _ _) (fun α β => hdL2mul _ _) hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hU' (fun n => bot_le)
     (fun n => measure_mono fun p hp => ?_)
@@ -189,6 +207,32 @@ theorem tendsto_initMeasure_crossKernel_ge_eps
   simp only [PiLp.sub_apply, Matrix.sub_apply]
   rw [hsn, ← tangentFeature_netFromParams_of_differentiable φ hφ n d,
     outputJacobian_mulVec_tangentFeature, (empiricalNTKMatrix_snoc_last _ _ _ _ α).1]
+
+/-- **The extended kernel is close to its limit with high probability.** For a test input `x` and
+all large widths, the empirical NTK Gram matrix of the extended dataset `(X, x)` at initialization
+is within `e` of its limit, except on an event of probability at most `c`. By
+`norm_empiricalNTKMatrix_sub_submatrix_le` and
+`norm_crossKernel_sub_le_and_norm_tangentFeature_le` this controls the training kernel, the
+cross-kernel and the tangent feature at `x` at once. -/
+lemma eventually_measureReal_compl_extendedKernel_le {d m : ℕ} (hd : 0 < d) {φ : ℝ → ℝ} {C₁ C₂ : ℝ}
+    (hact : SmoothActivation φ C₁ C₂) (X : Fin m → Fin d → ℝ) (x : Fin d → ℝ) {e c : ℝ}
+    (he : 0 < e) (hc : 0 < c) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real
+        {p | ‖empiricalNTKMatrix (netFromParams φ n d) (Fin.snoc (α := fun _ => Fin d → ℝ)
+            (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) :
+              Fin (m + 1) → Fin d → ℝ) (packParams p.1 p.2) -
+          limitingFullNTKMatrix φ (Fin.snoc (α := fun _ => Fin d → ℝ) X x :
+            Fin (m + 1) → Fin d → ℝ)‖ ≤ e}ᶜ ≤ c := by
+  obtain ⟨-, hL2mul, -, hdL2mul⟩ := activation_memLp_two hact (d := d)
+  filter_upwards [(tendsto_initMeasure_empiricalNTKMatrix_ge_eps (Nat.succ_pos m) hd φ
+    hact.differentiable (Fin.snoc (α := fun _ => Fin d → ℝ) X x)
+    (fun _ _ => hL2mul _ _) (fun _ _ => hdL2mul _ _) he).eventually
+      (gt_mem_nhds (ENNReal.ofReal_pos.2 hc))] with n hn
+  rw [← scaled_snoc]
+  exact ENNReal.toReal_le_of_le_ofReal hc.le
+    ((measure_mono fun p hp => by rw [Set.mem_ofPred_eq]; exact (not_le.1 hp).le).trans hn.le)
 
 /-- **Cross-kernel freezing from a Jacobian-drift event.** The statement behind the finite-horizon
 and global cross-kernel freezing theorems, on an arbitrary time set `S`, with the good event
@@ -238,87 +282,39 @@ private theorem tendsto_measure_crossKernel_drift_of_jacobian_drift_event
             (gradParams φ n d
               (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0)).ofLp)‖})
       Filter.atTop (nhds 0) := by
-  set Xs : Fin m → Fin d → ℝ := (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) with hXs
-  set xs : Fin d → ℝ := (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) with hxs
-  set X' : Fin (m + 1) → Fin d → ℝ :=
-    (Fin.snoc (α := fun _ => Fin d → ℝ) X x : Fin (m + 1) → Fin d → ℝ) with hX'
-  set L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := limitingFullNTKMatrix φ X' with hL'
-  have hφ := hact.differentiable
-  obtain ⟨-, -, -, hderiv_meas⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
-    hact.deriv_lip hφ
-  obtain ⟨-, hL2mul, -, hdL2mul⟩ := activation_memLp_two hact (d := d)
+  set Xs : Fin m → Fin d → ℝ := (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
+  set xs : Fin d → ℝ := (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j)
+  set L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := limitingFullNTKMatrix φ
+    (Fin.snoc (α := fun _ => Fin d → ℝ) X x : Fin (m + 1) → Fin d → ℝ)
   set G₀ : ℝ := Real.sqrt (|L' (Fin.last m) (Fin.last m)| + 1) with hG₀
-  have hU' := tendsto_initMeasure_empiricalNTKMatrix_ge_eps (Nat.succ_pos m) hd φ hφ hderiv_meas X'
-    (fun α β => hL2mul _ _) (fun α β => hdL2mul _ _) one_pos
-  refine tendsto_measure_exists_gt_of_good_events (fun n => ((Measure.pi fun _ : Fin n => Measure.pi
-      fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
-          S
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d) Xs y) (packParams p.1 p.2)
-      (θ n p)) (fun n p t => ‖(WithLp.toLp 2 (outputJacobian (netFromParams φ n d)
-              (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p t) *ᵥ
-            (gradParams φ n d
-              (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p t)).ofLp) :
-              EuclideanSpace ℝ (Fin m)) -
-          WithLp.toLp 2 (outputJacobian (netFromParams φ n d)
-              (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0) *ᵥ
-            (gradParams φ n d
-              (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0)).ofLp)‖)
-    hθ_flow (fun c hc => ?_) hε₀
+  refine tendsto_measure_of_eventually_good_events _ _ hθ_flow fun c hc => ?_
   obtain ⟨C, M, jacRate, N, hjr, h⟩ := hev c hc
-  set δ : ℝ := min 1 (c / 8) with hδ
-  have hδpos : 0 < δ := lt_min one_pos (by positivity)
-  have hLx := tendsto_testGradLipschitzRate xs C₁ C₂ hδpos
-  refine ⟨fun n => jacRate n * G₀ + (M + jacRate n) *
-    (Real.sqrt (2 * Real.sqrt (2 * Real.log (2 * n / δ)) ^ 2 * C₂ ^ 2 *
-      (∑ j : Fin d, xs j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) /
-      Real.sqrt (n : ℝ) * C), ?_, ?_⟩
-  · simpa using (hjr.mul_const G₀).add ((hjr.const_add M).mul (hLx.mul_const C))
-  filter_upwards [Filter.eventually_ge_atTop (max N 1),
-    hU'.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < c / 4 by positivity)))]
-    with n hn' hUn'
-  have hn : n ≥ N := (le_max_left _ _).trans hn'
-  have hn0 : 0 < n := lt_of_lt_of_le one_pos ((le_max_right _ _).trans hn')
+  have hδ : 0 < min 1 (c / 8) := lt_min one_pos (by positivity)
+  have hrate : Filter.Tendsto (fun n : ℕ => jacRate n * G₀ + (M + jacRate n) *
+      (Real.sqrt (2 * Real.sqrt (2 * Real.log (2 * n / min 1 (c / 8))) ^ 2 * C₂ ^ 2 *
+        (∑ j : Fin d, xs j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) /
+        Real.sqrt (n : ℝ) * C)) Filter.atTop (nhds 0) := by
+    simpa using (hjr.mul_const G₀).add
+      ((hjr.const_add M).mul ((tendsto_testGradLipschitzRate xs C₁ C₂ hδ).mul_const C))
+  filter_upwards [Filter.eventually_ge_atTop N, Filter.eventually_gt_atTop 0,
+    hrate.eventually (gt_mem_nhds hε₀),
+    eventually_measureReal_compl_extendedKernel_le hd hact X x one_pos (half_pos hc)]
+    with n hn hn0 hlt hU
   obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-  set U' : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)) := {p | 1 ≤
-    ‖empiricalNTKMatrix (netFromParams φ n d) (Fin.snoc (α := fun _ => Fin d → ℝ) Xs xs :
-      Fin (m + 1) → Fin d → ℝ) (packParams p.1 p.2) - L'‖} with hU'def
-  have hUm' : MeasurableSet U' :=
-    measurableSet_empiricalNTKMatrix_dist_ge φ hφ hderiv_meas _ L' 1
-  have hU'r : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real U' ≤ c / 4 := by
-    refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
-    have : (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X' α j) =
-        (Fin.snoc (α := fun _ => Fin d → ℝ) Xs xs : Fin (m + 1) → Fin d → ℝ) := scaled_snoc X x
-    simp only [hU'def, ← this]
-    exact hUn'.le
-  refine ⟨E ∩ U'ᶜ, hEm.inter hUm'.compl, ?_, ?_⟩
-  · have hEc : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real Eᶜ ≤ 2 * δ + c / 4 := by
-      rw [probReal_compl_eq_one_sub hEm]
-      linarith
-    have h2 := measureReal_compl_inter_le ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d =>
-        gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)) E U'ᶜ
-    rw [compl_compl] at h2
-    have := min_le_right 1 (c / 8)
-    have h3 : 2 * δ ≤ c / 4 := by rw [hδ]; linarith
-    linarith
-  · rintro p ⟨hpE, hpU'⟩ hflow t ht
-    obtain ⟨hp2, hJ0, hall⟩ := hEp p hpE
-    have hpU2 : ‖empiricalNTKMatrix (netFromParams φ n d) (Fin.snoc (α := fun _ => Fin d → ℝ)
-        Xs xs : Fin (m + 1) → Fin d → ℝ) (packParams p.1 p.2) - L'‖ < 1 := not_le.1 hpU'
-    have hg0 : ‖gradParams φ n d xs (packParams p.1 p.2)‖ ≤ G₀ := by
-      rw [hG₀, ← tangentFeature_netFromParams_of_differentiable φ hφ]
-      exact (norm_crossKernel_sub_le_and_norm_tangentFeature_le (netFromParams φ n d) Xs xs hm _ L'
-        le_rfl hpU2.le).2
-    have hreadout : ∀ i : Fin n,
-        |packParams p.1 p.2 (paramIndexEquiv n d (Sum.inr i))| ≤
-        Real.sqrt (2 * Real.log (2 * n / δ)) := fun i => by
-      simpa [packParams_apply_idxA] using hp2 i
-    have hall' := hall (θ n p) hflow t ht
-    have := norm_crossKernel_sub_le hact hn0 Xs xs hreadout hall'.2 hJ0 hall'.1 hg0
-    rw [hflow.init]
-    exact this
-
+  refine ⟨_, (measureReal_compl_inter_le _ E _).trans (add_le_add ?_ hU |>.trans_eq
+    (add_halves c)), ?_⟩
+  · rw [probReal_compl_eq_one_sub hEm]
+    linarith [min_le_right 1 (c / 8)]
+  rintro p ⟨hpE, hpU⟩ hflow ⟨t, ht, hgt⟩
+  obtain ⟨hp2, hJ0, hall⟩ := hEp p hpE
+  have hg0 : ‖gradParams φ n d xs (packParams p.1 p.2)‖ ≤ G₀ := by
+    rw [hG₀, ← tangentFeature_netFromParams_of_differentiable φ hact.differentiable]
+    exact (norm_crossKernel_sub_le_and_norm_tangentFeature_le (netFromParams φ n d) Xs xs hm _ L'
+      le_rfl hpU).2
+  obtain ⟨hJ, hdisp⟩ := hall (θ n p) hflow t ht
+  rw [hflow.init] at hgt
+  exact (hgt.trans_le (norm_crossKernel_sub_le hact hn0 Xs xs
+    (fun i => by simpa [packParams_apply_idxA] using hp2 i) hdisp hJ0 hJ hg0)).not_gt hlt
 
 /-- **Cross-kernel freezing in probability on `[0, T]`.** For a test input `x`, the train-test
 cross-kernel vector `k_θ(x) = J(θ) ∇_θ f(x; θ)` (entries `⟪∇f(x; θ), ∇f(X α; θ)⟫`) stays within `ε₀`

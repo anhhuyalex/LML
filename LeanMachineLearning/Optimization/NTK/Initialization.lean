@@ -514,7 +514,7 @@ re-exported by this module.
   * `NTK.deepEmpiricalCovariance_tendstoInMeasure` : Part 1, layerwise covariance convergence in
     probability $\Phi_\ell^{(n)} \xrightarrow{\mathbb{P}} \Phi_\ell$. Proved in
     `Initialization/DeepNNGPTheorems.lean`.
-  * `NTK.measurable_deepEval`, `NTK.deepEval_covariance_posSemidef`,
+  * `NTK.measurable_deepEval`, `NTK.deepActivationCovariance_posSemidef`,
     `NTK.map_deepEval_snd_eq_multivariateGaussian`, `NTK.charFun_map_deepEval`,
     `NTK.norm_charFun_deepEval_le_one`, `NTK.aestronglyMeasurable_charFun_deepEval`,
     `NTK.tendsto_charFun_map_deepEval` : supporting measurability, positive-semidefiniteness, exact

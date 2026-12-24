@@ -21,7 +21,7 @@ Asymptotic propagation of the empirical covariance and the deep NNGP recursion t
   probability $\Phi_\ell^{(n)} \xrightarrow{\mathbb{P}} \Phi_\ell$. The successor step is
   `deepPreactivation_succ_deviation_tendsto` (conditional Chebyshev with a random covariance, from
   `Initialization/ConditionalConcentration.lean`).
-* `NTK.measurable_deepEval`, `NTK.deepEval_covariance_posSemidef`,
+* `NTK.measurable_deepEval`, `NTK.deepActivationCovariance_posSemidef`,
   `NTK.map_deepEval_snd_eq_multivariateGaussian`, `NTK.charFun_map_deepEval`,
   `NTK.norm_charFun_deepEval_le_one`, `NTK.aestronglyMeasurable_charFun_deepEval`,
   `NTK.tendsto_charFun_map_deepEval` : supporting measurability, positive-semidefiniteness, exact
@@ -189,57 +189,13 @@ lemma conditional_preactivations_infinite_eq_pi (n m : ℕ) (φ : ℝ → ℝ)
         multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
           (fun α β : Fin m => (n : ℝ)⁻¹ * ∑ k : Fin n,
             φ ((H k).ofLp α) * φ ((H k).ofLp β))) := by
-  let restrictColumns : (ℕ → ℕ → ℝ) → (ℕ → Fin n → ℝ) :=
-    fun W j k => W j k.val
-  have hrestrictColumns_meas : Measurable restrictColumns := by
-    refine measurable_pi_iff.2 fun j => measurable_pi_iff.2 fun k => ?_
-    exact (measurable_pi_apply k.val).comp (measurable_pi_apply j)
-  have hrestrictColumns : Measure.map restrictColumns
-      (Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) =
-      Measure.infinitePi fun _ : ℕ => (Measure.pi fun _ : Fin n => gaussianReal 0 1) :=
-    map_prefixMap_infinitePi (gaussianReal 0 1) n
-  let restrictRows : (ℕ → Fin n → ℝ) → (Fin n → Fin n → ℝ) :=
-    fun W j k => W j.val k
-  have hrestrictRows_meas : Measurable restrictRows := by
-    refine measurable_pi_iff.2 fun j => measurable_pi_iff.2 fun k => ?_
-    exact (measurable_pi_apply k).comp (measurable_pi_apply j.val)
-  have hrestrictRows : Measure.map restrictRows
-      (Measure.infinitePi fun _ : ℕ => (Measure.pi fun _ : Fin n => gaussianReal 0 1)) = (Measure.pi
-          fun _ : Fin n => Measure.pi fun _ : Fin n => gaussianReal 0 1) := by
-    exact map_infinitePi_rows_eq_gaussianInit n n
-  let F : (Fin n → Fin n → ℝ) → Fin n → EuclideanSpace ℝ (Fin m) :=
-    fun W j => WithLp.toLp 2 fun α =>
-      (n : ℝ)⁻¹.sqrt * ∑ k : Fin n, W j k * φ ((H k).ofLp α)
-  have hF_meas : Measurable F := by
-    refine measurable_pi_iff.2 fun j => ?_
-    apply (PiLp.continuous_toLp 2 _).measurable.comp
-    refine measurable_pi_iff.2 fun α => ?_
-    refine measurable_const.mul (Finset.measurable_sum _ fun k _ => ?_)
-    exact ((measurable_pi_apply k).comp (measurable_pi_apply j)).mul_const _
-  have hcomp : F ∘ restrictRows ∘ restrictColumns =
-      fun W : ℕ → ℕ → ℝ => fun j : Fin n => WithLp.toLp 2 fun α : Fin m =>
-        (n : ℝ)⁻¹.sqrt * ∑ k : Fin n, W j.val k.val * φ ((H k).ofLp α) := rfl
-  rw [← hcomp]
-  calc
-    Measure.map ((F ∘ restrictRows) ∘ restrictColumns)
-        (Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) =
-      Measure.map (F ∘ restrictRows)
-        (Measure.map restrictColumns
-          (Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) := by
-        rw [← Measure.map_map (hF_meas.comp hrestrictRows_meas) hrestrictColumns_meas]
-    _ = Measure.map (F ∘ restrictRows) (Measure.infinitePi fun _ : ℕ => (Measure.pi fun _ : Fin n =>
-        gaussianReal 0 1)) := by
-      rw [hrestrictColumns]
-    _ = Measure.map F (Measure.map restrictRows
-        (Measure.infinitePi fun _ : ℕ => (Measure.pi fun _ : Fin n => gaussianReal 0 1))) := by
-      rw [← Measure.map_map hF_meas hrestrictRows_meas]
-    _ = Measure.map F (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin n =>
-        gaussianReal 0 1) := by rw [hrestrictRows]
-    _ = Measure.pi (fun _ : Fin n =>
-        multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
-          (fun α β : Fin m => (n : ℝ)⁻¹ * ∑ k : Fin n,
-            φ ((H k).ofLp α) * φ ((H k).ofLp β))) :=
-      conditional_preactivations_eq_pi n n m φ H
+  have hF : Measurable fun (W : Fin n → Fin n → ℝ) (j : Fin n) =>
+      (WithLp.toLp 2 fun α => (n : ℝ)⁻¹.sqrt * ∑ k : Fin n, W j k * φ ((H k).ofLp α) :
+        EuclideanSpace ℝ (Fin m)) := by fun_prop
+  have hblock := measurePreserving_blockMap (gaussianReal 0 1) n n
+  rw [← conditional_preactivations_eq_pi n n m φ H, ← hblock.map_eq,
+    Measure.map_map hF hblock.measurable]
+  rfl
 
 /-- With all preceding populations fixed, a fresh infinite population produces an i.i.d. Gaussian
 next preactivation layer.  This is the `deepPreactivation` specialization of
@@ -325,6 +281,63 @@ lemma measurable_deepFeatureAverage (d m n L : ℕ) (φ ψ : ℝ → ℝ) (hφ_m
     (hψ_meas.comp (measurable_deepPreactivation d m n L φ hφ_meas X ℓ α j)).mul
       (hψ_meas.comp (measurable_deepPreactivation d m n L φ hφ_meas X ℓ β j)))
 
+/-- The empirical covariance `n⁻¹ ∑ⱼ φ(h_ℓ^α,ⱼ) φ(h_ℓ^β,ⱼ)` of the activations of layer `ℓ` is
+positive semidefinite (the `σw = 1`, `σb = 0` case of
+`empirical_layer_covariance_posSemidef_multivariate`). For `ℓ = L - 1` it is the output covariance
+of the depth-`L` network. -/
+lemma deepActivationCovariance_posSemidef (d m n L : ℕ) (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
+    (ℓ : ℕ) (w : Fin L → ℕ → ℕ → ℝ) :
+    (show Matrix (Fin m) (Fin m) ℝ from fun α β => (n : ℝ)⁻¹ * ∑ j : Fin n,
+      φ (deepPreactivation d m n φ X (fun k => if h : k < L then w ⟨k, h⟩ else 0) ℓ α j) *
+      φ (deepPreactivation d m n φ X (fun k => if h : k < L then w ⟨k, h⟩ else 0) ℓ β j)
+      ).PosSemidef := by
+  simpa using empirical_layer_covariance_posSemidef_multivariate 1 0 n m
+    (fun j α => φ (deepPreactivation d m n φ X (fun k => if h : k < L then w ⟨k, h⟩ else 0) ℓ α j))
+
+/-- Inserting a population `a` at layer `ℓ + 1` does not affect the populations of the layers up to
+`ℓ`. -/
+private lemma extend_insertNth_of_le {L ℓ : ℕ} (hℓ : ℓ + 1 < L + 1) (a a' : ℕ → ℕ → ℝ)
+    (b : Fin L → ℕ → ℕ → ℝ) {k : ℕ} (hk : k ≤ ℓ) :
+    (if h : k < L + 1 then
+      (Fin.insertNth (α := fun _ => ℕ → ℕ → ℝ) ⟨ℓ + 1, hℓ⟩ a b) ⟨k, h⟩ else 0) =
+    if h : k < L + 1 then
+      (Fin.insertNth (α := fun _ => ℕ → ℕ → ℝ) ⟨ℓ + 1, hℓ⟩ a' b) ⟨k, h⟩ else 0 := by
+  have hk' : k < L + 1 := by omega
+  obtain ⟨z, hz⟩ := Fin.exists_succAbove_eq (x := (⟨k, hk'⟩ : Fin (L + 1))) (y := ⟨ℓ + 1, hℓ⟩)
+    fun h => by simp only [Fin.mk.injEq] at h; omega
+  simp only [hk', dite_true, ← hz, Fin.insertNth_apply_succAbove]
+
+/-- **Law of a fresh layer.** If the populations `b` of all layers other than `ℓ + 1` are fixed and
+layer `ℓ + 1` is a standard Gaussian population, then the preactivations of layer `ℓ + 1` are
+i.i.d. `𝒩(0, Φ̂_ℓ)`, where `Φ̂_ℓ` is the empirical covariance of layer `ℓ`; it does not depend on
+the population `a` inserted at layer `ℓ + 1`. -/
+private lemma map_deepPreactivation_insertNth (d m n : ℕ) {L ℓ : ℕ} (hℓ : ℓ + 1 < L + 1)
+    (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ) (a : ℕ → ℕ → ℝ) (b : Fin L → ℕ → ℕ → ℝ) :
+    Measure.map
+      (fun (a' : ℕ → ℕ → ℝ) (j : Fin n) => (WithLp.toLp 2 fun α : Fin m =>
+        deepPreactivation d m n φ X (fun k => if h : k < L + 1 then
+          (Fin.insertNth (α := fun _ => ℕ → ℕ → ℝ) ⟨ℓ + 1, hℓ⟩ a' b) ⟨k, h⟩ else 0) (ℓ + 1) α j :
+        EuclideanSpace ℝ (Fin m)))
+      (Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) =
+    Measure.pi fun _ : Fin n => multivariateGaussian 0 (fun α β => (n : ℝ)⁻¹ * ∑ k : Fin n,
+      φ (deepPreactivation d m n φ X (fun k => if h : k < L + 1 then
+        (Fin.insertNth (α := fun _ => ℕ → ℕ → ℝ) ⟨ℓ + 1, hℓ⟩ a b) ⟨k, h⟩ else 0) ℓ α k) *
+      φ (deepPreactivation d m n φ X (fun k => if h : k < L + 1 then
+        (Fin.insertNth (α := fun _ => ℕ → ℕ → ℝ) ⟨ℓ + 1, hℓ⟩ a b) ⟨k, h⟩ else 0) ℓ β k)) := by
+  rw [← conditional_deepPreactivation_succ_infinite_eq_pi d m n φ X _ ℓ]
+  congr 1
+  funext a' j
+  congr 1
+  funext α
+  refine congrFun (congrFun (deepPreactivation_congr_of_eqOn d m n φ X _ _ (ℓ + 1)
+    fun k hk => ?_) α) j
+  by_cases hk1 : k ≤ ℓ
+  · rw [dite_eq_left hk1]
+    exact extend_insertNth_of_le hℓ a' a b hk1
+  · obtain rfl : k = ℓ + 1 := by omega
+    rw [dite_eq_right hk1, ite_eq_left rfl, dite_eq_left hℓ]
+    exact Fin.insertNth_apply_same (α := fun _ => ℕ → ℕ → ℝ) ⟨ℓ + 1, hℓ⟩ a' b
+
 /-- **Successor-layer deviation for the deep covariance recursion.** Conditionally on the first
 `ℓ + 1` layer populations, layer `ℓ + 1` is i.i.d. `𝒩(0, Φ̂_ℓ^{(n)})` with the *random* empirical
 covariance `Φ̂_ℓ^{(n)}` of layer `ℓ` (built from the activation `φ`). If `Φ̂_ℓ^{(n)} → Klim` in
@@ -366,103 +379,53 @@ theorem deepPreactivation_succ_deviation_tendsto
   obtain ⟨L', rfl⟩ : ∃ L', L = L' + 1 := ⟨L - 1, by omega⟩
   set ν₀ : Measure (ℕ → ℕ → ℝ) := Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ =>
     gaussianReal 0 1 with hν₀
-  let i : Fin (L' + 1) := ⟨ℓ + 1, hℓ⟩
-  let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (L' + 1) => ℕ → ℕ → ℝ) i
+  let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (L' + 1) => ℕ → ℕ → ℝ) ⟨ℓ + 1, hℓ⟩
   have he : MeasurePreserving e (Measure.pi fun _ : Fin (L' + 1) => ν₀)
       (ν₀.prod (Measure.pi fun _ : Fin L' => ν₀)) :=
-    measurePreserving_piFinSuccAbove (fun _ => ν₀) i
+    measurePreserving_piFinSuccAbove (fun _ => ν₀) ⟨ℓ + 1, hℓ⟩
   have hes : MeasurePreserving e.symm (ν₀.prod (Measure.pi fun _ : Fin L' => ν₀))
       (Measure.pi fun _ : Fin (L' + 1) => ν₀) := he.symm e
-  let tr : (Fin (L' + 1) → ℕ → ℕ → ℝ) → ℕ → ℕ → ℕ → ℝ :=
-    fun w k => if h : k < L' + 1 then w ⟨k, h⟩ else 0
-  have hcongr : ∀ (a a' : ℕ → ℕ → ℝ) (b : Fin L' → ℕ → ℕ → ℝ) (k : ℕ), k ≤ ℓ →
-      tr (e.symm (a, b)) k = tr (e.symm (a', b)) k := by
-    intro a a' b k hk
-    have hk' : k < L' + 1 := by omega
-    have hne : (⟨k, hk'⟩ : Fin (L' + 1)) ≠ i := by
-      intro h; have := congrArg Fin.val h; simp [i] at this; omega
-    obtain ⟨z, hz⟩ := Fin.exists_succAbove_eq hne
-    simp only [tr, hk', dite_true, e, MeasurableEquiv.piFinSuccAbove_symm_apply]
-    rw [← hz]
-    simp [Fin.insertNth_apply_succAbove]
-  have hnew : ∀ (a : ℕ → ℕ → ℝ) (b : Fin L' → ℕ → ℕ → ℝ), tr (e.symm (a, b)) (ℓ + 1) = a := by
-    intro a b
-    simp only [tr, hℓ, dite_true, e, MeasurableEquiv.piFinSuccAbove_symm_apply]
-    exact Fin.insertNth_apply_same (α := fun _ => ℕ → ℕ → ℝ) i a b
-  -- conditional covariance (random, depends only on the past)
-  let Kfull : ∀ n : ℕ, (Fin (L' + 1) → ℕ → ℕ → ℝ) → Matrix (Fin m) (Fin m) ℝ :=
+  have hsymm : ∀ a b, e.symm (a, b) = Fin.insertNth (α := fun _ => ℕ → ℕ → ℝ) ⟨ℓ + 1, hℓ⟩ a b :=
+    fun a b => by simp [e, Fin.insertNthEquiv]
+  -- the conditional covariance depends only on the past
+  let K : ∀ n : ℕ, (Fin (L' + 1) → ℕ → ℕ → ℝ) → Matrix (Fin m) (Fin m) ℝ :=
     fun n w α β => (n : ℝ)⁻¹ * ∑ k : Fin n,
-      φ (deepPreactivation d m n φ X (tr w) ℓ α k) * φ (deepPreactivation d m n φ X (tr w) ℓ β k)
-  have hKfull_meas : ∀ n, Measurable (Kfull n) := by
-    intro n
-    refine measurable_pi_iff.2 fun α' => measurable_pi_iff.2 fun β' => ?_
-    refine measurable_const.mul (Finset.measurable_sum _ fun k _ => ?_)
-    exact (hφ_cont.measurable.comp
-        (measurable_deepPreactivation d m n (L' + 1) φ hφ_cont.measurable X ℓ α' k)).mul
-      (hφ_cont.measurable.comp
-        (measurable_deepPreactivation d m n (L' + 1) φ hφ_cont.measurable X ℓ β' k))
-  have hKfull_psd : ∀ n w, (Kfull n w).PosSemidef := by
-    intro n w
-    simpa using empirical_layer_covariance_posSemidef_multivariate 1 0 n m
-      (fun j α => φ (deepPreactivation d m n φ X (tr w) ℓ α j))
-  have hKfull_tendsto : TendstoInMeasure (Measure.pi fun _ : Fin (L' + 1) => ν₀) Kfull
-      Filter.atTop (fun _ => Klim) := hprev
+      φ (deepPreactivation d m n φ X (fun k => if h : k < L' + 1 then w ⟨k, h⟩ else 0) ℓ α k) *
+      φ (deepPreactivation d m n φ X (fun k => if h : k < L' + 1 then w ⟨k, h⟩ else 0) ℓ β k)
+  have hK_meas : ∀ n, Measurable (K n) := fun n =>
+    measurable_pi_iff.2 fun α' => measurable_pi_iff.2 fun β' =>
+      measurable_deepFeatureAverage d m n _ φ φ hφ_cont.measurable hφ_cont.measurable X ℓ α' β'
+  have hK_psd : ∀ n w, (K n w).PosSemidef := fun n w =>
+    deepActivationCovariance_posSemidef d m n (L' + 1) φ X ℓ w
   have hK_tendsto : TendstoInMeasure (ν₀.prod (Measure.pi fun _ : Fin L' => ν₀))
-      (fun n q => Kfull n (e.symm q)) Filter.atTop (fun _ => Klim) := by
-    have := tendstoInMeasure_comp_measurePreserving (E := Fin m → Fin m → ℝ)
-      hKfull_tendsto hes (fun n => hKfull_meas n) (measurable_const : Measurable fun _ => Klim)
-    exact this
-  have hK_const : ∀ n a a' b, Kfull n (e.symm (a, b)) = Kfull n (e.symm (a', b)) := by
-    intro n a a' b
-    have h := deepPreactivation_congr_of_eqOn d m n φ X (tr (e.symm (a, b)))
-      (tr (e.symm (a', b))) ℓ fun k hk => hcongr a a' b k hk
-    simp only [Kfull, h]
-    rfl
+      (fun n q => K n (e.symm q)) Filter.atTop (fun _ => Klim) := by
+    have h := tendstoInMeasure_comp_measurePreserving (E := Fin m → Fin m → ℝ) (f := K) hprev hes
+      hK_meas (measurable_const : Measurable fun _ => Klim)
+    exact h
+  have hK_const : ∀ n a a' b, K n (e.symm (a, b)) = K n (e.symm (a', b)) := fun n a a' b => by
+    have h := deepPreactivation_congr_of_eqOn d m n φ X _ _ ℓ fun k hk =>
+      extend_insertNth_of_le hℓ a a' b hk
+    funext α' β'
+    simp only [K, hsymm]
+    exact congrArg (fun H : Fin m → Fin n → ℝ =>
+      (n : ℝ)⁻¹ * ∑ k : Fin n, φ (H α' k) * φ (H β' k)) h
   let Z : ∀ n : ℕ, (ℕ → ℕ → ℝ) × (Fin L' → ℕ → ℕ → ℝ) → (Fin n → EuclideanSpace ℝ (Fin m)) :=
-    fun n q j => WithLp.toLp 2 fun α' =>
-      deepPreactivation d m n φ X (tr (e.symm q)) (ℓ + 1) α' j
-  have hZ_meas : ∀ n, Measurable (Z n) := by
-    intro n
-    refine measurable_pi_iff.2 fun j => ?_
-    apply (PiLp.continuous_toLp 2 _).measurable.comp
-    refine measurable_pi_iff.2 fun α' => ?_
-    exact (measurable_deepPreactivation d m n (L' + 1) φ hφ_cont.measurable X (ℓ + 1) α' j).comp
-      e.symm.measurable
+    fun n q j => WithLp.toLp 2 fun α' => deepPreactivation d m n φ X
+      (fun k => if h : k < L' + 1 then e.symm q ⟨k, h⟩ else 0) (ℓ + 1) α' j
+  have hZ_meas : ∀ n, Measurable (Z n) := fun n => measurable_pi_iff.2 fun j =>
+    (PiLp.continuous_toLp 2 _).measurable.comp (measurable_pi_iff.2 fun α' =>
+      (measurable_deepPreactivation d m n (L' + 1) φ hφ_cont.measurable X (ℓ + 1) α' j).comp
+        e.symm.measurable)
   have hZ_law : ∀ n a b, Measure.map (fun a' => Z n (a', b)) ν₀ =
-      Measure.pi fun _ : Fin n => multivariateGaussian 0 (Kfull n (e.symm (a, b))) := by
-    intro n a b
-    have hfun : (fun a' => Z n (a', b)) =
-        (fun V : ℕ → ℕ → ℝ => fun j : Fin n => WithLp.toLp 2 fun α' : Fin m =>
-          deepPreactivation d m n φ X
-            (fun k => if _ : k ≤ ℓ then tr (e.symm (a, b)) k else if k = ℓ + 1 then V else 0)
-            (ℓ + 1) α' j) := by
-      funext a' j
-      simp only [Z]
-      congr 1
-      funext α'
-      have := deepPreactivation_congr_of_eqOn d m n φ X (tr (e.symm (a', b)))
-        (fun k => if _ : k ≤ ℓ then tr (e.symm (a, b)) k else if k = ℓ + 1 then a' else 0)
-        (ℓ + 1) (by
-          intro k hk
-          by_cases hk1 : k ≤ ℓ
-          · simp [hk1, hcongr a' a b k hk1]
-          · have : k = ℓ + 1 := by omega
-            subst this
-            simp [hnew])
-      rw [this]
-    rw [hfun]
-    exact conditional_deepPreactivation_succ_infinite_eq_pi d m n φ X (tr (e.symm (a, b))) ℓ
-  have hmain := tendsto_measure_conditional_activationProduct
+      Measure.pi fun _ : Fin n => multivariateGaussian 0 (K n (e.symm (a, b))) := fun n a b => by
+    simpa only [Z, K, hsymm] using map_deepPreactivation_insertNth d m n hℓ φ X a b
+  refine (tendsto_measure_conditional_activationProduct
     (Measure.pi fun _ : Fin L' => ν₀) ν₀ m ψ hψ_cont C hC p hp hψ_growth
-    (fun n q => Kfull n (e.symm q)) Klim hKlim
-    (fun n => (hKfull_meas n).comp e.symm.measurable) (fun n q => hKfull_psd n _)
-    (fun n a a' b => hK_const n a a' b) hK_tendsto Z hZ_meas hZ_law α β hδ
-  refine hmain.congr fun n => ?_
+    (fun n q => K n (e.symm q)) Klim hKlim (fun n => (hK_meas n).comp e.symm.measurable)
+    (fun n q => hK_psd n _) hK_const hK_tendsto Z hZ_meas hZ_law α β hδ).congr fun n => ?_
   rw [← he.measure_preimage_equiv]
-  congr 1
-  ext w
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq, Z, Kfull, MeasurableEquiv.symm_apply_apply]
-  rfl
+  congr 1 with w
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, Z, K, MeasurableEquiv.symm_apply_apply]
 
 section DeepNNGPRecursion
 
@@ -638,14 +601,6 @@ theorem deepEmpiricalFeatureCovariance_tendstoInMeasure
         (deepEmpiricalCovariance_tendstoInMeasure d m L φ hφ_cont C hC p hp hφ_growth X ℓ
           (by omega))
 
-/-- Bridge: pushforward of the infinite real population restricted to `Fin n` coordinates is
-`𝒩(0, I_n)`. Special case of `Measure.measurePreserving_prefixMap`. -/
-lemma map_infinitePi_real_eq_gaussianReadoutMeasure (n : ℕ) :
-    Measure.map (fun (rows : ℕ → ℝ) (i : Fin n) => rows i.val)
-      (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) = (Measure.pi fun _ : Fin n => gaussianReal
-          0 1) := by
-  exact (Measure.measurePreserving_prefixMap (gaussianReal 0 1) n).map_eq
-
 /-- Measurability of the depth-`L` network's width-`n` output map (readout weights times the
 final hidden layer's activations, summed and scaled), jointly in the hidden and readout weight
 populations. -/
@@ -655,10 +610,6 @@ lemma measurable_deepEval (d m L : ℕ) (φ : ℝ → ℝ) (hφ_meas : Measurabl
       WithLp.toLp 2 fun α : Fin m => (n : ℝ)⁻¹.sqrt * ∑ j : Fin n, q.2.1 j.val *
         φ (deepPreactivation d m n φ X
           (fun k => if h : k < L then q.1 ⟨k, h⟩ else 0) (L - 1) α j)) := by
-  change Measurable ((WithLp.toLp 2) ∘
-    (fun (q : (Fin L → ℕ → ℕ → ℝ) × ((ℕ → ℝ) × ℝ)) α => (n : ℝ)⁻¹.sqrt * ∑ j : Fin n,
-      q.2.1 j.val * φ (deepPreactivation d m n φ X
-        (fun k => if h : k < L then q.1 ⟨k, h⟩ else 0) (L - 1) α j)))
   refine (PiLp.continuous_toLp 2 _).measurable.comp (measurable_pi_iff.2 fun α => ?_)
   refine measurable_const.mul (Finset.measurable_sum _ fun j _ => ?_)
   have h_a : Measurable (fun q : (Fin L → ℕ → ℕ → ℝ) × ((ℕ → ℝ) × ℝ) => q.2.1 j.val) :=
@@ -669,25 +620,12 @@ lemma measurable_deepEval (d m L : ℕ) (φ : ℝ → ℝ) (hφ_meas : Measurabl
         (L - 1) α j)).comp measurable_fst
   exact h_a.mul h_φ
 
-/-- Positive semidefiniteness of the depth-`L` network's width-`n` output covariance (the
-`σw = 1`, `σb = 0` case of `empirical_layer_covariance_posSemidef_multivariate`, applied to the
-final hidden layer's activations). -/
-lemma deepEval_covariance_posSemidef (d m n L : ℕ) (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (w : Fin L → ℕ → ℕ → ℝ) :
-    (show Matrix (Fin m) (Fin m) ℝ from fun α β => (n : ℝ)⁻¹ * ∑ j : Fin n,
-      φ (deepPreactivation d m n φ X (fun k => if h : k < L then w ⟨k, h⟩ else 0) (L - 1) α j) *
-      φ (deepPreactivation d m n φ X (fun k => if h : k < L then w ⟨k, h⟩ else 0) (L - 1) β j)
-      ).PosSemidef := by
-  simpa using empirical_layer_covariance_posSemidef_multivariate 1 0 n m
-    (fun j α => φ (deepPreactivation d m n φ X (fun k => if h : k <
-        L then w ⟨k, h⟩ else 0) (L - 1) α j))
-
 /-- For a fixed realization `w` of the hidden weights, the pushforward of the readout population
 (together with one unused throwaway real coordinate, see `tendstoInDistribution_deepEval`) under
 the depth-`L` network's width-`n` output map is exactly the centered multivariate Gaussian with
 the width-`n` output covariance — the exact conditional normality of the readout layer
 (`exact_conditional_normality_general_multivariate`), transported along
-`map_infinitePi_real_eq_gaussianReadoutMeasure` from the infinite readout population down to the
+`Measure.measurePreserving_prefixMap` from the infinite readout population down to the
 finite-width `𝒩(0, I_n)` it is built on. -/
 lemma map_deepEval_snd_eq_multivariateGaussian (d m n L : ℕ) (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
     (w : Fin L → ℕ → ℕ → ℝ) :
@@ -715,11 +653,12 @@ lemma map_deepEval_snd_eq_multivariateGaussian (d m n L : ℕ) (φ : ℝ → ℝ
     congr 1
     funext α
     ring
-  rw [h_split, ← Measure.map_map (by fun_prop) (by fun_prop),
-    show (fun r : (ℕ → ℝ) × ℝ => ((fun j : Fin n => r.1 j.val), r.2)) =
-      Prod.map (fun (rows : ℕ → ℝ) (j : Fin n) => rows j.val) id from rfl,
-    ← Measure.map_prod_map _ _ (by fun_prop) measurable_id,
-    map_infinitePi_real_eq_gaussianReadoutMeasure, Measure.map_id]
+  have h_prefix : Measure.map (fun r : (ℕ → ℝ) × ℝ => ((fun j : Fin n => r.1 j.val), r.2))
+      ((Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).prod (gaussianReal 0 1)) =
+      (Measure.pi fun _ : Fin n => gaussianReal 0 1).prod (gaussianReal 0 1) :=
+    ((Measure.measurePreserving_prefixMap (gaussianReal 0 1) n).prod
+      (MeasurePreserving.id (gaussianReal 0 1))).map_eq
+  rw [h_split, ← Measure.map_map (by fun_prop) (by fun_prop), h_prefix]
   simpa using exact_conditional_normality_general_multivariate 1 0 n m H
 
 /-- **Law of Total Expectation for the depth-`L` network's characteristic function.** The
@@ -743,60 +682,11 @@ lemma charFun_map_deepEval (d m L : ℕ) (φ : ℝ → ℝ) (hφ_meas : Measurab
         *ᵥ t.ofLp) / 2)
       ∂(Measure.pi fun _ : Fin L => Measure.infinitePi fun _ : ℕ =>
           Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) := by
-  have h_meas := measurable_deepEval d m L φ hφ_meas X n
-  have h_inner : Measurable (fun q : (Fin L → ℕ → ℕ → ℝ) × ((ℕ → ℝ) × ℝ) =>
-      ⟪(WithLp.toLp 2 fun α : Fin m => (n : ℝ)⁻¹.sqrt * ∑ j : Fin n, q.2.1 j.val *
-        φ (deepPreactivation d m n φ X (fun k => if h : k < L then q.1 ⟨k, h⟩ else 0) (L - 1) α j)
-        : EuclideanSpace ℝ (Fin m)), t⟫) :=
-    (continuous_id.inner continuous_const).measurable.comp h_meas
-  have h_exp_meas : AEStronglyMeasurable
-      (fun q : (Fin L → ℕ → ℕ → ℝ) × ((ℕ → ℝ) × ℝ) =>
-        Complex.exp (⟪(WithLp.toLp 2 fun α : Fin m => (n : ℝ)⁻¹.sqrt * ∑ j : Fin n, q.2.1 j.val *
-          φ (deepPreactivation d m n φ X (fun k => if h : k < L then q.1 ⟨k, h⟩ else 0) (L - 1) α j)
-          : EuclideanSpace ℝ (Fin m)), t⟫ * Complex.I))
-      ((Measure.pi fun _ : Fin L => Measure.infinitePi fun _ : ℕ =>
-          Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).prod
-        ((Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).prod (gaussianReal 0 1))) :=
-    (Complex.continuous_exp.measurable.comp
-      ((Complex.measurable_ofReal.comp h_inner).mul_const Complex.I)).aestronglyMeasurable
-  rw [charFun_apply, integral_map h_meas.aemeasurable (by fun_prop),
-    integral_prod _ (Integrable.of_bound h_exp_meas 1
-      (ae_of_all _ fun p => (Complex.norm_exp_ofReal_mul_I _).le))]
-  congr 1
-  funext w
-  have h_meas_w : Measurable (fun r : (ℕ → ℝ) × ℝ => WithLp.toLp 2 fun α : Fin m =>
-      (n : ℝ)⁻¹.sqrt * ∑ j : Fin n, r.1 j.val * φ (deepPreactivation d m n φ X
-        (fun k => if h : k < L then w ⟨k, h⟩ else 0) (L - 1) α j)) :=
-    h_meas.comp (measurable_const.prodMk measurable_id)
-  calc
-    (∫ r : (ℕ → ℝ) × ℝ, Complex.exp (⟪(WithLp.toLp 2 fun α : Fin m => (n : ℝ)⁻¹.sqrt * ∑ j : Fin n,
-        r.1 j.val * φ (deepPreactivation d m n φ X
-          (fun k => if h : k < L then w ⟨k, h⟩ else 0) (L - 1) α j) : EuclideanSpace ℝ (Fin m)), t⟫
-        * Complex.I) ∂((Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).prod (gaussianReal 0
-            1))) =
-        charFun (Measure.map (fun r : (ℕ → ℝ) × ℝ => WithLp.toLp 2 fun α : Fin m =>
-          (n : ℝ)⁻¹.sqrt * ∑ j : Fin n, r.1 j.val * φ (deepPreactivation d m n φ X
-            (fun k => if h : k < L then w ⟨k, h⟩ else 0) (L - 1) α j))
-          ((Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).prod (gaussianReal 0 1))) t := by
-      rw [charFun_apply, integral_map h_meas_w.aemeasurable (by fun_prop)]
-    _ = charFun (multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
-          (show Matrix (Fin m) (Fin m) ℝ from fun α β => (n : ℝ)⁻¹ * ∑ j : Fin n,
-            φ (deepPreactivation d m n φ X (fun k => if h : k <
-                L then w ⟨k, h⟩ else 0) (L - 1) α j) *
-            φ (deepPreactivation d m n φ X (fun k => if h : k <
-                L then w ⟨k, h⟩ else 0) (L - 1) β j))) t := by
-      rw [map_deepEval_snd_eq_multivariateGaussian d m n L φ X w]
-    _ = Complex.exp (-Complex.ofReal (t.ofLp ⬝ᵥ (show Matrix (Fin m) (Fin m) ℝ from fun α β =>
-          (n : ℝ)⁻¹ * ∑ j : Fin n,
-            φ (deepPreactivation d m n φ X (fun k => if h : k <
-                L then w ⟨k, h⟩ else 0) (L - 1) α j) *
-            φ (deepPreactivation d m n φ X (fun k => if h : k <
-                L then w ⟨k, h⟩ else 0) (L - 1) β j))
-          *ᵥ t.ofLp) / 2) := by
-      rw [charFun_multivariateGaussian (deepEval_covariance_posSemidef d m n L φ X w)]
-      simp only [inner_zero_right, ofReal_zero, zero_mul, zero_sub]
-      congr 1
-      ring
+  rw [charFun_map_prod (measurable_deepEval d m L φ hφ_meas X n) t]
+  refine integral_congr_ae (ae_of_all _ fun w => ?_)
+  refine (congrArg (charFun · t) (map_deepEval_snd_eq_multivariateGaussian d m n L φ X w)).trans ?_
+  rw [charFun_multivariateGaussian (deepActivationCovariance_posSemidef d m n L φ X (L - 1) w)]
+  simp only [inner_zero_right, ofReal_zero, zero_mul, zero_sub, neg_div]
 
 /-- The characteristic integrand for the depth-`L` network's width-`n` output covariance is
 bounded by `1` (since the covariance is positive semidefinite). -/

@@ -546,7 +546,7 @@ Since $Q^\top=Q$, $(VQ)A(VQ)^\top=V(QAQ)V^\top$, so Theorem~\ref{thm:ntkcond:san
   \uses{lem:ntkcond:sectionTransfer, lem:ntkcond:sectionBounds, lem:ntkcond:measurability, lem:ntkcond:projectorNorms}
   \lean{NTK.conditional_quadForm_chebyshev, NTK.conditional_quadForm_chebyshev_normalized,
         NTK.conditional_linearForm_chebyshev, NTK.conditional_linearForm_chebyshev_normalized,
-        NTK.conditional_traceForm_chebyshev}
+        NTK.conditional_traceForm_chebyshev, NTK.conditional_measure_le_lintegral_of_section}
   \leanok
 \litsource{No source found for this form; quantitative version of the sentence after (2.88) in Li}
 Let $(\Omega,\mu)$ be a probability space (the \emph{past}), $V\sim\mathcal N(0,1)^{\otimes n\times p}$ independent of the past, and let $P:\Omega\to\mathbb R^{p\times p}$ and $A:\Omega\to\mathbb R^{p\times p}$ be measurable with $P(a)$ an orthogonal projection matrix for every $a$. Let $u,v:\mathbb R^{n\times p}\times\Omega\to\mathbb R^n$ be measurable, and abbreviate
@@ -680,8 +680,8 @@ The summands $(a_j^2-1)y_j$ are independent, centred, with variance $\sigma_{\ma
 \end{proof}
 
 \begin{theorem}[Gaussian-weighted averages]\label{thm:ntkcond:weightedAverage}
-  \uses{lem:ntkcond:centeredSquare, lem:ntkcond:sectionSqueeze}
-  \lean{NTK.tendstoInMeasure_gaussianSq_weighted_average}
+  \uses{lem:ntkcond:centeredSquare, lem:ntkcond:mconvSqueeze}
+  \lean{NTK.tendstoInMeasure_gaussianSq_weighted_average, NTK.tendsto_measure_gaussianReadout_of_section_le}
   \leanok
 \litsource{Li, proof sketch of Proposition~2.27, (2.86) and the text after it, for general weights}
 Let $(\Omega,\nu_H)$ be a probability space, let $y_n:\Omega\to\mathbb R^n$ be measurable weights, and let $a\sim\mathcal N(0,I)$ be an infinite i.i.d.\ standard Gaussian sequence independent of $\Omega$. Suppose $\frac1n\sum_{j\le n}y_{n,j}\to c_1$ and $\frac1n\sum_{j\le n}y_{n,j}^2\to c_2$ in measure. Then, in measure for $\nu_H\otimes\mathcal N(0,1)^{\otimes\mathbb N}$,
@@ -691,15 +691,15 @@ Let $(\Omega,\nu_H)$ be a probability space, let $y_n:\Omega\to\mathbb R^n$ be m
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:ntkcond:centeredSquare, lem:ntkcond:sectionSqueeze, lem:ntkcond:mconvAlgebra}
+  \uses{lem:ntkcond:centeredSquare, lem:ntkcond:mconvSqueeze, lem:ntkcond:mconvAlgebra}
   \leanok
-Write $\frac1n\sum_ja_j^2y_j=\frac1n\sum_jy_j+\frac1n\sum_j(a_j^2-1)y_j$. The first term tends to $c_1$ by hypothesis. For the second, Lemma~\ref{lem:ntkcond:centeredSquare} bounds, for each fixed past, its tail by $\sigma_{\mathrm{sq}}^2\bigl(\tfrac1n\sum_jy_j^2\bigr)/(n\varepsilon^2)$. Because $\tfrac1n\sum_jy_j^2\to c_2$ in measure, the exceptional set where it exceeds $c_2+1$ has vanishing probability, and off it the bound is $\sigma_{\mathrm{sq}}^2(c_2+1)/(n\varepsilon^2)\to0$. Lemma~\ref{lem:ntkcond:sectionSqueeze} gives that the second term tends to $0$ in measure, and Lemma~\ref{lem:ntkcond:mconvAlgebra} combines the two limits.
+Write $\frac1n\sum_ja_j^2y_j=\frac1n\sum_jy_j+\frac1n\sum_j(a_j^2-1)y_j$. The first term tends to $c_1$ by hypothesis. For the second, Lemma~\ref{lem:ntkcond:centeredSquare} bounds, for each fixed past, its tail by $\min(1,G_n)$ with $G_n=\sigma_{\mathrm{sq}}^2\bigl(\tfrac1n\sum_jy_j^2\bigr)/(n\varepsilon^2)$. Because $\tfrac1n\sum_jy_j^2\to c_2$ in measure, $G_n\to0$ in measure. By Fubini the tail of the second term is at most $\int\min(1,G_n)\,d\nu_H$, which tends to $0$ by Lemma~\ref{lem:ntkcond:mconvSqueeze}, and Lemma~\ref{lem:ntkcond:mconvAlgebra} combines the two limits.
 \end{proof}
 
 The second-moment hypothesis is used only to make the fluctuation tight; the limit is the \emph{unweighted} limit $c_1$ because $\mathbb E[a_j^2]=1$.
 
 \begin{theorem}[Gaussian linear forms in the readout vanish]\label{thm:ntkcond:linearAverage}
-  \uses{lem:ntkcond:sectionSqueeze}
+  \uses{lem:ntkcond:mconvSqueeze, def:ntkcond:bddByConv}
   \lean{NTK.chebyshev_linear_weighted, NTK.tendstoInMeasure_gaussianLinear_average}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:top}}
@@ -710,7 +710,7 @@ The second-moment hypothesis is used only to make the fluctuation tight; the lim
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:ntkcond:sectionSqueeze, lem:ntkcond:mconvSqueeze}
+  \uses{lem:ntkcond:mconvSqueeze}
   \leanok
 (1) $\frac1n\sum_ja_jy_j$ is centred with variance $\sum_jy_j^2/n^2$; apply Chebyshev. (2) Conditionally on the past $\omega$, (1) gives the bound $\min\bigl(1,\bar y_n(\omega)/(n\varepsilon^2)\bigr)$ with $\bar y_n=\frac1n\sum_jy_{n,j}^2$. Since $\bar y_n\le B_n$ with $B_n\to c$ in measure, $B_n/(n\varepsilon^2)\to0$ in measure, and Lemma~\ref{lem:ntkcond:mconvSqueeze} gives the claim.
 \end{proof}
@@ -756,7 +756,7 @@ i.e.\ $u$ evaluated at the projected weight. It is measurable whenever $\Phi$ an
 
 \begin{lemma}[Measurability and normalization]\label{lem:ntkcond:atProjMeasurable}
   \uses{def:ntkcond:atProj, lem:ntkcond:measurability, lem:ntkcond:gramProjectorProps}
-  \lean{NTK.measurable_gramProjector, NTK.measurable_atProj, NTK.tendstoInMeasure_inv_nat_mul}
+  \lean{NTK.measurable_gramProjector, NTK.measurable_atProj, MeasureTheory.tendstoInMeasure_inv_nat_mul}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:residualQuad}}
 If $\Phi:Z\to\mathbb R^{n\times m}$ is measurable, then $z\mapsto P_{\Phi(z)}$ is measurable; $\texttt{atProj}\,\Phi\,u$ is measurable for measurable $u$. If $f_n\to c$ in measure, then $n^{-1}f_n\to0$ in measure.

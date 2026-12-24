@@ -568,6 +568,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AbsolutelyContinuous
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableSupport
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CouplingQuadratic

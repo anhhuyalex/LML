@@ -94,6 +94,58 @@ theorem integral_log_sum_exp_fiber_add_le [DecidableEq G] (he : ∀ N M, Functio
     (H := fun ω (a : {a // c (N + M) a = k + l}) => H (N + M) a ω + b (N + M) a)
     (fun a => ((hG _ hNM).eval a.val).integrable.add (integrable_const _)) hι
 
+/-- **Superadditivity along the multiples of a type**: if a family `Q n k`, `k` in a set `S n` of
+types, is superadditive whenever `k / n = l / m`, then `j Q n k ≤ Q (j n) (j k)` for `j ≥ 1`. -/
+private theorem succ_mul_le_of_superadditive {S : ℕ → Set G} {Q : ℕ → G → ℝ}
+    (hQ : ∀ n m, 0 < n → 0 < m → ∀ k ∈ S n, ∀ l ∈ S m, m • k = n • l →
+      k + l ∈ S (n + m) ∧ Q n k + Q m l ≤ Q (n + m) (k + l))
+    {n : ℕ} (hn : 0 < n) {k : G} (hk : k ∈ S n) (j : ℕ) :
+    (j + 1) • k ∈ S ((j + 1) * n) ∧ (j + 1) * Q n k ≤ Q ((j + 1) * n) ((j + 1) • k) := by
+  induction j with
+  | zero => simp [hk]
+  | succ j ih =>
+    obtain ⟨h1, h2⟩ := hQ _ n (Nat.mul_pos j.succ_pos hn) hn _ ih.1 k hk
+      (by rw [← mul_nsmul', mul_comm])
+    rw [Nat.succ_mul (j + 1) n, succ_nsmul k (j + 1)]
+    refine ⟨h1, le_trans ?_ h2⟩
+    push_cast
+    linarith [ih.2]
+
+omit [AddCommMonoid G] in
+/-- **One type carries the free energy**: if the variances are at most `N V` and the logarithm of
+the number of types is `o(N)`, then for large `N` the restriction to a suitable type lowers the
+expected log-partition function by at most `N ε`. -/
+private theorem eventually_exists_integral_log_sum_exp_le_fiber_add [DecidableEq G] {V : ℝ}
+    (hG : ∀ N, 0 < N → HasGaussianLaw (fun ω a => H N a ω) (μ N))
+    (hV : ∀ N, 0 < N → ∀ a, ∫ ω, H N a ω ^ 2 ∂μ N ≤ N * V)
+    (hcard : Tendsto (fun N : ℕ => Real.log (Nat.card (Set.range (c N))) / N) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, ∃ k ∈ Set.range (c n),
+      ∫ ω, Real.log (∑ a, Real.exp (H n a ω + b n a)) ∂μ n ≤
+        ∫ ω, Real.log (∑ a : {a // c n a = k}, Real.exp (H n a ω + b n a)) ∂μ n + n * ε := by
+  obtain ⟨t, ht0, ht1, ht⟩ : ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ V * t ≤ ε / 2 := by
+    obtain ⟨t, ht0, ht⟩ := exists_pos_mul_lt (half_pos hε) |V|
+    have hmin : 0 < min 1 t := lt_min one_pos ht0
+    exact ⟨min 1 t, hmin, min_le_left _ _, (mul_le_mul (le_abs_self V) (min_le_right _ _)
+      hmin.le (abs_nonneg V)).trans ht.le⟩
+  filter_upwards [hcard.eventually_le_const (show 0 < t * (ε / 2) by positivity),
+    eventually_gt_atTop 0] with n hn hn0
+  obtain ⟨⟨k, hk⟩, hFk⟩ := exists_integral_log_sum_exp_le_fiber_add (hG n hn0) (hV n hn0) (b n)
+    (Set.rangeFactorization_surjective (f := c n)) ht0 ht1
+  refine ⟨k, hk, ?_⟩
+  rw [div_le_iff₀ (Nat.cast_pos.2 hn0), Nat.card_eq_fintype_card] at hn
+  have h1 : Real.log (Fintype.card (Set.range (c n))) / t ≤ n * (ε / 2) := by
+    rw [div_le_iff₀ ht0]
+    linarith
+  have h2 : n * V * t ≤ n * (ε / 2) := by
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left ht (Nat.cast_nonneg n)
+  have h3 (ω : Ω n) : ∑ a : {a // Set.rangeFactorization (c n) a = ⟨k, hk⟩},
+      Real.exp (H n a ω + b n a) = ∑ a : {a // c n a = k}, Real.exp (H n a ω + b n a) :=
+    Fintype.sum_equiv (Equiv.subtypeEquivRight fun a => Subtype.ext_iff) _ _ fun _ => rfl
+  simp only [h3] at hFk
+  linarith
+
 /-- **The Guerra–Toninelli limit by restriction to types.**  Let `H N` be centered Gaussian fields
 on finite sets `A N`, with variances at most `N V` and with embeddings `e : A N × A M → A (N + M)`
 along which the biases `b N` and the types `c N` add.  Let `D(p, q)` be the covariance of the
@@ -142,20 +194,12 @@ theorem exists_tendsto_inv_mul_integral_log_sum_exp_of_type
     exact integral_log_sum_exp_comp_le_of_injective (hint hN) Subtype.val_injective
   have hQmul {n : ℕ} (hn : 0 < n) {k : G} (hk : k ∈ Set.range (c n)) (j : ℕ) :
       (j + 1) • k ∈ Set.range (c ((j + 1) * n)) ∧
-        (j + 1) * Q n k ≤ Q ((j + 1) * n) ((j + 1) • k) := by
-    induction j with
-    | zero =>
-      rw [zero_add, one_mul, one_smul, Nat.cast_zero, zero_add, one_mul]
-      exact ⟨hk, le_rfl⟩
-    | succ j ih =>
-      obtain ⟨⟨a, ha⟩, hj⟩ := ih
-      obtain ⟨a', ha'⟩ := hk
-      rw [Nat.succ_mul (j + 1) n, succ_nsmul k (j + 1)]
-      refine ⟨⟨e _ _ (a, a'), by rw [hc, ha, ha']⟩, le_trans ?_ (integral_log_sum_exp_fiber_add_le
-        e he hG h0 hb hc hle (Nat.mul_pos j.succ_pos hn) hn ⟨a, ha⟩ ⟨a', ha'⟩ ?_)⟩
-      · push_cast
-        linarith
-      · rw [← mul_nsmul', mul_comm]
+        (j + 1) * Q n k ≤ Q ((j + 1) * n) ((j + 1) • k) :=
+    succ_mul_le_of_superadditive (S := fun n => Set.range (c n)) (Q := Q)
+      (fun _ _ hN hM _ hk _ hl hkl => by
+        obtain ⟨⟨a, ha⟩, a', ha'⟩ := And.intro hk hl
+        exact ⟨⟨e _ _ (a, a'), by rw [hc, ha, ha']⟩, integral_log_sum_exp_fiber_add_le
+          e he hG h0 hb hc hle hN hM ⟨a, ha⟩ ⟨a', ha'⟩ hkl⟩) hn hk j
   have hadd (m r : ℕ) (hm : 0 < m) (hr : 0 < r) : F m + F r ≤ F (m + r) + r * (K / 2) := by
     have hmr : 0 < m + r := add_pos hm hr
     have := (hG _ hmr).isProbabilityMeasure
@@ -166,29 +210,8 @@ theorem exists_tendsto_inv_mul_integral_log_sum_exp_of_type
     linarith [integral_log_sum_exp_comp_le_of_injective (hint hmr) (he m r)]
   have hmul (ε : ℝ) (hε : 0 < ε) :
       ∀ᶠ n : ℕ in atTop, ∀ j : ℕ, 0 < j → j * (F n - n * ε) ≤ F (j * n) := by
-    obtain ⟨t, ht0, ht1, ht⟩ : ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ V * t ≤ ε / 2 := by
-      refine ⟨min 1 (ε / 2 / (|V| + 1)), lt_min one_pos (by positivity), min_le_left _ _, ?_⟩
-      calc V * min 1 (ε / 2 / (|V| + 1)) ≤ (|V| + 1) * (ε / 2 / (|V| + 1)) :=
-            mul_le_mul (by linarith [le_abs_self V]) (min_le_right _ _)
-              (le_min zero_le_one (by positivity)) (by positivity)
-        _ = ε / 2 := by field_simp
-    filter_upwards [hcard.eventually_le_const (show 0 < t * (ε / 2) by positivity),
-      eventually_gt_atTop 0] with n hn hn0 j hj
-    obtain ⟨⟨k, hk⟩, hFk⟩ := exists_integral_log_sum_exp_le_fiber_add (hG n hn0) (hV n hn0) (b n)
-      (Set.rangeFactorization_surjective (f := c n)) ht0 ht1
-    have hQ : F n ≤ Q n k + n * ε := by
-      rw [div_le_iff₀ (Nat.cast_pos.2 hn0), Nat.card_eq_fintype_card] at hn
-      have h1 : Real.log (Fintype.card (Set.range (c n))) / t ≤ n * (ε / 2) := by
-        rw [div_le_iff₀ ht0]
-        linarith
-      have h2 : n * V * t ≤ n * (ε / 2) := by
-        rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_left ht (Nat.cast_nonneg n)
-      have h3 (ω : Ω n) : ∑ a : {a // Set.rangeFactorization (c n) a = ⟨k, hk⟩},
-          Real.exp (H n a ω + b n a) = ∑ a : {a // c n a = k}, Real.exp (H n a ω + b n a) :=
-        Fintype.sum_equiv (Equiv.subtypeEquivRight fun a => Subtype.ext_iff) _ _ fun _ => rfl
-      simp only [h3] at hFk
-      linarith
+    filter_upwards [eventually_exists_integral_log_sum_exp_le_fiber_add (b := b) hG hV hcard hε,
+      eventually_gt_atTop 0] with n ⟨k, hk, hQ⟩ hn0 j hj
     obtain ⟨j, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
     obtain ⟨hk', hjk⟩ := hQmul hn0 hk j
     calc ((j + 1 : ℕ) : ℝ) * (F n - n * ε) ≤ (j + 1) * Q n k := by

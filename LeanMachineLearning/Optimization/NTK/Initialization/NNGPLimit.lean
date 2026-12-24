@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
 public import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalNormality
 
 /-!
@@ -380,10 +381,8 @@ lemma evalSingle_joint_measurable
 /-- The output vector `evalVector` is jointly measurable in the input and readout weights. -/
 lemma evalVector_joint_measurable
     (φ : ℝ → ℝ) (hφ : Measurable φ) (X : Fin m → Fin d → ℝ) :
-    Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) => evalVector φ p.1 p.2 X) := by
-  change Measurable ((WithLp.toLp 2) ∘
-    (fun (p : (Fin n → Fin d → ℝ) × (Fin n → ℝ)) α => evalSingle φ p.1 p.2 (X α)))
-  exact (PiLp.continuous_toLp 2 _).measurable.comp
+    Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) => evalVector φ p.1 p.2 X) :=
+  (PiLp.continuous_toLp 2 _).measurable.comp
     (measurable_pi_iff.2 fun α => evalSingle_joint_measurable φ hφ (X α))
 
 /-- Joint distribution of network outputs across evaluation points `X` at width `n`:
@@ -420,25 +419,6 @@ lemma map_infinitePi_rows_eq_gaussianInit (n d : ℕ) :
 
 /-! ### Step 1 & Step 2: Unconditional Characteristic Function -/
 
-/-- Step 1 & 2 helper: Integrating out the readout weights under `𝒩(0, I_n)` gives the
-conditional characteristic function `exp(- (1/2) t ⬝ᵥ Φ^{(n)} *ᵥ t)`. -/
-lemma integral_exp_inner_evalVector
-    (φ : ℝ → ℝ) (W : Fin n → Fin d → ℝ) (X : Fin m → Fin d → ℝ)
-    (t : EuclideanSpace ℝ (Fin m)) :
-    (∫ a, Complex.exp (⟪evalVector φ W a X, t⟫ * Complex.I) ∂(Measure.pi fun _ : Fin n =>
-        gaussianReal 0 1)) =
-      Complex.exp (- Complex.ofReal (t.ofLp ⬝ᵥ (empiricalCovariance n φ W X) *ᵥ t.ofLp) / 2) := by
-  have h_meas : Measurable (fun a => evalVector φ W a X) := evalVector_measurable φ W X
-  calc
-    (∫ a, Complex.exp (⟪evalVector φ W a X, t⟫ * Complex.I)
-        ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1)) =
-        charFun (Measure.map (fun a => evalVector φ W a X) (Measure.pi fun _ : Fin n => gaussianReal
-            0 1)) t := by
-      rw [charFun_apply, integral_map h_meas.aemeasurable (by fun_prop)]
-    _ = Complex.exp
-        (- Complex.ofReal (t.ofLp ⬝ᵥ (empiricalCovariance n φ W X) *ᵥ t.ofLp) / 2) :=
-      charFun_readout_evalVector φ W X t
-
 /-- **Step 2 (Law of Total Expectation for the Characteristic Function)**:
 The unconditional characteristic function of the network output vector under `𝒩(0,1)^{n×d} ⊗ 𝒩(0,
 I_n)` is the
@@ -450,40 +430,8 @@ lemma charFun_outputMeasure
     charFun (outputMeasure n d φ X) t =
       ∫ W, Complex.exp (- Complex.ofReal (t.ofLp ⬝ᵥ (empiricalCovariance n φ W X) *ᵥ t.ofLp) / 2)
         ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
-  have h_meas : Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) => evalVector φ p.1 p.2 X) :=
-    evalVector_joint_measurable φ hφ X
-  calc
-    charFun (outputMeasure n d φ X) t =
-        ∫ p, Complex.exp (⟪evalVector φ p.1 p.2 X, t⟫ * Complex.I) ∂((Measure.pi fun _ : Fin n =>
-            Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n =>
-                gaussianReal 0 1)) := by
-      rw [outputMeasure_eq_map, charFun_apply,
-        integral_map h_meas.aemeasurable (by fun_prop)]
-    _ = ∫ W, (∫ a, Complex.exp (⟪evalVector φ W a X, t⟫ * Complex.I)
-          ∂(Measure.pi fun _ : Fin n =>
-              gaussianReal 0 1)) ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d =>
-                  gaussianReal 0 1) := by
-      change (∫ p, Complex.exp (⟪evalVector φ p.1 p.2 X, t⟫ * Complex.I)
-          ∂((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-              (Measure.pi fun _ : Fin n => gaussianReal 0 1))) = _
-      have h_inner : Measurable
-          (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-            ⟪evalVector φ p.1 p.2 X, t⟫) :=
-        (continuous_id.inner continuous_const).measurable.comp h_meas
-      have h_exp_meas : AEStronglyMeasurable
-          (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-            Complex.exp (⟪evalVector φ p.1 p.2 X, t⟫ * Complex.I))
-          ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-              (Measure.pi fun _ : Fin n => gaussianReal 0 1)) :=
-        (Complex.continuous_exp.measurable.comp
-          ((Complex.measurable_ofReal.comp h_inner).mul_const Complex.I)).aestronglyMeasurable
-      exact integral_prod _ (Integrable.of_bound h_exp_meas 1
-        (ae_of_all _ fun p => (Complex.norm_exp_ofReal_mul_I _).le))
-    _ = ∫ W, Complex.exp
-        (- Complex.ofReal (t.ofLp ⬝ᵥ (empiricalCovariance n φ W X) *ᵥ t.ofLp) / 2)
-          ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
-      congr 1 with W
-      exact integral_exp_inner_evalVector φ W X t
+  rw [outputMeasure_eq_map, charFun_map_prod (evalVector_joint_measurable φ hφ X) t]
+  exact integral_congr_ae (ae_of_all _ fun W => charFun_readout_evalVector φ W X t)
 
 /-- Measurability of the characteristic integrand on input weight matrices. -/
 lemma measurable_exp_quadratic_empiricalCovariance
@@ -945,9 +893,8 @@ theorem map_projection_tendsto_gaussianReal
       Filter.atTop
       (nhds ⟨gaussianReal 0 (Real.toNNReal (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u)), inferInstance⟩) :=
           by
-  apply ProbabilityMeasure.tendsto_of_tendsto_charFun
-  intro t
-  exact tendsto_charFun_map_projection_eq_gaussianReal φ X hφ_meas hφ_L2 u t
+  exact ProbabilityMeasure.tendsto_of_tendsto_charFun fun t =>
+    tendsto_charFun_map_projection_eq_gaussianReal φ X hφ_meas hφ_L2 u t
 
 /-- **Theorem (Gaussianity of Linear Combinations / Asymptotic Univariate NNGP)**:
 As width `n → ∞`, the scalar linear combination `S_n(u) = ∑ α, u α * f(X α; θ)` under

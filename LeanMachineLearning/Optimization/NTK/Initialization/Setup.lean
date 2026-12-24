@@ -92,7 +92,6 @@ lemma evalVector_inner
 lemma evalVector_continuous
     (φ : ℝ → ℝ) (W : Fin n → Fin d → ℝ) (X : Fin m → Fin d → ℝ) :
     Continuous (fun a => evalVector φ W a X) := by
-  change Continuous ((WithLp.toLp 2) ∘ (fun a α => evalSingle φ W a (X α)))
   refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun α => ?_)
   simp only [evalSingle_eq_normalized_sum]
   exact continuous_const.mul (continuous_finsetSum _ fun i _ =>
@@ -161,9 +160,8 @@ lemma memLp_gaussianRow_comp_of_linear_growth (φ : ℝ → ℝ) (hφ : Measurab
     (hgrow : ∀ z, |φ z| ≤ A + B * |z|) (x : Fin d → ℝ) (p : NNReal) :
     MemLp (fun w : Fin d → ℝ => φ (w ⬝ᵥ x)) p (Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
   have hlin : Measurable (fun w : Fin d → ℝ => w ⬝ᵥ x) := measurable_dotProduct_left x
-  change MemLp (φ ∘ fun w : Fin d → ℝ => w ⬝ᵥ x) p (Measure.pi fun _ : Fin d => gaussianReal 0 1)
-  rw [← memLp_map_measure_iff (hφ.aestronglyMeasurable) hlin.aemeasurable,
-    map_gaussianRowMeasure_dotProduct]
+  refine (memLp_map_measure_iff hφ.aestronglyMeasurable hlin.aemeasurable).1 ?_
+  rw [map_gaussianRowMeasure_dotProduct]
   have hid := memLp_id_gaussianReal (μ := 0) (v := Real.toNNReal (x ⬝ᵥ x)) p
   refine MemLp.of_le (g := fun z => A + B * ‖z‖) ?_ hφ.aestronglyMeasurable
     (Filter.Eventually.of_forall fun z => ?_)

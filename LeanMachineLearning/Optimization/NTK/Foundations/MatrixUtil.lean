@@ -141,6 +141,15 @@ lemma norm_row_castSucc_le {m : Type*} [Fintype m] {n : ℕ} (A : Matrix m (Fin 
     rw [sq_abs]
     nlinarith [Finset.sum_nonneg fun α (_ : α ∈ Finset.univ) => sq_nonneg (A i (Fin.castSucc α))]
 
+/-- A submatrix along injective index maps has at most the Frobenius norm of the whole matrix. -/
+lemma norm_submatrix_le {m n m' n' : Type*} [Fintype m] [Fintype n] [Fintype m'] [Fintype n']
+    (A : Matrix m n ℝ) {e₁ : m' → m} {e₂ : n' → n} (h₁ : Function.Injective e₁)
+    (h₂ : Function.Injective e₂) : ‖A.submatrix e₁ e₂‖ ≤ ‖A‖ := by
+  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  simp_rw [matrix_frobenius_norm_sq, ← Fintype.sum_prod_type', Matrix.submatrix_apply]
+  exact (Finset.sum_map _ ⟨Prod.map e₁ e₂, h₁.prodMap h₂⟩ fun p => A p.1 p.2 ^ 2).symm.trans_le
+    (Finset.sum_le_univ_sum_of_nonneg fun _ => sq_nonneg _)
+
 /-- Cauchy-Schwarz bound on a matrix-vector product: `‖M w‖ ≤ ‖M‖_F ‖w‖`. Unlike Mathlib's
 `Matrix.l2_opNorm_mulVec`, this is stated for the *Frobenius* norm, matching the norm instance
 used throughout the NTK Lipschitz-propagation machinery (kernel Lipschitz propagation in

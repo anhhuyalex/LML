@@ -383,6 +383,15 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 - Optional: `HasDerivAt.adjoint` is stated for real spaces. For complex spaces it holds for a real parameter. There is no caller for this at present.
 - Checked, keep: `hasDerivAt_integral_integral_pi_tilted_of_confining` (Haar measure, confining energy) is not a case of `hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope` (finite measure). No version in Mathlib or Tau Ceti was found of `HasDerivAt.adjoint`.
 
+**Tenth search (rounds 44 to 46).** Twelve queries with octo-search on the general lemmas that are new in these rounds, and a text search in this repository.
+
+- To do: `NTK.tendsto_measure_of_eventually_good_events` (`Optimization/NTK/Training/TwoLayer/FiniteHorizon.lean`) and its corollary `tendsto_measure_exists_gt_of_good_events` do not mention a network. Move them to `ForMathlib`, for any index type and filter. The corollary can use any index set `S` in place of a set of times.
+- To do: `Lasso.IsPositiveSemidefinite` (`Optimization/Lasso/Basic.lean`) says the same as Mathlib's `Matrix.PosSemidef` for real matrices. Use Mathlib's definition. `Lasso.exists_psd_range_inverse` then follows directly from `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`.
+- To do: `abs_inv_mul_sum_le_of_div_le` (`Perceptron/ParisiFormula/PatternArrayCompactness.lean`) is a bound on a normalized finite sum. Move it to `ForMathlib/Data/Finset/SumBound.lean`, for a finite set and an ordered field, or derive it from the lemmas there. That folder is reserved at present, so this waits.
+- To do: the docstring of `Lasso.pseudoInverseSeminorm` describes how the file was written, not the mathematics. Rewrite it.
+- Checked, keep: `LipschitzWith.dist_le_mul_sum_dist` (one Lipschitz constant, any metric spaces) is not a case of `dist_le_sum_of_dist_update_le` (one constant for each coordinate, a condition on a set, all coordinates in the same space). `variance_log_sum_exp_add_sum_le_of_abs_le` is the case of a constant bound of `variance_log_sum_exp_add_sum_le_sum_sq`, is derived from it, and has two callers. `integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le` starts from a bound around a point `m`, so the lemmas on `HasSubgaussianMGF` do not contain it.
+- Checked, no earlier version found in Mathlib or in this repository: `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`, `charFun_map_prod` (Mathlib has only sums of independent variables), `integral_pi_prod_prod_smul_comp_fst`.
+
 ## Risks
 
 | Risk | Stage | What to do |

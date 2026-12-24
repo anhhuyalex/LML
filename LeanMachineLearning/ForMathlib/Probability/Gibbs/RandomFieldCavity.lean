@@ -14,8 +14,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDist
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
 import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Probability.Distributions.Gaussian.SmallBall
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -225,11 +225,10 @@ theorem existsUnique_isFixedPt_zeroTemperature {v : ℝ≥0} {n : ℕ} (hv : 2 *
   · -- the mass of `(-1, 1)` is at most `2 / √(2 π v)`
     have hmass : ∫ h, w h ∂gaussianReal 0 v ≤ 2 * (√(2 * π * v))⁻¹ := by
       rw [hwdef, integral_indicator_one measurableSet_Ioo, mul_comm]
-      refine (ENNReal.toReal_mono ?_ (gaussianReal_le_smul_volume 0 hv0 _)).trans_eq ?_ <;>
-        rw [smul_apply, Real.volume_Ioo, ENNReal.smul_def, smul_eq_mul]
-      · exact ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top
-      · rw [ENNReal.toReal_mul, ENNReal.coe_toReal, Real.coe_toNNReal _ (by positivity)]
-        norm_num
+      refine (TauCeti.Probability.measureReal_gaussianReal_le 0 hv0
+        measure_Ioo_lt_top.ne).trans_eq ?_
+      rw [Real.volume_real_Ioo_of_le (by norm_num)]
+      norm_num
     have hpos : (0 : ℝ) < √(2 * π * v) := by
       have : (0 : ℝ) < v := by positivity
       positivity

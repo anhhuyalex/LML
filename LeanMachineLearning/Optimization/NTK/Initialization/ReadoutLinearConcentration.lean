@@ -62,56 +62,15 @@ theorem tendstoInMeasure_gaussianLinear_average
   obtain ⟨B, cB, hB, hBc⟩ := hb
   rw [tendstoInMeasure_iff_dist]
   intro ε hε
-  have hscaled := tendstoInMeasure_inv_nat_mul hBc
-  have hb0 : TendstoInMeasure νH (fun (n : ℕ) (w : Ω) => (ε ^ 2)⁻¹ * ((n : ℝ)⁻¹ * B n w)) atTop
-      (fun _ => 0) := by
-    have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := νH) (fun _ => (ε ^ 2)⁻¹)) hscaled
-    rwa [mul_zero] at h
-  set S : ℕ → Set (Ω × (ℕ → ℝ)) := fun n =>
-    {q | ε ≤ dist ((n : ℝ)⁻¹ * ∑ j : Fin n, q.2 j.val * y n q.1 j) 0} with hS
-  have hS_meas : ∀ n, MeasurableSet (S n) := by
-    intro n
-    have h1 : Measurable (fun q : Ω × (ℕ → ℝ) =>
-        (n : ℝ)⁻¹ * ∑ j : Fin n, q.2 j.val * y n q.1 j) :=
-      measurable_const.mul (Finset.measurable_sum _ fun j _ =>
-        ((measurable_pi_apply j.val).comp measurable_snd).mul ((hy n j).comp measurable_fst))
-    exact measurableSet_le measurable_const (h1.dist measurable_const)
-  have hsec : ∀ n : ℕ, 0 < n → ∀ w : Ω,
-      (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) {v | (w, v) ∈ S n} ≤
-        min 1 (ENNReal.ofReal ((ε ^ 2)⁻¹ * ((n : ℝ)⁻¹ * B n w))) := by
-    intro n hn w
-    refine le_min prob_le_one ?_
-    have hrestr : Measurable (fun v : ℕ → ℝ => fun j : Fin n => v j.val) :=
-      measurable_pi_iff.2 fun j => measurable_pi_apply j.val
-    have hT : MeasurableSet {a : Fin n → ℝ |
-        ε ≤ |(n : ℝ)⁻¹ * ∑ j : Fin n, a j * y n w j|} := by
-      refine measurableSet_le measurable_const (continuous_abs.measurable.comp ?_)
-      exact measurable_const.mul (Finset.measurable_sum _ fun j _ =>
-        (measurable_pi_apply j).mul_const _)
-    have hset : {v | (w, v) ∈ S n} = (fun v : ℕ → ℝ => fun j : Fin n => v j.val) ⁻¹'
-        {a : Fin n → ℝ | ε ≤ |(n : ℝ)⁻¹ * ∑ j : Fin n, a j * y n w j|} := by
-      ext v
-      simp [hS]
-    rw [hset, ← Measure.map_apply hrestr hT, map_infinitePi_real_eq_gaussianReadoutMeasure]
-    refine (chebyshev_linear_weighted n hn (y n w) hε).trans ?_
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-    have hsum : ∑ j : Fin n, y n w j ^ 2 = n * ((n : ℝ)⁻¹ * ∑ j : Fin n, y n w j ^ 2) := by
-      field_simp
-    rw [hsum]
-    have hle := hB n w
-    calc (n * ((n : ℝ)⁻¹ * ∑ j : Fin n, y n w j ^ 2)) / ((n : ℝ) ^ 2 * ε ^ 2)
-        = (ε ^ 2)⁻¹ * ((n : ℝ)⁻¹ * ((n : ℝ)⁻¹ * ∑ j : Fin n, y n w j ^ 2)) := by
-          field_simp
-      _ ≤ (ε ^ 2)⁻¹ * ((n : ℝ)⁻¹ * B n w) := by gcongr
-  have hP : ∀ n, (νH.prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) (S n) =
-      ∫⁻ w, (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) {v | (w, v) ∈ S n} ∂νH :=
-    fun n => Measure.prod_apply (hS_meas n)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (tendsto_lintegral_min_one_ofReal hb0) (Eventually.of_forall fun _ => zero_le) ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  rw [hP n]
-  exact lintegral_mono fun w => hsec n hn w
+  refine (tendsto_measure_gaussianReadout_of_section_le νH
+    (S := fun n => {q | ε ≤ |(n : ℝ)⁻¹ * ∑ j : Fin n, q.2 j * y n q.1 j|})
+    (fun n => measurableSet_le measurable_const (by fun_prop))
+    (tendstoInMeasure_const_mul_inv_nat_mul (ε ^ 2)⁻¹ hBc) ?_).congr fun n => ?_
+  · filter_upwards [eventually_gt_atTop 0] with n hn w
+    refine (chebyshev_linear_weighted n hn (y n w) hε).trans (ENNReal.ofReal_le_ofReal ?_)
+    calc _ = (ε ^ 2)⁻¹ * ((n : ℝ)⁻¹ * ((n : ℝ)⁻¹ * ∑ j : Fin n, y n w j ^ 2)) := by field_simp
+      _ ≤ (ε ^ 2)⁻¹ * ((n : ℝ)⁻¹ * B n w) := by gcongr; exact hB n w
+  · simp only [Set.mem_ofPred_eq, Real.dist_eq, sub_zero]
 
 end NTK
 

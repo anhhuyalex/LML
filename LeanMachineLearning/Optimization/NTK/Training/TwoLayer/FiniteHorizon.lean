@@ -175,56 +175,43 @@ lemma measure_le_ofReal_of_measureReal_le {α : Type*} [MeasurableSpace α]
     μ S ≤ ENNReal.ofReal c :=
   (ENNReal.ofReal_toReal (measure_ne_top μ S)).symm.le.trans (ENNReal.ofReal_le_ofReal h)
 
-/-- **Generic "supremum of a drift tends to zero in probability", budget depending on the
-tolerance.** Let `μ n` be probability measures and `Good n p` a property holding almost surely (in
-applications, "the trajectory `θ n p` solves the gradient-flow ODE"). Fix `ε₀ > 0`. Suppose that for
-every confidence level `c > 0` and all large `n` there is a measurable event `E` of failure
-probability at most `c` on which `D n p t ≤ ε₀` for all `t ∈ S` (whenever `Good n p`). Then the
-probability that `D n p t` exceeds `ε₀` at some `t ∈ S` tends to zero. The bad set need not be
-measurable, so `μ n` evaluates it as an outer measure. -/
-theorem tendsto_measure_exists_gt_of_eventually_good_events {Ω : ℕ → Type*}
-    [∀ n, MeasurableSpace (Ω n)] (μ : ∀ n, Measure (Ω n)) [∀ n, IsProbabilityMeasure (μ n)]
-    (S : Set ℝ) (Good : ∀ n, Ω n → Prop) (D : ∀ n, Ω n → ℝ → ℝ)
-    (hgood : ∀ n, ∀ᵐ p ∂(μ n), Good n p) {ε₀ : ℝ}
-    (hev : ∀ c : ℝ, 0 < c → ∀ᶠ n in Filter.atTop, ∃ E : Set (Ω n), MeasurableSet E ∧
-      (μ n).real Eᶜ ≤ c ∧ ∀ p ∈ E, Good n p → ∀ t ∈ S, D n p t ≤ ε₀) :
-    Filter.Tendsto (fun n => μ n {p | ∃ t ∈ S, ε₀ < D n p t}) Filter.atTop (nhds 0) := by
+/-- **Bad sets excluded by good events of every confidence level have vanishing measure.** Let `μ n`
+be finite measures and `Good n p` a property holding almost surely (in applications, "the trajectory
+`θ n p` solves the gradient-flow ODE"). Suppose that for every confidence level `c > 0` and all
+large `n` there is an event `E` with `μ n Eᶜ ≤ c` such that no `p ∈ E` with `Good n p` lies in
+`Bad n`. Then `μ n (Bad n)` tends to zero. No set need be measurable, so `μ n` evaluates `Bad n` as
+an outer measure. -/
+theorem tendsto_measure_of_eventually_good_events {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
+    (μ : ∀ n, Measure (Ω n)) [∀ n, IsFiniteMeasure (μ n)] {Good : ∀ n, Ω n → Prop}
+    (Bad : ∀ n, Set (Ω n)) (hgood : ∀ n, ∀ᵐ p ∂(μ n), Good n p)
+    (hev : ∀ c : ℝ, 0 < c → ∀ᶠ n in Filter.atTop, ∃ E : Set (Ω n), (μ n).real Eᶜ ≤ c ∧
+      ∀ p ∈ E, Good n p → p ∉ Bad n) :
+    Filter.Tendsto (fun n => μ n (Bad n)) Filter.atTop (nhds 0) := by
   rw [ENNReal.tendsto_nhds_zero]
   intro κ hκ
   obtain ⟨c, hc, hcκ⟩ := exists_pos_real_ofReal_le hκ
-  filter_upwards [hev c hc] with n hEn
-  obtain ⟨E, hEm, hEc, hEp⟩ := hEn
-  have hnull : μ n {p | ¬ Good n p} = 0 := ae_iff.1 (hgood n)
-  calc μ n {p | ∃ t ∈ S, ε₀ < D n p t} ≤ μ n (Eᶜ ∪ {p | ¬ Good n p}) := by
-        refine measure_mono fun p hp => ?_
-        by_contra hcon
-        simp only [Set.mem_union, Set.mem_compl_iff, Set.mem_ofPred_eq, not_or, not_not] at hcon
-        obtain ⟨hpE, hg⟩ := hcon
-        obtain ⟨t, ht, hgt⟩ := hp
-        have := hEp p hpE hg t ht
-        linarith
-    _ ≤ μ n Eᶜ + 0 := by rw [← hnull]; exact measure_union_le _ _
-    _ ≤ ENNReal.ofReal c := by rw [add_zero]; exact measure_le_ofReal_of_measureReal_le _ hEc
-    _ ≤ κ := hcκ
+  filter_upwards [hev c hc] with n ⟨E, hEc, hE⟩
+  exact ((measure_mono_ae ((hgood n).mono fun p hg hp hpE => hE p hpE hg hp)).trans
+    (measure_le_ofReal_of_measureReal_le _ hEc)).trans hcκ
 
 /-- **Generic "supremum of a drift tends to zero in probability".** The special case of
-`tendsto_measure_exists_gt_of_eventually_good_events` in which, for each confidence level `c`, the
-good event forces `D n p t ≤ ρ n` for a fixed sequence `ρ → 0`. This is the shared endgame of the
-kernel-, Jacobian- and linearization-drift theorems below. -/
+`tendsto_measure_of_eventually_good_events` in which the bad set is "`D n p t` exceeds `ε₀` at some
+`t ∈ S`" and, for each confidence level `c`, the good event forces `D n p t ≤ ρ n` for a fixed
+sequence `ρ → 0`. This is the shared endgame of the kernel-, Jacobian- and linearization-drift
+theorems below. -/
 theorem tendsto_measure_exists_gt_of_good_events {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
-    (μ : ∀ n, Measure (Ω n)) [∀ n, IsProbabilityMeasure (μ n)] (S : Set ℝ)
+    (μ : ∀ n, Measure (Ω n)) [∀ n, IsFiniteMeasure (μ n)] (S : Set ℝ)
     (Good : ∀ n, Ω n → Prop) (D : ∀ n, Ω n → ℝ → ℝ)
     (hgood : ∀ n, ∀ᵐ p ∂(μ n), Good n p)
     (hev : ∀ c : ℝ, 0 < c → ∃ ρ : ℕ → ℝ, Filter.Tendsto ρ Filter.atTop (nhds 0) ∧
-      ∀ᶠ n in Filter.atTop, ∃ E : Set (Ω n), MeasurableSet E ∧ (μ n).real Eᶜ ≤ c ∧
+      ∀ᶠ n in Filter.atTop, ∃ E : Set (Ω n), (μ n).real Eᶜ ≤ c ∧
         ∀ p ∈ E, Good n p → ∀ t ∈ S, D n p t ≤ ρ n)
     {ε₀ : ℝ} (hε₀ : 0 < ε₀) :
     Filter.Tendsto (fun n => μ n {p | ∃ t ∈ S, ε₀ < D n p t}) Filter.atTop (nhds 0) :=
-  tendsto_measure_exists_gt_of_eventually_good_events μ S Good D hgood fun c hc => by
+  tendsto_measure_of_eventually_good_events μ _ hgood fun c hc => by
     obtain ⟨ρ, hρ, hn⟩ := hev c hc
-    filter_upwards [hn, hρ.eventually (gt_mem_nhds hε₀)] with n hEn hlt
-    obtain ⟨E, hEm, hEc, hEp⟩ := hEn
-    exact ⟨E, hEm, hEc, fun p hp hg t ht => (hEp p hp hg t ht).trans hlt.le⟩
+    filter_upwards [hn, hρ.eventually (gt_mem_nhds hε₀)] with n ⟨E, hEc, hE⟩ hlt
+    exact ⟨E, hEc, fun p hp hg ⟨t, ht, hgt⟩ => hgt.not_ge ((hE p hp hg t ht).trans hlt.le)⟩
 
 /-- **Kernel stationarity in probability on `[0, T]`.** If the trajectories `θ n p` solve the
 gradient-flow ODE for `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`-almost every initialization, then for every `ε₀ >
@@ -267,7 +254,7 @@ theorem tendsto_measure_kernel_drift_finite_horizon
     (min_le_left _ _) (by positivity)
   refine ⟨freezeRate, hrate, (Filter.eventually_ge_atTop N).mono fun n hn => ?_⟩
   obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-  refine ⟨E, hEm, ?_, fun p hp hflow t ht => ?_⟩
+  refine ⟨E, ?_, fun p hp hflow t ht => ?_⟩
   · rw [probReal_compl_eq_one_sub hEm]
     have := min_le_right 1 (c / 8)
     linarith
@@ -315,7 +302,7 @@ theorem tendsto_measure_jacobian_drift_finite_horizon
       (by positivity)
   refine ⟨jacRate, hjac, (Filter.eventually_ge_atTop N).mono fun n hn => ?_⟩
   obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-  refine ⟨E, hEm, ?_, fun p hp hflow t ht => ?_⟩
+  refine ⟨E, ?_, fun p hp hflow t ht => ?_⟩
   · rw [probReal_compl_eq_one_sub hEm]
     have := min_le_right 1 (c / 8)
     linarith
@@ -369,7 +356,7 @@ theorem tendsto_measure_linearization_error_finite_horizon
       (by positivity)
   refine ⟨taylorRate, htay, (Filter.eventually_ge_atTop N).mono fun n hn => ?_⟩
   obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-  refine ⟨E, hEm, ?_, fun p hp hflow t ht => ?_⟩
+  refine ⟨E, ?_, fun p hp hflow t ht => ?_⟩
   · rw [probReal_compl_eq_one_sub hEm]
     have := min_le_right 1 (c / 8)
     linarith
@@ -421,7 +408,7 @@ theorem tendsto_measure_jacobian_drift_global_positive_gap
       (κ := 0) (fun n _ => by simp)
   refine ⟨jacRate, hjac, (Filter.eventually_ge_atTop N).mono fun n hn => ?_⟩
   obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-  refine ⟨E, hEm, ?_, fun p hp hflow t ht => ?_⟩
+  refine ⟨E, ?_, fun p hp hflow t ht => ?_⟩
   · rw [probReal_compl_eq_one_sub hEm]
     have := min_le_right 1 (c / 8)
     linarith
@@ -477,7 +464,7 @@ theorem tendsto_measure_linearization_error_global_positive_gap
       (κ := 0) (fun n _ => by simp)
   refine ⟨taylorRate, htay, (Filter.eventually_ge_atTop N).mono fun n hn => ?_⟩
   obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-  refine ⟨E, hEm, ?_, fun p hp hflow t ht => ?_⟩
+  refine ⟨E, ?_, fun p hp hflow t ht => ?_⟩
   · rw [probReal_compl_eq_one_sub hEm]
     have := min_le_right 1 (c / 8)
     linarith
@@ -495,10 +482,10 @@ lemma abs_netFromParams_sub_linearization_le_of_disp {φ : ℝ → ℝ} {C₁ C�
     |netFromParams φ n d x θ - netFromParams φ n d x θ₀ - ⟪gradParams φ n d x θ₀, θ - θ₀⟫| ≤
       (Real.sqrt (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, x j ^ 2) ^ 2 +
         3 * C₁ ^ 2 * (∑ j : Fin d, x j ^ 2)) / Real.sqrt (n : ℝ)) / 2 * C ^ 2 := by
-  obtain ⟨hC₁, hC₂, hφ_lip, -⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
+  obtain ⟨-, -, hφ_lip, -⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
     hact.deriv_lip hact.differentiable
-  refine (abs_netFromParams_sub_linearization_le φ hact.differentiable n d hn x θ₀ θ C₁ C₂ R hC₁
-    hC₂ ((abs_nonneg _).trans (hR ⟨0, hn⟩)) hφ_lip hact.deriv_bdd hact.deriv_lip hR).trans ?_
+  refine (abs_netFromParams_sub_linearization_le φ hact.differentiable n d hn x θ₀ θ C₁ C₂ R
+    hφ_lip hact.deriv_bdd hact.deriv_lip hR).trans ?_
   gcongr
 
 open Filter Topology in
@@ -556,7 +543,7 @@ theorem tendsto_measure_test_linearization_error_finite_horizon
   have hn : n ≥ N := (le_max_left _ _).trans hn'
   have hn0 : 0 < n := lt_of_lt_of_le one_pos ((le_max_right _ _).trans hn')
   obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-  refine ⟨E, hEm, ?_, fun p hp hflow t ht => ?_⟩
+  refine ⟨E, ?_, fun p hp hflow t ht => ?_⟩
   · rw [probReal_compl_eq_one_sub hEm]
     have := min_le_right 1 (c / 8)
     linarith
@@ -611,7 +598,7 @@ theorem tendsto_measure_test_linearization_error_global_positive_gap
   have hn : n ≥ N := (le_max_left _ _).trans hn'
   have hn0 : 0 < n := lt_of_lt_of_le one_pos ((le_max_right _ _).trans hn')
   obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-  refine ⟨E, hEm, ?_, fun p hp hflow t ht => ?_⟩
+  refine ⟨E, ?_, fun p hp hflow t ht => ?_⟩
   · rw [probReal_compl_eq_one_sub hEm]
     have := min_le_right 1 (c / 8)
     linarith

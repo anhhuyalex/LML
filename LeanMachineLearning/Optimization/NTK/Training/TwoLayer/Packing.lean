@@ -166,27 +166,9 @@ lemma inner_packParams {n d : ℕ} (W : Fin n → Fin d → ℝ) (a : Fin n → 
     ⟪packParams W a, v⟫ =
       (∑ i : Fin n, ∑ j : Fin d, W i j * v (paramIndexEquiv n d (Sum.inl (i, j)))) +
       ∑ i : Fin n, a i * v (paramIndexEquiv n d (Sum.inr i)) := by
-  have h_inner := EuclideanSpace.inner_toLp_toLp (fun k => match (paramIndexEquiv n d).symm k with
-    | Sum.inl (i, j) => W i j
-    | Sum.inr i => a i) v.ofLp
-  change ⟪packParams W a, v⟫ = _
-  rw [show packParams W a = WithLp.toLp 2 (fun k => match (paramIndexEquiv n d).symm k with
-    | Sum.inl (i, j) => W i j
-    | Sum.inr i => a i) from rfl]
-  rw [← WithLp.toLp_ofLp (p := 2) v]
-  rw [h_inner]
-  simp only [dotProduct, star_trivial]
-  rw [← Equiv.sum_comp (paramIndexEquiv n d)]
-  rw [Fintype.sum_sum_type]
-  rw [Fintype.sum_prod_type]
-  simp only [Equiv.symm_apply_apply]
-  have h_w : ∀ x x_1, v.ofLp (paramIndexEquiv n d (Sum.inl (x, x_1))) * W x x_1 =
-      W x x_1 * v (paramIndexEquiv n d (Sum.inl (x, x_1))) := by
-    intro i j; ring
-  have h_a : ∀ x, v.ofLp (paramIndexEquiv n d (Sum.inr x)) * a x =
-      a x * v (paramIndexEquiv n d (Sum.inr x)) := by
-    intro i; ring
-  simp_rw [h_w, h_a]
+  rw [PiLp.inner_apply, ← Equiv.sum_comp (paramIndexEquiv n d), Fintype.sum_sum_type,
+    Fintype.sum_prod_type]
+  simp only [packParams_apply_idxW, packParams_apply_idxA, RCLike.inner_apply', conj_trivial]
 
 /-- Inner product of two packed parameter vectors decomposes into weight-matrix
 inner products plus readout-vector inner product. -/
@@ -272,78 +254,27 @@ theorem hasFDerivAt_netFromParams (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → 
     HasFDerivAt (netFromParams φ n d x)
       (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin (n * d + n)))
         (gradParams φ n d x θ)) θ := by
-  have h_comp : ∀ i : Fin n, HasFDerivAt (fun θ =>
+  have h_comp (i : Fin n) : HasFDerivAt (fun θ =>
       φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x))
       (deriv φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) • dotW_CLM i x) θ := by
-    intro i
-    have h_deriv : HasDerivAt φ (deriv φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x))
-        (dotW_CLM i x θ) := by
-      rw [dotW_CLM_apply]
-      exact (hφ i).hasDerivAt
-    have h := HasDerivAt.comp_hasFDerivAt θ h_deriv (dotW_CLM i x).hasFDerivAt
-    have h_eq : (φ ∘ (dotW_CLM i x)) =
-        (fun θ => φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x)) := by
-      ext θ'
-      simp only [Function.comp_apply, dotW_CLM_apply]
-    rwa [h_eq] at h
-  have h_a : ∀ i : Fin n, HasFDerivAt (fun θ => θ (paramIndexEquiv n d (Sum.inr i)))
-      (EuclideanSpace.proj (paramIndexEquiv n d (Sum.inr i)) :
-        EuclideanSpace ℝ (Fin (n * d + n)) →L[ℝ] ℝ) θ := by
-    intro i
-    exact (EuclideanSpace.proj (paramIndexEquiv n d (Sum.inr i)) :
-      EuclideanSpace ℝ (Fin (n * d + n)) →L[ℝ] ℝ).hasFDerivAt
-  have h_mul : ∀ i : Fin n, HasFDerivAt (fun θ => θ (paramIndexEquiv n d (Sum.inr i)) *
-      φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x))
-      ((θ (paramIndexEquiv n d (Sum.inr i))) •
-          (deriv φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) • dotW_CLM i x) +
-       (φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x)) •
-         (EuclideanSpace.proj (paramIndexEquiv n d (Sum.inr i)) :
-           EuclideanSpace ℝ (Fin (n * d + n)) →L[ℝ] ℝ)) θ := by
-    intro i
-    exact (h_a i).mul (h_comp i)
-  have h_sum := HasFDerivAt.sum (u := Finset.univ)
-    (A := fun i (θ : EuclideanSpace ℝ (Fin (n * d + n))) =>
-      θ (paramIndexEquiv n d (Sum.inr i)) *
-        φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x))
-    (fun i _ => h_mul i)
-  have h_sum_fun :
-      (∑ i ∈ (Finset.univ : Finset (Fin n)),
-        fun (θ' : EuclideanSpace ℝ (Fin (n * d + n))) =>
-          θ' (paramIndexEquiv n d (Sum.inr i)) *
-          φ ((fun j => θ' (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x)) =
-      (fun (θ' : EuclideanSpace ℝ (Fin (n * d + n))) =>
-        ∑ i : Fin n, θ' (paramIndexEquiv n d (Sum.inr i)) *
-        φ ((fun j => θ' (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x)) := by
-    ext θ'
-    simp only [Finset.sum_apply]
-  rw [h_sum_fun] at h_sum
-  have h_scaled := h_sum.const_smul (n : ℝ)⁻¹.sqrt
-  have h_net_eq :
-      (n : ℝ)⁻¹.sqrt • (fun (θ' : EuclideanSpace ℝ (Fin (n * d + n))) =>
-        ∑ i : Fin n, θ' (paramIndexEquiv n d (Sum.inr i)) *
-        φ ((fun j => θ' (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x)) =
-      netFromParams φ n d x := by
-    ext θ'
-    simp only [Pi.smul_apply, smul_eq_mul]
-    exact (netFromParams_eq_normalized_sum φ n d x θ').symm
-  rw [h_net_eq] at h_scaled
-  convert h_scaled using 1
+    have h_deriv := (hφ i).hasDerivAt
+    rw [← dotW_CLM_apply] at h_deriv
+    simpa only [Function.comp_def, dotW_CLM_apply] using
+      h_deriv.comp_hasFDerivAt θ (dotW_CLM i x).hasFDerivAt
+  have h_a (i : Fin n) := (EuclideanSpace.proj (paramIndexEquiv n d (Sum.inr i)) :
+    EuclideanSpace ℝ (Fin (n * d + n)) →L[ℝ] ℝ).hasFDerivAt (x := θ)
+  have h_sum := (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ =>
+    (h_a i).mul (h_comp i)).const_mul (n : ℝ)⁻¹.sqrt
+  refine (h_sum.congr_of_eventuallyEq (.of_forall
+    (netFromParams_eq_normalized_sum φ n d x))).congr_fderiv ?_
   ext v
   simp only [smul_apply, sum_apply, add_apply, smul_eq_mul, dotW_CLM_apply,
-    PiLp.proj_apply, InnerProductSpace.toDual_apply_apply]
-  dsimp [gradParams]
-  rw [inner_packParams]
-  dsimp [gradW, gradA, dotProduct]
-  simp only [Finset.mul_sum]
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [mul_add, Finset.mul_sum]
-  congr 1
-  · apply Finset.sum_congr rfl
-    intro j _
-    ring
-  · ring
+    PiLp.proj_apply, InnerProductSpace.toDual_apply_apply, gradParams, inner_packParams, gradW,
+    gradA, dotProduct]
+  rw [← Finset.sum_add_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [mul_add, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+  exact congrArg₂ _ (Finset.sum_congr rfl fun j _ => by ring) (by ring)
 
 /-- Gradient of `netFromParams` with respect to parameters `θ`. -/
 theorem hasGradientAt_netFromParams (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
@@ -392,8 +323,8 @@ theorem linearization_eq_taylor (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ)
     fun i => funext fun j => packParams_apply_idxW W₀ a i j
   have hnet : netFromParams φ n d x (packParams W₀ a) = evalSingle φ W₀ a x := by
     simp only [netFromParams, packParams_apply_idxW, packParams_apply_idxA]
-  rw [tangentFeature_netFromParams_of_differentiable φ hφ, gradParams, inner_sub_right,
-    inner_packParams_packParams, inner_packParams_packParams, hnet, linearization]
+  simp only [tangentFeature_netFromParams_of_differentiable φ hφ, gradParams, inner_sub_right,
+    inner_packParams_packParams, hnet, linearization]
   have hgW : ∀ i, gradW φ n d x (packParams W₀ a) i =
       fun j => (n : ℝ)⁻¹.sqrt * a i * deriv φ (W₀ i ⬝ᵥ x) * x j := fun i => by
     funext j
@@ -436,10 +367,8 @@ lemma outputJacobian_netFromParams_apply_W (φ : ℝ → ℝ) (n d m : ℕ)
         ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α))
     (α : Fin m) (i : Fin n) (j : Fin d) :
     outputJacobian (netFromParams φ n d) X θ α (paramIndexEquiv n d (Sum.inl (i, j))) =
-      gradW φ n d (X α) θ i j := by
-  change tangentFeature (netFromParams φ n d) (X α) θ
-    (paramIndexEquiv n d (Sum.inl (i, j))) = _
-  exact congrFun (congrFun (unpackW_tangentFeature φ n d (X α) θ (hφ α)) i) j
+      gradW φ n d (X α) θ i j :=
+  congrFun (congrFun (unpackW_tangentFeature φ n d (X α) θ (hφ α)) i) j
 
 /-- Output Jacobian entry for `netFromParams` evaluated at its `i`-th readout coordinate. -/
 lemma outputJacobian_netFromParams_apply_a (φ : ℝ → ℝ) (n d m : ℕ)
@@ -448,10 +377,8 @@ lemma outputJacobian_netFromParams_apply_a (φ : ℝ → ℝ) (n d m : ℕ)
         ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α))
     (α : Fin m) (i : Fin n) :
     outputJacobian (netFromParams φ n d) X θ α (paramIndexEquiv n d (Sum.inr i)) =
-      gradA φ n d (X α) θ i := by
-  change tangentFeature (netFromParams φ n d) (X α) θ
-    (paramIndexEquiv n d (Sum.inr i)) = _
-  exact congrFun (unpackA_tangentFeature φ n d (X α) θ (hφ α)) i
+      gradA φ n d (X α) θ i :=
+  congrFun (unpackA_tangentFeature φ n d (X α) θ (hφ α)) i
 
 /-- **Readout-weight equation of the training flow.** Along a forward gradient flow of the MSE loss
 of a two-layer network, at every positive time
@@ -538,68 +465,54 @@ lemma outputJacobian_netFromParams_frobenius_norm_sq (φ : ℝ → ℝ) (n d m :
   simpa [Real.rpow_two] using
     outputJacobian_netFromParams_frobenius_norm_sq_rpow φ n d m X θ hφ
 
-/-- A pointwise width-normalized output-Jacobian bound. Uniform bounds on `φ` and `φ'`
-eliminate the input-weight randomness; the only remaining random quantity is the readout
-energy `n⁻¹ ∑ i, a i ^ 2`. -/
-lemma outputJacobian_netFromParams_norm_sq_le_readout_energy
+/-- Energy of a single neuron's gradient block: `∑_j (∂_{w_{ij}} f)² + (∂_{a_i} f)² ≤ n⁻¹ (φ(w_i ⬝
+x)² + a_i² C₁² ‖x‖²)`. -/
+lemma neuron_block_energy_le {n d : ℕ} (φ : ℝ → ℝ) {C₁ : ℝ} (hC₁ : ∀ z, |deriv φ z| ≤ C₁)
+    (θ : EuclideanSpace ℝ (Fin (n * d + n))) (i : Fin n) (x : Fin d → ℝ) :
+    (∑ j : Fin d, gradW φ n d x θ i j ^ 2) + gradA φ n d x θ i ^ 2 ≤
+      (n : ℝ)⁻¹ * (φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) ^ 2 +
+          θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 * C₁ ^ 2 * ∑ j : Fin d, x j ^ 2) := by
+  set u := (fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x
+  set a := θ (paramIndexEquiv n d (Sum.inr i)) with ha
+  have hroot : ((n : ℝ)⁻¹.sqrt) ^ 2 = (n : ℝ)⁻¹ := Real.sq_sqrt (by positivity)
+  have hd_sq : deriv φ u ^ 2 ≤ C₁ ^ 2 := sq_le_sq.2 ((hC₁ u).trans (le_abs_self C₁))
+  have hW : ∑ j : Fin d, gradW φ n d x θ i j ^ 2 =
+      (n : ℝ)⁻¹ * (a ^ 2 * deriv φ u ^ 2 * ∑ j : Fin d, x j ^ 2) := by
+    simp only [Finset.mul_sum, gradW, mul_pow, hroot, mul_assoc, u, ha]
+  have hA : gradA φ n d x θ i ^ 2 = (n : ℝ)⁻¹ * φ u ^ 2 := by simp only [gradA, mul_pow, hroot, u]
+  rw [hW, hA, ← mul_add, add_comm]
+  gcongr
+
+/-- Pointwise Jacobian bound without any bound on `φ`: only the bounded derivative is used, and the
+activation enters through its empirical energy `n⁻¹ ∑_{i,α} φ(W_i ⬝ᵥ x_α)²`. -/
+lemma outputJacobian_netFromParams_norm_sq_le_energies
     (φ : ℝ → ℝ) (n d m : ℕ) (X : Fin m → Fin d → ℝ)
-    (W : Fin n → Fin d → ℝ) (a : Fin n → ℝ) (C₀ C₁ : ℝ)
-    (hC₀ : ∀ z, |φ z| ≤ C₀) (hC₁ : ∀ z, |deriv φ z| ≤ C₁)
+    (W : Fin n → Fin d → ℝ) (a : Fin n → ℝ) (C₁ : ℝ) (hC₁ : ∀ z, |deriv φ z| ≤ C₁)
     (hφ : ∀ α i, DifferentiableAt ℝ φ (W i ⬝ᵥ X α)) :
     ‖outputJacobian (netFromParams φ n d) X (packParams W a)‖ ^ 2 ≤
-      (n : ℝ)⁻¹ * ∑ α : Fin m, ∑ i : Fin n,
-        (C₀ ^ 2 + a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) := by
-  have hC₀_nonneg : 0 ≤ C₀ := (abs_nonneg (φ 0)).trans (hC₀ 0)
-  have hC₁_nonneg : 0 ≤ C₁ := (abs_nonneg (deriv φ 0)).trans (hC₁ 0)
-  have hroot_sq : ((n : ℝ)⁻¹.sqrt) ^ 2 = (n : ℝ)⁻¹ := by
-    rw [Real.sq_sqrt]
-    positivity
-  rw [outputJacobian_netFromParams_frobenius_norm_sq φ n d m X (packParams W a) (by
-    intro α i
-    simpa only [packParams_weight_row] using hφ α i)]
-  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_le_sum
-  intro α hα
-  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_le_sum
-  intro i hi
-  have hderiv_sq : deriv φ (W i ⬝ᵥ X α) ^ 2 ≤ C₁ ^ 2 := by
-    rw [← sq_abs]
-    exact (sq_le_sq₀ (abs_nonneg _) hC₁_nonneg).2 (hC₁ (W i ⬝ᵥ X α))
-  have hφ_sq : φ (W i ⬝ᵥ X α) ^ 2 ≤ C₀ ^ 2 := by
-    rw [← sq_abs]
-    exact (sq_le_sq₀ (abs_nonneg _) hC₀_nonneg).2 (hC₀ (W i ⬝ᵥ X α))
-  have hW : ∑ j : Fin d, gradW φ n d (X α) (packParams W a) i j ^ 2 ≤
-      (n : ℝ)⁻¹ * (a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) := by
-    calc
-      ∑ j : Fin d, gradW φ n d (X α) (packParams W a) i j ^ 2
-        ≤ ∑ j : Fin d, ((n : ℝ)⁻¹ * (a i ^ 2 * C₁ ^ 2 * X α j ^ 2)) := by
-          apply Finset.sum_le_sum
-          intro j hj
-          have hpre_nonneg : 0 ≤ (n : ℝ)⁻¹ * a i ^ 2 * X α j ^ 2 := by positivity
-          dsimp [gradW]
-          rw [packParams_apply_idxA, packParams_weight_row]
-          rw [mul_pow, mul_pow, mul_pow, hroot_sq]
-          nlinarith
-      _ = (n : ℝ)⁻¹ * (a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) := by
-        conv_lhs => rw [← Finset.mul_sum]
-        congr 1
-        rw [Finset.mul_sum]
-  have hA : gradA φ n d (X α) (packParams W a) i ^ 2 ≤ (n : ℝ)⁻¹ * C₀ ^ 2 := by
-    dsimp [gradA]
-    rw [packParams_weight_row]
-    rw [mul_pow, hroot_sq]
-    exact mul_le_mul_of_nonneg_left hφ_sq (by positivity)
-  calc
-    (∑ j : Fin d, gradW φ n d (X α) (packParams W a) i j ^ 2) +
-        gradA φ n d (X α) (packParams W a) i ^ 2
-      ≤ (n : ℝ)⁻¹ * (a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) +
-          (n : ℝ)⁻¹ * C₀ ^ 2 := add_le_add hW hA
-    _ = (n : ℝ)⁻¹ * (C₀ ^ 2 + a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) := by ring
+      (n : ℝ)⁻¹ * ∑ i : Fin n, ∑ α : Fin m, φ (W i ⬝ᵥ X α) ^ 2 +
+        (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) *
+          ((n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2) := by
+  have hterm (α : Fin m) (i : Fin n) :
+      (∑ j : Fin d, gradW φ n d (X α) (packParams W a) i j ^ 2) +
+        gradA φ n d (X α) (packParams W a) i ^ 2 ≤
+      (n : ℝ)⁻¹ * (φ (W i ⬝ᵥ X α) ^ 2 + a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) := by
+    simpa only [packParams_weight_row, packParams_apply_idxA] using
+      neuron_block_energy_le φ hC₁ (packParams W a) i (X α)
+  rw [outputJacobian_netFromParams_frobenius_norm_sq φ n d m X (packParams W a) fun α i => by
+    simpa only [packParams_weight_row] using hφ α i]
+  simp only [← Finset.sum_add_distrib]
+  refine (Finset.sum_le_sum fun α _ => Finset.sum_le_sum fun i _ => hterm α i).trans_eq ?_
+  have h2 : ∑ α : Fin m, ∑ i : Fin n, a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2 =
+      (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) * ∑ i : Fin n, a i ^ 2 := by
+    simp only [← Finset.sum_mul, ← Finset.mul_sum]
+    ring
+  simp only [← Finset.mul_sum, mul_add, Finset.sum_add_distrib]
+  rw [h2, Finset.sum_comm]
+  ring
 
-/-- Regrouping the pointwise Jacobian bound isolates the empirical readout energy
-`n⁻¹ ∑ i, a i²`. This is the deterministic form used by the readout concentration
-argument. -/
+/-- If `φ` is bounded, the output Jacobian is bounded in terms of the empirical readout energy
+`n⁻¹ ∑ i, a i²`. This is the deterministic form used by the readout concentration argument. -/
 lemma outputJacobian_netFromParams_norm_sq_le
     (φ : ℝ → ℝ) (n d m : ℕ) (hn : 0 < n) (X : Fin m → Fin d → ℝ)
     (W : Fin n → Fin d → ℝ) (a : Fin n → ℝ) (C₀ C₁ : ℝ)
@@ -608,111 +521,16 @@ lemma outputJacobian_netFromParams_norm_sq_le
     ‖outputJacobian (netFromParams φ n d) X (packParams W a)‖ ^ 2 ≤
       (m : ℝ) * C₀ ^ 2 + (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) *
         ((n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2) := by
-  calc
-    ‖outputJacobian (netFromParams φ n d) X (packParams W a)‖ ^ 2 ≤
-        (n : ℝ)⁻¹ * ∑ α : Fin m, ∑ i : Fin n,
-          (C₀ ^ 2 + a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) :=
-      outputJacobian_netFromParams_norm_sq_le_readout_energy φ n d m X W a C₀ C₁ hC₀ hC₁ hφ
-    _ = (m : ℝ) * C₀ ^ 2 + (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) *
-        ((n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2) := by
-      simp_rw [Finset.sum_add_distrib]
-      have hconst : (n : ℝ)⁻¹ * ∑ α : Fin m, ∑ _i : Fin n, C₀ ^ 2 =
-          (m : ℝ) * C₀ ^ 2 := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        field_simp [Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn)]
-      have hvar : (n : ℝ)⁻¹ * ∑ α : Fin m, ∑ i : Fin n,
-          (a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) =
-          (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) *
-            ((n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2) := by
-        calc
-          (n : ℝ)⁻¹ * ∑ α : Fin m, ∑ i : Fin n,
-              (a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) =
-              (n : ℝ)⁻¹ * ∑ i : Fin n, ∑ α : Fin m,
-                (a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) := by
-              rw [Finset.sum_comm]
-          _ = (n : ℝ)⁻¹ * ∑ i : Fin n,
-              (a i ^ 2 * C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) := by
-              congr 1
-              apply Finset.sum_congr rfl
-              intro i hi
-              rw [Finset.mul_sum]
-          _ = (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) *
-              ((n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2) := by
-              rw [show (∑ i : Fin n, a i ^ 2 * C₁ ^ 2 *
-                  ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) =
-                  (∑ i : Fin n, a i ^ 2) * (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) by
-                rw [Finset.sum_mul]
-                apply Finset.sum_congr rfl
-                intro i hi
-                ring]
-              ring
-      rw [mul_add, hconst, hvar]
-
-/-- Pointwise Jacobian bound without any bound on `φ`: only the bounded derivative is used, and the
-activation enters through its empirical energy `n⁻¹ ∑_{i,α} φ(W_i ⬝ᵥ x_α)²`. -/
-lemma outputJacobian_netFromParams_norm_sq_le_energies
-    (φ : ℝ → ℝ) (n d m : ℕ) (hn : 0 < n) (X : Fin m → Fin d → ℝ)
-    (W : Fin n → Fin d → ℝ) (a : Fin n → ℝ) (C₁ : ℝ) (hC₁ : ∀ z, |deriv φ z| ≤ C₁)
-    (hφ : ∀ α i, DifferentiableAt ℝ φ (W i ⬝ᵥ X α)) :
-    ‖outputJacobian (netFromParams φ n d) X (packParams W a)‖ ^ 2 ≤
-      (n : ℝ)⁻¹ * ∑ i : Fin n, ∑ α : Fin m, φ (W i ⬝ᵥ X α) ^ 2 +
-        (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) *
-          ((n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2) := by
-  have hC₁_nonneg : 0 ≤ C₁ := (abs_nonneg (deriv φ 0)).trans (hC₁ 0)
-  have hroot_sq : ((n : ℝ)⁻¹.sqrt) ^ 2 = (n : ℝ)⁻¹ := by
-    rw [Real.sq_sqrt]; positivity
-  rw [outputJacobian_netFromParams_frobenius_norm_sq φ n d m X (packParams W a) (by
-    intro α i
-    simpa only [packParams_weight_row] using hφ α i)]
-  have hterm : ∀ α : Fin m, ∀ i : Fin n,
-      (∑ j : Fin d, gradW φ n d (X α) (packParams W a) i j ^ 2) +
-        gradA φ n d (X α) (packParams W a) i ^ 2 ≤
-      (n : ℝ)⁻¹ * (φ (W i ⬝ᵥ X α) ^ 2 + a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) := by
-    intro α i
-    have hderiv_sq : deriv φ (W i ⬝ᵥ X α) ^ 2 ≤ C₁ ^ 2 := by
-      rw [← sq_abs]; exact (sq_le_sq₀ (abs_nonneg _) hC₁_nonneg).2 (hC₁ _)
-    have hW : ∑ j : Fin d, gradW φ n d (X α) (packParams W a) i j ^ 2 ≤
-        (n : ℝ)⁻¹ * (a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) := by
-      calc ∑ j : Fin d, gradW φ n d (X α) (packParams W a) i j ^ 2
-          ≤ ∑ j : Fin d, ((n : ℝ)⁻¹ * (a i ^ 2 * C₁ ^ 2 * X α j ^ 2)) := by
-            refine Finset.sum_le_sum fun j _ => ?_
-            have hpre : 0 ≤ (n : ℝ)⁻¹ * a i ^ 2 * X α j ^ 2 := by positivity
-            dsimp [gradW]
-            rw [packParams_apply_idxA, packParams_weight_row]
-            rw [mul_pow, mul_pow, mul_pow, hroot_sq]
-            nlinarith
-        _ = (n : ℝ)⁻¹ * (a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) := by
-            simp only [← Finset.mul_sum]
-    have hA : gradA φ n d (X α) (packParams W a) i ^ 2 = (n : ℝ)⁻¹ * φ (W i ⬝ᵥ X α) ^ 2 := by
-      dsimp [gradA]
-      rw [packParams_weight_row]
-      rw [mul_pow, hroot_sq]
-    rw [hA]
-    nlinarith
-  calc (∑ α : Fin m, ∑ i : Fin n, ∑ j : Fin d, gradW φ n d (X α) (packParams W a) i j ^ 2) +
-        ∑ α : Fin m, ∑ i : Fin n, gradA φ n d (X α) (packParams W a) i ^ 2
-      = ∑ α : Fin m, ∑ i : Fin n, ((∑ j : Fin d, gradW φ n d (X α) (packParams W a) i j ^ 2) +
-          gradA φ n d (X α) (packParams W a) i ^ 2) := by
-        simp only [Finset.sum_add_distrib]
-    _ ≤ ∑ α : Fin m, ∑ i : Fin n,
-          (n : ℝ)⁻¹ * (φ (W i ⬝ᵥ X α) ^ 2 + a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) :=
-        Finset.sum_le_sum fun α _ => Finset.sum_le_sum fun i _ => hterm α i
-    _ = (n : ℝ)⁻¹ * ∑ i : Fin n, ∑ α : Fin m, φ (W i ⬝ᵥ X α) ^ 2 +
-        (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) *
-          ((n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2) := by
-        simp only [← Finset.mul_sum, mul_add, Finset.sum_add_distrib]
-        have h1 : ∑ α : Fin m, ∑ i : Fin n, φ (W i ⬝ᵥ X α) ^ 2 =
-            ∑ i : Fin n, ∑ α : Fin m, φ (W i ⬝ᵥ X α) ^ 2 := Finset.sum_comm
-        have h2 : ∑ α : Fin m, ∑ i : Fin n, a i ^ 2 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2 =
-            (∑ i : Fin n, a i ^ 2) * (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) := by
-          simp only [Finset.mul_sum, Finset.sum_mul]
-          refine Finset.sum_congr rfl fun α _ => ?_
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
-          ring
-        rw [h1, h2]
-        ring
-
+  refine (outputJacobian_netFromParams_norm_sq_le_energies φ n d m X W a C₁ hC₁ hφ).trans
+    (add_le_add_left ?_ _)
+  calc (n : ℝ)⁻¹ * ∑ i : Fin n, ∑ α : Fin m, φ (W i ⬝ᵥ X α) ^ 2
+      ≤ (n : ℝ)⁻¹ * ∑ _i : Fin n, ∑ _α : Fin m, C₀ ^ 2 := by
+        gcongr (n : ℝ)⁻¹ * ?_
+        exact Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun α _ =>
+          sq_le_sq.2 ((hC₀ _).trans (le_abs_self C₀))
+    _ = (m : ℝ) * C₀ ^ 2 := by
+        have : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+        simp [this]
 
 /-- Under the joint Gaussian initialization, the output Jacobian has the stated Frobenius-norm
 bound with probability at least `1 - δ`. The input-weight component of the product measure is
@@ -727,56 +545,21 @@ theorem outputJacobian_netFromParams_frobenius_norm_concentration
         _ : Fin n => gaussianReal 0 1)).real {p | ‖outputJacobian (netFromParams φ n d) X
       (packParams p.1 p.2)‖ ≤ M} ≥ 1 - δ := by
   dsimp only
-  let K : ℝ := C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2
-  let B : ℝ := (m : ℝ) * C₀ ^ 2 + K / δ
-  have hK_nonneg : 0 ≤ K := by
-    dsimp [K]
-    positivity
-  have hB_nonneg : 0 ≤ B := by
-    dsimp [B]
-    positivity
-  have hdet (p : (Fin n → Fin d → ℝ) × (Fin n → ℝ))
-      (hp : ((n : ℝ)⁻¹ * ∑ i : Fin n, p.2 i ^ 2) ≤ δ⁻¹) :
-      ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤ Real.sqrt B := by
-    have hnorm_sq := outputJacobian_netFromParams_norm_sq_le φ n d m hn X p.1 p.2 C₀ C₁
-      hC₀ hC₁ (fun _ _ => hφ.differentiableAt)
-    have hbound :
-        ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ^ 2 ≤ B := by
-      calc
-        ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ^ 2 ≤
-            (m : ℝ) * C₀ ^ 2 + K * ((n : ℝ)⁻¹ * ∑ i : Fin n, p.2 i ^ 2) := by
-              simpa [K] using hnorm_sq
-        _ ≤ (m : ℝ) * C₀ ^ 2 + K * δ⁻¹ :=
-          add_le_add_right (mul_le_mul_of_nonneg_left hp hK_nonneg) _
-        _ = B := by simp [B, div_eq_mul_inv]
-    apply (sq_le_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp
-    rw [Real.sq_sqrt hB_nonneg]
-    exact hbound
-  have htail := prob_gaussianReadout_sum_sq_le n hδ
-  have hreadout_event :
-      {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) | ((n : ℝ)⁻¹ * ∑ i : Fin n, p.2 i ^ 2) ≤ δ⁻¹} =
-        Set.univ ×ˢ {a : Fin n → ℝ | (n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2 ≤ δ⁻¹} := by
-    ext p
-    simp
-  have hprod_tail :
-      ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi
-          fun _ : Fin n => gaussianReal 0 1)).real {p | ((n : ℝ)⁻¹ * ∑ i : Fin n,
-              p.2 i ^ 2) ≤ δ⁻¹} ≥ 1 - δ := by
-    rw [hreadout_event, MeasureTheory.measureReal_prod_prod]
-    simpa using htail
-  have hsubset :
-      {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) | ((n : ℝ)⁻¹ * ∑ i : Fin n, p.2 i ^ 2) ≤ δ⁻¹} ⊆
-        {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) |
-          ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤ Real.sqrt B} := by
-    intro p hp
-    exact hdet p hp
-  change ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) |
-    ‖outputJacobian (netFromParams φ n d) X
-    (packParams p.1 p.2)‖ ≤ Real.sqrt B} ≥ 1 - δ
-  exact hprod_tail.trans (MeasureTheory.measureReal_mono (μ := ((Measure.pi fun _ : Fin n =>
-      Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1))) hsubset)
+  set K : ℝ := C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2
+  have htail : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real
+      (Set.univ ×ˢ {a : Fin n → ℝ | (n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2 ≤ δ⁻¹}) ≥ 1 - δ := by
+    rw [measureReal_prod_prod]
+    simpa using prob_gaussianReadout_sum_sq_le n hδ
+  refine htail.trans (measureReal_mono fun p hp => Real.le_sqrt_of_sq_le ?_)
+  calc ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ^ 2
+      ≤ (m : ℝ) * C₀ ^ 2 + K * ((n : ℝ)⁻¹ * ∑ i : Fin n, p.2 i ^ 2) :=
+        outputJacobian_netFromParams_norm_sq_le φ n d m hn X p.1 p.2 C₀ C₁ hC₀ hC₁
+          fun _ _ => hφ.differentiableAt
+    _ ≤ (m : ℝ) * C₀ ^ 2 + K * δ⁻¹ := by
+        gcongr
+        exact hp.2
+    _ = (m : ℝ) * C₀ ^ 2 + K / δ := by rw [div_eq_mul_inv]
 
 /-- **Jacobian-norm concentration without a bound on `φ`.** Only a bounded derivative,
 differentiability and Gaussian
@@ -785,7 +568,7 @@ implied by a bounded derivative, see `memLp_gaussianRow_comp_of_linear_growth`).
 `≥ 1 - δ` the output Jacobian has Frobenius norm at most
 `√(2 (∑_α E φ(w ⬝ᵥ x_α)² + 1 + C₁² ∑ ‖x_α‖²) / δ)`, uniformly in the width. -/
 theorem outputJacobian_netFromParams_frobenius_norm_concentration_of_L2
-    (φ : ℝ → ℝ) (n d m : ℕ) (hn : 0 < n) (X : Fin m → Fin d → ℝ) (C₁ : ℝ)
+    (φ : ℝ → ℝ) (n d m : ℕ) (X : Fin m → Fin d → ℝ) (C₁ : ℝ)
     (hC₁ : ∀ z, |deriv φ z| ≤ C₁) (hφ : Differentiable ℝ φ)
     (hL2 : ∀ α, MemLp (fun w : Fin d → ℝ => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d =>
         gaussianReal 0 1))
@@ -820,7 +603,7 @@ theorem outputJacobian_netFromParams_frobenius_norm_concentration_of_L2
   refine hprod.trans (measureReal_mono ?_)
   rintro ⟨W, a⟩ ⟨hW, ha⟩
   simp only [Set.mem_ofPred_eq] at hW ha ⊢
-  have hnorm := outputJacobian_netFromParams_norm_sq_le_energies φ n d m hn X W a C₁ hC₁
+  have hnorm := outputJacobian_netFromParams_norm_sq_le_energies φ n d m X W a C₁ hC₁
     (fun _ _ => hφ.differentiableAt)
   refine Real.le_sqrt_of_sq_le ?_
   calc ‖outputJacobian (netFromParams φ n d) X (packParams W a)‖ ^ 2

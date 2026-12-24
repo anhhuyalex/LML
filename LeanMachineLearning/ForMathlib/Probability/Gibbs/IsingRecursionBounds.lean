@@ -41,6 +41,37 @@ namespace SimpleGraph
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {h : V → ℝ} {J : ℝ}
 
+/-- **The cavity fields of a tree.** On a tree there are fields `u i j`, one for each ordered pair,
+which solve the cavity recursion and give the magnetization of every vertex: they are the fields
+carried by the belief propagation messages. -/
+private theorem IsTree.exists_isFixedPt_cavityField [DecidableEq V] (hG : G.IsTree) (h : V → ℝ)
+    (J : ℝ) :
+    ∃ u : V → V → ℝ, IsFixedPt (fun (w : V → V → ℝ) i j =>
+        artanh (tanh J * tanh (h i + ∑ k ∈ (G.neighborFinset i).erase j, w k i))) u ∧
+      ∀ v, ∫ x, ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h fun _ => J) =
+        tanh (h v + ∑ k ∈ G.neighborFinset v, u k v) := by
+  set B := fun (m : V → V → ℤˣ → ℝ≥0∞) i j =>
+    bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
+      (fun _ _ (s t : ℤˣ) => ENNReal.ofReal (exp (J * (s : ℝ) * (t : ℝ))))
+      (fun _ => Measure.count) m i ((G.neighborFinset i).erase j) with hB
+  obtain ⟨m, hm, -⟩ := hG.isAcyclic.existsUnique_isFixedPt_messagePassing (F := B)
+    fun i j m m' hmm => by
+      simp only [hB]
+      exact bpProduct_congr hmm
+  have hm' : ∀ i j, m i j = B m i j := fun i j => (congrFun (congrFun hm i) j).symm
+  have hm0 : ∀ a b t, m a b t ≠ 0 ∧ m a b t ≠ ∞ :=
+    hG.isAcyclic.message_ne_zero_ne_top (fun a s => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩)
+      (fun a b s => ⟨fun t => ENNReal.ofReal_ne_top, 1, by simp [exp_pos]⟩) hm'
+  refine ⟨fun i j => artanh (((m i j 1).toReal - (m i j (-1)).toReal) /
+    ((m i j 1).toReal + (m i j (-1)).toReal) * tanh J), funext₂ fun i j => ?_,
+    fun v => hG.integral_tilted_ising_eq_tanh (h := h) (m := m) (J := fun _ => J) hm' v⟩
+  have h1 := cavityMagnetization_eq_tanh (h := h) (J := fun _ _ => J) (i := i) (j := j) (m := m)
+    hm0 (c := 1) one_ne_zero ENNReal.one_ne_top fun s => by
+      rw [one_mul]
+      exact congrFun (hm' i j) s
+  beta_reduce
+  rw [h1, mul_comm]
+
 /-- **On a tree** the magnetization is between the recursions from the free and from the plus
 boundary, at every depth. -/
 theorem IsTree.integral_tilted_isingEnergy_mem_Icc (hG : G.IsTree) (hh : ∀ v, 0 ≤ h v)
@@ -55,33 +86,9 @@ theorem IsTree.integral_tilted_isingEnergy_mem_Icc (hG : G.IsTree) (hh : ∀ v, 
   set g : V → ℝ → ℝ := fun w y => artanh (tanh J * tanh (h w + y)) with hg
   have htJ : 0 ≤ tanh J := Real.tanh_nonneg_iff.2 hJ
   have htJ1 : tanh J ≤ 1 := (abs_lt.1 (abs_tanh_lt_one _)).2.le
-  -- the belief propagation messages
-  set B := fun (m : V → V → ℤˣ → ℝ≥0∞) i j =>
-    bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
-      (fun _ _ (s t : ℤˣ) => ENNReal.ofReal (exp (J * (s : ℝ) * (t : ℝ))))
-      (fun _ => Measure.count) m i ((G.neighborFinset i).erase j) with hB
-  obtain ⟨m, hm, -⟩ := hG.isAcyclic.existsUnique_isFixedPt_messagePassing (F := B)
-    fun i j m m' hmm => by
-      simp only [hB]
-      exact bpProduct_congr hmm
-  have hm' : ∀ i j, m i j = B m i j := fun i j => (congrFun (congrFun hm i) j).symm
-  have hm0 : ∀ a b t, m a b t ≠ 0 ∧ m a b t ≠ ∞ :=
-    hG.isAcyclic.message_ne_zero_ne_top (fun a s => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩)
-      (fun a b s => ⟨fun t => ENNReal.ofReal_ne_top, 1, by simp [exp_pos]⟩) hm'
-  -- and the fields they carry
-  set a : V → V → ℝ := fun i j => ((m i j 1).toReal - (m i j (-1)).toReal) /
-    ((m i j 1).toReal + (m i j (-1)).toReal) with ha
-  set u : V → V → ℝ := fun i j => artanh (a i j * tanh J) with hu
+  obtain ⟨u, hFu, hmag⟩ := hG.exists_isFixedPt_cavityField h J
   set F : (V → V → ℝ) → V → V → ℝ := fun w i j => g i (∑ k ∈ (G.neighborFinset i).erase j, w k i)
     with hF
-  have hFu : IsFixedPt F u := funext₂ fun i j => by
-    have h1 : a i j = tanh (h i + ∑ k ∈ (G.neighborFinset i).erase j, u k i) :=
-      cavityMagnetization_eq_tanh (h := h) (J := fun _ _ => J) (m := m) hm0 (c := 1) one_ne_zero
-        ENNReal.one_ne_top fun s => by
-          rw [one_mul]
-          exact congrFun (hm' i j) s
-    simp only [hF, hg, hu]
-    rw [h1, mul_comm]
   have hFdep : ∀ i j (w w' : V → V → ℝ), (∀ k ∈ (G.neighborFinset i).erase j, w k i = w' k i) →
       F w i j = F w' i j := fun i j w w' hww => by
     simp only [hF]
@@ -106,10 +113,7 @@ theorem IsTree.integral_tilted_isingEnergy_mem_Icc (hG : G.IsTree) (hh : ∀ v, 
       G.selfAvoidingRecursion g c n {v} k = F^[n] (fun _ _ => c) k v := fun c k hk =>
     hG.isAcyclic.selfAvoidingRecursion_eq_iterate g c (fun _ _ _ => rfl) n
       ((mem_neighborFinset ..).1 hk).symm
-  have hmag : ∫ x, ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h fun _ => J) =
-      tanh (h v + ∑ k ∈ G.neighborFinset v, u k v) :=
-    hG.integral_tilted_ising_eq_tanh (h := h) (m := m) (J := fun _ => J) hm' v
-  rw [hmag, sum_congr rfl (hrec 0), sum_congr rfl (hrec J)]
+  rw [hmag v, sum_congr rfl (hrec 0), sum_congr rfl (hrec J)]
   have hlo : F^[n] (fun _ _ => 0) ≤ u :=
     (hmono.iterate n hubox.1).trans_eq (hFu.iterate n)
   have hhi : u ≤ F^[n] (fun _ _ => J) :=
@@ -226,7 +230,6 @@ theorem integral_tilted_isingEnergy_mem_Icc_of_isRegular {B : ℝ} (hB : 0 ≤ B
       Set.Icc
         (tanh (B + d * (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] 0))
         (tanh (B + d * (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] J)) := by
-  classical
   have hrec (c : ℝ) : ∑ k ∈ G.neighborFinset v, G.selfAvoidingRecursion
       (fun _ y => artanh (tanh J * tanh (B + y))) c n {v} k =
         d * (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] c := by

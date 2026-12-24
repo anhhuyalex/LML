@@ -159,43 +159,6 @@ private lemma neuron_jacobian_block_sq (φ : ℝ → ℝ) (X : Fin m → Fin d �
     outputJacobian_netFromParams_apply_a φ n d m X θ hφ]
   ring
 
-/-- Energy of a single neuron's gradient block: `∑_j (∂_{w_{ij}} f)² + (∂_{a_i} f)² ≤ n⁻¹ (φ(w_i ⬝
-x)² + a_i² C₁² ‖x‖²)`. -/
-lemma neuron_block_energy_le (φ : ℝ → ℝ) {C₁ : ℝ} (hC₁ : ∀ z, |deriv φ z| ≤ C₁) (hn : 0 < n)
-    (θ : EuclideanSpace ℝ (Fin (n * d + n))) (i : Fin n) (x : Fin d → ℝ) :
-    (∑ j : Fin d, gradW φ n d x θ i j ^ 2) + gradA φ n d x θ i ^ 2 ≤
-      (n : ℝ)⁻¹ * (φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) ^ 2 +
-          θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 * C₁ ^ 2 * ∑ j : Fin d, x j ^ 2) := by
-  have hroot : ((n : ℝ)⁻¹.sqrt) ^ 2 = (n : ℝ)⁻¹ := Real.sq_sqrt (by positivity)
-  have hd_sq : deriv φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) ^ 2 ≤ C₁ ^ 2 := by
-    rw [← sq_abs]
-    exact (sq_le_sq₀ (abs_nonneg _) ((abs_nonneg _).trans (hC₁ 0))).2 (hC₁ _)
-  have hW : (∑ j : Fin d, gradW φ n d x θ i j ^ 2) =
-      (n : ℝ)⁻¹ * (θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 *
-          deriv φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) ^ 2 *
-          ∑ j : Fin d, x j ^ 2) := by
-    rw [Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    simp only [gradW]
-    rw [show (n : ℝ)⁻¹.sqrt * θ (paramIndexEquiv n d (Sum.inr i)) *
-        deriv φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) * x j =
-        (n : ℝ)⁻¹.sqrt * (θ (paramIndexEquiv n d (Sum.inr i)) *
-            deriv φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) * x j) by
-            ring, mul_pow, hroot]
-    ring
-  have hA : gradA φ n d x θ i ^ 2 = (n : ℝ)⁻¹ *
-      φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) ^ 2 := by
-    simp only [gradA]; rw [mul_pow, hroot]
-  rw [hW, hA]
-  have hSx : 0 ≤ ∑ j : Fin d, x j ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have : θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 *
-      deriv φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) ^ 2 *
-      ∑ j : Fin d, x j ^ 2 ≤
-      θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 * C₁ ^ 2 * ∑ j : Fin d, x j ^ 2 := by gcongr
-  have hn' : 0 ≤ (n : ℝ)⁻¹ := by positivity
-  nlinarith [mul_le_mul_of_nonneg_left this hn']
-
-
 /-- The displacement of neuron `i`'s coordinates, in the two forms used in the Jacobian-Lipschitz
 estimates. -/
 private lemma neuron_displacement_eq (i : Fin n) (θ θ₀ : EuclideanSpace ℝ (Fin (n * d + n))) :
@@ -217,9 +180,8 @@ private lemma sq_le_two_mul_sq_add_two_mul_sq_sub (a b : ℝ) :
 
 /-- **Neuron-block Jacobian energy after a displacement.** -/
 private lemma neuron_jacobian_block_energy_le_of_displacement (φ : ℝ → ℝ) {C₁ C₂ : ℝ}
-    (hC₁0 : 0 ≤ C₁) (hC₂0 : 0 ≤ C₂)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|) (hC₁ : ∀ z, |deriv φ z| ≤ C₁)
-    (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|) (hn : 0 < n)
+    (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
     (X : Fin m → Fin d → ℝ) (θ θ₀ : EuclideanSpace ℝ (Fin (n * d + n))) (i : Fin n) :
     ∑ α : Fin m, ((∑ j : Fin d, gradW φ n d (X α) θ i j ^ 2) + gradA φ n d (X α) θ i ^ 2) ≤
       2 * ((n : ℝ)⁻¹ * neuronJacobianScaleSq φ C₁ X
@@ -236,10 +198,9 @@ private lemma neuron_jacobian_block_energy_le_of_displacement (φ : ℝ → ℝ)
             (∑ j : Fin d, X α j ^ 2) ^ 2 +
           3 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) * D) := by
     intro α
-    have h0 := neuron_block_energy_le φ hC₁ hn θ₀ i (X α)
+    have h0 := neuron_block_energy_le φ hC₁ θ₀ i (X α)
     have hd := grad_single_neuron_sub_le φ n d (X α) θ₀ θ i C₁ C₂ |θ₀
-        (paramIndexEquiv n d (Sum.inr i))| hC₁0 hC₂0
-      (abs_nonneg _) hφ_lip hC₁ hderiv_lip le_rfl
+        (paramIndexEquiv n d (Sum.inr i))| hφ_lip hC₁ hderiv_lip le_rfl
     dsimp only at hd
     rw [neuron_displacement_eq, sq_abs] at hd
     have hW : (∑ j : Fin d, gradW φ n d (X α) θ i j ^ 2) ≤
@@ -262,7 +223,6 @@ private lemma neuron_jacobian_block_energy_le_of_displacement (φ : ℝ → ℝ)
 
 /-- **Squared Jacobian variation as a sum over neurons.** -/
 lemma outputJacobian_sub_norm_sq_le_neuron_sum (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) {C₁ C₂ : ℝ}
-    (hC₁0 : 0 ≤ C₁) (hC₂0 : 0 ≤ C₂)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|) (hC₁ : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
     (X : Fin m → Fin d → ℝ) (θ θ₀ : EuclideanSpace ℝ (Fin (n * d + n))) :
@@ -279,8 +239,7 @@ lemma outputJacobian_sub_norm_sq_le_neuron_sum (φ : ℝ → ℝ) (hφ : Differe
         ‖restrictCoords (neuronCoords n d i) (θ - θ₀)‖ ^ 2 := by
         refine Finset.sum_le_sum fun α _ => Finset.sum_le_sum fun i _ => ?_
         have hd := grad_single_neuron_sub_le φ n d (X α) θ₀ θ i C₁ C₂ |θ₀
-            (paramIndexEquiv n d (Sum.inr i))| hC₁0 hC₂0
-          (abs_nonneg _) hφ_lip hC₁ hderiv_lip le_rfl
+            (paramIndexEquiv n d (Sum.inr i))| hφ_lip hC₁ hderiv_lip le_rfl
         dsimp only at hd
         rwa [neuron_displacement_eq] at hd
     _ = _ := by
@@ -295,9 +254,8 @@ lemma outputJacobian_sub_norm_sq_le_neuron_sum (φ : ℝ → ℝ) (hφ : Differe
 residual decays like `R e^{-ν t}`, then neuron `i` moves at most `b_i R / (m ν)` with
 `b_i² = 2 n⁻¹ (Q_i + C² Λ_i²)`, where `Q_i, Λ_i²` are the per-neuron scales at initialization. -/
 lemma neuron_displacement_le (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) {C₁ C₂ : ℝ}
-    (hC₁0 : 0 ≤ C₁) (hC₂0 : 0 ≤ C₂)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|) (hC₁ : ∀ z, |deriv φ z| ≤ C₁)
-    (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|) (hn : 0 < n) (hm : 0 < m)
+    (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|) (hm : 0 < m)
     (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m))
     {θ₀ : EuclideanSpace ℝ (Fin (n * d + n))}
     {θ_traj : ℝ → EuclideanSpace ℝ (Fin (n * d + n))}
@@ -333,24 +291,17 @@ lemma neuron_displacement_le (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) {C
     refine (norm_restrictCoords_gradient_mseLoss_le _ X y (θ_traj t) hdiff
       (neuronCoords n d i)).trans ?_
     rw [neuron_jacobian_block_sq φ X (θ_traj t) (fun _ _ => hφ.differentiableAt) i]
-    have hE := neuron_jacobian_block_energy_le_of_displacement φ hC₁0 hC₂0 hφ_lip hC₁ hderiv_lip
-      hn X (θ_traj t) θ₀ i
+    have hE := neuron_jacobian_block_energy_le_of_displacement φ hφ_lip hC₁ hderiv_lip
+      X (θ_traj t) θ₀ i
     have hD : ‖restrictCoords (neuronCoords n d i) (θ_traj t - θ₀)‖ ^ 2 ≤ C ^ 2 :=
       pow_le_pow_left₀ (norm_nonneg _)
         ((norm_restrictCoords_neuronCoords_le i _).trans (hdisp t ht.1)) 2
-    have hΛ := neuronLipschitzScaleSq_nonneg C₁ C₂ X (θ₀ (paramIndexEquiv n d (Sum.inr i)))
     have hsqrt : Real.sqrt (∑ α : Fin m, ((∑ j : Fin d, gradW φ n d (X α) (θ_traj t) i j ^ 2) +
         gradA φ n d (X α) (θ_traj t) i ^ 2)) ≤ b := by
-      refine Real.sqrt_le_sqrt ?_
-      have hn' : 0 ≤ (n : ℝ)⁻¹ := by positivity
-      have : (n : ℝ)⁻¹ * neuronLipschitzScaleSq C₁ C₂ X (θ₀ (paramIndexEquiv n d (Sum.inr i))) *
-          ‖restrictCoords (neuronCoords n d i) (θ_traj t - θ₀)‖ ^ 2 ≤
-          (n : ℝ)⁻¹ * (C ^ 2 * neuronLipschitzScaleSq C₁ C₂ X
-              (θ₀ (paramIndexEquiv n d (Sum.inr i)))) := by
-        rw [mul_assoc]
-        refine mul_le_mul_of_nonneg_left ?_ hn'
-        nlinarith
-      nlinarith
+      refine Real.sqrt_le_sqrt (hE.trans ?_)
+      have h := mul_le_mul_of_nonneg_left hD (mul_nonneg (inv_nonneg.2 (n.cast_nonneg (α := ℝ)))
+        (neuronLipschitzScaleSq_nonneg C₁ C₂ X (θ₀ (paramIndexEquiv n d (Sum.inr i)))))
+      linarith
     exact le_trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_left hsqrt (by positivity)) (norm_nonneg _))
       (mul_le_mul_of_nonneg_left (hres t ht.1) (by positivity))
@@ -372,6 +323,54 @@ lemma neuron_displacement_le (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) {C
     _ = _ := by ring
 
 
+/-- **Jacobian variation from per-neuron displacements.** If every neuron `i` moves by at most
+`K √(2 n⁻¹ (Q_i + C² Λ_i²))`, with `Q_i, Λ_i²` the per-neuron scales at `θ₀`, and the empirical
+average of `neuronMoment` at `θ₀` is at most `τ`, then the output Jacobian moves by at most
+`K √(2 (1 + C²) τ) / √n`. -/
+private lemma outputJacobian_sub_norm_le_of_neuron_displacement (φ : ℝ → ℝ)
+    (hφ : Differentiable ℝ φ) {C₁ C₂ : ℝ} (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
+    (hC₁ : ∀ z, |deriv φ z| ≤ C₁) (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
+    (X : Fin m → Fin d → ℝ) {θ₀ θ : EuclideanSpace ℝ (Fin (n * d + n))} {C K τ : ℝ} (hK : 0 ≤ K)
+    (hθ : ∀ i : Fin n, ‖restrictCoords (neuronCoords n d i) (θ - θ₀)‖ ≤
+      K * Real.sqrt (2 * ((n : ℝ)⁻¹ *
+        (neuronJacobianScaleSq φ C₁ X (fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j))))
+            (θ₀ (paramIndexEquiv n d (Sum.inr i))) +
+          C ^ 2 * neuronLipschitzScaleSq C₁ C₂ X (θ₀ (paramIndexEquiv n d (Sum.inr i)))))))
+    (hmom : (n : ℝ)⁻¹ * ∑ i : Fin n,
+      neuronMoment φ C₁ C₂ X (fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j))))
+          (θ₀ (paramIndexEquiv n d (Sum.inr i))) ≤ τ) :
+    ‖outputJacobian (netFromParams φ n d) X θ - outputJacobian (netFromParams φ n d) X θ₀‖ ≤
+      K * Real.sqrt (2 * (1 + C ^ 2) * τ) / Real.sqrt (n : ℝ) := by
+  have hneuron (i : Fin n) : neuronLipschitzScaleSq C₁ C₂ X (θ₀ (paramIndexEquiv n d (Sum.inr i)))
+      * ‖restrictCoords (neuronCoords n d i) (θ - θ₀)‖ ^ 2 ≤ K ^ 2 * (2 * (1 + C ^ 2)) * (n : ℝ)⁻¹ *
+        neuronMoment φ C₁ C₂ X (fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j))))
+          (θ₀ (paramIndexEquiv n d (Sum.inr i))) := by
+    rw [neuronMoment]
+    have hρ := pow_le_pow_left₀ (norm_nonneg _) (hθ i) 2
+    have hQ0 := neuronJacobianScaleSq_nonneg φ C₁ X
+      (fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j)))) (θ₀ (paramIndexEquiv n d (Sum.inr i)))
+    have hΛ0 := neuronLipschitzScaleSq_nonneg C₁ C₂ X (θ₀ (paramIndexEquiv n d (Sum.inr i)))
+    set Q := neuronJacobianScaleSq φ C₁ X (fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j))))
+      (θ₀ (paramIndexEquiv n d (Sum.inr i)))
+    set Λ := neuronLipschitzScaleSq C₁ C₂ X (θ₀ (paramIndexEquiv n d (Sum.inr i)))
+    rw [mul_pow, Real.sq_sqrt (by positivity)] at hρ
+    have h0 : 0 ≤ K ^ 2 * 2 * (n : ℝ)⁻¹ * (C ^ 2 * (Λ * Q) + Λ * Λ) := by positivity
+    exact (mul_le_mul_of_nonneg_left hρ hΛ0).trans (le_of_sub_nonneg (h0.trans_eq (by ring)))
+  have hτ : 0 ≤ τ := le_trans (mul_nonneg (by positivity) (Finset.sum_nonneg fun i _ =>
+    neuronMoment_nonneg φ C₁ C₂ X _ _)) hmom
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  calc _ ≤ (n : ℝ)⁻¹ * ∑ i : Fin n, K ^ 2 * (2 * (1 + C ^ 2)) * (n : ℝ)⁻¹ *
+        neuronMoment φ C₁ C₂ X (fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j))))
+          (θ₀ (paramIndexEquiv n d (Sum.inr i))) :=
+        (outputJacobian_sub_norm_sq_le_neuron_sum φ hφ hφ_lip hC₁ hderiv_lip X θ θ₀).trans
+          (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => hneuron i) (by positivity))
+    _ ≤ (n : ℝ)⁻¹ * (K ^ 2 * (2 * (1 + C ^ 2)) * τ) := by
+        rw [← Finset.mul_sum, mul_assoc _ (n : ℝ)⁻¹]
+        gcongr
+    _ = _ := by
+        rw [div_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt n.cast_nonneg]
+        ring
+
 /-- **Kernel drift at rate `n⁻¹ᐟ²` from an empirical neuron moment.** Let `θ_traj` be a gradient
 flow from `θ₀` for the two-layer MSE loss, staying within `C` of `θ₀` with residual decaying like
 `R e^{-ν t}` and output Jacobian bounded by `M` along the flow and at `θ₀`. If the empirical average
@@ -381,9 +380,8 @@ stays within `2 M (R / (m ν)) √(2 (1 + C²) τ) / √n` of its initial value 
 There is no maximum over neurons: each neuron's displacement is controlled by its own scale
 (`neuron_displacement_le`) and the averages are controlled in probability by Markov's inequality. -/
 theorem kernel_drift_le_of_neuron_moments (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) {C₁ C₂ : ℝ}
-    (hC₁0 : 0 ≤ C₁) (hC₂0 : 0 ≤ C₂)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|) (hC₁ : ∀ z, |deriv φ z| ≤ C₁)
-    (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|) (hn : 0 < n) (hm : 0 < m)
+    (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|) (hm : 0 < m)
     (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m))
     {θ₀ : EuclideanSpace ℝ (Fin (n * d + n))}
     {θ_traj : ℝ → EuclideanSpace ℝ (Fin (n * d + n))}
@@ -403,78 +401,13 @@ theorem kernel_drift_le_of_neuron_moments (φ : ℝ → ℝ) (hφ : Differentiab
       2 * M * (R / ((m : ℝ) * ν) * Real.sqrt (2 * (1 + C ^ 2) * τ) / Real.sqrt (n : ℝ)) := by
   have hR : 0 ≤ R := by simpa using (norm_nonneg _).trans (hres 0 le_rfl)
   have hM : 0 ≤ M := (norm_nonneg _).trans hJ₀
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have hτ : 0 ≤ τ := le_trans (mul_nonneg (by positivity) (Finset.sum_nonneg fun i _ =>
-    neuronMoment_nonneg φ C₁ C₂ X _ _)) hmom
-  set K₁ : ℝ := R / ((m : ℝ) * ν) with hK₁
-  have hK₁0 : 0 ≤ K₁ := by positivity
-  -- per-neuron bound on `Λ_i² ρ_i²`
-  have hneuron : ∀ i : Fin n, neuronLipschitzScaleSq C₁ C₂ X (θ₀ (paramIndexEquiv n d (Sum.inr i)))
-      *
-      ‖restrictCoords (neuronCoords n d i) (θ_traj t - θ₀)‖ ^ 2 ≤
-        K₁ ^ 2 * (2 * (n : ℝ)⁻¹ * (1 + C ^ 2)) *
-          neuronMoment φ C₁ C₂ X ((fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j)))))
-              (θ₀ (paramIndexEquiv n d (Sum.inr i))) := by
-    intro i
-    set Q := neuronJacobianScaleSq φ C₁ X ((fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j)))))
-        (θ₀ (paramIndexEquiv n d (Sum.inr i))) with hQ
-    set Λ := neuronLipschitzScaleSq C₁ C₂ X (θ₀ (paramIndexEquiv n d (Sum.inr i))) with hΛ
-    have hQ0 : 0 ≤ Q := neuronJacobianScaleSq_nonneg _ _ _ _ _
-    have hΛ0 : 0 ≤ Λ := neuronLipschitzScaleSq_nonneg _ _ _ _
-    have hρ := neuron_displacement_le φ hφ hC₁0 hC₂0 hφ_lip hC₁ hderiv_lip hn hm X y hflow hν hdisp
-      hres ht i
-    set b := Real.sqrt (2 * ((n : ℝ)⁻¹ * (Q + C ^ 2 * Λ))) with hb
-    have hb2 : b ^ 2 = 2 * ((n : ℝ)⁻¹ * (Q + C ^ 2 * Λ)) :=
-      Real.sq_sqrt (by positivity)
-    have hρ2 : ‖restrictCoords (neuronCoords n d i) (θ_traj t - θ₀)‖ ^ 2 ≤
-        K₁ ^ 2 * (2 * ((n : ℝ)⁻¹ * (Q + C ^ 2 * Λ))) := by
-      calc _ ≤ ((m : ℝ)⁻¹ * b * R / ν) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hρ 2
-        _ = K₁ ^ 2 * b ^ 2 := by rw [hK₁]; ring
-        _ = _ := by rw [hb2]
-    have hmomeq : neuronMoment φ C₁ C₂ X ((fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j)))))
-        (θ₀ (paramIndexEquiv n d (Sum.inr i))) = Λ * (Q + Λ) := rfl
-    rw [hmomeq]
-    calc Λ * ‖restrictCoords (neuronCoords n d i) (θ_traj t - θ₀)‖ ^ 2
-        ≤ Λ * (K₁ ^ 2 * (2 * ((n : ℝ)⁻¹ * (Q + C ^ 2 * Λ)))) :=
-          mul_le_mul_of_nonneg_left hρ2 hΛ0
-      _ = K₁ ^ 2 * (2 * (n : ℝ)⁻¹) * (Λ * (Q + C ^ 2 * Λ)) := by ring
-      _ ≤ K₁ ^ 2 * (2 * (n : ℝ)⁻¹) * ((1 + C ^ 2) * (Λ * (Q + Λ))) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          nlinarith [mul_nonneg hΛ0 hQ0, mul_nonneg hΛ0 hΛ0, sq_nonneg C,
-            mul_nonneg (mul_nonneg hΛ0 hQ0) (sq_nonneg C),
-            mul_nonneg (mul_nonneg hΛ0 hΛ0) (sq_nonneg C)]
-      _ = _ := by ring
-  have hJsq : ‖outputJacobian (netFromParams φ n d) X (θ_traj t) -
-      outputJacobian (netFromParams φ n d) X θ₀‖ ^ 2 ≤
-        (K₁ * Real.sqrt (2 * (1 + C ^ 2) * τ) / Real.sqrt (n : ℝ)) ^ 2 := by
-    refine (outputJacobian_sub_norm_sq_le_neuron_sum φ hφ hC₁0 hC₂0 hφ_lip hC₁ hderiv_lip X
-      (θ_traj t) θ₀).trans ?_
-    calc (n : ℝ)⁻¹ * ∑ i : Fin n, neuronLipschitzScaleSq C₁ C₂ X
-          (θ₀ (paramIndexEquiv n d (Sum.inr i))) *
-          ‖restrictCoords (neuronCoords n d i) (θ_traj t - θ₀)‖ ^ 2
-        ≤ (n : ℝ)⁻¹ * ∑ i : Fin n, K₁ ^ 2 * (2 * (n : ℝ)⁻¹ * (1 + C ^ 2)) *
-            neuronMoment φ C₁ C₂ X ((fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j)))))
-                (θ₀ (paramIndexEquiv n d (Sum.inr i))) :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => hneuron i) (by positivity)
-      _ = K₁ ^ 2 * (2 * (1 + C ^ 2)) * (n : ℝ)⁻¹ * ((n : ℝ)⁻¹ * ∑ i : Fin n,
-            neuronMoment φ C₁ C₂ X ((fun j => θ₀ (paramIndexEquiv n d (Sum.inl (i, j)))))
-                (θ₀ (paramIndexEquiv n d (Sum.inr i)))) := by
-          rw [← Finset.mul_sum]; ring
-      _ ≤ K₁ ^ 2 * (2 * (1 + C ^ 2)) * (n : ℝ)⁻¹ * τ :=
-          mul_le_mul_of_nonneg_left hmom (by positivity)
-      _ = _ := by
-          have hrhs : (K₁ * Real.sqrt (2 * (1 + C ^ 2) * τ) / Real.sqrt (n : ℝ)) ^ 2 =
-            K₁ ^ 2 * (2 * (1 + C ^ 2) * τ) / n := by
-            rw [div_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt hn'.le]
-          rw [hrhs]
-          field_simp
-  have hJdiff : ‖outputJacobian (netFromParams φ n d) X (θ_traj t) -
-      outputJacobian (netFromParams φ n d) X θ₀‖ ≤
-        K₁ * Real.sqrt (2 * (1 + C ^ 2) * τ) / Real.sqrt (n : ℝ) :=
-    (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 hJsq
-  exact (empiricalNTKMatrix_sub_le_of_jacobian_bound _ X _ _ M (hJ t ht) hJ₀).trans
-    (mul_le_mul_of_nonneg_left hJdiff (by positivity))
-
+  refine (empiricalNTKMatrix_sub_le_of_jacobian_bound _ X _ _ M (hJ t ht) hJ₀).trans
+    (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  refine outputJacobian_sub_norm_le_of_neuron_displacement φ hφ hφ_lip hC₁ hderiv_lip X
+    (by positivity) (fun i => ?_) hmom
+  refine (neuron_displacement_le φ hφ hφ_lip hC₁ hderiv_lip hm X y hflow hν hdisp hres ht
+    i).trans_eq ?_
+  ring
 
 /-- `neuronMoment` is an explicit polynomial in `a` and the activation energy
 `∑_α φ (w ⬝ᵥ x_α)²`. -/
