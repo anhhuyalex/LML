@@ -24,11 +24,9 @@ physical gap between the self-overlap and the two-replica overlap.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped RealInnerProductSpace NNReal
+open scoped RealInnerProductSpace NNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- The directional variance bound for the coordinate of one spin with fixed disorder.
 The bounds on the potential and its first two derivatives give the needed integrability.

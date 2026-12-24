@@ -47,28 +47,13 @@ Steps 1 and 2 are in this file, step 3 is in `CavityDisorderConcentration.lean`,
 
 open MeasureTheory ProbabilityTheory Module Matrix
 open scoped RealInnerProductSpace Real ENNReal NNReal Matrix.Norms.L2Operator Topology
-
+  SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
-
-local notation "Dis[" N ", " M "]" =>
-  ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))
-
-local notation "cavLaw[" N ", " M ", " r "]" =>
-  Measure.prod (gaussianReal 0 r)
-    (Measure.prod
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
 
 local notation "B_cav[" N ", " M "]" d:arg =>
   ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), d.2.1 k i ^ 2) +
     (∑ i : Fin (N + 1), d.2.2 i ^ 2) + d.1 ^ 2
-
-local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
-  (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k (Fin.castSucc i) * σ (Fin.castSucc i)) +
-    Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))
 
 section QuenchedMoments
 

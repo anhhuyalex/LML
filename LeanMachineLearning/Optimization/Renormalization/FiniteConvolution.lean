@@ -120,23 +120,9 @@ theorem preactivation_toGlobalDenseLayer [Fintype ι] [Fintype P] [DecidableEq P
   intro r _
   rcases r with ⟨dc, dd⟩; simp
 
-/-- Number of scalar parameters in an unrestricted global dense layer with the same input and
-output coordinates as the finite convolution. -/
-def unrestrictedGlobalDenseParamCount [Fintype ι] [Fintype κ] [Fintype P] : ℕ :=
-  Fintype.card (κ × P) * Fintype.card (ι × P) + Fintype.card (κ × P)
-
-/-- The defining formula of `unrestrictedGlobalDenseParamCount`, for rewriting. -/
-theorem unrestrictedGlobalDenseParamCount_def [Fintype ι] [Fintype κ] [Fintype P] :
-    unrestrictedGlobalDenseParamCount (ι := ι) (κ := κ) (P := P) =
-      Fintype.card (κ × P) * Fintype.card (ι × P) + Fintype.card (κ × P) := rfl
-
-theorem toGlobalDenseLayer_paramCount [Fintype ι] [Fintype κ] [Fintype P] [DecidableEq P]
-    (L : Conv2DLayer ι κ) (B : FiniteBoundary P) (k : ℕ) :
-    (L.toGlobalDenseLayer B k).paramCount =
-      unrestrictedGlobalDenseParamCount (ι := ι) (κ := κ) (P := P) := rfl
-
-/-- A convolution uses no more free parameters than the corresponding unrestricted global dense
-layer when its window contains no more positions than the spatial domain.
+/-- A convolution uses no more free parameters than an unrestricted global dense layer with the same
+input and output coordinates, which has `|κ × P| * |ι × P|` weights and `|κ × P|` biases, when its
+window contains no more positions than the spatial domain.
 
 Informal proof: write `I`, `O`, `S`, and `W` for the input-channel, output-channel, spatial, and
 window cardinalities.  The counts are `O + O*I*W` and `O*S + O*S*I*S`.  From `1 ≤ S` and `W ≤ S`,
@@ -146,7 +132,7 @@ ordered-semiring lemmas documented at
 -/
 theorem paramCount_le_unrestrictedGlobalDense [Fintype ι] [Fintype κ] [Fintype P]
     (L : Conv2DLayer ι κ) (k : ℕ) (hwindow : (2 * k + 1) ^ 2 ≤ Fintype.card P) :
-    L.paramCount k ≤ unrestrictedGlobalDenseParamCount (ι := ι) (κ := κ) (P := P) := by
+    L.paramCount k ≤ Fintype.card (κ × P) * Fintype.card (ι × P) + Fintype.card (κ × P) := by
   let O := Fintype.card κ
   let I := Fintype.card ι
   let S := Fintype.card P
@@ -163,8 +149,7 @@ theorem paramCount_le_unrestrictedGlobalDense [Fintype ι] [Fintype κ] [Fintype
       O * I * W ≤ O * I * S := hweight₁
       _ ≤ O * I * S * S := hweight₂
       _ = O * S * (I * S) := by ac_rfl
-  simp only [Conv2DLayer.paramCount_def, unrestrictedGlobalDenseParamCount_def]
-  simp only [Fintype.card_prod]
+  simp only [Conv2DLayer.paramCount_def, Fintype.card_prod]
   change O + O * I * W ≤ O * S * (I * S) + O * S
   omega
 

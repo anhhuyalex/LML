@@ -38,12 +38,9 @@ The lower bound is a special case of the theorem for independent sub-Gaussian en
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Real RealInnerProductSpace
+open scoped Real RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- **The lower bound of the Gardner formula on the sphere** (Shcherbina and Tirozzi, Theorem 3;
 the lower half of Talagrand, (8.76)). Let `0 ≤ τ`, let `α₀` be less than the critical density, and

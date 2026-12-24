@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberL
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.MeasureTheory.Measure.LevyConvergence
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.Distributions.Gaussian.CharFun
@@ -21,6 +22,8 @@ public import Mathlib.Probability.Kernel.Composition.Comp
 public import Mathlib.Probability.Kernel.Composition.MapComap
 public import Mathlib.Probability.Kernel.Composition.Prod
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Distributions.Gaussian.Continuity
+import TauCeti.Probability.Kernel.Randomization
 
 /-!
 # Induced laws and randomized neural-network layers
@@ -100,33 +103,20 @@ theorem integral_outputLaw [NormedAddCommGroup E] [NormedSpace ℝ E]
   simp only [outputLaw_def] at hG ⊢
   exact integral_map (F.measurable_evalBatch D).aemeasurable hG
 
-/-- Conditional output kernel at fixed parameters, with datasets as inputs. -/
-def deterministicOutputKernel (F : ParamModel Θ X Y) (θ : Θ) : Kernel (A → X) (A → Y) :=
-  Kernel.deterministic (fun D a => F.eval θ (D a)) <| by
-    exact Measurable.of_eval fun a =>
-      F.measurable_eval.comp (measurable_const.prodMk (measurable_pi_apply a))
+/-- For fixed parameters the outputs on a dataset are measurable in the dataset.  So
+`Kernel.deterministic (fun D => F.evalBatch D θ) (F.measurable_evalBatch_dataset θ)` is the
+conditional law of the outputs given the dataset. -/
+theorem measurable_evalBatch_dataset (F : ParamModel Θ X Y) (θ : Θ) :
+    Measurable fun D : A → X => F.evalBatch D θ :=
+  Measurable.of_eval fun a =>
+    F.measurable_eval.comp (measurable_const.prodMk (measurable_pi_apply a))
 
-/-- Deterministic conditional-output kernel with the parameter as kernel input and the dataset
-fixed.  This orientation is the one composed with a parameter measure. -/
-def parameterOutputKernel (F : ParamModel Θ X Y) (D : A → X) : Kernel Θ (A → Y) :=
-  Kernel.deterministic (F.evalBatch D) (F.measurable_evalBatch D)
-
-/-- The defining formula of `parameterOutputKernel`, for rewriting. -/
-theorem parameterOutputKernel_def (F : ParamModel Θ X Y) (D : A → X) :
-    parameterOutputKernel F D =
-      Kernel.deterministic (F.evalBatch D) (F.measurable_evalBatch D) := rfl
-
-/-- Integrating deterministic conditional outputs against the parameter law is the output
-pushforward. -/
-theorem parameterOutputKernel_comp_eq_outputLaw (F : ParamModel Θ X Y) (D : A → X)
-    (μ : Measure Θ) : F.parameterOutputKernel D ∘ₘ μ = F.outputLaw D μ := by
-  simp only [parameterOutputKernel_def, outputLaw_def]
-  exact Measure.deterministic_comp_eq_map (F.measurable_evalBatch D)
-
-@[simp] theorem deterministicOutputKernel_apply (F : ParamModel Θ X Y) (θ : Θ)
-    (D : A → X) : F.deterministicOutputKernel θ D = Measure.dirac (F.evalBatch D θ) := by
-  rw [deterministicOutputKernel, Kernel.deterministic_apply]
-  rfl
+/-- Integrating the deterministic conditional outputs of a fixed dataset against the parameter law
+gives the output law. -/
+theorem deterministic_evalBatch_comp_eq_outputLaw (F : ParamModel Θ X Y) (D : A → X)
+    (μ : Measure Θ) :
+    Kernel.deterministic (F.evalBatch D) (F.measurable_evalBatch D) ∘ₘ μ = F.outputLaw D μ :=
+  Measure.deterministic_comp_eq_map (F.measurable_evalBatch D)
 
 end ParamModel
 
@@ -158,90 +148,15 @@ theorem outputLaw_gaussianInit_eq_map {m n : ℕ} (S : MLPShape m n) (σ : ℝ �
 
 end MLPShape
 
-/-- A probability law is self-averaging at `s` when every bounded continuous observable has the
-same expectation as under the point mass at `s`. -/
-def SelfAveragingAt (μ : Measure ℝ) (s : ℝ) : Prop :=
-  ∀ f : BoundedContinuousFunction ℝ ℝ, ∫ x, f x ∂μ = f s
-
-theorem selfAveragingAt_dirac (s : ℝ) : SelfAveragingAt (Measure.dirac s) s := fun f =>
-  integral_dirac f s
-
--- Agreement with the point mass at `s` on every bounded continuous observable forces the
--- measures to be equal: bounded continuous functions separate finite Borel measures on `ℝ`.
-private lemma eq_dirac_of_selfAveragingAt (μ : Measure ℝ) [IsFiniteMeasure μ] (s : ℝ)
-    (hμ : SelfAveragingAt μ s) : μ = Measure.dirac s :=
-  MeasureTheory.ext_of_forall_integral_eq_of_IsFiniteMeasure (μ := μ) (ν := Measure.dirac s)
-    fun f => (hμ f).trans (integral_dirac f s).symm
-
-/-- Self-averaging for every bounded continuous observable characterizes a Dirac law.  Only
-finiteness of `μ` is assumed; total mass one then follows from self-averaging (take `f = 1`).
-
-Informal proof: bounded continuous functions separate finite Borel measures on `ℝ`.  The defining
-identity says that `μ` and `dirac s` integrate every such function equally, so the measures are
-equal; the reverse direction is `integral_dirac`.  See the bounded-continuous characterization of
-weak equality in Mathlib's finite-measure API:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Measure/FiniteMeasure.html>. -/
-theorem selfAveragingAt_iff_eq_dirac (μ : Measure ℝ) [IsFiniteMeasure μ] (s : ℝ) :
-    SelfAveragingAt μ s ↔ μ = Measure.dirac s :=
-  ⟨eq_dirac_of_selfAveragingAt μ s, fun hμ => hμ ▸ selfAveragingAt_dirac s⟩
-
-/-- Characteristic function of a deterministic real law. -/
-theorem charFun_dirac (s t : ℝ) :
-    charFun (Measure.dirac s) t = Complex.exp ((t * s : ℂ) * Complex.I) := by
-  rw [MeasureTheory.charFun_dirac]
-  congr 2
-  simp [mul_comm]
-
-/-- A Gaussian law bundled with its probability certificate. -/
-def gaussianProbabilityMeasure (m : ℝ) (v : ℝ≥0) : ProbabilityMeasure ℝ :=
-  ⟨gaussianReal m v, inferInstance⟩
-
-/-- A Dirac law bundled as a probability measure. -/
-def diracProbabilityMeasure (s : ℝ) : ProbabilityMeasure ℝ :=
-  ⟨Measure.dirac s, inferInstance⟩
-
 /-- The source's zero-variance Gaussian limit, stated rigorously as weak convergence of probability
-measures.
-
-Informal proof: write a Gaussian sample as `s + sqrt(v) Z` with `Z` standard normal.  As `v → 0`,
-this converges to `s` in probability, hence in distribution.  Equivalently, dominated convergence
-applied to every bounded continuous test function gives the weak limit.  See
-<https://en.wikipedia.org/wiki/Convergence_of_random_variables#Convergence_in_distribution>. -/
-theorem tendsto_gaussianProbabilityMeasure_zero_variance (s : ℝ) :
-    Tendsto (gaussianProbabilityMeasure s) (nhds 0) (nhds (diracProbabilityMeasure s)) := by
-  rw [tendsto_nhds_iff_seq_tendsto]
-  intro u hu
-  refine ProbabilityMeasure.tendsto_of_tendsto_charFun ?_
-  intro t
-  have hlin : Tendsto (fun n : ℕ => ((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2)
-      atTop (nhds (((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2)) := by
-    exact (((NNReal.continuous_coe.tendsto 0).comp hu).ofReal.mul tendsto_const_nhds).div_const 2
-  have hneg : Tendsto (fun n : ℕ => -(((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))
-      atTop (nhds (-(((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))) := hlin.neg
-  have hexp : Tendsto (fun n : ℕ => Complex.exp ((t : ℂ) * s * Complex.I -
-        ((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))
-      atTop (nhds (Complex.exp ((t : ℂ) * s * Complex.I -
-        ((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))) := by
-    have harg : Tendsto (fun n : ℕ => (t : ℂ) * s * Complex.I +
-        -(((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))
-        atTop (nhds ((t : ℂ) * s * Complex.I +
-          -(((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))) :=
-      tendsto_const_nhds.add hneg
-    change Tendsto (Complex.exp ∘ fun n : ℕ => (t : ℂ) * s * Complex.I +
-        -(((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2)) atTop
-      (nhds (Complex.exp ((t : ℂ) * s * Complex.I +
-        -(((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))))
-    exact (Complex.continuous_exp.tendsto _).comp harg
-  have htarget : Complex.exp ((t : ℂ) * s * Complex.I - ((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2) =
-      charFun (diracProbabilityMeasure s) t := by
-    simp [diracProbabilityMeasure]
-  have hrew : (fun n : ℕ => charFun ((gaussianProbabilityMeasure s ∘ u) n) t) =
-      fun n : ℕ => Complex.exp ((t : ℂ) * s * Complex.I -
-        ((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2) := by
-    funext n
-    simp [Function.comp, gaussianProbabilityMeasure, charFun_gaussianReal]
-  rw [hrew, ← htarget]
-  exact hexp
+measures: the laws `𝒩(s, v)` converge to the point mass at `s` as `v → 0`. -/
+theorem tendsto_gaussianReal_zero_variance (s : ℝ) :
+    Tendsto (fun v : ℝ≥0 => (gaussianReal s v).toProbabilityMeasure) (nhds 0)
+      (nhds (diracProba s)) := by
+  have h : (gaussianReal s 0).toProbabilityMeasure = diracProba s :=
+    Subtype.ext (gaussianReal_zero_var s)
+  rw [← h]
+  exact (TauCeti.Probability.continuous_gaussianReal.comp (Continuous.prodMk_right s)).tendsto 0
 
 /-- The unregularized Fourier kernel in the source's formal delta representation is not Lebesgue
 integrable.
@@ -363,31 +278,6 @@ theorem gaussianPDFReal_eq_regularizedFourierIntegral (s z : ℝ) (K : ℝ≥0) 
             Complex.I * (Λ : ℂ) * ((z - s : ℝ) : ℂ))) := by
       rw [← hInt]
 
-/-- A randomized map, represented as a kernel.  The same random parameter is used throughout one
-evaluation.  For a jointly measurable `F` the kernel at `x` is `ν.map (F · x)`
-(`randomMapKernel_apply`); otherwise `Kernel.map` returns the zero kernel, so no measurability
-argument is needed in the definition. -/
-def randomMapKernel {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
-    [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
-    (ν : Measure Θ) (F : Θ → X → Y) : Kernel X Y :=
-  (Kernel.id ×ₖ Kernel.const X ν).map fun p : X × Θ => F p.2 p.1
-
-/-- Pointwise description of `randomMapKernel`, for any s-finite parameter law `ν`.
-
-Informal proof: `Kernel.prod_apply` turns `Kernel.id ×ₖ Kernel.const` into
-`dirac x × ν`; mapping `(x,θ) ↦ F θ x` and integrating out the Dirac coordinate leaves
-`ν.map (fun θ ↦ F θ x)`.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Kernel/Composition/Prod.html>. -/
-theorem randomMapKernel_apply {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
-    [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
-    (ν : Measure Θ) [SFinite ν] (F : Θ → X → Y)
-    (hF : Measurable fun p : Θ × X => F p.1 p.2) (x : X) :
-    randomMapKernel ν F x = ν.map fun θ => F θ x := by
-  have hswap : Measurable (fun p : X × Θ => F p.2 p.1) := hF.comp measurable_swap
-  rw [randomMapKernel, Kernel.map_apply _ hswap, Kernel.prod_apply, Kernel.id_apply,
-    Kernel.const_apply, Measure.dirac_prod, Measure.map_map hswap measurable_prodMk_left]
-  rfl
-
 /-- Batched affine preactivation, with sample and neuron indices kept separate. -/
 def batchPreactivation [Fintype ι] (q : LayerParams ι κ)
     (s : A → ι → ℝ) : A → κ → ℝ :=
@@ -404,25 +294,14 @@ theorem measurable_batchPreactivation [Fintype ι] [Finite κ] :
       batchPreactivation p.1 p.2) := by
   let _ := Fintype.ofFinite κ
   exact Measurable.of_eval fun a => DenseLayer.measurable_preactivation.comp
+    (f := fun p : LayerParams ι κ × (A → ι → ℝ) => (p.1, p.2 a))
     (measurable_fst.prodMk ((measurable_pi_apply a).comp measurable_snd))
 
-/-- Apply an activation coordinatewise to every sample in a batch. -/
-def batchActivate (σ : ℝ → ℝ) (z : A → ι → ℝ) : A → ι → ℝ :=
-  fun a i => σ (z a i)
-
-theorem measurable_batchActivate {σ : ℝ → ℝ} (hσ : Measurable σ) :
-    Measurable (batchActivate σ : (A → ι → ℝ) → A → ι → ℝ) := by
-  exact Measurable.of_eval fun a => Measurable.of_eval fun i =>
+/-- Applying a measurable activation coordinatewise to every sample of a batch is measurable. -/
+theorem measurable_comp_batch {σ : ℝ → ℝ} (hσ : Measurable σ) :
+    Measurable fun (z : A → ι → ℝ) a i => σ (z a i) :=
+  Measurable.of_eval fun a => Measurable.of_eval fun i =>
     hσ.comp ((measurable_pi_apply i).comp (measurable_pi_apply a))
-
-/-- Deterministic kernel applying an activation to a batch. -/
-def batchActivationKernel (σ : ℝ → ℝ) (hσ : Measurable σ) :
-    Kernel (A → ι → ℝ) (A → ι → ℝ) :=
-  Kernel.deterministic (batchActivate σ) (measurable_batchActivate hσ)
-
-@[simp] theorem batchActivationKernel_apply (σ : ℝ → ℝ) (hσ : Measurable σ)
-    (z : A → ι → ℝ) : batchActivationKernel σ hσ z = Measure.dirac (batchActivate σ z) := by
-  exact Kernel.deterministic_apply _ _
 
 /-- Covariance across samples for one initialized output neuron. -/
 def layerCovariance (p : InitHyperparams) (s : A → ι → ℝ) [Fintype ι] : Matrix A A ℝ :=
@@ -818,10 +697,11 @@ theorem map_evalBatch_layerGaussianInit [Fintype ι] [Fintype κ] [Fintype A] [D
           funext j
           exact map_row_preactivation p s
 
-/-- Randomized dense-layer kernel under independent Gaussian initialization. -/
+/-- Randomized dense-layer kernel under independent Gaussian initialization: one draw of the
+parameters is used for the whole batch. -/
 def randomLayerKernel [Fintype ι] [Fintype κ] (p : InitHyperparams) :
     Kernel (A → ι → ℝ) (A → κ → ℝ) :=
-  randomMapKernel (layerGaussianInit p ι κ) batchPreactivation
+  (Kernel.id ×ₖ Kernel.const _ (layerGaussianInit p ι κ)).map fun q => batchPreactivation q.2 q.1
 
 /-- The conditional law of a deeper affine layer is the pushforward of a fresh independent
 parameter law, the rigorous measure-theoretic form of the source's product-of-Dirac display. -/
@@ -829,8 +709,8 @@ theorem randomLayerKernel_apply [Fintype ι] [Fintype κ] (p : InitHyperparams)
     (s : A → ι → ℝ) :
     randomLayerKernel p s =
       Measure.map (fun q : LayerParams ι κ => batchPreactivation q s)
-        (layerGaussianInit p ι κ) := by
-  exact randomMapKernel_apply _ _ measurable_batchPreactivation _
+        (layerGaussianInit p ι κ) :=
+  Kernel.map_id_prod_const_apply _ _ (measurable_batchPreactivation.comp measurable_swap) s
 
 /-- A shape-safe list of independently initialized layer laws. -/
 inductive MLPEnsemble (σ : ℝ → ℝ) : ℕ → ℕ → Type where
@@ -868,7 +748,9 @@ def outputKernel {σ : ℝ → ℝ} (hσ : Measurable σ) {m n : ℕ} (N : MLPEn
     (A : Type uA) : Kernel (A → Fin m → ℝ) (A → Fin n → ℝ) :=
   match N with
   | .output p => randomLayerKernel p
-  | .hidden p N => N.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ ∘ₖ randomLayerKernel p
+  | .hidden p N =>
+      N.outputKernel hσ A ∘ₖ Kernel.deterministic _ (measurable_comp_batch hσ) ∘ₖ
+        randomLayerKernel p
 
 @[simp] theorem outputKernel_output {σ : ℝ → ℝ} (hσ : Measurable σ) {m n : ℕ}
     (p : InitHyperparams) (A : Type uA) :
@@ -877,7 +759,7 @@ def outputKernel {σ : ℝ → ℝ} (hσ : Measurable σ) {m n : ℕ} (N : MLPEn
 @[simp] theorem outputKernel_hidden {σ : ℝ → ℝ} (hσ : Measurable σ) {m n k : ℕ}
     (p : InitHyperparams) (N : MLPEnsemble σ k n) (A : Type uA) :
     (@MLPEnsemble.hidden σ m n k p N).outputKernel hσ A =
-      N.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ ∘ₖ
+      N.outputKernel hσ A ∘ₖ Kernel.deterministic _ (measurable_comp_batch hσ) ∘ₖ
         (randomLayerKernel (A := A) (ι := Fin m) (κ := Fin k) p) := rfl
 
 /-- Recursive integration of fresh layer parameters agrees with one global pushforward of the
@@ -902,17 +784,16 @@ theorem outputKernel_apply_eq_outputLaw {σ : ℝ → ℝ} (hσ : Measurable σ)
       let μ : Measure (LayerParams (Fin m) (Fin k)) := layerGaussianInit p (Fin m) (Fin k)
       let ν : Measure N'.shape.Params := N'.shape.gaussianInit N'.hyperparams
       let f : LayerParams (Fin m) (Fin k) → A → Fin k → ℝ := fun q => batchPreactivation q D
-      let act : (A → Fin k → ℝ) → A → Fin k → ℝ := batchActivate σ
+      let act : (A → Fin k → ℝ) → A → Fin k → ℝ := fun z a i => σ (z a i)
       have hf_meas : Measurable f := by
         dsimp [f]
         exact Measurable.of_eval fun a => DenseLayer.measurable_preactivation.comp
           (measurable_id.prodMk measurable_const)
-      have hact_meas : Measurable act := measurable_batchActivate hσ
-      have hcomp : (N'.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ) =
+      have hact_meas : Measurable act := measurable_comp_batch hσ
+      have hcomp : (N'.outputKernel hσ A ∘ₖ Kernel.deterministic act hact_meas) =
           fun z => N'.outputKernel hσ A (act z) := by
         funext z
-        rw [Kernel.comp_apply, batchActivationKernel_apply]
-        exact Measure.dirac_bind (N'.outputKernel hσ A).measurable (batchActivate σ z)
+        rw [Kernel.comp_deterministic_eq_comap, Kernel.comap_apply]
       let G : (LayerParams (Fin m) (Fin k) × N'.shape.Params) → A → Fin n → ℝ :=
         fun p a => N'.shape.eval σ p.2 (act (f p.1) a)
       have hG_meas : Measurable G := by
@@ -927,11 +808,11 @@ theorem outputKernel_apply_eq_outputLaw {σ : ℝ → ℝ} (hσ : Measurable σ)
         exact Measure.map_prod_eq_bind_map μ ν hG_meas
       calc
         (@MLPEnsemble.hidden σ m n k p N').outputKernel hσ A D
-            = (N'.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ ∘ₖ
+            = (N'.outputKernel hσ A ∘ₖ Kernel.deterministic act hact_meas ∘ₖ
                 randomLayerKernel (A := A) (ι := Fin m) (κ := Fin k) p) D := by
           rw [outputKernel_hidden]
         _ = (randomLayerKernel (A := A) (ι := Fin m) (κ := Fin k) p D).bind
-              (N'.outputKernel hσ A ∘ₖ batchActivationKernel σ hσ) := by
+              (N'.outputKernel hσ A ∘ₖ Kernel.deterministic act hact_meas) := by
           rw [Kernel.comp_apply]
         _ = (layerGaussianInit p (Fin m) (Fin k)).bind
               (fun q => N'.outputKernel hσ A (act (f q))) := by

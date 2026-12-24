@@ -27,12 +27,6 @@ open MeasureTheory
 
 namespace NeuralNetwork
 
-universe u v
-
-/-- A finite or indexed dataset whose samples have coordinates indexed by `ι`.  Keeping the sample
-index type explicit prevents the sample and feature axes from being transposed accidentally. -/
-abbrev Dataset (A : Type v) (ι : Type u) := A → ι → ℝ
-
 /-- Parameters of an affine map from coordinates `ι` to coordinates `κ`. -/
 structure DenseLayer (ι κ : Type*) where
   /-- Matrix of affine weights, indexed by output and then input coordinates. -/
@@ -56,15 +50,6 @@ def ofParams (p : LayerParams ι κ) : DenseLayer ι κ := ⟨p.1, p.2⟩
 theorem ofParams_def (p : LayerParams ι κ) :
     ofParams p =
       ⟨p.1, p.2⟩ := rfl
-
-/-- Convert a dense layer to its product-form parameters. -/
-def toParams (L : DenseLayer ι κ) : LayerParams ι κ := (L.weight, L.bias)
-
-@[simp] theorem ofParams_toParams (L : DenseLayer ι κ) : ofParams L.toParams = L := by
-  cases L
-  rfl
-
-@[simp] theorem toParams_ofParams (p : LayerParams ι κ) : (ofParams p).toParams = p := rfl
 
 /-- Affine preactivation `W x + b`. -/
 def preactivation [Fintype ι] (L : DenseLayer ι κ) (x : ι → ℝ) : κ → ℝ :=
@@ -106,22 +91,15 @@ theorem measurable_preactivation [Fintype ι] [Finite κ] :
   let _ := Fintype.ofFinite κ
   continuous_preactivation.measurable
 
-/-- Joint activated evaluation in product-form parameters and inputs. -/
-def activateFromParams [Fintype ι] (σ : ℝ → ℝ)
-    (p : LayerParams ι κ × (ι → ℝ)) : κ → ℝ :=
-  σ ∘ preactivationFromParams p
-
+/-- The activated output of a dense layer is jointly continuous in the parameters and the input. -/
 theorem continuous_activate [Fintype ι] {σ : ℝ → ℝ} (hσ : Continuous σ) :
-    Continuous (activateFromParams σ : LayerParams ι κ × (ι → ℝ) → κ → ℝ) := by
-  change Continuous (fun p j => σ (preactivationFromParams p j))
-  exact continuous_pi fun j => hσ.comp ((continuous_apply j).comp continuous_preactivation)
+    Continuous fun p : LayerParams ι κ × (ι → ℝ) => (ofParams p.1).activate σ p.2 :=
+  continuous_pi fun j => hσ.comp ((continuous_apply j).comp continuous_preactivation)
 
+/-- The activated output of a dense layer is jointly measurable in the parameters and the input. -/
 theorem measurable_activate [Fintype ι] [Finite κ] {σ : ℝ → ℝ} (hσ : Measurable σ) :
-    Measurable (activateFromParams σ : LayerParams ι κ × (ι → ℝ) → κ → ℝ) := by
-  let _ := Fintype.ofFinite κ
-  change Measurable (fun p j => σ (preactivationFromParams p j))
-  exact Measurable.of_eval fun j =>
-    hσ.comp ((measurable_pi_apply j).comp measurable_preactivation)
+    Measurable fun p : LayerParams ι κ × (ι → ℝ) => (ofParams p.1).activate σ p.2 :=
+  Measurable.of_eval fun j => hσ.comp ((measurable_pi_apply j).comp measurable_preactivation)
 
 theorem continuous_preactivation_fixed [Fintype ι] (L : DenseLayer ι κ) :
     Continuous L.preactivation := by
@@ -144,15 +122,6 @@ theorem measurable_activate_fixed [Fintype ι] [Finite κ] (L : DenseLayer ι κ
   change Measurable (fun x j => σ (L.preactivation x j))
   exact Measurable.of_eval fun j =>
     hσ.comp ((measurable_pi_apply j).comp L.measurable_preactivation_fixed)
-
-/-- Number of scalar weights and biases in a dense layer. -/
-def paramCount [Fintype ι] [Fintype κ] (_L : DenseLayer ι κ) : ℕ :=
-  Fintype.card κ * Fintype.card ι + Fintype.card κ
-
-/-- The defining formula of `paramCount`, for rewriting. -/
-theorem paramCount_def [Fintype ι] [Fintype κ] (_L : DenseLayer ι κ) :
-    paramCount _L =
-      Fintype.card κ * Fintype.card ι + Fintype.card κ := rfl
 
 theorem preactivation_eq_of_row_eq [Fintype ι] (L : DenseLayer ι κ) {j j' : κ}
     (hW : L.weight j = L.weight j') (hb : L.bias j = L.bias j') (x : ι → ℝ) :
@@ -197,42 +166,27 @@ inductive MLP (σ : ℝ → ℝ) : ℕ → ℕ → Type where
 
 namespace MLP
 
-/-- A width-tagged hidden representation.  The dependent pair retains the coordinate type, so a
-trace never conflates activations belonging to layers of different widths. -/
-abbrev HiddenRepresentation := Σ k : ℕ, Fin k → ℝ
-
-/-- A width-tagged pair of hidden preactivation and activated representation. -/
-abbrev HiddenLayerState := Σ k : ℕ, (Fin k → ℝ) × (Fin k → ℝ)
-
 /-- Evaluate a typed MLP. -/
 def eval {σ : ℝ → ℝ} {m n : ℕ} : MLP σ m n → (Fin m → ℝ) → (Fin n → ℝ)
   | .output L => L.preactivation
   | .hidden L N => fun x => N.eval (L.activate σ x)
 
-/-- All activated hidden representations, in evaluation order.  The affine output is intentionally
-absent because `MLP.eval` does not apply the hidden activation to it. -/
+/-- All activated hidden representations, in evaluation order, each paired with the width of its
+layer, so that the activations of layers of different widths are never conflated.  The affine output
+is absent because `MLP.eval` does not apply the hidden activation to it. -/
 def hiddenTrace {σ : ℝ → ℝ} {m n : ℕ} :
-    MLP σ m n → (Fin m → ℝ) → List HiddenRepresentation
+    MLP σ m n → (Fin m → ℝ) → List (Σ k : ℕ, Fin k → ℝ)
   | .output _, _ => []
   | .hidden (k := k) L N, x =>
       ⟨k, L.activate σ x⟩ :: N.hiddenTrace (L.activate σ x)
 
-/-- Full hidden-layer trace, retaining both affine preactivations and activated representations. -/
+/-- Full hidden-layer trace: for every hidden layer its width, its affine preactivation and its
+activated representation. -/
 def hiddenLayerTrace {σ : ℝ → ℝ} {m n : ℕ} :
-    MLP σ m n → (Fin m → ℝ) → List HiddenLayerState
+    MLP σ m n → (Fin m → ℝ) → List (Σ k : ℕ, (Fin k → ℝ) × (Fin k → ℝ))
   | .output _, _ => []
   | .hidden (k := k) L N, x =>
       ⟨k, L.preactivation x, L.activate σ x⟩ :: N.hiddenLayerTrace (L.activate σ x)
-
-/-- Evaluate an MLP while exposing every intermediate hidden representation. -/
-def evalWithTrace {σ : ℝ → ℝ} {m n : ℕ} (N : MLP σ m n) (x : Fin m → ℝ) :
-    (Fin n → ℝ) × List HiddenRepresentation :=
-  (N.eval x, N.hiddenTrace x)
-
-/-- Evaluate an MLP together with the full preactivation/representation trace. -/
-def evalWithLayerTrace {σ : ℝ → ℝ} {m n : ℕ} (N : MLP σ m n) (x : Fin m → ℝ) :
-    (Fin n → ℝ) × List HiddenLayerState :=
-  (N.eval x, N.hiddenLayerTrace x)
 
 @[simp] theorem hiddenTrace_output {σ : ℝ → ℝ} {m n : ℕ}
     (L : DenseLayer (Fin m) (Fin n)) (x : Fin m → ℝ) :
@@ -253,19 +207,6 @@ def evalWithLayerTrace {σ : ℝ → ℝ} {m n : ℕ} (N : MLP σ m n) (x : Fin 
       ⟨k, L.preactivation x, L.activate σ x⟩ ::
         N.hiddenLayerTrace (L.activate σ x) := rfl
 
-@[simp] theorem evalWithTrace_fst {σ : ℝ → ℝ} {m n : ℕ}
-    (N : MLP σ m n) (x : Fin m → ℝ) : (N.evalWithTrace x).1 = N.eval x := rfl
-
-@[simp] theorem evalWithTrace_snd {σ : ℝ → ℝ} {m n : ℕ}
-    (N : MLP σ m n) (x : Fin m → ℝ) : (N.evalWithTrace x).2 = N.hiddenTrace x := rfl
-
-@[simp] theorem evalWithLayerTrace_fst {σ : ℝ → ℝ} {m n : ℕ}
-    (N : MLP σ m n) (x : Fin m → ℝ) : (N.evalWithLayerTrace x).1 = N.eval x := rfl
-
-@[simp] theorem evalWithLayerTrace_snd {σ : ℝ → ℝ} {m n : ℕ}
-    (N : MLP σ m n) (x : Fin m → ℝ) :
-    (N.evalWithLayerTrace x).2 = N.hiddenLayerTrace x := rfl
-
 @[simp] theorem eval_output {σ : ℝ → ℝ} {m n : ℕ} (L : DenseLayer (Fin m) (Fin n)) :
     (MLP.output L : MLP σ m n).eval = L.preactivation := rfl
 
@@ -285,10 +226,10 @@ theorem measurable_eval {σ : ℝ → ℝ} {m n : ℕ} (N : MLP σ m n) (hσ : M
   | output L => exact L.measurable_preactivation_fixed
   | hidden L N ih => exact ih.comp (L.measurable_activate_fixed hσ)
 
-/-- Total number of scalar parameters in an MLP. -/
+/-- Total number of scalar weights and biases in an MLP. -/
 def paramCount {σ : ℝ → ℝ} {m n : ℕ} : MLP σ m n → ℕ
-  | .output L => L.paramCount
-  | .hidden L N => L.paramCount + N.paramCount
+  | .output _ => n * m + n
+  | .hidden (k := k) _ N => k * m + k + N.paramCount
 
 /-- Number of affine layers in an MLP. -/
 def depth {σ : ℝ → ℝ} {m n : ℕ} : MLP σ m n → ℕ
@@ -339,35 +280,22 @@ termination_by widths => widths.length
 theorem paramCount_eq_paramCountFromWidths {σ : ℝ → ℝ} {m n : ℕ} (N : MLP σ m n) :
     N.paramCount = paramCountFromWidths N.widths := by
   induction N with
-  | output L => simp [paramCount, widths, paramCountFromWidths, DenseLayer.paramCount]
+  | output L => simp [paramCount, widths, paramCountFromWidths]
   | hidden L N ih =>
       cases N with
       | output L' =>
-          simp [paramCount, widths, paramCountFromWidths, DenseLayer.paramCount]
+          simp [paramCount, widths, paramCountFromWidths]
       | hidden L' N' =>
-          simp [paramCount, widths, paramCountFromWidths, DenseLayer.paramCount] at ih ⊢
+          simp [paramCount, widths, paramCountFromWidths] at ih ⊢
           omega
 
-/-- Evaluate on a finite collection of inputs while keeping sample and neuron indices separate. -/
-def evalBatch {σ : ℝ → ℝ} {m n : ℕ} {A : Type v}
-    (N : MLP σ m n) (D : Dataset A (Fin m)) : A → Fin n → ℝ :=
-  fun a => N.eval (D a)
-
-@[simp] theorem evalBatch_apply {σ : ℝ → ℝ} {m n : ℕ} {A : Type v}
-    (N : MLP σ m n) (D : A → Fin m → ℝ) (a : A) :
-    N.evalBatch D a = N.eval (D a) := rfl
+/-- The source's checked example of a parameter count: an MLP with the widths `4, 5, 5, 5, 1` has
+`91` weights and biases. -/
+theorem paramCount_eq_of_widths_eq {σ : ℝ → ℝ} {m n : ℕ} {N : MLP σ m n}
+    (hN : N.widths = [4, 5, 5, 5, 1]) : N.paramCount = 91 := by
+  simp [paramCount_eq_paramCountFromWidths, hN, paramCountFromWidths]
 
 end MLP
-
-/-- The source's `(4,5,5,5,1)` architecture, used as a checked parameter-count example. -/
-def exampleMLP45551 (σ : ℝ → ℝ) : MLP σ 4 1 :=
-  .hidden (⟨0, 0⟩ : DenseLayer (Fin 4) (Fin 5)) <|
-    .hidden (⟨0, 0⟩ : DenseLayer (Fin 5) (Fin 5)) <|
-      .hidden (⟨0, 0⟩ : DenseLayer (Fin 5) (Fin 5)) <|
-        .output (⟨0, 0⟩ : DenseLayer (Fin 5) (Fin 1))
-
-example (σ : ℝ → ℝ) : (exampleMLP45551 σ).paramCount = 91 := by
-  norm_num [exampleMLP45551, MLP.paramCount, DenseLayer.paramCount]
 
 end NeuralNetwork
 

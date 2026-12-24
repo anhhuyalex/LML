@@ -56,12 +56,9 @@ that the Gardner formula is less than `-a - 1`. Gaussian patterns are treated as
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Real NNReal
+open scoped Real NNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- **The Gardner formula on the sphere for independent entries, in probability.** Let `0 ≤ τ`, let
 `α₀` be less than the critical density of `τ`, and let `ε, p > 0`. Let the entries of the `M ≤ α₀ N`

@@ -68,22 +68,6 @@ def eval {m n : ℕ} (S : MLPShape m n) (σ : ℝ → ℝ)
     (θ : S.Params) (x : Fin m → ℝ) : Fin n → ℝ :=
   (S.instantiate θ : MLP σ m n).eval x
 
-/-- All hidden activated representations of the parameterized MLP. -/
-def hiddenTrace {m n : ℕ} (S : MLPShape m n) (σ : ℝ → ℝ)
-    (θ : S.Params) (x : Fin m → ℝ) : List MLP.HiddenRepresentation :=
-  (S.instantiate θ : MLP σ m n).hiddenTrace x
-
-/-- All hidden affine preactivations paired with their activated representations. -/
-def hiddenLayerTrace {m n : ℕ} (S : MLPShape m n) (σ : ℝ → ℝ)
-    (θ : S.Params) (x : Fin m → ℝ) : List MLP.HiddenLayerState :=
-  (S.instantiate θ : MLP σ m n).hiddenLayerTrace x
-
-/-- Parameterized evaluation with a full intermediate-layer trace. -/
-def evalWithLayerTrace {m n : ℕ} (S : MLPShape m n) (σ : ℝ → ℝ)
-    (θ : S.Params) (x : Fin m → ℝ) :
-    (Fin n → ℝ) × List MLP.HiddenLayerState :=
-  (S.eval σ θ x, S.hiddenLayerTrace σ θ x)
-
 @[simp] theorem eval_output {m n : ℕ} (σ : ℝ → ℝ)
     (θ : (MLPShape.output : MLPShape m n).Params) (x : Fin m → ℝ) :
     eval .output σ θ x = (DenseLayer.ofParams θ).preactivation x := rfl
@@ -122,13 +106,14 @@ private lemma measurable_ofParams_preactivation (m n : ℕ) :
 -- activated output of the head affine layer is jointly measurable whenever `σ` is.  `A` is
 -- any measurable tail parameter type (here `tail.Params`).  Used in the hidden case of
 -- `measurable_eval` to thread the induction hypothesis through the first affine layer.
-private lemma measurable_activateFromParams_prod (m k : ℕ) {A : Type*} [MeasurableSpace A]
+private lemma measurable_prodMk_activate (m k : ℕ) {A : Type*} [MeasurableSpace A]
     {σ : ℝ → ℝ} (hσ : Measurable σ) :
     Measurable
       (fun p : (LayerParams (Fin m) (Fin k) × A) × (Fin m → ℝ) =>
-        (p.1.2, DenseLayer.activateFromParams σ (p.1.1, p.2))) :=
+        (p.1.2, (DenseLayer.ofParams p.1.1).activate σ p.2)) :=
   (measurable_snd.comp measurable_fst).prodMk
     ((DenseLayer.measurable_activate hσ).comp
+      (f := fun p : (LayerParams (Fin m) (Fin k) × A) × (Fin m → ℝ) => (p.1.1, p.2))
       ((measurable_fst.comp measurable_fst).prodMk measurable_snd))
 
 -- Continuity of a single affine layer in (parameters, input) form.  This is the topological
@@ -142,14 +127,15 @@ private lemma continuous_ofParams_preactivation (m n : ℕ) :
 
 -- Continuity of the hidden-layer transition map: keep the tail parameters and replace the input by
 -- the activated output of the head layer.  This is the topological analogue of
--- `measurable_activateFromParams_prod`.
-private lemma continuous_activateFromParams_prod (m k : ℕ) {A : Type*} [TopologicalSpace A]
+-- `measurable_prodMk_activate`.
+private lemma continuous_prodMk_activate (m k : ℕ) {A : Type*} [TopologicalSpace A]
     {σ : ℝ → ℝ} (hσ : Continuous σ) :
     Continuous
       (fun p : (LayerParams (Fin m) (Fin k) × A) × (Fin m → ℝ) =>
-        (p.1.2, DenseLayer.activateFromParams σ (p.1.1, p.2))) :=
+        (p.1.2, (DenseLayer.ofParams p.1.1).activate σ p.2)) :=
   (continuous_snd.comp continuous_fst).prodMk
     ((DenseLayer.continuous_activate hσ).comp
+      (f := fun p : (LayerParams (Fin m) (Fin k) × A) × (Fin m → ℝ) => (p.1.1, p.2))
       ((continuous_fst.comp continuous_fst).prodMk continuous_snd))
 
 /-- Joint measurability in all parameters and the input.
@@ -168,7 +154,7 @@ theorem measurable_eval {m n : ℕ} (S : MLPShape m n) {σ : ℝ → ℝ} (hσ :
       exact measurable_ofParams_preactivation m₀ n₀
   | hidden tail ih =>
       rename_i m₀ n₀ k
-      exact ih.comp (measurable_activateFromParams_prod m₀ k hσ)
+      exact ih.comp (measurable_prodMk_activate m₀ k hσ)
 
 /-- Joint continuity in all parameters and the input.
 
@@ -183,7 +169,7 @@ theorem continuous_eval {m n : ℕ} (S : MLPShape m n) {σ : ℝ → ℝ} (hσ :
       exact continuous_ofParams_preactivation m₀ n₀
   | hidden tail ih =>
       rename_i m₀ n₀ k
-      exact ih.comp (continuous_activateFromParams_prod m₀ k hσ)
+      exact ih.comp (continuous_prodMk_activate m₀ k hσ)
 
 end MLPShape
 

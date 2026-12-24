@@ -34,7 +34,7 @@ the approximate replica-symmetric equations.
 public section
 
 open MeasureTheory ProbabilityTheory Module
-open scoped RealInnerProductSpace Real
+open scoped RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

@@ -34,11 +34,9 @@ the disorder, at rate `(K k / N)^k` (Proposition 3.1.12). The constants depend o
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module
-open scoped RealInnerProductSpace Real ENNReal
+open scoped RealInnerProductSpace Real ENNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 

@@ -27,7 +27,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRow
 public section
 
 open MeasureTheory ProbabilityTheory Module
-open scoped RealInnerProductSpace Real
+open scoped RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

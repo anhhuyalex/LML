@@ -41,30 +41,9 @@ of polynomial growth whose second moment satisfies `ν_{t,s}(f²) ≤ A²` for a
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Function
-open scoped ENNReal NNReal Topology RealInnerProductSpace Real
+open scoped ENNReal NNReal Topology RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
-
-/-- The disorder `((y, (g, g₀)), z)` of the auxiliary cavity system with `M + 1` constraints and
-shared Gaussian `z`. -/
-local notation "AuxDis[" N ", " M "]" =>
-  (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ
-
-/-- The law of `AuxDis` with `y ~ 𝒩(0, r)` and standard Gaussian `g, g₀, z`. -/
-local notation "auxLaw[" N ", " M ", " r "]" =>
-  Measure.prod
-    (Measure.prod (gaussianReal 0 r)
-      (Measure.prod
-        (Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
-    (gaussianReal 0 1)
-
-/-- The cavity field `S_{k,t}` on `ℝ^(N+1)`. -/
-local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
-  (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k (Fin.castSucc i) * σ (Fin.castSucc i)) +
-    Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))
 
 /-- **Contraction of a vector by `√t` on the last coordinate** (`t ∈ [0, 1]`): its inner product
 with another contracted vector is `∑_{i < N} x_i y_i + t x_N y_N`, and its squared norm is at most

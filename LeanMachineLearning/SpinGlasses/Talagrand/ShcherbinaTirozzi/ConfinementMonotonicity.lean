@@ -39,17 +39,9 @@ two is in `ConfinementLowerBound.lean`.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Real SpinGlasses.ConstraintOverlaps
+open scoped Real SpinGlasses.ConstraintOverlaps SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- The logarithm of the partition function at the disorder `d`. -/
-local notation "logZ[" κ ", " h ", " u ", " d "]" =>
-  Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u (Prod.fst d) (Prod.snd d) σ))
-
-/-- The mean free energy. -/
-local notation "free[" N ", " M ", " κ ", " h ", " u "]" =>
-  (N : ℝ)⁻¹ * ∫ d : Dis[N, M], logZ[κ, h, u, d] ∂law[N, M]
 
 variable {N M : ℕ} {κ κ' h D : ℝ} {u : Fin M → ℝ → ℝ}
 

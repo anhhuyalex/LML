@@ -33,11 +33,9 @@ Proposition 3.2.1: a product of last spins times a derivative of the new constra
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped Matrix NNReal Topology
+open scoped Matrix NNReal Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 universe u
 

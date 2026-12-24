@@ -44,7 +44,7 @@ many confinements are used, so a union bound gives all the radii.
 public section
 
 open MeasureTheory ProbabilityTheory Set Module
-open scoped Real ENNReal
+open scoped Real ENNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

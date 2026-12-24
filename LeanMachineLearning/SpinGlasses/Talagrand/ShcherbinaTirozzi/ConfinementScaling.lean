@@ -18,11 +18,9 @@ physical Gibbs measure and along the spin cavity path.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal
+open scoped NNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- Pointwise effect of scaling every spin by a real scalar. -/
 theorem shcherbinaTirozziHamiltonian_smul {N M : ℕ} (κ h a : ℝ) (u : Fin M → ℝ → ℝ)

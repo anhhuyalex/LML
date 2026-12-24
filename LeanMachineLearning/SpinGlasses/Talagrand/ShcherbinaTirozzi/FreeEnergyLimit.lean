@@ -20,15 +20,11 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardCo
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped Topology ContDiff
+open scoped Topology ContDiff SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
-local notation "Dis[" N ", " M "]" => (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)
 local notation "γ" => gaussianReal 0 1
-local notation "law[" N ", " M "]" =>
-  Measure.prod (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ)
-    (Measure.pi fun _ : Fin (N + 1) => γ)
 local notation "logTail(" τ ", " q ", " ρ ")" =>
   ∫ z, Real.log (Measure.real γ (Ici ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)))) ∂γ
 
@@ -45,9 +41,10 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_hard_le_of_large
         α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → 0 ≤ q₀ → q₀ < ρ₀ →
         HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ →
         HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ →
-        let L (m : ℕ) := ∫ d : Dis[N, m],
+        let L (m : ℕ) := ∫ d : Dis[N + 1, m],
           Real.log (∫ σ, Real.exp
-            (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) ∂law[N, m]
+            (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))
+          ∂law[N + 1, m]
         |(L (M + 1) - L M) - logTail(τ, q₀, ρ₀)| ≤ ε := by
   have hε' : 0 < ε / 3 := by positivity
   obtain ⟨b, hb, g, hg, Q, hbox⟩ :=
@@ -99,11 +96,11 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_hard_le_of_large
     have hload : α ≤ (10 : ℝ) := hα.trans (hα₀.le.trans (by norm_num))
     have h := (div_le_iff₀ (by positivity : (0 : ℝ) < (N : ℝ) + 1)).1 hload
     exact_mod_cast h
-  let G (d : Dis[N, M + 1]) :=
+  let G (d : Dis[N + 1, M + 1]) :=
     (volume : Measure (EuclideanSpace ℝ (Fin (N + 1)))).tilted
       fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
-  let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂law[N, M + 1]
-  let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂law[N, M + 1]
+  let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂law[N + 1, M + 1]
+  let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂law[N + 1, M + 1]
   obtain ⟨hqclose, hρclose⟩ : |q - q₀| ≤ b ∧ |ρ - ρ₀| ≤ b :=
     hNp N (M + 1) κ h q₀ ρ₀ ((le_max_left _ _).trans hN) hα hk0 hk1 hh hq₀ hqρ₀ hcq hcρ
   obtain ⟨hgap', hqQ, hdist⟩ := hbox α κ h q₀ ρ₀ hα0 hα hk0 hk1 hh hq₀ hqρ₀ hcq hcρ (q, ρ)
@@ -186,9 +183,10 @@ residuals is at most `ε / (2 (N + 1))`. -/
 private theorem abs_shcherbinaTirozzi_freeEnergy_step_le
     {N m : ℕ} {κ h τ η ε : ℝ} {u : ℝ → ℝ} {q ρ : ℝ → ℝ}
     (hn : 0 < (N : ℝ) + 1) (hsize : ((N : ℝ) + 1)⁻¹ ≤ η)
-    (hsoft : let L (k : ℕ) := ∫ d : Dis[N, k],
+    (hsoft : let L (k : ℕ) := ∫ d : Dis[N + 1, k],
         Real.log (∫ σ, Real.exp
-          (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) ∂law[N, k]
+          (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))
+        ∂law[N + 1, k]
       |(L (m + 1) - L m) -
         logTail(τ, q (((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)),
           ρ (((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)))| ≤ ε / 4)
@@ -200,8 +198,9 @@ private theorem abs_shcherbinaTirozzi_freeEnergy_step_le
         logTail(τ, q (a (m + 1)), ρ (a (m + 1))) * (a (m + 1) - a m)| ≤
         ε / 4 * (a (m + 1) - a m)) :
     let n : ℝ := (N : ℝ) + 1
-    let L (k : ℕ) := ∫ d : Dis[N, k],
-      Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) ∂law[N, k]
+    let L (k : ℕ) := ∫ d : Dis[N + 1, k],
+      Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))
+        ∂law[N + 1, k]
     let E (k : ℕ) := n⁻¹ * L k -
       (shcherbinaTirozziHardFunctional ((k : ℝ) / n) κ h τ (q ((k : ℝ) / n)) (ρ ((k : ℝ) / n)) +
         Real.log (2 * Real.exp 1 * Real.pi) / 2)
@@ -246,10 +245,10 @@ theorem exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
         α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → 0 ≤ q₀ → q₀ < ρ₀ →
         HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ →
         HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ →
-        let ℓ (d : Dis[N, M]) :=
+        let ℓ (d : Dis[N + 1, M]) :=
           Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))
-        Integrable ℓ law[N, M] ∧
-          |n⁻¹ * (∫ d, ℓ d ∂law[N, M]) -
+        Integrable ℓ law[N + 1, M] ∧
+          |n⁻¹ * (∫ d, ℓ d ∂law[N + 1, M]) -
             (shcherbinaTirozziHardFunctional α κ h τ q₀ ρ₀ +
               Real.log (2 * Real.exp 1 * Real.pi) / 2)| ≤ ε := by
   have he : 0 < ε / 4 := by positivity
@@ -283,8 +282,9 @@ theorem exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
         HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional a κ h τ q ρ') 0 ρ :=
     exists_shcherbinaTirozziHardFunctional_critical ha.1 (ha.2.trans_lt hα₀) hκ hτ
   choose! q ρ hcrit using hbranch
-  let L (m : ℕ) := ∫ d : Dis[N, m],
-    Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) ∂law[N, m]
+  let L (m : ℕ) := ∫ d : Dis[N + 1, m],
+    Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))
+      ∂law[N + 1, m]
   let F (a : ℝ) := shcherbinaTirozziHardFunctional a κ h τ (q a) (ρ a)
   let C := Real.log (2 * Real.exp 1 * Real.pi) / 2
   let a (m : ℕ) := (m : ℝ) / n
@@ -340,11 +340,11 @@ theorem exists_hard_point_and_abs_shcherbinaTirozzi_freeEnergy_sub_le_of_large
           HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ) 0
             (Ici 0) q ∧
           HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q ρ') 0 ρ
-        let ℓ (d : Dis[N, M]) :=
+        let ℓ (d : Dis[N + 1, M]) :=
           Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))
         ∃ q₀ ρ₀ : ℝ, crit q₀ ρ₀ ∧ (∀ q ρ, crit q ρ → q = q₀ ∧ ρ = ρ₀) ∧
-          Integrable ℓ law[N, M] ∧
-          |n⁻¹ * (∫ d, ℓ d ∂law[N, M]) -
+          Integrable ℓ law[N + 1, M] ∧
+          |n⁻¹ * (∫ d, ℓ d ∂law[N + 1, M]) -
             (shcherbinaTirozziHardFunctional α κ h τ q₀ ρ₀ +
               Real.log (2 * Real.exp 1 * Real.pi) / 2)| ≤ ε := by
   obtain ⟨δ, hδ, H⟩ := exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
@@ -377,9 +377,9 @@ theorem exists_smoothCutoff_tendsto_indicator_and_freeEnergy_sub_hard_le
         α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → 0 ≤ q₀ → q₀ < ρ₀ →
         HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ →
         HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ →
-        let L := ∫ d : Dis[N, M],
+        let L := ∫ d : Dis[N + 1, M],
           Real.log (∫ σ, Real.exp
-            (-shcherbinaTirozziHamiltonian κ h (fun _ => u j) d.1 d.2 σ)) ∂law[N, M]
+            (-shcherbinaTirozziHamiltonian κ h (fun _ => u j) d.1 d.2 σ)) ∂law[N + 1, M]
         |n⁻¹ * L - (shcherbinaTirozziHardFunctional α κ h τ q₀ ρ₀ +
           Real.log (2 * Real.exp 1 * Real.pi) / 2)| ≤ ε := by
   let d (j : ℕ) : ℝ := ((j : ℝ) + 1)⁻¹
@@ -425,9 +425,9 @@ theorem exists_smoothCutoff_tendsto_limsup_freeEnergy
       0 ≤ q₀ ∧ q₀ < ρ₀ ∧
       HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ ∧
       HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ ∧
-      let f (j : ℕ) (i : ι) := ((N i : ℝ) + 1)⁻¹ * ∫ d : Dis[N i, M i],
+      let f (j : ℕ) (i : ι) := ((N i : ℝ) + 1)⁻¹ * ∫ d : Dis[N i + 1, M i],
         Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u j) d.1 d.2 σ))
-          ∂law[N i, M i]
+          ∂law[N i + 1, M i]
       Tendsto (fun j => limsup (f j) l) atTop
         (𝓝 (shcherbinaTirozziHardFunctional α κ h τ q₀ ρ₀ +
             Real.log (2 * Real.exp 1 * Real.pi) / 2)) := by

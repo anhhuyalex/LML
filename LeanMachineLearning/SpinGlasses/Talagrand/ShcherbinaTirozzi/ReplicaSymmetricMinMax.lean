@@ -40,7 +40,7 @@ is `g(q) / (2 (ρ - q)²)` with a function `g` that has slope at least `1 - a`. 
 public section
 
 open MeasureTheory ProbabilityTheory Module Set Filter
-open scoped RealInnerProductSpace Real Topology
+open scoped RealInnerProductSpace Real Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

@@ -38,11 +38,9 @@ formalizes:
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped Topology RealInnerProductSpace Real
+open scoped Topology RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- Continuity of `(x, ρ) ↦ 𝔼 log ℙ (ξ ≥ τ √(1 + x) / √ρ - √x z)` on `[0, ∞) × (0, ∞)`. -/
 theorem continuousOn_integral_log_gaussianTail_ratio (τ : ℝ) :

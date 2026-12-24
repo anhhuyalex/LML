@@ -37,7 +37,7 @@ measure of the penalties.
 public section
 
 open MeasureTheory ProbabilityTheory Set Module
-open scoped Real RealInnerProductSpace SpinGlasses.ConstraintOverlaps
+open scoped Real RealInnerProductSpace SpinGlasses.ConstraintOverlaps SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

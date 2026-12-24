@@ -15,6 +15,7 @@ public import Mathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
 
 /-!
 # The Shcherbina--Tirozzi model: convexity and normalization (Talagrand Section 3.1)
@@ -39,11 +40,9 @@ The Gibbs measure (3.5) is `volume.tilted (fun σ => -H σ)`.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module
-open scoped RealInnerProductSpace Real
+open scoped RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 

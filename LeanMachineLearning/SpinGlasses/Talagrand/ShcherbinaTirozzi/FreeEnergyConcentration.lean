@@ -40,11 +40,9 @@ concentration theorem for functions of the disorder applies.
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped Real
+open scoped Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 

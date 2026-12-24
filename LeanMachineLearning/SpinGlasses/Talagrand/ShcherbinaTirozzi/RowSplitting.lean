@@ -27,7 +27,7 @@ free energy is `SpinGlasses.integral_log_partition_shcherbinaTirozzi_sub_removeR
 public section
 
 open MeasureTheory ProbabilityTheory Module
-open scoped RealInnerProductSpace Real
+open scoped RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

@@ -26,7 +26,7 @@ which is zero; what remains is a product of two centered overlaps, which has siz
 public section
 
 open MeasureTheory ProbabilityTheory Module
-open scoped RealInnerProductSpace Real
+open scoped RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

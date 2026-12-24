@@ -55,33 +55,22 @@ theorem hasDerivAt_integral_tilted_of_forall_exists_envelope {g g₁ F F₁ : �
     HasDerivAt (fun r => ∫ a, F r a ∂η.tilted (g r))
       ((∫ a, (F₁ t a + F t a * g₁ t a) ∂η.tilted (g t)) -
         (∫ a, F t a ∂η.tilted (g t)) * ∫ a, g₁ t a ∂η.tilted (g t)) t := by
-  have hs : Metric.ball t 1 ∈ 𝓝 t := Metric.ball_mem_nhds t one_pos
   have ht : t ∈ Metric.ball t 1 := Metric.mem_ball_self one_pos
-  have habs (x y : ℝ) : ‖x * Real.exp y‖ = |x| * Real.exp y := by
-    rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
-  have hi : Integrable (fun a => Real.exp (g t a)) η :=
-    hb.mono' (hm t).exp.aestronglyMeasurable (ae_of_all _ fun a => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact h0 t ht a)
-  have hZ := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := η)
-    (F := fun r a => Real.exp (g r a)) (F' := fun r a => g₁ r a * Real.exp (g r a)) hs
-    (.of_forall fun r => (hm r).exp.aestronglyMeasurable) hi
-    ((hm₁ t).mul (hm t).exp).aestronglyMeasurable
-    (ae_of_all _ fun a r hr => (habs _ _).trans_le (h1 r hr a)) hb
-    (ae_of_all _ fun a r _ => (hg a r).exp.congr_deriv (mul_comm _ _))).2
-  have hN := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := η)
-    (F := fun r a => F r a * Real.exp (g r a))
-    (F' := fun r a => (F₁ r a + F r a * g₁ r a) * Real.exp (g r a)) hs
-    (.of_forall fun r => ((hF r).mul (hm r).exp).aestronglyMeasurable)
-    ((hb.const_mul K).mono' ((hF t).mul (hm t).exp).aestronglyMeasurable
-      (ae_of_all _ fun a => (habs _ _).trans_le (h2 t ht a)))
-    (((hF₁ t).add ((hF t).mul (hm₁ t))).mul (hm t).exp).aestronglyMeasurable
-    (ae_of_all _ fun a r hr => (habs _ _).trans_le (h3 r hr a)) (hb.const_mul K)
-    (ae_of_all _ fun a r _ => ((hd a r).mul (hg a r).exp).congr_deriv (by ring))).2
-  have h := (hN.div hZ (integral_exp_pos hi).ne')
-  simp only [integral_tilted_eq_div]
-  refine h.congr_deriv ?_
-  have := (integral_exp_pos hi).ne'
-  field_simp
+  have h := hasDerivAt_integral_tilted_moving_of_dominated (μ := η) (e := g) (e' := g₁) (F := F)
+    (F' := F₁) (Metric.ball_mem_nhds t one_pos)
+    (.of_forall fun r => (hm r).exp.aestronglyMeasurable)
+    (hb.mono' (hm t).exp.aestronglyMeasurable (ae_of_all _ fun a => by
+      simpa [abs_of_pos (Real.exp_pos _)] using h0 t ht a))
+    ((hm₁ t).mul (hm t).exp).aestronglyMeasurable hb
+    (ae_of_all _ fun a r hr => by simpa [abs_mul] using h1 r hr a)
+    (ae_of_all _ fun a r _ => hg a r)
+    (.of_forall fun r => ((hm r).exp.mul (hF r)).aestronglyMeasurable)
+    ((hb.const_mul K).mono' ((hm t).exp.mul (hF t)).aestronglyMeasurable
+      (ae_of_all _ fun a => by simpa [abs_mul, mul_comm] using h2 t ht a))
+    ((hm t).exp.mul ((hF₁ t).add ((hm₁ t).mul (hF t)))).aestronglyMeasurable (hb.const_mul K)
+    (ae_of_all _ fun a r hr => by simpa [abs_mul, mul_comm] using h3 r hr a)
+    (ae_of_all _ fun a r _ => hd a r)
+  simpa only [smul_eq_mul, mul_comm] using h
 
 /-- **Lower moments from a higher moment.** If the moment of order `n ≠ 0` of `G ≥ 0` is at most
 `R ^ n` for a probability measure, then `|∫ F| ≤ c R ^ k` for every `F` with `|F| ≤ c G ^ k` and

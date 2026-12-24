@@ -35,20 +35,11 @@ potentials. So the bounds for the self-overlap follow from those for random pote
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Function
-open scoped SpinGlasses.ConstraintOverlaps
+open scoped SpinGlasses.ConstraintOverlaps SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
 variable {N M : ℕ}
-
-/-- The law of the disorder `(g, v, g₀)`, with independent standard Gaussian entries. -/
-local notation "pathLaw[" N ", " M "]" => Measure.prod
-  (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-  (Measure.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1))
-
-/-- The disorder `(g, v, g₀)` of the path. -/
-local notation "PathDis[" N ", " M "]" => ((Fin M → Fin N → ℝ) × (Fin M → ℝ) × (Fin N → ℝ))
 
 /-- **Uniform confinement and continuity on the path.** The energy of the path, as a function of the
 point `θ = (t, Q, r)` and of the confinement `κ ∈ [κ₀, κ₁]`, satisfies the hypotheses of the
@@ -226,7 +217,8 @@ theorem path_freeEnergy_add_mul_le_of_selfOverlap_eq (hN : 0 < N) {h ρ r₁ D �
   obtain ⟨C, S, hC, hS1, hSm, hem, hc, hl, -⟩ := exists_confining_path (κ₀ := min κ κ')
     (κ₁ := max κ κ') hN (lt_min hκ hκ') hρ hr₁ hD hu hu0 huD hY he
   have he0 (κ ω σ) : e θ κ ω σ = e θ 0 ω σ - κ * ‖σ‖ ^ 2 := by simp only [he]; ring
-  have key := (confined_second_moment_facts (μ := (volume : Measure (ℝ^N))) (P := pathLaw[N, M])
+  have key := (strictAntiOn_integral_second_moment_and_sub_mul_le
+    (μ := (volume : Measure (ℝ^N))) (P := pathLaw[N, M])
     (s := Icc (min κ κ') (max κ κ')) (lt_min hκ hκ') hC hS1 (by simpa only [pow_one] using hSm 1)
     (hSm 2) (e₀ := e θ 0) (hem θ 0)
     (fun κ hκ ω σ => (he0 κ ω σ).symm.trans_le (hc (θ, κ) ⟨hθ, hκ⟩ ω σ))

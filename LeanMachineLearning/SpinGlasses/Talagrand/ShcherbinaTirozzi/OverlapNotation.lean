@@ -13,10 +13,11 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 # Notations for the Shcherbina–Tirozzi model with one potential for each constraint
 
 These notations are used by the files that treat a family of constraint potentials. They are active
-after `open scoped SpinGlasses.ConstraintOverlaps`.
+after `open scoped SpinGlasses.ConstraintOverlaps`. They use the disorder `Dis[N, M]` and its law,
+so `open scoped SpinGlasses.DisorderNotation` is also needed.
 
-* `Dis[N, M]` and `law[N, M]`: the disorder and its law.
 * `gibbs[κ, h, u, d]`: the Gibbs measure at the disorder `d`.
+* `logZ[κ, h, u, d]` and `free[N, M, κ, h, u]`: the log-partition function and the mean free energy.
 * `selfOverlap[N, M, κ, h, u]` and `overlap[N, M, κ, h, u]`: the mean overlaps.
 * `rowFree[u, q, v]`, `rowR[u, q, v]` and `rowRBar[u, q, v]`: the one-dimensional problem of one
   constraint with the potential `u` and the variances `q` and `v`.
@@ -26,24 +27,21 @@ after `open scoped SpinGlasses.ConstraintOverlaps`.
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses.ConstraintOverlaps
-
-@[inherit_doc EuclideanSpace]
-scoped notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
-
-/-- The disorder: the constraint matrix and the external field. -/
-scoped notation "Dis[" N ", " M "]" => ((Fin M → Fin N → ℝ) × (Fin N → ℝ))
-
-/-- The law of the disorder, with independent standard Gaussian entries. -/
-scoped notation "law[" N ", " M "]" =>
-  Measure.prod (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1)
 
 /-- The Gibbs measure at the disorder `d`. -/
 scoped notation "gibbs[" κ ", " h ", " u ", " d "]" =>
   Measure.tilted volume fun σ => -shcherbinaTirozziHamiltonian κ h u (Prod.fst d) (Prod.snd d) σ
+
+/-- The log-partition function at the disorder `d`. -/
+scoped notation "logZ[" κ ", " h ", " u ", " d "]" =>
+  Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u (Prod.fst d) (Prod.snd d) σ))
+
+/-- The mean free energy. -/
+scoped notation "free[" N ", " M ", " κ ", " h ", " u "]" =>
+  (N : ℝ)⁻¹ * ∫ d : Dis[N, M], logZ[κ, h, u, d] ∂law[N, M]
 
 /-- The mean self-overlap `𝔼⟨R₁₁⟩`. -/
 scoped notation "selfOverlap[" N ", " M ", " κ ", " h ", " u "]" =>

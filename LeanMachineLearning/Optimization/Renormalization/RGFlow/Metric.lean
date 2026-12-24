@@ -41,21 +41,21 @@ preactivations: apply the activation `σ` coordinatewise and then take the layer
 
 Source: `eq:general-stochastic-metric`, specialized from `eq:second-layer-metric-mean`. -/
 def stochasticMetric (p : InitHyperparams) (σ : ℝ → ℝ) (z : A → ι → ℝ) : Matrix A A ℝ :=
-  layerCovariance p (batchActivate σ z)
+  layerCovariance p (fun a i => σ (z a i))
 
 omit [Fintype A] [DecidableEq A] in
 @[simp] theorem stochasticMetric_apply (p : InitHyperparams) (σ : ℝ → ℝ) (z : A → ι → ℝ)
     (a a' : A) :
     stochasticMetric p σ z a a' =
       p.biasVariance + scaledWeightVariance p ι * ∑ i, σ (z a i) * σ (z a' i) := by
-  simp [stochasticMetric, layerCovariance, batchActivate]
+  simp [stochasticMetric, layerCovariance]
 
 omit [DecidableEq A] [Fintype A] in
 /-- The stochastic metric is positive semidefinite, entrywise-pointwise in `z`; a direct corollary
 of `NeuralNetwork.layerCovariance_posSemidef`. -/
 theorem stochasticMetric_posSemidef (p : InitHyperparams) (σ : ℝ → ℝ) (z : A → ι → ℝ) :
     (stochasticMetric p σ z).PosSemidef :=
-  layerCovariance_posSemidef p (batchActivate σ z)
+  layerCovariance_posSemidef p (fun a i => σ (z a i))
 
 /-- The mean metric `G^{(ℓ+1)}`: the entrywise expectation of the stochastic metric under the law
 `ν` of the previous layer's preactivations `z : A → ι → ℝ`.
@@ -93,8 +93,8 @@ theorem integral_metricFluctuation_eq_zero (ν : Measure (A → ι → ℝ)) [Is
 
 Push forward the Gaussian layer-parameter law through batched preactivation on a *fixed*
 realization `z` of the previous layer's activations: this is a direct instance of
-`NeuralNetwork.map_evalBatch_layerGaussianInit` with the input batch `s := batchActivate σ z`, and
-needs no new proof. Randomizing `z` according to its own (previous-layer) law and applying the
+`NeuralNetwork.map_evalBatch_layerGaussianInit` with the input batch `s := fun a i => σ (z a i)`,
+and needs no new proof. Randomizing `z` according to its own (previous-layer) law and applying the
 tower property recovers the source's `eq:general-layer-conditional`; see
 `RGFlow.integral_coordinateProduct_eq_wick_stochasticMetric` below for the resulting even-moment
 formula.
@@ -103,10 +103,10 @@ Source: `eq:general-layer-conditional`. -/
 theorem map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric
     {κ : Type*} [Fintype κ] (p : InitHyperparams) (σ : ℝ → ℝ) (z : A → ι → ℝ) :
     Measure.map (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q
-        (batchActivate σ z)) j)
+        (fun a i => σ (z a i))) j)
         (layerGaussianInit p ι κ) =
       Measure.pi (fun _ : κ => multivariateGaussian 0 (stochasticMetric p σ z)) :=
-  map_evalBatch_layerGaussianInit p (batchActivate σ z)
+  map_evalBatch_layerGaussianInit p (fun a i => σ (z a i))
 
 /-- The marginal law of the next layer's *entire* batch of preactivations (all neurons, all
 samples), obtained by mixing the conditional Gaussian law
@@ -117,7 +117,7 @@ def nextLayerLaw (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : �
     (κ : Type*) [Fintype κ] : Measure (κ → EuclideanSpace ℝ A) :=
   ν.bind fun z => Measure.map
     (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q
-      (batchActivate σ z)) j) (layerGaussianInit p ι κ)
+      (fun a i => σ (z a i))) j) (layerGaussianInit p ι κ)
 
 omit [Fintype A] [DecidableEq A] in
 /-- The defining formula of `nextLayerLaw`, for rewriting. -/
@@ -126,7 +126,7 @@ theorem nextLayerLaw_def (ν : Measure (A → ι → ℝ)) (p : InitHyperparams)
     nextLayerLaw ν p σ κ =
       ν.bind fun z => Measure.map
       (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q
-        (batchActivate σ z)) j) (layerGaussianInit p ι κ) := rfl
+        (fun a i => σ (z a i))) j) (layerGaussianInit p ι κ) := rfl
 
 /-- The next-layer law is exactly the `ν`-mixture of the conditional Gaussian laws: a direct
 consequence of `map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric`, with no

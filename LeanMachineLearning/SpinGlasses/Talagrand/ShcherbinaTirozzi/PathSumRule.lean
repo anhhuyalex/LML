@@ -43,20 +43,11 @@ path.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Function
-open scoped RealInnerProductSpace SpinGlasses.ConstraintOverlaps
+open scoped RealInnerProductSpace SpinGlasses.ConstraintOverlaps SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
 variable {N M : ℕ}
-
-/-- The law of the disorder `(g, v, g₀)`, with independent standard Gaussian entries. -/
-local notation "pathLaw[" N ", " M "]" => Measure.prod
-  (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-  (Measure.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1))
-
-/-- The disorder `(g, v, g₀)` of the path. -/
-local notation "PathDis[" N ", " M "]" => ((Fin M → Fin N → ℝ) × (Fin M → ℝ) × (Fin N → ℝ))
 
 /-- The Gibbs measure on the spins is the first marginal of the Gibbs measure on the spins and the
 auxiliary variables `ξ k`. -/
@@ -304,9 +295,9 @@ private theorem integral_overlap_mem_Icc {Ω : Type*} [MeasurableSpace Ω] {P : 
 /-- **The derivative on the path**: it is continuous in the point, in the confinement and in the
 slopes, and it is the product form up to a small error if the overlaps concentrate. The functions
 `A k` and `T k` are any bounded continuous functions. -/
-private theorem path_derivative_facts {κ₀ κ₁ C B D' : ℝ} {S : PathDis[N, M] → ℝ} (hN : 0 < N)
-    (hM : (M : ℝ) ≤ 2 * N) (hκ₀ : 0 < κ₀) (hC : 0 ≤ C) (hS1 : ∀ ω, 1 ≤ S ω)
-    (hSm : Integrable (fun ω => S ω ^ 2) pathLaw[N, M])
+private theorem exists_path_derivative_continuousOn_and_abs_sub_le {κ₀ κ₁ C B D' : ℝ}
+    {S : PathDis[N, M] → ℝ} (hN : 0 < N) (hM : (M : ℝ) ≤ 2 * N) (hκ₀ : 0 < κ₀) (hC : 0 ≤ C)
+    (hS1 : ∀ ω, 1 ≤ S ω) (hSm : Integrable (fun ω => S ω ^ 2) pathLaw[N, M])
     (hem : ∀ θ κ, Measurable (uncurry (e θ κ)))
     (hc : ∀ p ∈ adaptivePathRegion ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ,
       e p.1 p.2 ω σ ≤ C * S ω * ‖σ‖ - κ₀ * ‖σ‖ ^ 2)
@@ -465,8 +456,9 @@ private theorem path_sum_rule_of_confinement {κ₀ κ₁ c δ ε : ℝ} {κ : �
     rw [zero_add]
     exact hco (θ, κ θ) ⟨hθ, (hκ θ hθ).1⟩ ω σ
   have hM2 : (M : ℝ) ≤ 2 * N := hM.trans (mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg N))
-  obtain ⟨g, hgd, hg, herr⟩ := path_derivative_facts (κ₁ := κ₁) hN hM2 hκ₀ hC hS1 (hSm 2) hem hco hl
-    hcont hY hD0 (by positivity : 0 ≤ D + D ^ 2) rfl (fun k => (hAT k).1) fun k => (hAT k).2
+  obtain ⟨g, hgd, hg, herr⟩ :=
+    exists_path_derivative_continuousOn_and_abs_sub_le (κ₁ := κ₁) hN hM2 hκ₀ hC hS1 (hSm 2) hem hco
+      hl hcont hY hD0 (by positivity : 0 ≤ D + D ^ 2) rfl (fun k => (hAT k).1) fun k => (hAT k).2
   refine exists_abs_min_sub_le_of_product_error (c := 1 / 2) (m := κ) hρ hr₁ hκc
     (fun θ hθ => (hκ θ hθ).1) (fun θ hθ => (hκ θ hθ).2.2) (fun x hx => ?_) hg
     (fun θ hθ x hx q hq r hr l hl s hs => ?_) (fun θ hθ q _ r _ => ?_)

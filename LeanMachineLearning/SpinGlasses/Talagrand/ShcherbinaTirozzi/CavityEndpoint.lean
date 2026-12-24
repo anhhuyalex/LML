@@ -45,11 +45,9 @@ symmetry between sites this gives Proposition 3.2.4 of Talagrand, *Spin Glasses*
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped InnerProductSpace NNReal RealInnerProductSpace
+open scoped InnerProductSpace NNReal RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 

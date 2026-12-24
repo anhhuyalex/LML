@@ -26,11 +26,9 @@ observable is a product of last spins; the observables of Theorem 3.2.14 carry f
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped Matrix NNReal Topology
+open scoped Matrix NNReal Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 universe u
 

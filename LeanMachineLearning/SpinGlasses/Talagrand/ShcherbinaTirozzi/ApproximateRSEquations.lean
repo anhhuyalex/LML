@@ -29,7 +29,7 @@ solution, and no exchangeability of the constraints is used.
 public section
 
 open MeasureTheory ProbabilityTheory Module
-open scoped RealInnerProductSpace Real
+open scoped RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

@@ -31,6 +31,11 @@ the sum rule on the adaptive interpolation path. For the upper bound the overlap
 fixed. For the lower bound `q` depends on the parameter `r` of the path, and the free energy of one
 constraint is concave in `q`. The formula for `F(κ)` follows with the convexity of `F`.
 
+Theorem 2.1 of Camilli, Contucci and Mingione, for one potential and without a rate, holds for every
+load, and it needs no lower bound for the potential on a half-line. Here the load is less than two,
+and for `a ≥ 1` the potentials must be bounded below on a half-line. Both restrictions come from
+keeping the self-overlap fixed along the path.
+
 ## Main results
 
 * `SpinGlasses.exists_confined_free_energy_bounds`: the formula for a prescribed self-overlap.
@@ -47,26 +52,11 @@ constraint is concave in `q`. The formula for `F(κ)` follows with the convexity
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped RealInnerProductSpace SpinGlasses.ConstraintOverlaps
+open scoped RealInnerProductSpace SpinGlasses.ConstraintOverlaps SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
 variable {N M : ℕ}
-
-/-- The law of the disorder `(g, v, g₀)`, with independent standard Gaussian entries. -/
-local notation "pathLaw[" N ", " M "]" => Measure.prod
-  (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-  (Measure.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1))
-
-/-- The disorder `(g, v, g₀)` of the path. -/
-local notation "PathDis[" N ", " M "]" => ((Fin M → Fin N → ℝ) × (Fin M → ℝ) × (Fin N → ℝ))
-
-/-- The mean free energy. -/
-local notation "free[" N ", " M ", " κ ", " h ", " u "]" =>
-  (N : ℝ)⁻¹ * ∫ d : Dis[N, M],
-    Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u (Prod.fst d) (Prod.snd d) σ))
-      ∂law[N, M]
 
 /-- The constant `log (2 π e) / 2`. -/
 private theorem log_two_mul_pi_mul_exp_one_mul {v : ℝ} (hv : 0 < v) :

@@ -6751,7 +6751,7 @@ Section~1.9 is partly formalized.  Proved here, with no condition $4\beta^2<1$ a
 Lemma~1.9.3 for a fixed point $q>0$ (Theorem~\ref{thm:sg-tal:lemma-193}); the cavity expansions of Section~1.8 with the
 cubic remainder $K(M^{-3/2}+\nu(|R_{1,2}-q|^3))$ (Theorems~\ref{thm:sg-tal:holder-three}, \ref{thm:sg-tal:row-three});
 Lemma~1.9.4 for the SK model (Theorem~\ref{thm:sg-tal:lemma-194}); and the concrete Proposition~1.9.2 for the SK model
-(Theorem~\ref{thm:sg-tal:prop-192}); and Proposition~1.9.5 (Theorems~\ref{thm:sg-tal:residual}, \ref{thm:sg-tal:prop-195}). For $h=0$ and the positive solution $q$ its proof is not the one in the book: it uses the Parisi formula (Theorem~\ref{thm:sg-tal:zero-field-overlap}).
+(Theorem~\ref{thm:sg-tal:prop-192}); and Proposition~1.9.5 (Theorems~\ref{thm:sg-tal:residual-bound}, \ref{thm:sg-tal:prop-195}). For $h=0$ and the positive solution $q$ its proof is not the one in the book: it uses the Parisi formula (Theorem~\ref{thm:sg-tal:zero-field-overlap}).
 The real-variable deduction (Theorem~\ref{thm:sg-tal:beyond-at-deduction}) is the last step of Proposition~1.9.2.
 The coupled free energy of Eqs.~(1.283)--(1.286) is formalized in finite volume: its derivative and convexity
 (Theorem~\ref{thm:sg-tal:coupled-calculus}), its Gaussian concentration and the lower bound from a Gibbs tail
@@ -6983,21 +6983,24 @@ by (a), i.e.\ $\Psi$ is strictly decreasing. For $s=0$, $\Psi(x)=\varphi(h)^2/x$
 Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Hyperbolic/LatalaGuerra.lean}. The book's statement allows a random $h$ and conditions on it; the Lean statement has a deterministic $h$.
 \end{proof}
 
-\begin{theorem}[Proposition~A.14.1 for $\tanh$, and the fixed-point residual]
+\begin{theorem}[Proposition~A.14.1 for $\tanh$]
 \label{thm:sg-tal:residual}
   \uses{thm:sg-tal:lemma-193, thm:sg-tal:latala-guerra}
   \lean{SpinGlasses.hasDerivAt_fixedPointMap_sqrt,
         SpinGlasses.fixedPointMap_pos,
         SpinGlasses.x_mul_deriv_fixedPointMap_lt,
         SpinGlasses.strictAntiOn_fixedPointMap_div,
-        SpinGlasses.exists_abs_sub_le_mul_abs_sub_fixedPointMap,
+        SpinGlasses.exists_pos_hasDerivAt_sub_fixedPointMap,
         SpinGlasses.integral_tanh_sq_second_deriv_eq}
   \leanok
-\talsource{Section~1.9, Lemma~1.9.3 and the proof of Proposition~1.9.5; Appendix A.14, Proposition~A.14.1}
-Let $h\ne0$, $\beta\in\mathbb R$ and $\Phi(x)=\mathbb E\tanh^2(\beta\sqrt xz+h)$, $z\sim N(0,1)$.  Then $\Phi>0$, $\Phi$ is differentiable on
-$(0,\infty)$ with $\Phi'(x)=\beta^2\mathbb E[(1-\tanh^2)(1-3\tanh^2)]$, $x\Phi'(x)<\Phi(x)$, and $x\mapsto\Phi(x)/x$ is strictly decreasing
-on $(0,\infty)$.  The strict decrease also holds for $h=0$ if $\beta\ne0$.  If $q$ is a fixed point of $\Phi$ and $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$, there is $K>0$ with $|x-q|\le K|x-\Phi(x)|$
-for all $x\in[0,1]$.
+\talsource{Section~1.9, Lemma~1.9.3; Appendix A.14, Proposition~A.14.1}
+Let $\beta,h\in\mathbb R$ and $\Phi(x)=\mathbb E\tanh^2(\beta\sqrt xz+h)$, $z\sim N(0,1)$. Then $\Phi$ is differentiable on
+$(0,\infty)$ with $\Phi'(x)=\beta^2\mathbb E[(1-\tanh^2)(1-3\tanh^2)]$.
+\begin{enumerate}
+\item If $h\ne0$, then $\Phi>0$.
+\item If $\beta\ne0$ or $h\ne0$, then $x\Phi'(x)<\Phi(x)$ for $x>0$, and $x\mapsto\Phi(x)/x$ is strictly decreasing on $(0,\infty)$.
+\item If $q>0$ and $\Phi(q)=q$, then $\Phi'(q)<1$.
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
@@ -7005,17 +7008,55 @@ for all $x\in[0,1]$.
 \[
 \Phi'(x)=H'(\beta\sqrt x)\,\frac\beta{2\sqrt x}=\beta^2\,\mathbb E\big[(1-\tanh^2)(1-3\tanh^2)\big].
 \]
-\emph{Step 2 (key inequality).} With $w=\beta\sqrt x$, the inequality $w\,\mathbb E[2\tanh(1-\tanh^2)z]<2\mathbb E\tanh^2$ of Lemma~1.9.3 (proved at every $w\ne0$) reads $x\Phi'(x)<\Phi(x)$ (and $\Phi>0$ handles $\beta=0$). Hence
+\emph{Step 2 (key inequality).} With $w=\beta\sqrt x$, the inequality $w\,\mathbb E[2\tanh(1-\tanh^2)z]<2\mathbb E\tanh^2$ of Lemma~1.9.3 (proved at every $w\ne0$) reads $x\Phi'(x)<\Phi(x)$ for $\beta\ne0$. For $\beta=0$ the left side is $0$ and $\Phi>0$, because then $h\ne0$. Hence
 \[
 \Big(\frac\Phi x\Big)'=\frac{x\Phi'(x)-\Phi(x)}{x^2}<0 .
 \]
 In Lean this is the case $\varphi=\tanh$, $s=\beta$ of Theorem~\ref{thm:sg-tal:latala-guerra}(b), with the hypotheses checked for $\tanh$: $\tanh'=1-\tanh^2$ and $\tanh''=-2\tanh(1-\tanh^2)<0$ on $(0,\infty)$.
-\emph{Step 3 (residual).} Near $q$ use $(x-\Phi)'(q)=1-\beta^2(1-4q+3\hat q)>0$ (Lemma~1.9.3). For $x\ge q+\varepsilon$, monotonicity of $\Phi/x$ gives
-\[
-x-\Phi(x)=x\Big(1-\frac{\Phi(x)}x\Big)\ge q\,c_1 ,
-\]
-and likewise for $\delta_0\le x\le q-\varepsilon$; for $x<\delta_0$ use continuity of $\Phi$ at $0$ and $\Phi(0)=\tanh^2h>0$.
+\emph{Step 3 (derivative at the fixed point).} By (1.272) in Lemma~1.9.3, $\Phi'(q)=\beta^2(1-4q+3\hat q)<1$, where $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$.
 \end{proof}
+
+\begin{theorem}[The fixed-point residual]\label{thm:sg-tal:residual-bound}
+  \uses{thm:sg-tal:residual, thm:sg-tal:fixed-point-unique, thm:sg-tal:fixed-point-zero-field}
+  \lean{SpinGlasses.exists_abs_sub_le_mul_abs_sub_fixedPointMap,
+        SpinGlasses.fixedPointMap_zero_field_le,
+        Asymptotics.isBigO_principal_of_forall_nhdsWithin,
+        ContinuousOn.isBigO_principal_of_forall_eq_zero}
+  \leanok
+\talsource{Section~1.9, the proof of Proposition~1.9.5, which uses the bound for all $\beta$ and $h$}
+Let $\Phi(x)=\mathbb E\tanh^2(\beta\sqrt xz+h)$, $z\sim N(0,1)$, and $\Phi(q)=q$. If $|\beta|<1$ or $h\ne0$, there is $K>0$ with $|x-q|\le K|x-\Phi(x)|$ for all
+$x\in[0,1]$. In the remaining cases there is no such $K$ (Remark~\ref{rem:sg-tal:residual-critical}).
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{The case $h\ne0$.} Then $q=\Phi(q)>0$. A general fact: let $u,f$ be continuous on a compact set $S$, and suppose that near every zero of $f$ in $S$ there is a
+constant $c$ with $|u|\le c|f|$. Then $|u|\le K|f|$ on $S$ with one constant $K$. Indeed, near a point with $f\ne0$ the function $u$ is bounded and $|f|$ is bounded below, so
+every point of $S$ has a neighbourhood with such a constant, and finitely many of them cover $S$. Apply this to $S=[0,1]$, $u(x)=x-q$ and $f(x)=x-\Phi(x)$. By
+Theorem~\ref{thm:sg-tal:fixed-point-unique} the only zero of $f$ is $q$, and $f'(q)>0$ by Theorem~\ref{thm:sg-tal:residual}(3), so $|x-q|\le c|f(x)|$ near $q$.
+
+\emph{The case $h=0$, $|\beta|<1$.} Then $q=0$ by Theorem~\ref{thm:sg-tal:fixed-point-zero-field}. Since $\tanh^2y\le y^2$, we have $\Phi(x)\le\beta^2x$, so
+$x\le(1-\beta^2)^{-1}(x-\Phi(x))$ for $x\ge0$.
+\end{proof}
+
+\begin{remark}[The residual bound fails for $h=0$ and $|\beta|\ge1$]\label{rem:sg-tal:residual-critical}
+  \uses{thm:sg-tal:residual-bound, thm:sg-tal:fixed-point-zero-field}
+  \lean{SpinGlasses.not_exists_abs_sub_le_mul_abs_sub_fixedPointMap,
+        SpinGlasses.le_fixedPointMap_zero_field}
+  \leanok
+\litsource{No source found for this form; compare Talagrand, Volume~I, the proof of Proposition~1.9.5, which uses the bound for all $\beta$ and $h$}
+Let $h=0$ and $|\beta|\ge1$. Then there are no numbers $q$ and $K$ with $|x-q|\le K|x-\Phi(x)|$ for all $x\in[0,1]$.
+\begin{itemize}
+\item At $x=0$ the bound gives $q=0$, because $\Phi(0)=0$.
+\item If $|\beta|>1$, there is a solution $r\in(0,1)$ of $\Phi(r)=r$ (Theorem~\ref{thm:sg-tal:fixed-point-zero-field}). At $x=r$ the bound says $r\le0$.
+\item If $|\beta|=1$, then $0$ is the only solution, but the residual is quadratic at $0$. From $y^2-\frac23y^4\le\tanh^2y\le y^2$ and $\mathbb E z^4=3$ one gets
+\[
+\beta^2x-2\beta^4x^2\le\Phi(x)\le\beta^2x\qquad(x\ge0),
+\]
+so $0\le x-\Phi(x)\le2x^2$ for $|\beta|=1$. The bound would give $x\le2Kx^2$, which is false for small $x>0$.
+\end{itemize}
+So for $h=0$, $|\beta|=1$ the solution of (1.74) is unique, but the step of the book from uniqueness to (1.279) is not available. The statement (1.279) is true there, by
+symmetry (Remark~\ref{rem:sg-tal:prop-195-zero-field}).
+\end{remark}
 
 \begin{theorem}[The overlap of the SK model without a field for $\beta>1$]
 \label{thm:sg-tal:zero-field-overlap}
@@ -7046,7 +7087,7 @@ Let $h=0$, and let $\nu_N$ be the mean of the product of two Gibbs measures of t
 
 \begin{theorem}[Proposition~1.9.5]
 \label{thm:sg-tal:prop-195}
-  \uses{thm:sg-tal:residual, thm:sg-tal:prop-192, thm:sg-tal:zero-field-overlap, thm:at:zero-field}
+  \uses{thm:sg-tal:residual-bound, thm:sg-tal:prop-192, thm:sg-tal:zero-field-overlap, thm:at:zero-field}
   \lean{SpinGlasses.sk_overlap_mean_sub_fixedPointMap_le,
         SpinGlasses.sk_abs_mean_overlap_sub_le,
         SpinGlasses.sk_overlap_center_bound,
@@ -7064,7 +7105,7 @@ $\nu(\mathbf 1_{\{|R_{1,2}-x|\ge\delta'\}})\ge\delta'/(N+1)$.
 (a) First let $h\ne0$. For $x\in[0,1]$ the first-order cavity estimate (Proposition~1.8.1, Eq.~(1.215) with $\tau_1=\infty$, $\tau_2=1$, centered at $x$; no fixed-point property is
 used) applied to $f=\varepsilon_1\varepsilon_2$ bounds $|\nu(f)-\nu_0(f)|$ by $8\beta^2e^{64\beta^2}\nu(|R_{1,2}-x|)$, with $\nu_0(f)=\Phi(x)$.  Site symmetry gives
 $\nu(f)=\nu(R_{1,2})$ and Jensen gives $|\nu(R_{1,2})-x|\le\nu(|R_{1,2}-x|)$.  Hence $|x-\Phi(x)|\le C\nu(|R_{1,2}-x|)$ and the residual bound of
-Theorem~\ref{thm:sg-tal:residual} applies.  For $x>1$ compare with the center $1$: $|R-1|\le|R-x|$ and $\nu(|R-x|)\ge x-1$.
+Theorem~\ref{thm:sg-tal:residual-bound} applies.  For $x>1$ compare with the center $1$: $|R-1|\le|R-x|$ and $\nu(|R-x|)\ge x-1$.
 
 Now let $h=0$. By symmetry $\nu(R_{1,2})=0$, so $x\le\nu(|R_{1,2}-x|)$ for $x\ge0$. This is the claim with $K=1$ if $q=0$. If $q>0$, then
 $\beta^2>1$ by Theorem~\ref{thm:at:zero-field}(3), and Theorem~\ref{thm:sg-tal:zero-field-overlap}(3) gives $c>0$ with $\nu(|R_{1,2}-x|)\ge c$. So
@@ -7076,12 +7117,13 @@ the bound for the indicator follows as in the case $|x-q|>\delta/4$ below. So Pr
 resulting thresholds.
 \end{proof}
 
-\begin{remark}[Erratum: the proof of Proposition~1.9.5 does not cover $h=0$]\label{rem:sg-tal:prop-195-zero-field}
-\uses{thm:sg-tal:prop-195, thm:sg-tal:residual, thm:sg-tal:zero-field-overlap}
+\begin{remark}[Erratum: the proof of Proposition~1.9.5 does not cover $h=0$, $|\beta|\ge1$]\label{rem:sg-tal:prop-195-zero-field}
+\uses{thm:sg-tal:prop-195, thm:sg-tal:residual-bound, rem:sg-tal:residual-critical, thm:sg-tal:zero-field-overlap}
 The book states Proposition~1.9.5 for all $\beta$ and $h$, with $q$ the solution of (1.74). Its proof of (1.279) uses the following step:
 since $\Phi(q)=q$ and $\Phi(x)/x$ is strictly decreasing (Proposition~A.14.1), $x-\Phi(x)\ne0$ for every $x\ne q$, so
-$|x-\Phi(x)|\ge K^{-1}|x-q|$ for all $x\ge0$. When $h=0$ this step fails: $\Phi(0)=\mathbb E\tanh^2(0)=0$, so $x=0$ is a second solution
-of $\Phi(x)=x$, and $|x-\Phi(x)|\to0$ as $x\to0$. The statement is true for $h=0$, for both solutions, but it needs another proof.
+$|x-\Phi(x)|\ge K^{-1}|x-q|$ for all $x\ge0$. This step is correct for $h\ne0$ and for $|\beta|<1$ (Theorem~\ref{thm:sg-tal:residual-bound}). For $h=0$ and
+$|\beta|\ge1$ it fails (Remark~\ref{rem:sg-tal:residual-critical}): for $|\beta|>1$ both $0$ and a positive number solve $\Phi(x)=x$, and for $|\beta|=1$ the residual is
+quadratic at $0$. The statement is true for $h=0$, for both solutions, but it needs another proof.
 \begin{itemize}
 \item \emph{$q=0$.} Then (1.279) is true with $K=1$ by symmetry. Part (b) needs (1.271) at $q=0$, that is, Proposition~1.9.2 at $q=0$. The book's proof of
 Lemma~1.9.4 cites Lemma~1.9.3, Eq.~(1.272), $\beta^2(1-4q+3\hat q)<1$. At $q=0$ that inequality reads $\beta^2<1$ and contradicts (1.266), which reads
@@ -13221,9 +13263,11 @@ a severity, and the remark that explains it. Severities: \emph{misprint}, \emph{
 formalization} (the book is fine, Lean does not cover the case yet).
 \begin{itemize}
 \item \textbf{Section 1.9, Proposition~1.9.5 (lines 3959--3991).} Printed: (1.279) and (1.280) for all $\beta,h$, with the proof
-``$\Phi(x)/x$ is decreasing, so $|x-\Phi(x)|\ne0$ for $x\ne q$''. True: at $h=0$, $x=0$ also solves $\Phi(x)=x$, so this proof covers only $h\ne0$. The statement is true for $h=0$ too. With the positive solution $q$ it implies
+``$\Phi(x)/x$ is decreasing, so $|x-\Phi(x)|\ne0$ for $x\ne q$''. True: this proof covers $h\ne0$ and $|\beta|<1$. For $h=0$, $|\beta|>1$
+the equation $\Phi(x)=x$ has two solutions, and for $h=0$, $|\beta|=1$ one has $0\le x-\Phi(x)\le2x^2$, so $|x-\Phi(x)|\ge K^{-1}|x-q|$ fails near $q=0$
+(Remark~\ref{rem:sg-tal:residual-critical}). The statement is true for $h=0$ too. With the positive solution $q$ it implies
 that $\mathbb E\langle|R_{1,2}|\rangle$ stays bounded away from $0$, which this volume does not prove. Lean proves it from the Parisi formula. The same applies to
-Proposition~1.9.7 and Theorem~1.9.6. Severity: \emph{skipped step} (the case $h=0$). Remark~\ref{rem:sg-tal:prop-195-zero-field}.
+Proposition~1.9.7 and Theorem~1.9.6. Severity: \emph{skipped step} (the case $h=0$, $|\beta|\ge1$). Remark~\ref{rem:sg-tal:prop-195-zero-field}.
 \item \textbf{Section 1.9, Eq.~(1.279) (line 3962).} Printed: $|x-q|\le K(\nu(|R_{1,2}-x|)+1/N)$. Lean proves it without the term $1/N$.
 Severity: \emph{sharper in Lean}. Remark~\ref{rem:sg-tal:prop-195-zero-field}.
 \end{itemize}

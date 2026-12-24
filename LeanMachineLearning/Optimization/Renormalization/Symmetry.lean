@@ -159,7 +159,7 @@ def HiddenLayersIdentical {σ : ℝ → ℝ} {m n : ℕ} : MLP σ m n → Prop
   | .hidden L N => L.IdenticalNeurons ∧ N.HiddenLayersIdentical
 
 /-- Every width-tagged state in a trace is collapsed. -/
-def TraceCollapsed (trace : List HiddenRepresentation) : Prop :=
+def TraceCollapsed (trace : List (Σ k : ℕ, Fin k → ℝ)) : Prop :=
   ∀ state ∈ trace, AllCoordinatesEqual state.2
 
 theorem HiddenLayersIdentical.traceCollapsed {σ : ℝ → ℝ} {m n : ℕ}

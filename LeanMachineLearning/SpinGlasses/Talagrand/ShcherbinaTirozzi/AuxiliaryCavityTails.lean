@@ -50,11 +50,9 @@ Eq. (3.105) and Lemma 3.2.9 (Eq. (3.106)) are not yet formalized.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Function Module
-open scoped NNReal Topology RealInnerProductSpace Real
+open scoped NNReal Topology RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 section DisorderBridge
 
@@ -159,25 +157,6 @@ theorem integral_shcherbinaTirozziAuxCavity_eq_shared {κ h : ℝ} (r : ℝ≥0)
 end DisorderBridge
 
 section TailAndMomentBounds
-
-/-- The disorder `((y, (g, g₀)), z)` of the auxiliary cavity system with `M + 1` constraints and
-shared Gaussian `z`. -/
-local notation "AuxDis[" N ", " M "]" =>
-  (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ
-
-/-- The law of `AuxDis` with `y ~ 𝒩(0, r)` and standard Gaussian `g, g₀, z`. -/
-local notation "auxLaw[" N ", " M ", " r "]" =>
-  Measure.prod
-    (Measure.prod (gaussianReal 0 r)
-      (Measure.prod
-        (Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
-    (gaussianReal 0 1)
-
-/-- The cavity field `S_{k,t}` on `ℝ^(N+1)`. -/
-local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
-  (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k (Fin.castSucc i) * σ (Fin.castSucc i)) +
-    Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))
 
 /-- Joint measurability of the auxiliary cavity exponent `E_old w.1 p.1 + u (S_v w p)`. -/
 private theorem measurable_auxCavity_exponent {N M : ℕ} (κ h r rBar t v q ρ : ℝ) {u : ℝ → ℝ}

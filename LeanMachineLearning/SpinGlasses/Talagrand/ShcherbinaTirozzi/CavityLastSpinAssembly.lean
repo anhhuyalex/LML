@@ -36,30 +36,9 @@ Lemma 3.2.7 (`AuxiliaryCavity.lean`).
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Function
-open scoped ENNReal NNReal Topology RealInnerProductSpace Real
+open scoped ENNReal NNReal Topology RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
-
-/-- The disorder `((y, (g, g₀)), z)` of the auxiliary cavity system with `M + 1` constraints and
-shared Gaussian `z`. -/
-local notation "AuxDis[" N ", " M "]" =>
-  (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ
-
-/-- The law of `AuxDis` with `y ~ 𝒩(0, r)` and standard Gaussian `g, g₀, z`. -/
-local notation "auxLaw[" N ", " M ", " r "]" =>
-  Measure.prod
-    (Measure.prod (gaussianReal 0 r)
-      (Measure.prod
-        (Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
-    (gaussianReal 0 1)
-
-/-- The cavity field `S_{k,t}` on `ℝ^(N+1)`. -/
-local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
-  (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k (Fin.castSucc i) * σ (Fin.castSucc i)) +
-    Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))
 
 /-- **Four-term cancellation for a single observable `g` of `R_rep` replicas:**
 for `l₁ ≠ l₂` in `R_rep`, if `|g|²` is bounded along `ν_{t,s}` by `A²`, then:
@@ -505,21 +484,20 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
     hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity (N := N) (M := M + 1) (R := R_rep)
       (h := h) hκ0 r.toNNReal hrr' hu0 hu1 hu2 hD1 hD2 ht0 ht1 hf hfb
   refine ⟨_, hderiv, ?_⟩
-  let Dis := ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))
-  set U : Fin (M + 1) → Dis → ℝ^(N + 1) → ℝ := fun k d σ =>
+  set U : Fin (M + 1) → CavDis[N, M + 1] → ℝ^(N + 1) → ℝ := fun k d σ =>
     deriv u cfield[N, t, d.2.1, k, σ] * σ (Fin.last N)
-  set V_k : Fin (M + 1) → Dis → ℝ^(N + 1) → ℝ := fun k d σ =>
+  set V_k : Fin (M + 1) → CavDis[N, M + 1] → ℝ^(N + 1) → ℝ := fun k d σ =>
     (deriv (deriv u) cfield[N, t, d.2.1, k, σ] + deriv u cfield[N, t, d.2.1, k, σ] ^ 2) *
       σ (Fin.last N) ^ 2
   -- Integrability of each replica term under `G_full t d` and `P_full`
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
-  have hconf : ∀ (d : Dis) (x : ℝ^(N + 1)),
+  have hconf : ∀ (d : CavDis[N, M + 1]) (x : ℝ^(N + 1)),
       -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t d.1 (fun _ => u) d.2.1 d.2.2 x ≤
         0 + (|h| * ∑ i, |d.2.2 i| + |d.1|) * ‖x‖ - κ * ‖x‖ ^ 2 := fun d x => by
     rw [zero_add]
     exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr' ht0.le ht1.le (fun _ => hu0) d.2.1
       d.2.2 x
-  have hem : ∀ d : Dis, Measurable fun x : ℝ^(N + 1) =>
+  have hem : ∀ d : CavDis[N, M + 1], Measurable fun x : ℝ^(N + 1) =>
       -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t d.1 (fun _ => u) d.2.1 d.2.2 x :=
         fun d =>
     (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r.toNNReal rBar t d.1 (fun _ => hum)
@@ -563,9 +541,9 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
     have h2 := hε2_b x; rw [one_mul] at h2
     exact mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
   -- Helper: integrability over `P_full` of any polynomially bounded `R'`-replica observable
-  have hP_int : ∀ {R' : Type} [Fintype R'] (Φ : Dis → (R' → ℝ^(N + 1)) → ℝ)
+  have hP_int : ∀ {R' : Type} [Fintype R'] (Φ : CavDis[N, M + 1] → (R' → ℝ^(N + 1)) → ℝ)
       (C' : ℝ) (m' : ℕ),
-      (Measurable fun q : Dis × (R' → ℝ^(N + 1)) => Φ q.1 q.2) →
+      (Measurable fun q : CavDis[N, M + 1] × (R' → ℝ^(N + 1)) => Φ q.1 q.2) →
       (∀ d σ, |Φ d σ| ≤ C' * ∏ l, (1 + ‖σ l‖) ^ m') →
       Integrable (fun d => ∫ σ : R' → ℝ^(N + 1), Φ d σ
         ∂(Measure.pi fun _ : R' => G_full t d)) P_full := by
@@ -701,7 +679,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
           exact (((Finset.measurable_sum _ fun i _ =>
             (hg_m i.castSucc).mul (hσ_m i.castSucc)).add
             (((hg_m (Fin.last N)).mul (hσ_m (Fin.last N))).const_mul _)).const_mul _)
-        have hfo : Measurable fun q : Dis × (Option R_rep → ℝ^(N + 1)) =>
+        have hfo : Measurable fun q : CavDis[N, M + 1] × (Option R_rep → ℝ^(N + 1)) =>
             f (fun l => q.2 (some l)) :=
           hf.comp (Measurable.of_eval fun l =>
             (measurable_pi_apply (some l)).comp measurable_snd)
@@ -820,12 +798,13 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
           exact (((Finset.measurable_sum _ fun i _ =>
             (hg_m i.castSucc).mul (hσ_m i.castSucc)).add
             (((hg_m (Fin.last N)).mul (hσ_m (Fin.last N))).const_mul _)).const_mul _)
-        have hfo : Measurable fun q : Dis × (Option (Option R_rep) → ℝ^(N + 1)) =>
+        have hfo : Measurable fun q : CavDis[N, M + 1] × (Option (Option R_rep) → ℝ^(N + 1)) =>
             f (fun l => q.2 (some (some l))) :=
           hf.comp (Measurable.of_eval fun l =>
             (measurable_pi_apply (some (some l))).comp measurable_snd)
         have hUm_o : ∀ o : Option (Option R_rep), Measurable fun q :
-            Dis × (Option (Option R_rep) → ℝ^(N + 1)) => U (Fin.last M) q.1 (q.2 o) := fun o =>
+            CavDis[N, M + 1] × (Option (Option R_rep) → ℝ^(N + 1)) =>
+              U (Fin.last M) q.1 (q.2 o) := fun o =>
           ((measurable_deriv u).comp (hfm o)).mul
             (hε_m.comp ((measurable_pi_apply o).comp measurable_snd))
         exact hfo.mul ((hUm_o a).mul (hUm_o b))
@@ -857,7 +836,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
       rw [mul_one] at h23
       simpa only [mul_one] using abs_mul_le_mul_prod_one_add_norm_pow h1 h23
     -- Expand `replicaPairAverage` for any kernel `K_ker` with integrable terms
-    have hpair_expand : ∀ (K_ker : Dis → ℝ^(N + 1) → ℝ^(N + 1) → ℝ),
+    have hpair_expand : ∀ (K_ker : CavDis[N, M + 1] → ℝ^(N + 1) → ℝ^(N + 1) → ℝ),
         (∀ d a b, Integrable (fun τ : Option (Option R_rep) → ℝ^(N + 1) =>
             f (fun l => τ (some (some l))) * K_ker d (τ a) (τ b))
           (Measure.pi fun _ : Option (Option R_rep) => G_full t d)) →
@@ -1193,10 +1172,9 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le
   have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rw [hr_coe]; exact hrr
   have hrR' : (r.toNNReal : ℝ) ≤ R := by rw [hr_coe]; exact hrR
   have hrr_diff' : (r.toNNReal : ℝ) - rBar ≤ R_diff := by rw [hr_coe]; exact hrr_diff
-  let Dis := ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))
-  set U : Fin (M + 1) → Dis → ℝ^(N + 1) → ℝ := fun k d σ =>
+  set U : Fin (M + 1) → CavDis[N, M + 1] → ℝ^(N + 1) → ℝ := fun k d σ =>
     deriv u cfield[N, t, d.2.1, k, σ] * σ (Fin.last N)
-  set V_k : Fin (M + 1) → Dis → ℝ^(N + 1) → ℝ := fun k d σ =>
+  set V_k : Fin (M + 1) → CavDis[N, M + 1] → ℝ^(N + 1) → ℝ := fun k d σ =>
     (deriv (deriv u) cfield[N, t, d.2.1, k, σ] + deriv u cfield[N, t, d.2.1, k, σ] ^ 2) *
       σ (Fin.last N) ^ 2
   have hε_m : Measurable fun x : ℝ^(N + 1) => x (Fin.last N) := by

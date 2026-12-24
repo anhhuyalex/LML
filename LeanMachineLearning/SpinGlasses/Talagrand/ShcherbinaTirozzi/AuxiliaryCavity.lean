@@ -39,11 +39,9 @@ Gibbs measure of the smoothed Hamiltonian (3.99).
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped NNReal Topology RealInnerProductSpace
+open scoped NNReal Topology RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 section GeneralEndpoint
 
@@ -149,25 +147,6 @@ section ModelEndpoint
 
 variable {N M : ℕ} {R : Type*} [Fintype R]
 
-/-- The disorder `((y, (g, g₀)), z)` of the auxiliary cavity system with `M + 1` constraints and
-shared Gaussian `z`. -/
-local notation "AuxDis" =>
-  (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ
-
-/-- The law of `AuxDis` with `y ~ 𝒩(0, r)` and standard Gaussian `g, g₀, z`. -/
-local notation "auxLaw " r:arg =>
-  Measure.prod
-    (Measure.prod (gaussianReal 0 r)
-      (Measure.prod
-        (Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
-    (gaussianReal 0 1)
-
-/-- The cavity field `S_{k,t}` on `ℝ^(N+1)`. -/
-local notation "cfield⟨" t ", " g ", " k ", " σ "⟩" =>
-  (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k (Fin.castSucc i) * σ (Fin.castSucc i)) +
-    Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))
-
 /-- Dropping the last constraint: integrating a function of the old disorder against the law with
 `M + 1` constraints gives its integral against the law with `M` constraints (no measurability is
 needed). -/
@@ -222,7 +201,7 @@ theorem neg_shcherbinaTirozziCavityHamiltonian_succ (κ h r rBar t y : ℝ) (u :
     (g : Fin (M + 1) → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
     -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ =
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) (fun j => g j.castSucc) g₀ σ +
-        u cfield⟨t, g, Fin.last M, σ⟩ := by
+        u cfield[N, t, g, Fin.last M, σ] := by
   simp only [shcherbinaTirozziCavityHamiltonian, Fin.sum_univ_castSucc (f := fun k => u _)]
   ring
 
@@ -237,7 +216,7 @@ theorem integral_pi_shcherbinaTirozziAuxCavity_eq_div {κ h r rBar t y q ρ v z 
     let E_old : ℝ^(N + 1) → ℝ := fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) (fun j => g j.castSucc) g₀ σ
     let S_v : ℝ^(N + 1) × ℝ → ℝ := fun p =>
-      Real.sqrt v * cfield⟨t, g, Fin.last M, p.1⟩ +
+      Real.sqrt v * cfield[N, t, g, Fin.last M, p.1] +
         Real.sqrt (1 - v) * (Real.sqrt q * z + Real.sqrt (ρ - q) * p.2)
     let G_old : Measure (ℝ^(N + 1)) := (volume : Measure (ℝ^(N + 1))).tilted E_old
     ∫ σ : R → ℝ^(N + 1) × ℝ, Y σ
@@ -264,7 +243,7 @@ theorem integral_pi_shcherbinaTirozziAuxCavity_eq_div {κ h r rBar t y q ρ v z 
   have hSvm : Measurable S_v := by
     have hσ : ∀ i : Fin (N + 1), Measurable fun p : ℝ^(N + 1) × ℝ => p.1 i := fun i =>
       ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable).comp measurable_fst
-    have hf1 : Measurable fun p : ℝ^(N + 1) × ℝ => cfield⟨t, g, Fin.last M, p.1⟩ :=
+    have hf1 : Measurable fun p : ℝ^(N + 1) × ℝ => cfield[N, t, g, Fin.last M, p.1] :=
       (((Finset.measurable_sum _ fun i _ => (hσ i.castSucc).const_mul _).add
         (((hσ (Fin.last N)).const_mul _).const_mul _)).const_mul _)
     exact (hf1.const_mul _).add ((measurable_const.add (measurable_snd.const_mul _)).const_mul _)
@@ -284,13 +263,13 @@ theorem integral_pi_shcherbinaTirozziAuxCavity_one (κ h : ℝ) (r : ℝ≥0) (r
     let E_old : (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) → ℝ^(N + 1) → ℝ :=
       fun d σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u)
         (fun j => d.2.1 j.castSucc) d.2.2 σ
-    let S_one : AuxDis → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-      Real.sqrt 1 * cfield⟨t, w.1.2.1, Fin.last M, p.1⟩ +
+    let S_one : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
+      Real.sqrt 1 * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
         Real.sqrt (1 - 1) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-    ∫ w : AuxDis, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1)
+    ∫ w : AuxDis[N, M], ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1)
         ∂(Measure.pi fun _ : R =>
           ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-            fun p => E_old w.1 p.1 + u (S_one w p)) ∂(auxLaw r) =
+            fun p => E_old w.1 p.1 + u (S_one w p)) ∂auxLaw[N, M, r] =
       ∫ d, ∫ a : R → ℝ^(N + 1), f a
         ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
           -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ)
@@ -304,7 +283,7 @@ theorem integral_pi_shcherbinaTirozziAuxCavity_one (κ h : ℝ) (r : ℝ≥0) (r
         ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
           -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ) :=
             ⟨_, rfl⟩
-  have hpt : ∀ w : AuxDis,
+  have hpt : ∀ w : AuxDis[N, M],
       ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1)
           ∂(Measure.pi fun _ : R =>
             ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
@@ -342,13 +321,13 @@ theorem integral_shcherbinaTirozziAuxCavity_zero (κ h : ℝ) (r : ℝ≥0) (rBa
     let E_old : (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) → ℝ^(N + 1) → ℝ :=
       fun d σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u)
         (fun j => d.2.1 j.castSucc) d.2.2 σ
-    let S_zero : AuxDis → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-      Real.sqrt 0 * cfield⟨t, w.1.2.1, Fin.last M, p.1⟩ +
+    let S_zero : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
+      Real.sqrt 0 * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
         Real.sqrt (1 - 0) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-    ∫ w : AuxDis, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1)
+    ∫ w : AuxDis[N, M], ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1)
         ∂(Measure.pi fun _ : R =>
           ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-            fun p => E_old w.1 p.1 + u (S_zero w p)) ∂(auxLaw r) =
+            fun p => E_old w.1 p.1 + u (S_zero w p)) ∂auxLaw[N, M, r] =
       ∫ d₀, ∫ a : R → ℝ^(N + 1), f a
         ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
           -shcherbinaTirozziCavityHamiltonian κ h r rBar t d₀.1 (fun _ => u) d₀.2.1 d₀.2.2 σ)
@@ -359,7 +338,7 @@ theorem integral_shcherbinaTirozziAuxCavity_zero (κ h : ℝ) (r : ℝ≥0) (rBa
         ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
           -shcherbinaTirozziCavityHamiltonian κ h r rBar t d₀.1 (fun _ => u) d₀.2.1 d₀.2.2 σ) :=
             ⟨_, rfl⟩
-  have hpt : ∀ w : AuxDis, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1)
+  have hpt : ∀ w : AuxDis[N, M], ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1)
         ∂(Measure.pi fun _ : R =>
           ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
             fun p => E_old w.1 p.1 + u (S_zero w p)) =
@@ -386,7 +365,7 @@ private theorem integral_auxLaw_eq_integral_mul_of_factor (r : ℝ≥0)
     (G : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) → ℝ) (k : ℝ → ℝ)
     (J : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) → ℝ → ℝ)
     (hJ : ∀ d z, J d z = G (d.1, (fun j => d.2.1 j.castSucc, d.2.2)) * k z) :
-    ∫ w : AuxDis, J w.1 w.2 ∂(auxLaw r) =
+    ∫ w : AuxDis[N, M], J w.1 w.2 ∂auxLaw[N, M, r] =
       (∫ z, k z ∂(gaussianReal 0 1)) *
         ∫ d₀, G d₀
           ∂((gaussianReal 0 r).prod
@@ -409,18 +388,18 @@ theorem integral_shcherbinaTirozziAuxCavity_zero_deriv_mul (α κ h : ℝ) (r : 
     let E_old : (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) → ℝ^(N + 1) → ℝ :=
       fun d σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u)
         (fun j => d.2.1 j.castSucc) d.2.2 σ
-    let S_zero : AuxDis → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-      Real.sqrt 0 * cfield⟨t, w.1.2.1, Fin.last M, p.1⟩ +
+    let S_zero : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
+      Real.sqrt 0 * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
         Real.sqrt (1 - 0) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
     let c : ℝ := Real.sqrt (ρ - q)
     let V : ℝ → ℝ := fun y =>
       (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
         ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-    α * (∫ w : AuxDis, ∫ σ : R → ℝ^(N + 1) × ℝ,
+    α * (∫ w : AuxDis[N, M], ∫ σ : R → ℝ^(N + 1) × ℝ,
           (deriv u (S_zero w (σ l₁)) * deriv u (S_zero w (σ l₂))) * f (fun l => (σ l).1)
           ∂(Measure.pi fun _ : R =>
             ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-              fun p => E_old w.1 p.1 + u (S_zero w p)) ∂(auxLaw r)) =
+              fun p => E_old w.1 p.1 + u (S_zero w p)) ∂auxLaw[N, M, r]) =
       (α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1)) *
         ∫ d₀, ∫ a : R → ℝ^(N + 1), f a
           ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
@@ -455,20 +434,20 @@ theorem integral_shcherbinaTirozziAuxCavity_zero_deriv_two (α κ h : ℝ) (r : 
     let E_old : (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) → ℝ^(N + 1) → ℝ :=
       fun d σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u)
         (fun j => d.2.1 j.castSucc) d.2.2 σ
-    let S_zero : AuxDis → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-      Real.sqrt 0 * cfield⟨t, w.1.2.1, Fin.last M, p.1⟩ +
+    let S_zero : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
+      Real.sqrt 0 * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
         Real.sqrt (1 - 0) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
     let c : ℝ := Real.sqrt (ρ - q)
     let W : ℝ → ℝ := fun y =>
       (∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
         Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
         ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-    α * (∫ w : AuxDis, ∫ σ : R → ℝ^(N + 1) × ℝ,
+    α * (∫ w : AuxDis[N, M], ∫ σ : R → ℝ^(N + 1) × ℝ,
           (deriv (deriv u) (S_zero w (σ l₁)) + deriv u (S_zero w (σ l₁)) ^ 2) *
             f (fun l => (σ l).1)
           ∂(Measure.pi fun _ : R =>
             ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-              fun p => E_old w.1 p.1 + u (S_zero w p)) ∂(auxLaw r)) =
+              fun p => E_old w.1 p.1 + u (S_zero w p)) ∂auxLaw[N, M, r]) =
       (α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1)) *
         ∫ d₀, ∫ a : R → ℝ^(N + 1), f a
           ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
@@ -502,7 +481,7 @@ theorem integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed {κ h r rBar t y q ρ
     let E_old : ℝ^(N + 1) → ℝ := fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) (fun j => g j.castSucc) g₀ σ
     let S_v : ℝ^(N + 1) × ℝ → ℝ := fun p =>
-      Real.sqrt v * cfield⟨t, g, Fin.last M, p.1⟩ +
+      Real.sqrt v * cfield[N, t, g, Fin.last M, p.1] +
         Real.sqrt (1 - v) * (Real.sqrt q * z + Real.sqrt (ρ - q) * p.2)
     let u_v : ℝ → ℝ := fun x =>
       Real.log (∫ ξ, Real.exp (u (x + Real.sqrt (1 - v) * Real.sqrt (ρ - q) * ξ))
@@ -513,13 +492,13 @@ theorem integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed {κ h r rBar t y q ρ
             fun p => E_old p.1 + u (S_v p)) =
       ∫ a : R → ℝ^(N + 1), f a
         ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          E_old σ + u_v (Real.sqrt v * cfield⟨t, g, Fin.last M, σ⟩ +
+          E_old σ + u_v (Real.sqrt v * cfield[N, t, g, Fin.last M, σ] +
             Real.sqrt (1 - v) * Real.sqrt q * z)) := by
   intro E_old S_v u_v
-  have hs : Measurable fun σ : ℝ^(N + 1) => Real.sqrt v * cfield⟨t, g, Fin.last M, σ⟩ +
+  have hs : Measurable fun σ : ℝ^(N + 1) => Real.sqrt v * cfield[N, t, g, Fin.last M, σ] +
       Real.sqrt (1 - v) * Real.sqrt q * z := Continuous.measurable (by fun_prop)
   have hS : ∀ p : ℝ^(N + 1) × ℝ, S_v p =
-      (Real.sqrt v * cfield⟨t, g, Fin.last M, p.1⟩ + Real.sqrt (1 - v) * Real.sqrt q * z) +
+      (Real.sqrt v * cfield[N, t, g, Fin.last M, p.1] + Real.sqrt (1 - v) * Real.sqrt q * z) +
         (Real.sqrt (1 - v) * Real.sqrt (ρ - q)) * p.2 := fun p => by
     dsimp only [S_v]; ring
   simp only [hS]
@@ -537,7 +516,7 @@ theorem integral_shcherbinaTirozziAuxCavity_eq_smoothed {κ h r rBar t y q ρ v 
     let E_old : ℝ^(N + 1) → ℝ := fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) (fun j => g j.castSucc) g₀ σ
     let S_v : ℝ^(N + 1) × ℝ → ℝ := fun p =>
-      Real.sqrt v * cfield⟨t, g, Fin.last M, p.1⟩ +
+      Real.sqrt v * cfield[N, t, g, Fin.last M, p.1] +
         Real.sqrt (1 - v) * (Real.sqrt q * z + Real.sqrt (ρ - q) * p.2)
     let u_v : ℝ → ℝ := fun x =>
       Real.log (∫ ξ, Real.exp (u (x + Real.sqrt (1 - v) * Real.sqrt (ρ - q) * ξ))
@@ -547,7 +526,7 @@ theorem integral_shcherbinaTirozziAuxCavity_eq_smoothed {κ h r rBar t y q ρ v 
           fun p => E_old p.1 + u (S_v p)) =
       ∫ σ : ℝ^(N + 1), f σ
         ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          E_old σ + u_v (Real.sqrt v * cfield⟨t, g, Fin.last M, σ⟩ +
+          E_old σ + u_v (Real.sqrt v * cfield[N, t, g, Fin.last M, σ] +
             Real.sqrt (1 - v) * Real.sqrt q * z)) := by
   intro E_old S_v u_v
   have hsm := integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed (R := Unit) (κ := κ) (h := h)
@@ -560,7 +539,7 @@ theorem integral_shcherbinaTirozziAuxCavity_eq_smoothed {κ h r rBar t y q ρ v 
     (fun p : ℝ^(N + 1) × ℝ => f p.1)
   have h2 := (measurePreserving_funUnique
     ((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-      E_old σ + u_v (Real.sqrt v * cfield⟨t, g, Fin.last M, σ⟩ +
+      E_old σ + u_v (Real.sqrt v * cfield[N, t, g, Fin.last M, σ] +
         Real.sqrt (1 - v) * Real.sqrt q * z)) Unit).integral_comp
     (MeasurableEquiv.funUnique Unit (ℝ^(N + 1))).measurableEmbedding f
   exact h1.symm.trans (hsm.trans h2)

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathVariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
 
 /-!
 # The derivative of the free energy on the interpolation path of the Shcherbina–Tirozzi model
@@ -28,17 +29,11 @@ theorem below is the sum rule in differential form: with `S₁₂ = N⁻¹ ∑ k
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Topology
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
 variable {N M : ℕ}
-
-/-- The law of the disorder `(g, v, g₀)`, with independent standard Gaussian entries. -/
-local notation "pathLaw[" N ", " M "]" => Measure.prod
-  (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-  (Measure.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1))
 
 /-- **The derivative of the free energy on the interpolation path.** The potentials `u k` are
 nonpositive with at most linear growth, and have two derivatives bounded by `D`. The time is

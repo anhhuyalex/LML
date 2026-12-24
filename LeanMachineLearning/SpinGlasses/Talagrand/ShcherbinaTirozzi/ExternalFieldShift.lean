@@ -33,12 +33,9 @@ is therefore an average over a standard Gaussian vector, with a shift that depen
 public section
 
 open MeasureTheory ProbabilityTheory Set Module
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 

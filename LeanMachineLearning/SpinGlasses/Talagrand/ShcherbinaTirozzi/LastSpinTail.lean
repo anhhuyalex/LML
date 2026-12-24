@@ -40,11 +40,9 @@ smoothed, is another case.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped RealInnerProductSpace NNReal
+open scoped RealInnerProductSpace NNReal SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 

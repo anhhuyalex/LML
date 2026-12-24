@@ -45,6 +45,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Module Matrix
 open scoped RealInnerProductSpace Matrix.Norms.L2Operator SpinGlasses.ConstraintOverlaps
+  SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
@@ -53,12 +54,6 @@ variable {N M : ℕ}
 /-- The disorder as one Euclidean vector: the matrix of the constraints, one additional Gaussian
 variable of each constraint, and the external field. -/
 local notation "Vec[" N ", " M "]" => EuclideanSpace ℝ ((Fin M × Fin N) ⊕ (Fin M ⊕ Fin N))
-
-/-- The law of the three parts of the disorder. -/
-local notation "pathLaw[" N ", " M "]" =>
-  Measure.prod (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (Measure.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1))
 
 /-- The three parts of the vector of the disorder. -/
 local notation "parts[" ω "]" => (fun k i => WithLp.ofLp ω (Sum.inl (k, i)),

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintRepair
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
 
 /-!
 # Hard constraints after a small change of the disorder
@@ -33,12 +34,9 @@ exponentially small probability only.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- A small number for three conditions at once. -/
 private theorem exists_pos_le_one_mul_le {p₁ p₂ p₃ q₁ q₂ q₃ : ℝ} (hp₁ : 0 ≤ p₁) (hp₂ : 0 ≤ p₂)

@@ -36,11 +36,9 @@ concentration under the Gibbs measure this gives Theorem 3.1.18 (and Theorem 3.1
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module Matrix
-open scoped RealInnerProductSpace Real Matrix.Norms.L2Operator
+open scoped RealInnerProductSpace Real Matrix.Norms.L2Operator SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 
@@ -218,7 +216,6 @@ private theorem goodDisorderSet_props (hM : M ≤ 10 * N) (hN : 1 ≤ N)
     linarith
   exact ⟨hCconv, hCm, hbad, hCpos⟩
 
-
 /-- Fourth-order moments around a centre: if `|f| ≤ K₉ B^* / N` and `|m| ≤ 768 K₉`, then for
 `4 k ≤ N` the moment of order `4 k` of `f - m` is at most the square of `Q^{2k}`, where
 `Q = 2 K₉ (40 + 768) + 1`. -/
@@ -250,7 +247,6 @@ private theorem integral_sub_pow_four_mul_le_of_disorder_growth {K₉ : ℝ} (hK
     refine le_of_eq ?_
     congr 1
     ring
-
 
 /-- **Concentration of a function of the disorder.** Suppose `|f| ≤ K₉ B^* / N` and that along
 every line of the disorder the derivative `f'` of `f` satisfies
@@ -335,7 +331,6 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
   · rw [hP, hQ, hL]
     exact integral_sub_pow_four_mul_le_of_disorder_growth hK₉ hM hN hk0 hk hf hgrowth
       (by rw [← hL]; exact hmb)
-
 
 /-- **Theorem 3.1.18 (Theorem 3.1.1) for `R_{1,1}`, Eqs. (3.8), (3.57):** for `4 k ≤ N`,
 `ν ((R_{1,1} - ν (R_{1,1})) ^ (2 k)) ≤ (K k / N) ^ k`, where `ν f = 𝔼 ⟨f⟩` and `K` depends only

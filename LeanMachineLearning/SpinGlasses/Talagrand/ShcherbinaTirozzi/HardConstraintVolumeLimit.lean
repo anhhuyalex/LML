@@ -50,7 +50,7 @@ radius, and the limit is continuous in the law and in the radius.
 public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 

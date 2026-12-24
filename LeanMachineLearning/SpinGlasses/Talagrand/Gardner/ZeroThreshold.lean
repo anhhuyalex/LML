@@ -37,12 +37,9 @@ is the critical density `gardnerCriticalDensity 0` of the replica-symmetric form
 public section
 
 open Filter MeasureTheory Module ProbabilityTheory
-open scoped RealInnerProductSpace Topology
+open scoped RealInnerProductSpace Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- **Wendel's theorem for Gaussian half-spaces.** With probability `2 ^ (-n) ∑ k < N, n.choose k`,
 the closed half-spaces of `n + 1` independent standard Gaussian vectors in dimension `N` have a

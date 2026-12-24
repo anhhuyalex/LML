@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCavityMean
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.SoftConstraintViolation
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
@@ -39,12 +40,9 @@ Gibbs measure does not depend on `g k`.
 public section
 
 open MeasureTheory ProbabilityTheory Set Module
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 

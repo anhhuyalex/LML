@@ -39,40 +39,24 @@ The proof follows `DisorderConcentration.lean` for the extended Gaussian disorde
 
 open MeasureTheory ProbabilityTheory Module Matrix
 open scoped RealInnerProductSpace Real NNReal Matrix.Norms.L2Operator Topology
+  SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
-
-local notation "Dis[" N ", " M "]" =>
-  ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))
-
-local notation "cavLaw[" N ", " M ", " r "]" =>
-  Measure.prod (gaussianReal 0 r)
-    (Measure.prod
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-
-local notation "stdDisLaw[" N ", " M "]" =>
-  Measure.prod (gaussianReal 0 1)
-    (Measure.prod
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
 
 local notation "B_std[" N ", " M "] " d:arg =>
   ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), d.2.1 k i ^ 2) +
     (∑ i : Fin (N + 1), d.2.2 i ^ 2) + d.1 ^ 2
 
 /-- The standard Gaussian vector on `(Fin M × Fin (N+1)) ⊕ Fin (N+1) ⊕ Unit` pushes forward to
-`stdDisLaw[N, M]`. -/
+`cavLaw[N, M, 1]`. -/
 private theorem measurePreserving_stdGaussian_cavityDisorder (N M : ℕ) :
     MeasurePreserving
       (fun ω : EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1))) =>
         ((ω (Sum.inl ()),
           (fun k i => ω (Sum.inr (Sum.inl (k, i))),
-           fun i => ω (Sum.inr (Sum.inr i)))) : Dis[N, M]))
+           fun i => ω (Sum.inr (Sum.inr i)))) : CavDis[N, M]))
       (stdGaussian (EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1)))))
-      stdDisLaw[N, M] := by
+      cavLaw[N, M, 1] := by
   have h1 : MeasurePreserving
       (fun ω : EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1))) => ω.ofLp)
       (stdGaussian (EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1)))))
@@ -92,10 +76,10 @@ private theorem measurePreserving_stdGaussian_cavityDisorder (N M : ℕ) :
     (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))).comp hrest1
   exact (hunit.prod hrest).comp (h2.comp h1)
 
-/-- Scaling the first coordinate by `√r` turns `stdDisLaw[N, M]` into `cavLaw[N, M, r]`. -/
+/-- Scaling the first coordinate by `√r` turns `cavLaw[N, M, 1]` into `cavLaw[N, M, r]`. -/
 private theorem measurePreserving_scale_y (N M : ℕ) (r : ℝ≥0) :
-    MeasurePreserving (fun d : Dis[N, M] => (Real.sqrt (r : ℝ) * d.1, d.2))
-      stdDisLaw[N, M] cavLaw[N, M, r] := by
+    MeasurePreserving (fun d : CavDis[N, M] => (Real.sqrt (r : ℝ) * d.1, d.2))
+      cavLaw[N, M, 1] cavLaw[N, M, r] := by
   have h1 : MeasurePreserving (fun z : ℝ => Real.sqrt (r : ℝ) * z)
       (gaussianReal 0 1) (gaussianReal 0 r) := by
     refine ⟨measurable_const.mul measurable_id, ?_⟩
@@ -103,11 +87,11 @@ private theorem measurePreserving_scale_y (N M : ℕ) (r : ℝ≥0) :
     simp [Real.sq_sqrt r.coe_nonneg]
   exact h1.prod (MeasurePreserving.id _)
 
-/-- Exponential moment of `B_std / 4` under `stdDisLaw[N, M]`:
+/-- Exponential moment of `B_std / 4` under `cavLaw[N, M, 1]`:
 `𝔼 exp (B_std / 4) ≤ exp (5 (N + 1))`. -/
 private theorem integral_exp_cavity_radius_div_four_le {N M : ℕ} (hM : M ≤ 10 * (N + 1)) :
-    Integrable (fun d : Dis[N, M] => Real.exp (B_std[N, M] d / 4)) stdDisLaw[N, M] ∧
-      ∫ d : Dis[N, M], Real.exp (B_std[N, M] d / 4) ∂stdDisLaw[N, M] ≤
+    Integrable (fun d : CavDis[N, M] => Real.exp (B_std[N, M] d / 4)) cavLaw[N, M, 1] ∧
+      ∫ d : CavDis[N, M], Real.exp (B_std[N, M] d / 4) ∂cavLaw[N, M, 1] ≤
         Real.exp (5 * ((N : ℝ) + 1)) := by
   have hB0 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N + 1) (M := M) hM
   have hy : Integrable (fun z : ℝ => Real.exp (z ^ 2 / 4)) (gaussianReal 0 1) := by
@@ -126,7 +110,7 @@ private theorem integral_exp_cavity_radius_div_four_le {N M : ℕ} (hM : M ≤ 1
   let f₂ : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → ℝ := fun p =>
     Real.exp ((((N + 1 : ℕ) : ℝ) + Real.sqrt (∑ k, ∑ i, p.1 k i ^ 2) +
       ∑ i, p.2 i ^ 2) / 4)
-  have hsplit : ∀ d : Dis[N, M], Real.exp (B_std[N, M] d / 4) = f₁ d.1 * f₂ d.2 := fun d => by
+  have hsplit : ∀ d : CavDis[N, M], Real.exp (B_std[N, M] d / 4) = f₁ d.1 * f₂ d.2 := fun d => by
     dsimp only [f₁, f₂]
     rw [← Real.exp_add]; congr 1; push_cast; ring
   simp_rw [hsplit]
@@ -142,19 +126,19 @@ private theorem integral_exp_cavity_radius_div_four_le {N M : ℕ} (hM : M ≤ 1
   push_cast
   linarith [Nat.cast_nonneg (α := ℝ) N]
 
-/-- Moments of `B_std` of every order under `stdDisLaw[N, M]`; the bound keeps its dependence
+/-- Moments of `B_std` of every order under `cavLaw[N, M, 1]`; the bound keeps its dependence
 on the order. -/
 private theorem integral_cavity_radius_pow_le_of_load_le {N M : ℕ} (hM : M ≤ 10 * (N + 1))
     (k : ℕ) :
-    Integrable (fun d : Dis[N, M] => B_std[N, M] d ^ k) stdDisLaw[N, M] ∧
-      ∫ d : Dis[N, M], B_std[N, M] d ^ k ∂stdDisLaw[N, M] ≤
+    Integrable (fun d : CavDis[N, M] => B_std[N, M] d ^ k) cavLaw[N, M, 1] ∧
+      ∫ d : CavDis[N, M], B_std[N, M] d ^ k ∂cavLaw[N, M, 1] ≤
         (8 * ((k : ℝ) + 5 * ((N : ℝ) + 1))) ^ k := by
   have hexp := integral_exp_cavity_radius_div_four_le hM
-  have h0 : 0 ≤ᵐ[stdDisLaw[N, M]] fun d : Dis[N, M] => B_std[N, M] d / 4 :=
+  have h0 : 0 ≤ᵐ[cavLaw[N, M, 1]] fun d : CavDis[N, M] => B_std[N, M] d / 4 :=
     ae_of_all _ fun d => div_nonneg (add_nonneg (add_nonneg (by positivity)
       (Finset.sum_nonneg fun _ _ => sq_nonneg _)) (sq_nonneg d.1)) (by norm_num)
   have hmom := integral_pow_le_of_integral_exp_le h0 hexp.1 hexp.2 k
-  have hpow : ∀ d : Dis[N, M], B_std[N, M] d ^ k = (4 : ℝ) ^ k * (B_std[N, M] d / 4) ^ k :=
+  have hpow : ∀ d : CavDis[N, M], B_std[N, M] d ^ k = (4 : ℝ) ^ k * (B_std[N, M] d / 4) ^ k :=
     fun d => by rw [← mul_pow]; congr 1; ring
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
@@ -168,12 +152,12 @@ private theorem integral_cavity_radius_pow_le_of_load_le {N M : ℕ} (hM : M ≤
         exact pow_add_pow_le (Nat.cast_nonneg _) (by positivity) hk0
     _ = (8 * ((k : ℝ) + 5 * ((N : ℝ) + 1))) ^ k := by rw [← mul_pow, ← mul_pow]; ring_nf
 
-/-- `k`-th moment of `B_std` under `stdDisLaw[N, M]`: for `k ≤ N + 1`,
+/-- `k`-th moment of `B_std` under `cavLaw[N, M, 1]`: for `k ≤ N + 1`,
 `𝔼 (B_std ^ k) ≤ (48 (N + 1)) ^ k`. -/
 private theorem integral_cavity_radius_pow_le {N M k : ℕ} (hM : M ≤ 10 * (N + 1))
     (hk : k ≤ N + 1) :
-    Integrable (fun d : Dis[N, M] => B_std[N, M] d ^ k) stdDisLaw[N, M] ∧
-      ∫ d : Dis[N, M], B_std[N, M] d ^ k ∂stdDisLaw[N, M] ≤ (48 * ((N : ℝ) + 1)) ^ k := by
+    Integrable (fun d : CavDis[N, M] => B_std[N, M] d ^ k) cavLaw[N, M, 1] ∧
+      ∫ d : CavDis[N, M], B_std[N, M] d ^ k ∂cavLaw[N, M, 1] ≤ (48 * ((N : ℝ) + 1)) ^ k := by
   obtain ⟨hi, hb⟩ := integral_cavity_radius_pow_le_of_load_le hM k
   refine ⟨hi, hb.trans (pow_le_pow_left₀ (by positivity) ?_ _)⟩
   have hk' : (k : ℝ) ≤ (N : ℝ) + 1 := by exact_mod_cast hk
@@ -188,7 +172,7 @@ theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → k ≤ 4 * (N + 1) → Measurable u →
       (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
-      let G (d : Dis[N, M]) : Measure (ℝ^(N + 1)) := volume.tilted fun σ =>
+      let G (d : CavDis[N, M]) : Measure (ℝ^(N + 1)) := volume.tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       Integrable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d)) cavLaw[N, M, r] ∧
         ∫ d, ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) ∂cavLaw[N, M, r] ≤ (K * ((N : ℝ) + 1)) ^ k := by
@@ -200,13 +184,13 @@ theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
   have hR : 0 ≤ R := r.coe_nonneg.trans hrR
   simp only [max_eq_left hR]
   have hmpS := measurePreserving_scale_y N M r
-  have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
+  have hE : Measurable fun p : CavDis[N, M] × ℝ^(N + 1) =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2 :=
     (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t (fun _ => hu)).neg
   have hm : Measurable fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) :=
     measurable_integral_tilted hE (measurable_norm.pow_const _)
   obtain ⟨hBi, hBle⟩ := integral_cavity_radius_pow_le_of_load_le (N := N) (M := M) hM k
-  have hpt (d : Dis[N, M]) :
+  have hpt (d : CavDis[N, M]) :
       ∫ σ, ‖σ‖ ^ (2 * k) ∂(G (Real.sqrt (r : ℝ) * d.1, d.2)) ≤
         (K₉ * (1 + R)) ^ k * B_std[N, M] d ^ k := by
     have h1 := (h319 N M k κ h r rBar t (Real.sqrt (r : ℝ) * d.1) u d.2.1 d.2.2
@@ -222,7 +206,7 @@ theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
       (mul_le_mul_of_nonneg_left ?_ hK₉) k
     nlinarith [sq_nonneg d.1]
   have hi : Integrable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G (Real.sqrt (r : ℝ) * d.1, d.2)))
-      stdDisLaw[N, M] :=
+      cavLaw[N, M, 1] :=
     (hBi.const_mul ((K₉ * (1 + R)) ^ k)).mono' (hm.comp hmpS.measurable).aestronglyMeasurable
       (ae_of_all _ fun d => by
         rw [Real.norm_of_nonneg (integral_nonneg fun _ => by positivity)]
@@ -253,14 +237,14 @@ private theorem goodCavityDisorderSet_props {N M : ℕ} (hM : M ≤ 10 * (N + 1)
       0 < (stdGaussian
         (EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1))))).real C := by
   set L : ℝ := 768 with hL
-  set T : EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1))) → Dis[N, M] :=
+  set T : EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1))) → CavDis[N, M] :=
     fun ω => (ω (Sum.inl ()),
       (fun k i => ω (Sum.inr (Sum.inl (k, i))), fun i => ω (Sum.inr (Sum.inr i)))) with hT
   have hmp : MeasurePreserving T
       (stdGaussian (EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1)))))
-      stdDisLaw[N, M] := measurePreserving_stdGaussian_cavityDisorder N M
+      cavLaw[N, M, 1] := measurePreserving_stdGaussian_cavityDisorder N M
   set γ := stdGaussian (EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1)))) with hγ
-  have hBm : Measurable fun d : Dis[N, M] => B_std[N, M] d := by fun_prop
+  have hBm : Measurable fun d : CavDis[N, M] => B_std[N, M] d := by fun_prop
   subst hC
   set C : Set (EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1)))) :=
     {ω | B_std[N, M] (T ω) ≤ L * ((N : ℝ) + 1) ∧
@@ -325,7 +309,7 @@ private theorem goodCavityDisorderSet_props {N M : ℕ} (hM : M ≤ 10 * (N + 1)
         (mul_le_mul_of_nonneg_left hy.2 hb)).trans_eq ?_
       rw [← add_mul, hab, one_mul]
   have hbad : γ.real Cᶜ ≤ 3 * Real.exp (-(2 * ((N : ℝ) + 1))) := by
-    set S₁ : Set Dis[N, M] := {d | L * ((N : ℝ) + 1) ≤ B_std[N, M] d} with hS₁
+    set S₁ : Set CavDis[N, M] := {d | L * ((N : ℝ) + 1) ≤ B_std[N, M] d} with hS₁
     set S₂ : Set (Fin M → Fin (N + 1) → ℝ) :=
       {g | Real.sqrt (L * ((N : ℝ) + 1)) < ‖Matrix.of g‖} with hS₂
     have hsub : Cᶜ ⊆ T ⁻¹' S₁ ∪ T ⁻¹' (Set.univ ×ˢ (S₂ ×ˢ Set.univ)) := fun ω hω => by
@@ -333,13 +317,13 @@ private theorem goodCavityDisorderSet_props {N M : ℕ} (hM : M ≤ 10 * (N + 1)
       rw [Set.mem_union, not_or] at h
       refine hω ⟨le_of_lt (not_le.1 h.1),
         le_of_not_gt fun hlt => h.2 ⟨Set.mem_univ _, hlt, Set.mem_univ _⟩⟩
-    have h1 : stdDisLaw[N, M].real S₁ ≤ Real.exp (-(2 * ((N : ℝ) + 1))) := by
+    have h1 : cavLaw[N, M, 1].real S₁ ≤ Real.exp (-(2 * ((N : ℝ) + 1))) := by
       have hexp := integral_exp_cavity_radius_div_four_le (N := N) (M := M) hM
-      have hmk := mul_meas_ge_le_integral_of_nonneg (μ := stdDisLaw[N, M])
+      have hmk := mul_meas_ge_le_integral_of_nonneg (μ := cavLaw[N, M, 1])
         (f := fun d => Real.exp (B_std[N, M] d / 4)) (ae_of_all _ fun _ => (Real.exp_pos _).le)
         hexp.1 (Real.exp (L * ((N : ℝ) + 1) / 4))
-      have h2 : stdDisLaw[N, M].real S₁ ≤
-          stdDisLaw[N, M].real
+      have h2 : cavLaw[N, M, 1].real S₁ ≤
+          cavLaw[N, M, 1].real
             {d | Real.exp (L * ((N : ℝ) + 1) / 4) ≤ Real.exp (B_std[N, M] d / 4)} := by
         refine measureReal_mono (fun d (hd : L * ((N : ℝ) + 1) ≤ B_std[N, M] d) => ?_)
           (measure_ne_top _ _)
@@ -349,7 +333,7 @@ private theorem goodCavityDisorderSet_props {N M : ℕ} (hM : M ≤ 10 * (N + 1)
       refine le_of_mul_le_mul_left (h3.trans ?_) (Real.exp_pos (L * ((N : ℝ) + 1) / 4))
       rw [← Real.exp_add, Real.exp_le_exp, hL]
       linarith [Nat.cast_nonneg (α := ℝ) N]
-    have h2 : stdDisLaw[N, M].real (Set.univ ×ˢ (S₂ ×ˢ Set.univ)) ≤
+    have h2 : cavLaw[N, M, 1].real (Set.univ ×ˢ (S₂ ×ˢ Set.univ)) ≤
         2 * Real.exp (-(2 * ((N : ℝ) + 1))) := by
       rw [measureReal_prod_prod, probReal_univ, one_mul, measureReal_prod_prod, probReal_univ,
         mul_one]
@@ -374,8 +358,8 @@ private theorem goodCavityDisorderSet_props {N M : ℕ} (hM : M ≤ 10 * (N + 1)
           (Matrix.of g : Matrix (Fin M) (Fin (N + 1)) ℝ) :=
         continuous_matrix fun k i => (continuous_apply i).comp (continuous_apply k)
       exact measurableSet_lt measurable_const (continuous_norm.comp h1).measurable
-    have hpre : ∀ S : Set Dis[N, M], MeasurableSet S →
-        γ.real (T ⁻¹' S) = stdDisLaw[N, M].real S := fun S hS => by
+    have hpre : ∀ S : Set CavDis[N, M], MeasurableSet S →
+        γ.real (T ⁻¹' S) = cavLaw[N, M, 1].real S := fun S hS => by
       rw [measureReal_def, measureReal_def, hmp.measure_preimage hS.nullMeasurableSet]
     calc γ.real Cᶜ ≤ γ.real (T ⁻¹' S₁ ∪ T ⁻¹' (Set.univ ×ˢ (S₂ ×ˢ Set.univ))) :=
           measureReal_mono hsub (measure_ne_top γ _)
@@ -402,11 +386,11 @@ private theorem goodCavityDisorderSet_props {N M : ℕ} (hM : M ≤ 10 * (N + 1)
 /-- Fourth-order moments around a centre for functions of the standardized cavity disorder. -/
 private theorem integral_sub_pow_four_mul_le_of_cavityDisorder_growth {K₉ : ℝ} (hK₉ : 0 ≤ K₉)
     {N M k : ℕ} (hM : M ≤ 10 * (N + 1)) (hk0 : k ≠ 0) (hk : 4 * k ≤ N + 1)
-    {f : Dis[N, M] → ℝ} (hf : Measurable f)
+    {f : CavDis[N, M] → ℝ} (hf : Measurable f)
     (hgrowth : ∀ d, |f d| ≤ K₉ * B_std[N, M] d / ((N : ℝ) + 1))
     {m : ℝ} (hmb : |m| ≤ K₉ * 768) :
-    Integrable (fun d : Dis[N, M] => (f d - m) ^ (4 * k)) stdDisLaw[N, M] ∧
-      ∫ d : Dis[N, M], (f d - m) ^ (4 * k) ∂stdDisLaw[N, M] ≤
+    Integrable (fun d : CavDis[N, M] => (f d - m) ^ (4 * k)) cavLaw[N, M, 1] ∧
+      ∫ d : CavDis[N, M], (f d - m) ^ (4 * k) ∂cavLaw[N, M, 1] ≤
         ((2 * (K₉ * (48 + 768))) ^ (2 * k)) ^ 2 := by
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hrad := integral_cavity_radius_pow_le (N := N) (M := M) hM hk
@@ -429,15 +413,15 @@ private theorem integral_sub_pow_four_mul_le_of_cavityDisorder_growth {K₉ : �
 private theorem exists_integral_sub_integral_pow_le_of_cavityDisorder_gradient (K₉ K₁₆ : ℝ)
     (hK₉ : 0 ≤ K₉) (hK₁₆ : 0 ≤ K₁₆) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ), M ≤ 10 * (N + 1) → 4 * k ≤ N + 1 →
-      ∀ f : Dis[N, M] → ℝ, Measurable f →
+      ∀ f : CavDis[N, M] → ℝ, Measurable f →
       (∀ d, |f d| ≤ K₉ * B_std[N, M] d / ((N : ℝ) + 1)) →
-      (∀ d Δ : Dis[N, M], ∃ f' : ℝ,
+      (∀ d Δ : CavDis[N, M], ∃ f' : ℝ,
         HasDerivAt (fun s : ℝ => f (d + s • Δ)) f' 0 ∧
         f' ^ 2 ≤ K₁₆ * (B_std[N, M] d / ((N : ℝ) + 1) ^ 2 +
           B_std[N, M] d ^ 2 * ‖Matrix.of d.2.1‖ ^ 2 / ((N : ℝ) + 1) ^ 4) *
           ((∑ k, ∑ i, Δ.2.1 k i ^ 2) + (∑ i, Δ.2.2 i ^ 2) + Δ.1 ^ 2)) →
-      Integrable (fun d => (f d - ∫ e, f e ∂stdDisLaw[N, M]) ^ (2 * k)) stdDisLaw[N, M] ∧
-        ∫ d, (f d - ∫ e, f e ∂stdDisLaw[N, M]) ^ (2 * k) ∂stdDisLaw[N, M] ≤
+      Integrable (fun d => (f d - ∫ e, f e ∂cavLaw[N, M, 1]) ^ (2 * k)) cavLaw[N, M, 1] ∧
+        ∫ d, (f d - ∫ e, f e ∂cavLaw[N, M, 1]) ^ (2 * k) ∂cavLaw[N, M, 1] ≤
           (K * k / ((N : ℝ) + 1)) ^ k := by
   set L : ℝ := 768 with hL
   set Q : ℝ := 2 * (K₉ * (48 + L)) with hQ
@@ -448,15 +432,15 @@ private theorem exists_integral_sub_integral_pow_le_of_cavityDisorder_gradient (
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hB0 : ∀ d : Dis[N, M], 0 ≤ B_std[N, M] d := fun d =>
+  have hB0 : ∀ d : CavDis[N, M], 0 ≤ B_std[N, M] d := fun d =>
     add_nonneg (add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => sq_nonneg _))
       (sq_nonneg d.1)
-  set T : EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1))) → Dis[N, M] :=
+  set T : EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1))) → CavDis[N, M] :=
     fun ω => (ω (Sum.inl ()),
       (fun k i => ω (Sum.inr (Sum.inl (k, i))), fun i => ω (Sum.inr (Sum.inr i)))) with hT
   have hmp : MeasurePreserving T
       (stdGaussian (EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1)))))
-      stdDisLaw[N, M] := measurePreserving_stdGaussian_cavityDisorder N M
+      cavLaw[N, M, 1] := measurePreserving_stdGaussian_cavityDisorder N M
   set γ := stdGaussian (EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1)))) with hγ
   set C : Set (EuclideanSpace ℝ (Unit ⊕ ((Fin M × Fin (N + 1)) ⊕ Fin (N + 1)))) :=
     {ω | B_std[N, M] (T ω) ≤ L * ((N : ℝ) + 1) ∧
@@ -514,13 +498,13 @@ averages `m d = ∫ f ∂(Γ d)` have the growth and the derivatives of
 private theorem exists_integral_integral_sub_pow_le_of_cavityDisorder_gradient
     {K₉ K₁₁ K₁₆ R : ℝ} (hK₉ : 0 ≤ K₉) (hK₁₁ : 0 ≤ K₁₁) (hK₁₆ : 0 ≤ K₁₆) (hR : 0 ≤ R) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (r : ℝ≥0), (r : ℝ) ≤ R → M ≤ 10 * (N + 1) → 4 * k ≤ N + 1 →
-      ∀ {X : Type} [MeasurableSpace X] (Γ : Dis[N, M] → Measure X)
+      ∀ {X : Type} [MeasurableSpace X] (Γ : CavDis[N, M] → Measure X)
         [∀ d, IsProbabilityMeasure (Γ d)] {f : X → ℝ}, Measurable f →
-      (∀ F : Dis[N, M] → X → ℝ, Measurable (Function.uncurry F) →
+      (∀ F : CavDis[N, M] → X → ℝ, Measurable (Function.uncurry F) →
         (∀ d, Integrable (F d) (Γ d)) → Measurable fun d => ∫ p, F d p ∂(Γ d)) →
       (∀ d, Integrable f (Γ d)) →
       (∀ d, |∫ p, f p ∂(Γ d)| ≤ K₉ * B_std[N, M] d / ((N : ℝ) + 1)) →
-      (∀ d Δ : Dis[N, M], ∃ f' : ℝ,
+      (∀ d Δ : CavDis[N, M], ∃ f' : ℝ,
         HasDerivAt (fun s : ℝ => ∫ p, f p ∂(Γ (d + s • Δ))) f' 0 ∧
         f' ^ 2 ≤ K₁₆ * (B_std[N, M] d / ((N : ℝ) + 1) ^ 2 +
           B_std[N, M] d ^ 2 * ‖Matrix.of d.2.1‖ ^ 2 / ((N : ℝ) + 1) ^ 4) *
@@ -541,32 +525,32 @@ private theorem exists_integral_integral_sub_pow_le_of_cavityDisorder_gradient
   · simp
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hkN : k ≤ N + 1 := by omega
-  let S : Dis[N, M] → Dis[N, M] := fun d => (Real.sqrt (r : ℝ) * d.1, d.2)
-  have hmpS : MeasurePreserving S stdDisLaw[N, M] cavLaw[N, M, r] :=
+  let S : CavDis[N, M] → CavDis[N, M] := fun d => (Real.sqrt (r : ℝ) * d.1, d.2)
+  have hmpS : MeasurePreserving S cavLaw[N, M, 1] cavLaw[N, M, r] :=
     measurePreserving_scale_y N M r
-  have hS_line (d Δ : Dis[N, M]) (s : ℝ) : S (d + s • Δ) = S d + s • S Δ :=
+  have hS_line (d Δ : CavDis[N, M]) (s : ℝ) : S (d + s • Δ) = S d + s • S Δ :=
     Prod.ext (by simp only [S, Prod.fst_add, Prod.smul_fst, smul_eq_mul]; ring) rfl
-  obtain ⟨m, hm⟩ : ∃ m : Dis[N, M] → ℝ, ∀ d, ∫ q, f q ∂(Γ d) = m d := ⟨_, fun _ => rfl⟩
+  obtain ⟨m, hm⟩ : ∃ m : CavDis[N, M] → ℝ, ∀ d, ∫ q, f q ∂(Γ d) = m d := ⟨_, fun _ => rfl⟩
   have hmm : Measurable m := (funext hm) ▸ hmeas (fun _ => f) (hf.comp measurable_snd) hfi
   simp only [hm] at hgrowth₀ hgrad₀ hquench ⊢
-  have hB0 (d : Dis[N, M]) : 0 ≤ B_std[N, M] d :=
+  have hB0 (d : CavDis[N, M]) : 0 ≤ B_std[N, M] d :=
     add_nonneg (add_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => sq_nonneg _))
       (sq_nonneg _)
   have hr1 (x : ℝ) : (Real.sqrt (r : ℝ) * x) ^ 2 ≤ R * x ^ 2 := by
     rw [mul_pow, Real.sq_sqrt r.coe_nonneg]
     exact mul_le_mul_of_nonneg_right hrR (sq_nonneg _)
-  have hB_scale (d : Dis[N, M]) : B_std[N, M] (S d) ≤ (1 + R) * B_std[N, M] d := by
+  have hB_scale (d : CavDis[N, M]) : B_std[N, M] (S d) ≤ (1 + R) * B_std[N, M] d := by
     have hnn : 0 ≤ ((N : ℝ) + 1) + Real.sqrt (∑ k, ∑ i, d.2.1 k i ^ 2) +
         ∑ i, d.2.2 i ^ 2 := add_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
     change ((N : ℝ) + 1) + Real.sqrt (∑ k, ∑ i, d.2.1 k i ^ 2) + (∑ i, d.2.2 i ^ 2) +
       (Real.sqrt (r : ℝ) * d.1) ^ 2 ≤ _
     nlinarith only [hr1 d.1, sq_nonneg d.1, mul_nonneg hR hnn]
-  have hgrowth (d : Dis[N, M]) :
+  have hgrowth (d : CavDis[N, M]) :
       |m (S d)| ≤ (K₉ * (1 + R)) * B_std[N, M] d / ((N : ℝ) + 1) := by
     refine (hgrowth₀ (S d)).trans (div_le_div_of_nonneg_right ?_ hN0.le)
     rw [mul_assoc]
     exact mul_le_mul_of_nonneg_left (hB_scale d) hK₉
-  have hgrad (d Δ : Dis[N, M]) : ∃ f' : ℝ,
+  have hgrad (d Δ : CavDis[N, M]) : ∃ f' : ℝ,
       HasDerivAt (fun s : ℝ => m (S (d + s • Δ))) f' 0 ∧
       f' ^ 2 ≤ (K₁₆ * (1 + R) ^ 3) * (B_std[N, M] d / ((N : ℝ) + 1) ^ 2 +
         B_std[N, M] d ^ 2 * ‖Matrix.of d.2.1‖ ^ 2 / ((N : ℝ) + 1) ^ 4) *
@@ -596,25 +580,25 @@ private theorem exists_integral_integral_sub_pow_le_of_cavityDisorder_gradient
           positivity
       _ = _ := by ring
   have h17 := h317 N M k hM hk (fun d => m (S d)) (hmm.comp hmpS.measurable) hgrowth hgrad
-  have hmean_eq : ∫ e, m (S e) ∂stdDisLaw[N, M] = ∫ e, m e ∂cavLaw[N, M, r] := by
+  have hmean_eq : ∫ e, m (S e) ∂cavLaw[N, M, 1] = ∫ e, m e ∂cavLaw[N, M, r] := by
     rw [← hmpS.map_eq, integral_map hmpS.measurable.aemeasurable hmm.aestronglyMeasurable]
   rw [hmean_eq] at h17
   set c : ℝ := ∫ e, m e ∂cavLaw[N, M, r]
   -- a bound for the standardized disorder gives the bound for `cavLaw[N, M, r]`
-  have htransfer {g : Dis[N, M] → ℝ} (hg : Measurable g) {a : ℝ}
-      (h : Integrable (fun d => g (S d)) stdDisLaw[N, M] ∧ ∫ d, g (S d) ∂stdDisLaw[N, M] ≤ a) :
+  have htransfer {g : CavDis[N, M] → ℝ} (hg : Measurable g) {a : ℝ}
+      (h : Integrable (fun d => g (S d)) cavLaw[N, M, 1] ∧ ∫ d, g (S d) ∂cavLaw[N, M, 1] ≤ a) :
       Integrable g cavLaw[N, M, r] ∧ ∫ d, g d ∂cavLaw[N, M, r] ≤ a := by
     refine ⟨(hmpS.integrable_comp hg.aestronglyMeasurable).1 h.1, ?_⟩
     rw [← hmpS.map_eq, integral_map hmpS.measurable.aemeasurable hg.aestronglyMeasurable]
     exact h.2
   have h17' := htransfer ((hmm.sub_const c).pow_const (2 * k)) h17
-  have hq_meas : Measurable fun d : Dis[N, M] => ∫ p, (f p - m d) ^ (2 * k) ∂(Γ d) :=
+  have hq_meas : Measurable fun d : CavDis[N, M] => ∫ p, (f p - m d) ^ (2 * k) ∂(Γ d) :=
     hmeas (fun d p => (f p - m d) ^ (2 * k))
       (((hf.comp measurable_snd).sub (hmm.comp measurable_fst)).pow_const _)
       fun d => (hquench d).1
   have h12 := htransfer hq_meas (a := (48 * K₁₁ * (1 + R) * k / ((N : ℝ) + 1)) ^ k) (by
     have hrad := integral_cavity_radius_pow_le (N := N) (M := M) hM hkN
-    have hpt (d : Dis[N, M]) : ∫ p, (f p - m (S d)) ^ (2 * k) ∂(Γ (S d)) ≤
+    have hpt (d : CavDis[N, M]) : ∫ p, (f p - m (S d)) ^ (2 * k) ∂(Γ (S d)) ≤
         (K₁₁ * (1 + R) * k / ((N : ℝ) + 1) ^ 2) ^ k * B_std[N, M] d ^ k := by
       refine (hquench (S d)).2.trans ?_
       rw [← mul_pow]
@@ -624,7 +608,7 @@ private theorem exists_integral_integral_sub_pow_le_of_cavityDisorder_gradient
             div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hB_scale d) (by positivity))
               (by positivity)
         _ = K₁₁ * (1 + R) * k / ((N : ℝ) + 1) ^ 2 * B_std[N, M] d := by ring
-    have hi : Integrable (fun d => ∫ p, (f p - m (S d)) ^ (2 * k) ∂(Γ (S d))) stdDisLaw[N, M] :=
+    have hi : Integrable (fun d => ∫ p, (f p - m (S d)) ^ (2 * k) ∂(Γ (S d))) cavLaw[N, M, 1] :=
       Integrable.mono' (hrad.1.const_mul _) (hq_meas.comp hmpS.measurable).aestronglyMeasurable
         (ae_of_all _ fun d => by
           rw [Real.norm_of_nonneg (integral_nonneg fun p => (even_two_mul k).pow_nonneg _)]
@@ -657,7 +641,7 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       Differentiable ℝ u → (∀ x, |deriv u x| ≤ D) →
       (∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) →
-      let G : Dis[N, M] → Measure (ℝ^(N + 1)) := fun d =>
+      let G : CavDis[N, M] → Measure (ℝ^(N + 1)) := fun d =>
         volume.tilted fun σ =>
           -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       Integrable (fun d => ∫ σ, (((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 -
@@ -681,13 +665,13 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum := hu.measurable_of_univ
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hprob (d : Dis[N, M]) : IsProbabilityMeasure (G d) :=
+  have hprob (d : CavDis[N, M]) : IsProbabilityMeasure (G d) :=
     isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0)
       d.2.1 d.2.2
-  have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
+  have hE : Measurable fun p : CavDis[N, M] × ℝ^(N + 1) =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2 :=
     (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t (fun _ => hum)).neg
-  have hsq (d : Dis[N, M]) := h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2
+  have hsq (d : CavDis[N, M]) := h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2
     hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD
   simp only [mul_one, pow_one] at hsq
   refine hmain N M k r (hrR.trans (le_max_left R 0)) hM hk G (by fun_prop)
@@ -711,7 +695,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       Differentiable ℝ u → (∀ x, |deriv u x| ≤ D) →
       (∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) →
-      let G : Dis[N, M] → Measure (ℝ^(N + 1)) := fun d =>
+      let G : CavDis[N, M] → Measure (ℝ^(N + 1)) := fun d =>
         volume.tilted fun σ =>
           -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       Integrable (fun d => ∫ p, (((N : ℝ) + 1)⁻¹ * ⟪p.1, p.2⟫ -
@@ -735,18 +719,18 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum := hu.measurable_of_univ
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hprob (d : Dis[N, M]) : IsProbabilityMeasure (G d) :=
+  have hprob (d : CavDis[N, M]) : IsProbabilityMeasure (G d) :=
     isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0)
       d.2.1 d.2.2
-  have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
+  have hE : Measurable fun p : CavDis[N, M] × ℝ^(N + 1) =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2 :=
     (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t (fun _ => hum)).neg
-  have hsq (d : Dis[N, M]) := h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2
+  have hsq (d : CavDis[N, M]) := h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2
     hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD
   simp only [mul_one, pow_one] at hsq
-  have hnorm (d : Dis[N, M]) : MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G d) :=
+  have hnorm (d : CavDis[N, M]) : MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G d) :=
     (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 (hsq d).1
-  have h1 (d : Dis[N, M]) := (hnorm d).integrable one_le_two
+  have h1 (d : CavDis[N, M]) := (hnorm d).integrable one_le_two
   refine hmain N M k r (hrR.trans (le_max_left R 0)) hM hk (fun d => (G d).prod (G d))
     (by fun_prop) (fun F hF hFi => measurable_integral_prod_tilted_dep hE hF hFi)
     (fun d => ((h1 d).inner_fst_snd (h1 d)).const_mul _) (fun d => ?_)

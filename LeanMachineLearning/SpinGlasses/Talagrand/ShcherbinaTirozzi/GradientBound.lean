@@ -36,11 +36,9 @@ along an arbitrary line `t ↦ (g + t Δ, g₀ + t Δ₀)` in the disorder space
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module Matrix
-open scoped RealInnerProductSpace Real Matrix.Norms.L2Operator Topology
+open scoped RealInnerProductSpace Real Matrix.Norms.L2Operator Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 

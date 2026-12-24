@@ -44,16 +44,6 @@ open MeasureTheory Filter Topology Function
 
 namespace MeasureTheory
 
-private theorem envelope_one_add_norm_mul_one_add_abs {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] (F : V) (d : ℝ) :
-    1 ≤ (1 + ‖F‖) * (1 + |d|) ∧ ‖F‖ ≤ (1 + ‖F‖) * (1 + |d|) ∧ |d| ≤ (1 + ‖F‖) * (1 + |d|) ∧
-      ‖d • F‖ ≤ (1 + ‖F‖) * (1 + |d|) := by
-  have h1 := norm_nonneg F
-  have h2 := abs_nonneg d
-  have h3 := mul_nonneg h1 h2
-  rw [norm_smul, Real.norm_eq_abs]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith only [h1, h2, h3]
-
 /-- **Derivative of a moving, unbounded observable under a varying tilt.** If
 `(1 + ‖F r‖) (1 + |∂_r e|) exp (e r)` and `‖∂_r F‖ exp (e r)` are bounded by an integrable function
 for all `r` near `t`, then `r ↦ ⟨F r⟩_{e r}` has the derivative
@@ -72,10 +62,16 @@ theorem hasDerivAt_integral_tilted_moving_of_ae_envelope {α V : Type*} [Measura
       ((∫ a, F' t a ∂μ.tilted (e t)) + ((∫ a, e' t a • F t a ∂μ.tilted (e t)) -
         (∫ a, e' t a ∂μ.tilted (e t)) • ∫ a, F t a ∂μ.tilted (e t))) t := by
   have ht : t ∈ s := mem_of_mem_nhds hs
-  have hle (r : ℝ) (a : α) := envelope_one_add_norm_mul_one_add_abs (F r a) (e' r a)
-  have key : ∀ᵐ a ∂μ, ∀ r ∈ s, ∀ c : ℝ, c ≤ (1 + ‖F r a‖) * (1 + |e' r a|) →
-      c * Real.exp (e r a) ≤ b a := hbd.mono fun a h r hr c hc =>
-    (mul_le_mul_of_nonneg_right hc (Real.exp_pos _).le).trans (h r hr)
+  have key : ∀ᵐ a ∂μ, ∀ r ∈ s, Real.exp (e r a) ≤ b a ∧ |e' r a| * Real.exp (e r a) ≤ b a ∧
+      ‖F r a‖ * Real.exp (e r a) ≤ b a ∧ ‖e' r a • F r a‖ * Real.exp (e r a) ≤ b a := by
+    filter_upwards [hbd] with a h r hr
+    have h0 := h r hr
+    have h1 := mul_nonneg (norm_nonneg (F r a)) (Real.exp_pos (e r a)).le
+    have h2 := mul_nonneg (abs_nonneg (e' r a)) (Real.exp_pos (e r a)).le
+    have h3 := mul_nonneg (norm_nonneg (F r a)) h2
+    have h4 := Real.exp_pos (e r a)
+    rw [norm_smul, Real.norm_eq_abs]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
   have hexp (r) (hr : r ∈ s) : AEStronglyMeasurable (fun a => Real.exp (e r a)) μ :=
     Real.continuous_exp.comp_aestronglyMeasurable (he r hr)
   have hi {g : α → V} (hg : AEStronglyMeasurable g μ)
@@ -83,42 +79,20 @@ theorem hasDerivAt_integral_tilted_moving_of_ae_envelope {α V : Type*} [Measura
       Integrable (fun a => Real.exp (e t a) • g a) μ :=
     hb.mono' ((hexp t ht).smul hg) (h.mono fun a ha => by
       rwa [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm])
-  have hZi : Integrable (fun a => Real.exp (e t a)) μ := by
-    refine hb.mono' (hexp t ht) (key.mono fun a h => ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← one_mul (Real.exp _)]
-    exact h t ht 1 (hle t a).1
-  have h1 := hi (hF t ht) (key.mono fun a h => h t ht _ (hle t a).2.1)
-  have h2 := hi hF' (hbd'.mono fun a h => h t ht)
-  have h3 := hi (he'.smul (hF t ht)) (key.mono fun a h => h t ht _ (hle t a).2.2.2)
-  have hnum : HasDerivAt (fun r => ∫ a, Real.exp (e r a) • F r a ∂μ)
-      (∫ a, (Real.exp (e t a) • F' t a + Real.exp (e t a) • (e' t • F t) a) ∂μ) t := by
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun a => b a + b a)
-      (F' := fun r a => Real.exp (e r a) • F' r a + Real.exp (e r a) • (e' r • F r) a) hs
-      (eventually_of_mem hs fun r hr => (hexp r hr).smul (hF r hr)) h1 (h2.add h3).1 ?_
-      (hb.add hb) ?_).2
-    · filter_upwards [key, hbd'] with a h h' r hr
-      refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;>
-        rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm]
-      · exact h' r hr
-      · exact h r hr _ (hle r a).2.2.2
-    · filter_upwards [hd, hFd] with a h h' r hr
-      exact ((h r hr).exp.smul (h' r hr)).congr_deriv (by rw [Pi.smul_apply', smul_smul])
-  have hden : HasDerivAt (fun r => ∫ a, Real.exp (e r a) ∂μ) (∫ a, Real.exp (e t a) * e' t a ∂μ)
-      t := by
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := b)
-      (F' := fun r a => Real.exp (e r a) * e' r a) hs (eventually_of_mem hs hexp) hZi
-      ((hexp t ht).mul he') ?_ hb (hd.mono fun a h r hr => (h r hr).exp)).2
-    filter_upwards [key] with a h r hr
-    rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm, Real.norm_eq_abs]
-    exact h r hr _ (hle r a).2.2.1
-  have hZ := (integral_exp_pos hZi).ne'
-  rw [integral_add h2 h3] at hnum
-  simp_rw [integral_tilted_eq_inv_smul]
-  refine ((hden.inv hZ).smul hnum).congr_deriv ?_
-  simp only [Pi.inv_apply, Pi.smul_apply', smul_eq_mul, smul_add, smul_smul, neg_div, neg_smul]
-  rw [add_assoc, sub_eq_add_neg]
-  congr 3
-  field_simp
+  have hZ : Integrable (fun a => Real.exp (e t a)) μ := hb.mono' (hexp t ht)
+    (key.mono fun a h => by simpa using (h t ht).1)
+  have h1 := hi hF' (hbd'.mono fun a h => h t ht)
+  have h2 := hi (he'.smul (hF t ht)) (key.mono fun a h => (h t ht).2.2.2)
+  refine (hasDerivAt_integral_tilted_moving_of_dominated hs (eventually_of_mem hs hexp) hZ
+    (he'.mul (hexp t ht)) hb (key.mono fun a h r hr => by simpa [abs_mul] using (h r hr).2.1) hd
+    (eventually_of_mem hs fun r hr => (hexp r hr).smul (hF r hr))
+    (hi (hF t ht) (key.mono fun a h => (h t ht).2.2.1))
+    ((hexp t ht).smul (hF'.add (he'.smul (hF t ht)))) (hb.add hb) ?_ hFd).congr_deriv ?_
+  · filter_upwards [key, hbd'] with a h h' r hr
+    exact (mul_le_mul_of_nonneg_right (norm_add_le _ _) (Real.exp_pos _).le).trans
+      ((add_mul _ _ _).trans_le (add_le_add (h' r hr) (h r hr).2.2.2))
+  · exact (congrArg (· - _) (integral_add ((integrable_tilted_iff hZ _).2 h1)
+      ((integrable_tilted_iff hZ _).2 h2))).trans (add_sub_assoc _ _ _)
 
 end MeasureTheory
 

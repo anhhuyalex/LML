@@ -1358,9 +1358,9 @@ Equation~\texttt{eq:exponential-Taylor-expansion}.
 \begin{definition}[Standard activations]
 \label{def:renorm:activations}
 \lean{NeuralNetwork.threshold, Real.sigmoid, NeuralNetwork.relu,
-NeuralNetwork.linear, NeuralNetwork.leakyRelu, NeuralNetwork.softplus,
-NeuralNetwork.swish, NeuralNetwork.standardNormalCDF, NeuralNetwork.gaussianErf,
-NeuralNetwork.gelu, NeuralNetwork.signedThreshold, NeuralNetwork.signedThreshold_eq_sign}
+NeuralNetwork.linear, NeuralNetwork.piecewiseLinear, NeuralNetwork.softplus,
+NeuralNetwork.swish, NeuralNetwork.gelu, TauCeti.Real.erf,
+NeuralNetwork.ite_nonneg_one_neg_one_eq_sign}
 \litsource{Roberts--Yaida, (2.9)--(2.12) and (2.14)--(2.18); the alternative with values $\pm1$ is in a footnote of Section~2.2}
 Define
 \begin{align*}
@@ -1374,14 +1374,14 @@ Define
  \operatorname{gelu}(z)&=z\,\Phi(z),
 \end{align*}
 where $\Phi=\texttt{ProbabilityTheory.cdf (gaussianReal 0 1)}$ is the standard normal CDF.
-The alternative signed perceptron from the source footnote is \texttt{signedThreshold}; away from
-the convention-sensitive value at zero it agrees with \texttt{Real.sign}.
+In Lean the leaky ReLU with slope $a$ is \texttt{piecewiseLinear 1 a}, the function with slope one on
+the positive half-line and slope $a$ on the negative one.
+The alternative perceptron from the source footnote, with the value $1$ for $z\ge0$ and $-1$ for
+$z<0$, agrees with \texttt{Real.sign} away from the convention-sensitive value at zero.
 The hyperbolic-tangent and sinusoidal activations are Mathlib's \texttt{Real.tanh} and
 \texttt{Real.sin}; LML should not wrap them merely to change their names.
-Mathlib at the pinned revision has no \texttt{Real.erf}; defining GELU through the CDF avoids
-inventing that declaration.  The source's error function is instead defined as the displayed
-interval integral \texttt{gaussianErf};
-\texttt{standardNormalCDF\_eq\_erf} and \texttt{gelu\_eq\_erf} state the exact bridge.
+The source's error function is \texttt{TauCeti.Real.erf}, defined as the displayed interval integral.
+GELU is defined through the CDF, and \texttt{gelu\_eq\_erf} is its formula with the error function.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Neural Networks'', Section ``Activation Functions'' (\texttt{sec:activations}), including
@@ -1394,11 +1394,12 @@ displays immediately follow \texttt{eq:softplus}.
 \begin{lemma}[Measurability and continuity of activations]
 \label{lem:renorm:activationRegularity}
 \uses{def:renorm:activations}
-\lean{NeuralNetwork.measurable_threshold, continuous_sigmoid, NeuralNetwork.continuous_relu, NeuralNetwork.measurable_relu, NeuralNetwork.continuous_linear, NeuralNetwork.measurable_linear, NeuralNetwork.continuous_leakyRelu, NeuralNetwork.measurable_leakyRelu, NeuralNetwork.continuous_softplus, NeuralNetwork.measurable_softplus, NeuralNetwork.continuous_swish, NeuralNetwork.measurable_swish, NeuralNetwork.measurable_standardNormalCDF, NeuralNetwork.measurable_gelu, Real.continuous_tanh, Continuous.measurable, Real.continuous_sin, NeuralNetwork.continuous_standardNormalCDF, NeuralNetwork.continuous_gelu, contDiff_sigmoid, NeuralNetwork.contDiff_tanh, Real.contDiff_sin, NeuralNetwork.contDiff_softplus, NeuralNetwork.contDiff_swish, NeuralNetwork.contDiff_gaussianErf, NeuralNetwork.contDiff_standardNormalCDF, NeuralNetwork.contDiff_gelu, NeuralNetwork.not_continuousAt_threshold_zero}
+\lean{NeuralNetwork.measurable_threshold, continuous_sigmoid, NeuralNetwork.continuous_relu, NeuralNetwork.measurable_relu, NeuralNetwork.continuous_linear, NeuralNetwork.measurable_linear, NeuralNetwork.continuous_piecewiseLinear, NeuralNetwork.measurable_piecewiseLinear, NeuralNetwork.continuous_softplus, NeuralNetwork.measurable_softplus, NeuralNetwork.continuous_swish, NeuralNetwork.measurable_swish, NeuralNetwork.measurable_gelu, Real.continuous_tanh, Continuous.measurable, Real.continuous_sin, NeuralNetwork.continuous_gelu, contDiff_sigmoid, Real.contDiff_tanh, Real.contDiff_sin, NeuralNetwork.contDiff_softplus, NeuralNetwork.contDiff_swish, Real.analyticOnNhd_erf, ProbabilityTheory.analyticOnNhd_cdf_gaussianReal, NeuralNetwork.contDiff_gelu, NeuralNetwork.not_continuousAt_threshold_zero}
 \litsource{Compare Roberts--Yaida, Section~2.2, where smoothness is mentioned in the text; auxiliary for the measurability in Definition~\ref{def:renorm:outputLaw}}
 Threshold is Borel measurable and discontinuous at zero.  Logistic, ReLU, leaky ReLU, softplus,
 SWISH, and GELU are continuous.  Logistic, tanh, sine, softplus, SWISH, the error function, the
-standard normal CDF, and GELU are smooth.  Every activation used to form an induced law has a named
+standard normal CDF, and GELU are smooth; the error function and the CDF of every Gaussian law of
+nonzero variance are analytic on $\mathbb R$.  Every activation used to form an induced law has a named
 measurability theorem.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
@@ -1433,11 +1434,10 @@ Chapter ``Neural Networks'', Section ``Activation Functions'' (\texttt{sec:activ
 \label{thm:renorm:posHomogeneousClassification}
 \uses{def:renorm:posHomogeneous, def:renorm:activations}
 \lean{NeuralNetwork.posHomogeneous_iff_eq_piecewiseLinear,
-NeuralNetwork.posHomogeneous_and_apply_one_iff_eq_leakyRelu,
+NeuralNetwork.posHomogeneous_and_apply_one_iff_exists_piecewiseLinear_one,
 NeuralNetwork.piecewiseLinear, NeuralNetwork.PosHomogeneous.zero,
-NeuralNetwork.posHomogeneous_piecewiseLinear, NeuralNetwork.piecewiseLinear_one,
-NeuralNetwork.posHomogeneous_linear, NeuralNetwork.posHomogeneous_relu,
-NeuralNetwork.posHomogeneous_leakyRelu}
+NeuralNetwork.posHomogeneous_piecewiseLinear, NeuralNetwork.relu_eq_piecewiseLinear,
+NeuralNetwork.posHomogeneous_linear, NeuralNetwork.posHomogeneous_relu}
 \litsource{Roberts--Yaida, (2.13) and (2.14), with ``by and only by''; the necessity is discussed in footnote~8 of Section~2.2}
 For $\sigma:\mathbb R\to\mathbb R$, positive one-homogeneity is equivalent to the existence of
 $a_+,a_-\in\mathbb R$ such that
@@ -1466,17 +1466,16 @@ present in the statement.
 \uses{def:renorm:activations, thm:renorm:posHomogeneousClassification}
 \lean{NeuralNetwork.logistic_eq_half_add_half_tanh,
 Real.tanh_eq, NeuralNetwork.tanh_eq_exp_two_mul,
-NeuralNetwork.standardNormalCDF_eq_erf, NeuralNetwork.gelu_eq_erf,
+TauCeti.Probability.cdf_gaussianReal_zero_one, NeuralNetwork.gelu_eq_erf,
 Real.sigmoid_pos, Real.sigmoid_lt_one,
 Real.sigmoid_zero, Real.tanh_zero,
 Real.sin_zero, Real.sin_periodic,
 NeuralNetwork.softplus_zero, NeuralNetwork.swish_zero, NeuralNetwork.gelu_zero,
 NeuralNetwork.hasDerivAt_tanh_zero,
-NeuralNetwork.tendsto_standardNormalCDF_atTop,
-NeuralNetwork.tendsto_standardNormalCDF_atBot,
+ProbabilityTheory.tendsto_cdf_atTop, ProbabilityTheory.tendsto_cdf_atBot,
 Real.tendsto_sigmoid_atTop,
-Real.tendsto_sigmoid_atBot, NeuralNetwork.tendsto_tanh_atTop,
-NeuralNetwork.tendsto_tanh_atBot, NeuralNetwork.tendsto_softplus_sub_id_atTop,
+Real.tendsto_sigmoid_atBot, Real.tendsto_tanh_atTop,
+Real.tendsto_tanh_atBot, NeuralNetwork.tendsto_softplus_sub_id_atTop,
 NeuralNetwork.tendsto_softplus_div_exp_atBot, NeuralNetwork.tendsto_swish_sub_id_atTop,
 NeuralNetwork.tendsto_swish_atBot, NeuralNetwork.tendsto_gelu_sub_id_atTop,
 NeuralNetwork.tendsto_gelu_atBot, NeuralNetwork.nonhomogeneous_activations,
@@ -1485,14 +1484,7 @@ NeuralNetwork.not_posHomogeneous_logistic,
 NeuralNetwork.not_posHomogeneous_sin,
 NeuralNetwork.differentiableAt_piecewiseLinear_zero_iff,
 NeuralNetwork.not_differentiableAt_relu_zero,
-NeuralNetwork.differentiableAt_leakyRelu_zero_iff,
-NeuralNetwork.PassesThroughOrigin, NeuralNetwork.BinaryValued,
-NeuralNetwork.Saturates, NeuralNetwork.binaryValued_threshold,
-NeuralNetwork.not_passesThroughOrigin_threshold,
-NeuralNetwork.not_passesThroughOrigin_logistic,
-NeuralNetwork.passesThroughOrigin_relu,
-NeuralNetwork.passesThroughOrigin_tanh,
-NeuralNetwork.saturates_logistic, NeuralNetwork.saturates_tanh}
+NeuralNetwork.threshold_eq_zero_or_one, NeuralNetwork.threshold_of_nonneg}
 \litsource{Roberts--Yaida, (2.10), (2.11), (2.17), (2.18) and the text of Section~2.2; the limits make the approximations in the text precise}
 The exact exponential formulas for tanh, the logistic--tanh identity, the CDF--error-function
 identity, the values at zero, and sine periodicity all hold.  For every finite input, logistic takes
@@ -1503,9 +1495,11 @@ Every informal large-argument approximation in the activation section is represe
 \texttt{Tendsto} statement.
 Threshold, logistic, tanh, softplus, SWISH, and GELU are not positively homogeneous.  Finally,
 \texttt{piecewiseLinear aPos aNeg} is differentiable at zero exactly when the slopes agree.  Sine
-has its own named non-homogeneity theorem; ReLU is not differentiable at zero, and leaky ReLU is
-differentiable there exactly at slope parameter one.  Binary-valuedness, passing through the
-origin, and two-sided saturation package objective properties without asserting optimizer quality.
+has its own named non-homogeneity theorem; ReLU is not differentiable at zero, and leaky ReLU, the
+case \texttt{aPos = 1}, is differentiable there exactly at slope parameter one.  Threshold takes only
+the values zero and one.  Threshold and logistic do not pass through the origin, with the values $1$
+and $1/2$ at zero, whereas ReLU and tanh vanish there.  Logistic and tanh saturate: they have finite
+limits at both ends.
 
 The interpretation of logistic as mapping log-odds to probabilities is semantic once the formula
 and range are established.  Likewise, statements about historical popularity, backpropagation,
@@ -1532,7 +1526,7 @@ must not alternate between the two representations inside a proof.
 \begin{definition}[Dense affine layer]
 \label{def:renorm:denseLayer}
 \lean{NeuralNetwork.DenseLayer, NeuralNetwork.LayerParams,
-NeuralNetwork.DenseLayer.ofParams, NeuralNetwork.DenseLayer.toParams,
+NeuralNetwork.DenseLayer.ofParams,
 NeuralNetwork.DenseLayer.preactivation, NeuralNetwork.DenseLayer.preactivation_apply,
 NeuralNetwork.DenseLayer.activate, NeuralNetwork.DenseLayer.activate_apply,
 NeuralNetwork.DenseLayer.activate_threshold_eq_one_iff,
@@ -1654,13 +1648,13 @@ The dependent \texttt{Params} type is the formal shape-safe realization of that 
 \begin{definition}[Parameter count]
 \label{def:renorm:paramCount}
 \uses{def:renorm:mlp}
-\lean{NeuralNetwork.DenseLayer.paramCount, NeuralNetwork.MLP.paramCount,
+\lean{NeuralNetwork.MLP.paramCount,
 NeuralNetwork.MLP.depth, NeuralNetwork.MLP.widths,
 NeuralNetwork.MLP.depth_eq_widths_length_sub_one,
 NeuralNetwork.MLP.paramCountFromWidths,
 NeuralNetwork.MLP.paramCount_eq_paramCountFromWidths,
 NeuralNetwork.MLPShape.paramCount, NeuralNetwork.MLPShape.depth,
-NeuralNetwork.MLPShape.widths, NeuralNetwork.exampleMLP45551}
+NeuralNetwork.MLPShape.widths, NeuralNetwork.MLP.paramCount_eq_of_widths_eq}
 \litsource{Roberts--Yaida, (2.7)}
 Set
 \[
@@ -1671,7 +1665,7 @@ $n_0,\ldots,n_L$, prove
 \[
   \operatorname{paramCount}=\sum_{\ell=1}^{L}(n_\ell+n_\ell n_{\ell-1}).
 \]
-The source's example with widths $(4,5,5,5,1)$ is a compile-time test whose result is $91$.
+Every MLP with the widths $(4,5,5,5,1)$ of the source's example has $91$ parameters.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Neural Networks'', Section ``Function Approximation'' (\texttt{sec:MLP\_intro}), in the
@@ -1686,14 +1680,15 @@ arbitrary width profiles, for which the exact adjacent-width products are the co
 
 \begin{definition}[Evaluation on a finite dataset]
 \label{def:renorm:evalBatch}
-\uses{def:renorm:mlp}
-\lean{NeuralNetwork.Dataset, NeuralNetwork.MLP.evalBatch,
-NeuralNetwork.MLP.evalBatch_apply}
+\uses{def:renorm:mlp, def:renorm:paramModel}
+\lean{NeuralNetwork.ParamModel.evalBatch}
 \litsource{Roberts--Yaida, (2.2) for the data and (2.23) for the outputs}
 For a finite sample type $A$ and data $D:A\to(I\to\mathbb R)$, define
 \[
   \operatorname{evalBatch}(N,D)(a)=\operatorname{eval}(N,D(a)).
 \]
+In Lean this is defined for every parameterized model, an MLP of a fixed shape being the case
+\texttt{MLPShape.paramModel}.
 Keep sample indices and neural indices in separate arguments.  This makes the intended output type
 $A\to(J\to\mathbb R)$ explicit and prevents accidental transposition of the two indices.
 
@@ -1846,18 +1841,19 @@ pushforward formula.
 \begin{definition}[Deterministic conditional output]
 \label{def:renorm:detOutputKernel}
 \uses{def:renorm:paramModel}
-\lean{NeuralNetwork.ParamModel.deterministicOutputKernel,
-NeuralNetwork.ParamModel.parameterOutputKernel,
-NeuralNetwork.ParamModel.parameterOutputKernel_comp_eq_outputLaw,
-NeuralNetwork.ParamModel.deterministicOutputKernel_apply}
+\lean{ProbabilityTheory.Kernel.deterministic,
+NeuralNetwork.ParamModel.measurable_evalBatch_dataset,
+NeuralNetwork.ParamModel.measurable_evalBatch,
+ProbabilityTheory.Kernel.deterministic_apply,
+NeuralNetwork.ParamModel.deterministic_evalBatch_comp_eq_outputLaw}
 \litsource{Roberts--Yaida, Section~2.3, the deterministic conditional law in (2.33)--(2.35)}
 For fixed parameters $\theta$, the conditional output kernel is
 \[
   \texttt{Kernel.deterministic}\bigl(D\mapsto F(\theta,D)\bigr).
 \]
 At a fixed dataset this evaluates to the Dirac measure at the computed output.  There are two
-useful orientations: \texttt{deterministicOutputKernel} fixes parameters and varies datasets,
-whereas \texttt{parameterOutputKernel} fixes a dataset and varies parameters.  Integrating the
+useful orientations, both given by \texttt{Kernel.deterministic}: the first fixes the parameters and
+varies the dataset, the second fixes a dataset and varies the parameters.  Integrating the
 latter against the parameter law recovers Definition~\ref{def:renorm:outputLaw} through
 \texttt{Measure.deterministic\_comp\_eq\_map}.
 
@@ -1894,15 +1890,15 @@ distributions and the Dirac delta function'', equations \texttt{eq:dirac-mean},
 
 \begin{theorem}[Self-averaging characterizes a point mass]
 \label{thm:renorm:selfAveraging}
-\lean{NeuralNetwork.SelfAveragingAt,
-NeuralNetwork.selfAveragingAt_dirac,
-NeuralNetwork.selfAveragingAt_iff_eq_dirac}
+\lean{MeasureTheory.Measure.eq_dirac_iff_forall_integral_eq}
 \litsource{Roberts--Yaida, footnote~11 and (2.28); the restriction to bounded continuous functions is added here}
 For a probability measure $\mu$ on $\mathbb R$, the identity
 $\int f\,d\mu=f(s)$ for every bounded continuous $f$ holds if and only if
 $\mu=\delta_s$.  Bounded continuous observables are integrable under every probability law and
 separate finite Borel measures.  In Lean it suffices that $\mu$ is finite: taking $f=1$ shows that
-a self-averaging finite measure has mass one.
+a self-averaging finite measure has mass one.  The Lean statement holds on every topological space
+with its Borel $\sigma$-algebra in which the indicator of a closed set is a decreasing limit of bounded
+continuous functions, so in particular on every metric space.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Neural Networks'', Section \texttt{sec:MLP\_distribution}, the self-averaging footnote
@@ -1912,7 +1908,7 @@ attached to \texttt{eq:dirac-delta-normalization} and the defining property
 
 \begin{lemma}[Characteristic function of a deterministic law]
 \label{lem:renorm:charFunDirac}
-\lean{NeuralNetwork.charFun_dirac}
+\lean{MeasureTheory.charFun_dirac}
 \litsource{Compare Roberts--Yaida, (2.32), which is the inverse Fourier transform in formal notation}
 The characteristic function of $\delta_s$ is $t\mapsto e^{its}$.  This is the rigorous replacement
 in the initial library for the source's formal Fourier integral representation of $\delta$.
@@ -1926,9 +1922,7 @@ measure-theoretic statement extracted from that formal representation.
 
 \begin{theorem}[Gaussian regularization and the Dirac limit]
 \label{thm:renorm:diracLimit}
-\lean{NeuralNetwork.gaussianProbabilityMeasure,
-NeuralNetwork.diracProbabilityMeasure,
-NeuralNetwork.tendsto_gaussianProbabilityMeasure_zero_variance,
+\lean{NeuralNetwork.tendsto_gaussianReal_zero_variance,
 NeuralNetwork.gaussianPDFReal_eq_regularizedFourierIntegral,
 NeuralNetwork.not_integrable_dirac_fourierKernel}
 \litsource{Roberts--Yaida, (2.30)--(2.32), as a statement on weak convergence}
@@ -2208,10 +2202,8 @@ of different neurons follows because their parameter rows are independent.  Fina
 \begin{definition}[Randomized layer kernel]
 \label{def:renorm:randomLayerKernel}
 \uses{def:renorm:layerGaussianInit, def:renorm:denseLayer}
-\lean{NeuralNetwork.randomMapKernel, NeuralNetwork.randomMapKernel_apply,
-NeuralNetwork.batchActivate, NeuralNetwork.measurable_batchActivate,
-NeuralNetwork.batchActivationKernel,
-NeuralNetwork.batchActivationKernel_apply,
+\lean{ProbabilityTheory.Kernel.map_id_prod_const_apply,
+NeuralNetwork.measurable_comp_batch,
 NeuralNetwork.randomLayerKernel, NeuralNetwork.randomLayerKernel_apply}
 \litsource{Roberts--Yaida, (2.34), as a Markov kernel}
 Given a parameter measure $\nu$ and a jointly measurable layer evaluator $F$, define the kernel
@@ -2264,11 +2256,8 @@ applied directly to each layer law.
 \begin{definition}[Full hidden-layer trace]
 \label{def:renorm:hiddenLayerTrace}
 \uses{def:renorm:mlp, def:renorm:mlpShape}
-\lean{NeuralNetwork.MLP.HiddenLayerState,
-NeuralNetwork.MLP.hiddenTrace, NeuralNetwork.MLP.hiddenLayerTrace,
-NeuralNetwork.MLP.evalWithLayerTrace, NeuralNetwork.MLP.hiddenLayerTrace_length,
-NeuralNetwork.MLPShape.hiddenTrace, NeuralNetwork.MLPShape.hiddenLayerTrace,
-NeuralNetwork.MLPShape.evalWithLayerTrace}
+\lean{NeuralNetwork.MLP.hiddenTrace, NeuralNetwork.MLP.hiddenLayerTrace,
+NeuralNetwork.MLP.hiddenLayerTrace_length, NeuralNetwork.MLPShape.instantiate}
 \litsource{Roberts--Yaida, (2.5), the preactivations $z^{(\ell)}$ of all layers}
 For each hidden layer of width $k$, record the dependent pair
 \[
@@ -2444,9 +2433,7 @@ surviving indicator at $q=B(p,u,v)$.  Offset collisions remain separate summands
 \begin{theorem}[Convolutional versus unrestricted parameter count]
 \label{thm:renorm:convParamComparison}
 \uses{def:renorm:globalConvolution}
-\lean{NeuralNetwork.Conv2DLayer.unrestrictedGlobalDenseParamCount,
-NeuralNetwork.Conv2DLayer.toGlobalDenseLayer_paramCount,
-NeuralNetwork.Conv2DLayer.paramCount_le_unrestrictedGlobalDense}
+\lean{NeuralNetwork.Conv2DLayer.paramCount_le_unrestrictedGlobalDense}
 \litsource{Compare Roberts--Yaida, Section~2.1, the text after (2.8) on weight tying; the count is not given there}
 The unrestricted global layer has
 $|J||P|\,|I||P|+|J||P|$ scalar parameters.  Convolution has
@@ -2620,7 +2607,7 @@ does not rely on a nonexistent standalone audit file.
   \item \texttt{preactivation}: \texttt{DenseLayer.preactivation\_apply}.
   \item \texttt{mlp-definition}: \texttt{MLP.eval\_output} and \texttt{MLP.eval\_hidden}.
   \item all intermediate $z^{(\ell)}$ and $x^{(\ell)}$:
-    \texttt{MLP.hiddenLayerTrace} and \texttt{MLPShape.hiddenLayerTrace}.
+    \texttt{MLP.hiddenLayerTrace}, for a shape with parameters applied to \texttt{MLPShape.instantiate}.
   \item \texttt{conv-layer}: \texttt{Conv2DLayer.preactivation\_apply}.
   \item global sparse convolution and tying prose:
     \texttt{Conv2DLayer.toGlobalDenseLayer} and
@@ -2910,7 +2897,7 @@ activations.
 
 Third, the first implementation attempt strengthened the correct two-slope classification to
 ``every positively homogeneous scalar function is a leaky ReLU.''  That is false because this
-project's \texttt{leakyRelu a} fixes the positive-side slope to one: the homogeneous function
+project's leaky ReLU, \texttt{piecewiseLinear 1 a}, fixes the positive-side slope to one: the homogeneous function
 $z\mapsto2z$ is an immediate counterexample.  The error again violated \textbf{Rule 1} and
 \textbf{Rule 18}, and specifically Section~14.11's instruction to unfold the exact local
 definition rather than reason from a familiar name.  It also violated \textbf{Rule 9}: the
@@ -3869,9 +3856,8 @@ unproved all-orders cumulant theorem.
 The following refactors improve generality without making this chapter depend on an unstable
 redesign.
 \begin{enumerate}
-  \item Move deterministic \texttt{batchPreactivation} and \texttt{batchActivate} from
-    \texttt{InducedLaw.lean} to \texttt{Network.lean}, leaving deprecated compatibility aliases.
-    They are architecture operations, not facts about induced measures.
+  \item Move deterministic \texttt{batchPreactivation} from \texttt{InducedLaw.lean} to
+    \texttt{Network.lean}.  It is an architecture operation, not a fact about induced measures.
   \item Define \texttt{normalizedGram} once and express \texttt{layerCovariance} through it.  NTK
     and future signal-propagation code should share this object.
   \item Retain raw finite functions and \texttt{Matrix.mulVec} for layer algebra.  Cross to

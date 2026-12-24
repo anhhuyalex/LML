@@ -50,11 +50,9 @@ The statement bounds `Z` and not `log Z`, because `Z` can be zero.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Real ContDiff
+open scoped Real ContDiff SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 

@@ -215,13 +215,13 @@ private theorem isProbabilityMeasure_and_memLp_gibbs {E : Type*} [NormedAddCommG
 
 /-- The facts about the Gibbs measure and the Gibbs averages of the potentials which are needed to
 write the derivative with two replicas. -/
-private theorem gibbs_facts {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] {κ D δ : ℝ} (hκ : 0 < κ) {X : ι → E → ℝ} (hXm : ∀ i, Measurable (X i))
-    (hX : ∀ i x, |X i x| ≤ ‖x‖) {q : E → ℝ} (hqm : Measurable q) (hqκ : ∀ x, κ * ‖x‖ ^ 2 ≤ q x)
-    {u : K → ℝ → ℝ} (hu : ∀ k, Differentiable ℝ (u k))
-    (hu' : ∀ k, Differentiable ℝ (deriv (u k))) (hu0 : ∀ k y, u k y ≤ 0)
-    (huD : ∀ k y, -D * (1 + |y|) ≤ u k y) (hD : ∀ k y, |deriv (u k) y| ≤ D)
+private theorem isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] {κ D δ : ℝ} (hκ : 0 < κ) {X : ι → E → ℝ}
+    (hXm : ∀ i, Measurable (X i)) (hX : ∀ i x, |X i x| ≤ ‖x‖) {q : E → ℝ}
+    (hqm : Measurable q) (hqκ : ∀ x, κ * ‖x‖ ^ 2 ≤ q x) {u : K → ℝ → ℝ}
+    (hu : ∀ k, Differentiable ℝ (u k)) (hu' : ∀ k, Differentiable ℝ (deriv (u k)))
+    (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y) (hD : ∀ k y, |deriv (u k) y| ≤ D)
     (hD₂ : ∀ k y, |deriv (deriv (u k)) y| ≤ D) {A T : K → ℝ → ℝ}
     (hA : ∀ k y, A k y = ∫ ξ, deriv (u k) (y + δ * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => u k (y + δ * ξ))
@@ -255,8 +255,9 @@ be the means of `u k'` and of `u k'' + (u k')²` for the law of `ξ` with the we
 the module docstring. -/
 theorem hasDerivAt_integral_log_integral_exp_variances {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] {κ D L t : ℝ} (hκ : 0 < κ) {X : ι → E → ℝ} (hXm : ∀ i, Measurable (X i))
-    (hX : ∀ i x, |X i x| ≤ ‖x‖) {q : E → ℝ} (hqm : Measurable q) (hqκ : ∀ x, κ * ‖x‖ ^ 2 ≤ q x)
+    [μ.IsAddHaarMeasure] {κ D L t : ℝ} (hκ : 0 < κ)
+    {X : ι → E → ℝ} (hXm : ∀ i, Measurable (X i)) (hX : ∀ i x, |X i x| ≤ ‖x‖) {q : E → ℝ}
+    (hqm : Measurable q) (hqκ : ∀ x, κ * ‖x‖ ^ 2 ≤ q x)
     (hqL : ∀ x, ‖x‖ ≤ 1 → q x ≤ L) {u : K → ℝ → ℝ} (hu : ∀ k, Differentiable ℝ (u k))
     (hu' : ∀ k, Differentiable ℝ (deriv (u k))) (hu0 : ∀ k y, u k y ≤ 0)
     (huD : ∀ k y, -D * (1 + |y|) ≤ u k y) (hD : ∀ k y, |deriv (u k) y| ≤ D)
@@ -317,8 +318,9 @@ theorem hasDerivAt_integral_log_integral_exp_variances {E : Type*} [NormedAddCom
   · refine key.congr_deriv (integral_congr_ae (ae_of_all _ fun ω => ?_))
     simp only [← hA, ← hT, sub_add_cancel]
     simp only [← hG, eda, edb, eds, mul_comm (√(w t)), edw]
-    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := gibbs_facts μ hκ hXm hX hqm hqκ hu hu' hu0 huD hD hD₂ hA hT
-      (hYm ω) (√(s t)) ω.2.2 ((hG ω).trans (congrArg _ (funext (he t ω))))
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ :=
+      isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le μ hκ hXm hX hqm hqκ hu hu' hu0 huD hD
+        hD₂ hA hT (hYm ω) (√(s t)) ω.2.2 ((hG ω).trans (congrArg _ (funext (he t ω))))
     exact (replica_form (A := fun k x => A k (Y t ω x k)) (T := fun k x => T k (Y t ω x k))
       h3 h4 (fun k _ => h5 k _) (fun k _ => h6 k _) h2 _ _ _ _).trans (by ring)
   · exact fun k y => by simpa only [← hA, ← hT] using (hbd k y).2.2.2.2
@@ -375,8 +377,9 @@ theorem hasDerivAt_integral_log_integral_exp_sum_rule {E : Type*} [NormedAddComm
   rw [← integral_const_mul, han, hbw]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   have hYm (k) : Measurable fun x => Y t ω x k := by simp only [hY]; fun_prop
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := gibbs_facts μ hκ hXm hX hqm hqκ hu hu' hu0 huD hD hD₂ hA hT
-    hYm (√(s t)) ω.2.2 ((hG ω).trans (congrArg _ (funext (he t ω))))
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ :=
+    isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le μ hκ hXm hX hqm hqκ hu hu' hu0 huD hD
+      hD₂ hA hT hYm (√(s t)) ω.2.2 ((hG ω).trans (congrArg _ (funext (he t ω))))
   have hsum {F : K → ℝ} {C : ℝ} (hF : ∀ k, |F k| ≤ C) : |∑ k, F k| ≤ Fintype.card K * C := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans
       ((Finset.sum_le_card_nsmul _ _ C fun k _ => hF k).trans_eq ?_)

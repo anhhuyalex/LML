@@ -68,8 +68,8 @@ Written on 24 December. The review read the Lean statements of the main theorems
 **To do, in this order.**
 
 1. - [ ] Step 16: carry the minimax formula over to hard constraints and to the volume in balls, for densities in [1, 2). No such theorem was found. It would remove the condition α < 1 from step 9.
-2. - [ ] Use the existing notation file. `ShcherbinaTirozzi/OverlapNotation.lean` has scoped notations for `ℝ^n` and `Dis[N, M]`, but about 40 files in `ShcherbinaTirozzi/` and 5 in `Gardner/` declare `ℝ^n` again, and 10 declare `Dis[N, M]` again. Move into it also the cavity field `cfield[…]` (declared in 14 files), `cavLaw[…]` (9 files), `auxLaw[…]` and `AuxDis[…]` (8 files each), and `pathLaw[…]` (6 files).
-3. - [ ] Rename three lemmas whose names end in `_facts`: `path_derivative_facts` (`PathSumRule.lean`, line 307), `gibbs_facts` (`ForMathlib/Probability/Gibbs/RandomConstraintPathVariance.lean`, line 218) and `confined_second_moment_facts` (`ForMathlib/Probability/Gibbs/PrescribedSecondMoment.lean`, line 53). The name should state the conclusion.
+2. - [x] Done 24 December: the notations are in `ShcherbinaTirozzi/DisorderNotation.lean`, scope `SpinGlasses.DisorderNotation`. The item was: use the existing notation file. `ShcherbinaTirozzi/OverlapNotation.lean` has scoped notations for `ℝ^n` and `Dis[N, M]`, but about 40 files in `ShcherbinaTirozzi/` and 5 in `Gardner/` declare `ℝ^n` again, and 10 declare `Dis[N, M]` again. Move into it also the cavity field `cfield[…]` (declared in 14 files), `cavLaw[…]` (9 files), `auxLaw[…]` and `AuxDis[…]` (8 files each), and `pathLaw[…]` (6 files).
+3. - [x] Done 24 December (`exists_path_derivative_continuousOn_and_abs_sub_le`, `isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le`, `strictAntiOn_integral_second_moment_and_sub_mul_le`). The item was: rename three lemmas whose names end in `_facts`: `path_derivative_facts` (`PathSumRule.lean`, line 307), `gibbs_facts` (`ForMathlib/Probability/Gibbs/RandomConstraintPathVariance.lean`, line 218) and `confined_second_moment_facts` (`ForMathlib/Probability/Gibbs/PrescribedSecondMoment.lean`, line 53). The name should state the conclusion.
 
 **Hopfield part (second pass).** H1 is proved for h > 0, H2 for h ≥ 0, and H3 for β(1 + √α) < 1, for the pattern array of the book and for independent signs. Steps 12a and 12b are proved for M ≤ m⁴N/(Lβ).
 
@@ -79,8 +79,17 @@ For step 12c, the part about the equations is ready. The contraction, the existe
 
 1. - [ ] Bundle the three hypotheses on the pattern array (column k₀ is one, the other entries are independent, and they are uniform signs) in one structure. They are repeated in 39 files of `Hopfield/`. Do this before step 12c, which will add more statements.
 2. - [ ] In `OverlapSecondMoments.lean` and `SmoothedTransfer.lean`, prove the bounds for two replicas and deduce the ones for one replica.
-3. - [ ] Move `hasDerivAt_integral_tilted_moving_of_ae_envelope` to `BoundedTilted.lean` and deduce it from `hasDerivAt_integral_tilted_moving_of_dominated`. The same theorem gives `hasDerivAt_integral_tilted_of_forall_exists_envelope`. Both deductions compile.
+3. - [ ] Partly done 24 December: both deductions are in the library. Left: move the general theorem to `BoundedTilted.lean` when that file is next changed, because 1,188 modules depend on it. The item was: move `hasDerivAt_integral_tilted_moving_of_ae_envelope` to `BoundedTilted.lean` and deduce it from `hasDerivAt_integral_tilted_moving_of_dominated`. The same theorem gives `hasDerivAt_integral_tilted_of_forall_exists_envelope`. Both deductions compile.
 4. - [ ] Give the energy on the path of step 16 a name. Its definition is repeated as a hypothesis in four files of `ShcherbinaTirozzi/`.
+
+### Search for duplicates of the new general lemmas (24 December 2026)
+
+Searched by meaning in LML and Mathlib. None of the new lemmas has to be merged with an older one.
+
+- `Asymptotics.isBigO_principal_of_forall_nhdsWithin` (from local bounds to one bound on a compact set): Mathlib has only the comparison with a constant, `ContinuousOn.isBigO_principal`.
+- `TendstoInMeasure.exists_isCountablyGenerated`: used by `tendsto_integral_of_tendstoInMeasure_of_bounded`, which therefore holds for every filter.
+- `tendsto_mul_one_sub_cdf_gaussianReal_atTop`: `MillsRatio.lean` has the inequality `v P(ξ ≥ v) ≤ p(v)`; the new lemma is the limit, and its proof uses the bound of Tau Ceti.
+- The characterization of a Dirac mass by integrals replaces `NeuralNetwork.selfAveragingAt_iff_eq_dirac`.
 
 ## What LML already has
 
