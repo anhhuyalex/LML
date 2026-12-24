@@ -1,0 +1,54 @@
+\chapter{Zavatone-Veth: statistical mechanics of learning in neural networks}
+\label{chap:zavatoneveth}
+
+Source: J.~Zavatone-Veth, \emph{Statistical mechanics of Bayesian inference and learning in neural
+networks}, PhD thesis, Harvard University, 2024.
+
+\section{Exact priors of finite deep linear networks (Chapter 2)}
+
+\begin{theorem}[The prior is a Gaussian scale mixture]
+\label{thm:zv:scaleMixture}
+\uses{def:dln:ensemble}
+\lean{NeuralNetwork.DeepLinear.deepLinearOutputLaw_eq_map_scaleMixture}
+\leanok
+\litsource{No source found for this form; Zavatone-Veth, Chapter~2, describes the same prior
+through its characteristic function and Meijer $G$-functions}
+Let a bias-free linear network have $d$ layers, hidden widths $n_1,\dots,n_{d-1}$, i.i.d.\
+Gaussian weights of variance $C_W/\text{fan-in}$, and fixed input $x\in\mathbb R^{n_0}$. Its output
+has the law of
+\[
+ \sqrt{C_W^{d}\,\frac{\|x\|^2}{n_0}\prod_{\ell=1}^{d-1}\frac{\|g_\ell\|^2}{n_\ell}}\;g ,
+\]
+where $g_\ell\in\mathbb R^{n_\ell}$ and $g\in\mathbb R^{n_d}$ are independent standard Gaussian
+vectors. No positivity of the widths is assumed.
+\end{theorem}
+\begin{proof}
+\leanok
+Induction on the depth. Given the first hidden layer $y$, the remaining network is one of depth
+$d-1$ with input $y$, and $y$ has the law of $\sqrt{C_W\|x\|^2/n_0}\,g_1$.
+\end{proof}
+
+\begin{theorem}[Gaussian limit with growing depth]
+\label{thm:zv:gaussianLimit}
+\uses{thm:zv:scaleMixture}
+\lean{NeuralNetwork.DeepLinear.tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidths}
+\leanok
+\litsource{No source found for this form; Zavatone-Veth, Section~2.4.3, treats fixed depth}
+Let the depth $d$, the hidden widths, $n_0$, $x$ and $C_W$ vary along a filter. If eventually all
+hidden widths are positive, $\sum_\ell 1/n_\ell\to0$ and $C_W^{d}\|x\|^2/n_0\to v$, then the output
+law converges weakly to that of $n_d$ independent $\mathcal N(0,v)$ variables.
+\end{theorem}
+\begin{proof}
+\leanok
+The product $P=\prod_\ell\|g_\ell\|^2/n_\ell$ has $\mathbb EP=1$ and
+\[
+ 1\le\mathbb EP^2=\prod_\ell\Big(1+\frac2{n_\ell}\Big)\le\exp\Big(2\sum_\ell\frac1{n_\ell}\Big),
+\]
+so $P\to1$ in mean square. Conclude by Theorem~\ref{thm:zv:scaleMixture} and continuity of
+products and pushforwards of probability measures.
+\end{proof}
+
+\paragraph{Comparison with the thesis.}
+The thesis assumes a fixed depth and widths that grow together, with the variances normalized so
+that the limit is independent of the widths. Here the depth may grow, provided it grows more slowly
+than the widths in the sense $\sum_\ell 1/n_\ell\to0$.

@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
+public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import TauCeti.Probability.Distributions.Gaussian.Affine
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Concentration
 
 /-!
 # The prior of a deep linear network is a Gaussian scale mixture
@@ -19,6 +21,9 @@ holds at every finite depth and every finite widths, with no positivity assumpti
 ## Main results
 
 * `deepLinearOutputLaw_eq_map_scaleMixture`: the representation, as an identity of measures.
+* `tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidths`: the output law
+  is asymptotically Gaussian as soon as the sum of the inverse hidden widths vanishes; the depth,
+  the input dimension, the input and the weight variance may all vary.
 
 ## References
 
@@ -29,8 +34,8 @@ holds at every finite depth and every finite widths, with no positivity assumpti
 
 public section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped ENNReal NNReal
+open MeasureTheory ProbabilityTheory TauCeti.Probability Filter
+open scoped ENNReal NNReal Topology
 
 namespace NeuralNetwork.DeepLinear
 
@@ -135,5 +140,145 @@ theorem deepLinearOutputLaw_eq_map_scaleMixture {dIn dOut : ℕ} (S : MLPShape d
   refine Measure.ext_of_lintegral _ fun F hF => ?_
   rw [lintegral_deepLinearOutputLaw S Cw x hF, lintegral_map hF (by fun_prop),
     lintegral_prod _ (by fun_prop)]
+
+/-- Moments of the random factor of the output variance. -/
+lemma integral_prod_normalizedEnergy_pow (L : List ℕ) (hL : ∀ n ∈ L, 0 < n) (m : ℕ) :
+    ∫ h, (∏ ℓ, normalizedEnergy (h ℓ)) ^ m
+        ∂(Measure.pi fun ℓ : Fin L.length => γ[Fin (L.get ℓ)]) =
+      ∏ ℓ : Fin L.length, widthMomentFactor m (L.get ℓ) := by
+  simp_rw [← Finset.prod_pow]
+  rw [integral_fintype_prod_eq_prod (𝕜 := ℝ)
+    (fun (ℓ : Fin L.length) (g : Fin (L.get ℓ) → ℝ) => normalizedEnergy g ^ m)]
+  refine Finset.prod_congr rfl fun ℓ _ => ?_
+  rw [integral_normalizedEnergy_pow_stdGaussian, Fintype.card_fin]
+  simpa using hL _ (List.get_mem L ℓ)
+
+/-- The powers of the random factor of the output variance are integrable. -/
+lemma integrable_prod_normalizedEnergy_pow (L : List ℕ) (hL : ∀ n ∈ L, 0 < n) (m : ℕ) :
+    Integrable (fun h => (∏ ℓ, normalizedEnergy (h ℓ)) ^ m)
+      (Measure.pi fun ℓ : Fin L.length => γ[Fin (L.get ℓ)]) := by
+  refine Integrable.of_integral_ne_zero ?_
+  rw [integral_prod_normalizedEnergy_pow L hL]
+  refine (Finset.prod_pos fun ℓ _ => ?_).ne'
+  exact Finset.prod_pos fun s _ => by positivity
+
+/-- The second moment of the random factor tends to one when the inverse widths are summably
+small. -/
+lemma tendsto_prod_widthMomentFactor_two {α : Type*} {l : Filter α} (L : α → List ℕ)
+    (hL : Tendsto (fun a => ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum) l (𝓝 0)) :
+    Tendsto (fun a => ∏ ℓ : Fin (L a).length, widthMomentFactor 2 ((L a).get ℓ)) l (𝓝 1) := by
+  have h2 : ∀ n : ℕ, widthMomentFactor 2 n = 1 + 2 * (n : ℝ)⁻¹ := fun n => by
+    simp [widthMomentFactor_def, Finset.prod_range_succ, div_eq_mul_inv]
+  have hsum : ∀ a, ∑ ℓ : Fin (L a).length, 2 * (((L a).get ℓ : ℕ) : ℝ)⁻¹ =
+      2 * ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum := fun a => by
+    rw [← Finset.mul_sum, ← Fin.sum_univ_fun_getElem]
+    rfl
+  have hup : Tendsto (fun a => Real.exp (2 * ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum)) l (𝓝 1) := by
+    simpa using (hL.const_mul 2).rexp
+  simp_rw [h2]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup (fun a => ?_) fun a => ?_
+  · exact Finset.one_le_prod₀ fun ℓ _ => le_add_of_nonneg_right (by positivity)
+  · rw [← hsum, Real.exp_sum]
+    refine Finset.prod_le_prod₀ (fun ℓ _ => by positivity) fun ℓ _ => ?_
+    rw [add_comm]
+    exact Real.add_one_le_exp _
+
+/-- The mean squared error of the output variance, in terms of the second moment. -/
+lemma integral_sq_mul_prod_normalizedEnergy_sub (L : List ℕ) (hL : ∀ n ∈ L, 0 < n) (c v : ℝ) :
+    ∫ h, (c * ∏ ℓ, normalizedEnergy (h ℓ) - v) ^ 2
+        ∂(Measure.pi fun ℓ : Fin L.length => γ[Fin (L.get ℓ)]) =
+      c ^ 2 * (∏ ℓ : Fin L.length, widthMomentFactor 2 (L.get ℓ)) - 2 * c * v + v ^ 2 := by
+  have h1 := integrable_prod_normalizedEnergy_pow L hL 1
+  have h2 := integrable_prod_normalizedEnergy_pow L hL 2
+  have e1 := integral_prod_normalizedEnergy_pow L hL 1
+  simp only [pow_one] at h1 e1
+  have hw : ∀ n : ℕ, widthMomentFactor 1 n = 1 := fun n => by simp [widthMomentFactor_def]
+  simp only [hw, Finset.prod_const_one] at e1
+  have hexp : ∀ P : ℝ, (c * P - v) ^ 2 = c ^ 2 * P ^ 2 - 2 * c * v * P + v ^ 2 := fun P => by
+    ring
+  simp_rw [hexp]
+  have h3 := (h2.const_mul (c ^ 2)).sub' (h1.const_mul (2 * c * v))
+  rw [integral_add h3 (integrable_const _),
+    integral_sub (h2.const_mul (c ^ 2)) (h1.const_mul (2 * c * v)), integral_const_mul,
+    integral_const_mul, integral_prod_normalizedEnergy_pow L hL 2, e1]
+  simp
+
+/-- The output variance concentrates: its law tends to the Dirac mass at the limit `v` of the
+deterministic factor. -/
+lemma tendsto_dirac_mul_prod_normalizedEnergy {α : Type*} {l : Filter α} (L : α → List ℕ)
+    (c : α → ℝ) {v : ℝ} (hpos : ∀ᶠ a in l, ∀ n ∈ L a, 0 < n)
+    (hL : Tendsto (fun a => ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum) l (𝓝 0))
+    (hc : Tendsto c l (𝓝 v)) (ρ : α → ProbabilityMeasure ℝ)
+    (hρ : ∀ a, (ρ a : Measure ℝ) =
+      (Measure.pi fun ℓ : Fin (L a).length => γ[Fin ((L a).get ℓ)]).map
+        fun h => c a * ∏ ℓ, normalizedEnergy (h ℓ)) :
+    Tendsto ρ l (𝓝 ⟨Measure.dirac v, inferInstance⟩) := by
+  have hV : ∀ a, Measurable fun h : (ℓ : Fin (L a).length) → Fin ((L a).get ℓ) → ℝ =>
+      c a * ∏ ℓ, normalizedEnergy (h ℓ) := fun a => by fun_prop
+  refine ProbabilityMeasure.tendsto_dirac_of_eventually_integral_dist_sq_tendsto_zero ?_ ?_
+  · filter_upwards [hpos] with a ha
+    rw [hρ]
+    refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
+    refine (integrable_map_measure (by fun_prop) (hV a).aemeasurable).2 ?_
+    simp only [Function.comp_def, Real.dist_eq, sq_abs]
+    refine MemLp.integrable_sq (MemLp.sub ?_ (memLp_const _))
+    refine (memLp_two_iff_integrable_sq (hV a).aestronglyMeasurable).2 ?_
+    simp only [mul_pow]
+    exact (integrable_prod_normalizedEnergy_pow _ ha 2).const_mul _
+  · have hlim : Tendsto (fun a => c a ^ 2 * (∏ ℓ : Fin (L a).length,
+        widthMomentFactor 2 ((L a).get ℓ)) - 2 * c a * v + v ^ 2) l (𝓝 0) := by
+      have := (((hc.pow 2).mul (tendsto_prod_widthMomentFactor_two _ hL)).sub
+        ((hc.const_mul 2).mul_const v)).add_const (v ^ 2)
+      convert this using 2
+      ring
+    refine hlim.congr' ?_
+    filter_upwards [hpos] with a ha
+    rw [hρ, integral_map (hV a).aemeasurable (by fun_prop)]
+    simp only [Real.dist_eq, sq_abs]
+    exact (integral_sq_mul_prod_normalizedEnergy_sub _ ha _ _).symm
+
+/-- **Gaussian limit of deep linear networks.** If the sum of the inverse hidden widths tends to
+zero and `C_W^d ‖x‖² / dIn` tends to `v`, then the output law tends weakly to that of independent
+`N(0, v)` coordinates. The depth `d` may grow with the widths. -/
+theorem tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidths
+    {α : Type*} {l : Filter α} {dOut : ℕ} {dIn : α → ℕ} (S : ∀ a, MLPShape (dIn a) dOut)
+    (Cw : α → ℝ≥0) (x : ∀ a, Fin (dIn a) → ℝ) {v : ℝ≥0}
+    (hpos : ∀ᶠ a in l, ∀ n ∈ (S a).hiddenWidths, 0 < n)
+    (hS : Tendsto (fun a => ((S a).hiddenWidths.map fun n : ℕ => (n : ℝ)⁻¹).sum) l (𝓝 0))
+    (hv : Tendsto (fun a => (Cw a : ℝ) ^ ((S a).hiddenWidths.length + 1) * normalizedEnergy (x a))
+      l (𝓝 v)) :
+    Tendsto (fun a => (S a).deepLinearOutputProbabilityMeasure (Cw a) (x a)) l
+      (𝓝 ⟨Measure.pi fun _ : Fin dOut => gaussianReal 0 v, inferInstance⟩) := by
+  set c := fun a => (Cw a : ℝ) ^ ((S a).hiddenWidths.length + 1) * normalizedEnergy (x a)
+  set Γ := fun a => Measure.pi fun ℓ : Fin (S a).hiddenWidths.length =>
+    γ[Fin ((S a).hiddenWidths.get ℓ)]
+  set V := fun a (h : (ℓ : Fin (S a).hiddenWidths.length) → Fin ((S a).hiddenWidths.get ℓ) → ℝ) =>
+    c a * ∏ ℓ, normalizedEnergy (h ℓ)
+  have hV : ∀ a, Measurable (V a) := fun a => by fun_prop
+  let ρ : α → ProbabilityMeasure ℝ := fun a =>
+    ⟨(Γ a).map (V a), (Measure.isProbabilityMeasure_map_iff (hV a).aemeasurable).mpr
+      inferInstance⟩
+  have hρ : Tendsto ρ l (𝓝 ⟨Measure.dirac (v : ℝ), inferInstance⟩) :=
+    tendsto_dirac_mul_prod_normalizedEnergy _ c hpos hS hv ρ fun _ => rfl
+  let Φ : ℝ × (Fin dOut → ℝ) → Fin dOut → ℝ := fun p i => √p.1 * p.2 i
+  have hΦ : Continuous Φ := by fun_prop
+  let G : ProbabilityMeasure (Fin dOut → ℝ) := ⟨γ[Fin dOut], inferInstance⟩
+  have hlim := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _
+    ((Continuous.tendsto ProbabilityMeasure.continuous_prod (_, G)).comp
+      (hρ.prodMk_nhds tendsto_const_nhds)) hΦ
+  convert hlim using 2 with a
+  · refine Subtype.ext ?_
+    change (S a).deepLinearOutputLaw (Cw a) (x a) = (((Γ a).map (V a)).prod γ[Fin dOut]).map Φ
+    have h := Measure.map_prod_map (Γ a) γ[Fin dOut] (hV a) measurable_id
+    rw [Measure.map_id] at h
+    rw [h, Measure.map_map hΦ.measurable (by fun_prop),
+      deepLinearOutputLaw_eq_map_scaleMixture]
+    rfl
+  · refine congrArg _ (Subtype.ext ?_)
+    change (Measure.pi fun _ : Fin dOut => gaussianReal 0 v) =
+      ((Measure.dirac (v : ℝ)).prod γ[Fin dOut]).map Φ
+    rw [Measure.dirac_prod, Measure.map_map hΦ.measurable (by fun_prop),
+      pi_gaussianReal_zero_eq_map_smul]
+    rfl
 
 end NeuralNetwork.DeepLinear

@@ -29,9 +29,11 @@ Chapters 3, 8, 9 are to be surveyed when reached.
 `g_ℓ ∈ ℝ^{n_ℓ}`, `g ∈ ℝ^{dOut}`, where `d` is the number of layers. No positivity assumption on
 widths. Induction on `MLPShape`.
 
-The existing `Optimization/Renormalization/DeepLinear/` files hold 15 `sorry`s
-(`Asymptotics` 5, `Fluctuations` 4, `Limits` 6). `Limits.tendsto_outputLaw_fixedDepth_atTop` is
-the large-width limit of §2.4.3 and should follow from the representation.
+**Done:** the representation (`ScaleMixture.deepLinearOutputLaw_eq_map_scaleMixture`), the
+Gaussian limit under `∑ 1/n_ℓ → 0` (varying depth), and the six `sorry`s of `Limits.lean`.
+
+**Open in P1:** characteristic function, moments of every real order, ReLU mixture, tail parameter;
+9 `sorry`s remain in `DeepLinear/` (`Asymptotics` 5, `Fluctuations` 4).
 
 ## Duplicates and generalizations (to do)
 

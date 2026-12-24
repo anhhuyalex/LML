@@ -3712,14 +3712,7 @@ equal $n$.  As $n\to\infty$, the single-input output probability measure converg
 \]
 
 \begin{proof}
-Couple each layer to a fresh standard Gaussian vector.  The normalized squared norm multiplier has
-mean $1$ and variance $2/n$, hence converges to $1$ in $L^2$ and in probability.  Induction over
-the fixed number of layers and the continuous-mapping/Slutsky argument make the random variance
-converge to $C_W^LQ(x)$.  Bounded continuous test functions then give weak convergence of the
-finite output vector.  A provisional \texttt{sorry} is permitted only with this proof in its
-docstring and a precise citation to a standard Slutsky theorem, for example
-\texttt{https://en.wikipedia.org/wiki/Slutsky\%27s\_theorem}; moment convergence is not an accepted
-substitute.
+This is the equal-width, fixed-depth case of Theorem~\ref{thm:zv:gaussianLimit}.
 \end{proof}
 \end{theorem}
 
