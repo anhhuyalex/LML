@@ -11,8 +11,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 /-!
 # Gaussian averages of ratios of hyperbolic functions (Talagrand, Lemma 4.6.3)
 
-These identities are model-free; they were first written for the Gaussian endpoint of the Hopfield
-cavity interpolation (`SpinGlasses/Talagrand/Hopfield/CavityInterpolation.lean`).
+These identities are model-free. In the book they evaluate the Gaussian endpoint of the cavity
+interpolation of the Hopfield model.
 
 Talagrand, *Spin Glasses*, Section 4.6, Lemma 4.6.3, (4.184)–(4.187). At the endpoint `t = 0` of
 the interpolation (4.180)–(4.182) the cavity field of the last spin is replaced by the Gaussian

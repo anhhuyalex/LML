@@ -2188,19 +2188,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedWeights
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ApproxIBPTerms
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDecomposition
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDisorder
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDomination
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityGibbsRelations
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityInterpolation
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMainTermBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpin
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpinRate
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityOverlapBounds
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityPathDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.EnergyEntropyDensity
@@ -2260,7 +2251,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RandomMeasureNoiseEquations
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricAlgebra
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricConvergence
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricEquations
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFieldCurve
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricMap
