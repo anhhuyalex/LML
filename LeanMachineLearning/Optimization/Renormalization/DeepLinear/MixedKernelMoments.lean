@@ -65,6 +65,9 @@ noncomputable def mixedLinearLaw (Cw : ℝ≥0) (τ : C → A → A) (v : C → 
 
 variable (Cw : ℝ≥0) (τ : C → A → A) {v : C → ℝ} (n : ℕ → ℕ) (D : A → Fin (n 0) → ℝ)
 
+/-- The features of layer `0` are the inputs. -/
+theorem mixedLinearLaw_zero : mixedLinearLaw Cw τ v n D 0 = .dirac D := (rfl)
+
 private lemma measurable_mixedLayer (ℓ : ℕ) :
     Measurable fun (p : (A → Fin (n ℓ) → ℝ) × LayerParams (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))) x =>
       (DenseLayer.ofParams p.2).preactivation (mixFeatures τ v p.1 x) :=
@@ -78,7 +81,8 @@ instance (ℓ : ℕ) : IsProbabilityMeasure (mixedLinearLaw Cw τ v n D ℓ) := 
     exact (Measure.isProbabilityMeasure_map_iff (measurable_mixedLayer τ n ℓ).aemeasurable).2
       inferInstance
 
-private lemma memLp_mixedLinearLaw (ℓ : ℕ) (x : A) (j : Fin (n ℓ)) {q : ℝ≥0∞} (hq : q ≠ ∞) :
+/-- Every coordinate of every layer has all finite moments. -/
+lemma memLp_mixedLinearLaw (ℓ : ℕ) (x : A) (j : Fin (n ℓ)) {q : ℝ≥0∞} (hq : q ≠ ∞) :
     MemLp (fun z => z x j) q (mixedLinearLaw Cw τ v n D ℓ) := by
   induction ℓ generalizing x with
   | zero => exact (memLp_const (D x j)).ae_eq (ae_eq_dirac'
@@ -115,7 +119,8 @@ private lemma memLp_mixedLinearLaw (ℓ : ℕ) (x : A) (j : Fin (n ℓ)) {q : �
       exact MemLp.ae_eq (.of_forall fun p => mul_comm _ _) (hz.mul_prod (hw i))
     exact hsum
 
-private lemma integrable_normalizedGram_mul (ℓ : ℕ) (a b c d : A) :
+/-- Products of two kernel entries are integrable. -/
+lemma integrable_normalizedGram_mul_mixedLinearLaw (ℓ : ℕ) (a b c d : A) :
     Integrable (fun z => normalizedGram z a b * normalizedGram z c d)
       (mixedLinearLaw Cw τ v n D ℓ) := by
   have h2 : ∀ a b : A, MemLp (fun z : A → Fin (n ℓ) → ℝ => normalizedGram z a b) 2
@@ -127,14 +132,16 @@ private lemma integrable_normalizedGram_mul (ℓ : ℕ) (a b c d : A) :
     exact (memLp_finsetSum _ fun i _ => (h4 a i).fun_mul (h4 b i)).const_mul _
   exact (h2 a b).integrable_mul (h2 c d)
 
-private lemma integrable_normalizedGram (ℓ : ℕ) (a b : A) :
+/-- Kernel entries are integrable. -/
+lemma integrable_normalizedGram_mixedLinearLaw (ℓ : ℕ) (a b : A) :
     Integrable (fun z => normalizedGram z a b) (mixedLinearLaw Cw τ v n D ℓ) := by
   simp only [normalizedGram_def]
   exact (integrable_finsetSum _ fun i _ => (memLp_mixedLinearLaw Cw τ n D ℓ a i
     (q := 2) (by simp)).integrable_mul
     (memLp_mixedLinearLaw Cw τ n D ℓ b i (q := 2) (by simp))).const_mul _
 
-private lemma normalizedGram_mixFeatures {m : ℕ} [Nonempty C] (hv : ∀ c, 0 ≤ v c) (hm : 0 < m)
+/-- The Gram matrix of the mixed features is the mixture of the Gram matrices. -/
+lemma normalizedGram_mixFeatures {m : ℕ} [Nonempty C] (hv : ∀ c, 0 ≤ v c) (hm : 0 < m)
     (z : A → Fin m → ℝ) (x y : A) :
     normalizedGram (mixFeatures τ v z) x y = ∑ c, v c * normalizedGram z (τ c x) (τ c y) := by
   have hC : (Fintype.card C : ℝ) ≠ 0 := by positivity
@@ -149,7 +156,7 @@ private lemma normalizedGram_mixFeatures {m : ℕ} [Nonempty C] (hv : ∀ c, 0 �
 
 /-- Integrating a function of the next layer: first over the new weights, then over the previous
 layer. -/
-private lemma integral_mixedLinearLaw_succ (ℓ : ℕ) {F : (A → Fin (n (ℓ + 1)) → ℝ) → ℝ}
+lemma integral_mixedLinearLaw_succ (ℓ : ℕ) {F : (A → Fin (n (ℓ + 1)) → ℝ) → ℝ}
     (hF : Measurable F) (hFi : Integrable F (mixedLinearLaw Cw τ v n D (ℓ + 1))) :
     ∫ y, F y ∂mixedLinearLaw Cw τ v n D (ℓ + 1) =
       ∫ z, ∫ y, F y ∂(layerGaussianInit (hyperparams Cw) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))).map
@@ -170,11 +177,11 @@ theorem integral_normalizedGram_mixedLinearLaw_succ (hv : ∀ c, 0 ≤ v c) (hn 
     ∫ y, normalizedGram y a b ∂mixedLinearLaw Cw τ v n D (ℓ + 1) =
       Cw * ∑ e, v e * ∫ z, normalizedGram z (τ e a) (τ e b) ∂mixedLinearLaw Cw τ v n D ℓ := by
   rw [integral_mixedLinearLaw_succ Cw τ n D ℓ (by simp only [normalizedGram_def]; fun_prop)
-    (integrable_normalizedGram Cw τ n D _ a b)]
+    (integrable_normalizedGram_mixedLinearLaw Cw τ n D _ a b)]
   simp_rw [(integral_normalizedGram_layer Cw (mixFeatures τ v _) (hn (ℓ + 1)) a b a b).1,
     normalizedGram_mixFeatures τ hv (hn ℓ)]
   rw [integral_const_mul, integral_finsetSum _ fun e _ =>
-    (integrable_normalizedGram Cw τ n D ℓ _ _).const_mul _]
+    (integrable_normalizedGram_mixedLinearLaw Cw τ n D ℓ _ _).const_mul _]
   simp_rw [integral_const_mul]
 
 /-- **The unrolled mean kernel**, (D.104). -/
@@ -210,25 +217,28 @@ theorem integral_normalizedGram_mul_normalizedGram_mixedLinearLaw_succ (hv : ∀
           / n (ℓ + 1)) := by
   intro M
   rw [integral_mixedLinearLaw_succ Cw τ n D ℓ (by simp only [normalizedGram_def]; fun_prop)
-    (integrable_normalizedGram_mul Cw τ n D _ a b c d)]
+    (integrable_normalizedGram_mul_mixedLinearLaw Cw τ n D _ a b c d)]
   simp_rw [(integral_normalizedGram_layer Cw (mixFeatures τ v _) (hn (ℓ + 1)) a b c d).2,
     normalizedGram_mixFeatures τ hv (hn ℓ), Finset.sum_mul_sum]
   have hi : ∀ a b c d : A, Integrable (fun z => ∑ e, ∑ f,
       v e * normalizedGram z (τ e a) (τ e b) * (v f * normalizedGram z (τ f c) (τ f d)))
       (mixedLinearLaw Cw τ v n D ℓ) := fun a b c d =>
     integrable_finsetSum _ fun e _ => integrable_finsetSum _ fun f _ =>
-      ((integrable_normalizedGram_mul Cw τ n D ℓ (τ e a) (τ e b) (τ f c) (τ f d)).const_mul
+      ((integrable_normalizedGram_mul_mixedLinearLaw Cw τ n D ℓ
+        (τ e a) (τ e b) (τ f c) (τ f d)).const_mul
         (v e * v f)).congr (.of_forall fun z => by ring)
   have hI : ∀ a b c d : A, ∫ z, ∑ e, ∑ f,
       v e * normalizedGram z (τ e a) (τ e b) * (v f * normalizedGram z (τ f c) (τ f d))
         ∂mixedLinearLaw Cw τ v n D ℓ =
       ∑ e, ∑ f, v e * v f * M (τ e a) (τ e b) (τ f c) (τ f d) := fun a b c d => by
     rw [integral_finsetSum _ fun e _ => integrable_finsetSum _ fun f _ =>
-      ((integrable_normalizedGram_mul Cw τ n D ℓ (τ e a) (τ e b) (τ f c) (τ f d)).const_mul
+      ((integrable_normalizedGram_mul_mixedLinearLaw Cw τ n D ℓ
+        (τ e a) (τ e b) (τ f c) (τ f d)).const_mul
         (v e * v f)).congr (.of_forall fun z => by ring)]
     refine Finset.sum_congr rfl fun e _ => ?_
     rw [integral_finsetSum _ fun f _ =>
-      ((integrable_normalizedGram_mul Cw τ n D ℓ (τ e a) (τ e b) (τ f c) (τ f d)).const_mul
+      ((integrable_normalizedGram_mul_mixedLinearLaw Cw τ n D ℓ
+        (τ e a) (τ e b) (τ f c) (τ f d)).const_mul
         (v e * v f)).congr (.of_forall fun z => by ring)]
     refine Finset.sum_congr rfl fun f _ => ?_
     rw [← integral_const_mul]

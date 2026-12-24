@@ -1830,6 +1830,23 @@ and, with $M^{(\ell)}_{ab,cd}=\mathbb E[K^{(\ell)}_{ab}K^{(\ell)}_{cd}]$, exactl
 Condition on the earlier layers, apply the one layer moments to the mixed features, and integrate.
 \end{proof}
 
+\begin{theorem}[Fourth moment concentration of the kernels]
+\label{thm:zv:kernelConcentration}
+\uses{thm:zv:mixedMoments}
+\lean{NeuralNetwork.DeepLinear.integral_normalizedGram_layer_pow_four_le,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_self_pow_four_mixedLinearLaw_le,
+  NeuralNetwork.DeepLinear.exists_integral_sub_pow_four_mixedLinearLaw_le}
+\leanok
+For each depth $\ell$ and bound $g$ on the diagonal input Gram entries there is $B$, independent of
+the widths, such that $\mathbb E\big(K^{(\ell)}_{ab}-\mathbb EK^{(\ell)}_{ab}\big)^4\le B/m^2$
+whenever all widths are at least $m$. Not stated in the thesis, which uses the order of magnitude.
+\end{theorem}
+\begin{proof}
+\leanok
+One layer: Marcinkiewicz--Zygmund for the average over the $n$ independent output units. Then
+induction on the depth, adding the fluctuation of each layer to the propagated one.
+\end{proof}
+
 \begin{theorem}[(D.112) does not hold from depth two on]
 \label{thm:zv:convCounterexample}
 \uses{thm:zv:mixedMoments}

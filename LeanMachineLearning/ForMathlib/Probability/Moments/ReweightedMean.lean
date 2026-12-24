@@ -259,8 +259,8 @@ private lemma tendsto_mul_integral_mul_remainder {G R : ∀ i, Ω i → ℝ} {C 
 `E‖Y - y‖⁴ = O(r⁻²)`, let `F i` have mean `f` and variance `O(r⁻¹)`, and let `w` be bounded on a
 set carrying `Y i`, `C²` at `y`, with `w y ≠ 0`. If `r E[(F - f) Dw(y)(Y - y)] → c`, then
 `r (E[F w(Y)] / E[w(Y)] - f) → c / w y`. -/
-theorem tendsto_mul_reweighted_mean_sub [MeasurableSpace E] [BorelSpace E]
-    [SecondCountableTopology E] {F : ∀ i, Ω i → ℝ} {w : E → ℝ} {s : Set E} {M f c A : ℝ}
+theorem tendsto_mul_reweighted_mean_sub [MeasurableSpace E] [BorelSpace E] {F : ∀ i, Ω i → ℝ}
+    {w : E → ℝ} {s : Set E} {M f c A : ℝ}
     (hw : ContDiffAt ℝ 2 w y) (hwm : Measurable w) (hwb : ∀ t ∈ s, ‖w t‖ ≤ M) (hwy : w y ≠ 0)
     (hr : Tendsto r l atTop) (hYs : ∀ i, ∀ᵐ ω ∂P i, Y i ω ∈ s)
     (hF : ∀ i, MemLp (F i) 2 (P i)) (hY : ∀ i, MemLp (fun ω => Y i ω - y) 4 (P i))
