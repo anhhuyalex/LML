@@ -1018,3 +1018,73 @@ all positive: the coefficients of $\chi'$ change sign once, so
 $\chi'(x)\ge x^m\chi'(1)$ for the index $m$ of the change, and $\chi'(1)>0$ for $q\ge2$ by
 Chu--Vandermonde. This paragraph is a hand proof; it is not formalized.
 
+\section{Curvature of shallow network metrics (Appendix J)}
+\label{sec:zv:curvature}
+
+The infinite width metric $g=F(\lVert x\rVert^2)I+2F'(\lVert x\rVert^2)xx^\top$ is the Hessian of
+a radial potential, which is the reason the Riemann tensor simplifies (Appendix J.1).
+
+\begin{theorem}[Curvature of a Hessian metric; Shima 2007, Proposition 3.2]
+\label{thm:zv:hessianCurvature}
+\lean{TauCeti.Manifold.riemannOfJet_of_symmetric, TauCeti.Manifold.scalarCurvatureOfJet_of_symmetric}
+\leanok
+If the first and second derivatives of the metric are totally symmetric, the second derivatives
+cancel from the curvature. With $T_k=\partial_kg$ and $t_q=\sum_{ip}g^{ip}\partial_ig_{pq}$,
+\[
+  R=\tfrac14\Big(\sum_{jk}g^{jk}\operatorname{tr}\big(g^{-1}T_jg^{-1}T_k\big)
+    -\sum_{qr}g^{qr}t_qt_r\Big).
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+In the coordinate formula for the Riemann tensor the Christoffel symbols are
+$\tfrac12g^{kl}\partial_ig_{jl}$, and the second derivatives in the two terms
+$\partial_i\Gamma_{jk}$ and $\partial_j\Gamma_{ik}$ are equal.
+\end{proof}
+
+\begin{theorem}[Scalar curvature of a radial Hessian metric]
+\label{thm:zv:radialCurvature}
+\uses{thm:zv:hessianCurvature}
+\lean{TauCeti.Manifold.scalarCurvatureOfJet_radial,
+  TauCeti.coordinateScalarCurvature_radialHessian}
+\leanok
+Let $s=\lVert x\rVert^2$, $a=F(s)$, $b=F'(s)$, $c=F''(s)$ with $a\ne0$ and $a+2bs\ne0$. Then
+\[
+  R=-\frac{(d-1)\,bs\,\big((d+2)ab+2(d-4)b^2s+4acs\big)}{a^2(a+2bs)^2}.
+\]
+This is the general statement behind (J.112); it is not stated in this form in the thesis.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Invert $g$ by Sherman--Morrison and contract in Theorem~\ref{thm:zv:hessianCurvature}.
+\end{proof}
+
+\begin{corollary}[(J.112), (J.117) and (J.135), corrected]
+\label{cor:zv:networkCurvature}
+\uses{thm:zv:radialCurvature}
+\lean{TauCeti.coordinateScalarCurvature_radialHessian_exp,
+  TauCeti.coordinateScalarCurvature_radialHessian_erf,
+  TauCeti.coordinateScalarCurvature_radialHessian_monomial}
+\leanok
+For $F=e^\Omega$,
+\[
+  R=-\frac{(d-1)e^{-\Omega}\,\Omega'\,s\,\big[(d+2)\Omega'+2s\big((d-2)\Omega'^2+2\Omega''\big)\big]}
+    {(1+2s\Omega')^2}.
+\]
+For the error function network,
+$R=-\pi(d-1)(d+2)\sigma^2s\,/\,\big(2(2\zeta^2+1)\sqrt{1+2(\sigma^2s+\zeta^2)}\big)$, and for the
+monomial of real degree $q>1/2$,
+\[
+  R=-\frac{(d-1)(q-1)^2(2q-1)\sigma^2s\,[(d+2)\zeta^2+(d-2)(2q-1)\sigma^2s]}
+    {q^2(\sigma^2s+\zeta^2)^q\,[(2q-1)\sigma^2s+\zeta^2]^2}.
+\]
+\textbf{Correction.} The formulas (J.112), (J.117), (J.135) and (J.137) of the thesis carry an
+additional factor $3$. The signs and the conclusions drawn from them are unaffected.
+\end{corollary}
+
+\begin{proof}
+\leanok
+Substitute in Theorem~\ref{thm:zv:radialCurvature}.
+\end{proof}

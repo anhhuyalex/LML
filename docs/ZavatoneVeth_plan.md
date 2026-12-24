@@ -205,12 +205,20 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * H.2: the exact spike acceptance ratio and continuous time limit; H.3-H.4: the circuit encoding of
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
 * I.4-I.5: modelling variants of the circuit.
-* J.1-J.6: Riemann and Ricci curvature of shallow network metrics, and conformal kernel updates.
-  Mathlib has the Levi-Civita connection and Tau Ceti the Riemann and scalar curvature, with a
-  coordinate formula from the metric's two-jet (`riemannOfJet`, `scalarCurvatureOfJet`); apply it
-  to the metrics of the thesis (an earlier version of this plan wrongly said no curvature existed). J.5.2, the monomial magnification factor, is a smaller one: the
-  blueprint records a sign error in (J.195) and a hand proof of positivity and monotonicity, which
-  needs Chu-Vandermonde to formalize.
+* J.2, J.4, J.6: the finite width Riemann tensor and conformal kernel updates. J.1 and J.3 are
+  done (below); J.5.2, the monomial magnification factor, has a sign error in (J.195) and a hand
+  proof of monotonicity in the blueprint, which needs Chu-Vandermonde to formalize.
+
+## Appendix J.1 and J.3: curvature of shallow network metrics (done)
+
+* `ForMathlib/Geometry/Manifold/HessianCurvature.lean`: curvature of a Hessian metric jet
+  (Shima 2007, Proposition 3.2), over Tau Ceti's `riemannOfJet`, for any finite index type.
+* `ForMathlib/Geometry/Manifold/RadialHessianCurvature.lean`: scalar curvature of
+  `F(|x|²) I + 2 F'(|x|²) x xᵀ`, then (J.112), (J.117), (J.135) with the thesis's spurious factor
+  `3` removed (checked numerically in dimensions 2, 3, 4 as well).
+* Kept: the statements about metric functions are on `EuclideanSpace ℝ (Fin n)` because Tau Ceti's
+  `coordinateScalarCurvature` is; the jet statements are for any finite index type.
+* Not done: the monotonicity discussion (J.138)-(J.140) of `R` in `|x|`.
 
 ## Duplicates and generalizations (to do)
 
