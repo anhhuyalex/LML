@@ -303,9 +303,8 @@ private theorem continuousOn_integral_measureReal_lt_abs_add_mul :
   refine tendsto_integral_filter_of_dominated_convergence (fun _ => 1)
     (Eventually.of_forall fun p => ?_) (Eventually.of_forall fun p => ae_of_all _ fun x => ?_)
     (integrable_const _) (ae_of_all _ fun x => hc x q hq)
-  · have hs : MeasurableSet {w : ℝ × ℝ | p.1 < |p.2 * w.1 + w.2|} :=
-      measurableSet_lt measurable_const (by fun_prop)
-    exact (measurable_measure_prodMk_left hs).ennreal_toReal.aestronglyMeasurable
+  · exact (measurable_measureReal_lt_abs_add _ p.1 (measurable_const_mul p.2)
+      measurable_id).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
     exact measureReal_le_one
 
@@ -319,9 +318,8 @@ private theorem tendsto_integral_measureReal_lt_abs_add_mul_atTop (hσ : 0 < σ)
   refine tendsto_integral_filter_of_dominated_convergence (fun _ => 1)
     (Eventually.of_forall fun α => ?_) (Eventually.of_forall fun α => ae_of_all _ fun x => ?_)
     (integrable_const _) (ae_of_all _ fun x => ?_)
-  · have hs : MeasurableSet {w : ℝ × ℝ | α < |(τ α)⁻¹ * w.1 + w.2|} :=
-      measurableSet_lt measurable_const (by fun_prop)
-    exact (measurable_measure_prodMk_left hs).ennreal_toReal.aestronglyMeasurable
+  · exact (measurable_measureReal_lt_abs_add _ α (measurable_const_mul (τ α)⁻¹)
+      measurable_id).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
     exact measureReal_le_one
   set B := σ⁻¹ * |x|

@@ -86,6 +86,16 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     argument and also bounds the covariance for general equal variance pairs.
 23. [ ] Derive the latter estimate for Lipschitz `f` from `integral_sq_comp_add_sub_comp_sub_le`
     and drop its `C²` and boundedness hypotheses if its callers allow.
+24. [x] Duplicate search: a private Gaussian linear combination law repeated
+    `map_mul_add_mul_prod_gaussianReal` (removed); the measurability of
+    `x ↦ P(θ < |f x + g Z|)` is now `measurable_measureReal_lt_abs_add`.
+25. [ ] `integral_sq_comp_add_sub_comp_sub_le` uses only that `V` is symmetric and satisfies a
+    Poincaré inequality, and that `aU + bv` avoids the non-differentiability set: state it for such
+    laws (Tau Ceti `PoincareInequality`) and Hilbert valued `f`. Kept Gaussian: no other caller.
+26. [ ] `norm_le_of_lasso_objective_le` uses of the `ℓ¹` norm only its subgradient gap off the
+    saturated coordinates and Stechkin's bound: group and nuclear norm versions would share it.
+27. [ ] `SoftThresholdCalibration.lean` repeats dominated convergence with a locally bounded
+    dominating function; a parameter continuity lemma with `∀ᶠ` bounds would shorten it.
 
 ## Kept specific, and why
 

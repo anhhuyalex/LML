@@ -122,6 +122,15 @@ end TauCeti
 
 namespace ProbabilityTheory
 
+/-- The probability that `|f x + g z|` exceeds a level is measurable in the parameter `x`. -/
+theorem measurable_measureReal_lt_abs_add {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (ν : Measure β) [SFinite ν] (θ : ℝ) {f : α → ℝ} {g : β → ℝ} (hf : Measurable f)
+    (hg : Measurable g) : Measurable fun x => ν.real {z | θ < |f x + g z|} := by
+  have hs : MeasurableSet {w : α × β | θ < |f w.1 + g w.2|} :=
+    measurableSet_lt measurable_const
+      (by fun_prop)
+  exact (measurable_measure_prodMk_left hs).ennreal_toReal
+
 open TauCeti
 
 variable {E : Type*} [TopologicalSpace E] [Zero E] [MulActionWithZero ℝ E] [ContinuousSMul ℝ E]

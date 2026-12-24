@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdStateEvolution
 
 /-!
 # Increments of soft thresholding between correlated Gaussians
@@ -103,24 +105,6 @@ theorem integral_sq_softThreshold_increment_le {θ : ℝ} (hθ : 0 ≤ θ) (x a 
   filter_upwards [ae_abs_add_linear_ne θ x a hb] with p hp
   exact norm_fderiv_softThreshold_add_sq_le hθ hp
 
-/-- A linear combination of two independent standard Gaussians has the law of `τ Z`, where
-`τ² = a² + b²`. -/
-private theorem map_linear_prod_gaussianReal {a b τ : ℝ} (hab : a ^ 2 + b ^ 2 = τ ^ 2) :
-    ((gaussianReal 0 1).prod (gaussianReal 0 1)).map (fun p => a * p.1 + b * p.2) =
-      (gaussianReal 0 1).map (fun z => τ * z) := by
-  have h : ((gaussianReal 0 1).prod (gaussianReal 0 1)).map (fun p => a * p.1 + b * p.2) =
-      ((gaussianReal 0 1).map (a * ·)) ∗ ((gaussianReal 0 1).map (b * ·)) := by
-    rw [Measure.conv, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
-      Measure.map_map (by fun_prop) (by fun_prop)]
-    rfl
-  rw [h, gaussianReal_map_const_mul, gaussianReal_map_const_mul, gaussianReal_map_const_mul,
-    gaussianReal_conv_gaussianReal]
-  congr 1
-  · ring
-  · ext
-    push_cast
-    linear_combination hab
-
 /-- **The two-time state evolution of the lasso contracts at a calibrated threshold.** Suppose
 that `θ` and `τ` satisfy the calibration equation for a penalty `lam > 0`, and let
 `q = δ⁻¹ 𝔼 P(θ < |X + τ Z|)`. Then `q < 1`, and for effective noises `Z, Z' = a U ± b V` with
@@ -143,16 +127,13 @@ theorem softThreshold_stateEvolution_increment_contraction {μ : Measure ℝ} [I
     have hs : MeasurableSet {t : ℝ | θ < |x + t|} :=
       measurableSet_lt measurable_const (by fun_prop)
     have h := congrArg (fun m : Measure ℝ => m.real {t | θ < |x + t|})
-      (map_linear_prod_gaussianReal hab)
+      (map_mul_add_mul_prod_gaussianReal hab.symm)
     simp only [map_measureReal_apply (show Measurable fun p : ℝ × ℝ => a * p.1 + b * p.2 by
       fun_prop) hs, map_measureReal_apply (measurable_const_mul τ) hs] at h
     exact h
   have hP : Integrable (fun x => (gaussianReal 0 1).real {z | θ < |x + τ * z|}) μ := by
-    have hs : MeasurableSet {w : ℝ × ℝ | θ < |w.1 + τ * w.2|} :=
-      measurableSet_lt measurable_const (by fun_prop)
-    refine Integrable.of_bound
-      (measurable_measure_prodMk_left hs).ennreal_toReal.aestronglyMeasurable 1
-      (ae_of_all _ fun x => ?_)
+    refine Integrable.of_bound (measurable_measureReal_lt_abs_add (gaussianReal 0 1) θ
+      measurable_id (measurable_const_mul τ)).aestronglyMeasurable 1 (ae_of_all _ fun x => ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
     exact measureReal_le_one
   rw [mul_assoc, mul_comm (∫ x, (gaussianReal 0 1).real {z | θ < |x + τ * z|} ∂μ),
