@@ -863,3 +863,34 @@ $\bigl(1-(1-e^{-2t})^{1/2}\bigr)^2\sum_i\sigma_i$. The displays (14.14) and (14.
 roots. The two laws at time $t$ are the standard solutions of the linear stochastic differential
 equations and are not formalized here.
 
+\section{Dimensionality of representations (Chapter 9)}
+
+\begin{lemma}[Expansion of the participation ratio]
+\label{lem:zv:participationRatio}
+\lean{abs_sq_inner_div_norm_sq_sub_le, abs_integral_sq_inner_div_norm_sq_sub_le}
+\leanok
+In a real inner product space put $d(K)=\langle e,K\rangle^2/\|K\|^2$, with $d(0)=0$. For
+$K_0\ne0$ and every $\delta$,
+\[
+ \Bigl|d(K_0+\delta)-d(K_0)-\Bigl(\frac{2\langle e,K_0\rangle\langle e,\delta\rangle}{\|K_0\|^2}
+ -\frac{2\langle e,K_0\rangle^2\langle K_0,\delta\rangle}{\|K_0\|^4}\Bigr)\Bigr|
+ \le\frac{48\|e\|^2\|\delta\|^2}{\|K_0\|^2}.
+\]
+Consequently, if $K$ is square integrable with $\mathbb EK\ne0$, then
+\[
+ |\mathbb Ed(K)-d(\mathbb EK)|\le48\|e\|^2\,\mathbb E\|K-\mathbb EK\|^2/\|\mathbb EK\|^2.
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+An exact rational identity when $\|\delta\|\le\|K_0\|/2$, and $0\le d\le\|e\|^2$ otherwise. In the
+mean the linear term vanishes.
+\end{proof}
+
+\paragraph{(9.6) and (9.7) of the thesis.}
+Take symmetric $p\times p$ kernels with the Frobenius inner product and $e=I_p$. Then
+$\|e\|^2=p$ and $d(K)=\operatorname{tr}(K)^2/\operatorname{tr}(K^2)$ is the dimensionality (9.2).
+The first bound is (9.7) with $\delta=\lambda\langle\delta K\rangle$, and the second is (9.6), with
+the error of order $\lambda^2$ made explicit. The formulas (9.8)--(9.9) insert the perturbative mean
+kernel of Chapter 8, and are not formalized.
+

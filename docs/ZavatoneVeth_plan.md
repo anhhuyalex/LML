@@ -140,6 +140,16 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 * The evidence is written with `det` and `trace` of matrices, not of operators: the Gaussian
   integral used (`multivariateGaussian`) is a matrix statement.
 
+## Chapter 9 (drift and dimensionality)
+
+**Done:** (9.6)-(9.7) with explicit remainders, in a general inner product space
+(`InnerProductSpace/ParticipationRatio`). The constant 48 is not optimised.
+
+**Open:**
+* The exact covariance of a one layer Wishart kernel behind (9.12) and its deep version.
+* (9.8)-(9.9) rest on the perturbative mean kernel of Chapter 8 (not formalized for deep linear
+  networks).
+
 ## Chapters 11-13 (linear Bayesian learning curves)
 
 **Done:** the two facts behind Lemma 12.2.1: the law of `Z A` depends only on `AᵀA`
@@ -161,7 +171,8 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 **Open:**
 * The laws of the linear stochastic differential equations (14.13) at time `t`.
 * The invariance of the target under the "complete recipe" (14.12).
-* Chapter 15: the sampler for Poisson compressed sensing.
+* Chapter 15: the sampler for Poisson compressed sensing. The statements are modelling choices;
+  concavity of the log posterior and monotonicity of the preconditioned flow are not formalized.
 
 ## Chapter 16 (representational geometry)
 
