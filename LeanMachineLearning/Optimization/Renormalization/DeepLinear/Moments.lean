@@ -1928,7 +1928,7 @@ private lemma integral_mul_batchOutputLaw_output {A : Type uA}
 
 /-- The `a`-th batch coordinate of the deep-linear batch law is the single-input output law at
 `D a`. -/
-private lemma deepLinearBatchLaw_map_coord {A : Type uA} {m n : ℕ} (S : MLPShape m n)
+lemma deepLinearBatchLaw_map_coord {A : Type uA} {m n : ℕ} (S : MLPShape m n)
     (Cw : ℝ≥0) (D : A → Fin m → ℝ) (a : A) :
     (S.deepLinearBatchLaw Cw D).map (fun z : A → Fin n → ℝ => z a) =
       S.deepLinearOutputLaw Cw (D a) := by
@@ -2142,6 +2142,20 @@ private lemma deepLinearBatchLaw_hidden_eq_bind {A : Type uA} {dIn k dOut : ℕ}
           (fun y => tail.deepLinearBatchLaw Cw y) := by
           rfl
 
+/-- **Conditioning on the first layer**: an integral under a deep-linear batch law with a hidden
+layer is the integral, over the first layer, of the integral under the law of the remaining
+layers. -/
+theorem integral_deepLinearBatchLaw_hidden {A : Type uA} {dIn k dOut : ℕ} (tail : MLPShape k dOut)
+    (Cw : ℝ≥0) (D : A → Fin dIn → ℝ) {f : (A → Fin dOut → ℝ) → ℝ}
+    (hf : Integrable f ((MLPShape.hidden tail : MLPShape dIn dOut).deepLinearBatchLaw Cw D)) :
+    ∫ z, f z ∂(MLPShape.hidden tail : MLPShape dIn dOut).deepLinearBatchLaw Cw D =
+      ∫ y, (∫ z, f z ∂tail.deepLinearBatchLaw Cw y)
+        ∂(layerGaussianInit (hyperparams Cw) (Fin dIn) (Fin k)).map
+          (fun q a => (DenseLayer.ofParams q).preactivation (D a)) := by
+  rw [deepLinearBatchLaw_hidden_eq_bind tail Cw D] at hf ⊢
+  exact Measure.integral_comp (μ := oneLayerBatchLaw (ι := Fin dIn) (κ := Fin k) Cw D)
+    (κ := ⟨fun y => tail.deepLinearBatchLaw Cw y, measurable_deepLinearBatchLaw_kernel tail Cw⟩) hf
+
 /-- Tower property for a hidden deep-linear batch law, exposing the first random layer.
 
 Informal proof: unfold `deepLinearBatchLaw` as a parameter-law pushforward.  The parameter law of
@@ -2161,16 +2175,8 @@ private lemma integral_mul_batchOutputLaw_hidden_tower {A : Type uA}
       ∫ y : A → Fin k → ℝ,
         (∫ z, z a i * z b j ∂tail.deepLinearBatchLaw Cw y)
           ∂oneLayerBatchLaw (ι := Fin dIn) (κ := Fin k) Cw D := by
-  let μ : Measure (A → Fin k → ℝ) := oneLayerBatchLaw (ι := Fin dIn) (κ := Fin k) Cw D
-  have hInt : Integrable (fun z : A → Fin dOut → ℝ => z a i * z b j)
-      (μ.bind (fun y => tail.deepLinearBatchLaw Cw y)) := by
-    rw [← deepLinearBatchLaw_hidden_eq_bind tail Cw D]
-    exact integrable_coord_mul_deepBatchLaw (MLPShape.hidden tail) Cw D a b i j hIn hWidths
-  have htower := Measure.integral_comp (μ := μ)
-    (κ := ⟨fun y => tail.deepLinearBatchLaw Cw y, measurable_deepLinearBatchLaw_kernel tail Cw⟩)
-    (f := fun z => z a i * z b j) hInt
-  rw [deepLinearBatchLaw_hidden_eq_bind tail Cw D]
-  simpa [μ] using htower
+  exact integral_deepLinearBatchLaw_hidden tail Cw D
+    (integrable_coord_mul_deepBatchLaw (MLPShape.hidden tail) Cw D a b i j hIn hWidths)
 
 /-- The expected normalized Gram matrix after one random linear layer.
 

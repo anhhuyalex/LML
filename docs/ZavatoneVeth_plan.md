@@ -203,8 +203,10 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * A, E, G.1, G.3: derivations behind the chapter results listed above; not separate targets.
 * B, C.2-C.5, C.7, F, G.1: replica computations; C.8, H.5, I.6-I.8, J.7: numerics and data.
 * C.1, D.1: Hermite polynomials, Isserlis, matrix series; in Mathlib, Tau Ceti or LML.
-* D.3-D.9: perturbative covariance and kernel computations for deep linear, convolutional and skip
-  networks. Only the depth independent mechanism of Chapter 8 is formalized.
+* D.3.1: done exactly (`DeepLinear/KernelMoments.lean`), all widths, second moments of the output
+  kernel. To do: the cross layer covariance (D.88), third cumulants.
+* D.3.2-D.9: perturbative computations for convolutional and skip networks and the predictor.
+  Only the depth independent mechanism of Chapter 8 is formalized.
 * G.5, F.6: asymptotic expansions of replica formulas.
 * H.2: the exact spike acceptance ratio and continuous time limit; H.3-H.4: the circuit encoding of
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).

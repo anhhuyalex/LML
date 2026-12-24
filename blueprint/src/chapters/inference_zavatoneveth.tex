@@ -1440,3 +1440,41 @@ diagonal.
 $d!\,\det(W^\top DW)$ is the sum over all choices of $d$ hidden units of
 $\prod D_{j}$ times the squared $d\times d$ minor of $W$ (Cauchy--Binet; in Tau Ceti).
 \end{theorem}
+
+\begin{theorem}[Second moments of deep linear kernels at any width; (D.91)--(D.95)]
+\label{thm:zv:deepLinearKernelMoments}
+\lean{NeuralNetwork.DeepLinear.integral_normalizedGram_mul_normalizedGram_deepLinearBatchLaw,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_mul_normalizedGram_layer,
+  NeuralNetwork.DeepLinear.integral_deepLinearBatchLaw_hidden,
+  NeuralNetwork.DeepLinear.deepLinearBatchLaw_comp}
+\leanok
+Consider a bias-free deep linear network of depth $L$ with i.i.d.\ Gaussian weights of variance
+$C_w/\text{fan-in}$ and positive widths. Let $K_{ab}$ be the normalized Gram matrix of the outputs
+on a batch of inputs, $G_{ab}$ that of the inputs, and
+\[
+  s=\prod_\ell\Bigl(1+\frac2{n_\ell}\Bigr),\qquad
+  \delta=\prod_\ell\Bigl(1-\frac1{n_\ell}\Bigr),
+\]
+the products over the hidden and output widths. Then
+\[
+  \mathbb E[K_{ab}K_{cd}]=C_w^{2L}\Bigl(\frac{s+2\delta}3G_{ab}G_{cd}
+  +\frac{s-\delta}3\bigl(G_{ac}G_{bd}+G_{ad}G_{bc}\bigr)\Bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+One layer gives a Wishart matrix divided by the width, whose covariance is in Tau Ceti:
+$\mathbb E[K_{ab}K_{cd}]=C_w^2\bigl(G_{ab}G_{cd}+(G_{ac}G_{bd}+G_{ad}G_{bc})/n\bigr)$.
+Conditioning on the first layer and writing the previous formula as
+$\alpha G_{ab}G_{cd}+\beta(G_{ac}G_{bd}+G_{ad}G_{bc})$, a layer of width $k$ maps
+$\alpha\mapsto\alpha+2\beta/k$ and $\beta\mapsto\beta(1+1/k)+\alpha/k$. The combinations
+$\alpha+2\beta$ and $\alpha-\beta$ are multiplied by $1+2/k$ and $1-1/k$.
+\end{proof}
+
+\textbf{Comparison.} The thesis states the recursion (D.91) with base case (D.94), calls it in
+principle exactly solvable and keeps the leading order (D.95). The formula above is the solution.
+Since $\frac{s-\delta}3=\sum_\ell 1/n_\ell+O(n^{-2})$ and
+$\frac{s+2\delta}3=1+O(n^{-2})$, it gives (D.95); that limit is not stated separately in Lean.
+The higher cumulants and the cross layer covariance (D.88) are not formalized.
+
