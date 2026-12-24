@@ -99,7 +99,6 @@ These are smaller than the steps above, or wait for a user of the result. Each n
 
 - [ ] Work through the list of duplicates and long proofs in the repository copy of the M14/M12 plan.
 - [ ] Clear the 15 `DeepLinear/` sorries.
-- [ ] Remove the `gibbs-measure/` submodule, which Tau Ceti replaces.
 - [ ] Refresh the stale remarks `rem:sg-tal:diluted-status` and `rem:inference-zk:status`.
 
 ### Finished since 17 December
