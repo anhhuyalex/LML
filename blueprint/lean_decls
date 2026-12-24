@@ -13620,3 +13620,4 @@ Matrix.fderiv_fderiv_regression_mean
 Matrix.fderiv_regression_likelihood
 Matrix.sum_mul_wishart_mul_apply
 NeuralNetwork.DeepLinear.tendsto_mul_reweighted_predictor_sub
+TauCeti.Probability.integral_norm_sub_gaussianWidth_le_integral_iInf_norm

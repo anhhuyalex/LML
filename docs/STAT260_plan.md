@@ -21,7 +21,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | 13 | Sudakov–Fernique, `E‖A‖ ≤ √m + √n` | covered by Tau Ceti |
 | 13 | Kahane's lemma | covered; new unbounded-Hessian form |
 | 14 | Gordon inequality, CGMT | covered |
-| 14 | `E σ_min ≥ √m − √n` | new: `LeastSingularValueExpectation.lean` |
+| 14 | `E σ_min ≥ √m − √n` | new: `GordonEscape.lean` |
 | 15, 16 | CGMT analysis of the LASSO, double descent | ridge and ridgeless limits covered |
 | 17 | Stieltjes transform, semicircle, Hanson–Wright | covered |
 | 18 | Lindeberg principle, universality of the SK free energy | covered |
@@ -40,6 +40,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 3. [x] `E σ_min(G) ≥ √m − √n` from `TauCeti.Probability.gordon_integral`, over Tau Ceti's sphere
    nets and its monotonicity of `√k − E‖g_k‖`. The operator norm proof could not be shared: it
    uses Sudakov–Fernique and `private` lemmas.
+6. [x] Generalize (3) from the whole sphere to any compact set of unit vectors: Gordon's escape
+   through a mesh, with Tau Ceti's `Set.gaussianWidth`. The restriction lemma it needs is now public
+   (`measurePreserving_stdGaussian_comp_of_injective`).
+7. [ ] Upstream to Tau Ceti: `GordonEscape.lean` and `StandardVector/Restrict.lean`.
 4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
    Lecture 19. Do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains
@@ -50,6 +54,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 * `abs_integral_max_sum_mul_sub_gaussian_le` takes a finite configuration space: the sandwich
   between `max` and log-sum-exp costs `log |S|`, which has no analogue for an infinite space
   without a covering argument (no caller).
+* The escape theorem takes `K` compact: the net argument needs total boundedness, and the minimum
+  over a general bounded `K` equals the one over its closure (no caller).
+* `measurePreserving_stdGaussian_shcherbinaTirozziDisorder` and its cavity analogue are not derived
+  from the restriction lemma: their targets are products of product measures, not `stdGaussian`.
 * Kahane's lemma is stated on `κ → ℝ`, matching `hasDerivAt_integral_comp_trig`.
 
 ## Not formalized, with reasons

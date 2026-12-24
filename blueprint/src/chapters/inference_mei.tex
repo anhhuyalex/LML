@@ -83,11 +83,29 @@ $\mathbb E\|A\|_{\mathrm{op}}\le\sqrt m+\sqrt n$ are in Tau Ceti
 \texttt{TauCeti.Probability.integral\_l2\_opNorm\_toMatrix\_le}).
 \end{remark}
 
+\begin{theorem}[Gordon's escape through a mesh]\label{thm:mei:escape}
+  \lean{TauCeti.Probability.integral_norm_sub_gaussianWidth_le_integral_iInf_norm}
+  \leanok
+  \uses{rem:mei:gordon}
+\textbf{[Mei, Lecture 14]} (Gordon, 1988). Let $G$ be an $m\times n$ matrix with independent
+standard Gaussian entries, $h\in\mathbb R^m$ a standard Gaussian vector and $K$ a nonempty compact
+set of unit vectors of $\mathbb R^n$ with Gaussian width $w(K)$. Then
+\[
+\mathbb E\|h\|-w(K)\;\le\;\mathbb E\,\min_{u\in K}\|Gu\|.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Apply Gordon's inequality to the processes $\langle u,g\rangle+\langle v,h\rangle$ and
+$\langle v,Gu\rangle+\gamma$, with $\gamma$ a further standard Gaussian, over finite nets of $K$ and
+of the unit sphere of $\mathbb R^m$, and let the mesh tend to zero.
+\end{proof}
+
 \begin{theorem}[Expected smallest singular value]\label{thm:mei:least-singular-value}
   \lean{TauCeti.Probability.integral_norm_sub_integral_norm_le_integral_minimalStretch,
         TauCeti.Probability.sqrt_card_sub_sqrt_card_le_integral_minimalStretch}
   \leanok
-  \uses{rem:mei:gordon}
+  \uses{thm:mei:escape}
 \textbf{[Mei, Lecture 14]} (Davidson and Szarek). Let $G$ be an $m\times n$ matrix with
 independent standard Gaussian entries, $1\le n\le m$, and let $h\in\mathbb R^m$, $g\in\mathbb R^n$
 be standard Gaussian vectors. Then
@@ -97,17 +115,20 @@ be standard Gaussian vectors. Then
 \end{theorem}
 \begin{proof}
 \leanok
-Apply Gordon's inequality to the processes $\langle u,g\rangle+\langle v,h\rangle$ and
-$\langle v,Gu\rangle+\gamma$, with $\gamma$ a further standard Gaussian, over finite nets of the two
-unit spheres, and let the mesh tend to zero. The first inequality is in Tau Ceti.
+Take $K$ the whole unit sphere in Theorem~\ref{thm:mei:escape}, whose width is at most
+$\mathbb E\|g\|$. The first inequality is in Tau Ceti.
 \end{proof}
 
 \begin{remark}[Ridge regression and double descent]\label{rem:mei:ridge}
   \lean{LinearRegression.ae_tendsto_ridge_isotropic,
         MeasureTheory.existsUnique_ridgeless,
-        MeasureTheory.tendsto_randomFeatures_ridgeless}
+        MeasureTheory.tendsto_randomFeatures_ridgeless,
+        RidgeStateEvolution.tendsto_root,
+        RidgeStateEvolution.tendsto_error}
   \leanok
 \textbf{[Mei, Lecture 16].} The ridge estimator in the proportional regime and the ridgeless limit.
+The double descent curve of the isotropic design, whose limits are those of Hastie, Montanari,
+Rosset and Tibshirani, is linked above.
 \end{remark}
 
 \section{Random matrices and universality (Lectures 17--18)}
