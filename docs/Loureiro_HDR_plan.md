@@ -77,12 +77,35 @@ Lemmas 3.4.1, 3.4.2, 4.1.1; Proposition 4.3.1; Conjectures 2.7.1, 3.3.1, 4.2.1.
   stronger than Lemma D.2 of Troiani et al. (which assumes `g_out` is `C²` with bounded derivatives).
 - **S2 (done).** `FixedPointStability.lean`: derivative within an invariant set; instability from one
   expanding block of a commuting projection.
-- **S3.** Instability for a symmetric derivative `T` with `‖T‖ > 1` in finite dimension, along a top
-  eigenvector (spectral projection onto `ker (T² - ‖T‖²)`).
-- **S4.** The multi-index state evolution map `F(M) = H(α E g gᵀ)`, `H(X) = (1 + X)⁻¹ X`, its derivative
-  `M ↦ α E[G M Gᵀ]` at zero (equation (4.17)), and the equivalence of instability with `α > α_c`
-  (Lemma 4.2.2). `E g gᵀ = V⁻¹ (E m mᵀ - M) V⁻¹` with `V = 1 - M`.
+- **S3 (done).** `FixedPointStability.lean`: instability for a self-adjoint derivative `T` with `‖T‖ > 1`
+  in finite dimension, along every direction attaining the norm (commit `b0da30ff`).
+- **S4 (done).** `Optimization/MultiIndex/Stability.lean`: the map preserves overlaps, its derivative at zero
+  is `M ↦ α E[G M G]` (equation (4.17)), and the threshold `α_c = 1/‖T‖` (Lemma 4.2.2). The output channel is
+  arbitrary. The model-independent channel inequality is in `ForMathlib/.../Gaussian/LinearEstimator.lean`.
 - **S5.** Proposition 2.1.1 for a general covariance, from the anisotropic deterministic equivalent.
 - To check for reuse: `SeparableMMSE.lean` and `IMMSE.lean` differentiate free entropies in the
   signal-to-noise ratio; `LowSNR` could give their second derivative at zero.
 
+## Duplicate and generalisation findings from the second pass
+
+Done:
+- `integral_inner_mul_inner_stdGaussian` already existed; the copy in `LowSNR` was removed.
+- The measurability of second moments of posterior means moved from `LowSNR` (private) to `LinearEstimator`
+  and now takes arbitrary measurable functions of the signal.
+- The channel inequality allows different signal and observation spaces and any `L²` function of the signal.
+
+To do:
+- `LowSNR` has a private `integrable_likelihood_mul` (square-exponential growth) next to the public
+  `integrable_exp_inner_clm_sub_mul` (integrable functions, any fixed observation). The second implies the
+  first; replace it.
+- `integral_condition` in `MultiIndex/Stability.lean` is a general disintegration statement (integrals against
+  `(lam ⊗ₘ ν).snd`) and belongs in `ForMathlib`.
+- The Frobenius inner product on real matrices is a local instance there. Mathlib's matrix inner product is
+  built on a different norm instance. A reusable ForMathlib instance would remove the local one.
+- Instance search does not find the operator norm on `Matrix →L Matrix` with the Frobenius norm (product
+  topology against norm topology, definitionally equal). `Stability.lean` names the instance explicitly.
+
+Kept as it is:
+- The multi-index map is stated for matrices, not operators on a general inner product space: the second
+  moments are entrywise integrals and `TwoPositiveNorm` is matrix based.
+- `E[z | y] = 0` is needed for the fixed point to exist, and `α ≥ 0` for the map to preserve overlaps.

@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.MeasurableIntegral
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearEstimator
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 
 /-!
 # The Gaussian channel at low signal-to-noise ratio
@@ -382,15 +384,6 @@ private lemma exists_integrable_weight :
   rw [← exp_add, ← exp_add]
   exact exp_le_exp.2 h2
 
-/-- The covariance of two linear functionals of a standard Gaussian vector. -/
-private lemma integral_inner_mul_inner_stdGaussian (p q : F) :
-    ∫ o, ⟪o, p⟫ * ⟪o, q⟫ ∂(stdGaussian F) = ⟪p, q⟫ := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  have h := covarianceBilin_apply (IsGaussian.memLp_two_id (μ := stdGaussian F)) p q
-  rw [covarianceBilin_stdGaussian, innerSL_apply_apply] at h
-  rw [h]
-  simp [integral_id_stdGaussian, real_inner_comm]
-
 /-- The pointwise limit: `⟪u, N/‖A‖⟫⟪w, N/‖A‖⟫ / D` differs from its linearisation by `o(1)`. -/
 private lemma tendsto_ratio_sub {α : Type*} {l : Filter α} {a n n' m m' d : α → ℝ} {B : ℝ}
     (ha : Tendsto a l (𝓝 0)) (hd : Tendsto d l (𝓝 1)) (hn' : ∀ᶠ x in l, |n' x| ≤ B)
@@ -663,7 +656,8 @@ private lemma integrable_ratio_and_sub_eq {μ : Measure E} [IsProbabilityMeasure
     (hgauss.const_mul (‖u‖ * ‖v‖ * K ^ 2 * X ^ 3 * ‖A‖ ^ 2)).mono' (by fun_prop)
       (ae_of_all _ hG)
   refine ⟨hRi, fun o => ?_, by
-    rw [integral_div, integral_sub hRi hGi, integral_inner_mul_inner_stdGaussian]⟩
+    rw [integral_div, integral_sub hRi hGi, ← integral_inner_mul_inner_stdGaussian]
+    simp only [real_inner_comm]⟩
   rw [abs_div, abs_of_pos ha, div_le_iff₀ ha]
   exact (abs_sub _ _).trans ((add_le_add (hR o) (hG o)).trans_eq (by ring))
 
@@ -733,28 +727,6 @@ private lemma exp_moment_of_le (μ : Measure E) [IsProbabilityMeasure μ] {c : �
       (by simpa only [Function.comp_def, h3] using hint)
     simpa only [h3] using h
 
-omit [FiniteDimensional ℝ E] in
-/-- Measurability in `y` of the second moment of the posterior mean. -/
-private lemma stronglyMeasurable_integral_ratio (ν : Kernel Y E) [IsMarkovKernel ν]
-    (A : E →L[ℝ] F) (u v : E) :
-    StronglyMeasurable fun y => ∫ o, (∫ z, exp (⟪o, A z⟫ - ‖A z‖ ^ 2 / 2) * ⟪u, z⟫ ∂ν y)
-      * (∫ z, exp (⟪o, A z⟫ - ‖A z‖ ^ 2 / 2) * ⟪v, z⟫ ∂ν y)
-      / (∫ z, exp (⟪o, A z⟫ - ‖A z‖ ^ 2 / 2) ∂ν y) ∂(stdGaussian F) := by
-  have hm (f : E → ℝ) (hf : Measurable f) : StronglyMeasurable fun p : Y × F =>
-      ∫ z, exp (⟪p.2, A z⟫ - ‖A z‖ ^ 2 / 2) * f z ∂ν p.1 :=
-    StronglyMeasurable.integral_kernel_prod_right' (κ := ν.comap Prod.fst measurable_fst)
-      (f := fun q : (Y × F) × E => exp (⟪q.1.2, A q.2⟫ - ‖A q.2‖ ^ 2 / 2) * f q.2)
-      (by fun_prop : Measurable _).stronglyMeasurable
-  have hD : StronglyMeasurable fun p : Y × F =>
-      ∫ z, exp (⟪p.2, A z⟫ - ‖A z‖ ^ 2 / 2) ∂ν p.1 := by
-    simpa using hm (fun _ => 1) measurable_const
-  refine StronglyMeasurable.integral_prod_right' (ν := stdGaussian F) (f := fun p : Y × F =>
-    (∫ z, exp (⟪p.2, A z⟫ - ‖A z‖ ^ 2 / 2) * ⟪u, z⟫ ∂ν p.1)
-      * (∫ z, exp (⟪p.2, A z⟫ - ‖A z‖ ^ 2 / 2) * ⟪v, z⟫ ∂ν p.1)
-      / (∫ z, exp (⟪p.2, A z⟫ - ‖A z‖ ^ 2 / 2) ∂ν p.1)) ?_
-  exact (((hm _ (by fun_prop)).measurable.mul (hm _ (by fun_prop)).measurable).div
-    hD.measurable).stronglyMeasurable
-
 omit [MeasurableSpace F] [BorelSpace F] in
 /-- The linearised term of the main theorem: measurability and a bound. -/
 private lemma covariance_term (lam : Measure Y) (ν : Kernel Y E) {c K : ℝ}
@@ -816,8 +788,8 @@ theorem tendsto_integral_posteriorMean_outer_lowSNR (lam : Measure Y) (ν : Kern
       (∫ z, z ∂ν y = 0) ∧ 1 ≤ X y ∧ X y ^ 3 ≤ Z y := by
     filter_upwards [hmean, hint] with y hy hiy
     exact ⟨(exp_moment_of_le (ν y) hc hiy).1, hy, (exp_moment_of_le (ν y) hc hiy).2⟩
-  have hJm A : AEStronglyMeasurable (J A) lam :=
-    (stronglyMeasurable_integral_ratio ν A u v).aestronglyMeasurable
+  have hJm A : AEStronglyMeasurable (J A) lam := (stronglyMeasurable_integral_posteriorMean_mul ν A
+    (g := (⟪u, ·⟫)) (k := (⟪v, ·⟫)) (by fun_prop) (by fun_prop)).aestronglyMeasurable
   have hfix := hgood.mono fun y h => lowSNR_prior (μ := ν y) (u := u) (v := v) hc3 h.1 hK hw
     h.2.1 hb₀ (hg b₀ le_rfl)
   have hT (A : E →L[ℝ] F) := covariance_term lam ν hK hw (Z := Z)

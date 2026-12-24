@@ -779,6 +779,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Parameter
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LatalaGuerra
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearEstimator
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearInequalities
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogCoshHalfLine
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogLipschitzDensity
@@ -1492,6 +1493,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.RidgeProportiona
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeRates
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeRatesAsymptotic
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeStateEvolution
+public import LeanMachineLearning.Optimization.MultiIndex.Stability
 public import LeanMachineLearning.Optimization.NTK
 public import LeanMachineLearning.Optimization.NTK.Basic
 public import LeanMachineLearning.Optimization.NTK.Deep

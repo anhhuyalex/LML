@@ -375,11 +375,71 @@ below. Dominated convergence in $o$ and then in $y$ gives the limit, since
 $\mathbb E\,\langle o,p\rangle\langle o,q\rangle=\langle p,q\rangle$.
 \end{proof}
 
-\begin{remark}[Lemma 4.2.2: what is not formalized]\label{rem:hdr:stability-rest}
+\begin{theorem}[The posterior mean beats every linear estimator]\label{thm:hdr:linear-estimator}
+\lean{ProbabilityTheory.integral_exp_inner_sub_mul_stdGaussian,
+      ProbabilityTheory.integrable_posteriorMean_sq_and_ge}
+\leanok
+\hdrsource{tool for Lemma 4.2.2; the orthogonality principle}
+Observe $o=Az+\xi$, where $z\sim\nu$ has a finite second moment and $\xi$ is standard Gaussian. For
+$g\in L^2(\nu)$ let $m_g(o)$ be the posterior mean of $g(z)$. Then for every vector $w$
+\[2\,\mathbb E\,g(z)\langle Az,w\rangle-\|w\|^2-\mathbb E\langle Az,w\rangle^2
+\le\mathbb E\,m_g(o)^2\le\mathbb E\,g(z)^2.\]
+\end{theorem}
+\begin{proof}
+\leanok
+With $\Lambda(o,z)=e^{\langle o,Az\rangle-\|Az\|^2/2}$, $N=\int\Lambda g\,d\nu$ and $D=\int\Lambda\,d\nu$,
+Jensen's inequality gives $N^2/D\le\int\Lambda g^2d\nu$, and $(N-D\langle o,w\rangle)^2\ge0$ gives
+$N^2/D\ge2N\langle o,w\rangle-D\langle o,w\rangle^2$. Integrate against the standard Gaussian measure with the
+Cameron--Martin formula $\int\Lambda(\cdot,z)h=\int h(x+Az)\,dx$.
+\end{proof}
+
+\begin{theorem}[Equation (4.17): the linearisation of state evolution]\label{thm:hdr:linearisation}
+\lean{MultiIndex.hasFDerivWithinAt_stateEvolution, MultiIndex.mapsTo_stateEvolution}
+\leanok
+\uses{thm:hdr:low-snr, thm:hdr:linear-estimator}
+\hdrsource{equation (4.17), after Troiani et al., Lemmas 4.1 and D.2}
+Let $y\sim\lambda$ and $z\mid y\sim\nu_y$ with $z$ standard Gaussian, and assume $\mathbb E[z\mid y]=0$.
+For $0\preceq M\prec1$ put $V=1-M$, observe $o=Az+\xi$ with $A^2=MV^{-1}$, let $m=\mathbb E[z\mid y,o]$,
+$X=\alpha V^{-1}(\mathbb E\,mm^{\top}-M)V^{-1}$ and $F(M)=(1+X)^{-1}X$. For $\alpha\ge0$ the map $F$
+preserves $\{0\preceq M\prec1\}$. It vanishes at $0$, and its derivative there, within that set, is
+$M\mapsto\alpha\,T M$, where $TM=\int G_yMG_y\,d\lambda$ and $G_y=\operatorname{Cov}(z\mid y)-1$.
+\end{theorem}
+\begin{proof}
+\leanok
+\emph{Preservation.} Theorem~\ref{thm:hdr:linear-estimator} with $w=A(1-M)v$ gives
+$v^{\top}(\mathbb E\,mm^{\top}-M)v\ge0$, hence $X\succeq0$.
+\emph{Derivative.} By Theorem~\ref{thm:hdr:low-snr}, with $S=MV^{-1}$,
+\[\mathbb E\,mm^{\top}=\int C_ySC_y\,d\lambda+o(M)=S+TS+o(M),\]
+where $C_y=1+G_y$ and $\int G_y\,d\lambda=0$. Since $S-M=o(M)$ to first order, the derivative of
+$\mathbb E\,mm^{\top}-M$ at $0$ is $T$.
+\end{proof}
+
+\begin{theorem}[Lemma 4.2.2: the weak recovery threshold]\label{thm:hdr:threshold}
+\lean{MultiIndex.stability_stateEvolution}
+\leanok
+\uses{thm:hdr:linearisation, thm:hdr:stability-norm, thm:inference-lo:stability}
 \hdrsource{Lemma 4.2.2, Definitions 4.2.1, 4.2.2}
-The equivalence between instability of the fixed point and $\alpha>\alpha_c$ concerns the linearisation
-(4.17) of the state evolution map, which is not formalized. The trivial and easy subspaces are used only by
-statements which are not formalized.
+In the setting of Theorem~\ref{thm:hdr:linearisation}, let $\|T\|$ be the operator norm for the Frobenius
+norm. If $\alpha\|T\|<1$ then $F^n(M)\to0$ for all $M$ close enough to $0$. If $\alpha\|T\|>1$ there are a
+positive semidefinite $P$ with $\|P\|=1$ and a neighbourhood $U$ of $0$ such that every $\varepsilon P\in U$,
+$0<\varepsilon<1$, has an iterate outside $U$. Hence $\alpha_c=1/\|T\|$.
+\end{theorem}
+\begin{proof}
+\leanok
+Stability is the contraction argument applied to the derivative $\alpha T$. For instability, $T$ is
+self-adjoint and $2$-positive, so by Theorem~\ref{thm:hdr:stability-norm} its norm is attained at a positive
+semidefinite $P$ of norm one. Apply the instability criterion for a self-adjoint derivative
+(Theorem~\ref{thm:inference-lo:stability}) along $\varepsilon P$, which is an overlap.
+\end{proof}
+
+\begin{remark}[Lemma 4.2.2: comparison with the source]\label{rem:hdr:stability-rest}
+\hdrsource{Lemma 4.2.2, equation (4.17)}
+The source writes state evolution through the output denoiser $g_{\mathrm{out}}(y,\omega,V)$, with
+$\omega\sim\mathcal N(0,M)$. The observation above gives the same variable: $\omega=(1-M)Ao$ has covariance
+$M$ and the preactivation has conditional mean $\omega$ and covariance $V$ given $o$. The source assumes that
+the output function is twice continuously differentiable with bounded derivatives. Here the output channel is
+arbitrary, since only the conditional law of $z$ given $y$ enters. The trivial and easy subspaces are used only
+by statements which are not formalized.
 \end{remark}
 
 \begin{remark}[The remaining statements]\label{rem:hdr:remaining}
