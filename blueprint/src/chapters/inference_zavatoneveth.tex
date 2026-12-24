@@ -526,3 +526,96 @@ $\sum_nn\,c_n^2/n!<\infty$ for every square integrable $f$, and
 Theorem~\ref{thm:zv:kernelLeftDerivativeDeriv} identifies the value for locally Lipschitz $f$.
 The identification of the Hermite criterion with weak differentiability for discontinuous $f$
 is not proved here, nor is the divergence for $f=\mathrm{sign}$.
+
+\section{Hebbian treelike committee machines (Chapter 7)}
+
+The machine has $K$ branches, fixed readout $v$, activation $g$ and Hebbian weights. On a stored
+pattern with label $y=\pm1$ the preactivation of branch $j$ is
+$s_j(C_j+y h/\sqrt K)$, where $s_j=\operatorname{sign}v_j$, $h=1/\sqrt\alpha$, and the crosstalks
+$C_j$ of different branches are independent: with $n$ inputs per branch and $P$ patterns, $yC_j$
+is $\sqrt{(P-1)/P}$ times a normalised sum of $(P-1)n$ independent Rademacher variables. The thesis
+takes the sequential limit, first in $n$ and then in $K$, and asserts that other limits with
+$K=O(N)$ agree. Only the sequential limit is proved here.
+
+\begin{theorem}[Infinitely many inputs per branch]
+\label{thm:zv:hebbianInputs}
+\lean{ProbabilityTheory.tendstoInDistribution_pi_inv_sqrt_mul_sum_rademacherMeasure,
+  ProbabilityTheory.tendstoInDistribution_hebbianCommittee_inputs}
+\leanok
+For fixed $K$, independent normalised Rademacher sums converge jointly to independent standard
+Gaussians $Z_j$. If $g$ is almost everywhere continuous, $c_n\to1$ and $d_n\to d$, then
+$\sum_jw_j\,g(s_j(c_nS^{(n)}_j+d_n))\to\sum_jw_j\,g(s_j(Z_j+d))$ in distribution.
+\end{theorem}
+\begin{proof}
+\leanok
+The central limit theorem in each branch, continuity of finite products of laws, Slutsky's theorem
+and the mapping theorem for almost everywhere continuous maps.
+\end{proof}
+
+\begin{lemma}[The mean of a shifted Gaussian]
+\label{lem:zv:gaussianShift}
+\lean{ProbabilityTheory.integral_comp_add_gaussianReal_eq,
+  ProbabilityTheory.abs_integral_comp_add_sub_gaussianReal_le,
+  ProbabilityTheory.tendsto_integral_comp_add_gaussianReal,
+  ProbabilityTheory.memLp_comp_add_gaussianReal}
+\leanok
+For $g\in L^2(\gamma)$ and $Z\sim\gamma$,
+\[
+ \bigl|\mathbb Eg(Z+t)-\mathbb Eg(Z)-t\,\mathbb E[Zg(Z)]\bigr|
+ \le\|g\|_{L^2(\gamma)}\sqrt{e^{t^2}-1-t^2}.
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+By the Cameron--Martin formula $\mathbb Eg(Z+t)=\mathbb E[e^{tZ-t^2/2}g(Z)]$, and
+$\mathbb E(e^{tZ-t^2/2}-1-tZ)^2=e^{t^2}-1-t^2$. Apply Cauchy--Schwarz.
+\end{proof}
+
+\begin{theorem}[Central limit theorem with slightly shifted arguments]
+\label{thm:zv:localShiftCLT}
+\lean{MeasureTheory.TendstoInDistribution.add_tendsto_const,
+  ProbabilityTheory.tendstoInDistribution_sum_mul_comp_add_gaussianReal}
+\leanok
+\uses{lem:zv:gaussianShift}
+Let $g\in L^4(\gamma)$, let $Z_i$ be independent standard Gaussians, and let weights $w_{ni}$ and
+shifts $t_{ni}$ be uniformly small with $\sum_iw_{ni}^2\to s$, $\sum_iw_{ni}t_{ni}\to b$ and
+$\sum_i|w_{ni}|t_{ni}^2\to0$. Then
+\[
+ \sum_iw_{ni}\bigl(g(Z_i+t_{ni})-\mathbb Eg(Z)\bigr)
+ \longrightarrow\mathcal N\bigl(b\,\mathbb E[Zg(Z)],\;s\operatorname{Var}g(Z)\bigr).
+\]
+This statement is not in the thesis.
+\end{theorem}
+\begin{proof}
+\leanok
+Lindeberg--Feller for the summands centred at their own means, with the tails controlled by the
+fourth moment, and Lemma~\ref{lem:zv:gaussianShift} for the sum of the mean shifts.
+\end{proof}
+
+\begin{theorem}[Margin of a wide Hebbian committee machine]
+\label{thm:zv:hebbianWidth}
+\lean{ProbabilityTheory.tendstoInDistribution_hebbianCommittee_width,
+  ProbabilityTheory.tendsto_measureReal_hebbianCommittee_margin}
+\leanok
+\uses{thm:zv:localShiftCLT}
+Let $|v_j|$ be bounded with $\frac1K\sum v_js_j\to a$ and $\frac1K\sum v_j^2\to\sigma^2$, and
+$g\in L^4(\gamma)$. Then
+\[
+ m_K=\sum_{j\le K}\frac{v_j}{\sqrt K}\Bigl(g\bigl(s_j(Z_j+h/\sqrt K)\bigr)-\mathbb Eg\Bigr)
+ \longrightarrow\mathcal N\bigl(ha\,\mathbb E[Zg(Z)],\;\sigma^2\operatorname{Var}g\bigr).
+\]
+If $\sigma^2\operatorname{Var}g>0$ and $y=\pm1$, the probability that $y\,m_K\ge\kappa$ with shift
+$yh/\sqrt K$ tends to the Gaussian probability of $[\kappa,\infty)$ for that law; this is the
+thesis (7.9), and it does not depend on $y$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:localShiftCLT}
+Flipping the sign of $Z_j$ does not change the law, so Theorem~\ref{thm:zv:localShiftCLT} applies
+with $w=v/\sqrt K$ and $t=sh/\sqrt K$. The margin statement follows from the Portmanteau theorem.
+\end{proof}
+
+\paragraph{Comparison with the thesis.}
+The signal is $\Delta_0=a\,\mathbb E[Zg(Z)]$, which equals $a\,\mathbb Eg'(Z)$ when $g$ is locally
+Lipschitz; no differentiability is used, so the sign activation is included. The internal field is
+centred by $\mathbb Eg$, which is the thesis' choice of threshold $\vartheta=\eta_0$.

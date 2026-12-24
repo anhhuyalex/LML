@@ -713,6 +713,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.Quasiconv
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
+public import LeanMachineLearning.ForMathlib.Probability.ConvergenceInDistributionAddConst
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
@@ -816,6 +817,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Parameter
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearEstimator
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LocalShiftCLT
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogIntegralExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogIntegralExpConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
@@ -1647,6 +1649,7 @@ public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Metric
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Subleading
 public import LeanMachineLearning.Optimization.Renormalization.SixPointCounting
 public import LeanMachineLearning.Optimization.Renormalization.Symmetry
+public import LeanMachineLearning.Optimization.StorageCapacity.HebbianCommittee
 public import LeanMachineLearning.SequentialLearning.ActionIndicator
 public import LeanMachineLearning.SequentialLearning.Algorithm
 public import LeanMachineLearning.SequentialLearning.AlgorithmDensity
