@@ -254,6 +254,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Multinomi
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddPow
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddRpowRate
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.PowTangent
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ProdAddSumInv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosBracket
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosChain
@@ -1595,6 +1596,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Sa
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckLimits
 public import LeanMachineLearning.Optimization.LinearRegression.GaussianCovariateRidge
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
+public import LeanMachineLearning.Optimization.LinearRegression.ReplicaArchitecture
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeAnisotropic
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeClassicalLimit
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeProportional

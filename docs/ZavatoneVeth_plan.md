@@ -264,7 +264,11 @@ To do (no caller yet):
 * D.5: done for arbitrary skip connections (`DeepLinear/SkipKernel.lean`, `SkipCovariance.lean`):
   mean kernels `k t • G`, fourth moment concentration, covariance limit
   `g l l' (G_ac G_bd + G_ad G_bc)`, posterior correction `g ℓ T • G (Φ + Φᵀ) G / w`.
-* G.5, F.6: asymptotic expansions of replica formulas.
+* F.6: done (`Optimization/LinearRegression/ReplicaArchitecture.lean`), as statements about the
+  replica formulas: global optimal widths, optimal depth, the two layer NN model, the bottleneck
+  regime. Two errors found (blueprint `rem:zv:errorRfNnGap`, `rem:zv:errorBottleneckMonotone`).
+  Kept: two layers in the NN comparisons (the thesis does the same).
+* G.5: asymptotic expansions of replica formulas.
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
   acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
   (H.74) are substitutions into the membrane dynamics plus the modelling step `θ ← Γr`. Not

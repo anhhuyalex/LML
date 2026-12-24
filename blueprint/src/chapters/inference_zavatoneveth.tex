@@ -2462,4 +2462,102 @@ counterexample are formalized. The third term of (D.109) also has a misprint: $(
 $K_{\nu\rho}$ should be $(b+f)$.
 \end{remark}
 
+\subsection{Optimal architectures for the replica learning curves (Appendix F.6)}
+
+The learning curves of Chapter~11 for deep linear random feature (RF) and fully trained (NN)
+models (Zavatone-Veth, Tong and Pehlevan 2022) are replica predictions and are not proved here.
+Appendix~F.6 optimizes the resulting formulas, which is rigorous. Write
+$s=\tilde\sigma^2$, $\psi_l=(\gamma_l-\alpha)/\gamma_l$, and divide excess errors over linear
+regression by $1-\alpha+\eta^2$. For the RF model this gives
+$f(\gamma)=s\big(\prod_l\psi_l-1\big)+\sum_l(\psi_l^{-1}-1)$.
+
+\begin{theorem}[Optimal widths of random feature models]
+\label{thm:zv:rfWidths}
+\lean{Real.card_add_one_mul_rpow_le_mul_prod_add_sum_inv, Real.mul_prod_add_sum_inv_eq_iff,
+  Real.add_card_le_mul_prod_add_sum_inv, LinearRegression.le_rfExcess,
+  LinearRegression.rfExcess_eq_iff, LinearRegression.rfExcess_nonneg,
+  LinearRegression.rfOptimum_succ_le}
+\leanok
+For $L$ layers of widths $\gamma_l>\alpha>0$ and $s\ge0$,
+\[f(\gamma)\ge(L+1)s^{1/(L+1)}-s-L,\]
+with equality for $s>1$ exactly when every $\gamma_l=\alpha t/(t-1)$, $t=s^{1/(L+1)}$. For
+$s\le1$, $f(\gamma)\ge0$, the value at infinite width. The optimal value decreases with $L$.
+\end{theorem}
+\begin{proof}
+\leanok
+\begin{align*}
+f+s+L&=s\prod_l\psi_l+\sum_l\psi_l^{-1}\\
+&\ge(L+1)\Big(s\prod_l\psi_l\cdot\prod_l\psi_l^{-1}\Big)^{1/(L+1)}
+  &&\text{(arithmetic and geometric means of $L+1$ numbers)}\\
+&=(L+1)s^{1/(L+1)},
+\end{align*}
+with equality iff all $L+1$ numbers agree. For $s\le1$ use instead
+$\sum_l(\psi_l^{-1}-1)\ge\sum_l(1-\psi_l)\ge1-\prod_l\psi_l$. Monotonicity in $L$ is the bound
+at depth $L+1$ evaluated at the optimum of depth $L$ with one layer of infinite width.
+\end{proof}
+
+The thesis checks that the Hessian is positive at the symmetric critical point, which gives a
+local minimum; the mean inequality shows that it is the global one.
+
+\begin{theorem}[Optimal depth; (11.26)]
+\label{thm:zv:rfDepth}
+\lean{LinearRegression.rfExcess_depth_min}
+\leanok
+At equal widths, $g(\ell)=s(\psi^\ell-1)+\ell(\psi^{-1}-1)$ with $0<\psi\le1$ and $s\ge0$ is
+minimal over $\ell\in\mathbb{N}$ at every $m$ with $s\psi^{m+1}\le1$ and either $m=0$ or
+$s\psi^m\ge1$.
+\end{theorem}
+\begin{proof}
+\leanok
+$g(k+1)-g(k)=(\psi^{-1}-1)(1-s\psi^{k+1})$, which changes sign once.
+\end{proof}
+
+\begin{theorem}[Width and training in two-layer models; (F.295)--(F.300)]
+\label{thm:zv:nnWidth}
+\lean{LinearRegression.nnRoot_lt_of_one_lt, LinearRegression.nnRoot_lt_of_lt_one,
+  LinearRegression.nnExcess_lt_rfExcess}
+\leanok
+The rescaled excess error of the two-layer NN model is $w-s$, where $w>0$ solves
+$w^2=s(\psi w+1-\psi)$. As $\psi\in(0,1]$ increases, $w$ increases if $s>1$ and decreases if
+$0<s<1$. For $0<\psi<1$ and $s\ge0$,
+\[w-s<s(\psi-1)+(\psi^{-1}-1),\]
+so the NN model has strictly smaller error than the RF model of the same width.
+\end{theorem}
+\begin{proof}
+\leanok
+A point $x\ge0$ with $x^2<s(\psi x+1-\psi)$ lies below the positive root. For the width, evaluate
+the quadratic of the larger $\psi'$ at the root $w$ of $\psi$: its value is
+$s(\psi-\psi')(w-1)$, and $w>1$ iff $s>1$. For the comparison, the quadratic at
+$v=s\psi+\psi^{-1}-1$ equals $(\psi^{-1}-1)^2>0$.
+\end{proof}
+
+\begin{theorem}[The bottleneck regime of Appendix F.6.1]
+\label{thm:zv:rfBottleneck}
+\lean{LinearRegression.strictMonoOn_bottleneckError,
+  LinearRegression.strictAntiOn_bottleneckError}
+\leanok
+For $\alpha>0$ the error $(\alpha(1-g)+g\eta^2)/(\alpha-g)$ of a model with smallest width
+$g<\alpha$ increases with $g$ if $\eta^2>\alpha-1$ and decreases if $\eta^2<\alpha-1$.
+\end{theorem}
+\begin{proof}
+\leanok
+The difference of the values at $a<b$ is
+$\alpha(1-\alpha+\eta^2)(b-a)/((\alpha-a)(\alpha-b))$.
+\end{proof}
+
+\begin{remark}[(F.300) has a sign error: minor]
+\label{rem:zv:errorRfNnGap}
+(F.300) reads $(\varepsilon_{\rm RF}-\varepsilon_{\rm NN})/(1-\alpha+\eta^2)
+=1-1/\psi+\ldots$; the first two terms must be $1/\psi-1$. As printed the gap would be negative,
+against the conclusion drawn from it. The conclusion itself is correct
+(Theorem~\ref{thm:zv:nnWidth}). Fix: replace $1-1/\psi$ by $1/\psi-1$.
+\end{remark}
+
+\begin{remark}[Monotonicity in the bottleneck regime needs a noise condition: moderate]
+\label{rem:zv:errorBottleneckMonotone}
+Appendix~F.6.1 states that the error decreases with the smallest width whenever $\alpha>1$.
+This fails for large noise: $\alpha=2$, $\eta^2=5$ gives $(2+3g)/(2-g)$, which increases. Fix:
+assume $\eta^2<\alpha-1$, which includes the noiseless case
+(Theorem~\ref{thm:zv:rfBottleneck}). The statements about $\alpha<1$ are unaffected.
+\end{remark}
 
