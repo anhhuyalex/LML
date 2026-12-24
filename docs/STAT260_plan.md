@@ -61,6 +61,15 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     the Mathlib function would add an order proof at each occurrence and a coercion.
 14. [ ] Upstream to Tau Ceti: `softThreshold_eq_max_sub_max` and `lipschitzWith_softThreshold`.
 15. [x] The Lipschitz theorem asks only that `τ_s > 0` for `s < t`, not that the noise is nonzero.
+16. [x] The private norm helpers of the stability file now use `PiLp.lipschitzWith_toLp_comp` and
+    `PiLp.norm_le_norm_of_forall_norm_le`.
+17. [ ] The stability lemmas for `csAmp` use the `ℓ²` norm of real vectors; matrix-valued AMP needs
+    `PiLp 2` of a normed space per coordinate (no caller).
+18. [ ] `isLassoSolution_iff_eq_softThreshold_of_residual` has `Fin n` rows because
+    `TauCeti.IsLassoSolution` does; generalize upstream first.
+19. [ ] The proximal form `Lasso.isLassoMinimizer_iff_eq_softThreshold` (quadratic form `M`) and
+    Tau Ceti's lasso are two conventions for the same problem; a bridge lemma would let the
+    fixed point theorem follow from either (no caller).
 4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
    Lecture 19. Do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains
@@ -85,8 +94,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   limits in the library are linked in the blueprint.
 * **Derivation of AMP from belief propagation** (Lecture 21): a heuristic expansion. The rigorous
   object is state evolution (Lecture 22), which is covered.
-* **Bayati–Montanari LASSO risk** (Lectures 1, 12, 19): needs the convergence of AMP iterates to the
-  LASSO minimizer on top of state evolution. Possible next project; the alternative route is the
+* **Bayati–Montanari LASSO risk** (Lectures 1, 12, 19): state evolution of the lasso iteration
+  (`tendsto_measureReal_csAmp_softThreshold`) and the fact that its fixed points solve the lasso
+  (`isLassoSolution_iff_eq_softThreshold_of_residual`) are done. Missing: the convergence of the
+  iterates to the minimizer. Possible next project; the alternative route is the
   CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is also not formalized.
 * **Fan–Mei–Montanari TAP theorem** (Lecture 24): a Kac–Rice complexity computation. Tau Ceti has

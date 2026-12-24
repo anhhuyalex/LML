@@ -1491,6 +1491,7 @@ public import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
 public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
 public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
+public import LeanMachineLearning.ForMathlib.Statistics.LassoAMPFixedPoint
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.AverageStability
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.FiberSquares
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCast

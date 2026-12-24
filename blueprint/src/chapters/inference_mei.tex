@@ -311,6 +311,18 @@ This lemma is not in the source texts.
 Direct computation on the three intervals cut by $\pm\varepsilon$.
 \end{proof}
 
+\begin{theorem}[Fixed points of the iteration solve the lasso]\label{thm:mei:amp-fixed-point}
+  \lean{TauCeti.isLassoSolution_iff_eq_softThreshold_of_residual}
+  \leanok
+\textbf{[Bayati--Montanari, \emph{The LASSO risk for Gaussian matrices}].} Let $z=y-X\beta+bz$ with
+$b<1$ and $\theta\ge0$. Then $\beta$ minimizes $\frac12\|y-X\beta\|^2+\theta(1-b)\|\beta\|_1$ if and
+only if $\beta=\eta_\theta(\beta+X^Tz)$, where $\eta_\theta$ is soft thresholding.
+\end{theorem}
+\begin{proof}\leanok
+The residual is $y-X\beta=(1-b)z$, so the optimality conditions of the lasso are those of soft
+thresholding, multiplied by $1-b$.
+\end{proof}
+
 \begin{remark}[Comparison with Lecture 22 and Bayati--Montanari]\label{rem:mei:cs-amp}
 Bayati and Montanari assume finite moments of the signal and the noise and prove almost sure
 convergence. Here the signal and the noise are bounded and the convergence is in probability. Their

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensing
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 
 /-!
@@ -47,11 +48,11 @@ local notation "𝐍[" n ", " v "]" => ‖WithLp.toLp 2 v‖ / √(n : ℝ)
 /-- A vector with entries bounded by `c` has norm at most `√card * c`. -/
 private theorem norm_le_sqrt_card_mul {α : Type*} [Fintype α] {v : α → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ i, |v i| ≤ c) : ‖WithLp.toLp 2 v‖ ≤ √(Fintype.card α) * c := by
-  rw [EuclideanSpace.norm_eq, ← Real.sqrt_sq hc, ← Real.sqrt_mul (Nat.cast_nonneg _)]
-  refine Real.sqrt_le_sqrt ?_
-  refine (sum_le_sum fun i _ => ?_).trans_eq (by rw [sum_const, card_univ, nsmul_eq_mul])
-  rw [Real.norm_eq_abs]
-  exact pow_le_pow_left₀ (abs_nonneg _) (h i) 2
+  refine (PiLp.norm_le_norm_of_forall_norm_le (y := WithLp.toLp 2 fun _ : α => c)
+    fun i => ?_).trans_eq ?_
+  · simpa [abs_of_nonneg hc] using h i
+  · rw [EuclideanSpace.norm_eq]
+    simp [Real.sqrt_mul, Real.sqrt_sq hc]
 
 /-- A Lipschitz function applied to the coordinates of two vectors, up to a uniform error. -/
 private theorem norm_comp_sub_le {α : Type*} [Fintype α] {f g : ℝ → ℝ} {L : ℝ≥0} {e : ℝ}
@@ -60,13 +61,9 @@ private theorem norm_comp_sub_le {α : Type*} [Fintype α] {f g : ℝ → ℝ} {
       L * ‖WithLp.toLp 2 (r - s)‖ + √(Fintype.card α) * e := by
   have h1 : ‖WithLp.toLp 2 ((fun j => f (r j)) - fun j => f (s j))‖ ≤
       L * ‖WithLp.toLp 2 (r - s)‖ := by
-    have hsq : ‖WithLp.toLp 2 ((fun j => f (r j)) - fun j => f (s j))‖ ^ 2 ≤
-        (L * ‖WithLp.toLp 2 (r - s)‖) ^ 2 := by
-      rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, mul_sum]
-      refine sum_le_sum fun j _ => ?_
-      rw [← mul_pow]
-      exact pow_le_pow_left₀ (norm_nonneg _) (by simpa [dist_eq_norm] using hf.dist_le_mul _ _) 2
-    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
+    have h := (PiLp.lipschitzWith_toLp_comp (p := 2) (β := fun _ : α => ℝ)
+      fun _ => hf).dist_le_mul (WithLp.toLp 2 r) (WithLp.toLp 2 s)
+    rwa [dist_eq_norm, dist_eq_norm] at h
   have h2 : ‖WithLp.toLp 2 ((fun j => f (s j)) - fun j => g (s j))‖ ≤ √(Fintype.card α) * e :=
     norm_le_sqrt_card_mul he fun j => by
       rw [Pi.sub_apply, abs_sub_comm]
