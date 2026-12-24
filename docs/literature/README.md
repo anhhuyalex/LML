@@ -229,3 +229,10 @@ Added 24 December 2026. Related Lean formalizations.
   Computers, 1965) and *The number of linearly inducible orderings of points in d-space* (SIAM J. Appl. Math., 1967):
   publisher copies.
 - R. Vershynin, *High-Dimensional Probability*: a book, available from the web page of the author.
+
+## STAT260_Mei2021
+
+Lecture slides and scribe notes of S. Mei, *Mean Field Asymptotics in High-Dimensional Statistics*
+(STAT 260, UC Berkeley, Spring 2021), from
+<https://www.stat.berkeley.edu/~songmei/Teaching/STAT260_Spring2021/schedule.html>. Not committed
+(about 205 MB). Plan: [`docs/STAT260_plan.md`](../STAT260_plan.md).

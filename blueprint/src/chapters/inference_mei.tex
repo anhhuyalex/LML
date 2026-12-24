@@ -1,0 +1,232 @@
+\chapter{Mean field asymptotics in high-dimensional statistics (Mei's lectures)}
+\label{chap:inference-mei}
+
+This chapter follows S.~Mei's lecture notes for STAT~260 (UC Berkeley, Spring 2021),
+\url{https://www.stat.berkeley.edu/~songmei/Teaching/STAT260_Spring2021/schedule.html}.
+Each statement begins with a tag \textbf{[Mei, Lecture $n$]}. Most of the material is already in the
+library, often in a more general form; such results are linked and not proved again. The notes
+credit the original authors, and the statements below repeat those credits.
+
+\section{Free energies and the Curie--Weiss model (Lectures 1--3)}
+
+\begin{remark}[Lasso, Gibbs measures and Curie--Weiss]\label{rem:mei:lectures13}
+  \lean{MeasureTheory.hasDerivAt_log_sum_exp,
+        FreeEnergyDensity.hasDerivAt_neg_log_partition_div,
+        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn,
+        Lasso.isLassoMinimizer_iff_eq_softThreshold}
+  \leanok
+\textbf{[Mei, Lectures 1--3].} The derivative of the log-partition function in the inverse
+temperature is the Gibbs average of the energy, and the Curie--Weiss free entropy is the maximum
+over the magnetization of $\beta t^2/2+ht+H((1+t)/2)$. The lasso bound of Lecture~1 under a
+restricted eigenvalue condition is \texttt{TauCeti.lasso\_restrictedEigenvalue} in Tau Ceti. The
+soft thresholding fixed point of the lasso is linked above.
+\end{remark}
+
+\begin{theorem}[Monotonicity of the soft thresholding risk]\label{thm:mei:risk-monotone}
+  \lean{TauCeti.softThresholdRisk_neg,
+        TauCeti.hasDerivAt_softThresholdRisk,
+        TauCeti.continuous_softThresholdRisk,
+        TauCeti.softThresholdRisk_le_of_abs_le}
+  \leanok
+For a threshold $\lambda\ge0$ and a standard Gaussian $Z$, the risk
+$r_\lambda(\theta)=\mathbb E\,(\eta_\lambda(\theta+Z)-\theta)^2$ is even, has derivative
+$2\theta\,\mathbb P(|\theta+Z|\le\lambda)$, and hence increases with $|\theta|$.
+\end{theorem}
+\begin{proof}\leanok
+Differentiate Tau Ceti's formula for $r_\lambda(\theta)-\theta^2$.
+\end{proof}
+
+\begin{theorem}[Scale-invariant state evolution equations]\label{thm:mei:scale-invariant}
+  \lean{ProbabilityTheory.existsUnique_sq_add_sq_mul_integral_comp_div_eq_iff}
+  \leanok
+Let $X$ be a random element of a space with a continuous real scalar action, $\rho$ a continuous
+function, bounded above, with $\rho(tx)\le\rho(x)$ for $t\in[0,1]$, and $\sigma>0$. The equation
+$\sigma^2+\tau^2\,\mathbb E\,\rho(X/\tau)=\tau^2$ has a positive solution if and only if
+$\rho(0)<1$, and the solution is then unique. No moment of $X$ is needed.
+\end{theorem}
+\begin{proof}\leanok
+Divide by $\tau^2$. The function $\sigma^2/\tau^2+\mathbb E\,\rho(X/\tau)$ is continuous and strictly
+decreasing on $(0,\infty)$, is at least $1$ for small $\tau$, and tends to $\rho(0)$.
+\end{proof}
+
+\begin{theorem}[The state evolution equation of the lasso]\label{thm:mei:lasso-se}
+  \lean{ProbabilityTheory.existsUnique_softThreshold_stateEvolution_iff}
+  \uses{thm:mei:risk-monotone, thm:mei:scale-invariant}
+  \leanok
+\textbf{[Mei, Lecture 12; Donoho--Maleki--Montanari; Bayati--Montanari, Proposition 1.3].} Let
+$\sigma,\delta>0$ and $\alpha\ge0$, and let $X$ be any real random variable. The equation
+\[\tau^2=\sigma^2+\delta^{-1}\,\mathbb E\,(\eta_{\alpha\tau}(X+\tau Z)-X)^2\]
+has a positive solution if and only if $r_\alpha(0)<\delta$, and the solution is then unique.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:risk-monotone, thm:mei:scale-invariant}
+By homogeneity of soft thresholding the expectation is $\tau^2\,\mathbb E\,r_\alpha(X/\tau)$. Apply
+Theorem~\ref{thm:mei:scale-invariant} with $\rho=r_\alpha/\delta$.
+\end{proof}
+
+\begin{remark}[Comparison with Lecture 12]\label{rem:mei:lasso-se}
+The notes define $\tau_*$ as the largest solution; for $\sigma>0$ there is only one. The second
+equation of the notes, which ties the penalty $\lambda$ to the threshold $\alpha$, and the limit of
+the lasso risk itself are not formalized.
+\end{remark}
+
+\section{Spiked matrices and concentration (Lectures 4--11)}
+
+\begin{remark}[Spiked Wigner model]\label{rem:mei:spiked}
+  \lean{ProbabilityTheory.tendsto_integral_log_spikeWignerZ,
+        ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner,
+        ProbabilityTheory.pos_of_isMaxOn_spikeRSFreeEntropy_rademacher,
+        Matrix.det_fromBlocks_replicaSymmetric}
+  \leanok
+\textbf{[Mei, Lectures 4--5, 8--11].} The free entropy and the squared overlap of the spiked Wigner
+model converge to their replica symmetric values, and above the threshold every maximizer is
+positive. These are proved rigorously; the replica computations of Lectures 8--11 are heuristics
+and are not formalized. The determinant used by the replica symmetric ansatz is linked above.
+\end{remark}
+
+\begin{remark}[Concentration]\label{rem:mei:concentration}
+  \lean{ProbabilityTheory.hasSubgaussianMGF_log_sum_exp,
+        ProbabilityTheory.hasSubgaussianMGF_log_integral_exp,
+        ProbabilityTheory.integral_sq_trace_resolvent_sub_le,
+        tendsto_deriv_of_convexOn_tendsto}
+  \leanok
+\textbf{[Mei, Lectures 6--7].} Gaussian concentration of free energies, concentration of the trace
+of the resolvent of a sample covariance matrix, and convergence of derivatives of convex functions.
+\end{remark}
+
+\section{Gaussian processes (Lectures 13--16)}
+
+\begin{theorem}[Kahane's comparison lemma]\label{thm:mei:kahane}
+  \lean{ProbabilityTheory.integral_comp_le_of_sum_covariance_mul_nonneg}
+  \leanok
+\textbf{[Mei, Lecture 13]} (Kahane, 1986). Let $X$, $Y$ be independent centred Gaussian vectors
+and $F$ a $C^2$ function whose value, gradient and Hessian grow at most exponentially. If
+\[
+\sum_{l,k}\big(\mathbb E\,Y_lY_k-\mathbb E\,X_lX_k\big)\,\partial_k\partial_lF(y)\ge0
+\quad\text{for all }y,
+\]
+then $\mathbb E\,F(X)\le\mathbb E\,F(Y)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Along $Z_s=\cos s\,X+\sin s\,Y$ the derivative of $\mathbb E\,F(Z_s)$ is $\sin s\cos s$ times the
+expectation of the displayed sum at $Z_s$.
+\end{proof}
+
+\textbf{Comparison.} The notes ask for $\partial_{jk}f\ge0$ where
+$\mathbb E X_jX_k<\mathbb E Y_jY_k$ and $\le0$ where the inequality is reversed. Then every term of
+the sum is nonnegative, so this is a special case. Slepian's lemma
+(\texttt{integral\_comp\_le\_of\_covariance\_le}) is now derived from this theorem. Tau Ceti proves
+the case of a bounded second derivative.
+
+\begin{remark}[Gordon's inequality and the convex Gaussian minimax theorem]\label{rem:mei:gordon}
+  \lean{TauCeti.Probability.gordon_integral,
+        ProbabilityTheory.IsStandardGaussianOperator.measureReal_forall_exists_le_inner_le,
+        ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_isMinimax_le}
+  \leanok
+\textbf{[Mei, Lectures 13--15].} Gordon's inequality and the convex Gaussian minimax theorem of
+Thrampoulidis, Oymak and Hassibi are linked above. The Sudakov--Fernique inequality and
+$\mathbb E\|A\|_{\mathrm{op}}\le\sqrt m+\sqrt n$ are in Tau Ceti
+(\texttt{Matrix.PosSemidef.sudakov\_fernique},
+\texttt{TauCeti.Probability.integral\_l2\_opNorm\_toMatrix\_le}).
+\end{remark}
+
+\begin{theorem}[Gordon's escape through a mesh]\label{thm:mei:escape}
+  \lean{TauCeti.Probability.integral_norm_sub_gaussianWidth_le_integral_iInf_norm}
+  \leanok
+  \uses{rem:mei:gordon}
+\textbf{[Mei, Lecture 14]} (Gordon, 1988). Let $G$ be an $m\times n$ matrix with independent
+standard Gaussian entries, $h\in\mathbb R^m$ a standard Gaussian vector and $K$ a nonempty compact
+set of unit vectors of $\mathbb R^n$ with Gaussian width $w(K)$. Then
+\[
+\mathbb E\|h\|-w(K)\;\le\;\mathbb E\,\min_{u\in K}\|Gu\|.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Apply Gordon's inequality to the processes $\langle u,g\rangle+\langle v,h\rangle$ and
+$\langle v,Gu\rangle+\gamma$, with $\gamma$ a further standard Gaussian, over finite nets of $K$ and
+of the unit sphere of $\mathbb R^m$, and let the mesh tend to zero.
+\end{proof}
+
+\begin{theorem}[Expected smallest singular value]\label{thm:mei:least-singular-value}
+  \lean{TauCeti.Probability.integral_norm_sub_integral_norm_le_integral_minimalStretch,
+        TauCeti.Probability.sqrt_card_sub_sqrt_card_le_integral_minimalStretch}
+  \leanok
+  \uses{thm:mei:escape}
+\textbf{[Mei, Lecture 14]} (Davidson and Szarek). Let $G$ be an $m\times n$ matrix with
+independent standard Gaussian entries, $1\le n\le m$, and let $h\in\mathbb R^m$, $g\in\mathbb R^n$
+be standard Gaussian vectors. Then
+\[
+\sqrt m-\sqrt n\;\le\;\mathbb E\|h\|-\mathbb E\|g\|\;\le\;\mathbb E\,\sigma_{\min}(G).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Take $K$ the whole unit sphere in Theorem~\ref{thm:mei:escape}, whose width is at most
+$\mathbb E\|g\|$. The first inequality is in Tau Ceti.
+\end{proof}
+
+\begin{remark}[Ridge regression and double descent]\label{rem:mei:ridge}
+  \lean{LinearRegression.ae_tendsto_ridge_isotropic,
+        MeasureTheory.existsUnique_ridgeless,
+        MeasureTheory.tendsto_randomFeatures_ridgeless,
+        RidgeStateEvolution.tendsto_root,
+        RidgeStateEvolution.tendsto_error}
+  \leanok
+\textbf{[Mei, Lecture 16].} The ridge estimator in the proportional regime and the ridgeless limit.
+The double descent curve of the isotropic design, whose limits are those of Hastie, Montanari,
+Rosset and Tibshirani, is linked above.
+\end{remark}
+
+\section{Random matrices and universality (Lectures 17--18)}
+
+\begin{remark}[Spectral laws and Lindeberg universality]\label{rem:mei:spectral}
+  \lean{ProbabilityTheory.tendsto_integral_norm_integral_eigenvalues_sub_semicircle,
+        ProbabilityTheory.ae_tendsto_empiricalFiniteMeasure_marchenkoPastur,
+        TauCeti.hanson_wright,
+        ProbabilityTheory.abs_integral_log_integral_exp_sum_mul_sub_gaussian_le,
+        SpinGlasses.abs_inv_mul_integral_log_sum_exp_sub_gaussian_le}
+  \leanok
+\textbf{[Mei, Lectures 17--18].} The semicircle and Marchenko--Pastur laws, the Hanson--Wright
+inequality, and universality of the free energy under the replacement of Gaussian disorder
+(Carmona and Hu; Chatterjee).
+\end{remark}
+
+\begin{theorem}[Universality of the ground state]\label{thm:mei:ground-state}
+  \uses{rem:mei:spectral}
+  \lean{ProbabilityTheory.abs_integral_max_sum_mul_sub_gaussian_le}
+  \leanok
+\textbf{[Mei, Lecture 18]} (Carmona and Hu; Chatterjee). Let $S$ be a finite set,
+$|a_k(\sigma)|\le A_k$, let $X_k$ be independent with mean $0$, variance $1$ and finite third
+moments, and let $g_k$ be independent standard Gaussians. For every $\beta>0$,
+\[
+\Big|\mathbb E\max_{\sigma\in S}\sum_kX_ka_k(\sigma)
+ -\mathbb E\max_{\sigma\in S}\sum_kg_ka_k(\sigma)\Big|
+\le\frac{\log|S|}{\beta}+\beta^2\sum_kA_k^3\,\mathbb E|X_k|^3 .
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+At inverse temperature $\beta$ the maximum lies between
+$\beta^{-1}\log\sum_\sigma e^{\beta H(\sigma)}-\beta^{-1}\log|S|$ and
+$\beta^{-1}\log\sum_\sigma e^{\beta H(\sigma)}$. Apply the universality of the log-partition
+function to the functions $\beta a_k$.
+\end{proof}
+
+\textbf{Comparison.} The notes treat the Sherrington--Kirkpatrick model, where
+$\log|S|=N\log2$ and $\sum_kA_k^3=O(\sqrt N)$; $\beta=N^{1/6}$ then gives universality of the
+ground state energy per spin. The theorem holds for any finite configuration space.
+
+\section{Message passing and the TAP equations (Lectures 19--24)}
+
+\begin{remark}[Approximate message passing]\label{rem:mei:amp}
+  \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz}
+  \leanok
+\textbf{[Mei, Lectures 20, 22].} State evolution for pseudo-Lipschitz test functions. Belief
+propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of ISTA
+and FISTA of Lecture~19 (Beck and Teboulle) are in current Tau Ceti, but not yet in the version
+used here. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
+TAP theorem of Fan, Mei and Montanari and the random features asymptotics of Mei and Montanari
+(Lecture~24) are not formalized.
+\end{remark}
