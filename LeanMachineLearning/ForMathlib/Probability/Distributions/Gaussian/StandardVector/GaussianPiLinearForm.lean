@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import Mathlib.Analysis.InnerProductSpace.Trace
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import TauCeti.Probability.Distributions.Gaussian.Pi
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
@@ -55,6 +56,57 @@ theorem integral_inner_mul_inner_stdGaussian (a b : E) :
   simp only [sub_zero] at h
   rw [innerSL_apply_apply] at h
   exact h.symm
+
+/-- **Second moments of affine images of a standard Gaussian vector:**
+`𝔼 ⟪c + T x, d + U x⟫ = ⟪c, d⟫ + tr (T† U)`. -/
+theorem integral_inner_add_apply_add_apply_stdGaussian {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c d : F) (T U : E →L[ℝ] F) :
+    ∫ x, inner ℝ (c + T x) (d + U x) ∂(stdGaussian E) =
+      inner ℝ c d +
+        LinearMap.trace ℝ E (ContinuousLinearMap.adjoint T ∘L U : E →L[ℝ] E) := by
+  have hid : MemLp (fun x : E => x) 2 (stdGaussian E) := IsGaussian.memLp_two_id
+  have hL (V : E →L[ℝ] F) : MemLp (fun x => V x) 2 (stdGaussian E) := V.comp_memLp' hid
+  have hi (V : E →L[ℝ] F) : Integrable (fun x => V x) (stdGaussian E) :=
+    (hL V).integrable one_le_two
+  have h0 (V : E →L[ℝ] F) (e : F) : ∫ x, inner ℝ e (V x) ∂(stdGaussian E) = 0 := by
+    rw [integral_inner (hi V), V.integral_comp_id_comm IsGaussian.integrable_id,
+      integral_id_stdGaussian, map_zero, inner_zero_right]
+  set b := stdOrthonormalBasis ℝ F
+  have hcross : ∫ x, inner ℝ (T x) (U x) ∂(stdGaussian E) =
+      LinearMap.trace ℝ E (ContinuousLinearMap.adjoint T ∘L U : E →L[ℝ] E) := by
+    have e (x : E) : inner ℝ (T x) (U x) = ∑ i, inner ℝ (ContinuousLinearMap.adjoint T (b i)) x *
+        inner ℝ (ContinuousLinearMap.adjoint U (b i)) x := by
+      rw [← b.sum_inner_mul_inner]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left,
+        real_inner_comm (T x)]
+    have hint (i) : Integrable (fun x => inner ℝ (ContinuousLinearMap.adjoint T (b i)) x *
+        inner ℝ (ContinuousLinearMap.adjoint U (b i)) x) (stdGaussian E) :=
+      MemLp.integrable_mul (hid.const_inner _) (hid.const_inner _)
+    simp only [e]
+    rw [integral_finsetSum _ fun i _ => hint i]
+    simp only [integral_inner_mul_inner_stdGaussian]
+    change _ = LinearMap.trace ℝ E
+      ((ContinuousLinearMap.adjoint T : F →ₗ[ℝ] E) ∘ₗ (U : E →ₗ[ℝ] F))
+    rw [LinearMap.trace_comp_comm', LinearMap.trace_eq_sum_inner _ b]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [real_inner_comm, ContinuousLinearMap.adjoint_inner_left]
+    rfl
+  have hTU : Integrable (fun x => inner ℝ (T x) (U x)) (stdGaussian E) :=
+    ((hL T).norm.integrable_mul (hL U).norm).mono' (by fun_prop)
+      (ae_of_all _ fun x => norm_inner_le_norm _ _)
+  have h1 : Integrable (fun x => inner ℝ c (U x)) (stdGaussian E) := (hi U).const_inner c
+  have h2 : Integrable (fun x => inner ℝ d (T x)) (stdGaussian E) := (hi T).const_inner d
+  have e (x : E) : inner ℝ (c + T x) (d + U x) =
+      inner ℝ c d + inner ℝ c (U x) + (inner ℝ d (T x) + inner ℝ (T x) (U x)) := by
+    rw [inner_add_left, inner_add_right, inner_add_right, real_inner_comm d (T x)]
+  simp only [e]
+  have h3 : Integrable (fun x => inner ℝ c d + inner ℝ c (U x)) (stdGaussian E) :=
+    (integrable_const _).add h1
+  have h4 : Integrable (fun x => inner ℝ d (T x) + inner ℝ (T x) (U x)) (stdGaussian E) :=
+    h2.add hTU
+  rw [integral_add h3 h4, integral_add (integrable_const _) h1, integral_add h2 hTU, h0, h0, hcross]
+  simp
 
 /-- The exponential of a linear form of a standard Gaussian vector is integrable. -/
 theorem integrable_exp_inner_stdGaussian (a : E) :
