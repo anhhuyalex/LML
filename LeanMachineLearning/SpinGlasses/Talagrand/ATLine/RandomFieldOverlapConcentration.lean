@@ -140,7 +140,7 @@ theorem exists_eventually_random_field_overlap_tail_le_of_almeidaThouless_lt_one
   rw [integral_comp_mul_add_prod_eq (f := fun x => Real.tanh x ^ 2) (by fun_prop)
     Real.abs_tanh_sq_le_one] at hfix
   rw [integral_comp_mul_add_prod_eq (f := fun x => (1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
-    abs_one_sub_tanh_sq_sq_le_one] at hAT
+    Real.abs_one_sub_tanh_sq_sq_le] at hAT
   obtain ⟨c, hc, C, hC, s, hs, hgood⟩ := exists_forall_site_field_overlap_tail_le_of_near
     (w := w) hq (a := ∫ y, ∫ z, (1 - Real.tanh (w * z + y) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν)
     (by rw [hw2, mul_right_comm]; exact mul_lt_of_lt_one_left hq hAT)

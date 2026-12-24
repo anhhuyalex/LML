@@ -11,6 +11,55 @@ Numbers such as (2.3) refer to that paper.
 
 Throughout, $G,G'$ are independent standard Gaussian variables.
 
+\section{Main results}\label{sec:pp:main-results}
+
+This section states the main results of the chapter with their hypotheses. It says which parts are checked by Lean, what is not proved, and how the results compare with the literature. ``Checked by Lean'' means that the statement and its whole proof compile, and that the proof uses only the three standard axioms of Lean (propositional extensionality, choice, quotients).
+
+\subsection{The formula}
+
+Let $|f(x)|\le C(1+|x|)$ and $M_N/N\to\alpha$. Then $\mathbb E\,p_N(f)\to\mathscr P_f(\alpha)$ (Theorem~\ref{thm:pp:limit}). Here $\mathscr P_f(\alpha)$ is the infimum of an explicit functional over all nondecreasing step paths. For a \emph{constant} path $c$ the functional has the value $\mathcal P(c)$ of the replica-symmetric formula, which contains only Gaussian integrals in one variable. So the replica-symmetric formula is exact if and only if a constant path attains the infimum. The next question is when this happens.
+
+\subsection{When the replica-symmetric formula is exact}
+
+\emph{A test with one variable.} Let $f$ be convex and Lipschitz, let $\alpha\ge0$ and $r\ge0$, and put $c=\mathbb E\tanh^2(\sqrt r\,G)$. The functions $g_c$ and $\gamma_r$ of Definition~\ref{def:pp:one-jump-second-moment} are second moments that depend only on $f$ and on the constants $c$ and $r$. Then
+\[
+ \mathscr P_f(\alpha)=\mathcal P(c)\iff
+ \text{for every }v\in[0,1)\text{ there is }t\ge0\text{ with }\ \alpha\int_c^vg_c(s)\,ds+rc+\int_r^t\gamma_r(s)\,ds\le t\,v .
+\]
+This is Theorem~\ref{thm:pp:constant-criterion} together with Theorem~\ref{thm:pp:constant-criterion-necessary}, and it is checked by Lean. The left side is a statement about all nondecreasing paths, and the right side is a condition on functions of one real variable. The reason for the equivalence is that the functional is convex along suitable segments of paths. So it is enough to compare the constant path with paths that have one jump, and the condition says that no such path has a smaller value. The condition also implies the second replica-symmetric equation $r=\alpha g_c(c)$ (Corollary~\ref{cor:pp:criterion-second-equation}).
+
+\emph{An example with an exact answer.} For $f(x)=\log\cosh(\beta x)$ a constant path attains the infimum if and only if $\alpha\beta^4\le1$, and then $\mathscr P_f(\alpha)=\alpha\beta^2/2$ (Theorem~\ref{thm:pp:log-cosh-minimizer}).
+
+\emph{The Almeida--Thouless condition is necessary but not sufficient.} The Almeida--Thouless number $\mathrm{AT}$ of a constant path measures the stability under small perturbations. If $\mathrm{AT}>1$, the constant path is not a minimizer (Theorem~\ref{thm:pp:at-instability}). The converse is false. For every $\varepsilon>0$ there are $\alpha>0$ and a smooth, convex and even $f$ with a bounded derivative such that
+\begin{enumerate}
+\item the constant path $0$ solves the replica-symmetric equations and is the best constant path,
+\item its Almeida--Thouless number is at most $\varepsilon$,
+\item no constant path is a minimizer, so the limit of the free energy is smaller than every replica-symmetric value.
+\end{enumerate}
+This is Theorem~\ref{thm:pp:almeida-thouless-counterexample}, and it is checked by Lean. The Almeida--Thouless condition is local: it sees only paths near the constant path. The criterion above is global, because it must hold for all $v\in[0,1)$. In the counterexample it holds for small $v$ and fails for some larger $v$.
+
+\emph{What is not proved.} The counterexample concerns the best constant path. It does not decide whether the Almeida--Thouless condition at \emph{every} solution of the replica-symmetric equations is sufficient (Remark~\ref{rem:pp:almeida-thouless-scope}). The sufficiency in the criterion needs a convex and Lipschitz $f$. The half-space, that is $e^f=\mathbf 1_{[\kappa,\infty)}$, is not of this type, and for it we have only a numerical test (Remark~\ref{rem:pp:criterion-half-space}).
+
+\emph{Literature.} For mixed $p$-spin models a criterion of this type is due to Jagannath and Tobasco (arXiv:1504.02731, Proposition~1.1 and Corollaries~3.6 and 3.7). Mourrat and Schertzer (arXiv:2602.04383, Theorem~1) show for these models that a generalized Almeida--Thouless condition does not characterize the replica-symmetric region. For empirical risk minimization, that is for a maximum over weights on the \emph{sphere}, Montanari and Zhou (arXiv:2606.28573, Lemma~C.2 and (78)) give a necessary and sufficient condition, and there it reduces to two equations and one inequality of Almeida--Thouless type. The counterexample shows that such a reduction is not possible for the Ising perceptron with a general convex $f$. We found no source for the two statements for the Ising perceptron.
+
+\subsection{Capacity bounds checked by the kernel}\label{sec:pp:main-capacity}
+
+Let the patterns $x_a\in\mathbb R^N$ have independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment. For each of the pairs
+\[
+ (\kappa,\alpha)=(0,\,0.8331),\qquad(0.05,\,0.7812),\qquad(-0.45,\,1.5578)
+\]
+there is a constant $A$ such that for all $N$ and all $M\ge\alpha N$ the probability that some $\sigma\in\{-1,1\}^N$ satisfies $x_a\cdot\sigma\ge\kappa\sqrt N$ for all $a\le M$ is at most $A\,e^{-N/A}$ (Theorem~\ref{thm:pp:certified-capacity}).
+
+\emph{How the proof works.} By Corollary~\ref{cor:pp:no-solution} it is enough to find one path for which the functional for the half-space is negative. We give an explicit constant path for each pair. The remaining statement is an inequality between numbers, which contains Gaussian integrals. They are bounded by sums, and the sums are bounded by interval arithmetic with dyadic rational numbers. The kernel of Lean evaluates this arithmetic itself. So the proof does not trust a compiler, a floating-point unit or an external program.
+
+\emph{What is not proved.} These are upper bounds for the capacity only. No lower bound of the conjectured value is proved here.
+
+\emph{Literature.} The numbers are not the best known ones. For $\kappa=0$ the capacity is described by the lower bound of Ding and Sun (arXiv:1809.07742) and the upper bound of Huang (arXiv:2404.18902), and both depend on a numerical condition. Shmalo (arXiv:2607.11010) verifies these conditions with ball arithmetic and places the capacity between $0.833078599$ and $0.833078600$. A second preprint of Shmalo (Zenodo 24147531, version~2, November 2026) states upper bounds near $0.781075$ for $\kappa=0.05$ and near $1.557654$ for $\kappa=-0.45$. Our values agree with these and are weaker. The difference is in the route, which uses only the upper bound of the variational formula, and in the formal proof. Remark~\ref{rem:pp:certified-literature} gives more details.
+
+\subsection{The Gardner formula, and the errata}
+
+For half-spaces and low density the formula takes the explicit form of Gardner, for the cube in Theorem~\ref{thm:pp:cube-gardner} and for the sphere in Theorem~\ref{thm:pp:general-gardner-sphere}. Section~\ref{sec:sg:main-formulas} collects the Parisi and Gardner formulas of all chapters with the errors that were found in the sources. The errata of this chapter are in Section~\ref{sec:pp:errata}.
+
 \section{The log-mean-exponential}\label{sec:pp:log-mean-exp}
 
 \begin{definition}[The log-mean-exponential]\label{def:pp:log-mean-exp}
@@ -5327,7 +5376,8 @@ Take a limit point $(y,t)$ of $(y_e,z_e)$ for $e\to0$. The numbers $\rho_e(y_e,z
   \leanok
   \uses{lem:pp:mass-transfer, lem:pp:entropy-mass-transfer, thm:pp:constant-criterion}
 \litsource{No source found for the perceptron; compare Jagannath and Tobasco 2015, arXiv:1504.02731,
-Corollary~3.7, for mixed $p$-spin models}
+Corollary~3.7, for mixed $p$-spin models, and Montanari and Zhou 2026, arXiv:2606.28573, Lemma~C.2, for a
+maximum over weights on the sphere}
 Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$.
 \begin{enumerate}
 \item Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$, and let $\alpha\in\mathbb R$. If $\mathcal P(c)\le\mathcal P(q)$ for all paths $q$ with two values in $[0,1)$, then for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion}.

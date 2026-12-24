@@ -12438,6 +12438,40 @@ Each item gives the place in the book (line numbers refer to
 remark that explains it. Severities: \emph{misprint}, \emph{missing hypothesis}, \emph{skipped step},
 \emph{wrong}, \emph{sharper in Lean}, \emph{restriction in the formalization}.
 
+\subsection{The formulas and the main errata}\label{sec:sg:main-formulas}
+
+This subsection is a guide to the limit formulas for spin glasses that are proved in the blueprint, and to the most important errors that were found in the sources. The theorems and propositions that are cited below are checked by Lean with only the standard axioms. The remarks explain errors in proofs and are not formal statements.
+
+\emph{Parisi formulas.}
+\begin{itemize}
+\item Mixed $p$-spin models on $\{-1,1\}^N$ with the covariance $N\xi(R)$: Theorem~\ref{thm:sg:parisi-formula} for $\xi(x)=\sum_pa_px^p$ with $a_p\ge0$ and $\sum_ppa_p<\infty$. Odd $p$ are allowed. Theorem~\ref{thm:sg:parisi-formula-general} treats general covariance functions, and Theorem~\ref{thm:sg:parisi-universality} a disorder that is not Gaussian. The source is Panchenko, Theorem~3.1.
+\item The Ising perceptron with a measurable $f$ of linear growth: Theorem~\ref{thm:pp:limit}. The sources are two preprints of 2026 (OpenAI, Theorem~2.3; Fu and Sohn, Theorem~1.1).
+\end{itemize}
+
+\emph{Gardner formulas.}
+\begin{itemize}
+\item The proportion of the sphere in an intersection of $M$ random half-spaces, for $\tau\ge0$ and every density below the critical one: Theorem~\ref{thm:sg-tal:gardner-sphere} for Gaussian rows and Theorem~\ref{thm:pp:general-gardner-sphere} for rows with general independent entries. At and above the critical density the proportion is, with high probability, smaller than $e^{-aN}$ for every fixed $a$ (Theorem~\ref{thm:sg-tal:gardner-sphere-upper}). Strictly above it the intersection is empty with high probability (Theorem~\ref{thm:sg-tal:gardner-empty}). The source is Talagrand, Volume~II, Theorem~8.4.1 and Conjecture~8.4.4.
+\item The proportion of the cube $\{-1,1\}^N$ at low density: Theorem~\ref{thm:pp:cube-gardner}. The source is Talagrand, Volume~II, Theorem~9.6.1.
+\end{itemize}
+
+\emph{Printed statements that are false.} For each of them there is a counterexample in Lean.
+\begin{itemize}
+\item Talagrand, Volume~I, Theorem~7.1.4, formula (7.13), on the random assignment problem: the free energy does not converge to the printed value for small $\beta$ (Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point}). Theorem~\ref{thm:sg-tal:assign-thm-7-1-4} is the corrected statement.
+\item Talagrand, Volume~II, Theorem~8.4.1: the constant $K$ cannot be independent of $\varepsilon$ (Theorem~\ref{thm:sg-tal:gardner-constant-eps}, with explicit numbers in Remark~\ref{rem:sg-tal:gardner-constant-example}). With a constant that depends on $\varepsilon$ the theorem is true.
+\item Panchenko, Theorem~A.2: the statement fails if the arrays depend on an additional random parameter (Theorem~\ref{thm:sg:random-parameter-counterexample}).
+\item Panchenko, Lemma~1.7: the isometry cannot always be chosen surjective (Proposition~\ref{prop:sg:reconstruction-not-onto}).
+\item Panchenko, Appendix: the two forms (A.10) and (A.13) of the cut norm are not equal, but each is bounded by a constant times the other (Theorem~\ref{thm:sg:cut-norm-test-functions}).
+\end{itemize}
+
+\emph{Errors in a proof or a hypothesis, where the final theorem is true.}
+\begin{itemize}
+\item Panchenko, (2.116), in the proof that the Ghirlanda--Guerra identities determine the overlaps: the case of a repeated largest overlap is missing (Remark~\ref{rem:sg:gg-repeated-maximum}).
+\item Panchenko, (1.40): the bound needs a centered process (Remark~\ref{rem:sg:centering-finiteness}).
+\item Talagrand, Volume~I, Proposition~1.9.5: the proof does not cover the field $h=0$ (Remark~\ref{rem:sg-tal:prop-195-zero-field}).
+\end{itemize}
+
+These lists contain only the most important items. The complete lists are in the following subsections for Panchenko's book, in Sections~\ref{sec:sg-tal:sk-errata}, \ref{sec:sg-tal:vstat-errata}, \ref{sec:sg-tal:diluted-errata}, \ref{sec:sg-tal:assign-errata} and \ref{sec:sg-tal:hop-errata} for Talagrand's book, and in Sections~\ref{sec:pp:errata} and \ref{sec:at:errata} for the chapters on the perceptron and on the Almeida--Thouless line.
+
 \subsection{Chapter 1}\label{sec:sg:errata-chapter-1}
 
 \begin{enumerate}

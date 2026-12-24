@@ -6,6 +6,30 @@ For the Sherrington--Kirkpatrick model at inverse temperature $\beta>0$ with fie
 \]
 P.~Lopatto (arXiv:2604.11921) proves that the limiting free energy is the replica-symmetric value if $h>0$ and $\alpha(\beta,h)\le1$. S.~Kusuoka and S.~Nakajima (arXiv:2608.23413) prove a quantitative form of this statement on compact subsets of $\alpha<1$. W.-K.~Chen (arXiv:2103.04802) proves that replica symmetry holds exactly up to the line if the field at each site is an independent centered Gaussian variable. This chapter proves the limit for independent random fields with any law that has a finite first moment, whenever $\alpha\le1$ (Theorem~\ref{thm:at:random-field}). A constant field is a point mass, so this contains all real $\beta$ and $h$ (Theorem~\ref{thm:at:rs-formula}). The proof in the open region follows the second paper, with a different and explicit proof of coercivity. The boundary $\alpha=1$ is reached by an approximation. For constant fields the rate $O(1/N)$ of the second paper is Theorem~\ref{thm:at:rate}. Section~\ref{sec:at:beyond} proves Toninelli's theorem: for $\alpha>1$ the limit is smaller than the replica-symmetric value (Theorem~\ref{thm:at:toninelli}). So replica symmetry holds exactly for $\alpha\le1$ (Theorem~\ref{thm:at:iff}).
 
+\section{Main results}\label{sec:at:main-results}
+
+Consider the Sherrington--Kirkpatrick model with $\beta\in\mathbb R$ and a random field:
+\[
+ Z_N=\sum_{\sigma\in\{-1,1\}^N}\exp\Big(\frac{\beta}{\sqrt N}\sum_{i<j}g_{ij}\sigma_i\sigma_j+\sum_{i\le N}h_i\sigma_i\Big).
+\]
+The couplings $g_{ij}$ are independent standard Gaussian variables. The fields $h_i$ are independent of each other and of the couplings, and they have a common law $\nu$. \emph{The only hypothesis on $\nu$ is $\mathbb E|h|<\infty$.} The law need not be Gaussian, symmetric or centered, and a constant field is the case $\nu=\delta_h$.
+
+Let $q$ be a solution of $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$. Then the following statements are equivalent (Theorem~\ref{thm:at:iff}):
+\begin{enumerate}
+\item $\beta^2\,\mathbb E\big(1-\tanh^2(\beta\sqrt q\,G+h)\big)^2\le1$, which is the Almeida--Thouless condition;
+\item $\displaystyle\frac1N\,\mathbb E\log Z_N\to\log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2}4(1-q)^2$, which is the replica-symmetric formula;
+\item the point mass $\delta_q$ minimizes the Parisi functional for the law $\nu$.
+\end{enumerate}
+So the Almeida--Thouless line is the exact boundary of the replica-symmetric region, and the line itself belongs to the region. All three equivalences are checked by Lean with only the standard axioms. The implication from (1) to (2) is Theorem~\ref{thm:at:random-field}. The converse is Toninelli's theorem (Theorem~\ref{thm:at:toninelli}).
+
+\emph{Why a general law is possible.} The upper bound for two replicas leads to an estimate that is linear in the law of the field (Lemma~\ref{lem:at:cosh-step-linear}). So it is enough to prove it for each constant field and then to take the mean over $\nu$. The proof does not use the Parisi formula in this direction.
+
+\emph{Further results.} Strictly inside the region the overlap of two replicas concentrates at $q$ with an exponentially small error, for every law $\nu\ne\delta_0$ and without a moment condition (Theorem~\ref{thm:at:random-field-tail}). For a constant field $h\ne0$ the error in (2) is $O(1/N)$, uniformly on compact subsets of the open region (Theorem~\ref{thm:at:rate}), and the overlaps satisfy a central limit theorem (Theorem~\ref{thm:at:overlap-clt}).
+
+\emph{What is not proved.} For random fields there is no rate in (2), and the central limit theorem is proved only for constant fields (Remark~\ref{rem:at:random-field-open}). The theorem is for the Sherrington--Kirkpatrick model. It is not a statement on mixed $p$-spin models, where the corresponding condition does not characterize the region in general (Mourrat and Schertzer, arXiv:2602.04383).
+
+\emph{Literature.} Chen (arXiv:2103.04802, Theorem~1) proved the equivalence for centered Gaussian fields with a positive variance; Remark~\ref{rem:at:chen} compares the proofs. For a constant field $h>0$ the replica-symmetric formula up to the line is due to Lopatto (arXiv:2604.11921, Theorem~1.1). Kusuoka and Nakajima (arXiv:2608.23413) prove a quantitative form inside the line, and the proof here follows their method in the open region. We found no source for a general law of the field.
+
 \section{The boundary of the region}\label{sec:at:boundary}
 
 \begin{lemma}[Gaussian means and the center]\label{lem:at:center}

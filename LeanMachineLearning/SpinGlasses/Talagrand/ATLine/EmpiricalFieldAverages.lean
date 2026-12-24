@@ -58,11 +58,6 @@ theorem integrable_integral_comp_mul_add (hf : Measurable f) (hC : ∀ x, |f x| 
   (Integrable.of_bound (μ := ν.prod (gaussianReal 0 1)) (f := fun p : ℝ × ℝ => f (w * p.2 + p.1))
     (hf.comp (by fun_prop)).aestronglyMeasurable C (.of_forall fun _ => hC _)).integral_prod_left
 
-/-- `|(1 - tanh² x)²| ≤ 1`. -/
-theorem abs_one_sub_tanh_sq_sq_le_one (x : ℝ) : |(1 - Real.tanh x ^ 2) ^ 2| ≤ 1 := by
-  rw [abs_pow]
-  exact pow_le_one₀ (abs_nonneg _) (Real.abs_one_sub_tanh_sq_le _)
-
 /-- The square of the magnetization `𝔼 tanh (w Z + y)` is in `[0, 1]`. -/
 theorem sq_integral_tanh_mem_Icc (w y : ℝ) :
     (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ^ 2 ∈ Icc (0 : ℝ) 1 := by
@@ -116,12 +111,12 @@ theorem measureReal_site_averages_ge_le (w : ℝ) (N : ℕ) {s : ℝ} (hs : 0 �
         (by fun_prop) Real.abs_tanh_sq_le_one w).aemeasurable,
       Fin.forall_fin_two.2 ⟨(integrable_integral_comp_mul_add
         (f := fun x => (1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
-          abs_one_sub_tanh_sq_sq_le_one w).aemeasurable,
+          Real.abs_one_sub_tanh_sq_sq_le w).aemeasurable,
         (integrable_sq_integral_tanh w).aemeasurable⟩⟩)
     (Fin.forall_fin_succ.2 ⟨.of_forall (h1 (f := fun x => Real.tanh x ^ 2) (fun _ => sq_nonneg _)
         Real.abs_tanh_sq_le_one),
       Fin.forall_fin_two.2 ⟨.of_forall (h1 (f := fun x => (1 - Real.tanh x ^ 2) ^ 2)
-        (fun _ => sq_nonneg _) abs_one_sub_tanh_sq_sq_le_one),
+        (fun _ => sq_nonneg _) Real.abs_one_sub_tanh_sq_sq_le),
         .of_forall (sq_integral_tanh_mem_Icc w)⟩⟩) hs
   simp only [Fin.exists_fin_succ, Fin.exists_fin_zero, or_false, TauCeti.empiricalMean_def,
     div_eq_inv_mul, Fintype.card_fin] at key

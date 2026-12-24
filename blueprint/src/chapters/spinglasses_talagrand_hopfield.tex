@@ -2879,7 +2879,7 @@ By Lemma~\ref{lem:sg-tal:hop-column-symmetry}(3), $\mathbb E\langle z_j\rangle'=
 
 Throughout this section $\nu(f)=\mathbb E\langle f\rangle$, where $\langle\cdot\rangle$ is the Gibbs average for the Hopfield Hamiltonian (4.25) with the pivot pattern array (column $k_0$, the book's column $1$, equal to $1$, other entries independent uniform signs) and constant field $h$.
 
-The main result of the section, that the quantities (4.163)--(4.166) satisfy the replica-symmetric equations (4.167)--(4.168) with error $KN^{-1/4}$, is Theorem~\ref{thm:sg-tal:hop-rs-equations}.
+The main result of the section, that the quantities (4.163)--(4.166) satisfy the replica-symmetric equations (4.167)--(4.168) with error $KN^{-1/4}$, is Theorem~\ref{thm:sg-tal:hop-rs-equations}. Section~\ref{sec:sg-tal:hop-rate} proves the same equations with the better error $K/N$ by another route. Remark~\ref{rem:sg-tal:hop-two-routes} explains both routes and how they are related.
 
 \begin{theorem}[Proposition~4.6.1]\label{thm:sg-tal:hop-spin-overlap}
   \lean{SpinGlasses.hopfieldMagnetizationGibbs_eq_map_spin,
@@ -3991,7 +3991,69 @@ Its two bounds give (4.191)--(4.192) with a common constant in front of $N^{-1/4
 
 \emph{Additional hypotheses.} None: the pattern law, the load condition and $\beta>1$, $h>0$, $m=\tanh(\beta m+h)$ are those of Section~4.5. The uniqueness of solutions of (4.167), which the book defers to Volume~II, is not addressed here; see Section~\ref{sec:sg-tal:hop-rs-solution}.
 
-\emph{A stronger result.} Theorems~\ref{thm:sg-tal:hop-rate-spins} and~\ref{thm:sg-tal:hop-rate-noise} prove the same equations with the error $K/N$, under the same hypotheses and by another route. They imply Theorem~\ref{thm:sg-tal:hop-rs-equations}, which is kept because it is the result of Section~4.6 of the book.
+\emph{A stronger result.} Theorems~\ref{thm:sg-tal:hop-rate-spins} and~\ref{thm:sg-tal:hop-rate-noise} prove the same equations with the error $K/N$, under the same hypotheses and by another route. They imply Theorem~\ref{thm:sg-tal:hop-rs-equations}, since $K/N\le KN^{-1/4}$. Remark~\ref{rem:sg-tal:hop-two-routes} compares the two routes.
+\end{remark}
+
+\begin{remark}[Two routes to the replica-symmetric equations]\label{rem:sg-tal:hop-two-routes}
+\talsource{Volume~I, Section~4.6, (4.163)--(4.210); Volume~II, (10.3)--(10.5) and (10.98)}
+\emph{What both routes prove.} Let $\beta>1$, $h>0$, $m=\tanh(\beta m+h)>0$ and $M\le m^4N/(L\beta)$. The means $\mu$, $q$, $\rho$ and $r$
+of (4.163)--(4.166) satisfy, up to an error that tends to $0$ as $N\to\infty$,
+\begin{align*}
+\mu&\simeq\mathbb E\tanh Y,& q&\simeq\mathbb E\tanh^2Y,\qquad Y=\beta z\sqrt r+\beta\mu+h,\\
+\rho&\simeq\alpha+\beta(\rho-qr),& r&\simeq\alpha q+\beta(r+q\rho-2qr).
+\end{align*}
+The second line is (4.189)--(4.190) with the terms collected. By linear algebra it gives (4.191) and (4.192)
+(Lemma~\ref{lem:sg-tal:hop-rs-algebra}). Both routes start from the concentration results of Section~4.5, and both use the symmetry
+among sites to write the four means in terms of one site.
+
+\emph{The route of Volume~I: interpolation.} The error is $KN^{-1/4}$.
+\begin{enumerate}
+\item Separate the last spin $\sigma_N$ from the other spins, as in (4.178). It feels the field
+$\beta\sum_k\eta_{N,k}n_k+h$, which depends on the other spins. Lemma~4.6.2 writes $\mu$, $q$, $\rho$ and $r$ as averages of functions of
+$\sigma_N$ and of this field.
+\item Interpolate, for $t\in[0,1]$, between this field ($t=1$) and a Gaussian field that does not depend on the other spins ($t=0$).
+At $t=0$ the averages are explicit. This is Lemma~4.6.3.
+\item Bound the derivative in $t$. Lemma~4.6.4 computes it, and approximate integration by parts in the signs $\eta_{N,k}$ gives
+main terms with a factor $|S_{1,2}-r|$ or $|S_{1,1}-\rho|$, where $S_{\ell,\ell'}=\sum_{2\le k\le M}n_k^\ell n_k^{\ell'}$, and error terms
+of the order of $\nu(\sum_{2\le k\le M}n_k^4)$. These bounds are averages at the parameter $t$. Lemma~4.6.5 replaces them by averages under
+the Gibbs measure, and Corollary~4.6.6 is the resulting bound of the main terms.
+\item By Proposition~4.6.1 for $k=1$, the variances of the overlaps are at most $K/\sqrt N$. The main terms contain the first power of the
+deviations, so they are at most a constant times the square root of this, which is $KN^{-1/4}$.
+\end{enumerate}
+
+\emph{The newer route: no interpolation.} The error is $K/N$.
+\begin{enumerate}
+\item Prove sharper moment bounds first. The log-density of the smoothed Gibbs measure is strongly concave on the ball of (4.125),
+outside an event of exponentially small probability. This controls the fluctuations for fixed patterns. The change of an average when
+the row of one site is removed has mean square at most $K/N^2$ (Lemma~\ref{lem:sg-tal:hop-one-row}), and the Efron--Stein
+inequality then controls the fluctuations due to the patterns. The variances of the overlaps are at most $K/N$, and the fourth moments of the
+magnetizations $m_k$, $k\ne k_0$, are at most $K/N^2$ (Theorems~\ref{thm:sg-tal:hop-second-moments}
+and~\ref{thm:sg-tal:hop-fourth-moments}).
+\item For $\mu$ and $q$, fix a site $i$. Given a point $z$ of the smoothed measure the spins are independent, and the mean of $\sigma_i$ is
+$\tanh(\beta\langle x_i,z\rangle+h)$. The row $x_i$ is independent of the measure without the site $i$, so one can average over $x_i$ with
+that measure fixed. The sum of random signs in the field can be replaced by a Gaussian variable, and an expansion of the field around its
+mean gives $\mathbb E\tanh Y$ and $\mathbb E\tanh^2Y$ (Lemma~\ref{lem:sg-tal:hop-spin-random-measure} and
+Theorem~\ref{thm:sg-tal:hop-rate-spins}).
+\item For $\rho$ and $r$, integrate by parts in each entry $\eta_{ik}$, $k\ne k_0$, directly under the Gibbs measure
+(Lemma~\ref{lem:sg-tal:hop-entry-ibp}). This gives averages such as $\nu(R_{1,2}\sum_{k\ne k_0}m_k^2)$. Replacing such an average by the
+product of the means costs a covariance, which is at most $K/N$ by the Cauchy--Schwarz inequality and the variance bounds
+(Theorems~\ref{thm:sg-tal:hop-noise-random-measure} and~\ref{thm:sg-tal:hop-rate-noise}).
+\end{enumerate}
+
+\emph{Why the error improves.} There are two reasons. The variances are at most $K/N$ and not only $K/\sqrt N$. In addition, the deviations of
+the overlaps from their means enter the final error only through squares and products of two deviations, while the interpolation bound
+contains their first power. With the first power, the sharper variances alone would give only $K/\sqrt N$.
+
+\emph{Why the newer route supersedes the older one.} The hypotheses are the same, and $K$ depends on $\beta$, $h$ and $m$ in both cases. As
+$K/N\le KN^{-1/4}$, Theorems~\ref{thm:sg-tal:hop-rate-spins} and~\ref{thm:sg-tal:hop-rate-noise} imply
+Theorem~\ref{thm:sg-tal:hop-rs-equations}. They also hold, with the same $K$, when the coupling of the patterns $k\ne k_0$ is multiplied by
+$s^2$ with $s\in[0,1]$, which is used for the free energy in Theorem~\ref{thm:sg-tal:hop-free-energy-rate}.
+
+\emph{What belongs only to the older route.} The newer proof does not use the interpolation (4.181), Lemma~4.6.3 for its endpoint,
+Lemma~4.6.4, Lemma~4.6.5 or Corollary~4.6.6. They are intermediate steps, and the equations do not depend on them. The newer proof does keep
+two ideas of Section~4.6: the use of the symmetry among sites in Lemma~4.6.2, and the approximate integration by parts
+(4.198)--(4.200), which it applies to the Gibbs measure itself and not along a path. For the relation with the proof of Volume~II, see
+Remark~\ref{rem:sg-tal:hop-rate-route}.
 \end{remark}
 
 \subsection{The rate $K/N$ in the region \texorpdfstring{$M\le m^4N/(L\beta)$}{M <= m4N/(Lb)}}\label{sec:sg-tal:hop-rate}

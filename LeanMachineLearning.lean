@@ -2115,6 +2115,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereEmptiness
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFromConfinement
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereLowerBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereMeanVolume
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereSlices
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereThresholdLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereUpperBound

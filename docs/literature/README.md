@@ -94,3 +94,104 @@ Added 23 December 2026. Sources of the section on dense associative memories in
 
 Ramsauer et al., *Hopfield networks is all you need*, arXiv:2008.02217 (energy, update rule, Theorems 1 and 2), was
 read but is not stored here because the file has 16 MB.
+| Dembo_Montanari_2010_Ising_locally_tree_like_graphs_0804.4726.pdf | Ising models on locally tree-like graphs; compared in the blueprint chapters on Zdeborova |
+| Bayati_Montanari_2011_dynamics_of_message_passing_1001.3448.pdf | The original proof of state evolution for AMP |
+| Miolane_2018_low_rank_nonsymmetric_1702.00473.pdf | Limits of low-rank matrix estimation, non-symmetric case |
+| Barbier_Macris_2019_adaptive_interpolation_1705.02780.pdf | The adaptive interpolation method; also cited in the Shcherbina-Tirozzi chapter |
+| Barbier_Krzakala_Macris_Miolane_Zdeborova_2019_optimal_errors_GLM_1708.03395.pdf | Free energy and overlap for generalized linear models with a planted signal |
+| Guntuboyina_Leeb_2009_concentration_spectral_measure_Wishart_0810.2753.pdf | Concentration of the spectral measure of Wishart matrices |
+| Aldous_Bandyopadhyay_2005_max_type_recursive_distributional_equations_math_0401388.pdf | Recursive distributional equations; the contraction method (Lemma 5) |
+| Auffinger_Chen_2017_Parisi_formula_ground_state_energy_1606.05335.pdf | Parisi formula for the ground-state energy of the mixed p-spin model |
+| Obuchi_Kabashima_2009_weight_space_structure_Ising_perceptron_0910.2281.pdf | Finite replica number in the Ising perceptron; (34) with n = 0 is cited in the perceptron chapter |
+| Zhao_Qiu_Xie_Huang_2022_algorithmic_instability_and_RSB_2111.13302.pdf | Physics paper: an algorithmic instability equals the RS instability of the binary perceptron |
+| Chen_Mourrat_2026_free_energy_nonconvex_vector_spin_glasses_2311.08980.pdf | Free energy of vector spin glasses with non-convex interactions |
+| Issa_2024_permutation_invariant_optimizers_Parisi_formula_2407.13846.pdf | Uniqueness of optimizers for permutation-invariant models; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
+| Montanari_Zhou_2026_RSB_algorithmic_thresholds_ERM_multi_index_2606.28573.pdf | Replica symmetry breaking in empirical risk minimization; for comparison with the exactness criterion for convex activations |
+| Huang_Sellke_Sun_2026_algorithmic_threshold_projection_pursuit_I_2608.29416.pdf | Algorithmic thresholds; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
+| Du_Gong_Huang_Li_2026_free_energy_fluctuations_symmetric_perceptron_2610.31736.pdf | Fluctuations of the free energy for even activations; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
+| Shcherbina_Tirozzi_2003_rigorous_solution_Gardner_problem_math-ph_0112003.pdf | The original proof of the Gardner formula on the sphere |
+| Chen_ElAlaoui_2026_how_abundant_are_good_interpolators_2606.06469.pdf | Volume of good interpolators; cited in the Shcherbina-Tirozzi chapter |
+| Zhu_et_al_2026_high_dimensional_interpolators_can_be_fragile_2607.09547.pdf | Large deviations for interpolators; read for the source tags |
+| Camilli_Contucci_Mingione_2026_RS_formula_Shcherbina_Tirozzi_model_2612.04291.pdf | Replica-symmetric formula for the Shcherbina-Tirozzi model; (3.13)-(3.14) are cited |
+| Motsch_Tadmor_2014_heterophilious_dynamics_consensus_1301.4123.pdf | Convergence to consensus; the rate of Theorem 2.2 is cited |
+| Geshkovski_Letrouit_Polyanskiy_Rigollet_2024_emergence_of_clusters_self_attention_2305.05465.pdf | Well-posedness and clustering of the self-attention dynamics without projection |
+
+## Random_perceptrons
+
+Added 24 December 2026. Background for the random perceptron roadmap. These papers are not sources of finished blueprint chapters.
+
+| File | Why it is here |
+| --- | --- |
+| Aubin_Perkins_Zdeborova_2019_capacity_symmetric_binary_perceptrons_1901.00314.pdf | Storage capacity of symmetric binary perceptrons |
+| Montanari_Ruan_Sohn_Yan_2023_max_margin_classifiers_1911.01544.pdf | Generalization error of max-margin linear classifiers |
+| Perkins_Xu_2021_frozen_1RSB_symmetric_Ising_perceptron_2102.05163.pdf | Frozen one-step structure of the symmetric Ising perceptron |
+| Abbe_Li_Sly_2021_contiguity_symmetric_perceptron_2102.13069.pdf | Contiguity and the lognormal limit for the symmetric perceptron |
+| Montanari_Zhong_Zhou_2023_negative_perceptron_2110.15824.pdf | Tractability of the negative perceptron (third version) |
+| Abbe_Li_Sly_2021_binary_perceptron_well_connected_cluster_2111.03084.pdf | Efficient algorithms and a rare well-connected cluster |
+| Gamarnik_Kizildag_Perkins_Xu_2022_algorithms_barriers_symmetric_binary_perceptron_2203.15667.pdf | Algorithms and barriers for the symmetric binary perceptron |
+| Altschuler_2023_critical_window_symmetric_perceptron_2205.02319.pdf | Critical window of the symmetric perceptron |
+| Sah_Sawhney_2023_threshold_distribution_symmetric_perceptron_2301.10701.pdf | Distribution of the threshold of the symmetric perceptron |
+| Gamarnik_Kizildag_Perkins_Xu_2023_geometric_barriers_discrepancy_2302.06485.pdf | Geometric barriers for stable and online algorithms |
+| Li_Schramm_Zhou_2025_discrepancy_algorithms_binary_perceptron_2408.00796.pdf | Discrepancy algorithms for the binary perceptron |
+| Aronow_Lopatto_2026_negative_spherical_perceptron_hexagon2610.00019.pdf | The negative spherical perceptron: capacity, jamming and full RSB (357 pp.) |
+
+## Concentration
+
+Added 24 December 2026. Sources for the convex-distance inequality.
+
+| File | Why it is here |
+| --- | --- |
+| Talagrand_1995_concentration_isoperimetric_inequalities_product_spaces_math_9406212.pdf | The convex-distance inequality (Theorem 4.1.1), cited in the Hopfield chapter |
+| Pollard_2006_note_on_Talagrand_convex_hull_concentration_math_0611770.pdf | A short proof of the convex-distance inequality |
+
+## Neural_networks
+
+Added 24 December 2026. Sources of the chapters on the neural tangent kernel, feature learning, depth, renormalization and the Lasso.
+
+| File | Why it is here |
+| --- | --- |
+| Li_2026_lecture_notes_neural_network_scaling_limits_draft.pdf | Main source of the NTK chapters (draft of 5 September 2026) |
+| Telgarsky_2016_benefits_of_depth_1602.04485.pdf | Depth separation; cited in the chapter on depth |
+| Lee_et_al_2018_deep_networks_as_Gaussian_processes_1711.00165.pdf | Gaussian-process limit of deep networks |
+| Pennington_Schoenholz_Ganguli_2017_dynamical_isometry_1711.04735.pdf | Dynamical isometry; read for the source tags |
+| Mei_Montanari_Nguyen_2018_mean_field_two_layer_networks_1804.06561.pdf | Mean-field limit of two-layer networks |
+| Chizat_Bach_2018_global_convergence_optimal_transport_1805.09545.pdf | Global convergence of gradient flow on measures |
+| Jacot_Gabriel_Hongler_2018_neural_tangent_kernel_1806.07572.pdf | The neural tangent kernel |
+| Lee_et_al_2019_wide_networks_linear_models_1902.06720.pdf | Wide networks evolve as linear models |
+| Arora_et_al_2019_exact_computation_infinitely_wide_net_1904.11955.pdf | Quantitative convergence of the tangent kernel |
+| Ji_Telgarsky_2020_polylogarithmic_width_1909.12292.pdf | Polylogarithmic width for shallow ReLU networks; read for the source tags |
+| Bai_Lee_2020_beyond_linearization_1910.01619.pdf | Quadratic and higher-order approximations of wide networks; read for the source tags |
+| Yang_Hu_2022_feature_learning_infinite_width_2011.14522.pdf | Feature learning in infinite-width networks |
+| Roberts_Yaida_2021_principles_of_deep_learning_theory_2106.10165.pdf | Source of the chapter on renormalization; equation numbers there are those of this version |
+| Berthier_2026_diagonal_linear_networks_lasso_path_2509.18766.pdf | Source of the Lasso chapter |
+
+## Ridge_and_double_descent
+
+Added 24 December 2026. Sources of the chapters on double descent and on deterministic equivalents for ridge regression.
+
+| File | Why it is here |
+| --- | --- |
+| Belkin_Hsu_Xu_2020_two_models_of_double_descent_1903.07571.pdf | Double descent for weak features |
+| Hastie_Montanari_Rosset_Tibshirani_2020_ridgeless_least_squares_1903.08560.pdf | Ridgeless least squares; theorem numbers in the blueprint are those of this version |
+| Mei_Montanari_2020_random_features_regression_1908.05355.pdf | Precise asymptotics for random-features regression |
+| Cheng_Montanari_2025_dimension_free_ridge_regression_2210.08571.pdf | Dimension-free ridge regression; cited in the chapter on deterministic equivalents |
+| Bach_2023_double_descent_random_projections_2303.01372.pdf | Double descent with random projections; theorem numbers in the blueprint are those of this version |
+| Misiakiewicz_Saeed_2024_nonasymptotic_kernel_ridge_regression_2403.08938.pdf | Deterministic equivalents for kernel ridge regression |
+| Defilippis_Loureiro_Misiakiewicz_2024_random_feature_deterministic_equivalents_2405.15699.pdf | Dimension-free deterministic equivalents for random features |
+
+## Formalization
+
+Added 24 December 2026. Related Lean formalizations.
+
+| File | Why it is here |
+| --- | --- |
+| Degenne_Ledvinka_Marion_Pfaffelhuber_2025_Brownian_motion_in_Lean_2511.20118.pdf | Construction of Brownian motion in Lean; cited in the AT-line plan |
+| Coelho_2026_machine_checked_Ito_calculus_2606.15089.pdf | Ito calculus in Lean; cited in the AT-line plan |
+
+## Cited but not stored
+
+- Ramsauer et al., *Hopfield networks is all you need*, arXiv:2008.02217: the file has 16 MB.
+- T. M. Cover, *Geometrical and statistical properties of systems of linear inequalities* (IEEE Trans. Electronic
+  Computers, 1965) and *The number of linearly inducible orderings of points in d-space* (SIAM J. Appl. Math., 1967):
+  publisher copies.
+- R. Vershynin, *High-Dimensional Probability*: a book, available from the web page of the author.

@@ -22,11 +22,11 @@ M12 is finished. The extensions of M14 follow, ordered by how much they give LML
 - [x] **12.5, the O(1/N) rate.** Done 23 December.
 - [x] **12.7, the overlap CLT.** Done 23 December. For h ≠ 0 and α < 1, √N (R₁₂ − q) converges in distribution to a centred Gaussian with the variance of Kusuoka–Nakajima, Theorem 1.2. The overlaps of finitely many replicas converge jointly. The theorems of `OverlapCLT/` now hold on every uniformly replica symmetric set of parameters (`IsUniformlyReplicaSymmetric`), so there is one proof for 4β² < 1 and for the region up to the AT line.
 - [x] **Review and axiom check, M12 and M14.** Done 23 December. A second reader compared the main statements with their sources and found no error. The 16 main theorems and the overlap CLT use only `propext`, `Classical.choice` and `Quot.sound`, and the full build passes.
-- [x] **12.7a, all even moments of the overlap.** Done 23 December: for h > 0 and α < 1, the mean of (R₁₂ − q)^(2k) is at most C/N^k, uniformly near each point.
+- [x] **12.7a, all even moments of the overlap.** Done 23 December: for h ≠ 0 and α < 1, the mean of (R₁₂ − q)^(2k) is at most C/N^k, uniformly near each point.
 
 A cheap follow-up, now that M12 is finished:
 
-- [x] **The converse: replica symmetry fails beyond the AT line.** Done 23 December, see item A in section 4. It also answers Talagrand’s Research Problem 13.3.5 for constant fields. For random fields the direction “α ≤ 1 implies replica symmetry” is under way, for every field law with a finite first moment. On paper all steps carry over by averaging over the field, except the coercivity for overlaps above q. That step is reduced to one inequality in one variable, which is checked numerically and has to be proved first. Chen (arXiv:2103.04802) has the result for centred Gaussian fields.
+- [x] **The converse: replica symmetry fails beyond the AT line.** Done 23 December, see item A in section 4. It also answers Talagrand’s Research Problem 13.3.5 for constant fields. For random fields the direction “α ≤ 1 implies replica symmetry” is proved too, for every field law with a finite first moment (`tendsto_sk_free_energy_random_field_of_almeidaThouless_le_one`, `ATLine/RandomFieldReplicaSymmetry.lean`). Chen (arXiv:2103.04802) has the result for centred Gaussian fields.
 
 Not needed to call M12 finished: the rate and the CLT at h = 0 for 1/4 ≤ β² < 1, the CLT for almost every disorder, the second moment inside the smart path, and Route B, which waits for Phase 3b.
 
@@ -36,7 +36,7 @@ The number in brackets is the item under “Results to aim for after M14”.
 
 - [x] **1. Capacity upper bound, general statement \[1\].** Done 23 December (`CapacityUpperBound.lean`, `CapacityBelowFirstMoment.lean`). If the replica-symmetric value at some r ≥ 0 is negative, a solution exists with probability at most A e^(−N/A), for all M ≥ αN. For every measurable C with ∫\_C x dγ ≠ 0 this holds at some density strictly below the first-moment threshold; for the half-space at margin 0, at some α < 1. Random-sign patterns are covered when the boundary of C is null. The proof gives no numerical value (step 6).
 - [x] **2. Literature check (S).** Done 23 December. AT(α) agrees term by term with Bolthausen–Nakajima–Sun–Xu ([arXiv:2111.02855](https://arxiv.org/abs/2111.02855), Eq. (3.18)) and, for the half-space at margin 0, with Obuchi–Kabashima ([arXiv:0910.2281](https://arxiv.org/abs/0910.2281), Eq. (34) at n = 0). So the criterion is known. A limited search found no proof of steps 4, 5 or 9. [Franchini–Concetti–Bardella](https://arxiv.org/abs/2610.39141), which the reader left open, derives the same functional and the replica-symmetric equations; its text has no AT condition and no theorem on minimizers.
-- [x] **3. Entropy equality \[4\].** Done 23 December: the spin increments converge to S(p). The theorems with `_le_` in their names became equalities: `isingEntropy_eq_of_tendsto_isingFieldFunctional`, `exists_tendsto_isingEntropy_eq_of_fresh_spin`, `exists_tendsto_isingEntropy_eq_spin_increment`. Older notes below use the old names.
+- [x] **3. Entropy equality \[4\].** Done 23 December: the spin increments converge to S(p). The theorems with `_le_` in their names became equalities: `isingEntropy_eq_of_tendsto_isingFieldFunctional`, `exists_tendsto_isingEntropy_eq_of_fresh_spin`, `exists_tendsto_isingEntropy_eq_family_spin_increment`. Older notes below use the old names.
 - [x] **4. AT(α) > 1 rules out a constant minimizer \[2\].** Done 23 December (`ReplicaSymmetricInstability.lean`): `perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt`, for measurable f of bounded oscillation and every r ≥ 0; the second replica-symmetric equation is not needed. The second variations hold for paths with any number of steps (`RecursionSecondVariation.lean`, `StepPathSecondVariation.lean`), so Phase 3b can reuse them. Not covered: the hard half-space, where f = −∞ on a half-line.
 - [x] **5. Limiting overlaps minimize the formula \[3\] (M).** Done 23 December (`LimitingOverlapMinimizer.lean`): `exists_sizes_forall_limiting_overlap_isMinimizer`, for the perturbed model along sizes of density one. Two corollaries assume that the minimizer is unique. The uniqueness is proved for bounded f with 500 e^(10B) α ≤ 1, so there the overlap concentrates without that assumption (`OverlapConcentrationLowDensity.lean`). Turns the free-energy formula into a statement about typical configurations. The paper proof is written: it holds for the perturbed model, along system sizes of density one, for smooth f with compact support.
 - [x] **6. Certified numbers \[1\] (M).** Done 23 December. Above the density α, a solution exists with probability at most A e^(−N/A): α = 0.8331 at margin 0, 0.7812 at margin 1/20 and 1.5578 at margin −9/20 (`HalfSpaceCapacity.lean` and the two margin files). The entries only need mean 0, variance 1 and a finite third moment. `HardConstraintCapacity.lean` has the criterion for every measurable constraint set. The numbers are checked by the Lean kernel, with an enclosure library for Gaussian averages in `ForMathlib/Numerics/Interval/`. For f(x) = log cosh(βx) with αβ⁴ > 1, no constant path is a minimizer (`EvenActivationInstability.lean`); more generally, for even f no constant path q ∈ (0, 1] is one. Not proved: lower bounds, and any statement at the conjectured capacities themselves.
@@ -169,7 +169,7 @@ At LML commit `d69cc7c7`, the perceptron chapter has 232 statements and the AT-l
 | N·ν((R₁₂ − q)²) converges to an explicit constant; the replicon formula, KN (1.12) | `tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one` | h > 0, α < 1 |
 | \|F\_N − RS\| ≤ C/N, uniformly on compact sets (Kusuoka–Nakajima (1.11), for both signs of h) | `exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact` | h ≠ 0 and α < 1 on the compact set |
 | √N (R₁₂ − q) converges to a centred Gaussian, also jointly for finitely many replicas (Kusuoka–Nakajima, Theorem 1.2) | `tendsto_integral_sk_overlap_of_almeidaThouless_lt_one`, `tendsto_integral_sk_overlaps_of_almeidaThouless_lt_one` | h ≠ 0, α < 1 |
-| The mean of (R₁₂ − q)^(2k) is at most C/N^k for every k, uniformly near each point (Kusuoka–Nakajima state k = 1) | `exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one` | h > 0, α < 1 |
+| The mean of (R₁₂ − q)^(2k) is at most C/N^k for every k, uniformly near each point (Kusuoka–Nakajima state k = 1) | `exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one` | h ≠ 0, α < 1 |
 
 ### Status by stage
 
@@ -327,7 +327,7 @@ Notes:
 
 - **Known?** Yes: OpenAI, Proposition 7.2.
 - **Closest results.** OpenAI presents it as the analogue of relations in Chen–Mourrat (2025, Propositions 7.2–7.3) and [Chen–Issa–Mourrat](https://arxiv.org/abs/2606.16636) (Theorem 6.1) for Gaussian spin glasses.
-- **Lean.** In LML: `isingEntropy_eq_of_tendsto_isingFieldFunctional` and `exists_tendsto_isingEntropy_eq_spin_increment`.
+- **Lean.** In LML: `isingEntropy_eq_of_tendsto_isingFieldFunctional` and `exists_tendsto_isingEntropy_eq_family_spin_increment`.
 
 ### 5. Hard constraints
 
@@ -372,7 +372,7 @@ Notes:
 
 ## Detailed progress by stage
 
-Work on M14 started on 17 December, in blueprint chapter 30, *The Variational Formula of the Ising Perceptron*. The Lean files are in `SpinGlasses/Perceptron/ParisiFormula/`; those of M12 are in `SpinGlasses/ATLine/`.
+Work on M14 started on 17 December, in blueprint chapter 30, *The Variational Formula of the Ising Perceptron*. The Lean files are in `SpinGlasses/Perceptron/ParisiFormula/`; those of M12 are in `SpinGlasses/Talagrand/ATLine/`.
 
 | Stage | Status | Main declarations or files |
 | --- | --- | --- |
@@ -1057,6 +1057,31 @@ The cascade files were not compared line by line with Panchenko's book.
 - `exists_subseq_isMonotonePath_tendsto`: Helly's theorem; the search found no version in Mathlib.
 - `IntegralCompProd.lean`, bounded version: both callers have bounds and not integrability.
 
+### Review of the commits of 23 December 2026 (up to f328888e)
+
+Written on 24 December. The review read the Lean statements of the main theorems of M12, M14, the Parisi measure and the AT line, and compared them with this plan. It did not read the proofs, and it did not compile the library. The style checks were done by a script over all changed files, and the reported items were looked up in the code.
+
+**What was done.** Steps 1 and 3 to 10 of section 2 and item A of section 4 are supported by the Lean statements, in the form the plan describes. Step 9 is still open in the part that the plan names.
+
+**Work that this plan did not record.** It belongs to M15 and M16 of the roadmap, or extends M12:
+
+- Random fields: the replica-symmetric formula for α ≤ 1 and every field law with a finite first moment (`ATLine/RandomFieldReplicaSymmetry.lean`), and exponential concentration of the overlap for α < 1 and every field law other than the point mass at 0, with no moment condition (`ATLine/RandomFieldOverlapConcentration.lean`).
+- The first-order condition for minimizers of the Parisi functional, for one terminal function and for the mean over a random one (`ParisiMeasureOptimality.lean`, `MeanParisiMeasureOptimality.lean`), and results on the support of the minimizer (`ParisiMeasureSupport.lean`, `ParisiMeasureSupportGap.lean`, `ZeroInParisiMeasureSupport.lean`, `MixedPSpinParisiMeasure.lean`).
+- The almost sure Parisi formula for mixed p-spin models (`mixedPSpin_ae_tendsto_parisiInfimum`, `ParisiFormulaAlmostSure.lean`).
+- The SK overlap at h = 0 and β² > 1 (`BeyondATLine/SKZeroFieldOverlap.lean`).
+- A sufficient first-order condition for the perceptron (`Perceptron/ParisiFormula/FirstOrderCondition.lean`).
+
+**Deviations.** The even moments of the overlap assume h ≠ 0, not h > 0, which is more general. The limiting-overlap theorem (step 5) is for the perturbed model along sizes of density one, as the plan says; it is not a statement about the original model. No other deviation was found.
+
+**To do, in this order.**
+
+1. - [ ] Derive the one-jump criterion from the first-order condition. `forall_integral_parisiFunctionalOfLaw_dirac_le_iff` (`ReplicaSymmetricOrderParameter.lean`, line 159) has its own proof of about 45 lines and assumes that `Cz` is continuous. It follows from `forall_integral_parisiFunctionalOfLaw_le_iff` and `parisiPotential_dirac_sub` in about 20 lines, and then the continuity of `Cz` is not needed. This was compiled. `parisiPotential_dirac_sub` also holds without `0 < Cz 1`. There is no import cycle if the lemma and the criterion move to a file after `MeanParisiMeasureOptimality.lean`. Afterwards `IsStepPath.parisiFunctionalOfLaw_dirac_add_le` (`ConstantOrderParameter.lean`) has no caller in Lean. The blueprint chapter on the AT line cites it.
+2. - [ ] Split the nine proofs over 50 lines in the new files. All are in `ATLine/` and `BeyondATLine/`: `SKOverlapPowerRows.lean` (line 41, 154 lines), `SKSpinProductExpansion.lean` (277, 87, 175), `OverlapMomentBound.lean` (69), `FreeEnergyRate.lean` (177, 100), `OverlapSecondMomentBound.lean` (45), `SpinCovarianceMoments.lean` (72).
+3. - [ ] Declare each shared notation once, as a scoped notation. `energy[…]` and `snoc[…]` are declared in `SpinIncrement.lean` and `LastSpinExchangeability.lean`, `energy[…]` and `cavity[…]` also in `SpinIncrementLimit.lean`, and `𝓛[q]` in `ConvexityInLaw.lean`, `StrictConvexityInLaw.lean` and `PathMinimizerUniqueness.lean`. `𝒫[α, c]`, the value at a constant path, is local to `ConstantPathTransition.lean`, while other files write the expression out.
+4. - [ ] Remove `classical` at lines 333 and 393 of `RandomActivationReplacement.lean`; the file compiles without it. The five other new ones in `Perceptron/ParisiFormula/` are needed.
+5. - [ ] Remove the `let` in the statement of `interpFieldAvg_partialOverlap_step` (`Talagrand/Perceptron/InterpolatingOverlapStep.lean`, line 502).
+6. - [ ] Give random activations (step 7) and the unrecorded theorems above a second reader, before the write-up (item C).
+
 ## Sequencing, shared work and risks
 
 **Status, 23 December.** Both main theorems, the O(1/N) rate (12.5) and the overlap CLT (12.7) are proved. The order of the remaining work, the extensions of M14, is in the to-do list near the top. Route B waits for Phase 3b.
@@ -1390,6 +1415,21 @@ Items from the proof of the even moments (23 December):
 - **Done.** The estimates for powers (`abs_pow_le_of_abs_sub_le`, `abs_pow_succ_sub_pow_succ_le_of_abs_sub_le`, `abs_pow_succ_le_add_indicator`) hold in any linearly ordered commutative ring.
 - **Kept.** `mul_rpow_three_halves_le`, `abs_sub_pow_three_le` and `add_pow_three_le`: their constants are better than those of the general lemmas, and they enter the explicit constants of the cubic row.
 - **Kept.** `sk_overlap_moment_le` (4β² < 1): its proof gives all exponential moments with explicit constants, also for h = 0.
+
+Items from the review audits (24 December). The audits collect their findings in `lml-worktrees/audit-20261224/TODO.md`:
+
+- **Assigned.** The statement hashes published by CI show 27 groups of theorems with identical statements at commit e9fe5d96. Twelve are outside `Optimization/`, fifteen inside.
+- **To do.** `Matrix.IsHermitian.trace_aeval` (`StieltjesTransform.lean`) is the polynomial case of Tau Ceti’s `Matrix.IsHermitian.trace_cfc`; its proof can become one step.
+- **To do.** `scalarChannelPosteriorVar_eq` (`IMMSE.lean`) is a special case of the new `ProbabilityTheory.variance_tilted_eq` (`TiltedVariance.lean`).
+- **To do.** `integral_sq_sub_sq_tilted_add_mul_eq_variance` (`FieldVarianceIntegral.lean`) assumes a bounded observable; check whether a square-integrable one is enough.
+- **To do.** `LinearRegression.DoubleDescent.trace_smul_inv_mul_self` holds over every commutative ring, not only ℝ.
+- **To do.** `adaptivePathRegion` (`AdaptivePath.lean`) and `adaptiveRegion` (`AdaptivePathPerturbation.lean`) are one family of sets with different end points; one definition should serve both.
+- **To do.** Three statements in the ridge files are special cases: `Matrix.PosSemidef.trace_mul_inv_add_smul_one`, `Matrix.PosSemidef.existsUnique_ridge_selfConsistent` and the private `integral_div_add_nonneg` of `RidgeRandomFeatures.lean`.
+- **To do.** The one-jump statements of `ReplicaSymmetricOrderParameter.lean` and `ConstantOrderParameter.lean`, and `IsStepPath.stepPathRecursion_const_add_isingEntropy_le`, should follow from the first-order conditions for families and for general paths.
+- **Done.** Talagrand, Volume II, Theorem 8.4.1: the constant K must depend on ε. `not_exists_forall_measureReal_exp_lt_gardnerVolume_le` (`Gardner/SphereMeanVolume.lean`) disproves the printed form for every τ ≥ 0. The mean of the Gardner volume, `integral_gardnerVolume`, holds for any finite index type and any thresholds. A form for rows of a general rotation-invariant law was not added, since it has no caller.
+- **Done.** The blueprint has sections on the main results: `sec:pp:main-results`, `sec:at:main-results` and `sec:sg:main-formulas`. While writing them we found that Montanari and Zhou (arXiv:2606.28573, Lemma C.2) have a necessary and sufficient condition for replica symmetry for weights on the sphere at temperature zero. The source line of `thm:pp:constant-criterion-necessary` now names it.
+- **Done.** The papers that the blueprint cites are collected in `docs/literature`, with a reason for each in its README.
+- **Open.** The first-order condition for the perceptron needs C² activations. Lipschitz activations, and necessity for paths that are not constant, are open.
 
 Items from the merge of round twelve (23 December):
 

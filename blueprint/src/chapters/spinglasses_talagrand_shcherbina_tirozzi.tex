@@ -7473,13 +7473,91 @@ some number $c_\tau$ would satisfy $\mathbb P(|X_\tau-c_\tau|\ge\varepsilon)<\fr
 $\tau^{-2}X_\tau\to-\kappa/\|g_1\|^2$ almost surely as $\tau\to\infty$, and this limit has a continuous law. So the probability that
 $\tau^{-2}X_\tau$ lies in the interval of length $2\varepsilon\tau^{-2}$ around $\tau^{-2}c_\tau$ tends to $0$, a contradiction.
 
-In Theorem~8.4.1 the book says that $K$ depends on $\tau$ and $\alpha_0$ only. The proof there uses (8.100), whose constant
-depends on $\varepsilon$, and so does the constant here. We do not know a proof with a constant independent of
-$\varepsilon$, and we have no counterexample.
+In Theorem~8.4.1 the book says that $K$ depends on $\tau$ and $\alpha_0$ only. This is false: $K$ must also depend on
+$\varepsilon$, by Theorem~\ref{thm:sg-tal:gardner-constant-eps}. Remark~\ref{rem:sg-tal:gardner-constant-example} is an explicit
+counterexample with $\tau=0$.
+\end{remark}
+
+\begin{theorem}[The mean Gardner volume]\label{thm:sg-tal:gardner-mean}
+  \lean{SpinGlasses.integral_gardnerVolume,
+        SpinGlasses.prod_sub_le_measureReal_lt_gardnerVolume,
+        SpinGlasses.gardnerFormula_lt_mul_log}
+  \leanok
+  \uses{def:sg-tal:gardner, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:gardner-constant-eps}}
+Let $N\ge1$, let $g_1,\dots,g_M$ be independent standard Gaussian vectors in $\mathbb R^N$, and let $T(x)=\mathbb P(z\ge x)$ for a
+standard Gaussian variable $z$.
+\begin{enumerate}
+\item For all thresholds $t\in\mathbb R^M$, $\mathbb E\,V_t(g)=\prod_{k\le M}T(t_k)$.
+\item For all $b\ge0$, $\mathbb P\bigl(V_t(g)>b\bigr)\ge\prod_{k\le M}T(t_k)-b$.
+\item If $\tau\ge0$ and $0<\alpha<\alpha(\tau)$, then $\mathcal G(\alpha,\tau)<\alpha\log T(\tau)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Fubini's theorem $\mathbb E\,V_t(g)$ is the mean over a uniform unit vector $u$ of
+$\mathbb P(\langle g_k,u\rangle\ge t_k\ \forall k)$. For a fixed $u$ the variables $\langle g_k,u\rangle$ are independent and standard
+Gaussian, so this probability is $\prod_kT(t_k)$.
+
+(2) As $0\le V_t(g)\le1$, we have $\mathbb E\,V_t(g)\le b+\mathbb P(V_t(g)>b)$.
+
+(3) The function of $q$ whose infimum is $\mathcal G(\alpha,\tau)$ has the value $\alpha\log T(\tau)$ at $q=0$. Its right derivative
+there is $-\frac\alpha2\bigl(\varphi(\tau)/T(\tau)\bigr)^2<0$, with the standard Gaussian density $\varphi$. So its infimum is smaller.
+\end{proof}
+
+\begin{theorem}[The constant in Theorem~8.4.1 depends on $\varepsilon$]\label{thm:sg-tal:gardner-constant-eps}
+  \lean{SpinGlasses.not_exists_forall_measureReal_exp_lt_gardnerVolume_le}
+  \leanok
+  \uses{thm:sg-tal:gardner-mean, lem:sg-tal:gardner-density}
+\talsource{Vol.~II, Theorem~8.4.1, Eq.~(8.76): this disproves the statement that $K$ depends on $\tau$ and $\alpha_0$ only}
+Let $\tau\ge0$ and $\alpha_0>0$. There are no constants $C$ and $K>0$ with the following property: for every $\varepsilon>0$ there is
+$N_0$ such that for all $N\ge N_0$ and all $M\le\alpha_0N$ the volume $V=V_{(\tau,\dots,\tau)}(g)$ satisfies
+\[
+\mathbb P\bigl(V>e^{N(\mathcal G(M/N,\tau)+\varepsilon)}\bigr)\le Ce^{-N/K}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Suppose that $C$ and $K$ have this property. Choose an integer $m\ge1$ with $\frac1m<\min(\alpha_0,\alpha(\tau))$ and
+$\frac1m\log\frac1{T(\tau)}<\frac1K$. Let $\alpha=\frac1m$ and $\varepsilon=\frac12\bigl(\alpha\log T(\tau)-\mathcal G(\alpha,\tau)\bigr)$.
+This is positive by Theorem~\ref{thm:sg-tal:gardner-mean}(3). Take $M=j$ and $N=jm$, so that $M/N=\alpha$. The mean volume is
+$T(\tau)^M=e^{N\alpha\log T(\tau)}$, and $\mathcal G(\alpha,\tau)+\varepsilon=\alpha\log T(\tau)-\varepsilon$. By
+Theorem~\ref{thm:sg-tal:gardner-mean}(2), for all large $j$,
+\[
+e^{N\alpha\log T(\tau)}\le e^{N(\alpha\log T(\tau)-\varepsilon)}+Ce^{-N/K},\qquad\text{so}\qquad
+1\le e^{-\varepsilon N}+C\exp\Bigl(-N\Bigl(\frac1K-\alpha\log\frac1{T(\tau)}\Bigr)\Bigr).
+\]
+The right side tends to $0$ as $j\to\infty$, a contradiction.
+\end{proof}
+
+\begin{remark}[An explicit counterexample]\label{rem:sg-tal:gardner-constant-example}
+Let $\tau=0$ and $\alpha_0<2=\alpha(0)$, and suppose that Theorem~8.4.1 holds with a constant $K$ that does not depend on
+$\varepsilon$. The bound $e^{-N/K}$ becomes weaker if $K$ grows, so we may take $K$ to be an integer with $K\ge1/\alpha_0$. Take
+\[
+M=j,\qquad N=jK,\qquad\varepsilon=\tfrac12\bigl(-\tfrac1K\log2-\mathcal G(\tfrac1K,0)\bigr)>0 .
+\]
+The mean of the volume is exactly $2^{-M}=2^{-N/K}$, and the probability of a deviation of at least $\varepsilon$ in (8.76) is at least
+\[
+\mathbb P\bigl(V>e^{N(\mathcal G(1/K,0)+\varepsilon)}\bigr)\ge2^{-N/K}-2^{-N/K}e^{-\varepsilon N}\ge\tfrac12\,2^{-N/K}
+\qquad\text{if }\varepsilon N\ge\log2 .
+\]
+This is larger than $e^{-N/K}$ as soon as $N>\frac{\log2}{1-\log2}K$, so (8.76) fails for all large $j$. For example, let $K=100$.
+Then $M/N=0.01$, the mean volume is $e^{-0.00693147\,N}$, and a floating-point computation gives
+$\mathcal G(0.01,0)\approx-0.0069413$, so $\varepsilon\approx5\cdot10^{-6}$. For $\varepsilon N\ge\log2$ this deviation has a
+probability of at least $\frac12e^{-0.00693147\,N}$, and the theorem would give at most $e^{-0.01N}$. The numerical value of
+$\mathcal G$ only illustrates the size of $\varepsilon$. The proof does not use it.
+
+The difficulty is a large deviation of the volume upwards. A few patterns can be favourable with a probability that is exponentially small,
+but not smaller than $e^{-N/K}$ if there are few patterns. The theorem of the book is correct if $K$ may also depend on
+$\varepsilon$, which is Theorem~\ref{thm:sg-tal:gardner-sphere}. Its proof in the book uses (8.100), whose constant depends on
+$\varepsilon$. The explicit choice in this remark is a case of the proof of Theorem~\ref{thm:sg-tal:gardner-constant-eps}; it is not
+formalized separately.
 \end{remark}
 
 \begin{remark}[Misprints and gaps in Sections~8.3 and~8.4]\label{rem:sg-tal:gardner-misprints}
-None of these changes the theorems.
+One error is in the statement of a theorem: the constant in Theorem~8.4.1 must depend on $\varepsilon$, and the constant in
+Theorem~8.3.1 on $\tau$ (Theorem~\ref{thm:sg-tal:gardner-constant-eps} and Remark~\ref{rem:sg-tal:gardner-constant}). The following
+points do not change the theorems.
 \begin{itemize}
 \item \emph{Lemmas~8.3.7 and~8.3.10 are used outside their hypotheses.} They concern the truncated logarithm
   $\log_A x=\max(-A,\log x)$ for arguments at most $1$. In the proofs of Propositions~8.3.6 and~8.3.9 they are applied to

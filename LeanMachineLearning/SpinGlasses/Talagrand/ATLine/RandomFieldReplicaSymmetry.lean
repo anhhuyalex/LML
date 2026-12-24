@@ -258,11 +258,11 @@ private theorem eventually_random_field_sub_le_of_lt_one {β q D : ℝ}
   rw [integral_comp_mul_add_prod_eq (f := fun x => Real.tanh x ^ 2) (by fun_prop)
     Real.abs_tanh_sq_le_one] at hfix
   rw [integral_comp_mul_add_prod_eq (f := fun x => (1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
-    abs_one_sub_tanh_sq_sq_le_one] at hAT
+    Real.abs_one_sub_tanh_sq_sq_le] at hAT
   have i1 := integrable_integral_comp_mul_add (ν := ν) (f := fun x => Real.tanh x ^ 2)
     (by fun_prop) Real.abs_tanh_sq_le_one w
   have i2 := integrable_integral_comp_mul_add (ν := ν) (f := fun x => (1 - Real.tanh x ^ 2) ^ 2)
-    (by fun_prop) abs_one_sub_tanh_sq_sq_le_one w
+    (by fun_prop) Real.abs_one_sub_tanh_sq_sq_le w
   have i3 := integrable_sq_integral_tanh (ν := ν) w
   obtain ⟨C, hC⟩ := exists_forall_eventually_site_field_sub_le (w := w) hq
     (a := ∫ y, ∫ z, (1 - Real.tanh (w * z + y) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν)
@@ -439,9 +439,9 @@ private theorem le_and_mul_lt_of_abs_lt {β q : ℝ} (hq : 0 < q)
   have i1 := hT (f := fun x => Real.tanh x ^ 2) (by fun_prop) Real.abs_tanh_sq_le_one measurable_id
   have i2 := hT (f := fun x => Real.tanh x ^ 2) (by fun_prop) Real.abs_tanh_sq_le_one hm
   have i3 := hT (f := fun x => (1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
-    abs_one_sub_tanh_sq_sq_le_one measurable_id
+    Real.abs_one_sub_tanh_sq_sq_le measurable_id
   have i4 := hT (f := fun x => (1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
-    abs_one_sub_tanh_sq_sq_le_one hm
+    Real.abs_one_sub_tanh_sq_sq_le hm
   simp only [id] at i1 i3
   rcases eq_or_ne β 0 with rfl | hβ
   · simp only [zero_mul, zero_add, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
