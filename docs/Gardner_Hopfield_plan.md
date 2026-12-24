@@ -317,6 +317,13 @@ The files are in `SpinGlasses/AssociativeMemory/`, and the blueprint is the part
 do not know that it is sharp, and the paper leaves this open too. The wrong signs of a query are
 independent of the patterns; signs chosen by an adversary are not covered.
 
+## Duplicate search of 24 December 2026
+
+Two lemmas behind the concavity of Gaussian marginals should be simplified.
+
+- `apply_le_apply_of_forall_deriv_mul_sub_nonpos` (`ForMathlib/Analysis/Calculus/DerivSign.lean`) says that a function whose derivative changes sign from plus to minus at `x₀` is largest at `x₀`. Mathlib has `isMaxOn_univ_of_deriv`. Use it and delete ours, if its hypotheses are no stronger where we need it.
+- `integrable_sub_pow_mul_exp_of_le_sub_mul_sq` (`ForMathlib/Analysis/SpecialFunctions/ShiftedGaussian.lean`) is stated on the real line. State it on finite-dimensional normed spaces and derive it from `integrable_one_add_norm_pow_mul_exp` (`QuadraticTilt.lean`).
+
 ## Risks
 
 | Risk | Stage | What to do |
