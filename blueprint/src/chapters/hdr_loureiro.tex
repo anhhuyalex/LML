@@ -474,6 +474,28 @@ the two vectors $g$, $h$ negated, which does not change their law. For the third
 applied to $\langle u,Av\rangle-\psi(u,v)$ turns $\forall u\,\exists v$ into $\exists v\,\forall u$.
 \end{proof}
 
+\begin{theorem}[Localization of the minimizers]\label{thm:hdr:cgmt-localization}
+\lean{ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_isMinimax_le}
+\leanok
+\uses{thm:hdr:cgmt}
+\hdrsource{the way the minimax theorem is used for Theorems 2.5.1 and 2.5.2; after Thrampoulidis, Abbasi and
+Hassibi, 2018}
+In the setting of Theorem~\ref{thm:hdr:cgmt}, let $S$, $T$, $\psi$ be as in its convex part, let
+$S_{\mathrm{out}}$ be compact, and let $c\in\mathbb R$. The probability that some minimizer $u_0$ over $S$ of
+$u\mapsto\max_{v\in T}\bigl(\langle u,Av\rangle-\psi(u,v)\bigr)$ lies in $S_{\mathrm{out}}$ is at most
+\[
+  2\,\mathbb P\bigl(\exists u\in S_{\mathrm{out}}\ \forall v\in T:\ Y_{uv}\le\psi(u,v)+c\bigr)
+  +2\,\mathbb P\bigl(\exists v\in T\ \forall u\in S:\ \psi(u,v)+c\le Y_{uv}\bigr).
+\]
+The set $S_{\mathrm{out}}$ need not be convex.
+\end{theorem}
+\begin{proof}
+\leanok
+If the value at the minimizer $u_0$ is at most $c$, apply the first inequality of
+Theorem~\ref{thm:hdr:cgmt} on $S_{\mathrm{out}}$. Otherwise every $u\in S$ has a value larger than $c$, and
+apply the third.
+\end{proof}
+
 \begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
 \hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollary 2.6.1, Remarks 2.4.1, 2.5.2}
 \emph{Not formalized.} Theorems 2.4.1, 2.5.1 and 2.5.2 are research results (Gaussian equivalence, and an
@@ -856,6 +878,44 @@ At $M=0$ the signal vanishes, so $X=\alpha Q$ with $Q=\mathbb E\,mm^\top$, $m(y)
 $M_1=(I+X)^{-1}X$. Hence $M_1v=0$ if and only if $v^\top Qv=\mathbb E\langle v,m\rangle^2=0$.
 \end{proof}
 
+\begin{theorem}[Definition 4.3.1: a conditional mean that vanishes with the exact observation]
+\label{thm:hdr:noisy-observation}
+\lean{MeasureTheory.condExp_prodMk_ae_eq_zero_of_forall_integral_eq_zero,
+      MeasureTheory.condExp_prodMk_ae_eq_zero_of_frequently_tendsto,
+      MeasureTheory.condExp_prodMk_add_smul_ae_eq_zero_of_indepFun,
+      MeasureTheory.condExp_prodMk_ae_eq_zero_iff_frequently_add_smul}
+\leanok
+\hdrsource{used for Definition 4.3.1; the statement is not in the thesis}
+Let $X$ be an integrable real variable, $Y$ a variable in any measurable space, $W$ and $N$ variables
+in a separable Banach space, and $N$ independent of $(X,Y,W)$.  Then $\mathbb E[X\mid Y,W]=0$ if
+and only if $\mathbb E[X\mid Y,W+tN]=0$ for arbitrarily small $t>0$, and in that case it holds for
+every $t$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+If $\mathbb E[X\mid Y,W]=0$, take a measurable set $A$ and a bounded continuous function $k$.
+By independence, $\mathbb E[X1_A(Y)k(W+tN)]$ is the average over $n\sim N$ of
+$\mathbb E[X1_A(Y)k(W+tn)]=0$.  Conversely, if $\mathbb E[X\mid Y,W+t_jN]=0$ along $t_j\to0$, then
+dominated convergence gives $\mathbb E[X1_A(Y)k(W)]=0$.  Such products determine
+$\mathbb E[X\mid Y,W]$, because two finite measures on a product which agree against all
+$1_A(y)k(w)$ are equal.
+\end{proof}
+
+\begin{remark}[What this says about the conditionally trivial directions]
+\label{rem:hdr:noisy-observation}
+Let $v\in U^\perp$, let $z_U$ be the projection of $z$ on $U$, and let $M_U$ be positive
+semidefinite with range $U$ and $M_U<I$ on $U$.  In (4.25) the function $g_{\mathrm{out}}$ is
+evaluated at $\omega=\sqrt{M_U}\xi$, which lies in $U$, and $V=I-M_U$ fixes $v$.  Hence
+$\langle v,g_{\mathrm{out}}\rangle=\mathbb E[\langle v,z\rangle\mid y,\omega]$, and $\omega$ is a
+noisy observation of $z_U$.  For $M_U=\lambda P_U$, the variable $\omega/\lambda$ is $z_U$ plus
+Gaussian noise of variance $(1-\lambda)/\lambda$, which tends to $0$ as $\lambda\to1$.  So
+Theorem~\ref{thm:hdr:noisy-observation} says that $v$ satisfies (4.25) for every such $M_U$ if and
+only if $\mathbb E[\langle v,z\rangle\mid y,z_U]=0$ almost surely.  These two identifications of
+$g_{\mathrm{out}}$ and $\omega$ are not formalized, and nor is the linearization in Proposition
+4.3.1.
+\end{remark}
+
 \begin{theorem}[Theorem 4.2.1: recovery in one step on finitely many samples]\label{thm:hdr:trivial-subspace-samples}
 \lean{MultiIndex.integral_inner_condExp_mul_inner,
       MultiIndex.ae_exists_le_average_inner_condExp_mul_inner}
@@ -986,9 +1046,12 @@ $(\omega,z)\mapsto g_{\mathrm{out}}$ when the label is a smooth function of the 
 (d) Assembly of (4.4)--(4.7) and the overlaps (4.8). (e) Theorem 4.2.2 from (d) and
 Theorem~\ref{thm:hdr:threshold}. (f) Several indices.
 \item \emph{Theorems 2.5.1, 2.5.2 (Gaussian equivalence).} (a) The convex Gaussian minimax theorem:
-done (Theorem~\ref{thm:hdr:cgmt}). (b) Rewrite the risk minimization with a convex loss as a min-max over
-compact convex sets, by convex duality, and show that the minimizers stay in a compact set. (c) Analyse the
-auxiliary problem: reduce it to the scalar order parameters of Theorem 2.5.2 and show their concentration.
+done, with the localization of the minimizers (Theorems~\ref{thm:hdr:cgmt}
+and~\ref{thm:hdr:cgmt-localization}). (b) Rewrite the risk minimization with a convex loss as a min-max over
+compact convex sets, and show that the minimizers stay in a compact set; the Fenchel conjugate and the
+Fenchel--Rockafellar theorem are in the Tau Ceti library. (c) Analyse the auxiliary problem: reduce it to the
+scalar order parameters of Theorem 2.5.2 and show their concentration; the proximal operator in (2.86) and its
+contraction property are in the Tau Ceti library.
 (d) Universality from the random features to the Gaussian features.
 \item \emph{Theorem 2.4.1.} (a) The dimension count: done
 (Theorem~\ref{thm:hdr:dimension-lower-bound}). (b) Spherical harmonics of degree $k$ and their number.
@@ -1001,7 +1064,11 @@ weights with the teacher for information exponent one (Corollary 3.2.1). (c) The
 remainder decomposition of Lemma 3.4.1. (d) Theorems 3.4.1, 3.4.2 by Gaussian equivalence conditionally on
 the spike, which uses route 2.
 \item \emph{Proposition 4.3.1.} The linearization of Theorem~\ref{thm:hdr:linearisation} at a fixed point
-supported on a subspace, instead of at zero.
+supported on a subspace, instead of at zero.  The definition it rests on is covered:
+Theorem~\ref{thm:hdr:noisy-observation} shows that the conditionally trivial directions of
+Definition 4.3.1 are those with $\mathbb E[\langle v,z\rangle\mid y,z_U]=0$, up to the identifications
+in Remark~\ref{rem:hdr:noisy-observation}.  What remains is to differentiate state evolution at a
+fixed point which is not zero.
 \item \emph{Theorems 2.7.1, 3.2.2, 3.3.1, 4.4.1.} Research results with long proofs; they depend on routes
 2 and 5, or on random matrix results which the library does not have.
 \item \emph{Conjectures 2.7.1, 3.3.1, 4.2.1.} Open. The cases proved in the literature are Theorems 2.7.1 and

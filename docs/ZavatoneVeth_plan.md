@@ -478,3 +478,14 @@ Theorems are now stated over the parameter measure; `normalizedEnergy` is Mathli
 `map_eval_linear_gaussianInit` (remote) for the linear scale mixture and
 `integral_normalizedGram_(mul_normalizedGram_)eval_linear` for the kernel moments. The linear
 specializations of the Gaussian limit and of the characteristic function were dropped.
+
+Reuse and generalization to-dos from the port:
+- `Finset.measurable_expect` (ForMathlib): add the `AEMeasurable` and `StronglyMeasurable` forms
+  when a caller needs them. Tau Ceti has `measurable_blockAverage` and `measurable_prefixAverage`,
+  which are cases of it.
+- `integral_normalizedGram_mul_normalizedGram_eval_linear` assumes one weight variance and no
+  biases; allow layer-dependent variances (only a product of them changes), then biases.
+- The mean part of `integral_normalizedGram_layer` repeats `integral_normalizedGram_preactivation`;
+  derive it from that lemma and state the second moments over the parameter measure only.
+- Older entries of the deep linear files still write `.1`/`.2` and long `rw` chains; apply the
+  conventions of the portkey prompt when a declaration is next touched.

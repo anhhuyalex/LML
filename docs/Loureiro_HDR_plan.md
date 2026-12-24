@@ -100,6 +100,22 @@ Lemmas 3.4.1, 3.4.2, 4.1.1; Proposition 4.3.1; Conjectures 2.7.1, 3.3.1, 4.2.1.
 - To check for reuse: `SeparableMMSE.lean` and `IMMSE.lean` differentiate free entropies in the
   signal-to-noise ratio; `LowSNR` could give their second derivative at zero.
 
+## One Gaussian path derivative (Price and Talagrand Lemma 1.3.1): done
+
+`hasDerivAt_integral_comp_prodMk_mulVec_pi_gaussianReal` (`IntegrationByParts/GaussianPrice.lean`) is
+Price's theorem with a parameter `τ(s)` in a normed space. Price's theorem is the constant-parameter
+case, and `hasDerivAt_integral_comp_trig_param` follows with `A s = [cos s I | sin s I] B`, where `B`
+comes from `exists_matrix_map_eq_pi_gaussianReal`. `hasDerivAt_integral_comp_trig` and its callers are
+unchanged. `fderiv_section_apply` is now stated for arbitrary normed spaces.
+
+Kept:
+- Lemma 1.4.2 (`hasDerivAt_integral_replica_trig`) still has its own integration by parts; deriving it
+  would need the Hessian of a Gibbs average.
+- The one-dimensional path lemmas of `Smoothing/GaussianSmoothingPath.lean` and
+  `Smoothing/GaussianAffineDerivative.lean` allow polynomial growth and vector values, which Price's
+  theorem here does not, so they are not corollaries of it.
+- The label path `[√t A_u | √(1-t) A_v]` of (1.38) has no caller.
+
 ## Route through the whole source
 
 The blueprint states the routes (remark `rem:hdr:workplan`); keep the two in step. Order of work, by what
@@ -108,11 +124,24 @@ unlocks the most statements for the least new analysis:
 1. Dimension-count lower bound for Theorem 2.4.1. Done
    (`ForMathlib/Analysis/InnerProductSpace/OrthonormalSubspace.lean`; Bessel, no sphere).
 2. Convex Gaussian minimax theorem: done (`Gaussian/Matrix/StandardGaussianOperator.lean`; the Gordon half was
-   already there). Next for Theorems 2.5.1, 2.5.2: the min-max form of convex risk minimization, compactness of
+   already there; localization `measureReal_exists_isMinimax_le` added; no CGMT in Tau Ceti). Reuse for the next
+   steps: `TauCeti.fenchelConjugate`, `TauCeti.fenchelRockafellar_of_continuousAt`, `TauCeti.prox`,
+   `TauCeti.eq_prox_iff`, `TauCeti.lipschitzWith_prox`, `TauCeti.strongConvex_exists_forall_le`.
+   Next for Theorems 2.5.1, 2.5.2: the min-max form of convex risk minimization, compactness of
    the minimizers, and the scalar reduction of the auxiliary problem. Then 3.4.1, 3.4.2.
 3. Lemma 4.1.1 (route below), then Theorem 4.2.2 on the iterates.
 4. Corollary 3.2.1 and Lemma 3.4.1 (concentration, no new theory).
 5. Proposition 4.3.1 (conditional linearization).
+   - Done: the garbling step for Definition 4.3.1
+     (`MeasureTheory.condExp_prodMk_ae_eq_zero_iff_frequently_add_smul`, file
+     `ForMathlib/MeasureTheory/Function/ConditionalExpectation/NoisyObservation.lean`). Stated for an
+     arbitrary integrable `X`, arbitrary measurable `Y` and any independent noise. Kept: `X` is real,
+     because the caller applies it to the scalar `⟨v, z⟩`. The determining-class step uses Mathlib's
+     `ext_of_forall_integral_eq_of_IsFiniteMeasure` and `Measure.ext_prod`, so `Y` needs no topology
+     (Tau Ceti's product test function lemma would require one).
+   - Not formalized: `⟨v, g_out⟩ = E[⟨v,z⟩ | y, ω]` for `v ∈ U^⊥`, and the Gaussian
+     reparametrization of `ω` as `z_U` plus noise.
+   - Remaining: linearize state evolution at a nonzero fixed point.
 6. Theorem 2.1.1 in the proportional regime.
 Not reachable as theorems: Conjectures 2.7.1, 3.3.1, 4.2.1.
 

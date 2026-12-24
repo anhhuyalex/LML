@@ -34,6 +34,8 @@ variables. The notion does not depend on bases and is stable under adjoints and 
   `v`, the quantifiers may be exchanged, so that both tails of the min-max of the primary
   process are
   controlled by the auxiliary process.
+* `ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_isMinimax_le`: localization of
+  the minimizers: they avoid a region where the auxiliary problem has a larger value.
 
 ## References
 
@@ -371,6 +373,39 @@ theorem IsStandardGaussianOperator.measureReal_forall_exists_le_inner_le {A : Ω
       (hψT u hu)).quasiconcaveOn)
   obtain ⟨v, hv, hle⟩ := h a ha
   exact ⟨b, hb, fun u hu => by linarith [hsad u hu v hv]⟩
+
+/-- **Localization of the minimizers** (Thrampoulidis, Abbasi and Hassibi). Consider the primary
+problem `min_{u ∈ S} max_{v ∈ T} (⟪u, A v⟫ - ψ u v)` and a region `Sout ⊆ S`, compact. The
+probability that some minimizer lies in `Sout` is small as soon as there is a level `c` such that,
+for the auxiliary process, the value over `Sout` exceeds `c` and the value over `S` stays below `c`,
+both with high probability. Only `S` and `T` need to be convex, not `Sout`. -/
+theorem IsStandardGaussianOperator.measureReal_exists_isMinimax_le {A : Ω → E →L[ℝ] F}
+    (hA : IsStandardGaussianOperator A P) {S Sout : Set F} (hS : IsCompact S) (hSc : Convex ℝ S)
+    (hSout : IsCompact Sout) {T : Set E} (hT : IsCompact T) (hTc : Convex ℝ T) (hT0 : T.Nonempty)
+    {ψ : F → E → ℝ} (hψ : Continuous fun p : F × E => ψ p.1 p.2)
+    (hψS : ∀ v ∈ T, ConcaveOn ℝ S fun u => ψ u v) (hψT : ∀ u ∈ S, ConvexOn ℝ T (ψ u)) (c : ℝ) :
+    P.real {ω | ∃ u₀ ∈ Sout, ∀ u ∈ S, ∃ v ∈ T, ∀ v' ∈ T,
+        ⟪u₀, A ω v'⟫ - ψ u₀ v' ≤ ⟪u, A ω v⟫ - ψ u v} ≤
+      2 * ((stdGaussian E).prod (stdGaussian F)).real
+          {z | ∃ u ∈ Sout, ∀ v ∈ T, ‖u‖ * ⟪v, z.1⟫ + ‖v‖ * ⟪u, z.2⟫ ≤ ψ u v + c} +
+        2 * ((stdGaussian E).prod (stdGaussian F)).real
+          {z | ∃ v ∈ T, ∀ u ∈ S, ψ u v + c ≤ ‖u‖ * ⟪v, z.1⟫ + ‖v‖ * ⟪u, z.2⟫} := by
+  have := hA.isGaussianProcess.isProbabilityMeasure
+  have hψc : Continuous fun p : F × E => ψ p.1 p.2 + c := hψ.add_const c
+  have h1 := hA.measureReal_exists_forall_inner_le_le hSout T (ψ := fun u v => ψ u v + c) hψc
+  have h2 := hA.measureReal_forall_exists_le_inner_le hS hSc hT hTc hT0
+    (ψ := fun u v => ψ u v + c) hψc (fun v hv => (hψS v hv).add_const c)
+    (fun u hu => (hψT u hu).add_const c)
+  refine (measureReal_mono fun ω h => ?_).trans
+    ((measureReal_union_le _ _).trans (add_le_add h1 h2))
+  obtain ⟨u₀, hu₀, hmin⟩ := h
+  by_cases hle : ∀ v ∈ T, ⟪u₀, A ω v⟫ ≤ ψ u₀ v + c
+  · exact Or.inl ⟨u₀, hu₀, hle⟩
+  push Not at hle
+  obtain ⟨v', hv', hlt⟩ := hle
+  refine Or.inr fun u hu => ?_
+  obtain ⟨v, hv, h⟩ := hmin u hu
+  exact ⟨v, hv, by linarith [h v' hv']⟩
 
 end MinMax
 end ProbabilityTheory
