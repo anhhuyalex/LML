@@ -154,6 +154,86 @@ theorem exists_integral_integral_abs_density_terms_sub_diag_le (p : ℕ) (γ₀ 
     push_cast
     ring
 
+/-- The Gibbs measure of the system on the sites outside `A` is a probability measure. -/
+theorem isProbabilityMeasure_tilted_dilutedEnergy_restrictClause {p : ℕ}
+    {θ : T → (Fin p → X) → ℝ} {Sθ : T → ℝ}
+    (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (η : Measure X)
+    [IsProbabilityMeasure η] (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
+    IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
+      (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2))) :=
+  isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable
+    (C := ∑ I, ∑ k ∈ range (ω (restrictClause A I)).1, Sθ ((ω (restrictClause A I)).2 k))
+    (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
+
+/-- The `L¹(η^{⊗ A})` distance between the densities of the removed spins under the Gibbs measure of
+the system on the sites outside `A` and under the product of its marginals. -/
+local notation "𝒟[" p ", " θ ", " A ", " η ", " ω "]" =>
+  ∫ ε, |cavityDensity p θ A η (fun I => Prod.fst (ω I)) (fun I => Prod.snd (ω I))
+        (Measure.tilted (Measure.pi fun _ : {j // j ∉ A} => η) (dilutedEnergy p θ
+          (fun I => Prod.fst (ω (restrictClause A I)))
+          (fun I => Prod.snd (ω (restrictClause A I))))) ε -
+      cavityDensity p θ A η (fun I => Prod.fst (ω I)) (fun I => Prod.snd (ω I))
+        (Measure.pi fun k : {j // j ∉ A} => Measure.map (fun σ => σ k)
+          (Measure.tilted (Measure.pi fun _ : {j // j ∉ A} => η) (dilutedEnergy p θ
+            (fun I => Prod.fst (ω (restrictClause A I)))
+            (fun I => Prod.snd (ω (restrictClause A I)))))) ε|
+    ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
+
+/-- **The estimate of Lemma 6.4.3 for fixed data of the clauses meeting `A`.** Off the rare event
+`Ω` the mean of the distance over the clauses avoiding `A` is at most
+`8 (p - 1)² K₀ / (N - k) R ∑_j e^{2 S_j}`, where `j` runs over the `R` terms of the clauses meeting
+`A`. -/
+theorem exists_integral_glueDisorder_abs_cavityDensity_sub_le (p : ℕ) (γ₀ : ℝ) :
+    ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∀ {X : Type w₁} {T : Type w₂} [MeasurableSpace X] [MeasurableSpace T]
+      {θ : T → (Fin p → X) → ℝ}, Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ},
+      Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
+      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν → ∀ (η : Measure X) [IsProbabilityMeasure η],
+      16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
+      ∀ {ι : Type u} [Fintype ι] [LinearOrder ι] (A : Finset ι), A.card < Fintype.card ι →
+        [TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : {j // ¬ j ∉ A} => η))] →
+        ∀ (lam : ℝ≥0), (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
+        ∀ (d : ℕ × (ℕ → T))
+          (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)),
+        glueDisorder p A (fun _ => d) ω₁ ∉ removedSitesBad p A →
+        ∫ ω₀, 𝒟[p, θ, A, η, glueDisorder p A ω₀ ω₁]
+            ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+              (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          8 * ((p - 1 : ℕ) : ℝ) ^ 2 * K₀ / ((Fintype.card ι : ℝ) - A.card) *
+            (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
+              ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))) := by
+  obtain ⟨K₀, hK₀⟩ := exists_integral_integral_abs_density_terms_sub_diag_le.{u, w₁, w₂} p γ₀
+  refine ⟨max K₀ 0, le_max_right _ _, ?_⟩
+  intro X T _ _ θ hθm Sθ hSm hθ ν _ hUi η _ h610 ι _ _ A hkN _ lam hlam d ω₁ hω₁
+  have hN : (Fintype.card {j // j ∉ A} : ℝ) = (Fintype.card ι : ℝ) - A.card := by
+    rw [Fintype.card_subtype_compl, Fintype.card_coe, Nat.cast_sub hkN.le]
+  have hpos : (0 : ℝ) < (Fintype.card ι : ℝ) - A.card := sub_pos.2 (Nat.cast_lt.2 hkN)
+  have : Nonempty {j // j ∉ A} := Fintype.card_pos_iff.1 (Nat.cast_pos.1 (hN ▸ hpos))
+  have hlam' : (lam : ℝ) * ((Fintype.card {j // j ∉ A} : ℕ) - 1).choose (p - 1) ≤ γ₀ :=
+    (mul_le_mul_of_nonneg_left (Nat.cast_le.2 (Nat.choose_le_choose _
+      (Nat.sub_le_sub_right (Fintype.card_subtype_le _) 1))) lam.val_nonneg).trans hlam
+  obtain ⟨hJ, hJc⟩ := removedSitesBad_blocks p A hω₁
+  have core := hK₀ hθm hSm hθ ν hUi η h610 A lam hlam'
+    (fun I => (glueDisorder p A (fun _ => d) ω₁ I).1)
+    (fun I => (glueDisorder p A (fun _ => d) ω₁ I).2) hJ hJc
+  refine (integral_congr_ae (ae_of_all _ fun ω₀ => ?_)).trans_le (core.trans ?_)
+  · refine integral_congr_ae (ae_of_all _ fun ε => ?_)
+    have hr (I : {I : Finset ι // I.card = p}) (hI : ¬ Disjoint I.val A) :
+        glueDisorder p A ω₀ ω₁ I = glueDisorder p A (fun _ => d) ω₁ I := by
+      rw [glueDisorder_of_not_disjoint p A _ ω₁ I hI, glueDisorder_of_not_disjoint p A _ ω₁ I hI]
+    have hc := cavityDensity_congr (θ := θ) A η (fun I hI => congrArg Prod.fst (hr I hI))
+      (fun I hI k _ => congrFun (congrArg Prod.snd (hr I hI)) k)
+    simp only [glueDisorder_apply_restrictClause, hc]
+    rw [cavityDensity_pi_marginals (θ := θ) (fun t => hθm.comp measurable_prodMk_left) A η _ _ _ ε]
+    simp only [cavityDensity, dilutedEnergy_cavity_eq_sum_terms]
+  · rw [card_terms_glueDisorder,
+      sum_terms_glueDisorder p A (fun _ => d) ω₁ fun t => exp (2 * Sθ t), hN]
+    have hS : 0 ≤ ((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
+        ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k)) := by positivity
+    calc _ = 8 * ((p - 1 : ℕ) : ℝ) ^ 2 * K₀ / ((Fintype.card ι : ℝ) - A.card) *
+          (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
+            ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))) := by ring
+      _ ≤ _ := by gcongr; exact le_max_left _ _
+
 /-- **Lemma 6.4.3 and Proposition 6.6.5 for general spins: the density of the removed spins.** For
 `2 ≤ p < N`, a set `A` of `k < N` removed sites, under (6.10) and with rate
 `γ = lam binom(N-1, p-1) ≤ γ₀`: the expected `L¹(η^{⊗ A})` distance between the density of the
@@ -191,189 +271,47 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
             (A.card : ℝ) ^ 2 * (p - 1) ^ 2 *
               ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) ^ 2) /
             (Fintype.card ι - 1) := by
-  obtain ⟨K₀, hK₀⟩ := exists_integral_integral_abs_density_terms_sub_diag_le.{u, w₁, w₂} p γ₀
-  refine ⟨8 * ((p - 1 : ℕ) : ℝ) ^ 2 * max K₀ 0, by positivity, ?_⟩
+  obtain ⟨K₀, hK0, hK₀⟩ := exists_integral_glueDisorder_abs_cavityDensity_sub_le.{u, w₁, w₂} p γ₀
+  refine ⟨8 * ((p - 1 : ℕ) : ℝ) ^ 2 * K₀, by positivity, ?_⟩
   intro X T _ _ θ hθm Sθ hSm hθ ν _ hUi η _ h610 ι _ _ A hkN hpN _ lam hlam
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  obtain ⟨G, hG⟩ : ∃ G : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) →
-      Measure ({j // j ∉ A} → X), ∀ ω, G ω = (Measure.pi fun _ : {j // j ∉ A} => η).tilted
-        (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-          (fun I => (ω (restrictClause A I)).2)) := ⟨_, fun _ => rfl⟩
-  simp only [← hG]
-  obtain ⟨PM, hPM⟩ : ∃ PM : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) →
-      Measure ({j // j ∉ A} → X), ∀ ω, PM ω = Measure.pi fun k : {j // j ∉ A} =>
-        (G ω).map (fun σ => σ k) := ⟨_, fun _ => rfl⟩
-  simp only [← hPM]
-  have hprob : ∀ ω, IsProbabilityMeasure (G ω) := fun ω => by
-    rw [hG]
-    exact isProbabilityMeasure_tilted_of_ae_le
-      (measurable_dilutedEnergy p hθm' _ _).aemeasurable
-      (C := ∑ I, ∑ k ∈ range (ω (restrictClause A I)).1, Sθ ((ω (restrictClause A I)).2 k))
-      (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
-  have hprobPM : ∀ ω, IsProbabilityMeasure (PM ω) := fun ω => by
-    have := hprob ω
-    have : ∀ k, IsProbabilityMeasure ((G ω).map (fun σ : {j // j ∉ A} → X => σ k)) := fun k =>
-      (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply k).aemeasurable).2 inferInstance
-    rw [hPM]; infer_instance
-  have hF0 : ∀ ω, 0 ≤ ∫ ε, |cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2) (G ω) ε -
-      cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2) (PM ω) ε|
-      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) := fun ω =>
-    integral_nonneg fun _ => abs_nonneg _
-  have hF2 : ∀ ω, ∫ ε, |cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2) (G ω) ε -
-      cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2) (PM ω) ε|
-      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) ≤ 2 := fun ω => by
-    have := hprob ω; have := hprobPM ω
-    exact integral_abs_cavityDensity_sub_le_two hθm' hθ A η _ _ (G ω) (PM ω)
-  have hFm : Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-      ∫ ε, |cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2) (G ω) ε -
-        cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2) (PM ω) ε|
-        ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) := by
-    simp only [hG, hPM]
-    exact measurable_integral_abs_cavityDensity_sub hθm hθ A η
-  -- the small system
-  have hN : Fintype.card {j // j ∉ A} = Fintype.card ι - A.card := by
-    rw [Fintype.card_subtype_compl, Fintype.card_coe]
-  have hpos : 0 < Fintype.card {j // j ∉ A} := by rw [hN]; omega
-  have : Nonempty {j // j ∉ A} := Fintype.card_pos_iff.1 hpos
-  have hlam' : (lam : ℝ) * ((Fintype.card {j // j ∉ A} : ℕ) - 1).choose (p - 1) ≤ γ₀ := by
-    refine le_trans (mul_le_mul_of_nonneg_left ?_ lam.val_nonneg) hlam
-    exact_mod_cast Nat.choose_le_choose _ (by omega)
-  obtain ⟨d⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
+  obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   obtain ⟨x₀⟩ : Nonempty X := nonempty_of_isProbabilityMeasure η
-  set d' : ℕ × (ℕ → T) := (0, fun _ => d) with hd'
-  have hg : Measurable fun t => exp (2 * Sθ t) := measurable_exp.comp (hSm.const_mul 2)
-  have hgi : Integrable (fun t => exp (2 * Sθ t)) ν := by
-    refine (integrable_exp_mul_of_integrable_mul_exp (c := 4) hSm.aemeasurable
-      (ae_of_all _ fun t => (abs_nonneg _).trans (hθ t fun _ => x₀)) hUi).mono'
-      hg.aestronglyMeasurable (ae_of_all _ fun t => ?_)
-    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
-    exact exp_le_exp.2 (by nlinarith [(abs_nonneg _).trans (hθ t fun _ => x₀)])
-  set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} with hMm
-  set P₁ := Measure.pi (fun _ : Mm => (poissonMeasure lam).prod
-    (Measure.infinitePi fun _ : ℕ => ν)) with hP₁
-  set C₁ : ℝ := 8 * ((p - 1 : ℕ) : ℝ) ^ 2 * max K₀ 0 / ((Fintype.card ι : ℝ) - A.card) with hC₁
-  have hC₁0 : 0 ≤ C₁ := by
-    have : (0 : ℝ) < (Fintype.card ι : ℝ) - A.card := by
-      have : (A.card : ℝ) < Fintype.card ι := by exact_mod_cast hkN
-      linarith
-    positivity
-  obtain ⟨hhi, hhint⟩ := integrable_and_integral_card_mul_sum_pi_poisson_infinitePi (M := Mm) ν
-    (fun _ => lam) hg (fun t => (exp_pos _).le) hgi
-  have hBadm : MeasurableSet ((glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-      d')) ⁻¹' removedSitesBad p A) :=
-    measurable_glueDisorder_const p A d' (measurableSet_removedSitesBad p A)
-  have hfh : ∀ ω₁ ∉ (glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d')) ⁻¹'
-      removedSitesBad p A, ∫ ω₀, ∫ ε, |cavityDensity p θ A η
-        (fun I => (glueDisorder p A ω₀ ω₁ I).1) (fun I => (glueDisorder p A ω₀ ω₁ I).2)
-        (G (glueDisorder p A ω₀ ω₁)) ε - cavityDensity p θ A η
-        (fun I => (glueDisorder p A ω₀ ω₁ I).1) (fun I => (glueDisorder p A ω₀ ω₁ I).2)
-        (PM (glueDisorder p A ω₀ ω₁)) ε| ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
-        ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
-        C₁ * (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
-          ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))) := by
-    intro ω₁ hnb
-    set ωx := glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d') ω₁ with hωx
-    have hωx' : ∀ I : Mm, ωx I.val = ω₁ I := fun I =>
-        glueDisorder_of_not_disjoint p A _ ω₁ I.val I.property
-    obtain ⟨hJ, hJc⟩ := removedSitesBad_blocks p A (show ωx ∉ removedSitesBad p A from hnb)
-    have core := hK₀ hθm hSm hθ ν hUi η h610 A lam hlam' (fun I => (ωx I).1) (fun I => (ωx I).2)
-      hJ hJc
-    refine (le_of_eq ?_).trans (core.trans ?_)
-    · refine integral_congr_ae (ae_of_all _ fun ω₀ => ?_)
-      refine integral_congr_ae (ae_of_all _ fun ε => ?_)
-      simp only
-      have hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val A →
-          (glueDisorder p A ω₀ ω₁ I).1 = (ωx I).1 := fun I hI => by
-        rw [glueDisorder_of_not_disjoint p A _ ω₁ I hI, hωx' ⟨I, hI⟩]
-      have ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val A →
-          ∀ k < (glueDisorder p A ω₀ ω₁ I).1, (glueDisorder p A ω₀ ω₁ I).2 k = (ωx I).2 k :=
-        fun I hI k _ => by
-        rw [glueDisorder_of_not_disjoint p A _ ω₁ I hI, hωx' ⟨I, hI⟩]
-      have hGg : G (glueDisorder p A ω₀ ω₁) = (Measure.pi fun _ : {j // j ∉ A} => η).tilted
-            (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2)) := by
-        rw [hG]
-        simp only [glueDisorder_apply_restrictClause]
-      rw [hPM, hGg, cavityDensity_congr A η hr ht, cavityDensity_congr A η hr ht,
-        cavityDensity_pi_marginals hθm' A η _ _ _ ε]
-      simp only [cavityDensity, dilutedEnergy_cavity_eq_sum_terms]
-    · have hcard : Fintype.card (Σ I : Mm, Fin ((fun I => (ωx I).1) I.val)) =
-          ∑ I : Mm, (ω₁ I).1 := by
-        simp only [Fintype.card_sigma, Fintype.card_fin]
-        exact sum_congr rfl fun I _ => by rw [hωx' I]
-      have hsum : ∑ j : (Σ I : Mm, Fin ((fun I => (ωx I).1) I.val)),
-          exp (2 * Sθ ((fun I => (ωx I).2) j.1.val j.2)) =
-          ∑ I : Mm, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k)) := by
-        rw [Fintype.sum_sigma]
-        exact sum_congr rfl fun I _ => by
-          rw [Fin.sum_univ_eq_sum_range (fun k => exp (2 * Sθ ((ωx I.val).2 k)))]
-          dsimp only
-          rw [hωx' I]
-      rw [hcard, hsum, hN, hC₁]
-      have hS0 : 0 ≤ ∑ I : Mm, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k)) :=
-        sum_nonneg fun _ _ => sum_nonneg fun _ _ => (exp_pos _).le
-      have hk : ((Fintype.card ι - A.card : ℕ) : ℝ) = (Fintype.card ι : ℝ) - A.card := by
-        rw [Nat.cast_sub hkN.le]
-      rw [hk]
-      have hRS : 0 ≤ (∑ I : Mm, (ω₁ I).1 : ℕ) * ∑ I : Mm, ∑ k ∈ range (ω₁ I).1,
-          exp (2 * Sθ ((ω₁ I).2 k)) := mul_nonneg (Nat.cast_nonneg _) hS0
-      calc _ = (8 * ((p - 1 : ℕ) : ℝ) ^ 2 * K₀ / ((Fintype.card ι : ℝ) - A.card)) *
-            (((∑ I : Mm, (ω₁ I).1 : ℕ) : ℝ) * ∑ I : Mm, ∑ k ∈ range (ω₁ I).1,
-              exp (2 * Sθ ((ω₁ I).2 k))) := by push_cast; ring
-        _ ≤ _ := by
-          refine mul_le_mul_of_nonneg_right ?_ hRS
-          have hD : (0 : ℝ) ≤ (Fintype.card ι : ℝ) - A.card := by
-            have : (A.card : ℝ) < Fintype.card ι := by exact_mod_cast hkN
-            linarith
-          have hmax : K₀ ≤ max K₀ 0 := le_max_left _ _
-          have hm0 : (0 : ℝ) ≤ 8 * ((p - 1 : ℕ) : ℝ) ^ 2 := by positivity
-          exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hmax hm0) hD
+  have hS0 (t : T) : 0 ≤ Sθ t := (abs_nonneg _).trans (hθ t fun _ => x₀)
+  have hgi : Integrable (fun t => exp (2 * Sθ t)) ν :=
+    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2
+      (integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hUi)
+  have hD : (0 : ℝ) < (Fintype.card ι : ℝ) - A.card := sub_pos.2 (Nat.cast_lt.2 hkN)
+  have hN1 : (0 : ℝ) < (Fintype.card ι : ℝ) - 1 :=
+    sub_pos.2 (Nat.one_lt_cast.2 (by omega))
+  have hF2 (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) : 𝒟[p, θ, A, η, ω] ≤ 2 := by
+    have := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ A η ω
+    have (k : {j // j ∉ A}) := (Measure.isProbabilityMeasure_map_iff
+      (μ := (Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
+        (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2)))
+      (measurable_pi_apply k).aemeasurable).2 inferInstance
+    exact integral_abs_cavityDensity_sub_le_two hθm' hθ A η _ _ _ _
+  obtain ⟨hhi, hhint⟩ := integrable_and_integral_card_mul_sum_pi_poisson_infinitePi
+    (M := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}) ν (fun _ => lam)
+    (hSm.const_mul 2).exp (fun t => (exp_pos _).le) hgi
   have hmain := integral_le_integral_add_mul_measure_glue p A
-    ((poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) _ hF0 hFm hF2 hBadm
-    (h := fun ω₁ => C₁ * (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
-          ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))))
-    (fun ω₁ => mul_nonneg hC₁0 (mul_nonneg (Nat.cast_nonneg _)
-      (sum_nonneg fun _ _ => sum_nonneg fun _ _ => (exp_pos _).le))) (hhi.const_mul C₁) hfh
+    ((poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) _
+    (fun ω => integral_nonneg fun _ => abs_nonneg _)
+    (measurable_integral_abs_cavityDensity_sub hθm hθ A η) hF2
+    (measurable_glueDisorder_const p A (0, fun _ => t₀) (measurableSet_removedSitesBad p A))
+    (fun ω₁ => by positivity) (hhi.const_mul _)
+    (hK₀ hθm hSm hθ ν hUi η h610 A hkN lam hlam (0, fun _ => t₀))
   refine hmain.trans ?_
-  set γ : ℝ := (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) with hγ
-  have hΛ : ((∑ _ : Mm, lam : ℝ≥0) : ℝ) ≤ A.card * γ := by
-    rw [NNReal.coe_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_subtype]
-    have := card_filter_not_disjoint_le p A
-    have h2 : ((#{I : {I : Finset ι // I.card = p} | ¬ Disjoint I.val A} : ℕ) : ℝ) ≤
-        A.card * ((Fintype.card ι - 1).choose (p - 1) : ℕ) := by exact_mod_cast this
-    have h3 := mul_le_mul_of_nonneg_right h2 (NNReal.coe_nonneg lam)
-    calc _ ≤ _ := h3
-      _ = A.card * γ := by rw [hγ]; ring
-  have hΛ0 : (0 : ℝ) ≤ ((∑ _ : Mm, lam : ℝ≥0) : ℝ) := NNReal.coe_nonneg _
-  have hint : ∫ ω₁, C₁ * (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
-      ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))) ∂P₁ =
-      C₁ * ((((∑ _ : Mm, lam : ℝ≥0) : ℝ) + ((∑ _ : Mm, lam : ℝ≥0) : ℝ) ^ 2) *
-        ∫ t, exp (2 * Sθ t) ∂ν) := by
-    rw [integral_const_mul]; congr 1
-  have hbad : (P₁ ((glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d')) ⁻¹'
-      removedSitesBad p A)) = (dilutedDisorder ι p ν lam) (removedSitesBad p A) :=
-    measure_glueDisorder_const_mem_removedSitesBad p A _ d'
-  have hN1 : (0 : ℝ) < (Fintype.card ι : ℝ) - 1 := by
-    have : (p : ℝ) < Fintype.card ι := by exact_mod_cast hpN
-    have : (2 : ℝ) ≤ p := by exact_mod_cast hp
-    linarith
-  set Pb := ((dilutedDisorder ι p ν lam) (removedSitesBad p A)).toReal
-    with hPb
+  have hbad : (dilutedDisorder ι p ν lam (removedSitesBad p A)).toReal ≤ _ :=
+    (le_div_iff₀' hN1).2 (toReal_measure_removedSites_bad_le ν p A lam hp hpN)
   have hG0 : 0 ≤ ∫ t, exp (2 * Sθ t) ∂ν := integral_nonneg fun t => (exp_pos _).le
-  rw [hbad, hint]
-  have h1 : C₁ * ((((∑ _ : Mm, lam : ℝ≥0) : ℝ) + ((∑ _ : Mm, lam : ℝ≥0) : ℝ) ^ 2) *
-        ∫ t, exp (2 * Sθ t) ∂ν) ≤ C₁ * (((A.card : ℝ) * γ + ((A.card : ℝ) * γ) ^ 2) *
-        ∫ t, exp (2 * Sθ t) ∂ν) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by nlinarith) hG0) hC₁0
-  have h2 : Pb ≤ ((A.card : ℝ) ^ 2 * (p - 1) * γ + A.card * γ ^ 2 +
-      (A.card : ℝ) ^ 2 * (p - 1) ^ 2 * γ ^ 2) / ((Fintype.card ι : ℝ) - 1) := by
-    rw [le_div_iff₀' hN1]
-    exact toReal_measure_removedSites_bad_le ν p A lam hp hpN
-  have h3 : C₁ * (((A.card : ℝ) * γ + ((A.card : ℝ) * γ) ^ 2) * ∫ t, exp (2 * Sθ t) ∂ν) =
-      8 * ((p - 1 : ℕ) : ℝ) ^ 2 * max K₀ 0 * ((A.card : ℝ) * γ + ((A.card : ℝ) * γ) ^ 2) /
-        ((Fintype.card ι : ℝ) - A.card) * ∫ t, exp (2 * Sθ t) ∂ν := by
-    rw [hC₁]; ring
-  calc _ ≤ _ := add_le_add h1 (mul_le_mul_of_nonneg_left h2 (by norm_num : (0 : ℝ) ≤ 2))
-    _ = _ := by rw [h3]; ring
+  rw [integral_const_mul, hhint, mul_div_right_comm (8 * ((p - 1 : ℕ) : ℝ) ^ 2 * K₀) _
+    ((Fintype.card ι : ℝ) - A.card), mul_assoc (_ / _)]
+  refine add_le_add ?_ ?_
+  · have hΛ := sum_rate_not_disjoint_le p A lam
+    gcongr
+  · rw [mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left ((congrArg ENNReal.toReal
+      (measure_glueDisorder_const_mem_removedSitesBad p A _ _)).trans_le hbad) zero_le_two
 
 end SpinGlasses

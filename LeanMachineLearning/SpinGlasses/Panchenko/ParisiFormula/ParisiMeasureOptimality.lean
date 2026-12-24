@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCon
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
+import Mathlib.Order.Monotone.Extension
 
 /-!
 # The first-order condition for the Parisi measure

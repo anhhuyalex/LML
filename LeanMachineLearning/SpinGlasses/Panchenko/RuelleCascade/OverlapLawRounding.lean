@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Topology.Order.Monotone.Helly
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableSupport
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
-public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneSelection
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 
 /-!
@@ -257,9 +257,15 @@ theorem exists_monotone_integral_eq_of_tendsto_roundedCascadeMeasure {μ : Proba
         ∀ x, Tendsto (fun m =>
           φ (θ m) (max 0 (min 1 ((⌊((θ m : ℝ) + 1) * x⌋ : ℝ) / ((θ m : ℝ) + 1))))) atTop
           (𝓝 (a x)) := by
-  obtain ⟨θ, a, hθ, ha, haB, hlim⟩ := exists_subseq_monotone_tendsto
-    (d := fun m x => φ m (max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))))
-    (fun m => (hφ m).comp (monotone_floor_div_grid m)) fun m x => hφB m _
+  obtain ⟨θ, hθ, a, hlim⟩ := TauCeti.exists_strictMono_forall_tendsto_of_monotoneOn (s := univ)
+    (g := fun m x => φ m (max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))))
+    (fun m => ((hφ m).comp (monotone_floor_div_grid m)).monotoneOn _)
+    fun m x _ => abs_le_max_abs_abs (hφB m _).1 (hφB m _).2
+  replace hlim := fun x => hlim x (mem_univ x)
+  have ha : Monotone a := fun x y hxy => le_of_tendsto_of_tendsto' (hlim x) (hlim y) fun m =>
+    hφ _ (monotone_floor_div_grid _ hxy)
+  have haB : ∀ x, a x ∈ Icc c B := fun x =>
+    isClosed_Icc.mem_of_tendsto (hlim x) (.of_forall fun m => hφB _ _)
   refine ⟨a, ha, haB, fun j => ?_, θ, hθ, hlim⟩
   obtain ⟨C, hC⟩ := hΦB j
   refine tendsto_nhds_unique ((hv j).comp hθ.tendsto_atTop) ?_

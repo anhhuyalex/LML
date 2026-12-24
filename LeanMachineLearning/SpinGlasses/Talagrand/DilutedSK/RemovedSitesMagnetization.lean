@@ -147,6 +147,27 @@ theorem glueDisorder_of_not_disjoint (p : ℕ) (A : Finset ι)
     glueDisorder p A ω₀ ω₁ I = ω₁ ⟨I, h⟩ := by
   simp [glueDisorder, h]
 
+/-- A sum over the terms of the clauses meeting `A` in terms of the clause data of these clauses. -/
+theorem sum_terms_glueDisorder {M : Type*} [AddCommMonoid M] (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) (g : T → M) :
+    ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+        Fin (glueDisorder p A ω₀ ω₁ I.val).1), g ((glueDisorder p A ω₀ ω₁ j.1.val).2 j.2) =
+      ∑ I, ∑ k ∈ range (ω₁ I).1, g ((ω₁ I).2 k) := by
+  rw [Fintype.sum_sigma]
+  refine sum_congr rfl fun I _ => ?_
+  rw [Fin.sum_univ_eq_sum_range (fun k => g ((glueDisorder p A ω₀ ω₁ I.val).2 k)),
+    glueDisorder_of_not_disjoint p A ω₀ ω₁ I.val I.property]
+
+/-- The number of terms of the clauses meeting `A` in terms of the clause data of these clauses. -/
+theorem card_terms_glueDisorder (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) :
+    Fintype.card (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+      Fin (glueDisorder p A ω₀ ω₁ I.val).1) = ∑ I, (ω₁ I).1 := by
+  simp only [Fintype.card_sigma, Fintype.card_fin]
+  exact sum_congr rfl fun I _ => by rw [glueDisorder_of_not_disjoint p A ω₀ ω₁ I.val I.property]
+
 end Glue
 
 /-- **The rare event `Ω`** (Talagrand (6.78)) in per-clause form: (a) a clause with two sites in `A`

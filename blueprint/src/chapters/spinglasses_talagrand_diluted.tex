@@ -3525,6 +3525,7 @@ distance of the densities.
 
 \begin{theorem}[Talagrand Proposition~6.6.5, and Lemma~6.4.3 for general spins]\label{thm:sg-tal:continuous-prop-6-6-5}
   \lean{SpinGlasses.exists_integral_integral_abs_density_terms_sub_diag_le,
+    SpinGlasses.exists_integral_glueDisorder_abs_cavityDensity_sub_le,
     SpinGlasses.exists_integral_integral_abs_cavityDensity_sub_le}
   \leanok
   \uses{def:sg-tal:cavity-density, lem:sg-tal:continuous-lemma-6-6-6, thm:sg-tal:diluted-thm-6-2-2,
@@ -3763,7 +3764,7 @@ The cost on $A$ for families on $\iota$ is at most the cost between their restri
     ProbabilityTheory.lintegral_poissonMeasure_mono, SpinGlasses.card_blocks_le,
     SpinGlasses.card_removedSitesBlocks_le, SpinGlasses.lintegral_removedSitesBlocks_le,
     SpinGlasses.cavity_step_arithmetic, SpinGlasses.lintegral_ofReal_blocks_le,
-    SpinGlasses.cost_le_ofReal_of_chain, SpinGlasses.sum_rate_meeting_clauses_le,
+    SpinGlasses.cost_le_ofReal_of_chain, SpinGlasses.sum_rate_not_disjoint_le,
     SpinGlasses.rareEvent_toReal_le, SpinGlasses.toReal_cost_le_of_cavity_chain,
     SpinGlasses.exists_poisson_recursion_of_step}
   \leanok
@@ -3780,7 +3781,7 @@ $c(\gamma,N,k)\le k^3A_0/N+4\mathrm E[Se^{2S}]\int\sup_{\gamma'\le\gamma_0}c(\ga
 \emph{Step 2 (the smaller system).} The system on the sites outside $A$ has rate $\gamma_-\le\gamma\le\gamma_0$ and, by Theorem~\ref{thm:sg-tal:continuous-thm-6-6-1}, a fixed point $\mu_-$ on $\mathcal D$. The cost of any set $s$ of its sites is at most $c(\gamma_-,N-k,|s|)\le D(|s|):=\sup_{\gamma'\le\gamma_0}c(\gamma',N-k,|s|)$, a nondecreasing function of $|s|$.
 
 \emph{Step 3 (the chain).} Apply Lemma~\ref{lem:sg-tal:continuous-chain} with this $D$. The total number of terms is the sum of independent Poisson counts, so a Poisson variable of mean at most $k\gamma$ (\texttt{lintegral\_{}comp\_{}sum\_{}pi\_{}poissonMeasure}); $|J|\le q\,r$
-(\texttt{card\_{}removedSitesBlocks\_{}le}), and the Poisson integral of a monotone function is monotone in the mean (\texttt{lintegral\_{}poissonMeasure\_{}mono}); the mean number of terms is at most $k\gamma$ (\texttt{sum\_{}rate\_{}meeting\_{}clauses\_{}le}).
+(\texttt{card\_{}removedSitesBlocks\_{}le}), and the Poisson integral of a monotone function is monotone in the mean (\texttt{lintegral\_{}poissonMeasure\_{}mono}); the mean number of terms is at most $k\gamma$ (\texttt{sum\_{}rate\_{}not\_{}disjoint\_{}le}).
 
 \emph{Step 4 (arithmetic).} With $N\ge2pk^2$ one has $N-k\ge N/2$, $N-1\ge N/2$; the rare event bound $(N-1)\mathrm P(\Omega)\le k^2q\gamma+k\gamma^2+k^2q^2\gamma^2$ (Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event}) and the monotonicity $k\le k^2\le k^3$ bound
 all terms not involving $D$ by $k^3A_0/N$ (\texttt{cavity\_{}step\_{}arithmetic}), and $2\mathrm E[Se^{2S}]\le4\mathrm E[Se^{2S}]$. Steps 3 and 4 do not involve the spins.
@@ -3861,9 +3862,7 @@ Off $\Omega$ the clauses meeting $A$ meet it once, so each term $j$ has exactly 
     SpinGlasses.map_pi_clauses_prod_eq_map_counts_density,
     SpinGlasses.exists_coupling_fibre_removedSitesDensity_bad,
     SpinGlasses.exists_coupling_fibre_removedSitesDensity_good,
-    SpinGlasses.exists_coupling_sum_edist_le_two_of_densities,
-    MeasureTheory.lintegral_diagonalCoupling_eq_zero,
-    MeasureTheory.exists_coupling_pi_sum_edist_le_mul}
+    SpinGlasses.exists_coupling_sum_edist_le_two_of_densities}
   \leanok
   \uses{lem:sg-tal:continuous-removed-sites-terms-density, lem:sg-tal:replica-symmetric-counts, lem:sg-tal:diluted-poisson-coupling, lem:sg-tal:replica-symmetric-triangle, lem:sg-tal:replica-symmetric-mixture-fibres}
 \talsource{Section~6.4, Proposition~6.4.6, (6.92)--(6.95) (Ising spins); Section~6.6, proof of Theorem~6.6.8 (``copy the proof of Theorem~6.4.1'') (continuous spins)}
@@ -3875,7 +3874,7 @@ Moreover the first estimate holds: $d(\mathcal L(w),T_{\gamma'}(\mu)^{\otimes k}
 \end{proposition}
 
 \begin{proof}
-The set $\mathcal D$ has diameter $2$ for the $L^1$ distance, so any two laws on $\mathcal D^A$ have a coupling of cost at most $2k$ (\texttt{exists\_coupling\_sum\_edist\_le\_two\_of\_densities}). First estimate: write both laws as mixtures over the counts $n$ (\texttt{map\_pi\_clauses\_prod\_eq\_map\_counts\_density}, \texttt{pi\_continuousSpinOperator\_eq\_map\_counts}); on the fibres with a bad count the product coupling of two laws on $\mathcal D^A$ costs at most $2k$ (\texttt{exists\_coupling\_fibre\_removedSitesDensity\_bad}); on the good fibres Lemma~\ref{lem:sg-tal:continuous-removed-sites-terms-density} gives the same law on both sides and the diagonal coupling costs $0$ (\texttt{exists\_coupling\_fibre\_removedSitesDensity\_good}, \texttt{exists\_coupling\_pi\_sum\_edist\_eq\_zero}); sum with the fibre lemma for transport costs. Then, for $k\ge1$ and $\gamma'=\lambda\binom{N-k}q$, the triangle inequality with the first estimate, tensorization, and the Poisson mean coupling (6.61) between $T_{\gamma'}$ and $T_\gamma$ (\texttt{transportCost\_continuousSpinOperator\_poisson\_le}) bound the total by $2k\mathrm P(\Omega)+2k(\gamma-\gamma')$, and $\gamma-\gamma'\le2kq\gamma/N$ (\texttt{mul\_choose\_pred\_sub\_choose\_le}).
+The set $\mathcal D$ has diameter $2$ for the $L^1$ distance, so any two laws on $\mathcal D^A$ have a coupling of cost at most $2k$ (\texttt{exists\_coupling\_sum\_edist\_le\_two\_of\_densities}). First estimate: write both laws as mixtures over the counts $n$ (\texttt{map\_pi\_clauses\_prod\_eq\_map\_counts\_density}, \texttt{pi\_continuousSpinOperator\_eq\_map\_counts}); on the fibres with a bad count the product coupling of two laws on $\mathcal D^A$ costs at most $2k$ (\texttt{exists\_coupling\_fibre\_removedSitesDensity\_bad}); on the good fibres Lemma~\ref{lem:sg-tal:continuous-removed-sites-terms-density} gives the same law on both sides and the diagonal coupling costs $0$ (\texttt{exists\_coupling\_fibre\_removedSitesDensity\_good}, \texttt{lintegral\_diagonalCoupling\_eq\_zero}); sum with the fibre lemma for transport costs. Then, for $k\ge1$ and $\gamma'=\lambda\binom{N-k}q$, the triangle inequality with the first estimate, tensorization, and the Poisson mean coupling (6.61) between $T_{\gamma'}$ and $T_\gamma$ (\texttt{transportCost\_continuousSpinOperator\_poisson\_le}) bound the total by $2k\mathrm P(\Omega)+2k(\gamma-\gamma')$, and $\gamma-\gamma'\le2kq\gamma/N$ (\texttt{mul\_choose\_pred\_sub\_choose\_le}).
 \end{proof}
 
 \begin{theorem}[One-site transport and coupling estimates under slot symmetry]\label{thm:sg-tal:continuous-solution}
@@ -4159,6 +4158,7 @@ Let $\eta$ be the uniform law on $\{-1,1\}$ and $A$ a set of removed sites.
 \end{lemma}
 
 \begin{proof}
+\leanok
 (1) The mean of the marginal at $\ell$ is the integral of $\varepsilon_\ell$ against the density (6.154), which is the ratio (6.77) (Definition~\ref{def:sg-tal:cavity-density}). (2) The clamp is $1$-Lipschitz and $m\mapsto1+ms$ is an isometry (Lemma~\ref{lem:sg-tal:ising-spin-density}). The measure with density $\Psi(x_i)$ is the law on $\{-1,1\}$ with mean $\bar x_i$, so (1) for the product of these laws gives the claim, and the statement on laws follows by taking images. (3) Apply the map to every mark of the clauses meeting $A$; the image of the i.i.d.\ disorder is the i.i.d.\ disorder of the image law, and the density $w_\ell$ reads a mark $t$ only through $\theta_t$.
 \end{proof}
 
@@ -4678,14 +4678,14 @@ Let $\nu$ have $\nu\circ\theta^{-1}$ invariant under permutations of the slots, 
   \lean{MeasureTheory.transportCost_sum_le_tsum, MeasureTheory.map_prod_eq_sum_map_fibre,
     MeasureTheory.transportCost_map_prod_le_lintegral_of_fibres,
     MeasureTheory.lintegral_diagonalCoupling_eq_zero,
-    MeasureTheory.exists_coupling_sum_edist_le_two}
+    MeasureTheory.exists_coupling_pi_sum_edist_le_mul}
   \leanok
 \talsource{Section~6.4, proof of Proposition~6.4.6 (the passage from the laws given $r$ to the laws)}
-Let $P$ be a measure on a countable discrete space $K$, $\rho,\rho'$ s-finite measures and $G,G'$ measurable maps on $K\times\Omega$, $K\times\Omega'$. If for each $k$ the laws of $G(k,\cdot)$ under $\rho$ and of $G'(k,\cdot)$ under $\rho'$ have a coupling of $\ell^1$ cost at most $b(k)$, then the costs of the laws of $G$ under $P\otimes\rho$ and of $G'$ under $P\otimes\rho'$ is at most $\int b\,dP$. A measure on $[-1,1]^L$ has the diagonal coupling with itself at cost $0$, and any two probability measures on $[-1,1]^L$ have a coupling of cost at most $2|L|$.
+Let $P$ be a measure on a countable discrete space $K$, $\rho,\rho'$ s-finite measures and $G,G'$ measurable maps on $K\times\Omega$, $K\times\Omega'$. If for each $k$ the laws of $G(k,\cdot)$ under $\rho$ and of $G'(k,\cdot)$ under $\rho'$ have a coupling of $\ell^1$ cost at most $b(k)$, then the costs of the laws of $G$ under $P\otimes\rho$ and of $G'$ under $P\otimes\rho'$ is at most $\int b\,dP$. A measure has the diagonal coupling with itself, at cost $0$ for every cost that vanishes on the diagonal. Let $E$ be a space with an extended pseudo-metric $d$ and $C\subseteq E$ a set with $d(a,b)\le c$ for all $a,b\in C$. Any two probability measures concentrated on $C^L$ have a coupling whose cost for $\sum_{\ell\in L}d(x_\ell,y_\ell)$ is at most $c|L|$. For $C=[-1,1]$ this is $2|L|$.
 \end{lemma}
 
 \begin{proof}
-The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (disintegration over the countable first factor); couplings $\Gamma_k$ of the fibre laws give the coupling $\sum_kP\{k\}\Gamma_k$ of the mixtures, with cost $\sum_kP\{k\}\int c\,d\Gamma_k$ (\texttt{transportCost\_sum\_le\_tsum}). The diagonal coupling has $c(x,x)=0$; the product coupling of two laws on $[-1,1]^L$ has $\sum_\ell|x_\ell-y_\ell|\le2|L|$.
+The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (disintegration over the countable first factor); couplings $\Gamma_k$ of the fibre laws give the coupling $\sum_kP\{k\}\Gamma_k$ of the mixtures, with cost $\sum_kP\{k\}\int c\,d\Gamma_k$ (\texttt{transportCost\_sum\_le\_tsum}). The diagonal coupling has $c(x,x)=0$; under the product coupling of two laws concentrated on $C^L$ almost surely $\sum_\ell d(x_\ell,y_\ell)\le c|L|$.
 \end{proof}
 
 \begin{lemma}[Counts of the clauses meeting the removed sites in exactly one site]\label{lem:sg-tal:replica-symmetric-counts}
@@ -5152,7 +5152,8 @@ the continuity of $p_N$ at $0$, both proved (Theorem~\ref{thm:sg-tal:pressure-de
     SpinGlasses.log_cavity_sum_eq_log_integral_cavityObservable, SpinGlasses.card_cavityBlocks_le,
     SpinGlasses.integral_abs_gibbs_sub_average_le, SpinGlasses.abs_integral_log_gibbs_sub_le,
     SpinGlasses.abs_integral_log_average_sub_le_of_transportCost, SpinGlasses.abs_integral_log_cavity_sub_le,
-    SpinGlasses.integral_eq_integral_of_glueDisorder, SpinGlasses.abs_integral_cavity_sub_le,
+    SpinGlasses.integral_eq_integral_of_glueDisorder, SpinGlasses.abs_integral_glueDisorder_cavity_sub_le,
+    SpinGlasses.abs_integral_cavity_sub_le,
     MeasureTheory.transportCost_pi_finset_le}
   \leanok
   \uses{thm:sg-tal:pressure-cavity-identity, thm:sg-tal:replica-symmetric-theorem-641, thm:sg-tal:diluted-thm-6-2-2, thm:sg-tal:diluted-thm-6-3-1}
@@ -5180,6 +5181,11 @@ disorder of Lemma~\ref{lem:sg-tal:diluted-disorder-split} reduces the integral t
   \lean{SpinGlasses.cavityLogMean, SpinGlasses.measurable_cavityLogMean, SpinGlasses.cavityLogMean_congr, SpinGlasses.abs_cavityLogMean_le,
     SpinGlasses.integral_cavityLogMean_eq, SpinGlasses.card_clause_not_disjoint_singleton,
     SpinGlasses.abs_integral_cavityLogMean_sub_pressureTerm_le,
+    SpinGlasses.integral_cavityLogMean_eq_integral_counts,
+    SpinGlasses.abs_integral_cavityLogMean_glueDisorder_le,
+    SpinGlasses.abs_integral_log_termsCavityAverage_map_le,
+    SpinGlasses.integral_cavityLogMean_glueDisorder_eq,
+    SpinGlasses.integral_indicator_removedSitesBad_singleton_le,
     SpinGlasses.termsCavityAverage, SpinGlasses.sum_prod_mul_eq_termsCavityAverage,
     SpinGlasses.exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage,
     SpinGlasses.integral_integral_log_cavity_eq_integral_log_termsCavityAverage,
@@ -5221,7 +5227,7 @@ Poisson size bias gives
  \mathrm E[R\,1_\Omega(n)] = \sum_I \lambda\,\mathbb P(n+e_I\in\Omega).
 \]
 Adding an occurrence of $I$ creates a collision only if an occupied clause shares a
-free site with $I$. This includes a second occurrence of $I$. The probability of that
+free site with $I$ (\texttt{integral\_indicator\_removedSitesBad\_singleton\_le}). This includes a second occurrence of $I$. The probability of that
 event is at most $q^2\gamma/(N-1)$ for each $I$. Apply (6.79) to the probability of $\Omega$
 and use $\sum_I\lambda=\gamma$.
 \end{proof}

@@ -47,21 +47,12 @@ theorem abs_integral_overlap_tilted_le {p : ℕ} {θ : T → (Fin p → ℝ) →
       gaussianReal 0 w).tilted (replicaEnergy p θ ω)) :=
     isProbabilityMeasure_tilted_of_ae_le (measurable_replicaEnergy hθm ω).aemeasurable
       (ae_of_all _ (replicaEnergy_nonpos hθ0 ω))
-  have h := norm_integral_le_of_norm_le_const (μ := (Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
-      gaussianReal 0 w).tilted (replicaEnergy p θ ω))
-    (f := fun σ : ι → κ → ℝ => (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l))
-    (C := D ^ Fintype.card κ) (ae_of_all _ fun σ => by
-      rw [Real.norm_eq_abs, abs_mul, abs_inv, abs_of_pos hNr]
-      calc (Fintype.card ι : ℝ)⁻¹ * |∑ i, ∏ l, f l (σ i l)|
-          ≤ (Fintype.card ι : ℝ)⁻¹ * (Fintype.card ι * D ^ Fintype.card κ) := by
-            refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-            calc |∑ i, ∏ l, f l (σ i l)| ≤ ∑ i, |∏ l, f l (σ i l)| :=
-                Finset.abs_sum_le_sum_abs _ _
-              _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-                Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
-              _ = _ := by simp
-        _ = _ := by field_simp)
-  simpa using h
+  refine abs_integral_le_of_forall_abs_le _ fun σ => ?_
+  rw [abs_mul, abs_inv, abs_of_pos hNr, inv_mul_le_iff₀ hNr]
+  calc |∑ i, ∏ l, f l (σ i l)| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
+      Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
+    _ = _ := by simp
 
 /-- **Lemma 6.7.7 (6.184), unconditional.** Let `θ t` be concave and non positive, `A`-Lipschitz
 for the `ℓ¹` distance (6.173), `E θ(0)² < ∞` (6.178), `f_l` of class `C²` with
@@ -250,10 +241,8 @@ theorem exists_integral_integral_sq_sub_integral_overlap_le_div_sqrt {p : ℕ} (
     refine (integrable_const c).add (Integrable.of_bound ((ham.sub measurable_const).pow_const 2
       |>.aestronglyMeasurable) ((2 * D ^ Fintype.card κ) ^ 2) (ae_of_all _ fun ω => ?_))
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    have h1 : |∫ ω', a ω' ∂P| ≤ D ^ Fintype.card κ := by
-      have := norm_integral_le_of_norm_le_const (μ := P) (f := a) (C := D ^ Fintype.card κ)
-        (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hab ω)
-      simpa using this
+    have h1 : |∫ ω', a ω' ∂P| ≤ D ^ Fintype.card κ :=
+      abs_integral_le_of_forall_abs_le P hab
     have h2 : |a ω - ∫ ω', a ω' ∂P| ≤ 2 * D ^ Fintype.card κ := by
       have := abs_sub (a ω) (∫ ω', a ω' ∂P)
       linarith [hab ω]

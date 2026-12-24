@@ -288,48 +288,6 @@ theorem transportCost_cavityRatio_le (p : ℕ) {θ : T → (Fin p → ℤˣ) →
       (Measure.infinitePi fun _ : ℕ => ν)) hYm.aemeasurable).2 inferInstance
   exact transportCost_removedSitesField_le p hθm hSm hθ ν hint lam A d _ μ' hD
 
-/-- The law of the densities `w` depends on the marks only through the functions `θ t`. -/
-theorem map_removedSitesDensity_comp_marks {T' α : Type*} [MeasurableSpace T'] [MeasurableSpace α]
-    {p : ℕ} (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-    [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-    {θ' : T' → (Fin p → α) → ℝ} (hθ'm : Measurable (Function.uncurry θ')) {Sθ' : T' → ℝ}
-    (hθ' : ∀ t x, |θ' t x| ≤ Sθ' t) {f : T → T'} (hf : Measurable f) (ν : Measure T)
-    [IsProbabilityMeasure ν] (lam : ℝ≥0) (A : Finset ι) (d : ℕ × (ℕ → T))
-    (μ : Measure ({j // j ∉ A} → Lp ℝ 1 η)) [IsProbabilityMeasure μ] :
-    ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod μ).map
-        (fun z ℓ => removedSitesDensity p (fun t => θ' (f t)) η A d z.1 z.2 ℓ) =
-    ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν.map f)).prod μ).map
-        (fun z ℓ => removedSitesDensity p θ' η A (d.1, f ∘ d.2) z.1 z.2 ℓ) := by
-  have : IsProbabilityMeasure (ν.map f) :=
-    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
-  have hg : Measurable (Prod.map id (f ∘ ·) : ℕ × (ℕ → T) → ℕ × (ℕ → T')) := by fun_prop
-  have hG : Measurable fun (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} →
-      ℕ × (ℕ → T)) I => Prod.map id (f ∘ ·) (ω₁ I) :=
-    measurable_pi_iff.2 fun I => hg.comp (measurable_pi_apply I)
-  have hP := Measure.pi_map_pi (μ := fun _ : {I : {I : Finset ι // I.card = p} //
-    ¬ Disjoint I.val A} => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
-    (f := fun _ => Prod.map id (f ∘ ·)) fun _ => hg.aemeasurable
-  rw [Measure.map_prod_infinitePi_comp _ _ hf] at hP
-  have hF : Measurable fun (z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} →
-      ℕ × (ℕ → T')) × ({j // j ∉ A} → Lp ℝ 1 η)) ℓ =>
-        removedSitesDensity p θ' η A (d.1, f ∘ d.2) z.1 z.2 ℓ :=
-    measurable_pi_iff.2 fun ℓ =>
-      measurable_removedSitesDensity η A _ hθ'm hθ' measurable_fst measurable_snd ℓ
-  have hprod := Measure.map_prod_map (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} //
-    ¬ Disjoint I.val A} => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) μ hG
-    measurable_id
-  rw [Measure.map_id] at hprod
-  rw [← hP, hprod, Measure.map_map hF (hG.prodMap measurable_id)]
-  refine congrArg (fun F => Measure.map F _) (funext fun z => funext fun ℓ => ?_)
-  have hglue : ∀ I, glueDisorder p A (fun _ => (d.1, f ∘ d.2))
-      (fun I => Prod.map id (f ∘ ·) (z.1 I)) I =
-        Prod.map id (f ∘ ·) (glueDisorder p A (fun _ => d) z.1 I) := fun I => by
-    simp only [glueDisorder]; split <;> rfl
-  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq, removedSitesDensity, hglue]
-  rfl
-
 /-- **Proposition 6.4.6.** -/
 theorem transportCost_removedSitesField_le_cavityOperator (q : ℕ)
     {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ}

@@ -250,10 +250,7 @@ theorem integrable_prod_pow_integral_pi {p : ℕ} {θ : T → (Fin p → ℝ) �
   refine Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun k _ => ?_
   rw [abs_pow]
   refine pow_le_pow_left₀ (abs_nonneg _) ?_ _
-  have h := norm_integral_le_of_norm_le_const (μ := Measure.pi fun s => dilutedGibbs p θ w (ω s))
-    (f := F k) (C := B) (ae_of_all _ fun τ => by rw [Real.norm_eq_abs]; exact hFb k τ)
-  have h2 : ‖∫ τ, F k τ ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)‖ ≤ B := by simpa using h
-  exact (Real.norm_eq_abs _ ▸ h2).trans (le_abs_self B)
+  exact (abs_integral_le_of_forall_abs_le _ (hFb k)).trans (le_abs_self B)
 
 /-- **A polynomial `V` is a linear combination of monomials for the coupled average.** -/
 theorem coupledAverage_eval_mvPolynomial {K : Type*} [Fintype K] {p : ℕ}
@@ -380,10 +377,7 @@ theorem abs_coupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → �
     have hxb : ∀ ω j, |∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ w ω| ≤ C :=
       fun ω j => by
       have := hGp ω
-      have := norm_integral_le_of_norm_le_const (μ := dilutedGibbs p θ w ω)
-        (f := fun τ : ι → ℝ => U j (fun s => τ (i s))) (C := C)
-        (ae_of_all _ fun τ => by rw [Real.norm_eq_abs]; exact hUb j _)
-      simpa using this
+      exact abs_integral_le_of_forall_abs_le _ fun τ => hUb j _
     have hint : ∀ W : (J → ℝ) → ℝ, Continuous W → Integrable
         (fun ω => W fun j => ∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ w ω) P :=
       fun W hW => by
@@ -391,11 +385,7 @@ theorem abs_coupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → �
       exact integrable_comp_of_ae_mem_isCompact (isCompact_univ_pi fun _ => isCompact_Icc)
         hxm.aestronglyMeasurable (ae_of_all _ fun ω j _ => abs_le.1 (hxb ω j)) hW
     rw [← integral_sub (hint V hV) (hint V' hV')]
-    have := norm_integral_le_of_norm_le_const (μ := P)
-      (f := fun ω => V (fun j => ∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ w ω) -
-        V' (fun j => ∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ w ω)) (C := δ)
-      (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact h _ (hxb ω))
-    simpa using this
+    exact abs_integral_le_of_forall_abs_le _ fun ω => h _ (hxb ω)
   rw [coupledAverage, coupledAverage, ← mul_sub, ← Finset.sum_sub_distrib, abs_mul,
     abs_of_nonneg (by positivity)]
   calc ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S * |∑ i : S → ι, (_ - _)|
@@ -439,11 +429,7 @@ theorem abs_decoupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → 
         |∫ τ : S → ι → ℝ, U j (fun s => τ s (i s))
         ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)| ≤ C := fun ω j => by
       have := hGp ω
-      have := norm_integral_le_of_norm_le_const
-        (μ := Measure.pi fun s => dilutedGibbs p θ w (ω s))
-        (f := fun τ : S → ι → ℝ => U j (fun s => τ s (i s))) (C := C)
-        (ae_of_all _ fun τ => by rw [Real.norm_eq_abs]; exact hUb j _)
-      simpa using this
+      exact abs_integral_le_of_forall_abs_le _ fun τ => hUb j _
     have hint : ∀ W : (J → ℝ) → ℝ, Continuous W → Integrable
         (fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
           W fun j => ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s))
@@ -453,14 +439,7 @@ theorem abs_decoupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → 
       exact integrable_comp_of_ae_mem_isCompact (isCompact_univ_pi fun _ => isCompact_Icc)
         hxm.aestronglyMeasurable (ae_of_all _ fun ω j _ => abs_le.1 (hxb ω j)) hW
     rw [← integral_sub (hint V hV) (hint V' hV')]
-    have := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : S => P)
-      (f := fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-        V (fun j => ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s))
-          ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)) -
-        V' (fun j => ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s))
-          ∂Measure.pi fun s => dilutedGibbs p θ w (ω s))) (C := δ)
-      (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact h _ (hxb ω))
-    simpa using this
+    exact abs_integral_le_of_forall_abs_le _ fun ω => h _ (hxb ω)
   rw [decoupledAverage, decoupledAverage, ← mul_sub, ← Finset.sum_sub_distrib, abs_mul,
     abs_of_nonneg (by positivity)]
   calc ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S * |∑ i : S → ι, (_ - _)|

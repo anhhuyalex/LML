@@ -11544,8 +11544,8 @@ Let $\mu$ be a measure and $X$ a random variable. For $t$ in the interior of the
 \[
  \frac d{dt}\langle X^n\rangle_t=\langle X^{n+1}\rangle_t-\langle X^n\rangle_t\langle X\rangle_t,\qquad\frac d{dt}\langle X\rangle_t=\mathrm{Var}_t(X),\qquad\frac d{dt}\mathrm{Var}_t(X)=\big\langle(X-\langle X\rangle_t)^3\big\rangle_t .
 \]
-\item Let $\mu$ be finite and nonzero and $|X|\le B$ almost everywhere. Then $\int_a^b\mathrm{Var}_t(X)\,dt=\langle X\rangle_b-\langle X\rangle_a$, and $|\mathrm{Var}_s(X)-\mathrm{Var}_t(X)|\le2B^3|s-t|$.
-\item If moreover $\mu$ is a probability measure, then for all $t\in\mathbb R$
+\item If every point between $a$ and $b$ is in this interior, then $\int_a^b\mathrm{Var}_t(X)\,dt=\langle X\rangle_b-\langle X\rangle_a$. If $\mu$ is finite and nonzero and $|X|\le B$ almost everywhere, then this holds for all real $a,b$, and $|\mathrm{Var}_s(X)-\mathrm{Var}_t(X)|\le2B^3|s-t|$.
+\item If $|X|\le B$ almost everywhere and $\mu$ is a probability measure, then for all $t\in\mathbb R$
 \[
  \Big|\log\int e^{tX}d\mu-t\,\langle X\rangle_0-\frac{t^2}2\mathrm{Var}_0(X)\Big|\le\frac{B^3|t|^3}3 .
 \]

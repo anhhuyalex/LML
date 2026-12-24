@@ -165,17 +165,10 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
         C := fun z j => by
     have := isProbabilityMeasure_cavityLaw hθmeas hθ0 (gaussianReal 0 w) {a}
       (fun J => (z.2 J).1) (fun J => (z.2 J).2)
-    have h := norm_integral_le_of_norm_le_const (C := C) (μ := cavityLaw (q + 1) θ
-      (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2))
-      (f := fun σ => φ j (σ b) (σ a) * exp (dilutedEnergy (q + 1) θ
-        (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
-        (fun I => (glueDisorder (q + 1) {a} z.2 z.1 I).2) σ)) (ae_of_all _ fun σ => by
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
-      calc |φ j (σ b) (σ a)| * exp _ ≤ C * 1 :=
-            mul_le_mul (hC _ _ _) (exp_le_one_iff.2 (dilutedEnergy_nonpos hθ0 _ _ _))
-              (exp_pos _).le hC0
-        _ = C := mul_one C)
-    simpa [Real.norm_eq_abs] using h
+    refine abs_integral_le_of_forall_abs_le _ fun σ => ?_
+    rw [abs_mul, abs_of_pos (exp_pos _)]
+    exact (mul_le_mul (hC _ _ _) (exp_le_one_iff.2 (dilutedEnergy_nonpos hθ0 _ _ _))
+      (exp_pos _).le hC0).trans_eq (mul_one C)
   set Φ : (Mc → ℕ × (ℕ → T)) × Ω₀ → ℝ := fun z =>
     V (fun j => ∫ σ, φ j (σ b) (σ a) * exp (dilutedEnergy (q + 1) θ
         (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
@@ -189,10 +182,8 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
   rw [integral_prod Φ hΦi]
   set F₁ : (Mc → ℕ × (ℕ → T)) → ℝ := fun x => ∫ y, Φ (x, y) ∂P₀ with hF₁
   have hF₁i : Integrable F₁ P₁ := hΦi.integral_prod_left
-  have hF₁b : ∀ x, |F₁ x| ≤ M := fun x => by
-    have h := norm_integral_le_of_norm_le_const (C := M) (μ := P₀) (f := fun y => Φ (x, y))
-      (ae_of_all _ fun y => (Real.norm_eq_abs _).le.trans (hΦb _))
-    simpa [Real.norm_eq_abs] using h
+  have hF₁b : ∀ x, |F₁ x| ≤ M := fun x =>
+    abs_integral_le_of_forall_abs_le P₀ fun y => hΦb (x, y)
   -- the selected clauses and the quenched quantity of the cloud weights
   set k : (Mc → ℕ) → ℕ := fun n => Fintype.card {I // n I ≠ 0} with hk
   set ϕ : ∀ n, Fin (k n) → Mc := fun n j => ((Fintype.equivFin {I // n I ≠ 0}).symm j).val with hϕ
@@ -290,12 +281,8 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
     split_ifs with h <;> omega
   have hhb : ∀ r, |∫ u : Fin r → T, coupledAt (q + 1) θ w
       (D) (W r u) V (c r)
-      ∂Measure.pi (fun _ : Fin r => ν)| ≤ M := fun r => by
-    have h := norm_integral_le_of_norm_le_const (C := M) (μ := Measure.pi fun _ : Fin r => ν)
-      (f := fun u => coupledAt (q + 1) θ w
-        (D) (W r u) V (c r))
-      (ae_of_all _ fun u => (Real.norm_eq_abs _).le.trans (hcb r u))
-    simpa [Real.norm_eq_abs] using h
+      ∂Measure.pi (fun _ : Fin r => ν)| ≤ M := fun r =>
+    abs_integral_le_of_forall_abs_le _ (hcb r)
   have h2 : ∫ x, F₂ x ∂P₁ = ∫ n, G.indicator (fun n => ∫ u : Fin (k n) → T, coupledAt (q + 1) θ w
       (D) (W (k n) u) V (c (k n))
       ∂Measure.pi (fun _ : Fin (k n) => ν)) n ∂Measure.pi (fun _ : Mc => poissonMeasure lam) := by
@@ -493,10 +480,8 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
     (measurable_of_countable f).aestronglyMeasurable M
     (ae_of_all _ fun r => (Real.norm_eq_abs _).le.trans (hf r))
   have hbint : ∀ r {f : (Fin r → T) → ℝ}, (∀ u, |f u| ≤ M) →
-      |∫ u, f u ∂Measure.pi (fun _ : Fin r => ν)| ≤ M := fun r f hf => by
-    have h := norm_integral_le_of_norm_le_const (C := M) (μ := Measure.pi fun _ : Fin r => ν)
-      (f := f) (ae_of_all _ fun u => (Real.norm_eq_abs _).le.trans (hf u))
-    simpa [Real.norm_eq_abs] using h
+      |∫ u, f u ∂Measure.pi (fun _ : Fin r => ν)| ≤ M := fun r f hf =>
+    abs_integral_le_of_forall_abs_le _ hf
   -- the coupled and decoupled means
   have hdiff : ∀ N,
       (∫ r, ∫ u : Fin r → T, coupledAt (q + 1) θ w

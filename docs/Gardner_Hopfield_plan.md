@@ -332,6 +332,13 @@ A second search looked at the general lemmas added in audit rounds 20 and 21. It
 
 No counterpart was found in Mathlib for `TendstoInDistribution.prodMap`, `variance_sum_le_mul_sq_sum` and `ConvexOn.add_le_add_of_add_eq`. They stay.
 
+A third search looked at the general lemmas of audit rounds 22 to 24.
+
+- **Maurey's lemma.** Tau Ceti has it for the convex hull (`TauCeti.maurey_convexHull`) and for a finite convex combination (`TauCeti.exists_norm_sub_inv_smul_sum_sq_le`). `maureySamplingExistence` in `Optimization/Approximation/Sampling.lean` states the same result with `B` for `b ^ 2`. The versions for random vectors have no counterpart. Changing this file needs a decision of the user.
+- **Taylor's theorem on a normed space.** Mathlib has the remainder in integral form (`map_add_eq_sum_add_integral_iteratedFDeriv`), not the Lagrange form. `ContDiff.exists_sub_sum_iteratedFDeriv_eq` stays. Its conclusion should say that the point lies in `(0, 1)`.
+- **Chain rule in one coordinate.** `hasDerivAt_comp_field_update_ξ` and `hasDerivAt_comp_field_update_z` (`FreeEnergyDerivativeQ.lean`) are special cases of `hasDerivAt_affineField_update` (`InterpMarginal.lean`). One lemma is enough.
+- **Hölder's inequality for a pair of replicas.** `integral_integral_pair_holder` (`ReplicaKernelSum.lean`, finite state space) looks like a special case of `integral_integral_pair_holder_prob` (`ReplicaPairBound.lean`, any state space). To be checked in Lean.
+
 ## Risks
 
 | Risk | Stage | What to do |

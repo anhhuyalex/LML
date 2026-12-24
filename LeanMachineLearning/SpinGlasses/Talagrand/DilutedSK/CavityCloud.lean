@@ -276,15 +276,10 @@ theorem abs_integral_mul_exp_cloud_le [IsProbabilityMeasure η] (hθ0 : ∀ t x,
     (y : Option (Fin r × Fin q) → X) :
     |∫ ε, φ (y none) ε * exp (∑ j, θ (u j)
       (Fin.snoc (α := fun _ => X) (fun l => y (some (j, l))) ε)) ∂η| ≤ C := by
-  have h := norm_integral_le_of_norm_le_const (μ := η) (C := C)
-    (f := fun ε => φ (y none) ε * exp (∑ j, θ (u j)
-      (Fin.snoc (α := fun _ => X) (fun l => y (some (j, l))) ε))) (ae_of_all _ fun ε => by
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
-      calc |φ (y none) ε| * exp _ ≤ C * 1 :=
-            mul_le_mul (hC _ _) (exp_le_one_iff.2 (Finset.sum_nonpos fun j _ => hθ0 _ _))
-              (exp_pos _).le ((abs_nonneg _).trans (hC (y none) ε))
-        _ = C := mul_one C)
-  simpa [Real.norm_eq_abs] using h
+  refine abs_integral_le_of_forall_abs_le η fun ε => ?_
+  rw [abs_mul, abs_of_pos (exp_pos _)]
+  exact (mul_le_mul (hC _ _) (exp_le_one_iff.2 (Finset.sum_nonpos fun j _ => hθ0 _ _))
+    (exp_pos _).le ((abs_nonneg _).trans (hC (y none) ε))).trans_eq (mul_one C)
 
 /-- **The cloud weight is jointly measurable** in the marks `u` and the spins `y`. -/
 theorem measurable_integral_mul_exp_cloud [SFinite η] (hθm : Measurable (uncurry θ))

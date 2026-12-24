@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemo
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesCountsMixture
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCavityTransport
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPiSumEdist
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
 
 /-!

@@ -835,7 +835,7 @@ theorem eventually_exp_le_measure_isOpen_of_hasDerivAt_cgf (ha : Tendsto a l atT
 on all of `ℝ`. A quadratic perturbation approximates points of finite rate by derivative
 values, including finite-rate boundary points that need not themselves be derivative values. -/
 theorem eventually_exp_le_measure_isOpen_of_differentiable_cgf (ha : Tendsto a l atTop)
-    (hprob : ∀ᶠ i in l, IsProbabilityMeasure (ν i))
+    (hν : ∀ᶠ i in l, ν i ≠ 0)
     (hint : ∀ t : ℝ, ∀ᶠ i in l, Integrable (fun x : ℝ => Real.exp ((a i * t) * x)) (ν i))
     (hΛ : ∀ t : ℝ, Tendsto (fun i => (a i)⁻¹ * cgf id (ν i) (a i * t)) l
       (𝓝 (Λ t)))
@@ -844,9 +844,7 @@ theorem eventually_exp_le_measure_isOpen_of_differentiable_cgf (ha : Tendsto a l
     ∀ᶠ i in l, ENNReal.ofReal (Real.exp (-(a i * b))) ≤ ν i G := by
   let ev := ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)
   refine eventually_exp_le_measure_isOpen_of_differentiable_cgf_dual
-    (Λ := fun f => Λ (ev f)) ha
-    (hprob.mono fun _ hp => by have := hp; exact MeasureTheory.IsProbabilityMeasure.ne_zero _)
-    (fun f => ?_) (fun f => ?_) (hd.comp ev.differentiable) hG hx ?_
+    (Λ := fun f => Λ (ev f)) ha hν (fun f => ?_) (fun f => ?_) (hd.comp ev.differentiable) hG hx ?_
   · rw [coe_continuousLinearMap_real_eq_mul f]
     simpa only [mul_assoc] using hint (f 1)
   · rw [coe_continuousLinearMap_real_eq_mul f]

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 
@@ -134,12 +135,6 @@ theorem abs_log_termsCavityAverage_le (Θ : F → (Fin (q + 1) → ℤˣ) → �
     (hΘ : ∀ j x, |Θ j x| ≤ S j) {X : F × Fin q → ℝ} (hX : ∀ i, |X i| ≤ 1) :
     |Real.log (termsCavityAverage Θ X)| ≤ ∑ j, S j := by
   obtain ⟨h1, h2⟩ := exp_neg_le_termsCavityAverage_and_le Θ S hΘ hX
-  have hpos : 0 < termsCavityAverage Θ X := (Real.exp_pos _).trans_le h1
-  rw [abs_le]
-  constructor
-  · have := Real.log_le_log (Real.exp_pos _) h1
-    rwa [Real.log_exp] at this
-  · have := Real.log_le_log hpos h2
-    rwa [Real.log_exp] at this
+  exact Real.abs_log_le_of_exp_neg_le_of_le_exp h1 h2
 
 end SpinGlasses

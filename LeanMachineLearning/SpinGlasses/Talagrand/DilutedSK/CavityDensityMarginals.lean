@@ -34,17 +34,6 @@ section PerDisorder
 variable {ι X T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace X] {p : ℕ}
   {θ : T → (Fin p → X) → ℝ} {Sθ : T → ℝ}
 
-omit [MeasurableSpace X] in
-/-- A probability measure for the Gibbs measure of the system outside `A`. -/
-theorem isProbabilityMeasure_tilted_dilutedEnergy_restrictClause [MeasurableSpace X]
-    (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (η : Measure X)
-    [IsProbabilityMeasure η] (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
-    IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
-      (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2))) :=
-  isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable
-    (C := ∑ I, ∑ k ∈ range (ω (restrictClause A I)).1, Sθ ((ω (restrictClause A I)).2 k))
-    (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
-
 /-- Off the rare event, the `L¹` distance of the cavity density under the Gibbs measure to the
 product of its marginals is at most `1 + k` times its distance to the cavity density under the
 product of the marginals of the Gibbs measure. -/

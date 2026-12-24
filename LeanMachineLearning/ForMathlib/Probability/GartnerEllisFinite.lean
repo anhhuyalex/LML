@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 
 /-!
 # The Gärtner–Ellis lower bound for finite sums of Gibbs weights
@@ -43,56 +42,30 @@ theorem eventually_exp_le_sum_exp_filter_of_tendsto_log_sum_exp {ι : Type*} {l 
     {G : Set ℝ} (hG : IsOpen G) [DecidablePred (· ∈ G)] {x c c' : ℝ} (hx : x ∈ G) (hc : c < c')
     (h : ∀ t, c' ≤ P t - t * x) :
     ∀ᶠ i in l, Real.exp (a i * c) ≤ ∑ k with X i k ∈ G, Real.exp (E i k) := by
-  let _ (i : ι) : MeasurableSpace (K i) := ⊤
-  set Z : ι → ℝ := fun i => ∑ k, Real.exp (E i k) with hZ
-  have hZpos (i : ι) : 0 < Z i := Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  set ρ : ∀ i, Measure (K i) := fun i => Measure.count.tilted (E i)
-  set ν : ι → Measure ℝ := fun i => (ρ i).map (X i)
-  have hprob (i : ι) : IsProbabilityMeasure (ν i) := by
-    have : IsProbabilityMeasure (ρ i) := isProbabilityMeasure_tilted .of_finite
-    exact (Measure.isProbabilityMeasure_map_iff measurable_from_top.aemeasurable).2 this
-  have hmgf (i : ι) (s : ℝ) : mgf id (ν i) s = (∑ k, Real.exp (E i k + s * X i k)) / Z i := by
-    rw [mgf_id_map measurable_from_top.aemeasurable, mgf]
-    rw [integral_count_tilted_smul, Finset.sum_div]
-    exact Finset.sum_congr rfl fun k _ => by
-      rw [smul_eq_mul, Real.exp_add, div_mul_eq_mul_div]
-  have hcgf (t : ℝ) : Tendsto (fun i => (a i)⁻¹ * cgf id (ν i) (a i * t)) l
-      (𝓝 (P t - P 0)) := by
-    refine ((hP t).sub (hP 0)).congr fun i => ?_
-    have hpos : 0 < ∑ k, Real.exp (E i k + a i * t * X i k) :=
-      Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-    rw [cgf, hmgf, Real.log_div hpos.ne' (hZpos i).ne', mul_sub]
-    simp [hZ]
-  have hrate : (⨆ t : ℝ, ((t * x - (P t - P 0) : ℝ) : EReal)) <
-      ((P 0 - (c + c') / 2 : ℝ) : EReal) := by
-    refine lt_of_le_of_lt (iSup_le fun t => EReal.coe_le_coe_iff.2 ?_)
-      (EReal.coe_lt_coe_iff.2 (show P 0 - c' < P 0 - (c + c') / 2 by linarith))
-    linarith [h t]
-  have hlow := eventually_exp_le_measure_isOpen_of_differentiable_cgf ha
-    (Eventually.of_forall hprob) (fun t => Eventually.of_forall fun i =>
-      (integrable_map_measure (by fun_prop) measurable_from_top.aemeasurable).2 .of_finite)
-    hcgf (hd.sub_const _) hG hx hrate
-  have hZlow : ∀ᶠ i in l, P 0 - (c' - c) / 2 < (a i)⁻¹ * Real.log (Z i) := by
-    refine Tendsto.eventually_const_lt (show P 0 - (c' - c) / 2 < P 0 by linarith) ?_
-    simpa [hZ] using hP 0
-  filter_upwards [hlow, hZlow, ha.eventually_gt_atTop 0] with i hi hiZ hai
-  have hmass : (ν i).real G = (∑ k with X i k ∈ G, Real.exp (E i k)) / Z i := by
-    have hset : X i ⁻¹' G =
-        ((Finset.univ.filter fun k => X i k ∈ G : Finset (K i)) : Set (K i)) := by
-      ext k
-      simp
-    rw [map_measureReal_apply measurable_from_top hG.measurableSet, hset,
-      real_count_tilted_finset]
-  have h1 : Real.exp (-(a i * (P 0 - (c + c') / 2))) ≤ (ν i).real G :=
-    (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).1 hi
-  rw [hmass, le_div_iff₀ (hZpos i)] at h1
-  refine le_trans ?_ h1
-  have h2 : Real.exp (a i * (P 0 - (c' - c) / 2)) ≤ Z i := by
-    rw [← Real.le_log_iff_exp_le (hZpos i)]
-    have := mul_le_mul_of_nonneg_left hiZ.le hai.le
-    rwa [mul_inv_cancel_left₀ hai.ne'] at this
-  refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left h2 (Real.exp_pos _).le)
-  rw [← Real.exp_add]
-  ring_nf
+  -- the weights as a measure on `ℝ`
+  set ν : ι → Measure ℝ := fun i =>
+    ∑ k, ENNReal.ofReal (Real.exp (E i k)) • Measure.dirac (X i k) with hν
+  have hint (i : ι) (f : ℝ → ℝ) (k : K i) (_ : k ∈ Finset.univ) :
+      Integrable f (ENNReal.ofReal (Real.exp (E i k)) • Measure.dirac (X i k)) :=
+    (integrable_dirac eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top
+  have hcgf (i : ι) (s : ℝ) :
+      cgf id (ν i) s = Real.log (∑ k, Real.exp (E i k + s * X i k)) := by
+    simp [cgf, mgf, hν, integral_finsetSum_measure (hint i _), Real.exp_add,
+      Real.exp_nonneg]
+  have hG' (i : ι) : ν i G = ENNReal.ofReal (∑ k with X i k ∈ G, Real.exp (E i k)) := by
+    simp [hν, hG.measurableSet, indicator_apply, Finset.sum_filter,
+      ENNReal.ofReal_sum_of_nonneg, apply_ite ENNReal.ofReal, ite_nonneg, Real.exp_nonneg]
+  have hrate : ⨆ t : ℝ, ((t * x - P t : ℝ) : EReal) < ((-c : ℝ) : EReal) :=
+    (iSup_le fun t => EReal.coe_le_coe_iff.2 (by linarith [h t])).trans_lt
+      (EReal.coe_lt_coe_iff.2 (neg_lt_neg hc))
+  have hne (i : ι) : ν i ≠ 0 := fun h0 => by
+    have h1 := congr($h0 univ)
+    simp [hν] at h1
+    exact (h1 (Classical.arbitrary _)).not_gt (Real.exp_pos _)
+  filter_upwards [eventually_exp_le_measure_isOpen_of_differentiable_cgf (ν := ν) ha
+    (.of_forall hne) (fun t => .of_forall fun i => integrable_finsetSum_measure.2 (hint i _))
+    (by simpa only [hcgf] using hP) hd hG hx hrate] with i hi
+  rw [hG', mul_neg, neg_neg] at hi
+  exact (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le)).1 hi
 
 end ProbabilityTheory

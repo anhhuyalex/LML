@@ -49,4 +49,27 @@ theorem lintegral_sum_sum_range_ite_infinitePi (ν : Measure T) [IsProbabilityMe
     simp
   · simp [h]
 
+/-- **The mean of a sum over the first `n I` entries of the rows of an i.i.d. array** is the number
+of entries times the mean of one entry. -/
+theorem integrable_and_integral_sum_sum_range_infinitePi {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (ν : Measure T) [IsProbabilityMeasure ν] {g : T → E} (hg : Integrable g ν)
+    (n : M → ℕ) :
+    Integrable (fun τ : M × ℕ → T => ∑ I, ∑ a ∈ range (n I), g (τ (I, a)))
+        (infinitePi fun _ => ν) ∧
+      ∫ τ, ∑ I, ∑ a ∈ range (n I), g (τ (I, a)) ∂infinitePi (fun _ : M × ℕ => ν) =
+        (∑ I, n I) • ∫ t, g t ∂ν := by
+  have hmp (i : M × ℕ) := measurePreserving_eval_infinitePi (fun _ : M × ℕ => ν) i
+  have hi (i : M × ℕ) : Integrable (fun τ : M × ℕ → T => g (τ i)) (infinitePi fun _ => ν) :=
+    (hmp i).integrable_comp_of_integrable hg
+  have he (i : M × ℕ) : ∫ τ : M × ℕ → T, g (τ i) ∂infinitePi (fun _ => ν) = ∫ t, g t ∂ν := by
+    have h := integral_map (f := g) (hmp i).measurable.aemeasurable
+      ((hmp i).map_eq.symm ▸ hg.aestronglyMeasurable)
+    rwa [(hmp i).map_eq, eq_comm] at h
+  have hr (I : M) := integrable_finsetSum (range (n I)) fun a _ => hi (I, a)
+  refine ⟨integrable_finsetSum _ fun I _ => hr I, ?_⟩
+  rw [integral_finsetSum _ fun I _ => hr I, sum_smul]
+  refine Finset.sum_congr rfl fun I _ => ?_
+  rw [integral_finsetSum _ fun a _ => hi (I, a), Finset.sum_congr rfl fun a _ => he (I, a),
+    sum_const, card_range]
+
 end MeasureTheory.Measure

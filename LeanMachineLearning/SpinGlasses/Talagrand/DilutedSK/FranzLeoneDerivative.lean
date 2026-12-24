@@ -229,17 +229,9 @@ theorem hasDerivAt_dilutedCloud_abs_sub_le (hp : 0 < p) (θ : T → (Fin p → S
         log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν| ≤ ∫ x, B x ∂ν := fun n τ =>
       abs_integral_log_sum_exp_add_sub_le θ ν B hB hθB _ v
     have h1 : ∀ n : _, |∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ + θ x (σ ∘ v))) -
-        log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν ∂P| ≤ ∫ x, B x ∂ν := fun n => by
-      have := norm_integral_le_of_norm_le_const (μ := P) (C := ∫ x, B x ∂ν)
-        (f := fun τ => ∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ + θ x (σ ∘ v))) -
-          log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν) (ae_of_all _ fun τ => by
-            rw [Real.norm_eq_abs]; exact h2 n τ)
-      simpa [Real.norm_eq_abs] using this
-    have := norm_integral_le_of_norm_le_const (μ := pn t) (C := ∫ x, B x ∂ν)
-      (f := fun n => ∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ + θ x (σ ∘ v))) -
-        log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν ∂P) (ae_of_all _ fun n => by
-          rw [Real.norm_eq_abs]; exact h1 n)
-    simpa [Real.norm_eq_abs] using this
+        log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν ∂P| ≤ ∫ x, B x ∂ν := fun n =>
+      abs_integral_le_of_forall_abs_le P (h2 n)
+    exact abs_integral_le_of_forall_abs_le (pn t) h1
   have hH : ∀ (ρ : Equiv.Perm (Fin p)) (v : Fin p → ι), H (v ∘ ρ) = H v := fun ρ v => by
     refine integral_congr_ae (ae_of_all _ fun n => integral_congr_ae (ae_of_all _ fun τ => ?_))
     exact integral_log_sum_exp_add_sub_comp_perm θ ν hθm hexch _ v ρ

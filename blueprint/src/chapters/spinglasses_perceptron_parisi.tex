@@ -2527,16 +2527,14 @@ For fixed replicas $\sigma\in S^R$, the vector $(g(\sigma^r,i))_{r,i}$ is center
 \end{proof}
 
 \begin{lemma}[Helly's selection theorem]\label{lem:pp:helly}
-  \lean{exists_subseq_tendsto_of_countable,
-        exists_subseq_monotone_tendsto,
-        exists_subseq_monotoneOn_tendsto}
+  \lean{TauCeti.exists_strictMono_forall_tendsto_of_monotoneOn}
   \leanok
 \litsource{Helly's selection theorem, a classical fact; used in the proof of Proposition~6.2 of OpenAI 2026}
-Let $d_m:[a,b]\to[c,B]$ be nondecreasing functions. Then there is a subsequence that converges at every point of $[a,b]$. The same holds for nondecreasing functions on all of $\mathbb R$ with values in $[c,B]$.
+Let $s$ be a subset of a linear order, and let $d_m:s\to\mathbb R$ be nondecreasing functions with $|d_m|\le C$ for all $m$. Then there is a subsequence that converges at every point of $s$. The limit is nondecreasing, and it has values in every closed interval that contains the values of all $d_m$.
 \end{lemma}
 \begin{proof}
   \leanok
-A diagonal argument gives a subsequence that converges at every rational point, since a countable product of compact metrizable spaces is sequentially compact. Let $F(x)$ be the supremum of the limits at the rationals $\le x$. Then $F$ is nondecreasing, and at each point where $F$ is continuous the subsequence converges to $F(x)$, by squeezing between rational points. A nondecreasing function has at most countably many discontinuities, and a second diagonal extraction makes the subsequence converge there too. On $[a,b]$, extend each $d_m$ by constants outside $[a,b]$.
+The first claim is a theorem of the Tau Ceti library. For $s\subseteq\mathbb R$, a diagonal argument gives a subsequence that converges on a countable subset of $s$ that approaches every point of $s$ from both sides. The upper limit $F$ of the subsequence is nondecreasing, and at each point where $F$ is continuous on $s$ the subsequence converges to $F$, by squeezing. A nondecreasing function has at most countably many discontinuities, and a second diagonal extraction makes the subsequence converge there too. A general linear order is mapped to $\mathbb R$ by the nondecreasing function $\sum_m2^{-m}d_m$. Two points with the same image have the same value under every $d_m$. The other two claims hold because weak inequalities pass to limits.
 \end{proof}
 
 \begin{theorem}[Rounding an overlap law to a cascade]\label{thm:pp:rounded-cascade}

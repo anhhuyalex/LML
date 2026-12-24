@@ -560,12 +560,10 @@ private theorem exists_coupling_dilutedJointDensity_of_siteDensities
       ∫ x, dilutedJointDensity η s θ ω (Function.update x i (ε i))
         ∂Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η| ∂Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η
   have hH0 (ω) : 0 ≤ H ω := integral_nonneg fun _ => abs_nonneg _
-  have hH2 : ∫ ω, H ω ∂P ≤ 2 := by
-    have h := norm_integral_le_of_norm_le_const (μ := P) (f := H) (C := 2) (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (hH0 ω)]
-      exact integral_abs_cavityDensity_sub_prod_marginals_le_two hθm' hθ s η ω)
-    rw [probReal_univ, mul_one, Real.norm_eq_abs] at h
-    exact (le_abs_self _).trans h
+  have hH2 : ∫ ω, H ω ∂P ≤ 2 :=
+    (le_abs_self _).trans <| abs_integral_le_of_forall_abs_le P fun ω => by
+      rw [abs_of_nonneg (hH0 ω)]
+      exact integral_abs_cavityDensity_sub_prod_marginals_le_two hθm' hθ s η ω
   have hEm : ∫ ω, H ω ∂P ≤ Kb * k ^ 3 / N * E₂ := by
     rcases Nat.eq_zero_or_pos k with hk | hk
     · have : IsEmpty {i : ι // ¬ i ∉ s} := by

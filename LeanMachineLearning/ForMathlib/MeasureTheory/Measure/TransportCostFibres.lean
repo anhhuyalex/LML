@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPiSumEdist
 
 /-!
 # Transport cost between mixtures over a countable index
@@ -91,27 +90,5 @@ theorem transportCost_map_prod_le_lintegral_of_fibres {Ω₂ F : Type*} [Measura
       Measure.snd_apply hs]
   · rw [lintegral_smul_measure, smul_eq_mul, mul_comm]
     exact mul_le_mul_left h₃ _
-
-section SumEdist
-
-variable {L : Type*} [Fintype L]
-
-/-- **The product coupling of two laws concentrated on `[-1, 1]^L`** costs at most `2 |L|` for the
-`ℓ¹` cost: every coordinate differs by at most two. -/
-theorem exists_coupling_sum_edist_le_two (m₁ m₂ : Measure (L → ℝ)) [IsProbabilityMeasure m₁]
-    [IsProbabilityMeasure m₂] (h₁ : ∀ᵐ x ∂m₁, ∀ ℓ, x ℓ ∈ Set.Icc (-1 : ℝ) 1)
-    (h₂ : ∀ᵐ x ∂m₂, ∀ ℓ, x ℓ ∈ Set.Icc (-1 : ℝ) 1) :
-    ∃ Γ : Measure ((L → ℝ) × (L → ℝ)), Γ.fst = m₁ ∧ Γ.snd = m₂ ∧
-      ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂Γ ≤ 2 * Fintype.card L :=
-  exists_coupling_pi_sum_edist_le_mul m₁ m₂ (C := Set.Icc (-1 : ℝ) 1) (c := 2)
-    (fun a ha b hb => by
-      rw [edist_dist, Real.dist_eq]
-      calc ENNReal.ofReal |a - b| ≤ ENNReal.ofReal 2 :=
-            ENNReal.ofReal_le_ofReal (by
-              rw [abs_le]
-              constructor <;> linarith [ha.1, ha.2, hb.1, hb.2])
-        _ = 2 := by simp) h₁ h₂
-
-end SumEdist
 
 end MeasureTheory

@@ -5,11 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Topology.Order.Monotone.Helly
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
-public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
-import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneSelection
-import Mathlib.Order.Monotone.Extension
 
 /-!
 # The recursion at monotone paths
@@ -221,11 +219,12 @@ path. -/
 theorem exists_subseq_isMonotonePath_tendsto {q : ℕ → ℝ → ℝ} (hq : ∀ n, IsMonotonePath T (q n)) :
     ∃ (φ : ℕ → ℕ) (ρ : ℝ → ℝ), StrictMono φ ∧ IsMonotonePath T ρ ∧
       ∀ u ∈ Ioo (0 : ℝ) 1, Tendsto (fun n => q (φ n) u) atTop (𝓝 (ρ u)) := by
-  choose g hg hgT hgq using fun n =>
-    (hq n).monotoneOn.exists_monotone_extension_mem_Icc (hq n).nonneg_total (hq n).mem_Icc
-  obtain ⟨φ, ρ, hφ, hρ, hρT, hlim⟩ := exists_subseq_monotone_tendsto hg hgT
-  exact ⟨φ, ρ, hφ, ⟨hρ.monotoneOn _, fun u _ => hρT u⟩, fun u hu => (hlim u).congr fun n =>
-    (hgq _ hu).symm⟩
+  obtain ⟨φ, hφ, ρ, hlim⟩ := TauCeti.exists_strictMono_forall_tendsto_of_monotoneOn
+    (fun n => (hq n).monotoneOn) fun n u hu =>
+      (abs_of_nonneg ((hq n).mem_Icc u hu).1).trans_le ((hq n).mem_Icc u hu).2
+  exact ⟨φ, ρ, hφ, ⟨fun u hu v hv huv => le_of_tendsto_of_tendsto' (hlim u hu) (hlim v hv) fun n =>
+    (hq _).monotoneOn hu hv huv, fun u hu => isClosed_Icc.mem_of_tendsto (hlim u hu)
+      (.of_forall fun n => (hq _).mem_Icc u hu)⟩, hlim⟩
 
 /-! ### The value at a monotone path -/
 

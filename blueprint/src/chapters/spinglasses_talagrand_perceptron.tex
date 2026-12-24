@@ -3131,9 +3131,7 @@ integrates directly along $s\in[0,\pi/2]$ using the smooth $\sin s\cos s$ angle 
         SpinGlasses.integral_smartPathFieldDeriv_mul_deriv_last,
         SpinGlasses.integral_smartPathFieldDeriv_mul_deriv_constraint,
         SpinGlasses.smartPath_one_step_recovery,
-        ProbabilityTheory.IsStdGaussianCoord.integrable_and_integral_pi_tilted_coord_sub_coord,
-        SpinGlasses.smartPath_last_replica_split_eq,
-        SpinGlasses.integral_pi_last_split_eq_smartPath}
+        ProbabilityTheory.IsStdGaussianCoord.integrable_and_integral_pi_tilted_coord_sub_coord}
   \leanok
   \uses{lem:sg-tal:perceptron-time-covariance, prop:sg-tal:perceptron-smart-path-derivative}
 \talsource{Exercise~2.3.3, after Eq.~(2.60)}
@@ -3183,8 +3181,6 @@ integrable because $f$, $\partial_kV$ and $\partial_k\partial_kV$ are bounded an
 two integrations by parts, for the replica difference, give~(3) (\texttt{integral\_replicaDiff\_smartPathFieldDeriv\_mul\_partial}). The sum over the
 $M$ constraints produces $\alpha=M/(N+1)$ times the average over $k$ of the expected pair averages, that is, term~$\mathrm{I}$ of (2.23)--(2.24).
 
-The proof does not split off the last constraint. The split of a replica average over $M+1$ constraints into the average over $M$ constraints and the
-variables of the last one is also available (\texttt{smartPath\_last\_replica\_split\_eq}, \texttt{integral\_pi\_last\_split\_eq\_smartPath}).
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityTimeCovariance.lean}.
 \emph{Formalization note (hypothesis audit; the exercise is an exercise).} The book only asks the reader to ``get convinced''
 that the stated formula holds (when $\ell\le n+1$, with $n+2$ the extra replica) and that term~I of (2.23) can be

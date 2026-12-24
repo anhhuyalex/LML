@@ -68,12 +68,7 @@ theorem integrable_integral_log_average_hypercube {θ : T → (Fin (q + 1) → �
           (m := exp (-Sθ x)) (M := exp (Sθ x))
           (fun s => Real.exp_le_exp.2 (by linarith [(abs_le.1 (hθ x s)).1]))
           (fun s => Real.exp_le_exp.2 (by linarith [(abs_le.1 (hθ x s)).2]))
-        rw [abs_le]
-        constructor
-        · have := Real.log_le_log (exp_pos _) h1
-          rw [Real.log_exp] at this; simpa [hGj] using this
-        · have := Real.log_le_log ((exp_pos _).trans_le h1) h2
-          rw [Real.log_exp] at this; simpa [hGj] using this)
+        exact Real.abs_log_le_of_exp_neg_le_of_le_exp h1 h2)
     simpa [Real.norm_eq_abs] using this
   exact Integrable.mono' hSint hBm.aestronglyMeasurable
     (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact hBb x)
@@ -169,10 +164,7 @@ theorem abs_integral_integral_log_clause_sub_le [Nonempty ι] {θ : T → (Fin (
     refine this.trans (le_of_eq ?_)
     ring
   have hAm : Measurable A := (hFjm.stronglyMeasurable.integral_prod_left').measurable
-  have hAb : ∀ x, |A x| ≤ Sθ x := fun x => by
-    have := norm_integral_le_of_norm_le_const (μ := P) (f := fun ω => Fj (ω, x))
-      (C := Sθ x) (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hbd (ω, x))
-    simpa [Real.norm_eq_abs] using this
+  have hAb : ∀ x, |A x| ≤ Sθ x := fun x => abs_integral_le_of_forall_abs_le P fun ω => hbd (ω, x)
   have hBint : Integrable B ν := integrable_integral_log_average_hypercube hθm' hθ hSint hμ
   have hAint : Integrable A ν := Integrable.mono' hSint hAm.aestronglyMeasurable
     (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact hAb x)

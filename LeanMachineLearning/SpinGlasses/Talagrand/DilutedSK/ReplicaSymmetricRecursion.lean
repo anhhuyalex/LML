@@ -279,22 +279,6 @@ section Rates
 
 variable [MeasurableSpace T]
 
-/-- The mean number of terms meeting the removed sites is at most `k γ`. -/
-theorem sum_rate_meeting_clauses_le (q : ℕ) (A : Finset ι) (lam γ : ℝ≥0) {N k : ℕ}
-    (hN : Fintype.card ι = N) (hAk : A.card = k) (hlam : (lam : ℝ) * (N - 1).choose q = γ) :
-    (∑ _I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, lam) ≤ (k : ℝ≥0) * γ := by
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← NNReal.coe_le_coe]
-  push_cast
-  have h1 := card_filter_not_disjoint_le (p := q + 1) A
-  rw [hAk, hN] at h1
-  simp only [Nat.add_sub_cancel] at h1
-  rw [Fintype.card_subtype]
-  have h2 : ((#{I : {I : Finset ι // I.card = q + 1} | ¬ Disjoint I.val A} : ℕ) : ℝ) ≤
-      k * ((N - 1).choose q : ℕ) := by exact_mod_cast h1
-  calc ((#{I : {I : Finset ι // I.card = q + 1} | ¬ Disjoint I.val A} : ℕ) : ℝ) * lam
-      ≤ k * ((N - 1).choose q : ℕ) * lam := by gcongr
-    _ = k * γ := by rw [← hlam]; ring
-
 /-- The probability of the rare event `Ω`, as a real inequality (6.79). -/
 theorem rareEvent_toReal_le (q : ℕ) (hq : 1 ≤ q) (A : Finset ι) (lam γ : ℝ≥0) (ν : Measure T)
     [IsProbabilityMeasure ν] {N k : ℕ} (hN : Fintype.card ι = N) (hAk : A.card = k)
@@ -369,7 +353,9 @@ theorem toReal_cost_le_of_cavity_chain {q N k : ℕ} (hq : 1 ≤ q) (hk1 : 1 ≤
     cost.toReal ≤ (k : ℝ) ^ 3 * A₀ / N +
       4 * E * ∫ r : ℕ, Dm (r * (q + 1 - 1)) ∂poissonMeasure ((k : ℝ≥0) * γ) := by
   have hIntBound := lintegral_ofReal_blocks_le q A lam ((k : ℝ≥0) * γ) ν hDm0 hDm2 hDmmono
-    (sum_rate_meeting_clauses_le q A lam γ hN hAk hlam)
+    (by have h := sum_rate_not_disjoint_le (q + 1) A lam
+        rw [hAk, hN, Nat.add_sub_cancel, hlam] at h
+        exact_mod_cast h)
   -- the rare event
   set Pf := dilutedDisorder ι (q + 1) ν lam (removedSitesBad (q + 1) A)
   have hPeq : Pf = ENNReal.ofReal Pf.toReal := (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
