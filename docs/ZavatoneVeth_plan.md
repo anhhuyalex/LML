@@ -192,8 +192,10 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 
 **Open:**
 * Done: `g = E[φ'² w wᵀ]` by differentiating under the expectation
-  (`ForMathlib/MeasureTheory/Integral/FeatureKernelDeriv.lean`), for activations with bounded
-  derivative; the ReLU (needs an atomless preactivation) is open.
+  (`ForMathlib/MeasureTheory/Integral/FeatureKernelDeriv.lean`), for Lipschitz activations
+  differentiable at the preactivations; the ReLU case is
+  `fderiv_fderiv_integral_comp_mul_comp_of_absolutelyContinuous`. The general theorem needs only a
+  Lipschitz bound and derivatives at the two points.
 * Ricci curvature (16.10), (16.15): no curvature of a pulled back metric is set up.
 
 ## Appendices not covered

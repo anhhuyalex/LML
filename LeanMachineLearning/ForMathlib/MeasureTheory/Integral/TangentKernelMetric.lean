@@ -141,9 +141,14 @@ theorem fderiv_fderiv_integral_mul_add_mul_one_add_inner {f c : Ω → E → ℝ
     refine (hTn (f' ω x, c' ω x, c ω x) x).trans ?_
     linarith [hfL x hx, hcM x hx]
   simp only [← hk]
-  rw [fderiv_fderiv_integral_inner (Φ := Φ) (Φ' := Φ') hU hUc
-    (fun x hx => memLp_toLp_tangentFeature (hf x hx) (hc x hx) x) hΦ'm hd hbound
-    ((hL.const_mul _).add hM) hx hy]
+  have hlip := hd.and hbound |>.mono fun ω h =>
+    hUc.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le (fun x hx => (h.1 x hx).hasFDerivWithinAt)
+      (C := Real.nnabs _) fun x hx => by
+        rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_nnabs]
+        exact (h.2 x hx).trans (le_abs_self _)
+  rw [fderiv_fderiv_integral_inner (Φ := Φ) (Φ' := Φ') hU
+    (fun x hx => memLp_toLp_tangentFeature (hf x hx) (hc x hx) x) hΦ'm hlip
+    ((hL.const_mul _).add hM) hx hy (hd.mono fun ω h => h x hx) (hd.mono fun ω h => h y hy)]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   simp only [Φ', hT, prod_inner_apply, RCLike.inner_apply, conj_trivial, inner_add_left,
     inner_add_right, real_inner_smul_left, real_inner_smul_right]

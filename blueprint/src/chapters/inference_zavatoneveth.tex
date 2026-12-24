@@ -1224,17 +1224,20 @@ and $t^2$ are nonnegative and positive and $p(0)<0$.
 \begin{theorem}[Differentiating a feature kernel under the integral; (J.90)--(J.94), Burges 1999]
 \label{thm:zv:kernelDeriv}
 \lean{MeasureTheory.fderiv_fderiv_integral_inner,
-  MeasureTheory.fderiv_fderiv_integral_comp_mul_comp}
+  MeasureTheory.fderiv_fderiv_integral_comp_mul_comp,
+  MeasureTheory.fderiv_fderiv_integral_comp_mul_comp_of_absolutelyContinuous}
 \leanok
-If on an open convex set the features $\Phi_\omega$, with values in a real inner product space, are
-square integrable with derivatives bounded by a square integrable function, then for
+If on an open set the features $\Phi_\omega$, with values in a real inner product space, are
+square integrable, Lipschitz with a square integrable constant, and almost surely differentiable
+at $x$ and $y$, then for
 $k(x,y)=\int\langle\Phi_\omega(x),\Phi_\omega(y)\rangle\,d\mu$,
 \[
   \partial_x\partial_yk(x,y)[u,v]=\int\langle D\Phi_\omega(x)u,D\Phi_\omega(y)v\rangle\,d\mu .
 \]
-For shallow network features $\varphi(w\cdot x+b)$, with $w,b$ square integrable and $\varphi'$
-bounded, this gives $g=\mathbb E[\varphi'^2ww^\top]$ for \emph{any} law of weights and biases.
-This does not cover the ReLU, which is not differentiable at $0$.
+For shallow network features $\varphi(w\cdot x+b)$, with $w,b$ square integrable and $\varphi$
+Lipschitz, this gives $g=\mathbb E[\varphi'^2ww^\top]$ for any law of weights and biases under
+which $\varphi$ is almost surely differentiable at the preactivations, in particular when the
+preactivations have densities. This covers the ReLU with Gaussian weights.
 \end{theorem}
 
 \begin{proof}
