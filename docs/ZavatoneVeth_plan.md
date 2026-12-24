@@ -245,8 +245,8 @@ To do (no caller yet):
 * D.3.1: done exactly (`DeepLinear/KernelMoments.lean`), all widths, second moments of the output
   kernel; mean (D.87) and cross layer covariance (D.88). To do: third cumulants.
 * D.7.3: the zero temperature limits (D.250)-(D.253) are done (`DeepLinear/ZeroTemperature.lean`),
-  from the Gaussian process formulas. Not done: the `1/n` predictor corrections (D.236)-(D.239)
-  and their low temperature limits (D.241)-(D.247).
+  from the Gaussian process formulas. The `1/n` predictor corrections (D.236)-(D.239) and their
+  low temperature limits (D.241)-(D.247) are done (`DeepLinear/PredictorCorrection.lean`).
 * D.3.2, D.5: the one layer mean and second moment for convolutional and skip layers, given the
   earlier layers (`normalizedGram_sqrt_mul_sigma` with `integral_normalizedGram_layer`).
 * D.8 and (D.176) at depth two: done (`DeepLinear/DepthTwoKernel.lean`).
@@ -255,8 +255,8 @@ To do (no caller yet):
   on** (`variance_kernel_depthTwo_shift`): position shifts are shared between the two factors. The
   posterior corrections for convolutional networks that use it need the shared-shift formula.
   Kept: the law is over a finite input batch of coordinates `Fin (n ℓ)`, as in `MLPShape`.
-* To do: D.4-D.6 at depth above two and
-  the predictor corrections of D.7. Only the depth independent mechanism of Chapter 8 is formalized.
+* To do: D.4-D.6 at depth above two. Only the depth independent mechanism of Chapter 8 is
+  formalized.
 * G.5, F.6: asymptotic expansions of replica formulas.
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
   acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
@@ -507,11 +507,10 @@ from `mixedLinearLaw`).
 method, `ForMathlib/.../ReweightedMean.lean`, Taylor remainder from Tau Ceti, quadratic growth via
 `ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq_of_growth`) and
 `tendsto_mul_reweighted_observable_sub_mixedLinearLaw` (any `C²` kernel observable, any depth).
-Open: instantiate `g` with the GP regression mean and covariance to obtain the matrix formulas
-(D.236)-(D.239), then the low temperature limits (D.241)-(D.247).
-To do (reuse): the bounded version `exists_norm_sub_sub_fderiv_le_mul_sq` follows from the growth
-version; prove it that way. `tendsto_mul_reweighted_mean_sub` and the delta method share the
-denominator limit; check whether the former is a corollary.
+The matrix formulas and their low temperature limits are done, below.
+Checked (reuse): the growth version `exists_norm_sub_sub_fderiv_le_mul_sq_of_growth` already calls
+the bounded one, so nothing is duplicated. To do: `tendsto_mul_reweighted_mean_sub` and the delta
+method share the denominator limit; check whether the former is a corollary.
 
 ### (D.236)-(D.239): done, at every depth
 
