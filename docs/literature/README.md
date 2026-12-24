@@ -70,6 +70,7 @@ Added 23 December 2026. Sources of the chapter "Interacting Particle Systems" of
 
 | File | Why it is here |
 | --- | --- |
+| Sznitman_1991_topics_in_propagation_of_chaos_LNM1464.pdf | The standard lecture notes (Saint-Flour XIX, Lecture Notes in Math. 1464, pp. 165-251), added by hand. Chapter I: coupling (Theorem 1.4), definition of chaos (Definition 2.1), equivalence with convergence of the empirical measures (Proposition 2.2), images of chaotic laws (Proposition 2.4) |
 | Golse_2013_mean_field_limit_large_particle_systems_1301.5494.pdf | Mean-field flow (Theorem 1.3.2), Dobrushin's estimate (Theorem 1.4.3), chaos (Theorems 1.6.2, 1.6.3) |
 | Chaintron_Diez_2022_propagation_of_chaos_review_I_2203.00446.pdf | Definition of chaos (3.18), tuples (Lemma 3.11), Sznitman's characterization (Lemma 3.19) |
 | Chaintron_Diez_2022_propagation_of_chaos_review_II_2106.14812.pdf | Coupling methods (Theorem 3.1) |
@@ -79,8 +80,6 @@ Original papers that are **not** here and were not read; the results are quoted 
 
 - R. L. Dobrushin, *Vlasov equations*, Funktsional. Anal. i Prilozhen. 13:2 (1979), 48-58; English translation Funct.
   Anal. Appl. 13 (1979), 115-123, doi:10.1007/BF01077243. Russian text: https://www.mathnet.ru/eng/faa1898
-- A.-S. Sznitman, *Topics in propagation of chaos*, Ecole d'Ete de Probabilites de Saint-Flour XIX (1989), Lecture
-  Notes in Mathematics 1464 (1991), 165-251, doi:10.1007/BFb0085169.
 - M. Kac, *Foundations of kinetic theory*, Proc. Third Berkeley Symposium, vol. III (1956), 171-197.
 
 ## Associative_memories

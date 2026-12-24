@@ -519,7 +519,9 @@ error is not restated.
 
 \begin{theorem}[Mutual information of the spiked Wigner model, (12.101)--(12.103)]
 \label{thm:inference-zk:spike-mutual-info}
-  \lean{ProbabilityTheory.gaussianChannelFreeEntropy_spikeWigner,
+  \lean{ProbabilityTheory.gaussianChannelFreeEntropy_map_toLp,
+        ProbabilityTheory.gaussianChannelMutualInfo_map_toLp,
+        ProbabilityTheory.gaussianChannelFreeEntropy_spikeWigner,
         ProbabilityTheory.integral_norm_sq_map_spikeWignerSignal,
         ProbabilityTheory.tendsto_gaussianChannelMutualInfo_spikeWigner}
   \leanok
@@ -894,7 +896,7 @@ least $|I|p/4$ by the lower tail bound for sums of bounded independent variables
   \lean{ProbabilityTheory.tendsto_integral_log_sum_exp_gaussian_div_log_card,
         ProbabilityTheory.tendsto_measureReal_log_sum_exp_gaussian}
   \leanok
-  \uses{lem:inference-zk:rem-finite}
+  \uses{lem:inference-zk:rem-finite, thm:sg-tal:dam-rem}
 \zksource{Chapter 15, Section~15.1, (15.11)--(15.12)}
 Let $g_i$, $i\in I$, be independent standard Gaussians, $L=\log|I|\to\infty$ and $t\ge0$. Then
 $L^{-1}\log\sum_{i\in I}e^{t\sqrt{2L}g_i}$ tends, in mean and in probability, to
@@ -904,12 +906,13 @@ $L^{-1}\log\sum_{i\in I}e^{t\sqrt{2L}g_i}$ tends, in mean and in probability, to
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:inference-zk:rem-finite}
-The upper bound is the maximal inequality for sub-Gaussian variables applied with the power
-$\theta=1$ if $t\le1$ and $\theta=1/t$ if $t\ge1$. For the lower bound apply
-Lemma~\ref{lem:inference-zk:rem-finite} at $v=s\sqrt{2L}$ with $s<1$, which gives
-$(1-s^2+2ts)L$ with probability tending to one; then take the supremum over $s$. Gaussian
-concentration of the logarithm of the sum turns this into a bound on the mean.
+  \uses{lem:inference-zk:rem-finite, thm:sg-tal:dam-rem}
+Apply Theorem~\ref{thm:sg-tal:dam-rem} with $a=L$, $\alpha=1$, $\lambda=t$ and $x_i=\sqrt{2/L}\,g_i$. Then
+$L^{-1}\log\mathbb Ee^{L\theta x_i}=\theta^2$, and the limit in probability is the minimum of
+$\frac t\theta(1+\theta^2)$ over $0<\theta\le t$. It is at $\theta=\min(t,1)$, and its value is $p(t)$. The
+lower bound in that theorem uses the count of Lemma~\ref{lem:inference-zk:rem-finite}. For $t=0$ the
+sum is $|I|$. Gaussian concentration of the logarithm of the sum around its mean, at the scale $L$,
+gives the limit of the mean.
 \end{proof}
 
 \begin{remark}[Comparison with the notes]\label{rem:inference-zk:rem-comparison}
@@ -1170,4 +1173,202 @@ which is \texttt{LinearRegression.DoubleDescent.integral\_trace\_inv\_gram\_gaus
 The representation (18.32)--(18.33) of correlated covariates is the block decomposition of the
 covariance by the Schur complement (Mathlib's \texttt{Matrix.fromBlocks\_eq\_of\_invertible\textsubscript{22}}).
 The message passing analysis of correlated covariates, (18.26)--(18.31), is not formalized.
+\end{remark}
+
+\section{The adaptive interpolation method and the spiked Wishart model}
+
+This section is not in the notes. It proves the replica formula for a rank-one rectangular matrix observed in Gaussian
+noise, by the adaptive interpolation method of J.~Barbier and N.~Macris,
+\href{https://arxiv.org/abs/1705.02780}{arXiv:1705.02780}. The formula is due to L.~Miolane,
+\href{https://arxiv.org/abs/1702.00473}{arXiv:1702.00473}, who proves it in a different way. The interpolation path here is a
+polygon with one adaptive slope and one constant slope, so no differential equation is solved.
+
+\begin{lemma}[Expanding maps of the line]\label{lem:inference-zk:expanding-map}
+  \lean{Real.strictMonoOn_of_sub_le_sub, Real.map_volume_restrict_le_of_sub_le_sub,
+        Real.setLIntegral_comp_le_of_sub_le_sub}
+  \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:inference-zk:adaptive-interpolation}. Compare
+Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395,
+Eq.~(250), where a diffeomorphism of the plane with Jacobian at least one is used}
+Let $I\subset\mathbb R$ be measurable and let $f$ satisfy $f(y)-f(x)\ge y-x$ for all $x\le y$ in $I$. Then
+$\int_Ih(f(x))\,dx\le\int_Jh(y)\,dy$ for every measurable $h\ge0$ and every measurable $J\supset f(I)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The inverse of $f$ on $f(I)$ is $1$-Lipschitz, so it does not increase Lebesgue measure.
+\end{proof}
+
+\begin{lemma}[A monotone family of sum rules]\label{lem:inference-zk:monotone-family}
+  \lean{exists_forall_le_add_of_monotone_family, abs_sub_iSup_iInf_le, abs_iSup_sub_iSup_le,
+        abs_iSup_iInf_sub_iSup_iInf_le}
+  \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:inference-zk:adaptive-interpolation}}
+Let $A$ be convex on $[0,X]$ with supporting slopes $a(x)$, and let $r_0\le\dots\le r_m$ satisfy $r_0\le a(x_0)$ and
+$a(x_m)\le r_m$, where $x_0\le\dots\le x_m$ are points of $[0,X]$ with
+$|F-(A(x_k)-r_kx_k+b_k)|\le\eta$ and $b_{k+1}\le b_k+\beta$. Then there is a $k$ with
+$F\le A(y)-r_ky+b_k+\eta+\beta$ for all $y\in[0,X]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+To the right of $x_k$ the bound follows from $r_k\le a(x_k)$, to the left of $x_k$ from $a(x_k)\le r_k$. Take the first
+$k$ with $r_k\le a(x_k)$ and $a(x_{k+1})\le r_{k+1}$, and use $x_k\le x_{k+1}$ for the points between them. If there is
+no such $k$, then $r_m\le a(x_m)$, and $k=m$ serves both sides.
+\end{proof}
+
+\begin{theorem}[The two bounds of the adaptive interpolation method]\label{thm:inference-zk:adaptive-interpolation}
+  \lean{abs_sub_inv_mul_sum_le_add, IsAdaptiveInterpolation, adaptiveCoordinate,
+        IsAdaptiveInterpolation.exists_start_forall_abs_sub_le,
+        IsAdaptiveInterpolation.abs_sub_iSup_iInf_le_of_forall,
+        tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation}
+  \leanok
+  \uses{lem:inference-zk:expanding-map, lem:inference-zk:monotone-family}
+\litsource{No source found for this model-free form. Compare Barbier--Macris 2017, arXiv:1705.02780,
+Eq.~(36) and Propositions~1 and~2, and Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395,
+Propositions~5, 7 and~8, for specific models}
+For each index $i$ of a filter let $\varphi_i(t,a,b)$, $t\in[0,1]$, $a,b>0$, have continuous directional derivatives
+$g_i(\theta,v)$, and let $q_i(\theta)\in[0,X]$ be measurable and nondecreasing in $a$ and in $b$. Assume:
+\begin{enumerate}
+\item $|g_i(\theta,(1,q_i(\theta),r))-c_i\,r\,q_i(\theta)|\le e_i(\theta)$ for $r\in[0,R]$, with $c_i\ge0$;
+\item for all $0<s\le T$ the integral of $e_i(t,\cdot)$ over $[s,T]^2$ tends to zero, uniformly in $t$;
+\item for starting points $(a_0,b_0)\in[s,2s]^2$ with $s$ small, $\varphi_i(0,a_0,b_0)$ is close to $F_i$ and
+  $\varphi_i(1,a_0+x,b_0+r)$ is close to $A_i(x)+B_i(r)$, uniformly in large $i$, $x$ and $r$;
+\item $A_i$ is convex with supporting slopes in $[0,c_iR]$, and the $B_i$ have a common Lipschitz constant.
+\end{enumerate}
+Then
+\[
+ F_i-\sup_{r\in[0,R]}\inf_{x\in[0,X]}\bigl(A_i(x)+B_i(r)-c_i\,r\,x\bigr)\longrightarrow0 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:expanding-map, lem:inference-zk:monotone-family}
+Fix $r$ and a step $1/n$, and let the path have the slopes $a'=q_i$ and $b'=r$, constant on each step. Since $q_i$ is
+nondecreasing in $a$, the coordinate $a$ after $k$ steps is an expanding function of $a_0$. By
+Lemma~\ref{lem:inference-zk:expanding-map} the mean over $(a_0,b_0)\in[s,2s]^2$ of the errors along the path is at most the
+integral of $e_i$ divided by $s^2$. So one starting point is good for all slopes $r$ of a finite grid. The sum rule for this
+starting point gives $F_i\approx A_i(x(r))+B_i(r)-c_i\,r\,x(r)$, where $x(r)\in[0,X]$ is the mean slope. This is the lower
+bound on $F_i$ for every $r$. The mean slope is nondecreasing in $r$, because $q_i$ is nondecreasing in $a$ and $b$, and
+Lemma~\ref{lem:inference-zk:monotone-family} gives the upper bound.
+\end{proof}
+
+\begin{theorem}[Concentration of the overlap of a side channel, uniformly over the models]
+\label{thm:inference-zk:side-overlap-uniform}
+  \lean{ProbabilityTheory.exists_forall_intervalIntegral_sq_sideOverlap_le,
+        ProbabilityTheory.exists_forall_lintegral_sqrt_sideOverlap_le,
+        ProbabilityTheory.continuous_sideOverlapVariance}
+  \leanok
+  \uses{thm:inference-zk:spike-overlap-concentration}
+\litsource{No source found for this form, which is uniform over the channels. Compare Barbier--Macris 2017, arXiv:1705.02780,
+Lemma~2, and Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395, Proposition~4,
+for specific models and with a rate}
+Fix $B$, a function $V$, an interval $[s,T]$ with $s>0$, and $\eta>0$. There is an $n_0$ such that the following holds for
+every channel with features bounded by $B$ and $n\ge n_0$ side observations of signal-to-noise ratio $t$. If the variance
+of the log-partition function is at most $V(M)\,n$ for $t\in[0,M]$ and all $M$, then the standard deviation of the overlap
+of the side channel per observation, integrated over $t\in[s,T]$, is at most $\eta$.
+\end{theorem}
+\begin{proof}
+  \leanok
+On $[s,2s]$ the finite-size bound of the notes' perturbation argument has the order $n^{-1/3}$, with constants that depend on
+$B$, $V$ and $s$ only. Cover $[s,T]$ by finitely many intervals $[2^ks,2^{k+1}s]$.
+\end{proof}
+
+\begin{theorem}[The bipartite channel]\label{thm:inference-zk:bipartite-channel}
+  \lean{ProbabilityTheory.bipartiteFreeEntropy, ProbabilityTheory.hasDerivAt_bipartiteFreeEntropy,
+        ProbabilityTheory.abs_bipartiteDeriv_sub_le, ProbabilityTheory.isAdaptiveInterpolation_bipartite,
+        ProbabilityTheory.variance_bipartite_le, ProbabilityTheory.exists_forall_lintegral_bipartiteError_le,
+        ProbabilityTheory.bipartiteFreeEntropy_sub_mem_Icc, ProbabilityTheory.bipartiteFreeEntropy_zero,
+        ProbabilityTheory.bipartiteFreeEntropy_one}
+  \leanok
+  \uses{thm:inference-zk:side-overlap-uniform, thm:inference-zk:separable-mmse}
+\litsource{Compare Barbier--Macris 2017, arXiv:1705.02780, Eq.~(35), for the symmetric rank-one matrix, and
+Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395, Proposition~3, for generalized
+linear models. No source found for this path of the rectangular model}
+Observe the products $u_jv_i$ ($j\le m$, $i\le n$) with signal-to-noise ratio $\lambda(1-t)/n$, the $v_i$ with ratio
+$\lambda(m/n)a$ and the $u_j$ with ratio $b$. Let $\varphi(t,a,b)$ be the free entropy divided by $n$, and let $Q$ and $P$ be
+the overlaps of $u$ and $v$. If the $u_j$ and $v_i$ are bounded, then the derivative of $\varphi$ in the direction $(1,a',b')$ is
+\[
+ \frac m{2n}\,\mathbb E\bigl\langle-\lambda PQ+\lambda a'P+b'Q\bigr\rangle .
+\]
+For $a'=\mathbb E\langle Q\rangle$ this is $\frac m{2n}b'a'$ up to a multiple of the standard deviation of $Q$. If all
+coordinates are independent and $m/n$ is bounded, then this standard deviation tends to zero as $m\to\infty$, on average over
+$(a,b)\in[s,T]^2$ and uniformly in $t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:side-overlap-uniform, thm:inference-zk:separable-mmse}
+The derivative is that of a separable channel. For $a'=\mathbb E\langle Q\rangle$ the terms with $P$ are
+$-\lambda$ times the covariance of $P$ and $Q$, and $P$ is bounded. The variance of the log-partition function is of order
+$m$ by the Gaussian Poincar\'e inequality in the noise and the Efron--Stein inequality in the coordinates.
+\end{proof}
+
+\begin{theorem}[The free entropy of the spiked Wishart model]\label{thm:inference-zk:spike-wishart-limit}
+  \lean{ProbabilityTheory.spikeWishartRSFreeEntropy, ProbabilityTheory.tendsto_freeEntropy_sub_spikeWishart,
+        ProbabilityTheory.tendsto_freeEntropy_spikeWishart,
+        ProbabilityTheory.exists_forall_abs_spikeWishartRSFreeEntropy_sub_le,
+        ProbabilityTheory.tendsto_gaussianChannelMutualInfo_spikeWishart,
+        ProbabilityTheory.scalarChannelFreeEntropy_add_mul_sub_le,
+        ProbabilityTheory.lipschitzOnWith_scalarChannelFreeEntropy}
+  \leanok
+  \uses{thm:inference-zk:adaptive-interpolation, thm:inference-zk:bipartite-channel,
+        thm:inference-zk:gaussian-channel}
+\litsource{Miolane 2017, arXiv:1702.00473, Theorem~1 and Corollary~1, there for priors with finite second moment and
+$\alpha>0$, normalized by the size of $u$. The formula below is that one with signal-to-noise ratio $\lambda\alpha$ and size
+ratio $1/\alpha$, multiplied by $\alpha$. Here the priors are bounded, $\alpha=0$ is allowed, and the infimum is over
+$[0,\rho_1]$ instead of $[0,\infty)$}
+Let $Y=\sqrt{\lambda/n}\,uv^\top+Z\in\mathbb R^{m\times n}$ with $\lambda\ge0$, where $u$ has i.i.d.\ entries of law $\mu_1$,
+$v$ has i.i.d.\ entries of law $\mu_2$, both laws have bounded support, and $Z$ has independent standard Gaussian entries. Let
+$\psi_1,\psi_2$ be the free entropies of the scalar channels and $\rho_1,\rho_2$ the second moments of $\mu_1,\mu_2$. If
+$m\to\infty$ and $m/n\to\alpha\in[0,\infty)$, then the free entropy divided by $n$ tends to
+\[
+ \Phi(\alpha)=\sup_{q_2\in[0,\rho_2]}\;\inf_{q_1\in[0,\rho_1]}
+ \Bigl(\psi_2(\lambda\alpha q_1)+\alpha\,\psi_1(\lambda q_2)-\tfrac{\lambda\alpha}2q_1q_2\Bigr).
+\]
+If $m/n$ is only bounded, then the difference of the free entropy divided by $n$ and $\Phi(m/n)$ tends to zero. For
+$\lambda>0$ the mutual information between the rank-one matrix and $Y$, divided by $n$, tends to
+$\lambda\alpha\rho_1\rho_2/2-\Phi(\alpha)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:adaptive-interpolation, thm:inference-zk:bipartite-channel,
+        thm:inference-zk:gaussian-channel}
+Apply Theorem~\ref{thm:inference-zk:adaptive-interpolation} to the bipartite channel with $c=m/(2n)$, $X=\rho_1$,
+$R=\lambda\rho_2$, $A(x)=\psi_2(\lambda(m/n)x)$ and $B(r)=(m/n)\psi_1(r)$. At $t=0$ and $a=b=0$ the channel is the spiked Wishart
+model, and at $t=1$ it splits into independent scalar channels. The function $\psi_2$ is convex with $\psi_2'\in[0,\rho_2/2]$.
+Finally put $r=\lambda q_2$, and use that $\Phi$ is Lipschitz.
+\end{proof}
+
+\begin{remark}[The spiked Wishart model: weaker than the source]\label{rem:inference-zk:spike-wishart-scope}
+  \uses{thm:inference-zk:spike-wishart-limit}
+\emph{Extra hypothesis.} Theorem~\ref{thm:inference-zk:spike-wishart-limit} assumes that both priors have bounded support.
+Miolane assumes only a finite second moment. The step from bounded priors to this case is an approximation by truncated
+priors. It is open here. The facts used about $\psi_1$ and $\psi_2$ (supporting lines, Lipschitz constant) are already proved
+for a finite second moment.
+\emph{Special case.} Miolane also treats matrices of finite rank $k$, that is, laws on $\mathbb R^k$. The theorem here is for rank
+one.
+\emph{Open.} The limits of the overlaps and of the minimal mean square error are not formalized. Differentiability of the limit in
+$\lambda$, as in Theorem~\ref{thm:inference-zk:spike-overlap-limit}, would give the limit of $\mathbb E\langle PQ\rangle$.
+\end{remark}
+
+\begin{remark}[Adaptive interpolation: what the theorem needs]\label{rem:inference-zk:adaptive-scope}
+  \uses{thm:inference-zk:adaptive-interpolation}
+Theorem~\ref{thm:inference-zk:adaptive-interpolation} asks that $q$ be nondecreasing in $a$ and $b$, and that $\varphi$ be
+defined for all $a,b>0$. The theorem gives no rate of convergence. Its order of limits is: first the grid of slopes, then
+the size $s$ of the starting square, then the size of the system. The path in the source has two adaptive slopes for the upper
+bound; here the monotonicity of the mean slope in $r$ takes the place of the second one.
+\end{remark}
+
+\begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
+  \uses{thm:inference-zk:adaptive-interpolation}
+The replica formula for generalized linear models of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
+\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, is not formalized, and no Lean statement of it exists here. For
+Theorem~\ref{thm:inference-zk:adaptive-interpolation} to apply, five steps are missing.
+\begin{enumerate}
+\item The hidden Gaussian part of the output has the variance $\rho t+2s-a$. This must be nonnegative, so the theorem has to
+  allow a convex region of $(t,a,b)$ instead of all $a>0$.
+\item The overlap has to be nondecreasing in $a$, when variance moves from the hidden to the known Gaussian part.
+\item The derivative of the free entropy has an additional term, with $\|X\|^2/n-\rho$ and the fluctuation of the free
+  entropy, which has to tend to zero.
+\item The free entropy has to concentrate also with respect to the Gaussian design.
+\item The free entropy of the output channel has to be convex in $q$ with a bounded derivative.
+\end{enumerate}
 \end{remark}

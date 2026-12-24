@@ -15,10 +15,15 @@ Let `μ`, `q` and `r` be the means of `m_{k₀}`, of `R_{1,2}` and of `∑_{k �
 the Hopfield model with load `M ≤ m⁴ N / (L β)`. Then `μ = 𝔼 tanh (β (μ + √r g) + h)` and
 `q = 𝔼 tanh (β (μ + √r g) + h)²` up to `K / N`, where `g` is a standard Gaussian variable.
 
+The estimate is uniform in a factor `s ∈ [0, 1]` of the patterns other than `k₀`. In that case the
+pattern `k₀` keeps the coupling `β`, and the variance of the Gaussian field is `b² r` with
+`b = β s²`: the field of a spin is `β ⟪S η_i, z⟫` with `z` close to `S m`, and `S` occurs twice.
+
 ## Main results
 
-* `SpinGlasses.hopfieldMeanNoiseOverlap_nonneg`: `r` is nonnegative.
-* `SpinGlasses.exists_const_abs_mean_sub_integral_tanh_le`: the two equations.
+* `SpinGlasses.exists_const_abs_scaled_mean_sub_integral_tanh_le`: the two equations, uniformly in
+  `s ∈ [0, 1]`.
+* `SpinGlasses.exists_const_abs_mean_sub_integral_tanh_le`: the case `s = 1`, the Hopfield model.
 
 ## References
 
@@ -34,17 +39,102 @@ namespace SpinGlasses
 
 universe u v w
 
-/-- The mean overlap off the pattern `k₀` of two replicas is nonnegative. -/
-theorem hopfieldMeanNoiseOverlap_nonneg {Ω ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
-    [MeasurableSpace Ω] (P : Measure Ω) (β : ℝ) (h : ι → ℝ) (ζ : ι × κ → Ω → ℤˣ) (k₀ : κ) :
-    0 ≤ hopfieldMeanNoiseOverlap[P, β, h, ζ; k₀] := by
-  refine integral_nonneg fun ω => ?_
-  have hprob : IsProbabilityMeasure hopfieldGibbs[β, h, fun i k => ζ (i, k) ω] :=
-    isProbabilityMeasure_tilted .of_finite
-  refine le_of_le_of_eq (Finset.sum_nonneg fun k _ => sq_nonneg _)
-    (integral_prod_sum_mul_eq_sum_sq_integral_of_integrable
-      hopfieldGibbs[β, h, fun i k => ζ (i, k) ω] (Finset.univ.filter (· ≠ k₀))
-      (fun k σ => hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k) fun k _ => .of_finite).symm
+/-- An average of numbers that are all within `b` of `t`, up to an error `a`. -/
+private theorem abs_sub_le_of_average {ι : Type*} [Fintype ι] (hN : 0 < Fintype.card ι) {x : ι → ℝ}
+    {y t a b : ℝ} (hy : |y - (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i| ≤ a) (hx : ∀ i, |x i - t| ≤ b) :
+    |y - t| ≤ a + b := by
+  have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
+  have h1 : (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i - t = (Fintype.card ι : ℝ)⁻¹ * ∑ i, (x i - t) := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    field_simp
+  refine (abs_sub_le _ _ _).trans (add_le_add hy ?_)
+  rw [h1, abs_mul, abs_of_pos (inv_pos.2 hNr), inv_mul_le_iff₀ hNr]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ => hx i).trans_eq ?_)
+  simp
+
+/-- The scaling multiplies the part off `k₀` by `s`. -/
+private theorem offPivotProj_patternScaling {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+    (s : ℝ) (z : EuclideanSpace ℝ κ) :
+    offPivotProj k₀ (patternScaling[k₀, s] z) = s • offPivotProj k₀ z := by
+  ext k
+  rw [offPivotProj_apply, PiLp.smul_apply, offPivotProj_apply,
+    smul_id_add_smul_starProjection_single_apply]
+  split_ifs <;> simp
+
+/-- **The equations for the mean magnetization and for the mean spin overlap, uniformly in a scaling
+of the patterns.** There is `L ≥ 1` such that for `β > 1`, `h > 0` and the positive root
+`m = tanh (β m + h)` there is `K` with the following property. Let the pattern `k₀` be identically
+one and the other entries of the `M` patterns independent uniform signs, let `N ≥ 1` be the number
+of sites and `M ≤ m⁴ N / (L β)`. Multiply all the patterns except `k₀` by `s ∈ [0, 1]` and let
+`b = β s²`. Then the means `μ` of `m_{k₀}`, `q` of `R_{1,2}` and `r` of
+`∑_{k ≠ k₀} m_k(σ¹) m_k(σ²)` satisfy `μ = 𝔼 tanh (β μ + h + b √r g)` and
+`q = 𝔼 tanh (β μ + h + b √r g)²` up to `K / N`. The constant `K` does not depend on `s`. -/
+theorem exists_const_abs_scaled_mean_sub_integral_tanh_le :
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 < β → 0 < h → 0 < m → Real.tanh (β * m + h) = m →
+      ∃ K : ℝ, 0 < K ∧
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
+      {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
+      ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {b μ q r : ℝ}, b = β * s ^ 2 →
+      ∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
+        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P = μ →
+      ∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
+        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
+          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P = q →
+      ∫ ω, ∫ x, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
+          hopfieldMagnetization (fun i k => ζ (i, k) ω) x.1 k *
+            hopfieldMagnetization (fun i k => ζ (i, k) ω) x.2 k
+        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
+          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P = r →
+      |μ - ∫ g, Real.tanh (β * μ + h + √(b ^ 2 * r) * g) ∂gaussianReal 0 1| ≤
+        K / Fintype.card ι ∧
+      |q - ∫ g, Real.tanh (β * μ + h + √(b ^ 2 * r) * g) ^ 2 ∂gaussianReal 0 1| ≤
+        K / Fintype.card ι := by
+  classical
+  obtain ⟨L₀, hL₀, H₀⟩ := exists_const_abs_scaled_overlap_means_sub_localizedGibbs_le.{u, v, w}
+  obtain ⟨L₁, hL₁, H₁⟩ := exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le_div.{u, v}
+  refine ⟨L₀ * L₁ ^ 2, one_le_mul_of_one_le_of_one_le hL₀ (one_le_pow₀ hL₁), fun {β h m} hβ hh hm
+      hroot => ?_⟩
+  obtain ⟨K₀, hK₀, H₀⟩ := H₀ hL₁ hβ.le hh hm hroot
+  obtain ⟨K₁, hK₁, H₁⟩ := H₁ L₁ le_rfl β hβ h m hh.le hm hroot K₀ hK₀.le
+  refine ⟨K₀ + K₁, by positivity, ?_⟩
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM s hs0 hs1 b μ q r hb hμ hq hr
+  have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
+  have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
+  obtain ⟨hl1, hl2⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ le_rfl (one_pos.trans hβ) hNr.le hM
+  have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
+  obtain ⟨a1, a2, a3, a4, a5⟩ := H₀ k₀ hpiv hind hlaw hN hl2 (by exact_mod_cast hl4) hs0 hs1
+  rw [hμ] at a1 a4
+  rw [hr] at a2
+  rw [hq] at a5
+  have hr0 : 0 ≤ r := hr ▸ integral_nonneg fun ω =>
+    have : IsProbabilityMeasure scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] :=
+      isProbabilityMeasure_tilted .of_finite
+    (integral_prod_sum_mul_nonneg_and_le _ _ fun k σ =>
+      hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k).1
+  have hs2 : 0 ≤ s ^ 2 := sq_nonneg s
+  have H₁ := H₁ ι κ k₀ hN hl1
+    (opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩))
+    (smul_id_add_smul_starProjection_of_mem s (Submodule.mem_span_singleton_self _)) μ
+    (s ^ 2 * (s ^ 2 * r)) (by positivity)
+  simp only [adjoint_smul_id_add_smul_starProjection, conj_trivial, offPivotProj_patternScaling,
+    smul_id_add_smul_starProjection_single_apply, ite_true] at H₁
+  have hv : β ^ 2 * (s ^ 2 * (s ^ 2 * r)) = b ^ 2 * r := by rw [hb]; ring
+  rw [hv] at H₁
+  have H₁ := H₁ a1 ?_ fun k hk => ?_
+  · refine ⟨(abs_sub_le_of_average hN a4 fun i => ?_).trans_eq (add_div _ _ _).symm,
+      (abs_sub_le_of_average hN a5 fun i => H₁ i 2 (.inr rfl)).trans_eq (add_div _ _ _).symm⟩
+    simpa only [pow_one] using H₁ i 1 (.inl rfl)
+  · simp only [integral_smul, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, integral_const_mul,
+      ← mul_sub]
+    rw [abs_mul, abs_of_nonneg hs2]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (pow_le_one₀ hs0 hs1)).trans a2
+  · simp only [hk, ite_false, integral_const_mul]
+    rw [abs_mul, abs_of_nonneg hs0]
+    exact (mul_le_of_le_one_left (abs_nonneg _) hs1).trans (a3 k hk)
 
 /-- **The equations for the mean magnetization and for the mean spin overlap, with error `K / N`.**
 There is `L ≥ 1` such that for `β > 1`, `h > 0` and the positive root `m = tanh (β m + h)` there is
@@ -70,34 +160,13 @@ theorem exists_const_abs_mean_sub_integral_tanh_le :
           ∫ g, Real.tanh (β * hopfieldMeanMagnetization[P, β, fun _ => h, ζ; k₀] + h +
             √(β ^ 2 * hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀]) * g) ^ 2
             ∂gaussianReal 0 1| ≤ K / Fintype.card ι := by
-  classical
-  obtain ⟨L₀, hL₀, H₀⟩ := exists_const_abs_overlap_means_sub_localizedGibbs_le.{u, v, w}
-  obtain ⟨L₁, hL₁, H₁⟩ := exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le_div.{u, v}
-  refine ⟨L₀ * L₁ ^ 2, one_le_mul_of_one_le_of_one_le hL₀ (one_le_pow₀ hL₁), fun {β h m} hβ hh hm
-      hroot => ?_⟩
-  obtain ⟨K₀, hK₀, H₀⟩ := H₀ hL₁ hβ.le hh hm hroot
-  obtain ⟨K₁, hK₁, H₁⟩ := H₁ L₁ le_rfl β hβ h m hh.le hm hroot K₀ hK₀.le
-  refine ⟨K₀ + K₁, by positivity, ?_⟩
+  obtain ⟨L, hL, H⟩ := exists_const_abs_scaled_mean_sub_integral_tanh_le.{u, v, w}
+  refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
+  obtain ⟨K, hK, H⟩ := H hβ hh hm hroot
+  refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
-  have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
-  have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
-  obtain ⟨hl1, hl2⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ le_rfl (one_pos.trans hβ) hNr.le hM
-  have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
-  obtain ⟨a1, a2, a3, a4, a5⟩ := H₀ k₀ hpiv hind hlaw hN hl2 (by exact_mod_cast hl4)
-  have H₁ := H₁ ι κ k₀ hN hl1 _ _ (hopfieldMeanNoiseOverlap_nonneg P β (fun _ => h) ζ k₀) a1 a2 a3
-  have havg {x : ι → ℝ} {y t : ℝ} (hy : |y - (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i| ≤
-      K₀ / Fintype.card ι) (hx : ∀ i, |x i - t| ≤ K₁ / Fintype.card ι) :
-      |y - t| ≤ (K₀ + K₁) / Fintype.card ι := by
-    have h1 : (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i - t = (Fintype.card ι : ℝ)⁻¹ * ∑ i, (x i - t) := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-      field_simp
-    have h2 : |(Fintype.card ι : ℝ)⁻¹ * ∑ i, x i - t| ≤ K₁ / Fintype.card ι := by
-      rw [h1, abs_mul, abs_of_pos (inv_pos.2 hNr), inv_mul_le_iff₀ hNr]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ => hx i).trans_eq ?_)
-      simp
-    rw [add_div]
-    exact (abs_sub_le _ _ _).trans (add_le_add hy h2)
-  refine ⟨havg a4 fun i => ?_, havg a5 fun i => H₁ i 2 (.inr rfl)⟩
-  simpa only [pow_one] using H₁ i 1 (.inl rfl)
+  have h1 := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl (b := β) (by ring) rfl rfl rfl
+  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
+  simpa only [tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] using h1
 
 end SpinGlasses

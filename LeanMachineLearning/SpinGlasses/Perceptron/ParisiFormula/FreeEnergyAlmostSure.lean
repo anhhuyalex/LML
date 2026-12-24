@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
 public import LeanMachineLearning.ForMathlib.Topology.CountableMajorants
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
 public import TauCeti.MeasureTheory.Integral.Pi
 public import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
-public import TauCeti.Probability.Concentration.SubgaussianTail
 
 /-!
 # Almost sure convergence of the perceptron free energy for all activation functions at once
@@ -60,48 +60,21 @@ theorem ae_tendsto_perceptronFreeEnergy (hX : ∀ N, HasLaw (X N) (Measure.pi fu
     (hlim : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
       ∂(Measure.pi fun _ : Fin (M N) => ν N)) atTop (𝓝 L)) :
     ∀ᵐ ω ∂P, Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * perceptronFreeEnergy f (X N ω)) atTop (𝓝 L) := by
-  have hprob : IsProbabilityMeasure P := (hX 0).isProbabilityMeasure_iff.2 inferInstance
   have hα : 0 ≤ α := ge_of_tendsto' hM fun N => by positivity
-  -- one bound for the variance proxies
-  let v : ℝ≥0 := ⟨(α + 1) * (K ^ 2 + 1), by positivity⟩
-  have hv : 0 < (v : ℝ) := by change 0 < (α + 1) * (K ^ 2 + 1); positivity
-  have hkey (δ : ℝ) (hδ : 0 < δ) : ∀ᵐ ω ∂P, ∀ᶠ N : ℕ in atTop,
-      ω ∉ {ω | N * δ ≤ |perceptronFreeEnergy f (X N ω) - N * L|} := by
-    refine TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
-      (b := fun N : ℕ => 2 * Real.exp (N * -(δ ^ 2 / (8 * v)))) ((Real.summable_exp_nat_mul_iff.2
-        (neg_neg_of_pos (by positivity))).mul_left 2) ?_
-    filter_upwards [hM.eventually_le_const (lt_add_one α), eventually_gt_atTop 0,
-      (tendsto_iff_dist_tendsto_zero.1 hlim).eventually_le_const (half_pos hδ)] with N hN hN0 hd
-    have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN0
-    have hMv : (M N : ℝ) * K ^ 2 ≤ (N * v : ℝ≥0) := by
-      rw [div_le_iff₀ hN'] at hN
-      push_cast
-      change (M N : ℝ) * K ^ 2 ≤ N * ((α + 1) * (K ^ 2 + 1))
-      nlinarith [sq_nonneg K]
-    have h := TauCeti.Probability.measureReal_abs_sub_ge_le_of_hasSubgaussianMGF
-      (hasSubgaussianMGF_perceptronFreeEnergy_sub_integral (M N) (ν N) hf hK hMv)
-      (t := N * L) (ε := N * δ) (by
-        rw [Real.dist_eq, ← mul_le_mul_iff_right₀ hN', ← abs_of_pos hN', ← abs_mul,
-          abs_of_pos hN', mul_sub, mul_inv_cancel_left₀ hN'.ne'] at hd
-        exact hd.trans_eq (by ring))
-    rw [← (hX N).map_eq, map_measureReal_apply_of_aemeasurable (hX N).aemeasurable
-      (measurableSet_le measurable_const (by
-        have := measurable_perceptronFreeEnergy (M := M N) (N := N) hf
-        fun_prop))] at h
-    refine h.trans_eq ?_
-    push_cast
-    congr 2
-    field_simp
-    ring
-  filter_upwards [ae_all_iff.2 fun n : ℕ => hkey (n + 1 : ℝ)⁻¹ (by positivity)] with ω hω
-  refine Metric.tendsto_nhds.2 fun δ hδ => ?_
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ
-  filter_upwards [hω n, eventually_gt_atTop 0] with N hN hN0
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN0
-  rw [one_div] at hn
-  rw [Real.dist_eq, ← mul_lt_mul_iff_right₀ hN', ← abs_of_pos hN', ← abs_mul, abs_of_pos hN',
-    mul_sub, mul_inv_cancel_left₀ hN'.ne']
-  exact (not_le.1 hN).trans (mul_lt_mul_of_pos_left hn hN')
+  have hv0 (N : ℕ) : 0 ≤ (M N : ℝ) * K ^ 2 := by positivity
+  simp only [inv_mul_eq_div] at hlim ⊢
+  refine ae_tendsto_div_of_hasSubgaussianMGF_sub (C := (α + 1) * K ^ 2)
+    (v := fun N => ((M N : ℝ) * K ^ 2).toNNReal) (.of_forall fun N => ?_) ?_ (fun c hc => ?_) hlim
+  · refine .of_map (X := fun x => perceptronFreeEnergy f x - ∫ y, perceptronFreeEnergy f y
+      ∂Measure.pi fun _ : Fin (M N) => ν N) (hX N).aemeasurable ?_
+    rw [(hX N).map_eq]
+    exact hasSubgaussianMGF_perceptronFreeEnergy_sub_integral (M N) (ν N) hf hK
+      (Real.coe_toNNReal _ (hv0 N)).ge
+  · filter_upwards [hM.eventually_le_const (lt_add_one α), eventually_gt_atTop 0] with N hN hN0
+    rw [div_le_iff₀ (Nat.cast_pos.2 hN0)] at hN
+    rw [Real.coe_toNNReal _ (hv0 N), mul_right_comm]
+    exact mul_le_mul_of_nonneg_right hN (sq_nonneg K)
+  · simpa only [mul_comm] using Real.summable_exp_nat_mul_iff.2 (neg_neg_of_pos hc)
 
 /-- **The free energy per spin converges for all bounded continuous activation functions on one
 event of probability one,** if its mean converges to the variational value for each of them. -/

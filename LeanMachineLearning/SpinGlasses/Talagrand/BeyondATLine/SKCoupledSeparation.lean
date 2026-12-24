@@ -14,7 +14,7 @@ public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 /-!
 # Instability of the overlap beyond the AT line (Talagrand, Proposition 1.9.7)
 
-Under `h ≠ 0` and `β² (1 - 2q + q̂) > 1`, Proposition 1.9.5 puts a mass `≥ δ' / M` of the
+Under `β² (1 - 2q + q̂) > 1`, Proposition 1.9.5 puts a mass `≥ δ' / M` of the
 two-replica Gibbs measure at distance `≥ δ'` from any centre `x ≥ 0`.  With `x = 𝔼 ⟨R₁,₂⟩` this is
 a non-negligible upper or lower tail; tilting by `exp (λ M R₁,₂)` amplifies it, Gaussian
 concentration of `log Z_{M,λ}` and `log Z_{M,0}` transfers the samplewise bound to the mean, and
@@ -103,18 +103,18 @@ theorem exists_tail_mass_ge (N : ℕ) (β h x δ' : ℝ)
   linarith [hcon.1, hcon.2]
 
 /-- **Proposition 1.9.7** (Talagrand): beyond the Almeida-Thouless line the overlap is unstable
-under the coupling.  Assume `h ≠ 0`, the fixed-point identities `q = 𝔼 tanh² (β √q z + h)`,
+under the coupling.  Assume the fixed-point identities `q = 𝔼 tanh² (β √q z + h)`,
 `q̂ = 𝔼 tanh⁴ (β √q z + h)` and `β² (1 - 2 q + q̂) > 1` (Eq. (1.266)).  Then there is `δ' > 0`
 (that of Eq. (1.280)) such that for every `λ > 0` and all sufficiently large `N`,
 `ψ_{N+1}'(λ) - ψ_{N+1}'(-λ) > δ' / 2`, where `ψ_M'(λ) = 𝔼 ⟨R₁,₂⟩_λ` is the derivative of the
 coupled free energy (`hasDerivAt_skCoupledFreeEnergy`).  The threshold depends on `λ`. -/
-theorem sk_coupled_derivative_separation (β h q qhat : ℝ) (hh : h ≠ 0)
+theorem sk_coupled_derivative_separation (β h q qhat : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     (hAT : 1 < β ^ 2 * (1 - 2 * q + qhat)) :
     ∃ δ' : ℝ, 0 < δ' ∧ ∀ lam : ℝ, 0 < lam → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
       δ' / 2 < skCoupledOverlapMean (N + 1) β h lam - skCoupledOverlapMean (N + 1) β h (-lam) := by
-  obtain ⟨δ', hδ', N₁, hind⟩ := sk_overlap_center_indicator β h q qhat hh hfix hqhat hAT
+  obtain ⟨δ', hδ', N₁, hind⟩ := sk_overlap_center_indicator β h q qhat hfix hqhat hAT
   have hβ : β ≠ 0 := by
     rintro rfl
     norm_num at hAT

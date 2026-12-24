@@ -52,7 +52,7 @@ theorem exists_pos_eventually_sk_pair_free_energy_gap_le_of_almeidaThouless_lt_o
         2 * ∫ g, Real.log (∑ σ : Fin x.1 → ℤˣ, Real.exp (H σ g + x.2.2 * ∑ i, ((σ i : ℤ) : ℝ)))
           ∂(Measure.pi fun _ : FinPairs x.1 => gaussianReal 0 1) ≤ x.1 * D := by
   obtain ⟨κ, hκ, hgap⟩ :=
-    exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one hh hfix hAT
+    exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one hh.ne' hfix hAT
   refine ⟨κ, hκ, fun D hD => ?_⟩
   have hcont : Tendsto (fun p : ℝ × ℝ => 3 * |p.1 ^ 2 - β ^ 2| + 4 * |p.2 - h|) (𝓝 (β, h))
       (𝓝 0) := by
@@ -131,7 +131,7 @@ theorem exists_eventually_sk_overlap_tail_le_of_almeidaThouless_lt_one {β h q :
   rw [← Real.exp_add]
   rcases le_total N₀ (N + 1) with hNN | hNN
   · have h1 := htail (hasGaussianLaw_sk_pair_field (N + 1) ((√(N + 1 : ℕ))⁻¹ * p.1))
-      (fun σ => ?_) p.2 q
+      (fun σ => ?_) (fun σ => p.2 * ∑ i, ((σ i : ℤ) : ℝ)) q
       (by simpa only [Fintype.card_fin] using hsU (hN₀ _ hNN) hpU _ fun _ _ => rfl)
     · simp only [Fintype.card_fin, Nat.cast_add_one] at h1
       refine h1.trans (Real.exp_le_exp.2 ?_)

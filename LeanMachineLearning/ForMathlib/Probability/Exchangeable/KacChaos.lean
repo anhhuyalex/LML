@@ -57,7 +57,7 @@ limit is random.
 * L.-P. Chaintron and A. Diez, *Propagation of chaos: a review of models, methods and applications.
   I*, arXiv:2203.00446, Definition 3.18 and Lemmas 3.11, 3.14, 3.19.
 * A.-S. Sznitman, *Topics in propagation of chaos*, Lecture Notes in Math. 1464 (1991),
-  Proposition 2.2 (cited through Chaintron and Diez).
+  Chapter I, Definition 2.1, Proposition 2.2 and Remark 2.3.
 -/
 
 @[expose] public section

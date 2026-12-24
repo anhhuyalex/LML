@@ -54,17 +54,17 @@ namespace SpinGlasses
 section Corner
 
 /-- **Every limit of the coupled free energy has a corner at `0`** (the second half of
-Theorem 1.9.6).  Let `h ≠ 0`, let `q` be a fixed point (1.74) with the tanh-fourth-moment `q̂`, and
+Theorem 1.9.6).  Let `q` be a fixed point (1.74) with the tanh-fourth-moment `q̂`, and
 assume `β² (1 - 2q + q̂) > 1`.  If `ψ_{N+1}(λ) = skCoupledFreeEnergy (N + 1) β h λ` converges to
 `ψ λ` for every `λ` in a neighbourhood `(-r, r)` of `0`, then `ψ` is not differentiable at `0`. -/
-theorem sk_coupled_limit_not_differentiableAt (β h q qhat : ℝ) (hh : h ≠ 0)
+theorem sk_coupled_limit_not_differentiableAt (β h q qhat : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     (hAT : 1 < β ^ 2 * (1 - 2 * q + qhat)) {r : ℝ} (hr : 0 < r) {ψ : ℝ → ℝ}
     (hlim : ∀ lam ∈ Ioo (-r) r,
       Tendsto (fun N : ℕ => skCoupledFreeEnergy (N + 1) β h lam) atTop (𝓝 (ψ lam))) :
     ¬ DifferentiableAt ℝ ψ 0 := by
-  obtain ⟨δ', hδ', hsep⟩ := sk_coupled_derivative_separation β h q qhat hh hfix hqhat hAT
+  obtain ⟨δ', hδ', hsep⟩ := sk_coupled_derivative_separation β h q qhat hfix hqhat hAT
   refine not_differentiableAt_of_convexOn_tendsto_of_derivative_gap (c := δ' / 2) hr
     (by positivity) (.of_forall fun N => (convexOn_skCoupledFreeEnergy (N + 1) β h).subset
       (subset_univ _) (convex_Ioo _ _))
@@ -376,18 +376,18 @@ theorem exists_tendsto_skCoupledFreeEnergy (β h : ℝ) :
     (isClosed_setOfPred_lipschitzWith 1).mem_of_tendsto hpt (.of_forall fun N =>
       lipschitzWith_skCoupledFreeEnergy N β h), sub_self _⟩
 
-/-- **Theorem 1.9.6.**  Let `h ≠ 0`, let `q` be a fixed point (1.74) with the tanh-fourth-moment
+/-- **Theorem 1.9.6.**  Let `q` be a fixed point (1.74) with the tanh-fourth-moment
 `q̂`, and assume `β² (1 - 2q + q̂) > 1`.  Then `ψ_N(λ)` converges for every `λ` to a limit `ψ(λ)`,
 and `ψ` is not differentiable at `0`.  The convergence holds for all `β` and `h`
 (`exists_tendsto_skCoupledFreeEnergy`). -/
-theorem exists_sk_coupled_limit_not_differentiableAt (β h q qhat : ℝ) (hh : h ≠ 0)
+theorem exists_sk_coupled_limit_not_differentiableAt (β h q qhat : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hqhat : ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     (hAT : 1 < β ^ 2 * (1 - 2 * q + qhat)) :
     ∃ ψ : ℝ → ℝ, (∀ lam, Tendsto (fun N => skCoupledFreeEnergy N β h lam) atTop (𝓝 (ψ lam))) ∧
       ¬ DifferentiableAt ℝ ψ 0 := by
   obtain ⟨ψ, hψ, -⟩ := exists_tendsto_skCoupledFreeEnergy β h
-  exact ⟨ψ, hψ, sk_coupled_limit_not_differentiableAt β h q qhat hh hfix hqhat hAT one_pos
+  exact ⟨ψ, hψ, sk_coupled_limit_not_differentiableAt β h q qhat hfix hqhat hAT one_pos
     fun lam _ => (hψ lam).comp (tendsto_add_atTop_nat 1)⟩
 
 end Existence

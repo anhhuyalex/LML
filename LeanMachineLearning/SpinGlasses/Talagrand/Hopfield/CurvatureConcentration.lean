@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
@@ -158,8 +159,7 @@ theorem concaveOn_sum_log_cosh_map {ι E F : Type*} [Fintype ι] [NormedAddCommG
   have h1 := ConcaveOn.comp_linear_contractive_sub_mul_norm_sq
     (g := fun z => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i))) (t := a / 2 - κ)
     (by convert hconc using 2 with z; ring) (sub_nonneg.2 hκ) A.adjoint.toLinearMap
-    (fun z => (A.adjoint.le_of_opNorm_le (by rwa [LinearIsometryEquiv.norm_map]) z).trans_eq
-      (one_mul _)) hC' hmaps
+    (ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA) hC' hmaps
   convert h1 using 2 with z
   simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.adjoint_inner_right]
   ring

@@ -6,10 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
-public import Mathlib.Probability.Moments.Basic
-public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSumTail
 public import TauCeti.Probability.Distributions.Rademacher.Khintchine
 
 /-!
@@ -17,7 +14,8 @@ public import TauCeti.Probability.Distributions.Rademacher.Khintchine
 
 The product of Rademacher laws is the law of independent uniform signs. This file has its
 invariance under changes of signs, the exponential moments of partial sums, and Chernoff's bound
-with the rate `θ x - log cosh θ`.
+with the rate `θ x - log cosh θ`. The bounds for weighted sums are in
+`LeanMachineLearning.ForMathlib.Probability.Moments.SignSumTail`.
 
 ## Main results
 
@@ -27,8 +25,6 @@ with the rate `θ x - log cosh θ`.
   of the sign of one coordinate.
 * `TauCeti.Probability.integral_exp_mul_sum_pi_rademacherMeasure`: the exponential moments.
 * `TauCeti.Probability.measureReal_pi_rademacherMeasure_lt_sum_le`: Chernoff's bound.
-* `TauCeti.Probability.measureReal_pi_rademacherMeasure_lt_abs_sum_le`: Hoeffding's bound for the
-  absolute value.
 * `TauCeti.Probability.integral_abs_sum_add_one_pow_pi_rademacherMeasure_le`: the even moments of
   `|S| + 1`, for a sum `S` of independent signs.
 
@@ -75,20 +71,24 @@ theorem measurePreserving_update_neg_pi_rademacherMeasure [DecidableEq ι] (i : 
   · subst h; simp
   · simp [update_of_ne h]
 
+/-- The coordinates are independent under the product of Rademacher laws. -/
+theorem iIndepFun_eval_pi_rademacherMeasure :
+    iIndepFun (fun j (x : ι → ℝ) => x j) (Measure.pi fun _ : ι => rademacherMeasure) :=
+  iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id
+
+/-- A coordinate has the Rademacher law under the product of Rademacher laws. -/
+theorem hasLaw_eval_pi_rademacherMeasure (j : ι) :
+    HasLaw (fun x : ι → ℝ => x j) rademacherMeasure (Measure.pi fun _ : ι => rademacherMeasure) :=
+  ⟨(measurable_pi_apply j).aemeasurable,
+    (measurePreserving_eval (fun _ : ι => rademacherMeasure) j).map_eq⟩
+
 /-- The exponential moment of a sum of independent signs. -/
 theorem integral_exp_mul_sum_pi_rademacherMeasure (s : Finset ι) (θ : ℝ) :
     ∫ x, exp (θ * ∑ j ∈ s, x j) ∂(Measure.pi fun _ : ι => rademacherMeasure) =
       cosh θ ^ s.card := by
-  have hind : iIndepFun (fun j (x : ι → ℝ) => x j) (Measure.pi fun _ : ι => rademacherMeasure) :=
-    iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id
-  have h := hind.mgf_sum (t := θ) (fun j => measurable_pi_apply j) s
-  have h1 (j : ι) : mgf (fun x : ι → ℝ => x j) (Measure.pi fun _ : ι => rademacherMeasure) θ =
-      cosh θ := by
-    rw [← mgf_id_rademacherMeasure, mgf, mgf]
-    exact integral_comp_eval (μ := fun _ : ι => rademacherMeasure) (i := j)
-      (f := fun x => exp (θ * id x)) (by fun_prop)
-  rw [prod_congr rfl fun j _ => h1 j, prod_const] at h
-  simpa only [mgf, Finset.sum_apply] using h
+  simpa only [mgf, mul_one, prod_const] using
+    iIndepFun_eval_pi_rademacherMeasure.mgf_sum_mul_of_hasLaw_rademacherMeasure
+      hasLaw_eval_pi_rademacherMeasure s (fun _ => 1) θ
 
 /-- The exponential of a sum of independent signs is integrable. -/
 theorem integrable_exp_mul_sum_pi_rademacherMeasure (s : Finset ι) (θ : ℝ) :
@@ -126,35 +126,14 @@ the sum exceeds `x N` with probability at most `exp (-N (θ x - log cosh θ))`, 
 theorem measureReal_pi_rademacherMeasure_lt_sum_le (s : Finset ι) {θ : ℝ} (hθ : 0 ≤ θ) (x : ℝ) :
     (Measure.pi fun _ : ι => rademacherMeasure).real {y | x * Fintype.card ι < ∑ j ∈ s, y j} ≤
       exp (-(Fintype.card ι * (θ * x - log (cosh θ)))) := by
-  have h := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun y => (exp_pos _).le)
-    (integrable_exp_mul_sum_sub_pi_rademacherMeasure s θ (x * Fintype.card ι)) 1
-  rw [one_mul] at h
-  exact (measureReal_mono fun y hy => one_le_exp (mul_nonneg hθ (sub_pos.2 hy).le)).trans
-    (h.trans (integral_exp_mul_sum_sub_pi_rademacherMeasure_le s θ x))
-
-/-- **Hoeffding's bound for the absolute value of a sum of independent signs**, for a sum over a
-part `s` of the sites. -/
-theorem measureReal_pi_rademacherMeasure_lt_abs_sum_le (s : Finset ι) {x : ℝ} (hx : 0 ≤ x) :
-    (Measure.pi fun _ : ι => rademacherMeasure).real {y | x * Fintype.card ι < |∑ j ∈ s, y j|} ≤
-      2 * exp (-(Fintype.card ι * x ^ 2 / 2)) := by
-  have hlc : log (cosh x) ≤ x ^ 2 / 2 := by
-    rw [log_le_iff_le_exp (cosh_pos _)]
-    exact cosh_le_exp_half_sq _
-  have h1 : (Measure.pi fun _ : ι => rademacherMeasure).real
-      {y | x * Fintype.card ι < ∑ j ∈ s, y j} ≤ exp (-(Fintype.card ι * x ^ 2 / 2)) := by
-    refine (measureReal_pi_rademacherMeasure_lt_sum_le s hx x).trans (exp_le_exp.2 ?_)
-    nlinarith [mul_le_mul_of_nonneg_left hlc (Nat.cast_nonneg (α := ℝ) (Fintype.card ι))]
-  have h2 := (measurePreserving_mul_pi_rademacherMeasure (ι := ι) (σ := fun _ => -1)
-    fun _ => Or.inr rfl).measureReal_preimage (s := {y | x * Fintype.card ι < ∑ j ∈ s, y j})
-      (measurableSet_lt measurable_const (by fun_prop)).nullMeasurableSet
-  have hsub : {y : ι → ℝ | x * Fintype.card ι < |∑ j ∈ s, y j|} ⊆
-      {y | x * Fintype.card ι < ∑ j ∈ s, y j} ∪
-        (fun (y : ι → ℝ) j => y j * -1) ⁻¹' {y | x * Fintype.card ι < ∑ j ∈ s, y j} := by
-    intro y hy
-    simpa [lt_abs] using hy
-  refine (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans ?_)
-  rw [h2]
-  linarith
+  have hind := iIndepFun_eval_pi_rademacherMeasure (ι := ι)
+  have h := hind.measureReal_le_sum_mul_le_exp_of_hasLaw_rademacherMeasure
+    hasLaw_eval_pi_rademacherMeasure s (fun _ => 1) (x * Fintype.card ι) hθ
+  simp only [mul_one, sum_const, nsmul_eq_mul] at h
+  refine (measureReal_mono (Set.ofPred_subset_ofPred.2 fun y hy => hy.le)).trans
+    (h.trans (exp_le_exp.2 ?_))
+  have h1 : (s.card : ℝ) ≤ Fintype.card ι := Nat.cast_le.2 (card_le_univ s)
+  linarith [mul_le_mul_of_nonneg_right h1 (log_nonneg (one_le_cosh θ))]
 
 /-- The even moments of a sum of independent signs are at most the moments of a centred Gaussian
 variable with variance `|ι|`, by Khintchine's inequality. -/
@@ -163,9 +142,8 @@ theorem integral_sum_pow_pi_rademacherMeasure_le (s : Finset ι) (k : ℕ) :
       (2 * k - 1)‼ * (Fintype.card ι : ℝ) ^ k := by
   have h := integral_norm_sum_smul_pow_le_doubleFactorial_mul
     (μ := Measure.pi fun _ : ι => rademacherMeasure) (ε := fun j (y : ι → ℝ) => y j)
-    (iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id) s
-    (fun j _ => ⟨(measurable_pi_apply j).aemeasurable,
-      (measurePreserving_eval (fun _ : ι => rademacherMeasure) j).map_eq⟩) (fun _ => (1 : ℝ)) k
+    iIndepFun_eval_pi_rademacherMeasure s (fun j _ => hasLaw_eval_pi_rademacherMeasure j)
+    (fun _ => (1 : ℝ)) k
   simp only [smul_eq_mul, mul_one, norm_eq_abs, (even_two_mul k).pow_abs, abs_one, one_pow,
     sum_const, nsmul_eq_mul] at h
   refine h.trans ?_

@@ -27,6 +27,9 @@ taking `a i = id` gives continuity in the signal-to-noise ratio.
 * `ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo_of_integrable_sq`: the I-MMSE theorem.
 * `ProbabilityTheory.convexOn_scalarChannelFreeEntropy_of_integrable_sq`,
   `ProbabilityTheory.concaveOn_scalarChannelMutualInfo_of_integrable_sq`.
+* `ProbabilityTheory.scalarChannelFreeEntropy_add_mul_sub_le`,
+  `ProbabilityTheory.lipschitzOnWith_scalarChannelFreeEntropy`: supporting lines and the Lipschitz
+  constant on `[0, ∞)`.
 
 ## References
 
@@ -725,6 +728,49 @@ theorem concaveOn_scalarChannelMutualInfo_of_integrable_sq :
     ring
   exact (hlin.sub (convexOn_scalarChannelFreeEntropy_of_integrable_sq h2)).congr
     fun t _ => (scalarChannelMutualInfo_def μ t).symm
+
+/-- **Supporting lines of the free entropy**: `F(s) + q(s) / 2 * (t - s) ≤ F(t)` for all `s, t ≥ 0`,
+also at the end point `0`. -/
+theorem scalarChannelFreeEntropy_add_mul_sub_le {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    scalarChannelFreeEntropy μ s + scalarChannelOverlap μ s / 2 * (t - s) ≤
+      scalarChannelFreeEntropy μ t := by
+  have hF := continuousOn_scalarChannelFreeEntropy_of_integrable_sq h2
+  have hq := continuousOn_scalarChannelOverlap_of_integrable_sq h2
+  have hcl : closure (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) = Ici 0 ×ˢ Ici 0 := by
+    rw [closure_prod_eq, closure_Ioi]
+  have hm₁ : MapsTo Prod.fst (Ici (0 : ℝ) ×ˢ Ici (0 : ℝ)) (Ici 0) := fun _ h => h.1
+  have hm₂ : MapsTo Prod.snd (Ici (0 : ℝ) ×ˢ Ici (0 : ℝ)) (Ici 0) := fun _ h => h.2
+  refine le_on_closure (s := Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) (f := fun p : ℝ × ℝ =>
+    scalarChannelFreeEntropy μ p.1 + scalarChannelOverlap μ p.1 / 2 * (p.2 - p.1))
+    (g := fun p => scalarChannelFreeEntropy μ p.2) (fun p hp => ?_) ?_ ?_ (x := (s, t))
+    (hcl ▸ ⟨hs, ht⟩)
+  · have hc := convexOn_scalarChannelFreeEntropy_of_integrable_sq h2
+    have hd := hasDerivAt_scalarChannelFreeEntropy_of_integrable_sq h2 hp.1
+    rcases lt_trichotomy p.1 p.2 with h | h | h
+    · have h1 := hc.le_slope_of_hasDerivAt hp.1 hp.2 h hd
+      rw [slope_def_field, le_div_iff₀ (sub_pos.2 h)] at h1
+      linarith
+    · simp [h]
+    · have h1 := hc.slope_le_of_hasDerivAt hp.2 hp.1 h hd
+      rw [slope_def_field, div_le_iff₀ (sub_pos.2 h)] at h1
+      linarith
+  · rw [hcl]
+    exact (hF.comp continuousOn_fst hm₁).add (((hq.comp continuousOn_fst hm₁).div_const 2).mul
+      (continuousOn_snd.sub continuousOn_fst))
+  · rw [hcl]
+    exact hF.comp continuousOn_snd hm₂
+
+/-- The free entropy is Lipschitz on `[0, ∞)` with constant `𝔼 [X²] / 2`. -/
+theorem lipschitzOnWith_scalarChannelFreeEntropy :
+    LipschitzOnWith (Real.toNNReal ((∫ x, x ^ 2 ∂μ) / 2)) (scalarChannelFreeEntropy μ) (Ici 0) := by
+  refine LipschitzOnWith.of_le_add_mul' _ fun s hs t ht => ?_
+  have h := scalarChannelFreeEntropy_add_mul_sub_le h2 hs ht
+  have h1 := mul_le_mul_of_nonneg_left (le_abs_self (s - t))
+    (div_nonneg (scalarChannelOverlap_nonneg μ s) zero_le_two)
+  have h3 := mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right
+    (scalarChannelOverlap_le_of_integrable_sq h2 hs) zero_le_two) (abs_nonneg (s - t))
+  rw [Real.dist_eq]
+  linarith
 
 end Limit
 

@@ -11,7 +11,7 @@ Let $I$ be an index set with a filter $l$. For each $i\in I$ let $(Y^i_k)_{k\in\
 \begin{definition}[Kac's chaos]\label{def:ps:chaos}
   \lean{ProbabilityTheory.IsKacChaotic, ProbabilityTheory.isKacChaotic_def}
   \leanok
-\litsource{Kac 1956; Chaintron and Diez, Part~I, arXiv:2203.00446, Definition~3.18, (59); Golse, arXiv:1301.5494, Definition~1.6.1}
+\litsource{Kac 1956; Sznitman, \emph{Topics in propagation of chaos}, 1991, Chapter~I, Definition~2.1, (2.1); Chaintron and Diez, Part~I, arXiv:2203.00446, Definition~3.18, (59); Golse, arXiv:1301.5494, Definition~1.6.1}
 Let $\nu$ be a probability measure on $X$. The systems are \emph{chaotic} with limit law $\nu$ if for every $m$ the joint law of $m$ distinct particles converges weakly to $\nu^{\otimes m}$ along $l$, uniformly in the choice of the particles.
 \end{definition}
 
@@ -20,7 +20,7 @@ Let $\nu$ be a probability measure on $X$. The systems are \emph{chaotic} with l
         ProbabilityTheory.integral_pi_empiricalMeasureOfFintype,
         ProbabilityTheory.abs_integral_marginal_sub_integral_pi_empiricalMeasure_le}
   \leanok
-\litsource{Chaintron and Diez, Part~I, arXiv:2203.00446, Lemma~3.11, (56)}
+\litsource{Sznitman, \emph{Topics in propagation of chaos}, 1991, Chapter~I, (2.3); Chaintron and Diez, Part~I, arXiv:2203.00446, Lemma~3.11, (56)}
 Let $(Y_k)$ be an exchangeable system of $N\ge1$ particles with empirical measure $L_N=\frac1N\sum_k\delta_{Y_k}$, and let $F:X^m\to\mathbb R$ be measurable with $|F|\le C$. For distinct $k_1,\dots,k_m$,
 \[
  \Big|\mathbb EF(Y_{k_1},\dots,Y_{k_m})-\mathbb E\int F\,\mathrm dL_N^{\otimes m}\Big|\le\frac{2C\,m(m-1)}{N}.
@@ -38,7 +38,7 @@ The integral of $F$ against $L_N^{\otimes m}$ is the average of $F(Y_{j_1},\dots
         ProbabilityTheory.abs_integral_prod_sub_prod_le}
   \leanok
   \uses{lem:ps:tuples}
-\litsource{No source found for this form; the computation is that of the proof of Lemma~3.19 of Chaintron and Diez, Part~I, arXiv:2203.00446}
+\litsource{No source found for this form; the computation is that of the proof of Proposition~2.2 in Sznitman, \emph{Topics in propagation of chaos}, 1991, Chapter~I, (2.2)--(2.3)}
 Let $(Y_k)$ be an exchangeable system of $N\ge1$ particles, let $h_1,\dots,h_m$ be measurable with $|h_j|\le C$, and let $\nu$ be a probability measure. Put $c_j=\int h_j\,\mathrm d\nu$ and suppose that $\mathbb E(h_j(Y_k)-c_j)(h_j(Y_l)-c_j)\le\delta$ for all $j$ and all $k\ne l$, where $\delta\ge0$. For distinct $k_1,\dots,k_m$,
 \[
  \Big|\mathbb E\prod_{j=1}^mh_j(Y_{k_j})-\prod_{j=1}^mc_j\Big|\le\frac{2C^m\,m(m-1)}N+m\,C^{m-1}\sqrt{\frac{4C^2}N+\delta}.
@@ -68,7 +68,7 @@ If $P_i(Z_i\notin U)\to0$ for all $U$ and $f$ is bounded and continuous, then $|
         ProbabilityTheory.tendsto_measure_empiricalMeasure_notMem_nhds_of_pair}
   \leanok
   \uses{def:ps:chaos, lem:ps:tuples, lem:ps:constant}
-\litsource{Chaintron and Diez, Part~I, arXiv:2203.00446, Lemma~3.19, where it is credited to Sznitman, \emph{Topics in propagation of chaos}, 1991, Proposition~2.2; Golse, arXiv:1301.5494, Theorem~1.6.2}
+\litsource{Sznitman, \emph{Topics in propagation of chaos}, 1991, Chapter~I, Proposition~2.2 and Remark~2.3; Chaintron and Diez, Part~I, arXiv:2203.00446, Lemma~3.19; Golse, arXiv:1301.5494, Theorem~1.6.2}
 Suppose that the systems are exchangeable and that their sizes tend to infinity along $l$. Let $L^i$ be the empirical measure of system $i$. The following are equivalent.
 \begin{enumerate}
 \item The systems are chaotic with limit law $\nu$.
@@ -114,7 +114,7 @@ Both results describe a large exchangeable family by a measure. In Theorem~\ref{
         ProbabilityTheory.measure_ofReal_le_edist_le}
   \leanok
   \uses{def:ps:chaos}
-\litsource{No source found for this form; it is the standard coupling method; compare Chaintron and Diez, Part~I, arXiv:2203.00446, Definition~3.20, and Part~II, arXiv:2106.14812, Theorem~3.1}
+\litsource{No source found for this form; it is the standard coupling method; compare Sznitman, \emph{Topics in propagation of chaos}, 1991, Chapter~I, Theorem~1.4, (1.8); Chaintron and Diez, Part~I, arXiv:2203.00446, Definition~3.20, and Part~II, arXiv:2106.14812, Theorem~3.1}
 Let $X$ be a separable (pseudo)metric space and let the systems be exchangeable. Suppose that for every $m$ and $\varepsilon>0$, eventually along $l$, there are $m$ distinct particles $Y_{k_1},\dots,Y_{k_m}$ and independent random variables $Z_1,\dots,Z_m$ of law $\nu$ on the same probability space, with $P(d(Y_{k_j},Z_j)\ge\varepsilon)\le\varepsilon$ for all $j$. Then the systems are chaotic with limit law $\nu$.
 \end{theorem}
 \begin{proof}

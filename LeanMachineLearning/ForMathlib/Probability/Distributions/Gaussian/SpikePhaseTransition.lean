@@ -696,9 +696,9 @@ private theorem continuousOn_integral_one_sub_tanh_sq_sq :
       (1 - tanh (√t * (√t * p.1 + p.2)) ^ 2) ^ 2).continuousOn)
 
 /-- Above the threshold `lam = 1`, the Rademacher overlap map lies strictly above the diagonal
-at some point of `(0, 1)`. -/
-private theorem exists_lt_scalarChannelOverlap_rademacher {lam : ℝ} (hlam : 1 < lam) :
-    ∃ m₁, 0 < m₁ ∧ m₁ < 1 ∧ m₁ < scalarChannelOverlap ℛ (lam * m₁) := by
+near zero. -/
+private theorem exists_forall_lt_scalarChannelOverlap_rademacher {lam : ℝ} (hlam : 1 < lam) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ m₀ < 1 ∧ ∀ m ∈ Set.Ioc 0 m₀, m < scalarChannelOverlap ℛ (lam * m) := by
   have hlam0 : 0 < lam := by linarith
   -- q'(t) → 1 as t → 0⁺ by dominated convergence.
   set q' : ℝ → ℝ := fun t =>
@@ -712,9 +712,8 @@ private theorem exists_lt_scalarChannelOverlap_rademacher {lam : ℝ} (hlam : 1 
   have hinv_lt : lam⁻¹ < 1 := inv_lt_one_of_one_lt₀ hlam
   obtain ⟨δ, hδ_pos, hδ_gt⟩ := Metric.continuousWithinAt_iff.1
     (hq'_cont 0 (mem_Ici.2 le_rfl)) (1 - lam⁻¹) (by linarith)
-  set m₁ : ℝ := min (1 / 2) (δ / (2 * lam))
-  have hm₁_pos : 0 < m₁ := lt_min (by norm_num) (by positivity)
-  have hm₁_lt : m₁ < 1 := (min_le_left _ _).trans_lt (by norm_num)
+  refine ⟨min (1 / 2) (δ / (2 * lam)), lt_min (by norm_num) (by positivity),
+    (min_le_left _ _).trans_lt (by norm_num), fun m₁ ⟨hm₁_pos, hm₁_le⟩ => ?_⟩
   obtain ⟨c, hc, hmv⟩ := exists_hasDerivAt_eq_slope (scalarChannelOverlap ℛ) q'
     (mul_pos hlam0 hm₁_pos)
     (continuousOn_scalarChannelOverlap_rademacher.mono Icc_subset_Ici_self)
@@ -724,7 +723,8 @@ private theorem exists_lt_scalarChannelOverlap_rademacher {lam : ℝ} (hlam : 1 
   have hc_dist : dist c 0 < δ := by
     rw [Real.dist_eq, sub_zero, abs_of_pos hc.1]
     calc c < lam * m₁ := hc.2
-      _ ≤ lam * (δ / (2 * lam)) := mul_le_mul_of_nonneg_left (min_le_right _ _) hlam0.le
+      _ ≤ lam * (δ / (2 * lam)) :=
+          mul_le_mul_of_nonneg_left (hm₁_le.trans (min_le_right _ _)) hlam0.le
       _ = δ / 2 := by field_simp
       _ < δ := by linarith
   have hqc_gt : lam⁻¹ < q' c := by
@@ -740,14 +740,33 @@ private theorem exists_lt_scalarChannelOverlap_rademacher {lam : ℝ} (hlam : 1 
       rwa [inv_mul_cancel₀ hlam0.ne'] at this
     have := mul_lt_mul_of_pos_left this hm₁_pos
     linarith
-  exact ⟨m₁, hm₁_pos, hm₁_lt, sub_pos.1 hg1_pos⟩
+  exact sub_pos.1 hg1_pos
+
+/-- **Above the threshold every maximizer is positive**: for signs `±1` with equal probability and
+`1 < lam`, a maximizer of the replica-symmetric free entropy on `[0, 1]` is not zero. -/
+theorem pos_of_isMaxOn_spikeRSFreeEntropy_rademacher {lam m : ℝ} (hlam : 1 < lam)
+    (hm : m ∈ Icc (0 : ℝ) 1) (hmax : IsMaxOn (spikeRSFreeEntropy ℛ lam) (Icc 0 1) m) : 0 < m := by
+  have hlam0 : 0 < lam := by linarith
+  refine hm.1.lt_of_ne' fun h0 => ?_
+  subst h0
+  obtain ⟨m₀, hpos, hlt, h⟩ := exists_forall_lt_scalarChannelOverlap_rademacher hlam
+  have hc : ContinuousOn (spikeRSFreeEntropy ℛ lam) (Icc 0 m₀) :=
+    (continuousOn_spikeRSFreeEntropy ae_abs_le_one_rademacher hlam0.le).mono
+      (Icc_subset_Icc_right (by simpa using hlt.le))
+  obtain ⟨c, hc, he⟩ := exists_hasDerivAt_eq_slope _ _ hpos hc fun t ht =>
+    hasDerivAt_spikeRSFreeEntropy ae_abs_le_one_rademacher hlam0 ht.1
+  have h1 : 0 < lam / 2 * (scalarChannelOverlap ℛ (lam * c) - c) :=
+    mul_pos (half_pos hlam0) (sub_pos.2 (h c ⟨hc.1, hc.2.le⟩))
+  rw [he, sub_zero] at h1
+  exact (sub_pos.1 ((div_pos_iff_of_pos_right hpos).1 h1)).not_ge (hmax ⟨hpos.le, hlt.le⟩)
 
 /-- **Exercise 8.2 (model 1), supercritical existence:** for `1 < lam`, there exists
 `m ∈ Ioo 0 1` solving `m = q(lam * m)` for the Rademacher prior. -/
 theorem exists_pos_rademacher_selfConsistent_of_one_lt {lam : ℝ} (hlam : 1 < lam) :
     ∃ m ∈ Set.Ioo 0 1, m = scalarChannelOverlap ℛ (lam * m) := by
   have hlam0 : 0 < lam := by linarith
-  obtain ⟨m₁, hm₁_pos, hm₁_lt, hgt⟩ := exists_lt_scalarChannelOverlap_rademacher hlam
+  obtain ⟨m₁, hm₁_pos, hm₁_lt, hgt⟩ := exists_forall_lt_scalarChannelOverlap_rademacher hlam
+  replace hgt := hgt m₁ ⟨hm₁_pos, le_rfl⟩
   have hg1_pos : 0 < scalarChannelOverlap ℛ (lam * m₁) - m₁ := sub_pos.2 hgt
   have hg2_nonpos : scalarChannelOverlap ℛ (lam * 1) - 1 ≤ 0 := by
     linarith [scalarChannelOverlap_rademacher_lt_one (lam * 1)]

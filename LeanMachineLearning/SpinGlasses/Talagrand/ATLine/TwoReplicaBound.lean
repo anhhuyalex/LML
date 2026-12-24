@@ -35,7 +35,9 @@ factor. With `d = 0` the bound is replica symmetric.
   each leaf.
 * `SpinGlasses.integral_log_sum_exp_pair_add_le`: the interpolation for fixed weights of the leaves.
 * `SpinGlasses.pairGuerraBound`: the bound as a function of its parameters.
-* `SpinGlasses.integral_log_sum_exp_pair_le`: the bound, for every finite system.
+* `SpinGlasses.lipschitzWith_pairGuerraBound_field`: the bound is Lipschitz in the external field.
+* `SpinGlasses.integral_log_sum_exp_pair_le`: the bound, for every finite system and for external
+  fields that depend on the site. It is a sum over the sites.
 
 ## References
 
@@ -187,17 +189,17 @@ theorem integral_log_sum_exp_pair_add_le {Ω : Type*} [MeasurableSpace Ω] {P : 
     {q u e d s₁ s₂ : ℝ} (hd : 0 ≤ d) (he : e ^ 2 = 1) (hu : 0 ≤ q + e * u + d)
     (hs : s₁ ^ 2 + s₂ ^ 2 = a + c * q) (hs' : s₁ ^ 2 - s₂ ^ 2 = a + c * u) {v : ℝ}
     {T : Finset ((ι → ℤˣ) × (ι → ℤˣ))} (hT : T.Nonempty)
-    (hTv : ∀ p ∈ T, σ[p] ⬝ᵥ τ[p] = Fintype.card ι * v) (h lam : ℝ) {w : (Fin 1 → ℕ) → ℝ}
-    (hw0 : ∀ α, 0 < w α) (hw : Summable w) :
+    (hTv : ∀ p ∈ T, σ[p] ⬝ᵥ τ[p] = Fintype.card ι * v) (h : ι → ℝ) (lam : ℝ)
+    {w : (Fin 1 → ℕ) → ℝ} (hw0 : ∀ α, 0 < w α) (hw : Summable w) :
     ∫ ω, Real.log (∑ p ∈ T, Real.exp (H p.1 ω + H p.2 ω +
-          h * ∑ i, (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)))) ∂P +
+          ∑ i, h i * (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)))) ∂P +
         ∫ ℓ, Real.log (∑' α, w α * Real.exp (∑ i : Fin 1,
           √(2 * Fintype.card ι * (c * d) * (q + e * u + d)) * leafLabel ℓ α i))
             ∂labelLaw(fun _ => gaussianReal 0 1) ≤
       ∫ z : ((ι → ℝ) × (ι → ℝ)) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → ℝ),
         Real.log (∑' α, w α * Real.exp (∑ k, pairLogCosh lam
-          (h + s₁ * z.1.1 k + s₂ * z.1.2 k + ∑ i : Fin 1, √(c * d) * leafLabel z.2 α i k)
-          (h + s₁ * z.1.1 k - s₂ * z.1.2 k + e * ∑ i : Fin 1, √(c * d) * leafLabel z.2 α i k)))
+          (h k + s₁ * z.1.1 k + s₂ * z.1.2 k + ∑ i : Fin 1, √(c * d) * leafLabel z.2 α i k)
+          (h k + s₁ * z.1.1 k - s₂ * z.1.2 k + e * ∑ i : Fin 1, √(c * d) * leafLabel z.2 α i k)))
             ∂((γ[ι].prod γ[ι]).prod labelLaw(fun _ => γ[ι])) +
         Fintype.card ι * (c / 2 * ((1 - q - d) ^ 2 + (v - u - e * d) ^ 2) - lam * v) := by
   classical
@@ -224,7 +226,7 @@ theorem integral_log_sum_exp_pair_add_le {Ω : Type*} [MeasurableSpace Ω] {P : 
   let M : (ι → ℤˣ) × (ι → ℤˣ) → ℝ := fun p => ∫ z, X (p, 0) z ^ 2
     ∂((γ[ι].prod γ[ι]).prod labelLaw(fun _ => γ[ι]))
   let b : (ι → ℤˣ) × (ι → ℤˣ) → ℝ := fun p =>
-    h * ∑ i, (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)) + lam * (σ[p] ⬝ᵥ τ[p])
+    ∑ i, h i * (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)) + lam * (σ[p] ⬝ᵥ τ[p])
   have hM (p : (ι → ℤˣ) × (ι → ℤˣ)) (α : Fin 1 → ℕ) : ∫ z, X (p, α) z ^ 2
       ∂((γ[ι].prod γ[ι]).prod labelLaw(fun _ => γ[ι])) = M p := by
     simp only [M, sq]
@@ -280,10 +282,10 @@ theorem integral_log_sum_exp_pair_add_le {Ω : Type*} [MeasurableSpace Ω] {P : 
   -- the coupling is constant on the pairs with the overlap `v`
   have hleft : ∫ ω, Real.log (∑ p : T, Real.exp (H p.val.1 ω + H p.val.2 ω + b p)) ∂P =
       ∫ ω, Real.log (∑ p ∈ T, Real.exp (H p.1 ω + H p.2 ω +
-          h * ∑ i, (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)))) ∂P + lam * (n * v) := by
+          ∑ i, h i * (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)))) ∂P + lam * (n * v) := by
     have := hH.isProbabilityMeasure
     have hT' (ω : Ω) := Finset.sum_coe_sort T fun p => Real.exp (H p.1 ω + H p.2 ω +
-      h * ∑ i, (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)))
+      ∑ i, h i * (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)))
     simp only [← hT', ← integral_log_sum_exp_add_add_const hpair.integrable, b,
       hTv _ (Subtype.prop _)]
   -- the sum over all pairs is a product over the sites
@@ -296,8 +298,8 @@ theorem integral_log_sum_exp_pair_add_le {Ω : Type*} [MeasurableSpace Ω] {P : 
       exact hMs p) hw0 hw hT
   have hsite (α : Fin 1 → ℕ) (z : ((ι → ℝ) × (ι → ℝ)) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → ℝ)) :
       ∑ p, Real.exp (X (p, α) z + b p) = Real.exp (∑ k, pairLogCosh lam
-          (h + s₁ * z.1.1 k + s₂ * z.1.2 k + ∑ i : Fin 1, √(c * d) * leafLabel z.2 α i k)
-          (h + s₁ * z.1.1 k - s₂ * z.1.2 k +
+          (h k + s₁ * z.1.1 k + s₂ * z.1.2 k + ∑ i : Fin 1, √(c * d) * leafLabel z.2 α i k)
+          (h k + s₁ * z.1.1 k - s₂ * z.1.2 k +
             e * ∑ i : Fin 1, √(c * d) * leafLabel z.2 α i k)) := by
     rw [← sum_sum_exp_pair_field]
     refine Finset.sum_congr rfl fun p _ => congrArg _ ?_
@@ -311,39 +313,42 @@ theorem integral_log_sum_exp_pair_add_le {Ω : Type*} [MeasurableSpace Ω] {P : 
     Finset.sum_coe_sort T fun p => Real.exp (X (p, α) z + b p)
   simp only [hTX] at key
   linarith
-/-- **The one-site function in the two-replica bound is Lipschitz** in the two root variables. The
-two fields are `x + δ g` and `y + e δ g`,
-and the mean over the Gaussian variable `g` is taken with the parameter `m`. -/
+
+/-- **The one-site function in the two-replica bound is Lipschitz** in the two fields `x` and `y`,
+with the constant `1` for each of them. The mean over the Gaussian variable `g` is taken with the
+parameter `m`. -/
+theorem abs_logMeanExp_pairLogCosh_sub_le (lam e δ m x y x' y' : ℝ) :
+    |logMeanExp (fun g => pairLogCosh lam (x + δ * g) (y + e * (δ * g))) (gaussianReal 0 1) m -
+      logMeanExp (fun g => pairLogCosh lam (x' + δ * g) (y' + e * (δ * g))) (gaussianReal 0 1) m| ≤
+      |x - x'| + |y - y'| := by
+  have hf (x y : ℝ) := lipschitzWith_pairLogCosh_add lam x y e
+  refine abs_logMeanExp_sub_le (fun _ => ?_) ?_ (fun _ => ?_) ?_ (.of_forall fun g =>
+    (abs_pairLogCosh_sub_le _ _ _ _ _).trans_eq (by simp only [add_sub_add_right_eq_sub]))
+  · simpa only [zero_add] using (hf x y).integrable_comp_add_mul_gaussianReal 0 δ
+  · simpa only [zero_add] using (hf x y).integrable_exp_mul_gaussianReal m 0 δ
+  · simpa only [zero_add] using (hf x' y').integrable_comp_add_mul_gaussianReal 0 δ
+  · simpa only [zero_add] using (hf x' y').integrable_exp_mul_gaussianReal m 0 δ
+
+/-- The one-site function in the two-replica bound is Lipschitz in the two root variables. -/
 theorem lipschitzWith_logMeanExp_pairLogCosh (lam h s₁ s₂ e δ m : ℝ) :
     ∃ K : ℝ≥0, LipschitzWith K fun y : ℝ × ℝ => logMeanExp (fun g => pairLogCosh lam
       (h + s₁ * y.1 + s₂ * y.2 + δ * g) (h + s₁ * y.1 - s₂ * y.2 + e * (δ * g)))
         (gaussianReal 0 1) m := by
-  refine ⟨2 * (Real.nnabs s₁ + Real.nnabs s₂), LipschitzWith.of_dist_le_mul fun y y' => ?_⟩
-  have hf (x x' : ℝ) := lipschitzWith_pairLogCosh_add lam x x' e
+  refine ⟨2 * (Real.nnabs s₁ + Real.nnabs s₂), LipschitzWith.of_dist_le_mul fun y y' =>
+    (abs_logMeanExp_pairLogCosh_sub_le _ _ _ _ _ _ _ _).trans ?_⟩
   have h1 : |y.1 - y'.1| ≤ dist y y' := (le_max_left _ _).trans_eq rfl
   have h2 : |y.2 - y'.2| ≤ dist y y' := (le_max_right _ _).trans_eq rfl
   have h3 := mul_le_mul_of_nonneg_left h1 (abs_nonneg s₁)
   have h4 := mul_le_mul_of_nonneg_left h2 (abs_nonneg s₂)
   rw [← abs_mul] at h3 h4
-  rw [Real.dist_eq]
-  refine abs_logMeanExp_sub_le (fun _ => ?_) ?_ (fun _ => ?_) ?_ (.of_forall fun g =>
-    (abs_pairLogCosh_sub_le _ _ _ _ _).trans ?_)
-  · simpa only [zero_add] using (hf (h + s₁ * y.1 + s₂ * y.2)
-      (h + s₁ * y.1 - s₂ * y.2)).integrable_comp_add_mul_gaussianReal 0 δ
-  · simpa only [zero_add] using (hf (h + s₁ * y.1 + s₂ * y.2)
-      (h + s₁ * y.1 - s₂ * y.2)).integrable_exp_mul_gaussianReal m 0 δ
-  · simpa only [zero_add] using (hf (h + s₁ * y'.1 + s₂ * y'.2)
-      (h + s₁ * y'.1 - s₂ * y'.2)).integrable_comp_add_mul_gaussianReal 0 δ
-  · simpa only [zero_add] using (hf (h + s₁ * y'.1 + s₂ * y'.2)
-      (h + s₁ * y'.1 - s₂ * y'.2)).integrable_exp_mul_gaussianReal m 0 δ
-  · have e1 : h + s₁ * y.1 + s₂ * y.2 + δ * g - (h + s₁ * y'.1 + s₂ * y'.2 + δ * g) =
-        s₁ * (y.1 - y'.1) + s₂ * (y.2 - y'.2) := by ring
-    have e2 : h + s₁ * y.1 - s₂ * y.2 + e * (δ * g) - (h + s₁ * y'.1 - s₂ * y'.2 + e * (δ * g)) =
-        s₁ * (y.1 - y'.1) - s₂ * (y.2 - y'.2) := by ring
-    rw [e1, e2]
-    push_cast [Real.coe_nnabs]
-    linarith [abs_add_le (s₁ * (y.1 - y'.1)) (s₂ * (y.2 - y'.2)),
-      abs_sub (s₁ * (y.1 - y'.1)) (s₂ * (y.2 - y'.2))]
+  have e1 : h + s₁ * y.1 + s₂ * y.2 - (h + s₁ * y'.1 + s₂ * y'.2) =
+      s₁ * (y.1 - y'.1) + s₂ * (y.2 - y'.2) := by ring
+  have e2 : h + s₁ * y.1 - s₂ * y.2 - (h + s₁ * y'.1 - s₂ * y'.2) =
+      s₁ * (y.1 - y'.1) - s₂ * (y.2 - y'.2) := by ring
+  rw [e1, e2]
+  push_cast [Real.coe_nnabs]
+  linarith [abs_add_le (s₁ * (y.1 - y'.1)) (s₂ * (y.2 - y'.2)),
+    abs_sub (s₁ * (y.1 - y'.1)) (s₂ * (y.2 - y'.2))]
 
 /-- **The two-replica bound** for one spin, as a function of its parameters: the coefficient `c` of
 the interaction, the field `h`, the overlaps `q`, `u` of different leaves, the increments `d`, `e d`
@@ -365,10 +370,37 @@ theorem pairGuerraBound_def (c h q u e d s₁ s₂ lam m v : ℝ) :
             ∂(gaussianReal 0 1).prod (gaussianReal 0 1) - lam * v +
         c / 2 * ((1 - q - d) ^ 2 + (v - u - e * d) ^ 2) - m * (c * d) * (q + e * u + d) := rfl
 
+/-- The one-site function in the two-replica bound is integrable in the two root variables. -/
+theorem integrable_logMeanExp_pairLogCosh (lam h s₁ s₂ e δ m : ℝ) :
+    Integrable (fun y : ℝ × ℝ => logMeanExp (fun g => pairLogCosh lam
+      (h + s₁ * y.1 + s₂ * y.2 + δ * g) (h + s₁ * y.1 - s₂ * y.2 + e * (δ * g)))
+        (gaussianReal 0 1) m) ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+  obtain ⟨L, hL⟩ := lipschitzWith_logMeanExp_pairLogCosh lam h s₁ s₂ e δ m
+  exact hL.integrable_comp (((memLp_id_gaussianReal 1).integrable le_rfl).comp_fst _ |>.prodMk
+    (((memLp_id_gaussianReal 1).integrable le_rfl).comp_snd _))
+
+/-- **The two-replica bound is Lipschitz in the external field.** So it is integrable for every law
+of the field with a finite first moment. -/
+theorem lipschitzWith_pairGuerraBound_field (c q u e d s₁ s₂ lam m v : ℝ) :
+    LipschitzWith 2 fun h => pairGuerraBound c h q u e d s₁ s₂ lam m v := by
+  refine LipschitzWith.of_dist_le_mul fun h h' => ?_
+  have hb (y : ℝ × ℝ) := (abs_logMeanExp_pairLogCosh_sub_le lam e (√(c * d)) m
+    (h + s₁ * y.1 + s₂ * y.2) (h + s₁ * y.1 - s₂ * y.2) (h' + s₁ * y.1 + s₂ * y.2)
+      (h' + s₁ * y.1 - s₂ * y.2)).trans_eq (by
+        simp only [add_sub_add_right_eq_sub, sub_sub_sub_cancel_right, two_mul] :
+          _ = 2 * |h - h'|)
+  simp only [← Real.norm_eq_abs (logMeanExp _ _ _ - _)] at hb
+  have key := norm_integral_le_of_norm_le_const (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
+    (.of_forall hb)
+  rw [integral_sub (integrable_logMeanExp_pairLogCosh ..) (integrable_logMeanExp_pairLogCosh ..),
+    probReal_univ, mul_one] at key
+  rw [Real.dist_eq, Real.dist_eq, pairGuerraBound_def, pairGuerraBound_def]
+  refine (congrArg _ (by ring)).trans_le key
+
 /-- **Guerra's bound for two replicas with a fixed overlap,** in a finite system with the external
-field `h`. The set `T` consists of pairs of configurations with the overlap `v`. The parameters are
-the overlaps `q`, `u` of different leaves, their increments `d` and `e d` with `e = ±1`, the
-Lagrange multiplier `lam` of the overlap, and the parameter `m` of the cascade. -/
+fields `h i` at the sites. The set `T` consists of pairs of configurations with the overlap `v`. The
+parameters are the overlaps `q`, `u` of different leaves, their increments `d` and `e d` with
+`e = ±1`, the Lagrange multiplier `lam` of the overlap, and the parameter `m` of the cascade. -/
 theorem integral_log_sum_exp_pair_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {H : (ι → ℤˣ) → Ω → ℝ} {a c κ : ℝ} (hc : 0 ≤ c) (hH : HasGaussianLaw (fun ω σ => H σ ω) P)
     (hH0 : ∀ σ, ∫ ω, H σ ω ∂P = 0)
@@ -378,55 +410,47 @@ theorem integral_log_sum_exp_pair_le {Ω : Type*} [MeasurableSpace Ω] {P : Meas
     {q u e d s₁ s₂ : ℝ} (hd : 0 ≤ d) (he : e ^ 2 = 1) (hu : 0 ≤ q + e * u + d)
     (hs : s₁ ^ 2 + s₂ ^ 2 = a + c * q) (hs' : s₁ ^ 2 - s₂ ^ 2 = a + c * u) {v : ℝ}
     {T : Finset ((ι → ℤˣ) × (ι → ℤˣ))} (hT : T.Nonempty)
-    (hTv : ∀ p ∈ T, σ[p] ⬝ᵥ τ[p] = Fintype.card ι * v) (h lam : ℝ) {m : ℝ} (hm0 : 0 < m)
-    (hm1 : m < 1) :
+    (hTv : ∀ p ∈ T, σ[p] ⬝ᵥ τ[p] = Fintype.card ι * v) (h : ι → ℝ) (lam : ℝ)
+    {m : ℝ} (hm0 : 0 < m) (hm1 : m < 1) :
     ∫ ω, Real.log (∑ p ∈ T, Real.exp (H p.1 ω + H p.2 ω +
-        h * ∑ i, (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)))) ∂P ≤
-      Fintype.card ι * pairGuerraBound c h q u e d s₁ s₂ lam m v := by
-  rw [pairGuerraBound_def]
+        ∑ i, h i * (((p.1 i : ℤ) : ℝ) + ((p.2 i : ℤ) : ℝ)))) ∂P ≤
+      ∑ k, pairGuerraBound c (h k) q u e d s₁ s₂ lam m v := by
+  simp only [pairGuerraBound_def]
   have hn : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
   have hζ0 : ∀ p < 1, 0 < (fun _ : ℕ => m) p := fun _ _ => hm0
   have hζ1 : ∀ p < 1, (fun _ : ℕ => m) p < 1 := fun _ _ => hm1
-  have hmono : StrictMonoOn (fun _ : ℕ => m) (Set.Iio 1) := fun x hx y hy hxy => by
-    simp only [Set.mem_Iio] at hx hy; lia
-  set G : ℝ × ℝ → ℝ := fun y => logMeanExp (fun g => pairLogCosh lam
-      (h + s₁ * y.1 + s₂ * y.2 + √(c * d) * g) (h + s₁ * y.1 - s₂ * y.2 + e * (√(c * d) * g)))
+  have hmono : StrictMonoOn (fun _ : ℕ => m) (Set.Iio 1) := by intro x hx y hy hxy; grind
+  set G : ι → ℝ × ℝ → ℝ := fun k y => logMeanExp (fun g => pairLogCosh lam
+      (h k + s₁ * y.1 + s₂ * y.2 + √(c * d) * g) (h k + s₁ * y.1 - s₂ * y.2 + e * (√(c * d) * g)))
         (gaussianReal 0 1) m with hG
-  obtain ⟨L, hL⟩ := lipschitzWith_logMeanExp_pairLogCosh lam h s₁ s₂ e (√(c * d)) m
-  have hid : Integrable (fun y : ℝ × ℝ => y) ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-    (((memLp_id_gaussianReal 1).integrable le_rfl).comp_fst _).prodMk
-      (((memLp_id_gaussianReal 1).integrable le_rfl).comp_snd _)
-  have hGi : Integrable G ((gaussianReal 0 1).prod (gaussianReal 0 1)) := hL.integrable_comp hid
+  have hGi (k : ι) : Integrable (G k) ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
+    integrable_logMeanExp_pairLogCosh ..
   have hmp (k : ι) : MeasurePreserving (fun y : (ι → ℝ) × (ι → ℝ) => (y.1 k, y.2 k))
       (γ[ι].prod γ[ι]) ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
     (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) k).prod
       (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) k)
-  have hGk (k : ι) : Integrable (fun y : (ι → ℝ) × (ι → ℝ) => G (y.1 k, y.2 k))
-      (γ[ι].prod γ[ι]) := (hmp k).integrable_comp_of_integrable hGi
-  have hGs : ∫ y : (ι → ℝ) × (ι → ℝ), ∑ k, G (y.1 k, y.2 k) ∂(γ[ι].prod γ[ι]) =
-      Fintype.card ι * ∫ y, G y ∂(gaussianReal 0 1).prod (gaussianReal 0 1) := by
-    rw [integral_finsetSum _ fun k _ => hGk k, Finset.sum_congr rfl fun k _ =>
-      ((integral_map (hmp k).aemeasurable (f := G) (by
-        rw [(hmp k).map_eq]; exact hGi.aestronglyMeasurable)).symm.trans
-          (by rw [(hmp k).map_eq]) :
-        ∫ y : (ι → ℝ) × (ι → ℝ), G (y.1 k, y.2 k) ∂(γ[ι].prod γ[ι]) =
-          ∫ y, G y ∂(gaussianReal 0 1).prod (gaussianReal 0 1))]
-    simp
+  have hGk (k : ι) : Integrable (fun y : (ι → ℝ) × (ι → ℝ) => G k (y.1 k, y.2 k))
+      (γ[ι].prod γ[ι]) := (hmp k).integrable_comp_of_integrable (hGi k)
+  have hGs : ∫ y : (ι → ℝ) × (ι → ℝ), ∑ k, G k (y.1 k, y.2 k) ∂(γ[ι].prod γ[ι]) =
+      ∑ k, ∫ y, G k y ∂(gaussianReal 0 1).prod (gaussianReal 0 1) := by
+    rw [integral_finsetSum _ fun k _ => hGk k]
+    exact Finset.sum_congr rfl fun k _ =>
+      (hmp k).integral_comp_of_aestronglyMeasurable (hGi k).aestronglyMeasurable
   have h2 := integral_log_tsum_cascadeWeight_mul_exp_linear hζ0 hζ1 hmono
     (c := fun _ => 2 * Fintype.card ι * (c * d) * (q + e * u + d)) (fun _ _ => by positivity)
     (HasLaw.id (μ := cascadeLaw(fun _ : ℕ => m).prod labelLaw(fun _ => gaussianReal 0 1)))
   have h3 := integral_log_tsum_cascadeWeight_mul_exp_root (π := γ[ι].prod γ[ι])
     (Λ := labelLaw(fun _ => γ[ι])) hζ0 hζ1 hmono
     (F := fun α ℓ y => ∑ k, pairLogCosh lam
-      (h + s₁ * y.1 k + s₂ * y.2 k + ∑ i : Fin 1, √(c * d) * leafLabel ℓ α i k)
-      (h + s₁ * y.1 k - s₂ * y.2 k + e * ∑ i : Fin 1, √(c * d) * leafLabel ℓ α i k))
+      (h k + s₁ * y.1 k + s₂ * y.2 k + ∑ i : Fin 1, √(c * d) * leafLabel ℓ α i k)
+      (h k + s₁ * y.1 k - s₂ * y.2 k + e * ∑ i : Fin 1, √(c * d) * leafLabel ℓ α i k))
     (fun α => by simp only [leafLabel_def, pairLogCosh_def]; fun_prop)
     (fun α ℓ y => Finset.sum_nonneg fun k _ => pairLogCosh_nonneg _ _ _)
-    (J := fun y => ∑ k, G (y.1 k, y.2 k)) (integrable_finsetSum _ fun k _ => hGk k)
+    (J := fun y => ∑ k, G k (y.1 k, y.2 k)) (integrable_finsetSum _ fun k _ => hGk k)
     fun y => by
       have h4 := integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono
-        (f := fun k x => pairLogCosh lam (h + s₁ * y.1 k + s₂ * y.2 k + x)
-          (h + s₁ * y.1 k - s₂ * y.2 k + e * x)) (K := fun _ => 1 + Real.nnabs e)
+        (f := fun k x => pairLogCosh lam (h k + s₁ * y.1 k + s₂ * y.2 k + x)
+          (h k + s₁ * y.1 k - s₂ * y.2 k + e * x)) (K := fun _ => 1 + Real.nnabs e)
         (fun k => lipschitzWith_pairLogCosh_add _ _ _ _) (fun _ => √(c * d)) HasLaw.id 0
       simpa only [Pi.zero_apply, zero_add, parisiRecursion_succ, parisiRecursion_zero] using h4
   have hA := (ae_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono HasLaw.id).mono fun w hw =>
@@ -438,6 +462,8 @@ theorem integral_log_sum_exp_pair_le {Ω : Type*} [MeasurableSpace Ω] {P : Meas
     integral_add' h5.1 (integrable_const _), ← integral_prod _ h2.1, h2.2, ← h5.2, h3.2,
     hGs] at h6
   simp only [integral_const, probReal_univ, one_smul, Finset.sum_range_one] at h6
+  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul]
   linarith
 
 end PairBound

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateSection
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricTruncatedSum
@@ -210,7 +210,9 @@ theorem measureReal_mul_interactionField_nonpos_le {F : ℝ → ℝ} (hF : Measu
         Real.exp (-s ^ 2 / (2 * (Fintype.card κ * v + B * s / 3))) := by
   classical
   set R : Measure (ι → ℝ) := Measure.pi fun _ : ι => rademacherMeasure with hR
-  refine measureReal_pi_le_of_ae_update_le (fun _ : κ => R) ν ?_ ?_
+  refine (measureReal_pi_le_integral_of_ae_update_le (fun _ : κ => R) ν ?_ (integrable_const
+    (Fintype.card κ * τ + Real.exp (-s ^ 2 / (2 * (Fintype.card κ * v + B * s / 3))))) ?_).trans_eq
+      (by simp)
   · simp only [interactionField_def]
     exact measurableSet_le (by fun_prop) measurable_const
   filter_upwards [ae_eq_one_or_eq_neg_one_pi_rademacherMeasure (ι := ι)] with x hx

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignExpMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
@@ -74,8 +75,7 @@ theorem integral_exp_inner_map_pivotRow_le [Fintype κ] {F : Type*} [NormedAddCo
     (hA : ‖A‖ ≤ 1) (u : F) :
     ∫ e, Real.exp ⟪A (pivotRow k₀ e), u⟫ ∂Measure.pi
         (fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) ≤ Real.exp (‖u‖ + ‖u‖ ^ 2 / 2) := by
-  have h : ‖A.adjoint u‖ ≤ ‖u‖ :=
-    (A.adjoint.le_of_opNorm_le (by rwa [LinearIsometryEquiv.norm_map]) u).trans_eq (one_mul _)
+  have h := ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA u
   simp only [← ContinuousLinearMap.adjoint_inner_right]
   refine (integral_exp_inner_pivotRow_le k₀ _).trans ?_
   gcongr

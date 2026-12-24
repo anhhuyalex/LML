@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IidLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LowerTailBoundedSum
 public import TauCeti.Analysis.Convex.ContinuousFDeriv
 
 /-!
@@ -29,6 +29,8 @@ The number of these variables is large if `θ Λ' θ - Λ θ < α`.
 
 ## Main results
 
+* `ProbabilityTheory.measureReal_pi_le_log_sum_exp_le`,
+  `ProbabilityTheory.measureReal_pi_log_sum_exp_lt_le`: the two bounds for a finite sum.
 * `ProbabilityTheory.tendsto_measureReal_le_log_sum_exp`: the upper bound for one `θ`.
 * `ProbabilityTheory.tendsto_measureReal_log_sum_exp_lt`: the lower bound for one `θ`.
 * `ProbabilityTheory.exists_isMinOn_div_mul_add`: the minimum exists.
@@ -89,6 +91,46 @@ theorem measureReal_pi_le_log_sum_exp_le {ι : Type*} [Fintype ι] [Nonempty ι]
     show exp (cgf id μ r) = mgf id μ r from exp_cgf hint,
     le_div_iff₀ (exp_pos _), mul_comm]
   exact h
+
+/-- **The lower bound on an exponential sum of i.i.d. variables**: with `p = μ [v, ∞)`, the sum
+`∑ i, exp (a x i)` is at least `(|ι| p / 4) exp (a v)` up to probability `exp (-|ι| p / 4)`. -/
+theorem measureReal_pi_log_sum_exp_lt_le {ι : Type*} [Fintype ι] [Nonempty ι] (μ : Measure ℝ)
+    [IsProbabilityMeasure μ] {a v : ℝ}
+    (ha : 0 ≤ a) (hp : μ.real (Ici v) ≠ 0) :
+    (Measure.pi fun _ : ι => μ).real
+        {x | log (∑ i, exp (a * x i)) < log (Fintype.card ι * μ.real (Ici v) / 4) + a * v} ≤
+      exp (-(Fintype.card ι * μ.real (Ici v) / 4)) := by
+  set m := (Fintype.card ι : ℝ) * μ.real (Ici v) with hm
+  have hm0 : 0 < m / 4 := div_pos (mul_pos (Nat.cast_pos.2 Fintype.card_pos)
+    (measureReal_nonneg.lt_of_ne' hp)) four_pos
+  set X : ι → (ι → ℝ) → ℝ := fun i x => (Ici v).indicator 1 (x i)
+  have hind : iIndepFun X (Measure.pi fun _ : ι => μ) :=
+    iIndepFun_pi (μ := fun _ => μ) (X := fun _ => (Ici v).indicator (1 : ℝ → ℝ))
+      fun _ => (measurable_one.indicator measurableSet_Ici).aemeasurable
+  have hint (i : ι) : ∫ x, X i x ∂(Measure.pi fun _ : ι => μ) = μ.real (Ici v) := by
+    rw [integral_comp_eval (μ := fun _ : ι => μ) (i := i) (f := (Ici v).indicator (1 : ℝ → ℝ))
+      (measurable_one.indicator measurableSet_Ici).aestronglyMeasurable,
+      integral_indicator_one measurableSet_Ici]
+  have htail := measureReal_sum_le_le_exp hind
+    (fun i => ((measurable_one.indicator measurableSet_Ici).comp
+      (measurable_pi_apply i)).aemeasurable)
+    (fun i => ae_of_all _ fun x => indicator_nonneg (fun _ _ => zero_le_one) _)
+    (fun i => ae_of_all _ fun x => indicator_le_self' (fun _ _ => zero_le_one) _) (m / 4)
+  simp only [hint, sum_const, card_univ, nsmul_eq_mul, ← hm] at htail
+  refine le_trans (measureReal_mono fun x hx => ?_)
+    (htail.trans_eq (congrArg exp (by ring)))
+  by_contra h
+  replace h : m / 4 < ∑ i, X i x := not_le.1 h
+  have hle : (∑ i, X i x) * exp (a * v) ≤ ∑ i, exp (a * x i) := by
+    rw [sum_mul]
+    refine sum_le_sum fun i _ => ?_
+    by_cases hi : x i ∈ Ici v
+    · simpa [X, hi] using mul_le_mul_of_nonneg_left (mem_Ici.1 hi) ha
+    · simp [X, hi, (exp_pos _).le]
+  have := log_le_log (mul_pos hm0 (exp_pos _))
+    ((mul_le_mul_of_nonneg_right h.le (exp_pos _).le).trans hle)
+  rw [log_mul hm0.ne' (exp_pos _).ne', log_exp] at this
+  exact not_lt.2 this hx
 
 section Limit
 

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
 public import Mathlib.MeasureTheory.Measure.DiracProba
@@ -30,6 +31,8 @@ finitely many levels, see `SpinGlasses.monotonePathRecursion_lt_of_map_eq`.
 
 * `SpinGlasses.existsUnique_forall_parisiFunctionalOfLaw_le`: uniqueness of the minimizer for a
   general terminal function.
+* `SpinGlasses.existsUnique_forall_parisiFunctionalOfLaw_log_cosh_add_le`: uniqueness for the models
+  with a field `h`.
 * `SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum`: uniqueness of the Parisi
   measure for a general covariance function.
 * `SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum_iff`: the mixed `p`-spin models.
@@ -73,23 +76,20 @@ theorem existsUnique_forall_parisiFunctionalOfLaw_le {D D₂ κ k : ℝ} (hf : D
   rw [ProbabilityMeasure.coe_mk] at h2
   linarith
 
-/-- The second derivative of `log (2 cosh x)` is `1 / cosh² x`, which is at least
-`1 / cosh (2 x)`. -/
-private theorem log_two_mul_cosh_derivative_bounds :
-    (Differentiable ℝ fun x => Real.log (2 * Real.cosh x)) ∧
-      (∀ x, |deriv (fun x => Real.log (2 * Real.cosh x)) x| ≤ 1) ∧
-      Differentiable ℝ (deriv fun x => Real.log (2 * Real.cosh x)) ∧
-      (∀ x, |deriv (deriv fun x => Real.log (2 * Real.cosh x)) x| ≤ 1) ∧
-      ∀ x, 1 * (Real.cosh (2 * x))⁻¹ ≤ deriv (deriv fun x => Real.log (2 * Real.cosh x)) x := by
-  have h := log_cosh_sub_const_derivative_bounds (-Real.log 2)
-  simp only [sub_neg_eq_add, add_comm _ (Real.log 2), ← Real.log_two_mul_cosh] at h
-  refine ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, fun x => ?_⟩
-  rw [show deriv (fun x => Real.log (2 * Real.cosh x)) = Real.tanh from
-    funext fun x => (Real.hasDerivAt_log_two_mul_cosh x).deriv, Real.deriv_tanh_eq]
-  dsimp only
-  rw [Real.one_sub_tanh_sq, one_mul, one_div]
-  refine inv_anti₀ (pow_pos (Real.cosh_pos x) 2) ?_
-  linarith [Real.cosh_two_mul x, sq_nonneg (Real.sinh x)]
+/-- **The Parisi measure of a model with a field is unique.** Let `h` be a real number, and let `Cz`
+be continuous and strictly increasing on `[0, 1]`. Then exactly one law on `[0, 1]` minimizes the
+Parisi functional with the terminal function `log (2 cosh (x + h))`. -/
+theorem existsUnique_forall_parisiFunctionalOfLaw_log_cosh_add_le (h : ℝ)
+    (hCz : ContinuousOn Cz (Icc 0 1)) (hzm : StrictMonoOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
+    (hCy : ContinuousOn Cy (Icc 0 1)) :
+    ∃! μ : ProbabilityMeasure (Icc (0 : ℝ) 1), ∀ ν : ProbabilityMeasure (Icc (0 : ℝ) 1),
+      parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh (x + h))) Cz Cy μ ≤
+        parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh (x + h))) Cz Cy ν := by
+  obtain ⟨h1, h2, h3, h4, -⟩ := Real.log_two_mul_cosh_add_derivative_bounds h
+  refine existsUnique_forall_parisiFunctionalOfLaw_le (k := 2) h1 h2 h3 h4
+    (Real.exp_pos (-(2 * |h|))) (fun x => ?_) hCz hzm hz0 hCy
+  rw [Real.deriv_deriv_log_two_mul_cosh_comp_add]
+  exact Real.exp_neg_mul_inv_cosh_le_one_sub_tanh_sq h x
 
 /-- **The Parisi measure is unique,** if `Cz` is strictly increasing on `[0, 1]`: the infimum of the
 Parisi functional over the discrete order parameters is the value at exactly one law on `[0, 1]`. -/
@@ -99,12 +99,12 @@ theorem existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum (hCz : ContinuousOn 
       parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x)) Cz Cy μ =
         parisiInfimum Cz Cy := by
   obtain ⟨⟨μ, hμ⟩, hle⟩ := isLeast_parisiInfimum hCz hCy hzm.monotoneOn hz0
-  obtain ⟨h1, h2, h3, h4, h5⟩ := log_two_mul_cosh_derivative_bounds
   have hmin {ν : ProbabilityMeasure (Icc (0 : ℝ) 1)} (hν : parisiFunctionalOfLaw
       (fun x => Real.log (2 * Real.cosh x)) Cz Cy ν = parisiInfimum Cz Cy)
       (ν' : ProbabilityMeasure (Icc (0 : ℝ) 1)) := hν.trans_le (hle (mem_range_self ν'))
-  exact ⟨μ, hμ, fun ν hν => (existsUnique_forall_parisiFunctionalOfLaw_le h1 h2 h3 h4 one_pos h5 hCz
-    hzm hz0 hCy).unique (hmin hν) (hmin hμ)⟩
+  have hu := existsUnique_forall_parisiFunctionalOfLaw_log_cosh_add_le 0 hCz hzm hz0 hCy
+  simp only [add_zero] at hu
+  exact ⟨μ, hμ, fun ν hν => hu.unique (hmin hν) (hmin hμ)⟩
 
 /-- **The mixed `p`-spin models with exactly one Parisi measure.** Let `ξ(x) = ∑ₚ a p x^p` with
 `a p ≥ 0` and `∑ₚ p a p < ∞`. Exactly one law on `[0, 1]` minimizes the Parisi functional if and

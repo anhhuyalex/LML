@@ -7823,8 +7823,9 @@ Theorem~\ref{thm:inference-zk:predictable-frame}.
 \emph{Proved by another route.} The book derives (9.13) and (9.28) by the cavity method, using concentration of the
 overlaps without proof. The free entropy of (9.28) is Theorem~\ref{thm:inference-zk:spike-limit}, proved by interpolation,
 and (9.13) holds at every maximizer (same theorem); overlap concentration itself is
-Theorem~\ref{thm:inference-zk:spike-overlap-concentration}, and at a unique maximizer $m^*$ the second moment of the
-overlap converges to $m^{*2}$ (Theorem~\ref{thm:inference-zk:spike-overlap-limit}). The cavity increments are not formalized: they would be a
+Theorem~\ref{thm:inference-zk:spike-overlap-concentration}, and at a unique maximizer $m^*$, that is for all but
+countably many $\lambda$, the second moment of the overlap converges to $m^{*2}$
+(Theorem~\ref{thm:inference-zk:spike-overlap-limit} and Remark~\ref{rem:inference-zk:spike-overlap-exceptional}). The cavity increments are not formalized: they would be a
 second proof of Theorem~\ref{thm:inference-zk:spike-limit}.
 \emph{Made precise.} Theorem 16 (the AMP iterates follow state evolution as $N\to\infty$) is stated as informal in the
 book. It is proved as Theorem~\ref{thm:inference-zk:amp-state-evolution} for a bounded prior, bounded denoisers with
@@ -7946,29 +7947,53 @@ Gaussian integration by parts, and it is nondecreasing by the monotonicity of th
 
 \begin{theorem}[The limit of the squared overlap]\label{thm:inference-zk:spike-overlap-limit}
   \lean{ProbabilityTheory.hasDerivAt_sSup_spikeRSFreeEntropy,
-        ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner}
+        ProbabilityTheory.convexOn_sSup_spikeRSFreeEntropy,
+        ProbabilityTheory.differentiableAt_sSup_spikeRSFreeEntropy_iff,
+        ProbabilityTheory.countable_not_differentiableAt_sSup_spikeRSFreeEntropy,
+        ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner,
+        ConvexOn.countable_not_differentiableAt,
+        tendsto_deriv_of_convexOn_tendsto_sSup_image}
   \leanok
   \uses{thm:inference-zk:separable-mmse, thm:inference-zk:spike-limit}
 \zksource{Chapter 9, Eq. (9.13)}
-Let the prior be a law on $[-R,R]$, $\lambda>0$, and let $m^*$ be the unique maximizer on $[0,R^2]$ of
-$m\mapsto\Phi_{\rm den}(\lambda m)-\lambda m^2/4$. Then the supremum is differentiable in $\lambda$ with derivative
-$m^{*2}/4$, and $\mathbb E\langle(x\cdot x^\star/N)^2\rangle\to m^{*2}$.
+Let the prior be a law on $[-R,R]$ and let $\Psi(\lambda)$ be the supremum over $m\in[0,R^2]$ of
+$\Phi_{\rm den}(\lambda m)-\lambda m^2/4$. The function $\Psi$ is convex on $(0,\infty)$. For $\lambda>0$ it is
+differentiable at $\lambda$ if and only if the maximizer $m^*$ is unique, and then $\Psi'(\lambda)=m^{*2}/4$. This is the
+case for all but countably many $\lambda$. At every such $\lambda$,
+$\mathbb E\langle(x\cdot x^\star/N)^2\rangle\to m^{*2}$.
 \end{theorem}
 \begin{proof}
 \leanok
 \uses{thm:inference-zk:separable-mmse, thm:inference-zk:spike-limit}
-The free entropies per site are convex in $\lambda$ and converge to the supremum, which is differentiable at $\lambda$ by
-the envelope theorem; hence their derivatives converge. By the Nishimori identity the finite-size derivative is
-$\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$.
+The free entropies per site are convex in $\lambda$ and converge to $\Psi$, which is therefore convex, and a convex
+function on an open interval has at most countably many kinks. Where $\Psi$ is differentiable, the derivatives of the free
+entropies converge to $\Psi'(\lambda)$. By the envelope theorem $\Psi'(\lambda)=m^2/4$ for every maximizer $m$, so the
+maximizer is unique; conversely a unique maximizer gives differentiability. By the Nishimori identity the finite-size
+derivative is $\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$.
 \end{proof}
 
-\begin{remark}[When the maximizer is unique]\label{rem:inference-zk:spike-unique-maximizer}
-Theorem~\ref{thm:inference-zk:spike-overlap-limit} assumes a unique maximizer. For signs $\pm1$ with equal probability and
-$0<\lambda\le1$ this holds with $m^*=0$, because every maximizer solves $m=q(\lambda m)$ and
-Theorem~\ref{thm:inference-zk:spike-thresholds} leaves only $m=0$. For $\lambda>1$ uniqueness is not proved here, so the theorem
-has no formalized instance with $m^*>0$. The supremum is a convex function of $\lambda$, and where it is differentiable its
-derivative is $m^2/4$ for every maximizer $m$. So the maximizer is unique for all but countably many $\lambda$. This remark
-is not formalized.
+\begin{theorem}[A positive limit of the overlap for signs]\label{thm:inference-zk:spike-overlap-positive}
+  \lean{ProbabilityTheory.exists_countable_forall_tendsto_sq_overlap_rademacher,
+        ProbabilityTheory.pos_of_isMaxOn_spikeRSFreeEntropy_rademacher}
+  \leanok
+  \uses{thm:inference-zk:spike-overlap-limit}
+\litsource{No source found for this form; it follows from Theorem~\ref{thm:inference-zk:spike-overlap-limit}}
+Let the prior be the uniform law on $\{-1,1\}$. There is a countable set $S$ such that for every $\lambda>1$ outside $S$
+the numbers $\mathbb E\langle(x\cdot x^\star/N)^2\rangle$ converge to $m^{*2}$ with $m^*>0$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-overlap-limit}
+Take for $S$ the set where $\Psi$ is not differentiable. For $\lambda>1$ the replica-symmetric free entropy is positive at
+some small $m>0$ and vanishes at $m=0$, so $0$ is not a maximizer.
+\end{proof}
+
+\begin{remark}[The exceptional signal-to-noise ratios]\label{rem:inference-zk:spike-overlap-exceptional}
+  \uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:spike-overlap-positive}
+\emph{Extra hypothesis.} The notes state (9.13) for every $\lambda$. Theorem~\ref{thm:inference-zk:spike-overlap-limit} assumes that
+$\Psi$ is differentiable at $\lambda$, equivalently that the maximizer is unique. This excludes at most countably many
+$\lambda$. \emph{Open.} The proof does not say which $\lambda$ are excluded. For signs, uniqueness of the maximizer at every
+$\lambda>1$ is not formalized, so Theorem~\ref{thm:inference-zk:spike-overlap-positive} keeps the set $S$.
 \end{remark}
 
 \begin{remark}[The overlap concentration behind (9.13) and (9.28)]\label{rem:inference-zk:plan-overlap}

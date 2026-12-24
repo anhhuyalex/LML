@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseDense
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdSequenceSection
 public import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.StrongLaw
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 

@@ -29,7 +29,8 @@ maximizers of perturbed functions, `IsCompact.exists_eq_forall_le_of_eventually_
   differentiable families.
 * `hasDerivWithinAt_Ioi_sSup_image_add_mul`, `hasDerivWithinAt_Iio_sSup_image_add_mul`,
   `hasDerivAt_sSup_image_add_mul`: families affine in the parameter.
-* `HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul`: the converse direction.
+* `HasDerivAt.eq_of_isMaxOn_sSup_image`, `HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul`: the
+  converse direction.
 
 ## References
 
@@ -217,6 +218,22 @@ theorem hasDerivAt_sSup_image_add_mul (hK : IsCompact K) (hG : ContinuousOn G K)
 
 end Affine
 
+/-- **At a differentiability point of a supremum, every maximizer has the same slope.** If
+`h ↦ sSup (F h '' K)` has the derivative `d` at `h₀`, and `t` is a maximizer of `F h₀` at which
+`h ↦ F h t` has the derivative `d'`, then `d = d'`. No compactness of `K` and no continuity in `t`
+is needed. -/
+theorem HasDerivAt.eq_of_isMaxOn_sSup_image {T : Type*} {K : Set T} {F : ℝ → T → ℝ}
+    {h₀ d d' : ℝ} {t : T} (hd : HasDerivAt (fun h => sSup (F h '' K)) d h₀)
+    (hbdd : ∀ᶠ h in 𝓝 h₀, BddAbove (F h '' K)) (ht : t ∈ K) (hmax : IsMaxOn (F h₀) K t)
+    (hF : HasDerivAt (fun h => F h t) d' h₀) : d = d' := by
+  have h0 : sSup (F h₀ '' K) = F h₀ t := IsGreatest.csSup_eq
+    ⟨⟨t, ht, rfl⟩, fun _ ⟨u, hu, he⟩ => he ▸ hmax hu⟩
+  have hmin : IsLocalMin (fun h => sSup (F h '' K) - F h t) h₀ := by
+    filter_upwards [hbdd] with h hh
+    rw [h0, sub_self, sub_nonneg]
+    exact le_csSup hh ⟨t, ht, rfl⟩
+  exact sub_eq_zero.1 (hmin.hasDerivAt_eq_zero (hd.sub hF))
+
 /-- At a differentiability point of a supremum of affine functions, every maximizer has slope
 equal to the derivative. Only boundedness of the affine family near that point is needed.
 In particular, two maximizing slopes that differ force nondifferentiability. -/
@@ -225,15 +242,6 @@ theorem HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul {T : Type*} {K : Set T}
     (hd : HasDerivAt (fun h : ℝ => sSup ((fun u => G u + h * ℓ u) '' K)) d h₀)
     (hbdd : ∀ᶠ h in 𝓝 h₀, BddAbove ((fun u => G u + h * ℓ u) '' K))
     (ht : t ∈ K) (hmax : IsMaxOn (fun u => G u + h₀ * ℓ u) K t) :
-    d = ℓ t := by
-  let Φ (h : ℝ) := sSup ((fun u => G u + h * ℓ u) '' K)
-  have hΦ : Φ h₀ = G t + h₀ * ℓ t := IsGreatest.csSup_eq
-    ⟨⟨t, ht, rfl⟩, fun _ ⟨u, hu, he⟩ => he ▸ hmax hu⟩
-  have hmin : IsLocalMin (fun h => Φ h - (G t + h * ℓ t)) h₀ := by
-    filter_upwards [hbdd] with h hh
-    rw [hΦ, sub_self, sub_nonneg]
-    exact le_csSup hh ⟨t, ht, rfl⟩
-  have hlin : HasDerivAt (fun h : ℝ => G t + h * ℓ t) (ℓ t) h₀ := by
-    simpa only [id_eq, one_mul] using ((hasDerivAt_id h₀).mul_const (ℓ t)).const_add (G t)
-  exact sub_eq_zero.1 (hmin.hasDerivAt_eq_zero (hd.sub hlin))
-
+    d = ℓ t :=
+  hd.eq_of_isMaxOn_sSup_image (F := fun h u => G u + h * ℓ u) hbdd ht hmax
+    (by simpa only [id_eq, one_mul] using ((hasDerivAt_id h₀).mul_const (ℓ t)).const_add (G t))

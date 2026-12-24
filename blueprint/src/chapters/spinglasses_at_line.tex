@@ -4,7 +4,7 @@ For the Sherrington--Kirkpatrick model at inverse temperature $\beta>0$ with fie
 \[
  q=\mathbb E\tanh^2(\beta\sqrt q\,G+h),\qquad\alpha(\beta,h)=\beta^2\,\mathbb E\big(1-\tanh^2(\beta\sqrt q\,G+h)\big)^2=\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,G+h).
 \]
-P.~Lopatto (arXiv:2604.11921) proves that the limiting free energy is the replica-symmetric value if $h>0$ and $\alpha(\beta,h)\le1$. S.~Kusuoka and S.~Nakajima (arXiv:2608.23413) prove a quantitative form of this statement on compact subsets of $\alpha<1$. This chapter proves the limit for all real $\beta$ and $h$ with $\alpha\le1$ (Theorem~\ref{thm:at:rs-formula}). The proof in the open region follows the second paper, with a different and explicit proof of coercivity. The boundary $\alpha=1$ is reached by an approximation. The rate $O(1/N)$ of the second paper is Theorem~\ref{thm:at:rate}. The last section proves Toninelli's theorem: for $\alpha>1$ the limit is smaller than the replica-symmetric value (Theorem~\ref{thm:at:toninelli}). So replica symmetry holds exactly for $\alpha\le1$ (Theorem~\ref{thm:at:iff}).
+P.~Lopatto (arXiv:2604.11921) proves that the limiting free energy is the replica-symmetric value if $h>0$ and $\alpha(\beta,h)\le1$. S.~Kusuoka and S.~Nakajima (arXiv:2608.23413) prove a quantitative form of this statement on compact subsets of $\alpha<1$. W.-K.~Chen (arXiv:2103.04802) proves that replica symmetry holds exactly up to the line if the field at each site is an independent centered Gaussian variable. This chapter proves the limit for independent random fields with any law that has a finite first moment, whenever $\alpha\le1$ (Theorem~\ref{thm:at:random-field}). A constant field is a point mass, so this contains all real $\beta$ and $h$ (Theorem~\ref{thm:at:rs-formula}). The proof in the open region follows the second paper, with a different and explicit proof of coercivity. The boundary $\alpha=1$ is reached by an approximation. For constant fields the rate $O(1/N)$ of the second paper is Theorem~\ref{thm:at:rate}. Section~\ref{sec:at:beyond} proves Toninelli's theorem: for $\alpha>1$ the limit is smaller than the replica-symmetric value (Theorem~\ref{thm:at:toninelli}). So replica symmetry holds exactly for $\alpha\le1$ (Theorem~\ref{thm:at:iff}).
 
 \section{The boundary of the region}\label{sec:at:boundary}
 
@@ -14,6 +14,7 @@ P.~Lopatto (arXiv:2604.11921) proves that the limiting free energy is the replic
         ProbabilityTheory.integral_comp_add_mul_gaussianReal_pos_of_odd,
         ProbabilityTheory.integral_comp_add_mul_gaussianReal_lt_of_abs_lt}
   \leanok
+\litsource{No source found for this form; compare Lopatto, arXiv:2604.11921, proof of Proposition~5.3, where $\mathbb E\tanh^2(a+\sigma Z)$ is shown to increase in $a>0$ by the same comparison of two Gaussian densities}
 Let $s\ne0$, and let $A:\mathbb R\to\mathbb R$ be even with $A(x)<A(y)$ for $|x|<|y|$. Suppose that $e^{aG}A(x+sG)$ is integrable for all real $a$ and $x$. If $|x|<|x'|$, then $\mathbb EA(x+sG)<\mathbb EA(x'+sG)$.
 \end{lemma}
 \begin{proof}
@@ -29,6 +30,7 @@ The left side is $\mathbb EA(x'+sG)-\mathbb EA(-x+sG)$, and $\mathbb EA(-x+sG)=\
   \lean{SpinGlasses.fixedPoint_mul_one_sub_sq_le,
         SpinGlasses.integral_one_sub_tanh_sq_sq_le_one}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:at:boundary}(2)}
 If $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, then $q(1-\beta^2)\le h^2$. Moreover $\alpha\le\beta^2$.
 \end{lemma}
 \begin{proof}
@@ -37,28 +39,25 @@ Since $\tanh^2x\le x^2$, we have $q\le\mathbb E(\beta\sqrt q\,G+h)^2=\beta^2q+h^
 \end{proof}
 
 \begin{theorem}[The boundary is approximated from the open region]\label{thm:at:boundary}
-  \lean{SpinGlasses.integral_tanh_sq_lt_of_abs_lt,
+  \lean{SpinGlasses.integral_tanh_ne_zero,
+        SpinGlasses.integral_tanh_sq_lt_of_abs_lt,
         SpinGlasses.integral_one_sub_tanh_sq_sq_lt_of_abs_lt,
-        SpinGlasses.exists_tendsto_almeidaThouless_lt_one}
+        SpinGlasses.exists_tendsto_almeidaThouless_zero_field}
   \leanok
   \uses{lem:at:center, lem:at:small-field, thm:sg-tal:fixed-point}
-Let $\beta\in\mathbb R$ and $h\ge0$, let $q$ be a solution of the fixed-point equation at $(\beta,h)$, and let $\alpha\le1$ for this solution. Then for every $h'>h$ there are $\beta'$ and a solution $q'$ of the fixed-point equation at $(\beta',h')$ such that $\alpha'<1$, and $(\beta',q')\to(\beta,q)$ as $h'\downarrow h$.
+\litsource{Part (1): Lopatto, arXiv:2604.11921, proof of Proposition~5.3 and proof of Proposition~1.2 (the signs of $u$, $A_h$ and $C_h$), for $h>0$. Part (2): no source found; auxiliary for Theorem~\ref{thm:at:random-field}}
+\begin{enumerate}
+\item If $h\ne0$, then $\mathbb E\tanh(wG+h)\ne0$. If $w\ne0$ and $|h|<|h'|$, then $\mathbb E\tanh^2(wG+h)<\mathbb E\tanh^2(wG+h')$ and $\mathbb E(1-\tanh^2(wG+h'))^2<\mathbb E(1-\tanh^2(wG+h))^2$.
+\item Let $\beta^2\le1$. For $\varepsilon>0$ put $\beta_\varepsilon=\beta/(1+\varepsilon)$. There are solutions $q_\varepsilon$ of the fixed-point equation at $(\beta_\varepsilon,\varepsilon)$ with $q_\varepsilon\to0$ as $\varepsilon\downarrow0$, and $\alpha<1$ at these solutions.
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-Let $q>0$ and $\beta\ne0$. Let $w=\beta\sqrt q$, and put $q'=\mathbb E\tanh^2(wG+h')$ and $\beta'=w/\sqrt{q'}$. Then $\beta'\sqrt{q'}=w$, so $q'$ solves the equation at $(\beta',h')$. By Lemma~\ref{lem:at:center}, $q'>q$ and the mean of $(1-\tanh^2(wG+h'))^2$ is smaller than its value at $h$. Hence
-\[
- \alpha'=\frac{w^2}{q'}\,\mathbb E\big(1-\tanh^2(wG+h')\big)^2<\frac{w^2}{q}\,\mathbb E\big(1-\tanh^2(wG+h)\big)^2=\alpha\le1 .
-\]
-Dominated convergence gives $q'\to q$, and then $\beta'\to\beta$.
-
-If $q=0$, then $\tanh h=0$, so $h=0$ and $\alpha=\beta^2\le1$. Put $\beta'=\beta/(1+h')$ and let $q'$ be any solution at $(\beta',h')$. Then $\alpha'\le\beta'^2<1$, and Lemma~\ref{lem:at:small-field} gives $q'\big((1+h')^2-\beta^2\big)\le h'^2(1+h')^2$. The factor of $q'$ is at least $h'$, so $q'\le h'(1+h')^2\to0$.
-
-If $\beta=0$, take $\beta'=0$ and $q'=\tanh^2h'$.
+(1) is Lemma~\ref{lem:at:center}. (2) We have $\alpha\le\beta_\varepsilon^2<1$, and Lemma~\ref{lem:at:small-field} gives $q_\varepsilon\big((1+\varepsilon)^2-\beta^2\big)\le\varepsilon^2(1+\varepsilon)^2$. The factor of $q_\varepsilon$ is at least $\varepsilon$, so $q_\varepsilon\le\varepsilon(1+\varepsilon)^2\to0$.
 \end{proof}
 
 \begin{remark}[Difference from the paper]\label{rem:at:boundary}
-Proposition~1.2 of Lopatto's paper parametrizes the line $\alpha=1$ by the implicit function theorem and proves that it is the graph of an increasing function. The approximation does not need this. It changes $\beta$ and $h$ together and keeps $\beta\sqrt q$ fixed. The proposition itself is not formalized.
+Proposition~1.2 of Lopatto's paper parametrizes the line $\alpha=1$ by the implicit function theorem and proves that it is the graph of an increasing function. The proof here does not need this. It changes $\beta$ and the field together and keeps $\beta\sqrt q$ fixed (Theorem~\ref{thm:at:random-field}). The proposition itself is not formalized. For a constant field, footnote~1 of Kusuoka and Nakajima reaches the boundary by the continuity of the limit in the parameters, without details.
 \end{remark}
 
 \section{Two replicas with a fixed overlap}\label{sec:at:two-replicas}
@@ -75,6 +74,8 @@ The case $a=0$, $c=\beta^2$ is the SK model. The case $c=0$ is a system of indep
 \begin{definition}[The two-replica bound]\label{def:at:pair-bound}
   \lean{SpinGlasses.pairLogCosh, SpinGlasses.pairGuerraBound}
   \leanok
+\talsource{Volume II, Section~13.5, right side of (13.73)}
+\litsource{The book has $a=0$. With $q_1=q$, $q_2=q+d$, $cq_1=u$ and $c^\prime=e$ in its notation, its relation (13.71) is $v=u+ed$. Compare Kusuoka and Nakajima, arXiv:2608.23413, (2.36)}
 Let $c,d\ge0$, $e=\pm1$ and let $G_1,G_2$ be independent standard Gaussian variables. Put $x=h+s_1G_1+s_2G_2$ and $y=h+s_1G_1-s_2G_2$. The two-replica bound is
 \begin{align*}
  \mathcal B(v)={}&\mathbb E\,\Lambda_m\Big(g\mapsto L_\lambda\big(x+\sqrt{cd}\,g,\;y+e\sqrt{cd}\,g\big)\Big)-\lambda v\\
@@ -85,13 +86,18 @@ Let $c,d\ge0$, $e=\pm1$ and let $G_1,G_2$ be independent standard Gaussian varia
 \begin{theorem}[Guerra's bound for two replicas]\label{thm:at:two-replica}
   \lean{SpinGlasses.isGaussianProcess_root_add_leaf,
         SpinGlasses.integral_log_sum_exp_pair_add_le,
-        SpinGlasses.integral_log_sum_exp_pair_le}
+        SpinGlasses.integral_log_sum_exp_pair_le,
+        SpinGlasses.abs_logMeanExp_pairLogCosh_sub_le,
+        SpinGlasses.lipschitzWith_pairGuerraBound_field}
   \leanok
   \uses{def:at:pair-bound}
-Let $H$ satisfy \eqref{eq:at:cov}, let $q+eu+d\ge0$, $s_1^2+s_2^2=a+cq$, $s_1^2-s_2^2=a+cu$, and let $T$ be a nonempty set of pairs with $R(\sigma,\tau)=v$. Then
+\talsource{Volume II, Theorem~13.5.1, (13.73)}
+\litsource{The book has $a=0$ and Gaussian $h_i$, and it assumes (13.71). Compare Kusuoka and Nakajima, arXiv:2608.23413, (2.38) and Lemma~A.2, for the covariance with $a>0$ and a constant field. For the Lipschitz bound no source was found}
+Let $H$ satisfy \eqref{eq:at:cov}, let $q+eu+d\ge0$, $s_1^2+s_2^2=a+cq$, $s_1^2-s_2^2=a+cu$, let $h_1,\dots,h_N$ be real numbers, and let $T$ be a nonempty set of pairs with $R(\sigma,\tau)=v$. Write $\mathcal B_h(v)$ for the bound with the field $h$. Then
 \[
- \frac1N\,\mathbb E\log\sum_{(\sigma,\tau)\in T}\exp\Big(H(\sigma)+H(\tau)+h\sum_i(\sigma_i+\tau_i)\Big)\le\mathcal B(v).
+ \mathbb E\log\sum_{(\sigma,\tau)\in T}\exp\Big(H(\sigma)+H(\tau)+\sum_ih_i(\sigma_i+\tau_i)\Big)\le\sum_i\mathcal B_{h_i}(v).
 \]
+Moreover $h\mapsto\mathcal B_h(v)$ is Lipschitz with the constant $2$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -102,33 +108,22 @@ Interpolate between $H(\sigma)+H(\tau)$ and a linear field indexed by the leaves
 
 For $s\ge0$ let $T_s\varphi(x)=e^{-s^2/2}\,\mathbb E\big[\varphi(x+sG)\cosh(x+sG)\big]/\cosh x$. This is the mean of $\varphi$ after a Gaussian step whose density is $\cosh$.
 
-\begin{lemma}[The overlap after a step]\label{lem:at:cosh-step}
+\begin{lemma}[The derivative of a step]\label{lem:at:cosh-step}
   \lean{ProbabilityTheory.coshStep,
         ProbabilityTheory.integral_comp_mul_cosh_gaussianReal,
         ProbabilityTheory.integral_tilted_log_cosh_eq_coshStep,
-        ProbabilityTheory.integral_cosh_sq_mul_coshStep_le,
-        ProbabilityTheory.integral_coshStep_comp_add_mul_gaussianReal_le,
         ProbabilityTheory.hasDerivAt_integral_coshStep,
-        ProbabilityTheory.hasDerivAt_integral_coshStep_tanh_sq,
-        ProbabilityTheory.integral_coshStep_tanh_sq_le,
-        ProbabilityTheory.integral_coshStep_tanh_sq_gaussianReal_le,
-        ProbabilityTheory.sq_integral_mul_le_integral_sq_mul_variance,
-        ProbabilityTheory.sq_mul_one_sub_integral_tanh_sq_lt}
+        ProbabilityTheory.hasDerivAt_integral_coshStep_tanh_sq}
   \leanok
-Let $X=h+wG$ and $q=\mathbb E\tanh^2X$.
-\begin{enumerate}
-\item For every law of $X$, $\mathbb ET_s\tanh^2(X)\le q+s^2(1-q)$.
-\item If $|h|\le w^2$, then $\mathbb ET_s\tanh^2(X)\le q+s^2\,\mathbb E(1-\tanh^2X)^2$.
-\item If $|h|>w^2$, then $w^2(1-q)<q$.
-\end{enumerate}
+\litsource{Lopatto, arXiv:2604.11921, Propositions~5.1 and~5.4, (16) and (17), and Kusuoka and Nakajima, arXiv:2608.23413, (2.2), for $X$ Gaussian; for the derivative also Talagrand, Volume~II, the formula for $W^\prime(q^\prime)$ in the proof of Lemma~13.3.6. For a general law of $X$ no source was found}
+The operator $T_s$ is the mean under the Gaussian law tilted by $\cosh$, and $T_s1=1$. For every random variable $X$ and every $s$,
+\[
+ \frac{d}{ds}\,\mathbb ET_s\tanh^2(X)=2s\,\mathbb ET_s(1-\tanh^2)^2(X).
+\]
 \end{lemma}
 \begin{proof}
   \leanok
-Differentiation gives $\frac{d}{ds}\mathbb ET_s\tanh^2(X)=2s\,\mathbb ET_s(1-\tanh^2)^2(X)$. Write $F(s)=\mathbb ET_s\tanh^2(X)$, so $F$ is non-decreasing for $s\ge0$ and $F(0)=q$. For (1) use $(1-\tanh^2)^2\le1-\tanh^2$ and $T_s1=1$. This gives $F'(s)\le2s(1-F(s))\le2s(1-q)$.
-
-For (2) it is enough that $\mathbb ET_s\varphi(X)\le\mathbb E\varphi(X)$ for $\varphi=(1-\tanh^2)^2$. The operator $T_s$ is reversible for the measure $\cosh^2x\,dx$. So it decreases the integral of $b\,\varphi$ for this measure if $b$ and $\varphi$ are ordered in the same way. Here $b$ is the density of the symmetrized law of $X$ divided by $\cosh^2x$. If $|h|\le w^2$, then $b$ is a decreasing function of $|x|$, and so is $\varphi$.
-
-For (3) let $h>w^2$. By monotonicity in the field, $q$ is larger than $p=\mathbb E\tanh^2(w^2+wG)$. A change of measure gives $p=\mathbb E\tanh(w^2+wG)$, so the variance of $\tanh(w^2+wG)$ is $p(1-p)$. Gaussian integration by parts gives $\mathbb EG\tanh(w^2+wG)=w(1-p)$. The square of this covariance is at most the variance, so $w^2(1-p)^2\le p(1-p)$ and $w^2(1-p)\le p$. Since $p<q$, the claim follows.
+For smooth bounded $\varphi$ with bounded derivatives, $\frac d{ds}T_s\varphi=2s\,T_s\big(\frac12\varphi''+\tanh\cdot\varphi'\big)$. For $\varphi=\tanh^2$ the function in the bracket is $(1-\tanh^2)^2$. The derivatives are bounded, so the mean over $X$ and the derivative can be interchanged.
 \end{proof}
 
 \begin{lemma}[A bound that is linear in the law of the field]\label{lem:at:cosh-step-linear}
@@ -147,6 +142,7 @@ For (3) let $h>w^2$. By monotonicity in the field, $q$ is larger than $p=\mathbb
         ProbabilityTheory.sq_mul_integral_coshStep_tanh_sq_le}
   \leanok
   \uses{lem:at:cosh-step}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:at:coercivity}. Compare Lopatto, arXiv:2604.11921, Propositions~5.5 and~5.6, and Kusuoka and Nakajima, arXiv:2608.23413, Lemma~2.1, for a constant field at a solution of the fixed-point equation with $\alpha\le1$, and Chen, arXiv:2103.04802, proof of Theorem~1, for a centered Gaussian field}
 Let $X=h+wG$ with real $h$ and $w$, $q=\mathbb E\tanh^2X$ and $A=\mathbb E(1-\tanh^2X)^2$. For all $s\ge0$,
 \[
  w^2\,\mathbb ET_s(1-\tanh^2)^2(X)\le e^{-s^2/2}\,w^2A+\big(1-e^{-s^2/2}\big)q,
@@ -181,6 +177,7 @@ This explicit bound proves the inequality for the second number if $\frac13\le a
         SpinGlasses.pairGuerraBound_neg_le}
   \leanok
   \uses{def:at:pair-bound, lem:at:cosh-step}
+\litsource{No source found for this form, which is quadratic in $\lambda$ and has an explicit gap. Compare Kusuoka and Nakajima, arXiv:2608.23413, proof of Proposition~2.5: (2.48) and (2.49) for (1), (2.53) for (2), and the strict inequality (2.54) for (3)}
 Let $w^2=a+cq$, $X=h+wG$, $q=\mathbb E\tanh^2X$ and $P=2\log2+2\,\mathbb E\log\cosh X+\frac c2(1-q)^2$. In the three cases below $m=\frac12$.
 \begin{enumerate}
 \item For $d=0$, $\mathcal B(v)\le P+\frac c2(v-u)^2+\frac{\lambda^2}2-\lambda\big(v-\mathbb E\tanh x\tanh y\big)$, and $\mathbb E\tanh x\tanh y\ge q-2s_2^2\,\mathbb E(1-\tanh^2X)^2$.
@@ -198,25 +195,34 @@ Let $w^2=a+cq$, $X=h+wG$, $q=\mathbb E\tanh^2X$ and $P=2\log2+2\,\mathbb E\log\c
 \end{proof}
 
 \begin{theorem}[Coercivity]\label{thm:at:coercivity}
-  \lean{SpinGlasses.integral_tanh_pos,
-        SpinGlasses.exists_pos_forall_pairGuerraBound_le}
+  \lean{SpinGlasses.mul_integral_integral_coshStep_tanh_sq_le,
+        SpinGlasses.exists_pos_forall_integral_pairGuerraBound_le}
   \leanok
-  \uses{lem:at:cosh-step, lem:at:three-cases}
-Let $h>0$, $w^2=Kq$, $q=\mathbb E\tanh^2(h+wG)$ and $K\,\mathbb E(1-\tanh^2(h+wG))^2<1$. There is $\kappa>0$ such that for all $a,c\ge0$ with $a+cq=w^2$ and all $v\in[-1,1]$, some choice of the parameters with $m=\frac12$ gives $\mathcal B(v)\le P-\kappa(v-q)^2$.
+  \uses{lem:at:cosh-step-linear, lem:at:three-cases}
+\litsource{Kusuoka and Nakajima, arXiv:2608.23413, Proposition~2.5, (2.44), for a constant field $h>0$; no source found for random fields. Compare Talagrand, Volume~II, Theorem~13.4.2, (13.59), which has another hypothesis, (13.52), and $t\le t_0<1$}
+Let $\delta,q_0,\mu_0>0$ and $K\in\mathbb R$. There is $\kappa>0$, which depends only on these numbers, with the following property. Let the field $h$ be random with a finite first moment, let $h$ and $G$ be independent, and put $X=h+wG$. Suppose that $w^2=kq$ with $k\le K$, that $q=\mathbb E\tanh^2X\ge q_0$, and that
+\[
+ k\,\mathbb E(1-\tanh^2X)^2\le1-\delta,\qquad \mathbb E_h\big(\mathbb E_G\tanh(h+wG)\big)^2\ge\mu_0 .
+\]
+Then for all $a,c\ge0$ with $a+cq=w^2$ and all $v\in[-1,1]$, some choice of the parameters with $m=\frac12$, which does not depend on $h$, gives $\mathbb E_h\mathcal B_h(v)\le P-\kappa(v-q)^2$, where $P=2\log2+2\,\mathbb E\log\cosh X+\frac c2(1-q)^2$.
 \end{theorem}
 \begin{proof}
   \leanok
-Let $\delta=1-K\,\mathbb E(1-\tanh^2X)^2$. Note that $0<q\le1$ and $c\le K$.
+All three bounds in Lemma~\ref{lem:at:three-cases} are linear in the law of $h$, so they hold for the means over $h$. Note that $0<q\le1$ and $c\le k$.
 
 \emph{Case $|v|\le q$.} Take $d=0$, $u=v$. By Lemma~\ref{lem:at:three-cases}(1) with $2s_2^2=c(q-v)$, $\mathbb E\tanh x\tanh y-v\ge\delta(q-v)$. The best $\lambda$ gives the gap $\frac12\delta^2(q-v)^2$.
 
-\emph{Case $v>q$.} Take $d=v-q$. By Lemma~\ref{lem:at:cosh-step} there is $B$ with $KB<1$ and $\mathbb ET_{\sqrt{cd}}\tanh^2(X)\le q+cdB$. So $v-\mathbb ET_{\sqrt{cd}}\tanh^2(X)\ge(1-KB)(v-q)$, and the best $\lambda$ in Lemma~\ref{lem:at:three-cases}(2) gives the gap $\frac49(1-KB)^2(v-q)^2$.
+\emph{Case $v>q$.} Take $d=v-q$ and $s^2=cd$. Lemma~\ref{lem:at:cosh-step-linear} is linear in the law of $h$. Divide it by $q$ and use $w^2=kq$. This gives
+\[
+ k\,\mathbb ET_s\tanh^2(X)\le kq+s^2-2\delta\big(1-e^{-s^2/2}\big)\le kq+s^2\big(1-\delta e^{-s^2/2}\big).
+\]
+So $v-\mathbb ET_s\tanh^2(X)$ is at least a constant times $v-q$, and the best $\lambda$ in Lemma~\ref{lem:at:three-cases}(2) gives a gap proportional to $(v-q)^2$.
 
-\emph{Case $v<-q$.} Let $d=-q-v$. If $cd$ is small, take $u=-q$ and no step in Lemma~\ref{lem:at:three-cases}(1). The gain of the case $v=-q$ is larger than the error $\frac c2d^2$. If $cd$ is not small, Lemma~\ref{lem:at:three-cases}(3) gives a gap bounded below, because $\mathbb E\tanh X>0$ for $h>0$.
+\emph{Case $v<-q$.} Let $d=-q-v$. If $cd$ is small, take $u=-q$ and no step in Lemma~\ref{lem:at:three-cases}(1). The gain of the case $v=-q$ is larger than the error $\frac c2d^2$. If $cd$ is not small, Lemma~\ref{lem:at:three-cases}(3) gives a gap bounded below by a constant times $\mu_0$.
 \end{proof}
 
 \begin{remark}[Difference from the paper]\label{rem:at:coercivity}
-Kusuoka and Nakajima differentiate the bound in $\lambda$ and use compactness. Here Hoeffding's inequality gives a bound that is quadratic in $\lambda$, so the constant $\kappa$ is explicit and the proof needs no compactness.
+Kusuoka and Nakajima differentiate the bound in $\lambda$ and use compactness. Here Hoeffding's inequality gives a bound that is quadratic in $\lambda$, so the proof needs no compactness, and the constant $\kappa$ is uniform in the law of the field.
 \end{remark}
 
 \section{The replica symmetric formula}\label{sec:at:rs-formula}
@@ -226,6 +232,7 @@ Kusuoka and Nakajima differentiate the bound in $\lambda$ and use compactness. H
         ProbabilityTheory.integral_integral_tilted_le_integral_log_sum_exp_sub,
         ProbabilityTheory.integral_integral_tilted_comp_le_of_forall_level}
   \leanok
+\litsource{No source found for this general form. It is the argument of Kusuoka and Nakajima, arXiv:2608.23413, (3.2) and Lemma~3.1, for the overlap; compare Talagrand, Volume~II, Proposition~13.4.4}
 Let $g$ be a Gaussian field on a finite set $S$ with $\mathbb Eg(s)^2\le V$, let $\eta:S\to\mathbb R$, let $f:S\to K$ have values in a finite set, and let $b:K\to\mathbb R$. Suppose that $\mathbb E\log\sum_{f(s)=k}e^{g(s)+\eta(s)}+b(k)\le B$ for every value $k$ of $f$. Then for $0<\theta\le1$ the Gibbs average of $b\circ f$ satisfies
 \[
  \mathbb E\langle b\circ f\rangle\le B-\mathbb E\log\sum_se^{g(s)+\eta(s)}+\frac{\log|K|}\theta+V\theta .
@@ -239,6 +246,7 @@ By Jensen's inequality $\langle b\circ f\rangle\le\log\sum_se^{g+\eta+b\circ f}-
 \begin{theorem}[Exponential bounds for Gibbs probabilities]\label{thm:at:gibbs-tail}
   \lean{ProbabilityTheory.integral_tilted_real_setOf_le_le_exp}
   \leanok
+\litsource{No source found for this form; compare Talagrand, Volume~II, Proposition~13.4.3, (13.61), and Kusuoka and Nakajima, arXiv:2608.23413, proof of Corollary~3.3}
 Let $g$ be a Gaussian field on a finite set $S$ with $\mathbb Eg(s)^2\le V$, and let $\eta,b:S\to\mathbb R$. Suppose that
 \[
  \mathbb E\log\sum_se^{g(s)+\eta(s)+b(s)}-\mathbb E\log\sum_se^{g(s)+\eta(s)}\le\Delta .
@@ -255,7 +263,8 @@ By Markov's inequality $\langle\mathbf 1\{b\ge x\}\rangle\le e^{-x}\langle e^b\r
         SpinGlasses.mul_integral_overlap_sub_sq_le}
   \leanok
   \uses{thm:at:two-replica, thm:at:level-sets}
-Let $H$ satisfy \eqref{eq:at:cov} with variances at most $NC$, and suppose that for every $v\in[-1,1]$ some admissible choice of the parameters with $m=\frac12$ gives $\mathcal B(v)\le V-\kappa(v-q)^2$. Then for $0<\theta\le1$
+\litsource{Kusuoka and Nakajima, arXiv:2608.23413, Lemma~3.1 and (3.12)--(3.13) in the proof of Lemma~3.2, for a constant field; compare Talagrand, Volume~II, Proposition~13.4.4, (13.62)}
+Let $H$ satisfy \eqref{eq:at:cov} with variances at most $NC$, let $h_1,\dots,h_N$ be the external fields, and suppose that for every $v\in[-1,1]$ some admissible choice of the parameters with $m=\frac12$ gives $\frac1N\sum_i\mathcal B_{h_i}(v)\le V-\kappa(v-q)^2$. Then for $0<\theta\le1$
 \[
  \kappa\,\mathbb E\big\langle(R(\sigma,\tau)-q)^2\big\rangle\le V-\frac2N\,\mathbb E\log Z+\frac{\log(N+1)}{N\theta}+4C\theta .
 \]
@@ -272,7 +281,8 @@ Apply Theorem~\ref{thm:at:level-sets} to the pairs $(\sigma,\tau)$ and the numbe
         SpinGlasses.exists_pos_forall_integral_real_overlap_sub_abs_ge_le}
   \leanok
   \uses{thm:at:two-replica, thm:at:level-sets, thm:at:gibbs-tail}
-Let $H$ be a centered Gaussian field on the spin configurations with variances at most $NC$, let $\kappa>0$, and suppose that the additional energy $N\kappa(R-q)^2$ increases the mean free energy of two replicas by at most $ND$. Then for $0\le\ell\le1$ and $\varepsilon\ge0$
+\litsource{No source found for this form; compare Kusuoka and Nakajima, arXiv:2608.23413, Corollary~3.3, and Talagrand, Volume~II, Proposition~13.4.3, (13.61)}
+Let $H$ be a centered Gaussian field on the spin configurations with variances at most $NC$, add any deterministic energy, let $\kappa>0$, and suppose that the additional energy $N\kappa(R-q)^2$ increases the mean free energy of two replicas by at most $ND$. Then for $0\le\ell\le1$ and $\varepsilon\ge0$
 \[
  \mathbb E\big\langle\mathbf 1\{|R(\sigma,\tau)-q|\ge\varepsilon\}\big\rangle\le\exp\Big(-N\big(\ell(\kappa\varepsilon^2-D)-16C\ell^2\big)\Big).
 \]
@@ -283,37 +293,47 @@ If $D\le\kappa\varepsilon^2/2$ and $\varepsilon>0$, the right side is at most $e
 Apply Theorem~\ref{thm:at:gibbs-tail} to the pairs $(\sigma,\tau)$, whose energies have variances at most $4NC$, with $x=N\kappa\varepsilon^2$. For the second part take a small constant $\ell$. In the setting of Theorem~\ref{thm:at:localization} the bound for the level sets also bounds the mean free energy of two replicas with the reward $N\kappa(R-q)^2$.
 \end{proof}
 
-\begin{theorem}[The formula with an error bound]\label{thm:at:rs-open}
+\begin{theorem}[The formula for deterministic fields at the sites]\label{thm:at:rs-open}
   \lean{SpinGlasses.sk_smart_path_energy_covariance,
-        SpinGlasses.exists_forall_smart_path_free_energy_gap_le_of_almeidaThouless_lt_one,
-        SpinGlasses.exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one,
-        SpinGlasses.tendsto_sk_free_energy_of_almeidaThouless_lt_one}
+        SpinGlasses.exists_forall_site_field_smart_path_gap_le,
+        SpinGlasses.exists_pos_eventually_site_field_smart_path_gap_le,
+        SpinGlasses.exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one}
   \leanok
   \uses{thm:at:coercivity, thm:at:localization, lem:sg-tal:gronwall-backward, thm:sg-tal:rs-critical}
-Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$, and let $F_N(\beta,h)$ be the mean free energy of the SK model per spin. There is $L$ such that
+\litsource{Kusuoka and Nakajima, arXiv:2608.23413, Lemma~3.2, (3.9), for a constant field $h>0$. The method is that of Talagrand, Volume~II, proof of Theorem~13.4.1, (13.66)--(13.68). No source found for fields that depend on the site}
+Let $\delta,q_0,\mu_0>0$ and $K\in\mathbb R$. There is $L$ with the following property. Let $\eta_1,\dots,\eta_N$ be real numbers, let $\beta^2\le K$, and write $\langle f\rangle_\eta=\frac1N\sum_if(\eta_i)$. Suppose that
 \[
- 0\le\operatorname{RS}(q)-F_N(\beta,h)\le L\Big(\frac{\log(N+1)}{N\theta}+\theta\Big)\qquad(N\ge1,\;0<\theta\le1).
+ q=\big\langle\mathbb E\tanh^2(\beta\sqrt q\,G+\eta)\big\rangle_\eta\ge q_0,\qquad
+ \beta^2\big\langle\mathbb E(1-\tanh^2(\beta\sqrt q\,G+\eta))^2\big\rangle_\eta\le1-\delta,\qquad
+ \big\langle(\mathbb E\tanh(\beta\sqrt q\,G+\eta))^2\big\rangle_\eta\ge\mu_0 .
 \]
-In particular $F_N(\beta,h)\to\operatorname{RS}(q)$.
+Let $F_N(\beta,\eta)$ be the mean free energy per spin with the field $\eta_i$ at the site $i$. Then for $0<\theta\le1$
+\[
+ \log2+\big\langle\mathbb E\log\cosh(\beta\sqrt q\,G+\eta)\big\rangle_\eta+\frac{\beta^2}4(1-q)^2-F_N(\beta,\eta)\le L\Big(\frac{\log(N+1)}{N\theta}+\theta\Big).
+\]
+In particular this holds for a constant field $h\ne0$ with $\alpha<1$, with a constant $L$ that depends only on $\beta$, $h$ and $q$.
 \end{theorem}
 \begin{proof}
   \leanok
-The lower bound $0\le\operatorname{RS}(q)-F_N$ is Guerra's bound. On the path $\cos t\,H_{\mathrm{SK}}+\sin t\,\beta\sqrt q\sum_iz_i\sigma_i$, $0\le t\le\pi/2$, the covariance has the form \eqref{eq:at:cov} with $c=\beta^2\cos^2t$ and $a=\beta^2q\sin^2t$, so $a+cq=\beta^2q$. Let $\varphi(t)$ be the mean free energy and
+On the path $\cos t\,H_{\mathrm{SK}}+\sin t\,\beta\sqrt q\sum_iz_i\sigma_i$, $0\le t\le\pi/2$, the covariance has the form \eqref{eq:at:cov} with $c=\beta^2\cos^2t$ and $a=\beta^2q\sin^2t$, so $a+cq=\beta^2q$. Let $\varphi(t)$ be the mean free energy and
 \[
- D(t)=\log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2\cos^2t}4(1-q)^2-\varphi(t).
+ D(t)=\log2+\big\langle\mathbb E\log\cosh(\beta\sqrt q\,G+\eta)\big\rangle_\eta+\frac{\beta^2\cos^2t}4(1-q)^2-\varphi(t).
 \]
-Then $D(\pi/2)=0$, $D(0)=\operatorname{RS}(q)-F_N$ and $D'(t)=-\frac{\beta^2}2\sin t\cos t\,A(t)$, where $A(t)$ is the mean of $(R(\sigma,\tau)-q)^2$. Theorems~\ref{thm:at:coercivity} and~\ref{thm:at:localization} give $\kappa A(t)\le2D(t)+\varepsilon$ with $\varepsilon=\frac{\log(N+1)}{N\theta}+4C\theta$. So $D+\varepsilon/2$ satisfies the hypothesis of the backward Gr\"onwall inequality, and its value at $\pi/2$ is $\varepsilon/2$. For the limit take $\theta=(N+1)^{-1/2}$.
+Then $D(\pi/2)=0$, $D(0)$ is the left side of the claim, and $D'(t)=-\frac{\beta^2}2\sin t\cos t\,A(t)$, where $A(t)$ is the mean of $(R(\sigma,\tau)-q)^2$. Apply Theorem~\ref{thm:at:coercivity} to the empirical law $\frac1N\sum_i\delta_{\eta_i}$. With Theorem~\ref{thm:at:localization} this gives $\kappa A(t)\le2D(t)+\varepsilon$ with $\varepsilon=\frac{\log(N+1)}{N\theta}+4C\theta$. So $D+\varepsilon/2$ satisfies the hypothesis of the backward Gr\"onwall inequality, and its value at $\pi/2$ is $\varepsilon/2$.
 \end{proof}
 
 \begin{theorem}[Exponential concentration of the overlap]\label{thm:at:overlap-tail}
-  \lean{SpinGlasses.exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one,
+  \lean{SpinGlasses.exists_forall_site_field_overlap_tail_le,
+        SpinGlasses.exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one,
         SpinGlasses.exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one}
   \leanok
   \uses{thm:at:coercivity, thm:at:localization-exp, thm:at:rs-open}
-Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. For every $\varepsilon>0$ there are $c>0$ and $C\ge0$ such that for all $N\ge1$ and all $t\in[0,\pi/2]$ two replicas of the system with the energy $\cos t\,H_{\mathrm{SK}}+\sin t\,\beta\sqrt q\sum_iz_i\sigma_i+h\sum_i\sigma_i$ satisfy
+\litsource{Kusuoka and Nakajima, arXiv:2608.23413, Corollary~3.3, (3.15), for a constant field $h>0$; no source found for fields that depend on the site}
+Let $\delta,q_0,\mu_0,\varepsilon>0$ and $K\in\mathbb R$. There are $c>0$ and $C\ge0$ such that for all $N\ge1$, all $\beta$, $q$ and $\eta_1,\dots,\eta_N$ with the hypotheses of Theorem~\ref{thm:at:rs-open} and all $t\in[0,\pi/2]$, two replicas of the system with the energy $\cos t\,H_{\mathrm{SK}}+\sin t\,\beta\sqrt q\sum_iz_i\sigma_i+\sum_i\eta_i\sigma_i$ satisfy
 \[
  \mathbb E\big\langle\mathbf 1\{|R(\sigma,\tau)-q|\ge\varepsilon\}\big\rangle\le Ce^{-cN}.
 \]
+A constant field $h\ne0$ with $\alpha<1$ is a special case.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -333,6 +353,7 @@ This is Corollary 3.3 of Kusuoka and Nakajima. They bound separately the probabi
         SpinGlasses.exists_eventually_sk_overlap_tail_le_of_almeidaThouless_lt_one}
   \leanok
   \uses{thm:at:overlap-tail, thm:at:localization-exp}
+\litsource{Kusuoka and Nakajima, arXiv:2608.23413, Corollary~3.3, (3.15) with $s=1$. There the constants are uniform on compact subsets of $\alpha<1$ and $q$ is the solution for the same parameters; here $q$ is fixed near one point}
 Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. For every $\varepsilon>0$ there are $c>0$, $C\ge0$ and a neighbourhood $U$ of $(\beta,h)$ such that for all $N\ge1$ and all $(\beta',h')\in U$ two replicas of the SK model at $(\beta',h')$ satisfy
 \[
  \mathbb E\big\langle\mathbf 1\{|R(\sigma,\tau)-q|\ge\varepsilon\}\big\rangle\le Ce^{-cN}.
@@ -349,6 +370,7 @@ Consider $n$ replicas in one disorder, with an additional energy that may couple
         SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one}
   \leanok
   \uses{thm:at:overlap-tail-uniform, thm:sg-tal:lemma-194, lem:sg-tal:indicator-lower-bound}
+\litsource{The third and the second limit: Kusuoka and Nakajima, arXiv:2608.23413, (5.3) and Theorem~1.1, (1.12), since the second quantity is $4N(A_1-2B_1+C_1)$ in their notation. The first limit: Talagrand, Volume~I, Lemma~1.9.4, (1.276) and (1.277), with (5.3) of Kusuoka and Nakajima (the book states this lemma for $\alpha>1$); Talagrand, Volume~I, Theorem~1.8.12, (1.265), for $\beta<1/2$}
 Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$ and $c_2=1-2q+\hat q$, so that $\alpha=\beta^2c_2$, and suppose $\alpha<1$. Put $D_1=1-\alpha$ and $D_2=1-\beta^2(1-4q+3\hat q)$. For the SK model with $N$ spins, as $N\to\infty$,
 \[
  N\,\mathbb E\big\langle(R_{12}-q)^2\big\rangle\to V,\qquad
@@ -381,6 +403,7 @@ These are the estimates (1.10) and (1.12) of Kusuoka and Nakajima for the SK mod
         SpinGlasses.exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one}
   \leanok
   \uses{thm:at:overlap-tail-uniform, thm:sg-tal:cov-system, lem:sg-tal:indicator-lower-bound}
+\litsource{The case $k=1$: Kusuoka and Nakajima, arXiv:2608.23413, Theorem~1.1, (1.10). For $k\ge2$ in this region no source was found; compare Talagrand, Volume~I, Theorem~1.4.1, (1.88), for $\beta<1/2$}
 Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. For every $k\ge0$ there is a constant $C_k$ such that for all $N\ge1$ and for all solutions $(\beta',h',q')$ of the fixed point equation near $(\beta,h,q)$ the SK model at $(\beta',h')$ satisfies
 \[
  \mathbb E\big\langle(R_{12}-q')^{2k}\big\rangle\le\frac{C_k}{N^k}.
@@ -415,6 +438,7 @@ For $4\beta^2<1$ these bounds follow from the exponential moments of Talagrand's
   \lean{SpinGlasses.integral_integral_sk_replica_neg_field,
         SpinGlasses.integral_tanh_pow_neg_field}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:at:uniformly-rs}. It is the symmetry $\sigma\mapsto-\sigma$}
 Let $\Phi$ be a function of finitely many replicas. The average $\mathbb E\langle\Phi(\sigma^1,\dots,\sigma^n)\rangle$ for the field $-h$ equals $\mathbb E\langle\Phi(-\sigma^1,\dots,-\sigma^n)\rangle$ for the field $h$. For even $k$ one has $\mathbb E\tanh^k(w\,G-h)=\mathbb E\tanh^k(w\,G+h)$.
 \end{lemma}
 \begin{proof}
@@ -428,6 +452,7 @@ The interaction $\sum_{i<j}g_{ij}\sigma_i\sigma_j$ does not change when $\sigma$
         SpinGlasses.isUniformlyReplicaSymmetric_singleton}
   \leanok
   \uses{def:sg-tal:uniformly-rs, thm:at:even-moments, lem:at:field-reversal}
+\litsource{No source found for this form; it follows from Theorem~\ref{thm:at:even-moments} by compactness}
 Let $\Theta\subset\mathbb R^3$ be a compact set of points $(\beta,h,q)$ with $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. Then $\Theta$ is uniformly replica symmetric (Definition~\ref{def:sg-tal:uniformly-rs}). This applies in particular to a set with one point.
 \end{theorem}
 \begin{proof}
@@ -441,6 +466,7 @@ The number $\beta^2$ is bounded on $\Theta$ by compactness. Every point of $\The
         SpinGlasses.tendsto_integral_sk_overlap_of_almeidaThouless_lt_one}
   \leanok
   \uses{thm:at:uniformly-rs, thm:sg-tal:overlap-weak-limit, thm:sg-tal:overlap-clt-two, lem:sg-tal:overlap-limit-variance}
+\litsource{Two replicas: Kusuoka and Nakajima, arXiv:2608.23413, Theorem~1.2, for $h>0$. Any finite number of replicas: Talagrand, Volume~I, Theorem~1.10.1, (1.290), for $\beta<1/2$; no source found for this case in the whole region}
 Let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, $r=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$ and suppose $\alpha=\beta^2(1-2q+r)<1$. As $N\to\infty$, $\sqrt N\,(R_{12}-q)$ converges in distribution, under the average over the disorder of the Gibbs measure, to a centred Gaussian variable with variance
 \[
  v=\frac{3(1-2q+r)}{1-\beta^2(1-2q+r)}-\frac{2(1-4q+3r)}{1-\beta^2(1-4q+3r)}-\frac{2q+q^2-3r}{\big(1-\beta^2(1-4q+3r)\big)^2}>0 .
@@ -460,6 +486,7 @@ The statement for two replicas is Theorem~1.2 of Kusuoka and Nakajima, with thei
   \lean{ContDiffAt.of_forall_apply_eq_imp_eq,
         SpinGlasses.contDiffAt_fixedPoint}
   \leanok
+\litsource{No source found for this form; the main input is Talagrand, Volume~I, Lemma~1.9.3, (1.272). Compare Kusuoka and Nakajima, arXiv:2608.23413, Section~1.1, where the continuity of $q(\beta,h)$ is proved}
 For $h\ne0$ let $q(\beta,h)$ be the unique solution of $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$. The function $q$ is of class $C^1$ on $\{(\beta,h):h\ne0\}$. No condition on the temperature is needed.
 \end{lemma}
 \begin{proof}
@@ -473,6 +500,8 @@ The function $F(\beta,h,x)=x-\mathbb E\tanh^2(\beta\sqrt x\,G+h)$ is $C^1$ for $
         SpinGlasses.tendsto_sqrt_pow_mul_integral_sk_covariance_pow_of_almeidaThouless_lt_one}
   \leanok
   \uses{thm:at:uniformly-rs, lem:at:fixed-point-smooth, thm:sg-tal:hanen-uniform}
+\talsource{Theorem~1.11.1, (1.329) and (1.330)}
+\litsource{The book has $\beta<1/2$ and attributes the theorem to A.~Hanen. For the region $\alpha<1$ no source was found}
 Let $\Theta\subset\mathbb R^3$ be a compact set of points $(\beta,h,q)$ with $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\beta^2a<1$, where $a=1-2q+\mathbb E\tanh^4(\beta\sqrt q\,G+h)$. Let $Y=\beta\sqrt q\,G+h$. For every $k\in\mathbb N$ there is a constant $K$ such that, for all $(\beta,h,q)\in\Theta$, $N\ge2$ and two different sites,
 \[
  \Big|\mathbb E\big(\langle\sigma_1\sigma_2\rangle-\langle\sigma_1\rangle\langle\sigma_2\rangle\big)^k-\mathbb E[G^k]\Big(\frac{\beta^2}{N(1-\beta^2a)}\Big)^{\lfloor k/2\rfloor}\big(\mathbb E\cosh^{-2k}Y\big)^2\Big|\le\frac K{N^{(k+1)/2}} .
@@ -497,6 +526,7 @@ Talagrand (Theorem~1.11.1) proves the theorem for $\beta<1/2$. In that range the
         SpinGlasses.exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one}
   \leanok
   \uses{thm:at:even-moments, thm:sg-tal:lemma-194}
+\litsource{The first bound: Kusuoka and Nakajima, arXiv:2608.23413, Theorem~1.1, (1.10) with $s=1$. For the two bounds of the means no source was found; auxiliary for Theorem~\ref{thm:at:rate}}
 Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. There is a constant $C$ such that for all $N\ge1$ and for all solutions $(\beta',h',q')$ of the fixed point equation near $(\beta,h,q)$ the SK model at $(\beta',h')$ satisfies
 \[
  \mathbb E\big\langle(R_{12}-q')^2\big\rangle\le\frac CN,\qquad
@@ -517,24 +547,67 @@ where $m$ is the mean of $R_{12}-q'$ without the last spin. For $n=2$ the left s
 
 \begin{lemma}[Dependence on the parameters]\label{lem:at:parameters}
   \lean{ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance_of_bias,
-        SpinGlasses.abs_sk_free_energy_sub_le,
+        SpinGlasses.abs_integral_log_sum_exp_sk_replicas_site_field_sub_le,
+        SpinGlasses.abs_sk_free_energy_site_field_sub_le,
         SpinGlasses.integral_log_sk_partition_neg_field,
         continuous_integral_comp_mul_add,
         SpinGlasses.continuous_rsFunctional,
         SpinGlasses.rsFunctional_neg_field}
   \leanok
-For all $\beta,\beta',h,h'$ and $N\ge1$, $|F_N(\beta,h)-F_N(\beta',h')|\le\frac12|\beta^2-\beta'^2|+|h-h'|$, and $F_N(\beta,-h)=F_N(\beta,h)$. The functional $(\beta,h,q)\mapsto\operatorname{RS}(q)$ is continuous, and it is even in $h$.
+\litsource{No source found for this form. Compare Kusuoka and Nakajima, arXiv:2608.23413, footnote~1, which states the Lipschitz property without a proof, and Talagrand, Volume~II, proof of Theorem~14.5.1, for a change of a constant field}
+For all $\beta,\beta'\in\mathbb R$, $N\ge1$ and $\eta,\eta'\in\mathbb R^N$, $|F_N(\beta,\eta)-F_N(\beta',\eta')|\le\frac12|\beta^2-\beta'^2|+\frac1N\sum_i|\eta_i-\eta_i'|$. For a constant field $F_N(\beta,-h)=F_N(\beta,h)$. The functional $(\beta,h,q)\mapsto\operatorname{RS}(q)$ is continuous, and it is even in $h$.
 \end{lemma}
 \begin{proof}
   \leanok
-The covariance of the SK energy is $\frac{N\beta^2}2(R^2-\frac1N)$, and $|R^2-\frac1N|\le1$. The free energy of a Gaussian field is Lipschitz in the covariance with constant $1$. A change of the field changes every energy by at most $N|h-h'|$. The symmetry is $\sigma\mapsto-\sigma$. Dominated convergence for the Lipschitz function $\log\cosh$ gives the continuity of $\operatorname{RS}$.
+The covariance of the SK energy is $\frac{N\beta^2}2(R^2-\frac1N)$, and $|R^2-\frac1N|\le1$. The free energy of a Gaussian field is Lipschitz in the covariance with constant $1$. A change of the field changes every energy by at most $\sum_i|\eta_i-\eta_i'|$. The symmetry is $\sigma\mapsto-\sigma$. Dominated convergence for the Lipschitz function $\log\cosh$ gives the continuity of $\operatorname{RS}$.
 \end{proof}
+
+\begin{theorem}[The replica symmetric formula for random fields]\label{thm:at:random-field}
+  \lean{SpinGlasses.tendsto_sk_free_energy_random_field_of_almeidaThouless_le_one}
+  \leanok
+  \uses{thm:at:boundary, thm:at:rs-open, lem:at:parameters}
+\litsource{No source found for a general law of the field. Special cases: Lopatto, arXiv:2604.11921, Theorem~1.1, for a constant field $h>0$ and $\beta>0$; Chen, arXiv:2103.04802, Theorem~1, for a centered Gaussian field with positive variance and $\beta>0$}
+Let the fields $h_1,\dots,h_N$ be independent of each other and of the couplings, with a law $\nu$ that has a finite first moment. Let $h$ have the law $\nu$ and be independent of $G$. Let $\beta\in\mathbb R$, let $q$ be a solution of $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, and let $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2\le1$. Then the mean free energy per spin converges to
+\[
+ \log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2}4(1-q)^2 .
+\]
+Every law $\nu$ with a finite first moment is allowed, also the point mass at $0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is Guerra's bound for every $N$. For the lower bound put $w=\beta\sqrt q$.
+
+\emph{Strict inequality, $\nu\ne\delta_0$.} Then $q>0$, and $m=\mathbb E_h(\mathbb E_G\tanh(wG+h))^2>0$ by Theorem~\ref{thm:at:boundary}(1). Fix a sample $\eta=(h_1,\dots,h_N)$. Put $q_\eta=\langle\mathbb E\tanh^2(wG+\eta)\rangle_\eta$ and $\beta_\eta=w/\sqrt{q_\eta}$. Since $\beta_\eta\sqrt{q_\eta}=w$, the fixed-point equation for the empirical law holds exactly. If the averages over the sites of $\mathbb E\tanh^2(wG+\cdot)$, $\mathbb E(1-\tanh^2(wG+\cdot))^2$ and $(\mathbb E\tanh(wG+\cdot))^2$ are close to their means, then Theorem~\ref{thm:at:rs-open} applies to $(\beta_\eta,\eta)$ with fixed constants. By Lemma~\ref{lem:at:parameters} the change from $\beta_\eta$ to $\beta$ costs at most a constant times $|q_\eta-q|$. If the averages are not close, compare with $\beta=0$: the gap is at most $|w|+\frac{\beta^2}2+\frac{\beta^2}4(1-q)^2$. Hence for every $D>0$ and all large $N$, the gap for the fields $\eta$ is at most $D$ plus a constant times the sum of the three deviations, for all $\eta$. The law of large numbers in $L^1$ shows that the mean of the deviations tends to $0$.
+
+\emph{The boundary for $q>0$.} For $\varepsilon>0$ replace $h$ by $h_\varepsilon=h+\varepsilon$ if $h\ge0$ and by $h_\varepsilon=h-\varepsilon$ if $h<0$, so $|h_\varepsilon|=|h|+\varepsilon$. Keep $w$ fixed, and put $q_\varepsilon=\mathbb E\tanh^2(wG+h_\varepsilon)$ and $\beta_\varepsilon=w/\sqrt{q_\varepsilon}$. By Theorem~\ref{thm:at:boundary}(1),
+\[
+ w^2\,\mathbb E(1-\tanh^2(wG+h_\varepsilon))^2\le w^2\,\mathbb E(1-\tanh^2(wG+h))^2\le q<q_\varepsilon\qquad(w\ne0),
+\]
+and for $w=0$ the left side is $0<q_\varepsilon$. So the strict inequality holds at $(\beta_\varepsilon,h_\varepsilon)$. As $\varepsilon\downarrow0$, $q_\varepsilon\to q$ and $\beta_\varepsilon\to\beta$. The free energies converge uniformly in $N$ by Lemma~\ref{lem:at:parameters}, and the replica symmetric values converge.
+
+\emph{The case $q=0$.} Then $\mathbb E\tanh^2h=0$, so $\nu=\delta_0$ and $\beta^2\le1$. Use the constant field $\varepsilon$ and the points of Theorem~\ref{thm:at:boundary}(2) in the same way.
+\end{proof}
+
+\begin{remark}[Relation to the theorem of Chen]\label{rem:at:chen}
+W.-K.~Chen (arXiv:2103.04802) proves for centered Gaussian fields that the transition occurs exactly at the Almeida--Thouless line. Theorem~\ref{thm:at:iff} contains this case. Chen uses the Parisi formula and the first-order condition for a minimizer. His main step, for $s\ge q$, is
+\[
+ \mathbb E\,T(\cosh^{-4})(h\xi+\beta\sqrt q\,z)\le\mathbb E\cosh^{-4}(h\xi+\beta\sqrt s\,z)\le\mathbb E\cosh^{-4}(h\xi+\beta\sqrt q\,z),
+\]
+where $T$ is the $\cosh$-step of length $\beta\sqrt{s-q}$ and $\xi,z$ are independent standard Gaussian variables. The first inequality is the FKG inequality. The second one holds because $h\xi+\beta\sqrt s\,z$ is a centered Gaussian variable whose variance increases with $s$. Chen notes in his Remark~1 that the second inequality can fail for a constant field. The evidence there is a numerical simulation. The proof here does not use the Parisi formula. It uses the two-replica bound and an estimate that is linear in the law of the field (Lemma~\ref{lem:at:cosh-step-linear}). No claim is made that the statement for general laws is new.
+\end{remark}
+
+\begin{remark}[What is not proved for random fields]\label{rem:at:random-field-open}
+Theorem~\ref{thm:at:random-field} gives a limit without a rate. The error has two parts: the finite-size error for a fixed sample of the fields, and the fluctuation of the averages over the sites. For a law with only a first moment the second part has no uniform rate in this argument. A rate under stronger moment conditions is not proved. The rate $O(1/N)$ of Theorem~\ref{thm:at:rate} is proved only for constant fields. The concentration of the overlap (Theorem~\ref{thm:at:overlap-tail}) is proved for deterministic fields at the sites. The corresponding statement for a random sample is not stated here. The later theorems on moments and on the central limit theorem are proved only for constant fields.
+
+The first moment cannot be omitted for this form of the statement. The configuration $\sigma_i=\operatorname{sgn}h_i$ shows that $\log Z_N\ge\sum_i|h_i|+H_N(\sigma)$, and $H_N(\sigma)$ has mean $0$ given the fields. So the mean free energy is infinite if $\mathbb E|h|=\infty$. The difference $\log Z_N-\sum_i|h_i|$ could still have a limit. This is not treated. The lower bound on $\log Z_N$ in this remark is not formalized.
+\end{remark}
 
 \begin{theorem}[The replica symmetric formula up to the Almeida--Thouless line]\label{thm:at:rs-formula}
   \lean{SpinGlasses.tendsto_sk_free_energy_of_almeidaThouless_le_one,
         SpinGlasses.tendsto_sk_free_energy_zero_field_of_sq_le_one}
   \leanok
-  \uses{thm:at:boundary, thm:at:rs-open, lem:at:parameters}
+  \uses{thm:at:random-field}
+\litsource{Lopatto, arXiv:2604.11921, Theorem~1.1, for $\beta>0$ and $h>0$; Kusuoka and Nakajima, arXiv:2608.23413, Theorem~1.1 for $\alpha<1$ and footnote~1 for the boundary. For $h=0$ and $\beta<1$: Talagrand, Volume~II, Theorem~11.2.1; Lopatto cites Aizenman, Lebowitz and Ruelle (1987) for $h=0$, a paper that was not read here}
 Let $\beta,h\in\mathbb R$, let $q$ be a solution of $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, and let $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2\le1$. Then
 \[
  \lim_{N\to\infty}F_N(\beta,h)=\log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2}4(1-q)^2 .
@@ -543,7 +616,7 @@ In particular $F_N(\beta,0)\to\log2+\beta^2/4$ for $\beta^2\le1$.
 \end{theorem}
 \begin{proof}
   \leanok
-By the symmetry in Lemma~\ref{lem:at:parameters} let $h\ge0$. Take the points $(\beta',h',q')$ of Theorem~\ref{thm:at:boundary}. Theorem~\ref{thm:at:rs-open} gives the limit at $(\beta',h')$ for every $h'>h$. By Lemma~\ref{lem:at:parameters} the functions $F_N(\beta',h')$ converge to $F_N(\beta,h)$ uniformly in $N$ as $h'\downarrow h$, and the limits converge to $\operatorname{RS}(q)$. So the two limits can be interchanged. For $h=0$ and $\beta^2\le1$ take $q=0$.
+This is Theorem~\ref{thm:at:random-field} for the point mass $\nu=\delta_h$. For $h=0$ and $\beta^2\le1$ take $q=0$.
 \end{proof}
 
 \begin{remark}[Range of the parameters]\label{rem:at:range}
@@ -560,6 +633,8 @@ Lopatto's theorem has the hypothesis $h>0$. The formula holds for all real $\bet
         SpinGlasses.hasDerivAt_sk_free_energy_path_replica_avg}
   \leanok
   \uses{thm:sg-tal:rs-critical}
+\talsource{Lemma~1.3.11, (1.84), and the display before (1.74)}
+\litsource{The book has the derivatives in $\beta$ and in $q$. For a curve no source was found; auxiliary for Theorem~\ref{thm:at:rate}}
 Let $\beta(s)$, $h(s)$ and $q(s)$ be continuously differentiable near $s_0$, and suppose that $q(s_0)>0$ solves the fixed point equation at $s_0$. At $s_0$
 \begin{align*}
  \frac{d}{ds}\operatorname{RS}(\beta,h,q)&=\frac{\beta\beta'}2(1-q^2)+h'\,\mathbb E\tanh(\beta\sqrt q\,G+h),\\
@@ -588,6 +663,7 @@ For smooth $f$ of moderate growth the Stein identity gives $\frac d{ds}\mathbb E
         SpinGlasses.exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact}
   \leanok
   \uses{thm:at:second-moments-uniform, lem:at:curve-derivatives, lem:at:parameters, thm:at:boundary}
+\litsource{Kusuoka and Nakajima, arXiv:2608.23413, Theorem~1.1, (1.11), for $h>0$}
 Let $K$ be a compact set of triples $(\beta,h,q)$ with $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2<1$. There is a constant $C$ such that
 \[
  |F_N(\beta,h)-\operatorname{RS}(\beta,h,q)|\le\frac CN\qquad(N\ge1,\;(\beta,h,q)\in K).
@@ -619,6 +695,9 @@ Throughout this section $\xi:[-1,1]\to\mathbb R$ is the covariance function of a
         SpinGlasses.inv_mul_integral_log_sk_partition_random_field_le_parisiFunctionalOfLaw}
   \leanok
   \uses{def:sg:parisi-functional-law, thm:sg:parisi-extension}
+\talsource{Volume II, Theorem~14.4.3, (14.88)}
+\pansource{Theorem~3.5, (3.44)}
+\litsource{Talagrand has the bound for every $N$, discrete order parameters and random fields; he assumes (14.55), (14.56) and that $\xi$ is convex. Panchenko has the upper limit without a field. The original paper of Guerra (2003) was not read here}
 Let $\xi$ and $\xi'$ be continuous on $[0,1]$, let $\xi'(0)\ge0$, and let $\xi(b)+\xi'(b)(a-b)\le\xi(a)$ for $a\in[-1,1]$ and $b\in[0,1]$. Let $H$ be a centered Gaussian field on $\{\pm1\}^N$ with $\mathbb EH(\sigma)^2-\mathbb EH(\sigma)H(\tau)=N(\xi(1)-\xi(R(\sigma,\tau)))$. Let $h_1,\dots,h_N$ be independent of each other and of $H$, with the law $\nu$. Then for every $N\ge1$ and every law $\mu$ on $[0,1]$
 \[
  \frac1N\,\mathbb E\log\sum_\sigma\exp\Big(H(\sigma)+\sum_{i\le N}h_i\sigma_i\Big)\le\mathscr P^\nu(\mu).
@@ -644,6 +723,7 @@ Fix the numbers $h_i$ and a discrete order parameter. Interpolate between $H$ an
         SpinGlasses.forall_parisiFunctionalOfLaw_dirac_le_iff}
   \leanok
   \uses{def:sg:parisi-functional-law, thm:sg:parisi-extension, lem:pp:constant-tangent, lem:pp:mass-transfer}
+\litsource{Jagannath and Tobasco, arXiv:1504.02731, Lemma~3.5 and Corollary~3.7, for every law $\mu$ and $f(x)=\log\cosh x$; also Chen, arXiv:2103.04802, Proposition~1, and Lopatto, arXiv:2604.11921, Proposition~2.3. For general convex $f_\theta$ and a random $\theta$ no source was found. Compare Talagrand, Volume~II, (13.39) and (13.41)}
 Let $f_\theta$ be terminal functions with $|f_\theta'|\le D$ and $|f_\theta''|\le D_2$ that depend measurably on $\theta$, let $\theta$ have the law $\nu$, and let $\int|f_\theta(0)|\,d\nu<\infty$. Let $\xi'$ be nondecreasing on $[0,1]$ with $\xi'(0)\ge0$ and let $\eta$ be continuous. For $c\in[0,1]$ let $g_\theta(t)$ be the second moment of the derivative at the time $t$ along the recursion of the constant path $\xi'(c)$.
 \begin{enumerate}
 \item For $v\in[0,1]$ the derivative of $e\mapsto\int\mathscr P^{f_\theta}((1-e)\delta_c+e\delta_v)\,d\nu$ at $e=0$ from the right is
@@ -665,6 +745,7 @@ Let $f_\theta$ be terminal functions with $|f_\theta'|\le D$ and $|f_\theta''|\l
         SpinGlasses.exists_eventually_integral_parisiFunctionalOfLaw_mix_lt_dirac}
   \leanok
   \uses{thm:at:point-mass}
+\litsource{For the Sherrington--Kirkpatrick model Talagrand, Volume~II, Lemma~13.3.4, (13.42) and (13.43), and Chen, arXiv:2103.04802, (11); for mixed $p$-spin models compare Jagannath and Tobasco, arXiv:1504.02731, Corollary~3.10. For general terminal functions no source was found}
 In Theorem~\ref{thm:at:point-mass} let $f_\theta''$ be continuous, let $F_\theta(x)=\log\mathbb E\exp f_\theta(x+\sqrt{\xi'(1)-\xi'(q)}\,G)$, and let $q\in[0,1)$ solve $q=\int\mathbb EF_\theta'(\sqrt{\xi'(q)}\,G)^2\,d\nu$. Let $\xi'$ have the right derivative $a$ at $q$, and let $M=\int\mathbb EF_\theta''(\sqrt{\xi'(q)}\,G)^2\,d\nu$. Then for $v\downarrow q$
 \[
  \eta(v)-\eta(q)-\int\!\int_{\xi'(q)}^{\xi'(v)}g_\theta(t)\,dt\,d\nu=\frac{a(1-aM)}2(v-q)^2+o\big((v-q)^2\big).
@@ -686,6 +767,8 @@ The function $g_\theta$ is continuous on $[\xi'(q),\xi'(1)]$. Its value at $\xi'
         SpinGlasses.exists_lt_rsFunctional_forall_sk_free_energy_le}
   \leanok
   \uses{thm:at:guerra-field, thm:at:second-order}
+\talsource{Volume II, Theorem~13.3.1, (13.35) and (13.36)}
+\litsource{The book attributes the theorem to F.~Toninelli, Europhys.\ Lett.\ 60 (2002), 764--767, a paper that was not read here. For mixed $p$-spin models with a constant field: Jagannath and Tobasco, arXiv:1504.02731, Theorem~1.8. For a centered Gaussian field: Chen, arXiv:2103.04802, Theorem~1}
 Let $\xi$ and the fields be as in Theorem~\ref{thm:at:guerra-field}, and let $\xi$ be differentiable on $[0,1]$. Let $q$ solve $q=\mathbb E\tanh^2(\sqrt{\xi'(q)}\,G+h)$, let $\xi'$ have the right derivative $a$ at $q$, and suppose that
 \[
  a\,\mathbb E\big(1-\tanh^2(\sqrt{\xi'(q)}\,G+h)\big)^2>1 .
@@ -702,20 +785,24 @@ The equation implies $0\le q<1$. For $f_h(x)=\log(2\cosh(x+h))$ the smoothing on
 \end{proof}
 
 \begin{theorem}[Replica symmetry holds exactly up to the line]\label{thm:at:iff}
-  \lean{SpinGlasses.tendsto_sk_free_energy_rsFunctional_iff,
+  \lean{SpinGlasses.tendsto_sk_free_energy_random_field_iff,
+        SpinGlasses.forall_le_integral_parisiFunctionalOfLaw_iff,
+        SpinGlasses.tendsto_sk_free_energy_rsFunctional_iff,
         SpinGlasses.forall_rsFunctional_le_parisiFunctionalOfLaw_iff}
   \leanok
-  \uses{thm:at:rs-formula, thm:at:toninelli}
-Let $\beta,h\in\mathbb R$, and let $q$ be a solution of $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$. The following statements are equivalent.
+  \uses{thm:at:random-field, thm:at:toninelli, thm:at:guerra-field}
+\litsource{Chen, arXiv:2103.04802, Theorem~1, for a centered Gaussian field with positive variance and $\beta>0$. For a constant field $h>0$ the two directions are Lopatto, arXiv:2604.11921, Theorem~1.1, and Toninelli's theorem (Talagrand, Volume~II, Theorem~13.3.1). For a general law no source was found}
+Let $\beta\in\mathbb R$, let the fields be independent with a law $\nu$ that has a finite first moment, and let $q$ be a solution of $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, where $h$ has the law $\nu$. The following statements are equivalent.
 \begin{enumerate}
 \item $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2\le1$.
-\item The mean free energy $F_N(\beta,h)$ of the Sherrington--Kirkpatrick model converges to $\log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2}4(1-q)^2$.
-\item The point mass $\delta_q$ minimizes the Parisi functional $\mathscr P^{f_h}$ with $\xi(x)=\beta^2x^2/2$.
+\item The mean free energy per spin of the Sherrington--Kirkpatrick model converges to $\log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2}4(1-q)^2$.
+\item The point mass $\delta_q$ minimizes the functional $\mathscr P^\nu$ with $\xi(x)=\beta^2x^2/2$.
 \end{enumerate}
+A constant field $h$ is the case $\nu=\delta_h$.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) implies (2) by Theorem~\ref{thm:at:rs-formula}. If (2) holds, then Theorem~\ref{thm:at:guerra-field} bounds the limit, which is $\mathscr P^{f_h}(\delta_q)$, by $\mathscr P^{f_h}(\mu)$ for every $\mu$. So (3) holds. If (1) fails, then (2) and (3) fail by Theorem~\ref{thm:at:toninelli} and its proof.
+(1) implies (2) by Theorem~\ref{thm:at:random-field}. If (2) holds, then Theorem~\ref{thm:at:guerra-field} bounds the limit, which is $\mathscr P^\nu(\delta_q)$, by $\mathscr P^\nu(\mu)$ for every $\mu$. So (3) holds. If (1) fails, then (2) and (3) fail by Theorem~\ref{thm:at:toninelli} and its proof.
 \end{proof}
 
 \begin{theorem}[The model without a field]\label{thm:at:zero-field}
@@ -726,6 +813,7 @@ Let $\beta,h\in\mathbb R$, and let $q$ be a solution of $q=\mathbb E\tanh^2(\bet
         SpinGlasses.parisiInfimum_sk_eq_iff}
   \leanok
   \uses{thm:at:iff, thm:sg:parisi-extension, lem:pp:even-poincare}
+\litsource{Parts (1) and (2): Talagrand, Volume~II, Theorem~11.2.1 for $\beta<1$ and Theorem~13.3.1 for $\beta>1$; compare Lopatto, arXiv:2604.11921, Section~1, where the result for $h=0$ is called classical. Part (3): no source found}
 Let $h=0$.
 \begin{enumerate}
 \item $F_N(\beta,0)\to\log2+\beta^2/4$ if and only if $\beta^2\le1$.
@@ -743,9 +831,9 @@ Theorem~\ref{thm:at:iff} holds for every solution $q$. For $h=0$ the number $q=0
 \end{remark}
 
 \begin{remark}[Differences from the book]\label{rem:at:toninelli-book}
-This is Theorem~13.3.1 in Volume~II of Talagrand's book. The book assumes a Gaussian field, which may have a mean. Here the field has any law with a finite first moment, and the covariance is that of a mixed $p$-spin model. The book uses order parameters with two atoms at $q$ and $q'$ and the derivative in the mass at $m=1$. This is the first variation of Theorem~\ref{thm:at:point-mass}(1).
+This is Theorem~13.3.1 in Volume~II of Talagrand's book. The book assumes a Gaussian field, which may have a mean. Here the field has any law with a finite first moment, and the covariance is that of a mixed $p$-spin model. The book uses order parameters with two atoms at $q$ and $q'$ and the derivative in the mass at $m=1$. This is the first variation of Theorem~\ref{thm:at:point-mass}(1). For mixed $p$-spin models with a constant field the theorem is due to Jagannath and Tobasco (arXiv:1504.02731, Theorem~1.8: a replica-symmetric model satisfies $\alpha\le1$ for some solution $q$).
 
-Research Problem~13.3.5 asks whether the best bound with two atoms is the replica-symmetric value if $\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,G+h)<1$. For a constant field the answer is yes, because Theorem~\ref{thm:at:iff} gives the lower bound for all laws $\mu$. For random fields the formula for $\alpha\le1$ is not proved here.
+Research Problem~13.3.5 asks whether the best bound with two atoms is the replica-symmetric value if $\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,G+h)<1$. The answer is yes, for all fields with a finite first moment, because Theorem~\ref{thm:at:iff} gives the lower bound for all laws $\mu$.
 \end{remark}
 
 \begin{remark}[A misprint in the proof of Lemma~13.3.6]\label{rem:at:toninelli-misprint}
@@ -753,5 +841,235 @@ The last display of the proof of Lemma~13.3.6 in the book has the left side $W''
 \end{remark}
 
 \begin{remark}[Other mixed $p$-spin models]\label{rem:at:mixed-models}
-Theorem~\ref{thm:at:toninelli} is one direction for all mixed $p$-spin models with a convex $\xi$. The other direction is proved here only for the Sherrington--Kirkpatrick model. J.-C.~Mourrat and E.~Schertzer (arXiv:2602.04383) show that it is false for some mixed $p$-spin models. Their theorem is only cited. It is not formalized. The exact criterion for these models is Theorem~\ref{thm:at:point-mass}(2), which has a condition for every $v\in[0,1]$.
+Theorem~\ref{thm:at:toninelli} is one direction for all mixed $p$-spin models with a convex $\xi$. The other direction is proved here only for the Sherrington--Kirkpatrick model. Jagannath and Tobasco (arXiv:1504.02731, Conjecture~1.6) conjectured it for all mixed $p$-spin models. J.-C.~Mourrat and A.~Schertzer (arXiv:2602.04383, Theorem~1 and Remark~2) show that it is false for some of them. Their theorem is only cited. It is not formalized. The exact criterion for these models is Theorem~\ref{thm:at:point-mass}(2), which has a condition for every $v\in[0,1]$.
+\end{remark}
+
+\section{Errata, differences and open points}\label{sec:at:errata}
+
+The numbers refer to the texts that were read for this chapter: Talagrand's two volumes in the version in the folder \texttt{docs}, and the arXiv versions of the papers. The text of the two volumes was extracted by a program. So a small misprint may come from the extraction.
+
+\begin{remark}[Misprints in Talagrand, Volume~II, Chapter~13]\label{rem:at:errata}
+None of these affects a theorem of the book. They are not formalized.
+\begin{itemize}
+\item \textbf{Proof of Lemma~13.3.6.} The last display has $W''(q)$ in place of $W''(q')$ (Remark~\ref{rem:at:toninelli-misprint}, with a counterexample).
+\item \textbf{(13.78), second line.} It has $\beta z_{i,j}\sqrt q+z'_{i,\alpha,j}\sqrt{q_2-q_1}+h_i$. The Hamiltonian (13.74) at $t=0$ gives $\beta z_{i,j}\sqrt{q_1}+\beta z'_{i,\alpha,j}\sqrt{q_2-q_1}+h_i$. The two differ, for example, for $\beta=\frac12$, $h_i=0$ and $q_1=q_2=1$. Then $q=0$, so the printed value is $0$, and (13.74) gives $\frac12z_{i,j}$.
+\item \textbf{(13.77).} The inner expectation is $\mathrm E'$, as in (13.73) and (13.79).
+\item \textbf{References to Volume~I.} Section~13.3 quotes the equation for $q$ as (1.73). In Volume~I it is (1.74). Section~13.2 quotes Guerra's bound as (1.72). In Volume~I it is (1.73).
+\end{itemize}
+\end{remark}
+
+\begin{remark}[Differences from the sources]\label{rem:at:differences}
+\begin{itemize}
+\item The boundary: Remark~\ref{rem:at:boundary}. Coercivity: Remark~\ref{rem:at:coercivity}. Chen's theorem: Remark~\ref{rem:at:chen}. Toninelli's theorem: Remark~\ref{rem:at:toninelli-book}.
+\item Theorem~\ref{thm:at:second-moments} is weaker than (1.12) of Kusuoka and Nakajima in one respect. They prove the limit uniformly on compact sets and on the interpolation path. Here it is proved at one point $(\beta,h)$ for the model itself.
+\item Theorem~\ref{thm:at:overlap-tail-uniform} is stated near one point, with the number $q$ of this point. The corresponding statement of Kusuoka and Nakajima is uniform on compact sets and has the number $q$ of each point.
+\item Theorems~\ref{thm:at:overlap-tail-uniform}, \ref{thm:at:second-moments}, \ref{thm:at:even-moments} and~\ref{thm:at:second-moments-uniform} assume $h>0$. The case $h<0$ follows from Lemma~\ref{lem:at:field-reversal} but is not stated there.
+\end{itemize}
+\end{remark}
+
+\begin{remark}[Open points]\label{rem:at:open}
+\begin{itemize}
+\item Random fields: a rate, the concentration of the overlap for a random sample, its moments and its central limit theorem (Remark~\ref{rem:at:random-field-open}).
+\item Proposition~1.2 of Lopatto, on the curve $\alpha=1$, is not formalized.
+\item Theorem~\ref{thm:at:hanen} is not proved for $h=0$ and $1/4\le\beta^2<1$.
+\item The counterexamples of Mourrat and Schertzer for mixed $p$-spin models are not formalized (Remark~\ref{rem:at:mixed-models}).
+\item Research Problem~13.3.5 of Talagrand is answered by Theorem~\ref{thm:at:iff}. For a constant field $h>0$ the answer also follows from Theorem~1.1 of Lopatto together with the bound (13.34) of the book.
+\end{itemize}
+\end{remark}
+
+\section{The first-order condition for the Parisi measure}\label{sec:at:first-order}
+
+Let $\psi$ and $\theta$ be functions on $[0,1]$, where $\psi$ is nondecreasing, $\psi(0)\ge0$, and $\theta$ is continuous. Let $f$ be convex and twice differentiable with bounded $f'$ and $f''$. Put $T=\psi(1)$. The functional $\mathscr P=\mathscr P^f_{\psi,\theta}$ is that of Definition~\ref{def:sg:parisi-functional-law}. In a mixed $p$-spin model $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$.
+
+\begin{definition}[The second moment for a weight function]\label{def:at:second-moment}
+  \lean{SpinGlasses.parisiDerivSecondMomentOfWeight,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_def,
+        SpinGlasses.parisiPotential,
+        SpinGlasses.parisiPotential_def}
+  \leanok
+  \uses{def:sg:parisi-functional-law}
+\litsource{Compare Auffinger and Chen 2013, arXiv:1303.3573, (18), for $G_\mu\circ\xi'$, and Jagannath and Tobasco 2015, arXiv:1504.02731, (1.1.1), for $\frac12\Psi_\mu$ up to a constant. Both use the Parisi equation in place of the limit of recursions}
+Let $w:[0,T]\to[0,1]$ be nondecreasing. Take the recursion with $N$ levels of the variance $T/N$, where the level that starts at the time $s$ has the weight $w(s)$. Let $G^{(N)}(t)$ be the second moment of the derivative at the level $\lfloor tN/T\rfloor$, and let $G_w(t)=\lim_NG^{(N)}(t)$. For a law $\mu$ on $[0,1]$ let $w_\mu(t)=\mu\{\psi\le t\}$ and $G_\mu=G_{w_\mu}$. The \emph{potential} of $\mu$ is
+\[
+ \Psi_\mu(x)=\theta(x)-\int_0^{\psi(x)}G_\mu(t)\,dt .
+\]
+\end{definition}
+
+\begin{theorem}[Properties of the second moment]\label{thm:at:second-moment}
+  \lean{SpinGlasses.parisiRecursion_eq_of_blocks,
+        SpinGlasses.parisiDerivSecondMoment_eq_of_blocks,
+        SpinGlasses.exists_forall_abs_parisiDerivSecondMoment_sub_weight_le,
+        SpinGlasses.tendsto_parisiDerivSecondMomentOfWeight,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_mem_Icc,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_sub_mem_Icc,
+        SpinGlasses.monotoneOn_parisiDerivSecondMomentOfWeight,
+        SpinGlasses.continuousOn_parisiDerivSecondMomentOfWeight,
+        SpinGlasses.exists_forall_abs_parisiDerivSecondMomentOfWeight_sub_le,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_eq_of_step,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_eq_oneJumpSecondMoment}
+  \leanok
+  \uses{def:at:second-moment, thm:at:point-mass}
+\litsource{Compare Auffinger and Chen 2013, arXiv:1303.3573, Proposition~1(ii) for the continuity in $\mu$ and Proposition~3, (20), for the derivative of $G_\mu\circ\xi'$, in mixed $p$-spin models. No source found for the bounds in parts~(1) and~(2) in this form}
+Let $|f'|\le D$ and $|f''|\le D_2$.
+\begin{enumerate}
+\item The limit $G_w(t)$ exists for all $t\in[0,T]$. We have $0\le G_w\le D^2$, and $0\le G_w(t)-G_w(s)\le(D_2+D^2)^2(t-s)$ for $s\le t$.
+\item There is a constant $C$ that depends only on $f$ with $|G_w(t)-G_{w'}(t)|\le C\big(\int_0^T|w-w'|\big)^{1/2}$.
+\item If $w$ has finitely many values, then $G_w$ is given by the recursion with one level for each value. For the weight function of $\delta_c$ it is the function $g$ of Theorem~\ref{thm:at:point-mass}.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+A level with the variance $\delta^2$ can be divided into levels with the same weight and the total variance $\delta^2$. So two recursions can be compared on a common division. For two families of weights on the same levels let $d=\sum_p\delta_p^2|\zeta_p-\zeta_p'|$. The two values of the recursion differ by at most $\frac12D^2d$ at every point. Since the second derivatives are bounded, the first derivatives differ by at most a constant times $\sqrt d$. The second moment is a tilted mean, and tilted means are derivatives of the recursion in the terminal function. A convexity argument with a step of the size $\sqrt d$ gives the bound $C\sqrt d$ for the second moments. The weights of the divisions into $N$ and $NM$ levels have the distance at most $T/N$ in $L^1$, because $w$ is monotone. So $G^{(N)}(t)$ is a Cauchy sequence. The other claims are limits of the statements for finitely many levels.
+\end{proof}
+
+\begin{theorem}[The first-order condition]\label{thm:at:first-order}
+  \lean{MeasureTheory.integral_measureReal_Iic_mul,
+        SpinGlasses.half_integral_parisiPotential_sub_le,
+        SpinGlasses.tendsto_parisiFunctionalOfLaw_sub_div,
+        SpinGlasses.forall_parisiFunctionalOfLaw_le_iff,
+        SpinGlasses.ae_parisiPotential_eq_of_forall_le,
+        SpinGlasses.parisiPotential_eq_of_mem_support}
+  \leanok
+  \uses{thm:at:second-moment, thm:sg:parisi-extension, lem:pp:constant-tangent}
+\litsource{Jagannath and Tobasco 2015, arXiv:1504.02731, Proposition~1.1, (1.1.3), and Corollaries~3.6 and~3.7, for mixed $p$-spin models with $f(x)=\log\cosh x$ and a constant field; by their Remark~1.3 Chen obtained these results independently}
+Let $\mu$ and $\nu$ be laws on $[0,1]$.
+\begin{enumerate}
+\item $\mathscr P(\nu)-\mathscr P(\mu)\ge\frac12\big(\int\Psi_\mu\,d\nu-\int\Psi_\mu\,d\mu\big)$, and
+\[
+ \lim_{e\downarrow0}\frac{\mathscr P((1-e)\mu+e\nu)-\mathscr P(\mu)}e=\frac12\Big(\int\Psi_\mu\,d\nu-\int\Psi_\mu\,d\mu\Big).
+\]
+\item The law $\mu$ minimizes $\mathscr P$ if and only if $\int\Psi_\mu\,d\mu\le\Psi_\mu(x)$ for every $x\in[0,1]$.
+\item If $\mu$ is a minimizer, then $\Psi_\mu=\int\Psi_\mu\,d\mu$ almost everywhere for $\mu$. If $\psi$ is continuous, this holds at every point of the support of $\mu$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For finitely many levels the recursion lies above its tangent in the weights, because $f$ is convex. The derivative in the weight of the level $p$ is $\frac12\delta_p^2$ times the second moment there. The limit over the divisions gives
+\[
+ \mathcal V(\nu)-\mathcal V(\mu)\ge\frac12\int_0^T(w_\nu-w_\mu)\,G_\mu\,dt .
+\]
+By Fubini's theorem $\int_0^Tw_\nu G_\mu\,dt=\int_0^TG_\mu\,dt-\int\int_0^{\psi(x)}G_\mu\,dt\,\nu(dx)$. With the affine second term of the functional this is the inequality. Apply it also with $\mu_e=(1-e)\mu+e\nu$ in place of $\mu$ and with $\mu$ in place of $\nu$. The difference quotient lies between the numbers $\frac12\big(\int\Psi_{\mu_e}\,d\nu-\int\Psi_{\mu_e}\,d\mu\big)$ and the same number for $\mu$, and $G_{\mu_e}\to G_\mu$ uniformly by Theorem~\ref{thm:at:second-moment}(2). (2) follows from (1) with point masses $\nu$. (3) A function that is at least its mean is equal to the mean almost everywhere. The potential is continuous if $\psi$ is.
+\end{proof}
+
+\begin{theorem}[The support of a Parisi measure]\label{thm:at:support}
+  \lean{SpinGlasses.hasDerivWithinAt_parisiPotential,
+        SpinGlasses.le_parisiDerivSecondMomentOfWeight_of_mem_support,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_eq_of_mem_support,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_log_cosh_le,
+        SpinGlasses.le_one_sub_exp_neg_of_mem_support,
+        SpinGlasses.parisiPotential_dirac_sub,
+        SpinGlasses.parisiInfimum_eq_dirac_iff,
+        SpinGlasses.exists_hasDerivWithinAt_mixed_pSpin,
+        SpinGlasses.mixed_pSpin_support_le_one_sub_exp}
+  \leanok
+  \uses{thm:at:first-order}
+\litsource{Part~(1): Auffinger and Chen 2013, arXiv:1303.3573, Theorem~5, attributed there to Talagrand 2006, \emph{Parisi measures}, Proposition~3.2; also Jagannath and Tobasco 2015, arXiv:1504.02731, (1.1.4) and Corollary~3.10. Part~(2): compare Jagannath and Tobasco 2015, arXiv:1504.02731, Lemma~3.8, that $1$ is not in the support; no source found for the explicit bound. Part~(3): the case $\mu=\delta_q$ of Jagannath and Tobasco 2015, arXiv:1504.02731, Corollary~3.7}
+Let $\psi$ be continuous and let $\mu$ be a minimizer of $\mathscr P$.
+\begin{enumerate}
+\item Let $x$ be in the support of $\mu$, let $\psi'(x)>0$ and $\theta'(x)=x\psi'(x)$. Then $x\le G_\mu(\psi(x))$, with equality if $x<1$.
+\item Let $f(x)=\log(2\cosh(x+h))$. Then the points $x$ in (1) satisfy $x\le1-e^{-\psi(1)}(1-\tanh^2h)$.
+\item Let $f(x)=\log(2\cosh x)$ and $q\in[0,1]$. The point mass $\delta_q$ is a minimizer if and only if, for every $v\in[0,1]$,
+\[
+ \int_{\psi(q)}^{\psi(v)}g(s)\,ds\le\theta(v)-\theta(q),
+\]
+where $g$ is the function of Theorem~\ref{thm:at:point-mass} for $c=q$.
+\end{enumerate}
+In particular, let $\xi(x)=\sum_pa_px^p$ with $a_p\ge0$, $\sum_pp^2a_p<\infty$ and $a_p>0$ for some $p\ge2$. Then every point of the support of the Parisi measure with the constant field $h$ is at most $1-e^{-\xi'(1)}(1-\tanh^2h)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The derivative of $\Psi_\mu$ at $x$ is $(x-G_\mu(\psi(x)))\psi'(x)$. By Theorem~\ref{thm:at:first-order} the point $x$ is a minimum point of $\Psi_\mu$. So the derivative is $0$ if $0<x<1$. At $x=1$ it is at most $0$, and at $x=0$ it is at least $0$, while $G_\mu\ge0$.
+
+(2) We have $1-f'(y)^2=\cosh(y+h)^{-2}=4e^{-2f(y)}$. Let $U(f)$ be the value at $0$ of a recursion with weights in $[0,1]$ and the total variance $T=\psi(1)$. One level of variance $d^2$ adds at most $d^2/2$ to $f$, and it subtracts at most $d^2/2$ from $-f$. So $U(f)\le f(0)+T/2$ and $U(-f)\ge-f(0)-T/2$. The mean of $e^{-2f}$ under the tilted measures of the recursion for $f$ is at least $e^{U(-f)-U(f)}\ge e^{-2f(0)-T}$. Hence $G_\mu(T)\le1-e^{-T}(1-\tanh^2h)$, and $G_\mu$ is nondecreasing.
+
+(3) For $\mu=\delta_q$ the integral of $G_\mu$ is the integral of $g$ by Theorem~\ref{thm:at:second-moment}(3). Use Theorem~\ref{thm:at:first-order}(2).
+\end{proof}
+
+\begin{lemma}[Bounded functions that are nearly additive]\label{lem:at:nearly-additive}
+  \lean{MeasureTheory.integral_sq_add_sq_integral_eq,
+        MeasureTheory.integral_sq_comp_add_eq_of_odd,
+        MeasureTheory.tendsto_zero_of_tendsto_integral_sq,
+        MeasureTheory.tendsto_zero_of_tendsto_add_sub_sub,
+        MeasureTheory.tendsto_zero_of_tendsto_second_moment_remainder}
+  \leanok
+\litsource{The identity is Hoeffding's decomposition (standard). No source found for the second claim in this form; auxiliary for Theorem~\ref{thm:at:zero-support}}
+Let $Y,Y'$ be independent with the same symmetric law, let $g$ be bounded, continuous and odd, and let $a(y)=\mathbb Eg(y+Y')$. Then
+\[
+ \mathbb Eg(Y+Y')^2=2\,\mathbb Ea(Y)^2+\mathbb E\big(g(Y+Y')-a(Y)-a(Y')\big)^2 .
+\]
+Let the law of $Y$ have full support, and let $g_n$ be odd functions with a common bound and a common Lipschitz constant. If the last term for $g_n$ tends to $0$, then $g_n(x)\to0$ for every $x$.
+\end{lemma}
+\begin{proof}
+  \leanok
+This is Hoeffding's decomposition. The function $a$ is odd, so $\mathbb Eg(Y+Y')=0$, and the three terms $a(Y)$, $a(Y')$ and $g(Y+Y')-a(Y)-a(Y')$ are orthogonal. For the second claim let $r_n(y,y')=g_n(y+y')-a_n(y)-a_n(y')$. These functions have a common Lipschitz constant, so $\mathbb Er_n^2\to0$ implies $r_n\to0$ at every point. Since $a_n(0)=0$, also $g_n(y)-a_n(y)=r_n(y,0)\to0$. Hence $g_n(y+y')-g_n(y)-g_n(y')\to0$, and by induction $g_n(kx)-kg_n(x)\to0$ for every $k\in\mathbb N$. If $|g_n|\le D$, then $\limsup_n|g_n(x)|\le D/k$ for every $k$.
+\end{proof}
+
+\begin{theorem}[Without a field, zero belongs to the support]\label{thm:at:zero-support}
+  \lean{SpinGlasses.two_mul_parisiDerivSecondMoment_succ_le,
+        SpinGlasses.mul_parisiDerivSecondMoment_le,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_mul_le_of_eq_zero,
+        SpinGlasses.two_mul_parisiDerivSecondMomentOfWeight_half_lt,
+        SpinGlasses.zero_mem_support_of_forall_parisiFunctionalOfLaw_le,
+        SpinGlasses.mixed_pSpin_zero_mem_support}
+  \leanok
+  \uses{thm:at:support, lem:at:nearly-additive}
+\litsource{Auffinger and Chen 2013, arXiv:1303.3573, Theorem~1(i), for mixed $p$-spin models with $f(x)=\log\cosh x$; the proof here is different, see Remark~\ref{rem:at:first-order-sources}}
+Let $f$ be even with $|f'|\le1$, for instance $f(x)=\log(2\cosh x)$. Let $\psi$ be convex on $[0,1]$ with $\psi(0)=0$, with a derivative that is positive on $(0,1]$, and let $\theta'(x)=x\psi'(x)$. Then $0$ belongs to the support of every minimizer of $\mathscr P$. In particular $0$ belongs to the support of the Parisi measure of every mixed $p$-spin model without a field, that is, with $a_1=0$, $\sum_pp^2a_p<\infty$ and $a_p>0$ for some $p\ge2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $m$ be the smallest point of the support, suppose that $m>0$, and put $s=\psi(m)>0$. Then $w_\mu=0$ on $[0,s)$. For weights $0$ the recursion is the heat flow. So for levels of equal variance before the time $s$ the derivative $g$ at the level $p+2$ and its conditional means are as in Lemma~\ref{lem:at:nearly-additive}, with the starting point $x$ added. Hoeffding's decomposition shows that the second moments $M_p$ satisfy $2M_{p+1}\le M_p+M_{p+2}$. Since $f$ is even, $g$ is odd and $M_0=0$. So $M_p/p$ is nondecreasing, and in the limit
+\[
+ s\,G_\mu(t)\le t\,G_\mu(s)\qquad(0\le t\le s).
+\]
+This inequality is strict for $t=s/2$ if $G_\mu(s)>0$. Otherwise the remainder in Lemma~\ref{lem:at:nearly-additive} for the two blocks of levels before and after $s/2$ tends to $0$. Then the derivatives at the time $s$ tend to $0$ at every point, and $G_\mu(s)=0$.
+
+By Theorem~\ref{thm:at:support}(1) $m\le G_\mu(s)$, with equality for $m<1$. For $m=1$ we have $G_\mu(s)\le1$. So $G_\mu(s)=m>0$. By convexity $\psi(x)\le xs/m$ for $x\le m$. Hence $G_\mu(\psi(x))\le\psi(x)m/s\le x$ for $x\in(0,m)$, with a strict first inequality if $\psi(x)\le s/2$. The derivative $(x-G_\mu(\psi(x)))\psi'(x)$ of $\Psi_\mu$ is therefore nonnegative on $(0,m)$, and positive close to $0$. So $\Psi_\mu(0)<\Psi_\mu(m)$, and $m$ is not a minimum point of $\Psi_\mu$. This contradicts Theorem~\ref{thm:at:first-order}.
+\end{proof}
+
+\begin{theorem}[Moments of the overlap in a pure $p$-spin model]\label{thm:sg:parisi-overlap-moments}
+  \lean{SpinGlasses.monotonePathRecursion_eq_add_mul_sub,
+        SpinGlasses.exists_parisiFunctionalOfLaw_scaled_eq,
+        SpinGlasses.deriv_parisiInfimum_pow_eq,
+        SpinGlasses.tendsto_integral_overlap_pow_integral_parisiMeasure}
+  \leanok
+  \uses{thm:at:support, thm:sg:parisi-formula, thm:sg:parisi-differentiable}
+\litsource{Parts~(2) and~(3): Talagrand, Volume~II, Theorem~14.11.6, (14.409), for even powers in mixed models with a field; compare Panchenko, Theorem~3.7. No source found for the scaling identity in part~(1)}
+Let $p\ge2$ and $t\ne0$, let $\xi_t(x)=t^2x^p$, and let $\mu$ be the Parisi measure for $\xi_t$ and $h=0$. Let $\mathscr P^*(t)$ be the infimum of the Parisi functional.
+\begin{enumerate}
+\item Let $s,s',\rho\ge0$ with $s'\rho^{p-1}=s$, and let $\nu$ be a law on $[0,1]$ such that $\rho x\le1$ for almost every $x$. Let $\nu'$ be the image of $\nu$ under $x\mapsto\rho x$. Then the values of the functionals for $s'x^p$ at $\nu'$ and for $sx^p$ at $\nu$ satisfy
+\[
+ \mathscr P_{s'}(\nu')=\mathscr P_s(\nu)+\frac{s'-s}2+\frac{s(p-1)(\rho-1)}2\int x^p\,d\nu .
+\]
+This holds for every constant field $h$.
+\item $(\mathscr P^*)'(t)=t\big(1-\int x^p\,d\mu\big)$.
+\item For all centered Gaussian fields $H_N$ with the covariances $Nt^2R^p$ the mean of $R_{1,2}^p$ under two independent copies of the Gibbs measure converges to $\int x^p\,d\mu$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The two paths $s'p(\rho q)^{p-1}$ and $spq^{p-1}$ are equal. After the last value of the path the weight is $1$, and there the recursion for $\log(2\cosh(x+h))$ only adds half of the variance. The remaining terms are explicit.
+
+(2) By Theorem~\ref{thm:at:support}(2) the support of $\mu$ lies in $[0,b]$ with $b<1$. So for $t'$ close to $t$ we can use (1) with $s=t^2$, $s'=t'^2$ and $\rho=(t/t')^{2/(p-1)}$, also for $\rho>1$. This gives a differentiable upper bound for $\mathscr P^*(t')$ with equality at $t'=t$. The function $\mathscr P^*$ is differentiable at $t$ (Theorem~\ref{thm:sg:parisi-differentiable}), so its derivative is that of the upper bound.
+
+(3) Gaussian integration by parts gives the derivative $t(1-\mathbb E\langle R_{1,2}^p\rangle)$ of the free energy per spin. Convex functions that converge to a differentiable function have convergent derivatives.
+\end{proof}
+
+\begin{remark}[Sources and differences]\label{rem:at:first-order-sources}
+Theorem~\ref{thm:at:first-order} for mixed $p$-spin models is due to A.~Jagannath and I.~Tobasco (\emph{A dynamic programming approach to the Parisi functional}, Proposition~1.1 and Corollary~3.6). They define $G_\mu(t)=\mathbb E\,\partial_xu(t,X_t)^2$ from the solution $u$ of the Parisi equation and the optimal process $X$. The equation in Theorem~\ref{thm:at:support}(1) and Theorem~\ref{thm:at:zero-support} are due to A.~Auffinger and W.-K.~Chen (\emph{On properties of Parisi measures}, Theorems~1 and~5). Their proof of Theorem~\ref{thm:at:zero-support} uses that $\Gamma(u)=G_\mu(\xi'(u))$ has a positive second derivative on $(0,m)$ and that $\Gamma'(m)\le1$. Here no equation in continuous time and no third derivative of $f$ is used: only the recursion with finitely many levels and one limit. The statement holds for every even terminal function with $|f'|\le1$.
+
+Parts~(2) and~(3) of Theorem~\ref{thm:sg:parisi-overlap-moments} are contained in Talagrand's Theorem~14.11.6 for even $p$. His definition of a Parisi measure also asks that the measure is a limit of stationary measures (Definition~14.11.5, (14.405)), and he says that he does not know whether this follows from minimality. Here $\mu$ is only a minimizer, and $p$ may be odd, but only one power is present and there is no field.
+\end{remark}
+
+\begin{remark}[Open points]\label{rem:at:first-order-open}
+The following statements are not formalized.
+\begin{itemize}
+\item \emph{The second condition on the support.} Jagannath and Tobasco (Corollary~3.10) prove $\xi''(x)\,\mathbb E\,\partial_{xx}u(x,X_x)^2\le1$ on the support. Here the derivative of $G_\mu$ is only bounded (Theorem~\ref{thm:at:second-moment}(1)). It is not identified with a second moment, except for a point mass (Theorem~\ref{thm:at:second-order}).
+\item \emph{The gap above zero.} Auffinger and Chen (Theorem~1(ii)) prove that for $\xi''(0)<1$ and $h=0$ the support has no point in $(0,\hat q)$, where $\xi''(\hat q)=1$. This follows on paper from Theorem~\ref{thm:at:support}(1), if the Lipschitz constant $(D_2+D^2)^2=4$ of $G_\mu$ in Theorem~\ref{thm:at:second-moment}(1) is replaced by $1$ for $f(x)=\log(2\cosh x)$.
+\item \emph{A nonzero field.} For $h\ne0$ the point $0$ is not in the support (Jagannath and Tobasco, Lemma~3.9).
+\item \emph{Mixed models.} Theorem~\ref{thm:sg:parisi-overlap-moments} is for one power $p$. For $\xi=\sum_pa_px^p$ the map $x\mapsto\rho x$ has to be replaced by a map $T$ with $\xi_s'(T(x))=\xi'(x)$. In a pure model only the moment of order $p$ is known to converge. The convergence of the law of the overlap is not claimed.
+\item \emph{Extra summability.} The results for mixed models assume $\sum_pp^2a_p<\infty$, because the derivative of $\xi'$ at the point $1$ is used. Theorem~\ref{thm:sg:parisi-formula} needs only $\sum_ppa_p<\infty$.
+\item \emph{Several terminal functions.} Theorem~\ref{thm:at:point-mass}(2) is a criterion for a mean over a family $f_\theta$. Theorem~\ref{thm:at:first-order} is for one terminal function. So random fields and the perceptron are not covered for laws $\mu$ that are not point masses.
+\item \emph{Zero temperature.} The functional of Auffinger and Chen for the ground state energy (\emph{Parisi formula for the ground state energy in the mixed $p$-spin model}, Theorem~1) is not defined here.
+\end{itemize}
 \end{remark}

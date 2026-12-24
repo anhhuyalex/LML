@@ -87,8 +87,7 @@ private theorem concaveOn_ball_map_of_le {ι E : Type*} [Fintype ι] [NormedAddC
     fun z hz => by
       rw [Metric.mem_closedBall, dist_eq_norm] at hz ⊢
       rw [show A.adjoint z - m • c = A.adjoint (z - m • c) by rw [map_sub, hAd]]
-      exact ((A.adjoint.le_of_opNorm_le (by rwa [LinearIsometryEquiv.norm_map]) _).trans_eq
-        (one_mul _)).trans hz
+      exact (ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA _).trans hz
   refine concaveOn_sum_log_cosh_map hA (convex_closedBall _ _) hmaps x (fun _ => h) ?_
     (h1.congr fun z _ => ?_)
   · linarith [mul_le_mul_of_nonneg_right (min_le_right κ' (β / 2)) hN]
