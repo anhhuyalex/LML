@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # One Gaussian layer of a deep linear network
@@ -196,22 +197,6 @@ private lemma normalizedEnergy_comp_smul_equiv (c : ℝ) {ι κ : Type*} [Fintyp
           · intro a _; rfl]
   rw [hsum, hcard]
   ring
-
-/-- Scaling a centered real Gaussian by `Real.sqrt (v : ℝ)` produces variance `v`. -/
-lemma gaussianReal_scaling (v : ℝ≥0) :
-    gaussianReal 0 v = (gaussianReal 0 1).map (fun y : ℝ => Real.sqrt (v : ℝ) * y) := by
-  have h := gaussianReal_map_const_mul (μ := (0 : ℝ)) (v := (1 : ℝ≥0)) (c := Real.sqrt (v : ℝ))
-  calc
-    gaussianReal 0 v = gaussianReal (Real.sqrt (v : ℝ) * 0)
-        (⟨(Real.sqrt (v : ℝ)) ^ 2, sq_nonneg (Real.sqrt (v : ℝ))⟩ * (1 : ℝ≥0)) := by
-          congr 1
-          · ring
-          · apply NNReal.eq
-            change (v : ℝ) = (Real.sqrt (v : ℝ) ^ 2) * 1
-            calc
-              (v : ℝ) = (Real.sqrt (v : ℝ)) ^ 2 := (Real.sq_sqrt v.val_nonneg).symm
-              _ = (Real.sqrt (v : ℝ)) ^ 2 * 1 := by ring
-    _ = (gaussianReal 0 1).map (fun y : ℝ => Real.sqrt (v : ℝ) * y) := h.symm
 
 /-- The law of one freshly initialized bias-free layer is a product of independent scalar
 Gaussians with variance `Cw * normalizedEnergy x`.
@@ -508,7 +493,7 @@ private lemma oneLayerOutputLaw_eq_map_stdGaussian
               (by fun_prop : Measurable fun g : Fin (Fintype.card κ) → ℝ =>
                 fun i : Fin (Fintype.card κ) => Real.sqrt s * g i)]
             rfl
-  rw [oneLayerOutputLaw_eq_pi_gaussianReal, gaussianReal_scaling]
+  rw [oneLayerOutputLaw_eq_pi_gaussianReal, gaussianReal_zero_eq_map_sqrt_mul]
   have hc : (((Cw * NeuralNetwork.normalizedEnergyNNReal x : ℝ≥0) : ℝ)) = s := rfl
   rw [hc]
   exact hRelabel_scale

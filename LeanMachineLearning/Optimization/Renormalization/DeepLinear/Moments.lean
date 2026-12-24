@@ -335,7 +335,7 @@ private lemma integral_prod_pi_gaussianReal_eq_pairingTensor
         (gaussianReal 0 1)))]
     congr 1
     funext i
-    exact gaussianReal_scaling v
+    exact gaussianReal_zero_eq_map_sqrt_mul v
   have hφ_meas : AEMeasurable (fun z : κ → ℝ => fun i : κ => Real.sqrt (v : ℝ) * z i)
       (Measure.pi (fun _ : κ => gaussianReal 0 1)) := by
     refine (Measurable.of_eval (fun i => ?_)).aemeasurable

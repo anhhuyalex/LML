@@ -40,8 +40,8 @@ ReLU mixture, tail parameter.
 
 Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
 
-* `gaussianReal_scaling` (`DeepLinear/GaussianLayer`) has the same statement as
-  `gaussianReal_zero_eq_map_sqrt_mul` (`ForMathlib/.../Gaussian/ChangeOfVariables`): delete one.
+* Done: `gaussianReal_scaling` (`DeepLinear/GaussianLayer`), a copy of
+  `gaussianReal_zero_eq_map_sqrt_mul`, is deleted.
 
 Found with LeanExplore, statements checked in Tau Ceti `ab545a05` (the pin after the merge):
 
