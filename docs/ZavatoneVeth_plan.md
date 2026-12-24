@@ -205,8 +205,10 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * C.1, D.1: Hermite polynomials, Isserlis, matrix series; in Mathlib, Tau Ceti or LML.
 * D.3.1: done exactly (`DeepLinear/KernelMoments.lean`), all widths, second moments of the output
   kernel. To do: the cross layer covariance (D.88), third cumulants.
-* D.3.2-D.9: perturbative computations for convolutional and skip networks and the predictor.
-  Only the depth independent mechanism of Chapter 8 is formalized.
+* D.3.2, D.5: the one layer mean and second moment for convolutional and skip layers, given the
+  earlier layers (`normalizedGram_sqrt_mul_sigma` with `integral_normalizedGram_layer`).
+* To do: the unrolled convolutional covariance; D.4-D.9 perturbative partition functions and the
+  predictor. Only the depth independent mechanism of Chapter 8 is formalized.
 * G.5, F.6: asymptotic expansions of replica formulas.
 * H.2: the exact spike acceptance ratio and continuous time limit; H.3-H.4: the circuit encoding of
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).

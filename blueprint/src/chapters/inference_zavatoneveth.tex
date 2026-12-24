@@ -1444,7 +1444,7 @@ $\prod D_{j}$ times the squared $d\times d$ minor of $W$ (Cauchy--Binet; in Tau 
 \begin{theorem}[Second moments of deep linear kernels at any width; (D.91)--(D.95)]
 \label{thm:zv:deepLinearKernelMoments}
 \lean{NeuralNetwork.DeepLinear.integral_normalizedGram_mul_normalizedGram_deepLinearBatchLaw,
-  NeuralNetwork.DeepLinear.integral_normalizedGram_mul_normalizedGram_layer,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_layer,
   NeuralNetwork.DeepLinear.integral_deepLinearBatchLaw_hidden,
   NeuralNetwork.DeepLinear.deepLinearBatchLaw_comp}
 \leanok
@@ -1477,4 +1477,31 @@ principle exactly solvable and keeps the leading order (D.95). The formula above
 Since $\frac{s-\delta}3=\sum_\ell 1/n_\ell+O(n^{-2})$ and
 $\frac{s+2\delta}3=1+O(n^{-2})$, it gives (D.95); that limit is not stated separately in Lean.
 The higher cumulants and the cross layer covariance (D.88) are not formalized.
+
+\begin{theorem}[Convolutional and skip layers; (D.100), (D.108), App.~D.5]
+\label{thm:zv:convolutionalLayer}
+\uses{thm:zv:deepLinearKernelMoments}
+\lean{NeuralNetwork.DeepLinear.normalizedGram_sqrt_mul_sigma}
+\leanok
+Let $b_c$ be feature maps with $d_c\ge1$ coordinates, $v_c\ge0$, and $\psi(x)$ the concatenation of
+the $\sqrt{\frac{\sum_{c'}d_{c'}}{d_c}v_c}\,b_c(x)$. Its normalized Gram matrix is
+$T_{xy}=\sum_cv_cG_{b_c}(x,y)$. Hence a Gaussian dense layer of width $n$ fed with $\psi$ has
+\[
+  \mathbb E K_{xy}=C_wT_{xy},\qquad
+  \mathbb E[K_{xy}K_{zw}]=C_w^2\Bigl(T_{xy}T_{zw}+\frac{T_{xz}T_{yw}+T_{xw}T_{yz}}n\Bigr).
+\]
+With $b_c=b\circ\tau_c$ for patch maps $\tau_c$ on positions and inputs this is a convolutional
+layer with filter weight variances $v_c$; with $b_c$ the activations of earlier layers it is a layer
+with skip connections.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Sum over the coordinates of each block. The two moments are those of one layer for any batch.
+\end{proof}
+
+\textbf{Comparison.} These are the exact conditional identities behind (D.100) and (D.108), given
+the earlier layers. Iterating the mean uses only linearity of $T$, giving (D.104); the unrolled
+covariance of a convolutional network and the perturbative partition functions of D.4 and D.5 are
+not formalized.
 
