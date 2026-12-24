@@ -64,11 +64,6 @@ omit [DecidableEq d] in
 private theorem dotProduct_self_nonneg (v : d → ℝ) : 0 ≤ v ⬝ᵥ v :=
   Finset.sum_nonneg fun _ _ => mul_self_nonneg _
 
-omit [Fintype d] [DecidableEq d] [DecidableEq ι] in
-private theorem posSemidef_sampleCovariance (z : ι → d → ℝ) : (𝐒[z]).PosSemidef := by
-  refine PosSemidef.smul (posSemidef_sum _ fun i _ => ?_) (by positivity)
-  simpa using posSemidef_vecMulVec_self_star (z i)
-
 omit [DecidableEq d] [Fintype d] in
 private theorem sampleCovariance_eq_update_add (z : ι → d → ℝ) (i : ι) :
     𝐒[z] = 𝐒[Function.update z i 0] +
@@ -87,22 +82,15 @@ private theorem abs_trace_resolvent_sub_update_le (hlam : 0 < lam) (C : Matrix d
     (z : ι → d → ℝ) (i : ι) :
     |(C * 𝐆[z]).trace - (C * 𝐆[Function.update z i 0]).trace| ≤ ‖C‖ / lam := by
   rw [sampleCovariance_eq_update_add z i]
-  exact (posSemidef_sampleCovariance _).abs_trace_mul_inv_sub_le hlam (by positivity) C _
+  exact
+    (posSemidef_smul_sum_vecMulVec (by positivity) _).abs_trace_mul_inv_sub_le hlam
+      (by positivity) C _
 
 omit [DecidableEq ι] in
 private theorem continuous_resolvent (hlam : 0 < lam) :
-    Continuous fun z : ι → d → ℝ => 𝐆[z] := by
-  refine continuous_iff_continuousAt.2 fun z => ?_
-  have hsum : Continuous fun z : ι → d → ℝ => ∑ i, vecMulVec (z i) (z i) :=
-    continuous_finsetSum _ fun i _ => (continuous_apply i).matrix_vecMulVec (continuous_apply i)
-  have hH : Continuous fun z : ι → d → ℝ => 𝐒[z] + lam • (1 : Matrix d d ℝ) := by
-    fun_prop
-  have hu := (posSemidef_sampleCovariance z).isUnit_add_smul_one hlam
-  have hdet := ((isUnit_iff_isUnit_det _).1 hu).ne_zero
-  refine (continuousAt_matrix_inv _ ?_).comp (f := fun z : ι → d → ℝ => 𝐒[z] + lam • 1)
-    hH.continuousAt
-  rw [Ring.inverse_eq_inv']
-  exact continuousAt_inv₀ hdet
+    Continuous fun z : ι → d → ℝ => 𝐆[z] :=
+  continuous_inv_add_smul_one (by fun_prop)
+    (fun z => posSemidef_smul_sum_vecMulVec (by positivity) z) hlam
 
 private theorem continuous_resolvent_update (hlam : 0 < lam) (i : ι) :
     Continuous fun z : ι → d → ℝ => 𝐆[Function.update z i 0] :=
@@ -118,7 +106,9 @@ omit [DecidableEq ι] in
 private theorem abs_trace_resolvent_le (hlam : 0 < lam) (C : Matrix d d ℝ) (z : ι → d → ℝ) :
     |(C * 𝐆[z]).trace| ≤ Fintype.card d * (‖C‖ * lam⁻¹) :=
   (abs_trace_mul_le _ _).trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-    ((posSemidef_sampleCovariance z).l2_opNorm_inv_add_smul_one_le hlam) (norm_nonneg _))
+    (
+      (posSemidef_smul_sum_vecMulVec (by positivity) z).l2_opNorm_inv_add_smul_one_le hlam)
+        (norm_nonneg _))
     (Nat.cast_nonneg _))
 
 /-- The mean square of `qᵢ - δ` which the two moment bounds give. -/
@@ -226,7 +216,7 @@ private theorem abs_leaveOneOut_le (hlam : 0 < lam) (z : ι → d → ℝ) (i : 
   refine (abs_dotProduct_mulVec_le _ _ _).trans ?_
   rw [Real.mul_self_sqrt (dotProduct_self_nonneg _)]
   exact mul_le_mul_of_nonneg_right
-    ((posSemidef_sampleCovariance _).l2_opNorm_inv_add_smul_one_le hlam)
+    ((posSemidef_smul_sum_vecMulVec (by positivity) _).l2_opNorm_inv_add_smul_one_le hlam)
     (dotProduct_self_nonneg _)
 
 /-- A quadratic form of a sample in a matrix of the other samples is at most
@@ -239,7 +229,9 @@ private theorem abs_quadForm_update_le (hlam : 0 < lam) (M : Matrix d d ℝ) (z 
   rw [Real.mul_self_sqrt (dotProduct_self_nonneg _)]
   refine mul_le_mul_of_nonneg_right ?_ (dotProduct_self_nonneg _)
   exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left
-    ((posSemidef_sampleCovariance _).l2_opNorm_inv_add_smul_one_le hlam) (norm_nonneg _))
+    (
+      (posSemidef_smul_sum_vecMulVec (by positivity) _).l2_opNorm_inv_add_smul_one_le hlam)
+        (norm_nonneg _))
 
 private theorem memLp_quadForm_sub (h4 : ∀ i, MemLp (fun w => w ⬝ᵥ w) 2 (ρ i))
     (hlam : 0 < lam) (i : ι) :
@@ -271,7 +263,7 @@ private theorem integral_sq_quadForm_sub_le
   refine le_trans (le_of_eq ?_) ((hvar i 𝐆[Function.update z i 0]).trans ?_)
   · rw [trace_mul_comm S]
   · exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _)
-      ((posSemidef_sampleCovariance _).l2_opNorm_inv_add_smul_one_le hlam) 2) hv
+      ((posSemidef_smul_sum_vecMulVec (by positivity) _).l2_opNorm_inv_add_smul_one_le hlam) 2) hv
 
 /-- The mean square of `qᵢ - δ`, where `qᵢ = xᵢᵀ G₋ᵢ xᵢ / n` and `δ = E tr (Σ G) / n`. -/
 private theorem integral_sq_leaveOneOut_sub_le [Nonempty ι]
@@ -469,7 +461,9 @@ private theorem abs_integral_leaveOneOut_term_le [Nonempty ι] [Nonempty d]
   have hN0 (z : ι → d → ℝ) : 0 ≤ N z := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
   have hN : MemLp N 2 π := memLp_sample h4 i
   have hq0 (z : ι → d → ℝ) : 0 ≤ q z := div_nonneg
-    ((posSemidef_sampleCovariance _).dotProduct_inv_mulVec_nonneg hlam _) (Nat.cast_nonneg _)
+    (
+      (posSemidef_smul_sum_vecMulVec (by positivity) _).dotProduct_inv_mulVec_nonneg hlam _)
+        (Nat.cast_nonneg _)
   have hyle (z : ι → d → ℝ) : |y z| ≤ m * lam⁻¹ * N z :=
     (abs_quadForm_update_le hlam M z i).trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right hM (inv_nonneg.2 hlam.le)) (hN0 z))
@@ -486,7 +480,8 @@ private theorem abs_integral_leaveOneOut_term_le [Nonempty ι] [Nonempty d]
     refine hN.of_le_mul (c := lam⁻¹) hqc.aestronglyMeasurable (.of_forall fun z => ?_)
     rw [Real.norm_of_nonneg (hq0 z), Real.norm_of_nonneg (hN0 z)]
     refine le_trans ?_ ((le_abs_self _).trans (abs_leaveOneOut_le hlam z i))
-    exact div_le_self ((posSemidef_sampleCovariance _).dotProduct_inv_mulVec_nonneg hlam _)
+    exact div_le_self (
+      (posSemidef_smul_sum_vecMulVec (by positivity) _).dotProduct_inv_mulVec_nonneg hlam _)
       (Nat.one_le_cast.2 Fintype.card_pos)
   exact abs_integral_sub_le_of_parts h4 hmean hvar hv hs hlam hM hδ hV i hq hq0 hyle
     rfl hyL hqc hqL
@@ -505,7 +500,9 @@ private theorem integrable_leaveOneOut_term (h4 : ∀ i, MemLp (fun w => w ⬝�
       hx)
   have hq (z : ι → d → ℝ) : 1 ≤ 1 + (z i) ⬝ᵥ (𝐆[Function.update z i 0] *ᵥ (z i)) /
       Fintype.card ι := le_add_of_nonneg_right (div_nonneg
-    ((posSemidef_sampleCovariance _).dotProduct_inv_mulVec_nonneg hlam _) (Nat.cast_nonneg _))
+    (
+      (posSemidef_smul_sum_vecMulVec (by positivity) _).dotProduct_inv_mulVec_nonneg hlam _)
+        (Nat.cast_nonneg _))
   refine (((memLp_sample h4 i).integrable one_le_two).const_mul (‖M‖ * lam⁻¹)).mono'
     (hy.div (continuous_const.add ((continuous_quadForm_update hlam i).div_const _))
       fun z => (one_pos.trans_le (hq z)).ne').aestronglyMeasurable (.of_forall fun z => ?_)
@@ -531,7 +528,9 @@ private theorem trace_sub_eq_average_leaveOneOut [Nonempty ι] (hS : S.PosSemide
       (1 + (z i) ⬝ᵥ (𝐆[Function.update z i 0] *ᵥ (z i)) / Fintype.card ι)⁻¹ •
         (𝐆[Function.update z i 0] *ᵥ (z i)) := by
     rw [sampleCovariance_eq_update_add z i, div_eq_inv_mul]
-    exact (posSemidef_sampleCovariance _).inv_add_smul_vecMulVec_mulVec hlam (by positivity) _
+    exact
+      (posSemidef_smul_sum_vecMulVec (by positivity) _).inv_add_smul_vecMulVec_mulVec hlam
+        (by positivity) _
   rw [hG, mulVec_smul, dotProduct_smul, mulVec_mulVec (z i) _ 𝐆[Function.update z i 0],
     smul_eq_mul, inv_mul_eq_div]
 
@@ -616,7 +615,7 @@ private theorem abs_integral_trace_sub_deterministic_le [Nonempty ι] [Nonempty 
     refine div_nonneg (integral_nonneg fun z => ?_) hn0.le
     rw [trace_mul_comm, ← hmean (Classical.arbitrary ι)]
     exact integral_nonneg fun w =>
-      (posSemidef_sampleCovariance z).dotProduct_inv_mulVec_nonneg hlam w
+      (posSemidef_smul_sum_vecMulVec (by positivity) z).dotProduct_inv_mulVec_nonneg hlam w
   set ε := 𝛈[v, s, lam, Fintype.card d, Fintype.card ι] with hε
   have hε0 : 0 ≤ ε := by positivity
   have hA := abs_integral_trace_sub_le h4 hmean hvar hv hs hlam A ha hδ hδ0

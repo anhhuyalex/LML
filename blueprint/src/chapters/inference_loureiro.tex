@@ -387,15 +387,51 @@ The proof is the leave-one-out method and is not taken from the source.
 convergence; the equivalent (C.15) for matrices $A$ other than the identity.
 \end{remark}
 
-\begin{remark}[Corollary~1 and Result~1]\label{rem:inference-lo:random-features}
-\losource{Corollary~1, Result~1}
-Not formalized. Corollary~1, equations (C.22)--(C.24), is obtained in the notes by differentiating Theorem~2. To
-make this rigorous from Theorem~\ref{thm:inference-lo:deterministic-equivalent} one needs a bound on the second
-derivative in $\lambda$ of the deterministic equivalent which is uniform in the size; this has not been carried out.
-Result~1 builds on Corollary~1 and on the Gaussian equivalence principle, which the notes state as a principle. The
-exact identities around them are Theorems~\ref{thm:inference-lo:co-resolvent}
-and~\ref{thm:inference-lo:hermite-correlation}. For the isotropic covariance the corresponding limits are
-Theorems~\ref{thm:inference-lo:ridge-mp-integrals} and~\ref{thm:inference-lo:proportional}.
+\begin{theorem}[Corollary~1: equivalents obtained by differentiation]\label{thm:inference-lo:resolvent-derivatives}
+  \lean{ProbabilityTheory.tendsto_integral_sq_trace_resolvent_sq_sub,
+        ProbabilityTheory.tendsto_integral_sq_trace_cov_resolvent_sq_sub,
+        ProbabilityTheory.tendsto_integral_sq_trace_cov_sq_resolvent_sq_sub,
+        MeasureTheory.tendsto_integral_sq_deriv_of_tendsto_integral_sq,
+        MeasureTheory.hasDerivAt_of_ridge_selfConsistent,
+        Matrix.PosSemidef.hasDerivAt_trace_mul_inv_pow}
+  \leanok
+  \uses{thm:inference-lo:deterministic-equivalent, thm:inference-lo:ridge-fixed-point}
+\losource{Corollary~1, equations (C.22)--(C.24)}
+In the setting of Theorem~\ref{thm:inference-lo:deterministic-equivalent}, along a sequence of sizes with
+$n\to\infty$, $d/n\to c>0$ and $v/d^2\to0$, let $\hat\Sigma=\frac1n\sum_ix_ix_i^\top$, $G=(\hat\Sigma+\lambda)^{-1}$,
+$T=(\Sigma+\nu)^{-1}$ and $\nu'=\big(1-\operatorname{tr}(\Sigma^2T^2)/n\big)^{-1}$, and put
+$H=\operatorname{tr}\big(A(1-\Sigma T)\big)/d$ and $H_1=\operatorname{tr}(A\Sigma T^2)/d$. For bounded test matrices
+$A$, the following differences tend to $0$ in mean square:
+\[
+\tfrac1d\operatorname{tr}(AG^2)-\Big(\frac{H}{\lambda^2}-\frac{H_1\nu'}{\lambda}\Big),\qquad
+\tfrac1d\operatorname{tr}(A\hat\Sigma G^2)-H_1\nu',\qquad
+\tfrac1d\operatorname{tr}(A\hat\Sigma^2G^2)-\Big(\tfrac1d\operatorname{tr}A-H-\lambda H_1\nu'\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+$\nu'$ is the derivative of $\nu$ in $\lambda$, and $H/\lambda$ is the equivalent of $\operatorname{tr}(AG)/d$, with
+derivative $H_1\nu'/\lambda-H/\lambda^2$. The difference $f$ between $\operatorname{tr}(AG)/d$ and $H/\lambda$ tends
+to $0$ in mean square at every $\lambda>0$, and $|f''|$ is bounded near $\lambda$ uniformly in the size. Since
+$|f'(\lambda)|\le|f(\lambda+\eta)-f(\lambda)|/\eta+\eta\sup|f''|$, also $f'(\lambda)\to0$ in mean square. This is the
+first limit. The other two follow from $\hat\Sigma G=1-\lambda G$.
+\end{proof}
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:resolvent-derivatives}
+The notes obtain these equivalents by differentiating Theorem~2, citing Bach (2024) \cite{bach2024highdim}. Here the
+spectral argument is $z=-\lambda<0$ and the convergence is in mean square. At $A=I$ the second limit is (C.22) and the
+first is (C.24). The third at $A=I$ is (C.23): with $\operatorname{df}=\operatorname{tr}(\Sigma T)$ one has
+$\operatorname{df}=\operatorname{tr}(\Sigma^2T^2)+\nu\operatorname{tr}(\Sigma T^2)$ and
+$\lambda=\nu(1-\operatorname{df}/n)$, which turn $\frac1d(\operatorname{df}-\lambda\operatorname{tr}(\Sigma T^2)\nu')$
+into the right side of (C.23).
+\end{remark}
+
+\begin{remark}[Result~1]\label{rem:inference-lo:random-features}
+\losource{Result~1}
+Not formalized. Result~1 rests on the Gaussian equivalence principle, which the notes state as a principle and not as
+a theorem. Its ingredients are Theorems~\ref{thm:inference-lo:resolvent-derivatives},
+\ref{thm:inference-lo:co-resolvent} and~\ref{thm:inference-lo:hermite-correlation}; for the isotropic covariance the
+corresponding limits are Theorems~\ref{thm:inference-lo:ridge-mp-integrals}
+and~\ref{thm:inference-lo:proportional}.
 \end{remark}
 
 \begin{remark}[Heuristic derivations and simulations]\label{rem:inference-lo:heuristics}

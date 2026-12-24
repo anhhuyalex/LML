@@ -24,6 +24,8 @@ Facts on `G = (M + λ)⁻¹` for a real positive semidefinite matrix `M` and `λ
 ## Main results
 
 * `Matrix.abs_dotProduct_mulVec_le`, `Matrix.abs_trace_mul_le`: bounds by operator norms.
+* `Matrix.posSemidef_smul_sum_vecMulVec`, `Matrix.continuous_inv_add_smul_one`: the sample
+  covariance form is positive semidefinite and its resolvent is continuous.
 * `Matrix.PosSemidef.l2_opNorm_inv_add_smul_one_le`: `‖(M + λ)⁻¹‖ ≤ λ⁻¹`.
 * `Matrix.PosSemidef.inv_add_smul_vecMulVec_mulVec`: the leave-one-out identity
   `(M + c x xᵀ + λ)⁻¹ x = (1 + c xᵀ G x)⁻¹ G x`.
@@ -71,6 +73,24 @@ theorem abs_trace_le (C : Matrix d d ℝ) : |C.trace| ≤ Fintype.card d * ‖C�
 theorem abs_trace_mul_le (C D : Matrix d d ℝ) :
     |(C * D).trace| ≤ Fintype.card d * (‖C‖ * ‖D‖) :=
   (abs_trace_le _).trans (mul_le_mul_of_nonneg_left (norm_mul_le _ _) (Nat.cast_nonneg _))
+
+/-- A nonnegative multiple of a sum of outer products `xᵢ xᵢᵀ` is positive semidefinite. -/
+theorem posSemidef_smul_sum_vecMulVec {d ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 ≤ c)
+    (x : ι → d → ℝ) : (c • ∑ i, vecMulVec (x i) (x i)).PosSemidef := by
+  refine PosSemidef.smul (posSemidef_sum _ fun i _ => ?_) hc
+  simpa using posSemidef_vecMulVec_self_star (x i)
+
+/-- The ridge resolvent of a positive semidefinite matrix depends continuously on the matrix. -/
+theorem continuous_inv_add_smul_one {X : Type*} [TopologicalSpace X] {M : X → Matrix d d ℝ}
+    {lam : ℝ} (hM : Continuous M) (hpsd : ∀ x, (M x).PosSemidef) (hlam : 0 < lam) :
+    Continuous fun x => (M x + lam • (1 : Matrix d d ℝ))⁻¹ := by
+  refine continuous_iff_continuousAt.2 fun x => ?_
+  have hH : Continuous fun x => M x + lam • (1 : Matrix d d ℝ) := by fun_prop
+  have hu := ((hpsd x).posDef_add_smul_one hlam).isUnit
+  have hdet := ((isUnit_iff_isUnit_det _).1 hu).ne_zero
+  refine (continuousAt_matrix_inv _ ?_).comp (f := fun x => M x + lam • 1) hH.continuousAt
+  rw [Ring.inverse_eq_inv']
+  exact continuousAt_inv₀ hdet
 
 namespace PosSemidef
 
@@ -247,9 +267,7 @@ theorem trace_mul_inv_sub_trace_mul_inv {ι : Type*} [Fintype ι] (hM : M.PosSem
         b * (M * ((b • M + lam • 1)⁻¹ * A) *
           (c • ∑ i, vecMulVec (x i) (x i) + lam • 1)⁻¹).trace := by
   set S := c • ∑ i, vecMulVec (x i) (x i) with hS
-  have hSpsd : S.PosSemidef := by
-    refine PosSemidef.smul (posSemidef_sum _ fun i _ => ?_) hc
-    simpa using posSemidef_vecMulVec_self_star (x i)
+  have hSpsd : S.PosSemidef := posSemidef_smul_sum_vecMulVec hc x
   set G := (S + lam • 1)⁻¹ with hG
   set T := (b • M + lam • 1)⁻¹ with hT
   have hGH : G * (S + lam • 1) = 1 := nonsing_inv_mul _

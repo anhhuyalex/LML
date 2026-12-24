@@ -60,8 +60,10 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   finite-size mean square bound against any bounded matrix, any `B` with `Sigma = B B^T`, independent entries with
   fourth moments. Not done: complex `z`, the isotropic form of Definition 8, almost sure convergence, (C.15) for
   general `A`.
-- **L9b (open). Corollary 1 (C.22-C.24) and Result 1.** Route: `f_k - g_k -> 0` pointwise in `lambda` with uniformly
-  bounded second derivatives gives `f_k' - g_k' -> 0`; needs the derivative in `lambda` of the deterministic `nu`.
+- **L9b (done). Corollary 1 (C.22-C.24).** `DeterministicEquivalentDeriv.lean`: mean square convergence passes to
+  derivatives (`MeanSquareDeriv.lean`), with `nu'` from `RidgeSelfConsistentDeriv.lean` (any finite spectral measure)
+  and the resolvent derivatives of `ResolventDeriv.lean`. Kept: `z = -lambda` real negative; test matrices general.
+  Result 1 stays not formalized: it rests on the Gaussian equivalence principle, which is not a theorem of the notes.
 - **L10. Blueprint chapter, errata remarks, full checks, report.** Nodes are added with each package, not at the end.
 
 ## Recorded as not formalized (with the reason)

@@ -322,6 +322,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefPowe
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaMatrix3x3
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaSymmetric
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
@@ -469,6 +470,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanAbsoluteDeviation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurableOfContinuousParam
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MixtureProd
@@ -502,6 +504,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaExpMo
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RidgeSelfConsistent
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RidgeSelfConsistentDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumMonotone
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SecondOrderTangentBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignValued
@@ -1320,6 +1323,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.ForMathlib.Probability.RadialShell
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.CavityResolvent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalentDeriv
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturAlmostSure
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
