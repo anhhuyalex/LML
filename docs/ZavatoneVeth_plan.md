@@ -223,11 +223,14 @@ To do:
 * B, C.2-C.5, C.7, F, G.1: replica computations; C.8, H.5, I.6-I.8, J.7: numerics and data.
 * C.1, D.1: Hermite polynomials, Isserlis, matrix series; in Mathlib, Tau Ceti or LML.
 * D.3.1: done exactly (`DeepLinear/KernelMoments.lean`), all widths, second moments of the output
-  kernel. To do: the cross layer covariance (D.88), third cumulants.
+  kernel; mean (D.87) and cross layer covariance (D.88). To do: third cumulants.
+* D.7.3: the zero temperature limits (D.250)-(D.253) are done (`DeepLinear/ZeroTemperature.lean`),
+  from the Gaussian process formulas. Not done: the `1/n` predictor corrections (D.236)-(D.239)
+  and their low temperature limits (D.241)-(D.247).
 * D.3.2, D.5: the one layer mean and second moment for convolutional and skip layers, given the
   earlier layers (`normalizedGram_sqrt_mul_sigma` with `integral_normalizedGram_layer`).
-* To do: the unrolled convolutional covariance; D.4-D.9 perturbative partition functions and the
-  predictor. Only the depth independent mechanism of Chapter 8 is formalized.
+* To do: the unrolled convolutional covariance; D.4-D.6, D.8 perturbative partition functions and
+  the predictor corrections of D.7. Only the depth independent mechanism of Chapter 8 is formalized.
 * G.5, F.6: asymptotic expansions of replica formulas.
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
   acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and

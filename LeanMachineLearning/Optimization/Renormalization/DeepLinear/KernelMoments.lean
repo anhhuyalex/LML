@@ -23,7 +23,10 @@ splitting the recursion into its two eigendirections.
 
 ## Main results
 
+* `NeuralNetwork.DeepLinear.integral_normalizedGram_deepLinearBatchLaw`: the mean (D.87).
 * `NeuralNetwork.DeepLinear.integral_normalizedGram_mul_normalizedGram_deepLinearBatchLaw`
+* `NeuralNetwork.DeepLinear.integral_normalizedGram_mul_integral_normalizedGram_deepLinearBatchLaw`:
+  the cross layer covariance (D.88).
 -/
 
 public section
@@ -116,6 +119,47 @@ private lemma integral_normalizedGram_mul_normalizedGram_of_fin {dIn dOut p : �
     simp only [s, δ, G, hidden_hiddenWidths_cons tail, List.cons_append, List.map_cons,
       List.prod_cons, MLPShape.depth]
     ring
+
+/-- **The mean kernel at any depth and width**, Eq. (D.87). -/
+theorem integral_normalizedGram_deepLinearBatchLaw {A : Type*} {dIn dOut : ℕ}
+    (S : MLPShape dIn dOut) (Cw : ℝ≥0) (D : A → Fin dIn → ℝ) (a b : A) (hIn : 0 < dIn)
+    (hOut : 0 < dOut) (hWidths : ∀ n ∈ S.hiddenWidths, 0 < n) :
+    ∫ z, NeuralNetwork.normalizedGram z a b ∂S.deepLinearBatchLaw Cw D =
+      (Cw : ℝ) ^ S.depth * NeuralNetwork.normalizedGram D a b := by
+  have h2 : ∀ (e : A) (i : Fin dOut),
+      MemLp (fun z : A → Fin dOut → ℝ => z e i) 2 (S.deepLinearBatchLaw Cw D) := fun e i => by
+    refine (memLp_two_iff_integrable_sq
+      (Measurable.aestronglyMeasurable (f := fun z : A → Fin dOut → ℝ => z e i)
+        ((measurable_pi_apply i).comp (measurable_pi_apply e)))).2 ?_
+    have h : Integrable (fun w : Fin dOut → ℝ => w i ^ 2) (S.deepLinearOutputLaw Cw (D e)) := by
+      refine (integrable_monomial_outputLaw S Cw (D e) 1 (fun _ => i) hIn hWidths).congr
+        (.of_forall fun w => ?_)
+      simp [sq]
+    rw [← deepLinearBatchLaw_map_coord S Cw D e] at h
+    exact h.comp_measurable (measurable_pi_apply e)
+  have hn : (dOut : ℝ) ≠ 0 := by exact_mod_cast hOut.ne'
+  have hint : ∀ i : Fin dOut, Integrable (fun z : A → Fin dOut → ℝ => z a i * z b i)
+      (S.deepLinearBatchLaw Cw D) := fun i => (h2 a i).integrable_mul (h2 b i)
+  simp only [NeuralNetwork.normalizedGram_def]
+  rw [integral_const_mul, integral_finsetSum _ fun i _ => hint i]
+  simp only [integral_mul_batchOutputLaw S Cw D a b _ _ hIn hWidths, ite_true,
+    NeuralNetwork.normalizedGram_def, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul]
+  field_simp
+
+/-- **The covariance of the kernels of two layers**, Eq. (D.88). `S` is the network up to the
+earlier layer and `T` the layers after it: conditionally on the earlier layer, the later kernel has
+mean `Cw ^ T.depth` times the earlier one. -/
+theorem integral_normalizedGram_mul_integral_normalizedGram_deepLinearBatchLaw {A : Type*}
+    {dIn k dOut : ℕ} (S : MLPShape dIn k) (T : MLPShape k dOut) (Cw : ℝ≥0) (D : A → Fin dIn → ℝ)
+    (a b c d : A) (hk : 0 < k) (hOut : 0 < dOut) (hWidths : ∀ n ∈ T.hiddenWidths, 0 < n) :
+    ∫ y, NeuralNetwork.normalizedGram y a b *
+          ∫ z, NeuralNetwork.normalizedGram z c d ∂T.deepLinearBatchLaw Cw y
+        ∂S.deepLinearBatchLaw Cw D =
+      (Cw : ℝ) ^ T.depth * ∫ y, NeuralNetwork.normalizedGram y a b
+        * NeuralNetwork.normalizedGram y c d ∂S.deepLinearBatchLaw Cw D := by
+  simp only [integral_normalizedGram_deepLinearBatchLaw T Cw _ c d hk hOut hWidths,
+    mul_left_comm (NeuralNetwork.normalizedGram _ a b), integral_const_mul]
 
 /-- **The second moments of the kernels of a deep linear network at any width**, the exact solution
 of Eqs. (D.91) and (D.94). The kernel is that of the output layer, so hidden layer kernels are

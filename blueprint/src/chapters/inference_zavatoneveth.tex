@@ -1533,6 +1533,45 @@ Since $\frac{s-\delta}3=\sum_\ell 1/n_\ell+O(n^{-2})$ and
 $\frac{s+2\delta}3=1+O(n^{-2})$, it gives (D.95); that limit is not stated separately in Lean.
 The higher cumulants and the cross layer covariance (D.88) are not formalized.
 
+\begin{theorem}[Mean kernel and cross-layer covariance; (D.87), (D.88)]
+\label{thm:zv:crossLayerKernels}
+\uses{thm:zv:deepLinearKernelMoments}
+\lean{NeuralNetwork.DeepLinear.integral_normalizedGram_deepLinearBatchLaw,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_mul_integral_normalizedGram_deepLinearBatchLaw}
+\leanok
+At positive widths, the output kernel of a depth $L$ network has mean $C_w^LG$. If $S$ is the
+network up to an earlier layer and $T$ the $\tau$ layers after it, with intermediate kernel $K'$ and
+output kernel $K$, then $\mathbb E[K'_{ab}\,\mathbb E[K_{cd}\mid\text{earlier layers}]]
+=C_w^\tau\,\mathbb E[K'_{ab}K'_{cd}]$.
+\end{theorem}
+\begin{proof}
+\leanok
+Sum the output second moments for the mean, and apply it to the later layers given the earlier ones.
+\end{proof}
+Combined with Theorem~\ref{thm:zv:deepLinearKernelMoments}, this gives the cross-layer covariance in
+closed form at every width.
+
+\begin{theorem}[Zero-temperature predictor of deep linear networks; (D.249)--(D.253)]
+\label{thm:zv:zeroTemperature}
+\lean{Matrix.tendsto_inv_add_smul_one_atTop,
+  NeuralNetwork.DeepLinear.tendsto_predictorMean_zeroTemperature,
+  NeuralNetwork.DeepLinear.tendsto_predictorCov_zeroTemperature}
+\leanok
+At weight decay $\beta^\omega$, depth $L\ge1$ and positive definite train kernel $K$, the infinite
+width test mean tends, as $\beta\to\infty$, to $0$, to $R^\top(K+\sigma^{-1})^{-1}Y$ or to
+$R^\top K^{-1}Y$ according as $L(1+\omega)-1$ is positive, zero or negative. The test covariance
+tends to $0$ if $\omega>-1$ and to $\sigma(K'-R^\top K^{-1}R)$ if $\omega=-1$; if $\omega<-1$ each
+variance with positive limit factor diverges.
+\end{theorem}
+\begin{proof}
+\leanok
+The finite temperature predictor is a ridge predictor with ridge
+$\sigma^{-1}\beta^{L(1+\omega)-1}$. Use continuity of the inverse, and $(K+t)^{-1}\to0$.
+\end{proof}
+The training set statements (D.250)--(D.251) are the case $R=K'=K$. The finite-temperature
+formulas themselves are the Gaussian process posterior; the $O(n^{-1})$ corrections
+(D.236)--(D.239) are not formalized.
+
 \begin{theorem}[Convolutional and skip layers; (D.100), (D.108), App.~D.5]
 \label{thm:zv:convolutionalLayer}
 \uses{thm:zv:deepLinearKernelMoments}

@@ -1644,6 +1644,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moment
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ReLUMixture
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Tails
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ZeroTemperature
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import LeanMachineLearning.Optimization.Renormalization.Expectation
 public import LeanMachineLearning.Optimization.Renormalization.FiniteConvolution
