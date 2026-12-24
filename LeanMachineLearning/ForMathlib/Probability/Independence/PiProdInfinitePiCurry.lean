@@ -72,6 +72,18 @@ theorem measurePreserving_pi_prod_infinitePi_curry (μ : Measure A) [IsProbabili
       (Measure.pi fun _ : I => μ.prod (infinitePi fun _ : K => ν)) :=
   ⟨by fun_prop, map_pi_prod_infinitePi_curry_general μ ν⟩
 
+/-- **Finite prefixes.** The first `r` terms of an i.i.d. sequence and the first `r` rows and `q`
+columns of an independent i.i.d. array have the finite product laws. -/
+theorem measurePreserving_infinitePi_prod_infinitePi_prefix (μ : Measure A)
+    [IsProbabilityMeasure μ] (ν : Measure T) [IsProbabilityMeasure ν] (r q : ℕ) :
+    MeasurePreserving (fun p : (ℕ → A) × (ℕ × ℕ → T) =>
+        (fun j : Fin r => p.1 j, fun i : Fin r × Fin q => p.2 (i.1, i.2)))
+      ((infinitePi fun _ : ℕ => μ).prod (infinitePi fun _ : ℕ × ℕ => ν))
+      ((Measure.pi fun _ : Fin r => μ).prod (Measure.pi fun _ : Fin r × Fin q => ν)) := by
+  exact (measurePreserving_restrict_infinitePi μ Fin.val_injective).prod
+    (measurePreserving_restrict_infinitePi ν (f := fun i : Fin r × Fin q => ((i.1 : ℕ), (i.2 : ℕ)))
+      (Fin.val_injective.prodMap Fin.val_injective))
+
 /-- **A law as a mixture over the counts.** Let `F` be a function of i.i.d. pairs `(n_i, y_i)`,
 where `y_i` is an i.i.d. family indexed by `K`, and of an independent variable of law `ρ`. The law
 of `F` is the law of the same function of the counts `n`, of one i.i.d. array indexed by `I × K`,

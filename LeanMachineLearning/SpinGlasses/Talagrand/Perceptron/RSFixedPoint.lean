@@ -13,7 +13,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteMe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityFieldInterpolation
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 
 /-!
 # Fixed-point analysis of the replica-symmetric system (Talagrand Section 2.4, Theorem 2.4.1)
@@ -38,8 +39,9 @@ $r \ge 0$.
 * `lipschitzWith_one_integral_tanh_sq_sqrt`: `r ↦ 𝔼 tanh²(z √r)` is `1`-Lipschitz on `ℝ`.
 * `SpinGlasses.continuous_rhat`: `q ↦ r̂(q)` is continuous.
 * `SpinGlasses.exists_hasDerivAt_rhat_abs_le`: under (2.7), `r̂` is differentiable on `(0, 1)` with
-  `|r̂'(q)| ≤ K(D)` uniformly in `q ∈ (0, 1)`, proved by reparameterizing `q = cos² s` and applying
-  `hasDerivAt_integral_gaussian_tilted_rotation_ibp` on two replicas (`R = Fin 2`).
+  `|r̂'(q)| ≤ K(D)` uniformly in `q ∈ (0, 1)`. This is
+  `exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le` for two replicas of an old system with
+  one state.
 * `SpinGlasses.exists_lipschitzOnWith_rhat`: `q ↦ r̂(q)` is `K(D)`-Lipschitz on `[0, 1]`.
 * `SpinGlasses.exists_unique_rs_fixed_point`: Theorem 2.4.1 (fixed-point part), existence and
   uniqueness of `(q, r) ∈ ℝ × ℝ` solving (2.68) (with `q ∈ [0, 1]` and `r ≥ 0` derived, not
@@ -187,106 +189,40 @@ theorem continuous_rhat {u : ℝ → ℝ} (hu : Continuous u) (hdu : Continuous 
       rw [abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg t) ht 2
 
-/-- **Angle parametrization of `r̂(cos² s)`:** for `s ∈ [0, π / 2]`, `r̂(cos² s)` equals the
-two-replica tilted rotation integral with trivial old state `Unit`, `X_sh = 1`, `Y_aux = 1`, and
-`ψ r = deriv u`. -/
-private lemma rhat_cos_sq_eq_rotation_integral {u : ℝ → ℝ} (hu : Measurable u)
-    {B : ℝ} (hB : ∀ x, u x ≤ B) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ Real.pi / 2) :
-    let γ_sh := Measure.pi fun _ : Unit => gaussianReal 0 1
-    let γ_aux := Measure.pi fun _ : Unit => gaussianReal 0 1
-    let μ₀ : Measure Unit := Measure.dirac ()
-    let S (s' : ℝ) (w : Unit → ℝ) (q : Unit × (Unit → ℝ)) : ℝ :=
-      Real.cos s' * ((fun _ : Unit => (1 : ℝ)) ⬝ᵥ w + (0 : Unit → ℝ) ⬝ᵥ q.2) +
-        Real.sin s' * ((0 : Unit → ℝ) ⬝ᵥ w + (fun _ : Unit => (1 : ℝ)) ⬝ᵥ q.2)
-    perceptronRhat u (Real.cos s ^ 2) =
-      ∫ w, ∫ σ : Fin 2 → Unit × (Unit → ℝ),
-        (1 : ℝ) * ∏ r : Fin 2, deriv u (S s w (σ r))
-        ∂(Measure.pi fun _ : Fin 2 => (μ₀.prod γ_aux).tilted (fun q => u (S s w q))) ∂γ_sh := by
-  intro γ_sh γ_aux μ₀ S
-  have hcos : 0 ≤ Real.cos s := Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], hs1⟩
-  have hsin : 0 ≤ Real.sin s :=
-    Real.sin_nonneg_of_nonneg_of_le_pi hs0 (hs1.trans (by linarith [Real.pi_pos]))
-  have hsc1 : Real.sqrt (Real.cos s ^ 2) = Real.cos s := Real.sqrt_sq hcos
-  have hsc2 : Real.sqrt (1 - Real.cos s ^ 2) = Real.sin s := by
-    rw [← Real.sin_sq s, Real.sqrt_sq hsin]
-  rw [perceptronRhat, hsc1, hsc2]
-  let e_u : (Unit → ℝ) ≃ᵐ ℝ := MeasurableEquiv.funUnique Unit ℝ
-  have hmp_u : MeasurePreserving ⇑e_u γ_sh (gaussianReal 0 1) :=
-    measurePreserving_funUnique (gaussianReal 0 1) Unit
-  have hS_simp (w : Unit → ℝ) (q : Unit × (Unit → ℝ)) :
-      S s w q = Real.cos s * w () + Real.sin s * q.2 () := by
-    simp [S, dotProduct]
-  let g_z (z : ℝ) : ℝ :=
-    ((∫ ξ, deriv u (Real.cos s * z + Real.sin s * ξ) *
-        Real.exp (u (Real.cos s * z + Real.sin s * ξ)) ∂gaussianReal 0 1) /
-      ∫ ξ, Real.exp (u (Real.cos s * z + Real.sin s * ξ)) ∂gaussianReal 0 1) ^ 2
-  have hinner (w : Unit → ℝ) :
-      ∫ σ : Fin 2 → Unit × (Unit → ℝ),
-        (1 : ℝ) * ∏ r : Fin 2, deriv u (S s w (σ r))
-        ∂(Measure.pi fun _ : Fin 2 => (μ₀.prod γ_aux).tilted (fun q => u (S s w q))) =
-      g_z (w ()) := by
-    have hexp_w : Integrable (fun q : Unit × (Unit → ℝ) => Real.exp (u (S s w q)))
-        (μ₀.prod γ_aux) := by
-      have hm : Measurable fun q : Unit × (Unit → ℝ) => u (S s w q) := by
-        simp_rw [hS_simp]; exact hu.comp (by fun_prop)
-      exact integrable_exp_of_ae_le hm.aemeasurable (ae_of_all _ fun _ => hB _)
-    have hprob_w : IsProbabilityMeasure ((μ₀.prod γ_aux).tilted (fun q => u (S s w q))) :=
-      isProbabilityMeasure_tilted hexp_w
-    have hprod2 : ∀ σ : Fin 2 → Unit × (Unit → ℝ),
-        (1 : ℝ) * ∏ r : Fin 2, deriv u (S s w (σ r)) =
-          deriv u (S s w (σ 0)) * deriv u (S s w (σ 1)) := fun σ => by
-      rw [one_mul, Fin.prod_univ_two]
-    simp_rw [hprod2]
-    have hdu_m : Measurable fun q : Unit × (Unit → ℝ) => deriv u (S s w q) := by
-      simp_rw [hS_simp]; exact (measurable_deriv u).comp (by fun_prop)
-    rw [integral_pi_mul_of_ne _ (by decide : (0 : Fin 2) ≠ 1) hdu_m hdu_m,
-      ← sq, integral_tilted_eq_div]
-    dsimp only [g_z]
-    congr 1
-    have hmp_q : MeasurePreserving (fun q : Unit × (Unit → ℝ) => q.2 ())
-        (μ₀.prod γ_aux) (gaussianReal 0 1) :=
-      hmp_u.comp measurePreserving_snd
-    have hnum_eq : ∫ q : Unit × (Unit → ℝ), deriv u (S s w q) * Real.exp (u (S s w q))
-        ∂(μ₀.prod γ_aux) =
-      ∫ ξ, deriv u (Real.cos s * w () + Real.sin s * ξ) *
-        Real.exp (u (Real.cos s * w () + Real.sin s * ξ)) ∂gaussianReal 0 1 := by
-      simp_rw [hS_simp]
-      have hm : Measurable fun ξ : ℝ =>
-          deriv u (Real.cos s * w () + Real.sin s * ξ) *
-            Real.exp (u (Real.cos s * w () + Real.sin s * ξ)) :=
-        ((measurable_deriv u).comp (by fun_prop)).mul
-          (Real.measurable_exp.comp (hu.comp (by fun_prop)))
-      exact hmp_q.integral_comp_of_aestronglyMeasurable hm.aestronglyMeasurable
-    have hden_eq : ∫ q : Unit × (Unit → ℝ), Real.exp (u (S s w q)) ∂(μ₀.prod γ_aux) =
-      ∫ ξ, Real.exp (u (Real.cos s * w () + Real.sin s * ξ)) ∂gaussianReal 0 1 := by
-      simp_rw [hS_simp]
-      have hm : Measurable fun ξ : ℝ => Real.exp (u (Real.cos s * w () + Real.sin s * ξ)) :=
-        Real.measurable_exp.comp (hu.comp (by fun_prop))
-      exact hmp_q.integral_comp_of_aestronglyMeasurable hm.aestronglyMeasurable
-    rw [hnum_eq, hden_eq]
-  simp_rw [hinner]
-  have hgm : Measurable g_z := by
-    have hNm : Measurable fun z => ∫ ξ, deriv u (Real.cos s * z + Real.sin s * ξ) *
-        Real.exp (u (Real.cos s * z + Real.sin s * ξ)) ∂gaussianReal 0 1 := by
-      have hj : Measurable fun p : ℝ × ℝ =>
-          deriv u (Real.cos s * p.1 + Real.sin s * p.2) *
-            Real.exp (u (Real.cos s * p.1 + Real.sin s * p.2)) :=
-        ((measurable_deriv u).comp (by fun_prop)).mul
-          (Real.measurable_exp.comp (hu.comp (by fun_prop)))
-      exact (hj.stronglyMeasurable.integral_prod_right' (ν := gaussianReal 0 1)).measurable
-    have hZm : Measurable fun z =>
-        ∫ ξ, Real.exp (u (Real.cos s * z + Real.sin s * ξ)) ∂gaussianReal 0 1 := by
-      have hj : Measurable fun p : ℝ × ℝ =>
-          Real.exp (u (Real.cos s * p.1 + Real.sin s * p.2)) :=
-        Real.measurable_exp.comp (hu.comp (by fun_prop))
-      exact (hj.stronglyMeasurable.integral_prod_right' (ν := gaussianReal 0 1)).measurable
-    exact (hNm.div hZm).pow_const 2
-  exact (hmp_u.integral_comp_of_aestronglyMeasurable hgm.aestronglyMeasurable).symm
+/-- **`r̂` as an average of the cavity system without old spins.** Let the old system have one state
+and no disorder, and let the new field be `θ = √q w + √(1 - q) ξ`. For two replicas the average of
+`u'(θ¹) u'(θ²)` is `r̂(q)`. -/
+private lemma integral_prod_deriv_new_field_eq_rhat {u : ℝ → ℝ} (hu : Measurable u) (q : ℝ) :
+    ∫ p : Unit × (Unit → ℝ), ∫ a : Fin 2 → Unit × (Unit → ℝ),
+      1 * ∏ r, deriv u (√q * ((fun _ : Unit => (1 : ℝ)) ⬝ᵥ p.2 + (0 : Unit → ℝ) ⬝ᵥ (a r).2) +
+        √(1 - q) * ((0 : Unit → ℝ) ⬝ᵥ p.2 + (fun _ : Unit => (1 : ℝ)) ⬝ᵥ (a r).2))
+      ∂(Measure.pi fun _ : Fin 2 => (((Measure.dirac ()).tilted fun _ => (0 : ℝ)).prod
+        (Measure.pi fun _ : Unit => gaussianReal 0 1)).tilted fun x : Unit × (Unit → ℝ) =>
+          u (√q * ((fun _ : Unit => (1 : ℝ)) ⬝ᵥ p.2 + (0 : Unit → ℝ) ⬝ᵥ x.2) +
+            √(1 - q) * ((0 : Unit → ℝ) ⬝ᵥ p.2 + (fun _ : Unit => (1 : ℝ)) ⬝ᵥ x.2)))
+      ∂((Measure.dirac ()).prod (Measure.pi fun _ : Unit => gaussianReal 0 1)) =
+      perceptronRhat u q := by
+  have hmap : ((Measure.dirac ()).prod (Measure.pi fun _ : Unit => gaussianReal 0 1)).map
+      (fun x : Unit × (Unit → ℝ) => x.2 ()) = gaussianReal 0 1 :=
+    ((measurePreserving_eval (fun _ : Unit => gaussianReal 0 1) ()).comp
+      measurePreserving_snd).map_eq
+  have h := integral_integral_pi_tilted_comp_of_map_eq (R := Fin 2)
+    (Tz := fun p : Unit × (Unit → ℝ) => p.2 ()) (Tξ := fun x : Unit × (Unit → ℝ) => x.2 ())
+    (by fun_prop) (by fun_prop) hmap hmap
+    (h := fun z τ => ∏ r, deriv u (√q * z + √(1 - q) * τ r))
+    (γ := fun z ξ => u (√q * z + √(1 - q) * ξ))
+    (Finset.measurable_prod _ fun r _ => (measurable_deriv u).comp (by fun_prop))
+    (hu.comp (by fun_prop))
+  rw [perceptronRhat_eq_integral_sq_integral_tilted]
+  refine Eq.trans ?_ (h.trans (integral_congr_ae (ae_of_all _ fun z => ?_)))
+  · simp only [tilted_const, dotProduct, Finset.univ_unique, Finset.sum_singleton, Pi.zero_apply,
+      zero_mul, one_mul, add_zero, zero_add, PUnit.default_eq_unit]
+  · exact (integral_fintype_prod_eq_pow (ι := Fin 2) fun ξ => deriv u (√q * z + √(1 - q) * ξ))
 
 /-- **Uniform interior derivative bound on `q ↦ r̂(q)` under (2.7).**
-There exists a constant `K(D) ≥ 0` depending only on `D` (`K = 9 (1 + |D| + |D|²)⁴`) such that for
-any `u` satisfying (2.7) and every `q ∈ (0, 1)`, `r̂` is differentiable at `q` with
-`|r̂'(q)| ≤ K`. -/
+There exists a constant `K(D) ≥ 0` depending only on `D` such that for any `u` satisfying (2.7) and
+every `q ∈ (0, 1)`, `r̂` is differentiable at `q` with `|r̂'(q)| ≤ K`. This is the interpolation
+between two new fields for an old system with one state. -/
 theorem exists_hasDerivAt_rhat_abs_le (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
       ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
@@ -297,164 +233,34 @@ theorem exists_hasDerivAt_rhat_abs_le (D : ℝ) :
             (fun q' => perceptronRhat u q')
             d q ∧
           |d| ≤ K := by
-  let L_w : ℝ := 1 + |D| + |D| ^ 2
-  refine ⟨9 * L_w ^ 4, by positivity, ?_⟩
+  refine ⟨3 * (1 + |D|) ^ 2 * (|D| + (|D| + |D| * |D|)) ^ 2, by positivity, ?_⟩
   intro u hd hb q hq
   obtain ⟨hu, hu2, hb3⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have hB : ∀ x, |u x| ≤ |D| := fun x => (hu.abs_le x).trans (le_abs_self D)
-  have hD₁ : ∀ x, |deriv u x| ≤ |D| := hu.abs_deriv_le_abs
-  have hD₂ : ∀ x, |deriv (deriv u) x| ≤ |D| := fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D)
-  have hD₃ : ∀ x, |deriv (deriv (deriv u)) x| ≤ |D| := fun x => (hb3 x).trans (le_abs_self D)
-  let γ_sh := Measure.pi fun _ : Unit => gaussianReal 0 1
-  let γ_aux := Measure.pi fun _ : Unit => gaussianReal 0 1
-  let μ₀ : Measure Unit := Measure.dirac ()
-  let X_sh : Unit → Unit → ℝ := fun _ _ => 1
-  let Y_sh : Unit → Unit → ℝ := fun _ _ => 0
-  let X_aux : Unit → Unit → ℝ := fun _ _ => 0
-  let Y_aux : Unit → Unit → ℝ := fun _ _ => 1
-  let S (s : ℝ) (w : Unit → ℝ) (x : Unit × (Unit → ℝ)) : ℝ :=
-    Real.cos s * (X_sh x.1 ⬝ᵥ w + X_aux x.1 ⬝ᵥ x.2) +
-      Real.sin s * (Y_sh x.1 ⬝ᵥ w + Y_aux x.1 ⬝ᵥ x.2)
-  let φ (s : ℝ) : ℝ :=
-    ∫ w, ∫ σ : Fin 2 → Unit × (Unit → ℝ),
-      (1 : ℝ) * ∏ r : Fin 2, deriv u (S s w (σ r))
-      ∂(Measure.pi fun _ : Fin 2 => (μ₀.prod γ_aux).tilted (fun x => u (S s w x))) ∂γ_sh
-  let s₀ : ℝ := Real.arccos (Real.sqrt q)
-  have hrot := hasDerivAt_integral_gaussian_tilted_rotation_ibp (R := Fin 2)
-    μ₀ id measurable_id X_sh Y_sh X_aux Y_aux
-    (fun _ _ => by simp [X_sh, Y_sh, dotProduct])
-    (fun _ _ => by simp [X_aux, Y_aux, dotProduct])
-    (fun _ => by simp [X_sh, Y_sh, X_aux, Y_aux, dotProduct])
-    hu.differentiable hu.differentiable_deriv hB hD₁ hD₂
-    (fun _ => deriv u) (fun _ => hu.differentiable_deriv) (fun _ => hu2)
-    (fun _ => hD₁) (fun _ => hD₂) (fun _ => hD₃)
-    (f := fun _ => 1) (integrable_const 1) s₀
-  let C_cov (m m' : Unit) : ℝ := Y_sh m ⬝ᵥ Y_sh m' - X_sh m ⬝ᵥ X_sh m'
-  have hC_abs (m m' : Unit) : |C_cov m m'| ≤ 1 := by
-    simp [C_cov, X_sh, Y_sh, dotProduct]
-  have hLw1 : 1 ≤ L_w := by
-    dsimp only [L_w]
-    linarith [abs_nonneg D, sq_nonneg |D|]
-  have hLw0 : 0 ≤ L_w := zero_le_one.trans hLw1
-  have hLw2_le_4 : L_w ^ 2 ≤ L_w ^ 4 := pow_le_pow_right₀ hLw1 (by omega)
-  have hLw3_le_4 : L_w ^ 3 ≤ L_w ^ 4 := pow_le_pow_right₀ hLw1 (by omega)
-  have hD_Lw (x : ℝ) : |deriv u x| ≤ L_w :=
-    (hD₁ x).trans (by dsimp only [L_w]; linarith [sq_nonneg |D|])
-  let ψ_d (x : ℝ) : ℝ := deriv (deriv u) x + deriv u x * deriv u x
-  have hψd_le (x : ℝ) : |ψ_d x| ≤ L_w := by
-    dsimp only [ψ_d, L_w]
-    have h1 := hD₂ x
-    have h2 : |deriv u x * deriv u x| ≤ |D| ^ 2 := by
-      rw [abs_mul, sq]; exact mul_le_mul (hD₁ x) (hD₁ x) (abs_nonneg _) (abs_nonneg _)
-    linarith [abs_add_le (deriv (deriv u) x) (deriv u x * deriv u x)]
-  have hSw_m (w : Unit → ℝ) : Measurable fun x : Unit × (Unit → ℝ) => u (S s₀ w x) :=
-    hu.measurable.comp (measurable_rotation_field measurable_id X_sh Y_sh X_aux Y_aux s₀ w)
-  have hprob_w (w : Unit → ℝ) :
-      IsProbabilityMeasure ((μ₀.prod γ_aux).tilted (fun x => u (S s₀ w x))) :=
-    isProbabilityMeasure_tilted_of_ae_le (hSw_m w).aemeasurable
-      (ae_of_all _ fun _ => le_of_abs_le (hB _))
-  obtain ⟨z, hrot', hz_eq⟩ : ∃ z, HasDerivAt φ (Real.sin s₀ * Real.cos s₀ * z) s₀ ∧
-      |z| ≤ 18 * L_w ^ 4 := by
-    refine ⟨_, hrot, ?_⟩
-    have ht1 : ∀ i : Fin 2, ∀ j ∈ Finset.univ.erase i,
-        |∫ w, ∫ σ : Fin 2 → Unit × (Unit → ℝ),
-          (1 : ℝ) * C_cov (σ i).1 (σ j).1 *
-            (ψ_d (S s₀ w (σ i)) * ψ_d (S s₀ w (σ j)) *
-              ∏ r ∈ (Finset.univ.erase i).erase j, deriv u (S s₀ w (σ r)))
-          ∂(Measure.pi fun _ : Fin 2 =>
-            (μ₀.prod γ_aux).tilted (fun q => u (S s₀ w q))) ∂γ_sh| ≤ L_w ^ 4 := by
-      intro i j hj
-      have hne : j ≠ i := Finset.ne_of_mem_erase hj
-      have her : (Finset.univ.erase i).erase j = ∅ := by
-        rw [← Finset.card_eq_zero, Finset.card_erase_of_mem hj,
-          Finset.card_erase_of_mem (Finset.mem_univ i)]
-        simp
-      refine abs_integral_le_of_forall_abs_le γ_sh fun w =>
-        abs_integral_le_of_forall_abs_le _ fun σ => ?_
-      rw [her, Finset.prod_empty, mul_one, one_mul, abs_mul, abs_mul]
-      calc |C_cov (σ i).1 (σ j).1| * (|ψ_d (S s₀ w (σ i))| * |ψ_d (S s₀ w (σ j))|)
-          ≤ 1 * (L_w * L_w) := mul_le_mul (hC_abs (σ i).1 (σ j).1)
-            (mul_le_mul (hψd_le _) (hψd_le _) (abs_nonneg _) hLw0) (by positivity) zero_le_one
-        _ = L_w ^ 2 := by ring
-        _ ≤ L_w ^ 4 := hLw2_le_4
-    have ht2 : ∀ (c_fn : Unit → Unit → ℝ), (∀ m m', |c_fn m m'| ≤ 1) → ∀ i : Fin 2,
-        |∫ w, ∫ σ : Option (Fin 2) → Unit × (Unit → ℝ),
-          (1 : ℝ) * c_fn (σ (some i)).1 (σ none).1 *
-            (ψ_d (S s₀ w (σ (some i))) *
-              ∏ r ∈ Finset.univ.erase i, deriv u (S s₀ w (σ (some r)))) *
-            deriv u (S s₀ w (σ none))
-          ∂(Measure.pi fun _ : Option (Fin 2) =>
-            (μ₀.prod γ_aux).tilted (fun q => u (S s₀ w q))) ∂γ_sh| ≤ L_w ^ 4 := by
-      intro c_fn hc_fn i
-      refine abs_integral_le_of_forall_abs_le γ_sh fun w =>
-        abs_integral_le_of_forall_abs_le _ fun σ => ?_
-      have hprod1 : |∏ r ∈ Finset.univ.erase i, deriv u (S s₀ w (σ (some r)))| ≤ L_w := by
-        rw [Finset.abs_prod]
-        calc ∏ r ∈ Finset.univ.erase i, |deriv u (S s₀ w (σ (some r)))|
-            ≤ ∏ _r ∈ Finset.univ.erase i, L_w :=
-              Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun _ _ => hD_Lw _
-          _ = L_w := by simp
-      rw [one_mul, abs_mul, abs_mul, abs_mul]
-      calc |c_fn (σ (some i)).1 (σ none).1| *
-            (|ψ_d (S s₀ w (σ (some i)))| *
-              |∏ r ∈ Finset.univ.erase i, deriv u (S s₀ w (σ (some r)))|) *
-            |deriv u (S s₀ w (σ none))|
-          ≤ 1 * (L_w * L_w) * L_w :=
-            mul_le_mul (mul_le_mul (hc_fn (σ (some i)).1 (σ none).1)
-              (mul_le_mul (hψd_le _) hprod1 (abs_nonneg _) hLw0) (by positivity) zero_le_one)
-              (hD_Lw _) (abs_nonneg _) (by positivity)
-        _ = L_w ^ 3 := by ring
-        _ ≤ L_w ^ 4 := hLw3_le_4
-    have ht4 :
-        |∫ w, ∫ σ : Option (Option (Fin 2)) → Unit × (Unit → ℝ),
-          (1 : ℝ) * C_cov (σ (some none)).1 (σ none).1 *
-            (∏ r : Fin 2, deriv u (S s₀ w (σ (some (some r))))) *
-            deriv u (S s₀ w (σ (some none))) * deriv u (S s₀ w (σ none))
-          ∂(Measure.pi fun _ : Option (Option (Fin 2)) =>
-            (μ₀.prod γ_aux).tilted (fun q => u (S s₀ w q))) ∂γ_sh| ≤ L_w ^ 4 := by
-      refine abs_integral_le_of_forall_abs_le γ_sh fun w =>
-        abs_integral_le_of_forall_abs_le _ fun σ => ?_
-      rw [one_mul, Fin.prod_univ_two, abs_mul, abs_mul, abs_mul, abs_mul]
-      have h12 : |deriv u (S s₀ w (σ (some (some 0))))| *
-          |deriv u (S s₀ w (σ (some (some 1))))| ≤ L_w ^ 2 := by
-        rw [sq]; exact mul_le_mul (hD_Lw _) (hD_Lw _) (abs_nonneg _) hLw0
-      have h123 : |C_cov (σ (some none)).1 (σ none).1| *
-          (|deriv u (S s₀ w (σ (some (some 0))))| *
-            |deriv u (S s₀ w (σ (some (some 1))))|) ≤ L_w ^ 2 :=
-        (mul_le_mul (hC_abs (σ (some none)).1 (σ none).1) h12
-          (by positivity) zero_le_one).trans_eq (one_mul _)
-      have h1234 : |C_cov (σ (some none)).1 (σ none).1| *
-          (|deriv u (S s₀ w (σ (some (some 0))))| *
-            |deriv u (S s₀ w (σ (some (some 1))))|) *
-          |deriv u (S s₀ w (σ (some none)))| ≤ L_w ^ 3 := by
-        calc _ ≤ L_w ^ 2 * L_w := mul_le_mul h123 (hD_Lw _) (abs_nonneg _) (by positivity)
-          _ = L_w ^ 3 := by ring
-      calc _ ≤ L_w ^ 3 * L_w := mul_le_mul h1234 (hD_Lw _) (abs_nonneg _) (by positivity)
-        _ = L_w ^ 4 := by ring
-    have hgrp := Finset.abs_replica_groups_le (R := Fin 2) _ _ _ _ (pow_nonneg hLw0 4)
-      (fun i j hij => ht1 i j (Finset.mem_erase.2 ⟨hij.symm, Finset.mem_univ _⟩))
-      (ht2 C_cov hC_abs) (ht2 (fun m m' => C_cov m' m) (fun m m' => hC_abs m' m)) ht4
-    simp only [Fintype.card_fin, Nat.cast_ofNat] at hgrp
-    exact hgrp.trans_eq (by ring)
-  have hcomp := HasDerivAt.comp_arccos_sqrt_of_sin_cos hq.1 hq.2 hrot'
-  have hcongr : (fun u' => φ (Real.arccos (Real.sqrt u'))) =ᶠ[𝓝 q]
-      fun q' => perceptronRhat u q' := by
-    filter_upwards [Ioo_mem_nhds hq.1 hq.2] with q' hq'
-    dsimp only [φ]
-    let s' := Real.arccos (Real.sqrt q')
-    have hs'0 : 0 ≤ s' := Real.arccos_nonneg _
-    have hs'1 : s' ≤ Real.pi / 2 :=
-      Real.arccos_le_pi_div_two.2 (Real.sqrt_nonneg _)
-    have hcos_sq : Real.cos s' ^ 2 = q' := by
-      have hle1 : Real.sqrt q' ≤ 1 := (Real.sqrt_le_one).2 hq'.2.le
-      rw [Real.cos_arccos (by linarith [Real.sqrt_nonneg q']) hle1, Real.sq_sqrt hq'.1.le]
-    have heq_rot := rhat_cos_sq_eq_rotation_integral hu.measurable (fun x => hu.le x) hs'0 hs'1
-    dsimp only at heq_rot
-    rw [hcos_sq] at heq_rot
-    exact heq_rot.symm
-  refine ⟨-z / 2, hcomp.congr_of_eventuallyEq hcongr.symm, ?_⟩
-  rw [abs_div, abs_neg, abs_two]
-  linarith
+  have hprob (p : Unit × (Unit → ℝ)) : IsProbabilityMeasure (((Measure.dirac ()).prod
+      (Measure.pi fun _ : Unit => gaussianReal 0 1)).tilted fun x : Unit × (Unit → ℝ) =>
+        u (√q * p.2 () + √(1 - q) * x.2 ())) :=
+    isProbabilityMeasure_tilted_of_ae_le (hu.measurable.comp (by fun_prop)).aemeasurable
+      (ae_of_all _ fun _ => hu.le _)
+  obtain ⟨y, hy, hyb⟩ := exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le (R := Fin 2)
+    (Measure.dirac ()) (Measure.dirac ()) (E := fun _ _ => 0) (π := id) (fun _ (_ : Unit) => 1)
+    (fun _ _ => 0) (fun _ (_ : Unit) => 0) (fun _ _ => 1) (f := fun _ _ => 1)
+    (ψ := fun _ => deriv u) (d := fun _ _ => 1) (ε := 0) (m := 1) (by fun_prop)
+    (fun _ => by simp) measurable_id (fun _ _ => by simp [dotProduct])
+    (fun _ _ => by simp [dotProduct])
+    (fun _ => by simp [dotProduct]) hu.differentiable hu.differentiable_deriv
+    (fun x => (hu.abs_le x).trans (le_abs_self D)) hu.abs_deriv_le_abs
+    (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D)) (fun _ => hu.differentiable_deriv)
+    (fun _ => hu2) (fun _ => hu.abs_deriv_le_abs)
+    (fun _ x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
+    (fun _ x => (hb3 x).trans (le_abs_self D)) (by fun_prop) (ae_of_all _ fun _ => by simp)
+    (by simp) hq (fun _ _ => zero_le_one) (fun _ _ => by simp [dotProduct]) fun _ _ _ => by
+      simp only [tilted_const, dotProduct, Finset.univ_unique, Finset.sum_singleton, zero_mul,
+        one_mul, add_zero, zero_add, PUnit.default_eq_unit, abs_one]
+      simp
+  refine ⟨y, hy.congr_of_eventuallyEq (Eventually.of_forall fun q' =>
+    (integral_prod_deriv_new_field_eq_rhat hu.measurable q').symm), hyb.trans_eq ?_⟩
+  simp only [Fintype.card_fin, Fin.prod_univ_two, zero_mul, add_zero]
+  ring
 
 /-- **`q ↦ r̂(q)` is `K(D)`-Lipschitz on `[0, 1]` under (2.7).** -/
 theorem exists_lipschitzOnWith_rhat (D : ℝ) :

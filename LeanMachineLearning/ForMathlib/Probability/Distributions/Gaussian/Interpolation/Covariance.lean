@@ -23,6 +23,8 @@ covariance, `|𝔼 F (Y) - 𝔼 F (X)| ≤ ½ ∑_{l,k} |B_{lk} - A_{lk}| ‖∂
 ## Main declarations
 
 * `ProbabilityTheory.hasDerivAt_integral_comp_trig`: the derivative along the path.
+* `ProbabilityTheory.hasDerivAt_integral_comp_trig_dotProduct`: the same for linear forms of two
+  independent standard Gaussian vectors.
 * `ProbabilityTheory.abs_integral_comp_sub_le`: the covariance comparison.
 * `ProbabilityTheory.integral_comp_le_of_covariance_le`: **Slepian's lemma** for a general `C²` test
   function `F` with `∂_k ∂_l F ≥ 0` for `l ≠ k` and exponentially bounded value, gradient and
@@ -155,6 +157,50 @@ section Gram
 open scoped Matrix
 
 variable {K K' : Type*} [Fintype K] [Fintype K']
+
+/-- **Derivative along the trigonometric path of linear forms.**  `hasDerivAt_integral_comp_trig`
+for the linear forms `X_l = a_l ⬝ ξ` and `Y_l = a'_l ⬝ ξ'` of two independent standard Gaussian
+vectors: the covariances are the Gram matrices of `a` and `a'`. -/
+theorem hasDerivAt_integral_comp_trig_dotProduct (a : κ → K → ℝ) (a' : κ → K' → ℝ)
+    {F : (κ → ℝ) → ℝ} (hF : ContDiff ℝ 2 F) {C₀ c₀ : ℝ}
+    (hF0 : ∀ y, |F y| ≤ C₀ * Real.exp (c₀ * ∑ l, |y l|)) {D : κ → ℝ} {c₁ : ℝ}
+    (hF1 : ∀ l y, |fderiv ℝ F y (Pi.single l 1)| ≤ D l * Real.exp (c₁ * ∑ l, |y l|))
+    {D2 : κ → κ → ℝ} {c₂ : ℝ}
+    (hF2 : ∀ k l y, |fderiv ℝ (fun y => fderiv ℝ F y (Pi.single l 1)) y (Pi.single k 1)| ≤
+      D2 k l * Real.exp (c₂ * ∑ l, |y l|)) (t : ℝ) :
+    HasDerivAt (fun s => ∫ ω : (K → ℝ) × (K' → ℝ),
+        F (fun l => Real.cos s * (a l ⬝ᵥ ω.1) + Real.sin s * (a' l ⬝ᵥ ω.2))
+        ∂((Measure.pi fun _ => gaussianReal 0 1).prod (Measure.pi fun _ => gaussianReal 0 1)))
+      (Real.sin t * Real.cos t * ∑ l, ∑ k, (a' l ⬝ᵥ a' k - a l ⬝ᵥ a k) *
+        ∫ ω : (K → ℝ) × (K' → ℝ), fderiv ℝ (fun y => fderiv ℝ F y (Pi.single l 1))
+          (fun m => Real.cos t * (a m ⬝ᵥ ω.1) + Real.sin t * (a' m ⬝ᵥ ω.2)) (Pi.single k 1)
+          ∂((Measure.pi fun _ => gaussianReal 0 1).prod
+            (Measure.pi fun _ => gaussianReal 0 1))) t := by
+  set P : Measure (K → ℝ) := Measure.pi fun _ => gaussianReal 0 1 with hP
+  set P' : Measure (K' → ℝ) := Measure.pi fun _ => gaussianReal 0 1 with hP'
+  have hXY : HasGaussianLaw (fun ω s => Sum.elim (fun l (ω : (K → ℝ) × (K' → ℝ)) => a l ⬝ᵥ ω.1)
+      (fun l ω => a' l ⬝ᵥ ω.2) s ω) (P.prod P') := by
+    convert HasGaussianLaw.sumElim_prod_of_independent (hasGaussianLaw_dotProduct_family a)
+      (hasGaussianLaw_dotProduct_family a') using 1
+    funext ω s
+    cases s <;> rfl
+  have hX (l : κ) : ∫ ω, a l ⬝ᵥ ω.1 ∂(P.prod P') = 0 :=
+    (integral_prod_fun_fst_of_isProbabilityMeasure P P' fun ξ => a l ⬝ᵥ ξ).trans
+      (integral_dotProduct_pi_gaussianReal _)
+  have hY (l : κ) : ∫ ω, a' l ⬝ᵥ ω.2 ∂(P.prod P') = 0 :=
+    (integral_prod_fun_snd_of_isProbabilityMeasure P P' fun ξ => a' l ⬝ᵥ ξ).trans
+      (integral_dotProduct_pi_gaussianReal _)
+  have h0 (l k : κ) : ∫ ω, a l ⬝ᵥ ω.1 * (a' k ⬝ᵥ ω.2) ∂(P.prod P') = 0 := by
+    rw [integral_prod_mul (fun ξ => a l ⬝ᵥ ξ) fun ξ => a' k ⬝ᵥ ξ,
+      integral_dotProduct_pi_gaussianReal, zero_mul]
+  have hXX (l k : κ) : ∫ ω, a l ⬝ᵥ ω.1 * (a k ⬝ᵥ ω.1) ∂(P.prod P') = a l ⬝ᵥ a k :=
+    (integral_prod_fun_fst_of_isProbabilityMeasure P P' fun ξ => a l ⬝ᵥ ξ * (a k ⬝ᵥ ξ)).trans
+      (integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _)
+  have hYY (l k : κ) : ∫ ω, a' l ⬝ᵥ ω.2 * (a' k ⬝ᵥ ω.2) ∂(P.prod P') = a' l ⬝ᵥ a' k :=
+    (integral_prod_fun_snd_of_isProbabilityMeasure P P' fun ξ => a' l ⬝ᵥ ξ * (a' k ⬝ᵥ ξ)).trans
+      (integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _)
+  have h := hasDerivAt_integral_comp_trig hXY hX hY h0 hF hF0 hF1 hF2 t
+  simpa only [hXX, hYY] using h
 
 /-- **Gaussian expectations depend Lipschitz-continuously on the Gram matrix.**  For families of
 vectors `a l ∈ ℝ^K` and `a' l ∈ ℝ^K'` and a `C²` functional `F` with bounded value, gradient and

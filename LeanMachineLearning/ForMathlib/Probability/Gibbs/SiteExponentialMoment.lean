@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.LogLipschitzDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 
 /-!
 # One-site exponential moments of a Gibbs measure with Gaussian reference measure
@@ -15,6 +17,7 @@ If an energy `U ≤ C` changes by at most `L |y - x|` when the coordinate `j` ch
 `y`, the Gibbs measure `(⊗ 𝒩(0, w)).tilted U` has a log-Lipschitz density for the law of `σ j`
 (`exists_pi_tilted_siteDensity`) and hence `⟨exp (a |σ j|)⟩ ≤ K exp (K L)` with `K` depending
 only on `w` and `a` (`exists_integral_exp_mul_abs_pi_tilted_le`, from `LogLipschitzDensity.lean`).
+`exists_integral_exp_mul_abs_pi_pi_tilted_le` is the same for arrays `σ i l` (sites and replicas).
 This is the model-free core of Talagrand's Lemma 6.7.3 (and of its use for the tilted measure in
 the proof of Lemma 6.7.7).
 -/
@@ -69,5 +72,29 @@ theorem exists_integral_exp_mul_abs_pi_tilted_le {w : ℝ≥0} (hw : w ≠ 0) {a
   · rw [e, hlaw, integral_withDensity_eq_integral_toReal_smul hYe
       (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
     simpa [ENNReal.toReal_ofReal (hY0 _), mul_comm] using hle
+
+/-- **One-entry exponential moment of a Gibbs measure on Gaussian arrays.** The form of
+`exists_integral_exp_mul_abs_pi_tilted_le` for configurations `σ : ι → κ → ℝ` (for instance the
+sites and the replicas of a spin system): if the energy `U ≤ C` changes by at most `L |y - x|` when
+the entry `σ i l` changes from `x` to `y`, then `⟨exp (a |σ i l|)⟩ ≤ K exp (K L)`. -/
+theorem exists_integral_exp_mul_abs_pi_pi_tilted_le {w : ℝ≥0} (hw : w ≠ 0) {a : ℝ} (ha : 0 ≤ a) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (ι κ : Type*) [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+      (i : ι) (l : κ) {U : (ι → κ → ℝ) → ℝ}, Measurable U → ∀ {C L : ℝ}, (∀ σ, U σ ≤ C) → 0 ≤ L →
+      (∀ σ x y, U (update σ i (update (σ i) l y)) ≤
+        U (update σ i (update (σ i) l x)) + L * |y - x|) →
+      Integrable (fun σ => exp (a * |σ i l|)) ((Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
+        gaussianReal 0 w).tilted U) ∧
+      ∫ σ, exp (a * |σ i l|) ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
+        gaussianReal 0 w).tilted U ≤ K * exp (K * L) := by
+  obtain ⟨K, hK0, hK⟩ := exists_integral_exp_mul_abs_pi_tilted_le hw ha
+  refine ⟨K, hK0, fun ι κ _ _ _ _ i l U hU C L hUC hL0 hL => ?_⟩
+  set e := MeasurableEquiv.curry ι κ ℝ
+  have hmap := map_tilted_measurableEquiv e.symm
+    (measurePreserving_curry_symm fun (_ : ι) (_ : κ) => gaussianReal 0 w) (e := U)
+  have h := hK (ι × κ) (i, l) (hU.comp e.measurable) (fun τ => hUC (e τ)) hL0 fun τ x y => by
+    simpa only [comp_apply, e, MeasurableEquiv.coe_curry, curry_update] using hL (curry τ) x y
+  rw [show U ∘ e = U ∘ e.symm.symm from rfl, ← hmap, integrable_map_equiv,
+    integral_map_equiv] at h
+  exact h
 
 end MeasureTheory

@@ -2072,7 +2072,8 @@ $s\mapsto\langle fB_s\rangle_{t,s}$ is differentiable with
  -\langle fB_s\rangle_{t,s}\Bigl\langle\sum_{\ell\le n}u'(S_s^\ell)\,\tilde z^\ell\Bigr\rangle_{t,s}.
 \]
 The last term is $-n$ times the average of $fB_s\,u'(S_s^{n+1})\,\tilde z^{n+1}$ with a fresh replica $n+1$
-(Remark~\ref{rem:sg-tal:perceptron-derivative-241}).
+(Remark~\ref{rem:sg-tal:perceptron-derivative-241}). The formula averaged over the disorder, with the derivative in $v$, is
+Theorem~\ref{thm:sg-tal:perceptron-derivative-v}.
 \end{proposition}
 \begin{proof}
   \leanok
@@ -2194,7 +2195,9 @@ Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/Ga
         MeasureTheory.contDiff_two_integral_of_bounds}
   \leanok
 \talsource{Differentiation under the integral sign used throughout Section~2.3}
-Let $G(p,\eta)$ be jointly $C^2$, $G(p,\cdot)$ integrable for every $p$, and suppose the first and second derivatives of $G$ in $p$ are bounded in operator norm by integrable functions $b_1(\eta)$ and $b_2(\eta)$, uniformly in $p$. Then $p\mapsto\int G(p,\eta)\,d\nu(\eta)$ is $C^2$.
+Let $G(p,\eta)$ be jointly $C^2$, $G(p,\cdot)$ integrable for every $p$, and suppose the first and second derivatives of $G$ in $p$ are bounded in operator norm by integrable functions $b_1(\eta)$ and $b_2(\eta)$, uniformly in $p$. Then $p\mapsto\int G(p,\eta)\,d\nu(\eta)$ is $C^2$, and its first two derivatives are the integrals of the derivatives of $G$ in $p$.
+For $G(\tau,y,\eta)=e^{u(y+\tau_1\eta_1+\tau_2\eta_2)}$ and two standard Gaussian variables $\eta_1,\eta_2$ this gives the regularity of
+the function $\psi$ of the cavity system, when $u$ is bounded above and $u',u''$ are bounded.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2202,87 +2205,19 @@ Mathlib's \texttt{ContDiff.parametric\_integral} requires the integration domain
 Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Parametric/ContDiffParametric.lean}.
 \end{proof}
 
-\begin{lemma}[$C^2$ regularity of the Gaussian smoothing in the smoothing parameters]\label{lem:sg-tal:perceptron-smoothing-regularity}
-  \lean{ProbabilityTheory.contDiff_two_integral_gaussian_smoothing}
-  \leanok
-  \uses{lem:sg-tal:perceptron-contdiff-parametric}
-\talsource{The function $\psi_s(y)=\mathbb E\,e^{u(y+a_s\eta_1+b_s\eta_2)}$ of the cavity system, regarded as a function of $(a,b,y)$}
-Let $g$ be $C^2$ with $g,g',g''$ bounded. Then $(\tau_1,\tau_2,y)\mapsto\mathbb E\,g(y+\tau_1\eta_1+\tau_2\eta_2)$ is $C^2$ on $\mathbb R^2\times\mathbb R$, for independent standard Gaussians $\eta_1,\eta_2$.
-\end{lemma}
-\begin{proof}
-  \leanok
-The integrand is $g\circ\ell_\eta$ with $\ell_\eta(\tau,y)=y+\tau_1\eta_1+\tau_2\eta_2$ linear of norm at most $1+|\eta_1|+|\eta_2|$. Hence the first parameter derivative is $g'(\ell_\eta)\,\ell_\eta$ and the second is $g''(\ell_\eta)\,\ell_\eta\otimes\ell_\eta$, bounded by $\|g'\|_\infty(1+|\eta_1|+|\eta_2|)$ and $3\|g''\|_\infty(1+\eta_1^2+\eta_2^2)$, which are integrable for the Gaussian law. Apply the preceding lemma.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/SmoothingRegularity.lean}.
-\end{proof}
-
-\begin{lemma}[Regularity of the cavity smoothing $\psi$]\label{lem:sg-tal:perceptron-cavity-regularity}
-  \lean{ProbabilityTheory.contDiff_two_integral_exp_comp_gaussian,
-        ProbabilityTheory.hasDerivAt_integral_gaussian_smoothing_y,
-        ProbabilityTheory.hasDerivAt_integral_exp_comp_gaussian_y,
-        ProbabilityTheory.hasDerivAt_integral_exp_comp_gaussian_time,
-        ProbabilityTheory.continuous_fderiv_fderiv_section,
-        ProbabilityTheory.integrable_fderiv_fderiv_section,
-        ProbabilityTheory.integrable_fderiv_param,
-        MeasureTheory.integral_sum_hessian_add_tau_term}
-  \leanok
-  \uses{lem:sg-tal:perceptron-smoothing-regularity}
-\talsource{The function $\psi_s(y)=\mathbb E\,e^{u(y+a_s\eta_1+b_s\eta_2)}$ under hypothesis (2.7)}
-Let $u$ be $C^2$ with $u\le D$, $|u'|\le D_1$ and $|u''|\le D_2$. Then $(\tau_1,\tau_2,y)\mapsto\mathbb E\,e^{u(y+\tau_1\eta_1+\tau_2\eta_2)}$ is $C^2$ on $\mathbb R^2\times\mathbb R$.
-\end{lemma}
-\begin{proof}
-  \leanok
-The function $g=e^u$ is $C^2$ with $g=e^u u'$ differentiated once and $g''=e^u(u'^2+u'')$, so $0<g\le e^D$, $|g'|\le e^DD_1$ and $|g''|\le e^D(D_1^2+D_2)$. Apply the preceding lemma.
-Moreover $\partial_y\psi=\mathbb E\,g'(y+\tau_1\eta_1+\tau_2\eta_2)$ and $\partial_y^2\psi=\mathbb E\,g''(\cdots)$ (differentiation under the Gaussian integral with the bounded dominating constants $e^DD_1$, $e^D(D_1^2+D_2)$; \texttt{hasDerivAt\_integral\_exp\_comp\_gaussian\_y}). These identify the derivatives $\psi',\psi''$ in the replica Hessian lemma and in the heat equation.
-Along $\tau(s)=(\cos s\,a_0,\sin s\sqrt{1-q})$ the heat equation gives $\frac d{ds}\psi_{\tau(s)}(x)=\sin s\cos s\,(1-q-a_0^2)\,\psi_{\tau(s)}''(x)$ (\texttt{hasDerivAt\_integral\_exp\_comp\_gaussian\_time}).
-For a $C^2$ function with bounded derivatives, the second partial derivatives and the parameter derivative are continuous and
-integrable along a Gaussian vector (\texttt{integrable\_fderiv\_fderiv\_section}, \texttt{integrable\_fderiv\_param}).
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/ExpSmoothing.lean} and
-\texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/BoundedDerivatives.lean}.
-\end{proof}
-
 \begin{lemma}[Calculus of functions with bounded derivatives]\label{lem:sg-tal:boundedc2}
   \lean{BoundedC2.add, BoundedC2.mul, BoundedC2.comp, BoundedC2.inv, BoundedC2.div_pow,
         MeasureTheory.boundedC2_integral_of_bounds,
-        ProbabilityTheory.boundedC2_integral_gaussian_smoothing,
-        ProbabilityTheory.boundedC2_integral_exp_comp_gaussian,
-        ProbabilityTheory.exp_neg_le_integral_exp_comp_affine,
         BoundedC2.replicaRatio}
   \leanok
-  \uses{lem:sg-tal:perceptron-cavity-regularity}
+  \uses{lem:sg-tal:perceptron-contdiff-parametric}
 \talsource{Bounds on $F$ and its first and second derivatives used in the proof of Lemma~2.3.2}
-Call a real function on a normed space \emph{$C^2$-bounded} if it is $C^2$ and it and its first and second derivative are bounded. Sums, products, finite sums and products, powers, compositions with a scalar function bounded in its first two derivatives on the range, and quotients $N/D^n$ with $D\ge c>0$ of $C^2$-bounded functions are $C^2$-bounded. A dominated parametric integral (bounds $b_0,b_1,b_2$ on $G$ and its first two parameter derivatives) is $C^2$-bounded. In particular, under $-B\le u\le D$, $|u'|\le D_1$, $|u''|\le D_2$ the smoothing $\psi(\tau,y)=\mathbb E\,e^{u(y+\tau_1\eta_1+\tau_2\eta_2)}$ is $C^2$-bounded with $e^{-B}\le\psi\le e^D$ (in Lean the two value bounds, the oscillation bound on $\log\psi$, the log-derivative bound and measurability in $y$ hold for any probability measure in place of the Gaussian pair, and need only a measurable, resp.\ differentiable, $u$). If the functions $\psi_a$ are $C^2$-bounded with $\psi_a\ge c>0$, then so is the replica ratio $\bigl(\sum_{\bar a}f(\bar a)\prod_{r}w(a_r)\psi_{a_r}\bigr)\big/\bigl(\sum_a w(a)\psi_a\bigr)^{n}$, for positive weights $w$ on a finite spin set.
+Call a real function on a normed space \emph{$C^2$-bounded} if it is $C^2$ and it and its first and second derivative are bounded. Sums, products, finite sums and products, powers, compositions with a scalar function bounded in its first two derivatives on the range, and quotients $N/D^n$ with $D\ge c>0$ of $C^2$-bounded functions are $C^2$-bounded. A dominated parametric integral (bounds $b_0,b_1,b_2$ on $G$ and its first two parameter derivatives) is $C^2$-bounded. If the functions $\psi_a$ are $C^2$-bounded with $\psi_a\ge c>0$, then so is the replica ratio $\bigl(\sum_{\bar a}f(\bar a)\prod_{r}w(a_r)\psi_{a_r}\bigr)\big/\bigl(\sum_a w(a)\psi_a\bigr)^{n}$, for positive weights $w$ on a finite spin set.
 \end{lemma}
 \begin{proof}
   \leanok
 The algebra follows from the Leibniz rule and the chain rule $(h\circ f)'=h'(f)f'$, $(h\circ f)''=h'(f)f''+h''(f)f'\otimes f'$ with norm estimates $\|a\,T\|=|a|\|T\|$ and $\|c\otimes v\|=\|c\|\|v\|$; the inverse is the composition with $x\mapsto x^{-1}$ on $[c,\infty)$, where $|h|,|h'|,|h''|\le c^{-1}+c^{-2}+2c^{-3}$. The integral statement is the dominated differentiation of the $C^2$ regularity lemma with the three bounds integrated.
-Formalized in \texttt{ForMathlib/Analysis/Calculus/BoundedC2.lean}, \texttt{ForMathlib/MeasureTheory/Integral/Parametric/ContDiffParametric.lean}, \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/SmoothingRegularity.lean} and \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/ExpSmoothing.lean}.
-\end{proof}
-
-\begin{lemma}[Interpolation with a parameter for bounded derivatives]\label{lem:sg-tal:perceptron-interpolation-bounded}
-  \lean{ProbabilityTheory.hasDerivAt_integral_comp_trig_boundedC2,
-        ProbabilityTheory.abs_fderiv_fderiv_section_le}
-  \leanok
-  \uses{lem:sg-tal:perceptron-interpolation-param, lem:sg-tal:boundedc2}
-\talsource{The derivative (2.41) of $\nu_{t,v}(B_vf)$ and the Gaussian interpolation behind (2.40); not a printed lemma (a model-free calculus statement for the rotation of Gaussian vectors)}
-Under the hypotheses of the interpolation lemma with a parameter, suppose $F$ is $C^2$-bounded and $\|\tau'(s)\|\le A$ for all $s$. Then the derivative formula of that lemma holds, with no exponential-growth hypothesis.
-\end{lemma}
-\begin{proof}
-  \leanok
-All growth bounds hold with exponent $0$: $|F|\le C$, $|\partial_{y_l}F|\le\|DF\|\,\|(0,e_l)\|\le C$, $|\partial_\tau F\cdot\tau'|\le CA$, and the second spin derivative is $D^2F((0,e_k))((0,e_l))$ of norm at most $C$ (differentiating $y\mapsto DF(c,y)(0,e_l)$ by the chain rule).
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/BoundedDerivatives.lean}.
-\end{proof}
-
-\begin{lemma}[Interpolation of linear forms of a standard Gaussian vector]\label{lem:sg-tal:perceptron-interpolation-linear}
-  \lean{ProbabilityTheory.hasDerivAt_integral_comp_trig_boundedC2_dotProduct}
-  \leanok
-  \uses{lem:sg-tal:perceptron-interpolation-bounded}
-\talsource{The covariance structure (2.50), (2.51), (2.58) of the cavity family, used in the derivative (2.41)}
-Let $\xi$ be a standard Gaussian vector, $X_l=a_l\cdot\xi$ and $Y_l=b_l\cdot\xi$ with $a_l\cdot b_k=0$, and $F$ be $C^2$-bounded. Then the derivative formula of the interpolation lemma with a parameter holds with $\mathbb E X_lX_k=a_l\cdot a_k$ and $\mathbb E Y_lY_k=b_l\cdot b_k$.
-\end{lemma}
-\begin{proof}
-  \leanok
-The family $(a_l\cdot\xi)_l\cup(b_l\cdot\xi)_l$ is jointly Gaussian (\texttt{hasGaussianLaw\_dotProduct\_family}), centered, and its covariances are dot products (\texttt{integral\_dotProduct\_mul\_dotProduct\_pi\_gaussianReal}); apply the previous lemma.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/LinearForm.lean}.
+Formalized in \texttt{ForMathlib/Analysis/Calculus/BoundedC2.lean} and \texttt{ForMathlib/MeasureTheory/Integral/Parametric/ContDiffParametric.lean}.
 \end{proof}
 
 \begin{lemma}[Comparison of replica Gibbs averages under a bounded energy perturbation]\label{lem:sg-tal:perceptron-gibbs-comparison}
@@ -2374,7 +2309,7 @@ Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaAverageSecondDerivativ
         MeasureTheory.sum_hessian_add_tau_term,
         MeasureTheory.integral_sum_hessian_add_tau_term}
   \leanok
-  \uses{lem:sg-tal:perceptron-replica-hessian, lem:sg-tal:perceptron-interpolation-linear}
+  \uses{lem:sg-tal:perceptron-replica-hessian, lem:sg-tal:perceptron-interpolation-param, lem:sg-tal:boundedc2}
 \talsource{The second spin derivatives $\partial^2_{y_ly_k}F$ entering the covariance-difference term of the derivative (2.41), written as the replica sums of (2.55)--(2.58)}
 Let $w>0$ and $\psi>0$ be $C^2$, $G(y)=\sum_\sigma f(\sigma)\prod_rw(\sigma_r)\psi(y_{\sigma_r})\big/\bigl(\sum_aw(a)\psi(y_a)\bigr)^n$ and $L=\log\psi$. Then $G(y)$ is the $n$-replica Gibbs average of $f$ for the site energies $\log w_a+L(y_a)$, $\partial_{y_k}G=L'(y_k)\langle(N_k-nG_k)f\rangle$ and
 \[
@@ -2402,16 +2337,10 @@ Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaRatioHessian.lean}.
         MeasureTheory.abs_integral_integral_theta_le,
         MeasureTheory.sum_mul_integral_eq_integral_sum,
         MeasureTheory.integral_integral_count_tilted_le_exp_mul,
-        ProbabilityTheory.integral_exp_comp_affine_le,
-        ProbabilityTheory.abs_integral_deriv_exp_comp_affine_div_le,
-        ProbabilityTheory.contDiff_two_integral_exp_comp_gaussian_section,
         MeasureTheory.integrable_integral_integral_count_tilted,
         MeasureTheory.integral_integral_rpow_count_tilted_le,
         MeasureTheory.aestronglyMeasurable_of_hasDerivAt_param,
-        MeasureTheory.integral_integral_integral_count_tilted_le_exp_mul,
-        ProbabilityTheory.integral_exp_comp_affine_pos,
-        ProbabilityTheory.abs_log_integral_exp_comp_affine_sub_le,
-        ProbabilityTheory.measurable_integral_exp_comp_affine}
+        MeasureTheory.integral_integral_integral_count_tilted_le_exp_mul}
   \leanok
   \uses{lem:sg-tal:perceptron-ratio-hessian}
 \talsource{The replica sums over $1\le\ell<\ell'\le n+2$ of (2.55)--(2.58)}
@@ -2428,9 +2357,7 @@ If $|c|\le m$ pointwise, the triangle inequality gives $|\langle f\Theta\rangle_
 For kernels with $|c|\le\alpha d+\beta$ this gives the disorder-averaged estimate $|\mathbb E\langle f\Theta\rangle|\le(4n^2+n)\bigl(\alpha\,(\mathbb E\langle|f|^p\rangle)^{1/p}(\mathbb E\langle d(\sigma_1,\sigma_2)^r\rangle)^{1/r}+\beta\,\mathbb E\langle|f|\rangle\bigr)$ (\texttt{abs\_integral\_integral\_theta\_le}). This is the form of the estimate in (2.40), with $d=|R-q|$ and $\beta$ of the order $1/(N+1)$.
 Two families of site energies that differ by at most $C$ have $n$-replica averages of a nonnegative function that differ by at most the factor
 $e^{2nC}$, also after an average over the disorder (\texttt{integral\_integral\_count\_tilted\_le\_exp\_mul},
-\texttt{integral\_integral\_integral\_count\_tilted\_le\_exp\_mul}). For $\psi=\mathbb E\,e^{u(\cdot+a\eta_1+b\eta_2)}$ with $-B\le u\le D$ one has
-$\psi\in[e^{-B},e^D]$, so $\log\psi$ changes by at most $B+D$ (\texttt{abs\_log\_integral\_exp\_comp\_affine\_sub\_le}), and
-$|\psi'/\psi|\le e^{D+B}D_1$ (\texttt{abs\_integral\_deriv\_exp\_comp\_affine\_div\_le}).
+\texttt{integral\_integral\_integral\_count\_tilted\_le\_exp\_mul}).
 
 \emph{Where the bound (2.40) is proved.} The Lean proof of Lemma~2.3.2 does not use the present lemma. It is the proof of
 Theorem~\ref{thm:sg-tal:perceptron-two-new-fields}, which also allows observables of the auxiliary coordinates and the factors
@@ -2465,7 +2392,7 @@ Two relations of the book are the hypotheses on $X,Y$: the \emph{orthogonality} 
 The shared part of the covariance is $C(m,m')=Y_{\mathrm{sh}}(m)\cdot Y_{\mathrm{sh}}(m')-X_{\mathrm{sh}}(m)\cdot X_{\mathrm{sh}}(m')$, which in the cavity is $q-R^t(\boldsymbol\sigma,\boldsymbol\tau)$ up to the term $1/(N+1)$
 absorbed in (2.40).
 The book's (2.50)--(2.51) say precisely that the covariance of the angular derivative $z'$ with the fields of two \emph{different} replicas is $\tfrac12(R^t-q)$.
-Remark~\ref{rem:sg-tal:perceptron-derivative-241} applies this dictionary in the split cavity.
+Theorem~\ref{thm:sg-tal:perceptron-derivative-v-ibp} applies this dictionary in the split cavity.
 
 Three differences with the book are deliberate. (i)~The observable $f$ is a function of the old state only and is assumed merely $L^1$ for the product law, not bounded
 (a bounded $f$ is a special case); the bounds below carry $\int|f|$. (ii)~The hypothesis (2.7) is used as $|u|\le B$, $|u'|\le D_1$, $|u''|\le D_2$ with $u'$ differentiable. For a constant factor $\psi\equiv1$ nothing about $u'''$ is used. For the moving factor $B_v=u'(S^1)u'(S^2)$ one has $\psi=u'$, and the theorem then asks that $\psi'=u''$ be differentiable with $|\psi''|=|u'''|\le M_2$, which is exactly the book's (2.7) for $\ell=3$; the continuity of $u'''$ is never needed.
@@ -2814,19 +2741,53 @@ The second claim compares the density of the pushed-forward measure with the den
 Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaEquivariance.lean}.
 \end{proof}
 
-\begin{remark}[The derivative (2.41)]\label{rem:sg-tal:perceptron-derivative-241}
-\talsource{Section~2.3, Eqs.~(2.35) and~(2.41)}
-Proposition~\ref{prop:sg-tal:perceptron-cavity-pathwise-derivative} is the formula (2.41) at fixed disorder. After the
-integration by parts, the derivative of the cavity average in the angle $s$ is the case of
-Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp-avg} in which the shared Gaussian block is $w=(g_M,a_M,z)$, each
-replica has the fresh pair $(\xi_M,\xi)$, and $S_s=\cos s\,S_{M,t}+\sin s\,\theta$ with $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$.
-The coefficients of $S_{M,t}$ and $\theta$ have disjoint supports and both fields have the variance one. The difference
-of the covariances of two replicas is $C(\sigma,\tau)=q-R^t(\sigma,\tau)$.
-
-\emph{Difference from the printed calculation.} Differentiating the denominator $Z^{-n}$ in (2.35) introduces a factor
-$-n$ and one fresh replica. The coefficient in that step follows from the power in (2.35). The printed (2.41) has
-$-(n+1)$ in the corresponding term, where $n+1$ is the index of the fresh replica.
-\end{remark}
+\begin{theorem}[Derivative of the interpolation between two new fields]\label{thm:sg-tal:perceptron-two-new-fields-derivative}
+  \lean{ProbabilityTheory.hasDerivAt_integral_prod_comp_cavity_field,
+        ProbabilityTheory.hasDerivAt_integral_prod_comp_cavity_field_ibp,
+        MeasureTheory.integrable_and_abs_integral_integral_pi_tilted_prod_le,
+        HasDerivAt.sqrt_sqrt_one_sub_of_cos_sin}
+  \leanok
+  \uses{thm:sg-tal:perceptron-tilted-rotation-ibp-avg,lem:sg-tal:perceptron-new-energy-term}
+\litsource{No source found for this general form; compare Talagrand, Eq.~(2.41) and the proof of Lemma~2.3.2}
+Let $P$ be a law of the disorder $\omega$ and $\mu_\omega\propto e^{E_\omega}\mu$ Gibbs laws of an old system, whose states $a$ have
+a label $\pi(a)$ in a finite set. Let $w$ and $\xi$ be independent standard Gaussian vectors, where the replicas share $w$ and each
+replica has its own $\xi$. For real numbers $x,y$ put
+\[
+ S[x,y]=x\,\bigl(X_{\pi(a)}\cdot w+X'_{\pi(a)}\cdot\xi\bigr)+y\,\bigl(Y_{\pi(a)}\cdot w+Y'_{\pi(a)}\cdot\xi\bigr),\qquad
+ S_v=S\bigl[\sqrt v,\sqrt{1-v}\bigr],\qquad S_v'=S\Bigl[\frac1{2\sqrt v},-\frac1{2\sqrt{1-v}}\Bigr],
+\]
+and add the term $u(S_v)$ to the energy. Let $\nu_v$ be the average over $\omega,w$ and the replicas. Let $u$ and
+$\psi_1,\dots,\psi_n$ be bounded and differentiable with bounded derivatives, $\phi_r=\psi_r'+\psi_ru'$, and let $f(\omega,\cdot)$
+be a measurable observable of $n$ old replicas, integrable for almost every $\omega$, for which the old average of $|f|$ is
+$P$-integrable. Let $0<v<1$.
+\begin{enumerate}
+\item The function $v\mapsto\nu_v(f\prod_r\psi_r(S_v^r))$ has the derivative
+\[
+ \sum_{i\le n}\nu_v\Bigl(f\,S_v^{\prime i}\,\phi_i(S_v^i)\prod_{r\ne i}\psi_r(S_v^r)\Bigr)
+ -n\,\nu_v\Bigl(f\,S_v^{\prime\,n+1}\,u'(S_v^{n+1})\prod_{r\le n}\psi_r(S_v^r)\Bigr).
+\]
+\item Let also $X_l\cdot Y_{l'}=X'_l\cdot Y'_{l'}=0$ and $|X_l|^2+|X'_l|^2=|Y_l|^2+|Y'_l|^2$ for all labels, and let $u''$ and
+$\psi_r''$ exist and be bounded. Write $C_{ij}=X_{\pi(a^i)}\cdot X_{\pi(a^j)}-Y_{\pi(a^i)}\cdot Y_{\pi(a^j)}$. The derivative is
+\[
+\begin{aligned}
+ &\frac12\sum_{i\ne j}\nu_v\Bigl(f\,C_{ij}\,\phi_i(S_v^i)\,\phi_j(S_v^j)\prod_{r\ne i,j}\psi_r(S_v^r)\Bigr)
+ -n\sum_{i\le n}\nu_v\Bigl(f\,C_{i,n+1}\,\phi_i(S_v^i)\,u'(S_v^{n+1})\prod_{r\ne i}\psi_r(S_v^r)\Bigr)\\
+ &+\frac{n(n+1)}2\,\nu_v\Bigl(f\,C_{n+1,n+2}\,u'(S_v^{n+1})\,u'(S_v^{n+2})\prod_{r\le n}\psi_r(S_v^r)\Bigr).
+\end{aligned}
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Put $v=\cos^2s$, so that $S_v=S[\cos s,\sin s]$. (1) For fixed $\omega,w$ differentiate the replica average of a moving observable in
+$s$. The velocity $S[-\sin s,\cos s]$ is a linear form in $w$ and $\xi$ with bounded coefficients. The terms $u(S_v)$ are bounded, so
+by Lemma~\ref{lem:sg-tal:perceptron-new-energy-term} the average of $|f|$ times the velocity is at most a constant times the old
+average of $|f|$, uniformly in $s$; this bound allows the derivative to be taken under the average over $\omega,w$. The
+average of the energy derivative in the denominator is written with a fresh replica. (2) This is
+Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp-avg}, where the diagonal terms are zero because the two fields have the same
+variance. In both cases the derivative of $v\mapsto\arccos\sqrt v$ is $-1/(2\sqrt v\sqrt{1-v})$.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/CavityFieldInterpolation.lean}.
+\end{proof}
 
 \begin{theorem}[Interpolation between two new fields]\label{thm:sg-tal:perceptron-two-new-fields}
   \lean{ProbabilityTheory.exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le,
@@ -2863,7 +2824,7 @@ the averages of $|f|\,|Y\cdot Y-X\cdot X|$ at the same angle. These averages are
 Lemma~\ref{lem:sg-tal:perceptron-new-energy-term} compares them with old averages, and the covariances take finitely many
 values. They are at most $m+\varepsilon\,\nu_v(|f|)$, since the replicas that $f$ does not use can be integrated out. The
 derivative of $v\mapsto\arccos\sqrt v$ is $-1/(2\sin s\cos s)$, so the derivative in $v$ is $-z/2$.
-Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/CavityRotation.lean}.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/CavityFieldInterpolation.lean}.
 \end{proof}
 
 \begin{theorem}[The last constraint as two new fields]\label{thm:sg-tal:perceptron-split-cavity-transport}
@@ -2875,7 +2836,7 @@ proof of (2.40)}
 Let $u$ be measurable and bounded above and let $x,y$ be real numbers. Consider the system with $M+1$ constraints in which
 the field $S_{M,t}$ of the last constraint is replaced by $x\,S_{M,t}+y\,\theta$ with
 $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$. Let $\Psi$ be a measurable function of the disorder of the first $M$ constraints, of the
-replicas of the old states and of the last fields of the replicas. Its average equals the average for the system with $M$
+replicas of the old states and of the two fields $S_{M,t}$ and $\theta$ of the replicas. Its average equals the average for the system with $M$
 constraints, to which the term $u(x\,S+y\,\theta)$ is added in the energy, where
 \[
  S=\mathrm{cavityCoef}(\sigma)\cdot(g_M,a_M)+\sqrt{\tfrac{1-t}{N+1}}\,\xi_M ,
@@ -2890,6 +2851,92 @@ $u(x\,S+y\,\theta)$. This is the hypothesis of the statement on split systems in
 Lemma~\ref{lem:sg-tal:perceptron-new-energy-term}.
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityInterpolationBound.lean}.
 \end{proof}
+
+\begin{theorem}[The derivative (2.41), averaged over the disorder]\label{thm:sg-tal:perceptron-derivative-v}
+  \lean{SpinGlasses.hasDerivAt_cavity_v,
+        SpinGlasses.hasDerivAt_cavity_v_deriv_mul_deriv}
+  \leanok
+  \uses{thm:sg-tal:perceptron-two-new-fields-derivative,thm:sg-tal:perceptron-split-cavity-transport}
+\talsource{Eqs.~(2.35) and~(2.41); the coefficient $-n$ differs from the printed $-(n+1)$}
+Let $0<v<1$ and let $t,q$ be real numbers. Let $u$ be bounded and differentiable with a bounded derivative, and let the functions
+$\psi_1,\dots,\psi_n$ be bounded and differentiable with bounded derivatives. Let $f$ be a measurable observable of the disorder of
+the first $M$ constraints and of $n$ replicas of the old states. Assume that $f$ is integrable for almost every disorder, and that
+the old average of $|f|$ is integrable over the disorder. Write
+\[
+ S_v=\sqrt v\,S_{M,t}+\sqrt{1-v}\,\theta,\qquad S_v'=\frac{1}{2\sqrt v}\,S_{M,t}-\frac1{2\sqrt{1-v}}\,\theta,\qquad
+ \theta=\sqrt q\,z+\sqrt{1-q}\,\xi .
+\]
+Then $v\mapsto\nu_{t,v}\bigl(f\prod_r\psi_r(S_v^r)\bigr)$ is differentiable, with the derivative
+\[
+ \sum_{\ell\le n}\nu_{t,v}\Bigl(f\,S_v^{\prime\ell}\,\bigl(\psi_\ell'+\psi_\ell u'\bigr)(S_v^\ell)\prod_{r\ne\ell}\psi_r(S_v^r)\Bigr)
+ -n\,\nu_{t,v}\Bigl(f\,S_v^{\prime\,n+1}\,u'(S_v^{n+1})\prod_{r\le n}\psi_r(S_v^r)\Bigr).
+\]
+If $u''$ exists and is bounded, this contains the case $B_v=u'(S_v^i)u'(S_v^j)$ with $i\ne j$:
+\[
+\begin{aligned}
+ &\frac{d}{dv}\nu_{t,v}(fB_v)=
+ \nu_{t,v}\bigl(f\,S_v^{\prime i}\,(u''+u'^2)(S_v^i)\,u'(S_v^j)\bigr)+\nu_{t,v}\bigl(f\,S_v^{\prime j}\,(u''+u'^2)(S_v^j)\,u'(S_v^i)\bigr)\\
+ &+\sum_{\ell\ne i,j}\nu_{t,v}\bigl(f\,S_v^{\prime\ell}\,u'(S_v^\ell)B_v\bigr)-n\,\nu_{t,v}\bigl(f\,S_v^{\prime\,n+1}\,u'(S_v^{n+1})B_v\bigr).
+\end{aligned}
+\]
+The case $B_v\equiv1$ is $\psi_r\equiv1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:sg-tal:perceptron-split-cavity-transport} both sides are averages for the system with $M$ constraints and one new
+term $u(S_v)$. Apply Theorem~\ref{thm:sg-tal:perceptron-two-new-fields-derivative}(1). For $B_v$ take $\psi_i=\psi_j=u'$ and
+$\psi_r=1$ for the other replicas.
+Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityInterpolationBound.lean}.
+\end{proof}
+
+\begin{theorem}[The derivative (2.41) after the integration by parts]\label{thm:sg-tal:perceptron-derivative-v-ibp}
+  \lean{SpinGlasses.hasDerivAt_cavity_v_ibp}
+  \leanok
+  \uses{thm:sg-tal:perceptron-two-new-fields-derivative,thm:sg-tal:perceptron-split-cavity-transport,thm:sg-tal:perceptron-derivative-v}
+\talsource{Proof of Lemma~2.3.2, the integration by parts of (2.41) with the covariances (2.58)}
+In the setting of Theorem~\ref{thm:sg-tal:perceptron-derivative-v}, let $t,q\in[0,1]$ and let $u''$ and all $\psi_r''$ exist and be
+bounded. Let $R^t_{\ell,\ell'}$ be the covariance of $S_{M,t}^\ell$ and $S_{M,t}^{\ell'}$ given the spins, for $\ell\ne\ell'$. Then
+\[
+\begin{aligned}
+ &\frac{d}{dv}\nu_{t,v}\Bigl(f\prod_r\psi_r(S_v^r)\Bigr)=
+ \frac12\sum_{\substack{\ell,\ell'\le n\\ \ell\ne\ell'}}\nu_{t,v}\Bigl(f\,(R^t_{\ell,\ell'}-q)\,\phi_\ell(S_v^\ell)\,\phi_{\ell'}(S_v^{\ell'})
+   \prod_{r\ne\ell,\ell'}\psi_r(S_v^r)\Bigr)\\
+ &-n\sum_{\ell\le n}\nu_{t,v}\Bigl(f\,(R^t_{\ell,n+1}-q)\,\phi_\ell(S_v^\ell)\,u'(S_v^{n+1})\prod_{r\ne\ell}\psi_r(S_v^r)\Bigr)\\
+ &+\frac{n(n+1)}2\,\nu_{t,v}\Bigl(f\,(R^t_{n+1,n+2}-q)\,u'(S_v^{n+1})\,u'(S_v^{n+2})\prod_{r\le n}\psi_r(S_v^r)\Bigr),
+ \qquad\phi_\ell=\psi_\ell'+\psi_\ell u' .
+\end{aligned}
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Use the same change of variables and Theorem~\ref{thm:sg-tal:perceptron-two-new-fields-derivative}(2). The coefficients of
+$S_{M,t}$ and $\theta$ have disjoint supports, both fields have the variance one, and the covariances of two replicas are $R^t$ and
+$q$.
+Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityInterpolationBound.lean}.
+\end{proof}
+
+\begin{remark}[The derivative (2.41)]\label{rem:sg-tal:perceptron-derivative-241}
+\talsource{Section~2.3, Eqs.~(2.35) and~(2.41)}
+\emph{The angle and the book's variable.} The general theorems on Gaussian rotations use an angle $s$ and the field
+$S_s=\cos s\,S_{M,t}+\sin s\,\theta$. With $v=\cos^2s$ and $0<s<\pi/2$ this is the field $S_v$ of the book, since
+$\sqrt v=\cos s$ and $\sqrt{1-v}=\sin s$. As $dv=-2\sin s\cos s\,ds$,
+\[
+ \frac{d}{dv}=-\frac1{2\sin s\cos s}\,\frac{d}{ds},\qquad
+ S_v'=-\frac1{2\sin s\cos s}\bigl(-\sin s\,S_{M,t}+\cos s\,\theta\bigr).
+\]
+The derivatives in $v$ exist for $0<v<1$. At the endpoints only the derivative in $s$ is stated, because $S_v'$ is not defined
+there.
+
+\emph{Three forms.} Proposition~\ref{prop:sg-tal:perceptron-cavity-pathwise-derivative} is the formula at fixed disorder and in the
+angle; there $u$ need only be bounded above and $f$ may depend on $\xi$. Theorem~\ref{thm:sg-tal:perceptron-derivative-v} is
+(2.41) with the average over the disorder, in $v$. Theorem~\ref{thm:sg-tal:perceptron-derivative-v-ibp} is the result of the
+integration by parts, a case of Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp-avg}.
+
+\emph{Difference from the printed calculation.} Differentiating the denominator $Z^{-n}$ in (2.35) introduces a factor
+$-n$ and one fresh replica. The coefficient in that step follows from the power in (2.35). The printed (2.41) has
+$-(n+1)$ in the corresponding term, where $n+1$ is the index of the fresh replica. For $f\equiv1$ and $B_v\equiv1$ the average is
+constant, and by the symmetry between replicas the derivative with the coefficient $-n$ is zero.
+\end{remark}
 
 \subsection{Source statements of Section 2.3: Lemma 2.3.2 through Lemma 2.3.7}\label{sub:sg-tal:perceptron-cavity-source-results}
 
@@ -3659,8 +3706,8 @@ so $\partial F/\partial r=0\iff q=\mathbb E\tanh^2(z\sqrt r)$.
  =\frac{1}{2}\bigl(r-\alpha\widehat r(q)\bigr),
 \]
 so $\partial F/\partial q=0\iff r=\alpha\widehat r(q)$.
-\item \emph{Envelope theorem (2.89).} If $a\mapsto(q(a),r(a))$ is differentiable at $\alpha$ with
-$r(\alpha)>0$, $q(\alpha)\in(0,1)$, and $(q(\alpha),r(\alpha))$ solving (2.87) at $\alpha$, then
+\item \emph{Envelope theorem (2.89).} If $q(a)-q(\alpha)=O(a-\alpha)$ and
+$r(a)-r(\alpha)=O(a-\alpha)$ as $a\to\alpha$, with $r(\alpha)>0$, $q(\alpha)\in(0,1)$, and $(q(\alpha),r(\alpha))$ solving (2.87) at $\alpha$, then
 \[
  \left.\frac{d}{da}F\bigl(a,r(a),q(a)\bigr)\right|_{a=\alpha}
  =\mathbb E\log\mathbb E_\xi\exp u\bigl(\sqrt{q(\alpha)}\,z+\sqrt{1-q(\alpha)}\,\xi\bigr).
@@ -3701,11 +3748,15 @@ $\theta'$ without the two halves. Lean and this blueprint use $\frac r2+\alpha\,
 halved $\theta'$. Then $\mathrm E(\theta' z)=\frac1{2\sqrt q}$, the expectation equals $-\frac12\widehat r(q)$, and
 $\partial F/\partial q=\frac12(r-\alpha\widehat r(q))$, which is the second equation of (2.87) as in the book.
 
-\emph{Step 3 (envelope identity, (2.89)).} By the chain rule along $a\mapsto(a,r(a),q(a))$ using
-Steps~1 and~2, the coefficients multiplying $r'(\alpha)$ and $q'(\alpha)$ are
-$\frac{\partial F}{\partial r}(\alpha,r(\alpha),q(\alpha))=0$ and
-$\frac{\partial F}{\partial q}(\alpha,r(\alpha),q(\alpha))=0$, leaving
-$\frac{\partial F}{\partial\alpha}=\mathbb E\log\mathbb E_\xi\exp u(\theta)$
+\emph{Step 3 (envelope identity, (2.89)).} $F$ is differentiable at $(\alpha,r(\alpha),q(\alpha))$. By
+Steps~1 and~2, $\frac{\partial F}{\partial r}$ and $\frac{\partial F}{\partial q}$ vanish there, so
+\[
+ F(a,r(a),q(a))-F(\alpha,r(\alpha),q(\alpha))
+ =(a-\alpha)\frac{\partial F}{\partial\alpha}+o\bigl(|a-\alpha|+|r(a)-r(\alpha)|+|q(a)-q(\alpha)|\bigr),
+\]
+and the error is $o(a-\alpha)$ by the assumption on $q$ and $r$. Here
+$\frac{\partial F}{\partial\alpha}=\mathbb E\log\mathbb E_\xi\exp u(\theta)$. The curve need not be
+differentiable at $\alpha$, as the chain rule would require
 (\texttt{hasDerivAt\_perceptronRSFunctional\_alpha}).
 
 \emph{Formalization note (hypothesis audit).} Only $C^2$ boundedness of $u$ (\texttt{SmartPathPotential}$_2$)
@@ -3778,11 +3829,9 @@ and applying Lemma~\ref{lem:sg-tal:perceptron-rs-variational}(2), gives $-\frac1
 
 \emph{Step 4 (positive load).} If $\widehat r(0)=0$ then $(q(a),r(a))=(0,0)$ near $\alpha$ by
 Step~2 and $F(a,r(a),q(a))=\log 2+a\,\mathbb E\log\mathbb E_\xi e^{u(\xi)}$ is affine near $\alpha$. If
-$\widehat r(0)>0$ then $r(\alpha)>0$, hence $q(\alpha)\in(0,1)$ by Step~1. The map $b\mapsto q(b)$ is
-locally Lipschitz by Step~2 and satisfies $q(b)=g(b\,\widehat r(q(b)))$, so a first-order expansion gives
-differentiability of $q$ at $\alpha$ with derivative $g'\widehat r(q)/(1-\alpha g'\widehat r{}')$, where
-$\alpha|g'\widehat r{}'|\le\frac12$ after enlarging $K(D)$; then $r(a)=a\widehat r(q(a))$ is
-differentiable at $\alpha$ as well. Lemma~\ref{lem:sg-tal:perceptron-rs-variational}(3) now applies
+$\widehat r(0)>0$ then $r(\alpha)>0$, hence $q(\alpha)\in(0,1)$ by Step~1. By Step~2,
+$q(a)-q(\alpha)=O(a-\alpha)$. The function $\widehat r$ is differentiable at $q(\alpha)$, so also
+$r(a)-r(\alpha)=a\widehat r(q(a))-\alpha\widehat r(q(\alpha))=O(a-\alpha)$. Lemma~\ref{lem:sg-tal:perceptron-rs-variational}(3) now applies
 (\texttt{exists\_hasDerivAt\_perceptronRSFunctional\_small\_load}).
 
 \emph{Step 5 (zero load).} From $0\le r(a)\le aD_1^2$ and $0\le q(a)\le r(a)$, $r(a)$ and $q(a)$ tend
@@ -4926,7 +4975,7 @@ conditional and labelled as such
 (Remark~\ref{rem:sg-tal:perceptron-comparison}). \\
 \hline
 (2.41) & Coefficient $-(n+1)$ from differentiating $Z^{-n}$ & Coefficient $-n$ and one fresh replica
-(Remark~\ref{rem:sg-tal:perceptron-derivative-241}). \\
+(Theorem~\ref{thm:sg-tal:perceptron-derivative-v}, Remark~\ref{rem:sg-tal:perceptron-derivative-241}). \\
 \hline
 (2.84) & The factor $\frac12$ of (2.83) is dropped & The factor is kept; the printed bound follows
 (Theorem~\ref{thm:sg-tal:perceptron-rs-convergence}). \\

@@ -56,7 +56,7 @@ theorem sk_T_single_square_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : 
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   obtain ⟨-, -, hX, -⟩ := sk_single_variance_coefficient_bounds (one_pos.trans_le hA₀)
-    (hΘ.fixedPoint hx) (hbd hx).2
+    (hΘ.fixedPoint hx) rfl (hbd hx).2
   have h1 := hC β h q hx N
   simp only [Finset.prod_filter, Finset.card_filter, Fintype.prod_sum_type, Fintype.sum_sum_type,
     Finset.card_univ, Fintype.card_sum, Fintype.card_fin, Sum.isLeft_inl, Sum.isLeft_inr,

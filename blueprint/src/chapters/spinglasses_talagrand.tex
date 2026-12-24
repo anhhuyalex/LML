@@ -2152,6 +2152,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/SpinDecorrelation/SKAsymptoticProduc
         Real.abs_sub_le_half_of_exists_hasDerivAt,
         ProbabilityTheory.abs_integral_comp_sub_le,
         ProbabilityTheory.integral_integral_dotProduct_add,
+        ProbabilityTheory.hasDerivAt_integral_comp_trig_dotProduct,
         ProbabilityTheory.abs_integral_dotProduct_sub_le,
         ProbabilityTheory.contDiff_pair_mul,
         ProbabilityTheory.fderiv_pair_mul,
@@ -5149,6 +5150,8 @@ For the second claim, $F^{2k}\le c^{2k}(\sum_i|X_i|)^{2k}\le c^{2k}|I|^{2k-1}\su
 \label{lem:sg-tal:cor-kernel}
   \uses{thm:sg-tal:general-fluct, thm:sg-tal:gibbs-taylor, lem:sg-tal:amgm-pairprod, lem:sg-tal:amgm-weighted, lem:sg-tal:ising-split, lem:sg-tal:thermal-factor-moment, lem:sg-tal:gibbs-pow-integrable, thm:sg-tal:overlap-moments-all}
   \lean{SpinGlasses.sk_gaussian_fluctuation_upper_bound,
+        SpinGlasses.exists_integrable_ge_mul_pow,
+        SpinGlasses.integrable_and_integral_pow_exp_dotProduct_ising_le,
         SpinGlasses.norm_integral_comp_mul_gaussianReal_le,
         SpinGlasses.abs_iterate_deriv_sub_const_le}
   \leanok
@@ -5570,6 +5573,8 @@ Expand the square of the Gibbs average as a double sum, use $\cosh u\cosh v=\fra
   \uses{lem:sg-tal:cavity-kernel, thm:sg-tal:gram-moments}
   \lean{SpinGlasses.sum_integral_gibbs_cosh_sq_le,
         SpinGlasses.sum_sum_weight_mul_gram_eq_zero,
+        SpinGlasses.sum_sum_weight_mul_gram_sq_le,
+        Weights.sum_mul_mul_le_of_sum_mul_eq_zero,
         SpinGlasses.sum_weight_mul_sub_integral}
   \leanok
 \talsource{Section~1.7, proof of (1.213): ``it suffices to show $|\mathrm E\langle\frac1N\sum_i\dot\sigma_i^1\dot\sigma_i^2f(R_{1,2})\rangle|\le K/N$''}
@@ -5588,8 +5593,6 @@ By Lemma~\ref{lem:sg-tal:cavity-kernel} the left side is $N\iint T(a,b)\,F(R(a,b
   \uses{thm:sg-tal:cavity-deviation-sum}
   \lean{SpinGlasses.sum_sum_centered_comp_equiv,
         SpinGlasses.integral_sum_sum_centered_perm,
-        SpinGlasses.sk_cavity_sq_eq_sum,
-        SpinGlasses.sk_cavity_weights_symmetric,
         SpinGlasses.integrable_sk_cavity_sq,
         SpinGlasses.integral_sk_cavity_sq_perm,
         SpinGlasses.integral_sk_cavity_sq_le}
@@ -5605,7 +5608,8 @@ Relabelling the sites by a permutation $\pi$ is a measure-preserving relabelling
 \begin{theorem}[Lemma~1.7.4, Eq.~(1.186)]
 \label{thm:sg-tal:lemma-174-b}
   \uses{lem:sg-tal:old-spin-cavity, lem:sg-tal:cavity-site-symmetry, lem:sg-tal:disorder-split, thm:sg-tal:overlap-moments-all}
-  \lean{SpinGlasses.sk_old_spin_cavity_approx}
+  \lean{SpinGlasses.sk_old_spin_cavity_approx,
+        SpinGlasses.integral_sq_sk_old_spin_deviation_le}
   \leanok
 \talsource{Lemma~1.7.4, Eq.~(1.186), for the system of $N+1$ spins}
 Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ such that for all $|\beta|\le\beta_0$, $N\ge1$ and every old site $i\le N$, with $\beta_-=\beta\sqrt{N/(N+1)}$,

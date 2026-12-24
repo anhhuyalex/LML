@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
@@ -74,14 +75,6 @@ scoped notation "fieldAt[" η "," θ "," q "," r "," t "," X "]" =>
 
 variable {η} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ}
 
-/-- Appending a spin to a vector of spins is measurable. -/
-theorem measurable_snoc_pair :
-    Measurable fun p : (Fin q → α) × α => (Fin.snoc p.1 p.2 : Fin (q + 1) → α) :=
-  measurable_pi_iff.2 fun k => Fin.lastCases (by simpa using measurable_snd)
-    (fun j => by
-      simp only [Fin.snoc_castSucc]
-      exact (measurable_pi_apply j).comp measurable_fst) k
-
 /-- The weight `ℰ_r(σ, ε) = exp ∑_j θ (t j) (σ (j, ·), ε)` of (6.49) is jointly measurable in
 `(σ, ε)` when each `θ s` is measurable. -/
 theorem measurable_cavityWeight (hθ : ∀ s, Measurable (θ s)) (r : ℕ) (t : ℕ → T) :
@@ -91,7 +84,7 @@ theorem measurable_cavityWeight (hθ : ∀ s, Measurable (θ s)) (r : ℕ) (t : 
   have h : Measurable fun p : (Fin r × Fin q → α) × α => ((fun k => p.1 (j, k)), p.2) :=
     (measurable_pi_iff.2 fun k => (measurable_pi_apply (j, k)).comp measurable_fst).prodMk
       measurable_snd
-  exact measurable_snoc_pair.comp h
+  exact (measurable_fin_snoc_pair (α := fun _ => α)).comp h
 
 omit [MeasurableSpace α] in
 /-- An upper bound on the clause marks bounds the exponential cavity weight. -/
@@ -228,7 +221,8 @@ private theorem measurable_cavityWeight_param (hθm : Measurable (Function.uncur
       (measurable_fst.comp measurable_snd)).prodMk (measurable_snd.comp measurable_snd)
   have h : Measurable fun p : (ℕ → T) × (Fin r × Fin q → α) × α =>
       (p.1 j, (Fin.snoc (fun k => p.2.1 (j, k)) p.2.2 : Fin (q + 1) → α)) :=
-    ((measurable_pi_apply (j : ℕ)).comp measurable_fst).prodMk (measurable_snoc_pair.comp hin)
+    ((measurable_pi_apply (j : ℕ)).comp measurable_fst).prodMk
+      ((measurable_fin_snoc_pair (α := fun _ => α)).comp hin)
   exact hθm.comp h
 
 /-- The field is measurable in the clause parameters for fixed densities and marks bounded above. -/

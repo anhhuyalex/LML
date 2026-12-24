@@ -32,6 +32,7 @@ every `a ≥ 0`, not only for `a = 1 / K`.
 
 * `SpinGlasses.exists_integral_exp_mul_abs_tilted_le`: the deterministic bound for one realization.
 * `SpinGlasses.exists_integral_integral_exp_mul_abs_le`: Lemma 6.7.3.
+* `SpinGlasses.exists_integral_integral_abs_apply_le`: the bound for `𝔼 ⟨|σ i|⟩`.
 
 ## References
 
@@ -147,5 +148,36 @@ theorem exists_integral_integral_exp_mul_abs_le {w : ℝ≥0} (hw : w ≠ 0) (A 
   calc (lam : ℝ) * S.card * (exp c - 1) ≤ lam * ((Fintype.card ι - 1).choose (p - 1) : ℕ) *
         (exp c - 1) := by gcongr
     _ ≤ γ₀ * (exp c - 1) := by gcongr
+
+/-- The case of the absolute value in Lemma 6.7.3: `𝔼 ⟨|σ i|⟩ ≤ K` with a constant `K ≥ 0` that
+depends only on `w`, `A` and `γ₀`; the Gibbs average is integrable in the disorder. -/
+theorem exists_integral_integral_abs_apply_le {w : ℝ≥0} (hw : w ≠ 0) (A : ℝ≥0) (γ₀ : ℝ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (p : ℕ) {T : Type v}
+      [MeasurableSpace T] {θ : T → (Fin p → ℝ) → ℝ}, Measurable (Function.uncurry θ) →
+      (∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j)) →
+      (∀ t s, θ t s ≤ 0) → ∀ (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0),
+      (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ i : ι,
+      Integrable (fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+          ∫ σ, |σ i| ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
+            (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))
+        (dilutedDisorder ι p ν lam) ∧
+      ∫ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
+          ∫ σ, |σ i| ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
+            (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))
+        ∂(dilutedDisorder ι p ν lam) ≤ K := by
+  obtain ⟨K, hK⟩ := exists_integral_integral_exp_mul_abs_le.{u, v} hw A γ₀ (a := 1) zero_le_one
+  obtain ⟨K₁, -, hK₁⟩ := exists_integral_exp_mul_abs_tilted_le.{u, v} hw A (a := 1) zero_le_one
+  refine ⟨max K 0, le_max_right _ _, fun ι _ _ p T _ θ hθm hA hθ0 ν _ lam hlam i => ?_⟩
+  obtain ⟨hI, hle⟩ := hK ι p hθm hA hθ0 ν lam hlam i
+  have hmono (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
+    integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
+      (hK₁ ι p hA hθ0 (fun I => (ω I).1) (fun I => (ω I).2) i).1
+      (ae_of_all _ fun σ => (by linarith [Real.add_one_le_exp (1 * |σ i|)] :
+        |σ i| ≤ exp (1 * |σ i|)))
+  have hint := hI.mono' (measurable_integral_tilted_dilutedEnergy p hθm
+    (f := fun σ : ι → ℝ => |σ i|) (by fun_prop) _).aestronglyMeasurable (ae_of_all _ fun ω => by
+      rw [Real.norm_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
+      exact hmono ω)
+  exact ⟨hint, (integral_mono hint hI hmono).trans (hle.trans (le_max_left _ _))⟩
 
 end SpinGlasses

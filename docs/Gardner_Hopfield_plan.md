@@ -349,6 +349,13 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 - Checked (round 30): the derivative theorems for replica averages follow from the general ones where that is possible; the report `audit_hopfield.md` lists the others with the reason.
 - Keep: `tendsto_integral_of_tendsto_integral_norm_sub` differs from Mathlib's `tendsto_integral_of_L1`, because the probability space varies.
 
+**Fifth search (rounds 28 to 32).** Nine queries with octo-search (Mathlib and this repository), and a text search in Mathlib and Tau Ceti.
+
+- To do: `map_comap_subtypeVal_of_measure_eq_one` in `TransportCostMomentLimitClosed.lean` is Tau Ceti's `Measure.map_comap_subtype_coe_eq_self`, which assumes that the complement has measure zero. Delete ours and use Tau Ceti's.
+- To do: `integrable_integral_nat_of_abs_le` and `abs_integral_integral_sub_nat_le` in `Poisson/MixtureConvergence.lean` need the index `ℕ` only for measurability. State them for a countable index type in which all sets are measurable, and choose names without `nat`.
+- Optional: `norm_integral_poissonMeasure_le_of_norm_le_add_cube` treats one polynomial, `B n + C n ^ 3`. A bound by a finite sum of Poisson moments would contain it and `norm_integral_poissonMeasure_le_of_norm_le`. Only worth doing if a third case appears.
+- Checked, no duplicate: `abs_integral_withDensity_sub_le_of_le_of_nonneg` already follows from `abs_integral_mul_sub_integral_mul_le_of_integral_eq`; the search found no version in Mathlib of `Measurable.finSnoc`, `ProbabilityMeasure.tendsto_map_iff_of_isInducing` or `norm_sub_le_two_of_ae_nonneg_of_integral_eq_one`.
+
 ## Risks
 
 | Risk | Stage | What to do |

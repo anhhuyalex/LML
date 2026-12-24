@@ -235,23 +235,22 @@ theorem div_recurrence_step {A : ℝ} (X Y D n K : ℝ) (hA : 0 < A) (hD : A⁻�
 /-- The coefficients of Eq. (1.320) are bounded: if `1 - β² α ≥ A⁻¹` for `α = 1 - 2q + q̂`, then
 `q - q̂ ≥ 0`, the denominator is at least `A⁻¹`, and the variance coefficient `B²` lies in
 `[0, A²]`. -/
-theorem sk_single_variance_coefficient_bounds {β h q A : ℝ} (hA : 0 < A)
+theorem sk_single_variance_coefficient_bounds {β h q qh A : ℝ} (hA : 0 < A)
     (hfix : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hAT : A⁻¹ ≤ 1 - β ^ 2 *
-      ((∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1)) :
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
+    (hqh : qh = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1)
+    (hAT : A⁻¹ ≤ 1 - β ^ 2 * (qh - 2 * q + 1)) :
     0 ≤ q - qh ∧ A⁻¹ ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qh) ∧
-      0 ≤ (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ∧
-      (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ≤
-        A ^ 2 := by
-  intro qh α
-  have hd : q - qh ∈ Set.Icc 0 1 := sub_integral_tanh_fourth_mem_Icc_of_fixedPoint hfix
+      0 ≤ (q - qh) * (1 + β ^ 2 * ((qh - 2 * q + 1) / (1 - β ^ 2 * (qh - 2 * q + 1)))) /
+        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ∧
+      (q - qh) * (1 + β ^ 2 * ((qh - 2 * q + 1) / (1 - β ^ 2 * (qh - 2 * q + 1)))) /
+        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ≤ A ^ 2 := by
+  set α : ℝ := qh - 2 * q + 1 with hα'
+  have hd : q - qh ∈ Set.Icc 0 1 := hqh ▸ sub_integral_tanh_fourth_mem_Icc_of_fixedPoint hfix
   have hα : A⁻¹ ≤ 1 - β ^ 2 * α := hAT
   have hα0 : 0 < 1 - β ^ 2 * α := (inv_pos.2 hA).trans_le hα
   have hden : A⁻¹ ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qh) := by
     refine hα.trans (sub_le_sub_left (mul_le_mul_of_nonneg_left ?_ (sq_nonneg β)) 1)
-    linarith only [hd.1, show α = qh - 2 * q + 1 from rfl]
+    linarith only [hd.1, hα']
   have he : 1 + β ^ 2 * (α / (1 - β ^ 2 * α)) = (1 - β ^ 2 * α)⁻¹ := by
     field_simp
     ring
@@ -303,7 +302,7 @@ theorem sk_T_single_gaussian_moment_uniform
     (θ.2.2 - qh θ) * (1 + θ.1 ^ 2 * ((qh θ - 2 * θ.2.2 + 1) /
       (1 - θ.1 ^ 2 * (qh θ - 2 * θ.2.2 + 1)))) / (1 - θ.1 ^ 2 * (1 - 4 * θ.2.2 + 3 * qh θ))
   have hc : ∀ θ ∈ Θ, c θ ∈ Set.Icc 0 (A₀ ^ 2) := fun θ hθ =>
-    (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) (hbd hθ).2).2.2
+    (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) rfl (hbd hθ).2).2.2
   let m : ℝ × ℝ × ℝ → (N : ℕ) → (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun θ N g i =>
     ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted ((skEnergy% N θ.1 θ.2.1) g))
   let F : ℝ × ℝ × ℝ → ℕ → Finset J → ℝ := fun θ N s =>
@@ -322,7 +321,7 @@ theorem sk_T_single_gaussian_moment_uniform
         (fun j hj => hnp j (hs hj)) p hps hP.1 a b u hus href
       refine ⟨A₀ * C, by positivity, ?_⟩
       rintro ⟨β, h, q⟩ hθ N
-      have hD := (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) (hbd hθ).2).2.1
+      have hD := (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) rfl (hbd hθ).2).2.1
       refine Eq.trans_le ?_ ((div_recurrence_step _ _ _ _ _ hA₀0 hD (hC β h q hθ N)).trans_eq
         (mul_div_assoc _ _ _).symm)
       rw [smul_eq_mul]

@@ -91,6 +91,27 @@ noncomputable def orderIsoWithTopNeTop (ι : Type*) [LinearOrder ι] :
       | top => simp at hj
       | coe k => exact ⟨k, rfl⟩)
 
+/-- **The products of the Gibbs averages of functions of one spin are moments of the site law**:
+`E ∏_s ⟨f_s(σ_i)⟩ = E ∏_s ∫ f_s Y dη` with `Y ~ siteLaw[η, θ, ν, lam, i]`, for bounded
+measurable `f_s`. -/
+theorem integral_prod_integral_tilted_eq_siteLaw {α ι : Type*} [MeasurableSpace α] [Fintype ι]
+    [LinearOrder ι] {η : Measure α} [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
+    [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {p : ℕ}
+    {θ : T → (Fin p → α) → ℝ} {Sθ : T → ℝ} (hθm : Measurable (uncurry θ))
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) (lam : ℝ≥0) (i : ι) {R : Type*} [Fintype R]
+    {f : R → α → ℝ} (hf : ∀ s, Measurable (f s)) (hfb : ∀ s x, |f s x| ≤ 1) :
+    ∫ ω, ∏ s, ∫ σ, f s (σ i) ∂(Measure.pi fun _ : ι => η).tilted
+        (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)) ∂dilutedDisorder ι p ν lam =
+      ∫ Y, ∏ s, ∫ x, f s x * Y x ∂η ∂siteLaw[η, θ, ν, lam, i] := by
+  have hY : Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) i :=
+    (measurable_pi_apply i).comp (measurable_gibbsSiteDensity η hθm hθ)
+  rw [integral_map hY.aemeasurable
+    (continuous_prod_integral_mul (fun s => (hf s).aestronglyMeasurable) hfb).aestronglyMeasurable]
+  exact integral_congr_ae (ae_of_all _ fun ω => Finset.prod_congr rfl fun s _ =>
+    (integral_mul_gibbsSiteDensity η _ _ (fun _ => hθm.comp measurable_prodMk_left) hθ (hf s)
+      (hfb s) i).symm)
+
 /-- **Theorem 6.7.9 (6.203)-(6.204).** For the diluted continuous-spin model on the sites `ι N`
 with Gaussian spin law `η = 𝒩(0, w)`, `w > 0`, clauses of `q + 1 ≥ 2` sites with marks `θ_t`
 non positive, concave and `A`-Lipschitz for the `ℓ¹` distance, `E θ(0)^2 < ∞`, the law of the
@@ -154,28 +175,9 @@ theorem MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperato
     (⊤ : WithTop (ι N)) (i N : WithTop (ι N)) (fun s => (hf s).measurable) hfb
   have key := h12.sub h11
   rw [sub_zero] at key
-  -- the Gibbs side as a moment of the site law of the smaller system
-  have hHc : Continuous fun Y : Lp ℝ 1 (gaussianReal 0 w) =>
-      ∏ s, ∫ x, f s x * Y x ∂gaussianReal 0 w := continuous_finsetProd _ fun s _ =>
-    (LipschitzWith.of_dist_le_mul fun Z Z' => by
-      rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
-      exact abs_integral_mul_sub_le (hf s).aestronglyMeasurable (hfb s)
-        Z Z').continuous
-  have hG : ∀ N, ∫ ω, ∏ s, ∫ σ, f s (σ ⟨i N, hb N⟩) ∂dilutedGibbs (q + 1) θ w ω
-      ∂dilutedDisorder {j // j ∉ ({⊤} : Finset (WithTop (ι N)))} (q + 1) ν (lam N) =
-      ∫ Y, ∏ s, ∫ x, f s x * Y x ∂gaussianReal 0 w
-        ∂siteLaw[gaussianReal 0 w, θ, ν, lam N,
-          (⟨i N, hb N⟩ : {j // j ∉ ({⊤} : Finset (WithTop (ι N)))})] := fun N => by
-    have hYm : Measurable fun ω : {I : Finset {j // j ∉ ({⊤} : Finset (WithTop (ι N)))} //
-        I.card = q + 1} → ℕ × (ℕ → T) => gibbsSiteDensity (q + 1) θ (gaussianReal 0 w)
-          (fun I => (ω I).1) (fun I => (ω I).2) ⟨i N, hb N⟩ :=
-      (measurable_pi_apply _).comp
-        (measurable_gibbsSiteDensity (Sθ := fun _ => 0) (gaussianReal 0 w) hθjoint hθ0)
-    rw [integral_map hYm.aemeasurable hHc.aestronglyMeasurable]
-    refine integral_congr_ae (ae_of_all _ fun ω => Finset.prod_congr rfl fun s _ => ?_)
-    rw [integral_mul_gibbsSiteDensity (Sθ := fun _ => 0) (gaussianReal 0 w) _ _ hθmeas hθ0
-      (hf s).measurable (hfb s)]
-    rfl
+  have hG (N : ℕ) := integral_prod_integral_tilted_eq_siteLaw (η := gaussianReal 0 w)
+    (Sθ := fun _ => 0) hθjoint hθ0 ν (lam N)
+    (⟨i N, hb N⟩ : {j // j ∉ ({⊤} : Finset (WithTop (ι N)))}) (fun s => (hf s).measurable) hfb
   have hsite : ∀ N, siteLaw[gaussianReal 0 w, θ, ν, lam N,
       (⟨i N, hb N⟩ : {j // j ∉ ({⊤} : Finset (WithTop (ι N)))})] =
       siteLaw[gaussianReal 0 w, θ, ν, lam N, i N] := fun N => by
@@ -184,8 +186,8 @@ theorem MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperato
       (orderIsoWithTopNeTop (ι N) (i N))
     rwa [OrderIso.symm_apply_apply] at h
   refine key.congr fun N => ?_
-  rw [hex N, hG N, hsite N]
-  ring
+  rw [hex N, hsite N, sub_sub_sub_cancel_left]
+  exact congrArg (· - _) ((hG N).trans (by rw [hsite N]))
 
 /-- **The law `μ_N` of the Gibbs density of a site only depends on the law of the
 function-valued mark**: for a measurable relabelling `f` of the marks with `θ t = θ' (f t)`,
@@ -240,16 +242,9 @@ theorem exists_canonical_concaveLipschitzMarks {q : ℕ}
   have hθj := measurable_uncurry_of_abs_sub_le hθm hA
   refine ⟨θK, hθKm, hprob, hM', hsymK, fun ι _ _ lam γ i =>
     ⟨siteLaw_comp_marks η hθKm hθK hjoint (fun f => f.property.2.2) ν lam i, ?_⟩⟩
-  have hY : Measurable fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
-      gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) i :=
-    (measurable_pi_apply _).comp (measurable_gibbsSiteDensity (Sθ := fun _ => 0) η hθj hθ0)
-  have : IsProbabilityMeasure siteLaw[η, θ, ν, lam, i] :=
-    (Measure.isProbabilityMeasure_map_iff hY.aemeasurable).2 inferInstance
-  have hC : siteLaw[η, θ, ν, lam, i] {g | 0 ≤ᵐ[η] g ∧ ∫ x, g x ∂η = 1} = 1 :=
-    map_setOf_ae_nonneg_integral_eq_one hY fun ω => gibbsSiteDensity_mem η _ _
-      (fun t => hθj.comp measurable_prodMk_left) hθ0 i
+  have := isProbabilityMeasure_siteLaw (Sθ := fun _ => 0) η hθj hθ0 ν lam i
   exact continuousSpinOperator_comp_marks η hθKm hθK hjoint (fun f => f.property.2.2) ν γ _
-    hC
+    (siteLaw_setOf_ae_nonneg_integral_eq_one (Sθ := fun _ => 0) η hθj hθ0 ν lam i)
 
 /-- **Theorem 6.7.9 (6.203)-(6.204) under the function law form of the symmetry.** As
 `MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator`, with the coupling

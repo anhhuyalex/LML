@@ -37,6 +37,7 @@ identities in the weakest ring class their proofs need.
   constant).
 * `Weights.abs_sum_mul_le`, `Weights.abs_sum_mul_le_sum_mul_abs`, `Weights.abs_sum_sum_mul_le`:
   absolute values of averages.
+* `Weights.sum_mul_mul_le_of_sum_mul_eq_zero`: a covariance bound for a function of mean zero.
 * `Weights.sum_smul_sub_avg`, `Weights.norm_normalized_weighted_sum_le`: module- and
   normed-space-valued versions.
 -/
@@ -162,6 +163,27 @@ theorem abs_sum_sum_mul_le {w : α → R} (hw : ∀ a, 0 ≤ w a) (c : α → α
       rw [abs_mul, abs_of_nonneg (mul_nonneg (hw a) (hw a'))]))
 
 end LinearOrderedCommRing
+
+/-- **A weighted covariance bound.**  If `T` has weighted mean zero and `F` differs from a constant
+`c` by at most `Λ |D|`, then `∑ w T F ≤ Λ / 2 (∑ w T² + ∑ w D²)`: replace `F` by `F - c` and use
+`|T| |D| ≤ (T² + D²) / 2`. -/
+theorem sum_mul_mul_le_of_sum_mul_eq_zero {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {w T F D : α → K} {c Λ : K} (hΛ : 0 ≤ Λ) (hw : ∀ a, 0 ≤ w a)
+    (h0 : ∑ a, w a * T a = 0) (hF : ∀ a, |F a - c| ≤ Λ * |D a|) :
+    ∑ a, w a * T a * F a ≤ Λ / 2 * (∑ a, w a * T a ^ 2 + ∑ a, w a * D a ^ 2) := by
+  have e : ∑ a, w a * T a * F a = ∑ a, w a * (T a * (F a - c)) := by
+    simp only [mul_sub, Finset.sum_sub_distrib, ← mul_assoc, ← Finset.sum_mul, h0, zero_mul,
+      sub_zero]
+  rw [e, ← Finset.sum_add_distrib, Finset.mul_sum]
+  refine Finset.sum_le_sum fun a _ => ?_
+  have h1 : T a * (F a - c) ≤ |T a| * (Λ * |D a|) := (le_abs_self _).trans
+    ((abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left (hF a) (abs_nonneg _)))
+  have h2 : |T a| * |D a| ≤ (T a ^ 2 + D a ^ 2) / 2 := by
+    linarith [two_mul_le_add_sq |T a| |D a|, sq_abs (T a), sq_abs (D a)]
+  calc w a * (T a * (F a - c)) ≤ w a * (Λ * ((T a ^ 2 + D a ^ 2) / 2)) :=
+        mul_le_mul_of_nonneg_left (h1.trans ((mul_left_comm _ _ _).trans_le
+          (mul_le_mul_of_nonneg_left h2 hΛ))) (hw a)
+    _ = _ := by ring
 
 /-- A normalized sum with nonnegative weights preserves a uniform norm bound.
 If the weights sum to zero, Lean's division convention makes the normalized sum zero. -/

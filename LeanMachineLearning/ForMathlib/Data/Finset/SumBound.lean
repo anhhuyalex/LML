@@ -82,6 +82,17 @@ theorem abs_inv_natCast_mul_sum_le {K : Type*} [Field K] [LinearOrder K] [IsStri
     _ = (S.card : K) * c := by rw [sum_const, nsmul_eq_mul]
     _ ≤ (n : K) * c := mul_le_mul_of_nonneg_right (Nat.cast_le.2 hS) hc
 
+/-- The averages over all tuples `i : S → κ` of two functions that differ by at most `c` differ by
+at most `c`. -/
+theorem abs_inv_card_pow_mul_sum_sub_le {K S κ : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [Fintype S] [DecidableEq S] [Fintype κ] [Nonempty κ]
+    {a b : (S → κ) → K} {c : K} (h : ∀ i, |a i - b i| ≤ c) :
+    |((Fintype.card κ : K)⁻¹) ^ Fintype.card S * ∑ i, a i -
+      ((Fintype.card κ : K)⁻¹) ^ Fintype.card S * ∑ i, b i| ≤ c := by
+  rw [← mul_sub, ← sum_sub_distrib, inv_pow, ← Nat.cast_pow, ← Fintype.card_fun]
+  exact abs_inv_natCast_mul_sum_le card_univ.le
+    ((abs_nonneg _).trans (h fun _ => Classical.arbitrary κ)) fun i _ => h i
+
 /-- **A replica combination of bounded terms:** if `|f j| ≤ b` for all `j` and `|g| ≤ b`, then
 `|∑ⱼ f j - |ι| g| ≤ 2 |ι| b`. -/
 theorem abs_sum_sub_card_mul_le_of_abs_le [Fintype ι] [Ring R] [LinearOrder R] [IsOrderedRing R]

@@ -54,7 +54,7 @@ theorem sk_centered_overlap_gaussian_reference {β h q : ℝ}
   have ha : 0 ≤ A2 := (div_mem_Icc_of_inv_le (inv_pos.2 hα0) hbd
     (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)).1
   have hb : 0 ≤ B2 :=
-    (sk_single_variance_coefficient_bounds (inv_pos.2 hα0) hfix hbd).2.2.1
+    (sk_single_variance_coefficient_bounds (inv_pos.2 hα0) hfix rfl hbd).2.2.1
   have hg := gaussian_overlap_reference (R := R) ha hb
   exact ⟨hg.1, hg.2.1, fun p q hp hq => gaussian_overlap_covariance_of_lt ha hb p q hp hq⟩
 

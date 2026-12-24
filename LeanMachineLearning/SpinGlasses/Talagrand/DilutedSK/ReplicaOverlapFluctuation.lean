@@ -84,78 +84,36 @@ theorem integral_sq_sub_integral_gibbs_overlap_le {T : Type v} [MeasurableSpace 
           ∂dilutedDisorder ι p ν lam) ^ 2
       ∂dilutedDisorder ι p ν lam ≤
       9 * (Kv * √C₂) := by
-  classical
-  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-  have hNpos : 0 < N := by rw [hNdef]; exact_mod_cast hN
-  set μ₀ : Measure (ι → κ → ℝ) :=
-    Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w with hμ₀
-  set X : (ι → κ → ℝ) → ℝ := fun σ => ∑ i, ∏ l, f l (σ i l) with hX
-  set E : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → (ι → κ → ℝ) → ℝ := fun ω σ =>
-    ∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) fun j => σ j l with hE
-  have hfm : ∀ l, Measurable (f l) := fun l => (hf l).continuous.measurable
-  have hXm : Measurable X := Finset.measurable_sum _ fun i _ => Finset.measurable_prod _ fun l _ =>
-    (hfm l).comp ((measurable_pi_apply l).comp (measurable_pi_apply i))
-  have hEm : Measurable (Function.uncurry E) := by
-    refine Finset.measurable_sum _ fun l _ => ?_
-    exact measurable_dilutedEnergy_comp p hθm measurable_fst
-      (measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp
-        ((measurable_pi_apply j).comp measurable_snd))
-  have hE0 : ∀ ω σ, E ω σ ≤ 0 := fun ω σ => Finset.sum_nonpos fun l _ =>
-    Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _
-  have hXb : ∀ σ, |X σ| ≤ N * D ^ Fintype.card κ := fun σ => by
-    calc |X σ| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
-      _ = N * D ^ Fintype.card κ := by simp [hNdef]
-  have hEmω : ∀ ω, Measurable (E ω) := fun ω => hEm.of_uncurry_left
-  have hintE : ∀ ω, Integrable (fun σ => Real.exp (E ω σ)) μ₀ := fun ω =>
-    integrable_exp_of_ae_le (hEmω ω).aemeasurable (ae_of_all _ (hE0 ω))
-  set M : ℝ := D ^ Fintype.card κ * (Fintype.card κ + 1) with hM
-  have hM0 : 0 ≤ M := mul_nonneg (pow_card_nonneg_of_abs_le hb) (by positivity)
-  set V : ℝ := Kv * N with hV
-  have hDn2 : 0 ≤ D ^ (2 * Fintype.card κ) * Fintype.card κ := by
-    rw [pow_mul]; positivity
-  have hKv0 : 0 ≤ Kv := le_trans (by positivity) hKv
-  have hV0 : 0 ≤ V := by positivity
-  have hcmul : ∀ (G : Measure (ι → κ → ℝ)) (c : ℝ), c ≠ 0 →
-      ∫ a, (X a - ∫ b, X b ∂G) ^ 2 ∂G =
-        c ^ 2 * ∫ a, (c⁻¹ * X a - ∫ b, c⁻¹ * X b ∂G) ^ 2 ∂G := fun G c hc => by
-    rw [← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun a => ?_)
-    simp only [integral_const_mul]
+  have hNpos : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
+  have hfm (l : κ) : Measurable (f l) := (hf l).continuous.measurable
+  have hEm : Measurable (Function.uncurry fun (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T))
+      (σ : ι → κ → ℝ) => ∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
+        fun j => σ j l) := Finset.measurable_sum _ fun l _ =>
+    measurable_dilutedEnergy_comp p hθm measurable_fst (by fun_prop)
+  have hE0 (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (σ : ι → κ → ℝ) :
+      ∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) (fun j => σ j l) ≤ 0 :=
+    sum_nonpos fun l _ => dilutedEnergy_nonpos hθ0 _ _ _
+  have hXb (σ : ι → κ → ℝ) : |∑ i, ∏ l, f l (σ i l)| ≤ Fintype.card ι * D ^ Fintype.card κ :=
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun _ => univ.abs_prod_le_pow_card fun l _ => hb l _
+  have hD : 0 ≤ D ^ Fintype.card κ :=
+    (abs_nonneg _).trans (univ.abs_prod_le_pow_card fun l _ => hb l 0)
+  have hKv0 : 0 ≤ Kv := le_trans (by rw [pow_mul]; positivity) hKv
+  have key := integral_sq_sub_integral_gibbs_mean_le (P := dilutedDisorder ι p ν lam) hEm hE0
+    (X := fun σ : ι → κ → ℝ => ∑ i, ∏ l, f l (σ i l)) (by fun_prop) hXb (inv_nonneg.2 hNpos.le)
+    hlam₀ (mul_nonneg hKv0 hNpos.le) (fun ω t ht => ?_) hC₂0 hmom
+    (by rwa [mul_comm Kv, inv_mul_cancel_left₀ hNpos.ne'])
+  · simp only [integral_const_mul] at key ⊢
+    refine key.trans_eq ?_
+    rw [mul_comm Kv, inv_mul_cancel_left₀ hNpos.ne']
+    norm_num
+  · rw [tilted_tilted (integrable_exp_of_ae_le hEm.of_uncurry_left.aemeasurable
+      (ae_of_all _ (hE0 ω)))]
+    have h := (integral_sub_integral_sq_overlap_tilted_le hθc hw (fun I => (ω I).1)
+      (fun I => (ω I).2) f hf hb hd hdd ht.1 (le_trans (by gcongr; exact ht.2) hlam₀w) rfl).2
+    simp only [integral_const_mul, ← mul_sub, mul_pow] at h
+    have h' := mul_le_mul_of_nonneg_left h (sq_nonneg (Fintype.card ι : ℝ))
+    rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hNpos.ne', one_pow, one_mul] at h'
+    refine h'.trans (le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right hKv hNpos.le))
     field_simp
-  have hVω : ∀ ω, ∀ t ∈ Icc 0 lam₀, ∫ a, (X a - ∫ b, X b ∂((μ₀.tilted (E ω)).tilted
-        fun b => t * X b)) ^ 2 ∂((μ₀.tilted (E ω)).tilted fun a => t * X a) ≤ V := by
-    intro ω t ht
-    have hlamw : t * M * w ≤ 1 / 2 := by
-      calc t * M * w ≤ lam₀ * M * w := by gcongr; exact ht.2
-        _ ≤ 1 / 2 := hlam₀w
-    have hle := (integral_sub_integral_sq_overlap_tilted_le hθc hw (fun I => (ω I).1)
-      (fun I => (ω I).2) f hf hb hd hdd ht.1 hlamw
-      (G := (μ₀.tilted (E ω)).tilted fun a => t * X a) (by
-        rw [tilted_tilted (hintE ω)]; rfl)).2
-    rw [hcmul _ N hNpos.ne']
-    calc N ^ 2 * ∫ a, (N⁻¹ * X a - ∫ b, N⁻¹ * X b ∂((μ₀.tilted (E ω)).tilted
-          fun a => t * X a)) ^ 2 ∂((μ₀.tilted (E ω)).tilted fun a => t * X a)
-        ≤ N ^ 2 * (2 * w * (D ^ (2 * Fintype.card κ) * Fintype.card κ / N)) :=
-          mul_le_mul_of_nonneg_left hle (by positivity)
-      _ = 2 * w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) * N := by field_simp
-      _ ≤ V := by rw [hV]; exact mul_le_mul_of_nonneg_right hKv hNpos.le
-  have key := integral_sq_sub_integral_gibbs_mean_le (P := dilutedDisorder ι p ν lam)
-    (μ₀ := μ₀) (E := E) hEm (B := 0) hE0 (X := X) hXm (C := N * D ^ Fintype.card κ) hXb
-    (w := N⁻¹) (lam₀ := lam₀) (V := V) (C₂ := C₂) (inv_nonneg.2 hNpos.le) hlam₀ hV0 hVω hC₂0
-    hmom (by
-      have : N⁻¹ * V = Kv := by
-        rw [hV]; field_simp
-      rw [this]; exact hC₂)
-  have hK : N⁻¹ * V = Kv := by
-    rw [hV]; field_simp
-  rw [hK, show (3 : ℝ) ^ 2 = 9 by norm_num] at key
-  have e : ∀ ω, ∫ σ, N⁻¹ * X σ ∂(μ₀.tilted (E ω)) = N⁻¹ * ∫ σ, X σ ∂(μ₀.tilted (E ω)) :=
-    fun ω => integral_const_mul _ _
-  refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun ω => ?_)) key
-  change (∫ σ, N⁻¹ * X σ ∂(μ₀.tilted (E ω)) -
-      ∫ ω', ∫ σ, N⁻¹ * X σ ∂(μ₀.tilted (E ω')) ∂_) ^ 2 = _
-  simp only [e]
 
 end SpinGlasses

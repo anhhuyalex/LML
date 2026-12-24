@@ -3060,8 +3060,7 @@ $\int Z_X/\int Z_X=1$.
     MeasureTheory.measurable_integral_pi_withDensity_ofReal,
     MeasureTheory.norm_normalizedProductAverage_sub_update_le,
     MeasureTheory.norm_normalizedProductAverage_sub_le,
-    SpinGlasses.measurable_snoc_pair,
-    SpinGlasses.measurable_cavityWeight, SpinGlasses.cavityWeight_le,
+    measurable_fin_snoc_pair, SpinGlasses.measurable_cavityWeight, SpinGlasses.cavityWeight_le,
     SpinGlasses.cavityWeight_update_le, SpinGlasses.norm_continuousSpinField_sub_le,
     SpinGlasses.continuousSpinField_mem, SpinGlasses.edist_continuousSpinField_le}
   \leanok
@@ -3824,7 +3823,7 @@ Couple $r\sim\mathrm{Po}(\gamma)$ with $r+r''$, $r''\sim\mathrm{Po}(\delta)$, wh
     SpinGlasses.map_pi_clauses_marginalDensity_cavityDensity_eq,
     SpinGlasses.transportCost_removedSitesDensity_le,
     MeasureTheory.integral_update_div_integral_integral_eq,
-    MeasureTheory.measurable_normalizedProductAverage_subtype,
+    MeasureTheory.measurable_normalizedProductAverage_subtype_of_pos,
     MeasureTheory.measurable_normalizedProductAverage_clipDensity,
     MeasureTheory.transportCost_map_prod_le_of_prod_weights_of_ae_mem}
   \leanok
@@ -3939,12 +3938,13 @@ Lean assumes: joint measurability of $\theta$, a measurable bound $S_\theta$ wit
     SpinGlasses.measurable_termsDensityField, SpinGlasses.measurable_termsDensityField_data,
     SpinGlasses.map_pi_termsDensityField_equiv, SpinGlasses.measurable_termsDensityField_group_data,
     SpinGlasses.map_pi_termsDensityField_group,
-    SpinGlasses.map_fieldAt_clip_eq_map_pi_termsDensityField,
+    SpinGlasses.map_fieldAt_clip_eq_map_pi_termsDensityField, SpinGlasses.termsDensityField_mem,
+    MeasureTheory.Measure.measurePreserving_infinitePi_prod_infinitePi_prefix,
     MeasureTheory.normalizedProductAverage_comp_injective}
   \leanok
   \uses{def:sg-tal:continuous-site-density, lem:sg-tal:continuous-fixed-points}
 \talsource{Section~6.3, (6.49)--(6.51) (Ising spins); Section~6.6, (6.137) (continuous spins); Section~6.4, the proof of Proposition~6.4.6 (6.92)--(6.95)}
-For a finite family $F$ of terms with parameters $t_j$ and cavity densities $X_{j,k}\in L^1(\eta)$, $j\in F$, $k<q$, let $\Phi_F(t,X)\in L^1(\eta)$ be the normalized average of $\exp\sum_{j\in F}\theta_{t_j}(\sigma_{j,0},\dots,\sigma_{j,q-1},\varepsilon)$ over the product of the densities $\mathrm{clip}(X_{j,k})$ (clipping retracts $L^1$ onto the set $\mathcal D$ of probability densities). Then $\Phi_F$ is jointly measurable; it does not depend on the enumeration of $F$; it only sees an injective selection of the coordinates (the unselected densities integrate out); and for independent groups of terms (disjoint blocks of coordinates) the fields are independent with the law of $\Phi$ of one term. The field $\mathrm{fieldAt}$ of $T_\gamma$ with $r$ terms is $\Phi_{\{0,\dots,r-1\}}$ up to clipping, so the law of $T_\gamma\mu$ is the law of $\Phi$ for a Poisson number of i.i.d. terms.
+For a finite family $F$ of terms with parameters $t_j$ and cavity densities $X_{j,k}\in L^1(\eta)$, $j\in F$, $k<q$, let $\Phi_F(t,X)\in L^1(\eta)$ be the normalized average of $\exp\sum_{j\in F}\theta_{t_j}(\sigma_{j,0},\dots,\sigma_{j,q-1},\varepsilon)$ over the product of the densities $\mathrm{clip}(X_{j,k})$ (clipping retracts $L^1$ onto the set $\mathcal D$ of probability densities); the terms are jointly measurable and bounded above, $\theta_t\le S_t$. Then $\Phi_F(t,X)\in\mathcal D$ and $\Phi_F$ is jointly measurable; it does not depend on the enumeration of $F$; it only sees an injective selection of the coordinates (the unselected densities integrate out); and for independent groups of terms (disjoint blocks of coordinates) the fields are independent with the law of $\Phi$ of one term. The field $\mathrm{fieldAt}$ of $T_\gamma$ with $r$ terms is $\Phi_{\{0,\dots,r-1\}}$ up to clipping, so the law of $T_\gamma\mu$ is the law of $\Phi$ for a Poisson number of i.i.d. terms.
 \end{lemma}
 
 \begin{proof}
@@ -5635,14 +5635,15 @@ Take the density $Y$ of Lemma~\ref{lem:sg-tal:convex-site-density}; it is a prob
 \end{proof}
 
 \begin{theorem}[Lemma 6.7.3]\label{thm:sg-tal:convex-site-moment}
-  \lean{SpinGlasses.exists_integral_integral_exp_mul_abs_le, SpinGlasses.card_filter_mem_clause_le,
+  \lean{SpinGlasses.exists_integral_integral_exp_mul_abs_le,
+    SpinGlasses.exists_integral_integral_abs_apply_le, SpinGlasses.card_filter_mem_clause_le,
     ProbabilityTheory.integrable_and_integral_pow_sum_pi_poissonMeasure_prod,
     ProbabilityTheory.integrable_and_integral_prod_pow_pi_poissonMeasure_prod}
   \leanok
   \uses{lem:sg-tal:convex-site-moment-fixed}
 \talsource{Section~6.7, Lemma~6.7.3, (6.174)}
 Let $w>0$, $A\ge0$, $\gamma_0\in\mathbb R$ and $a\ge0$. There is $K$ depending on $w,A,\gamma_0,a$ only such that for every finite linearly ordered site set $\iota$ with $N=|\iota|$, every $p$, every jointly measurable family of non positive $A$-Lipschitz terms $\theta_t$, every probability measure $\nu$ on the parameter space and every rate $\lambda\ge0$ with $\lambda\binom{N-1}{p-1}\le\gamma_0$, the map $\omega\mapsto\langle e^{a|\sigma_i|}\rangle_\omega$ is integrable for the disorder law $\bigotimes_I(\mathrm{Po}(\lambda)\otimes\nu^{\otimes\mathbb N})$ and
-$\mathrm E\langle e^{a|\sigma_i|}\rangle\le K$ for every site $i$.
+$\mathrm E\langle e^{a|\sigma_i|}\rangle\le K$ for every site $i$. In particular $\mathrm E\langle|\sigma_i|\rangle\le K$ (from $a=1$ and $|x|\le e^{|x|}$).
 \end{theorem}
 
 \begin{proof}
@@ -5910,7 +5911,8 @@ Apply Theorem~\ref{thm:sg-tal:convex-gibbs-mean-fluctuation} with $\nu_\omega$ t
 
 \begin{theorem}[One-site exponential moment of a tilted Gibbs measure, Lemma 6.7.3 for (6.185)]\label{thm:sg-tal:convex-replica-site-moment}
   \lean{MeasureTheory.exists_integral_exp_mul_abs_pi_tilted_le,
-    SpinGlasses.abs_sum_prod_update_sub_le, SpinGlasses.exists_integral_exp_mul_abs_replica_tilted_le}
+    MeasureTheory.exists_integral_exp_mul_abs_pi_pi_tilted_le, Finset.sum_apply_update_update_sub,
+    SpinGlasses.sum_dilutedEnergy_add_mul_sum_prod_le, SpinGlasses.abs_sum_prod_update_sub_le, SpinGlasses.exists_integral_exp_mul_abs_replica_tilted_le}
   \leanok
   \uses{lem:sg-tal:convex-pi-site-density, thm:sg-tal:convex-log-lipschitz-density}
 \talsource{Section~6.7, end of the proof of Lemma~6.7.7, source line 15445}
@@ -5942,6 +5944,7 @@ For fixed $\sigma$ the second moment of a compound Poisson sum is $\lambda\mathr
     SpinGlasses.replicaEnergy_update_eq_add, SpinGlasses.sq_replicaFreeEnergy_update_sub_le,
     SpinGlasses.sq_sum_replica_theta_le, SpinGlasses.memLp_clauseEnergy,
     SpinGlasses.lintegral_ofReal_integral_sq_clauseEnergy_le,
+    SpinGlasses.integrable_and_integral_integral_sq_clauseEnergy_le,
     SpinGlasses.exists_integral_sq_replica_tilted_le,
     SpinGlasses.integral_sq_replicaFreeEnergy_update_sub_le,
     SpinGlasses.sum_integral_sq_update_le,
@@ -5961,7 +5964,8 @@ Let $\theta_t\le0$ be measurable in $(t,s)$ with $|\theta_t(s)-\theta_t(s')|\le 
 
 \begin{theorem}[The fluctuation (4.138) of the free energy of the diluted model]\label{thm:sg-tal:convex-free-energy-fluctuation}
   \lean{SpinGlasses.exists_integral_sq_sub_integral_replicaFreeEnergy_le,
-    SpinGlasses.measurable_replicaFreeEnergy, SpinGlasses.abs_replicaFreeEnergy_le}
+    SpinGlasses.measurable_replicaFreeEnergy, SpinGlasses.abs_replicaFreeEnergy_le,
+    SpinGlasses.choose_mul_add_sq_le}
   \leanok
   \uses{thm:sg-tal:convex-efron-stein, thm:sg-tal:convex-clause-energy-bound}
 \talsource{Section~6.7, proof of Lemma~6.7.7, (4.138), (6.187)--(6.193), source lines 15366--15445}
@@ -6285,7 +6289,7 @@ then $W(\mu_N,T(\mu_N))\to0$ for the transport cost of the $L^1(\eta)$ distance.
     SpinGlasses.exists_integral_integral_exp_abs_le,
     SpinGlasses.abs_coupledAverage_sub_coupledAverage_le,
     SpinGlasses.abs_decoupledAverage_sub_decoupledAverage_le,
-    exists_mul_exp_neg_le,
+    Finset.abs_inv_card_pow_mul_sum_sub_le, exists_mul_exp_neg_le,
     SpinGlasses.exists_abs_coupledAverage_sub_decoupledAverage_le,
     MeasureTheory.abs_integral_apply_integral_sub_le,
     MeasureTheory.abs_integral_apply_integral_sub_le_of_tail,
@@ -6571,10 +6575,11 @@ where $\langle\cdot\rangle$ is the Gibbs average of the system of the sites othe
     ProbabilityTheory.norm_integral_poissonMeasure_sub_le,
     SpinGlasses.card_clause_not_disjoint_singleton, SpinGlasses.measurable_cloudWeight,
     SpinGlasses.integral_pi_dilutedGibbs_cloud_eq,
-    SpinGlasses.measurable_prod_integral_mul_normalizedProductAverage,
-    SpinGlasses.decoupledAt_cloud_eq_integral_fieldAt,
-    SpinGlasses.abs_prod_integral_mul_le_one,
-    SpinGlasses.abs_prod_integral_mul_normalizedProductAverage_le_one,
+    SpinGlasses.integral_pi_dilutedGibbs_cloud_div_eq, MeasureTheory.integral_pi_option_comp_some,
+    MeasureTheory.continuous_prod_integral_mul, MeasureTheory.abs_prod_integral_mul_le_one,
+    SpinGlasses.decoupledAt_cloud_eq_integral_termsDensityField,
+    SpinGlasses.isProbabilityMeasure_siteLaw, SpinGlasses.siteLaw_setOf_ae_nonneg_integral_eq_one,
+    ProbabilityTheory.tendsto_integral_poissonMeasure_sub_of_tendsto,
     SpinGlasses.integral_continuousSpinOperator_prod_eq,
     SpinGlasses.MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOperator}
   \leanok
@@ -6589,7 +6594,7 @@ where $\varepsilon=\sigma_{a_N}$ and $T_\gamma$ is the operator of (6.137) with 
 
 \begin{proof}
   \leanok
-(1) Apply the general form of Lemma~\ref{lem:sg-tal:convex-lemma-6711} to $\varphi_\emptyset=1$ and $\varphi_s(x,\varepsilon)=f_s(\varepsilon)$; a convergent rate is bounded, which gives the bound $\gamma_0$ it needs. The cavity mean minus $D_N=\mathrm E_{r\sim\mathrm{Po}(|C_{a_N}|\lambda_N)}\mathrm E_{u\sim\nu^r}\mathrm E\prod_s\langle U_s\rangle_{\mathbf X}/\langle U_\emptyset\rangle_{\mathbf X}$ tends to $0$. (2) For fixed $r$ and marks $u$, the slot $\emptyset$ does not enter $U_s(y)=\mathrm{Av}\,f_s(\varepsilon)\exp\sum_{k<r}\theta_{u_k}(y_{k,1},\dots,y_{k,q},\varepsilon)$ and integrates out (\texttt{integral\_pi\_option\_mul}); under the decoupled Gibbs measures the spins $y_{k,l}$ at $b$ are independent with the Gibbs densities $X_{k,l}$ of their slots (\texttt{map\_tilted\_dilutedEnergy\_eq\_withDensity}); Fubini in $\varepsilon$ gives $\langle U_s\rangle_{\mathbf X}=\int f_s(\varepsilon)\langle\exp\sum_k\theta_{u_k}(\sigma_{k,\cdot},\varepsilon)\rangle_X\,d\eta(\varepsilon)$ (\texttt{integral\_pi\_dilutedGibbs\_cloud\_eq}), so the ratio is $\int f_sY\,d\eta$ with $Y$ the field (6.137) of the $r$ terms, and the $X_{k,l}$ are i.i.d.\ with law $\mu_N$ (\texttt{decoupledAt\_cloud\_eq\_integral\_fieldAt}). (3) The moment of $T_\gamma(\mu_N)$ is the same Poisson mixture with $\mathrm{Po}(\gamma)$: the infinite families of marks and densities reduce to their first $r$ and $r\times q$ coordinates (\texttt{integral\_continuousSpinOperator\_prod\_eq}). (4) Both mixtures integrate the same function $\Phi_N(r)$ with $|\Phi_N|\le1$, and $|C_{a_N}|=\binom{|\iota_N|-1}{q}$ (\texttt{card\_clauses\_not\_disjoint\_singleton}); coupling $\mathrm{Po}(a+d)$ with $\mathrm{Po}(a)+\mathrm{Po}(d)$ gives $|\int g\,d\mathrm{Po}(a)-\int g\,d\mathrm{Po}(b)|\le2\sup|g|\,|a-b|$ (\texttt{abs\_integral\_poissonMeasure\_sub\_le}), so $|D_N-\int\Phi_N\,d\mathrm{Po}(\gamma)|\le2|\lambda_N\binom{|\iota_N|-1}{q}-\gamma|\to0$.
+(1) Apply the general form of Lemma~\ref{lem:sg-tal:convex-lemma-6711} to $\varphi_\emptyset=1$ and $\varphi_s(x,\varepsilon)=f_s(\varepsilon)$; a convergent rate is bounded, which gives the bound $\gamma_0$ it needs. The cavity mean minus $D_N=\mathrm E_{r\sim\mathrm{Po}(|C_{a_N}|\lambda_N)}\mathrm E_{u\sim\nu^r}\mathrm E\prod_s\langle U_s\rangle_{\mathbf X}/\langle U_\emptyset\rangle_{\mathbf X}$ tends to $0$. (2) For fixed $r$ and marks $u$, the slot $\emptyset$ does not enter $U_s(y)=\mathrm{Av}\,f_s(\varepsilon)\exp\sum_{k<r}\theta_{u_k}(y_{k,1},\dots,y_{k,q},\varepsilon)$ and integrates out (\texttt{integral\_pi\_option\_comp\_some}); under the decoupled Gibbs measures the spins $y_{k,l}$ at $b$ are independent with the Gibbs densities $X_{k,l}$ of their slots (\texttt{map\_tilted\_dilutedEnergy\_eq\_withDensity}); Fubini in $\varepsilon$ gives $\langle U_s\rangle_{\mathbf X}=\int f_s(\varepsilon)\langle\exp\sum_k\theta_{u_k}(\sigma_{k,\cdot},\varepsilon)\rangle_X\,d\eta(\varepsilon)$ (\texttt{integral\_pi\_dilutedGibbs\_cloud\_eq}), so the ratio is $\int f_sY\,d\eta$ with $Y$ the field (6.137) of the $r$ terms (\texttt{integral\_pi\_dilutedGibbs\_cloud\_div\_eq}), and the $X_{k,l}$ are i.i.d.\ with law $\mu_N$ (\texttt{decoupledAt\_cloud\_eq\_integral\_termsDensityField}). (3) The moment of $T_\gamma(\mu_N)$ is the same Poisson mixture with $\mathrm{Po}(\gamma)$: the infinite families of marks and densities reduce to their first $r$ and $r\times q$ coordinates (\texttt{integral\_continuousSpinOperator\_prod\_eq}, for any probability law of the spins and marks bounded above). (4) Both mixtures integrate the same function $\Phi_N(r)$ with $|\Phi_N|\le1$, and $|C_{a_N}|=\binom{|\iota_N|-1}{q}$ (\texttt{card\_clause\_not\_disjoint\_singleton}); coupling $\mathrm{Po}(a+d)$ with $\mathrm{Po}(a)+\mathrm{Po}(d)$ gives $|\int g\,d\mathrm{Po}(a)-\int g\,d\mathrm{Po}(b)|\le2\sup|g|\,|a-b|$ (\texttt{norm\_integral\_poissonMeasure\_sub\_le}), so $|D_N-\int\Phi_N\,d\mathrm{Po}(\gamma)|\le2|\lambda_N\binom{|\iota_N|-1}{q}-\gamma|\to0$.
 \end{proof}
 
 \begin{remark}[Comparison with the book: Lemma 6.7.12]\label{rem:sg-tal:convex-comparison-6712}
@@ -6616,6 +6621,7 @@ Let $e:\kappa\to\kappa'$ be an order isomorphism of finite linearly ordered sets
 
 \begin{theorem}[Theorem 6.7.9 (6.203)--(6.204); Theorem 6.7.13 for the Gaussian spin law]\label{thm:sg-tal:convex-theorem-679}
   \lean{SpinGlasses.tendsto_mul_choose_succ, SpinGlasses.orderIsoWithTopNeTop,
+    SpinGlasses.integral_prod_integral_tilted_eq_siteLaw,
     SpinGlasses.MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator,
     SpinGlasses.MarkLawSymmetric.tendsto_transportCost_continuousSpinOperator_siteLaw,
     SpinGlasses.siteLaw_comp_marks, SpinGlasses.exists_canonical_concaveLipschitzMarks,
@@ -6633,7 +6639,7 @@ and the transport-cost distance between $\mu_N$ and $T(\mu_N)$ tends to $0$.
 
 \begin{proof}
   \leanok
-(1) Add a cavity site: $\iota_N$ is, through $i\mapsto i$, order isomorphic to the sites other than $\top$ of $\iota_N\cup\{\top\}$ (\texttt{orderIsoWithTopNeTop}), so by Lemma~\ref{lem:sg-tal:convex-site-law-order-iso} $\mu_N$ is the law of the density of $\sigma_{i_N}$ in the system of the sites other than the cavity site $\top$ of the larger system. (2) The larger system has $|\iota_N|+1$ sites and $\lambda_N\binom{|\iota_N|}{q}=\lambda_N\binom{|\iota_N|-1}{q}\,|\iota_N|/(|\iota_N|-q)\to\gamma$ (\texttt{tendsto\_mul\_choose\_succ}). (3) Lemma~\ref{lem:sg-tal:convex-lemma-6711} with $b=i_N$ gives $\mathrm E\prod_s\langle f_s(\sigma_{b})\mathrm{Av}\mathcal E\rangle/\langle\mathrm{Av}\mathcal E\rangle-\mathrm E\prod_s\langle f_s(\sigma_b)\rangle\to0$; the exchange (6.208) (Lemma~\ref{lem:sg-tal:convex-cavity-ratio-exchange}) replaces $\sigma_b$ by $\varepsilon$ in the first term; Lemma~\ref{lem:sg-tal:convex-lemma-6712} compares the result with the moment of $T(\mu_N)$. (4) $\langle f_s(\sigma_b)\rangle=\int f_sY_b\,d\eta$ with $Y_b$ the Gibbs density of $\sigma_b$ (\texttt{integral\_mul\_gibbsSiteDensity}), so $\mathrm E\prod_s\langle f_s(\sigma_b)\rangle$ is the moment of $\mu_N$. Writing the list product as a product over $\mathrm{Fin}\,n$ gives the first claim. (5) The convergent rate is bounded, and the number of clauses through $i_N$ is $\binom{|\iota_N|-1}{q}$ (\texttt{card\_clauses\_not\_disjoint\_singleton}); with the first claim as the hypothesis (6.204), Theorem~\ref{thm:sg-tal:tail-6713-model} gives the second. (6) \emph{Function law form.} The marks lie in the set of concave, $A$-Lipschitz, nonpositive functions, which is closed under the slot permutations; on this canonical model with the law $\nu\circ\theta^{-1}$ the law invariance gives the coupling form (\texttt{markLawSymmetric\_subtype}), and $\mu_N$ and $T_\gamma(\mu_N)$ are unchanged by the relabelling $t\mapsto\theta_t$ (\texttt{siteLaw\_comp\_marks}, \texttt{continuousSpinOperator\_comp\_marks}, which need only the upper bound $\theta\le0$), so steps (1)--(5) apply there (\texttt{exists\_canonical\_concaveLipschitzMarks}).
+(1) Add a cavity site: $\iota_N$ is, through $i\mapsto i$, order isomorphic to the sites other than $\top$ of $\iota_N\cup\{\top\}$ (\texttt{orderIsoWithTopNeTop}), so by Lemma~\ref{lem:sg-tal:convex-site-law-order-iso} $\mu_N$ is the law of the density of $\sigma_{i_N}$ in the system of the sites other than the cavity site $\top$ of the larger system. (2) The larger system has $|\iota_N|+1$ sites and $\lambda_N\binom{|\iota_N|}{q}=\lambda_N\binom{|\iota_N|-1}{q}\,|\iota_N|/(|\iota_N|-q)\to\gamma$ (\texttt{tendsto\_mul\_choose\_succ}). (3) Lemma~\ref{lem:sg-tal:convex-lemma-6711} with $b=i_N$ gives $\mathrm E\prod_s\langle f_s(\sigma_{b})\mathrm{Av}\mathcal E\rangle/\langle\mathrm{Av}\mathcal E\rangle-\mathrm E\prod_s\langle f_s(\sigma_b)\rangle\to0$; the exchange (6.208) (Lemma~\ref{lem:sg-tal:convex-cavity-ratio-exchange}) replaces $\sigma_b$ by $\varepsilon$ in the first term; Lemma~\ref{lem:sg-tal:convex-lemma-6712} compares the result with the moment of $T(\mu_N)$. (4) $\langle f_s(\sigma_b)\rangle=\int f_sY_b\,d\eta$ with $Y_b$ the Gibbs density of $\sigma_b$ (\texttt{integral\_mul\_gibbsSiteDensity}), so $\mathrm E\prod_s\langle f_s(\sigma_b)\rangle$ is the moment of $\mu_N$ (\texttt{integral\_prod\_integral\_tilted\_eq\_siteLaw}). Writing the list product as a product over $\mathrm{Fin}\,n$ gives the first claim. (5) The convergent rate is bounded, and the number of clauses through $i_N$ is $\binom{|\iota_N|-1}{q}$ (\texttt{card\_clauses\_not\_disjoint\_singleton}); with the first claim as the hypothesis (6.204), Theorem~\ref{thm:sg-tal:tail-6713-model} gives the second. (6) \emph{Function law form.} The marks lie in the set of concave, $A$-Lipschitz, nonpositive functions, which is closed under the slot permutations; on this canonical model with the law $\nu\circ\theta^{-1}$ the law invariance gives the coupling form (\texttt{markLawSymmetric\_subtype}), and $\mu_N$ and $T_\gamma(\mu_N)$ are unchanged by the relabelling $t\mapsto\theta_t$ (\texttt{siteLaw\_comp\_marks}, \texttt{continuousSpinOperator\_comp\_marks}, which need only the upper bound $\theta\le0$), so steps (1)--(5) apply there (\texttt{exists\_canonical\_concaveLipschitzMarks}).
 \end{proof}
 
 \begin{remark}[Comparison with the book: Theorem 6.7.9]\label{rem:sg-tal:convex-comparison-679}

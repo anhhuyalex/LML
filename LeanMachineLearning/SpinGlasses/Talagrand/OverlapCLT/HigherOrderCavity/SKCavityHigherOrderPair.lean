@@ -89,7 +89,7 @@ theorem sk_cavity_pair_lincomb_expansion_uniform
     (fun | none => fun _ => (skCavityReplicaPairMap j).2 | some k => fun i => some (some (b k i)))
     (fun
       | none, _, _ => skCavityReplicaPair_ne j
-      | some k, _, i => by simpa using hab k i)
+      | some k, _, i => by simpa using hab k i) _ fun _ => rfl
   have hs := abs_sum_skCavityBCoef_mul_sub_le (β := β) (qhat := qhat) hq
     (integral_tanh_pow_mem_Icc (by decide) _) x y fun j => (abs_sub_comm _ _).trans_le (hv j)
   have h1 (z : ℝ) : ∑ _i : (none : Option κ).elim PUnit ι, z = z :=

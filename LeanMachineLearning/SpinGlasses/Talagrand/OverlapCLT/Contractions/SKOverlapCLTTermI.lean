@@ -76,8 +76,8 @@ theorem sk_cavity_prod_contraction_compare
   rw [hexact] at ht₀
   refine (abs_sub_le _ _ _).trans ((add_le_add ht₀ ?_).trans_eq (add_div _ _ _).symm)
   rw [← mul_sub, abs_mul, mul_div_assoc]
-  exact mul_le_mul hcoef ((abs_sub_comm _ _).trans_le (hC₁ β h q hx N A B hAB)) (abs_nonneg _)
-    zero_le_two
+  exact mul_le_mul hcoef ((abs_sub_comm _ _).trans_le (hC₁ β h q hx N A B hAB _ fun _ => rfl))
+    (abs_nonneg _) zero_le_two
 
 /-- **From a sum over matching factors to their multiplicity.** Let `P` be the class of the selected
 factor `p`. Suppose that for every other factor `u` the quantity `X u` is `a₂ Y u` when `u` is in

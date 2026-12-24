@@ -21,7 +21,8 @@ For `4 β₀² < 1` and the `(N+1)`-spin SK system at `|β| ≤ β₀`, with `β
 The proof has three steps.
 
 1. *Cavity formula.*  `⟨σ_i⟩ - ⟨σ_i⟩_- = ⟨σ̇_i cosh L⟩_- / ⟨cosh L⟩_-` with `⟨cosh L⟩_- ≥ 1`
-   (`integral_comp_castSucc_sub_integral`), so the square is at most `⟨σ̇_i cosh L⟩_-²`.
+   (`integral_comp_castSucc_sub_integral`), so the square is at most `⟨σ̇_i cosh L⟩_-²`
+   (`integral_sq_sk_old_spin_deviation_le`).
 2. *Model-independent estimate.*  The Gaussian average over the new couplings and the sum over the
    sites of this square is at most `N Λ (17/2) E⟨(R - q)²⟩` (`sum_integral_gibbs_cosh_sq_le`).
 3. *Site symmetry.*  The disorder average of the square does not depend on the site
@@ -105,147 +106,132 @@ theorem integral_old_spin_eq_mul_cosh_div {N : ℕ} (hN : 0 < N) (β h : ℝ)
 section Symmetric
 
 variable {N : ℕ} (b h c : ℝ)
-  (S : Fin N → (FinPairs N → ℝ) → ℝ)
-  (hS : ∀ i go, S i go = ∫ y : Fin N → ℝ, (∫ a, (((a i : ℤ) : ℝ) -
-          ∫ a', ((a' i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N b h go))) *
-        Real.cosh (c * ∑ j, y j * ((a j : ℤ) : ℝ) + h)
-          ∂(Measure.count.tilted (skGibbsEnergy N b h go))) ^ 2
-      ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1))
-  (w : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ)
-  (hw : ∀ go a, w go a = Real.exp (skGibbsEnergy N b h go a) /
-      ∑ x, Real.exp (skGibbsEnergy N b h go x))
-  (K : (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ)
-  (hK : ∀ a a', K a a' = (Real.cosh (2 * h) *
-        Real.exp (c ^ 2 * (N + ∑ i, ((a i : ℤ) : ℝ) * ((a' i : ℤ) : ℝ))) +
-        Real.exp (c ^ 2 * (N - ∑ i, ((a i : ℤ) : ℝ) * ((a' i : ℤ) : ℝ)))) / 2)
 
-include hw in
-/-- The Gibbs weights of the `N`-spin SK system are a site-symmetric random Gibbs state. -/
-theorem sk_cavity_weights_symmetric :
-    (∀ go a, 0 ≤ w go a) ∧ (∀ go, ∑ a, w go a = 1) ∧ (∀ a, Measurable fun go => w go a) ∧
-    ∀ π : Equiv.Perm (Fin N), ∃ φ : (FinPairs N → ℝ) → (FinPairs N → ℝ),
-      MeasurePreserving φ (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-        (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∧
-      ∀ go a, w (φ go) a = w go (Equiv.arrowCongr π.symm (Equiv.refl ℤˣ) a) := by
-  have hw' : w = fun go a => Real.exp (skGibbsEnergy N b h go a) /
-      ∑ x, Real.exp (skGibbsEnergy N b h go x) := funext fun go => funext (hw go)
-  subst hw'
-  exact sk_gibbsWeight_siteSymmetric b h (fun go a => skGibbsEnergy N b h go a) fun _ _ => rfl
-
-include hS hw hK
-
-/-- **The averaged cavity deviation as a double Gibbs sum.**  `S i go` is the Gaussian average
-of the squared Gibbs average `⟨σ̇_i cosh L_y⟩²` of the `N`-spin system with couplings `go`; it is
-the double sum of the weights `w go` against the kernel `K`. -/
-theorem sk_cavity_sq_eq_sum (i : Fin N) (go : FinPairs N → ℝ) :
-    S i go = ∑ a, ∑ a', w go a * w go a' *
-      ((((a i : ℤ) : ℝ) - ∑ x, w go x * ((x i : ℤ) : ℝ)) *
-        (((a' i : ℤ) : ℝ) - ∑ x, w go x * ((x i : ℤ) : ℝ))) * K a a' := by
-  rw [hS, integral_gibbs_cosh_sq_centered (fun (i : Fin N) (a : Fin N → ℤˣ) => ((a i : ℤ) : ℝ))
-    (fun i a => Int.units_cast_sq (a i)) (skGibbsEnergy N b h go) c h i]
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun a' _ => ?_
-  simp only [hw, hK]
-
-/-- The averaged cavity deviation is integrable in the old disorder. -/
+/-- The Gaussian average of the squared Gibbs average `⟨σ̇_i cosh L_y⟩²` of the `N`-spin system is
+integrable in the couplings: it is a continuous function of the Gibbs weights
+(`integral_gibbs_cosh_sq_centered`). -/
 theorem integrable_sk_cavity_sq (i : Fin N) :
-    Integrable (S i) (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  obtain ⟨hw0, hw1, hwm, -⟩ := sk_cavity_weights_symmetric b h w hw
-  have hc : Continuous fun v : (Fin N → ℤˣ) → ℝ => ∑ a, ∑ a', v a * v a' *
-      ((((a i : ℤ) : ℝ) - ∑ x, v x * ((x i : ℤ) : ℝ)) *
+    Integrable (fun go : FinPairs N → ℝ => ∫ y : Fin N → ℝ, (∫ a, (((a i : ℤ) : ℝ) -
+            ∫ a', ((a' i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N b h go))) *
+          Real.cosh (c * ∑ l, y l * ((a l : ℤ) : ℝ) + h)
+            ∂(Measure.count.tilted (skGibbsEnergy N b h go))) ^ 2
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1))
+      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
+  simp only [integral_gibbs_cosh_sq_centered (fun (i : Fin N) (a : Fin N → ℤˣ) => ((a i : ℤ) : ℝ))
+    fun i a => Int.units_cast_sq (a i)]
+  obtain ⟨hw0, hw1, hwm, -⟩ := sk_gibbsWeight_siteSymmetric b h
+    (fun go a => skGibbsEnergy N b h go a) fun _ _ => rfl
+  have hc (K : (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ) : Continuous fun v : (Fin N → ℤˣ) → ℝ =>
+      ∑ a, ∑ a', v a * v a' * ((((a i : ℤ) : ℝ) - ∑ x, v x * ((x i : ℤ) : ℝ)) *
         (((a' i : ℤ) : ℝ) - ∑ x, v x * ((x i : ℤ) : ℝ))) * K a a' := by fun_prop
-  have := integrable_comp_weights (P := Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-    hw0 hw1 hwm hc
-  refine this.congr (ae_of_all _ fun go => ?_)
-  exact (sk_cavity_sq_eq_sum b h c S hS w hw K hK i go).symm
+  exact integrable_comp_weights hw0 hw1 hwm (hc fun a a' => (Real.cosh (2 * h) *
+    Real.exp (c ^ 2 * (N + ∑ i, ((a i : ℤ) : ℝ) * ((a' i : ℤ) : ℝ))) +
+      Real.exp (c ^ 2 * (N - ∑ i, ((a i : ℤ) : ℝ) * ((a' i : ℤ) : ℝ)))) / 2)
 
-/-- **Site symmetry of the averaged cavity deviation.**  The disorder average of `S i` does not
-depend on the site `i`. -/
+/-- **Site symmetry of the averaged cavity deviation.**  The average of `⟨σ̇_i cosh L_y⟩²` over the
+Gaussian vector `y` and the couplings does not depend on the site `i`. -/
 theorem integral_sk_cavity_sq_perm (i j : Fin N) :
-    ∫ go, S j go ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
-      ∫ go, S i go ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  obtain ⟨-, -, hwm, hsym⟩ := sk_cavity_weights_symmetric b h w hw
-  have hact : ∀ (π : Equiv.Perm (Fin N)) (k : Fin N) (a : Fin N → ℤˣ),
-      (((Equiv.arrowCongr π.symm (Equiv.refl ℤˣ) a) k : ℤ) : ℝ) = ((a (π k) : ℤ) : ℝ) :=
-    fun π k a => by simp
-  have hKinv : ∀ (π : Equiv.Perm (Fin N)) (a a' : Fin N → ℤˣ),
-      K (Equiv.arrowCongr π.symm (Equiv.refl ℤˣ) a) (Equiv.arrowCongr π.symm (Equiv.refl ℤˣ) a') =
-        K a a' := fun π a a' => by
-    have hs : ∑ k, (((Equiv.arrowCongr π.symm (Equiv.refl ℤˣ) a) k : ℤ) : ℝ) *
-        (((Equiv.arrowCongr π.symm (Equiv.refl ℤˣ) a') k : ℤ) : ℝ) =
-        ∑ k, ((a k : ℤ) : ℝ) * ((a' k : ℤ) : ℝ) := by
-      simp_rw [hact]
-      exact Equiv.sum_comp π fun k => ((a k : ℤ) : ℝ) * ((a' k : ℤ) : ℝ)
-    rw [hK, hK, hs]
+    ∫ go : FinPairs N → ℝ, ∫ y : Fin N → ℝ, (∫ a, (((a j : ℤ) : ℝ) -
+            ∫ a', ((a' j : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N b h go))) *
+          Real.cosh (c * ∑ l, y l * ((a l : ℤ) : ℝ) + h)
+            ∂(Measure.count.tilted (skGibbsEnergy N b h go))) ^ 2
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
+    ∫ go : FinPairs N → ℝ, ∫ y : Fin N → ℝ, (∫ a, (((a i : ℤ) : ℝ) -
+            ∫ a', ((a' i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N b h go))) *
+          Real.cosh (c * ∑ l, y l * ((a l : ℤ) : ℝ) + h)
+            ∂(Measure.count.tilted (skGibbsEnergy N b h go))) ^ 2
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
+  simp only [integral_gibbs_cosh_sq_centered (fun (i : Fin N) (a : Fin N → ℤˣ) => ((a i : ℤ) : ℝ))
+    fun i a => Int.units_cast_sq (a i)]
+  obtain ⟨-, -, hwm, hsym⟩ := sk_gibbsWeight_siteSymmetric b h
+    (fun go a => skGibbsEnergy N b h go a) fun _ _ => rfl
+  have hact (π : Equiv.Perm (Fin N)) (k : Fin N) (a : Fin N → ℤˣ) :
+      (((Equiv.arrowCongr π.symm (Equiv.refl ℤˣ) a) k : ℤ) : ℝ) = ((a (π k) : ℤ) : ℝ) := by simp
   have key := integral_sum_sum_centered_perm
     (P := Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-    (ξ := fun (k : Fin N) (a : Fin N → ℤˣ) => ((a k : ℤ) : ℝ)) (w := w) hwm
-    (fun π => Equiv.arrowCongr π.symm (Equiv.refl ℤˣ)) hact K hKinv hsym (Equiv.swap i j) i
-  simp only [Equiv.swap_apply_left] at key
-  refine (integral_congr_ae (ae_of_all _ fun go =>
-    sk_cavity_sq_eq_sum b h c S hS w hw K hK j go)).trans ?_
-  refine Eq.trans key ?_
-  exact (integral_congr_ae (ae_of_all _ fun go =>
-    sk_cavity_sq_eq_sum b h c S hS w hw K hK i go)).symm
+    (ξ := fun (k : Fin N) (a : Fin N → ℤˣ) => ((a k : ℤ) : ℝ)) hwm
+    (fun π => Equiv.arrowCongr π.symm (Equiv.refl ℤˣ)) hact
+    (fun a a' => (Real.cosh (2 * h) *
+      Real.exp (c ^ 2 * (N + ∑ i, ((a i : ℤ) : ℝ) * ((a' i : ℤ) : ℝ))) +
+        Real.exp (c ^ 2 * (N - ∑ i, ((a i : ℤ) : ℝ) * ((a' i : ℤ) : ℝ)))) / 2)
+    (fun π a a' => by
+      simp only [hact, Equiv.sum_comp π fun k => ((a k : ℤ) : ℝ) * ((a' k : ℤ) : ℝ)])
+    hsym (Equiv.swap i j) i
+  simpa only [Equiv.swap_apply_left] using key
 
 /-- **The averaged cavity deviation at one site is of order `1/N`.**  If the field coefficient
-satisfies `N c² ≤ β₀²` and the overlap moment of the `N`-spin system is at most `K' / N`, then
-`𝔼 S i ≤ Λ₀ (17/2) K' / N` with `Λ₀ = β₀² e^{2β₀²} (cosh (2h) + 1) / 2`, for every site `i`. -/
+satisfies `N c² ≤ β₀²` and the overlap moment of the `N`-spin system is at most `K' / N`, then for
+every site `i` the average of `⟨σ̇_i cosh L_y⟩²` over `y` and the couplings is at most
+`Λ₀ (17/2) K' / N` with `Λ₀ = β₀² e^{2β₀²} (cosh (2h) + 1) / 2`. -/
 theorem integral_sk_cavity_sq_le (hN : 0 < N) {β₀ : ℝ} (hB : (N : ℝ) * c ^ 2 ≤ β₀ ^ 2) (q : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) {K' : ℝ}
     (hOM : ∫ go, overlapMoment (fun (i : Fin N) (a : Fin N → ℤˣ) => ((a i : ℤ) : ℝ))
       (skGibbsEnergy N b h go) q 1 ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
         K' / N) (i : Fin N) :
-    ∫ go, S i go ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
+    ∫ go : FinPairs N → ℝ, ∫ y : Fin N → ℝ, (∫ a, (((a i : ℤ) : ℝ) -
+            ∫ a', ((a' i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N b h go))) *
+          Real.cosh (c * ∑ l, y l * ((a l : ℤ) : ℝ) + h)
+            ∂(Measure.count.tilted (skGibbsEnergy N b h go))) ^ 2
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
       β₀ ^ 2 * Real.exp (2 * β₀ ^ 2) * (Real.cosh (2 * h) + 1) / 2 * (17 / 2) * (K' / N) := by
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1 with hP
-  set Λ₀ : ℝ := β₀ ^ 2 * Real.exp (2 * β₀ ^ 2) * (Real.cosh (2 * h) + 1) / 2 with hΛ₀
-  have hΛle : (N : ℝ) * c ^ 2 * Real.exp (2 * ((N : ℝ) * c ^ 2)) * (Real.cosh (2 * h) + 1) / 2 ≤
-      Λ₀ := by
-    have h1 : Real.exp (2 * ((N : ℝ) * c ^ 2)) ≤ Real.exp (2 * β₀ ^ 2) :=
-      Real.exp_le_exp.2 (by linarith)
-    rw [hΛ₀]
-    gcongr
-  set ξ : Fin N → (Fin N → ℤˣ) → ℝ := fun i a => ((a i : ℤ) : ℝ) with hξ
-  have hξ2 : ∀ i a, ξ i a ^ 2 = 1 := fun i a => Int.units_cast_sq (a i)
-  have hOMnn : ∀ go, 0 ≤ overlapMoment ξ (skGibbsEnergy N b h go) q 1 := fun go =>
-    integral_nonneg fun τ => Even.pow_nonneg ⟨1, by ring⟩ _
-  have hOMint : Integrable (fun go => overlapMoment ξ (skGibbsEnergy N b h go) q 1) P :=
-    integrable_overlapMoment_skGibbsEnergy N b h q 1
-  -- pointwise bound for the sum over the sites
-  have hpt : ∀ go, ∑ j, S j go ≤ N * Λ₀ * (17 / 2) * overlapMoment ξ (skGibbsEnergy N b h go) q 1 :=
-    fun go => by
-    have hhub := sum_integral_gibbs_cosh_sq_le ξ hξ2 hN (skGibbsEnergy N b h go) c h q hq
-    simp_rw [hS] at *
-    calc _ ≤ _ := hhub
-      _ ≤ N * Λ₀ * (17 / 2) * overlapMoment ξ (skGibbsEnergy N b h go) q 1 := by
-        have := hOMnn go
-        have h2 : (N : ℝ) * ((N : ℝ) * c ^ 2 * Real.exp (2 * ((N : ℝ) * c ^ 2)) *
-            (Real.cosh (2 * h) + 1) / 2) ≤ N * Λ₀ := mul_le_mul_of_nonneg_left hΛle hN0.le
-        have h3 := mul_le_mul_of_nonneg_right h2 (by norm_num : (0 : ℝ) ≤ 17 / 2)
-        exact mul_le_mul_of_nonneg_right h3 this
-  have hsumint : Integrable (fun go => ∑ j, S j go) P :=
-    integrable_finsetSum _ fun j _ => integrable_sk_cavity_sq b h c S hS w hw K hK j
-  have hint_sum : ∑ j, ∫ go, S j go ∂P = ∫ go, ∑ j, S j go ∂P :=
-    (integral_finsetSum _ fun j _ => integrable_sk_cavity_sq b h c S hS w hw K hK j).symm
-  have hall : ∑ j, ∫ go, S j go ∂P = N * ∫ go, S i go ∂P := by
-    rw [Finset.sum_congr rfl fun j _ => integral_sk_cavity_sq_perm b h c S hS w hw K hK i j,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  have hbound : ∫ go, ∑ j, S j go ∂P ≤ N * Λ₀ * (17 / 2) * (K' / N) := by
-    calc ∫ go, ∑ j, S j go ∂P
-        ≤ ∫ go, N * Λ₀ * (17 / 2) * overlapMoment ξ (skGibbsEnergy N b h go) q 1 ∂P :=
-          integral_mono hsumint (hOMint.const_mul _) hpt
-      _ = N * Λ₀ * (17 / 2) * ∫ go, overlapMoment ξ (skGibbsEnergy N b h go) q 1 ∂P :=
-          integral_const_mul _ _
-      _ ≤ N * Λ₀ * (17 / 2) * (K' / N) :=
-          mul_le_mul_of_nonneg_left hOM (by positivity)
-  have : (N : ℝ) * ∫ go, S i go ∂P ≤ N * (Λ₀ * (17 / 2) * (K' / N)) := by
-    calc (N : ℝ) * ∫ go, S i go ∂P = ∫ go, ∑ j, S j go ∂P := by rw [← hall, hint_sum]
-      _ ≤ N * Λ₀ * (17 / 2) * (K' / N) := hbound
-      _ = N * (Λ₀ * (17 / 2) * (K' / N)) := by ring
-  exact le_of_mul_le_mul_left this hN0
+  refine le_of_mul_le_mul_left ?_ hN0
+  have hΛ : (N : ℝ) * c ^ 2 * Real.exp (2 * ((N : ℝ) * c ^ 2)) * (Real.cosh (2 * h) + 1) / 2 ≤
+      β₀ ^ 2 * Real.exp (2 * β₀ ^ 2) * (Real.cosh (2 * h) + 1) / 2 := by gcongr
+  -- sum over the sites
+  have hall := Finset.sum_congr rfl fun j (_ : j ∈ Finset.univ) =>
+    integral_sk_cavity_sq_perm b h c i j
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hall
+  rw [← integral_finsetSum _ fun j _ => integrable_sk_cavity_sq b h c j] at hall
+  rw [← hall]
+  refine (integral_mono (integrable_finsetSum _ fun j _ => integrable_sk_cavity_sq b h c j)
+    ((integrable_overlapMoment_skGibbsEnergy N b h q 1).const_mul _) fun go =>
+      (sum_integral_gibbs_cosh_sq_le (fun (i : Fin N) (a : Fin N → ℤˣ) => ((a i : ℤ) : ℝ))
+        (fun i a => Int.units_cast_sq (a i)) hN (skGibbsEnergy N b h go) c h q hq)).trans ?_
+  rw [integral_const_mul]
+  refine (mul_le_mul (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hΛ hN0.le)
+    (by norm_num)) hOM (integral_nonneg fun go => integral_nonneg fun τ =>
+      (even_two_mul 1).pow_nonneg _) (by positivity)).trans_eq (by ring)
 
 end Symmetric
+
+/-- The mean square of `⟨σ_i⟩ - ⟨σ_i⟩_-` is at most that of the numerator `⟨σ̇_i cosh L⟩_-` of the
+cavity formula: the denominator `⟨cosh L⟩_-` is at least `1`, and the couplings of the
+`(N+1)`-spin system split into the old couplings and the couplings `y` of the new spin. -/
+theorem integral_sq_sk_old_spin_deviation_le {N : ℕ} (hN : 0 < N) (β h : ℝ) (i : Fin N) :
+    ∫ g : FinPairs (N + 1) → ℝ,
+        ((∫ σ : Fin (N + 1) → ℤˣ, ((σ i.castSucc : ℤ) : ℝ)
+            ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g))) -
+          ∫ a, ((a i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N
+            (β * Real.sqrt ((N : ℝ) / (N + 1))) h (skCavityDisorderEquiv N g).1))) ^ 2
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
+      ∫ go : FinPairs N → ℝ, ∫ y : Fin N → ℝ, (∫ a, (((a i : ℤ) : ℝ) -
+            ∫ a', ((a' i : ℤ) : ℝ) ∂(Measure.count.tilted
+              (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h go))) *
+          Real.cosh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β * ∑ l, y l * ((a l : ℤ) : ℝ) + h)
+            ∂(Measure.count.tilted
+              (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h go))) ^ 2
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
+  simp only [sk_old_spin_deviation_eq hN]
+  let μ (go : FinPairs N → ℝ) : Measure (Fin N → ℤˣ) :=
+    Measure.count.tilted (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h go)
+  let L (y : Fin N → ℝ) (a : Fin N → ℤˣ) : ℝ :=
+    (Real.sqrt ((N : ℝ) + 1))⁻¹ * β * ∑ j, y j * ((a j : ℤ) : ℝ) + h
+  let F (v : (FinPairs N → ℝ) × (Fin N → ℝ)) : ℝ :=
+    ((∫ a, (((a i : ℤ) : ℝ) - ∫ a', ((a' i : ℤ) : ℝ) ∂(μ v.1)) * Real.cosh (L v.2 a) ∂(μ v.1)) /
+      ∫ a, Real.cosh (L v.2 a) ∂(μ v.1)) ^ 2
+  refine ((measurePreserving_skCavityDisorderEquiv N).integral_comp' F).trans_le
+    ((integral_prod_le_integral_integral_of_nonneg fun v => sq_nonneg _).trans
+      (integral_mono_of_nonneg (ae_of_all _ fun go => integral_nonneg fun y => sq_nonneg _)
+        (integrable_sk_cavity_sq _ h _ i) (ae_of_all _ fun go =>
+          integral_mono_of_nonneg (ae_of_all _ fun y => sq_nonneg _)
+            (integrable_sq_integral_gibbs_cosh
+              (fun (j : Fin N) (a : Fin N → ℤˣ) => ((a j : ℤ) : ℝ)) _ _ h _)
+            (ae_of_all _ fun y => sq_div_le_sq_of_one_le (one_le_integral_cosh _ _)))))
 
 /-- **Talagrand, Lemma 1.7.4, Eq. (1.186).**  For `4 β₀² < 1` and `h` there is `K` such that for all
 `|β| ≤ β₀`, `N ≥ 1` and every old site `i < N`,
@@ -288,65 +274,13 @@ theorem sk_old_spin_cavity_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h
     have := hK' _ h q hq.symm hb2 N hN
     rw [pow_one] at this
     exact this
-  -- the abstract objects
-  obtain ⟨S, hS⟩ : ∃ S : Fin N → (FinPairs N → ℝ) → ℝ, ∀ j go, S j go =
-      ∫ y : Fin N → ℝ, (∫ a, (((a j : ℤ) : ℝ) - ∫ a', ((a' j : ℤ) : ℝ) ∂(Measure.count.tilted
-          (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h go))) *
-        Real.cosh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β * ∑ l, y l * ((a l : ℤ) : ℝ) + h)
-          ∂(Measure.count.tilted (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h go))) ^ 2
-      ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) := ⟨_, fun _ _ => rfl⟩
-  obtain ⟨w, hw⟩ : ∃ w : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ, ∀ go a, w go a =
-      Real.exp (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h go a) /
-        ∑ x, Real.exp (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h go x) :=
-    ⟨_, fun _ _ => rfl⟩
-  obtain ⟨K, hK⟩ : ∃ K : (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ, ∀ a a', K a a' =
-      (Real.cosh (2 * h) * Real.exp (((Real.sqrt ((N : ℝ) + 1))⁻¹ * β) ^ 2 *
-          (N + ∑ l, ((a l : ℤ) : ℝ) * ((a' l : ℤ) : ℝ))) +
-        Real.exp (((Real.sqrt ((N : ℝ) + 1))⁻¹ * β) ^ 2 *
-          (N - ∑ l, ((a l : ℤ) : ℝ) * ((a' l : ℤ) : ℝ)))) / 2 := ⟨_, fun _ _ => rfl⟩
-  have hSle := integral_sk_cavity_sq_le (β * Real.sqrt ((N : ℝ) / (N + 1))) h
-    ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β) S hS w hw K hK hN hB q hqI hOM i
-  -- transport to the product of the old and the new disorder
-  set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1
-  set Q : Measure (Fin N → ℝ) := Measure.pi fun _ : Fin N => gaussianReal 0 1
-  let F : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ := fun v =>
-    ((∫ a, (((a i : ℤ) : ℝ) - ∫ a', ((a' i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N
-          (β * Real.sqrt ((N : ℝ) / (N + 1))) h v.1))) *
-        Real.cosh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β * ∑ j, v.2 j * ((a j : ℤ) : ℝ) + h)
-        ∂(Measure.count.tilted (skGibbsEnergy N
-          (β * Real.sqrt ((N : ℝ) / (N + 1))) h v.1))) /
-      ∫ a, Real.cosh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β * ∑ j, v.2 j * ((a j : ℤ) : ℝ) + h)
-        ∂(Measure.count.tilted (skGibbsEnergy N
-          (β * Real.sqrt ((N : ℝ) / (N + 1))) h v.1))) ^ 2
-  have hF0 : ∀ v, 0 ≤ F v := fun v => sq_nonneg _
-  have hFS : ∀ go, ∫ y, F (go, y) ∂Q ≤ S i go := fun go => by
-    rw [hS i go]
-    refine integral_mono_of_nonneg (ae_of_all _ fun y => hF0 _) ?_ (ae_of_all _ fun y => ?_)
-    · exact integrable_sq_integral_gibbs_cosh
-        (fun (j : Fin N) (a : Fin N → ℤˣ) => ((a j : ℤ) : ℝ))
-        (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h go)
-        ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β) h
-        (fun a => ((a i : ℤ) : ℝ) - ∫ a', ((a' i : ℤ) : ℝ) ∂(Measure.count.tilted
-          (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h go)))
-    · exact sq_div_le_sq_of_one_le (one_le_integral_cosh _ _)
-  calc _ = ∫ g : FinPairs (N + 1) → ℝ, F (skCavityDisorderEquiv N g)
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-        refine integral_congr_ae (ae_of_all _ fun g => ?_)
-        simp only [F]
-        rw [sk_old_spin_deviation_eq hN β h g i]
-    _ = ∫ v, F v ∂(P.prod Q) := (measurePreserving_skCavityDisorderEquiv N).integral_comp' F
-    _ ≤ ∫ go, ∫ y, F (go, y) ∂Q ∂P := integral_prod_le_integral_integral_of_nonneg hF0
-    _ ≤ ∫ go, S i go ∂P := integral_mono_of_nonneg
-        (ae_of_all _ fun go => integral_nonneg fun y => hF0 _)
-        (integrable_sk_cavity_sq _ h _ S hS w hw K hK i) (ae_of_all _ hFS)
-    _ ≤ Λ₀ * (17 / 2) * (K' / N) := by simpa only [hΛ₀, mul_assoc] using hSle
-    _ ≤ (17 * Λ₀ * K' + 1) / ((N : ℝ) + 1) := by
-        have h1 : K' / N ≤ 2 * K' / ((N : ℝ) + 1) := by
-          simpa using div_pow_le_two_pow_mul_div_succ_pow hN 1 hK'0.le
-        calc Λ₀ * (17 / 2) * (K' / N) ≤ Λ₀ * (17 / 2) * (2 * K' / ((N : ℝ) + 1)) :=
-              mul_le_mul_of_nonneg_left h1 (by positivity)
-          _ = 17 * Λ₀ * K' / ((N : ℝ) + 1) := by ring
-          _ ≤ (17 * Λ₀ * K' + 1) / ((N : ℝ) + 1) :=
-              div_le_div_of_nonneg_right (by linarith) (by positivity)
+  refine (integral_sq_sk_old_spin_deviation_le hN β h i).trans
+    ((integral_sk_cavity_sq_le _ h _ hN hB q hqI hOM i).trans ?_)
+  rw [← hΛ₀]
+  have h1 : K' / N ≤ 2 * K' / ((N : ℝ) + 1) := by
+    simpa using div_pow_le_two_pow_mul_div_succ_pow hN 1 hK'0.le
+  refine (mul_le_mul_of_nonneg_left h1 (by positivity)).trans ?_
+  rw [← mul_div_assoc]
+  exact div_le_div_of_nonneg_right (by linarith) (by positivity)
 
 end SpinGlasses

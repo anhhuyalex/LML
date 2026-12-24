@@ -293,7 +293,8 @@ theorem measurable_removedSitesDensity (hθm : Measurable (Function.uncurry θ))
     rw [hW, hC]
     exact removedSiteWeight_bounds η (cnt z) (mk z) A ℓ hθm' hθ ρ y
   have key := measurable_normalizedProductAverage_clipDensity (η := η) (Θ := Ω) (W := W)
-    (m := fun z => exp (-C z)) (M := fun z => exp (C z)) hWm' (fun z => exp_pos _) hb
+    (M := fun z => exp (C z)) hWm' (fun z ρ y => (exp_pos _).trans_le (hb z ρ y).1)
+    fun z ρ y => (hb z ρ y).2
   have hfun : (fun z => removedSitesDensity p θ η A d (ω₁ z) (X z) ℓ) =
       fun z => normalizedProductAverage η (W z) (fun k => clipDensity η (X z k)) := by
     funext z

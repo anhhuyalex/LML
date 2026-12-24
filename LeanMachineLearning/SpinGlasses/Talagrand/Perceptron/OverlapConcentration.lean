@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
@@ -44,6 +45,32 @@ namespace SpinGlasses
 
 universe uR
 
+/-- The law of the couplings of the perceptron with `M` constraints and `N` spins. -/
+local notation "γ[" M ", " N "]" =>
+  Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1
+
+/-- The Gibbs law of the perceptron with `N` spins and the couplings `g`. -/
+local notation "G[" N ", " u ", " g "]" =>
+  Measure.tilted (Measure.count : Measure (Fin N → ℤˣ)) fun τ =>
+    ∑ k, u ((Real.sqrt (N : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))
+
+/-- The overlap of two configurations of `N + 1` spins. -/
+local notation "R[" N ", " x ", " y "]" =>
+  ((N : ℝ) + 1)⁻¹ * ∑ i : Fin (N + 1), ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ)
+
+/-- The overlap of two configurations of `N + 1` spins, with the last spin separated. -/
+local notation "R₁₂[" N ", " x ", " y "]" =>
+  ((∑ i : Fin N, (((Prod.fst x : Fin N → ℤˣ) i : ℤ) : ℝ) *
+      (((Prod.fst y : Fin N → ℤˣ) i : ℤ) : ℝ)) +
+    (((Prod.snd x : ℤˣ) : ℤ) : ℝ) * (((Prod.snd y : ℤˣ) : ℤ) : ℝ)) / (N + 1)
+
+/-- The law of the disorder of the smart path with `M` constraints. -/
+local notation "P[" N ", " M ", " v "]" => smartPathDisorder γ[M, N] v
+
+/-- The Gibbs law of the smart path with `M` constraints, for the disorder `ω`. -/
+local notation "μ[" N ", " M ", " u ", " t ", " ω "]" =>
+  Measure.tilted (smartPathBase N M) (smartPathEnergy u t ω)
+
 /-! ### Site-permutation symmetry on `Fin L` and Eq. (2.70) -/
 
 /-- **Relabelling the sites of the perceptron disorder.** Permuting the site index of every row of
@@ -63,15 +90,10 @@ replicas by `pm : Equiv.Perm (Fin L)` leaves the disorder-averaged `R`-replica G
 invariant. No hypothesis on `u` or `Θ` is required. -/
 theorem perceptron_replica_site_perm {L M : ℕ} {R : Type uR} [Fintype R]
     (u : ℝ → ℝ) (pm : Equiv.Perm (Fin L)) (Θ : (R → Fin L → ℤˣ) → ℝ) :
-    let P := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin L => gaussianReal 0 1
-    let E (g : Fin M → Fin L → ℝ) (τ : Fin L → ℤˣ) : ℝ :=
-      ∑ k, u ((Real.sqrt (L : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))
     ∫ g, ∫ σ : R → Fin L → ℤˣ, Θ (fun r i => σ r (pm i))
-        ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin L → ℤˣ)).tilted (E g)) ∂P =
-      ∫ g, ∫ σ : R → Fin L → ℤˣ, Θ σ
-        ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin L → ℤˣ)).tilted (E g)) ∂P := by
-  intro P E
-  exact integral_integral_pi_count_tilted_field_comp_perm (s := (Real.sqrt (L : ℕ))⁻¹)
+        ∂(Measure.pi fun _ : R => G[L, u, g]) ∂γ[M, L] =
+      ∫ g, ∫ σ : R → Fin L → ℤˣ, Θ σ ∂(Measure.pi fun _ : R => G[L, u, g]) ∂γ[M, L] :=
+  integral_integral_pi_count_tilted_field_comp_perm (s := (Real.sqrt (L : ℕ))⁻¹)
     (fun S : Fin M → ℝ => ∑ k, u (S k)) pm Θ
 
 /-- **Site-swap invariance for a two-replica spin observable under the perceptron Gibbs
@@ -94,10 +116,8 @@ theorem integral_perceptron_two_replica_site_swap {N M : ℕ}
             (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
               fun τ => ∑ k, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ j, g k j * ((τ j : ℤ) : ℝ)))
           ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
-  have h1 := perceptron_replica_site_perm (L := N + 1) (M := M) (R := Fin 2) u
-    (Equiv.swap i (Fin.last N)) (fun σ => Θ (Fin.last N) (σ 0) (σ 1))
-  dsimp only at h1
-  rw [← h1]
+  rw [← perceptron_replica_site_perm (L := N + 1) (M := M) (R := Fin 2) u
+    (Equiv.swap i (Fin.last N)) (fun σ => Θ (Fin.last N) (σ 0) (σ 1))]
   exact integral_congr_ae (ae_of_all _ fun _ =>
     integral_congr_ae (ae_of_all _ fun σ => (hΘ (σ 0) (σ 1)).symm))
 
@@ -107,84 +127,75 @@ For `N + 1` spins and `M` constraints, site-permutation symmetry implies
 the last spin. Requires `u` measurable so the disorder average is integrable on each coordinate. -/
 theorem integral_perceptron_overlap_mul_eq_last_site {N M : ℕ}
     {u : ℝ → ℝ} (hu : Measurable u) (q : ℝ) (φ : ℝ → ℝ) :
-    let P := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let E (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) : ℝ :=
-      ∑ k, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))
-    let Rf (x y : Fin (N + 1) → ℤˣ) : ℝ :=
-      ((N : ℝ) + 1)⁻¹ * ∑ i, ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ)
-    ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-        (Rf (σ 0) (σ 1) - q) * φ (Rf (σ 0) (σ 1) - q)
-        ∂(Measure.pi fun _ : Fin 2 => (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted (E g))
-        ∂P =
+    ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, σ 0, σ 1] - q) * φ (R[N, σ 0, σ 1] - q)
+        ∂(Measure.pi fun _ : Fin 2 => G[N + 1, u, g]) ∂γ[M, N + 1] =
       ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         ((((σ 0 (Fin.last N) : ℤ) : ℝ) * ((σ 1 (Fin.last N) : ℤ) : ℝ) - q) *
-          φ (Rf (σ 0) (σ 1) - q))
-        ∂(Measure.pi fun _ : Fin 2 => (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted (E g))
-        ∂P := by
-  intro P E Rf
-  let Θ (i : Fin (N + 1)) (x y : Fin (N + 1) → ℤˣ) : ℝ :=
-    (((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q) * φ (Rf x y - q)
-  let ν (Φ : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) : ℝ :=
-    ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, Φ (σ 0) (σ 1)
-      ∂(Measure.pi fun _ : Fin 2 => (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted (E g)) ∂P
-  have hRperm (pm : Equiv.Perm (Fin (N + 1))) (x y : Fin (N + 1) → ℤˣ) :
-      Rf (fun i => x (pm i)) (fun i => y (pm i)) = Rf x y := by
-    dsimp only [Rf]
-    rw [Equiv.sum_comp pm fun i => ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ)]
-  have hsite (i : Fin (N + 1)) : ν (Θ i) = ν (Θ (Fin.last N)) :=
-    integral_perceptron_two_replica_site_swap u Θ i fun x y => by
-      simp only [Θ, hRperm, Equiv.swap_apply_right]
-  have hint (i : Fin (N + 1)) :
-      Integrable (fun g => ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, Θ i (σ 0) (σ 1)
-        ∂(Measure.pi fun _ : Fin 2 => (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted (E g)))
-        P := by
-    obtain ⟨C, hC⟩ := exists_abs_le_of_finite (fun σ : Fin 2 → Fin (N + 1) → ℤˣ => Θ i (σ 0) (σ 1))
-    exact integrable_integral_pi_count_tilted_sum_potential hu
-      (fun _ σ => Θ i (σ 0) (σ 1)) (fun _ => measurable_const) (fun _ σ => hC σ)
-  have hsum : ν (fun x y => ∑ i, Θ i x y) = ∑ i, ν (Θ i) := by
-    dsimp only [ν]
-    exact integral_integral_finset_sum P
-      (fun g => Measure.pi fun _ : Fin 2 => Measure.count.tilted (E g))
-      Finset.univ (fun i (σ : Fin 2 → Fin (N + 1) → ℤˣ) => Θ i (σ 0) (σ 1))
-      (fun _ _ _ => Integrable.of_finite) (fun i _ => hint i)
+          φ (R[N, σ 0, σ 1] - q))
+        ∂(Measure.pi fun _ : Fin 2 => G[N + 1, u, g]) ∂γ[M, N + 1] := by
+  have hperm (pm : Equiv.Perm (Fin (N + 1))) (x y : Fin (N + 1) → ℤˣ) :
+      ∑ i, ((x (pm i) : ℤ) : ℝ) * ((y (pm i) : ℤ) : ℝ) = ∑ i, ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) :=
+    Equiv.sum_comp pm fun i => ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ)
   have h := functional_average_sub_mul_eq_coordinate (Fin.last N)
     (fun Φ => ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, Φ σ
-      ∂(Measure.pi fun _ : Fin 2 => (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted (E g)) ∂P)
-    (fun i σ => ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ)) q (fun σ => φ (Rf (σ 0) (σ 1) - q))
-    (fun c f => by simp_rw [integral_const_mul]) hsum hsite
-  simpa only [Fintype.card_fin, Nat.cast_succ] using h
+      ∂(Measure.pi fun _ : Fin 2 => G[N + 1, u, g]) ∂γ[M, N + 1])
+    (fun i σ => ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ)) q (fun σ => φ (R[N, σ 0, σ 1] - q))
+    (fun c f => by simp_rw [integral_const_mul]) ?_ fun i => ?_
+  · simpa only [Fintype.card_fin, Nat.cast_succ] using h
+  · refine integral_integral_finset_sum _ _ Finset.univ (fun i (σ : Fin 2 → Fin (N + 1) → ℤˣ) =>
+      (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) * φ (R[N, σ 0, σ 1] - q))
+      (fun _ _ _ => .of_finite) fun i _ => ?_
+    obtain ⟨C, hC⟩ := exists_abs_le_of_finite fun σ : Fin 2 → Fin (N + 1) → ℤˣ =>
+      (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) * φ (R[N, σ 0, σ 1] - q)
+    exact integrable_integral_pi_count_tilted_sum_potential hu
+      (fun _ (σ : Fin 2 → Fin (N + 1) → ℤˣ) =>
+        (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) * φ (R[N, σ 0, σ 1] - q))
+      (fun _ => measurable_const) (fun _ σ => hC σ)
+  · exact integral_perceptron_two_replica_site_swap u
+      (fun i x y => (((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q) * φ (R[N, x, y] - q)) i
+      fun x y => by simp only [hperm, Equiv.swap_apply_right]
 
-/-! ### Decoupled `t = 0` identity Eq. (2.72) and smart-path monotonicity helpers -/
+/-! ### The endpoints of the smart path -/
 
-/-- **Monotonicity of a spin-only smart-path Gibbs average.** -/
-private lemma integral_integral_pi_perceptron_smart_path_mono {N M : ℕ} {R : Type uR} [Fintype R]
-    {u : ℝ → ℝ} (hu : Measurable u) (t : ℝ) (variance : ℝ≥0)
-    {G₁ G₂ : (R → PerceptronSpin N) → ℝ} (hle : ∀ a, G₁ a ≤ G₂ a) :
-    let P := smartPathDisorder
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-    (∫ ω, ∫ σ : R → SmartPathState N M, G₁ (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω)) ∂P) ≤
-      ∫ ω, ∫ σ : R → SmartPathState N M, G₂ (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω)) ∂P := by
-  intro P
-  obtain ⟨C₁, hC₁⟩ := exists_abs_le_of_finite G₁
-  obtain ⟨C₂, hC₂⟩ := exists_abs_le_of_finite G₂
-  have hout1 : Integrable (fun ω => ∫ σ : R → SmartPathState N M, G₁ (fun r => (σ r).1)
-      ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))) P :=
-    integrable_integral_pi_perceptron_smart_path hu t
-      ((measurable_spin_only G₁).comp measurable_snd) (fun _ _ => hC₁ _)
-  have hout2 : Integrable (fun ω => ∫ σ : R → SmartPathState N M, G₂ (fun r => (σ r).1)
-      ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))) P :=
-    integrable_integral_pi_perceptron_smart_path hu t
-      ((measurable_spin_only G₂).comp measurable_snd) (fun _ _ => hC₂ _)
-  refine integral_mono hout1 hout2 fun ω => ?_
-  have hin1 : Integrable (fun σ : R → SmartPathState N M => G₁ (fun r => (σ r).1))
-      (Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω)) :=
-    integrable_spin_pi_smartPathFieldEnergy _ _ G₁
-  have hin2 : Integrable (fun σ : R → SmartPathState N M => G₂ (fun r => (σ r).1))
-      (Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω)) :=
-    integrable_spin_pi_smartPathFieldEnergy _ _ G₂
-  exact integral_mono hin1 hin2 fun σ => hle _
+/-- **The law of the spins under the smart path.** The average of a function of the spins of `|R|`
+replicas over the auxiliary coordinates, the Gibbs laws and the disorder is an integral for one
+probability measure. -/
+private lemma exists_spin_law {N M : ℕ} (R : Type uR) [Fintype R] {u : ℝ → ℝ} (hu : Measurable u)
+    {D : ℝ} (hD : ∀ x, u x ≤ D) (t : ℝ) (v : ℝ≥0) :
+    ∃ ν : Measure (R → PerceptronSpin N), IsProbabilityMeasure ν ∧
+      ∀ F : (R → PerceptronSpin N) → ℝ, ∫ ω, ∫ σ : R → SmartPathState N M, F (fun r => (σ r).1)
+        ∂(Measure.pi fun _ : R => μ[N, M, u, t, ω]) ∂P[N, M, v] = ∫ a, F a ∂ν := by
+  have hP : IsProbabilityMeasure P[N, M, v] := by rw [smartPathDisorder_eq]; infer_instance
+  have hμ (ω : SmartPathDisorder N M) : IsProbabilityMeasure μ[N, M, u, t, ω] :=
+    isProbabilityMeasure_tilted_perceptron_smart_path_energy hu hD ω t
+  refine exists_isProbabilityMeasure_integral_integral_comp_eq P[N, M, v]
+    (fun ω => Measure.pi fun _ : R => μ[N, M, u, t, ω]) (by fun_prop) fun F => ?_
+  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  exact integrable_integral_pi_perceptron_smart_path hu t
+    ((measurable_spin_only F).comp measurable_snd) fun _ _ => hC _
+
+/-- The overlap of two configurations with a separated last spin. -/
+private lemma overlap_snoc {N : ℕ} (x y : PerceptronSpin N) :
+    R[N, Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) x.1 x.2,
+      Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) y.1 y.2] = R₁₂[N, x, y] := by
+  rw [Fin.sum_univ_castSucc, inv_mul_eq_div]
+  simp
+
+/-- **Talagrand Section 2.4, Eq. (2.70), at the end `t = 1` of the smart path.** The average of
+`(ε₁ ε₂ - q)(R_{1,2} - q)` is the second moment of `R_{1,2} - q` for the perceptron. -/
+private lemma integral_smartPath_one_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u)
+    (v : ℝ≥0) (q : ℝ) :
+    ∫ ω, ∫ σ : Fin 2 → SmartPathState N M,
+        ((((σ 0).1.2 : ℤ) : ℝ) * (((σ 1).1.2 : ℤ) : ℝ) - q) * (R₁₂[N, (σ 0).1, (σ 1).1] - q)
+        ∂(Measure.pi fun _ : Fin 2 => μ[N, M, u, 1, ω]) ∂P[N, M, v] =
+      ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, σ 0, σ 1] - q) ^ 2
+        ∂(Measure.pi fun _ : Fin 2 => G[N + 1, u, g]) ∂γ[M, N + 1] := by
+  have h := integral_integral_pi_perceptron_smart_path_one_eq (N := N) (M := M) u v
+    fun σ : Fin 2 → Fin (N + 1) → ℤˣ =>
+      (((σ 0 (Fin.last N) : ℤ) : ℝ) * ((σ 1 (Fin.last N) : ℤ) : ℝ) - q) * (R[N, σ 0, σ 1] - q)
+  simp only [overlap_snoc, Fin.snoc_last] at h
+  simp only [h, sq]
+  exact (integral_perceptron_overlap_mul_eq_last_site hu q id).symm
 
 /-- **Talagrand Section 2.4, Eq. (2.72): `ν₀(f) = (1 - q²) / (N + 1)` at `t = 0`.**
 When `q = 𝔼 tanh²(z √r)` with `r = (variance : ℝ)`, the `t = 0` smart-path average of
@@ -192,287 +203,138 @@ When `q = 𝔼 tanh²(z √r)` with `r = (variance : ℝ)`, the `t = 0` smart-pa
 theorem integral_smartPath_zero_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u)
     {D : ℝ} (hD : ∀ x, u x ≤ D) (variance : ℝ≥0) {q : ℝ}
     (hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt (variance : ℝ)) ^ 2 ∂gaussianReal 0 1) :
-    let P := smartPathDisorder
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-    let R_spin (σ τ : PerceptronSpin N) : ℝ :=
-      ((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-        ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1)
     ∫ ω, ∫ σ : Fin 2 → SmartPathState N M,
-        ((((σ 0).1.2 : ℤ) : ℝ) * (((σ 1).1.2 : ℤ) : ℝ) - q) *
-          (R_spin (σ 0).1 (σ 1).1 - q)
-        ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) ∂P =
+        ((((σ 0).1.2 : ℤ) : ℝ) * (((σ 1).1.2 : ℤ) : ℝ) - q) * (R₁₂[N, (σ 0).1, (σ 1).1] - q)
+        ∂(Measure.pi fun _ : Fin 2 => μ[N, M, u, 0, ω]) ∂P[N, M, variance] =
       (1 - q ^ 2) / (N + 1) := by
-  intro P R_spin
-  have h_tanh_var : ∫ y : ℝ, Real.tanh y ^ 2 ∂gaussianReal 0 variance = q := by
-    rw [gaussianReal_zero_eq_map_sqrt_mul variance]
-    have hmap := integral_map (μ := gaussianReal 0 1)
-      (φ := fun y : ℝ => Real.sqrt (variance : ℝ) * y) (by fun_prop)
-      (f := fun y : ℝ => Real.tanh y ^ 2)
-      ((continuous_pow 2).comp Real.continuous_tanh).aestronglyMeasurable
-    rw [hmap, hq]
-    exact integral_congr_ae (ae_of_all _ fun z => by dsimp only; congr 2; ring)
-  let R_old (ρ : Fin 2 → Fin N → ℤˣ) : ℝ :=
-    ((∑ i, ((ρ 0 i : ℤ) : ℝ) * ((ρ 1 i : ℤ) : ℝ)) / (N + 1)) - q
-  have h_alg (σ : Fin 2 → PerceptronSpin N) :
-      ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ) - q) * (R_spin (σ 0) (σ 1) - q) =
-      R_old (fun l => (σ l).1) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)) -
-      q * R_old (fun l => (σ l).1) +
-      (1 / (N + 1)) - (q / (N + 1)) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)) := by
-    have hε0 : (((σ 0).2 : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
-    have hε1 : (((σ 1).2 : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
-    dsimp only [R_spin, R_old]
-    have hprod : ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)) ^ 2 = 1 := by
-      rw [mul_pow, hε0, hε1, mul_one]
-    linear_combination (1 / ((N : ℝ) + 1)) * hprod
-  let P_ga := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-    (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-  have hFub (G : (Fin 2 → PerceptronSpin N) → ℝ) :
-      (∫ ω, ∫ x : Fin 2 → SmartPathState N M, G (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) ∂P) =
-        ∫ ω₀, ∫ y, ∫ x : Fin 2 → SmartPathState N M, G (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 =>
-            (smartPathBase N M).tilted (smartPathEnergy u 0 (ω₀, y)))
-          ∂gaussianReal 0 variance ∂P_ga := by
-    obtain ⟨C, hC⟩ := exists_abs_le_of_finite G
-    have hi : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G (fun l => (x l).1)
-        ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)))
-        (P_ga.prod (gaussianReal 0 variance)) := by
-      have hi' : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) P :=
-        integrable_integral_pi_perceptron_smart_path hu 0
-          ((measurable_spin_only G).comp measurable_snd) (fun _ _ => hC _)
-      dsimp only [P] at hi'
-      rwa [smartPathDisorder_eq] at hi'
-    dsimp only [P]
-    rw [smartPathDisorder_eq]
-    exact integral_prod _ hi
-  have hdec1_pair := integral_perceptron_smart_path_decoupled_endpoint (N := N) (M := M) (n := 2)
-    hu hD variance Finset.univ R_old
-  dsimp only at hdec1_pair
-  have hdec1 := hdec1_pair.1
-  have hdec2_pair := integral_perceptron_smart_path_decoupled_endpoint (N := N) (M := M) (n := 2)
-    hu hD variance Finset.univ (fun _ => (1 : ℝ))
-  dsimp only at hdec2_pair
-  have hdec2 := hdec2_pair.1
-  have hcard2 : (Finset.univ : Finset (Fin 2)).card = 2 := by simp
-  have hprod2 (σ : Fin 2 → PerceptronSpin N) :
-      ∏ l ∈ (Finset.univ : Finset (Fin 2)), (((σ l).2 : ℤˣ) : ℝ) =
-        (((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ) := by
-    rw [Fin.prod_univ_two]
-  simp_rw [hcard2, hprod2, h_tanh_var] at hdec1 hdec2
-  rw [← hFub (fun σ => R_old (fun l => (σ l).1) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))),
-    ← hFub (fun σ => R_old (fun l => (σ l).1))] at hdec1
-  rw [← hFub (fun σ => (1 : ℝ) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))),
-    ← hFub (fun _ => (1 : ℝ))] at hdec2
-  simp only [one_mul] at hdec2
-  have hone : ∫ ω, ∫ _x : Fin 2 → SmartPathState N M, (1 : ℝ)
-      ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) ∂P = 1 := by
-    have hP : IsProbabilityMeasure P := by dsimp [P]; rw [smartPathDisorder_eq]; infer_instance
-    have hμ (ω : SmartPathDisorder N M) :
-        IsProbabilityMeasure ((smartPathBase N M).tilted (smartPathEnergy u 0 ω)) :=
-      isProbabilityMeasure_tilted_perceptron_smart_path_energy hu hD ω 0
-    simp
-  rw [hone, mul_one] at hdec2
-  have hν_lin (G₁ G₂ : (Fin 2 → PerceptronSpin N) → ℝ) (c₁ c₂ : ℝ) :
-      (∫ ω, ∫ x : Fin 2 → SmartPathState N M,
-          (c₁ * G₁ (fun l => (x l).1) + c₂ * G₂ (fun l => (x l).1))
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) ∂P) =
-        c₁ * (∫ ω, ∫ x : Fin 2 → SmartPathState N M, G₁ (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) ∂P) +
-        c₂ * (∫ ω, ∫ x : Fin 2 → SmartPathState N M, G₂ (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 =>
-            (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) ∂P) := by
-    obtain ⟨C₁, hC₁⟩ := exists_abs_le_of_finite G₁
-    obtain ⟨C₂, hC₂⟩ := exists_abs_le_of_finite G₂
-    have hin1 (ω : SmartPathDisorder N M) :
-        Integrable (fun x : Fin 2 → SmartPathState N M => G₁ (fun l => (x l).1))
-          (Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) :=
-      Integrable.of_bound (measurable_spin_only G₁).aestronglyMeasurable C₁
-        (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact hC₁ _)
-    have hin2 (ω : SmartPathDisorder N M) :
-        Integrable (fun x : Fin 2 → SmartPathState N M => G₂ (fun l => (x l).1))
-          (Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) :=
-      Integrable.of_bound (measurable_spin_only G₂).aestronglyMeasurable C₂
-        (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact hC₂ _)
-    have hpt_lin (ω : SmartPathDisorder N M) :
-        (∫ x : Fin 2 → SmartPathState N M,
-          (c₁ * G₁ (fun l => (x l).1) + c₂ * G₂ (fun l => (x l).1))
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) =
-        c₁ * (∫ x : Fin 2 → SmartPathState N M, G₁ (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) +
-        c₂ * (∫ x : Fin 2 → SmartPathState N M, G₂ (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) := by
-      have heq : (fun x : Fin 2 → SmartPathState N M =>
-          c₁ * G₁ (fun l => (x l).1) + c₂ * G₂ (fun l => (x l).1)) =
-          (fun x => c₁ * G₁ (fun l => (x l).1)) + (fun x => c₂ * G₂ (fun l => (x l).1)) := rfl
-      rw [heq, integral_add' ((hin1 ω).const_mul c₁) ((hin2 ω).const_mul c₂),
-        integral_const_mul, integral_const_mul]
-    simp_rw [hpt_lin]
-    have hout1 : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G₁ (fun l => (x l).1)
-        ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) P :=
-      integrable_integral_pi_perceptron_smart_path hu 0
-        ((measurable_spin_only G₁).comp measurable_snd) (fun _ _ => hC₁ _)
-    have hout2 : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G₂ (fun l => (x l).1)
-        ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) P :=
-      integrable_integral_pi_perceptron_smart_path hu 0
-        ((measurable_spin_only G₂).comp measurable_snd) (fun _ _ => hC₂ _)
-    have heq2 : (fun ω =>
-        c₁ * (∫ x : Fin 2 → SmartPathState N M, G₁ (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) +
-        c₂ * (∫ x : Fin 2 → SmartPathState N M, G₂ (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)))) =
-        (fun ω => c₁ * ∫ x, G₁ (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) +
-        (fun ω => c₂ * ∫ x, G₂ (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) := rfl
-    rw [heq2, integral_add' (hout1.const_mul c₁) (hout2.const_mul c₂),
-      integral_const_mul, integral_const_mul]
-  let A_term (σ : Fin 2 → PerceptronSpin N) : ℝ :=
-    R_old (fun l => (σ l).1) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)) -
-      q * R_old (fun l => (σ l).1)
-  let B_term (σ : Fin 2 → PerceptronSpin N) : ℝ :=
-    (1 / (N + 1)) - (q / (N + 1)) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))
-  have hf_eq : (fun x : Fin 2 → SmartPathState N M =>
-      ((((x 0).1.2 : ℤ) : ℝ) * (((x 1).1.2 : ℤ) : ℝ) - q) *
-        (R_spin (x 0).1 (x 1).1 - q)) =
-      fun x => 1 * A_term (fun l => (x l).1) + 1 * B_term (fun l => (x l).1) := by
-    funext x
-    rw [h_alg (fun l => (x l).1)]
-    dsimp only [A_term, B_term]
-    ring
-  simp_rw [hf_eq]
-  rw [hν_lin A_term B_term 1 1, one_mul, one_mul]
-  let G_A1 (σ : Fin 2 → PerceptronSpin N) : ℝ :=
-    R_old (fun l => (σ l).1) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))
-  let G_A2 (σ : Fin 2 → PerceptronSpin N) : ℝ := R_old (fun l => (σ l).1)
-  let G_B2 (σ : Fin 2 → PerceptronSpin N) : ℝ := (((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)
-  have hA_eq (x : Fin 2 → SmartPathState N M) :
-      A_term (fun l => (x l).1) = 1 * G_A1 (fun l => (x l).1) + (-q) * G_A2 (fun l => (x l).1) := by
-    dsimp only [A_term, G_A1, G_A2]; ring
-  have hB_eq (x : Fin 2 → SmartPathState N M) :
-      B_term (fun l => (x l).1) =
-        (1 / ((N : ℝ) + 1)) * (fun _ : Fin 2 → PerceptronSpin N => (1 : ℝ)) (fun l => (x l).1) +
-        (-(q / ((N : ℝ) + 1))) * G_B2 (fun l => (x l).1) := by
-    dsimp only [B_term, G_B2]; ring
-  have hA_int : (∫ ω, ∫ x : Fin 2 → SmartPathState N M, A_term (fun l => (x l).1)
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) ∂P) = 0 := by
-    simp_rw [hA_eq]
-    rw [hν_lin G_A1 G_A2 1 (-q)]
-    dsimp only [G_A1, G_A2]
-    rw [hdec1]
-    ring
-  have hB_int : (∫ ω, ∫ x : Fin 2 → SmartPathState N M, B_term (fun l => (x l).1)
-      ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω)) ∂P) =
-      (1 - q ^ 2) / (N + 1) := by
-    simp_rw [hB_eq]
-    rw [hν_lin (fun _ => (1 : ℝ)) G_B2 (1 / ((N : ℝ) + 1)) (-(q / ((N : ℝ) + 1))), hone]
-    dsimp only [G_B2]
-    rw [hdec2]
-    ring
-  rw [hA_int, hB_int, zero_add]
+  obtain ⟨ν, hν, hνF⟩ := exists_spin_law (N := N) (M := M) (Fin 2) hu hD 0 variance
+  have htanh : ∫ y : ℝ, Real.tanh y ^ 2 ∂gaussianReal 0 variance = q := by
+    rw [gaussianReal_zero_eq_map_sqrt_mul, integral_map (f := fun y => Real.tanh y ^ 2)
+      (by fun_prop) (Real.continuous_tanh.pow 2).aestronglyMeasurable, hq]
+    simp only [mul_comm]
+  -- the decoupling of the last spins, for functions of the old spins
+  have hdec (F : (Fin 2 → Fin N → ℤˣ) → ℝ) :
+      ∫ a, F (fun l => (a l).1) * ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)) ∂ν =
+        q * ∫ a, F (fun l => (a l).1) ∂ν := by
+    have hprod (F : (Fin 2 → PerceptronSpin N) → ℝ) :
+        ∫ ω, ∫ y, ∫ x : Fin 2 → SmartPathState N M, F (fun l => (x l).1)
+          ∂(Measure.pi fun _ : Fin 2 => μ[N, M, u, 0, (ω, y)]) ∂gaussianReal 0 variance
+          ∂(γ[M, N].prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) = ∫ a, F a ∂ν := by
+      obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+      rw [← hνF F, smartPathDisorder_eq]
+      exact (integral_prod _ (integrable_integral_pi_perceptron_smart_path hu 0
+        (Φ := fun _ x => F fun l => (x l).1) ((measurable_spin_only F).comp measurable_snd)
+        fun _ _ => hC _)).symm
+    have h := (integral_perceptron_smart_path_decoupled_endpoint (N := N) (M := M) hu hD variance
+      Finset.univ F).1
+    simp only [Fin.prod_univ_two, Finset.card_univ, Fintype.card_fin, htanh] at h
+    exact (hprod _).symm.trans (h.trans (congrArg (q * ·) (hprod fun a => F fun l => (a l).1)))
+  rw [hνF fun a => (((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q)]
+  have h₁ := hdec fun ρ => (∑ i, ((ρ 0 i : ℤ) : ℝ) * ((ρ 1 i : ℤ) : ℝ)) / (N + 1) - q
+  have h₂ := hdec fun _ => 1
+  simp only [one_mul, integral_const, probReal_univ, smul_eq_mul, mul_one] at h₂
+  have halg (a : Fin 2 → PerceptronSpin N) :
+      (((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q) =
+        ((∑ i, (((a 0).1 i : ℤ) : ℝ) * (((a 1).1 i : ℤ) : ℝ)) / (N + 1) - q) *
+          ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)) -
+        q * ((∑ i, (((a 0).1 i : ℤ) : ℝ) * (((a 1).1 i : ℤ) : ℝ)) / (N + 1) - q) +
+        (1 / (N + 1) - q / (N + 1) * ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ))) := by
+    have h : (((a 0).2 : ℤ) : ℝ) ^ 2 * (((a 1).2 : ℤ) : ℝ) ^ 2 = 1 := by
+      rw [Int.units_cast_sq, Int.units_cast_sq, one_mul]
+    linear_combination (1 / ((N : ℝ) + 1)) * h
+  simp only [halg]
+  rw [integral_add .of_finite .of_finite, integral_sub .of_finite .of_finite,
+    integral_sub .of_finite .of_finite, integral_const_mul, integral_const_mul, h₁, h₂,
+    integral_const, probReal_univ, one_smul]
+  ring
 
 /-! ### Overlap concentration Eq. (2.69) -/
 
 /-- **Overlap concentration at `M = 0` constraints:** with `0` constraints (`α = 0`), the fixed
 point of (2.68) is `r = 0, q = 0`, and under the uniform hypercube measure on `Fin (N + 1) → ℤˣ`,
 `ν((R_{1,2} - 0)²) = 1 / (N + 1)`. -/
-private lemma integral_perceptron_overlap_sq_zero_constraints (N : ℕ) (u : ℝ → ℝ) :
-    ∫ g : Fin 0 → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-        (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - 0) ^ 2
-        ∂(Measure.pi fun _ : Fin 2 =>
-          (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-            fun τ : Fin (N + 1) → ℤˣ =>
-              ∑ k : Fin 0, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))
-        ∂(Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) =
-      1 / ((N : ℝ) + 1) := by
-  have h0_sum (g : Fin 0 → Fin (N + 1) → ℝ) :
-      (fun τ : Fin (N + 1) → ℤˣ =>
-        ∑ k : Fin 0, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))) =
-      fun τ : Fin (N + 1) → ℤˣ => ∑ k : Fin 0,
-        (0 : ℝ → ℝ) ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)) := by
-    funext _; exact Finset.sum_congr rfl fun k _ => Fin.elim0 k
-  have h0_int : (∫ g : Fin 0 → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-      (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - 0) ^ 2
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-          fun τ : Fin (N + 1) → ℤˣ =>
-            ∑ k : Fin 0, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))
-      ∂(Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) =
-    ∫ g : Fin 0 → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-      (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - 0) ^ 2
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-          fun τ : Fin (N + 1) → ℤˣ =>
-            ∑ k : Fin 0, (0 : ℝ → ℝ) ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))
-      ∂(Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
-    integral_congr_ae (ae_of_all _ fun g => by dsimp only; rw [h0_sum g])
-  rw [h0_int]
-  have hsym := integral_perceptron_overlap_mul_eq_last_site (N := N) (M := 0) (u := 0)
-    measurable_const 0 id
-  dsimp only [id_eq] at hsym
-  have hlhs : (∫ g : Fin 0 → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-      (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - 0) ^ 2
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-          fun τ : Fin (N + 1) → ℤˣ =>
-            ∑ k : Fin 0, (0 : ℝ → ℝ) ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))
-      ∂(Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) =
-    ∫ g : Fin 0 → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-      ((((σ 0 (Fin.last N) : ℤ) : ℝ) * ((σ 1 (Fin.last N) : ℤ) : ℝ) - 0) *
-        (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - 0))
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-          fun τ : Fin (N + 1) → ℤˣ =>
-            ∑ k : Fin 0, (0 : ℝ → ℝ) ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))
-      ∂(Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
-    rw [← hsym]
-    exact integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun _ => by ring))
-  rw [hlhs, ← integral_integral_pi_perceptron_smart_path_one_eq (N := N) (M := 0) 0 0]
-  let P_z := smartPathDisorder
-    (Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin N => gaussianReal 0 1) 0
-  have h10 : (∫ ω, ∫ x : Fin 2 → SmartPathState N 0,
-      ((((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x 0).1.1 (x 0).1.2)
-          (Fin.last N) : ℤ) : ℝ) *
-        (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x 1).1.1 (x 1).1.2)
-          (Fin.last N) : ℤ) : ℝ) - 0) *
-        (((N : ℝ) + 1)⁻¹ *
-          ∑ i, (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x 0).1.1 (x 0).1.2) i : ℤ) : ℝ) *
-            (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x 1).1.1 (x 1).1.2) i : ℤ) : ℝ) - 0)
-      ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N 0).tilted (smartPathEnergy 0 1 ω)) ∂P_z) =
-    ∫ ω, ∫ x : Fin 2 → SmartPathState N 0,
-      ((((x 0).1.2 : ℤ) : ℝ) * (((x 1).1.2 : ℤ) : ℝ) - 0) *
-        (((∑ i, (((x 0).1.1 i : ℤ) : ℝ) * (((x 1).1.1 i : ℤ) : ℝ)) +
-          (((x 0).1.2 : ℤ) : ℝ) * (((x 1).1.2 : ℤ) : ℝ)) / (N + 1) - 0)
-      ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N 0).tilted (smartPathEnergy 0 0 ω)) ∂P_z := by
-    have hae : ∀ᵐ ω ∂P_z, ω.2 = 0 := by
-      dsimp only [P_z]
-      rw [smartPathDisorder_eq]
-      have hy : ∀ᵐ y : ℝ ∂gaussianReal 0 (0 : ℝ≥0), y = 0 := by
-        rw [gaussianReal_zero_var]
-        exact (ae_dirac_iff (measurableSet_singleton 0)).2 rfl
-      exact (Measure.quasiMeasurePreserving_snd).ae hy
-    refine integral_congr_ae (hae.mono fun ω hω => ?_)
-    dsimp only
-    have hE : smartPathEnergy (0 : ℝ → ℝ) 1 ω = smartPathEnergy (0 : ℝ → ℝ) 0 ω := by
-      funext x
-      rw [smartPathEnergy_eq, smartPathEnergy_eq, hω]
-      ring
-    rw [hE]
-    refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    have hsum_snoc : ∑ i : Fin (N + 1),
-        (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x 0).1.1 (x 0).1.2) i : ℤ) : ℝ) *
-          (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x 1).1.1 (x 1).1.2) i : ℤ) : ℝ) =
-        (∑ i : Fin N, (((x 0).1.1 i : ℤ) : ℝ) * (((x 1).1.1 i : ℤ) : ℝ)) +
-          (((x 0).1.2 : ℤ) : ℝ) * (((x 1).1.2 : ℤ) : ℝ) := by
-      rw [Fin.sum_univ_castSucc]
-      simp
-    simp only [Fin.snoc_last, hsum_snoc]
-    ring
-  rw [h10]
-  have hdec0 := integral_smartPath_zero_last_spin_eq (N := N) (M := 0)
-    (u := 0) measurable_const (D := 0) (fun _ => le_rfl) 0 (q := 0) (by simp)
-  simpa using hdec0
+private lemma integral_perceptron_overlap_sq_zero_constraints (N : ℕ) {u : ℝ → ℝ}
+    (hu : Measurable u) {D : ℝ} (hD : ∀ x, u x ≤ D) :
+    ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, σ 0, σ 1] - 0) ^ 2
+        ∂(Measure.pi fun _ : Fin 2 => G[N + 1, u, g]) ∂γ[0, N + 1] = 1 / ((N : ℝ) + 1) := by
+  rw [← integral_smartPath_one_last_spin_eq hu 0 0]
+  refine Eq.trans (integral_congr_ae ?_) ((integral_smartPath_zero_last_spin_eq (N := N) (M := 0)
+    hu hD 0 (q := 0) (by simp)).trans (by simp))
+  have hy : ∀ᵐ ω ∂P[N, 0, 0], ω.2 = 0 := by
+    rw [smartPathDisorder_eq, gaussianReal_zero_var]
+    exact Measure.quasiMeasurePreserving_snd.ae
+      ((ae_dirac_iff (measurableSet_singleton 0)).2 rfl)
+  refine hy.mono fun ω hω => ?_
+  have hE : smartPathEnergy u 1 ω = smartPathEnergy u 0 ω := by
+    funext x
+    simp [smartPathEnergy_eq, hω]
+  simp only [hE]
+
+/-- **The derivative of `ν_t(f)` for `f = (ε₁ ε₂ - q)(R_{1,2} - q)`** (Proposition 2.3.6 with
+`p₁ = p₂ = 2`, Lemma 2.3.7 and `|f| ≤ 2 |R_{1,2} - q|`): it is at most a constant times
+`α (ν((R_{1,2} - q)²) + 1 / (N + 1))`. -/
+private lemma exists_hasDerivAt_smartPath_last_spin_abs_le (D : ℝ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+      (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) → ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1 →
+      ∀ {t q : ℝ}, t ∈ Ioo (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 → ∃ d,
+        HasDerivAt (fun t => ∫ ω, ∫ σ : Fin 2 → SmartPathState N (M + 1),
+          ((((σ 0).1.2 : ℤ) : ℝ) * (((σ 1).1.2 : ℤ) : ℝ) - q) * (R₁₂[N, (σ 0).1, (σ 1).1] - q)
+          ∂(Measure.pi fun _ : Fin 2 => μ[N, M + 1, u, t, ω])
+          ∂P[N, M + 1, (((M : ℝ) + 1) / ((N : ℝ) + 1) * perceptronRhat u q).toNNReal]) d t ∧
+        |d| ≤ ((M : ℝ) + 1) / ((N : ℝ) + 1) * K *
+          (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, σ 0, σ 1] - q) ^ 2
+            ∂(Measure.pi fun _ : Fin 2 => G[N + 1, u, g]) ∂γ[M + 1, N + 1] +
+              1 / ((N : ℝ) + 1)) := by
+  obtain ⟨K₁, hK₁, h_der⟩ := exists_hasDerivAt_smartPath_abs_le_holder (Fin 2) D
+  obtain ⟨K₂, hK₂, h_dom⟩ := integral_smartPath_fin_two_le_two_mul_perceptron D
+  refine ⟨4 * K₁ + K₂, by positivity, fun N M u hd hb hα t q ht hq => ?_⟩
+  obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
+  have hα0 : 0 ≤ ((M : ℝ) + 1) / ((N : ℝ) + 1) := by positivity
+  obtain ⟨d, hd', hbd⟩ := h_der N M ht hq hd hb (fun a => (((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) *
+    (R₁₂[N, a 0, a 1] - q)) .two_two
+  have hQ := h_dom N M ⟨ht.1.le, ht.2.le⟩ hq hd hb
+    ((mul_le_mul_of_nonneg_left (by linarith) hα0).trans hα)
+    (fun σ => (R[N, σ 0, σ 1] - q) ^ 2) fun _ => sq_nonneg _
+  simp only [overlap_snoc] at hQ
+  obtain ⟨ν, hν, hνF⟩ := exists_spin_law (N := N) (M := M + 1) (Fin 2) hu.measurable hu.le t
+    (((M : ℝ) + 1) / ((N : ℝ) + 1) * perceptronRhat u q).toNNReal
+  refine ⟨d, hd', hbd.trans ?_⟩
+  have h₁ := hνF fun a => |(((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q)| ^ (2 : ℝ)
+  have h₂ := hνF fun a => |R₁₂[N, a 0, a 1] - q| ^ (2 : ℝ)
+  have h₃ := hνF fun a => |(((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q)|
+  have h₄ := hνF fun a => (R₁₂[N, a 0, a 1] - q) ^ 2
+  rw [h₄] at hQ
+  rw [h₁, h₂, h₃]
+  simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow]
+  have hf (a : Fin 2 → PerceptronSpin N) :
+      |(((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q)| ≤
+        2 * |R₁₂[N, a 0, a 1] - q| := by
+    refine (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_right ((abs_sub _ _).trans ?_)
+      (abs_nonneg _))
+    rw [abs_mul, abs_unit_intCast, abs_unit_intCast, abs_of_nonneg hq.1]
+    linarith [hq.2]
+  have hA : ∫ a, ((((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q)) ^ 2 ∂ν ≤
+      4 * ∫ a, (R₁₂[N, a 0, a 1] - q) ^ 2 ∂ν := by
+    rw [← integral_const_mul]
+    refine integral_mono .of_finite .of_finite fun a => ?_
+    simpa only [mul_pow, sq_abs, show (2 : ℝ) ^ 2 = 4 by norm_num] using
+      pow_le_pow_left₀ (abs_nonneg _) (hf a) 2
+  have hB : ∫ a, |(((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q)| ∂ν ≤ 4 :=
+    (integral_mono .of_finite .of_finite fun a => (hf a).trans
+      (show _ ≤ (4 : ℝ) by linarith [abs_perceptron_overlap_sub_le_two hq (a 0) (a 1)])).trans_eq
+      (by simp)
+  have hQ₀ : 0 ≤ ∫ a, (R₁₂[N, a 0, a 1] - q) ^ 2 ∂ν := integral_nonneg fun _ => sq_nonneg _
+  have hsqrt : √(∫ a, ((((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q)) ^ 2 ∂ν) *
+      √(∫ a, (R₁₂[N, a 0, a 1] - q) ^ 2 ∂ν) ≤ 2 * ∫ a, (R₁₂[N, a 0, a 1] - q) ^ 2 ∂ν := by
+    rw [← Real.sqrt_mul' _ hQ₀, Real.sqrt_le_iff]
+    exact ⟨by positivity, by nlinarith [mul_le_mul_of_nonneg_right hA hQ₀]⟩
+  have hν₀ := nonneg_of_mul_nonneg_right (hQ₀.trans hQ) two_pos
+  have hN : 0 ≤ 1 / ((N : ℝ) + 1) := by positivity
+  rw [mul_assoc, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left (add_le_add
+    (hsqrt.trans (mul_le_mul_of_nonneg_left hQ zero_le_two))
+    (mul_le_mul_of_nonneg_left hB hN)) hK₁).trans ?_) hα0
+  linear_combination mul_nonneg hK₂ (add_nonneg hν₀ hN)
 
 /-- **Theorem 2.4.1 (overlap concentration part, Eq. (2.69)), for any solution `(q, r)` of (2.68).**
 Given `D ∈ ℝ`, there exist constants `K(D) ≥ 0` and `L ≥ 0` (chosen before `N, M, u, q, r`) such
@@ -499,216 +361,39 @@ theorem integral_perceptron_overlap_sub_sq_le (D : ℝ) :
                   ∑ k, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))
             ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) ≤
           L / ((N : ℝ) + 1) := by
-  obtain ⟨K_der, hK_der0, h_der⟩ := exists_hasDerivAt_smartPath_abs_le_holder (Fin 2) D
-  obtain ⟨K_dom, hK_dom0, h_dom⟩ := integral_smartPath_fin_two_le_two_mul_perceptron D
-  let K' : ℝ := max K_dom (8 * K_der)
-  refine ⟨K', 3, le_max_of_le_left hK_dom0, by norm_num, ?_⟩
-  intro N M u hd hb hα q r hq hr
-  rcases M with _ | M
-  · have hr0 : r = 0 := by simp [hr]
-    have hq0 : q = 0 := by simp [hq, hr0]
-    rw [hq0, integral_perceptron_overlap_sq_zero_constraints N u]
-    exact div_le_div_of_nonneg_right (by norm_num) (by positivity)
+  obtain ⟨K, hK, h_der⟩ := exists_hasDerivAt_smartPath_last_spin_abs_le D
+  refine ⟨2 * K, 3, by positivity, by norm_num, fun N M u hd hb hα q r hq hr => ?_⟩
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
-  have hα_cast : ((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) = α := by push_cast; rfl
-  rw [hα_cast] at hα hr
-  have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  have hα_dom : α * K_dom ≤ 1 :=
-    (mul_le_mul_of_nonneg_left (le_max_left K_dom (8 * K_der)) hα0).trans hα
-  have hα_der : α * (8 * K_der) ≤ 1 :=
-    (mul_le_mul_of_nonneg_left (le_max_right K_dom (8 * K_der)) hα0).trans hα
-  have hq_mem : q ∈ Icc (0 : ℝ) 1 := by
-    rw [hq]
-    have heq : (∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1) =
-        ∫ z : ℝ, Real.tanh (1 * Real.sqrt r * z + 0) ^ 2 ∂gaussianReal 0 1 := by
-      congr 1; ext z; ring_nf
-    rw [heq]
-    exact fixedPointMap_mem_Icc 1 0 r
-  let rhat := perceptronRhat u q
-  have hrhat0 : 0 ≤ rhat := perceptronRhat_nonneg u q
-  let variance : ℝ≥0 := (α * rhat).toNNReal
-  have hvar_eq : (variance : ℝ) = r := by
-    rw [hr]; exact Real.coe_toNNReal _ (mul_nonneg hα0 hrhat0)
-  let P_sp := smartPathDisorder
-    (Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-  let R_spin (a b : PerceptronSpin N) : ℝ :=
-    ((∑ i, ((a.1 i : ℤ) : ℝ) * ((b.1 i : ℤ) : ℝ)) + ((a.2 : ℤ) : ℝ) * ((b.2 : ℤ) : ℝ)) / (N + 1)
-  let f_sp (a : Fin 2 → PerceptronSpin N) : ℝ :=
-    ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q) * (R_spin (a 0) (a 1) - q)
-  let F_full (σ : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ :=
-    (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) ^ 2
-  let Q_val : ℝ :=
-    ∫ g : Fin (M + 1) → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, F_full σ
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-          (fun τ : Fin (N + 1) → ℤˣ =>
-            ∑ k, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))))
-      ∂(Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-  have hQ_nonneg : 0 ≤ Q_val :=
-    integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  let g_path (t : ℝ) : ℝ :=
-    ∫ ω, ∫ σ : Fin 2 → SmartPathState N (M + 1), f_sp (fun r' => (σ r').1)
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (smartPathBase N (M + 1)).tilted (smartPathEnergy u t ω)) ∂P_sp
-  have hg1_eq : g_path 1 = Q_val := by
-    let F_last (σ : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ :=
-      ((((σ 0 (Fin.last N) : ℤ) : ℝ) * ((σ 1 (Fin.last N) : ℤ) : ℝ) - q) *
-        (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q))
-    have hsnoc (a : Fin 2 → PerceptronSpin N) :
-        f_sp a =
-          F_last (fun r' => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (a r').1 (a r').2) := by
-      dsimp only [f_sp, F_last, R_spin]
-      have hsum_snoc : ∑ i : Fin (N + 1),
-          (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (a 0).1 (a 0).2) i : ℤ) : ℝ) *
-            (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (a 1).1 (a 1).2) i : ℤ) : ℝ) =
-          (∑ i : Fin N, (((a 0).1 i : ℤ) : ℝ) * (((a 1).1 i : ℤ) : ℝ)) +
-            (((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) := by
-        rw [Fin.sum_univ_castSucc]; simp
-      simp only [Fin.snoc_last, hsum_snoc]
-      ring
-    dsimp only [g_path]
-    simp_rw [hsnoc]
-    rw [integral_integral_pi_perceptron_smart_path_one_eq (N := N) (M := M + 1) u variance F_last]
-    have hsym := integral_perceptron_overlap_mul_eq_last_site (N := N) (M := M + 1)
-      hu.measurable q id
-    dsimp only [id_eq] at hsym
-    rw [← hsym]
-    exact integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun _ => by
-      dsimp only [F_full]; ring))
-  have hg0_eq : g_path 0 = (1 - q ^ 2) / ((N : ℝ) + 1) :=
-    integral_smartPath_zero_last_spin_eq hu.measurable (fun x => hu.le x) variance
-      (by rwa [hvar_eq])
-  have hg_cont : ContinuousOn g_path (Icc 0 1) :=
-    continuousOn_integral_integral_pi_perceptron_smart_path hu.continuous hu.abs_le variance f_sp
-  let B_der : ℝ := α * K_der * (4 * Q_val + 4 / ((N : ℝ) + 1))
-  have h_eps_sub (a : Fin 2 → PerceptronSpin N) :
-      |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q| ≤ 2 := by
-    have h1 : |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)| = 1 := by
-      rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
-    have h2 := abs_sub ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)) q
-    rw [h1, abs_of_nonneg hq_mem.1] at h2
-    linarith [hq_mem.2]
-  have hf_le_two_d (a : Fin 2 → PerceptronSpin N) :
-      |f_sp a| ≤ 2 * |R_spin (a 0) (a 1) - q| := by
-    dsimp only [f_sp]
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_right (h_eps_sub a) (abs_nonneg _)
-  have hf_le_four (a : Fin 2 → PerceptronSpin N) : |f_sp a| ≤ 4 := by
-    have hd2 : |R_spin (a 0) (a 1) - q| ≤ 2 := abs_perceptron_overlap_sub_le_two hq_mem _ _
-    linarith [hf_le_two_d a]
-  have hf_sq_le (a : Fin 2 → PerceptronSpin N) :
-      |f_sp a| ^ (2 : ℝ) ≤ 4 * |R_spin (a 0) (a 1) - q| ^ (2 : ℝ) := by
-    rw [Real.rpow_two, Real.rpow_two]
-    have h1 := hf_le_two_d a
-    nlinarith [abs_nonneg (f_sp a)]
-  have hg_deriv (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) :
-      ∃ d', HasDerivAt g_path d' t ∧ |d'| ≤ B_der := by
-    have hp22 : (2 : ℝ).HolderConjugate 2 := by
-      rw [Real.holderConjugate_iff]; norm_num
-    obtain ⟨d', hd', hbd⟩ := h_der N M ht hq_mem hd hb f_sp hp22
-    refine ⟨d', hd', hbd.trans ?_⟩
-    have hI1_le : (∫ ω, ∫ σ : Fin 2 → SmartPathState N (M + 1),
-        |f_sp (fun r' => (σ r').1)|
-        ∂(Measure.pi fun _ : Fin 2 =>
-          (smartPathBase N (M + 1)).tilted (smartPathEnergy u t ω)) ∂P_sp) ≤ 4 := by
-      have hm := integral_integral_pi_perceptron_smart_path_mono (N := N) (M := M + 1)
-        hu.measurable t variance
-        (G₁ := fun a => |f_sp a|) (G₂ := fun _ => (4 : ℝ)) hf_le_four
-      dsimp only at hm
-      have hP_prob : IsProbabilityMeasure P_sp := by
-        dsimp [P_sp]; rw [smartPathDisorder_eq]; infer_instance
-      have hμ_prob (ω : SmartPathDisorder N (M + 1)) :
-          IsProbabilityMeasure ((smartPathBase N (M + 1)).tilted (smartPathEnergy u t ω)) :=
-        isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable
-          (fun x => hu.le x) ω t
-      simpa using hm
-    let B_t : ℝ := ∫ ω, ∫ a : Fin 2 → SmartPathState N (M + 1),
-      |R_spin (a 0).1 (a 1).1 - q| ^ (2 : ℝ)
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (smartPathBase N (M + 1)).tilted (smartPathEnergy u t ω)) ∂P_sp
-    have hBt0 : 0 ≤ B_t := integral_nonneg fun _ => integral_nonneg fun _ =>
-      Real.rpow_nonneg (abs_nonneg _) _
-    have hBt_le_2Q : B_t ≤ 2 * Q_val := by
-      have hBt_eq : B_t = ∫ ω, ∫ σ : Fin 2 → SmartPathState N (M + 1),
-          F_full (fun r' => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (σ r').1.1 (σ r').1.2)
-          ∂(Measure.pi fun _ : Fin 2 =>
-            (smartPathBase N (M + 1)).tilted (smartPathEnergy u t ω)) ∂P_sp := by
-        refine integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun σ => ?_))
-        dsimp only [F_full, R_spin]
-        rw [Real.rpow_two, sq_abs]
-        have hsum_snoc : ∑ i : Fin (N + 1),
-            (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (σ 0).1.1 (σ 0).1.2) i : ℤ) : ℝ) *
-              (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (σ 1).1.1 (σ 1).1.2) i : ℤ) : ℝ) =
-            (∑ i : Fin N, (((σ 0).1.1 i : ℤ) : ℝ) * (((σ 1).1.1 i : ℤ) : ℝ)) +
-              (((σ 0).1.2 : ℤ) : ℝ) * (((σ 1).1.2 : ℤ) : ℝ) := by
-          rw [Fin.sum_univ_castSucc]; simp
-        rw [hsum_snoc]
-        ring
-      rw [hBt_eq]
-      exact h_dom N M ⟨ht.1.le, ht.2.le⟩ hq_mem hd hb hα_dom F_full (fun _ => sq_nonneg _)
-    let A_t : ℝ := ∫ ω, ∫ σ : Fin 2 → SmartPathState N (M + 1),
-      |f_sp (fun r' => (σ r').1)| ^ (2 : ℝ)
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (smartPathBase N (M + 1)).tilted (smartPathEnergy u t ω)) ∂P_sp
-    have hAt_le_4Bt : A_t ≤ 4 * B_t := by
-      have hm := integral_integral_pi_perceptron_smart_path_mono (N := N) (M := M + 1)
-        hu.measurable t variance
-        (G₁ := fun a => |f_sp a| ^ (2 : ℝ))
-        (G₂ := fun a => 4 * |R_spin (a 0) (a 1) - q| ^ (2 : ℝ)) hf_sq_le
-      dsimp only at hm
-      refine hm.trans_eq ?_
-      dsimp only [B_t]
-      rw [← integral_const_mul]
-      exact integral_congr_ae (ae_of_all _ fun ω => by
-        dsimp only
-        rw [integral_const_mul])
-    have hprod_AtBt : A_t ^ (1 / (2 : ℝ)) * B_t ^ (1 / (2 : ℝ)) ≤ 4 * Q_val := by
-      have hrpow_sqrt (x : ℝ) : x ^ (1 / (2 : ℝ)) = Real.sqrt x :=
-        (Real.sqrt_eq_rpow x).symm
-      rw [hrpow_sqrt A_t, hrpow_sqrt B_t]
-      have hsqrt4 : Real.sqrt 4 = 2 := by
-        rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
-      have hs1 : Real.sqrt A_t ≤ 2 * Real.sqrt B_t := by
-        calc Real.sqrt A_t ≤ Real.sqrt (4 * B_t) := Real.sqrt_le_sqrt hAt_le_4Bt
-          _ = Real.sqrt 4 * Real.sqrt B_t := Real.sqrt_mul (by norm_num) B_t
-          _ = 2 * Real.sqrt B_t := by rw [hsqrt4]
-      calc Real.sqrt A_t * Real.sqrt B_t
-          ≤ (2 * Real.sqrt B_t) * Real.sqrt B_t :=
-            mul_le_mul_of_nonneg_right hs1 (Real.sqrt_nonneg _)
-        _ = 2 * (Real.sqrt B_t * Real.sqrt B_t) := by ring
-        _ = 2 * B_t := by rw [Real.mul_self_sqrt hBt0]
-        _ ≤ 2 * (2 * Q_val) := mul_le_mul_of_nonneg_left hBt_le_2Q zero_le_two
-        _ = 4 * Q_val := by ring
-    dsimp only [B_der]
-    refine mul_le_mul_of_nonneg_left (add_le_add hprod_AtBt ?_) (mul_nonneg hα0 hK_der0)
-    have h1N : 0 ≤ 1 / ((N : ℝ) + 1) := by positivity
-    calc 1 / ((N : ℝ) + 1) * _ ≤ 1 / ((N : ℝ) + 1) * 4 :=
-          mul_le_mul_of_nonneg_left hI1_le h1N
-      _ = 4 / ((N : ℝ) + 1) := by ring
-  have hinc : |g_path 1 - g_path 0| ≤ B_der := by
-    have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hg_cont hg_deriv
-      (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
-    simpa only [sub_zero, abs_one, mul_one, Real.norm_eq_abs] using h
-  rw [hg1_eq, hg0_eq] at hinc
-  have hQ_le : Q_val ≤ (1 - q ^ 2) / ((N : ℝ) + 1) + B_der := by
-    linarith [(abs_le.1 hinc).2]
-  have h1q : (1 - q ^ 2) / ((N : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) :=
-    div_le_div_of_nonneg_right (by nlinarith [sq_nonneg q]) (by positivity)
-  have h4α : 4 * (α * K_der) ≤ 1 / 2 := by linarith [hα_der]
-  let invL : ℝ := 1 / ((N : ℝ) + 1)
-  have h1N : 0 ≤ invL := by dsimp only [invL]; positivity
-  have h1q' : (1 - q ^ 2) / ((N : ℝ) + 1) ≤ invL := h1q
-  have hB_le : B_der ≤ (1 / 2) * Q_val + (1 / 2) * invL := by
-    have heq : B_der = (4 * (α * K_der)) * Q_val + (4 * (α * K_der)) * invL := by
-      dsimp only [B_der, invL]; ring
-    rw [heq]
-    exact add_le_add (mul_le_mul_of_nonneg_right h4α hQ_nonneg)
-      (mul_le_mul_of_nonneg_right h4α h1N)
-  have hhalf : (1 / 2) * Q_val ≤ (3 / 2) * invL := by linarith [hQ_le, h1q', hB_le]
-  calc Q_val = 2 * ((1 / 2) * Q_val) := by ring
-    _ ≤ 2 * ((3 / 2) * invL) := mul_le_mul_of_nonneg_left hhalf zero_le_two
-    _ = 3 / ((N : ℝ) + 1) := by dsimp only [invL]; ring
+  rcases M with _ | M
+  · obtain rfl : r = 0 := by simp [hr]
+    obtain rfl : q = 0 := by simp [hq]
+    rw [integral_perceptron_overlap_sq_zero_constraints N hu.measurable hu.le]
+    exact div_le_div_of_nonneg_right (by norm_num) (by positivity)
+  push_cast at hα hr
+  have hα0 : 0 ≤ ((M : ℝ) + 1) / ((N : ℝ) + 1) := by positivity
+  have hq_mem : q ∈ Icc (0 : ℝ) 1 := hq ▸ integral_tanh_sq_sqrt_mem_Icc r
+  have hvar := Real.coe_toNNReal _ (mul_nonneg hα0 (perceptronRhat_nonneg u q))
+  have hinc := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
+    (continuousOn_integral_integral_pi_perceptron_smart_path (M := M + 1) hu.continuous hu.abs_le
+      (((M : ℝ) + 1) / ((N : ℝ) + 1) * perceptronRhat u q).toNNReal
+      fun a : Fin 2 → PerceptronSpin N => (((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) *
+        (R₁₂[N, a 0, a 1] - q))
+    (fun t ht => h_der N M hd hb (by linarith [mul_nonneg hα0 hK]) ht hq_mem)
+    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
+  have h₁ := integral_smartPath_one_last_spin_eq (N := N) (M := M + 1) hu.measurable
+    (((M : ℝ) + 1) / ((N : ℝ) + 1) * perceptronRhat u q).toNNReal q
+  have h₀ := integral_smartPath_zero_last_spin_eq (N := N) (M := M + 1) hu.measurable hu.le
+    (((M : ℝ) + 1) / ((N : ℝ) + 1) * perceptronRhat u q).toNNReal (by rw [hvar, ← hr, ← hq])
+  replace hinc := (congrArg₂ (fun a b => ‖a - b‖) h₁ h₀).symm.trans_le hinc
+  rw [sub_zero, abs_one, mul_one, Real.norm_eq_abs] at hinc
+  have hν₀ : 0 ≤ ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, σ 0, σ 1] - q) ^ 2
+      ∂(Measure.pi fun _ : Fin 2 => G[N + 1, u, g]) ∂γ[M + 1, N + 1] := by positivity
+  have hq₀ : (1 - q ^ 2) / ((N : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) :=
+    div_le_div_of_nonneg_right (by linarith [sq_nonneg q]) (by positivity)
+  have hhalf := mul_le_mul_of_nonneg_right (show ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1 / 2 by
+    linarith) (add_nonneg hν₀ (show 0 ≤ 1 / ((N : ℝ) + 1) by positivity))
+  rw [show (3 : ℝ) / ((N : ℝ) + 1) = 3 * (1 / ((N : ℝ) + 1)) by ring]
+  linarith [(le_abs_self _).trans hinc]
 
 /-- Talagrand's Theorem 2.4.1. A single small-load bound gives a unique solution of
 the replica-symmetric equations and the overlap second-moment estimate. -/
@@ -717,31 +402,20 @@ theorem exists_unique_rs_fixed_point_and_overlap_sub_sq_le (D : ℝ) :
       ∀ (N M : ℕ) {u : ℝ → ℝ},
         (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
         (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
-        α * K ≤ 1 →
-        let P := Measure.pi fun _ : Fin M =>
-          Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let μ (g : Fin M → Fin (N + 1) → ℝ) :=
-          (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-            fun τ => ∑ k, u ((Real.sqrt (N + 1 : ℕ))⁻¹ *
-                ∑ i, g k i * ((τ i : ℤ) : ℝ))
-        let rhat (q : ℝ) := perceptronRhat u q
-        let S (p : ℝ × ℝ) : Prop :=
-          p.1 = (∫ z : ℝ, Real.tanh (z * Real.sqrt p.2) ^ 2 ∂gaussianReal 0 1) ∧
-          p.2 = α * rhat p.1
-        (∃! p, S p) ∧ ∀ p, S p →
-          (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-            (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - p.1) ^ 2
-              ∂(Measure.pi fun _ : Fin 2 => μ g) ∂P) ≤ L / ((N : ℝ) + 1) := by
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        (∃! p : ℝ × ℝ, p.1 = (∫ z : ℝ, Real.tanh (z * Real.sqrt p.2) ^ 2 ∂gaussianReal 0 1) ∧
+          p.2 = (M : ℝ) / ((N : ℝ) + 1) * perceptronRhat u p.1) ∧
+        ∀ p : ℝ × ℝ, p.1 = (∫ z : ℝ, Real.tanh (z * Real.sqrt p.2) ^ 2 ∂gaussianReal 0 1) ∧
+          p.2 = (M : ℝ) / ((N : ℝ) + 1) * perceptronRhat u p.1 →
+          (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, σ 0, σ 1] - p.1) ^ 2
+              ∂(Measure.pi fun _ : Fin 2 => G[N + 1, u, g]) ∂γ[M, N + 1]) ≤ L / ((N : ℝ) + 1) := by
   obtain ⟨K₁, hK₁, hfixed⟩ := exists_unique_rs_fixed_point D
   obtain ⟨K₂, L, hK₂, hL, hoverlap⟩ := integral_perceptron_overlap_sub_sq_le D
   refine ⟨max K₁ K₂, L, hK₁.trans (le_max_left _ _), hL, ?_⟩
-  intro N M u hd hb α hα P μ rhat S
-  have hα₀ : 0 ≤ α := by dsimp only [α]; positivity
+  intro N M u hd hb hα
+  have hα₀ : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
   have h₁ := (mul_le_mul_of_nonneg_left (le_max_left K₁ K₂) hα₀).trans hα
   have h₂ := (mul_le_mul_of_nonneg_left (le_max_right K₁ K₂) hα₀).trans hα
-  refine ⟨hfixed hd hb hα₀ h₁, ?_⟩
-  intro p hp
-  exact hoverlap N M hd hb h₂ hp.1 hp.2
+  exact ⟨hfixed hd hb hα₀ h₁, fun p hp => hoverlap N M hd hb h₂ hp.1 hp.2⟩
 
 end SpinGlasses

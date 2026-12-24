@@ -349,8 +349,8 @@ private theorem overlap_component_variances {Θ : Set (ℝ × ℝ × ℝ)}
   have hr' := hr
   rw [← integral_tanh_pow_mul_z_sqrt_eq] at hr'
   have hD := hΘ.one_sub_sq_mul_pos hx
-  obtain ⟨-, hD', hB0, -⟩ := sk_single_variance_coefficient_bounds hA₀0 hfix (hbd hx).2
-  have hC0 := sk_T_global_variance_nonneg hΘ hx
+  obtain ⟨-, hD', hB0, -⟩ := sk_single_variance_coefficient_bounds hA₀0 hfix rfl (hbd hx).2
+  have hC0 := sk_T_global_variance_nonneg hΘ hx rfl rfl rfl rfl
   have e : r - 2 * q + 1 = 1 - 2 * q + r := by ring
   simp only [hr', e, ← hA, ← hB] at hD hD' hB0 hC0
   refine ⟨hD, (inv_pos.2 hA₀0).trans_le hD', hA ▸ div_pos hα hD, hB0, hC0.trans_eq ?_⟩

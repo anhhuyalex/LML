@@ -170,93 +170,39 @@ theorem ExpTame.hasDerivAt_integral_derivProd_projPath (hV : ExpTame V)
           (Real.cos t * (v * ω.1 ℓ) + Real.sin t * (u ℓ ⬝ᵥ ω.2))
           ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
             (Measure.pi fun _ : Fin N => gaussianReal 0 1))) t := by
-  set P : Measure ((Fin m → ℝ) × (Fin N → ℝ)) := (Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) with hP
-  let X : Fin m → (Fin m → ℝ) × (Fin N → ℝ) → ℝ := fun l ω => v * ω.1 l
-  let Y : Fin m → (Fin m → ℝ) × (Fin N → ℝ) → ℝ := fun l ω => u l ⬝ᵥ ω.2
-  have hXe : ∀ l ω, X l ω = Pi.single l v ⬝ᵥ ω.1 := fun l ω => by
-    simp [X, single_dotProduct]
-  have hXf : HasGaussianLaw (fun (ξ : Fin m → ℝ) (l : Fin m) => Pi.single l v ⬝ᵥ ξ)
-      (Measure.pi fun _ : Fin m => gaussianReal 0 1) :=
-    hasGaussianLaw_dotProduct_family (fun l : Fin m => (Pi.single l v : Fin m → ℝ))
-  have hYf : HasGaussianLaw (fun (y : Fin N → ℝ) (l : Fin m) => u l ⬝ᵥ y)
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1) := hasGaussianLaw_dotProduct_family u
-  have hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P := by
-    have h := HasGaussianLaw.sumElim_prod_of_independent hXf hYf
-    convert h using 1
-    funext z s
-    cases s <;> simp [X, Y, single_dotProduct]
-  have hX : ∀ l, ∫ ω, X l ω ∂P = 0 := fun l => by
-    have : ∫ ω, X l ω ∂P =
-        ∫ ξ, (Pi.single l v ⬝ᵥ ξ) ∂(Measure.pi fun _ : Fin m => gaussianReal 0 1) := by
-      simp_rw [hXe]
-      exact integral_prod_fun_fst_of_isProbabilityMeasure _ _ (fun ξ => Pi.single l v ⬝ᵥ ξ)
-    rw [this]
-    exact integral_dotProduct_pi_gaussianReal _
-  have hY : ∀ l, ∫ ω, Y l ω ∂P = 0 := fun l => by
-    have : ∫ ω, Y l ω ∂P = ∫ y, (u l ⬝ᵥ y) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-      integral_prod_fun_snd_of_isProbabilityMeasure _ _ (fun y => u l ⬝ᵥ y)
-    rw [this]
-    exact integral_dotProduct_pi_gaussianReal _
-  have h0 : ∀ l k, ∫ ω, X l ω * Y k ω ∂P = 0 := fun l k => by
-    have := integral_prod_mul (μ := Measure.pi fun _ : Fin m => gaussianReal 0 1)
-      (ν := Measure.pi fun _ : Fin N => gaussianReal 0 1) (fun ξ => Pi.single l v ⬝ᵥ ξ)
-      (fun y => u k ⬝ᵥ y)
-    rw [show (fun ω => X l ω * Y k ω) = fun ω : (Fin m → ℝ) × (Fin N → ℝ) =>
-      (Pi.single l v ⬝ᵥ ω.1) * (u k ⬝ᵥ ω.2) from funext fun ω => by simp only [hXe, Y], hP, this,
-      integral_dotProduct_pi_gaussianReal, zero_mul]
-  have hYY : ∀ l k, ∫ ω, Y l ω * Y k ω ∂P = u l ⬝ᵥ u k := fun l k => by
-    have : ∫ ω, Y l ω * Y k ω ∂P = ∫ y, (u l ⬝ᵥ y) * (u k ⬝ᵥ y)
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-      integral_prod_fun_snd_of_isProbabilityMeasure _ _ (fun y => (u l ⬝ᵥ y) * (u k ⬝ᵥ y))
-    rw [this]
-    exact integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _
-  have hXX : ∀ l k, ∫ ω, X l ω * X k ω ∂P = if l = k then v ^ 2 else 0 := fun l k => by
-    have : ∫ ω, X l ω * X k ω ∂P = ∫ ξ, (Pi.single l v ⬝ᵥ ξ) * (Pi.single k v ⬝ᵥ ξ)
-        ∂(Measure.pi fun _ : Fin m => gaussianReal 0 1) := by
-      simp_rw [hXe]
-      exact integral_prod_fun_fst_of_isProbabilityMeasure _ _ (fun ξ => (Pi.single l v ⬝ᵥ ξ) *
-        (Pi.single k v ⬝ᵥ ξ))
-    rw [this, integral_dotProduct_mul_dotProduct_pi_gaussianReal]
-    by_cases h : l = k
-    · subst h; simp [dotProduct_single, sq]
-    · simp [h, dotProduct_single, Ne.symm h]
-  have hFc : ContDiff ℝ 2 (fun x : Fin m → ℝ => ∏ ℓ, deriv^[a ℓ] V (x ℓ)) :=
-    (hV.contDiff_derivProd a).of_le (by simp)
-  have hfd : ∀ (b : Fin m → ℕ) (l : Fin m) (y : Fin m → ℝ),
-      fderiv ℝ (fun x : Fin m → ℝ => ∏ ℓ, deriv^[b ℓ] V (x ℓ)) y (Pi.single l 1) =
-        ∏ ℓ, deriv^[(b + Pi.single l 1 : Fin m → ℕ) ℓ] V (y ℓ) :=
-    fun b l y => hV.hasFDerivAt_derivProd b y l
-  obtain ⟨C₀, c₀, hC₀, hc₀, hF0⟩ := hV.abs_derivProd_le a
+  have hfd (b : Fin m → ℕ) (l : Fin m) :
+      (fun y => fderiv ℝ (fun x : Fin m → ℝ => ∏ ℓ, deriv^[b ℓ] V (x ℓ)) y (Pi.single l 1)) =
+        fun x => ∏ ℓ, deriv^[(b + Pi.single l 1 : Fin m → ℕ) ℓ] V (x ℓ) :=
+    funext fun y => hV.hasFDerivAt_derivProd b y l
+  have hS (y : Fin m → ℝ) : 0 ≤ ∑ l, |y l| := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  obtain ⟨C₀, c₀, -, -, hF0⟩ := hV.abs_derivProd_le a
   choose C₁ c₁ hC₁ hc₁ hF1 using fun l : Fin m => hV.abs_derivProd_le (a + Pi.single l 1)
-  choose C₂ c₂ hC₂ hc₂ hF2 using fun (k l : Fin m) =>
+  choose C₂ c₂ hC₂ hc₂ hF2 using fun k l : Fin m =>
     hV.abs_derivProd_le (a + Pi.single l 1 + Pi.single k 1)
-  have hS : ∀ y : Fin m → ℝ, 0 ≤ ∑ l, |y l| := fun y => Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have h := hasDerivAt_integral_comp_trig (X := X) (Y := Y) (P := P) hXY hX hY h0
-    (F := (fun x : Fin m → ℝ => ∏ ℓ, deriv^[a ℓ] V (x ℓ))) hFc (C₀ := C₀) (c₀ := c₀) hF0
-    (D := C₁) (c₁ := ∑ l, c₁ l)
-    (fun l y => by
-      rw [hfd]
-      exact (hF1 l y).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
-        (mul_le_mul_of_nonneg_right (Finset.single_le_sum (f := c₁) (fun _ _ => hc₁ _)
-          (Finset.mem_univ l)) (hS y))) (hC₁ l)))
+  have h := hasDerivAt_integral_comp_trig_dotProduct
+    (fun l : Fin m => (Pi.single l v : Fin m → ℝ)) u
+    (F := fun x : Fin m → ℝ => ∏ ℓ, deriv^[a ℓ] V (x ℓ))
+    ((hV.contDiff_derivProd a).of_le (by simp)) hF0 (D := C₁) (c₁ := ∑ l, c₁ l)
+    (fun l y => (congrArg abs (congrFun (hfd a l) y)).trans_le <| (hF1 l y).trans <| by
+      have := Finset.single_le_sum (f := c₁) (fun _ _ => hc₁ _) (Finset.mem_univ l)
+      have := hS y
+      have := hC₁ l
+      gcongr)
     (D2 := C₂) (c₂ := ∑ k, ∑ l, c₂ k l)
     (fun k l y => by
-      have : (fun y => fderiv ℝ (fun x : Fin m → ℝ => ∏ ℓ, deriv^[a ℓ] V (x ℓ)) y (Pi.single l 1)) =
-          (fun x : Fin m → ℝ => ∏ ℓ, deriv^[(a + Pi.single l 1 : Fin m → ℕ) ℓ] V (x ℓ)) :=
-        funext fun y => hfd a l y
-      rw [this, hfd]
-      refine (hF2 k l y).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
-        (mul_le_mul_of_nonneg_right ?_ (hS y))) (hC₂ k l))
-      exact (Finset.single_le_sum (f := c₂ k) (fun _ _ => hc₂ _ _) (Finset.mem_univ l)).trans
-        (Finset.single_le_sum (f := fun k => ∑ l, c₂ k l) (fun _ _ =>
-          Finset.sum_nonneg fun _ _ => hc₂ _ _) (Finset.mem_univ k))) t
-  refine h.congr_deriv ?_
-  congr 1
-  refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun k _ => ?_
-  rw [hYY, hXX]
-  simp only [hfd]
-  congr 1
+      have h1 := Finset.single_le_sum (f := c₂ k) (fun _ _ => hc₂ _ _) (Finset.mem_univ l)
+      have h2 := Finset.single_le_sum (f := fun k => ∑ l, c₂ k l)
+        (fun _ _ => Finset.sum_nonneg fun _ _ => hc₂ _ _) (Finset.mem_univ k)
+      rw [hfd, congrFun (hfd _ k) y]
+      exact (hF2 k l y).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
+        (mul_le_mul_of_nonneg_right (h1.trans h2) (hS y))) (hC₂ k l))) t
+  have hg (l k : Fin m) : (Pi.single l v : Fin m → ℝ) ⬝ᵥ Pi.single k v =
+      if l = k then v ^ 2 else 0 := by
+    rcases eq_or_ne l k with rfl | h
+    · simp [sq]
+    · simp [h, Ne.symm h]
+  simp only [fun b y l => hV.hasFDerivAt_derivProd (m := m) b y l, hg, single_dotProduct] at h
+  exact h
 
 section Lists
 

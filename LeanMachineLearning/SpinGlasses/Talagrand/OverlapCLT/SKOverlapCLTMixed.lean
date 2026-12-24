@@ -135,7 +135,7 @@ theorem sk_T_mixed_gaussian_moment_uniform
   refine ⟨C₁ + MP * C₂ + MP * MS * C₃, by positivity, fun β h q hx N => ?_⟩
   have hfix := hΘ.fixedPoint hx
   intro E bmean T νT qh α D B2 E0
-  obtain ⟨-, -, hB0, hB2⟩ := sk_single_variance_coefficient_bounds hA₀0 hfix (hbd hx).2
+  obtain ⟨-, -, hB0, hB2⟩ := sk_single_variance_coefficient_bounds hA₀0 hfix rfl (hbd hx).2
   obtain ⟨hA0, hA1⟩ := div_mem_Icc_of_inv_le hA₀0 (hbd hx).2
     (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)
   have e₂ := hC₂ β h q hx N

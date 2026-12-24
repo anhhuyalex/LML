@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Basic.Real.Basic
@@ -37,6 +38,7 @@ No identity in law is needed.
 ## Main declarations
 
 * `SpinGlasses.dilutedEnergy`: the energy `-H(σ)`.
+* `SpinGlasses.dilutedEnergy_le_sum`, `SpinGlasses.dilutedEnergy_nonpos`: upper bounds.
 * `SpinGlasses.restrictClause`: a clause of the remaining sites as a clause of all sites.
 * `SpinGlasses.dilutedEnergy_eq_restrict_add`: the cavity decomposition (6.15)–(6.17), (6.20).
 
@@ -67,6 +69,19 @@ noncomputable def dilutedEnergy [Fintype ι] (p : ℕ) (θ : T → (Fin p → X)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (σ : ι → X) : ℝ :=
   ∑ I, ∑ j ∈ range (r I), θ (t I j) (σ ∘ I.val.orderEmbOfFin I.property)
+
+/-- Terms bounded above by `B t` give an energy bounded above by `∑_I ∑_{k < r_I} B (t_{I k})`. -/
+theorem dilutedEnergy_le_sum [Fintype ι] {p : ℕ} {θ : T → (Fin p → X) → ℝ} {B : T → ℝ}
+    (hθB : ∀ t x, θ t x ≤ B t)
+    (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
+    (σ : ι → X) : dilutedEnergy p θ r t σ ≤ ∑ I, ∑ k ∈ range (r I), B (t I k) :=
+  Finset.sum_le_sum fun _ _ => Finset.sum_le_sum fun _ _ => hθB _ _
+
+/-- Non positive terms give a non positive energy. -/
+theorem dilutedEnergy_nonpos [Fintype ι] {p : ℕ} {θ : T → (Fin p → X) → ℝ}
+    (hθ0 : ∀ t x, θ t x ≤ 0) (r : {I : Finset ι // I.card = p} → ℕ)
+    (t : {I : Finset ι // I.card = p} → ℕ → T) (σ : ι → X) : dilutedEnergy p θ r t σ ≤ 0 :=
+  Finset.sum_nonpos fun _ _ => Finset.sum_nonpos fun _ _ => hθ0 _ _
 
 /-- A clause of the sites outside `A` is a clause of all sites. -/
 def restrictClause {p : ℕ} (A : Finset ι) (J : {J : Finset {j // j ∉ A} // J.card = p}) :

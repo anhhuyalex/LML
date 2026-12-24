@@ -389,10 +389,7 @@ theorem exists_coupling_dilutedJointDensity_le_add
       rw [hx]
       exact cavityDensity_nonneg s η _ _ _ x
     have hG' := lpPiProduct_mem (fun _ : {i : ι // ¬ i ∉ s} => η) (M ω) (hMmem ω)
-    refine (norm_sub_le _ _).trans_eq ?_
-    rw [norm_eq_one_of_ae_nonneg_of_integral_eq_one hD'.1 hD'.2,
-      norm_eq_one_of_ae_nonneg_of_integral_eq_one hG'.1 hG'.2]
-    norm_num
+    exact norm_sub_le_two_of_ae_nonneg_of_integral_eq_one hD'.1 hD'.2 hG'.1 hG'.2
   have hin : Integrable (fun ω => ‖D ω - G ω‖) P := Integrable.of_bound
     (hD.sub hG).norm.aestronglyMeasurable 2 (ae_of_all _ fun ω => by simpa using hnorm ω)
   have hErr (ω : Ω) :

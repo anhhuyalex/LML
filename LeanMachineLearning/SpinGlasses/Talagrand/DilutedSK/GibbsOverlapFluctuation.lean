@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaFreeEnergyVariance
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # Lemma 6.7.7 and Proposition 6.7.5: fluctuations of the overlap
@@ -49,10 +50,17 @@ theorem abs_integral_overlap_tilted_le {p : ℕ} {θ : T → (Fin p → ℝ) →
       (ae_of_all _ (replicaEnergy_nonpos hθ0 ω))
   refine abs_integral_le_of_forall_abs_le _ fun σ => ?_
   rw [abs_mul, abs_inv, abs_of_pos hNr, inv_mul_le_iff₀ hNr]
-  calc |∑ i, ∏ l, f l (σ i l)| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-      Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
-    _ = _ := by simp
+  exact Finset.abs_sum_le_card_mul_of_abs_le _ fun _ => univ.abs_prod_le_pow_card fun l _ => hb l _
+
+/-- The Gibbs average of the overlap is a measurable function of the disorder. -/
+theorem measurable_integral_overlap_tilted {p : ℕ} [MeasurableSpace T] {θ : T → (Fin p → ℝ) → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) (w : ℝ≥0) {f : κ → ℝ → ℝ}
+    (hfm : ∀ l, Measurable (f l)) :
+    Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      ∫ σ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l)
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
+          (replicaEnergy p θ ω) :=
+  measurable_integral_tilted_disorder (measurable_replicaEnergy_uncurry hθm) (by fun_prop)
 
 /-- **Lemma 6.7.7 (6.184), unconditional.** Let `θ t` be concave and non positive, `A`-Lipschitz
 for the `ℓ¹` distance (6.173), `E θ(0)² < ∞` (6.178), `f_l` of class `C²` with
@@ -81,82 +89,44 @@ theorem exists_integral_sq_sub_integral_gibbs_overlap_le_div_sqrt {p : ℕ} (hp 
             ∂dilutedDisorder ι p ν lam) ^ 2
         ∂dilutedDisorder ι p ν lam ≤
         K / √(Fintype.card ι) := by
-  have hL : ∀ l x y, |f l x - f l y| ≤ D * |x - y| := fun l x y => by
-    have := Convex.norm_image_sub_le_of_norm_deriv_le (f := f l) (s := Set.univ) (C := D)
-      (fun x _ => ((hf l).differentiable (by norm_num)) x) (fun x _ => by
-        simpa [Real.norm_eq_abs] using hd l x) convex_univ (Set.mem_univ y) (Set.mem_univ x)
-    simpa [Real.norm_eq_abs] using this
+  have hL (l x y) : |f l x - f l y| ≤ D * |x - y| :=
+    norm_sub_le_mul_norm_sub_of_norm_deriv_le ((hf l).differentiable two_ne_zero) (hd l) x y
+  have hfm (l) : Measurable (f l) := (hf l).continuous.measurable
+  have hθm' (t) : Measurable (θ t) := hθm.of_uncurry_left
   have hDn : 0 ≤ D ^ Fintype.card κ := pow_card_nonneg_of_abs_le hb
-  set M : ℝ := D ^ Fintype.card κ * (Fintype.card κ + 1) with hMdef
-  have hM0 : 0 ≤ M := mul_nonneg hDn (by positivity)
-  set lam₀ : ℝ := 1 / (2 * (w * M + 1)) with hlam₀
+  have hD2 : 0 ≤ D ^ (2 * Fintype.card κ) := by rw [pow_mul]; positivity
+  set M : ℝ := D ^ Fintype.card κ * (Fintype.card κ + 1)
+  have hM0 : 0 ≤ M := by positivity
+  set lam₀ : ℝ := 1 / (2 * (w * M + 1))
   have hlam₀0 : 0 < lam₀ := by positivity
-  have hlam₀w : lam₀ * (D ^ Fintype.card κ * (Fintype.card κ + 1)) * w ≤ 1 / 2 := by
-    rw [hlam₀, ← hMdef]
-    rw [show 1 / (2 * ((w : ℝ) * M + 1)) * M * w = (w * M) / (2 * (w * M + 1)) by
-      field_simp]
-    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-    nlinarith
-  set Kv : ℝ := 2 * w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) + 1 with hKv
-  have hKv0 : 0 < Kv := by
-    have : 0 ≤ D ^ (2 * Fintype.card κ) * Fintype.card κ := by rw [pow_mul]; positivity
-    rw [hKv]; positivity
-  have hfm : ∀ l, Measurable (f l) := fun l => (hf l).continuous.measurable
+  have hlam₀w : lam₀ * M * w ≤ 1 / 2 := by
+    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) two_pos]
+    linarith
+  set Kv : ℝ := 2 * w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) + 1
+  have hKv0 : 0 < Kv := by positivity
   obtain ⟨Kφ, hKφ0, hKφ⟩ := exists_integral_sq_sub_integral_replicaFreeEnergy_le hp hθm hA hθ0 ν
     hM hw hfm hb hL (lam₀ := lam₀) hγ₀
-  set N₀ : ℝ := Kφ / (lam₀ ^ 4 * Kv ^ 2) with hN₀
-  have hD2 : 0 ≤ D ^ (2 * Fintype.card κ) := by rw [pow_mul]; positivity
-  refine ⟨9 * Kv * √Kφ + D ^ (2 * Fintype.card κ) * √N₀, by positivity,
+  refine ⟨9 * Kv * √Kφ + D ^ (2 * Fintype.card κ) * √(Kφ / (lam₀ ^ 4 * Kv ^ 2)), by positivity,
     fun ι _ _ hN lam hlam => ?_⟩
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  have hsN : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 hNr
-  by_cases hbig : N₀ ≤ Fintype.card ι
-  · have hC₂ : Kφ / Fintype.card ι ≤ lam₀ ^ 4 * Kv ^ 2 := by
-      rw [div_le_iff₀ hNr]
-      rw [hN₀, div_le_iff₀ (by positivity)] at hbig
-      linarith
-    have key := integral_sq_sub_integral_gibbs_overlap_le hθm hθc hθ0 ν lam hw hN f hf hb hd hdd
+  rcases le_or_gt (Kφ / (lam₀ ^ 4 * Kv ^ 2)) (Fintype.card ι) with hbig | hsmall
+  · refine (integral_sq_sub_integral_gibbs_overlap_le hθm hθc hθ0 ν lam hw hN f hf hb hd hdd
       hlam₀0 hlam₀w (div_nonneg hKφ0 hNr.le) (fun x hx => hKφ ι hN lam hlam x hx)
-      (le_add_of_nonneg_right zero_le_one) hC₂
-    have e1 : √(Kφ / Fintype.card ι) = √Kφ / √(Fintype.card ι) := Real.sqrt_div hKφ0 _
-    rw [e1] at key
-    refine key.trans ?_
-    have e2 : 9 * (Kv * (√Kφ / √(Fintype.card ι : ℝ))) = 9 * Kv * √Kφ / √(Fintype.card ι) := by
-      ring
-    rw [e2]
-    exact div_le_div_of_nonneg_right (le_add_of_nonneg_right (mul_nonneg hD2 (Real.sqrt_nonneg _)))
-      hsN.le
-  · replace hbig := not_le.1 hbig
-    set P := dilutedDisorder ι p ν lam with hP
-    set a : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → ℝ := fun ω =>
-      ∫ σ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l)
+      (le_add_of_nonneg_right zero_le_one) ((div_le_comm₀ (by positivity) hNr).1 hbig)).trans ?_
+    rw [Real.sqrt_div hKφ0, add_div]
+    exact (le_of_eq (by ring)).trans (le_add_of_nonneg_right (by positivity))
+  · -- for few sites the bound `|⟨R⟩| ≤ D ^ n` is enough
+    have h : ∀ ω, |(∫ σ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l)
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
-          (replicaEnergy p θ ω) with ha
-    have hθm' : ∀ t, Measurable (θ t) := fun t =>
-      (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
-    have ham : Measurable a := by
-      have hXm : Measurable fun σ : ι → κ → ℝ => (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l) :=
-        (Finset.measurable_sum _ fun i _ => Finset.measurable_prod _ fun m _ =>
-          (hfm m).comp ((measurable_pi_apply m).comp (measurable_pi_apply i))).const_mul _
-      exact measurable_integral_tilted_disorder (measurable_replicaEnergy_uncurry hθm) hXm
-    have hab : ∀ ω, |a ω| ≤ D ^ Fintype.card κ := fun ω =>
-      abs_integral_overlap_tilted_le hθ0 hb hN hθm' ω
-    have hv := variance_le_sq_of_bounded (μ := P) (a := -D ^ Fintype.card κ)
-      (b := D ^ Fintype.card κ) (ae_of_all _ fun ω => ?_) ham.aemeasurable
-    · rw [variance_eq_integral ham.aemeasurable] at hv
-      have hLHS : ∫ ω, (a ω - ∫ ω', a ω' ∂P) ^ 2 ∂P ≤ D ^ (2 * Fintype.card κ) := by
-        refine le_trans (le_of_eq ?_) (hv.trans (le_of_eq ?_))
-        · simp
-        · rw [pow_mul]; ring
-      have : D ^ (2 * Fintype.card κ) ≤ (9 * Kv * √Kφ + D ^ (2 * Fintype.card κ) * √N₀) /
-          √(Fintype.card ι) := by
-        rw [le_div_iff₀ hsN]
-        have h1 : √(Fintype.card ι : ℝ) ≤ √N₀ := Real.sqrt_le_sqrt hbig.le
-        nlinarith [mul_nonneg hD2 (Real.sqrt_nonneg N₀), mul_nonneg (mul_nonneg
-          (by norm_num : (0 : ℝ) ≤ 9) hKv0.le) (Real.sqrt_nonneg Kφ),
-          mul_le_mul_of_nonneg_left h1 hD2]
-      exact hLHS.trans this
-    · exact abs_le.1 (hab ω)
+          (replicaEnergy p θ ω) - 0) ^ 2| ≤ D ^ (2 * Fintype.card κ) := fun ω => by
+      rw [sub_zero, abs_pow, mul_comm 2, pow_mul]
+      exact pow_le_pow_left₀ (abs_nonneg _) (abs_integral_overlap_tilted_le hθ0 hb hN hθm' ω) 2
+    refine ((integral_sub_integral_sq_le_integral_sub_const_sq
+      (measurable_integral_overlap_tilted hθm w hfm).aestronglyMeasurable 0).trans
+        ((le_abs_self _).trans (abs_integral_le_of_forall_abs_le _ h))).trans ?_
+    rw [le_div_iff₀ (Real.sqrt_pos.2 hNr)]
+    exact (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hsmall.le) hD2).trans
+      (le_add_of_nonneg_left (by positivity))
 
 /-- **Proposition 6.7.5 (6.181).** Under the hypotheses of Lemma 6.7.7, with `R σ = N⁻¹ ∑_i ∏_l
 f_l (σ i l)` the overlap of `n` replicas, `E ⟨(R - E ⟨R⟩)²⟩ ≤ K / √N`. -/
@@ -179,88 +149,44 @@ theorem exists_integral_integral_sq_sub_integral_overlap_le_div_sqrt {p : ℕ} (
             (replicaEnergy p θ ω)
         ∂dilutedDisorder ι p ν lam ≤
         K / √(Fintype.card ι) := by
-  have hL : ∀ l x y, |f l x - f l y| ≤ D * |x - y| := fun l x y => by
-    have := Convex.norm_image_sub_le_of_norm_deriv_le (f := f l) (s := Set.univ) (C := D)
-      (fun x _ => ((hf l).differentiable (by norm_num)) x) (fun x _ => by
-        simpa [Real.norm_eq_abs] using hd l x) convex_univ (Set.mem_univ y) (Set.mem_univ x)
-    simpa [Real.norm_eq_abs] using this
-  have hfm : ∀ l, Measurable (f l) := fun l => (hf l).continuous.measurable
-  have hθm' : ∀ t, Measurable (θ t) := fun t =>
-    (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
+  have hL (l x y) : |f l x - f l y| ≤ D * |x - y| :=
+    norm_sub_le_mul_norm_sub_of_norm_deriv_le ((hf l).differentiable two_ne_zero) (hd l) x y
+  have hfm (l) : Measurable (f l) := (hf l).continuous.measurable
+  have hθm' (t) : Measurable (θ t) := hθm.of_uncurry_left
   obtain ⟨K, hK0, hK⟩ := exists_integral_sq_sub_integral_gibbs_overlap_le_div_sqrt.{u1, u2, v} hp
     hθm hθc hA hθ0 ν hM hw hf hb hd hdd hγ₀
   have hD2 : 0 ≤ w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) := by
     rw [pow_mul]; positivity
-  refine ⟨K + w * (D ^ (2 * Fintype.card κ) * Fintype.card κ), by positivity,
+  refine ⟨w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) + K, by positivity,
     fun ι _ _ hN lam hlam => ?_⟩
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  have hN1 : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hN
-  have hsN : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 hNr
-  have hsN1 : √(Fintype.card ι : ℝ) ≤ Fintype.card ι := by
-    calc √(Fintype.card ι : ℝ) ≤ √(Fintype.card ι : ℝ) * √(Fintype.card ι : ℝ) :=
-          le_mul_of_one_le_right (Real.sqrt_nonneg _) (by
-            rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_le_sqrt hN1)
-      _ = _ := Real.mul_self_sqrt hNr.le
-  set P := dilutedDisorder ι p ν lam with hP
-  set μ₀ : Measure (ι → κ → ℝ) := Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w
-    with hμ₀
-  set R : (ι → κ → ℝ) → ℝ := fun σ => (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l) with hR
-  set a : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → ℝ := fun ω =>
-    ∫ σ, R σ ∂(μ₀.tilted (replicaEnergy p θ ω)) with ha
-  set c : ℝ := w * (D ^ (2 * Fintype.card κ) * Fintype.card κ / Fintype.card ι) with hc
-  have hRm : Measurable R := (Finset.measurable_sum _ fun i _ => Finset.measurable_prod _
-    fun m _ => (hfm m).comp ((measurable_pi_apply m).comp (measurable_pi_apply i))).const_mul _
-  have hRb : ∀ σ, |R σ| ≤ D ^ Fintype.card κ := fun σ => by
-    rw [hR, abs_mul, abs_inv, abs_of_pos hNr]
-    calc (Fintype.card ι : ℝ)⁻¹ * |∑ i, ∏ l, f l (σ i l)|
-        ≤ (Fintype.card ι : ℝ)⁻¹ * (Fintype.card ι * D ^ Fintype.card κ) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          calc |∑ i, ∏ l, f l (σ i l)| ≤ ∑ i, |∏ l, f l (σ i l)| :=
-              Finset.abs_sum_le_sum_abs _ _
-            _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-              Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
-            _ = _ := by simp
-      _ = _ := by field_simp
-  have ham : Measurable a :=
-    measurable_integral_tilted_disorder (measurable_replicaEnergy_uncurry hθm) hRm
-  have hab : ∀ ω, |a ω| ≤ D ^ Fintype.card κ := fun ω =>
-    abs_integral_overlap_tilted_le hθ0 hb hN hθm' ω
-  have hpt : ∀ ω, ∫ σ, (R σ - ∫ ω', a ω' ∂P) ^ 2 ∂(μ₀.tilted (replicaEnergy p θ ω)) ≤
-      c + (a ω - ∫ ω', a ω' ∂P) ^ 2 := fun ω => by
-    have hprob : IsProbabilityMeasure (μ₀.tilted (replicaEnergy p θ ω)) :=
-      isProbabilityMeasure_tilted_of_ae_le (measurable_replicaEnergy hθm' ω).aemeasurable
-        (ae_of_all _ (replicaEnergy_nonpos hθ0 ω))
-    have hmem : MemLp R 2 (μ₀.tilted (replicaEnergy p θ ω)) :=
-      memLp_of_bounded (a := -D ^ Fintype.card κ) (b := D ^ Fintype.card κ)
-        (ae_of_all _ fun σ => abs_le.1 (hRb σ)) hRm.aestronglyMeasurable 2
-    rw [integral_sub_sq_eq_variance_add hmem, variance_eq_integral hRm.aemeasurable]
-    have h67 := (integral_sub_integral_sq_overlap_le hθc hw (fun I => (ω I).1)
-      (fun I => (ω I).2) f hb hL (G := μ₀.tilted (replicaEnergy p θ ω)) rfl).2
-    exact add_le_add h67 le_rfl
-  have hgi : Integrable (fun ω => c + (a ω - ∫ ω', a ω' ∂P) ^ 2) P := by
-    refine (integrable_const c).add (Integrable.of_bound ((ham.sub measurable_const).pow_const 2
-      |>.aestronglyMeasurable) ((2 * D ^ Fintype.card κ) ^ 2) (ae_of_all _ fun ω => ?_))
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    have h1 : |∫ ω', a ω' ∂P| ≤ D ^ Fintype.card κ :=
-      abs_integral_le_of_forall_abs_le P hab
-    have h2 : |a ω - ∫ ω', a ω' ∂P| ≤ 2 * D ^ Fintype.card κ := by
-      have := abs_sub (a ω) (∫ ω', a ω' ∂P)
-      linarith [hab ω]
-    nlinarith [abs_nonneg (a ω - ∫ ω', a ω' ∂P), sq_abs (a ω - ∫ ω', a ω' ∂P)]
-  have hnn : 0 ≤ᵐ[P] fun ω => ∫ σ, (R σ - ∫ ω', a ω' ∂P) ^ 2
-      ∂(μ₀.tilted (replicaEnergy p θ ω)) :=
-    ae_of_all _ fun ω => integral_nonneg fun σ => sq_nonneg _
-  refine (integral_mono_of_nonneg hnn hgi (ae_of_all _ hpt)).trans ?_
-  have hvar := hK ι hN lam hlam
-  rw [integral_add (integrable_const c) ((hgi.sub (integrable_const c)).congr
-    (ae_of_all _ fun ω => by simp)), integral_const]
-  simp only [probReal_univ, smul_eq_mul, one_mul]
-  have hc' : c ≤ w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) / √(Fintype.card ι) := by
-    rw [hc, ← mul_div_assoc]
-    exact div_le_div_of_nonneg_left (by positivity) hsN hsN1
-  calc c + ∫ ω, (a ω - ∫ ω', a ω' ∂P) ^ 2 ∂P ≤
-      w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) / √(Fintype.card ι) +
-        K / √(Fintype.card ι) := add_le_add hc' hvar
-    _ = _ := by ring
+  have hprob (ω) := isProbabilityMeasure_tilted_of_ae_le (μ := Measure.pi fun _ : ι =>
+      Measure.pi fun _ : κ => gaussianReal 0 w) (measurable_replicaEnergy hθm' ω).aemeasurable
+    (ae_of_all _ (replicaEnergy_nonpos hθ0 ω))
+  have hRm : Measurable fun σ : ι → κ → ℝ => (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l) := by
+    fun_prop
+  have hRb (σ : ι → κ → ℝ) : |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l)| ≤
+      D ^ Fintype.card κ := by
+    rw [abs_mul, abs_inv, abs_of_pos hNr, inv_mul_le_iff₀ hNr]
+    exact Finset.abs_sum_le_card_mul_of_abs_le _ fun _ =>
+      univ.abs_prod_le_pow_card fun l _ => hb l _
+  have hdi := ((memLp_of_bounded (μ := dilutedDisorder ι p ν lam) (ae_of_all _ fun ω =>
+    abs_le.1 (abs_integral_overlap_tilted_le hθ0 hb hN hθm' ω)) (measurable_integral_overlap_tilted
+      (ι := ι) hθm w hfm).aestronglyMeasurable 2).sub (memLp_const (∫ ω', ∫ τ,
+        (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (τ i l) ∂(Measure.pi fun _ : ι =>
+          Measure.pi fun _ : κ => gaussianReal 0 w).tilted (replicaEnergy p θ ω')
+        ∂dilutedDisorder ι p ν lam))).integrable_sq
+  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun σ => sq_nonneg _)
+    ((integrable_const (w * (D ^ (2 * Fintype.card κ) * Fintype.card κ / Fintype.card ι))).add hdi)
+    (ae_of_all _ fun ω => ?_)).trans ?_
+  · beta_reduce
+    rw [integral_sub_sq_eq_variance_add (memLp_of_bounded (ae_of_all _ fun σ => abs_le.1 (hRb σ))
+      hRm.aestronglyMeasurable 2), variance_eq_integral hRm.aemeasurable]
+    exact add_le_add (integral_sub_integral_sq_overlap_le hθc hw (fun I => (ω I).1)
+      (fun I => (ω I).2) f hb hL rfl).2 le_rfl
+  · refine (integral_add (integrable_const _) hdi).trans_le ?_
+    rw [add_div, integral_const, probReal_univ, one_smul, ← mul_div_assoc]
+    refine add_le_add (div_le_div_of_nonneg_left hD2 (Real.sqrt_pos.2 hNr) ?_) (hK ι hN lam hlam)
+    exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hN))
 
 end SpinGlasses

@@ -102,11 +102,12 @@ theorem sk_T_basis_second_moments {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifor
     simpa only [hq, hc] using (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix).1)
     (mul_pos hM hD₁).le
   have hB : 0 ≤ B2 := by
-    have h1 := (sk_single_variance_coefficient_bounds (one_pos.trans_le hA₀) hfix (hbd hx).2).2.2.1
+    have h1 := (sk_single_variance_coefficient_bounds (one_pos.trans_le hA₀) hfix rfl
+      (hbd hx).2).2.2.1
     simp only [hq, hc] at h1
     exact (div_nonneg h1 hM.le).trans_eq (sk_T_single_variance_eq β q qhat _ hD₁.ne').symm
   have hC : 0 ≤ C2 := by
-    have h1 := sk_T_global_variance_nonneg hΘ hx
+    have h1 := sk_T_global_variance_nonneg hΘ hx rfl rfl rfl rfl
     simp only [hq, hc] at h1
     exact (div_nonneg h1 hM.le).trans_eq (sk_T_global_variance_eq β q qhat _ hD₁.ne').symm
   have h₁ := H₁ β h q hx N

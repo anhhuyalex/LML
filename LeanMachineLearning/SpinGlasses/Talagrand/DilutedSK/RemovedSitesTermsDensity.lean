@@ -111,7 +111,8 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
       have := hβ h
       simp only [Prod.mk.injEq] at this
       exact Prod.ext (Subtype.ext this.1) this.2
-    have hW := measurable_termsWeight (α := α) (q := q) hθm
+    have hW := measurable_termsWeight (α := α) (q := q) (θ := θ)
+      (fun s => hθm.comp measurable_prodMk_left)
       (F := {j // lab j = ℓ}) fun j => e (σ j.val) (τ (j.val.1, (j.val.2 : ℕ)))
     have hweight : labelledSiteWeight A (fun I => (ωn I).1)
         (fun I => (glueDisorder (q + 1) A (fun _ => d) ω₁ I).2) lab θ ℓ =
@@ -189,6 +190,7 @@ theorem map_removedSitesDensity_fibre_eq (hθm : Measurable (Function.uncurry θ
             T × (Fin q → Lp ℝ 1 η) =>
           termsDensityField η θ (fun j => (d j).1) fun i => (d i.1).2 i.2) := by
   classical
+  have hθ' (t : T) (x : Fin (q + 1) → α) : θ t x ≤ Sθ t := le_of_abs_le (hθ t x)
   choose e he1 he2 he3 using hperm
   obtain ⟨lab, β, σ, hβ, hlab, hform⟩ :=
     exists_removedSitesDensity_eq_termsDensityField η hθm hθ A d n hn
@@ -212,14 +214,14 @@ theorem map_removedSitesDensity_fibre_eq (hθm : Measurable (Function.uncurry θ
       T × (Fin q → Lp ℝ 1 η)) (ℓ : {j // ¬ j ∉ A}) =>
     termsDensityField η θ (F := {j // lab j = ℓ}) (fun j => (z j.val).1) fun i => (z i.1.val).2 i.2
     with hG
-  have hGm : Measurable G := measurable_termsDensityField_group_data η hθm hθ lab
+  have hGm : Measurable G := measurable_termsDensityField_group_data η hθm hθ' lab
   have hF : (fun p (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d
       (fun I => (n I, fun a => p.1 (I, a))) p.2 ℓ) = G ∘ Dm := by
     funext p ℓ
     rw [hform e he3 p.1 p.2 ℓ]
     simp only [hG, hDm, Function.comp_apply]
     exact (termsDensityField_clip η _ _).symm
-  rw [hF, ← Measure.map_map hGm hDmm, key, hG, map_pi_termsDensityField_group η hθm hθ lab κ]
+  rw [hF, ← Measure.map_map hGm hDmm, key, hG, map_pi_termsDensityField_group η hθm hθ' lab κ]
   refine congrArg Measure.pi (funext fun ℓ => ?_)
   have hcard : Fintype.card {j // lab j = ℓ} =
       ∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
