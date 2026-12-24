@@ -1239,6 +1239,26 @@ $Q=y^2$ and $c\to0$ the right side is $\tfrac14(y^2/\mathbb EA-1)(\chi-d)$, the 
 Jacobi's formula (in Tau Ceti) gives the derivative of $\sqrt{\det}$.
 \end{proof}
 
+\begin{theorem}[Average hidden kernel at depth two; (D.176), (D.262)]
+\label{thm:zv:depthTwoKernel}
+\uses{thm:zv:sampleMeanWeight}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_depthTwo_kernel_sub}
+\leanok
+Let the $n$ hidden units be i.i.d.\ $\mathcal N(0,S)$ on the training set, $S\succeq0$, and reweight
+by the Gaussian likelihood of $m$ outputs with target Gram matrix $Q$ and noise $c>0$. With
+$\Psi=\Gamma^{-1}Q\Gamma^{-1}-\Gamma^{-1}$, $\Gamma=S+c$, the posterior mean kernel satisfies
+$n(\langle K\rangle-S)\to mS\Psi S$.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:sampleMeanWeight} with $A=zz^\top$, and
+$\operatorname{Cov}(\operatorname{tr}(\Psi zz^\top),z_az_b)=2(S\Psi S)_{ab}$ by Wick's theorem.
+\end{proof}
+With $S=\sigma_1^2G_{xx}$, $c=1/(\beta\sigma_2^2)$ and $Q=G_{yy}/\sigma_2^2$ this is (D.176) at
+$\ell=1$, $d=2$; $G_{xx}$ need not be invertible. For a nonlinear activation, (D.262) is
+Theorem~\ref{thm:zv:sampleMeanWeight} with $A=\varphi(h)\varphi(h)^\top$. The $\Gamma$ printed
+below (D.262) has $\sigma_1^2K_\infty$ where $K_\infty$ is meant (consistent with (D.175)).
+
 \textbf{Comparison.} The thesis takes (J.172) from a formal perturbative expansion with error
 $O(n^{-2})$. The statements above give the limit of $n$ times the correction, at positive noise
 variance $c=\beta^{-1}$; the zero temperature formula is Theorem~\ref{thm:zv:zeroTemperatureWeight}.

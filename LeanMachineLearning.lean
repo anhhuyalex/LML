@@ -1635,6 +1635,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BesselDensity
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.DepthTwoKernel
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.KernelMoments

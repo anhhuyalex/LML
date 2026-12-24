@@ -233,7 +233,8 @@ the weight is bounded, so the general expansion applies through
   and their low temperature limits (D.241)-(D.247).
 * D.3.2, D.5: the one layer mean and second moment for convolutional and skip layers, given the
   earlier layers (`normalizedGram_sqrt_mul_sigma` with `integral_normalizedGram_layer`).
-* To do: the unrolled convolutional covariance; D.4-D.6, D.8 perturbative partition functions and
+* D.8 and (D.176) at depth two: done (`DeepLinear/DepthTwoKernel.lean`).
+* To do: the unrolled convolutional covariance; D.4-D.6 at depth above two and
   the predictor corrections of D.7. Only the depth independent mechanism of Chapter 8 is formalized.
 * G.5, F.6: asymptotic expansions of replica formulas.
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
