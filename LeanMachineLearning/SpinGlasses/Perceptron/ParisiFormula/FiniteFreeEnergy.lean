@@ -27,9 +27,9 @@ file has the estimates for fixed `N` and `M` that do not use any information on 
 * `SpinGlasses.integral_perceptronFreeEnergy_mem_Icc`: `M 𝔼 f(G) ≤ 𝔼 F ≤ M log 𝔼 exp f(G)`.
 * `SpinGlasses.abs_isingPatternFreeEnergy_succ_sub_le`: one more pattern changes `F` by at most
   `sup |U|`.
-* `SpinGlasses.abs_integral_poissonMeasure_isingPatternFreeEnergy_sub_le`: with a Poisson number of
+* `SpinGlasses.abs_integral_poissonMeasure_log_sum_mul_exp_sub_le`: with a Poisson number of
   patterns of mean `r`, the mean free energy is within `sup |U| (√r + |r - m|)` of the mean free
-  energy with `m` patterns, for patterns with any joint law.
+  energy with `m` patterns, for patterns with any joint law and any positive weights of the spins.
 * `SpinGlasses.hasDerivAt_integral_poissonMeasure_isingPatternFreeEnergy`: its derivative in `r` is
   the mean increment from one more pattern.
 * `SpinGlasses.variance_isingPatternFreeEnergy_le`,
@@ -305,33 +305,40 @@ theorem isingPatternFreeEnergy_eq_log_sum_exp_sum_range (U : (Fin N → ℤˣ) �
 
 variable (P : Measure Ξ) [IsProbabilityMeasure P] {x : ℕ → Ξ → 𝒳}
 
-/-- **A Poisson number of patterns** (OpenAI, Section 5.2). For patterns `x j` with any joint law
-and `|U| ≤ C`, the mean free energy with a Poisson number of patterns with mean `r` is within
-`C (√r + |r - m|)` of the mean free energy with `m` patterns. With `r = α N` and `m = ⌊α N⌋`, the
-pressures differ by `O(N^{-1/2})`. -/
-theorem abs_integral_poissonMeasure_isingPatternFreeEnergy_sub_le (hU : ∀ σ, Measurable (U σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |U σ y| ≤ C) (hx : ∀ j, Measurable (x j)) (r : ℝ≥0) (m : ℕ) :
-    |∫ n, ∫ ξ, isingPatternFreeEnergy U (fun a : Fin n => x a ξ) ∂P ∂poissonMeasure r -
-        ∫ ξ, isingPatternFreeEnergy U (fun a : Fin m => x a ξ) ∂P| ≤
+/-- **A Poisson number of patterns, for general weights of the spins** (OpenAI, Section 5.2). For
+positive weights `m₀` of the spin configurations, patterns `x j` with any joint law and `|U| ≤ C`,
+the mean of `log ∑ σ, m₀ σ exp (∑ a, U σ (x a))` with a Poisson number of patterns with mean `r` is
+within `C (√r + |r - m|)` of its value with `m` patterns. With `r = α N` and `m = ⌊α N⌋`, the
+pressures differ by `O(N^{-1/2})`. The free energy of the paper has the weights `2⁻ᴺ`. -/
+theorem abs_integral_poissonMeasure_log_sum_mul_exp_sub_le {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : ∀ σ, 0 < m₀ σ) (hU : ∀ σ, Measurable (U σ)) {C : ℝ≥0} (hC : ∀ σ y, |U σ y| ≤ C)
+    (hx : ∀ j, Measurable (x j)) (r : ℝ≥0) (m : ℕ) :
+    |∫ n, ∫ ξ, Real.log (∑ σ, m₀ σ * Real.exp (∑ a : Fin n, U σ (x a ξ))) ∂P ∂poissonMeasure r -
+        ∫ ξ, Real.log (∑ σ, m₀ σ * Real.exp (∑ a : Fin m, U σ (x a ξ))) ∂P| ≤
       C * (√r + |(r : ℝ) - m|) := by
-  simp only [isingPatternFreeEnergy_eq_log_sum_exp_sum_range]
+  have heq (n : ℕ) (ξ : Ξ) (σ : Fin N → ℤˣ) : m₀ σ * Real.exp (∑ a : Fin n, U σ (x a ξ)) =
+      Real.exp (Real.log (m₀ σ) + ∑ j ∈ Finset.range n, U σ (x j ξ)) := by
+    rw [Real.exp_add, Real.exp_log (hm₀ σ), Fin.sum_univ_eq_sum_range fun j => U σ (x j ξ)]
+  simp only [heq]
   exact abs_integral_poissonMeasure_log_sum_exp_add_sum_range_sub_le P
+    (B := fun _ σ => Real.log (m₀ σ))
     (fun _ => aemeasurable_const) (fun j σ => ((hU σ).comp (hx j)).aemeasurable)
       (integrable_const _) (fun _ _ _ => hC _ _)
     r m
 
-/-- **The Poissonization error per spin** (OpenAI, proof of Proposition 5.1). With `N > 0` spins,
-replacing the `M` patterns by a Poisson number of patterns of mean `N α` changes the mean free
-energy per spin by at most `C (√α / √N + |α - M / N|)`. -/
-theorem abs_inv_mul_integral_poissonMeasure_isingPatternFreeEnergy_sub_le (hN : N ≠ 0)
-    (hU : ∀ σ, Measurable (U σ)) {C : ℝ≥0} (hC : ∀ σ y, |U σ y| ≤ C) (hx : ∀ j, Measurable (x j))
-    (hα : 0 ≤ α) (M : ℕ) :
-    |(N : ℝ)⁻¹ * (∫ ξ, isingPatternFreeEnergy U (fun a : Fin M => x a ξ) ∂P -
-        ∫ n, ∫ ξ, isingPatternFreeEnergy U (fun a : Fin n => x a ξ) ∂P
+/-- **The Poissonization error per spin** (OpenAI, proof of Proposition 5.1), for general positive
+weights `m₀` of the spin configurations. With `N > 0` spins, replacing the `M` patterns by a Poisson
+number of patterns of mean `N α` changes the mean free energy per spin by at most
+`C (√α / √N + |α - M / N|)`. -/
+theorem abs_inv_mul_integral_poissonMeasure_log_sum_mul_exp_sub_le (hN : N ≠ 0)
+    {m₀ : (Fin N → ℤˣ) → ℝ} (hm₀ : ∀ σ, 0 < m₀ σ) (hU : ∀ σ, Measurable (U σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |U σ y| ≤ C) (hx : ∀ j, Measurable (x j)) (hα : 0 ≤ α) (M : ℕ) :
+    |(N : ℝ)⁻¹ * (∫ ξ, Real.log (∑ σ, m₀ σ * Real.exp (∑ a : Fin M, U σ (x a ξ))) ∂P -
+        ∫ n, ∫ ξ, Real.log (∑ σ, m₀ σ * Real.exp (∑ a : Fin n, U σ (x a ξ))) ∂P
           ∂poissonMeasure ((N : ℝ) * α).toNNReal)| ≤
       C * (√α / √N + |α - (M : ℝ) / N|) := by
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  have hcp := abs_integral_poissonMeasure_isingPatternFreeEnergy_sub_le P hU hC hx
+  have hcp := abs_integral_poissonMeasure_log_sum_mul_exp_sub_le P hm₀ hU hC hx
     ((N : ℝ) * α).toNNReal M
   rw [Real.coe_toNNReal _ (by positivity), abs_sub_comm,
     show (N : ℝ) * α - M = N * (α - M / N) by field_simp, abs_mul, abs_of_pos hNpos,

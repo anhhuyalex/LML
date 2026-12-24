@@ -46,16 +46,17 @@ universe u
 variable {r N : ℕ} {𝒳 : Type*} [MeasurableSpace 𝒳] {ρ : Measure 𝒳} [IsProbabilityMeasure ρ]
 
 /-- The law of the overlap array of infinitely many replicas of the model with the truncated cascade
-weights on the leaf set `L`, with the parameters `(t, h, u)`: the replicas are independent samples
+weights on the leaf set `L` and the weights `m₀` of the spin configurations, with the parameters
+  `(t, h, u)`: the replicas are independent samples
 of the Gibbs measure at a fixed disorder, and the disorder (the cascade, the Poisson number of
 patterns, the Gaussian fields and the patterns) is random. -/
-scoped notation "cascadeOverlapLaw[" N ", " r ", " ρ ", " ζ "; " f ", " L ", " b "; " t ", " h ",
-    " u "]" =>
+scoped notation "cascadeOverlapLaw[" N ", " r ", " ρ ", " ζ "; " f ", " m₀ ", " L ", " b "; " t ",
+    " h ", " u "]" =>
   Measure.map enrichedOverlapArray[N, r] (Measure.bind
     (Measure.prod cascadeLaw(ζ)
       (Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ]))
     fun q => Measure.infinitePi fun _ : ℕ =>
-      enrichedGibbs[N, f, truncatedCascadeWeight L (Prod.fst q), h, b, u, Prod.fst (Prod.snd q),
+      enrichedGibbs[N, f, configWeight[m₀, L, Prod.fst q], h, b, u, Prod.fst (Prod.snd q),
         Prod.snd (Prod.snd q)])
 
 /-- The defect of the joint Ghirlanda–Guerra identity for the exponent pair `p` and a function `Φ`
@@ -63,23 +64,24 @@ of the replicas `σ i`, `i : R`, at the replica `r₀`. The Gibbs averages of th
 truncated cascade weights, with the parameters `(t, h, u)`, are averaged over the cascade and the
 rest of the disorder. With the overlap monomial `M = R^{p.1} T^{p.2}` and `n = |R|` the defect is
 `𝔼⟨Φ (∑_{i ≠ r₀} M(σ r₀, σ i) - n M(σ r₀, σ new))⟩ + 𝔼⟨Φ⟩ 𝔼⟨M(σ 0, σ 1)⟩`. -/
-local notation "cascadeDefect[" N ", " r ", " ρ ", " ζ "; " f ", " L ", " b "; " t ", " h ", " u
+local notation "cascadeDefect[" N ", " r ", " ρ ", " ζ "; " f ", " m₀ ", " L ", " b "; " t ", " h ",
+  " u
     "; " p ", " R ", " r₀ ", " Φ "]" =>
   (∫ q, ∫ σ, Φ (fun i => σ (some i)) *
       (∑ i ∈ univ.erase r₀, overlapMonomial[N, r, p, σ (some r₀), σ (some i)] -
         Fintype.card R * overlapMonomial[N, r, p, σ (some r₀), σ none])
       ∂(Measure.pi fun _ : Option R =>
-        enrichedGibbs[N, f, truncatedCascadeWeight L (Prod.fst q), h, b, u, Prod.fst (Prod.snd q),
+        enrichedGibbs[N, f, configWeight[m₀, L, Prod.fst q], h, b, u, Prod.fst (Prod.snd q),
           Prod.snd (Prod.snd q)])
       ∂(Measure.prod cascadeLaw(ζ)
         (Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ]))) +
     (∫ q, ∫ σ, Φ σ ∂(Measure.pi fun _ : R =>
-        enrichedGibbs[N, f, truncatedCascadeWeight L (Prod.fst q), h, b, u, Prod.fst (Prod.snd q),
+        enrichedGibbs[N, f, configWeight[m₀, L, Prod.fst q], h, b, u, Prod.fst (Prod.snd q),
           Prod.snd (Prod.snd q)])
       ∂(Measure.prod cascadeLaw(ζ)
         (Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ]))) *
     (∫ q, ∫ σ, overlapMonomial[N, r, p, σ 0, σ 1] ∂(Measure.pi fun _ : Fin 2 =>
-        enrichedGibbs[N, f, truncatedCascadeWeight L (Prod.fst q), h, b, u, Prod.fst (Prod.snd q),
+        enrichedGibbs[N, f, configWeight[m₀, L, Prod.fst q], h, b, u, Prod.fst (Prod.snd q),
           Prod.snd (Prod.snd q)])
       ∂(Measure.prod cascadeLaw(ζ)
         (Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ])))
@@ -101,20 +103,22 @@ second difference of `cascadeTruncatedMeanLogPartition` in `u p` with step `s`. 
 theorem abs_cascade_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
+    {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b)
     (hb0 : ∀ q, 0 ≤ b q) {K : ℝ} (hu : ∀ q, |u q| ≤ K) {p : ℕ × ℕ} (hbp : 0 < b p) (hup : 0 < u p)
     {s : ℝ} (hs : 0 < s) (hplusK : |u p + s| ≤ K) (hminusK : |u p - s| ≤ K) {t : ℝ} (ht : 0 ≤ t)
     {L : Finset (Fin r → ℕ)} [Nonempty L] {D : ℝ}
     (hdev : ∀ y0 ∈ ({u p - s, u p, u p + s} : Set ℝ),
-      ∫ q, |enrichedLogPartition f (truncatedCascadeWeight L q.1) h b (update u p y0) q.2.1 q.2.2 -
-          cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h (update u p y0)|
+      ∫ q, |enrichedLogPartition f configWeight[m₀, L, q.1] h b (update u p y0) q.2.1 q.2.2 -
+          cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b t h (update u p y0)|
         ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ])) ≤ D)
     {R : Type*} [Fintype R] [DecidableEq R] (r₀ : R) {Φ : (R → (Fin N → ℤˣ) × L) → ℝ}
     (hΦ : ∀ σ, |Φ σ| ≤ 1) :
-    |cascadeDefect[N, r, ρ, ζ; f, L, b; t, h, u; p, R, r₀, Φ]| ≤
-      (Real.log 2 + (cascadeTruncatedMeanLogPartition ρ ζ L f b t h (update u p (u p + s)) +
-          cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h (update u p (u p - s)) -
-          2 * cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h u) + 3 * D) /
+    |cascadeDefect[N, r, ρ, ζ; f, m₀, L, b; t, h, u; p, R, r₀, Φ]| ≤
+      (Real.log 2 + (cascadeTruncatedMeanLogPartition ρ ζ L f m₀ b t h (update u p (u p + s)) +
+          cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b t h (update u p (u p - s)) -
+          2 * cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b t h u) + 3 * D) /
         (s * u p * b p ^ 2) := by
   have hupd : ∀ y0 ∈ ({u p - s, u p, u p + s} : Set ℝ), ∀ q, |update u p y0 q| ≤ K := by
     rintro y0 hy0
@@ -122,16 +126,18 @@ theorem abs_cascade_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {ζ : ℕ 
     rcases hy0 with rfl | rfl | rfl
     exacts [hminusK, hu p, hplusK]
   have hjoint := fun y0 hy0 =>
-    integral_cascade_enrichedLogPartition_truncatedCascadeWeight (ρ := ρ) hN hζ0 hζ1 hmono hf hC h0
+    integral_cascade_enrichedLogPartition_truncatedCascadeWeight (ρ := ρ) hN hζ0 hζ1 hmono hf hC hm₀
+      h0
       hm hb hb0 (hupd y0 hy0) ht (L := L)
   have hplus := hjoint _ (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ rfl))
   have hminus := hjoint _ (Set.mem_insert _ _)
   have hzero := hjoint _ (Set.mem_insert_of_mem _ (Set.mem_insert _ _))
   rw [update_eq_self] at hzero
   refine abs_enriched_ghirlandaGuerra_defect_le_of_random_weights hN hf (μ := cascadeLaw(ζ))
-    (measurable_truncatedCascadeWeight L) hb hb0 hu hbp hup hs _
+    (measurable_configWeight m₀ L) hb hb0 hu hbp hup hs _
     ((memLp_two_cascade_enrichedLogPartition_truncatedCascadeWeight (K := 0) hN hζ0 hζ1 hmono
-      hf hC h0 hm hb hb0 (fun _ => by simp) ht).integrable one_le_two) (fun y0 hy0 => ?_) ?_ r₀ hΦ
+      hf hC hm₀ h0 hm hb hb0 (fun _ => by simp) ht).integrable one_le_two) (fun y0 hy0 => ?_) ?_ r₀
+        hΦ
   · rw [hjoint y0 hy0]
     exact hdev y0 hy0
   · rw [hplus, hminus, hzero]
@@ -146,27 +152,32 @@ is the second difference in `u p` with step `s` of `cascadeTruncatedMeanLogParti
 theorem eventually_abs_cascade_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
+    {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b)
     (hb0 : ∀ q, 0 ≤ b q) {K : ℝ} (hu : ∀ q, |u q| ≤ K) {p : ℕ × ℕ} (hbp : 0 < b p) (hup : 0 < u p)
     {s : ℝ} (hs : 0 < s) (hplusK : |u p + s| ≤ K) (hminusK : |u p - s| ≤ K) {t : ℝ} (ht : 0 ≤ t)
     {ε : ℝ} (hε : 0 < ε) {R : Type*} [Fintype R] [DecidableEq R] (r₀ : R)
     {Φ : ∀ L : Finset (Fin r → ℕ), (R → (Fin N → ℤˣ) × L) → ℝ} (hΦ : ∀ L σ, |Φ L σ| ≤ 1) :
     ∀ᶠ L : Finset (Fin r → ℕ) in atTop,
-      |cascadeDefect[N, r, ρ, ζ; f, L, b; t, h, u; p, R, r₀, Φ L]| ≤
-      (Real.log 2 + (cascadeTruncatedMeanLogPartition ρ ζ L f b t h (update u p (u p + s)) +
-          cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h (update u p (u p - s)) -
-          2 * cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h u) +
+      |cascadeDefect[N, r, ρ, ζ; f, m₀, L, b; t, h, u; p, R, r₀, Φ L]| ≤
+      (Real.log 2 + (cascadeTruncatedMeanLogPartition ρ ζ L f m₀ b t h (update u p (u p + s)) +
+          cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b t h (update u p (u p - s)) -
+          2 * cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b t h u) +
         3 * cascadeDeviation[N, r, ζ, C, b; K, t, h, ε]) / (s * u p * b p ^ 2) := by
   have hupd : ∀ y0, |y0| ≤ K → ∀ q, |update u p y0 q| ≤ K := fun y0 hy0 =>
     (Function.forall_update_iff u fun _ z => |z| ≤ K).2 ⟨hy0, fun q _ => hu q⟩
   have hdev := fun y0 (hy0 : |y0| ≤ K) =>
-    eventually_integral_abs_cascade_enrichedLogPartition_sub_le (ρ := ρ) hN hζ0 hζ1 hmono hf hC h0
+    eventually_integral_abs_cascade_enrichedLogPartition_sub_le (ρ := ρ) hN hζ0 hζ1 hmono hf hC hm₀
+      h0
       hm hb hb0 (hupd y0 hy0) ht hε
   filter_upwards [eventually_finset_mem_atTop (fun _ => 0), hdev _ hminusK, hdev _ hplusK,
-    eventually_integral_abs_cascade_enrichedLogPartition_sub_le (ρ := ρ) hN hζ0 hζ1 hmono hf hC h0
+    eventually_integral_abs_cascade_enrichedLogPartition_sub_le (ρ := ρ) hN hζ0 hζ1 hmono hf hC hm₀
+      h0
       hm hb hb0 hu ht hε] with L hL hdm hdp hd0
   have : Nonempty L := ⟨⟨fun _ => 0, hL⟩⟩
-  refine abs_cascade_enriched_ghirlandaGuerra_defect_le hN hζ0 hζ1 hmono hf hC h0 hm hb hb0 hu hbp
+  refine abs_cascade_enriched_ghirlandaGuerra_defect_le hN hζ0 hζ1 hmono hf hC hm₀ h0 hm hb hb0 hu
+    hbp
     hup hs hplusK hminusK ht (fun y0 hy0 => ?_) r₀ (hΦ L)
   rcases hy0 with rfl | rfl | rfl
   · exact hdm
@@ -183,25 +194,26 @@ threshold on `L` does not depend on `x`, the bound applies at minimizers that de
 theorem eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_defect_le
     (hN : N ≠ 0) {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r)) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     {m : ℕ} (enum : Fin m ↪ ℕ × ℕ) {α H ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ x ∈ comparisonBox[r, m, α, H], ∀ j : Fin m,
       0 < b (enum j) → ∀ s > 0, 1 ≤ x.2.2 j - s → x.2.2 j + s ≤ 2 →
       ∀ (R : Type u) [Fintype R] [DecidableEq R] (r₀ : R) (Φ : (R → (Fin N → ℤˣ) × L) → ℝ),
       (∀ σ, |Φ σ| ≤ 1) →
-      |cascadeDefect[N, r, ρ, ζ; f, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ);
+      |cascadeDefect[N, r, ρ, ζ; f, m₀, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ);
         enum j, R, r₀, Φ]| ≤
-      (Real.log 2 + (cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b x.1 x.2.1
+      (Real.log 2 + (cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b x.1 x.2.1
             (extend enum (update x.2.2 j (x.2.2 j + s)) fun _ => (3 / 2 : ℝ)) +
-          cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b x.1 x.2.1
+          cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b x.1 x.2.1
             (extend enum (update x.2.2 j (x.2.2 j - s)) fun _ => (3 / 2 : ℝ)) -
-          2 * cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b x.1 x.2.1
+          2 * cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b x.1 x.2.1
             (extend enum x.2.2 fun _ => (3 / 2 : ℝ))) +
         3 * cascadeDeviation[N, r, ζ, C, b; 2, x.1, x.2.1, ε]) /
           (s * x.2.2 j * b (enum j) ^ 2) := by
   filter_upwards [eventually_finset_mem_atTop (fun _ => 0),
     eventually_forall_comparisonBox_integral_abs_cascade_enrichedMeanLogPartition_sub_le (ρ := ρ) hN
-      hζ0 hζ1 hmono hf hC hb hb0 enum hε (α := α) (H := H)] with L hL hU x hx j hbj s hs hminus
+      hζ0 hζ1 hmono hf hC hm₀ hb hb0 enum hε (α := α) (H := H)] with L hL hU x hx j hbj s hs hminus
     hplus R _ _ r₀ Φ hΦ
   have : Nonempty L := ⟨⟨fun _ => 0, hL⟩⟩
   have hv := fun i => hx.2.2 i (Set.mem_univ i)
@@ -214,7 +226,7 @@ theorem eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_def
     rw [huj]; exact abs_le.2 ⟨by linarith [(hv j).1], hplus⟩
   have hminusK : |extend enum x.2.2 (fun _ => (3 / 2 : ℝ)) (enum j) - s| ≤ 2 := by
     rw [huj]; exact abs_le.2 ⟨by linarith [(hv j).1], by linarith [(hv j).2]⟩
-  have hdefect := abs_cascade_enriched_ghirlandaGuerra_defect_le (ρ := ρ) hN hζ0 hζ1 hmono hf hC
+  have hdefect := abs_cascade_enriched_ghirlandaGuerra_defect_le (ρ := ρ) hN hζ0 hζ1 hmono hf hC hm₀
     hx.2.1.1 hx.2.1.2.1 hb hb0 (abs_extend_perturbation_le_two enum hv) hbj hup hs hplusK hminusK
     hx.1.1 (L := L) (D := cascadeDeviation[N, r, ζ, C, b; 2, x.1, x.2.1, ε])
     (fun y0 hy0 => ?_) r₀ hΦ
@@ -225,7 +237,7 @@ theorem eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_def
       exacts [⟨hminus, by linarith [(hv j).2]⟩, hv j, ⟨by linarith [(hv j).1], hplus⟩]
     have hz := update_mem_comparisonBox hx j hy
     rw [hupd]
-    exact (integral_abs_cascade_enrichedLogPartition_sub_le_add hN hζ0 hζ1 hmono hf hC hz.2.1.1
+    exact (integral_abs_cascade_enrichedLogPartition_sub_le_add hN hζ0 hζ1 hmono hf hC hm₀ hz.2.1.1
       hz.2.1.2.1 hb hb0 (abs_extend_perturbation_le_two enum fun i => hz.2.2 i (Set.mem_univ i))
       hz.1.1).trans (by linarith [hU _ hz])
 
@@ -239,25 +251,28 @@ the minimizer, which may depend on `L`. -/
 theorem eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le
     (hN : N ≠ 0) {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r)) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) {m : ℕ} (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ)
     {α H ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ x ∈ comparisonBox[r, m, α, H],
-      IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen)
+      IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen)
         comparisonBox[r, m, α, H] x → ∀ j : Fin m,
       0 < b (enum j) → ∀ s > 0, 1 ≤ x.2.2 j - s → x.2.2 j + s ≤ 2 →
       ∀ (R : Type u) [Fintype R] [DecidableEq R] (r₀ : R) (Φ : (R → (Fin N → ℤˣ) × L) → ℝ),
       (∀ σ, |Φ σ| ≤ 1) →
-      |cascadeDefect[N, r, ρ, ζ; f, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ);
+      |cascadeDefect[N, r, ρ, ζ; f, m₀, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ);
         enum j, R, r₀, Φ]| ≤
       (Real.log 2 + 2 * N * pen j * s ^ 2 +
         3 * cascadeDeviation[N, r, ζ, C, b; 2, x.1, x.2.1, ε]) /
           (s * x.2.2 j * b (enum j) ^ 2) := by
   filter_upwards [eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_defect_le
-    (ρ := ρ) hN hζ0 hζ1 hmono hf hC hb hb0 enum hε (α := α) (H := H)] with L hL x hx hmin j hbj s hs
+    (ρ := ρ) hN hζ0 hζ1 hmono hf hC hm₀ hb hb0 enum hε (α := α) (H := H)] with L hL x hx hmin j hbj
+      s hs
     hminus hplus R _ _ r₀ Φ hΦ
   have hv := hx.2.2 j (Set.mem_univ j)
-  have hΔ := second_difference_cascadeTruncatedMeanLogPartition_le hN ζ L f b q S_q V_q δ enum pen
+  have hΔ := second_difference_cascadeTruncatedMeanLogPartition_le hN ζ L f m₀ b q S_q V_q δ enum
+    pen
     (isMinOn_iff.1 hmin _ (update_mem_comparisonBox hx j ⟨by linarith [hv.1], hplus⟩))
     (isMinOn_iff.1 hmin _ (update_mem_comparisonBox hx j ⟨hminus, by linarith [hv.2]⟩))
   refine (hL x hx j hbj s hs hminus hplus R r₀ Φ hΦ).trans (div_le_div_of_nonneg_right ?_ ?_)
@@ -274,27 +289,29 @@ penalty** (OpenAI, Lemma 5.5 with (5.12) and (5.16)): as
 theorem eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le_of_penalty
     (hN : N ≠ 0) {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r)) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) {m : ℕ} (enum : Fin m ↪ ℕ × ℕ) {pen : Fin m → ℝ}
     (hpen : ∀ i, 0 ≤ pen i) {α H ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ x ∈ comparisonBox[r, m, α, H],
-      IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen)
+      IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen)
         comparisonBox[r, m, α, H] x → ∀ j : Fin m, 0 < b (enum j) → 0 < pen j →
       ∀ s > 0, s ≤ 1 / 2 →
       2 * (∑' p, b p ^ 2) / N ≤ pen j * (1 / 2 - s) ^ 2 →
       ∀ (R : Type u) [Fintype R] [DecidableEq R] (r₀ : R) (Φ : (R → (Fin N → ℤˣ) × L) → ℝ),
       (∀ σ, |Φ σ| ≤ 1) →
-      |cascadeDefect[N, r, ρ, ζ; f, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ);
+      |cascadeDefect[N, r, ρ, ζ; f, m₀, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ);
         enum j, R, r₀, Φ]| ≤
       (Real.log 2 + 2 * N * pen j * s ^ 2 +
         3 * cascadeDeviation[N, r, ζ, C, b; 2, x.1, x.2.1, ε]) /
           (s * x.2.2 j * b (enum j) ^ 2) := by
   filter_upwards [eventually_finset_mem_atTop (fun _ => 0),
     eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le (ρ := ρ) hN hζ0 hζ1
-      hmono hf hC hb hb0 q S_q V_q δ enum pen hε (α := α) (H := H)] with L hL hdef x hx hmin j hbj
+      hmono hf hC hm₀ hb hb0 q S_q V_q δ enum pen hε (α := α) (H := H)] with L hL hdef x hx hmin j
+        hbj
     hpj s hs hs2 hB R _ _ r₀ Φ hΦ
   have : Nonempty L := ⟨⟨_, hL⟩⟩
-  have hsum := sum_penalty_le_of_le_cascadeComparisonFunctional hN hζ0 hζ1 hmono hf hC hb hb0 q
+  have hsum := sum_penalty_le_of_le_cascadeComparisonFunctional hN hζ0 hζ1 hmono hf hC hm₀ hb hb0 q
     S_q V_q δ enum pen hx
     (isMinOn_iff.1 hmin _ ⟨hx.1, hx.2.1, fun _ _ => ⟨by norm_num, by norm_num⟩⟩)
   have hj : pen j * (x.2.2 j - 3 / 2) ^ 2 ≤ pen j * (1 / 2 - s) ^ 2 :=
@@ -316,15 +333,16 @@ joint Ghirlanda–Guerra identity for a monomial in the entries of the first `n`
 theorem eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le
     (hN : N ≠ 0) {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r)) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) {m : ℕ} (enum : Fin m ↪ ℕ × ℕ) {pen : Fin m → ℝ}
     (hpen : ∀ i, 0 ≤ pen i) {α H ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ x ∈ comparisonBox[r, m, α, H],
-      IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen)
+      IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen)
         comparisonBox[r, m, α, H] x → ∀ j : Fin m, 0 < b (enum j) → 0 < pen j →
       ∀ s > 0, s ≤ 1 / 2 → 2 * (∑' p, b p ^ 2) / N ≤ pen j * (1 / 2 - s) ^ 2 →
       ∀ Λ : Measure (ℕ → ℕ → ℝ × ℝ),
-      Λ = cascadeOverlapLaw[N, r, ρ, ζ; f, L, b;
+      Λ = cascadeOverlapLaw[N, r, ρ, ζ; f, m₀, L, b;
         x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ)] →
       ∀ (n : ℕ) (k : Fin n) (m₁ m₂ : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ),
       |n * ∫ B, (∏ e, (offDiag[n, B] e).1 ^ m₁ e * (offDiag[n, B] e).2 ^ m₂ e) *
@@ -338,11 +356,11 @@ theorem eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le
           (s * x.2.2 j * b (enum j) ^ 2) := by
   filter_upwards [eventually_finset_mem_atTop (fun _ => 0),
     eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le_of_penalty (ρ := ρ) hN
-      hζ0 hζ1 hmono hf hC hb hb0 q S_q V_q δ enum hpen hε (α := α) (H := H)] with L hL0 hL x hx
+      hζ0 hζ1 hmono hf hC hm₀ hb hb0 q S_q V_q δ enum hpen hε (α := α) (H := H)] with L hL0 hL x hx
     hmin j hbj hpj s hs hs2 hB Λ hΛ n k m₁ m₂
   have : Nonempty L := ⟨⟨_, hL0⟩⟩
   have e := integral_pi_ghirlandaGuerra_defect_eq
-    (measurable_enrichedGibbs_uncurry hf (measurable_truncatedCascadeWeight L) x.2.1 b
+    (measurable_enrichedGibbs_uncurry hf (measurable_configWeight m₀ L) x.2.1 b
       (extend enum x.2.2 fun _ => (3 / 2 : ℝ)))
     (K := enrichedOverlap[N, r])
     (measurable_of_finite _) hΛ k (f := fun z => ∏ e, (z e).1 ^ m₁ e * (z e).2 ^ m₂ e)

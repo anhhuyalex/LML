@@ -25,8 +25,8 @@ path `h` and the perturbation parameters `u`.
   and on the comparison box.
 * `SpinGlasses.enrichedMeanLogPartition_mem_Icc_of_perturbation`: the perturbation raises it by at
   most `K² ∑ b² / 2`.
-* `SpinGlasses.enrichedMeanLogPartition_zero_eq_poisson_isingPatternFreeEnergy`: for `h = 0` and
-  `u = 0` it is the mean free energy of the perceptron with a Poisson number of patterns.
+* `SpinGlasses.enrichedMeanLogPartition_zero_eq_poisson_patternFreeEnergy`: for `h = 0` and
+  `u = 0` it is the mean free energy of a Poisson number of patterns, for any spin weights.
 
 ## References
 
@@ -42,10 +42,10 @@ namespace SpinGlasses
 
 variable {r N : ℕ} {V : Type*} [DecidableEq V]
 
-/-- **Mean enriched log-partition function** with `Po(N t)` patterns, fixed leaf weights `w`,
-field path `h`, and perturbation parameters `u`. -/
+/-- **Mean enriched log-partition function** with `Po(N t)` patterns, fixed weights `w` of the
+configurations, field path `h`, and perturbation parameters `u`. -/
 noncomputable def enrichedMeanLogPartition {𝒳 : Type*} [MeasurableSpace 𝒳] (ρ : Measure 𝒳)
-    {L : Finset (Fin r → V)} (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (w : L → ℝ)
+    {L : Finset (Fin r → V)} (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (w : (Fin N → ℤˣ) × L → ℝ)
     (b : ℕ × ℕ → ℝ) (t : ℝ) (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) : ℝ :=
   ∫ n, ∫ ω, enrichedLogPartition f w h b u n ω
     ∂enrichedLaw[N, L, ρ]
@@ -58,7 +58,7 @@ variable {𝒳 : Type*} [MeasurableSpace 𝒳] {ρ : Measure 𝒳} [IsProbabilit
 mean enriched log-partition function by at most `C * N * |t₁ - t₂|`. -/
 theorem abs_enrichedMeanLogPartition_sub_t_le (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
-    (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     {t₁ t₂ : ℝ} (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂) :
     |enrichedMeanLogPartition (N := N) ρ f w b t₁ h u -
@@ -78,7 +78,8 @@ changes `enrichedMeanLogPartition` by at most `K² (∑' p, b p ^ 2) / 2` (in fa
 log-partition function by an amount in `[0, K² (∑' p, b p ^ 2) / 2]`). -/
 theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Finset (Fin r → V)}
     [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
-    (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0)
+    (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (t : ℝ) :
     enrichedMeanLogPartition (N := N) ρ f w b t h u ∈
       Set.Icc (enrichedMeanLogPartition (N := N) ρ f w b t h 0)
@@ -96,7 +97,7 @@ theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Fin
     have hpert := integral_log_sum_exp_perturbation_mem_Icc_of_measurePreserving
       (measurePreserving_prod_right_comm fieldLaw[N, L] perturbLaw[N, L] patternSeqLaw[ρ])
       (c := jointMonomialVec (N := N) (L := L)) (b := b) (y := u) (K := K)
-      (H := fun ω₀ x => -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
+      (H := fun ω₀ x => Real.log (w x) - N * h (Fin.last r) / 2 +
         hierarchicalFieldVec h x ⬝ᵥ ω₀.1 + ∑ j ∈ Finset.range n, f x.1 (ω₀.2 j))
       (fun x => by simp only [dotProduct]; fun_prop)
       (hi.congr (ae_of_all _ fun ω => enrichedLogPartition_zero_perturbation f w h b n ω)) hb hb0
@@ -142,7 +143,7 @@ Gaussian covariance comparison, together with the change `-N (h₁_r - h₂_r) /
 term. -/
 theorem abs_integral_enrichedLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r → V)}
     [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ}
-    (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {h₁ h₂ : Fin (r + 1) → ℝ} (h₁0 : 0 ≤ h₁ 0)
+    (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {h₁ h₂ : Fin (r + 1) → ℝ} (h₁0 : 0 ≤ h₁ 0)
     (hm₁ : Monotone h₁) (h₂0 : 0 ≤ h₂ 0) (hm₂ : Monotone h₂) {b u₁ u₂ : ℕ × ℕ → ℝ}
     (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu₁ : ∀ p, |u₁ p| ≤ K)
     (hu₂ : ∀ p, |u₂ p| ≤ K) {δh δu : ℝ} (hδh : ∀ i : Fin (r + 1), |h₁ i - h₂ i| ≤ δh)
@@ -164,7 +165,7 @@ theorem abs_integral_enrichedLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (
     (by rw [integral_const, probReal_univ, one_smul])
   -- The deterministic diagonal shift `-N h_r / 2` is part of the bias.
   let bias : (Fin (r + 1) → ℝ) → (Fin N → ℤˣ) × L → ℝ := fun h x =>
-    -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
+    Real.log (w x) - N * h (Fin.last r) / 2 +
       ∑ j ∈ Finset.range n, f x.1 (y j)
   have hlog (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ)
       (ω₁ : FieldDisorder N L × JointPerturbDisorder N L) :
@@ -192,7 +193,7 @@ In particular, `enrichedMeanLogPartition` is jointly continuous in `(t, h, u)` o
 `[0, α] × {0 ≤ h 0 ≤ … ≤ h r ≤ H} × [1, 2]^m`. -/
 theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
-    (w : L → ℝ) {h₁ h₂ : Fin (r + 1) → ℝ} (h₁0 : 0 ≤ h₁ 0) (hm₁ : Monotone h₁)
+    (w : (Fin N → ℤˣ) × L → ℝ) {h₁ h₂ : Fin (r + 1) → ℝ} (h₁0 : 0 ≤ h₁ 0) (hm₁ : Monotone h₁)
     (h₂0 : 0 ≤ h₂ 0) (hm₂ : Monotone h₂)
     {b u₁ u₂ : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ}
     (hu₁ : ∀ p, |u₁ p| ≤ K) (hu₂ : ∀ p, |u₂ p| ≤ K)
@@ -210,70 +211,41 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
       (ae_of_all _ (abs_integral_enrichedLogPartition_sub_hu_le hN hf hC w h₁0 hm₁ h₂0 hm₂ hb hb0
         hu₁ hu₂ hδh hδu))).trans_eq (by rw [integral_const, probReal_univ, one_smul]))
 
-/-- **Reduction at `h = 0`, `u = 0` to the Poisson perceptron free energy:**
-when `h = 0`, `u = 0`, and `w : L → ℝ` are positive weights summing to `1`, the finite-leaf
-enriched mean log-partition function equals the expected Poisson perceptron free energy
-`∫ n, ∫ x, isingPatternFreeEnergy f (fun a : Fin n => x a) ∂PX ∂Po(N t)`. -/
-theorem enrichedMeanLogPartition_zero_eq_poisson_isingPatternFreeEnergy
-    {L : Finset (Fin r → V)} {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
-    {w : L → ℝ} (hw : ∀ γ, 0 < w γ) (hwsum : ∑ γ : L, w γ = 1)
-    (b : ℕ × ℕ → ℝ) (t : ℝ) :
+/-- **Reduction at `h = 0`, `u = 0` to the Poisson perceptron free energy:** when `h = 0`, `u = 0`,
+and `w` are positive weights of the configurations with the spin marginal `m`, the finite-leaf
+enriched mean log-partition function is the mean of `log ∑ σ, m σ exp (∑ a, f σ (x a))` over a
+Poisson number of patterns. -/
+theorem enrichedMeanLogPartition_zero_eq_poisson_patternFreeEnergy
+    {L : Finset (Fin r → V)} {f : (Fin N → ℤˣ) → 𝒳 → ℝ} {w : (Fin N → ℤˣ) × L → ℝ}
+    (hw : ∀ x, 0 < w x) {m : (Fin N → ℤˣ) → ℝ} (hm : ∀ σ, ∑ γ, w (σ, γ) = m σ) (b : ℕ × ℕ → ℝ)
+    (t : ℝ) :
     enrichedMeanLogPartition (N := N) ρ f w b t 0 0 =
-      ∫ n, ∫ x, isingPatternFreeEnergy f (fun a : Fin n => x a)
-        ∂patternSeqLaw[ρ]
+      ∫ n, ∫ x, Real.log (∑ σ, m σ * Real.exp (∑ a : Fin n, f σ (x a))) ∂patternSeqLaw[ρ]
         ∂poissonMeasure (N * t).toNNReal := by
-  set PB := disorderLaw[N, L]
-  set PX := patternSeqLaw[ρ]
-  have hpoint : ∀ (n : ℕ) (ω₁ : FieldDisorder N L × JointPerturbDisorder N L) (y : ℕ → 𝒳),
-      enrichedLogPartition f w 0 b 0 n (ω₁, y) =
-        isingPatternFreeEnergy f (fun a : Fin n => y a) := by
-    intro n ω₁ y
-    rw [enrichedLogPartition,
-      isingPatternFreeEnergy_eq_log_sum_exp_sum_range f n (fun j (y : ℕ → 𝒳) => y j) y]
-    have hbase : ∀ x : (Fin N → ℤˣ) × L,
-        enrichedBaseEnergy w 0 b 0 ω₁ x = -Real.log (2 ^ N) + Real.log (w x.2) := fun x => by
-      have hvec : hierarchicalFieldVec (N := N) (L := L) 0 x = 0 := by
-        funext idx
-        cases idx with
-        | mk a i =>
-          cases a with
-          | none => simp [hierarchicalFieldVec, weightedTreeVec]
-          | some p => simp [hierarchicalFieldVec, weightedTreeVec]
-      simp [enrichedBaseEnergy, hvec]
-    congr 1
-    rw [Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    have hfac : ∀ γ : L,
-        Real.exp (enrichedBaseEnergy w 0 b 0 ω₁ (σ, γ) +
-          ∑ j ∈ Finset.range n, f σ (y j)) =
-        w γ * Real.exp (-Real.log (2 ^ N) +
-          ∑ j ∈ Finset.range n, f σ (y j)) := by
-      intro γ
-      rw [hbase (σ, γ),
-        show -Real.log (2 ^ N) + Real.log (w γ) +
-          ∑ j ∈ Finset.range n, f σ (y j) =
-          Real.log (w γ) + (-Real.log (2 ^ N) +
-            ∑ j ∈ Finset.range n, f σ (y j))
-          by ring,
-        Real.exp_add, Real.exp_log (hw γ)]
-    simp_rw [hfac, ← Finset.sum_mul, hwsum, one_mul]
+  have hvec (x : (Fin N → ℤˣ) × L) : hierarchicalFieldVec (N := N) (L := L) 0 x = 0 := by
+    funext ⟨a, i⟩
+    cases a <;> simp [hierarchicalFieldVec, weightedTreeVec]
+  have hpoint (n : ℕ) (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) :
+      enrichedLogPartition f w 0 b 0 n ω =
+        Real.log (∑ σ, m σ * Real.exp (∑ a : Fin n, f σ (ω.2 a))) := by
+    rw [enrichedLogPartition, Fintype.sum_prod_type]
+    refine congrArg Real.log (Finset.sum_congr rfl fun σ _ => ?_)
+    rw [← hm, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun γ _ => by
+      simp [enrichedBaseEnergy, hvec, Real.exp_add, Real.exp_log (hw _), Finset.sum_range]
   refine integral_congr_ae (ae_of_all _ fun n => ?_)
-  dsimp only
-  have hfst := integral_fun_snd (μ := PB) (ν := PX)
-    (fun y : ℕ → 𝒳 => isingPatternFreeEnergy f (fun a : Fin n => y a))
-  simp only [probReal_univ, one_smul] at hfst
-  change ∫ ω, enrichedLogPartition f w 0 b 0 n ω ∂(PB.prod PX) =
-    ∫ x, isingPatternFreeEnergy f (fun a : Fin n => x a) ∂PX
-  rw [← hfst]
-  exact integral_congr_ae (ae_of_all _ fun ⟨ω₁, y⟩ => hpoint n ω₁ y)
+  simp only [hpoint]
+  exact (integral_fun_snd (μ := disorderLaw[N, L]) (ν := patternSeqLaw[ρ])
+    fun y => Real.log (∑ σ, m σ * Real.exp (∑ a : Fin n, f σ (y a)))).trans (by simp)
 
 /-- **Lipschitz bound for the mean enriched log-partition function on the comparison box**, for
-any fixed leaf weights: on `[0, α] × {0 ≤ h_0 ≤ … ≤ h_r ≤ H} × [1, 2]^m`, with the free
+any fixed weights: on `[0, α] × {0 ≤ h_0 ≤ … ≤ h_r ≤ H} × [1, 2]^m`, with the free
 perturbation coordinates `enum j` and the others at `3/2`, the Lipschitz constant (for the sup
 distance) is `C N + 3/2 N + 4 ∑ b²`. -/
 theorem abs_enrichedMeanLogPartition_sub_le_mul_dist (hN : N ≠ 0) {L : Finset (Fin r → V)}
     [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
-    (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {b : ℕ × ℕ → ℝ} (hb : Summable b)
+    (hb0 : ∀ p, 0 ≤ b p)
     {m : ℕ} (enum : Fin m ↪ ℕ × ℕ) {α H : ℝ} {x y : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)}
     (hx : x ∈ comparisonBox[r, m, α, H]) (hy : y ∈ comparisonBox[r, m, α, H]) :
     |enrichedMeanLogPartition (N := N) ρ f w b x.1 x.2.1 (extend enum x.2.2 fun _ => (3 / 2 : ℝ)) -

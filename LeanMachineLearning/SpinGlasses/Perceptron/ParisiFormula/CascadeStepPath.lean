@@ -30,10 +30,8 @@ such a noise; it corresponds to the last level of the recursion.
 * `SpinGlasses.isStepPath_cascade`: the step path of the parameters of a cascade.
 * `SpinGlasses.stepPathRecursion_cascade`: its value, as a recursion with `r` levels.
 * `SpinGlasses.integral_integral_log_integral_exp_cascade`: its value, as a mean free energy.
-* `SpinGlasses.integrable_and_integral_log_tsum_cascadeWeight_mul_siteField`: the mean free energy
-  of independent Ising spins in a cascade field.
-* `SpinGlasses.integral_log_tsum_cascadeWeight_mul_siteField_sub_eq_isingFieldFunctional`:
-  the value `N ℓ(h)` of the enriched model at `t = 0` without perturbation (Eq. (5.4)).
+* `SpinGlasses.integrable_and_integral_log_tsum_cascadeWeight_mul_siteField_add`: the enriched model
+  at `t = 0` without perturbation (Eq. (5.4)), with an external field at every site.
 
 ## References
 
@@ -161,103 +159,76 @@ theorem integral_integral_log_integral_exp_cascade (hζ0 : ∀ p < r, 0 < ζ p)
   simp only [zero_add]
   exact integral_congr_ae (hsum.mono fun u hu => by simp only [hu])
 
-/-- The mean over the spins of the exponential of a linear form in `σ` is the exponential of a sum
-of `log cosh` over the sites. -/
-theorem inv_two_pow_mul_sum_exp_siteField {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ)
-    (b : ℕ → ℝ) (y : ι → ℝ) (ℓ : Fin r → ι → ℝ) :
-    (2 ^ Fintype.card ι : ℝ)⁻¹ * ∑ σ : ι → ℤˣ, Real.exp
-        ((a • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ y +
-          ∑ i : Fin r, (b i • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ ℓ i) =
-      Real.exp (∑ k, Real.log (Real.cosh (a * y k + ∑ i : Fin r, b i * ℓ i k))) := by
-  rw [sum_exp_siteField, Real.exp_sum, Real.exp_sum]
-  simp only [Real.exp_log (mul_pos two_pos (Real.cosh_pos _)), Real.exp_log (Real.cosh_pos _),
-    Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
-  rw [inv_mul_cancel_left₀ (by positivity)]
+/-- **The recursion of a field path for a spin with the external field** `e`, as a recursion with
+`k` levels. -/
+theorem stepPathRecursion_log_cosh_add_sub (hh : IsStepPath k ζ q) (e : ℝ) :
+    stepPathRecursion (fun x => Real.log (Real.cosh (x + e)) - q k / 2) (q k) k ζ q =
+      parisiRecursion (fun x => Real.log (Real.cosh (x + e))) k ζ (fun p => √(q (p + 1) - q p)) 0 -
+        q k / 2 := by
+  have hL : LipschitzWith 1 fun x => Real.log (Real.cosh (x + e)) :=
+    .of_dist_le_mul fun x y => by
+      simpa using Real.lipschitzWith_log_cosh.dist_le_mul (x + e) (y + e)
+  rw [stepPathRecursion_eq_parisiRecursion _ _ hh, sub_eq_add_neg (parisiRecursion _ _ _ _ _),
+    ← parisiRecursion_add_const hL.continuous.measurable hL.isBigO_one_add_abs]
+  simp [sub_eq_add_neg]
 
-/-- **The mean free energy of independent Ising spins in a cascade field.** The spins have a
-Gaussian field with the coefficient `a` at the root and `b p` at the level `p` of the tree. The mean
-free energy over the field is integrable in the cascade, and its mean is `N` times the mean of the
-Parisi recursion of `log cosh` at the root field. -/
-theorem integrable_and_integral_log_tsum_cascadeWeight_mul_siteField
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
-    (hmono : StrictMonoOn ζ (Iio r)) (a : ℝ) (b : ℕ → ℝ) :
+/-- **The enriched model at `t = 0` without perturbation** (OpenAI, Eq. (5.4), with an external
+field `e i` at every site). For a depth-`r` Ruelle cascade with weights `0 < ζ 0 < … < ζ (r - 1) <
+1` and a nondecreasing field path `0 = h 0 ≤ h 1 ≤ … ≤ h (r + 1)`, take Ising spins with the energy
+`z(γ) · σ + e · σ`, where `z` is the hierarchical Gaussian field. The mean of the logarithm of the
+partition function minus `log 2 + h (r + 1) / 2` for every site is the sum over the sites of the
+recursions of the path `h` that start from `log cosh (x + e i) - h (r + 1) / 2`. For `e = 0` every
+term is the field functional `isingFieldFunctional`. -/
+theorem integrable_and_integral_log_tsum_cascadeWeight_mul_siteField_add
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {h : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r)) (hh : MonotoneOn h (Iic (r + 1)))
+    (hh0 : h 0 = 0) (e : ι → ℝ) :
     Integrable (fun u => ∫ z, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u; α) *
-        ((2 ^ Fintype.card ι : ℝ)⁻¹ * ∑ σ : ι → ℤˣ, Real.exp
-          ((a • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z.1 +
-            ∑ i : Fin r, (b i • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ leafLabel z.2 α i)))
+        ∑ σ : ι → ℤˣ, Real.exp ((√(h 1) • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z.1 +
+          ∑ i : Fin r, (√(h (i + 2) - h (i + 1)) • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
+            leafLabel z.2 α i + ∑ i, e i * ((σ i : ℤ) : ℝ)))
       ∂((Measure.pi fun _ : ι => gaussianReal 0 1).prod
         labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1))) cascadeLaw(ζ) ∧
-    ∫ u, ∫ z, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u; α) *
-        ((2 ^ Fintype.card ι : ℝ)⁻¹ * ∑ σ : ι → ℤˣ, Real.exp
-          ((a • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z.1 +
-            ∑ i : Fin r, (b i • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ leafLabel z.2 α i)))
-      ∂((Measure.pi fun _ : ι => gaussianReal 0 1).prod
-        labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1)) ∂cascadeLaw(ζ) =
-      Fintype.card ι * ∫ x, parisiRecursion (fun y => Real.log (Real.cosh y)) r ζ b (a * x)
-        ∂gaussianReal 0 1 := by
-  have hL : LipschitzWith 1 (fun y => Real.log (Real.cosh y)) := Real.lipschitzWith_log_cosh
-  have hJ : Integrable (fun x => parisiRecursion (fun y => Real.log (Real.cosh y))
-      r ζ b (a * x)) (gaussianReal 0 1) :=
-    (lipschitzWith_parisiRecursion hL r ζ b).integrable_comp
-      (((memLp_id_gaussianReal 1).integrable le_rfl).const_mul _)
-  simp_rw [inv_two_pow_mul_sum_exp_siteField]
-  have key := integral_log_tsum_cascadeWeight_mul_exp_root
-    (π := Measure.pi fun _ : ι => gaussianReal 0 1)
-    (Λ := labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1)) hζ0 hζ1 hmono
-    (F := fun α ℓ y => ∑ k : ι, Real.log (Real.cosh (a * y k +
-      ∑ i : Fin r, b i * leafLabel ℓ α i k)))
-    (fun α => by simp only [leafLabel_def]; fun_prop)
-    (fun α ℓ y => Finset.sum_nonneg fun k _ => Real.log_nonneg (Real.one_le_cosh _))
-    (integrable_finsetSum _ fun k _ => integrable_comp_eval hJ)
-    fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono (fun _ => hL) b HasLaw.id
-      fun k => a * y k
-  have hswap := key.1.integral_prod_prod_swap
-  exact ⟨hswap.1, by rw [← hswap.2, key.2, integral_pi_sum_eval _ _ hJ]⟩
-
-/-- **The enriched model at `t = 0` without perturbation** (OpenAI, Eq. (5.4)). For a depth-`r`
-Ruelle cascade with weights `0 < ζ 0 < … < ζ (r - 1) < 1` and a nondecreasing field
-`0 = h 0 ≤ h 1 ≤ … ≤ h (r + 1)`, the expected log-partition function of `N` Ising spins in the
-hierarchical Gaussian field `z(γ) · σ` minus `N h(r + 1) / 2`, with reference measure `ν_N × v_γ`,
-equals `N * isingFieldFunctional (r + 1) ζ_ext h`. -/
-theorem integral_log_tsum_cascadeWeight_mul_siteField_sub_eq_isingFieldFunctional
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {h : ℕ → ℝ}
-    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r))
-    (hh : MonotoneOn h (Iic (r + 1))) (hh0 : h 0 = 0) :
     (∫ u, ∫ z, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u; α) *
-        ((2 ^ Fintype.card ι : ℝ)⁻¹ * ∑ σ : ι → ℤˣ, Real.exp
-          ((√(h 1) • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z.1 +
-            ∑ i : Fin r, (√(h (i + 2) - h (i + 1)) • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
-              leafLabel z.2 α i)))
+        ∑ σ : ι → ℤˣ, Real.exp ((√(h 1) • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z.1 +
+          ∑ i : Fin r, (√(h (i + 2) - h (i + 1)) • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
+            leafLabel z.2 α i + ∑ i, e i * ((σ i : ℤ) : ℝ)))
       ∂((Measure.pi fun _ : ι => gaussianReal 0 1).prod
         labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1)) ∂cascadeLaw(ζ)) -
-        Fintype.card ι * (h (r + 1) / 2) =
-      Fintype.card ι * isingFieldFunctional (r + 1)
-        cascadePartition[r, ζ] h := by
-  let ζ_ext : ℕ → ℝ := cascadePartition[r, ζ]
-  let a : ℝ := √(h 1)
-  let b : ℕ → ℝ := fun p => √(h (p + 2) - h (p + 1))
-  rw [(integrable_and_integral_log_tsum_cascadeWeight_mul_siteField hζ0 hζ1 hmono a b).2]
-  have hstep : IsStepPath (r + 1) ζ_ext h := {
-    weight_zero := by simp [ζ_ext]
-    weight_last := by simp [ζ_ext]
-    value_zero := hh0
-    monotoneOn_value := hh
-    strictMonoOn_weight := (isStepPath_cascade (q := fun _ => 0) hζ0 hζ1 hmono
-      (fun _ _ _ _ _ => le_rfl) rfl).strictMonoOn_weight
-  }
-  rw [isingFieldFunctional_eq_parisiRecursion_sub hstep, parisiRecursion_succ]
-  have hζ0' : ζ_ext 0 = 0 := by simp [ζ_ext]
-  rw [hζ0', logMeanExp_zero]
-  have h01 : √(h (0 + 1) - h 0) = a := by simp [hh0, a]
-  have htail_b : (fun p => √(h (p + 1 + 1) - h (p + 1))) = b := by funext p; rfl
-  have hrec_eq : ∀ x, parisiRecursion (fun y => Real.log (Real.cosh y)) r
-      (fun p => ζ_ext (p + 1)) b x =
-      parisiRecursion (fun y => Real.log (Real.cosh y)) r ζ b x := fun x =>
-    congrFun (parisiRecursion_congr (fun y => Real.log (Real.cosh y))
-      (fun p (hp : p < r) => by
-        have hle : p + 1 ≤ r := hp
-        simp [ζ_ext, hle]) (fun _ _ => rfl)) x
-  simp only [h01, htail_b, hrec_eq, zero_add]
-  ring
+        Fintype.card ι * (Real.log 2 + h (r + 1) / 2) =
+      ∑ i, stepPathRecursion (fun x => Real.log (Real.cosh (x + e i)) - h (r + 1) / 2) (h (r + 1))
+        (r + 1) cascadePartition[r, ζ] h := by
+  obtain ⟨hi, heq⟩ := integral_log_tsum_cascadeWeight_mul_sum_exp_siteField_add hζ0 hζ1 hmono
+    √(h 1) (fun p => √(h (p + 2) - h (p + 1))) e
+  refine ⟨hi, ?_⟩
+  have hstep : IsStepPath (r + 1) cascadePartition[r, ζ] h :=
+    { isStepPath_cascade (q := fun _ => 0) hζ0 hζ1 hmono (fun _ _ _ _ _ => le_rfl) rfl with
+      value_zero := hh0
+      monotoneOn_value := hh }
+  have hterm (i : ι) : ∫ x, parisiRecursion (fun y => Real.log (2 * Real.cosh (y + e i))) r ζ
+      (fun p => √(h (p + 2) - h (p + 1))) (√(h 1) * x) ∂gaussianReal 0 1 =
+      stepPathRecursion (fun x => Real.log (Real.cosh (x + e i)) - h (r + 1) / 2) (h (r + 1))
+        (r + 1) cascadePartition[r, ζ] h + (Real.log 2 + h (r + 1) / 2) := by
+    have hL : LipschitzWith 1 fun x => Real.log (Real.cosh (x + e i)) :=
+      .of_dist_le_mul fun x y => by
+        simpa using Real.lipschitzWith_log_cosh.dist_le_mul (x + e i) (y + e i)
+    have hlog : (fun y => Real.log (2 * Real.cosh (y + e i))) =
+        fun y => Real.log (Real.cosh (y + e i)) + Real.log 2 := funext fun y => by
+      rw [Real.log_mul two_ne_zero (Real.cosh_pos _).ne', add_comm]
+    have hint : Integrable (fun x => parisiRecursion (fun y => Real.log (Real.cosh (y + e i))) r ζ
+        (fun p => √(h (p + 2) - h (p + 1))) (√(h 1) * x)) (gaussianReal 0 1) :=
+      (lipschitzWith_parisiRecursion hL r ζ _).integrable_comp
+        (((memLp_id_gaussianReal 1).integrable le_rfl).const_mul _)
+    simp only [hlog, parisiRecursion_add_const hL.continuous.measurable hL.isBigO_one_add_abs]
+    rw [integral_add hint (integrable_const _), stepPathRecursion_log_cosh_add_sub hstep,
+      parisiRecursion_succ]
+    simp only [integral_const, probReal_univ, one_smul, reduceIte, logMeanExp_zero, zero_add, hh0,
+      sub_zero]
+    rw [show ∀ a b c : ℝ, a - b + (c + b) = a + c by intros; ring]
+    refine congrArg (· + _) (integral_congr_ae (ae_of_all _ fun x => ?_))
+    refine congrFun (parisiRecursion_congr _ (fun p hp => ?_) fun _ _ => rfl) _
+    simp [Nat.succ_le_iff.2 hp]
+  rw [heq, Finset.sum_congr rfl fun i _ => hterm i, Finset.sum_add_distrib]
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, add_sub_cancel_right]
 
 end SpinGlasses

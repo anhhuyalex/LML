@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 
 /-!
 # Limits of the laws of arrays of a sample from a random measure
@@ -23,11 +24,13 @@ many replicas converge to the average of the observable in the limit.
   averages.
 * `MeasureTheory.Measure.exists_tendsto_ultrafilter_bind_map_infinitePi`: the laws of arrays with
   values in a compact set converge along every ultrafilter.
+* `ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem`: if the mean mass of random sets
+  tends to zero, then a replica is asymptotically not in these sets.
 -/
 
 @[expose] public section
 
-open Filter Function Topology
+open Filter Function ProbabilityTheory Topology
 
 namespace MeasureTheory.Measure
 
@@ -120,5 +123,31 @@ theorem exists_tendsto_ultrafilter_bind_map_infinitePi {ι κ Y : Type*} {U : Ul
       rw [hΛ i]
       exact (ae_bind_map_iff (measurable_infinitePi_const (hG i)) (hΦ i)
         hK.isClosed.measurableSet).2 (.of_forall fun ω => .of_forall (hi ω))
+
+/-- If a random set has a small mean mass, then a point of a sample is asymptotically not in it. -/
+theorem _root_.ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem {ι : Type*}
+    {l : Filter ι} {S A : ι → Type*} [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSpace (A i)]
+    {μ : ∀ i, Measure (A i)} [∀ i, IsFiniteMeasure (μ i)] {G : ∀ i, A i → Measure (S i)}
+    [∀ i a, IsProbabilityMeasure (G i a)] (hG : ∀ i, Measurable (G i)) {B : ∀ i, Set (S i)}
+    (hB : ∀ i, MeasurableSet (B i)) (h : Tendsto (fun i => ∫ a, (G i a).real (B i) ∂μ i) l (𝓝 0))
+    {T : Type*} (k : T) :
+    ∀ᶠ x in asymptoticallyLikely l fun i =>
+      (μ i).bind fun a => Measure.infinitePi fun _ : T => G i a, x.2 k ∉ B x.1 := by
+  refine eventually_asymptoticallyLikely_iff.2 ?_
+  have h' := ENNReal.tendsto_ofReal h
+  rw [ENNReal.ofReal_zero] at h'
+  refine h'.congr fun i => ?_
+  have hinf := Measure.measurable_infinitePi_const (ι := T) (hG i)
+  have hm : Measurable fun a => (G i a).real (B i) :=
+    ((Measure.measurable_coe (hB i)).comp (hG i)).ennreal_toReal
+  have hset : {σ : T → S i | ¬σ k ∉ B i} = (fun σ => σ k) ⁻¹' B i := by ext; simp
+  rw [hset, Measure.bind_apply (hB i |>.preimage (by fun_prop)) hinf.aemeasurable,
+    ofReal_integral_eq_lintegral_ofReal
+      (.of_bound hm.aestronglyMeasurable 1 (ae_of_all _ fun a => by
+      rw [Real.norm_of_nonneg measureReal_nonneg]; exact measureReal_le_one))
+      (ae_of_all _ fun a => measureReal_nonneg)]
+  refine lintegral_congr fun a => ?_
+  rw [ofReal_measureReal, ← Measure.map_apply (by fun_prop) (hB i),
+    (measurePreserving_eval_infinitePi (fun _ : T => G i a) k).map_eq]
 
 end MeasureTheory.Measure

@@ -1,0 +1,158 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+public import TauCeti.Probability.McDiarmid.Basic
+
+/-!
+# Concentration of the free energy of independent bounded energy terms
+
+Let `x a` be independent random points and let `g a s (x a)` be the energy that the point `x a`
+gives to the configuration `s` of a finite set. The free energy is
+`log ∑ s, exp (h s + ∑ a, g a s (x a))`, where `h` is deterministic. If `|g a s t| ≤ C a`, then one
+point changes the free energy by at most `2 C a`. So the free energy is sub-Gaussian by the
+inequality of McDiarmid. As a consequence, the mean free energy of all configurations is close to
+the largest mean free energy of the classes of a partition of the configurations, if the number of
+classes is not exponentially large.
+
+## Main results
+
+* `MeasureTheory.hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral`: the free energy is
+  sub-Gaussian.
+* `MeasureTheory.integral_log_sum_exp_add_sum_le_of_forall_fiber`: the mean free energy is at most
+  the largest mean free energy of a class, up to `log n / t + v t / 2`, where `n` is the number of
+  classes.
+* `MeasureTheory.integral_log_sum_exp_sum_le_of_forall_integral`: the case of one configuration in
+  each class.
+
+## References
+
+* [S. Boucheron, G. Lugosi, P. Massart, *Concentration inequalities*], Theorem 6.2.
+-/
+
+@[expose] public section
+
+open Finset ProbabilityTheory
+open scoped NNReal
+
+namespace MeasureTheory
+
+variable {S : Type*} [Fintype S] {ι : Type*} [Fintype ι] {X : ι → Type*}
+  [∀ a, MeasurableSpace (X a)] {μ : ∀ a, Measure (X a)} [∀ a, IsProbabilityMeasure (μ a)]
+  {g : ∀ a, S → X a → ℝ} {C : ι → ℝ} {v : ℝ≥0}
+
+/-- **The free energy of independent bounded energy terms is sub-Gaussian.** The statement holds for
+every number `v` that is at least the sum of the squares of the bounds, so that `v` may be chosen
+positive. -/
+theorem hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral [Nonempty S]
+    (hg : ∀ a s, Measurable (g a s)) (hC : ∀ a s t, |g a s t| ≤ C a) (h : S → ℝ)
+    (hv : ∑ a, C a ^ 2 ≤ v) :
+    HasSubgaussianMGF (fun x => Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) -
+      ∫ y, Real.log (∑ s, Real.exp (h s + ∑ a, g a s (y a))) ∂Measure.pi μ) v (Measure.pi μ) := by
+  classical
+  have hC0 (a : ι) : 0 ≤ C a := by
+    obtain ⟨t⟩ := nonempty_of_isProbabilityMeasure (μ a)
+    exact (abs_nonneg _).trans (hC a (Classical.arbitrary S) t)
+  have hsub := TauCeti.Probability.hasSubgaussianMGF_of_bounded_differences μ
+    (fun x => Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))) (by fun_prop)
+    (fun a => 2 * C a) fun a x x' hx => by
+      simp only [add_comm (h _)]
+      refine abs_log_sum_exp_sub_le_of_forall h _ _ fun s => ?_
+      rw [← Finset.sum_sub_distrib, Finset.sum_eq_single a
+        (fun j _ hj => by rw [hx j hj, sub_self]) (by simp), two_mul]
+      exact (abs_sub _ _).trans (add_le_add (hC _ _ _) (hC _ _ _))
+  refine hsub.mono ?_
+  rw [← NNReal.coe_le_coe, TauCeti.Probability.coe_sum_toNNReal_sq_div_four fun a =>
+    mul_nonneg zero_le_two (hC0 a)]
+  simpa only [mul_div_cancel_left₀ _ (two_ne_zero (α := ℝ))] using hv
+
+omit [Fintype S] in
+/-- The mean of the energy of one configuration. -/
+theorem integrable_and_integral_add_sum_eval (hg : ∀ a s, Measurable (g a s))
+    (hC : ∀ a s t, |g a s t| ≤ C a) (h : S → ℝ) (s : S) :
+    Integrable (fun x => h s + ∑ a, g a s (x a)) (Measure.pi μ) ∧
+      ∫ x, (h s + ∑ a, g a s (x a)) ∂Measure.pi μ = h s + ∑ a, ∫ t, g a s t ∂μ a := by
+  have hi (a : ι) : Integrable (fun x : ∀ a, X a => g a s (x a)) (Measure.pi μ) :=
+    .of_bound ((hg a s).comp (measurable_pi_apply a)).aestronglyMeasurable (C a)
+      (ae_of_all _ fun x => hC a s _)
+  have hs := integrable_finsetSum univ fun a _ => hi a
+  refine ⟨(integrable_const _).add hs, ?_⟩
+  rw [integral_add (integrable_const _) hs, integral_finsetSum _ fun a _ => hi a]
+  simp only [integral_const, probReal_univ, one_smul]
+  exact congrArg (h s + ·) (sum_congr rfl fun a _ =>
+    integral_comp_eval (hg a s).aestronglyMeasurable)
+
+/-- The mean free energy is at least the mean energy of every configuration. -/
+theorem add_sum_integral_le_integral_log_sum_exp (hg : ∀ a s, Measurable (g a s))
+    (hC : ∀ a s t, |g a s t| ≤ C a) (h : S → ℝ) (s : S) :
+    h s + ∑ a, ∫ t, g a s t ∂μ a ≤
+      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) ∂Measure.pi μ := by
+  have hi := integrable_and_integral_add_sum_eval (μ := μ) hg hC h
+  rw [← (hi s).2]
+  refine integral_mono (hi s).1 (integrable_log_sum_exp fun s => (hi s).1) fun x => ?_
+  refine (Real.log_exp _).symm.trans_le (Real.log_le_log (Real.exp_pos _) ?_)
+  exact single_le_sum (f := fun s => Real.exp (h s + ∑ a, g a s (x a)))
+    (fun _ _ => (Real.exp_pos _).le) (mem_univ s)
+
+/-- **The mean free energy is close to the largest mean free energy of a class.** Let the
+configurations be divided into classes by a map `H` with `n` values. If the mean free energy of
+every class is at most `B`, then the mean free energy of all configurations is at most
+`B + (log n / t + v t / 2)` for every `t ∈ (0, 1]`. -/
+theorem integral_log_sum_exp_add_sum_le_of_forall_fiber [Nonempty S]
+    (hg : ∀ a s, Measurable (g a s)) (hC : ∀ a s t, |g a s t| ≤ C a) (h : S → ℝ)
+    (hv : ∑ a, C a ^ 2 ≤ v) {κ : Type*} [DecidableEq κ] (H : S → κ) {B : ℝ}
+    (hB : ∀ r ∈ univ.image H, ∫ x, Real.log (∑ s with H s = r, Real.exp (h s + ∑ a, g a s (x a)))
+      ∂Measure.pi μ ≤ B) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) ∂Measure.pi μ ≤
+      B + (Real.log #(univ.image H) / t + v * t / 2) := by
+  have hne : Nonempty (univ.image H) := (univ_nonempty.image H).to_subtype
+  have hfib (r : univ.image H) : Nonempty {s // s ∈ univ.filter fun s => H s = r} := by
+    obtain ⟨s, -, hs⟩ := mem_image.1 r.property
+    exact ⟨⟨s, by simpa using hs⟩⟩
+  let Y (r : {r // r ∈ univ.image H}) (x : ∀ a, X a) : ℝ :=
+    Real.log (∑ s with H s = r.val, Real.exp (h s + ∑ a, g a s (x a)))
+  have hsum (x : ∀ a, X a) : Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) =
+      Real.log (∑ r, Real.exp (Y r x)) := by
+    rw [← sum_fiberwise_of_maps_to (g := H) (t := univ.image H) (by simp), ← sum_coe_sort]
+    refine congrArg Real.log (sum_congr rfl fun r _ => (Real.exp_log ?_).symm)
+    exact sum_pos (fun _ _ => Real.exp_pos _) (nonempty_coe_sort.1 (hfib r))
+  have hY (r : {r // r ∈ univ.image H}) :
+      HasSubgaussianMGF (fun x => Y r x - ∫ y, Y r y ∂Measure.pi μ) v (Measure.pi μ) := by
+    have hr := hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral (μ := μ)
+      (S := {s // s ∈ univ.filter fun s => H s = r.val}) (g := fun a s => g a s.val)
+      (fun a s => hg a s.val) (fun a s => hC a s.val) (fun s => h s.val) hv
+    have hcoe (x : ∀ a, X a) := sum_coe_sort (univ.filter fun s => H s = r.val)
+      fun s => Real.exp (h s + ∑ a, g a s (x a))
+    simp only [hcoe] at hr
+    exact hr
+  have hmain := integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral hY
+    (fun r => hB r.val r.property) ht0 ht1
+  rw [Fintype.card_coe] at hmain
+  simpa only [hsum] using hmain
+
+/-- **The mean free energy of few configurations.** If the mean of the energy of every configuration
+is at most `B`, then the mean free energy of `n` configurations is at most
+`B + (log n / t + v t / 2)` for every `t ∈ (0, 1]`. -/
+theorem integral_log_sum_exp_sum_le_of_forall_integral [Nonempty S]
+    (hg : ∀ a s, Measurable (g a s)) (hC : ∀ a s t, |g a s t| ≤ C a) (h : S → ℝ)
+    (hv : ∑ a, C a ^ 2 ≤ v) {B : ℝ} (hB : ∀ s, h s + ∑ a, ∫ t, g a s t ∂μ a ≤ B) {t : ℝ}
+    (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) ∂Measure.pi μ ≤
+      B + (Real.log (Fintype.card S) / t + v * t / 2) := by
+  classical
+  have hmain := integral_log_sum_exp_add_sum_le_of_forall_fiber (μ := μ) hg hC h hv id
+    (B := B) (fun s _ => ?_) ht0 ht1
+  · simpa using hmain
+  · refine le_of_eq_of_le ?_ (hB s)
+    have hs : (univ.filter fun s' => id s' = s) = {s} := by ext; simp
+    simp only [hs, sum_singleton, Real.log_exp]
+    exact (integrable_and_integral_add_sum_eval hg hC h s).2
+
+end MeasureTheory

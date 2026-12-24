@@ -172,10 +172,10 @@ theorem exists_isStepPath_le_le {n : ℕ} (hn : 0 < n) : ∃ ζ p p' : ℕ → �
       (c := fun i => g ((i + 1 : ℕ) / n) - g (i / n)) (fun i hi u hu => by
         rw [h1.stepPath_of_mem_Ico hi hu, h2.stepPath_of_mem_Ico hi hu]; simp) n.zero_le
     simp only [CharP.cast_eq_zero, zero_div] at this
-    rw [this, Finset.sum_congr rfl fun i _ => by
-      rw [show ((i + 1 : ℕ) : ℝ) / n - i / n = 1 / n by push_cast; ring], ← Finset.mul_sum,
-      Nat.Ico_zero_eq_range, Finset.sum_range_sub fun i : ℕ => g (i / n), div_self hn'.ne', hg1,
-      Nat.cast_zero, zero_div, hg0]
+    have hw (i : ℕ) : ((i + 1 : ℕ) : ℝ) / n - i / n = 1 / n := by push_cast; ring
+    have htel := Finset.sum_range_sub (fun i : ℕ => g (i / n)) n
+    simp only [div_self hn'.ne', hg1, Nat.cast_zero, zero_div, hg0, sub_zero] at htel
+    simp only [this, hw, ← Finset.mul_sum, Nat.Ico_zero_eq_range, htel]
     ring
 
 /-- **Density:** there are step paths `p n ≤ q ≤ p' n` with values in `[0, T]` that converge to `q`
