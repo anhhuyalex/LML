@@ -603,18 +603,20 @@ private lemma integrable_and_abs_integral_le_of_abs_le_cube {α : Type*} [Measur
   simp only [sq_abs] at h
   exact (le_abs_self _).trans h
 
-/-- **The mean of the square root of a sample mean** has a first order correction
-`-Var A / (8 a^(3/2) n)`. With `A = g` a one dimensional metric this shows that `E √g` and
-`√(E g)` differ at order `1 / n`, contrary to (J.175) of the thesis. -/
-theorem tendsto_mul_integral_sqrt_mean_sub {A : Ω → ℝ} (hA : MemLp A 4 ν)
-    (hA0 : ∀ᵐ x ∂ν, 0 ≤ A x) (ha : 0 < ∫ x, A x ∂ν) :
+/-- **The second order delta method in expectation.** If `h` has a second order expansion at
+`a = E A` with a cubic remainder on a convex set containing the values of `A`, then
+`n (E h(Ā) - h a) → h₂ Var A`. -/
+theorem tendsto_mul_integral_comp_mean_sub {A : Ω → ℝ} (hA : MemLp A 4 ν) {h : ℝ → ℝ}
+    (hh : Measurable h) {s : Set ℝ} (hs : Convex ℝ s) (hAs : ∀ᵐ x ∂ν, A x ∈ s) {h₁ h₂ M : ℝ}
+    (hT : ∀ t ∈ s, |h t - h (∫ x, A x ∂ν) - h₁ * (t - ∫ x, A x ∂ν)
+        - h₂ * (t - ∫ x, A x ∂ν) ^ 2|
+      ≤ M * (|t - ∫ x, A x ∂ν| * (t - ∫ x, A x ∂ν) ^ 2)) :
     Tendsto (fun n : ℕ => (n : ℝ) *
-        ((∫ y : Fin n → Ω, √((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
-          - √(∫ x, A x ∂ν))) atTop
-      (𝓝 (-(Var[A; ν]) / (8 * (∫ x, A x ∂ν) * √(∫ x, A x ∂ν)))) := by
+        ((∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
+          - h (∫ x, A x ∂ν))) atTop (𝓝 (h₂ * Var[A; ν])) := by
   set a := ∫ x, A x ∂ν with hadef
   set K := 64 * ∫ x, ‖A x - a‖ ^ 4 ∂ν with hK
-  set C := 3 / (8 * √a ^ 5) * √(Var[A; ν] * K) with hC
+  set C := max M 0 * √(Var[A; ν] * K) with hC
   refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
     (g := fun n : ℕ => C / √n) ?_
     (tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)))
@@ -626,30 +628,31 @@ theorem tendsto_mul_integral_sqrt_mean_sub {A : Ω → ℝ} (hA : MemLp A 4 ν)
   have hd2 : MemLp d 2 μ := hd4.mono_exponent (by norm_num)
   have hdi : Integrable d μ := hd2.integrable (by norm_num)
   set R := fun y : Fin n → Ω =>
-    √((n : ℝ)⁻¹ * ∑ i, A (y i)) - √a - d y / (2 * √a) + d y ^ 2 / (8 * a * √a) with hR
-  have hRle : ∀ᵐ y ∂μ, |R y| ≤ 3 / (8 * √a ^ 5) * (|d y| * d y ^ 2) :=
-    (ae_mean_pi_mem (f := A) (convex_Ici 0) hA0 hn).mono fun _ => abs_sqrt_sub_taylor_le ha
-  have hRm : AEStronglyMeasurable R μ := by
-    have hF : Continuous fun u => √(u + a) - √a - u / (2 * √a) + u ^ 2 / (8 * a * √a) := by
-      fun_prop
-    refine (hF.comp_aestronglyMeasurable hd2.aestronglyMeasurable).congr (.of_forall fun y => ?_)
-    simp only [hR, hd, sub_add_cancel]
+    h ((n : ℝ)⁻¹ * ∑ i, A (y i)) - h a - h₁ * d y - h₂ * d y ^ 2 with hR
+  have hRle : ∀ᵐ y ∂μ, |R y| ≤ max M 0 * (|d y| * d y ^ 2) :=
+    (ae_mean_pi_mem (f := A) hs hAs hn).mono fun y hy =>
+      (hT _ hy).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  have hmeas : AEStronglyMeasurable (fun y : Fin n → Ω => h ((n : ℝ)⁻¹ * ∑ i, A (y i))) μ :=
+    (hh.comp_aemeasurable (memLp_mean_pi (ν := ν) hA n).aestronglyMeasurable.aemeasurable
+      ).aestronglyMeasurable
+  have hRm : AEStronglyMeasurable R μ :=
+    ((hmeas.sub aestronglyMeasurable_const).sub (hd2.aestronglyMeasurable.const_mul h₁)).sub
+      ((hd2.aestronglyMeasurable.aemeasurable.pow_const 2).aestronglyMeasurable.const_mul h₂)
   obtain ⟨hRi, hbound'⟩ := integrable_and_abs_integral_le_of_abs_le_cube hd4 hRm
-    (show (0 : ℝ) ≤ 3 / (8 * √a ^ 5) by positivity) hRle
+    (le_max_right M 0) hRle
   rw [hsq] at hbound'
-  have hbound : |∫ y, R y ∂μ| ≤ 3 / (8 * √a ^ 5) * (√(Var[A; ν] / n) * √(K / n ^ 2)) :=
+  have hbound : |∫ y, R y ∂μ| ≤ max M 0 * (√(Var[A; ν] / n) * √(K / n ^ 2)) :=
     hbound'.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-      (Real.sqrt_le_sqrt (hK ▸ h4')) (Real.sqrt_nonneg _)) (by positivity))
-  have hroot : ∫ y, √((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂μ
-      = √a - Var[A; ν] / n / (8 * a * √a) + ∫ y, R y ∂μ := by
-    have heq : (fun y => √((n : ℝ)⁻¹ * ∑ i, A (y i)))
-        = fun y => √a + d y / (2 * √a) - d y ^ 2 / (8 * a * √a) + R y := funext fun y => by
+      (Real.sqrt_le_sqrt (hK ▸ h4')) (Real.sqrt_nonneg _)) (le_max_right _ _))
+  have hroot : ∫ y, h ((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂μ
+      = h a + h₂ * (Var[A; ν] / n) + ∫ y, R y ∂μ := by
+    have heq : (fun y => h ((n : ℝ)⁻¹ * ∑ i, A (y i)))
+        = fun y => h a + h₁ * d y + h₂ * d y ^ 2 + R y := funext fun y => by
       simp only [hR]; ring
-    have h1 : Integrable (fun y => √a + d y / (2 * √a)) μ :=
-      (integrable_const _).add (hdi.div_const _)
-    rw [heq, integral_add (h1.sub' (hd2.integrable_sq.div_const _)) hRi, integral_sub h1
-        (hd2.integrable_sq.div_const _),
-      integral_add (integrable_const _) (hdi.div_const _), integral_div, integral_div,
+    have h1 : Integrable (fun y => h a + h₁ * d y) μ := (integrable_const _).add (hdi.const_mul _)
+    have h2 : Integrable (fun y => h₂ * d y ^ 2) μ := hd2.integrable_sq.const_mul _
+    rw [heq, integral_add (h1.fun_add h2) hRi, integral_add h1 h2,
+      integral_add (integrable_const _) (hdi.const_mul _), integral_const_mul, integral_const_mul,
       hmean0, hsq]
     simp
   have hfinal : (n : ℝ) * (√(Var[A; ν] / n) * √(K / n ^ 2)) = √(Var[A; ν] * K) / √n := by
@@ -657,10 +660,26 @@ theorem tendsto_mul_integral_sqrt_mean_sub {A : Ω → ℝ} (hA : MemLp A 4 ν)
       show Var[A; ν] / n * (K / n ^ 2) = Var[A; ν] * K / n / n ^ 2 by ring,
       Real.sqrt_div' _ (by positivity), Real.sqrt_div' _ hn0.le, Real.sqrt_sq hn0.le]
     field_simp
-  rw [hroot, Real.norm_eq_abs, show (n : ℝ) * (√a - Var[A; ν] / n / (8 * a * √a)
-      + ∫ y, R y ∂μ - √a) - -Var[A; ν] / (8 * a * √a) = n * ∫ y, R y ∂μ by
-    field_simp; ring, abs_mul, abs_of_pos hn0]
+  rw [hroot, Real.norm_eq_abs, show (n : ℝ) * (h a + h₂ * (Var[A; ν] / n) + ∫ y, R y ∂μ - h a)
+      - h₂ * Var[A; ν] = n * ∫ y, R y ∂μ by field_simp; ring, abs_mul, abs_of_pos hn0]
   refine (mul_le_mul_of_nonneg_left hbound hn0.le).trans_eq ?_
   rw [hC, mul_left_comm, hfinal, mul_div_assoc]
+
+/-- **The mean of the square root of a sample mean** has a first order correction
+`-Var A / (8 a^(3/2) n)`. With `A = g` a one dimensional metric this shows that `E √g` and
+`√(E g)` differ at order `1 / n`, contrary to (J.175) of the thesis. -/
+theorem tendsto_mul_integral_sqrt_mean_sub {A : Ω → ℝ} (hA : MemLp A 4 ν)
+    (hA0 : ∀ᵐ x ∂ν, 0 ≤ A x) (ha : 0 < ∫ x, A x ∂ν) :
+    Tendsto (fun n : ℕ => (n : ℝ) *
+        ((∫ y : Fin n → Ω, √((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
+          - √(∫ x, A x ∂ν))) atTop
+      (𝓝 (-(Var[A; ν]) / (8 * (∫ x, A x ∂ν) * √(∫ x, A x ∂ν)))) := by
+  set a := ∫ x, A x ∂ν with hadef
+  refine (tendsto_mul_integral_comp_mean_sub (ν := ν) hA Real.continuous_sqrt.measurable
+    (convex_Ici 0) (hA0.mono fun _ h => h) (h₁ := 1 / (2 * √a)) (h₂ := -(1 / (8 * a * √a)))
+    (M := 3 / (8 * √a ^ 5)) fun t ht => ?_).trans_eq (congrArg 𝓝 (by ring))
+  rw [← hadef]
+  convert abs_sqrt_sub_taylor_le ha ht using 2
+  ring
 
 end ProbabilityTheory

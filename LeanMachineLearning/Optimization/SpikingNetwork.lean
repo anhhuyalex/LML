@@ -5,10 +5,10 @@ Authors: Anh Nguyen
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Slope
-public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-public import Mathlib.Algebra.Order.Floor.Semifield
-public import Mathlib.Topology.Algebra.Order.Floor
+public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.Probability.Kernel.MetropolisHastings.Density
 
@@ -22,6 +22,9 @@ neuron `j` is `T j = ((Γᵀ P Γ) j j + l) / 2`. These are the efficient balanc
 Boerlin, Machens and Denève (2013) and Savin and Denève (2014), as presented in Appendices H.2 and
 H.3.1 of Zavatone-Veth's thesis.
 
+The continuum limit (H.34)-(H.35) of the filtered spike train is Tau Ceti's
+`TauCeti.tendsto_one_add_mul_pow`.
+
 ## Main results
 
 * `SpikingNetwork.energy_add_single_sub`: a spike of neuron `j` changes the energy by
@@ -30,8 +33,6 @@ H.3.1 of Zavatone-Veth's thesis.
 * `SpikingNetwork.metropolisHastingsAcceptance_add_single`: for a symmetric proposal the
   Metropolis-Hastings acceptance of a spike is `min 1 (exp (V j - T j))` (H.12).
 * `SpikingNetwork.hasDerivAt_voltage`: the membrane dynamics (H.37) and (H.66)-(H.69).
-* `SpikingNetwork.tendsto_one_sub_div_pow`: the discrete filtered spike converges to the
-  exponential one, the continuum limit (H.34)-(H.35).
 * `SpikingNetwork.tendsto_min_one_exp_div_nhdsGT`,
   `SpikingNetwork.tendsto_min_one_exp_div_atTop`: the small and large variance limits (H.2.6).
 -/
@@ -105,28 +106,6 @@ theorem hasDerivAt_voltage (A : Matrix ι κ ℝ) (Γ : Matrix κ ι ℝ) (α l 
   simp only [LinearMap.coe_toContinuousLinearMap', mulVecLin_apply, mulVec_sub, mulVec_add,
     mulVec_smul, add_mulVec, smul_mulVec, one_mulVec, mulVec_mulVec]
   module
-
-/-- **The continuum limit of the filtered spike train** (H.34)-(H.35): after `k n` steps of
-length `Δ n`, with `k n * Δ n → u`, a spike has decayed to `exp (-u / τ)`. -/
-theorem tendsto_one_sub_div_pow {α' : Type*} {f : Filter α'} {Δ : α' → ℝ} {k : α' → ℕ}
-    {τ u : ℝ} (hΔ : Tendsto Δ f (𝓝[≠] 0)) (hk : Tendsto (fun n => k n * Δ n) f (𝓝 u)) :
-    Tendsto (fun n => (1 - Δ n / τ) ^ k n) f (𝓝 (exp (-u / τ))) := by
-  have hd : HasDerivAt (fun x : ℝ => log (1 - x / τ)) (-τ⁻¹) 0 := by
-    have h := (((hasDerivAt_id (0 : ℝ)).div_const τ).const_sub 1).log (by simp)
-    simpa [neg_div, one_div] using h
-  have hslope : Tendsto (fun n => (Δ n)⁻¹ * log (1 - Δ n / τ)) f (𝓝 (-τ⁻¹)) := by
-    have h := (hasDerivAt_iff_tendsto_slope_zero.mp hd).comp hΔ
-    simpa [Function.comp_def] using h
-  have hmul := (continuous_exp.tendsto _).comp (hk.mul hslope)
-  rw [show u * -τ⁻¹ = -u / τ by ring] at hmul
-  have hpos : ∀ᶠ n in f, 0 < 1 - Δ n / τ := by
-    have h0 : Tendsto (fun n => 1 - Δ n / τ) f (𝓝 (1 - 0 / τ)) :=
-      ((tendsto_nhdsWithin_iff.mp hΔ).1.div_const τ).const_sub 1
-    exact h0.eventually_const_lt (by simp)
-  refine hmul.congr' ?_
-  filter_upwards [hpos, (tendsto_nhdsWithin_iff.mp hΔ).2] with n hn h0
-  have hne : Δ n ≠ 0 := h0
-  rw [Function.comp_apply, mul_assoc, mul_inv_cancel_left₀ hne, exp_natCast_mul, exp_log hn]
 
 /-- **Small variance** (H.2.6): as the variance scale `ψ` vanishes the acceptance probability
 becomes the greedy rule `Θ(x)`, where `x` is the rescaled voltage minus threshold. -/

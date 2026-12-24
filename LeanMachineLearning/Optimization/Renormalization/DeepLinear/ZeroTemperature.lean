@@ -5,7 +5,10 @@ Authors: Anh Nguyen
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.Normed.Algebra.Spectrum
+public import Mathlib.Topology.Order.Bornology
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Topology.Instances.Matrix
 
@@ -23,7 +26,6 @@ J. Zavatone-Veth, *Statistical mechanics of Bayesian inference and learning in n
 
 ## Main results
 
-* `Matrix.tendsto_inv_add_smul_one_atTop`: `(K + t)⁻¹ → 0` as `t → ∞`, for any square `K`.
 * `NeuralNetwork.DeepLinear.tendsto_predictorMean_zeroTemperature`: (D.252).
 * `NeuralNetwork.DeepLinear.tendsto_predictorCov_zeroTemperature`: (D.253).
 -/
@@ -32,38 +34,6 @@ public section
 
 open Filter Real
 open scoped Topology
-
-namespace Matrix
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The resolvent vanishes at infinity. No assumption on the matrix is needed. -/
-theorem tendsto_inv_add_smul_one_atTop (K : Matrix n n ℝ) :
-    Tendsto (fun t : ℝ => (K + t • 1)⁻¹) atTop (𝓝 0) := by
-  have h1 : Tendsto (fun t : ℝ => t⁻¹ • K + 1) atTop (𝓝 1) := by
-    simpa using ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const K).add_const (1 : Matrix n n ℝ)
-  have h2 : Tendsto (fun t : ℝ => (t⁻¹ • K + 1)⁻¹) atTop (𝓝 1) := by
-    have hinv : ContinuousAt Inv.inv (1 : Matrix n n ℝ) := by
-      refine continuousAt_matrix_inv _ ?_
-      rw [det_one, Ring.inverse_eq_inv']
-      exact continuousAt_inv₀ one_ne_zero
-    have h := hinv.tendsto.comp h1
-    rw [inv_one] at h
-    exact h
-  have h3 := (tendsto_inv_atTop_zero (𝕜 := ℝ)).smul h2
-  rw [zero_smul] at h3
-  refine h3.congr' ?_
-  have hdet : ∀ᶠ t : ℝ in atTop, IsUnit (t⁻¹ • K + 1).det := by
-    have h := (continuous_id.matrix_det.tendsto (1 : Matrix n n ℝ)).comp h1
-    rw [id_eq, det_one] at h
-    exact (h.eventually_ne one_ne_zero).mono fun t ht => isUnit_iff_ne_zero.mpr ht
-  filter_upwards [hdet, eventually_gt_atTop 0] with t ht htpos
-  refine (inv_eq_left_inv ?_).symm
-  rw [show K + t • 1 = t • (t⁻¹ • K + 1) by
-    rw [smul_add, smul_smul, mul_inv_cancel₀ htpos.ne', one_smul],
-    smul_mul_smul_comm, inv_mul_cancel₀ htpos.ne', one_smul, nonsing_inv_mul _ ht]
-
-end Matrix
 
 namespace NeuralNetwork.DeepLinear
 
@@ -80,9 +50,14 @@ private lemma tendsto_inv_add_rpow {K : Matrix p p ℝ} (hK : K.PosDef) {c : ℝ
     refine ContinuousAt.comp (g := Inv.inv) (continuousAt_matrix_inv _ ?_) (by fun_prop)
     rw [Ring.inverse_eq_inv']
     exact continuousAt_inv₀ ht
+  have hinfty : Tendsto (fun t : ℝ => (K + t • 1)⁻¹) atTop (𝓝 0) := by
+    open scoped Matrix.Norms.L2Operator in
+    refine ((resolvent_tendsto_cobounded (𝕜 := ℝ) (-K)).mono_left
+      IsOrderBornology.atTop_le_cobounded).congr fun t => ?_
+    rw [resolvent, sub_neg_eq_add, Algebra.algebraMap_eq_smul_one, add_comm,
+      nonsing_inv_eq_ringInverse]
   split_ifs with hpos h0
-  · exact (tendsto_inv_add_smul_one_atTop K).comp
-      ((tendsto_rpow_atTop hpos).const_mul_atTop hc)
+  · exact hinfty.comp ((tendsto_rpow_atTop hpos).const_mul_atTop hc)
   · simp [h0]
   · have he : e < 0 := lt_of_le_of_ne (not_lt.mp hpos) h0
     have ht : Tendsto (fun β : ℝ => c * β ^ e) atTop (𝓝 0) := by

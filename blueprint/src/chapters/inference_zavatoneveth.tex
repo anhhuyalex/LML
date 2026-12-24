@@ -1045,16 +1045,15 @@ Differentiate and substitute.
 
 \begin{theorem}[The limits of H.2.4 and H.2.6]
 \label{thm:zv:spikeLimits}
-\lean{SpikingNetwork.tendsto_one_sub_div_pow, SpikingNetwork.tendsto_min_one_exp_div_nhdsGT,
+\lean{TauCeti.tendsto_one_add_mul_pow, SpikingNetwork.tendsto_min_one_exp_div_nhdsGT,
 SpikingNetwork.tendsto_min_one_exp_div_atTop}
 \leanok
-If $\Delta\to0$, $\Delta\ne0$, and $k\Delta\to u$, then $(1-\Delta/\tau)^k\to e^{-u/\tau}$. As
+If $\Delta\to0$ and $k\Delta\to u$, then $(1-\Delta/\tau)^k\to e^{-u/\tau}$ (Tau Ceti). As
 $\psi\downarrow0$, $\min\{1,e^{x/\psi}\}\to 1_{x\ge0}$; as $\psi\to\infty$ it tends to $1$.
 \end{theorem}
 \begin{proof}
 \leanok
-$k\log(1-\Delta/\tau)=(k\Delta)\cdot\log(1-\Delta/\tau)/\Delta$; the rest is monotonicity and
-continuity of the exponential.
+The first limit is in Tau Ceti; the others are monotonicity and continuity of the exponential.
 \end{proof}
 
 The first limit is a rigorous form of the passage (H.34)--(H.35): a spike emitted a time $u$ ago
@@ -1267,15 +1266,20 @@ out the output weights (Theorem~\ref{thm:zv:readoutPosterior}).
 
 \begin{theorem}[(J.175) does not hold to the stated order]
 \label{thm:zv:sqrtMean}
-\lean{ProbabilityTheory.tendsto_mul_integral_sqrt_mean_sub}
+\lean{ProbabilityTheory.tendsto_mul_integral_comp_mean_sub,
+  ProbabilityTheory.tendsto_mul_integral_sqrt_mean_sub}
 \leanok
-Let $A\ge0$ have a finite fourth moment and $a=\mathbb EA>0$. For the i.i.d.\ sample mean,
+Let $A$ have a finite fourth moment, $a=\mathbb EA$, and
+$h(t)=h(a)+h_1(t-a)+h_2(t-a)^2+O(|t-a|^3)$ uniformly on a convex set containing the values of $A$.
+For the i.i.d.\ sample mean, $n(\mathbb Eh(\bar A)-h(a))\to h_2\operatorname{Var}A$. In particular,
+for $A\ge0$ and $a>0$,
 \[n\bigl(\mathbb E\sqrt{\bar A}-\sqrt a\bigr)\to-\frac{\operatorname{Var}A}{8a^{3/2}}.\]
 \end{theorem}
 \begin{proof}
 \leanok
-$\sqrt t-\sqrt a-\frac{t-a}{2\sqrt a}+\frac{(t-a)^2}{8a^{3/2}}=O(|t-a|^3)$ uniformly on
-$t\ge0$, and $\mathbb E|\bar A-a|^3=O(n^{-3/2})$.
+$\mathbb E(\bar A-a)=0$, $\mathbb E(\bar A-a)^2=\operatorname{Var}A/n$ and
+$\mathbb E|\bar A-a|^3=O(n^{-3/2})$. For the square root,
+$\sqrt t-\sqrt a-\frac{t-a}{2\sqrt a}+\frac{(t-a)^2}{8a^{3/2}}=O(|t-a|^3)$ uniformly on $t\ge0$.
 \end{proof}
 
 (J.175) asserts $\langle\sqrt{\det g}\rangle=\sqrt{\det\langle g\rangle}+O(n^{-2})$. Take one input
@@ -1633,7 +1637,7 @@ closed form at every width.
 
 \begin{theorem}[Zero-temperature predictor of deep linear networks; (D.249)--(D.253)]
 \label{thm:zv:zeroTemperature}
-\lean{Matrix.tendsto_inv_add_smul_one_atTop,
+\lean{resolvent_tendsto_cobounded,
   NeuralNetwork.DeepLinear.tendsto_predictorMean_zeroTemperature,
   NeuralNetwork.DeepLinear.tendsto_predictorCov_zeroTemperature}
 \leanok
@@ -1646,7 +1650,8 @@ variance with positive limit factor diverges.
 \begin{proof}
 \leanok
 The finite temperature predictor is a ridge predictor with ridge
-$\sigma^{-1}\beta^{L(1+\omega)-1}$. Use continuity of the inverse, and $(K+t)^{-1}\to0$.
+$\sigma^{-1}\beta^{L(1+\omega)-1}$. Use continuity of the inverse, and $(K+t)^{-1}\to0$, the
+decay of the resolvent.
 \end{proof}
 The training set statements (D.250)--(D.251) are the case $R=K'=K$. The finite-temperature
 formulas themselves are the Gaussian process posterior; the $O(n^{-1})$ corrections

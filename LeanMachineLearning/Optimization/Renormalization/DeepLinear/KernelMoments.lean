@@ -6,6 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
+public import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Exact second moments of the kernels of deep linear networks
@@ -59,9 +60,6 @@ private lemma integrable_normalizedGram_mul_normalizedGram {A : Type*} {dIn dOut
       norm_num [Finset.prod_const, Real.norm_eq_abs, Even.pow_abs (show Even 4 by decide)]
     rw [← deepLinearBatchLaw_map_coord S Cw D e] at h
     exact h.comp_of_map (measurable_pi_apply e).aemeasurable
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [show (4 : ENNReal) = 2 * 2 by norm_num, ENNReal.mul_inv (by norm_num) (by norm_num),
-      ← two_mul, ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_mul]⟩
   have h2 : ∀ e f : A, MemLp (fun z : A → Fin dOut → ℝ => NeuralNetwork.normalizedGram z e f) 2
       (S.deepLinearBatchLaw Cw D) := fun e f => by
     simp only [NeuralNetwork.normalizedGram_def]

@@ -221,6 +221,21 @@ To do:
 the weight is bounded, so the general expansion applies through
 `ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq`. Open: `y = 0` (negative moments of the kernel).
 
+## Second duplicate and generalization pass (spiking to depth two)
+
+Done: two duplicates removed (the filtered spike limit is `TauCeti.tendsto_one_add_mul_pow`, the
+decay of `(K + t)⁻¹` is Mathlib's `resolvent_tendsto_cobounded`); the hand proved Hölder triples use
+the existing instances; the square root expansion is now a corollary of the second order delta
+method `tendsto_mul_integral_comp_mean_sub` (Tau Ceti has the delta method in distribution only).
+
+To do (no caller yet):
+* the delta method and `tendsto_mul_integral_comp_mean_sub` for Hilbert space valued `A` with a
+  bilinear second derivative (needs the cross terms of two independent coordinates);
+* the Sylvester identity for `x : F →L[ℝ] E` between two spaces (rectangular matrices);
+* the Wick covariance of coordinate products in `DepthTwoKernel.lean` is model independent; move it
+  to `ForMathlib` when a second file needs it, with `Ψ + Ψᵀ` in place of symmetric `Ψ`;
+* the spike increment identity holds for any symmetric quadratic form over a commutative ring.
+
 ## Appendices not covered
 
 * A, E, G.1, G.3: derivations behind the chapter results listed above; not separate targets.

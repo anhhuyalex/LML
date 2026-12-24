@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanWeight
 public import LeanMachineLearning.Optimization.Renormalization.Quartic
 
@@ -40,9 +41,8 @@ private lemma memLp_coord_mul_coord (i j : ι) :
     MemLp (fun z : EuclideanSpace ℝ ι => z i * z j) 4 (multivariateGaussian 0 S) := by
   have h : ∀ k : ι, MemLp (fun z : EuclideanSpace ℝ ι => z k) 8 (multivariateGaussian 0 S) :=
     fun k => IsGaussian.memLp_dual (multivariateGaussian 0 S) (EuclideanSpace.proj k) 8 (by simp)
-  have : ENNReal.HolderTriple 8 8 4 := ⟨by
-    rw [show (8 : ENNReal) = 2 * 4 by norm_num, ENNReal.mul_inv (by norm_num) (by norm_num),
-      ← two_mul, ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_mul]⟩
+  have : ENNReal.HolderTriple 8 8 4 := by
+    simpa only [show (2 : ENNReal) * 4 = 8 by norm_num] using ENNReal.holderTriple_two_mul 4
   exact (h i).fun_mul (h j) (r := 4)
 
 private lemma integral_coord_mul_coord (hS : S.PosSemidef) (i j : ι) :
