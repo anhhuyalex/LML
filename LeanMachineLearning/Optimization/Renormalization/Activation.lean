@@ -1207,6 +1207,20 @@ theorem PosHomogeneous.eq_piecewiseLinear {σ : ℝ → ℝ} (hσ : PosHomogeneo
       σ x = (-x) * σ (-1) := h
       _ = (-σ (-1)) * x := by ring
 
+/-- A positively homogeneous activation is homogeneous for nonnegative factors too. -/
+lemma PosHomogeneous.map_mul_of_nonneg {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) {c : ℝ} (hc : 0 ≤ c)
+    (t : ℝ) : σ (c * t) = c * σ t := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp [hσ.zero]
+  · exact hσ hc t
+
+/-- A positively homogeneous activation is measurable. -/
+@[fun_prop]
+lemma PosHomogeneous.measurable {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) : Measurable σ := by
+  rw [hσ.eq_piecewiseLinear]
+  unfold piecewiseLinear
+  exact Measurable.ite measurableSet_Ici (by fun_prop) (by fun_prop)
+
 /-- Classification of positive one-homogeneous scalar activations. -/
 theorem posHomogeneous_iff_eq_piecewiseLinear {σ : ℝ → ℝ} :
     PosHomogeneous σ ↔ σ = piecewiseLinear (σ 1) (-σ (-1)) := by

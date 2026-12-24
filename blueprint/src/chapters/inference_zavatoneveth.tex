@@ -73,24 +73,56 @@ where the term $k=0$ vanishes.
 Lemma~\ref{lem:zv:posPart} and the radial moments of the kept coordinates.
 \end{proof}
 
+\begin{lemma}[Products of independent sample means]
+\label{lem:zv:prodSampleMean}
+\lean{ProbabilityTheory.integral_prod_sampleMean,
+ProbabilityTheory.integral_prod_sampleMean_sq,
+ProbabilityTheory.tendsto_dirac_mul_prod_sampleMean}
+\leanok
+\litsource{No source found for this form}
+Let $f\in L^2(\nu)$ for a probability measure $\nu$, and let $\bar f_k$ be the mean of $f$ over the
+$k$-th of finitely many independent blocks of $n_k\ge1$ independent samples of $\nu$. Then
+\[
+ \mathbb E\prod_k\bar f_k=(\mathbb E_\nu f)^{\#k},\qquad
+ \mathbb E\prod_k\bar f_k^2=\prod_k\Big((\mathbb E_\nu f)^2+\frac{\operatorname{Var}_\nu f}{n_k}\Big).
+\]
+If $\mathbb E_\nu f=1$, $\sum_k1/n_k\to0$ and $c\to v$, with the number of blocks allowed to vary,
+then $c\prod_k\bar f_k$ converges to $v$ in law.
+\end{lemma}
+\begin{proof}
+\leanok
+The blocks are independent, so both moments factor. With $\mathbb E_\nu f=1$ and
+$\tau=\operatorname{Var}_\nu f$,
+\[
+ 1\le\mathbb E\Big(\prod_k\bar f_k\Big)^2\le\exp\Big(\tau\sum_k\frac1{n_k}\Big)\to1,
+\]
+so the product tends to $1$ in mean square.
+\end{proof}
+
 \begin{theorem}[Gaussian limit with growing depth]
 \label{thm:zv:gaussianLimit}
-\uses{thm:zv:scaleMixture}
-\lean{NeuralNetwork.DeepLinear.tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidths}
+\uses{thm:zv:scaleMixture, thm:zv:homogeneous, lem:zv:prodSampleMean}
+\lean{NeuralNetwork.DeepLinear.tendsto_map_eval_gaussianInit_of_tendsto_sum_inv_hiddenWidths,
+NeuralNetwork.DeepLinear.tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidths}
 \leanok
 \litsource{No source found for this form; Zavatone-Veth, Section~2.4.3, treats fixed depth}
-Let the depth $d$, the hidden widths, $n_0$, $x$ and $C_W$ vary along a filter. If eventually all
-hidden widths are positive, $\sum_\ell 1/n_\ell\to0$ and $C_W^{d}\|x\|^2/n_0\to v$, then the output
-law converges weakly to that of $n_d$ independent $\mathcal N(0,v)$ variables.
+Let $\sigma$ be positively homogeneous and $\mu=\int\sigma^2\,d\mathcal N(0,1)$. Let the depth $d$,
+the hidden widths, $n_0$, $x$ and $C_W$ vary along a filter. If eventually all hidden widths are
+positive, $\sum_\ell 1/n_\ell\to0$ and $C_W^{d}\mu^{d-1}\|x\|^2/n_0\to v$, then the output law
+converges weakly to that of $n_d$ independent $\mathcal N(0,v)$ variables. In the linear case
+$\mu=1$.
 \end{theorem}
 \begin{proof}
 \leanok
-The product $P=\prod_\ell\|g_\ell\|^2/n_\ell$ has $\mathbb EP=1$ and
+A positively homogeneous $\sigma$ is linear on each half-line, so $\sigma^2\in L^2(\mathcal N(0,1))$,
+and $\mu=0$ only if $\sigma=0$. For $\mu>0$ apply Lemma~\ref{lem:zv:prodSampleMean} with
+$f=\sigma^2/\mu$, one block per hidden layer:
 \[
- 1\le\mathbb EP^2=\prod_\ell\Big(1+\frac2{n_\ell}\Big)\le\exp\Big(2\sum_\ell\frac1{n_\ell}\Big),
+ C_W^{d}\frac{\|x\|^2}{n_0}\prod_\ell\frac{\|\sigma(g_\ell)\|^2}{n_\ell}
+ =\Big(C_W^{d}\mu^{d-1}\frac{\|x\|^2}{n_0}\Big)\prod_\ell\bar f_\ell .
 \]
-so $P\to1$ in mean square. Conclude by Theorem~\ref{thm:zv:scaleMixture} and continuity of
-products and pushforwards of probability measures.
+For $\mu=0$ take $f=1$. Conclude by the scale-mixture representation and continuity of products and
+pushforwards of probability measures.
 \end{proof}
 
 \begin{theorem}[Moments of every real order, (2.17)]

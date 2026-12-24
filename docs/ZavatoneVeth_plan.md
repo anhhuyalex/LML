@@ -43,13 +43,15 @@ Also done: the positive-part mixture (`MeasureTheory.lintegral_comp_posPart_sq_p
 Done: the scale mixture, moments and characteristic function for every positively homogeneous
 activation, and the ReLU layer factor (2.18).
 
+Done: the Gaussian limit for every positively homogeneous `σ`
+(`tendsto_map_eval_gaussianInit_of_tendsto_sum_inv_hiddenWidths`), from the model-independent
+`ForMathlib/Probability/Moments/ProdSampleMean`.
+
 **Open in P1:** the Bessel-`K` density (2.11), the measure-level ReLU mixture (2.16), the tail
 parameter (2.19).
 
 **Generalizations not yet done:**
 
-* Gaussian limit for every positively homogeneous `σ` (the random factor `‖σ g‖²/n` concentrates
-  at `∫ σ² dγ`); only the linear case is proved.
 * Batches of inputs: the scalar mixture holds for one input only; for several inputs the output is
   conditionally a matrix Gaussian with a random Gram covariance (Ch. 1, Ch. 3).
 * Non-zero bias variance breaks the homogeneity and is not covered.
@@ -79,5 +81,7 @@ Found with LeanExplore, statements checked in Tau Ceti `ab545a05` (the pin after
 
 Other:
 
-* `deepLinearOutputLaw_hidden_eq_bind` is private in `DeepLinear/Moments` and is needed by P1.
+* Done: `NTK.variance_average_pi` had no callers and is a case of `TauCeti.variance_finiteMean_pi`;
+  deleted.
+* `NTK.chebyshev_average_pi` against Tau Ceti's sample-mean bounds: not checked.
 * `iidGaussianProbabilityMeasure` (`DeepLinear/Limits`) against `Measure.pi` of `gaussianReal`.

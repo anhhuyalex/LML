@@ -1304,6 +1304,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PositiveMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration

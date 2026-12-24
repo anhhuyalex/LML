@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import TauCeti.Probability.Distributions.Gaussian.Affine
-public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Concentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPosPart
 
@@ -31,6 +31,8 @@ holds at every finite depth and every finite widths, with no positivity assumpti
 * `tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidths`: the output law
   is asymptotically Gaussian as soon as the sum of the inverse hidden widths vanishes; the depth,
   the input dimension, the input and the weight variance may all vary.
+  `tendsto_map_eval_gaussianInit_of_tendsto_sum_inv_hiddenWidths` is the same for every positively
+  homogeneous activation.
 
 ## References
 
@@ -78,21 +80,15 @@ lemma lintegral_pi_pi_cons (k : ℕ) (L : List ℕ)
   simp only [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_zero]
   rfl
 
-/-- Positive homogeneity also holds at the factor `0`. -/
-lemma PosHomogeneous.map_mul_of_nonneg {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) {c : ℝ} (hc : 0 ≤ c)
-    (t : ℝ) : σ (c * t) = c * σ t := by
-  rcases hc.eq_or_lt with rfl | hc
-  · simp [hσ.zero]
-  · exact hσ hc t
-
 /-- The scale-mixture representation, tested against a nonnegative function. -/
 lemma lintegral_map_eval_gaussianInit {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw : ℝ≥0)
-    {σ : ℝ → ℝ} (hσ : Measurable σ) (hhom : PosHomogeneous σ) (x : Fin dIn → ℝ)
+    {σ : ℝ → ℝ} (hhom : PosHomogeneous σ) (x : Fin dIn → ℝ)
     {F : (Fin dOut → ℝ) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ y, F y ∂((S.gaussianInit (S.deepLinearHyperparams Cw)).map fun θ => S.eval σ θ x) =
       ∫⁻ h, ∫⁻ g, F (fun i => √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
           * ∏ ℓ, normalizedEnergy (σ ∘ h ℓ)) * g i) ∂γ[Fin dOut]
         ∂(Measure.pi fun ℓ : Fin S.hiddenWidths.length => γ[Fin (S.hiddenWidths.get ℓ)]) := by
+  have hσ := hhom.measurable
   induction S with
   | output =>
     rename_i m n
@@ -136,13 +132,14 @@ lemma lintegral_map_eval_gaussianInit {dIn dOut : ℕ} (S : MLPShape dIn dOut) (
 /-- **The prior of a network with positively homogeneous activation is a Gaussian scale
 mixture** (linear, ReLU, leaky ReLU). -/
 theorem map_eval_gaussianInit_eq_map_scaleMixture {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) {σ : ℝ → ℝ} (hσ : Measurable σ) (hhom : PosHomogeneous σ) (x : Fin dIn → ℝ) :
+    (Cw : ℝ≥0) {σ : ℝ → ℝ} (hhom : PosHomogeneous σ) (x : Fin dIn → ℝ) :
     (S.gaussianInit (S.deepLinearHyperparams Cw)).map (fun θ => S.eval σ θ x) =
       ((Measure.pi fun ℓ : Fin S.hiddenWidths.length => γ[Fin (S.hiddenWidths.get ℓ)]).prod
         γ[Fin dOut]).map fun (p : ((ℓ : Fin S.hiddenWidths.length) →
           Fin (S.hiddenWidths.get ℓ) → ℝ) × (Fin dOut → ℝ)) i =>
           √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
             * ∏ ℓ, normalizedEnergy (σ ∘ p.1 ℓ)) * p.2 i := by
+  have hσ := hhom.measurable
   have hΦ : Measurable fun p : ((ℓ : Fin S.hiddenWidths.length) →
       Fin (S.hiddenWidths.get ℓ) → ℝ) × (Fin dOut → ℝ) => fun i =>
       √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
@@ -157,7 +154,7 @@ theorem map_eval_gaussianInit_eq_map_scaleMixture {dIn dOut : ℕ} (S : MLPShape
       measurable_normalizedEnergy.comp (hcomp ℓ)
     fun_prop
   refine Measure.ext_of_lintegral _ fun F hF => ?_
-  rw [lintegral_map_eval_gaussianInit S Cw hσ hhom x hF, lintegral_map hF hΦ,
+  rw [lintegral_map_eval_gaussianInit S Cw hhom x hF, lintegral_map hF hΦ,
     lintegral_prod _ (show AEMeasurable (fun (p : ((ℓ : Fin S.hiddenWidths.length) →
         Fin (S.hiddenWidths.get ℓ) → ℝ) × (Fin dOut → ℝ)) => F (fun i =>
       √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
@@ -172,104 +169,157 @@ theorem deepLinearOutputLaw_eq_map_scaleMixture {dIn dOut : ℕ} (S : MLPShape d
           √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
             * ∏ ℓ, normalizedEnergy (p.1 ℓ)) * p.2 i := by
   have h : ∀ {ι : Type} (z : ι → ℝ), linear 1 ∘ z = z := fun z => funext fun i => by simp [linear]
-  have key := map_eval_gaussianInit_eq_map_scaleMixture S Cw (measurable_linear 1)
+  have key := map_eval_gaussianInit_eq_map_scaleMixture S Cw
     (posHomogeneous_linear 1) x
   simp only [h] at key
   exact key
 
-/-- Moments of the random factor of the output variance. -/
-lemma integral_prod_normalizedEnergy_pow (L : List ℕ) (hL : ∀ n ∈ L, 0 < n) (m : ℕ) :
-    ∫ h, (∏ ℓ, normalizedEnergy (h ℓ)) ^ m
-        ∂(Measure.pi fun ℓ : Fin L.length => γ[Fin (L.get ℓ)]) =
-      ∏ ℓ : Fin L.length, widthMomentFactor m (L.get ℓ) := by
-  simp_rw [← Finset.prod_pow]
-  rw [integral_fintype_prod_eq_prod (𝕜 := ℝ)
-    (fun (ℓ : Fin L.length) (g : Fin (L.get ℓ) → ℝ) => normalizedEnergy g ^ m)]
-  refine Finset.prod_congr rfl fun ℓ _ => ?_
-  rw [integral_normalizedEnergy_pow_stdGaussian, Fintype.card_fin]
-  simpa using hL _ (List.get_mem L ℓ)
+/-- Squares of positively homogeneous activations are square integrable under the standard
+Gaussian, and vanish identically if their mean does. -/
+lemma memLp_sq_of_posHomogeneous {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) :
+    MemLp (fun t => σ t ^ 2) 2 (gaussianReal 0 1) ∧
+      (∫ t, σ t ^ 2 ∂gaussianReal 0 1 = 0 → ∀ t, σ t = 0) := by
+  set M := |σ 1| + |σ (-1)| with hM
+  have hbound : ∀ t, |σ t| ≤ M * |t| := fun t => by
+    rcases le_total 0 t with ht | ht
+    · have h := hσ.map_mul_of_nonneg ht 1
+      rw [mul_one] at h
+      rw [h, abs_mul, mul_comm]
+      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (abs_nonneg _)) (abs_nonneg _)
+    · have h := hσ.map_mul_of_nonneg (neg_nonneg.2 ht) (-1)
+      rw [neg_mul_neg, mul_one] at h
+      rw [h, abs_mul, abs_neg, mul_comm]
+      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (abs_nonneg _)) (abs_nonneg _)
+  have hmeas := hσ.measurable
+  have h4 : Integrable (fun t : ℝ => M ^ 4 * ‖t‖ ^ 4) (gaussianReal 0 1) :=
+    ((memLp_id_gaussianReal 4).integrable_norm_pow (by norm_num)).const_mul _
+  have hmem : MemLp (fun t => σ t ^ 2) 2 (gaussianReal 0 1) := by
+    refine (memLp_two_iff_integrable_sq (by fun_prop)).2 (h4.mono' (by fun_prop) ?_)
+    refine ae_of_all _ fun t => ?_
+    have h := pow_le_pow_left₀ (abs_nonneg _) (hbound t) 4
+    rw [mul_pow, Even.pow_abs (by decide : Even 4)] at h
+    rw [← pow_mul, Real.norm_of_nonneg (Even.pow_nonneg (by decide) _), Real.norm_eq_abs]
+    exact h
+  refine ⟨hmem, fun h0 => ?_⟩
+  have hae : ∀ᵐ t ∂(volume : Measure ℝ), σ t ^ 2 = 0 :=
+    (gaussianReal_absolutelyContinuous' 0 one_ne_zero).ae_le
+      ((integral_eq_zero_iff_of_nonneg (fun t => sq_nonneg _) (hmem.integrable one_le_two)).1 h0)
+  obtain ⟨u, hu, hu0⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae (s := Set.Ioi (0 : ℝ))
+    (by simp) (ae_restrict_of_ae hae)
+  obtain ⟨w, hw, hw0⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae (s := Set.Iio (0 : ℝ))
+    (by simp) (ae_restrict_of_ae hae)
+  have h1 : σ 1 = 0 := by
+    have h := hσ.map_mul_of_nonneg (le_of_lt hu) 1
+    rw [mul_one, pow_eq_zero_iff two_ne_zero |>.1 hu0] at h
+    exact (mul_eq_zero.1 h.symm).resolve_left (ne_of_gt hu)
+  have h2 : σ (-1) = 0 := by
+    have h := hσ.map_mul_of_nonneg (neg_nonneg.2 (le_of_lt hw)) (-1)
+    rw [neg_mul_neg, mul_one, pow_eq_zero_iff two_ne_zero |>.1 hw0] at h
+    exact (mul_eq_zero.1 h.symm).resolve_left (neg_ne_zero.2 (ne_of_lt hw))
+  intro t
+  have h := hbound t
+  simp only [hM, h1, h2, abs_zero, add_zero, zero_mul] at h
+  exact abs_nonpos_iff.1 h
 
-/-- The powers of the random factor of the output variance are integrable. -/
-lemma integrable_prod_normalizedEnergy_pow (L : List ℕ) (hL : ∀ n ∈ L, 0 < n) (m : ℕ) :
-    Integrable (fun h => (∏ ℓ, normalizedEnergy (h ℓ)) ^ m)
-      (Measure.pi fun ℓ : Fin L.length => γ[Fin (L.get ℓ)]) := by
-  refine Integrable.of_integral_ne_zero ?_
-  rw [integral_prod_normalizedEnergy_pow L hL]
-  refine (Finset.prod_pos fun ℓ _ => ?_).ne'
-  exact Finset.prod_pos fun s _ => by positivity
-
-/-- The second moment of the random factor tends to one when the inverse widths are summably
-small. -/
-lemma tendsto_prod_widthMomentFactor_two {α : Type*} {l : Filter α} (L : α → List ℕ)
-    (hL : Tendsto (fun a => ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum) l (𝓝 0)) :
-    Tendsto (fun a => ∏ ℓ : Fin (L a).length, widthMomentFactor 2 ((L a).get ℓ)) l (𝓝 1) := by
-  have hsum : ∀ a, ∑ ℓ : Fin (L a).length, 2 * (((L a).get ℓ : ℕ) : ℝ)⁻¹ =
-      2 * ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum := fun a => by
-    rw [← Finset.mul_sum, ← Fin.sum_univ_fun_getElem]
-    rfl
-  have hup : Tendsto (fun a => Real.exp (2 * ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum)) l (𝓝 1) := by
-    simpa using (hL.const_mul 2).rexp
-  simp_rw [widthMomentFactor_two, div_eq_mul_inv]
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup (fun a => ?_) fun a => ?_
-  · exact Finset.one_le_prod₀ fun ℓ _ => le_add_of_nonneg_right (by positivity)
-  · rw [← hsum, Real.exp_sum]
-    refine Finset.prod_le_prod₀ (fun ℓ _ => by positivity) fun ℓ _ => ?_
-    rw [add_comm]
-    exact Real.add_one_le_exp _
-
-/-- The mean squared error of the output variance, in terms of the second moment. -/
-lemma integral_sq_mul_prod_normalizedEnergy_sub (L : List ℕ) (hL : ∀ n ∈ L, 0 < n) (c v : ℝ) :
-    ∫ h, (c * ∏ ℓ, normalizedEnergy (h ℓ) - v) ^ 2
-        ∂(Measure.pi fun ℓ : Fin L.length => γ[Fin (L.get ℓ)]) =
-      c ^ 2 * (∏ ℓ : Fin L.length, widthMomentFactor 2 (L.get ℓ)) - 2 * c * v + v ^ 2 := by
-  have h1 := integrable_prod_normalizedEnergy_pow L hL 1
-  have h2 := integrable_prod_normalizedEnergy_pow L hL 2
-  have e1 := integral_prod_normalizedEnergy_pow L hL 1
-  simp only [pow_one] at h1 e1
-  have hw : ∀ n : ℕ, widthMomentFactor 1 n = 1 := fun n => by simp [widthMomentFactor_def]
-  simp only [hw, Finset.prod_const_one] at e1
-  have hexp : ∀ P : ℝ, (c * P - v) ^ 2 = c ^ 2 * P ^ 2 - 2 * c * v * P + v ^ 2 := fun P => by
-    ring
-  simp_rw [hexp]
-  have h3 := (h2.const_mul (c ^ 2)).sub' (h1.const_mul (2 * c * v))
-  rw [integral_add h3 (integrable_const _),
-    integral_sub (h2.const_mul (c ^ 2)) (h1.const_mul (2 * c * v)), integral_const_mul,
-    integral_const_mul, integral_prod_normalizedEnergy_pow L hL 2, e1]
-  simp
-
-/-- The output variance concentrates: its law tends to the Dirac mass at the limit `v` of the
-deterministic factor. -/
-lemma tendsto_dirac_mul_prod_normalizedEnergy {α : Type*} {l : Filter α} (L : α → List ℕ)
-    (c : α → ℝ) {v : ℝ} (hpos : ∀ᶠ a in l, ∀ n ∈ L a, 0 < n)
+/-- The output variance of a homogeneous network concentrates: its law tends to the Dirac mass at
+the limit `v` of `c a * μ ^ depth`, where `μ` is the Gaussian second moment of the activation. -/
+lemma tendsto_dirac_mul_prod_normalizedEnergy_comp {α : Type*} {l : Filter α} (L : α → List ℕ)
+    {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) (c : α → ℝ) {v : ℝ} (hpos : ∀ᶠ a in l, ∀ n ∈ L a, 0 < n)
     (hL : Tendsto (fun a => ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum) l (𝓝 0))
-    (hc : Tendsto c l (𝓝 v)) (ρ : α → ProbabilityMeasure ℝ)
+    (hc : Tendsto (fun a => c a * (∫ t, σ t ^ 2 ∂gaussianReal 0 1) ^ (L a).length) l (𝓝 v))
+    (ρ : α → ProbabilityMeasure ℝ)
     (hρ : ∀ a, (ρ a : Measure ℝ) =
       (Measure.pi fun ℓ : Fin (L a).length => γ[Fin ((L a).get ℓ)]).map
-        fun h => c a * ∏ ℓ, normalizedEnergy (h ℓ)) :
+        fun h => c a * ∏ ℓ, normalizedEnergy (σ ∘ h ℓ)) :
     Tendsto ρ l (𝓝 ⟨Measure.dirac v, inferInstance⟩) := by
-  have hV : ∀ a, Measurable fun h : (ℓ : Fin (L a).length) → Fin ((L a).get ℓ) → ℝ =>
-      c a * ∏ ℓ, normalizedEnergy (h ℓ) := fun a => by fun_prop
-  refine ProbabilityMeasure.tendsto_dirac_of_eventually_integral_dist_sq_tendsto_zero ?_ ?_
-  · filter_upwards [hpos] with a ha
-    rw [hρ]
-    refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
-    refine (integrable_map_measure (by fun_prop) (hV a).aemeasurable).2 ?_
-    simp only [Function.comp_def, Real.dist_eq, sq_abs]
-    refine MemLp.integrable_sq (MemLp.sub ?_ (memLp_const _))
-    refine (memLp_two_iff_integrable_sq (hV a).aestronglyMeasurable).2 ?_
-    simp only [mul_pow]
-    exact (integrable_prod_normalizedEnergy_pow _ ha 2).const_mul _
-  · have hlim : Tendsto (fun a => c a ^ 2 * (∏ ℓ : Fin (L a).length,
-        widthMomentFactor 2 ((L a).get ℓ)) - 2 * c a * v + v ^ 2) l (𝓝 0) := by
-      have := (((hc.pow 2).mul (tendsto_prod_widthMomentFactor_two _ hL)).sub
-        ((hc.const_mul 2).mul_const v)).add_const (v ^ 2)
-      convert this using 2
-      ring
-    refine hlim.congr' ?_
-    filter_upwards [hpos] with a ha
-    rw [hρ, integral_map (hV a).aemeasurable (by fun_prop)]
-    simp only [Real.dist_eq, sq_abs]
-    exact (integral_sq_mul_prod_normalizedEnergy_sub _ ha _ _).symm
+  set μ := ∫ t, σ t ^ 2 ∂gaussianReal 0 1 with hμ
+  obtain ⟨hmem, hzero⟩ := memLp_sq_of_posHomogeneous hσ
+  have hmeas := hσ.measurable
+  -- the normalized summand, replaced by `1` when the activation vanishes
+  set f : ℝ → ℝ := fun t => if μ = 0 then 1 else μ⁻¹ * σ t ^ 2 with hf
+  have hfm : Measurable f := Measurable.ite (by simp) measurable_const (by fun_prop)
+  have hf2 : MemLp f 2 (gaussianReal 0 1) := by
+    by_cases h : μ = 0
+    · simpa [hf, h] using memLp_const (1 : ℝ)
+    · simpa [hf, h] using hmem.const_mul μ⁻¹
+  have hf1 : ∫ t, f t ∂gaussianReal 0 1 = 1 := by
+    by_cases h : μ = 0
+    · simp [hf, h]
+    · simp only [hf, ite_eq_right h, integral_const_mul, ← hμ, inv_mul_cancel₀ h]
+  have hfac : ∀ t, σ t ^ 2 = μ * f t := fun t => by
+    by_cases h : μ = 0
+    · simp [h, hzero h t]
+    · simp [hf, h]
+  have hsum : ∀ a, ∑ ℓ : Fin (L a).length, (Fintype.card (Fin ((L a).get ℓ)) : ℝ)⁻¹ =
+      ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum := fun a => by
+    simp only [Fintype.card_fin]
+    rw [← Fin.sum_univ_fun_getElem]
+    rfl
+  refine tendsto_dirac_mul_prod_sampleMean (ι := fun a (ℓ : Fin (L a).length) =>
+    Fin ((L a).get ℓ)) (c := fun a => c a * μ ^ (L a).length) hf2 hfm hf1 ?_
+    (by simpa only [hsum] using hL) hc ρ fun a => ?_
+  · filter_upwards [hpos] with a ha ℓ
+    exact Fin.pos_iff_nonempty.1 (ha _ (List.get_mem _ ℓ))
+  · rw [hρ]
+    congr 1
+    funext h
+    simp only [normalizedEnergy_def, Function.comp_apply, hfac, ← Finset.mul_sum]
+    simp_rw [mul_left_comm _ μ]
+    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin, mul_assoc]
+
+/-- **Gaussian limit of networks with positively homogeneous activation.** Let
+`μ = ∫ σ² dN(0,1)`. If the sum of the inverse hidden widths tends to zero and
+`C_W^d μ^(d-1) ‖x‖² / dIn` tends to `v`, where `d - 1` is the number of hidden layers, then the
+output law tends weakly to that of independent `N(0, v)` coordinates. The depth may grow with the
+widths. -/
+theorem tendsto_map_eval_gaussianInit_of_tendsto_sum_inv_hiddenWidths
+    {α : Type*} {l : Filter α} {dOut : ℕ} {dIn : α → ℕ} (S : ∀ a, MLPShape (dIn a) dOut)
+    (Cw : α → ℝ≥0) {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) (x : ∀ a, Fin (dIn a) → ℝ) {v : ℝ≥0}
+    (hpos : ∀ᶠ a in l, ∀ n ∈ (S a).hiddenWidths, 0 < n)
+    (hS : Tendsto (fun a => ((S a).hiddenWidths.map fun n : ℕ => (n : ℝ)⁻¹).sum) l (𝓝 0))
+    (hv : Tendsto (fun a => (Cw a : ℝ) ^ ((S a).hiddenWidths.length + 1) * normalizedEnergy (x a)
+      * (∫ t, σ t ^ 2 ∂gaussianReal 0 1) ^ (S a).hiddenWidths.length) l (𝓝 v))
+    (ν : α → ProbabilityMeasure (Fin dOut → ℝ))
+    (hν : ∀ a, (ν a : Measure (Fin dOut → ℝ)) =
+      ((S a).gaussianInit ((S a).deepLinearHyperparams (Cw a))).map
+        fun θ => (S a).eval σ θ (x a)) :
+    Tendsto ν l (𝓝 ⟨Measure.pi fun _ : Fin dOut => gaussianReal 0 v, inferInstance⟩) := by
+  set c := fun a => (Cw a : ℝ) ^ ((S a).hiddenWidths.length + 1) * normalizedEnergy (x a)
+  set Γ := fun a => Measure.pi fun ℓ : Fin (S a).hiddenWidths.length =>
+    γ[Fin ((S a).hiddenWidths.get ℓ)]
+  set V := fun a (h : (ℓ : Fin (S a).hiddenWidths.length) → Fin ((S a).hiddenWidths.get ℓ) → ℝ) =>
+    c a * ∏ ℓ, normalizedEnergy (σ ∘ h ℓ)
+  have hmeas := hσ.measurable
+  have hcomp : ∀ a (ℓ : Fin (S a).hiddenWidths.length), Measurable
+      fun h : (ℓ : Fin (S a).hiddenWidths.length) → Fin ((S a).hiddenWidths.get ℓ) → ℝ =>
+        normalizedEnergy (σ ∘ h ℓ) := fun a ℓ =>
+    measurable_normalizedEnergy.comp (Measurable.of_eval fun i => hmeas.comp (by fun_prop))
+  have hV : ∀ a, Measurable (V a) := fun a => by fun_prop
+  let ρ : α → ProbabilityMeasure ℝ := fun a =>
+    ⟨(Γ a).map (V a), (Measure.isProbabilityMeasure_map_iff (hV a).aemeasurable).mpr
+      inferInstance⟩
+  have hρ : Tendsto ρ l (𝓝 ⟨Measure.dirac (v : ℝ), inferInstance⟩) :=
+    tendsto_dirac_mul_prod_normalizedEnergy_comp _ hσ c hpos hS hv ρ fun _ => rfl
+  let Φ : ℝ × (Fin dOut → ℝ) → Fin dOut → ℝ := fun p i => √p.1 * p.2 i
+  have hΦ : Continuous Φ := by fun_prop
+  let G : ProbabilityMeasure (Fin dOut → ℝ) := ⟨γ[Fin dOut], inferInstance⟩
+  have hlim := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _
+    ((Continuous.tendsto ProbabilityMeasure.continuous_prod (_, G)).comp
+      (hρ.prodMk_nhds tendsto_const_nhds)) hΦ
+  convert hlim using 2 with a
+  · refine Subtype.ext ?_
+    change (ν a : Measure (Fin dOut → ℝ)) = (((Γ a).map (V a)).prod γ[Fin dOut]).map Φ
+    have h := Measure.map_prod_map (Γ a) γ[Fin dOut] (hV a) measurable_id
+    rw [Measure.map_id] at h
+    rw [h, Measure.map_map hΦ.measurable (by fun_prop), hν,
+      map_eval_gaussianInit_eq_map_scaleMixture (S a) (Cw a) hσ]
+    rfl
+  · refine congrArg _ (Subtype.ext ?_)
+    change (Measure.pi fun _ : Fin dOut => gaussianReal 0 v) =
+      ((Measure.dirac (v : ℝ)).prod γ[Fin dOut]).map Φ
+    rw [Measure.dirac_prod, Measure.map_map hΦ.measurable (by fun_prop),
+      pi_gaussianReal_zero_eq_map_smul]
+    rfl
 
 /-- **Gaussian limit of deep linear networks.** If the sum of the inverse hidden widths tends to
 zero and `C_W^d ‖x‖² / dIn` tends to `v`, then the output law tends weakly to that of independent
@@ -283,42 +333,18 @@ theorem tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidt
       l (𝓝 v)) :
     Tendsto (fun a => (S a).deepLinearOutputProbabilityMeasure (Cw a) (x a)) l
       (𝓝 ⟨Measure.pi fun _ : Fin dOut => gaussianReal 0 v, inferInstance⟩) := by
-  set c := fun a => (Cw a : ℝ) ^ ((S a).hiddenWidths.length + 1) * normalizedEnergy (x a)
-  set Γ := fun a => Measure.pi fun ℓ : Fin (S a).hiddenWidths.length =>
-    γ[Fin ((S a).hiddenWidths.get ℓ)]
-  set V := fun a (h : (ℓ : Fin (S a).hiddenWidths.length) → Fin ((S a).hiddenWidths.get ℓ) → ℝ) =>
-    c a * ∏ ℓ, normalizedEnergy (h ℓ)
-  have hV : ∀ a, Measurable (V a) := fun a => by fun_prop
-  let ρ : α → ProbabilityMeasure ℝ := fun a =>
-    ⟨(Γ a).map (V a), (Measure.isProbabilityMeasure_map_iff (hV a).aemeasurable).mpr
-      inferInstance⟩
-  have hρ : Tendsto ρ l (𝓝 ⟨Measure.dirac (v : ℝ), inferInstance⟩) :=
-    tendsto_dirac_mul_prod_normalizedEnergy _ c hpos hS hv ρ fun _ => rfl
-  let Φ : ℝ × (Fin dOut → ℝ) → Fin dOut → ℝ := fun p i => √p.1 * p.2 i
-  have hΦ : Continuous Φ := by fun_prop
-  let G : ProbabilityMeasure (Fin dOut → ℝ) := ⟨γ[Fin dOut], inferInstance⟩
-  have hlim := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _
-    ((Continuous.tendsto ProbabilityMeasure.continuous_prod (_, G)).comp
-      (hρ.prodMk_nhds tendsto_const_nhds)) hΦ
-  convert hlim using 2 with a
-  · refine Subtype.ext ?_
-    change (S a).deepLinearOutputLaw (Cw a) (x a) = (((Γ a).map (V a)).prod γ[Fin dOut]).map Φ
-    have h := Measure.map_prod_map (Γ a) γ[Fin dOut] (hV a) measurable_id
-    rw [Measure.map_id] at h
-    rw [h, Measure.map_map hΦ.measurable (by fun_prop),
-      deepLinearOutputLaw_eq_map_scaleMixture]
-    rfl
-  · refine congrArg _ (Subtype.ext ?_)
-    change (Measure.pi fun _ : Fin dOut => gaussianReal 0 v) =
-      ((Measure.dirac (v : ℝ)).prod γ[Fin dOut]).map Φ
-    rw [Measure.dirac_prod, Measure.map_map hΦ.measurable (by fun_prop),
-      pi_gaussianReal_zero_eq_map_smul]
-    rfl
+  have hμ : ∫ t, linear 1 t ^ 2 ∂gaussianReal 0 1 = 1 := by
+    have h := variance_of_integral_eq_zero (μ := gaussianReal 0 1) (X := id) aemeasurable_id
+      integral_id_gaussianReal
+    simpa [linear, variance_id_gaussianReal] using h.symm
+  exact tendsto_map_eval_gaussianInit_of_tendsto_sum_inv_hiddenWidths S Cw
+    (posHomogeneous_linear 1) x hpos hS (by simpa only [hμ, one_pow, mul_one] using hv) _
+    fun _ => rfl
 
 /-- **Moments of every real order** of the prior of a network with positively homogeneous
 activation: one factor per hidden layer times the radial moment of the output layer. -/
 theorem integral_sumSq_rpow_map_eval_gaussianInit {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) {σ : ℝ → ℝ} (hσ : Measurable σ) (hhom : PosHomogeneous σ) (x : Fin dIn → ℝ)
+    (Cw : ℝ≥0) {σ : ℝ → ℝ} (hhom : PosHomogeneous σ) (x : Fin dIn → ℝ)
     {a : ℝ} (hOut : 0 < dOut) (ha : -(dOut : ℝ) < a) :
     ∫ y, (∑ i, y i ^ 2) ^ (a / 2)
         ∂((S.gaussianInit (S.deepLinearHyperparams Cw)).map fun θ => S.eval σ θ x) =
@@ -326,6 +352,7 @@ theorem integral_sumSq_rpow_map_eval_gaussianInit {dIn dOut : ℕ} (S : MLPShape
         (∏ ℓ : Fin S.hiddenWidths.length,
           ∫ g, normalizedEnergy (σ ∘ g) ^ (a / 2) ∂γ[Fin (S.hiddenWidths.get ℓ)]) *
         (2 ^ (a / 2) * Real.Gamma ((dOut + a) / 2) / Real.Gamma (dOut / 2)) := by
+  have hσ := hhom.measurable
   set c := (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x with hc
   have hc0 : 0 ≤ c := mul_nonneg (by positivity) (normalizedEnergy_nonneg x)
   have hpt : ∀ (h : (ℓ : Fin S.hiddenWidths.length) → Fin (S.hiddenWidths.get ℓ) → ℝ)
@@ -349,7 +376,7 @@ theorem integral_sumSq_rpow_map_eval_gaussianInit {dIn dOut : ℕ} (S : MLPShape
         (Measurable.of_eval fun i => hσ.comp (by fun_prop))
     fun_prop
   have : Nonempty (Fin dOut) := Fin.pos_iff_nonempty.1 hOut
-  rw [map_eval_gaussianInit_eq_map_scaleMixture S Cw hσ hhom, ← hc,
+  rw [map_eval_gaussianInit_eq_map_scaleMixture S Cw hhom, ← hc,
     integral_map hΦ.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop))]
   simp_rw [hpt]
   refine (integral_prod_mul
@@ -436,7 +463,7 @@ theorem integral_sumSq_rpow_deepLinearOutputLaw {dIn dOut : ℕ} (S : MLPShape d
     rw [integral_const_mul, integral_sumSq_rpow_pi_gaussianReal (by simpa using hlt),
       Fintype.card_fin]
   have h : ∀ {ι : Type} (z : ι → ℝ), linear 1 ∘ z = z := fun z => funext fun i => by simp [linear]
-  have key := integral_sumSq_rpow_map_eval_gaussianInit S Cw (measurable_linear 1)
+  have key := integral_sumSq_rpow_map_eval_gaussianInit S Cw
     (posHomogeneous_linear 1) x hOut ha
   simp only [h, hfac] at key
   exact key
@@ -444,13 +471,14 @@ theorem integral_sumSq_rpow_deepLinearOutputLaw {dIn dOut : ℕ} (S : MLPShape d
 /-- **The characteristic function of the prior** of a network with positively homogeneous
 activation is the Laplace transform, at `‖t‖² / 2`, of the random output variance. -/
 theorem charFun_map_eval_gaussianInit_eq_integral {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) {σ : ℝ → ℝ} (hσ : Measurable σ) (hhom : PosHomogeneous σ) (x : Fin dIn → ℝ)
+    (Cw : ℝ≥0) {σ : ℝ → ℝ} (hhom : PosHomogeneous σ) (x : Fin dIn → ℝ)
     (t : EuclideanSpace ℝ (Fin dOut)) :
     charFun (((S.gaussianInit (S.deepLinearHyperparams Cw)).map fun θ => S.eval σ θ x).map
         (WithLp.toLp 2)) t =
       ∫ h, (Real.exp (-((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
           * (∏ ℓ, normalizedEnergy (σ ∘ h ℓ)) * (‖t‖ ^ 2 / 2))) : ℂ)
         ∂(Measure.pi fun ℓ : Fin S.hiddenWidths.length => γ[Fin (S.hiddenWidths.get ℓ)]) := by
+  have hσ := hhom.measurable
   set c := (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x with hc
   have hc0 : 0 ≤ c := mul_nonneg (by positivity) (normalizedEnergy_nonneg x)
   have htoLp : Measurable (WithLp.toLp 2 : (Fin dOut → ℝ) → EuclideanSpace ℝ (Fin dOut)) := by
@@ -467,7 +495,7 @@ theorem charFun_map_eval_gaussianInit_eq_integral {dIn dOut : ℕ} (S : MLPShape
         (Measurable.of_eval fun i => hσ.comp (by fun_prop))
     fun_prop
   rw [charFun_apply, integral_map htoLp.aemeasurable hexp.aestronglyMeasurable,
-    map_eval_gaussianInit_eq_map_scaleMixture S Cw hσ hhom, ← hc,
+    map_eval_gaussianInit_eq_map_scaleMixture S Cw hhom, ← hc,
     integral_map hΦ.aemeasurable (show AEStronglyMeasurable (fun y : Fin dOut → ℝ =>
       Complex.exp (inner ℝ (WithLp.toLp 2 y) t * Complex.I)) _ from
         (hexp.comp htoLp).aestronglyMeasurable), integral_prod]
@@ -504,7 +532,7 @@ theorem charFun_map_deepLinearOutputLaw_eq_integral {dIn dOut : ℕ} (S : MLPSha
           * (∏ ℓ, normalizedEnergy (h ℓ)) * (‖t‖ ^ 2 / 2))) : ℂ)
         ∂(Measure.pi fun ℓ : Fin S.hiddenWidths.length => γ[Fin (S.hiddenWidths.get ℓ)]) := by
   have h : ∀ {ι : Type} (z : ι → ℝ), linear 1 ∘ z = z := fun z => funext fun i => by simp [linear]
-  have key := charFun_map_eval_gaussianInit_eq_integral S Cw (measurable_linear 1)
+  have key := charFun_map_eval_gaussianInit_eq_integral S Cw
     (posHomogeneous_linear 1) x t
   simp only [h] at key
   exact key
