@@ -25,7 +25,8 @@ H.3.1 of Zavatone-Veth's thesis.
 ## Main results
 
 * `SpikingNetwork.energy_add_single_sub`: a spike of neuron `j` changes the energy by
-  `T j - V j` ((H.7)-(H.12), (H.29)-(H.32), (H.59)-(H.64)). So the greedy rule fires iff `V j > T j`.
+  `T j - V j` ((H.7)-(H.12), (H.29)-(H.32), (H.59)-(H.64)).
+  So the greedy rule fires iff `V j > T j`.
 * `SpikingNetwork.metropolisHastingsAcceptance_add_single`: for a symmetric proposal the
   Metropolis-Hastings acceptance of a spike is `min 1 (exp (V j - T j))` (H.12).
 * `SpikingNetwork.hasDerivAt_voltage`: the membrane dynamics (H.37) and (H.66)-(H.69).
