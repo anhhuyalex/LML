@@ -682,21 +682,25 @@ one side involves the iterates of that side only; $u^k$ and $v^l$ live on differ
   \lean{LinearRegression.DoubleDescent.conditionalRisk_one_of_lt,
         LinearRegression.DoubleDescent.tendsto_measure_minNormRisk_deviation}
   \leanok
-\zksource{Chapter 18, Section~18.1; Chapter 12, (12.163)}
-Let $X$ be an $m\times d$ standard Gaussian design with $m<d$, $m\to\infty$, $d/m\to\gamma>1$, and
+\zksource{Chapter 18, Section~18.1, (18.17); Chapter 12, (12.163), both with the correction in Remark~\ref{rem:inference-zk:min-norm-risk}}
+Let $X$ be an $m\times d$ standard Gaussian design with $m\to\infty$, $d/m\to\gamma>1$, and
 $\|\theta\|^2\to r$. With noise variance $\sigma^2$, the risk of the minimum-norm interpolator
 converges in probability to $(1-\gamma^{-1})\,r+\sigma^2(\gamma-1)^{-1}$.
 \end{theorem}
 \begin{proof}
   \leanok
-The risk is $\|(1-P_X)\theta\|^2+\sigma^2\operatorname{Tr}(XX^T)^{-1}$, with $P_X$ the projector
+Since $d/m\to\gamma>1$, one has $0<m<d$ for all large indices, and only those matter for the limit. Then the
+risk is $\|(1-P_X)\theta\|^2+\sigma^2\operatorname{Tr}(XX^T)^{-1}$, with $P_X$ the projector
 onto the row space. The first term concentrates at $(1-m/d)\|\theta\|^2$ and the second at
 $(\gamma-1)^{-1}$.
 \end{proof}
 
 \begin{remark}[Comparison with the notes, minimum norm]\label{rem:inference-zk:min-norm-risk}
 With $\alpha=m/d$, $r=1$ and $\sigma^2=\Delta$ this is $E=1-\alpha+\alpha\Delta/(1-\alpha)$, the
-value given by the state evolution in Remark~\ref{rem:inference-zk:ridge}.
+value given by the state evolution in Remark~\ref{rem:inference-zk:ridge}. The notes print the generalization
+error $E+\Delta$ as $(1+\alpha^2+\Delta)/(1-\alpha)$; the correct value is
+$((1-\alpha)^2+\Delta)/(1-\alpha)$. For $\alpha=\frac12$ and $\Delta=0$ the printed value is $\frac52$, although the risk
+$\|(1-P_X)\theta\|^2$ is at most $\|\theta\|^2$, which tends to $1$. \emph{Not formalized:} the message passing derivation of the notes.
 \end{remark}
 
 \section{Chapter 13: Planted colouring}

@@ -189,12 +189,13 @@ quadratic equation. Differentiating it in $\lambda$, with $\nu'(\lambda)=(\alpha
   \lean{LinearRegression.ae_tendsto_ridge_isotropic}
   \leanok
   \uses{thm:inference-lo:ridge-mp-integrals, rem:inference-lo:marchenko-pastur}
-\losource{equations (7.15)--(7.16) for $\Omega=I$}
+\losource{equations (7.15)--(7.17) for $\Omega=I$}
 The isotropic case was treated rigorously by \cite{dicker2016ridge}, and anisotropic covariances by
 \cite{dobriban2018high,hastie2022surprises}.
 Let $A_k$ be $n_k\times d_k$ random matrices whose entries are $d_k^{-1/2}$ times independent standardised
 variables with uniformly bounded fourth moment, where $d_k/n_k\to1/\alpha$ and $\sum_ke^{-an_k}<\infty$ for
-every $a>0$. Let $R_k=(A_k^\top A_k+\lambda I)^{-1}$. Then, almost surely, with $q=(1+\nu)^{-2}$,
+every $a>0$. Let $\alpha,\lambda>0$, let $\nu>0$ be the solution of $\alpha\nu-\lambda=\nu/(1+\nu)$ at this one
+$\lambda$, and let $R_k=(A_k^\top A_k+\lambda I)^{-1}$. Then, almost surely, with $q=(1+\nu)^{-2}$,
 \begin{align*}
   \frac{\lambda^2}{d_k}\mathrm{Tr}(R_k^2) &\to \frac{\alpha\nu^2q}{\alpha-q}, &
   \frac1{d_k}\mathrm{Tr}(R_k^2A_k^\top A_k) &\to \frac{q}{\alpha-q}.

@@ -53,10 +53,9 @@ theorem conditionalRisk_one_of_lt {m d : ℕ} (hmd : m < d) (σ_sq : ℝ) (θ : 
   · rw [transpose_mul, transpose_transpose, hsymm, Matrix.mul_assoc, ← Matrix.mul_assoc X,
       ← Matrix.mul_assoc, hA]
 
-/-- **The risk of the minimum-norm interpolator** (Zdeborová, Section 18.1): along
-`m_k < d_k`, `m_k → ∞`, `d_k / m_k → γ > 1` and `‖θ_k‖² → r`, the risk on a standard Gaussian
-design converges in probability to `(1 - γ⁻¹) r + σ² (γ - 1)⁻¹`. -/
-theorem tendsto_measure_minNormRisk_deviation {mm d : ℕ → ℕ} {γ r σ_sq : ℝ} (hγ : 1 < γ)
+/-- The limit of the risk for designs with at least one row and more columns than rows. -/
+private theorem tendsto_measure_minNormRisk_deviation_of_forall_lt
+    {mm d : ℕ → ℕ} {γ r σ_sq : ℝ} (hγ : 1 < γ)
     (hm : ∀ k, 0 < mm k) (hmd : ∀ k, mm k < d k) (hmm : Tendsto mm atTop atTop)
     (hγ' : Tendsto (fun k => (d k : ℝ) / (mm k : ℝ)) atTop (𝓝 γ))
     (θ : ∀ k, Fin (d k) → ℝ) (hθ : Tendsto (fun k => θ k ⬝ᵥ θ k) atTop (𝓝 r))
@@ -105,5 +104,27 @@ theorem tendsto_measure_minNormRisk_deviation {mm d : ℕ → ℕ} {γ r σ_sq :
   refine h.congr fun k => congrArg (P k) (Set.ext fun a => ?_)
   rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, conditionalRisk_one_of_lt (hmd k), zero_add]
   simp only [hB, T, sub_add_cancel]
+
+/-- **The risk of the minimum-norm interpolator** (Zdeborová, Section 18.1): if `m_k → ∞`,
+`d_k / m_k → γ > 1` and `‖θ_k‖² → r`, the risk on a standard Gaussian `m_k × d_k` design converges
+in probability to `(1 - γ⁻¹) r + σ² (γ - 1)⁻¹`. -/
+theorem tendsto_measure_minNormRisk_deviation {mm d : ℕ → ℕ} {γ r σ_sq : ℝ} (hγ : 1 < γ)
+    (hmm : Tendsto mm atTop atTop)
+    (hγ' : Tendsto (fun k => (d k : ℝ) / (mm k : ℝ)) atTop (𝓝 γ))
+    (θ : ∀ k, Fin (d k) → ℝ) (hθ : Tendsto (fun k => θ k ⬝ᵥ θ k) atTop (𝓝 r))
+    {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun k =>
+      (Measure.pi fun _ : Fin (mm k) => Measure.pi fun _ : Fin (d k) => gaussianReal 0 1)
+        {a | ε ≤ edist (conditionalRisk σ_sq (θ k) (Matrix.of a)
+            (1 : Matrix (Fin (d k)) (Fin (d k)) ℝ))
+          ((1 - γ⁻¹) * r + σ_sq * (γ - 1)⁻¹)}) atTop (𝓝 0) := by
+  obtain ⟨K, hK⟩ := eventually_atTop.1
+    ((hmm.eventually_gt_atTop 0).and (hγ'.eventually_const_lt hγ))
+  have h (k : ℕ) := hK (k + K) (Nat.le_add_left K k)
+  have hK' := tendsto_add_atTop_nat K
+  exact (tendsto_add_atTop_iff_nat K).1 (tendsto_measure_minNormRisk_deviation_of_forall_lt
+    hγ (fun k => (h k).1)
+    (fun k => by exact_mod_cast (one_lt_div (Nat.cast_pos.2 (h k).1)).1 (h k).2)
+    (hmm.comp hK') (hγ'.comp hK') (fun k => θ (k + K)) (hθ.comp hK') hε)
 
 end LinearRegression.DoubleDescent

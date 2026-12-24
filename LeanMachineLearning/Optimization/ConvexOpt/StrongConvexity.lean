@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
+public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.ODE.Gronwall
 import LeanMachineLearning.Optimization.NTK.Foundations.ODE
+import TauCeti.Analysis.Convex.Function.Minimizer
 
 /-!
 # Strongly convex convergence rates (Theorems 7.5–7.7)
@@ -25,8 +27,10 @@ The key inequalities are:
 | Name | Statement |
 |------|-----------|
 | `ConvexOpt.sc_gradient_inner` | Strong convexity implies `⟪∇f(w) - ∇f(v), w - v⟫ ≥ mu‖w - v‖²` |
+| `ConvexOpt.IsStronglyConvex.existsUnique_forall_le` | existence and uniqueness of the minimizer |
 | `ConvexOpt.gd_strongly_convex_convergence` | Theorem 7.5: linear rate `(1 - mu/β)ᵗ` for GD |
 | `ConvexOpt.gf_strongly_convex_convergence` | Theorem 7.6: exponential rate `exp(-2mut)` for GF |
+| `ConvexOpt.gf_strongly_convex_exists_minimizer` | Theorem 7.6: the minimizer exists, both rates |
 | `ConvexOpt.gd_strongly_convex_ref` | Theorem 7.7: combined bound with reference point `z` |
 
 -/
@@ -61,6 +65,38 @@ lemma sc_gradient_inner {f : E → ℝ} {mu : ℝ}
       _ = - inner ℝ (gradient f w) (w - v) := by simp
   rw [hinner_swap] at hsum
   linarith
+
+/-- The first-order notion of strong convexity implies Mathlib's `StrongConvexOn`. -/
+theorem IsStronglyConvex.strongConvexOn {f : E → ℝ} {mu : ℝ} (hsc : IsStronglyConvex f mu) :
+    StrongConvexOn Set.univ mu f := by
+  refine ⟨convex_univ, fun x _ y _ a b ha hb hab => ?_⟩
+  obtain rfl : a = 1 - b := by linarith
+  have h1 := mul_le_mul_of_nonneg_left (hsc ((1 - b) • x + b • y) x) ha
+  have h2 := mul_le_mul_of_nonneg_left (hsc ((1 - b) • x + b • y) y) hb
+  have e1 : x - ((1 - b) • x + b • y) = b • (x - y) := by module
+  have e2 : y - ((1 - b) • x + b • y) = -((1 - b) • (x - y)) := by module
+  rw [e1, real_inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at h1
+  rw [e2, inner_neg_right, real_inner_smul_right, norm_neg, norm_smul, mul_pow, Real.norm_eq_abs,
+    sq_abs] at h2
+  simp only [smul_eq_mul]
+  linear_combination h1 + h2
+
+/-- A strongly convex function is lower semicontinuous, because it is the supremum of its
+supporting parabolas. The function need not be differentiable. -/
+theorem IsStronglyConvex.lowerSemicontinuous {f : E → ℝ} {mu : ℝ} (hsc : IsStronglyConvex f mu) :
+    LowerSemicontinuous f := by
+  intro w y hy
+  have h : ContinuousAt
+      (fun v => f w + inner ℝ (gradient f w) (v - w) + mu / 2 * ‖v - w‖ ^ 2) w := by fun_prop
+  filter_upwards [h.eventually_const_lt (by simpa using hy)] with v hv
+  exact hv.trans_le (hsc w v)
+
+/-- **Existence and uniqueness of the minimizer.** On a Hilbert space a strongly convex function
+has exactly one minimizer. -/
+theorem IsStronglyConvex.existsUnique_forall_le {f : E → ℝ} {mu : ℝ} (hmu : 0 < mu)
+    (hsc : IsStronglyConvex f mu) : ∃! z, ∀ v, f z ≤ f v := by
+  simpa [isMinOn_iff] using hsc.strongConvexOn.existsUnique_isMinOn hmu isComplete_univ
+    Set.univ_nonempty (hsc.lowerSemicontinuous.lowerSemicontinuousOn _)
 
 /-! ### GD strongly convex rate (Theorem 7.5) -/
 
@@ -253,6 +289,20 @@ theorem gf_strongly_convex_obj_convergence {f : E → ℝ} {mu : ℝ} (hmu : 0 <
     (fun s hs => (hw.hasDerivAt_comp hs.1 (hf _)).sub_const (f z))
     (fun s _ => by linarith [hsc.mul_sub_le_norm_gradient_sq hmu (w s) z]) t ⟨ht, le_rfl⟩
   rwa [hw.init, ← neg_mul] at h
+
+/-- **Theorem 7.6** (Telgarsky 2021): a differentiable strongly convex function has a minimizer
+`z`, and along every gradient flow trajectory `‖w(t) - z‖²` and `f(w(t)) - f(z)` decay at the rate
+`exp(-2 mu t)`. By `IsStronglyConvex.existsUnique_forall_le` the minimizer is unique. -/
+theorem gf_strongly_convex_exists_minimizer {f : E → ℝ} {mu : ℝ} (hmu : 0 < mu)
+    (hf : Differentiable ℝ f) (hsc : IsStronglyConvex f mu) :
+    ∃ z, (∀ v, f z ≤ f v) ∧ ∀ (w₀ : E) (w : ℝ → E), ForwardGFTrajectory f w₀ w →
+      ∀ t, 0 ≤ t → ‖w t - z‖ ^ 2 ≤ ‖w₀ - z‖ ^ 2 * exp (-2 * mu * t) ∧
+        f (w t) - f z ≤ (f w₀ - f z) * exp (-2 * mu * t) := by
+  obtain ⟨z, hz, -⟩ := hsc.existsUnique_forall_le hmu
+  have hmin : IsLocalMin f z := .of_forall hz
+  have hg : gradient f z = 0 := by simp [gradient, hmin.fderiv_eq_zero]
+  exact ⟨z, hz, fun w₀ w hw t ht => ⟨gf_strongly_convex_convergence hsc hg hw ht,
+    gf_strongly_convex_obj_convergence hmu hf hsc z hw ht⟩⟩
 
 /-! ### Combined bound with reference point (Theorem 7.7) -/
 

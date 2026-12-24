@@ -293,9 +293,15 @@ A differentiable function $f : \mathbb{R}^d \to \mathbb{R}$ is \emph{$\lambda$-s
 Equivalently, $f - \frac{\lambda}{2}\|\cdot\|^2$ is convex.
 \end{definition}
 
-\begin{remark}
-A $\lambda$-strongly convex function has a unique minimizer $\bar{w}$, which is the unique critical point.
-The condition number of $f$ (when also $\beta$-smooth) is $\kappa := \beta/\lambda \ge 1$.
+\begin{remark}[Minimizer and condition number]\label{rem:opt:strongly-convex-minimizer}
+  \uses{def:stronglyConvex}
+  \lean{ConvexOpt.IsStronglyConvex.existsUnique_forall_le, ConvexOpt.IsStronglyConvex.unique_minimizer}
+  \leanok
+\litsource{Telgarsky, Theorem~7.6 (existence, stated there without proof) and Remark~7.12 (condition number)}
+A $\lambda$-strongly convex function with $\lambda>0$ has a unique minimizer $\bar{w}$, which is the unique critical point.
+In Lean the space may be any real Hilbert space.
+The condition number of $f$ (when also $\beta$-smooth) is $\kappa := \beta/\lambda$, and $\kappa \ge 1$ if $d\ge1$.
+\emph{Not formalized:} $\kappa$ has no Lean definition, and $\kappa\ge1$ is not a separate Lean statement.
 \end{remark}
 
 \begin{theorem}[GD strongly convex+smooth: linear rate]\label{thm:gdStronglyConvex}
@@ -343,24 +349,33 @@ Combining and using $f(w') \ge f(\bar{w})$:
 \end{remark}
 
 \begin{theorem}[GF strongly convex: exponential rate]\label{thm:gfStronglyConvex}
-  \uses{def:gfTrajectory, def:stronglyConvex}
-  \lean{ConvexOpt.gf_strongly_convex_convergence, ConvexOpt.gf_strongly_convex_obj_convergence}
+  \uses{def:gfTrajectory, def:stronglyConvex, rem:opt:strongly-convex-minimizer}
+  \lean{ConvexOpt.gf_strongly_convex_exists_minimizer, ConvexOpt.gf_strongly_convex_convergence,
+        ConvexOpt.gf_strongly_convex_obj_convergence}
   \leanok
 \litsource{Telgarsky, Theorem~7.6}
-Suppose $f$ is $\lambda$-strongly convex with minimizer $\bar{w}$, and $w(t)$ is a gradient flow trajectory.
-Then:
+Suppose $f$ is differentiable and $\lambda$-strongly convex with $\lambda>0$. Then $f$ has a minimizer $\bar{w}$, and
+every gradient flow trajectory $w(t)$ satisfies, for all $t\ge0$,
 \[
   \|w(t) - \bar{w}\|^2 \le \|w(0) - \bar{w}\|^2 \exp(-2\lambda t),
 \]
 \[
   f(w(t)) - f(\bar{w}) \le (f(w(0)) - f(\bar{w})) \exp(-2\lambda t).
 \]
-In Lean the second bound is proved with every reference point $z \in \mathbb{R}^d$ in place of $\bar{w}$.
+In Lean the space may be any real Hilbert space, and the second bound is proved with every reference point $z$ in
+place of $\bar{w}$. \emph{Not formalized here:} the existence of a trajectory, which the source assumes as well.
 \end{theorem}
 
 \begin{proof}
-  \uses{def:gfTrajectory, def:stronglyConvex}
+  \uses{def:gfTrajectory, def:stronglyConvex, rem:opt:strongly-convex-minimizer}
   \leanok
+The source does not prove that a minimizer exists. The strong convexity inequality bounds $f$ from below by a parabola
+at each point, so $f$ is lower semicontinuous. It also gives, for $a,b\ge0$ with $a+b=1$,
+\[
+  f(aw+bv)\le af(w)+bf(v)-\frac{\lambda}{2}\,ab\,\|w-v\|^2 .
+\]
+A lower semicontinuous function with this property has exactly one minimizer on a complete space
+(\texttt{StrongConvexOn.existsUnique\_isMinOn} in Tau Ceti), because every minimizing sequence is a Cauchy sequence.
 Since $\nabla f(\bar{w}) = 0$, differentiating $\frac{1}{2}\|w(t) - \bar{w}\|^2$:
 \[
   \frac{\mathrm{d}}{\mathrm{d}t}\frac{1}{2}\|w(t) - \bar{w}\|^2
@@ -516,7 +531,7 @@ from Tau Ceti (\texttt{TauCeti.Probability.measureReal\_sum\_range\_ge\_le\_of\_
 
 \begin{lemma}[SGD high-probability convergence]\label{lem:sgdHighProb}
   \uses{def:convex, def:approxGDIterate, def:sgdOracle, lem:sgdNoise, thm:azumaHoeffding, lem:approxGDConvergence}
-  \lean{ConvexOpt.sgd_high_prob_convergence}
+  \lean{ConvexOpt.sgd_high_prob_convergence_average, ConvexOpt.sgd_high_prob_convergence}
   \leanok
 \litsource{Telgarsky, Lemma~7.3, the case $c=1$}
 Suppose $f$ is convex.
@@ -524,15 +539,18 @@ Let $(w_i, g_i)$ satisfy Definition~\ref{def:sgdOracle}, and let $w_{i+1} = w_i 
 Let $G$ and $D$ be constants with $\|g_i\| \le G$ and $\|w_i - z\| \le D$ almost surely for all $i < t$.
 Then with probability at least $1 - \delta$:
 \[
-  f\!\left(\tfrac{1}{t}\sum_{i<t} w_i\right) \le f(z)
+  f\!\left(\tfrac{1}{t}\sum_{i<t} w_i\right) \le \frac1t\sum_{i<t}f(w_i) \le f(z)
     + \frac{D^2}{2c\sqrt{t}} + \frac{cG^2}{2\sqrt{t}} + \frac{2DG\sqrt{2\ln(1/\delta)}}{\sqrt{t}}.
 \]
+In Lean the bound for the average of the values and the bound for the value at the average iterate are two theorems. The
+first inequality holds for every outcome (\texttt{ConvexOpt.IsConvex.map\_average\_le}).
 \end{lemma}
 
 \begin{proof}
   \uses{lem:approxGDConvergence, lem:sgdNoise, thm:azumaHoeffding}
   \leanok
-By Lemma~\ref{lem:approxGDConvergence}, it remains to bound $\frac{1}{t}\sum_{i<t}\epsilon_i$.
+The first inequality is Jensen's inequality. For the second, by Lemma~\ref{lem:approxGDConvergence}, it remains to bound
+$\frac{1}{t}\sum_{i<t}\epsilon_i$.
 By Lemma~\ref{lem:sgdNoise}, $(\epsilon_i)$ is a martingale difference sequence with $|\epsilon_i| \le 2GD$, so
 Theorem~\ref{thm:azumaHoeffding} gives, with probability $\ge 1 - \delta$:
 \[

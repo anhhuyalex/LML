@@ -150,6 +150,24 @@ private theorem trace_ridge_eq_sum {d : Type*} [Fintype d] [DecidableEq d] {H : 
       rw [div_eq_mul_inv, sq, mul_inv, mul_comm]
     exact Finset.sum_congr rfl fun i _ => congrArg _ (key _)
 
+/-- A solution `ν` of `α ν - λ = ν / (1 + ν)` at one penalty is a value of the solution as a
+function of the penalty. -/
+private theorem exists_ridge_solution_eq {α lam ν : ℝ} (hα : 0 < α) (hlam : 0 < lam) (hν : 0 < ν)
+    (hνeq : α * ν - lam = ν / (1 + ν)) :
+    ∃ N : ℝ → ℝ, N lam = ν ∧ (∀ l, 0 < l → 0 < N l) ∧
+      ∀ l, 0 < l → α * N l - l = N l / (1 + N l) := by
+  have h (l : ℝ) : ∃ x, 0 < l → 0 < x ∧ α * x - l = x / (1 + x) := by
+    by_cases hl : 0 < l
+    · obtain ⟨x, ⟨hx, hx'⟩, -⟩ := existsUnique_ridge_selfConsistent (μ := Measure.dirac 1)
+        (by simp) (integrable_dirac (by simp)) hα hl
+      rw [integral_dirac, mul_one_div] at hx'
+      exact ⟨x, fun _ => ⟨hx, hx'⟩⟩
+    · exact ⟨0, fun h => absurd h hl⟩
+  choose N hN using h
+  exact ⟨N, (eq_of_mul_sub_eq_div_one_add hα hlam (hN lam hlam).1 (hN lam hlam).2).trans
+    (eq_of_mul_sub_eq_div_one_add hα hlam hν hνeq).symm, fun l hl => (hN l hl).1,
+    fun l hl => (hN l hl).2⟩
+
 variable {d n : ℕ → Type*} [∀ k, Fintype (d k)] [∀ k, DecidableEq (d k)] [∀ k, Fintype (n k)]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {Y : (k : ℕ) → Ω → d k × n k → ℝ} {ρ : (k : ℕ) → d k × n k → Measure ℝ}
@@ -157,30 +175,32 @@ variable {d n : ℕ → Type*} [∀ k, Fintype (d k)] [∀ k, DecidableEq (d k)]
 
 /-- **Isotropic ridge regression in the proportional regime** (equations (7.15)–(7.16) of the
 Loureiro notes). `Y k` holds the standardised entries of the transposed design, `G` is the Gram
-matrix `Aᵀ A` of the design, and `ν l` solves `α ν - l = ν / (1 + ν)`. -/
+matrix `Aᵀ A` of the design, and `ν` is the positive solution of `α ν - λ = ν / (1 + ν)`, equation
+(7.17). -/
 theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
     (h2 : ∀ k q, ∫ y, y ^ 2 ∂ρ k q = 1) (h4 : ∀ k q, MemLp (fun y => y) 4 (ρ k q))
-    {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ k q, ∫ y, y ^ 4 ∂ρ k q ≤ 3 + κ)
+    {κ : ℝ} (hmom : ∀ k q, ∫ y, y ^ 4 ∂ρ k q ≤ 3 + κ)
     (hlaw : ∀ k, HasLaw (Y k) (Measure.pi (ρ k)) P) {α lam : ℝ} (hα : 0 < α) (hlam : 0 < lam)
     (hsum : ∀ a : ℝ, 0 < a → Summable fun k => Real.exp (-a * Fintype.card (n k)))
     (hratio : Tendsto (fun k => (Fintype.card (d k) : ℝ) / Fintype.card (n k)) atTop (𝓝 α⁻¹))
-    {ν : ℝ → ℝ} (hν : ∀ l, 0 < l → 0 < ν l)
-    (hνeq : ∀ l, 0 < l → α * ν l - l = ν l / (1 + ν l)) :
+    {ν : ℝ} (hν : 0 < ν) (hνeq : α * ν - lam = ν / (1 + ν)) :
     ∀ᵐ ω ∂P,
       let Z (k : ℕ) : Matrix (d k) (n k) ℂ := of fun i j => (Y k ω (i, j) : ℂ)
       let G (k : ℕ) : Matrix (d k) (d k) ℂ := ((Fintype.card (d k) : ℝ)⁻¹) • (Z k * (Z k)ᵀ)
       let R (k : ℕ) := (G k + lam • 1)⁻¹
       Tendsto (fun k => (lam : ℂ) ^ 2 * ((Fintype.card (d k) : ℂ)⁻¹ * (R k * R k).trace))
-          atTop (𝓝 (α * ν lam ^ 2 / ((1 + ν lam) ^ 2 * (α - ((1 + ν lam) ^ 2)⁻¹)) : ℝ)) ∧
+          atTop (𝓝 (α * ν ^ 2 / ((1 + ν) ^ 2 * (α - ((1 + ν) ^ 2)⁻¹)) : ℝ)) ∧
         Tendsto (fun k => (Fintype.card (d k) : ℂ)⁻¹ * (R k * R k * G k).trace)
-          atTop (𝓝 (((1 + ν lam) ^ 2)⁻¹ / (α - ((1 + ν lam) ^ 2)⁻¹) : ℝ)) := by
+          atTop (𝓝 (((1 + ν) ^ 2)⁻¹ / (α - ((1 + ν) ^ 2)⁻¹) : ℝ)) := by
+  obtain ⟨N, rfl, hN, hNeq⟩ := exists_ridge_solution_eq hα hlam hν hνeq
   set a : ℕ → ℝ := fun k => (Fintype.card (n k) : ℝ) / Fintype.card (d k) with hadef
   have ha : Tendsto a atTop (𝓝 α) := by
     simpa [hadef, inv_div] using hratio.inv₀ (inv_ne_zero hα.ne')
   have hcard : ∀ᶠ k in atTop, (Fintype.card (n k) : ℝ) ≠ 0 := by
     filter_upwards [hratio.eventually (lt_mem_nhds (inv_pos.2 hα))] with k hk h0
     simp [h0] at hk
-  filter_upwards [ae_tendsto_empiricalFiniteMeasure_marchenkoPastur h1 h2 h4 hκ hmom hlaw
+  filter_upwards [ae_tendsto_empiricalFiniteMeasure_marchenkoPastur h1 h2 h4
+    (le_max_right κ 0) (fun k q => (hmom k q).trans (by gcongr; exact le_max_left _ _)) hlaw
     (inv_pos.2 (Real.toNNReal_pos.2 hα)) hsum
     (by rwa [NNReal.coe_inv, Real.coe_toNNReal α hα.le])] with ω hω Z G R
   set H : (k : ℕ) → Matrix (d k) (d k) ℂ := fun k =>
@@ -203,7 +223,7 @@ theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
   · have h := hlim (F := fun u => (1 - u) ^ 2) (by fun_prop)
       (f := fun b s => lam ^ 2 * ((b * s + lam) ^ 2)⁻¹)
       (fun b s hb hs => by rw [one_sub_ridgeRatio hb hs hlam, div_pow, div_eq_mul_inv])
-    rw [integral_const_mul, sq_mul_integral_inv_sq_mul_add_marchenkoPastur_inv hα hlam hν hνeq]
+    rw [integral_const_mul, sq_mul_integral_inv_sq_mul_add_marchenkoPastur_inv hα hlam hN hNeq]
       at h
     refine (Complex.continuous_ofReal.tendsto _ |>.comp h).congr' ?_
     filter_upwards [hGH] with k hk
@@ -214,7 +234,7 @@ theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
   · have h := hlim (F := fun u => u * (1 - u) / lam) (by fun_prop)
       (f := fun b s => b * s / (b * s + lam) ^ 2)
       (fun b s hb hs => by rw [one_sub_ridgeRatio hb hs hlam]; field_simp)
-    rw [integral_mul_div_sq_mul_add_marchenkoPastur_inv hα hlam hν hνeq] at h
+    rw [integral_mul_div_sq_mul_add_marchenkoPastur_inv hα hlam hN hNeq] at h
     refine (Complex.continuous_ofReal.tendsto _ |>.comp h).congr' ?_
     filter_upwards [hGH] with k hk
     have ht := (trace_ridge_eq_sum (hHp k) (ha0 k) hlam).2
