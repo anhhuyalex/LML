@@ -102,10 +102,16 @@ theorem csStateEvolution_succ (μx : Measure ℝ) (v α : ℝ) (η : ℕ → ℝ
       v + α * ∫ q, (η t (q.1 + √(csStateEvolution μx v α η t) * q.2) - q.1) ^ 2
         ∂μx.prod (gaussianReal 0 1) := (rfl)
 
+/-- The variances of state evolution are at least that of the measurement noise. -/
+theorem le_csStateEvolution (μx : Measure ℝ) (v : ℝ) {α : ℝ} (hα : 0 ≤ α) (η : ℕ → ℝ → ℝ) :
+    ∀ t, v ≤ csStateEvolution μx v α η t
+  | 0 => le_add_of_nonneg_right (mul_nonneg hα (integral_nonneg fun _ => sq_nonneg _))
+  | _ + 1 => le_add_of_nonneg_right (mul_nonneg hα (integral_nonneg fun _ => sq_nonneg _))
+
+/-- The variances of state evolution are nonnegative. -/
 theorem csStateEvolution_nonneg (μx : Measure ℝ) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α)
-    (η : ℕ → ℝ → ℝ) : ∀ t, 0 ≤ csStateEvolution μx v α η t
-  | 0 => add_nonneg hv (mul_nonneg hα (integral_nonneg fun _ => sq_nonneg _))
-  | _ + 1 => add_nonneg hv (mul_nonneg hα (integral_nonneg fun _ => sq_nonneg _))
+    (η : ℕ → ℝ → ℝ) (t : ℕ) : 0 ≤ csStateEvolution μx v α η t :=
+  hv.trans (le_csStateEvolution μx v hα η t)
 
 /-! ### The change of variables -/
 

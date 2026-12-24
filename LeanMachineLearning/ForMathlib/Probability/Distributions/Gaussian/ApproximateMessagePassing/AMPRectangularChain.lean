@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.ForMathlib.Data.Fintype.BlockIndex
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPIteration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
@@ -137,17 +138,9 @@ theorem IsAmpDenoiser.isAmpSideDenoiser {g g' : ℕ → ℝ → ℝ} {L M : ℕ 
 /-- The derivative of a denoiser with side information is jointly measurable. -/
 theorem IsAmpSideDenoiser.measurable_deriv {g g' : ℕ → ℝ → ℝ → ℝ} {B L M : ℕ → ℝ≥0}
     (h : IsAmpSideDenoiser g g' B L M) (k : ℕ) :
-    Measurable fun p : ℝ × ℝ => g' k p.1 p.2 := by
-  have ht : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
-      Eventually.of_forall fun n => Set.mem_Ioi.2 (by positivity)⟩
-  refine measurable_of_tendsto_metrizable
-    (f := fun (n : ℕ) (p : ℝ × ℝ) =>
-      (1 / ((n : ℝ) + 1))⁻¹ * (g k p.1 (p.2 + 1 / ((n : ℝ) + 1)) - g k p.1 p.2))
-    (fun n => ?_) (tendsto_pi_nhds.2 fun p =>
-      (((h.isAmpDenoiser p.1).hasDerivAt k p.2).tendsto_slope_zero_right).comp ht)
-  exact (((h.measurable k).comp (by fun_prop : Measurable fun p : ℝ × ℝ =>
-    (p.1, p.2 + 1 / ((n : ℝ) + 1)))).sub (h.measurable k)).const_mul _
+    Measurable fun p : ℝ × ℝ => g' k p.1 p.2 :=
+  measurable_uncurry_of_hasDerivAt (G := g k) (G' := g' k) (h.measurable k)
+    fun s x => (h.isAmpDenoiser s).hasDerivAt k x
 
 section StateEvolution
 

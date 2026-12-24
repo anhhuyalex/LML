@@ -31,7 +31,8 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | 20 | belief propagation on trees | covered (`GraphicalModel/PairwiseTree.lean`) |
 | 21 | derivation of AMP from BP | heuristic in the notes |
 | 22 | AMP state evolution, Bolthausen conditioning | covered |
-| 22 | state evolution in compressed sensing | new: `AMPCompressedSensing.lean`, smooth denoisers |
+| 22 | state evolution in compressed sensing | new: `AMPCompressedSensing.lean` (smooth), `…Lipschitz.lean` |
+| 22 | state evolution of the lasso iteration (soft thresholding) | new: `AMPCompressedSensingSoftThreshold.lean` |
 | 24 | TAP theorem, random features asymptotics | research theorems, not formalized (below) |
 
 ## To do: duplicates and generalizations (ahead of new source material)
@@ -52,9 +53,16 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 9. [ ] Upstream to Tau Ceti: evenness, derivative and monotonicity of `softThresholdRisk`.
 10. [x] The rectangular AMP theorems let a denoiser read the signal entry of its coordinate
     (`IsAmpSideDenoiser`); the former statements are the case where it does not.
-11. [ ] Denoisers which are only Lipschitz, such as soft thresholding (needed for the lasso
-    iteration of Lecture 22): approximate by smooth ones and use stability of the iteration, as
-    `AMPLipschitz.lean` does for truncation. Also unbounded noise with a finite second moment.
+11. [x] Denoisers which are only Lipschitz, soft thresholding included: smoothing and stability of
+    the iteration (`AMPCompressedSensing{Stability,Lipschitz,SoftThreshold}.lean`).
+12. [ ] Unbounded signal and noise with finite second moment (truncate, then use
+    `norm_csAmp_succ_sub_le` with perturbed data; the stability lemmas assume equal `y`).
+13. [ ] The clamp `max (-|R|) (min |R| s)` in `AMPRectangular.lean` and `AMPCompressedSensing.lean`
+    is `Set.projIcc (-|R|) |R|`; use the Mathlib function and its Lipschitz lemma.
+14. [ ] Upstream to Tau Ceti: `softThreshold_eq_max_sub_max` and `lipschitzWith_softThreshold`.
+15. [ ] The hypothesis that the noise is not almost surely zero in the Lipschitz theorem is used
+    only to get `τ_t > 0`; it can be weakened to `τ_t > 0` for the times considered (the noiseless
+    case with `x_0 ≠ η(x_0 + τ Z)`).
 4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
    Lecture 19. Do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains

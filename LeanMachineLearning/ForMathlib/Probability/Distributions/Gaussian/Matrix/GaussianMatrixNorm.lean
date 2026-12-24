@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
@@ -179,5 +181,41 @@ theorem exists_measureReal_l2_opNorm_gaussian_gt_le_exp (a : ℝ) :
         ring
     _ ≤ L * Real.exp (-n) :=
         mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
+
+/-- `exists_measureReal_l2_opNorm_gaussian_gt_le_exp` for a matrix whose entries are the
+coordinates of a standard Gaussian vector of `EuclideanSpace ℝ (ι × κ)`. -/
+theorem exists_stdGaussian_real_l2_opNorm_gt_le_exp (a : ℝ) :
+    ∃ L : ℝ, 0 < L ∧ ∀ (ι κ : Type*) [Fintype ι] [Fintype κ] [DecidableEq κ],
+      (Fintype.card κ : ℝ) ≤ a * Fintype.card ι →
+      (stdGaussian (EuclideanSpace ℝ (ι × κ))).real
+          {ξ | L * Real.sqrt (Fintype.card ι) < ‖Matrix.of fun i j => ξ (i, j)‖} ≤
+        L * Real.exp (-(Fintype.card ι : ℝ)) := by
+  obtain ⟨L, hL, h⟩ := exists_measureReal_l2_opNorm_gaussian_gt_le_exp a
+  refine ⟨L, hL, fun ι κ _ _ _ hκ => ?_⟩
+  classical
+  have h1 := (measurePreserving_piCongrLeft (fun _ : ι × κ => gaussianReal 0 1)
+    (Equiv.prodComm κ ι)).symm
+  have h2 := (TauCeti.measurePreserving_curry fun (_ : κ) (_ : ι) => gaussianReal 0 1).comp h1
+  have hm : MeasurableSet {g : κ → ι → ℝ | L * Real.sqrt (Fintype.card ι) < ‖Matrix.of g‖} :=
+    measurableSet_lt measurable_const
+      (show Continuous fun g : κ → ι → ℝ => ‖Matrix.of g‖ from
+        continuous_norm.comp (by exact continuous_id)).measurable
+  have hm' : MeasurableSet {ξ : EuclideanSpace ℝ (ι × κ) |
+      L * Real.sqrt (Fintype.card ι) < ‖Matrix.of fun i j => ξ (i, j)‖} :=
+    measurableSet_lt measurable_const
+      (show Continuous fun ξ : EuclideanSpace ℝ (ι × κ) => ‖Matrix.of fun i j => ξ (i, j)‖ from
+        continuous_norm.comp (continuous_pi fun i => continuous_pi fun j =>
+          (PiLp.continuous_apply 2 (fun _ : ι × κ => ℝ) (i, j)))).measurable
+  refine le_trans (le_of_eq ?_) (h ι κ hκ)
+  rw [← map_pi_eq_stdGaussian, map_measureReal_apply (by fun_prop) hm',
+    ← h2.measureReal_preimage hm.nullMeasurableSet]
+  congr 1
+  ext g
+  have hT : (Matrix.of fun i j => g (i, j))ᴴ =
+      Matrix.of (fun j i => g (i, j)) := by
+    ext j i
+    simp
+  change L * _ < ‖Matrix.of fun i j => g (i, j)‖ ↔ L * _ < ‖Matrix.of fun j i => g (i, j)‖
+  rw [← hT, Matrix.l2_opNorm_conjTranspose]
 
 end ProbabilityTheory
