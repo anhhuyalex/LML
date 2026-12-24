@@ -1568,6 +1568,61 @@ Sherman--Morrison, then continuity of the resulting rational function at $\rho=1
 \textbf{Comparison.} The thesis states these as expansions up to $\mathcal O(1)$. Its argument
 that the rates then vanish at all later times is called heuristic there and is not formalized.
 
+\subsection{Conjecture 1 for networks with arbitrary skip connections (Appendix D.5)}
+
+Here layer $t+1$ is a Gaussian linear layer whose input is the weighted concatenation of the
+features of \emph{all} layers $l\le t$, with weights $v_{tl}\ge0$, so that its conditional mean
+kernel is $C_w\sum_{l\le t}v_{tl}K^{(l)}$. The theorems of the previous sections do not cover this,
+because there a layer reads only the previous one.
+
+\begin{theorem}[Kernels of networks with skip connections]
+\label{thm:zv:skipKernels}
+\uses{thm:zv:convolutionalLayer, thm:zv:kernelConcentration}
+\lean{NeuralNetwork.DeepLinear.skipLinearLaw,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_skipLinearLaw,
+  NeuralNetwork.DeepLinear.exists_integral_sub_pow_four_skipLinearLaw_le}
+\leanok
+Let $G$ be the input Gram matrix, $k_0=1$ and $k_{t+1}=C_w\sum_{l\le t}v_{tl}k_l$. At all widths
+$\mathbb EK^{(l)}=k_lG$, and for each $t$, $a$, $b$ there is $B$ with
+$\mathbb E\big(K^{(l)}_{ab}-k_lG_{ab}\big)^4\le B/m^2$ for all $l\le t$ and all widths at least $m$.
+\end{theorem}
+\begin{proof}
+\leanok
+Induction on the depth, conditioning on the earlier layers: the new kernel is a one layer
+fluctuation plus $C_w\sum_lv_{tl}(K^{(l)}-k_lG)$.
+\end{proof}
+
+\begin{theorem}[Large width covariance and posterior mean kernel with skip connections]
+\label{thm:zv:skipPosterior}
+\uses{thm:zv:skipKernels, thm:zv:reweightedDelta}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_covariance_skipLinearLaw,
+  NeuralNetwork.DeepLinear.tendsto_mul_reweighted_kernel_sub_skipLinearLaw}
+\leanok
+(Appendix D.5.) Let $r\to\infty$ with $r/n_{t+1}\to\alpha_t$, and define the symmetric $g_{ll'}$ by
+$g_{00}=0$, $g_{t+1,l}=C_w\sum_{m\le t}v_{tm}g_{ml}$ for $l\le t$, and
+$g_{t+1,t+1}=C_w^2\sum_{m,m'\le t}v_{tm}v_{tm'}g_{mm'}+\alpha_tk_{t+1}^2$. Then
+\[
+  r\,\mathrm{Cov}\big(K^{(l)}_{ab},K^{(l')}_{cd}\big)\to g_{ll'}\,(G_{ac}G_{bd}+G_{ad}G_{bc}).
+\]
+Reweight by $w(K^{(T)})$, bounded on positive semidefinite matrices, $C^2$ and nonzero at $k_TG$,
+with derivative $\Phi$ there, and let $r\le cm$ for the smallest width $m$. Then for every
+$\ell\le T$
+\[
+  r\Big(\frac{\mathbb E[K^{(\ell)}w]}{\mathbb E[w]}-k_\ell G\Big)\to
+  \frac{g_{\ell T}}{w(k_TG)}\;G\,(\Phi+\Phi^\top)\,G .
+\]
+So the correction of every layer has the form $G(\dots)G$ of Conjecture 1, with a layer dependent
+scalar $g_{\ell T}$; for the Gaussian likelihood $\Phi$ is a multiple of
+$\beta^2\Gamma^{-1}G_{yy}\Gamma^{-1}-\beta\Gamma^{-1}$, which gives the form of (D.204). The thesis
+leaves the study of the recursions (D.202)--(D.203) for the scalar as future work and states no
+hypotheses.
+\end{theorem}
+\begin{proof}
+\leanok
+The second moments satisfy an exact linear recursion at all widths, with the Wishart covariance of
+one layer as source. Then apply the second order delta method to the history of all kernels.
+\end{proof}
+
 \subsection{Comparisons with other work (Appendix D.6)}
 
 \begin{theorem}[Solution of the linearised recursion of Aitchison]
@@ -2003,8 +2058,9 @@ Sum over the coordinates of each block. The two moments are those of one layer f
 \end{proof}
 
 \textbf{Comparison.} These are the exact conditional identities behind (D.100) and (D.108), given
-the earlier layers. Theorem~\ref{thm:zv:mixedMoments} iterates them. The perturbative partition
-functions of D.4 and D.5 are not formalized.
+the earlier layers. Theorem~\ref{thm:zv:mixedMoments} and Theorem~\ref{thm:zv:skipKernels} iterate
+them. The perturbative partition functions of D.4 and D.5 are formal expansions; their consequences
+for the kernels are formalized.
 
 \begin{theorem}[Exact kernel moments of linear networks with mixing; (D.100)--(D.108)]
 \label{thm:zv:mixedMoments}

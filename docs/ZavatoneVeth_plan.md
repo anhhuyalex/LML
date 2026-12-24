@@ -261,8 +261,9 @@ To do (no caller yet):
   functions D.4.1-D.4.3 are formal expansions, only their consequences are formalized.
 * D.6: done (`DeepLinear/Comparisons.lean`): the linearized Aitchison recursion and the
   `α → 0` limit of the Li-Sompolinsky root. Their formula (D.220) itself is not formalized.
-* To do: D.5, Conjecture 1 for skip networks: `mixedLinearLaw` feeds only from the previous layer;
-  general skips need a chain whose state is the kernel history.
+* D.5: done for arbitrary skip connections (`DeepLinear/SkipKernel.lean`, `SkipCovariance.lean`):
+  mean kernels `k t • G`, fourth moment concentration, covariance limit
+  `g l l' (G_ac G_bd + G_ad G_bc)`, posterior correction `g ℓ T • G (Φ + Φᵀ) G / w`.
 * G.5, F.6: asymptotic expansions of replica formulas.
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
   acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
@@ -573,3 +574,16 @@ in the blueprint without separate declarations. (D.249)-(D.253) were already for
 * To do: `integral_normalizedGram_layer_third` and the second moment formula are the orders three
   and two of one statement about `n` independent output units; a general order would give the
   cumulants of order five and higher.
+
+## Reuse and generalization notes for the skip connections
+
+* To do: `skipLinearLaw` with `v t l = δ_tl` is the fully connected network, so the covariance
+  limit and posterior theorem of `MixedCovariance.lean` with trivial `τ` are special cases; with
+  mixing `τ` and skips together the two laws have a common generalization (input of layer `t + 1`
+  indexed by `(l, c)`), whose covariance is a general four index recursion.
+* To do (no second caller yet): `clm_eq_sum_single` (`SkipCovariance.lean`) and
+  `bilinear_eq_sum_single` (`MixedCovariance.lean`) are the expansion of a linear map on
+  `A → A → ℝ` in the entries, the second with values in a space of linear maps.
+* Kept: `A` is finite in the posterior theorem (the reweighting is a `C²` function of the kernel).
+* To do after the next merge of main: relate the soft thresholding of `SpikeAndSlab.lean` to
+  `TauCeti.softThreshold_eq_max_sub_max` (used on main by `SmoothedPosPart.lean`).

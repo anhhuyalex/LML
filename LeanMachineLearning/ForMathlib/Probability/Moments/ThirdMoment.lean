@@ -18,6 +18,7 @@ For independent copies `x_1, …, x_n` and centred `f`, `g`, `h`,
 
 ## Main results
 
+* `Finset.sum_mul_pow_four_le`
 * `MeasureTheory.integral_pi_sum_mul_sum_mul_sum`
 * `MeasureTheory.integral_add_const_mul_add_const_mul_add_const`
 * `MeasureTheory.abs_integral_mul_le_of_integral_pow_four_le`
@@ -28,6 +29,21 @@ For independent copies `x_1, …, x_n` and centred `f`, `g`, `h`,
 public section
 
 open Finset
+
+/-- **Weighted power mean inequality** for the fourth power. -/
+theorem Finset.sum_mul_pow_four_le {ι : Type*} {s : Finset ι} {w : ι → ℝ} (hw : ∀ i ∈ s, 0 ≤ w i)
+    (x : ι → ℝ) : (∑ i ∈ s, w i * x i) ^ 4 ≤ (∑ i ∈ s, w i) ^ 3 * ∑ i ∈ s, w i * x i ^ 4 := by
+  have key : ∀ x : ι → ℝ, (∑ i ∈ s, w i * x i) ^ 2 ≤ (∑ i ∈ s, w i) * ∑ i ∈ s, w i * x i ^ 2 :=
+    fun x => Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _ hw
+      (fun i hi => mul_nonneg (hw i hi) (sq_nonneg _)) fun i _ => le_of_eq (by ring)
+  have h0 : 0 ≤ ∑ i ∈ s, w i := Finset.sum_nonneg hw
+  calc (∑ i ∈ s, w i * x i) ^ 4 = ((∑ i ∈ s, w i * x i) ^ 2) ^ 2 := by ring
+    _ ≤ ((∑ i ∈ s, w i) * ∑ i ∈ s, w i * x i ^ 2) ^ 2 :=
+        pow_le_pow_left₀ (sq_nonneg _) (key x) 2
+    _ = (∑ i ∈ s, w i) ^ 2 * (∑ i ∈ s, w i * x i ^ 2) ^ 2 := by ring
+    _ ≤ (∑ i ∈ s, w i) ^ 2 * ((∑ i ∈ s, w i) * ∑ i ∈ s, w i * (x i ^ 2) ^ 2) :=
+        mul_le_mul_of_nonneg_left (key _) (sq_nonneg _)
+    _ = _ := by simp only [← pow_mul]; ring
 
 namespace MeasureTheory
 

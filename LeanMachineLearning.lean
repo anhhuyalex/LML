@@ -1709,6 +1709,8 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Output
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PredictorCorrection
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ReLUMixture
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.SkipCovariance
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.SkipKernel
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Tails
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightLaw
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ZeroTemperature
