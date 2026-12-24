@@ -531,10 +531,17 @@ Kept concrete, and why: real scalars and finite `B` (the kernel is a point of `B
 channel without mixing in the two predictor theorems (the two kernel-observable theorems hold with
 mixing, but `W` then has no rank one form to contract).
 
-To do:
-- the measurability lemmas repeat the continuity of `t ↦ t(e₁, e₁) + c`; state it once;
-- the `E₁ᵀ u E₁ = u(e₁, e₁)` rewritings recur in the four derivative proofs; one helper on
-  coordinate inclusions would shorten them.
+Duplicates removed afterwards: two private copies of the coordinate inclusion identity (Tau Ceti
+`submatrix_mul_mul_submatrix`), seven re-proofs of the symmetry of a positive semidefinite kernel
+(Mathlib `IsHermitian.isSymm`), the continuity of `t ↦ t(e₁, e₁) + c`.
+
+To do / kept:
+- `tendsto_mul_reweighted_covariance_mixedLinearLaw` is really a property of any concentrating
+  family (`ForMathlib/.../ReweightedMean.lean`). Kept at network level: derived from the mean
+  theorem it would need the individual limits of `E D²g` and `E Dg Dw` as hypotheses, and there is
+  no second caller. A general version should prove it by its own Taylor estimate without them;
+- the four derivative proofs in `GaussianProcessRegression.lean` repeat the rewritings
+  `u(e_i, e_j) = E_iᵀ u E_j`; a `have` for general `i j` in each would shorten them.
 
 ### (D.241)-(D.244): done
 
