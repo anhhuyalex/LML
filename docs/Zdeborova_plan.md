@@ -2100,7 +2100,7 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
       `hasDerivAt_scalarChannelFreeEntropy` (F' = q/2, (7.43)), `integral_mul_scalarChannelPosteriorMean_eq_overlap`
       (Nishimori), `scalarChannelMMSE_eq`, `hasDerivAt_scalarChannelMutualInfo` (I' = MMSE/2, (7.42)),
       `hasDerivAt_scalarChannelOverlap_posteriorVar` (q' = E[Var(x | Y)^2]), `convexOn_scalarChannelFreeEntropy`,
-      `concaveOn_scalarChannelMutualInfo`. Blueprint `thm:inference-zk:immse`.
+      `concaveOn_scalarChannelMutualInfo`. Blueprint `thm:inference-zk:immse`. Since 24 December the plain names are the versions for a finite second moment; those for bounded priors end in `_of_ae_abs_le`.
       *Kept, with reasons:* bounded support (the book needs a finite second moment; that needs a
       truncation argument, no caller yet); the scalar prior (the vector version would need the matrix
       Stein lemma, and K4 only needs the scalar free entropy of Gaussian noise); Nishimori proved in

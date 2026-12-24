@@ -1,5 +1,7 @@
 # Audit: Renormalization.md §§"Probability, Correlation and Statistics" and "Nearly-Gaussian Distributions" vs. the Lean formalization
 
+> Note, 24 December 2026: `QuarticCoupling ι` is now `EvenCoupling ι 2`, and its theorems are in the namespace `EvenCoupling`. The names and line numbers below are those of the audit.
+
 This note records a statement-level comparison of `docs/Renormalization.md`
 lines 352-981 — the two sections informally referred to as "chapters 2 and 3"
 of the *Pretraining* chapter (`\section{Probability, Correlation and

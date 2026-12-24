@@ -91,6 +91,12 @@ Searched by meaning in LML and Mathlib. None of the new lemmas has to be merged 
 - `tendsto_mul_one_sub_cdf_gaussianReal_atTop`: `MillsRatio.lean` has the inequality `v P(ξ ≥ v) ≤ p(v)`; the new lemma is the limit, and its proof uses the bound of Tau Ceti.
 - The characterization of a Dirac mass by integrals replaces `NeuralNetwork.selfAveragingAt_iff_eq_dirac`.
 
+Second search, for the lemmas of audit round 17 (`LipschitzWith.integral_dist_comp_pow_le`, `abs_prod_tiltedDeriv_le`, `norm_deriv_le_of_norm_deriv_deriv_le`):
+
+- `abs_deriv_le_div_add_mul` is the bound on the whole line and is already derived from `norm_deriv_le_of_norm_deriv_deriv_le`.
+- `SpinGlasses.abs_derivProd_le_of_bound` allows exponential growth of the derivatives, so it is not a copy of `abs_prod_tiltedDeriv_le`.
+- [ ] `MeasureTheory.sq_integral_comp_sub_le_of_lipschitz` assumes `0 ≤ f ≤ 1`. This looks unnecessary, because `f ∘ X` is integrable if and only if `f ∘ Y` is. Assigned.
+
 ## What LML already has
 
 Chapters 2, 3 and 4 of Volume I are formalized, so the condition “if chapter 4 is done” is met. We read the statements at commit `a9ec7771` and did not compile them. A text search found no `sorry` in `SpinGlasses/` or `ForMathlib/`.
@@ -270,6 +276,37 @@ These do not replace H1, H2 and H4, which describe the overlaps and give explici
 | H3 High temperature | `ForMathlib` annealed tools | M | Annealed value for β(1 + √α) < 1 |
 | H4 Rates and region | Cavity files of chapters 3 and 4 | L | Theorem 10.7.1. Rate K/N for the overlaps and the free energy done (Theorem 10.8.1); the region (10.1) open |
 | H5 All parameters | Panchenko chapter, M14 | XL | Not scheduled |
+
+## Dense associative memories
+
+The files are in `SpinGlasses/AssociativeMemory/`, and the blueprint is the part of
+`spinglasses_talagrand_hopfield.tex` with the labels `dam-`. The sources are Demircigil et al. 2017
+(arXiv:1702.01929), Lucibello and Mézard 2024 (arXiv:2304.14964) and Ramsauer et al.
+(arXiv:2008.02217).
+
+| File | Content |
+| --- | --- |
+| `InteractionFunction` | Error of one update for a general interaction function |
+| `PolynomialInteraction`, `ExponentialInteraction` | The capacities of Demircigil et al. |
+| `SoftmaxRetrieval`, `RetrievalThreshold` | Threshold for one pattern, from the random energy model, and its closed forms |
+| `SimultaneousRetrieval` | A sufficient condition for the retrieval of all patterns at once |
+| `AttentionEnergy` | One update is a row of attention and lowers the energy; the softmax weight bounds the error of a step |
+
+**Open, in this order.**
+
+1. Combine the bound for one attention step with the retrieval theorems: for random signs directly,
+   and for Gaussian patterns after a bound on the norms that holds with high probability.
+2. The converse for signs: for `α > (log 2) / 2` two patterns are equal with probability tending to
+   one, so not all patterns are retrieved. A birthday bound that compiles is saved in
+   `lml-worktrees/memory-notes/drafts-round4/`.
+3. The basins of attraction, and patterns on the sphere (Lucibello and Mézard).
+4. Parts (1) of Theorems 1.1 and 1.2 of Demircigil et al., where a small fraction of errors is
+   allowed.
+5. Convergence of the iterates of the attention map (Ramsauer et al., Theorem 2).
+
+**Limits of what is proved.** The condition for all patterns is sufficient. For Gaussian patterns we
+do not know that it is sharp, and the paper leaves this open too. The wrong signs of a query are
+independent of the patterns; signs chosen by an adversary are not covered.
 
 ## Risks
 
