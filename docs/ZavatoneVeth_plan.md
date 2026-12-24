@@ -217,6 +217,10 @@ To do:
   layer kernel (Wishart); a non Gaussian `Q`-free likelihood with any uniformly `C^{1,1}` weight is
   already `tendsto_mul_integral_mean_mul_comp_mean_div_sub`.
 
+**(J.174) at `β = ∞`, done for `y ≠ 0`** (`tendsto_mul_integral_mean_mul_zeroTemperature_sub`):
+the weight is bounded, so the general expansion applies through
+`ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq`. Open: `y = 0` (negative moments of the kernel).
+
 ## Appendices not covered
 
 * A, E, G.1, G.3: derivations behind the chapter results listed above; not separate targets.

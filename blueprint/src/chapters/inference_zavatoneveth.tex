@@ -1193,6 +1193,28 @@ covariance, divided by $n$ by independence; the remainder is bounded by Cauchy--
 $\mathbb E(\bar A-a)^4=O(n^{-2})$.
 \end{proof}
 
+\begin{theorem}[The finite width mean at zero temperature; (J.174)]
+\label{thm:zv:zeroTemperatureWeight}
+\uses{thm:zv:sampleMeanWeight}
+\lean{ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq,
+  ProbabilityTheory.tendsto_mul_integral_mean_mul_zeroTemperature_sub}
+\leanok
+(i) A function bounded on $s$ and $C^2$ at $a$ has $\|h(t)-h(a)-Dh(a)(t-a)\|\le M\|t-a\|^2$ for all
+$t\in s$. (ii) Let $A\ge0$ have a finite fourth moment and $a=\mathbb EA>0$, $B$ a finite second
+moment, $m,c>0$ and $h(k)=k^{-m/2}e^{-c/k}$. For the i.i.d.\ sample means,
+\[n\Bigl(\frac{\mathbb E[\bar Bh(\bar A)]}{\mathbb Eh(\bar A)}-\mathbb EB\Bigr)\to
+  \Bigl(\frac ca-\frac m2\Bigr)\frac{\operatorname{Cov}(A,B)}a.\]
+\end{theorem}
+\begin{proof}
+\leanok
+(i) Near $a$ the derivative is Lipschitz; away from $a$ boundedness suffices. (ii) The weight $h$
+is bounded on $[0,\infty)$; apply (i) and the expansion for a general weight.
+\end{proof}
+With $c=my^2/2$ and $y\ne0$ this is the $\beta=\infty$ formula (J.174), with
+$A=\varphi(z_a)^2$ and $B$ a metric entry, and needs no condition on small values of the kernel.
+The case $y=0$, where the weight is singular at $0$, is not covered.
+
+
 \begin{theorem}[The correction to the volume element; (J.161)--(J.162), (J.175)--(J.177)]
 \label{thm:zv:volumeCorrection}
 \uses{thm:zv:sampleMeanWeight}

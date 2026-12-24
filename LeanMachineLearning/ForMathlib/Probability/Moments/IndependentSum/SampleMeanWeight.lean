@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
 # First order expansion of a reweighted sample mean
@@ -468,5 +470,63 @@ theorem tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub {d : Type*} [Fi
   refine key.trans_eq (congrArg 𝓝 ?_)
   rw [covariance_const_mul_left, mul_assoc, mul_div_cancel_left₀ _
     (show h a ≠ 0 from (Real.exp_pos _).ne')]
+
+/-- **The zero temperature Gaussian likelihood** (J.174): for a nonzero target, `c = m y² / 2 > 0`,
+the `β = ∞` weight `k^(-m/2) exp (-c / k)` of a single datapoint is bounded down to `k = 0`, so the
+width expansion holds with no assumption on the small values of the kernel `A`. -/
+theorem tendsto_mul_integral_mean_mul_zeroTemperature_sub {A B : Ω → ℝ} (hA : MemLp A 4 ν)
+    (hB : MemLp B 2 ν) (hA0 : ∀ᵐ x ∂ν, 0 ≤ A x) (ha : 0 < ∫ x, A x ∂ν) {m c : ℝ} (hm : 0 < m)
+    (hc : 0 < c) :
+    let h := fun k : ℝ => k ^ (-(m / 2)) * Real.exp (-c / k)
+    Tendsto (fun n : ℕ => (n : ℝ) *
+        ((∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, B (y i)) * h ((n : ℝ)⁻¹ • ∑ i, A (y i))
+              ∂Measure.pi fun _ => ν)
+            / (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ • ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
+          - ∫ x, B x ∂ν)) atTop
+      (𝓝 ((c / (∫ x, A x ∂ν) - m / 2) / (∫ x, A x ∂ν) * cov[A, B; ν])) := by
+  intro h
+  set a := ∫ x, A x ∂ν with hadef
+  have hbound : ∀ k ∈ Set.Ici (0 : ℝ), ‖h k‖ ≤ (m / 2 / c) ^ (m / 2) := fun k hk => by
+    rcases eq_or_lt_of_le (Set.mem_Ici.mp hk) with rfl | hk0
+    · simp only [h, Real.zero_rpow (by linarith : -(m / 2) ≠ 0), zero_mul, norm_zero]
+      positivity
+    have hm2 : 0 < m / 2 := by linarith
+    set u := c / k / (m / 2) with hu
+    have hu0 : 0 < u := by positivity
+    have h1 : u * Real.exp (-u) ≤ 1 := by
+      rw [Real.exp_neg, ← div_eq_mul_inv, div_le_one (Real.exp_pos _)]
+      linarith [Real.add_one_le_exp u]
+    have h2 : h k = (m / 2 / c) ^ (m / 2) * (u * Real.exp (-u)) ^ (m / 2) := by
+      have hku : k⁻¹ = m / 2 / c * u := by rw [hu]; field_simp
+      have he : -c / k = -u * (m / 2) := by rw [hu]; field_simp
+      simp only [h]
+      rw [Real.rpow_neg hk0.le, ← Real.inv_rpow hk0.le, hku, he, Real.exp_mul,
+        Real.mul_rpow (by positivity) hu0.le, Real.mul_rpow hu0.le (Real.exp_pos _).le, mul_assoc]
+    rw [Real.norm_of_nonneg (by positivity), h2]
+    exact mul_le_of_le_one_right (by positivity)
+      (Real.rpow_le_one (by positivity) h1 hm2.le)
+  have hderiv : HasDerivAt h (h a * ((c / a - m / 2) / a)) a := by
+    have h1 := Real.hasDerivAt_rpow_const (p := -(m / 2)) (Or.inl ha.ne')
+    have h2 := ((hasDerivAt_inv ha.ne').const_mul (-c)).exp
+    simp only [← div_eq_mul_inv] at h2
+    refine (h1.fun_mul h2).congr_deriv ?_
+    simp only [h]
+    rw [Real.rpow_sub_one ha.ne']
+    field_simp
+    ring
+  have hsmooth : ContDiffAt ℝ 2 h a :=
+    (Real.contDiffAt_rpow_const_of_ne ha.ne').mul
+      ((contDiffAt_const.div contDiffAt_id ha.ne').exp)
+  obtain ⟨M, hM⟩ := hsmooth.exists_norm_sub_sub_fderiv_le_mul_sq hbound
+  have h0 : h a ≠ 0 := (mul_pos (Real.rpow_pos_of_pos ha _) (Real.exp_pos _)).ne'
+  have key := tendsto_mul_integral_mean_mul_comp_mean_div_sub (ν := ν) hA hB (h := h)
+    (by fun_prop) (convex_Ici 0) (hA0.mono fun x hx => hx) (L := fderiv ℝ h a) (M := M)
+    (fun t ht => by simpa [Real.norm_eq_abs, sq_abs, ← hadef] using hM t ht) h0
+  have hL : (fun x => fderiv ℝ h a (A x)) = fun x => (h a * ((c / a - m / 2) / a)) * A x := by
+    funext x
+    rw [hderiv.hasFDerivAt.fderiv]
+    simp [mul_comm]
+  rw [← hadef, hL, covariance_const_mul_left] at key
+  rwa [mul_assoc, mul_div_cancel_left₀ _ h0] at key
 
 end ProbabilityTheory

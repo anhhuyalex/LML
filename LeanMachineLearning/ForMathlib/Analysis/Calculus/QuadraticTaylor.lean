@@ -31,6 +31,9 @@ The last section has bounds with the sharp constants `1 / 2` and `1 / 6`, if the
 is Lipschitz at the base point; the hypotheses are only needed between the two points. The
 second-order bound is also proved for functions on a normed space, for a bounded third derivative,
 and for derivatives of polynomial growth.
+
+`ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq` gives a uniform quadratic remainder on any set
+for a bounded function that is `C²` at the base point.
 -/
 
 @[expose] public section
@@ -291,3 +294,50 @@ theorem norm_sub_sub_apply_sub_apply_apply_le {F : Type*} [NormedAddCommGroup F]
   exact this.trans_eq (by ring)
 
 end LipschitzDerivative
+
+section BoundedRemainder
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **A global quadratic Taylor bound from local smoothness**: a function that is bounded on `s`
+and `C²` at `a` (inside `s` or not) has a remainder `O(‖t - a‖²)` uniformly over `t ∈ s`. -/
+theorem ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq {h : E → F} {a : E}
+    (hd : ContDiffAt ℝ 2 h a) {s : Set E} {B : ℝ} (hb : ∀ t ∈ s, ‖h t‖ ≤ B) :
+    ∃ M, ∀ t ∈ s, ‖h t - h a - fderiv ℝ h a (t - a)‖ ≤ M * ‖t - a‖ ^ 2 := by
+  obtain ⟨K, U, hU, hK⟩ :=
+    (hd.fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp
+    (Filter.inter_mem hU (hd.eventually (by simp)))
+  set L := fderiv ℝ h a
+  refine ⟨max (K : ℝ) ((max B 0 + ‖h a‖) / δ ^ 2 + ‖L‖ / δ), fun t ht => ?_⟩
+  by_cases htδ : ‖t - a‖ < δ
+  · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))
+    have hseg : segment ℝ a t ⊆ Metric.ball a δ :=
+      (convex_ball a δ).segment_subset (Metric.mem_ball_self hδ) (mem_ball_iff_norm.mpr htδ)
+    have hle : ∀ z ∈ segment ℝ a t, ‖fderiv ℝ h z - L‖ ≤ K * ‖t - a‖ := fun z hz => by
+      refine (hK.norm_sub_le (hball (hseg hz)).1 (mem_of_mem_nhds hU)).trans
+        (mul_le_mul_of_nonneg_left ?_ K.coe_nonneg)
+      simpa [dist_eq_norm, norm_sub_rev] using
+        (convex_closedBall a ‖t - a‖).segment_subset (Metric.mem_closedBall_self (norm_nonneg _))
+          (mem_closedBall_iff_norm.mpr le_rfl) hz
+    have hmv := (convex_segment a t).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+      (f := h) (f' := fderiv ℝ h) (φ := L)
+      (fun z hz => ((show ContDiffAt ℝ 2 h z from (hball (hseg hz)).2).differentiableAt
+        two_ne_zero).hasFDerivAt.hasFDerivWithinAt) hle (left_mem_segment ℝ a t)
+      (right_mem_segment ℝ a t)
+    exact hmv.trans_eq (by ring)
+  · have hδt : δ ≤ ‖t - a‖ := not_lt.mp htδ
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _))
+    have h1 : max B 0 + ‖h a‖ ≤ (max B 0 + ‖h a‖) / δ ^ 2 * ‖t - a‖ ^ 2 := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      exact mul_le_mul_of_nonneg_left (by gcongr) (by positivity)
+    have h2 : ‖L‖ * ‖t - a‖ ≤ ‖L‖ / δ * ‖t - a‖ ^ 2 := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hδ, sq, mul_assoc]
+      gcongr
+    rw [add_mul]
+    refine le_trans ?_ (add_le_add h1 h2)
+    refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans ?_) (L.le_opNorm _))
+    exact add_le_add ((hb t ht).trans (le_max_left _ _)) le_rfl
+
+end BoundedRemainder
