@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
@@ -83,16 +84,10 @@ theorem integrable_and_integral_exp_count_add_mul_sum_pi_poisson_infinitePi {g :
     exact (ofReal_integral_eq_lintegral_ofReal hPo
       (ae_of_all _ fun m => by positivity)).symm
   have hfm : Measurable f := by
-    refine Real.measurable_exp.comp ?_
-    refine Measurable.add (measurable_const.mul ?_) (measurable_const.mul ?_)
-    · exact (measurable_from_nat (f := fun n : ℕ => (n : ℝ))).comp
-        (Finset.measurable_sum _ fun C _ => measurable_fst.comp (measurable_pi_apply C))
-    · refine Finset.measurable_sum _ fun C _ => ?_
-      exact (measurable_from_prod_countable_right (f := fun z : ℕ × (ℕ → T) =>
-        ∑ k ∈ range z.1, g (z.2 k)) fun n => by
-          change Measurable fun y : ℕ → T => ∑ k ∈ range n, g (y k)
-          exact Finset.measurable_sum _ fun k _ => hg.comp (measurable_pi_apply k)).comp
-            (measurable_pi_apply C)
+    refine Real.measurable_exp.comp (Measurable.add (measurable_const.mul ?_)
+      (measurable_const.mul (Finset.measurable_sum _ fun C _ =>
+        (measurable_sum_range_block hg).comp (measurable_pi_apply C))))
+    exact (measurable_from_nat (f := fun n : ℕ => (n : ℝ))).comp (by fun_prop)
   have hfi : Integrable f P := by
     refine ⟨hfm.aestronglyMeasurable, ?_⟩
     rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun ω => (exp_pos _).le), hl2]

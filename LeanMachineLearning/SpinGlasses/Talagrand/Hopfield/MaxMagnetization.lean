@@ -78,8 +78,9 @@ theorem sum_exp_sq_sum_spin_div_le (ι : Type*) [Fintype ι] [DecidableEq ι] :
   obtain ⟨hind, hlaw⟩ := iIndepFun_hasLaw_eval_pi (fun _ : ι => uniformOn (Set.univ : Set ℤˣ))
   have h := (integral_exp_sq_sum_sign_mul_div_le hind hlaw fun _ => 1).2
   simp only [Units.val_one, Int.cast_one, mul_one] at h
-  rw [integral_pi_uniformOn_univ, smul_eq_mul, Fintype.card_fun, Fintype.card_units_int,
-    Nat.cast_pow, Nat.cast_ofNat] at h
+  have hcard : (Fintype.card (ι → ℤˣ) : ℝ) = 2 ^ Fintype.card ι := by
+    rw [Fintype.card_fun, Fintype.card_units_int, Nat.cast_pow, Nat.cast_ofNat]
+  rw [integral_pi_uniformOn_univ, smul_eq_mul, hcard] at h
   exact (inv_mul_le_iff₀ (by positivity)).1 h
 
 /-- **One configuration in (4.150).** For the pattern array with pivot column `k₀` equal to `1` and
@@ -98,8 +99,10 @@ theorem integral_exp_mul_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fintype 
   have hsplit : ∀ ω, N * ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2 / 4 =
       (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 / (4 * N) + ∑ j : {j // j ≠ k₀}, g j ω := fun ω => by
     have hg : (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 / (4 * N) = g k₀ ω := by simp [g, hζ.apply_pivot]
-    rw [hg, ← Fintype.sum_eq_add_sum_subtype_ne (fun j => g j ω) k₀, EuclideanSpace.norm_sq_eq,
-      Finset.mul_sum, Finset.sum_div]
+    have hnorm : N * ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2 / 4 =
+        ∑ j, N * ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ j‖ ^ 2 / 4 := by
+      rw [EuclideanSpace.norm_sq_eq, Finset.mul_sum, Finset.sum_div]
+    rw [hg, ← Fintype.sum_eq_add_sum_subtype_ne (fun j => g j ω) k₀, hnorm]
     refine Finset.sum_congr rfl fun j _ => ?_
     simp only [g, hopfieldMagnetization_apply, Real.norm_eq_abs, sq_abs, ← hNdef]
     rcases eq_or_ne N 0 with h0 | h0
@@ -118,8 +121,8 @@ theorem integral_exp_mul_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fintype 
       (hζ.iIndepFun.precomp (g := fun i => (⟨(i, j.val), j.property⟩ : {p : ι × κ // p.2 ≠ k₀}))
         fun a b h => (Prod.mk.inj (congrArg Subtype.val h)).1)
       (fun i => hζ.hasLaw ⟨(i, j.val), j.property⟩) σ).2).trans_eq ?_)
-  rw [Finset.prod_const, Finset.card_univ, Fintype.card_subtype, Finset.filter_ne',
-    Finset.card_erase_of_mem (Finset.mem_univ k₀), Finset.card_univ]
+  have hcard : Fintype.card {j // j ≠ k₀} = Fintype.card κ - 1 := Set.card_ne_eq k₀
+  rw [Finset.prod_const, Finset.card_univ, hcard]
 
 /-- **Talagrand (4.150).** For the pattern array with pivot column `k₀` equal to `1` and
 independent uniform signs elsewhere, `N = |ι|` and `M = |κ|`, the largest squared magnetization

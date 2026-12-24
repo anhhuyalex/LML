@@ -66,8 +66,7 @@ theorem integral_abs_sub_integral_le_norm_sub_integral_toL1 {μ₁ μ₂ : Measu
     Lp.coeFn_sub (c₁ • ∫ a, (hFa a).toL1 (F a) ∂μ₁) (c₂ • ∫ a, (hFa a).toL1 (F a) ∂μ₂),
     Lp.coeFn_smul c₁ (∫ a, (hFa a).toL1 (F a) ∂μ₁),
     Lp.coeFn_smul c₂ (∫ a, (hFa a).toL1 (F a) ∂μ₂)] with b h₁ h₂ h₃ h₄ h₅
-  rw [h₃, Pi.sub_apply, h₄, h₅, Pi.smul_apply, Pi.smul_apply, h₁, h₂, Real.norm_eq_abs,
-    smul_eq_mul, smul_eq_mul]
+  simp only [h₃, Pi.sub_apply, h₄, h₅, Pi.smul_apply, h₁, h₂, Real.norm_eq_abs, smul_eq_mul]
 
 /-- **The `L¹` norm of an average.** For `F` jointly integrable with integrable sections `F a`, the
 `L¹(ν)` norm of the Bochner integral `∫ [F a] dμ(a)` is at least

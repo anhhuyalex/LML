@@ -19,8 +19,11 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
   `EuclideanSpace ℝ n` are absolutely continuous.
 * `bound_of_deriv_bound`: comparison of two absolutely continuous functions from their a.e.
   derivatives.
-* `intervalIntegrable_max_zero_neg_deriv_of_ac`: the negative part of the derivative of an
-  absolutely continuous function is interval integrable.
+* `absolutelyContinuousOnInterval_inner`: the inner product of two absolutely continuous curves in
+  a real inner product space is absolutely continuous.
+* `intervalIntegrable_max_zero_neg_deriv_of_ac`, `intervalIntegrable_max_zero_deriv_of_ac`: the
+  negative and the positive part of the derivative of an absolutely continuous function are
+  interval integrable.
 
 These were used for the lasso path analysis (`Optimization/Lasso`), but nothing here depends on the
 lasso model.
@@ -101,6 +104,26 @@ lemma intervalIntegrable_max_zero_neg_deriv_of_ac
     · rw [abs_of_nonpos hu, max_eq_right (neg_nonneg.mpr hu)]; ring
   rw [h_eq]
   exact (h_int_deriv.abs.sub h_int_deriv).div_const 2
+
+/-- If `f : ℝ → ℝ` is absolutely continuous on `[a,b]`, then `max 0 (deriv f)` is interval
+integrable on `[a,b]`. -/
+lemma intervalIntegrable_max_zero_deriv_of_ac
+    {f : ℝ → ℝ} {a b : ℝ} (hf : AbsolutelyContinuousOnInterval f a b) :
+    IntervalIntegrable (fun u => max 0 (deriv f u)) volume a b := by
+  simpa [deriv.fun_neg] using intervalIntegrable_max_zero_neg_deriv_of_ac hf.neg
+
+/-- The inner product of two absolutely continuous curves in a real inner product space is
+absolutely continuous, by polarization. -/
+lemma absolutelyContinuousOnInterval_inner {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {F G : ℝ → E} {a b : ℝ} (hF : AbsolutelyContinuousOnInterval F a b)
+    (hG : AbsolutelyContinuousOnInterval G a b) :
+    AbsolutelyContinuousOnInterval (fun t => inner ℝ (F t) (G t)) a b := by
+  have hadd := lipschitzWith_one_norm.comp_absolutelyContinuousOnInterval (hF.add hG)
+  have hsub := lipschitzWith_one_norm.comp_absolutelyContinuousOnInterval (hF.sub hG)
+  have h := ((hadd.mul hadd).sub (hsub.mul hsub)).const_mul (1 / 4 : ℝ)
+  convert h using 2 with t
+  simp only [Pi.sub_apply, Pi.mul_apply, Pi.add_apply, Function.comp_apply]
+  linarith [norm_add_sq_real (F t) (G t), norm_sub_sq_real (F t) (G t)]
 
 /--
 A coordinate projection of an absolutely continuous `EuclideanSpace`-valued curve is

@@ -16,6 +16,7 @@ public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
 
 /-!
 # Theorems on the Lasso Regularization Path
@@ -207,181 +208,24 @@ lemma scaled_path_zero_near_zero
 If a function is identically zero near zero and locally absolutely continuous on positive compacts,
 then it is locally absolutely continuous on nonnegative compacts.
 
-Informal Proof Outline:
-Let the function be zero on `[0, μ_0]`. Being constant, it is absolutely continuous on `[0, μ_0/2]`.
-For any compact interval `[a, b] ⊂ [0, ∞)`, we can split it at `μ_0/2`. The function is absolutely
-continuous on `[a, μ_0/2]` and on `[μ_0/2, b]` (since the latter is a positive compact).
-Gluing them together gives absolute continuity on `[a, b]`.
+Informal proof: let the function be zero on `[0, μ₀]`. It is absolutely continuous there, being
+constant, and on `[μ₀, max b μ₀]`, which is a compact subset of `(0, ∞)`. Gluing at `μ₀`
+(`AbsolutelyContinuousOnInterval.trans` of Tau Ceti) gives absolute continuity on
+`[0, max b μ₀]`, hence on `[a, b]`.
 -/
--- For an interval collection whose total length is < δ ≤ c (where c = μ₀/2),
--- each interval either has both endpoints ≤ μ₀ or both endpoints ≥ c.
--- This is because an interval straddling the gap (one < c, other > μ₀) would have
--- length > μ₀ - c = c ≥ δ, contradicting the sum bound.
-private lemma interval_case_of_sum_lt (I : ℕ → ℝ × ℝ) (n : ℕ) (μ₀ c δ : ℝ)
-    (hc_def : c = μ₀ / 2) (hμ₀_pos : 0 < μ₀) (hδ_le_c : δ ≤ c)
-    (h_bound : ∀ i ∈ Finset.range n, 0 ≤ (I i).1 ∧ 0 ≤ (I i).2)
-    (h_sum_lt : (∑ i ∈ Finset.range n, dist (I i).1 (I i).2) < δ)
-    (i : ℕ) (hi : i < n) : ((I i).1 ≤ μ₀ ∧ (I i).2 ≤ μ₀) ∨ (c ≤ (I i).1 ∧ c ≤ (I i).2) := by
-  have hi_range : i ∈ Finset.range n := Finset.mem_range.mpr hi
-  rcases h_bound i hi_range with ⟨hx0, hy0⟩
-  have h_nonneg : ∀ j ∈ Finset.range n, 0 ≤ dist ((I j).1) ((I j).2) :=
-    fun j _ => dist_nonneg
-  by_cases hx_le_μ₀ : (I i).1 ≤ μ₀
-  · by_cases hy_le_μ₀ : (I i).2 ≤ μ₀
-    · left; exact ⟨hx_le_μ₀, hy_le_μ₀⟩
-    · right
-      have hy_gt_μ₀ : μ₀ < (I i).2 := by linarith
-      have hx_ge_c : c ≤ (I i).1 := by
-        by_contra! hx_lt_c
-        have hdist_gt_c : dist ((I i).1) ((I i).2) > c := by
-          rw [Real.dist_eq, abs_sub_comm]
-          have hpos : 0 < (I i).2 - (I i).1 := by linarith
-          rw [abs_of_pos hpos]
-          linarith
-        linarith [Finset.single_le_sum h_nonneg hi_range, h_sum_lt, hdist_gt_c, hδ_le_c]
-      have hy_ge_c : c ≤ (I i).2 := by linarith
-      exact ⟨hx_ge_c, hy_ge_c⟩
-  · have hx_gt_μ₀ : μ₀ < (I i).1 := by linarith
-    by_cases hy_le_μ₀ : (I i).2 ≤ μ₀
-    · right
-      have hy_ge_c : c ≤ (I i).2 := by
-        by_contra! hy_lt_c
-        have hdist_gt_c : dist ((I i).1) ((I i).2) > c := by
-          rw [Real.dist_eq]
-          have hpos : 0 < (I i).1 - (I i).2 := by linarith
-          rw [abs_of_pos hpos]
-          linarith
-        linarith [Finset.single_le_sum h_nonneg hi_range, h_sum_lt, hdist_gt_c, hδ_le_c]
-      have hx_ge_c : c ≤ (I i).1 := by linarith
-      exact ⟨hx_ge_c, hy_ge_c⟩
-    · right
-      have hx_ge_c : c ≤ (I i).1 := by linarith
-      have hy_ge_c : c ≤ (I i).2 := by linarith
-      exact ⟨hx_ge_c, hy_ge_c⟩
-
 lemma locally_ac_on_nonnegative_of_zero_near_zero_and_ac_on_positive
     (f : ℝ → EuclideanSpace ℝ ι)
     (hf_pos : LocallyAbsolutelyContinuousOnPositiveCompacts f)
     (hf_zero : ∃ μ_0 > 0, ∀ μ ∈ Set.Icc 0 μ_0, f μ = 0) :
     LocallyAbsolutelyContinuousOnNonnegativeCompacts f := by
-  rcases hf_zero with ⟨μ₀, hμ₀_pos, hf_zero_on⟩
-  set c := μ₀ / 2 with hc_def
-  have hc_pos : 0 < c := by linarith
-  have hc_mem : c ∈ Set.Icc (0 : ℝ) μ₀ := ⟨by linarith, by linarith⟩
-  have hfc_zero : f c = 0 := hf_zero_on c hc_mem
-  open Set in
-  constructor
-  intro a b ha_nonneg hab
-  rcases eq_or_lt_of_le ha_nonneg with (rfl | ha_pos)
-  · -- a = 0
-    by_cases hb_le : b ≤ μ₀
-    · -- b ≤ μ₀, so f = 0 on [0,b]; constant zero is Lipschitz, hence AC
-      have hzero : ∀ x ∈ Set.uIcc (0 : ℝ) b, f x = 0 := by
-        intro x hx
-        rcases Set.mem_uIcc.1 hx with (⟨hx0, hxb⟩ | ⟨hbx, hx0⟩)
-        · exact hf_zero_on x ⟨hx0, hxb.trans hb_le⟩
-        · -- x ≤ 0 and b ≤ x, so x = 0 = b
-          have hx_eq_0 : x = 0 := by linarith
-          subst hx_eq_0
-          exact hf_zero_on 0 ⟨le_refl 0, hμ₀_pos.le⟩
-      have hlip : LipschitzOnWith (0 : NNReal) f (Set.uIcc (0 : ℝ) b) := by
-        intro x hx y hy
-        simp [hzero x hx, hzero y hy]
-      exact hlip.absolutelyContinuousOnInterval
-    · -- b > μ₀: use ε-δ with a clever split at c = μ₀/2
-      have h_ac_cb : AbsolutelyContinuousOnInterval f c b :=
-        hf_pos.absolutelyContinuousOn_Icc c b hc_pos (by linarith)
-      rw [absolutelyContinuousOnInterval_iff] at h_ac_cb ⊢
-      intro ε hε
-      rcases h_ac_cb ε hε with ⟨δ₁, hδ₁_pos, hδ₁_prop⟩
-      set δ := min δ₁ c with hδ_def
-      have hδ_pos : 0 < δ := lt_min hδ₁_pos hc_pos
-      have hδ_le_c : δ ≤ c := min_le_right _ _
-      refine ⟨δ, hδ_pos, ?_⟩
-      intro E hE h_sum_len
-      rcases hE with ⟨hE_mem, hE_disj⟩
-      let n := E.1
-      let I := E.2
-      -- For each interval, convert membership from uIcc 0 b to concrete bounds
-      have hE_mem_Icc : ∀ i ∈ Finset.range n,
-          0 ≤ (I i).1 ∧ (I i).1 ≤ b ∧ 0 ≤ (I i).2 ∧ (I i).2 ≤ b := by
-        intro i hi
-        rcases hE_mem i hi with ⟨hx_mem, hy_mem⟩
-        have hx := (Set.mem_Icc.1 (by
-          rw [← Set.uIcc_of_le (by linarith : (0 : ℝ) ≤ b)]; exact hx_mem))
-        have hy := (Set.mem_Icc.1 (by
-          rw [← Set.uIcc_of_le (by linarith : (0 : ℝ) ≤ b)]; exact hy_mem))
-        exact ⟨hx.1, hx.2, hy.1, hy.2⟩
-      -- Key geometric fact: for each interval, either both endpoints ≤ μ₀, or both ≥ c
-      have h_bound : ∀ i ∈ Finset.range n, 0 ≤ (I i).1 ∧ 0 ≤ (I i).2 := by
-        intro i hi
-        rcases hE_mem_Icc i hi with ⟨hx0, _, hy0, _⟩
-        exact ⟨hx0, hy0⟩
-      have h_key : ∀ i, i < n → ((I i).1 ≤ μ₀ ∧ (I i).2 ≤ μ₀) ∨ (c ≤ (I i).1 ∧ c ≤ (I i).2) :=
-        fun i hi => interval_case_of_sum_lt I n μ₀ c δ hc_def hμ₀_pos hδ_le_c h_bound h_sum_len i hi
-      -- Define modified I' that replaces "low" intervals with (c, c)
-      let I' : ℕ → ℝ × ℝ := fun i =>
-        if (I i).1 ≤ μ₀ ∧ (I i).2 ≤ μ₀ then (c, c) else I i
-      -- I' intervals are subsets of I intervals (in the uIoc sense)
-      have h_subset : ∀ i, uIoc (I' i).1 (I' i).2 ⊆ uIoc (I i).1 (I i).2 := by
-        intro i
-        dsimp [I']
-        by_cases hi_low : (I i).1 ≤ μ₀ ∧ (I i).2 ≤ μ₀
-        · rw [ite_eq_left hi_low]; simp
-        · rw [ite_eq_right hi_low]
-      -- Hence (n, I') ∈ disjWithin c b
-      have hI'_mem : (n, I') ∈ AbsolutelyContinuousOnInterval.disjWithin c b := by
-        rw [AbsolutelyContinuousOnInterval.disjWithin]
-        refine ⟨?_, ?_⟩
-        · intro i hi
-          dsimp [I']
-          by_cases hi_low : (I i).1 ≤ μ₀ ∧ (I i).2 ≤ μ₀
-          · rw [ite_eq_left hi_low]
-            exact ⟨Set.left_mem_uIcc, Set.left_mem_uIcc⟩
-          · rw [ite_eq_right hi_low]
-            rcases h_key i (Finset.mem_range.1 hi) with (⟨hx_le, hy_le⟩ | ⟨hx_ge, hy_ge⟩)
-            · exfalso; exact hi_low ⟨hx_le, hy_le⟩
-            · rcases hE_mem_Icc i hi with ⟨hx0, hxb, hy0, hyb⟩
-              have hx_mem' : (I i).1 ∈ Set.uIcc c b := by
-                rw [Set.uIcc_of_le (by linarith : c ≤ b)]
-                exact ⟨hx_ge, hxb⟩
-              have hy_mem' : (I i).2 ∈ Set.uIcc c b := by
-                rw [Set.uIcc_of_le (by linarith : c ≤ b)]
-                exact ⟨hy_ge, hyb⟩
-              exact ⟨hx_mem', hy_mem'⟩
-        · intro i hi j hj hij
-          exact (hE_disj hi hj hij).mono (h_subset i) (h_subset j)
-      -- Total length of I' ≤ total length of I
-      have h_len_I'_le : (∑ i ∈ Finset.range n, dist (I' i).1 (I' i).2) ≤
-          (∑ i ∈ Finset.range n, dist (I i).1 (I i).2) := by
-        refine Finset.sum_le_sum (fun i hi => ?_)
-        dsimp [I']
-        by_cases hi_low : (I i).1 ≤ μ₀ ∧ (I i).2 ≤ μ₀
-        · rw [ite_eq_left hi_low]
-          simp [dist_nonneg]
-        · rw [ite_eq_right hi_low]
-      -- Total variation of I' = total variation of I (low intervals contribute 0 on both sides)
-      have h_var_eq : (∑ i ∈ Finset.range n, dist (f (I' i).1) (f (I' i).2)) =
-          (∑ i ∈ Finset.range n, dist (f (I i).1) (f (I i).2)) := by
-        refine Finset.sum_congr rfl (fun i hi => ?_)
-        dsimp [I']
-        by_cases hi_low : (I i).1 ≤ μ₀ ∧ (I i).2 ≤ μ₀
-        · rw [ite_eq_left hi_low]
-          rcases hi_low with ⟨hx_le, hy_le⟩
-          rcases hE_mem_Icc i hi with ⟨hx0, hxb, hy0, hyb⟩
-          have hfx : f (I i).1 = 0 := hf_zero_on (I i).1 ⟨hx0, hx_le⟩
-          have hfy : f (I i).2 = 0 := hf_zero_on (I i).2 ⟨hy0, hy_le⟩
-          simp [hfc_zero, hfx, hfy]
-        · rw [ite_eq_right hi_low]
-      -- Now apply the ε-δ property for AC on [c, b]
-      -- Unfold the let definitions n = E.1, I = E.2 for rewriting
-      dsimp [n, I] at h_len_I'_le h_var_eq hI'_mem
-      have hδ_le_δ₁ : δ ≤ δ₁ := min_le_left _ _
-      have h_len_I'_lt_δ₁ : (∑ i ∈ Finset.range E.1, dist (I' i).1 (I' i).2) < δ₁ := by
-        linarith
-      simpa [h_var_eq] using hδ₁_prop (E.1, I') hI'_mem h_len_I'_lt_δ₁
-  · -- a > 0: directly from hf_pos
-    exact hf_pos.absolutelyContinuousOn_Icc a b ha_pos hab
+  obtain ⟨μ₀, hμ₀, hzero⟩ := hf_zero
+  refine ⟨fun a b ha hab => ?_⟩
+  have h0 : AbsolutelyContinuousOnInterval f 0 μ₀ := by
+    refine (absolutelyContinuousOnInterval_const 0 0 μ₀).congr fun x hx => ?_
+    exact (hzero x (Set.uIcc_of_le hμ₀.le ▸ hx)).symm
+  refine (h0.trans (hf_pos.absolutelyContinuousOn_Icc μ₀ (max b μ₀) hμ₀ (le_max_right _ _))).mono ?_
+  rw [Set.uIcc_of_le hab, Set.uIcc_of_le (hμ₀.le.trans (le_max_right _ _))]
+  exact Set.Icc_subset_Icc ha (le_max_left _ _)
 
 /-- Regularity bridge used between the public statement of Theorem 3.2 and its
 scaled-path energy proof.
@@ -585,12 +429,6 @@ private lemma posIntegratedTrajectoryRescaled_contDiff_one
   exact contDiff_one_iff_deriv.mpr ⟨fun τ => (h_zε_deriv τ).differentiableAt,
     h_deriv_eq ▸ h_cont_deriv⟩
 
-/-- The coordinate projection `x ↦ x i` is `1`-Lipschitz on `EuclideanSpace ℝ ι`. -/
-private lemma coordinateProjection_lipschitzWith (i : ι) :
-    LipschitzWith 1 (fun (x : EuclideanSpace ℝ ι) => (x i : ℝ)) := by
-  refine LipschitzWith.of_dist_le_mul (fun x y => ?_)
-  simpa [dist_eq_norm] using PiLp.norm_apply_le (x - y) i
-
 /-- The inner product of an absolutely continuous vector path with the difference of a
 `C¹` rescaled integrated trajectory and an absolutely continuous path is absolutely continuous.
 
@@ -599,10 +437,8 @@ continuous on `[0, s]` in `positive_energy_integrated_bound`.
 
 Informal proof: `z^ε` is `C¹` (its derivative exists everywhere and is continuous), and `z` is
 absolutely continuous by hypothesis. Hence their difference is absolutely continuous. The inner
-product `⟨w, z^ε - z⟩` is a finite sum of products of coordinate projections; each coordinate of
-`w` is absolutely continuous (from `hw_ac`), each coordinate of `z^ε - z` is absolutely continuous,
-and products of absolutely continuous real functions are absolutely continuous. Summing preserves
-absolute continuity.
+product of two absolutely continuous paths is absolutely continuous
+(`absolutelyContinuousOnInterval_inner`).
 
 CITATION: `docs/Lasso.md`, Section 4.6 (energy differential inequality integration). -/
 private lemma inner_diff_absolutelyContinuous
@@ -613,22 +449,53 @@ private lemma inner_diff_absolutelyContinuous
     (hw_ac : LocallyAbsolutelyContinuousOnNonnegativeCompacts w) :
     AbsolutelyContinuousOnInterval
       (fun (τ : ℝ) => inner ℝ (w τ) (posIntegratedTrajectoryRescaled ε u τ - z τ)) 0 s := by
-  have hdiff_ac : AbsolutelyContinuousOnInterval
-      (fun (τ : ℝ) => posIntegratedTrajectoryRescaled ε u τ - z τ) 0 s :=
-    ((posIntegratedTrajectoryRescaled_contDiff_one ε u h_cont_u
+  exact absolutelyContinuousOnInterval_inner (hw_ac.absolutelyContinuousOn_Icc 0 s le_rfl hs)
+    (((posIntegratedTrajectoryRescaled_contDiff_one ε u h_cont_u
       h_log_ne).contDiffOn.absolutelyContinuousOnInterval).sub
-      (hz_ac.absolutelyContinuousOn_Icc 0 s le_rfl hs)
-  have h_coord_ac : ∀ (i : ι), AbsolutelyContinuousOnInterval
-      (fun (τ : ℝ) => (w τ : EuclideanSpace ℝ ι) i *
-        (posIntegratedTrajectoryRescaled ε u τ - z τ) i) 0 s := by
-    intro i
-    have h_lip : LipschitzWith 1 (fun (x : EuclideanSpace ℝ ι) => (x i : ℝ)) :=
-      coordinateProjection_lipschitzWith i
-    exact (h_lip.comp_absolutelyContinuousOnInterval
-      (hw_ac.absolutelyContinuousOn_Icc 0 s le_rfl hs)).mul
-      (h_lip.comp_absolutelyContinuousOnInterval hdiff_ac)
-  convert absolutelyContinuousOnInterval_sum Finset.univ _ 0 s (fun i _ => h_coord_ac i) with τ
-  simp [PiLp.inner_apply, PiLp.sub_apply, RCLike.inner_apply, mul_comm]
+      (hz_ac.absolutelyContinuousOn_Icc 0 s le_rfl hs))
+
+/-- **Comparison with a combination of `z↑` and `z↓`.** If `F` is absolutely continuous on `[0, s]`
+with `F 0 = 0` and `F' ≤ a + b z↑' + c z↓'` almost everywhere, where `a, b, c ≥ 0`, then
+`F ≤ a s + b z↑(s) + c z↓(s)` on `[0, s]`: integrate the inequality from `0` to `τ` and use that
+`z↑` and `z↓` are nondecreasing. -/
+private lemma le_add_positiveZ_of_ae_deriv_le {x_lasso : ℝ → EuclideanSpace ℝ ι} {F : ℝ → ℝ}
+    {s a b c : ℝ}
+    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
+    (h_diff : ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s →
+      DifferentiableAt ℝ (positiveZUpward x_lasso) τ ∧
+      DifferentiableAt ℝ (positiveZDownward x_lasso) τ)
+    (hF : AbsolutelyContinuousOnInterval F 0 s) (hF0 : F 0 = 0)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (h_deriv : ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤
+      a + b * deriv (positiveZUpward x_lasso) τ + c * deriv (positiveZDownward x_lasso) τ) :
+    ∀ τ ∈ Set.Icc (0 : ℝ) s,
+      F τ ≤ a * s + b * positiveZUpward x_lasso s + c * positiveZDownward x_lasso s := by
+  intro τ hτ
+  have hs : 0 ≤ s := hτ.1.trans hτ.2
+  have hsub : Set.uIcc 0 τ ⊆ Set.uIcc 0 s := by
+    rw [Set.uIcc_of_le hτ.1, Set.uIcc_of_le hs]
+    exact Set.Icc_subset_Icc_right hτ.2
+  set G : ℝ → ℝ := fun σ => a * σ + b * positiveZUpward x_lasso σ + c * positiveZDownward x_lasso σ
+  have hid : AbsolutelyContinuousOnInterval (fun σ : ℝ => σ) 0 s :=
+    LipschitzWith.id.lipschitzOnWith.absolutelyContinuousOnInterval
+  have hG : AbsolutelyContinuousOnInterval G 0 s :=
+    ((hid.const_mul a).add ((positiveZUpward_ac x_lasso s hs h_regular).const_mul b)).add
+      ((positiveZDownward_ac x_lasso s hs h_regular).const_mul c)
+  have hG0 : G 0 = 0 := by
+    simp [G, (z_upward_downward_zero x_lasso).1, (z_upward_downward_zero x_lasso).2]
+  refine (bound_of_deriv_bound hτ.1 ?_ hF0 hG0 (hF.mono hsub) (hG.mono hsub)).trans
+    (add_le_add (add_le_add (mul_le_mul_of_nonneg_left hτ.2 ha) (mul_le_mul_of_nonneg_left
+      (positiveZUpward_monotoneOn x_lasso h_regular hτ.1 hs hτ.2) hb))
+      (mul_le_mul_of_nonneg_left (positiveZDownward_monotoneOn x_lasso h_regular hτ.1 hs hτ.2) hc))
+  filter_upwards [h_deriv, h_diff] with σ h1 h2 hσ
+  have hσs : σ ∈ Set.Icc 0 s := ⟨hσ.1, hσ.2.trans hτ.2⟩
+  have h : HasDerivAt G (a * 1 + b * deriv (positiveZUpward x_lasso) σ +
+      c * deriv (positiveZDownward x_lasso) σ) σ :=
+    (((hasDerivAt_id' σ).const_mul a).add ((h2 hσs).1.hasDerivAt.const_mul b)).add
+      ((h2 hσs).2.hasDerivAt.const_mul c)
+  rw [h.deriv, mul_one]
+  exact h1 hσs
+
 /--
 **Uniform bound on `Δᵋ` from an a.e. derivative bound.** The uniform bound on `Δᵋ(τ)` over
 `[0,s]` behind `pathDelta_uniform_bound` and `pathDelta_uniform_bound_of_monotone`, with the a.e.
@@ -662,92 +529,19 @@ private lemma pathDelta_uniform_bound_of_deriv_bound
             (scaledPrimalPath x_lasso) τ
           ≤ C * (1 / Real.log (1 / ε) * (s + positiveZUpward x_lasso s) +
               positiveZDownward x_lasso s) + C * δ := by
-  obtain ⟨C, hC_pos, h_diff⟩ := h_delta
-  refine ⟨C, hC_pos, fun s hs δ hδ => ?_⟩
-  have h_delta_pos : 0 < C * δ / s := div_pos (mul_pos hC_pos hδ) hs
-  filter_upwards [h_diff s hs (C * δ / s) h_delta_pos,
-      show Set.Ioo (0 : ℝ) 1 ∈ 𝓝[>] (0 : ℝ) from by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨1, by norm_num, fun _ hx => hx⟩] with ε h_deriv_bound hε_mem
-  rcases hε_mem with ⟨hε_pos, hε_lt_one⟩
-  have hlog_pos : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε_pos hε_lt_one)
-  set F := fun σ => pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-    (scaledPrimalPath x_lasso) σ with hF_def
-  set G := fun σ => C * (1 / Real.log (1 / ε) * (σ + positiveZUpward x_lasso σ) +
-    positiveZDownward x_lasso σ) + C * δ / s * σ with hG_def
-  have hF_ac : AbsolutelyContinuousOnInterval F 0 s :=
-    pathDelta_ac M ε (u ε) x_lasso s hs.le (hu ε hε_pos).cont_diff.continuous hlog_pos.ne'
-      h_regular
-  have hG_ac : AbsolutelyContinuousOnInterval G 0 s := G_ac C ε s δ hs x_lasso h_regular
-  have hF0 : F 0 = 0 := pathDelta_zero M ε (u ε) x_lasso
-  have hG0 : G 0 = 0 := by
-    simp only [hG_def]
-    rw [(z_upward_downward_zero x_lasso).1, (z_upward_downward_zero x_lasso).2]
+  obtain ⟨C, hC, h_deriv⟩ := h_delta
+  refine ⟨C, hC, fun s hs δ hδ => ?_⟩
+  filter_upwards [h_deriv s hs (C * δ / s) (by positivity), Ioo_mem_nhdsGT one_pos]
+    with ε hε hε1 τ hτ
+  have hlog : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε1.1 hε1.2)
+  refine (le_add_positiveZ_of_ae_deriv_le (a := C / Real.log (1 / ε) + C * δ / s)
+    (b := C / Real.log (1 / ε)) (c := C) h_regular (h_pos_z s hs)
+    (pathDelta_ac M ε (u ε) x_lasso s hs.le (hu ε hε1.1).cont_diff.continuous hlog.ne' h_regular)
+    (pathDelta_zero M ε (u ε) x_lasso) (by positivity) (by positivity) hC.le ?_ τ hτ).trans_eq ?_
+  · filter_upwards [hε] with σ hσ hmem
+    exact (hσ hmem).trans_eq (by ring)
+  · rw [add_mul, div_mul_cancel₀ _ hs.ne']
     ring
-  -- `deriv G τ` matches the RHS of the `h_delta` bound wherever
-  -- `positiveZUpward`/`positiveZDownward` are differentiable, i.e. a.e.
-  have h_pos_z_diff := h_pos_z s hs
-  have hderiv_G_eq : ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv G τ =
-      C * (1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
-        deriv (positiveZDownward x_lasso) τ) + C * δ / s := by
-    filter_upwards [h_pos_z_diff] with τ hτ_diff hτ_mem
-    obtain ⟨hτ_up_diff, hτ_down_diff⟩ := hτ_diff hτ_mem
-    have h_up_hasDeriv : HasDerivAt (positiveZUpward x_lasso)
-        (deriv (positiveZUpward x_lasso) τ) τ := hτ_up_diff.hasDerivAt
-    have h_down_hasDeriv : HasDerivAt (positiveZDownward x_lasso)
-        (deriv (positiveZDownward x_lasso) τ) τ := hτ_down_diff.hasDerivAt
-    have h1 : HasDerivAt (fun t : ℝ => t + positiveZUpward x_lasso t)
-        (1 + deriv (positiveZUpward x_lasso) τ) τ := (hasDerivAt_id' τ).add h_up_hasDeriv
-    have h2 : HasDerivAt
-        (fun t : ℝ => 1 / Real.log (1 / ε) * (t + positiveZUpward x_lasso t) +
-          positiveZDownward x_lasso t)
-        (1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
-          deriv (positiveZDownward x_lasso) τ) τ :=
-      (h1.const_mul (1 / Real.log (1 / ε))).add h_down_hasDeriv
-    have h3 : HasDerivAt
-        (fun t : ℝ => C * (1 / Real.log (1 / ε) * (t + positiveZUpward x_lasso t) +
-            positiveZDownward x_lasso t) + C * δ / s * t)
-        (C * (1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
-            deriv (positiveZDownward x_lasso) τ) + C * δ / s * 1) τ :=
-      (h2.const_mul C).add ((hasDerivAt_id' τ).const_mul (C * δ / s))
-    rw [hG_def, h3.deriv]
-    ring
-  have h_deriv_le : ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
-    filter_upwards [h_deriv_bound, hderiv_G_eq] with τ hτ1 hτ2 hτ_mem
-    rw [hτ2 hτ_mem]
-    exact hτ1 hτ_mem
-  intro τ' hτ'
-  have h_sub : Set.uIcc (0 : ℝ) τ' ⊆ Set.uIcc (0 : ℝ) s := by
-    rw [Set.uIcc_of_le hτ'.1, Set.uIcc_of_le hs.le]
-    exact Set.Icc_subset_Icc_right hτ'.2
-  have hFτ'_le_Gτ' : F τ' ≤ G τ' := by
-    apply bound_of_deriv_bound hτ'.1 _ hF0 hG0 (hF_ac.mono h_sub) (hG_ac.mono h_sub)
-    filter_upwards [h_deriv_le] with τ hτ_imp hτ_mem
-    exact hτ_imp (Set.Icc_subset_Icc_right hτ'.2 hτ_mem)
-  have hG_mono : G τ' ≤ G s := by
-    have h_up_mono := positiveZUpward_monotoneOn x_lasso h_regular
-    have h_down_mono := positiveZDownward_monotoneOn x_lasso h_regular
-    have h1 : positiveZUpward x_lasso τ' ≤ positiveZUpward x_lasso s :=
-      h_up_mono hτ'.1 hs.le hτ'.2
-    have h2 : positiveZDownward x_lasso τ' ≤ positiveZDownward x_lasso s :=
-      h_down_mono hτ'.1 hs.le hτ'.2
-    have hL_nonneg : 0 ≤ 1 / Real.log (1 / ε) := by positivity
-    have hCδs_nonneg : 0 ≤ C * δ / s := by positivity
-    simp only [hG_def]
-    nlinarith [mul_le_mul_of_nonneg_left (add_le_add hτ'.2 h1) hC_pos.le,
-      mul_le_mul_of_nonneg_left h2 hC_pos.le,
-      mul_le_mul_of_nonneg_left hτ'.2 hCδs_nonneg]
-  have hGs_eq : G s = C * (1 / Real.log (1 / ε) * (s + positiveZUpward x_lasso s) +
-      positiveZDownward x_lasso s) + C * δ := by
-    simp only [hG_def]
-    field_simp
-  calc
-    pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-        (scaledPrimalPath x_lasso) τ'
-        = F τ' := rfl
-    _ ≤ G τ' := hFτ'_le_Gτ'
-    _ ≤ G s := hG_mono
-    _ = _ := hGs_eq
 
 /--
 Section 4.6, Eq. (4.15) restated as a bound holding **uniformly over `[0, s]`**, not just at the
@@ -899,396 +693,6 @@ private lemma positive_energy_F_ac
   exact (one_div_one_plus_tau_mul_lambda_ac lambda s hdata.lambda_nonneg hs_nonneg).mul h_sum_ac
 
 /--
-Helper lemma: algebraic bound for the product-rule derivative in `positive_energy_deriv_bound`.
-
-Informal proof: Isolates the algebraic steps bounding `C_E·(√(2Δ) + 1/L·(1+z_up') + z_down') + δ_E`
-by `K + C_E/L·z_up' + C_E·z_down'`, relying on `√(A+B+C) ≤ √A + √B + √C`.
-(Source: docs/Lasso.md, Section 4.6)
--/
-private lemma positive_energy_deriv_bound_algebraic
-    (s C_E C_D L K δ_E δ_D : ℝ) (z_up' z_down' pathDelta z_up_s z_down_s : ℝ)
-    (hL_pos : 0 < L)
-    (hC_E_pos : 0 < C_E)
-    (hC_D_nonneg : 0 ≤ C_D)
-    (hK_bound : C_E * Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-      C_E * Real.sqrt (2 * C_D) * Real.sqrt (z_down_s) +
-      C_E * Real.sqrt (2 * C_D * δ_D) + C_E / L + δ_E ≤ K)
-    (h_D_tau : pathDelta ≤ C_D * (1 / L * (s + z_up_s) + z_down_s) + C_D * δ_D) :
-    C_E * (Real.sqrt (2 * pathDelta) + 1 / L * (1 + z_up') + z_down') + δ_E ≤
-      K + (C_E / L) * z_up' + C_E * z_down' := by
-  -- After expanding both sides, the terms (C_E/L)*z_up' + C_E*z_down' cancel,
-  -- reducing the goal to: C_E * √(2·pathDelta) + C_E/L + δ_E ≤ K.
-  -- From `hK_bound` we have K ≥ C_E * (√(2·C_D/L·(s+z_up_s)) + √(2·C_D)·√(z_down_s)
-  --   + √(2·C_D·δ_D)) + C_E/L + δ_E.
-  -- So it suffices to prove: √(2·pathDelta) ≤ √(2·C_D/L·(s+z_up_s))
-  --   + √(2·C_D)·√(z_down_s) + √(2·C_D·δ_D).
-  have h_key : Real.sqrt (2 * pathDelta) ≤
-      Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-      Real.sqrt (2 * C_D) * Real.sqrt (z_down_s) +
-      Real.sqrt (2 * C_D * δ_D) := by
-    -- From h_D_tau, multiply by 2 and apply sqrt monotonicity
-    have h_mul : 2 * pathDelta ≤ 2 * C_D * (1 / L * (s + z_up_s) + z_down_s) + 2 * C_D * δ_D := by
-      linarith
-    have h_rhs_simp : 2 * C_D * (1 / L * (s + z_up_s) + z_down_s) + 2 * C_D * δ_D =
-        2 * C_D / L * (s + z_up_s) + 2 * C_D * z_down_s + 2 * C_D * δ_D := by
-      ring
-    rw [h_rhs_simp] at h_mul
-    have h_sqrt_mul : Real.sqrt (2 * pathDelta) ≤
-        Real.sqrt (2 * C_D / L * (s + z_up_s) + 2 * C_D * z_down_s + 2 * C_D * δ_D) :=
-      Real.sqrt_le_sqrt h_mul
-    -- Now we need the inequality √(A+B+C) ≤ √A + √B + √C
-    set A := 2 * C_D / L * (s + z_up_s) with hA
-    set B := 2 * C_D * z_down_s with hB
-    set C := 2 * C_D * δ_D with hC
-    have h_sqrt_add : Real.sqrt (A + B + C) ≤ Real.sqrt A + Real.sqrt B + Real.sqrt C := by
-      have h_nonneg_lhs : 0 ≤ Real.sqrt (A + B + C) := Real.sqrt_nonneg _
-      have h_nonneg_rhs : 0 ≤ Real.sqrt A + Real.sqrt B + Real.sqrt C := by positivity
-      -- Square both sides: a ≤ b (for a,b ≥ 0) is equivalent to a² ≤ b²
-      have h_sq_le : (Real.sqrt (A + B + C)) ^ 2 ≤
-          (Real.sqrt A + Real.sqrt B + Real.sqrt C) ^ 2 := by
-        -- Key identity: (√x)² = max 0 x for all real x
-        have h_sq_sqrt_eq_max (x : ℝ) : (Real.sqrt x) ^ 2 = max 0 x := by
-          by_cases hx : 0 ≤ x
-          · rw [Real.sq_sqrt hx, max_eq_right hx]
-          · rw [max_eq_left (by linarith)]
-            have hsqrt0 : Real.sqrt x = 0 := Real.sqrt_eq_zero_of_nonpos (by linarith)
-            simp [hsqrt0]
-        -- Expand (√A + √B + √C)²
-        have h_expand : (Real.sqrt A + Real.sqrt B + Real.sqrt C) ^ 2 =
-            (Real.sqrt A) ^ 2 + (Real.sqrt B) ^ 2 + (Real.sqrt C) ^ 2 +
-            2 * Real.sqrt A * Real.sqrt B + 2 * Real.sqrt A * Real.sqrt C +
-            2 * Real.sqrt B * Real.sqrt C := by
-          ring
-        rw [h_expand, h_sq_sqrt_eq_max (A + B + C), h_sq_sqrt_eq_max A,
-          h_sq_sqrt_eq_max B, h_sq_sqrt_eq_max C]
-        -- Goal: max 0 (A+B+C) ≤ max 0 A + max 0 B + max 0 C + (nonnegative cross terms)
-        have h_max : max 0 (A + B + C) ≤ max 0 A + max 0 B + max 0 C := by
-          by_cases hsum : 0 ≤ A + B + C
-          · rw [max_eq_right hsum]
-            have hA' : A ≤ max 0 A := by
-              by_cases hApos : 0 ≤ A
-              · rw [max_eq_right hApos]
-              · rw [max_eq_left (by linarith)]; linarith
-            have hB' : B ≤ max 0 B := by
-              by_cases hBpos : 0 ≤ B
-              · rw [max_eq_right hBpos]
-              · rw [max_eq_left (by linarith)]; linarith
-            have hC' : C ≤ max 0 C := by
-              by_cases hCpos : 0 ≤ C
-              · rw [max_eq_right hCpos]
-              · rw [max_eq_left (by linarith)]; linarith
-            linarith
-          · rw [max_eq_left (by linarith)]
-            have h_nonneg_max : 0 ≤ max 0 A + max 0 B + max 0 C := by positivity
-            exact h_nonneg_max
-        have h_cross_nonneg : 0 ≤ 2 * Real.sqrt A * Real.sqrt B +
-            2 * Real.sqrt A * Real.sqrt C + 2 * Real.sqrt B * Real.sqrt C := by
-          positivity
-        linarith
-      -- From a² ≤ b² and a,b ≥ 0, deduce a ≤ b
-      exact (sq_le_sq₀ h_nonneg_lhs h_nonneg_rhs).mp h_sq_le
-    -- Rewrite √B as √(2·C_D)·√(z_down_s) using √(ab) = √a·√b (since 2·C_D ≥ 0)
-    have h_sqrt_B : Real.sqrt B = Real.sqrt (2 * C_D) * Real.sqrt (z_down_s) := by
-      rw [hB]
-      have h_nonneg_2CD : 0 ≤ 2 * C_D := by linarith
-      rw [Real.sqrt_mul h_nonneg_2CD (z_down_s)]
-    rw [h_sqrt_B] at h_sqrt_add
-    -- Now combine: √(2·pathDelta) ≤ √(A+B+C) ≤ √A + √(2·C_D)·√(z_down_s) + √C
-    exact le_trans h_sqrt_mul h_sqrt_add
-  -- Use h_key and hK_bound to close the goal
-  have h_mul : C_E * Real.sqrt (2 * pathDelta) ≤
-      C_E * Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-      C_E * Real.sqrt (2 * C_D) * Real.sqrt (z_down_s) +
-      C_E * Real.sqrt (2 * C_D * δ_D) := by
-    -- Multiply h_key by C_E > 0
-    have h := mul_le_mul_of_nonneg_left h_key hC_E_pos.le
-    -- h: C_E * √(2·pathDelta) ≤ C_E * (√(A) + √(2·C_D)·√(B) + √(C))
-    -- Distribute C_E over the sum on the RHS
-    have h_distrib : C_E * (Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-        Real.sqrt (2 * C_D) * Real.sqrt (z_down_s) +
-        Real.sqrt (2 * C_D * δ_D)) =
-        C_E * Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-        C_E * (Real.sqrt (2 * C_D) * Real.sqrt (z_down_s)) +
-        C_E * Real.sqrt (2 * C_D * δ_D) := by ring
-    rw [h_distrib] at h
-    -- Re-associate the middle term to match hK_bound
-    simpa [mul_assoc] using h
-  have h_main : C_E * Real.sqrt (2 * pathDelta) + C_E / L + δ_E ≤ K := by
-    -- Add C_E/L + δ_E to both sides of h_mul, then chain with hK_bound
-    have h_sum : C_E * Real.sqrt (2 * pathDelta) + C_E / L + δ_E ≤
-        (C_E * Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-         C_E * Real.sqrt (2 * C_D) * Real.sqrt (z_down_s) +
-         C_E * Real.sqrt (2 * C_D * δ_D)) + C_E / L + δ_E := by
-      linarith
-    linarith
-  -- Reduce the original goal (which involves z_up', z_down') to h_main
-  -- by canceling the common (C_E/L)*z_up' + C_E*z_down' terms
-  have h_diff_eq : (C_E * (Real.sqrt (2 * pathDelta) + 1 / L * (1 + z_up') + z_down') + δ_E) -
-      (K + (C_E / L) * z_up' + C_E * z_down') =
-      (C_E * Real.sqrt (2 * pathDelta) + C_E / L + δ_E) - K := by
-    field_simp [hL_pos.ne']
-    ring
-  have h_nonpos : C_E * (Real.sqrt (2 * pathDelta) + 1 / L * (1 + z_up') + z_down') + δ_E -
-      (K + (C_E / L) * z_up' + C_E * z_down') ≤ 0 := by
-    rw [h_diff_eq]
-    linarith
-  linarith
-
-/--
-**Derivative bound, given the a.e. differentiability of `z↑` and `z↓`.** The product-rule bound
-`deriv F τ ≤ deriv G τ` for `F = E / (1 + τ λ)` and `G = K τ + (C_E / L) z↑ + C_E z↓`, with the
-a.e. differentiability `h_pos_z_diff` of `positiveZUpward`/`positiveZDownward` taken as a
-hypothesis. `positive_energy_deriv_bound` and `positive_energy_deriv_bound_of_monotone` supply it
-from `positiveZ_ae_differentiable` or its monotone version.
--/
-private lemma positive_energy_deriv_bound_of_ae_differentiableAt
-    {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ} {lambda : ℝ}
-    (w zε z : ℝ → EuclideanSpace ℝ ι) (s C_E C_D L K δ_E δ_D : ℝ)
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (h_lambda_nonneg : 0 ≤ lambda)
-    (hL_pos : 0 < L)
-    (hC_D_nonneg : 0 ≤ C_D)
-    (hE_nonneg : ∀ t ∈ Set.Icc (0 : ℝ) s,
-      0 ≤ inner ℝ (w t) (zε t - z t) + pathDelta M zε z t)
-    (hK_bound : C_E * Real.sqrt (2 * C_D / L * (s + positiveZUpward x_lasso s)) +
-      C_E * Real.sqrt (2 * C_D) * Real.sqrt (positiveZDownward x_lasso s) +
-      C_E * Real.sqrt (2 * C_D * δ_D) + C_E / L + δ_E ≤ K)
-    (h_z_up_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZUpward x_lasso) t)
-    (h_z_down_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZDownward x_lasso) t)
-    (hδ_E_nonneg : 0 ≤ δ_E)
-    (hE_diff_ae : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
-      DifferentiableAt ℝ (fun τ => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ) t)
-    (h_E : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
-      deriv (fun t => inner ℝ (w t) (zε t - z t) + pathDelta M zε z t) t ≤
-        C_E * (Real.sqrt (2 * pathDelta M zε z t) +
-          1 / L * (1 + deriv (positiveZUpward x_lasso) t) +
-          deriv (positiveZDownward x_lasso) t) + δ_E)
-    (h_D : ∀ t ∈ Set.Icc 0 s,
-      pathDelta M zε z t ≤
-        C_D * (1 / L * (s + positiveZUpward x_lasso s) + positiveZDownward x_lasso s) +
-        C_D * δ_D)
-    (hC_E_pos : 0 < C_E)
-    (h_pos_z_diff : ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s →
-      DifferentiableAt ℝ (positiveZUpward x_lasso) τ ∧
-      DifferentiableAt ℝ (positiveZDownward x_lasso) τ)
-    (hs : 0 < s) :
-    let E := fun (τ : ℝ) => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ
-    let φ := fun (τ : ℝ) => 1 / (1 + τ * lambda)
-    let F := fun (τ : ℝ) => φ τ * E τ
-    let G := fun (τ : ℝ) =>
-      K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
-    ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
-  intro E φ F G
-  filter_upwards [h_E, hE_diff_ae, h_pos_z_diff, h_z_up_nonneg, h_z_down_nonneg] with
-    τ hE_bound hE_diff h_pos_z h_z_up_nn h_z_down_nn
-  intro hτ_mem
-  have hτ0 : 0 ≤ τ := hτ_mem.1
-  have hτs : τ ≤ s := hτ_mem.2
-  obtain ⟨hτ_up_diff, hτ_down_diff⟩ := h_pos_z hτ_mem
-  set E' := deriv E τ
-  set z_up' := deriv (positiveZUpward x_lasso) τ
-  set z_down' := deriv (positiveZDownward x_lasso) τ
-  -- 1. φ is differentiable at τ
-  have h_denom_pos : 0 < 1 + τ * lambda := by nlinarith
-  have h_denom_ne_zero : 1 + τ * lambda ≠ 0 := by linarith
-  have hφ_diff : DifferentiableAt ℝ φ τ := by
-    have h_denom_diff : DifferentiableAt ℝ (fun τ' => 1 + τ' * lambda) τ :=
-      ((differentiableAt_const (1 : ℝ)).add (differentiableAt_id.mul_const lambda))
-    exact (differentiableAt_const (1 : ℝ)).div h_denom_diff h_denom_ne_zero
-  have hφ_hasDeriv : HasDerivAt φ (-lambda / ((1 + τ * lambda) ^ 2)) τ := by
-    have h_denom_hasDeriv : HasDerivAt (fun τ' => 1 + τ' * lambda) lambda τ := by
-      have h_id : HasDerivAt (fun τ' : ℝ => τ') (1 : ℝ) τ := hasDerivAt_id τ
-      have h_add : HasDerivAt (fun τ' : ℝ => 1 + τ' * lambda) (0 + 1 * lambda) τ :=
-        (hasDerivAt_const τ (1 : ℝ)).add (h_id.mul_const lambda)
-      simpa [add_zero] using h_add
-    have h_inv : HasDerivAt (fun τ' => (1 + τ' * lambda)⁻¹)
-        (-lambda / ((1 + τ * lambda) ^ 2)) τ := by
-      exact h_denom_hasDeriv.inv h_denom_ne_zero
-    change HasDerivAt (fun τ' => 1 / (1 + τ' * lambda)) (-lambda / ((1 + τ * lambda) ^ 2)) τ
-    simpa [one_div] using h_inv
-  have hφ'_formula : deriv φ τ = -lambda / ((1 + τ * lambda) ^ 2) := hφ_hasDeriv.deriv
-  -- 2. product rule: deriv F = φ'·E + φ·E'
-  have h_deriv_F : deriv F τ = deriv φ τ * E τ + φ τ * E' := by
-    change deriv (fun τ => φ τ * E τ) τ = deriv φ τ * E τ + φ τ * E'
-    exact deriv_mul hφ_diff (hE_diff hτ_mem)
-  -- 3. deriv G = K + (C_E/L)·z_up' + C_E·z_down'
-  have h_deriv_G : deriv G τ = K + (C_E / L) * z_up' + C_E * z_down' := by
-    have h_up_hasDeriv : HasDerivAt (positiveZUpward x_lasso) z_up' τ := hτ_up_diff.hasDerivAt
-    have h_down_hasDeriv : HasDerivAt (positiveZDownward x_lasso) z_down' τ :=
-      hτ_down_diff.hasDerivAt
-    have hG_hasDeriv : HasDerivAt G (K + (C_E / L) * z_up' + C_E * z_down') τ := by
-      have h1 : HasDerivAt (fun t => K * t) K τ := by
-        simpa using (hasDerivAt_id τ).const_mul K
-      have h2 : HasDerivAt (fun t => (C_E / L) * positiveZUpward x_lasso t)
-          ((C_E / L) * z_up') τ := h_up_hasDeriv.const_mul (C_E / L)
-      have h3 : HasDerivAt (fun t => C_E * positiveZDownward x_lasso t)
-          (C_E * z_down') τ := h_down_hasDeriv.const_mul C_E
-      exact (h1.add h2).add h3
-    exact hG_hasDeriv.deriv
-  rw [h_deriv_F, h_deriv_G]
-  -- 4. nonnegativity and upper bounds
-  have hφ'_nonpos : deriv φ τ ≤ 0 := by
-    rw [hφ'_formula]
-    have h_num_nonpos : -lambda ≤ 0 := by linarith
-    exact div_nonpos_of_nonpos_of_nonneg h_num_nonpos (by positivity)
-  have hφ_nonneg : 0 ≤ φ τ := div_nonneg (by norm_num) (by linarith)
-  have hφ_le_one : φ τ ≤ 1 := (div_le_one (by nlinarith)).mpr (by nlinarith)
-  have h_term1 : deriv φ τ * E τ ≤ 0 :=
-    mul_nonpos_of_nonpos_of_nonneg hφ'_nonpos (hE_nonneg τ ⟨hτ0, hτs⟩)
-  have h_z_up_s_nn : 0 ≤ positiveZUpward x_lasso s := by
-    simp only [positiveZUpward_def]
-    refine Finset.sum_nonneg (fun i _ => ?_)
-    refine intervalIntegral.integral_nonneg hs.le (fun u hu => ?_)
-    exact le_max_left 0 _
-  have h_z_down_s_nn : 0 ≤ positiveZDownward x_lasso s := by
-    simp only [positiveZDownward_def]
-    refine Finset.sum_nonneg (fun i _ => ?_)
-    refine intervalIntegral.integral_nonneg hs.le (fun u hu => ?_)
-    have hu_nonneg : 0 ≤ u := hu.1
-    exact mul_nonneg (by linarith) (le_max_left 0 _)
-  have h_alg := positive_energy_deriv_bound_algebraic s C_E C_D L K δ_E δ_D
-    z_up' z_down' (pathDelta M zε z τ) (positiveZUpward x_lasso s) (positiveZDownward x_lasso s)
-    hL_pos hC_E_pos hC_D_nonneg hK_bound (h_D τ hτ_mem)
-  have hφE'_bound : φ τ * E' ≤ C_E * (Real.sqrt (2 * pathDelta M zε z τ) +
-      1 / L * (1 + z_up') + z_down') + δ_E := by
-    have hE_bound_τ := hE_bound hτ_mem
-    have h_mul := mul_le_mul_of_nonneg_left hE_bound_τ hφ_nonneg
-    -- RHS is nonnegative because C_E>0, L>0, sqrt≥0, z_up'≥0, z_down'≥0, δ_E≥0.
-    have hRHS_nonneg : 0 ≤ C_E *
-        (Real.sqrt (2 * pathDelta M zε z τ) + 1 / L * (1 + z_up') + z_down') + δ_E := by
-      have h_sqrt_nonneg : 0 ≤ Real.sqrt (2 * pathDelta M zε z τ) := Real.sqrt_nonneg _
-      have h_one_div_L_nonneg : 0 ≤ (1 : ℝ) / L :=
-        div_nonneg (by norm_num) (by linarith [hL_pos])
-      have h_zup_nonneg : 0 ≤ z_up' := h_z_up_nn hτ_mem
-      have h_zdn_nonneg : 0 ≤ z_down' := h_z_down_nn hτ_mem
-      have h_inner_nonneg : 0 ≤ Real.sqrt (2 * pathDelta M zε z τ) +
-          (1 / L) * (1 + z_up') + z_down' := by
-        have h1 : 0 ≤ 1 + z_up' := by linarith
-        have h2 : 0 ≤ (1 / L) * (1 + z_up') := mul_nonneg h_one_div_L_nonneg h1
-        linarith
-      nlinarith
-    -- Since 0 ≤ φ τ ≤ 1 and RHS ≥ 0, we have φ τ * RHS ≤ RHS
-    have h_φ_mul_RHS : φ τ * (C_E *
-          (Real.sqrt (2 * pathDelta M zε z τ) +
-            1 / L * (1 + z_up') + z_down') + δ_E) ≤
-        C_E * (Real.sqrt (2 * pathDelta M zε z τ) +
-          1 / L * (1 + z_up') + z_down') + δ_E :=
-      mul_le_of_le_one_left hRHS_nonneg hφ_le_one
-    exact le_trans h_mul h_φ_mul_RHS
-  -- combine
-  have h_total : deriv φ τ * E τ + φ τ * E' ≤ K + (C_E / L) * z_up' + C_E * z_down' := by
-    linarith [h_term1, hφE'_bound, h_alg]
-  exact h_total
-
-/--
-Helper lemma: bound on the derivative of F(τ) by G(τ).
-
-We assume additional nonnegativity hypotheses (λ ≥ 0, E ≥ 0, C_D ≥ 0, L > 0,
-z↑' ≥ 0, z↓' ≥ 0) and a lower bound on K that together make the product-rule
-estimate go through.  These are available in the calling context
-(`positive_energy_integrated_bound`), which has `hdata : ProblemData M r lambda`
-(so `lambda_nonneg`, `psd`) and defines `K` via `positive_energy_G_bound`.
-
-Informal proof: F'(τ) = φ'(τ)E(τ) + φ(τ)E'(τ) ≤ 0 + φ(τ)·[C_E·(√(2Δ) + …) + δ_E]
-≤ C_E·√(2Δ) + C_E/L + C_E/L·z↑' + C_E·z↓' + δ_E ≤ K + C_E/L·z↑' + C_E·z↓' = G'(τ).
-(Source: docs/Lasso.md, Section 4.6)
--/
-private lemma positive_energy_deriv_bound
-    {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ} {lambda : ℝ}
-    (w zε z : ℝ → EuclideanSpace ℝ ι) (s C_E C_D L K δ_E δ_D : ℝ)
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (h_lambda_nonneg : 0 ≤ lambda)
-    (hL_pos : 0 < L)
-    (hC_D_nonneg : 0 ≤ C_D)
-    (hE_nonneg : ∀ t ∈ Set.Icc (0 : ℝ) s,
-      0 ≤ inner ℝ (w t) (zε t - z t) + pathDelta M zε z t)
-    (hK_bound : C_E * Real.sqrt (2 * C_D / L * (s + positiveZUpward x_lasso s)) +
-      C_E * Real.sqrt (2 * C_D) * Real.sqrt (positiveZDownward x_lasso s) +
-      C_E * Real.sqrt (2 * C_D * δ_D) + C_E / L + δ_E ≤ K)
-    (h_z_up_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZUpward x_lasso) t)
-    (h_z_down_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZDownward x_lasso) t)
-    (hδ_E_nonneg : 0 ≤ δ_E)
-    (hE_diff_ae : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
-      DifferentiableAt ℝ (fun τ => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ) t)
-    (h_E : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
-      deriv (fun t => inner ℝ (w t) (zε t - z t) + pathDelta M zε z t) t ≤
-        C_E * (Real.sqrt (2 * pathDelta M zε z t) +
-          1 / L * (1 + deriv (positiveZUpward x_lasso) t) +
-          deriv (positiveZDownward x_lasso) t) + δ_E)
-    (h_D : ∀ t ∈ Set.Icc 0 s,
-      pathDelta M zε z t ≤
-        C_D * (1 / L * (s + positiveZUpward x_lasso s) + positiveZDownward x_lasso s) +
-        C_D * δ_D)
-    (hC_E_pos : 0 < C_E)
-    (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
-    (hs : 0 < s) :
-    let E := fun (τ : ℝ) => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ
-    let φ := fun (τ : ℝ) => 1 / (1 + τ * lambda)
-    let F := fun (τ : ℝ) => φ τ * E τ
-    let G := fun (τ : ℝ) =>
-      K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
-    ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
-  exact positive_energy_deriv_bound_of_ae_differentiableAt w zε z s C_E C_D L K δ_E δ_D x_lasso
-    h_lambda_nonneg hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg
-    hE_diff_ae h_E h_D hC_E_pos
-    (positiveZ_ae_differentiable x_lasso s hs h_local_affine h_regular) hs
-
-/--
-Monotone-case analogue of `positive_energy_deriv_bound`: the same product-rule bound
-`deriv F τ ≤ deriv G τ`, with `h_local_affine` replaced by coordinatewise monotonicity
-`h_mono` of `z = scaledPrimalPath x_lasso`.
-
-Informal proof: identical to `positive_energy_deriv_bound`'s proof (the product-rule algebra
-for `φ`, `F`, `G`, and the `positive_energy_deriv_bound_algebraic` bound are all unaffected by
-monotonicity), with the single change that the source of a.e. differentiability of
-`positiveZUpward`/`positiveZDownward` is `positiveZ_ae_differentiable_of_monotone`
-(`Bounds/Delta.lean`, via `h_mono`) instead of `positiveZ_ae_differentiable` (via
-`h_local_affine`). Citation: `docs/Lasso.md`, Section 4.6, and Sec. 3.1/4.7 for the monotone
-specialization.
--/
-private lemma positive_energy_deriv_bound_of_monotone
-    {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ} {lambda : ℝ}
-    (w zε z : ℝ → EuclideanSpace ℝ ι) (s C_E C_D L K δ_E δ_D : ℝ)
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (h_lambda_nonneg : 0 ≤ lambda)
-    (hL_pos : 0 < L)
-    (hC_D_nonneg : 0 ≤ C_D)
-    (hE_nonneg : ∀ t ∈ Set.Icc (0 : ℝ) s,
-      0 ≤ inner ℝ (w t) (zε t - z t) + pathDelta M zε z t)
-    (hK_bound : C_E * Real.sqrt (2 * C_D / L * (s + positiveZUpward x_lasso s)) +
-      C_E * Real.sqrt (2 * C_D) * Real.sqrt (positiveZDownward x_lasso s) +
-      C_E * Real.sqrt (2 * C_D * δ_D) + C_E / L + δ_E ≤ K)
-    (h_z_up_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZUpward x_lasso) t)
-    (h_z_down_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZDownward x_lasso) t)
-    (hδ_E_nonneg : 0 ≤ δ_E)
-    (hE_diff_ae : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
-      DifferentiableAt ℝ (fun τ => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ) t)
-    (h_E : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
-      deriv (fun t => inner ℝ (w t) (zε t - z t) + pathDelta M zε z t) t ≤
-        C_E * (Real.sqrt (2 * pathDelta M zε z t) +
-          1 / L * (1 + deriv (positiveZUpward x_lasso) t) +
-          deriv (positiveZDownward x_lasso) t) + δ_E)
-    (h_D : ∀ t ∈ Set.Icc 0 s,
-      pathDelta M zε z t ≤
-        C_D * (1 / L * (s + positiveZUpward x_lasso s) + positiveZDownward x_lasso s) +
-        C_D * δ_D)
-    (hC_E_pos : 0 < C_E)
-    (h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i, ν * (x_lasso ν).ofLp i ≤ ν' * (x_lasso ν').ofLp i)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
-    (hs : 0 < s) :
-    let E := fun (τ : ℝ) => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ
-    let φ := fun (τ : ℝ) => 1 / (1 + τ * lambda)
-    let F := fun (τ : ℝ) => φ τ * E τ
-    let G := fun (τ : ℝ) =>
-      K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
-    ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
-  exact positive_energy_deriv_bound_of_ae_differentiableAt w zε z s C_E C_D L K δ_E δ_D x_lasso
-    h_lambda_nonneg hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg
-    hE_diff_ae h_E h_D hC_E_pos
-    (positiveZ_ae_differentiable_of_monotone x_lasso s hs h_mono h_regular) hs
-
-/--
 Helper lemma: algebraic bound on the integrated energy function G(s).
 Informal proof: Expands (1+sλ)G(s) and uses asymptotic bounds.
 (Source: docs/Lasso.md, Section 4.6)
@@ -1371,12 +775,10 @@ private lemma positive_energy_G_bound
       (1 + s * lambda) * C_E / L * positiveZUpward x_lasso s ≤ s ^ 2 * δ / 2)
     (hδ_E : δ_E = s * δ / (4 * (1 + s * lambda)))
     (hδ_D : δ_D = (s * δ / (4 * (1 + s * lambda) * C_E)) ^ 2 / (2 * C_D)) :
-    let G := fun (τ : ℝ) =>
-      K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
-    (1 + s * lambda) * G s ≤ s ^ 2 * (max (C_E * Real.sqrt (2 * C_D)) C_E *
+    (1 + s * lambda) *
+        (K * s + C_E / L * positiveZUpward x_lasso s + C_E * positiveZDownward x_lasso s) ≤
+      s ^ 2 * (max (C_E * Real.sqrt (2 * C_D)) C_E *
         suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ) := by
-  change (1 + s * lambda) *
-      (K * s + C_E / L * positiveZUpward x_lasso s + C_E * positiveZDownward x_lasso s) ≤ _
   have h_expand : (1 + s * lambda) *
       (K * s + C_E / L * positiveZUpward x_lasso s + C_E * positiveZDownward x_lasso s) =
       (1 + s * lambda) * s * C_E * Real.sqrt (2 * C_D / L * (s + positiveZUpward x_lasso s)) +
@@ -1405,6 +807,28 @@ private lemma positive_energy_G_bound
       field_simp [show 1 + s * lambda ≠ 0 by nlinarith]
     rw [h_eq]
   linarith [h_leading, h_delta_D, h_delta_E, hR]
+
+/-- Terms that are multiples of `1 / log (1 / ε)` or of its square root are eventually below any
+positive bound as `ε → 0⁺`. -/
+private lemma eventually_log_remainder_le (a b c x y z : ℝ) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), a * Real.sqrt (x / Real.log (1 / ε) * y) + b / Real.log (1 / ε) +
+      c / Real.log (1 / ε) * z ≤ η := by
+  have hlog : Tendsto (fun ε : ℝ => Real.log (1 / ε)) (𝓝[>] 0) atTop := by
+    simpa only [one_div, Function.comp_def] using
+      Real.tendsto_log_atTop.comp tendsto_inv_nhdsGT_zero
+  have h := ((((hlog.const_div_atTop x).mul_const y).sqrt.const_mul a).add
+    (hlog.const_div_atTop b)).add ((hlog.const_div_atTop c).mul_const z)
+  simp only [zero_mul, Real.sqrt_zero, mul_zero, add_zero] at h
+  exact h.eventually_le_const hη
+
+/-- The square root of the uniform bound on `Δᵋ`, split into its three terms. -/
+private lemma sqrt_two_mul_delta_bound_le {C : ℝ} (hC : 0 ≤ C) (L X Z δ : ℝ) :
+    Real.sqrt (2 * (C * (1 / L * X + Z) + C * δ)) ≤
+      Real.sqrt (2 * C / L * X) + Real.sqrt (2 * C) * Real.sqrt Z + Real.sqrt (2 * C * δ) := by
+  rw [show 2 * (C * (1 / L * X + Z) + C * δ) = 2 * C / L * X + 2 * C * Z + 2 * C * δ by ring,
+    ← Real.sqrt_mul (by positivity) Z]
+  exact (Real.sqrt_add_le_add_sqrt _ _).trans
+    (add_le_add (Real.sqrt_add_le_add_sqrt _ _) le_rfl)
 
 /--
 **Integrated energy bound from the energy differential inequality.** The bound behind
@@ -1453,296 +877,46 @@ private lemma positive_energy_integrated_bound_of_differential_inequality
         pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
           (scaledPrimalPath x_lasso) s
       ≤ s^2 * (C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ) := by
-  -- Step 1: get constants C_E and C_D from the two main lemmas
-  obtain ⟨C_E, hC_E_pos, h_deriv_bound⟩ := h_energy
-  obtain ⟨C_D, hC_D_pos, h_delta_bound⟩ := h_delta
-  -- Step 2: define the final constant C = max(C_E·√(2·C_D), C_E)
-  set C := max (C_E * Real.sqrt (2 * C_D)) C_E with hC_def
-  have hC_pos : 0 < C := by
-    refine lt_max_of_lt_left ?_
-    positivity
-  have hlambda_nonneg : 0 ≤ lambda := hdata.lambda_nonneg
-  refine ⟨C, hC_pos, ?_⟩
-  intro s hs δ hδ
-  have hδ_nonneg : 0 ≤ δ := hδ.le
-  -- Step 3: set the slack parameters δ_E, δ_D
-  set δ_E := s * δ / (4 * (1 + s * lambda)) with hδ_E_def
-  set δ_D := (s * δ / (4 * (1 + s * lambda) * C_E)) ^ 2 / (2 * C_D) with hδ_D_def
-  have hδ_E_pos : 0 < δ_E := by
-    rw [hδ_E_def]; positivity
-  have hδ_D_pos : 0 < δ_D := by
-    rw [hδ_D_def]; positivity
-  -- Step 4: apply the two bounds with these δ values
-  have hE_bound := h_deriv_bound s hs δ_E hδ_E_pos
-  have hD_bound := h_delta_bound s hs δ_D hδ_D_pos
-  -- Also get that ε ∈ (0,1) for log positivity
-  have h_mem : Set.Ioo (0 : ℝ) 1 ∈ 𝓝[>] (0 : ℝ) := by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨1, by norm_num, fun _ hx => hx⟩
-  -- Step 5: ε-vanishing remainder → 0 as ε → 0⁺, so it's eventually < s²δ/2
-  set z_up_s := positiveZUpward x_lasso s with hz_up_def
-  set z_down_s := positiveZDownward x_lasso s with hz_down_def
-  have h_tendsto_log_inv : Tendsto (fun (ε : ℝ) => (Real.log (1 / ε))⁻¹) (𝓝[>] 0) (𝓝 0) := by
-    have h_inv_atTop : Tendsto (fun (ε : ℝ) => 1 / ε) (𝓝[>] 0) atTop := by
-      simpa [one_div] using tendsto_inv_nhdsGT_zero (𝕜 := ℝ)
-    exact (Real.tendsto_log_atTop.comp h_inv_atTop).inv_tendsto_atTop
-  -- The remainder: (1+sλ)*s*C_E*√(2*C_D/L*(s+z↑)) + (1+sλ)*C_E/L*(s+z↑)
-  -- We prove it → 0 as ε → 0⁺.  Each of the three summands is a constant times
-  -- either (log(1/ε))⁻¹ or √((log(1/ε))⁻¹), both of which tend to 0.
-  set remainder := fun (ε : ℝ) =>
-    (1 + s * lambda) * s * C_E * Real.sqrt (2 * C_D / Real.log (1 / ε) * (s + z_up_s)) +
-    (1 + s * lambda) * s * C_E / Real.log (1 / ε) +
-    (1 + s * lambda) * C_E / Real.log (1 / ε) * z_up_s
-    with hrem_def
-  have h_tendsto_remainder : Tendsto remainder (𝓝[>] 0) (𝓝 0) := by
-    -- Decompose into three terms, each → 0
-    set T1 := fun (ε : ℝ) => (1 + s * lambda) * s * C_E *
-      Real.sqrt (2 * C_D / Real.log (1 / ε) * (s + z_up_s)) with hT1_def
-    set T2 := fun (ε : ℝ) => (1 + s * lambda) * s * C_E / Real.log (1 / ε) with hT2_def
-    set T3 := fun (ε : ℝ) => (1 + s * lambda) * C_E / Real.log (1 / ε) * z_up_s with hT3_def
-    have h_rem_eq : remainder = fun ε => T1 ε + T2 ε + T3 ε := by
-      ext ε; dsimp [remainder, T1, T2, T3]
-    -- T2 → 0 and T3 → 0: const * (log(1/ε))⁻¹
-    have hT2 : Tendsto T2 (𝓝[>] 0) (𝓝 0) := by
-      dsimp [T2]
-      have h_eq : (fun ε => (1 + s * lambda) * s * C_E / Real.log (1 / ε)) =
-          (fun ε => (1 + s * lambda) * s * C_E * (Real.log (1 / ε))⁻¹) := by
-        ext ε; rw [div_eq_mul_inv]
-      rw [h_eq]
-      have h := h_tendsto_log_inv.const_mul ((1 + s * lambda) * s * C_E)
-      simp only [mul_zero] at h
-      exact h
-    have hT3 : Tendsto T3 (𝓝[>] 0) (𝓝 0) := by
-      dsimp [T3]
-      have h_eq : (fun ε => (1 + s * lambda) * C_E / Real.log (1 / ε) * z_up_s) =
-          (fun ε => ((1 + s * lambda) * C_E * z_up_s) * (Real.log (1 / ε))⁻¹) := by
-        ext ε; rw [div_eq_mul_inv]; ring
-      rw [h_eq]
-      have h := h_tendsto_log_inv.const_mul ((1 + s * lambda) * C_E * z_up_s)
-      simp only [mul_zero] at h
-      exact h
-    -- T1 → 0: const * sqrt(arg) where arg → 0
-    have hT1_arg : Tendsto (fun (ε : ℝ) => 2 * C_D / Real.log (1 / ε) * (s + z_up_s))
-        (𝓝[>] 0) (𝓝 0) := by
-      have h_eq : (fun (ε : ℝ) => 2 * C_D / Real.log (1 / ε) * (s + z_up_s)) =
-          (fun (ε : ℝ) => (2 * C_D * (s + z_up_s)) * (Real.log (1 / ε))⁻¹) := by
-        ext ε; rw [div_eq_mul_inv]; ring
-      rw [h_eq]
-      have h := h_tendsto_log_inv.const_mul (2 * C_D * (s + z_up_s))
-      simp only [mul_zero] at h
-      exact h
-    have hT1_sqrt : Tendsto (fun (ε : ℝ) =>
-        Real.sqrt (2 * C_D / Real.log (1 / ε) * (s + z_up_s))) (𝓝[>] 0) (𝓝 0) := by
-      have h_sqzero : Real.sqrt (0 : ℝ) = 0 := Real.sqrt_zero
-      have h_comp := Real.continuous_sqrt.continuousAt.tendsto.comp hT1_arg
-      rw [h_sqzero] at h_comp
-      exact h_comp
-    have hT1 : Tendsto T1 (𝓝[>] 0) (𝓝 0) := by
-      dsimp [T1]
-      have h := Tendsto.const_mul ((1 + s * lambda) * s * C_E) hT1_sqrt
-      simp only [mul_zero] at h
-      exact h
-    -- Sum → 0
-    rw [h_rem_eq]
-    have h_sum := (hT1.add hT2).add hT3
-    simpa using h_sum
-  have h_target_pos : 0 < s ^ 2 * δ / 2 := by positivity
-  have h_eventually_remainder : ∀ᶠ ε in 𝓝[>] 0, remainder ε ≤ s ^ 2 * δ / 2 := by
-    have h_target_mem : Set.Ioo (-(s ^ 2 * δ / 2)) (s ^ 2 * δ / 2) ∈ 𝓝 (0 : ℝ) := by
-      refine IsOpen.mem_nhds isOpen_Ioo ?_
-      constructor <;> linarith
-    refine ((h_tendsto_remainder.eventually h_target_mem).mono fun ε hε => ?_)
-    rcases hε with ⟨_, hε_high⟩
-    exact le_of_lt hε_high
-  -- Step 6: intersect all filter conditions
-  filter_upwards [hE_bound, hD_bound, h_mem, h_eventually_remainder] with ε hE hD hε_mem h_rem
-  rcases hε_mem with ⟨hε_pos, hε_lt_one⟩
-  -- Step 7: define L, F, D, G
-  set L := Real.log (1 / ε) with hL_def
-  have hL_pos : 0 < L := Real.log_pos (one_lt_one_div hε_pos hε_lt_one)
-  have hL_ne : L ≠ 0 := by linarith
-  have h_cont_diff : ContDiff ℝ 1 (u ε) := (hu ε hε_pos).cont_diff
-  -- F(τ) = (1/(1+τλ)) * E(τ)
-  -- F(τ) = (1/(1+τλ)) * E(τ)
-  set F := fun (τ : ℝ) => (1 / (1 + τ * lambda)) *
-    (inner ℝ (w τ) (posIntegratedTrajectoryRescaled ε (u ε) τ - scaledPrimalPath x_lasso τ) +
-      pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ) (scaledPrimalPath x_lasso) τ)
-    with hF_def
-  -- G majorizes F
-  set D := C_D * (1 / L * (s + z_up_s) + z_down_s) + C_D * δ_D with hD_def
-  set G := fun (τ : ℝ) => (C_E * Real.sqrt (2 * D) + C_E / L + δ_E) * τ +
-    (C_E / L) * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
-    with hG_def
-  -- Step 8: initial conditions
-  have hF0 : F 0 = 0 := by
-    rw [hF_def]
-    have h0 := initial_positive_energy_zero M ε (u ε) x_lasso w
-    simp [h0]
-  have hG0 : G 0 = 0 := by
-    rw [hG_def]
-    have h_up0 : positiveZUpward x_lasso 0 = 0 := (z_upward_downward_zero x_lasso).1
-    have h_down0 : positiveZDownward x_lasso 0 = 0 := (z_upward_downward_zero x_lasso).2
-    simp [h_up0, h_down0]
-  -- Step 9: absolute continuity of F and G on [0,s]
-  have hF_ac : AbsolutelyContinuousOnInterval F 0 s :=
-    positive_energy_F_ac (u ε) x_lasso w hdata hs hL_ne h_regular
-      hdual.absolutely_continuous h_cont_diff
-  have hG_ac : AbsolutelyContinuousOnInterval G 0 s := by
-    have h_id_ac : AbsolutelyContinuousOnInterval (fun τ : ℝ => τ) 0 s := by
-      have hK_lip : LipschitzOnWith 1 (fun τ : ℝ => τ) (Set.uIcc 0 s) :=
-        fun x _ y _ => by simp
-      exact hK_lip.absolutelyContinuousOnInterval
-    have h_up_ac : AbsolutelyContinuousOnInterval (positiveZUpward x_lasso) 0 s :=
-      positiveZUpward_ac x_lasso s hs.le h_regular
-    have h_down_ac : AbsolutelyContinuousOnInterval (positiveZDownward x_lasso) 0 s :=
-      positiveZDownward_ac x_lasso s hs.le h_regular
-    refine ((h_id_ac.const_mul (C_E * Real.sqrt (2 * D) + C_E / L + δ_E)).add
-      (h_up_ac.const_mul (C_E / L))).add (h_down_ac.const_mul C_E)
-  -- Step 10: a.e. derivative comparison
-  have h_pos_z_diff := h_pos_z s hs
-  -- Compute deriv G at points where z↑, z↓ are differentiable
-  have hderiv_G_eq : ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv G τ =
-      C_E * Real.sqrt (2 * D) + C_E / L * (1 + deriv (positiveZUpward x_lasso) τ) +
-      C_E * deriv (positiveZDownward x_lasso) τ + δ_E := by
-    filter_upwards [h_pos_z_diff] with τ hτ_diff hτ_mem
-    obtain ⟨hτ_up_diff, hτ_down_diff⟩ := hτ_diff hτ_mem
-    have h_up_hasDeriv : HasDerivAt (positiveZUpward x_lasso)
-        (deriv (positiveZUpward x_lasso) τ) τ := hτ_up_diff.hasDerivAt
-    have h_down_hasDeriv : HasDerivAt (positiveZDownward x_lasso)
-        (deriv (positiveZDownward x_lasso) τ) τ := hτ_down_diff.hasDerivAt
-    have hG_hasDeriv : HasDerivAt G
-        (C_E * Real.sqrt (2 * D) + C_E / L + δ_E +
-         C_E / L * deriv (positiveZUpward x_lasso) τ +
-         C_E * deriv (positiveZDownward x_lasso) τ) τ := by
-      dsimp [G]
-      have h1 : HasDerivAt (fun t => (C_E * Real.sqrt (2 * D) + C_E / L + δ_E) * t)
-          (C_E * Real.sqrt (2 * D) + C_E / L + δ_E) τ := by
-        simpa using (hasDerivAt_id τ).const_mul (C_E * Real.sqrt (2 * D) + C_E / L + δ_E)
-      have h2 : HasDerivAt (fun t => (C_E / L) * positiveZUpward x_lasso t)
-          ((C_E / L) * deriv (positiveZUpward x_lasso) τ) τ :=
-        h_up_hasDeriv.const_mul (C_E / L)
-      have h3 : HasDerivAt (fun t => C_E * positiveZDownward x_lasso t)
-          (C_E * deriv (positiveZDownward x_lasso) τ) τ :=
-        h_down_hasDeriv.const_mul C_E
-      exact (h1.add h2).add h3
-    rw [hG_hasDeriv.deriv]
-    ring
-  -- The a.e. deriv F ≤ deriv G
-  have h_deriv_le : ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
-    filter_upwards [hE, hderiv_G_eq] with τ hτE_bound hτGeq
-    intro hτ_mem
-    rw [hτGeq hτ_mem]
-    -- hτE_bound hτ_mem : deriv F τ ≤ C_E*(√(2Δ(τ)) + 1/L*(1+z↑'(τ)) + z↓'(τ)) + δ_E
-    -- hD : ∀ τ ∈ Icc 0 s, Δ(τ) ≤ C_D*(1/L*(s+positiveZUpward) + positiveZDownward) + C_D*δ_D
-    have hD_τ := hD τ hτ_mem
-    have hD_τ' : pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-        (scaledPrimalPath x_lasso) τ ≤ D :=
-      hD_τ
-    have h_sqrt_le : Real.sqrt (2 * pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-        (scaledPrimalPath x_lasso) τ) ≤ Real.sqrt (2 * D) :=
-      Real.sqrt_le_sqrt (by linarith)
-    have h_bound := hτE_bound hτ_mem
-    -- Expand the RHS of h_bound
-    have h_expand : C_E * (Real.sqrt (2 * pathDelta M
-        (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ) (scaledPrimalPath x_lasso) τ) +
-        1 / L * (1 + deriv (positiveZUpward x_lasso) τ) +
-        deriv (positiveZDownward x_lasso) τ) + δ_E =
-      C_E * Real.sqrt (2 * pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-        (scaledPrimalPath x_lasso) τ) +
-      C_E / L * (1 + deriv (positiveZUpward x_lasso) τ) +
-      C_E * deriv (positiveZDownward x_lasso) τ + δ_E := by ring
-    rw [h_expand] at h_bound
-    have h_bound_le :
-        C_E * Real.sqrt (2 * pathDelta M
-          (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-          (scaledPrimalPath x_lasso) τ) ≤ C_E * Real.sqrt (2 * D) :=
-      mul_le_mul_of_nonneg_left h_sqrt_le hC_E_pos.le
-    linarith
-  -- Step 11: apply FTC
-  have h_F_le_G : F s ≤ G s :=
-    bound_of_deriv_bound hs.le h_deriv_le hF0 hG0 hF_ac hG_ac
-  -- Step 12: from F(s) ≤ G(s) to E(s) ≤ (1+sλ)·G(s)
-  have h_denom_pos : 0 < 1 + s * lambda := by nlinarith
-  have h_denom_ne : 1 + s * lambda ≠ 0 := by linarith
-  have h_Es_eq : inner ℝ (w s) (posIntegratedTrajectoryRescaled ε (u ε) s -
-      scaledPrimalPath x_lasso s) +
-      pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-        (scaledPrimalPath x_lasso) s = (1 + s * lambda) * F s := by
-    dsimp [F]
-    field_simp
-  rw [h_Es_eq]
-  have h_Es_le : (1 + s * lambda) * F s ≤ (1 + s * lambda) * G s :=
-    mul_le_mul_of_nonneg_left h_F_le_G h_denom_pos.le
-  -- Step 13: bound (1+sλ)·G(s) using the algebraic lemma
-  -- Define K as in positive_energy_G_bound
-  set K := C_E * Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-    C_E * Real.sqrt (2 * C_D) * Real.sqrt z_down_s +
-    C_E * Real.sqrt (2 * C_D * δ_D) + C_E / L + δ_E
-    with hK_def
-  -- Show that C_E*√(2D) + C_E/L + δ_E ≤ K, so G(τ) ≤ G_bound(τ) for τ ≥ 0
-  have h_sqrt_D_le : Real.sqrt (2 * D) ≤
-      Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-      Real.sqrt (2 * C_D) * Real.sqrt z_down_s +
-      Real.sqrt (2 * C_D * δ_D) := by
-    -- D = C_D*(1/L*(s+z↑) + z↓) + C_D*δ_D
-    -- 2D = 2*C_D/L*(s+z↑) + 2*C_D*z↓ + 2*C_D*δ_D
-    -- Use the three-term sqrt splitting
-    have h_2D_eq : 2 * D = 2 * C_D / L * (s + z_up_s) + 2 * C_D * z_down_s + 2 * C_D * δ_D := by
-      dsimp [D]; ring
-    rw [h_2D_eq]
-    set A := 2 * C_D / L * (s + z_up_s) with hA
-    set B := 2 * C_D * z_down_s with hB
-    set C_rem := 2 * C_D * δ_D with hC_rem
-    have hAB : Real.sqrt (A + B) ≤ Real.sqrt A + Real.sqrt B :=
-      Real.sqrt_add_le_add_sqrt A B
-    have h_tot : Real.sqrt (A + B + C_rem) ≤ Real.sqrt (A + B) + Real.sqrt C_rem :=
-      Real.sqrt_add_le_add_sqrt (A + B) C_rem
-    have h_sqrt_B : Real.sqrt B = Real.sqrt (2 * C_D) * Real.sqrt z_down_s := by
-      dsimp [B]
-      rw [Real.sqrt_mul (by positivity : 0 ≤ 2*C_D) z_down_s]
-    calc Real.sqrt (A + B + C_rem)
-      _ ≤ Real.sqrt (A + B) + Real.sqrt C_rem := h_tot
-      _ ≤ Real.sqrt A + Real.sqrt B + Real.sqrt C_rem := by linarith [hAB]
-      _ = Real.sqrt A + Real.sqrt (2 * C_D) * Real.sqrt z_down_s + Real.sqrt C_rem := by
-        rw [h_sqrt_B]
-  have h_coeff_le : C_E * Real.sqrt (2 * D) + C_E / L + δ_E ≤ K := by
-    have h_mul : C_E * Real.sqrt (2 * D) ≤
-        C_E * (Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-          Real.sqrt (2 * C_D) * Real.sqrt z_down_s +
-          Real.sqrt (2 * C_D * δ_D)) :=
-      mul_le_mul_of_nonneg_left h_sqrt_D_le hC_E_pos.le
-    dsimp [K]
-    linarith
-  -- Define G_bound as in positive_energy_G_bound
-  set G_bound := fun (τ : ℝ) => K * τ + C_E / L * positiveZUpward x_lasso τ +
-    C_E * positiveZDownward x_lasso τ
-    with hG_bound_def
-  have h_G_le_G_bound : G s ≤ G_bound s := by
-    dsimp [G, G_bound]
-    have hs_nonneg : 0 ≤ s := hs.le
-    have h1 : (C_E * Real.sqrt (2 * D) + C_E / L + δ_E) * s ≤ K * s :=
-      mul_le_mul_of_nonneg_right h_coeff_le hs_nonneg
-    linarith
-  -- The ε-vanishing remainder condition for positive_energy_G_bound
-  have hR_bound : (1 + s * lambda) * s * C_E * Real.sqrt (2 * C_D / L * (s + z_up_s)) +
-      (1 + s * lambda) * s * C_E / L +
-      (1 + s * lambda) * C_E / L * z_up_s ≤ s ^ 2 * δ / 2 := by
-    -- h_rem: remainder ε ≤ s^2*δ/2, and remainder ε expands to exactly the LHS
-    dsimp [remainder] at h_rem
-    rw [← hL_def] at h_rem
-    exact h_rem
-  have hG_bound_le := positive_energy_G_bound x_lasso s lambda C_E C_D L K δ δ_E δ_D
-    hlambda_nonneg hs hC_E_pos hC_D_pos hδ_nonneg hK_def hR_bound hδ_E_def hδ_D_def
-  -- hG_bound_le: (1 + s * lambda) * G_bound s ≤ s^2*(C*suboptimalityGap + δ)
-  -- Now chain the inequalities
+  obtain ⟨C_E, hC_E, hE⟩ := h_energy
+  obtain ⟨C_D, hC_D, hD⟩ := h_delta
+  have hlambda : 0 ≤ lambda := hdata.lambda_nonneg
+  refine ⟨max (C_E * Real.sqrt (2 * C_D)) C_E, lt_max_of_lt_right hC_E, fun s hs δ hδ => ?_⟩
+  -- The two slack parameters are proportional to the target `δ`.
+  obtain ⟨δ_E, hδ_E⟩ : ∃ x, x = s * δ / (4 * (1 + s * lambda)) := ⟨_, rfl⟩
+  obtain ⟨δ_D, hδ_D⟩ : ∃ x, x = (s * δ / (4 * (1 + s * lambda) * C_E)) ^ 2 / (2 * C_D) := ⟨_, rfl⟩
+  have hδ_E0 : 0 < δ_E := by rw [hδ_E]; positivity
+  have hδ_D0 : 0 < δ_D := by rw [hδ_D]; positivity
+  filter_upwards [hE s hs δ_E hδ_E0, hD s hs δ_D hδ_D0, Ioo_mem_nhdsGT one_pos,
+    eventually_log_remainder_le ((1 + s * lambda) * s * C_E) ((1 + s * lambda) * s * C_E)
+      ((1 + s * lambda) * C_E) (2 * C_D) (s + positiveZUpward x_lasso s)
+      (positiveZUpward x_lasso s) (show 0 < s ^ 2 * δ / 2 by positivity)] with ε hEε hDε hε hR
+  have hL : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε.1 hε.2)
+  have hden : 0 < 1 + s * lambda := by positivity
+  obtain ⟨K, hK⟩ : ∃ x, x = C_E * Real.sqrt (2 * C_D / Real.log (1 / ε) *
+      (s + positiveZUpward x_lasso s)) +
+      C_E * Real.sqrt (2 * C_D) * Real.sqrt (positiveZDownward x_lasso s) +
+      C_E * Real.sqrt (2 * C_D * δ_D) + C_E / Real.log (1 / ε) + δ_E := ⟨_, rfl⟩
+  have hK0 : 0 ≤ K := by rw [hK]; positivity
+  refine le_trans ?_ (positive_energy_G_bound x_lasso s lambda C_E C_D _ K δ δ_E δ_D hlambda hs
+    hC_E hC_D hδ.le hK hR hδ_E hδ_D)
+  rw [← div_le_iff₀' hden, ← one_div_mul_eq_div]
+  -- Integrate `F' ≤ K + (C_E / L) z↑' + C_E z↓'` for `F(τ) = Eᵋ(τ) / (1 + τ λ)`.
+  refine le_add_positiveZ_of_ae_deriv_le h_regular (h_pos_z s hs)
+    (positive_energy_F_ac (u ε) x_lasso w hdata hs hL.ne' h_regular hdual.absolutely_continuous
+      (hu ε hε.1).cont_diff) (by simp only [initial_positive_energy_zero, mul_zero]) hK0
+    (by positivity) hC_E.le ?_ s ⟨hs.le, le_rfl⟩
+  filter_upwards [hEε] with τ hτ hmem
+  have h := mul_le_mul_of_nonneg_left ((Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left
+    (hDε τ hmem) zero_le_two)).trans (sqrt_two_mul_delta_bound_le hC_D.le _ _ _ _)) hC_E.le
+  refine (hτ hmem).trans ?_
   calc
-    (1 + s * lambda) * F s ≤ (1 + s * lambda) * G s := h_Es_le
-    _ ≤ (1 + s * lambda) * G_bound s :=
-      mul_le_mul_of_nonneg_left h_G_le_G_bound h_denom_pos.le
-    _ ≤ s ^ 2 * (C * suboptimalityGap lambda s z_down_s + δ) := by
-      -- hG_bound_le uses z_down_s via positiveZDownward x_lasso s
-      rw [hz_down_def, hC_def]
-      exact hG_bound_le
+    _ = C_E * Real.sqrt (2 * pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
+          (scaledPrimalPath x_lasso) τ) + C_E / Real.log (1 / ε) + δ_E +
+        C_E / Real.log (1 / ε) * deriv (positiveZUpward x_lasso) τ +
+        C_E * deriv (positiveZDownward x_lasso) τ := by ring
+    _ ≤ _ := by
+      rw [hK]
+      linarith only [h]
 
 /--
 Helper lemma: integration of `positive_energy_differential_inequality`.
@@ -1801,10 +975,9 @@ Informal proof: identical to `positive_energy_integrated_bound`'s proof (write `
 (1/(1+τλ))·Eᵋ(τ)`, integrate the a.e. derivative bound via FTC, bound `Δᵋ` uniformly, split the
 square root, and absorb the controllable remainder), with every ingredient sourced from the
 monotone-case chain: `energy_complementarity_bound_of_monotone` (`Bounds/Energy.lean`) for the
-derivative bound, `pathDelta_uniform_bound_of_monotone` for the uniform `Δᵋ` bound, and
-`positive_energy_deriv_bound_of_monotone`/`positive_energy_G_bound` for the algebraic
-assembly (`positive_energy_G_bound` itself needs no `h_local_affine`/`h_mono`, so it is reused
-unchanged). Citation: `docs/Lasso.md`, Section 4.6, Eq. (806)–(816), and Sec. 3.1/4.7 for the
+derivative bound and `pathDelta_uniform_bound_of_monotone` for the uniform `Δᵋ` bound; the
+algebraic assembly (`positive_energy_G_bound`) is the same.
+Citation: `docs/Lasso.md`, Section 4.6, Eq. (806)–(816), and Sec. 3.1/4.7 for the
 monotone specialization.
 -/
 lemma positive_energy_integrated_bound_of_monotone
@@ -1835,6 +1008,34 @@ lemma positive_energy_integrated_bound_of_monotone
       h_mono h_regular h_lipschitz)
     (fun s hs => positiveZ_ae_differentiable_of_monotone x_lasso s hs h_mono h_regular)
 
+omit [Fintype ι] in
+/-- The time average of the positive flow is coordinatewise nonnegative, for every real `t`: for
+`t < 0` both `1 / t` and `∫₀ᵗ` are nonpositive. -/
+private lemma posAverageTrajectory_nonneg (u : ℝ → EuclideanSpace ℝ ι) (t : ℝ) :
+    Nonnegative (posAverageTrajectory u t) := by
+  intro i
+  simp only [posAverageTrajectory, euclideanOf, WithLp.equiv_symm_apply]
+  rcases le_total 0 t with ht | ht
+  · exact mul_nonneg (one_div_nonneg.2 ht) (intervalIntegral.integral_nonneg ht
+      fun v _ => posEffectiveParameter_nonnegative u v i)
+  · rw [intervalIntegral.integral_symm]
+    exact mul_nonneg_of_nonpos_of_nonpos (one_div_nonpos.2 ht)
+      (neg_nonpos.2 (intervalIntegral.integral_nonneg ht
+        fun v _ => posEffectiveParameter_nonnegative u v i))
+
+omit [Fintype ι] in
+/-- The averaged positive trajectory is the rescaled integrated trajectory divided by `s`. -/
+private lemma inv_smul_posIntegratedTrajectoryRescaled (ε s : ℝ) (u : ℝ → EuclideanSpace ℝ ι) :
+    s⁻¹ • posIntegratedTrajectoryRescaled ε u s =
+      posAverageTrajectory u (posTimeFromRescaled ε s) := by
+  ext i
+  simp only [posIntegratedTrajectoryRescaled, posAverageTrajectory, posIntegratedTrajectory,
+    euclideanOf, WithLp.equiv_symm_apply, PiLp.smul_apply, smul_eq_mul]
+  rw [← mul_assoc]
+  congr 1
+  rw [posTimeFromRescaled_def, one_div (s / 4 * _), mul_inv, inv_div]
+  ring
+
 /--
 **Positive-lasso suboptimality from the integrated energy bound.** The bound on the positive-lasso
 objective behind `positive_path_energy_bound` and `positive_path_energy_bound_of_monotone`, with
@@ -1860,130 +1061,21 @@ private theorem positive_path_energy_bound_of_integrated_bound
         (posAverageTrajectory (u ε) (posTimeFromRescaled ε s))
       ≤ posLassoMin M r lambda s +
         C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ := by
-  obtain ⟨C, hC_pos, h_energy_bound⟩ := h_int
-  use C, hC_pos
-  intro s hs δ hδ
-  have hs_inv_pos : 0 < s⁻¹ := inv_pos.mpr hs
-  have hs2_pos : 0 < s^2 := pow_pos hs 2
-  have hs_inv2_pos : 0 < s⁻¹ ^ 2 := pow_pos hs_inv_pos 2
-  filter_upwards [h_energy_bound s hs δ hδ] with ε hε
-  have hw_eq : matVec M (s⁻¹ • scaledPrimalPath x_lasso s) + lcpQ r lambda s = s⁻¹ • w s := by
-    -- From hdual_selected s hs, we have isParametricLCP.
-    -- The first condition is exactly what we need, after identifying w(s) with the slack.
-    have hlcp := hdual_selected s hs.le
-    obtain ⟨hw_eq0, -, -, -⟩ := hlcp
-    have hscale : parametricLcpQ r lambda s = s • lcpQ r lambda s :=
-      (lcpQ_smul_eq_parametricLcpQ r lambda s hs.ne').symm
-    rw [hscale] at hw_eq0
-    have hgoal :
-        s⁻¹ • w s = s⁻¹ • (s • lcpQ r lambda s + matVec M (scaledPrimalPath x_lasso s)) := by
-      rw [hw_eq0]
-    rw [hgoal, smul_add, smul_smul, inv_mul_cancel₀ hs.ne', one_smul, ← matVec_smul_eq]
-    abel
-  have hx_nonneg : Nonnegative (s⁻¹ • scaledPrimalPath x_lasso s) := by
-    obtain ⟨-, -, hz_nonneg, -⟩ := hdual_selected s hs.le
-    intro i
-    simp only [PiLp.smul_apply, smul_eq_mul]
-    exact mul_nonneg (inv_pos.mpr hs).le (hz_nonneg i)
-  have hxE_nonneg : Nonnegative (s⁻¹ • posIntegratedTrajectoryRescaled ε (u ε) s) := by
-    -- `t ↦ t⁻¹ • posIntegratedTrajectory u t` is nonnegative for *every* real `t`, not just
-    -- `t ≥ 0`: for `t < 0`, `∫₀ᵗ (nonneg) = -∫ₜ⁰ (nonneg) ≤ 0` cancels the sign of `t⁻¹ < 0`.
-    have hgen : ∀ t : ℝ, Nonnegative (t⁻¹ • posIntegratedTrajectory (u ε) t) := by
-      intro t
-      rcases lt_trichotomy t 0 with ht | ht | ht
-      · intro i
-        simp only [PiLp.smul_apply, smul_eq_mul]
-        have hti : (posIntegratedTrajectory (u ε) t) i ≤ 0 := by
-          dsimp [posIntegratedTrajectory, euclideanOf]
-          rw [intervalIntegral.integral_symm t 0, neg_nonpos]
-          exact intervalIntegral.integral_nonneg ht.le
-            (fun v _ => posEffectiveParameter_nonnegative (u ε) v i)
-        nlinarith [inv_nonpos.mpr ht.le]
-      · subst ht; intro i; simp
-      · intro i
-        simp only [PiLp.smul_apply, smul_eq_mul]
-        have hti : 0 ≤ (posIntegratedTrajectory (u ε) t) i := by
-          dsimp [posIntegratedTrajectory, euclideanOf]
-          exact intervalIntegral.integral_nonneg ht.le
-            (fun v _ => posEffectiveParameter_nonnegative (u ε) v i)
-        exact mul_nonneg (inv_nonneg.mpr ht.le) hti
-    have heq : s⁻¹ • posIntegratedTrajectoryRescaled ε (u ε) s =
-        (posTimeFromRescaled ε s)⁻¹ • posIntegratedTrajectory (u ε) (posTimeFromRescaled ε s) := by
-      dsimp [posIntegratedTrajectoryRescaled]
-      rw [smul_smul]
-      congr 1
-      rcases eq_or_ne (Real.log (1 / ε)) 0 with hL | hL
-      · dsimp [posTimeFromRescaled]; rw [hL]; simp
-      · dsimp [posTimeFromRescaled]; field_simp
-    rw [heq]
-    exact hgen _
-  have h_obj_gap := positiveLassoObjective_eq_energy M r lambda s
-    (scaledPrimalPath x_lasso s) (posIntegratedTrajectoryRescaled ε (u ε) s) (w s)
-    hx_nonneg hxE_nonneg hw_eq hdata.psd.symm
-  -- The definition of pathDelta is exactly the quadratic term with M
-  have h_delta_eq : (1 / 2 : ℝ) *
-      inner ℝ (posIntegratedTrajectoryRescaled ε (u ε) s - scaledPrimalPath x_lasso s)
-      (matVec M (posIntegratedTrajectoryRescaled ε (u ε) s - scaledPrimalPath x_lasso s)) =
-      pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-        (scaledPrimalPath x_lasso) s := by
-    rfl
-  rw [h_delta_eq] at h_obj_gap
-  have h_average_eq : posAverageTrajectory (u ε) (posTimeFromRescaled ε s) =
-      s⁻¹ • posIntegratedTrajectoryRescaled ε (u ε) s := by
-    have h1 : posAverageTrajectory (u ε) (posTimeFromRescaled ε s) =
-        (posTimeFromRescaled ε s)⁻¹ • posIntegratedTrajectory (u ε) (posTimeFromRescaled ε s) := by
-      ext i
-      dsimp [posAverageTrajectory, posIntegratedTrajectory, euclideanOf]
-      rw [one_div]
-    rw [h1]
-    dsimp [posIntegratedTrajectoryRescaled]
-    rw [smul_smul]
-    congr 1
-    rcases eq_or_ne (Real.log (1 / ε)) 0 with hL | hL
-    · dsimp [posTimeFromRescaled]; rw [hL]; simp
-    · dsimp [posTimeFromRescaled]; field_simp
-  rw [h_average_eq]
-  have h_lasso_min_eq : posLassoMin M r lambda s =
-      positiveLassoObjective M r lambda s (s⁻¹ • scaledPrimalPath x_lasso s) := by
-    have heq : s⁻¹ • scaledPrimalPath x_lasso s = x_lasso s := by
-      dsimp [scaledPrimalPath]
-      rw [smul_smul, inv_mul_cancel₀ hs.ne', one_smul]
-    rw [heq]
-    exact posLassoMin_eq_of_isPositiveLassoMinimizer M r lambda s (x_lasso s) (hx_lasso s hs)
-  rw [h_lasso_min_eq]
-  -- We now have positiveLassoObjective (...) - positiveLassoObjective (...) in h_obj_gap.
-  -- Rearranging the inequality:
-  -- A - B = s⁻¹ ^ 2 * E
-  -- E ≤ s^2 * (C * gap + δ)
-  -- So A - B ≤ s⁻¹ ^ 2 * s^2 * (C * gap + δ) = C * gap + δ
-  -- So A ≤ B + C * gap + δ
-  have h_gap_bound :
-      positiveLassoObjective M r lambda s
-        (s⁻¹ • posIntegratedTrajectoryRescaled ε (u ε) s) -
-      positiveLassoObjective M r lambda s
-        (s⁻¹ • scaledPrimalPath x_lasso s)
-      ≤ C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ := by
-    rw [h_obj_gap]
-    calc
-      s⁻¹ ^ 2 *
-          (inner ℝ (w s)
-            (posIntegratedTrajectoryRescaled ε (u ε) s - scaledPrimalPath x_lasso s) +
-          pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-            (scaledPrimalPath x_lasso) s)
-        ≤ s⁻¹ ^ 2 *
-          (s^2 * (C * suboptimalityGap lambda s
-            (positiveZDownward x_lasso s) + δ)) := by
-        exact mul_le_mul_of_nonneg_left hε hs_inv2_pos.le
-      _ = (s⁻¹ ^ 2 * s^2) *
-          (C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ) := by
-        rw [mul_assoc]
-      _ = C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ := by
-        have h_inv : s⁻¹ ^ 2 * s ^ 2 = 1 := by
-          rw [← mul_pow]
-          rw [inv_mul_cancel₀ hs.ne']
-          exact one_pow 2
-        rw [h_inv, one_mul]
-  linarith [h_gap_bound]
+  obtain ⟨C, hC, h_energy⟩ := h_int
+  refine ⟨C, hC, fun s hs δ hδ => ?_⟩
+  filter_upwards [h_energy s hs δ hδ] with ε hε
+  have hx : s⁻¹ • scaledPrimalPath x_lasso s = x_lasso s := inv_smul_smul₀ hs.ne' _
+  have hw : matVec M (s⁻¹ • scaledPrimalPath x_lasso s) + lcpQ r lambda s = s⁻¹ • w s := by
+    rw [(hdual_selected s hs.le).1, ← lcpQ_smul_eq_parametricLcpQ r lambda s hs.ne', smul_add,
+      inv_smul_smul₀ hs.ne']
+    exact (add_comm _ _).trans (congrArg _ (matVec_smul_eq M _ _))
+  have hgap := positiveLassoObjective_eq_energy M r lambda s (scaledPrimalPath x_lasso s)
+    (posIntegratedTrajectoryRescaled ε (u ε) s) (w s) (hx.symm ▸ (hx_lasso s hs).1)
+    (inv_smul_posIntegratedTrajectoryRescaled ε s (u ε) ▸ posAverageTrajectory_nonneg _ _) hw
+    hdata.psd.symm
+  rw [hx, inv_smul_posIntegratedTrajectoryRescaled, inv_pow] at hgap
+  rw [posLassoMin_eq_of_isPositiveLassoMinimizer M r lambda s (x_lasso s) (hx_lasso s hs)]
+  linarith only [hgap.trans_le ((inv_mul_le_iff₀ (pow_pos hs 2)).2 hε)]
 
 /--
 Section 4.6 final estimate: the `Δε` control implies the positive-lasso
@@ -2233,102 +1325,33 @@ theorem pos_lasso_connection_monotone
           (posAverageTrajectory (u ε) (posTimeFromRescaled ε s)))
       (𝓝[>] 0) (𝓝 (posLassoMin M r lambda s)) := by
   /-
-  INFORMAL PROOF. Lemma 4.12 supplies the regularity needed by Theorem 3.2.
-  A coordinatewise nondecreasing absolutely continuous `z` has nonnegative
-  derivative almost everywhere, so `positiveZDownward x_lasso s = 0`.
-  The approximate upper bound therefore has zero error term; feasibility of
-  the averaged positive trajectory supplies the matching lower bound. See
-  Sections 4.6--4.7 of <https://arxiv.org/abs/2509.18766> and the standard
-  a.e.-derivative characterization of absolute continuity
-  <https://en.wikipedia.org/wiki/Absolute_continuity>.
-
-  Status (verified 2026-08-01): `monotone_positive_path_regular` is proved (it in fact gives
-  the *stronger* `LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso)`, not just AC, via a
-  direct transcription of Lemma 4.12's complementarity/projection argument — no LCP
-  solution-uniqueness hypothesis is needed; see that theorem and
-  `locallyLipschitzOnCompacts_of_matVec_lipschitz` in `Bounds/Delta.lean`).
-
-  Route (b) below (Lebesgue's monotone differentiation theorem in place of
-  `h_local_affine`) is now fully scoped as a parallel `_of_monotone` chain, matching route (b)
-  precisely as sketched here previously, and is aligned with `docs/Lasso.md`: Theorem 3.1's
-  *only* hypothesis beyond Theorem 3.2's absolute continuity is monotonicity (Sec. 3.1), so the
-  paper never needs anything like piecewise-linearity — that hypothesis is a Lean-specific
-  departure of Theorem 3.2's formalization (see `pos_lasso_connection_approx`'s docstring), and
-  a monotone-specific route should not need it either. Concretely,
-  `positiveZDownward_eq_zero_of_monotone` and `positiveZUpward_eq_sum_of_monotone`
-  (`Bounds/Delta.lean`, **already fully proved**) give
-  the closed forms `positiveZDownward x_lasso ≡ 0` and `positiveZUpward x_lasso μ = ∑ i, z_i μ`
-  on `[0,∞)` directly from monotonicity + Lipschitz (Lebesgue's monotone differentiation
-  theorem via `deriv_scaledPrimalPath_coord_nonneg_of_monotone`), which is everything the rest
-  of the chain needs in place of `h_local_affine`. The chain has
-  an informal proof pointing at the general-case original it mirrors):
-  `deriv_pos_z_identities_of_monotone`, `pos_delta_bound_3_of_monotone`,
-  `positiveZ_ae_differentiable_of_monotone`, `positive_delta_complementarity_bound_of_monotone`
-  (`Bounds/Delta.lean`); `energy_complementarity_bound_of_monotone` (`Bounds/Energy.lean`);
-  `pathDelta_uniform_bound_of_monotone`, `positive_energy_deriv_bound_of_monotone`,
-  `positive_energy_integrated_bound_of_monotone`, `positive_path_energy_bound_of_monotone`
-  (this file). Each differs from its general-case counterpart *only* in sourcing
-  differentiability of `positiveZUpward`/`positiveZDownward` from `h_mono` via the closed forms
-  instead of from `h_local_affine`; every other ingredient (Cauchy-Schwarz/Lemma 4.11 bounds,
-  the uniform trajectory bound, the FTC/integration algebra) is untouched by monotonicity and
-  reused verbatim from the general-case proofs.
-
-  Given `positive_path_energy_bound_of_monotone`, the assembly here should mirror the *already
-  proved* signed-case theorem `lasso_connection_monotone` (this file): squeeze via
-  `tendsto_of_tendsto_of_tendsto_of_le_of_le'` between the constant `posLassoMin M r lambda s`
-  (lower bound, via `posLassoMin_eq_of_isPositiveLassoMinimizer`/`ciInf_le`-style feasibility,
-  as in that proof's first bullet) and `positive_path_energy_bound_of_monotone`'s upper bound
-  specialized to `positiveZDownward x_lasso s = 0` — which, unlike the general case, is not an
-  extra fact to prove: it is *exactly* `positiveZDownward_eq_zero_of_monotone`, already proved.
+  Informal proof. Lemma 4.12 supplies the regularity needed by Theorem 3.2. A coordinatewise
+  nondecreasing Lipschitz path `z` has nonnegative derivative wherever it is differentiable, so
+  `positiveZDownward x_lasso s = 0` and the upper bound of
+  `positive_path_energy_bound_of_monotone` has no error term. The averaged positive trajectory is
+  feasible, which gives the matching lower bound. See Sections 4.6--4.7 of
+  <https://arxiv.org/abs/2509.18766>.
   -/
-  have h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i,
-      (scaledPrimalPath x_lasso ν) i ≤ (scaledPrimalPath x_lasso ν') i :=
-    scaledPrimalPath_mono_of_monotoneOn M r lambda x_lasso hx_lasso h_monotone
-  have h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso) :=
-    monotone_positive_path_lipschitz M r lambda x_lasso hdata hx_lasso h_monotone
-  have h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso) :=
-    h_lipschitz.absolutelyContinuous
+  have h_mono := scaledPrimalPath_mono_of_monotoneOn M r lambda x_lasso hx_lasso h_monotone
+  have h_lipschitz := monotone_positive_path_lipschitz M r lambda x_lasso hdata hx_lasso h_monotone
+  have h_regular := h_lipschitz.absolutelyContinuous
   obtain ⟨Mdagger, w, hdual, hdual_selected⟩ :=
     exists_dual_certificate_for_positive_path M r lambda x_lasso hdata hx_lasso
-  obtain ⟨C, hC_pos, h_bound⟩ :=
+  obtain ⟨C, -, h_bound⟩ :=
     positive_path_energy_bound_of_monotone M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso
       w hdual hdual_selected h_regular h_lipschitz h_mono
-  -- Under monotonicity, `positiveZDownward` vanishes identically, so the error term in
-  -- `positive_path_energy_bound_of_monotone`'s bound is exactly `δ` (no extra `C * gap` slack).
-  have hzdown0 : positiveZDownward x_lasso s = 0 :=
-    positiveZDownward_eq_zero_of_monotone x_lasso s hs.le h_regular h_mono
-  have hgap0 : suboptimalityGap lambda s (positiveZDownward x_lasso s) = 0 := by
-    rw [hzdown0]; simp [suboptimalityGap]
-  have h_min_eq : posLassoMin M r lambda s = positiveLassoObjective M r lambda s (x_lasso s) :=
-    posLassoMin_eq_of_isPositiveLassoMinimizer M r lambda s (x_lasso s) (hx_lasso s hs)
-  rw [Metric.tendsto_nhds]
-  intro ε' hε'
-  have hδ : 0 < ε' / 2 := by linarith
-  filter_upwards [h_bound s hs (ε' / 2) hδ,
-      show Set.Ioo (0 : ℝ) 1 ∈ 𝓝[>] (0 : ℝ) from by
-        rw [mem_nhdsGT_iff_exists_Ioo_subset]
-        exact ⟨1, Set.mem_Ioi.mpr one_pos, fun _ hx => hx⟩] with ε hub hε_mem
-  obtain ⟨hε_pos, hε_lt_one⟩ := hε_mem
-  rw [hgap0, mul_zero, add_zero] at hub
-  -- Lower bound: `posAverageTrajectory (u ε) (posTimeFromRescaled ε s)` is feasible
-  -- (coordinatewise nonnegative), so `x_lasso s`'s minimality gives `posLassoMin ≤` its objective.
-  have hlog_pos : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε_pos hε_lt_one)
-  have ht_pos : 0 < posTimeFromRescaled ε s := by
-    dsimp [posTimeFromRescaled]
-    exact mul_pos (div_pos hs (by norm_num)) hlog_pos
-  have hy_nonneg : Nonnegative (posAverageTrajectory (u ε) (posTimeFromRescaled ε s)) := by
-    intro j
-    dsimp [posAverageTrajectory, euclideanOf]
-    refine mul_nonneg (div_nonneg zero_le_one ht_pos.le) ?_
-    exact intervalIntegral.integral_nonneg ht_pos.le
-      (fun v _ => posEffectiveParameter_nonnegative (u ε) v j)
-  have hlb : posLassoMin M r lambda s ≤
-      positiveLassoObjective M r lambda s
-        (posAverageTrajectory (u ε) (posTimeFromRescaled ε s)) := by
-    rw [h_min_eq]
-    exact isMinOn_iff.mp (hx_lasso s hs).2 _ hy_nonneg
-  rw [Real.dist_eq, abs_of_nonneg (by linarith [hlb])]
-  linarith [hub]
+  have hgap : suboptimalityGap lambda s (positiveZDownward x_lasso s) = 0 := by
+    rw [positiveZDownward_eq_zero_of_monotone x_lasso s hs.le h_regular h_mono]
+    simp [suboptimalityGap]
+  have hlb : ∀ ε, posLassoMin M r lambda s ≤ positiveLassoObjective M r lambda s
+      (posAverageTrajectory (u ε) (posTimeFromRescaled ε s)) := fun ε => by
+    rw [posLassoMin_eq_of_isPositiveLassoMinimizer M r lambda s (x_lasso s) (hx_lasso s hs)]
+    exact isMinOn_iff.mp (hx_lasso s hs).2 _ (posAverageTrajectory_nonneg _ _)
+  refine tendsto_order.2 ⟨fun a ha => .of_forall fun ε => ha.trans_le (hlb ε), fun a ha => ?_⟩
+  filter_upwards [h_bound s hs ((a - posLassoMin M r lambda s) / 2) (by linarith only [ha])]
+    with ε hε
+  rw [hgap, mul_zero, add_zero] at hε
+  linarith only [ha, hε]
 
 /-! ## Section 5: signed-to-positive reductions -/
 
@@ -2679,6 +1702,32 @@ lemma lasso_minimizer_to_augmented_positive_minimizer
     _ ≤ positiveLassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ y :=
         lasso_split_objective_le M r lambda μ y hy hpenalty
 
+omit [Fintype ι] in
+/-- `μ x₊ = max (μ x) 0` for `μ ≥ 0`, coordinatewise. -/
+private lemma mul_signedCanonicalSplit_inl {μ : ℝ} (hμ : 0 ≤ μ) (x : EuclideanSpace ℝ ι) (i : ι) :
+    μ * signedCanonicalSplit x (Sum.inl i) = max (μ * x i) 0 := by
+  simp [signedCanonicalSplit, coordinatePositivePart, euclideanOf, mul_max_of_nonneg _ _ hμ]
+
+omit [Fintype ι] in
+/-- `μ x₋ = max (-(μ x)) 0` for `μ ≥ 0`, coordinatewise. -/
+private lemma mul_signedCanonicalSplit_inr {μ : ℝ} (hμ : 0 ≤ μ) (x : EuclideanSpace ℝ ι) (i : ι) :
+    μ * signedCanonicalSplit x (Sum.inr i) = max (-(μ * x i)) 0 := by
+  simp [signedCanonicalSplit, coordinateNegativePart, euclideanOf, mul_max_of_nonneg _ _ hμ]
+
+/-- The positive part of a function on `(0, ∞)` that vanishes on `(0, c]` and is monotone in
+either direction is nondecreasing: an antitone such function is nonpositive. -/
+private lemma monotoneOn_max_zero_of_eq_zero {f : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
+    (h0 : ∀ μ, 0 < μ → μ ≤ c → f μ = 0)
+    (hf : MonotoneOn f (Set.Ioi 0) ∨ AntitoneOn f (Set.Ioi 0)) :
+    MonotoneOn (fun μ => max (f μ) 0) (Set.Ioi 0) := by
+  rcases hf with hf | hf
+  · exact hf.max monotoneOn_const
+  · have hle : ∀ μ ∈ Set.Ioi (0 : ℝ), f μ ≤ 0 := fun μ hμ =>
+      (le_total μ c).elim (fun h => (h0 μ hμ h).le) fun h =>
+        (hf hc hμ h).trans_eq (h0 c hc le_rfl)
+    intro a ha b hb _
+    simp only [max_eq_right (hle a ha), max_eq_right (hle b hb), le_refl]
+
 /-- A signed coordinate that is monotone in either direction becomes two
 nondecreasing coordinates after the positive/negative split.
 
@@ -2699,97 +1748,26 @@ theorem signedCanonicalSplit_scaled_monotonicity
         AntitoneOn (fun μ => μ * x μ i) (Set.Ioi 0)) :
     ∀ j : ι ⊕ ι,
       MonotoneOn (fun μ => μ * signedCanonicalSplit (x μ) j) (Set.Ioi 0) := by
-  have hpenalty : ∀ μ : ℝ, 0 < μ → 0 ≤ lambda + 1 / μ := by
-    intro μ hμ
-    have h1 := hdata.lambda_nonneg
-    have h2 : (0 : ℝ) < 1 / μ := by positivity
-    linarith
-  have hdata_aug := augmented_problem_data M r lambda hdata
-  have hy_pos : ∀ μ > 0,
-      IsPositiveLassoMinimizer (augmentedMatrix M) (augmentedVector r) lambda μ
-        (signedCanonicalSplit (x μ)) :=
-    fun μ hμ => lasso_minimizer_to_augmented_positive_minimizer M r lambda μ (x μ)
-      (hpenalty μ hμ) (hmin μ hμ)
-  -- Lemma 4.10 for the augmented positive system: `z(μ) = μ • signedCanonicalSplit(x μ)`
-  -- vanishes for small `μ`, hence (since `μ ≠ 0` there) `signedCanonicalSplit (x μ) = 0`,
-  -- hence `x μ = 0` itself (both `max(x μ i, 0)` and `max(-(x μ i), 0)` vanish).
-  obtain ⟨μ0, hμ0pos, hzero⟩ :=
+  -- Lemma 4.10 for the augmented positive system: `μ • signedCanonicalSplit (x μ)` vanishes for
+  -- small `μ`, hence so does `μ * x μ i`.
+  obtain ⟨c, hc, hzero⟩ :=
     scaled_path_zero_near_zero (augmentedMatrix M) (augmentedVector r) lambda
-      (fun μ => signedCanonicalSplit (x μ)) hdata_aug hy_pos
-  have hxzero : ∀ μ, 0 < μ → μ ≤ μ0 → x μ = 0 := by
-    intro μ hμpos hμle
-    have hz := hzero μ ⟨hμpos.le, hμle⟩
-    dsimp only [scaledPrimalPath] at hz
-    have hsplit0 : signedCanonicalSplit (x μ) = 0 := by
-      rcases smul_eq_zero.mp hz with h | h
-      · exact absurd h hμpos.ne'
-      · exact h
-    ext i
-    have hinl : signedCanonicalSplit (x μ) (Sum.inl i) =
-        (0 : EuclideanSpace ℝ (ι ⊕ ι)) (Sum.inl i) := by rw [hsplit0]
-    have hinr : signedCanonicalSplit (x μ) (Sum.inr i) =
-        (0 : EuclideanSpace ℝ (ι ⊕ ι)) (Sum.inr i) := by rw [hsplit0]
-    change max (x μ i) 0 = 0 at hinl
-    change max (-(x μ i)) 0 = 0 at hinr
-    change x μ i = 0
-    have h1 : x μ i ≤ 0 := by
-      have := le_max_left (x μ i) 0; rw [hinl] at this; linarith
-    have h2 : 0 ≤ x μ i := by
-      have := le_max_left (-x μ i) 0; rw [hinr] at this; linarith
-    linarith
-  -- An antitone `μ * x μ i` that vanishes on `(0, μ0]` stays `≤ 0` everywhere on `(0,∞)`;
-  -- symmetrically a monotone one stays `≥ 0`.
-  have hg_le_zero : ∀ i, AntitoneOn (fun μ => μ * x μ i) (Set.Ioi 0) →
-      ∀ μ ∈ Set.Ioi (0 : ℝ), μ * x μ i ≤ 0 := by
-    intro i hanti μ hμ
-    rcases le_total μ μ0 with hle | hge
-    · rw [hxzero μ hμ hle]; simp
-    · have hμ0mem : μ0 ∈ Set.Ioi (0 : ℝ) := hμ0pos
-      have hle' := hanti hμ0mem hμ hge
-      dsimp only at hle'
-      rw [hxzero μ0 hμ0pos le_rfl] at hle'
-      simpa using hle'
-  have hg_ge_zero : ∀ i, MonotoneOn (fun μ => μ * x μ i) (Set.Ioi 0) →
-      ∀ μ ∈ Set.Ioi (0 : ℝ), 0 ≤ μ * x μ i := by
-    intro i hmono μ hμ
-    rcases le_total μ μ0 with hle | hge
-    · rw [hxzero μ hμ hle]; simp
-    · have hμ0mem : μ0 ∈ Set.Ioi (0 : ℝ) := hμ0pos
-      have hle' := hmono hμ0mem hμ hge
-      dsimp only at hle'
-      rw [hxzero μ0 hμ0pos le_rfl] at hle'
-      simpa using hle'
-  intro j
-  cases j with
-  | inl i =>
-    -- `μ • signedCanonicalSplit(xμ)(inl i) = max(μ x μ i, 0)` on `(0,∞)`: directly monotone
-    -- when `μ x μ i` is monotone, and constant `0` (hence monotone) when it is antitone.
-    intro a ha b hb hab
-    dsimp only
-    have hcast : ∀ μ ∈ Set.Ioi (0 : ℝ),
-        μ * signedCanonicalSplit (x μ) (Sum.inl i) = max (μ * x μ i) 0 := by
-      intro μ hμ
-      change μ * max (x μ i) 0 = max (μ * x μ i) 0
-      rw [mul_max_of_nonneg _ _ hμ.le, mul_zero]
-    rw [hcast a ha, hcast b hb]
-    rcases hx i with hg | hg
-    · exact max_le_max (hg ha hb hab) le_rfl
-    · rw [max_eq_right (hg_le_zero i hg a ha), max_eq_right (hg_le_zero i hg b hb)]
-  | inr i =>
-    -- Symmetric, with `max(-(μ x μ i), 0)`: monotone when `μ x μ i` is antitone, constant
-    -- `0` when it is monotone.
-    intro a ha b hb hab
-    dsimp only
-    have hcast : ∀ μ ∈ Set.Ioi (0 : ℝ),
-        μ * signedCanonicalSplit (x μ) (Sum.inr i) = max (-(μ * x μ i)) 0 := by
-      intro μ hμ
-      change μ * max (-(x μ i)) 0 = max (-(μ * x μ i)) 0
-      rw [mul_max_of_nonneg _ _ hμ.le, mul_neg, mul_zero]
-    rw [hcast a ha, hcast b hb]
-    rcases hx i with hg | hg
-    · rw [max_eq_right (by linarith [hg_ge_zero i hg a ha] : -(a * x a i) ≤ 0),
-        max_eq_right (by linarith [hg_ge_zero i hg b hb] : -(b * x b i) ≤ 0)]
-    · exact max_le_max (neg_le_neg (hg ha hb hab)) le_rfl
+      (fun μ => signedCanonicalSplit (x μ)) (augmented_problem_data M r lambda hdata)
+      fun μ hμ => lasso_minimizer_to_augmented_positive_minimizer M r lambda μ (x μ)
+        (add_nonneg hdata.lambda_nonneg (one_div_pos.2 hμ).le) (hmin μ hμ)
+  have h0 : ∀ i μ, 0 < μ → μ ≤ c → μ * x μ i = 0 := by
+    intro i μ hμ hμc
+    have hz : ∀ j, μ * signedCanonicalSplit (x μ) j = 0 := fun j => by
+      simpa [scaledPrimalPath] using congrArg (fun y => y.ofLp j) (hzero μ ⟨hμ.le, hμc⟩)
+    have h1 := (mul_signedCanonicalSplit_inl hμ.le (x μ) i).symm.trans (hz _)
+    have h2 := (mul_signedCanonicalSplit_inr hμ.le (x μ) i).symm.trans (hz _)
+    exact le_antisymm (max_eq_right_iff.1 h1) (neg_nonpos.1 (max_eq_right_iff.1 h2))
+  rintro (i | i)
+  · exact (monotoneOn_max_zero_of_eq_zero hc (h0 i) (hx i)).congr fun μ hμ =>
+      (mul_signedCanonicalSplit_inl (Set.mem_Ioi.1 hμ).le (x μ) i).symm
+  · exact (monotoneOn_max_zero_of_eq_zero hc (fun μ hμ hμc => neg_eq_zero.2 (h0 i μ hμ hμc))
+      ((hx i).symm.imp AntitoneOn.neg MonotoneOn.neg)).congr fun μ hμ =>
+        (mul_signedCanonicalSplit_inr (Set.mem_Ioi.1 hμ).le (x μ) i).symm
 
 /--
 Lemma 5.1(3): equality of the signed lasso minimum and the augmented positive
@@ -2888,9 +1866,10 @@ lemma posDlnVectorField_signedToPositiveWeights_eq
   rw [(hasGradientAt_posDlnObjective (augmentedMatrix M) (augmentedVector r) lambda
     (augmentedMatrix_isSymm M hM) (euclideanOf (Sum.elim ppos pneg))).gradient]
   rw [coordinateSquare_sumElim, augmentedMatrix_matVec]
-  have hdiff : matVec M (coordinateSquare ppos) - matVec M (coordinateSquare pneg) =
-      matVec M (hadamard u v) := by
-    rw [← matVec_sub, coordinateSquare_half_add_sub_eq_hadamard]
+  have hd : ∀ i, (matVec M (coordinateSquare ppos)).ofLp i -
+      (matVec M (coordinateSquare pneg)).ofLp i = (matVec M (hadamard u v)).ofLp i := fun i => by
+    rw [← PiLp.sub_apply, ← matVec_sub, coordinateSquare_half_add_sub_eq_hadamard]
+  have hbridge : (WithLp.toLp 2 fun i : ι => u.ofLp i * v.ofLp i) = hadamard u v := rfl
   dsimp only [dlnVectorField]
   rw [(hasGradientAt_dlnObjective_left M r lambda hM u v).gradient,
       (hasGradientAt_dlnObjective_right M r lambda hM u v).gradient]
@@ -2902,18 +1881,11 @@ lemma posDlnVectorField_signedToPositiveWeights_eq
       WithLp.ofLp_smul, smul_add, smul_neg, PiLp.smul_apply, Sum.elim_inl, Pi.add_apply,
       Pi.neg_apply, Pi.smul_apply, smul_eq_mul, WithLp.ofLp_sub, PiLp.neg_apply, Pi.sub_apply,
       augmentedVector_apply_inl]
-    have hbridge : (WithLp.toLp 2 fun i : ι => u.ofLp i * v.ofLp i) = hadamard u v := rfl
     rw [hbridge]
-    have hd :
-        (matVec M (coordinateSquare ppos)).ofLp i - (matVec M (coordinateSquare pneg)).ofLp i =
-          (matVec M (hadamard u v)).ofLp i := by
-      have h := hdiff
-      apply_fun (fun x => x.ofLp i) at h
-      simpa using h
     have hppos_val : ppos.ofLp i = 2⁻¹ * u.ofLp i + 2⁻¹ * v.ofLp i := by
       simp [hppos, smul_eq_mul]
     rw [hppos_val]
-    linear_combination (u.ofLp i + v.ofLp i) * hd
+    linear_combination (u.ofLp i + v.ofLp i) * hd i
   | inr i =>
     simp only [signedToPositiveWeights, one_div, hadamard, euclideanOf, WithLp.equiv_symm_apply,
       PiLp.sub_apply, neg_add_rev, WithLp.equiv_apply, WithLp.ofLp_add, WithLp.ofLp_neg,
@@ -2921,18 +1893,11 @@ lemma posDlnVectorField_signedToPositiveWeights_eq
       Pi.sub_apply, Pi.add_apply, Pi.neg_apply, smul_eq_mul, ne_eq, OfNat.ofNat_ne_zero,
       not_false_eq_true, mul_inv_cancel_left₀, WithLp.ofLp_sub, PiLp.neg_apply,
       augmentedVector_apply_inr, sub_neg_eq_add]
-    have hbridge : (WithLp.toLp 2 fun i : ι => u.ofLp i * v.ofLp i) = hadamard u v := rfl
     rw [hbridge]
-    have hd :
-        (matVec M (coordinateSquare ppos)).ofLp i - (matVec M (coordinateSquare pneg)).ofLp i =
-          (matVec M (hadamard u v)).ofLp i := by
-      have h := hdiff
-      apply_fun (fun x => x.ofLp i) at h
-      simpa using h
     have hpneg_val : pneg.ofLp i = 2⁻¹ * u.ofLp i - 2⁻¹ * v.ofLp i := by
       simp [hpneg, smul_eq_mul]; ring
     rw [hpneg_val]
-    linear_combination (v.ofLp i - u.ofLp i) * hd
+    linear_combination (v.ofLp i - u.ofLp i) * hd i
 
 omit [Fintype ι] in
 /-- Coordinatewise components of the signed-to-positive initialization. -/
@@ -3208,90 +2173,42 @@ lemma positiveZDownward_signedCanonicalSplit_eq
     (μ : ℝ) (hμ : 0 ≤ μ) :
     positiveZDownward (fun ν => signedCanonicalSplit (x_lasso ν)) μ =
       signedZDownward x_lasso μ := by
-  set y : ℝ → EuclideanSpace ℝ (ι ⊕ ι) := fun ν => signedCanonicalSplit (x_lasso ν) with hy_def
-  have hac_y : AbsolutelyContinuousOnInterval (scaledPrimalPath y) 0 μ :=
-    h_regular.absolutelyContinuousOn_Icc 0 μ le_rfl hμ
-  simp only [positiveZDownward_def]
-  rw [Fintype.sum_sum_type]
-  simp only [signedZDownward_def]
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  have hy_inl :
-      (fun u' => u' * (y u').ofLp (Sum.inl i)) = fun u' => u' * max (x_lasso u' i) 0 := by
-    funext u'; simp [y, signedCanonicalSplit, coordinatePositivePart, euclideanOf]
-  have hy_inr :
-      (fun u' => u' * (y u').ofLp (Sum.inr i)) = fun u' => u' * max (-(x_lasso u' i)) 0 := by
-    funext u'; simp [y, signedCanonicalSplit, coordinateNegativePart, euclideanOf]
-  rw [hy_inl, hy_inr]
-  have hac_inl : AbsolutelyContinuousOnInterval (fun u => u * max (x_lasso u i) 0) 0 μ := by
-    have h := absolutelyContinuousOnInterval_apply hac_y (Sum.inl i)
-    have heq : (fun u => (scaledPrimalPath y u) (Sum.inl i)) =
-        fun u => u * max (x_lasso u i) 0 := by
-      funext u
-      simp [scaledPrimalPath, y, signedCanonicalSplit, coordinatePositivePart, euclideanOf,
-        smul_eq_mul]
-    rwa [heq] at h
-  have hac_inr : AbsolutelyContinuousOnInterval (fun u => u * max (-(x_lasso u i)) 0) 0 μ := by
-    have h := absolutelyContinuousOnInterval_apply hac_y (Sum.inr i)
-    have heq : (fun u => (scaledPrimalPath y u) (Sum.inr i)) =
-        fun u => u * max (-(x_lasso u i)) 0 := by
-      funext u
-      simp [scaledPrimalPath, y, signedCanonicalSplit, coordinateNegativePart, euclideanOf,
-        smul_eq_mul]
-    rwa [heq] at h
-  have hint_inl : IntervalIntegrable
-      (fun u => max 0 (-deriv (fun u' => u' * max (x_lasso u' i) 0) u)) volume 0 μ :=
-    intervalIntegrable_max_zero_neg_deriv_of_ac hac_inl
-  have hint_inr : IntervalIntegrable
-      (fun u => max 0 (-deriv (fun u' => u' * max (-(x_lasso u' i)) 0) u)) volume 0 μ :=
-    intervalIntegrable_max_zero_neg_deriv_of_ac hac_inr
-  have hint_inl' : IntervalIntegrable
-      (fun u => (1 + u) * max 0 (-deriv (fun u' => u' * max (x_lasso u' i) 0) u)) volume 0 μ := by
-    have h2 := hint_inl.continuousOn_mul
-      (show ContinuousOn (fun u : ℝ => (1 : ℝ) + u) (Set.uIcc 0 μ) by fun_prop)
-    simpa [mul_comm] using h2
-  have hint_inr' : IntervalIntegrable
-      (fun u => (1 + u) * max 0 (-deriv (fun u' => u' * max (-(x_lasso u' i)) 0) u))
-      volume 0 μ := by
-    have h2 := hint_inr.continuousOn_mul
-      (show ContinuousOn (fun u : ℝ => (1 : ℝ) + u) (Set.uIcc 0 μ) by fun_prop)
-    simpa [mul_comm] using h2
-  rw [← intervalIntegral.integral_add hint_inl' hint_inr']
-  apply intervalIntegral.integral_congr_Ioo_of_le hμ
-  intro u hu
-  dsimp only
-  have hu0 : 0 < u := hu.1
-  have hderiv_inl : deriv (fun u' => u' * max (x_lasso u' i) 0) u =
+  have hint : ∀ j, IntervalIntegrable (fun u => (1 + u) *
+      max 0 (-deriv (fun u' => u' * signedCanonicalSplit (x_lasso u') j) u)) volume 0 μ := fun j =>
+    (intervalIntegrable_max_zero_neg_deriv_of_ac (absolutelyContinuousOnInterval_apply
+      (h_regular.absolutelyContinuousOn_Icc 0 μ le_rfl hμ) j)).continuousOn_mul (by fun_prop)
+  rw [positiveZDownward_def, signedZDownward_def, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← intervalIntegral.integral_add (hint _) (hint _)]
+  refine intervalIntegral.integral_congr_Ioo_of_le hμ fun u hu => ?_
+  have hinl : deriv (fun u' => u' * signedCanonicalSplit (x_lasso u') (Sum.inl i)) u =
       deriv (fun u' => max (u' * x_lasso u' i) 0) u := by
-    apply Filter.EventuallyEq.deriv_eq
-    filter_upwards [Ioi_mem_nhds hu0] with t ht
-    rw [mul_max_of_nonneg _ _ (Set.mem_Ioi.mp ht).le, mul_zero]
-  have hderiv_inr : deriv (fun u' => u' * max (-(x_lasso u' i)) 0) u =
+    refine Filter.EventuallyEq.deriv_eq ?_
+    filter_upwards [Ioi_mem_nhds hu.1] with t ht
+    exact mul_signedCanonicalSplit_inl (Set.mem_Ioi.1 ht).le _ i
+  have hinr : deriv (fun u' => u' * signedCanonicalSplit (x_lasso u') (Sum.inr i)) u =
       deriv (fun u' => max (-(u' * x_lasso u' i)) 0) u := by
-    apply Filter.EventuallyEq.deriv_eq
-    filter_upwards [Ioi_mem_nhds hu0] with t ht
-    rw [mul_max_of_nonneg _ _ (Set.mem_Ioi.mp ht).le, mul_neg, mul_zero]
-  rw [hderiv_inl, hderiv_inr]
+    refine Filter.EventuallyEq.deriv_eq ?_
+    filter_upwards [Ioi_mem_nhds hu.1] with t ht
+    exact mul_signedCanonicalSplit_inr (Set.mem_Ioi.1 ht).le _ i
+  simp only [hinl, hinr]
   ring
 
 /-! ## Signed-lasso main theorems -/
 
-omit [Fintype ι] in
-/--
-Coordinatewise nonnegativity of the positive-flow time average, for nonnegative
-times.  Since `posEffectiveParameter u v` is nonnegative for every `v`
-(`posEffectiveParameter_nonnegative`), its average over `[0, t]` is nonnegative
-for `t ≥ 0`, by `intervalIntegral.integral_nonneg`.
--/
-private lemma posAverageTrajectory_nonneg
-    (u : ℝ → EuclideanSpace ℝ ι) (t : ℝ) (ht : 0 ≤ t) :
-    Nonnegative (posAverageTrajectory u t) := by
-  intro j
-  dsimp [posAverageTrajectory, euclideanOf]
-  refine mul_nonneg (div_nonneg zero_le_one ht) ?_
-  exact intervalIntegral.integral_nonneg ht
-    (fun v _ => posEffectiveParameter_nonnegative u v j)
+/-- Sections 5.1--5.2 of `docs/Lasso.md`: the averaged signed trajectory is the difference of the
+two halves of the averaged augmented positive trajectory, so its lasso objective is at most the
+augmented positive objective (Lemma 5.1(1)). -/
+private lemma lassoObjective_averageTrajectory_le
+    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) {lambda s : ℝ} (hpenalty : 0 ≤ lambda + 1 / s)
+    {w : ℝ → WithLp 2 (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (hw : Continuous w) (ε : ℝ) :
+    lassoObjective M r lambda s (averageTrajectory w (timeFromRescaled ε s)) ≤
+      positiveLassoObjective (augmentedMatrix M) (augmentedVector r) lambda s
+        (posAverageTrajectory (fun τ => signedToPositiveWeights (w (2 * τ)))
+          (posTimeFromRescaled ε s)) := by
+  rw [signed_average_eq_split_positive_average w (timeFromRescaled ε s) hw,
+    ← posTimeFromRescaled_eq_half_timeFromRescaled]
+  exact lasso_split_objective_le M r lambda s _ (posAverageTrajectory_nonneg _ _) hpenalty
 
 /--
 Theorem 2.2: an approximate connection to the lasso minimum in the general case.
@@ -3341,11 +2258,8 @@ theorem lasso_connection_approx
   set y : ℝ → EuclideanSpace ℝ (ι ⊕ ι) := fun μ => signedCanonicalSplit (x_lasso μ) with hy_def
   set u_pos : ℝ → ℝ → EuclideanSpace ℝ (ι ⊕ ι) :=
     fun ε τ => signedToPositiveWeights ((w ε) (2 * τ)) with hu_pos_def
-  have hpenalty : ∀ μ : ℝ, 0 < μ → 0 ≤ lambda + 1 / μ := by
-    intro μ hμ
-    have h1 := hdata.lambda_nonneg
-    have h2 : (0 : ℝ) < 1 / μ := by positivity
-    linarith
+  have hpenalty : ∀ μ : ℝ, 0 < μ → 0 ≤ lambda + 1 / μ := fun μ hμ =>
+    add_nonneg hdata.lambda_nonneg (one_div_pos.2 hμ).le
   have hdata_aug : ProblemData (augmentedMatrix M) (augmentedVector r) lambda :=
     augmented_problem_data M r lambda hdata
   have hβ_aug : NonzeroCoordinates (signedToPositiveInitialization β γ) :=
@@ -3375,25 +2289,9 @@ theorem lasso_connection_approx
       (hx_lasso s hs)).symm
   have h_bound := h_pos_bound s hs δ hδ
   rw [hZeq, h_min_eq] at h_bound
-  filter_upwards [h_bound, show Set.Ioo (0 : ℝ) 1 ∈ 𝓝[>] (0 : ℝ) from by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨1, Set.mem_Ioi.mpr one_pos, fun _ hx => hx⟩] with ε hεb hε
-  obtain ⟨hε_pos, hε_lt_one⟩ := hε
-  have hlog_pos : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε_pos hε_lt_one)
-  have ht_pos : 0 < posTimeFromRescaled ε s := by
-    dsimp [posTimeFromRescaled]
-    exact mul_pos (div_pos hs (by norm_num)) hlog_pos
-  have hy_nonneg : Nonnegative (posAverageTrajectory (u_pos ε) (posTimeFromRescaled ε s)) :=
-    posAverageTrajectory_nonneg (u_pos ε) (posTimeFromRescaled ε s) ht_pos.le
-  have heq : averageTrajectory (w ε) (timeFromRescaled ε s) =
-      splitDifference (posAverageTrajectory (u_pos ε) (posTimeFromRescaled ε s)) := by
-    rw [signed_average_eq_split_positive_average (w ε) (timeFromRescaled ε s)
-        (hw ε hε_pos).cont_diff.continuous,
-      ← posTimeFromRescaled_eq_half_timeFromRescaled]
-  rw [heq]
-  refine le_trans ?_ hεb
-  exact lasso_split_objective_le M r lambda s
-    (posAverageTrajectory (u_pos ε) (posTimeFromRescaled ε s)) hy_nonneg (hpenalty s hs)
+  filter_upwards [h_bound, self_mem_nhdsWithin] with ε hεb hε
+  exact (lassoObjective_averageTrajectory_le M r (hpenalty s hs)
+    (hw ε hε).cont_diff.continuous ε).trans hεb
 
 /--
 Theorem 2.1: under monotonicity, the signed average trajectory exactly connects
@@ -3444,11 +2342,8 @@ theorem lasso_connection_monotone
   set y : ℝ → EuclideanSpace ℝ (ι ⊕ ι) := fun μ => signedCanonicalSplit (x_lasso μ) with hy_def
   set u_pos : ℝ → ℝ → EuclideanSpace ℝ (ι ⊕ ι) :=
     fun ε τ => signedToPositiveWeights ((w ε) (2 * τ)) with hu_pos_def
-  have hpenalty : ∀ μ : ℝ, 0 < μ → 0 ≤ lambda + 1 / μ := by
-    intro μ hμ
-    have h1 := hdata.lambda_nonneg
-    have h2 : (0 : ℝ) < 1 / μ := by positivity
-    linarith
+  have hpenalty : ∀ μ : ℝ, 0 < μ → 0 ≤ lambda + 1 / μ := fun μ hμ =>
+    add_nonneg hdata.lambda_nonneg (one_div_pos.2 hμ).le
   have hdata_aug : ProblemData (augmentedMatrix M) (augmentedVector r) lambda :=
     augmented_problem_data M r lambda hdata
   have hβ_aug : NonzeroCoordinates (signedToPositiveInitialization β γ) :=
@@ -3475,36 +2370,12 @@ theorem lasso_connection_monotone
   · -- `lassoMin M r lambda s` lower-bounds every value of the signed objective, since
     -- `lassoMin` is the infimum of `lassoObjective` and `x_lasso s` witnesses the
     -- boundedness needed to apply `ciInf_le`.
-    refine Filter.Eventually.of_forall (fun ε => ?_)
-    have hbdd : BddBelow (Set.range (lassoObjective M r lambda s)) :=
-      ⟨lassoObjective M r lambda s (x_lasso s), by
-        rintro _ ⟨z, rfl⟩
-        exact isMinOn_iff.mp (hx_lasso s hs) z (Set.mem_univ z)⟩
-    exact ciInf_le hbdd _
-  · -- For `ε` small enough that `log(1/ε) > 0`, the signed average trajectory equals the
-    -- difference of the augmented positive trajectory's two halves
-    -- (`signed_average_eq_split_positive_average`), and Lemma 5.1(1)
-    -- (`lasso_split_objective_le`) bounds its signed objective by the augmented positive
-    -- objective.
-    filter_upwards [show Set.Ioo (0 : ℝ) 1 ∈ 𝓝[>] (0 : ℝ) from by
-      rw [mem_nhdsGT_iff_exists_Ioo_subset]
-      exact ⟨1, Set.mem_Ioi.mpr one_pos, fun _ hx => hx⟩] with ε hε
-    obtain ⟨hε_pos, hε_lt_one⟩ := hε
-    have hlog_pos : 0 < Real.log (1 / ε) :=
-      Real.log_pos (one_lt_one_div hε_pos hε_lt_one)
-    have ht_pos : 0 < posTimeFromRescaled ε s := by
-      dsimp [posTimeFromRescaled]
-      exact mul_pos (div_pos hs (by norm_num)) hlog_pos
-    have hy_nonneg : Nonnegative (posAverageTrajectory (u_pos ε) (posTimeFromRescaled ε s)) :=
-      posAverageTrajectory_nonneg (u_pos ε) (posTimeFromRescaled ε s) ht_pos.le
-    have heq : averageTrajectory (w ε) (timeFromRescaled ε s) =
-        splitDifference (posAverageTrajectory (u_pos ε) (posTimeFromRescaled ε s)) := by
-      rw [signed_average_eq_split_positive_average (w ε) (timeFromRescaled ε s)
-          (hw ε hε_pos).cont_diff.continuous,
-        ← posTimeFromRescaled_eq_half_timeFromRescaled]
-    rw [heq]
-    exact lasso_split_objective_le M r lambda s
-      (posAverageTrajectory (u_pos ε) (posTimeFromRescaled ε s)) hy_nonneg (hpenalty s hs)
+    refine .of_forall fun ε => ciInf_le ⟨lassoObjective M r lambda s (x_lasso s), ?_⟩ _
+    rintro _ ⟨z, rfl⟩
+    exact isMinOn_iff.mp (hx_lasso s hs) z (Set.mem_univ z)
+  · filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact lassoObjective_averageTrajectory_le M r (hpenalty s hs)
+      (hw ε hε).cont_diff.continuous ε
 
 end Lasso
 

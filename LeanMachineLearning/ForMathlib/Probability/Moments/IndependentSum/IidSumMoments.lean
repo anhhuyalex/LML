@@ -86,7 +86,7 @@ theorem integral_sub_integral_pow_of_abs_le {F G : Ω → ℝ} (hF : AEStronglyM
     exact pow_le_pow_left₀ (abs_nonneg _) (hb x) j
   refine ⟨?_, fun j => (hdom j).mono' ((hF.sub aestronglyMeasurable_const).pow j)
     (ae_of_all _ (hbj j)), fun j => norm_integral_le_of_norm_le (hdom j) (ae_of_all _ (hbj j))⟩
-  rw [integral_sub hFi (integrable_const _), integral_const, probReal_univ, one_smul, sub_self]
+  exact (integral_sub hFi (integrable_const _)).trans (by simp)
 
 /-- **Moments of a sum of two independent variables:**
 `𝔼 (X + Y)^k = ∑_{j ≤ k} C(k, j) 𝔼 X^j 𝔼 Y^{k-j}`, for variables valued in any `RCLike`

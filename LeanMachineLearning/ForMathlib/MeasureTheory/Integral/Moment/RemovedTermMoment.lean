@@ -120,9 +120,15 @@ theorem integral_mul_sum_sub_sq_le_of_symm {α ι : Type*} [MeasurableSpace α] 
     have h1 := integral_sub ((integrable_finsetSum Finset.univ fun j _ => hTX j).const_mul c)
       (hX.const_mul r)
     have h2 := integral_sub ((hTX i).const_mul (c * Fintype.card ι)) (hX.const_mul r)
-    rw [integral_const_mul, integral_finsetSum _ fun j _ => hTX j,
-      Finset.sum_congr rfl fun j _ => hsymm j, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      ← mul_assoc, ← integral_const_mul, ← h2] at h1
+    have hsum : ∑ j, ∫ a, T j a * (c * ∑ l, T l a - r) ∂Q =
+        Fintype.card ι * ∫ a, T i a * (c * ∑ l, T l a - r) ∂Q := by
+      rw [Finset.sum_congr rfl fun j _ => hsymm j, Finset.sum_const, Finset.card_univ,
+        nsmul_eq_mul]
+    have hone : ∫ a, c * ∑ j, T j a * (c * ∑ l, T l a - r) ∂Q =
+        ∫ a, c * Fintype.card ι * (T i a * (c * ∑ l, T l a - r)) ∂Q := by
+      simp only [integral_const_mul]
+      rw [integral_finsetSum _ fun j _ => hTX j, hsum, mul_assoc]
+    rw [hone, ← h2] at h1
     refine Eq.trans (congrArg (integral Q) (funext fun a => ?_))
       (h1.trans (congrArg (integral Q) (funext fun a => ?_)))
     · rw [← Finset.sum_mul]
@@ -140,6 +146,27 @@ theorem integral_mul_sum_sub_sq_le_of_symm {α ι : Type*} [MeasurableSpace α] 
       (abs_mul_le_mul_of_abs_le (abs_of_nonneg hc).le ha))
     beta_reduce
     linarith
+
+/-- The moment of order `m + 1` of `n⁻¹ ∑_{l ∈ S} T_l` is `|S| / n` times the average with one term
+singled out, if this average is the same for all terms. -/
+private theorem integral_inv_mul_sum_pow_succ_eq {α ι : Type*} [MeasurableSpace α] {Q : Measure α}
+    {T : ι → α → ℝ} {n : ℝ} (hn : 0 < n) {S : Finset ι} {m : ℕ} {i : ι}
+    (hint : ∀ j, Integrable (fun a => T j a * (n⁻¹ * ∑ l ∈ S, T l a) ^ m) Q)
+    (hsymm : ∀ j ∈ S, ∫ a, T j a * (n⁻¹ * ∑ l ∈ S, T l a) ^ m ∂Q =
+      ∫ a, T i a * (n⁻¹ * ∑ l ∈ S, T l a) ^ m ∂Q) :
+    ∫ a, (n⁻¹ * ∑ l ∈ S, T l a) ^ (m + 1) ∂Q =
+      S.card / n * ∫ a, T i a * (n⁻¹ * ∑ l ∈ S, T l a) ^ m ∂Q := by
+  have hcard : (S.card : ℝ) * ∫ a, T i a * (n⁻¹ * ∑ l ∈ S, T l a) ^ m ∂Q =
+      ∫ a, ∑ j ∈ S, T j a * (n⁻¹ * ∑ l ∈ S, T l a) ^ m ∂Q := by
+    rw [integral_finsetSum _ fun j _ => hint j, Finset.sum_congr rfl hsymm, Finset.sum_const,
+      nsmul_eq_mul]
+  rw [div_mul_eq_mul_div, eq_div_iff hn.ne', hcard, ← integral_mul_const]
+  refine congrArg (integral Q) (funext fun a => ?_)
+  have h := mul_inv_cancel_left₀ hn.ne' (∑ l ∈ S, T l a)
+  rw [← Finset.sum_mul]
+  generalize n⁻¹ * ∑ l ∈ S, T l a = y at h ⊢
+  rw [← h]
+  ring
 
 /-- **Even moments of normalized partial sums of exchangeable variables.** Let `T i` be bounded by
 `b`, and let `X_S = n⁻¹ ∑ i ∈ S, T i`. Suppose that all `i ∈ S` have the same average of `T i`
@@ -173,24 +200,13 @@ theorem integral_inv_mul_sum_even_pow_le {α ι : Type*} [MeasurableSpace α] {Q
     rcases S.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
     · simpa using hWnn (k + 1)
     have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 ((Finset.card_pos.2 ⟨i, hi⟩).trans_le (hcard S))
-    -- the moment is `|S| / n ≤ 1` times the average with one term singled out
-    have hsum : ∫ a, ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 2) ∂Q =
-        S.card / n * ∫ a, T i a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1) ∂Q := by
-      have hint (j : ι) : Integrable
-          (fun a => T j a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1)) Q := by
-        refine .of_bound ((hT j).mul ((hX S).pow _)) (b * b ^ (2 * k + 1)) ?_
-        filter_upwards [hTb j, hXb S] with a h1 h2
-        exact abs_mul_le_mul_of_abs_le h1
-          ((abs_pow _ _).trans_le (pow_le_pow_left₀ (abs_nonneg _) h2 _))
-      rw [div_mul_eq_mul_div, eq_div_iff hn0.ne', ← nsmul_eq_mul, ← Finset.sum_const,
-        ← Finset.sum_congr rfl fun j hj => hsymm k S j hj i hi,
-        ← integral_finsetSum _ fun j _ => hint j, ← integral_mul_const]
-      refine congrArg (integral Q) (funext fun a => ?_)
-      have h := mul_inv_cancel_left₀ hn0.ne' (∑ l ∈ S, T l a)
-      rw [← Finset.sum_mul]
-      generalize (n : ℝ)⁻¹ * ∑ l ∈ S, T l a = y at h ⊢
-      rw [← h]
-      ring
+    have hint (j : ι) : Integrable
+        (fun a => T j a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1)) Q := by
+      refine .of_bound ((hT j).mul ((hX S).pow _)) (b * b ^ (2 * k + 1)) ?_
+      filter_upwards [hTb j, hXb S] with a h1 h2
+      exact abs_mul_le_mul_of_abs_le h1
+        ((abs_pow _ _).trans_le (pow_le_pow_left₀ (abs_nonneg _) h2 _))
+    have hsum := integral_inv_mul_sum_pow_succ_eq hn0 hint fun j hj => hsymm k S j hj i hi
     have hle : ∫ a, ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 2) ∂Q ≤
         ∫ a, T i a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1) ∂Q := by
       have h0 : 0 ≤ ∫ a, ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 2) ∂Q :=
@@ -202,8 +218,10 @@ theorem integral_inv_mul_sum_even_pow_le {α ι : Type*} [MeasurableSpace α] {Q
     have hdiff : ∀ᵐ a ∂Q, |(n : ℝ)⁻¹ * ∑ l ∈ S, T l a - (n : ℝ)⁻¹ * ∑ l ∈ S.erase i, T l a| ≤
         b / n := by
       filter_upwards [hTb i] with a ha
-      rw [← mul_sub, ← Finset.sum_erase_add _ _ hi, add_sub_cancel_left, abs_mul,
-        abs_of_pos (inv_pos.2 hn0), inv_mul_eq_div]
+      have hsub : (n : ℝ)⁻¹ * ∑ l ∈ S, T l a - (n : ℝ)⁻¹ * ∑ l ∈ S.erase i, T l a =
+          T i a / n := by
+        rw [← mul_sub, ← Finset.sum_erase_add _ _ hi, add_sub_cancel_left, inv_mul_eq_div]
+      rw [hsub, abs_div, abs_of_pos hn0]
       exact div_le_div_of_nonneg_right ha hn0.le
     refine (integral_even_pow_le_of_removed_term (A := A k) (hT i) (hX S) (hX (S.erase i)) hb
       (div_nonneg hb hn0.le) (hTb i) (hXb S) (hXb _) hdiff le_rfl hle ?_ (ih S)

@@ -211,9 +211,8 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
       (hF.comp measurable_snd) (fun _ => hFb) hd hd0 hdL hε hpq {()} (w := fun _ => K)
       (fun _ _ => hK) (i := fun _ => i) (j := fun _ => j) (fun _ _ => hij) fun ω τ => ?_).trans_eq
     (by rw [Finset.sum_singleton, ← mul_assoc])
-  rw [Finset.sum_singleton, abs_mul, abs_mul, mul_left_comm K, mul_comm K]
-  exact mul_le_mul_of_nonneg_left (mul_le_mul (hCd _ _) (hWb _ _ _) (abs_nonneg _)
-    (add_nonneg (hd0 _ _) hε)) (abs_nonneg _)
+  rw [Finset.sum_singleton, mul_left_comm K, mul_comm K, abs_mul]
+  exact mul_le_mul_of_nonneg_left (abs_mul_le_mul_of_abs_le (hCd _ _) (hWb _ _ _)) (abs_nonneg _)
 
 /-- The bound on one product of a field factor with a kernel value, for the pair terms of
 `fieldCrossTerm` with two observed replicas. -/

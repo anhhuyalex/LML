@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ExternalFieldSelection
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NoiseEquationsRate
@@ -86,24 +87,6 @@ private theorem coordinate_bounds {κ : Type v} [Fintype κ] [DecidableEq κ] (k
         (Finset.sum_le_univ_sum_of_nonneg fun k => sq_nonneg _)
       simp [(Finset.mem_filter.1 hk).2]
 
-/-- For random probability measures `G ω`, `|𝔼 ∫ f ω ∂(G ω) - m| ≤ 𝔼 ∫ |f ω - m| ∂(G ω)`. -/
-private theorem abs_integral_integral_sub_le {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
-    {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)]
-    {f : Ω → X → ℝ} {m : ℝ} (hf : ∀ ω, Integrable (f ω) (G ω))
-    (hF : Integrable (fun ω => ∫ σ, f ω σ ∂G ω) P)
-    (hm : Integrable (fun ω => ∫ σ, |f ω σ - m| ∂G ω) P) :
-    |∫ ω, ∫ σ, f ω σ ∂G ω ∂P - m| ≤ ∫ ω, ∫ σ, |f ω σ - m| ∂G ω ∂P := by
-  have h1 (ω : Ω) : ∫ σ, (f ω σ - m) ∂G ω = ∫ σ, f ω σ ∂G ω - m := by
-    rw [integral_sub (hf ω) (integrable_const _)]
-    simp
-  have h2 : ∫ ω, ∫ σ, f ω σ ∂G ω ∂P - m = ∫ ω, ∫ σ, (f ω σ - m) ∂G ω ∂P := by
-    simp only [h1]
-    rw [integral_sub hF (integrable_const _)]
-    simp
-  rw [h2]
-  exact abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
-    (ae_of_all _ fun _ => abs_nonneg _) hm (ae_of_all _ fun ω => abs_integral_le_integral_abs))
-
 /-- The bounds of `coordinate_bounds` for the magnetization, in which the event concerns the point
 `S (S (m(σ)))`: the map `S` fixes the coordinate `k₀` and multiplies the others by `s`. -/
 private theorem magnetization_bounds {ι : Type u} {κ : Type v} [Fintype ι] [Fintype κ]
@@ -181,9 +164,11 @@ private theorem abs_magnetization_sub_le_and_noise_le {Ω : Type w} {ι : Type u
       (m • EuclideanSpace.single k₀ (1 : ℝ))})
   have hb (ω : Ω) := magnetization_bounds k₀ hm hm1 hρ₀ hs0 hs1 fun i l => ζ (i, l) ω
   constructor
-  · refine (abs_integral_integral_sub_le (fun _ => .of_finite)
-      (hI fun a => ∫ σ, hopfieldMagnetization (fun i l => a (i, l)) σ k₀ ∂G a)
-      (hI fun a => ∫ σ, |hopfieldMagnetization (fun i l => a (i, l)) σ k₀ - m| ∂G a)).trans
+  · refine (norm_integral_sub_le_of_norm_sub_le (hI fun a => ∫ σ,
+      hopfieldMagnetization (fun i l => a (i, l)) σ k₀ ∂G a).aestronglyMeasurable
+      (hI fun a => ∫ σ, |hopfieldMagnetization (fun i l => a (i, l)) σ k₀ - m| ∂G a)
+      (ae_of_all _ fun _ => norm_integral_sub_le_of_norm_sub_le .of_discrete .of_finite
+        (ae_of_all _ fun _ => le_rfl))).trans
       ((hmean (fun _ _ => abs_nonneg _) fun ω σ => (hb ω σ).1).trans ?_)
     linarith [mul_le_mul_of_nonneg_right hN hG0]
   · simp only [← integral_const_mul]

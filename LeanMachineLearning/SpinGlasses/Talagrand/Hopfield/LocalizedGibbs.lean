@@ -229,10 +229,11 @@ theorem integral_inner_sinh_smul_pow_le {n : ℕ} (hn : Even n) (hn0 : n ≠ 0)
   set w := ‖v‖⁻¹ • v with hw
   have hbd (τ : ℝ) (hτ : |τ| = 1) : ∫ e, Real.cosh (⟪r e, (n * β) • z + τ • w⟫ + n * h) ∂ν ≤
       Real.exp (n * |h|) * Real.exp (p + p ^ 2 / 2) := by
-    have hn : ‖(n * β) • z + τ • w‖ ≤ p := (norm_add_le _ _).trans <| by
-      rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, hτ, abs_mul, Nat.abs_cast,
-        norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv0.ne', mul_one]
-      exact add_le_add_left (mul_le_mul_of_nonneg_left hz (by positivity)) 1
+    have hz' : ‖(n * β) • z‖ ≤ n * |β| * R := by
+      rw [norm_smul, Real.norm_eq_abs, abs_mul, Nat.abs_cast]
+      exact mul_le_mul_of_nonneg_left hz (by positivity)
+    have hw1 : ‖τ • w‖ = 1 := by simp [hw, norm_smul, hτ, hv]
+    have hn : ‖(n * β) • z + τ • w‖ ≤ p := (norm_add_le _ _).trans (add_le_add hz' hw1.le)
     refine (integral_cosh_inner_add_le hr _ _).trans ?_
     rw [abs_mul, Nat.abs_cast]
     gcongr

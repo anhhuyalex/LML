@@ -125,6 +125,13 @@ private theorem mul_abs_mul_sum_sum_le_of_mul_abs_le
       exact Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ =>
         mul_le_mul_of_nonneg_left (h i j) (abs_nonneg _)
 
+/-- Half the sum of the absolute coefficients is `r (2 r + 1)` for `r` original replicas. -/
+private theorem half_mul_sum_sum_abs_replicaPairCoeff (L : Type*) [Fintype L] :
+    (1 / 2 : ℝ) * (∑ a : Option (Option L), ∑ b, |replicaPairCoeff L a b|) =
+      (Fintype.card L : ℝ) * (2 * (Fintype.card L : ℝ) + 1) := by
+  rw [sum_sum_abs_replicaPairCoeff]
+  ring
+
 /-- A weighted bound on the product of marks bounds the second derivative by the unmarked
 two-covariance averages. The weight can vanish, and the bound on the marks can depend on their
 total order. -/
@@ -221,19 +228,17 @@ theorem mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_
       exact hmark e he fun k => S v₀ w (σ k)
     · simp only [J, Q, iteratedDeriv_zero, div_self (hW _).ne', Finset.prod_const_one, mul_one]
       rfl
-  have hcoeff (L : Type u) [Fintype L] :
-      (1 / 2 : ℝ) * (∑ a : Option (Option L), ∑ b, |replicaPairCoeff L a b|) =
-        (Fintype.card L : ℝ) * (2 * (Fintype.card L : ℝ) + 1) := by
-    rw [sum_sum_abs_replicaPairCoeff]
-    ring
   have hT : (Fintype.card T : ℝ) = r + 2 := by
     simp only [T, Fintype.card_option, Nat.cast_add, Nat.cast_one, r]
     ring
-  rw [iteratedDeriv_succ, iteratedDeriv_one, hderiv.deriv, ← hT, ← hcoeff R, ← hcoeff T,
-    mul_assoc]
-  refine mul_abs_mul_sum_sum_le_of_mul_abs_le (replicaPairCoeff R) _ hs (by norm_num) fun a b =>
+  have h2 : iteratedDeriv 2 (J f d) = deriv (deriv (J f d)) := by
+    rw [iteratedDeriv_succ, iteratedDeriv_one]
+  have hcT := half_mul_sum_sum_abs_replicaPairCoeff T
+  rw [hT] at hcT
+  rw [h2, hderiv.deriv, ← half_mul_sum_sum_abs_replicaPairCoeff R, ← hcT]
+  refine (mul_abs_mul_sum_sum_le_of_mul_abs_le (replicaPairCoeff R) _ hs (by norm_num) fun a b =>
     mul_abs_mul_sum_sum_le_of_mul_abs_le (replicaPairCoeff T) _ hs (by norm_num) fun i j =>
-      hTerm a b i j _ ?_
+      hTerm a b i j _ ?_).trans_eq (mul_assoc _ _ _).symm
   rw [sum_elim'_add_ite_add_ite, sum_elim'_add_ite_add_ite]
   omega
 

@@ -118,79 +118,47 @@ theorem exists_pos_forall_log_cosh_sub_sq_le (hβ : 0 < β) (hh : 0 ≤ h) (hm :
   set Φ : ℝ → ℝ := fun z => Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2 with hΦ
   have hd := hasDerivAt_log_cosh_sub_sq β h
   have hcont : Continuous Φ := continuous_iff_continuousAt.2 fun t => (hd t).continuousAt
-  -- local bound at `m`
+  -- it suffices to bound the even function `z ↦ Φ |z| - Φ m`, whose zeros are `m` and `-m`
+  have hle (z : ℝ) : Φ z ≤ Φ |z| := by
+    have h1 : |β * z + h| ≤ |β * |z| + h| := by
+      rw [abs_of_nonneg (by positivity : 0 ≤ β * |z| + h)]
+      exact (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_of_pos hβ, abs_of_nonneg hh])
+    simp only [hΦ, sq_abs]
+    exact sub_le_sub_right (Real.log_le_log (Real.cosh_pos _) (Real.cosh_le_cosh.2 h1)) _
   obtain ⟨cm, hcm, δ, hδ, hloc⟩ := exists_pos_forall_abs_sub_lt_le_neg_mul_sq
     (ψ := Φ) (ψ' := fun z => β * (Real.tanh (β * z + h) - z)) (a := m)
     (ψ'' := β * (β * (1 - Real.tanh (β * m + h) ^ 2) - 1)) (Filter.Eventually.of_forall hd)
     (by simp [hroot])
     ((Real.hasDerivAt_tanh_mul_add_sub_self β h m).const_mul β)
     (mul_neg_of_pos_of_neg hβ (Real.mul_one_sub_tanh_sq_sub_one_neg_of_root hh hm hroot))
-  obtain ⟨ct, hct, R, hR⟩ : ∃ c > 0, ∃ R : ℝ, ∀ z, R ≤ |z| → Φ z - Φ m ≤ -c * z ^ 2 :=
-    ⟨β / 4, by positivity, 8 + (|h| + |Φ m|) / β, fun z hz =>
-      log_cosh_sub_sq_sub_le_neg_mul_sq_of_le_abs hβ (Φ m) hz⟩
-  have hmax : ∀ z, 0 ≤ z → z ≠ m → Φ z < Φ m := fun z hz hne =>
-    log_cosh_sub_sq_lt_of_root hβ hh hm hroot hz hne
-  have hψc : Continuous fun z => Φ z - Φ m := hcont.sub continuous_const
-  have htail : ∃ c > 0, ∃ R : ℝ, ∀ z : ℝ, R ≤ ‖z‖ → Φ z - Φ m ≤ -c * ‖z‖ ^ 2 := by
-    obtain ⟨c, hc, R, hR'⟩ := (⟨ct, hct, R, hR⟩ : ∃ c > 0, ∃ R : ℝ, ∀ z, R ≤ |z| →
-      Φ z - Φ m ≤ -c * z ^ 2)
-    exact ⟨c, hc, R, fun z hz => by
-      simpa only [Real.norm_eq_abs, sq_abs] using hR' z (by simpa using hz)⟩
-  have hlocm : ∀ z : ℝ, ‖z - m‖ < δ → Φ z - Φ m ≤ -cm * ‖z - m‖ ^ 2 := fun z hz => by
-    simp only [Real.norm_eq_abs, sq_abs] at hz ⊢
-    linarith [hloc z hz]
-  rcases hh.eq_or_lt with hh0 | hhpos
-  · -- zero field: two wells
-    have hev : ∀ z, Φ (-z) = Φ z := fun z => by simp [hΦ, ← hh0]
-    obtain ⟨c, hc, hQ⟩ := exists_pos_forall_exists_mem_le_neg_mul_sq (E := ℝ) {m, -m}
-      ⟨m, by simp⟩ hψc
-      (fun z hz => by
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hz
-        rcases le_or_gt 0 z with hz0 | hz0
-        · exact sub_neg.2 (hmax z hz0 hz.1)
-        · have := hmax (-z) (by linarith) (fun h => hz.2 (by linarith))
-          rw [hev] at this
-          exact sub_neg.2 this)
-      (fun a ha => by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at ha
-        rcases ha with rfl | rfl
-        · exact ⟨cm, hcm, δ, hδ, hlocm⟩
-        · refine ⟨cm, hcm, δ, hδ, fun z hz => ?_⟩
-          have e : ‖-z - m‖ = ‖z - -m‖ := by
-            rw [show -z - m = -(z - -m) by ring, norm_neg]
-          have := hlocm (-z) (by rw [e]; exact hz)
-          rw [hev, e] at this
-          exact this)
-      htail
-    refine ⟨c, hc, fun z => ?_⟩
-    obtain ⟨a, ha, hz⟩ := hQ z
-    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
-    rcases ha with rfl | rfl
-    · left; simpa [Real.norm_eq_abs, sq_abs] using hz
-    · right; simpa [Real.norm_eq_abs, sq_abs, sub_neg_eq_add] using hz
-  · -- positive field: one well
-    obtain ⟨c, hc, hQ⟩ := exists_pos_forall_exists_mem_le_neg_mul_sq (E := ℝ) {m}
-      ⟨m, by simp⟩ hψc
-      (fun z hz => by
-        simp only [Finset.mem_singleton] at hz
-        rcases le_or_gt 0 z with hz0 | hz0
-        · exact sub_neg.2 (hmax z hz0 hz)
-        · have h1 := log_cosh_sub_sq_lt_neg hβ hhpos hz0
-          have h2 : Φ (-z) ≤ Φ m := by
-            rcases eq_or_ne (-z) m with h | h
-            · rw [h]
-            · exact (hmax (-z) (by linarith) h).le
-          exact sub_neg.2 (lt_of_lt_of_le h1 h2))
-      (fun a ha => by
-        simp only [Finset.mem_singleton] at ha
-        subst ha
-        exact ⟨cm, hcm, δ, hδ, hlocm⟩)
-      htail
-    refine ⟨c, hc, fun z => ?_⟩
-    obtain ⟨a, ha, hz⟩ := hQ z
-    simp only [Finset.mem_singleton] at ha
-    subst ha
-    left; simpa [Real.norm_eq_abs, sq_abs] using hz
+  have hlocm (z : ℝ) (hz : ‖z - m‖ < min δ m) : Φ |z| - Φ m ≤ -cm * ‖z - m‖ ^ 2 := by
+    rw [lt_min_iff, Real.norm_eq_abs] at hz
+    rw [abs_of_pos (by linarith [(abs_lt.1 hz.2).1] : 0 < z), Real.norm_eq_abs, sq_abs]
+    linarith [hloc z hz.1]
+  obtain ⟨c, hc, hQ⟩ := exists_pos_forall_exists_mem_le_neg_mul_sq (E := ℝ) {m, -m}
+    ⟨m, by simp⟩ ((hcont.comp continuous_abs).sub (continuous_const (y := Φ m)))
+    (fun z hz => by
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hz
+      exact sub_neg.2 (log_cosh_sub_sq_lt_of_root hβ hh hm hroot (abs_nonneg z) fun h =>
+        (eq_or_eq_neg_of_abs_eq h).elim hz.1 hz.2))
+    (fun a ha => by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+      rcases ha with rfl | rfl
+      · exact ⟨cm, hcm, _, lt_min hδ hm, hlocm⟩
+      · refine ⟨cm, hcm, _, lt_min hδ hm, fun z hz => ?_⟩
+        have e : ‖-z - m‖ = ‖z - -m‖ := by rw [show -z - m = -(z - -m) by ring, norm_neg]
+        simpa [e] using hlocm (-z) (e ▸ hz))
+    ⟨β / 4, by positivity, 8 + (|h| + |Φ m|) / β, fun z hz => by
+      have := log_cosh_sub_sq_sub_le_neg_mul_sq_of_le_abs hβ (Φ m) (hz.trans (abs_abs z).ge)
+      rw [Real.norm_eq_abs]
+      exact this⟩
+  refine ⟨c, hc, fun z => ?_⟩
+  obtain ⟨a, ha, hz⟩ := hQ z
+  have hz' := (sub_le_sub_right (hle z) (Φ m)).trans hz
+  simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+  rcases ha with rfl | rfl
+  · exact .inl (by simpa [Real.norm_eq_abs, sq_abs] using hz')
+  · exact .inr (by simpa [Real.norm_eq_abs, sq_abs, sub_neg_eq_add] using hz')
 
 /-- Tangent lower bound: at a root `m = tanh (β m + h)`, `Φ z ≥ Φ m - β (z - m)² / 2`. -/
 theorem log_cosh_sub_sq_ge_of_root {β h m : ℝ} (hroot : Real.tanh (β * m + h) = m) (z : ℝ) :

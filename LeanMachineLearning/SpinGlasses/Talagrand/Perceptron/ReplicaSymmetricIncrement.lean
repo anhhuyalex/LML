@@ -367,11 +367,11 @@ private theorem interpolation_deriv_zero (hu : Measurable u) {B : ℝ} (hB : ∀
     rw [integral_pi_mul_of_ne _ (by decide : (0 : Fin 2) ≠ 1) hθ hθ, ← sq] at h
     simpa [mul_assoc] using h
   simp only [hpt]
-  rw [integral_prod_mul (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
+  refine (integral_prod_mul (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
       ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, q](τ 0, τ 1)) ∂(Measure.pi fun _ : Fin 2 => G[p.1]))
     fun z => (∫ ξ, deriv u (√q * z + √(1 - q) * ξ)
-      ∂(gaussianReal 0 1).tilted fun ξ => u (√q * z + √(1 - q) * ξ)) ^ 2,
-    integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun g₀ : Fin M → Fin (N + 1) → ℝ =>
+      ∂(gaussianReal 0 1).tilted fun ξ => u (√q * z + √(1 - q) * ξ)) ^ 2).trans ?_
+  rw [integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun g₀ : Fin M → Fin (N + 1) → ℝ =>
       ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, q](τ 0, τ 1)) ∂(Measure.pi fun _ : Fin 2 => G[g₀]),
     ← perceptronRhat_eq_integral_sq_integral_tilted, mul_comm]
 
@@ -427,9 +427,9 @@ private theorem hasDerivAt_interpolation {B D₁ D₂ : ℝ} (hu : SmartPathPote
     isProbabilityMeasure_tilted Integrable.of_finite
   have hA := measurable_newField (N := N) (M := M)
   have hS (v : ℝ) := measurable_interpolatedField (N := N) (M := M) q (√v) (√(1 - v))
-  have hSs (v : ℝ) (ω : Ωₑ) : Measurable fun x : Xₑ => u S[q, √v, √(1 - v), ω, x] :=
-    (hu.measurable.comp (hS v)).comp measurable_prodMk_left
   have hAs (ω : Ωₑ) : Measurable fun x : Xₑ => A[ω, x] := hA.comp measurable_prodMk_left
+  have hSs (v : ℝ) (ω : Ωₑ) : Measurable fun x : Xₑ => u S[q, √v, √(1 - v), ω, x] :=
+    hu.measurable.comp (((hAs ω).const_mul _).add (by fun_prop))
   have hL (s : ℝ) := measurable_log_integral_exp_interpolatedField (N := N) (M := M)
     hu.measurable q s
   have hbd (s : ℝ) (ω : Ωₑ) := integral_abs_fields_tilted_le (u := u) q ω (hSs s ω)

@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProdRight
 
 /-!
 # A fresh field centered at its mean: second-order cavity estimates
@@ -280,14 +281,8 @@ theorem abs_integral_integral_tilted_prod_sub_le {S : ℝ}
   -- the joint law is the tilt of `κ ω ⊗ ν_G` by the fluctuation
   have htilt (ω : Ω) : (((κ ω).prod ν).tilted fun x => F ω x.1 x.2) =
       ((κ ω).prod ν').tilted (A ω) := by
-    have h1 : (κ ω).prod ν' = ((κ ω).prod ν).tilted fun x => G x.2 := by
-      simpa only [tilted_const, zero_add] using
-        Measure.tilted_prod_tilted (μ := κ ω) (ν := ν) (f := fun _ => (0 : ℝ)) (g := G)
-    rw [h1, tilted_tilted (f := fun x : α × Ξ => G x.2) (integrable_exp_of_ae_le
-      (hGm.comp measurable_snd).aemeasurable (ae_of_all _ fun x => (le_abs_self _).trans (hGb _)))]
-    congr 1
-    funext x
-    simp [A]
+    rw [Measure.prod_tilted_right_tilted _ hGm hGi]
+    simp only [A, add_sub_cancel]
   have hmf (ω : Ω) : ∫ x, f x.2 ∂((κ ω).prod ν') = ∫ ξ, f ξ ∂ν' := by
     rw [integral_fun_snd, probReal_univ, one_smul]
   have hfYi := integrable_integral_kernel_prod (κ := κ) (P := P) (ν' := ν')

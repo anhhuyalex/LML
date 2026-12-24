@@ -30,8 +30,9 @@ The infimum over balls enters through two hypotheses. The lower one, with `a > 0
 * `ConvexOpt.ForwardGFTrajectory.loss_isTheta`: gradient flow, one layer, every start.
 
 The theorems assume a solution of the balanced flow on `[0, ∞)`. Its existence is proved in
-`BalancedFlowExistence`. Its derivation from the gradient flow of the weight matrices is not in this
-file. The order of the infimum over balls is found in `PowerLawTask` for data with power laws.
+`BalancedFlowExistence`. Its derivation from the gradient flow of the weight matrices is in
+`WeightFlow`. The order of the infimum over balls is found in `PowerLawTask` for data with power
+laws.
 -/
 
 public section

@@ -147,8 +147,11 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
     (measurable_lastSpinKernel.comp measurable_snd) (fun _ a b => abs_lastSpinKernel_le a b)
     (perceptronRhat u q) (b := K_pair * B_err) fun i j hij => ?_
   · refine ⟨_, hderiv, ?_⟩
-    rw [Nat.cast_add_one, hvar_eq, mul_assoc _ (perceptronRhat u q), ← mul_sub, abs_mul,
-      abs_of_nonneg hα0]
+    have hfac (x y : ℝ) : ((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) * x - v[N, M, u, q] * y =
+        ((M : ℝ) + 1) / ((N : ℝ) + 1) * (x - perceptronRhat u q * y) := by
+      rw [hvar_eq, Nat.cast_add_one]
+      ring
+    rw [hfac, abs_mul, abs_of_nonneg hα0]
     exact (mul_le_mul_of_nonneg_left hpair hα0).trans_eq (by ring)
   · rw [smartPathPotentialKernel_eq, abs_mul, abs_mul, abs_mul, abs_unit_intCast,
       abs_unit_intCast, one_mul, one_mul]

@@ -150,12 +150,14 @@ theorem abs_exp_sum_sub_exp_sum_le_of_forall_notMem {κ : Type*} [Fintype κ] {e
     rw [← Finset.sum_sub_distrib]
     refine (key (M := 2 * s) (by positivity) (fun l hl => sub_eq_zero.2 (hf l hl)) fun l hl =>
       (abs_sub _ _).trans (by linarith [hfs l hl, he₀ l hl])).trans_eq (by ring)
-  have hd' : |∑ l, e l - ∑ l, e' l| ≤ n * δ := by
-    rw [← Finset.sum_sub_distrib]
+  have hd' : |(∑ l, e l - ∑ l, e₀ l) - (∑ l, e' l - ∑ l, e₀ l)| ≤ n * δ := by
+    rw [sub_sub_sub_cancel_right, ← Finset.sum_sub_distrib]
     exact key hδ (fun l hl => sub_eq_zero.2 ((h l hl).trans (h' l hl).symm)) hd
   have hexp := abs_exp_sub_exp_le (le_of_abs_le (hu h he)) (le_of_abs_le (hu h' he'))
-  rw [sub_sub_sub_cancel_right, Real.exp_sub, Real.exp_sub, ← sub_div, abs_div,
-    abs_of_pos (Real.exp_pos _), div_le_iff₀ (Real.exp_pos _)] at hexp
+  have hquot : Real.exp (∑ l, e l - ∑ l, e₀ l) - Real.exp (∑ l, e' l - ∑ l, e₀ l) =
+      (Real.exp (∑ l, e l) - Real.exp (∑ l, e' l)) / Real.exp (∑ l, e₀ l) := by
+    rw [Real.exp_sub, Real.exp_sub, sub_div]
+  rw [hquot, abs_div, Real.abs_exp, div_le_iff₀ (Real.exp_pos _)] at hexp
   refine hexp.trans ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hd' (Real.exp_pos _).le)
     (Real.exp_pos _).le).trans_eq (by ring))
 

@@ -66,8 +66,6 @@ theorem exists_exp_neg_le_integral_exp_cavityLaw {w : ℝ≥0} (hw : w ≠ 0) (L
     have h0 : Measurable fun t => θ t 0 := hθm.comp (measurable_id.prodMk measurable_const)
     exact ((memLp_two_iff_integrable_sq h0.aestronglyMeasurable).2 hM).integrable
       one_le_two |>.abs
-  have hbm : Measurable fun t => |θ t 0| :=
-    continuous_abs.measurable.comp (hθm.comp (measurable_id.prodMk measurable_const))
   obtain ⟨K₅, hK₅⟩ := exists_integral_integral_abs_apply_cavityLaw_le.{u, v} hw L γ₀
   set K₆ : ℝ := max K₅ 0 with hK₆
   set M₀ : ℝ := ∫ t, |θ t 0| ∂ν with hM₀
@@ -75,7 +73,7 @@ theorem exists_exp_neg_le_integral_exp_cavityLaw {w : ℝ≥0} (hw : w ≠ 0) (L
   set m : ι → ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)) → ℝ := fun i ω₀ =>
     ∫ σ, |σ i| ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)
     with hm
-  obtain ⟨hYi, hYle⟩ := integral_cavityEnergyBound_glueDisorder_le L ν hbm hb lam hlam A hA m
+  obtain ⟨hYi, hYle⟩ := integral_cavityEnergyBound_glueDisorder_le L ν hb lam hlam A hA m
     (fun i => (hK₅ ι p hθm hL hθ0 ν lam hlam A i).1)
     (fun i => (hK₅ ι p hθm hL hθ0 ν lam hlam A i).2.trans (le_max_left _ _)) (le_max_right _ _)
   have hη : Integrable (fun x : ℝ => |x|) (gaussianReal 0 w) :=

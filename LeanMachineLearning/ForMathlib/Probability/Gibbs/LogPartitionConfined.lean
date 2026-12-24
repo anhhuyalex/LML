@@ -348,27 +348,14 @@ include hκ hB₀ hmom hE₀m hE₀_conf hE₀_low hXm hXb horth hu hu₂ hu0 hD
 /-- **Continuity on `[0, 1]` and derivative-by-parts formula on `(0, 1)` for the disorder-averaged
 log-partition function along a square-root cavity path** under quadratic confinement. -/
 theorem hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sqrt :
-    let γ_sh := Measure.pi fun _ : K => gaussianReal 0 1
-    let S (v : ℝ) (w : K → ℝ) (p : E × ℝ) : ℝ :=
-      Real.sqrt v * (X p.1 ⬝ᵥ w) + Real.sqrt (1 - v) * (Y ⬝ᵥ w + c_ξ * p.2)
-    let G₀ (ω : Ω) : Measure E := μ.tilted (E₀ ω)
-    let φ (v : ℝ) : ℝ :=
-      ∫ ω, ∫ w, Real.log (∫ p : E × ℝ, Real.exp (u (S v w p))
-        ∂((G₀ ω).prod (gaussianReal 0 1))) ∂γ_sh ∂P₀
-    let ν (v : ℝ) (ω : Ω) (w : K → ℝ) : Measure (E × ℝ) :=
-      (μ.prod (gaussianReal 0 1)).tilted (fun p => E₀ ω p.1 + u (S v w p))
-    let C_off (x y : E) : ℝ := X x ⬝ᵥ X y - Y ⬝ᵥ Y
-    let C_diag (x : E) : ℝ := X x ⬝ᵥ X x - (Y ⬝ᵥ Y + c_ξ ^ 2)
-    ContinuousOn φ (Icc 0 1) ∧
-      ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt φ
+    ContinuousOn (fun v => ∫ ω, ∫ w, logZ[ω, v, w] ∂γK ∂P₀) (Icc 0 1) ∧
+      ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt (fun v => ∫ ω, ∫ w, logZ[ω, v, w] ∂γK ∂P₀)
         ((1 / 2) * (
-          (∫ ω, ∫ w, ∫ p : E × ℝ,
-            C_diag p.1 * (deriv (deriv u) (S v w p) + deriv u (S v w p) ^ 2)
-            ∂(ν v ω w) ∂γ_sh ∂P₀) -
-          (∫ ω, ∫ w, ∫ σ : Fin 2 → E × ℝ,
-            C_off (σ 0).1 (σ 1).1 * deriv u (S v w (σ 0)) * deriv u (S v w (σ 1))
-            ∂(Measure.pi fun _ : Fin 2 => ν v ω w) ∂γ_sh ∂P₀))) v := by
-  intro γ_sh S G₀ φ ν C_off C_diag
+          (∫ ω, ∫ w, ∫ p : E × ℝ, (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
+            (deriv (deriv u) (S[v, w, p]) + deriv u (S[v, w, p]) ^ 2) ∂ν[ω, v, w] ∂γK ∂P₀) -
+          (∫ ω, ∫ w, ∫ σ : Fin 2 → E × ℝ, (X (σ 0).1 ⬝ᵥ X (σ 1).1 - Y ⬝ᵥ Y) *
+            deriv u (S[v, w, σ 0]) * deriv u (S[v, w, σ 1])
+            ∂(Measure.pi fun _ : Fin 2 => ν[ω, v, w]) ∂γK ∂P₀))) v := by
   refine ⟨continuousOn_integral_log_integral_exp_tilted_prod_gaussianReal_sqrt μ hκ hB₀ hmom hE₀m
     hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁, fun v hv => ?_⟩
   obtain ⟨h1, h2⟩ := integrable_covariance_terms μ hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb

@@ -40,10 +40,12 @@ private theorem hundred_mul_sqrt_log_two_div_le {a β : ℝ} (hβ : 1 ≤ β)
     100 * Real.sqrt (Real.log (2 / a)) ≤ 1000 * (1 + Real.log β) := by
   have hlogβ : 0 ≤ Real.log β := Real.log_nonneg hβ
   have hy : 2 * Real.log (2 / a) = Real.log 12816 + Real.log β := by
-    rw [← Real.log_mul (by norm_num) (by positivity), ← Nat.cast_two, ← Real.log_pow, div_pow, ha2]
-    congr 1
-    field_simp
-    norm_num
+    have h2a : (2 / a) ^ 2 = 12816 * β := by
+      rw [div_pow, ha2]
+      field_simp
+      norm_num
+    calc 2 * Real.log (2 / a) = Real.log ((2 / a) ^ 2) := by rw [Real.log_pow, Nat.cast_two]
+      _ = _ := by rw [h2a, Real.log_mul (by norm_num) (by positivity)]
   have h1 : Real.log 12816 ≤ 14 := by
     have h2 := Real.log_le_log (by norm_num) (by norm_num : (12816 : ℝ) ≤ 2 ^ 14)
     rw [Real.log_pow] at h2

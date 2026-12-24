@@ -66,99 +66,106 @@ theorem hasDerivAt_integral_count_tilted_path_moving (g : ℝ → α → ℝ) (g
   convert h using 2 with s
   exact (e s (g s)).symm
 
+section AffineTilt
+
+variable (f₀ U : α → ℝ)
+
+/-- The Gibbs law of one replica for the energy `f₀ + y U`. -/
+local notation "ν[" y "]" => Measure.count.tilted fun a => f₀ a + y * U a
+
+/-- The mean of `U` for the energy `f₀ + y U`. -/
+local notation "m[" y "]" => ∫ a, U a ∂ν[y]
+
+/-- The centred moment of `U` of order `j` for the energy `f₀ + y U`. -/
+local notation "c[" j ", " y "]" => ∫ a, (U a - m[y]) ^ j ∂ν[y]
+
 /-- **The variance is the derivative of the mean** under an affine tilt: with `⟨·⟩_y` the Gibbs
 average for the energy `f₀ + y U` and `m y = ⟨U⟩_y`, `m' = ⟨(U - m)²⟩`. -/
-theorem hasDerivAt_integral_count_tilted_affine_mean (f₀ U : α → ℝ) (x : ℝ) :
-    let m : ℝ → ℝ := fun y => ∫ a, U a ∂(Measure.count.tilted fun a => f₀ a + y * U a)
-    HasDerivAt m (∫ a, (U a - m x) ^ 2 ∂(Measure.count.tilted fun a => f₀ a + x * U a)) x := by
-  intro m
+theorem hasDerivAt_integral_count_tilted_affine_mean (x : ℝ) :
+    HasDerivAt (fun y => m[y]) (c[2, x]) x := by
   have h := hasDerivAt_integral_count_tilted_path_moving (fun _ => U) (fun _ => 0)
     (fun s a => f₀ a + s * U a) U x (fun a => hasDerivAt_const x (U a)) fun a => by
       simpa using ((hasDerivAt_id x).mul_const (U a)).const_add (f₀ a)
   refine h.congr_deriv ?_
-  have e (a : α) : (U a - m x) ^ 2 = U a * (U a - m x) + 0 - m x * (U a - m x) := by ring
+  have e (a : α) : (U a - m[x]) ^ 2 = U a * (U a - m[x]) + 0 - m[x] * (U a - m[x]) := by ring
   simp only [e]
   rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul,
     integral_sub Integrable.of_finite (integrable_const _), integral_const]
-  simp [m]
+  simp
 
 /-- **Derivative of a centred moment along an affine tilt**: with `⟨·⟩_y` the Gibbs average for the
 energy `f₀ + y U`, `m y = ⟨U⟩_y` and `c j y = ⟨(U - m y)^j⟩_y`, `c_j' = c_{j+1} - j c₂ c_{j-1}`. -/
-theorem hasDerivAt_integral_count_tilted_affine_centered_pow (f₀ U : α → ℝ) (j : ℕ) (x : ℝ) :
-    let m : ℝ → ℝ := fun y => ∫ a, U a ∂(Measure.count.tilted fun a => f₀ a + y * U a)
-    let c : ℕ → ℝ → ℝ := fun j y =>
-      ∫ a, (U a - m y) ^ j ∂(Measure.count.tilted fun a => f₀ a + y * U a)
-    HasDerivAt (c j) (c (j + 1) x - j * c 2 x * c (j - 1) x) x := by
-  intro m c
-  have h := hasDerivAt_integral_count_tilted_path_moving (fun s a => (U a - m s) ^ j)
-    (fun a => j * (U a - m x) ^ (j - 1) * -c 2 x) (fun s a => f₀ a + s * U a) U x
+theorem hasDerivAt_integral_count_tilted_affine_centered_pow (j : ℕ) (x : ℝ) :
+    HasDerivAt (fun y => c[j, y]) (c[j + 1, x] - j * c[2, x] * c[j - 1, x]) x := by
+  have h := hasDerivAt_integral_count_tilted_path_moving (fun s a => (U a - m[s]) ^ j)
+    (fun a => j * (U a - m[x]) ^ (j - 1) * -c[2, x]) (fun s a => f₀ a + s * U a) U x
     (fun a => ((hasDerivAt_integral_count_tilted_affine_mean f₀ U x).const_sub (U a)).fun_pow j)
     fun a => by simpa using ((hasDerivAt_id x).mul_const (U a)).const_add (f₀ a)
   refine h.congr_deriv ?_
-  have e (a : α) : (U a - m x) ^ j * (U a - m x) + j * (U a - m x) ^ (j - 1) * -c 2 x =
-      (U a - m x) ^ (j + 1) - j * c 2 x * (U a - m x) ^ (j - 1) := by ring
+  have e (a : α) : (U a - m[x]) ^ j * (U a - m[x]) + j * (U a - m[x]) ^ (j - 1) * -c[2, x] =
+      (U a - m[x]) ^ (j + 1) - j * c[2, x] * (U a - m[x]) ^ (j - 1) := by ring
   exact (integral_congr_ae (ae_of_all _ e)).trans (by
     rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul])
 
 variable [Fintype R]
 
+/-- The law of the replicas for the energy `f₀ + y U`. -/
+local notation "νR[" y "]" => Measure.pi fun _ : R => ν[y]
+
+/-- The centred sum of `U` over the replicas. -/
+local notation "V[" y ", " σ "]" => ∑ r, U (σ r) - Fintype.card R * m[y]
+
 /-- **Three derivatives of a replica average along an affine tilt.** For the energy `f₀ + x U` and
 the observable `Ψ₀ + x Ψ₁` (notation of the module docstring), the replica average and its first
 two derivatives are differentiable with the stated cumulant formulas. -/
-theorem hasDerivAt_integral_pi_count_tilted_affine (f₀ U : α → ℝ) (Ψ₀ Ψ₁ : (R → α) → ℝ)
-    (x : ℝ) :
-    let ν : ℝ → Measure (R → α) := fun y =>
-      Measure.pi fun _ : R => Measure.count.tilted fun a => f₀ a + y * U a
-    let m : ℝ → ℝ := fun y => ∫ a, U a ∂(Measure.count.tilted fun a => f₀ a + y * U a)
-    let c : ℕ → ℝ → ℝ := fun j y =>
-      ∫ a, (U a - m y) ^ j ∂(Measure.count.tilted fun a => f₀ a + y * U a)
-    let V : ℝ → (R → α) → ℝ := fun y σ => ∑ r, U (σ r) - Fintype.card R * m y
-    HasDerivAt (fun y => ∫ σ, Ψ₀ σ + y * Ψ₁ σ ∂(ν y))
-        (∫ σ, (Ψ₀ σ + x * Ψ₁ σ) * V x σ + Ψ₁ σ ∂(ν x)) x ∧
-      HasDerivAt (fun y => ∫ σ, (Ψ₀ σ + y * Ψ₁ σ) * V y σ + Ψ₁ σ ∂(ν y))
-        (∫ σ, (Ψ₀ σ + x * Ψ₁ σ) * (V x σ ^ 2 - Fintype.card R * c 2 x) +
-          2 * Ψ₁ σ * V x σ ∂(ν x)) x ∧
-      HasDerivAt (fun y => ∫ σ, (Ψ₀ σ + y * Ψ₁ σ) * (V y σ ^ 2 - Fintype.card R * c 2 y) +
-          2 * Ψ₁ σ * V y σ ∂(ν y))
+theorem hasDerivAt_integral_pi_count_tilted_affine (Ψ₀ Ψ₁ : (R → α) → ℝ) (x : ℝ) :
+    HasDerivAt (fun y => ∫ σ, Ψ₀ σ + y * Ψ₁ σ ∂νR[y])
+        (∫ σ, (Ψ₀ σ + x * Ψ₁ σ) * V[x, σ] + Ψ₁ σ ∂νR[x]) x ∧
+      HasDerivAt (fun y => ∫ σ, (Ψ₀ σ + y * Ψ₁ σ) * V[y, σ] + Ψ₁ σ ∂νR[y])
+        (∫ σ, (Ψ₀ σ + x * Ψ₁ σ) * (V[x, σ] ^ 2 - Fintype.card R * c[2, x]) +
+          2 * Ψ₁ σ * V[x, σ] ∂νR[x]) x ∧
+      HasDerivAt (fun y => ∫ σ, (Ψ₀ σ + y * Ψ₁ σ) * (V[y, σ] ^ 2 - Fintype.card R * c[2, y]) +
+          2 * Ψ₁ σ * V[y, σ] ∂νR[y])
         (∫ σ, (Ψ₀ σ + x * Ψ₁ σ) *
-            (V x σ ^ 3 - 3 * Fintype.card R * c 2 x * V x σ - Fintype.card R * c 3 x) +
-          3 * Ψ₁ σ * (V x σ ^ 2 - Fintype.card R * c 2 x) ∂(ν x)) x := by
-  intro ν m c V
+            (V[x, σ] ^ 3 - 3 * Fintype.card R * c[2, x] * V[x, σ] - Fintype.card R * c[3, x]) +
+          3 * Ψ₁ σ * (V[x, σ] ^ 2 - Fintype.card R * c[2, x]) ∂νR[x]) x := by
   have hf : ∀ y a, HasDerivAt (fun s => f₀ a + s * U a) (U a) y := fun y a => by
     simpa using ((hasDerivAt_id y).mul_const (U a)).const_add (f₀ a)
-  have hm : HasDerivAt m (c 2 x) x := hasDerivAt_integral_count_tilted_affine_mean f₀ U x
+  have hm : HasDerivAt (fun y => m[y]) (c[2, x]) x :=
+    hasDerivAt_integral_count_tilted_affine_mean f₀ U x
   -- the centred first moment vanishes
-  have hc1 : c 1 x = 0 := by
-    simp only [c, pow_one]
+  have hc1 : c[1, x] = 0 := by
+    simp only [pow_one]
     rw [integral_sub Integrable.of_finite (integrable_const _), integral_const]
-    simp [m]
-  have hc2 : HasDerivAt (c 2) (c 3 x) x := by
+    simp
+  have hc2 : HasDerivAt (fun y => c[2, y]) (c[3, x]) x := by
     simpa [hc1] using hasDerivAt_integral_count_tilted_affine_centered_pow f₀ U 2 x
   -- one replica-derivative step: `d/dy ⟨Φ_y⟩_y = ⟨Φ_x V_x + Φ'⟩_x`
   have key : ∀ (Φ : ℝ → (R → α) → ℝ) (Φ' : (R → α) → ℝ),
       (∀ σ, HasDerivAt (fun y => Φ y σ) (Φ' σ) x) →
-      HasDerivAt (fun y => ∫ σ, Φ y σ ∂(ν y)) (∫ σ, Φ x σ * V x σ + Φ' σ ∂(ν x)) x :=
+      HasDerivAt (fun y => ∫ σ, Φ y σ ∂νR[y]) (∫ σ, Φ x σ * V[x, σ] + Φ' σ ∂νR[x]) x :=
     fun Φ Φ' hΦ => by
       have h := hasDerivAt_integral_pi_count_tilted_path_moving Φ Φ'
         (fun s a => f₀ a + s * U a) U x hΦ (hf x)
       rw [← integral_add Integrable.of_finite Integrable.of_finite] at h
       exact h
-  have hV : ∀ σ, HasDerivAt (fun y => V y σ) (-(Fintype.card R * c 2 x)) x := fun σ => by
-    simpa using (hm.const_mul (Fintype.card R : ℝ)).const_sub (∑ r, U (σ r))
+  have hV : ∀ σ : R → α, HasDerivAt (fun y => V[y, σ]) (-(Fintype.card R * c[2, x])) x :=
+    fun σ => by
+      simpa using (hm.const_mul (Fintype.card R : ℝ)).const_sub (∑ r, U (σ r))
   have hΨ : ∀ σ, HasDerivAt (fun y => Ψ₀ σ + y * Ψ₁ σ) (Ψ₁ σ) x := fun σ => by
     simpa using ((hasDerivAt_id x).mul_const (Ψ₁ σ)).const_add (Ψ₀ σ)
   refine ⟨key _ _ hΨ, ?_, ?_⟩
-  · have h := key (fun y σ => (Ψ₀ σ + y * Ψ₁ σ) * V y σ + Ψ₁ σ)
-      (fun σ => Ψ₁ σ * V x σ + (Ψ₀ σ + x * Ψ₁ σ) * -(Fintype.card R * c 2 x))
+  · have h := key (fun y σ => (Ψ₀ σ + y * Ψ₁ σ) * V[y, σ] + Ψ₁ σ)
+      (fun σ => Ψ₁ σ * V[x, σ] + (Ψ₀ σ + x * Ψ₁ σ) * -(Fintype.card R * c[2, x]))
       (fun σ => ((hΨ σ).fun_mul (hV σ)).add_const (Ψ₁ σ))
     convert h using 2
     funext σ
     ring
-  · have h := key (fun y σ => (Ψ₀ σ + y * Ψ₁ σ) * (V y σ ^ 2 - Fintype.card R * c 2 y) +
-        2 * Ψ₁ σ * V y σ)
-      (fun σ => Ψ₁ σ * (V x σ ^ 2 - Fintype.card R * c 2 x) + (Ψ₀ σ + x * Ψ₁ σ) *
-        (2 * V x σ * -(Fintype.card R * c 2 x) - Fintype.card R * c 3 x) +
-        2 * Ψ₁ σ * -(Fintype.card R * c 2 x))
+  · have h := key (fun y σ => (Ψ₀ σ + y * Ψ₁ σ) * (V[y, σ] ^ 2 - Fintype.card R * c[2, y]) +
+        2 * Ψ₁ σ * V[y, σ])
+      (fun σ => Ψ₁ σ * (V[x, σ] ^ 2 - Fintype.card R * c[2, x]) + (Ψ₀ σ + x * Ψ₁ σ) *
+        (2 * V[x, σ] * -(Fintype.card R * c[2, x]) - Fintype.card R * c[3, x]) +
+        2 * Ψ₁ σ * -(Fintype.card R * c[2, x]))
       (fun σ => by
         have h2 := (hV σ).fun_pow 2
         have h3 := hc2.const_mul (Fintype.card R : ℝ)
@@ -175,24 +182,18 @@ theorem hasDerivAt_integral_pi_count_tilted_affine (f₀ U : α → ℝ) (Ψ₀ 
 `hasDerivAt_integral_pi_count_tilted_affine`, for a uniform sign `η`,
 `|E η Q(η) - E Q'(η)| ≤ C / 3` whenever, for `|x| ≤ 1`,
 `⟨|Ψ_x| (|V_x|³ + 3 |R| c₂ |V_x| + |R| |c₃|) + 3 |Ψ₁| (V_x² + |R| c₂)⟩_x ≤ C`. -/
-theorem abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le (f₀ U : α → ℝ)
-    (Ψ₀ Ψ₁ : (R → α) → ℝ) {C : ℝ} :
-    let ν : ℝ → Measure (R → α) := fun y =>
-      Measure.pi fun _ : R => Measure.count.tilted fun a => f₀ a + y * U a
-    let m : ℝ → ℝ := fun y => ∫ a, U a ∂(Measure.count.tilted fun a => f₀ a + y * U a)
-    let c : ℕ → ℝ → ℝ := fun j y =>
-      ∫ a, (U a - m y) ^ j ∂(Measure.count.tilted fun a => f₀ a + y * U a)
-    let V : ℝ → (R → α) → ℝ := fun y σ => ∑ r, U (σ r) - Fintype.card R * m y
-    (∀ x ∈ Icc (-1 : ℝ) 1, ∫ σ, |Ψ₀ σ + x * Ψ₁ σ| * (|V x σ| ^ 3 +
-        3 * Fintype.card R * c 2 x * |V x σ| + Fintype.card R * |c 3 x|) +
-        3 * |Ψ₁ σ| * (V x σ ^ 2 + Fintype.card R * c 2 x) ∂(ν x) ≤ C) →
-    |∫ u, ((u : ℤ) : ℝ) * ∫ σ, Ψ₀ σ + ((u : ℤ) : ℝ) * Ψ₁ σ ∂(ν ((u : ℤ) : ℝ))
+theorem abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le (Ψ₀ Ψ₁ : (R → α) → ℝ)
+    {C : ℝ} :
+    (∀ x ∈ Icc (-1 : ℝ) 1, ∫ σ, |Ψ₀ σ + x * Ψ₁ σ| * (|V[x, σ]| ^ 3 +
+        3 * Fintype.card R * c[2, x] * |V[x, σ]| + Fintype.card R * |c[3, x]|) +
+        3 * |Ψ₁ σ| * (V[x, σ] ^ 2 + Fintype.card R * c[2, x]) ∂νR[x] ≤ C) →
+    |∫ u, ((u : ℤ) : ℝ) * ∫ σ, Ψ₀ σ + ((u : ℤ) : ℝ) * Ψ₁ σ ∂νR[((u : ℤ) : ℝ)]
         ∂(uniformOn (univ : Set ℤˣ)) -
-      ∫ u, ∫ σ, (Ψ₀ σ + ((u : ℤ) : ℝ) * Ψ₁ σ) * V ((u : ℤ) : ℝ) σ + Ψ₁ σ
-        ∂(ν ((u : ℤ) : ℝ)) ∂(uniformOn (univ : Set ℤˣ))| ≤ C / 3 := by
-  intro ν m c V hC
+      ∫ u, ∫ σ, (Ψ₀ σ + ((u : ℤ) : ℝ) * Ψ₁ σ) * V[((u : ℤ) : ℝ), σ] + Ψ₁ σ
+        ∂νR[((u : ℤ) : ℝ)] ∂(uniformOn (univ : Set ℤˣ))| ≤ C / 3 := by
+  intro hC
   have hd := fun x => hasDerivAt_integral_pi_count_tilted_affine f₀ U Ψ₀ Ψ₁ x
-  have hc2 : ∀ x, 0 ≤ c 2 x := fun x => integral_nonneg fun a => sq_nonneg _
+  have hc2 : ∀ x, 0 ≤ c[2, x] := fun x => integral_nonneg fun a => sq_nonneg _
   have h := norm_integral_units_smul_sub_integral_le (C := C)
     (fun x _ => (hd x).1.hasDerivWithinAt) (fun x _ => (hd x).2.1.hasDerivWithinAt)
     (fun x _ => (hd x).2.2.hasDerivWithinAt) ?_
@@ -203,21 +204,21 @@ theorem abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le (f₀ U : 
     Integrable.of_finite fun σ => ?_) (hC x hx))
   have hR : (0 : ℝ) ≤ Fintype.card R := Nat.cast_nonneg _
   have h0 := hc2 x
-  have e1 : |V x σ ^ 3 - 3 * Fintype.card R * c 2 x * V x σ - Fintype.card R * c 3 x| ≤
-      |V x σ| ^ 3 + 3 * Fintype.card R * c 2 x * |V x σ| + Fintype.card R * |c 3 x| := by
-    calc _ ≤ |V x σ ^ 3 - 3 * Fintype.card R * c 2 x * V x σ| + |Fintype.card R * c 3 x| :=
+  have e1 : |V[x, σ] ^ 3 - 3 * Fintype.card R * c[2, x] * V[x, σ] - Fintype.card R * c[3, x]| ≤
+      |V[x, σ]| ^ 3 + 3 * Fintype.card R * c[2, x] * |V[x, σ]| + Fintype.card R * |c[3, x]| := by
+    calc _ ≤ |V[x, σ] ^ 3 - 3 * Fintype.card R * c[2, x] * V[x, σ]| + |Fintype.card R * c[3, x]| :=
           abs_sub _ _
-      _ ≤ |V x σ ^ 3| + |3 * Fintype.card R * c 2 x * V x σ| + |Fintype.card R * c 3 x| := by
+      _ ≤ |V[x, σ] ^ 3| + |3 * Fintype.card R * c[2, x] * V[x, σ]| +
+            |Fintype.card R * c[3, x]| := by
           gcongr
           exact abs_sub _ _
       _ = _ := by
-          rw [abs_pow, abs_mul, abs_mul (Fintype.card R : ℝ), abs_of_nonneg hR,
-            abs_of_nonneg (by positivity : (0 : ℝ) ≤ 3 * Fintype.card R * c 2 x)]
-  have e2 : |V x σ ^ 2 - Fintype.card R * c 2 x| ≤ V x σ ^ 2 + Fintype.card R * c 2 x :=
+          simp only [abs_pow, abs_mul, abs_of_nonneg hR, abs_of_nonneg h0, Nat.abs_ofNat]
+  have e2 : |V[x, σ] ^ 2 - Fintype.card R * c[2, x]| ≤ V[x, σ] ^ 2 + Fintype.card R * c[2, x] :=
     (abs_sub _ _).trans (by rw [abs_of_nonneg (sq_nonneg _),
       abs_of_nonneg (mul_nonneg hR h0)])
-  calc _ ≤ |(Ψ₀ σ + x * Ψ₁ σ) * (V x σ ^ 3 - 3 * Fintype.card R * c 2 x * V x σ -
-          Fintype.card R * c 3 x)| + |3 * Ψ₁ σ * (V x σ ^ 2 - Fintype.card R * c 2 x)| :=
+  calc _ ≤ |(Ψ₀ σ + x * Ψ₁ σ) * (V[x, σ] ^ 3 - 3 * Fintype.card R * c[2, x] * V[x, σ] -
+          Fintype.card R * c[3, x])| + |3 * Ψ₁ σ * (V[x, σ] ^ 2 - Fintype.card R * c[2, x])| :=
         abs_add_le _ _
     _ ≤ _ := by
       rw [abs_mul, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3)]
@@ -226,27 +227,21 @@ theorem abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le (f₀ U : 
 /-- **Gaussian integration by parts for an affine tilt.** With `Q(z) = ⟨Ψ₀ + z Ψ₁⟩_z` and
 `Q'(z) = ⟨Ψ_z V_z + Ψ₁⟩_z` as in `hasDerivAt_integral_pi_count_tilted_affine`, for a standard
 Gaussian `z`, `E z Q(z) = E Q'(z)`. -/
-theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (f₀ U : α → ℝ)
-    (Ψ₀ Ψ₁ : (R → α) → ℝ) :
-    let ν : ℝ → Measure (R → α) := fun y =>
-      Measure.pi fun _ : R => Measure.count.tilted fun a => f₀ a + y * U a
-    let m : ℝ → ℝ := fun y => ∫ a, U a ∂(Measure.count.tilted fun a => f₀ a + y * U a)
-    let V : ℝ → (R → α) → ℝ := fun y σ => ∑ r, U (σ r) - Fintype.card R * m y
-    ∫ z, z * ∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂(ν z) ∂(gaussianReal 0 1) =
-      ∫ z, ∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V z σ + Ψ₁ σ ∂(ν z) ∂(gaussianReal 0 1) := by
-  intro ν m V
+theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (Ψ₀ Ψ₁ : (R → α) → ℝ) :
+    ∫ z, z * ∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂νR[z] ∂(gaussianReal 0 1) =
+      ∫ z, ∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V[z, σ] + Ψ₁ σ ∂νR[z] ∂(gaussianReal 0 1) := by
   have hd := fun x => hasDerivAt_integral_pi_count_tilted_affine f₀ U Ψ₀ Ψ₁ x
   obtain ⟨C₀, hC₀⟩ := exists_abs_le_of_finite Ψ₀
   obtain ⟨C₁, hC₁⟩ := exists_abs_le_of_finite Ψ₁
   obtain ⟨M, hM⟩ := exists_abs_le_of_finite U
   have hΨ : ∀ z σ, |Ψ₀ σ + z * Ψ₁ σ| ≤ C₀ + |z| * C₁ := fun z σ =>
     (abs_add_le _ _).trans (add_le_add (hC₀ σ) (by rw [abs_mul]; gcongr; exact hC₁ σ))
-  have hm : ∀ z, |m z| ≤ M := fun z => abs_integral_le_of_forall_abs_le _ hM
-  have hV : ∀ z σ, |V z σ| ≤ 2 * Fintype.card R * M := fun z σ =>
+  have hm : ∀ z, |m[z]| ≤ M := fun z => abs_integral_le_of_forall_abs_le _ hM
+  have hV : ∀ (z : ℝ) (σ : R → α), |V[z, σ]| ≤ 2 * Fintype.card R * M := fun z σ =>
     Finset.abs_sum_sub_card_mul_le_of_abs_le _ _ _ (fun r => hM (σ r)) (hm z)
-  have hQb : ∀ z, |∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂(ν z)| ≤ C₀ + |z| * C₁ := fun z =>
+  have hQb : ∀ z, |∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂νR[z]| ≤ C₀ + |z| * C₁ := fun z =>
     abs_integral_le_of_forall_abs_le _ (hΨ z)
-  have hQ'b : ∀ z, |∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V z σ + Ψ₁ σ ∂(ν z)| ≤
+  have hQ'b : ∀ z, |∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V[z, σ] + Ψ₁ σ ∂νR[z]| ≤
       (C₀ + |z| * C₁) * (2 * Fintype.card R * M) + C₁ := fun z => by
     refine abs_integral_le_of_forall_abs_le _ fun σ =>
       (abs_add_le _ _).trans (add_le_add ?_ (hC₁ σ))
@@ -255,15 +250,15 @@ theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (f₀ U : α �
     ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl).abs
   have hz2 : Integrable (fun z : ℝ => z ^ 2) (gaussianReal 0 1) :=
     (memLp_id_gaussianReal (μ := 0) (v := 1) 2).integrable_sq
-  have hcont1 : Continuous fun z => ∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂(ν z) :=
+  have hcont1 : Continuous fun z => ∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂νR[z] :=
     continuous_iff_continuousAt.2 fun z => (hd z).1.differentiableAt.continuousAt
-  have hcont2 : Continuous fun z => ∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V z σ + Ψ₁ σ ∂(ν z) :=
+  have hcont2 : Continuous fun z => ∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V[z, σ] + Ψ₁ σ ∂νR[z] :=
     continuous_iff_continuousAt.2 fun z => (hd z).2.1.differentiableAt.continuousAt
   have h := integral_id_smul_gaussianReal_eq 1 (fun z => (hd z).1)
     (((hz1.const_mul C₀).add (hz2.const_mul C₁)).mono'
       (continuous_id.mul hcont1).aestronglyMeasurable (ae_of_all _ fun z => by
         rw [Real.norm_eq_abs, smul_eq_mul, abs_mul]
-        calc |z| * |∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂(ν z)| ≤ |z| * (C₀ + |z| * C₁) :=
+        calc |z| * |∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂νR[z]| ≤ |z| * (C₀ + |z| * C₁) :=
               mul_le_mul_of_nonneg_left (hQb z) (abs_nonneg z)
           _ = C₀ * |z| + C₁ * z ^ 2 := by rw [← sq_abs z]; ring))
     ((((integrable_const ((C₀ * (2 * Fintype.card R * M)) + C₁)).add
@@ -272,6 +267,9 @@ theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (f₀ U : α �
         rw [Real.norm_eq_abs]; exact (hQ'b z).trans_eq (by simp only [Pi.add_apply]; ring)))
   simpa using h
 
+end AffineTilt
+
+variable [Fintype R]
 
 omit [Nonempty α] in
 /-- **Continuity in an affine parameter.** If the energy `E y` and the observable `Ψ y` are affine

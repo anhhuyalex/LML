@@ -144,20 +144,24 @@ theorem two_mul_replicaPairAverage_eq_sum_sum {α R : Type*} [MeasurableSpace α
     (hsymm : ∀ a b, U a b = U b a)
     (hI : ∀ i j : Option (Option R), i ≠ j → Integrable (fun τ : Option (Option R) → α =>
       F (fun r => τ (some (some r))) * U (τ i) (τ j)) (Measure.pi fun _ => ν)) :
-    let T (i j : Option (Option R)) : ℝ := ∫ τ : Option (Option R) → α,
-      F (fun r => τ (some (some r))) * U (τ i) (τ j) ∂(Measure.pi fun _ => ν)
     2 * replicaPairAverage ν F U =
-      (∑ r, ∑ r', if r = r' then 0 else T (some (some r)) (some (some r'))) +
-        (1 - Fintype.card R) * ∑ r, T (some (some r)) (some none) -
-        (Fintype.card R + 1) * ∑ r, T (some (some r)) none +
-        Fintype.card R * (Fintype.card R + 1) * T (some none) none := by
-  intro T
-  have hswap : ∀ r : R, T (some (some r)) none = T (some (some r)) (some none) :=
-    integral_replica_swap_fresh ν F hF hU
+      (∑ r, ∑ r', if r = r' then 0 else ∫ τ : Option (Option R) → α,
+          F (fun r => τ (some (some r))) * U (τ (some (some r))) (τ (some (some r')))
+            ∂(Measure.pi fun _ => ν)) +
+        (1 - Fintype.card R) * (∑ r, ∫ τ : Option (Option R) → α,
+          F (fun r => τ (some (some r))) * U (τ (some (some r))) (τ (some none))
+            ∂(Measure.pi fun _ => ν)) -
+        (Fintype.card R + 1) * (∑ r, ∫ τ : Option (Option R) → α,
+          F (fun r => τ (some (some r))) * U (τ (some (some r))) (τ none)
+            ∂(Measure.pi fun _ => ν)) +
+        Fintype.card R * (Fintype.card R + 1) * ∫ τ : Option (Option R) → α,
+          F (fun r => τ (some (some r))) * U (τ (some none)) (τ none)
+            ∂(Measure.pi fun _ => ν) := by
   rw [replicaPairAverage_eq_combination ν F U hI, sum_sum_offDiag_eq_two_sum_lt
-    (fun r r' : R => T (some (some r)) (some (some r'))) fun a b =>
-      integral_congr_ae (ae_of_all _ fun τ => congrArg (_ * ·) (hsymm _ _))]
-  rw [sum_congr rfl fun r _ => hswap r]
+    (fun r r' : R => ∫ τ : Option (Option R) → α, F (fun r => τ (some (some r))) *
+      U (τ (some (some r))) (τ (some (some r'))) ∂(Measure.pi fun _ => ν)) fun a b =>
+      integral_congr_ae (ae_of_all _ fun τ => congrArg (_ * ·) (hsymm _ _)),
+    sum_congr rfl fun r _ => integral_replica_swap_fresh ν F hF hU r]
   ring
 
 /-- **Second derivative of a replica average in a linear coupling** (the model-free core of the

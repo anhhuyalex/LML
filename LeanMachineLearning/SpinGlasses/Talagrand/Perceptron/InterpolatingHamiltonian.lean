@@ -286,9 +286,9 @@ lemma log_interpPartition_zero_eq
   have hsum_pos : 0 < ∑ τ : Fin (N + 1) → ℤˣ,
       Real.exp (∑ i : Fin (N + 1), ((τ i : ℤ) : ℝ) * (ω.2 i * Real.sqrt r)) :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  rw [← Finset.sum_mul, Real.log_mul hsum_pos.ne' (Real.exp_pos _).ne', Real.log_exp,
-    log_decoupled_partition_function_eq (fun i : Fin (N + 1) => ω.2 i * Real.sqrt r),
-    Fintype.card_fin, Nat.cast_add, Nat.cast_one]
+  have hspin := log_decoupled_partition_function_eq fun i : Fin (N + 1) => ω.2 i * Real.sqrt r
+  simp only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] at hspin
+  rw [← Finset.sum_mul, Real.log_mul hsum_pos.ne' (Real.exp_pos _).ne', Real.log_exp, hspin]
 
 /-- **Endpoint `s = 0`:** the spins decouple into i.i.d. local fields `z'_i √r` and the
 constraints decouple into `M` i.i.d. copies of `log 𝔼_ξ exp u(√q z + √(1 - q) ξ)`, giving

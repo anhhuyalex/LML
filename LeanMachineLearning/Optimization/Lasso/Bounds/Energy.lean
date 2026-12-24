@@ -41,73 +41,26 @@ lemma dual_path_derivative_inner_bound
     (hτ_nonneg : 0 ≤ τ) :
     inner ℝ (deriv (fun σ => (1 / (1 + σ * lambda)) • w σ) τ) (zε τ - z τ)
     ≤ pseudoInverseSeminorm Mdagger r * Real.sqrt (2 * pathDelta M zε z τ) := by
-  -- Let `d` be the derivative of the scaled dual path at time `τ`
-  set d := deriv (scaledDualPath lambda w) τ
-  -- Let `v` be the difference of the approximate and exact trajectories at time `τ`
-  set v := zε τ - z τ
-  -- Symmetry of M follows from PSD
-  have hM_symm : M.IsSymm := hM_psd.symm
-  -- `d` is in the range of `M` (from the dual regularity hypothesis)
-  have hd_in_span : InMatrixSpan M d :=
-    hdual.scaled_derivative_in_span τ hτ_nonneg
-  rcases hd_in_span with ⟨u, hu_eq⟩
-  -- `d = M u`
-  have hd_eq_Mu : d = matVec M u := hu_eq.symm
-  -- The `M†` seminorm of `d` is bounded by that of `r`
-  have h_seminorm_bound : pseudoInverseSeminorm Mdagger d ≤ pseudoInverseSeminorm Mdagger r :=
-    hdual.scaled_derivative_bound τ hτ_nonneg
-  -- Nonnegativity of the M-quadratic form (from PSD)
-  have h_Mu_nonneg : 0 ≤ inner ℝ u (matVec M u) :=
-    hM_psd.nonneg u
-  -- Cauchy-Schwarz for the M-semi-inner product: |⟨u, M v⟩|² ≤ ⟨u, M u⟩ · ⟨v, M v⟩.
-  -- This is `inner_matVec_sq_le_mul` (`Basic.lean`), which packages Mathlib's Cauchy-Schwarz
-  -- inequality for PSD symmetric bilinear forms (`LinearMap.BilinForm.apply_sq_le_of_symm`).
-  have h_cauchy_sq : inner ℝ u (matVec M v) ^ 2 ≤ inner ℝ u (matVec M u) * inner ℝ v (matVec M v) :=
-    inner_matVec_sq_le_mul M hM_psd u v
-  -- From the squared Cauchy-Schwarz, derive the non-squared form using square roots
-  have h_cauchy_abs : |inner ℝ u (matVec M v)| ≤
-      Real.sqrt (inner ℝ u (matVec M u)) * Real.sqrt (inner ℝ v (matVec M v)) := by
-    calc
-      |inner ℝ u (matVec M v)| = Real.sqrt ((inner ℝ u (matVec M v)) ^ 2) := by
-        rw [Real.sqrt_sq_eq_abs]
-      _ ≤ Real.sqrt (inner ℝ u (matVec M u) * inner ℝ v (matVec M v)) :=
-        Real.sqrt_le_sqrt h_cauchy_sq
-      _ = Real.sqrt (inner ℝ u (matVec M u)) * Real.sqrt (inner ℝ v (matVec M v)) := by
-        rw [Real.sqrt_mul h_Mu_nonneg]
-  -- Relate `inner ℝ d v` to `inner ℝ u (matVec M v)` using `d = M u` and symmetry
-  have h_inner_eq : inner ℝ d v = inner ℝ u (matVec M v) := by
-    rw [hd_eq_Mu]
-    -- inner_matVec_comm_of_isSymm gives inner ℝ u (matVec M v) = inner ℝ (matVec M u) v
-    -- we need inner ℝ (matVec M u) v = inner ℝ u (matVec M v), so use the symmetric version
-    rw [← inner_matVec_comm_of_isSymm M hM_symm u v]
-  -- Relate `pseudoInverseSeminorm Mdagger d` to `sqrt(⟨u, M u⟩)` via the pseudoinverse identity
-  have h_seminorm_d_eq : pseudoInverseSeminorm Mdagger d =
-      Real.sqrt (inner ℝ u (matVec M u)) := by
-    rw [pseudoInverseSeminorm, hd_eq_Mu,
-      pseudoInverse_inner_prop M Mdagger hM_symm (hdual.inverse_spec.range_inverse) u,
-      max_eq_right h_Mu_nonneg]
-  -- Relate `Real.sqrt (2 * pathDelta M zε z τ)` to `sqrt(⟨v, M v⟩)`
-  have h_sqrt_pathDelta : Real.sqrt (2 * pathDelta M zε z τ) =
-      Real.sqrt (inner ℝ v (matVec M v)) := by
+  obtain ⟨p, hp⟩ := hdual.scaled_derivative_in_span τ hτ_nonneg
+  have hMp : 0 ≤ inner ℝ p (matVec M p) := hM_psd.nonneg p
+  have hsemi : pseudoInverseSeminorm Mdagger (deriv (scaledDualPath lambda w) τ) =
+      Real.sqrt (inner ℝ p (matVec M p)) := by
+    rw [← hp, pseudoInverseSeminorm, pseudoInverse_inner_prop M Mdagger hM_psd.symm
+      hdual.inverse_spec.range_inverse p, max_eq_right hMp]
+  have hdelta : 2 * pathDelta M zε z τ = inner ℝ (zε τ - z τ) (matVec M (zε τ - z τ)) := by
     rw [pathDelta, matrixSeminormSq]
-    dsimp [v]
-    ring_nf
-  -- Bound `inner ℝ d v` by its absolute value
-  have h_le_abs : inner ℝ d v ≤ |inner ℝ d v| := le_abs_self _
-  -- Assemble the main inequality chain
+    ring
   calc
-    inner ℝ d v ≤ |inner ℝ d v| := h_le_abs
-    _ = |inner ℝ u (matVec M v)| := by rw [h_inner_eq]
-    _ ≤ Real.sqrt (inner ℝ u (matVec M u)) * Real.sqrt (inner ℝ v (matVec M v)) := h_cauchy_abs
-    _ = pseudoInverseSeminorm Mdagger d * Real.sqrt (inner ℝ v (matVec M v)) := by
-      rw [h_seminorm_d_eq]
-    _ = pseudoInverseSeminorm Mdagger d * Real.sqrt (2 * pathDelta M zε z τ) := by
-      rw [h_sqrt_pathDelta]
-    _ ≤ pseudoInverseSeminorm Mdagger r * Real.sqrt (2 * pathDelta M zε z τ) :=
-      mul_le_mul_of_nonneg_right h_seminorm_bound (Real.sqrt_nonneg _)
-  -- Finally, `deriv (fun σ => (1 / (1 + σ * lambda)) • w σ) τ = deriv (scaledDualPath lambda w) τ`
-  -- by definition of `scaledDualPath`, so the goal `inner ℝ d v ≤ ...` matches
-
+    inner ℝ (deriv (scaledDualPath lambda w) τ) (zε τ - z τ)
+        = inner ℝ p (matVec M (zε τ - z τ)) := by
+      rw [← hp, ← inner_matVec_comm_of_isSymm M hM_psd.symm]
+    _ ≤ Real.sqrt (inner ℝ p (matVec M p)) * Real.sqrt (2 * pathDelta M zε z τ) := by
+      rw [hdelta, ← Real.sqrt_mul hMp]
+      exact (le_abs_self _).trans (Real.abs_le_sqrt (inner_matVec_sq_le_mul M hM_psd p _))
+    _ ≤ pseudoInverseSeminorm Mdagger r * Real.sqrt (2 * pathDelta M zε z τ) := by
+      rw [← hsemi]
+      exact mul_le_mul_of_nonneg_right (hdual.scaled_derivative_bound τ hτ_nonneg)
+        (Real.sqrt_nonneg _)
 
 /--
 Pure real-arithmetic core of `energy_complementarity_bound`, isolated from the
@@ -325,6 +278,57 @@ private lemma energy_product_rule_identity
       rw [h_deriv_Δε]
     _ = deriv φ τ * Δε τ + φ τ * T1_plus_T3_plus_T4b := by rw [h_core]
 
+/-- The dual variable of the parametric problem, written out: `w = M z - τ r + (1 + τ λ) 𝟙`. -/
+private lemma isParametricLCP_dual_eq {M : Matrix ι ι ℝ} {r z w : EuclideanSpace ℝ ι}
+    {lambda τ : ℝ} (h : isParametricLCP M r lambda τ z w) :
+    w = matVec M z - τ • r + (1 + τ * lambda) • ones := by
+  rw [show w = _ from h.1]
+  ext i
+  simp [parametricLcpQ, ones, euclideanOf, matVec]
+  ring
+
+/-- The derivative of the energy weight `φ(σ) = 1 / (1 + σ λ)`. -/
+private lemma hasDerivAt_one_div_one_add_mul {lambda τ : ℝ} (h : 1 + τ * lambda ≠ 0) :
+    HasDerivAt (fun σ : ℝ => 1 / (1 + σ * lambda)) (-lambda / (1 + τ * lambda) ^ 2) τ := by
+  simpa [one_div] using (((hasDerivAt_id τ).mul_const lambda).const_add 1).fun_inv h
+
+/-- **The energy identity** (Section 4.6 of `docs/Lasso.md`, Eqs. (788)-(791)). At a point `τ > 0`
+where the scaled primal path `z` is differentiable, the product rule, the integrated mirror
+equation for `M zᵋ(τ)` and the defining equation of the linear complementarity problem for
+`M z(τ)` give, with `φ(σ) = 1 / (1 + σ λ)`,
+`(φ (⟨w, zᵋ - z⟩ + Δᵋ))' - ⟨(φ w)', zᵋ - z⟩
+  = φ' Δᵋ + φ (⟨zᵋ', wᵋ⟩ - ⟨z', wᵋ⟩ + ⟨zᵋ' - z', 𝟙 - wᵋ(0)⟩)`. -/
+private lemma deriv_energy_sub_inner_deriv_dual_eq
+    {M : Matrix ι ι ℝ} {r β : EuclideanSpace ℝ ι} {lambda ε τ : ℝ}
+    {u z w : ℝ → EuclideanSpace ℝ ι} (hdata : ProblemData M r lambda) (hβ : NonzeroCoordinates β)
+    (hu : posDlnGradientFlow M r lambda ε β u) (hε : 0 < ε) (hlog : Real.log (1 / ε) ≠ 0)
+    (hw : ∀ σ : ℝ, 0 ≤ σ → w σ = matVec M (z σ) - σ • r + (1 + σ * lambda) • ones)
+    (hτ : 0 < τ) (hz : DifferentiableAt ℝ z τ) :
+    deriv (fun σ => 1 / (1 + σ * lambda) *
+        (inner ℝ (w σ) (posIntegratedTrajectoryRescaled ε u σ - z σ) +
+          pathDelta M (posIntegratedTrajectoryRescaled ε u) z σ)) τ -
+      inner ℝ (deriv (fun σ => (1 / (1 + σ * lambda)) • w σ) τ)
+        (posIntegratedTrajectoryRescaled ε u τ - z τ) =
+    deriv (fun σ => 1 / (1 + σ * lambda)) τ *
+        pathDelta M (posIntegratedTrajectoryRescaled ε u) z τ +
+      1 / (1 + τ * lambda) *
+        (inner ℝ (deriv (posIntegratedTrajectoryRescaled ε u) τ) (posRescaledMirrorVariable ε u τ) +
+          -inner ℝ (deriv z τ) (posRescaledMirrorVariable ε u τ) +
+          inner ℝ (deriv (posIntegratedTrajectoryRescaled ε u) τ - deriv z τ)
+            (ones - posRescaledMirrorVariable ε u 0)) := by
+  have hden : 1 + τ * lambda ≠ 0 := by nlinarith [hdata.lambda_nonneg]
+  have hzε : DifferentiableAt ℝ (posIntegratedTrajectoryRescaled ε u) τ :=
+    posIntegratedTrajectoryRescaled_differentiableAt ε u hu.cont_diff.continuous τ hlog
+  obtain ⟨hΔ, hΔ'⟩ := pathDelta_differentiableAt_and_deriv M hdata.psd.symm _ z τ hzε hz
+  refine energy_product_rule_identity _ w _ z _ τ _ _
+    (hasDerivAt_one_div_one_add_mul hden).differentiableAt
+    (parametricLCP_dual_differentiableAt M r lambda z w τ hτ hw hz) hzε hz hΔ hΔ' ?_
+  rw [energy_core_cancellation (w τ) _ _ _ _ ones _
+    (parametricLCP_primal_difference M r lambda _ z (posRescaledMirrorVariable ε u) w τ
+      (posIntegratedTrajectoryRescaled_mirror_equation M r lambda β ε hε u hu hdata.psd.symm hβ τ
+        hlog)
+      (parametricLCP_primal_equation M r lambda z w τ hτ.le hw)), sub_eq_add_neg]
+
 /--
 **Energy complementarity bound from an upper bound on `-⟪z'(τ), mirror variable⟫`.** The a.e.
 bound behind `energy_complementarity_bound` and `energy_complementarity_bound_of_monotone`, with
@@ -378,167 +382,43 @@ private lemma energy_complementarity_bound_of_neg_inner_mirror_le
         ≤ C *
           (1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  -- The exact scaled dual variable `w τ` coincides with the explicit expression
-  -- `matVec M (z τ) - τ • r + (1 + τ * lambda) • ones` used throughout `Bounds/Delta.lean`.
   have hw_explicit : ∀ τ : ℝ, 0 ≤ τ →
-      w τ = matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones := by
-    intro τ hτ
-    have h := hdual_selected τ hτ
-    dsimp [isParametricLCP, isLCP] at h
-    rw [h.1]
-    ext i
-    simp [parametricLcpQ, ones, euclideanOf, matVec]
-    ring
+      w τ = matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones :=
+    fun τ hτ => isParametricLCP_dual_eq (hdual_selected τ hτ)
   have h_comp_zero := complementary_slackness_derivative M r lambda x_lasso w hdual_selected
   obtain ⟨C1, hC1_pos, h1⟩ := pos_delta_bound_1 M r lambda β u hu
   obtain ⟨C3, hC3_pos, h3⟩ := h3_bound
-  set C := max (max C1 C3) (pseudoInverseSeminorm Mdagger r)
-  have hC_pos : 0 < C := lt_max_of_lt_left (lt_max_of_lt_left hC1_pos)
-  refine ⟨C, hC_pos, le_max_right _ _, fun s hs => ?_⟩
-  intro δ hδ
-  have h4 := pos_delta_bound_4
-    (M := M) (r := r) (lambda := lambda) (β := β) (s := s) (hs := hs) (u := u)
-    (hdata := hdata) (hβ := hβ) (hu := hu) (x_lasso := x_lasso)
-    (hx_lasso := hx_lasso) (h_lipschitz := h_lipschitz)
-  have h_eps_lt_one : Set.Ioo (0 : ℝ) 1 ∈ 𝓝[>] (0 : ℝ) := by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨1, by norm_num, fun _ hx => hx⟩
-  filter_upwards [h1 s hs, h3 s hs, h4 δ hδ, h_eps_lt_one] with ε h1ε h3ε h4ε hε_mem
-  rcases hε_mem with ⟨hε_pos, hε_lt_one⟩
-  have hlog_pos : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε_pos hε_lt_one)
-  -- Abbreviations for readability.
-  set zε := fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ
-  set z := scaledPrimalPath x_lasso
-  set wε := fun ρ => posRescaledMirrorVariable ε (u ε) ρ
-  set φ := fun σ : ℝ => (1 : ℝ) / (1 + σ * lambda)
-  set Δε := pathDelta M zε z
-  -- The key identity Eq. (4.14) holds pointwise wherever the scaled primal path z is
-  -- differentiable and `τ > 0`. By `scaledPrimalPath_ae_differentiable` (Rademacher's theorem,
-  -- routed through the absolute-continuity a.e.-differentiability lemma via `h_regular`), `z` is
-  -- differentiable at a.e. `τ`; the single exceptional point `τ = 0` is separately Lebesgue-null.
-  -- So it suffices to prove the bound after discarding this measure-zero "kink" set, exactly
-  -- mirroring `docs/Lasso.md`'s own proof, which integrates the bound over `[0, s]` rather than
-  -- asserting it at every point (see `positive_delta_complementarity_bound` in `Bounds/Delta.lean`
-  -- for the identical pattern applied to the companion `Δᵋ` bound).
-  have h_path_diff_ae : ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → DifferentiableAt ℝ z τ :=
-    scaledPrimalPath_ae_differentiable hs h_regular
-  have h_ne_zero : ∀ᵐ τ ∂volume, τ ≠ (0 : ℝ) := by
-    rw [ae_iff]
-    have heq : {a : ℝ | ¬ a ≠ 0} = {0} := by ext a; simp
-    rw [heq]; exact Real.volume_singleton
-  filter_upwards [h_path_diff_ae, h_ne_zero] with τ h_path_diff hτ_ne
-  intro hτ
-  have hτ_pos : 0 < τ := lt_of_le_of_ne hτ.1 (Ne.symm hτ_ne)
-  have h_diff_z : DifferentiableAt ℝ z τ := h_path_diff hτ
-  -- `T1`, `T3`, `T4b`: the three surviving complementarity-defect terms of Eq. (4.14).
-  set T1 := inner ℝ (deriv zε τ) (wε τ)
-  set T3 := - inner ℝ (deriv z τ) (wε τ)
-  set T4b := inner ℝ (deriv zε τ - deriv z τ) (ones - wε 0)
-  -- Term 4a of Eq. (4.14): exactly zero by complementary slackness.
-  have hT4a_zero : inner ℝ (deriv z τ) (w τ) = 0 := h_comp_zero τ hτ.1
-  have hT4a_eq : inner ℝ (deriv z τ)
-      (matVec M (z τ) - τ • r + (1 + τ * lambda) • ones) = 0 := by
-    rw [← hw_explicit τ hτ.1]; exact hT4a_zero
-  -- The key product-rule identity (Section 4.6, Eqs. (788)-(791) of `docs/Lasso.md`):
-  -- differentiating `φ(σ) * Eᵋ(σ)` by the product rule, substituting the
-  -- integrated mirror equation `positive_integrated_mirror_equation` for `M zε(τ)`
-  -- and the `isLCP` defining equation for `M z(τ)`, and using the chain rule for
-  -- the `M`-quadratic form `Δε(σ) = (1/2)⟨zε(σ) - z(σ), M(zε(σ) - z(σ))⟩`, the
-  -- terms recombine (after cancelling the `⟨w(τ), zε'(τ) - z'(τ)⟩` pairing that
-  -- appears with opposite signs from the product rule on `inner ℝ (φ • w) ...`
-  -- and from `M z(τ)`'s defining equation) into exactly `deriv φ τ * Δε(τ)` plus
-  -- `φ(τ)` times the sum of `T1`, `T3`, and `T4b`, matching Eq. (4.14)'s "Term 1",
-  -- "Term 3" and the (`Term 4b`-part of the) "Term 4" complementarity defects.
-  -- Common hypotheses needed throughout.
-  have hM_symm : M.IsSymm := hdata.psd.symm
-  have hτ_nonneg : 0 ≤ τ := hτ.1
-  have hτlambda_pos : 0 < 1 + τ * lambda := by
-    nlinarith [hdata.lambda_nonneg, hτ.1]
-  have h_diff_φ : DifferentiableAt ℝ φ τ := by
-    have h_denom_ne_zero : (fun (σ : ℝ) => 1 + σ * lambda) τ ≠ 0 := by
-      dsimp; linarith
-    refine ((hasDerivAt_const τ (1 : ℝ)).div
-      (((hasDerivAt_id τ).mul_const lambda).const_add 1) h_denom_ne_zero).differentiableAt
-  -- `Δε(τ) ≥ 0` since `M` is positive semidefinite.
-  have hΔε_nonneg : 0 ≤ Δε τ := by
-    have h := hdata.psd.nonneg (zε τ - z τ)
-    dsimp [Δε, pathDelta, matrixSeminormSq]
-    nlinarith
-  -- `deriv φ τ ≤ 0` and `0 < φ τ ≤ 1`, using `λ ≥ 0` and `τ ≥ 0`.
-  have hφ_deriv : HasDerivAt φ (-lambda / (1 + τ * lambda) ^ 2) τ := by
-    have h1 : HasDerivAt (fun σ : ℝ => 1 + σ * lambda) lambda τ := by
-      simpa using ((hasDerivAt_id τ).mul_const lambda).const_add 1
-    have h2 := (hasDerivAt_const τ (1 : ℝ)).div h1 (ne_of_gt hτlambda_pos)
-    have h_eq : (0 * (1 + τ * lambda) - 1 * lambda) / (1 + τ * lambda) ^ 2 =
-        -lambda / (1 + τ * lambda) ^ 2 := by ring
-    rwa [h_eq] at h2
-  have hφ_deriv_nonpos : deriv φ τ ≤ 0 := by
-    rw [hφ_deriv.deriv]
-    apply div_nonpos_of_nonpos_of_nonneg (by linarith [hdata.lambda_nonneg])
-    positivity
-  have hφ_pos : 0 < φ τ := by dsimp [φ]; positivity
-  have hφ_le_one : φ τ ≤ 1 := by
-    dsimp [φ]
-    rw [div_le_one hτlambda_pos]
-    nlinarith [hdata.lambda_nonneg, hτ.1]
-  -- Nonnegativity of the `z↑`/`z↓` derivatives.
-  have h_z_nonneg := positiveZ_deriv_nonneg x_lasso τ hτ.1 h_regular
-  -- Bounds on the three complementarity-defect terms T1, T3, T4b.
-  have hT1_bound : T1 ≤ C1 / Real.log (1 / ε) := h1ε τ hτ
-  have hT3_bound : T3 ≤ C3 * (1 / Real.log (1 / ε) * deriv (positiveZUpward x_lasso) τ +
-      deriv (positiveZDownward x_lasso) τ) := h3ε τ hτ
-  have hT4b_bound : T4b ≤ δ := by
-    have h4' := h4ε τ hτ
-    dsimp [T4b] at *
-    linarith [h4', hT4a_eq]
-  have h_C1_le_C : C1 ≤ C := (le_max_left C1 C3).trans (le_max_left _ _)
-  have h_C3_le_C : C3 ≤ C := (le_max_right C1 C3).trans (le_max_left _ _)
-  -- The full product-rule expansion, valid since `z` is differentiable at `τ` and `τ > 0`.
-  have h_diff_zε : DifferentiableAt ℝ zε τ :=
-    posIntegratedTrajectoryRescaled_differentiableAt ε (u ε)
-      (hu ε hε_pos).cont_diff.continuous τ hlog_pos.ne'
-  have h_diff_w : DifferentiableAt ℝ w τ :=
-    parametricLCP_dual_differentiableAt M r lambda
-      (scaledPrimalPath x_lasso) w τ hτ_pos hw_explicit h_diff_z
-  have h_diff_Δε_deriv : DifferentiableAt ℝ Δε τ ∧
-      deriv Δε τ = inner ℝ (deriv zε τ - deriv z τ) (matVec M (zε τ - z τ)) :=
-    pathDelta_differentiableAt_and_deriv M hM_symm zε z τ h_diff_zε h_diff_z
-  have h_diff_Δε : DifferentiableAt ℝ Δε τ := h_diff_Δε_deriv.1
-  have h_deriv_Δε : deriv Δε τ =
-      inner ℝ (deriv zε τ - deriv z τ) (matVec M (zε τ - z τ)) :=
-    h_diff_Δε_deriv.2
-  have hM_zε : matVec M (zε τ) = wε τ - wε 0 + τ • r - (τ * lambda) • ones :=
-    posIntegratedTrajectoryRescaled_mirror_equation
-      M r lambda β ε hε_pos (u ε) (hu ε hε_pos) hM_symm hβ τ hlog_pos.ne'
-  have hM_z : matVec M (z τ) = w τ + τ • r - (1 + τ * lambda) • ones :=
-    parametricLCP_primal_equation M r lambda (scaledPrimalPath x_lasso) w τ hτ_nonneg hw_explicit
-  have hM_diff := parametricLCP_primal_difference M r lambda zε z wε w τ hM_zε hM_z
-  have h_core : inner ℝ (w τ) (deriv zε τ - deriv z τ) +
-      inner ℝ (deriv zε τ - deriv z τ) (matVec M (zε τ - z τ)) = T1 + T3 + T4b := by
-    have h := energy_core_cancellation
-      (w τ) (wε τ) (wε 0) (deriv zε τ) (deriv z τ) ones
-      (matVec M (zε τ - z τ)) hM_diff
-    dsimp [T1, T3, T4b]
-    calc
-      inner ℝ (w τ) (deriv zε τ - deriv z τ) +
-          inner ℝ (deriv zε τ - deriv z τ) (matVec M (zε τ - z τ))
-      = inner ℝ (deriv zε τ) (wε τ) - inner ℝ (deriv z τ) (wε τ) +
-          inner ℝ (deriv zε τ - deriv z τ) (ones - wε 0) := h
-      _ = inner ℝ (deriv zε τ) (wε τ) + -inner ℝ (deriv z τ) (wε τ) +
-          inner ℝ (deriv zε τ - deriv z τ) (ones - wε 0) := by ring
-  -- Assemble the key identity
-  have h_key_identity :
-      deriv (fun σ => φ σ * (inner ℝ (w σ) (zε σ - z σ) + Δε σ)) τ -
-        inner ℝ (deriv (fun σ => φ σ • w σ) τ) (zε τ - z τ)
-      = deriv φ τ * Δε τ + φ τ * (T1 + T3 + T4b) :=
-    energy_product_rule_identity φ w zε z Δε τ (T1 + T3 + T4b) (matVec M (zε τ - z τ))
-      h_diff_φ h_diff_w h_diff_zε h_diff_z h_diff_Δε h_deriv_Δε h_core
-  rw [h_key_identity]
-  exact energy_deriv_bound_algebra C1 C3 C (Real.log (1 / ε))
-    (deriv (positiveZUpward x_lasso) τ) (deriv (positiveZDownward x_lasso) τ) δ
-    (φ τ) (deriv φ τ) (Δε τ) T1 T3 T4b
-    hC1_pos hC3_pos h_C1_le_C h_C3_le_C hδ hlog_pos h_z_nonneg.1 h_z_nonneg.2
-    hφ_pos hφ_le_one hφ_deriv_nonpos hΔε_nonneg hT1_bound hT3_bound hT4b_bound
+  refine ⟨max (max C1 C3) (pseudoInverseSeminorm Mdagger r),
+    lt_max_of_lt_left (lt_max_of_lt_left hC1_pos), le_max_right _ _, fun s hs δ hδ => ?_⟩
+  filter_upwards [h1 s hs, h3 s hs, Ioo_mem_nhdsGT one_pos,
+    pos_delta_bound_4 M r lambda β s hs u hdata hβ hu x_lasso hx_lasso h_lipschitz δ hδ]
+    with ε h1ε h3ε hε h4ε
+  have hlog : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε.1 hε.2)
+  -- The identity holds where the scaled primal path is differentiable, hence almost everywhere;
+  -- the point `τ = 0` is a null set.
+  filter_upwards [scaledPrimalPath_ae_differentiable hs h_regular,
+    (Set.countable_singleton (0 : ℝ)).ae_notMem volume] with τ hdiff hτ0 hτ
+  have hτ_pos : 0 < τ := hτ.1.lt_of_ne' hτ0
+  have hden : 1 ≤ 1 + τ * lambda :=
+    le_add_of_nonneg_right (mul_nonneg hτ.1 hdata.lambda_nonneg)
+  have hφ' : deriv (fun σ : ℝ => 1 / (1 + σ * lambda)) τ ≤ 0 := by
+    rw [(hasDerivAt_one_div_one_add_mul (zero_lt_one.trans_le hden).ne').deriv]
+    exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hdata.lambda_nonneg) (sq_nonneg _)
+  have hΔ : 0 ≤ pathDelta M (posIntegratedTrajectoryRescaled ε (u ε))
+      (scaledPrimalPath x_lasso) τ :=
+    mul_nonneg (by norm_num) (hdata.psd.nonneg _)
+  have h4 : inner ℝ (deriv (posIntegratedTrajectoryRescaled ε (u ε)) τ -
+      deriv (scaledPrimalPath x_lasso) τ) (ones - posRescaledMirrorVariable ε (u ε) 0) ≤ δ := by
+    have h := h4ε τ hτ
+    rw [← hw_explicit τ hτ.1, h_comp_zero τ hτ.1] at h
+    linarith only [h]
+  have hz' := positiveZ_deriv_nonneg x_lasso τ hτ.1 h_regular
+  refine (deriv_energy_sub_inner_deriv_dual_eq hdata hβ (hu ε hε.1) hε.1 hlog.ne' hw_explicit
+    hτ_pos (hdiff hτ)).trans_le ?_
+  exact energy_deriv_bound_algebra C1 C3 _ _ _ _ δ _ _ _ _ _ _ hC1_pos hC3_pos
+    ((le_max_left C1 C3).trans (le_max_left _ _)) ((le_max_right C1 C3).trans (le_max_left _ _))
+    hδ hlog hz'.1 hz'.2 (by positivity) ((div_le_one (by positivity)).2 hden) hφ' hΔ
+    (h1ε τ hτ) (h3ε τ hτ) h4
 
 /--
 Helper lemma for `positive_energy_differential_inequality`.

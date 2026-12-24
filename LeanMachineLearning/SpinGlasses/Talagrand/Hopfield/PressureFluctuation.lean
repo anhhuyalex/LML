@@ -136,7 +136,9 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
   have hconv : ConvexOn ℝ Set.univ G := by
     simpa only [smul_eq_mul] using (convexOn_log_integral_exp_sum_sum_log_cosh row
       (pivotRow_add_smul k₀) π β h V₀ hint).smul (inv_nonneg.2 hNpos.le)
-  have hlip : LipschitzWith ⟨β * Fintype.card ρ * R * (√N)⁻¹, by positivity⟩ G := by
+  obtain ⟨K, hK⟩ : ∃ K : NNReal, (K : ℝ) = β * Fintype.card ρ * R * (√N)⁻¹ :=
+    ⟨⟨_, by positivity⟩, rfl⟩
+  have hlip : LipschitzWith K G := by
     refine .of_le_add_mul _ fun X Y => sub_le_iff_le_add'.1 ?_
     have h1 := abs_log_integral_exp_sum_sum_log_cosh_sub_le row π hπ β h V₀
       ((ae_restrict_iff' hBm).2 (ae_of_all _ fun z hz => mem_closedBall_zero_iff.1 (hBR hz)))
@@ -147,8 +149,8 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
           refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans (h1.trans ?_)) (by positivity)
           gcongr
           exact sum_norm_pivotRow_sub_le k₀ X Y
-      _ = β * Fintype.card ρ * R * (√N)⁻¹ * dist X Y := by
-          rw [dist_eq_norm]
+      _ = K * dist X Y := by
+          rw [hK, dist_eq_norm]
           field_simp
           rw [Real.sq_sqrt hNpos.le]
   have hrow : ∀ ω i, row i (WithLp.toLp 2 fun q => ((ζ q.val ω : ℤ) : ℝ)) =
@@ -163,8 +165,7 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
   simp only [Function.comp_apply, hG, hrow] at key
   refine ⟨key.1, key.2.trans_eq ?_⟩
   congr 1
-  change 64 * 2 ^ 2 * (β * Fintype.card ρ * R * (√N)⁻¹) ^ 2 * k = _
-  rw [mul_pow, inv_pow, Real.sq_sqrt hNpos.le]
+  rw [hK, mul_pow, inv_pow, Real.sq_sqrt hNpos.le]
   ring
 
 end SpinGlasses

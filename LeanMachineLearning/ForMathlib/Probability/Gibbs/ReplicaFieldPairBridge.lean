@@ -62,9 +62,9 @@ theorem fieldCrossTerm_zero_partials_eq_two_mul_replicaPairAverage (ν : Measure
   rw [two_mul_replicaPairAverage_eq_sum_sum ν hF hWm
     (fun a b => by rw [hsymm, mul_comm (v a)]) fun i j _ => hint i j, fieldCrossTerm]
   simp only [herase, ← integral_finsetSum _ fun _ _ => hint _ _]
-  rw [← integral_finsetSum _ fun r _ => integrable_finsetSum _ fun r' _ => hint _ _,
-    ← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
-    ← integral_add' hoff ((hA _).const_mul _),
+  rw [← integral_finsetSum _ fun r _ => integrable_finsetSum _ fun r' _ => hint _ _]
+  simp only [← integral_const_mul]
+  rw [← integral_add' hoff ((hA _).const_mul _),
     ← integral_sub' (hoff.add ((hA _).const_mul _)) ((hA _).const_mul _),
     ← integral_add' ((hoff.add ((hA _).const_mul _)).sub ((hA _).const_mul _))
       ((hint _ _).const_mul _)]

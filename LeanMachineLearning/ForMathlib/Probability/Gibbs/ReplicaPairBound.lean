@@ -289,7 +289,8 @@ theorem norm_replica_groups_le
     exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_univ _)) ha0
   refine (norm_replica_groups_le_sum (a := fun _ _ => a) (b := fun _ => b) (c := fun _ => c)
     hA hB hC hD).trans ?_
-  rw [sum_const, sum_const, card_univ, nsmul_eq_mul, nsmul_eq_mul]
+  have hconst (x : ℝ) : ∑ _i : R, x = n * x := by rw [sum_const, card_univ, nsmul_eq_mul]
+  rw [hconst, hconst]
   linear_combination hinner
 
 /-- The absolute bound for the four groups with zero, one and two fresh replicas.

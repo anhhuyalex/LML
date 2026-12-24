@@ -117,8 +117,11 @@ theorem integral_prod_overlap_update (μ : Measure α) [IsProbabilityMeasure μ]
     rw [← mul_prod_erase W _ hw, hconst _ hU]
     simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
     by_cases hc : ca w = r
-    · rw [ite_eq_left hc, hc, Function.update_self, Function.update_of_ne (hc ▸ (hcd w w).symm),
-        real_inner_comm]
+    · have hin : inner ℝ (Function.update z r y (ca w)) (Function.update z r y (da w)) =
+          inner ℝ (z (da w)) y := by
+        rw [hc, Function.update_self, Function.update_of_ne (hc ▸ (hcd w w).symm),
+          real_inner_comm]
+      rw [ite_eq_left hc, hin]
       ring
     · rw [ite_eq_right hc, hwr hc, Function.update_self, Function.update_of_ne hc]
       ring
@@ -236,8 +239,10 @@ theorem integral_pi_centered_replica_inner (μ : Measure α) [IsProbabilityMeasu
   rw [h]
   have h0 : ∀ ρ : R → α, ∫ t, Z ρ * (c * inner ℝ (w ρ) (v t - b)) ∂μ = 0 := fun ρ => by
     have hs : Integrable (fun t => v t - b) μ := hvi.sub (integrable_const b)
-    rw [integral_const_mul, integral_const_mul, integral_inner hs,
-      integral_sub hvi (integrable_const b), hb]
+    have hmean : ∫ t, (v t - b) ∂μ = 0 := by
+      rw [integral_sub hvi (integrable_const b), hb]
+      simp
+    rw [integral_const_mul, integral_const_mul, integral_inner hs, hmean]
     simp
   simp_rw [h0]
   simp only [integral_zero]
@@ -333,7 +338,9 @@ theorem integral_pi_overlap_mul_two_replica_inner (μ : Measure α) [IsProbabili
         a₃ * (P x y ρ * A x ρ * A y ρ) + (k + p * Tg + (a₁ + p) * A x ρ) * P x y ρ +
         (k + a₂ * Tg + (a₁ + a₂ + a₃ * Tg) * A x ρ + a₃ * (A x ρ * A x ρ)) * A y ρ +
         (a₂ + p) * A y ρ * P x y ρ + (k + a₁ * Tg + a₃ * (A y ρ * A y ρ)) * A x ρ := by
-    rw [hov, overlap_T_expansion_inner c q _ _ b, ← hTg, ← hP, ← hA, ← hA]
+    have h := overlap_T_expansion_inner c q (v (ρ x)) (v (ρ y)) b
+    simp only [← hTg, ← hP, ← hA] at h
+    rw [hov, h]
     ring
   simp only [key, pow_two]
   have hi {f : (R → α) → ℝ} (hf : MemLp f ∞ (Measure.pi fun _ : R => μ)) :
@@ -356,6 +363,21 @@ theorem integral_pi_overlap_mul_two_replica_inner (μ : Measure α) [IsProbabili
   simp only [integral_const, probReal_univ, one_smul, integral_const_mul, add_zero]
 
 omit [Fintype R] [DecidableEq R] [CompleteSpace H] in
+/-- If all replicas except `x` and `y` are at the mean `b`, then the factors of the blocks which do
+not contain `x` or `y` are equal to `Tg = c ⟪b, b⟫ - q`. -/
+private theorem prod_overlap_eq_prod_mul_pow {c q : ℝ} {b : H} {V : Type*} [Fintype V]
+    {ca da : V → R} {x y : R} {z : R → H} (hz : ∀ r, r ≠ x → r ≠ y → z r = b)
+    {Tg : ℝ} (hTg : Tg = c * inner ℝ b b - q) (U : Finset V)
+    (hU : ∀ u ∉ U, (x ≠ ca u ∧ x ≠ da u) ∧ y ≠ ca u ∧ y ≠ da u) :
+    ∏ u, (c * inner ℝ (z (ca u)) (z (da u)) - q) =
+      (∏ u ∈ U, (c * inner ℝ (z (ca u)) (z (da u)) - q)) * Tg ^ (Fintype.card V - U.card) := by
+  classical
+  rw [← prod_mul_prod_compl U, ← card_compl]
+  refine congrArg (_ * ·) (prod_eq_pow_card fun u hu => ?_)
+  have h := hU u (mem_compl.1 hu)
+  rw [hz _ h.1.1.symm h.2.1.symm, hz _ h.1.2.symm h.2.2.symm, hTg]
+
+omit [Fintype R] [DecidableEq R] [CompleteSpace H] in
 /-- The product of the block overlaps after all replicas except `x` and `y` have been replaced by
 the mean `b`, as a polynomial in the variables of `x` and `y`. The numbers `t` and `s` are the
 indicators of the replicas in a block and of the blocks. -/
@@ -375,13 +397,9 @@ theorem prod_overlap_blocks_eq_two_replica (c q : ℝ) (b : H) {V : Type*} [Fint
   classical
   subst hA₁ hA₂ hP
   obtain ⟨hcc, hdd, hcd⟩ := ne_of_sum_elim_injective hinj
-  have hrest (U : Finset V) (hU : ∀ u ∉ U, (x ≠ ca u ∧ x ≠ da u) ∧ y ≠ ca u ∧ y ≠ da u) :
-      ∏ u, (c * inner ℝ (z (ca u)) (z (da u)) - q) =
-        (∏ u ∈ U, (c * inner ℝ (z (ca u)) (z (da u)) - q)) * Tg ^ (Fintype.card V - U.card) := by
-    rw [← prod_mul_prod_compl U, ← card_compl]
-    refine congrArg (_ * ·) (prod_eq_pow_card fun u hu => ?_)
-    have h := hU u (mem_compl.1 hu)
-    rw [hz _ h.1.1.symm h.2.1.symm, hz _ h.1.2.symm h.2.2.symm, hTg]
+  have hrest := prod_overlap_eq_prod_mul_pow (ca := ca) (da := da) hz hTg
+  have hone (u : V) := hrest {u}
+  simp only [prod_singleton, card_singleton] at hone
   have hpow (u : V) := (pow_sub_one_mul (Fintype.card_pos_iff.2 ⟨u⟩).ne' Tg).symm
   by_cases hs : ∃ u, (x = ca u ∧ y = da u) ∨ (x = da u ∧ y = ca u)
   · obtain ⟨u, hu⟩ := hs
@@ -390,8 +408,9 @@ theorem prod_overlap_blocks_eq_two_replica (c q : ℝ) (b : H) {V : Type*} [Fint
           c * inner ℝ (z x - b) b + c * inner ℝ (z y - b) b + Tg := by
       rw [hTg, ← overlap_T_expansion_inner]
       rcases hu with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [ht1, hs1, real_inner_comm]
-    rw [hrest {u} (by grind), prod_singleton, h1.1, h1.2.1, h1.2.2.1, h1.2.2.2, card_singleton,
-      hpow u]
+    obtain ⟨ex, ey, exy, eu⟩ := h1
+    simp only [hone u (by grind), ex, ey, exy, eu]
+    rw [hpow u]
     ring
   have hp r u (hr : r = x ∨ r = y) (h : r = ca u ∨ r = da u) :
       t r = 1 ∧ c * inner ℝ (z (ca u)) (z (da u)) - q = c * inner ℝ (z r - b) b + Tg := by
@@ -407,19 +426,23 @@ theorem prod_overlap_blocks_eq_two_replica (c q : ℝ) (b : H) {V : Type*} [Fint
     simp
   all_goals simp only [not_forall, not_and_or, not_not] at hx' hy'
   · obtain ⟨u, hu⟩ := hy'
-    rw [hrest {u} (by grind), prod_singleton, (hy u hu).1, (hy u hu).2, ht0 x hx', card_singleton,
-      hpow u]
+    obtain ⟨ey, eu⟩ := hy u hu
+    simp only [hone u (by grind), ey, eu, ht0 x hx']
+    rw [hpow u]
     ring
   · obtain ⟨u, hu⟩ := hx'
-    rw [hrest {u} (by grind), prod_singleton, (hx u hu).1, (hx u hu).2, ht0 y hy', card_singleton,
-      hpow u]
+    obtain ⟨ex, eu⟩ := hx u hu
+    simp only [hone u (by grind), ex, eu, ht0 y hy']
+    rw [hpow u]
     ring
-  · obtain ⟨u, hu⟩ := hx'
-    obtain ⟨w, hw⟩ := hy'
+  · obtain ⟨⟨u, hu⟩, w, hw⟩ := And.intro hx' hy'
     have huw : u ≠ w := by grind
     obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card_iff.2 ⟨u, w, huw⟩)
-    rw [hrest {u, w} (by grind), prod_pair huw, (hx u hu).1, (hx u hu).2, (hy w hw).1, (hy w hw).2,
-      card_pair huw, hm, Nat.add_sub_cancel, Nat.add_succ_sub_one]
+    have hpair := hrest {u, w} (by grind)
+    rw [prod_pair huw, card_pair huw] at hpair
+    obtain ⟨ex, eu⟩ := hx u hu
+    obtain ⟨ey, ew⟩ := hy w hw
+    simp only [hpair, ex, eu, ey, ew, hm, Nat.add_sub_cancel, Nat.add_succ_sub_one]
     ring
 
 omit [DecidableEq R] in

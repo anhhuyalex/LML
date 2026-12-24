@@ -97,6 +97,33 @@ theorem abs_log_integral_exp_le_exp_mul_integral_abs (hA : Integrable A μ) (ha 
   · exact (Real.log_le_sub_one_of_pos (integral_exp_pos hE)).trans
       ((le_abs_self _).trans (abs_integral_exp_sub_one_le hA ha hAa))
 
+/-- The first-order expansion of `∫ g e^A` for a centred observable `g`. -/
+private theorem abs_integral_mul_exp_sub_integral_mul_le {g : α → ℝ} {b : ℝ}
+    (hg : AEStronglyMeasurable g μ) (hgb : ∀ᵐ x ∂μ, |g x| ≤ b) (hg0 : ∫ x, g x ∂μ = 0)
+    (hA : AEMeasurable A μ) (hAb : ∀ᵐ x ∂μ, |A x| ≤ a) :
+    |(∫ x, g x * Real.exp (A x) ∂μ) - ∫ x, g x * A x ∂μ| ≤
+      Real.exp a / 2 * b * ∫ x, A x ^ 2 ∂μ := by
+  obtain ⟨hAi, hEi, hA2⟩ := integrable_of_abs_le hA hAb
+  have hb : 0 ≤ b := hgb.exists.elim fun x hx => (abs_nonneg _).trans hx
+  have hgi : Integrable g μ := .of_bound hg b hgb
+  have hgA : Integrable (fun x => g x * A x) μ := hAi.bdd_mul hg hgb
+  have hgE : Integrable (fun x => g x * Real.exp (A x)) μ := hEi.bdd_mul hg hgb
+  have h : (∫ x, g x * Real.exp (A x) ∂μ) - ∫ x, g x * A x ∂μ =
+      ∫ x, g x * (Real.exp (A x) - 1 - A x) ∂μ := by
+    have h1 : Integrable (fun x => g x * Real.exp (A x) - g x) μ := hgE.sub hgi
+    simp only [mul_sub, mul_one, integral_sub h1 hgA, integral_sub hgE hgi, hg0, sub_zero]
+  rw [h]
+  refine abs_integral_le_const_mul_integral μ hA2 ?_
+  filter_upwards [hgb, hAb] with x h1 h2
+  have h3 := Real.exp_le_one_add_add_sq_div_two_mul_exp_abs (A x)
+  have h4 : Real.exp |A x| ≤ Real.exp a := Real.exp_le_exp.2 h2
+  have h5 : 0 ≤ Real.exp (A x) - 1 - A x := by linarith [Real.add_one_le_exp (A x)]
+  rw [abs_mul, abs_of_nonneg h5]
+  calc |g x| * (Real.exp (A x) - 1 - A x) ≤ b * (A x ^ 2 / 2 * Real.exp a) := by
+        refine mul_le_mul h1 ?_ h5 hb
+        nlinarith [sq_nonneg (A x)]
+    _ = _ := by ring
+
 /-- **Second-order expansion of the tilted average of a centred observable.** For a probability
 measure `μ`, an energy with `|A| ≤ a` and an observable with `∫ g dμ = 0` and `|g| ≤ b`, the
 average of `g` under `μ.tilted A` is `∫ g A dμ`, up to `(3/2) e^{2a} b ∫ A² dμ`. Proof: with
@@ -109,28 +136,11 @@ theorem abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero {g : α → 
       3 / 2 * Real.exp (2 * a) * b * ∫ x, A x ^ 2 ∂μ := by
   obtain ⟨hAi, hEi, hA2⟩ := integrable_of_abs_le hA hAb
   have hb : 0 ≤ b := hgb.exists.elim fun x hx => (abs_nonneg _).trans hx
-  have hgi : Integrable g μ := .of_bound hg b hgb
-  have hgA : Integrable (fun x => g x * A x) μ := hAi.bdd_mul hg hgb
-  have hgE : Integrable (fun x => g x * Real.exp (A x)) μ := hEi.bdd_mul hg hgb
   set Z := ∫ x, Real.exp (A x) ∂μ with hZ
   set I := ∫ x, |A x| ∂μ with hI
   set T := ∫ x, A x ^ 2 ∂μ with hT
-  have hR : |(∫ x, g x * Real.exp (A x) ∂μ) - ∫ x, g x * A x ∂μ| ≤ Real.exp a / 2 * b * T := by
-    have h : (∫ x, g x * Real.exp (A x) ∂μ) - ∫ x, g x * A x ∂μ =
-        ∫ x, g x * (Real.exp (A x) - 1 - A x) ∂μ := by
-      have h1 : Integrable (fun x => g x * Real.exp (A x) - g x) μ := hgE.sub hgi
-      simp only [mul_sub, mul_one, integral_sub h1 hgA, integral_sub hgE hgi, hg0, sub_zero]
-    rw [h]
-    refine abs_integral_le_const_mul_integral μ hA2 ?_
-    filter_upwards [hgb, hAb] with x h1 h2
-    have h3 := Real.exp_le_one_add_add_sq_div_two_mul_exp_abs (A x)
-    have h4 : Real.exp |A x| ≤ Real.exp a := Real.exp_le_exp.2 h2
-    have h5 : 0 ≤ Real.exp (A x) - 1 - A x := by linarith [Real.add_one_le_exp (A x)]
-    rw [abs_mul, abs_of_nonneg h5]
-    calc |g x| * (Real.exp (A x) - 1 - A x) ≤ b * (A x ^ 2 / 2 * Real.exp a) := by
-          refine mul_le_mul h1 ?_ h5 hb
-          nlinarith [sq_nonneg (A x)]
-      _ = _ := by ring
+  have hR : |(∫ x, g x * Real.exp (A x) ∂μ) - ∫ x, g x * A x ∂μ| ≤ Real.exp a / 2 * b * T :=
+    abs_integral_mul_exp_sub_integral_mul_le hg hgb hg0 hA hAb
   have hC : |∫ x, g x * A x ∂μ| ≤ b * I :=
     abs_integral_le_const_mul_integral μ hAi.abs (hgb.mono fun x hx =>
       (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_right hx (abs_nonneg _)))
@@ -184,9 +194,13 @@ theorem abs_integral_tilted_sub_sub_covariance_le {f : α → ℝ} {B : ℝ}
     (g := fun x => f x - ∫ y, f y ∂μ) (hf.sub aestronglyMeasurable_const)
     (hfb.mono fun x hx => (abs_sub _ _).trans (by linarith))
     (by rw [integral_sub hfi (integrable_const _)]; simp) hA hAb
-  simp only [sub_mul] at h
-  rw [integral_sub hft (integrable_const _), integral_sub hfA (hAi.const_mul _),
-    integral_const_mul, integral_const, probReal_univ, one_smul] at h
+  have h1 : ∫ x, (f x - ∫ y, f y ∂μ) ∂(μ.tilted A) = ∫ x, f x ∂(μ.tilted A) - ∫ x, f x ∂μ := by
+    rw [integral_sub hft (integrable_const _), integral_const, probReal_univ, one_smul]
+  have h2 : ∫ x, (f x - ∫ y, f y ∂μ) * A x ∂μ =
+      ∫ x, f x * A x ∂μ - (∫ x, f x ∂μ) * ∫ x, A x ∂μ := by
+    simp only [sub_mul]
+    rw [integral_sub hfA (hAi.const_mul _), integral_const_mul]
+  rw [h1, h2] at h
   exact h.trans_eq (by ring)
 
 end MeasureTheory

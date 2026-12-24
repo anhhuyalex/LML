@@ -162,9 +162,8 @@ theorem inv_mul_sub_iInf_mem_Icc [l.NeBot]
       ((integrable_const (β⁻¹ * Real.log (Fintype.card (α k)))).add (h2.const_mul (γ : ℝ)⁻¹))
       fun ω => (inv_mul_log_sum_exp_le hβ (H k ω)).trans
         (add_le_add_right (max_le_inv_mul_log_sum_exp γ.2 (H k ω)) _)
-    simp only [Pi.add_apply] at h3
-    rw [integral_add (integrable_const _) (h2.const_mul _), integral_const, probReal_univ, one_smul,
-      integral_const_mul, integral_const_mul] at h3
+    simp only [Pi.add_apply, integral_add (integrable_const _) (h2.const_mul _), integral_const,
+      probReal_univ, one_smul, integral_const_mul] at h3
     have h4 := mul_le_mul_of_nonneg_left h3 hck
     have h5 := mul_le_mul_of_nonneg_left hCk (inv_nonneg.2 hβ.le)
     rw [mul_add, mul_left_comm, mul_left_comm (c k), mul_left_comm (c k)] at h4
@@ -215,9 +214,8 @@ theorem tendsto_integral_abs_mul_max_sub_iInf
   refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
     (h4.add (integrable_const (2 * (β⁻¹ * C)))) (ae_of_all _ h3)).trans_lt ?_
   simp only [Pi.add_apply]
-  rw [integral_add h4 (integrable_const _), integral_const, probReal_univ, one_smul,
-    integral_const_mul]
-  simp only [Pi.sub_apply]
+  rw [integral_add h4 (integrable_const _), integral_const_mul]
+  simp only [integral_const, probReal_univ, one_smul, Pi.sub_apply]
   linarith
 
 end Family

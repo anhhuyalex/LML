@@ -17,7 +17,7 @@ A deep linear network with `n + 1` weight matrices and one output computes `x �
 matrices are balanced, `W_k W_kᵀ = W_(k+1)ᵀ W_(k+1)`, gradient flow on all matrices for a loss
 `f(θ)` is described by one vector `z` with `θ = ‖z‖ ^ n • z` and
 `z' = -‖z‖ ^ n • ∇f(θ)`. We call this equation the balanced flow. Its derivation from the matrices
-is not in this file. The loss is a differentiable function on a real Hilbert space.
+is in `WeightFlow`. The loss is a differentiable function on a real Hilbert space.
 
 * `hasDerivAt_comp_balancedFlow`, `antitoneOn_comp_balancedFlow`: the loss decreases.
 * `balancedFlow_energy_le`: the energy inequality for a convex loss.

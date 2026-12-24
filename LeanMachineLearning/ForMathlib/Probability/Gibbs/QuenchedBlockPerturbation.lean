@@ -180,9 +180,8 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
   refine (abs_integral_le_integral_abs.trans (integral_mono (hQi.sub hQ'i).abs
     ((((integrable_const _).add ((hmi.const_mul _).const_mul _)).div_const 2).const_mul _)
     hpw)).trans ?_
-  rw [integral_const_mul, integral_div, integral_add' (integrable_const _)
-    ((hmi.const_mul _).const_mul _), integral_const_mul, integral_const_mul, integral_const_mul,
-    integral_const, probReal_univ, one_smul]
+  simp only [integral_const_mul, integral_div, integral_const, probReal_univ, one_smul,
+    integral_add' (integrable_const _) ((hmi.const_mul _).const_mul _)]
   gcongr
 
 end Swap

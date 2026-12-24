@@ -102,8 +102,8 @@ So the exponent grows with the depth and tends to 1. The whole information about
 
 **Theorem C (power-law tasks).** For `lambda_i` of order `i^(-a)`, `beta_i` of order `i^(-b)`, infinitely many coordinates and `0 < p < 1`, one has `q = 2p/(1-p)`, and the rate of Theorem B is `t^(-pL/(1+p(L-1)))`. The upper bound inherits the condition that the loss at some time is smaller than the loss `f(0)` of the zero predictor.
 Here `beta` itself is not in `l^2`; the loss is defined all the same and its infimum 0 is not attained.
-**Corollary.** For `L >= 3` and every balanced start for which the loss gets below `f(0)`, the product of the loss and `t^(2p/(1+p))` tends to 0. So the exponent `2p/(1+p)` is false for these balanced networks with three or more matrices, whatever their width. (Such starts exist: `z(0)` a small positive multiple of `Sigma beta`.) This is a counterexample to the
-self-consistency argument, which does not use the initialization. It is not yet a counterexample to equation (21) itself, because random weights of order one are not balanced.
+**Corollary.** For `L >= 3` and every balanced start for which the loss gets below `f(0)`, the product of the loss and `t^(2p/(1+p))` tends to 0. So the exponent `2p/(1+p)` is false for these balanced networks with three or more matrices, whatever their width. (Such starts exist: `z(0)` a small positive multiple of `Sigma beta`.) Bordelon and
+Pehlevan do not treat balanced networks. So the corollary says that `2p/(1+p)` is not the exponent of balanced networks with `L >= 3`. It is not a counterexample to equation (21), because random weights of order one are not balanced.
 
 Numerical check of the balanced flow, `10^7` coordinates, `a = 2`, local exponent at `t = 10^4`:
 
@@ -158,7 +158,7 @@ Searched on 24 December 2026: web search on depth and training-time exponents, o
 
 ## 5. Lean stages
 
-State on 24 December 2026: stages 1, 2 and 3 are written, and the existence of the balanced flow from stage 4. Open are the matrices in stage 4 and all of stages 5 and 6.
+State on 24 December 2026: stages 1 to 4 are written. Open are stages 5 and 6.
 
 | Stage | Content | Effort | Useful by itself |
 |---|---|---|---|
@@ -173,16 +173,20 @@ Stage 3 is written: `PowerLawTask.lean` and `PowerLawRate.lean` in the same fold
 exponent `pL/(1+p(L-1))`, the comparison with `2p/(1+p)` for `L >= 3`, and the existence of a flow with this rate from a start with one coordinate. For `p >= 1` (that is `b >= 1/2`) the infimum of the loss over the ball of radius `R` is smaller
 than every power of `R`. This is proved too, so Theorem B cannot be applied there.
 
+Stage 4 is written: `WeightFlow.lean` and `WeightFlowRate.lean`. The layers are bounded operators between real Hilbert spaces of any dimension, and the network has one output. The differences `W_(k+1)^T W_(k+1) - W_k W_k^T` are constant along gradient flow
+(Arora, Cohen and Hazan, arXiv 1802.06509, Theorem 1 with equations (7) to (9)). Balanced weights have rank one and stay balanced, and the predictor is `|z|^(L-1) z` with a solution `z` of the balanced flow. This step needs no assumption on `f`.
+Gradient flow exists for every balanced start with a loss below `f(0)`, and Theorems B and C hold for the matrices. Such starts exist for all hidden spaces that are not zero.
+
 The existence and the uniqueness of the balanced flow are written: `BalancedFlowExistence.lean`. The assumptions are a loss that is bounded below and a gradient that is Lipschitz on balls. The proof uses the flow theorem in `Optimization/NTK/Foundations/ODE.lean`.
 
 Stage 2 is written: `Optimization/Renormalization/DeepLinear/BalancedFlowRate.lean`, with `ForMathlib/Analysis/Calculus/RpowDerivBound.lean` for the differential inequalities. The Lean theorem says that the exact rate holds if and only if the loss at some time is below `f(0)`.
 The upper bound of Theorem B uses both bounds for the infimum of `f` over balls, not only the upper one, and so does the lower bound of Theorem B. With only the upper bound for the infimum the weaker rate `s^(-qL/(qL+L+1))` in the time `s` is proved.
 
-Stage 1 is written: `Optimization/Renormalization/DeepLinear/BalancedFlow.lean` and `ForMathlib/Analysis/InnerProductSpace/NormPowSMul.lean`. The derivation of the balanced flow from the matrices belongs to stage 4 and is open.
+Stage 1 is written: `Optimization/Renormalization/DeepLinear/BalancedFlow.lean` and `ForMathlib/Analysis/InnerProductSpace/NormPowSMul.lean`. The derivation of the balanced flow from the matrices is in stage 4.
 
 Not planned now: `p >= 1`, small initialization with the time `t_e`, stochastic gradients, the infinite-width limit itself.
 
-After stage 3 one can say: the argument of the first paper fails for `L >= 3`. After stage 5 one can say: its conclusion fails in the infinite-width limit as described by Chizat and coauthors.
+After stage 4 one can say: `2p/(1+p)` is not the exponent of balanced networks with `L >= 3`. After stage 5 one can say: the conclusion of the first paper fails in the infinite-width limit as described by Chizat and coauthors.
 
 ## 6. Papers
 
@@ -191,6 +195,7 @@ After stage 3 one can say: the argument of the first paper fails for `L >= 3`. A
 | arXiv 2610.35514v1 | completely, with appendices | arXiv non-exclusive licence: no copy in the repository |
 | arXiv 2502.02531v3 | main text except parts of Section 3, Appendix E in full; the derivation of the mean-field equations in Appendices A to D not read | CC BY 4.0: `docs/literature/Neural_networks/` |
 | arXiv 2211.16980v1 | introduction, Section 2, start of Section 6; proofs not read | arXiv non-exclusive licence: no copy |
+| arXiv 1802.06509v2 (Arora, Cohen, Hazan) | Section 5 (Theorem 1, Claim 2), start of the proof in Appendix A.1 | arXiv licence not checked: no copy |
 | arXiv 2102.09769v1 | Section 5, Proposition 1 with proof | arXiv non-exclusive licence: no copy |
 
 A simulation of the case in between, random weights of order one, width 600 and an isometric first matrix, was started with `p = 0.4`. For two matrices the local exponent rises from 0.44 to 0.56 up to `t = 3000`, towards the common value 0.571.

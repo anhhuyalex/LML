@@ -187,6 +187,80 @@ theorem integral_pi_poissonMeasure_eq_tsum [FiniteDimensional ℝ E] (q : K → 
 variable [DecidableEq K] [CompleteSpace E]
 
 
+/-- The product of the Poisson weights of the counts `n` for the means `y`. -/
+local notation "P[" y ", " n "]" => ∏ k, exp (-y k) * y k ^ n k / (n k)!
+
+/-- The derivative of `P[y, n]` in the mean `y k`. -/
+local notation "D[" k ", " y ", " n "]" =>
+  exp (-y k) * (n k * y k ^ (n k - 1) / (n k)! - y k ^ n k / (n k)!) *
+    ∏ j ∈ univ.erase k, exp (-y j) * y j ^ n j / (n j)!
+
+omit [DecidableEq K] in
+/-- The bound of `P[y, n]` for `|y k| ≤ ρ k ≤ r k`. -/
+private theorem abs_prod_poissonWeight_le {ρ r y : K → ℝ} (hρr : ∀ k, ρ k ≤ r k)
+    (hy : ∀ k, |y k| ≤ ρ k) (n : K → ℕ) :
+    |P[y, n]| ≤ (∏ k, exp (ρ k)) * ∏ k, r k ^ n k / (n k)! := by
+  rw [Finset.abs_prod, ← prod_mul_distrib]
+  exact prod_le_prod₀ (fun _ _ => abs_nonneg _) fun k _ =>
+    abs_exp_neg_mul_pow_div_le (hρr k) (hy k) (n k)
+
+/-- The bound of the derivative of the product of the Poisson weights in one mean. -/
+private theorem abs_prod_poissonWeight_deriv_le {ρ r C y : K → ℝ} (hρr : ∀ k, ρ k ≤ r k)
+    (hy : ∀ k, |y k| ≤ ρ k) (hC : ∀ k, ∀ m : ℕ, m * ρ k ^ (m - 1) ≤ C k * r k ^ m) (k : K)
+    (n : K → ℕ) :
+    |D[k, y, n]| ≤ (C k + 1) * (∏ j, exp (ρ j)) * ∏ j, r j ^ n j / (n j)! := by
+  rw [abs_mul, Finset.abs_prod]
+  calc _ ≤ (exp (ρ k) * ((C k + 1) * (r k ^ n k / (n k)!))) *
+        ∏ j ∈ univ.erase k, (exp (ρ j) * (r j ^ n j / (n j)!)) := by
+        have h := abs_exp_neg_mul_deriv_le (hρr k) (hy k) (hC k) (n k)
+        exact mul_le_mul h (prod_le_prod₀ (fun _ _ => abs_nonneg _) fun j _ =>
+          abs_exp_neg_mul_pow_div_le (hρr j) (hy j) (n j)) (prod_nonneg fun _ _ => abs_nonneg _)
+          ((abs_nonneg _).trans h)
+    _ = (C k + 1) * (exp (ρ k) * ∏ j ∈ univ.erase k, exp (ρ j)) *
+          ((r k ^ n k / (n k)!) * ∏ j ∈ univ.erase k, (r j ^ n j / (n j)!)) := by
+        rw [prod_mul_distrib]; ring
+    _ = _ := by
+        rw [mul_prod_erase univ (fun j => exp (ρ j)) (mem_univ k),
+          mul_prod_erase univ (fun j => r j ^ n j / (n j)!) (mem_univ k)]
+
+/-- The derivative of the product of the Poisson weights along an affine path of the means. -/
+private theorem hasDerivAt_prod_poissonWeight (a c : K → ℝ) (n : K → ℕ) (s : ℝ) :
+    HasDerivAt (fun s => ∏ k, exp (-(a k + s * c k)) * (a k + s * c k) ^ n k / (n k)!)
+      (∑ k, c k * D[k, (fun k => a k + s * c k), n]) s := by
+  have hf (k : K) := (hasDerivAt_exp_neg_mul_pow_div (n k) (a k + s * c k)).comp s
+    (((hasDerivAt_id s).mul_const (c k)).const_add (a k))
+  refine (HasDerivAt.fun_finsetProd fun k _ => hf k).congr_deriv (sum_congr rfl fun k _ => ?_)
+  simp only [Function.comp_apply, id_eq, smul_eq_mul, one_mul]
+  ring
+
+omit [CompleteSpace E] in
+/-- **Summation by parts for the Poisson weights:** the derivative of the weights in the mean `y k`,
+summed against `F`, gives the weights summed against the increment of `F` in the count `k`. -/
+private theorem tsum_prod_poissonWeight_deriv_smul (F : (K → ℕ) → E) (y : K → ℝ) (k : K)
+    (hP : Summable fun n => P[y, n] • F n) (hD : Summable fun n => D[k, y, n] • F n) :
+    ∑' n, D[k, y, n] • F n = ∑' n, P[y, n] • (F (n + (Pi.single k 1 : K → ℕ)) - F n) := by
+  obtain ⟨A, hA⟩ : ∃ A : (K → ℕ) → ℝ, ∀ n, A n = exp (-y k) * (n k * y k ^ (n k - 1) / (n k)!) *
+      ∏ j ∈ univ.erase k, exp (-y j) * y j ^ n j / (n j)! := ⟨_, fun _ => rfl⟩
+  have hprod (n : K → ℕ) := mul_prod_erase univ (fun j => exp (-y j) * y j ^ n j / (n j)!)
+    (mem_univ k)
+  have hDA (n : K → ℕ) : D[k, y, n] = A n - P[y, n] := by rw [← hprod, hA]; ring
+  have hAsh (n : K → ℕ) : A (n + (Pi.single k 1 : K → ℕ)) = P[y, n] := by
+    rw [← hprod, hA]
+    simp only [Pi.add_apply, Pi.single_eq_same, Nat.add_sub_cancel]
+    congr 1
+    · rw [Nat.factorial_succ]
+      push_cast
+      field_simp
+    · exact prod_congr rfl fun j hj => by simp [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hj)]
+  have hA0 (n : K → ℕ) (h : n k = 0) : A n • F n = 0 := by simp [hA, h]
+  have hsA : Summable fun n => A n • F n := (hD.add hP).congr fun n => by
+    rw [hDA, sub_smul, sub_add_cancel]
+  have hsS := (summable_add_single_one_iff k hA0).2 hsA
+  have hshift := tsum_add_single_one_eq k hA0
+  simp only [hAsh] at hsS hshift
+  simp only [hDA, sub_smul, smul_sub]
+  rw [hsA.tsum_sub hP, ← hshift, ← hsS.tsum_sub hP]
+
 /-- **Series form of the derivative in the Poisson means.** If `F` is summable against the weights
 `∏ r_k ^ n_k / n_k !` for rates `r_k` larger than the rates `|a_k + t c_k|` at `t`, then
 `s ↦ ∑ₙ (∏ₖ exp (-x_k) x_k ^ n_k / n_k !) • F n`, with `x_k = a_k + s c_k`, is differentiable at
@@ -200,144 +274,44 @@ theorem hasDerivAt_tsum_prod_poissonWeight (F : (K → ℕ) → E) (a c r : K �
       (∑ k, c k • ∑' n : K → ℕ,
         (∏ j, exp (-(a j + t * c j)) * (a j + t * c j) ^ n j / (n j)!) •
           (F (n + (Pi.single k 1 : K → ℕ)) - F n)) t := by
-  set x : K → ℝ → ℝ := fun k s => a k + s * c k with hx
-  set ρ : K → ℝ := fun k => (|x k t| + r k) / 2 with hρ
-  have hxρ : ∀ k, |x k t| < ρ k := fun k => by have := hr k; simp only [hρ, hx] at *; linarith
-  have hρr : ∀ k, ρ k < r k := fun k => by have := hr k; simp only [hρ, hx] at *; linarith
-  have hρpos : ∀ k, 0 < ρ k := fun k => (abs_nonneg _).trans_lt (hxρ k)
-  choose C hC using fun k => exists_mul_pow_le_mul_pow (hρpos k) (hρr k)
-  -- a neighbourhood of `t` on which all the rates stay below `ρ`
-  have hev : ∀ᶠ s in nhds t, ∀ k, |x k s| < ρ k := by
-    refine Filter.eventually_all.2 fun k => ?_
-    have hcont : Continuous fun s : ℝ => |a k + s * c k| := by fun_prop
-    exact hcont.continuousAt.eventually (gt_mem_nhds (hxρ k))
+  choose ρ hxρ hρr using fun k => exists_between (hr k)
+  choose C hC using fun k => exists_mul_pow_le_mul_pow ((abs_nonneg _).trans_lt (hxρ k)) (hρr k)
+  -- a neighbourhood of `t` on which all the means stay below `ρ`
+  have hev : ∀ᶠ s in nhds t, ∀ k, |a k + s * c k| < ρ k := Filter.eventually_all.2 fun k =>
+    (show Continuous fun s : ℝ => |a k + s * c k| by fun_prop).continuousAt.eventually
+      (gt_mem_nhds (hxρ k))
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
-  -- the weights and their derivatives
-  set w : ℝ → ℕ → ℝ := fun y m => exp (-y) * y ^ m / (m)! with hw
-  set d : ℝ → ℕ → ℝ := fun y m => exp (-y) * (m * y ^ (m - 1) / (m)! - y ^ m / (m)!) with hd
-  set Ω : (K → ℕ) → ℝ := fun n => ∏ k, r k ^ n k / (n k)! with hΩ
-  set M : ℝ := (∑ k, |c k| * (C k + 1)) * ∏ k, exp (ρ k) with hM
-  have hwle : ∀ s ∈ Metric.ball t δ, ∀ k m, |w (x k s) m| ≤ exp (ρ k) * (r k ^ m / (m)!) :=
-    fun s hs k m => abs_exp_neg_mul_pow_div_le (hρr k).le (hball s hs k).le m
-  have hdle : ∀ s ∈ Metric.ball t δ, ∀ k m,
-      |d (x k s) m| ≤ exp (ρ k) * ((C k + 1) * (r k ^ m / (m)!)) :=
-    fun s hs k m => abs_exp_neg_mul_deriv_le (hρr k).le (hball s hs k).le (hC k) m
-  set D : K → ℝ → (K → ℕ) → ℝ := fun k s n =>
-    d (x k s) (n k) * ∏ j ∈ univ.erase k, w (x j s) (n j) with hD
-  have hg : ∀ (n : K → ℕ) (s : ℝ), HasDerivAt (fun s => (∏ k, w (x k s) (n k)) • F n)
-      ((∑ k, c k * D k s n) • F n) s := fun n s => by
-    have hf : ∀ k ∈ (univ : Finset K),
-        HasDerivAt (fun s => w (x k s) (n k)) (d (x k s) (n k) * c k) s := fun k _ => by
-      have h1 : HasDerivAt (x k) (c k) s := by
-        simpa [hx] using ((hasDerivAt_id s).mul_const (c k)).const_add (a k)
-      exact (hasDerivAt_exp_neg_mul_pow_div (n k) (x k s)).comp s h1
-    have := (HasDerivAt.fun_finsetProd hf).smul_const (F n)
-    convert this using 2
-    refine sum_congr rfl fun k _ => ?_
-    simp only [hD, smul_eq_mul]
-    ring
-  have hDle : ∀ s ∈ Metric.ball t δ, ∀ k n,
-      |D k s n| ≤ (C k + 1) * (∏ j, exp (ρ j)) * Ω n := fun s hs k n => by
-    rw [hD]
-    simp only
-    rw [abs_mul, Finset.abs_prod]
-    calc |d (x k s) (n k)| * ∏ j ∈ univ.erase k, |w (x j s) (n j)|
-        ≤ (exp (ρ k) * ((C k + 1) * (r k ^ n k / (n k)!))) *
-            ∏ j ∈ univ.erase k, (exp (ρ j) * (r j ^ n j / (n j)!)) :=
-          mul_le_mul (hdle s hs k _) (prod_le_prod₀ (fun _ _ => abs_nonneg _)
-            fun j _ => hwle s hs j _) (prod_nonneg fun _ _ => abs_nonneg _)
-            (by have := hdle s hs k (n k); exact (abs_nonneg _).trans this)
-      _ = (C k + 1) * (exp (ρ k) * ∏ j ∈ univ.erase k, exp (ρ j)) *
-            ((r k ^ n k / (n k)!) * ∏ j ∈ univ.erase k, (r j ^ n j / (n j)!)) := by
-          rw [prod_mul_distrib]; ring
-      _ = (C k + 1) * (∏ j, exp (ρ j)) * Ω n := by
-          rw [mul_prod_erase univ (fun j => exp (ρ j)) (mem_univ k),
-            hΩ, mul_prod_erase univ (fun j => r j ^ n j / (n j)!) (mem_univ k)]
-  have hWle : ∀ s ∈ Metric.ball t δ, ∀ n, |∏ k, w (x k s) (n k)| ≤ (∏ j, exp (ρ j)) * Ω n :=
-    fun s hs n => by
-    rw [Finset.abs_prod, hΩ, ← prod_mul_distrib]
-    exact prod_le_prod₀ (fun _ _ => abs_nonneg _) fun j _ => hwle s hs j _
-  have hFΩ : Summable fun n => ‖F n‖ * Ω n := hF
-  have hu : Summable fun n => M * (‖F n‖ * Ω n) := hFΩ.mul_left M
-  have hb : ∀ (n : K → ℕ) (s : ℝ), s ∈ Metric.ball t δ →
-      ‖(∑ k, c k * D k s n) • F n‖ ≤ M * (‖F n‖ * Ω n) := fun n s hs => by
-    rw [norm_smul, Real.norm_eq_abs]
-    have h : |∑ k, c k * D k s n| ≤ M * Ω n :=
-      calc |∑ k, c k * D k s n| ≤ ∑ k, |c k * D k s n| := abs_sum_le_sum_abs _ _
-        _ ≤ ∑ k, |c k| * ((C k + 1) * (∏ j, exp (ρ j)) * Ω n) :=
-          sum_le_sum fun k _ => by
-            rw [abs_mul]
-            exact mul_le_mul_of_nonneg_left (hDle s hs k n) (abs_nonneg _)
-        _ = M * Ω n := by
-          rw [hM, sum_mul, sum_mul]
-          exact sum_congr rfl fun k _ => by ring
-    calc |∑ k, c k * D k s n| * ‖F n‖ ≤ (M * Ω n) * ‖F n‖ :=
-          mul_le_mul_of_nonneg_right h (norm_nonneg _)
-      _ = M * (‖F n‖ * Ω n) := by ring
   have htmem : t ∈ Metric.ball t δ := Metric.mem_ball_self hδ
-  have hsumW : Summable fun n : K → ℕ => (∏ k, w (x k t) (n k)) • F n :=
-    Summable.of_norm_bounded (hFΩ.mul_left (∏ j, exp (ρ j))) fun n => by
-      rw [norm_smul, Real.norm_eq_abs]
-      calc |∏ k, w (x k t) (n k)| * ‖F n‖ ≤ ((∏ j, exp (ρ j)) * Ω n) * ‖F n‖ :=
-            mul_le_mul_of_nonneg_right (hWle t htmem n) (norm_nonneg _)
-        _ = (∏ j, exp (ρ j)) * (‖F n‖ * Ω n) := by ring
-  have hderiv := hasDerivAt_tsum_of_isPreconnected
-    (g := fun (n : K → ℕ) (s : ℝ) => (∏ k, w (x k s) (n k)) • F n)
-    (g' := fun (n : K → ℕ) (s : ℝ) => (∑ k, c k * D k s n) • F n) hu Metric.isOpen_ball
-    (convex_ball t δ).isPreconnected (fun n y _ => hg n y) (fun n y hy => hb n y hy)
-    htmem hsumW htmem
-  convert hderiv using 1
-  have hsumD : ∀ k, Summable fun n : K → ℕ => D k t n • F n := fun k =>
-    Summable.of_norm_bounded (hFΩ.mul_left ((C k + 1) * ∏ j, exp (ρ j))) fun n => by
-      rw [norm_smul, Real.norm_eq_abs]
-      calc |D k t n| * ‖F n‖ ≤ ((C k + 1) * (∏ j, exp (ρ j)) * Ω n) * ‖F n‖ :=
-            mul_le_mul_of_nonneg_right (hDle t htmem k n) (norm_nonneg _)
-        _ = ((C k + 1) * ∏ j, exp (ρ j)) * (‖F n‖ * Ω n) := by ring
-  set A : K → (K → ℕ) → ℝ := fun k n => exp (-(x k t)) * ((n k : ℝ) * x k t ^ (n k - 1) / (n k)!) *
-    ∏ j ∈ univ.erase k, w (x j t) (n j) with hA
-  have hDA : ∀ k n, D k t n = A k n - ∏ j, w (x j t) (n j) := fun k n => by
-    have hprod : ∏ j, w (x j t) (n j) = w (x k t) (n k) * ∏ j ∈ univ.erase k, w (x j t) (n j) :=
-      (mul_prod_erase univ (fun j => w (x j t) (n j)) (mem_univ k)).symm
-    rw [hprod]
-    simp only [hD, hd, hA, hw]
-    ring
-  have hAsh : ∀ k n, A k (n + (Pi.single k 1 : K → ℕ)) = ∏ j, w (x j t) (n j) := fun k n => by
-    have hprod : ∏ j, w (x j t) (n j) = w (x k t) (n k) * ∏ j ∈ univ.erase k, w (x j t) (n j) :=
-      (mul_prod_erase univ (fun j => w (x j t) (n j)) (mem_univ k)).symm
-    rw [hprod, hA]
-    simp only [hw, Pi.add_apply, Pi.single_eq_same, Nat.add_sub_cancel]
-    congr 1
-    · rw [Nat.factorial_succ]
-      push_cast
-      field_simp
-    · refine prod_congr rfl fun j hj => ?_
-      simp [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hj)]
-  have hA0 : ∀ k n, n k = 0 → A k n • F n = 0 := fun k n h => by simp [hA, h]
-  have hsumA : ∀ k, Summable fun n : K → ℕ => A k n • F n := fun k => by
-    refine ((hsumD k).add hsumW).congr fun n => ?_
-    simp only [hDA, sub_smul, sub_add_cancel]
-  have hshift : ∀ k, ∑' n : K → ℕ, A k n • F n =
-      ∑' n : K → ℕ, (∏ j, w (x j t) (n j)) • F (n + (Pi.single k 1 : K → ℕ)) := fun k => by
-    have := tsum_add_single_one_eq (G := fun n : K → ℕ => A k n • F n) k (hA0 k)
-    simp only [hAsh] at this
-    exact this.symm
-  have hsumS : ∀ k, Summable fun n : K → ℕ =>
-      (∏ j, w (x j t) (n j)) • F (n + (Pi.single k 1 : K → ℕ)) := fun k => by
-    have := (summable_add_single_one_iff (G := fun n : K → ℕ => A k n • F n) k (hA0 k)).2
-      (hsumA k)
-    simpa only [hAsh] using this
-  have hsplit : ∀ n : K → ℕ, (∑ k, c k * D k t n) • F n = ∑ k, c k • (D k t n • F n) :=
-    fun n => by rw [Finset.sum_smul]; simp only [mul_smul]
-  simp_rw [hsplit]
-  rw [Summable.tsum_finsetSum fun k _ => (hsumD k).const_smul (c k)]
-  refine sum_congr rfl fun k _ => ?_
-  rw [Summable.tsum_const_smul _ (hsumD k)]
-  congr 1
-  simp only [hDA, sub_smul]
-  rw [Summable.tsum_sub (hsumA k) hsumW, hshift k, ← Summable.tsum_sub (hsumS k) hsumW]
-  simp only [smul_sub]
-  rfl
-
+  have hnorm {p M : ℝ} {n : K → ℕ} (h : |p| ≤ M * ∏ k, r k ^ n k / (n k)!) :
+      ‖p • F n‖ ≤ M * (‖F n‖ * ∏ k, r k ^ n k / (n k)!) := by
+    rw [norm_smul, Real.norm_eq_abs, mul_comm ‖F n‖, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
+  have hD (s) (hs : s ∈ Metric.ball t δ) := abs_prod_poissonWeight_deriv_le (fun k => (hρr k).le)
+    (fun k => (hball s hs k).le) hC
+  have hP : Summable fun n => P[(fun k => a k + t * c k), n] • F n :=
+    .of_norm_bounded (hF.mul_left _) fun n => hnorm <|
+      abs_prod_poissonWeight_le (fun k => (hρr k).le) (fun k => (hball t htmem k).le) n
+  have hDs (k : K) : Summable fun n => D[k, (fun k => a k + t * c k), n] • F n :=
+    .of_norm_bounded (hF.mul_left _) fun n => hnorm (hD t htmem k n)
+  refine (hasDerivAt_tsum_of_isPreconnected
+    (g' := fun n s => (∑ k, c k * D[k, (fun k => a k + s * c k), n]) • F n)
+    (hF.mul_left (∑ k, |c k| * ((C k + 1) * ∏ j, exp (ρ j)))) Metric.isOpen_ball
+    (convex_ball t δ).isPreconnected
+    (fun n s _ => (hasDerivAt_prod_poissonWeight a c n s).smul_const (F n))
+    (fun n s hs => hnorm ?_) htmem hP htmem).congr_deriv ?_
+  · refine (abs_sum_le_sum_abs _ _).trans ?_
+    rw [sum_mul]
+    refine sum_le_sum fun k _ => ?_
+    rw [abs_mul, mul_assoc |c k|]
+    exact mul_le_mul_of_nonneg_left (hD s hs k n) (abs_nonneg _)
+  · have e (n : K → ℕ) : (∑ k, c k * D[k, (fun k => a k + t * c k), n]) • F n =
+        ∑ k, c k • D[k, (fun k => a k + t * c k), n] • F n := by
+      rw [Finset.sum_smul]
+      exact sum_congr rfl fun k _ => mul_smul _ _ _
+    refine (tsum_congr e).trans ((Summable.tsum_finsetSum fun k _ =>
+      (hDs k).const_smul (c k)).trans (sum_congr rfl fun k _ => ?_))
+    exact ((hDs k).tsum_const_smul _).trans
+      (congrArg (c k • ·) (tsum_prod_poissonWeight_deriv_smul F _ k hP (hDs k)))
 
 omit [DecidableEq K] [CompleteSpace E] in
 /-- The integral against independent Poisson laws with nonnegative real means `x_k` is the series

@@ -128,8 +128,9 @@ theorem ofReal_tsum_mul_exp_div_tsum_mul_le {α : Type*} {G y c : α → ℝ} (h
   rw [ENNReal.ofReal_mul (hp a), mul_assoc, ← ENNReal.tsum_mul_left]
   congr 1
   refine tsum_congr fun b => ?_
-  rw [ENNReal.ofReal_mul (hp b), sub_eq_add_neg, Real.exp_add, ← mul_assoc (c a),
-    ENNReal.ofReal_mul (hce a), mul_left_comm]
+  have hexp : c a * Real.exp (y a - y b) = c a * Real.exp (y a) * Real.exp (-y b) := by
+    rw [sub_eq_add_neg, Real.exp_add, mul_assoc]
+  rw [hexp, ENNReal.ofReal_mul (hp b), ENNReal.ofReal_mul (hce a), mul_left_comm]
 
 /-- The integral of a countable combination `∑ᵢ qᵢ hᵢ` of functions with `∫ hᵢ ≤ K` is at most
 `(∑ᵢ qᵢ) K`. -/

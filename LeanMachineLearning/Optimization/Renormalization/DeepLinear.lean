@@ -24,14 +24,16 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Output
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawTask
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightFlow
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightFlowRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightLaw
 
 /-!
 # Deep linear networks
 
-The files `BalancedFlow*` and `PowerLaw*` treat training. All other files treat networks at
-Gaussian initialization. There the network is `S.eval id θ x` for a shape `S`. Every layer has its
-own weight variance and its own bias variance, and the hidden widths are arbitrary.
+The files `BalancedFlow*`, `PowerLaw*` and `WeightFlow*` treat training. All other files treat
+networks at Gaussian initialization. There the network is `S.eval id θ x` for a shape `S`. Every
+layer has its own weight variance and its own bias variance, and the hidden widths are arbitrary.
 
 * `Basic`: the normalized Gram matrix of a batch, hidden widths and layerwise hyperparameters.
 * `GaussianLayer`: the law of the outputs of one layer.
@@ -51,4 +53,7 @@ own weight variance and its own bias variance, and the hidden widths are arbitra
 * `BalancedFlowRate`: the rate at which the loss of such a network decreases.
 * `BalancedFlowExistence`: existence and uniqueness of this flow.
 * `PowerLawTask`, `PowerLawRate`: the squared loss for data with power laws, and its rate.
+* `WeightFlow`: gradient flow on the weight matrices, the conservation law, and the reduction of
+  balanced weights to the balanced flow.
+* `WeightFlowRate`: existence and the rates of the loss for the weight matrices.
 -/

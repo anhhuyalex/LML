@@ -106,9 +106,9 @@ theorem integral_interpolating_overlap_pow_le (D : ℝ) :
     (fun t ht F hF => h_dom N M hs ht hqm r hd hb hα_dom hv F hF) k 0
   refine (congrArg _ (funext fun τ => ?_)).trans_le hmain
   have hIci : Finset.Ici (0 : Fin (N + 1)) = Finset.univ := by ext i; simp
-  rw [partialOverlap_def, hIci, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul]
-  push_cast
+  have hsum (g : Fin (N + 1) → ℝ) : ∑ i, (g i - q) = ∑ i, g i - ((N : ℝ) + 1) * q := by
+    simp [Finset.sum_sub_distrib]
+  rw [partialOverlap_def, hIci, hsum]
   field_simp
 
 /-- **The interpolating law at `s = 1` is the law of the perceptron.** At `s = 1` the energy of the

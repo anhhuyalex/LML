@@ -86,7 +86,8 @@ theorem integral_log_div_chiSquaredMeasure (hk : 0 < k) :
   have h4 := deriv_mgf_zero (zero_mem_interior_integrableExpSet_log_div hk)
   rw [← h4, h1.deriv_eq]
   refine h3.trans ?_
-  rw [Real.digamma_def, logDeriv_apply, ← inv_div k 2, Real.log_inv, Real.rpow_zero, add_zero]
+  have hlog : Real.log (2 / k) = -Real.log (k / 2) := by rw [← inv_div k 2, Real.log_inv]
+  simp only [Real.digamma_def, logDeriv_apply, hlog, Real.rpow_zero, add_zero]
   field_simp
   ring
 
@@ -119,7 +120,8 @@ theorem integral_sqrt_div_chiSquaredMeasure_lt_one (hk : 0 < k) :
     have e1 := integral_sub (hi.add (integrable_const 1)) (hs1.const_mul 2)
     have e2 := integral_add hi (integrable_const (1 : ℝ))
     simp only [Pi.add_apply] at e1
-    rw [integral_congr_ae h, e1, e2, h1, integral_const_mul]
+    rw [e2, h1, integral_const_mul] at e1
+    rw [integral_congr_ae h, e1]
     norm_num
   have h3 : 0 < ∫ x, (√(x / k) - 1) ^ 2 ∂chiSquaredMeasure k := by
     refine (integral_pos_iff_support_of_nonneg (fun x => sq_nonneg _)

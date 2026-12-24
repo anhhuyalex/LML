@@ -128,12 +128,18 @@ covariances `K` and `C`, and uncorrelated with each other. -/
 theorem exists_hasGaussianLaw_sumElim_prod_multivariateGaussian {ι κ : Type*} [Fintype ι]
     [Fintype κ] [DecidableEq ι] [DecidableEq κ] {K : Matrix ι ι ℝ} {C : Matrix κ κ ℝ}
     (hK : K.PosSemidef) (hC : C.PosSemidef) :
-    let μ := (multivariateGaussian 0 K).prod (multivariateGaussian 0 C)
     ∃ (X : ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ κ → ℝ)
       (Y : κ → EuclideanSpace ℝ ι × EuclideanSpace ℝ κ → ℝ),
-      HasGaussianLaw (fun ω s => Sum.elim X Y s ω) μ ∧ (∀ a, ∫ ω, X a ω ∂μ = 0) ∧
-        (∀ a, ∫ ω, Y a ω ∂μ = 0) ∧ (∀ a b, ∫ ω, X a ω * X b ω ∂μ = K a b) ∧
-        (∀ a b, ∫ ω, Y a ω * Y b ω ∂μ = C a b) ∧ ∀ a b, ∫ ω, X a ω * Y b ω ∂μ = 0 := by
+      HasGaussianLaw (fun ω s => Sum.elim X Y s ω)
+          ((multivariateGaussian 0 K).prod (multivariateGaussian 0 C)) ∧
+        (∀ a, ∫ ω, X a ω ∂((multivariateGaussian 0 K).prod (multivariateGaussian 0 C)) = 0) ∧
+        (∀ a, ∫ ω, Y a ω ∂((multivariateGaussian 0 K).prod (multivariateGaussian 0 C)) = 0) ∧
+        (∀ a b, ∫ ω, X a ω * X b ω
+          ∂((multivariateGaussian 0 K).prod (multivariateGaussian 0 C)) = K a b) ∧
+        (∀ a b, ∫ ω, Y a ω * Y b ω
+          ∂((multivariateGaussian 0 K).prod (multivariateGaussian 0 C)) = C a b) ∧
+        ∀ a b, ∫ ω, X a ω * Y b ω
+          ∂((multivariateGaussian 0 K).prod (multivariateGaussian 0 C)) = 0 := by
   refine ⟨fun a ω => ω.1 a, fun a ω => ω.2 a, ?_, fun a => ?_, fun a => ?_, fun a b => ?_,
     fun a b => ?_, fun a b => ?_⟩
   · convert (hasGaussianLaw_ofLp_multivariateGaussian K).sumElim_prod_of_independent
@@ -303,7 +309,10 @@ private theorem abs_covariance_sub_zero_le {M : ℝ} (hM : ∀ s s', |K s s'| �
     (hZc : ∀ a ≥ 0, ∀ s s', ∫ ω, Z a s ω * Z a s' ω ∂P a = C s s' + a * K s s') {a : ℝ}
     (ha : 0 ≤ a) (s s' : α) :
     |∫ ω, Z a s ω * Z a s' ω ∂P a - ∫ ω, Z 0 s ω * Z 0 s' ω ∂P 0| ≤ a * M := by
-  rw [hZc a ha, hZc 0 le_rfl, zero_mul, add_zero, add_sub_cancel_left, abs_mul, abs_of_nonneg ha]
+  have h : ∫ ω, Z a s ω * Z a s' ω ∂P a - ∫ ω, Z 0 s ω * Z 0 s' ω ∂P 0 = a * K s s' := by
+    rw [hZc a ha, hZc 0 le_rfl]
+    ring
+  rw [h, abs_mul, abs_of_nonneg ha]
   exact mul_le_mul_of_nonneg_left (hM s s') ha
 
 /-- **Right derivative of the free energy in a linear covariance increment** (OpenAI, (5.7) for
@@ -392,7 +401,7 @@ theorem hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance
       ((hfm a (mem_Ioi.1 ha).le).sub (hfm 0 le_rfl)).mul_const (a - 0)⁻¹
   · filter_upwards [self_mem_nhdsWithin] with a ha
     refine ae_of_all _ fun ω₀ => ?_
-    rw [slope_def_field, sub_zero, Real.norm_eq_abs, abs_div, abs_of_pos ha]
+    simp only [slope_def_field, sub_zero, Real.norm_eq_abs, abs_div, abs_of_pos (mem_Ioi.1 ha)]
     exact (div_le_iff₀ ha).2 ((hlip a (mem_Ioi.1 ha).le ω₀).trans_eq (mul_comm _ _))
   · have hd := hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance hC hK hZ hZ0 hZc (B ω₀)
     rwa [hasDerivWithinAt_iff_tendsto_slope, Ici_sdiff_left] at hd

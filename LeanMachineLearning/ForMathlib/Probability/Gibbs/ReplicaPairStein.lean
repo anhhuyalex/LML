@@ -179,12 +179,14 @@ theorem IsStdGaussianCoord.integrable_and_integral_replicaDiff_coord_sub_coord
       (b := fun _ => ρ') measurable_const measurable_const (fun _ => le_rfl) (fun _ => le_rfl)
       (fun _ _ => rfl) (hY_updb ω) hF hFb hFupd
     simp only [one_mul, replicaDiff_const_mul] at h
-    rw [← hw', ← mul_assoc, mul_assoc w' ρ', ← h, sub_eq_add_neg, ← neg_mul,
-      ← replicaDiff_const_mul, ← replicaDiff_const_mul, ← replicaDiff_add _ F
-        hF.aestronglyMeasurable hFb ((integrable_of_measurable_bound (hXω ω) (hXb ω)).const_mul _)
-        (((integrable_tilted_of_ae_le hEω.aemeasurable hEB hd).mul_bdd (g := fun a => V' (Y ω a))
-          (hV'm.comp (hYω ω)).aestronglyMeasurable (ae_of_all _ fun a => hD _)).const_mul _)]
-    exact congrArg _ (funext fun a => by ring)
+    have hadd := replicaDiff_add _ F hF.aestronglyMeasurable hFb
+      ((integrable_of_measurable_bound (hXω ω) (hXb ω)).const_mul (w * c ω))
+      (((integrable_tilted_of_ae_le hEω.aemeasurable hEB hd).mul_bdd (g := fun a => V' (Y ω a))
+        (hV'm.comp (hYω ω)).aestronglyMeasurable (ae_of_all _ fun a => hD _)).const_mul (-w'))
+    simp only [replicaDiff_const_mul, h] at hadd
+    refine (congrArg _ (funext fun a => ?_)).trans (hadd.trans ?_)
+    · ring
+    · linear_combination -replicaDiff _ F (fun a => V'' (Y ω a) + V' (Y ω a) * V' (Y ω a)) * hw'
   have hdiag := integrable_replicaDiff_tilted_of_bound (μ := μ) (P := P)
     (E := fun ω a => e ω a + V (Y ω a)) hE
     (h := fun ω a => V'' (Y ω a) + V' (Y ω a) * V' (Y ω a))
@@ -203,9 +205,10 @@ theorem IsStdGaussianCoord.integrable_and_integral_replicaDiff_coord_sub_coord
         exact abs_replicaDiff_le _ F hF hFb _ (hXω ω) (hXb ω))
   simp only [hpt]
   refine ⟨(hcX.const_mul w).sub (hdiag.const_mul κ), ?_⟩
-  rw [integral_sub (hcX.const_mul w) (hdiag.const_mul κ), integral_const_mul, integral_const_mul,
+  subst hw
+  rw [integral_sub (hcX.const_mul w) (hdiag.const_mul _), integral_const_mul, integral_const_mul,
     hP.integral_mul_replicaDiff_tilted_update_of_mul_self_eq_one hc hupd hV hV' hVm hV'm hV''m hB hD
-      hD₂ he hY heb he_upd hε hε1 hY_upd hF hFb, ← hw]
+      hD₂ he hY heb he_upd hε hε1 hY_upd hF hFb]
   ring
 
 end ProbabilityTheory
@@ -326,10 +329,16 @@ private theorem IsStdGaussianCoord.integral_pi_tilted_coord_sub_coord
     (integrable_comp_eval (μ := fun _ : J => ν[ω]) (i := i) ((integrable_tilted_of_ae_le hE hEB
       hd).mul_bdd (hV'm.comp hYω).aestronglyMeasurable (ae_of_all _ fun a => hD _))).bdd_mul
       hFω.aestronglyMeasurable (ae_of_all _ (hFb ω))
-  rw [mul_assoc w', ← hμ.integral_pi_tilted_base_coord_mul hV hV' hVm hV'm hV''m hB hD hD₂ he hY heb
-    hF hFb i hd hupdb he_updb hY_updb hF_updb ω, ← mul_assoc w, ← integral_const_mul,
-    ← integral_const_mul, ← integral_sub (h1.const_mul _) (h2.const_mul _)]
-  exact integral_congr_ae (ae_of_all _ fun σ => by ring)
+  calc _ = ∫ σ, (w * x * (F ω σ * (ε (σ i) * V' (Y ω (σ i)))) -
+          w' * (F ω σ * (d (σ i) * V' (Y ω (σ i))))) ∂(Measure.pi fun _ : J => ν[ω]) :=
+        integral_congr_ae (ae_of_all _ fun σ => by ring)
+    _ = w * x * ∫ σ, F ω σ * (ε (σ i) * V' (Y ω (σ i))) ∂(Measure.pi fun _ : J => ν[ω]) -
+          w' * ∫ σ, F ω σ * (d (σ i) * V' (Y ω (σ i))) ∂(Measure.pi fun _ : J => ν[ω]) := by
+        rw [integral_sub (h1.const_mul _) (h2.const_mul _), integral_const_mul, integral_const_mul]
+    _ = _ := by
+        rw [hμ.integral_pi_tilted_base_coord_mul hV hV' hVm hV'm hV''m hB hD hD₂ he hY heb hF hFb i
+          hd hupdb he_updb hY_updb hF_updb ω]
+        ring
 
 include hV hV' hVm hV'm hV''m hB hD hD₂ he hY heb hε hε1 hF hFb in
 /-- The integration by parts in a coordinate of the disorder, for one replica. -/

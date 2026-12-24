@@ -49,7 +49,7 @@ variable (hf : ∀ θ, f θ = 2⁻¹ * ∑' i, μ i * (β i - θ i) ^ 2) (hk : 0
 
 include hk hμ hβ hab hb in
 /-- The conditions of `PowerLawTask` on the eigenvalues, from bounds of power type. -/
-private theorem powerLaw_bounds :
+theorem powerLaw_bounds :
     (∀ i, 0 < μ i) ∧ (∀ i, μ i ≤ K) ∧ Summable fun i => μ i * β i ^ 2 := by
   have h0 (i) : 0 < μ i := lt_of_lt_of_le (by positivity) (hμ i).1
   have hK : 0 ≤ K := by simpa using (h0 0).le.trans (hμ 0).2

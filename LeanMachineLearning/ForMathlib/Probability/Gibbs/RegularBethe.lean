@@ -160,11 +160,14 @@ theorem isBigO_sub_of_regularCavity_eq (hJ : 0 < J) (hd : 1 ≤ d) {h : ℝ → 
   have hu : g (h B) = u := by simpa [sub_eq_zero] using hdist B hB
   refine Asymptotics.IsBigO.of_bound (1 + (d - 1) * r⁻¹) ?_
   filter_upwards [eventually_gt_nhds hB] with B' hB'
-  rw [norm_eq_abs, norm_eq_abs, show h B' - h B = (B' - B) + (d - 1) * (g (h B') - u) by
-    rw [← hu]; linear_combination hh B' hB' - hh B hB, add_mul, one_mul, mul_assoc]
-  refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
-  rw [abs_mul, abs_of_nonneg ha]
-  exact mul_le_mul_of_nonneg_left (hdist B' hB') ha
+  have hsub : h B' - h B = (B' - B) + (d - 1) * (g (h B') - u) := by
+    rw [← hu]
+    linear_combination hh B' hB' - hh B hB
+  calc ‖h B' - h B‖ ≤ |B' - B| + (d - 1) * |g (h B') - u| := by
+        rw [norm_eq_abs, hsub]
+        exact (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_of_nonneg ha])
+    _ ≤ |B' - B| + (d - 1) * (r⁻¹ * |B' - B|) := by gcongr; exact hdist B' hB'
+    _ = (1 + (d - 1) * r⁻¹) * ‖B' - B‖ := by rw [norm_eq_abs]; ring
 
 /-- **The Bethe free entropy is stationary in the cavity field**: if `h B ≥ 0` solves
 `h = B + (d - 1) artanh (tanh J tanh h)` for every `B > 0`, then

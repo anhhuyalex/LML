@@ -97,6 +97,11 @@ theorem integrable_and_integral_integral_pi_tilted_sq_le {Ω α R : Type*} [Meas
     integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := R) (μ := μ) hE₀ hE₁ (B := A)
       (fun ω a => le_of_abs_le (hA ω a)) hδ hF2 (fun _ _ => sq_nonneg _) hM2⟩
 
+private theorem sqrt_mul_mul_sqrt_mul {e : ℝ} (he : 0 ≤ e) (x y : ℝ) :
+    √(e * x) * √(e * y) = e * √x * √y := by
+  rw [Real.sqrt_mul he, Real.sqrt_mul he]
+  linear_combination √x * √y * Real.mul_self_sqrt he
+
 /-- **Segment bound for environment-averaged replica Gibbs averages: (5.76) up to the model.**
 Let `E₀, E₁` be jointly measurable random energies on a finite nonzero base measure `μ`, with
 `|E₀ ω a| ≤ A ω` and `|E₁ - E₀| ≤ δ`, and `exp (2 n A)` integrable for `n = |R|`. For a
@@ -173,8 +178,7 @@ theorem abs_integral_integral_pi_tilted_sub_le_of_segment {Ω α R : Type*} [Mea
         (ae_of_all _ (hΦφ ω)))
   rw [one_mul, zero_mul, add_zero] at hCS
   refine hCS.trans ((mul_le_mul (Real.sqrt_le_sqrt hφle) (Real.sqrt_le_sqrt hGle)
-    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)).trans_eq ?_)
-  have he := (Real.exp_pos (2 * (Fintype.card R : ℝ) * δ)).le
-  rw [Real.sqrt_mul he, Real.sqrt_mul he, mul_mul_mul_comm, Real.mul_self_sqrt he, ← mul_assoc]
+    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)).trans_eq
+      (sqrt_mul_mul_sqrt_mul (Real.exp_pos _).le _ _))
 
 end MeasureTheory

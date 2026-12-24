@@ -118,6 +118,35 @@ theorem integral_pi_tilted_sum_mul_two_coordinates {κ Ξ R : Type*} [Fintype κ
     integral_pi_tilted_sum_two_coordinates ν e he hk' hl' hkl'
       (integrable_of_measurable_bound hg' fun _ => hgb' _ _)]
 
+/-- **The two-cavity computation at a fixed disorder** `z`. The two replicas are independent, and
+the two sites of one replica are independent, so the average is a product of two averages. -/
+private theorem integral_pi_tilted_pi_two_cavity {Z Ξ T κ R : Type*} [MeasurableSpace Z]
+    [MeasurableSpace Ξ] [MeasurableSpace T] [Fintype κ] [Fintype R]
+    {ν : Measure Ξ} [IsProbabilityMeasure ν]
+    {θ : Z × Ξ → T} (hθ : Measurable θ) {γ : T → ℝ} (hγ : Measurable γ) {B : ℝ}
+    (hγb : ∀ x, |γ x| ≤ B) {w : T → T → ℝ} (hw : Measurable (uncurry w)) {C : ℝ}
+    (hwb : ∀ x y, |w x y| ≤ C) {J : Finset κ} {k₀ k₁ k₂ : κ} (hk₀ : k₀ ∈ J) (hk₁ : k₁ ∈ J)
+    (hk₂ : k₂ ∈ J) (h01 : k₀ ≠ k₁) (h02 : k₀ ≠ k₂) {r₁ r₂ : R} (hr : r₁ ≠ r₂) (z : κ → Z) :
+    ∫ b : R → κ → Ξ,
+        w (θ (z k₀, b r₁ k₀)) (θ (z k₁, b r₁ k₁)) * w (θ (z k₀, b r₂ k₀)) (θ (z k₂, b r₂ k₂))
+      ∂(Measure.pi fun _ : R => (Measure.pi fun _ : κ => ν).tilted
+        fun b => ∑ j ∈ J, γ (θ (z j, b j))) =
+      (∫ ξ, ∫ ξ', w (θ (z k₀, ξ)) (θ (z k₁, ξ')) ∂(ν.tilted fun ξ' => γ (θ (z k₁, ξ')))
+          ∂(ν.tilted fun ξ => γ (θ (z k₀, ξ)))) *
+        ∫ ξ, ∫ ξ', w (θ (z k₀, ξ)) (θ (z k₂, ξ')) ∂(ν.tilted fun ξ' => γ (θ (z k₂, ξ')))
+          ∂(ν.tilted fun ξ => γ (θ (z k₀, ξ))) := by
+  have hW : Measurable fun p : (Z × Ξ) × (Z × Ξ) => w (θ p.1) (θ p.2) :=
+    hw.comp ((hθ.comp measurable_fst).prodMk (hθ.comp measurable_snd))
+  have he (z : Z) : Integrable (fun ξ => Real.exp (γ (θ (z, ξ)))) ν :=
+    integrable_exp_of_ae_le ((hγ.comp hθ).comp measurable_prodMk_left).aemeasurable
+      (ae_of_all _ fun ξ => (le_abs_self _).trans (hγb _))
+  let g (k : κ) (ξ ξ' : Ξ) : ℝ := w (θ (z k₀, ξ)) (θ (z k, ξ'))
+  have hg (k : κ) : Measurable (uncurry (g k)) :=
+    hW.comp (by fun_prop : Measurable fun p : Ξ × Ξ => ((z k₀, p.1), (z k, p.2)))
+  exact integral_pi_tilted_sum_mul_two_coordinates (fun _ => ν) (fun j ξ => γ (θ (z j, ξ)))
+    (fun j _ => he (z j)) hr hk₀ hk₁ h01 hk₀ hk₂ h02 (hg k₁) (fun _ _ => hwb _ _) (hg k₂)
+    fun _ _ => hwb _ _
+
 /-- **The two-cavity computation `E U₁ U₂ = E (E₁ U₁)²`, (5.74).** Let `z_k ∼ μ` (`k ∈ κ`), and for
 each replica `r` let `ξ̂^r ∈ κ → Ξ` be drawn from `ν^κ` tilted by `exp ∑_{j ∈ J} γ(θ(z_j, ξ̂_j))`.
 For distinct `k₀ k₁ k₂ ∈ J` and distinct replicas `r₁ ≠ r₂`,
@@ -140,11 +169,9 @@ theorem integral_integral_pi_tilted_pi_two_cavity {Z Ξ T κ R : Type*} [Measura
   have hγθ : Measurable fun p : Z × Ξ => γ (θ p) := hγ.comp hθ
   have hW : Measurable fun p : (Z × Ξ) × (Z × Ξ) => w (θ p.1) (θ p.2) :=
     hw.comp ((hθ.comp measurable_fst).prodMk (hθ.comp measurable_snd))
-  have he (z : Z) : Integrable (fun ξ => Real.exp (γ (θ (z, ξ)))) ν :=
-    integrable_exp_of_ae_le (hγθ.comp measurable_prodMk_left).aemeasurable
-      (ae_of_all _ fun ξ => (le_abs_self _).trans (hγb _))
   have hρ (z : Z) : IsProbabilityMeasure (ν.tilted fun ξ => γ (θ (z, ξ))) :=
-    isProbabilityMeasure_tilted (he z)
+    isProbabilityMeasure_tilted_of_ae_le (hγθ.comp measurable_prodMk_left).aemeasurable
+      (ae_of_all _ fun ξ => (le_abs_self _).trans (hγb _))
   -- the average of `w` at two sites whose disorders are `a` and `b`
   obtain ⟨Q, hQ⟩ : ∃ Q : Z → Z → ℝ, ∀ a b, Q a b = ∫ ξ, ∫ ξ', w (θ (a, ξ)) (θ (b, ξ'))
     ∂(ν.tilted fun ξ' => γ (θ (b, ξ'))) ∂(ν.tilted fun ξ => γ (θ (a, ξ))) := ⟨_, fun _ _ => rfl⟩
@@ -168,13 +195,8 @@ theorem integral_integral_pi_tilted_pi_two_cavity {Z Ξ T κ R : Type*} [Measura
         w (θ (z k₀, b r₂ k₀)) (θ (z k₂, b r₂ k₂))
       ∂(Measure.pi fun _ : R => (Measure.pi fun _ : κ => ν).tilted
         fun b => ∑ j ∈ J, γ (θ (z j, b j))) = Q (z k₀) (z k₁) * Q (z k₀) (z k₂) := by
-    let g (k : κ) (ξ ξ' : Ξ) : ℝ := w (θ (z k₀, ξ)) (θ (z k, ξ'))
-    have hg (k : κ) : Measurable (uncurry (g k)) :=
-      hW.comp (by fun_prop : Measurable fun p : Ξ × Ξ => ((z k₀, p.1), (z k, p.2)))
     rw [hQ, hQ]
-    exact integral_pi_tilted_sum_mul_two_coordinates (fun _ => ν) (fun j ξ => γ (θ (z j, ξ)))
-      (fun j _ => he (z j)) hr hk₀ hk₁ h01 hk₀ hk₂ h02 (hg k₁) (fun _ _ => hwb _ _) (hg k₂)
-      fun _ _ => hwb _ _
+    exact integral_pi_tilted_pi_two_cavity hθ hγ hγb hw hwb hk₀ hk₁ hk₂ h01 h02 hr z
   simp only [hstep]
   rw [integral_pi_three_coordinates μ h01 h02 h12 (f := fun a b c => Q a b * Q a c)
     (integrable_of_measurable_bound

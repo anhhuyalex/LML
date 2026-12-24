@@ -46,6 +46,36 @@ namespace MeasureTheory
 variable {S : Type*} [LinearOrder S] [MeasurableSpace S] {μ : Measure S} [IsFiniteMeasure μ]
   {p q : S → ℝ} {s : Set S}
 
+omit [LinearOrder S] in
+/-- If one of the two sublevel sets `{p ≤ x} ⊆ {q ≤ x}` contains the other one up to a null set,
+then the points at which `x` lies between `p` and `q` have the measure `|μ {p ≤ x} - μ {q ≤ x}|`. -/
+private theorem measure_mem_Ico_min_max_eq {x : ℝ} (hpx : NullMeasurableSet {u | p u ≤ x} μ)
+    (h : {u | p u ≤ x} ≤ᵐ[μ] {u | q u ≤ x}) :
+    μ {u | x ∈ Ico (min (p u) (q u)) (max (p u) (q u))} =
+      ENNReal.ofReal |μ.real {u | p u ≤ x} - μ.real {u | q u ≤ x}| := by
+  have hle : μ.real {u | p u ≤ x} ≤ μ.real {u | q u ≤ x} :=
+    ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae h)
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hle), ENNReal.ofReal_sub _ measureReal_nonneg,
+    ofReal_measureReal, ofReal_measureReal]
+  have hi : μ ({u | q u ≤ x} ∩ {u | p u ≤ x}) = μ {u | p u ≤ x} :=
+    measure_congr (by
+      filter_upwards [h] with u hu
+      exact ⟨fun h => h.2, fun h => ⟨hu h, h⟩⟩)
+  rw [← measure_inter_add_sdiff₀ {u | q u ≤ x} hpx, hi,
+    ENNReal.add_sub_cancel_left (measure_ne_top _ _)]
+  refine measure_congr ?_
+  filter_upwards [h] with u hu
+  change (min (p u) (q u) ≤ x ∧ x < max (p u) (q u)) ↔ (q u ≤ x ∧ ¬ p u ≤ x)
+  have hu' : p u ≤ x → q u ≤ x := hu
+  rw [min_le_iff, lt_max_iff, not_le]
+  constructor
+  · rintro ⟨h1 | h1, h2 | h2⟩
+    · exact absurd h2 (not_lt.2 h1)
+    · exact absurd h2 (not_lt.2 (hu' h1))
+    · exact ⟨h1, h2⟩
+    · exact absurd h2 (not_lt.2 h1)
+  · exact fun h => ⟨.inr h.1, .inl h.2⟩
+
 /-- **The `L¹` distance of two monotone functions** is the `L¹` distance of the distribution
 functions of their laws. -/
 theorem lintegral_ofReal_abs_sub_eq_of_monotoneOn (hp : AEMeasurable p μ) (hq : AEMeasurable q μ)
@@ -65,40 +95,13 @@ theorem lintegral_ofReal_abs_sub_eq_of_monotoneOn (hp : AEMeasurable p μ) (hq :
     have e : ∀ {r : S → ℝ}, AEMeasurable r μ → (μ.map r).real (Iic x) = μ.real {u | r u ≤ x} :=
       fun hr => by rw [Measure.real, Measure.map_apply_of_aemeasurable hr measurableSet_Iic]; rfl
     rw [e hp, e hq]
-    -- one of the two sublevel sets contains the other one, up to a null set
-    have key : ∀ {p q : S → ℝ}, (∀ x, NullMeasurableSet {u | p u ≤ x} μ) →
-        {u | p u ≤ x} ≤ᵐ[μ] {u | q u ≤ x} →
-        μ {u | x ∈ Ico (min (p u) (q u)) (max (p u) (q u))} =
-          ENNReal.ofReal |μ.real {u | p u ≤ x} - μ.real {u | q u ≤ x}| := fun {p q} hpx h => by
-      have hle : μ.real {u | p u ≤ x} ≤ μ.real {u | q u ≤ x} :=
-        ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae h)
-      rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hle), ENNReal.ofReal_sub _ measureReal_nonneg,
-        ofReal_measureReal, ofReal_measureReal]
-      have hi : μ ({u | q u ≤ x} ∩ {u | p u ≤ x}) = μ {u | p u ≤ x} :=
-        measure_congr (by
-          filter_upwards [h] with u hu
-          exact ⟨fun h => h.2, fun h => ⟨hu h, h⟩⟩)
-      rw [← measure_inter_add_sdiff₀ {u | q u ≤ x} (hpx x), hi,
-        ENNReal.add_sub_cancel_left (measure_ne_top _ _)]
-      refine measure_congr ?_
-      filter_upwards [h] with u hu
-      change (min (p u) (q u) ≤ x ∧ x < max (p u) (q u)) ↔ (q u ≤ x ∧ ¬ p u ≤ x)
-      have hu' : p u ≤ x → q u ≤ x := hu
-      rw [min_le_iff, lt_max_iff, not_le]
-      constructor
-      · rintro ⟨h1 | h1, h2 | h2⟩
-        · exact absurd h2 (not_lt.2 h1)
-        · exact absurd h2 (not_lt.2 (hu' h1))
-        · exact ⟨h1, h2⟩
-        · exact absurd h2 (not_lt.2 h1)
-      · exact fun h => ⟨.inr h.1, .inl h.2⟩
     by_cases hc : ∃ v ∈ s, q v ≤ x ∧ x < p v
     · obtain ⟨v, hv, hqv, hpv⟩ := hc
-      refine key hpx ?_
+      refine measure_mem_Ico_min_max_eq (hpx x) ?_
       filter_upwards [hs] with u hu (hpu : p u ≤ x)
       exact (hqm hu hv (le_of_not_ge fun h => (hpv.trans_le (hpm hv hu h)).not_ge hpu)).trans hqv
     · simp only [min_comm (p _), max_comm (p _), abs_sub_comm (μ.real {u | p u ≤ x})]
-      refine key hqx ?_
+      refine measure_mem_Ico_min_max_eq (hqx x) ?_
       filter_upwards [hs] with u hu (hqu : q u ≤ x)
       exact not_lt.1 fun h => hc ⟨u, hu, hqu, h⟩
   simp only [h1]
@@ -111,6 +114,21 @@ theorem lintegral_ofReal_abs_sub_eq_of_monotoneOn (hp : AEMeasurable p μ) (hq :
   · exact (aemeasurable_const (b := (1 : ℝ≥0∞))).indicator₀ <|
       (nullMeasurableSet_le ((hp.min hq).comp_fst) measurable_snd.aemeasurable).inter
       (nullMeasurableSet_lt measurable_snd.aemeasurable ((hp.max hq).comp_fst))
+
+omit [LinearOrder S] [IsFiniteMeasure μ] in
+/-- Outside `[a, b]` the distribution function of the law of a function with values in `[a, b]` is
+`0` or `1`. -/
+private theorem real_map_Iic_eq_ite [IsProbabilityMeasure μ] {r : S → ℝ} (hr : AEMeasurable r μ)
+    (hs : ∀ᵐ u ∂μ, u ∈ s) {a b x : ℝ} (hrb : ∀ u ∈ s, r u ∈ Icc a b) (hx : x ∉ Icc a b) :
+    (μ.map r).real (Iic x) = if x < a then 0 else 1 := by
+  rw [Measure.real, Measure.map_apply_of_aemeasurable hr measurableSet_Iic]
+  split_ifs with hxa
+  · rw [measure_eq_zero_iff_ae_notMem.2 (hs.mono fun u hu h =>
+      absurd (h : r u ≤ x) (not_le.2 (hxa.trans_le (hrb u hu).1))), ENNReal.toReal_zero]
+  · have hbx : b < x := not_le.1 fun h => hx ⟨not_lt.1 hxa, h⟩
+    rw [prob_compl_eq_zero_iff₀ (hr.nullMeasurableSet_preimage measurableSet_Iic) |>.1
+      (measure_eq_zero_iff_ae_notMem.2 (hs.mono fun u hu h => h ((hrb u hu).2.trans hbx.le))),
+      ENNReal.toReal_one]
 
 /-- **Convergence in law of monotone functions is convergence in `L¹`.** Let `p i` and `q` be
 monotone functions with values in `[a, b]` on a linearly ordered probability space. If the laws of
@@ -156,24 +174,15 @@ theorem tendsto_integral_abs_sub_of_tendsto_map [IsProbabilityMeasure μ] {ι : 
   have hout : ∀ i, ∀ᵐ x : ℝ, ENNReal.ofReal
       |(ν i : Measure ℝ).real (Iic x) - (ν' : Measure ℝ).real (Iic x)| ≤
         (Icc a b).indicator 1 x := fun i => ae_of_all _ fun x => by
-    have hF : ∀ {r : S → ℝ}, AEMeasurable r μ → (∀ u ∈ s, r u ∈ Icc a b) → x ∉ Icc a b →
-        (μ.map r).real (Iic x) = if x < a then 0 else 1 := fun {r} hr hrb hx => by
-      rw [Measure.real, Measure.map_apply_of_aemeasurable hr measurableSet_Iic]
-      split_ifs with hxa
-      · rw [measure_eq_zero_iff_ae_notMem.2 (hs.mono fun u hu h =>
-          absurd (h : r u ≤ x) (not_le.2 (hxa.trans_le (hrb u hu).1))), ENNReal.toReal_zero]
-      · have hbx : b < x := not_le.1 fun h => hx ⟨not_lt.1 hxa, h⟩
-        rw [prob_compl_eq_zero_iff₀ (hr.nullMeasurableSet_preimage measurableSet_Iic) |>.1
-          (measure_eq_zero_iff_ae_notMem.2 (hs.mono fun u hu h => h ((hrb u hu).2.trans hbx.le))),
-          ENNReal.toReal_one]
     by_cases hx : x ∈ Icc a b
     · rw [indicator_of_mem hx, Pi.one_apply, ENNReal.ofReal_le_one, abs_sub_le_iff]
       constructor <;> linarith [measureReal_nonneg (μ := (ν i : Measure ℝ)) (s := Iic x),
         measureReal_nonneg (μ := (ν' : Measure ℝ)) (s := Iic x),
         measureReal_le_one (μ := (ν i : Measure ℝ)) (s := Iic x),
         measureReal_le_one (μ := (ν' : Measure ℝ)) (s := Iic x)]
-    · rw [hν, hν', hF (hp i) (hpb i) hx, hF hq hqb hx, sub_self, abs_zero, ENNReal.ofReal_zero]
-      exact zero_le
+    · have h1 := real_map_Iic_eq_ite (hp i) hs (hpb i) hx
+      have h2 := real_map_Iic_eq_ite hq hs hqb hx
+      simp [hν, hν', h1, h2]
   have hm : ∀ i, Measurable fun x => ENNReal.ofReal
       |(ν i : Measure ℝ).real (Iic x) - (ν' : Measure ℝ).real (Iic x)| := fun i => by
     have hmono : ∀ ρ : ProbabilityMeasure ℝ, Measurable fun x => (ρ : Measure ℝ).real (Iic x) :=

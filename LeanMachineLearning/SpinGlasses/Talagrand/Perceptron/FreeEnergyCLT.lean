@@ -215,8 +215,9 @@ private lemma rpow_div_le_mul_pow {I C ε : ℝ} {j m : ℕ} (hI : 0 ≤ I) (hC 
     I ^ ((j : ℝ) / (m : ℝ)) ≤ C * ε ^ j := by
   have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
   refine (Real.rpow_le_rpow hI h (by positivity)).trans ?_
-  rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast ε m, ← Real.rpow_mul hε,
-    mul_div_cancel₀ _ hm'.ne', Real.rpow_natCast]
+  have hpow : (ε ^ m) ^ ((j : ℝ) / m) = ε ^ j := by
+    rw [← Real.rpow_natCast ε m, ← Real.rpow_mul hε, mul_div_cancel₀ _ hm'.ne', Real.rpow_natCast]
+  rw [Real.mul_rpow (by positivity) (by positivity), hpow]
   refine mul_le_mul_of_nonneg_right ?_ (by positivity)
   exact (Real.rpow_le_rpow_of_exponent_le hC
     ((div_le_one hm').2 (Nat.cast_le.2 hj))).trans_eq (Real.rpow_one C)
@@ -241,8 +242,10 @@ private lemma abs_add_le_of_remainder_bounds {X₁ X₂ I C₁ C₂ C ε L : ℝ
   have b₂ : |X₂| ≤ C₂ * C * ε ^ (m + 1) := by
     refine (h₂.trans (mul_le_mul_of_nonneg_left (rpow_div_le_mul_pow hI0 hC hε hm (Nat.sub_le m 2)
       hI) (by positivity))).trans ?_
-    rw [div_eq_mul_inv, ← inv_pow, ← hεL, ← pow_mul,
-      show C₂ * ε ^ (2 * 2) * (C * ε ^ (m - 2)) = C₂ * C * ε ^ (4 + (m - 2)) by ring]
+    have hL2 : C₂ / L ^ 2 = C₂ * ε ^ 4 := by
+      rw [div_eq_mul_inv, ← inv_pow, ← hεL]
+      ring
+    rw [hL2, show C₂ * ε ^ 4 * (C * ε ^ (m - 2)) = C₂ * C * ε ^ (4 + (m - 2)) by ring]
     exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hε hε1 (by omega)) (by positivity)
   exact (abs_add_le _ _).trans ((add_le_add b₁ b₂).trans_eq (by ring))
 

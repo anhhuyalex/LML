@@ -12,9 +12,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Mirror Flow Interpretation of Diagonal Linear Networks
@@ -43,173 +45,47 @@ noncomputable def positiveEffectiveVectorField
   euclideanOf (fun i => -4 * x i * ((matVec M x) i - r i + lambda))
 
 
-
--- Exact second-order expansion of the quadratic form `x ↦ (1/2)⟪x, Mx⟫`.
-private lemma quadratic_form_increment
-    (M : Matrix ι ι ℝ) (hM : M.IsSymm) (y a : EuclideanSpace ℝ ι) :
-    (1 / 2 : ℝ) * inner ℝ (y + a) (matVec M (y + a)) -
-        (1 / 2 : ℝ) * inner ℝ y (matVec M y) =
-      inner ℝ (matVec M y) a +
-        (1 / 2 : ℝ) * inner ℝ a (matVec M a) := by
-  rw [matVec_add, inner_add_left, inner_add_right, inner_add_right,
-    inner_matVec_comm_of_isSymm M hM y a, real_inner_comm a (matVec M y)]
+/-- Multiplication by `v` is self-adjoint: it moves across an inner product, in the same way as
+a symmetric matrix does in `inner_matVec_comm_of_isSymm`. -/
+private lemma inner_hadamard_comm (a v h : EuclideanSpace ℝ ι) :
+    inner ℝ a (hadamard h v) = inner ℝ (hadamard v a) h := by
+  simp only [PiLp.inner_apply]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp [hadamard, euclideanOf]
   ring
 
--- Taylor expansion of the quadratic loss in the effective variable.
-private lemma quadraticLoss_add_sub
-    (M : Matrix ι ι ℝ) (r y a : EuclideanSpace ℝ ι) (hM : M.IsSymm) :
-    quadraticLoss M r (y + a) - quadraticLoss M r y =
-      inner ℝ (matVec M y - r) a +
-        (1 / 2 : ℝ) * inner ℝ a (matVec M a) := by
-  calc
-    quadraticLoss M r (y + a) - quadraticLoss M r y
-        = ((1 / 2 : ℝ) * inner ℝ (y + a) (matVec M (y + a)) -
-              inner ℝ r (y + a)) -
-            ((1 / 2 : ℝ) * inner ℝ y (matVec M y) - inner ℝ r y) := by
-          simp [quadraticLoss]
-    _ = ((1 / 2 : ℝ) * inner ℝ (y + a) (matVec M (y + a)) -
-              (1 / 2 : ℝ) * inner ℝ y (matVec M y)) +
-            (- inner ℝ r (y + a) + inner ℝ r y) := by
-          ring
-    _ = (inner ℝ (matVec M y) a +
-              (1 / 2 : ℝ) * inner ℝ a (matVec M a)) +
-            (- inner ℝ r a) := by
-          rw [quadratic_form_increment M hM y a, show - inner ℝ r (y + a) + inner ℝ r y =
-            - inner ℝ r a by rw [inner_add_right]; ring]
-    _ = inner ℝ (matVec M y - r) a +
-            (1 / 2 : ℝ) * inner ℝ a (matVec M a) := by
-          rw [← (inner_sub_left _ _ _).symm]
-          ring
-
--- Coordinatewise square expansion around `u`, written without local `let`
--- bindings so it can be reused directly at call sites.
 omit [Fintype ι] in
-private lemma coordinateSquare_eq_base_add_increment
-    (u x' : EuclideanSpace ℝ ι) :
-    coordinateSquare x' =
-      coordinateSquare u +
-        euclideanOf fun i ↦ 2 * u i * ((x' - u) i) + ((x' - u) i) * ((x' - u) i) := by
-  ext i
-  simp [coordinateSquare, euclideanOf]
-  ring
+private lemma hadamard_sub_right (v a b : EuclideanSpace ℝ ι) :
+    hadamard v (a - b) = hadamard v a - hadamard v b := by
+  simp only [hadamard_comm v, hadamard_sub_left]
 
--- The effective square increment splits into a linear term plus a quadratic
--- remainder in the displacement.
-omit [Fintype ι] in
-private lemma square_increment_decompose
-    (u h : EuclideanSpace ℝ ι) :
-    (euclideanOf fun i ↦ 2 * u i * h i + h i * h i) =
-      (euclideanOf fun i ↦ 2 * u i * h i) + coordinateSquare h := by
-  ext i
-  simp [coordinateSquare, euclideanOf]
-
--- Exact expansion of the weight-decay term after subtracting its linear part.
-private lemma weight_decay_increment
-    (lambda : ℝ) (u h : EuclideanSpace ℝ ι) :
-    lambda * ‖u + h‖ ^ 2 - lambda * ‖u‖ ^ 2 -
-        inner ℝ (euclideanOf fun i ↦ 2 * lambda * u i) h =
-      lambda * ‖h‖ ^ 2 := by
-  rw [norm_add_sq_real,
-    show (euclideanOf fun i ↦ 2 * lambda * (u : ι → ℝ) i) = (2 * lambda) • u by
-      ext i; dsimp [euclideanOf],
-    inner_smul_left, starRingEnd_apply, star_trivial]
-  ring
-
--- The same weight-decay expansion, stated at an arbitrary endpoint `x'`.
-private lemma weight_decay_sub_increment
-    (lambda : ℝ) (u x' : EuclideanSpace ℝ ι) :
-    lambda * ‖x'‖ ^ 2 - lambda * ‖u‖ ^ 2 -
-        inner ℝ (euclideanOf fun i ↦ 2 * lambda * u i) (x' - u) =
-      lambda * ‖x' - u‖ ^ 2 := by
-  rw [show x' = u + (x' - u) by abel]
-  simpa [show u + (x' - u) - u = x' - u by abel] using
-    weight_decay_increment lambda u (x' - u)
-
--- Split the displayed linear term into the loss-linear and weight-decay-linear
--- contributions.
-private lemma inner_linear_split
-    (lambda : ℝ) (u g h : EuclideanSpace ℝ ι) :
-    inner ℝ (euclideanOf fun i ↦ 2 * u i * (g i + lambda)) h =
-      inner ℝ g (euclideanOf fun i ↦ 2 * u i * h i) +
-        inner ℝ (euclideanOf fun i ↦ 2 * lambda * u i) h := by
-  have h_lhs :
-      inner ℝ (euclideanOf fun i ↦ 2 * u i * (g i + lambda)) h =
-        ∑ i, (2 * u i * (g i + lambda)) * h i := by
-    dsimp [euclideanOf]
-    rw [EuclideanSpace.inner_eq_star_dotProduct]
-    dsimp [dotProduct]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp
-    ring
-  have h_loss :
-      inner ℝ g (euclideanOf fun i ↦ 2 * u i * h i) =
-        ∑ i, g i * (2 * u i * h i) := by
-    dsimp [euclideanOf]
-    rw [EuclideanSpace.inner_eq_star_dotProduct]
-    dsimp [dotProduct]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp
-    ring
-  have h_decay :
-      inner ℝ (euclideanOf fun i ↦ 2 * lambda * u i) h =
-        ∑ i, (2 * lambda * u i) * h i := by
-    dsimp [euclideanOf]
-    rw [EuclideanSpace.inner_eq_star_dotProduct]
-    dsimp [dotProduct]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp
-    ring
-  rw [h_lhs, h_loss, h_decay, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  ring
-
--- Coordinate form of the tilted-loss gradient paired against a displacement.
-private lemma inner_tilted_gradient
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (x h : EuclideanSpace ℝ ι) :
-    inner ℝ (euclideanOf fun i => (M.mulVec x) i - r i + lambda) h =
-      inner ℝ (matVec M x) h - inner ℝ r h + lambda * inner ℝ ones h := by
-  have h1 : inner ℝ (euclideanOf fun i => (M.mulVec x) i - r i + lambda) h =
-      ∑ i, ((M.mulVec x) i - r i + lambda) * h i := by
-    dsimp [euclideanOf]
-    rw [EuclideanSpace.inner_eq_star_dotProduct]
-    dsimp [dotProduct]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp
-    ring
-  rw [h1]
-  have h2 : inner ℝ (matVec M x) h = ∑ i, (M.mulVec x) i * h i := by
-    dsimp [matVec, euclideanOf]
-    rw [EuclideanSpace.inner_eq_star_dotProduct]
-    dsimp [dotProduct]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp
-    ring
-  have h3 : inner ℝ r h = ∑ i, r i * h i := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct]
-    dsimp [dotProduct]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp
-    ring
-  have h4 : lambda * inner ℝ ones h = ∑ i, lambda * h i := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct]
-    dsimp [ones, euclideanOf, dotProduct]
-    rw [← show (∑ i, lambda * (1 * h i)) = ∑ i, lambda * h i by
-      refine Finset.sum_congr rfl (fun i _ => ?_); ring, Finset.mul_sum]
-    simp
-  rw [h2, h3, h4, ←Finset.sum_sub_distrib, ←Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  ring
+/-- The quadratic loss `ℓ(x) = ½ ⟨x, M x⟩ - ⟨r, x⟩` of a symmetric matrix has gradient `M x - r`. -/
+theorem hasGradientAt_quadraticLoss {M : Matrix ι ι ℝ} (hM : M.IsSymm) (r x : EuclideanSpace ℝ ι) :
+    HasGradientAt (quadraticLoss M r) (matVec M x - r) x := by
+  have hsymm : ((matVecLM M).toContinuousLinearMap :
+      EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι).IsSymmetric :=
+    fun y z => (inner_matVec_comm_of_isSymm M hM y z).symm
+  have h := (hsymm.hasGradientAt_inner_apply_self_div_two x).hasFDerivAt.sub
+    (innerSL ℝ r).hasFDerivAt
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert h using 1
+  · funext y
+    simp [quadraticLoss, matVecLM, real_inner_comm, div_eq_inv_mul]
+  · ext d
+    simp [matVecLM]
 
 set_option linter.unusedFintypeInType false
+/-- The coordinate square `u ↦ u ∘ u` has derivative `d ↦ 2 (d ∘ u)`. -/
+theorem hasFDerivAt_coordinateSquare (u : EuclideanSpace ℝ ι) :
+    HasFDerivAt coordinateSquare
+      ((2 : ℝ) • (hadamardLM u).toContinuousLinearMap) u := by
+  refine (hasStrictFDerivAt_euclidean.2 fun i => ?_).hasFDerivAt
+  have h := (PiLp.proj 2 (fun _ : ι => ℝ) i : _ →L[ℝ] ℝ).hasStrictFDerivAt (x := u)
+  refine (h.mul h).congr_fderiv ?_
+  ext d
+  simp [hadamardLM, hadamard, euclideanOf]
+  ring
+
 /--
 The derivative of the coordinate square of a function `u`.
 
@@ -222,128 +98,10 @@ lemma hasDerivAt_coordinateSquare
     (hu : HasDerivAt u u' t) :
     HasDerivAt (fun τ => coordinateSquare (u τ))
       (euclideanOf (fun i => 2 * u t i * u' i)) t := by
-  let e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ) := euclideanToPiEquiv
-  dsimp [coordinateSquare, euclideanOf]
-  have hd_pi : HasDerivAt (fun τ => (fun i => u τ i * u τ i)) (fun i => 2 * u t i * u' i) t := by
-    apply hasDerivAt_pi.2
-    intro i
-    have hui : HasDerivAt (fun τ => e (u τ) i) (e u' i) t :=
-      hasDerivAt_pi.1 (e.hasFDerivAt.comp_hasDerivAt t hu) i
-    exact HasDerivAt.mul hui hui |>.congr_deriv (by
-      dsimp [e, euclideanToPiEquiv, ContinuousLinearEquiv.coe_coe]
-      simp; ring_nf)
-  exact e.symm.hasFDerivAt.comp_hasDerivAt t hd_pi
-
--- Algebraic Taylor expansion of the positive-DLN objective after subtracting
--- the claimed first-order term.
-private lemma posDlnObjective_taylor_remainder
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (hM : M.IsSymm)
-    (u x' : EuclideanSpace ℝ ι) :
-    posDlnObjective M r lambda x' - posDlnObjective M r lambda u -
-        inner ℝ
-          (euclideanOf fun i ↦
-            2 * u i * ((matVec M (coordinateSquare u)) i - r i + lambda))
-          (x' - u) =
-      inner ℝ ((matVec M (coordinateSquare u)) - r) (coordinateSquare (x' - u)) +
-        lambda * ‖x' - u‖ ^ 2 +
-          (1 / 2 : ℝ) *
-          inner ℝ
-            (euclideanOf fun i ↦
-              2 * u i * ((x' - u) i) + ((x' - u) i) * ((x' - u) i))
-            (matVec M
-              (euclideanOf fun i ↦
-                2 * u i * ((x' - u) i) + ((x' - u) i) * ((x' - u) i))) := by
-  let h : EuclideanSpace ℝ ι := x' - u
-  let y : EuclideanSpace ℝ ι := coordinateSquare u
-  let a : EuclideanSpace ℝ ι :=
-    euclideanOf fun i ↦ 2 * u i * h i + h i * h i
-  have h_square_increment : coordinateSquare x' = y + a := by
-    simpa [h, y, a] using coordinateSquare_eq_base_add_increment u x'
-  have h_loss_expansion :
-      quadraticLoss M r (y + a) - quadraticLoss M r y =
-        inner ℝ (matVec M y - r) a +
-          (1 / 2 : ℝ) * inner ℝ a (matVec M a) :=
-    quadraticLoss_add_sub M r y a hM
-  have h_a_decompose :
-      a = (euclideanOf fun i ↦ 2 * u i * h i) + coordinateSquare h := by
-    simpa [a] using square_increment_decompose u h
-  have h_norm_expansion :
-      lambda * ‖x'‖ ^ 2 - lambda * ‖u‖ ^ 2 -
-          inner ℝ (euclideanOf fun i ↦ 2 * lambda * u i) h =
-        lambda * ‖h‖ ^ 2 := by
-    simpa [h] using weight_decay_sub_increment lambda u x'
-  have h_linear_split :
-      inner ℝ
-          (euclideanOf fun i ↦
-            2 * u i * ((matVec M y) i - r i + lambda)) h =
-        inner ℝ (matVec M y - r) (euclideanOf fun i ↦ 2 * u i * h i) +
-          inner ℝ (euclideanOf fun i ↦ 2 * lambda * u i) h := by
-    simpa using inner_linear_split lambda u (matVec M y - r) h
-  have h_combined :
-      posDlnObjective M r lambda x' - posDlnObjective M r lambda u -
-          inner ℝ
-            (euclideanOf fun i ↦
-              2 * u i * ((matVec M y) i - r i + lambda)) h =
-        inner ℝ (matVec M y - r) (coordinateSquare h) +
-          lambda * ‖h‖ ^ 2 +
-          (1 / 2 : ℝ) * inner ℝ a (matVec M a) := by
-    calc
-      posDlnObjective M r lambda x' - posDlnObjective M r lambda u -
-          inner ℝ
-            (euclideanOf fun i ↦
-              2 * u i * ((matVec M y) i - r i + lambda)) h
-          =
-        (quadraticLoss M r (y + a) - quadraticLoss M r y) +
-          (lambda * ‖x'‖ ^ 2 - lambda * ‖u‖ ^ 2) -
-          inner ℝ
-            (euclideanOf fun i ↦
-              2 * u i * ((matVec M y) i - r i + lambda)) h := by
-            simp [posDlnObjective, h_square_increment, y]
-            ring
-      _ =
-        (inner ℝ (matVec M y - r) a +
-            (1 / 2 : ℝ) * inner ℝ a (matVec M a)) +
-          (lambda * ‖x'‖ ^ 2 - lambda * ‖u‖ ^ 2) -
-          inner ℝ
-            (euclideanOf fun i ↦
-              2 * u i * ((matVec M y) i - r i + lambda)) h := by
-            rw [h_loss_expansion]
-      _ =
-        (inner ℝ (matVec M y - r)
-            ((euclideanOf fun i ↦ 2 * u i * h i) + coordinateSquare h) +
-            (1 / 2 : ℝ) * inner ℝ a (matVec M a)) +
-          (lambda * ‖x'‖ ^ 2 - lambda * ‖u‖ ^ 2) -
-          inner ℝ
-            (euclideanOf fun i ↦
-              2 * u i * ((matVec M y) i - r i + lambda)) h := by
-            rw [h_a_decompose]
-      _ =
-        (inner ℝ (matVec M y - r) (euclideanOf fun i ↦ 2 * u i * h i) +
-            inner ℝ (matVec M y - r) (coordinateSquare h) +
-            (1 / 2 : ℝ) * inner ℝ a (matVec M a)) +
-          (lambda * ‖x'‖ ^ 2 - lambda * ‖u‖ ^ 2) -
-          inner ℝ
-            (euclideanOf fun i ↦
-              2 * u i * ((matVec M y) i - r i + lambda)) h := by
-            rw [inner_add_right]
-      _ =
-        (inner ℝ (matVec M y - r) (euclideanOf fun i ↦ 2 * u i * h i) +
-            inner ℝ (matVec M y - r) (coordinateSquare h) +
-            (1 / 2 : ℝ) * inner ℝ a (matVec M a)) +
-          (lambda * ‖h‖ ^ 2 +
-            inner ℝ (euclideanOf fun i ↦ 2 * lambda * u i) h) -
-          (inner ℝ (matVec M y - r) (euclideanOf fun i ↦ 2 * u i * h i) +
-            inner ℝ (euclideanOf fun i ↦ 2 * lambda * u i) h) := by
-            rw [show lambda * ‖x'‖ ^ 2 - lambda * ‖u‖ ^ 2 =
-              lambda * ‖h‖ ^ 2 +
-                inner ℝ (euclideanOf fun i ↦ 2 * lambda * u i) h from by
-              linarith [h_norm_expansion], h_linear_split]
-      _ =
-        inner ℝ (matVec M y - r) (coordinateSquare h) +
-          lambda * ‖h‖ ^ 2 +
-          (1 / 2 : ℝ) * inner ℝ a (matVec M a) := by
-            ring
-  simpa [h, y, a] using h_combined
+  refine ((hasFDerivAt_coordinateSquare (u t)).comp_hasDerivAt t hu).congr_deriv ?_
+  ext i
+  simp [hadamardLM, hadamard, euclideanOf]
+  ring
 
 /--
 The gradient of the positive DLN objective function.
@@ -361,197 +119,24 @@ $\frac{\partial L}{\partial u_i}
   = 2 u_i \frac{\partial \ell}{\partial x_i} + 2 \lambda u_i
   = 2 u_i ( (M x)_i - r_i + \lambda)$.
 -/
--- For any vector `h`, the coordinatewise square `coordinateSquare h` satisfies
--- `‖coordinateSquare h‖ ≤ ‖h‖ ^ 2`.  This bounds the ℓ²-norm of the
--- coordinatewise square by the squared norm of the original vector.
-private lemma norm_coordinateSquare_le_norm_sq (h : EuclideanSpace ℝ ι) :
-    ‖coordinateSquare h‖ ≤ ‖h‖ ^ 2 := by
-  -- For each coordinate i, (h i)^2 ≤ ‖h‖^2 because the latter is a sum
-  -- of nonnegative squares containing (h i)^2 as a term.
-  have h_sq_le_norm_sq (i : ι) : (h i)^2 ≤ ‖h‖^2 := by
-    rw [EuclideanSpace.real_norm_sq_eq]
-    exact Finset.single_le_sum (fun j _ => sq_nonneg (h j)) (Finset.mem_univ i)
-  -- Compute ‖coordinateSquare h‖^2 = ∑ (h i)^4
-  have h_norm_cs_sq_eq : ‖coordinateSquare h‖^2 = ∑ i : ι, ((h i)^2)^2 := by
-    rw [EuclideanSpace.real_norm_sq_eq]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    simp [coordinateSquare, euclideanOf, sq]
-  -- Bound the sum of fourth powers by (‖h‖^2)^2
-  have h_sum_ineq : (∑ i : ι, ((h i)^2)^2) ≤ (‖h‖^2)^2 := by
-    calc
-      (∑ i : ι, ((h i)^2)^2) = ∑ i : ι, ((h i)^2 * (h i)^2) := by
-        simp [sq]
-      _ ≤ ∑ i : ι, ((h i)^2 * (‖h‖^2)) :=
-        Finset.sum_le_sum (fun i _ =>
-          mul_le_mul_of_nonneg_left (h_sq_le_norm_sq i) (sq_nonneg (h i)))
-      _ = (∑ i : ι, (h i)^2) * (‖h‖^2) := by simp [Finset.sum_mul]
-      _ = (‖h‖^2) * (‖h‖^2) := by rw [EuclideanSpace.real_norm_sq_eq]
-      _ = (‖h‖^2)^2 := by ring
-  have h_sq_ineq : ‖coordinateSquare h‖^2 ≤ (‖h‖^2)^2 := by
-    calc
-      ‖coordinateSquare h‖^2 = ∑ i : ι, ((h i)^2)^2 := h_norm_cs_sq_eq
-      _ ≤ (‖h‖^2)^2 := h_sum_ineq
-  have h_nonneg_cs : 0 ≤ ‖coordinateSquare h‖ := norm_nonneg _
-  have h_nonneg_norm_sq : 0 ≤ ‖h‖^2 := pow_two_nonneg _
-  nlinarith
-
--- The translation `x' ↦ x' - u` tends to `0` as `x' → u`.
-private lemma tendsto_sub_self (u : EuclideanSpace ℝ ι) :
-    Filter.Tendsto (fun x' : EuclideanSpace ℝ ι => x' - u) (nhds u) (nhds 0) := by
-  have h2 : Filter.Tendsto (fun x' : EuclideanSpace ℝ ι => x' - u)
-      (nhds u) (nhds (u - u)) :=
-    (continuous_id.sub continuous_const).tendsto u
-  simpa using h2
-
--- For any fixed vector `a`, the inner product `⟨a, coordinateSquare h⟩` is
--- `O(‖h‖^2)` near zero, by Cauchy-Schwarz and `‖coordinateSquare h‖ ≤ ‖h‖^2`.
-private lemma inner_coordinateSquare_isBigO_norm_sq (a : EuclideanSpace ℝ ι) :
-    (fun h : EuclideanSpace ℝ ι => inner ℝ a (coordinateSquare h)) =O[nhds 0] fun h => ‖h‖ ^ 2 := by
-  have h_bound : ∀ h : EuclideanSpace ℝ ι,
-      ‖inner ℝ a (coordinateSquare h)‖ ≤ ‖a‖ * (‖h‖ ^ 2) := by
-    intro h
-    calc
-      ‖inner ℝ a (coordinateSquare h)‖ = |inner ℝ a (coordinateSquare h)| := by
-        rw [Real.norm_eq_abs]
-      _ ≤ ‖a‖ * ‖coordinateSquare h‖ := abs_real_inner_le_norm _ _
-      _ ≤ ‖a‖ * (‖h‖ ^ 2) := by
-        nlinarith [norm_coordinateSquare_le_norm_sq h, norm_nonneg a]
-  have h_eventually : ∀ᶠ (h : EuclideanSpace ℝ ι) in 𝓝 0,
-      ‖inner ℝ a (coordinateSquare h)‖ ≤ ‖a‖ * ‖(fun h' => ‖h'‖ ^ 2) h‖ := by
-    refine Eventually.of_forall fun h => ?_
-    simpa using h_bound h
-  exact IsBigO.of_bound ‖a‖ h_eventually
-
--- Helper: `‖h‖^2 = o(h)` near zero in a normed space.
-private lemma norm_sq_isLittleO_id_at_zero :
-    (fun h : EuclideanSpace ℝ ι => ‖h‖ ^ 2) =o[nhds 0] fun h => h :=
-  Asymptotics.isLittleO_norm_pow_id (by norm_num : 1 < 2)
-
--- `coordinateSquare h` is `O(‖h‖^2)` near zero, using `‖coordinateSquare h‖ ≤ ‖h‖^2`.
-private lemma coordinateSquare_isBigO_norm_sq_at_zero :
-    (fun h : EuclideanSpace ℝ ι => coordinateSquare h) =O[nhds 0] fun h => ‖h‖ ^ 2 := by
-  have h_eventually : ∀ᶠ h in (nhds 0 : Filter (EuclideanSpace ℝ ι)),
-      ‖coordinateSquare h‖ ≤ 1 * ‖(fun h' => ‖h'‖^2) h‖ := by
-    refine Eventually.of_forall (fun h => ?_)
-    simpa [Real.norm_of_nonneg (pow_two_nonneg ‖h‖), one_mul] using
-      norm_coordinateSquare_le_norm_sq h
-  exact IsBigO.of_bound 1 h_eventually
-
--- `coordinateSquare h = o(h)` near zero, combining the above with `‖h‖^2 = o(h)`.
-private lemma coordinateSquare_isLittleO_id_at_zero :
-    (fun h : EuclideanSpace ℝ ι => coordinateSquare h) =o[nhds 0] id :=
-  coordinateSquare_isBigO_norm_sq_at_zero.trans_isLittleO norm_sq_isLittleO_id_at_zero
-
--- If `a = O(g)` near `u` and `g → 0` at `u`, then `⟨a, M·a⟩ = o(g)`.
--- This uses that `matVec M` is continuous linear and the inner product is
--- bounded bilinear, so `⟨a, M·a⟩ = O(‖g‖^2) = o(g)`.
-private lemma inner_matVec_isLittleO_of_isBigO_tendsto
-    (M : Matrix ι ι ℝ) (a g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (u : EuclideanSpace ℝ ι)
-    (ha_O : a =O[nhds u] g) (hg_tendsto : Filter.Tendsto g (nhds u) (nhds 0)) :
-    (fun x' => inner ℝ (a x') (matVec M (a x'))) =o[nhds u] g := by
-  let M_lin : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι := matVecLM M
-  have hMa_O_g : (fun x' => matVec M (a x')) =O[nhds u] g :=
-    (M_lin.toContinuousLinearMap.isBigO_comp a (nhds u)).trans ha_O
-  -- Product of norms is O(‖g‖^2)
-  have h_norm_prod : (fun x' => ‖a x'‖ * ‖matVec M (a x')‖) =O[nhds u]
-      fun x' => ‖g x'‖ * ‖g x'‖ :=
-    (ha_O.norm_norm).mul (hMa_O_g.norm_norm)
-  -- Inner product is O(‖a‖ * ‖matVec M (a)‖) by bounded-bilinearity of inner, then o(g)
-  have h_inner_O : (fun x' => inner ℝ (a x') (matVec M (a x'))) =O[nhds u]
-      fun x' => ‖g x'‖ * ‖g x'‖ :=
-    (isBoundedBilinearMap_inner.isBigO_comp
-      (g := a) (h := fun x' => matVec M (a x')) (l := nhds u)).trans h_norm_prod
-  have h_norm_sq_o_at_zero : (fun h : EuclideanSpace ℝ ι => ‖h‖ * ‖h‖) =o[nhds 0] fun h => h := by
-    simpa [sq] using norm_sq_isLittleO_id_at_zero (ι := ι)
-  exact h_inner_O.trans_isLittleO (h_norm_sq_o_at_zero.comp_tendsto hg_tendsto)
-
 lemma hasGradientAt_posDlnObjective
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (hM : M.IsSymm)
     (u : EuclideanSpace ℝ ι) :
     HasGradientAt (fun u' => posDlnObjective M r lambda u')
       (euclideanOf
         (fun i => 2 * u i * ((matVec M (coordinateSquare u)) i - r i + lambda))) u := by
-  -- The Taylor remainder is quadratic (or higher order) in
-  -- `x' - u`, hence little-o of `x' - u` at `u`.
-  have h_remainder_o :
-      (fun x' : EuclideanSpace ℝ ι ↦
-        inner ℝ ((matVec M (coordinateSquare u)) - r) (coordinateSquare (x' - u)) +
-          lambda * ‖x' - u‖ ^ 2 +
-          (1 / 2 : ℝ) *
-            inner ℝ
-              (euclideanOf fun i ↦
-                2 * u i * ((x' - u) i) + ((x' - u) i) * ((x' - u) i))
-              (matVec M
-                (euclideanOf fun i ↦
-                  2 * u i * ((x' - u) i) + ((x' - u) i) * ((x' - u) i))))
-        =o[nhds u] fun x' : EuclideanSpace ℝ ι ↦ x' - u := by
-    -- We split the displayed remainder into its three genuinely quadratic
-    -- pieces and combine the little-o estimates additively.
-    have h_loss_quad :
-        (fun x' : EuclideanSpace ℝ ι ↦
-          inner ℝ ((matVec M (coordinateSquare u)) - r) (coordinateSquare (x' - u)))
-          =o[nhds u] fun x' : EuclideanSpace ℝ ι ↦ x' - u :=
-      ((inner_coordinateSquare_isBigO_norm_sq ((matVec M (coordinateSquare u)) - r)).trans_isLittleO
-        (norm_sq_isLittleO_id_at_zero (ι := ι))).comp_tendsto (tendsto_sub_self u)
-    have h_weight_decay_quad :
-        (fun x' : EuclideanSpace ℝ ι ↦ lambda * ‖x' - u‖ ^ 2)
-          =o[nhds u] fun x' : EuclideanSpace ℝ ι ↦ x' - u :=
-      ((norm_sq_isLittleO_id_at_zero (ι := ι)).const_mul_left lambda).comp_tendsto
-        (tendsto_sub_self u)
-    have h_increment_linear_or_higher :
-        (fun x' : EuclideanSpace ℝ ι ↦
-          euclideanOf fun i ↦
-            2 * u i * ((x' - u) i) + ((x' - u) i) * ((x' - u) i))
-          =O[nhds u] fun x' : EuclideanSpace ℝ ι ↦ x' - u := by
-      -- The first summand is a fixed diagonal linear map applied to `x' - u`,
-      -- hence `O(x' - u)`.  The second summand is coordinatewise quadratic,
-      -- hence even `o(x' - u)` and therefore `O(x' - u)`.
-      -- Construct the diagonal linear map h ↦ euclideanOf (fun i ↦ 2 * u i * h i)
-      let L_lin : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι :=
-        { toFun := fun h => euclideanOf (fun i => 2 * u i * h i)
-          map_add' := by
-            intro h₁ h₂
-            ext i
-            simp [euclideanOf]
-            ring
-          map_smul' := by
-            intro c h
-            ext i
-            simp [euclideanOf, smul_eq_mul]
-            ring
-        }
-      -- Assemble: the original function equals linear part + quadratic part pointwise
-      apply (IsBigO.add (L_lin.toContinuousLinearMap.isBigO_sub (nhds u) u)
-        (((coordinateSquare_isLittleO_id_at_zero (ι := ι)).isBigO).comp_tendsto
-          (tendsto_sub_self u))).congr_left
-      intro x'
-      ext i
-      dsimp [L_lin]
-      simp [coordinateSquare, euclideanOf]
-    have h_quadratic_form_quad :
-        (fun x' : EuclideanSpace ℝ ι ↦
-          (1 / 2 : ℝ) *
-            inner ℝ
-              (euclideanOf fun i ↦
-                2 * u i * ((x' - u) i) + ((x' - u) i) * ((x' - u) i))
-              (matVec M
-                (euclideanOf fun i ↦
-                  2 * u i * ((x' - u) i) + ((x' - u) i) * ((x' - u) i))))
-          =o[nhds u] fun x' : EuclideanSpace ℝ ι ↦ x' - u := by
-      -- Let `a(x') = 2*u*(x'-u) + (x'-u)^2` and `g(x') = x'-u`.
-      -- Since `a = O(g)` and `g → 0`, the core lemma gives `⟨a, M·a⟩ = o(g)`.
-      -- The prefactor `1/2` is harmless.
-      let a : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι := fun x' =>
-        euclideanOf fun i ↦ 2 * u i * ((x' - u) i) + ((x' - u) i) * ((x' - u) i)
-      let g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι := fun x' => x' - u
-      have h_inner_o := inner_matVec_isLittleO_of_isBigO_tendsto M a g u
-        h_increment_linear_or_higher
-        (by simpa [g] using tendsto_sub_self u)
-      simpa [a, g] using h_inner_o.const_mul_left (1/2 : ℝ)
-    exact (h_loss_quad.add h_weight_decay_quad).add h_quadratic_form_quad
-  rw [hasGradientAt_iff_isLittleO]
-  exact h_remainder_o.congr_left
-    (fun x' => (posDlnObjective_taylor_remainder M r lambda hM u x').symm)
+  have h := ((hasGradientAt_quadraticLoss hM r (coordinateSquare u)).hasFDerivAt.comp u
+    (hasFDerivAt_coordinateSquare u)).add
+      ((hasStrictFDerivAt_norm_sq u).hasFDerivAt.const_mul lambda)
+  refine hasGradientAt_iff_hasFDerivAt.2 (h.congr_fderiv ?_)
+  ext d
+  have hgrad : (euclideanOf fun i => 2 * u i * ((matVec M (coordinateSquare u)) i - r i + lambda)) =
+      (2 : ℝ) • hadamard u (matVec M (coordinateSquare u) - r) + (2 * lambda) • u := by
+    ext i
+    simp [hadamard, euclideanOf]
+    ring
+  simp [hgrad, hadamardLM, inner_hadamard_comm, hadamard_sub_right]
+  ring
 
 /-- The gradient of the positive-DLN objective in weight coordinates. -/
 lemma gradient_posDlnObjective
@@ -566,112 +151,29 @@ lemma gradient_posDlnObjective
 ### The `u ∘ v` DLN objective's gradient (Section 5.1.2 of `docs/Lasso.md`)
 
 `dlnObjective M r lambda u v = quadraticLoss M r (hadamard u v) + (lambda/2)(‖u‖²+‖v‖²)` is,
-for fixed `v`, an *exactly* quadratic function of `u` (since `hadamard · v` is linear), so its
-Taylor remainder is genuinely quadratic rather than merely asymptotically so, as in
-`hasGradientAt_posDlnObjective` above (where `coordinateSquare` makes the objective quartic).
+for fixed `v`, the quadratic loss composed with the linear map `hadamard · v`, plus weight decay.
+Its gradient therefore follows from `hasGradientAt_quadraticLoss` and the chain rule.
 -/
-
-/-- Bridge lemma used to move `hadamard` across an inner product, dual to
-`inner_matVec_comm_of_isSymm`. -/
-private lemma inner_hadamard_comm (a v h : EuclideanSpace ℝ ι) :
-    inner ℝ (hadamard h v) a = inner ℝ h (hadamard v a) := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct]
-  dsimp [dotProduct, hadamard, euclideanOf]
-  apply Finset.sum_congr rfl
-  intro i _
-  simp
-  ring
 
 /--
 Section 5.1.2 of `docs/Lasso.md`: the partial gradient of the `u ∘ v` DLN objective in `u`
 (with `v` fixed) is `v ∘ (M(u∘v) - r) + lambda • u`.
 
-Informal proof: expand `dlnObjective M r lambda (u+h) v - dlnObjective M r lambda u v` exactly
-(no `o(h)` terms are dropped, since the objective is quadratic in `u`), using
-`hadamard (u+h) v = hadamard u v + hadamard h v` and symmetry of `M`. The remainder
-`(1/2)⟨hadamard h v, M (hadamard h v)⟩ + (lambda/2)‖h‖²` is `o(h)` because `hadamard · v` is a
-bounded linear map of `h`, reusing `inner_matVec_isLittleO_of_isBigO_tendsto`.
+Informal proof: apply the chain rule to `hasGradientAt_quadraticLoss` and the linear map
+`hadamard · v`, which is self-adjoint (`inner_hadamard_comm`).
 -/
 lemma hasGradientAt_dlnObjective_left
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (hM : M.IsSymm)
     (u v : EuclideanSpace ℝ ι) :
     HasGradientAt (fun u' => dlnObjective M r lambda u' v)
       (hadamard v (matVec M (hadamard u v) - r) + lambda • u) u := by
-  rw [hasGradientAt_iff_isLittleO]
-  have h_expansion : ∀ h : EuclideanSpace ℝ ι,
-      dlnObjective M r lambda (u + h) v - dlnObjective M r lambda u v -
-          inner ℝ (hadamard v (matVec M (hadamard u v) - r) + lambda • u) h =
-        (1 / 2 : ℝ) * inner ℝ (hadamard h v) (matVec M (hadamard h v)) +
-          (lambda / 2 : ℝ) * ‖h‖ ^ 2 := by
-    intro h
-    dsimp only [dlnObjective]
-    rw [hadamard_add_left u h v]
-    set x := hadamard u v
-    set y := hadamard h v
-    dsimp only [quadraticLoss]
-    rw [matVec_add M x y]
-    have h_inner_expand : inner ℝ (x + y) (matVec M x + matVec M y) =
-        inner ℝ x (matVec M x) + inner ℝ x (matVec M y) +
-          inner ℝ y (matVec M x) + inner ℝ y (matVec M y) := by
-      rw [inner_add_left, inner_add_right, inner_add_right]; ring
-    rw [h_inner_expand]
-    have h_cross : inner ℝ x (matVec M y) = inner ℝ y (matVec M x) := by
-      rw [inner_matVec_comm_of_isSymm M hM x y, real_inner_comm]
-    rw [h_cross]
-    have h_r_add : inner ℝ r (x + y) = inner ℝ r x + inner ℝ r y := inner_add_right _ _ _
-    rw [h_r_add]
-    have h_norm_add : ‖u + h‖ ^ 2 = ‖u‖ ^ 2 + 2 * inner ℝ u h + ‖h‖ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
-      rw [inner_add_left, inner_add_right, inner_add_right, real_inner_comm u h]
-      ring
-    rw [h_norm_add]
-    have hsub : hadamard v (matVec M x - r) = hadamard v (matVec M x) - hadamard v r := by
-      rw [hadamard_comm v (matVec M x - r), hadamard_sub_left, hadamard_comm (matVec M x) v,
-        hadamard_comm r v]
-    have h_y_r :
-        inner ℝ y (matVec M x) - inner ℝ r y = inner ℝ h (hadamard v (matVec M x - r)) := by
-      have e1 : inner ℝ y (matVec M x) = inner ℝ h (hadamard v (matVec M x)) := by
-        change inner ℝ (hadamard h v) (matVec M x) = _
-        exact inner_hadamard_comm (matVec M x) v h
-      have e2 : inner ℝ r y = inner ℝ h (hadamard v r) := by
-        rw [show inner ℝ r y = inner ℝ y r from (real_inner_comm r y).symm]
-        change inner ℝ (hadamard h v) r = _
-        exact inner_hadamard_comm r v h
-      rw [hsub, inner_sub_right, e1, e2]
-    have h_G : inner ℝ (hadamard v (matVec M x - r) + lambda • u) h =
-        inner ℝ h (hadamard v (matVec M x - r)) + lambda * inner ℝ u h := by
-      rw [inner_add_left]
-      congr 1
-      · exact real_inner_comm h (hadamard v (matVec M x - r))
-      · rw [real_inner_smul_left]
-    rw [h_G]
-    have h_uh : inner ℝ u h = inner ℝ h u := real_inner_comm h u
-    rw [h_uh] at *
-    nlinarith [h_y_r]
-  have h_remainder_o :
-      (fun x' : EuclideanSpace ℝ ι =>
-        (1 / 2 : ℝ) * inner ℝ (hadamard (x' - u) v) (matVec M (hadamard (x' - u) v)) +
-          (lambda / 2 : ℝ) * ‖x' - u‖ ^ 2) =o[nhds u] fun x' => x' - u := by
-    have h1 : (fun h : EuclideanSpace ℝ ι => inner ℝ (hadamard h v) (matVec M (hadamard h v)))
-        =o[nhds 0] fun h => h :=
-      inner_matVec_isLittleO_of_isBigO_tendsto M (fun h => hadamard h v) (fun h => h) 0
-        (by
-          have := (hadamardLM v).toContinuousLinearMap.isBigO_comp
-            (fun h : EuclideanSpace ℝ ι => h) (nhds (0 : EuclideanSpace ℝ ι))
-          simpa [hadamardLM] using this)
-        tendsto_id
-    have h2 : (fun h : EuclideanSpace ℝ ι => ‖h‖ ^ 2) =o[nhds 0] fun h => h :=
-      isLittleO_norm_pow_id (by norm_num : 1 < 2)
-    have hcomb := (h1.const_mul_left (1 / 2 : ℝ)).add (h2.const_mul_left (lambda / 2 : ℝ))
-    have htendsto : Filter.Tendsto (fun x' : EuclideanSpace ℝ ι => x' - u) (nhds u) (nhds 0) := by
-      have h2' : Filter.Tendsto (fun x' : EuclideanSpace ℝ ι => x' - u)
-          (nhds u) (nhds (u - u)) := (continuous_id.sub continuous_const).tendsto u
-      simpa using h2'
-    exact hcomb.comp_tendsto htendsto
-  exact (h_remainder_o.congr_left (fun x' => by
-    have := h_expansion (x' - u)
-    simp only [add_sub_cancel] at this
-    linarith [this]))
+  have h := ((hasGradientAt_quadraticLoss hM r (hadamard u v)).hasFDerivAt.comp u
+    (hadamardLM v).toContinuousLinearMap.hasFDerivAt).add
+      (((hasStrictFDerivAt_norm_sq u).hasFDerivAt.add_const (‖v‖ ^ 2)).const_mul (lambda / 2))
+  refine hasGradientAt_iff_hasFDerivAt.2 (h.congr_fderiv ?_)
+  ext d
+  simp [hadamardLM, inner_hadamard_comm, hadamard_sub_right]
+  ring
 
 /-- `dlnObjective` is symmetric in `u` and `v` (both `hadamard` and `‖u‖²+‖v‖²` are). -/
 lemma dlnObjective_comm (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
@@ -802,25 +304,7 @@ lemma dln_is_mirror_flow
     )
   exact e.symm.hasFDerivAt.comp_hasDerivAt t h_pi
 
-/--
-The gradient of the tilted loss function.
-
-Informal proof reference: `docs/Lasso.md`, Section 4.2.
-The objective function is
-$\widetilde{L}(x) = \frac{1}{2}\langle x, Mx \rangle - \langle r, x \rangle
-  + \lambda \langle \mathbf{1}, x \rangle$.
-Taking the differential in the direction $v$:
-1. For the quadratic term:
-   $d(\frac{1}{2}\langle x, Mx \rangle)(v)
-     = \frac{1}{2}(\langle v, Mx \rangle + \langle x, Mv \rangle)$.
-   Since $M$ is symmetric, this equals $\langle Mx, v \rangle$.
-2. For the linear term $-r$: $d(-\langle r, x \rangle)(v) = -\langle r, v \rangle$.
-3. For the linear term $\lambda \mathbf{1}$:
-   $d(\lambda \langle \mathbf{1}, x \rangle)(v)
-     = \lambda \langle \mathbf{1}, v \rangle
-     = \langle \lambda \mathbf{1}, v \rangle$.
-Thus, by the Riesz representation theorem, the gradient is $Mx - r + \lambda \mathbf{1}$.
--/
+/-- The quadratic form of a matrix is `o(h)` at the origin. -/
 lemma isLittleO_inner_matVec
     (M : Matrix ι ι ℝ) :
     (fun (h : EuclideanSpace ℝ ι) => inner ℝ h (matVec M h)) =o[nhds 0] fun h => h := by
@@ -840,50 +324,39 @@ lemma isLittleO_inner_matVec
     _ ≤ ‖h‖ * c := mul_le_mul_of_nonneg_left (le_of_lt hh) (norm_nonneg _)
     _ = c * ‖h‖ := mul_comm _ _
 
-/-- The tilted loss has gradient `M x - r + lambda * 𝟙` at every point. -/
+/--
+The gradient of the tilted loss function.
+
+Informal proof reference: `docs/Lasso.md`, Section 4.2.
+The objective function is
+$\widetilde{L}(x) = \frac{1}{2}\langle x, Mx \rangle - \langle r, x \rangle
+  + \lambda \langle \mathbf{1}, x \rangle$.
+Taking the differential in the direction $v$:
+1. For the quadratic term:
+   $d(\frac{1}{2}\langle x, Mx \rangle)(v)
+     = \frac{1}{2}(\langle v, Mx \rangle + \langle x, Mv \rangle)$.
+   Since $M$ is symmetric, this equals $\langle Mx, v \rangle$.
+2. For the linear term $-r$: $d(-\langle r, x \rangle)(v) = -\langle r, v \rangle$.
+3. For the linear term $\lambda \mathbf{1}$:
+   $d(\lambda \langle \mathbf{1}, x \rangle)(v)
+     = \lambda \langle \mathbf{1}, v \rangle
+     = \langle \lambda \mathbf{1}, v \rangle$.
+Thus, by the Riesz representation theorem, the gradient is $Mx - r + \lambda \mathbf{1}$.
+-/
 lemma hasGradientAt_tiltedLoss
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (hM : M.IsSymm)
     (x : EuclideanSpace ℝ ι) :
     HasGradientAt (tiltedLoss M r lambda)
       (euclideanOf (fun i => (M.mulVec x) i - r i + lambda)) x := by
-  rw [hasGradientAt_iff_isLittleO]
-  have h_expansion : ∀ h, tiltedLoss M r lambda (x + h) - tiltedLoss M r lambda x -
-    inner ℝ (euclideanOf (fun i => (M.mulVec x) i - r i + lambda)) h =
-      (1 / 2 : ℝ) * inner ℝ h (matVec M h) := by
-    intro h
-    dsimp [tiltedLoss, quadraticLoss]
-    have h_M_add : matVec M (x + h) = matVec M x + matVec M h := matVec_add M x h
-    rw [h_M_add]
-    have h_inner_M : inner ℝ (x + h) (matVec M x + matVec M h) =
-        inner ℝ x (matVec M x) + inner ℝ x (matVec M h) +
-          inner ℝ h (matVec M x) + inner ℝ h (matVec M h) := by
-      rw [inner_add_left, inner_add_right, inner_add_right]
-      ring
-    rw [h_inner_M]
-    have h_cross : inner ℝ x (matVec M h) = inner ℝ (matVec M x) h :=
-      inner_matVec_comm_of_isSymm M hM x h
-    have h_inner_r : inner ℝ r (x + h) = inner ℝ r x + inner ℝ r h := inner_add_right _ _ _
-    rw [h_inner_r]
-    have h_inner_ones : inner ℝ ones (x + h) =
-        inner ℝ ones x + inner ℝ ones h := inner_add_right _ _ _
-    rw [h_inner_ones]
-    have h_symm : inner ℝ (matVec M x) h = inner ℝ h (matVec M x) := real_inner_comm _ _
-    rw [h_cross, h_symm]
-    have h_inner_grad : inner ℝ (euclideanOf fun i => (M.mulVec x) i - r i + lambda) h =
-        inner ℝ (matVec M x) h - inner ℝ r h + lambda * inner ℝ ones h :=
-      inner_tilted_gradient M r lambda x h
-    rw [h_inner_grad, h_symm]
-    ring
-  have h_tendsto : Filter.Tendsto (fun x' : EuclideanSpace ℝ ι => x' - x) (nhds x) (nhds 0) :=
-    tendsto_sub_self x
-  have h_expansion_x' : ∀ x', tiltedLoss M r lambda x' - tiltedLoss M r lambda x -
-    inner ℝ (euclideanOf (fun i => (M.mulVec x) i - r i + lambda)) (x' - x) =
-      (1 / 2 : ℝ) * inner ℝ (x' - x) (matVec M (x' - x)) := by
-    intro x'
-    simpa [show x + (x' - x) = x' by abel] using h_expansion (x' - x)
-  exact Asymptotics.IsLittleO.congr_left
-    (((isLittleO_inner_matVec M).const_mul_left (1 / 2 : ℝ)).comp_tendsto h_tendsto)
-    (fun x' => (h_expansion_x' x').symm)
+  have h := (hasGradientAt_quadraticLoss hM r x).hasFDerivAt.add
+    ((innerSL ℝ (ones : EuclideanSpace ℝ ι)).hasFDerivAt.const_mul lambda)
+  refine hasGradientAt_iff_hasFDerivAt.2 (h.congr_fderiv ?_)
+  ext d
+  have hgrad : (euclideanOf fun i => (M.mulVec x) i - r i + lambda) =
+      matVec M x - r + lambda • ones := by
+    ext i
+    simp [matVec, ones, euclideanOf]
+  simp [hgrad]
 
 /-- The gradient of the tilted loss `quadraticLoss M r + lambda * inner ones`. -/
 lemma gradient_tiltedLoss
@@ -1727,6 +1200,77 @@ private lemma feasible_norm_controlled_solution (M : Matrix ι ι ℝ) :
   rw [← hx_sum, ha, ← sum_smul_matVecColumn M (euclideanOf x)]
   rfl
 
+-- For any y in a seminormed group, ‖y‖ ≤ (1 + ‖y‖²) / 2.
+-- This follows from (‖y‖ - 1)² ≥ 0 expanded.
+lemma norm_le_half_add_half_norm_sq {α : Type*} [SeminormedAddCommGroup α] (y : α) :
+    ‖y‖ ≤ (1 + ‖y‖ ^ 2) / 2 := by
+  have h := sq_nonneg (‖y‖ - 1)
+  nlinarith
+
+/-- The estimate behind the comparison (4.8): with `L = -log ε ≥ 1 + 3ℓ + 2a²`, the
+initialization-dependent terms `ℓ` and `a` are absorbed by the common factor `L - ℓ`. -/
+private lemma le_of_log_scale_comparison {L l a c n x b : ℝ} (hl : 0 ≤ l) (hc : 0 ≤ c) (hn : 0 ≤ n)
+    (hb : 0 ≤ b) (hL : 1 + 3 * l + 2 * a ^ 2 ≤ L)
+    (h : (L - l) * x - c ≤ b ^ 2 + L * n * b + b * l + a ^ 2) :
+    x ≤ c + b ^ 2 + (2 * n + 1) * b + 1 / 2 := by
+  have hA : 1 ≤ L - l := by linarith [sq_nonneg a]
+  refine le_of_mul_le_mul_left (a := L - l) ?_ (by linarith)
+  have h1 : c + b ^ 2 ≤ (L - l) * (c + b ^ 2) := le_mul_of_one_le_left (by positivity) hA
+  have h2 : L * (n * b) ≤ 2 * (L - l) * (n * b) :=
+    mul_le_mul_of_nonneg_right (by linarith [sq_nonneg a]) (by positivity)
+  have h3 : l * b ≤ (L - l) * b := mul_le_mul_of_nonneg_right (by linarith [sq_nonneg a]) hb
+  linarith
+
+/-- Faithful quantifier order for Lemma 4.5: `C` depends only on the matrix
+(and the ambient finite dimension), while the smallness threshold may depend
+on the initialization `α`.
+
+The proof compares the Bregman minimizer with the nonnegative minimum-norm
+solution from Lemma 4.7. Uniform entropy estimates absorb the fixed
+`log(αᵢ²)` terms by choosing `ε₀(α)` sufficiently small; the remaining
+polynomial coefficient depends only on `M` and the dimension. This is the
+argument around Eq. (4.8) in <https://arxiv.org/abs/2509.18766>, cross-checked
+with the standard convex minimizer framework in Boyd--Vandenberghe
+<https://web.stanford.edu/~boyd/cvxbook/>.
+-/
+theorem bregman_projection_fiber_norm_bound (M : Matrix ι ι ℝ) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ α : EuclideanSpace ℝ ι, NonzeroCoordinates α →
+        ∃ ε₀ : ℝ, 0 < ε₀ ∧
+          ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ →
+            ∀ y : EuclideanSpace ℝ ι,
+              (∃ u : EuclideanSpace ℝ ι, Nonnegative u ∧ matVec M u = y) →
+              ∀ x : EuclideanSpace ℝ ι, Nonnegative x →
+                IsMinOn
+                    (fun z => entropyBregman z (ε • coordinateSquare α))
+                    {z | Nonnegative z ∧ matVec M z = y} x →
+                  ‖x‖ ≤ C * (1 + ‖y‖ ^ 2) := by
+  obtain ⟨C₀, hC₀0, hC₀⟩ := feasible_norm_controlled_solution M
+  refine ⟨Fintype.card ι + C₀ ^ 2 + (2 * ‖(ones : EuclideanSpace ℝ ι)‖ + 1) * C₀ + 1,
+    by positivity, fun α hα => ⟨Real.exp (-(1 + 3 * ‖alphaLogSq α‖ + 2 * ‖α‖ ^ 2)),
+      Real.exp_pos _, fun ε hε0 hεε₀ y hy x hx_nonneg hx_min => ?_⟩⟩
+  obtain ⟨β, hβ_nonneg, hβ_eq, hβ_norm⟩ := hC₀ y hy
+  have hL : 1 + 3 * ‖alphaLogSq α‖ + 2 * ‖α‖ ^ 2 ≤ -Real.log ε :=
+    le_neg.1 ((Real.log_le_iff_le_exp hε0).2 hεε₀)
+  have hlogε_le : Real.log ε ≤ -1 := by linarith [norm_nonneg (alphaLogSq α), sq_nonneg ‖α‖]
+  have hε1 : ε ≤ 1 := (Real.log_nonpos_iff hε0.le).1 (by linarith)
+  have hx_beta : entropyBregman x (ε • coordinateSquare α) ≤
+      entropyBregman β (ε • coordinateSquare α) := hx_min ⟨hβ_nonneg, hβ_eq⟩
+  have hx := le_of_log_scale_comparison (norm_nonneg _) (Nat.cast_nonneg _) (norm_nonneg _)
+    (norm_nonneg β) hL ((entropyBregman_scaled_lower_bound α x hα hx_nonneg ε hε0 hlogε_le).trans
+      ((mul_le_mul_of_nonneg_left hx_beta (by norm_num)).trans
+        (entropyBregman_scaled_upper_bound α β hα hβ_nonneg ε hε0 hε1)))
+  have hβsq : ‖β‖ ^ 2 ≤ C₀ ^ 2 * ‖y‖ ^ 2 :=
+    (pow_le_pow_left₀ (norm_nonneg β) hβ_norm 2).trans_eq (mul_pow _ _ _)
+  have hβlin : (2 * ‖(ones : EuclideanSpace ℝ ι)‖ + 1) * ‖β‖ ≤
+      (2 * ‖(ones : EuclideanSpace ℝ ι)‖ + 1) * C₀ * (1 + ‖y‖ ^ 2) := by
+    rw [mul_assoc]
+    gcongr
+    refine hβ_norm.trans (mul_le_mul_of_nonneg_left ?_ hC₀0)
+    linarith [norm_le_half_add_half_norm_sq y, sq_nonneg ‖y‖]
+  have hrest : 0 ≤ (Fintype.card ι + 1 : ℝ) * ‖y‖ ^ 2 := by positivity
+  linarith [sq_nonneg C₀]
+
 /--
 Lemma 4.5 from `docs/Lasso.md`: Bregman projections on nonnegative affine
 fibers have a norm bound polynomial in the fiber value.
@@ -1757,277 +1301,35 @@ theorem bregman_projection_fiber_norm_bound_fixed_initialization
               {z | Nonnegative z ∧ matVec M z = y}
               x →
             ‖x‖ ≤ C * (1 + ‖y‖ ^ 2) := by
-  obtain ⟨C₀, hC₀0, hC₀⟩ := feasible_norm_controlled_solution M
-  set ℓ := alphaLogSq α with hℓdef
-  set K : ℝ := ‖ℓ‖ + (‖ℓ‖ + 1) * ‖(ones : EuclideanSpace ℝ ι)‖ with hKdef
-  have hK0 : 0 ≤ K := by positivity
-  refine ⟨(Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ + C₀ ^ 2 + 1,
-    Real.exp (-(‖ℓ‖ + 1)), by positivity, Real.exp_pos _, ?_⟩
-  intro ε hε0 hεε₀ y ⟨u, hu_nonneg, hu_eq⟩ x hx_nonneg hx_min
-  obtain ⟨β, hβ_nonneg, hβ_eq, hβ_norm⟩ := hC₀ y ⟨u, hu_nonneg, hu_eq⟩
-  have hL_ge : (‖ℓ‖ + 1 : ℝ) ≤ -Real.log ε := by
-    have hlog_le : Real.log ε ≤ Real.log (Real.exp (-(‖ℓ‖ + 1))) :=
-      Real.log_le_log hε0 hεε₀
-    rwa [Real.log_exp, le_neg] at hlog_le
-  have hε1 : ε ≤ 1 := by
-    have hexp_le_one : Real.exp (-(‖ℓ‖ + 1)) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (by linarith [norm_nonneg ℓ])
-    linarith [hεε₀, hexp_le_one]
-  have hlogε_le : Real.log ε ≤ -1 := by linarith [norm_nonneg ℓ, hL_ge]
-  have hx_beta : entropyBregman x (ε • coordinateSquare α) ≤
-      entropyBregman β (ε • coordinateSquare α) :=
-    hx_min ⟨hβ_nonneg, hβ_eq⟩
-  have hlow := entropyBregman_scaled_lower_bound α x hα hx_nonneg ε hε0 hlogε_le
-  have hup := entropyBregman_scaled_upper_bound α β hα hβ_nonneg ε hε0 hε1
-  have hcombine : (-Real.log ε - ‖ℓ‖) * ‖x‖ - (Fintype.card ι : ℝ) ≤
-      ‖β‖ ^ 2 + (-Real.log ε) * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ * ‖ℓ‖ + ‖α‖ ^ 2 := by
-    linarith [hlow, hup, hx_beta]
-  have hLm1 : (0 : ℝ) ≤ -Real.log ε - ‖ℓ‖ - 1 := by linarith [hL_ge]
-  have hpos : (0 : ℝ) < -Real.log ε - ‖ℓ‖ := by linarith [hLm1]
-  have hstep : (-Real.log ε - ‖ℓ‖) * ‖x‖ ≤
-      (-Real.log ε - ‖ℓ‖) * ((Fintype.card ι : ℝ) + ‖α‖ ^ 2 + ‖β‖ ^ 2 + K * ‖β‖) := by
-    have hterm1 : (Fintype.card ι : ℝ) ≤
-        (-Real.log ε - ‖ℓ‖) * (Fintype.card ι : ℝ) :=
-      le_mul_of_one_le_left (Nat.cast_nonneg _) (by linarith [hLm1])
-    have hterm2 : ‖α‖ ^ 2 ≤ (-Real.log ε - ‖ℓ‖) * ‖α‖ ^ 2 :=
-      le_mul_of_one_le_left (sq_nonneg _) (by linarith [hLm1])
-    have hterm3 : ‖β‖ ^ 2 ≤ (-Real.log ε - ‖ℓ‖) * ‖β‖ ^ 2 :=
-      le_mul_of_one_le_left (sq_nonneg _) (by linarith [hLm1])
-    have hterm4 : ‖β‖ * ‖ℓ‖ + (-Real.log ε) * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ ≤
-        (-Real.log ε - ‖ℓ‖) * (K * ‖β‖) := by
-      have hratio : -Real.log ε ≤ (‖ℓ‖ + 1) * (-Real.log ε - ‖ℓ‖) := by
-        nlinarith [hLm1, norm_nonneg ℓ]
-      have hones_nonneg : (0 : ℝ) ≤ ‖(ones : EuclideanSpace ℝ ι)‖ := norm_nonneg _
-      have hβ0 : (0 : ℝ) ≤ ‖β‖ := norm_nonneg _
-      nlinarith [mul_le_mul_of_nonneg_right hratio (mul_nonneg hones_nonneg hβ0),
-        mul_nonneg (norm_nonneg ℓ) hLm1, hβ0]
-    linarith [hterm1, hterm2, hterm3, hterm4]
-  have hxle : ‖x‖ ≤ (Fintype.card ι : ℝ) + ‖α‖ ^ 2 + ‖β‖ ^ 2 + K * ‖β‖ :=
-    le_of_mul_le_mul_left (hstep.trans (by linarith [hcombine])) hpos
-  have hβsq : ‖β‖ ^ 2 ≤ C₀ ^ 2 * ‖y‖ ^ 2 := by
-    have hβ0 : (0 : ℝ) ≤ ‖β‖ := norm_nonneg β
-    have hCy0 : (0 : ℝ) ≤ C₀ * ‖y‖ := mul_nonneg hC₀0 (norm_nonneg y)
-    calc ‖β‖ ^ 2 ≤ (C₀ * ‖y‖) ^ 2 := by nlinarith [hβ_norm, hβ0, hCy0]
-      _ = C₀ ^ 2 * ‖y‖ ^ 2 := by ring
-  have hβK : K * ‖β‖ ≤ K * C₀ * ‖y‖ :=
-    mul_le_mul_of_nonneg_left hβ_norm hK0 |>.trans_eq (by ring)
-  have hamgm : ‖y‖ ≤ (1 + ‖y‖ ^ 2) / 2 := by linarith [sq_nonneg (‖y‖ - 1)]
-  have hKC₀y : K * C₀ * ‖y‖ ≤ K * C₀ * ((1 + ‖y‖ ^ 2) / 2) :=
-    mul_le_mul_of_nonneg_left hamgm (mul_nonneg hK0 hC₀0)
-  have hy20 : (0 : ℝ) ≤ ‖y‖ ^ 2 := sq_nonneg _
-  have hKC₀0 : (0 : ℝ) ≤ K * C₀ := mul_nonneg hK0 hC₀0
-  have hC₀sq0 : (0 : ℝ) ≤ C₀ ^ 2 := sq_nonneg C₀
-  have hcard0 : (0 : ℝ) ≤ (Fintype.card ι : ℝ) := Nat.cast_nonneg _
-  have hαsq0 : (0 : ℝ) ≤ ‖α‖ ^ 2 := sq_nonneg _
-  have hleft : (Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ / 2 ≤
-      (Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ + C₀ ^ 2 + 1 := by linarith
-  have hright : C₀ ^ 2 + K * C₀ / 2 ≤ (Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ + C₀ ^ 2 + 1 := by
-    linarith
-  have hfinal :
-      ((Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ / 2) +
-          (C₀ ^ 2 + K * C₀ / 2) * ‖y‖ ^ 2 ≤
-        ((Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ + C₀ ^ 2 + 1) * (1 + ‖y‖ ^ 2) := by
-    have := add_le_add hleft (mul_le_mul_of_nonneg_right hright hy20)
-    calc
-      ((Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ / 2) + (C₀ ^ 2 + K * C₀ / 2) * ‖y‖ ^ 2 ≤
-          ((Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ + C₀ ^ 2 + 1) +
-            ((Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ + C₀ ^ 2 + 1) * ‖y‖ ^ 2 := this
-      _ = ((Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ + C₀ ^ 2 + 1) * (1 + ‖y‖ ^ 2) := by ring
-  calc ‖x‖ ≤ (Fintype.card ι : ℝ) + ‖α‖ ^ 2 + ‖β‖ ^ 2 + K * ‖β‖ := hxle
-    _ ≤ (Fintype.card ι : ℝ) + ‖α‖ ^ 2 + C₀ ^ 2 * ‖y‖ ^ 2 + K * C₀ * ‖y‖ := by
-        linarith [hβsq, hβK]
-    _ ≤ (Fintype.card ι : ℝ) + ‖α‖ ^ 2 + C₀ ^ 2 * ‖y‖ ^ 2 + K * C₀ * ((1 + ‖y‖ ^ 2) / 2) := by
-        linarith [hKC₀y]
-    _ = ((Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ / 2) + (C₀ ^ 2 + K * C₀ / 2) * ‖y‖ ^ 2 := by
-        ring
-    _ ≤ ((Fintype.card ι : ℝ) + ‖α‖ ^ 2 + K * C₀ + C₀ ^ 2 + 1) * (1 + ‖y‖ ^ 2) := hfinal
+  obtain ⟨C, hC, h⟩ := bregman_projection_fiber_norm_bound M
+  obtain ⟨ε₀, hε₀, hbound⟩ := h α hα
+  exact ⟨C, ε₀, hC, hε₀, hbound⟩
 
-/-- Faithful quantifier order for Lemma 4.5: `C` depends only on the matrix
-(and the ambient finite dimension), while the smallness threshold may depend
-on the initialization `α`.
-
-The proof compares the Bregman minimizer with the nonnegative minimum-norm
-solution from Lemma 4.7. Uniform entropy estimates absorb the fixed
-`log(αᵢ²)` terms by choosing `ε₀(α)` sufficiently small; the remaining
-polynomial coefficient depends only on `M` and the dimension. This is the
-argument around Eq. (4.8) in <https://arxiv.org/abs/2509.18766>, cross-checked
-with the standard convex minimizer framework in Boyd--Vandenberghe
-<https://web.stanford.edu/~boyd/cvxbook/>.
--/
--- For any y in a seminormed group, ‖y‖ ≤ (1 + ‖y‖²) / 2.
--- This follows from (‖y‖ - 1)² ≥ 0 expanded.
-lemma norm_le_half_add_half_norm_sq {α : Type*} [SeminormedAddCommGroup α] (y : α) :
-    ‖y‖ ≤ (1 + ‖y‖ ^ 2) / 2 := by
-  have h := sq_nonneg (‖y‖ - 1)
-  nlinarith
-
--- Bounds for β (the nonnegative minimum-norm solution) in terms of y.
--- Uses ‖β‖ ≤ C₀ * ‖y‖ from Lemma 4.7.
-private lemma beta_norm_sq_and_linear_bound {ι : Type*} [Fintype ι]
-    (β y : EuclideanSpace ℝ ι) (C₀ : ℝ)
-    (hβ_norm : ‖β‖ ≤ C₀ * ‖y‖) :
-    ‖β‖ ^ 2 ≤ C₀ ^ 2 * ‖y‖ ^ 2 ∧
-    (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ ≤
-      (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ‖y‖) := by
-  have hβsq : ‖β‖ ^ 2 ≤ C₀ ^ 2 * ‖y‖ ^ 2 := by
-    nlinarith [norm_nonneg β, norm_nonneg y, hβ_norm]
-  have hβ_linear : 2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ ≤
-      (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ‖y‖ := by
-    have h_nonneg : 0 ≤ 2 * ‖(ones : EuclideanSpace ℝ ι)‖ := by positivity
-    nlinarith [norm_nonneg (ones : EuclideanSpace ℝ ι)]
-  exact And.intro hβsq hβ_linear
-
--- The universal constant C (defined in the main theorem) is positive.
-private lemma universal_constant_pos {ι : Type*} [Fintype ι]
-    (C₀ : ℝ) (hC₀0 : 0 ≤ C₀) :
-    0 < max ((Fintype.card ι : ℝ) + 1/2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2))
-      (C₀ ^ 2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2)) + 1 := by
-  have h_numer_nonneg : 0 ≤ 2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀ := by positivity
-  have hsum_nonneg : 0 ≤ (Fintype.card ι : ℝ) + 1/2 +
-      ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2) := by positivity
-  have hmax_nonneg : 0 ≤ max ((Fintype.card ι : ℝ) + 1/2 +
-      ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2))
-      (C₀ ^ 2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2)) :=
-    hsum_nonneg.trans (le_max_left _ _)
-  linarith
-
-theorem bregman_projection_fiber_norm_bound (M : Matrix ι ι ℝ) :
-    ∃ C : ℝ, 0 < C ∧
-      ∀ α : EuclideanSpace ℝ ι, NonzeroCoordinates α →
-        ∃ ε₀ : ℝ, 0 < ε₀ ∧
-          ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ →
-            ∀ y : EuclideanSpace ℝ ι,
-              (∃ u : EuclideanSpace ℝ ι, Nonnegative u ∧ matVec M u = y) →
-              ∀ x : EuclideanSpace ℝ ι, Nonnegative x →
-                IsMinOn
-                    (fun z => entropyBregman z (ε • coordinateSquare α))
-                    {z | Nonnegative z ∧ matVec M z = y} x →
-                  ‖x‖ ≤ C * (1 + ‖y‖ ^ 2) := by
-  obtain ⟨C₀, hC₀0, hC₀⟩ := feasible_norm_controlled_solution M
-  have hones_nonneg : 0 ≤ ‖(ones : EuclideanSpace ℝ ι)‖ := norm_nonneg _
-  have hcard_nonneg : 0 ≤ (Fintype.card ι : ℝ) := Nat.cast_nonneg _
-  -- define the universal constant C (depends only on M and the dimension)
-  set C : ℝ := max ((Fintype.card ι : ℝ) + 1/2 +
-      ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2))
-      (C₀ ^ 2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2)) + 1
-    with hC_def
-  have hCpos : 0 < C := by
-    rw [hC_def]
-    exact universal_constant_pos C₀ hC₀0
-  refine ⟨C, hCpos, ?_⟩
-  intro α hα
-  set ℓ := alphaLogSq α with hℓ_def
-  have hℓ_nonneg : 0 ≤ ‖ℓ‖ := norm_nonneg _
-  have hαsq_nonneg : 0 ≤ ‖α‖ ^ 2 := sq_nonneg _
-  -- pick ε₀ small enough to absorb all α-dependence
-  set M : ℝ := ‖ℓ‖ + 1 + 2 * ‖ℓ‖ + (‖ℓ‖ + 2 * ‖α‖ ^ 2) + 1 with hM_def
-  set ε₀ := Real.exp (-M) with hε₀_def
-  refine ⟨ε₀, Real.exp_pos _, ?_⟩
-  intro ε hε0 hεε₀ y ⟨u, hu_nonneg, hu_eq⟩ x hx_nonneg hx_min
-  obtain ⟨β, hβ_nonneg, hβ_eq, hβ_norm⟩ := hC₀ y ⟨u, hu_nonneg, hu_eq⟩
-  -- from ε ≤ exp(-M) we get -log ε ≥ M
-  have hL_ge_M : M ≤ -Real.log ε := by
-    have hlog_le : Real.log ε ≤ Real.log (Real.exp (-M)) := Real.log_le_log hε0 hεε₀
-    rwa [Real.log_exp, le_neg] at hlog_le
-  -- derive the three key lower bounds on -log ε using M's definition
-  have hL_sub_ℓ_ge_one : 1 ≤ -Real.log ε - ‖ℓ‖ := by
-    rw [hM_def] at hL_ge_M; linarith
-  have hL_ge_two_ℓ : 2 * ‖ℓ‖ ≤ -Real.log ε := by
-    rw [hM_def] at hL_ge_M; linarith
-  have hL_sub_ℓ_ge_two_αsq : 2 * ‖α‖ ^ 2 ≤ -Real.log ε - ‖ℓ‖ := by
-    rw [hM_def] at hL_ge_M; linarith
-  -- the remaining setup exactly matches the fixed-initialization proof
-  have hε1 : ε ≤ 1 := by
-    have hexp_le_one : Real.exp (-M) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (by rw [hM_def]; linarith)
-    linarith
-  have hlogε_le : Real.log ε ≤ -1 := by linarith
-  have hx_beta : entropyBregman x (ε • coordinateSquare α) ≤
-      entropyBregman β (ε • coordinateSquare α) :=
-    hx_min ⟨hβ_nonneg, hβ_eq⟩
-  have hlow := entropyBregman_scaled_lower_bound α x hα hx_nonneg ε hε0 hlogε_le
-  have hup := entropyBregman_scaled_upper_bound α β hα hβ_nonneg ε hε0 hε1
-  have hcombine : (-Real.log ε - ‖ℓ‖) * ‖x‖ - (Fintype.card ι : ℝ) ≤
-      ‖β‖ ^ 2 + (-Real.log ε) * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ * ‖ℓ‖ + ‖α‖ ^ 2 := by
-    linarith [hlow, hup, hx_beta]
-  set A := -Real.log ε - ‖ℓ‖ with hA_def
-  have hpos : (0 : ℝ) < A := by rw [hA_def]; linarith
-  have hA_ge_one : 1 ≤ A := by rw [hA_def]; linarith
-  -- bound each RHS term + card by A times a constant independent of α
-  have hcard_bound : (Fintype.card ι : ℝ) ≤ A * (Fintype.card ι : ℝ) :=
-    le_mul_of_one_le_left hcard_nonneg hA_ge_one
-  have hβsq_bound : ‖β‖ ^ 2 ≤ A * (‖β‖ ^ 2) :=
-    le_mul_of_one_le_left (sq_nonneg _) hA_ge_one
-  have hcross_bound : (-Real.log ε) * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ ≤
-      A * (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖) := by
-    rw [hA_def]
-    have h_nonneg : 0 ≤ ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ :=
-      mul_nonneg hones_nonneg (norm_nonneg _)
-    have h_coeff : -Real.log ε ≤ 2 * (-Real.log ε - ‖ℓ‖) := by linarith
-    simpa [mul_assoc, mul_comm, mul_left_comm] using
-      mul_le_mul_of_nonneg_right h_coeff h_nonneg
-  have hℓβ_bound : ‖β‖ * ‖ℓ‖ ≤ A * ‖β‖ := by
-    rw [hA_def, mul_comm]
-    exact mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
-  have hαsq_bound : ‖α‖ ^ 2 ≤ A * (1/2) := by
-    rw [hA_def]
-    -- goal: ‖α‖ ^ 2 ≤ (-Real.log ε - ‖ℓ‖) * (1/2)
-    -- equivalent to 2*‖α‖² ≤ -Real.log ε - ‖ℓ‖
-    linarith
-  -- combine: A·‖x‖ ≤ (RHS terms) + card ≤ A·(sum of bounds)
-  have hxle_mul : A * ‖x‖ ≤ A * ((Fintype.card ι : ℝ) + ‖β‖ ^ 2 +
-      2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ + 1/2) := by
-    rw [hA_def] at hcombine
-    have htemp : A * ‖x‖ ≤ ‖β‖ ^ 2 + (-Real.log ε) * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ +
-        ‖β‖ * ‖ℓ‖ + ‖α‖ ^ 2 + (Fintype.card ι : ℝ) := by linarith
-    have hbody : ‖β‖ ^ 2 + (-Real.log ε) * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ * ‖ℓ‖ +
-        ‖α‖ ^ 2 + (Fintype.card ι : ℝ) ≤ A * ((Fintype.card ι : ℝ) + ‖β‖ ^ 2 +
-        2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ + 1/2) := by
-      linarith [hcard_bound, hβsq_bound, hcross_bound, hℓβ_bound, hαsq_bound]
-    linarith
-  have hxle : ‖x‖ ≤ (Fintype.card ι : ℝ) + ‖β‖ ^ 2 +
-      2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ + 1/2 :=
-    le_of_mul_le_mul_left hxle_mul hpos
-  -- now substitute the β bounds from Lemma 4.7
-  obtain ⟨hβsq, hβ_linear⟩ :=
-    beta_norm_sq_and_linear_bound β y C₀ hβ_norm
-  have hy_sq_bound : ‖y‖ ≤ (1 + ‖y‖ ^ 2) / 2 := norm_le_half_add_half_norm_sq y
-  have h_intermediate : (Fintype.card ι : ℝ) + ‖β‖ ^ 2 +
-      2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ + 1/2 ≤
-      (Fintype.card ι : ℝ) + C₀ ^ 2 * ‖y‖ ^ 2 +
-      (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ‖y‖ + 1/2 := by
-    linarith [hβsq, hβ_linear]
-  have h_using_y_bound : (Fintype.card ι : ℝ) + C₀ ^ 2 * ‖y‖ ^ 2 +
-      (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ‖y‖ + 1/2 ≤
-      (Fintype.card ι : ℝ) + C₀ ^ 2 * ‖y‖ ^ 2 +
-      (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ((1 + ‖y‖ ^ 2) / 2) + 1/2 := by
-    have h_mul : (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ‖y‖ ≤
-        (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ((1 + ‖y‖ ^ 2) / 2) :=
-      mul_le_mul_of_nonneg_left hy_sq_bound (by positivity)
-    linarith
-  -- final comparison with the universal C
-  have h_left_bound : (Fintype.card ι : ℝ) + 1/2 +
-      ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2) ≤ C := by
-    rw [hC_def]
-    exact (le_max_left _ _).trans (le_add_of_nonneg_right (by norm_num : (0 : ℝ) ≤ 1))
-  have h_right_bound : C₀ ^ 2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2) ≤ C := by
-    rw [hC_def]
-    exact (le_max_right _ _).trans (le_add_of_nonneg_right (by norm_num : (0 : ℝ) ≤ 1))
-  have h_final_bound : ((Fintype.card ι : ℝ) + 1/2 +
-      ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2)) +
-      (C₀ ^ 2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2)) * ‖y‖ ^ 2 ≤
-      C * (1 + ‖y‖ ^ 2) := by
-    linarith [h_left_bound, mul_le_mul_of_nonneg_right h_right_bound (sq_nonneg ‖y‖)]
-  calc
-    ‖x‖ ≤ (Fintype.card ι : ℝ) + ‖β‖ ^ 2 +
-        2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ + 1/2 := hxle
-    _ ≤ (Fintype.card ι : ℝ) + C₀ ^ 2 * ‖y‖ ^ 2 +
-        (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ‖y‖ + 1/2 := h_intermediate
-    _ ≤ (Fintype.card ι : ℝ) + C₀ ^ 2 * ‖y‖ ^ 2 +
-        (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ((1 + ‖y‖ ^ 2) / 2) + 1/2 := h_using_y_bound
-    _ = ((Fintype.card ι : ℝ) + 1/2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2)) +
-        (C₀ ^ 2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2)) * ‖y‖ ^ 2 := by ring
-    _ ≤ C * (1 + ‖y‖ ^ 2) := h_final_bound
+/-- The coercive case `lambda > 0` of Proposition 4.1. The tilted loss decreases along the
+flow, and completing the square bounds the quadratic loss from below; so `lambda * ⟨1, x(t)⟩`,
+which dominates `lambda * ‖x(t)‖`, is bounded by the initial energy. -/
+private lemma mul_norm_posEffectiveParameter_le {M : Matrix ι ι ℝ} {r y : EuclideanSpace ℝ ι}
+    {lambda ε : ℝ} {α : EuclideanSpace ℝ ι} {u : ℝ → EuclideanSpace ℝ ι}
+    (hM : IsPositiveSemidefinite M) (hy : matVec M y = r) (hlam : 0 ≤ lambda)
+    (hflow : posDlnGradientFlow M r lambda ε α u) (hε0 : 0 < ε) (hε1 : ε ≤ 1) {t : ℝ}
+    (ht : 0 ≤ t) :
+    lambda * ‖posEffectiveParameter u t‖ ≤
+      (1 / 2 : ℝ) * inner ℝ (coordinateSquare α) (matVec M (coordinateSquare α)) +
+        |inner ℝ r (coordinateSquare α)| + lambda * inner ℝ ones (coordinateSquare α) +
+        (1 / 2 : ℝ) * inner ℝ y (matVec M y) := by
+  have hone : 0 ≤ inner ℝ (ones : EuclideanSpace ℝ ι) (coordinateSquare α) := by
+    rw [← sum_eq_inner_ones]
+    exact Finset.sum_nonneg fun i _ => mul_self_nonneg (α i)
+  have hmono := tiltedLoss_antitone_along_pos_flow M r lambda ε α u hflow hM.symm ht
+  simp only [posEffectiveParameter_zero_eq_smul_coordinateSquare M r lambda ε α u hflow hε0.le,
+    tiltedLoss, real_inner_smul_right] at hmono
+  have hinit := quadraticLoss_smul_le_energy_bound M r (coordinateSquare α) hM hε0 hε1
+  have hone' := mul_le_mul_of_nonneg_left (mul_le_of_le_one_left hone hε1) hlam
+  have hsquare := quadraticLoss_complete_square M r (posEffectiveParameter u t) y hM.symm hy
+  have hnonneg := hM.nonneg (posEffectiveParameter u t - y)
+  have hnorm := (norm_le_sum_of_nonnegative _ (posEffectiveParameter_nonnegative u t)).trans_eq
+    (sum_eq_inner_ones _)
+  linarith [mul_le_mul_of_nonneg_left hnorm hlam]
 
 /--
 Proposition 4.1 from `docs/Lasso.md`: the positive effective trajectories are
@@ -2076,68 +1378,15 @@ theorem pos_trajectory_uniform_bound
           have h1 : ‖matVec M (posEffectiveParameter (u ε) t)‖ ^ 2 ≤ C₃ ^ 2 :=
             pow_le_pow_left₀ (norm_nonneg _) hmatvec_bound 2
           nlinarith [hC₄0, h1]
-  · -- `lambda > 0`: the coercive case. Lemma 4.2 (`tiltedLoss_antitone_along_pos_flow`, valid
-    -- for general `lambda`) bounds `\widetilde L` along the trajectory; completing the square
-    -- (`quadraticLoss_complete_square`) bounds `ℓ` from below, so `lambda * ⟨1, x⟩` -- and
-    -- hence `‖x‖ ≤ ⟨1, x⟩` -- is controlled.
+  · -- `lambda > 0`: the coercive case, `mul_norm_posEffectiveParameter_le`.
     obtain ⟨y, hy⟩ := hdata.r_mem_span
-    let a := coordinateSquare α
-    have ha_inner_nonneg : 0 ≤ inner ℝ (ones : EuclideanSpace ℝ ι) a := by
-      rw [← sum_eq_inner_ones]
-      exact Finset.sum_nonneg (fun i _ => mul_self_nonneg (α i))
-    let K := (1 / 2 : ℝ) * inner ℝ a (matVec M a) + |inner ℝ r a|
-    have hK0 : 0 ≤ K := add_nonneg (mul_nonneg (by norm_num) (hdata.psd.nonneg a)) (abs_nonneg _)
-    let K' := K + lambda * inner ℝ (ones : EuclideanSpace ℝ ι) a
-    have hK'0 : 0 ≤ K' := add_nonneg hK0 (mul_nonneg hlampos.le ha_inner_nonneg)
-    let K'' := K' + (1 / 2 : ℝ) * inner ℝ y (matVec M y)
-    have hK''0 : 0 ≤ K'' := add_nonneg hK'0 (mul_nonneg (by norm_num) (hdata.psd.nonneg y))
-    refine ⟨K'' / lambda + 1, 1, by linarith [div_nonneg hK''0 hlampos.le], one_pos, ?_⟩
-    intro ε hε0 hεε₀ t ht
-    have hflow := hu ε hε0
-    have hx0 : posEffectiveParameter (u ε) 0 = ε • a :=
-      posEffectiveParameter_zero_eq_smul_coordinateSquare M r lambda ε α (u ε) hflow hε0.le
-    have hmono := tiltedLoss_antitone_along_pos_flow M r lambda ε α (u ε) hflow
-      hdata.psd.symm ht
-    simp only [hx0] at hmono
-    have hquadinit : quadraticLoss M r (ε • a) ≤ K :=
-      quadraticLoss_smul_le_energy_bound M r a hdata.psd hε0 hεε₀
-    have hones_smul : inner ℝ (ones : EuclideanSpace ℝ ι) (ε • a) =
-        ε * inner ℝ (ones : EuclideanSpace ℝ ι) a :=
-      real_inner_smul_right (ones : EuclideanSpace ℝ ι) a ε
-    have hlaminit : lambda * inner ℝ (ones : EuclideanSpace ℝ ι) (ε • a) ≤
-        lambda * inner ℝ (ones : EuclideanSpace ℝ ι) a := by
-      rw [hones_smul, ← mul_assoc]
-      exact mul_le_mul_of_nonneg_right (by nlinarith [hεε₀, hlampos.le]) ha_inner_nonneg
-    have hinit : tiltedLoss M r lambda (ε • a) ≤ K' := by
-      dsimp only [K', tiltedLoss]
-      linarith [hquadinit, hlaminit]
-    have hcs := quadraticLoss_complete_square M r (posEffectiveParameter (u ε) t) y
-      hdata.psd.symm hy
-    have hnn : 0 ≤ inner ℝ (posEffectiveParameter (u ε) t - y)
-        (matVec M (posEffectiveParameter (u ε) t - y)) := hdata.psd.nonneg _
-    have hqlb : -(1 / 2 : ℝ) * inner ℝ y (matVec M y) ≤
-        quadraticLoss M r (posEffectiveParameter (u ε) t) := by nlinarith [hcs, hnn]
-    have htilt_eq : tiltedLoss M r lambda (posEffectiveParameter (u ε) t) =
-        quadraticLoss M r (posEffectiveParameter (u ε) t) +
-          lambda * inner ℝ (ones : EuclideanSpace ℝ ι) (posEffectiveParameter (u ε) t) := rfl
-    have hlam_bound : lambda * inner ℝ (ones : EuclideanSpace ℝ ι)
-        (posEffectiveParameter (u ε) t) ≤ K'' := by
-      have := hmono.trans hinit
-      rw [htilt_eq] at this
-      dsimp only [K'']
-      linarith [this, hqlb]
-    have hones_bound : inner ℝ (ones : EuclideanSpace ℝ ι)
-        (posEffectiveParameter (u ε) t) ≤ K'' / lambda := by
-      rw [le_div_iff₀ hlampos]
-      nlinarith [hlam_bound]
-    have hx_nonneg : Nonnegative (posEffectiveParameter (u ε) t) :=
-      posEffectiveParameter_nonnegative (u ε) t
-    calc ‖posEffectiveParameter (u ε) t‖ ≤ ∑ i, posEffectiveParameter (u ε) t i :=
-        norm_le_sum_of_nonnegative _ hx_nonneg
-      _ = inner ℝ (ones : EuclideanSpace ℝ ι) (posEffectiveParameter (u ε) t) :=
-        sum_eq_inner_ones _
-      _ ≤ K'' / lambda := hones_bound
-      _ ≤ K'' / lambda + 1 := by linarith
+    set K := (1 / 2 : ℝ) * inner ℝ (coordinateSquare α) (matVec M (coordinateSquare α)) +
+      |inner ℝ r (coordinateSquare α)| + lambda * inner ℝ ones (coordinateSquare α) +
+      (1 / 2 : ℝ) * inner ℝ y (matVec M y) with hK
+    refine ⟨|K / lambda| + 1, 1, by positivity, one_pos, fun ε hε0 hε1 t ht => ?_⟩
+    have h := mul_norm_posEffectiveParameter_le hdata.psd hy hlampos.le (hu ε hε0) hε0 hε1 ht
+    rw [← hK, ← le_div_iff₀' hlampos] at h
+    linarith [le_abs_self (K / lambda)]
 
 end Lasso
 

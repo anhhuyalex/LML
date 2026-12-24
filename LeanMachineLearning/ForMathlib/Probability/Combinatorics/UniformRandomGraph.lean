@@ -220,15 +220,6 @@ theorem tendsto_real_uniformOn_degree {ι : Type*} {l : Filter ι} {V : ι → T
     cases N i with
     | zero => simp
     | succ n => simp [Nat.choose_succ_succ']
-  have hML : ∀ᶠ i in l, M i ≤ (N i).choose 2 := by
-    filter_upwards [h.eventually_le_const (lt_add_one c), hNR.eventually_ge_atTop (c + 2)]
-      with i h1 h2
-    have hn : (0 : ℝ) < N i := by linarith
-    rw [div_le_iff₀ hn] at h1
-    have h3 : (M i : ℝ) ≤ (((N i).choose 2 : ℕ) : ℝ) := by
-      rw [hcast]
-      nlinarith [mul_le_mul_of_nonneg_left (by linarith : c + 1 ≤ (N i : ℝ) - 1) hn.le]
-    exact_mod_cast h3
   have hratio : Tendsto (fun i => ((N i - 1 : ℕ) : ℝ) * M i / ((N i).choose 2 : ℕ)) l (𝓝 c) := by
     refine h.congr' ?_
     filter_upwards [hNR.eventually_gt_atTop 1] with i hi
@@ -239,7 +230,7 @@ theorem tendsto_real_uniformOn_degree {ι : Type*} {l : Filter ι} {V : ι → T
     simp only [hN] at h0 h1 ⊢
     field_simp
   refine (tendsto_choose_mul_choose_div_choose ((tendsto_sub_atTop_nat 1).comp hV) hM
-    (.of_forall hKL) hML hratio k).congr' ?_
+    (.of_forall hKL) hratio k).congr' ?_
   filter_upwards [hM.eventually_ge_atTop k] with i hi
   rw [real_uniformOn_degree (v i) hi]
   rfl

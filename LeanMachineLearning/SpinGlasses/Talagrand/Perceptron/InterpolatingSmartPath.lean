@@ -472,9 +472,9 @@ theorem integral_interpolating_overlap_sub_sq_le (D : ℝ) :
         (mul_nonneg hα0 hK₁))⟩)
     (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
   rw [interpSPAvg_one_last_spin_mul_overlap_eq hu.measurable (fun x => hu.le x),
-    integral_interpSP_zero_last_spin_eq hu.measurable (fun x => hu.le x) hs hr0 hq,
-    Real.norm_eq_abs, sub_zero, abs_one, mul_one] at hinc
+    integral_interpSP_zero_last_spin_eq hu.measurable (fun x => hu.le x) hs hr0 hq] at hinc
   exact le_three_div_of_abs_sub_le (by positivity)
-    (interpFieldAvg_nonneg u s q r fun _ => sq_nonneg _) hα₂ hinc
+    (interpFieldAvg_nonneg u s q r fun _ => sq_nonneg _) hα₂
+    (by simpa only [Real.norm_eq_abs, sub_zero, abs_one, mul_one] using hinc)
 
 end SpinGlasses

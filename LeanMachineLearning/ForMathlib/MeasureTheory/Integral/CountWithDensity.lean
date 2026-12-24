@@ -50,8 +50,10 @@ theorem integral_count_withDensity_fintype {E : Type*} [NormedAddCommGroup E] [N
     exact ENNReal.sum_ne_top.2 fun a _ => hG a)
   rw [integral_fintype .of_finite]
   refine Finset.sum_congr rfl fun a _ => ?_
-  rw [measureReal_def, withDensity_apply _ (measurableSet_singleton a), lintegral_singleton,
-    Measure.count_singleton, mul_one]
+  have h : Measure.count.withDensity G {a} = G a := by
+    rw [withDensity_apply _ (measurableSet_singleton a), lintegral_singleton,
+      Measure.count_singleton, mul_one]
+  rw [measureReal_def, h]
 
 /-- Integration against the counting measure on a finite space is the finite sum. -/
 theorem lintegral_count_fintype [MeasurableSpace α] [MeasurableSingletonClass α] [Fintype α]

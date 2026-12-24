@@ -95,6 +95,12 @@ lemma sq_dotProduct_le {ι : Type*} [Fintype ι] (w x : ι → ℝ) :
     (w ⬝ᵥ x) ^ 2 ≤ (∑ j, w j ^ 2) * ∑ j, x j ^ 2 := by
   simpa [dotProduct, sq] using dotProduct_sq_le_mul_self w x
 
+/-- If `‖x‖ ≤ 1`, then `(w ⬝ᵥ x)²` is at most the squared Euclidean norm of `w`. -/
+lemma sq_dotProduct_le_of_self_le_one {ι : Type*} [Fintype ι] (w : ι → ℝ) {x : ι → ℝ}
+    (hx : x ⬝ᵥ x ≤ 1) : (w ⬝ᵥ x) ^ 2 ≤ ∑ j, w j ^ 2 :=
+  (sq_dotProduct_le w x).trans (mul_le_of_le_one_right
+    (Finset.sum_nonneg fun j _ => sq_nonneg (w j)) (by rwa [← dotProduct_self_eq_sum_sq]))
+
 /-- The dot product of a weight vector with a scaled input `(1 / √d) * x` has the scaling
 factor `1 / √d` factored out. -/
 lemma dotProduct_scaled_input (d : ℕ) (w x : Fin d → ℝ) :

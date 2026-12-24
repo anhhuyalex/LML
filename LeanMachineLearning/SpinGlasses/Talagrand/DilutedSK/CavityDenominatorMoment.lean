@@ -88,7 +88,7 @@ with mean at most `k γ (M + L p K)`, `M = ∫ |θ (0)| dν`,
 `γ ≥ lam binom (N - 1, p - 1)` (Wald's identity and `|I| = p`). -/
 theorem integral_cavityEnergyBound_glueDisorder_le {p : ℕ} {T : Type v} [MeasurableSpace T]
     {θ : T → (Fin p → ℝ) → ℝ} (L : ℝ≥0) {ι : Type u} [Fintype ι] [LinearOrder ι]
-    (ν : Measure T) [IsProbabilityMeasure ν] (hbm : Measurable fun t => |θ t 0|)
+    (ν : Measure T) [IsProbabilityMeasure ν]
     (hb : Integrable (fun t => |θ t 0|) ν) (lam : ℝ≥0) {γ : ℝ}
     (hlam : (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ) (A : Finset ι) {k : ℕ}
     (hA : A.card ≤ k)
@@ -116,7 +116,7 @@ theorem integral_cavityEnergyBound_glueDisorder_le {p : ℕ} {T : Type v} [Measu
       k * γ * (∫ t, |θ t 0| ∂ν + L * p * K) := by
   obtain ⟨hint, hval⟩ := integrable_and_integral_sum_pi_sum_range_add ν
     (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) hbm hb lam
+      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) hb lam
     (fun (I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}) ω₀ =>
       (L : ℝ) * ∑ i ∈ I.val.val, m i ω₀) fun I =>
         (integrable_finsetSum _ fun i _ => hmi i).const_mul _

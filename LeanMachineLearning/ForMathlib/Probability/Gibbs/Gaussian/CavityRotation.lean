@@ -587,7 +587,7 @@ theorem abs_integral_prod_comp_cavity_field_sub_le (ψ : R → ℝ → ℝ)
       (fun ω => μ.tilted (E ω)) π hπ X' (fun _ => Y') (fun _ => b') (fun _ => c')
       (fun _ _ => by simp [X', Y', sumElim_dotProduct_sumElim])
       (fun _ _ => by simp [b', c', sumElim_dotProduct_sumElim])
-      (fun l => by rw [hXX, hYY, hbb, hcc, hX, add_sub_cancel])
+      (fun l => by simpa only [hXX, hYY, hbb, hcc, add_sub_cancel] using hX l)
       hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hfi hfi₁ hQi (by simpa only [hXX, hYY] using hQ)
       (fun s => ((measurable_and_integrable_integral_pi_tilted_prod_mul_prod_comp P γ[K₁ ⊕ Unit] μ
         γ[K₂ ⊕ Unit] hE hEi hf hfi hfi₁ (S := fun w x =>

@@ -38,8 +38,7 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The linear term of the expansion of the exponent of the partition function. -/
 private theorem inner_smul_sum_smul_sub_smul (η : ι → E) (t : ι → ℝ) (β q : ℝ) (z₀ v : E) :
     ⟪β • ∑ i, t i • η i - q • z₀, v⟫ = ∑ i, t i * (β * ⟪η i, v⟫) - q * ⟪z₀, v⟫ := by
-  rw [inner_sub_left, real_inner_smul_left, real_inner_smul_left, sum_inner, Finset.mul_sum]
-  simp only [real_inner_smul_left, mul_left_comm]
+  simp only [inner_sub_left, real_inner_smul_left, sum_inner, Finset.mul_sum, mul_left_comm]
 
 /-- **The tangent lower bound (Proposition 4.3.4).** For `β > 0`, rows `η i`, fields `h i`, and any
 centre `z₀`, put `q = β N`, `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - q ‖z‖² / 2` and
