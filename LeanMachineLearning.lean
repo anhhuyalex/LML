@@ -923,6 +923,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianNormTail
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.TangentKernelMetricStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.VolumeInBalls
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.CdfSeries
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.CellMoments

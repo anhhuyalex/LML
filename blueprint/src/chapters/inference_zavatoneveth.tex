@@ -1185,6 +1185,28 @@ The kernel is the Gram kernel of the features $(f(x),c(x),c(x)x)$; apply
 Theorem~\ref{thm:zv:kernelDeriv}.
 \end{proof}
 
+\begin{theorem}[The tangent kernel metric with Gaussian weights; (J.153)--(J.157)]
+\label{thm:zv:tangentKernelGaussian}
+\lean{ProbabilityTheory.integral_tangentKernelMetric_stdGaussian}
+\leanok
+\uses{thm:zv:steinSecond, thm:zv:tangentKernelMetric}
+Let $w=\sigma g$ with $g$ standard Gaussian, $z=w\cdot x+b$ with $b$ fixed, and let $\varphi$ have
+bounded derivatives up to order four. Put $A=\mathbb E\varphi'^2$, $B=\mathbb E\varphi''^2$,
+$C=\mathbb E[\varphi''^2+\varphi'\varphi''']$,
+$D=\mathbb E[\varphi'''^2+\varphi''\varphi'''']$, all at $z$. Then the expectation in (J.152) is
+\[
+  \bigl[(\sigma^2+\xi^2)A+\sigma^2\xi^2B(1+\lVert x\rVert^2)\bigr]\langle u,v\rangle
+  +2\sigma^2\bigl[(\sigma^2+\xi^2)C+\sigma^2\xi^2D(1+\lVert x\rVert^2)\bigr]
+    \langle x,u\rangle\langle x,v\rangle .
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:steinSecond} with $\varphi'$ and $\varphi''$ for the two quadratic terms, and one
+integration by parts for the cross terms.
+\end{proof}
+
 \begin{theorem}[Burges' formula and feature bilinear kernels; (J.93) and (J.233)]
 \label{thm:zv:burges}
 \lean{half_fderiv_fderiv_diag_sub_eq_mixed, fderiv_fderiv_bilin_features}

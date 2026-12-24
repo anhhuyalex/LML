@@ -208,7 +208,7 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
 * I.4-I.5: modelling variants of the circuit.
 * J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
-  J.4: the Gaussian evaluation (J.153)-(J.160) of the NTK metric and Price's formula (J.97).
+  J.4: Price's formula (J.97), (J.158), and hence the form (J.159) of the metric.
 
 ## Appendix J.3: the Gaussian evaluation (J.94)-(J.96) (done)
 
@@ -227,6 +227,8 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * Kept: `φ''` bounded (the thesis says "suitably regular"; weak derivatives would cover ReLU
   features but not `c = φ'`). Bounded `U` is needed because the features contain `c x • x`.
 * Thesis typo: the last term of (J.150) has `x_μ` for `x_ν`.
+* (J.153)-(J.157) are `integral_tangentKernelMetric_stdGaussian` (bias fixed, derivatives up to
+  order four bounded); the thesis formula checks.
 * Burges' formula (J.93), used by the thesis to define every metric and proved in no section of it,
   is `half_fderiv_fderiv_diag_sub_eq_mixed`; (J.233) is `fderiv_fderiv_bilin_features`.
 
