@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderFinite
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTFreshContractions
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 
 /-!
 # Quantitative fresh-factor contractions for term I
@@ -67,210 +68,188 @@ theorem sk_cavity_prod_contraction_compare
       coef * ν (fun σ => G (fun r v => σ r v.castSucc))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨C₀, hC₀0, hC₀⟩ := sk_cavity_lincomb_first_order_finset hΘ (R := R) s 16 c
-  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_cavity_lincomb_first_order_finset hΘ (R := R) s 1 c
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_cavity_lincomb_old_spin_compare_uniform hΘ (R := R) s c
   refine ⟨C₀ + 2 * C₁, by positivity, ?_⟩
   intro β h q hx N A B hAB Wl hWl coef hcoef B₀ E Esk G hexact ν
-  let ν₀ : ((R → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-    ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ, f σ
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
-      ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-  let F : (R → Fin (N + 1) → ℤˣ) → ℝ := fun σ => G (fun r v => σ r v.castSucc)
-  let W : (R → Fin (N + 1) → ℤˣ) → ℝ := fun σ => Wl (fun r => σ r (Fin.last N))
-  let O : ℝ := ∫ g', ∫ ρ : R → Fin N → ℤˣ, G ρ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted
-          (fun r : Fin N → ℤˣ =>
-            (Real.sqrt (N + 1))⁻¹ * β *
-              (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-            h * ∑ i : Fin N, (r i : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-  have hW (σ : R → Fin (N + 1) → ℤˣ) : |W σ| ≤ 16 := hWl _
-  have ht₀ : |ν (fun σ => W σ * F σ) - ν₀ (fun σ => W σ * F σ)| ≤
-      C₀ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) :=
-    hC₀ β h q hx N A B hAB W hW
-  have ht₁ : |ν F - ν₀ F| ≤
-      C₁ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-    simpa only [one_mul] using hC₁ β h q hx N A B hAB (fun _ => 1)
-      (fun _ => by norm_num)
-  have hcomm : (fun σ => W σ * F σ) = (fun σ => F σ * W σ) :=
-    funext fun _ => mul_comm _ _
-  rw [hcomm] at ht₀
-  have hz : ν₀ F = O := by
-    have hh := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset R) G
-    simpa only [Finset.prod_empty, Finset.card_empty, pow_zero, integral_const,
-      probReal_univ, one_smul, mul_one, one_mul] using hh
-  have hc : ν₀ (fun σ => F σ * W σ) = coef * O := hexact
-  rw [hz] at ht₁
-  rw [hc] at ht₀
-  have ht₁' : |O - ν F| ≤ C₁ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-    rw [abs_sub_comm]
-    exact ht₁
-  change |ν (fun σ => F σ * W σ) - coef * ν F| ≤ _
-  calc
-    _ ≤ |ν (fun σ => F σ * W σ) - coef * O| + |coef * O - coef * ν F| :=
-      abs_sub_le _ _ _
-    _ = |ν (fun σ => F σ * W σ) - coef * O| + |coef| * |O - ν F| := by
-      rw [← mul_sub, abs_mul]
-    _ ≤ C₀ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) +
-        2 * (C₁ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :=
-      add_le_add ht₀ (mul_le_mul hcoef ht₁' (abs_nonneg _) (by norm_num))
-    _ = _ := by ring
+  have ht₀ := hC₀ β h q hx N A B hAB (fun σ => Wl fun r => σ r (Fin.last N)) fun _ => hWl _
+  simp only [mul_comm (Wl _)] at ht₀
+  rw [hexact] at ht₀
+  refine (abs_sub_le _ _ _).trans ((add_le_add ht₀ ?_).trans_eq (add_div _ _ _).symm)
+  rw [← mul_sub, abs_mul, mul_div_assoc]
+  exact mul_le_mul hcoef ((abs_sub_comm _ _).trans_le (hC₁ β h q hx N A B hAB)) (abs_nonneg _)
+    zero_le_two
 
-/-- **From a sum over matching factors to their multiplicity.** Suppose that `A` is, up to an error,
-`c` times the sum over the factors `u ≠ p` of `Y u`, restricted to the class `P` of the selected
-factor `p`, and that `Y` is constant on this class. Then `A` is `c` times the number of other
-factors in the class times the value of `Y` at any of them, `u₀`. -/
-theorem abs_sub_mul_class_card_mul_le {J : Type*} [Fintype J] [DecidableEq J] {p u₀ : J}
-    {P : J → Prop} [DecidablePred P] (hp : P p) {A c C x : ℝ} (hC : 0 ≤ C) (hx : 1 ≤ x)
-    {δ Y : J → ℝ} (hδ : ∀ u, δ u = if P u then 1 else 0)
-    (href : ((Finset.univ.filter P).erase p).Nonempty → u₀ ∈ (Finset.univ.filter P).erase p)
+/-- **From a sum over matching factors to their multiplicity.** Let `P` be the class of the selected
+factor `p`. Suppose that for every other factor `u` the quantity `X u` is `a₂ Y u` when `u` is in
+the class and `0` otherwise, up to an error, and that `Y` is constant on the class. Then the sum of
+the `X u`, divided by `N + 1`, is `a₂ / (N + 1)` times the number of other factors in the class
+times the value of `Y` at any of them, `u₀`. -/
+theorem abs_inv_succ_mul_sum_erase_sub_class_card_mul_le {J : Type*} [Fintype J] [DecidableEq J]
+    {p u₀ : J} {P : J → Prop} [DecidablePred P] (hp : P p) {a₂ : ℝ} {X Y : J → ℝ}
+    {C : {u // u ≠ p} → ℝ} (N : ℕ)
+    (href : ((univ.filter P).erase p).Nonempty → u₀ ∈ (univ.filter P).erase p)
     (hY : ∀ u, u ≠ p → P u → u₀ ≠ p → P u₀ → Y u = Y u₀)
-    (h : |A - c * ∑ u ∈ Finset.univ.erase p, δ u * Y u| ≤
-      C / x ^ (((Fintype.card J - 2 + 3 : ℕ) : ℝ) / 2)) :
-    |A - c * (((Finset.univ.filter P).card - 1 : ℕ) : ℝ) * Y u₀| ≤
-      C / x ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  have hcls : (Finset.univ.erase p).filter P = (Finset.univ.filter P).erase p :=
-    Finset.filter_erase P p Finset.univ
-  have hsum : ∑ u ∈ Finset.univ.erase p, δ u * Y u =
-      (((Finset.univ.filter P).card - 1 : ℕ) : ℝ) * Y u₀ := by
-    simp_rw [hδ]
-    rw [Finset.sum_ite_mul_eq_card_mul _ P fun u hu hPu => ?_, hcls,
-      Finset.card_erase_of_mem (Finset.mem_filter.2 ⟨Finset.mem_univ p, hp⟩)]
-    have hup := Finset.ne_of_mem_erase hu
-    have hu₀ := href ⟨u, Finset.mem_erase.2 ⟨hup, Finset.mem_filter.2 ⟨Finset.mem_univ u, hPu⟩⟩⟩
-    exact hY u hup hPu (Finset.ne_of_mem_erase hu₀)
-      (Finset.mem_filter.1 (Finset.mem_of_mem_erase hu₀)).2
-  rw [hsum, ← mul_assoc] at h
-  refine h.trans (div_le_div_of_nonneg_left hC (Real.rpow_pos_of_pos (by linarith) _)
-    (Real.rpow_le_rpow_of_exponent_le hx (div_le_div_of_nonneg_right ?_ zero_le_two)))
+    (h : ∀ u : {u // u ≠ p}, |X u - (if P u then a₂ else 0) * Y u| ≤
+      C u / ((N : ℝ) + 1) ^ (((Fintype.card J - 2 + 1 : ℕ) : ℝ) / 2)) :
+    |(N + 1 : ℝ)⁻¹ * (∑ u ∈ univ.erase p, X u) -
+      a₂ / (N + 1 : ℝ) * (((univ.filter P).card - 1 : ℕ) : ℝ) * Y u₀| ≤
+      (∑ u, C u) / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
+  have hsum : ∑ u ∈ univ.erase p, (if P u then a₂ else 0) * Y u =
+      a₂ * ((((univ.filter P).card - 1 : ℕ) : ℝ) * Y u₀) := by
+    rw [← card_erase_of_mem (mem_filter.2 ⟨mem_univ p, hp⟩), ← filter_erase, ← nsmul_eq_mul,
+      ← sum_const, mul_sum, sum_filter]
+    refine sum_congr rfl fun u hu => ?_
+    split_ifs with hPu
+    · have hup := ne_of_mem_erase hu
+      have hu₀ := href ⟨u, mem_erase.2 ⟨hup, mem_filter.2 ⟨mem_univ u, hPu⟩⟩⟩
+      rw [hY u hup hPu (ne_of_mem_erase hu₀) (mem_filter.1 (mem_of_mem_erase hu₀)).2]
+    · exact zero_mul _
+  have hC : 0 ≤ ∑ u, C u := sum_nonneg fun u _ =>
+    by simpa using (le_div_iff₀ (by positivity)).1 ((abs_nonneg _).trans (h u))
+  have hs := abs_inv_succ_mul_sum_sub_le _ _ C (Fintype.card J - 2) N h
+  have hsub (f : J → ℝ) : ∑ u ∈ univ.erase p, f u = ∑ u : {u // u ≠ p}, f u :=
+    sum_subtype _ (by simp) f
+  rw [← hsub, ← hsub fun u => (if P u then a₂ else 0) * Y u, hsum] at hs
+  refine (congrArg abs (by ring)).trans_le (hs.trans (div_le_div_of_nonneg_left hC (by positivity)
+    (Real.rpow_le_rpow_of_exponent_le (by linarith only [Nat.cast_nonneg (α := ℝ) N])
+      (div_le_div_of_nonneg_right ?_ zero_le_two))))
   exact_mod_cast (show Fintype.card J + 1 ≤ Fintype.card J - 2 + 3 by omega)
 
-/-- **The individual contractions in term I of Eq. (1.312).** A product over `s`
-truncated overlap factors contracts with two fresh last-site factors up to
-`C/(N+1)^((card s+1)/2)`. The coefficient vanishes for the single and global classes,
-and is `1-2q+qhat` for a matching pair. The constant precedes all model parameters and
-labels, including the temperature and field. -/
-theorem sk_cavity_fresh_factor_product_compare
-    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J κ : Type*} [Fintype R] [Fintype J] [DecidableEq R]
-    (s : Finset κ) {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ (N : ℕ) (x y z w : R), x ≠ y →
-      ∀ (p u : J), p ≠ u → ∀ (L S : Bool), (L = true → S = true → z ≠ w) →
-      ∀ (A B : ∀ j, ι j → R ⊕ (J ⊕ J)),
-      (∀ j ∈ s, ∀ i, A j i ≠ B j i) →
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let G : ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := fun ρ =>
-      ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v : Fin N => (ρ (A j i) v : ℝ)) ⬝ᵥ
-          fun v : Fin N => (ρ (B j i) v : ℝ)) - q)
-    let e0 : (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun ε =>
-      ((ε (.inl x) : ℝ) - (ε (.inr (.inl p)) : ℝ)) *
-        ((ε (.inl y) : ℝ) - (ε (.inr (.inr p)) : ℝ))
-    let eu : (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun ε =>
-      (if L then (ε (.inl z) : ℝ) - (ε (.inr (.inl u)) : ℝ)
-        else (ε (.inr (.inl u)) : ℝ)) *
-      (if S then (ε (.inl w) : ℝ) - (ε (.inr (.inr u)) : ℝ)
-        else (ε (.inr (.inr u)) : ℝ))
+/-- **The contraction of two flagged factors, Eqs. (1.312) and (1.316).** Let `p` be a pair or a
+single factor and `u ≠ p` any factor. The average of the last-site parts of `p` and `u` times the
+truncations of the remaining factors is a coefficient times the average of these truncations, up to
+`O(k - 1)`, where `k` is the number of factors. The coefficient is `1 - 2q + q̂` for two pairs with
+the same labels, `q - q̂` for two singles with the same label, and `0` otherwise. The constant
+precedes the model parameters, the site count and the labels. -/
+theorem sk_cavity_flagged_contraction_uniform {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) {R J : Type*} [Fintype R] [Fintype J] [DecidableEq R]
+    [DecidableEq J] (L S : J → Bool) (p u : J) (hup : u ≠ p) (hLp : L p = true)
+    (hLS : S p = false → S u = true → L u = true) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : J → R),
+      (∀ j, L j = true → S j = true → a j ≠ b j) →
+      (S p = true → L u = true → S u = true → ¬(a p = b u ∧ b p = a u)) →
+    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
+    let e : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
+      (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
+        else (ε (.inr (.inl j)) : ℝ)) *
+      (if S j then (ε (.inl (b j)) : ℝ) - (ε (.inr (.inr j)) : ℝ)
+        else (ε (.inr (.inr j)) : ℝ))
     let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
-      ∂gaussianReal 0 1) - 2 * q + 1
-    let δ : ℝ := if L && S then (if x = z ∧ y = w then 1 else 0) +
-      (if x = w ∧ y = z then 1 else 0) else 0
-    |ν (fun σ => G (fun r v => σ r v.castSucc) *
-        (e0 (fun r => σ r (Fin.last N)) * eu (fun r => σ r (Fin.last N)))) -
-      α * δ * ν (fun σ => G (fun r v => σ r v.castSucc))| ≤
-      C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_contraction_compare hΘ (R := R ⊕ (J ⊕ J)) s c
-  refine ⟨C, hC0, ?_⟩
-  intro β h q hx N x y z w hxy p u hpu L S hzw A B hAB Esk G e0 eu ν α δ
+    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
+    |ν (fun σ => (∏ j ∈ (univ.erase p).erase u, V j (fun r v => σ r v.castSucc)) *
+        (e p (fun r => σ r (Fin.last N)) * e u (fun r => σ r (Fin.last N)))) -
+      (if L u = true ∧ S u = S p ∧ a u = a p ∧ (S p = true → b u = b p) then
+        if S p then qh - 2 * q + 1 else q - qh else 0) *
+        ν (fun σ => ∏ j ∈ (univ.erase p).erase u, V j (fun r v => σ r v.castSucc))| ≤
+      C / ((N : ℝ) + 1) ^ (((Fintype.card J - 2 + 1 : ℕ) : ℝ) / 2) := by
+  let c : J → Bool × Bool → ℝ := fun j i =>
+    (if L j then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
+      (if S j then if i.2 then 1 else -1 else if i.2 then 1 else 0)
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_contraction_compare hΘ (R := R ⊕ (J ⊕ J))
+    ((univ.erase p).erase u) c
+  refine ⟨C, hC0, fun β h q hx N a b hab hswap => ?_⟩
+  intro V e ν qh
   have hfix := hΘ.fixedPoint hx
-  have hfixz : ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 2 ∂gaussianReal 0 1 = q := by
-    rw [integral_tanh_pow_mul_z_sqrt_eq, hfix]
-  have hside (b : Bool) (a c : ℤˣ) : |if b then (a : ℝ) - (c : ℝ) else (c : ℝ)| ≤ 2 := by
-    cases b
-    · norm_num [abs_unit_intCast]
-    · exact (abs_sub _ _).trans (by norm_num [abs_unit_intCast])
-  have hWl (ε : R ⊕ (J ⊕ J) → ℤˣ) : |e0 ε * eu ε| ≤ 16 := by
-    have he0 : |e0 ε| ≤ 4 := by
-      dsimp [e0]
-      exact (abs_mul_le_mul_of_abs_le (hside true _ _) (hside true _ _)).trans
-        (by norm_num : (2 : ℝ) * 2 ≤ 4)
-    have heu : |eu ε| ≤ 4 := by
-      dsimp [eu]
-      exact (abs_mul_le_mul_of_abs_le (hside L _ _) (hside S _ _)).trans
-        (by norm_num : (2 : ℝ) * 2 ≤ 4)
-    exact (abs_mul_le_mul_of_abs_le he0 heu).trans (by norm_num : (4 : ℝ) * 4 ≤ 16)
-  have hα : |α| ≤ 1 := by
-    have hh := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-    exact abs_le.mpr ⟨by linarith only [hh.1], hh.2⟩
-  have hδ : |δ| ≤ 2 := by
-    dsimp [δ]
-    split_ifs <;> norm_num
-  have hαδ : |α * δ| ≤ 2 :=
-    (abs_mul_le_mul_of_abs_le hα hδ).trans (by norm_num : (1 : ℝ) * 2 ≤ 2)
-  exact hC β h q hx N A B hAB (fun ε => e0 ε * eu ε) hWl (α * δ) hαδ
-    (sk_cavity_decoupled_fresh_factor N β q h hfixz x y z w hxy p u hpu L S hzw G)
+  have hcard : ((univ.erase p).erase u).card = Fintype.card J - 2 := by
+    rw [card_erase_of_mem (mem_erase.2 ⟨hup, mem_univ u⟩), card_erase_of_mem (mem_univ p),
+      card_univ, Nat.sub_sub]
+  have hne (j : J) (i : Bool × Bool) := flagged_pair_ne (a j) (b j) j (L j) (S j) (hab j) i
+  have hV (j : J) (ρ : R ⊕ (J ⊕ J) → Fin N → ℤˣ) : _ = V j ρ :=
+    sum_centered_pairs_eq_fresh_overlap (fun (s : Fin N → ℤˣ) v => (s v : ℝ)) ρ (a j) (b j) j
+      (L j) (S j) (N + 1 : ℝ)⁻¹ q
+  have hV' (j : J) (σ : R ⊕ (J ⊕ J) → Fin (N + 1) → ℤˣ) : _ = V j fun r v => σ r v.castSucc :=
+    sum_centered_pairs_eq_fresh_overlap
+      (fun (s : Fin (N + 1) → ℤˣ) (v : Fin N) => (s v.castSucc : ℝ)) σ (a j)
+      (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
+  have hp (σ : R ⊕ (J ⊕ J) → Fin (N + 1) → ℤˣ) : _ = e p fun r => σ r (Fin.last N) :=
+    (sum_flagged_spin_pairs (fun r => σ r (Fin.last N)) (a p) (b p) p (L p) (S p) q).trans
+      (by simp [hLp, e])
+  have hu (σ : R ⊕ (J ⊕ J) → Fin (N + 1) → ℤˣ) : _ = e u fun r => σ r (Fin.last N) :=
+    (sum_flagged_spin_pairs (fun r => σ r (Fin.last N)) (a u) (b u) u (L u) (S u) 0).trans
+      (by simp [e])
+  have hexact := sk_cavity_decoupled_endpoint_pair_cov_lincomb N β q h hfix qh
+    (integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm (c p) (hne p) (c u) (hne u)
+    fun ρ => ∏ j ∈ (univ.erase p).erase u, V j ρ
+  have hsum := flagged_coincidence_sum (skCavityBUnscaled q qh) hup.symm (S p) (L u) (S u)
+    (hab p hLp) (hab u) hswap hLS
+  have hb : (if S p then skCavityBUnscaled q qh 2 - 2 * skCavityBUnscaled q qh 1 +
+      skCavityBUnscaled q qh 0 else skCavityBUnscaled q qh 1 - skCavityBUnscaled q qh 0) =
+      if S p then qh - 2 * q + 1 else q - qh := by
+    split_ifs <;> simp [skCavityBUnscaled_def] <;> ring
+  simp only [sub_zero] at hu
+  simp only [c, hp, hu] at hexact
+  simp only [hLp, Bool.true_and, ite_true, hsum, hb] at hexact
+  have ha₁ := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
+  have ha₂ := abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix
+  have ht := hC β h q hx N _ _ (fun j _ i => hne j i) (fun ε => e p ε * e u ε)
+    (fun ε => (abs_mul_le_mul_of_abs_le (abs_flagged_factor_le _ _ _ _ _ _)
+      (abs_flagged_factor_le _ _ _ _ _ _)).trans (by norm_num))
+    (if L u = true ∧ S u = S p ∧ a u = a p ∧ (S p = true → b u = b p) then
+        if S p then qh - 2 * q + 1 else q - qh else 0) (by
+      split_ifs
+      · exact abs_le.2 ⟨by linarith only [ha₁.1], by linarith only [ha₁.2]⟩
+      · exact ha₂.trans one_le_two
+      · simp)
+  simp only [c, dotProduct, hV, hV', hcard] at ht
+  exact ht hexact
 
-/-- **The finite pairing sum for term I in Eq. (1.312).** Each product has `k`
-remaining overlap factors. After multiplying by the outer inverse size, the total error
-is `C/(N+1)^((k+3)/2)`, uniformly over the temperature range. Specializing to the products
-with the leading and contracted factors deleted gives the source error order. -/
-theorem sk_cavity_fresh_term_sum_compare {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J U κ : Type*} [Fintype R] [Fintype J] [Fintype U] [DecidableEq R]
-    (s : U → Finset κ) (k : ℕ) (hcard : ∀ i, (s i).card = k)
-    {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ (N : ℕ) (x y : R) (z w : U → R), x ≠ y →
-      ∀ (p : J) (v : U → J), (∀ i, p ≠ v i) → ∀ (L S : U → Bool),
-      (∀ i, L i = true → S i = true → z i ≠ w i) →
-      ∀ (A B : ∀ j, ι j → R ⊕ (J ⊕ J)),
-      (∀ i j, j ∈ s i → ∀ a, A j a ≠ B j a) →
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let G : U → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := fun i ρ =>
-      ∏ j ∈ s i, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v : Fin N => (ρ (A j i) v : ℝ)) ⬝ᵥ
-          fun v : Fin N => (ρ (B j i) v : ℝ)) - q)
-    let e0 : (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun ε =>
-      ((ε (.inl x) : ℝ) - (ε (.inr (.inl p)) : ℝ)) *
-        ((ε (.inl y) : ℝ) - (ε (.inr (.inr p)) : ℝ))
-    let eu : U → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun i ε =>
-      (if L i then (ε (.inl (z i)) : ℝ) - (ε (.inr (.inl (v i))) : ℝ)
-        else (ε (.inr (.inl (v i))) : ℝ)) *
-      (if S i then (ε (.inl (w i)) : ℝ) - (ε (.inr (.inr (v i))) : ℝ)
-        else (ε (.inr (.inr (v i))) : ℝ))
+/-- **Term I with the actual multiplicity of the leading factor, Eqs. (1.312) and (1.316).** The
+selected factor `p` is a pair or a single factor, and `cls` is the class of the factors of the same
+type with the same labels. The terms of the last-site expansion with one more correction add up to
+`(card cls - 1) / (N + 1)` times the coefficient of `sk_cavity_flagged_contraction_uniform` times
+the average of the product with `p` and one more member `u₀` of the class removed. If `p` is the
+only member then the coefficient is zero and `u₀` is arbitrary. The constant precedes the model
+parameters, the site count and the labels. -/
+theorem sk_cavity_term_I_multiplicity {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
+    {R J : Type*} [Fintype R] [Fintype J] [DecidableEq R] [DecidableEq J] (L S : J → Bool) (p : J)
+    (hLp : L p = true) (hLS : S p = false → ∀ u, S u = true → L u = true) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : J → R),
+      (∀ j, L j = true → S j = true → a j ≠ b j) →
+      (S p = true → ∀ u, L u = true → S u = true → ¬(a p = b u ∧ b p = a u)) →
+    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
+    let e : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
+      (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
+        else (ε (.inr (.inl j)) : ℝ)) *
+      (if S j then (ε (.inl (b j)) : ℝ) - (ε (.inr (.inr j)) : ℝ)
+        else (ε (.inr (.inr j)) : ℝ))
     let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
-      ∂gaussianReal 0 1) - 2 * q + 1
-    let δ : U → ℝ := fun i => if L i && S i then
-      (if x = z i ∧ y = w i then 1 else 0) +
-      (if x = w i ∧ y = z i then 1 else 0) else 0
-    |(N + 1 : ℝ)⁻¹ * (∑ i : U, ν (fun σ => G i (fun r v => σ r v.castSucc) *
-        (e0 (fun r => σ r (Fin.last N)) * eu i (fun r => σ r (Fin.last N))))) -
-      (α / (N + 1 : ℝ)) * ∑ i : U, δ i * ν (fun σ => G i (fun r v => σ r v.castSucc))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 3 : ℕ) : ℝ) / 2) := by
-  choose C hC0 hC using fun i : U => sk_cavity_fresh_factor_product_compare hΘ
-    (R := R) (J := J) (s i) c
-  refine ⟨(∑ i : U, C i) + 1, by
-    linarith only [Finset.sum_nonneg (fun i (_ : i ∈ Finset.univ) => (hC0 i).le)], ?_⟩
-  intro β h q hx N x y z w hxy p v hpv L S hzw A B hAB Esk G e0 eu ν α δ
-  have ht (i : U) : |ν (fun σ => G i (fun r v => σ r v.castSucc) *
-        (e0 (fun r => σ r (Fin.last N)) * eu i (fun r => σ r (Fin.last N)))) -
-      α * δ i * ν (fun σ => G i (fun r v => σ r v.castSucc))| ≤
-      C i / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
-    simpa only [hcard i] using hC i β h q hx N x y (z i) (w i) hxy
-      p (v i) (hpv i) (L i) (S i) (hzw i) A B (hAB i)
-  have hsum := abs_inv_succ_mul_sum_sub_le _ _ _ k N ht
-  have e : (α / (N + 1 : ℝ)) * ∑ i : U, δ i * ν (fun σ => G i (fun r v => σ r v.castSucc)) =
-      (N + 1 : ℝ)⁻¹ * ∑ i : U, α * δ i * ν (fun σ => G i (fun r v => σ r v.castSucc)) := by
-    rw [Finset.mul_sum, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  rw [e]
-  exact hsum.trans (div_le_div_of_nonneg_right (by linarith) (by positivity))
+    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
+    ∀ {a₂ : ℝ} {cls : Finset J} {u₀ : J}, a₂ = (if S p then qh - 2 * q + 1 else q - qh) →
+      (∀ u, u ∈ cls ↔ L u = true ∧ S u = S p ∧ a u = a p ∧ (S p = true → b u = b p)) →
+      ((cls.erase p).Nonempty → u₀ ∈ cls.erase p) →
+    |(N + 1 : ℝ)⁻¹ * (∑ u ∈ univ.erase p,
+        ν (fun σ => (∏ j ∈ (univ.erase p).erase u, V j (fun r v => σ r v.castSucc)) *
+          (e p (fun r => σ r (Fin.last N)) * e u (fun r => σ r (Fin.last N))))) -
+      a₂ / (N + 1 : ℝ) * ((cls.card - 1 : ℕ) : ℝ) *
+        ν (fun σ => ∏ j ∈ (univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc))| ≤
+      C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
+  choose C hC0 hC using fun u : {u // u ≠ p} =>
+    sk_cavity_flagged_contraction_uniform hΘ (R := R) L S p u u.property hLp fun h => hLS h u
+  refine ⟨∑ u, C u + 1, add_pos_of_nonneg_of_pos (sum_nonneg fun u _ => (hC0 u).le) one_pos, ?_⟩
+  intro β h q hx N a b hab hswap V e ν qh a₂ cls u₀ ha₂ hcls href
+  obtain rfl : cls = univ.filter fun u =>
+    L u = true ∧ S u = S p ∧ a u = a p ∧ (S p = true → b u = b p) := by ext u; simp [hcls]
+  subst ha₂
+  refine (abs_inv_succ_mul_sum_erase_sub_class_card_mul_le
+    (P := fun u => L u = true ∧ S u = S p ∧ a u = a p ∧ (S p = true → b u = b p))
+    (X := fun u => ν fun σ => (∏ j ∈ (univ.erase p).erase u, V j (fun r v => σ r v.castSucc)) *
+      (e p (fun r => σ r (Fin.last N)) * e u (fun r => σ r (Fin.last N))))
+    (Y := fun u => ν fun σ => ∏ j ∈ (univ.erase p).erase u, V j (fun r v => σ r v.castSucc))
+    ⟨hLp, rfl, rfl, fun _ => rfl⟩ N href (fun u hup hu hu₀p hu₀ => ?_)
+    fun u => hC u β h q hx N a b hab fun h => hswap h u).trans
+    (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity))
+  refine integral_congr_ae (ae_of_all _ fun g => ?_)
+  exact integral_fresh_overlap_prod_erase_eq (Measure.count.tilted ((skEnergy% N β h) g))
+    (fun (s : Fin (N + 1) → ℤˣ) (v : Fin N) => (s v.castSucc : ℝ))
+    (N + 1 : ℝ)⁻¹ q a b L S (univ.erase p) (mem_erase.2 ⟨hup, mem_univ u⟩)
+    (mem_erase.2 ⟨hu₀p, mem_univ u₀⟩) (hu.1.trans hu₀.1.symm) (hu.2.1.trans hu₀.2.1.symm)
+    (fun _ => hu.2.2.1.trans hu₀.2.2.1.symm)
+    fun hs => (hu.2.2.2 (hu.2.1 ▸ hs)).trans (hu₀.2.2.2 (hu.2.1 ▸ hs)).symm
 
 end SpinGlasses

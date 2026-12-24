@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermMoment
-import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 
 /-!
 # Higher moments of the empirical variance of `u'` (Talagrand Section 2.5, Theorem 2.5.2)
@@ -25,11 +24,11 @@ $$\forall k \ge 0, \quad
   \le \left(\frac{\alpha k L}{N + 1}\right)^k$$
 (with the `k = 0` power understood as `1`).
 
-The proof writes the average as an integral over the joint law of the disorder and the two replicas,
-and applies `MeasureTheory.integral_inv_mul_sum_even_pow_le` to the `M + 1` variables
-`u'(S_{j, s}^1) u'(S_{j, s}^2) - r̂`. They are exchangeable
-(`integral_interpolating_constraint_swap`), and the cavity bound for one of them against the odd
-powers of the normalized partial sums
+The proof writes the average as an integral over the joint law of the products
+`u'(S_{j, s}^1) u'(S_{j, s}^2)` (`exists_law_deriv_mul_deriv`), which is exchangeable, and applies
+`MeasureTheory.integral_inv_mul_sum_even_pow_le` to the `M + 1` variables
+`u'(S_{j, s}^1) u'(S_{j, s}^2) - r̂`. The cavity bound for one of them against the odd powers of the
+normalized partial sums
 $$C_S = \frac{1}{M + 1} \sum_{j \in S}
   \left(u'(S_{j, s}^1)\,u'(S_{j, s}^2) - \widehat{r}\right),
   \quad S \subseteq \mathrm{Fin}(M + 1),$$
@@ -95,13 +94,10 @@ local notation "C[" L ", " u ", " s ", " q ", " m "](" ω ", " σ ", " J ")" =>
 
 /-! ### The cavity bound for the odd powers of the partial sums -/
 
-/-- Each constraint-derivative deviation `u'(S₀) u'(S₁) - r̂` has modulus at most `2 |D|²` when
-`|u'| ≤ |D|` and `0 ≤ r̂ ≤ |D|²`. -/
-private lemma abs_deriv_mul_sub_rhat_le {u : ℝ → ℝ} {D rhat : ℝ}
-    (hD₁ : ∀ x, |deriv u x| ≤ |D|) (hrhat : rhat ∈ Icc (0 : ℝ) (|D| ^ 2)) (x₀ x₁ : ℝ) :
-    |deriv u x₀ * deriv u x₁ - rhat| ≤ 2 * |D| ^ 2 := by
-  have hprod : |deriv u x₀ * deriv u x₁| ≤ |D| ^ 2 := abs_mul_le_sq_of_abs_le (hD₁ x₀) (hD₁ x₁)
-  have hsub := abs_sub (deriv u x₀ * deriv u x₁) rhat
+/-- If `|x| ≤ |D|²` and `0 ≤ r̂ ≤ |D|²`, then `|x - r̂| ≤ 2 |D|²`. -/
+private lemma abs_sub_rhat_le {x D rhat : ℝ} (hx : |x| ≤ |D| ^ 2)
+    (hrhat : rhat ∈ Icc (0 : ℝ) (|D| ^ 2)) : |x - rhat| ≤ 2 * |D| ^ 2 := by
+  have hsub := abs_sub x rhat
   rw [abs_of_nonneg hrhat.1] at hsub
   linarith [hrhat.2]
 
@@ -159,7 +155,8 @@ private lemma exists_abs_integral_last_mul_partial_sum_pow_le (D : ℝ) :
   have hF_b (ω σ) : |F ω σ| ≤ (2 * |D| ^ 2) ^ (2 * k + 1) := by
     refine (abs_pow _ _).trans_le (pow_le_pow_left₀ (abs_nonneg _) ?_ _)
     exact Finset.abs_inv_natCast_mul_sum_le ((card_finset_fin_le _).trans M.le_succ)
-      (by positivity) fun j _ => abs_deriv_mul_sub_rhat_le hu.abs_deriv_le_abs hrhat _ _
+      (by positivity) fun j _ => abs_sub_rhat_le
+        (abs_mul_le_sq_of_abs_le (hu.abs_deriv_le_abs _) (hu.abs_deriv_le_abs _)) hrhat
   have hτ : ((2 * (k : ℝ) + 2) / (2 * (k : ℝ) + 1)).HolderConjugate (2 * (k : ℝ) + 2) := by
     simpa only [show (2 * (k : ℝ) + 1) + 1 = 2 * (k : ℝ) + 2 by ring] using
       Real.HolderConjugate.succ_div_self (by positivity : (0 : ℝ) < 2 * (k : ℝ) + 1)
@@ -226,26 +223,6 @@ private lemma moment_recursion_le {K M N L : ℝ} (D : ℝ) (hK : 0 ≤ K) (hM :
     linarith
   exact (add_le_add h1 (mul_le_mul h2 h3 (by positivity) (by positivity))).trans_eq (by ring)
 
-/-- The joint law of a deviation and a partial sum does not change when two constraints are
-exchanged in both. -/
-private lemma integral_comp_deviation_partial_sum_swap {M L : ℕ} {u : ℝ → ℝ} (hu : Measurable u)
-    (s q r : ℝ) {f : ℝ → ℝ → ℝ} (hf : Measurable (Function.uncurry f)) (a b i : Fin M)
-    (J : Finset (Fin M)) :
-    ∫ ω, ∫ σ : Fin 2 → 𝓢[M, L], f (T[L, u, s, q](ω, σ, Equiv.swap a b i))
-        (C[L, u, s, q, M](ω, σ, J.map (Equiv.swap a b).toEmbedding))
-        ∂(Measure.pi fun _ : Fin 2 => ν[M, L, u, s, q, r](ω)) ∂ℙ[M, L] =
-      ∫ ω, ∫ σ : Fin 2 → 𝓢[M, L], f (T[L, u, s, q](ω, σ, i)) (C[L, u, s, q, M](ω, σ, J))
-        ∂(Measure.pi fun _ : Fin 2 => ν[M, L, u, s, q, r](ω)) ∂ℙ[M, L] := by
-  have hu' : Measurable (deriv u) := measurable_deriv u
-  let T (v : Fin 2 → Fin M → ℝ) (j : Fin M) : ℝ :=
-    deriv u (v 0 j) * deriv u (v 1 j) - perceptronRhat u q
-  have hT (j : Fin M) : Measurable fun v => T v j := by fun_prop
-  have h := integral_interpolating_constraint_swap (L := L) hu s q r a b
-    (Ψ := fun v => f (T v i) ((M : ℝ)⁻¹ * ∑ j ∈ J, T v j))
-    (hf.comp ((hT i).prodMk ((Finset.measurable_sum J fun j _ => hT j).const_mul _)))
-  simp only [Finset.sum_map, Equiv.coe_toEmbedding]
-  exact h
-
 /-- **Theorem 2.5.2 for the partial sums.** All even moments of the normalized partial sums `C_J` of
 the deviations `u'(S_j^1) u'(S_j^2) - r̂` satisfy `ν_s(C_J ^ (2 k)) ≤ (k L / (M + 1)) ^ k`. -/
 private lemma exists_integral_partial_sum_pow_le (D : ℝ) :
@@ -264,46 +241,25 @@ private lemma exists_integral_partial_sum_pow_le (D : ℝ) :
   refine ⟨512 * (K + 1) ^ 2 + 128 * |D| ^ 4 + 64, by positivity, ?_⟩
   intro N M s q r hs hq u hd hb hMN hR k J
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have hu' : Measurable (deriv u) := measurable_deriv u
   have hrhat := rhat_mem_Icc hu.abs_deriv_le_abs q
     (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hu.le_abs q z)
-  -- the joint law of the disorder and the two replicas
-  obtain ⟨Q, hQ, hQi⟩ := exists_isProbabilityMeasure_forall_integral_integral_pi_tilted_eq
-    (ι := Fin 2) (measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu.measurable s q r)
-    ℙ[M + 1, N + 1]
-    (isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable hu.le s q r)
-  have hT_m (j : Fin (M + 1)) : Measurable
-      fun p : Ω[M + 1, N + 1] × (Fin 2 → 𝓢[M + 1, N + 1]) => T[N + 1, u, s, q](p.1, p.2, j) :=
-    ((hu'.comp (measurable_interpField_replica_joint (L := N + 1) s q j 0)).mul
-      (hu'.comp (measurable_interpField_replica_joint (L := N + 1) s q j 1))).sub_const _
-  have hT_b (x y : ℝ) := abs_deriv_mul_sub_rhat_le hu.abs_deriv_le_abs hrhat x y
-  have hC_m (J : Finset (Fin (M + 1))) : Measurable
-      fun p : Ω[M + 1, N + 1] × (Fin 2 → 𝓢[M + 1, N + 1]) =>
-        C[N + 1, u, s, q, M + 1](p.1, p.2, J) :=
-    (Finset.measurable_sum _ fun j _ => hT_m j).const_mul _
-  have hC_b (J : Finset (Fin (M + 1))) (m : ℕ) (ω : Ω[M + 1, N + 1])
-      (σ : Fin 2 → 𝓢[M + 1, N + 1]) :
-      |C[N + 1, u, s, q, M + 1](ω, σ, J) ^ m| ≤ (2 * |D| ^ 2) ^ m :=
-    (abs_pow _ _).trans_le (pow_le_pow_left₀ (abs_nonneg _) (Finset.abs_inv_natCast_mul_sum_le
-      (card_finset_fin_le J) (by positivity) fun j _ => hT_b _ _) _)
-  have e (J : Finset (Fin (M + 1))) (m : ℕ) :=
-    hQi (G := fun ω σ => C[N + 1, u, s, q, M + 1](ω, σ, J) ^ m) ((hC_m J).pow_const m) (hC_b J m)
-  have hTC_m (j : Fin (M + 1)) (J : Finset (Fin (M + 1))) (m : ℕ) : Measurable
-      fun p : Ω[M + 1, N + 1] × (Fin 2 → 𝓢[M + 1, N + 1]) =>
-        T[N + 1, u, s, q](p.1, p.2, j) * C[N + 1, u, s, q, M + 1](p.1, p.2, J) ^ m :=
-    (hT_m j).mul ((hC_m J).pow_const m)
-  have hTC_b (j : Fin (M + 1)) (J : Finset (Fin (M + 1))) (m : ℕ) (ω : Ω[M + 1, N + 1])
-      (σ : Fin 2 → 𝓢[M + 1, N + 1]) :
-      |T[N + 1, u, s, q](ω, σ, j) * C[N + 1, u, s, q, M + 1](ω, σ, J) ^ m| ≤
-        2 * |D| ^ 2 * (2 * |D| ^ 2) ^ m :=
-    abs_mul_le_mul_of_abs_le (hT_b _ _) (hC_b J m ω σ)
-  have eT (j : Fin (M + 1)) (J : Finset (Fin (M + 1))) (m : ℕ) :=
-    hQi (G := fun ω σ => T[N + 1, u, s, q](ω, σ, j) * C[N + 1, u, s, q, M + 1](ω, σ, J) ^ m)
-      (hTC_m j J m) (hTC_b j J m)
-  have hfm (m : ℕ) : Measurable (Function.uncurry fun x y : ℝ => x * y ^ m) := by fun_prop
-  rw [e]
-  refine integral_inv_mul_sum_even_pow_le (fun j => (hT_m j).aestronglyMeasurable)
-    (b := 2 * |D| ^ 2) (by positivity) (fun j => .of_forall fun p => hT_b _ _)
+  -- the joint law `Q` of the products `u'(S_j^1) u'(S_j^2)`
+  obtain ⟨Q, hQ, hQb, hQi, hQs⟩ := exists_law_deriv_mul_deriv hu.measurable hu.le
+    hu.abs_deriv_le (N + 1) (M + 1) s q r
+  let X (J : Finset (Fin (M + 1))) (x : Fin (M + 1) → ℝ) : ℝ :=
+    ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ J, (x j - perceptronRhat u q)
+  have hX (J) : Continuous (X J) := by fun_prop
+  -- exchanging two constraints in a deviation and in a partial sum
+  have hswap (m : ℕ) (a b i : Fin (M + 1)) (J : Finset (Fin (M + 1))) :
+      ∫ x, (x (Equiv.swap a b i) - perceptronRhat u q) *
+          X (J.map (Equiv.swap a b).toEmbedding) x ^ m ∂Q =
+        ∫ x, (x i - perceptronRhat u q) * X J x ^ m ∂Q := by
+    simpa only [X, Finset.sum_map, Equiv.coe_toEmbedding] using
+      hQs a b (G := fun x : Fin (M + 1) → ℝ => (x i - perceptronRhat u q) * X J x ^ m) (by fun_prop)
+  refine (hQi (G := fun x : Fin (M + 1) → ℝ => X J x ^ (2 * k)) (by fun_prop)).trans_le ?_
+  refine integral_inv_mul_sum_even_pow_le (T := fun j x => x j - perceptronRhat u q)
+    (fun j => (by fun_prop : Continuous _).aestronglyMeasurable) (b := 2 * |D| ^ 2)
+    (by positivity) (fun j => (hQb j).mono fun x hx => abs_sub_rhat_le hx hrhat)
     (n := M + 1) (by simp)
     (A := fun k => (K + 1) * (2 * (K + 1)) ^ (2 * k + 1) *
       (64 * ((k : ℝ) + 1) / ((N : ℝ) + 1)) ^ (k + 1))
@@ -311,22 +267,24 @@ private lemma exists_integral_partial_sum_pow_le (D : ℝ) :
     (fun k J i hi j hj => ?_) (fun k J i hi => ?_) (by simp) (fun k => by positivity)
     (fun k => moment_recursion_le D hK0 (by positivity) hMN k rfl) k J
   · -- exchangeability of the constraints in `J`
-    have h := integral_comp_deviation_partial_sum_swap (L := N + 1) hu.measurable s q r
-      (hfm (2 * k + 1)) i j i J
+    have h := hswap (2 * k + 1) i j i J
     rw [Equiv.swap_apply_left, Finset.map_perm fun l hl => ?_] at h
-    · rw [← eT, ← eT, h]
+    · exact h.symm
     · rcases Equiv.eq_or_eq_of_swap_apply_ne_self hl with rfl | rfl <;> assumption
   · -- the cavity bound for the last constraint gives the one for `i`
     have hlast : Fin.last M ∉ J.map (Equiv.swap i (Fin.last M)).toEmbedding := by
       simpa [Finset.mem_map_equiv] using hi
     have h := hK N M r hs hq hd hb k _ hlast
-    have h₁ := integral_comp_deviation_partial_sum_swap (L := N + 1) hu.measurable s q r
-      (hfm (2 * k + 1)) i (Fin.last M) i J
-    have h₂ := integral_comp_deviation_partial_sum_swap (L := N + 1) hu.measurable s q r
-      (f := fun _ y => y ^ (2 * k + 2)) (by fun_prop) i (Fin.last M) i J
+    have h₁ := hswap (2 * k + 1) i (Fin.last M) i J
+    have h₂ := hQs i (Fin.last M)
+      (G := fun x : Fin (M + 1) → ℝ => X J x ^ (2 * k + 2)) (by fun_prop)
     rw [Equiv.swap_apply_left] at h₁
-    rw [h₁, h₂] at h
-    rw [← eT, ← e]
+    rw [hQi (G := fun x : Fin (M + 1) → ℝ => (x (Fin.last M) - perceptronRhat u q) *
+        X (J.map (Equiv.swap i (Fin.last M)).toEmbedding) x ^ (2 * k + 1)) (by fun_prop), h₁,
+      hQi (G := fun x : Fin (M + 1) → ℝ =>
+        X (J.map (Equiv.swap i (Fin.last M)).toEmbedding) x ^ (2 * k + 2)) (by fun_prop)] at h
+    simp only [X, Finset.sum_map, Equiv.coe_toEmbedding] at h h₂
+    rw [h₂] at h
     refine h.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left ?_ (by positivity)))
     exact_mod_cast hR (k + 1)
 

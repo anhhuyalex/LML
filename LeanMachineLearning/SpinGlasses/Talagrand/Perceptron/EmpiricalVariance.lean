@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermMoment
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityComparison
 
@@ -15,8 +16,8 @@ import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityComp
 # The last constraint along the `s`-interpolating path (Talagrand Section 2.4)
 
 Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I, Section 2.4, Eq. (2.84), and the
-two tools for the empirical variance of `u'`: the constraints are exchangeable, and the last
-constraint is almost independent of the others.
+tools for the empirical variance of `u'`: the constraints are exchangeable, which gives Eq. (2.86),
+and the last constraint is almost independent of the others.
 
 For `N + 1` spins and `M` constraints at load `α = M / (N + 1)`, write
 $$f(\sigma^1, \sigma^2) =
@@ -29,6 +30,10 @@ $$f(\sigma^1, \sigma^2) =
   variance of `u'`.
 * `SpinGlasses.integral_interpolating_constraint_swap`: the constraints are exchangeable under the
   averaged interpolating Gibbs measure.
+* `SpinGlasses.exists_law_deriv_mul_deriv`: the joint law of the products `u'(S_k^1) u'(S_k^2)`,
+  which is exchangeable.
+* `SpinGlasses.integral_empirical_variance_split_le`: Eq. (2.86), the last constraint is split off
+  from the second moment of `f`.
 * `SpinGlasses.integral_integral_interpolating_succ_eq_new_field`: the average with `M + 1`
   constraints is the average with `M` constraints and one new field.
 * `SpinGlasses.exists_abs_integral_last_constraint_mul_le`: in the average with an observable of the
@@ -216,6 +221,84 @@ theorem integral_interpolating_constraint_swap (hu : Measurable u) (s q r : ℝ)
   rw [hν, integral_pi_map_equiv _ (interpConstraintStateSwap j₁ j₂)]
   simp [interpConstraintDisorderSwap, interpConstraintStateSwap_apply]
 
+/-- **The joint law of the products `u'(S_j^1) u'(S_j^2)`.** One probability measure `Q` on
+`Fin M → ℝ` represents the averages of all continuous functions of these `M` products. The
+coordinates are bounded by `|D₁| ^ 2`, and `Q` does not change when two of them are exchanged. -/
+theorem exists_law_deriv_mul_deriv (hu : Measurable u) {B D₁ : ℝ} (hB : ∀ x, u x ≤ B)
+    (hD₁ : ∀ x, |deriv u x| ≤ D₁) (L M : ℕ) (s q r : ℝ) :
+    ∃ Q : Measure (Fin M → ℝ), IsProbabilityMeasure Q ∧ (∀ j, ∀ᵐ x ∂Q, |x j| ≤ |D₁| ^ 2) ∧
+      (∀ {G : (Fin M → ℝ) → ℝ}, Continuous G →
+        ∫ ω, ∫ σ : Fin 2 → 𝓢[M, L],
+          G (fun j => deriv u S[L, s, q](ω, σ 0, j) * deriv u S[L, s, q](ω, σ 1, j))
+          ∂(Measure.pi fun _ : Fin 2 => ν[M, L, u, s, q, r](ω)) ∂ℙ[M, L] = ∫ x, G x ∂Q) ∧
+      ∀ (j₁ j₂ : Fin M) {G : (Fin M → ℝ) → ℝ}, Continuous G →
+        ∫ x, G (fun j => x (Equiv.swap j₁ j₂ j)) ∂Q = ∫ x, G x ∂Q := by
+  have hu' : Measurable (deriv u) := measurable_deriv u
+  obtain ⟨Q, hQ, hQi⟩ := exists_isProbabilityMeasure_forall_integral_integral_pi_tilted_eq
+    (ι := Fin 2) (measurable_interpEnergy_joint (L := L) (M := M) hu s q r) ℙ[M, L]
+    (isProbabilityMeasure_tilted_interpEnergy (L := L) hu hB s q r)
+  have hT : Measurable fun (p : Ω[M, L] × (Fin 2 → 𝓢[M, L])) (j : Fin M) =>
+      deriv u S[L, s, q](p.1, p.2 0, j) * deriv u S[L, s, q](p.1, p.2 1, j) :=
+    measurable_pi_iff.2 fun j => (hu'.comp (measurable_interpField_replica_joint s q j 0)).mul
+      (hu'.comp (measurable_interpField_replica_joint s q j 1))
+  have hTb (x y : ℝ) : |deriv u x * deriv u y| ≤ |D₁| ^ 2 :=
+    abs_mul_le_sq_of_abs_le ((hD₁ x).trans (le_abs_self D₁)) ((hD₁ y).trans (le_abs_self D₁))
+  have hQ' {G : (Fin M → ℝ) → ℝ} (hG : Continuous G) :
+      ∫ ω, ∫ σ : Fin 2 → 𝓢[M, L],
+        G (fun j => deriv u S[L, s, q](ω, σ 0, j) * deriv u S[L, s, q](ω, σ 1, j))
+        ∂(Measure.pi fun _ : Fin 2 => ν[M, L, u, s, q, r](ω)) ∂ℙ[M, L] = ∫ x, G x ∂(Q.map
+          fun (p : Ω[M, L] × (Fin 2 → 𝓢[M, L])) (j : Fin M) =>
+            deriv u S[L, s, q](p.1, p.2 0, j) * deriv u S[L, s, q](p.1, p.2 1, j)) := by
+    obtain ⟨C, hC⟩ := (isCompact_univ_pi fun _ : Fin M =>
+      isCompact_Icc (a := -|D₁| ^ 2) (b := |D₁| ^ 2)).exists_bound_of_continuousOn hG.continuousOn
+    rw [integral_map hT.aemeasurable hG.measurable.aestronglyMeasurable]
+    exact hQi (G := fun ω σ =>
+      G fun j => deriv u S[L, s, q](ω, σ 0, j) * deriv u S[L, s, q](ω, σ 1, j))
+      (hG.measurable.comp hT) fun ω σ => hC _ fun j _ => abs_le.1 (hTb _ _)
+  refine ⟨_, inferInstance, fun j => ?_, hQ',
+    fun j₁ j₂ G hG => ?_⟩
+  · exact (ae_map_iff hT.aemeasurable (measurableSet_le (measurable_pi_apply j).norm
+      measurable_const)).2 (ae_of_all _ fun p => hTb _ _)
+  · rw [← hQ' hG, ← hQ' (G := fun x => G fun j => x (Equiv.swap j₁ j₂ j)) (by fun_prop)]
+    exact integral_interpolating_constraint_swap hu s q r j₁ j₂
+      (Ψ := fun v => G fun j => deriv u (v 0 j) * deriv u (v 1 j))
+      (hG.measurable.comp (by fun_prop))
+
+/-- **Eq. (2.86): the last constraint is split off.** For `N + 1` spins and `M + 1` constraints,
+let `α = (M + 1) / (N + 1)`, let `f = (N + 1)⁻¹ ∑_{k ≤ M} u'(S_k^1) u'(S_k^2) - r`, and let `f⁻` be
+the same quantity without the last constraint. The constraints are exchangeable, therefore
+`ν_s(f²) = ν_s((α u'(S_M^1) u'(S_M^2) - r) f)`, which is at most
+`ν_s((α u'(S_M^1) u'(S_M^2) - r) f⁻) + (α D₁² + |r|) D₁² / (N + 1)`. -/
+theorem integral_empirical_variance_split_le {N M : ℕ} (hu : Measurable u) {B D₁ : ℝ}
+    (hB : ∀ x, u x ≤ B) (hD₁ : ∀ x, |deriv u x| ≤ D₁) (s q r : ℝ) :
+    ∫ ω, ∫ σ : Fin 2 → 𝓢[M + 1, N + 1], (((N : ℝ) + 1)⁻¹ * ∑ k : Fin (M + 1),
+        deriv u S[N + 1, s, q](ω, σ 0, k) * deriv u S[N + 1, s, q](ω, σ 1, k) - r) ^ 2
+        ∂(Measure.pi fun _ : Fin 2 => ν[M + 1, N + 1, u, s, q, r](ω)) ∂ℙ[M + 1, N + 1] ≤
+      ∫ ω, ∫ σ : Fin 2 → 𝓢[M + 1, N + 1], (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) *
+          (deriv u S[N + 1, s, q](ω, σ 0, Fin.last M) *
+            deriv u S[N + 1, s, q](ω, σ 1, Fin.last M)) - r) *
+          (((N : ℝ) + 1)⁻¹ * ∑ k : Fin M, deriv u S[N + 1, s, q](ω, σ 0, k.castSucc) *
+            deriv u S[N + 1, s, q](ω, σ 1, k.castSucc) - r)
+        ∂(Measure.pi fun _ : Fin 2 => ν[M + 1, N + 1, u, s, q, r](ω)) ∂ℙ[M + 1, N + 1] +
+      (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) * |D₁| ^ 2 + |r|) * |D₁| ^ 2 / ((N : ℝ) + 1) := by
+  obtain ⟨Q, hQ, hQb, hQi, hQs⟩ := exists_law_deriv_mul_deriv hu hB hD₁ (N + 1) (M + 1) s q r
+  have h := integral_mul_sum_sub_sq_le_of_symm
+    (T := fun (j : Fin (M + 1)) (x : Fin (M + 1) → ℝ) => x j)
+    (fun j => (measurable_pi_apply j).aestronglyMeasurable)
+    (inv_nonneg.2 (by positivity : 0 ≤ (N : ℝ) + 1)) hQb r (Fin.last M) fun j => by
+      have h := hQs (Fin.last M) j
+        (G := fun x : Fin (M + 1) → ℝ => x (Fin.last M) * (((N : ℝ) + 1)⁻¹ * ∑ l, x l - r))
+        (by fun_prop)
+      simpa only [Equiv.swap_apply_left, Equiv.sum_comp (Equiv.swap (Fin.last M) j)] using h
+  rw [hQi (G := fun x : Fin (M + 1) → ℝ => (((N : ℝ) + 1)⁻¹ * ∑ k, x k - r) ^ 2) (by fun_prop),
+    hQi (G := fun x : Fin (M + 1) → ℝ => (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) * x (Fin.last M) - r) *
+      (((N : ℝ) + 1)⁻¹ * ∑ k : Fin M, x k.castSucc - r)) (by fun_prop)]
+  refine h.trans_eq (congrArg₂ _ (congrArg (integral Q) (funext fun x => ?_)) ?_)
+  · rw [Fin.sum_univ_castSucc, Fintype.card_fin]
+    ring
+  · rw [Fintype.card_fin]
+    ring
+
 end Exchangeability
 
 /-- The standard Gaussian law of a vector with the index set `K`. -/
@@ -314,10 +397,10 @@ with `M + 1` constraints, the product `u'(S_M^{r₁}) u'(S_M^{r₂})` of the las
 replaced by `r̂(q)`. For Hölder conjugate exponents `p₁, p₂` the error is at most
 `K ν_s(|f|^{p₁})^{1/p₁} ν_s(|R_{1,2} - q|^{p₂})^{1/p₂}`.
 
-This is Proposition 2.3.5 (`exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le`) for the system
-with `M` constraints and one new field. All spins of the new field have the same weight, therefore
-the covariance of the field is a function of the overlap, and the term of order `1 / (N + 1)` of
-Eq. (2.62) does not appear. -/
+This is Proposition 2.3.5 (`exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le_holder`) for the
+system with `M` constraints and one new field. All spins of the new field have the same weight,
+therefore the covariance of the field is a function of the overlap, and the term of order
+`1 / (N + 1)` of Eq. (2.62) does not appear. -/
 theorem exists_abs_integral_last_constraint_mul_le.{uR} (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
       ∀ (N M : ℕ) {s q r : ℝ}, s ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
@@ -340,37 +423,15 @@ theorem exists_abs_integral_last_constraint_mul_le.{uR} (R : Type uR) [Fintype R
                 ∂(Measure.pi fun _ : Fin 2 => ν[M + 1, N + 1, u, s, q, r](ω)) ∂ℙ[M + 1, N + 1]) ^
                   (1 / p₂)) := by
   obtain ⟨K, hK0, hK⟩ :=
-    exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le.{uR, 0, 0, 0, 0, 0} R D
+    exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le_holder.{uR, 0, 0, 0, 0, 0} R D
   refine ⟨K, hK0, ?_⟩
   intro N M s q r hs hq u hd hb r₁ r₂ hr f₀ hf₀ C hf₀C p₁ p₂ hp
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
   have hu' : Measurable (deriv u) := measurable_deriv u
-  let E (ω : Ω[M, N + 1]) (x : 𝓢[M, N + 1]) : ℝ := E[M, N + 1, u, s, q, r](ω, x)
-  have hE : Measurable fun p : Ω[M, N + 1] × 𝓢[M, N + 1] => E p.1 p.2 :=
-    measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
-  have hEi (ω) := integrable_exp_of_ae_le
-    (measurable_interpEnergy_slice (L := N + 1) (M := M) hu.measurable s q r ω).aemeasurable
-    (ae_of_all μ[M, N + 1] (interpEnergy_le hu.le s q r ω))
   obtain ⟨hvar, hcov⟩ := interp_field_dotProducts (N := N) hs hq
-  let d (τ τ' : Fin (N + 1) → ℤˣ) : ℝ :=
-    |((N : ℝ) + 1)⁻¹ * ∑ i, ((τ i : ℤ) : ℝ) * ((τ' i : ℤ) : ℝ) - q|
-  have hR : Measurable fun p : 𝓢[M, N + 1] × 𝓢[M, N + 1] =>
-      ((N : ℝ) + 1)⁻¹ * ∑ i, ((p.1.1 i : ℤ) : ℝ) * ((p.2.1 i : ℤ) : ℝ) - q := by fun_prop
-  have hd_m : Measurable fun p : 𝓢[M, N + 1] × 𝓢[M, N + 1] => d p.1.1 p.2.1 := hR.norm
   have hf_m : Measurable fun p : Ω[M, N + 1] × (R → 𝓢[M, N + 1]) × (R → ℝ) => f₀ p.1 p.2.1 :=
     hf₀.comp (by fun_prop : Measurable fun p : Ω[M, N + 1] × (R → 𝓢[M, N + 1]) × (R → ℝ) =>
       (p.1, p.2.1))
-  have hfp_m : Measurable fun p : Ω[M, N + 1] × (R → 𝓢[M, N + 1]) => |f₀ p.1 p.2| ^ p₁ :=
-    hf₀.norm.pow_const p₁
-  obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le
-    (P := ℙ[M, N + 1]) (μ := μ[M, N + 1]) (E := E) hE hf₀
-    (ae_of_all _ fun ω => ae_of_all _ (hf₀C ω))
-  have hpow (ω a) : |(|f₀ ω a| ^ p₁)| = |f₀ ω a| ^ p₁ := abs_of_nonneg (by positivity)
-  obtain ⟨hfp, hfp₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le
-    (P := ℙ[M, N + 1]) (μ := μ[M, N + 1]) (E := E) hE hfp_m
-    (ae_of_all _ fun ω => ae_of_all _ fun a =>
-      (hpow ω a).trans_le (Real.rpow_le_rpow (abs_nonneg _) (hf₀C ω a) hp.pos.le))
-  simp only [hpow] at hfp₁
   -- the averages with the last constraint are averages with a new field
   have hW := integral_integral_interpolating_succ_eq_new_field (L := N + 1) hu.measurable hu.le
     s q r (Ψ := fun ω a S => f₀ ω a * (deriv u (S r₁) * deriv u (S r₂)))
@@ -380,23 +441,20 @@ theorem exists_abs_integral_last_constraint_mul_le.{uR} (R : Type uR) [Fintype R
   have hA := integral_integral_interpolating_succ_eq_new_field (L := N + 1) hu.measurable hu.le
     s q r (Ψ := fun ω a (_ : R → ℝ) => |f₀ ω a| ^ p₁) (hf_m.norm.pow_const p₁)
   have hB := integral_integral_interpolating_succ_eq_new_field (L := N + 1) (M := M) hu.measurable
-    hu.le s q r (Ψ := fun _ (a : Fin 2 → 𝓢[M, N + 1]) (_ : Fin 2 → ℝ) =>
-      d (a 0).1 (a 1).1 ^ p₂) ((hd_m.comp (by fun_prop : Measurable fun p :
-        Ω[M, N + 1] × (Fin 2 → 𝓢[M, N + 1]) × (Fin 2 → ℝ) => (p.2.1 0, p.2.1 1))).pow_const p₂)
-  have h := hK ℙ[M, N + 1] μ[M, N + 1] hE hEi (π := Prod.fst) measurable_fst X[N + 1, s, q] b[s, q]
-    hq hvar hd hb hf₀ hfi hfi₁ (d := d) (ε := 0) (fun _ _ => abs_nonneg _)
-    (fun τ τ' => (hcov τ τ').trans_eq (add_zero _).symm) hr fun i j hij =>
-      (integral_integral_pi_tilted_prod_abs_mul_le_holder ℙ[M, N + 1] γ[Fin (N + 1) ⊕ Unit]
-        μ[M, N + 1] γ[Unit] hE hEi hf₀
-        ((Option.some_injective _).comp (Option.some_injective _)) hij
-        (V := fun w x => u (X[N + 1, s, q] x.1.1 ⬝ᵥ w + b[s, q] ⬝ᵥ x.2))
-        (hu.measurable.comp (measurable_dotProduct_label_add_dotProduct_label (K_aux := Unit)
-          (measurable_fst : Measurable (Prod.fst : 𝓢[M, N + 1] → _)) X[N + 1, s, q]
-          fun _ => b[s, q])) (fun _ _ => hu.abs_le _)
-        (d := fun x y => d x.1 y.1) hd_m (fun _ _ => abs_nonneg _)
-        (fun _ _ => abs_spin_overlap_sub_le_two hq _ _) hp hfp hfp₁).trans_eq
-          (congrArg₂ (fun x y => x ^ (1 / p₁) * y ^ (1 / p₂)) hA.symm hB.symm)
-  rw [zero_mul, add_zero, ← hW, ← hU] at h
+    hu.le s q r (Ψ := fun _ (a : Fin 2 → 𝓢[M, N + 1]) (_ : Fin 2 → ℝ) => |((N : ℝ) + 1)⁻¹ *
+      ∑ i, (((a 0).1 i : ℤ) : ℝ) * (((a 1).1 i : ℤ) : ℝ) - q| ^ p₂)
+    ((by fun_prop : Measurable fun p : Ω[M, N + 1] × (Fin 2 → 𝓢[M, N + 1]) × (Fin 2 → ℝ) =>
+      ((N : ℝ) + 1)⁻¹ * ∑ i, (((p.2.1 0).1 i : ℤ) : ℝ) * (((p.2.1 1).1 i : ℤ) : ℝ) -
+        q).norm.pow_const p₂)
+  have h := hK ℙ[M, N + 1] μ[M, N + 1]
+    (measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r)
+    (fun ω => integrable_exp_of_ae_le
+      (measurable_interpEnergy_slice (L := N + 1) (M := M) hu.measurable s q r ω).aemeasurable
+      (ae_of_all μ[M, N + 1] (interpEnergy_le hu.le s q r ω)))
+    (π := Prod.fst) measurable_fst X[N + 1, s, q] b[s, q] hq hvar hd hb hf₀ hf₀C (ε := 0)
+    (d := fun τ τ' => |((N : ℝ) + 1)⁻¹ * ∑ i, ((τ i : ℤ) : ℝ) * ((τ' i : ℤ) : ℝ) - q|)
+    (fun _ _ => abs_nonneg _) (fun τ τ' => (hcov τ τ').trans_eq (add_zero _).symm) hr hp
+  rw [zero_mul, add_zero, ← hW, ← hU, ← hA, ← hB] at h
   refine (congrArg abs ?_).trans_le h
   have hSm (l : R) := hu'.comp
     (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q (Fin.last M) l)

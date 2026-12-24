@@ -64,6 +64,36 @@ theorem at_error_bound_of_abs {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E δ B G :
   refine (abs_div_le_div_of_le_abs hδ hD₂ hnumW).trans (le_of_eq ?_)
   ring
 
+/-- The three errors of `at_error_bound_of_abs` combined with the weights `1, 2, 1` that give back
+the first unknown `U = (U - 2V + W) + 2(V - W) + W`. -/
+theorem at_error_bound_add_of_abs {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E δ B G : ℝ} (hδ : 0 < δ)
+    (hD₁ : δ ≤ |D₁|) (hD₂ : δ ≤ |D₂|)
+    (hR₀ : |R₀| ≤ E) (hR₁ : |R₁| ≤ E) (hR₂ : |R₂| ≤ E) (hb₀ : |b₀| ≤ B) (hg : |g| ≤ G)
+    (ha : a = (R₀ - 2 * R₁ + R₂) / D₁)
+    (hb : b' = ((R₀ - 2 * R₁ + R₂) / D₁ - (R₀ - 4 * R₁ + 3 * R₂) / D₂) / 2)
+    (hw : w = (b₀ * a + g * b' + R₂) / D₂) :
+    |a + 2 * b' + w| ≤ (16 / δ + (4 * B / δ + 6 * G / δ + 1) / δ) * E := by
+  obtain ⟨h₁, h₂, h₃⟩ := at_error_bound_of_abs hδ hD₁ hD₂ hR₀ hR₁ hR₂ hb₀ hg ha hb hw
+  calc |a + 2 * b' + w| ≤ |a| + 2 * |b'| + |w| := by
+        refine (abs_add_three _ _ _).trans_eq ?_
+        rw [abs_mul, abs_two]
+    _ ≤ 4 * E / δ + 2 * (6 * E / δ) + (4 * B / δ + 6 * G / δ + 1) * E / δ := by gcongr
+    _ = _ := by ring
+
+/-- The two coefficients of the last equation of the covariance system are at most `β²` and
+`6 β²`. -/
+theorem abs_at_coefficients_le (β : ℝ) {q qhat : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat)
+    (hqhq : qhat ≤ q) : |β ^ 2 * (qhat - q ^ 2)| ≤ β ^ 2 ∧
+      |2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat)| ≤ 6 * β ^ 2 := by
+  have h₁ : |qhat - q ^ 2| ≤ 1 := by
+    rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]
+  have h₂ : |2 * q + q ^ 2 - 3 * qhat| ≤ 3 := by
+    rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]
+  have hβ : 0 ≤ 2 * β ^ 2 := by positivity
+  rw [abs_mul (β ^ 2), abs_mul (2 * β ^ 2), abs_of_nonneg (sq_nonneg β), abs_of_nonneg hβ]
+  exact ⟨mul_le_of_le_one_right (sq_nonneg β) h₁,
+    (mul_le_mul_of_nonneg_left h₂ hβ).trans_eq (by ring)⟩
+
 /-- **The error of a linear system with the de Almeida–Thouless matrix.** Suppose that `(U, V, W)`
 solves `v = A v` up to an error `E` in each row, where `A = atMatrix b₂ b₁ b₀`, and that `1` is at
 distance at least `δ` from the eigenvalues `b₂ - 2 b₁ + b₀` and `b₂ - 4 b₁ + 3 b₀` of `A`. Then
@@ -87,17 +117,12 @@ theorem abs_le_of_atMatrix_rows {b₂ b₁ b₀ U V W E δ B G : ℝ} (hδ : 0 <
     rw [eq_div_iff hD₂0]
     simp only [atRowZero, atRowOne, atRowTwo]
     ring
-  obtain ⟨k1, k2, k3⟩ := at_error_bound_of_abs (a := U - 2 * V + W) (b' := V - W) (w := W) hδ hD₁
+  have h := at_error_bound_add_of_abs (a := U - 2 * V + W) (b' := V - W) (w := W) hδ hD₁
     hD₂ h₀ h₁ h₂ hB hG e1 (by rw [← e1, ← e2]; ring) (by
       rw [eq_div_iff hD₂0]
       simp only [atRowTwo]
       ring)
-  calc |U| = |(U - 2 * V + W) + 2 * (V - W) + W| := by ring_nf
-    _ ≤ |U - 2 * V + W| + 2 * |V - W| + |W| := by
-        refine (abs_add_three _ _ _).trans_eq ?_
-        rw [abs_mul, abs_two]
-    _ ≤ 4 * E / δ + 2 * (6 * E / δ) + (4 * B / δ + 6 * G / δ + 1) * E / δ := by gcongr
-    _ = _ := by ring
+  rwa [show U - 2 * V + W + 2 * (V - W) + W = U by ring] at h
 
 /-- **Solving the covariance system beyond the AT line (the algebra of Lemma 1.9.4).**  If
 `U, V, W` solve the three covariance equations up to errors of size `E`, and `δ ≤ |D₁|`,
@@ -128,46 +153,19 @@ theorem sk_at_scalar_solution_of_abs {β q qhat M U V W R₀ R₁ R₂ E δ : �
     |(U - 2 * V + W) - A2| ≤ 4 * E / δ ∧
       |U - (A2 + 2 * B2 + C2)| ≤ (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * E := by
   intro c₂ d D₁ D₂ A2 B2 C2
-  have hb0 : 0 ≤ β ^ 2 := sq_nonneg β
-  have hD₁' : δ ≤ |D₁| := hD₁
-  have hD₂' : δ ≤ |D₂| := hD₂
-  have hD₁0 : D₁ ≠ 0 := fun h0 => by
-    rw [h0, abs_zero] at hD₁'
-    linarith
-  have hD₂0 : D₂ ≠ 0 := fun h0 => by
-    rw [h0, abs_zero] at hD₂'
-    linarith
-  obtain ⟨hαA, hBB, hWC⟩ := sk_at_exact_errors (β := β) (q := q) (qhat := qhat) (M := M)
+  have hD₁0 : D₁ ≠ 0 := abs_pos.1 (hδ.trans_le hD₁)
+  have hD₂0 : D₂ ≠ 0 := abs_pos.1 (hδ.trans_le hD₂)
+  obtain ⟨hA, hB, hC⟩ := sk_at_exact_errors (β := β) (q := q) (qhat := qhat) (M := M)
     hM.ne' rfl rfl rfl rfl hD₁0 hD₂0 rfl rfl rfl h₀ h₁ h₂
-  set α : ℝ := U - 2 * V + W with hα
-  set B : ℝ := V - W with hB
-  set b0 : ℝ := β ^ 2 * (qhat - q ^ 2) with hb0def
-  set g : ℝ := 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) with hg
-  have hb0' : |b0| ≤ β ^ 2 := by
-    rw [hb0def, abs_mul, abs_of_nonneg hb0]
-    have : |qhat - q ^ 2| ≤ 1 := by
-      rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]
-    nlinarith only [this, hb0, abs_nonneg (qhat - q ^ 2)]
-  have hg' : |g| ≤ 6 * β ^ 2 := by
-    rw [hg, abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), abs_of_nonneg hb0]
-    have : |2 * q + q ^ 2 - 3 * qhat| ≤ 3 := by
-      rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]
-    nlinarith only [this, hb0, abs_nonneg (2 * q + q ^ 2 - 3 * qhat)]
-  obtain ⟨hα', hB', hW'⟩ := at_error_bound_of_abs (a := α - A2) (b' := B - B2) (w := W - C2)
-    hδ hD₁' hD₂' hR₀ hR₁ hR₂ hb0' hg' hαA hBB hWC
-  refine ⟨hα', ?_⟩
-  have hU : U - (A2 + 2 * B2 + C2) = (α - A2) + 2 * (B - B2) + (W - C2) := by
-    simp only [hα, hB]; ring
-  rw [hU]
-  have a1 := abs_le.1 hα'; have a2 := abs_le.1 hB'; have c3 := abs_le.1 hW'
-  have hsum : 4 * E / δ + 2 * (6 * E / δ) +
-      (4 * β ^ 2 / δ + 6 * (6 * β ^ 2) / δ + 1) * E / δ =
-      (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * E := by ring
-  rw [abs_le]
-  constructor <;> linarith only [a1.1, a1.2, a2.1, a2.2, c3.1, c3.2, hsum]
+  obtain ⟨hb₀, hg⟩ := abs_at_coefficients_le β hq0 hq1 hqh0 hqhq
+  refine ⟨(at_error_bound_of_abs hδ hD₁ hD₂ hR₀ hR₁ hR₂ hb₀ hg hA hB hC).1, ?_⟩
+  have h := at_error_bound_add_of_abs hδ hD₁ hD₂ hR₀ hR₁ hR₂ hb₀ hg hA hB hC
+  refine (congrArg abs ?_).trans_le (h.trans_eq ?_) <;> ring
 
-/-- **The leading terms are `O(1/M)`:** with `δ ≤ |D₁|`, `δ ≤ |D₂|`,
-`|A² + 2B² + C²| ≤ (1/δ + 2/δ² + (1 + β²/δ + 6β²/δ²)/δ) / M`. -/
+/-- **The leading terms are `O(1/M)`.** They solve the covariance system whose errors are the
+constant terms `(1 - q²)/M`, `(q - q²)/M` and `(q̂ - q²)/M`, all at most `1/M`. So with `δ ≤ |D₁|`,
+`δ ≤ |D₂|` the bound for `|A² + 2B² + C²|` is the one of `sk_at_scalar_solution_of_abs` for
+`E = 1/M`. -/
 theorem abs_at_leading_le {β q qhat M δ : ℝ} (hM : 0 < M) (hδ : 0 < δ)
     (hD₁ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|)
     (hD₂ : δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)|)
@@ -181,62 +179,34 @@ theorem abs_at_leading_le {β q qhat M δ : ℝ} (hM : 0 < M) (hδ : 0 < δ)
     let C2 := ((qhat - q ^ 2) / M + β ^ 2 * (qhat - q ^ 2) * A2 +
       2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2) / D₂
     |A2 + 2 * B2 + C2| ≤
-      (1 / δ + 2 / δ ^ 2 + (1 + β ^ 2 / δ + 6 * β ^ 2 / δ ^ 2) / δ) / M := by
+      (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) / M := by
   intro c₂ d D₁ D₂ A2 B2 C2
-  have hb0 : 0 ≤ β ^ 2 := sq_nonneg β
-  have hD₁' : δ ≤ |D₁| := hD₁
-  have hD₂' : δ ≤ |D₂| := hD₂
-  have hMδ : M * δ ≤ |M * D₁| := by
-    rw [abs_mul, abs_of_pos hM]; exact mul_le_mul_of_nonneg_left hD₁' hM.le
-  have hMδ2 : M * (δ * δ) ≤ |M * D₁ * D₂| := by
-    rw [abs_mul, abs_mul, abs_of_pos hM, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (mul_le_mul hD₁' hD₂' hδ.le (abs_nonneg _)) hM.le
-  have hc₂ : |c₂| ≤ 1 := by
-    rw [abs_le]; constructor <;> linarith only [hq0, hq1, hqh0, hqhq]
-  have hqq : |q - qhat| ≤ 1 := by
-    rw [abs_le]; constructor <;> linarith only [hq0, hq1, hqh0, hqhq]
-  have hA : |A2| ≤ 1 / (M * δ) := by
-    have := abs_div_le_div_of_le_abs (mul_pos hM hδ) hMδ hc₂
-    simpa [A2] using this
-  have hB : |B2| ≤ 1 / (M * (δ * δ)) := by
-    have := abs_div_le_div_of_le_abs (mul_pos hM (mul_pos hδ hδ)) hMδ2 hqq
-    simpa [B2] using this
-  have h1 : |qhat - q ^ 2| ≤ 1 := by
-    rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]
-  have h2 : |2 * q + q ^ 2 - 3 * qhat| ≤ 3 := by
-    rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]
-  have hnum : |(qhat - q ^ 2) / M + β ^ 2 * (qhat - q ^ 2) * A2 +
-      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2| ≤
-      1 / M + β ^ 2 * (1 / (M * δ)) + 2 * β ^ 2 * 3 * (1 / (M * (δ * δ))) := by
-    have t1 : |(qhat - q ^ 2) / M| ≤ 1 / M := by
-      rw [abs_div, abs_of_pos hM]; exact div_le_div_of_nonneg_right h1 hM.le
-    have t2 : |β ^ 2 * (qhat - q ^ 2) * A2| ≤ β ^ 2 * (1 / (M * δ)) := by
-      rw [abs_mul, abs_mul, abs_of_nonneg hb0]
-      calc β ^ 2 * |qhat - q ^ 2| * |A2| ≤ β ^ 2 * 1 * (1 / (M * δ)) :=
-            mul_le_mul (mul_le_mul_of_nonneg_left h1 hb0) hA (abs_nonneg _) (by positivity)
-        _ = _ := by ring
-    have u3 : |2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2| ≤
-        2 * β ^ 2 * 3 * (1 / (M * (δ * δ))) := by
-      rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2),
-        abs_of_nonneg hb0]
-      exact mul_le_mul (mul_le_mul_of_nonneg_left h2 (by positivity)) hB (abs_nonneg _)
-        (by positivity)
-    have a1 := abs_le.1 t1
-    have a2 := abs_le.1 t2
-    have c3 := abs_le.1 u3
-    rw [abs_le]
-    constructor <;> linarith only [a1.1, a1.2, a2.1, a2.2, c3.1, c3.2]
-  have hC : |C2| ≤ (1 / M + β ^ 2 * (1 / (M * δ)) + 2 * β ^ 2 * 3 * (1 / (M * (δ * δ)))) / δ :=
-    abs_div_le_div_of_le_abs hδ hD₂' hnum
-  have a1 := abs_le.1 hA
-  have a2 := abs_le.1 hB
-  have c3 := abs_le.1 hC
-  have hsum : 1 / (M * δ) + 2 * (1 / (M * (δ * δ))) +
-      (1 / M + β ^ 2 * (1 / (M * δ)) + 2 * β ^ 2 * 3 * (1 / (M * (δ * δ)))) / δ =
-      (1 / δ + 2 / δ ^ 2 + (1 + β ^ 2 / δ + 6 * β ^ 2 / δ ^ 2) / δ) / M := by
-    field_simp
+  have hD₁0 : D₁ ≠ 0 := abs_pos.1 (hδ.trans_le hD₁)
+  have hD₂0 : D₂ ≠ 0 := abs_pos.1 (hδ.trans_le hD₂)
+  obtain ⟨hb₀, hg⟩ := abs_at_coefficients_le β hq0 hq1 hqh0 hqhq
+  have h₁ : (1 - q ^ 2) / M - 2 * ((q - q ^ 2) / M) + (qhat - q ^ 2) / M = c₂ / M := by
+    simp only [c₂]
     ring
-  rw [← hsum, abs_le]
-  constructor <;> linarith only [a1.1, a1.2, a2.1, a2.2, c3.1, c3.2]
+  have h₂ : (1 - q ^ 2) / M - 4 * ((q - q ^ 2) / M) + 3 * ((qhat - q ^ 2) / M) = d / M := by
+    simp only [d]
+    ring
+  have h₃ {x y : ℝ} (hx : x ≠ 0) (hy : y ≠ 0) (h : c₂ * y - d * x = 2 * (q - qhat)) :
+      (q - qhat) / (M * x * y) = (c₂ / M / x - d / M / y) / 2 := by
+    rw [div_div, div_div, div_sub_div _ _ (by positivity) (by positivity), div_div, div_eq_div_iff
+      (by positivity) (by positivity)]
+    linear_combination (-(M ^ 2 * x * y)) * h
+  have hE {x : ℝ} (hx : |x| ≤ 1) : |x / M| ≤ 1 / M := by
+    rw [abs_div, abs_of_pos hM]
+    exact div_le_div_of_nonneg_right hx hM.le
+  have h := at_error_bound_add_of_abs (a := A2) (b' := B2) (w := C2) (R₀ := (1 - q ^ 2) / M)
+    (R₁ := (q - q ^ 2) / M) (R₂ := (qhat - q ^ 2) / M) hδ hD₁ hD₂
+    (hE (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1]))
+    (hE (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1]))
+    (hE (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq])) hb₀ hg
+    (by rw [h₁, div_div]) (by
+      rw [h₁, h₂]
+      exact h₃ hD₁0 hD₂0 (by simp only [D₁, D₂, c₂, d]; ring))
+    (by simp only [C2]; ring)
+  exact h.trans_eq (by ring)
 
 end SpinGlasses

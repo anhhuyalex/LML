@@ -3159,6 +3159,7 @@ remaining factors separately, then multiply their bounds.
         hasDerivAt_deriv_iteratedDeriv_div_self,
         differentiable_and_abs_deriv_le_iteratedDeriv_div_self,
         deriv_iteratedDeriv_div_self_add_mul_deriv_log,
+        deriv_log_eq_iteratedDeriv_div_self,
         ProbabilityTheory.differentiable_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal,
         ProbabilityTheory.integral_iteratedDeriv_exp_div_mul_exp,
         ProbabilityTheory.exists_differentiable_iteratedDeriv_and_abs_div_le_gaussian_smoothing,
@@ -3174,6 +3175,7 @@ Q''_j+2Q'_j U'+Q_j U''+Q_j(U')^2 &= Q_{j+2}.
 \end{align*}
 If all the required ratios have absolute value at most $K\ge1$, the
 first and second derivatives of $Q_j$ have bounds $2K^2$ and $6K^3$.
+Moreover $U'=Q_1$ and $U''+(U')^2=Q_2$, so $|U''|\le 2K^2$.
 For a bounded-above potential with bounded derivatives through order
 $m\ge1$, its Boltzmann weight smoothed at a fixed nonzero Gaussian scale is positive, is bounded
 above by $e^{\sup u}$, has derivatives through $m+2$, and has all these
@@ -3243,7 +3245,8 @@ comes from Lemma~\ref{lem:sg-tal:st-smoothed-derivative-products}.
 \begin{lemma}[Second derivative of a Gaussian path with normalized marks]
 \label{lem:sg-tal:st-normalized-mark-path-second}
   \lean{MeasureTheory.hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div_sum,
-        MeasureTheory.hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div}
+        MeasureTheory.hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div,
+        MeasureTheory.sum_sum_replicaPairCoeff_mul}
   \leanok
 \talsource{The two differentiations in the proof of Theorem~3.2.14}
 
@@ -3260,6 +3263,12 @@ Set $k_R(i,j)$ to $1$ on $R\times R$, to $-r$ if both indices
 lie in $R\cup\{a\}$ and at least one is $a$, to $r(r+1)$ at
 $(b,a)$, and to zero elsewhere, where $r=|R|$.
 Define $k_{\widehat R}$ by the same rule for the next two fresh labels.
+For every matrix $G$ on $\widehat R$ this means
+\begin{align*}
+ \sum_{i,j\in\widehat R}k_R(i,j)\,G_{ij}
+ ={}&\sum_{i\in R}G_{ii}+\sum_{i\ne j\in R}G_{ij}-r\sum_{i\in R}G_{ia}-r\,G_{aa}\\
+ &-r\sum_{j\in R}G_{aj}+r(r+1)\,G_{ba}.
+\end{align*}
 For $F_{ij}=F C_{ij}$ on $\widehat R$, with $F$ evaluated on $R$,
 the path has second derivative on $(0,1)$ given by
 \begin{align*}

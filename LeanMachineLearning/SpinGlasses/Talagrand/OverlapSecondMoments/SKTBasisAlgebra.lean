@@ -64,21 +64,20 @@ theorem sk_cavity_coincidences_sub_eq {R : Type*} [DecidableEq R] (B : ℕ → �
     simp_all [eq_comm]
 
 /-- Every replica is `i₁`, `i₂`, `k` or one of the other replicas. -/
-theorem univ_eq_insert_three_filter {n : ℕ} {i₁ i₂ k : Fin n} (h12 : i₁ ≠ i₂) (h1k : i₁ ≠ k)
-    (h2k : i₂ ≠ k) :
-    (Finset.univ : Finset (Fin n)) =
+theorem univ_eq_insert_three_filter {ι : Type*} [Fintype ι] [DecidableEq ι] (i₁ i₂ k : ι) :
+    (Finset.univ : Finset ι) =
       insert i₁ (insert i₂ (insert k (Finset.univ.filter fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ k))) := by
   ext l
   by_cases a : l = i₁ <;> by_cases b : l = i₂ <;> by_cases c : l = k <;> simp [*]
 
-/-- A sum over `Fin n` splits into the three distinguished replicas and the remaining ones. -/
-theorem sum_eq_three_add_sum_filter {n : ℕ} {i₁ i₂ k : Fin n} (h12 : i₁ ≠ i₂) (h1k : i₁ ≠ k)
-    (h2k : i₂ ≠ k) (g : Fin n → ℝ) :
+/-- A sum over a finite type splits into the three distinguished replicas and the remaining ones. -/
+theorem sum_eq_three_add_sum_filter {ι : Type*} [Fintype ι] [DecidableEq ι] {i₁ i₂ k : ι}
+    (h12 : i₁ ≠ i₂) (h1k : i₁ ≠ k) (h2k : i₂ ≠ k) (g : ι → ℝ) :
     ∑ l, g l = g i₁ + g i₂ + g k + ∑ l ∈ Finset.univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ k), g l
       := by
   generalize hs : Finset.univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ k) = s
-  have hU : (Finset.univ : Finset (Fin n)) = insert i₁ (insert i₂ (insert k s)) := by
-    rw [← hs]; exact univ_eq_insert_three_filter h12 h1k h2k
+  have hU : (Finset.univ : Finset ι) = insert i₁ (insert i₂ (insert k s)) := by
+    rw [← hs]; exact univ_eq_insert_three_filter i₁ i₂ k
   rw [hU, Finset.sum_insert, Finset.sum_insert, Finset.sum_insert]
   · ring
   all_goals simp [← hs, h12, h1k, h2k, h12.symm, h1k.symm, h2k.symm]
@@ -252,13 +251,13 @@ theorem sk_cavity_deriv_zero_sub_third (N n : ℕ) (β q h : ℝ)
 
 /-- **A pair of replicas outside `i₁, i₂, k` leaves `k`.**  The replicas other than `i₁, i₂, k`
 number `n - 3`. -/
-theorem card_filter_ne_three {n : ℕ} {i₁ i₂ k : Fin n} (h12 : i₁ ≠ i₂) (h1k : i₁ ≠ k)
-    (h2k : i₂ ≠ k) :
-    (Finset.univ.filter fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ k).card + 3 = n := by
+theorem card_filter_ne_three {ι : Type*} [Fintype ι] [DecidableEq ι] {i₁ i₂ k : ι} (h12 : i₁ ≠ i₂)
+    (h1k : i₁ ≠ k) (h2k : i₂ ≠ k) :
+    (Finset.univ.filter fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ k).card + 3 = Fintype.card ι := by
   have := sum_eq_three_add_sum_filter h12 h1k h2k fun _ => (1 : ℝ)
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at this
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at this
   exact_mod_cast (by linarith : ((Finset.univ.filter fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ k).card : ℝ) +
-    3 = n)
+    3 = Fintype.card ι)
 
 /-- **Talagrand, Lemma 1.8.9, Eq. (1.253).**  For distinct replicas `i₁, i₂, k` of `n` replicas
 (the book's `1, 2, 3`) and a function `F` of the old coordinates, the cavity derivative at the
@@ -366,7 +365,7 @@ theorem sk_cavity_deriv_zero_sub_third_of_indep (N n : ℕ) (β q h : ℝ)
       (fun r => by simp) hik F hF
       (fun x y => (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (x i : ℝ)) ⬝ᵥ fun i : Fin N => (y i : ℝ)) - q)
       (measurable_of_finite _).aestronglyMeasurable
-  rw [sk_at_deriv_coef_split _ n (card_filter_ne_three h12 h1k h2k) _ _ _
+  rw [sk_at_deriv_coef_split _ n (by simpa using card_filter_ne_three h12 h1k h2k) _ _ _
     (J (some (some i₁)) (some (some k)) - J (some (some i₂)) (some (some k)))
     (J (some (some i₁)) (some none) - J (some (some i₂)) (some none))
     (fun l => J (some (some i₁)) (some (some l)) - J (some (some i₂)) (some (some l)))

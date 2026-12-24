@@ -116,65 +116,29 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
     (fun j e => max (rep (u j) e.1) (rep (v j) e.2))
     (fun _ e => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) ho
   refine ⟨C, hCpos, fun β h q hx N => ?_⟩
-  let Cf := fun (σ : Fin n → Fin (N + 1) → ℤˣ) (u v : Fin (2 * m)) =>
-    skRectOverlap% N σ (pairMap u).1 (pairMap u).2 (pairMap v).1 (pairMap v).2
-  set A_sq := skOverlapVariance% β h q
   have hs := hCs β h q hx N
   simp only [integral_tanh_pow_mul_z_sqrt_eq β q h 4] at hs
   obtain ⟨-, hdev, -⟩ := hs
-  have hexp : ((N : ℝ) + 1) ^ ((Fintype.card (Fin (m + m)) : ℝ) / 2) = ((N : ℝ) + 1) ^ m := by
-    have : ((Fintype.card (Fin (m + m)) : ℕ) : ℝ) / 2 = (m : ℝ) := by
-      rw [Fintype.card_fin]; push_cast; ring
-    rw [this, Real.rpow_natCast]
+  have hexp : (Fintype.card (Fin (m + m)) : ℝ) / 2 = m := by
+    rw [Fintype.card_fin]; push_cast; ring
+  have hexp' : ((2 * m + 1 : ℕ) : ℝ) / 2 = m + 1 / 2 := by push_cast; ring
   rw [hexp] at hdev
-  have hpos : (0 : ℝ) < ((N : ℝ) + 1) ^ m := by positivity
-  have hscale (X G : ℝ) (hXG : |((N : ℝ) + 1) ^ m * X - G| ≤ C / Real.sqrt ((N : ℝ) + 1)) :
-      |X - ((N : ℝ) + 1)⁻¹ ^ m * G| ≤ C / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
-    have hsq : ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) =
-        Real.sqrt ((N : ℝ) + 1) * ((N : ℝ) + 1) ^ m := by
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_add (by positivity)]
-      congr 1
-      push_cast
-      ring
-    have hX : X - ((N : ℝ) + 1)⁻¹ ^ m * G =
-        (((N : ℝ) + 1) ^ m * X - G) / ((N : ℝ) + 1) ^ m := by
-      rw [inv_pow]
-      field_simp
-    rw [hX, abs_div, abs_of_pos hpos, hsq, ← div_div]
-    exact div_le_div_of_nonneg_right hXG hpos.le
-  refine hscale _ _ ?_
-  rw [skCavityPathMean_one, ← integral_const_mul]
-  have hCsymm (σ : Fin n → Fin (N + 1) → ℤˣ) (x y : Fin (2 * m)) : Cf σ x y = Cf σ y x :=
-    rect_overlap_comm σ _ (pairMap x) (pairMap y)
-  obtain ⟨V, hVs, -, -, hVz⟩ := exists_rect_pairWeight_coeff pairMap hxy hdisj (Real.sqrt A_sq)
-  have hKsymm (z : (Fin n × Fin n) ⊕ Fin n → ℝ) (a b : Fin (2 * m)) :
-      (∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-        (Real.sqrt A_sq * z (Sum.inl
-          (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-            (if e.2 then (pairMap b).2 else (pairMap b).1),
-           max (if e.1 then (pairMap a).2 else (pairMap a).1)
-            (if e.2 then (pairMap b).2 else (pairMap b).1))))) =
-      ∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-        (Real.sqrt A_sq * z (Sum.inl
-          (min (if e.1 then (pairMap b).2 else (pairMap b).1)
-            (if e.2 then (pairMap a).2 else (pairMap a).1),
-           max (if e.1 then (pairMap b).2 else (pairMap b).1)
-            (if e.2 then (pairMap a).2 else (pairMap a).1)))) := by
-    have h1 := hVz a b z
-    have h2 := hVz b a z
-    have h3 := congrArg (fun V' => V' ⬝ᵥ z) (hVs a b)
-    exact h1.symm.trans (h3.trans h2)
+  rw [hexp', inv_pow, inv_mul_eq_div, ← Real.rpow_natCast _ m,
+    ← abs_normalized_moment_sub_le_iff (by positivity), skCavityPathMean_one, ← integral_const_mul]
+  obtain ⟨V, hVs, -, -, hVz⟩ :=
+    exists_rect_pairWeight_coeff pairMap hxy hdisj (Real.sqrt (skOverlapVariance% β h q))
   convert hdev using 4
   · funext g
     congr 1
-    apply integral_congr_ae
-    filter_upwards [] with ρ
-    rw [← hlab _ (hCsymm ρ)]
+    refine integral_congr_ae (ae_of_all _ fun ρ => ?_)
+    dsimp only
+    rw [← hlab _ fun a b => rect_overlap_comm ρ _ (pairMap a) (pairMap b)]
     refine Finset.prod_congr rfl fun j _ => ?_
     simp only [ite_true]
     exact (sum_centered_pair_overlap_eq_rect N n ρ _ _ _ _ _).symm
   · funext z
-    rw [← hlab _ (hKsymm z)]
+    rw [← hlab _ fun a b => (hVz a b z).symm.trans
+      ((congrArg (fun V' => V' ⬝ᵥ z) (hVs a b)).trans (hVz b a z))]
     refine Finset.prod_congr rfl fun j _ => ?_
     simp only [ite_true]
     rfl

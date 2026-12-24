@@ -8,7 +8,6 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 
-public import LeanMachineLearning.ForMathlib.Data.Option.ElimAddIte
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarks
 
 /-!
@@ -31,20 +30,73 @@ variable {E K : Type*} {R : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   (μ : Measure E) [μ.IsAddHaarMeasure]
 
-
-/-- A fresh probability replica with a unit mark leaves a product-mark average unchanged. -/
-private theorem integral_pi_prod_option {L A : Type*} [Fintype L] [MeasurableSpace A]
-    (ν : Measure A) [IsProbabilityMeasure ν] {G : ℕ → A → ℝ}
-    (hG₀ : ∀ x, G 0 x = 1) (b : L → ℕ) {F : (L → A) → ℝ}
-    (hF : AEStronglyMeasurable (fun σ : L → A => F σ * ∏ i, G (b i) (σ i))
-      (Measure.pi fun _ => ν)) :
-    (∫ σ : Option L → A, F (σ ∘ some) *
-        ∏ i, G (Option.elim' 0 b i) (σ i) ∂Measure.pi (fun _ => ν)) =
-      ∫ σ : L → A, F σ * ∏ i, G (b i) (σ i) ∂Measure.pi (fun _ => ν) := by
-  let g (σ : L → A) := F σ * ∏ i, G (b i) (σ i)
-  rw [← integral_pi_comp_injective ν (Option.some_injective L) g hF]
-  simp only [g, Fintype.prod_option, Option.elim'_none, Option.elim'_some, hG₀, one_mul]
-  rfl
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- **The six groups of a marked pair sum.** Let `A F b` be a quantity that depends on an
+observable `F` of finitely many replicas and on the orders `b` of their marks, and that does not
+change when replicas with mark `0` are added. Then the sum over the pairs of the original and of
+two fresh replicas, where a pair raises the orders of its two replicas by one, is the sum of six
+groups. Pairs of equal replicas have the kernel `D`, the others the kernel `O`. -/
+private theorem sum_sum_replicaPairCoeff_mul_marked [Fintype R] [DecidableEq R]
+    (A : ∀ {L : Type u} [Fintype L], ((L → E) → ℝ) → (L → ℕ) → ℝ)
+    (hA : ∀ {L : Type u} [Fintype L] {e : L → Option (Option R)}, Function.Injective e →
+      ∀ {b : Option (Option R) → ℕ}, (∀ k ∉ range e, b k = 0) → ∀ {F : (L → E) → ℝ},
+        Measurable F → A (fun σ => F (σ ∘ e)) b = A F (b ∘ e))
+    {f : (R → E) → ℝ} (hf : Measurable f) {D : E → ℝ} (hD : Measurable D) {O : E → E → ℝ}
+    (hO : Measurable (Function.uncurry O)) (d : R → ℕ) :
+    ∑ a : Option (Option R), ∑ b : Option (Option R), replicaPairCoeff R a b *
+        A (fun σ => f (σ ∘ some ∘ some) * if a = b then D (σ a) else O (σ a) (σ b))
+          (fun i => Option.elim' 0 (Option.elim' 0 d) i +
+            (if i = a then 1 else 0) + (if i = b then 1 else 0)) =
+      (∑ i : R, A (fun σ => f σ * D (σ i)) (fun r => d r + if r = i then 2 else 0)) +
+        (∑ i : R, ∑ j ∈ Finset.univ.erase i, A (fun σ => f σ * O (σ i) (σ j))
+          (fun r => d r + (if r = i then 1 else 0) + if r = j then 1 else 0)) -
+        (Fintype.card R : ℝ) * (∑ i : R, A (fun σ => f (σ ∘ some) * O (σ (some i)) (σ none))
+          (Option.elim' 1 (fun r => d r + if r = i then 1 else 0))) -
+        (Fintype.card R : ℝ) * A (fun σ => f (σ ∘ some) * D (σ none)) (Option.elim' 2 d) -
+        (Fintype.card R : ℝ) * (∑ j : R, A (fun σ => f (σ ∘ some) * O (σ none) (σ (some j)))
+          (Option.elim' 1 (fun r => d r + if r = j then 1 else 0))) +
+        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) *
+          A (fun σ => f (σ ∘ some ∘ some) * O (σ none) (σ (some none)))
+            (Option.elim' 1 (Option.elim' 1 d)) := by
+  have hsome : Function.Injective (some : Option R → Option (Option R)) := Option.some_injective _
+  have hss := hsome.comp (Option.some_injective R)
+  have hfm {L : Type u} (e : R → L) : Measurable fun σ : L → E => f (σ ∘ e) :=
+    hf.comp (measurable_pi_iff.2 fun i => measurable_pi_apply (e i))
+  have hDm {L : Type u} (e : R → L) (a : L) : Measurable fun σ : L → E => f (σ ∘ e) * D (σ a) :=
+    (hfm e).mul (hD.comp (measurable_pi_apply a))
+  have hOm {L : Type u} (e : R → L) (a b : L) :
+      Measurable fun σ : L → E => f (σ ∘ e) * O (σ a) (σ b) :=
+    (hfm e).mul (hO.comp (f := fun σ : L → E => (σ a, σ b))
+      ((measurable_pi_apply a).prodMk (measurable_pi_apply b)))
+  have hA₁ {b : Option (Option R) → ℕ} (hb : b none = 0) {F : (Option R → E) → ℝ}
+      (hF : Measurable F) {b' : Option R → ℕ} (hb' : ∀ k, b (some k) = b' k) :
+      A (fun σ => F (σ ∘ some)) b = A F b' :=
+    (hA hsome (fun k hk => by
+      rcases k with _ | k
+      · exact hb
+      · exact absurd (mem_range_self k) hk) hF).trans (congrArg (A F) (funext hb'))
+  have hA₂ {b : Option (Option R) → ℕ} (hb : b none = 0) (hb₁ : b (some none) = 0)
+      {F : (R → E) → ℝ} (hF : Measurable F) {b' : R → ℕ} (hb' : ∀ k, b (some (some k)) = b' k) :
+      A (fun σ => F (σ ∘ some ∘ some)) b = A F b' :=
+    (hA hss (fun k hk => by
+      rcases k with _ | (_ | k)
+      · exact hb
+      · exact hb₁
+      · exact absurd (mem_range_self k) hk) hF).trans (congrArg (A F) (funext hb'))
+  rw [sum_sum_replicaPairCoeff_mul]
+  simp only [Option.some.injEq, ite_true, reduceCtorEq, ite_false]
+  refine congrArg₂ (· + ·) (congrArg₂ (· - ·) (congrArg₂ (· - ·) (congrArg₂ (· - ·)
+    (congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ => ?_) (Finset.sum_congr rfl fun i _ =>
+      Finset.sum_congr rfl fun j hj => ?_))
+    (congrArg _ (Finset.sum_congr rfl fun i _ => ?_))) (congrArg _ ?_))
+    (congrArg _ (Finset.sum_congr rfl fun j _ => ?_))) (congrArg _ (congrArg _ (funext ?_)))
+  · exact hA₂ (by simp) (by simp) (hDm id i) fun k => by by_cases h : k = i <;> simp [h, add_assoc]
+  · simp only [ite_eq_right (Finset.ne_of_mem_erase hj).symm]
+    exact hA₂ (by simp) (by simp) (hOm id i j) fun k => by simp
+  · exact hA₁ (by simp) (hOm some (some i) none) fun k => by cases k <;> simp
+  · exact hA₁ (by simp) (hDm some none) fun k => by cases k <;> simp
+  · exact hA₁ (by simp) (hOm some none (some j)) fun k => by cases k <;> simp
+  · rintro (_ | (_ | k)) <;> simp
 
 /-- Pad the exact normalized-mark derivative to a single replica space. The same formula can be
 applied again to each term of the sum, with two more fresh replicas. -/
@@ -94,170 +146,30 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
     ((Finset.measurable_sum _ fun k _ => ((hXm k).comp measurable_fst).mul_const (w k))
       |>.const_mul _).add
       ((measurable_const.add (measurable_snd.const_mul c)).const_mul _)
-  have hpad {L : Type u} [Fintype L] {F : (L → E) → ℝ} (hFm : Measurable F) (b : L → ℕ) :
-      J (fun σ => F (σ ∘ some)) (Option.elim' 0 b) v₀ = J F b v₀ := by
-    refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun w => ?_))
+  refine h.congr_deriv (congrArg ((1 / 2 : ℝ) * ·) ?_)
+  refine (sum_sum_replicaPairCoeff_mul_marked (fun F b => J F b v₀) (fun {L} _ {e} he {b} hb {F}
+    hF => ?_) hf (D := fun x => X x ⬝ᵥ X x - (Y ⬝ᵥ Y + c ^ 2)) ?_
+    (O := fun x y => X x ⬝ᵥ X y - Y ⬝ᵥ Y) ?_ d).symm.trans ?_
+  · refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun w => ?_))
     have hprob : IsProbabilityMeasure (ν v₀ ω w) :=
       isProbabilityMeasure_tilted_prod_gaussianReal_of_confining μ hκ
         (hE₀m.comp (measurable_const.prodMk measurable_id)) (hE₀_conf ω)
         (Real.measurable_log.comp hWm) (fun x => Real.log_nonpos (hW x).le (hW₁ x)) (hSm w)
-    let M (j : ℕ) (p : E × ℝ) := Q j (S v₀ w p)
-    let FM (σ : L → E × ℝ) := F (fun i => (σ i).1)
-    have hM (j : ℕ) : Measurable (M j) := ((hWm.iteratedDeriv j).div hWm).comp (hSm w)
-    have hM₀ (p : E × ℝ) : M 0 p = 1 := by
-      dsimp only [M, Q]
-      rw [iteratedDeriv_zero, div_self (hW _).ne']
-    have hFM : Measurable FM :=
-      hFm.comp (measurable_pi_iff.2 fun i => measurable_fst.comp (measurable_pi_apply i))
-    have hG : Measurable (fun σ : L → E × ℝ => FM σ * ∏ i, M (b i) (σ i)) :=
-      hFM.mul (Finset.measurable_prod _ fun i _ => (hM (b i)).comp (measurable_pi_apply i))
-    have hp := @integral_pi_prod_option L (E × ℝ) _ _ (ν v₀ ω w) hprob M hM₀ b FM
-      hG.aestronglyMeasurable
-    dsimp only [M, FM] at hp
-    exact hp
-  let C_diag (x : E) := X x ⬝ᵥ X x - (Y ⬝ᵥ Y + c ^ 2)
-  let C_off (x y : E) := X x ⬝ᵥ X y - Y ⬝ᵥ Y
-  change HasDerivAt (J f d)
-      ((1 / 2) * (
-        (∑ i : R, J (fun σ => f σ * C_diag (σ i))
-          (fun r => d r + if r = i then 2 else 0) v₀) +
-        (∑ i : R, ∑ j ∈ Finset.univ.erase i, J (fun σ => f σ * C_off (σ i) (σ j))
-          (fun r => d r + (if r = i then 1 else 0) + if r = j then 1 else 0) v₀) -
-        (Fintype.card R : ℝ) * ∑ i : R,
-          J (fun σ => f (σ ∘ some) * C_off (σ (some i)) (σ none))
-            (Option.elim' 1 (fun r => d r + if r = i then 1 else 0)) v₀ -
-        (Fintype.card R : ℝ) *
-          J (fun σ => f (σ ∘ some) * C_diag (σ none)) (Option.elim' 2 d) v₀ -
-        (Fintype.card R : ℝ) * ∑ j : R,
-          J (fun σ => f (σ ∘ some) * C_off (σ none) (σ (some j)))
-            (Option.elim' 1 (fun r => d r + if r = j then 1 else 0)) v₀ +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) *
-          J (fun σ => f (σ ∘ some ∘ some) * C_off (σ none) (σ (some none)))
-            (Option.elim' 1 (Option.elim' 1 d)) v₀)) v₀ at h
-  clear_value J
-  let C' {L : Type u} [DecidableEq L] (a b : L) (σ : L → E) :=
-    X (σ a) ⬝ᵥ X (σ b) - (Y ⬝ᵥ Y + if a = b then c ^ 2 else 0)
-  have hFm {L : Type u} [DecidableEq L] (e : R → L) (a b : L) :
-      Measurable (fun σ : L → E => f (σ ∘ e) * C' a b σ) :=
-    (hf.comp (measurable_pi_iff.2 fun i => measurable_pi_apply (e i))).mul
-      ((Measurable.dotProduct
-        (measurable_pi_iff.2 fun k => (hXm k).comp (measurable_pi_apply a))
-        (measurable_pi_iff.2 fun k => (hXm k).comp (measurable_pi_apply b))).sub_const _)
-  let G (a b : T) := J (fun σ => f (σ ∘ some ∘ some) * C a b σ) (δ a b) v₀
-  let ss (i : R) : T := some (some i)
-  let a : T := some none
-  let b : T := none
-  have hss (i j : R) : ss i = ss j ↔ i = j :=
-    ((Option.some_injective (Option R)).comp (Option.some_injective R)).eq_iff
-  have hsa (i : R) : ss i ≠ a := fun h =>
-    Option.some_ne_none i (Option.some.inj h)
-  have hsb (i : R) : ss i ≠ b := Option.some_ne_none (some i)
-  have hOld (i j : R) :
-      G (ss i) (ss j) = J (fun σ => f σ * C' i j σ)
-        (fun k => d k + (if k = i then 1 else 0) + (if k = j then 1 else 0)) v₀ := by
-    let m (k : R) := d k + (if k = i then 1 else 0) + (if k = j then 1 else 0)
-    let F (σ : T → E) := f (σ ∘ some ∘ some) * C (ss i) (ss j) σ
-    let F' (σ : Option R → E) := f (σ ∘ some) * C' (some i) (some j) σ
-    let F'' (σ : R → E) := f σ * C' i j σ
-    have hFm' : Measurable F' := hFm (L := Option R) some (some i) (some j)
-    have hFm'' : Measurable F'' := hFm id i j
-    have h₁ := hpad hFm' (Option.elim' 0 m)
-    have h₂ := hpad hFm'' m
-    have hfEq : F = fun σ => F' (σ ∘ some) := by
-      funext σ
-      simp only [F, F', C, C', hss, Option.some.injEq, ss, Function.comp_apply, Function.comp_assoc]
-    have hmEq : δ (ss i) (ss j) = Option.elim' 0 (Option.elim' 0 m) := by
-      funext k
-      simp only [δ, ss, m]
-      rw [Option.elim'_add_ite_some, Option.elim'_add_ite_some]
-      simp only [Option.elim'_add_ite_some]
-    calc
-      G (ss i) (ss j) = J (fun σ => F' (σ ∘ some)) (Option.elim' 0 (Option.elim' 0 m)) v₀ :=
-        congrArg₂ (fun (g : (T → E) → ℝ) (k : T → ℕ) => J g k v₀) hfEq hmEq
-      _ = J F' (Option.elim' 0 m) v₀ := h₁
-      _ = J F'' m v₀ := by
-        have hF : F' = fun σ => F'' (σ ∘ some) := by
-          funext σ
-          simp only [F', F'', C', Option.some.injEq, Function.comp_apply]
-        rw [hF]
-        exact h₂
-  have hOne (i : R) :
-      G (ss i) a = J (fun σ => f (σ ∘ some) * C' (some i) none σ)
-        (Option.elim' 1 (fun k => d k + if k = i then 1 else 0)) v₀ ∧
-      G a (ss i) = J (fun σ => f (σ ∘ some) * C' none (some i) σ)
-        (Option.elim' 1 (fun k => d k + if k = i then 1 else 0)) v₀ := by
-    let m := Option.elim' 1 (fun k => d k + if k = i then 1 else 0)
-    have hm (x y : T) (hm' : δ x y = Option.elim' 0 m) : J (L := T)
-        (fun σ => f (σ ∘ some ∘ some) * C x y σ) (δ x y) v₀ =
-        J (fun σ => f (σ ∘ some ∘ some) * C x y σ) (Option.elim' 0 m) v₀ :=
-      congrArg (fun k : T → ℕ => J (fun σ => f (σ ∘ some ∘ some) * C x y σ) k v₀) hm'
-    constructor
-    · have hb : δ (ss i) a = Option.elim' 0 m := by
-        funext k
-        simp only [δ, ss, a, m]
-        rw [Option.elim'_add_ite_some, Option.elim'_add_ite_some]
-        simp only [Option.elim'_add_ite_some, Option.elim'_add_ite_none, zero_add]
-      exact (hm (ss i) a hb).trans (hpad (hFm some (some i) none) m)
-    · have hb : δ a (ss i) = Option.elim' 0 m := by
-        funext k
-        simp only [δ, ss, a, m]
-        rw [Option.elim'_add_ite_some, Option.elim'_add_ite_some]
-        simp only [Option.elim'_add_ite_some, Option.elim'_add_ite_none, zero_add]
-      exact (hm a (ss i) hb).trans (hpad (hFm some none (some i)) m)
-  have hDiag : G a a = J (fun σ => f (σ ∘ some) * C' none none σ) (Option.elim' 2 d) v₀ := by
-    have hb : δ a a = Option.elim' 0 (Option.elim' 2 d) := by
-      funext k
-      simp only [δ, a]
-      rw [Option.elim'_add_ite_some, Option.elim'_add_ite_some]
-      simp only [Option.elim'_add_ite_none, zero_add, Nat.reduceAdd]
-    have hp := hpad (hFm some none none) (Option.elim' 2 d)
-    exact (congrArg (fun k : T → ℕ => J (fun σ => f (σ ∘ some ∘ some) * C a a σ) k v₀) hb).trans hp
-  have hTwo : G b a = J (fun σ => f (σ ∘ some ∘ some) * C' b a σ)
-      (Option.elim' 1 (Option.elim' 1 d)) v₀ := by
-    apply congrArg (fun k : T → ℕ => J (fun σ => f (σ ∘ some ∘ some) * C b a σ) k v₀)
-    funext k
-    rcases k with _ | (_ | k)
-    · rfl
-    · rfl
-    · change d k + (if ss k = b then 1 else 0) + (if ss k = a then 1 else 0) = d k
-      simp only [ite_eq_right (hsa k), ite_eq_right (hsb k), add_zero]
-  have hsum : (∑ i : T, ∑ j : T, replicaPairCoeff R i j * G i j) =
-      (∑ i : R, ∑ j : R, G (ss i) (ss j)) -
-        (Fintype.card R : ℝ) * (∑ i : R, G (ss i) a) - (Fintype.card R : ℝ) * G a a -
-        (Fintype.card R : ℝ) * (∑ j : R, G a (ss j)) +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) * G b a := by
-    simp only [T, Fintype.sum_option, replicaPairCoeff, ss, a, b, zero_mul, one_mul,
-      Finset.sum_const_zero, Finset.sum_add_distrib, ← Finset.mul_sum, neg_mul,
-      Finset.sum_neg_distrib]
-    ring
-  have hOldSum : (∑ i : R, ∑ j : R, G (ss i) (ss j)) =
-      (∑ i : R, J (fun σ => f σ * (X (σ i) ⬝ᵥ X (σ i) - (Y ⬝ᵥ Y + c ^ 2)))
-        (fun k => d k + if k = i then 2 else 0) v₀) +
-      (∑ i : R, ∑ j ∈ Finset.univ.erase i,
-        J (fun σ => f σ * (X (σ i) ⬝ᵥ X (σ j) - Y ⬝ᵥ Y))
-          (fun k => d k + (if k = i then 1 else 0) + if k = j then 1 else 0) v₀) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.add_sum_erase _ (fun j => G (ss i) (ss j)) (Finset.mem_univ i)]
-    apply congrArg₂ (· + ·)
-    · rw [hOld]
-      refine congrArg₂ (fun (F : (R → E) → ℝ) (b : R → ℕ) => J F b v₀) ?_ ?_
-      · funext σ
-        simp only [C', ite_true]
-      · funext k
-        by_cases hki : k = i <;> simp [hki, add_assoc]
-    · refine Finset.sum_congr rfl fun j hj => ?_
-      rw [hOld]
-      simp only [C', ite_eq_right (Finset.mem_erase.1 hj).1.symm, add_zero]
-  refine h.congr_deriv (congrArg ((1 / 2 : ℝ) * ·) ?_)
-  change _ = ∑ i : T, ∑ j : T, replicaPairCoeff R i j * G i j
-  rw [hsum, hOldSum, hDiag, hTwo]
-  simp_rw [fun i => (hOne i).1, fun i => (hOne i).2]
-  have hn (i : R) : (none : Option R) ≠ some i := (Option.some_ne_none i).symm
-  have hba : b ≠ a := (Option.some_ne_none (none : Option R)).symm
-  simp only [C', C_diag, C_off, ite_eq_right hba,
-    Option.some_ne_none, hn, ite_true, ite_false, add_zero]
-  rfl
+    exact integral_pi_comp_injective_prod (ν v₀ ω w) he (g := fun k p => Q (b k) (S v₀ w p))
+      (fun k hk p => by simp only [hb k hk, Q, iteratedDeriv_zero, div_self (hW _).ne'])
+      (fun σ m => F (fun r => (σ r).1) * m)
+      ((hF.comp (measurable_pi_iff.2 fun k => measurable_fst.comp (measurable_pi_apply k))).mul
+        (Finset.measurable_prod _ fun k _ => (((hWm.iteratedDeriv _).div hWm).comp (hSm w)).comp
+          (measurable_pi_apply k))).aestronglyMeasurable
+  · exact (Measurable.dotProduct (measurable_pi_iff.2 hXm) (measurable_pi_iff.2 hXm)).sub_const _
+  · exact (Measurable.dotProduct ((measurable_pi_iff.2 hXm).comp measurable_fst)
+      ((measurable_pi_iff.2 hXm).comp measurable_snd)).sub_const _
+  · have hC (a b : T) (σ : T → E) : (if a = b then X (σ a) ⬝ᵥ X (σ a) - (Y ⬝ᵥ Y + c ^ 2)
+        else X (σ a) ⬝ᵥ X (σ b) - Y ⬝ᵥ Y) = C a b σ := by
+      by_cases h : a = b <;> simp [C, h]
+    simp only [T] at hC
+    simp only [hC]
+    rfl
 
 /-- Differentiate the normalized replica average twice, using four fresh replica slots. -/
 theorem hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div
@@ -320,23 +232,13 @@ theorem hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iter
       hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb horth c hW hW₁ hWd hB hQb
       (inc d a b) (hInc a b) (hFm a b) (hFb a b) hv₀
   have hD₂' :
-      HasDerivAt D ((1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b * D₂ a b) v₀ := by
-    have hSum :
-        HasDerivAt (fun v => ∑ a : T, ∑ b : T,
-            replicaPairCoeff R a b * J (F a b) (inc d a b) v)
-          (∑ a : T, ∑ b : T, replicaPairCoeff R a b * D₂ a b) v₀ := by
-      refine HasDerivAt.fun_sum fun a _ => HasDerivAt.fun_sum fun b _ => ?_
-      exact (hD₂ a b).const_mul (replicaPairCoeff R a b)
-    exact hSum.const_mul (1 / 2)
+      HasDerivAt D ((1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b * D₂ a b) v₀ :=
+    (HasDerivAt.fun_sum fun a _ => HasDerivAt.fun_sum fun b _ =>
+      (hD₂ a b).const_mul (replicaPairCoeff R a b)).const_mul (1 / 2)
   refine hD₂'.congr_of_eventuallyEq ?_
   filter_upwards [Ioo_mem_nhds hv₀.1 hv₀.2] with v hv
-  have h₁ : ∀ j < n + 2, Differentiable ℝ (iteratedDeriv j W) :=
-    fun j hj => hWd j (by omega)
-  have h₂ : ∀ j ≤ n + 2, ∀ x, |iteratedDeriv j W x / W x| ≤ B :=
-    fun j hj => hQb j (by omega)
-  have h : HasDerivAt (J f d) (D v) v :=
-    hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div_sum μ P₀
-      hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb horth c hW hW₁ h₁ hB h₂ d hd hf hfb hv
-  exact h.deriv
+  exact (hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div_sum μ P₀
+    hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb horth c hW hW₁ (fun j hj => hWd j (by omega)) hB
+    (fun j hj => hQb j (by omega)) d hd hf hfb hv).deriv
 
 end MeasureTheory

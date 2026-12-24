@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDistributionalEquation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
-public import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
 # The cavity recursion on laws for Ising models on random trees
@@ -21,8 +20,6 @@ their law (Krzakala–Zdeborová, Section 4.3.2, "population dynamics"). A node 
 
 ## Main results
 
-* `Real.tendsto_iterate_tanh_mul_artanh`: the recursion at zero field contracts to `0` below the
-  critical coupling;
 * `MeasureTheory.existsUnique_isFixedPt_cavityBias`: if `E[d |tanh J|] < 1` (the high temperature
   or low connectivity regime) there is exactly one law of the bias which reproduces itself;
 * `MeasureTheory.existsUnique_isFixedPt_cavityMagnetization`: for a fixed coupling, the same for
@@ -38,71 +35,6 @@ Geometric convergence of the iteration is
 
 open Real Set Finset ProbabilityTheory
 open scoped ENNReal NNReal
-
-namespace Real
-
-/-- **The magnetization of a spin whose `d` neighbours have magnetizations at most `u`**: it is at
-most `tanh (d artanh (a u))`, where `a` is the hyperbolic tangent of the coupling. -/
-theorem abs_tanh_sum_artanh_le {ι : Type*} (s : Finset ι) {a u : ℝ} (ha : 0 ≤ a) (hau : a * u < 1)
-    {w : ι → ℝ} (hw : ∀ i ∈ s, |w i| ≤ u) :
-    |tanh (∑ i ∈ s, artanh (a * w i))| ≤ tanh (#s * artanh (a * u)) := by
-  have hmsg (i) (hi : i ∈ s) : |artanh (a * w i)| ≤ artanh (a * u) := by
-    have hbound : |a * w i| ≤ a * u := by
-      rw [abs_mul, abs_of_nonneg ha]
-      exact mul_le_mul_of_nonneg_left (hw i hi) ha
-    obtain ⟨h1, h2⟩ := abs_le.1 hbound
-    refine abs_le.2 ⟨?_, artanh_le_artanh (by linarith) hau h2⟩
-    rw [neg_le, ← artanh_neg_eq_neg_artanh]
-    exact artanh_le_artanh (by linarith) hau (by linarith)
-  obtain ⟨h1, h2⟩ := abs_le.1 ((abs_sum_le_sum_abs _ _).trans
-    ((sum_le_card_nsmul _ _ _ hmsg).trans_eq (nsmul_eq_mul _ _)))
-  refine abs_le.2 ⟨?_, tanh_strictMono.monotone h2⟩
-  rw [← tanh_neg]
-  exact tanh_strictMono.monotone h1
-
-/-- **Below the critical coupling the cavity recursion at zero field contracts to `0`**: if
-`d a ≤ 1`, the iterates of `M ↦ tanh (d artanh (a M))` started from `1` stay in `[0, 1]` and tend to
-`0`. -/
-theorem tendsto_iterate_tanh_mul_artanh {a d : ℝ} (ha0 : 0 ≤ a) (ha1 : |a| < 1) (hd0 : 0 ≤ d)
-    (hd : d * a ≤ 1) :
-    (∀ n, (fun M => tanh (d * artanh (a * M)))^[n] 1 ∈ Icc (0 : ℝ) 1) ∧
-      Filter.Tendsto (fun n => (fun M => tanh (d * artanh (a * M)))^[n] 1) Filter.atTop
-        (nhds 0) := by
-  set g : ℝ → ℝ := fun M => tanh (d * artanh (a * M)) with hg
-  have hmem : ∀ M ∈ Icc (0 : ℝ) 1, a * M ∈ Ioo (-1 : ℝ) 1 := fun M hM =>
-    ⟨by linarith [mul_nonneg ha0 hM.1],
-      (mul_le_of_le_one_right ha0 hM.2).trans_lt (abs_lt.1 ha1).2⟩
-  have hgmono : MonotoneOn g (Icc 0 1) := fun x hx y hy hxy => tanh_strictMono.monotone <|
-    mul_le_mul_of_nonneg_left (artanh_le_artanh (hmem x hx).1 (hmem y hy).2
-      (mul_le_mul_of_nonneg_left hxy ha0)) hd0
-  have hgmaps : MapsTo g (Icc 0 1) (Icc 0 1) := fun M hM => by
-    refine ⟨?_, (tanh_lt_one _).le⟩
-    simpa [hg] using hgmono (left_mem_Icc.2 zero_le_one) hM hM.1
-  set u : ℕ → ℝ := fun n => g^[n] 1 with hu
-  have humem : ∀ n, u n ∈ Icc (0 : ℝ) 1 := fun n => hgmaps.iterate n (by simp)
-  have husucc : ∀ n, u (n + 1) = g (u n) := fun n => Function.iterate_succ_apply' g n 1
-  have huanti : Antitone u := by
-    refine antitone_nat_of_succ_le fun n => ?_
-    induction n with
-    | zero => exact (humem 1).2
-    | succ n ih =>
-      rw [husucc (n + 1), husucc n]
-      exact hgmono (husucc n ▸ humem (n + 1)) (humem n) (husucc n ▸ ih)
-  have hlim := tendsto_atTop_ciInf huanti ⟨0, forall_mem_range.2 fun n => (humem n).1⟩
-  have hlmem : ⨅ n, u n ∈ Icc (0 : ℝ) 1 := isClosed_Icc.mem_of_tendsto hlim (.of_forall humem)
-  -- the limit is a fixed point, and `0` is the only one
-  have hgl : g (⨅ n, u n) = ⨅ n, u n := by
-    refine isFixedPt_of_tendsto_iterate hlim (continuous_tanh.continuousAt.comp ?_)
-    exact continuousAt_const.mul ((continuousOn_artanh.continuousAt
-      (isOpen_Ioo.mem_nhds (hmem _ hlmem))).comp (continuousAt_const.mul continuousAt_id))
-  have hl0 : ⨅ n, u n = 0 := by
-    by_contra h
-    refine (not_lt.2 hd) ((exists_ne_zero_tanh_mul_artanh_iff hd0 ha1).1 ⟨_, h, ?_⟩)
-    rw [mul_comm _ a]
-    exact hgl
-  exact ⟨humem, hl0 ▸ hlim⟩
-
-end Real
 
 namespace MeasureTheory
 

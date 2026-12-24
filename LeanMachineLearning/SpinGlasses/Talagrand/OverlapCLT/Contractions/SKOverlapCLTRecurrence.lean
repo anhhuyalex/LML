@@ -125,15 +125,8 @@ theorem sk_fresh_prod_step_expansion_uniform {Θ : Set (ℝ × ℝ × ℝ)}
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
   have havg (H : (Q → Fin (N + 1) → ℤˣ) → ℝ) : ν H = νf fun σ => H fun r => σ (e r) :=
     (hν H).trans (integral_congr_ae (ae_of_all _ fun g => integral_pi_comp_equiv e H))
-  have hξ (ε : Q → ℤˣ) : |ep p ε| ≤ 4 := by
-    have hpair (c : Bool) (x y : ℤˣ) : |if c then (x : ℝ) - (y : ℝ) else (y : ℝ)| ≤ 2 := by
-      have hx := Int.abs_units_cast_le_one (R := ℝ) x
-      have hy := Int.abs_units_cast_le_one (R := ℝ) y
-      split_ifs
-      · exact (abs_sub _ _).trans (by linarith)
-      · linarith
-    rw [hep]
-    exact (abs_mul_le_mul_of_abs_le (hpair _ _ _) (hpair _ _ _)).trans_eq (by norm_num)
+  have hξ (ε : Q → ℤˣ) : |ep p ε| ≤ 4 := (congrArg abs (hep p ε)).trans_le
+    (abs_flagged_factor_le _ _ _ _ _ _)
   have h1 := hC β h q hx N _ _ _
     (fun k i => e.injective.ne (flagged_pair_ne (a k) (b k) k.1 (L k) (S k) (hab k) i))
     νf (fun _ => rfl) _ _ (fun k σ => ep k fun r => σ (e r) (Fin.last N))

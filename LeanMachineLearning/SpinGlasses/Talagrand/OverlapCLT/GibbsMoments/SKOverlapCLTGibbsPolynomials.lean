@@ -83,7 +83,7 @@ theorem sk_T_normalized_gaussian_moment_uniform
   simp only [true_and, hP, hS, Bool.true_eq_false, false_and, filter_false, card_empty, pow_zero,
     integral_const, probReal_univ, one_smul, mul_one, Bool.true_or, ite_true, sub_zero, card_univ,
     Real.sqrt_div' _ hm.le] at h
-  refine abs_normalized_moment_sub_le hm ?_
+  refine (abs_normalized_moment_sub_le_iff hm).2 ?_
   convert h using 2
   · refine congrArg (_ - ·) (Eq.trans ?_ hG)
     simp_rw [div_mul_eq_mul_div, prod_div_distrib, integral_div, prod_const, card_univ]

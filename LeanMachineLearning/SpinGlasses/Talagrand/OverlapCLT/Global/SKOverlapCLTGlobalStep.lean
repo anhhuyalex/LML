@@ -98,9 +98,7 @@ theorem sk_global_step_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
 /-- **The leading cavity term of the global factors** (Lemma 1.10.2 for the block products). -/
 theorem sk_global_feedback_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} (e : V ⊕ V ≃ Fin n) (p : V) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ),
-      (β, h, q) ∈ Θ →
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat) → ∀ N : ℕ,
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
@@ -109,6 +107,7 @@ theorem sk_global_feedback_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifo
       ∫ g, ∫ σ, f σ
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+    let qhat : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
     |ν (fun σ => (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
           ∏ u : {u // u ≠ p}, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
             (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q)) -
@@ -121,49 +120,21 @@ theorem sk_global_feedback_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifo
               (σ (skCavityReplicaPairMap j).1 v.castSucc : ℝ) *
                 (σ (skCavityReplicaPairMap j).2 v.castSucc : ℝ) - q)))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-  let κ := {u : V // u ≠ p}
-  let f : κ ≃ Fin (Fintype.card κ) := Fintype.equivFin κ
   have hxy : e (.inl p) ≠ e (.inr p) := e.injective.ne (by simp)
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n (Fintype.card κ) hxy
-    (ι := fun _ => Unit) (fun _ _ => (1 : ℝ))
-  refine ⟨C, hC0, fun β h q qhat hx hqhat N => ?_⟩
-  intro E ν ν₂
-  have ht := hC β h q qhat hx hqhat N (fun j _ => e (.inl (f.symm j).val))
-    (fun j _ => e (.inr (f.symm j).val)) (fun j _ => e.injective.ne (by simp))
-  have hcard : Fintype.card κ + 2 = Fintype.card V + 1 := by
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n
+    (κ := {u : V // u ≠ p}) hxy (ι := fun _ => Unit) (fun _ _ => (1 : ℝ))
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
+  intro E ν ν₂ qhat
+  have ht := hC β h q hx N (fun u _ => e (.inl u.val)) (fun u _ => e (.inr u.val))
+    (fun u _ => e.injective.ne (by simp))
+  have hcard : Fintype.card {u : V // u ≠ p} + 2 = Fintype.card V + 1 := by
     have h0 : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨p⟩
-    have : Fintype.card κ = Fintype.card V - 1 := by
-      rw [Fintype.card_subtype, Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ p),
-        Finset.card_univ]
+    have : Fintype.card {u : V // u ≠ p} = Fintype.card V - 1 := Set.card_ne_eq p
     omega
-  have hF1 : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
-      (∏ j : Fin (Fintype.card κ), ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (e (.inl (f.symm j).val)) v.castSucc : ℝ) * (σ (e (.inr (f.symm j).val)) v.castSucc : ℝ)
-          - q)) = ∏ u : κ, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q) :=
-    fun σ => Equiv.prod_comp f.symm (fun u : κ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q))
-  have hF2 : ∀ σ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-      (∏ j : Fin (Fintype.card κ), ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (some (some (e (.inl (f.symm j).val)))) v.castSucc : ℝ) *
-          (σ (some (some (e (.inr (f.symm j).val)))) v.castSucc : ℝ) - q)) =
-      ∏ u : κ, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
-          (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q) :=
-    fun σ => Equiv.prod_comp f.symm (fun u : κ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
-          (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q))
-  simp only [Finset.univ_unique, Finset.sum_singleton, one_mul, dotProduct, hF1, hF2] at ht
-  rw [hcard] at ht
-  have hcomm : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
-      (∏ u : κ, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q)) *
-        (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) =
-      (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
-        ∏ u : κ, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-          (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q) :=
-    fun σ => mul_comm _ _
-  simp only [hcomm] at ht
+  simp only [Finset.univ_unique, Finset.sum_singleton, one_mul, dotProduct, hcard,
+    fun σ : Fin n → Fin (N + 1) → ℤˣ => mul_comm (∏ u : {u : V // u ≠ p}, ((N + 1 : ℝ)⁻¹ *
+      ∑ v : Fin N, (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q))]
+    at ht
   exact ht
 
 end SpinGlasses

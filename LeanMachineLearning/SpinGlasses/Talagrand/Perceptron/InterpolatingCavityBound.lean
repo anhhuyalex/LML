@@ -19,7 +19,7 @@ from `s = 1` (`ConstraintCavityComparison.lean`) to the `s`-interpolating constr
 The field has the variance one, and the covariance of two replicas differs from `q` by
 `s * (q - R^t)` (`interp_cavity_field_dotProducts`), which is at most `|R - q| + 1 / (N + 1)` in
 absolute value, since `0 ≤ s ≤ 1`. Both results are the general form of Proposition 2.3.5
-(`exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le`) for this field.
+(`exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le` and its version `…_holder`) for this field.
 
 ## Main declarations
 
@@ -213,31 +213,14 @@ theorem abs_integral_interp_deriv_mul_sub_rhat_le_holder
         |weighted - perceptronRhat u q * unweighted| ≤
           K * (observableMoment ^ (1 / p₁) * overlapMoment ^ (1 / p₂) +
             1 / (N + 1) * firstMoment) := by
-  obtain ⟨C, hC, key⟩ := exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le R D
+  obtain ⟨C, hC, key⟩ := exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le_holder R D
   refine ⟨C, hC, ?_⟩
   intro N Ω₀ α _ _ P₀ _ μ_base _ _ E₀ hE₀ hE₀i π hπ r₁ r₂ hr s t q hs ht hq u hd hb f hf M_f hfb
     p₁ p₂ hp γ₁ γ₂ μ₀ X_fn ν_new d_spin average oldObservable weighted unweighted I₁ A₀ B₀
-  obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le (P := P₀)
-    (μ := μ_base) hE₀ hf (ae_of_all _ fun ω => ae_of_all _ (hfb ω))
-  have habs (x : ℝ) : |(|x| ^ p₁)| = |x| ^ p₁ := abs_of_nonneg (Real.rpow_nonneg (abs_nonneg x) _)
-  obtain ⟨hfp, hfp₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le (P := P₀)
-    (μ := μ_base) (G := fun ω a => |f ω a| ^ p₁) (M := M_f ^ p₁) hE₀ (hf.norm.pow_const p₁)
-    (ae_of_all _ fun ω => ae_of_all _ fun a => (habs _).trans_le
-      (Real.rpow_le_rpow (abs_nonneg _) (hfb ω a) hp.pos.le))
-  simp only [habs] at hfp₁
   exact key P₀ μ_base hE₀ hE₀i hπ Xₛ[N, s, t, q] bₛ[N, s, t, q] hq
-    (interp_cavity_field_dotProducts hs ht hq).1 hd hb hf hfi hfi₁
+    (interp_cavity_field_dotProducts hs ht hq).1 hd hb hf hfb
     (d := fun σ τ => |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
       ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q|)
-    (fun _ _ => abs_nonneg _) (abs_sub_interp_dotProduct_le hs ht hq) hr fun i j hij =>
-      integral_integral_pi_tilted_prod_abs_mul_le_holder P₀ γ₁ μ_base γ₂ (E := E₀) hE₀ hE₀i hf
-        ((Option.some_injective _).comp (Option.some_injective _)) hij
-        (V := fun w x => u (Xₛ[N, s, t, q] (π x.1) ⬝ᵥ w + bₛ[N, s, t, q] ⬝ᵥ x.2))
-        (measurable_comp_interp_field hπ hu.measurable s t q) (fun _ _ => hu.abs_le _)
-        (d := fun a b => |((∑ i, (((π a).1 i : ℤ) : ℝ) * (((π b).1 i : ℤ) : ℝ)) +
-          (((π a).2 : ℤ) : ℝ) * (((π b).2 : ℤ) : ℝ)) / (N + 1) - q|)
-        (measurable_overlap_sub_comp hπ q) (fun _ _ => abs_nonneg _)
-        (fun _ _ => abs_perceptron_overlap_sub_le_two hq _ _) hp hfp hfp₁
+    (fun _ _ => abs_nonneg _) (abs_sub_interp_dotProduct_le hs ht hq) hr hp
 
 end SpinGlasses

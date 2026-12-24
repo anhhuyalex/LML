@@ -149,6 +149,21 @@ theorem integral_pi_comp_injective (ν : Measure X) [IsProbabilityMeasure ν] {�
       ∫ σ : R → X, G σ ∂(Measure.pi fun _ : R => ν) :=
   (measurePreserving_pi_comp_injective ν hρ).integral_comp_of_aestronglyMeasurable hG
 
+/-- **Marginal along an injection of the replicas, with marks.** An observable of the replicas
+`ρ r` and of the product of marks `∏ i, g i (τ i)` has the same average under `R'` i.i.d. replicas
+as under `R` i.i.d. replicas, if the mark of every replica outside the range of `ρ` is `1`. -/
+theorem integral_pi_comp_injective_prod {M : Type*} [CommMonoid M] (ν : Measure X)
+    [IsProbabilityMeasure ν] {ρ : R → R'} (hρ : Function.Injective ρ) {g : R' → X → M}
+    (hg : ∀ i ∉ Set.range ρ, ∀ x, g i x = 1) (Φ : (R → X) → M → E)
+    (hΦ : AEStronglyMeasurable (fun σ => Φ σ (∏ r, g (ρ r) (σ r)))
+      (Measure.pi fun _ : R => ν)) :
+    ∫ τ : R' → X, Φ (fun r => τ (ρ r)) (∏ i, g i (τ i)) ∂(Measure.pi fun _ : R' => ν) =
+      ∫ σ : R → X, Φ σ (∏ r, g (ρ r) (σ r)) ∂(Measure.pi fun _ : R => ν) := by
+  rw [← integral_pi_comp_injective ν hρ _ hΦ]
+  refine integral_congr_ae (ae_of_all _ fun τ => congrArg (Φ _) ?_)
+  exact (Fintype.prod_of_injective ρ hρ _ _ (fun i hi => hg i hi _)
+    fun _ => rfl).symm
+
 /-- **Moving one replica to a fresh one, general form.** If `F` does not depend on the replica
 `k`, then the average of `Φ (F σ) (σ i) (σ k)` equals that of `Φ (F σ) (σ i) (σ x₀)`, where `x₀`
 is a replica outside the range of the injection `e` and `i ≠ k`. Products, scalar multiples and

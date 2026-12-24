@@ -30,7 +30,8 @@ form serves the interpolating constraint of Section 2.4 (`InterpolatingCavityBou
 * `SpinGlasses.integral_integral_smartPath_succ_eq_cavity_field`: the average with `M + 1`
   constraints is the average with `M` constraints and one new field.
 * `SpinGlasses.exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le`: Proposition 2.3.5 for any old
-  system and any new field of variance one.
+  system and any new field of variance one, and `…_holder` for bounded observables with conjugate
+  exponents.
 * `SpinGlasses.abs_integral_smartPath_deriv_mul_sub_rhat_le_holder`, `…_first_moment` and
   `…_of_ae_abs_le`: Proposition 2.3.5 with conjugate exponents and at the two endpoints.
 
@@ -246,6 +247,66 @@ theorem exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le (R : Type uR) [Finty
     (fun x => (hu.abs_deriv_le x).trans (le_abs_self D))
     (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
     (fun x => (hb3 x).trans (le_abs_self D)) hr hm
+
+/-- **Proposition 2.3.5 (2.62), general form with conjugate exponents.** The bound of
+`exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le` for a bounded observable `f`, with the overlap
+error estimated by Hölder's inequality. -/
+theorem exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le_holder (R : Type uR) [Fintype R]
+    (D : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {Ω : Type uΩ} {α : Type uα} {L : Type uL} {K₁ : Type uK₁} {K₂ : Type uK₂}
+      [MeasurableSpace Ω] [MeasurableSpace α] [Finite L] [MeasurableSpace L]
+      [MeasurableSingletonClass L] [Fintype K₁] [Fintype K₂]
+      (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ]
+      {E : Ω → α → ℝ}, (Measurable fun p : Ω × α => E p.1 p.2) →
+      (∀ ω, Integrable (fun a => Real.exp (E ω a)) μ) →
+      ∀ {π : α → L}, Measurable π → ∀ (X : L → K₁ → ℝ) (b : K₂ → ℝ) {q : ℝ},
+      q ∈ Set.Icc (0 : ℝ) 1 → (∀ l, X l ⬝ᵥ X l + b ⬝ᵥ b = 1) → ∀ {u : ℝ → ℝ},
+      (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+      (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+      ∀ {f : Ω → (R → α) → ℝ}, (Measurable fun p : Ω × (R → α) => f p.1 p.2) →
+      ∀ {Mf : ℝ}, (∀ ω a, |f ω a| ≤ Mf) → ∀ {d : L → L → ℝ} {ε : ℝ}, (∀ l l', 0 ≤ d l l') →
+      (∀ l l', |q - X l ⬝ᵥ X l'| ≤ d l l' + ε) → ∀ {r₁ r₂ : R}, r₁ ≠ r₂ →
+      ∀ {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
+      |(∫ p : Ω × (K₁ → ℝ), ∫ a : R → α × (K₂ → ℝ), f p.1 (fun r => (a r).1) *
+          (deriv u (X (π (a r₁).1) ⬝ᵥ p.2 + b ⬝ᵥ (a r₁).2) *
+            deriv u (X (π (a r₂).1) ⬝ᵥ p.2 + b ⬝ᵥ (a r₂).2))
+          ∂(Measure.pi fun _ : R => ((μ.tilted (E p.1)).prod γ[K₂]).tilted
+            fun x => u (X (π x.1) ⬝ᵥ p.2 + b ⬝ᵥ x.2)) ∂(P.prod γ[K₁])) -
+        perceptronRhat u q * ∫ p : Ω × (K₁ → ℝ), ∫ a : R → α × (K₂ → ℝ),
+          f p.1 (fun r => (a r).1) ∂(Measure.pi fun _ : R => ((μ.tilted (E p.1)).prod
+            γ[K₂]).tilted fun x => u (X (π x.1) ⬝ᵥ p.2 + b ⬝ᵥ x.2)) ∂(P.prod γ[K₁])| ≤
+      C * ((∫ p : Ω × (K₁ → ℝ), ∫ a : R → α × (K₂ → ℝ), |f p.1 fun r => (a r).1| ^ p₁
+          ∂(Measure.pi fun _ : R => ((μ.tilted (E p.1)).prod γ[K₂]).tilted
+            fun x => u (X (π x.1) ⬝ᵥ p.2 + b ⬝ᵥ x.2)) ∂(P.prod γ[K₁])) ^ (1 / p₁) *
+        (∫ p : Ω × (K₁ → ℝ), ∫ a : Fin 2 → α × (K₂ → ℝ), d (π (a 0).1) (π (a 1).1) ^ p₂
+          ∂(Measure.pi fun _ : Fin 2 => ((μ.tilted (E p.1)).prod γ[K₂]).tilted
+            fun x => u (X (π x.1) ⬝ᵥ p.2 + b ⬝ᵥ x.2)) ∂(P.prod γ[K₁])) ^ (1 / p₂) +
+        ε * ∫ p : Ω × (K₁ → ℝ), ∫ a : R → α × (K₂ → ℝ), |f p.1 fun r => (a r).1|
+          ∂(Measure.pi fun _ : R => ((μ.tilted (E p.1)).prod γ[K₂]).tilted
+            fun x => u (X (π x.1) ⬝ᵥ p.2 + b ⬝ᵥ x.2)) ∂(P.prod γ[K₁])) := by
+  obtain ⟨C, hC, key⟩ := exists_abs_integral_deriv_mul_deriv_sub_rhat_mul_le R D
+  refine ⟨C, hC, ?_⟩
+  intro Ω α L K₁ K₂ _ _ _ _ _ _ _ P _ μ _ _ E hE hEi π hπ X b q hq hX u hd hb f hf Mf hfb d ε
+    hd0 hdε r₁ r₂ hr p₁ p₂ hp
+  obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
+  obtain ⟨Md, hMd⟩ := (Set.finite_range fun p : L × L => d p.1 p.2).bddAbove
+  have habs (x : ℝ) : |(|x| ^ p₁)| = |x| ^ p₁ := abs_of_nonneg (Real.rpow_nonneg (abs_nonneg x) _)
+  obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le (P := P)
+    (μ := μ) hE hf (ae_of_all _ fun ω => ae_of_all _ (hfb ω))
+  obtain ⟨hfp, hfp₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le (P := P)
+    (μ := μ) (G := fun ω a => |f ω a| ^ p₁) (M := Mf ^ p₁) hE (hf.norm.pow_const p₁)
+    (ae_of_all _ fun ω => ae_of_all _ fun a => (habs _).trans_le
+      (Real.rpow_le_rpow (abs_nonneg _) (hfb ω a) hp.pos.le))
+  simp only [habs] at hfp₁
+  exact key P μ hE hEi hπ X b hq hX hd hb hf hfi hfi₁ hd0 hdε hr fun i j hij =>
+    integral_integral_pi_tilted_prod_abs_mul_le_holder P γ[K₁] μ γ[K₂] hE hEi hf
+      ((Option.some_injective _).comp (Option.some_injective _)) hij
+      (V := fun w x => u (X (π x.1) ⬝ᵥ w + b ⬝ᵥ x.2))
+      (hu.measurable.comp (measurable_dotProduct_label_add_dotProduct_label hπ X fun _ => b))
+      (fun _ _ => hu.abs_le _) (d := fun x y => d (π x) (π y))
+      ((measurable_of_countable fun p : L × L => d p.1 p.2).comp
+        ((hπ.comp measurable_fst).prodMk (hπ.comp measurable_snd)))
+      (fun _ _ => hd0 _ _) (fun x y => hMd ⟨(π x, π y), rfl⟩) hp hfp hfp₁
 
 section SmartPath
 

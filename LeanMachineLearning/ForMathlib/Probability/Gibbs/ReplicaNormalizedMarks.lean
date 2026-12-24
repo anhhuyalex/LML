@@ -69,6 +69,24 @@ theorem sum_sum_abs_replicaPairCoeff (R : Type*) [Fintype R] :
     Finset.card_univ, nsmul_eq_mul, mul_one]
   ring
 
+/-- **The pair sum in six groups.** The sum over all pairs with the coefficients
+`replicaPairCoeff`: equal and distinct original replicas, one fresh replica on the right, twice, or
+on the left, and two fresh replicas. -/
+theorem sum_sum_replicaPairCoeff_mul {R : Type*} [Fintype R] [DecidableEq R]
+    (G : Option (Option R) → Option (Option R) → ℝ) :
+    ∑ a, ∑ b, replicaPairCoeff R a b * G a b =
+      (∑ i : R, G (some (some i)) (some (some i))) +
+        (∑ i : R, ∑ j ∈ Finset.univ.erase i, G (some (some i)) (some (some j))) -
+        (Fintype.card R : ℝ) * (∑ i : R, G (some (some i)) (some none)) -
+        (Fintype.card R : ℝ) * G (some none) (some none) -
+        (Fintype.card R : ℝ) * (∑ j : R, G (some none) (some (some j))) +
+        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) * G none (some none) := by
+  simp only [Fintype.sum_option, replicaPairCoeff, zero_mul, one_mul, Finset.sum_const_zero,
+    Finset.sum_add_distrib, ← Finset.mul_sum, neg_mul, Finset.sum_neg_distrib,
+    fun i : R => (Finset.add_sum_erase _ (fun j => G (some (some i)) (some (some j)))
+      (Finset.mem_univ i)).symm]
+  ring
+
 /-- Padding with two fresh replicas of order zero and raising two orders by one keeps every
 order at most `n + 2`. -/
 theorem elim'_add_ite_add_ite_le [DecidableEq R] {n : ℕ} {d : R → ℕ} (hd : ∀ i, d i ≤ n)
@@ -79,6 +97,14 @@ theorem elim'_add_ite_add_ite_le [DecidableEq R] {n : ℕ} {d : R → ℕ} (hd :
     rcases i with _ | (_ | i)
     exacts [Nat.zero_le _, Nat.zero_le _, hd _]
   split <;> split <;> omega
+
+/-- Padding with two fresh replicas of order zero and raising two orders by one raises the total
+order by two. -/
+theorem sum_elim'_add_ite_add_ite [Fintype R] [DecidableEq R] (d : R → ℕ)
+    (a b : Option (Option R)) :
+    ∑ i, (Option.elim' 0 (Option.elim' 0 d) i + (if i = a then 1 else 0) +
+      (if i = b then 1 else 0)) = (∑ i, d i) + 2 := by
+  simp [Finset.sum_add_distrib, Fintype.sum_option, add_assoc]
 
 /-- Reading an observable on some replicas and multiplying by a centered covariance of two
 replicas preserves measurability. -/
@@ -195,36 +221,19 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
   have hW₀d : Differentiable ℝ W := by simpa only [iteratedDeriv_zero] using hWd 0 (by omega)
   have hW₁d : Differentiable ℝ (deriv W) := by
     simpa only [iteratedDeriv_one] using hWd 1 (by omega)
-  have hUd (x : ℝ) : HasDerivAt U (Q 1 x) x := by
-    simpa only [Q, iteratedDeriv_one] using ((hW₀d x).hasDerivAt.log (hW x).ne')
-  have hU₁ : deriv U = Q 1 := funext fun x => (hUd x).deriv
-  have hQ₁d (x : ℝ) : HasDerivAt (Q 1) (Q 2 x - Q 1 x ^ 2) x := by
-    simpa only [Q, iteratedDeriv_one, pow_two] using
-      hasDerivAt_iteratedDeriv_div_self (j := 1) (hW x).ne' (hW₀d x)
-        (by simpa only [iteratedDeriv_one] using hW₁d x)
-  have hU₂ (x : ℝ) : deriv (deriv U) x + deriv U x ^ 2 = Q 2 x := by
-    rw [hU₁, (hQ₁d x).deriv, sub_add_cancel]
-  have hU₂b (x : ℝ) : |deriv (deriv U) x| ≤ 2 * B ^ 2 := by
-    rw [hU₁, (hQ₁d x).deriv]
-    refine (abs_sub _ _).trans ?_
-    rw [abs_pow]
-    have hB₀ : 0 ≤ B := zero_le_one.trans hB
-    have h₁ : |Q 1 x| ^ 2 ≤ B ^ 2 :=
-      pow_le_pow_left₀ (abs_nonneg _) (hQb 1 (by omega) x) 2
-    nlinarith [hQb 2 (by omega) x, mul_le_mul_of_nonneg_left hB hB₀]
+  obtain ⟨hU, hU', hU₁, hU₂, hU₂b⟩ := deriv_log_eq_iteratedDeriv_div_self (v := U)
+    (fun _ => rfl) (fun x => (hW x).ne') hW₀d hW₁d hB (hQb 1 (by omega)) (hQb 2 (by omega))
+  replace hU₁ : deriv U = Q 1 := hU₁
+  replace hU₂ (x : ℝ) : deriv (deriv U) x + deriv U x ^ 2 = Q 2 x := hU₂ x
   have hψ (r : R) :=
     differentiable_and_abs_deriv_le_iteratedDeriv_div_self (fun x => (hW x).ne') hW₀d hW₁d
       (hWd (d r) (by have := hd r; omega)) (hWd (d r + 1) (by have := hd r; omega)) hB
       (fun i hi => hQb i (by have := hd r; omega))
   obtain ⟨-, -, -, -, -, -, h⟩ :=
     hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt μ P₀ hκ hB₀ hmom hE₀m
-      hE₀_conf hE₀_low X Y hXm hXb horth c (u := U)
-      (fun x => (hUd x).differentiableAt)
-      (hU₁.symm ▸ fun x => (hQ₁d x).differentiableAt)
-      (fun x => Real.log_nonpos (hW x).le (hW₁ x))
-      (fun x => by
-        rw [hU₁]
-        exact hQb 1 (by omega) x) hU₂b
+      hE₀_conf hE₀_low X Y hXm hXb horth c (u := U) hU hU'
+      (fun x => Real.log_nonpos (hW x).le (hW₁ x)) (fun x =>
+        (congrArg abs (congrFun hU₁ x)).trans_le (hQb 1 (by omega) x)) hU₂b
       (fun r => Q (d r)) (fun r => (hψ r).1) (fun r => (hψ r).2.1)
       (fun r => (hψ r).2.2.1) (fun r => (hψ r).2.2.2.1) (fun r => (hψ r).2.2.2.2)
       hf hfb hv₀
@@ -234,60 +243,30 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
           Q (d r) x * deriv (deriv U) x + Q (d r) x * deriv U x ^ 2 = Q (d r + 2) x :=
     deriv_iteratedDeriv_div_self_add_mul_deriv_log (fun x => (hW x).ne') hW₀d hW₁d
       (hWd (d r) (by have := hd r; omega)) (hWd (d r + 1) (by have := hd r; omega)) x
-  refine h.congr_deriv ?_
-  dsimp only [J]
+  have hcongr {L : Type u} [Fintype L] {F F' : (K → ℝ) → (L → E × ℝ) → ℝ}
+      (hF : ∀ w σ, F w σ = F' w σ) :
+      (∫ ω, ∫ w, ∫ σ, F w σ ∂(Measure.pi fun _ : L => ν v₀ ω w)
+        ∂(Measure.pi fun _ : K => gaussianReal 0 1) ∂P₀) =
+      ∫ ω, ∫ w, ∫ σ, F' w σ ∂(Measure.pi fun _ : L => ν v₀ ω w)
+        ∂(Measure.pi fun _ : K => gaussianReal 0 1) ∂P₀ := by
+    simp only [hF]
+  have hone (g : R → E × ℝ) (w : K → ℝ) (i : R) (k : ℕ) := prod_add_ite_eq_mul_prod_erase
+    (fun j r => Q j (S v₀ w (g r))) d i k
+  refine h.congr_deriv (congrArg ((1 / 2 : ℝ) * ·) ?_)
   simp_rw [fun r x => (hcorr r x).2, fun r x => (hcorr r x).1, hU₂, hU₁]
-  apply congrArg ((1 / 2 : ℝ) * ·)
-  let nR := (Fintype.card R : ℝ)
-  refine congrArg₂ (· + ·)
-    (congrArg₂ (· - ·)
-      (congrArg₂ (· - ·)
-        (congrArg₂ (· - ·) (congrArg₂ (· + ·) ?diag ?off) (congrArg (nR * ·) ?offNewRight))
-        (congrArg (nR * ·) ?diagNew))
-      (congrArg (nR * ·) ?offNewLeft))
-    (congrArg ((nR * (nR + 1)) * ·) ?twoNew)
-  case' diag =>
-    refine Finset.sum_congr rfl fun i _ => ?_
-  case' off =>
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j hj => ?_
-  case' offNewRight =>
-    refine Finset.sum_congr rfl fun i _ => ?_
-  case' offNewLeft =>
-    refine Finset.sum_congr rfl fun i _ => ?_
+  refine congrArg₂ (· + ·) (congrArg₂ (· - ·) (congrArg₂ (· - ·) (congrArg₂ (· - ·)
+    (congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ => hcongr fun w σ => ?_)
+      (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j hj => hcongr fun w σ => ?_))
+    (congrArg _ (Finset.sum_congr rfl fun i _ => hcongr fun w σ => ?_)))
+    (congrArg _ (hcongr fun w σ => ?_)))
+    (congrArg _ (Finset.sum_congr rfl fun j _ => hcongr fun w σ => ?_)))
+    (congrArg _ (hcongr fun w σ => ?_))
+  · rw [hone]
+  · rw [prod_add_ite_add_ite_eq_mul_prod_erase_erase (fun k r => Q k (S v₀ w (σ r))) d
+      (Finset.ne_of_mem_erase hj)]
   all_goals
-    apply integral_congr_ae
-    refine ae_of_all _ fun ω => ?_
-    apply integral_congr_ae
-    refine ae_of_all _ fun w => ?_
-    apply integral_congr_ae
-    refine ae_of_all _ fun σ => ?_
-    dsimp only [Function.comp_apply]
-  case diag =>
-    rw [prod_add_ite_eq_mul_prod_erase (fun j r => Q j (S v₀ w (σ r))) d i 2]
-  case off =>
-    rw [prod_add_ite_add_ite_eq_mul_prod_erase_erase
-      (fun k r => Q k (S v₀ w (σ r))) d (Finset.mem_erase.1 hj).1]
-  case offNewRight =>
-    rw [Fintype.prod_option]
-    simp only [Option.elim'_none, Option.elim'_some]
-    rw [prod_add_ite_eq_mul_prod_erase (fun j r => Q j (S v₀ w (σ (some r)))) d i 1]
-    dsimp only [S, C_off, Function.comp_apply]
-    ac_rfl
-  case diagNew =>
-    rw [Fintype.prod_option]
-    simp only [Option.elim'_none, Option.elim'_some]
-    dsimp only [S, C_diag, Function.comp_apply]
-    ac_rfl
-  case offNewLeft =>
-    rw [Fintype.prod_option]
-    simp only [Option.elim'_none, Option.elim'_some]
-    rw [prod_add_ite_eq_mul_prod_erase (fun j r => Q j (S v₀ w (σ (some r)))) d i 1]
-    dsimp only [S, C_off, Function.comp_apply]
-    ac_rfl
-  case twoNew =>
-    rw [Fintype.prod_option, Fintype.prod_option]
-    simp only [Option.elim'_none, Option.elim'_some]
-    dsimp only [S, C_off, Function.comp_apply]
+    simp only [Fintype.prod_option, Option.elim'_none, Option.elim'_some, hone]
+    dsimp only [S, C_diag, C_off, Function.comp_apply]
     ac_rfl
 
 end MeasureTheory
