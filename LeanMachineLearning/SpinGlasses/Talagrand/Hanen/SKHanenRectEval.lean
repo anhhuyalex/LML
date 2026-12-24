@@ -123,8 +123,12 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
     rw [Fintype.card_fin]; push_cast; ring
   have hexp' : ((2 * m + 1 : ℕ) : ℝ) / 2 = m + 1 / 2 := by push_cast; ring
   rw [hexp] at hdev
-  rw [hexp', inv_pow, inv_mul_eq_div, ← Real.rpow_natCast _ m,
-    ← abs_normalized_moment_sub_le_iff (by positivity), skCavityPathMean_one, ← integral_const_mul]
+  have hscale (X Z : ℝ) (h : |((N : ℝ) + 1) ^ (m : ℝ) * X - Z| ≤ C / √((N : ℝ) + 1)) :
+      |X - ((N : ℝ) + 1)⁻¹ ^ m * Z| ≤ C / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
+    rw [hexp', inv_pow, inv_mul_eq_div, ← Real.rpow_natCast _ m]
+    exact (abs_normalized_moment_sub_le_iff (by positivity)).1 h
+  refine hscale _ _ ?_
+  rw [skCavityPathMean_one, ← integral_const_mul]
   obtain ⟨V, hVs, -, -, hVz⟩ :=
     exists_rect_pairWeight_coeff pairMap hxy hdisj (Real.sqrt (skOverlapVariance% β h q))
   convert hdev using 4

@@ -42,10 +42,13 @@ theorem integral_spin_diff_mul_left_of_invariant {ι : Type*} [Fintype ι] [Deci
       integral_sub Integrable.of_finite Integrable.of_finite,
       integral_const, probReal_univ, one_smul, integral_mul_const,
       integral_count_tilted_units_int_eq_tanh]
+  have hcosh : 1 - Real.tanh Y ^ 2 = ((Real.cosh Y)⁻¹) ^ 2 := by
+    rw [Real.one_sub_tanh_sq, one_div, inv_pow]
   simp_rw [hin]
-  rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const,
-    probReal_univ, one_smul, integral_const_mul, integral_count_tilted_units_int_eq_tanh,
-    ← pow_two, Real.one_sub_tanh_sq, one_div, ← inv_pow]
+  rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul,
+    integral_count_tilted_units_int_eq_tanh, ← hcosh]
+  simp only [integral_const, probReal_univ, one_smul]
+  ring
 
 /-- Selecting the second endpoint reverses the sign of the contraction. -/
 theorem integral_spin_diff_mul_selected_of_invariant {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -103,19 +106,11 @@ theorem integral_spin_diff_prod_selected {ι κ : Type*} [Fintype ι] [Decidable
       congr 1
       apply prod_congr rfl
       intro w hw
-      have hvw : v ≠ w := by
-        intro heq
-        subst w
-        exact hv hw
-      obtain ⟨h1, h2, h3, h4⟩ := hdisj v (mem_cons_self _ _) w (mem_cons_of_mem hw) hvw
-      have hn1 : (pairMap w).1 ≠ i := by
+      obtain ⟨h1, h2, h3, h4⟩ := hdisj v (mem_cons_self _ _) w (mem_cons_of_mem hw)
+        (ne_of_mem_of_not_mem hw hv).symm
+      obtain ⟨hn1, hn2⟩ : (pairMap w).1 ≠ i ∧ (pairMap w).2 ≠ i := by
         rcases hi with rfl | rfl
-        · exact h1.symm
-        · exact h3.symm
-      have hn2 : (pairMap w).2 ≠ i := by
-        rcases hi with rfl | rfl
-        · exact h2.symm
-        · exact h4.symm
+        exacts [⟨h1.symm, h2.symm⟩, ⟨h3.symm, h4.symm⟩]
       cases b w <;> simp only [Bool.false_eq_true, ite_false, ite_true,
         Function.update_of_ne hn1, Function.update_of_ne hn2]
     have he (ε : ι → ℤˣ) : (∏ w ∈ cons v V hv,
@@ -129,14 +124,13 @@ theorem integral_spin_diff_prod_selected {ι κ : Type*} [Fintype ι] [Decidable
     simp_rw [he]
     rw [integral_spin_diff_mul_selected_of_invariant Y _ _
       (hxy v (mem_cons_self _ _)) (b v) G (hG _ (Or.inl rfl)) (hG _ (Or.inr rfl))]
-    have hrest := ih (fun w hw => hxy w (mem_cons_of_mem hw))
+    have hrest : (∫ ε : ι → ℤˣ, G ε ∂(Measure.pi fun _ : ι =>
+        Measure.count.tilted fun s : ℤˣ => (s : ℝ) * Y)) = _ := ih
+      (fun w hw => hxy w (mem_cons_of_mem hw))
       (fun u hu w hw huw => hdisj u (mem_cons_of_mem hu) w (mem_cons_of_mem hw) huw)
       (fun ε i t hi => hfhat ε i t (by
         obtain ⟨w, hw, hi⟩ := mem_biUnion.mp hi
         exact mem_biUnion.mpr ⟨w, mem_cons_of_mem hw, hi⟩))
-    change (if b v then (1 : ℝ) else -1) * (Real.cosh Y)⁻¹ ^ 2 *
-      (∫ ε : ι → ℤˣ, G ε ∂(Measure.pi fun _ : ι =>
-        Measure.count.tilted fun s : ℤˣ => (s : ℝ) * Y)) = _
     rw [hrest]
     simp only [prod_cons, card_cons, Nat.mul_add, Nat.mul_one, pow_add]
     ring

@@ -115,7 +115,12 @@ with an umbrella module
 \texttt{LeanMachineLearning/Optimization/Renormalization.lean}.  More precisely:
 \begin{description}
   \item[\texttt{Renormalization/Finpartition.lean}]
-    partition products, pair partitions, and the partition-transform/M\"obius-inversion API;
+    partition products and the partition-transform/M\"obius-inversion API;
+  \item[\texttt{Renormalization/FinpartitionPairing.lean}]
+    pair partitions and the recursion that removes one element with its partner;
+  \item[\texttt{Renormalization/FinpartitionMatching.lean}]
+    partitions of a disjoint union as matchings of blocks, and the resulting sum for the cumulant
+    transform;
   \item[\texttt{Renormalization/Basic.lean}]
     joint moments, block moments, centering, and parity;
   \item[\texttt{Renormalization/Cumulant.lean}]
@@ -2802,7 +2807,7 @@ The definition and theorem-statement skeleton is complete.  The module has no pr
 and \texttt{Optimization/Renormalization/FinpartitionTest.lean} verifies the Bell counts
 $1,1,2,15$ in
 cardinalities $0,1,2,4$.  At this date the structural, pairing, bind, and M\"obius-inversion
-proofs were open.  They are now complete: \texttt{Finpartition.lean} contains no \texttt{sorry}.
+proofs were open.  They are now complete: \texttt{Finpartition.lean} and the two files split from it, \texttt{FinpartitionPairing.lean} and \texttt{FinpartitionMatching.lean}, contain no \texttt{sorry}.
 
 \subsection*{Phase 2: moments and cumulants}
 Implement Definitions~\ref{def:renorm:jointMoment} and \ref{def:renorm:jointCumulant}, low-order

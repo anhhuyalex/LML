@@ -74,10 +74,11 @@ theorem IsStronglyConvex.strongConvexOn {f : E → ℝ} {mu : ℝ} (hsc : IsStro
   have h1 := mul_le_mul_of_nonneg_left (hsc ((1 - b) • x + b • y) x) ha
   have h2 := mul_le_mul_of_nonneg_left (hsc ((1 - b) • x + b • y) y) hb
   have e1 : x - ((1 - b) • x + b • y) = b • (x - y) := by module
-  have e2 : y - ((1 - b) • x + b • y) = -((1 - b) • (x - y)) := by module
-  rw [e1, real_inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at h1
-  rw [e2, inner_neg_right, real_inner_smul_right, norm_neg, norm_smul, mul_pow, Real.norm_eq_abs,
-    sq_abs] at h2
+  have e2 : y - ((1 - b) • x + b • y) = (b - 1) • (x - y) := by module
+  have hnorm (c : ℝ) : ‖c • (x - y)‖ ^ 2 = c ^ 2 * ‖x - y‖ ^ 2 := by
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  rw [e1, real_inner_smul_right, hnorm] at h1
+  rw [e2, real_inner_smul_right, hnorm] at h2
   simp only [smul_eq_mul]
   linear_combination h1 + h2
 

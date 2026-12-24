@@ -9941,7 +9941,8 @@ where $f_{ab}$ is the reindexed derivative observable (the explicit equivalence 
 
 \begin{lemma}[Iterated cavity derivatives]\label{lem:sg-tal:cavity-iterated-deriv-bound}
 \lean{SpinGlasses.abs_iteratedDerivWithin_skCavityPathMean_le, SpinGlasses.abs_skCavityPathMean_iterKernel_le,
-SpinGlasses.skCavityPathMean_le_exp_mul, SpinGlasses.integral_sk_avg_comp_injective,
+SpinGlasses.skCavityPathMean_le_exp_mul, SpinGlasses.skCavityPathMean_abs_mul_prod_truncDev_le,
+SpinGlasses.skCavityPathMean_mul_le_sqrt_mul_sqrt, SpinGlasses.sqrt_skCavityPathMean_sq_le,
 SpinGlasses.skCavityPathMeanLM, SpinGlasses.skCavityPathMean_mono, SpinGlasses.skCavityPathMean_mul_sq_le,
 SpinGlasses.abs_skCavityPathMean_le, SpinGlasses.skCavityPathMean_finset_sum, LinearMap.apply_mul_sq_le}
 \leanok
@@ -9993,7 +9994,10 @@ and \texttt{skCavityPathMean\_zero\_vanishing} with $\hat f$, as the case of zer
 \begin{lemma}[Vanishing of lower cavity derivatives at decoupled endpoint]\label{lem:sg-tal:cavity-deriv-zero-vanishing}
 \lean{SpinGlasses.iteratedDerivWithin_skCavityPathMean_zero_vanishing,
 SpinGlasses.skCavityPathMean_zero_vanishing, SpinGlasses.integral_skCavityPath_zero_decoupled,
-SpinGlasses.skCavityOldEnergy, SpinGlasses.skCavityPathEnergy}
+SpinGlasses.skCavityOldEnergy, SpinGlasses.skCavityPathEnergy,
+SpinGlasses.iteratedDerivWithin_skCavityPathMean_eq_choice_sum,
+SpinGlasses.integral_spin_diff_prod_eq_zero_of_missing_pair,
+SpinGlasses.apply_update_comp_injective_eq, SpinGlasses.card_biUnion_pairs_inter_map}
 \leanok
 \uses{lem:sg-tal:cavity-iter-structure, lem:sg-tal:decoupled-eta-vanishing}
 \talsource{Lemma~1.11.5}
@@ -10005,7 +10009,7 @@ Let $V$ be a finite set of labels with pairwise disjoint replica pairs $\{a_v,b_
 \end{lemma}
 \begin{proof}
 \leanok
-At $u=0$ the cavity path is the decoupled system: the last spins are independent with energy $\varepsilon Y$, $Y=\beta\omega_2\sqrt q+h$, and the old spins carry the $N$-spin energy (\texttt{integral\_skCavityPath\_zero\_decoupled}). By Lemma~\ref{lem:sg-tal:cavity-iter-structure} the $m$-th derivative is a signed sum of $\nu_0$ of $g\circ\iota$ times $m$ factors $\beta^2\varepsilon_a\varepsilon_b(R^-_{ab}-q)$. Each such term is again of the form $F'\,\eta_{V'}\,\varepsilon_{J'}\,(\prod_r\varepsilon_{a_r}\varepsilon_{b_r})\,\hat f'$ with $F'$ a function of the old spins, $V'$ the image of $V$ under $\iota$ (injective, so disjointness and $|V'^*\cap J'|\le r$ are preserved) and $m$ extra spin pairs, to which the decoupled vanishing lemma (Lemma~\ref{lem:sg-tal:decoupled-eta-vanishing}, extended to $m$ extra pairs as \texttt{sk\_cavity\_deriv\_zero\_vanishing}) applies: some $v\in V$ has both $a_v,b_v$ outside $J\cup\{a_r,b_r\}_{r<m}$ (pigeonhole, since $2m+r<|V|$), and integrating the spin difference of that pair gives $0$.
+At $u=0$ the cavity path is the decoupled system: the last spins are independent with energy $\varepsilon Y$, $Y=\beta\omega_2\sqrt q+h$, and the old spins carry the $N$-spin energy (\texttt{integral\_skCavityPath\_zero\_decoupled}). By Lemma~\ref{lem:sg-tal:cavity-iter-structure} the $m$-th derivative is a signed sum of $\nu_0$ of $g\circ\iota$ times $m$ factors $\beta^2\varepsilon_a\varepsilon_b(R^-_{ab}-q)$. (In Lean the formula with the old and the last spins separated is \texttt{iteratedDerivWithin\_skCavityPathMean\_eq\_choice\_sum}; it holds at every $u\in[0,1]$.) Each such term is again of the form $F'\,\eta_{V'}\,\varepsilon_{J'}\,(\prod_r\varepsilon_{a_r}\varepsilon_{b_r})\,\hat f'$ with $F'$ a function of the old spins, $V'$ the image of $V$ under $\iota$ (injective, so disjointness and $|V'^*\cap J'|\le r$ are preserved) and $m$ extra spin pairs, to which the decoupled vanishing lemma (Lemma~\ref{lem:sg-tal:decoupled-eta-vanishing}, extended to $m$ extra pairs as \texttt{sk\_cavity\_deriv\_zero\_vanishing}) applies: some $v\in V$ has both $a_v,b_v$ outside $J\cup\{a_r,b_r\}_{r<m}$ (pigeonhole, since $2m+r<|V|$), and integrating the spin difference of that pair gives $0$.
 \end{proof}
 
 \begin{corollary}[Taylor bound on spin-difference observables]\label{cor:sg-tal:eta-coupled-bound}
@@ -10061,7 +10065,7 @@ The bound of Eq.~(1.297) is stable under the stated change of centering from $q$
 \end{proof}
 
 \begin{corollary}[Full-overlap bound with shifted centering]\label{cor:sg-tal:eta-full-overlap-shifted-bound}
-\lean{SpinGlasses.sk_eta_full_overlap_shift_bound, SpinGlasses.sk_eta_trunc_overlap_spin_bound, Finset.exists_prod_eq_prod_of_mul_self_eq_one, Finset.exists_pair_prod_eq_prod_of_mul_self_eq_one}
+\lean{SpinGlasses.sk_eta_full_overlap_shift_bound, SpinGlasses.sk_eta_trunc_overlap_spin_bound, SpinGlasses.prod_sk_overlap_succ_sub_eq_sum, SpinGlasses.sk_eta_overlap_expansion_term_bound, Finset.exists_prod_eq_prod_of_mul_self_eq_one, Finset.exists_pair_prod_eq_prod_of_mul_self_eq_one}
 \leanok
 \uses{cor:sg-tal:eta-coupled-bound,cor:sg-tal:eta-overlap-shifted-bound}
 \talsource{Corollary~1.11.7}
@@ -10194,7 +10198,7 @@ integrated over $z$, times the old-system average of $f^-$ (\texttt{skCavityPath
 \end{proof}
 
 \begin{theorem}[Combinatorial pairing formula for the cavity derivative]\label{thm:sg-tal:hanen-pairing-derivative}
-\lean{SpinGlasses.sk_hanen_pairing_derivative_of_old_pairs, SpinGlasses.sk_hanen_pairing_derivative}
+\lean{SpinGlasses.sk_hanen_pairing_derivative_of_old_pairs, SpinGlasses.sk_hanen_pairing_derivative, SpinGlasses.sum_ordered_pairing_blockProduct, SpinGlasses.integral_skCavityOld_finset_sum}
 \leanok
 \uses{lem:sg-tal:hanen-pairing-derivative-zero, lem:sg-tal:hanen-critical-choices, lem:sg-tal:hanen-pairing-fibers, lem:sg-tal:hanen-fiber-evaluation, lem:sg-tal:hanen-pairing-orderings}
 \talsource{Theorem~1.11.9, Eq.~(1.337)}
@@ -10257,7 +10261,7 @@ The number of pair partitions depends on $m$ only, so the errors add up with a c
 \end{proof}
 
 \begin{proposition}[Evaluation of full rectangular products]\label{prop:sg-tal:hanen-full-rect-eval}
-\lean{SpinGlasses.sk_hanen_full_rect_eval}
+\lean{SpinGlasses.sk_hanen_full_rect_eval, SpinGlasses.full_rect_leading_eq_sum_powerset}
 \leanok
 \uses{prop:sg-tal:hanen-truncated-rect-eval,lem:sg-tal:hanen-subset-term}
 \talsource{Proposition~1.11.11, Eq.~(1.347)}
@@ -10346,7 +10350,7 @@ the error is linear in $M$ because the second moment is quadratic in $M$.
 \end{proof}
 
 \begin{lemma}[The leading Taylor term for either parity]\label{lem:sg-tal:hanen-leading-taylor}
-\lean{norm_sub_taylor_coefficient_le, SpinGlasses.sk_hanen_spin_product_taylor}
+\lean{norm_sub_taylor_coefficient_le, SpinGlasses.sk_hanen_spin_product_taylor, SpinGlasses.abs_two_site_spin_prod_le}
 \leanok
 \uses{lem:sg-tal:cavity-iterated-deriv-bound,lem:sg-tal:cavity-deriv-zero-vanishing,lem:sg-tal:hanen-reduced-system}
 \talsource{Proof of Theorem~1.11.1, Eqs.~(1.351)--(1.358)}
@@ -10602,7 +10606,7 @@ exactly membership in \texttt{Fintype.piFinset}. No extra factor $2^m$ is introd
 \end{proof}
 
 \begin{lemma}[Evaluation of one ordered-pairing class]\label{lem:sg-tal:hanen-fiber-evaluation}
-\lean{Finpartition.exists_endpoint_choices_of_pairing_fiber, Finpartition.prod_parts, Finset.sum_orderedPairs_sorted_product, Finset.sum_signed_orderedPairs_product, SpinGlasses.skCavityPathMean_zero_fiber_term_eval, SpinGlasses.skCavityPairing_signed_fiber_sum}
+\lean{Finpartition.exists_endpoint_choices_of_pairing_fiber, Finpartition.prod_parts, Finset.sum_orderedPairs_sorted_product, Finset.sum_signed_orderedPairs_product, SpinGlasses.skCavityPathMean_zero_fiber_term_eval, SpinGlasses.skCavityPairing_signed_fiber_sum, SpinGlasses.sum_skCavityPathMean_zero_fiber_eval, SpinGlasses.prod_univ_eq_prod_ordered_blocks}
 \leanok
 \uses{lem:sg-tal:hanen-endpoint-choice-sets,lem:sg-tal:hanen-spin-contraction}
 \talsource{Theorem~1.11.9, signed regrouping in Eqs.~(1.339)--(1.340)}
@@ -10667,7 +10671,7 @@ $m!\sum_P\prod_{B\in P}w(B)$.
 \end{proof}
 
 \begin{lemma}[Leading Taylor term of a product of rectangles]\label{lem:sg-tal:hanen-rect-leading}
-\lean{SpinGlasses.sk_hanen_rect_leading, SpinGlasses.skCavityPathMean_zero_old, Renormalization.exists_labels_prod_pairWeight_mul}
+\lean{SpinGlasses.sk_hanen_rect_leading, SpinGlasses.skCavityPathMean_zero_old, SpinGlasses.sum_pairing_skCavityPathMean_zero_eq_wick, Renormalization.exists_labels_prod_pairWeight_mul}
 \leanok
 \uses{lem:sg-tal:hanen-rect-product-taylor,thm:sg-tal:hanen-pairing-derivative}
 \talsource{Proof of Proposition~1.11.10, step from Eq.~(1.342) to Eq.~(1.337)}
@@ -10686,7 +10690,7 @@ read together, are a family of $m+m$ labelled pairs of distinct labels
 \end{proof}
 
 \begin{lemma}[Truncated versus full rectangle products]\label{lem:sg-tal:hanen-trunc-comparison}
-\lean{SpinGlasses.sk_hanen_two_pairings_sq_le, SpinGlasses.sk_hanen_trunc_old_vs_coupled, SpinGlasses.sk_hanen_trunc_vs_full}
+\lean{SpinGlasses.sk_hanen_two_pairings_sq_le, SpinGlasses.sk_hanen_trunc_old_vs_coupled, SpinGlasses.sk_hanen_trunc_vs_full, SpinGlasses.sk_hanen_rect_prod_trunc_sub_full_le}
 \leanok
 \uses{lem:sg-tal:hanen-taylor-coefficient,lem:sg-tal:hanen-rect-product-taylor}
 \talsource{Eq.~(1.344); the book says only ``as explained in detail in the previous section''}
@@ -10709,7 +10713,7 @@ $G=\prod_{\mathcal I}U^-\prod_{\mathcal I'}U^-$. Then (i) $\nu_1(G^2)\le C(N+1)^
 \end{proof}
 
 \begin{lemma}[Gaussian reference for pair partitions]\label{lem:sg-tal:hanen-gaussian-pairings}
-\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
+\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.labels_eq_of_sorted_replicas_eq, SpinGlasses.sum_ite_eq_dotProduct, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
 \leanok
 \talsource{Book, p.~5000: ``a pair $\{\ell,\ell'\}$ determines the rectangle $J$ it came from''}
 Let $(z_k)$ be i.i.d. standard Gaussians and let $V_{ab}=\sum_k V_{ab}(k)z_k$ be linear forms, symmetric in $(a,b)$,
@@ -10752,7 +10756,7 @@ and dividing by $(N+1)^m$ gives the claim, since $(N+1)^{-m}(N+1)^{-1/2}=(N+1)^{
 \end{proof}
 
 \begin{lemma}[One subset of the blocks]\label{lem:sg-tal:hanen-subset-term}
-\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.full_rect_eq_skCavityRectTrunc_add_last_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset}
+\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.full_rect_eq_skCavityRectTrunc_add_last_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset, SpinGlasses.exists_relabel_rect_subset}
 \leanok
 \uses{prop:sg-tal:hanen-truncated-rect-eval}
 \talsource{Proof of Proposition~1.11.11, Eqs.~(1.347)--(1.348)}
@@ -10762,7 +10766,7 @@ $4^{p-|\mathcal S|}\,\mathbb E\operatorname{ch}^{-4p}Y\,(4\beta^2A^2/(N+1))^{|\m
 \end{lemma}
 \begin{proof}
 \leanok
-\emph{Step 1 (relabel).} The $2|\mathcal S|$ labels covered by $\mathcal S$ are relabelled by $\{1,\dots,2|\mathcal S|\}$ so that $\mathcal S$ becomes a pair partition of this set (\texttt{exists\_relabel\_pairing\_subset}); Proposition~\ref{prop:sg-tal:hanen-truncated-rect-eval} applies with $\hat f=\prod_{J\notin\mathcal S}\eta_J^2$.
+\emph{Step 1 (relabel).} The $2|\mathcal S|$ labels covered by $\mathcal S$ are relabelled by $\{1,\dots,2|\mathcal S|\}$ so that $\mathcal S$ becomes a pair partition of this set (\texttt{exists\_relabel\_pairing\_subset}, \texttt{exists\_relabel\_rect\_subset}); Proposition~\ref{prop:sg-tal:hanen-truncated-rect-eval} applies with $\hat f=\prod_{J\notin\mathcal S}\eta_J^2$.
 \emph{Step 2 (Gibbs mean of $\hat f$ at $u=0$).} The replicas are independent tilted spins, and $\langle(\varepsilon_x-\varepsilon_y)^2\rangle_0=2(1-\operatorname{th}^2Y)=2\operatorname{ch}^{-2}Y$. The product of functions of disjoint groups of coordinates integrates factor by factor, and $\eta_J^2=(\varepsilon_{x}-\varepsilon_{y})^2(\varepsilon_{x'}-\varepsilon_{y'})^2$:
 \[
 \langle\hat f\rangle_0=\prod_{J\notin\mathcal S}\langle\eta_J^2\rangle_0=\big(4\operatorname{ch}^{-4}Y\big)^{p-|\mathcal S|},\qquad
@@ -10786,7 +10790,7 @@ Apply Proposition~\ref{prop:sg-tal:hanen-full-rect-eval} to $(\beta_-,h,q_-)$. T
 \end{proof}
 
 \begin{lemma}[Shift of the leading term]\label{lem:sg-tal:hanen-leading-shift}
-\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.rescaled_reduced_bracket_eq_full_bracket, SpinGlasses.abs_integral_inv_cosh_pow_le_one, SpinGlasses.abs_mul_sqrt_sub_reduced_le, SpinGlasses.abs_alpha_sub_le, abs_div_one_sub_mul_sub_div_le, abs_pow_mul_sub_pow_mul_le, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.abs_mul_sub_leading_le_of_taylor_and_pairing_bounds, SpinGlasses.gaussian_moment_eq_rescaled_leading_bracket}
+\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.rescaled_reduced_bracket_eq_full_bracket, SpinGlasses.abs_integral_inv_cosh_pow_le_one, SpinGlasses.abs_mul_sqrt_sub_reduced_le, SpinGlasses.abs_alpha_sub_le, abs_div_one_sub_mul_sub_div_le, abs_pow_mul_sub_pow_mul_le, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.abs_mul_sub_leading_le_of_taylor_and_pairing_bounds, SpinGlasses.gaussian_moment_eq_rescaled_leading_bracket, SpinGlasses.abs_integral_inv_cosh_pow_mul_sub_le, SpinGlasses.abs_mul_div_one_sub_mul_sub_div_le, SpinGlasses.abs_sub_mul_le_of_one_sub_eq}
 \leanok
 \uses{def:sg-tal:uniformly-rs}
 \talsource{Proof of Theorem~1.11.1, ``it is a very simple matter to check'', end of the proof}
@@ -10857,7 +10861,7 @@ which gives the stated limit.
 \end{proof}
 
 \begin{theorem}[Odd moments in Hanen's Theorem]\label{thm:sg-tal:hanen-odd}
-\lean{SpinGlasses.sk_spin_covariance_odd_moment_le, SpinGlasses.sk_hanen_odd_spin_product_bound, SpinGlasses.sk_hanen_endpoint_derivative_bound}
+\lean{SpinGlasses.sk_spin_covariance_odd_moment_le, SpinGlasses.sk_hanen_odd_spin_product_bound, SpinGlasses.sk_hanen_endpoint_derivative_bound, SpinGlasses.abs_skCavityPathMean_zero_mul_spin_prod_le}
 \leanok
 \uses{lem:sg-tal:cavity-iterated-deriv-bound,lem:sg-tal:cavity-deriv-zero-vanishing,lem:sg-tal:hanen-reduced-system,lem:sg-tal:hanen-cov-powers,lem:sg-tal:hanen-cov-site-symmetry,lem:sg-tal:hanen-leading-taylor}
 \talsource{Theorem~1.11.1, odd case; Eqs.~(1.349)--(1.358)}

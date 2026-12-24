@@ -58,6 +58,41 @@ theorem eq_of_disjoint_pairMap_apply {m n : ℕ} (pairMap : Fin (2 * m) → Fin 
     · exact hd.2.2.1 h
     · exact hd.2.2.2 h
 
+/-- If the sorted pairs of two choices of replicas `(a, e.1), (b, e.2)` and `(a', e'.1), (b', e'.2)`
+agree, then the two choices agree up to the order of the two labels. -/
+theorem labels_eq_of_sorted_replicas_eq {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
+    (hxy : ∀ v, (pairMap v).1 ≠ (pairMap v).2)
+    (hdisj : ∀ u v : Fin (2 * m), u ≠ v →
+      (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
+      (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
+    {a b a' b' : Fin (2 * m)} {e e' : Bool × Bool}
+    (h : (min (if e.1 then (pairMap a).2 else (pairMap a).1)
+          (if e.2 then (pairMap b).2 else (pairMap b).1),
+        max (if e.1 then (pairMap a).2 else (pairMap a).1)
+          (if e.2 then (pairMap b).2 else (pairMap b).1)) =
+      (min (if e'.1 then (pairMap a').2 else (pairMap a').1)
+          (if e'.2 then (pairMap b').2 else (pairMap b').1),
+        max (if e'.1 then (pairMap a').2 else (pairMap a').1)
+          (if e'.2 then (pairMap b').2 else (pairMap b').1))) :
+    (a = a' ∧ e.1 = e'.1 ∧ b = b' ∧ e.2 = e'.2) ∨
+      (a = b' ∧ e.1 = e'.2 ∧ b = a' ∧ e.2 = e'.1) := by
+  refine ((min_max_eq_iff _ _ _ _).1 (Prod.mk.inj h)).imp ?_ ?_ <;>
+  · rintro ⟨h1, h2⟩
+    obtain ⟨ha, he1⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h1
+    obtain ⟨hb, he2⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h2
+    exact ⟨ha, he1, hb, he2⟩
+
+/-- The scalar product with `z` of the combination `A ∑ e, c e • 1_{κ e}` of unit vectors. -/
+theorem sum_ite_eq_dotProduct {E K R : Type*} [Fintype E] [Fintype K] [DecidableEq K]
+    [CommSemiring R] (A : R) (c : E → R) (κ : E → K) (z : K → R) :
+    (fun k => A * ∑ e, c e * (if k = κ e then 1 else 0)) ⬝ᵥ z = ∑ e, c e * (A * z (κ e)) := by
+  simp only [dotProduct, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun e _ => ?_
+  rw [Finset.sum_eq_single (κ e) (fun k _ hk => by simp [hk]) (by simp)]
+  simp only [ite_true, mul_one]
+  ring
+
 /-- Properties of the coefficient vectors of the Gaussian rectangles: they are symmetric in the
 two labels, supported on pairwise disjoint sets of pair variables for different unordered pairs
 of labels, and have squared norm `4 A²` (four distinct pair variables with coefficients `±A`). -/
@@ -83,91 +118,38 @@ theorem exists_rect_pairWeight_coeff {m n : ℕ} (pairMap : Fin (2 * m) → Fin 
   let κ := fun (a b : Fin (2 * m)) (e : Bool × Bool) =>
     (Sum.inl (min (rep a e.1) (rep b e.2), max (rep a e.1) (rep b e.2)) :
       (Fin n × Fin n) ⊕ Fin n)
-  let V := fun (a b : Fin (2 * m)) (k : (Fin n × Fin n) ⊕ Fin n) =>
-    A * ∑ e : Bool × Bool, c e * (if k = κ a b e then (1 : ℝ) else 0)
-  have hkey (a b a' b' : Fin (2 * m)) (e e' : Bool × Bool) (h : κ a b e = κ a' b' e') :
-      (a = a' ∧ e.1 = e'.1 ∧ b = b' ∧ e.2 = e'.2) ∨
-        (a = b' ∧ e.1 = e'.2 ∧ b = a' ∧ e.2 = e'.1) := by
-    simp only [κ, Sum.inl.injEq, Prod.mk.injEq] at h
-    rcases (min_max_eq_iff _ _ _ _).1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · left
-      obtain ⟨ha, he1⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h1
-      obtain ⟨hb, he2⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h2
-      exact ⟨ha, he1, hb, he2⟩
-    · right
-      obtain ⟨ha, he1⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h1
-      obtain ⟨hb, he2⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h2
-      exact ⟨ha, he1, hb, he2⟩
-  have hinj (a b : Fin (2 * m)) (hab : a ≠ b) : Function.Injective (κ a b) := by
-    intro e e' h
-    rcases hkey a b a b e e' h with ⟨-, h1, -, h2⟩ | ⟨h1, -, h2, -⟩
-    · exact Prod.ext h1 h2
-    · exact absurd h1 hab
-  have hc2 (e : Bool × Bool) : c e ^ 2 = 1 := by
-    rcases e with ⟨e₁, e₂⟩
-    cases e₁ <;> cases e₂ <;> simp [c]
-  refine ⟨V, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun a b k => A * ∑ e, c e * (if k = κ a b e then 1 else 0), ?_, ?_, ?_,
+    fun a b z => sum_ite_eq_dotProduct A c (κ a b) z⟩
   · intro a b
     funext k
-    simp only [V]
-    congr 1
-    refine Fintype.sum_equiv (Equiv.prodComm Bool Bool) _ _ fun e => ?_
-    rcases e with ⟨e₁, e₂⟩
-    have hκ : κ a b (e₁, e₂) = κ b a (e₂, e₁) := by
-      simp only [κ, min_comm, max_comm]
-    have hcc : c (e₁, e₂) = c (e₂, e₁) := by simp only [c]; ring
-    simp only [Equiv.prodComm_apply, Prod.swap_prod_mk]
-    rw [hκ, hcc]
-    by_cases hk : k = κ b a (e₂, e₁) <;> simp [hk]
+    refine congrArg (A * ·) (Fintype.sum_equiv (Equiv.prodComm Bool Bool) _ _ fun e => ?_)
+    have hκ : κ a b e = κ b a e.swap := by
+      simp only [κ, min_comm, max_comm, Prod.fst_swap, Prod.snd_swap]
+    have hc : c e = c e.swap := mul_comm _ _
+    simp only [Equiv.prodComm_apply, hκ, hc]
+    congr
   · intro a b a' b' hab hab' hne k
     by_contra hcon
     push Not at hcon
-    obtain ⟨h1, h2⟩ := hcon
-    have hex (a b : Fin (2 * m)) (h : V a b k ≠ 0) : ∃ e, k = κ a b e := by
+    have hex (a b : Fin (2 * m)) (h : A * ∑ e, c e * (if k = κ a b e then 1 else 0) ≠ 0) :
+        ∃ e, k = κ a b e := by
       by_contra hno
       push Not at hno
-      apply h
-      simp only [V]
-      rw [Finset.sum_eq_zero (fun e _ => by simp [(hno e)]), mul_zero]
-    obtain ⟨e, he⟩ := hex a b h1
-    obtain ⟨e', he'⟩ := hex a' b' h2
-    rcases hkey a b a' b' e e' (he.symm.trans he') with ⟨ha, -, hb, -⟩ | ⟨ha, -, hb, -⟩
+      exact h (by simp [hno])
+    obtain ⟨e, he⟩ := hex a b hcon.1
+    obtain ⟨e', he'⟩ := hex a' b' hcon.2
+    rcases labels_eq_of_sorted_replicas_eq pairMap hxy hdisj (Sum.inl.inj (he.symm.trans he'))
+      with ⟨ha, -, hb, -⟩ | ⟨ha, -, hb, -⟩
     · exact hne (by rw [ha, hb])
     · exact hne (by rw [ha, hb, Finset.pair_comm])
   · intro a b hab
-    have hsq (k : (Fin n × Fin n) ⊕ Fin n) : V a b k ^ 2 =
-        A ^ 2 * ∑ e : Bool × Bool, c e ^ 2 * (if k = κ a b e then (1 : ℝ) else 0) := by
-      simp only [V]
-      rw [mul_pow, sq (∑ e : Bool × Bool, c e * _), Finset.sum_mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun e _ => ?_
-      rw [Finset.sum_eq_single e]
-      · by_cases hk : k = κ a b e
-        · simp [hk, sq]
-        · simp [hk]
-      · intro e' _ hne
-        by_cases hk : k = κ a b e
-        · have : k ≠ κ a b e' := fun h => hne (hinj a b hab (hk.symm.trans h)).symm
-          simp [this]
-        · simp [hk]
-      · simp
-    calc V a b ⬝ᵥ V a b = ∑ k, V a b k ^ 2 := by simp [dotProduct, sq]
-      _ = ∑ k, A ^ 2 * ∑ e : Bool × Bool, c e ^ 2 * (if k = κ a b e then (1 : ℝ) else 0) :=
-          Finset.sum_congr rfl fun k _ => hsq k
-      _ = A ^ 2 * ∑ e : Bool × Bool, c e ^ 2 := by
-          rw [← Finset.mul_sum, Finset.sum_comm]
-          simp [Finset.sum_ite_eq']
-      _ = 4 * A ^ 2 := by
-          simp only [hc2, Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_bool]
-          norm_num
-          ring
-  · intro a b z
-    change V a b ⬝ᵥ z = ∑ e : Bool × Bool, c e * (A * z (κ a b e))
-    simp only [dotProduct, V]
-    simp_rw [Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun e _ => ?_
-    simp
+    have hinj : Function.Injective (κ a b) := fun e e' h => by
+      rcases labels_eq_of_sorted_replicas_eq pairMap hxy hdisj (Sum.inl.inj h)
+        with ⟨-, h1, -, h2⟩ | ⟨h1, -⟩
+      exacts [Prod.ext h1 h2, absurd h1 hab]
+    rw [sum_ite_eq_dotProduct]
+    simp only [hinj.eq_iff, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+      ite_true, c, Fintype.sum_prod_type, Fintype.sum_bool, Bool.false_eq_true, ite_false]
     ring
 
 /-- **Gaussian reference, same pairing.** For the signed pair-variable rectangle kernel

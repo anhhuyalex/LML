@@ -370,7 +370,11 @@ lemma deltaTentIter_mem_Icc (L : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1)
     split_ifs <;> constructor <;> linarith [ih.1, ih.2]
 
 lemma continuous_deltaTent : Continuous deltaTent := by
-  change Continuous fun x : ℝ => 2 * max x 0 - 4 * max (x - 1 / 2) 0 + 2 * max (x - 1) 0
+  have h : deltaTent =
+      fun x : ℝ => 2 * max x 0 - 4 * max (x - 1 / 2) 0 + 2 * max (x - 1) 0 := by
+    ext x
+    simp only [deltaTent, NeuralNetwork.relu_def]
+  rw [h]
   fun_prop
 
 lemma continuous_deltaTentIter (L : ℕ) : Continuous (deltaTentIter L) := by

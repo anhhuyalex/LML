@@ -60,8 +60,7 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
       Finset.measurable_sum _ fun i _ => measurable_const.mul (measurable_pi_apply i)
     split_ifs
     exacts [hV.mul hV, hV.mul measurable_const]
-  change ∫ z, P₀.val.blockProduct (w z) * P.val.blockProduct (w z) ∂_ = _
-  simp_rw [hint]
+  refine (integral_congr_ae (.of_forall hint)).trans ?_
   rw [integral_pi_prod_of_disjoint_supports (fun _ => gaussianReal 0 1)
     (fun B => {k | ∃ a b, a ≠ b ∧ B = {a, b} ∧ V a b k ≠ 0}) Y]
   · refine Finset.prod_congr rfl fun B hB => ?_

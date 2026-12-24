@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Finpartition
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Positivity
 
@@ -161,8 +161,8 @@ theorem Pairing.card_insert_subset_parts (s : Finset α) {a : α} (ha : a ∈ s)
       Subtype.ext (Subtype.ext (Finpartition.ext ?_))⟩
     · rw [Pairing.erasePair_parts]
       exact mem_erase.2 ⟨hE' C hC, hP (mem_insert_of_mem hC)⟩
-    · change (Pairing.insertErasedPair s a ha b (P.erasePair hB)).val.parts = P.val.parts
-      rw [Pairing.insertErasedPair_parts, Pairing.erasePair_parts]
+    · dsimp only
+      rw [Pairing.insertErasedPair_parts s a ha b, Pairing.erasePair_parts]
       exact insert_erase hB
 
 /-- **Prescribed pairs**: the pairings of `s` containing `k` given pairwise disjoint pairs `E` are

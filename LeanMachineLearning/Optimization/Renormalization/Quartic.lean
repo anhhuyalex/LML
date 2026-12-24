@@ -370,9 +370,9 @@ private lemma sum_coeff_mul_integral_two_external (A : EvenCoupling ι 2) {K : M
   have h := sum_mul_integral_insert_multivariateGaussian hK a (Finset.notMem_singleton.2 hmn)
     (Finset.mem_univ (0 : Fin 4)) A.coeff fun r _ q => A.coeff_perm _ q
   have hT : (Finset.univ : Finset (Fin 4)).erase 0 = {1, 2, 3} := by decide
-  rw [hT, Finset.sum_singleton, Finset.erase_singleton, sum_coeff_mul_integral_vertex A hK,
-    sum_coeff_mul_integral_one_external A hK] at h
-  rw [h, Finset.card_univ, Fintype.card_fin]
+  simp only [hT, Finset.sum_singleton, Finset.erase_singleton, sum_coeff_mul_integral_vertex A hK,
+    sum_coeff_mul_integral_one_external A hK, Finset.card_univ, Fintype.card_fin] at h
+  rw [h]
   push_cast
   ring
 
@@ -402,8 +402,10 @@ private lemma sum_coeff_mul_integral_three_external (A : EvenCoupling ι 2) {K :
   have hT₁ : ({1, 2, 3} : Finset (Fin 4)).erase 1 = {2, 3} := by decide
   have hT₂ : ({2, 3} : Finset (Fin 4)).erase 2 = {3} := by decide
   have hT₃ : ({2, 3} : Finset (Fin 4)).erase 3 = {2} := by decide
-  rw [Finset.sum_pair (by decide), hT₁, hT₂, hT₃, h₂,
-    sum_coeff_mul_integral_one_external A hK, sum_coeff_mul_integral_one_external A hK] at h₁
+  have hsum := Finset.sum_pair (f := fun s => K (a 1) (a s) * ∑ q, A.coeff q * K (a 0) (q 0) *
+    M[K, ({2, 3} : Finset (Fin 4)).erase s, {1, 2, 3}, a, q]) (show (2 : Fin 4) ≠ 3 by decide)
+  simp only [hT₂, hT₃, sum_coeff_mul_integral_one_external A hK] at hsum
+  rw [hsum, hT₁, h₂] at h₁
   rw [h₁]
   simp only [Finset.sum_singleton, Finset.erase_singleton, hT₂, Finset.prod_empty, one_mul,
     Finset.prod_singleton, Finset.prod_pair (show (2 : Fin 4) ≠ 3 by decide),
@@ -434,10 +436,11 @@ private lemma sum_coeff_mul_integral_four_external (A : EvenCoupling ι 2) {K : 
   have hS₁ : ({1, 2, 3} : Finset (Fin 4)).erase 1 = {2, 3} := by decide
   have hS₂ : ({1, 2, 3} : Finset (Fin 4)).erase 2 = {1, 3} := by decide
   have hS₃ : ({1, 2, 3} : Finset (Fin 4)).erase 3 = {1, 2} := by decide
-  rw [Finset.sum_insert (by decide), Finset.sum_pair (by decide), hT, hS₁, hS₂, hS₃,
-    sum_coeff_mul_integral_two_external A hK a (by decide),
-    sum_coeff_mul_integral_two_external A hK a (by decide),
-    sum_coeff_mul_integral_two_external A hK a (by decide),
+  rw [Finset.sum_insert (by decide), Finset.sum_pair (by decide), hT] at h
+  simp only [hS₁, hS₂, hS₃,
+    sum_coeff_mul_integral_two_external A hK a (show (2 : Fin 4) ≠ 3 by decide),
+    sum_coeff_mul_integral_two_external A hK a (show (1 : Fin 4) ≠ 3 by decide),
+    sum_coeff_mul_integral_two_external A hK a (show (1 : Fin 4) ≠ 2 by decide),
     sum_coeff_mul_integral_three_external A hK, Finset.card_univ, Fintype.card_fin] at h
   rw [show (Finset.univ : Finset (Fin 4)) = {0, 1, 2, 3} by decide] at h ⊢
   rw [h]

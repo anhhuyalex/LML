@@ -77,8 +77,12 @@ theorem map_bias_add_weight_layerGaussianInit (p : InitHyperparams) (β : κ →
         (fun z : ℝ × ℝ => z.1 + z.2) ∘ Prod.map (fun w => y ⬝ᵥ w) (β * ·) := by
       ext r
       simp [dotProduct, mul_comm, add_comm]
-    rw [h3, ← Measure.map_map (by fun_prop) (by fun_prop), ← Measure.map_prod_map _ _ (by fun_prop)
-      (by fun_prop), h1, h2]
+    have h4 := Measure.map_prod_map
+      (Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))
+      (gaussianReal 0 p.biasVariance) (f := fun w => y ⬝ᵥ w) (g := (β * ·)) (by fun_prop)
+      (by fun_prop)
+    rw [h1, h2] at h4
+    rw [h3, ← Measure.map_map (by fun_prop) (by fun_prop), ← h4]
     refine gaussianReal_conv_gaussianReal.trans ?_
     congr 1
     · simp [dotProduct]

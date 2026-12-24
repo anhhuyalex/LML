@@ -493,10 +493,10 @@ private lemma sum_blockProduct_fin_six (f : Finset (Fin 6) → ℝ)
       have h0 : P.blockProduct f = 0 :=
         Finset.prod_eq_zero hB (hodd B hBodd)
       simp [h0]
-  rw [Finset.sum_congr rfl fun P _ => hterm P, Finset.sum_add_distrib, Finset.sum_add_distrib,
-    Finset.sum_ite_eq' Finset.univ ⊤, ite_eq_left (Finset.mem_univ _),
-    Finpartition.blockProduct_top huniv, Finset.sum_ite_mem, Finset.univ_inter,
-    ← Finset.sum_filter, Finpartition.pairingSum_eq_sum_filter]
+  rw [Finset.sum_congr rfl fun P _ => hterm P]
+  simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    Finpartition.blockProduct_top huniv, Finset.sum_ite_mem, Finset.univ_inter]
+  rw [← Finset.sum_filter, Finpartition.pairingSum_eq_sum_filter]
   congr!
 
 /-- The six-point moment decomposes into connected `6`, `(4,2)`, and `(2,2,2)` pieces.

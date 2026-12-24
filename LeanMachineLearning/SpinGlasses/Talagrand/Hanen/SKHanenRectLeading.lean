@@ -24,18 +24,23 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Matrix
 namespace SpinGlasses
 
-/-- At `u = 0` the cavity path mean of a function of the old spins only is the decoupled
-disorder average of its Gibbs mean (the last spin integrates out because the tilted counting
-measures are probability measures). -/
-theorem skCavityPathMean_zero_old (N n : ℕ) (β q h : ℝ)
-    (G : (Fin n → Fin N → ℤˣ) → ℝ) :
-    skCavityPathMean N n β q h 0 (fun σ => G (fun k i => σ k i.castSucc)) =
-      ∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ, G ρ
+/-- The decoupled means of `G ∏_{J ∈ P} U_J` over all pairings `P` add up to the decoupled mean of
+`G` times the Wick sum of `U`. -/
+theorem sum_pairing_skCavityPathMean_zero_eq_wick (N n m : ℕ) (β q h : ℝ)
+    (G : (Fin n → Fin N → ℤˣ) → ℝ)
+    (U : Fin (2 * m) → Fin (2 * m) → (Fin n → Fin N → ℤˣ) → ℝ) :
+    ∑ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
+      skCavityPathMean N n β q h 0 (fun σ => G (fun r i => σ r i.castSucc) *
+        P.val.blockProduct (Renormalization.pairWeight fun u v =>
+          U u v (fun r i => σ r i.castSucc))) =
+      ∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
+        G ρ * Renormalization.wick (fun u v => U u v ρ) (univ : Finset (Fin (2 * m)))
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  have h1 := skCavityPathMean_zero_mul N n β q h G (fun _ => 1)
-  simpa only [mul_one, integral_const, probReal_univ, smul_eq_mul, one_mul] using h1
-
+  refine (sum_congr rfl fun P _ => skCavityPathMean_zero_old N n β q h fun ρ =>
+    G ρ * P.val.blockProduct (Renormalization.pairWeight fun u v => U u v ρ)).trans ?_
+  rw [← integral_skCavityOld_finset_sum]
+  simp only [Renormalization.wick_def, Finpartition.pairingSum_def, mul_sum]
 
 /-- **Steps E3b of Proposition 1.11.10.** For an arbitrary pairing `P₀` the Taylor leading term of
 `η_V f̂ ∏_{J ∈ P₀} U_J⁻` is `β^{2m} 𝔼(⟨f̂⟩₀ ch^{-4m}Y) ∑_P ν₀(∏_{P₀} U⁻ ∏_P U⁻)`, where the sum
@@ -74,74 +79,28 @@ theorem sk_hanen_rect_leading {Θ : Set (ℝ × ℝ × ℝ)}
   obtain ⟨K, hK, hKb⟩ := sk_hanen_rect_product_taylor hΘ m n
   refine ⟨K, hK, ?_⟩
   intro β h q hx N P₀ pairMap hxy hdisj fhat M hM hfhat
-  let U := fun (u v : Fin (2 * m)) (ρ : Fin n → Fin N → ℤˣ) =>
-    skCavityRectTrunc N n m q pairMap u v ρ
   have hb := hKb β h q hx N P₀ pairMap hdisj fhat M hM hfhat
   have hder := sk_hanen_pairing_derivative N m n β q h (fixedPoint_mem_Icc (hΘ.fixedPoint hx))
-    pairMap hxy hdisj (fun ρ => P₀.val.blockProduct (Renormalization.pairWeight fun u v => U u v ρ))
-    fhat hfhat
-  have hfun : (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
-      P₀.val.blockProduct
-          (Renormalization.pairWeight fun u v => U u v (fun k i => σ k i.castSucc)) *
-        (∏ w : Fin (2 * m), (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
-          ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *
-        fhat (fun k => σ k (Fin.last N))) =
-      fun σ => (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
-            (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
-          P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
-            U u v (fun r i => σ r i.castSucc)) := by
-    funext σ
-    ring
-  simp only [hfun] at hder
-  have hsum : ∑ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
-      skCavityPathMean N n β q h 0 (fun σ =>
+    pairMap hxy hdisj (fun ρ => P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
+      skCavityRectTrunc N n m q pairMap u v ρ)) fhat hfhat
+  have hfun (σ : Fin n → Fin (N + 1) → ℤˣ) :
+      P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
+          skCavityRectTrunc N n m q pairMap u v (fun k i => σ k i.castSucc)) *
+        (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
+          (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun k => σ k (Fin.last N)) =
+      (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
+          (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
         P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
-          U u v (fun r i => σ r i.castSucc)) *
-        P.val.blockProduct (Renormalization.pairWeight fun u v =>
-          U u v (fun r i => σ r i.castSucc))) =
-      ∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
-        P₀.val.blockProduct (Renormalization.pairWeight fun u v => U u v ρ) *
-          Renormalization.wick (fun u v => U u v ρ) (univ : Finset (Fin (2 * m)))
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-    rw [← skCavityPathMean_zero_old N n β q h (fun ρ =>
-      P₀.val.blockProduct (Renormalization.pairWeight fun u v => U u v ρ) *
-        Renormalization.wick (fun u v => U u v ρ) (univ : Finset (Fin (2 * m))))]
-    have := skCavityPathMean_finset_sum N n β q h 0
-      (univ : Finset (Finpartition.Pairing (univ : Finset (Fin (2 * m))))) (fun _ => 1)
-      (fun P σ => P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
-          U u v (fun r i => σ r i.castSucc)) *
-        P.val.blockProduct (Renormalization.pairWeight fun u v =>
-          U u v (fun r i => σ r i.castSucc)))
-    simp only [one_mul] at this
-    rw [← this]
-    congr 1
-    funext σ
-    simp only [Renormalization.wick, Finpartition.pairingSum, Finset.mul_sum]
-  rw [hsum]
+          skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) := by
+    ring
   have hm : (m.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero m)
-  have hrw : β ^ (2 * m) * (∫ z : ℝ, (∫ ε : Fin n → ℤˣ, fhat ε
-            ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-              fun s : ℤˣ => (s : ℝ) * (β * z * Real.sqrt q + h))) *
-          (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * m))⁻¹ ∂gaussianReal 0 1) *
-        (∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
-          P₀.val.blockProduct (Renormalization.pairWeight fun u v => U u v ρ) *
-            Renormalization.wick (fun u v => U u v ρ) (univ : Finset (Fin (2 * m)))
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
-      (m.factorial : ℝ)⁻¹ * iteratedDerivWithin m (fun t => skCavityPathMean N n β q h t
-        (fun σ => (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
-            (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
-          P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
-            U u v (fun r i => σ r i.castSucc)))) (Set.Icc 0 1) 0 := by
-    have key : ∀ Z I : ℝ, β ^ (2 * m) * Z * I =
-        (m.factorial : ℝ)⁻¹ * ((β ^ 2) ^ m * (m.factorial : ℝ) * Z * I) := by
-      intro Z I
-      rw [← pow_mul]
-      field_simp
-    rw [hder]
-    exact key _ _
-  rw [hrw]
+  have hfac (c Z I : ℝ) : c * Z * I = (m.factorial : ℝ)⁻¹ * (c * (m.factorial : ℝ) * Z * I) := by
+    field_simp
+  simp only [hfun] at hder
+  rw [sum_pairing_skCavityPathMean_zero_eq_wick N n m β q h
+    (fun ρ => P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
+      skCavityRectTrunc N n m q pairMap u v ρ)) (skCavityRectTrunc N n m q pairMap),
+    pow_mul, hfac, ← hder]
   exact hb
 
 end SpinGlasses

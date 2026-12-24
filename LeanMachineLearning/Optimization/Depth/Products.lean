@@ -70,7 +70,8 @@ theorem approxProd2_eval (k : ℕ) (a b : ℝ) (ha : a ∈ Set.Icc (0 : ℝ) 1)
   have hp : (0 : ℝ) < 1 / 4 ^ k := by positivity
   rw [pow_succ, pow_succ, ← div_div, ← div_div] at h1
   rw [pow_succ, ← div_div] at h2 h3
-  rw [approxProd2, zpow_neg, zpow_natCast, ← one_div, abs_le]
+  have e : (4 : ℝ) ^ (-(k : ℤ)) = 1 / 4 ^ k := by rw [zpow_neg, zpow_natCast, one_div]
+  rw [approxProd2, e, abs_le]
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2]
 
 /-- For any k, hₖ(0) = 0 (the squaring interpolation is zero at zero). -/
@@ -328,8 +329,10 @@ theorem exists_isReLUNetwork_approxProdL (k r : ℕ) : ∃ ws : List ℕ,
     refine ⟨ws.map (· + 1) ++ List.replicate (k + 1) 9, ?_, ?_, fun l hl => ?_⟩
     · simp [hlen]
       ring
-    · have e : (ws.map (· + 1)).sum = ws.sum + ws.length := by simp [List.sum_map_add]
-      rw [List.sum_append, e, List.sum_replicate, smul_eq_mul, mul_add, mul_add, hsum, hlen]
+    · have e : 2 * (ws.map (· + 1) ++ List.replicate (k + 1) 9).sum =
+          2 * ws.sum + 2 * ws.length + 2 * ((k + 1) * 9) := by
+        simp [List.sum_map_add, mul_add]
+      rw [e, hsum, hlen]
       simp only [Nat.add_sub_cancel]
       ring
     obtain hl | rfl := hl.lt_or_eq
@@ -397,10 +400,10 @@ private lemma exists_isReLUNetwork_tree {ι : Type} [Fintype ι] (k : ℕ) {y : 
     refine ⟨ws.map (Fintype.card (Fin 2) * ·) ++ List.replicate (k + 1) 9, ?_, ?_, fun a => ?_⟩
     · simp [hlen]
       ring
-    · have := Nat.one_le_two_pow (n := m)
-      rw [List.sum_append, List.sum_map_mul_left, List.map_id'' fun _ => rfl, hsum,
-        List.sum_replicate, smul_eq_mul, Fintype.card_fin,
-        show 2 ^ (m + 1) - 1 = 2 * (2 ^ m - 1) + 1 by omega]
+    · have hm : 2 ^ (m + 1) - 1 = 2 * (2 ^ m - 1) + 1 := by have := @Nat.one_le_two_pow m; omega
+      have e : (ws.map (Fintype.card (Fin 2) * ·)).sum = 2 * ws.sum := by
+        rw [List.sum_map_mul_left, List.map_id'' fun _ => rfl, Fintype.card_fin]
+      simp only [List.sum_append, e, hsum, List.sum_replicate, smul_eq_mul, hm]
       ring
     choose F hF hFx using h
     refine ⟨_, hP.comp ((IsReLUNetwork.pi fun t : Fin 2 => hF (a + 2 ^ m * t)).affine_comp

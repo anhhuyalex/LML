@@ -152,9 +152,10 @@ theorem map_eval_linear_hidden_congr_normalizedGram [Finite A] {m' k : ℕ} (tai
     rw [Measure.map_id] at h1
     rw [h1, Measure.map_map hG (by fun_prop)]
     rfl
-  rw [map_eval_linear_gaussianInit_hidden tail p D fun y => y,
-    map_eval_linear_gaussianInit_hidden tail p D' fun y => y, key D, key D',
-    map_preactivation_congr_normalizedGram (p 0) D D' h]
+  have hD := map_eval_linear_gaussianInit_hidden tail p D fun y => y
+  have hD' := map_eval_linear_gaussianInit_hidden tail p D' fun y => y
+  rw [key] at hD hD'
+  rw [hD, hD', map_preactivation_congr_normalizedGram (p 0) D D' h]
 
 /-- The output law of a fixed network depends on the inputs only through their normalized Gram
 matrix. -/

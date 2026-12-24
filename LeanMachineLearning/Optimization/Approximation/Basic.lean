@@ -272,6 +272,21 @@ theorem Network.eval_def (σ : ℝ → ℝ) {d m₁ m₂ : ℕ} (net : Network �
 def FunctionClass (σ : ℝ → ℝ) (d m₁ m₂ : ℕ) : Set ((EuclideanSpace ℝ (Fin d)) → ℝ) :=
   { f | ∃ net : Network σ d m₁ m₂, f = net.eval σ }
 
+/-- A function given by a two-hidden-layer formula whose neurons are indexed by finite types is
+realized by a network whose widths are the numbers of indices. -/
+lemma mem_FunctionClass_of_fintype {ι κ : Type*} [Fintype ι]
+    [Fintype κ] (σ : ℝ → ℝ) {d : ℕ} (w : ι → EuclideanSpace ℝ (Fin d)) (b : ι → ℝ)
+    (v : κ → ι → ℝ) (c a : κ → ℝ) :
+    (fun x => ∑ j, a j * σ (∑ i, v j i * σ (∑ k, w i k * x k + b i) + c j)) ∈
+      FunctionClass σ d (Fintype.card ι) (Fintype.card κ) := by
+  let e := (Fintype.equivFin ι).symm
+  let e' := (Fintype.equivFin κ).symm
+  refine ⟨⟨w ∘ e, b ∘ e, fun j i => v (e' j) (e i), c ∘ e', a ∘ e'⟩, funext fun x => ?_⟩
+  rw [Network.eval_def, ← e'.sum_comp]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [← e.sum_comp]
+  rfl
+
 end TwoHiddenLayer
 
 end Approximation

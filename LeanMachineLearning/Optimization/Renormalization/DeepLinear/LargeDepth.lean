@@ -106,8 +106,9 @@ theorem ae_tendsto_pow_mul_prod_layerFactorLaw (N : ℕ) : ∃ C : ℝ, 1 < C �
   have h1 := hr.tendsto_atTop_zero.pow 2
   rw [zero_pow two_ne_zero] at h1
   refine h1.congr fun h => ?_
-  rw [mul_pow, ← pow_mul, mul_comm h, pow_mul, Real.sq_sqrt (inv_nonneg.2 hb0.le),
-    ← Finset.prod_pow]
+  have e : (√b⁻¹ ^ h) ^ 2 = b⁻¹ ^ h := by
+    rw [← pow_mul, mul_comm h, pow_mul, Real.sq_sqrt (inv_nonneg.2 hb0.le)]
+  rw [mul_pow, e, ← Finset.prod_pow]
   exact congrArg _ (Finset.prod_congr rfl fun j _ => Real.sq_sqrt (h0 j))
 
 /-- For widths between `1` and `N` the product of the factors tends to zero almost surely, although
@@ -173,9 +174,18 @@ private theorem layerVariance_eq_exp (hq : q.biasVariance = 0) (hC : 0 < (q.weig
     layerVariance (fun _ => q) s r h = q.weightVariance * s * Real.exp (h *
       (Real.log q.weightVariance + (∑ j ∈ Finset.range h, Real.log (r j)) / h)) := by
   have hh' : (h : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hh.ne'
-  rw [layerVariance_eq_prod _ _ h fun _ _ => hq, mul_add, mul_div_cancel₀ _ hh', Real.exp_add,
-    Real.exp_natCast_mul, Real.exp_log hC, Real.exp_sum, Finset.prod_const, Finset.card_range,
-    Finset.prod_congr rfl fun j _ => Real.exp_log (hr j)]
+  have hweight : Real.exp (h * Real.log q.weightVariance) = (q.weightVariance : ℝ) ^ h := by
+    rw [Real.exp_natCast_mul, Real.exp_log hC]
+  have hfactor : Real.exp (∑ j ∈ Finset.range h, Real.log (r j)) = ∏ j ∈ Finset.range h, r j := by
+    rw [Real.exp_sum]
+    exact Finset.prod_congr rfl fun j _ => Real.exp_log (hr j)
+  have hexp : Real.exp (h * (Real.log q.weightVariance +
+      (∑ j ∈ Finset.range h, Real.log (r j)) / h)) =
+        (q.weightVariance : ℝ) ^ h * ∏ j ∈ Finset.range h, r j := by
+    have hsplit : h * (Real.log q.weightVariance + (∑ j ∈ Finset.range h, Real.log (r j)) / h) =
+        h * Real.log q.weightVariance + ∑ j ∈ Finset.range h, Real.log (r j) := by field_simp
+    rw [hsplit, Real.exp_add, hweight, hfactor]
+  rw [layerVariance_eq_prod _ _ h fun _ _ => hq, hexp, Finset.prod_const, Finset.card_range]
   ring
 
 /-- **Below the threshold** `C_W exp (ψ(n / 2) - log (n / 2)) < 1` the variance of the output tends

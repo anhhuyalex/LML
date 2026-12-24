@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Multilinear.Polarization
 public import LeanMachineLearning.Optimization.Renormalization.Basic
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionMatching
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 public import Mathlib.Logic.Function.Basic
@@ -326,16 +327,15 @@ lemma cumulantTransform_fin_four_of_singleton_vanish {R : Type*} [CommRing R]
       Finpartition.cumulantTransform_add_sum_powerset f {(0 : Fin 4)} 0 (by simp)
   rw [hblocks] at h
   iterate 6 rw [Finset.sum_insert (by decide)] at h
-  rw [Finset.sum_singleton, h₀, cumulantTransform_pair_of_singleton_vanish hsingle,
-    cumulantTransform_pair_of_singleton_vanish hsingle,
-    cumulantTransform_pair_of_singleton_vanish hsingle,
-    show Finset.univ \ {0, 1} = ({2, 3} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 2} = ({1, 3} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 3} = ({1, 2} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 1, 2} = ({3} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 1, 3} = ({2} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 2, 3} = ({1} : Finset (Fin 4)) by decide,
-    hsingle, hsingle, hsingle] at h
+  -- the complements of the seven blocks; three of them are single points
+  have hcompl : (Finset.univ \ {0, 1} = ({2, 3} : Finset (Fin 4)) ∧
+      Finset.univ \ {0, 2} = ({1, 3} : Finset (Fin 4)) ∧
+      Finset.univ \ {0, 3} = ({1, 2} : Finset (Fin 4))) ∧
+      Finset.univ \ {0, 1, 2} = ({3} : Finset (Fin 4)) ∧
+      Finset.univ \ {0, 1, 3} = ({2} : Finset (Fin 4)) ∧
+      Finset.univ \ {0, 2, 3} = ({1} : Finset (Fin 4)) := by decide
+  simp only [Finset.sum_singleton, h₀, cumulantTransform_pair_of_singleton_vanish hsingle, hcompl,
+    hsingle] at h
   rw [show ({0, 1, 2, 3} : Finset (Fin 4)) = Finset.univ by decide]
   linear_combination h
 
@@ -1272,8 +1272,7 @@ greatest elements and enumerating them again recovers `c`. -/
 lemma ofFinpartition_toFinpartition (c : OrderedFinpartition n) :
     ofFinpartition (toFinpartition n c) = c :=
   eq_of_range_emb_eq (toFinpartition_parts_card c) fun m => by
-    change Set.range ((sortedParts (toFinpartition n c) m).orderEmbOfFin rfl) = _
-    rw [Finset.range_orderEmbOfFin]
+    refine (Finset.range_orderEmbOfFin (sortedParts (toFinpartition n c) m) rfl).trans ?_
     refine (congrArg (fun s : Finset (Fin n) => (s : Set (Fin n)))
       (sortedParts_toFinpartition c (Fin.cast (toFinpartition_parts_card c) m))).trans ?_
     rw [Finset.coe_image, Finset.coe_univ, Set.image_univ]

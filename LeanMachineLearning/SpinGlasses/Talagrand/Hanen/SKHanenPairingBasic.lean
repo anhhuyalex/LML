@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectangular
-
 public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 public import LeanMachineLearning.Optimization.Renormalization.PairingWick
 
@@ -52,6 +52,25 @@ theorem skCavityRectTrunc_eq_sum_bool (N n m : ℕ) (q : ℝ)
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, Bool.false_eq_true, ite_false, ite_true,
     skCavityRectTrunc]
   ring
+
+/-- The full rectangle of overlaps as the same signed sum of four overlap fluctuations. -/
+theorem skRectOverlap_eq_sum_bool {N n : ℕ} (q : ℝ) (σ : Fin n → Fin (N + 1) → ℤˣ)
+    (x y : Fin n × Fin n) :
+    skRectOverlap% N σ x.1 x.2 y.1 y.2 =
+      ∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ (if e.1 then x.2 else x.1) i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ (if e.2 then y.2 else y.1) i : ℝ)) - q) := by
+  simp only [Fintype.sum_prod_type, Fintype.sum_bool, Bool.false_eq_true, ite_false, ite_true,
+    dotProduct]
+  ring
+
+/-- Two pairs `x`, `y` without a common endpoint: each endpoint of `x` differs from each endpoint of
+`y`. The four cases are the four terms of a rectangle. -/
+theorem ite_endpoint_ne {κ : Type*} {x y : κ × κ}
+    (h : x.1 ≠ y.1 ∧ x.1 ≠ y.2 ∧ x.2 ≠ y.1 ∧ x.2 ≠ y.2) (e : Bool × Bool) :
+    (if e.1 then x.2 else x.1) ≠ if e.2 then y.2 else y.1 := by
+  obtain ⟨_ | _, _ | _⟩ := e
+  exacts [h.1, h.2.1, h.2.2.1, h.2.2.2]
 
 /-- The full rectangle of overlaps of two pairs of replicas is symmetric in the two pairs. -/
 theorem rect_overlap_comm {N n : ℕ} (σ : Fin n → Fin N → ℤˣ) (c : ℝ) (a b : Fin n × Fin n) :

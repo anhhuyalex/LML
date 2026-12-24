@@ -197,11 +197,12 @@ theorem integral_mul_eval_linear_batch (S : MLPShape m n) (p : ℕ → InitHyper
       (fun a => (DenseLayer.ofParams q).preactivation (D a)) i j)).trans ?_
     by_cases hij : i = j
     · simp only [hij, ite_true, hiddenWidths_hidden, List.length_cons]
-      rw [integral_congr_ae (ae_of_all _ fun q => layerVariance_one _ _ _),
-        integral_add (integrable_const _)
-          ((integrable_normalizedGram_preactivation (p 0) D a b).const_mul _),
-        integral_const, integral_const_mul, integral_normalizedGram_preactivation, probReal_univ,
-        one_smul, ← layerVariance_one, layerVariance_one_succ]
+      refine (integral_congr_ae (ae_of_all _ fun q => layerVariance_one _ _ _)).trans ?_
+      rw [integral_add (integrable_const _)
+        ((integrable_normalizedGram_preactivation (p 0) D a b).const_mul _), integral_const_mul,
+        integral_normalizedGram_preactivation]
+      simp only [integral_const, probReal_univ, one_smul]
+      rw [← layerVariance_one, layerVariance_one_succ]
     · simp [hij]
 
 /-- **The covariance of two outputs of a deep linear network** solves the recursion

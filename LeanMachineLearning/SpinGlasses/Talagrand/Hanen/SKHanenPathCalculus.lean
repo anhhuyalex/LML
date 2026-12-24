@@ -129,6 +129,15 @@ theorem skCavityPathMean_mono (N n : ℕ) (β q h u : ℝ)
   simp only [skCavityPathMean_eq]
   exact integral_nested_gibbs_mono _ _ _ (measurable_skCavityPathEnergy N β q h u) hfg
 
+/-- The cavity-path averages of two observables differ by at most the average of the absolute
+difference. -/
+theorem abs_skCavityPathMean_sub_le (N n : ℕ) (β q h u : ℝ)
+    (f g : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
+    |skCavityPathMean N n β q h u f - skCavityPathMean N n β q h u g| ≤
+      skCavityPathMean N n β q h u (fun σ => |f σ - g σ|) :=
+  (congrArg abs ((skCavityPathMeanLM N n β q h u).map_sub f g)).symm.trans_le
+    (abs_skCavityPathMean_le N n β q h u fun _ => le_rfl)
+
 /-- Cauchy-Schwarz for the cavity-path average. -/
 theorem skCavityPathMean_mul_sq_le (N n : ℕ) (β q h u : ℝ)
     (f g : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :

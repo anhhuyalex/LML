@@ -1585,7 +1585,9 @@ public import LeanMachineLearning.Optimization.NTK.ReLU.ClosedForm
 public import LeanMachineLearning.Optimization.NTK.Shallow
 public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
-public import LeanMachineLearning.Optimization.NTK.Shallow.Linearization
+public import LeanMachineLearning.Optimization.NTK.Shallow.ReLULinearization
+public import LeanMachineLearning.Optimization.NTK.Shallow.SignConcentration
+public import LeanMachineLearning.Optimization.NTK.Shallow.SmoothLinearization
 public import LeanMachineLearning.Optimization.NTK.Shallow.TransportNetwork
 public import LeanMachineLearning.Optimization.NTK.Shallow.Universal
 public import LeanMachineLearning.Optimization.NTK.Training
@@ -1640,6 +1642,8 @@ public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import LeanMachineLearning.Optimization.Renormalization.Expectation
 public import LeanMachineLearning.Optimization.Renormalization.FiniteConvolution
 public import LeanMachineLearning.Optimization.Renormalization.Finpartition
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionMatching
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
 public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
 public import LeanMachineLearning.Optimization.Renormalization.Initialization

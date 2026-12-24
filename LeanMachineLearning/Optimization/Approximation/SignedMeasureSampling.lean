@@ -121,41 +121,27 @@ noncomputable def jordanSample (μ : SignedMeasure W) : Measure (W × Bool) :=
     (μ.toJordanDecomposition.posPart.map (fun w => (w, true))
       + μ.toJordanDecomposition.negPart.map (fun w => (w, false)))
 
-/-- `μ_tilde` is a probability measure (for `μ ≠ 0`).
+lemma jordanSample_def (μ : SignedMeasure W) : jordanSample μ =
+    (μ.totalVariation Set.univ)⁻¹ •
+      (μ.toJordanDecomposition.posPart.map (fun w => (w, true))
+        + μ.toJordanDecomposition.negPart.map (fun w => (w, false))) := rfl
 
-Informal proof: the two pushforwards have total masses `‖μ₊‖₁` and `‖μ₋‖₁` (pushforward along a
-measurable map preserves the mass of the whole space), so the unnormalized measure has mass
-`‖μ‖₁ = μ.totalVariation univ`, which is nonzero (`totalMass_pos`) and finite; scaling by its
-inverse gives mass `1`. -/
+/-- The parameter of a signed sample has the normalized total variation of `μ` as its law. -/
+lemma jordanSample_preimage_fst (μ : SignedMeasure W) {s : Set W} (hs : MeasurableSet s) :
+    jordanSample μ (Prod.fst ⁻¹' s) =
+      (μ.totalVariation Set.univ)⁻¹ * μ.totalVariation s := by
+  have h (γ : Measure W) (b : Bool) : γ.map (fun w => (w, b)) (Prod.fst ⁻¹' s) = γ s :=
+    Measure.map_apply (measurableEmbedding_prod_mk_right b).measurable (measurable_fst hs)
+  simp only [jordanSample_def, SignedMeasure.totalVariation, smul_apply, add_apply, h, smul_eq_mul]
+
+/-- `μ_tilde` is a probability measure (for `μ ≠ 0`): the total variation of `μ` is finite and not
+zero. -/
 instance isProbabilityMeasure_jordanSample {μ : SignedMeasure W} [NeZero μ] :
     IsProbabilityMeasure (jordanSample μ) := by
-  constructor
-  have := μ.toJordanDecomposition.posPart_finite
-  have := μ.toJordanDecomposition.negPart_finite
-  have h_meas_true : Measurable (fun w : W => (w, true)) :=
-    Measurable.prodMk measurable_id measurable_const
-  have h_meas_false : Measurable (fun w : W => (w, false)) :=
-    Measurable.prodMk measurable_id measurable_const
-  have h_pos := μ.toJordanDecomposition.posPart.map_apply h_meas_true
-    (MeasurableSet.univ : MeasurableSet Set.univ)
-  have h_neg := μ.toJordanDecomposition.negPart.map_apply h_meas_false
-    (MeasurableSet.univ : MeasurableSet Set.univ)
-  dsimp [jordanSample]
-  simp only [smul_apply, add_apply, smul_eq_mul]
-  rw [h_pos, h_neg]
-  simp only [Set.preimage_univ]
-  change (μ.totalVariation Set.univ)⁻¹ * (μ.totalVariation Set.univ) = 1
-  rw [ENNReal.inv_mul_cancel]
-  · intro h_zero
-    have hne : μ ≠ 0 := NeZero.ne μ
-    have hpos : 0 < (μ.totalVariation Set.univ).toReal := totalMass_pos hne
-    revert hpos
-    rw [h_zero]
-    simp
-  · change μ.toJordanDecomposition.posPart Set.univ + μ.toJordanDecomposition.negPart Set.univ ≠ ⊤
-    have h1 := measure_ne_top μ.toJordanDecomposition.posPart Set.univ
-    have h2 := measure_ne_top μ.toJordanDecomposition.negPart Set.univ
-    exact ENNReal.add_ne_top.mpr ⟨h1, h2⟩
+  have hpos := ENNReal.toReal_pos_iff.1 (totalMass_pos (NeZero.ne μ))
+  refine ⟨?_⟩
+  rw [← Set.preimage_univ (f := Prod.fst), jordanSample_preimage_fst μ .univ]
+  exact ENNReal.inv_mul_cancel hpos.1.ne' hpos.2.ne
 
 /-- The `μ_tilde`-integral splits over the two parts of the Jordan decomposition:
 
@@ -265,83 +251,23 @@ theorem maureySamplingSignedMeasure
       ∫ x, (signedIntegral μ (fun w => g w x)
               - (1 / k : ℝ) * ∑ i, rescaled μ (fun w => g w x) (ws i)) ^ 2 ∂P
         ≤ totalMass μ ^ 2 * B / k := by
-  /-
-  Lean plan (all the mathematical content is already isolated in the lemmas above):
-
-  1. `haveI : NeZero μ := ⟨hμ⟩`, so `jordanSample μ` is a probability measure.
-  2. Apply `exists_le_integral_sq_of_mean` with
-       `ν := jordanSample μ`,
-       `F := fun z x => rescaled μ (fun w => g w x) z`,
-       `f := fun x => signedIntegral μ (fun w => g w x)`,
-       `C := totalMass μ ^ 2 * B`,
-       `N := (fun z => z.1) ⁻¹' Sᶜ`   (the samples landing outside `S`).
-  3. Discharge its hypotheses:
-     * `hmean` is `integral_rescaled hμ (fun w => g w x) (hg_int_pos x) (hg_int_neg x)`,
-       applied for *every* `x` (so the `∀ᵐ` is trivial).
-     * `hC`: for `ν`-a.e. `z = (w, s)` we have `w ∈ S` (that is exactly `hν_N` below), and then
-         `∫ x, F z x ^ 2 ∂P = totalMass μ ^ 2 * ∫ x, g w x ^ 2 ∂P ≤ totalMass μ ^ 2 * B`
-       by `rescaled_sq`, `integral_const_mul`, `hB`, and `sq_nonneg (totalMass μ)`.
-     * `hν_N : jordanSample μ N = 0`.  Unfolding `jordanSample`, `N` pulls back to `Sᶜ` under
-       both pushforwards, and `μ.totalVariation Sᶜ = 0` says exactly that `μ₊ Sᶜ = μ₋ Sᶜ = 0`
-       (`SignedMeasure.totalVariation` is `μ₊ + μ₋`, and a sum of measures vanishes on a set iff
-       both do).  Scaling by `‖μ‖₁⁻¹` preserves nullity.
-  4. The returned `ws : Fin k → W × Bool` avoids `N`, i.e. `(ws i).1 ∈ S`, which is the first
-     conjunct; the second is the returned bound.
-  -/
   have : NeZero μ := ⟨hμ⟩
-  let ν := jordanSample μ
-  let F : W × Bool → Ω_x → ℝ := fun z x => rescaled μ (fun w => g w x) z
-  let f_mean : Ω_x → ℝ := fun x => signedIntegral μ (fun w => g w x)
-  let C := totalMass μ ^ 2 * B
-  let N : Set (W × Bool) := (fun z => z.1) ⁻¹' Sᶜ
-  have hmean : ∀ x, ∫ w, F w x ∂ν = f_mean x := by
-    intro x
-    exact integral_rescaled hμ (fun w => g w x) (hg_int_pos x) (hg_int_neg x)
-  have hN : ν N = 0 := by
-    change (μ.totalVariation Set.univ)⁻¹ *
-      ((Measure.map (fun w ↦ (w, true)) μ.toJordanDecomposition.posPart) ((fun z ↦ z.1) ⁻¹' Sᶜ) +
-      (Measure.map (fun w ↦ (w, false)) μ.toJordanDecomposition.negPart) ((fun z ↦ z.1) ⁻¹' Sᶜ)) = 0
-    have hN_meas : MeasurableSet ((fun z : W × Bool ↦ z.1) ⁻¹' Sᶜ) := measurable_fst hS.compl
-    rw [Measure.map_apply (measurableEmbedding_prod_mk_right true).measurable hN_meas]
-    rw [Measure.map_apply (measurableEmbedding_prod_mk_right false).measurable hN_meas]
-    have h_pre1 : (fun (w : W) ↦ (w, true)) ⁻¹' ((fun z : W × Bool ↦ z.1) ⁻¹' Sᶜ) = Sᶜ := rfl
-    have h_pre2 : (fun (w : W) ↦ (w, false)) ⁻¹' ((fun z : W × Bool ↦ z.1) ⁻¹' Sᶜ) = Sᶜ := rfl
-    rw [h_pre1, h_pre2]
-    have h_tot : μ.toJordanDecomposition.posPart Sᶜ + μ.toJordanDecomposition.negPart Sᶜ = 0 := by
-      exact hS_supp
-    rw [h_tot, mul_zero]
-  have hC : ∀ᵐ z ∂ν, ∫ x, F z x ^ 2 ∂P ≤ C := by
-    have H1 : ∀ z : W × Bool, z.1 ∈ S → ∫ x, F z x ^ 2 ∂P ≤ C := by
-      intro z hz_S
-      simp_rw [F, rescaled_sq]
-      simp_rw [← smul_eq_mul, MeasureTheory.integral_smul, smul_eq_mul]
-      have h_le := hB z.1 hz_S
-      have h_pos : 0 ≤ totalMass μ ^ 2 := sq_nonneg (totalMass μ)
-      exact mul_le_mul_of_nonneg_left h_le h_pos
-    exact (MeasureTheory.ae_iff.mpr hN).mono H1
-  have hF_meas : Measurable (Function.uncurry F) := by
-    dsimp [Function.uncurry, F, rescaled]
-    have H1 : Measurable (fun p : (W × Bool) × Ω_x => signWeight p.1.2) :=
-      measurable_signWeight.comp (measurable_snd.comp measurable_fst)
-    have H2 : Measurable (fun p : (W × Bool) × Ω_x => totalMass μ) :=
-      measurable_const
-    have H3 : Measurable (fun p : (W × Bool) × Ω_x => g p.1.1 p.2) :=
-      hg_meas.comp (Measurable.prodMk (measurable_fst.comp measurable_fst) measurable_snd)
-    exact (H1.mul H2).mul H3
-  have hF_L2 : ∀ z, MemLp (F z) 2 P := by
-    intro z
-    dsimp [F, rescaled]
-    have H := hg_L2 z.1
-    exact MemLp.const_mul H (signWeight z.2 * totalMass μ)
-  rcases exists_le_integral_sq_of_mean ν P F f_mean hF_meas hF_L2
-    hmean hC hN hk with ⟨ws, hws_N, hws_bound⟩
-  use ws
-  constructor
-  · intro i
-    have h_not : ws i ∉ N := hws_N i
-    by_contra h
-    exact h_not h
-  · exact hws_bound
+  have hN : jordanSample μ (Prod.fst ⁻¹' Sᶜ) = 0 := by
+    rw [jordanSample_preimage_fst μ hS.compl, hS_supp, mul_zero]
+  have hC : ∀ᵐ z ∂(jordanSample μ), ∫ x, rescaled μ (fun w => g w x) z ^ 2 ∂P ≤
+      totalMass μ ^ 2 * B := by
+    refine (measure_eq_zero_iff_ae_notMem.1 hN).mono fun z hz => ?_
+    simp only [rescaled_sq, integral_const_mul]
+    exact mul_le_mul_of_nonneg_left (hB z.1 (not_not.1 hz)) (sq_nonneg _)
+  have hF_meas : Measurable (Function.uncurry fun (z : W × Bool) x =>
+      rescaled μ (fun w => g w x) z) :=
+    ((measurable_signWeight.comp (measurable_snd.comp measurable_fst)).mul_const _).mul
+      (hg_meas.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd))
+  obtain ⟨ws, hws, hle⟩ := exists_le_integral_sq_of_mean (jordanSample μ) P
+    (fun z x => rescaled μ (fun w => g w x) z) (fun x => signedIntegral μ (fun w => g w x))
+    hF_meas (fun z => (hg_L2 z.1).const_mul _)
+    (fun x => integral_rescaled hμ (fun w => g w x) (hg_int_pos x) (hg_int_neg x)) hC hN hk
+  exact ⟨ws, fun i => not_not.1 (hws i), hle⟩
 
 end SignedMaurey
 

@@ -22,6 +22,8 @@ identifies `skCavityPathMean N R β q h 0` with the decoupled replica average on
 
 ## Main declarations
 
+* `SpinGlasses.iteratedDerivWithin_skCavityPathMean_eq_choice_sum`: the iterated derivative as a sum
+  over the choices of derivative pairs, with the old and the last spins separated.
 * `SpinGlasses.skCavityPathMean_zero_vanishing`: `ν_0` of an observable
   `F(old spins) · η_V · ε_J · ∏ ε ε' · f̂(last spins)` vanishes when `2 m + r < |V|`.
 -/
@@ -120,6 +122,61 @@ theorem skCavityPathMean_zero_mul (N n : ℕ) (β q h : ℝ)
   exact integral_const_mul _ _
 
 
+/-- At `u = 0` the cavity path mean of a function of the old spins only is the decoupled
+disorder average of its Gibbs mean (the last spin integrates out because the tilted counting
+measures are probability measures). -/
+theorem skCavityPathMean_zero_old (N n : ℕ) (β q h : ℝ)
+    (G : (Fin n → Fin N → ℤˣ) → ℝ) :
+    skCavityPathMean N n β q h 0 (fun σ => G (fun k i => σ k i.castSucc)) =
+      ∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ, G ρ
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
+  have h1 := skCavityPathMean_zero_mul N n β q h G (fun _ => 1)
+  simpa only [mul_one, integral_const, probReal_univ, smul_eq_mul, one_mul] using h1
+
+/-- The disorder average of the Gibbs mean of the old spins commutes with finite sums. -/
+theorem integral_skCavityOld_finset_sum (N n : ℕ) (β h : ℝ) {ι : Type*} (s : Finset ι)
+    (G : ι → (Fin n → Fin N → ℤˣ) → ℝ) :
+    ∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ, ∑ i ∈ s, G i ρ
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
+      ∑ i ∈ s, ∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ, G i ρ
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
+  simpa only [one_mul] using integral_gibbs_finset_sum
+    (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) (skCavityOldEnergy N β h)
+    (fun a => (by simp only [skCavityOldEnergy_def]; fun_prop : Measurable _).aemeasurable)
+    s (fun _ => 1) G
+
+/-- **The iterated derivative as a sum over the choices of derivative pairs.** For a product of a
+function `F` of the old spins and a function `A` of the last spins, every choice `c` contributes the
+truncated overlaps of its pairs to the first factor and the last spins of its pairs to the second
+one. This is Lemma 1.11.3 of Talagrand with the old and the last spins separated. -/
+theorem iteratedDerivWithin_skCavityPathMean_eq_choice_sum (N m n : ℕ) (β q h : ℝ)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (F : (Fin n → Fin N → ℤˣ) → ℝ) (A : (Fin n → ℤˣ) → ℝ)
+    (u : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1) :
+    iteratedDerivWithin m (fun t => skCavityPathMean N n β q h t (fun σ =>
+      F (fun r i => σ r i.castSucc) * A (fun r => σ r (Fin.last N)))) (Set.Icc 0 1) u =
+      (β ^ 2) ^ m * ∑ c, skCavityChoiceWeight m n c *
+        skCavityPathMean N (skCavityIterReplicaCount m n) β q h u (fun σ =>
+          (F (fun r i => σ (skCavityIterOldEmbedding m n r) i.castSucc) *
+            ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
+              (∑ i : Fin N, (σ (skCavityChoiceEndpoints m n c r).1 i.castSucc : ℝ) *
+                (σ (skCavityChoiceEndpoints m n c r).2 i.castSucc : ℝ)) - q)) *
+          (A (fun r => σ (skCavityIterOldEmbedding m n r) (Fin.last N)) *
+            ∏ r : Fin m, (σ (skCavityChoiceEndpoints m n c r).1 (Fin.last N) : ℝ) *
+              (σ (skCavityChoiceEndpoints m n c r).2 (Fin.last N) : ℝ))) := by
+  rw [iteratedDerivWithin_skCavityPathMean N m β q h hq n _ u hu, mul_sum]
+  simp_rw [← mul_assoc]
+  rw [← skCavityPathMean_finset_sum]
+  congr 1
+  funext σ
+  rw [skCavityIterKernel_eq_choice_sum, mul_sum]
+  refine sum_congr rfl fun c _ => ?_
+  simp only [skCavityPathKernel, dotProduct, prod_mul_distrib, prod_const, card_univ,
+    Fintype.card_fin]
+  ring
+
 /-- At the decoupled endpoint, a spin-difference product vanishes if one pair is
 missed by all extra spin factors, including at the critical derivative order. -/
 theorem skCavityPathMean_zero_vanishing_of_missing_pair (N R : ℕ) (β q h : ℝ) {κ : Type*}
@@ -213,74 +270,26 @@ theorem iteratedDerivWithin_skCavityPathMean_zero_vanishing (N m n : ℕ) (β q 
           ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *
         (∏ j ∈ J, ((σ j (Fin.last N) : ℤˣ) : ℝ)) * fhat (fun k => σ k (Fin.last N))))
       (Set.Icc 0 1) 0 = 0 := by
-  rw [iteratedDerivWithin_skCavityPathMean N m β q h hq n _ 0 ⟨le_rfl, zero_le_one⟩]
-  obtain ⟨T, hT, w, ι, a, b, hι, hab, hw, hiter⟩ := skCavityIterKernel_structure m n
-  let ιe : Fin n ↪ Fin (skCavityIterReplicaCount m n) := ⟨ι, hι⟩
-  have hfun : (skCavityIterKernel N β q m n (fun σ => F (fun k i => σ k i.castSucc) *
-        (∏ w ∈ V, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
-          ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *
-        (∏ j ∈ J, ((σ j (Fin.last N) : ℤˣ) : ℝ)) * fhat (fun k => σ k (Fin.last N)))) =
-      fun τ => ∑ t, w t * (F (fun k i => τ (ι k) i.castSucc) *
-        (∏ w ∈ V, (((τ (ι (pairMap w).1) (Fin.last N) : ℤˣ) : ℝ) -
-          ((τ (ι (pairMap w).2) (Fin.last N) : ℤˣ) : ℝ))) *
-        (∏ j ∈ J, ((τ (ι j) (Fin.last N) : ℤˣ) : ℝ)) * fhat (fun k => τ (ι k) (Fin.last N)) *
-        ∏ j : Fin m, skCavityPathKernel N β q (τ (a t j)) (τ (b t j))) := by
-    funext τ
-    rw [hiter N β q _ τ, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun t _ => by ring
-  rw [hfun, skCavityPathMean_finset_sum N _ β q h 0 Finset.univ w]
-  refine Finset.sum_eq_zero fun t _ => ?_
-  rw [mul_eq_zero]
-  right
-  have hdisj' : ∀ u ∈ V, ∀ v ∈ V, u ≠ v →
-      (ι (pairMap u).1, ι (pairMap u).2).1 ≠ (ι (pairMap v).1, ι (pairMap v).2).1 ∧
-      (ι (pairMap u).1, ι (pairMap u).2).1 ≠ (ι (pairMap v).1, ι (pairMap v).2).2 ∧
-      (ι (pairMap u).1, ι (pairMap u).2).2 ≠ (ι (pairMap v).1, ι (pairMap v).2).1 ∧
-      (ι (pairMap u).1, ι (pairMap u).2).2 ≠ (ι (pairMap v).1, ι (pairMap v).2).2 := by
-    intro u hu v hv huv
-    obtain ⟨h1, h2, h3, h4⟩ := hdisj u hu v hv huv
-    exact ⟨hι.ne h1, hι.ne h2, hι.ne h3, hι.ne h4⟩
-  have hbi : V.biUnion (fun v => {(ι (pairMap v).1, ι (pairMap v).2).1,
-      (ι (pairMap v).1, ι (pairMap v).2).2}) =
-      (V.biUnion (fun v => {(pairMap v).1, (pairMap v).2})).map ιe := by
-    ext x
-    simp only [Finset.mem_biUnion, Finset.mem_insert, Finset.mem_singleton, Finset.mem_map,
-      ιe, Function.Embedding.coeFn_mk]
-    constructor
-    · rintro ⟨v, hv, hx | hx⟩
-      · exact ⟨_, ⟨v, hv, Or.inl rfl⟩, hx.symm⟩
-      · exact ⟨_, ⟨v, hv, Or.inr rfl⟩, hx.symm⟩
-    · rintro ⟨y, ⟨v, hv, hy | hy⟩, rfl⟩
-      · exact ⟨v, hv, Or.inl (by rw [hy])⟩
-      · exact ⟨v, hv, Or.inr (by rw [hy])⟩
-  have hcard' : (V.biUnion (fun v => {(ι (pairMap v).1, ι (pairMap v).2).1,
-      (ι (pairMap v).1, ι (pairMap v).2).2}) ∩ J.map ιe).card ≤ r := by
-    rw [hbi, ← Finset.map_inter, Finset.card_map]
-    exact hcard
-  have hfhat' : ∀ (ε : Fin (skCavityIterReplicaCount m n) → ℤˣ)
-      (i : Fin (skCavityIterReplicaCount m n)) (t : ℤˣ),
-      i ∈ V.biUnion (fun v => {(ι (pairMap v).1, ι (pairMap v).2).1,
-        (ι (pairMap v).1, ι (pairMap v).2).2}) →
-      (fun ε' : Fin (skCavityIterReplicaCount m n) → ℤˣ => fhat (fun k => ε' (ι k)))
-        (Function.update ε i t) = fhat (fun k => ε (ι k)) := by
-    intro ε i t hi
-    rw [hbi, Finset.mem_map] at hi
-    obtain ⟨k, hk, rfl⟩ := hi
-    have := Function.update_comp_eq_of_injective ε hι k t
-    simp only [ιe, Function.Embedding.coeFn_mk] at this ⊢
-    simp only [Function.comp_def] at this
-    rw [this]
-    exact hfhat _ k t hk
+  let ι := skCavityIterOldEmbedding m n
+  have hder := iteratedDerivWithin_skCavityPathMean_eq_choice_sum N m n β q h hq F
+    (fun ε => (∏ w ∈ V, ((ε (pairMap w).1 : ℝ) - (ε (pairMap w).2 : ℝ))) *
+      (∏ j ∈ J, (ε j : ℝ)) * fhat ε) 0 ⟨le_rfl, zero_le_one⟩
+  simp only [← mul_assoc] at hder
+  refine hder.trans (mul_eq_zero_of_right _ (Finset.sum_eq_zero fun c _ =>
+    mul_eq_zero_of_right _ ?_))
   have key := skCavityPathMean_zero_vanishing N (skCavityIterReplicaCount m n) β q h V
-    (fun v => (ι (pairMap v).1, ι (pairMap v).2)) hdisj' (J.map ιe) (fun j => (a t j, b t j))
-    hcard' (by simpa using hr)
-    (fun ρ => F (fun k => ρ (ι k)) * ∏ j : Fin m, (β ^ 2 * ((N + 1 : ℝ)⁻¹ *
-      ((fun i : Fin N => (ρ (a t j) i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ (b t j) i : ℝ)) - q)))
-    (fun ε => fhat (fun k => ε (ι k))) hfhat'
-  refine Eq.trans (congrArg (skCavityPathMean N _ β q h 0) ?_) key
-  funext τ
-  simp only [skCavityPathKernel, Finset.prod_map, Finset.prod_mul_distrib, ιe,
-    Function.Embedding.coeFn_mk]
+    (fun v => (ι (pairMap v).1, ι (pairMap v).2))
+    (fun u hu v hv huv => (hdisj u hu v hv huv).imp ι.injective.ne
+      (.imp ι.injective.ne (.imp ι.injective.ne ι.injective.ne)))
+    (J.map ι) (skCavityChoiceEndpoints m n c)
+    ((card_biUnion_pairs_inter_map ι V pairMap J).trans_le hcard) hr
+    (fun ρ => F (fun r => ρ (ι r)) * ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
+      (∑ i : Fin N, (ρ (skCavityChoiceEndpoints m n c r).1 i : ℝ) *
+        (ρ (skCavityChoiceEndpoints m n c r).2 i : ℝ)) - q))
+    (fun ε => fhat (fun r => ε (ι r)))
+    (apply_update_comp_injective_eq ι.injective V pairMap fhat hfhat)
+  refine Eq.trans (congrArg (skCavityPathMean N _ β q h 0) (funext fun σ => ?_)) key
+  simp only [Finset.prod_map, ι]
   ring
 
 end SpinGlasses

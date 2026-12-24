@@ -68,6 +68,18 @@ theorem div_rpow_le_rpow_mul_div_rpow {a b c e K : ℝ} (ha : 0 < a) (hb : 0 < b
         gcongr
     _ = _ := by ring
 
+/-- Half-integer orders: `x⁻¹ ^ c * (K / x ^ (b / 2)) ≤ K / x ^ (a / 2)` for `x ≥ 1` and natural
+numbers with `a ≤ 2 c + b`. -/
+theorem inv_pow_mul_div_rpow_half_le {x K : ℝ} (hx : 1 ≤ x) (hK : 0 ≤ K) {a b c : ℕ}
+    (h : a ≤ 2 * c + b) :
+    x⁻¹ ^ c * (K / x ^ ((b : ℝ) / 2)) ≤ K / x ^ ((a : ℝ) / 2) := by
+  have hx0 : 0 < x := one_pos.trans_le hx
+  have h' : (a : ℝ) ≤ 2 * c + b := mod_cast h
+  have hc : x⁻¹ ^ c = 1 / x ^ (c : ℝ) := by rw [Real.rpow_natCast, one_div, inv_pow]
+  rw [hc, div_rpow_mul_div_rpow hx0, one_mul]
+  exact div_le_div_of_nonneg_left hK (by positivity)
+    (Real.rpow_le_rpow_of_exponent_le hx (by linarith))
+
 /-- The order `a^{-(2k+1)/2}` of an error times `a^{-(p-k)}` is `a^{-(2p+1)/2}`. -/
 theorem inv_pow_mul_div_rpow_half {a : ℝ} (ha : 0 < a) (b : ℝ) {k p : ℕ} (hk : k ≤ p) :
     a⁻¹ ^ (p - k) * (b / a ^ (((2 * k + 1 : ℕ) : ℝ) / 2)) =

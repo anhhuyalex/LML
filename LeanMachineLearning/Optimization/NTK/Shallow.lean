@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Shallow.Linearization
+public import LeanMachineLearning.Optimization.NTK.Shallow.SmoothLinearization
+public import LeanMachineLearning.Optimization.NTK.Shallow.SignConcentration
+public import LeanMachineLearning.Optimization.NTK.Shallow.ReLULinearization
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
 public import LeanMachineLearning.Optimization.NTK.Shallow.TransportNetwork

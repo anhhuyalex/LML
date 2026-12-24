@@ -115,7 +115,7 @@ theorem abs_skCavityPathKernel_le (N : ℕ) (β q : ℝ) (a b : Fin (N + 1) → 
     rcases Int.units_cast_eq_one_or (R := ℝ) (a (Fin.last N)) with h | h <;> simp [h]
   have hb : |(b (Fin.last N) : ℝ)| = 1 := by
     rcases Int.units_cast_eq_one_or (R := ℝ) (b (Fin.last N)) with h | h <;> simp [h]
-  rw [ha, hb, mul_one, mul_one, abs_sq]
+  simp only [ha, hb, mul_one, abs_sq, le_refl]
 
 /-- **Talagrand's Eq. (1.151).** Derivative of the cavity path expectation with respect to
 the square parameter `u ∈ (0, 1)`. -/

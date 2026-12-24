@@ -513,13 +513,15 @@ theorem sum_mul_integral_insert_multivariateGaussian {ι α κ : Type*} [Fintype
     have hprod (z : EuclideanSpace ℝ ι) : ∏ x ∈ T.erase r, z (q (Equiv.swap t r x)) =
         ∏ x ∈ T.erase t, z (q x) := by
       refine Finset.prod_nbij' (Equiv.swap t r) (Equiv.swap t r) ?_ ?_ ?_ ?_ ?_ <;> grind
-    change c (q ∘ Equiv.swap t r) * (K (a s₀) (q (Equiv.swap t r r)) *
-      ∫ z : EuclideanSpace ℝ ι, (∏ s ∈ S, z (a s)) * ∏ x ∈ T.erase r, z (q (Equiv.swap t r x))
-        ∂multivariateGaussian 0 K) = _
-    simp only [hc r hr, hprod, Equiv.swap_apply_right, mul_assoc]
+    have harrow : (Equiv.swap t r).arrowCongr (Equiv.refl ι) q = q ∘ Equiv.swap t r := by
+      ext x
+      simp
+    simp only [harrow, hc r hr, Function.comp_apply, hprod, Equiv.swap_apply_right, mul_assoc]
   simp only [hstep, mul_add, Finset.mul_sum, Finset.sum_add_distrib]
-  rw [Finset.sum_comm, Finset.sum_comm (t := T), Finset.sum_congr rfl hslot, Finset.sum_const,
-    nsmul_eq_mul, Finset.mul_sum]
+  have hcount : ∑ r ∈ T, ∑ q, c q * (K (a s₀) (q r) * M[K, S, T.erase r, a, q]) =
+      T.card * ∑ q, c q * K (a s₀) (q t) * M[K, S, T.erase t, a, q] := by
+    rw [Finset.sum_congr rfl hslot, Finset.sum_const, nsmul_eq_mul]
+  rw [Finset.sum_comm, Finset.sum_comm (t := T), hcount, Finset.mul_sum]
   exact congrArg (· + _) (Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun q _ =>
     mul_left_comm _ _ _)
 

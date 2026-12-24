@@ -70,9 +70,12 @@ theorem linearFormVariance_eq (p : ℕ → InitHyperparams) (h : ℕ) (D : A →
     simp only [h3, Finset.mul_sum]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun a _ => Finset.sum_comm
-  rw [h1, h2, Finset.sum_div, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  have hadd (c c' : ℝ) (u v : A → ℝ) : c * ∑ a, u a + c' * ((∑ a, v a) / Fintype.card ι) =
+      ∑ a, (c * u a + c' * (v a / Fintype.card ι)) := by
+    rw [Finset.sum_div, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  rw [h1, h2, hadd]
   refine Finset.sum_congr rfl fun a _ => ?_
-  rw [Finset.sum_div, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  rw [hadd]
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [layerVariance_one p (normalizedGram D a b), normalizedGram_apply]
   ring
@@ -134,8 +137,8 @@ theorem integral_meanSq_sum_mul_preactivation [Nonempty κ] (p : InitHyperparams
     fun_prop
   have h1 := integral_div_pow_chiSquaredMeasure
     (Nat.cast_pos.2 (Fintype.card_pos (α := κ)) : (0 : ℝ) < Fintype.card κ) 1
-  rw [← integral_map (f := fun y : ℝ => y) hm.aemeasurable (by fun_prop),
-    map_meanSq_sum_mul_preactivation, integral_map (by fun_prop) (by fun_prop),
+  refine (integral_map (f := fun y : ℝ => y) hm.aemeasurable (by fun_prop)).symm.trans ?_
+  rw [map_meanSq_sum_mul_preactivation, integral_map (by fun_prop) (by fun_prop),
     integral_map (by fun_prop) (by fun_prop), integral_const_mul]
   simp only [pow_one, Finset.prod_range_one, Nat.cast_zero, mul_zero, zero_div, add_zero] at h1
   rw [h1, mul_one]
@@ -175,7 +178,8 @@ theorem linearFormVariance_succ : linearFormVariance p (h + 1) D t' =
         ∑ j, ((p 0).biasVariance * (∑ a, t' a j) ^ 2 +
           (p 0).weightVariance * ((∑ i, (∑ a, t' a j * D a i) ^ 2) / Fintype.card ι)) := by
   rw [linearFormVariance_eq, layerVariance_one_succ, layerVariance_one,
-    Finset.prod_range_succ' _ (h + 1), Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    Finset.prod_range_succ' _ (h + 1)]
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
   ring
 
 /-- The variance of a linear form given the outputs of the first layer is square integrable. -/
@@ -196,9 +200,9 @@ theorem integral_linearFormVariance_preactivation [Nonempty κ] :
     fun a => t' a j).integrable one_le_two
   simp only [linearFormVariance_eq (fun l => p (l + 1))]
   rw [integral_add (integrable_const _) ((integrable_finsetSum _ fun j _ => hint j).const_mul _),
-    integral_const, integral_const_mul, integral_finsetSum _ fun j _ => hint j, probReal_univ,
-    one_smul, linearFormVariance_succ]
-  simp only [integral_meanSq_sum_mul_preactivation (κ := κ) (p 0) D]
+    integral_const, integral_const_mul, integral_finsetSum _ fun j _ => hint j]
+  simp only [probReal_univ, one_smul, linearFormVariance_succ,
+    integral_meanSq_sum_mul_preactivation (κ := κ) (p 0) D]
 
 /-- The variance of a linear form given the outputs of the first layer of width `k` has relative
 fluctuations of order `√(2 / k)`, uniformly in the linear form. -/
@@ -270,9 +274,8 @@ theorem integral_cexp_eval_linear (S : MLPShape m n) (p : ℕ → InitHyperparam
     (Integrable.of_bound (Real.measurable_sin.comp hm).aestronglyMeasurable 1
       (ae_of_all _ fun θ => Real.abs_sin_le_one _)).ofReal
   simp only [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-  rw [integral_add hc (hs.mul_const _), integral_mul_const, integral_complex_ofReal,
-    integral_complex_ofReal, hsin]
-  simp
+  rw [integral_add hc (hs.mul_const _), integral_mul_const]
+  simp only [integral_complex_ofReal, hsin, Complex.ofReal_zero, zero_mul, add_zero]
 
 /-- Without hidden layers the linear form is a Gaussian variable. -/
 theorem integral_cos_eval_linear_output (p : ℕ → InitHyperparams) (D : A → Fin m → ℝ)

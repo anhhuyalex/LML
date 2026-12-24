@@ -158,17 +158,6 @@ For any $\epsilon > 0$, the step-function approximant $f_\epsilon$ belongs to $\
 
 \subsection{Multivariate approximation}
 
-\begin{definition}[Uniform modulus of continuity]\label{def:modulusContinuity}
-  \lean{Approximation.Multivariate.uniformModulus}
-\litsource{Telgarsky, Theorem~2.1, the choice of $\delta$; standard definition}
-For a continuous function $g : \mathbb{R}^d \to \mathbb{R}$ and $\delta > 0$, the \emph{uniform modulus of continuity at scale $\delta$} is
-\[
-  \omega_g(\delta) := \sup \{ |g(x) - g(x')| : \|x - x'\|_\infty \le \delta \}
-  \: .
-\]
-We say $g$ has \emph{modulus $\epsilon$ at scale $\delta$} if $\omega_g(\delta) \le \epsilon$.
-\end{definition}
-
 \begin{definition}[Rectangle partition]\label{def:rectanglePartition}
   \lean{Approximation.Multivariate.RectanglePartition}
 \litsource{Telgarsky, Lemma~2.1, the partition $\mathcal P$}
@@ -176,20 +165,20 @@ A \emph{$\delta$-fine rectangle partition} of a set $U \subseteq \mathbb{R}^d$ i
 \end{definition}
 
 \begin{lemma}[Piecewise constant approximation]\label{lem:piecewiseConst}
-  \uses{def:modulusContinuity, def:rectanglePartition}
-  \lean{Approximation.Multivariate.piecewiseConstApprox}
-\litsource{Telgarsky, Lemma~2.1}
-Let $g : \mathbb{R}^d \to \mathbb{R}$ be continuous with modulus $\epsilon$ at scale $\delta$, and let $\mathcal{P} = (R_1, \ldots, R_N)$ be a $\delta$-fine rectangle partition of a set $U$.
+  \uses{def:rectanglePartition}
+  \lean{Approximation.Multivariate.piecewiseConstApprox, Approximation.Multivariate.piecewiseConstApprox_error}
+\litsource{Telgarsky, Lemma~2.1; there $g$ is continuous and the bound on its variation holds on $\mathbb R^d$}
+Let $\delta,\epsilon$ be real numbers, let $U\subseteq\mathbb R^d$ and let $g:\mathbb R^d\to\mathbb R$ satisfy $|g(x)-g(x')|\le\epsilon$ for all $x,x'\in U$ with $\|x-x'\|_\infty\le\delta$. Let $\mathcal{P} = (R_1, \ldots, R_N)$ be a $\delta$-fine rectangle partition of $U$.
 Then there exist scalars $\alpha_1, \ldots, \alpha_N$ such that the piecewise constant function $h = \sum_{i=1}^N \alpha_i \mathbf{1}_{R_i}$ satisfies
 \[
-  \sup_{x \in U} |g(x) - h(x)| \le \epsilon
+  |g(x) - h(x)| \le \epsilon\qquad\text{for all }x\in U
   \: .
 \]
 \end{lemma}
 
 \begin{proof}
-  \uses{def:modulusContinuity, def:rectanglePartition}
-  For each $R_i$ pick a representative $x_i \in R_i$ and set $\alpha_i := g(x_i)$.
+  \uses{def:rectanglePartition}
+  For each $R_i$ let $x_i\in R_i\subseteq U$ be the left corner and set $\alpha_i := g(x_i)$.
   For any $x \in R_i$, $\|x - x_i\|_\infty \le \delta$, so $|g(x) - h(x)| = |g(x) - g(x_i)| \le \epsilon$.
 \end{proof}
 
@@ -221,58 +210,65 @@ The soft step function $g_{\gamma,j}(z)$ acts as a relaxed indicator: it equals 
 
 \begin{lemma}[Rectangle indicator approximation]\label{lem:rectIndicator}
   \uses{def:rectIndicatorNet, def:twoHiddenLayerClass, lem:softStepProps}
-  \lean{Approximation.Multivariate.rectIndicatorNet_one, Approximation.Multivariate.rectIndicatorNet_zero, Approximation.Multivariate.rectIndicatorNet_nonneg, Approximation.Multivariate.rectIndicatorNet_le_one, Approximation.Multivariate.rectIndicatorNet_L1_error}
+  \lean{Approximation.Multivariate.rectIndicatorNet_one, Approximation.Multivariate.rectIndicatorNet_zero, Approximation.Multivariate.rectIndicatorNet_nonneg, Approximation.Multivariate.rectIndicatorNet_le_one, Approximation.Multivariate.rectIndicatorNet_L1_error, Approximation.Multivariate.rectIndicatorNet_mem_FunctionClass}
 \litsource{Telgarsky, Theorem~2.1, the values of $g_\gamma$ and the bound of $\|g_\gamma-\mathbf 1_{R_i}\|_1$ in the proof}
-For rectangle $R \subseteq \mathbb{R}^d$, the network $g_\gamma$ lies in $\mathcal{G}_{\sigma_\mathrm{ReLU},d,\mathcal{O}(d),1}$ (two hidden layers with $\mathcal{O}(d)$ nodes in the first layer) and satisfies:
+For rectangle $R \subseteq \mathbb{R}^d$, and $\gamma>0$, the network $g_\gamma$ lies in $\mathcal{G}_{\sigma_\mathrm{ReLU},d,4d,1}$ (two hidden layers, with $4d$ nodes in the first and one in the second) and satisfies:
 \begin{enumerate}
   \item $g_\gamma(x) = 1$ for $x \in R$,
   \item $g_\gamma(x) = 0$ for $x \notin \prod_j [a_j - \gamma, b_j + \gamma]$,
   \item $g_\gamma(x) \in [0,1]$ otherwise.
 \end{enumerate}
-Moreover, $\|g_\gamma - \mathbf{1}_R\|_1 = \mathcal{O}(\gamma)$ as $\gamma \to 0$.
+Moreover, for $R=\prod_j[a_j,b_j)$,
+\[
+  \|g_\gamma - \mathbf{1}_R\|_1 \le \prod_{j=1}^d(b_j-a_j+2\gamma)-\prod_{j=1}^d(b_j-a_j) = \mathcal{O}(\gamma)\qquad(\gamma \to 0)\: .
+\]
 \end{lemma}
 
 \begin{proof}
   \uses{def:rectIndicatorNet}
+  Each of the $d$ soft steps is a combination of four first-layer nodes, which gives the widths.
   The pointwise values follow directly from the definition: $g_{\gamma,j}(z) \in \{1\}$ when $z \in [a_j, b_j]$, $\in \{0\}$ when $z \notin [a_j - \gamma, b_j + \gamma]$, and $\in [0,1]$ otherwise.
   Therefore $\sum_j g_{\gamma,j}(x_j) \ge d$ when $x \in R$, and $\le d-1$ when some coordinate is outside its padded interval.
   The $L^1$-error bound follows by computing the volume of the $\gamma$-padded region minus $R$.
 \end{proof}
 
 \begin{theorem}[Multivariate folklore approximation]\label{thm:multivariateFolklore}
-  \uses{def:modulusContinuity, def:rectanglePartition, lem:piecewiseConst, lem:rectIndicator, def:twoHiddenLayerClass}
-  \lean{Approximation.Multivariate.folkloreBound}
-\litsource{Telgarsky, Theorem~2.1; see Remark~\ref{rem:approx:widths}}
-Let $g : \mathbb{R}^d \to \mathbb{R}$ be continuous with modulus $\epsilon$ at scale $\delta$.
-Then there exists a function $f \in \mathcal{G}_{\sigma_\mathrm{ReLU}, d, \mathcal{O}(d/\delta^d), 1}$ (two hidden layers, $\Omega(1/\delta^d)$ total nodes) such that
+  \uses{def:rectanglePartition, lem:piecewiseConst, lem:rectIndicator, def:twoHiddenLayerClass}
+  \lean{Approximation.Multivariate.folkloreBound, Approximation.Multivariate.exists_twoHiddenLayer_lintegral_eNorm_sub_le}
+\litsource{Telgarsky, Theorem~2.1; the explicit widths and the weaker hypotheses are not in the source, see Remark~\ref{rem:approx:widths}}
+Let $\delta,\epsilon>0$ and let $g : \mathbb{R}^d \to \mathbb{R}$ satisfy $|g(x)-g(x')|\le\epsilon$ for all $x,x'\in[0,1)^d$ with $\|x-x'\|_\infty\le\delta$. Let $n=\lceil 1/\delta\rceil$.
+Then there exists a function $f \in \mathcal{G}_{\sigma_\mathrm{ReLU}, d, 4dn^d, n^d}$, that is, a ReLU network with two hidden layers of widths $4dn^d$ and $n^d$, such that
 \[
   \int_{[0,1]^d} |f(x) - g(x)| \, dx \le 2\epsilon
   \: .
 \]
+More generally, for every $\eta>0$ there is a function $f$ in the same class for which the integral is at most $\epsilon+\eta$.
+If $g$ is not measurable, the integral is the lower Lebesgue integral.
 \end{theorem}
 
 \begin{proof}
   \uses{lem:piecewiseConst, lem:rectIndicator}
-  Partition $[0,2)^d$ into a $\delta$-fine rectangle partition $\mathcal{P} = (R_1, \ldots, R_N)$ with $N \ge 1/\delta^d$.
-  By Lemma~\ref{lem:piecewiseConst}, obtain $\alpha_i$ with $h = \sum_i \alpha_i \mathbf{1}_{R_i}$ satisfying $\|g - h\|_1 \le \epsilon$.
-  Set $f(x) = \sum_i \alpha_i g_\gamma(x; R_i)$ using Lemma~\ref{lem:rectIndicator}.
-  By the triangle inequality and linearity,
+  The cells $\prod_j[k_j/n,(k_j+1)/n)$ with $k\in\{0,\ldots,n-1\}^d$ form a rectangle partition $\mathcal{P} = (R_1, \ldots, R_N)$ of $[0,1)^d$ with $N=n^d$. It is $\delta$-fine because $1/n\le\delta$.
+  By Lemma~\ref{lem:piecewiseConst}, obtain $\alpha_i$ with $h = \sum_i \alpha_i \mathbf{1}_{R_i}$ satisfying $|g - h| \le \epsilon$ on $[0,1)^d$.
+  Set $f(x) = \sum_i \alpha_i g_\gamma(x; R_i)$ using Lemma~\ref{lem:rectIndicator}. This network has $4d$ nodes of the first hidden layer and one node of the second for each rectangle.
+  On $[0,1)^d$,
   \[
-    \|f - g\|_1 \le \|f - h\|_1 + \|h - g\|_1
-    \le \sum_i |\alpha_i| \cdot \|g_\gamma(\cdot; R_i) - \mathbf{1}_{R_i}\|_1 + \epsilon.
+    |f - g| \le |f - h| + |h - g|
+    \le \sum_i |\alpha_i| \cdot |g_\gamma(\cdot; R_i) - \mathbf{1}_{R_i}| + \epsilon.
   \]
-  Choose $\gamma$ small enough so that the first term is at most $\epsilon$.
+  The right side is measurable, and by Lemma~\ref{lem:rectIndicator} its integral over the cube is at most $\epsilon$ plus a sum that is continuous in $\gamma$ and vanishes at $\gamma=0$. Choose $\gamma>0$ small enough so that this sum is at most $\eta$. The first bound is the case $\eta=\epsilon$.
 \end{proof}
 
 \begin{remark}[The widths in the multivariate construction]\label{rem:approx:widths}
-  The network $f=\sum_i\alpha_ig_\gamma(\cdot;R_i)$ of the proof has one node of the second hidden layer for each rectangle.
-  Its second width is $N$, and not $1$ as in the class named in Theorem~\ref{thm:multivariateFolklore}; the first width is $\mathcal O(dN)$.
-  Telgarsky, Theorem~2.1, states only the number $\Omega(1/\delta^d)$ of nodes. The Lean theorem asserts the existence of a network of some widths $m_1,m_2$ and gives no bound for them.
-  The class with second width $1$ in the statement must therefore be read as the class with second width $N$. The source does not claim that second width $1$ suffices, and it is not proved here.
+  Telgarsky, Theorem~2.1, states only that the network has $\Omega(1/\delta^d)$ nodes, which is not an upper bound. The upper bounds $4dn^d$ and $n^d$ for the widths are ours. They follow from his construction, with the grid of $n^d$ cells as the partition. The second width is the number of rectangles; it is not claimed that a smaller second width suffices.
+
+  Telgarsky assumes that $g$ is continuous and that the bound on its variation holds for all pairs of points of $\mathbb R^d$. The proof uses the bound only for pairs of points of the cube, and it uses no continuity. He partitions $[0,2)^d$ in order to cover $[0,1]^d$ by half-open rectangles; a partition of $[0,1)^d$ is enough, since the rest of $[0,1]^d$ has measure zero.
+
+  In Lean, \texttt{folkloreBound} uses the Bochner integral, which is $0$ by convention when $|f-g|$ is not integrable. The statement \texttt{exists\_twoHiddenLayer\_lintegral\_eNorm\_sub\_le} uses the lower Lebesgue integral and has content for every $g$.
 \end{remark}
 
 \begin{remark}[Curse of dimension]
-  The number of nodes in Theorem~\ref{thm:multivariateFolklore} grows as $\Omega(1/\delta^d)$.
+  The number of nodes in Theorem~\ref{thm:multivariateFolklore} is at least $1/\delta^d$.
   For CIFAR images $d = 3072$, this is astronomically large.
   This exponential dependence is inherent in worst-case approximation of arbitrary continuous functions (Luxburg and Bousquet 2004).
   Section~\ref{sec:universal} bypasses the \emph{constructive} argument but does not beat the curse of dimension in general; the Barron norm approach (Chapter~3 of the notes) provides a more refined bound.
@@ -548,11 +544,9 @@ The rate $\mathcal{O}(1/m)$ does not depend on the dimension $d$, in contrast to
 \end{remark}
 
 \begin{remark}[Lean status of this chapter]\label{rem:approx:lean-status}
-  The following Lean statements have a proof that contains \texttt{sorry}, or that uses such a statement.
+  The following Lean statement has a proof that contains \texttt{sorry}.
   \begin{itemize}
     \item \texttt{leshno\_isUniversal\_iff\_not\_polynomial} is open, see Remark~\ref{rem:approx:cybenko}.
-    \item \texttt{folkloreBound}, together with the two lemmas \texttt{rectIndicatorNet\_mem\_FunctionClass} and \texttt{sum\_rectIndicatorNet\_mem\_FunctionClass}, is open. It gives no bound for the widths, see Remark~\ref{rem:approx:widths}.
-    \item \texttt{barronTheorem} is open, and \texttt{barronSamplingBound} uses it, see Remark~\ref{rem:barron:lean-status}.
   \end{itemize}
 \end{remark}
 
