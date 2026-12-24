@@ -22,6 +22,8 @@ effective dimension. The equation is equivalent to `λ = ν (n - df ν) (1 - df 
 * `MeasureTheory.existsUnique_randomFeatures`: there is exactly one positive solution.
 * `MeasureTheory.tendsto_randomFeatures_kernelLimit`: as `p → ∞` the solutions converge to the
   solution of the kernel ridge equation `λ = ν (n - df ν)`.
+* `MeasureTheory.tendsto_randomFeatures_variance_kernelLimit`: the limits of the variance
+  functions `χ` and `Υ` as `p → ∞`.
 * `MeasureTheory.tendsto_randomFeatures_approximationLimit`: as `n → ∞` they converge to the
   solution of `df ν = p`.
 * `MeasureTheory.tendsto_randomFeatures_ridgeless`: as `λ → 0` they converge to the solution of
@@ -232,6 +234,80 @@ theorem tendsto_randomFeatures_kernelLimit (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     eventually_gt_atTop 𝐝[b]] with p ⟨h0, hn, hp, he⟩ hG hp0 hdp
   exact randomFeatures_solution_lt hμ hμi hp0 hb0 (hdb.trans_lt hKn) hdp he hG
 
+private theorem integrable_sq_div_add (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    (hμi : Integrable (fun s => s / (s + 1)) μ) (hν : 0 < ν) :
+    Integrable (fun s => (s / (s + ν)) ^ 2) μ := by
+  refine (integrable_div_add hμ hμi hν).mono'
+    (by fun_prop : Measurable fun s : ℝ => (s / (s + ν)) ^ 2).aestronglyMeasurable
+    (hμ.mono fun s hs => ?_)
+  rw [Real.norm_of_nonneg (sq_nonneg _)]
+  exact pow_le_of_le_one (div_nonneg hs (add_nonneg hs hν.le))
+    (div_le_one_of_le₀ (le_add_of_nonneg_right hν.le) (add_nonneg hs hν.le)) two_ne_zero
+
+/-- `df₁ ν - df₂ ν = ν ∫ s / (s + ν)² ∂μ`. -/
+private theorem integral_div_add_sub_integral_sq (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    (hμi : Integrable (fun s => s / (s + 1)) μ) (hν : 0 < ν) :
+    𝐝[ν] - ∫ s, (s / (s + ν)) ^ 2 ∂μ = ν * ∫ s, s / (s + ν) ^ 2 ∂μ := by
+  rw [← integral_sub (integrable_div_add hμ hμi hν) (integrable_sq_div_add hμ hμi hν),
+    ← integral_const_mul]
+  refine integral_congr_ae (hμ.mono fun s hs => ?_)
+  have : s + ν ≠ 0 := (add_pos_of_nonneg_of_pos hs hν).ne'
+  field_simp
+  ring
+
+/-- **The variance functions in the kernel limit**: as `p → ∞` along the solutions,
+`χ = (∫ s / (s + ν)²) / (p - df₂ ν)` tends to zero and
+`Υ = p / n * ((1 - x)² + x² df₂ ν / (p - df₂ ν))`, where `x = ν₁ / ν₂ = 1 - df₁ ν / p` and
+`df₂ ν = ∫ (s / (s + ν))² ∂μ`, tends to `df₂ νK / n`. -/
+theorem tendsto_randomFeatures_variance_kernelLimit (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    (hμi : Integrable (fun s => s / (s + 1)) μ) (hn : 0 < n) (hlam : 0 < lam) {νK : ℝ}
+    (hK : 0 < νK) (hKe : lam = νK * (n - 𝐝[νK])) {ν : ℝ → ℝ}
+    (h : ∀ᶠ p in atTop, 0 < ν p ∧ 𝐝[ν p] < n ∧ 𝐝[ν p] < p ∧
+      lam = ν p * (n - 𝐝[ν p]) * (1 - 𝐝[ν p] / p)) :
+    Tendsto (fun p => (∫ s, s / (s + ν p) ^ 2 ∂μ) / (p - ∫ s, (s / (s + ν p)) ^ 2 ∂μ))
+        atTop (𝓝 0) ∧
+      Tendsto (fun p => p / n * ((1 - (1 - 𝐝[ν p] / p)) ^ 2 + (1 - 𝐝[ν p] / p) ^ 2 *
+          ((∫ s, (s / (s + ν p)) ^ 2 ∂μ) / (p - ∫ s, (s / (s + ν p)) ^ 2 ∂μ))))
+        atTop (𝓝 ((∫ s, (s / (s + νK)) ^ 2 ∂μ) / n)) := by
+  have hνlim := tendsto_randomFeatures_kernelLimit hμ hμi hlam hK hKe h
+  have hd : Tendsto (fun p => 𝐝[ν p]) atTop (𝓝 𝐝[νK]) :=
+    ((continuousOn_integral_div_add hμ hμi).continuousAt (Ioi_mem_nhds hK)).tendsto.comp hνlim
+  have hd2 : Tendsto (fun p => ∫ s, (s / (s + ν p)) ^ 2 ∂μ) atTop
+      (𝓝 (∫ s, (s / (s + νK)) ^ 2 ∂μ)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun s => s / (s + νK / 2))
+      (.of_forall fun p =>
+        (by fun_prop : Measurable fun s : ℝ => (s / (s + ν p)) ^ 2).aestronglyMeasurable) ?_
+      (integrable_div_add hμ hμi (half_pos hK)) (hμ.mono fun s hs => ?_)
+    · filter_upwards [hνlim.eventually_const_lt (half_lt_self hK)] with p hp
+      refine hμ.mono fun s hs => ?_
+      have h0 : 0 < ν p := (half_pos hK).trans hp
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      refine (pow_le_of_le_one (div_nonneg hs (add_nonneg hs h0.le))
+        (div_le_one_of_le₀ (le_add_of_nonneg_right h0.le) (add_nonneg hs h0.le))
+        two_ne_zero).trans ?_
+      exact div_le_div_of_nonneg_left hs (add_pos_of_nonneg_of_pos hs (half_pos hK))
+        (by linarith)
+    · exact (tendsto_const_nhds.div (hνlim.const_add s)
+        (add_pos_of_nonneg_of_pos hs hK).ne').pow 2
+  have hgap : Tendsto (fun p => p - ∫ s, (s / (s + ν p)) ^ 2 ∂μ) atTop atTop :=
+    (tendsto_id.atTop_add hd2.neg).congr fun p => (sub_eq_add_neg p _).symm
+  constructor
+  · refine Tendsto.div_atTop (((hd.sub hd2).div hνlim hK.ne').congr' ?_) hgap
+    filter_upwards [h] with p ⟨h0, _⟩
+    rw [Pi.div_apply, integral_div_add_sub_integral_sq hμ hμi h0,
+      mul_div_cancel_left₀ _ h0.ne']
+  have hx := hd.div_atTop tendsto_id
+  have hy := hd2.div_atTop tendsto_id
+  have hlim := (((hd.mul hx).add ((((hx.const_sub 1).pow 2).mul hd2).div (hy.const_sub 1)
+    (by norm_num))).div_const n)
+  rw [mul_zero, zero_add, sub_zero, one_pow, one_mul, div_one] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 0, hgap.eventually_gt_atTop 0] with p hp0 hp2
+  have h1 : p - ∫ s, (s / (s + ν p)) ^ 2 ∂μ ≠ 0 := hp2.ne'
+  simp only [Pi.div_apply, id_eq]
+  field_simp
+  ring
+
 /-- **The approximation limit**: when the number of samples tends to infinity, the effective
 regularisation converges to the solution of `df ν = p`. -/
 theorem tendsto_randomFeatures_approximationLimit (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
@@ -293,19 +369,8 @@ theorem integral_div_add_sq_div_sub_eq_inv (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     (hμi : Integrable (fun s => s / (s + 1)) μ) (hν : 0 < ν) (hd : 𝐝[ν] = p)
     (hχ : (∫ s, (s / (s + ν)) ^ 2 ∂μ) ≠ p) :
     (∫ s, s / (s + ν) ^ 2 ∂μ) / (p - ∫ s, (s / (s + ν)) ^ 2 ∂μ) = ν⁻¹ := by
-  have h1 := integrable_div_add hμ hμi hν
-  have h2 : Integrable (fun s => (s / (s + ν)) ^ 2) μ := by
-    refine h1.mono' (by fun_prop : Measurable fun s : ℝ => (s / (s + ν)) ^ 2).aestronglyMeasurable
-      (hμ.mono fun s hs => ?_)
-    rw [Real.norm_of_nonneg (sq_nonneg _)]
-    exact pow_le_of_le_one (div_nonneg hs (add_nonneg hs hν.le))
-      (div_le_one_of_le₀ (le_add_of_nonneg_right hν.le) (add_nonneg hs hν.le)) two_ne_zero
-  have h3 : p - ∫ s, (s / (s + ν)) ^ 2 ∂μ = ν * ∫ s, s / (s + ν) ^ 2 ∂μ := by
-    rw [← hd, ← integral_sub h1 h2, ← integral_const_mul]
-    refine integral_congr_ae (hμ.mono fun s hs => ?_)
-    have : s + ν ≠ 0 := (add_pos_of_nonneg_of_pos hs hν).ne'
-    field_simp
-    ring
+  have h3 : p - ∫ s, (s / (s + ν)) ^ 2 ∂μ = ν * ∫ s, s / (s + ν) ^ 2 ∂μ :=
+    hd ▸ integral_div_add_sub_integral_sq hμ hμi hν
   have h4 : ν * ∫ s, s / (s + ν) ^ 2 ∂μ ≠ 0 := h3 ▸ sub_ne_zero.2 hχ.symm
   rw [h3, div_mul_cancel_right₀ (right_ne_zero_of_mul h4)]
 
