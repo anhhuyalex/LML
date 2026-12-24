@@ -400,6 +400,83 @@ These fix the training procedure and the initialisation used by the statements o
 formalized.
 \end{remark}
 
+\begin{theorem}[The first gradient step: the population gradient]\label{thm:hdr:one-step}
+\lean{MultiIndex.integral_target_smul_eq,
+      MultiIndex.inner_integral_target_smul_eq_zero}
+\leanok
+\hdrsource{Section 3.2.1, equations (3.6) and (3.7)}
+Let $x$ be a standard Gaussian vector, $W$ a linear map, $g$ and $s$ differentiable, $w$ a vector, and suppose
+the three integrands below are integrable. Then
+\[
+  \mathbb E\big[g(Wx)\,s(\langle w,x\rangle)\,x\big]
+  =W^\top\mathbb E\big[s(\langle w,x\rangle)\nabla g(Wx)\big]
+   +\mathbb E\big[g(Wx)\,s'(\langle w,x\rangle)\big]\,w .
+\]
+Hence the expected gradient has no component along a direction $v$ with $Wv=0$ and $\langle v,w\rangle=0$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Gaussian integration by parts in the direction $v$, then the product and chain rules.
+\end{proof}
+
+\begin{theorem}[The first gradient step: order of the signal]\label{thm:hdr:one-step-order}
+\lean{ProbabilityTheory.abs_integral_mul_inner_stdGaussian_le_of_forall_lt}
+\leanok
+\hdrsource{the information exponent of Section 3.2.1}
+Let $a,b$ be unit vectors, $f,h\in L^2$ of the standard Gaussian measure, and suppose the Hermite coefficients
+of $f$ of degree less than $k$ vanish. Then
+\[
+  \big|\mathbb E\,f(\langle a,x\rangle)h(\langle b,x\rangle)\big|
+  \le|\langle a,b\rangle|^k\,\frac{\mathbb E f^2+\mathbb E h^2}{2}.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+Mehler's expansion has no terms of degree less than $k$. Bound $|\langle a,b\rangle|^n$ by
+$|\langle a,b\rangle|^k$ and the products of coefficients by Parseval's identity.
+\end{proof}
+
+\begin{theorem}[The first gradient step: concentration]\label{thm:hdr:one-step-concentration}
+\lean{ProbabilityTheory.integral_norm_sq_average_pi_sub_le,
+      MultiIndex.integral_sq_average_inner_sub_le,
+      MultiIndex.integral_norm_sq_average_sub_le}
+\leanok
+\hdrsource{Section 3.2.1}
+Let $x_1,\dots,x_n$ be independent standard Gaussian vectors, $|h|\le B$ measurable and $v$ a vector. Then
+\[
+  \mathbb E\Big(\frac1n\sum_{i\le n}h(x_i)\langle v,x_i\rangle-\mathbb E\,h(x)\langle v,x\rangle\Big)^2
+  \le\frac{B^2\|v\|^2}{n},
+  \qquad
+  \mathbb E\Big\|\frac1n\sum_{i\le n}h(x_i)\,x_i-\mathbb E\,h(x)\,x\Big\|^2\le\frac{B^2d}{n},
+\]
+where $d$ is the dimension. So $n\gg d$ samples suffice for the whole gradient.
+\end{theorem}
+
+\begin{proof}
+\leanok
+For independent samples with values in a Hilbert space, the mean square error of the average is at most the
+second moment of one sample divided by $n$; here it is at most $B^2\|v\|^2$, respectively $B^2d$.
+\end{proof}
+
+\begin{remark}[What this gives for weak learnability]\label{rem:hdr:one-step}
+\uses{thm:hdr:one-step, thm:hdr:one-step-order, thm:hdr:one-step-concentration}
+Take a single index target $g(\langle w_\star,x\rangle)$, unit vectors $w,w_\star$ and
+$\rho=\langle w,w_\star\rangle$. By Theorem~\ref{thm:hdr:one-step}, the expected gradient along $w_\star$ is
+$\mathbb E[g'(z_\star)s(z)]+\rho\,\mathbb E[g(z_\star)s'(z)]$. If the coefficients of $g'$ vanish below degree
+$k$, the first term is $O(\rho^k)$ (Theorem~\ref{thm:hdr:one-step-order}), and by
+Theorem~\ref{thm:hdr:one-step-concentration} the empirical gradient resolves a signal of order $\rho^k$ along a
+fixed direction once $n\gg\rho^{-2k}$. For $\rho\asymp d^{-1/2}$ this is $n\gg d^k$.
+
+\emph{Erratum:} equation (3.7) keeps only the term $\mathbb E[g'(z_\star)s(z)]$. The second term is needed: for
+$g\equiv1$ the left side is $\rho\,\mathbb E\,s'(z)$. It is of lower order than the first when $\mathbb E g=0$
+(it is then $O(\rho^{k+2})$ by the same bound), so the order stated in the thesis holds for centred targets.
+
+\emph{Not formalized:} Theorem 3.2.1 itself, that is, the overlap of the updated weights with the target
+subspace for every batch size and learning rate, and the matching lower bound.
+\end{remark}
+
 \begin{remark}[Weak learnability by gradient descent]\label{rem:hdr:weak}
 \hdrsource{Theorems 3.2.1, 3.2.2, 3.3.1, Conjecture 3.3.1, Corollary 3.2.1, Remark 3.2.1}
 \emph{Not formalized.} These are results of research papers, stated informally, and one conjecture.

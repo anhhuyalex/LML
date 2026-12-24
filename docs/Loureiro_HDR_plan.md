@@ -92,8 +92,36 @@ Lemmas 3.4.1, 3.4.2, 4.1.1; Proposition 4.3.1; Conjectures 2.7.1, 3.3.1, 4.2.1.
   tensorisation of relative entropy are Tau Ceti's) and `Optimization/Approximation/LipschitzMinimax.lean`
   (the cube, explicit constant). Kept: Gaussian noise in the second file (the caller), deterministic
   estimators (the thesis's class).
+- **S7 (done).** The first gradient step (Section 3.2.1): `Optimization/MultiIndex/OneStep.lean` (population
+  gradient, concentration) and `abs_integral_mul_inner_stdGaussian_le_of_forall_lt` (order of the signal).
+  Erratum: (3.7) omits the term `ρ E[g s']`. Reused: Tau Ceti's Stein identity and sample-mean variance, LML's
+  Mehler expansion. Open: Theorem 3.2.1 itself (normalised overlap of the updated weights, lower bound).
+  Kept: noiseless targets and bounded label weight in the concentration bound (no caller needs more).
 - To check for reuse: `SeparableMMSE.lean` and `IMMSE.lean` differentiate free entropies in the
   signal-to-noise ratio; `LowSNR` could give their second derivative at zero.
+
+## Route to Lemma 4.1.1 (state evolution for the multi-index model)
+
+Existing: `tendsto_measureReal_ampMemField_matrix_goeAction` (symmetric, `q` columns, bounded denoisers),
+`tendsto_measureReal_ampMemField_goeAction_of_lipschitz` (Lipschitz denoisers of the whole history),
+`AMPRectangularChain.lean` (rectangular from symmetric, scalar iterates).
+
+1. **Matrix-valued rectangular iteration.** Repeat the block embedding of `AMPRectangularChain.lean` with `q`
+   columns and denoisers depending on the row and its side information. Preferably generalise that file, with
+   the scalar case as `q = 1`, instead of copying it.
+2. **Teacher as a column (no new theory).** Take `q = 2 r`. The first `r` columns of the `d`-side have the
+   constant denoiser `w⋆` (side information). Their derivative is zero, so no Onsager term is subtracted and the
+   `n`-side columns equal `A w⋆ = z` exactly at every step. Then `g_out (g z, ω)` is a function of one row.
+3. **Overlaps (4.8).** Take the test functions `b bᵀ` and `b w⋆ᵀ` (pseudo-Lipschitz of order 2), and the Bayes
+   identity `M = Q` as for the linear channel.
+
+Obstacles:
+- `g_out` needs bounded, Lipschitz derivatives in `(z, ω)`: a smoothness assumption on the channel which the
+  thesis does not make (a sign link needs output noise or smoothing).
+- The Lipschitz theorem asks `|f k s 0| ≤ C` uniformly in the side information, so a Gaussian teacher needs
+  either a bounded prior or a weakening of this to square integrability.
+- `V_t` and `A_t` in (4.7) are empirical averages inside the denoisers. State the result first with their state
+  evolution limits, then compare the two iterations with a stability lemma (`AMPStability.lean`).
 
 ## Duplicate and generalisation findings from the third pass
 

@@ -1306,6 +1306,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleMeanPi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.EfronSteinBernoulliSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignCubeChaos
@@ -1499,6 +1500,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.RidgeProportiona
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeRates
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeRatesAsymptotic
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeStateEvolution
+public import LeanMachineLearning.Optimization.MultiIndex.OneStep
 public import LeanMachineLearning.Optimization.MultiIndex.Stability
 public import LeanMachineLearning.Optimization.NTK
 public import LeanMachineLearning.Optimization.NTK.Basic
