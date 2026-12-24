@@ -4,6 +4,24 @@
 Source: J.~Zavatone-Veth, \emph{Statistical mechanics of Bayesian inference and learning in neural
 networks}, PhD thesis, Harvard University, 2024.
 
+\begin{remark}[Errors found in the thesis]
+\label{rem:zv:errata}
+The formalization found the following. The source is read from a text conversion of the thesis, so
+the isolated misprints should be checked against the original before being reported.
+\begin{itemize}
+\item \textbf{Serious in its range:} the convolutional covariance (D.112)
+  (Remark~\ref{rem:zv:errorConvCovariance}) and the sign in (14.12) for state dependent matrices
+  (Remark~\ref{rem:zv:errorRecipeSign}).
+\item \textbf{Moderate:} the error order claimed in (J.175)
+  (Remark~\ref{rem:zv:errorVolumeElement}).
+\item \textbf{Quantitative or minor:} a factor $3$ in the curvature formulas
+  (Remark~\ref{rem:zv:errorCurvatureFactor}) and the magnification factor
+  (Remark~\ref{rem:zv:errorMagnification}).
+\item \textbf{Misprints:} below (D.262) (Remark~\ref{rem:zv:errorGammaMisprint}) and in (J.150)
+  (Remark~\ref{rem:zv:errorTangentIndex}).
+\end{itemize}
+\end{remark}
+
 \section{Exact priors of finite deep linear networks (Chapter 2)}
 
 \begin{theorem}[The prior is a Gaussian scale mixture]
@@ -980,6 +998,16 @@ $-\{(D+S)\nabla U+\Phi\}$ with $\Phi=\operatorname{div}(D+S)$. With constant $D$
 (14.13), $\Phi=0$ and the two agree. Existence of the diffusion and invariance under its semigroup
 are not formalized.
 
+\begin{remark}[Sign error in (14.12): how serious, and a fix]
+\label{rem:zv:errorRecipeSign}
+\textbf{Severity: serious for state dependent matrices, none for constant ones.} With the printed
+sign the diffusion does not in general leave $e^{-U}$ invariant, so a sampler built from (14.12)
+would sample the wrong law. The samplers analysed in the thesis use constant $D$ and $S$, where the
+correction vanishes, so their results stand. \textbf{Fix:} take the drift
+$-(D+S)\nabla U+\operatorname{div}(D+S)$.
+\end{remark}
+
+
 \section{Stability of the MAP circuit (Appendix I.3)}
 
 \begin{theorem}[Damped second order systems]
@@ -1135,6 +1163,15 @@ Chu--Vandermonde.
 \textbf{Corrections.} The thesis argues that $\chi$ increases because both hypergeometric
 polynomials have positive coefficients, which does not suffice for a difference. In (J.195) the
 sign of the $\rho^4$ term is wrong: $\chi-d=4\bigl(1+(d+2)\rho^2-\tfrac43\rho^4\bigr)$ for $q=2$.
+
+\begin{remark}[The two magnification errors: how serious, and fixes]
+\label{rem:zv:errorMagnification}
+\textbf{Severity: minor.} The claim that $\chi$ increases is true; only the argument given for it is
+incomplete, and the proof above repairs it. The sign in (J.195) affects the explicit $q=2$ formula,
+so a curve computed from it is wrong away from $\rho=0$. \textbf{Fix:} use the single sign change of
+the coefficients of $\chi'$ for the monotonicity, and the formula above for $q=2$.
+\end{remark}
+
 \begin{theorem}[Mixed even moments of correlated Gaussians; (J.191)--(J.192)]
 \label{thm:zv:correlatedMoments}
 \lean{ProbabilityTheory.integral_hermite_mul_pow_gaussianReal,
@@ -1285,6 +1322,14 @@ $\ell=1$, $d=2$; $G_{xx}$ need not be invertible. For a nonlinear activation, (D
 Theorem~\ref{thm:zv:sampleMeanWeight} with $A=\varphi(h)\varphi(h)^\top$. The $\Gamma$ printed
 below (D.262) has $\sigma_1^2K_\infty$ where $K_\infty$ is meant (consistent with (D.175)).
 
+\begin{remark}[Misprint below (D.262)]
+\label{rem:zv:errorGammaMisprint}
+\textbf{Severity: harmless.} It is a misprint in the definition of $\Gamma$; (D.175) has the right
+one. \textbf{Fix:} replace $\sigma_1^2K_\infty$ by
+$K_\infty$.
+\end{remark}
+
+
 \textbf{Comparison.} The thesis takes (J.172) from a formal perturbative expansion with error
 $O(n^{-2})$. The statements above give the limit of $n$ times the correction, at positive noise
 variance $c=\beta^{-1}$; the zero temperature formula is Theorem~\ref{thm:zv:zeroTemperatureWeight}.
@@ -1314,6 +1359,21 @@ dimension and a dataset with $\Psi=0$, so the posterior is the prior to this ord
 sample mean and, by the theorem, the two sides differ at order $n^{-1}$ unless $g$ is constant. The
 right-hand side of (J.176) is the expansion of $\sqrt{\det\langle g\rangle}$, not of
 $\langle\sqrt{\det g}\rangle$: the latter has an extra fluctuation term of the same order.
+
+\begin{remark}[Error in (J.175): how serious, and a fix]
+\label{rem:zv:errorVolumeElement}
+\textbf{Severity: moderate.} The infinite width limit is unaffected, but the $1/n$ correction to the
+average volume element, which is the object of interest, is incomplete: (J.176) omits a term of the
+same order as those it keeps, so conclusions about the sign or size of the finite width change of
+$\langle\sqrt{\det g}\rangle$ drawn from it need to be rechecked. Read as an expansion of
+$\sqrt{\det\langle g\rangle}$, (J.176) is correct.
+
+\textbf{Fix.} Either state the result for $\sqrt{\det\langle g\rangle}$, or add the fluctuation term
+$\tfrac12\,D^2\sqrt{\det}(g_\infty)[\Sigma]/n$, where $g_\infty$ is the infinite width metric and
+$\Sigma/n$ is the leading covariance of $g$. In one dimension this is
+$-\operatorname{Var}A/(8a^{3/2}n)$, the case proved above; the general matrix form is not formalized.
+\end{remark}
+
 
 \begin{theorem}[The first spike for strongly correlated targets; (H.38)--(H.50)]
 \label{thm:zv:equicorrelationLimit}
@@ -1408,6 +1468,17 @@ formula derived from (J.6), among them (J.9), (J.10), (J.16), (J.29) and (J.34),
 $\tfrac13$. Theorem~\ref{thm:zv:hessianCurvature} also gives the finite width tensor of J.2, since
 that metric is a Hessian metric.
 \end{corollary}
+
+\begin{remark}[The factor $3$: how serious, and a fix]
+\label{rem:zv:errorCurvatureFactor}
+\textbf{Severity: quantitative only.} Curvature values, and any plot or numerical comparison of
+their size, are too large by the factor $3$. Signs, zeros, symmetry and the dependence on $x$ are
+unchanged, so the qualitative conclusions stand. The same factor appears in (16.15). The finite
+width formula (16.10) also has a prefactor $3$, but it was not rederived, so whether it is affected
+has not been checked.
+\textbf{Fix:} correct the sign of the quadratic Christoffel terms in (J.3) and multiply the derived
+formulas by $\tfrac13$.
+\end{remark}
 
 \begin{proof}
 \leanok
@@ -1505,6 +1576,13 @@ With $f=\varphi(w\cdot x+b)$, $c=\xi\varphi'(w\cdot x+b)$, where $w,b$ are squar
 $\varphi',\varphi''$ are bounded, $k$ is the infinite width tangent kernel (J.143) and at $y=x$ this is
 the metric (J.152), for any law of $(w,b)$. The last term of (J.150) should read $x_\nu$, not $x_\mu$.
 \end{theorem}
+
+\begin{remark}[Index misprint in (J.150)]
+\label{rem:zv:errorTangentIndex}
+\textbf{Severity: harmless.} The later formulas use the right index. \textbf{Fix:} read $x_\nu$ for
+$x_\mu$ in the last term.
+\end{remark}
+
 
 \begin{proof}
 \leanok
@@ -1758,4 +1836,26 @@ therefore shared by the two factors, and the result is not
 $K^{(\ell)}_{ac}K^{(\ell)}_{bd}+K^{(\ell)}_{ad}K^{(\ell)}_{bc}$ unless $\ell'=\ell$. The
 convolutional posterior corrections of the thesis that use (D.112) below the readout layer inherit
 this. For fully connected networks there are no shifts and the formula is right.
+
+\begin{remark}[Error in (D.112): how serious, and a fix]
+\label{rem:zv:errorConvCovariance}
+\textbf{Severity: serious for convolutional networks, none for fully connected ones.} The formula is
+exact to first order for the terms created at the layer itself ($\ell'=\ell$), for networks without
+mixing, and, with periodic positions, for quantities averaged uniformly over all four positions.
+Otherwise it is wrong at leading order in $1/n$: in the two position example it is off by a factor
+$2$ in the term from the first layer. The posterior corrections for convolutional networks with
+vectorized or pooled readout that substitute (D.112) below the readout layer need to be redone; the
+conclusion that they take the same form as for fully connected networks is not established.
+
+\textbf{Fix.} Keep the shifts shared. With
+$(\mathcal TF)_{ab,cd}=\sum_{e,f}v_ev_fF_{ea\,eb,fc\,fd}$ and
+$W^{(\ell')}_{ab,cd}=K^{(\ell')}_{ac}K^{(\ell')}_{bd}+K^{(\ell')}_{ad}K^{(\ell')}_{bc}$, the
+recursion of Theorem~\ref{thm:zv:mixedMoments} gives to first order (for $C_w=1$)
+\[\operatorname{Cov}(K^{(\ell)}_{ab},K^{(\ell)}_{cd})
+  \approx\sum_{\ell'=1}^{\ell}\frac{(\mathcal T^{\ell-\ell'}W^{(\ell')})_{ab,cd}}{n_{\ell'}}.\]
+This first order form is obtained on paper from the exact recursion; only the recursion and the
+counterexample are formalized. The third term of (D.109) also has a misprint: $(a+f)$ in the factor
+$K_{\nu\rho}$ should be $(b+f)$.
+\end{remark}
+
 
