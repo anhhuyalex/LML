@@ -205,9 +205,16 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * H.2: the exact spike acceptance ratio and continuous time limit; H.3-H.4: the circuit encoding of
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
 * I.4-I.5: modelling variants of the circuit.
-* J.2, J.4, J.6: the finite width Riemann tensor and conformal kernel updates. J.1 and J.3 are
-  done (below); J.5.2, the monomial magnification factor, has a sign error in (J.195) and a hand
-  proof of monotonicity in the blueprint, which needs Chu-Vandermonde to formalize.
+* J.2, J.4, J.6: the finite width volume element and Ricci formulas, the NTK comparison and the
+  conformal kernel updates (the finite width Riemann tensor is covered by the Hessian metric
+  theorem).
+
+## Appendix J.5.2: monomial magnification factor (done)
+
+* `Optimization/Renormalization/MonomialMagnification.lean`: `χ` strictly increasing on `[0, 1]`,
+  `χ ≥ d + 2q`, and (J.197). Uses Tau Ceti's Chu-Vandermonde and Gauss polynomial derivative.
+* `ForMathlib/Algebra/Order/SingleSignChange.lean`: the one sign change bound.
+* Not done: the Gaussian moment identities (J.191)-(J.192) (Mehler expansion).
 
 ## Appendix J.1 and J.3: curvature of shallow network metrics (done)
 

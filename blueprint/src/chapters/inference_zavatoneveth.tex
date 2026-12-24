@@ -1007,16 +1007,35 @@ and leaves a rigorous analysis open; no such condition is needed. The two cell c
 the scalar case. Not covered: the non-negativity constraints, the components of $g$ invisible to
 $q$, and the passage from linear to nonlinear stability.
 
-\section{Monomial networks (Appendix J.5.2): a correction, not formalized}
+\section{Monomial networks (Appendix J.5.2)}
 
-With $F_1={}_2F_1(1-q,-q;\tfrac12;\cdot)$ and $F_2={}_2F_1(-q,-q;\tfrac12;\cdot)$, the thesis has
-$\chi=(d+4q-2)F_1-2(q-1)F_2$ at $\rho^2$ (J.193). For $q=2$ this gives
-$\chi-d=4\bigl(1+(d+2)\rho^2-\tfrac43\rho^4\bigr)$: the sign of the $\rho^4$ term in (J.195) is
-wrong as printed, while the value at $\rho=1$ agrees with (J.197). The conclusions that $\chi>d$ and
-that $\chi$ increases with $\rho^2$ remain true for $d\ge1$, although the coefficients of $\chi$ are not
-all positive: the coefficients of $\chi'$ change sign once, so
-$\chi'(x)\ge x^m\chi'(1)$ for the index $m$ of the change, and $\chi'(1)>0$ for $q\ge2$ by
-Chu--Vandermonde. This paragraph is a hand proof; it is not formalized.
+\begin{theorem}[The magnification factor; (J.193)--(J.197)]
+\label{thm:zv:monomialMagnification}
+\lean{LearningTheory.strictMonoOn_monomialMagnification, LearningTheory.le_monomialMagnification,
+  LearningTheory.monomialMagnification_one, Finset.pow_mul_sum_le_sum_mul_pow_of_sign_change}
+\leanok
+Let $q\ge2$, $2(q-1)<d(2q-1)$ (which holds for $d\ge1$) and
+\[
+  \chi(x)=(d+4q-2)\,{}_2F_1(1-q,-q;\tfrac12;x)-2(q-1)\,{}_2F_1(-q,-q;\tfrac12;x).
+\]
+Then $\chi$ is strictly increasing on $[0,1]$, $\chi(x)\ge d+2q>d$ there, and
+\[
+  \chi(1)=\frac{(4q-3)!!}{((2q-1)!!)^2}\,\big(d(2q-1)+2q\big).
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+The coefficients of $\chi'$ change sign once, so $\chi'(x)\ge x^m\chi'(1)$ on $[0,1]$ for the index
+$m$ of the change, and $\chi'(1)>0$ by Chu--Vandermonde. The values at $1$ are again
+Chu--Vandermonde.
+\end{proof}
+
+\textbf{Corrections.} The thesis argues that $\chi$ increases because both hypergeometric
+polynomials have positive coefficients, which does not suffice for a difference. In (J.195) the
+sign of the $\rho^4$ term is wrong: $\chi-d=4\bigl(1+(d+2)\rho^2-\tfrac43\rho^4\bigr)$ for $q=2$.
+The identification (J.191)--(J.192) of the hypergeometric functions with Gaussian moments is not
+formalized.
 
 \section{Curvature of shallow network metrics (Appendix J)}
 \label{sec:zv:curvature}
