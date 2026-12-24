@@ -127,6 +127,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
@@ -1695,6 +1696,7 @@ public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelFreez
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.NeuronSum
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.PredictionLimits
+public import LeanMachineLearning.Optimization.PoissonCompressedSensing
 public import LeanMachineLearning.Optimization.Renormalization
 public import LeanMachineLearning.Optimization.Renormalization.Action
 public import LeanMachineLearning.Optimization.Renormalization.Activation

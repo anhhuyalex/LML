@@ -184,8 +184,11 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
 * Semigroup invariance under the "complete recipe" (14.12). The generator identity is done
   (`Integral/CompleteRecipe`, over Tau Ceti's weighted divergence theorem). As printed, (14.12) has
   the wrong sign on the correction `Φ` for state dependent matrices.
-* Chapter 15: the sampler for Poisson compressed sensing. The statements are modelling choices;
-  concavity of the log posterior and monotonicity of the preconditioned flow are not formalized.
+* Done: Chapter 15 concavity of the log-posterior for Gamma shapes `≥ 1`
+  (`PoissonCompressedSensing`, `Analysis/Convex/LogAffine`, `ConcaveOn.isMaxOn_of_hasFDerivAt_zero`);
+  shapes below one give an unbounded density (blueprint remark). Monotonicity of the preconditioned
+  flow is `ConvexOpt.hasDerivAt_comp_of_neg_gradient` for `g ↦ f (Γ g)`. Open: convergence of the
+  trajectory to the maximum, and the sampler's invariance (nonlinear drift).
 
 **Appendix I.3 (MAP circuit stability), done:** linear stability of the `(q, p)` circuit for all time
 constants (`Matrix/DampedStability`), which the thesis leaves open. Open: the non-negativity
