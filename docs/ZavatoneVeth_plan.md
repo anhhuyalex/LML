@@ -276,8 +276,9 @@ To do (no caller yet):
   and stationary limit (`ForMathlib/Probability/BrownianMotion/`, on Tau Ceti's Wiener integral
   and vector Brownian motion), the `W₂` formulas, and the KL formulas (section "Gaussian KL
   divergence" below). (H.87)-(H.89) lose a complex conjugate (blueprint
-  `rem:zv:errorNormalDrift`). Not done: that the integral (H.81) solves (H.80), which needs a
-  stochastic Fubini theorem.
+  `rem:zv:errorNormalDrift`). (H.81) solves the integrated form of (H.80)
+  (`langevin_eq_sub_integral`, integration by parts and variation of constants, no stochastic
+  Fubini theorem).
   Kept: deterministic integrands in the vector lemma (adapted integrands have no caller); the
   entrywise covariance (Mathlib's `cov` is scalar).
 * H.2.5 (first spike as `ρ ↑ 1`) is `EquicorrelationLimit.lean`; the later time steps are
@@ -581,9 +582,15 @@ in the blueprint without separate declarations. (D.249)-(D.253) were already for
   limit and posterior theorem of `MixedCovariance.lean` with trivial `τ` are special cases; with
   mixing `τ` and skips together the two laws have a common generalization (input of layer `t + 1`
   indexed by `(l, c)`), whose covariance is a general four index recursion.
-* To do (no second caller yet): `clm_eq_sum_single` (`SkipCovariance.lean`) and
-  `bilinear_eq_sum_single` (`MixedCovariance.lean`) are the expansion of a linear map on
-  `A → A → ℝ` in the entries, the second with values in a space of linear maps.
+* Done: the expansions of linear maps on `A → A → ℝ` in the entries are
+  `LinearMap.apply_eq_sum_sum_single`.
 * Kept: `A` is finite in the posterior theorem (the reweighting is a `C²` function of the kernel).
-* To do after the next merge of main: relate the soft thresholding of `SpikeAndSlab.lean` to
-  `TauCeti.softThreshold_eq_max_sub_max` (used on main by `SmoothedPosPart.lean`).
+* Checked: `SpikeAndSlab.lean` uses the one sided `max (|u| - t) 0` (a nonnegative slab), not the
+  signed `TauCeti.softThreshold`; no duplicate.
+* Hypotheses of the skip connection theorems that are needed, with counterexamples: `0 ≤ v t l`
+  (for `v 0 0 = -1` the weight `√` is zero, so the kernel is `0`, not `-G`); positive widths (a
+  layer of width `0` has kernel `0 ≠ k t • G`); `w` nonzero at the limit (for `w = 0` the
+  reweighted mean is `0`, and `r i • (0 - k ℓ • G)` diverges).
+* Hypotheses kept without a counterexample: `w` bounded on positive semidefinite kernels (growth
+  conditions would need moments of the kernel of all orders), one Gram matrix `G` for all `i` (no
+  caller with a converging one), widths comparable to `r` (used by the fourth moment bound).

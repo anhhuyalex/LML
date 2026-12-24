@@ -1240,8 +1240,32 @@ Theorem~\ref{thm:zv:twoTimeSylvester}, and the third follows by letting $t\to\in
 With $A=(D+S)\Sigma^{-1}$ and $C=\Sigma$ this covers the sampler of Appendix~H.4 for every skew
 part. Taking $A=\Sigma^{-1}$ gives (H.96) and (H.98), taking $A=I$ gives (H.103) and (H.105), and
 taking $A=I+S\Sigma^{-1}$ gives (H.110) and (H.113). The thesis defines $z$ by the integral
-(H.81). That this integral satisfies the differential equation (H.80) is not formalized, since it
-needs a stochastic Fubini theorem.
+(H.81). That this integral solves (H.80) is the next theorem.
+
+\begin{theorem}[(H.81) solves (H.80)]
+\label{thm:zv:langevinSolution}
+\lean{Matrix.piCLMAlgHom, ContinuousLinearMap.add_integral_exp_smul_eq_add_integral,
+  TauCeti.Probability.IsPreBrownianVector.langevin_eq_sub_integral}
+\leanok
+Let $z(t)$ be the Wiener integral (H.81), for any real matrices $A$ and $B$. Then for every
+$t\ge0$, as an identity in $L^2(P)$,
+\[z(t)=\sqrt2\,BW(t)-\int_0^tA\,z(u)\,du,\]
+the integrated form of $dz=-Az\,dt+\sqrt2\,B\,dW$.
+\end{theorem}
+\begin{proof}
+\leanok
+No stochastic Fubini theorem is needed. Integration by parts for deterministic Wiener integrals
+(in Tau Ceti) gives
+\begin{align*}
+z(t)&=\sqrt2\,BW(t)-\int_0^te^{-(t-u)A}A\,\sqrt2\,BW(u)\,du
+  && \text{(integration by parts)}\\
+&=w(t)+\int_0^te^{(t-u)(-A)}(-A)\,w(u)\,du && (w=\sqrt2\,BW),
+\end{align*}
+where $u\mapsto w(u)$ is a continuous curve in $L^2(P)$. By variation of constants (Tau Ceti),
+for a bounded operator $L$ on a Banach space and continuous $w$, the curve
+$x(t)=w(t)+\int_0^te^{(t-u)L}Lw(u)\,du$ satisfies $x(t)=w(t)+\int_0^tLx(u)\,du$. Apply this with
+$Lx=-Ax$, a matrix acting on tuples of elements of $L^2(P)$.
+\end{proof}
 
 \begin{remark}[(H.87)--(H.89) lose a complex conjugate: moderate]
 \label{rem:zv:errorNormalDrift}
@@ -1595,7 +1619,7 @@ fluctuation plus $C_w\sum_lv_{tl}(K^{(l)}-k_lG)$.
 \begin{theorem}[Large width covariance and posterior mean kernel with skip connections]
 \label{thm:zv:skipPosterior}
 \uses{thm:zv:skipKernels, thm:zv:reweightedDelta}
-\lean{NeuralNetwork.DeepLinear.tendsto_mul_covariance_skipLinearLaw,
+\lean{LinearMap.apply_eq_sum_sum_single, NeuralNetwork.DeepLinear.tendsto_mul_covariance_skipLinearLaw,
   NeuralNetwork.DeepLinear.tendsto_mul_reweighted_kernel_sub_skipLinearLaw}
 \leanok
 (Appendix D.5.) Let $r\to\infty$ with $r/n_{t+1}\to\alpha_t$, and define the symmetric $g_{ll'}$ by

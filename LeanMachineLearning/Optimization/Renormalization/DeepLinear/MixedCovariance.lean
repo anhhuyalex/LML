@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
 public import TauCeti.Analysis.Calculus.SecondDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormPow
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
@@ -269,15 +270,6 @@ theorem tendsto_mul_reweighted_kernel_sub_mixedLinearLaw (hv : ∀ c, 0 ≤ v c)
     rw [Function.comp_apply, map_smul, ← (fderiv ℝ w (k ℓ)).integral_comp_comm (hsmul i)]
     simp only [map_smul, smul_eq_mul]
 
-private lemma bilinear_eq_sum_single [DecidableEq A]
-    (H : (A → A → ℝ) →L[ℝ] (A → A → ℝ) →L[ℝ] ℝ) (u t : A → A → ℝ) :
-    H u t = ∑ c, ∑ d, u c d * H (Pi.single c (Pi.single d 1)) t := by
-  have hu : u = ∑ c, ∑ d, u c d • Pi.single c (Pi.single d (1 : ℝ)) := by
-    ext a b
-    simp [Finset.sum_apply, Pi.single_apply, ite_apply]
-  conv_lhs => rw [hu]
-  simp [map_sum]
-
 omit [Nonempty C] in
 /-- The limit of a rescaled quadratic form of the centred kernel. -/
 private lemma tendsto_mul_integral_bilinear_centred [DecidableEq A] {l : Filter I} {r : I → ℝ}
@@ -302,7 +294,8 @@ private lemma tendsto_mul_integral_bilinear_centred [DecidableEq A] {l : Filter 
       * L c d ((fun a b => normalizedGram z a b) - k ℓ))
       (mixedLinearLaw Cw τ v (n i) (D i) ℓ) := fun c d =>
     (((hY i).eval c).eval d).integrable_mul ((L c d).comp_memLp' (hY i))
-  simp_rw [bilinear_eq_sum_single H ((fun a b => normalizedGram _ a b) - k ℓ), Pi.sub_apply]
+  simp_rw [LinearMap.apply_eq_sum_sum_single H ((fun a b => normalizedGram _ a b) - k ℓ),
+    sum_apply, smul_apply, Pi.sub_apply, smul_eq_mul]
   rw [integral_finsetSum _ fun c _ => integrable_finsetSum _ fun d _ => hint c d,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ => ?_
