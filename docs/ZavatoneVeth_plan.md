@@ -247,7 +247,8 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   `m Ψ / 2`. No networks in the statement.
 * To do: several datapoints (`Ā` vector valued, `h` of a Gram matrix); the Gaussian integration
   over the output weights that turns the posterior mean into this ratio; (J.174) at `β = ∞`
-  (needs negative moments of `Ā`); (J.161)-(J.162), (J.175)-(J.177) (derivative of `√det`).
+  (needs negative moments of `Ā`); (J.175) (concentration of `√det g`).
+* (J.161)-(J.162) are Tau Ceti's Jacobi formula; (J.176)-(J.177) are `SampleMeanVolume.lean`.
 
 ## Appendix J.5.2: monomial magnification factor (done)
 

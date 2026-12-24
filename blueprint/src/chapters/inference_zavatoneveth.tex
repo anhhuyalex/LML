@@ -1090,11 +1090,36 @@ covariance, divided by $n$ by independence; the remainder is bounded by Cauchy--
 $\mathbb E(\bar A-a)^4=O(n^{-2})$.
 \end{proof}
 
+\begin{theorem}[The correction to the volume element; (J.161)--(J.162), (J.175)--(J.177)]
+\label{thm:zv:volumeCorrection}
+\uses{thm:zv:sampleMeanWeight}
+\lean{Matrix.tendsto_mul_sqrt_det_div_sqrt_det_sub_one,
+  ProbabilityTheory.tendsto_mul_sqrt_det_reweighted_mean_sub_one}
+\leanok
+If $\det A>0$ and $n(G_n-A)\to D$, then
+$n\bigl(\sqrt{\det G_n}/\sqrt{\det A}-1\bigr)\to\tfrac12\operatorname{tr}(A^{-1}D)$. Hence, in the
+setting above with a matrix observable $B$, $\bar g=\mathbb E B$ invertible with positive
+determinant and $G_n$ its reweighted mean,
+\[
+  n\Bigl(\frac{\sqrt{\det G_n}}{\sqrt{\det\bar g}}-1\Bigr)\to
+  \frac m4\Bigl(\frac{q}{(a+c)^2}-\frac1{a+c}\Bigr)
+  \bigl(\operatorname{tr}(\bar g^{-1}\mathbb E[AB])-d\,a\bigr).
+\]
+With $\chi=\operatorname{tr}(\bar g^{-1}\mathbb E[AB])/a$, $m=1$ and $c\to0$ the right side is
+$\tfrac14(y^2/a-1)(\chi-d)$, the coefficient in (J.176).
+\end{theorem}
+
+\begin{proof}
+\leanok
+Jacobi's formula (in Tau Ceti) gives the derivative of $\sqrt{\det}$.
+\end{proof}
+
 \textbf{Comparison.} The thesis takes (J.172) from a formal perturbative expansion with error
 $O(n^{-2})$ and any number of datapoints. The statement above is for one datapoint and positive
 noise variance $c=\beta^{-1}$, so it does not cover the zero temperature formula (J.174). The
 identification of $\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]$ with the posterior mean
-(integration over the output weights) is not formalized.
+(integration over the output weights) is not formalized, nor is (J.175), which replaces
+$\mathbb E\sqrt{\det g}$ by $\sqrt{\det\mathbb E g}$.
 
 \section{Curvature of shallow network metrics (Appendix J)}
 \label{sec:zv:curvature}
