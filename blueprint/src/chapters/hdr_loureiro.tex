@@ -503,7 +503,8 @@ $L^2$ of the Gaussian measure, which is Mathlib's \texttt{Orthonormal.sum\_inner
 
 \begin{theorem}[Block message passing with vector valued iterates]\label{thm:hdr:block-amp}
 \lean{ProbabilityTheory.ampMemDrive_matrix,
-      ProbabilityTheory.ampMemField_block_matrix_succ}
+      ProbabilityTheory.ampMemField_block_matrix_succ,
+      ProbabilityTheory.ampMemField_block_matrix_succ_of_deriv_eq_zero}
 \leanok
 \uses{rem:inference-lo:amp}
 \hdrsource{the iteration (4.4)--(4.7)}
@@ -514,7 +515,9 @@ coordinate $i$ outside $\beta(k)$,
   H^{k+1}_i=\frac1{\sqrt n}\sum_{j\in\beta(k)}W_{ij}\,f_k(H^k_j)-B_k\,f_{k-1}(H^{k-1}_i)\,\mathbf 1_{i\in\beta(k-1)},
   \qquad B_k=\frac1n\sum_{j\in\beta(k)}\nabla f_k(H^k_j),
 \]
-where $W$ is the symmetrised noise. With two blocks which take turns this is the iteration (4.4)--(4.7), with
+where $W$ is the symmetrised noise. A column whose denoiser is constant has $B_k=0$ in that row, so its iterate
+is $Wf_k/\sqrt n$; with the teacher as denoiser this column is the preactivation $X w_\star$. With two blocks
+which take turns this is the iteration (4.4)--(4.7), with
 one chain and no rescaling.
 \end{theorem}
 

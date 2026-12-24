@@ -118,9 +118,9 @@ Existing: `tendsto_measureReal_ampMemField_matrix_goeAction` (symmetric, `q` col
    of the past. Self-tuned parameters converge (AMPAdaptive.lean, `tendstoInProbability_ampAdaptiveParameter`). To do:
    instantiate it with the `V_t`, `A_t` of the algorithm; kept: one parameter space `κ → ℝ` for all times, the
    dependence on the parameters is globally Lipschitz (an inverse `V^{-1}` needs clipping); an indexed corollary for test functions of the `(k, a)` columns if a caller needs it.
-2. **Teacher as a column (no new theory).** Take `q = 2 r`. The first `r` columns of the `d`-side have the
-   constant denoiser `w⋆` (side information). Their derivative is zero, so no Onsager term is subtracted and the
-   `n`-side columns equal `A w⋆ = z` exactly at every step. Then `g_out (g z, ω)` is a function of one row.
+2. **Teacher as a column.** Done: `ampMemField_block_matrix_succ_of_deriv_eq_zero` (a constant column is exactly
+   the noise applied to the teacher). Next: the denoisers of the multi-index model on the two blocks, with the
+   mean term `(avg ∂_z g_out) w⋆` of the `d`-side iterate carried as one more self-tuned parameter.
 3. **Overlaps (4.8).** Take the test functions `b bᵀ` and `b w⋆ᵀ` (pseudo-Lipschitz of order 2), and the Bayes
    identity `M = Q` as for the linear channel.
 

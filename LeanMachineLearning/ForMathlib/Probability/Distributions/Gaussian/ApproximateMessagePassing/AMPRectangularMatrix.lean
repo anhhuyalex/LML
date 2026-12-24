@@ -21,6 +21,8 @@ reference, with its own normalisation `n` and no rescaling of the iterates.
 ## Main results
 
 * `ProbabilityTheory.ampMemField_block_matrix_succ`: the recursion, for any schedule of the blocks.
+* `ProbabilityTheory.ampMemField_block_matrix_succ_of_deriv_eq_zero`: a column with a constant
+  denoiser has no Onsager term, so that a teacher can be carried as a column of the iterates.
 * `ProbabilityTheory.tendsto_measureReal_ampMemField_block_matrix_goeAction`: state evolution when
   each block has its own denoisers and they are multiplied by a converging factor, as the factor
   `√N / √n` of the recursion.
@@ -116,6 +118,28 @@ theorem ampMemField_block_matrix_succ (t : ι → J) (β : ℕ → J) {n : ℝ} 
     simp only [ite_eq_right hk] at hB
     rw [hx, hB, ← hc2]
     ring
+
+/-- **A column with a constant denoiser has no Onsager term**: if the derivatives of the denoisers
+of the column `a` vanish at time `k`, the next iterate of that column is the noise applied to the
+denoised column. With `f k a j x = w j`, the entry of a teacher, this is exactly `X w`. -/
+theorem ampMemField_block_matrix_succ_of_deriv_eq_zero (t : ι → J) (β : ℕ → J) {n : ℝ}
+    (hn : 0 ≤ n) (f : ℕ → Fin q → ι → (Fin q → ℝ) → ℝ)
+    (f' : ℕ → Fin q → ι → (Fin q → ℝ) → Fin q → ℝ) (G : EuclideanSpace ℝ (ι × ι))
+    (v : EuclideanSpace ℝ ι) (k : ℕ) (a : Fin q) {i : ι} (hi : t i ≠ β k)
+    (hf' : ∀ j x b, f' k a j x b = 0) :
+    let c := √(Fintype.card ι) / √n
+    let g := fun k a j x => c * ite (t j = β k) (f k a j x) 0
+    let g' := fun k a j x d => c * ite (t j = β k) (f' k a j x d) 0
+    let h := ampMemField 0 (fun τ j x => g (τ / q) (Fin.ofNat q τ) j (𝐐[q, τ] *ᵥ x))
+      (fun τ j x => g' (τ / q) (Fin.ofNat q τ) j (𝐐[q, τ] *ᵥ x) ᵥ* 𝐐[q, τ])
+      (goeAction G) v
+    let H := fun (m : ℕ) (j : ι) (b : Fin q) =>
+      ite (m = 0) 0 (h (q * (m - 1) + (b : ℕ) + 1) j)
+    h (q * k + (a : ℕ) + 1) i =
+      (∑ j, (G (i, j) + G (j, i)) / √2 * ite (t j = β k) (f k a j (H k j)) 0) / √n := by
+  intro c g g' h H
+  refine (ampMemField_block_matrix_succ t β hn f f' G v k a hi).trans ?_
+  simp [hf', H, h, g, g', c]
 
 /-- **State evolution for block message passing.** The coordinate `i` belongs to the block `b n i`,
 its side information has the law of that block, and at time `q k + a` it applies the denoiser of
