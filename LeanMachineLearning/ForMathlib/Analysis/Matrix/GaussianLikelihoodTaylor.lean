@@ -68,7 +68,8 @@ private lemma abs_trace_le_card {X : Matrix d d ℝ} {x : ℝ} (hx : ‖X‖ ≤
     (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
   exact (norm_apply_le_norm X).trans hx
 
-private lemma pow_card_le_det_add_smul_one {P : Matrix d d ℝ} (hP : P.PosSemidef) {c : ℝ}
+/-- `det (P + c) ≥ c ^ N` for a positive semidefinite `P` and `c ≥ 0`. -/
+theorem pow_card_le_det_add_smul_one {P : Matrix d d ℝ} (hP : P.PosSemidef) {c : ℝ}
     (hc : 0 ≤ c) : c ^ Fintype.card d ≤ (P + c • 1).det := by
   have h := (PosSemidef.one.smul hc : (c • (1 : Matrix d d ℝ)).PosSemidef).det_le_det_add hP
   rwa [det_smul, det_one, mul_one, add_comm] at h

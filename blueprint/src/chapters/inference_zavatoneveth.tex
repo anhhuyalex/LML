@@ -1046,8 +1046,8 @@ $\|e\|^2=p$ and $d(K)=\operatorname{tr}(K)^2/\operatorname{tr}(K^2)$ is the dime
 The first bound is (9.7) with $\delta=\lambda\langle\delta K\rangle$, and the second is (9.6), with
 the error of order $\lambda^2$ made explicit. The formulas (9.8)--(9.9) insert the perturbative mean
 kernel of Chapter 8; (9.8) at the last hidden layer is
-Theorem~\ref{thm:zv:likelihoodKernel}, and (9.9), which inserts it into the dimensionality, is not
-formalized. The covariances (9.11)--(9.13) are the sequential case of
+Theorem~\ref{thm:zv:likelihoodKernel}, and Theorem~\ref{thm:zv:likelihoodDimension} corrects (9.9)
+(see Remark~\ref{rem:zv:errorDimensionVariance}). The covariances (9.11)--(9.13) are the sequential case of
 Theorem~\ref{thm:zv:kernelCovarianceLimit}, and Theorem~\ref{thm:zv:deepLinearKernelMoments} gives
 them exactly at any width.
 
@@ -1070,6 +1070,46 @@ If $k$ is invertible then $kRk\to\sigma^{-2}YY^\top-o\,k$ as $c\to0$, which give
 The derivative of the marginal likelihood in the kernel is $w\operatorname{tr}(R\,\cdot)/2$, and the
 sequential covariance limit is $(\sum_{j<\ell}\alpha_j)(k_{ac}k_{bd}+k_{ad}k_{bc})$.
 \end{proof}
+
+\begin{theorem}[The mean dimensionality at large width; (9.9) corrected]
+\label{thm:zv:likelihoodDimension}
+\uses{thm:zv:likelihoodKernel, thm:zv:kernelObservableAllDepths}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_likelihood_dimensionality_sub,
+  fderiv_sq_div_bilin, fderiv_fderiv_sq_div_bilin_apply, contDiffAt_sq_div_bilin}
+\leanok
+In the setting of Theorem~\ref{thm:zv:likelihoodKernel} with $k\ne0$, let
+$d(K)=\operatorname{tr}(K)^2/\operatorname{tr}(K^2)$, $t=\operatorname{tr}k$,
+$q=\operatorname{tr}k^2$, $S=\sum_{j<\ell}\alpha_j$. Then $r(\langle d(K)\rangle-d(k))$ tends to
+\[
+  S\,d(k)\Bigl(\frac{2q}{t^2}-\frac{t^2}{q}-1-\frac{8\operatorname{tr}k^3}{tq}
+   +\frac{8\operatorname{tr}k^4}{q^2}
+   +2\Bigl(\frac{\operatorname{tr}(kRk)}t-\frac{\operatorname{tr}(k\,kRk)}q\Bigr)\Bigr).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:kernelObservableAllDepths, thm:zv:likelihoodKernel}
+The dimensionality is bounded on positive semidefinite matrices and smooth at $k$, so the second
+order expansion of a reweighted mean applies. Its Hessian term is computed from the second
+derivative of $\tau(x)^2/\beta(x,x)$, and its first derivative term is the derivative of $d$ along
+the shift $SkRk$ of the mean.
+\end{proof}
+
+\begin{remark}[(9.9) omits the kernel fluctuations: how serious, and the fix]
+\label{rem:zv:errorDimensionVariance}
+\textbf{Severity: significant.} The thesis applies (9.6),
+$\langle d(\mathbf K)\rangle=d(\langle\mathbf K\rangle)+O(\lambda^2)$, justified by
+$\langle\delta K\delta K\rangle=O(n^{-2})$. By its own (9.12) the covariance of the kernel is of
+order $n^{-1}$, so the second order term is of the same order as the mean shift. Hence (9.9) is the
+dimensionality of the mean kernel, not the mean dimensionality. For $\mathbf G_{xx}=I_p$ the thesis
+says that the correction vanishes; by Theorem~\ref{thm:zv:likelihoodDimension} with $k$
+proportional to $I_p$ the shift term vanishes for every target, but
+\[r(\langle d(K)\rangle-p)\to-S\,(p-1)(p+2)\ne0\qquad(p\ge2).\]
+\textbf{Fix:} state (9.9) for $d(\langle\mathbf K\rangle)$, or add
+$S\bigl(2q/t^2-t^2/q-1-8\operatorname{tr}k^3/(tq)+8\operatorname{tr}k^4/q^2\bigr)$ to the relative
+correction. Conclusions drawn from the shift term alone, such as invariance under adding a multiple
+of $\mathbf G_{xx}$ to $\mathbf G_{yy}$, are unaffected.
+\end{remark}
 
 The two limits are taken in this order, width first. (9.8) at earlier layers needs the joint law of
 two layers and is not formalized.

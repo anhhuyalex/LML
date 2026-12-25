@@ -154,7 +154,9 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
   `integral_normalizedGram_mul_normalizedGram_eval_linear`; (9.8) at the last hidden layer
   (`DeepLinear/KernelPosteriorLikelihood`, over `fderiv_regression_likelihood`). The hypothesis
   that `Cw^ℓ G` is positive semidefinite is kept (automatic for a nonempty family of widths).
-* (9.8) at earlier layers needs the joint law of two layers; (9.9) is not inserted.
+* Done: (9.9), corrected (`tendsto_mul_likelihood_dimensionality_sub`): the thesis drops the
+  kernel fluctuations, which are of the same order (blueprint remark).
+* (9.8), (9.9) at earlier layers need the joint law of two layers.
 
 ## Chapters 11-13 (linear Bayesian learning curves)
 
@@ -648,3 +650,19 @@ in the blueprint without separate declarations. (D.249)-(D.253) were already for
 * To do (no caller): `hasLaw_langevin` for a general initial law and as a Markov kernel, which would
   contain Tau Ceti's `invariant_ouKernel`; `map_randomFeatureRidgeError_eq` for rotation invariant
   (not only Gaussian) layers.
+
+## Duplicate and generalization pass after the circuit, (9.8), (9.9) (to do)
+
+* Done: `norm_likelihood_le` uses `Matrix.pow_card_le_det_add_smul_one` (now public);
+  `measurable_likelihood` uses `Matrix.measurable_nonsing_inv`. To do (no caller): one public
+  measurability lemma shared with `SampleMeanWeight`.
+* To do (no caller): the two forms of the likelihood (`det ^ (-n/2) exp (-tr (Yᵀ Γ⁻¹ Y) / 2σ²)`
+  in `GaussianProcessRegression`, `exp (n/2 (-log det - tr (Γ⁻¹ Q)))` in
+  `GaussianLikelihoodTaylor`) agree for `Q = Y Yᵀ / (n σ²)`; one definition-free bridge lemma
+  would let the Taylor bound serve both.
+* To do (no caller): `norm_dimensionality_le` is `⟪1, K⟫² / ‖K‖² ≤ ‖1‖²` for the Frobenius inner
+  product (`ParticipationRatio`); it is proved directly because `A → A → ℝ` carries the sup norm.
+* To do (no caller): the Hessian of `d` for a general reweighting with both kernel observables, and
+  (9.8), (9.9) with several readout layers.
+* Kept: `ForwardGFTrajectory.exists_tendsto_of_convex` is in proper spaces; in Hilbert spaces the
+  convergence is only weak (compare `TauCeti.tendsto_toWeakSpace_gradientDescent_of_convex`).
