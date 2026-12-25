@@ -151,7 +151,8 @@ theorem fermionCreation_transpose_mul_add_mul_swap (i j : ι) :
     · have h := neg_one_pow_card_filter_insert (R := R) (i := i) hi
       rw [ite_eq_right (lt_irrefl i), one_mul] at h
       simp [-mulVec_single, fermionCreation_mulVec_single,
-        fermionCreation_transpose_mulVec_single, hi, mulVec_smul, smul_smul, h, hsq, erase_insert hi]
+        fermionCreation_transpose_mulVec_single, hi, mulVec_smul, smul_smul, h, hsq,
+          erase_insert hi]
   rw [ite_eq_right hij, zero_mulVec]
   by_cases hi : i ∈ S
   swap
