@@ -1056,5 +1056,8 @@ To do:
   order; deriving it would need those files moved down.
 * Done: finite-size forms of the earlier anisotropic risk theorems (`AnisotropicEquivalent`), by a
   subsequence argument. Kept: the ratios `r / mm -> delta` and `r / d -> rho` still converge (they
-  define the regime). Still to audit: the isotropic and earlier double-descent limit theorems, and
-  the chapters before 12, for convergence hypotheses on deterministic quantities.
+  define the regime). Audited by search over the double descent, renormalization
+  and committee machine files: the other limit hypotheses define the regime (size ratios,
+  `sum 1 / n_l -> r`, the empirical order parameters of the committee machines) or sit in transfer
+  lemmas. Possible later: finite size forms of the depth limits and of `RidgeProportional`
+  (spectral measure convergence; that file is shared with the other session).
