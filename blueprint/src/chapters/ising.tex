@@ -256,6 +256,30 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   Lemma~\ref{lem:ising_dual_families}.
 \end{proof}
 
+\begin{theorem}[The antiperiodic fermion chain] \label{thm:ising_antiperiodic_chain}
+  \lean{IsPrimitiveRoot.fermion_momentum_relations,
+    IsPrimitiveRoot.sum_fermion_antiperiodic_bond}
+  \leanok
+  \uses{thm:ising_antiperiodic_momenta, thm:ising_clifford_modes, thm:ising_fermion_pair}
+  Let $n = 2q$, $z$ a primitive $2n$-th root of unity, $u_p(j) = z^{(2p+1)j}$ and
+  $\bar u_p = u_{n-1-p}$ for $p < q$. Then
+  $a_p = \frac{z^q}{n} c^\dagger(u_p)$, $b_p = c^\dagger(\bar u_p)$ with annihilators
+  $a_p' = -z^q c(\bar u_p)$, $b_p' = \frac1n c(u_p)$ satisfy the canonical anticommutation
+  relations, and with $c_n = -c_0$ and $\mu_p = z^{2p+1}$,
+  \[
+    \sum_{j<n} (c_j^\dagger - c_j)(c_{j+1}^\dagger + c_{j+1})
+      = \sum_{p<q} \Big( (\mu_p + \mu_p^{-1})(a_p a_p' + b_p b_p' - 1)
+        - z^q (\mu_p - \mu_p^{-1})(a_p b_p + b_p' a_p') \Big).
+  \]
+  For $z = e^{i\pi/n}$ the coefficients are $2\cos\theta_p$ and $2\sin\theta_p$ with
+  $\theta_p = (2p+1)\pi/n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Apply Theorem~\ref{thm:ising_antiperiodic_momenta} to
+  $B(x,y) = (c^\dagger(x) - c(x))(c^\dagger(y) + c(y))$ and collect the momenta $k$ and $n-1-k$.
+\end{proof}
+
 \section{Layered systems in the Walsh basis}
 
 Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and
