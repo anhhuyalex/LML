@@ -244,9 +244,10 @@ theorem sub_le_integral_tanh_mul_tanh (hw : s₁ ^ 2 + s₂ ^ 2 = w ^ 2) (h : �
         ∂(gaussianReal 0 1).prod (gaussianReal 0 1) := by
   have hd : deriv Real.tanh = fun x => 1 - Real.tanh x ^ 2 :=
     funext fun x => (Real.hasDerivAt_tanh_one_sub_sq x).deriv
-  have key := abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq Real.lipschitzWith_tanh
+  have key := abs_integral_comp_mul_comp_sub_le_mul_integral_fderiv_sq Real.lipschitzWith_tanh
     h hw
-  rw [hd] at key
+  simp only [TauCeti.Probability.stdGaussian_real, smul_eq_mul, ← norm_deriv_eq_norm_fderiv,
+    Real.norm_eq_abs, sq_abs, hd] at key
   linarith [(abs_le.1 key).1]
 
 /-- **The bound for an overlap larger than `q`.** The step of the overlap is `d`, and the two

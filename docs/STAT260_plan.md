@@ -161,9 +161,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 43. [ ] `tendsto_integral_comp_softThreshold` uses of `softThreshold` only that it is 1-Lipschitz,
     vanishes at `0` and depends continuously on the threshold: state it for such a family of
     denoisers (no second caller yet).
-44. [ ] `abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq` is stated on `ℝ`; the same
-    argument gives `f : E → ℝ` with `stdGaussian E`, since the increment inequality is already
-    general (the caller `Coercivity.lean` is scalar).
+44. [x] The covariance estimate `abs_integral_comp_mul_comp_sub_le_mul_integral_fderiv_sq` now
+    takes a Lipschitz `f` on a finite dimensional inner product space, through the new law
+    `map_smul_add_smul_prod_stdGaussian`; the scalar `map_mul_add_mul_prod_gaussianReal` is its
+    case `E = ℝ`.
 
 ## Kept specific, and why
 
