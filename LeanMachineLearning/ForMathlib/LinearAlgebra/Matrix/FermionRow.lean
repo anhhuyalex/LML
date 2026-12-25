@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.AntiperiodicMomenta
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.JordanWigner
-import Mathlib.Algebra.Field.GeomSum
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
 
@@ -90,44 +89,6 @@ private lemma pow_mul_self_eq_neg_one (hz : IsPrimitiveRoot z (2 * (q + q))) (hq
   · have := hz.pow_inj (i := q + q) (j := 0) (by omega) (by omega) (by rw [pow_add, h, pow_zero])
     omega
 
-/-- A plane wave is orthogonal to itself in the bilinear pairing, and `u_p` pairs with `ū_p` to
-`n`. -/
-private lemma dotProduct_planeWaves (hz : IsPrimitiveRoot z (2 * (q + q))) (p : Fin q) :
-    let u : Fin (q + q) → K := fun j ↦ z ^ ((2 * (p : ℕ) + 1) * j)
-    let v : Fin (q + q) → K := fun j ↦ z ^ ((2 * ((p.castAdd q).rev : ℕ) + 1) * j)
-    u ⬝ᵥ u = 0 ∧ v ⬝ᵥ v = 0 ∧ u ⬝ᵥ v = (q + q : ℕ) := by
-  intro u v
-  have hp := p.isLt
-  have h1 : z ^ (2 * (q + q)) = 1 := hz.pow_eq_one
-  have huv (j : Fin (q + q)) : u j * v j = 1 := by
-    have : (2 * (p : ℕ) + 1) * j + (2 * ((p.castAdd q).rev : ℕ) + 1) * j = 2 * (q + q) * j := by
-      rw [← add_mul, Fin.val_rev, Fin.val_castAdd]
-      congr 1
-      omega
-    change z ^ ((2 * (p : ℕ) + 1) * j) * z ^ ((2 * ((p.castAdd q).rev : ℕ) + 1) * j) = 1
-    rw [← pow_add, this, pow_mul, h1, one_pow]
-  set ω := z ^ (2 * (2 * (p : ℕ) + 1)) with hω
-  have hω1 : ω ≠ 1 := fun h ↦ by
-    have := hz.pow_inj (i := 2 * (2 * (p : ℕ) + 1)) (j := 0) (by omega) (by omega)
-      (by rw [← hω, h, pow_zero])
-    omega
-  have hωn : ω ^ (q + q) = 1 := by rw [hω, ← pow_mul, mul_right_comm, pow_mul, h1, one_pow]
-  have huu : u ⬝ᵥ u = ∑ j : Fin (q + q), ω ^ (j : ℕ) := sum_congr rfl fun j _ ↦ by
-    simp only [u, ω, ← pow_add, ← pow_mul]
-    congr 1
-    ring
-  have hvv : v ⬝ᵥ v = ∑ j : Fin (q + q), ω⁻¹ ^ (j : ℕ) := sum_congr rfl fun j _ ↦ by
-    have hu : u j * u j = ω ^ (j : ℕ) := by
-      simp only [u, ω, ← pow_add, ← pow_mul]
-      congr 1
-      ring
-    rw [inv_pow, ← hu]
-    exact eq_inv_of_mul_eq_one_left (by rw [mul_mul_mul_comm, mul_comm (v j), huv, one_mul])
-  have hsum (x : K) (hx : x ≠ 1) (hxn : x ^ (q + q) = 1) : ∑ j : Fin (q + q), x ^ (j : ℕ) = 0 := by
-    rw [Fin.sum_univ_eq_sum_range (fun j ↦ x ^ j), geom_sum_eq hx, hxn, sub_self, zero_div]
-  refine ⟨huu.trans (hsum ω hω1 hωn), hvv.trans (hsum ω⁻¹ (by simpa) (by simp [hωn])), ?_⟩
-  simp [dotProduct, huv]
-
 /-- **The momentum modes satisfy the canonical anticommutation relations.** -/
 theorem fermion_momentum_relations (hz : IsPrimitiveRoot z (2 * (q + q))) (p : Fin q) :
     let c := Fintype.linearCombination K (fermionCreation K (ι := Fin (q + q)))
@@ -146,7 +107,15 @@ theorem fermion_momentum_relations (hz : IsPrimitiveRoot z (2 * (q + q))) (p : F
     rw [← Nat.cast_mul]
     exact hz.neZero'.out
   have hI := hz.pow_mul_self_eq_neg_one hq
-  obtain ⟨huu, hvv, huv⟩ := hz.dotProduct_planeWaves p
+  have hp := p.isLt
+  have hr : ((p.castAdd q).rev : ℕ) = q + q - 1 - p := by
+    rw [Fin.val_rev, Fin.val_castAdd]; omega
+  have huu : u ⬝ᵥ u = 0 := (hz.sum_pow_odd_mul_pow_odd (p.castAdd q) (p.castAdd q)).trans <|
+    ite_eq_right fun h ↦ by rw [Fin.ext_iff, hr, Fin.val_castAdd] at h; omega
+  have hvv : v ⬝ᵥ v = 0 := (hz.sum_pow_odd_mul_pow_odd (p.castAdd q).rev (p.castAdd q).rev).trans <|
+    ite_eq_right fun h ↦ by rw [Fin.rev_rev, Fin.ext_iff, hr, Fin.val_castAdd] at h; omega
+  have huv : u ⬝ᵥ v = (q + q : ℕ) :=
+    (hz.sum_pow_odd_mul_pow_odd (p.castAdd q) (p.castAdd q).rev).trans (ite_eq_left rfl)
   have h (x y : Fin (q + q) → K) : (c x)ᵀ * c y + c y * (c x)ᵀ = (x ⬝ᵥ y) • 1 :=
     linearCombination_fermionCreation_transpose_mul_add_mul_swap x y
   have hcc (x y : Fin (q + q) → K) : c x * c y + c y * c x = 0 :=

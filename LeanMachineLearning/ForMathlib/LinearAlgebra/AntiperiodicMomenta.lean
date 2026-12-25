@@ -24,6 +24,7 @@ for every bilinear map `B` on `K^n` the antiperiodic nearest-neighbour sum
 * `LinearMap.sum_apply_single_eq_sum_apply_of_dual`: the sum `∑ j, B (e_j) (s j)` can be computed in
   any pair of dual families.
 * `IsPrimitiveRoot.sum_pow_odd_mul_pow_odd_rev`: completeness of the antiperiodic plane waves.
+* `IsPrimitiveRoot.sum_pow_odd_mul_pow_odd`: orthogonality for the bilinear pairing.
 * `IsPrimitiveRoot.sum_apply_single_antiperiodic`: the momentum-space form of the sum.
 
 ## References
@@ -94,6 +95,33 @@ theorem sum_pow_odd_mul_pow_odd_rev (hz : IsPrimitiveRoot z (2 * n)) (i j : Fin 
     rw [div_pow, this, this, div_one]
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ (z ^ (2 * (i : ℕ)) / z ^ (2 * (j : ℕ))) ^ k),
     geom_sum_eq hω, hωn, sub_self, zero_div, mul_zero]
+
+/-- **Orthogonality of the antiperiodic plane waves** for the bilinear pairing: `u_k` pairs to zero
+with every `u_l` except its dual `u_{n-1-k}`, with which it pairs to `n`. -/
+theorem sum_pow_odd_mul_pow_odd (hz : IsPrimitiveRoot z (2 * n)) (k l : Fin n) :
+    ∑ j : Fin n, z ^ ((2 * (k : ℕ) + 1) * j) * z ^ ((2 * (l : ℕ) + 1) * j) =
+      if l = k.rev then (n : K) else 0 := by
+  have hk := k.isLt
+  have hl := l.isLt
+  set ω := z ^ (2 * ((k : ℕ) + l + 1)) with hω
+  have h (j : Fin n) : z ^ ((2 * (k : ℕ) + 1) * j) * z ^ ((2 * (l : ℕ) + 1) * j) = ω ^ (j : ℕ) := by
+    rw [hω, ← pow_add, ← pow_mul]
+    congr 1
+    ring
+  have hrev : l = k.rev ↔ (k : ℕ) + l + 1 = n := by
+    rw [Fin.ext_iff, Fin.val_rev]
+    omega
+  simp only [h]
+  split_ifs with hlk
+  · have h1 : ω = 1 := by rw [hω, hrev.1 hlk, hz.pow_eq_one]
+    simp [h1]
+  have h1 : ω ≠ 1 := fun h1 ↦ hlk <| hrev.2 <| by
+    obtain ⟨c, hc⟩ := (hz.pow_eq_one_iff_dvd _).1 (hω ▸ h1)
+    have hc' : (k : ℕ) + l + 1 = n * c := Nat.eq_of_mul_eq_mul_left two_pos (by rw [hc, mul_assoc])
+    have : c < 2 := Nat.lt_of_mul_lt_mul_left (a := n) (by omega)
+    interval_cases c <;> omega
+  have hn : ω ^ n = 1 := by rw [hω, ← pow_mul, mul_right_comm, pow_mul, hz.pow_eq_one, one_pow]
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ ω ^ j), geom_sum_eq h1, hn, sub_self, zero_div]
 
 /-- The antiperiodic shift multiplies the plane wave `u_k` by `z ^ (-(2 k + 1))`. -/
 theorem sum_smul_antiperiodic_shift (hz : IsPrimitiveRoot z (2 * n)) (k : Fin n) :
