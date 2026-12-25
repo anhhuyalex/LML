@@ -117,10 +117,15 @@ random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduc
 series (`SpecificLimits/PowerSeriesLeftDerivative`) and Stein's identity for locally Lipschitz
 functions (`IntegrationByParts/LocallyLipschitz`).
 
+**Sobolev criterion (done):** (6.4) is finite iff `f` is a.e. a primitive of `g ∈ L²`, with value
+`E g²` (`Moments/KernelSobolev`), so every jump gives divergence. Generic parts: Stein's identity for
+primitives and a Gaussian Hardy inequality (`IntegrationByParts/Primitive`), from which the locally
+Lipschitz results are now derived.
+
 **Open:**
-* The Sobolev characterisation for discontinuous `f`. Done: divergence for `sign`
-  (`tendsto_ofReal_gaussianKernel_leftDerivative_sign`, `SignCorrelation`). To do (no caller): a
-  general `f` with a jump, where the same `(1 - q)^(-1/2)` rate should hold.
+* A `(1 - q)^(-1/2)` rate for a general jump (done only for `sign`, by the arcsine law; no caller).
+* Possible generalisations (no caller): the criterion on `ℝⁿ` by Tau Ceti's multivariate Hermite
+  basis; variance `v ≠ 1`.
 * Appendix C.6: the `sign` and `erf` kernels and `E erf'(Z)²` are done
   (`Gaussian/SignCorrelation`); the ReLU kernel is `NTK.expected_relu_mul_relu_bivariate`. The
   constants of the quadratic, hyperbolic tangent, Swish and Mish activations (numerical) are not.

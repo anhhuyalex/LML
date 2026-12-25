@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.Primitive
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.BoundedVariation
 
@@ -20,6 +20,7 @@ applies to the rectified linear unit and other piecewise smooth functions.
 
 * `MeasureTheory.integral_deriv_eq_zero_of_locallyLipschitz`: the derivative of an integrable
   locally Lipschitz function on the line, if integrable, has integral zero.
+* `LocallyLipschitz.intervalIntegral_deriv`: the fundamental theorem of calculus.
 * `LocallyLipschitz.integral_id_mul_gaussianReal`.
 
 ## References
@@ -47,33 +48,34 @@ theorem LocallyLipschitz.ae_differentiableAt_real {V : Type*} [NormedAddCommGrou
   · rw [Icc_eq_empty h.not_ge]
     simp [BoundedVariationOn]
 
+/-- **The fundamental theorem of calculus** for a locally Lipschitz function. -/
+theorem LocallyLipschitz.intervalIntegral_deriv {F : ℝ → ℝ} (hF : LocallyLipschitz F) (a b : ℝ) :
+    ∫ x in a..b, deriv F x = F b - F a := by
+  obtain ⟨K, hK⟩ := hF.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
+    (isCompact_uIcc (a := a) (b := b))
+  exact hK.absolutelyContinuousOnInterval.integral_deriv_eq_sub
+
+private lemma locallyIntegrable_deriv_of_locallyLipschitz {F : ℝ → ℝ} (hF : LocallyLipschitz F) :
+    LocallyIntegrable (deriv F) := by
+  refine locallyIntegrable_iff.2 fun s hs => ?_
+  obtain ⟨a, b, hab⟩ : ∃ a b : ℝ, s ⊆ uIcc a b := by
+    obtain ⟨r, hr⟩ := hs.isBounded.subset_closedBall 0
+    refine ⟨-r, r, hr.trans ?_⟩
+    rw [Real.closedBall_eq_Icc, zero_sub, zero_add]
+    exact Icc_subset_uIcc
+  obtain ⟨K, hK⟩ := hF.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
+    (isCompact_uIcc (a := a) (b := b))
+  exact ((intervalIntegrable_iff' (by finiteness)).1
+    hK.absolutelyContinuousOnInterval.intervalIntegrable_deriv).mono_set hab
+
 /-- The derivative of an integrable locally Lipschitz function with integrable derivative
 integrates to zero: the function has limits at `± ∞`, which integrability forces to vanish. -/
 theorem MeasureTheory.integral_deriv_eq_zero_of_locallyLipschitz {F : ℝ → ℝ}
     (hF : LocallyLipschitz F) (hi : Integrable F) (hd : Integrable (deriv F)) :
     ∫ x, deriv F x = 0 := by
-  have hftc (a b : ℝ) : ∫ x in a..b, deriv F x = F b - F a := by
-    obtain ⟨K, hK⟩ := hF.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
-      (isCompact_uIcc (a := a) (b := b))
-    exact hK.absolutelyContinuousOnInterval.integral_deriv_eq_sub
-  have htop : Tendsto F atTop (𝓝 (F 0 + ∫ x in Ioi 0, deriv F x)) := by
-    refine ((intervalIntegral_tendsto_integral_Ioi 0 hd.integrableOn tendsto_id).const_add
-      (F 0)).congr fun b => ?_
-    rw [hftc, id, add_sub_cancel]
-  have hbot : Tendsto F atBot (𝓝 (F 0 - ∫ x in Iic 0, deriv F x)) := by
-    refine ((intervalIntegral_tendsto_integral_Iic 0 hd.integrableOn tendsto_id).const_sub
-      (F 0)).congr fun a => ?_
-    rw [hftc, id, sub_sub_cancel]
-  have h1 := (hi.integrableAtFilter atTop).eq_zero_of_tendsto
-    (fun s hs => by
-      obtain ⟨a, ha⟩ := mem_atTop_sets.1 hs
-      exact measure_mono_top (show Ici a ⊆ s from ha) Real.volume_Ici) htop
-  have h2 := (hi.integrableAtFilter atBot).eq_zero_of_tendsto
-    (fun s hs => by
-      obtain ⟨a, ha⟩ := mem_atBot_sets.1 hs
-      exact measure_mono_top (show Iic a ⊆ s from ha) Real.volume_Iic) hbot
-  rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hd.integrableOn hd.integrableOn]
-  linarith
+  have h (x : ℝ) : F x = F 0 + ∫ t in 0..x, deriv F t := by
+    rw [hF.intervalIntegral_deriv, add_sub_cancel]
+  exact integral_eq_zero_of_integrable_primitive hi hd h
 
 open ProbabilityTheory in
 /-- **Stein's identity for locally Lipschitz functions.** -/
@@ -81,31 +83,7 @@ theorem LocallyLipschitz.integral_id_mul_gaussianReal {f : ℝ → ℝ} (hf : Lo
     {v : ℝ≥0} (hxf : Integrable (fun x => x * f x) (gaussianReal 0 v))
     (hdf : Integrable (deriv f) (gaussianReal 0 v)) :
     ∫ x, x * f x ∂gaussianReal 0 v = v * ∫ x, deriv f x ∂gaussianReal 0 v := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp [gaussianReal_zero_var, integral_dirac]
-  set p := gaussianPDFReal 0 v with hp
-  have hdens {g : ℝ → ℝ} : Integrable g (gaussianReal 0 v) ↔
-      Integrable (fun x => p x * g x) := by
-    rw [gaussianReal_of_var_ne_zero _ hv, integrable_withDensity_iff_integrable_smul'
-      (measurable_gaussianPDF _ _) (.of_forall fun _ => gaussianPDF_lt_top)]
-    simp only [toReal_gaussianPDF, smul_eq_mul, hp]
-  have hfint : Integrable f (gaussianReal 0 v) :=
-    integrable_of_integrable_id_mul hf.continuous hxf
-  have hpd (x : ℝ) : HasDerivAt p (-(x / v) * p x) x := hasDerivAt_gaussianPDFReal_zero hv x
-  have hpC : ContDiff ℝ 1 p := by
-    rw [hp, gaussianPDFReal_def]
-    fun_prop
-  have hF : LocallyLipschitz fun x => p x * f x :=
-    ((contDiff_mul : ContDiff ℝ 1 fun q : ℝ × ℝ => q.1 * q.2).locallyLipschitz.comp
-      (hpC.locallyLipschitz.prodMk hf) :)
-  have hae : deriv (fun x => p x * f x) =ᵐ[volume]
-      fun x => p x * deriv f x - p x * (x * f x) / v := by
-    filter_upwards [hf.ae_differentiableAt_real] with x hx
-    rw [((hpd x).fun_mul hx.hasDerivAt).deriv]
-    ring
-  have hi2 := (hdens.1 hxf).div_const (v : ℝ)
-  have h := integral_deriv_eq_zero_of_locallyLipschitz hF (hdens.1 hfint)
-    (((hdens.1 hdf).sub hi2).congr hae.symm)
-  rw [integral_congr_ae hae, integral_sub (hdens.1 hdf) hi2, integral_div, sub_eq_zero] at h
-  simp only [integral_gaussianReal_eq_integral_smul hv, smul_eq_mul, ← hp]
-  rw [h, mul_div_cancel₀ _ (NNReal.coe_ne_zero.2 hv)]
+  exact integral_id_mul_gaussianReal_of_primitive
+    (locallyIntegrable_deriv_of_locallyLipschitz hf)
+    (fun x => by rw [hf.intervalIntegral_deriv, add_sub_cancel]) hxf
+    (integrable_of_integrable_id_mul hf.continuous hxf) hdf

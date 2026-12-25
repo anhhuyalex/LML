@@ -54,8 +54,8 @@ theorem abs_integral_mul_gaussianReal_correlated_sub_le {f g : ℝ → ℝ}
     (hasSum_integral_mul_gaussianReal_correlated hf2 hg2 h')
   rw [← hasSum_nat_add_iff' 1] at hD
   simp only [Finset.range_one, Finset.sum_singleton, pow_zero, sub_self, sub_zero,
-    integral_hermite_succ_mul_gaussianReal hf hf2 hdf,
-    integral_hermite_succ_mul_gaussianReal hg hg2 hdg] at hD
+    integral_hermite_succ_mul_gaussianReal hf hdf,
+    integral_hermite_succ_mul_gaussianReal hg hdg] at hD
   -- Cauchy-Schwarz for the two coefficient sequences of the derivatives
   have hsq : ∀ {k : ℝ → ℝ}, MemLp k 2 (gaussianReal 0 1) → HasSum
       (fun n : ℕ => (|∫ z, aeval z (hermite n) * k z ∂gaussianReal 0 1| / √(n ! : ℝ)) ^ (2 : ℝ))

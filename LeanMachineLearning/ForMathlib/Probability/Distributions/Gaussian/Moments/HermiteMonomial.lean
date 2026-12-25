@@ -50,7 +50,6 @@ theorem integral_hermite_mul_pow_gaussianReal (n m : ℕ) :
     have hl : LocallyLipschitz fun z : ℝ => z ^ m :=
       (contDiff_fun_id.pow m : ContDiff ℝ 1 fun z : ℝ => z ^ m).locallyLipschitz
     rw [integral_hermite_succ_mul_gaussianReal (f := fun z : ℝ => z ^ m) hl
-      (memLp_pow_gaussianReal m)
       (by rw [hd]; exact (memLp_pow_gaussianReal (m - 1)).const_mul _), hd]
     simp only [mul_left_comm _ (m : ℝ)]
     rw [integral_const_mul, ih, ← mul_assoc, ← Nat.cast_mul, Nat.sub_sub, Nat.add_comm 1 n]

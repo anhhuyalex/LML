@@ -817,21 +817,39 @@ By Mehler's formula $K_f(q)=\sum_nq^nc_n^2/n!$; apply
 Lemma~\ref{lem:zv:powerSeriesLeftDerivative}.
 \end{proof}
 
+\begin{lemma}[Stein's identity for primitives]
+\label{lem:zv:steinPrimitive}
+\lean{MeasureTheory.integral_eq_zero_of_integrable_primitive,
+  MeasureTheory.mul_eq_add_intervalIntegral_of_primitive,
+  ProbabilityTheory.locallyIntegrable_of_integrable_gaussianReal,
+  ProbabilityTheory.integral_id_mul_gaussianReal_of_primitive}
+\leanok
+Let $g$ be locally integrable, $f(x)=f(0)+\int_0^xg$, $X\sim\mathcal N(0,v)$, and let $Xf(X)$,
+$f(X)$, $g(X)$ be integrable. Then $\mathbb E[Xf(X)]=v\,\mathbb Eg(X)$ (Stein, 1981, Lemma 1).
+\end{lemma}
+\begin{proof}
+\leanok
+The product of $f$ with the Gaussian density is again a primitive, by integration by parts for
+absolutely continuous functions. It is integrable with integrable derivative, so it has limits at
+$\pm\infty$, which vanish, and its derivative integrates to zero.
+\end{proof}
+
 \begin{lemma}[Stein's identity for locally Lipschitz functions]
 \label{lem:zv:steinLocallyLipschitz}
 \lean{LocallyLipschitz.ae_differentiableAt_real,
+  LocallyLipschitz.intervalIntegral_deriv,
   MeasureTheory.integral_deriv_eq_zero_of_locallyLipschitz,
   LocallyLipschitz.integral_id_mul_gaussianReal}
 \leanok
+\uses{lem:zv:steinPrimitive}
 Let $f$ be locally Lipschitz and $g\sim\mathcal N(0,v)$ with $gf(g)$ and $f'(g)$ integrable, $f'$
 being the almost everywhere derivative. Then $\mathbb E[gf(g)]=v\,\mathbb Ef'(g)$ (Stein, 1981,
 Lemma 1, for absolutely continuous $f$).
 \end{lemma}
 \begin{proof}
 \leanok
-The product of $f$ and the Gaussian density is locally Lipschitz, integrable, with integrable
-derivative. It therefore has limits at $\pm\infty$, which must vanish, and its derivative
-integrates to zero.
+A locally Lipschitz function is the primitive of its derivative, so
+Lemma~\ref{lem:zv:steinPrimitive} applies.
 \end{proof}
 
 \begin{theorem}[The left derivative is $\mathbb Ef'(Z)^2$]
@@ -854,13 +872,67 @@ $\mathrm{He}_{n+1}=x\,\mathrm{He}_n-\mathrm{He}_n'$. Then
 $\sum_nn\,c_n(f)^2/n!=\sum_mc_m(f')^2/m!=\mathbb Ef'(Z)^2$ by Parseval.
 \end{proof}
 
+\begin{lemma}[A Gaussian Hardy inequality]
+\label{lem:zv:gaussianHardy}
+\lean{ProbabilityTheory.lintegral_enorm_intervalIntegral_sq_gaussianReal_le,
+  ProbabilityTheory.memLp_two_add_intervalIntegral_gaussianReal}
+\leanok
+For $X\sim\mathcal N(0,v)$ and measurable $g$ with values in a normed space,
+\[
+ \mathbb E\Bigl\|\int_0^Xg\Bigr\|^2\le v\,\mathbb E\|g(X)\|^2 .
+\]
+This elementary case of the weighted Hardy inequality is not in the thesis.
+\end{lemma}
+\begin{proof}
+\leanok
+By Cauchy--Schwarz, $\|\int_0^xg\|^2\le|x|\,|\int_0^x\|g\|^2|$. Exchange the integrals and use
+$\int_t^\infty x\,\rho(x)\,dx=v\,\rho(t)$ for the density $\rho$ and $t>0$, and its mirror image.
+\end{proof}
+
+\begin{theorem}[Gaussian Sobolev criterion for the left derivative]
+\label{thm:zv:kernelSobolev}
+\lean{ProbabilityTheory.integral_hermite_succ_mul_gaussianReal_of_primitive,
+  ProbabilityTheory.ae_eq_integral_of_integral_hermite_succ_eq_zero,
+  ProbabilityTheory.exists_memLp_integral_hermite_mul_gaussianReal,
+  ProbabilityTheory.tsum_ofReal_sq_hermite_coeff_ne_top_iff,
+  ProbabilityTheory.tendsto_ofReal_gaussianKernel_leftDerivative_primitive}
+\leanok
+\uses{thm:zv:kernelLeftDerivative, lem:zv:steinPrimitive, lem:zv:gaussianHardy}
+Let $f\in L^2(\gamma)$. The left derivative (6.4) is finite if and only if
+$f=c+\int_0^{\cdot}g$ almost everywhere for a constant $c$ and some $g\in L^2(\gamma)$, that is,
+$f\in H^1(\gamma)$; its value is then $\mathbb Eg(Z)^2$. This is the statement of the thesis
+(Section 6.2); compare Bogachev, \emph{Gaussian Measures}, Chapter 1.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:steinPrimitive, lem:zv:gaussianHardy}
+For a primitive, Lemma~\ref{lem:zv:steinPrimitive} gives
+$\mathbb E[\mathrm{He}_{n+1}f]=\mathbb E[\mathrm{He}_ng]$, so Parseval gives the value. Conversely,
+if $\sum_nn\,c_n^2/n!<\infty$, the Riesz--Fischer theorem gives $g\in L^2(\gamma)$ with Hermite
+coefficients $c_{n+1}$. Its primitive lies in $L^2(\gamma)$ by Lemma~\ref{lem:zv:gaussianHardy} and
+has the coefficients of $f$ in every positive degree, so it differs from $f$ by a constant.
+\end{proof}
+
+\begin{theorem}[A jump makes the derivative infinite]
+\label{thm:zv:kernelJump}
+\lean{ProbabilityTheory.tendsto_gaussianKernel_leftDerivative_atTop_of_jump}
+\leanok
+\uses{thm:zv:kernelSobolev}
+If $f\in L^2(\gamma)$ has distinct one sided limits at some point, then
+$(K_f(1)-K_f(q))/(1-q)\to+\infty$ as $q\uparrow1$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:kernelSobolev}
+A primitive is continuous, and a continuous function equal to $f$ almost everywhere would take both
+limits at the point.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 The thesis states that (6.4) is finite exactly when $f$ belongs to the Gaussian Sobolev space
-$H^1(\gamma)$. Theorem~\ref{thm:zv:kernelLeftDerivative} gives the criterion
-$\sum_nn\,c_n^2/n!<\infty$ for every square integrable $f$, and
-Theorem~\ref{thm:zv:kernelLeftDerivativeDeriv} identifies the value for locally Lipschitz $f$.
-The identification of the Hermite criterion with weak differentiability for discontinuous $f$
-is not proved here. The divergence for $f=\mathrm{sign}$ is Theorem~\ref{thm:zv:kernelSign}.
+$H^1(\gamma)$. This is Theorem~\ref{thm:zv:kernelSobolev}. For $f=\mathrm{sign}$,
+Theorem~\ref{thm:zv:kernelSign} also shows that the quotient grows at least like
+$(1-q)^{-1/2}$; for a general jump only the divergence is proved.
 
 \begin{theorem}[The kernel of $\mathrm{sign}$]
 \label{thm:zv:kernelSign}

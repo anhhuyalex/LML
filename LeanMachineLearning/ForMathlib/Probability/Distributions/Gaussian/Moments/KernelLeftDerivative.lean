@@ -21,7 +21,9 @@ condition.
 ## Main results
 
 * `ProbabilityTheory.tendsto_ofReal_gaussianKernel_leftDerivative`.
-* `ProbabilityTheory.integral_hermite_succ_mul_gaussianReal`: `E [He_{n+1} f] = E [He_n f']`.
+* `ProbabilityTheory.integral_hermite_succ_mul_gaussianReal_of_primitive`:
+  `E [He_{n+1} f] = E [He_n g]` for a primitive `f` of `g ∈ L²`.
+* `ProbabilityTheory.integral_hermite_succ_mul_gaussianReal`: the locally Lipschitz case.
 * `ProbabilityTheory.tendsto_ofReal_gaussianKernel_leftDerivative_deriv`: for locally Lipschitz `f`
   with `f, f' ∈ L²` the left derivative is `E f' (Z)²`.
 
@@ -75,37 +77,53 @@ theorem tendsto_ofReal_gaussianKernel_leftDerivative {f : ℝ → ℝ}
   rw [h1.tsum_eq, (key hσ).tsum_eq]
 
 /-- Gaussian integration by parts raises the degree of a Hermite coefficient:
-`E [He_{n+1} (Z) f (Z)] = E [He_n (Z) f' (Z)]`. -/
-theorem integral_hermite_succ_mul_gaussianReal {f : ℝ → ℝ} (hf : LocallyLipschitz f)
-    (hf2 : MemLp f 2 (gaussianReal 0 1)) (hdf : MemLp (deriv f) 2 (gaussianReal 0 1)) (n : ℕ) :
-    ∫ z, aeval z (hermite (n + 1)) * f z ∂gaussianReal 0 1 =
-      ∫ z, aeval z (hermite n) * deriv f z ∂gaussianReal 0 1 := by
+`E [He_{n+1} (Z) f (Z)] = E [He_n (Z) g (Z)]` for `f = c + ∫₀ g` with `g ∈ L²`. -/
+theorem integral_hermite_succ_mul_gaussianReal_of_primitive {g : ℝ → ℝ}
+    (hg : MemLp g 2 (gaussianReal 0 1)) (c : ℝ) (n : ℕ) :
+    ∫ z, aeval z (hermite (n + 1)) * (c + ∫ t in 0..z, g t) ∂gaussianReal 0 1 =
+      ∫ z, aeval z (hermite n) * g z ∂gaussianReal 0 1 := by
   have hP (p : ℤ[X]) : MemLp (fun z : ℝ => aeval z p) 2 (gaussianReal 0 1) := by
     simpa only [eval_map_algebraMap] using TauCeti.memLp_eval_gaussianReal 0 1
       (p.map (algebraMap ℤ ℝ)) (p := 2) ENNReal.ofNat_ne_top
-  have hXP (z : ℝ) : z * (aeval z (hermite n) * f z) = aeval z (X * hermite n) * f z := by
-    rw [map_mul, aeval_X, mul_assoc]
-  have hd : deriv (fun z => aeval z (hermite n) * f z) =ᵐ[gaussianReal 0 1]
-      fun z => aeval z (derivative (hermite n)) * f z + aeval z (hermite n) * deriv f z := by
-    filter_upwards [(gaussianReal_absolutelyContinuous 0 one_ne_zero).ae_le
-      hf.ae_differentiableAt_real] with z hz
-    exact (((hermite n).hasDerivAt_aeval z).mul hz.hasDerivAt).deriv
-  have hQ : ContDiff ℝ 1 fun z : ℝ => aeval z (hermite n) := (hermite n).contDiff_aeval 1
-  have hF : LocallyLipschitz fun z => aeval z (hermite n) * f z :=
-    ((contDiff_mul : ContDiff ℝ 1 fun q : ℝ × ℝ => q.1 * q.2).locallyLipschitz.comp
-      (hQ.locallyLipschitz.prodMk hf) :)
-  have h1 : Integrable (fun z => aeval z (derivative (hermite n)) * f z) (gaussianReal 0 1) :=
-    (hP _).integrable_mul hf2
-  have h2 : Integrable (fun z => aeval z (hermite n) * deriv f z) (gaussianReal 0 1) :=
-    (hP _).integrable_mul hdf
+  set f := fun z => c + ∫ t in 0..z, g t with hf
+  have hf2 : MemLp f 2 (gaussianReal 0 1) :=
+    memLp_two_add_intervalIntegral_gaussianReal one_ne_zero hg c
+  have hgl := locallyIntegrable_of_integrable_gaussianReal one_ne_zero (hg.integrable one_le_two)
+  have hXP (z : ℝ) : z * (f z * aeval z (hermite n)) = aeval z (X * hermite n) * f z := by
+    rw [map_mul, aeval_X]
+    ring
+  have hQ (z : ℝ) := (hermite n).hasDerivAt_aeval z
+  have hQ' : Continuous fun z : ℝ => aeval z (derivative (hermite n)) :=
+    (derivative (hermite n)).continuous_aeval
+  have hfp (z : ℝ) : f z = f 0 + ∫ t in 0..z, g t := by
+    simp only [hf, intervalIntegral.integral_same, add_zero]
+  have hF := mul_eq_add_intervalIntegral_of_primitive hgl hfp hQ hQ'
+  have h1 : Integrable (fun z => f z * aeval z (derivative (hermite n))) (gaussianReal 0 1) :=
+    hf2.integrable_mul (hP _)
+  have h2 : Integrable (fun z => g z * aeval z (hermite n)) (gaussianReal 0 1) :=
+    hg.integrable_mul (hP _)
   have h3 : Integrable (fun z => aeval z (X * hermite n) * f z) (gaussianReal 0 1) :=
     (hP _).integrable_mul hf2
-  have h := hF.integral_id_mul_gaussianReal (v := 1) (by simpa only [hXP] using h3)
-    ((h1.add h2).congr hd.symm)
-  rw [integral_congr_ae hd, integral_add h1 h2, NNReal.coe_one, one_mul] at h
-  simp only [hXP] at h
+  have hG := h2.add h1
+  have h := integral_id_mul_gaussianReal_of_primitive (v := 1)
+    (locallyIntegrable_of_integrable_gaussianReal one_ne_zero hG) hF
+    (by simpa only [hXP] using h3) (hf2.integrable_mul (hP _)) hG
+  simp only [Pi.add_apply, hXP] at h
+  rw [integral_add h2 h1, NNReal.coe_one, one_mul] at h
+  have h1' : Integrable (fun z => aeval z (derivative (hermite n)) * f z) (gaussianReal 0 1) :=
+    (hP _).integrable_mul hf2
   simp only [hermite_succ, map_sub, sub_mul]
-  rw [integral_sub h3 h1, h, add_sub_cancel_left]
+  rw [integral_sub h3 h1', h]
+  simp only [mul_comm, add_sub_cancel_right]
+
+/-- Gaussian integration by parts raises the degree of a Hermite coefficient:
+`E [He_{n+1} (Z) f (Z)] = E [He_n (Z) f' (Z)]` for locally Lipschitz `f`. -/
+theorem integral_hermite_succ_mul_gaussianReal {f : ℝ → ℝ} (hf : LocallyLipschitz f)
+    (hdf : MemLp (deriv f) 2 (gaussianReal 0 1)) (n : ℕ) :
+    ∫ z, aeval z (hermite (n + 1)) * f z ∂gaussianReal 0 1 =
+      ∫ z, aeval z (hermite n) * deriv f z ∂gaussianReal 0 1 := by
+  rw [← integral_hermite_succ_mul_gaussianReal_of_primitive hdf (f 0)]
+  simp only [hf.intervalIntegral_deriv, add_sub_cancel]
 
 /-- **The left derivative of the Gaussian kernel at `1` is `E f' (Z)²`** for a locally Lipschitz
 activation with `f, f' ∈ L²`. -/
@@ -125,7 +143,7 @@ theorem tendsto_ofReal_gaussianKernel_leftDerivative_deriv {f : ℝ → ℝ} (hf
     ENNReal.ofReal_tsum_of_nonneg hb hP.summable]
   simp only [Nat.cast_zero, zero_mul, ENNReal.ofReal_zero, zero_add]
   refine tsum_congr fun n => congrArg _ ?_
-  rw [integral_hermite_succ_mul_gaussianReal hf hf2 hdf, Nat.factorial_succ]
+  rw [integral_hermite_succ_mul_gaussianReal hf hdf, Nat.factorial_succ]
   have hn : (n ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
   push_cast
   field_simp
