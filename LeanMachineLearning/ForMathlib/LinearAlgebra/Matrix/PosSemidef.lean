@@ -19,6 +19,7 @@ Closedness of the positive semidefinite cone is Mathlib's `isClosed_setOfPred_po
 
 * `Matrix.PosSemidef.trace_mul_nonneg`: the trace of a product of positive semidefinite matrices
   is nonnegative.
+* `Matrix.PosDef.inv_sub_inv_posSemidef`: inversion is antitone on positive definite matrices.
 * `Matrix.PosSemidef.sub_mul_inv_add_mul`: the parallel sum of positive semidefinite matrices
   is positive semidefinite.
 * `Matrix.PosSemidef.sum_mul_mul_nonneg`: the quadratic form as a double sum `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ ≥ 0`.
@@ -50,6 +51,30 @@ theorem PosSemidef.trace_mul_nonneg {𝕜 : Type*} [RCLike 𝕜] [Fintype n] {A 
   rw [← CFC.sqrt_mul_sqrt_self B hB.nonneg, ← Matrix.mul_assoc, Matrix.trace_mul_comm,
     ← Matrix.mul_assoc]
   simpa [hS] using (hA.mul_mul_conjTranspose_same (CFC.sqrt B)).trace_nonneg
+
+open scoped ComplexOrder in
+/-- **Inversion is antitone**: `A⁻¹ - (A + E)⁻¹` is positive semidefinite for `A` positive definite
+and `E` positive semidefinite, since it equals `B⁻¹ E B⁻¹ + (E B⁻¹)ᴴ A⁻¹ (E B⁻¹)`, `B = A + E`. -/
+theorem PosDef.inv_sub_inv_posSemidef {𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
+    {A E : Matrix n n 𝕜} (hA : A.PosDef) (hE : E.PosSemidef) : (A⁻¹ - (A + E)⁻¹).PosSemidef := by
+  have hB := hA.add_posSemidef hE
+  have hAu : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det _).1 hA.isUnit
+  have hBu : IsUnit (A + E).det := (Matrix.isUnit_iff_isUnit_det _).1 hB.isUnit
+  set B := A + E with hBdef
+  have hEB : E = B - A := by rw [hBdef, add_sub_cancel_left]
+  have h1 : A⁻¹ - B⁻¹ = B⁻¹ * E * A⁻¹ := by
+    simp only [hEB, Matrix.mul_sub, Matrix.sub_mul, nonsing_inv_mul _ hBu, Matrix.one_mul,
+      Matrix.mul_assoc, mul_nonsing_inv _ hAu, Matrix.mul_one]
+  have h2 : A⁻¹ - B⁻¹ = A⁻¹ * E * B⁻¹ := by
+    simp only [hEB, Matrix.mul_sub, Matrix.sub_mul, nonsing_inv_mul _ hAu, Matrix.one_mul,
+      Matrix.mul_assoc, mul_nonsing_inv _ hBu, Matrix.mul_one]
+  have h3 : A⁻¹ - B⁻¹ = B⁻¹ᴴ * E * B⁻¹ + (E * B⁻¹)ᴴ * A⁻¹ * (E * B⁻¹) := by
+    have hA' : A⁻¹ = B⁻¹ + A⁻¹ * E * B⁻¹ := by rw [← h2, add_sub_cancel]
+    rw [h1, conjTranspose_mul, hB.inv.isHermitian.eq, hE.isHermitian.eq]
+    conv_lhs => rw [hA']
+    simp only [Matrix.mul_add, Matrix.mul_assoc]
+  rw [h3]
+  exact (hE.conjTranspose_mul_mul_same _).add (hA.inv.posSemidef.conjTranspose_mul_mul_same _)
 
 open scoped ComplexOrder in
 /-- **The parallel sum of two positive semidefinite matrices is positive semidefinite:**

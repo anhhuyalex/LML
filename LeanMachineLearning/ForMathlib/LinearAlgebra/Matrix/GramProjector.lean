@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Analysis.Matrix.Spectrum
 
 /-!
@@ -254,6 +255,107 @@ theorem mul_one_sub_gramProjector_transpose {m n₀ : Type*} [Fintype m] [Fintyp
     [DecidableEq m] [DecidableEq n₀] (X : Matrix m n₀ ℝ) (hX : IsUnit (X * Xᵀ).det) :
     X * (1 - gramProjector Xᵀ) = 0 := by
   rw [Matrix.mul_sub, Matrix.mul_one, mul_gramProjector_transpose X hX, sub_self]
+
+section Ridge
+
+variable {n m : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m]
+
+/-- **The push-through identity** `t (F Fᵀ + t)⁻¹ = 1 - F (Fᵀ F + t)⁻¹ Fᵀ`. -/
+theorem smul_inv_mul_transpose_add_smul_one (F : Matrix n m ℝ) {t : ℝ} (ht : 0 < t) :
+    t • (F * Fᵀ + t • (1 : Matrix n n ℝ))⁻¹ =
+      1 - F * (Fᵀ * F + t • (1 : Matrix m m ℝ))⁻¹ * Fᵀ := by
+  have hG : (Fᵀ * F + t • (1 : Matrix m m ℝ)).PosDef := by
+    have h := Matrix.posSemidef_conjTranspose_mul_self F
+    rw [conjTranspose_eq_transpose_of_trivial] at h
+    exact Matrix.PosDef.posSemidef_add h (Matrix.PosDef.one.smul ht)
+  have hu := (Matrix.isUnit_iff_isUnit_det _).1 hG.isUnit
+  set K := (Fᵀ * F + t • (1 : Matrix m m ℝ))⁻¹ with hK
+  have key : (F * Fᵀ + t • (1 : Matrix n n ℝ)) * F = F * (Fᵀ * F + t • 1) := by
+    simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, Matrix.smul_mul,
+      Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
+  have h : (F * Fᵀ + t • (1 : Matrix n n ℝ)) * (t⁻¹ • (1 - F * K * Fᵀ)) = 1 := by
+    have h2 : (F * Fᵀ + t • (1 : Matrix n n ℝ)) * (F * K * Fᵀ) = F * Fᵀ := by
+      simp only [← Matrix.mul_assoc]
+      simp only [key, Matrix.mul_assoc F, hK, mul_nonsing_inv _ hu, Matrix.mul_one]
+    simp only [Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one, h2, add_sub_cancel_left, smul_smul,
+      inv_mul_cancel₀ ht.ne', one_smul]
+  rw [inv_eq_right_inv h, smul_smul, mul_inv_cancel₀ ht.ne', one_smul]
+
+private lemma trace_mul_inv_sub_inv_add_smul_one {G : Matrix m m ℝ} (hG : G.PosDef) {t : ℝ}
+    (ht : 0 ≤ t) : (G * (G⁻¹ - (G + t • 1)⁻¹)).trace = t * ((G + t • 1)⁻¹).trace := by
+  have hu := (Matrix.isUnit_iff_isUnit_det _).1 hG.isUnit
+  have hKu := (Matrix.isUnit_iff_isUnit_det _).1
+    (hG.add_posSemidef (Matrix.PosSemidef.one.smul ht)).isUnit
+  set K := (G + t • (1 : Matrix m m ℝ))⁻¹ with hK
+  have h2 : G * K = 1 - t • K := by
+    have h3 : (G + t • 1) * K = 1 := mul_nonsing_inv _ hKu
+    rwa [Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul, ← eq_sub_iff_add_eq] at h3
+  have e : G * (G⁻¹ - K) = t • K := by
+    rw [Matrix.mul_sub, mul_nonsing_inv _ hu, h2, sub_sub_cancel]
+  rw [e, trace_smul, smul_eq_mul]
+
+/-- **The ridge residual against the least squares residual.** For features `F` of full column
+rank and `0 ≤ C ≤ h`, replacing the projector onto the complement of the column space by
+`t (F Fᵀ + t)⁻¹` raises `tr (C ·)` by at most `h t tr (Fᵀ F)⁻¹`. -/
+theorem trace_mul_smul_inv_sub_trace_mul_one_sub_gramProjector_mem_Icc (F : Matrix n m ℝ)
+    (hF : IsUnit (Fᵀ * F).det) {C : Matrix n n ℝ} (hC : C.PosSemidef) {h t : ℝ}
+    (hCh : (h • (1 : Matrix n n ℝ) - C).PosSemidef) (ht : 0 < t) :
+    (C * (t • (F * Fᵀ + t • (1 : Matrix n n ℝ))⁻¹)).trace - (C * (1 - gramProjector F)).trace ∈
+      Set.Icc 0 (h * t * ((Fᵀ * F)⁻¹).trace) := by
+  set G := Fᵀ * F with hG
+  have hGpsd : G.PosSemidef := by
+    have h := Matrix.posSemidef_conjTranspose_mul_self F
+    rwa [conjTranspose_eq_transpose_of_trivial] at h
+  have hGpd : G.PosDef := hGpsd.posDef_iff_isUnit.2 ((Matrix.isUnit_iff_isUnit_det _).2 hF)
+  have htpsd : (t • (1 : Matrix m m ℝ)).PosSemidef := Matrix.PosSemidef.one.smul ht.le
+  set K := (G + t • (1 : Matrix m m ℝ))⁻¹ with hK
+  set D := G⁻¹ - K with hD
+  have hDpsd : D.PosSemidef := hGpd.inv_sub_inv_posSemidef htpsd
+  set M := Fᵀ * C * F with hM
+  have hMpsd : M.PosSemidef := by
+    have h := hC.conjTranspose_mul_mul_same F
+    rwa [conjTranspose_eq_transpose_of_trivial] at h
+  have hdiff : (C * (t • (F * Fᵀ + t • (1 : Matrix n n ℝ))⁻¹)).trace -
+      (C * (1 - gramProjector F)).trace = (M * D).trace := by
+    have e : t • (F * Fᵀ + t • (1 : Matrix n n ℝ))⁻¹ - (1 - gramProjector F) =
+        F * D * Fᵀ := by
+      simp only [smul_inv_mul_transpose_add_smul_one F ht, gramProjector_def, ← hG, ← hK, hD,
+        Matrix.mul_sub, Matrix.sub_mul]
+      abel
+    rw [← trace_sub, ← Matrix.mul_sub, e, ← Matrix.mul_assoc]
+    rw [trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+  rw [hdiff]
+  refine ⟨hMpsd.trace_mul_nonneg hDpsd, ?_⟩
+  have hsub : (h • G - M).PosSemidef := by
+    have e : h • G - M = Fᵀ * (h • 1 - C) * F := by
+      rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one]
+      rw [Matrix.smul_mul]
+    have h' := hCh.conjTranspose_mul_mul_same F
+    rw [conjTranspose_eq_transpose_of_trivial] at h'
+    rwa [e]
+  have h1 := hsub.trace_mul_nonneg hDpsd
+  simp only [Matrix.sub_mul, trace_sub, Matrix.smul_mul, trace_smul, smul_eq_mul, sub_nonneg] at h1
+  have hGD : (G * D).trace = t * K.trace := trace_mul_inv_sub_inv_add_smul_one hGpd ht.le
+  have hKle : K.trace ≤ (G⁻¹).trace := by
+    have h2 := hDpsd.trace_nonneg
+    rwa [hD, trace_sub, sub_nonneg] at h2
+  have hh : 0 ≤ h * (G * D).trace := (hMpsd.trace_mul_nonneg hDpsd).trans h1
+  rcases le_or_gt 0 h with h0 | h0
+  · rw [hGD] at h1
+    exact h1.trans (by rw [mul_assoc]; gcongr)
+  · have hn : IsEmpty n := by
+      refine ⟨fun i => ?_⟩
+      have h2 := hCh.diag_nonneg (i := i)
+      have h3 := hC.diag_nonneg (i := i)
+      simp only [Matrix.sub_apply, Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one] at h2
+      linarith
+    have hm : IsEmpty m := by
+      refine ⟨fun j => ?_⟩
+      have h2 := hGpd.diag_pos (i := j)
+      simp [hG, Matrix.mul_apply] at h2
+    simp
+
+end Ridge
 
 end Matrix
 

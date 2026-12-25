@@ -48,17 +48,12 @@ local notation "Γ[" n ", " L "]" => Measure.pi fun ℓ : Fin L =>
 private lemma isUnit_det_gram_mul {a r : ℕ} (C : Matrix (Fin a) (Fin a) ℝ) (hC : IsUnit C.det)
     (H : Matrix (Fin a) (Fin r) ℝ) (hH : IsUnit (Hᵀ * H).det) :
     IsUnit ((C * H)ᵀ * (C * H)).det := by
-  have hinj : Function.Injective (C * H).mulVec := by
-    intro v w hvw
-    have h := congrArg (fun u => ((Hᵀ * H)⁻¹ * Hᵀ * C⁻¹) *ᵥ u) hvw
-    have he : (Hᵀ * H)⁻¹ * Hᵀ * C⁻¹ * (C * H) = 1 := by
-      simp only [Matrix.mul_assoc, ← Matrix.mul_assoc C⁻¹, nonsing_inv_mul _ hC, Matrix.one_mul,
-        Matrix.mul_assoc]
-      exact nonsing_inv_mul _ hH
-    simpa only [mulVec_mulVec, he, one_mulVec] using h
-  have h := (Matrix.PosDef.conjTranspose_mul_self _ hinj).det_pos
-  rw [conjTranspose_eq_transpose_of_trivial] at h
-  exact isUnit_iff_ne_zero.2 h.ne'
+  rw [isUnit_det_gram_iff_injective] at hH ⊢
+  have hCinj : Function.Injective C.mulVec :=
+    mulVec_injective_iff_isUnit.2 ((isUnit_iff_isUnit_det C).2 hC)
+  have h : (C * H).mulVec = C.mulVec ∘ H.mulVec := funext fun v => (mulVec_mulVec v C H).symm
+  rw [h]
+  exact hCinj.comp hH
 
 /-- A layer `B W C`, as an array. -/
 local notation "⟪" B ", " C ", " Y "⟫" =>
@@ -308,7 +303,8 @@ theorem tendsto_measure_structuredDeepFeatureRisk_deviation_of_residual {n : ℕ
     exact (Measure.map_apply (hf k) hmeas).symm
   have h := tendsto_measure_risk_deviation_of_residual (mm := mm)
     (nn := fun k => n k (l k + 1)) (n0 := fun k => n k 0) σ_sq hδ1 hpos hm hnn0 htop hδ
-    (fun k => R k *ᵥ θ k) μS hfull hres' hε
+    μS (fun k _ => R k *ᵥ θ k) (fun _ S => S) (fun _ => measurable_const)
+    (fun _ => measurable_id) hfull hres' hε
   refine h.congr fun k => ?_
   have hs : MeasurableSet {t : ℝ | ε ≤ |t - (a / (1 - δ) + σ_sq * (δ / (1 - δ)))|} :=
     measurableSet_le measurable_const (continuous_id.sub continuous_const).abs.measurable

@@ -292,34 +292,42 @@ theorem measure_featureBias_deviation_le {m q n₀ : ℕ} (hqm : q + 1 ≤ m)
   refine le_trans (le_of_eq ?_) hbound
   exact hpre
 
-/-- Joint measurability of the bias `‖(M X - 1) θ‖²`, `M = S (Zᵀ Z)⁻¹ Zᵀ`, `Z = X S`, in
-`(X, S)`. -/
+/-- Measurability of the bias `‖(M X - 1) θ‖²`, `M = S (Zᵀ Z)⁻¹ Zᵀ`, `Z = X S`, for data,
+features and target depending measurably on a parameter. -/
+theorem measurable_featureBias_comp {m n n₀ : ℕ} {Ω : Type*} [MeasurableSpace Ω]
+    {X : Ω → Fin m → Fin n₀ → ℝ} {S : Ω → Fin n₀ → Fin n → ℝ} {θ : Ω → Fin n₀ → ℝ}
+    (hXm : Measurable X) (hSm : Measurable S) (hθ : Measurable θ) :
+    Measurable fun x =>
+      ((Matrix.of (S x) * (((Matrix.of (X x) * Matrix.of (S x))ᵀ *
+        (Matrix.of (X x) * Matrix.of (S x)))⁻¹ * (Matrix.of (X x) * Matrix.of (S x))ᵀ)) *
+          Matrix.of (X x) - 1) *ᵥ θ x ⬝ᵥ ((Matrix.of (S x) *
+            (((Matrix.of (X x) * Matrix.of (S x))ᵀ * (Matrix.of (X x) * Matrix.of (S x)))⁻¹ *
+              (Matrix.of (X x) * Matrix.of (S x))ᵀ)) * Matrix.of (X x) - 1) *ᵥ θ x := by
+  have hX := hXm.matrix_of
+  have hS := hSm.matrix_of
+  have hZ := Measurable.matrix_mul hX hS
+  have hInv := TauCeti.measurable_matrix_inv.comp
+    (Measurable.matrix_mul (Measurable.matrix_transpose hZ) hZ)
+  have hM := Measurable.matrix_mul hS (Measurable.matrix_mul hInv (Measurable.matrix_transpose hZ))
+  have hMX := Measurable.matrix_mul hM hX
+  have hD : Measurable fun x => ((Matrix.of (S x) * (((Matrix.of (X x) * Matrix.of (S x))ᵀ *
+      (Matrix.of (X x) * Matrix.of (S x)))⁻¹ * (Matrix.of (X x) * Matrix.of (S x))ᵀ)) *
+        Matrix.of (X x) - 1 : Matrix (Fin n₀) (Fin n₀) ℝ) :=
+    Measurable.of_eval_matrix _ fun i j => by
+      simp only [Matrix.sub_apply]
+      exact (hMX.eval_matrix (i := i) (j := j)).sub measurable_const
+  have hv := Measurable.matrix_mulVec hD hθ
+  exact Measurable.dotProduct hv hv
+
+/-- Joint measurability of the bias in `(X, S)`, for a fixed target. -/
 theorem measurable_featureBias {m n n₀ : ℕ} (θ : Fin n₀ → ℝ) :
     Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n₀ → Fin n → ℝ) =>
       ((Matrix.of x.2 * (((Matrix.of x.1 * Matrix.of x.2)ᵀ *
         (Matrix.of x.1 * Matrix.of x.2))⁻¹ * (Matrix.of x.1 * Matrix.of x.2)ᵀ)) *
           Matrix.of x.1 - 1) *ᵥ θ ⬝ᵥ ((Matrix.of x.2 * (((Matrix.of x.1 * Matrix.of x.2)ᵀ *
             (Matrix.of x.1 * Matrix.of x.2))⁻¹ * (Matrix.of x.1 * Matrix.of x.2)ᵀ)) *
-              Matrix.of x.1 - 1) *ᵥ θ := by
-  have hX : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n₀ → Fin n → ℝ) =>
-      (Matrix.of x.1 : Matrix (Fin m) (Fin n₀) ℝ) :=
-    Measurable.matrix_of measurable_fst
-  have hS : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n₀ → Fin n → ℝ) =>
-      (Matrix.of x.2 : Matrix (Fin n₀) (Fin n) ℝ) :=
-    Measurable.matrix_of measurable_snd
-  have hZ := Measurable.matrix_mul hX hS
-  have hInv := TauCeti.measurable_matrix_inv.comp
-    (Measurable.matrix_mul (Measurable.matrix_transpose hZ) hZ)
-  have hM := Measurable.matrix_mul hS (Measurable.matrix_mul hInv (Measurable.matrix_transpose hZ))
-  have hMX := Measurable.matrix_mul hM hX
-  have hD : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n₀ → Fin n → ℝ) =>
-      ((Matrix.of x.2 * (((Matrix.of x.1 * Matrix.of x.2)ᵀ * (Matrix.of x.1 * Matrix.of x.2))⁻¹ *
-        (Matrix.of x.1 * Matrix.of x.2)ᵀ)) * Matrix.of x.1 - 1 : Matrix (Fin n₀) (Fin n₀) ℝ) :=
-    Measurable.of_eval_matrix _ fun i j => by
-      simp only [Matrix.sub_apply]
-      exact (hMX.eval_matrix (i := i) (j := j)).sub measurable_const
-  have hv := Measurable.matrix_mulVec hD (measurable_const (a := θ))
-  exact Measurable.dotProduct hv hv
+              Matrix.of x.1 - 1) *ᵥ θ :=
+  measurable_featureBias_comp measurable_fst measurable_snd measurable_const
 
 /-- **Two-stage union bound for a product of probability spaces.** Let `s2` and `Rb` be measurable,
 `c₁, c₂ ≥ 0`. If for `μS`-a.e. `S` the section `{X | ¬ (s2 S (1 + c₁) ≤ Rb (S, X) ≤ s2 S (1 + c₂))}`

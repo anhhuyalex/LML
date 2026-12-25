@@ -1810,8 +1810,9 @@ on $Z$ with teacher $R\theta$, which is unbiased with variance $\eta^2\operatorn
 \uses{thm:dd:regimeRisks}
 \litsource{Not stated in this form in the thesis. The mechanism, that the part of the target outside
 the feature span acts as noise, is classical for misspecified least squares.}
-Let $X$ be a Gaussian $p\times n_0$ matrix and $S$ an independent $n_0\times n$ matrix of full column
-rank with \emph{any} law. If $n\to\infty$, $n/p\to\alpha<1$ and
+Let $X$ be a Gaussian $p\times n_0$ matrix, and let the target $\theta$ and the $n_0\times n$ matrix
+$S$ of full column rank have \emph{any} joint law, independent of $X$. If $n\to\infty$,
+$n/p\to\alpha<1$ and
 $\operatorname{dist}(\theta,\operatorname{col}S)^2\to a$ in probability, the risk of least squares on
 the features $XS$ converges in probability to
 \[
@@ -1821,10 +1822,88 @@ the features $XS$ converges in probability to
 \begin{proof}
 \leanok
 \uses{thm:dd:regimeRisks}
-Condition on $S=QR'$. The bias is $a_S+\|(G^\top G)^{-1}G^\top X\theta_\perp\|^2$ with $G=XQ$,
+Condition on $(\theta,S)$ and write $S=QR'$. The bias is $a_S+\|(G^\top G)^{-1}G^\top X\theta_\perp\|^2$ with $G=XQ$,
 $\theta_\perp$ the component of $\theta$ outside the span and $a_S=\|\theta_\perp\|^2$; here
 $X\theta_\perp$ is independent of $G$, so the second term concentrates at $a_S\,n/(p-n)$. The variance
 has the law of $\eta^2\operatorname{tr}(G_0^\top G_0)^{-1}$ for a $p\times n$ Gaussian $G_0$.
+\end{proof}
+
+\begin{lemma}[Least squares residual against ridge residual]
+\label{lem:zv:ridgeResidual}
+\lean{Matrix.PosDef.inv_sub_inv_posSemidef, Matrix.smul_inv_mul_transpose_add_smul_one,
+  Matrix.trace_mul_smul_inv_sub_trace_mul_one_sub_gramProjector_mem_Icc}
+\leanok
+\litsource{Elementary; not in the thesis. Antitonicity of the matrix inverse is classical.}
+Let $F$ have full column rank, $P$ the projector onto its column space, $0\preceq C\preceq h$ and
+$t>0$. Then
+\[
+ 0\le\operatorname{tr}\bigl(C\,t(FF^\top+t)^{-1}\bigr)-\operatorname{tr}\bigl(C(1-P)\bigr)
+  \le h\,t\operatorname{tr}(F^\top F)^{-1}.
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+With $G=F^\top F$ one has $t(FF^\top+t)^{-1}=1-F(G+t)^{-1}F^\top$, so the middle term equals
+$\operatorname{tr}(F^\top CF\,D)$ with $D=G^{-1}-(G+t)^{-1}\succeq0$. Now
+\begin{align*}
+ 0\le\operatorname{tr}(F^\top CF\,D)&\le h\operatorname{tr}(GD)&&(F^\top CF\preceq hG)\\
+ &=h\,t\operatorname{tr}(G+t)^{-1}&&(GD=t(G+t)^{-1})\\
+ &\le h\,t\operatorname{tr}G^{-1}&&(D\succeq0).
+\end{align*}
+\end{proof}
+
+\begin{theorem}[Distance to the span of anisotropic Gaussian features]
+\label{thm:zv:anisotropicDistance}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_trace_residual_deviation}
+\leanok
+\uses{lem:zv:ridgeResidual}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), equations (12.22)--(12.23), derived there by the
+replica method. The proof here is rigorous and uses the deterministic equivalent of Silverstein and
+Bai (1995).}
+Let $G$ be a $d\times r$ standard Gaussian matrix, $F=\operatorname{diag}(\sqrt{s})\,G$ with
+$0<s_0\le s_i\le s_1$, $r/d\to\rho\in(0,1)$, $\|HH^\top\|\le h$, and let $\kappa>0$ solve
+$\sum_i s_i/(s_i+\kappa)=r$. If
+$\frac{\kappa}{d}\sum_i(HH^\top)_{ii}/(s_i+\kappa)\to a$, then
+\[
+ \frac1d\operatorname{tr}\bigl(H^\top(1-P_F)H\bigr)\to a\quad\text{in probability.}
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:ridgeResidual}
+Fix $\lambda>0$, let $\nu$ solve $\nu-\lambda=\nu\,r^{-1}\sum_is_i/(s_i+\nu)$ and put
+$C=HH^\top$, $R_\lambda=r\lambda\,(FF^\top+r\lambda)^{-1}$. Then
+\begin{align*}
+ \tfrac1d\operatorname{tr}C(1-P_F)
+ &=\tfrac1d\operatorname{tr}CR_\lambda+O\bigl(\lambda\operatorname{tr}(F^\top F)^{-1}\bigr)
+   &&\text{(Lemma~\ref{lem:zv:ridgeResidual})}\\
+ &=\tfrac{\nu}{d}\sum_i\frac{C_{ii}}{s_i+\nu}+o(1)+O(\lambda)
+   &&\text{(deterministic equivalent)}\\
+ &=\tfrac{\kappa}{d}\sum_i\frac{C_{ii}}{s_i+\kappa}+o(1)+O(\lambda)
+   &&(0\le\nu-\kappa\le\lambda(1+s_1/\kappa)),
+\end{align*}
+where $\operatorname{tr}(F^\top F)^{-1}\le s_0^{-1}\operatorname{tr}(G^\top G)^{-1}$ is bounded in
+probability and $\kappa$ is bounded below because $r/d$ stays away from $1$.
+\end{proof}
+
+\begin{theorem}[Ridgeless regression on anisotropic Gaussian features]
+\label{thm:zv:anisotropicRisk}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_anisotropicRisk_deviation,
+  ProbabilityTheory.measure_abs_quadForm_sub_trace_ge_le_pi}
+\leanok
+\uses{thm:zv:anisotropicDistance, thm:zv:featureResidual}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case. Proved here for one
+feature matrix with a diagonal covariance and a Gaussian random target.}
+In the setting of Theorem~\ref{thm:zv:anisotropicDistance}, take the target $\theta=Hg/\sqrt d$
+with $g$ standard Gaussian, the features $F$ with $n=r$, and $p$ samples with $n/p\to\alpha<1$. The
+risk converges in probability to $\dfrac{a}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:anisotropicDistance, thm:zv:featureResidual}
+The squared distance is $g^\top Qg/d$ with $Q=H^\top(1-P_F)H$, and $\|Q\|\le h$. By Chebyshev it is
+within $o(1)$ of $\operatorname{tr}Q/d$; apply Theorems~\ref{thm:zv:anisotropicDistance}
+and~\ref{thm:zv:featureResidual}.
 \end{proof}
 
 \begin{theorem}[Structured covariances below the sample size; second case of (12.23)]

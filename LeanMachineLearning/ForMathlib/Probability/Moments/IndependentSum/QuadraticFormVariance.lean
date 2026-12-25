@@ -292,6 +292,38 @@ theorem memLp_quadForm_pi (h4 : ∀ i, MemLp (fun y => y) 4 (ν i))
   refine memLp_finsetSum _ fun p _ => (MemLp.sub ?_ (memLp_const _)).const_mul _
   exact (memLp_eval_pi p.1 (h4 p.1)).fun_mul (memLp_eval_pi p.2 (h4 p.2))
 
+omit [DecidableEq ι] in
+open Matrix in
+/-- **Chebyshev's inequality for a quadratic form:** `x ⬝ C x` deviates from `tr C` by `η` with
+probability at most `(2 + κ) ∑ Cᵢⱼ² / η²`. -/
+theorem measure_abs_quadForm_sub_trace_ge_le_pi
+    (h1 : ∀ i, ∫ y, y ∂ν i = 0) (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1)
+    (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) {κ : ℝ} (hκ : 0 ≤ κ)
+    (hmom : ∀ i, ∫ y, y ^ 4 ∂ν i ≤ 3 + κ) (C : Matrix ι ι ℝ) {η : ℝ} (hη : 0 < η) :
+    Measure.pi ν {x | η ≤ |x ⬝ᵥ (C *ᵥ x) - C.trace|} ≤
+      ENNReal.ofReal ((2 + κ) * (∑ i, ∑ j, C i j ^ 2) / η ^ 2) := by
+  classical
+  have e (x : ι → ℝ) : x ⬝ᵥ (C *ᵥ x) - C.trace =
+      ∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0) := by
+    simp only [mul_sub, Finset.sum_sub_distrib, Fintype.sum_prod_type, mul_ite, mul_one,
+      mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true, dotProduct, mulVec, Matrix.trace,
+      diag_apply, Finset.mul_sum]
+    exact congrArg (· - _) (Finset.sum_congr rfl fun i _ =>
+      Finset.sum_congr rfl fun j _ => by ring)
+  have hsq : {x : ι → ℝ | η ≤ |x ⬝ᵥ (C *ᵥ x) - C.trace|} =
+      {x | η ^ 2 ≤ (x ⬝ᵥ (C *ᵥ x) - C.trace) ^ 2} := by
+    ext x
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← sq_abs (x ⬝ᵥ (C *ᵥ x) - C.trace),
+      pow_le_pow_iff_left₀ hη.le (abs_nonneg _) two_ne_zero]
+  have hint : Integrable (fun x => (x ⬝ᵥ (C *ᵥ x) - C.trace) ^ 2) (Measure.pi ν) := by
+    simp only [e]
+    exact (memLp_quadForm_pi h4 C).integrable_sq
+  have h := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun x => sq_nonneg _) hint (η ^ 2)
+  rw [hsq, ← ofReal_measureReal]
+  refine ENNReal.ofReal_le_ofReal ((le_div_iff₀' (by positivity)).2 (h.trans ?_))
+  simp only [e]
+  exact integral_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ hmom C
+
 /-- **The variance bound for complex coefficients:**
 `E ‖∑ Cᵢⱼ (xᵢ xⱼ - δᵢⱼ)‖² ≤ (2 + κ) ∑ ‖Cᵢⱼ‖²`, together with the square integrability. -/
 theorem integral_norm_sq_quadForm_sub_trace_le_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)

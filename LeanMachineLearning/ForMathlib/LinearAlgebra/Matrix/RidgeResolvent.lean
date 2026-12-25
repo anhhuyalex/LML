@@ -67,6 +67,34 @@ theorem abs_dotProduct_mulVec_le (C : Matrix d d ℝ) (u v : d → ℝ) :
   rw [hn u, ← hn v, mul_left_comm]
   exact mul_le_mul_of_nonneg_left hC (Real.sqrt_nonneg _)
 
+/-- The squared Frobenius norm is at most the dimension times the squared operator norm. -/
+theorem sum_sq_apply_le_card_mul_sq_norm (C : Matrix d d ℝ) :
+    ∑ i, ∑ j, C i j ^ 2 ≤ Fintype.card d * ‖C‖ ^ 2 := by
+  have h (j : d) : ∑ i, C i j ^ 2 ≤ ‖C‖ ^ 2 := by
+    have h1 := (le_abs_self _).trans
+      (abs_dotProduct_mulVec_le C (fun i => C i j) (Pi.single j 1))
+    have e : (fun i => C i j) ⬝ᵥ (C *ᵥ Pi.single j 1) = ∑ i, C i j ^ 2 := by
+      simp [dotProduct, sq]
+    have e' : (fun i => C i j) ⬝ᵥ (fun i => C i j) = ∑ i, C i j ^ 2 := by
+      simp [dotProduct, sq]
+    rw [e, e', single_one_dotProduct, Pi.single_eq_same, Real.sqrt_one, mul_one] at h1
+    have h0 : 0 ≤ ∑ i, C i j ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    nlinarith [Real.sq_sqrt h0, Real.sqrt_nonneg (∑ i, C i j ^ 2), norm_nonneg C]
+  rw [Finset.sum_comm, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+  exact Finset.sum_le_sum fun j _ => h j
+
+/-- A symmetric matrix of operator norm at most `c` is at most `c`. -/
+theorem posSemidef_smul_one_sub_of_norm_le {C : Matrix d d ℝ} (hC : C.IsHermitian) {c : ℝ}
+    (h : ‖C‖ ≤ c) : (c • (1 : Matrix d d ℝ) - C).PosSemidef := by
+  refine PosSemidef.of_dotProduct_mulVec_nonneg
+    ((isHermitian_one.smul (IsSelfAdjoint.all c)).sub hC) fun x => ?_
+  have hx : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+  have h1 := (le_abs_self _).trans (abs_dotProduct_mulVec_le C x x)
+  rw [Real.mul_self_sqrt hx] at h1
+  rw [star_trivial, sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul,
+    smul_eq_mul, sub_nonneg]
+  exact h1.trans (mul_le_mul_of_nonneg_right h hx)
+
 /-- The trace of a matrix is at most the dimension times its `ℓ²` operator norm. -/
 theorem abs_trace_le (C : Matrix d d ℝ) : |C.trace| ≤ Fintype.card d * ‖C‖ := by
   have h (i : d) : |C i i| ≤ ‖C‖ := by

@@ -952,3 +952,30 @@ derived from the structured one because it also covers zero layers.
 `tendsto_measure_featureBias_deviation` and `tendsto_measure_featureVariance_deviation`
 (`FeatureBottleneckLimits`) are its Gaussian case and could be derived from it
 (with `tendsto_measure_resid_deviation`); not done since they are upstream files with callers.
+
+## Duplicate and generalisation pass for the (12.23) files (done, with to-dos)
+
+Searched Octo (8 queries). Replaced a hand-built injectivity argument by `isUnit_det_gram_iff_injective`.
+No existing lemma for: the column space law of a product of Gaussian matrices, least squares under a
+surjective reparametrisation, the ridge-to-projector limit. To do:
+* Move to `ForMathlib` the statements that are not about regression: `map_gaussianMatrix_*`,
+  `ae_isUnit_det_gram_gaussianMatrix`, `isUnit_det_gram_iff_injective`, `exists_orthonormal_factor`
+  (`LinearRegression.DoubleDescent`), then `lintegral_gaussianLayer_transpose_mul` and the column space
+  theorems. Not done: many callers, shared with the other session.
+* `tendsto_measure_featureBias_deviation` and `..._featureVariance_deviation` follow from
+  `tendsto_measure_risk_deviation_of_residual` (Gaussian features).
+* The `local notation` for Gaussian matrix laws `γ[a, b]`, `Γ[n, L]` is repeated in four files; a shared
+  scoped notation would be a thin wrapper, so it is kept local.
+
+## Anisotropic features (done, with to-dos)
+
+`AnisotropicResidual.lean` proves the limit of the distance to the span of `diag(sqrt s) G` and of the
+ridgeless risk on these features with a Gaussian random target. New general lemmas in `ForMathlib`:
+inverse antitonicity, the push-through identity, ridge against least squares residual, Chebyshev for
+quadratic forms, `||C||_F^2 <= d ||C||^2`, `||C|| <= c` gives `C <= c`. Kept and why:
+* Gaussian `G`: the rank statement and `tr (G^T G)^{-1}` use Gaussianity; the deterministic
+  equivalent itself holds for any independent entries with a bounded fourth moment.
+* Random target: a fixed target needs the rotation invariance of the law in an isotropic setting.
+To do:
+* Reduce a general invertible feature matrix `M` (spectrum of `M M^T` in `[s0, s1]`) to the diagonal
+  case by the singular value decomposition, to cover `M = R C_0^T` of the deep structured model.
