@@ -2016,9 +2016,10 @@ Consider, on a finite dimensional inner product space times $\mathbb R^I$,
 \[
   \tau_0\dot g=\sum_iu_ia_i-b,\qquad \tau_i\dot u_i=w_i-u_i\,(r_i+\langle a_i,g\rangle),
 \]
-with positive time constants and $w_i>0$, and suppose there is an equilibrium $(g_\star,u_\star)$
-with $u_{\star i}>0$. From every $g(0)$ and $u(0)>0$ there is a solution on $[0,\infty)$ with $u>0$;
-$u_i\to u_{\star i}$ and $\langle a_i,g\rangle\to\langle a_i,g_\star\rangle$.
+with positive time constants, and suppose there is an equilibrium $(g_\star,u_\star)$ with
+$u_{\star i}\ge0$ and $c_i:=r_i+\langle a_i,g_\star\rangle>0$ (so $w_i=u_{\star i}c_i\ge0$). From every
+$g(0)$ and $u(0)>0$ there is a solution on $[0,\infty)$ with $u>0$; $u_i\to u_{\star i}$ for every $i$,
+and $\langle a_i,g\rangle\to\langle a_i,g_\star\rangle$ for every $i$ with $u_{\star i}>0$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -2028,13 +2029,15 @@ The function
   V=\frac{\tau_0}{2}\|g-g_\star\|^2+\sum_i\tau_i\Bigl(u_i-u_{\star i}-u_{\star i}\log
     \frac{u_i}{u_{\star i}}\Bigr)
 \]
-is nonnegative and, using the equilibrium equations,
+(with $0\log0=0$) is nonnegative and, using the equilibrium equations,
 \[
-  \dot V=-\sum_i\frac{w_i\,(u_i-u_{\star i})^2}{u_i\,u_{\star i}}\le0 .
+  \dot V=-\sum_i\frac{c_i\,(u_i-u_{\star i})^2}{u_i}\le0 .
 \]
-Its sublevel sets are compact in $\{u>0\}$, which gives global existence by
-Lemma~\ref{lem:zv:odeForwardCompact}. The dissipation is integrable and $u_i$ is Lipschitz, so
-$u_i\to u_{\star i}$ by Lemma~\ref{lem:zv:barbalat}; then $\dot u_i\to0$, again by that lemma, so
+Its sublevel sets are compact in $\{u\ge0,\ u_i>0\text{ if }u_{\star i}>0\}$. A rate with
+$w_i=0$ solves the linear equation $\tau_i\dot u_i=-(r_i+\langle a_i,g\rangle)u_i$, so it stays
+positive; this gives global existence by Lemma~\ref{lem:zv:odeForwardCompact}. The dissipation is
+integrable and $u_i$ is bounded and Lipschitz, so $u_i\to u_{\star i}$ by
+Lemma~\ref{lem:zv:barbalat}. If $u_{\star i}>0$ then $\dot u_i\to0$, again by that lemma, so
 $u_i(r_i+\langle a_i,g\rangle)\to w_i$.
 \end{proof}
 
@@ -2046,7 +2049,7 @@ function of population dynamics added to a squared distance.}
 \uses{thm:zv:primalDualCircuit, thm:zv:poissonConcave}
 \lean{PoissonSensing.exists_circuit_solution_tendsto}
 \leanok
-Let $s_k>0$, $\alpha_j>1$, and let $g_\star$ be a local maximizer of $f(\Gamma\,\cdot\,)$ with
+Let $s_k\ge0$, $\alpha_j>1$, and let $g_\star$ be a local maximizer of $f(\Gamma\,\cdot\,)$ with
 $\Gamma g_\star>0$, $r+A\Gamma g_\star>0$ (it exists under the hypotheses of
 Theorem~\ref{thm:zv:poissonFlowGlobal}). Then the circuit
 \[
@@ -2068,8 +2071,7 @@ equilibrium equations are the stationarity of $f(\Gamma\,\cdot\,)$ at $g_\star$.
 \begin{remark}[What the circuit result does not cover]
 \label{rem:zv:circuitScope}
 The thesis omits the noise in (I.31) for its stability analysis, as here. Zero counts $s_k=0$ are
-excluded: then $p_{\star k}=0$ and the barrier at $p_k=0$ is lost, although the same $V$ is still
-nonincreasing; a fix is to prove separately that $p_k$ stays positive. With $\alpha_j=1$ the cells
+included, although then $p_{\star k}=0$ and $V$ has no barrier at $p_k=0$. With $\alpha_j=1$ the cells
 $z$ are not needed, and one takes them out of the circuit.
 \end{remark}
 

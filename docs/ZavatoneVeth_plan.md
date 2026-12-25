@@ -249,7 +249,7 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
 constants (`Matrix/DampedStability`), which the thesis leaves open. Done: nonlinear global stability
 of the full `(g, p, z)` circuit with positive `p`, `z`
 (`PoissonSensing.exists_circuit_solution_tendsto`, from `PrimalDualCircuit.exists_solution_tendsto`).
-Open: zero counts, noise.
+Zero counts are covered (`s k = 0`, via `0 ≤ us i`). Open: noise.
 
 ## Chapter 16 (representational geometry)
 
@@ -825,7 +825,6 @@ needs a globally `C¹` field and an isolated equilibrium, so it does not apply h
 To do:
 * In the variables `u = exp y` the circuit field is globally `C¹`; when the `a i` span `E`, Tau
   Ceti's theorem would then give Lyapunov stability of the equilibrium as well as attractivity.
-* `w i = 0` (zero counts): positivity of `u i` needs a separate argument, the rest is unchanged.
 * The primal part could be any convex gradient field in place of `-b`
   (`τ₀ g' = -∇φ g + ∑ u i • a i`), with the same Lyapunov function; no caller.
 
