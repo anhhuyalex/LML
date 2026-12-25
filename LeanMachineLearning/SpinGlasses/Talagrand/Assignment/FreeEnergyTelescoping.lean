@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyAnnealedBound
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
@@ -279,8 +280,8 @@ theorem tendsto_assignment_freeEnergy_of_cavity_and_scale_limits
     ∂weightMatrixLaw[Fin n, Fin (M n), β * n]
   have hM {n k : ℕ} (hnk : n ≤ k) : n ≤ M k := Nat.le_floor (((Nat.cast_le (α := ℝ)).2 hnk).trans
     (le_mul_of_one_le_right (Nat.cast_nonneg k) (by linarith)))
-  refine tendsto_freeEnergy_of_cavity_limits (A := A) (by linarith) (by simp [A, M])
-    (fun R hR => ?_) (hH1a.comp (tendsto_sub_atTop_nat 1))
+  refine tendsto_freeEnergy_of_cavity_limits (A := A) (by linarith)
+    (by simp [Finset.embeddingSum_def, A, M]) (fun R hR => ?_) (hH1a.comp (tendsto_sub_atTop_nat 1))
     (u_step := fun R j => -∫ a : Fin (R - 1) → Fin (M (R - 1) + j + 1) → ℝ,
       log (colRatio[a](Finset.univ, Finset.univ, Fin.last (M (R - 1) + j)))
       ∂weightMatrixLaw[Fin (R - 1), Fin (M (R - 1) + j + 1), β * ((R - 1 + 1 : ℕ) : ℝ)])

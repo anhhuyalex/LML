@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteExponentialMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlapFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteExponentialMoment
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 
 /-!
@@ -64,6 +65,19 @@ theorem abs_sum_prod_update_sub_le {f : κ → ℝ → ℝ} {D : ℝ} (hb : ∀ 
     simp [Function.update_of_ne hi']
   · simp
 
+omit [DecidableEq κ] in
+/-- The energy of the replicas tilted by `x N R` is at most `x N D ^ n`, for `θ ≤ 0`, `x ≥ 0` and
+`|f_l| ≤ D`. -/
+theorem sum_dilutedEnergy_add_mul_sum_prod_le {T : Type*} {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ}
+    (hθ0 : ∀ t s, θ t s ≤ 0) (r : {I : Finset ι // I.card = p} → ℕ)
+    (t : {I : Finset ι // I.card = p} → ℕ → T) {f : κ → ℝ → ℝ} {D : ℝ} (hb : ∀ l x, |f l x| ≤ D)
+    {x : ℝ} (hx : 0 ≤ x) (σ : ι → κ → ℝ) :
+    ∑ l, dilutedEnergy p θ r t (fun j => σ j l) + x * ∑ i, ∏ m, f m (σ i m) ≤
+      x * (Fintype.card ι * D ^ Fintype.card κ) :=
+  (add_le_add (sum_nonpos fun _ _ => dilutedEnergy_nonpos hθ0 r t _)
+    (mul_le_mul_of_nonneg_left ((le_abs_self _).trans (Finset.abs_sum_le_card_mul_of_abs_le _
+      fun _ => univ.abs_prod_le_pow_card fun _ _ => hb _ _)) hx)).trans_eq (zero_add _)
+
 /-- **One-site exponential moment of the replica Gibbs measure tilted by `x N R`.** There is `K`
 depending only on `w`, `A` and `a` (not on the type of sites, replicas or marks) such that for every
 realization of the disorder, every `x ≥ 0` and every site `i` and replica `l`,
@@ -84,113 +98,24 @@ theorem exists_integral_exp_mul_abs_replica_tilted_le {w : ℝ≥0} (hw : w ≠ 
             x * ∑ i', ∏ m, f m (σ i' m)) ≤
         K * exp (K * (A * (∑ I with i ∈ I.val, (r I : ℝ)) + x * D ^ Fintype.card κ)) := by
   classical
-  obtain ⟨K, hK0, hK⟩ := exists_integral_exp_mul_abs_pi_tilted_le.{max u1 u2} hw ha
+  obtain ⟨K, hK0, hK⟩ := exists_integral_exp_mul_abs_pi_pi_tilted_le.{u1, u2} hw ha
   refine ⟨K, hK0, fun ι κ T _ _ _ p θ hA hθ0 r t f D hb hL x hx i l => ?_⟩
-  set e := MeasurableEquiv.curry ι κ ℝ with he
-  set U : (ι → κ → ℝ) → ℝ := fun σ => ∑ l', dilutedEnergy p θ r t (fun j => σ j l') +
-    x * ∑ i', ∏ m, f m (σ i' m) with hU
-  have hcurry : ∀ (τ : ι × κ → ℝ) (y : ℝ), e (Function.update τ (i, l) y) =
-      Function.update (e τ) i (Function.update (e τ i) l y) := by
-    intro τ y
-    funext i' m
-    by_cases h1 : i' = i
-    · subst h1
-      by_cases h2 : m = l
-      · subst h2; simp [he, MeasurableEquiv.curry]
-      · simp [he, MeasurableEquiv.curry, h2, Function.update_of_ne]
-    · simp [he, MeasurableEquiv.curry, h1, Function.update_of_ne]
-  have hθm : ∀ t, Measurable (θ t) := fun t =>
-    (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
-  have hfm : ∀ m, Measurable (f m) := fun m => by
-    have hD : 0 ≤ D := (abs_nonneg _).trans (hb m 0)
-    have : LipschitzWith D.toNNReal (f m) := LipschitzWith.of_dist_le_mul fun a b => by
-      rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ hD]; exact hL m a b
-    exact this.continuous.measurable
-  have hUm : Measurable U := by
-    refine (Finset.measurable_sum _ fun l' _ => (measurable_dilutedEnergy p hθm r t).comp
-      (measurable_pi_iff.2 fun j => (measurable_pi_apply l').comp (measurable_pi_apply j))).add
-      (measurable_const.mul (Finset.measurable_sum _ fun i' _ => Finset.measurable_prod _
-        fun m _ => (hfm m).comp ((measurable_pi_apply m).comp (measurable_pi_apply i'))))
-  have hE0 : ∀ σ' : ι → ℝ, dilutedEnergy p θ r t σ' ≤ 0 := fun σ' =>
-    Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _
-  have hU0 : ∀ σ, U σ ≤ x * (Fintype.card ι * D ^ Fintype.card κ) := fun σ => by
-    have h0 : ∑ l', dilutedEnergy p θ r t (fun j => σ j l') ≤ 0 :=
-      Finset.sum_nonpos fun l' _ => hE0 _
-    have h1 : x * ∑ i', ∏ m, f m (σ i' m) ≤ x * (Fintype.card ι * D ^ Fintype.card κ) := by
-      refine mul_le_mul_of_nonneg_left ?_ hx
-      calc ∑ i', ∏ m, f m (σ i' m) ≤ ∑ i' : ι, |∏ m, f m (σ i' m)| :=
-          Finset.sum_le_sum fun _ _ => le_abs_self _
-        _ ≤ ∑ _i' : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i' _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
-        _ = _ := by simp
-    exact add_le_add h0 h1 |>.trans_eq (zero_add _)
-  have hmap : ((Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted U).map
-      e.symm = (Measure.pi fun _ : ι × κ => gaussianReal 0 w).tilted (U ∘ e) := by
-    have := map_tilted_measurableEquiv e.symm
-      (measurePreserving_curry_symm (fun (_ : ι) (_ : κ) => gaussianReal 0 (w : ℝ≥0))) (e := U)
-    simpa using this
-  have hint : ∫ σ, exp (a * |σ i l|) ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
-        gaussianReal 0 w).tilted U =
-      ∫ τ, exp (a * |τ (i, l)|) ∂(Measure.pi fun _ : ι × κ => gaussianReal 0 w).tilted (U ∘ e) := by
-    rw [← hmap, integral_map_equiv]
-    simp [he, MeasurableEquiv.curry]
-  have hintg : Integrable (fun σ => exp (a * |σ i l|)) ((Measure.pi fun _ : ι =>
-      Measure.pi fun _ : κ => gaussianReal 0 w).tilted U) ↔
-      Integrable (fun τ : ι × κ → ℝ => exp (a * |τ (i, l)|))
-        ((Measure.pi fun _ : ι × κ => gaussianReal 0 w).tilted (U ∘ e)) := by
-    rw [← hmap, integrable_map_equiv]
-    simp only [he, MeasurableEquiv.curry, MeasurableEquiv.symm_mk]
-    exact Iff.rfl
-  set sr : ℝ := ∑ I with i ∈ I.val, (r I : ℝ) with hsr
-  have hsr0 : 0 ≤ sr := Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
-  have hDn : 0 ≤ D ^ Fintype.card κ := pow_card_nonneg_of_abs_le hb
-  have hpair : ∀ (τ : ι × κ → ℝ) (y z : ℝ),
-      U (e (Function.update τ (i, l) y)) ≤ U (e (Function.update τ (i, l) z)) +
-        (A * sr + x * D ^ Fintype.card κ) * |y - z| := by
-    intro τ y z
-    rw [hcurry, hcurry]
-    set σ := e τ with hσ
-    have hrep : ∀ (v : ℝ) (l' : κ),
-        (fun j => Function.update σ i (Function.update (σ i) l v) j l') =
-        if l' = l then Function.update (fun j => σ j l) i v else fun j => σ j l' := by
-      intro v l'
-      funext j
-      by_cases h1 : j = i
-      · subst h1
-        by_cases h2 : l' = l
-        · subst h2; simp
-        · simp [h2]
-      · by_cases h2 : l' = l <;> simp [h1, h2]
-    have hE : ∑ l', dilutedEnergy p θ r t
-          (fun j => Function.update σ i (Function.update (σ i) l y) j l') -
-        ∑ l', dilutedEnergy p θ r t
-          (fun j => Function.update σ i (Function.update (σ i) l z) j l') =
-        dilutedEnergy p θ r t (Function.update (fun j => σ j l) i y) -
-        dilutedEnergy p θ r t (Function.update (fun j => σ j l) i z) := by
-      rw [← Finset.sum_sub_distrib, Finset.sum_eq_single l]
-      · rw [hrep, hrep]; simp
-      · intro l' _ hl'
-        rw [hrep, hrep]; simp [hl']
-      · simp
-    have h1 := (le_abs_self _).trans
-      (abs_dilutedEnergy_update_sub_le p hA r t (fun j => σ j l) i z y)
-    have h2 := abs_sum_prod_update_sub_le hb hL σ i l z y
-    simp only [hU]
-    rw [Real.dist_eq] at h1
-    have h3 : x * (∑ i', ∏ m, f m (Function.update σ i (Function.update (σ i) l y) i' m)) ≤
-        x * (∑ i', ∏ m, f m (Function.update σ i (Function.update (σ i) l z) i' m)) +
-          x * (D ^ Fintype.card κ * |y - z|) := by
-      rw [← mul_add]
-      refine mul_le_mul_of_nonneg_left ?_ hx
-      have := (le_abs_self _).trans h2
-      linarith
-    have h4 : (A * sr + x * D ^ Fintype.card κ) * |y - z| =
-        A * |y - z| * sr + x * (D ^ Fintype.card κ * |y - z|) := by ring
-    rw [h4]
-    linarith
-  have hres := hK (ι × κ) (i, l) (hUm.comp e.measurable)
-    (C := x * (Fintype.card ι * D ^ Fintype.card κ)) (fun τ => hU0 (e τ)) (by positivity)
-    (fun τ a b => hpair τ b a)
-  exact ⟨hintg.2 hres.1, by rw [hint]; exact hres.2⟩
+  have hD (m : κ) : 0 ≤ D := (abs_nonneg _).trans (hb m 0)
+  have hθm (t : T) : Measurable (θ t) := (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
+  have hfm (m : κ) : Measurable (f m) := (LipschitzWith.of_dist_le_mul (K := D.toNNReal)
+    fun a b => by simpa [Real.dist_eq, hD m] using hL m a b).continuous.measurable
+  have hE (r) (t) : Measurable fun σ : ι → κ → ℝ => ∑ l', dilutedEnergy p θ r t fun j => σ j l' :=
+    Finset.measurable_sum _ fun l' _ => (measurable_dilutedEnergy p hθm r t).comp (by fun_prop)
+  refine hK ι κ i l ((hE r t).add (by fun_prop))
+    (sum_dilutedEnergy_add_mul_sum_prod_le hθ0 r t hb hx)
+    (by have := pow_card_nonneg_of_abs_le hb; positivity) fun σ y z => ?_
+  have h1 := sum_apply_update_update_sub (dilutedEnergy p θ r t) σ i l z y
+  have h2 := (le_abs_self _).trans
+      (abs_dilutedEnergy_update_sub_le p hA r t (fun j => σ j l) i y z)
+  have h3 := mul_le_mul_of_nonneg_left
+      ((le_abs_self _).trans (abs_sum_prod_update_sub_le hb hL σ i l y z)) hx
+  rw [Real.dist_eq] at h2
+  simp only [Pi.add_apply]
+  linarith
 
 end SpinGlasses

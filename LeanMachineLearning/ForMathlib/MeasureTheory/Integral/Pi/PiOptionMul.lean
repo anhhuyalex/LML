@@ -17,6 +17,7 @@ others, so the integral of `h (x ∘ some) * g (x none)` is the product of the i
 ## Main declarations
 
 * `MeasureTheory.integral_pi_option_mul`
+* `MeasureTheory.integral_pi_option_comp_some`: the coordinate `none` integrates out
 * `MeasureTheory.Integrable.pi_option_comp_some`: an integrable function of the coordinates `some i`
   is integrable for the larger product
 * `MeasureTheory.Integrable.pi_option_mul`: the product with an integrable function of the
@@ -39,6 +40,16 @@ theorem integral_pi_option_mul {ι α : Type*} [Fintype ι] [MeasurableSpace α]
       (∫ y, h y ∂Measure.pi fun i => μ (some i)) * ∫ a, g a ∂μ none := by
   rw [← Measure.pi_map_piOptionEquivProd (β := fun _ : Option ι => α) μ, integral_map_equiv]
   exact integral_prod_mul (μ := Measure.pi fun i => μ (some i)) (ν := μ none) h g
+
+/-- A function of the coordinates `some i` has the same integral for the product over `Option ι`
+as for the product over `ι`, if the law of the coordinate `none` is a probability measure (no
+measurability of the function is needed). -/
+theorem integral_pi_option_comp_some {ι α E : Type*} [Fintype ι] [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Option ι → Measure α) [∀ i, SigmaFinite (μ i)]
+    [IsProbabilityMeasure (μ none)] (h : (ι → α) → E) :
+    ∫ x, h (fun i => x (some i)) ∂Measure.pi μ = ∫ y, h y ∂Measure.pi fun i => μ (some i) := by
+  rw [← Measure.pi_map_piOptionEquivProd (β := fun _ : Option ι => α) μ, integral_map_equiv]
+  exact (integral_fun_fst (μ := Measure.pi fun i => μ (some i)) (ν := μ none) h).trans (by simp)
 
 /-- An integrable function of finitely many coordinates stays integrable when one coordinate `none`
 with a finite law is added. -/

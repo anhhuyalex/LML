@@ -65,6 +65,12 @@ variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MetrizableSpace X] [
   {μ : ∀ N, Measure (α N)} {ν : ∀ N, Measure (β N)} [∀ N, IsProbabilityMeasure (μ N)]
   [∀ N, IsProbabilityMeasure (ν N)] {W : ∀ N, α N × β N → X}
 
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- A compact metrizable space is Polish. -/
+private theorem polishSpace_of_compactSpace_of_metrizableSpace : PolishSpace X := by
+  let _ := metrizableSpaceMetric X
+  infer_instance
+
 /-- **The codes and their limit.** Let `h k` be continuous functions on `X` with values in `[0, 1]`.
 The regularity lemma for `h k ∘ W N` with the precision `2 / √(m + 1)` gives the component `(k, m)`
 of the codes `a N` and `b N`. Along a subsequence, the laws `L` of the codes and of the values of
@@ -122,6 +128,47 @@ theorem exists_codes_tendsto (hW : ∀ N, Measurable (W N)) (h : ℕ → C(X, I)
   refine (integral_mono_of_nonneg (.of_forall fun z => norm_nonneg _) (integrable_const δ)
     (.of_forall fun z => hi _)).trans (by simp)
 
+omit [CompactSpace X] [MetrizableSpace X] [BorelSpace X] in
+/-- **The codes of the two variables are independent in the limit.** If `L i` is the law of the
+codes of `x` and `y` together with the value `W (x, y)`, then its marginals are the laws of the
+codes, and the law of the pair of the codes under a weak limit of the laws `L i` is a product. -/
+private theorem fst_eq_prod_of_tendsto_codes [SecondCountableTopology X] [OpensMeasurableSpace X]
+    (hW : ∀ N, Measurable (W N)) {a : ∀ N, α N → Codes} {b : ∀ N, β N → Codes}
+    (ha : ∀ N, Measurable (a N)) (hb : ∀ N, Measurable (b N)) {φ : ℕ → ℕ}
+    {L : ℕ → ProbabilityMeasure ((Codes × Codes) × X)}
+    {P : ProbabilityMeasure ((Codes × Codes) × X)}
+    (hL : ∀ i, (L i : Measure ((Codes × Codes) × X)) = ((μ (φ i)).prod (ν (φ i))).map
+      fun z => ((a (φ i) z.1, b (φ i) z.2), W (φ i) z)) (hP : Tendsto L atTop (𝓝 P)) :
+    (∀ i, (((L i).map fun y => y.1.1 : ProbabilityMeasure Codes) : Measure Codes) =
+        (μ (φ i)).map (a (φ i))) ∧
+      (∀ i, (((L i).map fun y => y.1.2 : ProbabilityMeasure Codes) : Measure Codes) =
+        (ν (φ i)).map (b (φ i))) ∧
+      (P : Measure ((Codes × Codes) × X)).fst =
+        ((P.map fun y => y.1.1 : ProbabilityMeasure Codes) : Measure Codes).prod
+          (P.map fun y => y.1.2 : ProbabilityMeasure Codes) := by
+  have hp (i) : (((L i).map fun y => y.1.1 : ProbabilityMeasure Codes) : Measure Codes) =
+      (μ (φ i)).map (a (φ i)) := by
+    rw [ProbabilityMeasure.toMeasure_map, hL, Measure.map_map (by fun_prop) (by fun_prop)]
+    exact (Measure.map_map (ha _) measurable_fst).symm.trans (by rw [measurePreserving_fst.map_eq])
+  have hq (i) : (((L i).map fun y => y.1.2 : ProbabilityMeasure Codes) : Measure Codes) =
+      (ν (φ i)).map (b (φ i)) := by
+    rw [ProbabilityMeasure.toMeasure_map, hL, Measure.map_map (by fun_prop) (by fun_prop)]
+    exact (Measure.map_map (hb _) measurable_snd).symm.trans (by rw [measurePreserving_snd.map_eq])
+  refine ⟨hp, hq, ?_⟩
+  have h1 (i) : (L i).map Prod.fst =
+      ((L i).map fun y => y.1.1).prod ((L i).map fun y => y.1.2) := by
+    refine Subtype.ext (Eq.trans ?_ (congrArg₂ Measure.prod (hp i) (hq i)).symm)
+    rw [Measure.map_prod_map _ _ (ha _) (hb _)]
+    exact (congrArg (Measure.map Prod.fst) (hL i)).trans
+      (Measure.map_map (by fun_prop) (by fun_prop))
+  have h2 : (P : Measure ((Codes × Codes) × X)).map Prod.fst =
+      (((P : Measure ((Codes × Codes) × X)).map Prod.fst).map Prod.fst).prod
+        (((P : Measure ((Codes × Codes) × X)).map Prod.fst).map Prod.snd) :=
+    congrArg Subtype.val (ProbabilityMeasure.eq_prod_of_tendsto
+      ((ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP continuous_fst).congr h1))
+  rwa [Measure.map_map measurable_fst measurable_fst,
+    Measure.map_map measurable_snd measurable_fst] at h2
+
 /-- **Approximation of finitely many functions.** There are a subsequence, two laws `p`, `q` on the
 space of the codes and a Markov kernel `κ` with the following property. For finitely many of the
 functions `h k` and all large `i` there are measure preserving changes of the variables such that
@@ -138,49 +185,18 @@ theorem exists_forall_eventually_exists_cutNorm_le [∀ N, StandardBorelSpace (�
             (fun z => (h k (W (φ i) (T z.1, T' z.2)) : ℝ) -
               ∫ x, (h k x : ℝ) ∂κ (z.1.1, z.2.1)) ≤ ε := by
   obtain ⟨a, b, G, φ, L, P, ha, hb, hφ, hL, hP, hG⟩ := exists_codes_tendsto (μ := μ) (ν := ν) hW h
-  have : Nonempty X := by
-    have : Nonempty (α 0 × β 0) := nonempty_of_isProbabilityMeasure ((μ 0).prod (ν 0))
-    exact ⟨W 0 (Classical.arbitrary _)⟩
-  have : PolishSpace X := by
-    let _ := metrizableSpaceMetric X
-    infer_instance
+  have : Nonempty X := (nonempty_of_isProbabilityMeasure ((μ 0).prod (ν 0))).map (W 0)
+  have : PolishSpace X := polishSpace_of_compactSpace_of_metrizableSpace
   let p : ProbabilityMeasure Codes := P.map fun y => y.1.1
   let q : ProbabilityMeasure Codes := P.map fun y => y.1.2
-  let Qa : ℕ → ProbabilityMeasure Codes := fun i => (L i).map fun y => y.1.1
-  let Qb : ℕ → ProbabilityMeasure Codes := fun i => (L i).map fun y => y.1.2
-  have hp : ∀ i, (Qa i : Measure Codes) = (μ (φ i)).map (a (φ i)) := fun i => by
-    change (L i : Measure ((Codes × Codes) × X)).map (fun y => y.1.1) = _
-    rw [hL, Measure.map_map (by fun_prop) (by fun_prop)]
-    change ((μ (φ i)).prod (ν (φ i))).map (a (φ i) ∘ Prod.fst) = _
-    rw [← Measure.map_map (ha _) measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
-  have hq : ∀ i, (Qb i : Measure Codes) = (ν (φ i)).map (b (φ i)) := fun i => by
-    change (L i : Measure ((Codes × Codes) × X)).map (fun y => y.1.2) = _
-    rw [hL, Measure.map_map (by fun_prop) (by fun_prop)]
-    change ((μ (φ i)).prod (ν (φ i))).map (b (φ i) ∘ Prod.snd) = _
-    rw [← Measure.map_map (hb _) measurable_snd, Measure.map_snd_prod, measure_univ, one_smul]
-  have hpl : Tendsto Qa atTop (𝓝 p) :=
+  obtain ⟨hp, hq, hpq⟩ := fst_eq_prod_of_tendsto_codes hW ha hb hL hP
+  have hpl : Tendsto (fun i => (L i).map fun y => y.1.1) atTop (𝓝 p) :=
     ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP (by fun_prop)
-  have hql : Tendsto Qb atTop (𝓝 q) :=
+  have hql : Tendsto (fun i => (L i).map fun y => y.1.2) atTop (𝓝 q) :=
     ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP (by fun_prop)
-  have hpq : (P : Measure ((Codes × Codes) × X)).fst = (p : Measure Codes).prod q := by
-    -- the codes of the two variables are independent, and this passes to the weak limit
-    have h1 : ∀ i, (L i).map Prod.fst = (Qa i).prod (Qb i) := fun i => by
-      refine Subtype.ext ?_
-      change (L i : Measure ((Codes × Codes) × X)).map Prod.fst = (Qa i : Measure Codes).prod (Qb i)
-      rw [hp, hq, hL, Measure.map_map (by fun_prop) (by fun_prop),
-        Measure.map_prod_map _ _ (ha _) (hb _)]
-      rfl
-    have h2 := congrArg Subtype.val (ProbabilityMeasure.eq_prod_of_tendsto
-      ((ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP continuous_fst).congr h1))
-    change (P : Measure ((Codes × Codes) × X)).map Prod.fst =
-      (((P : Measure ((Codes × Codes) × X)).map Prod.fst).map Prod.fst).prod
-        (((P : Measure ((Codes × Codes) × X)).map Prod.fst).map Prod.snd) at h2
-    rwa [Measure.map_map measurable_fst measurable_fst,
-      Measure.map_map measurable_snd measurable_fst] at h2
   let κ := (P : Measure ((Codes × Codes) × X)).condKernel
-  have hκ : (P : Measure ((Codes × Codes) × X)) = ((p : Measure Codes).prod q) ⊗ₘ κ := by
-    rw [← hpq]
-    exact ((P : Measure ((Codes × Codes) × X)).disintegrate _).symm
+  have hκ : (P : Measure ((Codes × Codes) × X)) = ((p : Measure Codes).prod q) ⊗ₘ κ :=
+    hpq ▸ ((P : Measure ((Codes × Codes) × X)).disintegrate _).symm
   refine ⟨φ, p, q, κ, hφ, inferInstance, fun K ε hε => ?_⟩
   obtain ⟨m, hm⟩ : ∃ m : ℕ, 2 / √((m : ℝ) + 1) ≤ ε / 8 := by
     have h1 : Tendsto (fun m : ℕ => 2 / √((m : ℝ) + 1)) atTop (𝓝 0) :=
@@ -199,31 +215,45 @@ theorem exists_forall_eventually_exists_cutNorm_le [∀ N, StandardBorelSpace (�
   refine ⟨T, T', hT, hT', fun k hk => ?_⟩
   let Gk : C(Codes × Codes, I) := ⟨fun y => G (k, m) (y.1 (k, m), y.2 (k, m)),
     continuous_of_discreteTopology.comp (by fun_prop)⟩
-  have h1 := cutNorm_sub_integral_le_of_tendsto (fun i => ha (φ i)) (fun i => hb (φ i))
-    (fun i => hW (φ i)) hL hP hκ (h k) Gk (hG (k, m))
+  have h1 : cutNorm (p : Measure Codes) (q : Measure Codes) (fun z => (Gk z : ℝ) -
+      ∫ x, (h k x : ℝ) ∂κ z) ≤ 2 / √((m : ℝ) + 1) :=
+    cutNorm_sub_integral_le_of_tendsto (fun i => ha (φ i)) (fun i => hb (φ i))
+      (fun i => hW (φ i)) hL hP hκ (h k) Gk (hG (k, m))
   have h2 := cutNorm_comp_sub_comp_fst_le (p := (p : Measure Codes)) (q := (q : Measure Codes))
     (ha (φ i)) (hb (φ i)) (f := fun z => (h k (W (φ i) z) : ℝ))
     (integrable_coe_unitInterval ((h k).continuous.measurable.comp (hW _)))
     (g := fun z => ∫ x, (h k x : ℝ) ∂κ z)
     (integrable_integral_kernel_coe_unitInterval κ _ (h k).continuous.measurable)
     Gk.continuous.measurable hr.measurable hr.measurable
-    (fun s s' t t' h3 h4 => by
-      have h5 := congrFun h3 ⟨k, hk⟩
-      have h6 := congrFun h4 ⟨k, hk⟩
-      change G (k, m) (s (k, m), t (k, m)) = G (k, m) (s' (k, m), t' (k, m))
-      change s (k, m) = s' (k, m) at h5
-      change t (k, m) = t' (k, m) at h6
-      rw [h5, h6]) hT hT'
+    (fun s s' t t' h3 h4 => congrArg (G (k, m)) (Prod.ext (congrFun h3 ⟨k, hk⟩)
+      (congrFun h4 ⟨k, hk⟩))) hT hT'
   have h3 : ((p : Measure Codes).prod volume).real {x | r x.1 ≠ r (a (φ i) (T x))} ≤ ε / 8 :=
     ENNReal.toReal_le_of_le_ofReal (by positivity) hT1.le
   have h4 : ((q : Measure Codes).prod volume).real {x | r x.1 ≠ r (b (φ i) (T' x))} ≤ ε / 8 :=
     ENNReal.toReal_le_of_le_ofReal (by positivity) hT1'.le
-  have h5 := hi ⟨k, hk⟩
-  change cutNorm (μ (φ i)) (ν (φ i)) (fun z => (h k (W (φ i) z) : ℝ) -
-    Gk (a (φ i) z.1, b (φ i) z.2)) ≤ 2 / √((m : ℝ) + 1) + ε / 8 at h5
-  change cutNorm (p : Measure Codes) (q : Measure Codes) (fun z => (Gk z : ℝ) -
-    ∫ x, (h k x : ℝ) ∂κ z) ≤ 2 / √((m : ℝ) + 1) at h1
+  have h5 : cutNorm (μ (φ i)) (ν (φ i)) (fun z => (h k (W (φ i) z) : ℝ) -
+      Gk (a (φ i) z.1, b (φ i) z.2)) ≤ 2 / √((m : ℝ) + 1) + ε / 8 := hi ⟨k, hk⟩
   linarith
+
+omit [MetrizableSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- A continuous real function on a compact space is an affine function of a continuous function
+with values in `[0, 1]`. -/
+private theorem exists_unitInterval_eq_mul_sub (g : C(X, ℝ)) :
+    ∃ f : C(X, I), ∀ x, g x = 2 * (‖g‖ + 1) * ((f x : ℝ) - 1 / 2) := by
+  have hc : 0 < 2 * (‖g‖ + 1) := by positivity
+  have hmem (x) : g x / (2 * (‖g‖ + 1)) + 1 / 2 ∈ I := by
+    have h1 := abs_le.1 (g.norm_coe_le_norm x)
+    have h2 : -(1 / 2) ≤ g x / (2 * (‖g‖ + 1)) := by
+      rw [le_div_iff₀ hc]
+      linarith
+    have h3 : g x / (2 * (‖g‖ + 1)) ≤ 1 / 2 := by
+      rw [div_le_iff₀ hc]
+      linarith
+    exact ⟨by linarith, by linarith⟩
+  refine ⟨⟨fun x => ⟨_, hmem x⟩, Continuous.subtype_mk (by fun_prop) hmem⟩, fun x => ?_⟩
+  simp only [ContinuousMap.coe_mk]
+  field_simp
+  ring
 
 omit [MetrizableSpace X] in
 /-- **A dense set of test functions is sufficient.** Let `V i (x, y)` be functions with values in a
@@ -239,26 +269,7 @@ theorem tendsto_cutNorm_of_denseRange {ι Y Y' : Type*} {l : Filter ι} [Measura
     Tendsto (fun i => cutNorm p q fun z => g (V i z) - ∫ x, g x ∂κ z) l (𝓝 0) := by
   set c := 2 * (‖g‖ + 1)
   have hc : 0 < c := by positivity
-  let f : C(X, I) := ⟨fun x => Set.projIcc 0 1 zero_le_one (g x / c + 1 / 2),
-    continuous_projIcc.comp (by fun_prop)⟩
-  have hf : ∀ x, g x = c * ((f x : ℝ) - 1 / 2) := fun x => by
-    have h1 := abs_le.1 (g.norm_coe_le_norm x)
-    have h2 : g x / c + 1 / 2 ∈ Set.Icc (0 : ℝ) 1 := by
-      constructor
-      · have : -(1 / 2) ≤ g x / c := by
-          rw [le_div_iff₀ hc]
-          simp only [c]
-          linarith
-        linarith
-      · have : g x / c ≤ 1 / 2 := by
-          rw [div_le_iff₀ hc]
-          simp only [c]
-          linarith
-        linarith
-    change g x = c * ((Set.projIcc 0 1 zero_le_one (g x / c + 1 / 2) : ℝ) - 1 / 2)
-    rw [Set.projIcc_of_mem zero_le_one h2]
-    field_simp
-    ring
+  obtain ⟨f, hf⟩ := exists_unitInterval_eq_mul_sub g
   refine tendsto_order.2 ⟨fun a ha => .of_forall fun i => ha.trans_le cutNorm_nonneg,
     fun ε hε => ?_⟩
   obtain ⟨k, hk⟩ : ∃ k, ∀ x, |(f x : ℝ) - h k x| ≤ ε / (4 * c) := by
@@ -305,29 +316,22 @@ theorem tendsto_cutNorm_of_denseRange {ι Y Y' : Type*} {l : Filter ι} [Measura
         field_simp
     _ < ε := by linarith
 
-/-- **The compactness theorem of Lovász and Szegedy** (Panchenko, Theorem A.2, without the random
-parameter). Let `W N` be measurable functions on products of standard Borel probability spaces with
-values in a compact metrizable space `X`. There are a subsequence `φ`, a measurable function `U` on
-`[0, 1]³` and measure preserving maps `T i`, `T' i` from `[0, 1]` to the two factors such that, for
-every continuous real function `g` on `X`, the functions `(u, v) ↦ g (W (φ i) (T i u, T' i v))`
-converge to the function `(u, v) ↦ ∫ g (U ((u, v), x)) dx` in the cut norm. -/
-theorem exists_strictMono_tendsto_cutNorm [∀ N, StandardBorelSpace (α N)]
-    [∀ N, StandardBorelSpace (β N)] (hW : ∀ N, Measurable (W N)) :
-    ∃ (φ : ℕ → ℕ) (U : (I × I) × I → X) (T : ∀ i, I → α (φ i)) (T' : ∀ i, I → β (φ i)),
-      StrictMono φ ∧ Measurable U ∧ (∀ i, MeasurePreserving (T i) volume (μ (φ i))) ∧
-      (∀ i, MeasurePreserving (T' i) volume (ν (φ i))) ∧
-      ∀ g : C(X, ℝ), Tendsto (fun i => cutNorm (volume : Measure I) (volume : Measure I) fun z =>
-        g (W (φ i) (T i z.1, T' i z.2)) - ∫ x, g (U (z, x))) atTop (𝓝 0) := by
-  have : Nonempty C(X, I) := ⟨.const X 0⟩
-  have : Nonempty X := by
-    have : Nonempty (α 0 × β 0) := nonempty_of_isProbabilityMeasure ((μ 0).prod (ν 0))
-    exact ⟨W 0 (Classical.arbitrary _)⟩
-  have : PolishSpace X := by
-    let _ := metrizableSpaceMetric X
-    infer_instance
-  let h : ℕ → C(X, I) := denseSeq C(X, I)
+/-- **Approximation of all functions of a sequence.** There are a subsequence, two laws on the space
+of the codes, a Markov kernel `κ` and one sequence of measure preserving changes of the variables
+such that all functions `h k ∘ W (φ i)` converge to `(s, t) ↦ ∫ h k dκ(s, t)` in the cut norm. -/
+private theorem exists_measurePreserving_tendsto_cutNorm [∀ N, StandardBorelSpace (α N)]
+    [∀ N, StandardBorelSpace (β N)] (hW : ∀ N, Measurable (W N)) (h : ℕ → C(X, I)) :
+    ∃ (φ : ℕ → ℕ) (p q : ProbabilityMeasure Codes) (κ : Kernel (Codes × Codes) X),
+      StrictMono φ ∧ IsMarkovKernel κ ∧
+      ∃ (T : ∀ i, Codes × I → α (φ i)) (T' : ∀ i, Codes × I → β (φ i)),
+        (∀ i, MeasurePreserving (T i) ((p : Measure Codes).prod volume) (μ (φ i))) ∧
+        (∀ i, MeasurePreserving (T' i) ((q : Measure Codes).prod volume) (ν (φ i))) ∧
+        ∀ k, Tendsto (fun i => cutNorm ((p : Measure Codes).prod volume)
+          ((q : Measure Codes).prod volume) fun z => (h k (W (φ i) (T i z.1, T' i z.2)) : ℝ) -
+            ∫ x, (h k x : ℝ) ∂κ (z.1.1, z.2.1)) atTop (𝓝 0) := by
   obtain ⟨φ, p, q, κ, hφ, hκ, hT⟩ :=
     exists_forall_eventually_exists_cutNorm_le (μ := μ) (ν := ν) hW h
+  -- the pairs of measure preserving maps for the index `i`
   let A : ℕ → Type _ := fun i => {T : (Codes × I → α (φ i)) × (Codes × I → β (φ i)) //
     MeasurePreserving T.1 ((p : Measure Codes).prod volume) (μ (φ i)) ∧
       MeasurePreserving T.2 ((q : Measure Codes).prod volume) (ν (φ i))}
@@ -355,23 +359,43 @@ theorem exists_strictMono_tendsto_cutNorm [∀ N, StandardBorelSpace (α N)]
     refine ((hi k (le_max_left _ _)).trans ?_).trans_lt hn
     gcongr
     exact le_max_right _ _
+  exact ⟨φ, p, q, κ, hφ, hκ, fun i => (T i).val.1, fun i => (T i).val.2,
+    fun i => (T i).property.1, fun i => (T i).property.2, hd⟩
+
+/-- **The compactness theorem of Lovász and Szegedy** (Panchenko, Theorem A.2, without the random
+parameter). Let `W N` be measurable functions on products of standard Borel probability spaces with
+values in a compact metrizable space `X`. There are a subsequence `φ`, a measurable function `U` on
+`[0, 1]³` and measure preserving maps `T i`, `T' i` from `[0, 1]` to the two factors such that, for
+every continuous real function `g` on `X`, the functions `(u, v) ↦ g (W (φ i) (T i u, T' i v))`
+converge to the function `(u, v) ↦ ∫ g (U ((u, v), x)) dx` in the cut norm. -/
+theorem exists_strictMono_tendsto_cutNorm [∀ N, StandardBorelSpace (α N)]
+    [∀ N, StandardBorelSpace (β N)] (hW : ∀ N, Measurable (W N)) :
+    ∃ (φ : ℕ → ℕ) (U : (I × I) × I → X) (T : ∀ i, I → α (φ i)) (T' : ∀ i, I → β (φ i)),
+      StrictMono φ ∧ Measurable U ∧ (∀ i, MeasurePreserving (T i) volume (μ (φ i))) ∧
+      (∀ i, MeasurePreserving (T' i) volume (ν (φ i))) ∧
+      ∀ g : C(X, ℝ), Tendsto (fun i => cutNorm (volume : Measure I) (volume : Measure I) fun z =>
+        g (W (φ i) (T i z.1, T' i z.2)) - ∫ x, g (U (z, x))) atTop (𝓝 0) := by
+  have : Nonempty C(X, I) := ⟨.const X 0⟩
+  have : Nonempty X := (nonempty_of_isProbabilityMeasure ((μ 0).prod (ν 0))).map (W 0)
+  have : PolishSpace X := polishSpace_of_compactSpace_of_metrizableSpace
+  obtain ⟨φ, p, q, κ, hφ, hκ, T, T', hT, hT', hd⟩ :=
+    exists_measurePreserving_tendsto_cutNorm (μ := μ) (ν := ν) hW (denseSeq C(X, I))
   obtain ⟨R, hRm, hR⟩ := ((p : Measure Codes).prod (volume : Measure I)).exists_measurable_map_eq
   obtain ⟨R', hRm', hR'⟩ := ((q : Measure Codes).prod (volume : Measure I)).exists_measurable_map_eq
   obtain ⟨f, hf, hfκ⟩ := κ.exists_measurable_map_eq_unitInterval
   have hRp : MeasurePreserving R volume ((p : Measure Codes).prod volume) := ⟨hRm, hR⟩
   have hRq : MeasurePreserving R' volume ((q : Measure Codes).prod volume) := ⟨hRm', hR'⟩
-  refine ⟨φ, fun y => f ((R y.1.1).1, (R' y.1.2).1) y.2, fun i => (T i).val.1 ∘ R,
-    fun i => (T i).val.2 ∘ R', hφ, ?_, fun i => (T i).property.1.comp hRp, fun i =>
-        (T i).property.2.comp hRq,
-    fun g => ?_⟩
+  refine ⟨φ, fun y => f ((R y.1.1).1, (R' y.1.2).1) y.2, fun i => T i ∘ R,
+    fun i => T' i ∘ R', hφ, ?_, fun i => (hT i).comp hRp,
+    fun i => (hT' i).comp hRq, fun g => ?_⟩
   · exact hf.comp (f := fun y : (I × I) × I => (((R y.1.1).1, (R' y.1.2).1), y.2)) (by fun_prop)
   have hTi : ∀ i, Measurable fun z : (Codes × I) × (Codes × I) =>
-      W (φ i) ((T i).val.1 z.1, (T i).val.2 z.2) := fun i => (hW _).comp
-    (((T i).property.1.measurable.comp measurable_fst).prodMk
-      ((T i).property.2.measurable.comp measurable_snd))
+      W (φ i) (T i z.1, T' i z.2) := fun i => (hW _).comp
+    (((hT i).measurable.comp measurable_fst).prodMk
+      ((hT' i).measurable.comp measurable_snd))
   have h1 := tendsto_cutNorm_of_denseRange (p := (p : Measure Codes).prod (volume : Measure I))
     (q := (q : Measure Codes).prod (volume : Measure I))
-    (V := fun i z => W (φ i) ((T i).val.1 z.1, (T i).val.2 z.2)) hTi
+    (V := fun i z => W (φ i) (T i z.1, T' i z.2)) hTi
     (κ := κ.comap (fun z : (Codes × I) × (Codes × I) => (z.1.1, z.2.1)) (by fun_prop))
     (denseRange_denseSeq C(X, I)) hd g
   refine h1.congr fun i => ?_

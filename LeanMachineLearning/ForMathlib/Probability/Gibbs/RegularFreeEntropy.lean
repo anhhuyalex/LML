@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfBoundaryAtTop
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
@@ -122,7 +122,7 @@ theorem abs_log_sum_exp_isingEnergy_const_sub_le [DecidableEq V] [DecidableRel G
       split_ifs <;> omega
     refine le_trans (le_of_eq (by rw [sum_const, card_univ, smul_eq_mul]))
       ((sum_le_sum fun v _ => h v).trans_eq ?_)
-    rw [sum_add_distrib, ← sum_filter, sum_const, smul_eq_mul, mul_comm d]
+    simp only [sum_add_distrib, ← sum_filter, sum_const, smul_eq_mul, mul_comm d]
   have h1' : (2 : ℝ) * #G.edgeFinset ≤ Fintype.card V * d := by exact_mod_cast h1
   have h2' : (Fintype.card V : ℝ) * d ≤ 2 * #G.edgeFinset + d * #{v | G.degree v < d} := by
     exact_mod_cast h2
@@ -192,7 +192,6 @@ theorem tendsto_sum_integral_tilted_graph_div (vert : ∀ i, H i → V i) {d : �
     refine ⟨k, fun i G _ v _ htree hdeg => ?_⟩
     have hmem := G.integral_tilted_isingEnergy_mem_Icc_of_isRegular hB.le hJ.le k v htree hdeg
     rw [hcast] at hmem
-    change _ ∈ Set.Icc (tanh (B + d * T^[k] 0)) (tanh (B + d * T^[k] J)) at hmem
     have hfixk : T^[k] u = u := Function.iterate_fixed hfix k
     have h3 := htm ((hTmono.iterate k huJ.1).trans_eq hfixk)
     have h4 := htm (hfixk.symm.le.trans (hTmono.iterate k huJ.2))
@@ -227,8 +226,7 @@ private theorem eventually_abs_sum_log_partition_div_sub_le (vert : ∀ i, H i �
     (graph (vert i) P).abs_log_sum_exp_isingEnergy_const_sub_le (B := b) hJ
       (fun v => (degree_graph_le (vert i) P v).trans_eq (hd i v))
   have hsum := (abs_sum_le_sum_abs _ _).trans (sum_le_sum (s := S i) fun P _ => hP P)
-  rw [sum_sub_distrib, sum_const, nsmul_eq_mul, sum_add_distrib, sum_const, nsmul_eq_mul,
-    ← mul_sum] at hsum
+  simp only [sum_sub_distrib, sum_const, nsmul_eq_mul, sum_add_distrib, ← mul_sum] at hsum
   set N : ℝ := (#(S i) : ℝ)
   set n : ℝ := (Fintype.card (V i) : ℝ)
   set Z : ℝ := ∑ P ∈ S i,
@@ -247,17 +245,10 @@ private theorem eventually_abs_sum_log_partition_div_sub_le (vert : ∀ i, H i �
   rw [heq, hrhs, abs_div, abs_of_pos hNn]
   exact div_le_div_of_nonneg_right hsum hNn.le
 
-/-- The average over a finite family of Ising models of the mean magnetization per vertex is at
-most `1` in absolute value. -/
-private theorem abs_sum_integral_tilted_units_div_le_one {ι W : Type*} [Fintype W]
-    (S : Finset ι) (E : ι → (W → ℤˣ) → ℝ) :
-    |(∑ P ∈ S, ∑ v, ∫ x, ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted (E P)) /
-        (#S * Fintype.card W)| ≤ 1 := by
-  rw [← sum_product', ← card_univ (α := W), ← Nat.cast_mul, ← card_product, abs_div,
-    Nat.abs_cast]
-  refine div_le_one_of_le₀ ((abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ (1 : ℝ)
-    fun p _ => abs_integral_units_cast_le _ fun x : W → ℤˣ => x p.2).trans_eq
-      (by rw [nsmul_eq_mul, mul_one]))) (Nat.cast_nonneg _)
+private theorem tendsto_log_one_add_exp_neg_two_mul_atTop :
+    Tendsto (fun b : ℝ => log (1 + exp (-(2 * b)))) atTop (𝓝 0) := by
+  simpa [Function.comp_def] using ((tendsto_exp_neg_atTop_nhds_zero.comp
+    (tendsto_id.const_mul_atTop two_pos)).const_add 1).log (by norm_num)
 
 /-- **The free entropy of the ferromagnet on random regular graphs**: take `d`-regular
 configuration models, `d ≥ 1`, with `n → ∞` vertices, and the Ising model with field `B > 0` and
@@ -284,8 +275,8 @@ theorem tendsto_sum_log_partition_graph_div [l.IsCountablyGenerated] (vert : ∀
       l (𝓝 (regularBethe J d B (B + ((d : ℝ) - 1) * u))) := by
   have ha : (0 : ℝ) ≤ (d : ℝ) - 1 := sub_nonneg.2 (Nat.one_le_cast.2 hd1)
   -- the cavity bias at every positive field
-  have hex (b : ℝ) (hb : 0 < b) := exists_isFixedPt_regularCavity hJ hb ha
-  choose! U hUmem hUfix _ hUiter using hex
+  choose! U hUmem hUfix _ hUiter using fun (b : ℝ) (hb : 0 < b) =>
+    exists_isFixedPt_regularCavity hJ hb ha
   obtain rfl : u = U B := tendsto_nhds_unique
     (tendsto_const_nhds.congr fun k => (Function.iterate_fixed hfix k).symm) (hUiter B hB u hu)
   set Φ : ℝ → ℝ := fun b => regularBethe J d b (b + ((d : ℝ) - 1) * U b) with hΦ
@@ -305,57 +296,33 @@ theorem tendsto_sum_log_partition_graph_div [l.IsCountablyGenerated] (vert : ∀
   have hF' (i : I) (b : ℝ) : HasDerivAt (F i) (M i b) b :=
     (HasDerivAt.fun_sum fun P _ =>
       (graph (vert i) P).hasDerivAt_log_sum_exp_isingEnergy_const (fun _ => J) b).div_const _
-  have hM1 (i b) : |M i b| ≤ 1 := abs_sum_integral_tilted_units_div_le_one _ _
-  have hdef := tendsto_sum_div_card_mul_of_mul_card_le (l := l)
+  have hM1 (i b) : |M i b| ≤ 1 := abs_sum_div_card_mul_le (Nat.cast_nonneg _) zero_le_one
+    fun P _ => (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ (1 : ℝ) fun v _ =>
+      abs_integral_units_cast_le _ fun x : V i → ℤˣ => x v).trans_eq (nsmul_eq_mul _ _))
+  have hdef := (tendsto_sum_div_card_mul_of_mul_card_le (l := l)
     (h := fun i P => (#{v | (graph (vert i) P).degree v < d} : ℝ))
     (fun _ _ => Nat.cast_nonneg _) (a := fun i => (Fintype.card (V i) : ℝ))
-    (fun _ => Nat.cast_nonneg _) hc hS (tendsto_sum_card_degree_graph_lt_div vert hd hd1 hn hH)
+    (fun _ => Nat.cast_nonneg _) hc hS
+      (tendsto_sum_card_degree_graph_lt_div vert hd hd1 hn hH)).const_mul (J * d / 2)
+  rw [mul_zero] at hdef
   -- both sides at a large field
-  have hlarge (b : ℝ) : ∀ᶠ i in l, |F i b - b - J * d / 2| ≤ log (1 + exp (-(2 * b))) +
-      J * d / 2 * ((∑ P ∈ S i, (#{v | (graph (vert i) P).degree v < d} : ℝ)) /
-        (#(S i) * Fintype.card (V i))) :=
-    eventually_abs_sum_log_partition_div_sub_le vert hd hn hH S hc hS hJ.le b
+  have h2 : Tendsto (fun b => Φ b - b) atTop (𝓝 (d * J / 2)) :=
+    tendsto_regularBethe_sub_atTop hJ.le (Nat.cast_nonneg _) ((eventually_gt_atTop 0).mono
+      fun b hb => le_add_of_nonneg_right (mul_nonneg ha (hUmem b hb).1.le))
   -- integrate from `B` to a large field
-  refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  have h1 : Tendsto (fun b : ℝ => log (1 + exp (-(2 * b)))) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using ((tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop two_pos)).const_add 1).log (by norm_num)
-  have h2 : Tendsto (fun b => Φ b - b) atTop (𝓝 (d * J / 2)) := by
-    refine tendsto_regularBethe_sub_atTop hJ.le (Nat.cast_nonneg _) ?_
-    filter_upwards [eventually_gt_atTop 0] with b hb
-    exact le_add_of_nonneg_right (mul_nonneg ha (hUmem b hb).1.le)
-  obtain ⟨B₁, hB₁, hlog₁, hΦ₁⟩ : ∃ B₁, B ≤ B₁ ∧ log (1 + exp (-(2 * B₁))) < ε / 8 ∧
-      |Φ B₁ - B₁ - d * J / 2| < ε / 8 := by
-    have h3 := (h2.sub_const (d * J / 2)).abs
-    rw [sub_self, abs_zero] at h3
-    obtain ⟨B₁, h⟩ := ((eventually_ge_atTop B).and ((h1.eventually_lt_const
-      (by positivity : (0 : ℝ) < ε / 8)).and
-        (h3.eventually_lt_const (by positivity : (0 : ℝ) < ε / 8)))).exists
-    exact ⟨B₁, h⟩
-  have hIcc : ∀ b ∈ Set.uIcc B B₁, 0 < b := fun b hb => by
-    rw [Set.uIcc_of_le hB₁] at hb
-    exact hB.trans_le hb.1
-  have hint : Tendsto (fun i => F i B₁ - F i B) l (𝓝 (Φ B₁ - Φ B)) :=
-    tendsto_sub_of_tendsto_hasDerivAt (.of_forall fun i b _ => hF' i b)
-      (fun b hb => hΦ' b (hIcc b hb)) (intervalIntegrable_const (c := (1 : ℝ)))
-      (.of_forall fun i b _ => hM1 i b) fun b hb => by
-        have hb0 := hIcc b (Set.uIoc_subset_uIcc hb)
-        exact tendsto_sum_integral_tilted_graph_div vert hd hd1 hn hH S hc hS hJ hb0
-          (hUmem b hb0).1.le (hUfix b hb0)
-  have hint' := (tendsto_sub_nhds_zero_iff.2 hint).abs
-  rw [abs_zero] at hint'
-  have hdef' := hdef.const_mul (J * d / 2)
-  rw [mul_zero] at hdef'
-  filter_upwards [hlarge B₁, hint'.eventually_lt_const (by positivity : (0 : ℝ) < ε / 8),
-    hdef'.eventually_lt_const (by positivity : (0 : ℝ) < ε / 8)] with i hi hii hdi
-  change Dist.dist (F i B) (Φ B) < ε
-  rw [dist_eq]
-  have h4 := abs_lt.1 hii
-  have h5 := abs_lt.1 hΦ₁
-  have h6 := abs_le.1 hi
-  have h7 : J * d / 2 = d * J / 2 := by ring
-  exact abs_lt.2 ⟨by linarith [h4.1, h4.2, h5.1, h5.2, h6.1, h6.2],
-    by linarith [h4.1, h4.2, h5.1, h5.2, h6.1, h6.2]⟩
+  refine tendsto_of_tendsto_hasDerivAt_of_eventually_atTop (F := F) (F' := M) (f := Φ) (C := 1)
+    (.of_forall fun i b _ => hF' i b) (fun b hb => hΦ' b (hB.trans hb))
+    (hΦ' B hB).continuousAt.continuousWithinAt (.of_forall fun i b _ => hM1 i b)
+    (fun b hb => tendsto_sum_integral_tilted_graph_div vert hd hd1 hn hH S hc hS hJ (hB.trans hb)
+      (hUmem b (hB.trans hb)).1.le (hUfix b (hB.trans hb))) fun ε hε => ?_
+  have hε3 : 0 < ε / 3 := div_pos hε three_pos
+  filter_upwards [tendsto_log_one_add_exp_neg_two_mul_atTop.eventually_lt_const hε3,
+    Metric.tendsto_nhds.1 h2 _ hε3] with b hb1 hb2
+  filter_upwards [eventually_abs_sum_log_partition_div_sub_le vert hd hn hH S hc hS hJ.le b,
+    hdef.eventually_lt_const hε3] with i hi hdi
+  rw [Real.norm_eq_abs, show F i b - Φ b =
+    (F i b - b - J * d / 2) - (Φ b - b - d * J / 2) by ring]
+  exact (abs_sub _ _).trans (by linarith [Real.dist_eq (Φ b - b) (d * J / 2)])
 
 end Finpartition.Pairing
 

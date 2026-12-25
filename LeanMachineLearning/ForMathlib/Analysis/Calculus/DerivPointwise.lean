@@ -14,8 +14,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 /-!
 # Pointwise facts about derivatives of real functions
 
-* `deriv_mul_zero_of_nonneg`: if `f * g = 0` on `[0, ∞)` and `g` is continuous there, then
-  `deriv f x * g x = 0` for `x ≥ 0` (complementary slackness survives differentiation).
+* `deriv_mul_zero_of_nonneg`: if `f * g = 0` on `[0, ∞)` and `g` is continuous at `x ≥ 0`
+  within `[0, ∞)`, then `deriv f x * g x = 0` (complementary slackness survives differentiation).
 * `deriv_bound_of_lipschitz`: a `K`-Lipschitz curve on `[a, b]` (`a < b`) has `‖deriv f x‖ ≤ K` at
   every point of `[a, b]`, endpoints included (Mathlib's `norm_deriv_le_of_lipschitzOn` covers
   interior points only).
@@ -23,20 +23,20 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 * `deriv_locally_constant_of_eventually_affine`: a function that is affine near `x` has locally
   constant derivative near `x`.
 
-These were used for the lasso path analysis (`Optimization/Lasso/Bounds/Delta.lean`), but nothing
-here depends on the lasso model.
+These were used for the lasso path analysis (`Optimization/Lasso/Bounds/`), but nothing here
+depends on the lasso model.
 -/
 
 @[expose] public section
 
 open Filter Topology
 
--- If f·g = 0 on [0,∞) with g continuous and g(x) ≠ 0, and f is differentiable at x,
+-- If f·g = 0 on [0,∞) with g continuous at x and g(x) ≠ 0, and f is differentiable at x,
 -- then deriv f x = 0. The key idea: continuity of g forces g ≠ 0 near x, so f = 0 near x,
 -- and unique differentiability on [0,∞) forces deriv f x = 0.
 private lemma deriv_eq_zero_of_mul_eq_zero_at_nonzero
-    {f g : ℝ → ℝ} (hg : ContinuousOn g (Set.Ici 0))
-    (h_mul : ∀ x ≥ 0, f x * g x = 0) {x : ℝ} (hx : 0 ≤ x)
+    {f g : ℝ → ℝ} {x : ℝ} (hg : ContinuousWithinAt g (Set.Ici 0) x)
+    (h_mul : ∀ x ≥ 0, f x * g x = 0) (hx : 0 ≤ x)
     (h_diff : DifferentiableAt ℝ f x) (h_gx : g x ≠ 0) :
     deriv f x = 0 := by
   -- f x = 0 because f·g = 0 and g x ≠ 0
@@ -46,7 +46,7 @@ private lemma deriv_eq_zero_of_mul_eq_zero_at_nonzero
   -- Combine: near x within [0,∞), g ≠ 0, so f = 0 (from h_mul)
   have h_eventually_f : ∀ᶠ y in 𝓝[Set.Ici 0] x, f y = 0 := by
     filter_upwards
-      [(hg.continuousWithinAt hx).preimage_mem_nhdsWithin
+      [hg.preimage_mem_nhdsWithin
         (isOpen_compl_singleton.mem_nhds h_gx),
       self_mem_nhdsWithin] with y hy hmem
     exact (eq_zero_or_eq_zero_of_mul_eq_zero (h_mul y hmem)).resolve_right hy
@@ -62,8 +62,8 @@ private lemma deriv_eq_zero_of_mul_eq_zero_at_nonzero
   exact h_unique_diff.eq_deriv (Set.Ici 0) (h_diff.hasDerivAt.hasDerivWithinAt) h_f_deriv_zero
 
 /--
-If `g : ℝ → ℝ` is continuous on `[0, ∞)` and the product `f * g` is identically zero on `[0, ∞)`,
-then `f'(x) g(x) = 0` for all `x ≥ 0`.
+If the product `f * g` is identically zero on `[0, ∞)` and `g : ℝ → ℝ` is continuous at `x ≥ 0`
+within `[0, ∞)`, then `f'(x) g(x) = 0`.
 
 Informal Proof:
 (Source: Standard Real Analysis, e.g., Rudin, Principles of Mathematical Analysis, Chap 5).
@@ -73,8 +73,8 @@ on a neighborhood of `x`. Thus `f = 0` on this neighborhood, implying `f'(x) = 0
 If `g(x) = 0`, then `f'(x)g(x) = 0`. In all cases, the product is `0`.
 -/
 lemma deriv_mul_zero_of_nonneg
-    {f g : ℝ → ℝ} (hg : ContinuousOn g (Set.Ici 0))
-    (h_mul : ∀ x ≥ 0, f x * g x = 0) (x : ℝ) (hx : 0 ≤ x) :
+    {f g : ℝ → ℝ} {x : ℝ} (hg : ContinuousWithinAt g (Set.Ici 0) x)
+    (h_mul : ∀ x ≥ 0, f x * g x = 0) (hx : 0 ≤ x) :
     deriv f x * g x = 0 := by
   by_cases h_diff : DifferentiableAt ℝ f x
   · by_cases h_gx : g x = 0

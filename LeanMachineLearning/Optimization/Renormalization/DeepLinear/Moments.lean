@@ -358,8 +358,9 @@ theorem prod_range_hiddenWidths (f : ℕ → ℝ) :
   induction S.hiddenWidths with
   | nil => simp
   | cons a L ih =>
-    rw [List.length_cons, Finset.prod_range_succ', List.map_cons, List.prod_cons, ← ih, mul_comm]
-    simp only [List.getD_cons_zero, List.getD_cons_succ]
+    simp only [List.length_cons, Finset.prod_range_succ', List.map_cons, List.prod_cons, ← ih,
+      List.getD_cons_zero, List.getD_cons_succ]
+    exact mul_comm _ _
 
 /-- **The joint moments of even order without biases:** the moment of order `2 k` is a sum over
 pairings, times the `k`-th power of the variance at infinite width, times one factor

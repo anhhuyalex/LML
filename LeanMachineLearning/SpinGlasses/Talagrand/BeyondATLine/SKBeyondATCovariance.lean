@@ -109,8 +109,9 @@ Let `q` be a fixed point, `q̂ = 𝔼 tanh⁴`, and suppose the denominators
 `D₁ = 1 - β² (1 - 2q + q̂)` and `D₂ = 1 - β² (1 - 4q + 3q̂)` satisfy `δ ≤ |D_i|`
 (beyond the AT line `D₁ < 0`, and `D₂ > 0` by `sk_beta_sq_mul_one_sub_four_add_three_lt_one`).
 Put `M = N + 1`, `Δ = ν(|R_{1,2} - q|³)` and `E = K(β) (Δ + M^{-3/2})`.  Then
-`ν(((σ¹ - σ²)(σ³ - σ⁴)/M)²) = 4 c₂ / (M D₁) + 𝓡₁` and `ν((R_{1,2} - q)²) = A² + 2B² + C² + 𝓡₂`
-with `|𝓡₁| ≤ 16 E/δ`, `|𝓡₂| ≤ K(β, δ) E`, and `|A² + 2B² + C²| ≤ K(β, δ)/M`.  No condition
+`ν(((σ¹ - σ²)(σ³ - σ⁴)/M)²) = 4 (1 - 2q + q̂) / (M D₁) + 𝓡₁` and
+`ν((R_{1,2} - q)²) = V₀ / M + 𝓡₂` with `|𝓡₁| ≤ 16 E/δ` and `|𝓡₂| ≤ K(β, δ) E`; the explicit
+number `V₀ / M` is the book's `A² + 2B² + C²`.  No condition
 `4 β² < 1` and no moment bound on `R_{1,2} - q` is used. -/
 theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat δ : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
@@ -123,32 +124,28 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
     (hν₃ : skReplicaAverage% N β h ν₃ 3)
     (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
     (hν₄ : skReplicaAverage% N β h ν₄ 4)
-    (E : ℝ)
+    (E V₀ : ℝ)
     (hE : E = (2304 * β ^ 4 * Real.exp (256 * β ^ 2) * 32 +
         32 * β ^ 2 * (72 * β ^ 2 * Real.exp (256 * β ^ 2) * 4 + 3) +
         64 * β ^ 2 * Real.exp (144 * β ^ 2)) *
       (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3) +
-        (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3)) :
-    let c₂ := 1 - 2 * q + qhat
-    let d := 1 - 4 * q + 3 * qhat
-    let D₁ := 1 - β ^ 2 * c₂
-    let D₂ := 1 - β ^ 2 * d
-    let A2 := c₂ / (((N : ℝ) + 1) * D₁)
-    let B2 := (q - qhat) / (((N : ℝ) + 1) * D₁ * D₂)
-    let C2 := ((qhat - q ^ 2) / ((N : ℝ) + 1) + β ^ 2 * (qhat - q ^ 2) * A2 +
-      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2) / D₂
+        (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3))
+    (hV₀ : V₀ = (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) +
+      2 * ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)))) +
+      (qhat - q ^ 2 + β ^ 2 * (qhat - q ^ 2) *
+          ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat))) +
+        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) *
+          ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) *
+            (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))) :
     |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2) -
-        4 / ((N : ℝ) + 1) * (c₂ / D₁)| ≤ 16 / δ * E ∧
+        4 / ((N : ℝ) + 1) * ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)))| ≤
+        16 / δ * E ∧
       |ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)) - (A2 + 2 * B2 + C2)| ≤
-        (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * E ∧
-      |A2 + 2 * B2 + C2| ≤
-        (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) / ((N : ℝ) + 1) := by
-  intro c₂ d D₁ D₂ A2 B2 C2
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) - V₀ / ((N : ℝ) + 1)| ≤
+        (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * E := by
+  simp only [sq (_ - q)]
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   have hqh_le : qhat ≤ q := qhat_le_of_fixedPoint β q h qhat hfix hqhat
   have hqh_ge : 0 ≤ qhat := hqhat ▸ integral_nonneg fun x => by positivity
@@ -183,14 +180,18 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q))
-  have key := sk_at_scalar_solution_of_abs (U := U) (V := V) (W := W) hM0 hδ hD₁ hD₂ hq.1 hq.2
-    hqh_ge hqh_le hR₀ hR₁ hR₂ (by ring) (by ring) (by ring)
-  refine ⟨?_, key.2, abs_at_leading_le hM0 hδ hD₁ hD₂ hq.1 hq.2 hqh_ge hqh_le⟩
-  have e : 4 * (U - 2 * V + W) - 4 / ((N : ℝ) + 1) * (c₂ / D₁) = 4 * (U - 2 * V + W - A2) := by
-    simp only [A2]
-    field_simp
-  rw [hrect, e, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
-  calc 4 * |U - 2 * V + W - A2| ≤ 4 * (4 * E / δ) := by gcongr; exact key.1
+  obtain ⟨k₁, k₂⟩ := sk_at_scalar_solution_of_abs (U := U) (V := V) (W := W) hM0 hδ hD₁ hD₂ hq.1
+    hq.2 hqh_ge hqh_le hR₀ hR₁ hR₂ (by ring) (by ring) (by ring) hV₀
+  refine ⟨?_, k₂⟩
+  rw [hrect]
+  calc _ = 4 * |U - 2 * V + W - (1 - 2 * q + qhat) /
+        (((N : ℝ) + 1) * (1 - β ^ 2 * (1 - 2 * q + qhat)))| := by
+        rw [← abs_of_pos (four_pos (α := ℝ)), ← abs_mul, abs_of_pos (four_pos (α := ℝ))]
+        generalize 1 - β ^ 2 * (1 - 2 * q + qhat) = D₁
+        generalize (N : ℝ) + 1 = m
+        congr 1
+        ring
+    _ ≤ 4 * (4 * E / δ) := by gcongr
     _ = 16 / δ * E := by ring
 
 /-- **Lemma 1.9.4 with uniform constants.** Let `q` be a fixed point, `q̂ = 𝔼 tanh⁴`,
@@ -239,16 +240,14 @@ theorem exists_forall_sk_overlap_second_moments_remainders (B : ℝ) {δ : ℝ} 
   have m1 : Kr (β ^ 2) ≤ Kr B' := by dsimp only [Kr]; gcongr
   have m2 : K₂ (β ^ 2) ≤ K₂ B' := by dsimp only [K₂]; gcongr
   have hq := fixedPoint_mem_Icc hfix
-  have hVK : |V| ≤ K₂ (β ^ 2) := by
-    have h4 := abs_at_leading_le one_pos hδ hD₁ hD₂ hq.1 hq.2
-      (hqhat ▸ integral_nonneg fun x => by positivity) (qhat_le_of_fixedPoint β q h qhat hfix hqhat)
-    simpa only [one_mul, div_one, ← hV] using h4
+  have hVK : |V| ≤ K₂ (β ^ 2) := abs_at_leading_le hδ hD₁ hD₂ hq.1 hq.2
+    (hqhat ▸ integral_nonneg fun x => by positivity)
+    (qhat_le_of_fixedPoint β q h qhat hfix hqhat) hV
   refine ⟨by linarith, fun N ν₂ hν₂ ν₄ hν₄ => ?_⟩
   obtain ⟨ν₃, hν₃⟩ : ∃ ν₃ : ((Fin 3 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, skReplicaAverage% N β h ν₃ 3 :=
     ⟨_, fun _ => rfl⟩
-  obtain ⟨k1, k2, -⟩ := sk_overlap_second_moments_approx_of_denominators N β q h qhat δ hfix hqhat
-    hδ hD₁ hD₂ ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ _ rfl
-  have hM0 : (N : ℝ) + 1 ≠ 0 := by positivity
+  obtain ⟨k1, k2⟩ := sk_overlap_second_moments_approx_of_denominators N β q h qhat δ hfix hqhat
+    hδ hD₁ hD₂ ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ _ V rfl hV
   have hE : 0 ≤ (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3 + ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
       ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3) :=
     add_nonneg (by positivity) (sk_avg_nonneg N β h 2 ν₂ hν₂ _ fun σ => by positivity)
@@ -258,17 +257,13 @@ theorem exists_forall_sk_overlap_second_moments_remainders (B : ℝ) {δ : ℝ} 
     dsimp only [Kr]
     ring
   rw [e, add_comm (ν₂ _), ← mul_assoc] at k1 k2
-  simp only [← sq] at k2
   refine ⟨k1.trans (mul_le_mul_of_nonneg_right ?_ hE), ?_⟩
   · have := mul_le_mul_of_nonneg_left m1 (by positivity : 0 ≤ 16 / δ)
     linarith
-  · refine le_trans (le_of_eq ?_) (k2.trans (mul_le_mul_of_nonneg_right ?_ hE))
-    · congr 2
-      rw [hV]
-      field_simp
-    · have := mul_le_mul m2 m1 (hKr _ (sq_nonneg β)) (by positivity)
-      dsimp only [K₂] at this h1 h2 ⊢
-      linarith
+  · refine k2.trans (mul_le_mul_of_nonneg_right ?_ hE)
+    have := mul_le_mul m2 m1 (hKr _ (sq_nonneg β)) (by positivity)
+    dsimp only [K₂] at this h1 h2 ⊢
+    linarith
 
 /-- **Lemma 1.9.4 with a constant that does not depend on `N`.** Let `q` be a fixed point,
 `q̂ = 𝔼 tanh⁴`, and suppose that the denominators `D₁ = 1 - β² (1 - 2q + q̂)` and

@@ -508,7 +508,7 @@ theorem integrable_const_add_mul_sum_abs_pow_mul_pow_pi_gaussianReal {ι : Type*
     (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_of_nonneg hs])
   have hbs := mul_nonneg (abs_nonneg b) hs
   have hds := mul_nonneg (abs_nonneg d) hs
-  rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_pow, pow_add]
+  simp only [Real.norm_eq_abs, abs_mul, abs_pow, pow_add]
   gcongr
   · linarith only [h a b, abs_nonneg c, hds]
   · linarith only [h c d, abs_nonneg a, hbs]

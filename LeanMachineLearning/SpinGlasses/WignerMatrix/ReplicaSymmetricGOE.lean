@@ -111,7 +111,8 @@ theorem hasDerivAt_extremum_stieltjes_root {lam σ : ℝ} (hlam : 4 < lam ^ 2) (
     simp only [q]
     fun_prop
   have hV : HasDerivAt (fun x : ℝ => -(x ^ 2 / 2)) ((q lam)⁻¹ + lam) (q lam) := by
-    refine ((hasDerivAt_pow 2 _).div_const 2).neg.congr_deriv ?_
+    have h := ((hasDerivAt_pow 2 (q lam)).div_const 2).neg
+    refine h.congr_deriv ?_
     field_simp
     linear_combination (-2 : ℝ) * hroot
   exact (Real.hasDerivAt_log_inv_sub_mul_add_of_stationary (V := fun x => -(x ^ 2 / 2))

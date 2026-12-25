@@ -29,18 +29,14 @@ namespace SpinGlasses
 /-- **The last-site expansion of the product of global blocks.** -/
 theorem sk_global_step_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} (e : V ⊕ V ≃ Fin n) (p : V) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let νF : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    |νF (fun σ => ∏ u : V, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
+      ∀ ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, skReplicaAverage% N β h ν n →
+    |ν (fun σ => ∏ u : V, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
           (σ (e (.inl u)) v : ℝ) * (σ (e (.inr u)) v : ℝ) - q)) -
-      (νF (fun σ => (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
+      (ν (fun σ => (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
           ∏ u : {u // u ≠ p}, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
             (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q)) +
-        (N + 1 : ℝ)⁻¹ * ∑ u : {u // u ≠ p}, νF (fun σ =>
+        (N + 1 : ℝ)⁻¹ * ∑ u : {u // u ≠ p}, ν (fun σ =>
           (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
             (((σ (e (.inl u.val)) (Fin.last N) : ℝ) * (σ (e (.inr u.val)) (Fin.last N) : ℝ)) *
               ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
@@ -48,9 +44,8 @@ theorem sk_global_step_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨C, hC0, hC⟩ := sk_overlap_step_expansion hΘ (κ := {u : V // u ≠ p})
     (ι := fun _ => Unit) (fun _ _ => 1) 2
-  refine ⟨C, hC0, fun β h q hx N => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N ν hν => ?_⟩
   have hfix := hΘ.fixedPoint hx
-  intro Esk νF
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   let a : {u : V // u ≠ p} → Unit → Fin n := fun u _ => e (.inl u.val)
   let b : {u : V // u ≠ p} → Unit → Fin n := fun u _ => e (.inr u.val)
@@ -63,7 +58,7 @@ theorem sk_global_step_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
         (Int.abs_units_cast_le_one _)).trans (by norm_num)
     have h2 : |q| ≤ 1 := by rw [abs_of_nonneg hq.1]; exact hq.2
     linarith [abs_sub (( ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)) q]
-  have hs := hC β h q hx N n a b hab νF (fun _ => rfl)
+  have hs := hC β h q hx N n a b hab ν hν
     (fun j σ => (N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
       (σ (e (.inl j.val)) v : ℝ) * (σ (e (.inr j.val)) v : ℝ) - q)
     (fun j σ => (N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
@@ -94,47 +89,5 @@ theorem sk_global_step_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
   rw [hcard] at hs
   simp only [hpt] at hs
   exact hs
-
-/-- **The leading cavity term of the global factors** (Lemma 1.10.2 for the block products). -/
-theorem sk_global_feedback_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} (e : V ⊕ V ≃ Fin n) (p : V) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let ν₂ : ((Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qhat : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    |ν (fun σ => (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
-          ∏ u : {u // u ≠ p}, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-            (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q)) -
-      ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
-        (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
-          ν₂ (fun σ => (∏ u : {u // u ≠ p}, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
-                (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q)) *
-            ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (skCavityReplicaPairMap j).1 v.castSucc : ℝ) *
-                (σ (skCavityReplicaPairMap j).2 v.castSucc : ℝ) - q)))| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-  have hxy : e (.inl p) ≠ e (.inr p) := e.injective.ne (by simp)
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n
-    (κ := {u : V // u ≠ p}) hxy (ι := fun _ => Unit) (fun _ _ => (1 : ℝ))
-  refine ⟨C, hC0, fun β h q hx N => ?_⟩
-  intro E ν ν₂ qhat
-  have ht := hC β h q hx N (fun u _ => e (.inl u.val)) (fun u _ => e (.inr u.val))
-    (fun u _ => e.injective.ne (by simp))
-  have hcard : Fintype.card {u : V // u ≠ p} + 2 = Fintype.card V + 1 := by
-    have h0 : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨p⟩
-    have : Fintype.card {u : V // u ≠ p} = Fintype.card V - 1 := Set.card_ne_eq p
-    omega
-  simp only [Finset.univ_unique, Finset.sum_singleton, one_mul, dotProduct, hcard,
-    fun σ : Fin n → Fin (N + 1) → ℤˣ => mul_comm (∏ u : {u : V // u ≠ p}, ((N + 1 : ℝ)⁻¹ *
-      ∑ v : Fin N, (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q))]
-    at ht
-  exact ht
 
 end SpinGlasses

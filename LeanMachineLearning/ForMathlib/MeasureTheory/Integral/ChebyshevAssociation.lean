@@ -16,7 +16,8 @@ variable), then `𝔼 a * 𝔼 b ≤ 𝔼 (a * b)`.  Two monotone functions of a
 variable are the standard example.
 
 The inequality is a case of `integral_mul_comp_le_of_involutive`, which compares `(a ∘ θ) * b` with
-`a * b` for an involution `θ` that preserves the measure.
+`a * b` for an involution `θ` that preserves the measure. For two powers of the norm of a
+random vector the association inequality is `integral_norm_pow_mul_integral_norm_pow_le`.
 -/
 
 @[expose] public section
@@ -87,6 +88,21 @@ theorem integral_mul_integral_le_integral_mul {Ω : Type*} {m : MeasurableSpace 
   simpa only [probReal_univ, one_mul] using
     integral_mul_integral_le_measureReal_univ_mul_integral_mul ha hb hab
       (ae_of_all _ fun z => h z.1 z.2)
+
+/-- The product of two absolute moments of a random vector on a probability space is at most the
+moment whose order is the sum of the two orders. -/
+theorem integral_norm_pow_mul_integral_norm_pow_le {Ω E : Type*} {m : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsProbabilityMeasure μ] [NormedAddCommGroup E] {X : Ω → E} {p q : ℕ}
+    (hX : AEStronglyMeasurable X μ) (h : Integrable (fun x => ‖X x‖ ^ (p + q)) μ) :
+    (∫ x, ‖X x‖ ^ p ∂μ) * ∫ x, ‖X x‖ ^ q ∂μ ≤ ∫ x, ‖X x‖ ^ (p + q) ∂μ := by
+  simp only [pow_add] at h ⊢
+  refine integral_mul_integral_le_integral_mul
+    (integrable_norm_pow_of_le hX (p.le_add_right q) (by simpa only [pow_add] using h))
+    (integrable_norm_pow_of_le hX (q.le_add_left p) (by simpa only [pow_add] using h)) h
+    fun x y => ?_
+  rcases le_total ‖X x‖ ‖X y‖ with hxy | hxy
+  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (by gcongr)) (sub_nonpos.2 (by gcongr))
+  · exact mul_nonneg (sub_nonneg.2 (by gcongr)) (sub_nonneg.2 (by gcongr))
 
 /-- **Chebyshev's association inequality for monotone functions of a common variable** with
 values in a linear order, for a finite measure: `f` and `g` need only be monotone on the range

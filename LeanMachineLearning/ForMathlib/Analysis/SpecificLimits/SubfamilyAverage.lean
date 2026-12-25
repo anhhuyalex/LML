@@ -21,6 +21,18 @@ public section
 
 open Finset Filter Topology
 
+/-- If every `g x` is at most `a K` in absolute value, the average of `g / a` over a finite set is
+at most `K`. -/
+theorem Finset.abs_sum_div_card_mul_le {α : Type*} {s : Finset α} {g : α → ℝ} {a K : ℝ}
+    (ha : 0 ≤ a) (hK : 0 ≤ K) (h : ∀ x ∈ s, |g x| ≤ a * K) :
+    |(∑ x ∈ s, g x) / (#s * a)| ≤ K := by
+  have hsa : 0 ≤ (#s : ℝ) * a := by positivity
+  rw [abs_div, abs_of_nonneg hsa]
+  refine div_le_of_le_mul₀ hsa hK ((abs_sum_le_sum_abs _ _).trans
+    ((sum_le_card_nsmul _ _ _ h).trans_eq ?_))
+  rw [nsmul_eq_mul]
+  ring
+
 /-- **A vanishing average survives conditioning on an event of positive probability**: let `h ≥ 0`
 on finite types `α i` and let the sets `s i` have at least the proportion `c > 0` of the elements.
 If `∑_{α i} h / (|α i| a i) → 0`, then `∑_{s i} h / (|s i| a i) → 0`. -/

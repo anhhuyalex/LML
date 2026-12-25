@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.AffineDynamics
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NormDerivBound
 
 /-!
 # Gradient flow: test-point prediction
@@ -106,6 +108,29 @@ lemma abs_dotProduct_le_norm_mul_norm (u v : Fin m → ℝ) :
   have := abs_real_inner_le_norm (WithLp.toLp 2 u : EuclideanSpace ℝ (Fin m)) (WithLp.toLp 2 v)
   simpa [PiLp.inner_apply, dotProduct, mul_comm] using this
 
+/-- **Three drifts.** The difference of the products `r ⬝ J g` and `k ⬝ ρ` is controlled by the
+change of the matrix `J - J₀`, by the error `ε` of `J₀ g` as an approximation of `k`,
+and by `r - ρ`. -/
+lemma abs_dotProduct_mulVec_sub_dotProduct_le (J J₀ : Matrix (Fin m) (Fin P) ℝ)
+    (g : EuclideanSpace ℝ (Fin P)) (k : Fin m → ℝ) (r ρ : EuclideanSpace ℝ (Fin m)) {ε : ℝ}
+    (hk : ‖(WithLp.toLp 2 (J₀ *ᵥ g.ofLp) : EuclideanSpace ℝ (Fin m)) - WithLp.toLp 2 k‖ ≤ ε) :
+    |r.ofLp ⬝ᵥ (J *ᵥ g.ofLp) - k ⬝ᵥ ρ.ofLp| ≤ ‖r‖ * (‖g‖ * ‖J - J₀‖ + ε) +
+      ‖(WithLp.toLp 2 k : EuclideanSpace ℝ (Fin m))‖ * ‖r - ρ‖ := by
+  have hdec : r.ofLp ⬝ᵥ (J *ᵥ g.ofLp) - k ⬝ᵥ ρ.ofLp = r.ofLp ⬝ᵥ ((J - J₀) *ᵥ g.ofLp) +
+      r.ofLp ⬝ᵥ (J₀ *ᵥ g.ofLp - k) + k ⬝ᵥ (r - ρ).ofLp := by
+    simp only [Matrix.sub_mulVec, dotProduct_sub, dotProduct_comm k r.ofLp, WithLp.ofLp_sub]
+    ring
+  have b1 : |r.ofLp ⬝ᵥ ((J - J₀) *ᵥ g.ofLp)| ≤ ‖r‖ * (‖J - J₀‖ * ‖g‖) :=
+    (abs_dotProduct_le_norm_mul_norm _ _).trans
+      (mul_le_mul_of_nonneg_left (mulVec_frobenius_norm_le (J - J₀) g) (norm_nonneg r))
+  have b2 : |r.ofLp ⬝ᵥ (J₀ *ᵥ g.ofLp - k)| ≤ ‖r‖ * ε :=
+    (abs_dotProduct_le_norm_mul_norm _ _).trans (mul_le_mul_of_nonneg_left hk (norm_nonneg r))
+  have b3 := abs_dotProduct_le_norm_mul_norm k (r - ρ).ofLp
+  rw [WithLp.toLp_ofLp] at b3
+  rw [hdec]
+  refine (abs_add_three _ _ _).trans ?_
+  linarith only [b1, b2, b3]
+
 /-- **Pointwise derivative of the test-point prediction error.** Along a gradient flow, the error
 curve `e(s) = ⟪g, θ(s) - θ₀⟫ + a ⬝ᵥ (r₀ - exp(-(s/m) K_inf) r₀)` (with `K_inf` symmetric and
 `K_inf a = k_inf`) is differentiable at `c` with `|e'(c)| ≤ (1/m) (‖r(c)‖ (‖g‖ ‖J(θ(c)) - J(θ₀)‖ +
@@ -138,7 +163,7 @@ lemma hasDerivAt_predictionError_abs_le
       simp
     · ring
   refine ⟨_, hd1.add hd2', ?_⟩
-  set rc : EuclideanSpace ℝ (Fin m) := trainingResidual f X y (θ_traj c) with hrc
+  generalize trainingResidual f X y (θ_traj c) = rc
   have hsum : ∑ α : Fin m, rc α * ⟪g, tangentFeature f (X α) (θ_traj c)⟫ =
       rc.ofLp ⬝ᵥ (outputJacobian f X (θ_traj c) *ᵥ g.ofLp) := by
     simp only [dotProduct, Matrix.mulVec, outputJacobian, Matrix.of_apply, tangentFeature,
@@ -146,39 +171,58 @@ lemma hasDerivAt_predictionError_abs_le
     refine Finset.sum_congr rfl fun α _ => ?_
     congr 1
   rw [hsum]
-  set Jc := outputJacobian f X (θ_traj c) with hJc
-  set J₀ := outputJacobian f X θ₀ with hJ₀
-  set ρv : Fin m → ℝ := NormedSpace.exp (-(c / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp with hρv
-  have hdec : rc.ofLp ⬝ᵥ (Jc *ᵥ g.ofLp) - k_inf ⬝ᵥ ρv =
-      rc.ofLp ⬝ᵥ ((Jc - J₀) *ᵥ g.ofLp) + rc.ofLp ⬝ᵥ (J₀ *ᵥ g.ofLp - k_inf) +
-        k_inf ⬝ᵥ (rc.ofLp - ρv) := by
-    simp only [Matrix.sub_mulVec, dotProduct_sub, dotProduct_comm k_inf rc.ofLp]
-    ring
-  have hrcv : (WithLp.toLp 2 rc.ofLp : EuclideanSpace ℝ (Fin m)) = rc := rfl
-  have b1 : |rc.ofLp ⬝ᵥ ((Jc - J₀) *ᵥ g.ofLp)| ≤ ‖rc‖ * (‖g‖ * ‖Jc - J₀‖) := by
-    refine (abs_dotProduct_le_norm_mul_norm _ _).trans ?_
-    rw [hrcv]
-    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-    exact (mulVec_frobenius_norm_le (Jc - J₀) g).trans (le_of_eq (mul_comm _ _))
-  have b2 : |rc.ofLp ⬝ᵥ (J₀ *ᵥ g.ofLp - k_inf)| ≤ ‖rc‖ * ε_k := by
-    refine (abs_dotProduct_le_norm_mul_norm _ _).trans ?_
-    rw [hrcv]
-    refine mul_le_mul_of_nonneg_left (le_of_eq_of_le ?_ hk) (norm_nonneg _)
-    congr 1
-  have b3 : |k_inf ⬝ᵥ (rc.ofLp - ρv)| ≤ ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖ *
-      ‖rc - WithLp.toLp 2 ρv‖ := by
-    refine (abs_dotProduct_le_norm_mul_norm _ _).trans (le_of_eq ?_)
-    congr 2
-  have hkey : |rc.ofLp ⬝ᵥ (Jc *ᵥ g.ofLp) - k_inf ⬝ᵥ ρv| ≤
-      ‖rc‖ * (‖g‖ * ‖Jc - J₀‖ + ε_k) + ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖ *
-        ‖rc - WithLp.toLp 2 ρv‖ := by
-    rw [hdec]
-    refine (abs_add_three _ _ _).trans ?_
-    nlinarith [b1, b2, b3]
-  have hexp : -(m : ℝ)⁻¹ * (rc.ofLp ⬝ᵥ (Jc *ᵥ g.ofLp)) + (m : ℝ)⁻¹ * (k_inf ⬝ᵥ ρv) =
-      -(m : ℝ)⁻¹ * (rc.ofLp ⬝ᵥ (Jc *ᵥ g.ofLp) - k_inf ⬝ᵥ ρv) := by ring
-  rw [hexp, abs_mul, abs_neg, abs_of_pos (inv_pos.2 hm)]
-  exact mul_le_mul_of_nonneg_left hkey (inv_nonneg.2 hm.le)
+  have hexp (u v : ℝ) : -(m : ℝ)⁻¹ * u + (m : ℝ)⁻¹ * v = -((m : ℝ)⁻¹ * (u - v)) := by ring
+  rw [hexp, abs_neg, abs_mul, abs_of_pos (inv_pos.2 hm)]
+  exact mul_le_mul_of_nonneg_left
+    (abs_dotProduct_mulVec_sub_dotProduct_le _ _ g k_inf rc (WithLp.toLp 2 _) hk)
+    (inv_nonneg.2 hm.le)
+
+/-- The test-point prediction error is continuous on `[0, ∞)` along a forward gradient flow. -/
+lemma continuousOn_predictionError {L : EuclideanSpace ℝ (Fin P) → ℝ}
+    {θ₀ : EuclideanSpace ℝ (Fin P)} {θ_traj : ℝ → EuclideanSpace ℝ (Fin P)}
+    (hflow : ForwardGFTrajectory L θ₀ θ_traj) (g : EuclideanSpace ℝ (Fin P))
+    (K_inf : Matrix (Fin m) (Fin m) ℝ) (a : Fin m → ℝ) (r₀ : EuclideanSpace ℝ (Fin m)) :
+    ContinuousOn (fun s => ⟪g, θ_traj s - θ₀⟫ + a ⬝ᵥ (r₀.ofLp -
+      NormedSpace.exp (-(s / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp)) (Set.Ici 0) := by
+  have hexp : Continuous fun s : ℝ => NormedSpace.exp (-(s / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp :=
+    continuous_iff_continuousAt.2 fun s => (PiLp.continuous_ofLp 2 _).continuousAt.comp
+      (matrix_exp_residual_trajectory_hasDerivAt K_inf r₀ s).continuousAt
+  exact (continuousOn_const.inner (hflow.continuousOn.sub continuousOn_const)).add
+    (Continuous.dotProduct continuous_const (continuous_const.sub hexp)).continuousOn
+
+/-- **The training residual on a finite window.** Along a forward gradient flow of the MSE loss the
+residual does not grow, and if the empirical kernel stays within `ε_K` of a positive semidefinite
+matrix `K_inf`, the residual stays within `m⁻¹ ε_K ‖r₀‖ s` of `exp(-(s/m) K_inf) r₀`. -/
+lemma norm_trainingResidual_le_and_sub_matrix_exp_le
+    (f : ι → EuclideanSpace ℝ (Fin P) → ℝ) (X : Fin m → ι) (y : EuclideanSpace ℝ (Fin m))
+    (hm : 0 < (m : ℝ)) {θ₀ : EuclideanSpace ℝ (Fin P)} {θ_traj : ℝ → EuclideanSpace ℝ (Fin P)}
+    (hflow : ForwardGFTrajectory (mseLoss f X y) θ₀ θ_traj)
+    (hdiff : ∀ t : ℝ, ∀ β : Fin m, DifferentiableAt ℝ (fun θ' => f (X β) θ') (θ_traj t))
+    {T : ℝ} (hT : 0 ≤ T) {K_inf : Matrix (Fin m) (Fin m) ℝ} (hK_inf : K_inf.PosSemidef) {ε_K : ℝ}
+    (hK : ∀ s ∈ Set.Icc 0 T, ‖empiricalNTKMatrix f X (θ_traj s) - K_inf‖ ≤ ε_K) {s : ℝ}
+    (hs : s ∈ Set.Icc 0 T) :
+    ‖trainingResidual f X y (θ_traj s)‖ ≤ ‖trainingResidual f X y θ₀‖ ∧
+      ‖trainingResidual f X y (θ_traj s) - WithLp.toLp 2 (NormedSpace.exp (-(s / (m : ℝ)) •
+        K_inf) *ᵥ (trainingResidual f X y θ₀).ofLp)‖ ≤
+          (m : ℝ)⁻¹ * (ε_K * ‖trainingResidual f X y θ₀‖) * s := by
+  have hrc : ContinuousOn (fun s => trainingResidual f X y (θ_traj s)) (Set.Icc 0 T) :=
+    continuousOn_trainingResidual_comp f X y
+      (hflow.continuousOn.mono Set.Icc_subset_Ici_self) fun t _ => hdiff t
+  have hode : ∀ t ∈ Set.Ioo (0 : ℝ) T, HasDerivAt (fun s => trainingResidual f X y (θ_traj s))
+      (WithLp.toLp 2 (-(m : ℝ)⁻¹ • ((empiricalNTKMatrix f X (θ_traj t)) *ᵥ
+        (trainingResidual f X y (θ_traj t)).ofLp))) t := fun t ht =>
+    gradient_flow_residual_vector_ode f X y t (hflow.ode t ht.1) (hdiff t)
+  have hpsd : ∀ s ∈ Set.Icc (0 : ℝ) T, ∀ v : EuclideanSpace ℝ (Fin m),
+      0 ≤ v.ofLp ⬝ᵥ (empiricalNTKMatrix f X (θ_traj s) *ᵥ v.ofLp) := fun s _ v => by
+    simpa using dotProduct_mulVec_nonneg_of_posSemidef
+      (empiricalNTKMatrix_posSemidef f X (θ_traj s)) v
+  constructor
+  · simpa [hflow.init] using residual_norm_exponential_decay_timeVarying_Icc
+      (fun s => empiricalNTKMatrix f X (θ_traj s)) 0 T _
+      (fun s hs v => by simpa using hpsd s hs v) hrc hode hm s hs
+  · simpa only [hflow.init] using residual_sub_matrix_exp_le
+      (fun s => empiricalNTKMatrix f X (θ_traj s)) K_inf _ hT hm hrc hode hpsd
+      (fun v => by simpa using dotProduct_mulVec_nonneg_of_posSemidef hK_inf v) hK s hs
 
 /-- **Deterministic test-point prediction error along a gradient flow.** Let `θ(t)` be a forward
 gradient flow of the MSE loss of `f` on `X`, `g = ∇_θ f(x; θ₀)` the tangent feature at a test input
@@ -212,92 +256,30 @@ theorem abs_inner_displacement_add_frozenPrediction_le
         t * ((m : ℝ)⁻¹ * (‖g‖ * ε_J * ‖trainingResidual f X y θ₀‖ +
           ε_k * ‖trainingResidual f X y θ₀‖ + ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖ *
             ((m : ℝ)⁻¹ * (ε_K * ‖trainingResidual f X y θ₀‖) * T))) := by
-  set r₀ := trainingResidual f X y θ₀ with hr₀
-  set r : ℝ → EuclideanSpace ℝ (Fin m) := fun s => trainingResidual f X y (θ_traj s) with hr
-  have hKsymm : K_inf.IsHermitian := hK_inf.isHermitian
-  have hrc : ContinuousOn r (Set.Icc 0 T) :=
-    (continuousOn_trainingResidual_comp f X y (s := Set.Icc 0 T)
-      (hflow.continuousOn.mono Set.Icc_subset_Ici_self) fun t _ => hdiff t)
-  have hr_ode : ∀ t ∈ Set.Ioo (0 : ℝ) T, HasDerivAt r (WithLp.toLp 2 (-(m : ℝ)⁻¹ •
-      ((empiricalNTKMatrix f X (θ_traj t)) *ᵥ (r t).ofLp))) t := fun t ht =>
-    gradient_flow_residual_vector_ode f X y t (hflow.ode t ht.1) (hdiff t)
-  have hK_psd : ∀ s ∈ Set.Icc (0 : ℝ) T, ∀ v : EuclideanSpace ℝ (Fin m),
-      0 ≤ v.ofLp ⬝ᵥ (empiricalNTKMatrix f X (θ_traj s) *ᵥ v.ofLp) := fun s _ v => by
-    simpa using dotProduct_mulVec_nonneg_of_posSemidef
-      (empiricalNTKMatrix_posSemidef f X (θ_traj s)) v
-  have hr0 : r 0 = r₀ := by simp [hr, hr₀, hflow.init]
-  have hrnorm : ∀ s ∈ Set.Icc (0 : ℝ) T, ‖r s‖ ≤ ‖r₀‖ := fun s hs => by
-    have h := residual_norm_exponential_decay_timeVarying_Icc
-      (fun s => empiricalNTKMatrix f X (θ_traj s)) 0 T hT r
-      (fun s hs v => by simpa using hK_psd s hs v) hrc hr_ode hm s hs
-    simpa [hr0] using h
-  have hres := residual_sub_matrix_exp_le (fun s => empiricalNTKMatrix f X (θ_traj s)) K_inf r hT hm
-    hrc hr_ode hK_psd (fun v => by simpa using dotProduct_mulVec_nonneg_of_posSemidef hK_inf v) hK
-  set ρ : ℝ → EuclideanSpace ℝ (Fin m) := fun s =>
-    WithLp.toLp 2 (NormedSpace.exp (-(s / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp) with hρ
-  set C : ℝ := (m : ℝ)⁻¹ * (‖g‖ * ε_J * ‖r₀‖ + ε_k * ‖r₀‖ +
-    ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖ * ((m : ℝ)⁻¹ * (ε_K * ‖r₀‖) * T)) with hC
-  -- the error curve
-  set e : ℝ → ℝ := fun s => ⟪g, θ_traj s - θ₀⟫ + a ⬝ᵥ (r₀.ofLp -
-    NormedSpace.exp (-(s / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp) with he
-  have he0 : e 0 = 0 := by
-    simp [he, hflow.init]
-  have hecont : ContinuousOn e (Set.Icc 0 T) := by
-    intro s hs
-    have h1 : ContinuousWithinAt (fun s => ⟪g, θ_traj s - θ₀⟫) (Set.Icc 0 T) s :=
-      ((continuous_const.inner (continuous_id.sub continuous_const)).comp_continuousOn
-        (hflow.continuousOn.mono Set.Icc_subset_Ici_self)) s hs
-    have h2 := (hasDerivAt_frozenPrediction K_inf hKsymm a k_inf hKa r₀ s).continuousAt
-    have h2' : ContinuousAt (fun u : ℝ => a ⬝ᵥ (r₀.ofLp -
-        NormedSpace.exp (-(u / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp)) s := by
-      convert h2.neg using 1
-      funext u
-      simp
-    exact h1.add h2'.continuousWithinAt
+  intro t ht
   have hεK : 0 ≤ ε_K := (norm_nonneg _).trans (hK 0 ⟨le_rfl, hT⟩)
   have hεJ : 0 ≤ ε_J := (norm_nonneg _).trans (hJ 0 ⟨le_rfl, hT⟩)
   have hεk : 0 ≤ ε_k := (norm_nonneg _).trans hk
-  -- pointwise derivative bound
-  have hbound : ∀ c ∈ Set.Ioo (0 : ℝ) T, ∃ e' : ℝ, HasDerivAt e e' c ∧ |e'| ≤ C := by
-    intro c hc
-    have hcI : c ∈ Set.Icc (0 : ℝ) T := Set.Ioo_subset_Icc_self hc
-    obtain ⟨e', hde, hbe⟩ := hasDerivAt_predictionError_abs_le f X y hm g K_inf hKsymm a k_inf hKa
-      r₀ (hflow.ode c hc.1) (hdiff c) hk
-    refine ⟨e', hde, hbe.trans ?_⟩
-    have hres' := hres c hcI
-    rw [hr0] at hres'
-    have hrc_norm : ‖r c‖ ≤ ‖r₀‖ := hrnorm c hcI
-    have hJc := hJ c hcI
-    have hres'' : ‖r c - ρ c‖ ≤ (m : ℝ)⁻¹ * (ε_K * ‖r₀‖) * T :=
-      hres'.trans (mul_le_mul_of_nonneg_left hc.2.le (by positivity))
-    rw [hC]
-    refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hm.le)
-    have hg0 := norm_nonneg g
-    have hkn := norm_nonneg (WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))
-    calc ‖r c‖ * (‖g‖ * ‖outputJacobian f X (θ_traj c) - outputJacobian f X θ₀‖ + ε_k) +
-          ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖ * ‖r c - ρ c‖
-        ≤ ‖r₀‖ * (‖g‖ * ε_J + ε_k) + ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖ *
-          ((m : ℝ)⁻¹ * (ε_K * ‖r₀‖) * T) := by
-          gcongr
-      _ = _ := by ring
-  intro t ht
-  rcases ht.1.eq_or_lt with h0 | hpos
-  · subst h0
-    have := he0
-    simp only [he] at this ⊢
-    simpa using this
-  · choose! e' he' hb using hbound
-    obtain ⟨c, hc, hcs⟩ :=
-      exists_hasDerivAt_eq_slope e e' hpos (hecont.mono (Set.Icc_subset_Icc_right ht.2))
-      (fun x hx => he' x ⟨hx.1, hx.2.trans_le ht.2⟩)
-    have hct : |e' c| ≤ C := hb c ⟨hc.1, hc.2.trans_le ht.2⟩
-    have : e t = e' c * t := by
-      rw [he0, sub_zero, sub_zero] at hcs
-      field_simp at hcs
-      linarith
-    change |e t| ≤ t * C
-    rw [this, abs_mul, abs_of_pos hpos, mul_comm]
-    exact mul_le_mul_of_nonneg_left hct hpos.le
+  have hmean := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
+    (C := (m : ℝ)⁻¹ * (‖g‖ * ε_J * ‖trainingResidual f X y θ₀‖ +
+      ε_k * ‖trainingResidual f X y θ₀‖ + ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖ *
+        ((m : ℝ)⁻¹ * (ε_K * ‖trainingResidual f X y θ₀‖) * T)))
+    ((continuousOn_predictionError hflow g K_inf a (trainingResidual f X y θ₀)).mono
+      Set.Icc_subset_Ici_self) (fun c hc => ?_) (Set.left_mem_Icc.2 hT) ht
+  · rw [sub_zero, abs_of_nonneg ht.1, mul_comm _ t] at hmean
+    simpa [hflow.init] using hmean
+  obtain ⟨e', hde, hbe⟩ := hasDerivAt_predictionError_abs_le f X y hm g K_inf hK_inf.isHermitian a
+    k_inf hKa (trainingResidual f X y θ₀) (hflow.ode c hc.1) (hdiff c) hk
+  have hcI := Set.Ioo_subset_Icc_self hc
+  obtain ⟨hr, hρ⟩ :=
+    norm_trainingResidual_le_and_sub_matrix_exp_le f X y hm hflow hdiff hT hK_inf hK hcI
+  have hρ' := hρ.trans (mul_le_mul_of_nonneg_left hc.2.le (by positivity))
+  refine ⟨e', hde, hbe.trans (mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hm.le))⟩
+  have h1 := mul_le_mul hr (add_le_add_left (mul_le_mul_of_nonneg_left (hJ c hcI) (norm_nonneg g))
+    ε_k) (by positivity) (norm_nonneg _)
+  have h2 := mul_le_mul_of_nonneg_left hρ'
+    (norm_nonneg (WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m)))
+  linarith only [h1, h2]
 
 /-- **Exponentially decaying derivative gives a small tail.** If `e` is continuous on `[S, ∞)` and
 differentiable on `(S, ∞)` with `|e'(s)| ≤ B exp(-ν s)`, `ν > 0`, then for every `t ≥ S`,
@@ -306,46 +288,25 @@ lemma abs_sub_le_of_abs_deriv_le_exp {e : ℝ → ℝ} {S B ν : ℝ} (hν : 0 <
     (hec : ContinuousOn e (Set.Ici S))
     (hd : ∀ s, S < s → ∃ e' : ℝ, HasDerivAt e e' s ∧ |e'| ≤ B * Real.exp (-ν * s))
     {t : ℝ} (ht : S ≤ t) : |e t - e S| ≤ B / ν * Real.exp (-ν * S) := by
-  have hexp : ∀ s, HasDerivAt (fun s => B / ν * Real.exp (-ν * s)) (-(B * Real.exp (-ν * s))) s :=
-    fun s => by
-      have := ((hasDerivAt_id s).const_mul (-ν)).exp.const_mul (B / ν)
-      refine this.congr_deriv ?_
-      simp only [id_eq]
-      field_simp
-  have hcexp : Continuous fun s => B / ν * Real.exp (-ν * s) := by fun_prop
-  have hdiff : DifferentiableOn ℝ e (interior (Set.Ici S)) := fun s hs => by
-    rw [interior_Ici] at hs
-    obtain ⟨e', he', -⟩ := hd s hs
-    exact he'.differentiableAt.differentiableWithinAt
-  -- antitone: e + (B/ν) exp(-ν ·)
-  have hanti : AntitoneOn (fun s => e s + B / ν * Real.exp (-ν * s)) (Set.Ici S) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Ici S) (hec.add hcexp.continuousOn)
-      (hdiff.add (fun s _ => (hexp s).differentiableAt.differentiableWithinAt)) fun s hs => ?_
-    rw [interior_Ici] at hs
-    obtain ⟨e', he', hb⟩ := hd s hs
-    have h : HasDerivAt (fun s => e s + B / ν * Real.exp (-ν * s))
-        (e' + -(B * Real.exp (-ν * s))) s := he'.add (hexp s)
-    rw [h.deriv]
-    linarith [(abs_le.1 hb).2]
-  have hmono : MonotoneOn (fun s => e s - B / ν * Real.exp (-ν * s)) (Set.Ici S) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Ici S) (hec.sub hcexp.continuousOn)
-      (hdiff.sub (fun s _ => (hexp s).differentiableAt.differentiableWithinAt)) fun s hs => ?_
-    rw [interior_Ici] at hs
-    obtain ⟨e', he', hb⟩ := hd s hs
-    have h : HasDerivAt (fun s => e s - B / ν * Real.exp (-ν * s))
-        (e' - -(B * Real.exp (-ν * s))) s := he'.sub (hexp s)
-    rw [h.deriv]
-    linarith [(abs_le.1 hb).1]
-  have h1 := hanti (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 ht) ht
-  have h2 := hmono (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 ht) ht
-  have hpos : 0 ≤ B / ν * Real.exp (-ν * t) := by
-    have : 0 ≤ B := by
-      obtain ⟨e', -, hb⟩ := hd (S + 1) (by linarith)
-      exact (mul_nonneg_iff_of_pos_right (Real.exp_pos _)).1 ((abs_nonneg _).trans hb)
-    positivity
-  rw [abs_le]
-  simp only at h1 h2
-  constructor <;> nlinarith
+  have hB : 0 ≤ B := by
+    obtain ⟨e', -, hb⟩ := hd (S + 1) (by linarith)
+    exact (mul_nonneg_iff_of_pos_right (Real.exp_pos _)).1 ((abs_nonneg _).trans hb)
+  have hexp (s : ℝ) : HasDerivAt (fun s => -(B / ν * Real.exp (-ν * s)))
+      (B * Real.exp (-ν * s)) s := by
+    refine (((hasDerivAt_id s).const_mul (-ν)).exp.const_mul (B / ν)).fun_neg.congr_deriv ?_
+    simp only [id_eq]
+    field_simp
+  choose! e' he' hb using hd
+  have h := norm_le_add_sub_of_inner_deriv_le (e := fun s => e s - e S)
+    ((hec.mono Set.Icc_subset_Ici_self).sub continuousOn_const)
+    (fun s hs => (he' s hs.1).sub_const (e S)) (fun s _ => (hexp s).continuousAt.continuousWithinAt)
+    (fun s _ => hexp s) (fun s _ => by positivity) (fun s hs => (real_inner_le_norm _ _).trans ?_)
+    (Set.right_mem_Icc.2 ht)
+  · rw [sub_self, norm_zero, Real.norm_eq_abs] at h
+    have hpos : 0 ≤ B / ν * Real.exp (-ν * t) := by positivity
+    linarith only [h, hpos]
+  · rw [mul_comm]
+    exact mul_le_mul_of_nonneg_right (hb s hs.1) (norm_nonneg _)
 
 /-- **Uniform-in-time prediction error under exponential residual decay.** Suppose, in addition to
 the hypotheses of `abs_inner_displacement_add_frozenPrediction_le` on a window `[0, S]`, that the
@@ -381,76 +342,37 @@ theorem abs_inner_displacement_add_frozenPrediction_le_of_exp_decay
             ((m : ℝ)⁻¹ * (ε_K * ‖trainingResidual f X y θ₀‖) * S))) +
         ((m : ℝ)⁻¹ * ‖trainingResidual f X y θ₀‖ * (‖g‖ * ε_J + ε_k +
           2 * ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖)) / ν * Real.exp (-ν * S) := by
-  set r₀ := trainingResidual f X y θ₀ with hr₀
-  set kn : ℝ := ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖ with hkn
-  have hKsymm : K_inf.IsHermitian := hK_inf.isHermitian
   have hfin := abs_inner_displacement_add_frozenPrediction_le f X y hm hflow hdiff g hS K_inf hK_inf
     a k_inf hKa (fun s hs => hJ s hs.1) hK hk
-  set e : ℝ → ℝ := fun s => ⟪g, θ_traj s - θ₀⟫ + a ⬝ᵥ (r₀.ofLp -
-    NormedSpace.exp (-(s / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp) with he
   have hεJ : 0 ≤ ε_J := (norm_nonneg _).trans (hJ 0 le_rfl)
   have hεk : 0 ≤ ε_k := (norm_nonneg _).trans hk
   have hεK : 0 ≤ ε_K := (norm_nonneg _).trans (hK 0 ⟨le_rfl, hS⟩)
-  have hr0n := norm_nonneg r₀
-  have hkn0 : 0 ≤ kn := norm_nonneg _
-  have hg0 := norm_nonneg g
-  set Bc : ℝ := (m : ℝ)⁻¹ * ‖r₀‖ * (‖g‖ * ε_J + ε_k + 2 * kn) with hBc
-  have hBc0 : 0 ≤ Bc := by positivity
-  have hecont : ContinuousOn e (Set.Ici 0) := by
-    intro s hs
-    have h1 : ContinuousWithinAt (fun s => ⟪g, θ_traj s - θ₀⟫) (Set.Ici 0) s :=
-      ((continuous_const.inner (continuous_id.sub continuous_const)).comp_continuousOn
-        hflow.continuousOn) s hs
-    have h2 := (hasDerivAt_frozenPrediction K_inf hKsymm a k_inf hKa r₀ s).continuousAt
-    have h2' : ContinuousAt (fun u : ℝ => a ⬝ᵥ (r₀.ofLp -
-        NormedSpace.exp (-(u / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp)) s := by
-      convert h2.neg using 1
-      funext u
-      simp
-    exact h1.add h2'.continuousWithinAt
-  have hSfin : |e S| ≤ S * ((m : ℝ)⁻¹ * (‖g‖ * ε_J * ‖r₀‖ + ε_k * ‖r₀‖ +
-      kn * ((m : ℝ)⁻¹ * (ε_K * ‖r₀‖) * S))) := hfin S ⟨hS, le_rfl⟩
-  have htail : ∀ t, S ≤ t → |e t - e S| ≤ Bc / ν * Real.exp (-ν * S) := fun t ht =>
-    abs_sub_le_of_abs_deriv_le_exp hν (hecont.mono (Set.Ici_subset_Ici.2 hS)) (fun s hs => by
-      have hs0 : 0 ≤ s := hS.trans hs.le
-      obtain ⟨e', hde, hbe⟩ := hasDerivAt_predictionError_abs_le f X y hm g K_inf hKsymm a k_inf
-        hKa r₀ (hflow.ode s (hS.trans_lt hs)) (hdiff s) hk
-      refine ⟨e', hde, hbe.trans ?_⟩
-      have hrs := hr s hs0
-      have hρs : ‖(WithLp.toLp 2 (NormedSpace.exp (-(s / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp) :
-          EuclideanSpace ℝ (Fin m))‖ ≤ ‖r₀‖ * Real.exp (-ν * s) :=
-        (matrix_exp_residual_decay K_inf r₀ lam hlam hm s hs0).trans (mul_le_mul_of_nonneg_left
-          (Real.exp_le_exp.2 (by nlinarith [mul_nonneg hs0 (sub_nonneg.2 hνlam)])) hr0n)
-      have hdiffn : ‖trainingResidual f X y (θ_traj s) -
-          WithLp.toLp 2 (NormedSpace.exp (-(s / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp)‖ ≤
-          2 * (‖r₀‖ * Real.exp (-ν * s)) :=
-        (norm_sub_le _ _).trans (by linarith)
-      have hJs := hJ s hs0
-      have hexp0 := Real.exp_pos (-ν * s)
-      calc (m : ℝ)⁻¹ * (‖trainingResidual f X y (θ_traj s)‖ *
-            (‖g‖ * ‖outputJacobian f X (θ_traj s) - outputJacobian f X θ₀‖ + ε_k) +
-          kn * ‖trainingResidual f X y (θ_traj s) -
-            WithLp.toLp 2 (NormedSpace.exp (-(s / (m : ℝ)) • K_inf) *ᵥ r₀.ofLp)‖)
-          ≤ (m : ℝ)⁻¹ * (‖r₀‖ * Real.exp (-ν * s) * (‖g‖ * ε_J + ε_k) +
-            kn * (2 * (‖r₀‖ * Real.exp (-ν * s)))) := by
-            gcongr
-        _ = Bc * Real.exp (-ν * s) := by rw [hBc]; ring) ht
   intro t ht
-  by_cases hts : t ≤ S
-  · refine (hfin t ⟨ht, hts⟩).trans ?_
-    have hbr : 0 ≤ (m : ℝ)⁻¹ * (‖g‖ * ε_J * ‖r₀‖ + ε_k * ‖r₀‖ +
-        kn * ((m : ℝ)⁻¹ * (ε_K * ‖r₀‖) * S)) := by positivity
-    have : t * ((m : ℝ)⁻¹ * (‖g‖ * ε_J * ‖r₀‖ + ε_k * ‖r₀‖ +
-        kn * ((m : ℝ)⁻¹ * (ε_K * ‖r₀‖) * S))) ≤ S * ((m : ℝ)⁻¹ * (‖g‖ * ε_J * ‖r₀‖ + ε_k * ‖r₀‖ +
-        kn * ((m : ℝ)⁻¹ * (ε_K * ‖r₀‖) * S))) := mul_le_mul_of_nonneg_right hts hbr
-    have htl : 0 ≤ Bc / ν * Real.exp (-ν * S) := by positivity
-    linarith
-  · have hSt : S ≤ t := (not_le.1 hts).le
-    have h1 := htail t hSt
-    have h2 : |e t| ≤ |e S| + |e t - e S| := by
-      have := abs_add_le (e S) (e t - e S)
-      simpa using this
-    exact h2.trans (add_le_add hSfin h1)
+  rcases le_total t S with hts | hSt
+  · refine (hfin t ⟨ht, hts⟩).trans
+      ((mul_le_mul_of_nonneg_right hts (by positivity)).trans (le_add_of_nonneg_right ?_))
+    positivity
+  have htail := abs_sub_le_of_abs_deriv_le_exp hν
+    ((continuousOn_predictionError hflow g K_inf a (trainingResidual f X y θ₀)).mono
+      (Set.Ici_subset_Ici.2 hS)) (B := (m : ℝ)⁻¹ * ‖trainingResidual f X y θ₀‖ * (‖g‖ * ε_J + ε_k +
+        2 * ‖(WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m))‖)) (fun s hs => ?_) hSt
+  · have h := (abs_sub_abs_le_abs_sub _ _).trans htail
+    linarith only [h, hfin S ⟨hS, le_rfl⟩]
+  have hs0 : 0 ≤ s := hS.trans hs.le
+  obtain ⟨e', hde, hbe⟩ := hasDerivAt_predictionError_abs_le f X y hm g K_inf hK_inf.isHermitian a
+    k_inf hKa (trainingResidual f X y θ₀) (hflow.ode s (hS.trans_lt hs)) (hdiff s) hk
+  refine ⟨e', hde, hbe.trans ?_⟩
+  have hνs := mul_le_mul_of_nonneg_right hνlam hs0
+  have hexp : Real.exp (-(lam / m) * s) ≤ Real.exp (-ν * s) :=
+    Real.exp_le_exp.2 (by linarith only [hνs])
+  have hρ := (matrix_exp_residual_decay K_inf (trainingResidual f X y θ₀) lam hlam hm s hs0).trans
+    (mul_le_mul_of_nonneg_left hexp (norm_nonneg _))
+  have h1 := mul_le_mul (hr s hs0) (add_le_add_left (mul_le_mul_of_nonneg_left (hJ s hs0)
+    (norm_nonneg g)) ε_k) (by positivity) (by positivity)
+  have h2 := mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (add_le_add (hr s hs0) hρ))
+    (norm_nonneg (WithLp.toLp 2 k_inf : EuclideanSpace ℝ (Fin m)))
+  refine (mul_le_mul_of_nonneg_left (add_le_add h1 h2) (inv_nonneg.2 hm.le)).trans_eq ?_
+  ring
 
 end NTK
 

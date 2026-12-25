@@ -181,8 +181,8 @@ private theorem variance_comp_inv_sqrt_mul_sum_rademacherMeasure_le {f : ℝ →
     have hω : |ω m| = 1 := by rcases hω with h | h <;> simp [h]
     have h1 := abs_sq_slope_sub_sq_deriv_le hf hM hL hpos
       (u := h * ∑ k ∈ Finset.range m, ω k) (v := h * ∑ k ∈ Finset.range (m + 1), ω k) (by
-        rw [Finset.sum_range_succ, ← mul_sub, sub_add_cancel_left, abs_mul, abs_neg, hω, mul_one,
-          abs_of_pos hpos])
+        rw [Finset.sum_range_succ, ← mul_sub, sub_add_cancel_left]
+        simp [abs_mul, hω, abs_of_pos hpos])
     rw [hsq, one_div_mul_eq_div]
     linarith [(abs_le.1 h1).2]
   have i1 : Integrable (fun ω => ((m : ℝ) + 1) / 4 * (f (h * ∑ k ∈ Finset.range m, ω k + h) -

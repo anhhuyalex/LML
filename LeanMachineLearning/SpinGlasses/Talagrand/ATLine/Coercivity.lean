@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.EqualVariancePair
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStepOverlap
@@ -331,9 +332,7 @@ variable {ν : Measure ℝ} [IsProbabilityMeasure ν]
 private theorem integrable_integral_of_abs_le_one {F : ℝ → ℝ} (hF : Measurable F)
     (h1 : ∀ x, |F x| ≤ 1) (w : ℝ) :
     Integrable (fun h => ∫ z, F (h + w * z) ∂gaussianReal 0 1) ν :=
-  (Integrable.of_bound (μ := ν.prod (gaussianReal 0 1)) (f := fun p => F (p.1 + w * p.2))
-    (by fun_prop : Measurable _).aestronglyMeasurable 1
-      (.of_forall fun _ => h1 _)).integral_prod_left
+  integrable_integral_comp_of_bound hF.stronglyMeasurable h1 (by fun_prop)
 
 /-- The mean overlap is at most one. -/
 theorem integral_integral_tanh_sq_le_one (w : ℝ) :

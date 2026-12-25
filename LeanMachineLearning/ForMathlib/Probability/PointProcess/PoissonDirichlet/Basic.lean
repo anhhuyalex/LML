@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfIoi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.CharFun
@@ -109,6 +110,26 @@ theorem zetaPoissonMeasure_Ioi {ζ s : ℝ} (hζ : 0 < ζ) (hs : 0 < s) :
     field_simp
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
     exact mul_nonneg hζ.le (Real.rpow_nonneg (le_of_lt (lt_trans hs (mem_Ioi.mp hx))) _)
+
+/-- For `ζ ≤ 0` the density is not positive, and the intensity is zero. -/
+theorem zetaPoissonMeasure_of_nonpos {ζ : ℝ} (hζ : ζ ≤ 0) : zetaPoissonMeasure ζ = 0 := by
+  rw [zetaPoissonMeasure_def]
+  convert withDensity_zero (μ := (volume : Measure ℝ)) using 2
+  funext x
+  split_ifs with hx
+  · exact ENNReal.ofReal_eq_zero.2 (mul_nonpos_of_nonpos_of_nonneg hζ (Real.rpow_nonneg hx.le _))
+  · rfl
+
+/-- **The tails determine the intensity.** A measure on `(0, ∞)` with mass `c s ^ (-ζ)` above every
+`s > 0` is `c` times the intensity `ζ x ^ (-1 - ζ) dx`. -/
+theorem eq_smul_zetaPoissonMeasure_of_Ioi {ζ : ℝ} (hζ : 0 < ζ) {c : ℝ≥0∞} (hc : c ≠ ∞)
+    {μ : Measure ℝ} (h0 : ∀ᵐ x ∂μ, 0 < x)
+    (h : ∀ s, 0 < s → μ (Ioi s) = c * ENNReal.ofReal (s ^ (-ζ))) :
+    μ = c • zetaPoissonMeasure ζ := by
+  refine Measure.ext_of_Ioi_of_lt (a := 0) (by simpa [ae_iff, Iic] using h0)
+    (by simp [zetaPoissonMeasure_Iic_zero]) (fun s hs => ?_) fun s hs => ?_
+  · exact h s hs ▸ ENNReal.mul_ne_top hc ENNReal.ofReal_ne_top
+  · rw [h s hs, smul_apply, zetaPoissonMeasure_Ioi hζ hs, smul_eq_mul]
 
 /-- The mass of the intensity above one is exactly one. -/
 theorem zetaPoissonMeasure_Ioi_one {ζ : ℝ} (hζ : 0 < ζ) :

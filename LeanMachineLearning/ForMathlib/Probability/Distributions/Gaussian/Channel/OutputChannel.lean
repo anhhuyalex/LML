@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSplit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.SmoothingDerivatives
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The free entropy of the output channel of a generalized linear model
@@ -152,16 +153,6 @@ theorem measurable_nonlinearKernel (hφ : Measurable (Function.uncurry φ)) :
   exact (StronglyMeasurable.integral_prod_right' (ν := P)
     (f := fun p : (ℝ × ℝ) × A => exp (p.1.1 * φ p.1.2 p.2 - φ p.1.2 p.2 ^ 2 / 2))
     (by fun_prop : Measurable _).stronglyMeasurable).measurable
-
-private theorem abs_exp_sub_exp_le {u v b : ℝ} (hu : u ≤ b) (hv : v ≤ b) :
-    |exp u - exp v| ≤ exp b * |u - v| := by
-  wlog h : v ≤ u generalizing u v
-  · rw [abs_sub_comm, abs_sub_comm u]
-    exact this hv hu (le_of_not_ge h)
-  rw [abs_of_nonneg (sub_nonneg.2 (exp_le_exp.2 h)), abs_of_nonneg (sub_nonneg.2 h)]
-  have h1 := mul_le_mul_of_nonneg_left (add_one_le_exp (v - u)) (exp_pos u).le
-  rw [← exp_add, add_sub_cancel] at h1
-  linarith [mul_le_mul_of_nonneg_right (exp_le_exp.2 hu) (sub_nonneg.2 h)]
 
 theorem lipschitzWith_nonlinearKernel {L : ℝ≥0} (hφ : Measurable (Function.uncurry φ))
     (hB : ∀ s a, |φ s a| ≤ B) (hL : ∀ a, LipschitzWith L fun s => φ s a) (y : ℝ) :

@@ -65,12 +65,9 @@ theorem sk_T_pair_recurrence_div_uniform {Θ : Set (ℝ × ℝ × ℝ)}
     sk_T_pair_recurrence_finset_uniform hΘ s L S p hp hLp hSp a b hord u₀ hu₀ href
   refine ⟨A₀ * C, by positivity, fun β h q hx N E bmean νT α hE hb hν hα => ?_⟩
   subst hE
-  obtain rfl : bmean = _ := funext₂ hb
   have hD : A₀⁻¹ ≤ 1 - β ^ 2 * α := hα ▸ (hbd hx).2
   have hD0 : 1 - β ^ 2 * α ≠ 0 := ((inv_pos.2 hA₀0).trans_le hD).ne'
-  have h1 := hC β h q hx N
-  dsimp only at h1
-  rw [← hν, ← hν, ← hα] at h1
+  have h1 := hC β h q hx N bmean hb νT hν α hα
   rw [mul_div_assoc]
   refine (congrArg abs ?_).trans_le (abs_div_le_mul_of_inv_le hA₀0 hD h1)
   generalize 1 - β ^ 2 * α = D at hD0
@@ -191,8 +188,7 @@ theorem flagged_mul_min_max {R : Type*} [LinearOrder R] (f : R → ℝ) (c : ℝ
     (if l then f (if l = true ∧ s = true then min x y else x) - c else c) *
         (if s then f (if l = true ∧ s = true then max x y else y) - c else c) =
       (if l then f x - c else c) * (if s then f y - c else c) := by
-  cases l <;> cases s <;> simp
-  rcases le_total x y with h | h <;> simp [h, mul_comm]
+  rcases le_total x y with h | h <;> cases l <;> cases s <;> simp [h, mul_comm]
 
 /-- **The divided pair recurrence for unordered labels.** The factor `T(1,1;x,y)` is symmetric in
 `x` and `y`, so two pair factors belong to the same class if their unordered labels agree. -/

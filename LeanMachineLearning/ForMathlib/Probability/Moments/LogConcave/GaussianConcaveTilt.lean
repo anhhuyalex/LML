@@ -79,12 +79,9 @@ theorem integral_sub_integral_sq_tilted_pi_gaussianReal_le_mul {w : ℝ≥0} (hw
   set g : EuclideanSpace ℝ J → ℝ := (q + U) ∘ ψ.symm with hg
   have hmap : (P.tilted U).map ψ = (volume : Measure (EuclideanSpace ℝ J)).tilted g := by
     rw [hGU]; exact map_tilted_measurableEquiv ψ hψ
-  have hgz : ∀ z : EuclideanSpace ℝ J, g z + (1 / (2 * (w : ℝ))) * ‖z‖ ^ 2 = U z.ofLp := by
-    intro z
+  have hgz : ∀ z : EuclideanSpace ℝ J, g z + (1 / (2 * (w : ℝ))) * ‖z‖ ^ 2 = U z.ofLp := fun z => by
     simp only [hg, hq, Function.comp_apply, Pi.add_apply]
-    rw [EuclideanSpace.norm_sq_eq]
-    have : ψ.symm z = z.ofLp := rfl
-    rw [this]
+    rw [EuclideanSpace.norm_sq_eq, show ψ.symm z = z.ofLp from rfl]
     simp only [Real.norm_eq_abs, sq_abs]
     field_simp
     ring
@@ -104,10 +101,8 @@ theorem integral_sub_integral_sq_tilted_pi_gaussianReal_le_mul {w : ℝ≥0} (hw
   obtain ⟨hL, hv⟩ := ConcaveOn.memLp_and_variance_tilted_le (μ₀ := volume)
     (one_div_pos.2 (by positivity)) hconc hlip
   rw [← hmap] at hL hv
-  have hFm : MemLp F 2 (P.tilted U) := by
-    have := (memLp_map_measure_iff hlip.continuous.aestronglyMeasurable
-      ψ.measurable.aemeasurable).1 hL
-    exact this
+  have hFm : MemLp F 2 (P.tilted U) :=
+    (memLp_map_measure_iff hlip.continuous.aestronglyMeasurable ψ.measurable.aemeasurable).1 hL
   have hFv : Var[F; P.tilted U] ≤ w * A ^ 2 := by
     rw [variance_map hlip.continuous.aestronglyMeasurable.aemeasurable
       ψ.measurable.aemeasurable] at hv

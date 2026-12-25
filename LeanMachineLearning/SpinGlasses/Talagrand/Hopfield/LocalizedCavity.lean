@@ -78,7 +78,7 @@ private theorem integral_prod_localizedGibbs_erase_mul_le (hB : IsCompact B) (hB
       ∫ p, f p ∂(localizedGibbs B β a h s x).prod (localizedGibbs B β a h s x) := by
   have hprob (t : Finset ι) := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h)
     (s := t) (x := x) hB hB0
-  set γ := localizedGibbs B β a h (s.erase i) x
+  set γ := localizedGibbs B β a h (s.erase i) x with hγ
   have hi1 := integrable_localizedGibbs_prod (β := β) (a := a) (h := h) hB hB0 (s.erase i) x hf
   have hi2 := integrable_localizedGibbs_prod (β := β) (a := a) (h := h) hB hB0 (s.erase i) x
     (f := fun p => Real.cosh (β * ⟪x i, p.1⟫ + h) * (Real.cosh (β * ⟪x i, p.2⟫ + h) * f p))
@@ -88,9 +88,7 @@ private theorem integral_prod_localizedGibbs_erase_mul_le (hB : IsCompact B) (hB
   simp only [integral_localizedGibbs_eq_div hB hi (fun z => f (_, z)), smul_eq_mul,
     mul_left_comm _ (∫ z, Real.cosh (β * ⟪x i, z⟫ + h) ∂localizedGibbs B β a h (s.erase i) x)⁻¹,
     integral_const_mul]
-  change (∫ p, f p ∂γ.prod γ) * ((∫ z, Real.cosh (β * ⟪x i, z⟫ + h) ∂γ) ^ 2)⁻¹ ≤
-    (∫ z, Real.cosh (β * ⟪x i, z⟫ + h) ∂γ)⁻¹ * ((∫ z, Real.cosh (β * ⟪x i, z⟫ + h) ∂γ)⁻¹ *
-      ∫ z, Real.cosh (β * ⟪x i, z⟫ + h) * ∫ y, Real.cosh (β * ⟪x i, y⟫ + h) * f (z, y) ∂γ ∂γ)
+  simp only [← hγ]
   rw [← mul_assoc, ← sq, inv_pow, mul_comm]
   have h1 : ∫ z, Real.cosh (β * ⟪x i, z⟫ + h) *
       ∫ y, Real.cosh (β * ⟪x i, y⟫ + h) * f (z, y) ∂γ ∂γ =

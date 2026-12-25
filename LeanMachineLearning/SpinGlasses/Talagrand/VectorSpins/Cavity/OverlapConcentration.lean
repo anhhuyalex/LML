@@ -169,10 +169,8 @@ theorem skVectorCavityAverage_one_overlap_variance_eq_last_spin [IsProbabilityMe
         exact pow_le_pow_left₀ (abs_nonneg _) (abs_skVectorOverlapDeviation_le ξ hbound a b T u v
           (hT u v) x) 2 |>.trans' (by rw [sq_abs])⟩)]
   refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
-  have := skVector_overlap_variance_eq_last_spin μ ξ hξ hbound β (gt := fun ω p => gt p ω) hgt' hsym
-    a b u v (T u v) (hT u v)
-  simp only [skVectorOverlapDeviation, skVectorLastSpinDeviation, sq]
-  exact this.symm
+  exact (skVector_overlap_variance_eq_last_spin μ ξ hξ hbound β (gt := fun ω p => gt p ω) hgt' hsym
+    a b T u v (hT u v)).symm
 
 include hξ hbound in
 /-- **The bound `|ν₀(f)| ≤ K(d)/N`** of the proof of Theorem 1.12.1, summed over the matrix entries:
@@ -221,8 +219,7 @@ theorem abs_skVectorCavityAverage_zero_sum_le
         (abs_skVectorOverlapDeviation_le ξ hbound a b T u v (hT u v) x) (abs_nonneg _)
         (add_nonneg hr hr)⟩)]
   exact abs_double_sum_le _ fun u v =>
-    abs_skVectorCavityAverage_zero_overlap_le μ ξ hξ hbound β ρ q hgm hg'm hYm a b u v (T u v) (hT
-      u v)
+    abs_skVectorCavityAverage_zero_overlap_le μ ξ hξ hbound β ρ q hgm hg'm hYm a b T u v (hT u v)
       (hdec u v)
 
 include hξ hbound in
@@ -243,7 +240,7 @@ theorem skVectorCavityAverage_le_two_mul_add
     (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
       (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t) with hQ
   have hprob : ∀ ω, IsProbabilityMeasure (Q ω) := fun ω => by
-    have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
+    have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hbound N β ρ q
       (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
     exact inferInstance
   have hIX := integrable_integral_skVectorCavity (P := P) μ ξ hξ β ρ q hgm hg'm hYm t X hX
@@ -276,7 +273,7 @@ satisfies `A_T ≤ 2d⁴/(N+1) + 16 β² d² e^{20 β² d²} A_T^{1/2}(√(2B+ε
 cavity-overlap errors at `t = 1` are at most `2A + ε` and `2B + ε`. -/
 theorem skVector_overlap_variance_le_sqrt (hq : ∀ u v, q u v = q v u)
     (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2) (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
-    (hn : SKVectorCavityGaussianData P N d β q g g' Y)
+    (hn : SKVectorCavityGaussianData P N β q g g' Y)
     (hg : ∀ p ω, g p ω = gt ⟨(p.val.1.castSucc, p.val.2.castSucc),
       Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ ω)
     (hg' : ∀ i ω, g' i ω = gt ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩ ω)
@@ -390,7 +387,7 @@ theorem sum_overlap_variances_le (hβ : β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
       (∫ a, ξ a v ∂(μ.tilted (skVectorFieldExponent ξ β ρ q (fun w => Y w ω)))) ∂P)
     (hρ : ∀ u v, ρ u v = ∫ ω, ∫ a, ξ a u * ξ a v ∂(μ.tilted
       (skVectorFieldExponent ξ β ρ q (fun w => Y w ω))) ∂P)
-    (hn : SKVectorCavityGaussianData P N d β q g g' Y)
+    (hn : SKVectorCavityGaussianData P N β q g g' Y)
     (hg : ∀ p ω, g p ω = gt ⟨(p.val.1.castSucc, p.val.2.castSucc),
       Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ ω)
     (hg' : ∀ i ω, g' i ω = gt ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩ ω)
@@ -413,46 +410,30 @@ theorem sum_overlap_variances_le (hβ : β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
   have hqsym : ∀ u v, q u v = q v u := fun u v => by
     rw [hq u v, hq v u]
     exact integral_congr_ae (Filter.Eventually.of_forall fun ω => mul_comm _ _)
-  have hqb : ∀ u v, |q u v| ≤ d := abs_entry_le_of_sum_sq_le q hq2
-  have hρb : ∀ u v, |ρ u v| ≤ d := abs_entry_le_of_sum_sq_le ρ hρ2
   set ε : ℝ := 2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1) ^ 2 with hε
   have hε0 : 0 ≤ ε := by positivity
   -- the cavity-overlap errors are controlled by the full overlap errors
-  have hXA := skVectorCavityAverage_le_two_mul_add (P := P) μ ξ hξ hbound β ρ q hgm hg'm hYm 1
-    (fun τ => ∑ u, ∑ v, (skVectorCavityOverlap ξ N (τ 0) (τ 1) u v - q u v) ^ 2)
-    (fun τ => ∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 1 q u v τ ^ 2)
-    (measurable_nonneg_bounded_sq_overlap_sub (N := N) ξ hξ hbound 0 1 q hq2).1
-    (measurable_sum_sq_skVectorOverlapDeviation ξ hξ 0 1 q)
-    (measurable_nonneg_bounded_sq_overlap_sub (N := N) ξ hξ hbound 0 1 q hq2).2.2
-    (abs_sum_sq_skVectorOverlapDeviation_le ξ hbound 0 1 q hqb) ε
-    (fun τ => sum_sq_cavityOverlap_deviation_le ξ hbound 0 1 q τ)
-  have hXB := skVectorCavityAverage_le_two_mul_add (P := P) μ ξ hξ hbound β ρ q hgm hg'm hYm 1
-    (fun τ => ∑ u, ∑ v, (skVectorCavityOverlap ξ N (τ 0) (τ 0) u v - ρ u v) ^ 2)
-    (fun τ => ∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 0 ρ u v τ ^ 2)
-    (measurable_nonneg_bounded_sq_overlap_sub (N := N) ξ hξ hbound 0 0 ρ hρ2).1
-    (measurable_sum_sq_skVectorOverlapDeviation ξ hξ 0 0 ρ)
-    (measurable_nonneg_bounded_sq_overlap_sub (N := N) ξ hξ hbound 0 0 ρ hρ2).2.2
-    (abs_sum_sq_skVectorOverlapDeviation_le ξ hbound 0 0 ρ hρb) ε
-    (fun τ => sum_sq_cavityOverlap_deviation_le ξ hbound 0 0 ρ τ)
-  have hnn : ∀ G : (Fin 2 → Fin (N + 1) → α) → ℝ, (∀ σ, 0 ≤ G σ) →
-      0 ≤ skVectorCavityAverage μ ξ N β ρ q P g g' Y 1 (fun σ : Option (Option (Fin 2)) →
-        Fin (N + 1) → α => G fun c => σ (some (some c))) := fun G hG => by
+  have hX (b : Fin 2) (T : Fin d → Fin d → ℝ) (hT : ∑ u, ∑ v, T u v ^ 2 ≤ (d : ℝ) ^ 2) :=
+    skVectorCavityAverage_le_two_mul_add (P := P) μ ξ hξ hbound β ρ q hgm hg'm hYm 1
+      (fun τ => ∑ u, ∑ v, (skVectorCavityOverlap ξ N (τ 0) (τ b) u v - T u v) ^ 2)
+      (fun τ => ∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 b T u v τ ^ 2)
+      (measurable_nonneg_bounded_sq_overlap_sub (N := N) ξ hξ hbound 0 b T hT).1
+      (measurable_sum_sq_skVectorOverlapDeviation ξ hξ 0 b T)
+      (measurable_nonneg_bounded_sq_overlap_sub (N := N) ξ hξ hbound 0 b T hT).2.2
+      (abs_sum_sq_skVectorOverlapDeviation_le ξ hbound 0 b T (abs_entry_le_of_sum_sq_le T hT)) ε
+      (sum_sq_cavityOverlap_deviation_le ξ hbound 0 b T)
+  have h0 (b : Fin 2) (T : Fin d → Fin d → ℝ) : 0 ≤ skVectorCavityAverage μ ξ N β ρ q P g g' Y 1
+      (fun σ : Option (Option (Fin 2)) → Fin (N + 1) → α => ∑ u, ∑ v,
+        skVectorOverlapDeviation ξ N 0 b T u v (fun c => σ (some (some c))) ^ 2) := by
     simp only [skVectorCavityAverage_def]
-    exact integral_nonneg fun _ => integral_nonneg fun σ => hG _
-  have hA0 := hnn (fun τ => ∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 1 q u v τ ^ 2) fun τ =>
-    Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun v _ => sq_nonneg _
-  have hB0 := hnn (fun τ => ∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 0 ρ u v τ ^ 2) fun τ =>
-    Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun v _ => sq_nonneg _
+    exact integral_nonneg fun _ => integral_nonneg fun _ =>
+      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
   have hsideA := skVector_overlap_variance_le_sqrt μ ξ hξ hbound β ρ q hqsym hq2 hρ2 hn hg hg' hgt
-    hsym 0 1 q
-    hq2 (fun u v Ψ hΨ => skVectorCavityAverage_zero_pair_mul_eq_zero μ ξ hξ hbound β ρ q hgm hYm
-      hind hq Ψ hΨ u v)
-    _ _ ε hXA hXB
+    hsym 0 1 q hq2 (fun u v Ψ hΨ => skVectorCavityAverage_zero_pair_mul_eq_zero μ ξ hξ hbound β ρ q
+      hgm hYm hind hq Ψ hΨ u v) _ _ ε (hX 1 q hq2) (hX 0 ρ hρ2)
   have hsideB := skVector_overlap_variance_le_sqrt μ ξ hξ hbound β ρ q hqsym hq2 hρ2 hn hg hg' hgt
-    hsym 0 0 ρ
-    hρ2 (fun u v Ψ hΨ => skVectorCavityAverage_zero_diag_mul_eq_zero μ ξ hξ hbound β ρ q hgm hYm
-      hind hρ Ψ hΨ u v)
-    _ _ ε hXA hXB
+    hsym 0 0 ρ hρ2 (fun u v Ψ hΨ => skVectorCavityAverage_zero_diag_mul_eq_zero μ ξ hξ hbound β ρ q
+      hgm hYm hind hρ Ψ hΨ u v) _ _ ε (hX 1 q hq2) (hX 0 ρ hρ2)
   -- the smallness of the contraction constant
   have hκ : 16 * β ^ 2 * (d : ℝ) ^ 2 * Real.exp (20 * β ^ 2 * (d : ℝ) ^ 2) ≤ 1 / 6 := by
     have hexp : Real.exp (20 * β ^ 2 * (d : ℝ) ^ 2) ≤ 10 / 9 := by
@@ -463,20 +444,13 @@ theorem sum_overlap_variances_le (hβ : β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
           16 * β ^ 2 * (d : ℝ) ^ 2 * (10 / 9) := by
           refine mul_le_mul_of_nonneg_left hexp (by positivity)
       _ ≤ 1 / 6 := by nlinarith
-  have hclose := add_le_of_coupled_sqrt_bounds hA0 hB0 hε0 (by positivity) hκ hsideA hsideB
-  refine hclose.trans ?_
-  have hM0 : (0 : ℝ) < (N : ℝ) + 1 := by linarith
-  have h1 : 2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1) ^ 2 ≤ 2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1) := by
-    refine div_le_div_of_nonneg_left (by positivity) hM0 ?_
-    nlinarith
-  have h2 : 4 * ((d : ℝ) * d * (2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1))) =
-      8 * (d : ℝ) ^ 4 / ((N : ℝ) + 1) := by
-    field_simp
-    ring
-  calc 4 * ((d : ℝ) * d * (2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1))) + ε ≤
-        8 * (d : ℝ) ^ 4 / ((N : ℝ) + 1) + 2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1) := by
-        rw [h2]; exact add_le_add le_rfl h1
-    _ = _ := by rw [← add_div]
+  refine (add_le_of_coupled_sqrt_bounds (h0 1 q) (h0 0 ρ) hε0 (by positivity) hκ hsideA
+    hsideB).trans ?_
+  have h1 : ε ≤ 2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1) := by
+    rw [hε]
+    gcongr
+    exact le_self_pow₀ (le_add_of_nonneg_left N.cast_nonneg) two_ne_zero
+  exact (add_le_add_right h1 _).trans_eq (by ring)
 
 end Setup
 

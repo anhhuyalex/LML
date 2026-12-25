@@ -63,8 +63,8 @@ theorem exists_tendsto_grid_point {t₀ : ℝ} (ht₀ : t₀ ∈ Icc (-1 : ℝ) 
     have h2 := hj_hi N
     have hsN : s N - t₀ = (2 * ((j N : ℕ) : ℝ) - N * (1 + t₀)) / N := by
       rw [hs]; field_simp; ring
-    rw [hsN, abs_div, abs_of_pos hNr, div_le_div_iff_of_pos_right hNr, abs_le]
-    constructor <;> linarith
+    rw [hsN, abs_div, abs_of_pos hNr]
+    exact div_le_div_of_nonneg_right (abs_le.2 ⟨by linarith, by linarith⟩) hNr.le
   refine ⟨j, hj_le, tendsto_nhdsWithin_iff.2 ⟨?_, (eventually_gt_atTop 0).mono fun N hN =>
     hs_mem N hN⟩⟩
   rw [tendsto_iff_dist_tendsto_zero]

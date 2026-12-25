@@ -72,16 +72,10 @@ local instance (priority := 2000) instBorelSpaceMatrixFrobenius (m : ℕ) :
 `packParams p.1 p.2` on an arbitrary dataset `X`. -/
 lemma measurable_empiricalNTKMatrix_netFromParams_packParams
     {m d n : ℕ} (φ : ℝ → ℝ) (hφ_diff : Differentiable ℝ φ)
-    (hdφ_meas : Measurable (deriv φ))
     (X : Fin m → Fin d → ℝ) :
     Measurable (fun (p : (Fin n → Fin d → ℝ) × (Fin n → ℝ)) =>
       empiricalNTKMatrix (netFromParams φ n d) X (packParams p.1 p.2)) := by
-  change Measurable (fun (p : (Fin n → Fin d → ℝ) × (Fin n → ℝ)) (α β : Fin m) =>
-    empiricalNTKMatrix (netFromParams φ n d) X (packParams p.1 p.2) α β)
-  rw [measurable_pi_iff]
-  intro α
-  rw [measurable_pi_iff]
-  intro β
+  refine Measurable.of_eval fun α => Measurable.of_eval fun β => ?_
   have h_eq : (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
       empiricalNTKMatrix (netFromParams φ n d) X (packParams p.1 p.2) α β) =
       fun p => (n : ℝ)⁻¹ * ∑ i : Fin n,
@@ -107,7 +101,7 @@ lemma measurable_empiricalNTKMatrix_netFromParams_packParams
     hφ_diff.continuous.measurable.comp (h_wx k)
   have h_dφ (k : Fin m) : Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
       deriv φ (p.1 i ⬝ᵥ X k)) :=
-    hdφ_meas.comp (h_wx k)
+    (measurable_deriv φ).comp (h_wx k)
   have h_a2 : Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) => p.2 i ^ 2) :=
     (continuous_pow 2).measurable.comp h_a
   exact (h_φ α).mul (h_φ β) |>.add <|
@@ -145,7 +139,6 @@ under `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`, where `G ~ 𝒩(0, Φ^{(∞)})` and `
 theorem tendstoInDistribution_joint_initial_residual_empiricalNTK
     {d m : ℕ} (hm : 0 < m) (hd : 0 < d)
     (φ : ℝ → ℝ) (hφ_diff : Differentiable ℝ φ)
-    (hdφ_meas : Measurable (deriv φ))
     (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m))
     (hφ_L2 : ∀ α β : Fin m,
       MemLp (fun w => φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
@@ -179,13 +172,13 @@ theorem tendstoInDistribution_joint_initial_residual_empiricalNTK
             (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (packParams p.1 p.2) -
             limitingFullNTKMatrix φ X‖})
       Filter.atTop (nhds 0) :=
-    fun ε hε => tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hφ_diff hdφ_meas X
+    fun ε hε => tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hφ_diff X
       hφ_L2 hdφ_L2 hε
   have hY_meas : ∀ n, AEMeasurable (fun p => empiricalNTKMatrix (netFromParams φ n d)
       (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (packParams p.1 p.2)) ((Measure.pi fun _ : Fin n =>
           Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n =>
               gaussianReal 0 1)) :=
-    fun n => (measurable_empiricalNTKMatrix_netFromParams_packParams φ hφ_diff hdφ_meas
+    fun n => (measurable_empiricalNTKMatrix_netFromParams_packParams φ hφ_diff
       (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)).aemeasurable
   exact hX.prodMk_of_tendsto_measure_norm_sub_const hY hY_meas
 
@@ -225,12 +218,12 @@ theorem exists_initial_residual_radius
 Frobenius norm, from a fixed matrix is measurable. The Frobenius topology instances are local to
 this section, so this measurability fact is proved here for use by later event constructions. -/
 lemma measurableSet_empiricalNTKMatrix_dist_ge
-    {m d n : ℕ} (φ : ℝ → ℝ) (hφ_diff : Differentiable ℝ φ) (hdφ_meas : Measurable (deriv φ))
+    {m d n : ℕ} (φ : ℝ → ℝ) (hφ_diff : Differentiable ℝ φ)
     (X : Fin m → Fin d → ℝ) (K_inf : Matrix (Fin m) (Fin m) ℝ) (ε : ℝ) :
     MeasurableSet {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) |
       ε ≤ ‖empiricalNTKMatrix (netFromParams φ n d) X (packParams p.1 p.2) - K_inf‖} :=
   measurableSet_le measurable_const
-    ((measurable_empiricalNTKMatrix_netFromParams_packParams φ hφ_diff hdφ_meas X).sub_const
+    ((measurable_empiricalNTKMatrix_netFromParams_packParams φ hφ_diff X).sub_const
       K_inf).norm
 
 end JointOutputKernelInitialization

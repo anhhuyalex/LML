@@ -35,9 +35,10 @@ theorem exists_relabel_pairing_subset {s : Finset α} (P : Finpartition.Pairing 
       ∀ C : α → α → ℝ,
         Q.val.blockProduct (pairWeight fun a b => C (w a) (w b)) = ∏ B ∈ S, pairWeight C B := by
   have hcard : (S.biUnion id).card = 2 * S.card := by
-    rw [card_biUnion fun B hB B' hB' h => P.val.disjoint (hS hB) (hS hB') h,
-      sum_congr rfl fun B hB => (P.property B (hS hB) : (id B).card = 2), sum_const, smul_eq_mul,
-      mul_comm]
+    calc (S.biUnion id).card = ∑ B ∈ S, B.card :=
+          card_biUnion fun B hB B' hB' h => P.val.disjoint (hS hB) (hS hB') h
+      _ = ∑ _B ∈ S, 2 := sum_congr rfl fun B hB => P.property B (hS hB)
+      _ = 2 * S.card := by rw [sum_const, smul_eq_mul, mul_comm]
   let w : Fin (2 * S.card) ↪ α :=
     (equivFinOfCardEq hcard).symm.toEmbedding.trans (Function.Embedding.subtype _)
   have hw (a : α) : a ∈ Set.range w ↔ ∃ B ∈ S, a ∈ B := by

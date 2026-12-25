@@ -35,9 +35,7 @@ variable {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- **Proposition 4.3.8 for the Hopfield sign array.** -/
 theorem measureReal_exists_ball_sum_min_sq_lt_le_exp_of_pivot [Fintype ι] [Fintype κ]
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {d Λ r ρ ε c t : ℝ} (z₀ : EuclideanSpace ℝ κ) (hd : 0 ≤ d) (hd1 : d ≤ 1) (hΛ : 0 ≤ Λ)
     (hρ : 0 ≤ ρ) (hε : 0 < ε) (hr : ∀ z ∈ Metric.closedBall z₀ ρ, ‖z‖ ≤ r) :
     P.real {ω | (∀ w : EuclideanSpace ℝ κ, ∑ i, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
@@ -67,7 +65,7 @@ theorem measureReal_exists_ball_sum_min_sq_lt_le_exp_of_pivot [Fintype ι] [Fint
   have hflip : {a : ι × κ → ℤˣ | (fun p => a (p.1, k₀) * a p) ∈ E} = E := by
     ext a
     simp only [hE, Set.mem_ofPred_eq, row, inner_sq_sign_row_flip k₀ a]
-  have h1 := measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw E
+  have h1 := measureReal_array_mem_eq_of_pivot k₀ hζ E
   rw [hflip] at h1
   refine le_trans (le_of_eq h1) ?_
   -- the fully independent uniform array

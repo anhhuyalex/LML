@@ -32,6 +32,24 @@ namespace ProbabilityTheory
 variable {Ω E ι : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fintype ι] {P : Measure Ω}
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- A `2 ε`-net of the closed ball of center `z₀` and radius `ρ`, contained in this ball, with at
+most `(1 + ρ / ε) ^ dim E` points. -/
+private theorem exists_finset_net_closedBall (z₀ : E) {ρ ε : ℝ} (hρ : 0 ≤ ρ) (hε : 0 < ε) :
+    ∃ A : Finset E, (∀ v ∈ A, v ∈ Metric.closedBall z₀ ρ) ∧
+      (∀ z ∈ Metric.closedBall z₀ ρ, ∃ v ∈ A, ‖z - v‖ ≤ 2 * ε) ∧
+        Real.log A.card ≤ finrank ℝ E * Real.log (1 + ρ / ε) := by
+  classical
+  obtain ⟨A, hAr, hAc, hAn⟩ := exists_finset_closedBall_net E hρ hε
+  refine ⟨A.image (· + z₀), fun v hv => ?_, fun z hz => ?_, ?_⟩
+  · obtain ⟨a, ha, rfl⟩ := mem_image.1 hv
+    simpa [dist_eq_norm] using hAr a ha
+  · obtain ⟨a, ha, haz⟩ := hAn (z - z₀) (by simpa [dist_eq_norm] using hz)
+    exact ⟨a + z₀, mem_image_of_mem _ ha, by rwa [show z - (a + z₀) = z - z₀ - a by abel]⟩
+  · obtain ⟨a, ha, -⟩ := hAn 0 (by simpa using hρ)
+    rw [card_image_of_injective _ (add_left_injective z₀), ← Real.log_pow]
+    exact Real.log_le_log (by exact_mod_cast card_pos.2 ⟨a, ha⟩) hAc
+
 /-- **Uniform lower tail over a ball (Talagrand, Proposition 4.3.8).** Let `η i` be independent
 random vectors with `E ⟪η i, w⟫² ≤ q ‖w‖²`, `0 ≤ d ≤ 1`, and suppose that `∑ ⟪η i ω, w⟫² ≤ Λ ‖w‖²`
 for every `w` and every `ω ∈ G`. If all points of `closedBall z₀ ρ` have norm at most `r`, then the
@@ -51,9 +69,7 @@ theorem measureReal_exists_ball_sum_min_sq_lt_le_exp [IsProbabilityMeasure P] {�
             finrank ℝ E * Real.log (1 + ρ / ε) - t -
             (8 * Real.sqrt d * ε * r * Λ + 4 * Real.sqrt d * ε * r * Fintype.card ι * q)} ≤
       Real.exp (-t) := by
-  classical
-  obtain ⟨A₀, hA₀r, hA₀c, hA₀n⟩ := exists_finset_closedBall_net E hρ hε
-  set A : Finset E := A₀.image (· + z₀) with hA
+  obtain ⟨A, hAr, hAn, hlog⟩ := exists_finset_net_closedBall z₀ hρ hε
   set X : E → ι → Ω → ℝ := fun v i ω => min d ((⟪η i ω, v⟫ ^ 2 - c) ^ 2) with hX
   have hg : ∀ v : E, Measurable fun x : E => min d ((⟪x, v⟫ ^ 2 - c) ^ 2) := fun v => by
     fun_prop
@@ -66,24 +82,10 @@ theorem measureReal_exists_ball_sum_min_sq_lt_le_exp [IsProbabilityMeasure P] {�
     (fun v i => ae_of_all _ fun ω => (min_le_left _ _).trans hd1) t
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) hnet
   rintro ω ⟨hωG, z, hz, hlt⟩
-  have hz' : ‖z - z₀‖ ≤ ρ := by simpa [dist_eq_norm] using hz
-  obtain ⟨a, ha, haz⟩ := hA₀n (z - z₀) hz'
-  have hvA : a + z₀ ∈ A := Finset.mem_image_of_mem _ ha
-  have hvB : a + z₀ ∈ Metric.closedBall z₀ ρ := by
-    simpa [dist_eq_norm] using hA₀r a ha
-  have hzv : ‖z - (a + z₀)‖ ≤ 2 * ε := by
-    rwa [show z - (a + z₀) = z - z₀ - a by abel]
+  obtain ⟨v, hvA, hzv⟩ := hAn z hz
   have hzr := hr z hz
-  have hvr := hr _ hvB
-  refine ⟨a + z₀, hvA, ?_⟩
-  set v := a + z₀ with hv
-  -- the net has at most `(1 + ρ / ε) ^ dim E` points
-  have hlog : Real.log A.card ≤ finrank ℝ E * Real.log (1 + ρ / ε) := by
-    have hpos : (0 : ℝ) < A.card := by exact_mod_cast Finset.card_pos.2 ⟨v, hvA⟩
-    have hle : (A.card : ℝ) ≤ (1 + ρ / ε) ^ finrank ℝ E :=
-      (by exact_mod_cast Finset.card_image_le : (A.card : ℝ) ≤ A₀.card).trans hA₀c
-    calc Real.log A.card ≤ Real.log ((1 + ρ / ε) ^ finrank ℝ E) := Real.log_le_log hpos hle
-      _ = _ := Real.log_pow _ _
+  have hvr := hr v (hAr v hvA)
+  refine ⟨v, hvA, ?_⟩
   -- variation of the sum
   have hVs := abs_sum_min_inner_sq_sub_le_of_gram (d := d) (fun i => η i ω) (hG ω hωG) c z v
   have hVs' : |∑ i, min d ((⟪η i ω, z⟫ ^ 2 - c) ^ 2) - ∑ i, min d ((⟪η i ω, v⟫ ^ 2 - c) ^ 2)| ≤

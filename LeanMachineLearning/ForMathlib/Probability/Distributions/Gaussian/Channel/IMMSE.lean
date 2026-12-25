@@ -388,10 +388,10 @@ theorem scalarChannelMMSE_eq_of_ae_abs_le (hlam : 0 ≤ lam) :
         have iA : Integrable (fun p : ℝ × ℝ => p.1 ^ 2 - 2 * (p.1 *
             postMean[μ, lam, (√lam * p.1 + p.2)])) (μ.prod (gaussianReal 0 1)) :=
           i1.sub (i2.const_mul 2)
-        rw [integral_add iA i3, integral_sub i1 (i2.const_mul 2),
-          integral_const_mul, hx2,
-          integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le hμ hlam,
-          ← scalarChannelOverlap_def]
+        have hA := integral_sub i1 (i2.const_mul 2)
+        rw [integral_const_mul, hx2,
+          integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le hμ hlam] at hA
+        rw [integral_add iA i3, hA, ← scalarChannelOverlap_def]
         ring
 
 

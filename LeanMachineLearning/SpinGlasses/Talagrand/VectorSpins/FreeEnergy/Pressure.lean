@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Stationarity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.LogPartition
@@ -158,6 +160,25 @@ theorem hasDerivAt_skVectorPressure_rho_segment {d : ℕ} (μ : Measure α) [IsP
     exact Finset.sum_congr rfl fun w _ => by ring
   rw [heq]
 
+/-- The gradient estimate behind the two legs of the pressure comparison: a direction with entries
+at most `δ` against a gradient `(b²/2) y` with `|yᵤᵥ| ≤ K δ`. -/
+private theorem abs_mul_sum_sum_mul_le {d : ℕ} (b : ℝ) {x y : Fin d → Fin d → ℝ} {δ K : ℝ}
+    (hx : ∀ u v, |x u v| ≤ δ) (hy : ∀ u v, |y u v| ≤ K * δ) :
+    |b ^ 2 / 2 * ∑ u, ∑ v, x u v * y u v| ≤ b ^ 2 / 2 * ((d : ℝ) * d * (K * δ * δ)) := by
+  rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ b ^ 2 / 2)]
+  refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_card_mul_of_abs_le _ fun u =>
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun v => abs_mul_le_mul_of_abs_le (hx u v)
+      (hy u v)).trans_eq ?_) (by positivity)
+  rw [Fintype.card_fin]
+  ring
+
+/-- A point of the segment from `x` to `y` is not farther from `y` than `x`. -/
+private theorem abs_segment_sub_le {c x y δ : ℝ} (hc : c ∈ Set.Ioo (0 : ℝ) 1) (h : |x - y| ≤ δ) :
+    |x + c * (y - x) - y| ≤ δ := by
+  rw [show x + c * (y - x) - y = (1 - c) * (x - y) by ring, abs_mul,
+    abs_of_pos (sub_pos.2 hc.2)]
+  exact (mul_le_of_le_one_left (abs_nonneg _) (by linarith only [hc.1])).trans h
+
 /-- **Quadratic estimate in `ρ`.**  If `(q', ρ')` is a fixed point of `T_b` and `(q, ρ)` is within
 `δ` of it (entrywise, with `q ⪰ 0`), moving `ρ` to `ρ'` changes the pressure by at most
 `(b²/2) d² (1 + 18 b² d³) δ²`. -/
@@ -169,50 +190,13 @@ theorem abs_skVectorPressure_rho_sub_le {d : ℕ} (μ : Measure α) [IsProbabili
     (hqδ : ∀ u v, |q u v - q' u v| ≤ δ) (hρδ : ∀ u v, |ρ u v - ρ' u v| ≤ δ) :
     |skVectorPressure μ ξ b (q, ρ') - skVectorPressure μ ξ b (q, ρ)| ≤
       b ^ 2 / 2 * ((d : ℝ) * d * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * δ * δ)) := by
-  set ψ : ℝ → ℝ := fun s => skVectorPressure μ ξ b
-    (q, fun u v => ρ u v + s * (ρ' u v - ρ u v)) with hψ
-  have hder := fun s₀ => hasDerivAt_skVectorPressure_rho_segment μ ξ hξ hbound b q ρ ρ' hq s₀
-  have hdiff : Differentiable ℝ ψ := fun s => (hder s).differentiableAt
-  obtain ⟨c, hc, hcd⟩ := exists_deriv_eq_slope ψ zero_lt_one hdiff.continuous.continuousOn
-    hdiff.differentiableOn
-  have h0 : ψ 0 = skVectorPressure μ ξ b (q, ρ) := by simp [hψ]
-  have h1 : ψ 1 = skVectorPressure μ ξ b (q, ρ') := by
-    simp only [hψ, one_mul, add_sub_cancel]
-  rw [← h0, ← h1]
-  have hE : ψ 1 - ψ 0 = deriv ψ c := by rw [hcd]; ring
-  rw [hE, (hder c).deriv, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ b ^ 2 / 2)]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  set ρc : Fin d → Fin d → ℝ := fun u v => ρ u v + c * (ρ' u v - ρ u v) with hρc
-  have hρcδ : ∀ u v, |ρc u v - ρ' u v| ≤ δ := fun u v => by
-    have : ρc u v - ρ' u v = (1 - c) * (ρ u v - ρ' u v) := by simp only [hρc]; ring
-    rw [this, abs_mul, abs_of_nonneg (by linarith [hc.2])]
-    calc (1 - c) * |ρ u v - ρ' u v| ≤ 1 * δ :=
-          mul_le_mul (by linarith [hc.1]) (hρδ u v) (abs_nonneg _) zero_le_one
-      _ = δ := one_mul _
-  have hlip := abs_skVectorFixedPointMap_apply_sub_le μ ξ hξ hbound b (x := (q, ρc)) (x' := (q',
-    ρ')) hq hq'
-    hqδ hρcδ
-  have hterm : ∀ u v, |(skVectorFixedPointMap μ ξ b (q, ρc)).2 u v - ρc u v| ≤
-      (1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * δ := fun u v => by
-    have h2 := (hlip u v).2
-    rw [hfix] at h2
-    calc |(skVectorFixedPointMap μ ξ b (q, ρc)).2 u v - ρc u v| ≤
-          |(skVectorFixedPointMap μ ξ b (q, ρc)).2 u v - ρ' u v| + |ρ' u v - ρc u v| := by
-          exact abs_sub_le _ (ρ' u v) _
-      _ ≤ 18 * b ^ 2 * (d : ℝ) ^ 3 * δ + δ := by
-          refine add_le_add ?_ ?_
-          · simpa [abs_sub_comm] using h2
-          · rw [abs_sub_comm]; exact hρcδ u v
-      _ = _ := by ring
-  have hEb : ∀ u v, |ρ' u v - ρ u v| ≤ δ := fun u v => by rw [abs_sub_comm]; exact hρδ u v
-  have hterm2 : ∀ u v, |(ρ' u v - ρ u v) *
-      ((skVectorFixedPointMap μ ξ b (q, ρc)).2 u v - (ρ u v + c * (ρ' u v - ρ u v)))| ≤
-      δ * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * δ) := fun u v =>
-    abs_mul_le_mul_of_abs_le (hEb u v) (hterm u v)
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun u _ =>
-    (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun v _ => hterm2 u v)).trans ?_)
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  nlinarith
+  have hder := hasDerivAt_skVectorPressure_rho_segment μ ξ hξ hbound b q ρ ρ' hq
+  have h := abs_sub_le_of_forall_Ioo_exists_hasDerivAt
+    (fun s _ => (hder s).continuousAt.continuousWithinAt) fun c hc => ⟨_, hder c,
+      abs_mul_sum_sum_mul_le b (fun u v => (abs_sub_comm _ _).trans_le (hρδ u v)) fun u v =>
+        (abs_skVectorFixedPointMap_apply_sub_self_le μ ξ hξ hbound b (x' := (q', ρ')) hq hq' hfix
+          hqδ (fun u v => abs_segment_sub_le hc (hρδ u v)) u v).2⟩
+  simpa using h
 
 /-- The combination `c₁ Z¹ + c₀ Z²` of the two independent fields is centered. -/
 theorem integral_skVectorGaussianPairField_combination {d : ℕ} (q' q : Fin d → Fin d → ℝ) (c₁ c₀ :
@@ -289,125 +273,27 @@ theorem hasGaussianLaw_skVectorGaussianPairField_combination {d : ℕ} (q' q : F
     rw [map_skVectorGaussianPairField_combination q' q hq' hq c₁ c₀ β Q hQ]
     exact isGaussian_skVectorGaussianLaw β Q
 
-/-- **Continuity of the segment free energy** (including the endpoints `s = 0, 1`, where `√s`,
-`√(1 - s)` are not differentiable): `s ↦ 𝔼 log ∫ e^{segExp(clamp s)} dμ` is continuous. -/
+/-- **Continuity of the segment free energy**, including the endpoints `s = 0, 1`, where `√s`,
+`√(1 - s)` are not differentiable. -/
 theorem continuous_skVectorSegment_logPartition {d : ℕ} {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d)
     (ρ q₀ q₁ : Fin d → Fin d → ℝ) (b : ℝ) {P : Measure Ω} [IsProbabilityMeasure P]
-    {Z : Fin d ⊕ Fin d → Ω → ℝ} (hZm : ∀ l, Measurable (Z l)) (hZi : ∀ l, Integrable (Z l) P) :
+    {Z : Fin d ⊕ Fin d → Ω → ℝ} (hZi : ∀ l, Integrable (Z l) P) :
     Continuous (fun s : ℝ => ∫ ω, Real.log (∫ a, Real.exp (skVectorFieldExponent ξ b ρ
-      (fun u v => max 0 (min 1 s) * q₁ u v + (1 - max 0 (min 1 s)) * q₀ u v)
-      (fun u => b * (Real.sqrt (max 0 (min 1 s)) * Z (.inl u) ω +
-        Real.sqrt (1 - max 0 (min 1 s)) * Z (.inr u) ω)) a) ∂μ) ∂P) := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
-  set c : ℝ → ℝ := fun s => max 0 (min 1 s) with hc
-  have hc0 : ∀ s, 0 ≤ c s := fun s => le_max_left _ _
-  have hc1 : ∀ s, c s ≤ 1 := fun s => max_le zero_le_one (min_le_left _ _)
-  have hcc : Continuous c := continuous_const.max (continuous_const.min continuous_id)
-  set D0 : α → ℝ := fun a => b ^ 2 / 2 * ∑ w, ∑ w', ξ a w * ξ a w' * (ρ w w' - q₀ w w') with hD0
-  set X' : (Fin d ⊕ Fin d) ⊕ Unit → α → ℝ := Sum.elim (Sum.elim (fun u a => ξ a u) (fun u a => ξ a
-      u))
-    (fun _ a => b ^ 2 / 2 * ∑ w, ∑ w', ξ a w * ξ a w' * (q₁ w w' - q₀ w w')) with hX'
-  set Eb : ℝ := b ^ 2 / 2 * ∑ w, ∑ w', d * |ρ w w' - q₀ w w'| with hEb
-  set B : ℝ := Real.sqrt d + b ^ 2 / 2 * ∑ w, ∑ w', d * |q₁ w w' - q₀ w w'| with hB
-  have hB0 : 0 ≤ B := by positivity
-  have hD0m : Measurable D0 :=
-    measurable_const.mul (measurable_double_sum_spin_mul ξ hξ (fun w w' => ρ w w' - q₀ w w'))
-  have hD0b : ∀ a, |D0 a| ≤ Eb := fun a => by
-    simp only [hD0, hEb]
-    rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ b ^ 2 / 2)]
-    exact mul_le_mul_of_nonneg_left
-      (abs_double_sum_spin_mul_le ξ hr hbound a (fun w w' => ρ w w' - q₀ w w')) (by positivity)
-  have hX'm : ∀ k, Measurable (X' k) := by
-    rintro ((u | u) | ⟨⟩)
-    · exact hξ u
-    · exact hξ u
-    · exact measurable_const.mul
-        (measurable_double_sum_spin_mul ξ hξ (fun w w' => q₁ w w' - q₀ w w'))
-  have hX'b : ∀ k a, |X' k a| ≤ B := by
-    have hnn : 0 ≤ b ^ 2 / 2 * ∑ w, ∑ w', (d : ℝ) * |q₁ w w' - q₀ w w'| := by positivity
-    rintro ((u | u) | ⟨⟩) a
-    · exact (hxb a u).trans (by simp only [hB]; linarith)
-    · exact (hxb a u).trans (by simp only [hB]; linarith)
-    · have e : X' (Sum.inr ()) a =
-          b ^ 2 / 2 * ∑ w, ∑ w', ξ a w * ξ a w' * (q₁ w w' - q₀ w w') := rfl
-      rw [e]
-      refine le_trans ?_ (le_add_of_nonneg_left (Real.sqrt_nonneg _))
-      rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ b ^ 2 / 2)]
-      exact mul_le_mul_of_nonneg_left
-        (abs_double_sum_spin_mul_le ξ hr hbound a (fun w w' => q₁ w w' - q₀ w w'))
-        (by positivity)
-  set zf : ℝ → Ω → (Fin d ⊕ Fin d) ⊕ Unit → ℝ := fun s ω => Sum.elim
-    (Sum.elim (fun u => b * Real.sqrt (c s) * Z (.inl u) ω)
-      (fun u => b * Real.sqrt (1 - c s) * Z (.inr u) ω)) (fun _ => -c s) with hzf
-  have hzc : ∀ ω, Continuous fun s => zf s ω := fun ω => by
-    refine continuous_pi_iff.2 ?_
-    rintro ((u | u) | ⟨⟩)
-    · exact (continuous_const.mul (Real.continuous_sqrt.comp hcc)).mul continuous_const
-    · exact (continuous_const.mul (Real.continuous_sqrt.comp (continuous_const.sub hcc))).mul
-        continuous_const
-    · exact hcc.neg
-  have hzm : ∀ s, Measurable (zf s) := fun s => by
-    refine measurable_pi_iff.2 ?_
-    rintro ((u | u) | ⟨⟩)
-    · exact measurable_const.mul (hZm _)
-    · exact measurable_const.mul (hZm _)
-    · exact measurable_const
-  set g : Ω → ℝ := fun ω => |b| * ∑ l, |Z l ω| + 1 with hg
-  have hgi : Integrable g P :=
-    ((integrable_finsetSum _ fun l _ => (hZi l).abs).const_mul |b|).add (integrable_const 1)
-  have hgb : ∀ s ω l, |zf s ω l| ≤ g ω := by
-    intro s ω l
-    have hs0 := Real.sqrt_nonneg (c s)
-    have hs1 : Real.sqrt (c s) ≤ 1 := Real.sqrt_le_one.2 (hc1 s)
-    have ht0 := Real.sqrt_nonneg (1 - c s)
-    have ht1 : Real.sqrt (1 - c s) ≤ 1 := Real.sqrt_le_one.2 (by linarith [hc0 s])
-    have hsum : ∀ k : Fin d ⊕ Fin d, |Z k ω| ≤ ∑ l, |Z l ω| := fun k =>
-      Finset.single_le_sum (f := fun l => |Z l ω|) (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
-    have hsum0 : 0 ≤ ∑ l, |Z l ω| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-    rcases l with (u | u) | ⟨⟩
-    · change |b * Real.sqrt (c s) * Z (.inl u) ω| ≤ g ω
-      rw [abs_mul, abs_mul, abs_of_nonneg hs0]
-      calc |b| * Real.sqrt (c s) * |Z (.inl u) ω| ≤ |b| * 1 * ∑ l, |Z l ω| :=
-            mul_le_mul (mul_le_mul_of_nonneg_left hs1 (abs_nonneg _)) (hsum _) (abs_nonneg _)
-              (by positivity)
-        _ ≤ g ω := by simp only [hg]; linarith
-    · change |b * Real.sqrt (1 - c s) * Z (.inr u) ω| ≤ g ω
-      rw [abs_mul, abs_mul, abs_of_nonneg ht0]
-      calc |b| * Real.sqrt (1 - c s) * |Z (.inr u) ω| ≤ |b| * 1 * ∑ l, |Z l ω| :=
-            mul_le_mul (mul_le_mul_of_nonneg_left ht1 (abs_nonneg _)) (hsum _) (abs_nonneg _)
-              (by positivity)
-        _ ≤ g ω := by simp only [hg]; linarith
-    · change |-c s| ≤ g ω
-      rw [abs_neg, abs_of_nonneg (hc0 s)]
-      simp only [hg]
-      nlinarith [hc1 s, mul_nonneg (abs_nonneg b) hsum0]
-  have hcont := continuous_integral_log_partition_path (μ := μ) (D := D0) (X := X') (B := B)
-    (Eb := Eb) (P := P) hD0m hX'm hD0b hX'b hzc
-    (fun s => (hzm s).aemeasurable) hgi hgb
-  convert hcont using 4 with s ω a
-  simp only [skVectorFieldExponent, hD0, hX', hzf, Fintype.sum_sum_type, Sum.elim_inl,
-    Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton]
-  congr 2
-  funext a
-  congr 1
-  have e1 : ∑ x, b * (Real.sqrt (c s) * Z (Sum.inl x) ω + Real.sqrt (1 - c s) * Z (Sum.inr x) ω) *
-      ξ a x = ∑ x, b * Real.sqrt (c s) * Z (Sum.inl x) ω * ξ a x +
-        ∑ x, b * Real.sqrt (1 - c s) * Z (Sum.inr x) ω * ξ a x := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun x _ => by ring
-  have e2 : ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - (c s * q₁ u v + (1 - c s) * q₀ u v)) =
-      ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q₀ u v) -
-        c s * ∑ u, ∑ v, ξ a u * ξ a v * (q₁ u v - q₀ u v) := by
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun v _ => by ring
-  simp only [hc] at e1 e2 ⊢
-  rw [e1, e2]
-  ring
+      (fun u v => s * q₁ u v + (1 - s) * q₀ u v)
+      (fun u => b * (Real.sqrt s * Z (.inl u) ω + Real.sqrt (1 - s) * Z (.inr u) ω)) a) ∂μ) ∂P) :=
+  continuous_integral_log_partition_cavity_path (X := fun k a => ξ a (Sum.elim id id k))
+    (Xs := fun (j : Fin d × Fin d) a => ξ a j.1 * ξ a j.2) (Z := Z)
+    (s := Sum.elim (fun _ s => b * Real.sqrt s) fun _ s => b * Real.sqrt (1 - s))
+    (c := fun j s => b ^ 2 / 2 * (ρ j.1 j.2 - (s * q₁ j.1 j.2 + (1 - s) * q₀ j.1 j.2)))
+    (fun _ => hξ _) (fun j => (hξ j.1).mul (hξ j.2))
+    (fun _ => ⟨_, fun a => abs_spin_le ξ hbound a _⟩)
+    (fun _ => ⟨_, fun a => abs_spin_mul_le ξ hbound a a _ _⟩) hZi
+    (by rintro (u | u) <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop)
+    (fun _ => by fun_prop) fun s ω a => by
+      simp only [skVectorFieldExponent_eq_sum_prod, Fintype.sum_sum_type, Sum.elim_inl,
+        Sum.elim_inr, id_eq, mul_add, add_mul, Finset.sum_add_distrib, mul_assoc]
 
 /-- On the segment `q(s) = s q' + (1 - s) q` the free energy of the interpolated field is the
 canonical free energy at `q(s)`. -/
@@ -490,124 +376,48 @@ of `q'`, moving `q` to `q'` (at fixed `ρ'`) changes the pressure by at most
 `(b²/2) d² (1 + 18 b² d³) δ²`. -/
 theorem abs_skVectorPressure_q_sub_le {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
-    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) {b : ℝ} (hb : 0 < b) {q q' ρ' : Fin d → Fin d → ℝ}
+    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (b : ℝ) {q q' ρ' : Fin d → Fin d → ℝ}
     (hq : (Matrix.of q).PosSemidef) (hq' : (Matrix.of q').PosSemidef)
     (hfix : skVectorFixedPointMap μ ξ b (q', ρ') = (q', ρ')) {δ : ℝ} (hδ : 0 ≤ δ)
     (hqδ : ∀ u v, |q u v - q' u v| ≤ δ) :
     |skVectorPressure μ ξ b (q', ρ') - skVectorPressure μ ξ b (q, ρ')| ≤
       b ^ 2 / 2 * ((d : ℝ) * d * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * δ * δ)) := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  set P := skVectorGaussianPairLaw 1 q' q with hP
-  set Z : Fin d ⊕ Fin d → (EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) → ℝ :=
-    skVectorGaussianPairField with hZdef
   have hZ := hasGaussianLaw_skVectorGaussianPairField (d := d) 1 q' q
-  have hZm := measurable_skVectorGaussianPairField (d := d)
-  have hZ0 := integral_skVectorGaussianPairField (d := d) 1 q' q
-  have h11 : ∀ u v, ∫ ω, Z (.inl u) ω * Z (.inl v) ω ∂P = q' u v := fun u v => by
-    simpa using integral_skVectorGaussianPairField_inl_mul 1 q' q hq' u v
-  have h00 : ∀ u v, ∫ ω, Z (.inr u) ω * Z (.inr v) ω ∂P = q u v := fun u v => by
-    simpa using integral_skVectorGaussianPairField_inr_mul 1 q' q hq u v
-  have h10 : ∀ u v, ∫ ω, Z (.inl u) ω * Z (.inr v) ω ∂P = 0 :=
-    integral_skVectorGaussianPairField_inl_inr_mul 1 q' q
-  have hZi : ∀ l, Integrable (Z l) P := fun l => (hZ.eval l).integrable
-  set qs : ℝ → Fin d → Fin d → ℝ := fun s u v => s * q' u v + (1 - s) * q u v with hqs
-  have hqsPSD : ∀ s ∈ Set.Icc (0 : ℝ) 1, (Matrix.of (qs s)).PosSemidef := fun s hs => by
-    have : Matrix.of (qs s) = s • Matrix.of q' + (1 - s) • Matrix.of q := by
-      ext u v; simp [hqs]
-    rw [this]
-    exact (hq'.smul hs.1).add (hq.smul (by linarith [hs.2]))
+  have hqs {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+      (Matrix.of fun u v => s * q' u v + (1 - s) * q u v).PosSemidef := by
+    convert (hq'.smul hs.1).add (hq.smul (sub_nonneg.2 hs.2)) using 1
+    ext u v
+    simp
   set φ : ℝ → ℝ := fun s => -(b ^ 2 / 4) * ∑ u, ∑ v,
       (ρ' u v ^ 2 - (s * q' u v + (1 - s) * q u v) ^ 2) +
       ∫ ω, Real.log (∫ a, Real.exp (skVectorFieldExponent ξ b ρ'
         (fun u v => s * q' u v + (1 - s) * q u v)
-        (fun u => b * (Real.sqrt s * Z (.inl u) ω +
-          Real.sqrt (1 - s) * Z (.inr u) ω)) a) ∂μ) ∂P with hφ
-  have hφ_eq : ∀ s ∈ Set.Icc (0 : ℝ) 1, φ s = skVectorPressure μ ξ b (qs s, ρ') := fun s hs => by
-    simp only [hφ, skVectorPressure]
-    rw [skVectorSegment_logPartition_eq μ ξ hξ ρ' q q' hq hq' b hs]
-    simp only [Finset.sum_sub_distrib, hqs]
-  have hφ0 : φ 0 = skVectorPressure μ ξ b (q, ρ') := by
-    rw [hφ_eq 0 ⟨le_rfl, zero_le_one⟩]
-    congr 2
-    funext u v; simp [hqs]
-  have hφ1 : φ 1 = skVectorPressure μ ξ b (q', ρ') := by
-    rw [hφ_eq 1 ⟨zero_le_one, le_rfl⟩]
-    congr 2
-    funext u v; simp [hqs]
-  -- continuity on `[0, 1]`
-  have hcont : ContinuousOn φ (Set.Icc 0 1) := by
-    have h1 := continuous_skVectorSegment_logPartition μ ξ hξ hbound ρ' q q' b hZm hZi (P := P)
-    have h2 : Continuous fun s : ℝ => -(b ^ 2 / 4) * ∑ u, ∑ v,
-        (ρ' u v ^ 2 - (s * q' u v + (1 - s) * q u v) ^ 2) := by fun_prop
-    refine (h2.add h1).continuousOn.congr fun s hs => ?_
-    have hcl : max 0 (min 1 s) = s := by
-      rw [min_eq_right hs.2, max_eq_right hs.1]
-    simp only [hφ, Pi.add_apply, hcl]
-    rfl
-  have hder : ∀ t ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt φ (b ^ 2 / 2 * ∑ u, ∑ v, (q' u v - q u v) *
-      ((t * q' u v + (1 - t) * q u v) - ∫ ω,
-        (∫ a, ξ a u ∂(μ.tilted (skVectorFieldExponent ξ b ρ'
-          (fun u v => t * q' u v + (1 - t) * q u v)
-          (fun w => b * (Real.sqrt t * Z (.inl w) ω +
-            Real.sqrt (1 - t) * Z (.inr w) ω))))) *
-        (∫ a, ξ a v ∂(μ.tilted (skVectorFieldExponent ξ b ρ'
-          (fun u v => t * q' u v + (1 - t) * q u v)
-          (fun w => b * (Real.sqrt t * Z (.inl w) ω +
-            Real.sqrt (1 - t) * Z (.inr w) ω))))) ∂P)) t := fun t ht =>
-    hasDerivAt_skVectorPressure_segment μ ξ hξ hbound ρ' q q' hZ hZ0 h11 h00 h10
-      ht.1 ht.2
-  have hdiff : DifferentiableOn ℝ φ (Set.Ioo 0 1) := fun t ht =>
-    (hder t ht).differentiableAt.differentiableWithinAt
-  obtain ⟨c, hc, hcd⟩ := exists_deriv_eq_slope φ zero_lt_one hcont hdiff
-  rw [← hφ0, ← hφ1]
-  have hE : φ 1 - φ 0 = deriv φ c := by rw [hcd]; ring
-  rw [hE, (hder c hc).deriv, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ b ^ 2 / 2)]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  have hcI : c ∈ Set.Icc (0 : ℝ) 1 := ⟨hc.1.le, hc.2.le⟩
-  have hlip := abs_skVectorFixedPointMap_apply_sub_le μ ξ hξ hbound b (x := (qs c, ρ')) (x' :=
-    (q', ρ'))
-    (hqsPSD c hcI) hq' (δ := δ) (fun u v => by
-      have : qs c u v - q' u v = (1 - c) * (q u v - q' u v) := by simp only [hqs]; ring
-      change |qs c u v - q' u v| ≤ δ
-      rw [this, abs_mul, abs_of_nonneg (by linarith [hc.2])]
-      calc (1 - c) * |q u v - q' u v| ≤ 1 * δ :=
-            mul_le_mul (by linarith [hc.1]) (hqδ u v) (abs_nonneg _) zero_le_one
-        _ = δ := one_mul _) (fun u v => by simpa using hδ)
-  have hterm : ∀ u v, |(q' u v - q u v) * ((c * q' u v + (1 - c) * q u v) -
-      ∫ ω, (∫ a, ξ a u ∂(μ.tilted (skVectorFieldExponent ξ b ρ'
-        (fun u v => c * q' u v + (1 - c) * q u v)
-        (fun w => b * (Real.sqrt c * Z (.inl w) ω +
-          Real.sqrt (1 - c) * Z (.inr w) ω))))) *
-      (∫ a, ξ a v ∂(μ.tilted (skVectorFieldExponent ξ b ρ'
-        (fun u v => c * q' u v + (1 - c) * q u v)
-        (fun w => b * (Real.sqrt c * Z (.inl w) ω +
-          Real.sqrt (1 - c) * Z (.inr w) ω))))) ∂P)| ≤
-      δ * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * δ) := fun u v => by
-    rw [abs_mul]
-    refine mul_le_mul (by rw [abs_sub_comm]; exact hqδ u v) ?_ (abs_nonneg _) hδ
-    have h1 := skVectorSegment_gibbs_eq μ ξ hξ ρ' q q' hq hq' b hcI u v
-    rw [h1]
-    have h2 := (hlip u v).1
-    rw [hfix] at h2
-    have h3 : |qs c u v - q' u v| ≤ δ := by
-      have : qs c u v - q' u v = (1 - c) * (q u v - q' u v) := by simp only [hqs]; ring
-      rw [this, abs_mul, abs_of_nonneg (by linarith [hc.2])]
-      calc (1 - c) * |q u v - q' u v| ≤ 1 * δ :=
-            mul_le_mul (by linarith [hc.1]) (hqδ u v) (abs_nonneg _) zero_le_one
-        _ = δ := one_mul _
-    calc |c * q' u v + (1 - c) * q u v -
-          (skVectorFixedPointMap μ ξ b (fun u v => c * q' u v + (1 - c) * q u v, ρ')).1 u v| ≤
-        |qs c u v - q' u v| + |q' u v - (skVectorFixedPointMap μ ξ b (qs c, ρ')).1 u v| :=
-          abs_sub_le _ (q' u v) _
-      _ ≤ δ + 18 * b ^ 2 * (d : ℝ) ^ 3 * δ := by
-          refine add_le_add h3 ?_
-          rw [abs_sub_comm]
-          simpa using h2
-      _ = _ := by ring
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun u _ =>
-    (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun v _ => hterm u v)).trans ?_)
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  nlinarith
+        (fun u => b * (Real.sqrt s * skVectorGaussianPairField (.inl u) ω +
+          Real.sqrt (1 - s) * skVectorGaussianPairField (.inr u) ω)) a) ∂μ)
+        ∂(skVectorGaussianPairLaw 1 q' q) with hφ
+  have hφ_eq {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+      φ s = skVectorPressure μ ξ b (fun u v => s * q' u v + (1 - s) * q u v, ρ') := by
+    simp only [hφ, skVectorPressure_def, skVectorSegment_logPartition_eq μ ξ hξ ρ' q q' hq hq' b hs,
+      Finset.sum_sub_distrib]
+  have hcont : Continuous φ := (by fun_prop : Continuous fun s : ℝ => -(b ^ 2 / 4) * ∑ u, ∑ v,
+    (ρ' u v ^ 2 - (s * q' u v + (1 - s) * q u v) ^ 2)).add
+      (continuous_skVectorSegment_logPartition μ ξ hξ hbound ρ' q q' b fun l =>
+        (hZ.eval l).integrable)
+  have h := abs_sub_le_of_forall_Ioo_exists_hasDerivAt hcont.continuousOn fun c hc =>
+    ⟨_, hasDerivAt_skVectorPressure_segment μ ξ hξ hbound ρ' q q' hZ
+      (integral_skVectorGaussianPairField (d := d) 1 q' q)
+      (fun u v => by simpa using integral_skVectorGaussianPairField_inl_mul 1 q' q hq' u v)
+      (fun u v => by simpa using integral_skVectorGaussianPairField_inr_mul 1 q' q hq u v)
+      (integral_skVectorGaussianPairField_inl_inr_mul 1 q' q) hc.1 hc.2,
+      abs_mul_sum_sum_mul_le b (fun u v => (abs_sub_comm _ _).trans_le (hqδ u v)) fun u v => by
+        rw [skVectorSegment_gibbs_eq μ ξ hξ ρ' q q' hq hq' b (Set.Ioo_subset_Icc_self hc) u v,
+          abs_sub_comm]
+        exact (abs_skVectorFixedPointMap_apply_sub_self_le μ ξ hξ hbound b (x' := (q', ρ'))
+          (hqs (Set.Ioo_subset_Icc_self hc)) hq' hfix (fun u v => by
+            simpa only [show c * q' u v + (1 - c) * q u v = q u v + c * (q' u v - q u v) by ring]
+              using abs_segment_sub_le hc (hqδ u v)) (fun u v => by simpa using hδ) u v).1⟩
+  rw [hφ_eq ⟨zero_le_one, le_rfl⟩, hφ_eq ⟨le_rfl, zero_le_one⟩] at h
+  simpa using h
 
 /-- **The `β`-derivative of the pressure at a fixed point** (Eq. (1.393)): if `z = (q, ρ)` is a
 fixed point of `T_β` (`q ⪰ 0`, any `β`) then `b ↦ G(b, z)` has derivative `(β/2) ∑ (ρ² - q²)` at
@@ -661,7 +471,7 @@ theorem hasDerivAt_skVectorPressure_beta {d : ℕ} (μ : Measure α) [IsProbabil
 `|G(b, z') - G(b, z)| ≤ b² d² (1 + 18 b² d³) δ²`. -/
 theorem abs_skVectorPressure_sub_le {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
-    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) {b : ℝ} (hb : 0 < b)
+    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (b : ℝ)
     {z z' : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)} (hz : (Matrix.of z.1).PosSemidef)
     (hz' : (Matrix.of z'.1).PosSemidef) (hfix : skVectorFixedPointMap μ ξ b z' = z') {δ : ℝ}
     (hδ : 0 ≤ δ) (hzδ : dist z z' ≤ δ) :
@@ -680,7 +490,7 @@ theorem abs_skVectorPressure_sub_le {d : ℕ} (μ : Measure α) [IsProbabilityMe
       _ ≤ dist z z' := by rw [Prod.dist_eq]; exact le_max_right _ _
       _ ≤ δ := hzδ
   have hz'fix : skVectorFixedPointMap μ ξ b (z'.1, z'.2) = (z'.1, z'.2) := hfix
-  have hq := abs_skVectorPressure_q_sub_le μ ξ hξ hbound hb (q := z.1) (q' := z'.1) (ρ' := z'.2)
+  have hq := abs_skVectorPressure_q_sub_le μ ξ hξ hbound b (q := z.1) (q' := z'.1) (ρ' := z'.2)
     hz hz' hz'fix hδ h1
   have hρ := abs_skVectorPressure_rho_sub_le μ ξ hξ hbound b (q := z.1) (ρ := z.2) (q' := z'.1)
     (ρ' := z'.2) hz hz' hz'fix h1 h2
@@ -700,118 +510,30 @@ theorem hasDerivAt_skVectorPressure_fixedPoint {d : ℕ} (μ : Measure α) [IsPr
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) {β β₁ : ℝ} (hβ : 0 < β) (hββ₁ : β < β₁)
     (hκ : 18 * β₁ ^ 2 * (d : ℝ) ^ 2 < 1)
     (z : ℝ → (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ))
-    (hz : ∀ b ∈ Set.Ioo (β / 2) β₁, z b ∈ skVectorFixedPointCone d ∧ skVectorFixedPointMap μ ξ b
-      (z b) = z b)
-        :
+    (hz : ∀ b ∈ Set.Ioo (β / 2) β₁, z b ∈ skVectorFixedPointCone d ∧
+      skVectorFixedPointMap μ ξ b (z b) = z b) :
     HasDerivAt (fun b => skVectorPressure μ ξ b (z b))
       (β / 2 * (∑ u, ∑ v, (z β).2 u v ^ 2 - ∑ u, ∑ v, (z β).1 u v ^ 2)) β := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hβmem : β ∈ Set.Ioo (β / 2) β₁ := ⟨by linarith, hββ₁⟩
-  set κ : ℝ := 18 * β₁ ^ 2 * (d : ℝ) ^ 2 with hκdef
-  set κ₃ : ℝ := 18 * β₁ ^ 2 * (d : ℝ) ^ 3 with hκ₃def
-  set K0 : ℝ := (d : ℝ) * d * d * (4 * 2 * (2 + 1) * d * d) +
-    (d : ℝ) * d * (2 * d) * (2 * (2 + 1) * d * d) with hK0
-  have hK00 : 0 ≤ K0 := by positivity
-  have hβ₁0 : 0 < β₁ := by linarith
-  set L : ℝ := β₁ * ((d : ℝ) * K0) / (1 - κ) with hL
-  have hL0 : 0 ≤ L := by
-    have : 0 < 1 - κ := by linarith
-    exact div_nonneg (mul_nonneg (by linarith) (mul_nonneg hr hK00)) this.le
-  -- Lipschitz dependence of the fixed point on `b`
-  have hdist : ∀ b ∈ Set.Ioo (β / 2) β₁, dist (z b) (z β) ≤ L * |b - β| := by
-    intro b hb
-    have hb0 : 0 < b := by linarith [hb.1]
-    have hbd := hz b hb
-    have hβd := hz β hβmem
-    rcases le_total b β with h | h
-    · have h18 : 18 * b ^ 2 * (d : ℝ) ^ 2 < 1 := by
-        have : b ^ 2 ≤ β₁ ^ 2 := by nlinarith [hb.2, hb0]
-        have h4 : 0 ≤ (d : ℝ) ^ 2 := by positivity
-        linarith [mul_le_mul_of_nonneg_right this h4]
-      have := skVectorFixedPoint_beta_dist_le μ ξ hξ hbound hb0 h h18 hbd.1 hβd.1 hbd.2 hβd.2
-      refine this.trans ?_
-      have hden : 1 - κ ≤ 1 - 18 * b ^ 2 * (d : ℝ) ^ 2 := by
-        have : b ^ 2 ≤ β₁ ^ 2 := by nlinarith [hb.2, hb0]
-        have h4 : 0 ≤ (d : ℝ) ^ 2 := by positivity
-        simp only [hκdef]
-        linarith [mul_le_mul_of_nonneg_right this h4]
-      have hnum : (d : ℝ) * (β * K0 * (β - b)) ≤ β₁ * ((d : ℝ) * K0) * |b - β| := by
-        rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h)]
-        have := mul_le_mul (mul_le_mul_of_nonneg_right hββ₁.le hK00) le_rfl (sub_nonneg.2 h)
-          (mul_nonneg hβ₁0.le hK00)
-        linarith [mul_le_mul_of_nonneg_left this hr]
-      calc (d : ℝ) * (β * K0 * (β - b)) / (1 - 18 * b ^ 2 * (d : ℝ) ^ 2) ≤
-          β₁ * ((d : ℝ) * K0) * |b - β| / (1 - 18 * b ^ 2 * (d : ℝ) ^ 2) :=
-            div_le_div_of_nonneg_right hnum (by linarith)
-        _ ≤ β₁ * ((d : ℝ) * K0) * |b - β| / (1 - κ) :=
-            div_le_div_of_nonneg_left (mul_nonneg (mul_nonneg hβ₁0.le (mul_nonneg hr hK00))
-              (abs_nonneg _)) (by linarith) hden
-        _ = L * |b - β| := by simp only [hL]; ring
-    · have h18 : 18 * β ^ 2 * (d : ℝ) ^ 2 < 1 := by
-        have : β ^ 2 ≤ β₁ ^ 2 := by nlinarith [hββ₁, hβ]
-        have h4 : 0 ≤ (d : ℝ) ^ 2 := by positivity
-        linarith [mul_le_mul_of_nonneg_right this h4]
-      have := skVectorFixedPoint_beta_dist_le μ ξ hξ hbound hβ h h18 hβd.1 hbd.1 hβd.2 hbd.2
-      rw [dist_comm]
-      refine this.trans ?_
-      have hden : 1 - κ ≤ 1 - 18 * β ^ 2 * (d : ℝ) ^ 2 := by
-        have : β ^ 2 ≤ β₁ ^ 2 := by nlinarith [hββ₁, hβ]
-        have h4 : 0 ≤ (d : ℝ) ^ 2 := by positivity
-        simp only [hκdef]
-        linarith [mul_le_mul_of_nonneg_right this h4]
-      have hnum : (d : ℝ) * (b * K0 * (b - β)) ≤ β₁ * ((d : ℝ) * K0) * |b - β| := by
-        rw [abs_of_nonneg (sub_nonneg.2 h)]
-        have := mul_le_mul (mul_le_mul_of_nonneg_right hb.2.le hK00) le_rfl (sub_nonneg.2 h)
-          (mul_nonneg hβ₁0.le hK00)
-        linarith [mul_le_mul_of_nonneg_left this hr]
-      calc (d : ℝ) * (b * K0 * (b - β)) / (1 - 18 * β ^ 2 * (d : ℝ) ^ 2) ≤
-          β₁ * ((d : ℝ) * K0) * |b - β| / (1 - 18 * β ^ 2 * (d : ℝ) ^ 2) :=
-            div_le_div_of_nonneg_right hnum (by linarith)
-        _ ≤ β₁ * ((d : ℝ) * K0) * |b - β| / (1 - κ) :=
-            div_le_div_of_nonneg_left (mul_nonneg (mul_nonneg hβ₁0.le (mul_nonneg hr hK00))
-              (abs_nonneg _)) (by linarith) hden
-        _ = L * |b - β| := by simp only [hL]; ring
-  have hz0 := hz β hβmem
-  have hG1 := hasDerivAt_skVectorPressure_beta μ ξ hξ hbound hz0.1.1 hz0.2
-  rw [hasDerivAt_iff_isLittleO] at hG1 ⊢
-  -- the second-order term
-  set C0 : ℝ := β₁ ^ 2 * ((d : ℝ) * d * ((1 + κ₃) * L * L)) with hC0
-  have hA : (fun b => (skVectorPressure μ ξ b (z b) - skVectorPressure μ ξ b (z β))) =O[nhds β]
-      fun b => (b - β) ^ 2 := by
-    refine Asymptotics.IsBigO.of_bound C0 ?_
-    have hnb : ∀ᶠ b in nhds β, b ∈ Set.Ioo (β / 2) β₁ := Ioo_mem_nhds (by linarith) hββ₁
-    filter_upwards [hnb] with b hb
-    have hb0 : 0 < b := by linarith [hb.1]
-    have hbd := hz b hb
-    have hδ0 : 0 ≤ L * |b - β| := mul_nonneg hL0 (abs_nonneg _)
-    have hd' : dist (z β) (z b) ≤ L * |b - β| := by rw [dist_comm]; exact hdist b hb
-    have := abs_skVectorPressure_sub_le μ ξ hξ hbound hb0 hz0.1.1 hbd.1.1 hbd.2 hδ0 hd'
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_pow, sq_abs]
-    refine this.trans ?_
-    have hb2 : b ^ 2 ≤ β₁ ^ 2 := by nlinarith [hb.2, hb0]
-    have hK : 18 * b ^ 2 * (d : ℝ) ^ 3 ≤ κ₃ := by
-      simp only [hκ₃def]
-      have h4 : 0 ≤ (d : ℝ) ^ 3 := by positivity
-      linarith [mul_le_mul_of_nonneg_right hb2 h4]
-    have h5 : (1 + 18 * b ^ 2 * (d : ℝ) ^ 3) ≤ 1 + κ₃ := by linarith
-    calc b ^ 2 * ((d : ℝ) * d * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * (L * |b - β|) * (L * |b - β|)))
-        ≤ β₁ ^ 2 * ((d : ℝ) * d * ((1 + κ₃) * (L * |b - β|) * (L * |b - β|))) := by
-          refine mul_le_mul hb2 (mul_le_mul_of_nonneg_left ?_ (by positivity)) (by positivity)
-            (by positivity)
-          exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h5 hδ0) hδ0
-      _ = C0 * (b - β) ^ 2 := by
-          simp only [hC0]
-          rw [← sq_abs (b - β)]
-          ring
-  have hA' : (fun b => (skVectorPressure μ ξ b (z b) - skVectorPressure μ ξ b (z β))) =o[nhds β]
-      fun b => b - β := by
-    refine hA.trans_isLittleO ?_
-    have ht : Filter.Tendsto (fun b : ℝ => b - β) (nhds β) (nhds 0) := by
-      simpa using (Filter.tendsto_id (x := nhds β)).sub_const β
-    exact (Asymptotics.isLittleO_pow_id (𝕜 := ℝ) (n := 2) (by norm_num)).comp_tendsto ht
-  have := hA'.add hG1
-  refine this.congr_left fun b => ?_
-  simp only [smul_eq_mul]
-  ring
+  have hβmem : β ∈ Set.Ioo (β / 2) β₁ := ⟨half_lt_self hβ, hββ₁⟩
+  obtain ⟨hzβ, hfβ⟩ := hz β hβmem
+  set L : ℝ := d * (β₁ * ((d : ℝ) * d * d * (4 * 2 * (2 + 1) * d * d) +
+    (d : ℝ) * d * (2 * d) * (2 * (2 + 1) * d * d))) / (1 - 18 * β₁ ^ 2 * (d : ℝ) ^ 2) with hL
+  have hL0 : 0 ≤ L := div_nonneg (by have := hβ.trans hββ₁; positivity) (sub_pos.2 hκ).le
+  refine (hasDerivAt_skVectorPressure_beta μ ξ hξ hbound hzβ.1 hfβ).congr_of_norm_sub_le_mul_sq
+    (C := β₁ ^ 2 * ((d : ℝ) * d * ((1 + 18 * β₁ ^ 2 * (d : ℝ) ^ 3) * L * L))) ?_
+  filter_upwards [Ioo_mem_nhds hβmem.1 hβmem.2] with b hb
+  have hb0 : 0 < b := (half_pos hβ).trans hb.1
+  obtain ⟨hzb, hfb⟩ := hz b hb
+  have hdist : dist (z β) (z b) ≤ L * |b - β| := by
+    rw [abs_sub_comm]
+    exact dist_skVectorFixedPoint_le μ ξ hξ hbound hβ hb0 hββ₁.le hb.2.le hκ hzβ hzb hfβ hfb
+  refine (abs_skVectorPressure_sub_le μ ξ hξ hbound b hzβ.1 hzb.1 hfb (by positivity)
+    hdist).trans ?_
+  calc b ^ 2 * ((d : ℝ) * d * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * (L * |b - β|) * (L * |b - β|)))
+      ≤ β₁ ^ 2 * ((d : ℝ) * d *
+          ((1 + 18 * β₁ ^ 2 * (d : ℝ) ^ 3) * (L * |b - β|) * (L * |b - β|))) := by
+        have := hb.2.le
+        gcongr
+    _ = _ := by rw [Real.norm_eq_abs]; ring
 
 end SpinGlasses

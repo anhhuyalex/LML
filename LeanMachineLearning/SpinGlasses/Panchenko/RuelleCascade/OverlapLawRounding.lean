@@ -187,14 +187,15 @@ theorem integral_roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m : ℕ)
     (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
   have hint_1 : Integrable g (ENNReal.ofReal (1 / ((m : ℝ) + 2)) • Measure.dirac 1) :=
     (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
-  rw [roundedCascadeMeasure_def, integral_smul_measure, ENNReal.toReal_ofReal h1, smul_eq_mul,
-    integral_add_measure (hint_m.add_measure hint_0) hint_1,
-    integral_add_measure hint_m hint_0,
-    integral_map (monotone_floor_div_grid m).measurable.aemeasurable hg.aestronglyMeasurable,
-    integral_smul_measure, integral_smul_measure,
-    ENNReal.toReal_ofReal hε.le, smul_eq_mul, smul_eq_mul,
-    integral_dirac, integral_dirac]
-  ring
+  have hdirac (a : ℝ) : ∫ x, g x ∂(ENNReal.ofReal (1 / ((m : ℝ) + 2)) • Measure.dirac a) =
+      1 / ((m : ℝ) + 2) * g a := by
+    rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal hε.le, smul_eq_mul]
+  have hmap := integral_map (μ := (μ : Measure ℝ))
+    (monotone_floor_div_grid m).measurable.aemeasurable hg.aestronglyMeasurable
+  have hsum := integral_add_measure (hint_m.add_measure hint_0) hint_1
+  rw [integral_add_measure hint_m hint_0, hmap, hdirac, hdirac] at hsum
+  rw [roundedCascadeMeasure_def, integral_smul_measure, ENNReal.toReal_ofReal h1, hsum]
+  exact (smul_eq_mul _ _).trans (by ring)
 
 /-- Integrals of uniformly bounded, varying tests converge under grid rounding when their
 pullbacks by the rounding maps converge almost everywhere. The added endpoint masses vanish,

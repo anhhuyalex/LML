@@ -136,9 +136,10 @@ private theorem sum_mul_abs_weight_div_sub_le (hT : 0 ≤ T) (hw : MonotoneOn w 
         gcongr
         exact hw h1 h2 h4
     _ = T / N * ∑ p ∈ Finset.range N, (w ((p + 1 : ℕ) * (T / N)) - w (p * (T / N))) := by
-        rw [← Finset.mul_sum, Finset.sum_range_mul_div (Nat.pos_of_ne_zero hM)
-          (fun p => w ((p + 1 : ℕ) * (T / N)) - w (p * (T / N))), nsmul_eq_mul, ← mul_assoc,
-          mul_comm (T / _), hd]
+        have hblock := Finset.sum_range_mul_div (Nat.pos_of_ne_zero hM)
+          (fun p => w ((p + 1 : ℕ) * (T / N)) - w (p * (T / N))) N
+        rw [← Finset.mul_sum, hblock, nsmul_eq_mul, ← hd]
+        ring
     _ ≤ T / N * 1 := by
         gcongr
         rw [Finset.sum_range_sub fun p : ℕ => w (p * (T / N))]

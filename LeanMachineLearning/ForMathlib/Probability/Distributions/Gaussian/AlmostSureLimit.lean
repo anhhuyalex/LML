@@ -62,7 +62,7 @@ theorem hasLaw_gaussianReal_of_ae_tendsto {Ω ι : Type*} [MeasurableSpace Ω] {
       (𝓝 (Complex.exp (t * m₀ * Complex.I - v₀ * t ^ 2 / 2))) := by
     have hc : Continuous fun p : ℝ × ℝ≥0 =>
         Complex.exp (t * p.1 * Complex.I - (p.2 : ℝ) * t ^ 2 / 2) := by fun_prop
-    exact (hc.tendsto (m₀, v₀)).comp (hm.prodMk_nhds hv)
+    exact (hc.tendsto (m₀, v₀)).comp (f := fun i => (m i, v i)) (hm.prodMk_nhds hv)
   simp only [e] at hL
   rw [charFun_gaussianReal, charFun_apply_real, integral_map hX (by fun_prop)]
   exact tendsto_nhds_unique hL hR

@@ -897,7 +897,8 @@ chapter: it follows from the equation (\texttt{measurable\_of\_eq\_tiltedFieldOp
 
 \begin{lemma}[Fixed points at two densities]\label{lem:sg-tal:vstat-field-density}
 \lean{SpinGlasses.abs_tiltedFieldOperator_sub_density_le,
-      SpinGlasses.abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density}
+      SpinGlasses.abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density,
+      SpinGlasses.PairPotential.exists_fixedPoint_abs_sub_le}
 \leanok
 \uses{def:sg-tal:vstat-field-operator,lem:sg-tal:vstat-field-fixed-point}
 \talsource{Consequence of (5.46)--(5.47), for the changes in density in Sections~5.4--5.5}
@@ -906,6 +907,9 @@ laws. Assume $|u|\le D$, $a\ge0$ and $4e^4 aD\le1$. If $\gamma_a$ and $\gamma_b$
 are measurable fixed points of $U_a$ and $U_b$ respectively, with values in $[-1,1]$,
 then $|\gamma_a(x)-\gamma_b(x)|\le 2D|b-a|$ for every $x$.
 The field and the kernel are measurable as in Lemma~\ref{lem:sg-tal:vstat-field-contraction}.
+In particular, let $u$ be a two-body potential, $a,b\ge0$, $4e^4aD\le1$ and $4e^4bD\le1$. Then for every
+fixed point $\gamma_a$ of $U_a$ there is a measurable fixed point $\gamma_b$ of $U_b$ with $|\gamma_b|\le1$
+and $|\gamma_a(x)-\gamma_b(x)|\le2D|a-b|$ for every $x$.
 This estimate compares the fixed points at the full density and the density after removing constraints.
 \end{lemma}
 \begin{proof}
@@ -921,6 +925,9 @@ $\gamma_b=U_b(\gamma_b)$. By (5.47),
 \[
 |\gamma_a(x)-\gamma_b(x)|\le 2|b-a|D.
 \]
+\emph{Step 3 (two-body potentials).} Lemma~\ref{lem:sg-tal:vstat-field-fixed-point} at density $b$ gives
+$\gamma_b$ with $|\gamma_b|\le1$. The equation for $\gamma_a$ gives that $\gamma_a$ is measurable and
+$|\gamma_a|\le aD\le1$, so Step~2 applies.
 \end{proof}
 
 \section{The empirical field concentrates (Talagrand Theorem~5.4.3)}\label{sec:sg-tal:vstat-functional-equation}
@@ -942,12 +949,17 @@ by $K_*=K\setminus\{k_0\}$.
       MeasureTheory.exists_measurePreserving_comp_perm_pi,
       SpinGlasses.cavityFieldVecBg_perm,
       SpinGlasses.cavityFieldEnergyBg_perm,
+      SpinGlasses.integral_integral_sq_empiricalFieldBg_eq,
       SpinGlasses.sq_empiricalField_le_cavity_term}
 \leanok
 \uses{lem:sg-tal:vstat-exchangeable,def:sg-tal:vstat-field-operator}
 \talsource{Proof of Theorem~5.4.3, (5.51)--(5.53)}
 Assume $|u|\le D$ with $u$ symmetric and the active constraints exchangeable, and let $|\gamma|\le\alpha D$.
 Then $|A(y)|\le2\alpha D$, and for every $k_0\in K$
+\[
+\mathbb E\langle A(y)^2\rangle_{t,\sim}=\mathbb E\bigl\langle(\alpha u(S_{k_0},y)-\gamma(y))A(y)\bigr\rangle_{t,\sim},
+\]
+and therefore
 \[
 \mathbb E\langle A(y)^2\rangle_{t,\sim}\le\mathbb E\bigl\langle(\alpha u(S_{k_0},y)-\gamma(y))A_*(y)\bigr\rangle_{t,\sim}
 + 2\alpha D\cdot cD.
@@ -1359,6 +1371,7 @@ Algebra: split the ordered pairs of $\{1,\dots,M\}=J^c\sqcup J$ into the block $
 \begin{lemma}[The endpoint $s=0$, (5.73)--(5.74)]\label{lem:sg-tal:vstat-interp-zero}
 \lean{SpinGlasses.integral_integral_pi_tilted_interp_zero_spin,
       SpinGlasses.integral_integral_pi_tilted_interp_zero_pairTriple,
+      MeasureTheory.Measure.exists_tilted_pi_sum_eq_pi,
       MeasureTheory.integral_integral_pi_tilted_pi_two_cavity,
       MeasureTheory.integral_integral_pi_tilted_prod_add_mul_comp_snd,
       TauCeti.measurePreserving_eval_pair, MeasureTheory.integral_pi_two_coordinates,
@@ -1373,7 +1386,7 @@ with $r^*$ of (5.67), using (5.68) and the independence of the removed fields gi
 \begin{proof}
 \leanok
 The removed fields are fresh coordinates $\theta_j=\sqrt q z_j+\sqrt{1-q}\hat\xi_j$ tilted only by $e^{\gamma(\theta_j)}$, so the spins and the $\theta_j$
-factorize (Fubini on the product of the tilted laws); the two cavities $j=k_1,k_2$ contribute $\mathbb E\,U_1U_2=\mathbb E(\mathbb E_1U_1)^2$, which is $r^*$ by (5.68).
+factorize (the tilted product law is a product law, and Fubini); the two cavities $j=k_1,k_2$ contribute $\mathbb E\,U_1U_2=\mathbb E(\mathbb E_1U_1)^2$, which is $r^*$ by (5.68).
 \end{proof}
 
 \begin{lemma}[Segment bound, (5.76)]\label{lem:sg-tal:vstat-segment}
@@ -1542,7 +1555,8 @@ type $\iota$ of cardinality $n$) and by (5.35) integrated (Lemma~\ref{lem:sg-tal
 \end{proof}
 
 \begin{lemma}[The derivative at the level of the pair combination and the pair terms]\label{lem:sg-tal:vstat-pair-combination}
-\lean{SpinGlasses.abs_deriv_sub_pairCombination_le,
+\lean{MeasureTheory.mul_integral_replicaPairAverage_tilted_sub_mul_eq_combination,
+      SpinGlasses.abs_deriv_sub_pairCombination_le,
       SpinGlasses.abs_pow_three_mul_sub_mul_le,
       SpinGlasses.abs_pairTerm_le_of_pairTripleKernel_le}
 \leanok
@@ -1607,6 +1621,8 @@ Summing the site-swap invariance over the sites gives $\nu((R_{1,2}-q)^2)=\nu((\
       SpinGlasses.abs_sub_endpoints_le,
       SpinGlasses.sq_sub_le_two_mul_add_gibbsOverlapVar,
       SpinGlasses.integral_gObs_zero_eq_zero,
+      SpinGlasses.sqrt_gObs_sq_le_of_forall_le_mul_add,
+      SpinGlasses.integral_integral_pi_smartPathFieldEnergy_le_mul_add,
       SpinGlasses.sqrt_integral_gObs_sq_le}
 \leanok
 \uses{lem:sg-tal:vstat-decoupled-endpoint,prop:sg-tal:vstat-derivative}
@@ -1617,7 +1633,7 @@ Summing the site-swap invariance over the sites gives $\nu((R_{1,2}-q)^2)=\nu((\
 \begin{proof}
 \leanok
 (i) $s\mapsto\nu_s(f)$ is continuous on $[0,1]$ and differentiable on $(0,1)$ (Proposition~\ref{prop:sg-tal:vstat-derivative}); apply the mean value theorem. (ii) By Lemma~5.2.1 at $t=0$ (Lemma~\ref{lem:sg-tal:vstat-decoupled-endpoint}) the replicas decouple
-and $\nu_0(g)=\bigl(\mathbb E\tanh^2Y-q\bigr)\nu_0(R^-_{1,2}-q)=0$ with $Y\sim\mathcal N(0,v)$. (iii) $|\varepsilon_1\varepsilon_2-q|\le2$ and $R^-_{1,2}-q=(R_{1,2}-q)-\varepsilon_1\varepsilon_2/(N+1)$, so Minkowski in $L^2$ gives the claim.
+and $\nu_0(g)=\bigl(\mathbb E\tanh^2Y-q\bigr)\nu_0(R^-_{1,2}-q)=0$ with $Y\sim\mathcal N(0,v)$. (iii) $|\varepsilon_1\varepsilon_2-q|\le2$ and $R^-_{1,2}-q=(R_{1,2}-q)-\varepsilon_1\varepsilon_2/(N+1)$, so Minkowski in $L^2$ gives the claim. Only one property of $\nu$ is used: $F\le aG+c$ implies $\nu(F)\le a\nu(G)+c$. So (iii) also holds for the interpolating system (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs}).
 (iv) $q-q'=(R_{1,2}-q')-(R_{1,2}-q)$, $(a-b)^2\le2a^2+2b^2$, and $\nu$ is a probability measure.
 \end{proof}
 
@@ -2166,6 +2182,7 @@ the ordered pair sum. The comparison with the deleted Gibbs law is a separate st
 
 \begin{lemma}[Second moment of the auxiliary field]\label{lem:sg-tal:vstat-aux-field-moment}
 \lean{MeasureTheory.integral_integral_tilted_sq_le_of_centered_prod,
+      MeasureTheory.integral_integral_tilted_prod_le_of_forall_le,
       SpinGlasses.integral_integral_tilted_pairFieldEnergy_succ_eq,
       SpinGlasses.sq_empiricalField_succ_le_cavity_prod,
       SpinGlasses.integral_integral_sq_empiricalField_succ_le,
@@ -2232,7 +2249,7 @@ potential. Its proof works for all real $q$ with Lean's real square root.
 
 \begin{lemma}[Pressure endpoints]\label{lem:sg-tal:vstat-pressure-endpoints}
 \lean{MeasureTheory.integral_sum_sum_erase_pi_pair, SpinGlasses.pStar_one,
-      SpinGlasses.interpPressure_one, SpinGlasses.interpPressure_zero}
+      SpinGlasses.abs_pStar_one_sub_le, SpinGlasses.interpPressure_one, SpinGlasses.interpPressure_zero}
 \leanok
 \talsource{(5.87), (5.88), (5.103)}
 The spin pressure at $s=1$ is $p_{N,M}$. At $s=0$, a bounded measurable field energy
@@ -2245,7 +2262,12 @@ At $q=1$, if $u$ is integrable under the two-coordinate Gaussian law, then
  \left.p^*_{N,M}\right|_{q=1}=
     \frac{M(M-1)}{2(N+1)^2}\,\mathbb E u(z,z'),
 \]
-where $z,z'$ are independent and the coefficient is zero when $M=0$.
+where $z,z'$ are independent and the coefficient is zero when $M=0$. If moreover $u$ is measurable,
+$|u|\le D$ and $M/(N+1)\le\alpha\le2$, then
+\[
+ \Bigl|\left.p^*_{N,M}\right|_{q=1}-\frac{\alpha^2}2\,\mathbb E u(z,z')\Bigr|\le
+    \Bigl(2\Bigl(\alpha-\frac M{N+1}\Bigr)+\frac1{N+1}\Bigr)D .
+\]
 \end{lemma}
 \begin{proof}
 \leanok
@@ -2422,7 +2444,7 @@ and consequently $\partial W/\partial q=-\tfrac12 r(\alpha,q)$ on $(0,1)$ (5.93)
 \end{theorem}
 \begin{proof}
 \leanok
-For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M}(x)-(p^*_{N,M}(1)+\tfrac12\int_x^1r(\alpha',t)dt)|\le\varepsilon/2$ with $\alpha'=M/(N+1)$. The value at $q=1$ is the explicit $\alpha'^2/2\,\mathbb Eu$ (5.103). Replace $p^*$ by $W$ with (5.91) and $\alpha'$ by $\alpha$ using the Lipschitz bounds $|W(\alpha)-W(\beta)|\le(\alpha-\beta)+2D(\alpha-\beta)^2$ and $|r(\alpha)-r(\beta)|\le|\alpha-\beta|$. Taking $M=\lfloor\alpha(N+1)\rfloor$ and $N\to\infty$ proves the identity. The derivative follows by differentiating the integral with the continuity of $t\mapsto r(\alpha,t)$.
+For fixed $N$ and $M$, (5.101) and the pair-product estimate give $|p^*_{N,M}(x)-(p^*_{N,M}(1)+\tfrac12\int_x^1r(\alpha',t)dt)|\le\varepsilon/2$ with $\alpha'=M/(N+1)$. The value at $q=1$ is the explicit $\alpha'^2/2\,\mathbb Eu$ (5.103). Replace $p^*$ by $W$ with (5.91) and $\alpha'$ by $\alpha$ using the Lipschitz bounds $|W(\alpha)-W(\beta)|\le(\alpha-\beta)+2D(\alpha-\beta)^2$ and $|r(\alpha)-r(\beta)|\le|\alpha-\beta|$. Taking $M=\lfloor\alpha(N+1)\rfloor$ and $N\to\infty$ proves the identity. The derivative follows by differentiating the integral with the continuity of $t\mapsto r(\alpha,t)$.
 \end{proof}
 \begin{remark}[Comparison with the book: (5.93) and the formula for $W$]\label{rem:sg-tal:vstat-comparison-593-w}
 \emph{Hypotheses of the book} (Proposition~5.5.6 and the end of its proof): $D\ge1$, $\alpha\le1/(LD)$, $q\in[0,1]$, the symmetry (5.2) of $u$, derivatives of $u$ of order at most~6 bounded by $D$, and the limit $N\to\infty$, $M/N\to\alpha$.
@@ -2511,10 +2533,12 @@ The term $\mathrm I=-\frac12\nu_s((R_{1,2}-q)T)$ comes from Gaussian integration
 \end{remark}
 
 \begin{lemma}[Continuity of the interpolating pressure on the closed interval]\label{lem:sg-tal:vstat-interp-continuity}
-\lean{SpinGlasses.continuousOn_interpPressure, SpinGlasses.continuous_interpEnergy_left}
+\lean{SpinGlasses.continuousOn_interpPressure, SpinGlasses.continuousOn_log_integral_exp_interpEnergy,
+      SpinGlasses.continuous_interpEnergy_left}
 \leanok
 \talsource{Proof of Theorem~5.5.8, ``$p_{N,M,1}=p_{N,M,0}+\int_0^1\partial_sp_{N,M,s}\,ds$''}
-For a continuous field energy $V$ with $|V|\le B$, $s\mapsto p_{N,M,s}$ is continuous on $[0,1]$.
+For a continuous field energy $V$ with $|V|\le B$, $s\mapsto p_{N,M,s}$ is continuous on $[0,1]$. For fixed disorder, the logarithm of the partition function is also
+continuous in $s$ on $[0,1]$.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -2757,6 +2781,7 @@ Theorem~\ref{thm:sg-tal:vstat-interp-derivative}. Everything stated here is prov
       hasDerivAt_comp_mul_update_add, SpinGlasses.norm_sum_smul_proj_le,
       SpinGlasses.integrable_exp_affineField,
       SpinGlasses.isProbabilityMeasure_tilted_affineField, SpinGlasses.abs_effectiveFieldEnergy_le,
+      SpinGlasses.SmartPathFieldPotential.hasFDerivAt_comp_affine,
       SpinGlasses.hasFDerivAt_effectiveFieldEnergy, SpinGlasses.hasDerivAt_effectiveFieldPartial,
       SpinGlasses.abs_effectiveFieldPartial_le, SpinGlasses.integral_pi_tilted_add_effectiveFieldEnergy,
       SpinGlasses.cavityFieldVec_eq_affine, SpinGlasses.measurable_cavityShift,
@@ -2774,7 +2799,7 @@ $D(a)+V(c\odot S_0(a)+\Theta(b))$ on $\mu_0\otimes\nu$ equals the replica averag
 \end{lemma}
 \begin{proof}
 \leanok
-(a) Differentiate $S\mapsto\log\int e^{V(c\odot S+\Theta(b))}d\nu(b)$ under the integral sign (dominated by $e^{B}$, with derivative $c_k\,\partial_kV$ bounded by $D$), which gives the first partials;
+(a) Differentiate $S\mapsto\log\int e^{V(c\odot S+\Theta(b))}d\nu(b)$ under the integral sign ($q\mapsto V(c\odot q+b)$ has the partials $c_k\,\partial_kV(c\odot q+b)$; the integrand is dominated by $e^{B}$, with derivative $c_k\,\partial_kV$ bounded by $D$), which gives the first partials;
 $V\le B$ gives the upper bound of $V_{\mathrm{eff}}$ and $|\partial_kV|\le D$ the bound of the partials. (b) This is the marginalization of a tilted product measure over one factor
 (\texttt{integral\_pi\_tilted\_prod\_add}) for $W(a,b)=V(c\odot S_0(a)+\Theta(b))$ and $\int e^{D(a)+W(a,b)}d\nu(b)=e^{D(a)+V_{\mathrm{eff}}(S_0(a))}$. The remaining lemmas are
 measurability of the affine field $b\mapsto c\odot S+\Theta(b)$ and of the shifts of the cavity and the interpolating system.
@@ -3355,6 +3380,7 @@ The hypotheses are exactly those of the statements above. Model-free helper lemm
       MeasureTheory.integral_integral_pi_snoc, MeasureTheory.integral_integral_pi_snoc_swap,
       measurePreserving_lastRow_sumPi_split, measurePreserving_lastRow_twoAux_sumPi_split,
       MeasureTheory.integral_integral_pi_tilted_comp_of_map_eq,
+      MeasureTheory.integrable_and_integral_integral_pi_tilted_comp_of_measurePreserving,
       MeasureTheory.integral_integral_pi_tilted_comp_equiv,
       MeasureTheory.tilted_eq_map_of_comp_equiv}
 \leanok
@@ -3363,12 +3389,12 @@ The hypotheses are exactly those of the statements above. Model-free helper lemm
 (a) For probability laws $\mu$ of $\beta$ and $\nu$ of $y$ on $\mathbb R$ with $\int\tanh^2d(\mu*\nu)=q$, the iterated integral $\int\!\!\int(\tanh^2(y+\beta)-q)\,d\nu\,d\mu$ is $0$.
 (b) \emph{Splitting off a coordinate.} For an i.i.d.\ product law on $X^{n+1}$, an integral of $f$ equals the integral of $f(\mathrm{snoc}(a,c))$ against the product of the law of the last coordinate and the i.i.d.\ law of the first $n$ coordinates; also in iterated form and, for a bounded jointly measurable $K(z,w)$ and a finite measure in $w$, in the form "last coordinate, then the first $n$, inside the integral in $w$".
 (c) The map that splits the last row off an $(M+1)\times\iota$ i.i.d.\ Gaussian-type array together with one (resp.\ two) auxiliary $(M+1)$-vectors and an independent extra coordinate is measure preserving onto the product of the same laws with $M$ rows and the law of the removed row and scalars (grouped in $\iota\oplus\mathbf 1$, resp.\ $(\iota\oplus\mathbf 1)\oplus\mathbf 1$).
-(d) \emph{Change of coordinates in a quenched replica average.} If maps $T_z,T_\xi$ push the disorder law and the base law to given laws, the disorder average of the $R$-replica average of $h(T_zz,T_\xi\circ\tau)$ for the Gibbs law with energy $\gamma(T_zz,T_\xi\xi)$ equals the same average computed on the target spaces.
+(d) \emph{Change of coordinates in a quenched replica average.} If maps $T_z,T_\xi$ push the disorder law and the base law to given laws, the disorder average of the $R$-replica average of $h(T_zz,T_\xi\circ\tau)$ for the Gibbs law with energy $\gamma(T_zz,T_\xi\xi)$ equals the same average computed on the target spaces. If the disorder is a pair $z=(z_1,z_2)$ with a product law of finite measures, the base law is finite and $h$ is bounded, then the average over $z_2$ of the replica average is integrable in $z_1$, and its $z_1$-average is the same average on the target spaces.
 (e) \emph{Master symmetry.} If $\varphi,\psi$ are measurable equivalences of the disorder space and of the base space that preserve the disorder law $P$ and the base law $\mu$ and leave the energy invariant, $E(\varphi\omega,\psi a)=E(\omega,a)$, then two $R$-replica observables related by $H(\varphi\omega,\psi\circ\sigma)=H'(\omega,\sigma)$ have the same disorder average of their Gibbs averages. The base law is arbitrary, the observables take values in any real normed space, and no measurability or integrability of the energy or of the observables is assumed.
 \end{lemma}
 \begin{proof}
 \leanok
-(a) By Fubini $\int\!\!\int\tanh^2(y+\beta)\,d\nu\,d\mu=\int\tanh^2d(\mu*\nu)$ ($\tanh$ is bounded), and $\int q\,d\nu\,d\mu=q$. (b), (c) The measurable equivalence $(X^{n+1})\simeq(X^n)\times X$ that appends the last coordinate carries the i.i.d.\ product to the product of the two laws, and the Fubini and reordering statements follow from it. (d) Both sides are the integral of the same function against image measures; the Gibbs law of $\gamma\circ(T_z,T_\xi)$ is the image of the Gibbs law of $\gamma$.
+(a) By Fubini $\int\!\!\int\tanh^2(y+\beta)\,d\nu\,d\mu=\int\tanh^2d(\mu*\nu)$ ($\tanh$ is bounded), and $\int q\,d\nu\,d\mu=q$. (b), (c) The measurable equivalence $(X^{n+1})\simeq(X^n)\times X$ that appends the last coordinate carries the i.i.d.\ product to the product of the two laws, and the Fubini and reordering statements follow from it. (d) Both sides are the integral of the same function against image measures; the Gibbs law of $\gamma\circ(T_z,T_\xi)$ is the image of the Gibbs law of $\gamma$. The form for a pair is Fubini's theorem for the bounded inner average.
 (e) The Gibbs law of the energy $E(\varphi\omega,\cdot)$ is the image under $\psi$ of the Gibbs law of $E(\omega,\cdot)$ (the normalizers agree because $\psi$ preserves $\mu$, so no integrability is needed: when $e^{E}$ is not integrable, the tilted measure is zero on both sides), the replica product commutes with the image, and the outer integral is invariant under the measure-preserving $\varphi$ ($\int f\circ\varphi\,dP=\int f\,dP$ also for non-integrable $f$).
 \end{proof}
 \begin{remark}[Where they are used and what was generalized]
@@ -3378,7 +3404,8 @@ Hypotheses kept: the measure-preserving property of $\varphi,\psi$ in (e) (the s
 \end{remark}
 
 \begin{lemma}[Model-free fiber lemma: integrating out an auxiliary coordinate of a Gibbs law]\label{lem:sg-tal:vstat-formathlib-fiber}
-\lean{MeasureTheory.integral_tilted_fiber_mul, MeasureTheory.integral_pi_tilted_prod_fiber_mul,
+\lean{MeasureTheory.integral_pi_tilted_prod_prod_mul, MeasureTheory.integral_pi_tilted_prod_fiber_mul,
+      MeasureTheory.replicaPairAverage_congr_of_forall_ne,
       MeasureTheory.measurable_integral_tilted_prod_right,
       MeasureTheory.replicaPairAverage_tilted_prod_fiber_mul,
       MeasureTheory.replicaPairAverage_tilted_prod_add_fiber_mul}
@@ -3386,8 +3413,12 @@ Hypotheses kept: the measure-preserving property of $\varphi,\psi$ in (e) (the s
 \litsource{Elementary; the integration over the Gaussian layer $\xi$, that is $\mathbb E_\xi$ inside the Gibbs
 average, in Talagrand, Volume~I, Corollary~5.5.3}
 Let $(A,\mu)$ be a finite measure space and $(B,\nu)$ a probability space, $E:A\times B\to\mathbb R$ measurable and bounded above, $E_{\mathrm{eff}}(a)=\log\int e^{E(a,b)}d\nu(b)$, $\nu_a$ the law $\nu$ tilted by $E(a,\cdot)$ and $\bar h(a)=\int h(a,b)\,d\nu_a(b)$ the fiber mean of a measurable $h$.
-(a) For a function $h$ of $b$, $\int e^{E}h\,d\nu=\bigl(\int e^{E}d\nu\bigr)\int h\,d\nu^{E}$, $\nu^E$ the tilted law. (b) $\bar h$ is measurable for measurable $h$.
-(c) \emph{Two replicas.} For a finite set $R$ of replicas, $i\ne j$, bounded measurable $\Phi:A^R\to\mathbb R$ and bounded measurable $h_1,h_2$ on $A\times B$,
+(a) \emph{One observable for each replica.} For a finite set $R$ of replicas, bounded measurable $\Phi:A^R\to\mathbb R$ and uniformly bounded measurable functions $g_r$ on $A\times B$, $r\in R$,
+\[
+ \int\Phi(a)\prod_{r\in R}g_r(x_r)\,d\bigl((\mu\otimes\nu)\text{ tilted by }E\bigr)^{\otimes R}=\int\Phi(a)\prod_{r\in R}\bar g_r(a_r)\,d\bigl(\mu\text{ tilted by }E_{\mathrm{eff}}\bigr)^{\otimes R}.
+\]
+(b) $\bar h$ is measurable for measurable $h$.
+(c) \emph{Two replicas.} For $i\ne j$ in $R$, $\Phi$ as in (a) and bounded measurable $h_1,h_2$ on $A\times B$,
 \[
  \int\Phi(a)\,h_1(x_i)h_2(x_j)\,d\bigl((\mu\otimes\nu)\text{ tilted by }E\bigr)^{\otimes R}=\int\Phi(a)\,\bar h_1(a_i)\bar h_2(a_j)\,d\bigl(\mu\text{ tilted by }E_{\mathrm{eff}}\bigr)^{\otimes R}.
 \]
@@ -3395,7 +3426,7 @@ Let $(A,\mu)$ be a finite measure space and $(B,\nu)$ a probability space, $E:A\
 \end{lemma}
 \begin{proof}
 \leanok
-(a) \texttt{integral\_tilted} and the positivity of the partition function (an exponential bounded above is integrable and positive). (b) $\bar h(a)$ is a quotient of two integrals depending measurably on the parameter $a$ (measurability of parametric integrals). (c) The law $\mu\otimes\nu$ tilted by $E$ has density $e^{E}/Z$, $Z=\int e^{E_{\mathrm{eff}}}d\mu$. For $r\ne i,j$ the integral over $b_r$ of the density is $e^{E_{\mathrm{eff}}(a_r)}/Z$ ($\nu$ is a probability law), for $r=i,j$ it is $e^{E_{\mathrm{eff}}(a_r)}/Z$ times the fiber mean by (a), and $e^{E_{\mathrm{eff}}}/Z$ is the density of $\mu$ tilted by $E_{\mathrm{eff}}$. (d) Expand the pair average as the pair combination (Lemma~\ref{lem:sg-tal:vstat-pair-combination}) over $R\sqcup\{\ast,\ast\ast\}$; each term is of the form (c) with two distinct replicas. (e) $\log\int e^{D(a)+W(a,b)}d\nu=D(a)+\log\int e^{W}d\nu$ and the tilt by a constant in $b$ does not change the fiber law.
+(a) The law $\mu\otimes\nu$ tilted by $E$ has the density $e^{E}/Z$, $Z=\int e^{E_{\mathrm{eff}}}d\mu$. Given $a$, the integral over $b_r$ of $e^{E(a_r,b_r)}g_r(a_r,b_r)/Z$ is $e^{E_{\mathrm{eff}}(a_r)}\bar g_r(a_r)/Z$, because $\int e^{E(a_r,b)}g_r(a_r,b)\,d\nu(b)=e^{E_{\mathrm{eff}}(a_r)}\bar g_r(a_r)$ by the definition of the tilted law $\nu_{a_r}$, and $e^{E_{\mathrm{eff}}}/Z$ is the density of $\mu$ tilted by $E_{\mathrm{eff}}$. The replicas are independent, so Fubini gives the product over $r$. (b) $\bar h(a)$ is a quotient of two integrals depending measurably on the parameter $a$ (measurability of parametric integrals). (c) This is (a) with $g_i=h_1$, $g_j=h_2$ and $g_r=1$ for the other replicas, whose fiber mean is $1$ because $\nu_a$ is a probability law. (d) Expand the pair average as the pair combination (Lemma~\ref{lem:sg-tal:vstat-pair-combination}) over $R\sqcup\{\ast,\ast\ast\}$. Two pair averages, also on different spaces, are equal if their terms for distinct replicas are equal, and each term is of the form (c). (e) $\log\int e^{D(a)+W(a,b)}d\nu=D(a)+\log\int e^{W}d\nu$ and the tilt by a constant in $b$ does not change the fiber law.
 \end{proof}
 \begin{remark}[Where it is used and what was generalized]
 The book has no counterpart: it writes $\mathbb E_\xi$ inside the Gibbs average and passes to ``integrating out $\xi$'' without comment. The lemma is used in Theorem~\ref{thm:sg-tal:vstat-interp-kernel-extended}(a): the fiber is the Gaussian layer $\xi$, and the effective energy is $V_{\mathrm{eff}}$.
@@ -3512,6 +3543,7 @@ Since $U_\beta=\beta U_1$, $\beta\mapsto G_\beta(h)$ is a quadratic polynomial a
 
 \begin{lemma}[Symmetry and quadratic stationarity (Lemma~S)]\label{lem:sg-tal:vstat-ex557-stationarity}
 \lean{SpinGlasses.integral_integral_tilted_tiltedFieldOperator_comm,
+      SpinGlasses.fieldFreeEnergyFunctional_sub_eq,
       SpinGlasses.abs_fieldFreeEnergyFunctional_sub_le,
       SpinGlasses.abs_fieldFreeEnergyFunctional_sub_le_mul_sq}
 \leanok
@@ -3536,6 +3568,7 @@ By the sandwich, $0\le\langle\!\langle k\rangle\!\rangle_h-\mathbb E\log(Z_h/Z_\
 
 \begin{theorem}[Theorem~A: $W$ is the value of the functional at the fixed point]\label{thm:sg-tal:vstat-ex557-W-value}
 \lean{SpinGlasses.integral_integral_log_fixedPoint_eq,
+      SpinGlasses.hasDerivAt_fieldFreeEnergyFunctional_density,
       SpinGlasses.Wfun_eq_fieldFreeEnergyFunctional,
       HasFDerivWithinAt.congr_of_norm_sub_le_mul_sq,
       HasDerivWithinAt.congr_of_norm_sub_le_mul_sq, HasDerivAt.congr_of_norm_sub_le_mul_sq}

@@ -54,7 +54,7 @@ theorem skVectorFieldAverage_diag (u v : Fin d) (y : Fin d → ℝ) :
     skVectorFieldAverage μ ξ β ρ q (fun σ : Fin 2 → α => ξ (σ 0) u * ξ (σ 0) v) y =
       ∫ a, ξ a u * ξ a v ∂(μ.tilted (skVectorFieldExponent ξ β ρ q y)) := by
   simp only [skVectorFieldAverage_def]
-  have hexpi := integrable_exp_skVectorFieldExponent μ ξ hξ (Nat.cast_nonneg d) hbound β ρ q y
+  have hexpi := integrable_exp_skVectorFieldExponent μ ξ hξ hbound β ρ q y
   have : IsProbabilityMeasure (μ.tilted (skVectorFieldExponent ξ β ρ q y)) :=
     isProbabilityMeasure_tilted hexpi
   exact integral_pi_eval (μ.tilted (skVectorFieldExponent ξ β ρ q y)) (J := Fin 2) 0
@@ -97,8 +97,8 @@ theorem skVectorFixedPointMap_sub_posSemidef (x : (Fin d → Fin d → ℝ) × (
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hb : ∀ a w, |ξ a w| ≤ Real.sqrt d := abs_spin_le ξ hbound
   have hxs : ∀ a u v, |ξ a u * ξ a v| ≤ d := fun a u v =>
-    abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound a a u v
-  have hexp := fun y => integrable_exp_skVectorFieldExponent μ ξ hξ hr hbound β x.2 x.1 y
+    abs_spin_mul_le ξ hbound a a u v
+  have hexp := fun y => integrable_exp_skVectorFieldExponent μ ξ hξ hbound β x.2 x.1 y
   have hprob : ∀ y, IsProbabilityMeasure (μ.tilted (skVectorFieldExponent ξ β x.2 x.1 y)) :=
     fun y => isProbabilityMeasure_tilted (hexp y)
   set e : (Fin d → ℝ) → α → ℝ := fun y => skVectorFieldExponent ξ β x.2 x.1 y with he

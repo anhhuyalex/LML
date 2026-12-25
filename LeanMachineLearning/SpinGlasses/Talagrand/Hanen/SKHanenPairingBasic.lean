@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectangular
-
 public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 public import LeanMachineLearning.Optimization.Renormalization.PairingWick
 
@@ -51,6 +52,17 @@ theorem skCavityRectTrunc_eq_sum_bool (N n m : ℕ) (q : ℝ)
             fun i : Fin N => (ρ (if e.2 then (pairMap v).2 else (pairMap v).1) i : ℝ)) - q) := by
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, Bool.false_eq_true, ite_false, ite_true,
     skCavityRectTrunc]
+  ring
+
+/-- The full rectangle of overlaps as the same signed sum of four overlap fluctuations. -/
+theorem skRectOverlap_eq_sum_bool {N n : ℕ} (q : ℝ) (σ : Fin n → Fin (N + 1) → ℤˣ)
+    (x y : Fin n × Fin n) :
+    skRectOverlap% N σ x.1 x.2 y.1 y.2 =
+      ∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ (if e.1 then x.2 else x.1) i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ (if e.2 then y.2 else y.1) i : ℝ)) - q) := by
+  simp only [Fintype.sum_prod_type, Fintype.sum_bool, Bool.false_eq_true, ite_false, ite_true,
+    dotProduct]
   ring
 
 /-- The full rectangle of overlaps of two pairs of replicas is symmetric in the two pairs. -/

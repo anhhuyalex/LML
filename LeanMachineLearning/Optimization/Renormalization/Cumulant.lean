@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Multilinear.Polarization
 public import LeanMachineLearning.Optimization.Renormalization.Basic
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionMatching
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 public import Mathlib.Logic.Function.Basic
@@ -15,6 +15,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Moments.MGFAnalytic
+public import TauCeti.LinearAlgebra.Multilinear.Polarization
 
 /-!
 # Joint cumulants and connected correlators
@@ -326,16 +327,15 @@ lemma cumulantTransform_fin_four_of_singleton_vanish {R : Type*} [CommRing R]
       Finpartition.cumulantTransform_add_sum_powerset f {(0 : Fin 4)} 0 (by simp)
   rw [hblocks] at h
   iterate 6 rw [Finset.sum_insert (by decide)] at h
-  rw [Finset.sum_singleton, h₀, cumulantTransform_pair_of_singleton_vanish hsingle,
-    cumulantTransform_pair_of_singleton_vanish hsingle,
-    cumulantTransform_pair_of_singleton_vanish hsingle,
-    show Finset.univ \ {0, 1} = ({2, 3} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 2} = ({1, 3} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 3} = ({1, 2} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 1, 2} = ({3} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 1, 3} = ({2} : Finset (Fin 4)) by decide,
-    show Finset.univ \ {0, 2, 3} = ({1} : Finset (Fin 4)) by decide,
-    hsingle, hsingle, hsingle] at h
+  -- the complements of the seven blocks; three of them are single points
+  have hcompl : (Finset.univ \ {0, 1} = ({2, 3} : Finset (Fin 4)) ∧
+      Finset.univ \ {0, 2} = ({1, 3} : Finset (Fin 4)) ∧
+      Finset.univ \ {0, 3} = ({1, 2} : Finset (Fin 4))) ∧
+      Finset.univ \ {0, 1, 2} = ({3} : Finset (Fin 4)) ∧
+      Finset.univ \ {0, 1, 3} = ({2} : Finset (Fin 4)) ∧
+      Finset.univ \ {0, 2, 3} = ({1} : Finset (Fin 4)) := by decide
+  simp only [Finset.sum_singleton, h₀, cumulantTransform_pair_of_singleton_vanish hsingle, hcompl,
+    hsingle] at h
   rw [show ({0, 1, 2, 3} : Finset (Fin 4)) = Finset.univ by decide]
   linear_combination h
 
@@ -693,7 +693,8 @@ multilinear form.  The polarization identity for a symmetric `n`-linear form ove
 characteristic-zero field expresses its value at `(x₁, …, xₙ)` as `1 / n!` times an alternating
 sum of diagonal values at sums of subsets of the `xᵢ`.  Every diagonal value is zero by `hdiag`.
 Symmetry is `jointCumulant_perm`, and multilinearity is packaged by
-`jointCumulantMultilinearMap`.
+`jointCumulantMultilinearMap`.  The polarization step is Tau Ceti's
+`MultilinearMap.eq_zero_of_apply_const_eq_zero`.
 
 Reference: Erik G. F. Thomas, *A polarization identity for multilinear maps*, Theorem 1,
 <https://arxiv.org/abs/1309.1275>.  The paper proves the finite-difference formula over any field
@@ -708,9 +709,9 @@ theorem jointCumulant_eq_zero_of_diagonal_linearCombination [Fintype ι] [Decida
   have hid : (fun i ω ↦ ∑ j, (if i = j then (1 : ℝ) else 0) * X j ω) = X := by
     ext i ω
     simp
-  exact hid ▸ MultilinearMap.apply_eq_zero_of_diagonal_eq_zero
-    (jointCumulantMultilinearMap (μ := μ) X hfinite)
-    (fun e A ↦ jointCumulant_perm e fun i ω ↦ ∑ j, A i j * X j ω) (by apply hdiag) _
+  exact hid ▸ DFunLike.congr_fun (MultilinearMap.eq_zero_of_apply_const_eq_zero
+    (f := jointCumulantMultilinearMap (μ := μ) X hfinite)
+    (fun A e ↦ jointCumulant_perm e.symm fun i ω ↦ ∑ j, A i j * X j ω) (by apply hdiag)) _
 
 -- Independence of the restrictions of `X` to `A` and to its complement factors the integral of
 -- the product over `s` into the product of the integrals over `s ∩ A` and `s \ A`.  The two
@@ -1272,8 +1273,7 @@ greatest elements and enumerating them again recovers `c`. -/
 lemma ofFinpartition_toFinpartition (c : OrderedFinpartition n) :
     ofFinpartition (toFinpartition n c) = c :=
   eq_of_range_emb_eq (toFinpartition_parts_card c) fun m => by
-    change Set.range ((sortedParts (toFinpartition n c) m).orderEmbOfFin rfl) = _
-    rw [Finset.range_orderEmbOfFin]
+    refine (Finset.range_orderEmbOfFin (sortedParts (toFinpartition n c) m) rfl).trans ?_
     refine (congrArg (fun s : Finset (Fin n) => (s : Set (Fin n)))
       (sortedParts_toFinpartition c (Fin.cast (toFinpartition_parts_card c) m))).trans ?_
     rw [Finset.coe_image, Finset.coe_univ, Set.image_univ]

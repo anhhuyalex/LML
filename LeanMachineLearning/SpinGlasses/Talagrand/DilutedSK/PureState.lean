@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Cavity
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
@@ -153,8 +153,8 @@ theorem integral_mul_exp_dilutedEnergy_piecewise_swap_eq_neg (p : ℕ) (θ : T �
     refine disjoint_left.2 fun i hi hiA => ?_
     obtain ⟨x, -, rfl⟩ := mem_map.1 hi
     exact x.property hiA
-  rw [hJ, ← piecewise_swap_union hdisj, sum_dilutedEnergy_piecewise_swap p θ r t hact, hA,
-    smul_neg, neg_neg]
+  rw [hJ, ← piecewise_swap_union hdisj, sum_dilutedEnergy_piecewise_swap p θ r t hact, hA]
+  simp only [smul_neg, neg_neg]
 
 omit [DecidableEq κ] [MeasurableSpace X] in
 /-- The replica Boltzmann factor is at most `exp (|κ| S)`, where `S` is the sum of the bounds of
@@ -198,7 +198,7 @@ theorem abs_integral_mul_exp_dilutedEnergy_piecewise_swap_sub_le (p : ℕ)
     {θ : T → (Fin p → X) → ℝ} (hθm : ∀ t, Measurable (θ t))
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (η : Measure X)
-    [IsProbabilityMeasure η] {S : Finset {j // j ∉ A}} {j : {j // j ∉ A}} (hj : j ∉ S)
+    [IsProbabilityMeasure η] (S : Finset {j // j ∉ A}) (j : {j // j ∉ A})
     (a b : κ) {f' : (ι → κ → X) → E} {f : (ι → κ → X) → ℝ} {Q : ℝ}
     (hf'm : StronglyMeasurable f')
     (hf' : ∀ σ, ‖f' σ‖ ≤ Q * f σ)
@@ -248,9 +248,6 @@ theorem abs_integral_mul_exp_dilutedEnergy_piecewise_swap_sub_le (p : ℕ)
       (hf'm.aestronglyMeasurable.comp_measurable hx) (hg.comp hx) fun τ => hf'b _
   rw [← integral_sub (hint _ (measurable_piecewise_swap _ _ _))
     (hint _ (measurable_piecewise_swap _ _ _)), ← integral_const_mul]
-  have hj' : j.val ∉ S' := by
-    simp only [S', mem_map, Function.Embedding.coe_subtype, not_exists, not_and]
-    rintro y hy hyj; exact hj (Subtype.ext hyj ▸ hy)
   have hfE : Integrable (fun τ => E (x τ) • f (x τ)) μ :=
     integrable_smul_exp_sum_dilutedEnergy p hθm hθ r t (c := 1) (G := fun τ => f (x τ))
       (g := fun τ => |f (x τ)|) hf.abs hf.aestronglyMeasurable hx fun τ => by simp
@@ -258,7 +255,7 @@ theorem abs_integral_mul_exp_dilutedEnergy_piecewise_swap_sub_le (p : ℕ)
     norm_nonneg _) (hfE.const_mul _) (ae_of_all _ fun τ => ?_))
   simp only
   rw [← sub_smul, norm_smul, Real.norm_eq_abs, smul_eq_mul]
-  have hΔ := abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le p θ r t hθ hj' a b (x τ)
+  have hΔ := abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le p θ r t hθ S' j.val a b (x τ)
   calc |E (S'.piecewise (fun i => x τ i ∘ Equiv.swap a b) (x τ)) -
         E ((insert j.val S').piecewise (fun i => x τ i ∘ Equiv.swap a b) (x τ))| * ‖f' (x τ)‖
       ≤ (4 * (∑ I with j.val ∈ I.val, ∑ k ∈ range (r I), Sθ (t I k)) *

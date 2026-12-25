@@ -55,8 +55,9 @@ private theorem half_le_measureReal_map_inv_sqrt_smul [Nontrivial E] {s η : ℝ
     intro x hx
     rw [Set.mem_compl_iff, Set.mem_ofPred_eq, not_le, abs_lt] at hx
     have h6 : ‖(Real.sqrt v⁻¹)⁻¹ • x‖ ^ 2 = v * ‖x‖ ^ 2 := by
-      rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, inv_pow, Real.sq_sqrt (by positivity),
-        inv_inv]
+      have h : (Real.sqrt v⁻¹)⁻¹ ^ 2 = v := by
+        rw [inv_pow, Real.sq_sqrt (by positivity), inv_inv]
+      rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow, h]
     have h7 : v * (n - η / (1 + η) * n) = s * n := by rw [hv]; field_simp; ring
     have h8 : n + η / (1 + η) * n ≤ (1 + η) * n := by
       have : η / (1 + η) ≤ η := div_le_self hη.le (by linarith only [hη])
@@ -96,8 +97,7 @@ theorem half_mul_exp_neg_le_measureReal_norm_sq [Nontrivial E] {s η : ℝ} (hs 
   have h2 := half_le_measureReal_map_inv_sqrt_smul (zero_lt_one.trans_le hs) hη hn
   have h9 : (v⁻¹ / 1) ^ (n / 2) * Real.exp (-((v⁻¹ - 1) * (v * (1 + η) * n) / 2)) =
       Real.exp (n * ((v - 1) * (1 + η) - Real.log v) / 2) := by
-    rw [div_one, Real.inv_rpow hv0.le, ← Real.rpow_neg hv0.le, Real.rpow_def_of_pos hv0,
-      ← Real.exp_add]
+    rw [div_one, Real.rpow_def_of_pos (inv_pos.2 hv0), Real.log_inv, ← Real.exp_add]
     congr 1
     field_simp
     ring

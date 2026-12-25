@@ -95,51 +95,19 @@ theorem abs_sum_integral_replicaPairAverage_sub_le_of_perm {μ : Measure α} [Is
           ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Tr j₀ j₁ j₂ ω) ∂P| ≤
       c ^ 2 * (M : ℝ) ^ 2 * (2 * (Fintype.card R : ℝ) ^ 2 * B₀ *
         ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P) := by
-  obtain ⟨A, hA⟩ : ∃ A : ℝ, A = ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P :=
-    ⟨_, rfl⟩
-  rw [← hA]
-  obtain ⟨B, hB⟩ : ∃ B : ℝ, B = 2 * (Fintype.card R : ℝ) ^ 2 * B₀ * A := ⟨_, rfl⟩
-  have hT : ∀ k₁ k₂ k₃ : Fin M, Integrable
-      (fun ω => replicaPairAverage (μ.tilted (E ω)) F (Tr k₁ k₂ k₃ ω)) P := fun k₁ k₂ k₃ =>
-    integrable_replicaPairAverage_tilted_of_bound (μ := μ) hE (hTrm k₁ k₂ k₃)
-      (fun ω a b => hTrb k₁ k₂ k₃ ω a b) hF hFb
-  have hTb : ∀ k₁ k₂ k₃ : Fin M,
-      |∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Tr k₁ k₂ k₃ ω) ∂P| ≤ B := fun k₁ k₂ k₃ => by
-    rw [hB, hA]
-    exact abs_integral_replicaPairAverage_tilted_le (μ := μ) hE (U := Tr k₁ k₂ k₃)
-      (fun ω a b => hTrb k₁ k₂ k₃ ω a b) hF hFb
-  have hk (k : Fin M) :
-      ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Uk k ω) ∂P =
-        c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
-          ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Tr k k₂ k₃ ω) ∂P := by
-    have hpt (ω : Ω) :
-        replicaPairAverage (μ.tilted (E ω)) F (Uk k ω) =
-          c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
-            replicaPairAverage (μ.tilted (E ω)) F (Tr k k₂ k₃ ω) := by
-      have hm (k₂ k₃ : Fin M) : Measurable (uncurry (Tr k k₂ k₃ ω)) :=
-        (hTrm k k₂ k₃).comp (measurable_const.prodMk measurable_id)
-      rw [show Uk k ω = fun a b => c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k,
-          ∑ k₃ ∈ Finset.univ.erase k, Tr k k₂ k₃ ω a b from funext₂ (hUk k ω),
-        replicaPairAverage_const_mul,
-        replicaPairAverage_finset_sum _ hF hFb _ (K := M * B₀)
-          (U := fun k₂ a b => ∑ k₃ ∈ Finset.univ.erase k, Tr k k₂ k₃ ω a b)
-          (fun k₂ _ => by exact Finset.measurable_sum _ fun k₃ _ => hm k₂ k₃)
-          (fun k₂ _ a b => (abs_sum_erase_le (fun k₃ => hTrb k k₂ k₃ ω a b) k).trans_eq
-            (by rw [Fintype.card_fin]))]
-      congr 1
-      refine Finset.sum_congr rfl fun k₂ _ => ?_
-      exact replicaPairAverage_finset_sum _ hF hFb _ (fun k₃ _ => hm k₂ k₃)
-        (fun k₃ _ a b => hTrb k k₂ k₃ ω a b)
-    rw [integral_congr_ae (ae_of_all _ hpt), integral_const_mul,
-      integral_finsetSum _ fun k₂ _ => integrable_finsetSum _ fun k₃ _ => hT k k₂ k₃]
-    congr 1
-    exact Finset.sum_congr rfl fun k₂ _ => integral_finsetSum _ fun k₃ _ => hT k k₂ k₃
-  have hM : 3 ≤ M := by
-    have h := Finset.card_le_univ ({j₀, j₁, j₂} : Finset (Fin M))
-    rwa [Finset.card_insert_of_notMem (by simp [h₀₁, h₀₂]), Finset.card_pair h₁₂,
-      Fintype.card_fin] at h
   set T : Fin M → Fin M → Fin M → ℝ := fun k₁ k₂ k₃ =>
     ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Tr k₁ k₂ k₃ ω) ∂P with hTdef
+  have hTb (k₁ k₂ k₃ : Fin M) := abs_integral_replicaPairAverage_tilted_le (μ := μ) (P := P) hE
+    (U := Tr k₁ k₂ k₃) (fun ω a b => hTrb k₁ k₂ k₃ ω a b) hF hFb
+  have hk (k : Fin M) : ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Uk k ω) ∂P =
+      c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k, T k k₂ k₃ := by
+    have h := integral_replicaPairAverage_tilted_finset_sum (μ := μ) (P := P) hE hF hFb
+      (Finset.univ.erase k ×ˢ Finset.univ.erase k) (U := fun p => Tr k p.1 p.2)
+      (fun p _ => hTrm k p.1 p.2) fun p _ => hTrb k p.1 p.2
+    simp only [Finset.sum_product] at h
+    simp only [funext₂ (hUk k _), replicaPairAverage_const_mul, integral_const_mul, h, hTdef]
+  have hM : 3 ≤ M := (Fintype.two_lt_card_iff.2 ⟨j₀, j₁, j₂, h₀₁, h₀₂, h₁₂⟩).trans_eq
+    (Fintype.card_fin M)
   have hdist (k : Fin M) (_ : k ∈ Finset.univ) (k₂ : Fin M) (hk₂ : k₂ ∈ Finset.univ.erase k)
       (k₃ : Fin M) (hk₃ : k₃ ∈ (Finset.univ.erase k).erase k₂) : T k k₂ k₃ = T j₀ j₁ j₂ := by
     simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hk₂ hk₃
@@ -161,7 +129,6 @@ theorem abs_sum_integral_replicaPairAverage_sub_le_of_perm {μ : Measure α} [Is
   refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (sq_nonneg c)
   refine (Finset.sum_le_sum fun k _ => abs_sum_erase_le (fun k₂ => hTb k k₂ k₂) k).trans_eq ?_
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  rw [hB]
   ring
 
 /-- **The constraint sum of a derivative kernel, normalized (5.22).** With the factor `c` of the
@@ -207,11 +174,8 @@ theorem abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm {μ : Measure α}
   rw [show c ^ 2 * (M : ℝ) ^ 2 * (2 * (Fintype.card R : ℝ) ^ 2 * B₀ *
         ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P) =
       c ^ 2 * (M : ℝ) ^ 2 * B by rw [hB]] at h
-  have hM : (3 : ℝ) ≤ M := by
-    have h3 := Finset.card_le_univ ({j₀, j₁, j₂} : Finset (Fin M))
-    rw [Finset.card_insert_of_notMem (by simp [h₀₁, h₀₂]), Finset.card_pair h₁₂,
-      Fintype.card_fin] at h3
-    exact_mod_cast h3
+  have hM : (3 : ℝ) ≤ M := Nat.ofNat_le_cast.2
+    ((Fintype.two_lt_card_iff.2 ⟨j₀, j₁, j₂, h₀₁, h₀₂, h₁₂⟩).trans_eq (Fintype.card_fin M))
   have hsplit : c * X - (M * c) ^ 3 * T0 =
       c * (X - c ^ 2 * ((M : ℝ) * (M - 1) * (M - 2)) * T0) -
         c ^ 3 * (3 * (M : ℝ) ^ 2 - 2 * M) * T0 := by ring

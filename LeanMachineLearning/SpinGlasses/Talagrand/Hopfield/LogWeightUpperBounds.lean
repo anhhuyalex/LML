@@ -69,12 +69,11 @@ theorem sum_log_cosh_sub_le_of_root_of_two_mul_le_norm {E ι : Type*} [NormedAdd
   set t : ℝ := Real.sqrt Y with ht
   have hY0 : 0 ≤ Y := by positivity
   have ht2 : t ^ 2 = Y := Real.sq_sqrt hY0
-  have hzt : ‖z‖ ≤ t := by
-    rw [ht, ← Real.sqrt_sq (norm_nonneg z)]
-    exact Real.sqrt_le_sqrt (by rw [hY]; nlinarith [sq_nonneg ‖z‖])
+  have hzt : ‖z‖ ≤ t :=
+    Real.le_sqrt_of_sq_le (le_mul_of_one_le_left (sq_nonneg _) (by linarith))
   have hmean : (Fintype.card ι : ℝ)⁻¹ * ∑ i, ⟪η i, z⟫ ^ 2 ≤ Y := by
-    rw [inv_mul_le_iff₀ hNr, hY]
-    nlinarith [hgram]
+    rw [inv_mul_le_iff₀ hNr]
+    exact hgram.trans_eq (by ring)
   have hJ := Real.sum_log_cosh_mul_add_le_mul_log_cosh_mul_sqrt_add hβ.le hh
     (fun i => ⟪η i, z⟫)
   have hmono := Real.monotoneOn_log_cosh_mul_sqrt_add hβ.le hh
@@ -82,10 +81,11 @@ theorem sum_log_cosh_sub_le_of_root_of_two_mul_le_norm {E ι : Type*} [NormedAdd
     (Set.mem_Ici.2 hY0) hmean
   have hf := Real.log_cosh_sub_sq_sub_le_of_root_of_le hβ hh hm.le hroot
     (z := t) (by linarith)
-  have hq : ‖z‖ ^ 2 / 4 ≤ (t - m) ^ 2 := by nlinarith
+  have hq : (‖z‖ / 2) ^ 2 ≤ (t - m) ^ 2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
   have hkey : Real.log (Real.cosh (β * t + h)) ≤
       Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2 + β * Y / 2 - β * a / 8 * ‖z‖ ^ 2 := by
-    nlinarith [mul_le_mul_of_nonneg_left hq (by positivity : 0 ≤ β * a / 2)]
+    linear_combination hf + β / 2 * ht2 +
+      mul_le_mul_of_nonneg_left hq (by positivity : 0 ≤ β * a / 2)
   have hmono' : Real.log (Real.cosh (β * Real.sqrt ((Fintype.card ι : ℝ)⁻¹ *
       ∑ i, ⟪η i, z⟫ ^ 2) + h)) ≤ Real.log (Real.cosh (β * t + h)) := hmono
   have h3 := hJ.trans (mul_le_mul_of_nonneg_left (hmono'.trans hkey) hNr.le)

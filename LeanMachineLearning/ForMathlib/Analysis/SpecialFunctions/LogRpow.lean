@@ -14,12 +14,16 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 `|log z| ≤ (z ^ a + z ^ (-a)) / a` for `z ≥ 0` and `a > 0`. It is the standard way to see that
 `log T` is integrable as soon as both `T ^ a` and `T ^ (-a)` are.
 Two further facts serve to compare powers of the system size: `√(x ^ m) = x ^ (m / 2)`, and
-`K / a ^ e ≤ c ^ e K / b ^ e` when `b ≤ c a`.
+`K / a ^ e ≤ c ^ e K / b ^ e` when `b ≤ c a`. For natural powers, `exp (n log x) = x ^ n`.
 -/
 
 @[expose] public section
 
 namespace Real
+
+/-- `exp (n log x) = x ^ n` for `x > 0` and a natural number `n`. -/
+theorem exp_natCast_mul_log {x : ℝ} (hx : 0 < x) (n : ℕ) : exp (n * log x) = x ^ n := by
+  rw [exp_natCast_mul, exp_log hx]
 
 /-- `|log z| ≤ (z ^ a + z ^ (-a)) / a` for `z ≥ 0`, `a > 0` (both sides vanish at `z = 0`). -/
 theorem abs_log_le_rpow_add_rpow_neg {z a : ℝ} (hz : 0 ≤ z) (ha : 0 < a) :
@@ -67,6 +71,18 @@ theorem div_rpow_le_rpow_mul_div_rpow {a b c e K : ℝ} (ha : 0 < a) (hb : 0 < b
         rw [← Real.mul_rpow hc ha.le]
         gcongr
     _ = _ := by ring
+
+/-- Half-integer orders: `x⁻¹ ^ c * (K / x ^ (b / 2)) ≤ K / x ^ (a / 2)` for `x ≥ 1` and natural
+numbers with `a ≤ 2 c + b`. -/
+theorem inv_pow_mul_div_rpow_half_le {x K : ℝ} (hx : 1 ≤ x) (hK : 0 ≤ K) {a b c : ℕ}
+    (h : a ≤ 2 * c + b) :
+    x⁻¹ ^ c * (K / x ^ ((b : ℝ) / 2)) ≤ K / x ^ ((a : ℝ) / 2) := by
+  have hx0 : 0 < x := one_pos.trans_le hx
+  have h' : (a : ℝ) ≤ 2 * c + b := mod_cast h
+  have hc : x⁻¹ ^ c = 1 / x ^ (c : ℝ) := by rw [Real.rpow_natCast, one_div, inv_pow]
+  rw [hc, div_rpow_mul_div_rpow hx0, one_mul]
+  exact div_le_div_of_nonneg_left hK (by positivity)
+    (Real.rpow_le_rpow_of_exponent_le hx (by linarith))
 
 /-- The order `a^{-(2k+1)/2}` of an error times `a^{-(p-k)}` is `a^{-(2p+1)/2}`. -/
 theorem inv_pow_mul_div_rpow_half {a : ℝ} (ha : 0 < a) (b : ℝ) {k p : ℕ} (hk : k ≤ p) :

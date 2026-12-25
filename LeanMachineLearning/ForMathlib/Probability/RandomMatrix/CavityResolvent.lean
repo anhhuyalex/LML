@@ -36,6 +36,44 @@ namespace ProbabilityTheory
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℂ} {z : ℂ}
   {ν : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (ν i)]
 
+omit [∀ i, IsProbabilityMeasure (ν i)] in
+/-- A quadratic form in `σᵢ xᵢ` is the centred quadratic form in `x` plus `∑ᵢ σᵢ² R_ii`. -/
+private theorem dotProduct_mulVec_ofReal_mul_eq (R : Matrix ι ι ℂ) (σ x : ι → ℝ) :
+    (fun i => ((σ i * x i : ℝ) : ℂ)) ⬝ᵥ R *ᵥ (fun i => ((σ i * x i : ℝ) : ℂ)) =
+      ∑ p : ι × ι, ((σ p.1 : ℂ) * R p.1 p.2 * σ p.2) *
+        ((x p.1 * x p.2 - if p.1 = p.2 then 1 else 0 : ℝ) : ℂ) + ∑ i, (σ i : ℂ) ^ 2 * R i i := by
+  have htr : ∑ i, (σ i : ℂ) ^ 2 * R i i =
+      ∑ p : ι × ι, ((σ p.1 : ℂ) * R p.1 p.2 * σ p.2) * if p.1 = p.2 then 1 else 0 := by
+    simp only [Fintype.sum_prod_type, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
+      Finset.mem_univ, ite_true]
+    exact Finset.sum_congr rfl fun i _ => by rw [sq, mul_right_comm]
+  rw [htr, ← Finset.sum_add_distrib, Fintype.sum_prod_type]
+  simp only [dotProduct, mulVec, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  split_ifs <;> push_cast <;> ring
+
+/-- The centred quadratic form in `σᵢ xᵢ` is integrable, and its mean absolute value is at most
+`√((2 + κ) ∑ σᵢ² σⱼ² |R_ij|²)`. -/
+private theorem integrable_and_integral_norm_centred_quadForm_le
+    (h1 : ∀ i, ∫ y, y ∂ν i = 0) (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1)
+    (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) {κ : ℝ} (hκ : 0 ≤ κ)
+    (hmom : ∀ i, ∫ y, y ^ 4 ∂ν i ≤ 3 + κ) (R : Matrix ι ι ℂ) (σ : ι → ℝ) :
+    Integrable (fun x : ι → ℝ => ∑ p : ι × ι, ((σ p.1 : ℂ) * R p.1 p.2 * σ p.2) *
+        ((x p.1 * x p.2 - if p.1 = p.2 then 1 else 0 : ℝ) : ℂ)) (Measure.pi ν) ∧
+      ∫ x : ι → ℝ, ‖∑ p : ι × ι, ((σ p.1 : ℂ) * R p.1 p.2 * σ p.2) *
+        ((x p.1 * x p.2 - if p.1 = p.2 then 1 else 0 : ℝ) : ℂ)‖ ∂(Measure.pi ν) ≤
+          √((2 + κ) * ∑ i, ∑ j, (σ i * σ j) ^ 2 * ‖R i j‖ ^ 2) := by
+  obtain ⟨hSLp, hS2⟩ := ProbabilityTheory.integral_norm_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ
+    hmom (Matrix.of fun i j => (σ i : ℂ) * R i j * σ j)
+  have hC : ∑ i, ∑ j, ‖(Matrix.of fun i j => (σ i : ℂ) * R i j * σ j) i j‖ ^ 2 =
+      ∑ i, ∑ j, (σ i * σ j) ^ 2 * ‖R i j‖ ^ 2 :=
+    Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
+      simp only [Matrix.of_apply, norm_mul, norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+      ring
+  rw [hC] at hS2
+  exact ⟨hSLp.integrable (by norm_num), Real.le_sqrt_of_sq_le ((sq_integral_le_integral_sq
+    ((memLp_two_iff_integrable_sq_norm hSLp.aestronglyMeasurable).1 hSLp)).trans hS2)⟩
+
 /-- **The cavity estimate** (Zdeborová–Krzakala, Section 3.3): the corner entry of the resolvent
 of the bordered matrix is close in `L¹` to `(-z - ∑ᵢ σᵢ² R_ii)⁻¹`, `R = (A - z)⁻¹`. -/
 theorem integral_norm_cavity_resolvent_sub_le (hA : A.IsHermitian) (hz : 0 < z.im)
@@ -49,27 +87,14 @@ theorem integral_norm_cavity_resolvent_sub_le (hA : A.IsHermitian) (hz : 0 < z.i
       (z.im ^ 2)⁻¹ *
         (|d| + √((2 + κ) * ∑ i, ∑ j, (σ i * σ j) ^ 2 * ‖(A - z • 1)⁻¹ i j‖ ^ 2)) := by
   set R : Matrix ι ι ℂ := (A - z • 1)⁻¹ with hR
-  set C : Matrix ι ι ℂ := Matrix.of fun i j => (σ i : ℂ) * R i j * σ j with hC
   set S : (ι → ℝ) → ℂ := fun x =>
-    ∑ p : ι × ι, C p.1 p.2 * ((x p.1 * x p.2 - if p.1 = p.2 then 1 else 0 : ℝ) : ℂ) with hS
+    ∑ p : ι × ι, ((σ p.1 : ℂ) * R p.1 p.2 * σ p.2) *
+      ((x p.1 * x p.2 - if p.1 = p.2 then 1 else 0 : ℝ) : ℂ) with hS
   set X : (ι → ℝ) → ℂ := fun x => (d : ℂ) - z -
     (fun i => ((σ i * x i : ℝ) : ℂ)) ⬝ᵥ R *ᵥ (fun i => ((σ i * x i : ℝ) : ℂ)) with hXdef
   set m : ℂ := -z - ∑ i, (σ i : ℂ) ^ 2 * R i i with hm
-  -- the quadratic form is the centred one plus `∑ σᵢ² R_ii`
-  have hquad : ∀ x, (fun i => ((σ i * x i : ℝ) : ℂ)) ⬝ᵥ R *ᵥ (fun i => ((σ i * x i : ℝ) : ℂ)) =
-      S x + ∑ i, (σ i : ℂ) ^ 2 * R i i := by
-    intro x
-    have htr : ∑ i, (σ i : ℂ) ^ 2 * R i i =
-        ∑ p : ι × ι, C p.1 p.2 * if p.1 = p.2 then 1 else 0 := by
-      simp only [Fintype.sum_prod_type, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
-        Finset.mem_univ, ite_true]
-      exact Finset.sum_congr rfl fun i _ => by rw [hC, Matrix.of_apply, sq, mul_right_comm]
-    rw [hS, htr, ← Finset.sum_add_distrib, Fintype.sum_prod_type]
-    simp only [hC, Matrix.of_apply, dotProduct, mulVec, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    split_ifs <;> push_cast <;> ring
   have hXm : ∀ x, X x - m = d - S x := fun x => by
-    simp only [hXdef, hm, hquad]
+    simp only [hXdef, hm, dotProduct_mulVec_ofReal_mul_eq, hS]
     ring
   have hstar : ∀ x : ι → ℝ, star (fun i => ((σ i * x i : ℝ) : ℂ)) =
       fun i => ((σ i * x i : ℝ) : ℂ) := fun x => funext fun i => Complex.conj_ofReal _
@@ -79,32 +104,14 @@ theorem integral_norm_cavity_resolvent_sub_le (hA : A.IsHermitian) (hz : 0 < z.i
   have hmη : z.im ≤ ‖m‖ := by
     have h := hA.le_norm_neg_sub_sum_mul_inv_apply hz (w := fun i => σ i ^ 2) fun i => sq_nonneg _
     simpa only [ofReal_pow] using h
-  -- square integrability of `S` and its variance bound
-  obtain ⟨hSLp, hS2⟩ :=
-    ProbabilityTheory.integral_norm_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ hmom C
-  have hCnorm : ∑ i, ∑ j, ‖C i j‖ ^ 2 = ∑ i, ∑ j, (σ i * σ j) ^ 2 * ‖R i j‖ ^ 2 :=
-    Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
-      simp only [hC, Matrix.of_apply, norm_mul, norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
-      ring
-  rw [hCnorm] at hS2
-  have hSm : Measurable S := by
-    simp only [hS]
-    fun_prop
-  have hS1 : ∫ x, ‖S x‖ ∂(Measure.pi ν) ≤
-      √((2 + κ) * ∑ i, ∑ j, (σ i * σ j) ^ 2 * ‖R i j‖ ^ 2) := by
-    refine Real.le_sqrt_of_sq_le ?_
-    exact (MeasureTheory.sq_integral_le_integral_sq
-      ((memLp_two_iff_integrable_sq_norm hSm.aestronglyMeasurable).1 hSLp)).trans hS2
-  have hSi : Integrable (fun x => ‖S x‖) (Measure.pi ν) := (hSLp.integrable (by norm_num)).norm
+  obtain ⟨hSi, hS1⟩ := integrable_and_integral_norm_centred_quadForm_le h1 h2 h4 hκ hmom R σ
   have hbound : ∀ x, ‖X x - m‖ ≤ |d| + ‖S x‖ := fun x => by
     rw [hXm]
     refine (norm_sub_le _ _).trans_eq ?_
     rw [norm_real, Real.norm_eq_abs]
   have hXm_int : Integrable (fun x => ‖X x - m‖) (Measure.pi ν) := by
-    refine ((integrable_const |d|).add hSi).mono' ?_
-      (Filter.Eventually.of_forall fun x => by rw [norm_norm]; exact hbound x)
     simp only [hXm]
-    exact (measurable_const.sub hSm).norm.aestronglyMeasurable
+    exact ((integrable_const (d : ℂ)).sub hSi).norm
   -- assemble
   have hentry : ∀ x, (fromBlocks A (replicateCol Unit fun i => ((σ i * x i : ℝ) : ℂ))
       (replicateRow Unit fun i => ((σ i * x i : ℝ) : ℂ)) (of fun _ _ => (d : ℂ)) - z • 1)⁻¹
@@ -115,10 +122,10 @@ theorem integral_norm_cavity_resolvent_sub_le (hA : A.IsHermitian) (hz : 0 < z.i
     (Filter.Eventually.of_forall fun _ => hmη) hXm_int).trans ?_
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (sq_nonneg _))
   calc ∫ x, ‖X x - m‖ ∂(Measure.pi ν) ≤ ∫ x, (|d| + ‖S x‖) ∂(Measure.pi ν) :=
-        integral_mono hXm_int ((integrable_const _).add hSi) hbound
+        integral_mono hXm_int ((integrable_const _).add hSi.norm) hbound
     _ = |d| + ∫ x, ‖S x‖ ∂(Measure.pi ν) := by
-        rw [integral_add (integrable_const _) hSi]
-        simp
+        rw [integral_add (integrable_const _) hSi.norm, integral_const, probReal_univ,
+          one_smul]
     _ ≤ _ := by gcongr
 
 /-- **The cavity estimate for a bounded profile**: if `|σᵢ| ≤ s`, the error is at most

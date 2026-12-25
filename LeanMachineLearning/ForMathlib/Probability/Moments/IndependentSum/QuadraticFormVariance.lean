@@ -83,8 +83,14 @@ theorem integral_mul_four_eval_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0) (h2 : ∀ i
       Finset.prod_ite_eq', Finset.mem_univ, ite_true]
   simp_rw [hx]
   rw [integral_fintype_prod_eq_prod (fun m y => y ^ e m)]
-  have one : (∀ m, e m = 0 ∨ e m = 2) → ∏ m, ∫ y, y ^ e m ∂ν m = 1 := fun h =>
-    Finset.prod_eq_one fun m _ => by rcases h m with h | h <;> simp [h, h2 m]
+  have pair : ∀ a b, a ≠ b → (∀ m, e m = 2 * ((if m = a then 1 else 0) + if m = b then 1 else 0)) →
+      ∏ m, ∫ y, y ^ e m ∂ν m = 1 := fun a b hab h => Finset.prod_eq_one fun m _ => by
+    rw [h m]
+    by_cases ha : m = a
+    · subst ha; simp [hab, h2]
+    · by_cases hb : m = b
+      · subst hb; simp [ha, h2]
+      · simp [ha, hb]
   have zero : ∀ m, e m = 1 → ∏ m, ∫ y, y ^ e m ∂ν m = 0 := fun m h =>
     Finset.prod_eq_zero (Finset.mem_univ m) (by simp [h, h1 m])
   by_cases hij : i = j
@@ -97,51 +103,29 @@ theorem integral_mul_four_eval_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0) (h2 : ∀ i
         · have : e i = 4 := by simp [he]
           simp [this]
           ring
-        · intro m _ hm
-          have : e m = 0 := by simp [he, hm]
-          simp [this]
+        · exact fun m _ hm => by simp [show e m = 0 by simp [he, hm]]
         · simp
-      · rw [one fun m => by
-          by_cases hm : m = i
-          · subst hm; right; simp [he, hik]
-          by_cases hm' : m = k
-          · subst hm'; right; simp [he, hm]
-          left; simp [he, hm, hm']]
+      · rw [pair _ _ hik fun m => by simp only [he]; ring]
         simp [hik]
     · by_cases hik : i = k
       · subst hik
-        rw [zero l (by simp [he, Ne.symm hkl])]
-        simp [hkl]
-      · rw [zero k (by simp [he, Ne.symm hik, hkl])]
-        simp [hkl, hik]
+        simp [zero l (by simp [he, Ne.symm hkl]), hkl]
+      · simp [zero k (by simp [he, Ne.symm hik, hkl]), hkl, hik]
   · by_cases hik : i = k
     · subst hik
       by_cases hjl : j = l
       · subst hjl
-        rw [one fun m => by
-          by_cases hm : m = i
-          · subst hm; right; simp [he, hij]
-          by_cases hm' : m = j
-          · subst hm'; right; simp [he, hm]
-          left; simp [he, hm, hm']]
+        rw [pair _ _ hij fun m => by simp only [he]; ring]
         simp [hij, Ne.symm hij]
-      · rw [zero j (by simp [he, Ne.symm hij, hjl])]
-        simp [hij, hjl, Ne.symm hij]
+      · simp [zero j (by simp [he, Ne.symm hij, hjl]), hij, hjl, Ne.symm hij]
     · by_cases hil : i = l
       · subst hil
         by_cases hjk : j = k
         · subst hjk
-          rw [one fun m => by
-            by_cases hm : m = i
-            · subst hm; right; simp [he, hij]
-            by_cases hm' : m = j
-            · subst hm'; right; simp [he, hm]
-            left; simp [he, hm, hm']]
+          rw [pair _ _ hij fun m => by simp only [he]; ring]
           simp [hij]
-        · rw [zero j (by simp [he, Ne.symm hij, hjk])]
-          simp [hij, hik, hjk]
-      · rw [zero i (by simp [he, hij, hik, hil])]
-        simp [hij, hik, hil]
+        · simp [zero j (by simp [he, Ne.symm hij, hjk]), hij, hik, hjk]
+      · simp [zero i (by simp [he, hij, hik, hil]), hij, hik, hil]
 
 omit [DecidableEq ι] in
 /-- Products of four coordinates are integrable. -/
@@ -156,6 +140,60 @@ theorem integrable_mul_four_eval_pi (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) (i
   refine (hij.integrable_mul hkl).congr (Filter.Eventually.of_forall fun x => ?_)
   simp [mul_assoc]
 
+/-- **The covariance of two centred products** `xᵢ xⱼ - δᵢⱼ` and `xₖ xₗ - δₖₗ` of independent
+centred unit-variance coordinates. -/
+theorem integral_centered_mul_centered_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
+    (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1) (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) (i j k l : ι) :
+    Integrable (fun x : ι → ℝ => (x i * x j - if i = j then 1 else 0) *
+        (x k * x l - if k = l then 1 else 0)) (Measure.pi ν) ∧
+      ∫ x : ι → ℝ, (x i * x j - if i = j then 1 else 0) * (x k * x l - if k = l then 1 else 0)
+          ∂(Measure.pi ν) =
+        (if i = k ∧ j = l then 1 else 0) + (if i = l ∧ j = k then 1 else 0) +
+          ((∫ y, y ^ 4 ∂ν i) - 3) * if i = j ∧ j = k ∧ k = l then 1 else 0 := by
+  have h2int : ∀ i j : ι, Integrable (fun x : ι → ℝ => x i * x j) (Measure.pi ν) := fun i j =>
+    (memLp_eval_pi i ((h4 i).mono_exponent (by norm_num : (2 : ℝ≥0∞) ≤ 4))).integrable_mul
+      (memLp_eval_pi j ((h4 j).mono_exponent (by norm_num : (2 : ℝ≥0∞) ≤ 4)))
+  have hterm : ∀ x : ι → ℝ,
+      (x i * x j - if i = j then 1 else 0) * (x k * x l - if k = l then 1 else 0) =
+      x i * x j * x k * x l - (if k = l then 1 else 0) * (x i * x j) -
+        (if i = j then 1 else 0) * (x k * x l) +
+        (if i = j then 1 else 0) * (if k = l then 1 else 0) := fun x => by ring
+  simp_rw [hterm]
+  have i4 := integrable_mul_four_eval_pi h4 i j k l
+  have i2 := (h2int i j).const_mul (if k = l then 1 else 0)
+  have i3 := (h2int k l).const_mul (if i = j then 1 else 0)
+  refine ⟨((i4.sub i2).sub i3).add (integrable_const _), ?_⟩
+  rw [integral_add (by exact (i4.sub i2).sub i3) (integrable_const _),
+    integral_sub (by exact i4.sub i2) i3, integral_sub i4 i2]
+  simp only [integral_const_mul, integral_const, probReal_univ, one_smul,
+    integral_mul_four_eval_pi h1 h2, integral_mul_eval_pi h1 h2, ite_and]
+  split_ifs <;> ring
+
+omit [∀ i, IsProbabilityMeasure (ν i)] in
+/-- The diagonal terms of the variance of a quadratic form. -/
+private theorem sum_mul_ite_diagonal_eq (C : Matrix ι ι ℝ) :
+    ∑ p : ι × ι, ∑ q : ι × ι, C p.1 p.2 * C q.1 q.2 * (((∫ y, y ^ 4 ∂ν p.1) - 3) *
+        if p.1 = p.2 ∧ p.2 = q.1 ∧ q.1 = q.2 then 1 else 0) =
+      ∑ i, ((∫ y, y ^ 4 ∂ν i) - 3) * (C i i * C i i) := by
+  rw [Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_eq_single i]
+  · rw [Finset.sum_eq_single (i, i)]
+    · simp
+      ring
+    · intro q _ hq
+      rw [ite_eq_right, mul_zero, mul_zero]
+      rintro ⟨-, h, h'⟩
+      dsimp only at h h'
+      exact hq (Prod.ext h.symm (h'.symm.trans h.symm))
+    · simp
+  · intro j _ hj
+    refine Finset.sum_eq_zero fun q _ => ?_
+    rw [ite_eq_right, mul_zero, mul_zero]
+    rintro ⟨h, -⟩
+    exact hj h.symm
+  · simp
+
 /-- **Variance of a quadratic form in independent coordinates** with mean zero, unit variance and
 finite fourth moments. -/
 theorem integral_sq_quadForm_sub_trace_eq_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
@@ -164,53 +202,19 @@ theorem integral_sq_quadForm_sub_trace_eq_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
     ∫ x : ι → ℝ, (∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)) ^ 2
         ∂(Measure.pi ν) =
       ∑ i, ∑ j, C i j * (C i j + C j i) + ∑ i, ((∫ y, y ^ 4 ∂ν i) - 3) * C i i ^ 2 := by
-  have h2int : ∀ i j : ι, Integrable (fun x : ι → ℝ => x i * x j) (Measure.pi ν) := fun i j =>
-    (memLp_eval_pi i ((h4 i).mono_exponent (by norm_num : (2 : ℝ≥0∞) ≤ 4))).integrable_mul
-      (memLp_eval_pi j ((h4 j).mono_exponent (by norm_num : (2 : ℝ≥0∞) ≤ 4)))
-  have hterm : ∀ p q : ι × ι, ∀ x : ι → ℝ,
-      (C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)) *
-        (C q.1 q.2 * (x q.1 * x q.2 - if q.1 = q.2 then 1 else 0)) =
-      C p.1 p.2 * C q.1 q.2 * (x p.1 * x p.2 * x q.1 * x q.2) -
-        C p.1 p.2 * C q.1 q.2 * (if q.1 = q.2 then 1 else 0) * (x p.1 * x p.2) -
-        C p.1 p.2 * C q.1 q.2 * (if p.1 = p.2 then 1 else 0) * (x q.1 * x q.2) +
-        C p.1 p.2 * C q.1 q.2 * (if p.1 = p.2 then 1 else 0) * (if q.1 = q.2 then 1 else 0) :=
-    fun p q x => by ring
-  have hint : ∀ p q : ι × ι, Integrable (fun x : ι → ℝ =>
-      (C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)) *
-        (C q.1 q.2 * (x q.1 * x q.2 - if q.1 = q.2 then 1 else 0))) (Measure.pi ν) := by
-    intro p q
-    simp_rw [hterm p q]
-    exact ((((integrable_mul_four_eval_pi h4 _ _ _ _).const_mul _).sub
-      ((h2int _ _).const_mul _)).sub ((h2int _ _).const_mul _)).add (integrable_const _)
-  have hval : ∀ p q : ι × ι, ∫ x : ι → ℝ,
-      (C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)) *
-        (C q.1 q.2 * (x q.1 * x q.2 - if q.1 = q.2 then 1 else 0)) ∂(Measure.pi ν) =
-      C p.1 p.2 * C q.1 q.2 *
-        ((if p.1 = q.1 ∧ p.2 = q.2 then 1 else 0) + (if p.1 = q.2 ∧ p.2 = q.1 then 1 else 0) +
-          ((∫ y, y ^ 4 ∂ν p.1) - 3) *
-            if p.1 = p.2 ∧ p.2 = q.1 ∧ q.1 = q.2 then 1 else 0) := by
-    intro p q
-    simp_rw [hterm p q]
-    have i4 := (integrable_mul_four_eval_pi h4 p.1 p.2 q.1 q.2).const_mul
-      (C p.1 p.2 * C q.1 q.2)
-    have i2 := (h2int p.1 p.2).const_mul
-      (C p.1 p.2 * C q.1 q.2 * (if q.1 = q.2 then 1 else 0))
-    have i3 := (h2int q.1 q.2).const_mul
-      (C p.1 p.2 * C q.1 q.2 * (if p.1 = p.2 then 1 else 0))
-    rw [integral_add ?_ (integrable_const _), integral_sub ?_ i3, integral_sub i4 i2]
-    · simp only [integral_const_mul, integral_const, probReal_univ, one_smul,
-        integral_mul_four_eval_pi h1 h2, integral_mul_eval_pi h1 h2]
-      have hand : (if p.1 = p.2 ∧ q.1 = q.2 then (1 : ℝ) else 0) =
-          (if p.1 = p.2 then 1 else 0) * if q.1 = q.2 then 1 else 0 := by
-        rw [ite_and]
-        split_ifs <;> simp
-      rw [hand]
-      ring
-    · exact i4.sub i2
-    · exact (i4.sub i2).sub i3
-  simp_rw [sq, Finset.sum_mul_sum]
+  have hsq : ∀ x : ι → ℝ,
+      (∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)) ^ 2 =
+      ∑ p : ι × ι, ∑ q : ι × ι, C p.1 p.2 * C q.1 q.2 *
+        ((x p.1 * x p.2 - if p.1 = p.2 then 1 else 0) *
+          (x q.1 * x q.2 - if q.1 = q.2 then 1 else 0)) := fun x => by
+    rw [sq, Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => by ring
+  have hint := fun p q : ι × ι => (integral_centered_mul_centered_pi h1 h2 h4
+    p.1 p.2 q.1 q.2).1.const_mul (C p.1 p.2 * C q.1 q.2)
+  simp_rw [hsq]
   rw [integral_finsetSum _ fun p _ => integrable_finsetSum _ fun q _ => hint p q]
-  simp_rw [integral_finsetSum _ fun q _ => hint _ q, hval, mul_add, Finset.sum_add_distrib]
+  simp_rw [integral_finsetSum _ fun q _ => hint _ q, integral_const_mul,
+    (integral_centered_mul_centered_pi h1 h2 h4 _ _ _ _).2, mul_add, Finset.sum_add_distrib]
   have e1 : ∑ p : ι × ι, ∑ q : ι × ι,
       C p.1 p.2 * C q.1 q.2 * (if p.1 = q.1 ∧ p.2 = q.2 then 1 else 0) =
       ∑ i, ∑ j, C i j * C i j := by
@@ -229,29 +233,8 @@ theorem integral_sq_quadForm_sub_trace_eq_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
       rintro ⟨h, h'⟩
       exact hq (Prod.ext (by simp [h']) (by simp [h]))
     · simp
-  have e3 : ∑ p : ι × ι, ∑ q : ι × ι,
-      C p.1 p.2 * C q.1 q.2 * (((∫ y, y ^ 4 ∂ν p.1) - 3) *
-        if p.1 = p.2 ∧ p.2 = q.1 ∧ q.1 = q.2 then 1 else 0) =
-      ∑ i, ((∫ y, y ^ 4 ∂ν i) - 3) * (C i i * C i i) := by
-    rw [Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_eq_single i]
-    · rw [Finset.sum_eq_single (i, i)]
-      · simp
-        ring
-      · intro q _ hq
-        rw [ite_eq_right, mul_zero, mul_zero]
-        rintro ⟨-, h, h'⟩
-        dsimp only at h h'
-        exact hq (Prod.ext h.symm (h'.symm.trans h.symm))
-      · simp
-    · intro j _ hj
-      refine Finset.sum_eq_zero fun q _ => ?_
-      rw [ite_eq_right, mul_zero, mul_zero]
-      rintro ⟨h, -⟩
-      exact hj h.symm
-    · simp
-  rw [e1, e2, e3, ← Finset.sum_add_distrib]
+  rw [e1, e2, sum_mul_ite_diagonal_eq, ← Finset.sum_add_distrib]
+  simp only [sq]
 
 omit [DecidableEq ι] in
 /-- **Variance of a diagonal quadratic form** in independent coordinates with mean zero, unit

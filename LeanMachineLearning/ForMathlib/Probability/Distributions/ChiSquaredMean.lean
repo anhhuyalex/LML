@@ -86,8 +86,9 @@ theorem integral_div_pow_chiSquaredMeasure (hk : 0 < k) (m : ℕ) :
   | zero => simp [hG]
   | succ m ih =>
     have hkm : k / 2 + m ≠ 0 := by positivity
-    rw [Finset.prod_range_succ, ← ih, Nat.cast_succ, ← add_assoc, Real.Gamma_add_one hkm,
-      pow_succ]
+    have hΓ : Real.Gamma (k / 2 + (m + 1 : ℕ)) = (k / 2 + m) * Real.Gamma (k / 2 + m) := by
+      rw [Nat.cast_succ, ← add_assoc, Real.Gamma_add_one hkm]
+    rw [Finset.prod_range_succ, ← ih, hΓ, pow_succ]
     field_simp
 
 /-- The variance of `χ²_k / k` is `2 / k`. -/

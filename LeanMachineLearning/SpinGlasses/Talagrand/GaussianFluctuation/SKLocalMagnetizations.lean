@@ -178,7 +178,7 @@ theorem sk_local_magnetizations_step (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1)
     hshift (s i) (fun g => z g i) ((measurable_pi_apply i).comp hz)
     (Measure.map_apply_eq_of_map_eq_pi (μ := fun _ : Fin n => gaussianReal 0 1) hz hzl i))
     hwb).trans ?_
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul]
   have hK₁n : 0 ≤ K₁ / ((N : ℝ) + 1) := by positivity
   have hK₂n : 0 ≤ n * (K₂ / ((N : ℝ) + 1)) := by positivity

@@ -27,6 +27,8 @@ the extended system of `cavityFieldEnergyBg`, where the triple-term exchangeabil
   extended-system kernel.
 * `SpinGlasses.integral_replicaPairAverage_cavityBg_tripleKernel_perm`: exchangeability of the
   triple terms of the extended system under permutations of the constraints.
+* `SpinGlasses.measurable_cavityBg_tripleKernel`, `SpinGlasses.abs_cavityBg_tripleKernel_le`: the
+  triple kernel of the extended system is jointly measurable and bounded by `D²`.
 * `SpinGlasses.abs_mul_sum_integral_replicaPairAverage_cavityBg_sub_le`: (5.22) for the extended
   system.
 -/
@@ -66,65 +68,36 @@ theorem replicaPairAverage_interpKernel_eq {R : Type*} [Fintype R] [LinearOrder 
         (fun X Y => (((X.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ ω z X)) *
           (((Y.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ ω z Y))) := by
   obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
-  have hF₁ : Measurable fun a : R → SmartPathState N M => f (fun r => (a r).1) :=
-    measurable_spin_only f
-  have hY : ∀ x : SmartPathState N M × (Fin M → ℝ), cavityFieldVecBg ∅ t q φ φ ω z x =
-      fun j => Real.cos φ * smartPathField t ω x.1 j +
-        Real.sin φ * (Real.sqrt q * z j + Real.sqrt (1 - q) * x.2 j) := fun x => by
-    funext j
-    simp only [cavityFieldVecBg_def, ite_self]
-  have hker : smartPathFieldKernel interpEffPartial[M, V, V', q, s, z] t ω k = fun x y =>
-      Real.cos φ ^ 2 * ((((x.1.2 : ℤ) : ℝ) *
-          ∫ ξ, V' k (fun j => Real.cos φ * smartPathField t ω x j +
-          Real.sin φ * (Real.sqrt q * z j + Real.sqrt (1 - q) * ξ j))
-          ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted (fun ξ => V fun j =>
-            Real.cos φ * smartPathField t ω x j +
-              Real.sin φ * (Real.sqrt q * z j + Real.sqrt (1 - q) * ξ j))) *
-        (((y.1.2 : ℤ) : ℝ) * ∫ ξ, V' k (fun j => Real.cos φ * smartPathField t ω y j +
-          Real.sin φ * (Real.sqrt q * z j + Real.sqrt (1 - q) * ξ j))
-          ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted (fun ξ => V fun j =>
-            Real.cos φ * smartPathField t ω y j +
-              Real.sin φ * (Real.sqrt q * z j + Real.sqrt (1 - q) * ξ j)))) := by
-    funext x y
-    rw [smartPathFieldKernel_effectiveFieldPartial, ← hc, ← hs]
-    ring
-  rw [hker, replicaPairAverage_const_mul, ← hc, ← hs]
-  congr 1
-  have hW : Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
-      V (cavityFieldVecBg ∅ t q φ φ ω z x) :=
-    hV.measurable.comp (measurable_cavityFieldVecBg_comp ∅ t q φ φ measurable_const
-      measurable_const measurable_id)
+  have hYm : Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
+      cavityFieldVecBg ∅ t q φ φ ω z x :=
+    measurable_cavityFieldVecBg_comp ∅ t q φ φ measurable_const measurable_const measurable_id
   have hH : Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
       ((x.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ ω z x) :=
-    (by fun_prop : Measurable fun x : SmartPathState N M × (Fin M → ℝ) => ((x.1.1.2 : ℤ) : ℝ)).mul
-      ((hV.measurable_partial k).comp (measurable_cavityFieldVecBg_comp ∅ t q φ φ measurable_const
-        measurable_const measurable_id))
-  have hHb : ∀ x : SmartPathState N M × (Fin M → ℝ),
-      |((x.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ ω z x)| ≤ D := fun x => by
+    Measurable.mul (by fun_prop) ((hV.measurable_partial k).comp hYm)
+  have hHb (x : SmartPathState N M × (Fin M → ℝ)) :
+      |((x.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ ω z x)| ≤ D := by
     rw [abs_mul, abs_unit_intCast, one_mul]
     exact hV.abs_partial_le _ _
-  have hD : Measurable fun a : SmartPathState N M => ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 :=
-    by fun_prop
   have h := replicaPairAverage_tilted_prod_add_fiber_mul (R := R) (μ := smartBase[ρ, M])
     (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (D := fun a : SmartPathState N M => ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2) hD
-    (M₀ := Real.sqrt (1 - t) * |ω.2|) (fun a => by
-      calc _ ≤ |((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
-        _ = _ := by
-          rw [abs_mul, abs_mul, abs_unit_intCast, one_mul,
-            abs_of_nonneg (Real.sqrt_nonneg _)])
-    (W := fun x => V (cavityFieldVecBg ∅ t q φ φ ω z x)) hW (C := B) (fun x => hV.le _)
-    (f := fun a : R → SmartPathState N M => f (fun r => (a r).1)) hF₁ (Cf := Cf)
-    (fun a => hCf _) hH hH hHb hHb
-  have e1 : cavityFieldEnergyBg V ∅ t q φ φ ω z =
-      fun x : SmartPathState N M × (Fin M → ℝ) =>
-        ((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 +
-          V (cavityFieldVecBg ∅ t q φ φ ω z x) := rfl
-  rw [e1, h]
+    (D := fun a : SmartPathState N M => ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2)
+    (by fun_prop) (M₀ := |Real.sqrt (1 - t) * ω.2|)
+    (fun a => (le_abs_self _).trans_eq (by rw [mul_assoc, abs_mul, abs_unit_intCast, one_mul]))
+    (W := fun x => V (cavityFieldVecBg ∅ t q φ φ ω z x)) (hV.measurable.comp hYm)
+    (fun x => hV.le _) (f := fun a : R → SmartPathState N M => f (fun r => (a r).1))
+    (measurable_spin_only f) (fun a => hCf _) hH hH hHb hHb
+  refine Eq.trans ?_ (congrArg (Real.cos φ ^ 2 * ·) h.symm)
+  rw [← replicaPairAverage_const_mul, ← hc, ← hs]
   congr 1
-  funext a
-  funext a'
+  funext x y
+  rw [smartPathFieldKernel_effectiveFieldPartial]
+  have hY (x : SmartPathState N M × (Fin M → ℝ)) : cavityFieldVecBg ∅ t q φ φ ω z x = fun j =>
+      Real.cos φ * smartPathField t ω x.1 j +
+        Real.sin φ * (Real.sqrt q * z j + Real.sqrt (1 - q) * x.2 j) := by
+    funext j
+    simp only [cavityFieldVecBg_def, ite_self]
   simp only [integral_const_mul, hY]
+  ring
 
 /-- **Exchangeability of the triple terms of the extended system.** For a field energy
 `pairFieldEnergy` invariant under permutations of the constraints and exchangeable old rows, the
@@ -196,6 +169,42 @@ theorem integral_replicaPairAverage_cavityBg_tripleKernel_perm {R : Type*} [Fint
     simp only [hy]
     rfl
 
+/-- The triple kernel of the extended system is jointly measurable. -/
+theorem measurable_cavityBg_tripleKernel {w : ℝ → ℝ → ℝ} (hw : Measurable (uncurry w))
+    (t q φ ψ : ℝ) (k₁ k₂ k₃ : Fin M) :
+    Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+        (SmartPathState N M × (Fin M → ℝ)) × (SmartPathState N M × (Fin M → ℝ)) =>
+      (((b.2.1.1.1.2 : ℤ) : ℝ) * ((b.2.2.1.1.2 : ℤ) : ℝ)) *
+        (w (cavityFieldVecBg ∅ t q φ ψ b.1.1 b.1.2 b.2.1 k₁)
+            (cavityFieldVecBg ∅ t q φ ψ b.1.1 b.1.2 b.2.1 k₂) *
+          w (cavityFieldVecBg ∅ t q φ ψ b.1.1 b.1.2 b.2.2 k₁)
+            (cavityFieldVecBg ∅ t q φ ψ b.1.1 b.1.2 b.2.2 k₃)) := by
+  have h₁ := measurable_pi_iff.1 (measurable_cavityFieldVecBg_comp (N := N) (M := M) ∅ t q φ ψ
+    (measurable_fst.comp measurable_fst) (measurable_snd.comp measurable_fst)
+    (measurable_fst.comp measurable_snd :
+      Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+        (SmartPathState N M × (Fin M → ℝ)) × (SmartPathState N M × (Fin M → ℝ)) => b.2.1))
+  have h₂ := measurable_pi_iff.1 (measurable_cavityFieldVecBg_comp (N := N) (M := M) ∅ t q φ ψ
+    (measurable_fst.comp measurable_fst) (measurable_snd.comp measurable_fst)
+    (measurable_snd.comp measurable_snd :
+      Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+        (SmartPathState N M × (Fin M → ℝ)) × (SmartPathState N M × (Fin M → ℝ)) => b.2.2))
+  exact Measurable.mul (by fun_prop) ((hw.comp ((h₁ k₁).prodMk (h₁ k₂))).mul
+    (hw.comp ((h₂ k₁).prodMk (h₂ k₃))))
+
+/-- The triple kernel of the extended system is bounded by `D²`. -/
+theorem abs_cavityBg_tripleKernel_le {w : ℝ → ℝ → ℝ} {D : ℝ}
+    (hw : ∀ x y, |w x y| ≤ D) (t q φ ψ : ℝ) (k₁ k₂ k₃ : Fin M)
+    (p : SmartPathDisorder N M × (Fin M → ℝ)) (X Y : SmartPathState N M × (Fin M → ℝ)) :
+    |(((X.1.1.2 : ℤ) : ℝ) * ((Y.1.1.2 : ℤ) : ℝ)) *
+        (w (cavityFieldVecBg ∅ t q φ ψ p.1 p.2 X k₁) (cavityFieldVecBg ∅ t q φ ψ p.1 p.2 X k₂) *
+          w (cavityFieldVecBg ∅ t q φ ψ p.1 p.2 Y k₁)
+            (cavityFieldVecBg ∅ t q φ ψ p.1 p.2 Y k₃))| ≤ D ^ 2 := by
+  have h : |((X.1.1.2 : ℤ) : ℝ) * ((Y.1.1.2 : ℤ) : ℝ)| = 1 := by
+    rw [abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul]
+  rw [abs_mul, h, one_mul, sq]
+  exact abs_mul_le_mul_of_abs_le (hw _ _) (hw _ _)
+
 /-- **Equation (5.22) for the extended system.** For the extended Gibbs law of
 `cavityFieldEnergyBg` (exchangeable old rows `Pold`), the normalized sum over the constraints `k`
 of the expected pair averages of `U_k = (ε ∂_kV(Y)) (ε' ∂_kV(Y'))` differs from
@@ -212,109 +221,52 @@ theorem abs_mul_sum_integral_replicaPairAverage_cavityBg_sub_le {R : Type*} [Fin
       Pold.map (fun g : Fin M → Fin N → ℝ => fun l => g (π l)) = Pold)
     {j₀ j₁ j₂ : Fin M} (h₀₁ : j₀ ≠ j₁) (h₀₂ : j₀ ≠ j₂) (h₁₂ : j₁ ≠ j₂)
     (f : (R → PerceptronSpin N) → ℝ) :
-    let ν (p : SmartPathDisorder N M × (Fin M → ℝ)) :=
-      ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ p.1 p.2)
-    let F (σ : R → SmartPathState N M × (Fin M → ℝ)) := f fun r => (σ r).1.1
-    let P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    |1 / ((N : ℝ) + 1) * ∑ k, ∫ p, replicaPairAverage (ν p) F
+    |1 / ((N : ℝ) + 1) * ∑ k, ∫ p, replicaPairAverage
+          (((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
+            (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ p.1 p.2))
+          (fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1)
           (fun X Y => (((X.1.1.2 : ℤ) : ℝ) * pairFieldPartial (1 / ((N : ℝ) + 1)) w k
               (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X)) *
             (((Y.1.1.2 : ℤ) : ℝ) * pairFieldPartial (1 / ((N : ℝ) + 1)) w k
-              (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y))) ∂P -
-        ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 * ∫ p, replicaPairAverage (ν p) F
+              (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y)))
+          ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) -
+        ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 * ∫ p, replicaPairAverage
+          (((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
+            (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ p.1 p.2))
+          (fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1)
           (fun X Y => (((X.1.1.2 : ℤ) : ℝ) * ((Y.1.1.2 : ℤ) : ℝ)) *
             (w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X j₀) (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X j₁) *
               w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y j₀)
-                (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y j₂))) ∂P| ≤
+                (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y j₂)))
+          ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))| ≤
       8 * (Fintype.card R : ℝ) ^ 2 * D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 / ((N : ℝ) + 1) *
-        ∫ p, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν p) ∂P := by
-  intro ν F P
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_partial_le 0 0)
-  have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  have hVm := hV.measurable
+        𝔼νBg⟨|f (fun r => (σ r).1.1)|⟩[p, σ; ρ, R, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, ∅, t,
+          q, φ, φ, (smartPathDisorder Pold v).prod
+            (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hFm : Measurable F :=
-    (measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
-      measurable_fst.comp (measurable_fst.comp (measurable_pi_apply r)))
-  have hYm : ∀ (k : Fin M) (g : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (SmartPathState N M × (Fin M → ℝ)) × (SmartPathState N M × (Fin M → ℝ)) →
-        SmartPathState N M × (Fin M → ℝ)), Measurable g →
-      Measurable fun b => cavityFieldVecBg ∅ t q φ φ b.1.1 b.1.2 (g b) k := fun k g hg =>
-    (measurable_pi_apply k).comp (measurable_cavityFieldVecBg_comp ∅ t q φ φ
-      (measurable_fst.comp measurable_fst) (measurable_snd.comp measurable_fst) hg)
-  have hεm : ∀ g : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (SmartPathState N M × (Fin M → ℝ)) × (SmartPathState N M × (Fin M → ℝ)) →
-        SmartPathState N M × (Fin M → ℝ), Measurable g →
-      Measurable fun b => ((((g b).1.1.2 : ℤˣ) : ℤ) : ℝ) := fun g hg =>
-    (measurable_of_countable (fun a : PerceptronSpin N => (((a.2 : ℤˣ) : ℤ) : ℝ))).comp
-      (measurable_fst.comp (measurable_fst.comp hg))
-  obtain ⟨Tr, hTr⟩ : ∃ Tr : Fin M → Fin M → Fin M → SmartPathDisorder N M × (Fin M → ℝ) →
-      SmartPathState N M × (Fin M → ℝ) → SmartPathState N M × (Fin M → ℝ) → ℝ,
-      ∀ k₁ k₂ k₃ p X Y, Tr k₁ k₂ k₃ p X Y =
-        (((X.1.1.2 : ℤ) : ℝ) * ((Y.1.1.2 : ℤ) : ℝ)) *
-          (w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X k₁) (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X k₂) *
-            w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y k₁)
-              (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y k₃)) := ⟨_, fun _ _ _ _ _ _ => rfl⟩
-  have hTrm : ∀ k₁ k₂ k₃, Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (SmartPathState N M × (Fin M → ℝ)) × (SmartPathState N M × (Fin M → ℝ)) =>
-      Tr k₁ k₂ k₃ b.1 b.2.1 b.2.2 := fun k₁ k₂ k₃ => by
-    simp only [hTr]
-    exact ((hεm _ (measurable_fst.comp measurable_snd)).mul
-      (hεm _ (measurable_snd.comp measurable_snd))).mul
-      ((hu.measurable_partial.comp ((hYm k₁ _ (measurable_fst.comp measurable_snd)).prodMk
-        (hYm k₂ _ (measurable_fst.comp measurable_snd)))).mul
-      (hu.measurable_partial.comp ((hYm k₁ _ (measurable_snd.comp measurable_snd)).prodMk
-        (hYm k₃ _ (measurable_snd.comp measurable_snd)))))
-  have hTrb : ∀ k₁ k₂ k₃ p X Y, |Tr k₁ k₂ k₃ p X Y| ≤ D ^ 2 := fun k₁ k₂ k₃ p X Y => by
-    rw [hTr, abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
-      one_mul, one_mul, sq]
-    exact mul_le_mul (hu.abs_partial_le _ _) (hu.abs_partial_le _ _) (abs_nonneg _) hD
-  have hE := measurable_cavityFieldEnergyBg (N := N) hVm ∅ t q φ φ
-  have hperm : ∀ (π : Equiv.Perm (Fin M)) (k₁ k₂ k₃ : Fin M),
-      ∫ p, replicaPairAverage (ν p) F (Tr k₁ k₂ k₃ p) ∂P =
-        ∫ p, replicaPairAverage (ν p) F (Tr (π k₁) (π k₂) (π k₃) p) ∂P := by
-    intro π k₁ k₂ k₃
-    have h := integral_replicaPairAverage_cavityBg_tripleKernel_perm (u := u) (w := w) (ρ := ρ)
-      t q φ v hP π k₁ k₂ k₃ f
-    simp only [← hTr] at h
-    exact h
-  obtain ⟨Uk, hUk⟩ : ∃ Uk : Fin M → SmartPathDisorder N M × (Fin M → ℝ) →
-      SmartPathState N M × (Fin M → ℝ) → SmartPathState N M × (Fin M → ℝ) → ℝ,
-      ∀ k p X Y, Uk k p X Y = (((X.1.1.2 : ℤ) : ℝ) * pairFieldPartial (1 / ((N : ℝ) + 1)) w k
-              (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X)) *
-            (((Y.1.1.2 : ℤ) : ℝ) * pairFieldPartial (1 / ((N : ℝ) + 1)) w k
-              (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y)) := ⟨_, fun _ _ _ _ => rfl⟩
-  have hUk' : ∀ k p X Y, Uk k p X Y = (1 / ((N : ℝ) + 1)) ^ 2 *
-      ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k, Tr k k₂ k₃ p X Y := by
-    intro k p X Y
-    simp only [hUk, hTr, pairFieldPartial_def]
-    rw [show ∀ a b c A B : ℝ, (a * (c * A)) * (b * (c * B)) = c ^ 2 * (a * b) * (A * B)
-      from fun a b c A B => by ring, Finset.sum_mul_sum, Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k₂ _ => ?_
-    rw [Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k₃ _ => ?_
-    ring
-  have key := abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm (μ :=
-    (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) (P := P)
-    (E := fun p => cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ
-      p.1 p.2) (F := F) (C := C) (B₀ := D ^ 2) (Tr := Tr) (Uk := Uk) (c := 1 / ((N : ℝ) + 1))
-    (hE := hE) (hF := hFm) (hFb := fun σ => hC _)
-    (hTrm := hTrm)
-    (hTrb := hTrb) (hperm := hperm) (hc := by positivity) (hUk := hUk') (h₀₁ := h₀₁)
-    (h₀₂ := h₀₂) (h₁₂ := h₁₂)
-  have e1 : ∀ k p, Uk k p = fun X Y => (((X.1.1.2 : ℤ) : ℝ) * pairFieldPartial
-      (1 / ((N : ℝ) + 1)) w k (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X)) *
-        (((Y.1.1.2 : ℤ) : ℝ) * pairFieldPartial (1 / ((N : ℝ) + 1)) w k
-          (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y)) := fun k p => funext₂ (hUk k p)
-  have e2 : ∀ p, Tr j₀ j₁ j₂ p = fun X Y => (((X.1.1.2 : ℤ) : ℝ) * ((Y.1.1.2 : ℤ) : ℝ)) *
-      (w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X j₀) (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X j₁) *
-        w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y j₀)
-          (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y j₂)) := fun p => funext₂ (hTr j₀ j₁ j₂ p)
-  simp only [e1, e2] at key
-  have e3 : (M : ℝ) * (1 / ((N : ℝ) + 1)) = (M : ℝ) / ((N : ℝ) + 1) := mul_one_div _ _
-  rw [e3] at key
-  refine key.trans_eq ?_
-  ring
+  have h := abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm
+    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (E := fun p => cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ p.1 p.2)
+    (measurable_cavityFieldEnergyBg (N := N) (hu.toField (M := M) _).measurable ∅ t q φ φ)
+    (F := fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1)
+    ((measurable_of_finite f).comp (by fun_prop)) (fun σ => hC _)
+    (fun k₁ k₂ k₃ p X Y => (((X.1.1.2 : ℤ) : ℝ) * ((Y.1.1.2 : ℤ) : ℝ)) *
+      (w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X k₁) (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X k₂) *
+        w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y k₁) (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y k₃)))
+    (measurable_cavityBg_tripleKernel hu.measurable_partial t q φ φ)
+    (abs_cavityBg_tripleKernel_le hu.abs_partial_le t q φ φ)
+    (fun π k₁ k₂ k₃ => integral_replicaPairAverage_cavityBg_tripleKernel_perm t q φ v hP π k₁ k₂
+      k₃ f)
+    (fun k p X Y => (((X.1.1.2 : ℤ) : ℝ) * pairFieldPartial (1 / ((N : ℝ) + 1)) w k
+        (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X)) *
+      (((Y.1.1.2 : ℤ) : ℝ) * pairFieldPartial (1 / ((N : ℝ) + 1)) w k
+        (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y)))
+    (one_div_nonneg.2 (by positivity : (0 : ℝ) ≤ (N : ℝ) + 1))
+    (fun k p X Y => by
+      rw [mul_mul_mul_comm, pairFieldPartial_mul_pairFieldPartial, mul_left_comm]
+      simp only [Finset.mul_sum]) h₀₁ h₀₂ h₁₂
+  rw [mul_one_div] at h
+  exact h.trans_eq (by ring)
 
 end SpinGlasses

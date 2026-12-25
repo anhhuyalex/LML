@@ -197,110 +197,37 @@ lemma deltaTent_of_Icc (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
 /-- Key identity: Δ(Δ(t)) = Δ(⟨2t⟩) for t ∈ [0,1). -/
 lemma deltaTent_twice_eq (t : ℝ) (ht : t ∈ Set.Ico (0 : ℝ) 1) :
     deltaTent (deltaTent t) = deltaTent (Int.fract (2 * t)) := by
-  rcases Set.mem_Ico.mp ht with ⟨ht0, ht1⟩
-  by_cases ht_half : t < 1/2
-  · -- t ∈ [0, 1/2): Δ(t) = 2t
-    have h_dt : deltaTent t = 2 * t := deltaTent_of_Ico_left t ⟨ht0, ht_half⟩
-    rw [h_dt]
-    have h2t_nonneg : 0 ≤ 2*t := by nlinarith
-    have h2t_lt_one : 2*t < 1 := by nlinarith
-    have h_floor : ⌊2*t⌋ = (0 : ℤ) := by
-      rw [Int.floor_eq_zero_iff]
-      exact ⟨h2t_nonneg, h2t_lt_one⟩
-    simp [Int.fract, h_floor]
-  · -- t ∈ [1/2, 1): Δ(t) = 2-2t
-    have hge_half : 1/2 ≤ t := by linarith
-    have h_dt : deltaTent t = 2 - 2*t :=
-      deltaTent_of_Ico_right t ⟨hge_half, ht1⟩
-    rw [h_dt]
-    have h_floor : ⌊2*t⌋ = (1 : ℤ) := by
-      rw [Int.floor_eq_iff]
-      constructor
-      · push_cast; nlinarith
-      · push_cast; nlinarith
-    -- Now need δ(2-2t) = δ(2t-1) for t ∈ [1/2, 1)
-    -- Both 2-2t and 2t-1 are in [0,1]
-    have h_2t_d : (2-2*t) ∈ Set.Icc (0 : ℝ) 1 := by
-      constructor <;> nlinarith
-    have h_fp : (2*t - 1) ∈ Set.Icc (0 : ℝ) 1 := by
-      constructor <;> nlinarith
-    have h_fp_val : Int.fract (2*t) = 2*t - 1 := by
-      simp only [Int.fract]
-      simp [h_floor]
-    rw [h_fp_val]
-    rw [deltaTent_of_Icc (2-2*t) h_2t_d, deltaTent_of_Icc (2*t - 1) h_fp]
-    by_cases h_t_three_fourths : 2*t - 1 = 1/2
-    · -- t = 3/4: direct computation
-      have h_t_val : t = 3/4 := by linarith
-      rw [h_t_val]; norm_num
-    · by_cases h2t_sub_one_half : 2*t - 1 < 1/2
-      · -- 2t-1 ∈ [0, 1/2): δ(2t-1) = 2(2t-1) = 4t-2
-        -- 2-2t ∈ (1/2, 1]: δ(2-2t) = 2-2(2-2t) = 4t-2
-        have h2t_d_cond : ¬ (2-2*t < 1/2) := by nlinarith
-        rw [ite_eq_left h2t_sub_one_half, ite_eq_right h2t_d_cond]
-        ring
-      · -- 2t-1 ≥ 1/2 and 2t-1 ≠ 1/2, so 2t-1 > 1/2
-        have h2t_sub_one_gt_half : 2*t - 1 > 1/2 := by
-          by_contra! H; exact h_t_three_fourths (by linarith)
-        -- 2-2t ∈ [0, 1/2): δ(2-2t) = 2(2-2t) = 4-4t
-        -- 2t-1 ∈ (1/2, 1): δ(2t-1) = 2-2(2t-1) = 4-4t
-        have h2t_d_cond : (2-2*t) < 1/2 := by nlinarith
-        rw [ite_eq_right (by linarith : ¬ (2*t - 1 < 1/2)), ite_eq_left h2t_d_cond]
-        ring
+  rcases lt_or_ge t (1 / 2) with h | h
+  · rw [deltaTent_of_Ico_left t ⟨ht.1, h⟩,
+      Int.fract_eq_self.2 ⟨by linarith only [ht.1], by linarith only [h]⟩]
+  · have hfract : Int.fract (2 * t) = 1 - (2 - 2 * t) :=
+      Int.fract_eq_iff.2 ⟨by linarith only [h], by linarith only [ht.2], 1, by push_cast; ring⟩
+    rw [deltaTent_of_Ico_right t ⟨h, ht.2⟩, hfract]
+    exact deltaTent_reflection _ ⟨by linarith only [ht.2], by linarith only [h]⟩
 
 /-- Proposition 5.1: Δ^L(x) = Δ(⟨2^{L-1} x⟩) for all x ∈ [0,1].
   Here we state the version for L ≥ 1, so that 2^{L-1} makes sense. -/
 theorem deltaTentIter_eq (L : ℕ) (hL : 1 ≤ L) (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     deltaTentIter L x = deltaTent (Int.fract (2^(L-1 : ℕ) * x)) := by
-  rcases Set.mem_Icc.mp hx with ⟨hx0, hx1⟩
-  induction L with
-  | zero => omega
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hL
+  rw [Nat.add_sub_cancel]
+  clear hL
+  induction n with
+  | zero =>
+    rw [pow_zero, one_mul]
+    rw [deltaTentIter_succ, deltaTentIter_zero, id]
+    rcases hx.2.lt_or_eq with h | rfl
+    · rw [Int.fract_eq_self.2 ⟨hx.1, h⟩]
+    · rw [Int.fract_one, deltaTent_reflection 1 hx, sub_self]
   | succ n ih =>
-    cases n with
-    | zero =>
-      -- L = 1 case: need Δ(x) = Δ(⟨x⟩) for x ∈ [0,1]
-      -- Since x ∈ [0,1], ⌊x⌋ = 0 for x < 1, and ⌊1⌋ = 1 but Δ(1) = 0 = Δ(0) = Δ(⟨1⟩)
-      -- so the equality holds in both cases.
-      by_cases hx_lt_one : x < 1
-      · have h_floor : ⌊x⌋ = (0 : ℤ) := by
-          rw [Int.floor_eq_zero_iff]
-          exact ⟨hx0, hx_lt_one⟩
-        simp [deltaTentIter, Int.fract, h_floor]
-      · have hx_eq_one : x = 1 := by linarith
-        rw [hx_eq_one]
-        simp [deltaTentIter, Int.fract, deltaTent, NeuralNetwork.relu]
-        norm_num
-    | succ m =>
-      rw [deltaTentIter_succ]
-      have hx' : deltaTentIter (m + 1) x = deltaTent (Int.fract (2^(m : ℕ) * x)) :=
-        ih (by omega)
-      rw [hx']
-      -- Need to show Δ(Δ(t)) = Δ(⟨2t⟩) where t = Int.fract (2^m * x) ∈ [0,1)
-      -- key identity: ⟨2*y⟩ = ⟨2*⟨y⟩⟩
-      have h_fp_mul_two (y : ℝ) : Int.fract (2 * y) = Int.fract (2 * Int.fract y) := by
-        calc
-          Int.fract (2 * y) = Int.fract (2 * (Int.fract y + (⌊y⌋ : ℝ))) := by
-            simp [Int.fract_add_floor]
-          _ = Int.fract (2 * Int.fract y + (2 * ⌊y⌋ : ℝ)) := by ring_nf
-          _ = Int.fract (2 * Int.fract y + (2 * ⌊y⌋ : ℤ)) := by push_cast; rfl
-          _ = Int.fract (2 * Int.fract y) := by
-            rw [Int.fract_add_intCast (2 * Int.fract y) (2 * ⌊y⌋)]
-      have ht : Int.fract (2^(m : ℕ) * x) ∈ Set.Ico (0 : ℝ) 1 :=
-        ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
-      have h_comp : deltaTent (deltaTent (Int.fract (2^(m : ℕ) * x))) =
-          deltaTent (Int.fract (2 ^ (m + 1) * x)) := by
-        calc
-          deltaTent (deltaTent (Int.fract (2^(m : ℕ) * x)))
-              = deltaTent (Int.fract (2 * Int.fract (2^(m : ℕ) * x))) := by
-                apply deltaTent_twice_eq (Int.fract (2^(m : ℕ) * x)) ht
-          _ = deltaTent (Int.fract (2 * (2^(m : ℕ) * x))) := by
-            rw [h_fp_mul_two (2^(m : ℕ) * x)]
-          _ = deltaTent (Int.fract (2^(m+1 : ℕ) * x)) := by
-            simp [pow_succ, mul_comm, mul_left_comm]
-      rw [h_comp]
-      -- (succ (succ m) - 1 : ℕ) = m+1 as Nat exponents
-      have h_exp : (Nat.succ (Nat.succ m) - 1 : ℕ) = m+1 := by omega
-      simp [h_exp]
+    -- the fractional parts of `2 y` and of `2 ⟨y⟩` agree, for `y = 2 ^ n * x`
+    have hfract : Int.fract (2 * Int.fract (2 ^ n * x)) = Int.fract (2 ^ (n + 1) * x) := by
+      refine Int.fract_eq_fract.2 ⟨-(2 * ⌊2 ^ n * x⌋), ?_⟩
+      rw [Int.fract]
+      push_cast
+      ring
+    rw [deltaTentIter_succ, ih, deltaTent_twice_eq _ ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩,
+      hfract]
 
 /-- Δ^L has exactly 2^{L-1} uniformly-spaced copies of Δ on [0,1].
   (Informal consequence of Proposition 5.1.) -/
@@ -370,7 +297,11 @@ lemma deltaTentIter_mem_Icc (L : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1)
     split_ifs <;> constructor <;> linarith [ih.1, ih.2]
 
 lemma continuous_deltaTent : Continuous deltaTent := by
-  change Continuous fun x : ℝ => 2 * max x 0 - 4 * max (x - 1 / 2) 0 + 2 * max (x - 1) 0
+  have h : deltaTent =
+      fun x : ℝ => 2 * max x 0 - 4 * max (x - 1 / 2) 0 + 2 * max (x - 1) 0 := by
+    ext x
+    simp only [deltaTent, NeuralNetwork.relu_def]
+  rw [h]
   fun_prop
 
 lemma continuous_deltaTentIter (L : ℕ) : Continuous (deltaTentIter L) := by

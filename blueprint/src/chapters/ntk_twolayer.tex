@@ -274,7 +274,7 @@ where $\odot$ is the entrywise (Hadamard) product. Entrywise $K_{\infty,\alpha\b
         NTK.limitingFullNTKMatrix_posSemidef}
   \leanok
 \litsource{Li, proof of Theorem~2.20, Step~1, the positive semidefiniteness of $K$; it is proved there from the finite-width kernels}
-$K_\infty$ equals $\Phi(\varphi;\tilde X)+\Phi(\varphi';\tilde X)\odot(\tilde X\tilde X^\top)$, and is positive semidefinite (in particular symmetric) if $\varphi,\varphi'$ are measurable with Gaussian second moments along every row.
+$K_\infty$ equals $\Phi(\varphi;\tilde X)+\Phi(\varphi';\tilde X)\odot(\tilde X\tilde X^\top)$, and is positive semidefinite (in particular symmetric) if $\varphi$ is measurable and $\varphi,\varphi'$ have Gaussian second moments along every row.
 \end{theorem}
 
 \begin{proof}
@@ -349,7 +349,7 @@ An earlier version also formalized the consequence ``the inputs $x^\alpha$ are p
         NTK.empiricalNTKMatrix_netFromParams_scaled_dataset_tendsto_limitingFullNTKMatrix}
   \leanok
 \litsource{Li, proof of Theorem~2.20, Step~1, (2.52), (2.53)}
-Let $g_{\alpha\beta}(w,a)=\varphi(w\cdot x^\alpha)\varphi(w\cdot x^\beta)+a^2\varphi'(w\cdot x^\alpha)\varphi'(w\cdot x^\beta)(x^\alpha\cdot x^\beta)$ be the single-neuron NTK summand. If $\varphi,\varphi'$ are measurable with integrable products against the Gaussian
+Let $g_{\alpha\beta}(w,a)=\varphi(w\cdot x^\alpha)\varphi(w\cdot x^\beta)+a^2\varphi'(w\cdot x^\alpha)\varphi'(w\cdot x^\beta)(x^\alpha\cdot x^\beta)$ be the single-neuron NTK summand. If $\varphi$ is measurable and $\varphi,\varphi'$ have integrable products against the Gaussian
 (for instance if they are in $L^2$ along the rows), then $g_{\alpha\beta}$ is measurable, integrable and (given $L^2$ products) square integrable for the single-neuron law, with
 \[
   \mathbb E[g_{\alpha\beta}]=\Phi_{\alpha\beta}(\varphi;X)+\Phi_{\alpha\beta}(\varphi';X)\,(x^\alpha\cdot x^\beta),
@@ -376,8 +376,7 @@ An earlier version listed two further integrability facts as formalized: integra
 
 \begin{lemma}[Pointwise bounds on the Jacobian norm]\label{lem:ntktl:jacobianPointwise}
   \uses{lem:ntktl:jacobianNorm, def:ntkgf:jacobian}
-  \lean{NTK.outputJacobian_netFromParams_norm_sq_le_readout_energy,
-        NTK.outputJacobian_netFromParams_norm_sq_le, NTK.outputJacobian_netFromParams_norm_sq_le_energies}
+  \lean{NTK.outputJacobian_netFromParams_norm_sq_le, NTK.outputJacobian_netFromParams_norm_sq_le_energies}
   \leanok
 \litsource{No source found for this form; compare Lee et al., Lemma~2, (S99), second line}
 Let $J(\theta)$ be the output Jacobian of Definition~\ref{def:ntkgf:jacobian}. Suppose $|\varphi|\le C_0$ and $|\varphi'|\le C_1$. Then
@@ -488,7 +487,7 @@ Theorem~\ref{thm:ntkgf:taylor} with $L=K/\sqrt n$ (on the ball where the readout
 
 \section{Concentration of the empirical NTK at initialization}\label{sec:ntktl:ntkConcentration}
 
-In this section $\varphi$ is differentiable, $\varphi'$ is measurable, and the $L^2(\mathcal N(0,I_d))$ conditions required to make the neuron summands square integrable on the scaled dataset hold.
+In this section $\varphi$ is differentiable, and the $L^2(\mathcal N(0,I_d))$ conditions required to make the neuron summands square integrable on the scaled dataset hold.
 
 \begin{theorem}[Chebyshev concentration of the empirical NTK]\label{thm:ntktl:ntkChebyshev}
   \uses{thm:ntktl:ntkLLN, lem:ntkf:chebyshev, lem:ntktl:neuronSeq}
@@ -536,7 +535,7 @@ $K_\infty$ satisfies the Rayleigh--Ritz condition with parameter $\lambda_\infty
         NTK.measurableSet_empiricalNTKMatrix_dist_ge}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:ntkChebyshev}}
-For differentiable $\varphi$ with measurable $\varphi'$, the empirical NTK matrix is a measurable function of the initialization $(W,a)$, and for every matrix $K$ and $\varepsilon$ the event $\{\|K_n-K\|\ge\varepsilon\}$ is measurable.
+For differentiable $\varphi$, the empirical NTK matrix is a measurable function of the initialization $(W,a)$, and for every matrix $K$ and $\varepsilon$ the event $\{\|K_n-K\|\ge\varepsilon\}$ is measurable.
 \end{lemma}
 
 \begin{theorem}[Weak limit of the initial residual and the joint law]\label{thm:ntktl:initialWeakLimit}
@@ -565,7 +564,7 @@ $K_n(0)\to K_\infty$ in probability (Theorem~\ref{thm:ntktl:ntkChebyshev}) and $
   \lean{NTK.exists_measurableSet_initial_jacobian_and_readout_bounds}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:kernelFreezeGaussian}}
-Assume $\varphi$ is differentiable with $\varphi,\varphi'$ measurable, $\delta\in(0,1]$, $M_0$ is such that $\Pr[\|J(\theta_0)\|\le M_0]\ge1-\delta$. Then there is a measurable event $E$ of probability at least $1-2\delta$ on which both
+Assume $\varphi$ is differentiable, $\delta\in(0,1]$, $M_0$ is such that $\Pr[\|J(\theta_0)\|\le M_0]\ge1-\delta$. Then there is a measurable event $E$ of probability at least $1-2\delta$ on which both
 $\|J(\theta_0)\|\le M_0$ and every readout weight satisfies $|a_i|\le\sqrt{2\log(2n/\delta)}$.
 \end{lemma}
 
@@ -866,15 +865,16 @@ Theorem~\ref{thm:ntktl:gapFromIndependence}.
 
 \section{Finite-horizon limits and linearization in probability}\label{sec:ntktl:finiteHorizon}
 
-\begin{lemma}[Supremum of a drift tends to zero in probability]\label{lem:ntktl:genericOuter}
+\begin{lemma}[Bad events excluded by good events]\label{lem:ntktl:genericOuter}
   \uses{lem:ntkf:measureAlgebra}
   \lean{NTK.exists_pos_real_ofReal_le, NTK.measure_le_ofReal_of_measureReal_le,
-        NTK.tendsto_measure_exists_gt_of_eventually_good_events,
+        NTK.tendsto_measure_of_eventually_good_events,
         NTK.tendsto_measure_exists_gt_of_good_events}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:finiteHorizonLimits}}
-Let $\mu_n$ be probability measures, $\mathrm{Good}_n(p)$ a property holding almost surely, and $D_n(p,t)\ge0$. Fix $\varepsilon_0>0$. Suppose for every confidence $c>0$ and all large $n$ there is a measurable event $E$ with $\mu_n(E^c)\le c$ on which $D_n(p,t)\le\varepsilon_0$ for all $t\in S$ whenever $\mathrm{Good}_n(p)$.
-Then $\mu_n\{p:\exists t\in S,\ D_n(p,t)>\varepsilon_0\}\to0$ (outer measure; the bad set need not be measurable). The special case in which the good event forces $D_n(p,t)\le\rho(n)$ for a fixed sequence $\rho\to0$ is the shared endgame of the kernel, Jacobian and linearization drift theorems below.
+Let $\mu_n$ be finite measures, $\mathrm{Good}_n(p)$ a property holding almost surely, and $B_n$ arbitrary sets. Suppose that for every $c>0$ and all large $n$ there is a set $E$ with $\mu_n(E^c)\le c$ such that no $p\in E$ with $\mathrm{Good}_n(p)$ lies in $B_n$. Then $\mu_n(B_n)\to0$ (outer measure; no set need be measurable).
+
+In the drift theorems below, $B_n=\{p:\exists t\in S,\ D_n(p,t)>\varepsilon_0\}$ for some $\varepsilon_0>0$, the measures $\mu_n$ are probability measures, and the good event forces $D_n(p,t)\le\rho(n)$ for all $t\in S$ with a fixed sequence $\rho\to0$.
 \end{lemma}
 
 \begin{proof}

@@ -132,8 +132,8 @@ theorem layerVariance_eq_prod (l : ℕ) (hp : ∀ i ≤ l, (p i).biasVariance = 
   induction l with
   | zero => simp [layerVariance_zero, hp 0 le_rfl]
   | succ l ih =>
-    rw [layerVariance_succ, ih fun i hi => hp i (hi.trans l.le_succ), hp _ le_rfl,
-      Finset.prod_range_succ _ (l + 1), Finset.prod_range_succ r]
+    rw [layerVariance_succ, ih fun i hi => hp i (hi.trans l.le_succ), hp _ le_rfl]
+    simp only [Finset.prod_range_succ _ (l + 1), Finset.prod_range_succ r]
     push_cast
     ring
 
@@ -223,8 +223,8 @@ theorem map_eval_linear_gaussianInit {m n : ℕ} (S : MLPShape m n) (p : ℕ →
         √(layerVariance p ((∑ i, x i ^ 2) / m) z.1 0) * z.2 j) =
         (fun z j => √((p 0).biasVariance + (p 0).weightVariance * ((∑ i, x i ^ 2) / m)) * z j) ∘
           Prod.snd := rfl
-    rw [hiddenWidths_output, List.length_nil, h2, ← Measure.map_map (by fun_prop) (by fun_prop),
-      Measure.map_snd_prod, measure_univ, one_smul]
+    simp only [hiddenWidths_output, List.length_nil]
+    rw [h2, ← Measure.map_map (by fun_prop) (by fun_prop), Measure.map_snd_prod]
     simp [Real.norm_eq_abs, sq_abs]
   | @hidden m n k tail ih =>
     obtain rfl : k = w 0 := hw 0 (by simp)

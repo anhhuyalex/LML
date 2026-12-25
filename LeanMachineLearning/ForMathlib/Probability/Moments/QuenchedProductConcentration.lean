@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.Normed.Ring.ProdSubProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
@@ -22,7 +23,7 @@ E ⟨X s⟩)²⟩)` (`abs_integral_integral_prod_sub_prod_le`). This is the step
 
 @[expose] public section
 
-open MeasureTheory Finset
+open MeasureTheory Finset ProbabilityTheory
 
 namespace MeasureTheory
 
@@ -82,78 +83,42 @@ theorem abs_integral_integral_prod_sub_prod_le
     (hv : ∀ s, ∫ ω, ∫ z, (X s z - ∫ ω', ∫ z', X s z' ∂G ω' ∂P) ^ 2 ∂G ω ∂P ≤ v s) :
     |∫ ω, ∫ z, ∏ s, X s z ∂G ω ∂P - ∏ s, ∫ ω, ∫ z, X s z ∂G ω ∂P| ≤
       C ^ (Fintype.card S - 1) * ∑ s, √(v s) := by
+  -- the law of `(ω, z)`, with `z` drawn from `G ω`
+  obtain ⟨κ, hκ⟩ : ∃ κ : Kernel Ω Z, ∀ ω, κ ω = G ω :=
+    ⟨⟨G, Measure.measurable_of_measurable_coe _ fun s hs => by
+      have h : (fun ω => G ω s) = fun ω => ENNReal.ofReal (∫ z, s.indicator 1 z ∂G ω) :=
+        funext fun ω => by rw [integral_indicator_one hs, ofReal_measureReal]
+      rw [h]
+      exact (hG _ (measurable_one.indicator hs)).ennreal_ofReal⟩, fun _ => rfl⟩
+  have : IsMarkovKernel κ := ⟨fun ω => by rw [hκ]; infer_instance⟩
+  have hI (g : Z → ℝ) (hg : Measurable g) (B : ℝ) (hB : ∀ z, |g z| ≤ B) :
+      Integrable (fun p : Ω × Z => g p.2) (P ⊗ₘ κ) ∧
+        ∫ p, g p.2 ∂(P ⊗ₘ κ) = ∫ ω, ∫ z, g z ∂G ω ∂P := by
+    have h : Integrable (fun p : Ω × Z => g p.2) (P ⊗ₘ κ) :=
+      .of_bound (hg.comp measurable_snd).aestronglyMeasurable B (ae_of_all _ fun p => hB p.2)
+    exact ⟨h, by simp only [Measure.integral_compProd h, hκ]⟩
   set c : S → ℝ := fun s => ∫ ω, ∫ z, X s z ∂G ω ∂P with hc
-  have hbdd : ∀ (g : Z → ℝ) (B : ℝ), (∀ z, |g z| ≤ B) → ∀ ω, |∫ z, g z ∂G ω| ≤ B :=
-      fun g B hB ω => by
-    have := norm_integral_le_of_norm_le_const (μ := G ω) (f := g) (C := B)
-      (ae_of_all _ fun z => by rw [Real.norm_eq_abs]; exact hB z)
-    simpa using this
-  have hmeas_int : ∀ g : Z → ℝ, Measurable g → ∀ B : ℝ, (∀ z, |g z| ≤ B) →
-      Integrable (fun ω => ∫ z, g z ∂G ω) P := fun g hg B hB =>
-    integrable_integral_of_bound (hG g hg).aestronglyMeasurable B
-      (ae_of_all _ fun _ => ae_of_all _ hB)
-  have hcb : ∀ s, |c s| ≤ C := fun s => by
-    have := norm_integral_le_of_norm_le_const (μ := P)
-      (f := fun ω => ∫ z, X s z ∂G ω) (C := C) (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs]; exact hbdd (X s) C (hXb s) ω)
-    simpa using this
-  set a : S → Ω → ℝ := fun s ω => ∫ z, (X s z - c s) ^ 2 ∂G ω with ha
-  have hXc : ∀ s z, |X s z - c s| ≤ 2 * C := fun s z => by
-    calc |X s z - c s| ≤ |X s z| + |c s| := abs_sub _ _
-      _ ≤ 2 * C := by linarith [hXb s z, hcb s]
-  have hsq : ∀ s z, |(X s z - c s) ^ 2| ≤ (2 * C) ^ 2 := fun s z => by
-    rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hXc s z) 2
-  have ham : ∀ s, Measurable (a s) := fun s => hG _ (((hX s).sub_const _).pow_const 2)
-  have ha0 : ∀ s ω, 0 ≤ a s ω := fun s ω => integral_nonneg fun z => sq_nonneg _
-  have hab : ∀ s ω, a s ω ≤ (2 * C) ^ 2 := fun s ω => (le_abs_self _).trans (hbdd _ _ (hsq s) ω)
-  have hF : ∀ s ω, ∫ z, |X s z - c s| ∂G ω ≤ √(a s ω) := fun s ω => by
-    refine Real.le_sqrt_of_sq_le ?_
-    exact sq_integral_abs_le_integral_sq (Integrable.of_bound
-      (((hX s).sub_const _).pow_const 2).aestronglyMeasurable _ (ae_of_all _ (hsq s)))
+  have hcb (s : S) : |c s| ≤ C := by
+    have h := (hI _ (hX s) C (hXb s)).2
+    simpa [hc, ← h] using norm_integral_le_of_norm_le_const (μ := P ⊗ₘ κ)
+      (f := fun p => X s p.2) (C := C) (ae_of_all _ fun p => hXb s p.2)
+  have hprod (z : Z) : |∏ s, X s z| ≤ C ^ Fintype.card S := by
+    rw [Finset.abs_prod]
+    exact (Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun s _ => hXb s z).trans_eq (by simp)
+  rw [← (hI _ (Finset.measurable_prod _ fun s _ => hX s) _ hprod).2]
+  refine (abs_integral_prod_sub_prod_le (μ := P ⊗ₘ κ) (X := fun s p => X s p.2)
+    (fun s => (hX s).comp measurable_snd) (fun s p => hXb s p.2) hcb).trans ?_
   have hCp : 0 ≤ C ^ (Fintype.card S - 1) := by
     rcases isEmpty_or_nonempty S with h | ⟨⟨s⟩⟩
     · simp [Fintype.card_eq_zero]
-    · have : 0 ≤ C := (abs_nonneg _).trans (hcb s)
-      positivity
-  have hpt : ∀ ω, |∫ z, ∏ s, X s z ∂G ω - ∏ s, c s| ≤
-      C ^ (Fintype.card S - 1) * ∑ s, √(a s ω) := fun ω =>
-    (abs_integral_prod_sub_prod_le (μ := G ω) hX hXb hcb).trans
-      (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun s _ => hF s ω) hCp)
-  have hint1 : Integrable (fun ω => ∫ z, ∏ s, X s z ∂G ω) P :=
-    hmeas_int _ (Finset.measurable_prod _ fun s _ => hX s) (C ^ Fintype.card S) fun z => by
-      rw [Finset.abs_prod]
-      calc ∏ s, |X s z| ≤ ∏ _s : S, C :=
-            Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun s _ => hXb s z
-        _ = _ := by simp
-  have hsa : ∀ s, Integrable (fun ω => √(a s ω)) P := fun s =>
-    Integrable.of_bound (Real.continuous_sqrt.measurable.comp (ham s)).aestronglyMeasurable
-      |2 * C| (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
-        calc √(a s ω) ≤ √((2 * C) ^ 2) := Real.sqrt_le_sqrt (hab s ω)
-          _ = _ := Real.sqrt_sq_eq_abs _)
-  have hsv : ∀ s, ∫ ω, √(a s ω) ∂P ≤ √(v s) := fun s => by
-    refine Real.le_sqrt_of_sq_le ?_
-    have hm : MemLp (fun ω => √(a s ω)) 2 P :=
-      memLp_of_bounded (a := 0) (b := |2 * C|) (ae_of_all _ fun ω => ⟨Real.sqrt_nonneg _, by
-        calc √(a s ω) ≤ √((2 * C) ^ 2) := Real.sqrt_le_sqrt (hab s ω)
-          _ = _ := Real.sqrt_sq_eq_abs _⟩)
-        (Real.continuous_sqrt.measurable.comp (ham s)).aestronglyMeasurable 2
-    have h := sq_integral_abs_le_integral_sq hm.integrable_sq
-    simp only [abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (ha0 _ _)] at h
-    exact h.trans (hv s)
-  have e : ∫ ω, ∫ z, ∏ s, X s z ∂G ω ∂P - ∏ s, c s =
-      ∫ ω, (∫ z, ∏ s, X s z ∂G ω - ∏ s, c s) ∂P := by
-    rw [integral_sub hint1 (integrable_const _)]
-    simp
-  rw [e]
-  refine (abs_integral_le_integral_abs).trans ?_
-  calc ∫ ω, |∫ z, ∏ s, X s z ∂G ω - ∏ s, c s| ∂P
-      ≤ ∫ ω, C ^ (Fintype.card S - 1) * ∑ s, √(a s ω) ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω => abs_nonneg _)
-          ((integrable_finsetSum _ fun s _ => hsa s).const_mul _) (ae_of_all _ hpt)
-    _ = C ^ (Fintype.card S - 1) * ∑ s, ∫ ω, √(a s ω) ∂P := by
-        rw [integral_const_mul, integral_finsetSum _ fun s _ => hsa s]
-    _ ≤ _ := mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun s _ => hsv s) hCp
+    · exact pow_nonneg ((abs_nonneg _).trans (hcb s)) _
+  refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun s _ => ?_) hCp
+  have h2 := hI (fun z => (X s z - c s) ^ 2) (((hX s).sub_const _).pow_const 2) ((2 * C) ^ 2)
+    fun z => by
+      rw [abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _)
+        ((abs_sub _ _).trans (by linarith [hXb s z, hcb s])) 2
+  exact Real.le_sqrt_of_sq_le ((sq_integral_abs_le_integral_sq h2.1).trans (h2.2.trans_le (hv s)))
 
 end Quenched
 

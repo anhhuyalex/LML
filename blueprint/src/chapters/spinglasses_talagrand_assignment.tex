@@ -45,8 +45,8 @@ The statements of this section are model-free and live in
 semiring.
 
 \begin{definition}[Embedding sum]\label{def:sg-tal:assign-embedding-sum}
-  \lean{Fintype.sum_embedding_eq_permanent, Finset.embeddingSum_one, Finset.embeddingSum_empty,
-    Finset.embeddingSum_eq_zero_of_card_lt}
+  \lean{Finset.embeddingSum, Finset.embeddingSum_def, Fintype.sum_embedding_eq_permanent,
+    Finset.embeddingSum_one, Finset.embeddingSum_empty, Finset.embeddingSum_eq_zero_of_card_lt}
   \leanok
 \talsource{Section~7.1, (7.4)--(7.5); Section~7.3}
 Let $R$ be a commutative semiring, $a:\iota\times\kappa\to R$ a family of weights, and
@@ -59,8 +59,8 @@ the sum over the injections of $S$ into $T$. Talagrand's $Z_{N,M}(A;B)$ is
 $Z(A^{c},B^{c})$ with $A^c=\{1,\dots,N\}\setminus A$ and $B^c=\{1,\dots,M\}\setminus B$; removing a
 row $i$ is $S\setminus\{i\}$ and removing a column $j$ is $T\setminus\{j\}$. For $S=T$ it is the
 permanent; it is $1$ for $S=\emptyset$, $0$ when $|S|>|T|$, and the falling factorial
-$|T|(|T|-1)\cdots(|T|-|S|+1)$ for unit weights. In Lean $Z(S,T)$ is the scoped notation
-\texttt{Z[a](S, T)}, not a definition.
+$|T|(|T|-1)\cdots(|T|-|S|+1)$ for unit weights. In Lean $Z(S,T)$ is
+\texttt{Finset.embeddingSum a S T}, with the scoped notation \texttt{Z[a](S, T)}.
 \end{definition}
 
 \begin{remark}[Comparison with the book]\label{rem:sg-tal:assign-embedding-sum-def}

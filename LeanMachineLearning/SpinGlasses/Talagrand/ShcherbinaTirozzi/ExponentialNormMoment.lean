@@ -47,21 +47,16 @@ private theorem integrable_exp_and_integral_le_of_half_sq_norm {N : ℕ} {κ κ�
     (hle : ∫ σ : ℝ^N, Real.exp (κ / 2 * ‖σ‖ ^ 2) ∂G ≤ Real.exp (K * B)) :
     Integrable (fun σ : ℝ^N => Real.exp (t * ((N : ℝ)⁻¹ * ‖σ‖ ^ 2))) G ∧
       ∫ σ : ℝ^N, Real.exp (t * ((N : ℝ)⁻¹ * ‖σ‖ ^ 2)) ∂G ≤
-        Real.exp (B / 4) ^ (8 * t * K / (κ₀ * N)) := by
+        Real.exp (8 * t * K / (κ₀ * N) * (B / 4)) := by
   have hκ0 := hκ₀.trans_le hκ
-  have hpow (x : ℝ^N) : Real.exp (κ / 2 * ‖x‖ ^ 2) ^ (2 * t / (κ * N)) =
-      Real.exp (t * ((N : ℝ)⁻¹ * ‖x‖ ^ 2)) := by
-    rw [← Real.exp_mul]
-    congr 1
+  have h := integral_exp_mul_le_exp_mul_of_integral_exp_le (s := 2 * t / (κ * N)) (by positivity)
+    hp hi hle
+  have e (x : ℝ^N) : 2 * t / (κ * N) * (κ / 2 * ‖x‖ ^ 2) = t * ((N : ℝ)⁻¹ * ‖x‖ ^ 2) := by
     field_simp
-  have h3 := integral_rpow_le_rpow_integral (p := 2 * t / (κ * N)) (by positivity) hp
-    (ae_of_all _ fun σ : ℝ^N => (Real.exp_pos (κ / 2 * ‖σ‖ ^ 2)).le) hi
-  simp only [hpow] at h3
-  refine ⟨h3.1, h3.2.trans ((Real.rpow_le_rpow (integral_nonneg fun _ => (Real.exp_pos _).le)
-    hle (by positivity)).trans ?_)⟩
-  rw [← Real.exp_mul, ← Real.exp_mul, Real.exp_le_exp]
-  calc K * B * (2 * t / (κ * N)) ≤ K * B * (2 * t / (κ₀ * N)) := by gcongr
-    _ = B / 4 * (8 * t * K / (κ₀ * N)) := by ring
+  simp only [e] at h
+  refine ⟨h.1, h.2.trans (Real.exp_le_exp.2 ?_)⟩
+  calc 2 * t / (κ * N) * (K * B) ≤ 2 * t / (κ₀ * N) * (K * B) := by gcongr
+    _ = 8 * t * K / (κ₀ * N) * (B / 4) := by ring
 
 /-- The self-overlap `‖σ‖² / N` has bounded exponential moments of every order `t` under the
 averaged Gibbs measure, for `N ≥ N₀`, uniformly in the potentials. -/
@@ -98,15 +93,15 @@ theorem exists_integral_exp_mul_selfOverlap_shcherbinaTirozziGibbs_le (κ₀ h�
   have hquenched (d : Dis[N, M]) :
       Integrable (fun σ : ℝ^N => Real.exp (t * ((N : ℝ)⁻¹ * ‖σ‖ ^ 2))) gibbs[κ, h, u, d] ∧
       ∫ σ : ℝ^N, Real.exp (t * ((N : ℝ)⁻¹ * ‖σ‖ ^ 2)) ∂gibbs[κ, h, u, d] ≤
-        Real.exp (B d / 4) ^ (8 * t * K / (κ₀ * N)) := by
+        Real.exp (8 * t * K / (κ₀ * N) * (B d / 4)) := by
     have : IsProbabilityMeasure gibbs[κ, h, u, d] :=
       isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 hu hu0 d.1 d.2
     exact integrable_exp_and_integral_le_of_half_sq_norm hN0 hκ₀ hκ ht (mul_nonneg hK (hB d)) hp1
       (integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le (h := h) hκ0 hu hu0 d.1 d.2).1
       (hK' N M κ h u d.1 d.2 hκ hh hM hu hu0 hD)
   have hrad := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M) (by omega)
-  have h4 := integral_rpow_le_rpow_integral (p := 8 * t * K / (κ₀ * N)) (by positivity) hp2
-    (ae_of_all _ fun d : Dis[N, M] => (Real.exp_pos (B d / 4)).le) hrad.1
+  have h4 := integral_exp_mul_le_exp_mul_of_integral_exp_le (s := 8 * t * K / (κ₀ * N))
+    (by positivity) hp2 hrad.1 hrad.2
   have hm : Measurable fun d : Dis[N, M] => ∫ σ : ℝ^N, Real.exp (t * ((N : ℝ)⁻¹ * ‖σ‖ ^ 2))
       ∂gibbs[κ, h, u, d] :=
     measurable_integral_tilted (measurable_shcherbinaTirozziHamiltonian κ h hu).neg (by fun_prop)
@@ -114,10 +109,7 @@ theorem exists_integral_exp_mul_selfOverlap_shcherbinaTirozziGibbs_le (κ₀ h�
     rw [Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)]
     exact (hquenched d).2)
   refine ⟨fun d => (hquenched d).1, hi, (integral_mono hi h4.1 fun d => (hquenched d).2).trans
-    (h4.2.trans ((Real.rpow_le_rpow (integral_nonneg fun _ => (Real.exp_pos _).le) hrad.2
-      (by positivity)).trans_eq ?_))⟩
-  rw [← Real.exp_mul]
-  congr 1
+    (h4.2.trans_eq (congrArg Real.exp ?_))⟩
   field_simp
   ring
 

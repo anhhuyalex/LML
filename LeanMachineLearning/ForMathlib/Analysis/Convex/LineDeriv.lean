@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Deriv
+public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Convex.Deriv
 
 /-!
@@ -14,12 +16,28 @@ A function on a real vector space is concave on a convex set when its restrictio
 nonpositive second derivative at the points of the set. No topology on the space is needed: the
 statement is a reduction to Mathlib's one-variable criterion on the segment between two points.
 
+* `ContDiff.hasDerivAt_comp_add_smul`: the first two derivatives of a `C²` function along a line.
 * `concaveOn_of_hasDerivAt_line_nonpos`: the reduction.
 -/
 
 @[expose] public section
 
 open Set
+
+/-- **The first two derivatives of a `C²` function along a line.** -/
+theorem ContDiff.hasDerivAt_comp_add_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {g : E → F}
+    (hg : ContDiff ℝ 2 g) (z v : E) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => g (z + s • v)) (fderiv ℝ g (z + t • v) v) t ∧
+      HasDerivAt (fun s : ℝ => fderiv ℝ g (z + s • v) v)
+        (fderiv ℝ (fun y => fderiv ℝ g y v) (z + t • v) v) t := by
+  have hline : HasDerivAt (fun s : ℝ => z + s • v) v t := by
+    simpa using ((hasDerivAt_id t).smul_const v).const_add z
+  have h1 : ContDiff ℝ 1 (fderiv ℝ g) := hg.fderiv_right (m := 1) (by norm_num)
+  have hψ : Differentiable ℝ fun y => fderiv ℝ g y v :=
+    (h1.differentiable (by norm_num)).clm_apply (differentiable_const v)
+  exact ⟨(hg.differentiable (by norm_num) _).hasFDerivAt.comp_hasDerivAt t hline,
+    (hψ _).hasFDerivAt.comp_hasDerivAt t hline⟩
 
 /-- **Concavity along lines.** Let `C` be convex in a real vector space `E`. Suppose that along
 every line `s ↦ z + s • v` the function `f` has derivative `d₁ (z + t • v) v` at `s = t`, that

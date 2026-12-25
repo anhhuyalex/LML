@@ -91,6 +91,14 @@ theorem norm_le_mul_two_pow_of_norm_le_one {f : E → G} {L : ℝ} {n : ℕ}
   exact (hf x).trans (mul_le_mul_of_nonneg_left
     (pow_le_pow_left₀ (by positivity) (by linarith) n) hL)
 
+/-- Subtracting a constant from a replica observable of polynomial growth keeps the growth bound,
+with the norm of the constant added to the factor. -/
+theorem norm_sub_const_le_mul_prod_one_add_norm_pow {σ : R → E} {a : G} (c : G) {C : ℝ} {m : ℕ}
+    (ha : ‖a‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) : ‖a - c‖ ≤ (C + ‖c‖) * ∏ i, (1 + ‖σ i‖) ^ m := by
+  rw [add_mul]
+  exact (norm_sub_le _ _).trans (add_le_add ha (le_mul_of_one_le_right (norm_nonneg c)
+    (Finset.one_le_prod₀ fun _ _ => one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _)))))
+
 /-- The growth bounds of two replica observables multiply; the observables take values in any
 non-unital seminormed ring. -/
 theorem norm_mul_le_mul_prod_one_add_norm_pow {A : Type*} [NonUnitalSeminormedRing A]

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalPair
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowIntegrationByParts
@@ -398,11 +399,7 @@ theorem exists_abs_integral_replicas_overlap_mul_row_sub_le (κ₀ h₀ D : ℝ)
         refine le_trans ?_ (le_abs_self _)
         gcongr with r
         exact hM₀ r _).2
-  have hc : |if a = b then ρ else q| ≤ Q := by
-    split
-    · rwa [abs_of_nonneg (hq0.trans hqρ)]
-    · rw [abs_of_nonneg hq0]
-      exact hqρ.trans hρQ
+  have hc : |if a = b then ρ else q| ≤ Q := abs_ite_le_of_nonneg hq0 hqρ hρQ
   refine (abs_sub_le _ _ _).trans ((add_le_add h4
     (d := Q * (K₂ / Real.sqrt N)) ?_).trans ?_)
   · rw [← mul_sub, abs_mul]

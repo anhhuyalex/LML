@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensityApproximation
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype
@@ -117,63 +117,18 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
     hμ hμs (by rw [add_tsub_cancel_of_le hγsγ]; exact hfix) hfixs A.card (Fintype.card ι)
     {j // ¬ j ∉ A} (by simp) (by omega) hδ
   rw [add_tsub_cancel_of_le hγsγ] at h4
-  -- the laws on `{j // ¬ j ∉ A} → L¹(η)`
-  set restr : (ι → Lp ℝ 1 η) → {j // ¬ j ∉ A} → Lp ℝ 1 η := fun x ℓ => x ℓ.val with hrestr
-  have hrm : Measurable restr := measurable_pi_iff.2 fun ℓ => measurable_pi_apply ℓ.val
-  have hmagm := measurable_gibbsSiteDensity (ι := ι) (p := q + 1) η hθm hθ'
-  have hlawU : (siteDensityLaw η θ ν lam ι).map restr =
-      (dilutedDisorder ι (q + 1) ν lam).map
-        fun ω (ℓ : {j // ¬ j ∉ A}) => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1)
-          (fun I => (ω I).2) ℓ.val := by
-    rw [siteDensityLaw, Measure.map_map hrm hmagm]
-    rfl
+  -- the triangle inequality on `{j // ¬ j ∉ A} → L¹(η)`
   have hlaw := isProbabilityMeasure_siteDensityLaw (η := η) hθm hθ' ν lam ι
   have step0 := transportCost_sum_edist_subtype_le (s := A) (p := fun j => ¬ j ∉ A)
     (fun _ => not_not.symm) (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ)
-  rw [hlawU, Measure.map_pi_restrict_subtype μ fun j => ¬ j ∉ A] at step0
-  refine step0.trans ?_
-  set Pu := (dilutedDisorder ι (q + 1) ν lam).map
-        fun ω (ℓ : {j // ¬ j ∉ A}) => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1)
-          (fun I => (ω I).2) ℓ.val with hPu
-  set Pv := (dilutedDisorder ι (q + 1) ν lam).map
-    fun ω (ℓ : {j // ¬ j ∉ A}) => marginalDensity η (cavityDensity (q + 1) θ A η
-      (fun I => (ω I).1) (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
-        ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-          (dilutedEnergy (q + 1) θ (fun I => (ω (restrictClause A I)).1)
-            (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) ℓ with hPv
-  set Pw := ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-      (Measure.pi fun _ : {j // j ∉ A} => μs)).map
-    fun z (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ with hPw
-  have hvlaw : Pv = ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.val A} => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-      (siteDensityLaw η θ ν lam {j // j ∉ A})).map
-      fun z (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ :=
-    map_pi_clauses_marginalDensity_cavityDensity_eq η hθm hθ A d _
-  have h2 : transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) ×
-      ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ))
-      Pv Pw ≤ ENNReal.ofReal (2 * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) *
-        ∫⁻ ω₁, D (removedSitesBlocks (q + 1) A ω₁) ∂(Measure.pi fun _ :
-          {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
-      2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι (q + 1) ν lam
-          (removedSitesBad (q + 1) A) :=
-    hvlaw ▸ h2'
-  have hvm := measurable_marginalDensity_cavityDensity_marginals η hθm hθ A d
-  have hPvf : IsFiniteMeasure Pv := by
-    have : IsProbabilityMeasure (Pv) := (Measure.isProbabilityMeasure_map_iff hvm.aemeasurable).2
-      inferInstance
-    infer_instance
-  have e1 := transportCost_sum_edist_triangle (ι := {j // ¬ j ∉ A}) Pu Pv
-    (Measure.pi fun _ : {j // ¬ j ∉ A} => μ)
-  have e2 := transportCost_sum_edist_triangle (ι := {j // ¬ j ∉ A}) Pv Pw
-    (Measure.pi fun _ : {j // ¬ j ∉ A} => μ)
-  have e3 := transportCost_sum_edist_triangle (ι := {j // ¬ j ∉ A}) Pw
-    (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ μs)
-    (Measure.pi fun _ : {j // ¬ j ∉ A} => μ)
-  calc _ ≤ _ := e1
-    _ ≤ _ := add_le_add le_rfl (e2.trans (add_le_add le_rfl e3))
-    _ ≤ _ := add_le_add h1 (add_le_add h2 (add_le_add h646 h4))
-    _ = _ := by ring
+  rw [map_comp_siteDensityLaw hθm hθ' ν lam (fun j : {j // ¬ j ∉ A} => j.val),
+    Measure.map_pi_restrict_subtype μ fun j => ¬ j ∉ A] at step0
+  have h2 := (congrArg (fun P => transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) ×
+      ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ)) P _)
+    (map_pi_clauses_marginalDensity_cavityDensity_eq η hθm hθ A d _)).trans_le h2'
+  refine step0.trans (((transportCost_sum_edist_triangle _ _ _).trans (add_le_add h1
+    ((transportCost_sum_edist_triangle _ _ _).trans (add_le_add h2
+      ((transportCost_sum_edist_triangle _ _ _).trans (add_le_add h646 h4)))))).trans_eq ?_)
+  ring
 
 end SpinGlasses

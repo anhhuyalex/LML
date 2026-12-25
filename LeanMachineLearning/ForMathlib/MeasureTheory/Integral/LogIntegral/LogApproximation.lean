@@ -41,8 +41,20 @@ theorem measureReal_le_integral_le_measureReal_add {α : Type*} [MeasurableSpace
         linarith
       · rw [Pi.add_apply, Set.indicator_of_notMem hx, zero_add]
         exact hlow x hx
-    · rw [integral_add' hI (integrable_const δ), integral_indicator_one ht, integral_const,
-        smul_eq_mul, mul_comm]
+    · rw [integral_add' hI (integrable_const δ), integral_indicator_one ht]
+      simp [mul_comm]
+
+/-- The logarithm of a function between two positive functions with integrable logarithms is
+integrable. -/
+theorem integrable_log_of_ae_le_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {p P f : Ω → ℝ} (hp0 : ∀ᵐ x ∂μ, 0 < p x) (hpi : Integrable (fun x => Real.log (p x)) μ)
+    (hPi : Integrable (fun x => Real.log (P x)) μ) (hf : AEMeasurable f μ)
+    (hpf : ∀ᵐ x ∂μ, p x ≤ f x) (hfP : ∀ᵐ x ∂μ, f x ≤ P x) :
+    Integrable (fun x => Real.log (f x)) μ :=
+  integrable_of_le_of_le hf.log.aestronglyMeasurable
+    (by filter_upwards [hp0, hpf] with x hx h using Real.log_le_log hx h)
+    (by filter_upwards [hp0, hpf, hfP] with x hx h h' using Real.log_le_log (hx.trans_le h) h')
+    hpi hPi
 
 /-- Weights between two envelopes with integrable logarithms: uniformly close weights have
 close integrals of logarithms. Measurability of the lower envelope follows from integrability
@@ -81,17 +93,10 @@ theorem exists_integral_log_sub_le_of_envelopes {Ω : Type*} [MeasurableSpace Ω
     integral_eq_zero_of_ae (hg0.mono fun x h => by simp [F, h])
   obtain ⟨r, hr, hsmall⟩ := Metric.continuousWithinAt_iff.1 hcont ε hε
   refine ⟨r / 2, half_pos hr, fun {a b} ha hb hab => ?_⟩
-  have hlog (f : Ω → ℝ) (hf : AEMeasurable f μ) (h : ∀ᵐ x ∂μ, p x ≤ f x ∧ f x ≤ P x) :
-      Integrable (fun x => Real.log (f x)) μ := by
-    refine (hpi.abs.add hPi.abs).mono' hf.log.aestronglyMeasurable ?_
-    filter_upwards [hp0, h] with x hx hy
-    rw [Real.norm_eq_abs, Pi.add_apply, abs_le]
-    have h1 := Real.log_le_log hx hy.1
-    have h2 := Real.log_le_log (hx.trans_le hy.1) hy.2
-    constructor <;> linarith [neg_abs_le (Real.log (p x)), le_abs_self (Real.log (P x)),
-      abs_nonneg (Real.log (p x)), abs_nonneg (Real.log (P x))]
-  have hai := hlog a ha (hab.mono fun _ h => ⟨h.1, h.2.1.trans h.2.2.1⟩)
-  have hbi := hlog b hb (hab.mono fun _ h => ⟨h.1.trans h.2.1, h.2.2.1⟩)
+  have hai := integrable_log_of_ae_le_of_ae_le hp0 hpi hPi ha (hab.mono fun _ h => h.1)
+    (hab.mono fun _ h => h.2.1.trans h.2.2.1)
+  have hbi := integrable_log_of_ae_le_of_ae_le hp0 hpi hPi hb
+    (hab.mono fun _ h => h.1.trans h.2.1) (hab.mono fun _ h => h.2.2.1)
   refine ⟨hai, hbi, sub_nonneg.2 (integral_mono_ae hai hbi ?_), ?_⟩
   · filter_upwards [hp0, hab] with x hx h
     exact Real.log_le_log (hx.trans_le h.1) h.2.1
@@ -102,8 +107,7 @@ theorem exists_integral_log_sub_le_of_envelopes {Ω : Type*} [MeasurableSpace Ω
     have ha0 := hx.trans_le h.1
     have hb0 := ha0.trans_le h.2.1
     refine le_min (sub_le_sub (Real.log_le_log hb0 h.2.2.1) (Real.log_le_log hx h.1)) ?_
-    change Real.log (b x) - Real.log (a x) ≤ _
-    rw [← Real.log_div hb0.ne' ha0.ne']
+    rw [Pi.sub_apply, ← Real.log_div hb0.ne' ha0.ne']
     refine (Real.log_le_sub_one_of_pos (div_pos hb0 ha0)).trans ?_
     rw [div_sub_one ha0.ne']
     exact div_le_div₀ (half_pos hr).le h.2.2.2 hx h.1

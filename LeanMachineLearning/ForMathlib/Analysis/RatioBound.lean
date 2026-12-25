@@ -64,6 +64,14 @@ theorem abs_div_le_mul_of_inv_le {K : Type*} [Field K] [LinearOrder K]
   (abs_div_le_div_of_le_abs (inv_pos.2 hA) (hD.trans (le_abs_self D)) hx).trans_eq (by
     rw [div_inv_eq_mul, mul_comm])
 
+/-- Dividing an approximate equation `D x ≈ n y` by a number `D` that is at least `A⁻¹`. -/
+theorem abs_sub_div_mul_le_of_inv_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {A D b : K} (x y n : K) (hA : 0 < A) (hD : A⁻¹ ≤ D) (h : |D * x - n * y| ≤ b) :
+    |x - n / D * y| ≤ A * b := by
+  have hD0 : D ≠ 0 := ((inv_pos.2 hA).trans_le hD).ne'
+  have he : x - n / D * y = (D * x - n * y) / D := by field_simp
+  exact he ▸ abs_div_le_mul_of_inv_le hA hD h
+
 /-- Dividing a number of `[0, 1]` by a number at least `A⁻¹` gives a number of `[0, A]`. -/
 theorem div_mem_Icc_of_inv_le {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {a D A : K} (hA : 0 < A) (hD : A⁻¹ ≤ D) (ha : a ∈ Set.Icc (0 : K) 1) :

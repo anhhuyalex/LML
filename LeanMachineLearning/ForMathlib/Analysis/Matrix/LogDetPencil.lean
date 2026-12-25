@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 
 /-!
@@ -69,11 +70,11 @@ theorem hasDerivAt_deriv_log_det_add_smul_add_smul (A P Q : Matrix n n ℝ) (hA 
     have h2 := h.comp_hasDerivAt_of_eq 0 (hline A Q) (by simp)
     refine (h2.congr_of_eventuallyEq (Eventually.of_forall fun t => ?_)).congr_deriv ?_
     · exact nonsing_inv_eq_ringInverse _
-    · simp [ContinuousLinearMap.mulLeftRight_apply, ← coe_units_inv]
+    · simp [ContinuousLinearMap.mulLeftRight_apply, coe_units_inv]
   have htr := (LinearMap.toContinuousLinearMap
     (traceLinearMap n ℝ ℝ ∘ₗ LinearMap.mulRight ℝ P)).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hinv
   refine htr.congr_deriv ?_
-  simp [Matrix.neg_mul, trace_neg]
+  simp [trace_neg]
 
 /-- **The linear pencil of the random features model**: the trace
 `tr (H (1 + Z Zᵀ)⁻¹ Z Q Zᵀ (1 + Z Zᵀ)⁻¹)` is the mixed derivative of the log determinant of
@@ -91,7 +92,7 @@ theorem hasDerivAt_deriv_log_det_fromBlocks (H : Matrix n n ℝ) (Z : Matrix n m
   have hSu : IsUnit (1 + Z * Zᵀ).det := (isUnit_iff_isUnit_det _).1 hpd.isUnit
   set A := fromBlocks (1 : Matrix n n ℝ) Z (-Zᵀ) 1 with hA
   have hdet : IsUnit A.det := by
-    rw [hA, det_fromBlocks_one₂₂, mul_neg, sub_neg_eq_add]
+    rw [hA, det_fromBlocks_one₂₂, Matrix.mul_neg, sub_neg_eq_add]
     exact hSu
   have hAinv : A⁻¹ = fromBlocks S (-(S * Z)) (Zᵀ * S) (1 - Zᵀ * S * Z) := by
     refine inv_eq_right_inv ?_
@@ -120,7 +121,7 @@ theorem hasDerivAt_deriv_log_det_fromBlocks (H : Matrix n n ℝ) (Z : Matrix n m
     simp [hA, fromBlocks_smul, fromBlocks_add]
   rw [hAinv]
   simp only [fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add,
-    trace, diag, Fintype.sum_sum_type, fromBlocks_apply₁₁, fromBlocks_apply₂₂, zero_apply,
+    trace, diag, Fintype.sum_sum_type, fromBlocks_apply₁₁, fromBlocks_apply₂₂, Matrix.zero_apply,
     Finset.sum_const_zero]
   change -(-(S * Z) * Q * (Zᵀ * S) * H).trace = (H * S * Z * Q * Zᵀ * S).trace
   rw [Matrix.neg_mul, Matrix.neg_mul, Matrix.neg_mul, trace_neg, neg_neg,

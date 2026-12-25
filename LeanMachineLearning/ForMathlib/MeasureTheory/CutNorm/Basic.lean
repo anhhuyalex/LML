@@ -36,6 +36,8 @@ still controls the averages of products in which every factor depends on one var
   improved.
 * `cutNorm_comp_prodMap`: the cut norm does not change under measure preserving maps of the two
   variables. The maps do not have to be injective.
+* `cutNorm_coe_unitInterval_sub_le`: two functions with values in `[0, 1]` that agree outside small
+  sets of `x` and `y` are close in the cut norm.
 
 ## References
 
@@ -305,5 +307,25 @@ theorem cutNorm_comp_prodMap [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite μ']
       (hS.measurable hA) (hT.measurable hB)
 
 end MeasurePreserving
+
+/-- The distance in the cut norm between two functions with values in `[0, 1]` that agree at the
+points `(x, y)` with `x ∉ s` and `y ∉ t` is at most the sum of the probabilities of `s` and `t`. -/
+theorem cutNorm_coe_unitInterval_sub_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {F F' : α × β → unitInterval} (hF : Measurable F) (hF' : Measurable F') {s : Set α} {t : Set β}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (h : ∀ z, z.1 ∉ s → z.2 ∉ t → F z = F' z) :
+    cutNorm μ ν (fun z => (F z : ℝ) - F' z) ≤ μ.real s + ν.real t := by
+  have hi := (integrable_coe_unitInterval (μ := μ.prod ν) hF).sub (integrable_coe_unitInterval hF')
+  have hj := (integrable_indicator_iff hs).2 (integrable_const (μ := μ) (1 : ℝ)).integrableOn
+  have hj' := (integrable_indicator_iff ht).2 (integrable_const (μ := ν) (1 : ℝ)).integrableOn
+  refine (cutNorm_le_integral_norm hi).trans ((integral_mono hi.norm
+    ((hj.comp_fst ν).add (hj'.comp_snd μ)) fun z => ?_).trans_eq ?_)
+  · by_cases h3 : z.1 ∉ s ∧ z.2 ∉ t
+    · simp [h3.1, h3.2, h z h3.1 h3.2]
+    · refine (unitInterval.abs_sub_le_one _ _).trans ?_
+      by_cases h1 : z.1 ∈ s <;> by_cases h2 : z.2 ∈ t <;> simp_all
+  · simp only [Pi.add_apply]
+    rw [integral_add (hj.comp_fst _) (hj'.comp_snd _), integral_fun_fst, integral_fun_snd]
+    simp [integral_indicator_const _ hs, integral_indicator_const _ ht]
 
 end MeasureTheory

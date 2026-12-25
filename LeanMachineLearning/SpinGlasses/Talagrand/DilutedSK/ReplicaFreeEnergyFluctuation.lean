@@ -6,11 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSiteExponentialMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ClauseRemoval
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlapFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The free energy of the replica Gibbs measure and the effect of one clause
@@ -99,6 +100,21 @@ theorem measurable_clauseEnergy {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ}
     (hθm _).comp (measurable_pi_iff.2 fun _ =>
       (measurable_pi_apply l).comp (measurable_pi_apply _))
 
+omit [Fintype ι] in
+/-- The energy of a clause is jointly measurable in the clause and the configuration. -/
+theorem measurable_clauseEnergy_uncurry {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} [MeasurableSpace T]
+    (hθm : Measurable (Function.uncurry θ)) (I : {I : Finset ι // I.card = p}) :
+    Measurable (Function.uncurry fun (c : ℕ × (ℕ → T)) (σ : ι → κ → ℝ) =>
+      clauseEnergy p θ I c σ) := by
+  have hg : Measurable fun q : ℕ × ((ℕ → T) × (ι → κ → ℝ)) =>
+      clauseEnergy p θ I (q.1, q.2.1) q.2.2 := measurable_from_prod_countable_right fun n =>
+    Finset.measurable_sum _ fun l _ => Finset.measurable_sum (range n) fun k _ =>
+      hθm.comp (f := fun y : (ℕ → T) × (ι → κ → ℝ) =>
+        (y.1 k, (fun j => y.2 j l) ∘ I.val.orderEmbOfFin I.property)) (by fun_prop)
+  -- elaborate the composition before comparing it with the goal (much cheaper unification)
+  have h := hg.comp (f := fun q : (ℕ × (ℕ → T)) × (ι → κ → ℝ) => (q.1.1, (q.1.2, q.2)))
+    (by fun_prop)
+  exact h
 
 /-- **Adding a clause.** Replacing the clause `I` by `c` adds the terms of `c` to the energy of the
 disorder in which `I` is empty (`c₀` with no terms). -/
@@ -164,13 +180,9 @@ theorem sq_replicaFreeEnergy_update_sub_le {p : ℕ} [DecidableEq {I : Finset ι
   set g : (ι → κ → ℝ) → ℝ := replicaEnergy p θ (Function.update ω I c₀) with hg
   have hgm : Measurable g := measurable_replicaEnergy hθm _
   have hg0 : ∀ σ, g σ ≤ 0 := replicaEnergy_nonpos hθ0 _
-  have hXm : Measurable X := Finset.measurable_sum _ fun i _ => Finset.measurable_prod _
-    fun m _ => (hfm m).comp ((measurable_pi_apply m).comp (measurable_pi_apply i))
-  have hXb : ∀ σ, |X σ| ≤ N * D ^ Fintype.card κ := fun σ => by
-    calc |X σ| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
-      _ = N * D ^ Fintype.card κ := by simp [hN]
+  have hXm : Measurable X := by fun_prop
+  have hXb (σ) : |X σ| ≤ N * D ^ Fintype.card κ :=
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun _ => univ.abs_prod_le_pow_card fun l _ => hb l _
   have hgi : Integrable (fun σ => Real.exp (g σ)) μ₀ :=
     integrable_exp_of_ae_le hgm.aemeasurable (ae_of_all _ hg0)
   have hsplit : replicaEnergy p θ (Function.update ω I c) =
@@ -302,60 +314,79 @@ theorem lintegral_ofReal_integral_sq_clauseEnergy_le {p : ℕ} {θ : T → (Fin 
   set b : (ι → κ → ℝ) → T → ℝ := fun σ t => ∑ l, θ t
       ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)
     with hbdef
-  have hb : Measurable (Function.uncurry b) := by
-    refine Finset.measurable_sum _ fun l _ => ?_
-    exact hθm.comp (measurable_snd.prodMk (measurable_pi_iff.2 fun j =>
-      (measurable_pi_apply l).comp ((measurable_pi_apply _).comp measurable_fst)))
+  have hb : Measurable (Function.uncurry b) := Finset.measurable_sum _ fun l _ =>
+    hθm.comp (f := fun q : (ι → κ → ℝ) × T =>
+      (q.2, (fun j => q.1 j l) ∘ I.val.orderEmbOfFin I.property)) (by fun_prop)
   set K1 : ℝ := 2 * (A : ℝ) ^ 2 * Fintype.card κ * p with hK1
   set S : (ι → κ → ℝ) → ℝ := fun σ => ∑ l, ∑ j : Fin p, σ (I.val.orderEmbOfFin I.property j) l ^ 2
     with hS
   have hSi : Integrable S G :=
     integrable_finsetSum _ fun l _ => integrable_finsetSum _ fun j _ => (hG _ _).integrable_sq
+  have hSint : ∫ σ, S σ ∂G =
+      ∑ l, ∑ j : Fin p, ∫ σ, σ (I.val.orderEmbOfFin I.property j) l ^ 2 ∂G := by
+    simp only [hS]
+    rw [integral_finsetSum _ fun l _ => integrable_finsetSum _ fun j _ => (hG _ _).integrable_sq]
+    simp only [integral_finsetSum _ fun j _ => (hG _ _).integrable_sq]
+  have hnn (z : ℝ) (hz : 0 ≤ z) (σ : ι → κ → ℝ) :
+      0 ≤ 2 * (Fintype.card κ : ℝ) ^ 2 * z + K1 * S σ := by positivity
   have hA0 : ∀ c : ℕ × (ℕ → T), ENNReal.ofReal (∫ σ, clauseEnergy p θ I c σ ^ 2 ∂G) =
       ∫⁻ σ, ENNReal.ofReal ((∑ k ∈ range c.1, b σ (c.2 k)) ^ 2) ∂G := fun c => by
     rw [ofReal_integral_eq_lintegral_ofReal (memLp_clauseEnergy hA hG I c).integrable_sq
       (ae_of_all _ fun σ => sq_nonneg _)]
     refine lintegral_congr fun σ => ?_
     rw [clauseEnergy_eq_sum_range]
+  have hstep (σ : ι → κ → ℝ) : ∫⁻ t, ENNReal.ofReal (b σ t ^ 2) ∂ν ≤
+      ENNReal.ofReal (2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν + K1 * S σ) := by
+    refine (lintegral_mono fun t => ENNReal.ofReal_le_ofReal
+      (by simpa [hbdef, hK1, hS, mul_assoc] using sq_sum_replica_theta_le hA t I σ :
+        _ ≤ 2 * (Fintype.card κ : ℝ) ^ 2 * θ t 0 ^ 2 + K1 * S σ)).trans_eq ?_
+    rw [← ofReal_integral_eq_lintegral_ofReal (f := fun t =>
+      2 * (Fintype.card κ : ℝ) ^ 2 * θ t 0 ^ 2 + K1 * S σ)
+      ((hθ0.const_mul _).add (integrable_const _))
+      (ae_of_all _ fun t => hnn _ (sq_nonneg _) σ), integral_add (hθ0.const_mul _)
+      (integrable_const _), integral_const_mul]
+    simp
+  have hmean : ∫ σ, (2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν + K1 * S σ) ∂G =
+      2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν +
+        K1 * ∑ l, ∑ j : Fin p, ∫ σ, σ (I.val.orderEmbOfFin I.property j) l ^ 2 ∂G := by
+    rw [integral_add (integrable_const _) (hSi.const_mul _), integral_const_mul K1 S, hSint]
+    simp
   simp only [hA0]
-  refine (lintegral_lintegral_sq_sum_range_poisson_infinitePi_le ν G hb lam).trans ?_
-  have hstep : ∀ σ, ∫⁻ t, ENNReal.ofReal (b σ t ^ 2) ∂ν ≤
-      ENNReal.ofReal (2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν + K1 * S σ) := fun σ => by
-    have hint : Integrable (fun t => 2 * (Fintype.card κ : ℝ) ^ 2 * θ t 0 ^ 2 + K1 * S σ) ν :=
-      (hθ0.const_mul _).add (integrable_const _)
-    calc ∫⁻ t, ENNReal.ofReal (b σ t ^ 2) ∂ν
-        ≤ ∫⁻ t, ENNReal.ofReal (2 * (Fintype.card κ : ℝ) ^ 2 * θ t 0 ^ 2 + K1 * S σ) ∂ν :=
-          lintegral_mono fun t => ENNReal.ofReal_le_ofReal
-            (by simpa [hbdef, hK1, hS, mul_assoc] using sq_sum_replica_theta_le hA t I σ)
-      _ = ENNReal.ofReal (∫ t, 2 * (Fintype.card κ : ℝ) ^ 2 * θ t 0 ^ 2 + K1 * S σ ∂ν) :=
-          (ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun t => by
-            have : 0 ≤ K1 * S σ := mul_nonneg (by positivity) (Finset.sum_nonneg fun l _ =>
-              Finset.sum_nonneg fun j _ => sq_nonneg _)
-            positivity)).symm
-      _ = _ := by
-          rw [integral_add (hθ0.const_mul _) (integrable_const _), integral_const_mul]
-          simp
-  have hint2 : Integrable (fun σ => 2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν +
-      K1 * S σ) G := (integrable_const _).add (hSi.const_mul _)
-  have hnn : ∀ σ, 0 ≤ 2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν + K1 * S σ := fun σ => by
-    positivity
-  calc ENNReal.ofReal ((lam : ℝ) + (lam : ℝ) ^ 2) *
-        ∫⁻ σ, ∫⁻ t, ENNReal.ofReal (b σ t ^ 2) ∂ν ∂G
-      ≤ ENNReal.ofReal ((lam : ℝ) + (lam : ℝ) ^ 2) *
-        ∫⁻ σ, ENNReal.ofReal (2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν + K1 * S σ) ∂G :=
-        mul_le_mul_right (lintegral_mono hstep) _
-    _ = ENNReal.ofReal (((lam : ℝ) + (lam : ℝ) ^ 2) * (2 * (Fintype.card κ : ℝ) ^ 2 *
-          ∫ t, θ t 0 ^ 2 ∂ν + K1 * ∫ σ, S σ ∂G)) := by
-        rw [← ofReal_integral_eq_lintegral_ofReal hint2 (ae_of_all _ hnn),
-          ← ENNReal.ofReal_mul (by positivity), integral_add (integrable_const _)
-            (hSi.const_mul _), integral_const_mul (K1) S]
-        simp
-    _ = _ := by
-        congr 3
-        simp only [hS, hK1]
-        rw [integral_finsetSum _ fun l _ => integrable_finsetSum _ fun j _ =>
-          (hG _ _).integrable_sq]
-        simp only [integral_finsetSum _ fun j _ => (hG _ _).integrable_sq]
+  refine (lintegral_lintegral_sq_sum_range_poisson_infinitePi_le ν G hb lam).trans
+    ((mul_le_mul_right (lintegral_mono hstep) _).trans_eq ?_)
+  rw [← ofReal_integral_eq_lintegral_ofReal (f := fun σ =>
+    2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν + K1 * S σ)
+    ((integrable_const _).add (hSi.const_mul _))
+    (ae_of_all _ (hnn _ (integral_nonneg fun _ => sq_nonneg _))),
+    ← ENNReal.ofReal_mul (by positivity), hmean]
+
+omit [Fintype ι] in
+/-- **The mean energy of a random clause under a Gibbs measure (6.191), as an integral.** The
+hypotheses are those of `lintegral_ofReal_integral_sq_clauseEnergy_le`, and `S` bounds the sum of
+the second moments of the spins of the clause. -/
+theorem integrable_and_integral_integral_sq_clauseEnergy_le {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ}
+    [MeasurableSpace T] {A : ℝ≥0} (hθm : Measurable (Function.uncurry θ))
+    (hA : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
+    (ν : Measure T) [IsProbabilityMeasure ν] (hθ0 : Integrable (fun t => θ t 0 ^ 2) ν)
+    {G : Measure (ι → κ → ℝ)} [IsProbabilityMeasure G]
+    (hG : ∀ s l, MemLp (fun σ : ι → κ → ℝ => σ s l) 2 G) (I : {I : Finset ι // I.card = p})
+    (lam : ℝ≥0) {S : ℝ}
+    (hS : ∑ l, ∑ j : Fin p, ∫ σ, σ (I.val.orderEmbOfFin I.property j) l ^ 2 ∂G ≤ S) :
+    Integrable (fun c : ℕ × (ℕ → T) => ∫ σ, clauseEnergy p θ I c σ ^ 2 ∂G)
+        ((poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ∧
+      ∫ c : ℕ × (ℕ → T), ∫ σ, clauseEnergy p θ I c σ ^ 2 ∂G
+        ∂(poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) ≤
+      ((lam : ℝ) + (lam : ℝ) ^ 2) * (2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν +
+        2 * (A : ℝ) ^ 2 * Fintype.card κ * p * S) := by
+  have hS0 : 0 ≤ S := (sum_nonneg fun l _ => sum_nonneg fun j _ =>
+    integral_nonneg fun σ => sq_nonneg _).trans hS
+  have hM0 : 0 ≤ ∫ t, θ t 0 ^ 2 ∂ν := integral_nonneg fun _ => sq_nonneg _
+  exact TauCeti.MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le
+    (E := ⟨_, by positivity⟩) (((measurable_clauseEnergy_uncurry hθm I).pow_const
+      2).stronglyMeasurable.integral_prod_right' (ν := G)).aestronglyMeasurable
+    (ae_of_all _ fun _ => integral_nonneg fun _ => sq_nonneg _)
+    ((lintegral_ofReal_integral_sq_clauseEnergy_le hθm hA ν hθ0 hG I lam).trans
+      ((ENNReal.ofReal_le_ofReal (by gcongr)).trans_eq (ENNReal.ofReal_eq_coe_nnreal _)))
 
 /-- **One-site second moment of the replica Gibbs measure tilted by `x N R`.** There is `K`
 depending only on `w` and `A` such that for every disorder, `x ≥ 0`, site `s` and replica `l`, the

@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawC
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.FieldLogPartition
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.GaussianCascadeDensity
@@ -505,16 +506,9 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_eq_integral {ι : Type}
       measurable_pi_iff.2 fun k' => hqK.comp (f := fun x : Fin n → Fin (r m) → ℕ => (x k, x k'))
         (by fun_prop))).stronglyMeasurable fun σ => (Real.norm_eq_abs _).trans_le (hM _)
 
-/-- **The mean free energy of a fresh pattern converges to the value of the pattern recursion.** For
-every `i` let `G` be a random probability measure on a space `S i`, and let `g` be an independent
-centered Gaussian process with the variance `1`. Suppose that the laws of the arrays of the
-covariances of `g` at a sample from `G` converge weakly to a law `Γ` that satisfies the
-Ghirlanda–Guerra identities, and let `p` be the quantile path of the overlap. Then
-`𝔼 log ∫ exp f(g s) dG(s)` converges to the value of the pattern recursion at `p`, for every
-measurable function `f` of linear growth.
-
-This is Lemma 4.8 of the paper, which has bounded continuous functions `f`. -/
-theorem tendsto_integral_log_integral_exp_monotonePathRecursion (hf : Measurable f)
+/-- `tendsto_integral_log_integral_exp_monotonePathRecursion` for a disorder space in the lowest
+universe. -/
+private theorem tendsto_integral_log_integral_exp_monotonePathRecursion_of_type (hf : Measurable f)
     (hO : f =O[⊤] fun x => 1 + |x|) {ι : Type*} {l : Filter ι} {S A Ω : ι → Type}
     [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSpace (A i)] [∀ i, MeasurableSpace (Ω i)]
     {q : ∀ i, S i → S i → ℝ} (hqm : ∀ i, Measurable (uncurry (q i))) (hq1 : ∀ i s, q i s s = 1)
@@ -537,5 +531,50 @@ theorem tendsto_integral_log_integral_exp_monotonePathRecursion (hf : Measurable
   refine ((Φ.continuous.tendsto Γ).comp hlim).congr fun i => ?_
   exact (h1 (S i) (q i) (hqm i) (hq1 i) (A i) (μ i) (G i) (hG i) (Ω i) (P i) (g i) (hgm i) (hg i)
     (hg0 i) (hgq i)).2 (Λ i) (hΛ i)
+
+/-- **The mean free energy of a fresh pattern converges to the value of the pattern recursion.** For
+every `i` let `G` be a random probability measure on a space `S i`, and let `g` be an independent
+centered Gaussian process with the variance `1`. Suppose that the laws of the arrays of the
+covariances of `g` at a sample from `G` converge weakly to a law `Γ` that satisfies the
+Ghirlanda–Guerra identities, and let `p` be the quantile path of the overlap. Then
+`𝔼 log ∫ exp f(g s) dG(s)` converges to the value of the pattern recursion at `p`, for every
+measurable function `f` of linear growth.
+
+This is Lemma 4.8 of the paper, which has bounded continuous functions `f`. -/
+theorem tendsto_integral_log_integral_exp_monotonePathRecursion (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) {ι : Type*} {l : Filter ι} {S Ω : ι → Type} {A : ι → Type*}
+    [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSpace (A i)] [∀ i, MeasurableSpace (Ω i)]
+    {q : ∀ i, S i → S i → ℝ} (hqm : ∀ i, Measurable (uncurry (q i))) (hq1 : ∀ i s, q i s s = 1)
+    {μ : ∀ i, Measure (A i)} [∀ i, IsProbabilityMeasure (μ i)] {G : ∀ i, A i → Measure (S i)}
+    [∀ i a, IsProbabilityMeasure (G i a)] (hG : ∀ i, Measurable (G i)) {P : ∀ i, Measure (Ω i)}
+    {g : ∀ i, S i → Ω i → ℝ} (hgm : ∀ i, Measurable (uncurry (g i)))
+    (hg : ∀ i, IsGaussianProcess (g i) (P i)) (hg0 : ∀ i s, ∫ ω, g i s ω ∂P i = 0)
+    (hgq : ∀ i s t, ∫ ω, g i s ω * g i t ω ∂P i = q i s t)
+    {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΛ : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
+      ((μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a).map
+        fun σ l l' => q i (σ l) (σ l'))
+    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hlim : Tendsto Λ l (𝓝 Γ))
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) {p : ℝ → ℝ}
+    (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
+    Tendsto (fun i => ∫ a, ∫ ω, Real.log (∫ s, Real.exp (f (g i s ω)) ∂G i a) ∂P i ∂μ i) l
+      (𝓝 (monotonePathRecursion f 1 p)) := by
+  let G' (i : ι) (a : A i) : ProbabilityMeasure (S i) := ⟨G i a, inferInstance⟩
+  have hG' (i : ι) : Measurable (G' i) := (hG i).subtype_mk
+  have hinf (i : ι) : Measurable fun m : ProbabilityMeasure (S i) =>
+      Measure.infinitePi fun _ : ℕ => (m : Measure (S i)) :=
+    Measure.measurable_infinitePi_const measurable_subtypeVal
+  have (i : ι) : IsProbabilityMeasure ((μ i).map (G' i)) :=
+    (Measure.isProbabilityMeasure_map_iff (hG' i).aemeasurable).2 inferInstance
+  have (i : ι) : IsProbabilityMeasure (P i) := (hg i).isProbabilityMeasure
+  refine (tendsto_integral_log_integral_exp_monotonePathRecursion_of_type hf hO hqm hq1
+    (A := fun i => ProbabilityMeasure (S i)) (μ := fun i => (μ i).map (G' i))
+    (G := fun _ m => m.toMeasure) (fun _ => measurable_subtypeVal) hgm hg hg0 hgq (fun i => ?_)
+    hlim hΓ hp).congr fun i => ?_
+  · rw [hΛ i, Measure.bind_map (hG' i).aemeasurable (hinf i).aemeasurable]
+    rfl
+  · exact integral_map (hG' i).aemeasurable (measurable_integral_log_integral_exp
+      (Ω := ProbabilityMeasure (S i)) (G := fun m => m.toMeasure) (u := fun s ω => f (g i s ω))
+      measurable_subtypeVal (hf.comp (hgm i)) (P i)).aestronglyMeasurable
 
 end SpinGlasses

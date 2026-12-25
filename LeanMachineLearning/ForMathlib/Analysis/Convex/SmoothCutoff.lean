@@ -80,8 +80,7 @@ private lemma exists_smooth_concave_ramp :
   have hzero : ∀ x, 1 ≤ x → g x = 0 := fun x hx => by
     refine (intervalIntegral.integral_congr (g := fun _ => (0 : ℝ)) fun t ht => ?_).trans
       intervalIntegral.integral_zero
-    rw [uIcc_of_le hx] at ht
-    simp [hψ, Real.smoothTransition.one_of_one_le ht.1]
+    simp [hψ, Real.smoothTransition.one_of_one_le (uIcc_of_le hx ▸ ht).1]
   have hcs : HasCompactSupport (deriv ψ) := by
     refine HasCompactSupport.intro (isCompact_Icc (a := (0 : ℝ)) (b := 1)) fun x hx => ?_
     rw [mem_Icc, not_and_or, not_le, not_le] at hx
@@ -175,7 +174,7 @@ theorem exists_contDiff_concaveOn_nonpos_eq_zero_of_ge
       ((hC j hj1 _).trans (le_abs_self _)).trans
         (Finset.single_le_sum (f := fun j => |C j|) (fun _ _ => abs_nonneg _)
           (Finset.mem_range.2 (by omega)))
-    rw [heq, abs_mul, abs_mul, abs_of_pos hA0, abs_pow, abs_of_pos hc0, mul_assoc]
+    simp only [heq, abs_mul, abs_pow, abs_of_pos hA0, abs_of_pos hc0, mul_assoc]
     exact mul_le_mul_of_nonneg_left (mul_le_mul hpow hgbd (abs_nonneg _) (by positivity)) hA0.le
 
 /-- A concave penalty that vanishes above `τ` and is at most `log δ` at `τ - δ` grows at least
@@ -194,10 +193,10 @@ private theorem sub_le_sub_div_neg_log_mul {u : ℝ → ℝ} (hu : ConcaveOn ℝ
       (sub_nonneg.2 ((div_le_one hd).2 (by linarith only [hy]))) (add_sub_cancel _ _)
     have h2 : (δ / (τ - y)) • y + (1 - δ / (τ - y)) • τ = τ - δ := by
       simp only [smul_eq_mul]; field_simp; ring
-    rw [h2, huτ, smul_zero, add_zero, smul_eq_mul] at h1
+    rw [h2, huτ, smul_zero, add_zero] at h1
     have h3 : δ * u y ≤ (τ - y) * Real.log δ := by
       have := mul_le_mul_of_nonneg_left (h1.trans hcut') hd.le
-      rwa [← mul_assoc, mul_div_cancel₀ _ hd.ne'] at this
+      rwa [smul_eq_mul, ← mul_assoc, mul_div_cancel₀ _ hd.ne'] at this
     have h4 : τ - y ≤ δ / -Real.log δ * -u y := by
       rw [div_mul_eq_mul_div, le_div_iff₀ hlog]
       linarith only [h3]

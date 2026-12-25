@@ -145,11 +145,9 @@ private lemma map_pi_gaussianReal_input (d m : ℕ) (X : Fin m → Fin d → ℝ
   have hcov : (Matrix.of fun α β : Fin m => (fun k => (d : ℝ)⁻¹.sqrt * X α k) ⬝ᵥ
         fun k => (d : ℝ)⁻¹.sqrt * X β k) = (fun α β => (d : ℝ)⁻¹ * (X α ⬝ᵥ X β)) := by
     ext α β
-    change (∑ k : Fin d, (d : ℝ)⁻¹.sqrt * X α k *
-      ((d : ℝ)⁻¹.sqrt * X β k)) = (d : ℝ)⁻¹ * ∑ k : Fin d, X α k * X β k
     have hroot : (d : ℝ)⁻¹.sqrt * (d : ℝ)⁻¹.sqrt = (d : ℝ)⁻¹ :=
       Real.mul_self_sqrt (by positivity)
-    rw [Finset.mul_sum]
+    simp only [Matrix.of_apply, dotProduct, Finset.mul_sum]
     exact Finset.sum_congr rfl fun k _ => by
       rw [show (d : ℝ)⁻¹.sqrt * X α k * ((d : ℝ)⁻¹.sqrt * X β k) =
         ((d : ℝ)⁻¹.sqrt * (d : ℝ)⁻¹.sqrt) * (X α k * X β k) by ring, hroot]
@@ -293,7 +291,6 @@ lemma abs_toEuclideanCLM_ofLp_le {m : ℕ} (K : Matrix (Fin m) (Fin m) ℝ)
     (z : EuclideanSpace ℝ (Fin m)) (α : Fin m) :
     |(toEuclideanCLM (𝕜 := ℝ) K z).ofLp α| ≤ ‖K‖ * ‖z‖ := by
   rw [← Real.norm_eq_abs]
-  change ‖(toEuclideanCLM (𝕜 := ℝ) K z) α‖ ≤ ‖K‖ * ‖z‖
   calc
     ‖(toEuclideanCLM (𝕜 := ℝ) K z) α‖ ≤ ‖toEuclideanCLM (𝕜 := ℝ) K z‖ :=
       PiLp.norm_apply_le _ _

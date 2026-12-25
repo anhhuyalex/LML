@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
@@ -258,7 +259,7 @@ theorem abs_integral_log_integral_exp_sum_mul_sub_gaussian_le [NeZero η]
   have hA0 : 0 ≤ A k := by
     obtain ⟨σ, hσ⟩ := (hA k).exists
     exact (abs_nonneg _).trans hσ
-  have hM := one_le_integral_abs_pow_three (hX3 k) (h2 k)
+  have hM := one_le_integral_abs_pow_of_integral_sq_eq_one (by norm_num) (hX3 k) (h2 k)
   have := pow_nonneg hA0 3
   nlinarith
 

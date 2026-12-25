@@ -7,7 +7,6 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
@@ -20,8 +19,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Overla
 Confinement and the lower growth bound (3.6) give integrability of the quenched log partition
 function, for any number of spins. The change after adding one constraint can then be written as
 an average of the logarithm of a Gibbs expectation. The log-partition path has a Gaussian
-endpoint and a fresh-row endpoint. Its replica averages can be written in the disorder
-coordinates used for the auxiliary cavity bounds.
+endpoint and a fresh-row endpoint. It is written with the field and the disorder of the auxiliary
+cavity path at `t = 1`.
 
 ## Main declarations
 
@@ -32,13 +31,12 @@ coordinates used for the auxiliary cavity bounds.
 * `SpinGlasses.hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity`
 * `SpinGlasses.integral_log_integral_exp_shcherbinaTirozziCavity_zero` and
   `SpinGlasses.integral_log_integral_exp_shcherbinaTirozziCavity_one`
-* `SpinGlasses.integral_pi_shcherbinaTirozziCavity_eq_auxiliary`
 -/
 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped Matrix NNReal SpinGlasses.DisorderNotation
+open scoped Matrix NNReal RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
@@ -250,215 +248,120 @@ theorem integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub {N M
   refine integral_congr_ae (ae_of_all _ fun d => ?_)
   exact log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub hκ hum hu0 d.1 d.2
 
+/-- Reading the old disorder, the last row and the scalar `z` from the disorder of the auxiliary
+path. The variable of the last spin is dropped. -/
+private theorem measurePreserving_auxDisorder_to_old_disorder {N M : ℕ} (r : ℝ≥0) :
+    MeasurePreserving (fun w : AuxDis[N, M] => (((fun j => w.1.2.1 j.castSucc), w.1.2.2),
+        Sum.elim (w.1.2.1 (Fin.last M)) fun _ : Unit => w.2)) auxLaw[N, M, r]
+      (law[N + 1, M].prod (Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1)) := by
+  have hkeep : MeasurePreserving (Prod.snd : ℝ × Dis[N + 1, M] → Dis[N + 1, M])
+      ((gaussianReal 0 r).prod law[N + 1, M]) law[N + 1, M] := measurePreserving_snd
+  exact (hkeep.prod (MeasurePreserving.id _)).comp
+    (measurePreserving_auxDisorder_to_shared (N := N) (M := M) r)
+
 /-- Along the fresh-constraint Gaussian path, the derivative of the quenched log normalizer
 has the two overlap deviations as its coefficients. The centers may be any `0 ≤ q ≤ ρ`, and the
-potential `u` of the fresh constraint need not be one of the potentials `U k` of the model. -/
+potential `u` of the fresh constraint need not be one of the potentials `U k` of the model. The
+fresh constraint reads the last row of the disorder, as on the auxiliary path at `t = 1`. -/
 theorem hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity
-    {N M : ℕ} {κ h q ρ D₀ D D₂ : ℝ} (hκ : 0 < κ) (hq : 0 ≤ q) (hqρ : q ≤ ρ)
+    {N M : ℕ} {κ h q ρ D₀ D D₂ : ℝ} (hκ : 0 < κ) (r : ℝ≥0) (hq : 0 ≤ q) (hqρ : q ≤ ρ)
     {U : Fin M → ℝ → ℝ} (hU0 : ∀ k x, U k x ≤ 0) (hU : ∀ k, Differentiable ℝ (U k))
     (hUD : ∀ k x, |deriv (U k) x| ≤ D₀)
     {u : ℝ → ℝ} (hu0 : ∀ x, u x ≤ 0) (hu : Differentiable ℝ u)
     (hu₂ : Differentiable ℝ (deriv u)) (hD : ∀ x, |deriv u x| ≤ D)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) :
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    let E₀ (d : Dis[N + 1, M]) (σ : ℝ^(N + 1)) :=
-      -shcherbinaTirozziHamiltonian κ h U d.1 d.2 σ
-    let S (v : ℝ) (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
-      Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ * ∑ i, w (Sum.inl i) * p.1 i) +
-        Real.sqrt (1 - v) * (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-    let P (d : Dis[N + 1, M]) :=
-      ((volume : Measure (ℝ^(N + 1))).tilted (E₀ d)).prod (gaussianReal 0 1)
-    let Φ (v : ℝ) := ∫ d, ∫ w, Real.log (∫ p, Real.exp (u (S v w p)) ∂(P d)) ∂γ ∂law[N + 1, M]
-    let G (v : ℝ) (d : Dis[N + 1, M]) (w : Fin (N + 1) ⊕ Unit → ℝ) :=
-      ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-        fun p => E₀ d p.1 + u (S v w p)
-    ContinuousOn Φ (Icc 0 1) ∧
-      ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt Φ ((1 / 2) *
-        ((∫ d, ∫ w, ∫ p, (((N : ℝ) + 1)⁻¹ * ‖p.1‖ ^ 2 - ρ) *
-          (deriv (deriv u) (S v w p) + deriv u (S v w p) ^ 2)
-          ∂(G v d w) ∂γ ∂law[N + 1, M]) -
-        (∫ d, ∫ w, ∫ σ : Fin 2 → ℝ^(N + 1) × ℝ,
-          (((N : ℝ) + 1)⁻¹ * (∑ i, (σ 0).1 i * (σ 1).1 i) - q) *
-          deriv u (S v w (σ 0)) * deriv u (S v w (σ 1))
-          ∂(Measure.pi fun _ : Fin 2 => G v d w) ∂γ ∂law[N + 1, M]))) v := by
-  intro γ E₀ S P Φ G
+    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {Φ : ℝ → ℝ} (hΦ : Φ = fun v =>
+      ∫ w, Real.log (∫ p, Real.exp (u (shcherbinaTirozziAuxField 1 v q ρ w p))
+        ∂(Measure.prod gibbs[κ, h, U, ((fun j => w.1.2.1 j.castSucc, w.1.2.2) : Dis[N + 1, M])]
+          (gaussianReal 0 1))) ∂auxLaw[N, M, r])
+    {G : ℝ → AuxDis[N, M] → Measure (ℝ^(N + 1) × ℝ)} (hG : G = fun v w =>
+      ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
+        -shcherbinaTirozziHamiltonian κ h U (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
+          u (shcherbinaTirozziAuxField 1 v q ρ w p)) :
+    ContinuousOn Φ (Icc 0 1) ∧ ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt Φ ((1 / 2) *
+      ((∫ w, ∫ p, (((N : ℝ) + 1)⁻¹ * ‖p.1‖ ^ 2 - ρ) *
+          (deriv (deriv u) (shcherbinaTirozziAuxField 1 v q ρ w p) +
+            deriv u (shcherbinaTirozziAuxField 1 v q ρ w p) ^ 2) ∂(G v w) ∂auxLaw[N, M, r]) -
+        ∫ w, ∫ σ : Fin 2 → ℝ^(N + 1) × ℝ, (((N : ℝ) + 1)⁻¹ * ⟪(σ 0).1, (σ 1).1⟫ - q) *
+          deriv u (shcherbinaTirozziAuxField 1 v q ρ w (σ 0)) *
+            deriv u (shcherbinaTirozziAuxField 1 v q ρ w (σ 1))
+          ∂(Measure.pi fun _ : Fin 2 => G v w) ∂auxLaw[N, M, r])) v := by
   obtain ⟨B, c, -, -, hB, -, hmom, hconf, hlow⟩ :=
     exists_shcherbinaTirozziHamiltonian_confinement_moments (N := N) (M := M) κ h hU0 hU hUD
-  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb⟩ :=
-    exists_auxCavity_field_coefficients_one N q
-  have hem : Measurable (fun p : Dis[N + 1, M] × ℝ^(N + 1) => E₀ p.1 p.2) :=
+  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
+    exists_auxCavity_field_coefficients N (t := 1) zero_le_one le_rfl q
+  have hem : Measurable fun p : Dis[N + 1, M] × ℝ^(N + 1) =>
+      -shcherbinaTirozziHamiltonian κ h U p.1.1 p.1.2 p.2 :=
     (measurable_shcherbinaTirozziHamiltonian κ h fun k => (hU k).continuous.measurable).neg
-  have hS (v : ℝ) (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :
-      Real.sqrt v * (X p.1 ⬝ᵥ w) + Real.sqrt (1 - v) * (Y ⬝ᵥ w + Real.sqrt (ρ - q) * p.2)
-        = S v w p := by
+  have hfield (v : ℝ) (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :
+      Real.sqrt v * (X p.1 ⬝ᵥ Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) + Real.sqrt (1 - v) *
+        ((Y ⬝ᵥ Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) + Real.sqrt (ρ - q) * p.2) =
+          shcherbinaTirozziAuxField 1 v q ρ w p := by
     rw [hX, hY]
-  have hYY' : Y ⬝ᵥ Y = q := hYY.trans (Real.mul_self_sqrt hq)
-  have hdiag (x : ℝ^(N + 1)) :
-      X x ⬝ᵥ X x - (Y ⬝ᵥ Y + Real.sqrt (ρ - q) ^ 2) =
-        ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ := by
-    rw [hXX, hYY', Real.sq_sqrt (sub_nonneg.2 hqρ), EuclideanSpace.real_norm_sq_eq]
-    simp only [pow_two, add_sub_cancel]
-  have h := hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sqrt
+    rfl
+  have hin (x y : ℝ^(N + 1)) : X x ⬝ᵥ X y = ((N : ℝ) + 1)⁻¹ * ⟪x, y⟫ := by
+    rw [hXX, one_mul, PiLp.inner_apply, Fin.sum_univ_castSucc]
+    simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+  have h := hasDerivAt_and_continuousOn_log_integral_exp_comp_measurePreserving
     (volume : Measure (ℝ^(N + 1))) hκ hB hmom hem hconf hlow X Y hXm hXb horth
     (Real.sqrt (ρ - q)) hu hu₂ hu0 hD hD₂
-  simp only [hS, hdiag] at h
-  simpa only [hXX, hYY', Φ, P, G, γ] using h
+    (measurePreserving_auxDisorder_to_old_disorder (N := N) (M := M) r)
+  simp only [hfield, hin, real_inner_self_eq_norm_sq, hYY, Real.mul_self_sqrt hq,
+    Real.sq_sqrt (sub_nonneg.2 hqρ), add_sub_cancel] at h
+  rw [hΦ, hG]
+  exact h
 
 /-- At the Gaussian endpoint the spin variable drops out of the inner integral. -/
-theorem integral_log_integral_exp_shcherbinaTirozziCavity_zero {N M : ℕ} {κ h q ρ : ℝ}
-    (hκ : 0 < κ) {U : Fin M → ℝ → ℝ} (hU : ∀ k, Measurable (U k)) (hU0 : ∀ k x, U k x ≤ 0)
-    {u : ℝ → ℝ} (hu : Measurable u) :
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    let G (d : Dis[N + 1, M]) := ((volume : Measure (ℝ^(N + 1))).tilted
-      fun σ => -shcherbinaTirozziHamiltonian κ h U d.1 d.2 σ)
-    (∫ d, ∫ w : Fin (N + 1) ⊕ Unit → ℝ, Real.log (∫ p : ℝ^(N + 1) × ℝ,
-      Real.exp (u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2))
-      ∂((G d).prod (gaussianReal 0 1))) ∂γ ∂law[N + 1, M]) =
-      ∫ z, Real.log (∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (ρ - q) * ξ))
-        ∂(gaussianReal 0 1)) ∂(gaussianReal 0 1) := by
-  intro γ G
-  let f : ℝ → ℝ := fun z =>
-    Real.log (∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1))
-  have hm : Measurable f := by
-    refine Real.measurable_log.comp ?_
-    simpa only [one_mul] using measurable_integral_mul_exp_comp_add_gaussianReal hu
-      (f := fun _ => (1 : ℝ)) measurable_const
-      (by fun_prop : Measurable fun z : ℝ => Real.sqrt q * z) (Real.sqrt (ρ - q))
-  have hpt (d : Dis[N + 1, M]) (w : Fin (N + 1) ⊕ Unit → ℝ) :
-      Real.log (∫ p : ℝ^(N + 1) × ℝ,
-        Real.exp (u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2))
-        ∂((G d).prod (gaussianReal 0 1))) = f (w (Sum.inr ())) := by
-    have : IsProbabilityMeasure (G d) := isProbabilityMeasure_shcherbinaTirozziGibbs hκ hU hU0 _ _
-    exact congrArg Real.log
-      (integral_prod_fun_snd_of_isProbabilityMeasure (G d) (gaussianReal 0 1)
-        (fun ξ => Real.exp (u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * ξ))))
-  simp_rw [hpt]
-  change (∫ _ : Dis[N + 1, M], (∫ w, f (w (Sum.inr ())) ∂γ) ∂law[N + 1, M]) =
-    ∫ z, f z ∂(gaussianReal 0 1)
-  rw [integral_pi_eval (gaussianReal 0 1) (Sum.inr () : Fin (N + 1) ⊕ Unit)
-    f hm.aestronglyMeasurable]
-  simp
-
-/-- A conditional log integral is unchanged when independent coordinates that do not enter
-its integrand are removed. -/
-private theorem integral_pi_comp_injective_log_integral_exp_prod_fst {I J A U : Type*}
-    [Fintype I] [Fintype J] [MeasurableSpace A] [MeasurableSpace U]
-    (μ : Measure A) [SFinite μ] (ν : Measure U) [IsProbabilityMeasure ν] {i : I → J}
-    (hi : Function.Injective i) {F : (I → U) → A → ℝ}
-    (hF : Measurable fun q : (I → U) × A => F q.1 q.2) :
-    (∫ w : J → U, Real.log (∫ p : A × U, Real.exp (F (w ∘ i) p.1) ∂(μ.prod ν))
-      ∂(Measure.pi fun _ : J => ν)) =
-      ∫ g : I → U, Real.log (∫ x, Real.exp (F g x) ∂μ) ∂(Measure.pi fun _ : I => ν) := by
-  have hm : Measurable (fun g : I → U => Real.log (∫ x, Real.exp (F g x) ∂μ)) :=
-    Real.measurable_log.comp hF.exp.stronglyMeasurable.integral_prod_right'.measurable
-  calc
-    _ = ∫ w : J → U, Real.log (∫ x, Real.exp (F (w ∘ i) x) ∂μ)
-          ∂(Measure.pi fun _ : J => ν) := by
-      refine integral_congr_ae (ae_of_all _ fun w => ?_)
-      exact congrArg Real.log (integral_prod_fun_fst_of_isProbabilityMeasure μ ν
-        (fun x => Real.exp (F (w ∘ i) x)))
-    _ = _ := (measurePreserving_pi_comp_injective ν hi).integral_comp_of_aestronglyMeasurable
-      hm.aestronglyMeasurable
+theorem integral_log_integral_exp_shcherbinaTirozziCavity_zero {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ)
+    (r : ℝ≥0) (q ρ : ℝ) {U : Fin M → ℝ → ℝ} (hU : ∀ k, Measurable (U k))
+    (hU0 : ∀ k x, U k x ≤ 0) (u : ℝ → ℝ) :
+    ∫ w, Real.log (∫ p, Real.exp (u (shcherbinaTirozziAuxField 1 0 q ρ w p))
+        ∂(Measure.prod gibbs[κ, h, U, ((fun j => w.1.2.1 j.castSucc, w.1.2.2) : Dis[N + 1, M])]
+          (gaussianReal 0 1))) ∂auxLaw[N, M, r] = rowFree[u, q, (ρ - q)] := by
+  have hpt (w : AuxDis[N, M]) :
+      Real.log (∫ p, Real.exp (u (shcherbinaTirozziAuxField 1 0 q ρ w p))
+        ∂(Measure.prod gibbs[κ, h, U, ((fun j => w.1.2.1 j.castSucc, w.1.2.2) : Dis[N + 1, M])]
+          (gaussianReal 0 1))) = Real.log (∫ ξ, Real.exp
+            (u (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) := by
+    have := isProbabilityMeasure_shcherbinaTirozziGibbs (h := h) hκ hU hU0
+      (fun j => w.1.2.1 j.castSucc) w.1.2.2
+    simp only [shcherbinaTirozziAuxField_zero]
+    exact congrArg Real.log (integral_prod_fun_snd_of_isProbabilityMeasure _ (gaussianReal 0 1)
+      fun ξ => Real.exp (u (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * ξ)))
+  refine (integral_congr_ae (ae_of_all _ hpt)).trans ((integral_fun_snd fun z => Real.log
+    (∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1))).trans ?_)
+  rw [probReal_univ, one_smul]
 
 /-- At the fresh-row endpoint the log average is the exact quenched increment. -/
 theorem integral_log_integral_exp_shcherbinaTirozziCavity_one {N M : ℕ} {κ h D : ℝ}
-    (hκ : 0 < κ) {u : Fin (M + 1) → ℝ → ℝ} (hum : ∀ k, Measurable (u k))
+    (hκ : 0 < κ) (r : ℝ≥0) (q ρ : ℝ) {u : Fin (M + 1) → ℝ → ℝ} (hum : ∀ k, Measurable (u k))
     (hu0 : ∀ k x, u k x ≤ 0) (hgrow : ∀ k x, -D * (1 + |x|) ≤ u k x) :
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    let L (m : ℕ) (v : Fin m → ℝ → ℝ) (d : Dis[N + 1, m]) :=
-      Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h v d.1 d.2 σ))
-    let G (d : Dis[N + 1, M]) := ((volume : Measure (ℝ^(N + 1))).tilted
-      fun σ => -shcherbinaTirozziHamiltonian κ h (fun j => u j.castSucc) d.1 d.2 σ)
-    (∫ d, ∫ w : Fin (N + 1) ⊕ Unit → ℝ, Real.log (∫ p : ℝ^(N + 1) × ℝ,
-      Real.exp (u (Fin.last M) ((Real.sqrt (N + 1))⁻¹ * ∑ i, w (Sum.inl i) * p.1 i))
-      ∂((G d).prod (gaussianReal 0 1))) ∂γ ∂law[N + 1, M]) =
-      (∫ d, L (M + 1) u d ∂law[N + 1, M + 1]) -
-        (∫ d, L M (fun j => u j.castSucc) d ∂law[N + 1, M]) := by
-  intro γ L G
-  let μ := gaussianReal 0 1
-  let γrow := Measure.pi fun _ : Fin (N + 1) => μ
-  let f (d : Dis[N + 1, M]) (g : Fin (N + 1) → ℝ) :=
-    Real.log (∫ σ, Real.exp (u (Fin.last M) ((Real.sqrt (N + 1))⁻¹ * ∑ i, g i * σ i)) ∂(G d))
-  have hval (d : Dis[N + 1, M]) :
-      (∫ w : Fin (N + 1) ⊕ Unit → ℝ, Real.log (∫ p : ℝ^(N + 1) × ℝ,
-        Real.exp (u (Fin.last M) ((Real.sqrt (N + 1))⁻¹ * ∑ i, w (Sum.inl i) * p.1 i))
-        ∂((G d).prod μ)) ∂γ) = ∫ g, f d g ∂γrow := by
-    have : IsProbabilityMeasure (G d) :=
-      isProbabilityMeasure_shcherbinaTirozziGibbs hκ (fun k => hum _) (fun k => hu0 _) _ _
-    exact integral_pi_comp_injective_log_integral_exp_prod_fst (G d) μ
-      (i := Sum.inl) Sum.inl_injective
-      (F := fun g σ => u (Fin.last M) ((Real.sqrt (N + 1))⁻¹ * ∑ i, g i * σ i))
-      ((hum _).comp (by fun_prop))
-  calc
-    _ = ∫ d, ∫ g, f d g ∂γrow ∂law[N + 1, M] := integral_congr_ae (ae_of_all _ hval)
-    _ = _ := by
-      simpa only [Fin.succAbove_last, Nat.cast_add_one] using
-        (integral_log_partition_shcherbinaTirozzi_sub_removeRow (N := N + 1) (h := h) hκ hum hu0
-          hgrow (Fin.last M)).2.symm
-
-/-- Omit the extra scalar in the old disorder at the full-spin endpoint. -/
-private theorem measurePreserving_auxDisorder_to_old_disorder {N M : ℕ} (r : ℝ≥0) :
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    let P₀ : Measure Dis[N + 1, M] := law[N + 1, M]
-    let P₁ : Measure Dis[N + 1, M + 1] := law[N + 1, M + 1]
-    MeasurePreserving
-      (fun p : (ℝ × Dis[N + 1, M + 1]) × ℝ =>
-        (((fun j => p.1.2.1 j.castSucc), p.1.2.2),
-          Sum.elim (p.1.2.1 (Fin.last M)) (fun _ : Unit => p.2)))
-      (((gaussianReal 0 r).prod P₁).prod (gaussianReal 0 1)) (P₀.prod γ) := by
-  intro γ P₀ P₁
-  have hkeep : MeasurePreserving (Prod.snd : ℝ × Dis[N + 1, M] → Dis[N + 1, M])
-      ((gaussianReal 0 r).prod P₀) P₀ := measurePreserving_snd
-  exact (hkeep.prod (MeasurePreserving.id γ)).comp
-    (measurePreserving_auxDisorder_to_shared (N := N) (M := M) r)
-
-/-- At the full-spin endpoint, the joint replica average in the log path can be taken in the
-disorder coordinates of the auxiliary cavity estimates. -/
-theorem integral_pi_shcherbinaTirozziCavity_eq_auxiliary {N M : ℕ} {κ h D₀ D : ℝ}
-    (hκ : 0 < κ) {v : ℝ} (hv : v ∈ Icc 0 1) (q ρ : ℝ)
-    {U : Fin M → ℝ → ℝ} (hU : ∀ k, Differentiable ℝ (U k)) (hU0 : ∀ k x, U k x ≤ 0)
-    (hUD : ∀ k x, |deriv (U k) x| ≤ D₀) {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0)
-    (hD : ∀ x, |deriv u x| ≤ D) {R : Type*} [Fintype R]
-    {F : (Fin (N + 1) ⊕ Unit → ℝ) → (R → ℝ^(N + 1) × ℝ) → ℝ}
-    (hFm : Measurable fun p : (Fin (N + 1) ⊕ Unit → ℝ) ×
-      (R → ℝ^(N + 1) × ℝ) => F p.1 p.2)
-    {C : ℝ} {m : ℕ} (hFb : ∀ w a, |F w a| ≤ C * ∏ i, (1 + ‖a i‖) ^ m) :
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    let γ₁ := gaussianReal 0 1
-    let S (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
-      Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ * ∑ i, w (Sum.inl i) * p.1 i) +
-        Real.sqrt (1 - v) * (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-    let G (d : Dis[N + 1, M]) (w : Fin (N + 1) ⊕ Unit → ℝ) :=
-      ((volume : Measure (ℝ^(N + 1))).prod γ₁).tilted
-        fun p => -shcherbinaTirozziHamiltonian κ h U d.1 d.2 p.1 + u (S w p)
-    let old (d : Dis[N + 1, M + 1]) : Dis[N + 1, M] := ((fun j => d.1 j.castSucc), d.2)
-    let fresh (d : Dis[N + 1, M + 1]) (z : ℝ) : Fin (N + 1) ⊕ Unit → ℝ :=
-      Sum.elim (d.1 (Fin.last M)) (fun _ => z)
-    (∫ d, ∫ w, ∫ a : R → ℝ^(N + 1) × ℝ, F w a
-      ∂(Measure.pi fun _ : R => G d w) ∂γ ∂law[N + 1, M]) =
-      ∫ p : (ℝ × Dis[N + 1, M + 1]) × ℝ, ∫ a : R → ℝ^(N + 1) × ℝ, F (fresh p.1.2 p.2) a
-      ∂(Measure.pi fun _ : R => G (old p.1.2) (fresh p.1.2 p.2))
-        ∂(((gaussianReal 0 0).prod law[N + 1, M + 1]).prod γ₁) := by
-  intro γ γ₁ S G old fresh
-  let f (p : Dis[N + 1, M] × (Fin (N + 1) ⊕ Unit → ℝ)) :=
-    ∫ a : R → ℝ^(N + 1) × ℝ, F p.2 a ∂(Measure.pi fun _ : R => G p.1 p.2)
-  obtain ⟨B, c, -, -, hB, -, hmom, hconf, hlow⟩ :=
-    exists_shcherbinaTirozziHamiltonian_confinement_moments (N := N) (M := M) κ h hU0 hU hUD
-  obtain ⟨X, Y, hX, hY, -, -, -, hXm, hXb⟩ := exists_auxCavity_field_coefficients_one N q
-  have hE : Measurable fun p : Dis[N + 1, M] × ℝ^(N + 1) =>
-      -shcherbinaTirozziHamiltonian κ h U p.1.1 p.1.2 p.2 :=
-    (measurable_shcherbinaTirozziHamiltonian κ h fun k => (hU k).continuous.measurable).neg
-  have hS (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :
-      Real.sqrt v * (X p.1 ⬝ᵥ w) + Real.sqrt (1 - v) * (Y ⬝ᵥ w + Real.sqrt (ρ - q) * p.2)
-        = S w p := by
-    rw [hX, hY]
-  have hi : Integrable f ((law[N + 1, M]).prod γ) := by
-    have h := integrable_prod_pi_tilted_prod_gaussianReal_sqrt
-      (volume : Measure (ℝ^(N + 1))) law[N + 1, M] hκ hB hmom hE hconf hlow X Y hXm hXb
-      (Real.sqrt (ρ - q)) hu hu0 hD hv.1 hv.2 hFm hFb
-    simpa only [hS] using h
-  have hmp := measurePreserving_auxDisorder_to_old_disorder (N := N) (M := M) 0
-  exact (integral_prod _ hi).symm.trans
-    (hmp.integral_comp_of_aestronglyMeasurable hi.aestronglyMeasurable).symm
+    ∫ w, Real.log (∫ p, Real.exp (u (Fin.last M) (shcherbinaTirozziAuxField 1 1 q ρ w p))
+        ∂(Measure.prod gibbs[κ, h, fun j => u j.castSucc,
+          ((fun j => w.1.2.1 j.castSucc, w.1.2.2) : Dis[N + 1, M])] (gaussianReal 0 1)))
+        ∂auxLaw[N, M, r] =
+      (∫ d : Dis[N + 1, M + 1], logZ[κ, h, u, d] ∂law[N + 1, M + 1]) -
+        ∫ d : Dis[N + 1, M], logZ[κ, h, fun j => u j.castSucc, d] ∂law[N + 1, M] := by
+  let f (d : Dis[N + 1, M + 1]) := Real.log (∫ σ, Real.exp (u (Fin.last M)
+      ((Real.sqrt (N + 1))⁻¹ * ∑ i, d.1 (Fin.last M) i * σ i))
+    ∂gibbs[κ, h, fun j => u j.castSucc, ((fun j => d.1 j.castSucc, d.2) : Dis[N + 1, M])])
+  have hpt (w : AuxDis[N, M]) :
+      Real.log (∫ p, Real.exp (u (Fin.last M) (shcherbinaTirozziAuxField 1 1 q ρ w p))
+        ∂(Measure.prod gibbs[κ, h, fun j => u j.castSucc,
+          ((fun j => w.1.2.1 j.castSucc, w.1.2.2) : Dis[N + 1, M])] (gaussianReal 0 1))) =
+        f w.1.2 := by
+    have := isProbabilityMeasure_shcherbinaTirozziGibbs (h := h) hκ (fun j => hum j.castSucc)
+      (fun j => hu0 j.castSucc) (fun j => w.1.2.1 j.castSucc) w.1.2.2
+    simp only [shcherbinaTirozziAuxField_one, Real.sqrt_one, one_mul, f,
+      Fin.sum_univ_castSucc (n := N)]
+    exact congrArg Real.log (integral_prod_fun_fst_of_isProbabilityMeasure _ (gaussianReal 0 1)
+      fun σ : ℝ^(N + 1) => Real.exp (u (Fin.last M) ((Real.sqrt (N + 1))⁻¹ *
+        ((∑ i : Fin N, w.1.2.1 (Fin.last M) i.castSucc * σ i.castSucc) +
+          w.1.2.1 (Fin.last M) (Fin.last N) * σ (Fin.last N)))))
+  refine (integral_congr_ae (ae_of_all _ hpt)).trans ((integral_fun_fst
+    (ν := gaussianReal 0 1) fun d : ℝ × Dis[N + 1, M + 1] => f d.2).trans ?_)
+  simp only [integral_fun_snd, probReal_univ, one_smul]
+  simpa only [f, Nat.cast_add_one] using
+    (integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub (N := N + 1) (h := h) hκ
+      hum hu0 hgrow).symm
 
 end SpinGlasses

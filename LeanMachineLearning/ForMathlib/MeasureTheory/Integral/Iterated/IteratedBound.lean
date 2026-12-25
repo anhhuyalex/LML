@@ -61,6 +61,18 @@ theorem abs_integral_le_const_mul_integral {X : Type*} [MeasurableSpace X]
   simpa only [Real.norm_eq_abs] using norm_integral_le_const_mul_integral μ (f := f) hg
     (by simpa only [Real.norm_eq_abs] using hfg)
 
+/-- **An average that is small up to a centered term**: if `f` differs from a function `g` of mean
+zero by at most `K w`, then `|∫ f| ≤ K ∫ w`. No integrability of `f` is needed. -/
+theorem abs_integral_le_const_mul_integral_of_abs_sub_le {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) {f g w : X → ℝ} {K : ℝ} (hg : Integrable g μ) (hg0 : ∫ x, g x ∂μ = 0)
+    (hw : Integrable w μ) (h : ∀ᵐ x ∂μ, |f x - g x| ≤ K * w x) :
+    |∫ x, f x ∂μ| ≤ K * ∫ x, w x ∂μ := by
+  have h' := abs_integral_le_const_mul_integral μ hw h
+  by_cases hf : Integrable f μ
+  · rwa [integral_sub hf hg, hg0, sub_zero] at h'
+  · rw [integral_undef hf, abs_zero]
+    exact (abs_nonneg _).trans h'
+
 /-- Domination of a triple iterated integral of a vector-valued function by the iterated
 integral of a dominating function, almost everywhere. -/
 theorem norm_integral_integral_integral_le {X Y Z E : Type*} [MeasurableSpace X]

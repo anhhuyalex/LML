@@ -42,7 +42,7 @@ Second, it violated ``Rule 1: Verify Before Implementation'' from
 norm while the paper requires the $M^\dagger$ seminorm.  The revised API avoids
 inventing a Moore--Penrose pseudoinverse theorem from Mathlib; instead it
 introduces \texttt{Lasso.pseudoInverseSeminorm} with an explicit matrix argument
-for the future pseudoinverse.
+$M^\dagger$.
 
 The corrected plan complies with \texttt{docs/lessons\_learned.md} as follows.
 Declarations are now topologically ordered by dependency, large proofs are split
@@ -85,7 +85,7 @@ conditions.
 \end{definition}
 
 \begin{definition}[Standing problem assumptions]\label{def:lassoProblemData}
-  \lean{Lasso.IsPositiveSemidefinite, Lasso.InMatrixSpan, Lasso.ProblemData}
+  \lean{Lasso.InMatrixSpan, Lasso.ProblemData}
 \litsource{Berthier, Section~1, the assumptions on $\ell$, and (1.1)}
 Let $M \in \mathbb{R}^{d \times d}$, $r \in \mathbb{R}^d$, and
 $\lambda \in \mathbb{R}$.
@@ -99,6 +99,8 @@ The bundled assumption \texttt{ProblemData M r lambda} means:
   \qquad
   \lambda \ge 0.
 \]
+The first two conditions are Mathlib's predicate \texttt{Matrix.PosSemidef} for the real matrix
+$M$; \texttt{Lasso.inner\_matVec\_self\_nonneg} gives the inequality in the Euclidean model.
 This corresponds to the standing assumptions in Chapters 1--4.
 \end{definition}
 
@@ -421,16 +423,17 @@ unique.
   \lean{Lasso.coordinateDeriv,
     Lasso.LocallyAbsolutelyContinuousOnNonnegativeCompacts,
     Lasso.scaledDualPath, Lasso.pseudoInverseSeminorm,
-    Lasso.IsPSDRangeInverse, Lasso.ParametricLCPDualRegular}
+    Lasso.ParametricLCPDualRegular}
 \litsource{Berthier, Lemma~4.11, the conclusions}
 The regularity package records the conclusions of Lemma 4.11:
 local Lipschitz/absolute-continuity behavior of the dual path, the fact that the
 derivative of $w(\mu)/(1+\mu\lambda)$ lies in $\operatorname{Span}M$, and the
 corresponding derivative bound in the $M^\dagger$ seminorm.
-Because Mathlib does not expose a canonical Moore--Penrose matrix here,
-\texttt{IsPSDRangeInverse} records the PSD and range-inverse laws required of
-the explicit matrix parameter \texttt{Mdagger}; it is not an unconstrained
-auxiliary matrix.
+The matrix $M^\dagger$ is a parameter \texttt{Mdagger}, and the package contains the two properties
+of it that are used: $M^\dagger$ is positive semidefinite, and $M M^\dagger M=M$.  The
+Moore--Penrose inverse has both properties.  A matrix with these properties exists for every
+positive semidefinite $M$, by \texttt{Matrix.PosSemidef.exists\_posSemidef\_mul\_mul\_eq\_self}.
+On $\operatorname{Span}M$ the seminorm does not depend on the choice of such a matrix.
 \end{definition}
 
 \begin{lemma}[Parametric LCP dual regularity]\label{lem:parametricDualRegular}

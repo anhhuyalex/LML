@@ -49,8 +49,7 @@ theorem sum_mul_sq_inner_le_of_pointwise {E ι : Type*} [NormedAddCommGroup E]
         Finset.sum_le_sum fun i _ => h1 i
     _ = d * ∑ i, ⟪η i, v⟫ ^ 2 + e * ∑ i ∈ Finset.univ.filter (fun i => s ≤ |⟪η i, w⟫|),
           ⟪η i, v⟫ ^ 2 := by
-        rw [Finset.sum_add_distrib, Finset.sum_ite, Finset.sum_const_zero, add_zero,
-          Finset.mul_sum, Finset.mul_sum]
+        simp only [Finset.sum_add_distrib, Finset.sum_filter, Finset.mul_sum, mul_ite, mul_zero]
 
 /-- **Concavity on a ball around the pattern direction** (Talagrand, proof of Theorem 4.2.2).
 Let `e` satisfy `⟪η i, e⟫ = 1` for all `i` and let `m` be a root `tanh (β m + h) = m` (not needed
@@ -115,9 +114,7 @@ independent uniform signs. With the pointwise bounds on the weights of
 probability at most `(204800 / ρ ^ 2) exp (-N ρ ^ 2 / 204800) + 4 exp (-N a ^ 2)`. -/
 theorem measureReal_not_concaveOn_closedBall_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {β h m d e' s b ρ a κ' r : ℝ} (hs : 0 < s) (hbr : b * r ≤ s)
     (hgood : ∀ x : ℝ, |x| < s → 1 - Real.tanh (β * (m + x) + h) ^ 2 ≤ d)
     (hall : ∀ x : ℝ, 1 - Real.tanh (β * (m + x) + h) ^ 2 ≤ d + e')
@@ -146,16 +143,15 @@ theorem measureReal_not_concaveOn_closedBall_le {Ω ι κ : Type*} {mΩ : Measur
     ?_ (measure_ne_top _ _)) ?_
   · intro ω hω
     by_contra hnot
-    rw [Set.mem_union, not_or, Set.mem_ofPred_eq, Set.mem_ofPred_eq, not_exists,
-      not_exists] at hnot
+    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_exists] at hnot
     refine hω (concaveOn_closedBall_sum_log_cosh_of_selection
       (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
       (EuclideanSpace.single k₀ (1 : ℝ))
-      (fun i => by rw [EuclideanSpace.inner_single_right]; simp [hpiv]) hs hb0 hbr
+      (fun i => by rw [EuclideanSpace.inner_single_right]; simp [hζ.apply_pivot]) hs hb0 hbr
       (by positivity) hgood hall hd he' (fun v => not_lt.1 (hnot.1 v)) (fun w hw v => ?_) hnum)
     exact not_lt.1 fun hlt => hnot.2 w ⟨hw, v, hlt⟩
   · refine (measureReal_union_le _ _).trans (add_le_add ?_ ?_)
-    · exact measureReal_exists_sum_sq_inner_gt_le k₀ hpiv hind hlaw hρ0 hρ1 hloadρ
-    · exact measureReal_exists_sum_sq_inner_filter_gt_le k₀ hpiv hind hlaw ha0 ha1 hb hloada
+    · exact measureReal_exists_sum_sq_inner_gt_le k₀ hζ hρ0 hρ1 hloadρ
+    · exact measureReal_exists_sum_sq_inner_filter_gt_le k₀ hζ ha0 ha1 hb hloada
 
 end SpinGlasses

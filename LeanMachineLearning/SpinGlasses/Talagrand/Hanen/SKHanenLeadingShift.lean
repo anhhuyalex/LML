@@ -100,10 +100,12 @@ theorem abs_hanen_leading_term_sub_le_of_close (p : ℕ) {t b x y B Jm J Cδ CJ 
   have hd : |4 * (t⁻¹ + b * (x / t)) - 4 * (t⁻¹ + b * (y / t))| ≤
       4 * (1 + B * B) / t * (B * (Cδ / √t)) := by
     have h0 : 0 ≤ Cδ / √t := (abs_nonneg _).trans hxy
-    rw [show 4 * (t⁻¹ + b * (x / t)) - 4 * (t⁻¹ + b * (y / t)) = 4 / t * (b * (x - y)) by ring,
-      abs_mul, abs_mul, abs_of_pos (by positivity : 0 < 4 / t), abs_of_nonneg hb.1]
-    refine mul_le_mul ?_ (mul_le_mul hb.2 hxy (abs_nonneg _) hB)
-      (mul_nonneg hb.1 (abs_nonneg _)) (by positivity)
+    have he : |4 * (t⁻¹ + b * (x / t)) - 4 * (t⁻¹ + b * (y / t))| = 4 / t * (b * |x - y|) := by
+      have h := abs_mul (4 / t) (b * (x - y))
+      rw [abs_of_pos (div_pos four_pos ht), abs_mul b, abs_of_nonneg hb.1] at h
+      exact (congrArg abs (by ring)).trans h
+    refine he.trans_le (mul_le_mul ?_ (mul_le_mul hb.2 hxy (abs_nonneg _) hB)
+      (mul_nonneg hb.1 (abs_nonneg _)) (by positivity))
     gcongr
     nlinarith only [mul_nonneg hB hB]
   refine (abs_pow_mul_sub_pow_mul_le (hbd x hx) (hbd y hy) hd hJ1 hJ p).trans_eq ?_
@@ -133,6 +135,45 @@ theorem abs_alpha_sub_le {r rm h q qm G L t : ℝ} (ht : 1 ≤ t) (hr : |r - rm|
   have h4 := abs_le.1 (hq.trans h2)
   rw [add_div, mul_div_assoc, mul_div_assoc, abs_le]
   constructor <;> linarith [h3.1, h3.2, h4.1, h4.2]
+
+/-- The Gaussian average of `(cosh (a z c + h) ^ (4p))⁻¹` is `4p`-Lipschitz in the product `a c`. -/
+theorem abs_integral_inv_cosh_pow_mul_sub_le (p : ℕ) (a c a' c' h : ℝ) :
+    |(∫ z : ℝ, (Real.cosh (a * z * c + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) -
+      ∫ z : ℝ, (Real.cosh (a' * z * c' + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1| ≤
+      ((4 * p : ℕ) : ℝ) * |a * c - a' * c'| := by
+  simpa only [mul_right_comm] using abs_integral_inv_cosh_pow_sub_le p (a * c) (a' * c') h
+
+/-- Stability of the rescaled variance `θ α / (1 - b α)`: if `θ` is `e`-close to `1` and the
+parameters `b`, `α` move by at most `B e` and `c e`, then it moves by at most
+`(B + B² (c + B)) e`. -/
+theorem abs_mul_div_one_sub_mul_sub_div_le {B b b' a a' θ c e : ℝ} (hB : 0 < B)
+    (ha : a ∈ Set.Icc (0 : ℝ) 1) (ha' : a' ∈ Set.Icc (0 : ℝ) 1) (hD : B⁻¹ ≤ 1 - b * a)
+    (hD' : B⁻¹ ≤ 1 - b' * a') (hθ : |θ - 1| ≤ e) (hb : |b - b'| ≤ B * e)
+    (hc : |a - a'| ≤ c * e) :
+    |θ * (a' / (1 - b' * a')) - a / (1 - b * a)| ≤ (B + B ^ 2 * (c + B)) * e := by
+  have h1 := (abs_div_one_sub_mul_sub_div_le hB ha ha' hD hD').trans
+    (mul_le_mul_of_nonneg_left (add_le_add hc hb) (sq_nonneg B))
+  have hA' := div_mem_Icc_of_inv_le hB hD' ha'
+  have h2 : |(θ - 1) * (a' / (1 - b' * a'))| ≤ e * B := by
+    rw [abs_mul, abs_of_nonneg hA'.1]
+    exact mul_le_mul hθ hA'.2 hA'.1 ((abs_nonneg _).trans hθ)
+  rw [abs_sub_comm] at h1
+  calc _ = |(θ - 1) * (a' / (1 - b' * a')) + (a' / (1 - b' * a') - a / (1 - b * a))| := by
+        ring_nf
+    _ ≤ _ := (abs_add_le _ _).trans (add_le_add h2 h1)
+    _ = _ := by ring
+
+/-- For `t ≥ 1` and `1 - θ = 1 / t`, the factor `θ` changes `1` by at most `1 / √t` and a number
+`b ∈ [0, B]` by at most `B / √t`. -/
+theorem abs_sub_mul_le_of_one_sub_eq {t θ b B : ℝ} (ht : 1 ≤ t) (hθ : 1 - θ = 1 / t)
+    (hb : 0 ≤ b) (hB : b ≤ B) : |θ - 1| ≤ 1 / √t ∧ |b - b * θ| ≤ B * (1 / √t) := by
+  have h : 1 / t ≤ 1 / √t := one_div_le_one_div_of_le (by positivity)
+    (Real.sqrt_le_self_iff.2 (.inr ht))
+  have hbθ : b - b * θ = b * (1 / t) := by rw [← hθ]; ring
+  constructor
+  · rwa [abs_sub_comm, hθ, abs_of_nonneg (by positivity)]
+  · rw [hbθ, abs_of_nonneg (by positivity)]
+    exact mul_le_mul hB h (by positivity) (hb.trans hB)
 
 /-- **E5: the leading term of the reduced system is the leading term of the full system, up to
 `O((N+2)^{-(2p+1)/2})`** (Talagrand: "a very simple matter"). The reduced system has inverse
@@ -181,34 +222,17 @@ theorem sk_hanen_leading_term_shift {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnif
     rw [hβm']
     exact (abs_mul_sqrt_sub_reduced_le β q qm |L| N (fixedPoint_mem_Icc (hΘ.fixedPoint hxm))
       hqq').trans (by rw [hG]; gcongr)
-  have h1t : 1 / t ≤ 1 / √t := one_div_le_one_div_of_le (by positivity)
-    (Real.sqrt_le_self_iff.2 (.inr ht1))
+  have hθβ := abs_sub_mul_le_of_one_sub_eq ht1 hθ1 (sq_nonneg β) hbd.1
+  rw [← hβm] at hθβ
   have hA := div_mem_Icc_of_inv_le hB0 hbd.2 hα
   have hAm := div_mem_Icc_of_inv_le hB0 hbdm.2 hαm
   have hδ : |θ * Am - A| ≤ Cδ / √t := by
-    have h1 := (abs_div_one_sub_mul_sub_div_le hB0 hα hαm hbd.2 hbdm.2).trans
-      (mul_le_mul_of_nonneg_left (add_le_add (abs_alpha_sub_le ht1 hgap hqq')
-        (show |β ^ 2 - βm ^ 2| ≤ B / √t by
-          rw [hβm, show β ^ 2 - β ^ 2 * θ = β ^ 2 * (1 - θ) by ring, hθ1,
-            abs_of_nonneg (by positivity), div_eq_mul_one_div B]
-          exact mul_le_mul hbd.1 h1t (by positivity) hB0.le)) (sq_nonneg B))
-    have h2 : |(θ - 1) * Am| ≤ B * (1 / √t) := by
-      rw [abs_mul, abs_sub_comm, hθ1, abs_of_pos (by positivity), abs_of_nonneg hAm.1, mul_comm]
-      exact mul_le_mul hAm.2 h1t (by positivity) hB0.le
-    rw [abs_sub_comm] at h1
-    calc |θ * Am - A| = |(θ - 1) * Am + (Am - A)| := by ring_nf
-      _ ≤ _ := (abs_add_le _ _).trans (add_le_add h2 h1)
-      _ = Cδ / √t := by rw [hCδ]; ring
-  have hcosh (a c : ℝ) : (∫ z : ℝ, (Real.cosh (a * z * c + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) =
-      ∫ z : ℝ, (Real.cosh (a * c * z + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1 := by
-    simp only [mul_right_comm a _ c]
-  have hJ : |(∫ z : ℝ, (Real.cosh (βm * z * √qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) -
-      ∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1| ≤
-      (4 * p : ℕ) * G / √t := by
-    rw [hcosh, hcosh, mul_div_assoc]
-    refine (abs_integral_inv_cosh_pow_sub_le p _ _ h).trans ?_
-    rw [abs_sub_comm]
-    exact mul_le_mul_of_nonneg_left hgap (Nat.cast_nonneg _)
+    rw [div_eq_mul_one_div]
+    exact abs_mul_div_one_sub_mul_sub_div_le hB0 hα hαm hbd.2 hbdm.2 hθβ.1 hθβ.2
+      ((abs_alpha_sub_le ht1 hgap hqq').trans_eq (div_eq_mul_one_div _ _))
+  have hJ := (abs_integral_inv_cosh_pow_mul_sub_le p βm √qm β √q h).trans
+    (mul_le_mul_of_nonneg_left ((abs_sub_comm _ _).trans_le hgap) (Nat.cast_nonneg _))
+  rw [← mul_div_assoc] at hJ
   have hlead := rescaled_reduced_bracket_eq_full_bracket (N : ℝ) (by positivity) (β ^ 2) Am
   rw [← ht, ← hθ] at hlead
   rw [← mul_pow, hβm, hlead]
@@ -262,15 +286,14 @@ theorem gaussian_moment_eq_rescaled_leading_bracket (p : ℕ) (t b α A J card a
     (hA : A = α / (1 - b * α)) (hcard : card = a2p) :
     a2p * (b / (t * (1 - b * α))) ^ p * J ^ 2 =
       (2⁻¹) ^ (2 * p) * (b ^ p * J * (card * ((4 * (t⁻¹ + b * (A / t))) ^ p * J))) := by
-  have e1 : t⁻¹ + b * (A / t) = 1 / (t * (1 - b * α)) := by
+  have e1 : b * (t⁻¹ + b * (A / t)) = b / (t * (1 - b * α)) := by
     rw [hA]; field_simp; ring
   have h44 : (2⁻¹ : ℝ) ^ (2 * p) * 4 ^ p = 1 := by
     rw [pow_mul, ← mul_pow]; norm_num
-  rw [e1, hcard, show b / (t * (1 - b * α)) = b * (1 / (t * (1 - b * α))) by ring, mul_pow,
-    mul_pow]
-  calc a2p * (b ^ p * (1 / (t * (1 - b * α))) ^ p) * J ^ 2
-      = ((2⁻¹ : ℝ) ^ (2 * p) * 4 ^ p) * (a2p * (b ^ p * (1 / (t * (1 - b * α))) ^ p) * J ^ 2) := by
-        rw [h44]; ring
-    _ = _ := by ring
+  rw [← e1, hcard]
+  calc a2p * (b * (t⁻¹ + b * (A / t))) ^ p * J ^ 2
+      = ((2⁻¹ : ℝ) ^ (2 * p) * 4 ^ p) * (a2p * (b * (t⁻¹ + b * (A / t))) ^ p * J ^ 2) := by
+        rw [h44, one_mul]
+    _ = _ := by simp only [mul_pow]; ring
 
 end SpinGlasses

@@ -345,18 +345,14 @@ noncomputable def skAtSource (q qhat M : ℝ) : Fin 3 → ℝ :=
 theorem sk_at_source_dot_eigenvector_one (q qhat M : ℝ) :
     atEigenvectorOne ℝ ⬝ᵥ skAtSource q qhat M =
       (1 - 2 * q + qhat) / M := by
-  change ∑ i : Fin 3, atEigenvectorOne ℝ i * skAtSource q qhat M i = _
-  rw [Fin.sum_univ_three]
-  change 1 * ((1 - q ^ 2) / M) + (-2) * ((q - q ^ 2) / M) + 1 * ((qhat - q ^ 2) / M) = _
+  simp only [dotProduct, Fin.sum_univ_three, atEigenvectorOne, skAtSource, Matrix.cons_val]
   ring
 
 /-- The second eigenvector `(1, -4, 3)` projects the source vector to `(1 - 4q + 3q̂) / M`. -/
 theorem sk_at_source_dot_eigenvector_two (q qhat M : ℝ) :
     atEigenvectorTwo ℝ ⬝ᵥ skAtSource q qhat M =
       (1 - 4 * q + 3 * qhat) / M := by
-  change ∑ i : Fin 3, atEigenvectorTwo ℝ i * skAtSource q qhat M i = _
-  rw [Fin.sum_univ_three]
-  change 1 * ((1 - q ^ 2) / M) + (-4) * ((q - q ^ 2) / M) + 3 * ((qhat - q ^ 2) / M) = _
+  simp only [dotProduct, Fin.sum_univ_three, atEigenvectorTwo, skAtSource, Matrix.cons_val]
   ring
 
 /-- **The Three Cavity Covariance Equations (Talagrand Eqs. 1.231–1.233).**

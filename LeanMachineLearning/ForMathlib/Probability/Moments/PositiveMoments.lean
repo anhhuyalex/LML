@@ -51,6 +51,19 @@ theorem mul_pow_add_mul_neg_pow_nonneg {R : Type*} [Ring R] [LinearOrder R]
     _ = p * x ^ (n + 1) + q * -(y ^ (n + 1)) := by rw [mul_neg, sub_eq_add_neg]
     _ ≤ p * x ^ (n + 1) + q * (-y) ^ (n + 1) := by gcongr
 
+/-- A signed law on `ℤˣ × ℤˣ` of mass one is the product of its marginals plus the determinant,
+with the sign `s t`. -/
+private theorem eq_sum_mul_sum_add_mul_det (p : ℤˣ → ℤˣ → ℝ)
+    (h : p 1 1 + p 1 (-1) + p (-1) 1 + p (-1) (-1) = 1) (s t : ℤˣ) :
+    p s t = (p s 1 + p s (-1)) * (p 1 t + p (-1) t) +
+      (s : ℝ) * (t : ℝ) * (p 1 1 * p (-1) (-1) - p 1 (-1) * p (-1) 1) := by
+  rcases Int.units_eq_one_or s with rfl | rfl <;> rcases Int.units_eq_one_or t with rfl | rfl <;>
+    simp only [Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one]
+  · linear_combination (-p 1 1) * h
+  · linear_combination (-p 1 (-1)) * h
+  · linear_combination (-p (-1) 1) * h
+  · linear_combination (-p (-1) (-1)) * h
+
 /-- **A positively correlated pair of signs.** A law `p` on `ℤˣ × ℤˣ` with marginals `a`, `b` and
 nonnegative covariance is `p s t = a s * b t * (1 + r * (s - 𝔼 s) * (t - 𝔼 t))` with `r ≥ 0`;
 the covariance is `4 * (p 1 1 * p (-1) (-1) - p 1 (-1) * p (-1) 1)`. -/
@@ -67,18 +80,10 @@ theorem exists_nonneg_correlation_units {p : ℤˣ → ℤˣ → ℝ} (hp : ∀ 
   have ha0 : ∀ s, 0 ≤ a s := fun s => ha s ▸ add_nonneg (hp _ _) (hp _ _)
   have hb0 : ∀ t, 0 ≤ b t := fun t => hb t ▸ add_nonneg (hp _ _) (hp _ _)
   have h1' : b 1 + b (-1) = 1 := by
-    rw [← h1, ← ha, ← ha, ← hb, ← hb]
-    ring
+    rw [← h1, ← ha, ← ha, ← hb, ← hb]; ring
   have hid : ∀ s t : ℤˣ, p s t = a s * b t + (s : ℝ) * (t : ℝ) * d := fun s t => by
-    have hsum : p 1 1 + p 1 (-1) + p (-1) 1 + p (-1) (-1) = 1 := by
-      rw [← h1, ← ha, ← ha]
-      ring
-    rcases Int.units_eq_one_or s with rfl | rfl <;> rcases Int.units_eq_one_or t with rfl | rfl <;>
-      simp only [← ha, ← hb, hd, Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one]
-    · linear_combination (-p 1 1) * hsum
-    · linear_combination (-p 1 (-1)) * hsum
-    · linear_combination (-p (-1) 1) * hsum
-    · linear_combination (-p (-1) (-1)) * hsum
+    rw [← ha, ← hb]
+    exact eq_sum_mul_sum_add_mul_det p (by rw [← h1, ← ha, ← ha]; ring) s t
   set D := 4 * (a 1 * a (-1)) * (b 1 * b (-1)) with hD
   have hD0 : 0 ≤ D := mul_nonneg (mul_nonneg zero_le_four (mul_nonneg (ha0 _) (ha0 _)))
     (mul_nonneg (hb0 _) (hb0 _))
@@ -106,8 +111,7 @@ theorem exists_nonneg_correlation_units {p : ℤˣ → ℤˣ → ℝ} (hp : ∀ 
         simp only [hD, ea, eb, Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one] <;> ring
     rcases eq_or_ne D 0 with h | h
     · simp [hdeg h]
-    · rw [mul_left_comm, hprod]
-      field_simp
+    · rw [mul_left_comm, hprod]; field_simp
   refine ⟨d / D, div_nonneg hd0 hD0, fun s t => ?_⟩
   have heq : p s t = a s * b t *
       (1 + d / D * (((s : ℝ) - (a 1 - a (-1))) * ((t : ℝ) - (b 1 - b (-1))))) := by

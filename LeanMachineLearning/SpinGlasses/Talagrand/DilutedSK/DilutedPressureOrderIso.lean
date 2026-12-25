@@ -73,7 +73,7 @@ theorem dilutedPressure_eq_of_orderIso (e : ι ≃o ι') (θ : T → (Fin p → 
     dilutedPressure ι p θ ν γ = dilutedPressure ι' p θ ν γ := by
   have hcard : Fintype.card ι = Fintype.card ι' := Fintype.card_congr e.toEquiv
   let cl := clauseEquiv (p := p) e.toEquiv
-  rw [dilutedPressure, dilutedPressure, hcard, ← Fintype.card_congr e.toEquiv,
+  rw [dilutedPressure, dilutedPressure, ← hcard,
     integral_pi_comp_equiv (μ := (poissonMeasure (γ / ((Fintype.card ι - 1).choose (p - 1) :
       ℝ)).toNNReal).prod (Measure.infinitePi fun _ : ℕ => ν)) cl]
   congr 2

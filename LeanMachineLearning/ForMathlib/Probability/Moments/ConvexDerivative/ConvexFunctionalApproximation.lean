@@ -59,6 +59,17 @@ theorem sub_le_mul_log_integral_exp_sub_integral {V : Submodule ℝ (Ω → ℝ)
   have h3 := mul_le_mul_of_nonneg_left (hl g hg) hs.1.le
   linarith
 
+/-- The extrapolation from `a` through `a'` with the factor `r` is at most `(1 + 2 r) b` when `a`
+and `a'` are at most `b` in absolute value. -/
+private theorem abs_add_mul_sub_le {a a' b r : ℝ} (hr : 0 ≤ r) (ha : |a| ≤ b) (ha' : |a'| ≤ b) :
+    |a + r * (a' - a)| ≤ (1 + 2 * r) * b := by
+  calc |a + r * (a' - a)| ≤ |a| + r * (|a'| + |a|) := by
+        refine (abs_add_le _ _).trans (add_le_add_right ?_ _)
+        rw [abs_mul, abs_of_nonneg hr]
+        exact mul_le_mul_of_nonneg_left (abs_sub _ _) hr
+    _ ≤ b + r * (b + b) := by gcongr
+    _ = _ := by ring
+
 /-- If `u n → u` almost everywhere, with `|u n| ≤ c * B` and `exp (c * B)` integrable, then the
 integrals of `exp (u n)` converge. -/
 private theorem tendsto_integral_exp_of_abs_le {u : ℕ → Ω → ℝ} {v B : Ω → ℝ} {c : ℝ}
@@ -114,23 +125,17 @@ theorem tendstoUniformly_of_convexOn_of_tendsto_ae {V : Submodule ℝ (Ω → �
   have hs0 := inv_pos.2 hs.1
   -- the bracket of the extrapolation inequality converges to `J` in both directions
   have hJlt : J < |J| + 1 := (le_abs_self J).trans_lt (lt_add_one _)
-  have hb : ∀ {a b : ℝ}, |a| ≤ b → ∀ {a'}, |a'| ≤ b → |a + s⁻¹ * (a' - a)| ≤ (1 + 2 * s⁻¹) * b := by
-    intro a b ha a' ha'
-    calc |a + s⁻¹ * (a' - a)| ≤ |a| + s⁻¹ * (|a'| + |a|) := by
-          refine (abs_add_le _ _).trans (add_le_add_right ?_ _)
-          rw [abs_mul, abs_of_pos hs0]
-          exact mul_le_mul_of_nonneg_left (abs_sub _ _) hs0.le
-      _ ≤ b + s⁻¹ * (b + b) := by gcongr
-      _ = _ := by ring
   have h1 := (hlog.tendsto.comp (tendsto_integral_exp_of_abs_le (μ := μ) (v := f)
     (u := fun n ω => g n ω + s⁻¹ * (f ω - g n ω)) (c := 1 + 2 * s⁻¹) (B := B)
     (fun n => (hgm n).add ((hfm.sub (hgm n)).const_mul _))
-    (fun n => by filter_upwards [hfB, hgB n] with ω h h' using hb h' h) (hB _)
+    (fun n => by filter_upwards [hfB, hgB n] with ω h h' using
+      abs_add_mul_sub_le hs0.le h' h) (hB _)
     (hlim.mono fun ω h => by simpa using h.add ((h.const_sub (f ω)).const_mul s⁻¹)))).sub hmean
   have h2 := (hlog.tendsto.comp (tendsto_integral_exp_of_abs_le (μ := μ) (v := f)
     (u := fun n ω => f ω + s⁻¹ * (g n ω - f ω)) (c := 1 + 2 * s⁻¹) (B := B)
     (fun n => hfm.add (((hgm n).sub hfm).const_mul _))
-    (fun n => by filter_upwards [hfB, hgB n] with ω h h' using hb h h') (hB _)
+    (fun n => by filter_upwards [hfB, hgB n] with ω h h' using
+      abs_add_mul_sub_le hs0.le h h') (hB _)
     (hlim.mono fun ω h => by simpa using ((h.sub_const (f ω)).const_mul s⁻¹).const_add (f ω)))
       ).sub_const (∫ ω, f ω ∂μ)
   filter_upwards [h1.eventually_lt_const hJlt, h2.eventually_lt_const hJlt] with n hn1 hn2 i

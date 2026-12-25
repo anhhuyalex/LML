@@ -82,7 +82,7 @@ theorem mem_doublyStochastic_of_coupling [DecidableEq ι] [Nonempty ι] {π : Me
     (h₁ : π.fst = empiricalFiniteMeasure (fun k : ι => k))
     (h₂ : π.snd = empiricalFiniteMeasure (fun k : ι => k)) :
     (fun i j => (Fintype.card ι : ℝ) * (π {(i, j)}).toReal) ∈ doublyStochastic ℝ ι := by
-  have : IsFiniteMeasure π := ⟨by rw [← Measure.fst_univ, h₁]; exact measure_lt_top _ _⟩
+  have : IsFiniteMeasure π := IsCoupling.isFiniteMeasure ⟨h₁, h₂⟩
   have hfin : ∀ p, π {p} ≠ ∞ := fun p => measure_ne_top π _
   have hrow : ∀ i, ∑ j, π {(i, j)} = (Fintype.card ι : ℝ≥0∞)⁻¹ := fun i => by
     rw [← empiricalMeasure_id_singleton i, ← h₁, Measure.fst_apply (measurableSet_singleton _)]
@@ -113,25 +113,23 @@ theorem transportCost_empiricalMeasure_self_eq_iInf_perm (C : ι × ι → ℝ�
       ⨅ σ : Equiv.Perm ι, (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, C (i, σ i) := by
   classical
   refine le_antisymm (le_iInf fun σ => ?_) (le_transportCost fun π hπ => ?_)
-  · refine (transportCost_le_lintegral (π := (empiricalFiniteMeasure fun k => (k,
-      σ k) : Measure (ι × ι))) ⟨?_, ?_⟩
-      _).trans_eq ?_
+  · refine (transportCost_le_lintegral (π := (empiricalFiniteMeasure fun k => (k, σ k) :
+      Measure (ι × ι))) ⟨?_, ?_⟩ _).trans_eq ?_
     · rw [Measure.fst, map_coe_empiricalFiniteMeasure _ measurable_fst]; rfl
     · rw [Measure.snd, map_coe_empiricalFiniteMeasure _ measurable_snd]
       exact congrArg FiniteMeasure.toMeasure (empiricalFiniteMeasure_comp_equiv σ fun k => k)
     · rw [lintegral_empiricalFiniteMeasure_of_measurableSingletonClass]
   rcases isEmpty_or_nonempty ι with hι | hι
   · exact iInf_le_of_le 1 (by simp)
-  obtain ⟨w, hw0, hw1, hP⟩ :=
-    exists_eq_sum_perm_of_mem_doublyStochastic
-      (mem_doublyStochastic_of_coupling hπ.fst_eq hπ.snd_eq)
+  obtain ⟨w, hw0, hw1, hP⟩ := exists_eq_sum_perm_of_mem_doublyStochastic
+    (mem_doublyStochastic_of_coupling hπ.fst_eq hπ.snd_eq)
   have hn : (Fintype.card ι : ℝ) ≠ 0 := by simp
   have hpt : ∀ i j, π {(i, j)} = (Fintype.card ι : ℝ≥0∞)⁻¹ *
       ∑ σ : Equiv.Perm ι, ENNReal.ofReal (w σ) * if σ i = j then 1 else 0 := fun i j => by
     have h := congrFun₂ hP i j
     simp only [Matrix.sum_apply, Matrix.smul_apply, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
       Option.mem_def, Option.some_inj, smul_eq_mul, mul_ite, mul_one, mul_zero] at h
-    have : IsFiniteMeasure π := ⟨by rw [← Measure.fst_univ, hπ.fst_eq]; exact measure_lt_top _ _⟩
+    have := hπ.isFiniteMeasure
     have hs : ∑ σ : Equiv.Perm ι, ENNReal.ofReal (w σ) * (if σ i = j then 1 else 0) =
         ENNReal.ofReal (∑ σ : Equiv.Perm ι, if σ i = j then w σ else 0) := by
       rw [ENNReal.ofReal_sum_of_nonneg fun σ _ => by split_ifs <;> simp [hw0]]

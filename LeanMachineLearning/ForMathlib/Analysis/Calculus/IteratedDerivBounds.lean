@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Support
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 
 /-!
@@ -36,6 +37,36 @@ theorem differentiableAt_and_differentiableAt_deriv_of_eventuallyEq_comp_mul_lef
     h.deriv.trans (.of_eq (funext fun y => deriv_comp_mul_left a g y))
   exact ⟨(hg.comp x hm).congr_of_eventuallyEq h,
     ((hg'.comp x hm).const_smul a).congr_of_eventuallyEq hd⟩
+
+/-- A function `f` which agrees on `[0, A]` with `y ↦ g (A⁻¹ y)` has a right derivative at zero that
+is the limit of its derivatives, if `g` has these properties. -/
+theorem hasDerivWithinAt_zero_and_tendsto_deriv_of_eq_comp_mul_left {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : ℝ → F} {A : ℝ} {d d₀ : F} (hA : 0 < A)
+    (h : ∀ y ∈ Set.Icc 0 A, f y = g (A⁻¹ * y)) (hd : A • d₀ = d)
+    (hg : HasDerivWithinAt g d (Set.Ici 0) 0)
+    (hg' : Filter.Tendsto (deriv g) (nhdsWithin 0 (Set.Ioi 0)) (nhds d)) :
+    HasDerivWithinAt f d₀ (Set.Ici 0) 0 ∧
+      Filter.Tendsto (deriv f) (nhdsWithin 0 (Set.Ioi 0)) (nhds d₀) := by
+  have hd₀ : A⁻¹ • d = d₀ := by rw [← hd, inv_smul_smul₀ hA.ne']
+  have hm : HasDerivAt (fun y => A⁻¹ * y) A⁻¹ 0 := by
+    simpa only [id_eq, mul_one] using (hasDerivAt_id (0 : ℝ)).const_mul A⁻¹
+  constructor
+  · have hr := hg.scomp_of_eq 0 (hm.hasDerivWithinAt (s := Set.Ici 0))
+      (fun y hy => mul_nonneg (inv_nonneg.2 hA.le) hy) (mul_zero _).symm
+    refine hd₀ ▸ hr.congr_of_eventuallyEq_of_mem ?_ Set.self_mem_Ici
+    filter_upwards [Ico_mem_nhdsGE hA] with y hy using h y ⟨hy.1, hy.2.le⟩
+  · have hl : Filter.Tendsto (fun y => A⁻¹ * y) (nhdsWithin 0 (Set.Ioi 0))
+        (nhdsWithin 0 (Set.Ioi 0)) := by
+      simpa only [mul_zero] using
+        (continuous_const_mul A⁻¹).continuousWithinAt.tendsto_nhdsWithin (s := Set.Ioi (0 : ℝ))
+          (t := Set.Ioi 0) (x := 0) fun y hy => mul_pos (inv_pos.2 hA) hy
+    rw [← hd₀]
+    refine ((hg'.comp hl).const_smul A⁻¹).congr' ?_
+    filter_upwards [Ioo_mem_nhdsGT hA] with y hy
+    have he : f =ᶠ[nhds y] fun x => g (A⁻¹ * x) := by
+      filter_upwards [Ioo_mem_nhds hy.1 hy.2] with x hx using h x ⟨hx.1.le, hx.2.le⟩
+    rw [he.deriv_eq]
+    exact (deriv_comp_mul_left A⁻¹ g y).symm
 
 /-- If derivatives through order `n` exist and have norm at most `D`, then `D` is nonnegative
 and every derivative of order less than `n` is `D`-Lipschitz. Here `u : 𝕜 → F` with `𝕜` an

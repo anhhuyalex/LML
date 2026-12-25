@@ -49,20 +49,9 @@ lemma norm_sq_sub_unpack (n d : ℕ) (θ₁ θ₂ : EuclideanSpace ℝ (Fin (n *
           θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ^ 2) +
       ∑ i : Fin n, (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2
           := by
-  rw [EuclideanSpace.real_norm_sq_eq]
-  rw [← Equiv.sum_comp (paramIndexEquiv n d)]
-  rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
-  apply congr_arg₂
-  · apply Finset.sum_congr rfl
-    intro i _
-    apply Finset.sum_congr rfl
-    intro j _
-    change ((θ₁ - θ₂) (paramIndexEquiv n d (Sum.inl (i, j)))) ^ 2 = _
-    simp only [PiLp.sub_apply]
-  · apply Finset.sum_congr rfl
-    intro i _
-    change ((θ₁ - θ₂) (paramIndexEquiv n d (Sum.inr i))) ^ 2 = _
-    simp only [PiLp.sub_apply]
+  rw [EuclideanSpace.real_norm_sq_eq, ← Equiv.sum_comp (paramIndexEquiv n d),
+    Fintype.sum_sum_type, Fintype.sum_prod_type]
+  simp only [PiLp.sub_apply]
 
 /-- Cauchy–Schwarz for a difference: `(x ⬝ᵥ z - y ⬝ᵥ z)² ≤ ‖x - y‖² ‖z‖²`. -/
 lemma dotProduct_sub_sq_le (d : ℕ) (x y z : Fin d → ℝ) :
@@ -109,7 +98,7 @@ most `n⁻¹ (2 R² C₂² Sx² + 3 C₁² Sx)` times the squared parameter diff
 where `Sx = ‖x‖²`. -/
 lemma grad_single_neuron_sub_le (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
     (θ₁ θ₂ : EuclideanSpace ℝ (Fin (n * d + n))) (i : Fin n)
-    (C₁ C₂ R : ℝ) (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂) (hR_nonneg : 0 ≤ R)
+    (C₁ C₂ R : ℝ)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
@@ -121,163 +110,55 @@ lemma grad_single_neuron_sub_le (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → �
     (∑ j : Fin d, (gradW φ n d x θ₁ i j - gradW φ n d x θ₂ i j) ^ 2) +
       (gradA φ n d x θ₁ i - gradA φ n d x θ₂ i) ^ 2 ≤
         (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) * (Wdiff + Adiff) := by
-  dsimp only
-  let Sx := ∑ j : Fin d, x j ^ 2
-  let Wdiff := ∑ j : Fin d, (θ₁ (paramIndexEquiv n d (Sum.inl (i, j))) -
-      θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ^ 2
-  let Adiff := (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2
-  have hSx_nonneg : 0 ≤ Sx := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-  have hWdiff_nonneg : 0 ≤ Wdiff := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-  have hAdiff_nonneg : 0 ≤ Adiff := sq_nonneg _
-  have hroot_sq : ((n : ℝ)⁻¹.sqrt) ^ 2 = (n : ℝ)⁻¹ := by
-    rw [Real.sq_sqrt]
-    positivity
-  let u₁ := (fun j => θ₁ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x
-  let u₂ := (fun j => θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x
-  have hu_diff_sq : (u₁ - u₂) ^ 2 ≤ Wdiff * Sx := by
-    dsimp [u₁, u₂, Wdiff, Sx]
-    exact dotProduct_sub_sq_le d ((fun j => θ₁ (paramIndexEquiv n d (Sum.inl (i, j)))))
-        ((fun j => θ₂ (paramIndexEquiv n d (Sum.inl (i, j))))) x
-  have hφ_sub_sq : (φ u₁ - φ u₂) ^ 2 ≤ C₁ ^ 2 * (Sx * Wdiff) := by
-    have h1 : |φ u₁ - φ u₂| ≤ C₁ * |u₁ - u₂| := hφ_lip u₁ u₂
-    have h2 : |φ u₁ - φ u₂| ^ 2 ≤ (C₁ * |u₁ - u₂|) ^ 2 := by
-      apply (sq_le_sq₀ (abs_nonneg _) _).2 h1
-      exact mul_nonneg hC₁_nonneg (abs_nonneg _)
-    rw [sq_abs, mul_pow, sq_abs] at h2
-    calc
-      (φ u₁ - φ u₂) ^ 2 ≤ C₁ ^ 2 * (u₁ - u₂) ^ 2 := h2
-      _ ≤ C₁ ^ 2 * (Wdiff * Sx) :=
-        mul_le_mul_of_nonneg_left hu_diff_sq (by positivity)
-      _ = C₁ ^ 2 * (Sx * Wdiff) := by ring
-  have hderiv_sub_sq : (deriv φ u₁ - deriv φ u₂) ^ 2 ≤ C₂ ^ 2 * (Sx * Wdiff) := by
-    have h1 : |deriv φ u₁ - deriv φ u₂| ≤ C₂ * |u₁ - u₂| := hderiv_lip u₁ u₂
-    have h2 : |deriv φ u₁ - deriv φ u₂| ^ 2 ≤ (C₂ * |u₁ - u₂|) ^ 2 := by
-      apply (sq_le_sq₀ (abs_nonneg _) _).2 h1
-      exact mul_nonneg hC₂_nonneg (abs_nonneg _)
-    rw [sq_abs, mul_pow, sq_abs] at h2
-    calc
-      (deriv φ u₁ - deriv φ u₂) ^ 2 ≤ C₂ ^ 2 * (u₁ - u₂) ^ 2 := h2
-      _ ≤ C₂ ^ 2 * (Wdiff * Sx) :=
-        mul_le_mul_of_nonneg_left hu_diff_sq (by positivity)
-      _ = C₂ ^ 2 * (Sx * Wdiff) := by ring
-  have hA_term : (gradA φ n d x θ₁ i - gradA φ n d x θ₂ i) ^ 2 ≤
-      (n : ℝ)⁻¹ * (C₁ ^ 2 * Sx * Wdiff) := by
-    dsimp [gradA, u₁, u₂]
-    rw [← mul_sub, mul_pow, hroot_sq]
-    have h_sub : (φ ((fun j => θ₁ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) -
-        φ ((fun j => θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x)) ^ 2 ≤
-        C₁ ^ 2 * (Sx * Wdiff) := hφ_sub_sq
-    have h_prod := mul_le_mul_of_nonneg_left h_sub (by positivity : 0 ≤ (n : ℝ)⁻¹)
-    calc
-      (n : ℝ)⁻¹ * (φ ((fun j => θ₁ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) -
-          φ ((fun j => θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x)) ^ 2
-        ≤ (n : ℝ)⁻¹ * (C₁ ^ 2 * (Sx * Wdiff)) := h_prod
-      _ = (n : ℝ)⁻¹ * (C₁ ^ 2 * Sx * Wdiff) := by ring
-  have hD_sq : (θ₁ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₁ -
-      θ₂ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₂) ^ 2 ≤
-      2 * R ^ 2 * C₂ ^ 2 * Sx * Wdiff + 2 * C₁ ^ 2 * Adiff := by
-    have hsplit : θ₁ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₁ -
-        θ₂ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₂ =
-        θ₁ (paramIndexEquiv n d (Sum.inr i)) * (deriv φ u₁ - deriv φ u₂) +
-        (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) *
-            deriv φ u₂ := by ring
-    rw [hsplit]
-    have h2 := add_sq_le (a := θ₁ (paramIndexEquiv n d (Sum.inr i)) *
-        (deriv φ u₁ - deriv φ u₂))
-      (b := (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) *
-        deriv φ u₂)
-    have ha₁_sq : (θ₁ (paramIndexEquiv n d (Sum.inr i))) ^ 2 ≤ R ^ 2 := by
-      rw [← sq_abs]
-      exact (sq_le_sq₀ (abs_nonneg _) hR_nonneg).2 ha₁
-    have hderiv_sq : (deriv φ u₂) ^ 2 ≤ C₁ ^ 2 := by
-      rw [← sq_abs]
-      exact (sq_le_sq₀ (abs_nonneg _) hC₁_nonneg).2 (hderiv_bound u₂)
-    have hpart1 : (θ₁ (paramIndexEquiv n d (Sum.inr i)) * (deriv φ u₁ - deriv φ u₂)) ^ 2 ≤
-        R ^ 2 * C₂ ^ 2 * Sx * Wdiff := by
-      rw [mul_pow]
-      calc
-        (θ₁ (paramIndexEquiv n d (Sum.inr i))) ^ 2 * (deriv φ u₁ - deriv φ u₂) ^ 2
-          ≤ R ^ 2 * (deriv φ u₁ - deriv φ u₂) ^ 2 :=
-            mul_le_mul_of_nonneg_right ha₁_sq (sq_nonneg _)
-        _ ≤ R ^ 2 * (C₂ ^ 2 * (Sx * Wdiff)) :=
-          mul_le_mul_of_nonneg_left hderiv_sub_sq (by positivity)
-        _ = R ^ 2 * C₂ ^ 2 * Sx * Wdiff := by ring
-    have hpart2 : ((θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) *
-        deriv φ u₂) ^ 2 ≤
-        C₁ ^ 2 * Adiff := by
-      rw [mul_pow]
-      dsimp [Adiff]
-      calc
-        (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2 *
-            (deriv φ u₂) ^ 2
-          ≤ (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2 *
-              C₁ ^ 2 :=
-            mul_le_mul_of_nonneg_left hderiv_sq (sq_nonneg _)
-        _ = C₁ ^ 2 * (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^
-            2 := by ring
-    linarith
-  have hW_term : (∑ j : Fin d, (gradW φ n d x θ₁ i j - gradW φ n d x θ₂ i j) ^ 2) ≤
-      (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 * Wdiff + 2 * C₁ ^ 2 * Sx * Adiff) := by
-    have hj : ∀ j : Fin d, (gradW φ n d x θ₁ i j - gradW φ n d x θ₂ i j) ^ 2 =
-        (n : ℝ)⁻¹ * (θ₁ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₁ -
-            θ₂ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₂) ^ 2 * x j ^ 2 := by
-      intro j
-      dsimp [gradW, u₁, u₂]
-      have : (n : ℝ)⁻¹.sqrt * θ₁ (paramIndexEquiv n d (Sum.inr i)) *
-          deriv φ ((fun j => θ₁ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) * x j -
-             (n : ℝ)⁻¹.sqrt * θ₂ (paramIndexEquiv n d (Sum.inr i)) *
-                 deriv φ ((fun j => θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) * x j =
-             (n : ℝ)⁻¹.sqrt *
-              (θ₁ (paramIndexEquiv n d (Sum.inr i)) *
-                  deriv φ ((fun j => θ₁ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x) -
-               θ₂ (paramIndexEquiv n d (Sum.inr i)) *
-                   deriv φ ((fun j => θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x)) * x j :=
-                   by ring
-      rw [this, mul_pow, mul_pow, hroot_sq]
-    simp_rw [hj]
-    rw [← Finset.mul_sum]
-    have h_sum : (∑ j : Fin d, x j ^ 2) = Sx := rfl
-    rw [h_sum]
-    have h_prod := mul_le_mul_of_nonneg_right hD_sq hSx_nonneg
-    have h_final := mul_le_mul_of_nonneg_left h_prod (by positivity : 0 ≤ (n : ℝ)⁻¹)
-    calc
-      (n : ℝ)⁻¹ * (θ₁ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₁ -
-          θ₂ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₂) ^ 2 * Sx
-        = (n : ℝ)⁻¹ * ((θ₁ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₁ -
-            θ₂ (paramIndexEquiv n d (Sum.inr i)) * deriv φ u₂) ^ 2 * Sx) := by ring
-      _ ≤ (n : ℝ)⁻¹ * ((2 * R ^ 2 * C₂ ^ 2 * Sx * Wdiff + 2 * C₁ ^ 2 * Adiff) * Sx) := h_final
-      _ = (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 * Wdiff + 2 * C₁ ^ 2 * Sx * Adiff) := by ring
-  calc
-    (∑ j : Fin d, (gradW φ n d x θ₁ i j - gradW φ n d x θ₂ i j) ^ 2) +
-        (gradA φ n d x θ₁ i - gradA φ n d x θ₂ i) ^ 2
-      ≤ (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 * Wdiff + 2 * C₁ ^ 2 * Sx * Adiff) +
-          (n : ℝ)⁻¹ * (C₁ ^ 2 * Sx * Wdiff) := add_le_add hW_term hA_term
-    _ = (n : ℝ)⁻¹ * ((2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + C₁ ^ 2 * Sx) * Wdiff +
-          2 * C₁ ^ 2 * Sx * Adiff) := by ring
-    _ ≤ (n : ℝ)⁻¹ * ((2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) * Wdiff +
-          (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) * Adiff) := by
-      apply mul_le_mul_of_nonneg_left _ (by positivity)
-      have hcoeff1 : 2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + C₁ ^ 2 * Sx ≤
-          2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx := by
-        have : C₁ ^ 2 * Sx ≤ 3 * C₁ ^ 2 * Sx := by nlinarith [sq_nonneg C₁]
-        linarith
-      have hcoeff2 : 2 * C₁ ^ 2 * Sx ≤
-          2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx := by
-        have hpos1 : 0 ≤ 2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 := by positivity
-        have hpos2 : 2 * C₁ ^ 2 * Sx ≤ 3 * C₁ ^ 2 * Sx := by linarith [sq_nonneg C₁]
-        linarith
-      have h1 := mul_le_mul_of_nonneg_right hcoeff1 hWdiff_nonneg
-      have h2 := mul_le_mul_of_nonneg_right hcoeff2 hAdiff_nonneg
-      linarith
-    _ = (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) * (Wdiff + Adiff) := by
-      ring
-
+  intro Sx Wdiff Adiff
+  set a₁ := θ₁ (paramIndexEquiv n d (Sum.inr i))
+  set a₂ := θ₂ (paramIndexEquiv n d (Sum.inr i))
+  set u₁ := (fun j => θ₁ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x
+  set u₂ := (fun j => θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x
+  have hSx : 0 ≤ Sx := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hWdiff : 0 ≤ Wdiff := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hAdiff : 0 ≤ Adiff := sq_nonneg _
+  have hroot : ((n : ℝ)⁻¹.sqrt) ^ 2 = (n : ℝ)⁻¹ := Real.sq_sqrt (by positivity)
+  have hu : (u₁ - u₂) ^ 2 ≤ Wdiff * Sx := dotProduct_sub_sq_le d _ _ x
+  have hlip {f : ℝ → ℝ} {C : ℝ} (hf : ∀ u v, |f u - f v| ≤ C * |u - v|) :
+      (f u₁ - f u₂) ^ 2 ≤ C ^ 2 * (Wdiff * Sx) := by
+    have h := pow_le_pow_left₀ (abs_nonneg _) (hf u₁ u₂) 2
+    rw [sq_abs, mul_pow, sq_abs] at h
+    exact h.trans (by gcongr)
+  have ha : a₁ ^ 2 ≤ R ^ 2 := sq_le_sq.2 (ha₁.trans (le_abs_self R))
+  have hd₂ : deriv φ u₂ ^ 2 ≤ C₁ ^ 2 := sq_le_sq.2 ((hderiv_bound u₂).trans (le_abs_self C₁))
+  have hD : (a₁ * deriv φ u₁ - a₂ * deriv φ u₂) ^ 2 ≤
+      2 * (R ^ 2 * (C₂ ^ 2 * (Wdiff * Sx)) + Adiff * C₁ ^ 2) :=
+    calc (a₁ * deriv φ u₁ - a₂ * deriv φ u₂) ^ 2
+        = (a₁ * (deriv φ u₁ - deriv φ u₂) + (a₁ - a₂) * deriv φ u₂) ^ 2 := by ring
+      _ ≤ 2 * (a₁ ^ 2 * (deriv φ u₁ - deriv φ u₂) ^ 2 + Adiff * deriv φ u₂ ^ 2) := by
+          rw [← mul_pow, ← mul_pow]
+          exact add_sq_le
+      _ ≤ _ := by
+          gcongr
+          exact hlip hderiv_lip
+  have hW : ∑ j : Fin d, (gradW φ n d x θ₁ i j - gradW φ n d x θ₂ i j) ^ 2 =
+      (n : ℝ)⁻¹ * ((a₁ * deriv φ u₁ - a₂ * deriv φ u₂) ^ 2 * Sx) := by
+    rw [← hroot, Finset.mul_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by simp only [gradW, a₁, a₂, u₁, u₂]; ring
+  have hA : (gradA φ n d x θ₁ i - gradA φ n d x θ₂ i) ^ 2 = (n : ℝ)⁻¹ * (φ u₁ - φ u₂) ^ 2 := by
+    rw [← hroot]
+    simp only [gradA, u₁, u₂]
+    ring
+  have hrest : 0 ≤ (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 * Adiff + 2 * C₁ ^ 2 * Sx * Wdiff +
+      C₁ ^ 2 * Sx * Adiff) := by positivity
+  calc _ ≤ (n : ℝ)⁻¹ * (2 * (R ^ 2 * (C₂ ^ 2 * (Wdiff * Sx)) + Adiff * C₁ ^ 2) * Sx) +
+        (n : ℝ)⁻¹ * (C₁ ^ 2 * (Wdiff * Sx)) := by
+        rw [hW, hA]
+        gcongr
+        exact hlip hφ_lip
+    _ ≤ _ := le_of_sub_nonneg (hrest.trans_eq (by ring))
 
 /-- Lipschitz bound for the full gradient: summing the single-neuron bounds gives `‖∇f(θ₁) -
 ∇f(θ₂)‖² ≤ n⁻¹ (2 R² C₂² Sx² + 3 C₁² Sx) ‖θ₁ - θ₂‖²`. -/
 lemma grad_sum_neurons_sub_le (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
     (θ₁ θ₂ : EuclideanSpace ℝ (Fin (n * d + n)))
-    (C₁ C₂ R : ℝ) (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂) (hR_nonneg : 0 ≤ R)
+    (C₁ C₂ R : ℝ)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
@@ -297,7 +178,7 @@ lemma grad_sum_neurons_sub_le (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
              (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2) :=
                  by
     intro i
-    exact grad_single_neuron_sub_le φ n d x θ₁ θ₂ i C₁ C₂ R hC₁_nonneg hC₂_nonneg hR_nonneg
+    exact grad_single_neuron_sub_le φ n d x θ₁ θ₂ i C₁ C₂ R
       hφ_lip hderiv_bound hderiv_lip (ha₁ i)
   rw [← Finset.sum_add_distrib]
   calc
@@ -326,7 +207,7 @@ The `1 / √n` scaling rate is explicit. -/
 theorem outputJacobian_netFromParams_frobenius_sub_le
     (φ : ℝ → ℝ) (n d m : ℕ) (hn : 0 < n) (X : Fin m → Fin d → ℝ)
     (θ₁ θ₂ : EuclideanSpace ℝ (Fin (n * d + n)))
-    (C₁ C₂ R : ℝ) (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂) (hR_nonneg : 0 ≤ R)
+    (C₁ C₂ R : ℝ)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
@@ -341,52 +222,18 @@ theorem outputJacobian_netFromParams_frobenius_sub_le
       outputJacobian (netFromParams φ n d) X θ₂‖ ≤
         (K / Real.sqrt (n : ℝ)) * ‖θ₁ - θ₂‖ := by
   dsimp only
-  let S : Fin m → ℝ := fun α => ∑ j : Fin d, X α j ^ 2
-  let term : Fin m → ℝ := fun α => 2 * R ^ 2 * C₂ ^ 2 * (S α) ^ 2 + 3 * C₁ ^ 2 * S α
-  let K := Real.sqrt (∑ α : Fin m, term α)
-  have hK_nonneg : 0 ≤ K := Real.sqrt_nonneg _
-  have hroot_n_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
-  have h_single : ∀ α : Fin m,
-      (∑ i : Fin n, ∑ j : Fin d,
-        (gradW φ n d (X α) θ₁ i j - gradW φ n d (X α) θ₂ i j) ^ 2) +
-      ∑ i : Fin n, (gradA φ n d (X α) θ₁ i - gradA φ n d (X α) θ₂ i) ^ 2 ≤
-        (n : ℝ)⁻¹ * term α * ‖θ₁ - θ₂‖ ^ 2 := by
-    intro α
-    exact grad_sum_neurons_sub_le φ n d (X α) θ₁ θ₂ C₁ C₂ R hC₁_nonneg hC₂_nonneg hR_nonneg
-      hφ_lip hderiv_bound hderiv_lip ha₁
-  have h_norm_sq := outputJacobian_sub_frobenius_norm_sq φ n d m X θ₁ θ₂ hφ₁ hφ₂
-  have h_sum_le :
-      ‖outputJacobian (netFromParams φ n d) X θ₁ -
-          outputJacobian (netFromParams φ n d) X θ₂‖ ^ 2 ≤
-        (K / Real.sqrt (n : ℝ)) ^ 2 * ‖θ₁ - θ₂‖ ^ 2 := by
-    rw [h_norm_sq]
-    rw [← Finset.sum_add_distrib]
-    calc
-      ∑ α : Fin m,
-          ((∑ i : Fin n, ∑ j : Fin d,
-            (gradW φ n d (X α) θ₁ i j - gradW φ n d (X α) θ₂ i j) ^ 2) +
-          ∑ i : Fin n, (gradA φ n d (X α) θ₁ i - gradA φ n d (X α) θ₂ i) ^ 2)
-        ≤ ∑ α : Fin m, (n : ℝ)⁻¹ * term α * ‖θ₁ - θ₂‖ ^ 2 := by
-          apply Finset.sum_le_sum
-          intro α _
-          exact h_single α
-      _ = (n : ℝ)⁻¹ * (∑ α : Fin m, term α) * ‖θ₁ - θ₂‖ ^ 2 := by
-        simp_rw [mul_assoc]
-        rw [← Finset.mul_sum]
-        rw [show (∑ α : Fin m, term α * ‖θ₁ - θ₂‖ ^ 2) =
-            (∑ α : Fin m, term α) * ‖θ₁ - θ₂‖ ^ 2 by rw [← Finset.sum_mul]]
-      _ = (K / Real.sqrt (n : ℝ)) ^ 2 * ‖θ₁ - θ₂‖ ^ 2 := by
-        have h_sum_nonneg : 0 ≤ ∑ α : Fin m, term α := by
-          apply Finset.sum_nonneg
-          intro α _
-          dsimp [term, S]
-          positivity
-        have hK_sq : K ^ 2 = ∑ α : Fin m, term α := Real.sq_sqrt h_sum_nonneg
-        have hroot_sq : (Real.sqrt (n : ℝ)) ^ 2 = (n : ℝ) := Real.sq_sqrt (by positivity)
-        rw [div_pow, hK_sq, hroot_sq]
-        ring
-  rw [← mul_pow] at h_sum_le
-  exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp h_sum_le
+  have h0 : 0 ≤ ∑ α : Fin m, (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, X α j ^ 2) ^ 2 +
+      3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2)) := by positivity
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [outputJacobian_sub_frobenius_norm_sq φ n d m X θ₁ θ₂ hφ₁ hφ₂, ← Finset.sum_add_distrib]
+  refine (Finset.sum_le_sum fun α _ => grad_sum_neurons_sub_le φ n d (X α) θ₁ θ₂ C₁ C₂ R
+    hφ_lip hderiv_bound hderiv_lip ha₁).trans_eq ?_
+  have hK : (Real.sqrt (∑ α : Fin m, (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, X α j ^ 2) ^ 2 +
+      3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2))) / Real.sqrt (n : ℝ)) ^ 2 =
+      (n : ℝ)⁻¹ * ∑ α : Fin m, (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, X α j ^ 2) ^ 2 +
+        3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2)) := by
+    rw [div_pow, Real.sq_sqrt h0, Real.sq_sqrt n.cast_nonneg, div_eq_inv_mul]
+  rw [← Finset.sum_mul, ← Finset.mul_sum, mul_pow, hK]
 
 /-- **Second-order Taylor bound for the packed two-layer network.** The network `netFromParams`
 trains both the hidden weights and the readout weights, so its linearization at `θ₀` involves the
@@ -399,7 +246,7 @@ For a single test input use `m = 1`. -/
 theorem norm_trainingOutputs_netFromParams_sub_linearization_le
     (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) (n d m : ℕ) (hn : 0 < n) (X : Fin m → Fin d → ℝ)
     (θ₀ θ : EuclideanSpace ℝ (Fin (n * d + n)))
-    (C₁ C₂ R : ℝ) (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂) (hR_nonneg : 0 ≤ R)
+    (C₁ C₂ R : ℝ)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
@@ -414,8 +261,8 @@ theorem norm_trainingOutputs_netFromParams_sub_linearization_le
       fun _ => hφ.differentiableAt).differentiableAt)
     (fun z _ => by
       rw [norm_sub_rev (outputJacobian _ X z), norm_sub_rev z θ₀]
-      exact outputJacobian_netFromParams_frobenius_sub_le φ n d m hn X θ₀ z C₁ C₂ R hC₁_nonneg
-        hC₂_nonneg hR_nonneg hφ_lip hderiv_bound hderiv_lip (fun _ _ => hφ.differentiableAt)
+      exact outputJacobian_netFromParams_frobenius_sub_le φ n d m hn X θ₀ z C₁ C₂ R
+        hφ_lip hderiv_bound hderiv_lip (fun _ _ => hφ.differentiableAt)
         (fun _ _ => hφ.differentiableAt) ha)
     le_rfl
 
@@ -426,7 +273,7 @@ theorem norm_trainingOutputs_netFromParams_sub_linearization_le
 theorem abs_netFromParams_sub_linearization_le
     (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) (n d : ℕ) (hn : 0 < n) (x : Fin d → ℝ)
     (θ₀ θ : EuclideanSpace ℝ (Fin (n * d + n)))
-    (C₁ C₂ R : ℝ) (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂) (hR_nonneg : 0 ≤ R)
+    (C₁ C₂ R : ℝ)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
@@ -436,7 +283,7 @@ theorem abs_netFromParams_sub_linearization_le
       (Real.sqrt (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, x j ^ 2) ^ 2 +
         3 * C₁ ^ 2 * (∑ j : Fin d, x j ^ 2)) / Real.sqrt (n : ℝ)) / 2 * ‖θ - θ₀‖ ^ 2 := by
   have h := norm_trainingOutputs_netFromParams_sub_linearization_le φ hφ n d 1 hn (fun _ => x)
-    θ₀ θ C₁ C₂ R hC₁_nonneg hC₂_nonneg hR_nonneg hφ_lip hderiv_bound hderiv_lip ha
+    θ₀ θ C₁ C₂ R hφ_lip hderiv_bound hderiv_lip ha
   have hcoord : ∀ v : EuclideanSpace ℝ (Fin 1), ‖v‖ = |v 0| := fun v => by
     simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
   rw [hcoord] at h
@@ -454,7 +301,7 @@ the one-point dataset `{x}`, whose Jacobian is the row `∇f(x; θ)`. -/
 theorem norm_gradParams_sub_le
     (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) (n d : ℕ) (hn : 0 < n) (x : Fin d → ℝ)
     (θ₀ θ : EuclideanSpace ℝ (Fin (n * d + n)))
-    (C₁ C₂ R : ℝ) (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂) (hR_nonneg : 0 ≤ R)
+    (C₁ C₂ R : ℝ)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
@@ -463,7 +310,7 @@ theorem norm_gradParams_sub_le
       (Real.sqrt (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, x j ^ 2) ^ 2 +
         3 * C₁ ^ 2 * (∑ j : Fin d, x j ^ 2)) / Real.sqrt (n : ℝ)) * ‖θ - θ₀‖ := by
   have h := outputJacobian_netFromParams_frobenius_sub_le φ n d 1 hn (fun _ => x) θ₀ θ C₁ C₂ R
-    hC₁_nonneg hC₂_nonneg hR_nonneg hφ_lip hderiv_bound hderiv_lip (fun _ _ => hφ.differentiableAt)
+    hφ_lip hderiv_bound hderiv_lip (fun _ _ => hφ.differentiableAt)
     (fun _ _ => hφ.differentiableAt) ha
   simp only [Finset.univ_unique, Finset.sum_singleton] at h
   rw [norm_sub_rev θ₀ θ] at h

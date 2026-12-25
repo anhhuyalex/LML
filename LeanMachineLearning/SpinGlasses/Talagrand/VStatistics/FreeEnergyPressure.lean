@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
@@ -24,7 +24,7 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5. The repository's `N + 1` is the b
 * `SpinGlasses.abs_pStar_sub_Wfun_le_of_increment`: the telescoping of (5.100) into (5.91), for any
   bound on the increments;
 * `SpinGlasses.exists_abs_pStar_sub_Wfun_le`: (5.91), `|p*_{N,M} - W(α, q)| ≤ K / √(N+1)` for
-  `4 e⁴ α D ≤ 1` and `D ≥ 1`. The rate `K/(N+1)` is in `FreeEnergyPressureSharp.lean`.
+  `4 e⁴ α D ≤ 1` and `D ≥ 1`. The rate `K/(N+1)` is in `FreeEnergyRSSharp.lean`.
 
 The proof of (5.100) compares the interaction of the new constraint with the old Gibbs law to the
 selected field `γ_{α,q}` (`abs_integral_integral_log_sub_le`) and bounds the Gibbs first moment of
@@ -52,63 +52,53 @@ theorem abs_pStar_increment_sub_Epress_le {N M : ℕ} {u : ℝ → ℝ → ℝ} 
     |((N : ℝ) + 1) * (pStar[N, M + 1, u, q] - pStar[N, M, u, q]) -
       Epress[u, (M : ℝ) / ((N : ℝ) + 1), q]| ≤
         Real.exp 2 * √(8 * (1 / ((N : ℝ) + 1) * D)) := by
-  let P := Measure.pi fun _ : Fin M => γ
-  let c := 1 / ((N : ℝ) + 1)
-  let θ (z ξ : Fin M → ℝ) (i : Fin M) := √q * z i + √(1 - q) * ξ i
-  have key := mul_sub_pStar_succ_eq_integral_log (N := N) (M := M) (q := q) hu hum hsymm
-  have hc : 0 ≤ c := by dsimp [c]; positivity
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
-  have hmass : (M : ℝ) / ((N : ℝ) + 1) = c * M := by simp [c, div_eq_mul_inv, mul_comm]
-  have hsmall' : 4 * Real.exp 4 * (c * M) * D ≤ 1 := by rwa [← hmass]
-  have hum' : ∀ x, Measurable (u · x) := fun x => hum.comp (measurable_id.prodMk measurable_const)
-  obtain ⟨hψm, hψb, -⟩ := fieldFixedPoint_spec hu hum' huc (by positivity) hsmall' q
-  have hαD : c * M * D ≤ 1 := by
-    have h4 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
-      have := Real.add_one_le_exp (4 : ℝ)
-      linarith
-    nlinarith [mul_nonneg (mul_nonneg hc (Nat.cast_nonneg M)) hD]
-  dsimp only at key
-  rw [key]
-  have hE : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) => pairFieldEnergy c u (θ p.1 p.2) :=
-    (measurable_pairFieldSum hum c univ measurable_pi_apply).comp
-      (measurable_pi_iff.mpr fun i => by dsimp [θ]; fun_prop)
-  have hprob (z : Fin M → ℝ) :
-      IsProbabilityMeasure (P.tilted fun ξ => pairFieldEnergy c u (θ z ξ)) :=
-    isProbabilityMeasure_pi_tilted_pairFieldEnergy hum hu c q z
-  have hsum {n : ℕ} (s : Fin n → ℝ) (x : ℝ) : |c * ∑ k, u (s k) x| ≤ c * n * D := by
-    simpa using abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun k _ => hu (s k) x
-  let T (z' ξ' : ℝ) := √q * z' + √(1 - q) * ξ'
-  have hT : Measurable fun p : ℝ × ℝ => T p.1 p.2 := by dsimp [T]; fun_prop
+  obtain ⟨c, hcN⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
+  have hc : 0 ≤ c := by rw [hcN]; positivity
+  have hcD : 0 ≤ c * D := mul_nonneg hc ((abs_nonneg _).trans (hu 0 0))
+  have hmass : (M : ℝ) / ((N : ℝ) + 1) = c * M := by rw [hcN, one_div_mul_eq_div]
+  rw [mul_sub_pStar_succ_eq_integral_log hu hum hsymm, hmass, ← hcN]
+  rw [hmass] at hsmall
+  obtain ⟨hψm, hψb, hfix⟩ := fieldFixedPoint_spec hu
+    (fun x => hum.comp (measurable_id.prodMk measurable_const)) huc (by positivity) hsmall q
+  rw [mul_assoc] at hsmall
+  have hone : c * M * D ≤ 1 :=
+    le_one_of_four_mul_exp_four_mul_le_one (by nlinarith [M.cast_nonneg (α := ℝ)]) hsmall
+  have hE := measurable_pairFieldEnergy_mul_add_mul (M := M) hum c √q √(1 - q)
+  have hb (z a : Fin M → ℝ) (y : ℝ) : |c * ∑ k, u (√q * z k + √(1 - q) * a k) y| ≤ 1 := by
+    have h := abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun k _ =>
+      hu (√q * z k + √(1 - q) * a k) y
+    rw [card_univ, Fintype.card_fin] at h
+    exact h.trans hone
+  have hX (y : ℝ) : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
+      c * ∑ k, u (√q * p.1 k + √(1 - q) * p.2 k) y - fieldFixedPoint u (c * M) q y :=
+    ((Finset.measurable_sum univ fun k _ => hum.comp
+      (Measurable.prodMk (by fun_prop) measurable_const)).const_mul c).sub_const _
+  have hS (y : ℝ) : 𝔼ξ⟨|c * ∑ k, u (√q * z k + √(1 - q) * ξ k) y -
+      fieldFixedPoint u (c * M) q y|⟩[z, ξ : Fin M; pairFieldEnergy c u, q] ≤ √(8 * (c * D)) := by
+    refine (integral_integral_tilted_abs_le_sqrt (μ := Measure.pi fun _ : Fin M => γ)
+      (E := fun z ξ : Fin M → ℝ => pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k) hE
+      (P := Measure.pi fun _ : Fin M => γ)
+      (G := fun z a : Fin M → ℝ =>
+        c * ∑ k, u (√q * z k + √(1 - q) * a k) y - fieldFixedPoint u (c * M) q y)
+      (hX y) (C := 2) fun z a => ?_).trans (Real.sqrt_le_sqrt
+      (integral_integral_sq_empiricalField_le hum hu hsymm hc q hsmall hψm hfix y))
+    exact (abs_sub _ _).trans ((add_le_add (hb z a y) (hψb y)).trans_eq one_add_one_eq_two)
+  have hT : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
   have hF : Measurable fun p : (((Fin M → ℝ) × (Fin M → ℝ)) × ℝ) × ℝ =>
-      c * ∑ i, u (θ p.1.1.1 p.1.1.2 i) (T p.1.2 p.2) := by
-    refine (Finset.measurable_sum univ fun i _ => ?_).const_mul c
-    refine hum.comp (Measurable.prodMk ?_ ?_)
-    · fun_prop
-    · fun_prop
-  have hG : Measurable fun p : ℝ × ℝ => fieldFixedPoint u (c * M) q (T p.1 p.2) := hψm.comp hT
-  have hFb (z a : Fin M → ℝ) (z' ξ' : ℝ) : |c * ∑ i, u (θ z a i) (T z' ξ')| ≤ 1 :=
-    (hsum (θ z a) (T z' ξ')).trans hαD
-  have hS (z' ξ' : ℝ) : ∫ z, ∫ a, |c * ∑ i, u (θ z a i) (T z' ξ') -
-      fieldFixedPoint u (c * M) q (T z' ξ')| ∂(P.tilted fun ξ => pairFieldEnergy c u (θ z ξ)) ∂P ≤
-        √(8 * (c * D)) := by
-    have h98 := integral_integral_sq_empiricalField_sub_fieldFixedPoint_le hum hu huc hsymm q
-      hsmall (T z' ξ')
-    dsimp only at h98
-    refine (integral_integral_tilted_abs_le_sqrt (μ := P)
-      (E := fun z ξ => pairFieldEnergy c u (θ z ξ)) hE (P := P)
-      (G := fun z a => c * ∑ i, u (θ z a i) (T z' ξ') - fieldFixedPoint u (c * M) q (T z' ξ'))
-      ?_ (C := 2) fun z a => ?_).trans
-      (Real.sqrt_le_sqrt h98)
-    · refine ((Finset.measurable_sum univ fun i _ => ?_).const_mul c).sub_const _
-      exact hum.comp (Measurable.prodMk (by fun_prop) measurable_const)
-    · exact (abs_sub _ _).trans ((add_le_add ((hsum _ _).trans hαD) (hψb _)).trans_eq (by norm_num))
-  have hmain := abs_integral_integral_log_sub_le (μ := P)
-    (E := fun z ξ => pairFieldEnergy c u (θ z ξ)) hE hprob (P := P) (ρ := γ) (ν := γ)
-    (F := fun z a z' ξ' => c * ∑ i, u (θ z a i) (T z' ξ'))
-    (G := fun z' ξ' => fieldFixedPoint u (c * M) q (T z' ξ')) (B := 1) (S := √(8 * (c * D)))
-    hF hG hFb (fun z' ξ' => hψb _) hS
-  rw [hmass]
-  simpa only [mul_one] using hmain
+      c * ∑ k, u (√q * p.1.1.1 k + √(1 - q) * p.1.1.2 k) (√q * p.1.2 + √(1 - q) * p.2) :=
+    (measurable_freshPairField hum c √q √(1 - q)).comp
+      (f := fun p : (((Fin M → ℝ) × (Fin M → ℝ)) × ℝ) × ℝ =>
+        ((p.1.1.1, p.1.2), (p.1.1.2, p.2))) (by fun_prop)
+  have h := abs_integral_integral_log_sub_le (μ := Measure.pi fun _ : Fin M => γ)
+    (E := fun z ξ : Fin M → ℝ => pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k) hE
+    (isProbabilityMeasure_pi_tilted_pairFieldEnergy hum hu c q)
+    (P := Measure.pi fun _ : Fin M => γ) (ρ := γ) (ν := γ)
+    (F := fun (z a : Fin M → ℝ) z' ξ' =>
+      c * ∑ k, u (√q * z k + √(1 - q) * a k) (√q * z' + √(1 - q) * ξ'))
+    (G := fun z' ξ' => fieldFixedPoint u (c * M) q (√q * z' + √(1 - q) * ξ')) (B := 1)
+    (S := √(8 * (c * D))) hF (hψm.comp hT) (fun z a z' ξ' => hb z a _) (fun _ _ => hψb _)
+    fun z' ξ' => hS (√q * z' + √(1 - q) * ξ')
+  rwa [mul_one] at h
 
 /-- **Talagrand (5.100).** There is a universal `c₀` such that for a bounded symmetric
 measurable two-body potential `u`, continuous in its second argument, there is `Kc` with

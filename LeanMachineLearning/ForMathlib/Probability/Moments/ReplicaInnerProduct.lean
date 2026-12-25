@@ -85,8 +85,8 @@ theorem hasDerivAt_integral_inner_prod_self {E : Type*} [NormedAddCommGroup E]
   have hbi : Integrable (fun σ => ⟪b, σ⟫ * X σ) (G s₀) := by
     simpa only [inner_smul_right, mul_comm] using hiX.const_inner (𝕜 := ℝ) b
   simp only [mul_assoc (2 * c)]
-  rw [integral_const_mul, ← integral_mul_sub_const_mul_integral hbi hX, hbX, inner_sub_right,
-    inner_smul_right]
+  rw [integral_const_mul, ← integral_mul_sub_const_mul_integral hbi hX, hbX]
+  simp only [inner_sub_right, inner_smul_right]
   ring
 
 /-- The derivative of the mean inner product of two replicas on `ℝ^ι`, from the derivatives of the
@@ -116,13 +116,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
 /-- The function `c (⟪b, σ⟫ - ⟪b, b⟫)` is square integrable if the norm is. -/
 theorem memLp_const_mul_inner_sub_self (hμ : MemLp (fun σ : E => σ) 2 μ) (b : E) (c : ℝ) :
     MemLp (fun σ => c * (⟪b, σ⟫ - ⟪b, b⟫)) 2 μ :=
-  ((hμ.const_inner b).sub (memLp_const _)).const_mul c
+  MemLp.const_mul (f := fun σ => ⟪b, σ⟫ - ⟪b, b⟫) ((hμ.const_inner b).sub (memLp_const _)) c
 
 /-- The function `c (⟪b, σ⟫ - ⟪b, b⟫)` is centred if `b` is the barycenter. -/
 theorem integral_const_mul_inner_sub_self [CompleteSpace E]
     (hμ : Integrable (fun σ : E => σ) μ) {b : E} (hb : ∫ σ, σ ∂μ = b) (c : ℝ) :
     ∫ σ, c * (⟪b, σ⟫ - ⟪b, b⟫) ∂μ = 0 := by
   rw [integral_const_mul, integral_sub (hμ.const_inner b) (integrable_const _),
-    integral_inner hμ, hb, integral_const, probReal_univ, one_smul, sub_self, mul_zero]
+    integral_inner hμ, hb]
+  simp
 
 end MeasureTheory

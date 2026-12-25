@@ -93,11 +93,11 @@ private theorem mul_abs_add_le_of_isLassoMinimizer {M : Matrix ι ι ℝ} (hM : 
 
 /-- **Optimality conditions of the lasso**: `x` is a minimizer if and only if in each coordinate
 `r - M x` is a subgradient of the penalty. -/
-theorem isLassoMinimizer_iff_forall_le {M : Matrix ι ι ℝ} (hM : IsPositiveSemidefinite M)
+theorem isLassoMinimizer_iff_forall_le {M : Matrix ι ι ℝ} (hM : M.PosSemidef)
     {r x : EuclideanSpace ℝ ι} {lambda μ : ℝ} (hκ : 0 ≤ lambda + 1 / μ) :
     IsLassoMinimizer M r lambda μ x ↔ ∀ i b,
       (lambda + 1 / μ) * |x i| + (r - matVec M x) i * (b - x i) ≤ (lambda + 1 / μ) * |b| := by
-  refine ⟨fun hx => mul_abs_add_le_of_isLassoMinimizer hM.symm hκ hx, fun h w _ => ?_⟩
+  refine ⟨fun hx => mul_abs_add_le_of_isLassoMinimizer hM.isHermitian.isSymm hκ hx, fun h w _ => ?_⟩
   change lassoObjective M r lambda μ x ≤ lassoObjective M r lambda μ w
   have hsum := sum_le_sum fun i (_ : i ∈ univ) => h i (w i)
   rw [sum_add_distrib, ← mul_sum, ← mul_sum] at hsum
@@ -107,14 +107,14 @@ theorem isLassoMinimizer_iff_forall_le {M : Matrix ι ι ℝ} (hM : IsPositiveSe
     refine sum_congr rfl fun i _ => ?_
     simp only [PiLp.sub_apply, RCLike.inner_apply, conj_trivial]
     ring
-  have hw := quadraticLoss_add hM.symm r x (w - x)
+  have hw := quadraticLoss_add hM.isHermitian.isSymm r x (w - x)
   rw [add_sub_cancel, hinner] at hw
   rw [lassoObjective_eq_add_sum_abs, lassoObjective_eq_add_sum_abs, hw]
-  linarith [hM.nonneg (w - x)]
+  linarith [inner_matVec_self_nonneg hM (w - x)]
 
 /-- **The lasso minimizers are the fixed points of the proximal gradient step**, (12.154). -/
 theorem isLassoMinimizer_iff_eq_softThreshold {M : Matrix ι ι ℝ}
-    (hM : IsPositiveSemidefinite M) {r x : EuclideanSpace ℝ ι} {lambda μ η : ℝ}
+    (hM : M.PosSemidef) {r x : EuclideanSpace ℝ ι} {lambda μ η : ℝ}
     (hκ : 0 ≤ lambda + 1 / μ) (hη : 0 < η) :
     IsLassoMinimizer M r lambda μ x ↔ ∀ i,
       x i = softThreshold (η * (lambda + 1 / μ)) (x i + η * (r - matVec M x) i) := by

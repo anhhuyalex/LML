@@ -49,9 +49,10 @@ private theorem abs_sk_avg_sub_avg_le_mul_pow (hν : skReplicaAverage% N β h ν
       (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ k) + (N + 1 : ℝ)⁻¹ ^ k)) := by
   obtain ⟨hadd, hsmul, -, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
   refine (abs_sk_avg_sub_avg_le N n β h ν hν hfg).trans_eq ?_
-  rw [hsmul, hsmul, hadd, hconst, sk_nu_pair_marginal N β h n ν hν ν₂ hν₂ huv fun x y =>
+  have hpair := sk_nu_pair_marginal N β h n ν hν ν₂ hν₂ huv fun x y =>
     |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
-      fun i : Fin (N + 1) => (y i : ℝ)) - q| ^ k]
+      fun i : Fin (N + 1) => (y i : ℝ)) - q| ^ k
+  simp only [hsmul, hadd, hconst, hpair]
 
 /-- **The effect of the last spin on the weight:** replacing `(R_{ac} - q)^{k+1}` by
 `(R⁻_{ac} - q)^{k+1}` in the average with the factor `ε_xε_y - q`. -/

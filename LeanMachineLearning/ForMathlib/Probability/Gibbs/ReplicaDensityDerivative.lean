@@ -20,6 +20,8 @@ the energies of `n` replicas.  They occur in the proof of Panchenko, Theorem 2.1
 
 ## Main declarations
 
+* `ProbabilityTheory.sub_mul_deriv_cgf_eq_integral`: the derivative of the cumulant generating
+  function of a bounded function, as an average under the normalized exponential weight.
 * `ProbabilityTheory.hasDerivAt_integral_mul_exp_sub_mul_cgf`: the derivative in `t` is an average
   with one more replica.
 * `ProbabilityTheory.integral_mul_exp_sub_mul_cgf_eq_integral`: if all successive derivatives vanish
@@ -45,20 +47,41 @@ theorem measurable_cgf_kernel {η : Kernel W X} [IsSFiniteKernel η] {F : W → 
     (f := fun p => Real.exp (t * F p.1 p.2))
     (Real.measurable_exp.comp (hF.const_mul t)).stronglyMeasurable).measurable.log
 
+/-- The exponential weight of a number `s` of size at most `D`, divided by the `c`-th power of the
+partition function, is at most `exp (|t| (D + |c| B))`. -/
+theorem exp_mul_sub_mul_cgf_le_of_abs_le {μ : Measure X} [IsProbabilityMeasure μ] {Y : X → ℝ}
+    (hY : AEMeasurable Y μ) {B : ℝ} (hB : ∀ x, |Y x| ≤ B) {s D : ℝ} (hs : |s| ≤ D) (c t : ℝ) :
+    Real.exp (t * s - c * cgf Y μ t) ≤ Real.exp (|t| * (D + |c| * B)) := by
+  refine Real.exp_le_exp.2 ((le_abs_self _).trans ((abs_sub _ _).trans ?_))
+  rw [abs_mul, abs_mul, mul_add, mul_left_comm |t|]
+  exact add_le_add (mul_le_mul_of_nonneg_left hs (abs_nonneg t))
+    (mul_le_mul_of_nonneg_left (abs_cgf_le_mul_of_abs_le hY hB t) (abs_nonneg c))
+
 /-- The exponential weight of a sum `s` of size at most `m * B`, divided by the `m`-th power of the
 partition function, is at most `exp (2 m B |t|)`. -/
 theorem exp_mul_sub_mul_cgf_le {μ : Measure X} [IsProbabilityMeasure μ] {Y : X → ℝ}
     (hY : AEMeasurable Y μ) {B : ℝ} (hB : ∀ x, |Y x| ≤ B) {m s : ℝ} (hm : 0 ≤ m)
     (hs : |s| ≤ m * B) (t : ℝ) :
-    Real.exp (t * s - m * cgf Y μ t) ≤ Real.exp (2 * (m * B) * |t|) := by
-  have h1 : |t * s| ≤ |t| * (m * B) := by
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left hs (abs_nonneg t)
-  have h2 : |m * cgf Y μ t| ≤ m * (|t| * B) := by
-    rw [abs_mul, abs_of_nonneg hm]
-    exact mul_le_mul_of_nonneg_left (abs_cgf_le_mul_of_abs_le hY hB t) hm
-  refine Real.exp_le_exp.2 ?_
-  linarith [le_abs_self (t * s - m * cgf Y μ t), abs_sub (t * s) (m * cgf Y μ t)]
+    Real.exp (t * s - m * cgf Y μ t) ≤ Real.exp (2 * (m * B) * |t|) :=
+  (exp_mul_sub_mul_cgf_le_of_abs_le hY hB hs m t).trans_eq
+    (congrArg Real.exp (by rw [abs_of_nonneg hm]; ring))
+
+/-- The derivative of the cumulant generating function of a bounded function `Y`, combined with a
+constant, is an average of `s - c Y` under the normalized exponential weight. -/
+theorem sub_mul_deriv_cgf_eq_integral {μ : Measure X} [IsProbabilityMeasure μ] {Y : X → ℝ}
+    (hY : AEMeasurable Y μ) {B : ℝ} (hB : ∀ᵐ x ∂μ, |Y x| ≤ B) (s c t : ℝ) :
+    s - c * deriv (cgf Y μ) t = ∫ x, Real.exp (t * Y x - cgf Y μ t) * (s - c * Y x) ∂μ := by
+  have hset : integrableExpSet Y μ = Set.univ := integrableExpSet_eq_univ_of_ae_abs_le hY hB
+  have hexp : Integrable (fun x => Real.exp (t * Y x)) μ :=
+    integrable_of_mem_integrableExpSet (by simp [hset])
+  have := isProbabilityMeasure_tilted hexp
+  have hi : Integrable Y (μ.tilted (t * Y ·)) :=
+    .of_bound (hY.aestronglyMeasurable.mono_ac (tilted_absolutelyContinuous _ _)) B
+      (hB.filter_mono (tilted_absolutelyContinuous _ _).ae_le)
+  have h := integral_tilted_mul_eq_cgf (fun x => s - c * Y x) hexp
+  rw [integral_sub (integrable_const _) (hi.const_mul c), integral_const_mul,
+    integral_tilted_mul_self (by simp [hset])] at h
+  simpa using h
 
 /-- **Derivative of a weighted replica average.**  Let `η w` be a probability measure on `X` and let
 `S w` and `F w x` be bounded energies.  The derivative in `t` of the average of
@@ -74,86 +97,53 @@ theorem hasDerivAt_integral_mul_exp_sub_mul_cgf {M : Measure W} [IsFiniteMeasure
   have hFm : ∀ w, Measurable (F w) := fun w => hF.comp measurable_prodMk_left
   have hset : ∀ w, integrableExpSet (F w) (η w) = Set.univ := fun w =>
     integrableExpSet_eq_univ_of_ae_abs_le (hFm w).aemeasurable (ae_of_all _ (hB w))
-  have hexp : ∀ w r, Integrable (fun x => Real.exp (r * F w x)) (η w) := fun w r => by
-    change r ∈ integrableExpSet (F w) (η w)
-    simp [hset]
-  have hcgf : ∀ w r, HasDerivAt (cgf (F w) (η w)) (deriv (cgf (F w) (η w)) r) r := fun w r =>
-    (analyticAt_cgf (by simp [hset])).differentiableAt.hasDerivAt
-  have hd : ∀ w r, HasDerivAt (fun r => Ψ w * Real.exp (r * S w - c * cgf (F w) (η w) r))
+  have hd (w : W) (r : ℝ) : HasDerivAt (fun r => Ψ w * Real.exp (r * S w - c * cgf (F w) (η w) r))
       (Ψ w * (Real.exp (r * S w - c * cgf (F w) (η w) r) *
-        (S w - c * deriv (cgf (F w) (η w)) r))) r := fun w r => by
-    have h := (((hasDerivAt_id r).mul_const (S w)).sub ((hcgf w r).const_mul c)).exp.const_mul (Ψ w)
-    simpa using h
+        (S w - c * deriv (cgf (F w) (η w)) r))) r := by
+    have hcgf := (analyticAt_cgf (X := F w) (μ := η w) (v := r)
+      (by simp [hset])).differentiableAt.hasDerivAt
+    simpa using
+      (((hasDerivAt_id r).mul_const (S w)).sub (hcgf.const_mul c)).exp.const_mul (Ψ w)
   have hm : ∀ r, Measurable fun w => Ψ w * Real.exp (r * S w - c * cgf (F w) (η w) r) := fun r => by
     have := measurable_cgf_kernel (η := η) hF r
     fun_prop
-  have hE : ∀ w r, |r| ≤ |t| + 1 → Real.exp (r * S w - c * cgf (F w) (η w) r) ≤
-      Real.exp ((|t| + 1) * D + |c| * ((|t| + 1) * B)) := fun w r hr => by
-    refine Real.exp_le_exp.2 ((le_abs_self _).trans ((abs_sub _ _).trans ?_))
-    have h1 : |cgf (F w) (η w) r| ≤ |r| * B :=
-      abs_cgf_le_mul_of_abs_le (hFm w).aemeasurable (hB w) r
-    have hB0 : 0 ≤ B := by
-      obtain ⟨x⟩ := (nonempty_of_isProbabilityMeasure (η w))
-      exact (abs_nonneg _).trans (hB w x)
-    rw [abs_mul, abs_mul]
-    gcongr
-    · exact hD w
-    · exact h1.trans (by gcongr)
+  have hdb (w : W) (r : ℝ) : |S w - c * deriv (cgf (F w) (η w)) r| ≤ D + |c| * B := by
+    refine (abs_sub _ _).trans (add_le_add (hD w) ((abs_mul _ _).trans_le ?_))
+    exact mul_le_mul_of_nonneg_left (abs_deriv_cgf_le_of_abs_le (hFm w).aemeasurable
+      (ae_of_all _ (hB w)) r) (abs_nonneg _)
+  have hE (w : W) (r : ℝ) (hr : |r| ≤ |t| + 1) : Real.exp (r * S w - c * cgf (F w) (η w) r) ≤
+      Real.exp ((|t| + 1) * (D + |c| * B)) :=
+    (exp_mul_sub_mul_cgf_le_of_abs_le (hFm w).aemeasurable (hB w) (hD w) c r).trans
+      (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hr ((abs_nonneg _).trans (hdb w r))))
   have hder := hasDerivAt_integral_of_norm_deriv_le (P := M)
     (Φ := fun w r => Ψ w * Real.exp (r * S w - c * cgf (F w) (η w) r)) (t := t)
     (s := Metric.ball t 1)
-    (K := C * (Real.exp ((|t| + 1) * D + |c| * ((|t| + 1) * B)) * (D + |c| * B)))
+    (K := C * (Real.exp ((|t| + 1) * (D + |c| * B)) * (D + |c| * B)))
     (Metric.ball_mem_nhds t one_pos) (fun r => (hm r).aestronglyMeasurable)
     (.of_bound (hm t).aestronglyMeasurable
-      (C * Real.exp ((|t| + 1) * D + |c| * ((|t| + 1) * B))) (ae_of_all _ fun w => by
+      (C * Real.exp ((|t| + 1) * (D + |c| * B))) (ae_of_all _ fun w => by
         rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.abs_exp]
         exact mul_le_mul (hC w) (hE w t (by linarith)) (Real.exp_nonneg _)
           ((abs_nonneg _).trans (hC w))))
     (ae_of_all _ fun w r _ => (hd w r).differentiableAt)
     (ae_of_all _ fun w r hr => by
       have hr' : |r| ≤ |t| + 1 := by
-        have := abs_sub_abs_le_abs_sub r t
         rw [Metric.mem_ball, Real.dist_eq] at hr
-        linarith
-      rw [(hd w r).deriv, norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.abs_exp,
-        Real.norm_eq_abs]
-      have h1 : |S w - c * deriv (cgf (F w) (η w)) r| ≤ D + |c| * B := by
-        refine (abs_sub _ _).trans (add_le_add (hD w) ?_)
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_left (abs_deriv_cgf_le_of_abs_le (hFm w).aemeasurable
-          (ae_of_all _ (hB w)) r) (abs_nonneg _)
-      exact mul_le_mul (hC w) (mul_le_mul (hE w r hr') h1 (abs_nonneg _) (Real.exp_nonneg _))
-        (by positivity) ((abs_nonneg _).trans (hC w)))
+        linarith [abs_sub_abs_le_abs_sub r t]
+      rw [(hd w r).deriv, norm_mul, norm_mul]
+      simp only [Real.norm_eq_abs, Real.abs_exp]
+      exact mul_le_mul (hC w) (mul_le_mul (hE w r hr') (hdb w r) (abs_nonneg _)
+        (Real.exp_nonneg _)) (by positivity) ((abs_nonneg _).trans (hC w)))
   refine hder.congr_deriv (integral_congr_ae (ae_of_all _ fun w => ?_))
   -- the derivative of the logarithm is an average over one more point
-  have h1 : deriv (cgf (F w) (η w)) t =
-      ∫ x, Real.exp (t * F w x - cgf (F w) (η w) t) * F w x ∂η w := by
-    rw [← integral_tilted_mul_self (by simp [hset]), integral_tilted_mul_eq_cgf _ (hexp w t)]
-    rfl
-  have h2 : ∫ x, Real.exp (t * F w x - cgf (F w) (η w) t) ∂η w = 1 := by
-    simp_rw [sub_eq_add_neg, Real.exp_add]
-    rw [integral_mul_const, show ∫ x, Real.exp (t * F w x) ∂η w = Real.exp (cgf (F w) (η w) t) from
-      (exp_cgf (hexp w t)).symm, ← Real.exp_add, add_neg_cancel, Real.exp_zero]
-  have hi : Integrable (fun x => Real.exp (t * F w x - cgf (F w) (η w) t)) (η w) := by
-    simpa only [sub_eq_add_neg, Real.exp_add] using (hexp w t).mul_const _
-  have hi' := hi.mul_bdd (c := B) (hFm w).aestronglyMeasurable (ae_of_all _ (hB w))
   beta_reduce
-  rw [(hd w t).deriv, h1]
-  calc Ψ w * (Real.exp (t * S w - c * cgf (F w) (η w) t) *
-        (S w - c * ∫ x, Real.exp (t * F w x - cgf (F w) (η w) t) * F w x ∂η w))
-      = Ψ w * (Real.exp (t * S w - c * cgf (F w) (η w) t) *
-        ∫ x, S w * Real.exp (t * F w x - cgf (F w) (η w) t) -
-          c * (Real.exp (t * F w x - cgf (F w) (η w) t) * F w x) ∂η w) := by
-        rw [integral_sub (hi.const_mul _) (hi'.const_mul _), integral_const_mul,
-          integral_const_mul, h2, mul_one]
-    _ = _ := by
-        rw [← integral_const_mul, ← integral_const_mul]
-        refine integral_congr_ae (ae_of_all _ fun x => ?_)
-        beta_reduce
-        rw [show t * (S w + F w x) - (c + 1) * cgf (F w) (η w) t =
-          (t * S w - c * cgf (F w) (η w) t) + (t * F w x - cgf (F w) (η w) t) by ring,
-          Real.exp_add]
-        ring
+  rw [(hd w t).deriv, sub_mul_deriv_cgf_eq_integral (hFm w).aemeasurable (ae_of_all _ (hB w)),
+    ← integral_const_mul, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun x => ?_)
+  beta_reduce
+  rw [show t * (S w + F w x) - (c + 1) * cgf (F w) (η w) t =
+    (t * S w - c * cgf (F w) (η w) t) + (t * F w x - cgf (F w) (η w) t) by ring, Real.exp_add]
+  ring
 
 /-- **An average does not change if all its derivatives vanish at `0`.**  The functions `Ψ k` are
 the weights of the successive derivatives of the average of `Ψ 0 * exp (t S₀) / Z ^ n`: by `hnext`

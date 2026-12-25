@@ -6,8 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Approximation.Basic
-public import Mathlib.Order.ConditionallyCompleteLattice.Basic
-public import Mathlib.Topology.Order.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -21,46 +19,30 @@ deep learning theory notes:
 
 1. Piecewise constant approximation of continuous functions (Lemma 2.1).
 2. Rectangle indicator network construction (the gγ network).
-3. The curse-of-dimension upper bound: a 3-layer ReLU network with Ω(1/δᵈ) nodes
-   achieves L¹-error ≤ 2ε on [0,1]ᵈ.
+3. The upper bound: for `n = ⌈1/δ⌉`, a ReLU network with two hidden layers of widths
+   `4 * d * n ^ d` and `n ^ d` has L¹-error at most `2 * ε` on the unit cube. The notes state only
+   that the number of nodes is `Ω(1/δᵈ)`; the explicit widths are read off from their construction.
 
 ## Main definitions
 
 * `RectanglePartition d` : a δ-fine rectangle partition of a subset of ℝᵈ
 * `piecewiseConstApprox` : piecewise constant function from Lemma 2.1
 * `rectIndicatorNet` : the rectangle indicator network gγ
-* `folkloreBound` : the main approximation theorem
+
+## Main results
+
+* `exists_twoHiddenLayer_lintegral_eNorm_sub_le` : error at most `ε + η` for every `η > 0`
+* `folkloreBound` : the approximation theorem of the notes, with error at most `2 * ε`
 
 -/
 
 variable {d : ℕ}
 
-
-
 @[expose] public section
 
 open MeasureTheory MeasureTheory.Measure Real Finset
 
-noncomputable instance euclideanSpaceMeasureSpace : MeasureSpace (EuclideanSpace ℝ (Fin d)) where
-  volume := volume
-
 namespace Approximation.Multivariate
-
-/-! ### Uniform modulus of continuity -/
-
-/-- The uniform modulus of continuity: ω_g(δ) = sup{|g(x)-g(x')| : ‖x-x'‖_∞ ≤ δ}.
-
-We define this in `WithTop ℝ` so the admissible values are automatically bounded above by `⊤`,
-avoiding the nontrivial `BddAbove` witness that would be required for an `ℝ`-valued supremum. -/
-noncomputable def uniformModulus (g : (EuclideanSpace ℝ (Fin d)) → ℝ) (δ : ℝ) : WithTop ℝ :=
-  sSup (Set.range fun x : { p : (EuclideanSpace ℝ (Fin d)) × (EuclideanSpace ℝ (Fin d)) //
-    ∀ j, |p.1 j - p.2 j| ≤ δ } => ((|g x.val.1 - g x.val.2| : ℝ) : WithTop ℝ))
-
-lemma le_uniformModulus {g : (EuclideanSpace ℝ (Fin d)) → ℝ} {δ : ℝ}
-    (p : { q : (EuclideanSpace ℝ (Fin d)) × (EuclideanSpace ℝ (Fin d)) //
-      ∀ j, |q.1 j - q.2 j| ≤ δ }) :
-    ((|g p.val.1 - g p.val.2| : ℝ) : WithTop ℝ) ≤ uniformModulus g δ := by
-  exact le_csSup (OrderTop.bddAbove _) (Set.mem_range_self p)
 
 /-! ### Rectangle partitions -/
 
@@ -76,83 +58,66 @@ structure Rectangle (d : ℕ) where
 def Rectangle.toSet {d : ℕ} (R : Rectangle d) : Set (EuclideanSpace ℝ (Fin d)) :=
   { x | ∀ j, R.left j ≤ x j ∧ x j < R.left j + R.width j }
 
+/-- The left corner of a rectangle lies in the rectangle. -/
+lemma Rectangle.left_mem_toSet (R : Rectangle d) : R.left ∈ R.toSet :=
+  fun j => ⟨le_rfl, lt_add_of_pos_right _ (R.width_pos j)⟩
+
 /-- A rectangle is δ-fine if all side lengths are ≤ δ. -/
 def Rectangle.isFine (R : Rectangle d) (δ : ℝ) : Prop :=
   ∀ j, R.width j ≤ δ
 
 /-- A δ-fine rectangle partition of a set U: a finite collection of pairwise disjoint,
-    δ-fine rectangles whose union is U. -/
+    δ-fine rectangles whose union is U (`cover` and `subset`). -/
 structure RectanglePartition (d : ℕ) (U : Set (EuclideanSpace ℝ (Fin d))) (δ : ℝ) where
   /-- The finite collection of rectangles forming the partition. -/
   rectangles : Finset (Rectangle d)
   cover      : ∀ x ∈ U, ∃ R ∈ rectangles, x ∈ R.toSet
   disjoint   : ∀ R₁ ∈ rectangles, ∀ R₂ ∈ rectangles, R₁ ≠ R₂ →
     R₁.toSet ∩ R₂.toSet = ∅
+  subset     : ∀ R ∈ rectangles, R.toSet ⊆ U
   fine       : ∀ R ∈ rectangles, R.isFine δ
 
 /-! ### Piecewise constant approximation (Lemma 2.1) -/
 
-/-- Choose a representative point from each rectangle. -/
-noncomputable def representative (R : Rectangle d) : EuclideanSpace ℝ (Fin d) :=
-  (EuclideanSpace.equiv (Fin d) ℝ).symm R.left
-
-/-- Piecewise constant approximation h = ∑ᵢ g(xᵢ) · 1_{Rᵢ}. -/
+/-- Piecewise constant approximation h = ∑ᵢ g(xᵢ) · 1_{Rᵢ}, where xᵢ is the left corner of Rᵢ. -/
 noncomputable def piecewiseConstApprox {U : Set (EuclideanSpace ℝ (Fin d))} {δ : ℝ}
     (g : (EuclideanSpace ℝ (Fin d)) → ℝ) (P : RectanglePartition d U δ)
     (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  ∑ R ∈ P.rectangles, g (representative R) * R.toSet.indicator (fun _ => (1 : ℝ)) x
+  ∑ R ∈ P.rectangles, g R.left * R.toSet.indicator (fun _ => (1 : ℝ)) x
 
-/-- Lemma 2.1: piecewise constant approximation error ≤ modulus at scale δ. -/
+/-- The defining formula of `piecewiseConstApprox`, for rewriting. -/
+theorem piecewiseConstApprox_def {U : Set (EuclideanSpace ℝ (Fin d))} {δ : ℝ}
+    (g : (EuclideanSpace ℝ (Fin d)) → ℝ) (P : RectanglePartition d U δ)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    piecewiseConstApprox g P x =
+      ∑ R ∈ P.rectangles, g R.left * R.toSet.indicator (fun _ => (1 : ℝ)) x := rfl
+
+/-- On a rectangle of the partition, the piecewise constant approximation is the value of `g` at
+the left corner. -/
+lemma piecewiseConstApprox_eq {U : Set (EuclideanSpace ℝ (Fin d))} {δ : ℝ}
+    (g : (EuclideanSpace ℝ (Fin d)) → ℝ) (P : RectanglePartition d U δ) {R : Rectangle d}
+    (hR : R ∈ P.rectangles) {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ R.toSet) :
+    piecewiseConstApprox g P x = g R.left := by
+  rw [piecewiseConstApprox_def, Finset.sum_eq_single_of_mem R hR, Set.indicator_of_mem hx, mul_one]
+  intro R' hR' hne
+  have hx' : x ∉ R'.toSet := fun hxR' =>
+    Set.notMem_empty x (P.disjoint R hR R' hR' hne.symm ▸ ⟨hx, hxR'⟩)
+  rw [Set.indicator_of_notMem hx', mul_zero]
+
+/-- Lemma 2.1: if `g` varies by at most `ε` between points of `U` at sup-distance at most `δ`, then
+the piecewise constant approximation on a `δ`-fine partition of `U` has error at most `ε` on `U`.
+The notes assume the bound on the variation on all of ℝᵈ. -/
 theorem piecewiseConstApprox_error {U : Set (EuclideanSpace ℝ (Fin d))} {δ ε : ℝ}
     (g : (EuclideanSpace ℝ (Fin d)) → ℝ) (P : RectanglePartition d U δ)
-    (hω : uniformModulus g δ ≤ (ε : WithTop ℝ)) :
+    (hω : ∀ x ∈ U, ∀ y ∈ U, (∀ j, |x j - y j| ≤ δ) → |g x - g y| ≤ ε) :
     ∀ x ∈ U, |piecewiseConstApprox g P x - g x| ≤ ε := by
   intro x hx
-  -- Step 1: Obtain the (unique) rectangle R in the partition that contains x
-  rcases P.cover x hx with ⟨R, hR, hxR⟩
-  -- Step 2: Show that the piecewise constant approximant simplifies to g(representative R) at x
-  have h_piecewise : piecewiseConstApprox g P x = g (representative R) := by
-    dsimp [piecewiseConstApprox]
-    calc
-      ∑ R' ∈ P.rectangles, g (representative R') * R'.toSet.indicator (fun _ => (1 : ℝ)) x
-        = g (representative R) * R.toSet.indicator (fun _ => (1 : ℝ)) x := by
-          refine Finset.sum_eq_single_of_mem R hR ?_
-          intro R' hR' h_ne
-          have h_disjoint := P.disjoint R hR R' hR' h_ne.symm
-          have hx_not_mem : x ∉ R'.toSet := by
-            intro hxR'
-            have hx_inter : x ∈ R.toSet ∩ R'.toSet := ⟨hxR, hxR'⟩
-            rw [h_disjoint] at hx_inter
-            exact hx_inter
-          simp [hx_not_mem]
-      _ = g (representative R) * 1 := by
-          rw [Set.indicator_of_mem hxR]
-      _ = g (representative R) := by ring
-  rw [h_piecewise]
-  -- Step 3: For each coordinate j, show |(representative R) j - x j| ≤ δ
-  have h_dist : ∀ j, |(representative R) j - x j| ≤ δ := by
-    intro j
-    have hxRj := hxR j
-    rcases hxRj with ⟨h_left, h_right⟩
-    -- From P.fine, the width of R in coordinate j is ≤ δ
-    have h_fine := P.fine R hR j
-    -- representative R equals R.left coordinate-wise
-    have h_rep : (representative R) j = R.left j := by
-      simp [representative]
-    rw [h_rep]
-    -- Now we need |R.left j - x j| ≤ δ. Since R.left j ≤ x j, the absolute value is x j - R.left j
-    have h_nonneg : 0 ≤ x j - R.left j := by linarith
-    have h_lt_width : x j - R.left j < R.width j := by linarith
-    -- Chain: x j - R.left j < R.width j ≤ δ, so it's ≤ δ
-    have h_le : x j - R.left j ≤ δ := by linarith
-    -- |R.left j - x j| = |x j - R.left j| by abs_sub_comm
-    rw [abs_sub_comm, abs_of_nonneg h_nonneg]
-    exact h_le
-  -- Step 4: Use the definition of uniformModulus to bound |g(representative R) - g x|
-  have h_abs : ((|g (representative R) - g x| : ℝ) : WithTop ℝ) ≤ uniformModulus g δ := by
-    exact le_uniformModulus ⟨(representative R, x), h_dist⟩
-  -- Step 5: Transitivity with hω
-  simpa using le_trans h_abs hω
+  obtain ⟨R, hR, hxR⟩ := P.cover x hx
+  rw [piecewiseConstApprox_eq g P hR hxR]
+  refine hω _ (P.subset R hR R.left_mem_toSet) x hx fun j => ?_
+  have hw := P.fine R hR j
+  rw [abs_le]
+  constructor <;> linarith [(hxR j).1, (hxR j).2]
 
 /-! ### Rectangle indicator network (gγ construction) -/
 
@@ -162,6 +127,11 @@ noncomputable def softStep (a b γ : ℝ) (z : ℝ) : ℝ :=
   - NeuralNetwork.relu ((z - a) / γ)
   - NeuralNetwork.relu ((z - b) / γ)
   + NeuralNetwork.relu ((z - (b + γ)) / γ)
+
+/-- The defining formula of `softStep`, for rewriting. -/
+theorem softStep_def (a b γ z : ℝ) :
+    softStep a b γ z = NeuralNetwork.relu ((z - (a - γ)) / γ) - NeuralNetwork.relu ((z - a) / γ)
+      - NeuralNetwork.relu ((z - b) / γ) + NeuralNetwork.relu ((z - (b + γ)) / γ) := rfl
 
 /-- The rectangle indicator network gγ for rectangle R at smoothing scale γ. -/
 noncomputable def rectIndicatorNet (R : Rectangle d) (γ : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
@@ -299,61 +269,21 @@ lemma rectIndicatorNet_zero {R : Rectangle d} {γ : ℝ} (hγ : 0 < γ)
     {x : EuclideanSpace ℝ (Fin d)}
     (hx : ∃ j, x j < R.left j - γ ∨ x j ≥ R.left j + R.width j + γ) :
     rectIndicatorNet R γ x = 0 := by
-  rcases hx with ⟨j, hx_j⟩
-  dsimp [rectIndicatorNet]
-  -- For each coordinate k, the soft step is ≤ 1 (by softStep_le_one).
-  have h_softstep_le_one : ∀ k : Fin d,
-      softStep (R.left k) (R.left k + R.width k) γ (x k) ≤ 1 := by
-    intro k
-    have h_ab_k : R.left k ≤ R.left k + R.width k := by
-      have := R.width_pos k
-      linarith
-    exact softStep_le_one hγ h_ab_k (z := x k)
-  -- For the distinguished coordinate j, the soft step is exactly 0.
-  have h_ab_j : R.left j ≤ R.left j + R.width j := by
-    have := R.width_pos j
-    linarith
-  have h_softstep_zero : softStep (R.left j) (R.left j + R.width j) γ (x j) = 0 :=
-    softStep_eq_zero hγ h_ab_j hx_j
-  -- Split the sum into the term at j and the rest.
-  have h_sum_split : (∑ k : Fin d, softStep (R.left k) (R.left k + R.width k) γ (x k))
-      = softStep (R.left j) (R.left j + R.width j) γ (x j)
-        + (∑ k ∈ (Finset.univ.erase j),
-            softStep (R.left k) (R.left k + R.width k) γ (x k)) := by
+  obtain ⟨j, hj⟩ := hx
+  have hab (k : Fin d) : R.left k ≤ R.left k + R.width k := by linarith [R.width_pos k]
+  -- One soft step vanishes and the others are at most `1`, so the sum is at most `d - 1`.
+  have hsum : ∑ k, softStep (R.left k) (R.left k + R.width k) γ (x k) ≤ d - 1 :=
     calc
-      (∑ k : Fin d, softStep (R.left k) (R.left k + R.width k) γ (x k))
-          = (∑ k ∈ (Finset.univ.erase j),
-              softStep (R.left k) (R.left k + R.width k) γ (x k))
-            + softStep (R.left j) (R.left j + R.width j) γ (x j) :=
-        (Finset.sum_erase_add (Finset.univ : Finset (Fin d))
-          (fun k => softStep (R.left k) (R.left k + R.width k) γ (x k))
-          (Finset.mem_univ j)).symm
-      _ = softStep (R.left j) (R.left j + R.width j) γ (x j)
-            + (∑ k ∈ (Finset.univ.erase j),
-                softStep (R.left k) (R.left k + R.width k) γ (x k)) := by
-        ring
-  -- The sum over all k is ≤ d-1 (since one term is 0 and all others ≤ 1).
-  have h_total_le :
-      (∑ k : Fin d, softStep (R.left k) (R.left k + R.width k) γ (x k)) ≤
-        (d : ℝ) - 1 := by
-    rw [h_sum_split, h_softstep_zero, zero_add]
-    calc
-      (∑ k ∈ (Finset.univ.erase j),
-          softStep (R.left k) (R.left k + R.width k) γ (x k))
-          ≤ (∑ k ∈ (Finset.univ.erase j), (1 : ℝ)) :=
-        Finset.sum_le_sum fun k hk => h_softstep_le_one k
+      ∑ k, softStep (R.left k) (R.left k + R.width k) γ (x k) ≤ ∑ k, if k = j then 0 else 1 := by
+        refine Finset.sum_le_sum fun k _ => ?_
+        split_ifs with hk
+        · exact (hk ▸ softStep_eq_zero hγ (hab j) hj).le
+        · exact softStep_le_one hγ (hab k)
       _ = (d : ℝ) - 1 := by
-        have h_erase := Finset.sum_erase_add (Finset.univ : Finset (Fin d))
-          (fun _ => (1 : ℝ)) (Finset.mem_univ j)
-        have h_total : (∑ k : Fin d, (1 : ℝ)) = (d : ℝ) := by simp
-        linarith
-  -- Therefore the argument to the outer ReLU is ≤ 0.
-  have h_arg_nonpos : (∑ k : Fin d, softStep (R.left k) (R.left k + R.width k) γ (x k))
-      - (d - 1 : ℝ) ≤ 0 := by
-    linarith
-  -- ReLU of a non-positive argument is 0.
-  dsimp [NeuralNetwork.relu]
-  exact max_eq_right h_arg_nonpos
+        have h := Finset.sum_erase_eq_sub (f := fun _ : Fin d => (1 : ℝ)) (Finset.mem_univ j)
+        simp_all [Finset.sum_ite, Finset.filter_ne']
+  rw [rectIndicatorNet_def, NeuralNetwork.relu_def]
+  exact max_eq_right (sub_nonpos.2 hsum)
 
 lemma rectIndicatorNet_nonneg {R : Rectangle d} {γ : ℝ} (x : EuclideanSpace ℝ (Fin d)) :
     0 ≤ rectIndicatorNet R γ x := by
@@ -381,17 +311,6 @@ lemma rectIndicatorNet_le_one {R : Rectangle d} {γ : ℝ} (hγ : 0 < γ)
         - (d - 1 : ℝ) ≤ 1 := by
     linarith
   exact max_le h_arg zero_le_one
-
-/-- L¹ error between gγ and the indicator of R is O(γ). -/
--- If s ⊆ t, then 1_s ≤ 1_t pointwise (as ℝ-valued indicators)
-private lemma indicator_mono {α : Type*} {s t : Set α} (h : s ⊆ t) (x : α) :
-    (s.indicator (fun _ => (1 : ℝ)) x : ℝ) ≤ (t.indicator (fun _ => (1 : ℝ)) x : ℝ) := by
-  by_cases hx : x ∈ s
-  · have hx_t : x ∈ t := h hx
-    simp [hx, hx_t]
-  · by_cases hx_t : x ∈ t
-    · simp [hx, hx_t]
-    · simp [hx, hx_t]
 
 -- A half-open rectangle in ℝᵈ is measurable (finite intersection of half-open intervals)
 private lemma measurableSet_half_open_rectangle (l w : Fin d → ℝ) :
@@ -429,36 +348,17 @@ private lemma volume_half_open_rectangle_eq_prod (l w : Fin d → ℝ) (hw_pos :
   intro j _
   ring
 
--- rectIndicatorNet is continuous (as a composition of ReLU with continuous affine maps)
-private lemma rectIndicatorNet_continuous {R : Rectangle d} {γ : ℝ} :
+/-- `rectIndicatorNet` is continuous. -/
+lemma rectIndicatorNet_continuous {R : Rectangle d} {γ : ℝ} :
     Continuous (rectIndicatorNet R γ) := by
-  have h_cont_relu : Continuous NeuralNetwork.relu := by
-    simp only [funext NeuralNetwork.relu_def]
-    exact continuous_id.max continuous_const
-  -- softStep a b γ is continuous as a function ℝ → ℝ
-  have h_cont_softStep_fn (a b : ℝ) : Continuous (fun (z : ℝ) => softStep a b γ z) := by
-    dsimp [softStep]
-    have h_term (c : ℝ) : Continuous (fun (z : ℝ) => NeuralNetwork.relu ((z - c) / γ)) :=
-      h_cont_relu.comp ((continuous_id.sub continuous_const).div_const γ)
-    -- softStep = term(a-γ) - term(a) - term(b) + term(b+γ)
-    exact Continuous.add
-      (Continuous.sub
-        (Continuous.sub (h_term (a - γ)) (h_term a))
-        (h_term b))
-      (h_term (b + γ))
-  -- For each coordinate j, x ↦ softStep(...)(x j) is continuous on EuclideanSpace
-  have h_cont_coord (j : Fin d) : Continuous (fun (x : EuclideanSpace ℝ (Fin d)) =>
-      softStep (R.left j) (R.left j + R.width j) γ (x j)) :=
-    (h_cont_softStep_fn (R.left j) (R.left j + R.width j)).comp
-      (PiLp.continuous_apply (p := 2) (β := fun _ : Fin d => ℝ) j)
-  -- The sum over all coordinates is continuous
-  have h_cont_sum : Continuous (fun (x : EuclideanSpace ℝ (Fin d)) =>
-      ∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j)) :=
-    continuous_finsetSum (Finset.univ : Finset (Fin d)) fun j _ => h_cont_coord j
-  -- rectIndicatorNet = NeuralNetwork.relu ∘ (sum - (d-1)), hence continuous
+  have hstep (a b : ℝ) : Continuous (softStep a b γ) := by
+    have hterm (c : ℝ) : Continuous fun z : ℝ => NeuralNetwork.relu ((z - c) / γ) :=
+      NeuralNetwork.continuous_relu.comp (by fun_prop)
+    simp only [funext (softStep_def a b γ)]
+    exact (((hterm _).sub (hterm _)).sub (hterm _)).add (hterm _)
   simp only [funext (rectIndicatorNet_def _ _)]
-  refine h_cont_relu.comp ?_
-  exact h_cont_sum.sub continuous_const
+  exact NeuralNetwork.continuous_relu.comp ((continuous_finsetSum _ fun j _ =>
+    (hstep _ _).comp (by fun_prop)).sub continuous_const)
 
 -- Pointwise bound: |gγ - 1_R| ≤ 1_S - 1_R when R ⊆ S and gγ = 0 outside S
 private lemma rectIndicatorNet_pointwise_bound {R : Rectangle d} {γ : ℝ} (hγ : 0 < γ)
@@ -508,124 +408,59 @@ private lemma volume_half_open_rectangle_ne_top (l w : Fin d → ℝ) :
     right; intro j; exact Metric.isBounded_Ico (l j) (l j + w j)
   exact h_bdd.measure_lt_top.ne
 
+/-- The rectangle of a `Rectangle` is measurable. -/
+lemma Rectangle.measurableSet_toSet (R : Rectangle d) : MeasurableSet R.toSet :=
+  measurableSet_half_open_rectangle _ _
+
+/-- The volume of a rectangle is the product of its widths. -/
+lemma Rectangle.volume_real_toSet (R : Rectangle d) : volume.real R.toSet = ∏ j, R.width j :=
+  volume_half_open_rectangle_eq_prod _ _ R.width_pos
+
+/-- The indicator of a rectangle is integrable. -/
+lemma Rectangle.integrable_indicator_toSet (R : Rectangle d) :
+    Integrable (R.toSet.indicator fun _ => (1 : ℝ)) :=
+  (integrable_indicator_iff R.measurableSet_toSet).2
+    (integrableOn_const (volume_half_open_rectangle_ne_top _ _))
+
+/-- The error between the network gγ and the indicator of `R` is at most the difference of the
+indicators of a padded rectangle and of `R`. -/
+private lemma exists_padded_rectangle (R : Rectangle d) {γ : ℝ} (hγ : 0 < γ) :
+    ∃ S : Rectangle d, (∀ j, S.width j = R.width j + 2 * γ) ∧ ∀ x,
+      |rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x| ≤
+        S.toSet.indicator (fun _ => (1 : ℝ)) x - R.toSet.indicator (fun _ => (1 : ℝ)) x := by
+  refine ⟨⟨WithLp.toLp 2 fun j => R.left j - γ, WithLp.toLp 2 fun j => R.width j + 2 * γ,
+    fun j => by have := R.width_pos j; dsimp; linarith⟩, fun j => rfl, fun x => ?_⟩
+  refine rectIndicatorNet_pointwise_bound hγ _ (fun y hy => ?_) (fun y hy => ?_) x
+  · exact fun j => ⟨by have := (hy j).1; dsimp; linarith, by have := (hy j).2; dsimp; linarith⟩
+  · refine rectIndicatorNet_zero hγ ?_
+    by_contra! h
+    exact hy fun j => ⟨(h j).1, by have := (h j).2; dsimp; linarith⟩
+
+/-- The error between the network gγ and the indicator of `R` is integrable on ℝᵈ. -/
+lemma integrable_abs_rectIndicatorNet_sub_indicator (R : Rectangle d) {γ : ℝ} (hγ : 0 < γ) :
+    Integrable fun x => |rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x| := by
+  obtain ⟨S, -, hS⟩ := exists_padded_rectangle R hγ
+  refine (S.integrable_indicator_toSet.sub R.integrable_indicator_toSet).mono'
+    (rectIndicatorNet_continuous.aestronglyMeasurable.sub
+      R.integrable_indicator_toSet.aestronglyMeasurable).norm (ae_of_all _ fun x => ?_)
+  rw [Real.norm_of_nonneg (abs_nonneg _)]
+  exact hS x
+
+/-- L¹ error between gγ and the indicator of R is O(γ). -/
 lemma rectIndicatorNet_L1_error {R : Rectangle d} {γ : ℝ} (hγ : 0 < γ) :
     ∫ x, |rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x| ≤
     (∏ j : Fin d, (R.width j + 2 * γ)) - ∏ j : Fin d, R.width j := by
-  /- We bound the integrand pointwise by the indicator of the expanded rectangle
-     minus the indicator of R, then use the volume formula for half-open rectangles. -/
-  -- 1. Define the γ-expanded rectangle
-  set S : Set (EuclideanSpace ℝ (Fin d)) :=
-    {x | ∀ j : Fin d, R.left j - γ ≤ x j ∧ x j < R.left j + R.width j + γ}
-  -- 2. Basic inclusion: R ⊆ S
-  have h_sub : R.toSet ⊆ S := fun x hx j => by
-    rcases hx j with ⟨h_left, h_right⟩; exact ⟨by linarith, by linarith⟩
-  -- 3. rectIndicatorNet = 0 outside S
-  have h_zero_outside (x : EuclideanSpace ℝ (Fin d)) (hx : x ∉ S) : rectIndicatorNet R γ x = 0 := by
-    rw [Set.mem_ofPred_eq] at hx
-    have h_exists : ∃ j : Fin d, x j < R.left j - γ ∨ x j ≥ R.left j + R.width j + γ := by
-      by_contra! h
-      apply hx
-      intro j
-      have h_not_or := h j
-      constructor
-      · linarith
-      · linarith
-    rcases h_exists with ⟨j, hj_left | hj_right⟩
-    · exact rectIndicatorNet_zero hγ ⟨j, Or.inl hj_left⟩
-    · exact rectIndicatorNet_zero hγ ⟨j, Or.inr hj_right⟩
-  -- 4. Pointwise inequality
-  have h_pointwise (x : EuclideanSpace ℝ (Fin d)) :
-      |rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x| ≤
-      (S.indicator (fun _ => (1 : ℝ)) x : ℝ) -
-        (R.toSet.indicator (fun _ => (1 : ℝ)) x : ℝ) :=
-    rectIndicatorNet_pointwise_bound hγ S h_sub h_zero_outside x
-  -- Represent R.toSet and S as half-open rectangles (used for measurability, volume)
-  have hR_eq : R.toSet = {x | ∀ j, R.left j ≤ x j ∧ x j < R.left j + R.width j} := by
-    ext x; simp [Rectangle.toSet]
-  have hS_eq :
-      S =
-        {x | ∀ j, (R.left j - γ) ≤ x j ∧
-          x j < (R.left j - γ) + (R.width j + 2 * γ)} := by
-    ext x; constructor
-    · intro h j; rcases h j with ⟨h1, h2⟩; exact ⟨h1, by linarith⟩
-    · intro h j; rcases h j with ⟨h1, h2⟩; exact ⟨h1, by linarith⟩
-  -- 5. Measurability: R.toSet and S are half-open rectangles, hence measurable
-  have hR_meas : MeasurableSet R.toSet := by
-    rw [hR_eq]
-    exact measurableSet_half_open_rectangle R.left R.width
-  have hS_meas : MeasurableSet S := by
-    rw [hS_eq]
-    exact measurableSet_half_open_rectangle
-      (fun j => R.left j - γ) (fun j => R.width j + 2 * γ)
-  have h_vol_S_fin : volume S ≠ ⊤ := by
-    rw [hS_eq]
-    exact volume_half_open_rectangle_ne_top
-      (fun j => R.left j - γ) (fun j => R.width j + 2 * γ)
-  have h_vol_R_fin : volume R.toSet ≠ ⊤ := by
-    rw [hR_eq]
-    exact volume_half_open_rectangle_ne_top R.left R.width
-  --    Indicator functions of sets with finite measure are integrable.
-  have h_int_S_ind : Integrable (S.indicator (fun _ => (1 : ℝ))) volume := by
-    rw [integrable_indicator_iff hS_meas]
-    exact integrableOn_const (C := (1 : ℝ)) (by simpa using h_vol_S_fin)
-  have h_int_R_ind : Integrable (R.toSet.indicator (fun _ => (1 : ℝ))) volume := by
-    rw [integrable_indicator_iff hR_meas]
-    exact integrableOn_const (C := (1 : ℝ)) (by simpa using h_vol_R_fin)
-  -- Difference of integrable indicators is integrable
-  have h_int_right :
-      Integrable
-        (fun x => (S.indicator (fun _ => (1 : ℝ)) x : ℝ) -
-          (R.toSet.indicator (fun _ => (1 : ℝ)) x : ℝ)) volume :=
-    Integrable.sub h_int_S_ind h_int_R_ind
-  -- Indicator difference is nonnegative (since R ⊆ S)
-  have h_nonneg_diff (x : EuclideanSpace ℝ (Fin d)) :
-      0 ≤ (S.indicator (fun _ => (1 : ℝ)) x : ℝ) -
-        (R.toSet.indicator (fun _ => (1 : ℝ)) x : ℝ) := by
-    have h := indicator_mono h_sub x
-    linarith
-  -- The absolute error function is integrable:
-  -- it is measurable, nonnegative, and bounded pointwise by the integrable function above.
-  have h_int_left :
-      Integrable
-        (fun x => |rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x|)
-        volume := by
-    have h_meas :
-        AEStronglyMeasurable
-          (fun x => |rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x|)
-          volume :=
-      continuous_abs.comp_aestronglyMeasurable
-        (AEStronglyMeasurable.sub
-          (rectIndicatorNet_continuous.aestronglyMeasurable)
-          ((aestronglyMeasurable_const (β := ℝ)).indicator hR_meas))
-    have h_bound_norm : ∀ᵐ x ∂volume,
-        ‖|rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x|‖ ≤
-        ‖(S.indicator (fun _ => (1 : ℝ)) x : ℝ) -
-          (R.toSet.indicator (fun _ => (1 : ℝ)) x : ℝ)‖ := by
-      filter_upwards with x
-      have h_nonneg_d := h_nonneg_diff x
-      rw [Real.norm_of_nonneg (abs_nonneg _), Real.norm_of_nonneg h_nonneg_d]
-      exact h_pointwise x
-    exact ⟨h_meas, h_int_right.hasFiniteIntegral.mono h_bound_norm⟩
-  have h_vol_S : volume.real S = ∏ j, (R.width j + 2 * γ) := by
-    have hw_pos : ∀ j, 0 < R.width j + 2 * γ := by
-      intro j; have := R.width_pos j; linarith
-    rw [hS_eq]
-    apply volume_half_open_rectangle_eq_prod
-      (fun j => R.left j - γ) (fun j => R.width j + 2 * γ) hw_pos
-  have h_vol_R : volume.real R.toSet = ∏ j, R.width j := by
-    rw [hR_eq]
-    apply volume_half_open_rectangle_eq_prod R.left R.width R.width_pos
+  obtain ⟨S, hwidth, hS⟩ := exists_padded_rectangle R hγ
+  have hint (Q : Rectangle d) : ∫ x, Q.toSet.indicator (fun _ => (1 : ℝ)) x = ∏ j, Q.width j :=
+    (integral_indicator_one Q.measurableSet_toSet).trans Q.volume_real_toSet
   calc
     ∫ x, |rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x| ≤
-        ∫ x, ((S.indicator (fun _ => (1 : ℝ)) x : ℝ) -
-          (R.toSet.indicator (fun _ => (1 : ℝ)) x : ℝ)) :=
-        integral_mono h_int_left h_int_right h_pointwise
-    _ = (∫ x, S.indicator (fun _ => (1 : ℝ)) x) - (∫ x, R.toSet.indicator (fun _ => (1 : ℝ)) x) :=
-        integral_sub h_int_S_ind h_int_R_ind
-    _ = volume.real S - volume.real R.toSet := by
-        change (∫ x, S.indicator 1 x) - (∫ x, R.toSet.indicator 1 x) = _
-        rw [integral_indicator_one hS_meas, integral_indicator_one hR_meas]
-    _ = (∏ j : Fin d, (R.width j + 2 * γ)) - (∏ j : Fin d, R.width j) := by rw [h_vol_S, h_vol_R]
+        ∫ x, (S.toSet.indicator (fun _ => (1 : ℝ)) x - R.toSet.indicator (fun _ => (1 : ℝ)) x) :=
+        integral_mono (integrable_abs_rectIndicatorNet_sub_indicator R hγ)
+          (S.integrable_indicator_toSet.sub R.integrable_indicator_toSet) hS
+    _ = ∏ j, S.width j - ∏ j, R.width j := by
+        rw [integral_sub S.integrable_indicator_toSet R.integrable_indicator_toSet, hint, hint]
+    _ = (∏ j : Fin d, (R.width j + 2 * γ)) - ∏ j : Fin d, R.width j := by simp only [hwidth]
 
 /-! ### Unit cube and partition construction -/
 
@@ -661,228 +496,191 @@ lemma volume_unitCube : volume.real (unitCube d) = 1 := by
   rw [h_eq] at key
   rw [key]; simp
 
--- For w ≥ 0 and natural numbers a < b, we have (a+1)*w ≤ b*w.
--- This is used to show adjacent grid intervals are disjoint.
-private lemma nat_succ_mul_le_of_lt {w : ℝ} (hw_nonneg : 0 ≤ w) {a b : ℕ} (h_lt : a < b) :
-    ((a : ℝ) + 1) * w ≤ (b : ℝ) * w := by
-  have h_succ_le : (a : ℕ) + 1 ≤ b := Nat.succ_le_of_lt h_lt
-  have h_cast : ((a : ℕ) + 1 : ℝ) ≤ (b : ℝ) := by exact_mod_cast h_succ_le
-  nlinarith
+/-- Membership in a cell of the grid with mesh `1 / n`, in terms of the integer part. -/
+private lemma div_le_and_lt_iff_floor_eq {n : ℕ} (hn : 0 < n) (k : ℕ) (x : ℝ) :
+    ((k : ℝ) / n ≤ x ∧ x < (k : ℝ) / n + 1 / n) ↔ 0 ≤ x ∧ ⌊n * x⌋₊ = k := by
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hiff (hx : 0 ≤ x) : ⌊n * x⌋₊ = k ↔ (k : ℝ) / n ≤ x ∧ x < (k : ℝ) / n + 1 / n := by
+    have h₁ : (k : ℝ) / n ≤ x ↔ (k : ℝ) ≤ n * x := div_le_iff₀' hn'
+    have h₂ : x < (k : ℝ) / n + 1 / n ↔ n * x < k + 1 := by rw [← add_div, lt_div_iff₀' hn']
+    exact (Nat.floor_eq_iff (by positivity)).trans (and_congr h₁.symm h₂.symm)
+  exact ⟨fun h => have hx := (by positivity : (0 : ℝ) ≤ k / n).trans h.1; ⟨hx, (hiff hx).2 h⟩,
+    fun h => (hiff h.1).1 h.2⟩
 
--- For w > 0 and a ≠ b, the half-open intervals [a*w, (a+1)*w) and [b*w, (b+1)*w) are disjoint.
--- This is the key geometric fact behind the grid rectangle disjointness.
-private lemma grid_interval_disjoint {w : ℝ} (hw_pos : 0 < w) (a b : ℕ) (h_ne : a ≠ b) (x : ℝ) :
-    ¬(((a : ℝ) * w ≤ x ∧ x < (a : ℝ) * w + w) ∧ ((b : ℝ) * w ≤ x ∧ x < (b : ℝ) * w + w)) := by
-  have h_order : a < b ∨ b < a := Nat.lt_or_gt_of_ne h_ne
-  rintro ⟨⟨hxl₁, hxr₁⟩, ⟨hxl₂, hxr₂⟩⟩
-  rcases h_order with (h_lt | h_lt)
-  · have h_ineq : (a : ℝ) * w + w ≤ (b : ℝ) * w := by
-      calc
-        (a : ℝ) * w + w = ((a : ℝ) + 1) * w := by ring
-        _ ≤ (b : ℝ) * w := nat_succ_mul_le_of_lt (le_of_lt hw_pos) h_lt
-    nlinarith
-  · have h_ineq : (b : ℝ) * w + w ≤ (a : ℝ) * w := by
-      calc
-        (b : ℝ) * w + w = ((b : ℝ) + 1) * w := by ring
-        _ ≤ (a : ℝ) * w := nat_succ_mul_le_of_lt (le_of_lt hw_pos) h_lt
-    nlinarith
-
-/-- There exists a δ-fine rectangle partition of the unit cube.
-    This is the standard grid construction: subdivide each coordinate
-    into intervals of length ≤ δ. -/
+/-- The grid with mesh `1 / n`, for `n = ⌈1/δ⌉`, is a δ-fine rectangle partition of the unit cube
+into exactly `n ^ d` rectangles. -/
 lemma exists_unitCube_partition {δ : ℝ} (hδ : 0 < δ) :
-    ∃ _P : RectanglePartition d (unitCube d) δ, True := by
-  rcases exists_nat_one_div_lt hδ with ⟨n, hn⟩
-  have h_denom_ne_zero : (n : ℝ) + 1 ≠ 0 := by nlinarith
-  set w := 1 / ((n : ℝ) + 1) with hw_def
-  have hw_pos' : 0 < w := by
-    rw [hw_def]
-    exact div_pos (by norm_num)
-      (add_pos_of_nonneg_of_pos (Nat.cast_nonneg _) (by norm_num))
-  have hw_le_δ : w ≤ δ := le_of_lt hn
+    ∃ P : RectanglePartition d (unitCube d) δ, P.rectangles.card = ⌈1 / δ⌉₊ ^ d := by
   classical
-    let rect (k : Fin d → Fin (n+1)) : Rectangle d := {
-      left := (EuclideanSpace.equiv (Fin d) ℝ).symm (fun j => ((k j : ℕ) : ℝ) * w)
-      width := (EuclideanSpace.equiv (Fin d) ℝ).symm (fun _ => w)
-      width_pos := by
-        intro j; dsimp; exact hw_pos'
-    }
-    let idx : Finset (Fin d → Fin (n+1)) :=
-      Fintype.piFinset fun (_ : Fin d) => Finset.univ
-    let rects : Finset (Rectangle d) := idx.image rect
-    have h_cover : ∀ x ∈ unitCube d, ∃ R ∈ rects, x ∈ R.toSet := by
-      intro x hx
-      let k (j : Fin d) : Fin (n+1) :=
-        have h_mul_nonneg : 0 ≤ ((n : ℝ) + 1) * x j := by nlinarith [(hx j).1]
-        have h_mul_lt : ((n : ℝ) + 1) * x j < (n : ℝ) + 1 := by
-          nlinarith [(hx j).2]
-        have h_mul_lt' : ((n : ℝ) + 1) * x j < ((n + 1 : ℕ) : ℝ) := by
-          simpa [Nat.cast_add] using h_mul_lt
-        have h_floor_lt : ⌊((n : ℝ) + 1) * x j⌋₊ < n + 1 :=
-          ((Nat.floor_lt h_mul_nonneg).mpr h_mul_lt')
-        ⟨⌊((n : ℝ) + 1) * x j⌋₊, h_floor_lt⟩
-      have h_mem_toSet : x ∈ (rect k).toSet := by
-        dsimp [Rectangle.toSet, rect]
-        intro j
-        have h_floor_val_le : (⌊((n : ℝ) + 1) * x j⌋₊ : ℝ) ≤ ((n : ℝ) + 1) * x j :=
-          Nat.floor_le (by nlinarith [(hx j).1])
-        have h_lt_floor_add_one : ((n : ℝ) + 1) * x j < (⌊((n : ℝ) + 1) * x j⌋₊ : ℝ) + 1 :=
-          Nat.lt_floor_add_one _
-        have h_left : ((⌊((n : ℝ) + 1) * x j⌋₊ : ℕ) : ℝ) * w ≤ x j := by
-          calc
-            ((⌊((n : ℝ) + 1) * x j⌋₊ : ℕ) : ℝ) * w =
-                ((⌊((n : ℝ) + 1) * x j⌋₊ : ℕ) : ℝ) / ((n : ℝ) + 1) := by dsimp [w]; ring
-            _ ≤ (((n : ℝ) + 1) * x j) / ((n : ℝ) + 1) := by gcongr
-            _ = x j := by field_simp [h_denom_ne_zero]
-        have h_right : x j < (((⌊((n : ℝ) + 1) * x j⌋₊ : ℕ) : ℝ) + 1) * w := by
-          calc
-            x j = (((n : ℝ) + 1) * x j) / ((n : ℝ) + 1) := by field_simp [h_denom_ne_zero]
-            _ < ((⌊((n : ℝ) + 1) * x j⌋₊ : ℝ) + 1) / ((n : ℝ) + 1) := by gcongr
-            _ = (((⌊((n : ℝ) + 1) * x j⌋₊ : ℕ) : ℝ) + 1) * w := by dsimp [w]; ring
-        -- Goal is: ((k j : ℕ) : ℝ) * w ≤ x j ∧ x j < ((k j : ℕ) : ℝ) * w + w
-        -- We have h_left/h_right in terms of ⌊...⌋₊; unfold k to rewrite
-        constructor
-        · dsimp [k]; exact h_left
-        · dsimp [k]
-          calc
-            x j < (((⌊((n : ℝ) + 1) * x j⌋₊ : ℕ) : ℝ) + 1) * w := h_right
-            _ = ((⌊((n : ℝ) + 1) * x j⌋₊ : ℕ) : ℝ) * w + w := by ring
-      have h_rect_mem : rect k ∈ rects := by
-        dsimp [rects]; exact Finset.mem_image.mpr ⟨k, by simp [idx], rfl⟩
-      exact ⟨rect k, h_rect_mem, h_mem_toSet⟩
-    have h_disjoint : ∀ R₁ ∈ rects, ∀ R₂ ∈ rects, R₁ ≠ R₂ → R₁.toSet ∩ R₂.toSet = ∅ := by
-      intro R₁ hR₁ R₂ hR₂ h_ne
-      dsimp [rects] at hR₁ hR₂
-      rcases Finset.mem_image.mp hR₁ with ⟨k₁, hk₁, rfl⟩
-      rcases Finset.mem_image.mp hR₂ with ⟨k₂, hk₂, rfl⟩
-      have hk_ne : k₁ ≠ k₂ := by
-        intro h_eq; apply h_ne; rw [h_eq]
-      have h_exists_j : ∃ j, (k₁ j : ℕ) ≠ (k₂ j : ℕ) := by
-        by_contra! h_all_eq
-        apply hk_ne
-        funext j; exact Fin.ext (h_all_eq j)
-      rcases h_exists_j with ⟨j, hj⟩
-      ext x; constructor
-      · intro hx
-        rcases hx with ⟨hx₁, hx₂⟩
-        rcases hx₁ j with ⟨hxl₁, hxr₁⟩; rcases hx₂ j with ⟨hxl₂, hxr₂⟩
-        exfalso
-        exact grid_interval_disjoint hw_pos' (k₁ j) (k₂ j) hj (x j) ⟨⟨hxl₁, hxr₁⟩, ⟨hxl₂, hxr₂⟩⟩
-      · simp
-    have h_fine : ∀ R ∈ rects, R.isFine δ := by
-      intro R hR
-      dsimp [rects] at hR
-      rcases Finset.mem_image.mp hR with ⟨k, hk, rfl⟩
-      dsimp [Rectangle.isFine]
-      intro j
-      simpa [rect] using hw_le_δ
-    refine ⟨{
-      rectangles := rects
-      cover := h_cover
-      disjoint := h_disjoint
-      fine := h_fine
-    }, trivial⟩
+  set n := ⌈1 / δ⌉₊ with hn_def
+  have hn : 0 < n := Nat.ceil_pos.2 (by positivity)
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hmesh : 1 / (n : ℝ) ≤ δ := by
+    rw [div_le_iff₀ hn', ← div_le_iff₀' hδ]
+    exact Nat.le_ceil _
+  let rect (k : Fin d → Fin n) : Rectangle d :=
+    { left := WithLp.toLp 2 fun j => ((k j : ℕ) : ℝ) / n
+      width := WithLp.toLp 2 fun _ => 1 / (n : ℝ)
+      width_pos := fun _ => one_div_pos.2 hn' }
+  have hmem (k : Fin d → Fin n) (x : EuclideanSpace ℝ (Fin d)) :
+      x ∈ (rect k).toSet ↔ ∀ j, 0 ≤ x j ∧ ⌊n * x j⌋₊ = k j :=
+    forall_congr' fun j => div_le_and_lt_iff_floor_eq hn (k j) (x j)
+  have hinj : Function.Injective rect := fun k l hkl => funext fun j => Fin.ext <|
+    (((hmem k _).1 (rect k).left_mem_toSet j).2).symm.trans
+      ((hmem l _).1 (hkl ▸ (rect k).left_mem_toSet) j).2
+  refine ⟨⟨Finset.univ.image rect, fun x hx => ?_, ?_, ?_, ?_⟩, ?_⟩
+  · have hlt (j : Fin d) : ⌊n * x j⌋₊ < n :=
+      (Nat.floor_lt (mul_nonneg hn'.le (hx j).1)).2 (mul_lt_of_lt_one_right hn' (hx j).2)
+    exact ⟨rect fun j => ⟨_, hlt j⟩, Finset.mem_image_of_mem _ (Finset.mem_univ _),
+      (hmem _ x).2 fun j => ⟨(hx j).1, rfl⟩⟩
+  · simp only [Finset.mem_image, Finset.mem_univ, true_and]
+    rintro _ ⟨k, rfl⟩ _ ⟨l, rfl⟩ hne
+    refine Set.eq_empty_of_forall_notMem fun x hx => hne (congrArg rect ?_)
+    exact funext fun j => Fin.ext <|
+      (((hmem k x).1 hx.1 j).2).symm.trans ((hmem l x).1 hx.2 j).2
+  · simp only [Finset.mem_image, Finset.mem_univ, true_and]
+    rintro _ ⟨k, rfl⟩ x hx j
+    obtain ⟨h₀, hk⟩ := (hmem k x).1 hx j
+    refine ⟨h₀, lt_of_mul_lt_mul_left (a := (n : ℝ)) ?_ hn'.le⟩
+    rw [mul_one]
+    exact Nat.lt_of_floor_lt (hk ▸ (k j).isLt)
+  · simp only [Finset.mem_image, Finset.mem_univ, true_and]
+    rintro _ ⟨k, rfl⟩ j
+    exact hmesh
+  · rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fun]
+    simp only [Fintype.card_fin]
 
 /-! ### Representability of rectIndicatorNet as a two-hidden-layer network -/
 
-/-- A single rectIndicatorNet is representable as a two-hidden-layer ReLU network
-    with hidden widths m₁ = 4*d (the inner softStep components) and m₂ = 1. -/
-lemma rectIndicatorNet_mem_FunctionClass {R : Rectangle d} {γ : ℝ} :
-    ∃ m₁ : ℕ, rectIndicatorNet R γ ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu d m₁ 1 := by
-  -- Construct a TwoHiddenLayer.Network that computes rectIndicatorNet.
-  -- The first layer has 4*d neurons: for each coordinate j, four neurons
-  -- computing relu((x_j - c)/γ) for c = a-γ, a, b, b+γ.
-  -- The second layer has 1 neuron computing relu(sum - (d-1)).
-  sorry
+/-- A soft step of one coordinate is a combination of four first-layer neurons. -/
+private lemma softStep_eq_sum (a b γ : ℝ) (j : Fin d) (x : EuclideanSpace ℝ (Fin d)) :
+    softStep a b γ (x j) = ∑ l : Fin 4, ![1, -1, -1, 1] l * NeuralNetwork.relu
+      (∑ k, EuclideanSpace.single j γ⁻¹ k * x k + -![a - γ, a, b, b + γ] l / γ) := by
+  have hin (c : ℝ) : ∑ k, EuclideanSpace.single j γ⁻¹ k * x k + -c / γ = (x j - c) / γ := by
+    simp only [PiLp.single_apply, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    ring
+  simp only [hin, softStep_def, Fin.sum_univ_four, Matrix.cons_val]
+  ring
 
-/-- A finite linear combination of rectIndicatorNet functions is representable
-    as a two-hidden-layer ReLU network. The hidden widths are m₁ = sum of individual
-    first-layer widths, m₂ = number of rectangles. -/
+/-- A linear combination of the networks gγ of finitely many rectangles is a two-hidden-layer ReLU
+network. The first hidden layer has `4 * d` neurons for each rectangle and the second has one. -/
 lemma sum_rectIndicatorNet_mem_FunctionClass {ι : Type*} [Fintype ι]
     (R : ι → Rectangle d) (γ : ℝ) (α : ι → ℝ) :
-    ∃ m₁ m₂ : ℕ, (fun x => ∑ i : ι, α i * rectIndicatorNet (R i) γ x) ∈
-      TwoHiddenLayer.FunctionClass NeuralNetwork.relu d m₁ m₂ := by
-  -- Concatenate the networks for each rectIndicatorNet.
-  -- First layer: take disjoint union of first layers (size = sum of individual m₁'s).
-  -- Second layer: one neuron per rectangle, each computing its own rectIndicatorNet.
-  -- Output coefficients: α i.
-  sorry
+    (fun x => ∑ i : ι, α i * rectIndicatorNet (R i) γ x) ∈ TwoHiddenLayer.FunctionClass
+      NeuralNetwork.relu d (4 * d * Fintype.card ι) (Fintype.card ι) := by
+  classical
+  have hcard : Fintype.card (ι × Fin d × Fin 4) = 4 * d * Fintype.card ι := by
+    simp only [Fintype.card_prod, Fintype.card_fin]
+    ring
+  rw [← hcard]
+  convert TwoHiddenLayer.mem_FunctionClass_of_fintype NeuralNetwork.relu
+    (fun p : ι × Fin d × Fin 4 => EuclideanSpace.single p.2.1 γ⁻¹)
+    (fun p => -![(R p.1).left p.2.1 - γ, (R p.1).left p.2.1,
+      (R p.1).left p.2.1 + (R p.1).width p.2.1,
+      (R p.1).left p.2.1 + (R p.1).width p.2.1 + γ] p.2.2 / γ)
+    (fun i p => if p.1 = i then ![1, -1, -1, 1] p.2.2 else 0) (fun _ => -(d - 1 : ℝ)) α
+    using 5 with x i
+  simp only [rectIndicatorNet_def, softStep_eq_sum, Fintype.sum_prod_type, sub_eq_add_neg]
+  rw [Finset.sum_eq_single i (fun i' _ hne => by simp only [hne, ite_false, zero_mul,
+    Finset.sum_const_zero]) fun h => absurd (Finset.mem_univ i) h]
+  simp only [ite_true]
+
+/-- The network gγ of one rectangle is a two-hidden-layer ReLU network with `4 * d` neurons in the
+first hidden layer and one neuron in the second. -/
+lemma rectIndicatorNet_mem_FunctionClass {R : Rectangle d} {γ : ℝ} :
+    rectIndicatorNet R γ ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu d (4 * d) 1 := by
+  simpa using sum_rectIndicatorNet_mem_FunctionClass (fun _ : Unit => R) γ fun _ => 1
 
 /-! ### Main theorem: multivariate folklore bound (Theorem 2.1) -/
-/-- Theorem 2.1: for continuous g with modulus ε at scale δ, there is a 3-layer ReLU network
-    with Ω(1/δᵈ) nodes achieving L¹-error ≤ 2ε on [0,1]ᵈ.
 
-    The network is constructed as f = ∑ᵢ αᵢ · gγ(·; Rᵢ) where the Rᵢ partition [0,1)ᵈ. -/
+/-- The padding `γ` can be chosen so small that the total error of the indicator networks is at
+most `η`. -/
+private lemma exists_pos_sum_mul_prod_sub_le (s : Finset (Rectangle d)) (α : Rectangle d → ℝ)
+    {η : ℝ} (hη : 0 < η) :
+    ∃ γ, 0 < γ ∧ ∑ R ∈ s, α R * (∏ j, (R.width j + 2 * γ) - ∏ j, R.width j) ≤ η := by
+  have hcont : Continuous fun γ : ℝ =>
+      ∑ R ∈ s, α R * (∏ j, (R.width j + 2 * γ) - ∏ j, R.width j) := by fun_prop
+  have hsmall := (hcont.tendsto 0).eventually_lt_const (u := η) (by simpa using hη)
+  obtain ⟨γ, hγ, hpos⟩ :=
+    ((hsmall.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Ioi 0))).exists
+  exact ⟨γ, hpos, hγ.le⟩
+
+/-- **Multivariate approximation with explicit widths.** Let `g` vary by at most `ε` between points
+of the unit cube at sup-distance at most `δ`, and let `n = ⌈1/δ⌉`. For every `η > 0` there is a ReLU
+network with two hidden layers, of widths `4 * d * n ^ d` and `n ^ d`, whose L¹-distance to `g` on
+the unit cube is at most `ε + η`. Nothing else is assumed on `g`, not even measurability: the
+distance is a lower Lebesgue integral. -/
+theorem exists_twoHiddenLayer_lintegral_eNorm_sub_le {δ ε η : ℝ} (hδ : 0 < δ) (hη : 0 < η)
+    (g : EuclideanSpace ℝ (Fin d) → ℝ)
+    (hω : ∀ x ∈ unitCube d, ∀ y ∈ unitCube d, (∀ j, |x j - y j| ≤ δ) → |g x - g y| ≤ ε) :
+    ∃ f ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu d
+        (4 * d * ⌈1 / δ⌉₊ ^ d) (⌈1 / δ⌉₊ ^ d),
+      ∫⁻ x in unitCube d, ‖f x - g x‖ₑ ≤ ENNReal.ofReal (ε + η) := by
+  obtain ⟨P, hP⟩ := exists_unitCube_partition (d := d) hδ
+  obtain ⟨γ, hγ, hsum⟩ := exists_pos_sum_mul_prod_sub_le P.rectangles (fun R => |g R.left|) hη
+  refine ⟨fun x => ∑ R ∈ P.rectangles, g R.left * rectIndicatorNet R γ x, ?_, ?_⟩
+  · have h := sum_rectIndicatorNet_mem_FunctionClass (fun R : P.rectangles => R.val) γ
+      fun R => g R.val.left
+    rw [Fintype.card_coe, hP] at h
+    convert h with x
+    exact (Finset.sum_coe_sort P.rectangles fun R => g R.left * rectIndicatorNet R γ x).symm
+  set G : EuclideanSpace ℝ (Fin d) → ℝ := fun x => ∑ R ∈ P.rectangles, |g R.left| *
+    |rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x| with hG
+  have hGint : Integrable G := integrable_finsetSum _ fun R _ =>
+    (integrable_abs_rectIndicatorNet_sub_indicator R hγ).const_mul _
+  have hG0 (x) : 0 ≤ G x := Finset.sum_nonneg fun R _ => by positivity
+  have hGη : ∫ x in unitCube d, G x ≤ η := by
+    refine (setIntegral_le_integral hGint (ae_of_all _ hG0)).trans (le_trans ?_ hsum)
+    rw [integral_finsetSum _ fun R _ =>
+      (integrable_abs_rectIndicatorNet_sub_indicator R hγ).const_mul _]
+    refine Finset.sum_le_sum fun R _ => ?_
+    rw [integral_const_mul]
+    exact mul_le_mul_of_nonneg_left (rectIndicatorNet_L1_error hγ) (abs_nonneg _)
+  have hpoint (x) (hx : x ∈ unitCube d) :
+      |∑ R ∈ P.rectangles, g R.left * rectIndicatorNet R γ x - g x| ≤ G x + ε := by
+    refine (abs_sub_le _ (piecewiseConstApprox g P x) _).trans
+      (add_le_add ?_ (piecewiseConstApprox_error g P hω x hx))
+    rw [piecewiseConstApprox_def, ← Finset.sum_sub_distrib]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun R _ => ?_)
+    rw [← mul_sub, abs_mul]
+  have hzero : (0 : EuclideanSpace ℝ (Fin d)) ∈ unitCube d := fun j => ⟨le_rfl, zero_lt_one⟩
+  have hε : 0 ≤ ε := (abs_nonneg _).trans (hω 0 hzero 0 hzero fun j => by simpa using hδ.le)
+  have hconst : IntegrableOn (fun _ => ε) (unitCube d) := integrableOn_const <| by
+    intro h
+    simpa [Measure.real, h] using volume_unitCube (d := d)
+  calc
+    ∫⁻ x in unitCube d, ‖∑ R ∈ P.rectangles, g R.left * rectIndicatorNet R γ x - g x‖ₑ
+        ≤ ∫⁻ x in unitCube d, ENNReal.ofReal (G x + ε) :=
+          setLIntegral_mono' measurableSet_unitCube fun x hx =>
+            (Real.eNorm_eq_ofReal_abs _).trans_le (ENNReal.ofReal_le_ofReal (hpoint x hx))
+    _ = ENNReal.ofReal (∫ x in unitCube d, (G x + ε)) :=
+          (ofReal_integral_eq_lintegral_ofReal (hGint.integrableOn.add hconst)
+            (ae_of_all _ fun x => add_nonneg (hG0 x) hε)).symm
+    _ ≤ ENNReal.ofReal (ε + η) := by
+          refine ENNReal.ofReal_le_ofReal ?_
+          rw [integral_add hGint.integrableOn hconst, setIntegral_const, volume_unitCube, one_smul]
+          linarith
+
+/-- Theorem 2.1 of the notes, with explicit widths. If `g` varies by at most `ε` between points of
+the unit cube at sup-distance at most `δ`, and `n = ⌈1/δ⌉`, then a ReLU network with two hidden
+layers, of widths `4 * d * n ^ d` and `n ^ d`, has L¹-error at most `2 * ε` on the unit cube.
+
+The notes assume that `g` is continuous and that the bound on the variation holds on all of ℝᵈ, and
+they state only that the number of nodes is `Ω(1/δᵈ)`. If `g` is not measurable, the integral can be
+`0` by convention; `exists_twoHiddenLayer_lintegral_eNorm_sub_le` also covers that case. -/
 theorem folkloreBound {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε)
-    (g : (EuclideanSpace ℝ (Fin d)) → ℝ) (hg : Continuous g)
-    (hω : uniformModulus g δ ≤ (ε : WithTop ℝ)) :
-    ∃ (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (m₁ m₂ : ℕ),
-      f ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu d m₁ m₂ ∧
+    (g : (EuclideanSpace ℝ (Fin d)) → ℝ)
+    (hω : ∀ x ∈ unitCube d, ∀ y ∈ unitCube d, (∀ j, |x j - y j| ≤ δ) → |g x - g y| ≤ ε) :
+    ∃ f ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu d
+        (4 * d * ⌈1 / δ⌉₊ ^ d) (⌈1 / δ⌉₊ ^ d),
       ∫ x in unitCube d, |f x - g x| ≤ 2 * ε := by
-  -- Step 1: Obtain a δ-fine partition of the unit cube
-  rcases exists_unitCube_partition hδ with ⟨P, _⟩
-  -- Step 2: Let h be the piecewise constant approximation of g on this partition.
-  -- By piecewiseConstApprox_error, |h(x) - g(x)| ≤ ε pointwise on the unit cube.
-  set h := piecewiseConstApprox g P with hh_def
-  have h_error : ∀ x ∈ unitCube d, |h x - g x| ≤ ε :=
-    piecewiseConstApprox_error g P hω
-  -- Step 3: Choose γ > 0 small enough so that the total L¹ error from approximating
-  -- each rectangle indicator by its rectIndicatorNet is at most ε.
-  -- For each rectangle R, rectIndicatorNet_L1_error bounds the L¹ error by
-  -- (∏(w_j + 2γ)) - (∏ w_j). Since w_j ≤ δ, we can make this arbitrarily small.
-  -- Standard argument: take γ small enough; the polynomial ∏(w_j + 2γ) - ∏ w_j
-  -- has no constant term, so it → 0 as γ → 0.
-  have h_exists_γ : ∃ γ, 0 < γ ∧
-      (∑ R ∈ P.rectangles, |g (representative R)| *
-        ((∏ j : Fin d, (R.width j + 2 * γ)) - ∏ j : Fin d, R.width j)) ≤ ε := by
-    -- Because g is continuous on the compact closure of the unit cube, it attains a maximum M.
-    -- Let M := sup_{x ∈ unitCube d} |g(x)| (finite by compactness).
-    -- For each rectangle R, width_j ≤ δ, so the product gap is ≤ C * γ
-    -- for some C depending on δ and d.
-    -- Choose γ ≤ ε / (|P| · M · C).
-    sorry
-  rcases h_exists_γ with ⟨γ, hγ, hγ_sum⟩
-  -- Step 4: Define f as the linear combination of rectIndicatorNet functions.
-  -- f(x) = Σ_R g(representative R) · gγ_R(x)
-  set f := (fun x => ∑ R ∈ P.rectangles, g (representative R) * rectIndicatorNet R γ x) with hf_def
-  -- Step 5: Show f is in TwoHiddenLayer.FunctionClass
-  have h_f_mem : ∃ m₁ m₂ : ℕ, f ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu d m₁ m₂ := by
-    -- Use the lemma sum_rectIndicatorNet_mem_FunctionClass,
-    -- converting the Finset sum to a sum over a Fintype.
-    -- Let ι := P.rectangles (which is a Finset).
-    -- Use: ∑_{R ∈ s} φ(R) = ∑_{i : s} φ(i)
-    sorry
-  rcases h_f_mem with ⟨m₁, m₂, h_f_mem'⟩
-  -- Step 6: Bound the L¹ error ∫_{unitCube} |f - g| ≤ 2ε.
-  -- Triangle inequality: |f - g| ≤ |f - h| + |h - g|, then split the integral.
-  have h_integral : ∫ x in unitCube d, |f x - g x| ≤ 2 * ε := by
-    -- Pointwise triangle inequality through the intermediate piecewise-constant h.
-    have h_tri : ∀ x, |f x - g x| ≤ |f x - h x| + |h x - g x| := by
-      intro x
-      exact abs_sub_le (f x) (h x) (g x)
-    -- Integrability witnesses: on the finite-measure cube, each integrand is bounded/measurable.
-    -- (These use finiteness of `volume (unitCube d)`; they FAIL over all of ℝᵈ — see docs.)
-    have hInt_fg : IntegrableOn (fun x => |f x - g x|) (unitCube d) volume := by
-      sorry
-    have hInt_fh : IntegrableOn (fun x => |f x - h x|) (unitCube d) volume := by
-      sorry
-    have hInt_hg : IntegrableOn (fun x => |h x - g x|) (unitCube d) volume := by
-      sorry
-    calc
-      ∫ x in unitCube d, |f x - g x|
-          ≤ ∫ x in unitCube d, (|f x - h x| + |h x - g x|) :=
-            setIntegral_mono_on hInt_fg (hInt_fh.add hInt_hg) measurableSet_unitCube
-              (fun x _ => h_tri x)
-      _ = (∫ x in unitCube d, |f x - h x|) + (∫ x in unitCube d, |h x - g x|) :=
-            integral_add hInt_fh hInt_hg
-      _ ≤ ε + ε := by
-            apply add_le_add
-            · -- ∫ |f - h| ≤ ε: expand f - h as a rectangle sum and use hγ_sum.
-              sorry
-            · -- ∫ |h - g| ≤ ε : |h - g| ≤ ε on the cube (h_error) and volume (unitCube) = 1
-              sorry
-      _ = 2 * ε := by ring
-  exact ⟨f, m₁, m₂, h_f_mem', h_integral⟩
+  obtain ⟨f, hf, h⟩ := exists_twoHiddenLayer_lintegral_eNorm_sub_le hδ hε g hω
+  refine ⟨f, hf, ?_⟩
+  have hle : ‖∫ x in unitCube d, |f x - g x|‖ₑ ≤ ENNReal.ofReal (2 * ε) := by
+    refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+    simpa only [Real.eNorm_abs, two_mul] using h
+  rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_ofReal_iff (by positivity)] at hle
+  exact (le_abs_self _).trans hle
 
 end Approximation.Multivariate
 

@@ -79,12 +79,18 @@ theorem integral_integral_pi_tilted_sub_const_mul {Ω α ι : Type*} [Measurable
   have hFA (ω σ) : |F ω σ * A ω σ| ≤ C * a := abs_mul_le_mul_of_abs_le (hFb ω σ) (hAb ω σ)
   have hi : Integrable (fun p : Ω × (ι → α) => F p.1 p.2 * A p.1 p.2) Q :=
     .of_bound (hF.mul hA).aestronglyMeasurable _ (.of_forall fun p => hFA p.1 p.2)
-  rw [hQi (G := fun ω σ => (A ω σ - c) * F ω σ) ((hA.sub_const c).mul hF).stronglyMeasurable
-      fun ω σ => abs_mul_le_mul_of_abs_le ((abs_sub _ _).trans (add_le_add (hAb ω σ) le_rfl))
-        (hFb ω σ), hQi (G := fun ω σ => F ω σ * A ω σ) (hF.mul hA).stronglyMeasurable hFA,
-    hQi (G := F) hF.stronglyMeasurable hFb, ← integral_const_mul, ← integral_sub hi
-      ((Integrable.of_bound hF.aestronglyMeasurable _ (.of_forall fun p => hFb p.1 p.2)).const_mul
-        c)]
-  exact congrArg (integral Q) (funext fun p => by ring)
+  have hiF : Integrable (fun p : Ω × (ι → α) => F p.1 p.2) Q :=
+    .of_bound hF.aestronglyMeasurable _ (.of_forall fun p => hFb p.1 p.2)
+  calc _ = ∫ p, (A p.1 p.2 - c) * F p.1 p.2 ∂Q :=
+        hQi (G := fun ω σ => (A ω σ - c) * F ω σ) ((hA.sub_const c).mul hF).stronglyMeasurable
+          fun ω σ => abs_mul_le_mul_of_abs_le ((abs_sub _ _).trans (add_le_add (hAb ω σ) le_rfl))
+            (hFb ω σ)
+    _ = ∫ p, (F p.1 p.2 * A p.1 p.2 - c * F p.1 p.2) ∂Q :=
+        congrArg (integral Q) (funext fun p => by ring)
+    _ = ∫ p, F p.1 p.2 * A p.1 p.2 ∂Q - c * ∫ p, F p.1 p.2 ∂Q := by
+        rw [integral_sub hi (hiF.const_mul c), integral_const_mul]
+    _ = _ := by
+        rw [hQi (G := fun ω σ => F ω σ * A ω σ) (hF.mul hA).stronglyMeasurable hFA,
+          hQi (G := F) hF.stronglyMeasurable hFb]
 
 end MeasureTheory

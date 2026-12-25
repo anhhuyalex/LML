@@ -7,8 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TruncatedCascadeWeight
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedModel
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
 
 /-!
 # The Gaussian disorder of the enriched model on the full tree
@@ -202,18 +201,19 @@ theorem jointMonomialVec_dotProduct_restrictPerturbDisorder {L : Finset (Fin r �
   exact Finset.sum_congr rfl fun k _ => mul_assoc _ _ _
 
 /-- Full-tree random energy at `(σ, α)` (hierarchical field plus perturbation series, without
-the `-log(2^N) - N h_r / 2` shift and without patterns). -/
+the `log (m₀ σ) - N h_r / 2` shift and without patterns). -/
 noncomputable def fullRandomField (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
     (ω : FullFieldDisorder r N × FullPerturbDisorder r N)
     (x : (Fin N → ℤˣ) × (Fin r → ℕ)) : ℝ :=
   fullHierarchicalField h ω.1 x + ∑' p : ℕ × ℕ, (b p * u p) * fullPerturbTerm p ω.2 x
 
-/-- Full-tree base energy at `(σ, α)` with `n` patterns (without cascade weight `log w_α`). -/
+/-- Full-tree base energy at `(σ, α)` with `n` patterns and the weights `m₀` of the spin
+configurations (without cascade weight `log w_α`). -/
 noncomputable def fullLeafEnergy {𝒳 : Type*} (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
-    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
+    (m₀ : (Fin N → ℤˣ) → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
     (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳))
     (x : (Fin N → ℤˣ) × (Fin r → ℕ)) : ℝ :=
-  -Real.log (2 ^ N) - N * h (Fin.last r) / 2 + fullRandomField h b u ω.1 x +
+  Real.log (m₀ x.1) - N * h (Fin.last r) / 2 + fullRandomField h b u ω.1 x +
     ∑ j ∈ Finset.range n, f x.1 (ω.2 j)
 
 /-- Measurability of `fullRandomField` in `ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N`. -/
@@ -228,19 +228,21 @@ theorem measurable_fullRandomField (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ �
 variable {𝒳 : Type*}
 
 /-- With the patterns `g` fixed, `fullLeafEnergy` is measurable in the disorder for any `f`. -/
-theorem measurable_fullLeafEnergy_of_patterns (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (h : Fin (r + 1) → ℝ)
-    (b u : ℕ × ℕ → ℝ) (n : ℕ) (g : ℕ → 𝒳) (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
+theorem measurable_fullLeafEnergy_of_patterns (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
+    (m₀ : (Fin N → ℤˣ) → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ) (g : ℕ → 𝒳)
+    (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
     Measurable fun ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N =>
-      fullLeafEnergy f h b u n (ω₁, g) x := by
+      fullLeafEnergy f m₀ h b u n (ω₁, g) x := by
   simp only [fullLeafEnergy]
   exact (measurable_const.add (measurable_fullRandomField h b u x)).add measurable_const
 
 /-- Measurability of `fullLeafEnergy` in `(ω₁, g)`. -/
 theorem measurable_fullLeafEnergy [MeasurableSpace 𝒳] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
-    (hf : ∀ σ, Measurable (f σ)) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
+    (hf : ∀ σ, Measurable (f σ)) (m₀ : (Fin N → ℤˣ) → ℝ) (h : Fin (r + 1) → ℝ)
+    (b u : ℕ × ℕ → ℝ) (n : ℕ)
     (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
     Measurable fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳) =>
-      fullLeafEnergy f h b u n ω x := by
+      fullLeafEnergy f m₀ h b u n ω x := by
   simp only [fullLeafEnergy]
   exact (measurable_const.add ((measurable_fullRandomField h b u x).comp measurable_fst)).add
     (by fun_prop)
@@ -255,63 +257,68 @@ theorem enrichedField_restrict {L : Finset (Fin r → ℕ)} (h : Fin (r + 1) →
     smul_dotProduct, smul_eq_mul, jointMonomialVec_dotProduct_restrictPerturbDisorder]
 
 /-- On any finite leaf set `L`, pulling back `enrichedBaseEnergy` along
-`(restrictFieldDisorder L, restrictPerturbDisorder L)` gives `log (w α)` plus the
-zero-pattern `fullLeafEnergy`. -/
-theorem enrichedBaseEnergy_restrict {L : Finset (Fin r → ℕ)} (w : L → ℝ)
+`(restrictFieldDisorder L, restrictPerturbDisorder L)` gives the logarithm of the
+weight of the pair, plus the random field and the shift `-N h_r / 2`. -/
+theorem enrichedBaseEnergy_restrict {L : Finset (Fin r → ℕ)} (w : (Fin N → ℤˣ) × L → ℝ)
     (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
     (ω : FullFieldDisorder r N × FullPerturbDisorder r N) (x : (Fin N → ℤˣ) × L) :
     enrichedBaseEnergy w h b u (restrictFieldDisorder L ω.1, restrictPerturbDisorder L ω.2) x =
-      -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
+      Real.log (w x) - N * h (Fin.last r) / 2 +
         fullRandomField h b u ω (x.1, x.2.val) := by
   rw [enrichedBaseEnergy, add_assoc]
   exact congrArg _ (enrichedField_restrict h b u ω x)
 
 /-- **The Boltzmann weight of the finite-leaf model** on the restriction of the full-tree disorder
-to the leaves `L`: the weight of the leaf times `exp (fullLeafEnergy …)`. -/
+to the leaves `L`, for product weights `m₀ σ * w α`: the weight of the leaf times
+`exp (fullLeafEnergy …)`. -/
 theorem exp_enrichedEnergy_restrict {L : Finset (Fin r → ℕ)} (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
-    {w : L → ℝ} (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
+    {m₀ : (Fin N → ℤˣ) → ℝ} {w : L → ℝ} (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
     (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳)) (x : (Fin N → ℤˣ) × L)
-    (hw : 0 < w x.2) :
-    Real.exp (enrichedBaseEnergy w h b u
+    (hm₀ : 0 < m₀ x.1) (hw : 0 < w x.2) :
+    Real.exp (enrichedBaseEnergy (fun x => m₀ x.1 * w x.2) h b u
         (restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2) x +
           ∑ j ∈ Finset.range n, f x.1 (ω.2 j)) =
-      w x.2 * Real.exp (fullLeafEnergy f h b u n ω (x.1, x.2.val)) := by
-  rw [enrichedBaseEnergy_restrict, fullLeafEnergy, ← Real.exp_log hw, ← Real.exp_add,
-    Real.exp_log hw]
+      w x.2 * Real.exp (fullLeafEnergy f m₀ h b u n ω (x.1, x.2.val)) := by
+  have hexp (y : ℝ) : w x.2 * Real.exp y = Real.exp (Real.log (w x.2) + y) := by
+    rw [Real.exp_add, Real.exp_log hw]
+  rw [enrichedBaseEnergy_restrict, fullLeafEnergy, Real.log_mul hm₀.ne' hw.ne', hexp]
   exact congrArg Real.exp (by ring)
 
 /-- For fixed `L`, `enrichedLogPartition` pulled back to the full-tree disorder space equals
-`log (∑ α ∈ L, w α * ∑ σ, exp (fullLeafEnergy ... (σ, α)))` whenever `w > 0`. -/
+`log (∑ α ∈ L, w α * ∑ σ, exp (fullLeafEnergy ... (σ, α)))` for the
+product weights `m₀ σ * w α` with positive factors. -/
 theorem enrichedLogPartition_restrict {L : Finset (Fin r → ℕ)} (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
-    {w : L → ℝ} (hw : ∀ α : L, 0 < w α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
+    {m₀ : (Fin N → ℤˣ) → ℝ} (hm₀ : ∀ σ, 0 < m₀ σ) {w : L → ℝ} (hw : ∀ α : L, 0 < w α)
+    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
     (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳)) :
-    enrichedLogPartition f w h b u n
+    enrichedLogPartition f (fun x => m₀ x.1 * w x.2) h b u n
         ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2) =
       Real.log (∑ α : L, w α * ∑ σ : Fin N → ℤˣ,
-        Real.exp (fullLeafEnergy f h b u n ω (σ, α.val))) := by
-  simp only [enrichedLogPartition, exp_enrichedEnergy_restrict f h b u n ω _ (hw _),
+        Real.exp (fullLeafEnergy f m₀ h b u n ω (σ, α.val))) := by
+  simp only [enrichedLogPartition, exp_enrichedEnergy_restrict f h b u n ω _ (hm₀ _) (hw _),
     Fintype.sum_prod_type_right, Finset.mul_sum]
 
 /-- **The enriched log-partition function with truncated cascade weights**, on the restriction
 of the full-tree disorder to the leaves `L`: it is the log-partition function of the cascade
 weights on `L` minus `log ∑_{β ∈ L} cascadeWeight(r, u_c; β)`. -/
 theorem enrichedLogPartition_restrict_truncatedCascadeWeight (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
-    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
+    {m₀ : (Fin N → ℤˣ) → ℝ} (hm₀ : ∀ σ, 0 < m₀ σ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
+    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
     (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     {L : Finset (Fin r → ℕ)} (hL : L.Nonempty) (n : ℕ)
     (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳)) :
-    enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n
+    enrichedLogPartition f configWeight[m₀, L, u_c] h b u n
       ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2) =
       Real.log (∑ α ∈ L, cascadeWeight(r, u_c; α) *
-        ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) -
+        ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f m₀ h b u n ω (σ, α))) -
       Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) := by
   have : Nonempty L := Finset.nonempty_coe_sort.2 hL
   have hS : 0 < ∑ β ∈ L, cascadeWeight(r, u_c; β) := Finset.sum_pos (fun β _ => hpos β) hL
   have hnum_pos : 0 < ∑ α ∈ L, cascadeWeight(r, u_c; α) *
-      ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)) :=
+      ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f m₀ h b u n ω (σ, α)) :=
     Finset.sum_pos (fun α _ => mul_pos (hpos α)
       (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty)) hL
-  rw [enrichedLogPartition_restrict f (truncatedCascadeWeight_pos hpos), ← Real.log_div
+  rw [enrichedLogPartition_restrict f hm₀ (truncatedCascadeWeight_pos hpos), ← Real.log_div
     hnum_pos.ne' hS.ne', Finset.sum_div, ← Finset.sum_coe_sort L]
   refine congrArg Real.log (Finset.sum_congr rfl fun α _ => ?_)
   rw [truncatedCascadeWeight_of_pos hS]

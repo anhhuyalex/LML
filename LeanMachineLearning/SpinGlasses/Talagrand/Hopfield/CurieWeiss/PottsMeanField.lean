@@ -93,9 +93,13 @@ private theorem sum_sum_update_of_symm {g : S → S → ℝ} (hg : ∀ a b, g a 
     rw [← sum_erase_add _ _ (mem_univ j), update_self]
     exact congrArg (· + _) (sum_congr rfl fun k hk => by rw [hu k hk])
   simp only [hrow]
-  rw [← sum_erase_add _ _ (mem_univ j), update_self, h0, add_zero,
-    sum_congr rfl fun i hi => by rw [hu i hi], sum_add_distrib,
-    sum_congr rfl fun k (_ : k ∈ univ.erase j) => hg t (x k)]
+  have hoff : ∑ i ∈ univ.erase j, ((∑ k ∈ univ.erase j, g (update x j t i) (x k)) +
+      g (update x j t i) t) = (∑ i ∈ univ.erase j, ∑ k ∈ univ.erase j, g (x i) (x k)) +
+      ∑ i ∈ univ.erase j, g (x i) t := by
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun i hi => by rw [hu i hi]
+  rw [← sum_erase_add _ _ (mem_univ j), update_self, h0, hoff]
+  simp only [hg t]
   ring
 
 /-- **Exercise 1.6 (b): the mean field equations.** If independent laws `Q` maximize the
@@ -138,9 +142,9 @@ theorem potts_meanField_equations (β : ℝ) (Q : ι → Measure S)
       rw [sum_sum_update_of_symm (g := fun a b : S => (1 : ℝ) - if a = b then 1 else 0)
         (fun a b => by simp [eq_comm]) (fun a => by simp), sum_sub_distrib]
       ring
-    rw [h2, integral_add .of_finite .of_finite, ← hC, integral_const_mul,
-      integral_finsetSum _ fun _ _ => .of_finite]
-    simp only [h1]
+    rw [h2, integral_add .of_finite .of_finite, ← hC, integral_const_mul]
+    exact congrArg (C + _ * ·) ((integral_finsetSum _ fun _ _ => .of_finite).trans
+      (sum_congr rfl fun i _ => h1 i))
   simp only [hcond] at h
   rw [h, real_count_tilted_singleton]
   simp only [exp_add]

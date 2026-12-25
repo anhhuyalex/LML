@@ -19,11 +19,9 @@ of the previous layer). This file proves the architecture-free probabilistic ste
   covariance entry of an i.i.d. `𝒩(0, K)` layer deviates from `∫ φ φ d𝒩(0, K)` by `≥ δ` with
   probability at most `M(K) / (n δ²)`, where `M(K)` is the single-neuron second moment.
 * `NTK.chebyshev_centeredSquare_weighted`: Chebyshev for `n⁻¹ ∑ⱼ (aⱼ² − 1) yⱼ` with `a ~ 𝒩(0, Iₙ)`
-  and
-  fixed weights `y` (used for the readout layer, where `g_{d-1} = W_d ⊙ φ'(h_{d-1})`).
-* `NTK.tendsto_of_lintegral_section_bound`: the Fubini/localization squeeze shared by the
-  conditional
-  estimates.
+  and fixed weights `y` (used for the readout layer, where `g_{d-1} = W_d ⊙ φ'(h_{d-1})`).
+* `NTK.tendsto_of_lintegral_section_bound`: the Fubini/localization squeeze behind the
+  conditional estimate below.
 * `NTK.continuousOn_covarianceEntry`, `NTK.measurable_comp_of_continuousOn_psd`: the entry map is
   continuous on the positive-semidefinite cone, hence measurable along measurable PSD-valued maps.
 * `NTK.tendsto_measure_conditional_activationProduct`: with `q = (a, b)` (fresh layer `a`, past

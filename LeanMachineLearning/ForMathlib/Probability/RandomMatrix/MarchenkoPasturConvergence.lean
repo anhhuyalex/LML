@@ -91,6 +91,29 @@ private theorem integrable_trace_wishart_resolvent {z : ℂ} (hz : z.im ≠ 0)
     rwa [ofReal_inv, ofReal_natCast] at h
   exact hH.norm_inv_card_mul_trace_inv_le hz
 
+/-- The traces of the two diagonal blocks of the resolvent of `[[0, Y], [Yᴴ, 0]]` at `w`, in terms
+of the resolvent of `Y Yᴴ` at `z = w²`. -/
+private theorem sum_inv_fromBlocks_sub_smul_one_apply_self (Y : Matrix m n ℂ) {z w : ℂ}
+    (hz : z.im ≠ 0) (hw : w ^ 2 = z) :
+    ∑ i, (fromBlocks 0 Y Yᴴ 0 - w • 1)⁻¹ (Sum.inl i) (Sum.inl i) =
+        w * ((Y * Yᴴ - z • 1)⁻¹).trace ∧
+      ∑ j, (fromBlocks 0 Y Yᴴ 0 - w • 1)⁻¹ (Sum.inr j) (Sum.inr j) =
+        w * ((Y * Yᴴ - z • 1)⁻¹).trace + ((Fintype.card m : ℂ) - Fintype.card n) / w := by
+  have hw0 : w ≠ 0 := fun h => by simp [← hw, h] at hz
+  have hdet : IsUnit (Y * Yᴴ - w ^ 2 • 1).det := by
+    rw [hw]
+    exact ((posSemidef_self_mul_conjTranspose Y).1.det_sub_smul_one_ne_zero hz).isUnit
+  have hblock : fromBlocks 0 Y Yᴴ 0 - w • 1 = fromBlocks (-w • 1) Y Yᴴ (-w • 1) := by
+    ext (i | i) (j | j) <;> simp [Matrix.one_apply]
+  have h11 : ∑ i, (fromBlocks 0 Y Yᴴ 0 - w • 1)⁻¹ (Sum.inl i) (Sum.inl i) =
+      w * ((Y * Yᴴ - z • 1)⁻¹).trace := by
+    rw [hblock, ← hw]
+    exact (congrArg trace (inv_toBlocks₁₁_fromBlocks_neg_smul_one Y Yᴴ hw0 hdet)).trans
+      (trace_smul _ _)
+  refine ⟨h11, ?_⟩
+  rw [← h11, hblock]
+  exact trace_toBlocks₂₂_inv_fromBlocks_neg_smul_one Y Yᴴ hw0 hdet
+
 variable [Nonempty m] [Nonempty n]
 
 /-- **The self-consistent equation of the Marchenko–Pastur law is stable.** Let `Y` be an `M × N`
@@ -117,20 +140,9 @@ theorem norm_inv_card_mul_trace_inv_sub_marchenkoPastur_le (Y : Matrix m n ℂ)
   have hPSD : (Y * Yᴴ).PosSemidef := posSemidef_self_mul_conjTranspose Y
   set S : ℂ := (Fintype.card m : ℂ)⁻¹ * ((Y * Yᴴ - z • 1)⁻¹).trace with hS
   -- the two blocks of the resolvent
-  have hdet : IsUnit (Y * Yᴴ - w ^ 2 • 1).det := by
-    rw [hw]
-    exact (hPSD.1.det_sub_smul_one_ne_zero hz.ne').isUnit
-  have hblock : fromBlocks 0 Y Yᴴ 0 - w • 1 = fromBlocks (-w • 1) Y Yᴴ (-w • 1) := by
-    ext (i | i) (j | j) <;> simp [Matrix.one_apply]
-  have h11 : ∑ i, (fromBlocks 0 Y Yᴴ 0 - w • 1)⁻¹ (Sum.inl i) (Sum.inl i) =
-      w * (Fintype.card m * S) := by
-    rw [hS, mul_inv_cancel_left₀ hMC, ← smul_eq_mul, ← trace_smul, ← hw,
-      ← inv_toBlocks₁₁_fromBlocks_neg_smul_one Y Yᴴ hw0 hdet, hblock]
-    rfl
-  have h22 : ∑ j, (fromBlocks 0 Y Yᴴ 0 - w • 1)⁻¹ (Sum.inr j) (Sum.inr j) =
-      w * (Fintype.card m * S) + ((Fintype.card m : ℂ) - Fintype.card n) / w := by
-    rw [← h11, hblock]
-    exact trace_toBlocks₂₂_inv_fromBlocks_neg_smul_one Y Yᴴ hw0 hdet
+  have hMS : Fintype.card m * S = ((Y * Yᴴ - z • 1)⁻¹).trace := mul_inv_cancel_left₀ hMC _
+  obtain ⟨h11, h22⟩ := sum_inv_fromBlocks_sub_smul_one_apply_self Y hz.ne' hw
+  rw [← hMS] at h11 h22
   -- the imaginary part of `D = α z S + z + α - 1` is positive
   have hzS : 0 ≤ (z * S).im := by
     rw [hS, mul_left_comm, ← ofReal_natCast, ← ofReal_inv, im_ofReal_mul]
@@ -163,6 +175,73 @@ theorem norm_inv_card_mul_trace_inv_sub_marchenkoPastur_le (Y : Matrix m n ℂ)
   · have := Complex.neg_inv_im_pos hpim
     positivity
 
+omit [DecidableEq m] [DecidableEq n] in
+/-- The coordinates `{inl i, inr j}` of a product of laws on the unordered pairs of `m ⊕ n` have the
+given joint law, if the law of the pair `e` is `ν (r e)` for a suitable `r`. -/
+private theorem exists_measurePreserving_pi_sym2_sum (ν : m × n → Measure ℝ)
+    [∀ q, IsProbabilityMeasure (ν q)] :
+    ∃ r : Sym2 (m ⊕ n) → m × n,
+      MeasurePreserving (fun (x : Sym2 (m ⊕ n) → ℝ) (q : m × n) => x s(Sum.inl q.1, Sum.inr q.2))
+        (Measure.pi fun e => ν (r e)) (Measure.pi ν) := by
+  classical
+  let φ : m × n → Sym2 (m ⊕ n) := fun q => s(Sum.inl q.1, Sum.inr q.2)
+  have hφ : Function.Injective φ := by
+    rintro ⟨a, b⟩ ⟨c, d⟩ h
+    simpa [φ] using h
+  exact ⟨Function.invFun φ, by fun_prop,
+    (Measure.pi_map_comp_of_injective (fun e => ν (Function.invFun φ e)) hφ).trans
+      (congrArg Measure.pi (funext fun q => congrArg ν (Function.leftInverse_invFun hφ q)))⟩
+
+omit [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Nonempty m] [Nonempty n] in
+/-- The block profile of the linearisation: `σ` between `m` and `n`, and `0` inside each. -/
+private theorem exists_block_profile {σ : ℝ} (hσ : 0 ≤ σ) :
+    ∃ s : Sym2 (m ⊕ n) → ℝ, (∀ i j, s s(Sum.inl i, Sum.inr j) = σ) ∧
+      (∀ i i', s s(Sum.inl i, Sum.inl i') = 0) ∧ (∀ j j', s s(Sum.inr j, Sum.inr j') = 0) ∧
+        ∀ e, |s e| ≤ σ := by
+  classical
+  refine ⟨fun e => if ∃ q : m × n, s(Sum.inl q.1, Sum.inr q.2) = e then σ else 0,
+    fun i j => ite_eq_left ⟨(i, j), rfl⟩, fun i i' => ite_eq_right fun ⟨q, hq⟩ => by simp at hq,
+    fun j j' => ite_eq_right fun ⟨q, hq⟩ => by simp at hq, fun e => ?_⟩
+  dsimp only
+  split_ifs
+  exacts [(abs_of_nonneg hσ).le, by simpa using hσ]
+
+/-- `norm_inv_card_mul_trace_inv_sub_marchenkoPastur_le` for `X / √N`, where the entries of `X` are
+the coordinates `{inl i, inr j}` of `x`, and the block matrix is the one of the profile `s`. -/
+private theorem norm_trace_wishart_sub_marchenkoPastur_le {s : Sym2 (m ⊕ n) → ℝ} {σ : ℝ}
+    (hσ : (σ : ℂ) ^ 2 = (Fintype.card n : ℂ)⁻¹) (hsB : ∀ i j, s s(Sum.inl i, Sum.inr j) = σ)
+    (hsA : ∀ i i', s s(Sum.inl i, Sum.inl i') = 0) (hsD : ∀ j j', s s(Sum.inr j, Sum.inr j') = 0)
+    {α : ℝ} (hα : α = Fintype.card m / Fintype.card n)
+    {z w p : ℂ} (hz : 0 < z.im) (hw : w ^ 2 = z)
+    (hp : p ^ 2 + (z - 1 - α) / (√α : ℝ) * p + 1 = 0) (hpim : 0 < p.im)
+    (x : Sym2 (m ⊕ n) → ℝ) :
+    ‖(Fintype.card m : ℂ)⁻¹ * (((Fintype.card n : ℂ)⁻¹ •
+        (Matrix.of (fun i j => (x s(Sum.inl i, Sum.inr j) : ℂ)) *
+          (Matrix.of (fun i j => (x s(Sum.inl i, Sum.inr j) : ℂ)))ᵀ) - z • 1)⁻¹).trace -
+        (p / (√α : ℝ) - 1) / z‖ ≤
+      (1 + ‖p‖ / (-(p⁻¹).im)) * (1 + α / z.im) * ‖w‖⁻¹ * ((Fintype.card m : ℝ)⁻¹ *
+        ∑ i, ‖(Matrix.of (fun a b => ((s s(a, b) * x s(a, b) : ℝ) : ℂ)) - w • 1)⁻¹
+          (Sum.inl i) (Sum.inl i) - (-w - ∑ j, (s s(Sum.inl i, j) : ℂ) ^ 2 *
+            (Matrix.of (fun a b => ((s s(a, b) * x s(a, b) : ℝ) : ℂ)) - w • 1)⁻¹ j j)⁻¹‖) := by
+  let Y : Matrix m n ℂ := (σ : ℂ) • Matrix.of fun i j => (x s(Sum.inl i, Sum.inr j) : ℂ)
+  have hYH : Yᴴ = (σ : ℂ) • (Matrix.of fun i j => (x s(Sum.inl i, Sum.inr j) : ℂ))ᵀ := by
+    ext i j
+    simp [Y]
+  have hWY : Matrix.of (fun a b => ((s s(a, b) * x s(a, b) : ℝ) : ℂ)) = fromBlocks 0 Y Yᴴ 0 := by
+    ext (i | i) (j | j)
+    · simp [hsA]
+    · simp [hsB, Y]
+    · have h : s(Sum.inr i, Sum.inl j) = s(Sum.inl j, Sum.inr (α := m) i) := Sym2.eq_swap
+      simp [h, hsB, Y]
+    · simp [hsD]
+  have hT : (Fintype.card n : ℂ)⁻¹ • (Matrix.of (fun i j => (x s(Sum.inl i, Sum.inr j) : ℂ)) *
+      (Matrix.of (fun i j => (x s(Sum.inl i, Sum.inr j) : ℂ)))ᵀ) = Y * Yᴴ := by
+    rw [hYH, ← hσ]
+    simp only [Y, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sq]
+  simp only [hT, hWY, Fintype.sum_sum_type, hsA, hsB, ofReal_zero, zero_pow two_ne_zero, zero_mul,
+    Finset.sum_const_zero, zero_add, hσ, ← Finset.mul_sum, mul_assoc _ ‖w‖⁻¹]
+  exact norm_inv_card_mul_trace_inv_sub_marchenkoPastur_le Y hα hz hw hp hpim
+
 variable {ν : m × n → Measure ℝ} [∀ q, IsProbabilityMeasure (ν q)]
 
 omit [DecidableEq n] in
@@ -191,51 +270,23 @@ theorem integral_norm_trace_wishart_resolvent_sub_le
   set σ : ℝ := (√(Fintype.card n))⁻¹ with hσ
   have hσ0 : 0 ≤ σ := inv_nonneg.2 (Real.sqrt_nonneg _)
   have hσ2 : σ ^ 2 = (Fintype.card n : ℝ)⁻¹ := by rw [hσ, inv_pow, Real.sq_sqrt hN.le]
-  have hσC : (σ : ℂ) ^ 2 = (Fintype.card n : ℂ)⁻¹ := by
-    rw [← ofReal_pow, hσ2, ofReal_inv, ofReal_natCast]
   -- the laws on the unordered pairs of `m ⊕ n`, and the block profile
-  let φ : m × n → Sym2 (m ⊕ n) := fun q => s(Sum.inl q.1, Sum.inr q.2)
-  have hφ : Function.Injective φ := by
-    rintro ⟨a, b⟩ ⟨c, d⟩ h
-    simpa [φ] using h
-  obtain ⟨q₀⟩ : Nonempty (m × n) := inferInstance
-  let ν' : Sym2 (m ⊕ n) → Measure ℝ := Function.extend φ ν fun _ => ν q₀
-  have hν' : ∀ e, ∃ q, ν' e = ν q := fun e => by
-    by_cases h : ∃ q, φ q = e
-    · obtain ⟨q, rfl⟩ := h
-      exact ⟨q, hφ.extend_apply _ _ q⟩
-    · exact ⟨q₀, Function.extend_apply' _ _ _ h⟩
-  have hlaw : ∀ e, IsProbabilityMeasure (ν' e) ∧ ∫ y, y ∂ν' e = 0 ∧ ∫ y, y ^ 2 ∂ν' e = 1 ∧
-      MemLp (fun y => y) 4 (ν' e) ∧ ∫ y, y ^ 4 ∂ν' e ≤ 3 + κ := fun e => by
-    obtain ⟨q, hq⟩ := hν' e
-    rw [hq]
-    exact ⟨inferInstance, h1 q, h2 q, h4 q, hmom q⟩
-  have : ∀ e, IsProbabilityMeasure (ν' e) := fun e => (hlaw e).1
-  let s : Sym2 (m ⊕ n) → ℝ := fun e => if e ∈ Set.range φ then σ else 0
-  have hsB : ∀ i j, s s(Sum.inl i, Sum.inr j) = σ := fun i j => ite_eq_left ⟨(i, j), rfl⟩
-  have hsA : ∀ i i' : m, s s(Sum.inl i, Sum.inl i') = 0 := fun i i' =>
-    ite_eq_right fun ⟨q, hq⟩ => by simp [φ] at hq
-  have hsD : ∀ j j' : n, s s(Sum.inr j, Sum.inr j') = 0 := fun j j' =>
-    ite_eq_right fun ⟨q, hq⟩ => by simp [φ] at hq
-  have hsle : ∀ e, |s e| ≤ σ := fun e => by
-    simp only [s]
-    split_ifs
-    exacts [(abs_of_nonneg hσ0).le, by simpa using hσ0]
+  obtain ⟨r, hmp⟩ := exists_measurePreserving_pi_sym2_sum ν
+  obtain ⟨s, hsB, hsA, hsD, hsle⟩ := exists_block_profile (m := m) (n := n) hσ0
   let W : (Sym2 (m ⊕ n) → ℝ) → Matrix (m ⊕ n) (m ⊕ n) ℂ :=
     fun x => Matrix.of fun i j => ((s s(i, j) * x s(i, j) : ℝ) : ℂ)
   let E : m → (Sym2 (m ⊕ n) → ℝ) → ℝ := fun i x =>
     ‖(W x - w • 1)⁻¹ (Sum.inl i) (Sum.inl i) -
       (-w - ∑ j, (s s(Sum.inl i, j) : ℂ) ^ 2 * (W x - w • 1)⁻¹ j j)⁻¹‖
-  have hEi : ∀ i, Integrable (E i) (Measure.pi ν') := fun i =>
+  have hEi : ∀ i, Integrable (E i) (Measure.pi fun e => ν (r e)) := fun i =>
     integrable_norm_resolvent_apply_sub hwim s (Sum.inl i) _
   -- the row estimate for every row of the first block
   set c : ℝ := (w.im ^ 2)⁻¹ * (√(1 / Fintype.card n) +
     (√((2 + κ) * (Fintype.card m + Fintype.card n)) / w.im + w.im⁻¹) / Fintype.card n) with hc
-  have hrow : ∀ i, ∫ x, E i x ∂(Measure.pi ν') ≤ c := fun i => by
-    refine (integral_norm_resolvent_apply_sub_le (ν := ν') hwim (Sum.inl i)
-      (fun j _ => (hlaw _).2.1) (fun j _ => (hlaw _).2.2.1) (fun j _ => (hlaw _).2.2.2.1) hκ
-      (fun j _ => (hlaw _).2.2.2.2) ((hlaw _).2.2.2.1.mono_exponent (by norm_num))
-      (hlaw _).2.2.1.le s (fun j => hsle _)).trans_eq ?_
+  have hrow : ∀ i, ∫ x, E i x ∂(Measure.pi fun e => ν (r e)) ≤ c := fun i => by
+    refine (integral_norm_resolvent_apply_sub_le (ν := fun e => ν (r e)) hwim (Sum.inl i)
+      (fun j _ => h1 _) (fun j _ => h2 _) (fun j _ => h4 _) hκ (fun j _ => hmom _)
+      ((h4 _).mono_exponent (by norm_num)) (h2 _).le s (fun j => hsle _)).trans_eq ?_
     rw [hc, Fintype.card_sum, Real.sqrt_one, mul_one, hσ2, Nat.cast_add, one_div, Real.sqrt_inv,
       ← hσ, inv_mul_eq_div (Fintype.card n : ℝ)]
   -- the linearisation: `W x` is the block matrix of `X / √N`
@@ -247,34 +298,13 @@ theorem integral_norm_trace_wishart_resolvent_sub_le
   let T : (m × n → ℝ) → ℂ := fun y => (Fintype.card m : ℂ)⁻¹ *
     (((Fintype.card n : ℂ)⁻¹ • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
       (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ) - z • 1)⁻¹).trace
-  have hpoint : ∀ x, ‖T (fun q => x (φ q)) - (p / (√α : ℝ) - 1) / z‖ ≤
-      C * ((Fintype.card m : ℝ)⁻¹ * ∑ i, E i x) := fun x => by
-    let Y : Matrix m n ℂ := (σ : ℂ) • Matrix.of fun i j => (x (φ (i, j)) : ℂ)
-    have hYH : Yᴴ = (σ : ℂ) • (Matrix.of fun i j => (x (φ (i, j)) : ℂ))ᵀ := by
-      ext i j
-      simp [Y]
-    have hWY : W x = fromBlocks 0 Y Yᴴ 0 := by
-      ext (i | i) (j | j)
-      · simp [W, hsA]
-      · simp [W, hsB, Y, φ]
-      · have h : s(Sum.inr i, Sum.inl j) = s(Sum.inl j, Sum.inr (α := m) i) := Sym2.eq_swap
-        simp [W, h, hsB, Y, φ]
-      · simp [W, hsD]
-    have hT : T (fun q => x (φ q)) = (Fintype.card m : ℂ)⁻¹ * ((Y * Yᴴ - z • 1)⁻¹).trace := by
-      rw [hYH, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← sq, hσC]
-    have hE : ∀ i, E i x = ‖(fromBlocks 0 Y Yᴴ 0 - w • 1)⁻¹ (Sum.inl i) (Sum.inl i) -
-        (-w - (Fintype.card n : ℂ)⁻¹ *
-          ∑ j, (fromBlocks 0 Y Yᴴ 0 - w • 1)⁻¹ (Sum.inr j) (Sum.inr j))⁻¹‖ := fun i => by
-      simp only [E, Fintype.sum_sum_type, hsA, hsB, ofReal_zero, zero_pow two_ne_zero, zero_mul,
-        Finset.sum_const_zero, zero_add, hσC, ← Finset.mul_sum, hWY]
-    simp only [hE, hT, hC, mul_assoc _ ‖w‖⁻¹]
-    exact norm_inv_card_mul_trace_inv_sub_marchenkoPastur_le Y hα hz hw hp hpim
+  have hpoint (x) : ‖T (fun q => x s(Sum.inl q.1, Sum.inr q.2)) - (p / (√α : ℝ) - 1) / z‖ ≤
+      C * ((Fintype.card m : ℝ)⁻¹ * ∑ i, E i x) :=
+    norm_trace_wishart_sub_marchenkoPastur_le (ofReal_inv_sqrt_natCast_sq _) hsB hsA hsD hα hz hw hp
+      hpim x
   -- transport to the product over the entries of `X`, and average over the rows
   have hTm : Measurable fun y => ‖T y - (p / (√α : ℝ) - 1) / z‖ :=
     ((measurable_const.mul (measurable_trace_wishart_resolvent _ z)).sub measurable_const).norm
-  have hmp : MeasurePreserving (fun (x : Sym2 (m ⊕ n) → ℝ) q => x (φ q)) (Measure.pi ν')
-      (Measure.pi ν) := ⟨by fun_prop, (Measure.pi_map_comp_of_injective ν' hφ).trans
-    (congrArg Measure.pi (funext fun q => hφ.extend_apply _ _ q))⟩
   change ∫ y, ‖T y - (p / (√α : ℝ) - 1) / z‖ ∂(Measure.pi ν) ≤ C * c
   rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable hTm.aestronglyMeasurable]
   refine (integral_mono_of_nonneg (Eventually.of_forall fun x => norm_nonneg _)
@@ -307,6 +337,31 @@ private theorem tendsto_wishart_error {K : Type*} {l : Filter K} {M N : K → �
   rw [one_div]
   ring
 
+/-- The roots of the self-consistent equations for the ratios `a k` converge to the root for the
+limit `α` of the ratios. -/
+private theorem exists_tendsto_marchenkoPastur_root {K : Type*} {l : Filter K} {a : K → ℝ} {α : ℝ}
+    (hα : 0 < α) (ha : Tendsto a l (𝓝 α)) {z : ℂ} (hz : 0 < z.im) :
+    ∃ (p : K → ℂ) (q : ℂ), (∀ k, 0 < a k →
+        p k ^ 2 + (z - 1 - a k) / (√(a k) : ℝ) * p k + 1 = 0 ∧ 0 < (p k).im) ∧
+      q ^ 2 + (z - 1 - α) / (√α : ℝ) * q + 1 = 0 ∧ 0 < q.im ∧ ‖q‖ < 1 ∧ Tendsto p l (𝓝 q) := by
+  set ζ : ℝ → ℂ := fun β => (z - 1 - β) / (√β : ℝ) with hζ
+  have hζim (β) (hβ : 0 < β) : 0 < (ζ β).im := by
+    simp only [hζ, div_ofReal_im, sub_im, one_im, ofReal_im, sub_zero]
+    exact div_pos hz (Real.sqrt_pos.2 hβ)
+  choose p hp using fun k => show ∃ p : ℂ, 0 < a k → p ^ 2 + ζ (a k) * p + 1 = 0 ∧ 0 < p.im by
+    by_cases h : 0 < a k
+    · obtain ⟨p, hp⟩ := Complex.exists_sq_add_mul_add_one_eq_zero_im_pos (hζim _ h)
+      exact ⟨p, fun _ => hp⟩
+    · exact ⟨0, fun h' => absurd h' h⟩
+  obtain ⟨q, hq, hqim⟩ := Complex.exists_sq_add_mul_add_one_eq_zero_im_pos (hζim α hα)
+  have hζt : Tendsto (fun k => ζ (a k)) l (𝓝 (ζ α)) :=
+    (tendsto_const_nhds.sub ((continuous_ofReal.tendsto _).comp ha)).div
+      ((continuous_ofReal.tendsto _).comp ha.sqrt) (ofReal_ne_zero.2 (Real.sqrt_pos.2 hα).ne')
+  exact ⟨p, q, hp, hq, hqim,
+    Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hq (hζim α hα) hqim,
+    Complex.tendsto_of_sq_add_mul_add_one_eq_zero hζt
+      ((ha.eventually (lt_mem_nhds hα)).mono hp) (hζim α hα) hq hqim⟩
+
 /-- **The Marchenko–Pastur theorem for the Stieltjes transform** (Krzakala–Zdeborová,
 Exercise 3.1): along `M × N` matrices with `N → ∞`, `M / N → α > 0` and uniform moment bounds,
 `E |S_k - S_MP| → 0`. -/
@@ -333,33 +388,12 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub {K : Type*} {l : Filte
     filter_upwards [hratio.eventually (lt_mem_nhds (NNReal.coe_pos.2 hα))] with k hk
     refine ⟨hk, Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_),
       Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_)⟩ <;> simp [ha, h] at hk
-  set ζ : ℝ → ℂ := fun β => (z - 1 - β) / (√β : ℝ) with hζ
-  have hζim : ∀ β, (ζ β).im = z.im / √β := fun β => by
-    simp only [hζ, div_ofReal_im, sub_im, one_im, ofReal_im, sub_zero]
-  have hroot : ∀ β, 0 < β → ∃ p : ℂ, p ^ 2 + ζ β * p + 1 = 0 ∧ 0 < p.im := fun β hβ =>
-    Complex.exists_sq_add_mul_add_one_eq_zero_im_pos
-      (by rw [hζim]; exact div_pos hz (Real.sqrt_pos.2 hβ))
-  choose p hp using fun k => show ∃ p : ℂ, 0 < a k → p ^ 2 + ζ (a k) * p + 1 = 0 ∧ 0 < p.im by
-    by_cases h : 0 < a k
-    · obtain ⟨p, hp⟩ := hroot (a k) h
-      exact ⟨p, fun _ => hp⟩
-    · exact ⟨0, fun h' => absurd h' h⟩
-  obtain ⟨q, hq, hqim⟩ := hroot α hα0
-  have hqim' : 0 < (ζ α).im := by
-    rw [hζim]
-    exact div_pos hz (Real.sqrt_pos.2 hα0)
+  obtain ⟨p, q, hp, hq, hqim, hq1, hpt⟩ := exists_tendsto_marchenkoPastur_root hα0 hratio hz
   have hMP : resolventTransform (marchenkoPastur α) z = (q / (√α : ℝ) - 1) / z :=
-    resolventTransform_marchenkoPastur hα hz0 hq
-      (Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hq hqim' hqim)
-  -- the roots converge
-  have hsqrt : Tendsto (fun k => √(a k)) l (𝓝 √α) := hratio.sqrt
+    resolventTransform_marchenkoPastur hα hz0 hq hq1
   have hsqrtC : Tendsto (fun k => ((√(a k) : ℝ) : ℂ)) l (𝓝 (√α : ℝ)) :=
-    (continuous_ofReal.tendsto _).comp hsqrt
+    (continuous_ofReal.tendsto _).comp hratio.sqrt
   have hαC : ((√α : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hα0).ne'
-  have hζt : Tendsto (fun k => ζ (a k)) l (𝓝 (ζ α)) :=
-    ((tendsto_const_nhds.sub ((continuous_ofReal.tendsto _).comp hratio)).div hsqrtC hαC)
-  have hpt : Tendsto p l (𝓝 q) :=
-    Complex.tendsto_of_sq_add_mul_add_one_eq_zero hζt (hev.mono fun k h => hp k h.1) hqim' hq hqim
   -- the deterministic limit
   set S : K → ℂ := fun k => (p k / (√(a k) : ℝ) - 1) / z with hS
   have hSt : Tendsto (fun k => ‖S k - (q / (√α : ℝ) - 1) / z‖) l (𝓝 0) :=

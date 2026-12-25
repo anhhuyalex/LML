@@ -75,6 +75,19 @@ theorem integral_integral_sq_empiricalFieldBg_le_add_of_abs_sub_le (hum : Measur
       rw [this, abs_sub_comm]
       exact hδ y)
 
+/-- The density `|K| / (N + 1)` of the active constraints is at most the density `M / (N + 1)` of
+all the constraints; if at most three constraints are not active, it is smaller by at most
+`3 / (N + 1)`. -/
+private theorem card_div_le_and_sub_le (N : ℕ) {M : ℕ} {K : Finset (Fin M)}
+    (hM : M ≤ K.card + 3) :
+    (K.card : ℝ) / ((N : ℝ) + 1) ≤ M / ((N : ℝ) + 1) ∧
+      (M : ℝ) / ((N : ℝ) + 1) - K.card / ((N : ℝ) + 1) ≤ 3 * (1 / ((N : ℝ) + 1)) := by
+  have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  have hK : (K.card : ℝ) ≤ M := by exact_mod_cast card_finset_fin_le K
+  have hM' : (M : ℝ) ≤ K.card + 3 := by exact_mod_cast hM
+  refine ⟨div_le_div_of_nonneg_right hK hN.le, ?_⟩
+  rw [← sub_div, mul_one_div]
+  exact div_le_div_of_nonneg_right (sub_le_iff_le_add'.2 hM') hN.le
 
 /-- **Theorem 5.4.3 (5.50) at the density of all the constraints, extended deleted system.**
 There are universal constants `c₀, L` such that, for a two-body potential `u` with the bound `D`,
@@ -116,91 +129,50 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le_density :
   have hD : 0 ≤ D := hu.D_nonneg
   refine ⟨Kc + 24 * D, by positivity, fun {N M K Pold _} hexch hstd hint v {α} hα hM hαD
     {ρ _ _} {t q φ} ht hq {γ} hγfix y => ?_⟩
+  obtain ⟨hα'α, hαα'⟩ := card_div_le_and_sub_le N hM
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
-  rw [← hc]
-  have hc0 : 0 < c := by rw [hc]; positivity
+  have hc0 : 0 ≤ c := by rw [hc]; positivity
   obtain ⟨α', hα'⟩ : ∃ α' : ℝ, α' = K.card / ((N : ℝ) + 1) := ⟨_, rfl⟩
+  rw [← hα, ← hα'] at hα'α hαα'
+  rw [← hc] at hαα'
   have hα'c : α' = c * K.card := by rw [hα', hc]; ring
-  have hαc : α = c * M := by rw [hα, hc]; ring
-  have hKM : K.card ≤ M := by simpa using Finset.card_le_univ K
-  have hMK : (M : ℝ) ≤ K.card + 3 := by exact_mod_cast hM
   have hα'0 : 0 ≤ α' := by rw [hα'c]; positivity
-  have hα0 : 0 ≤ α := by rw [hαc]; positivity
-  have hα'α : α' ≤ α := by
-    rw [hα'c, hαc]; exact mul_le_mul_of_nonneg_left (by exact_mod_cast hKM) hc0.le
-  have hαα' : α - α' ≤ 3 * c := by
-    rw [hα'c, hαc]; nlinarith
-  have hp0 : 0 ≤ α * D := mul_nonneg hα0 hD
-  have h4 : 4 * Real.exp 4 * α * D ≤ 1 := by
-    have := mul_le_mul_of_nonneg_right (le_max_right c₀ (4 * Real.exp 4)) hp0
-    linarith
+  have hα0 : 0 ≤ α := hα'0.trans hα'α
+  have hsmall {a b : ℝ} (ha : 0 ≤ a) (haα : a ≤ α) (hb : b ≤ max c₀ (4 * Real.exp 4)) :
+      b * (a * D) ≤ 1 :=
+    (mul_le_mul hb (mul_le_mul_of_nonneg_right haα hD) (mul_nonneg ha hD)
+      (hc₀.le.trans (le_max_left _ _))).trans hαD
   have hp1 : α * D ≤ 1 := by
-    nlinarith [Real.add_one_le_exp 4]
-  have h4' : 4 * Real.exp 4 * α' * D ≤ 1 := by
-    have : 4 * Real.exp 4 * α' * D ≤ 4 * Real.exp 4 * α * D := by gcongr
-    linarith
-  have hc₀α' : c₀ * (α' * D) ≤ 1 := by
-    have h1 : c₀ * (α' * D) ≤ max c₀ (4 * Real.exp 4) * (α * D) :=
-      mul_le_mul (le_max_left _ _) (by gcongr) (mul_nonneg hα'0 hD) (le_trans hc₀.le
-        (le_max_left _ _))
-    linarith
+    nlinarith [hsmall hα0 le_rfl (le_max_right _ _), Real.add_one_le_exp 4, mul_nonneg hα0 hD]
   -- the fixed point at the density of the active constraints
-  obtain ⟨g, hg1, hgfix, -⟩ := exists_tiltedFieldOperator_fixedPoint (μ := gaussianReal 0 1)
+  obtain ⟨g, -, -, hgfix, hdist⟩ := hu.exists_fixedPoint_abs_sub_le (μ := gaussianReal 0 1)
     (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (by fun_prop)
-    hu.abs_le hu.measurable_fst hu.continuous_snd hα'0 h4'
-  have hγb : ∀ y, |γ y| ≤ α * D := fun y => by
-    rw [hγfix y]; exact abs_tiltedFieldOperator_le hα0 hu.abs_le _ y
-  have hgb : ∀ y, |g y| ≤ α' * D := fun y => by
-    rw [hgfix y]; exact abs_tiltedFieldOperator_le hα'0 hu.abs_le _ y
-  have hdist : ∀ y, |γ y - g y| ≤ 6 * D * c := fun y => by
-    have h := abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density
-      (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
-      (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (by fun_prop) hu.abs_le
-      hu.measurable_fst hα'0 h4' (β := α) (γ := ⇑g) (γ' := γ) g.continuous.measurable
-      (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix)
-      (fun t => (g.norm_coe_le_norm t).trans hg1) (fun t => (hγb t).trans hp1) hgfix hγfix y
-    rw [abs_sub_comm]
-    refine h.trans ?_
-    rw [abs_of_nonneg (by linarith)]
-    nlinarith
+    hα0 hα'0 (by rw [mul_assoc]; exact hsmall hα0 le_rfl (le_max_right _ _))
+    (by rw [mul_assoc]; exact hsmall hα'0 hα'α (le_max_right _ _)) hγfix
+  rw [abs_of_nonneg (sub_nonneg.2 hα'α)] at hdist
   have hV := hu.toFieldOn (M := M) c K
-  have hB : ∀ S : Fin M → ℝ, (VK[c, u, K] : (Fin M → ℝ) → ℝ) S ≤ |c| * (K.card : ℝ) ^ 2 * D / 2 :=
-    fun S => hV.le S
   have hone := integral_integral_nuBg_fin_one ρ (VK[c, u, K]) (t := t) (q := q) (φ := φ)
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-  have hKα : c * K.card ≤ α := by
-    rw [hαc]; exact mul_le_mul_of_nonneg_left (by exact_mod_cast hKM) hc0.le
-  have h5 := H' hexch hstd hint v hα' hc₀α' (ρ := ρ) (t := t) (q := q) (φ := φ) ht hq
-    hgfix y
-  rw [← hc] at h5
+  have h5 := H' hexch hstd hint v hα' (hsmall hα'0 hα'α (le_max_left _ _)) (ρ := ρ) (t := t)
+    (q := q) (φ := φ) ht hq hgfix y
   have h6 := integral_integral_sq_empiricalFieldBg_le_add_of_abs_sub_le hu.measurable_uncurry
-    hu.abs_le hc0.le hKα hα'c.ge hγb hgb hdist (ρ := ρ) hV.measurable hB
+    hu.abs_le hc0 (hα'c.ge.trans hα'α) hα'c.ge
+    (fun y => by rw [hγfix y]; exact abs_tiltedFieldOperator_le hα0 hu.abs_le _ y)
+    (fun y => by rw [hgfix y]; exact abs_tiltedFieldOperator_le hα'0 hu.abs_le _ y)
+    (fun y => (hdist y).trans (by gcongr : _ ≤ 2 * (3 * c * D))) (ρ := ρ) hV.measurable hV.le
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     t q φ y
-  rw [hone ∅ φ (fun p a => Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2)]
-  rw [hone ∅ φ (fun p a => Aemp[c, u, g, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2)] at h5
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, r = 𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
-      fun z => bgEff[M, VK[c, u, K], q, φ, z], t,
-      (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := ⟨_, rfl⟩
-  have hr0 : 0 ≤ r := by
-    rw [hr]; exact integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  rw [← hr] at h5 ⊢
-  have hKc' : (Kc + 24 * D) / ((N : ℝ) + 1) = (Kc + 24 * D) * c := by rw [hc]; ring
-  have hKc'' : Kc / ((N : ℝ) + 1) = Kc * c := by rw [hc]; ring
-  rw [hKc'']  at h5
-  rw [hKc']
-  generalize 𝔼Bg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
-    VK[c, u, K], ∅, t, q, φ, φ, (smartPathDisorder Pold v).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)] = X at h6 ⊢
-  have hα'D : α' * D ≤ α * D := mul_le_mul_of_nonneg_right hα'α hD
-  have hA : L * (α' * D) ^ 2 * r ≤ L * (α * D) ^ 2 * r := by
-    have : (α' * D) ^ 2 ≤ (α * D) ^ 2 :=
-      pow_le_pow_left₀ (mul_nonneg hα'0 hD) hα'D 2
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left this hL) hr0
-  have hB : (2 * (α * D) + 2 * (α' * D)) * (6 * D * c) ≤ 24 * D * c := by
-    have h1 : 0 ≤ D * c := mul_nonneg hD hc0.le
-    nlinarith
-  linarith
+  rw [← hc] at h5 ⊢
+  rw [hone ∅ φ fun p a => Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2]
+  rw [hone ∅ φ fun p a => Aemp[c, u, g, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2] at h5
+  refine h6.trans ((add_le_add_left h5 _).trans ?_)
+  rw [add_div, ← add_assoc]
+  refine add_le_add (add_le_add_left (mul_le_mul_of_nonneg_right (by gcongr)
+    (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _)) _) ?_
+  have hα'D : α' * D ≤ 1 := (mul_le_mul_of_nonneg_right hα'α hD).trans hp1
+  rw [div_eq_mul_one_div, ← hc]
+  exact (mul_le_mul_of_nonneg_right (by linarith only [hp1, hα'D] : _ ≤ (4 : ℝ))
+    (by positivity)).trans_eq (by ring)
 
 /-- **Theorem 5.4.3 (5.50) at the density of all the constraints, smart path.** The case `φ = 0`,
 `ρ` the counting measure of `exists_integral_integral_sq_empiricalFieldBg_le_density`: there are

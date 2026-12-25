@@ -13,6 +13,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
@@ -114,8 +116,8 @@ theorem integral_id_smul_gaussianReal_eq {E : Type*} [NormedAddCommGroup E] [Nor
       (L := ContinuousLinearMap.lsmul ℝ ℝ) (u := gaussianPDFReal 0 v)
       (u' := fun x => -(x - 0) / v * gaussianPDFReal 0 v x) (v := F) (v' := F')
       (fun x _ => TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 v x) (fun x _ => hF x) hF' h1 hFi
-  rw [integral_gaussianReal_eq_integral_smul hv, integral_gaussianReal_eq_integral_smul hv, key,
-    ← integral_neg, ← integral_smul]
+  simp only [integral_gaussianReal_eq_integral_smul hv]
+  rw [key, ← integral_neg, ← integral_smul]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   simp only [← neg_smul, smul_smul, sub_zero]
   congr 1
@@ -381,46 +383,20 @@ theorem integral_apply_snd_smul_pi_prod_eq {E J A K : Type*} [NormedAddCommGroup
         ∂(Measure.pi fun _ : J => μ.prod (Measure.pi fun k => gaussianReal 0 (v k))) := by
   set γ : Measure (K → ℝ) := Measure.pi fun k => gaussianReal 0 (v k) with hγ
   set base := μ.prod γ with hbase
-  have : Unique {j // j = i} := ⟨⟨⟨i, rfl⟩⟩, fun x => Subtype.ext x.property⟩
   -- split off the replica `i`, and then its Gaussian coordinates
-  set T : (({j // ¬j = i} → A × (K → ℝ)) × A) × (K → ℝ) ≃ᵐ (J → A × (K → ℝ)) :=
+  let T : (({j // j ≠ i} → A × (K → ℝ)) × A) × (K → ℝ) ≃ᵐ (J → A × (K → ℝ)) :=
     MeasurableEquiv.prodAssoc.trans (MeasurableEquiv.prodComm.trans
-      (((MeasurableEquiv.piUnique fun _ : {j // j = i} => A × (K → ℝ)).symm.prodCongr
-        (MeasurableEquiv.refl _)).trans
-      (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : J => A × (K → ℝ)) fun j => j = i).symm))
-    with hT
-  set ν : Measure ({j // ¬j = i} → A × (K → ℝ)) := Measure.pi fun _ => base with hν
-  have hmp : MeasurePreserving T ((ν.prod μ).prod γ) (Measure.pi fun _ : J => base) := by
-    have h1 : MeasurePreserving MeasurableEquiv.prodAssoc ((ν.prod μ).prod γ) (ν.prod base) :=
-      measurePreserving_prodAssoc ν μ γ
-    have h2 : MeasurePreserving MeasurableEquiv.prodComm (ν.prod base) (base.prod ν) :=
-      Measure.measurePreserving_swap
-    have h3 : MeasurePreserving
-        ((MeasurableEquiv.piUnique fun _ : {j // j = i} => A × (K → ℝ)).symm.prodCongr
-          (MeasurableEquiv.refl ({j // ¬j = i} → A × (K → ℝ))))
-        (base.prod ν) ((Measure.pi fun _ : {j // j = i} => base).prod ν) :=
-      ((measurePreserving_piUnique fun _ : {j // j = i} => base).symm _).prod
-        (MeasurePreserving.id ν)
-    have h4 : MeasurePreserving
-        (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : J => A × (K → ℝ)) fun j => j = i).symm
-        ((Measure.pi fun _ : {j // j = i} => base).prod ν) (Measure.pi fun _ : J => base) := by
-      convert (measurePreserving_piEquivPiSubtypeProd (fun _ : J => base) fun j => j = i).symm _
-    exact h1.trans (h2.trans (h3.trans h4))
-  have hTi : ∀ y, T y i = (y.1.2, y.2) := fun y => by
-    simp [hT, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd,
-      MeasurableEquiv.piUnique, MeasurableEquiv.prodAssoc, MeasurableEquiv.prodComm,
-      MeasurableEquiv.prodCongr]
-  have hTne : ∀ y y' : (({j // ¬j = i} → A × (K → ℝ)) × A) × (K → ℝ), y.1.1 = y'.1.1 →
-      ∀ j, j ≠ i → T y j = T y' j := fun y y' h j hj => by
-    simp [hT, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd,
-      MeasurableEquiv.prodAssoc, MeasurableEquiv.prodComm, MeasurableEquiv.prodCongr, hj, h]
-  have hupd : ∀ r a ξ ξ', T ((r, a), ξ') = update (T ((r, a), ξ)) i (a, ξ') := by
-    intro r a ξ ξ'
-    funext j
-    rcases eq_or_ne j i with rfl | hj
-    · rw [update_self, hTi]
-    · rw [update_of_ne hj]
-      exact hTne ((r, a), ξ') ((r, a), ξ) rfl j hj
+      (MeasurableEquiv.piSplitAt i fun _ : J => A × (K → ℝ)).symm)
+  set ν : Measure ({j // j ≠ i} → A × (K → ℝ)) := Measure.pi fun _ => base
+  have hmp : MeasurePreserving T ((ν.prod μ).prod γ) (Measure.pi fun _ : J => base) :=
+    ((TauCeti.measurePreserving_piSplitAt (fun _ : J => base) i).symm _).comp
+      (Measure.measurePreserving_swap.comp (measurePreserving_prodAssoc ν μ γ))
+  have hTi (y) : T y i = (y.1.2, y.2) :=
+    MeasurableEquiv.piSplitAt_symm_apply_self (α := fun _ : J => A × (K → ℝ)) i
+      ((y.1.2, y.2), y.1.1)
+  have hupd (r a ξ ξ') : T ((r, a), ξ') = update (T ((r, a), ξ)) i (a, ξ') :=
+    (MeasurableEquiv.update_piSplitAt_symm (α := fun _ : J => A × (K → ℝ)) i ((a, ξ), r)
+      (a, ξ')).symm
   have e : ∀ f : (J → A × (K → ℝ)) → E, ∫ σ, f σ ∂(Measure.pi fun _ : J => base) =
       ∫ y, f (T y) ∂((ν.prod μ).prod γ) := fun f =>
     (hmp.integral_comp T.measurableEmbedding f).symm
@@ -593,7 +569,8 @@ theorem integral_dotProduct_smul_pi_gaussianReal_eq {E : Type*} [NormedAddCommGr
     (hG' j).smul (v j * a j : ℝ)
   rw [integral_finsetSum _ hi1, integral_finsetSum _ hi2]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [integral_smul, integral_smul, hstein, smul_smul, mul_comm]
+  simp only [integral_smul, hstein]
+  rw [smul_smul, mul_comm]
 
 omit [DecidableEq ι] in
 /-- **Stein's identity for a linear image of i.i.d. standard Gaussians**, with coordinatewise

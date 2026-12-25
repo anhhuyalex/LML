@@ -241,10 +241,6 @@ private lemma integral_exp_mul_I_standardGaussian (c : ℝ) :
   push_cast
   ring
 
--- The covariance is written as a plain lambda `fun α β => …`, so its type is `Fin m → Fin m → ℝ`
--- rather than `Matrix (Fin m) (Fin m) ℝ`; finding `IsProbabilityMeasure (multivariateGaussian …)`
--- then needs `Matrix` to be unfolded.
-set_option backward.isDefEq.respectTransparency.types false in
 /-- Conditional on deterministic previous-layer activations, the full `m`-vector of
 preactivations is exactly Gaussian. -/
 lemma exact_conditional_normality_general_multivariate (σw σb : ℝ) (n m : ℕ)
@@ -256,9 +252,12 @@ lemma exact_conditional_normality_general_multivariate (σw σb : ℝ) (n m : �
       multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
         (fun α β : Fin m => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) *
           ∑ j : Fin n, H j α * H j β) := by
-  have hPos : (show Matrix (Fin m) (Fin m) ℝ from fun α β : Fin m => σb ^ 2 +
-      (σw ^ 2 * (n : ℝ)⁻¹) * ∑ j : Fin n, H j α * H j β).PosSemidef :=
-    empirical_layer_covariance_posSemidef_multivariate σw σb n m H
+  -- name the covariance as a matrix, so that the instances for `multivariateGaussian` are found
+  obtain ⟨S, hS⟩ : ∃ S : Matrix (Fin m) (Fin m) ℝ, S = fun α β : Fin m => σb ^ 2 +
+      (σw ^ 2 * (n : ℝ)⁻¹) * ∑ j : Fin n, H j α * H j β := ⟨_, rfl⟩
+  rw [← hS]
+  have hPos : S.PosSemidef :=
+    hS ▸ empirical_layer_covariance_posSemidef_multivariate σw σb n m H
   apply Measure.ext_of_charFun
   ext t
   set F := fun p : (Fin n → ℝ) × ℝ => WithLp.toLp 2 fun α : Fin m =>
@@ -287,21 +286,15 @@ lemma exact_conditional_normality_general_multivariate (σw σb : ℝ) (n m : �
   simp_rw [h_split]
   set cw := fun j : Fin n => (σw * (n : ℝ)⁻¹.sqrt) * ∑ α : Fin m, t.ofLp α * H j α
   set cb := σb * ∑ α : Fin m, t.ofLp α
-  have h_prod : (∫ p : (Fin n → ℝ) × ℝ,
-      Complex.exp ((∑ j : Fin n, p.1 j * cw j : ℝ) * Complex.I) *
-        Complex.exp ((cb * p.2 : ℝ) * Complex.I)
-      ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1).prod (gaussianReal 0 1)) =
-    (∫ w : Fin n → ℝ, Complex.exp ((∑ j : Fin n, w j * cw j : ℝ) * Complex.I)
-      ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1)) *
-      (∫ b : ℝ, Complex.exp ((cb * b : ℝ) * Complex.I) ∂gaussianReal 0 1) :=
-    integral_prod_mul (fun w : Fin n → ℝ => Complex.exp ((∑ j : Fin n, w j * cw j : ℝ) * Complex.I))
-      (fun b : ℝ => Complex.exp ((cb * b : ℝ) * Complex.I))
-  rw [h_prod]
+  rw [integral_prod_mul
+    (fun w : Fin n → ℝ => Complex.exp ((∑ j : Fin n, w j * cw j : ℝ) * Complex.I))
+    (fun b : ℝ => Complex.exp ((cb * b : ℝ) * Complex.I))]
   -- Evaluate the independent Gaussian weight and bias factors.
   rw [integral_exp_sum_mul_I_gaussianReadout, integral_exp_mul_I_standardGaussian,
     ← Complex.exp_add]
   -- The two scalar variances combine into the covariance quadratic form.
   have h_var := projection_layer_variance_eq_multivariate σw σb n m H t
+  rw [← hS] at h_var
   have h_alg : - Complex.ofReal (∑ j : Fin n, (cw j) ^ 2) / 2 + - Complex.ofReal (cb ^ 2) / 2 =
       - Complex.ofReal (cb ^ 2 + ∑ j : Fin n, (cw j) ^ 2) / 2 := by
     push_cast
@@ -480,41 +473,9 @@ lemma charFun_map_sequential_preactivation_multivariate
           (fun α β => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) * ∑ j : Fin n,
             φ ((Z j.val).ofLp α) * φ ((Z j.val).ofLp β)) *ᵥ t.ofLp) / 2)
         ∂(Measure.infinitePi fun _ : ℕ => multivariateGaussian 0 K) := by
-  set F := fun (p : (ℕ → EuclideanSpace ℝ (Fin m)) × ((Fin n → ℝ) × ℝ)) =>
-    WithLp.toLp 2 fun α : Fin m => σb * p.2.2 + (σw * (n : ℝ)⁻¹.sqrt) *
-      ∑ j : Fin n, p.2.1 j * φ ((p.1 j.val).ofLp α)
-  set μZ := Measure.infinitePi fun _ : ℕ => multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) K
-  set μP := (Measure.pi fun _ : Fin n => gaussianReal 0 1).prod (gaussianReal 0 1)
-  have hF_meas : Measurable F := measurable_sequential_preactivation σw σb n m φ hφ_meas
-  rw [charFun_apply, integral_map hF_meas.aemeasurable (by fun_prop)]
-  have h_inner (p : (ℕ → EuclideanSpace ℝ (Fin m)) × ((Fin n → ℝ) × ℝ)) :
-      ⟪F p, t⟫ = ⟪t, F p⟫ := real_inner_comm _ _
-  simp_rw [h_inner]
-  have h_exp_meas : AEStronglyMeasurable
-      (fun p : (ℕ → EuclideanSpace ℝ (Fin m)) × ((Fin n → ℝ) × ℝ) =>
-        Complex.exp (⟪t, F p⟫ * Complex.I)) (μZ.prod μP) := by
-    have h_inner_meas : Measurable (fun p => ⟪t, F p⟫) :=
-      (continuous_const.inner continuous_id).measurable.comp hF_meas
-    exact (Complex.continuous_exp.measurable.comp
-      ((Complex.measurable_ofReal.comp h_inner_meas).mul_const Complex.I)).aestronglyMeasurable
-  have h_prod := integral_prod (fun p => Complex.exp (⟪t, F p⟫ * Complex.I))
-    (Integrable.of_bound h_exp_meas 1 (ae_of_all _ fun p => (Complex.norm_exp_ofReal_mul_I _).le))
-  rw [h_prod]
-  congr 1 with Z
-  set FZ := fun p : (Fin n → ℝ) × ℝ => WithLp.toLp 2 fun α : Fin m =>
-    σb * p.2 + (σw * (n : ℝ)⁻¹.sqrt) * ∑ j : Fin n, p.1 j * φ ((Z j.val).ofLp α)
-  have h_FZ_eq (p : (Fin n → ℝ) × ℝ) : F (Z, p) = FZ p := by rfl
-  simp_rw [h_FZ_eq]
-  have h_FZ_meas : Measurable FZ :=
-    measurable_conditional_preactivation σw σb n m (fun j α => φ ((Z j.val).ofLp α))
-  have h_cf : (∫ p : (Fin n → ℝ) × ℝ, Complex.exp (⟪t, FZ p⟫ * Complex.I) ∂μP) =
-      charFun (Measure.map FZ μP) t := by
-    rw [charFun_apply, integral_map h_FZ_meas.aemeasurable (by fun_prop)]
-    congr 1 with p
-    rw [real_inner_comm]
-  rw [h_cf]
-  exact charFun_conditional_preactivation_multivariate σw σb n m
-    (fun j α => φ ((Z j.val).ofLp α)) t
+  rw [charFun_map_prod (measurable_sequential_preactivation σw σb n m φ hφ_meas) t]
+  exact integral_congr_ae (ae_of_all _ fun Z =>
+    charFun_conditional_preactivation_multivariate σw σb n m (fun j α => φ ((Z j).ofLp α)) t)
 
 /-- The characteristic functions of the sequential preactivations converge pointwise to that of
 `𝒩(0, σb² + σw² 𝔼[φ φ])` (strong law plus dominated convergence). -/
@@ -563,10 +524,6 @@ lemma tendsto_charFun_sequential_preactivation_multivariate
   exact tendsto_charFun_preactivation_dct_multivariate σw σb m φ hφ_meas K hφ_L2 t
 
 
--- The covariance is written as a plain lambda `fun α β => …`, so its type is `Fin m → Fin m → ℝ`
--- rather than `Matrix (Fin m) (Fin m) ℝ`; finding `IsProbabilityMeasure (multivariateGaussian …)`
--- then needs `Matrix` to be unfolded.
-set_option backward.isDefEq.respectTransparency.types false in
 /-- **Sequential Multilayer NNGP Limit.** For a measurable activation `φ` with `φ(zα) ∈ L²(𝒩(0,
 K))`, the next-layer preactivation vector built from i.i.d. `𝒩(0, K)` previous-layer draws
 converges in distribution to the centered Gaussian with covariance `σb² + σw² 𝔼[φ(zα) φ(zβ)]`. -/
@@ -583,7 +540,7 @@ theorem tendstoInDistribution_sequential_preactivation
       (fun n => (Measure.infinitePi fun _ : ℕ => multivariateGaussian 0 K).prod
         ((Measure.pi fun _ : Fin n => gaussianReal 0 1).prod (gaussianReal 0 1)))
       (multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
-        (fun α β => σb ^ 2 + σw ^ 2 * ∫ z : EuclideanSpace ℝ (Fin m),
+        (Matrix.of fun α β => σb ^ 2 + σw ^ 2 * ∫ z : EuclideanSpace ℝ (Fin m),
           φ (z.ofLp α) * φ (z.ofLp β) ∂(multivariateGaussian 0 K))) where
   forall_aemeasurable n :=
     (measurable_sequential_preactivation σw σb n m φ hφ_meas).aemeasurable
@@ -606,13 +563,13 @@ theorem tendstoInDistribution_sequential_preactivation
           (Measure.isProbabilityMeasure_map_iff (h_meas n)).mpr inferInstance⟩)
         Filter.atTop
         (nhds ⟨multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
-          (fun α β => σb ^ 2 + σw ^ 2 * ∫ z : EuclideanSpace ℝ (Fin m),
+          (Matrix.of fun α β => σb ^ 2 + σw ^ 2 * ∫ z : EuclideanSpace ℝ (Fin m),
             φ (z.ofLp α) * φ (z.ofLp β) ∂(multivariateGaussian 0 K)), inferInstance⟩) := by
       apply ProbabilityMeasure.tendsto_of_tendsto_charFun
       intro t
       exact tendsto_charFun_sequential_preactivation_multivariate σw σb m φ hφ_meas K hφ_L2 t
     convert! h_weak
-    exact Measure.map_id
+    exact congrArg nhds (Subtype.ext Measure.map_id)
 
 end MultilayerSequentialNNGP
 

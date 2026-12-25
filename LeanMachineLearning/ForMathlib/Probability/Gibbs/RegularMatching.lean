@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MatchingBethe
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
@@ -141,6 +142,12 @@ theorem tendsto_sum_deriv_log_matchingPartition_graph_div (vert : ∀ i, H i →
   simp only [hP, ← sum_div, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, mul_one]
   field_simp
 
+private theorem hasDerivAt_mul_one_add_mul (a t : ℝ) :
+    HasDerivAt (fun t => t * (1 + a * t)) (1 + 2 * a * t) t := by
+  refine ((hasDerivAt_id t).mul (((hasDerivAt_id t).const_mul a).const_add 1)).congr_deriv ?_
+  simp only [id]
+  ring
+
 /-- **The free entropy of matchings on random regular graphs** (Exercise 6.3 (c)): for `d`-regular
 configuration models, `d ≥ 1`, with `n → ∞` vertices, and pairings drawn uniformly from sets `S i`
 of density at least `c > 0`, at fugacity `x (1 + (d - 1) x)`, `x ≥ 0`, `E[log Z] / n` tends to the
@@ -165,17 +172,14 @@ theorem tendsto_sum_log_matchingPartition_graph_div [l.IsCountablyGenerated]
   set a : ℝ := (d : ℝ) - 1 with ha
   have ha0 : 0 ≤ a := sub_nonneg.2 hd'
   set lam : ℝ → ℝ := fun t => t * (1 + a * t) with hlam
-  have hlam' (t : ℝ) : HasDerivAt lam (1 + 2 * a * t) t := by
-    refine ((hasDerivAt_id t).mul (((hasDerivAt_id t).const_mul a).const_add 1)).congr_deriv ?_
-    simp only [id]
-    ring
+  have hlam' (t : ℝ) : HasDerivAt lam (1 + 2 * a * t) t := hasDerivAt_mul_one_add_mul a t
   have hlam0 (t : ℝ) (ht : 0 ≤ t) : 0 ≤ lam t := mul_nonneg ht (by positivity)
   set φ : ℝ → ℝ := fun t => d / 2 * log (1 + a * t) - (d / 2 - 1) * log (1 + d * t) with hφ
   have hφ' (t : ℝ) (ht : 0 ≤ t) : HasDerivAt φ (deriv φ t) t := by
     have h1 : 1 + a * t ≠ 0 := by positivity
     have h2 : 1 + (d : ℝ) * t ≠ 0 := by positivity
     exact (by fun_prop (disch := assumption) : DifferentiableAt ℝ φ t).hasDerivAt
-  -- free entropy, its derivative and the mean probability of not being covered
+  -- free entropy and its derivative
   set Z : ∀ i, Pairing (univ : Finset (H i)) → ℝ → ℝ :=
     fun i P y => (graph (vert i) P).matchingPartition ∅ y with hZ
   set F : I → ℝ → ℝ := fun i t => (∑ P ∈ S i, log (Z i P (lam t))) /
@@ -183,35 +187,22 @@ theorem tendsto_sum_log_matchingPartition_graph_div [l.IsCountablyGenerated]
   set F' : I → ℝ → ℝ := fun i t =>
     (∑ P ∈ S i, deriv (fun y => log (Z i P y)) (lam t) * (1 + 2 * a * t)) /
       (#(S i) * Fintype.card (V i)) with hF'
-  set M : I → ℝ → ℝ := fun i t => (∑ P ∈ S i, ∑ v,
-      (graph (vert i) P).matchingPartition {v} (lam t) / Z i P (lam t)) /
-    (#(S i) * Fintype.card (V i)) with hM
   have hFd (i : I) (t : ℝ) (ht : 0 ≤ t) : HasDerivAt (F i) (F' i t) t :=
     (HasDerivAt.fun_sum fun P _ => (differentiableAt_log_matchingPartition
       (G := graph (vert i) P) ∅ (hlam0 t ht)).hasDerivAt.comp t (hlam' t)).div_const _
   have hpos (t : ℝ) (ht : 0 < t) : 0 < lam t := mul_pos ht (by positivity)
   have hbound (i : I) (t : ℝ) (ht : 0 < t) (htx : t ≤ x) :
       |F' i t| ≤ d / 2 * (1 + 2 * a * x) := by
-    have hP (P : Pairing (univ : Finset (H i))) :
-        |deriv (fun y => log (Z i P y)) (lam t) * (1 + 2 * a * t)| ≤
-          Fintype.card (V i) * (d / 2 * (1 + 2 * a * x)) := by
-      classical
-      have h := deriv_log_matchingPartition_mem_Icc (G := graph (vert i) P)
-        (fun v => (degree_graph_le (vert i) P v).trans_eq (hd i v)) ∅ (hpos t ht)
-      rw [compl_empty, card_univ] at h
-      rw [abs_of_nonneg (mul_nonneg h.1 (by positivity)), ← mul_assoc]
-      exact mul_le_mul h.2 (by gcongr) (by positivity) (by positivity)
-    simp only [hF']
-    rw [abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ #(S i) * Fintype.card (V i))]
-    refine div_le_of_le_mul₀ (by positivity) (by positivity)
-      ((abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ _ fun P _ => hP P).trans_eq ?_))
-    rw [nsmul_eq_mul]
-    ring
+    classical
+    refine abs_sum_div_card_mul_le (Nat.cast_nonneg _) (by positivity) fun P _ => ?_
+    have h := deriv_log_matchingPartition_mem_Icc (G := graph (vert i) P)
+      (fun v => (degree_graph_le (vert i) P v).trans_eq (hd i v)) ∅ (hpos t ht)
+    rw [compl_empty, card_univ] at h
+    rw [abs_of_nonneg (mul_nonneg h.1 (by positivity)), ← mul_assoc]
+    exact mul_le_mul h.2 (by gcongr) (by positivity) (by positivity)
   -- the derivative in `x` is the density of matched edges times `λ' / λ`
   have hlim (t : ℝ) (ht : 0 < t) : Tendsto (fun i => F' i t) l (𝓝 (deriv φ t)) := by
-    have hval : deriv φ t = d * t / (2 * (1 + d * t)) * ((1 + 2 * a * t) / lam t) := by
-      rw [(hasDerivAt_matchingBethePhi hd' ht).deriv, mul_div_assoc]
-    rw [hval]
+    rw [(hasDerivAt_matchingBethePhi hd' ht).deriv, mul_div_assoc]
     refine ((tendsto_sum_deriv_log_matchingPartition_graph_div vert hd hd1 hn hH S hc hS
       ht.le).mul_const _).congr fun i => ?_
     have hl : t * (1 + a * t) ≠ 0 := (hpos t ht).ne'
@@ -219,20 +210,13 @@ theorem tendsto_sum_log_matchingPartition_graph_div [l.IsCountablyGenerated]
     rw [div_mul_div_comm, mul_comm _ (1 + 2 * a * t), mul_assoc,
       mul_comm (#(S i) * (Fintype.card (V i) : ℝ))]
     field_simp
-  have h0 (i : I) : F i 0 = 0 := by simp [hF, hZ, hlam]
-  have hφ0 : φ 0 = 0 := by simp [hφ]
-  have hint : Tendsto (fun i => F i x - F i 0) l (𝓝 (φ x - φ 0)) := by
-    have hmem (t : ℝ) (ht : t ∈ Set.uIcc 0 x) : 0 ≤ t := by
-      rw [Set.uIcc_of_le hx] at ht
-      exact ht.1
-    refine tendsto_sub_of_tendsto_hasDerivAt (.of_forall fun i t ht => hFd i t (hmem t ht))
-      (fun t ht => hφ' t (hmem t ht))
-      (intervalIntegrable_const (c := d / 2 * (1 + 2 * a * x))) (.of_forall fun i t ht => ?_)
-      fun t ht => ?_
-    all_goals rw [Set.uIoc_of_le hx] at ht
-    exacts [hbound i t ht.1 ht.2, hlim t ht.1]
-  simp only [h0, hφ0, sub_zero] at hint
-  exact hint
+  have hmem {t : ℝ} (ht : t ∈ Set.uIcc 0 x) : 0 ≤ t := (Set.uIcc_of_le hx ▸ ht).1
+  have hint := tendsto_sub_of_tendsto_hasDerivAt (.of_forall fun i t ht => hFd i t (hmem ht))
+    (fun t ht => hφ' t (hmem ht)) (intervalIntegrable_const (c := d / 2 * (1 + 2 * a * x)))
+    (.of_forall fun i t ht => hbound i t (Set.uIoc_of_le hx ▸ ht).1 (Set.uIoc_of_le hx ▸ ht).2)
+    fun t ht => hlim t (Set.uIoc_of_le hx ▸ ht).1
+  -- both sides vanish at `0`
+  simpa [hF, hZ, hlam, hφ] using hint
 
 end Finpartition.Pairing
 

@@ -74,14 +74,16 @@ theorem tendsto_sqrt_pow_mul_integral_sk_covariance_pow
     ((tendsto_const_nhds (x := K)).div_atTop (Real.tendsto_sqrt_atTop.comp
       (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop)))
   have hM : (0 : ℝ) < (n : ℝ) + 2 := by positivity
+  have hsqrt : √((n : ℝ) + 2) ^ k ≠ 0 := by positivity
   have hb := hK β h q hx (n + 1) 0 1 (by simp)
   simp only [Nat.cast_succ, add_assoc, one_add_one_eq_two] at hb
   rw [mul_comm ((n : ℝ) + 2), ← div_div, ← hv] at hb
-  rw [← hmain ((n : ℝ) + 2) hM, ← mul_sub, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity)]
+  have hden' : ((n : ℝ) + 2) ^ (((k + 1 : ℕ) : ℝ) / 2) = √((n : ℝ) + 2) ^ k * √((n : ℝ) + 2) := by
+    rw [← Real.sqrt_pow_eq_rpow_div_two hM.le, Real.sqrt_pow hM.le, pow_succ]
+  rw [← hmain ((n : ℝ) + 2) hM, ← mul_sub, norm_mul, Real.norm_of_nonneg (by positivity)]
   refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
-  rw [← Nat.cast_succ, ← Real.sqrt_pow_eq_rpow_div_two hM.le, Real.sqrt_pow hM.le, pow_succ,
-    Function.comp_apply]
-  field_simp
+  push_cast at hden' ⊢
+  rw [hden', mul_div_assoc', mul_div_mul_left _ _ hsqrt, Function.comp_apply]
 
 /-- **Talagrand's Theorem 1.11.1 as a limit (Eq. (1.329)).** For `4 β² < 1`, a root `q` of
 `q = 𝔼 th²(β√q z + h)`, any `k`, and the sites `0, 1` of the system with `n + 2` spins,

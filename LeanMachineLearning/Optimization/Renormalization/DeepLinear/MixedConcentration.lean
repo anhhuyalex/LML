@@ -31,6 +31,9 @@ public section
 open MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
 
+open Matrix (normalizedGram normalizedGram_def normalizedGram_posSemidef
+  measurable_normalizedGram_apply)
+
 namespace NeuralNetwork.DeepLinear
 
 private lemma integral_pow_eight_eval {S : Matrix (Fin 2) (Fin 2) ℝ} (hS : S.PosSemidef)

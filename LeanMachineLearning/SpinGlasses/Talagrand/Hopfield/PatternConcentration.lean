@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
 
 /-!
 # Concentration of the Gram operators of independent sign rows
@@ -232,9 +233,7 @@ private theorem rankOne_row_flip [Fintype κ] (k₀ : κ) (a : ι × κ → ℤ�
 (4.20)). For every set `E` of arrays, `ℙ(ζ ∈ E)` is the probability, for a fully independent
 uniform array `a`, that `a` with each row multiplied by its entry in column `k₀` lies in `E`. -/
 theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (E : Set (ι × κ → ℤˣ)) :
     P.real {ω | (fun p => ζ p ω) ∈ E} =
       (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)).real
@@ -255,16 +254,16 @@ theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
   have hflip := iIndepFun_hasLaw_uniform_mul_column_of_ne
     (fun p (a : ι × κ → ℤˣ) => a p) k₀ hη hηlaw
   have hL₀ := hflip.1.hasLaw_pi hflip.2
-  have hL := hind.hasLaw_pi hlaw
-  have hζ : ∀ ω, (fun p => ζ p ω) = Φ (fun q => ζ q.val ω) := fun ω => by
+  have hL := hζ.iIndepFun.hasLaw_pi hζ.hasLaw
+  have hΦ : ∀ ω, (fun p => ζ p ω) = Φ (fun q => ζ q.val ω) := fun ω => by
     funext ⟨i, k⟩
     by_cases h : k = k₀
-    · subst h; simp [Φ, hpiv]
+    · subst h; simp [Φ, hζ.apply_pivot]
     · simp [Φ, h]
   have e1 := hL.measureReal_eq (p := fun b => Φ b ∈ E) .of_discrete
   have e2 := hL₀.measureReal_eq (p := fun b => Φ b ∈ E) .of_discrete
   have h1 : P.real {ω | (fun p => ζ p ω) ∈ E} = P.real {ω | Φ (fun q => ζ q.val ω) ∈ E} := by
-    congr 1; ext ω; simp only [Set.mem_ofPred_eq, ← hζ ω]
+    congr 1; ext ω; simp only [Set.mem_ofPred_eq, ← hΦ ω]
   have h2 : P₀.real {a | Φ (fun q => a (q.val.1, k₀) * a q.val) ∈ E} =
       P₀.real {a | (fun p => a (p.1, k₀) * a p) ∈ E} := by
     congr 1; ext a; simp only [Set.mem_ofPred_eq, hΦv]
@@ -306,9 +305,7 @@ independent uniform signs. Then the bound of
 `measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le` holds for the rows of `ζ`, although
 the projections of such a row are not centered. -/
 theorem measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite ι] [Fintype κ]
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (I : Finset ι) (j : ℕ) (s : ℝ) :
     P.real {ω | ∃ J ⊆ I, J.card = j ∧ 8 * s < ‖∑ i ∈ J,
         ((innerSL ℝ (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight
@@ -335,7 +332,7 @@ theorem measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite
       Finset.sum_congr rfl fun i _ => by rw [rankOne_row_flip k₀ a i]
     rw [hs]
   have hflip : {a : ι × κ → ℤˣ | (fun p => a (p.1, k₀) * a p) ∈ E} = E := Set.ext hE
-  refine ((measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw E).trans (by rw [hflip])).trans_le ?_
+  refine ((measureReal_array_mem_eq_of_pivot k₀ hζ E).trans (by rw [hflip])).trans_le ?_
   exact measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le (fun p => measurable_pi_apply p)
     (iIndepFun_hasLaw_eval_pi (fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))).1
     (iIndepFun_hasLaw_eval_pi (fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))).2 I j s
@@ -344,17 +341,14 @@ theorem measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite
 `measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot`, for one finite set `J` of
 rows. -/
 theorem measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite ι] [Fintype κ]
-    [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (J : Finset ι) (s : ℝ) :
     P.real {ω | 8 * s < ‖∑ i ∈ J,
         ((innerSL ℝ (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight
           (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) -
           ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖} ≤
       4 * 25 ^ Fintype.card κ * Real.exp (-min (s ^ 2 / (1600 * J.card)) (s / 16)) := by
-  have h := measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
-    J J.card s
+  have h := measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hζ J J.card s
   rw [Nat.choose_self, Nat.cast_one, one_mul] at h
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) h
   intro ω hω

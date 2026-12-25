@@ -72,7 +72,9 @@ theorem integral_last_spin_cavity_field_mul (N : ℕ) (M β : ℝ) (hM : 0 ≤ M
         ring
       _ = _ := by rw [Finset.mul_sum]
   rw [hab] at hmain
-  simpa only [a, b, Finset.mul_sum, mul_assoc, mul_left_comm, mul_comm] using hmain
+  refine Eq.trans (integral_congr_ae (ae_of_all _ fun g => ?_)) (hmain.trans (by ring))
+  simp only [a, b, mul_left_comm (g _), ← mul_sum]
+  ring
 
 section TruncatedOverlap
 

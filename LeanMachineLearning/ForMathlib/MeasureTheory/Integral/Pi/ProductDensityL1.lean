@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Pi
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinsetTelescope
 
 /-!
 # The `L¹` distance between two product densities
@@ -16,8 +15,8 @@ the `L¹` distance of the product densities `∏ i, a i (x i)` and `∏ i, b i (
 measure is at most the sum over `j` of the `L¹` distances of `a j` and `b j`, weighted by the
 integrals of the other factors (`MeasureTheory.integral_abs_prod_sub_prod_le`). For probability
 densities all the weights are `1` (`MeasureTheory.integral_abs_prod_sub_prod_le_sum`): this is
-Talagrand's (6.164), proved by replacing one density at a time (the telescoping
-`Finset.sum_filter_lt_sub_filter_le`) and Fubini for products
+Talagrand's (6.164), proved by replacing one density at a time (`Finset.prod_sub_ordered`) and
+Fubini for products
 (`MeasureTheory.integral_fintype_prod_eq_prod`).
 -/
 
@@ -42,77 +41,45 @@ theorem integral_abs_prod_sub_prod_le {a b : ∀ i, E i → ℝ} (ha0 : ∀ i x,
         (∏ m ∈ univ.filter (j < ·), ∫ y, a m y ∂μ m) * ∫ y, |a j y - b j y| ∂μ j := by
   let g : ι → (∀ m, E m → ℝ) := fun j m => if m < j then b m else if m = j then
     fun y => |a m y - b m y| else a m
-  have hgi : ∀ j m, Integrable (g j m) (μ m) := fun j m => by
+  have hgi (j m) : Integrable (g j m) (μ m) := by
     simp only [g]; split_ifs with h1 h2
     · exact hb m
     · subst h2; exact ((ha m).sub (hb m)).abs
     · exact ha m
+  -- a product over all indices, split at the index `j`
+  have hsplit (j : ι) (f : ι → ℝ) :
+      ∏ m, f m = (∏ m with m < j, f m) * (∏ m with j < m, f m) * f j := by
+    have hdisj : Disjoint (univ.filter (· < j)) (univ.filter (j < ·)) :=
+      disjoint_filter.2 fun m _ h1 h2 => absurd h1 (not_lt.2 h2.le)
+    rw [← prod_erase_mul univ f (mem_univ j), ← prod_union hdisj]
+    congr 2
+    ext m
+    simp [lt_or_lt_iff_ne]
+  have hgp (j : ι) (F : ∀ m, (E m → ℝ) → ℝ) : ∏ m, F m (g j m) =
+      (∏ m with m < j, F m (b m)) * (∏ m with j < m, F m (a m)) *
+        F j fun y => |a j y - b j y| := by
+    rw [hsplit j]
+    congr 1
+    · congr 1 <;> refine prod_congr rfl fun m hm => ?_ <;> have h := (mem_filter.1 hm).2
+      · simp only [g, ite_eq_left h]
+      · simp only [g, ite_eq_right h.not_gt, ite_eq_right h.ne']
+    · simp only [g, lt_irrefl, ite_false, ite_true]
   have hpt (x : ∀ i, E i) : |∏ i, a i (x i) - ∏ i, b i (x i)| ≤ ∑ j, ∏ m, g j m (x m) := by
-    let G : Finset ι → ℝ := fun S => ∏ m, if m ∈ S then b m (x m) else a m (x m)
-    have htel := Finset.sum_filter_lt_sub_filter_le G univ
-    have hG0 : G ∅ = ∏ i, a i (x i) := by simp [G]
-    have hGu : G univ = ∏ i, b i (x i) := by simp [G]
-    rw [hG0, hGu] at htel
-    rw [← htel]
-    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_)
-    let c : ι → ℝ := fun m => if m < j then b m (x m) else a m (x m)
-    have hc0 : ∀ m, 0 ≤ c m := fun m => by
-      simp only [c]; split_ifs
-      · exact hb0 _ _
-      · exact ha0 _ _
-    have e1 : G {x ∈ univ | x < j} = a j (x j) * ∏ m ∈ univ.erase j, c m := by
-      have : G {x ∈ univ | x < j} = ∏ m, c m := prod_congr rfl fun m _ => by simp [c]
-      rw [this, ← mul_prod_erase univ c (mem_univ j)]
-      simp [c]
-    have e2 : G {x ∈ univ | x ≤ j} = b j (x j) * ∏ m ∈ univ.erase j, c m := by
-      rw [show G {x ∈ univ | x ≤ j} = ∏ m, if m ≤ j then b m (x m) else a m (x m) from
-        prod_congr rfl fun m _ => by simp,
-        ← mul_prod_erase univ (fun m => if m ≤ j then b m (x m) else a m (x m)) (mem_univ j)]
-      simp only [le_refl, ite_true]
-      congr 1
-      refine prod_congr rfl fun m hm => ?_
-      have hmj : m ≠ j := ne_of_mem_erase hm
-      simp only [c, le_iff_lt_or_eq, hmj, or_false]
-    have e3 : ∏ m, g j m (x m) = |a j (x j) - b j (x j)| * ∏ m ∈ univ.erase j, c m := by
-      rw [← mul_prod_erase univ (fun m => g j m (x m)) (mem_univ j)]
-      congr 1
-      · simp [g]
-      · refine prod_congr rfl fun m hm => ?_
-        have hmj : m ≠ j := ne_of_mem_erase hm
-        simp only [g, c, hmj, ite_false]
-        split_ifs <;> rfl
-    rw [e1, e2, e3, ← sub_mul, abs_mul, abs_of_nonneg (prod_nonneg fun m _ => hc0 m)]
-  have hint : ∀ j, ∫ x, ∏ m, g j m (x m) ∂Measure.pi μ =
-      (∏ m ∈ univ.filter (· < j), ∫ y, b m y ∂μ m) *
-        (∏ m ∈ univ.filter (j < ·), ∫ y, a m y ∂μ m) * ∫ y, |a j y - b j y| ∂μ j := fun j => by
-    rw [integral_fintype_prod_eq_prod (fun m => g j m),
-      ← mul_prod_erase univ (fun m => ∫ y, g j m y ∂μ m) (mem_univ j)]
-    have hsplit : univ.erase j = univ.filter (· < j) ∪ univ.filter (j < ·) := by
-      ext m
-      simp only [mem_erase, mem_univ, and_true, mem_union, mem_filter, true_and]
-      exact ⟨fun h => lt_or_gt_of_ne h, fun h => h.elim ne_of_lt ne_of_gt⟩
-    have hdisj : Disjoint (univ.filter (· < j)) (univ.filter (j < ·)) := by
-      rw [disjoint_filter]
-      exact fun m _ h1 h2 => absurd h1 (not_lt.2 h2.le)
-    rw [hsplit, prod_union hdisj]
-    have e1 : ∏ m ∈ univ.filter (· < j), ∫ y, g j m y ∂μ m =
-        ∏ m ∈ univ.filter (· < j), ∫ y, b m y ∂μ m := prod_congr rfl fun m hm => by
-      simp [g, (mem_filter.1 hm).2]
-    have e2 : ∏ m ∈ univ.filter (j < ·), ∫ y, g j m y ∂μ m =
-        ∏ m ∈ univ.filter (j < ·), ∫ y, a m y ∂μ m := prod_congr rfl fun m hm => by
-      have h := (mem_filter.1 hm).2
-      simp [g, h.not_gt, h.ne']
-    rw [e1, e2]
-    simp only [g, lt_irrefl, ite_false, ite_true]
+    have h := prod_sub_ordered univ (fun i => a i (x i)) fun i => a i (x i) - b i (x i)
+    simp only [sub_sub_cancel] at h
+    rw [h, sub_sub_cancel]
+    refine (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun j _ => ?_)
+    rw [hgp j fun m f => f (x m)]
+    simp only [abs_mul, abs_of_nonneg (prod_nonneg fun m _ => hb0 m (x m)),
+      abs_of_nonneg (prod_nonneg fun m _ => ha0 m (x m))]
     ring
-  calc ∫ x, |∏ i, a i (x i) - ∏ i, b i (x i)| ∂Measure.pi μ
-      ≤ ∫ x, ∑ j, ∏ m, g j m (x m) ∂Measure.pi μ :=
-        integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
-          (integrable_finsetSum _ fun j _ => Integrable.fintype_prod_dep (hgi j))
-          (ae_of_all _ hpt)
-    _ = _ := by
-        rw [integral_finsetSum _ fun j _ => Integrable.fintype_prod_dep (hgi j)]
-        exact sum_congr rfl fun j _ => hint j
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
+    (integrable_finsetSum _ fun j _ => Integrable.fintype_prod_dep (hgi j))
+    (ae_of_all _ hpt)).trans_eq ?_
+  rw [integral_finsetSum _ fun j _ => Integrable.fintype_prod_dep (hgi j)]
+  refine sum_congr rfl fun j _ => ?_
+  rw [integral_fintype_prod_eq_prod fun m => g j m]
+  exact hgp j fun m f => ∫ y, f y ∂μ m
 
 /-- **Talagrand (6.164).** For probability densities, the `L¹` distance of the product densities is
 at most the sum of the `L¹` distances of the factors:

@@ -165,6 +165,25 @@ theorem integral_integral_integral_pi_tilted_prod_add_comp_mul
     hg.integral_comp_of_aestronglyMeasurable hG
   simp_rw [hchange, integral_mul_const]
 
+/-- **Fubini for replicas of a product law.** If the observable depends on the second coordinates
+only through one scalar factor for each replica, these factors can be integrated one by one. -/
+theorem integral_pi_prod_prod_smul_comp_fst {𝕜 A B R F : Type*} [RCLike 𝕜] [MeasurableSpace A]
+    [MeasurableSpace B] [Fintype R] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+    {μ : Measure A} {ν : Measure B} [SigmaFinite μ] [SigmaFinite ν] {h : R → A × B → 𝕜}
+    {f : (R → A) → F} (hi : Integrable (fun σ : R → A × B =>
+      (∏ r, h r (σ r)) • f (fun r => (σ r).1)) (Measure.pi fun _ : R => μ.prod ν)) :
+    ∫ σ : R → A × B, (∏ r, h r (σ r)) • f (fun r => (σ r).1)
+        ∂(Measure.pi fun _ : R => μ.prod ν) =
+      ∫ a, (∏ r, ∫ b, h r (a r, b) ∂ν) • f a ∂(Measure.pi fun _ : R => μ) := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [integral_of_not_completeSpace hF]
+  have hT := (measurePreserving_arrowProdEquivProdArrow A B R (fun _ => μ) (fun _ => ν)).symm _
+  refine (hT.integral_comp' _).symm.trans ((integral_prod _
+    (hT.integrable_comp_of_integrable hi)).trans (integral_congr_ae (ae_of_all _ fun a => ?_)))
+  exact (integral_smul_const _ _).trans (congrArg (· • f a)
+    (integral_fintype_prod_eq_prod (μ := fun _ : R => ν) fun r b => h r (a r, b)))
+
 /-- In a replica average under a tilted product measure, integrate each scalar factor over the
 second coordinate against its conditional tilted measure. The other observable depends only on
 the first coordinates, whose new energy is the log of the fiber partition function.
@@ -211,30 +230,12 @@ theorem integral_pi_tilted_prod_mul_prod_eq_integral_fst
   simp only [pi_tilted_eq_tilted_pi, integral_tilted, div_eq_inv_mul, ← smul_smul, integral_smul]
   rw [integral_pi_exp_sum E, integral_pi_exp_sum (fun a => Real.log (Z a)), hden]
   congr 1
-  let T := MeasurableEquiv.arrowProdEquivProdArrow A B R
-  have hT : MeasurePreserving T (Measure.pi fun _ : R => μ.prod ν)
-      ((Measure.pi fun _ : R => μ).prod (Measure.pi fun _ : R => ν)) :=
-    measurePreserving_arrowProdEquivProdArrow A B R (fun _ => μ) (fun _ => ν)
-  let Y (σ : R → A × B) :=
-    (∏ r, (g r (σ r) * Real.exp (E (σ r)))) • f (fun r => (σ r).1)
-  have hY : Integrable (Y ∘ T.symm)
-      ((Measure.pi fun _ : R => μ).prod (Measure.pi fun _ : R => ν)) :=
-    (hT.symm T).integrable_comp_of_integrable hi
   calc
-    _ = ∫ σ, Y σ ∂(Measure.pi fun _ : R => μ.prod ν) := by
+    _ = ∫ σ, (∏ r, (g r (σ r) * Real.exp (E (σ r)))) • f (fun r => (σ r).1)
+        ∂(Measure.pi fun _ : R => μ.prod ν) := by
       refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-      simp only [Y, smul_smul, Real.exp_sum, Finset.prod_mul_distrib, mul_comm]
-    _ = ∫ a, (∏ r, (∫ b, g r (a r, b) * Real.exp (E (a r, b)) ∂ν)) • f a
-        ∂(Measure.pi fun _ : R => μ) := by
-      rw [← (hT.symm T).integral_comp' (g := Y)]
-      change (∫ p, (Y ∘ T.symm) p ∂((Measure.pi fun _ : R => μ).prod
-        (Measure.pi fun _ : R => ν))) = _
-      rw [integral_prod _ hY]
-      refine integral_congr_ae (ae_of_all _ fun a => ?_)
-      change (∫ b : R → B, (∏ r, (g r (a r, b r) * Real.exp (E (a r, b r)))) • f a
-        ∂(Measure.pi fun _ : R => ν)) = _
-      rw [integral_smul_const, integral_fintype_prod_eq_prod (μ := fun _ : R => ν)
-        (fun r b => g r (a r, b) * Real.exp (E (a r, b)))]
+      simp only [smul_smul, Real.exp_sum, Finset.prod_mul_distrib, mul_comm]
+    _ = _ := integral_pi_prod_prod_smul_comp_fst (h := fun r p => g r p * Real.exp (E p)) hi
     _ = _ := by
       have hZall : ∀ᵐ a ∂(Measure.pi fun _ : R => μ), ∀ r, 0 < Z (a r) :=
         ae_all_iff.2 fun r => (Measure.quasiMeasurePreserving_eval (fun _ : R => μ) r).ae hZ
@@ -282,6 +283,15 @@ theorem integral_pi_tilted_prod_add_comp_fst (E₁ : A → ℝ) (E₂ : B → �
       ∫ a, F a ∂(Measure.pi fun _ : ι => μ.tilted E₁) := by
   simpa using integral_pi_tilted_prod_add_mul (μ := μ) (ν := ν) E₁ E₂ F (fun _ => (1 : 𝕜))
 
+/-- If the tilted first factor is a probability law, a replica observable of the second coordinates
+only sees the tilted second factor. -/
+theorem integral_pi_tilted_prod_add_comp_snd (E₁ : A → ℝ) (E₂ : B → ℝ)
+    [IsProbabilityMeasure (μ.tilted E₁)] (G : (ι → B) → 𝕜) :
+    ∫ σ : ι → A × B, G (fun i => (σ i).2)
+        ∂(Measure.pi fun _ : ι => (μ.prod ν).tilted fun p => E₁ p.1 + E₂ p.2) =
+      ∫ b, G b ∂(Measure.pi fun _ : ι => ν.tilted E₂) := by
+  simpa using integral_pi_tilted_prod_add_mul (μ := μ) (ν := ν) E₁ E₂ (fun _ => (1 : 𝕜)) G
+
 /-- For an additively split energy, the second coordinate of one replica factors out of a replica
 average of an observable of the first coordinates. -/
 theorem integral_pi_tilted_prod_add_snd_mul (E₁ : A → ℝ) (E₂ : B → ℝ)
@@ -321,8 +331,7 @@ theorem _root_.MeasureTheory.Integrable.exp_comp_fst_add_of_le {A B : Type*} [Me
     (ae_of_all _ fun p => ?_)).congr (ae_of_all _ fun p => ?_)
   · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
     exact Real.exp_le_exp.2 (hU p)
-  · change Real.exp (V p) * Real.exp (E p.1) = Real.exp (E p.1 + V p)
-    rw [Real.exp_add, mul_comm]
+  · exact (Real.exp_add _ _).symm.trans (congrArg Real.exp (add_comm _ _))
 
 /-- A bounded tilt correction and bounded replica marks preserve integrability
 of the unnormalized replica numerator when adding a finite auxiliary law. -/
@@ -351,15 +360,13 @@ theorem integrable_prod_mul_exp_add_smul_of_integrable
     Finset.measurable_prod _ fun r _ =>
       ((hg r).comp (measurable_pi_apply r)).mul ((hV.comp (measurable_pi_apply r)).exp)
   have hB (σ : R → A × B) : ‖Z σ‖ ≤ (C * Real.exp U) ^ Fintype.card R := by
-    change |∏ r, g r (σ r) * Real.exp (V (σ r))| ≤ (C * Real.exp U) ^ Fintype.card R
-    rw [Finset.abs_prod, ← Finset.card_univ, ← Finset.prod_const]
+    rw [Real.norm_eq_abs, Finset.abs_prod, ← Finset.card_univ, ← Finset.prod_const]
     refine Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun r _ => ?_
     rw [abs_mul, abs_of_pos (Real.exp_pos _)]
     exact mul_le_mul (hgC r _) (Real.exp_le_exp.2 (hVU _)) (Real.exp_pos _).le
       ((abs_nonneg (g r (σ r))).trans (hgC r (σ r)))
   refine (hY.bdd_smul _ hZ.aestronglyMeasurable (ae_of_all _ hB)).congr (ae_of_all _ fun σ => ?_)
-  change Z σ • Y (fun r => (σ r).1) = _
-  simp only [Z, Y, Real.exp_add, smul_smul, ← Finset.prod_mul_distrib]
+  simp only [Z, Y, Real.exp_add, Pi.smul_apply', smul_smul, ← Finset.prod_mul_distrib]
   congr 1
   exact Finset.prod_congr rfl fun r _ => by ring
 
@@ -430,22 +437,12 @@ theorem integral_pi_tilted_prod_conv_eq_integral_fst
         E p.1 + Real.log (∫ η, Real.exp (u (s p.1 + p.2 + η)) ∂ν₂)) := by
   have hθ : Measurable fun p : A × G => s p.1 + p.2 :=
     (hs.comp measurable_fst).add measurable_snd
-  have hT : Measurable fun p : (A × G) × G => (p.1.1, p.1.2 + p.2) :=
-    measurable_fst.fst.prodMk (measurable_fst.snd.add measurable_snd)
-  have hmap : ((μ.prod ν₁).prod ν₂).map (fun p : (A × G) × G => (p.1.1, p.1.2 + p.2)) =
-      μ.prod (ν₁ ∗ ν₂) := by
-    have hB : Measurable (Prod.map (id : A → A) fun q : G × G => q.1 + q.2) :=
-      measurable_id.prodMap (measurable_fst.add measurable_snd)
-    change ((μ.prod ν₁).prod ν₂).map
-      (Prod.map (id : A → A) (fun q : G × G => q.1 + q.2) ∘ MeasurableEquiv.prodAssoc) = _
-    have hadd : Measurable fun q : G × G => q.1 + q.2 := measurable_add
-    rw [← Measure.map_map hB MeasurableEquiv.prodAssoc.measurable, Measure.prodAssoc_prod]
-    refine (Measure.map_prod_map μ (ν₁.prod ν₂) measurable_id hadd).symm.trans ?_
-    rw [Measure.map_id]
-    rfl
+  have hT : MeasurePreserving (fun p : (A × G) × G => (p.1.1, p.1.2 + p.2))
+      ((μ.prod ν₁).prod ν₂) (μ.prod (ν₁ ∗ ν₂)) :=
+    ((MeasurePreserving.id μ).prod ⟨measurable_add, rfl⟩).comp (measurePreserving_prodAssoc μ ν₁ ν₂)
   have he : AEMeasurable (fun p : A × G => E p.1 + u (s p.1 + p.2))
       (((μ.prod ν₁).prod ν₂).map fun p : (A × G) × G => (p.1.1, p.1.2 + p.2)) := by
-    rw [hmap]
+    rw [hT.map_eq]
     exact (Real.aemeasurable_of_aemeasurable_exp hE.aemeasurable).comp_fst.add
       (hu.comp hθ).aemeasurable
   have hF : StronglyMeasurable fun σ : R → A × G =>
@@ -454,9 +451,9 @@ theorem integral_pi_tilted_prod_conv_eq_integral_fst
       (hg r).comp (hθ.comp (measurable_pi_apply r))).stronglyMeasurable.smul
       (hf.comp_measurable (Measurable.of_eval fun r =>
         measurable_fst.comp (measurable_pi_apply r)))
-  have hI := integral_pi_tilted_comp_of_aemeasurable (R := R) hT.aemeasurable he
+  have hI := integral_pi_tilted_comp_of_aemeasurable (R := R) hT.measurable.aemeasurable he
     hF.aestronglyMeasurable
-  rw [hmap] at hI
+  rw [hT.map_eq] at hI
   rw [← hI]
   have hp : Integrable (fun σ : R → A × G =>
       (∏ r, Real.exp (E (σ r).1)) • f (fun r => (σ r).1))

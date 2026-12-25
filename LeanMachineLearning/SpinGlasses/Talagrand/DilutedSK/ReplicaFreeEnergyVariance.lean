@@ -49,62 +49,31 @@ theorem measurable_replicaFreeEnergy {p : ℕ} {θ : T → (Fin p → ℝ) → �
     (hfm : ∀ l, Measurable (f l)) (x : ℝ) :
     Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
       replicaFreeEnergy p θ w f ω x := by
-  have hXm : Measurable fun σ : ι → κ → ℝ => ∑ i, ∏ l, f l (σ i l) :=
-    Finset.measurable_sum _ fun i _ => Finset.measurable_prod _ fun m _ =>
-      (hfm m).comp ((measurable_pi_apply m).comp (measurable_pi_apply i))
-  exact (measurable_cgf_tilted_disorder (measurable_replicaEnergy_uncurry hθm) hXm x).const_mul _
+  exact (measurable_cgf_tilted_disorder (measurable_replicaEnergy_uncurry hθm)
+    (by fun_prop) x).const_mul _
 
 /-- The free energy of the replica Gibbs measure is bounded by `x D ^ n` for `x ≥ 0`. -/
 theorem abs_replicaFreeEnergy_le {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} (hθ0 : ∀ t s, θ t s ≤ 0)
     (w : ℝ≥0) {f : κ → ℝ → ℝ} {D : ℝ} (hfm : ∀ l, Measurable (f l)) (hb : ∀ l x, |f l x| ≤ D)
-    (hN : 0 < Fintype.card ι) (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) {x : ℝ}
+    (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) {x : ℝ}
     (hx : 0 ≤ x) (hθm : ∀ t, Measurable (θ t)) :
     |replicaFreeEnergy p θ w f ω x| ≤ x * D ^ Fintype.card κ := by
-  have hXm : Measurable fun σ : ι → κ → ℝ => ∑ i, ∏ l, f l (σ i l) :=
-    Finset.measurable_sum _ fun i _ => Finset.measurable_prod _ fun m _ =>
-      (hfm m).comp ((measurable_pi_apply m).comp (measurable_pi_apply i))
-  have hXb : ∀ σ : ι → κ → ℝ, |∑ i, ∏ l, f l (σ i l)| ≤ Fintype.card ι * D ^ Fintype.card κ :=
-    fun σ => by
-    calc |∑ i, ∏ l, f l (σ i l)| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
-      _ = _ := by simp
+  have hXb (σ : ι → κ → ℝ) : |∑ i, ∏ l, f l (σ i l)| ≤ Fintype.card ι * D ^ Fintype.card κ :=
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun _ => univ.abs_prod_le_pow_card fun l _ => hb l _
   have hp : IsProbabilityMeasure ((Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
       gaussianReal 0 w).tilted (replicaEnergy p θ ω)) :=
     isProbabilityMeasure_tilted_of_ae_le (measurable_replicaEnergy hθm ω).aemeasurable
       (ae_of_all _ (replicaEnergy_nonpos hθ0 ω))
-  have h := abs_cgf_le_mul_of_abs_le hXm.aemeasurable hXb (μ := (Measure.pi fun _ : ι =>
+  have h := abs_cgf_le_mul_of_abs_le (X := fun σ : ι → κ → ℝ => ∑ i, ∏ l, f l (σ i l))
+    (Measurable.aemeasurable (by fun_prop)) hXb (μ := (Measure.pi fun _ : ι =>
       Measure.pi fun _ : κ => gaussianReal 0 w).tilted (replicaEnergy p θ ω)) x
-  have hNpos : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  rw [replicaFreeEnergy, abs_mul, abs_inv, abs_of_pos hNpos, abs_of_nonneg hx] at *
-  calc (Fintype.card ι : ℝ)⁻¹ * |cgf _ _ x| ≤ (Fintype.card ι : ℝ)⁻¹ *
-        (x * (Fintype.card ι * D ^ Fintype.card κ)) :=
-        mul_le_mul_of_nonneg_left (by simpa [abs_of_nonneg hx] using h) (by positivity)
-    _ = _ := by field_simp
-
-omit [Fintype ι] in
-/-- The energy of a clause is jointly measurable in the clause and the configuration. -/
-theorem measurable_clauseEnergy_uncurry {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} [MeasurableSpace T]
-    (hθm : Measurable (Function.uncurry θ)) (I : {I : Finset ι // I.card = p}) :
-    Measurable (Function.uncurry fun (c : ℕ × (ℕ → T)) (σ : ι → κ → ℝ) =>
-      clauseEnergy p θ I c σ) := by
-  have hg : Measurable fun q : ℕ × ((ℕ → T) × (ι → κ → ℝ)) =>
-      clauseEnergy p θ I (q.1, q.2.1) q.2.2 := by
-    refine measurable_from_prod_countable_right fun n => ?_
-    change Measurable fun y : (ℕ → T) × (ι → κ → ℝ) => ∑ l : κ, ∑ k ∈ range n,
-      θ (y.1 k) ((fun j => y.2 j l) ∘ I.val.orderEmbOfFin I.property)
-    refine Finset.measurable_sum _ fun l _ => Finset.measurable_sum _ fun k _ => ?_
-    have h2 : Measurable fun y : (ℕ → T) × (ι → κ → ℝ) =>
-        ((y.1 k, (fun j => y.2 j l) ∘ I.val.orderEmbOfFin I.property) : T × (Fin p → ℝ)) :=
-      ((measurable_pi_apply k).comp measurable_fst).prodMk (measurable_pi_iff.2 fun j =>
-        (measurable_pi_apply l).comp
-          ((measurable_pi_apply (I.val.orderEmbOfFin I.property j)).comp measurable_snd))
-    exact hθm.comp h2
-  have hφ : Measurable fun q : (ℕ × (ℕ → T)) × (ι → κ → ℝ) => (q.1.1, (q.1.2, q.2)) := by
-    fun_prop
-  -- elaborate the composition before comparing it with the goal (much cheaper unification)
-  have h := hg.comp hφ
-  exact h
+  have hDn := pow_card_nonneg_of_abs_le hb
+  rw [abs_of_nonneg hx] at h
+  rw [replicaFreeEnergy, abs_mul, abs_inv, Nat.abs_cast]
+  calc _ ≤ (Fintype.card ι : ℝ)⁻¹ * (x * (Fintype.card ι * D ^ Fintype.card κ)) :=
+        mul_le_mul_of_nonneg_left h (by positivity)
+    _ = (Fintype.card ι : ℝ)⁻¹ * Fintype.card ι * (x * D ^ Fintype.card κ) := by ring
+    _ ≤ _ := mul_le_of_le_one_left (by positivity) inv_mul_le_one
 
 /-- **Effect of one clause on the free energy (Talagrand (6.189)-(6.192)).** Let the clause `I` be
 replaced, in a disorder `ω`, by a random `Po(lam) ⊗ ν^{⊗ℕ}` clause `c` instead of the empty clause
@@ -118,7 +87,7 @@ theorem integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
     (hA : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
     (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν]
     (hM : Integrable (fun t => θ t 0 ^ 2) ν) {w : ℝ≥0} {f : κ → ℝ → ℝ} {D : ℝ}
-    (hfm : ∀ l, Measurable (f l)) (hb : ∀ l x, |f l x| ≤ D) (hN : 0 < Fintype.card ι)
+    (hfm : ∀ l, Measurable (f l)) (hb : ∀ l x, |f l x| ≤ D)
     (lam : ℝ≥0) (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T))
     (I : {I : Finset ι // I.card = p}) (c₀ : ℕ × (ℕ → T)) (hc₀ : c₀.1 = 0) {x : ℝ} (hx : 0 ≤ x)
     (hG : ∀ s l, MemLp (fun σ : ι → κ → ℝ => σ s l) 2 ((Measure.pi fun _ : ι =>
@@ -144,99 +113,23 @@ theorem integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
             2 * (A : ℝ) ^ 2 * Fintype.card κ * p * Sx) +
           (2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν +
             2 * (A : ℝ) ^ 2 * Fintype.card κ * p * S0))) := by
-  set μ₀ : Measure (ι → κ → ℝ) := Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w
-    with hμ₀
-  set X : (ι → κ → ℝ) → ℝ := fun σ => ∑ i, ∏ m, f m (σ i m) with hX
-  set g : (ι → κ → ℝ) → ℝ := replicaEnergy p θ (Function.update ω I c₀) with hg
-  set κc : Measure (ℕ × (ℕ → T)) := (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
-    with hκc
-  have hθm' : ∀ t, Measurable (θ t) := fun t =>
-    (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
-  have hXm : Measurable X := Finset.measurable_sum _ fun i _ => Finset.measurable_prod _
-    fun m _ => (hfm m).comp ((measurable_pi_apply m).comp (measurable_pi_apply i))
-  have hXb : ∀ σ, |X σ| ≤ Fintype.card ι * D ^ Fintype.card κ := fun σ => by
-    calc |X σ| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
-      _ = _ := by simp
-  have hgm : Measurable g := measurable_replicaEnergy hθm' _
-  have hg0 : ∀ σ, g σ ≤ 0 := replicaEnergy_nonpos hθ0 _
-  have hP0 : IsProbabilityMeasure (μ₀.tilted g) :=
-    isProbabilityMeasure_tilted_of_ae_le hgm.aemeasurable (ae_of_all _ hg0)
-  have hPx : IsProbabilityMeasure (μ₀.tilted fun σ => g σ + x * X σ) :=
-    isProbabilityMeasure_tilted_of_ae_le (C := x * (Fintype.card ι * D ^ Fintype.card κ))
-      (hgm.add (hXm.const_mul x)).aemeasurable (ae_of_all _ fun σ => by
-        have := (le_abs_self _).trans (hXb σ)
-        nlinarith [hg0 σ, mul_le_mul_of_nonneg_left this hx])
-  set M₂ : ℝ := ∫ t, θ t 0 ^ 2 ∂ν with hM₂
-  set a : (ℕ × (ℕ → T)) → ℝ := fun c =>
-    ∫ σ, clauseEnergy p θ I c σ ^ 2 ∂(μ₀.tilted fun σ => g σ + x * X σ) with ha
-  set a0 : (ℕ × (ℕ → T)) → ℝ := fun c => ∫ σ, clauseEnergy p θ I c σ ^ 2 ∂(μ₀.tilted g) with ha0
-  have hapos : ∀ c, 0 ≤ a c := fun c => integral_nonneg fun σ => sq_nonneg _
-  have ha0pos : ∀ c, 0 ≤ a0 c := fun c => integral_nonneg fun σ => sq_nonneg _
-  have hce2 : Measurable (Function.uncurry fun (c : ℕ × (ℕ → T)) (σ : ι → κ → ℝ) =>
-      clauseEnergy p θ I c σ ^ 2) := (measurable_clauseEnergy_uncurry hθm I).pow_const 2
-  have hamr : Measurable a :=
-    (StronglyMeasurable.integral_prod_right' (ν := μ₀.tilted fun σ => g σ + x * X σ)
-      hce2.stronglyMeasurable).measurable
-  have hbn : ∀ c, (replicaFreeEnergy p θ w f (Function.update ω I c) x -
-      replicaFreeEnergy p θ w f (Function.update ω I c₀) x) ^ 2 ≤
-      2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (a c + a0 c) := fun c =>
-    sq_replicaFreeEnergy_update_sub_le hθm' hθ0 w f hfm hb ω I c c₀ hc₀ x
-      (memLp_clauseEnergy hA hG0 I c) (memLp_clauseEnergy hA hG I c)
-  have hΦm : Measurable fun c : ℕ × (ℕ → T) =>
-      replicaFreeEnergy p θ w f (Function.update ω I c) x :=
-    (measurable_replicaFreeEnergy hθm w hfm x).comp (measurable_update ω)
-  have hbint : Integrable (fun c : ℕ × (ℕ → T) =>
-      (replicaFreeEnergy p θ w f (Function.update ω I c) x -
-        replicaFreeEnergy p θ w f (Function.update ω I c₀) x) ^ 2) κc := by
-    refine Integrable.of_bound ((hΦm.sub measurable_const).pow_const 2).aestronglyMeasurable
-      ((2 * (x * D ^ Fintype.card κ)) ^ 2) (ae_of_all _ fun c => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    have h1 := abs_replicaFreeEnergy_le hθ0 w hfm hb hN (Function.update ω I c) hx hθm'
-    have h2 := abs_replicaFreeEnergy_le hθ0 w hfm hb hN (Function.update ω I c₀) hx hθm'
-    have h3 := abs_sub (replicaFreeEnergy p θ w f (Function.update ω I c) x)
-      (replicaFreeEnergy p θ w f (Function.update ω I c₀) x)
-    nlinarith [abs_nonneg (replicaFreeEnergy p θ w f (Function.update ω I c) x -
-        replicaFreeEnergy p θ w f (Function.update ω I c₀) x), sq_abs
-      (replicaFreeEnergy p θ w f (Function.update ω I c) x -
-        replicaFreeEnergy p θ w f (Function.update ω I c₀) x)]
-  have hK1 : 0 ≤ 2 * (A : ℝ) ^ 2 * Fintype.card κ * p := by positivity
-  have hSxn : 0 ≤ Sx := le_trans (Finset.sum_nonneg fun l _ => Finset.sum_nonneg fun j _ =>
-    integral_nonneg fun σ => sq_nonneg _) hSx
-  have hS0n : 0 ≤ S0 := le_trans (Finset.sum_nonneg fun l _ => Finset.sum_nonneg fun j _ =>
-    integral_nonneg fun σ => sq_nonneg _) hS0
-  have hlam : (0 : ℝ) ≤ (lam : ℝ) + (lam : ℝ) ^ 2 := by positivity
-  have hBx := lintegral_ofReal_integral_sq_clauseEnergy_le hθm hA ν hM hG I lam
-  have hB0 := lintegral_ofReal_integral_sq_clauseEnergy_le hθm hA ν hM hG0 I lam
-  have hBx' : ∫⁻ c, ENNReal.ofReal (a c) ∂κc ≤ ENNReal.ofReal (((lam : ℝ) + (lam : ℝ) ^ 2) *
-      (2 * (Fintype.card κ : ℝ) ^ 2 * M₂ + 2 * (A : ℝ) ^ 2 * Fintype.card κ * p * Sx)) :=
-    hBx.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (by
-      have := mul_le_mul_of_nonneg_left hSx hK1
-      linarith) hlam))
-  have hB0' : ∫⁻ c, ENNReal.ofReal (a0 c) ∂κc ≤ ENNReal.ofReal (((lam : ℝ) + (lam : ℝ) ^ 2) *
-      (2 * (Fintype.card κ : ℝ) ^ 2 * M₂ + 2 * (A : ℝ) ^ 2 * Fintype.card κ * p * S0)) :=
-    hB0.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (by
-      have := mul_le_mul_of_nonneg_left hS0 hK1
-      linarith) hlam))
-  have hchain : ENNReal.ofReal (∫ c, (replicaFreeEnergy p θ w f (Function.update ω I c) x -
-        replicaFreeEnergy p θ w f (Function.update ω I c₀) x) ^ 2 ∂κc) ≤
-      ENNReal.ofReal (2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2) *
-        (∫⁻ c, ENNReal.ofReal (a c) ∂κc + ∫⁻ c, ENNReal.ofReal (a0 c) ∂κc) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hbint (ae_of_all _ fun c => sq_nonneg _)]
-    calc _ ≤ ∫⁻ c, ENNReal.ofReal (2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2) *
-          (ENNReal.ofReal (a c) + ENNReal.ofReal (a0 c)) ∂κc := lintegral_mono fun c => by
-          rw [← ENNReal.ofReal_add (hapos c) (ha0pos c), ← ENNReal.ofReal_mul (by positivity)]
-          exact ENNReal.ofReal_le_ofReal (hbn c)
-      _ = _ := by
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-            lintegral_add_left hamr.ennreal_ofReal]
-  have hfin := hchain.trans (mul_le_mul_right (add_le_add hBx' hB0') _)
-  rw [← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_mul (by positivity)] at hfin
-  rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at hfin
-  refine hfin.trans_eq ?_
-  ring
+  have hθm' (t) : Measurable (θ t) := hθm.of_uncurry_left
+  have hgm := measurable_replicaEnergy (κ := κ) hθm' (Function.update ω I c₀)
+  have := isProbabilityMeasure_tilted_of_ae_le (μ := Measure.pi fun _ : ι =>
+      Measure.pi fun _ : κ => gaussianReal 0 w) hgm.aemeasurable
+    (ae_of_all _ (replicaEnergy_nonpos hθ0 (Function.update ω I c₀)))
+  have := isProbabilityMeasure_tilted_of_ae_le (μ := Measure.pi fun _ : ι =>
+      Measure.pi fun _ : κ => gaussianReal 0 w)
+    (hgm.add (g := fun σ => x * ∑ i, ∏ m, f m (σ i m)) (by fun_prop)).aemeasurable
+    (ae_of_all _ (sum_dilutedEnergy_add_mul_sum_prod_le hθ0 _ _ hb hx))
+  obtain ⟨hix, hbx⟩ := integrable_and_integral_integral_sq_clauseEnergy_le hθm hA ν hM hG I lam hSx
+  obtain ⟨hi0, hb0⟩ := integrable_and_integral_integral_sq_clauseEnergy_le hθm hA ν hM hG0 I lam hS0
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) ((hix.add hi0).const_mul _)
+    (ae_of_all _ fun c => sq_replicaFreeEnergy_update_sub_le hθm' hθ0 w f hfm hb ω I c c₀ hc₀ x
+      (memLp_clauseEnergy hA hG0 I c) (memLp_clauseEnergy hA hG I c))).trans ?_
+  rw [integral_const_mul]
+  refine (mul_le_mul_of_nonneg_left ((integral_add hix hi0).trans_le (add_le_add hbx hb0))
+    (by positivity)).trans_eq (by ring)
 
 omit [Fintype κ] in
 /-- Replacing the clause `I` by a clause with no terms does not increase the number of terms through
@@ -337,7 +230,7 @@ theorem integral_integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
     (hA : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
     (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν]
     (hM : Integrable (fun t => θ t 0 ^ 2) ν) {w : ℝ≥0} {f : κ → ℝ → ℝ} {D : ℝ}
-    (hfm : ∀ l, Measurable (f l)) (hb : ∀ l x, |f l x| ≤ D) (hN : 0 < Fintype.card ι)
+    (hfm : ∀ l, Measurable (f l)) (hb : ∀ l x, |f l x| ≤ D)
     (lam : ℝ≥0) {γ₀ : ℝ}
     (hlam : (lam : ℝ) * ((Fintype.card ι - 1).choose (p - 1) : ℝ) ≤ γ₀) {K₀ lam₀ : ℝ}
     (hK0 : 0 ≤ K₀)
@@ -358,73 +251,67 @@ theorem integral_integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
           2 * (A : ℝ) ^ 2 * Fintype.card κ * p * (Fintype.card κ * K₀ *
             exp (K₀ * (lam₀ * D ^ Fintype.card κ)) * p *
             exp (γ₀ * (exp (K₀ * A) - 1)))))) := by
-  set P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
-    dilutedDisorder ι p ν lam with hP
   have hDn : 0 ≤ D ^ Fintype.card κ := pow_card_nonneg_of_abs_le hb
-  have hA0 : (0 : ℝ) ≤ A := A.coe_nonneg
-  set n : ℝ := (Fintype.card κ : ℝ) with hn
-  set M₂ : ℝ := ∫ t, θ t 0 ^ 2 ∂ν with hM₂
-  set K₁ : ℝ := 2 * (A : ℝ) ^ 2 * Fintype.card κ * p with hK₁
-  set E₀ : ℝ := exp (K₀ * (lam₀ * D ^ Fintype.card κ)) with hE₀
-  set Γ : ℝ := exp (γ₀ * (exp (K₀ * A) - 1)) with hΓ
+  set P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) := dilutedDisorder ι p ν lam
+  set M₂ : ℝ := ∫ t, θ t 0 ^ 2 ∂ν
+  set E₀ : ℝ := exp (K₀ * (lam₀ * D ^ Fintype.card κ))
   set u : Fin p → ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → ℝ := fun j ω =>
     exp (K₀ * (A * ∑ J with I.val.orderEmbOfFin I.property j ∈ J.val, ((ω J).1 : ℝ))) with hu
-  have hui : ∀ j, Integrable (u j) P ∧ ∫ ω, u j ω ∂P ≤ Γ := fun j => by
+  have hui (j) : Integrable (u j) P ∧ ∫ ω, u j ω ∂P ≤ exp (γ₀ * (exp (K₀ * A) - 1)) := by
     have h := integrable_and_integral_exp_mul_sum_count_le p (Measure.infinitePi fun _ : ℕ => ν)
-      lam hlam (c := K₀ * A) (mul_nonneg hK0 hA0) (I.val.orderEmbOfFin I.property j)
+      lam hlam (mul_nonneg hK0 A.coe_nonneg) (I.val.orderEmbOfFin I.property j)
     simp only [mul_assoc] at h
     exact h
-  set S : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → ℝ := fun ω =>
-    n * K₀ * E₀ * ∑ j, u j ω with hS
-  have hpt : ∀ ω, ∫ c, (replicaFreeEnergy p θ w f (Function.update ω I c) x -
-        replicaFreeEnergy p θ w f (Function.update ω I c₀) x) ^ 2
-      ∂(poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) ≤
-      2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (((lam : ℝ) + (lam : ℝ) ^ 2) *
-        ((2 * n ^ 2 * M₂ + K₁ * S ω) + (2 * n ^ 2 * M₂ + K₁ * S ω))) := fun ω => by
-    have hx0 : (0 : ℝ) ≤ 0 := le_rfl
-    have hG0eq : (fun σ : ι → κ → ℝ => replicaEnergy p θ (Function.update ω I c₀) σ +
-        0 * ∑ i, ∏ m, f m (σ i m)) = replicaEnergy p θ (Function.update ω I c₀) :=
-      funext fun σ => by simp
-    refine integral_sq_replicaFreeEnergy_update_sub_le hθm hA hθ0 ν hM hfm hb hN lam ω I c₀ hc₀ hx
-      (fun s l => (hK _ hx s l).1) (fun s l => by simpa [hG0eq] using (hK _ hx0 s l).1)
-      (Sx := S ω) (S0 := S ω) ?_ ?_
-    · exact sum_integral_sq_update_le hA0 hK0 hDn (fun ω' x' hx' s l => (hK ω' hx' s l).2) ω I c₀
-        hc₀ hx hxl
-    · have := sum_integral_sq_update_le (w := w) (θ := θ) (f := f) hA0 hK0 hDn
-        (fun ω' x' hx' s l => (hK ω' hx' s l).2) ω I c₀ hc₀ hx0 (hx.trans hxl)
-      simpa [hG0eq, hS, hE₀, hu, hn] using this
-  set Cl : ℝ := (lam : ℝ) + (lam : ℝ) ^ 2 with hCl
-  set α : ℝ := 2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (Cl * (2 * (2 * n ^ 2 * M₂))) with hα
-  set β : ℝ := 2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (Cl * (2 * (K₁ * (n * K₀ * E₀)))) with hβ
-  have hβ0 : 0 ≤ β := by
-    have : 0 ≤ K₁ := by rw [hK₁]; positivity
-    have : 0 ≤ E₀ := (exp_pos _).le
-    have : 0 ≤ n := by rw [hn]; positivity
+  have hsum : ∫ ω, ∑ j, u j ω ∂P ≤ p * exp (γ₀ * (exp (K₀ * A) - 1)) := by
+    rw [integral_finsetSum _ fun j _ => (hui j).1]
+    exact (sum_le_sum fun j _ => (hui j).2).trans_eq (by simp)
+  have hint := integrable_finsetSum univ fun j _ => (hui j).1
+  have h0 (ω') (σ : ι → κ → ℝ) : replicaEnergy p θ ω' σ + 0 * ∑ i, ∏ m, f m (σ i m) =
+    replicaEnergy p θ ω' σ := by simp
+  have hle {y : ℝ} (hy : 0 ≤ y) (hyl : y ≤ lam₀) (ω) := sum_integral_sq_update_le (w := w) (θ := θ)
+    (f := f) A.coe_nonneg hK0 hDn (fun ω' x' hx' s l => (hK ω' hx' s l).2) ω I c₀ hc₀ hy hyl
+  calc _ ≤ ∫ ω, 2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (((lam : ℝ) + (lam : ℝ) ^ 2) *
+          (2 * (2 * (Fintype.card κ : ℝ) ^ 2 * M₂ + 2 * (A : ℝ) ^ 2 * Fintype.card κ * p *
+            (Fintype.card κ * K₀ * E₀ * ∑ j, u j ω)))) ∂P := by
+        refine integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun c => sq_nonneg _)
+          (((((integrable_const _).add ((hint.const_mul _).const_mul _)).const_mul _).const_mul
+            _).const_mul _) (ae_of_all _ fun ω => ?_)
+        refine (integral_sq_replicaFreeEnergy_update_sub_le hθm hA hθ0 ν hM hfm hb lam ω I c₀ hc₀
+          hx (fun s l => (hK _ hx s l).1) (fun s l => ?_) (hle hx hxl ω)
+          (S0 := Fintype.card κ * K₀ * E₀ * ∑ j, u j ω) ?_).trans_eq (by ring)
+        · simpa only [h0] using (hK (Function.update ω I c₀) le_rfl s l).1
+        · simpa only [h0] using hle le_rfl (hx.trans hxl) ω
+    _ = 2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (((lam : ℝ) + (lam : ℝ) ^ 2) *
+          (2 * (2 * (Fintype.card κ : ℝ) ^ 2 * M₂ + 2 * (A : ℝ) ^ 2 * Fintype.card κ * p *
+            (Fintype.card κ * K₀ * E₀ * ∫ ω, ∑ j, u j ω ∂P)))) := by
+        simp only [integral_const_mul]
+        rw [integral_add (integrable_const _) ((hint.const_mul _).const_mul _)]
+        simp [integral_const_mul]
+    _ ≤ 2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (((lam : ℝ) + (lam : ℝ) ^ 2) *
+          (2 * (2 * (Fintype.card κ : ℝ) ^ 2 * M₂ + 2 * (A : ℝ) ^ 2 * Fintype.card κ * p *
+            (Fintype.card κ * K₀ * E₀ * (p * exp (γ₀ * (exp (K₀ * A) - 1))))))) := by gcongr
+    _ = _ := by ring
+
+/-- **The number of clauses at a bounded rate per site.** If `lam binom(N - 1, p - 1) ≤ γ₀` with
+`p ≥ 1` and `N ≥ 1`, then `binom(N, p) (lam + lam²) ≤ N γ₀ (1 + γ₀) / p`. -/
+theorem choose_mul_add_sq_le {N p : ℕ} (hN : 0 < N) (hp : 1 ≤ p) {lam γ₀ : ℝ} (hlam0 : 0 ≤ lam)
+    (hγ₀ : 0 ≤ γ₀) (hlam : lam * ((N - 1).choose (p - 1) : ℝ) ≤ γ₀) :
+    (N.choose p : ℝ) * (lam + lam ^ 2) ≤ N * (γ₀ * (1 + γ₀)) / p := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one.2 hN
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_one.2 hp
+  rcases lt_or_ge n q with hnq | hqn
+  · rw [Nat.choose_eq_zero_of_lt (by lia)]
+    simp only [Nat.cast_zero, zero_mul]
     positivity
-  have hgeq : ∀ ω, 2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (Cl *
-      ((2 * n ^ 2 * M₂ + K₁ * S ω) + (2 * n ^ 2 * M₂ + K₁ * S ω))) =
-      α + β * ∑ j, u j ω := fun ω => by
-    simp only [hα, hβ, hS]
-    ring
-  have hgi : Integrable (fun ω => α + β * ∑ j, u j ω) P :=
-    (integrable_const α).add ((integrable_finsetSum _ fun j _ => (hui j).1).const_mul β)
-  have hnn : 0 ≤ᵐ[P] fun ω => ∫ c, (replicaFreeEnergy p θ w f (Function.update ω I c) x -
-        replicaFreeEnergy p θ w f (Function.update ω I c₀) x) ^ 2
-      ∂(poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) :=
-    ae_of_all _ fun ω => integral_nonneg fun c => sq_nonneg _
-  refine (integral_mono_of_nonneg hnn hgi
-    (ae_of_all _ fun ω => (hpt ω).trans (le_of_eq (hgeq ω)))).trans ?_
-  · rw [integral_add (integrable_const α)
-      ((integrable_finsetSum _ fun j _ => (hui j).1).const_mul β),
-      integral_const_mul β (fun ω => ∑ j, u j ω), integral_finsetSum _ fun j _ => (hui j).1]
-    simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
-    have h1 : ∑ j, ∫ ω, u j ω ∂P ≤ p * Γ := by
-      calc _ ≤ ∑ _j : Fin p, Γ := Finset.sum_le_sum fun j _ => (hui j).2
-        _ = _ := by simp
-    have := mul_le_mul_of_nonneg_left h1 hβ0
-    refine (add_le_add_right this α).trans (le_of_eq ?_)
-    simp only [hα, hβ]
-    ring
+  rw [Nat.add_sub_cancel, Nat.add_sub_cancel] at hlam
+  have hid : ((n + 1 : ℕ) : ℝ) * (n.choose q : ℝ) = ((n + 1).choose (q + 1) : ℝ) * (q + 1 : ℕ) := by
+    exact_mod_cast Nat.add_one_mul_choose_eq n q
+  have hle : lam ≤ γ₀ := (le_mul_of_one_le_right hlam0
+    (by exact_mod_cast Nat.choose_pos hqn)).trans hlam
+  rw [le_div_iff₀ (by positivity)]
+  calc _ = ((n + 1 : ℕ) : ℝ) * (lam * (n.choose q : ℝ) * (1 + lam)) := by
+        linear_combination (-(lam + lam ^ 2)) * hid
+    _ ≤ _ := by gcongr
 
 /-- **The fluctuation (4.138) of the free energy of the diluted model.** Under (6.173) (the terms
 `θ t` are `A`-Lipschitz for the `ℓ¹` distance), `θ ≤ 0`, `E θ(0)² < ∞` (6.178), and with
@@ -449,71 +336,30 @@ theorem exists_integral_sq_sub_integral_replicaFreeEnergy_le {p : ℕ} (hp : 1 �
   classical
   obtain ⟨K₀, hK0, hK⟩ := exists_integral_sq_replica_tilted_le.{u1, u2, v} hw A
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
-  have hθm' : ∀ t, Measurable (θ t) := fun t =>
-    (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
-  set n : ℝ := (Fintype.card κ : ℝ) with hn
-  set M₂ : ℝ := ∫ t, θ t 0 ^ 2 ∂ν with hM₂
-  set K₁ : ℝ := 2 * (A : ℝ) ^ 2 * Fintype.card κ * p with hK₁
-  set E₀ : ℝ := exp (K₀ * (lam₀ * D ^ Fintype.card κ)) with hE₀
-  set Γ : ℝ := exp (γ₀ * (exp (K₀ * A) - 1)) with hΓ
-  set Q : ℝ := 4 * (2 * n ^ 2 * M₂ + K₁ * (n * K₀ * E₀ * p * Γ)) with hQ
-  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp
-  refine ⟨γ₀ * (1 + γ₀) * Q / p, by positivity, fun ι _ _ hN lam hlam x hx => ?_⟩
-  have hxn : 0 ≤ x := hx.1
+  have hθm' (t) : Measurable (θ t) := hθm.of_uncurry_left
+  set Q : ℝ := 4 * (2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν +
+    2 * (A : ℝ) ^ 2 * Fintype.card κ * p * (Fintype.card κ * K₀ *
+      exp (K₀ * (lam₀ * D ^ Fintype.card κ)) * p * exp (γ₀ * (exp (K₀ * A) - 1)))) with hQ
+  have hQ0 : 0 ≤ Q := by
+    have : 0 ≤ ∫ t, θ t 0 ^ 2 ∂ν := integral_nonneg fun _ => sq_nonneg _
+    positivity
+  refine ⟨γ₀ * (1 + γ₀) / p * Q, by positivity, fun ι _ _ hN lam hlam x hx => ?_⟩
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  set c₀ : ℕ × (ℕ → T) := (0, fun _ => t₀) with hc₀
-  have hES := integral_sq_sub_integral_le_sum_integral_update
+  refine (integral_sq_sub_integral_le_sum_integral_update
     (μ := fun _ : {I : Finset ι // I.card = p} =>
       (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
     (Φ := fun ω => replicaFreeEnergy p θ w f ω x) (measurable_replicaFreeEnergy hθm w hfm x)
-    (B := x * D ^ Fintype.card κ) (fun ω => abs_replicaFreeEnergy_le hθ0 w hfm hb hN ω hxn hθm')
-    (fun _ => c₀)
-  refine hES.trans ?_
-  have hI : ∀ I : {I : Finset ι // I.card = p},
-      ∫ ω, ∫ c, (replicaFreeEnergy p θ w f (Function.update ω I c) x -
-        replicaFreeEnergy p θ w f (Function.update ω I c₀) x) ^ 2
-      ∂(poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
-      ∂dilutedDisorder ι p ν lam ≤
-      ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (((lam : ℝ) + (lam : ℝ) ^ 2) * Q) := fun I =>
-    integral_integral_sq_replicaFreeEnergy_update_sub_le hθm hA hθ0 ν hM hfm hb hN lam hlam hK0
-      (fun ω' x' hx' s l => hK ι κ T p hA hθ0 ω' f hb hL hx' s l) I c₀ rfl hxn hx.2
-  refine (Finset.sum_le_sum fun I _ => hI I).trans ?_
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_finset_len, nsmul_eq_mul]
-  set N : ℕ := Fintype.card ι with hNdef
-  by_cases hpN : p ≤ N
-  · have hid : (N : ℝ) * ((N - 1).choose (p - 1) : ℝ) = (N.choose p : ℝ) * p := by
-      obtain ⟨N', hN'⟩ : ∃ N', N = N' + 1 := ⟨N - 1, by omega⟩
-      obtain ⟨p', hp'⟩ : ∃ p', p = p' + 1 := ⟨p - 1, by omega⟩
-      rw [hN', hp']
-      simp only [Nat.add_sub_cancel]
-      exact_mod_cast Nat.add_one_mul_choose_eq N' p'
-    have hch : (1 : ℝ) ≤ ((N - 1).choose (p - 1) : ℝ) := by
-      exact_mod_cast Nat.choose_pos (by omega)
-    have hlamγ : (lam : ℝ) ≤ γ₀ := by
-      have : (0 : ℝ) ≤ lam := lam.coe_nonneg
-      nlinarith
-    have hcl : (N.choose p : ℝ) * (lam : ℝ) ≤ N * γ₀ / p := by
-      rw [le_div_iff₀ hp0]
-      have : (N.choose p : ℝ) * (lam : ℝ) * p = lam * (N * ((N - 1).choose (p - 1) : ℝ)) := by
-        rw [hid]; ring
-      rw [this]
-      nlinarith [lam.coe_nonneg, hNr]
-    have hcl2 : (N.choose p : ℝ) * ((lam : ℝ) + (lam : ℝ) ^ 2) ≤ N * γ₀ / p * (1 + γ₀) := by
-      have : (N.choose p : ℝ) * ((lam : ℝ) + (lam : ℝ) ^ 2) =
-          (N.choose p : ℝ) * lam + (N.choose p : ℝ) * lam * lam := by ring
-      rw [this]
-      have h1 : (N.choose p : ℝ) * lam * lam ≤ N * γ₀ / p * γ₀ :=
-        mul_le_mul hcl hlamγ lam.coe_nonneg (by positivity)
-      linarith
-    calc (N.choose p : ℝ) * (((N : ℝ)⁻¹) ^ 2 * (((lam : ℝ) + (lam : ℝ) ^ 2) * Q))
-        = ((N : ℝ)⁻¹) ^ 2 * ((N.choose p : ℝ) * ((lam : ℝ) + (lam : ℝ) ^ 2)) * Q := by ring
-      _ ≤ ((N : ℝ)⁻¹) ^ 2 * (N * γ₀ / p * (1 + γ₀)) * Q := by
-          gcongr
-      _ = _ := by
-          field_simp
-  · have : N.choose p = 0 := Nat.choose_eq_zero_of_lt (by omega)
-    rw [this]
-    simp only [Nat.cast_zero, zero_mul]
-    positivity
+    (fun ω => abs_replicaFreeEnergy_le hθ0 w hfm hb ω hx.1 hθm') fun _ => (0, fun _ => t₀)).trans ?_
+  refine (Finset.sum_le_sum fun I _ => integral_integral_sq_replicaFreeEnergy_update_sub_le hθm hA
+    hθ0 ν hM hfm hb lam hlam hK0 (fun ω' x' hx' s l => hK ι κ T p hA hθ0 ω' f hb hL hx' s l) I _ rfl
+    hx.1 hx.2).trans ?_
+  calc _ = ((Fintype.card ι : ℝ)⁻¹) ^ 2 *
+        (((Fintype.card ι).choose p : ℝ) * ((lam : ℝ) + (lam : ℝ) ^ 2)) * Q := by
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_finset_len, nsmul_eq_mul, hQ]
+        ring
+    _ ≤ ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (Fintype.card ι * (γ₀ * (1 + γ₀)) / p) * Q := by
+        gcongr
+        exact choose_mul_add_sq_le hN hp lam.coe_nonneg hγ₀ hlam
+    _ = _ := by field_simp
 
 end SpinGlasses

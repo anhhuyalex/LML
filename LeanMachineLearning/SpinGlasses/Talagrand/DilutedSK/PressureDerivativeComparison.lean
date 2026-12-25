@@ -98,82 +98,27 @@ theorem abs_integral_integral_log_clause_sub_le [Nonempty ι] {θ : T → (Fin (
         (∏ ℓ, (1 + y ℓ * ((s ℓ : ℤ) : ℝ)) / 2) * exp (θ x s))
           ∂Measure.pi (fun _ : Fin (q + 1) => μ) ∂ν| ≤
       (2 * (q + 1) * (q + 2) * K₀ / N + 2 * c₀) * ∫ x, exp (2 * Sθ x) ∂ν := by
-  classical
-  set e : Fin (q + 1) ↪ ι := (I.val.orderEmbOfFin I.property).toEmbedding with he
+  set e : Fin (q + 1) ↪ ι := (I.val.orderEmbOfFin I.property).toEmbedding
   have hθm' : ∀ s, Measurable fun x => θ x s := fun s => hθm.comp measurable_prodMk_right
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
-  set P : Measure ({I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) :=
-    Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hPdef
-  have hPprob : IsProbabilityMeasure P := by rw [hPdef]; infer_instance
-  set H : ({I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) → (ι → ℤˣ) → ℝ := fun ω σ =>
-    dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2) σ with hH
-  have hHm : ∀ σ, Measurable fun ω => H ω σ := fun σ =>
-    measurable_dilutedEnergy_disorder θ hθm' σ
-  set Fj : ({I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) × T → ℝ := fun z =>
-    log (∑ σ : ι → ℤˣ, (exp (H z.1 σ) / ∑ σ', exp (H z.1 σ')) * exp (θ z.2 (σ ∘ e))) with hFj
-  -- the log of the Gibbs average of `exp θ_x(σ_e)`, as an integral against the Gibbs measure
-  have hconv : ∀ ω x, ∑ σ : ι → ℤˣ, (exp (H ω σ) / ∑ σ', exp (H ω σ')) * exp (θ x (σ ∘ e)) =
-      ∫ ρ, exp (θ x (fun ℓ => ρ (e ℓ))) ∂(Measure.pi fun _ : ι =>
-        uniformOn (Set.univ : Set ℤˣ)).tilted (H ω) := fun ω x =>
-    (integral_tilted_pi_uniformOn_eq_sum (H ω) (fun ρ => exp (θ x (fun ℓ => ρ (e ℓ)))) ).symm
-  have hGp : ∀ ω, IsProbabilityMeasure ((Measure.pi fun _ : ι =>
-      uniformOn (Set.univ : Set ℤˣ)).tilted (H ω)) := fun ω =>
-    isProbabilityMeasure_tilted Integrable.of_finite
-  have hbd : ∀ z, |Fj z| ≤ Sθ z.2 := fun z => by
-    have := hGp z.1
-    rw [hFj]; simp only
-    rw [hconv]
-    exact abs_log_integral_le_of_bounds (fun ρ => Real.exp_le_exp.2 (by
-      linarith [(abs_le.1 (hθ z.2 (fun ℓ => ρ (e ℓ)))).1])) (fun ρ => Real.exp_le_exp.2
-      (by linarith [(abs_le.1 (hθ z.2 (fun ℓ => ρ (e ℓ)))).2])) Integrable.of_finite
   have hSint : Integrable Sθ ν :=
     integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
-  have hFjm : Measurable Fj := by
-    refine Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ => ?_)
-    refine Measurable.mul ?_ (Real.measurable_exp.comp ?_)
-    · exact (Real.measurable_exp.comp ((hHm σ).comp measurable_fst)).div
-        (Finset.measurable_sum _ fun σ' _ =>
-          Real.measurable_exp.comp ((hHm σ').comp measurable_fst))
-    · exact (hθm' (σ ∘ e)).comp measurable_snd
-  have hFjint : Integrable Fj (P.prod ν) :=
-    Integrable.mono' ((measurePreserving_snd (μ := P) (ν := ν)).integrable_comp_of_integrable
-      hSint) hFjm.aestronglyMeasurable (ae_of_all _ fun z => by
-        rw [Real.norm_eq_abs]; exact hbd z)
-  set A : T → ℝ := fun x => ∫ ω, Fj (ω, x) ∂P with hA
-  set B : T → ℝ := fun x => ∫ y : Fin (q + 1) → ℝ, log (∑ s : Fin (q + 1) → ℤˣ,
-    (∏ ℓ, (1 + y ℓ * ((s ℓ : ℤ) : ℝ)) / 2) * exp (θ x s))
-      ∂Measure.pi (fun _ : Fin (q + 1) => μ) with hB
-  change |(∫ ω, ∫ x, Fj (ω, x) ∂ν ∂P) - ∫ x, B x ∂ν| ≤ _
-  rw [integral_integral_swap (f := fun ω x => Fj (ω, x)) hFjint]
-  have hlam' : (lam : ℝ) * (N - 1).choose q ≤ γ₀ := hlam
-  have hpt : ∀ x, |A x - B x| ≤ (2 * (q + 1) * (q + 2) * K₀ / N + 2 * c₀) * exp (2 * Sθ x) := by
-    intro x
-    have hg0 : ∀ s : Fin (q + 1) → ℤˣ, exp (-Sθ x) ≤ exp (θ x s) := fun s =>
-      Real.exp_le_exp.2 (by linarith [(abs_le.1 (hθ x s)).1])
-    have hgS : ∀ s : Fin (q + 1) → ℤˣ, exp (θ x s) ≤ exp (Sθ x) := fun s =>
-      Real.exp_le_exp.2 (by linarith [(abs_le.1 (hθ x s)).2])
-    have := abs_integral_log_clause_gibbs_sub_le h hθm hθ hN lam hlam' e hg0 hgS hμ (hc e)
-    have hA' : A x = ∫ ω, log (∫ ρ, exp (θ x fun ℓ => ρ (e ℓ)) ∂(Measure.pi fun _ : ι =>
-        uniformOn (Set.univ : Set ℤˣ)).tilted (dilutedEnergy (q + 1) θ (fun I => (ω I).1)
-          (fun I => (ω I).2))) ∂P := by
-      refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-      simp only [hFj, hconv]
-      rfl
-    rw [hA']
-    refine this.trans (le_of_eq ?_)
-    ring
-  have hAm : Measurable A := (hFjm.stronglyMeasurable.integral_prod_left').measurable
-  have hAb : ∀ x, |A x| ≤ Sθ x := fun x => abs_integral_le_of_forall_abs_le P fun ω => hbd (ω, x)
-  have hBint : Integrable B ν := integrable_integral_log_average_hypercube hθm' hθ hSint hμ
-  have hAint : Integrable A ν := Integrable.mono' hSint hAm.aestronglyMeasurable
-    (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact hAb x)
-  rw [← integral_sub hAint hBint]
-  refine (abs_integral_le_integral_abs).trans ?_
-  calc ∫ x, |A x - B x| ∂ν ≤ ∫ x, (2 * (q + 1) * (q + 2) * K₀ / N + 2 * c₀) * exp (2 * Sθ x) ∂ν :=
-        integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (hE.const_mul _)
-          (ae_of_all _ hpt)
-    _ = _ := integral_const_mul _ _
+  have hint := integrable_log_sum_gibbsWeight_mul_exp
+    (P := Measure.pi fun _ : {I : Finset ι // I.card = q + 1} =>
+      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+    (measurable_dilutedEnergy_disorder (ι := ι) θ hθm')
+    (ψ := fun x σ => θ x (σ ∘ e)) (fun σ => hθm' (σ ∘ e)) hSint fun x σ => hθ x _
+  have hpt (x : T) := abs_integral_log_clause_gibbs_sub_le h hθm hθ hN lam hlam e
+    (g := fun s => exp (θ x s)) (fun s => exp_le_exp.2 (neg_le_of_abs_le (hθ x s)))
+    (fun s => exp_le_exp.2 (le_of_abs_le (hθ x s))) hμ (hc e)
+  simp_rw [integral_tilted_pi_uniformOn_eq_sum] at hpt
+  refine (congrArg abs ((congrArg (· - _) (integral_integral_swap hint)).trans
+    (integral_sub hint.integral_prod_right
+      (integrable_integral_log_average_hypercube hθm' hθ hSint hμ)).symm)).trans_le ?_
+  rw [← integral_const_mul]
+  exact abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
+    (ae_of_all _ fun _ => abs_nonneg _) (hE.const_mul _)
+    (ae_of_all _ fun x => (hpt x).trans_eq (by ring)))
 
 /-- **Lemma 6.4.12 (6.112), clause form, given Theorem 6.4.1 for `p` sites.** Under (6.62)
 (`16 γ₀ p E S e^{4S} ≤ 1`), `γ ≤ γ₀`, a fixed point `μ` of `T_γ` on `[-1, 1]` and Theorem 6.4.1 for
@@ -228,36 +173,20 @@ theorem exists_hasDerivAt_dilutedPressure_sub_le {θ : T → (Fin (q + 1) → �
         K₁ / Fintype.card ι := fun e =>
     (toReal_transportCost_le_replicaSymmetricCost hθm rfl hlam
       (by simp : (Finset.univ.map e).card ≤ q + 1) hμ hfix).trans hcost
-  have hB1 := fun I : {I : Finset ι // I.card = q + 1} =>
-    abs_integral_integral_log_clause_sub_le hPC hθm hθ hSm hE rfl lam hlam' I hμ (hc ·)
   have hcard : (Fintype.card {I : Finset ι // I.card = q + 1} : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (by rw [Fintype.card_finset_len]; exact (Nat.choose_pos hqN).ne')
-  have hp0 : ((q + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-  set H : ℝ := ∫ x, ∫ y : Fin (q + 1) → ℝ, log (∑ s : Fin (q + 1) → ℤˣ,
-    (∏ ℓ, (1 + y ℓ * ((s ℓ : ℤ) : ℝ)) / 2) * exp (θ x s))
-      ∂Measure.pi (fun _ : Fin (q + 1) => μ) ∂ν with hHdef
-  rw [show ((q + 1 : ℕ) : ℝ)⁻¹ * H = ((q + 1 : ℕ) : ℝ)⁻¹ *
-      (Fintype.card {I : Finset ι // I.card = q + 1} : ℝ)⁻¹ *
-      ∑ _I : {I : Finset ι // I.card = q + 1}, H by
-    rw [sum_const, nsmul_eq_mul, card_univ, mul_assoc, inv_mul_cancel_left₀ hcard],
-    ← mul_sub, ← sum_sub_distrib, abs_mul, abs_of_pos (by positivity :
-      0 < ((q + 1 : ℕ) : ℝ)⁻¹ * (Fintype.card {I : Finset ι // I.card = q + 1} : ℝ)⁻¹)]
-  have hbd := fun I : {I : Finset ι // I.card = q + 1} => hB1 I
-  calc ((q + 1 : ℕ) : ℝ)⁻¹ * (Fintype.card {I : Finset ι // I.card = q + 1} : ℝ)⁻¹ *
-        |∑ I : {I : Finset ι // I.card = q + 1}, (∫ ω, ∫ x, log (∑ σ : ι → ℤˣ,
-          (exp (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2) σ) /
-            ∑ σ', exp (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2) σ')) *
-          exp (θ x (σ ∘ I.val.orderEmbOfFin I.property))) ∂ν
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) - H)|
-      ≤ ((q + 1 : ℕ) : ℝ)⁻¹ * (Fintype.card {I : Finset ι // I.card = q + 1} : ℝ)⁻¹ *
-        ∑ I : {I : Finset ι // I.card = q + 1}, ((2 * (q + 1) * (q + 2) *
-          max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1)) /
-            Fintype.card ι + 2 * (K₁ / Fintype.card ι)) * ∫ x, exp (2 * Sθ x) ∂ν) := by
-        gcongr
-        exact (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun I _ => hbd I)
-    _ = _ := by
-        rw [sum_const, nsmul_eq_mul, card_univ]
-        field_simp
+  have hsum := abs_sum_sub_card_mul_le_of_abs_sub_le _ _ _
+    fun I : {I : Finset ι // I.card = q + 1} =>
+      abs_integral_integral_log_clause_sub_le hPC hθm hθ hSm hE rfl lam hlam' I hμ (hc ·)
+  have ha : 0 ≤ ((q + 1 : ℕ) : ℝ)⁻¹ * (Fintype.card {I : Finset ι // I.card = q + 1} : ℝ)⁻¹ := by
+    positivity
+  have e (x y : ℝ) : ((q + 1 : ℕ) : ℝ)⁻¹ * (Fintype.card {I : Finset ι // I.card = q + 1} : ℝ)⁻¹ *
+      x - ((q + 1 : ℕ) : ℝ)⁻¹ * y = ((q + 1 : ℕ) : ℝ)⁻¹ *
+        (Fintype.card {I : Finset ι // I.card = q + 1} : ℝ)⁻¹ *
+          (x - Fintype.card {I : Finset ι // I.card = q + 1} * y) := by
+    field_simp
+  rw [e, abs_mul, abs_of_nonneg ha]
+  refine (mul_le_mul_of_nonneg_left hsum ha).trans_eq ?_
+  field_simp
 
 end SpinGlasses

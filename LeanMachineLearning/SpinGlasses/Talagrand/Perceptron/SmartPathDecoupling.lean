@@ -35,6 +35,18 @@ open scoped BigOperators NNReal
 
 namespace SpinGlasses
 
+/-- The smart-path average at `t = 0` of an observable `G` of the spins of `n` replicas, for the
+energy `E`: the auxiliary vector is integrated for each replica, and the disorders `(g, a)` and `y`
+are independent. -/
+local notation "ν₀[" N ", " M ", " n ", " E ", " r "](" G ")" =>
+  ∫ ω : (Fin M → Fin N → ℝ) × (Fin M → ℝ), ∫ y,
+    ∫ x : Fin n → SmartPathState N M, (G : (Fin n → PerceptronSpin N) → ℝ)
+        (fun l => Prod.fst (x l))
+      ∂(Measure.pi fun _ : Fin n => Measure.tilted (smartPathBase N M) (E (ω, y)))
+      ∂(gaussianReal 0 r)
+    ∂(Measure.prod (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+
 /-- **Lemma 2.2.2 and Lemma 5.2.1, for a general field energy.**  Let `ν₀ G` be the `t = 0`
 smart-path average of a replica observable `G`
 of the spin coordinates: the replicas are independent under the counting-times-Gaussian base law
@@ -47,19 +59,15 @@ above; no positivity of `r` and no differentiability of `V` is used. -/
 theorem integral_smartPathFieldEnergy_decoupled_endpoint {N M n : ℕ} {V : (Fin M → ℝ) → ℝ}
     (hV : Measurable V) {D : ℝ} (hD : ∀ S, V S ≤ D) (r : ℝ≥0) (I : Finset (Fin n))
     (F : (Fin n → Fin N → ℤˣ) → ℝ) :
-    let ν₀ : ((Fin n → PerceptronSpin N) → ℝ) → ℝ := fun G =>
-      ∫ ω : (Fin M → Fin N → ℝ) × (Fin M → ℝ), ∫ y,
-        ∫ x : Fin n → SmartPathState N M, G (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin n =>
-            (smartPathBase N M).tilted (smartPathFieldEnergy V 0 (ω, y)))
-        ∂(gaussianReal 0 r)
-        ∂((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    ν₀ (fun σ => F (fun l => (σ l).1) * ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) =
-        (∫ y, Real.tanh y ^ I.card ∂gaussianReal 0 r) * ν₀ (fun σ => F (fun l => (σ l).1)) ∧
-      ν₀ (fun σ => F (fun l => (σ l).1) * ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) =
-        ν₀ (fun σ => ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) * ν₀ (fun σ => F (fun l => (σ l).1)) := by
-  intro ν₀
+    ν₀[N, M, n, smartPathFieldEnergy V 0, r](fun σ =>
+        F (fun l => (σ l).1) * ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) =
+        (∫ y, Real.tanh y ^ I.card ∂gaussianReal 0 r) *
+          ν₀[N, M, n, smartPathFieldEnergy V 0, r](fun σ => F (fun l => (σ l).1)) ∧
+      ν₀[N, M, n, smartPathFieldEnergy V 0, r](fun σ =>
+        F (fun l => (σ l).1) * ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) =
+        ν₀[N, M, n, smartPathFieldEnergy V 0, r](fun σ => ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) *
+          ν₀[N, M, n, smartPathFieldEnergy V 0, r](fun σ => F (fun l => (σ l).1)) := by
+  let ν₀ (G : (Fin n → PerceptronSpin N) → ℝ) : ℝ := ν₀[N, M, n, smartPathFieldEnergy V 0, r](G)
   -- the effective energy of the old spins, independent of `a`
   set A : (Fin M → Fin N → ℝ) × (Fin M → ℝ) → (Fin N → ℤˣ) → ℝ := fun ω σ =>
     Real.log (∫ z, Real.exp (V fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ *
@@ -104,11 +112,9 @@ theorem integral_smartPathFieldEnergy_decoupled_endpoint {N M n : ℕ} {V : (Fin
       (hbase G).symm)
   have hone : ν₀ (fun _ => (1 : ℝ)) = 1 := by
     simpa using hbase (fun _ => 1)
-  refine ⟨key F I, ?_⟩
-  have h1 := key F I
   have h2 := key (fun _ => 1) I
   simp only [one_mul, hone, mul_one] at h2
-  rw [h1, h2]
+  exact ⟨key F I, (key F I).trans (congrArg (· * _) h2.symm)⟩
 
 /-- **Lemma 2.2.2.**  The decoupling at `t = 0` for the perceptron energy `∑_k u(S_k)`: the case
 `V(S) = ∑_k u(S_k)` of `integral_smartPathFieldEnergy_decoupled_endpoint`. No positivity of `r`
@@ -116,18 +122,14 @@ and no differentiability of `u` is used; `u` is measurable and bounded above. -/
 theorem integral_perceptron_smart_path_decoupled_endpoint {N M n : ℕ} {u : ℝ → ℝ}
     (hu : Measurable u) {D : ℝ} (hD : ∀ x, u x ≤ D) (r : ℝ≥0) (I : Finset (Fin n))
     (F : (Fin n → Fin N → ℤˣ) → ℝ) :
-    let ν₀ : ((Fin n → PerceptronSpin N) → ℝ) → ℝ := fun G =>
-      ∫ ω : (Fin M → Fin N → ℝ) × (Fin M → ℝ), ∫ y,
-        ∫ x : Fin n → SmartPathState N M, G (fun l => (x l).1)
-          ∂(Measure.pi fun _ : Fin n =>
-            (smartPathBase N M).tilted (smartPathEnergy u 0 (ω, y)))
-        ∂(gaussianReal 0 r)
-        ∂((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    ν₀ (fun σ => F (fun l => (σ l).1) * ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) =
-        (∫ y, Real.tanh y ^ I.card ∂gaussianReal 0 r) * ν₀ (fun σ => F (fun l => (σ l).1)) ∧
-      ν₀ (fun σ => F (fun l => (σ l).1) * ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) =
-        ν₀ (fun σ => ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) * ν₀ (fun σ => F (fun l => (σ l).1)) :=
+    ν₀[N, M, n, smartPathEnergy u 0, r](fun σ =>
+        F (fun l => (σ l).1) * ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) =
+        (∫ y, Real.tanh y ^ I.card ∂gaussianReal 0 r) *
+          ν₀[N, M, n, smartPathEnergy u 0, r](fun σ => F (fun l => (σ l).1)) ∧
+      ν₀[N, M, n, smartPathEnergy u 0, r](fun σ =>
+        F (fun l => (σ l).1) * ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) =
+        ν₀[N, M, n, smartPathEnergy u 0, r](fun σ => ∏ l ∈ I, (((σ l).2 : ℤˣ) : ℝ)) *
+          ν₀[N, M, n, smartPathEnergy u 0, r](fun σ => F (fun l => (σ l).1)) :=
   integral_smartPathFieldEnergy_decoupled_endpoint (V := fun S => ∑ k, u (S k))
     (Finset.measurable_sum _ fun k _ => hu.comp (measurable_pi_apply k)) (D := M * D)
     (fun S => (Finset.sum_le_sum fun k _ => hD (S k)).trans_eq (by simp)) r I F

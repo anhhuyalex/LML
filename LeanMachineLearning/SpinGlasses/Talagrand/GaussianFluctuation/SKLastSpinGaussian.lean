@@ -195,8 +195,8 @@ theorem sk_old_overlap_dev_bound (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) :
       i).pow_const 2).const_mul _).const_sub q).pow_const 2
   refine (integral_mono_of_nonneg (ae_of_all _ fun g => sq_nonneg _)
     (hint.add (integrable_const _)) (ae_of_all _ hpt)).trans ?_
-  rw [integral_add' hint (integrable_const _), integral_const_mul, integral_const, probReal_univ,
-    one_smul]
+  rw [integral_add' hint (integrable_const _)]
+  simp only [integral_const_mul, integral_const, probReal_univ, one_smul]
   calc _ ≤ 4 * (2 ^ 1 * K' / ((N : ℝ) + 1) ^ 1) + 6 * (1 / ((N : ℝ) + 1)) := by
         gcongr
         exacts [hOM, pow_le_of_le_one (by positivity) hε1 two_ne_zero]
@@ -278,11 +278,11 @@ theorem sk_cavity_tanh_gaussian_sub_le (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 
   -- the average over the couplings of the last spin, for fixed old couplings
   have hpt : ∀ g : FinPairs N → ℝ, ∫ y : Fin N → ℝ, (Real.tanh (c * β * ∑ i, y i * m g i + h) -
         Real.tanh (β * √q * Z (g, y) + h)) ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
-      β₀ ^ 2 / qmin * (q - ((N : ℝ) + 1)⁻¹ * ∑ i, m g i ^ 2) ^ 2 :=
-    fun g => by
+      β₀ ^ 2 / qmin * (q - ((N : ℝ) + 1)⁻¹ * ∑ i, m g i ^ 2) ^ 2 := fun g => by
       have hA : (c * √(m g ⬝ᵥ m g)) ^ 2 = ((N : ℝ) + 1)⁻¹ * ∑ i, m g i ^ 2 := by
+        have hc2 : c ^ 2 = ((N : ℝ) + 1)⁻¹ := by rw [hc, inv_pow, Real.sq_sqrt (by positivity)]
         simp only [dotProduct, ← sq]
-        rw [mul_pow, hc, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
+        rw [mul_pow, hc2, Real.sq_sqrt (by positivity)]
       have hlin : ∀ y : Fin N → ℝ, c * β * ∑ i, y i * m g i = β * (c * (m g ⬝ᵥ y)) := fun y => by
         simp only [dotProduct, mul_comm (m g _)]; ring
       simp only [hlin, ← hA]

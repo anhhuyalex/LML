@@ -27,3 +27,12 @@ theorem Function.Embedding.exists_sum_equiv_inr_eq {α κ γ : Type*} [Fintype �
     omega)
   exact ⟨(Equiv.sumComm α κ).trans (((Equiv.ofInjective f f.injective).sumCongr e₁).trans
     (Equiv.Set.sumCompl (Set.range f))), fun k => rfl⟩
+
+/-- The two halves of an injection on `V ⊕ V`, both restricted to the points with a property `P`,
+have disjoint ranges and are injective. -/
+theorem Function.Injective.sumElim_subtype_val {V R : Type*} {g : V ⊕ V → R}
+    (hg : Function.Injective g) (P : V → Prop) :
+    Function.Injective (Sum.elim (fun u : {u // P u} => g (.inl u.val))
+      fun u : {u // P u} => g (.inr u.val)) :=
+  Sum.elim_injective.2 ⟨hg.comp (Sum.inl_injective.comp Subtype.val_injective),
+    hg.comp (Sum.inr_injective.comp Subtype.val_injective), fun _ _ => hg.ne Sum.inl_ne_inr⟩

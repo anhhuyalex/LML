@@ -77,48 +77,6 @@ theorem tendsto_integral_nat_of_tight {β : Type*} {l : Filter β} {π : β → 
         · rw [Set.compl_Iic]; exact h2
     _ < ε := by linarith
 
-/-- The means of a bounded function over a sequence of probability measures are integrable for every
-finite measure on `ℕ`. -/
-theorem integrable_integral_nat_of_abs_le {Ω : ℕ → Type*} [∀ r, MeasurableSpace (Ω r)]
-    (π : Measure ℕ) [IsFiniteMeasure π] (ρ : ∀ r, Measure (Ω r)) [∀ r, IsProbabilityMeasure (ρ r)]
-    {f : ∀ r, Ω r → ℝ} {C : ℝ} (hfC : ∀ r x, |f r x| ≤ C) :
-    Integrable (fun r => ∫ x, f r x ∂ρ r) π :=
-  Integrable.of_bound (measurable_of_countable _).aestronglyMeasurable C (ae_of_all _ fun r => by
-    simpa using norm_integral_le_of_norm_le_const (μ := ρ r) (ae_of_all _ fun x =>
-      (Real.norm_eq_abs _).le.trans (hfC r x)))
-
-/-- The difference of the means of two bounded functions over a mixture, indexed by `ℕ`, of
-probability measures is the mean of the difference. -/
-theorem integral_integral_sub_nat {Ω : ℕ → Type*} [∀ r, MeasurableSpace (Ω r)] (π : Measure ℕ)
-    [IsFiniteMeasure π] (ρ : ∀ r, Measure (Ω r)) [∀ r, IsProbabilityMeasure (ρ r)]
-    {f g : ∀ r, Ω r → ℝ} (hf : ∀ r, AEStronglyMeasurable (f r) (ρ r))
-    (hg : ∀ r, AEStronglyMeasurable (g r) (ρ r)) {C : ℝ} (hfC : ∀ r x, |f r x| ≤ C)
-    (hgC : ∀ r x, |g r x| ≤ C) :
-    ∫ r, ∫ x, f r x ∂ρ r ∂π - ∫ r, ∫ x, g r x ∂ρ r ∂π = ∫ r, ∫ x, (f r x - g r x) ∂ρ r ∂π := by
-  rw [← integral_sub (integrable_integral_nat_of_abs_le π ρ hfC)
-    (integrable_integral_nat_of_abs_le π ρ hgC)]
-  exact integral_congr_ae (ae_of_all _ fun r => (integral_sub
-    (Integrable.of_bound (hf r) C (ae_of_all _ fun x => (Real.norm_eq_abs _).le.trans (hfC r x)))
-    (Integrable.of_bound (hg r) C (ae_of_all _ fun x =>
-      (Real.norm_eq_abs _).le.trans (hgC r x)))).symm)
-
-/-- **Comparison of two means over a mixture indexed by `ℕ`.** If `|f - g| ≤ c h` for bounded
-functions, then the means of `f` and `g` over the mixture differ by at most `c` times the mean of
-`h`. -/
-theorem abs_integral_integral_sub_nat_le {Ω : ℕ → Type*} [∀ r, MeasurableSpace (Ω r)]
-    (π : Measure ℕ) [IsFiniteMeasure π] (ρ : ∀ r, Measure (Ω r)) [∀ r, IsProbabilityMeasure (ρ r)]
-    {f g h : ∀ r, Ω r → ℝ} (hf : ∀ r, AEStronglyMeasurable (f r) (ρ r))
-    (hg : ∀ r, AEStronglyMeasurable (g r) (ρ r)) (hh : ∀ r, AEStronglyMeasurable (h r) (ρ r))
-    {C : ℝ} (hfC : ∀ r x, |f r x| ≤ C) (hgC : ∀ r x, |g r x| ≤ C) (hhC : ∀ r x, |h r x| ≤ C)
-    {c : ℝ} (hfg : ∀ r x, |f r x - g r x| ≤ c * h r x) :
-    |∫ r, ∫ x, f r x ∂ρ r ∂π - ∫ r, ∫ x, g r x ∂ρ r ∂π| ≤ c * ∫ r, ∫ x, h r x ∂ρ r ∂π := by
-  rw [integral_integral_sub_nat π ρ hf hg hfC hgC, ← integral_const_mul, ← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le ((integrable_integral_nat_of_abs_le π ρ hhC).const_mul c)
-    (ae_of_all _ fun r => ?_)
-  rw [← integral_const_mul]
-  exact norm_integral_le_of_norm_le ((Integrable.of_bound (hh r) C (ae_of_all _ fun x =>
-    (Real.norm_eq_abs _).le.trans (hhC r x))).const_mul c) (ae_of_all _ (hfg r))
-
 /-- **Bounded convergence over a Poisson number of terms with bounded mean.** Let `ρ r` be
 probability measures on spaces `Ω r`, `γ N ≤ γ₀`, and `g N r` uniformly bounded, a.e. strongly
 measurable functions with `g N r x → 0` for every `r` and `x`. Then

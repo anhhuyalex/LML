@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HypercubeExpRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
@@ -290,9 +291,9 @@ theorem mul_natCast_mul_lintegral_ofReal_eq {Sθ : T → ℝ} (hS0 : ∀ t, 0 �
     (γ : ℝ≥0) (hint : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν) :
     (γ : ℝ≥0∞) * q * ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν =
       ENNReal.ofReal (2 * γ * q * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) := by
-  rw [lintegral_ofReal_two_mul_exp_eq hS0 ν hint, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ γ),
-    ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ γ * q)]
+  have hγ : (γ : ℝ≥0∞) * q = ENNReal.ofReal (γ * q) := by
+    rw [ENNReal.ofReal_mul γ.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_natCast]
+  rw [lintegral_ofReal_two_mul_exp_eq hS0 ν hint, hγ, ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   ring
 
@@ -342,58 +343,29 @@ theorem transportCost_dilutedFieldOperator_add_le_lintegral {θ : T → (Fin (q 
   set R := (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)
     with hR
   set Q := ((poissonMeasure γ).prod (poissonMeasure δ)).prod R with hQ
-  have hF : ∀ k : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) → ℕ, Measurable k →
-      Measurable fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
-        dilutedCavityField θ (k ω) ω.2.1 ω.2.2 := fun k hk =>
-    measurable_dilutedCavityField hθm hk
-      (fun j => (measurable_pi_apply j).comp (measurable_fst.comp measurable_snd))
-      (fun i => (measurable_pi_apply i).comp (measurable_snd.comp measurable_snd))
-  have hF₁ := hF (fun ω => ω.1.1) (measurable_fst.comp measurable_fst)
-  have hF₂ := hF (fun ω => ω.1.1 + ω.1.2)
-    ((measurable_fst.comp measurable_fst).add (measurable_snd.comp measurable_fst))
-  -- the two marginals
-  have hmap : ∀ k : ℕ × ℕ → ℕ, Measurable k →
-      Q.map (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) => (k ω.1, ω.2)) =
-        (((poissonMeasure γ).prod (poissonMeasure δ)).map k).prod R := fun k hk => by
-    have := Measure.map_prod_map ((poissonMeasure γ).prod (poissonMeasure δ)) R hk
-      (measurable_id (α := (ℕ → T) × (ℕ × ℕ → ℝ)))
-    rw [Measure.map_id] at this
-    rw [this]
-    rfl
   have hmeas : Measurable fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
       dilutedCavityField θ p.1 p.2.1 p.2.2 :=
     measurable_dilutedCavityField_comp hθm (g := id) measurable_id
-  have hkm : ∀ k : ℕ × ℕ → ℕ, Measurable k → Measurable fun ω :
-      (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) => (k ω.1, ω.2) := fun k hk =>
-    (hk.comp measurable_fst).prodMk measurable_snd
-  have e₁ : Q.map (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
-      dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2) = dilutedFieldOperator θ ν γ μ := by
-    have h1 : ((poissonMeasure γ).prod (poissonMeasure δ)).map Prod.fst = poissonMeasure γ :=
-      Measure.fst_prod
-    have := hmap Prod.fst measurable_fst
-    rw [h1] at this
-    rw [dilutedFieldOperator, ← this, Measure.map_map hmeas (hkm Prod.fst measurable_fst)]
-    rfl
-  have e₂ : Q.map (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
-      dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2) =
-      dilutedFieldOperator θ ν (γ + δ) μ := by
-    have h1 : ((poissonMeasure γ).prod (poissonMeasure δ)).map (fun x : ℕ × ℕ => x.1 + x.2) =
-        poissonMeasure (γ + δ) := poissonMeasure_conv_poissonMeasure γ δ
-    have hk : Measurable fun x : ℕ × ℕ => x.1 + x.2 := by fun_prop
-    have := hmap (fun x => x.1 + x.2) hk
-    rw [h1] at this
-    rw [dilutedFieldOperator, ← this]
-    exact (Measure.map_map hmeas (hkm _ hk)).symm
-  set Γ : Measure (ℝ × ℝ) := Q.map fun ω =>
-    (dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2,
-      dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2) with hΓ
-  have hΓ₁ : Γ.fst = dilutedFieldOperator θ ν γ μ := by
-    rw [hΓ, Measure.fst_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable]; exact e₁
-  have hΓ₂ : Γ.snd = dilutedFieldOperator θ ν (γ + δ) μ := by
-    rw [hΓ, Measure.snd_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable]; exact e₂
+  -- the two marginals
+  have h₁ : MeasurePreserving (Prod.map Prod.fst id) Q ((poissonMeasure γ).prod R) :=
+    measurePreserving_fst.prod (.id R)
+  have h₂ : MeasurePreserving (Prod.map (fun x : ℕ × ℕ => x.1 + x.2) id) Q
+      ((poissonMeasure (γ + δ)).prod R) :=
+    MeasurePreserving.prod ⟨by fun_prop, poissonMeasure_conv_poissonMeasure γ δ⟩ (.id R)
+  have hF₁ := hmeas.comp h₁.measurable
+  have hF₂ := hmeas.comp h₂.measurable
+  have hΓ₁ : (Q.map fun ω => (dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2,
+      dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2)).fst = dilutedFieldOperator θ ν γ μ := by
+    rw [dilutedFieldOperator, ← h₁.map_eq, Measure.map_map hmeas h₁.measurable]
+    exact Measure.fst_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable
+  have hΓ₂ : (Q.map fun ω => (dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2,
+      dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2)).snd =
+        dilutedFieldOperator θ ν (γ + δ) μ := by
+    rw [dilutedFieldOperator, ← h₂.map_eq, Measure.map_map hmeas h₂.measurable]
+    exact Measure.snd_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable
   refine (transportCost_le_lintegral ⟨hΓ₁, hΓ₂⟩ _).trans ?_
-  rw [hΓ, lintegral_map (f := fun p : ℝ × ℝ => edist p.1 p.2) measurable_edist
-    (hF₁.prodMk hF₂)]
+  refine (lintegral_map (f := fun p : ℝ × ℝ => edist p.1 p.2) measurable_edist
+    (hF₁.prodMk hF₂)).trans_le ?_
   have hae : ∀ᵐ ω ∂Q, ∀ i : ℕ × ℕ, ω.2.2 i ∈ Set.Icc (-1 : ℝ) 1 :=
     Measure.ae_forall_mem_prod_prod_infinitePi _ _ μ measurableSet_Icc hμ
   exact lintegral_mono_ae (by filter_upwards [hae] with ω hω using hb ω hω)
@@ -406,29 +378,15 @@ theorem transportCost_dilutedFieldOperator_poisson_le {θ : T → (Fin (q + 1) �
     (γ δ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     transportCost (fun z => edist z.1 z.2) (dilutedFieldOperator θ ν γ μ)
       (dilutedFieldOperator θ ν (γ + δ) μ) ≤ 2 * δ := by
-  have hmp : MeasurePreserving (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) => ω.1.2)
-      (((poissonMeasure γ).prod (poissonMeasure δ)).prod
-        ((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)))
-      (poissonMeasure δ) :=
-    (measurePreserving_snd (μ := poissonMeasure γ) (ν := poissonMeasure δ)).comp
-      (measurePreserving_fst (μ := (poissonMeasure γ).prod (poissonMeasure δ))
-        (ν := (Measure.infinitePi fun _ : ℕ => ν).prod
-          (Measure.infinitePi fun _ : ℕ × ℕ => μ)))
-  refine (transportCost_dilutedFieldOperator_add_le_lintegral hθm ν γ δ μ hμ
-    (fun ω => ({0}ᶜ : Set ℕ).indicator (fun _ => (2 : ℝ≥0∞)) ω.1.2) ?_).trans ?_
-  · intro ω hω
-    by_cases h0 : ω.1.2 = 0
-    · simp [h0]
-    · rw [Set.indicator_of_mem (by simpa using h0), edist_dist, Real.dist_eq]
-      have h1 := abs_dilutedCavityField_le_one (θ := θ) ω.1.1 ω.2.1 (X := ω.2.2)
-        fun i => abs_le.2 (hω i)
-      have h2 := abs_dilutedCavityField_le_one (θ := θ) (ω.1.1 + ω.1.2) ω.2.1 (X := ω.2.2)
-        fun i => abs_le.2 (hω i)
-      refine (ENNReal.ofReal_le_ofReal ((abs_sub _ _).trans (add_le_add h1 h2))).trans_eq ?_
-      rw [one_add_one_eq_two, ENNReal.ofReal_ofNat]
-  · rw [hmp.lintegral_comp (f := fun n : ℕ => ({0}ᶜ : Set ℕ).indicator (fun _ => (2 : ℝ≥0∞)) n)
-      Measurable.of_discrete, lintegral_indicator_const (MeasurableSet.of_discrete)]
-    exact mul_le_mul' le_rfl (poissonMeasure_ne_zero_le δ)
+  have hm := measurable_dilutedCavityField_comp hθm (g := fun x : ℝ => x) measurable_id
+  refine transportCost_map_poissonMeasure_prod_le _ _ γ δ hm.aemeasurable hm.aemeasurable ?_
+  filter_upwards [Measure.ae_forall_mem_prod_prod_infinitePi (ι := ℕ × ℕ) (poissonMeasure γ)
+    (Measure.infinitePi fun _ : ℕ => ν) μ measurableSet_Icc hμ] with z hz n m _
+  have h (r : ℕ) := abs_dilutedCavityField_le_one (θ := θ) r z.2.1 (X := z.2.2)
+    fun i => abs_le.2 (hz i)
+  rw [edist_dist, Real.dist_eq]
+  refine (ENNReal.ofReal_le_ofReal ((abs_sub _ _).trans (add_le_add (h _) (h _)))).trans_eq ?_
+  rw [one_add_one_eq_two, ENNReal.ofReal_ofNat]
 
 /-- **Lemma 6.3.4, abstract form.** Let `μ` be a fixed point of `T_γ` and `μ'` a fixed point of
 `T_{γ + δ}`, both probability measures concentrated on `[-1, 1]`, and let `γ` satisfy (6.52). If the

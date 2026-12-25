@@ -281,7 +281,7 @@ theorem abs_neg_sin_mul_add_cos_mul_dotProduct_le {L K K' : Type*} [Fintype L] [
     abs_dotProduct_add_abs_dotProduct_le_sum X' Y' η m]
 
 /-- The bound of the velocity in `abs_neg_sin_mul_add_cos_mul_dotProduct_le` is integrable. -/
-private theorem integrable_sum_sum_mul_abs_pi_gaussianReal {L K : Type*} [Fintype L] [Fintype K]
+theorem integrable_sum_sum_mul_abs_pi_gaussianReal {L K : Type*} [Fintype L] [Fintype K]
     (X Y : L → K → ℝ) :
     Integrable (fun w : K → ℝ => ∑ m, ∑ k, (|X m k| + |Y m k|) * |w k|) γ[K] :=
   integrable_finsetSum _ fun _ _ => integrable_finsetSum _ fun k _ =>

@@ -167,8 +167,9 @@ theorem log_sum_exp_comp_mem_Icc {κ : Type*} [DecidableEq κ] (H : α → κ) (
     obtain ⟨a, -, ha⟩ := mem_image.1 he
     have hcard : (0 : ℝ) < #{a | H a = e} := by
       exact_mod_cast card_pos.2 ⟨a, by simpa using ha⟩
-    rw [sum_congr rfl fun a ha => by rw [(mem_filter.1 ha).2], sum_const, nsmul_eq_mul,
-      log_mul hcard.ne' (exp_pos _).ne', log_exp]
+    have hsum : ∑ a with H a = e, exp (f (H a)) = #{a | H a = e} * exp (f e) := by
+      rw [sum_congr rfl fun a ha => by rw [(mem_filter.1 ha).2], sum_const, nsmul_eq_mul]
+    rw [hsum, log_mul hcard.ne' (exp_pos _).ne', log_exp]
   exact hsup ▸ log_sum_exp_mem_Icc_sup'_fiber H fun a => f (H a)
 
 namespace MeasureTheory

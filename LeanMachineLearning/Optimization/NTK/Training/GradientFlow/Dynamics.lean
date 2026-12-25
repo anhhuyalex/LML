@@ -8,7 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
 public import LeanMachineLearning.Optimization.NTK.Initialization
-public import LeanMachineLearning.Optimization.NTK.Foundations.ODE
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
+public import LeanMachineLearning.ForMathlib.Topology.Order.ContinuousInduction
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 
 /-!
 # Gradient flow: function-space dynamics and risk dissipation

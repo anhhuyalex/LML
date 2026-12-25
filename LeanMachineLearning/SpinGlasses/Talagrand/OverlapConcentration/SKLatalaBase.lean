@@ -44,7 +44,7 @@ variable {α R : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
 `𝔼_z ⟨exp (θ X² / 2)⟩_z ≤ (1 - θ c)^{-1/2}`.
 (Write `exp (θ x² / 2) = 𝔼_g exp (√θ g x)` for a standard Gaussian `g`, exchange the integrals and
 apply the hypothesis with `u = √θ g`.) -/
-theorem integral_exp_sq_le_of_mgf_le [Finite α] [Nonempty α] [Fintype R]
+theorem integral_exp_sq_le_of_mgf_le [Finite α] [Fintype R]
     {P : Measure Z} [IsProbabilityMeasure P] {f : Z → α → ℝ}
     (hf : ∀ a, AEMeasurable (fun z => f z a) P) (X : (R → α) → ℝ) {c θ : ℝ} (hθ : 0 ≤ θ)
     (hθc : θ * c < 1)
@@ -53,73 +53,42 @@ theorem integral_exp_sq_le_of_mgf_le [Finite α] [Nonempty α] [Fintype R]
     ∫ z, ∫ σ, Real.exp (θ / 2 * X σ ^ 2)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (f z)) ∂P ≤
       (Real.sqrt (1 - θ * c))⁻¹ := by
-  have := Fintype.ofFinite α
-  classical
-  obtain ⟨B, hB⟩ : ∃ B, ∀ σ, |X σ| ≤ B :=
-    (Set.finite_range fun σ => |X σ|).bddAbove.imp fun B hB σ => hB ⟨σ, rfl⟩
-  set γ : Measure ℝ := gaussianReal 0 1 with hγ
+  have := Fintype.ofFinite (R → α)
   set m : Z → Measure (R → α) := fun z => Measure.pi fun _ : R => Measure.count.tilted (f z)
     with hm
-  have hs : Real.sqrt θ ^ 2 = θ := Real.sq_sqrt hθ
-  -- the integrand as an integral against a Gaussian
-  have hexp : ∀ x : ℝ, Real.exp (θ / 2 * x ^ 2) = ∫ g, Real.exp (Real.sqrt θ * g * x) ∂γ :=
-    fun x => by
-      have e : ∀ g : ℝ, Real.sqrt θ * g * x = (Real.sqrt θ * x) * g := fun g => by ring
-      simp_rw [e]
-      rw [hγ, integral_exp_mul_gaussianReal_zero_one, mul_pow, hs]
-      congr 1
-      ring
-  -- exchange of the replica average and the Gaussian average
-  have hsum : ∀ (z : Z) (g : ℝ), ∫ σ, Real.exp (Real.sqrt θ * g * X σ) ∂m z =
-      ∑ σ, (m z).real {σ} • Real.exp (Real.sqrt θ * g * X σ) := fun z g =>
-    integral_fintype Integrable.of_finite
-  have hswap : ∀ z, ∫ σ, Real.exp (θ / 2 * X σ ^ 2) ∂m z =
-      ∫ g, ∫ σ, Real.exp (Real.sqrt θ * g * X σ) ∂m z ∂γ := fun z => by
-    simp_rw [hsum, smul_eq_mul]
-    rw [integral_fintype Integrable.of_finite, integral_finsetSum]
-    · refine sum_congr rfl fun σ _ => ?_
-      rw [integral_const_mul, ← hexp, smul_eq_mul]
-    · intro σ _
-      refine Integrable.const_mul ?_ _
-      have e : ∀ g : ℝ, Real.sqrt θ * g * X σ = (Real.sqrt θ * X σ) * g := fun g => by ring
-      simp_rw [e]
-      exact integrable_exp_mul_gaussianReal _
-  set G : Z → ℝ → ℝ := fun z g => ∫ σ, Real.exp (Real.sqrt θ * g * X σ) ∂m z with hG
-  have hGmeas : AEMeasurable (fun p : Z × ℝ => G p.1 p.2) (P.prod γ) :=
-    aemeasurable_integral_pi_count_tilted (R := R) (g := fun (p : Z × ℝ) a => f p.1 a)
-      (Θ := fun (p : Z × ℝ) σ => Real.exp (Real.sqrt θ * p.2 * X σ))
-      (fun a => (hf a).comp_quasiMeasurePreserving
-        (measurePreserving_fst (μ := P) (ν := γ)).quasiMeasurePreserving) fun σ =>
-      (by fun_prop : Measurable fun p : Z × ℝ =>
-        Real.exp (Real.sqrt θ * p.2 * X σ)).aemeasurable
-  have hGbd : ∀ (z : Z) (g : ℝ), |G z g| ≤ Real.exp (Real.sqrt θ * B * |g|) := fun z g =>
-    abs_integral_pi_count_tilted_le _ fun σ => by
-      rw [abs_of_pos (Real.exp_pos _)]
-      refine Real.exp_le_exp.2 ?_
-      calc Real.sqrt θ * g * X σ ≤ |Real.sqrt θ * g * X σ| := le_abs_self _
-        _ = Real.sqrt θ * |g| * |X σ| := by
-          rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg θ)]
-        _ ≤ Real.sqrt θ * |g| * B := mul_le_mul_of_nonneg_left (hB σ) (by positivity)
-        _ = Real.sqrt θ * B * |g| := by ring
-  have hGint : Integrable (fun p : Z × ℝ => G p.1 p.2) (P.prod γ) :=
-    Integrable.mono' ((integrable_exp_mul_abs_gaussianReal (Real.sqrt θ * B)).comp_snd P)
-      hGmeas.aestronglyMeasurable (ae_of_all _ fun p => by
-        rw [Real.norm_eq_abs]; exact hGbd p.1 p.2)
-  calc ∫ z, ∫ σ, Real.exp (θ / 2 * X σ ^ 2) ∂m z ∂P = ∫ z, ∫ g, G z g ∂γ ∂P :=
-        integral_congr_ae (ae_of_all _ hswap)
-    _ = ∫ g, ∫ z, G z g ∂P ∂γ := integral_integral_swap hGint
-    _ ≤ ∫ g, Real.exp (c * θ / 2 * g ^ 2) ∂γ := by
-        refine integral_mono hGint.integral_prod_right (integrable_exp_mul_sq_gaussianReal
-          (by nlinarith [mul_comm θ c])) fun g => ?_
-        have := hmgf (Real.sqrt θ * g)
-        refine this.trans_eq ?_
-        rw [mul_pow, hs]
-        congr 1
-        ring
+  -- the two averages together are one weighted sum over the configurations of the replicas
+  have hw (Φ : (R → α) → ℝ) :
+      ∫ z, ∫ σ, Φ σ ∂m z ∂P = ∑ σ, (∫ z, (m z).real {σ} ∂P) * Φ σ := by
+    have hi (σ : R → α) : Integrable (fun z => (m z).real {σ}) P := by
+      simpa only [integral_indicator_one (measurableSet_singleton σ)] using
+        integrable_integral_pi_count_tilted_det (P := P) (R := R) (g := fun a z => f z a) hf
+          (Set.indicator {σ} 1)
+    calc ∫ z, ∫ σ, Φ σ ∂m z ∂P = ∫ z, ∑ σ, (m z).real {σ} * Φ σ ∂P :=
+          integral_congr_ae (ae_of_all _ fun z => integral_fintype Integrable.of_finite)
+      _ = _ := by
+          rw [integral_finsetSum _ fun σ _ => (hi σ).mul_const _]
+          simp only [integral_mul_const]
+  have hexp (x : ℝ) : Real.exp (θ / 2 * x ^ 2) =
+      ∫ g, Real.exp (Real.sqrt θ * x * g) ∂gaussianReal 0 1 := by
+    rw [integral_exp_mul_gaussianReal_zero_one, mul_pow, Real.sq_sqrt hθ, div_mul_eq_mul_div]
+  have hle : θ * c / 2 < 1 / 2 := by linarith only [hθc]
+  calc ∫ z, ∫ σ, Real.exp (θ / 2 * X σ ^ 2) ∂m z ∂P
+      = ∫ g, ∑ σ, (∫ z, (m z).real {σ} ∂P) * Real.exp (Real.sqrt θ * X σ * g)
+          ∂gaussianReal 0 1 := by
+        rw [hw, integral_finsetSum _ fun σ _ => (integrable_exp_mul_gaussianReal _).const_mul _]
+        simp only [integral_const_mul, hexp]
+    _ ≤ ∫ g, Real.exp (θ * c / 2 * g ^ 2) ∂gaussianReal 0 1 := by
+        refine integral_mono (integrable_finsetSum _ fun σ _ =>
+          (integrable_exp_mul_gaussianReal _).const_mul _)
+          (integrable_exp_mul_sq_gaussianReal hle) fun g => ?_
+        have h := hmgf (Real.sqrt θ * g)
+        rw [hw, mul_pow, Real.sq_sqrt hθ] at h
+        convert h using 1
+        · simp only [mul_right_comm]
+        · congr 1
+          ring
     _ = (Real.sqrt (1 - θ * c))⁻¹ := by
-        rw [integral_exp_mul_sq_gaussianReal (by nlinarith [mul_comm θ c])]
-        congr 2
-        ring
+        rw [integral_exp_mul_sq_gaussianReal hle, mul_div_cancel₀ _ two_ne_zero]
 
 /-- The two-replica, one-site factor of the decoupled model:
 `∑_{s,t = ±1} e^{s y + t y + u (s t - q)} = 4 cosh² y · e^{-u q} (cosh u + tanh² y sinh u)`. -/

@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
@@ -40,8 +39,6 @@ one field into the other and bounds the derivative in the angle.
 * `ProbabilityTheory.abs_integral_mul_comp_mul_comp_cavity_field_sub_le`: the difference between the
   new averages of `f φ (S r₁) φ (S r₂)` and of `f`, times a constant, is bounded by the new averages
   of `|f| d`, where `d` controls the distance of the covariance from `q`.
-* `ProbabilityTheory.exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le`: the derivative of
-  the interpolation `√v S + √(1 - v) S'` between two fields, bounded by averages at the same `v`.
 -/
 
 @[expose] public section
@@ -377,7 +374,7 @@ local notation "ν[" p "]" =>
 include hE hEi hπ hf hfi hfi₁ hV hVb in
 /-- An old observable `f` times a function `c` of the labels of two replicas is integrable in the
 new system, and its old average is bounded by the new one. -/
-private theorem integrable_and_integral_abs_mul_label_le_exp_mul (c : L → L → ℝ) :
+theorem integrable_and_integral_abs_mul_label_le_exp_mul (c : L → L → ℝ) :
     (∀ᵐ p ∂P.prod ρ, Integrable (fun a : Option (Option R) → α × β =>
       f p.1 (fun r => (a (some (some r))).1) * c (π (a i).1) (π (a j).1))
       (Measure.pi fun _ : Option (Option R) => ν[p])) ∧
@@ -405,7 +402,7 @@ private theorem integrable_and_integral_abs_mul_label_le_exp_mul (c : L → L �
 include hE hEi hπ hf hfi hfi₁ hV hVb in
 /-- If `|c| ≤ d + ε`, then the new average of `|f c|` is at most that of `|f| d` plus `ε` times that
 of `|f|`. -/
-private theorem integral_abs_mul_label_le {c d : L → L → ℝ} {ε : ℝ} (hd0 : ∀ l l', 0 ≤ d l l')
+theorem integral_abs_mul_label_le {c d : L → L → ℝ} {ε : ℝ} (hd0 : ∀ l l', 0 ≤ d l l')
     (hd : ∀ l l', |c l l'| ≤ d l l' + ε) :
     ∫ p : Ω × W, ∫ a : Option (Option R) → α × β,
         |f p.1 (fun r => (a (some (some r))).1) * c (π (a i).1) (π (a j).1)|
@@ -590,7 +587,7 @@ theorem abs_integral_prod_comp_cavity_field_sub_le (ψ : R → ℝ → ℝ)
       (fun ω => μ.tilted (E ω)) π hπ X' (fun _ => Y') (fun _ => b') (fun _ => c')
       (fun _ _ => by simp [X', Y', sumElim_dotProduct_sumElim])
       (fun _ _ => by simp [b', c', sumElim_dotProduct_sumElim])
-      (fun l => by rw [hXX, hYY, hbb, hcc, hX, add_sub_cancel])
+      (fun l => by simpa only [hXX, hYY, hbb, hcc, add_sub_cancel] using hX l)
       hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hfi hfi₁ hQi (by simpa only [hXX, hYY] using hQ)
       (fun s => ((measurable_and_integrable_integral_pi_tilted_prod_mul_prod_comp P γ[K₁ ⊕ Unit] μ
         γ[K₂ ⊕ Unit] hE hEi hf hfi hfi₁ (S := fun w x =>
@@ -787,98 +784,5 @@ theorem abs_integral_mul_comp_mul_comp_cavity_field_sub_le {φ : ℝ → ℝ} (h
 end TwoWeights
 
 end NewField
-
-section TwoFields
-
-variable {Ω α L K₁ K₂ R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Finite L]
-  [MeasurableSpace L] [MeasurableSingletonClass L] [Fintype K₁] [Fintype K₂] [Fintype R]
-  (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ]
-  {E : Ω → α → ℝ} {π : α → L} (X Y : L → K₁ → ℝ) (X' Y' : L → K₂ → ℝ) {u : ℝ → ℝ} {B D₁ D₂ : ℝ}
-  {f : Ω → (R → α) → ℝ} {ψ : R → ℝ → ℝ} {M₀ M₁ M₂ : R → ℝ} {d : L → L → ℝ}
-  {v ε m : ℝ}
-
-/-- The new field at the parameter `v`, with the shared Gaussian vector `w` and the state `x`. -/
-local notation "S[" v ", " w ", " x "]" =>
-  Real.sqrt v * (X (π (Prod.fst x)) ⬝ᵥ w + X' (π (Prod.fst x)) ⬝ᵥ Prod.snd x) +
-    Real.sqrt (1 - v) * (Y (π (Prod.fst x)) ⬝ᵥ w + Y' (π (Prod.fst x)) ⬝ᵥ Prod.snd x)
-
-/-- The Gibbs law of one replica, with the new term `u (S)` in the energy. -/
-local notation "ν[" v ", " p "]" =>
-  Measure.tilted (Measure.prod (Measure.tilted μ (E (Prod.fst p))) γ[K₂])
-    fun x : α × (K₂ → ℝ) => u (S[v, Prod.snd p, x])
-
-/-- **Derivative of the interpolation between two new fields.** An old system with the Gibbs laws
-`μ.tilted (E ω)` receives the new term `u (S)` in its energy, where
-`S = √v (X ⬝ᵥ w + X' ⬝ᵥ ξ) + √(1 - v) (Y ⬝ᵥ w + Y' ⬝ᵥ ξ)` interpolates between two independent
-Gaussian fields of the same variance. The coefficients depend on the old state, `w` is shared by the
-replicas and `ξ` is not. The average of `f ∏ r, ψ r (S r)`, for an old observable `f`, is
-differentiable in `v`. Let `d` control the difference of the covariances `Y ⬝ᵥ Y` and `X ⬝ᵥ X` up
-to the constant `ε`, and let `m` bound the averages of `|f| d` at the same `v`, for all pairs of
-the replicas of `f` and two fresh ones. Then the derivative is at most a constant times `m` plus
-`ε` times the average of `|f|`. The constant does not depend on the bound for `u`. -/
-theorem exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le
-    (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hEi : ∀ ω, Integrable (fun a => Real.exp (E ω a)) μ) (hπ : Measurable π)
-    (hXY : ∀ l l', X l ⬝ᵥ Y l' = 0) (hXY' : ∀ l l', X' l ⬝ᵥ Y' l' = 0)
-    (hvar : ∀ l, X l ⬝ᵥ X l + X' l ⬝ᵥ X' l = Y l ⬝ᵥ Y l + Y' l ⬝ᵥ Y' l)
-    (hu : Differentiable ℝ u) (hu₂ : Differentiable ℝ (deriv u)) (hB : ∀ x, |u x| ≤ B)
-    (hD₁ : ∀ x, |deriv u x| ≤ D₁) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂)
-    (hψd : ∀ r, Differentiable ℝ (ψ r)) (hψ₂d : ∀ r, Differentiable ℝ (deriv (ψ r)))
-    (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r)
-    (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂ r)
-    (hf : Measurable fun p : Ω × (R → α) => f p.1 p.2)
-    (hfi : ∀ᵐ ω ∂P, Integrable (f ω) (Measure.pi fun _ : R => μ.tilted (E ω)))
-    (hfi₁ : Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ.tilted (E ω))) P)
-    (hv : v ∈ Set.Ioo (0 : ℝ) 1) (hd0 : ∀ l l', 0 ≤ d l l')
-    (hd : ∀ l l', |Y l ⬝ᵥ Y l' - X l ⬝ᵥ X l'| ≤ d l l' + ε) (hm : ∀ i j : Option (Option R),
-      i ≠ j → ∫ p : Ω × (K₁ → ℝ), ∫ a : Option (Option R) → α × (K₂ → ℝ),
-        |f p.1 (fun r => (a (some (some r))).1)| * d (π (a i).1) (π (a j).1)
-          ∂(Measure.pi fun _ : Option (Option R) => ν[v, p]) ∂(P.prod γ[K₁]) ≤ m) :
-    ∃ y, HasDerivAt (fun v => ∫ p : Ω × (K₁ → ℝ), ∫ a : R → α × (K₂ → ℝ),
-        f p.1 (fun r => (a r).1) * ∏ r, ψ r (S[v, p.2, a r])
-          ∂(Measure.pi fun _ : R => ν[v, p]) ∂(P.prod γ[K₁])) y v ∧
-      |y| ≤ Fintype.card R * (Fintype.card R + 1) * (1 + D₁) ^ 2 *
-        (∏ r, (M₀ r + (M₁ r + M₀ r * D₁))) / 2 * (m + ε * ∫ p : Ω × (K₁ → ℝ),
-          ∫ a : R → α × (K₂ → ℝ), |f p.1 fun r => (a r).1|
-            ∂(Measure.pi fun _ : R => ν[v, p]) ∂(P.prod γ[K₁])) := by
-  have hμ ω : IsProbabilityMeasure (μ.tilted (E ω)) := isProbabilityMeasure_tilted (hEi ω)
-  have hS (s : ℝ) := ((measurable_dotProduct_label_add_dotProduct_label hπ X X').const_mul
-    (Real.cos s)).add ((measurable_dotProduct_label_add_dotProduct_label hπ Y Y').const_mul
-      (Real.sin s))
-  have hJ (s : ℝ) := measurable_and_integrable_integral_pi_tilted_prod_mul_prod_comp P γ[K₁] μ
-    γ[K₂] hE hEi hf hfi hfi₁ (S := fun w x => Real.cos s * (X (π x.1) ⬝ᵥ w + X' (π x.1) ⬝ᵥ x.2) +
-      Real.sin s * (Y (π x.1) ⬝ᵥ w + Y' (π x.1) ⬝ᵥ x.2)) (hS s) hu.continuous.measurable hB
-    (fun r => (hψd r).continuous.measurable) hM₀
-  have hcos (v : ℝ) (hv : v ∈ Set.Ioo (0 : ℝ) 1) : Real.cos (Real.arccos √v) = √v :=
-    Real.cos_arccos (by linarith [Real.sqrt_nonneg v]) (Real.sqrt_le_one.2 hv.2.le)
-  have hsin (v : ℝ) (hv : v ∈ Set.Ioo (0 : ℝ) 1) : Real.sin (Real.arccos √v) = √(1 - v) := by
-    rw [Real.sin_arccos, Real.sq_sqrt hv.1.le]
-  have hV : Measurable fun p : (K₁ → ℝ) × (α × (K₂ → ℝ)) => u (S[v, p.1, p.2]) := by
-    have h := hu.continuous.measurable.comp (hS (Real.arccos √v))
-    simp only [hcos v hv, hsin v hv] at h
-    exact h
-  have hpair (i j : Option (Option R)) := (integrable_and_integral_abs_mul_label_le_exp_mul P γ[K₁]
-    μ γ[K₂] hE hEi hπ hf hfi hfi₁ (V := fun w x => u (S[v, w, x])) hV (fun _ _ => hB _) i j
-    fun l l' => Y l ⬝ᵥ Y l' - X l ⬝ᵥ X l').2.1
-  obtain ⟨z, hz, hzm⟩ :=
-    exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le_of_integral_pair_le P
-      (fun ω => μ.tilted (E ω)) π hπ X Y X' Y' hXY hXY' hvar hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁
-      hM₂ hfi hfi₁ (fun s => ((hJ s).1.stronglyMeasurable.integral_prod_right'
-        (ν := γ[K₁])).aestronglyMeasurable) (Real.arccos √v)
-      (fun i j _ => by simpa only [hcos v hv, hsin v hv] using (hpair i j).integral_prod_left)
-      fun i j hij => by
-        simp only [hcos v hv, hsin v hv]
-        exact (integral_prod _ (hpair i j)).symm.trans_le ((integral_abs_mul_label_le P γ[K₁] μ
-          γ[K₂] hE hEi hπ hf hfi hfi₁ (V := fun w x => u (S[v, w, x])) hV (fun _ _ => hB _) i j hd0
-          hd).trans (add_le_add_left (hm i j hij) _))
-  refine ⟨-z / 2, (HasDerivAt.comp_arccos_sqrt_of_sin_cos hv.1 hv.2 hz).congr_of_eventuallyEq ?_,
-    ?_⟩
-  · filter_upwards [isOpen_Ioo.mem_nhds hv] with v' hv'
-    refine Eq.trans ?_ (integral_prod _ (hJ (Real.arccos √v')).2)
-    simp only [hcos v' hv', hsin v' hv']
-  · rw [abs_div, abs_neg, abs_two]
-    exact (div_le_div_of_nonneg_right hzm zero_le_two).trans_eq (by ring)
-
-end TwoFields
 
 end ProbabilityTheory

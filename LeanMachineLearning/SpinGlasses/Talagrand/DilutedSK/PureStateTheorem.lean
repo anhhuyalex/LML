@@ -124,9 +124,7 @@ theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 
   set E := γ * U * exp (γ * (V - 1))
   -- `q E ≤ 1 / 8`
   have hqγU : q * γ * U ≤ 1 / 16 := by
-    have h1 : q * γ * U ≤ p * γ₀ * U :=
-      mul_le_mul_of_nonneg_right (mul_le_mul hqp hγγ₀ hγ hp0) hU
-    nlinarith
+    linarith [mul_le_mul_of_nonneg_right (mul_le_mul hqp hγγ₀ hγ hp0) hU]
   have hqE : q * E ≤ 1 / 8 := by
     rcases Nat.eq_zero_or_pos (p - 1) with h | h
     · simp only [q, h, Nat.cast_zero, zero_mul]; norm_num
@@ -136,9 +134,7 @@ theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 
           have : γ * (V - 1) ≤ γ * (4 * U) := mul_le_mul_of_nonneg_left (by linarith) hγ
           have : γ * U ≤ q * γ * U := by nlinarith [mul_nonneg hγ hU]
           nlinarith
-        calc exp (γ * (V - 1)) ≤ exp (log 2) :=
-              exp_le_exp.2 (h1.trans (by linarith [log_two_gt_d9]))
-          _ = 2 := exp_log two_pos
+        exact (exp_le_exp.2 (h1.trans (by linarith [log_two_gt_d9]))).trans_eq (exp_log two_pos)
       calc q * E = q * γ * U * exp (γ * (V - 1)) := by simp only [E]; ring
         _ ≤ 1 / 16 * 2 := mul_le_mul hqγU hexp (exp_pos _).le (by norm_num)
         _ = 1 / 8 := by norm_num

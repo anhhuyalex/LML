@@ -62,6 +62,58 @@ variable {α Ω₀ Ω₁ Ω₂ : Type*} [Fintype α] [Nonempty α] [MeasurableSp
   [MeasurableSpace Ω₂] {P₀ : Measure Ω₀} {P₁ : Measure Ω₁} {P₂ : Measure Ω₂} {X : α → Ω₁ → ℝ}
   {Y : α → Ω₂ → ℝ} {δ : ℝ}
 
+/-- **Comparison along a rotation of two uncorrelated fields**: the case of
+`integral_log_sum_exp_sub_le_of_forall_integral_le` in which `X` and `Y` live on one probability
+space and are jointly Gaussian with `𝔼 X(a) Y(b) = 0`. -/
+private theorem integral_log_sum_exp_sub_le_of_uncorrelated [IsProbabilityMeasure P₀]
+    [MeasurableSpace α] [MeasurableSingletonClass α] {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X Y : α → Ω → ℝ} (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hX0 : ∀ a, ∫ ω, X a ω ∂P = 0) (hY0 : ∀ a, ∫ ω, Y a ω ∂P = 0)
+    (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) {B : Ω₀ → α → ℝ}
+    (hB : ∀ a, Integrable (fun η => B η a) P₀) {e : α → α → ℝ}
+    (he : ∀ a b, (∫ ω, Y a ω * Y a ω ∂P - ∫ ω, X a ω * X a ω ∂P) -
+      (∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P) ≤ e a b)
+    (hδ : ∀ s ∈ Set.Icc 0 (Real.pi / 2), ∫ x, ∫ σ, e (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 =>
+      Measure.count.tilted fun a => Real.cos s * X a x.2 + Real.sin s * Y a x.2 + B x.1 a)
+        ∂(P₀.prod P) ≤ δ) :
+    ∫ η, ∫ ω, Real.log (∑ a, Real.exp (Y a ω + B η a)) ∂P ∂P₀ -
+      ∫ η, ∫ ω, Real.log (∑ a, Real.exp (X a ω + B η a)) ∂P ∂P₀ ≤ δ / 2 := by
+  have := hXY.isProbabilityMeasure
+  let d : α → α → ℝ := fun a b => (∫ ω, Y a ω * Y a ω ∂P - ∫ ω, X a ω * X a ω ∂P) -
+    (∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P)
+  let E : ℝ → Ω₀ × Ω → α → ℝ := fun s x a =>
+    Real.cos s * X a x.2 + Real.sin s * Y a x.2 + B x.1 a
+  have hE (s : ℝ) (a : α) : Integrable (fun x => E s x a) (P₀.prod P) :=
+    ((((hXY.eval (Sum.inl a)).integrable.comp_snd P₀).const_mul _).add
+      (((hXY.eval (Sum.inr a)).integrable.comp_snd P₀).const_mul _)).add ((hB a).comp_fst _)
+  have hI (s : ℝ) (f : α → α → ℝ) : Integrable (fun x => ∫ σ, f (σ 0) (σ 1)
+      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s x))) (P₀.prod P) := by
+    obtain ⟨M, hM⟩ := Finite.exists_le fun σ : Fin 2 → α => |f (σ 0) (σ 1)|
+    exact (memLp_integral_pi_count_tilted_of_bound 1 _ (fun a => (hE s a).aemeasurable)
+      (fun _ (σ : Fin 2 → α) => f (σ 0) (σ 1)) (fun _ => aemeasurable_const) M
+        (ae_of_all _ fun _ => hM)).integrable le_rfl
+  have key := Real.sub_le_half_of_deriv_le (K := δ)
+    (fun s => hasDerivAt_integral_conditional_log_sum_exp_trig P₀ hXY hX0 hY0 h0 B hB s)
+    fun s hs => by
+      have hsc : 0 ≤ Real.sin s * Real.cos s :=
+        (Real.sin_nonneg_and_cos_nonneg_of_mem_Icc hs).elim mul_nonneg
+      have hd : ∀ x, ∫ p : α × α, d p.1 p.2 ∂((Measure.count.tilted (E s x)).prod
+          (Measure.count.tilted (E s x))) = ∫ σ, d (σ 0) (σ 1)
+            ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s x)) := fun x =>
+        (integral_pi_fin_two_eq_integral_prod _ fun p : α × α => d p.1 p.2).symm
+      calc _ = Real.sin s * Real.cos s * ∫ x, ∫ σ, d (σ 0) (σ 1)
+            ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s x)) ∂(P₀.prod P) := by
+            rw [integral_prod _ (hI s d)]
+            simp_rw [← hd, integral_const_mul]
+            rfl
+        _ ≤ Real.sin s * Real.cos s * δ := by
+            refine mul_le_mul_of_nonneg_left (le_trans ?_ (hδ s hs)) hsc
+            exact integral_mono (hI s d) (hI s e) fun x =>
+              integral_mono Integrable.of_finite Integrable.of_finite fun σ => he _ _
+        _ = δ * (Real.sin s * Real.cos s) := mul_comm _ _
+  simpa only [Real.sin_pi_div_two, Real.cos_pi_div_two, Real.sin_zero, Real.cos_zero, zero_mul,
+    one_mul, zero_add, add_zero] using key
+
 /-- **Comparison of two free energies with an error term.**  Let `X` and `Y` be centered Gaussian
 fields on a finite set, on two probability spaces, and let `B η` be a random bias on a third one.
 Suppose that `(𝔼 Y(a)² - 𝔼 X(a)²) - (𝔼 Y(a) Y(b) - 𝔼 X(a) X(b)) ≤ e a b` and that, for every
@@ -82,63 +134,23 @@ theorem integral_log_sum_exp_sub_le_of_forall_integral_le [IsProbabilityMeasure 
       ∫ x, Real.log (∑ a, Real.exp (X a x.2 + B x.1 a)) ∂(P₀.prod P₁) ≤ δ / 2 := by
   have := hX.isProbabilityMeasure
   have := hY.isProbabilityMeasure
-  let X' : α → Ω₁ × Ω₂ → ℝ := fun a ω => X a ω.1
-  let Y' : α → Ω₁ × Ω₂ → ℝ := fun a ω => Y a ω.2
-  have hXi : ∀ a, Integrable (X' a) (P₁.prod P₂) := fun a => (hX.eval a).integrable.comp_fst P₂
-  have hYi : ∀ a, Integrable (Y' a) (P₁.prod P₂) := fun a => (hY.eval a).integrable.comp_snd P₁
-  have hXY : HasGaussianLaw (fun ω s => Sum.elim X' Y' s ω) (P₁.prod P₂) := by
+  have hXY : HasGaussianLaw (fun ω s => Sum.elim (fun a (ω : Ω₁ × Ω₂) => X a ω.1)
+      (fun a ω => Y a ω.2) s ω) (P₁.prod P₂) := by
     convert hX.sumElim_prod_of_independent hY using 1
     ext ω (a | a) <;> rfl
-  have hfst : ∀ f : Ω₁ → ℝ, ∫ ω, f ω.1 ∂(P₁.prod P₂) = ∫ ω, f ω ∂P₁ := fun f => by
-    simp [integral_fun_fst]
-  have hsnd : ∀ f : Ω₂ → ℝ, ∫ ω, f ω.2 ∂(P₁.prod P₂) = ∫ ω, f ω ∂P₂ := fun f => by
-    simp [integral_fun_snd]
-  let d : α → α → ℝ := fun a b => (∫ ω, Y a ω * Y a ω ∂P₂ - ∫ ω, X a ω * X a ω ∂P₁) -
-    (∫ ω, Y a ω * Y b ω ∂P₂ - ∫ ω, X a ω * X b ω ∂P₁)
-  have hdcov (a b : α) : (∫ ω, Y' a ω * Y' a ω ∂(P₁.prod P₂) - ∫ ω, X' a ω * X' a ω ∂(P₁.prod P₂)) -
-      (∫ ω, Y' a ω * Y' b ω ∂(P₁.prod P₂) - ∫ ω, X' a ω * X' b ω ∂(P₁.prod P₂)) = d a b :=
-    congrArg₂ _ (congrArg₂ _ (hsnd fun ω => Y a ω * Y a ω) (hfst fun ω => X a ω * X a ω))
-      (congrArg₂ _ (hsnd fun ω => Y a ω * Y b ω) (hfst fun ω => X a ω * X b ω))
-  let E : ℝ → Ω₀ × Ω₁ × Ω₂ → α → ℝ := fun s x a =>
-    Real.cos s * X' a x.2 + Real.sin s * Y' a x.2 + B x.1 a
-  have hE (s : ℝ) (a : α) : Integrable (fun x => E s x a) (P₀.prod (P₁.prod P₂)) :=
-    (((hXi a).comp_snd P₀).const_mul _).add (((hYi a).comp_snd P₀).const_mul _) |>.add
-      ((hB a).comp_fst _)
-  have hI (s : ℝ) (f : α → α → ℝ) : Integrable (fun x => ∫ σ, f (σ 0) (σ 1)
-      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s x))) (P₀.prod (P₁.prod P₂)) := by
-    obtain ⟨M, hM⟩ := Finite.exists_le fun σ : Fin 2 → α => |f (σ 0) (σ 1)|
-    exact (memLp_integral_pi_count_tilted_of_bound 1 _ (fun a => (hE s a).aemeasurable)
-      (fun _ (σ : Fin 2 → α) => f (σ 0) (σ 1)) (fun _ => aemeasurable_const) M
-        (ae_of_all _ fun _ => hM)).integrable le_rfl
-  have key := Real.sub_le_half_of_deriv_le (K := δ)
-    (fun s => hasDerivAt_integral_conditional_log_sum_exp_trig P₀ hXY
-      (fun a => (hfst _).trans (hX0 a)) (fun a => (hsnd _).trans (hY0 a))
-      (fun a b => by rw [integral_prod_mul (X a) (Y b), hX0, zero_mul]) B hB s)
-    fun s hs => by
-      have hsc : 0 ≤ Real.sin s * Real.cos s :=
-        (Real.sin_nonneg_and_cos_nonneg_of_mem_Icc hs).elim mul_nonneg
-      have hd : ∀ x, ∫ p : α × α, d p.1 p.2 ∂((Measure.count.tilted (E s x)).prod
-          (Measure.count.tilted (E s x))) = ∫ σ, d (σ 0) (σ 1)
-            ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s x)) := fun x =>
-        (integral_pi_fin_two_eq_integral_prod _ fun p : α × α => d p.1 p.2).symm
-      calc _ = Real.sin s * Real.cos s * ∫ x, ∫ σ, d (σ 0) (σ 1)
-            ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s x))
-              ∂(P₀.prod (P₁.prod P₂)) := by
-            rw [integral_prod _ (hI s d)]
-            simp_rw [← hd, integral_const_mul]
-            simp only [hdcov]
-            rfl
-        _ ≤ Real.sin s * Real.cos s * δ := by
-            refine mul_le_mul_of_nonneg_left (le_trans ?_ (hδ s hs)) hsc
-            exact integral_mono (hI s d) (hI s e) fun x =>
-              integral_mono Integrable.of_finite Integrable.of_finite fun σ => he _ _
-        _ = δ * (Real.sin s * Real.cos s) := mul_comm _ _
+  have hfst (f : Ω₁ → ℝ) : ∫ ω, f ω.1 ∂(P₁.prod P₂) = ∫ ω, f ω ∂P₁ := by simp [integral_fun_fst]
+  have hsnd (f : Ω₂ → ℝ) : ∫ ω, f ω.2 ∂(P₁.prod P₂) = ∫ ω, f ω ∂P₂ := by simp [integral_fun_snd]
+  have key := integral_log_sum_exp_sub_le_of_uncorrelated hXY (fun a => (hfst _).trans (hX0 a))
+    (fun a => (hsnd _).trans (hY0 a))
+    (fun a b => by rw [integral_prod_mul (X a) (Y b), hX0, zero_mul]) hB
+    (fun a b => (congrArg₂ _
+      (congrArg₂ _ (hsnd fun ω => Y a ω * Y a ω) (hfst fun ω => X a ω * X a ω))
+      (congrArg₂ _ (hsnd fun ω => Y a ω * Y b ω) (hfst fun ω => X a ω * X b ω))).trans_le
+        (he a b)) hδ
   have hY' := integrable_log_sum_exp (H := fun (x : Ω₀ × Ω₂) a => Y a x.2 + B x.1 a) fun a =>
     ((hY.eval a).integrable.comp_snd P₀).add ((hB a).comp_fst P₂)
   have hX' := integrable_log_sum_exp (H := fun (x : Ω₀ × Ω₁) a => X a x.2 + B x.1 a) fun a =>
     ((hX.eval a).integrable.comp_snd P₀).add ((hB a).comp_fst P₁)
-  simp only [Real.sin_pi_div_two, Real.cos_pi_div_two, Real.sin_zero, Real.cos_zero, zero_mul,
-    one_mul, zero_add, add_zero, X', Y'] at key
   rw [integral_prod _ hX', integral_prod _ hY']
   refine le_of_eq_of_le (congrArg₂ _ ?_ ?_) key <;>
     refine integral_congr_ae (ae_of_all _ fun η => ?_)

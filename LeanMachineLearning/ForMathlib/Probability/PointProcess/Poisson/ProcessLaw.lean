@@ -135,6 +135,17 @@ theorem hasLaw_poissonProcessLaw_iff_isPoissonRandomMeasure [IsProbabilityMeasur
   exact ⟨isPoissonRandomMeasure_of_laplaceFunctional hM,
     fun h f hf => h.laplaceFunctional_eq_expNeg hf⟩
 
+/-- **Void probabilities.** A Poisson process with intensity `μ` has no point in a measurable set
+`A` with probability `exp (-μ A)`. -/
+theorem HasLaw.measure_eq_zero_poissonProcessLaw (hM : HasLaw M (poissonProcessLaw μ) P)
+    {A : Set S} (hA : MeasurableSet A) :
+    P {ω | M ω A = 0} = EReal.exp (-(μ A : EReal)) := by
+  have h := ((hasLaw_poissonProcessLaw_iff_isPoissonRandomMeasure measurable_id).1
+    (HasLaw.id (μ := poissonProcessLaw μ))).measure_apply_eq_zero_eq_expNeg hA
+  rw [← ENNReal.coe_expNeg, ← h, ← hM.map_eq]
+  exact (Measure.map_apply_of_aemeasurable hM.aemeasurable
+    (Measure.measurable_coe hA (measurableSet_singleton 0))).symm
+
 /-- **The block construction gives the Poisson process.** The counting measure of independent
 blocks has the law of the Poisson process with intensity `∑ₙ rₙ νₙ`. So the law does not depend on
 the blocks (Panchenko, Theorem 2.4). -/

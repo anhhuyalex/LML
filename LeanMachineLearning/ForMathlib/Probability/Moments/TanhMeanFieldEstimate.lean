@@ -59,6 +59,18 @@ theorem abs_div_sub_div_le_of_one_le {𝕜 : Type*} [Field 𝕜] [LinearOrder �
 
 namespace MeasureTheory
 
+/-- If `f` changes from `m` to `X` by at most `K |X - m|`, then the mean of `f X` differs from `f m`
+by at most `K 𝔼 |X - m|`. -/
+private theorem abs_integral_comp_sub_le_mul {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    [IsProbabilityMeasure ν] {X : Ω → ℝ} {f : ℝ → ℝ} {K m : ℝ}
+    (hf : ∀ᵐ ω ∂ν, |f (X ω) - f m| ≤ K * |X ω - m|) (hfi : Integrable (fun ω => f (X ω)) ν)
+    (hX : Integrable (fun ω => |X ω - m|) ν) :
+    |(∫ ω, f (X ω) ∂ν) - f m| ≤ K * ∫ ω, |X ω - m| ∂ν := by
+  have hc : (∫ _, f m ∂ν) = f m := by simp
+  rw [← hc, ← integral_sub hfi (integrable_const _), ← integral_const_mul]
+  exact abs_integral_le_integral_abs.trans
+    (integral_mono_ae (hfi.sub (integrable_const _)).abs (hX.const_mul _) hf)
+
 /-- **Mean-field estimate** (Krzakala--Zdeborová, Appendix 1.C, Theorem 5). For a measurable random
 variable `X` with `|X| ≤ R` almost surely (hence square integrable) and real `β`, `h`,
 `|∫ sinh (β X + h) / ∫ cosh (β X + h) - tanh (β 𝔼 X + h)| ≤ 2 |β| cosh (|β| R + |h|) √Var X`.
@@ -91,20 +103,11 @@ theorem abs_integral_sinh_div_integral_cosh_sub_tanh_le {Ω : Type*} [Measurable
       Integrable (fun ω => f (β * X ω + h)) ν →
       |(∫ ω, f (β * X ω + h) ∂ν) - f (β * m + h)| ≤ K * |β| * √(Var[X; ν]) := by
     intro f K hK hf hfi
-    have hc : (∫ ω, f (β * m + h) ∂ν) = f (β * m + h) := by simp
-    rw [← hc, ← integral_sub hfi (integrable_const _)]
-    refine (abs_integral_le_integral_abs).trans ?_
-    have hmono : ∫ ω, |f (β * X ω + h) - f (β * m + h)| ∂ν ≤
-        ∫ ω, K * |β| * |X ω - m| ∂ν := by
-      refine integral_mono_ae (hfi.sub (integrable_const _)).abs (hdevi.const_mul _) ?_
-      filter_upwards [hb] with ω hω
-      calc |f (β * X ω + h) - f (β * m + h)| ≤ K * |(β * X ω + h) - (β * m + h)| :=
-            hf _ _ (hbd _ hω) (hbd _ hm1)
-        _ = K * |β| * |X ω - m| := by
-          rw [show β * X ω + h - (β * m + h) = β * (X ω - m) by ring, abs_mul, mul_assoc]
-    refine hmono.trans ?_
-    rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left hdev (by positivity)
+    refine (abs_integral_comp_sub_le_mul (f := fun x => f (β * x + h)) (K := K * |β|) ?_ hfi
+      hdevi).trans (mul_le_mul_of_nonneg_left hdev (by positivity))
+    filter_upwards [hb] with ω hω
+    refine (hf _ _ (hbd _ hω) (hbd _ hm1)).trans_eq ?_
+    rw [show β * X ω + h - (β * m + h) = β * (X ω - m) by ring, abs_mul, mul_assoc]
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hbd _ hm1)
   have hs := hlip Real.sinh (Real.cosh M) (Real.cosh_pos M).le
     (fun x y hx hy => abs_sinh_sub_sinh_le_cosh_mul hx hy) hsinh

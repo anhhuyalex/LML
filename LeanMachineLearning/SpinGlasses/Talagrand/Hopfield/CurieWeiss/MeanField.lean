@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import LeanMachineLearning.SpinGlasses.MeanField
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 import LeanMachineLearning.ForMathlib.Order.Filter.Extr
@@ -54,7 +55,7 @@ theorem integral_pi_bernoulliMeasure_sq_add_sum_spins (c h : ℝ) (p : unitInter
     simp only [hsplit, ← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_ite_eq,
       Finset.mem_univ, ite_true, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     ring
-  rw [hsum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_left_comm] at key
+  rw [hsum, Fintype.sum_const_eq_card_mul, mul_left_comm] at key
   refine (integral_congr_ae (ae_of_all _ fun σ => ?_)).trans key
   rw [sq, Finset.sum_mul_sum]
   simp only [Finset.mul_sum]
@@ -71,15 +72,14 @@ theorem sq_add_binEntropy_add_le_inv_card_mul_log_sum_exp (β h : ℝ) {m : ℝ}
           h * ∑ i, ((σ i : ℤ) : ℝ))) := by
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   let p : unitInterval := ⟨(1 + m) / 2, by linarith [hm.1], by linarith [hm.2]⟩
-  have hp : 2 * (p : ℝ) - 1 = m := by change 2 * ((1 + m) / 2) - 1 = m; ring
+  have hp : 2 * (p : ℝ) - 1 = m := by dsimp only [p]; ring
   have key := integral_pi_bernoulliMeasure_add_sum_binEntropy_le_log_sum_exp (fun _ : ι => p)
     (fun σ => β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
       h * ∑ i, ((σ i : ℤ) : ℝ))
-  rw [integral_pi_bernoulliMeasure_sq_add_sum_spins, hp, Finset.sum_const, Finset.card_univ,
-    nsmul_eq_mul] at key
+  rw [integral_pi_bernoulliMeasure_sq_add_sum_spins, hp, Fintype.sum_const_eq_card_mul] at key
   rw [inv_mul_eq_div, le_div_iff₀ hNr]
   refine le_of_eq_of_le ?_ key
-  change _ = _ + (Fintype.card ι : ℝ) * binEntropy ((1 + m) / 2)
+  dsimp only [p]
   field_simp
   ring
 

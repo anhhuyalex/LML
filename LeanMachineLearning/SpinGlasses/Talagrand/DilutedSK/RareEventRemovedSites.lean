@@ -217,7 +217,6 @@ theorem measure_removedSites_bad_le (hp : 2 ≤ p) (hpN : p < Fintype.card ι) :
   set P₃ := ({x : {I : Finset ι // I.card = p} × {I : Finset ι // I.card = p} |
         x.1 ≠ x.2 ∧ ¬ Disjoint x.1.val A ∧ ¬ Disjoint x.2.val A ∧
           ¬ Disjoint (x.1.val \ A) (x.2.val \ A)} : Finset _) with hP₃
-  have hNC : Fintype.card ι - 1 ≤ C := Nat.le_choose_of_pos_of_lt (by omega) (by omega)
   -- the three events
   have hsub : {ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) |
       (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.val ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.val A) ∨
@@ -225,35 +224,25 @@ theorem measure_removedSites_bad_le (hp : 2 ≤ p) (hpN : p < Fintype.card ι) :
           ¬ Disjoint I'.val A ∧ ¬ Disjoint (I.val \ A) (I'.val \ A)} ⊆
       ({ω | ∃ I ∈ 𝒞₁, (ω I).1 ≠ 0} ∪ {ω | ∃ I ∈ M, 2 ≤ (ω I).1}) ∪
         ⋃ x ∈ P₃, {ω | (ω x.1).1 ≠ 0 ∧ (ω x.2).1 ≠ 0} := by
-    intro ω hω
-    rcases hω with ⟨I, h1, h2⟩ | ⟨I, h1, h2⟩ | ⟨I, I', h1, h2, h3, h4, h5, h6⟩
+    rintro ω (⟨I, h1, h2⟩ | ⟨I, h1, h2⟩ | ⟨I, I', h1, h2, h3, h4, h5, h6⟩)
     · exact Or.inl (Or.inl ⟨I, by simpa [h𝒞₁] using h2, h1⟩)
     · exact Or.inl (Or.inr ⟨I, by simpa [hM] using h2, h1⟩)
-    · refine Or.inr (Set.mem_iUnion₂.2 ⟨(I, I'), ?_, h2, h3⟩)
-      simp only [hP₃, mem_filter, mem_univ, true_and]
-      exact ⟨h1, h4, h5, h6⟩
+    · exact Or.inr (Set.mem_iUnion₂.2 ⟨(I, I'), by simpa [hP₃] using ⟨h1, h4, h5, h6⟩, h2, h3⟩)
   have hP₁ : P {ω | ∃ I ∈ 𝒞₁, (ω I).1 ≠ 0} ≤ 𝒞₁.card * lam := by
-    have := measure_exists_count_ne_zero_le ν (fun _ => lam) 𝒞₁
-    simpa [hP, dilutedDisorder] using this
+    simpa [hP, dilutedDisorder] using measure_exists_count_ne_zero_le ν (fun _ => lam) 𝒞₁
   have hP₂ : P {ω | ∃ I ∈ M, 2 ≤ (ω I).1} ≤ M.card * (lam : ℝ≥0∞) ^ 2 := by
-    have := measure_exists_count_two_le_le ν (fun _ => lam) M
-    simpa [hP, dilutedDisorder] using this
+    simpa [hP, dilutedDisorder] using measure_exists_count_two_le_le ν (fun _ => lam) M
   have hP₃ : P (⋃ x ∈ P₃, {ω | (ω x.1).1 ≠ 0 ∧ (ω x.2).1 ≠ 0}) ≤ P₃.card * (lam * lam) := by
-    refine (measure_biUnion_finset_le _ _).trans ?_
-    calc _ ≤ ∑ _x ∈ P₃, (lam : ℝ≥0∞) * lam := by
-          refine sum_le_sum fun x hx => ?_
-          have hne : x.1 ≠ x.2 := by
-            simp only [hP₃, mem_filter, mem_univ, true_and] at hx; exact hx.1
-          exact measure_pair_count_ne_zero_le ν (fun _ => lam) hne
-      _ = P₃.card * ((lam : ℝ≥0∞) * lam) := by rw [sum_const, nsmul_eq_mul]
+    exact (measure_biUnion_finset_le _ _).trans ((sum_le_sum fun x hx =>
+      measure_pair_count_ne_zero_le ν (fun _ => lam) (mem_filter.1 hx).2.1).trans_eq (by simp))
   have hc₁ : ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) * 𝒞₁.card ≤ (A.card ^ 2 * ((p - 1) * C) : ℕ) := by
     exact_mod_cast card_mul_card_filter_two_le_card_inter_le p A
-  have hc₂ : (M.card : ℝ≥0∞) ≤ (A.card * C : ℕ) := by
-    exact_mod_cast card_filter_not_disjoint_le p A
+  have hc₂ : (M.card : ℝ≥0∞) ≤ (A.card * C : ℕ) := by exact_mod_cast card_filter_not_disjoint_le p A
   have hc₃ : ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) * P₃.card ≤
       ((A.card * C) * ((p - 1) * (A.card * ((p - 1) * C))) : ℕ) := by
     exact_mod_cast card_mul_card_filter_pairs_le p A
-  have hNC' : ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) ≤ C := by exact_mod_cast hNC
+  have hNC' : ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) ≤ C := by
+    exact_mod_cast Nat.le_choose_of_pos_of_lt (by omega) (by omega)
   calc ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) * P _
       ≤ ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) * (P {ω | ∃ I ∈ 𝒞₁, (ω I).1 ≠ 0} +
           P {ω | ∃ I ∈ M, 2 ≤ (ω I).1} +

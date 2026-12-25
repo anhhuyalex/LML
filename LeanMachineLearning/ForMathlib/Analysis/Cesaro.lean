@@ -36,6 +36,8 @@ No definition of the Cesàro average is introduced: it is `(n : ℝ)⁻¹ * ∑ 
 * `Filter.tendsto_inv_mul_sum_Icc_sum_range_of_abs_le`: blocks of `d R` terms that become
   uniformly small have vanishing averages when `∑_{R ≤ N} d R = O(N)`.
 * `Filter.Tendsto.div_of_abs_sub_le`: a bounded change of `a` does not change the limit of `a / n`.
+* `Filter.tendsto_of_abs_natCast_mul_sub_le_add_mul_sqrt`: if `|n u n - n l| ≤ B + C √n`, then
+  `u n → l`.
 * `Filter.Tendsto.div_natCast_of_tendsto_sub`: if `u (n+1) - u n → l`, then `u n / n → l`
   (Krzakala–Zdeborová, Chapter 1, (1.19), where `u n = log Z_n`).
 * `Filter.exists_tendsto_atTop_and_tendsto_sq_sub_sq`: a sequence that grows faster than `n^{1/4}`
@@ -294,5 +296,21 @@ theorem tendsto_add_sub_and_div_natCast_add {u : ℕ → ℝ}
     filter_upwards [eventually_gt_atTop 0] with N hN
     have : (N : ℝ) ≠ 0 := by positivity
     field_simp
+
+/-- If `N u_N` is within `B + C √N` of `N l` for all large `N`, then `u_N → l`. -/
+theorem tendsto_of_abs_natCast_mul_sub_le_add_mul_sqrt {u : ℕ → ℝ} {l B C : ℝ}
+    (h : ∀ᶠ N : ℕ in atTop, |N * u N - N * l| ≤ B + C * √N) : Tendsto u atTop (𝓝 l) := by
+  have h1 : Tendsto (fun N : ℕ => B / N + C / √(N : ℝ)) atTop (𝓝 0) := by
+    simpa using (tendsto_const_div_atTop_nhds_zero_nat B).add (Tendsto.div_atTop tendsto_const_nhds
+      (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop))
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun N => dist_nonneg) ?_ h1)
+  filter_upwards [h, eventually_gt_atTop 0] with N hN hN0
+  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN0
+  rw [← mul_sub, abs_mul, abs_of_pos hN0] at hN
+  have heq : B / N + C / √(N : ℝ) = (B + C * √N) / N := by
+    field_simp
+    linear_combination (-C) * Real.mul_self_sqrt hN0.le
+  rw [Real.dist_eq, heq, le_div_iff₀ hN0]
+  linarith
 
 end Filter

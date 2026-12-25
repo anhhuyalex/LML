@@ -32,8 +32,8 @@ SK-specific input, Lemma 1.9.4 (the second-moment identities (1.275)/(1.276) wit
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory
-open scoped BigOperators Real Matrix
+open MeasureTheory ProbabilityTheory Filter
+open scoped BigOperators Real Matrix Topology
 
 namespace SpinGlasses
 
@@ -83,99 +83,65 @@ theorem sk_indicator_lower_bound_of_cubic (N : ℕ) (β h q δ : ℝ) (hq : |q| 
       fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)
     (fun σ => abs_inv_mul_units_dotProduct_sub_le_two (by simp) hq (σ 0) (σ 1)) hδ hcubic
 
-/-- **Proposition 1.9.2 from Lemma 1.9.4.**  Let `S₂ M = ν((R-q)²)`, `S₃ M = ν(|R-q|³)` and `T M`
-be the rectangular second moment on the `M`-spin system.  Suppose
+/-- **Proposition 1.9.2 from Lemma 1.9.4.**  Let `S₂ N = ν((R-q)²)`, `S₃ N = ν(|R-q|³)` and `T N`
+be the rectangular second moment on the system with `M = N + 1` spins.  Suppose
 
-* `0 ≤ T M` and `T M = (4/M) a/(1 - β² a) + R₁ M` with `a > 0` and `β² a > 1`
+* `0 ≤ T N`, and `T N` is `(4/M) a/(1 - β² a)` up to a remainder, with `a > 0` and `β² a > 1`
   (the identity (1.275) beyond the AT line);
-* `S₂ M = A M + R₂ M` with `A M ≤ K/M` (the identity (1.276), `A = A² + 2B² + C²`; beyond the
-  AT line `A` may be negative, only the upper bound is used);
-* `|R_i M| ≤ K (M^{-3/2} + S₃ M)` (the remainder bound (1.277));
-* `0 ≤ S₃ M ≤ 2 S₂ M` (as `|R-q| ≤ 2`).
+* `S₂ N` is `V / M` up to a remainder (the identity (1.276), `V / M = A² + 2B² + C²`);
+* the remainders are at most `K (M^{-3/2} + S₃ N)` (Eq. (1.277));
+* `0 ≤ S₃ N ≤ 2 S₂ N` (as `|R-q| ≤ 2`).
 
-Then there are `δ > 0` and `M₀` with `δ S₂ M ≤ S₃ M` and `δ / M ≤ S₂ M` for all `M ≥ M₀`; in
-particular `S₃ M ≥ δ S₂ M ≥ δ²/M`, which is (1.269). -/
-theorem exists_cubic_lower_bounds {β a K : ℝ} (ha : 0 < a) (hβa : 1 < β ^ 2 * a) (hK : 0 < K)
-    (S₂ S₃ T A R₁ R₂ : ℕ → ℝ)
-    (hT0 : ∀ M, 1 ≤ M → 0 ≤ T M)
-    (hT : ∀ M, 1 ≤ M → T M = 4 / (M : ℝ) * (a / (1 - β ^ 2 * a)) + R₁ M)
-    (hS₂ : ∀ M, 1 ≤ M → S₂ M = A M + R₂ M)
-    (hA : ∀ M, 1 ≤ M → A M ≤ K / M)
-    (hR₁ : ∀ M, 1 ≤ M → |R₁ M| ≤ K * ((Real.sqrt M)⁻¹ ^ 3 + S₃ M))
-    (hR₂ : ∀ M, 1 ≤ M → |R₂ M| ≤ K * ((Real.sqrt M)⁻¹ ^ 3 + S₃ M))
-    (hS₃ : ∀ M, 1 ≤ M → 0 ≤ S₃ M ∧ S₃ M ≤ 2 * S₂ M) :
-    ∃ δ > 0, ∃ M₀ : ℕ, ∀ M ≥ M₀, δ * S₂ M ≤ S₃ M ∧ δ / M ≤ S₂ M := by
-  set c : ℝ := 4 * a / (β ^ 2 * a - 1) with hc
-  have hcpos : 0 < c := by positivity
-  set K' : ℝ := 2 * K ^ 2 / c + 2 * K with hK'
-  have hK'pos : 0 < K' := by positivity
-  refine ⟨min (1 / K') (c / (4 * K)), by positivity, ⌈(2 * K / c) ^ 2⌉₊ + 1, fun M hM => ?_⟩
-  have hM1 : 1 ≤ M := by omega
-  have hMpos : (0 : ℝ) < M := by exact_mod_cast hM1
-  -- the cubic remainder is small compared to `c / M`
-  have hsq : 2 * K / c ≤ Real.sqrt M := by
-    apply Real.le_sqrt_of_sq_le
-    have : (⌈(2 * K / c) ^ 2⌉₊ : ℝ) ≤ M := by exact_mod_cast (by omega : ⌈(2 * K / c) ^ 2⌉₊ ≤ M)
-    exact (Nat.le_ceil _).trans this
-  have hsqpos : 0 < Real.sqrt M := Real.sqrt_pos.2 hMpos
-  have hsmall : K * (Real.sqrt M)⁻¹ ^ 3 ≤ c / (2 * M) := by
-    have h3 : (Real.sqrt M) ^ 2 = M := Real.sq_sqrt hMpos.le
-    have hinv : (Real.sqrt M)⁻¹ ≤ c / (2 * K) := by
-      rw [inv_le_comm₀ hsqpos (by positivity)]
-      rw [inv_div]
-      exact hsq
-    calc K * (Real.sqrt M)⁻¹ ^ 3 = K * (Real.sqrt M)⁻¹ * ((Real.sqrt M)⁻¹) ^ 2 := by ring
-      _ ≤ K * (c / (2 * K)) * (Real.sqrt M)⁻¹ ^ 2 := by gcongr
-      _ = c / 2 * (M : ℝ)⁻¹ := by
-          rw [inv_pow, h3]; field_simp
-      _ = c / (2 * M) := by field_simp
-  have hR1 := hR₁ M hM1
-  have hTM := hT M hM1
-  have hT0M := hT0 M hM1
-  -- `R₁ M ≥ c / M`
-  have hcM : c / M ≤ R₁ M := by
-    have : 4 / (M : ℝ) * (a / (1 - β ^ 2 * a)) = -(c / M) := by
-      rw [hc]
-      have : 1 - β ^ 2 * a = -(β ^ 2 * a - 1) := by ring
-      rw [this, div_neg]
+Then there are `δ > 0` and `N₀` with `δ S₂ N ≤ S₃ N` and `δ / M ≤ S₂ N` for all `N ≥ N₀`; in
+particular `S₃ N ≥ δ S₂ N ≥ δ²/M`, which is (1.269). -/
+theorem exists_cubic_lower_bounds {β a K V : ℝ} (ha : 0 < a) (hβa : 1 < β ^ 2 * a) (hK : 0 < K)
+    {S₂ S₃ T : ℕ → ℝ} (hT0 : ∀ N, 0 ≤ T N)
+    (hT : ∀ N : ℕ, |T N - 4 / ((N : ℝ) + 1) * (a / (1 - β ^ 2 * a))| ≤
+      K * ((Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3 + S₃ N))
+    (hS₂ : ∀ N : ℕ, |S₂ N - V / ((N : ℝ) + 1)| ≤ K * ((Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3 + S₃ N))
+    (hS₃ : ∀ N, 0 ≤ S₃ N) (hS₃₂ : ∀ N, S₃ N ≤ 2 * S₂ N) :
+    ∃ δ : ℝ, 0 < δ ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+      δ * S₂ N ≤ S₃ N ∧ δ / ((N : ℝ) + 1) ≤ S₂ N := by
+  have hb : 0 < β ^ 2 * a - 1 := sub_pos.2 hβa
+  obtain ⟨c, hc⟩ : ∃ c, c = 4 * a / (β ^ 2 * a - 1) := ⟨_, rfl⟩
+  have hc0 : 0 < c := hc ▸ by positivity
+  obtain ⟨N₀, hN₀⟩ : ∃ N₀ : ℕ, ∀ N ≥ N₀, K * (Real.sqrt ((N : ℝ) + 1))⁻¹ ≤ c / 2 := by
+    have h : Tendsto (fun N : ℕ => K * (Real.sqrt ((N : ℝ) + 1))⁻¹) atTop (𝓝 (K * 0)) :=
+      ((Real.tendsto_sqrt_atTop.comp (tendsto_atTop_add_const_right _ 1
+        tendsto_natCast_atTop_atTop)).inv_tendsto_atTop).const_mul K
+    exact eventually_atTop.1 (h.eventually_le_const (by linarith))
+  obtain ⟨D, hD⟩ : ∃ D, D = 2 * K * |V| / c + 2 * K := ⟨_, rfl⟩
+  have hD0 : 0 < D := hD ▸ by positivity
+  refine ⟨min D⁻¹ (c / (4 * K)), by positivity, N₀, fun N hN => ?_⟩
+  have hM : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  -- the remainder `K M^{-3/2}` is at most `c / (2 M)`
+  have hx : K * (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3 ≤ c / 2 / ((N : ℝ) + 1) := by
+    calc _ = K * (Real.sqrt ((N : ℝ) + 1))⁻¹ / Real.sqrt ((N : ℝ) + 1) ^ 2 := by ring
+      _ ≤ _ := by
+        rw [Real.sq_sqrt hM.le]
+        exact div_le_div_of_nonneg_right (hN₀ N hN) hM.le
+  -- so the negative leading term of `T N ≥ 0` gives `c / (2 M) ≤ K S₃`
+  have h1 : c / 2 / ((N : ℝ) + 1) ≤ K * S₃ N := by
+    have h2 : 4 / ((N : ℝ) + 1) * (a / (1 - β ^ 2 * a)) = -(2 * (c / 2 / ((N : ℝ) + 1))) := by
+      rw [hc, ← neg_sub, div_neg]
       field_simp
-    linarith
-  obtain ⟨hS3a, hS3b⟩ := hS₃ M hM1
-  have hS3M : c / (2 * M) ≤ K * S₃ M := by
-    have h1 : c / M ≤ K * ((Real.sqrt M)⁻¹ ^ 3 + S₃ M) := hcM.trans ((le_abs_self _).trans hR1)
-    have : c / M = 2 * (c / (2 * M)) := by field_simp
-    linarith
-  have hinvM : (1 : ℝ) / M ≤ 2 * K / c * S₃ M := by
-    have h := hS3M
-    rw [div_le_iff₀ (by positivity)] at h
-    rw [div_le_iff₀ hMpos, show 2 * K / c * S₃ M * M = (2 * K * S₃ M * M) / c by ring,
-      le_div_iff₀ hcpos]
-    linarith
-  have hA1 := hA M hM1
-  have hR2 := hR₂ M hM1
-  have hS2 := hS₂ M hM1
-  have hS2le : S₂ M ≤ K' * S₃ M := by
-    have h2 : S₂ M ≤ K / M + K * ((Real.sqrt M)⁻¹ ^ 3 + S₃ M) :=
-      hS2 ▸ add_le_add hA1 ((le_abs_self _).trans hR2)
-    have h3 : K / M = K * (1 / M) := by ring
-    have h4 : K * (1 / M) ≤ K * (2 * K / c * S₃ M) := by gcongr
-    have h6 : K * (2 * K / c * S₃ M) = 2 * K ^ 2 / c * S₃ M := by ring
-    linarith
-  have hmin1 : min (1 / K') (c / (4 * K)) ≤ 1 / K' := min_le_left _ _
-  have hmin2 : min (1 / K') (c / (4 * K)) ≤ c / (4 * K) := min_le_right _ _
-  have hS2pos : 0 ≤ S₂ M := by linarith
+    linarith [(abs_le.1 (hT N)).2, hT0 N]
+  have h3 : S₂ N ≤ D * S₃ N := by
+    have h4 : |V| / ((N : ℝ) + 1) ≤ 2 * K * |V| / c * S₃ N := by
+      calc |V| / ((N : ℝ) + 1) = 2 * |V| / c * (c / 2 / ((N : ℝ) + 1)) := by field_simp
+        _ ≤ 2 * |V| / c * (K * S₃ N) := by gcongr
+        _ = _ := by ring
+    have h5 : V / ((N : ℝ) + 1) ≤ |V| / ((N : ℝ) + 1) := by gcongr; exact le_abs_self V
+    rw [hD]
+    linarith [(abs_le.1 (hS₂ N)).2]
+  have hS : 0 ≤ S₂ N := by linarith [hS₃ N, hS₃₂ N]
   constructor
-  · calc min (1 / K') (c / (4 * K)) * S₂ M ≤ 1 / K' * S₂ M := by gcongr
-      _ ≤ 1 / K' * (K' * S₃ M) := by gcongr
-      _ = S₃ M := by field_simp
-  · have : c / (4 * K * M) ≤ S₂ M := by
-      have h6 : c / (2 * M) ≤ K * S₃ M := hS3M
-      have : S₃ M ≤ 2 * S₂ M := hS3b
-      rw [div_le_iff₀ (by positivity)]
-      rw [div_le_iff₀ (by positivity)] at h6
-      linarith [mul_le_mul_of_nonneg_left hS3b (le_of_lt (mul_pos hK hMpos))]
-    calc min (1 / K') (c / (4 * K)) / M ≤ c / (4 * K) / M := by gcongr
-      _ = c / (4 * K * M) := by field_simp
-      _ ≤ S₂ M := this
+  · calc min D⁻¹ (c / (4 * K)) * S₂ N ≤ D⁻¹ * (D * S₃ N) := by gcongr; exact min_le_left _ _
+      _ = S₃ N := inv_mul_cancel_left₀ hD0.ne' _
+  · calc min D⁻¹ (c / (4 * K)) / ((N : ℝ) + 1) ≤ c / (4 * K) / ((N : ℝ) + 1) := by
+          gcongr; exact min_le_right _ _
+      _ = (c / 2 / ((N : ℝ) + 1)) / (2 * K) := by field_simp; norm_num
+      _ ≤ K * (2 * S₂ N) / (2 * K) := by gcongr; exact h1.trans (by gcongr; exact hS₃₂ N)
+      _ = S₂ N := by field_simp
 
 end SpinGlasses

@@ -253,7 +253,7 @@ For measurable $\varphi$, $\operatorname{outputMeasure}\;n\;d\;\varphi\;X$ is th
 
 \begin{theorem}[Characteristic function of the output]\label{thm:ntkdeep:charFun}
   \uses{def:ntkdeep:outputMeasure, thm:ntkdeep:conditionalNormality, thm:ntkdeep:covarianceSLLN, thm:ntkdeep:limitingCovPsd}
-  \lean{NTK.map_infinitePi_rows_eq_gaussianInit, NTK.integral_exp_inner_evalVector, NTK.charFun_outputMeasure,
+  \lean{NTK.map_infinitePi_rows_eq_gaussianInit, MeasureTheory.charFun_map_prod, NTK.charFun_outputMeasure,
         NTK.measurable_exp_quadratic_empiricalCovariance, NTK.continuous_charFun_integrand,
         NTK.integral_charFun_gaussianInit_eq_infinitePi, NTK.charFun_integrand_tendsto_ae,
         NTK.norm_exp_neg_ofReal_div_two_le_one, NTK.norm_charFun_readout_le_one,
@@ -566,7 +566,7 @@ every coordinate of $K^{1/2}z$ is bounded by $\|K^{1/2}\|\,\|z\|$. Dominated con
   \lean{NTK.conditional_empiricalCovariance_tendstoInMeasure_layerCovarianceSeq,
         NTK.input_empiricalCovariance_tendstoInMeasure, NTK.deepEmpiricalCovariance_zero_tendstoInMeasure,
         NTK.conditional_preactivations_infinite_eq_pi, NTK.conditional_deepPreactivation_succ_infinite_eq_pi,
-        NTK.map_infinitePi_real_eq_gaussianReadoutMeasure, NTK.measurable_deepPreactivation}
+        MeasureTheory.Measure.measurePreserving_prefixMap, NTK.measurable_deepPreactivation}
   \leanok
 \litsource{Li, (2.26), and proof sketch of Theorem~2.13, (2.32), (2.33)}
 (1) (Base case) The empirical covariance of the input layer, $\frac1n\sum_{j<n}\varphi(h_0(\alpha)_j)\varphi(h_0(\beta)_j)$, converges in probability to $\Phi_1=\mathcal C_\varphi(\Phi_0)$, with $\Phi_0=\frac1d\,XX^\top$; in particular the layer-zero case of the deep recursion holds for the layer population.
@@ -602,7 +602,7 @@ Formally, the conditional step is \texttt{tendsto\_measure\_conditional\_activat
 
 \begin{theorem}[Deep NNGP limit, Part~2: standalone form]\label{thm:ntkdeep:deepOutputStandalone}
   \uses{lem:ntkdeep:probTools, thm:ntkdeep:sequential}
-  \lean{NTK.measurable_deepEval, NTK.deepEval_covariance_posSemidef, NTK.map_deepEval_snd_eq_multivariateGaussian,
+  \lean{NTK.measurable_deepEval, NTK.deepActivationCovariance_posSemidef, NTK.map_deepEval_snd_eq_multivariateGaussian,
         NTK.charFun_map_deepEval, NTK.norm_charFun_deepEval_le_one, NTK.aestronglyMeasurable_charFun_deepEval,
         NTK.tendsto_charFun_map_deepEval_of_covariance_tendsto, NTK.tendstoInDistribution_deepEval_of_covariance_tendsto}
   \leanok

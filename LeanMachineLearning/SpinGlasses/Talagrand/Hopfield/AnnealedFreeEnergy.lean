@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
@@ -59,8 +60,8 @@ theorem integral_log_sum_patternEnergy_le {β : ℝ} (hβ : 0 ≤ β) (hβ1 : β
   refine (integral_log_le_log_of_integral_le (.of_forall fun c => ?_) .of_finite .of_finite
     hK).trans (le_of_eq ?_)
   · exact Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty
-  · rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow, Real.log_inv,
-      Real.log_sqrt h1.le]
+  · rw [Real.log_mul (by positivity) (by positivity)]
+    simp only [Real.log_pow, Real.log_inv, Real.log_sqrt h1.le]
     ring
 
 /-- **The partition function is not small with a probability which is not too small.** If the
@@ -224,10 +225,8 @@ private theorem eventually_truncated_mean_ge (hβ : 0 ≤ β) (hβ1 : β < 1) {�
       (√(1 - (β + lam)))⁻¹ ^ Fintype.card (κ i) ≤ u ^ Fintype.card (κ i) / 2 := by
     refine le_trans (le_of_eq ?_) (le_trans (mul_le_mul_of_nonneg_right hi.le
       (pow_pos hu0 (Fintype.card (κ i))).le) (le_of_eq (by ring)))
-    rw [← Real.exp_log (pow_pos hu0 (Fintype.card (κ i))),
-      ← Real.exp_log (pow_pos (inv_pos.2 (Real.sqrt_pos.2 hs)) (Fintype.card (κ i))),
-      ← Real.exp_add, ← Real.exp_add, Real.log_pow, Real.log_pow, Real.log_inv,
-      Real.log_sqrt hs.le]
+    simp only [← Real.exp_natCast_mul_log hu0, ← Real.exp_natCast_mul_log (inv_pos.2
+      (Real.sqrt_pos.2 hs)), ← Real.exp_add, Real.log_inv, Real.log_sqrt hs.le]
     congr 1
     field_simp
     ring
@@ -266,9 +265,8 @@ private theorem eventually_exp_lt_second_moment_bound (hβ : 0 ≤ β) (hβ1 : �
   refine lt_of_eq_of_lt ?_ (mul_lt_mul_of_pos_left hi hW)
   rw [mul_left_comm]
   congr 1
-  rw [← Real.exp_log (pow_pos (pow_pos hu0 (Fintype.card (κ i))) 2),
-    ← Real.exp_log (pow_pos hb (Fintype.card (κ i))), ← Real.exp_add, ← Real.exp_add,
-    ← Real.exp_add, Real.log_pow, Real.log_pow, Real.log_pow]
+  simp only [← Real.exp_natCast_mul_log hu0, ← Real.exp_natCast_mul_log hb, ← Real.exp_natCast_mul,
+    ← Real.exp_add]
   congr 1
   field_simp
   push_cast
@@ -386,10 +384,7 @@ identically one and independent uniform signs as the other entries. Then the mea
 site converges to `log 2 - (α / 2) log (1 - β)`. -/
 theorem tendsto_hopfield_freeEnergy_zero_field {Ω : I → Type*} [∀ i, MeasurableSpace (Ω i)]
     {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)] (k₀ : ∀ i, κ i)
-    {ζ : ∀ i, ι i × κ i → Ω i → ℤˣ} (hpiv : ∀ i j ω, ζ i (j, k₀ i) ω = 1)
-    (hind : ∀ i, iIndepFun (fun (q : {p : ι i × κ i // p.2 ≠ k₀ i}) => ζ i q.val) (P i))
-    (hlaw : ∀ i, ∀ q : {p : ι i × κ i // p.2 ≠ k₀ i},
-      HasLaw (ζ i q.val) (uniformOn (Set.univ : Set ℤˣ)) (P i))
+    {ζ : ∀ i, ι i × κ i → Ω i → ℤˣ} (hζ : ∀ i, IsPivotSignArray (k₀ i) (ζ i) (P i))
     (hβ : 0 ≤ β) (hαβ : β * (1 + √α) < 1)
     (hN : Tendsto (fun i => (Fintype.card (ι i) : ℝ)) l atTop)
     (hload : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α)) :
@@ -402,7 +397,7 @@ theorem tendsto_hopfield_freeEnergy_zero_field {Ω : I → Type*} [∀ i, Measur
   obtain ⟨hβ1, hy⟩ := lt_one_and_mul_sq_div_lt_one_of_mul_one_add_sqrt_lt_one hβ hα hαβ
   refine (tendsto_integral_log_sum_patternEnergy hβ hβ1 hy hN hload).congr fun i => ?_
   simp only [neg_hopfieldHamiltonian_zero_eq_patternEnergy]
-  rw [integral_comp_pivot_array_eq_integral_pi (k₀ i) (hpiv i) (hind i) (hlaw i)
+  rw [integral_comp_pivot_array_eq_integral_pi (k₀ i) (hζ i)
     (f := fun c => Real.log (∑ σ, Real.exp (β / 2 * patternEnergy c σ)))
     fun c r => by rw [sum_exp_patternEnergy_rowFlip]]
 

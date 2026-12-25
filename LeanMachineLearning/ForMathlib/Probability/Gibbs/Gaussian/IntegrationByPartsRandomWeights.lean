@@ -128,8 +128,9 @@ theorem ofReal_tsum_mul_exp_div_tsum_mul_le {α : Type*} {G y c : α → ℝ} (h
   rw [ENNReal.ofReal_mul (hp a), mul_assoc, ← ENNReal.tsum_mul_left]
   congr 1
   refine tsum_congr fun b => ?_
-  rw [ENNReal.ofReal_mul (hp b), sub_eq_add_neg, Real.exp_add, ← mul_assoc (c a),
-    ENNReal.ofReal_mul (hce a), mul_left_comm]
+  have hexp : c a * Real.exp (y a - y b) = c a * Real.exp (y a) * Real.exp (-y b) := by
+    rw [sub_eq_add_neg, Real.exp_add, mul_assoc]
+  rw [hexp, ENNReal.ofReal_mul (hp b), ENNReal.ofReal_mul (hce a), mul_left_comm]
 
 /-- The integral of a countable combination `∑ᵢ qᵢ hᵢ` of functions with `∫ hᵢ ≤ K` is at most
 `(∑ᵢ qᵢ) K`. -/
@@ -173,8 +174,8 @@ theorem lintegral_gibbs_mul_abs_le {Ω α : Type*} [MeasurableSpace Ω] {μ : Me
     refine le_trans (le_of_eq (lintegral_congr fun ω => ?_)) h
     rw [Real.eNorm_eq_ofReal (by positivity)]
   have hsum : ∑' a, ENNReal.ofReal (G a / ∑' b, G b) ≤ 1 := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun a => div_nonneg (hG a) (tsum_nonneg hG))
-      (hGs.div_const _), tsum_div_const]
+    rw [← ENNReal.ofReal_tsum_of_nonneg (f := fun a => G a / ∑' b, G b)
+      (fun a => div_nonneg (hG a) (tsum_nonneg hG)) (hGs.div_const _), tsum_div_const]
     exact ENNReal.ofReal_le_one.2 (div_self_le_one _)
   have hone : ∀ {q C : ℝ≥0∞}, q ≤ 1 → q * C ≤ C := fun h => mul_le_of_le_one_left' h
   refine (lintegral_mono_ae ?_).trans <| (lintegral_tsum_const_mul_le _

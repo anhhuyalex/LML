@@ -49,7 +49,8 @@ theorem iteratedDeriv_comp_add_smul {f : E → F} {n : ℕ} (hf : ContDiff ℝ n
 
 /-- **Taylor's theorem** with the Lagrange form of the remainder, for a real function on a normed
 space. The derivative of order `r` is taken at a point `v + t • y` with `0 < t ≤ 1`.
-The value `t = 1` is needed for `r = 0`, where the identity is `f (v + y) = f (v + t • y)`. -/
+The value `t = 1` is needed for `r = 0`, where the identity is `f (v + y) = f (v + t • y)`: for
+`f x = x` on `ℝ`, `v = 0` and `y = 1` it says `1 = t`. -/
 theorem ContDiff.exists_sub_sum_iteratedFDeriv_eq {f : E → ℝ} {r : ℕ} (hf : ContDiff ℝ r f)
     (v y : E) : ∃ t ∈ Ioc (0 : ℝ) 1,
     f (v + y) - ∑ n ∈ range r, (n ! : ℝ)⁻¹ * iteratedFDeriv ℝ n f v (fun _ => y) =
@@ -96,8 +97,9 @@ theorem ContDiff.abs_sum_iteratedFDeriv_sub_le {ι : Type*} [Fintype ι] [Decida
     |∑ n ∈ range r, (n ! : ℝ)⁻¹ * iteratedFDeriv ℝ n f v (fun _ => y) - f (v + y)| ≤
       M * (Fintype.card ι * δ) ^ r / r ! := by
   obtain ⟨t, -, ht⟩ := hf.exists_sub_sum_iteratedFDeriv_eq v y
-  rw [abs_sub_comm, ht, ContinuousMultilinearMap.apply_const_eq_sum_pi_single, abs_mul,
-    abs_of_nonneg (by positivity), inv_mul_eq_div]
+  have hfac (a : ℝ) : |(r ! : ℝ)⁻¹ * a| = |a| / r ! := by
+    rw [abs_mul, abs_of_nonneg (by positivity), inv_mul_eq_div]
+  rw [abs_sub_comm, ht, ContinuousMultilinearMap.apply_const_eq_sum_pi_single, hfac]
   gcongr
   calc _ ≤ ∑ j : Fin r → ι, |(∏ i, y (j i)) • iteratedFDeriv ℝ r f (v + t • y) fun i =>
         Pi.single (j i) 1| := Finset.abs_sum_le_sum_abs _ _

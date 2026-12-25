@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsAverageMeasurability
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 
 /-!
 # The law of the magnetizations `v_ℓ` of the removed sites
@@ -82,13 +83,6 @@ section Law
 
 variable {T : Type*} [MeasurableSpace T]
 
-/-- A probability measure on the signs has a mean of absolute value at most one. -/
-theorem abs_integral_units_le_one (m : Measure ℤˣ) [IsProbabilityMeasure m] :
-    |∫ s, ((s : ℤ) : ℝ) ∂m| ≤ 1 := by
-  refine (abs_integral_le_integral_abs).trans ?_
-  have : ∀ s : ℤˣ, |((s : ℤ) : ℝ)| = 1 := abs_unit_intCast
-  simp [this]
-
 omit [MeasurableSpace T] in
 /-- The marginal of the Gibbs measure of the small system at a site is the spin law with the
 mean of the site. -/
@@ -118,10 +112,7 @@ theorem abs_integral_tilted_dilutedEnergy_le_one (p : ℕ) {θ : T → (Fin p �
   have hGp : IsProbabilityMeasure ((Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
       (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2))) :=
     isProbabilityMeasure_tilted Integrable.of_finite
-  refine (abs_integral_le_integral_abs).trans ?_
-  have : ∀ σ : ι → ℤˣ, |((σ k : ℤ) : ℝ)| = 1 := fun σ =>
-    abs_unit_intCast _
-  simp [this]
+  exact abs_integral_units_cast_le _ _
 
 omit [MeasurableSpace T] in
 /-- **`v_ℓ = w_ℓ(ω₁, Y)` pointwise (6.77), (6.82).** The ratio under the product of the marginals of
@@ -206,9 +197,8 @@ theorem map_pi_clauses_cavityRatio_eq (p : ℕ) {θ : T → (Fin p → ℤˣ) �
         fun ℓ => removedSitesField p θ A d z.1 z.2 ℓ) ∘ Prod.map id Yf ∘ g := rfl
   have hsplit : (Measure.pi fun _ : {I : Finset ι // I.card = p} => μ).map g =
       (Measure.pi fun _ : Mm => μ).prod (Measure.pi fun _ : Sm => μ) := map_pi_clauses_split p A μ
-  rw [h1, ← Measure.map_map hfm ((measurable_id.prodMap hYm).comp hgm),
-    ← Measure.map_map (measurable_id.prodMap hYm) hgm, hsplit,
-    ← Measure.map_prod_map _ _ measurable_id hYm, Measure.map_id]
+  have hprod := ((MeasurePreserving.id _).prod (hYm.measurePreserving _)).comp ⟨hgm, hsplit⟩
+  rw [h1, ← Measure.map_map hfm hprod.measurable, hprod.map_eq]
 
 end Law
 

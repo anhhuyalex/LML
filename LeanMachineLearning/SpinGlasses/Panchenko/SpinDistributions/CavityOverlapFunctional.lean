@@ -177,19 +177,20 @@ theorem cavityMean_eq_integral_tilted [IsProbabilityMeasure P]
     fun_prop
   have hFb : ∀ q, ‖F q‖ ≤ M := fun q => abs_integral_le_of_forall_abs_le _ hM
   simp only [count_tilted_prod_uniformOn_tilted]
-  change _ = ∫ ω, ∫ z, F (ω, z) ∂Z ∂_
   have hFi : Integrable F (perturbedDisorder[P, A, B; c].prod Z) :=
     .of_bound hF.aestronglyMeasurable M (ae_of_all _ hFb)
-  rw [integral_prod _ hFi.integral_prod_left]
+  refine Eq.trans ?_ (integral_prod (fun ω => ∫ z, F (ω, z) ∂Z) hFi.integral_prod_left).symm
   refine integral_congr_ae (ae_of_all _ fun p => ?_)
   let e : (ℕ → EuclideanSpace ℝ α) → ℕ → EuclideanSpace ℝ (α × (Fin n → ℤˣ)) :=
     fun w k => WithLp.toLp 2 fun x => w k x.1
   have hem : Measurable e := by fun_prop
   have hT : (P.prod Z).prod copies(A.submatrix Prod.fst Prod.fst, B.submatrix Prod.fst Prod.fst) =
       ((P.prod Z).prod copies(A, B)).map (Prod.map id (Prod.map e e)) := by
-    rw [infinitePi_multivariateGaussian_submatrix_fst hA,
-      infinitePi_multivariateGaussian_submatrix_fst hB, Measure.map_prod_map _ _ hem hem,
-      ← Measure.map_prod_map _ _ measurable_id (hem.prodMap hem), Measure.map_id]
+    have he {D : Matrix α α ℝ} (hD : D.PosSemidef) : MeasurePreserving e
+        (Measure.infinitePi fun _ => multivariateGaussian 0 D)
+        (Measure.infinitePi fun _ => multivariateGaussian 0 (D.submatrix Prod.fst Prod.fst)) :=
+      ⟨hem, (infinitePi_multivariateGaussian_submatrix_fst hD).symm⟩
+    exact ((MeasurePreserving.id (P.prod Z)).prod ((he hA).prod (he hB))).map_eq.symm
   have hm : Measurable fun q : (Ω₀ × (ℕ → EuclideanSpace ℝ α)) ×
       (ℕ → EuclideanSpace ℝ α) × (ℕ → EuclideanSpace ℝ α) => F ((p, q.1.1, q.2), q.1.2) :=
     hF.comp (by fun_prop)

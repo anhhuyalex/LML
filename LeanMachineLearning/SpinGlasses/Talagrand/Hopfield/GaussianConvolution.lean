@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SmulIdAddSmulStarProjection
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFiniteAtoms
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
@@ -41,12 +41,12 @@ Notations, activated by `open scoped SpinGlasses` and inside the namespace `Spin
   `EuclideanSpace ℝ κ`;
 * `mappedPatternRows[A; ζ, ω]`: the images of these rows under a linear map `A`;
 * `hopfieldRowGibbs[ι, β, h, x]`: the Gibbs measure of the spins with the energy
-  `β N ‖N⁻¹ ∑ σ i • x i‖² / 2 + ∑ h i σ i` for vectors `x i`;
-* `patternScaling[k₀, s]`: the linear map that fixes `e_{k₀}` and multiplies the other coordinates
-  by `s`;
-* `scaledPatternRows[k₀, s; ζ, ω]`: the same rows after multiplying every coordinate except `k₀`
-  by `s`. With these rows the coupling of the pattern `k₀` is `β` and the coupling of every other
-  pattern is `β s²`.
+  `β N ‖N⁻¹ ∑ σ i • x i‖² / 2 + ∑ h i σ i` for vectors `x i`.
+
+The linear map that fixes `e_{k₀}` and multiplies the other coordinates by `s` is
+`(ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)).orthogonalScaling s` (`Submodule.orthogonalScaling`). For
+the images of the rows under this map the coupling of the pattern `k₀` is `β` and the coupling of
+every other pattern is `β s²`.
 -/
 
 @[expose] public section
@@ -63,19 +63,6 @@ scoped notation "patternRows[" ζ ", " ω "]" => fun i =>
 /-- The images of the rows of the pattern matrix of the disorder `ω` under the linear map `A`. -/
 scoped notation "mappedPatternRows[" A "; " ζ ", " ω "]" => fun i =>
   A (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
-
-/-- The linear map that fixes `e_{k₀}` and multiplies the other coordinates by `s`. This is
-`orthogonalScaling[ℝ ∙ e_{k₀}, s]`, with the space `ℝ^κ` read off from `k₀ : κ`. If Lean has to
-find the space by unification, long statements take several times longer. -/
-scoped macro "patternScaling[" k₀:term ", " s:term "]" : term =>
-  `(($s • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (type_of% $k₀)) +
-    (1 - $s) • Submodule.starProjection (ℝ ∙ EuclideanSpace.single $k₀ (1 : ℝ)) :
-      EuclideanSpace ℝ (type_of% $k₀) →L[ℝ] EuclideanSpace ℝ (type_of% $k₀)))
-
-/-- The rows of the pattern matrix of the disorder `ω`, with every coordinate except `k₀`
-multiplied by `s`. -/
-scoped notation "scaledPatternRows[" k₀ ", " s "; " ζ ", " ω "]" => fun i =>
-  patternScaling[k₀, s] (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
 
 /-- **The Gibbs measure of the spins for vectors `x i` in place of the rows of the pattern matrix**:
 the density is proportional to `exp (β N ‖N⁻¹ ∑ σ i • x i‖² / 2 + ∑ h i σ i)`. -/
@@ -220,10 +207,10 @@ theorem integrable_exp_and_sum_exp_eq_integral (η : ι → E) {β : ℝ} (hβ :
     (hopfield_gibbs_conv_gaussian_eq_withDensity η hβ hN h)
   have hprob : IsProbabilityMeasure ((stdGaussian E).map
       (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g)) := inferInstance
-  rw [Measure.conv, Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ,
-    ← Set.univ_prod_univ, Measure.prod_prod, withDensity_apply _ MeasurableSet.univ,
-    Measure.restrict_univ] at hmain
-  simp only [measure_univ, mul_one] at hmain
+  rw [Measure.conv, Measure.map_apply (by fun_prop) MeasurableSet.univ,
+    withDensity_apply _ MeasurableSet.univ] at hmain
+  simp only [Set.preimage_univ, ← Set.univ_prod_univ, Measure.prod_prod, Measure.restrict_univ,
+    measure_univ, mul_one] at hmain
   have hU : ((∑ σ : ι → ℤˣ, ENNReal.ofReal (w σ) •
       Measure.dirac ((Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i)) : Measure E)
       Set.univ = ∑ σ, ENNReal.ofReal (w σ) := by simp
@@ -358,9 +345,10 @@ theorem measureReal_hopfield_gibbs_map_conv_gaussian (η : ι → E) {β : ℝ} 
   have hint := (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1
   have hI0 := integral_exp_pos hint
   rw [measureReal_def, hopfield_gibbs_map_conv_gaussian_eq_withDensity η hβ hN h,
-    withDensity_apply _ hA, ← integral_eq_lintegral_of_nonneg_ae
-      (ae_of_all _ fun z => div_nonneg (Real.exp_pos _).le hI0.le)
-      ((hint.div_const _).aestronglyMeasurable.restrict), integral_div]
+    withDensity_apply _ hA, ← integral_div]
+  exact (integral_eq_lintegral_of_nonneg_ae
+    (ae_of_all _ fun z => div_nonneg (Real.exp_pos _).le hI0.le)
+    (hint.div_const _).aestronglyMeasurable.restrict).symm
 
 omit [DecidableEq ι] in
 /-- The smoothed Hopfield Gibbs mass of a measurable set is at most one. -/

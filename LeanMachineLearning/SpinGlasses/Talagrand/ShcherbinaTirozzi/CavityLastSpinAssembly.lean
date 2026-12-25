@@ -59,21 +59,23 @@ private theorem abs_mul_sub_mul_le_of_abs_sub_le {α s A₀ A₁ G₀ G₁ L c a
 
 /-- The function `u'' + u'²` and its first two derivatives are bounded if the first four derivatives
 of `u` are bounded. -/
-private theorem differentiable_and_abs_deriv_deriv_two_add_sq_le {u : ℝ → ℝ} {D : ℝ}
-    (hu2 : Differentiable ℝ (deriv u)) (hu3 : Differentiable ℝ (deriv (deriv u)))
+private theorem differentiable_and_abs_deriv_deriv_two_add_sq_le {u φ : ℝ → ℝ} {D : ℝ}
+    (hφ : ∀ x, φ x = deriv (deriv u) x + deriv u x ^ 2) (hu2 : Differentiable ℝ (deriv u))
+    (hu3 : Differentiable ℝ (deriv (deriv u)))
     (hu4 : Differentiable ℝ (deriv (deriv (deriv u)))) (hD1 : ∀ x, |deriv u x| ≤ D)
     (hD2 : ∀ x, |deriv (deriv u) x| ≤ D) (hD3 : ∀ x, |deriv (deriv (deriv u)) x| ≤ D)
     (hD4 : ∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D) :
-    let φ (x : ℝ) := deriv (deriv u) x + deriv u x ^ 2
     Differentiable ℝ φ ∧ Differentiable ℝ (deriv φ) ∧ (∀ x, |φ x| ≤ D + D ^ 2) ∧
       (∀ x, |deriv φ x| ≤ D + 2 * D ^ 2) ∧ ∀ x, |deriv (deriv φ) x| ≤ D + 4 * D ^ 2 := by
-  intro φ
+  obtain rfl : φ = fun x => deriv (deriv u) x + deriv u x ^ 2 := funext hφ
   have hprod {a b : ℝ} (ha : |a| ≤ D) (hb : |b| ≤ D) : |a * b| ≤ D ^ 2 :=
     (abs_mul_le_mul_of_abs_le ha hb).trans_eq (sq D).symm
-  have h1 : deriv φ = fun x => deriv (deriv (deriv u)) x + 2 * (deriv u x * deriv (deriv u) x) :=
+  have h1 : deriv (fun x => deriv (deriv u) x + deriv u x ^ 2) = fun x =>
+      deriv (deriv (deriv u)) x + 2 * (deriv u x * deriv (deriv u) x) :=
     funext fun x => (((hu3 x).hasDerivAt.add ((hu2 x).hasDerivAt.pow 2)).congr_deriv
       (by ring)).deriv
-  have h2 (x : ℝ) : deriv (deriv φ) x = deriv (deriv (deriv (deriv u))) x +
+  have h2 (x : ℝ) : deriv (deriv fun x => deriv (deriv u) x + deriv u x ^ 2) x =
+      deriv (deriv (deriv (deriv u))) x +
       2 * (deriv (deriv u) x * deriv (deriv u) x + deriv u x * deriv (deriv (deriv u)) x) := by
     rw [h1]
     exact ((hu4 x).hasDerivAt.add
@@ -234,7 +236,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
     simp only [hprod] at H₁
     exact H₁ (integral_shcherbinaTirozziAuxCavity_zero_deriv_mul α κ h r rBar t q ρ hum hu0 hne g)
   · obtain ⟨h1, h2, b0, b1, b2⟩ :=
-      differentiable_and_abs_deriv_deriv_two_add_sq_le hu2 hu3 hu4 hD1 hD2 hD3 hD4
+      differentiable_and_abs_deriv_deriv_two_add_sq_le (fun _ => rfl) hu2 hu3 hu4 hD1 hD2 hD3 hD4
     have hprod (v : R_rep → ℝ) :
         (∏ l, if l = l₁ then deriv (deriv u) (v l) + deriv u (v l) ^ 2 else 1) =
           deriv (deriv u) (v l₁) + deriv u (v l₁) ^ 2 := by
@@ -261,16 +263,15 @@ private theorem integrable_cavity_replica_terms {R : Type*} [Fintype R] {N M : �
     (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) {W : CavDis[N, M] → ℝ^(N + 1) → ℝ}
     (hW : Measurable (Function.uncurry W)) {L : ℝ} {k : ℕ}
     (hWb : ∀ d x, |W d x| ≤ L * (1 + ‖x‖) ^ k) :
-    let G (d : CavDis[N, M]) : Measure (ℝ^(N + 1)) := volume.tilted fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
     (∀ o : Option R, Integrable (fun d => ∫ σ : Option R → ℝ^(N + 1),
-        f (fun l => σ (some l)) * W d (σ o) ∂(Measure.pi fun _ => G d)) cavLaw[N, M, r]) ∧
+        f (fun l => σ (some l)) * W d (σ o)
+          ∂(Measure.pi fun _ => cavGibbs[N, M, κ, h, r, rBar, t, u, d])) cavLaw[N, M, r]) ∧
       (∀ (a b : Option (Option R)) d, Integrable (fun τ : Option (Option R) → ℝ^(N + 1) =>
-        f (fun l => τ (some (some l))) * (W d (τ a) * W d (τ b))) (Measure.pi fun _ => G d)) ∧
+        f (fun l => τ (some (some l))) * (W d (τ a) * W d (τ b)))
+          (Measure.pi fun _ => cavGibbs[N, M, κ, h, r, rBar, t, u, d])) ∧
       ∀ a b : Option (Option R), Integrable (fun d => ∫ τ : Option (Option R) → ℝ^(N + 1),
-        f (fun l => τ (some (some l))) * (W d (τ a) * W d (τ b)) ∂(Measure.pi fun _ => G d))
-          cavLaw[N, M, r] := by
-  intro G
+        f (fun l => τ (some (some l))) * (W d (τ a) * W d (τ b))
+          ∂(Measure.pi fun _ => cavGibbs[N, M, κ, h, r, rBar, t, u, d])) cavLaw[N, M, r] := by
   have hWm {J : Type _} (o : J) :
       Measurable fun q : CavDis[N, M] × (J → ℝ^(N + 1)) => W q.1 (q.2 o) :=
     hW.comp (measurable_fst.prodMk ((measurable_pi_apply o).comp measurable_snd))
@@ -342,30 +343,34 @@ private theorem hasDerivAt_shcherbinaTirozziCavity_last_constraint {R : Type*} [
     (hu2 : Differentiable ℝ (deriv u)) (hD1 : ∀ x, |deriv u x| ≤ D)
     (hD2 : ∀ x, |deriv (deriv u) x| ≤ D) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f)
     {C : ℝ} {m : ℕ} (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) :
-    let G (s : ℝ) (d : CavDis[N, M + 1]) : Measure (ℝ^(N + 1)) := volume.tilted fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
-    let U (d : CavDis[N, M + 1]) (σ : ℝ^(N + 1)) : ℝ :=
-      deriv u cfield[N, t, d.2.1, Fin.last M, σ] * σ (Fin.last N)
-    let V (d : CavDis[N, M + 1]) (σ : ℝ^(N + 1)) : ℝ :=
-      (deriv (deriv u) cfield[N, t, d.2.1, Fin.last M, σ] +
-        deriv u cfield[N, t, d.2.1, Fin.last M, σ] ^ 2) * σ (Fin.last N) ^ 2
-    HasDerivAt (fun s => ∫ d, ∫ σ, f σ ∂(Measure.pi fun _ : R => G s d) ∂cavLaw[N, M + 1, r])
+    HasDerivAt (fun s => ∫ d, ∫ σ, f σ
+        ∂(Measure.pi fun _ : R => cavGibbs[N, M + 1, κ, h, r, rBar, s, u, d]) ∂cavLaw[N, M + 1, r])
       ((((M : ℝ) + 1) / ((N : ℝ) + 1) *
-            (∫ d, replicaDiff (G t d) f (V d) ∂cavLaw[N, M + 1, r]) -
-          rBar * ∫ d, replicaDiff (G t d) f (fun σ => σ (Fin.last N) ^ 2)
-            ∂cavLaw[N, M + 1, r]) / 2 +
+            (∫ d, replicaDiff cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d] f (fun σ =>
+              (deriv (deriv u) cfield[N, t, d.2.1, Fin.last M, σ] +
+                deriv u cfield[N, t, d.2.1, Fin.last M, σ] ^ 2) * σ (Fin.last N) ^ 2)
+              ∂cavLaw[N, M + 1, r]) -
+          rBar * ∫ d, replicaDiff cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d] f
+            (fun σ => σ (Fin.last N) ^ 2) ∂cavLaw[N, M + 1, r]) / 2 +
         (((M : ℝ) + 1) / ((N : ℝ) + 1) *
-            (∫ d, replicaPairAverage (G t d) f (fun a b => U d a * U d b) ∂cavLaw[N, M + 1, r]) -
-          r * ∫ d, replicaPairAverage (G t d) f (fun a b => a (Fin.last N) * b (Fin.last N))
-            ∂cavLaw[N, M + 1, r])) t := by
-  intro G U V
-  obtain ⟨hIV, hIU, hIPε, hIDε, hderiv⟩ :=
+            (∫ d, replicaPairAverage cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d] f (fun a b =>
+              (deriv u cfield[N, t, d.2.1, Fin.last M, a] * a (Fin.last N)) *
+                (deriv u cfield[N, t, d.2.1, Fin.last M, b] * b (Fin.last N)))
+              ∂cavLaw[N, M + 1, r]) -
+          r * ∫ d, replicaPairAverage cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d] f
+            (fun a b => a (Fin.last N) * b (Fin.last N)) ∂cavLaw[N, M + 1, r])) t := by
+  let G (d : CavDis[N, M + 1]) := cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d]
+  obtain ⟨-, -, -, -, hderiv⟩ :=
     hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity (N := N) (M := M + 1) (R := R)
-      (h := h) hκ r hrr hu0 hu1 hu2 hD1 hD2 ht0 ht1 hf hfb
-  have hV (k : Fin (M + 1)) : ∫ d, replicaDiff (G t d) f (fun σ =>
-        (deriv (deriv u) cfield[N, t, d.2.1, k, σ] + deriv u cfield[N, t, d.2.1, k, σ] ^ 2) *
-          σ (Fin.last N) ^ 2) ∂cavLaw[N, M + 1, r] =
-      ∫ d, replicaDiff (G t d) f (V d) ∂cavLaw[N, M + 1, r] := by
+      (h := h) hκ r hrr hu0 hu1 hu2 hD1 hD2 ht0 ht1 hf hfb (fun _ _ => rfl) (fun _ _ _ => rfl)
+      (fun _ _ _ => rfl)
+  let I₁ (k : Fin (M + 1)) := ∫ d, replicaDiff (G d) f (fun σ =>
+    (deriv (deriv u) cfield[N, t, d.2.1, k, σ] + deriv u cfield[N, t, d.2.1, k, σ] ^ 2) *
+      σ (Fin.last N) ^ 2) ∂cavLaw[N, M + 1, r]
+  let I₂ (k : Fin (M + 1)) := ∫ d, replicaPairAverage (G d) f (fun a b =>
+    (deriv u cfield[N, t, d.2.1, k, a] * a (Fin.last N)) *
+      (deriv u cfield[N, t, d.2.1, k, b] * b (Fin.last N))) ∂cavLaw[N, M + 1, r]
+  have hV (k : Fin (M + 1)) : I₁ k = I₁ (Fin.last M) := by
     have hi (k : Fin (M + 1)) := (integrable_cavity_replica_terms (h := h) hκ hrr
       ⟨ht0.le, ht1.le⟩ hu0 hu1 hD1 hf hfb
       (cavity_kernels_measurable_and_abs_le (N := N) t hD1 hD2 k).2.1.1
@@ -378,21 +383,15 @@ private theorem hasDerivAt_shcherbinaTirozziCavity_last_constraint {R : Type*} [
       (integral_replicaDiff_eq (hi (Fin.last M))).symm)
     exact congrArg₂ (· - ·) (Finset.sum_congr rfl fun i _ => hs (some i))
       (congrArg _ (hs none))
-  have hU (k : Fin (M + 1)) : ∫ d, replicaPairAverage (G t d) f (fun a b =>
-        (deriv u cfield[N, t, d.2.1, k, a] * a (Fin.last N)) *
-          (deriv u cfield[N, t, d.2.1, k, b] * b (Fin.last N))) ∂cavLaw[N, M + 1, r] =
-      ∫ d, replicaPairAverage (G t d) f (fun a b => U d a * U d b) ∂cavLaw[N, M + 1, r] :=
+  have hU (k : Fin (M + 1)) : I₂ k = I₂ (Fin.last M) :=
     integral_shcherbinaTirozziCavity_constraint_swap (R_rep := Option (Option R)) κ h r rBar t u k
       fun row τ => f (fun l => τ (some (some l))) * replicaPairCombination (fun a b =>
         (deriv u cfield[N, t, (fun _ : Fin 1 => row), 0, a] * a (Fin.last N)) *
           (deriv u cfield[N, t, (fun _ : Fin 1 => row), 0, b] * b (Fin.last N))) τ
   refine hderiv.congr_deriv ?_
-  have hsum (k : Fin (M + 1)) := (integral_add ((hIV k).div_const 2) (hIU k)).trans
-    (congrArg₂ (· + ·) ((integral_div 2 _).trans (congrArg (· / 2) (hV k))) (hU k))
-  rw [Finset.sum_congr rfl fun k _ => hsum k,
-    integral_add (hIPε.const_mul (r : ℝ)) ((hIDε.const_mul rBar).div_const 2), integral_div,
-    integral_const_mul, integral_const_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, Nat.cast_add, Nat.cast_one, div_eq_mul_inv ((M : ℝ) + 1)]
+  rw [Finset.sum_congr rfl fun k _ => congrArg₂ (fun x y => x / 2 + y) (hV k) (hU k)]
+  simp only [Fin.sum_const, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
+    div_eq_mul_inv ((M : ℝ) + 1), I₁, I₂, G]
   ring
 
 /-- **Assembly of Proposition 3.2.1.** The derivative of `ν_t(f)` along the cavity path is small

@@ -25,7 +25,6 @@ namespace Lasso
 
 open Filter Topology
 variable {ι : Type*} [Fintype ι]
-set_option linter.unusedFintypeInType false
 
 /-! ## Minimum values and path quantities -/
 

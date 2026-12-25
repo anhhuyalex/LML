@@ -20,6 +20,8 @@ variable are close.
 * `MeasureTheory.norm_integral_sub_le_of_norm_sub_le`: the case where one function is constant.
 * `MeasureTheory.norm_integral_integral_sub_le_of_forall_norm_sub_le`: the bound for iterated
   integrals.
+* `MeasureTheory.norm_integral_integral_sub_le_mul_of_forall_norm_sub_le`: the bound for the means
+  over a countable mixture of probability measures.
 -/
 
 @[expose] public section
@@ -53,5 +55,48 @@ theorem norm_integral_integral_sub_le_of_forall_norm_sub_le [SFinite ν] {F G : 
     ‖∫ x, ∫ y, F (x, y) ∂ν ∂μ - ∫ x, ∫ y, G (x, y) ∂ν ∂μ‖ ≤ ∫ x, ε x ∂μ :=
   norm_integral_sub_integral_le_of_norm_sub_le hF.integral_prod_left hG.integral_prod_left hε
     (ae_of_all _ h)
+
+section Countable
+
+variable {ι : Type*} [Countable ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+  {Ω : ι → Type*} [∀ r, MeasurableSpace (Ω r)] (π : Measure ι) [IsFiniteMeasure π]
+  (ρ : ∀ r, Measure (Ω r)) [∀ r, IsProbabilityMeasure (ρ r)] {f g : ∀ r, Ω r → E} {C : ℝ}
+
+/-- The means of a bounded function over a countable family of probability measures are integrable
+for every finite measure on the index type. -/
+theorem integrable_integral_of_forall_norm_le (hfC : ∀ r x, ‖f r x‖ ≤ C) :
+    Integrable (fun r => ∫ x, f r x ∂ρ r) π :=
+  .of_bound .of_discrete C (ae_of_all _ fun r => by
+    simpa using norm_integral_le_of_norm_le_const (μ := ρ r) (ae_of_all _ (hfC r)))
+
+/-- The difference of the means of two bounded functions over a countable mixture of probability
+measures is the mean of the difference. -/
+theorem integral_integral_sub_of_forall_norm_le (hf : ∀ r, AEStronglyMeasurable (f r) (ρ r))
+    (hg : ∀ r, AEStronglyMeasurable (g r) (ρ r)) (hfC : ∀ r x, ‖f r x‖ ≤ C)
+    (hgC : ∀ r x, ‖g r x‖ ≤ C) :
+    ∫ r, ∫ x, f r x ∂ρ r ∂π - ∫ r, ∫ x, g r x ∂ρ r ∂π = ∫ r, ∫ x, (f r x - g r x) ∂ρ r ∂π := by
+  rw [← integral_sub (integrable_integral_of_forall_norm_le π ρ hfC)
+    (integrable_integral_of_forall_norm_le π ρ hgC)]
+  exact integral_congr_ae (ae_of_all _ fun r => (integral_sub
+    (.of_bound (hf r) C (ae_of_all _ (hfC r))) (.of_bound (hg r) C (ae_of_all _ (hgC r)))).symm)
+
+/-- **Comparison of two means over a countable mixture.** If `‖f - g‖ ≤ c h` for bounded functions,
+then the means of `f` and `g` over the mixture differ by at most `c` times the mean of `h`. -/
+theorem norm_integral_integral_sub_le_mul_of_forall_norm_sub_le {h : ∀ r, Ω r → ℝ}
+    (hf : ∀ r, AEStronglyMeasurable (f r) (ρ r)) (hg : ∀ r, AEStronglyMeasurable (g r) (ρ r))
+    (hh : ∀ r, AEStronglyMeasurable (h r) (ρ r)) (hfC : ∀ r x, ‖f r x‖ ≤ C)
+    (hgC : ∀ r x, ‖g r x‖ ≤ C) (hhC : ∀ r x, |h r x| ≤ C) {c : ℝ}
+    (hfg : ∀ r x, ‖f r x - g r x‖ ≤ c * h r x) :
+    ‖∫ r, ∫ x, f r x ∂ρ r ∂π - ∫ r, ∫ x, g r x ∂ρ r ∂π‖ ≤ c * ∫ r, ∫ x, h r x ∂ρ r ∂π := by
+  rw [← integral_const_mul]
+  refine norm_integral_sub_integral_le_of_norm_sub_le
+    (integrable_integral_of_forall_norm_le π ρ hfC) (integrable_integral_of_forall_norm_le π ρ hgC)
+    ((integrable_integral_of_forall_norm_le π ρ hhC).const_mul c) (ae_of_all _ fun r => ?_)
+  rw [← integral_const_mul]
+  exact norm_integral_sub_integral_le_of_norm_sub_le (.of_bound (hf r) C (ae_of_all _ (hfC r)))
+    (.of_bound (hg r) C (ae_of_all _ (hgC r)))
+    ((Integrable.of_bound (hh r) C (ae_of_all _ (hhC r))).const_mul c) (ae_of_all _ (hfg r))
+
+end Countable
 
 end MeasureTheory

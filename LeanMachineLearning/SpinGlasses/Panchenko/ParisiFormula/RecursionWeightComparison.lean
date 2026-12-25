@@ -55,7 +55,7 @@ theorem parisiRecursion_comp_neg (f : ℝ → ℝ) : ∀ (r : ℕ) (ζ δ : ℕ 
   | r + 1, ζ, δ, x => by
     have e (F : ℝ → ℝ) : ∫ y, F (-(x + δ 0 * y)) ∂gaussianReal 0 1 =
         ∫ y, F (-x + δ 0 * y) ∂gaussianReal 0 1 := by
-      rw [← integral_neg_gaussianReal]
+      rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
       simp only [mul_neg, neg_add, neg_neg]
     simp only [parisiRecursion_succ, parisiRecursion_comp_neg f r]
     rcases eq_or_ne (ζ 0) 0 with h0 | h0

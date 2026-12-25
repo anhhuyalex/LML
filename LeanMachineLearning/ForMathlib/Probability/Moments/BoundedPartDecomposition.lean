@@ -143,8 +143,7 @@ theorem exists_boundedPart (hμ : Integrable (fun x => |x| ^ 3) μ) (hμ1 : ∫ 
     linarith
   have hc4 : |c| ≤ 1 / 4 := by
     have h : p * |c| ≤ 1 / 8 := by
-      rw [← abs_of_nonneg (by linarith : 0 ≤ p), ← abs_mul, hpc, abs_neg]
-      exact b1
+      rwa [← abs_of_nonneg (by linarith : 0 ≤ p), ← abs_mul, hpc, abs_neg]
     linarith only [h, abs_nonneg c, mul_le_mul_of_nonneg_right hp0 (abs_nonneg c)]
   have hc2 : c ^ 2 ≤ 1 / 16 := by
     rw [← sq_abs]
@@ -155,8 +154,7 @@ theorem exists_boundedPart (hμ : Integrable (fun x => |x| ^ 3) μ) (hμ1 : ∫ 
     rw [integral_cond_eq]
     refine le_trans (by linarith : 7 / 8 ≤ ∫ x in A, x ^ 2 ∂μ) (le_mul_of_one_le_left
       (integral_nonneg fun x => sq_nonneg x) ((one_le_inv₀ (by linarith)).2 hp1))
-  have hL : MemLp (fun x : ℝ => x) 2 μ[|A] :=
-    .of_bound aestronglyMeasurable_id B hνA
+  have hL : MemLp (fun x : ℝ => x) 2 μ[|A] := .of_bound aestronglyMeasurable_id B hνA
   have hite {f : ℝ → ℝ} (hf : Integrable f μ) (c : ℝ) :
       ∫ x, (if |x| ≤ B then c else f x) ∂μ = p * c + ∫ x in Aᶜ, f x ∂μ :=
     integral_ite_const hA hf c

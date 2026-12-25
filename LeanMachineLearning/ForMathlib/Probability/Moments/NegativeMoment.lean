@@ -46,6 +46,50 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : Ω → ℝ}
 
+/-- The integral of a normalized power over the half-line where its base is at least one. -/
+private theorem integrableOn_and_integral_Ioi_div_rpow_neg {T p : ℝ} (hT0 : 0 < T) (hp1 : 1 < p) :
+    IntegrableOn (fun t : ℝ => (t / T) ^ (-p)) (Ioi T) ∧
+      ∫ t in Ioi T, (t / T) ^ (-p) = T / (p - 1) := by
+  have h1 : ∀ t ∈ Ioi T, (t / T) ^ (-p) = T ^ p * t ^ (-p) := fun t (ht : T < t) => by
+    rw [div_rpow (hT0.trans ht).le hT0.le, rpow_neg hT0.le, div_inv_eq_mul, mul_comm]
+  have hTT : T ^ p * T ^ (-p + 1) = T := by rw [← rpow_add hT0]; ring_nf; exact rpow_one T
+  refine ⟨IntegrableOn.congr_fun ((integrableOn_Ioi_rpow_of_lt (by linarith : -p < -1)
+    hT0).const_mul (T ^ p)) (fun t ht => (h1 t ht).symm) measurableSet_Ioi, ?_⟩
+  rw [setIntegral_congr_fun measurableSet_Ioi h1, integral_const_mul,
+    integral_Ioi_rpow_of_lt (by linarith) hT0, mul_div_assoc', mul_neg, hTT,
+    show -p + 1 = -(p - 1) by ring, neg_div_neg_eq]
+
+/-- A polynomial lower tail of `Y` is a polynomial upper tail of the negative power `Y ^ (-k)`. -/
+private theorem measure_lt_rpow_neg_le [IsFiniteMeasure P] (hY0 : 0 ≤ᵐ[P] Y) {x₀ c k t : ℝ}
+    (hx₀ : 0 < x₀) (hk : 0 < k)
+    (htail : ∀ x, 0 < x → x ≤ x₀ → P.real {ω | Y ω ≤ x} ≤ (x / x₀) ^ c) (ht : x₀ ^ (-k) ≤ t) :
+    P {ω | t < Y ω ^ (-k)} ≤ ENNReal.ofReal ((t / x₀ ^ (-k)) ^ (-(c / k))) := by
+  have hT0 : 0 < x₀ ^ (-k) := rpow_pos_of_pos hx₀ _
+  have ht0 : 0 < t := hT0.trans_le ht
+  have hinv {y : ℝ} (hy : 0 < y) : (y ^ (-k)) ^ (-k⁻¹) = y := by
+    rw [← rpow_mul hy.le, neg_mul_neg, mul_inv_cancel₀ hk.ne', rpow_one]
+  have hanti {u v : ℝ} (hu : 0 < u) (huv : u ≤ v) : v ^ (-k⁻¹) ≤ u ^ (-k⁻¹) :=
+    rpow_le_rpow_of_nonpos hu huv (by simpa using hk.le)
+  have hxpos : 0 < t ^ (-k⁻¹) := rpow_pos_of_pos ht0 _
+  have hsub : {ω | t < Y ω ^ (-k)} ≤ᵐ[P] {ω | Y ω ≤ t ^ (-k⁻¹)} := by
+    filter_upwards [hY0] with ω hω hmem
+    change t < Y ω ^ (-k) at hmem
+    rcases hω.eq_or_lt with h | h
+    · rw [← h, Pi.zero_apply, zero_rpow (by simpa using hk.ne')] at hmem; linarith
+    · exact (hinv h).symm.trans_le (hanti ht0 hmem.le)
+  calc P {ω | t < Y ω ^ (-k)} ≤ P {ω | Y ω ≤ t ^ (-k⁻¹)} := measure_mono_ae hsub
+    _ = ENNReal.ofReal (P.real {ω | Y ω ≤ t ^ (-k⁻¹)}) :=
+        (ofReal_measureReal (measure_ne_top _ _)).symm
+    _ ≤ ENNReal.ofReal ((t ^ (-k⁻¹) / x₀) ^ c) :=
+        ENNReal.ofReal_le_ofReal (htail _ hxpos ((hanti hT0 ht).trans_eq (hinv hx₀)))
+    _ = ENNReal.ofReal ((t / x₀ ^ (-k)) ^ (-(c / k))) := by
+      congr 1
+      have h₁ : (t ^ (-k⁻¹)) ^ c = t ^ (-(c / k)) := by
+        rw [← rpow_mul ht0.le, show -k⁻¹ * c = -(c / k) by ring]
+      have h₂ : (x₀ ^ (-k)) ^ (-(c / k)) = x₀ ^ c := by
+        rw [← rpow_mul hx₀.le, show -k * -(c / k) = c by field_simp]
+      rw [div_rpow ht0.le hT0.le, div_rpow hxpos.le hx₀.le, h₁, h₂]
+
 /-- **Negative moments from a polynomial lower tail.** On a probability space, if `Y ≥ 0` a.s. and
 `P (Y ≤ x) ≤ (x / x₀)^c` for every `0 < x ≤ x₀`, then for every real `0 < k < c` the negative
 moment `Y^{-k}` is integrable and `E Y^{-k} ≤ x₀^{-k} · c / (c - k)`. -/
@@ -62,44 +106,10 @@ theorem integrable_rpow_neg_of_measureReal_le_le [IsProbabilityMeasure P]
     filter_upwards [hY0] with ω h using rpow_nonneg h _
   have hfm : AEMeasurable (fun ω => Y ω ^ (-k)) P := hYm.pow_const _
   -- the tail of `Y ^ (-k)` above level `t ≥ T`
-  have htailf : ∀ t, T ≤ t → P {ω | t < Y ω ^ (-k)} ≤ ENNReal.ofReal ((t / T) ^ (-p)) := by
-    intro t ht
-    have ht0 : 0 < t := hT0.trans_le ht
-    set x : ℝ := t ^ (-k⁻¹) with hx
-    have hxpos : 0 < x := rpow_pos_of_pos ht0 _
-    have hxx₀ : x ≤ x₀ := by
-      have : x₀ = T ^ (-k⁻¹) := by
-        rw [hT, ← rpow_mul hx₀.le, neg_mul_neg, mul_inv_cancel₀ hk.ne', rpow_one]
-      rw [this, hx]
-      exact rpow_le_rpow_of_nonpos hT0 ht (by simpa using hk.le)
-    have hsub : {ω | t < Y ω ^ (-k)} ≤ᵐ[P] {ω | Y ω ≤ x} := by
-      filter_upwards [hY0] with ω hω hmem
-      change t < Y ω ^ (-k) at hmem
-      rcases hω.eq_or_lt with h | h
-      · rw [← h, Pi.zero_apply, zero_rpow (by simpa using hk.ne')] at hmem; linarith
-      · have h1 : (Y ω ^ (-k)) ^ (-k⁻¹) ≤ x := by
-          rw [hx]; exact rpow_le_rpow_of_nonpos ht0 hmem.le (by simpa using hk.le)
-        rwa [← rpow_mul h.le, neg_mul_neg, mul_inv_cancel₀ hk.ne', rpow_one] at h1
-    calc P {ω | t < Y ω ^ (-k)} ≤ P {ω | Y ω ≤ x} := measure_mono_ae hsub
-      _ = ENNReal.ofReal (P.real {ω | Y ω ≤ x}) := (ofReal_measureReal (measure_ne_top _ _)).symm
-      _ ≤ ENNReal.ofReal ((x / x₀) ^ c) := ENNReal.ofReal_le_ofReal (htail x hxpos hxx₀)
-      _ = ENNReal.ofReal ((t / T) ^ (-p)) := by
-        congr 1
-        rw [hx, hT, hp, div_rpow ht0.le (rpow_pos_of_pos hx₀ _).le,
-          div_rpow (rpow_pos_of_pos ht0 _).le hx₀.le, ← rpow_mul ht0.le, ← rpow_mul hx₀.le,
-          show -k⁻¹ * c = -(c / k) by ring, show -k * -(c / k) = c by field_simp]
+  have htailf : ∀ t, T ≤ t → P {ω | t < Y ω ^ (-k)} ≤ ENNReal.ofReal ((t / T) ^ (-p)) :=
+    fun _ => measure_lt_rpow_neg_le hY0 hx₀ hk htail
   -- the layer cake integral
-  have h1 : ∀ t ∈ Ioi T, (t / T) ^ (-p) = T ^ p * t ^ (-p) := fun t (ht : T < t) => by
-    rw [div_rpow (hT0.trans ht).le hT0.le, rpow_neg hT0.le, div_inv_eq_mul, mul_comm]
-  have hint : IntegrableOn (fun t : ℝ => (t / T) ^ (-p)) (Ioi T) :=
-    IntegrableOn.congr_fun
-      ((integrableOn_Ioi_rpow_of_lt (by linarith : -p < -1) hT0).const_mul (T ^ p))
-      (fun t ht => (h1 t ht).symm) measurableSet_Ioi
-  have hval : ∫ t in Ioi T, (t / T) ^ (-p) = T / (p - 1) := by
-    have hTT : T ^ p * T ^ (-p + 1) = T := by rw [← rpow_add hT0]; ring_nf; exact rpow_one T
-    rw [setIntegral_congr_fun measurableSet_Ioi h1, integral_const_mul,
-      integral_Ioi_rpow_of_lt (by linarith) hT0, mul_div_assoc', mul_neg, hTT,
-      show -p + 1 = -(p - 1) by ring, neg_div_neg_eq]
+  obtain ⟨hint, hval⟩ := integrableOn_and_integral_Ioi_div_rpow_neg hT0 hp1
   have hlin : ∫⁻ ω, ENNReal.ofReal (Y ω ^ (-k)) ∂P ≤ ENNReal.ofReal (T * (c / (c - k))) := by
     rw [lintegral_eq_lintegral_meas_lt P hf0 hfm, ← Ioc_union_Ioi_eq_Ioi hT0.le,
       lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl)]
@@ -240,19 +250,8 @@ theorem lintegral_rpow_neg_eq_lintegral_laplace [SFinite P] (hYm : AEMeasurable 
         ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (k - 1)) * ENNReal.ofReal (exp (-(t * Y ω))) := by
     intro ω hω
     have hval := Real.integral_rpow_mul_exp_neg_mul_Ioi hk hω
-    have hint : IntegrableOn (fun t : ℝ => t ^ (k - 1) * exp (-(Y ω * t))) (Ioi 0) := by
-      have h1 : IntegrableOn (fun t : ℝ => t ^ (k - 1) * exp (-t)) (Ioi 0) := by
-        have h := Real.GammaIntegral_convergent hk
-        exact h.congr_fun (fun t _ => mul_comm _ _) measurableSet_Ioi
-      have hcomp := (MeasureTheory.integrableOn_Ioi_comp_mul_left_iff
-        (f := fun t : ℝ => t ^ (k - 1) * exp (-t)) 0 hω).2 (by simpa using h1)
-      have hconst : IntegrableOn
-          (fun t : ℝ => Y ω ^ (-(k - 1)) * ((Y ω * t) ^ (k - 1) * exp (-(Y ω * t)))) (Ioi 0) :=
-        hcomp.const_mul (Y ω ^ (-(k - 1)))
-      refine hconst.congr_fun (fun t (ht : 0 < t) => ?_) measurableSet_Ioi
-      dsimp only
-      rw [mul_rpow hω.le ht.le, ← mul_assoc, ← mul_assoc, ← rpow_add hω, neg_add_cancel,
-        rpow_zero, one_mul]
+    have hint : IntegrableOn (fun t : ℝ => t ^ (k - 1) * exp (-(Y ω * t))) (Ioi 0) :=
+      .of_integral_ne_zero (hval.trans_ne (by positivity))
     have hlin : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (k - 1) * exp (-(Y ω * t))) =
         ENNReal.ofReal (∫ t in Ioi (0 : ℝ), t ^ (k - 1) * exp (-(Y ω * t))) :=
       (ofReal_integral_eq_lintegral_ofReal hint

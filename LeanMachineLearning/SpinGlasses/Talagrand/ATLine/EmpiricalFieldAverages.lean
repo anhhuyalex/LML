@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
 public import TauCeti.Statistics.Samples.Concentration
 
@@ -52,12 +53,6 @@ theorem integral_comp_mul_add_prod_eq (hf : Measurable f) (hC : ∀ x, |f x| ≤
   integral_prod (fun p : ℝ × ℝ => f (w * p.2 + p.1))
     (.of_bound (hf.comp (by fun_prop)).aestronglyMeasurable C (.of_forall fun _ => hC _))
 
-/-- The mean over the Gaussian variable is an integrable function of the field. -/
-theorem integrable_integral_comp_mul_add (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (w : ℝ) :
-    Integrable (fun y => ∫ z, f (w * z + y) ∂gaussianReal 0 1) ν :=
-  (Integrable.of_bound (μ := ν.prod (gaussianReal 0 1)) (f := fun p : ℝ × ℝ => f (w * p.2 + p.1))
-    (hf.comp (by fun_prop)).aestronglyMeasurable C (.of_forall fun _ => hC _)).integral_prod_left
-
 /-- The square of the magnetization `𝔼 tanh (w Z + y)` is in `[0, 1]`. -/
 theorem sq_integral_tanh_mem_Icc (w y : ℝ) :
     (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ^ 2 ∈ Icc (0 : ℝ) 1 := by
@@ -70,8 +65,9 @@ theorem sq_integral_tanh_mem_Icc (w y : ℝ) :
 /-- The square of the magnetization is an integrable function of the field. -/
 theorem integrable_sq_integral_tanh (w : ℝ) :
     Integrable (fun y => (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ^ 2) ν :=
-  .of_bound ((integrable_integral_comp_mul_add (ν := ν) (f := Real.tanh) (by fun_prop)
-    (fun x => (Real.abs_tanh_lt_one x).le) w).aestronglyMeasurable.pow 2) 1 (.of_forall fun y => by
+  .of_bound ((integrable_integral_comp_of_bound (F := Real.tanh)
+    (Measurable.stronglyMeasurable (by fun_prop)) (fun x => (Real.abs_tanh_lt_one x).le)
+    (g := fun y z => w * z + y) (by fun_prop)).aestronglyMeasurable.pow 2) 1 (.of_forall fun y => by
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       exact (sq_integral_tanh_mem_Icc w y).2)
 
@@ -107,11 +103,12 @@ theorem measureReal_site_averages_ge_le (w : ℝ) (N : ℕ) {s : ℝ} (hs : 0 �
     (g := ![fun y => ∫ z, Real.tanh (w * z + y) ^ 2 ∂gaussianReal 0 1,
       fun y => ∫ z, (1 - Real.tanh (w * z + y) ^ 2) ^ 2 ∂gaussianReal 0 1,
       fun y => (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ^ 2])
-    (Fin.forall_fin_succ.2 ⟨(integrable_integral_comp_mul_add (f := fun x => Real.tanh x ^ 2)
-        (by fun_prop) Real.abs_tanh_sq_le_one w).aemeasurable,
-      Fin.forall_fin_two.2 ⟨(integrable_integral_comp_mul_add
-        (f := fun x => (1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
-          Real.abs_one_sub_tanh_sq_sq_le w).aemeasurable,
+    (Fin.forall_fin_succ.2 ⟨(integrable_integral_comp_of_bound (F := fun x => Real.tanh x ^ 2)
+        (Measurable.stronglyMeasurable (by fun_prop)) Real.abs_tanh_sq_le_one
+        (g := fun y z => w * z + y) (by fun_prop)).aemeasurable,
+      Fin.forall_fin_two.2 ⟨(integrable_integral_comp_of_bound
+        (F := fun x => (1 - Real.tanh x ^ 2) ^ 2) (Measurable.stronglyMeasurable (by fun_prop))
+          Real.abs_one_sub_tanh_sq_sq_le (g := fun y z => w * z + y) (by fun_prop)).aemeasurable,
         (integrable_sq_integral_tanh w).aemeasurable⟩⟩)
     (Fin.forall_fin_succ.2 ⟨.of_forall (h1 (f := fun x => Real.tanh x ^ 2) (fun _ => sq_nonneg _)
         Real.abs_tanh_sq_le_one),

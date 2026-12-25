@@ -202,10 +202,6 @@ theorem hasDerivAt_dilutedCloud_abs_sub_le (hp : 0 < p) (θ : T → (Fin p → S
         p * ((Fintype.card ι : ℝ)⁻¹ * ∑ i, Q i))| ≤
         2 * γ * (∫ x, B x ∂ν) * (p - 1) / Fintype.card ι := by
   intro ε P pn H Q
-  have hB0 : ∀ x, 0 ≤ B x := fun x => by
-    obtain ⟨s⟩ : Nonempty (Fin p → S) := inferInstance
-    exact (abs_nonneg _).trans (hθB x s)
-  have hK0 : 0 ≤ ∫ x, B x ∂ν := integral_nonneg hB0
   have hCpos : (0 : ℝ) < ((Fintype.card ι - 1).choose (p - 1) : ℝ) := by
     rcases Nat.eq_zero_or_pos ((Fintype.card ι - 1).choose (p - 1)) with h | h
     · rw [h] at hl; simp at hl; linarith
@@ -235,7 +231,7 @@ theorem hasDerivAt_dilutedCloud_abs_sub_le (hp : 0 < p) (θ : T → (Fin p → S
   have hH : ∀ (ρ : Equiv.Perm (Fin p)) (v : Fin p → ι), H (v ∘ ρ) = H v := fun ρ v => by
     refine integral_congr_ae (ae_of_all _ fun n => integral_congr_ae (ae_of_all _ fun τ => ?_))
     exact integral_log_sum_exp_add_sub_comp_perm θ ν hθm hexch _ v ρ
-  have key := Finset.abs_inv_mul_sum_clauses_sub_tuple_average_le hp H hK0 hK hH hγ.le hl
+  have key := Finset.abs_inv_mul_sum_clauses_sub_tuple_average_le hp H hK hH hγ.le hl
   have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast hp.ne'
   rw [← mul_sum, ← mul_sum] at *
   refine le_of_eq_of_le (congrArg abs ?_) key

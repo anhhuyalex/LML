@@ -79,13 +79,12 @@ Part II (b)--(c)). From the configuration `σ` with total spin `M = ∑ σ i` an
 `m = M / N`, one heat-bath step chooses a site `i` uniformly and sets it to `s = ±1` with
 probability `(1 + s tanh (β (M - σ i) / N + h)) / 2`; the magnetization becomes `(M - σ i + s) / N`.
 `N` times the expected change differs from `tanh (β m + h) - m` by at most `|β| / N`. -/
-theorem abs_mul_glauber_drift_sub_le (β h : ℝ) {N : ℕ} (hN : N ≠ 0) (σ : Fin N → ℤˣ) :
-    let M : ℝ := ∑ i, ((σ i : ℤ) : ℝ)
-    let p : Fin N → ℝ := fun i => Real.tanh (β * ((M - ((σ i : ℤ) : ℝ)) / N) + h)
+theorem abs_mul_glauber_drift_sub_le {β h : ℝ} {N : ℕ} (hN : N ≠ 0) {σ : Fin N → ℤˣ} {M : ℝ}
+    (hM : M = ∑ i, ((σ i : ℤ) : ℝ)) {p : Fin N → ℝ}
+    (hp : ∀ i, p i = Real.tanh (β * ((M - ((σ i : ℤ) : ℝ)) / N) + h)) :
     |N * ((N : ℝ)⁻¹ * ∑ i, ((1 + p i) / 2 * ((M - ((σ i : ℤ) : ℝ) + 1) / N) +
           (1 - p i) / 2 * ((M - ((σ i : ℤ) : ℝ) - 1) / N)) - M / N) -
         (Real.tanh (β * (M / N) + h) - M / N)| ≤ |β| / N := by
-  intro M p
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
   have hstep (i : Fin N) : (1 + p i) / 2 * ((M - ((σ i : ℤ) : ℝ) + 1) / N) +
       (1 - p i) / 2 * ((M - ((σ i : ℤ) : ℝ) - 1) / N) =
@@ -95,26 +94,25 @@ theorem abs_mul_glauber_drift_sub_le (β h : ℝ) {N : ℕ} (hN : N ≠ 0) (σ :
   have hdrift : N * ((N : ℝ)⁻¹ * ∑ i, ((1 + p i) / 2 * ((M - ((σ i : ℤ) : ℝ) + 1) / N) +
         (1 - p i) / 2 * ((M - ((σ i : ℤ) : ℝ) - 1) / N)) - M / N) =
       (N : ℝ)⁻¹ * ∑ i, p i - M / N := by
-    simp only [hstep]
-    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    change (N : ℝ) * ((N : ℝ)⁻¹ * (N * (M / N) + (N : ℝ)⁻¹ * (∑ i, p i - M)) - M / N) = _
+    simp only [hstep, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib,
+      Fin.sum_const, nsmul_eq_mul, ← hM]
     field_simp
     ring
   have hi (i : Fin N) : |p i - Real.tanh (β * (M / N) + h)| ≤ |β| / N := by
+    rw [hp]
     refine (Real.abs_tanh_sub_tanh_le _ _).trans_eq ?_
     have : β * ((M - ((σ i : ℤ) : ℝ)) / N) + h - (β * (M / N) + h) =
         -(β * ((σ i : ℤ) : ℝ)) / N := by ring
-    rw [this, abs_div, abs_neg, abs_mul, Nat.abs_cast]
+    simp only [this, abs_div, abs_neg, abs_mul, Nat.abs_cast]
     rcases Int.units_eq_one_or (σ i) with hs | hs <;> simp [hs]
   rw [hdrift, sub_sub_sub_cancel_right]
   have havg : (N : ℝ)⁻¹ * ∑ i, p i - Real.tanh (β * (M / N) + h) =
       (N : ℝ)⁻¹ * ∑ i, (p i - Real.tanh (β * (M / N) + h)) := by
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hN']
+    simp only [Finset.sum_sub_distrib, Fin.sum_const, nsmul_eq_mul, mul_sub,
+      inv_mul_cancel_left₀ hN']
   rw [havg, abs_mul, abs_of_nonneg (inv_nonneg.2 (Nat.cast_nonneg N))]
   refine (mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
     (Finset.sum_le_sum fun i _ => hi i)) (by positivity)).trans_eq ?_
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, inv_mul_cancel_left₀ hN']
+  rw [Fin.sum_const, nsmul_eq_mul, inv_mul_cancel_left₀ hN']
 
 end SpinGlasses

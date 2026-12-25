@@ -44,7 +44,7 @@ Order for what is left: step 16 first, because its hard part is done; then one s
   - [ ] **12c. The larger region (10.1).** Only large β is new. It needs Theorem 10.3.1 (localization around a random centre) and a curvature bound on that ball. The part about the equations is ready: contraction, a unique solution, and its dependence on h hold in the whole region.
 - [x] **14. Sphere with random signs (L).** Section 8.5 of Volume II: the same theorems when the Gaussian entries are replaced by independent signs. It was missing from the first version of this plan. Steps 1–3 of 8 are done (23 December): the mass of a random half-space is rarely very small also when single coordinates of the vectors are large, which the sphere needs (`exists_forall_measureReal_halfspace_le_exp_of_abs_le` for bounded entries, `exists_forall_measureReal_halfspace_le_rpow` for a third moment). The theorem for the cube is a special case and no longer assumes 0 ≤ c. Steps 4 and 5 are done too: all factors can be replaced at once for rows with independent entries, and the hypotheses hold for every product reference measure with bounded densities and Gaussian tails, at every exponential rate of the truncation (`exists_forall_integral_log_max_sub_log_max_prod_pi_le_of_moments`, `ProductReferenceFactorReplacement.lean`). The weights need not be log-concave. Steps 6 and 7 are done as well: with a Gaussian confinement and below density 2, the hard-constraint formula holds for all independent entries with mean 0, variance 1 and bounded third absolute moments, in mean and in probability, and with exponentially small errors for bounded entries such as signs (`RandomPatternHardPartition.lean`). There is no external field, which the sphere does not need. Step 8 is done (23 December): the passage from the Gaussian confinement to the sphere is one theorem for any random rows (`exists_forall_measureReal_gardnerVolume_le_of_confined`, `Gardner/SphereFromConfinement.lean`). It gives Gardner’s formula on the sphere for independent entries with mean 0, variance 1 and bounded third moments, with exponentially small errors for bounded entries such as signs, and emptiness from the critical density on (`Gardner/RandomPatternSphere.lean`). The Gaussian theorems of items 2 and 7 now follow from the same passage. Two misprints of Section 8.5 are recorded in the blueprint: the factor in (8.141) and (8.143), with a counterexample in Lean, and the scale after (8.144), without a Lean proof. **Sub-Gaussian entries (23 December):** all the exponential bounds above now hold for independent sub-Gaussian entries with a common variance proxy; bounded entries and Gaussian entries are special cases, and the four Gaussian theorems on the sphere are derived from the general one.
 - [x] **15. Second reading and axiom check (S).** Done 23 December: no false statement, and only the three standard axioms. The findings are items 17 and 18. For steps 3, 7, 8, 9, 11 and 12a. All six were proved in one day, so an independent look at the statements is worth more than another theorem.
-- [x] **Remove the definition `axisScaling` (S).** Requested and done 23 December. The map is written as `s • id + (1 - s) • K.starProjection`, with a scoped notation, and the helper lemmas hold for every subspace with an orthogonal projection, over ℝ and ℂ (`SmulIdAddSmulStarProjection.lean`). Elaboration of the Hopfield files costs about 50% more.
+- [x] **Remove the definition `axisScaling` (S).** Requested and done 23 December: the map was written out, with a scoped notation. Changed on 24 December with the approval of the user: the map is now one definition for every subspace with an orthogonal projection, over ℝ and ℂ, `Submodule.orthogonalScaling` in `ForMathlib/Analysis/InnerProductSpace/OrthogonalScaling.lean`. The 25 files that use it need 36% fewer heartbeats than with the notation.
 - [ ] **16. Interpolators at density 1 and above (M).** Step 9 assumes α < 1, and it is not known whether that is necessary. [Camilli, Contucci and Mingione](https://arxiv.org/abs/2612.04291) (preprint) prove the max–min formula for soft concave constraints at every density, but with one penalty shared by all constraints. Their lower bound uses adaptive interpolation, the tool M10 needs. Their lower bound allows one penalty per constraint; their upper bound does not. *Plan of 23 December:* extend the chain to density below 2, with the adaptive interpolation for both bounds, for monotone concave penalties (the penalties for half-spaces are monotone). The upper bound is a new argument, which was recomputed once and is not in Lean. The riskiest step comes first: a positive lower bound for the confinement on the whole path. It uses that the half-spaces have a common cone below density 2, so density 2 and above is not covered. *Done 23 December, the first part at t = 0:* below density 2 the confinement can be chosen so that the mean self-overlap has any prescribed value, with bounds that do not depend on N (`exists_confinement_integral_selfOverlap_eq`). *Done as well:* the overlaps along the path, the choice of confinement along the path, and both bounds, so the minimax formula holds for soft constraints below density 2, with error K/√N (`exists_free_energy_minimax_bounds_of_load_lt_two`, `PathMinimax.lean`). *Next:* hard constraints and the volume in balls for densities in [1, 2).
   - *State at `f328888e`:* the max–min formula for soft constraints is proved at every load below 2, with error O(N^(−1/2)) and one penalty for each constraint (`PathMinimax.lean`, `exists_abs_free_energy_sub_iSup_iInf_le`). From load 1 on, each penalty must be bounded below on one half-line. Left: hard constraints, the sphere, and the interpolator theorem.
 
@@ -336,7 +336,7 @@ No counterpart was found in Mathlib for `TendstoInDistribution.prodMap`, `varian
 
 A third search looked at the general lemmas of audit rounds 22 to 24.
 
-- **Maurey's lemma.** Tau Ceti has it for the convex hull (`TauCeti.maurey_convexHull`) and for a finite convex combination (`TauCeti.exists_norm_sub_inv_smul_sum_sq_le`). `maureySamplingExistence` in `Optimization/Approximation/Sampling.lean` states the same result with `B` for `b ^ 2`. The versions for random vectors have no counterpart. Changing this file needs a decision of the user.
+- **Maurey's lemma.** Tau Ceti has it for the convex hull (`TauCeti.maurey_convexHull`) and for a finite convex combination (`TauCeti.exists_norm_sub_inv_smul_sum_sq_le`). The proof of LML was replaced by it on 2026-12-24. The versions for random vectors have no counterpart in Tau Ceti; they are in `Optimization/Approximation/MaureySampling.lean`.
 - **Taylor's theorem on a normed space.** Mathlib has the remainder in integral form (`map_add_eq_sum_add_integral_iteratedFDeriv`), not the Lagrange form. `ContDiff.exists_sub_sum_iteratedFDeriv_eq` stays. Its conclusion should say that the point lies in `(0, 1)`.
 - **Chain rule in one coordinate.** Done in audit round 27: `hasDerivAt_comp_mul_update_add` (`DerivUpdate.lean`) replaces the three special lemmas of the V-statistics files.
 - **Hölder's inequality for a pair of replicas.** The version for finite state spaces was a special case of `integral_integral_pair_holder_prob` (`ReplicaPairBound.lean`, any state space). It is deleted in round 25.
@@ -344,12 +344,85 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 **Fourth search (rounds 24 and 25).**
 
 - Done: `integral_apply_snd_mul_pi_prod_stdGaussian_eq` had no user and was a special case of `integral_apply_snd_smul_pi_prod_eq`; it is deleted.
-- To do: `abs_log_integral_exp_le_integral_abs` (exponent at most 0) and `abs_log_integral_exp_le_exp_mul_integral_abs` (exponent bounded in absolute value) should follow from one bound for an exponent at most `a` almost everywhere, with constant `exp (max a 0)`.
-- To do: gather the scalar bounds on `exp t - 1` (`abs_exp_sub_one_le_abs_mul_exp_abs`, `Real.abs_exp_sub_one_le_abs_add_sq_mul_exp`, `abs_exp_sub_one_sub_le_sq_mul_exp_abs`) in one file under `ForMathlib/Analysis/SpecialFunctions`. Compare them with Tau Ceti's `norm_exp_sub_one_le` and its second-order version in `Analysis/Normed/Algebra/Exponential.lean`.
-- To do: state `measurePreserving_smul_add_sub_smul` for `stdGaussian E` on a finite-dimensional inner product space, and compare it with `stdGaussian_eq_map_prod_orthogonal`.
-- To do: state `measurePreserving_units_mul_pi` for measures invariant under negation on a measurable group.
-- To check: the derivative theorems for replica averages should all be derived from `hasDerivAt_integral_pi_tilted_moving_of_integrable`.
+- Partly done (round 30): `TiltedSecondOrder.lean` has one bound for an integrable exponent at most `a`, with constant `exp a` for `0 ≤ a`. The case `a = 0` in `LogPartitionSqrtPath.lean` is still to be derived from it.
+- Done (round 30): the bounds on `exp t - 1` are in `ForMathlib/Analysis/SpecialFunctions/ExpSubOneBound.lean` and follow from Tau Ceti's lemmas.
+- Done (round 31): `measurePreserving_smul_add_sub_inner_smul` is stated for `stdGaussian E`; the coordinate version follows from it, and `stdGaussian_eq_map_prod_orthogonal` follows from Tau Ceti.
+- Done (round 31): `measurePreserving_units_zsmul_pi` holds for measures invariant under negation on additive groups.
+- Checked (round 30): the derivative theorems for replica averages follow from the general ones where that is possible; the report `audit_hopfield.md` lists the others with the reason.
 - Keep: `tendsto_integral_of_tendsto_integral_norm_sub` differs from Mathlib's `tendsto_integral_of_L1`, because the probability space varies.
+
+**Fifth search (rounds 28 to 32).** Nine queries with octo-search (Mathlib and this repository), and a text search in Mathlib and Tau Ceti.
+
+- To do: `map_comap_subtypeVal_of_measure_eq_one` in `TransportCostMomentLimitClosed.lean` is Tau Ceti's `Measure.map_comap_subtype_coe_eq_self`, which assumes that the complement has measure zero. Delete ours and use Tau Ceti's.
+- To do: `integrable_integral_nat_of_abs_le` and `abs_integral_integral_sub_nat_le` in `Poisson/MixtureConvergence.lean` need the index `ℕ` only for measurability. State them for a countable index type in which all sets are measurable, and choose names without `nat`.
+- Optional: `norm_integral_poissonMeasure_le_of_norm_le_add_cube` treats one polynomial, `B n + C n ^ 3`. A bound by a finite sum of Poisson moments would contain it and `norm_integral_poissonMeasure_le_of_norm_le`. Only worth doing if a third case appears.
+- Checked, no duplicate: `abs_integral_withDensity_sub_le_of_le_of_nonneg` already follows from `abs_integral_mul_sub_integral_mul_le_of_integral_eq`; the search found no version in Mathlib of `Measurable.finSnoc`, `ProbabilityMeasure.tendsto_map_iff_of_isInducing` or `norm_sub_le_two_of_ae_nonneg_of_integral_eq_one`.
+
+**Sixth search (rounds 33 and 34).** Three queries with octo-search, and a text search in Mathlib and Tau Ceti.
+
+- Done 24 December (`ForMathlib/Probability/Gibbs/ReplicaPairHolder.lean`; the file named here is deleted). The task was: the lemmas of `CavityMethod/SKCavityHolder.lean` (`sk_replica_holder`, `sk_replica_holder_dev_dev`, `sk_nested_replica_pair_sum_le`, `exists_replica_pair_weights`) are stated for spin configurations and Gaussian couplings, but their proofs use only a finite configuration space, a measurable random energy and a probability measure for the disorder. State them for these, with any nonnegative function of two configurations in place of the overlap deviation, in `ForMathlib/Probability/Gibbs/`, without `sk` in the names. The versions for the SK model then follow by inserting the energy, and are deleted if they have no use of their own.
+- Checked, no duplicate: `Measure.exists_tilted_pi_sum_eq_pi` is used by the lemmas that need it; `ConcaveOn.exists_isFixedPt_of_mapsTo_Icc` has no version in Mathlib; `SpinGlasses.exists_tendsto_iterate_of_monotone` already follows from `MonotoneOn.exists_tendsto_iterate_of_apply_le`.
+
+**Seventh search (rounds 35 to 37).** Six queries with octo-search (Mathlib and this repository).
+
+- To do: `integral_sq_mul_integral_abs_le_integral_abs_pow_three` (`LindebergReplacement.lean`) is a case of Chebyshev's association inequality. State it for all natural exponents and a function with values in a normed group, `E ‖X‖^p · E ‖X‖^q ≤ E ‖X‖^(p+q)`, prove it from `integral_mul_integral_le_integral_mul`, and put it in `ChebyshevAssociation.lean`.
+- To do: `one_le_integral_abs_pow_three` has its own proof, but it is a case of Lyapunov's inequality `integral_rpow_le_integral_rpow_rpow`. State it for a general exponent, or derive it.
+- To do: `abs_log_integral_le_of_bounds` (no use in Lean, one in the blueprint) is `abs_log_integral_exp_le_of_ae_abs_le` for the logarithm of the function. Derive it or delete it, and correct the blueprint reference.
+- To do: `sum_ite_eq_dotProduct` is a general lemma in a Hanen file, and `abs_inv_factorial_mul_le` only says that dividing by a factorial does not increase the absolute value. Move or inline them.
+- Checked, keep: `Integrable.ae_eq_of_withDensity_ofReal_eq` is the real-valued form of Mathlib's `withDensity_eq_iff` and is proved from it; `integral_centered_mul_centered_pi` is proved from `integral_mul_four_eval_pi`; `abs_log_sum_gibbsWeight_mul_exp_le` is a two-line consequence of the bound for log-sum-exp.
+
+**Eighth search (rounds 38 to 41).** Nine queries with octo-search (Mathlib and this repository).
+
+- Done in round 44 (`variance_log_sum_exp_add_sum_le_sum_sq`): `variance_log_sum_exp_add_sum_le_of_abs_le` (`Gibbs/IndependentEnergyTerms.lean`) has one bound `C` for all energy terms. State it with a bound `C a` for each term and the result `∑ a, C a ^ 2`, like `hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral`, and derive it from that theorem if possible.
+- First part done in round 44: `SimpleGraph.abs_integral_integral_sub_le` (`BinomialRandomGraph.lean`) is a case of `norm_integral_integral_sub_le_mul_of_forall_norm_sub_le`. Delete it. The private lemma of the same name in `Hopfield/ReplicaSymmetricConvergence.lean` should follow from `norm_integral_sub_le_of_norm_sub_le`.
+- Done in round 45: `sum_sq_integral_le` (bounded real functions) is a case of `sum_sq_norm_integral_le`. Use the general theorem and delete the special case.
+- Checked, no duplicate found: `isLittleO_rpow_rpow_atTop` (Mathlib has the statement for natural exponents only), `IsSeqCompact.eventually_forall_mem_of_forall_tendsto`, `tendsto_integral_norm_comp_sub_of_tendsto_ae`. `integral_log_sum_exp_sum_le_of_forall_integral` is already derived from the theorem for classes of configurations.
+
+**Ninth search (rounds 42 and 43).** Four queries with octo-search, and a text search in Mathlib, Tau Ceti and this repository.
+
+- Done in round 45: `sq_sign_rect_le` (`OverlapSecondMoments/SKSecondMoment.lean`) and `abs_flagged_factor_le` (`SKOverlapCLTFreshContractions.lean`) bound products of two differences of signs. Derive them from the lemmas on units in `ForMathlib/Data/Int/Order/Units.lean`, or use these lemmas directly.
+- To do: `eq_of_hasDerivAt_zero_of_continuousOn` is stated on `[0, ∞)`. State it on `[a, ∞)`. Mathlib's `constant_of_has_deriv_right_zero` also needs the derivative at the left end point, so the lemma is not a duplicate.
+- Optional: `HasDerivAt.adjoint` is stated for real spaces. For complex spaces it holds for a real parameter. There is no caller for this at present.
+- Checked, keep: `hasDerivAt_integral_integral_pi_tilted_of_confining` (Haar measure, confining energy) is not a case of `hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope` (finite measure). No version in Mathlib or Tau Ceti was found of `HasDerivAt.adjoint`.
+
+**Tenth search (rounds 44 to 46).** Twelve queries with octo-search on the general lemmas that are new in these rounds, and a text search in this repository.
+
+- To do: `NTK.tendsto_measure_of_eventually_good_events` (`Optimization/NTK/Training/TwoLayer/FiniteHorizon.lean`) and its corollary `tendsto_measure_exists_gt_of_good_events` do not mention a network. Move them to `ForMathlib`, for any index type and filter. The corollary can use any index set `S` in place of a set of times.
+- To do: `Lasso.IsPositiveSemidefinite` (`Optimization/Lasso/Basic.lean`) says the same as Mathlib's `Matrix.PosSemidef` for real matrices. Use Mathlib's definition. `Lasso.exists_psd_range_inverse` then follows directly from `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`.
+- To do: `abs_inv_mul_sum_le_of_div_le` (`Perceptron/ParisiFormula/PatternArrayCompactness.lean`) is a bound on a normalized finite sum. Move it to `ForMathlib/Data/Finset/SumBound.lean`, for a finite set and an ordered field, or derive it from the lemmas there. That folder is reserved at present, so this waits.
+- To do: the docstring of `Lasso.pseudoInverseSeminorm` describes how the file was written, not the mathematics. Rewrite it.
+- Checked, keep: `LipschitzWith.dist_le_mul_sum_dist` (one Lipschitz constant, any metric spaces) is not a case of `dist_le_sum_of_dist_update_le` (one constant for each coordinate, a condition on a set, all coordinates in the same space). `variance_log_sum_exp_add_sum_le_of_abs_le` is the case of a constant bound of `variance_log_sum_exp_add_sum_le_sum_sq`, is derived from it, and has two callers. `integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le` starts from a bound around a point `m`, so the lemmas on `HasSubgaussianMGF` do not contain it.
+- Checked, no earlier version found in Mathlib or in this repository: `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`, `charFun_map_prod` (Mathlib has only sums of independent variables), `integral_pi_prod_prod_smul_comp_fst`.
+
+**Eleventh search (rounds 47 to 49).**
+
+Thirteen queries with octo, on the general lemmas that are new in these rounds. The index of octo is
+older than these rounds, so every hit was compared with the newest tree.
+
+To do:
+
+- The radial truncation `x ↦ (b / max b ‖x‖) • x` has its lemmas in two places.
+  `TransportCostMomentCompact.lean` proves that it has values in the ball and is continuous.
+  `ForwardFlow.lean` proves that it is 2-Lipschitz, and proves the ball bound a second time inside
+  `exists_lipschitzWith_eq_on_ball`. One file for this map, with weakest hypotheses.
+- `coeff_eq_of_forall_signs` and `coeff_eq_and_const_eq_of_forall_signs` are statements of linear
+  algebra inside the Talagrand folder. They belong next to the other sums over signs in
+  `HypercubeProduct.lean`, for coefficients in a module where `2 • x = 0` implies `x = 0`.
+
+Looked at and kept:
+
+- `ext_of_Ioi_of_lt`: Mathlib has `ext_of_Ici` for finite measures and `ext_of_Ioc` for locally
+  finite ones. Ours allows infinite mass near the left end point, which Poisson clouds need.
+- `exists_tendsto_div_atTop_of_superadditive_or_subadditive`: follows from our Fekete lemma, and
+  joins two cases that several limits of free energies need.
+- `gronwall_exponential_decay_Icc` is already derived from Tau Ceti, and the backward version from it.
+- `sum_exp_h_mul_spin` and `sum_exp_mul_add_shift` are already short corollaries of
+  `Real.sum_exp_sum_units_mul_eq_prod`. Both have several uses.
+- `integral_dev_mul_dev` is Mathlib's `covariance_eq_sub` with names for the means. It is used twice
+  and is part of a blueprint entry.
+- `measurePreserving_restrict_infinitePi`: the form of Mathlib's
+  `Measure.map_infinitePi_infinitePi_of_inj` with a finite product as target; more than ten uses.
+- `gd_potential_step` already contains the convex and the strongly convex step.
 
 ## Risks
 

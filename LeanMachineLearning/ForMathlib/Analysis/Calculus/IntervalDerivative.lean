@@ -78,74 +78,6 @@ theorem hasDerivWithinAt_Icc_of_continuous_derivative {E : Type*}
         (Ioo_mem_nhdsLT hab) hlim).mono Icc_subset_Iic_self
     · exact (hd x ⟨hax, hxb⟩).hasDerivWithinAt
 
-/-- **Second-order Taylor remainder on `[0, 1]` from an interior second-derivative bound**,
-for `φ` valued in any real normed space: if `φ` and `φ'` are continuous on `[0, 1]`,
-`HasDerivAt φ (φ' v) v` on `(0, 1)`, and `φ'` has derivative of norm at most `C` at every
-`v ∈ (0, 1)`, then `‖φ 1 - φ 0 - φ' 0‖ ≤ C / 2`. -/
-theorem norm_sub_sub_deriv_zero_le_half_of_Ioo {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {φ φ' : ℝ → E} {C : ℝ}
-    (hφ_cont : ContinuousOn φ (Icc 0 1))
-    (hφ'_cont : ContinuousOn φ' (Icc 0 1))
-    (hφ_der : ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt φ (φ' v) v)
-    (hφ'_der : ∀ v ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt φ' d v ∧ ‖d‖ ≤ C) :
-    ‖φ 1 - φ 0 - φ' 0‖ ≤ C / 2 := by
-  let g (v : ℝ) : E := φ v - φ 0 - v • φ' 0
-  have hg_cont : ContinuousOn g (Icc 0 1) :=
-    (hφ_cont.sub continuousOn_const).sub (continuousOn_id.smul continuousOn_const)
-  have hg_der_oo : ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt g (φ' v - φ' 0) v := fun v hv => by
-    have h1 := (hφ_der v hv).sub_const (φ 0)
-    have h2 := h1.sub ((hasDerivAt_id v).smul_const (φ' 0))
-    exact h2.congr_deriv (by simp)
-  have hg_right : ∀ v ∈ Ico (0 : ℝ) 1, HasDerivWithinAt g (φ' v - φ' 0) (Ici v) v := by
-    intro v hv
-    rcases hv.1.eq_or_lt with rfl | hv_pos
-    · have hg_diff_oo : DifferentiableOn ℝ g (Ioo 0 1) :=
-        fun x hx => (hg_der_oo x hx).differentiableAt.differentiableWithinAt
-      have hg_cwa : ContinuousWithinAt g (Ioo 0 1) 0 :=
-        (hg_cont 0 ⟨le_rfl, zero_le_one⟩).mono Ioo_subset_Icc_self
-      have hderiv_eq : deriv g =ᶠ[𝓝[>] (0 : ℝ)] fun x => φ' x - φ' 0 := by
-        filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with x hx
-        exact (hg_der_oo x hx).deriv
-      have hφ'_lim : Tendsto (fun x => φ' x - φ' 0) (𝓝[>] (0 : ℝ)) (𝓝 (φ' 0 - φ' 0)) := by
-        have hc0 : ContinuousWithinAt (fun x => φ' x - φ' 0) (Icc 0 1) 0 :=
-          (hφ'_cont.sub continuousOn_const) 0 ⟨le_rfl, zero_le_one⟩
-        exact hc0.mono_of_mem_nhdsWithin (Icc_mem_nhdsGT zero_lt_one)
-      exact hasDerivWithinAt_Ici_of_tendsto_deriv hg_diff_oo hg_cwa
-        (Ioo_mem_nhdsGT zero_lt_one) (hφ'_lim.congr' hderiv_eq.symm)
-    · exact (hg_der_oo v ⟨hv_pos, hv.2⟩).hasDerivWithinAt
-  choose! φ'' hφ''_d hφ''_b using hφ'_der
-  have hlip_φ' : ∀ v ∈ Ico (0 : ℝ) 1, ‖φ' v - φ' 0‖ ≤ C * v := by
-    intro v hv
-    rcases hv.1.eq_or_lt with rfl | hv_pos
-    · simp
-    · have key : ∀ ε ∈ Ioo 0 v, ‖φ' v - φ' ε‖ ≤ C * (v - ε) := fun ε hε => by
-        have := (convex_Ioo (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
-          (f := φ') (f' := φ'') (fun t ht => (hφ''_d t ht).hasDerivWithinAt)
-          (fun t ht => hφ''_b t ht) ⟨hε.1, hε.2.trans_le hv.2.le⟩ ⟨hv_pos, hv.2⟩
-        rwa [Real.norm_eq_abs, abs_of_pos (sub_pos.2 hε.2)] at this
-      have hlim : Tendsto φ' (𝓝[>] (0 : ℝ)) (𝓝 (φ' 0)) :=
-        (hφ'_cont 0 ⟨le_rfl, zero_le_one⟩).tendsto.mono_left
-          (nhdsWithin_le_of_mem (Icc_mem_nhdsGT zero_lt_one))
-      have h1 : Tendsto (fun ε => ‖φ' v - φ' ε‖) (𝓝[>] (0 : ℝ)) (𝓝 ‖φ' v - φ' 0‖) :=
-        (tendsto_const_nhds.sub hlim).norm
-      have h2 : Tendsto (fun ε : ℝ => C * (v - ε)) (𝓝[>] (0 : ℝ)) (𝓝 (C * (v - 0))) :=
-        ((continuous_const.mul (continuous_const.sub continuous_id)).tendsto 0).mono_left
-          nhdsWithin_le_nhds
-      have := le_of_tendsto_of_tendsto h1 h2
-        (Filter.mem_of_superset (Ioo_mem_nhdsGT hv_pos) fun ε hε => key ε hε)
-      simpa using this
-  have hbound := image_norm_le_of_norm_deriv_right_le_deriv_boundary
-    (f := g) (a := 0) (b := 1)
-    (B := fun v => C * v ^ 2 / 2)
-    (B' := fun v => C * v)
-    hg_cont hg_right (by simp [g])
-    (fun v => by
-      have h := ((hasDerivAt_pow 2 v).const_mul C).div_const 2
-      exact h.congr_deriv (by push_cast; ring))
-    hlip_φ' (x := 1) ⟨zero_le_one, le_rfl⟩
-  dsimp only [g] at hbound
-  simpa using hbound
-
 /-- If `f : ℝ → E` (valued in any real normed space) is continuous on `[a, b]` and has
 derivative of norm at most `C` on `(a, b)`, then `‖f y - f x‖ ≤ C * |y - x|` for all
 `x, y ∈ [a, b]`. -/
@@ -172,6 +104,41 @@ theorem norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo {E : Type*} [NormedAdd
   refine le_on_closure hin ?_ ?_ hxy
   · rw [hcl]; exact hcont.norm
   · rw [hcl]; exact (continuous_const.mul (continuous_snd.sub continuous_fst).abs).continuousOn
+
+/-- **Second-order Taylor remainder on `[0, 1]` from an interior second-derivative bound**,
+for `φ` valued in any real normed space: if `φ` and `φ'` are continuous on `[0, 1]`,
+`HasDerivAt φ (φ' v) v` on `(0, 1)`, and `φ'` has derivative of norm at most `C` at every
+`v ∈ (0, 1)`, then `‖φ 1 - φ 0 - φ' 0‖ ≤ C / 2`. -/
+theorem norm_sub_sub_deriv_zero_le_half_of_Ioo {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {φ φ' : ℝ → E} {C : ℝ}
+    (hφ_cont : ContinuousOn φ (Icc 0 1))
+    (hφ'_cont : ContinuousOn φ' (Icc 0 1))
+    (hφ_der : ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt φ (φ' v) v)
+    (hφ'_der : ∀ v ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt φ' d v ∧ ‖d‖ ≤ C) :
+    ‖φ 1 - φ 0 - φ' 0‖ ≤ C / 2 := by
+  let g (v : ℝ) : E := φ v - φ 0 - v • φ' 0
+  have hg_cont : ContinuousOn g (Icc 0 1) :=
+    (hφ_cont.sub continuousOn_const).sub (continuousOn_id.smul continuousOn_const)
+  have hg_der : ∀ v ∈ Icc (0 : ℝ) 1, HasDerivWithinAt g (φ' v - φ' 0) (Icc 0 1) v :=
+    hasDerivWithinAt_Icc_of_continuous_derivative zero_lt_one g _ hg_cont
+      (hφ'_cont.sub continuousOn_const) fun v hv => by
+        have h := ((hφ_der v hv).sub_const (φ 0)).sub ((hasDerivAt_id v).smul_const (φ' 0))
+        exact h.congr_deriv (by rw [one_smul])
+  have hbound := image_norm_le_of_norm_deriv_right_le_deriv_boundary
+    (f := g) (a := 0) (b := 1)
+    (B := fun v => C * v ^ 2 / 2)
+    (B' := fun v => C * v)
+    hg_cont (fun v hv => (hg_der v (Ico_subset_Icc_self hv)).mono_of_mem_nhdsWithin
+      (Icc_mem_nhdsGE_of_mem hv)) (by simp [g])
+    (fun v => by
+      have h := ((hasDerivAt_pow 2 v).const_mul C).div_const 2
+      exact h.congr_deriv (by push_cast; ring))
+    (fun v hv => by
+      have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hφ'_cont hφ'_der
+        (left_mem_Icc.2 zero_le_one) (Ico_subset_Icc_self hv)
+      rwa [sub_zero, abs_of_nonneg hv.1] at h) (x := 1) ⟨zero_le_one, le_rfl⟩
+  dsimp only [g] at hbound
+  simpa using hbound
 
 /-- A weighted bound on the second derivative controls the remainder based at the left end.
 The second derivative may grow as the reciprocal of the distance to the right end. -/
@@ -202,33 +169,18 @@ theorem norm_sub_sub_smul_le_of_weighted_hasDerivAt
       (hf.mono (Icc_subset_Icc le_rfl hy.2.le)).add
         ((continuous_const.sub continuous_id).continuousOn.smul
           (hd'.mono (fun x hx => ⟨hx.1, hx.2.trans_lt hy.2⟩)))
-    have hin (x : ℝ) (hx : x ∈ Ioc a y) : ‖H y - H x‖ ≤ C * (y - x) := by
-      have hD (z : ℝ) (hz : z ∈ Icc x y) :
-          ∃ e, HasDerivAt H e z ∧ ‖e‖ ≤ C := by
-        have hz' : z ∈ Ioo a b := ⟨hx.1.trans_le hz.1, hz.2.trans_lt hy.2⟩
-        obtain ⟨e, he, hb⟩ := hsecond z hz'
-        have h1 : HasDerivAt (fun w : ℝ => y - w) (-1) z :=
-          (hasDerivAt_id z).const_sub y
-        refine ⟨(y - z) • e, ?_, ?_⟩
-        · have h := (hder z hz').add (h1.smul he)
-          refine h.congr_deriv ?_
-          simp only [neg_smul, one_smul]
-          abel
-        · rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr hz.2)]
-          exact (mul_le_mul_of_nonneg_right (sub_le_sub_right hy.2.le _) (norm_nonneg e)).trans hb
-      choose! e he heb using hD
-      exact norm_image_sub_le_of_norm_deriv_le_segment'
-        (fun z hz => (he z hz).hasDerivWithinAt) (fun z hz => heb z (Ico_subset_Icc_self hz))
-        y ⟨hx.2, le_rfl⟩
-    have ha : a ∈ closure (Ioc a y) := by
-      rw [closure_Ioc hay.ne]
-      exact ⟨le_rfl, hay.le⟩
-    have hc : ContinuousOn (fun x => ‖H y - H x‖) (closure (Ioc a y)) := by
-      rw [closure_Ioc hay.ne]
-      exact (continuousOn_const.sub hH).norm
-    simpa only [H, sub_self, zero_smul, add_zero] using
-      le_on_closure hin hc
-        ((continuous_const.mul (continuous_const.sub continuous_id)).continuousOn) ha
+    have hD (z : ℝ) (hz : z ∈ Ioo a y) : ∃ e, HasDerivAt H e z ∧ ‖e‖ ≤ C := by
+      have hz' : z ∈ Ioo a b := ⟨hz.1, hz.2.trans hy.2⟩
+      obtain ⟨e, he, hb⟩ := hsecond z hz'
+      refine ⟨(y - z) • e, ?_, ?_⟩
+      · refine ((hder z hz').add (((hasDerivAt_id z).const_sub y).smul he)).congr_deriv ?_
+        simp only [id, neg_smul, one_smul]
+        abel
+      · rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr hz.2.le)]
+        exact (mul_le_mul_of_nonneg_right (sub_le_sub_right hy.2.le _) (norm_nonneg e)).trans hb
+    have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hH hD (left_mem_Icc.2 hay.le)
+      (right_mem_Icc.2 hay.le)
+    simpa only [H, sub_self, zero_smul, add_zero, abs_of_pos (sub_pos.2 hay)] using h
   intro y hy
   have hy' : y ∈ closure (Ico a b) := by rwa [closure_Ico hab.ne]
   have hc : ContinuousOn (fun y => ‖f y - (f a + (y - a) • d a)‖) (closure (Ico a b)) := by
@@ -279,8 +231,7 @@ theorem Convex.norm_sub_le_of_forall_hasDerivAt_line {E F : Type*} [AddCommGroup
     have h1 : HasDerivAt (fun s : ℝ => g (x + t • (y - x) + s • (y - x))) d (t - t) := by
       rwa [sub_self]
     refine (h1.comp_sub_const t t).congr_of_eventuallyEq (Eventually.of_forall fun s => ?_)
-    change g (x + s • (y - x)) = g (x + t • (y - x) + (s - t) • (y - x))
-    rw [add_assoc, ← add_smul, add_sub_cancel]
+    simp only [add_assoc, ← add_smul, add_sub_cancel]
   choose! d hd hdb using hder
   have h01 := norm_image_sub_le_of_norm_deriv_le_segment_01'
     (f := fun t : ℝ => g (x + t • (y - x))) (fun t ht => (hd t ht).hasDerivWithinAt)

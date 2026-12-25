@@ -18,7 +18,8 @@ parameter of the energy.
 
 ## Main statements
 
-* `MeasureTheory.replicaDiff_finsetSum_of_confining`: additivity in the one-replica observable.
+* `MeasureTheory.replicaDiff_finsetSum_of_confining`,
+  `MeasureTheory.replicaDiff_add_sum_mul_of_confining`: linearity in the one-replica observable.
 * `MeasureTheory.norm_integral_pi_tilted_le_of_confining`: a replica average of polynomial growth
   is bounded by a power of one moment of the Gibbs measure.
 * `MeasureTheory.abs_replicaDiff_le_of_confining`,
@@ -83,6 +84,27 @@ theorem replicaDiff_finsetSum_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → 
     Finset.sum_sub_distrib]
   rw [Finset.sum_comm]
 
+/-- The replica difference of `f + ∑ k ∈ s, w k * g k`, for one-replica observables of polynomial
+growth and a confined energy. -/
+theorem replicaDiff_add_sum_mul_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ} (he : Measurable e)
+    {A B : ℝ} (hconf : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2) {F : (R → E) → ℝ}
+    (hF : Measurable F) {C : ℝ} {m : ℕ} (hFb : ∀ σ, |F σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
+    {f : E → ℝ} (hf : Measurable f) {L : ℝ} {n : ℕ} (hfb : ∀ x, |f x| ≤ L * (1 + ‖x‖) ^ n)
+    {ι : Type*} (s : Finset ι) {g : ι → E → ℝ} (hg : ∀ k, Measurable (g k)) {M : ι → ℝ} {n' : ℕ}
+    (hgb : ∀ k x, |g k x| ≤ M k * (1 + ‖x‖) ^ n') (w : ι → ℝ) :
+    replicaDiff (μ.tilted e) F (fun x => f x + ∑ k ∈ s, w k * g k x) =
+      replicaDiff (μ.tilted e) F f + ∑ k ∈ s, w k * replicaDiff (μ.tilted e) F (g k) := by
+  have hwm (k : ι) : Measurable fun x => w k * g k x := (hg k).const_mul (w k)
+  have hwb (k : ι) (x : E) : |w k * g k x| ≤ |w k| * M k * (1 + ‖x‖) ^ n' := by
+    rw [abs_mul, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hgb k x) (abs_nonneg _)
+  rw [replicaDiff_add_of_confining hκ he hconf hF hFb hf (Finset.measurable_sum s fun k _ => hwm k)
+      hfb (L' := ∑ k ∈ s, |w k| * M k) (n' := n') (fun x => ?_),
+    replicaDiff_finsetSum_of_confining hκ he hconf hF hFb s hwm hwb]
+  · simp only [replicaDiff_const_mul]
+  · rw [Finset.sum_mul]
+    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => hwb k x)
+
 /-- A replica observable of polynomial growth, valued in any real normed space, is bounded in
 mean by a power of the corresponding one-replica moment. No measurability of the observable is
 needed. -/
@@ -135,11 +157,10 @@ theorem abs_replicaDiff_le_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ
         (abs_comp_eval_le_prod hfb σ o))
     rwa [Fintype.card_option] at h
   rw [replicaDiff_eq]
-  refine (abs_sub _ _).trans ?_
-  rw [abs_mul, Nat.abs_cast, mul_comm 2, mul_assoc, two_mul]
-  rw [mul_add]
-  exact add_le_add (Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hterm (some i))
-    (mul_le_mul_of_nonneg_left (hterm none) (Nat.cast_nonneg _))
+  refine (abs_sub _ _).trans ((add_le_add (Finset.abs_sum_le_card_mul_of_abs_le _ fun i =>
+    hterm (some i)) (?_ : _ ≤ (Fintype.card R : ℝ) * M)).trans_eq (by ring))
+  rw [abs_mul, Nat.abs_cast]
+  exact mul_le_mul_of_nonneg_left (hterm none) (Nat.cast_nonneg _)
 
 /-- The two-fresh-replica average of a two-variable kernel of polynomial growth is controlled by
 one moment of the Gibbs measure. -/
@@ -169,31 +190,9 @@ theorem abs_replicaPairAverage_kernel_le_of_confining [LinearOrder R] {κ : ℝ}
     exact mul_le_mul h1 h2 (by positivity) (by positivity)
   have hcomb : ∀ τ : Option (Option R) → E,
       |replicaPairCombination K τ| ≤
-        3 * (k + 1) ^ 2 * (W * ∏ o, (1 + ‖τ o‖) ^ (n₁ + n₂)) := fun τ => by
-    set P : ℝ := W * ∏ o, (1 + ‖τ o‖) ^ (n₁ + n₂) with hP
-    have hP0 : 0 ≤ P := (abs_nonneg _).trans (hff τ none none)
-    have h1 : |∑ p : R × R with p.1 < p.2,
-        K (τ (some (some p.1))) (τ (some (some p.2)))| ≤ k ^ 2 * P := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans
-        ((Finset.sum_le_sum fun p _ => hff τ _ _).trans ?_)
-      rw [Finset.sum_const, nsmul_eq_mul]
-      refine mul_le_mul_of_nonneg_right ?_ hP0
-      rw [hk, sq, ← Nat.cast_mul, ← Fintype.card_prod]
-      exact_mod_cast Finset.card_filter_le _ _
-    have h2 : |k * ∑ r : R, K (τ (some (some r))) (τ (some none))| ≤ k ^ 2 * P := by
-      rw [abs_mul, abs_of_nonneg hk0, sq, mul_assoc]
-      refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-        ((Finset.sum_le_sum fun r _ => hff τ _ _).trans_eq ?_)) hk0
-      rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
-    have h3 : |k * (k + 1) / 2 * K (τ (some none)) (τ none)| ≤ (k + 1) ^ 2 * P := by
-      rw [abs_mul, abs_of_nonneg (by positivity)]
-      exact mul_le_mul (by nlinarith) (hff τ _ _) (abs_nonneg _) (by positivity)
-    have h4 : k ^ 2 * P ≤ (k + 1) ^ 2 * P :=
-      mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hk0 (by linarith) 2) hP0
-    rw [replicaPairCombination_eq]
-    refine (abs_add_le _ _).trans ?_
-    refine (add_le_add ((abs_sub _ _).trans (add_le_add h1 h2)) h3).trans ?_
-    linarith
+        3 * (k + 1) ^ 2 * (W * ∏ o, (1 + ‖τ o‖) ^ (n₁ + n₂)) := fun τ =>
+    (abs_replicaPairCombination_le_of_ne τ fun i j _ => hff τ i j).trans
+      (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity))
   have hmain := abs_integral_pi_tilted_le_of_confining (μ := μ) (R := Option (Option R)) hκ he hconf
     (Ψ := fun τ => G τ * replicaPairCombination K τ)
     (C := 3 * (k + 1) ^ 2 * (C * W)) (m := m + (n₁ + n₂)) fun τ => by
@@ -220,6 +219,54 @@ theorem abs_replicaPairAverage_le_of_confining [LinearOrder R] {κ : ℝ} (hκ :
     refine (mul_le_mul (hfb a) (hfb b) (abs_nonneg _) ((abs_nonneg _).trans (hfb a))).trans_eq ?_
     ring
 
+/-- The derivative of one term of a replica difference along a confined energy: an observable of the
+replicas times the moving one-replica observable at the replica `o`. The energy and the one-replica
+observable move with `∂ e = c h` and `∂ h = c h₂`. -/
+private theorem hasDerivAt_integral_comp_some_mul_tilted_of_confining {κ : ℝ} (hκ : 0 < κ)
+    {e h h₂ : ℝ → E → ℝ} {t c : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t) (he : ∀ r ∈ s, Measurable (e r))
+    (hh : ∀ r ∈ s, Measurable (h r)) (hh₂ : Measurable (h₂ t)) {A B L : ℝ} {n : ℕ}
+    (hconf : ∀ r ∈ s, ∀ x, e r x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
+    (hhb : ∀ r ∈ s, ∀ x, |h r x| ≤ L * (1 + ‖x‖) ^ n)
+    (hh₂b : ∀ r ∈ s, ∀ x, |h₂ r x| ≤ L * (1 + ‖x‖) ^ n)
+    (hed : ∀ x, ∀ r ∈ s, HasDerivAt (fun q => e q x) (c * h r x) r)
+    (hhd : ∀ x, ∀ r ∈ s, HasDerivAt (fun q => h q x) (c * h₂ r x) r)
+    {F : (R → E) → ℝ} (hF : Measurable F) {C : ℝ} {m : ℕ}
+    (hFb : ∀ σ, |F σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) (o : Option R) :
+    HasDerivAt (fun r => ∫ σ, F (fun j => σ (some j)) * h r (σ o)
+        ∂(Measure.pi fun _ : Option R => μ.tilted (e r)))
+      (c * (∫ σ, F (fun j => σ (some j)) * h₂ t (σ o)
+          ∂(Measure.pi fun _ : Option R => μ.tilted (e t))) +
+        c * replicaDiff (μ.tilted (e t)) (fun σ => F (fun j => σ (some j)) * h t (σ o)) (h t))
+      t := by
+  have ht : t ∈ s := mem_of_mem_nhds hs
+  have hsome : Measurable fun σ : Option R → E => fun j => σ (some j) :=
+    measurable_pi_iff.2 fun j => measurable_pi_apply (some j)
+  have hmain := hasDerivAt_integral_pi_tilted_of_confining_replicaDiff (μ := μ)
+    (R := Option R) hκ hs
+    (e := e) (e' := fun r x => c * h r x) he ((hh t ht).const_mul c) hconf
+    (L := |c| * L) (n := n) (fun r hr x => by
+      rw [abs_mul, mul_assoc]
+      exact mul_le_mul_of_nonneg_left (hhb r hr x) (abs_nonneg c))
+    hed (Ψ := fun r σ => F (fun j => σ (some j)) * h r (σ o))
+    (Ψ' := fun r σ => F (fun j => σ (some j)) * (c * h₂ r (σ o)))
+    (fun r hr => (hF.comp hsome).mul ((hh r hr).comp (measurable_pi_apply o)))
+    ((hF.comp hsome).mul ((hh₂.comp (measurable_pi_apply o)).const_mul c))
+    (C := max (C * L) (C * (|c| * L))) (m := m + n)
+    (fun r hr σ => (abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod hFb σ)
+      (abs_comp_eval_le_prod (hhb r hr) σ o)).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)))
+    (fun r hr σ => (abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod hFb σ)
+      (abs_comp_eval_le_prod (f := fun x => c * h₂ r x) (L := |c| * L) (fun x => by
+        rw [abs_mul, mul_assoc]
+        exact mul_le_mul_of_nonneg_left (hh₂b r hr x) (abs_nonneg c)) σ o)).trans
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)))
+    (fun σ r hr => (hhd (σ o) r hr).const_mul (F (fun j => σ (some j))))
+  refine hmain.congr_deriv ?_
+  rw [replicaDiff_const_mul]
+  congr 1
+  rw [← integral_const_mul]
+  exact integral_congr_ae (ae_of_all _ fun σ => by ring)
+
 /-- **Derivative of a replica difference along a confined energy.** Suppose the energy and the
 one-replica observable move with `∂ e = c h` and `∂ h = c h₂`, everything growing polynomially.
 Then `∂ replicaDiff F h = c (replicaDiff F (h₂ + h²) + 2 replicaPairAverage F (h ⊗ h))`. -/
@@ -242,36 +289,9 @@ theorem hasDerivAt_replicaDiff_tilted_of_confining [LinearOrder R] {κ : ℝ} (h
     isProbabilityMeasure_tilted (integrable_exp_of_confining (μ := μ) hκ
       (he t ht).aestronglyMeasurable (hconf t ht))
   set G : (Option R → E) → ℝ := fun σ => F fun j => σ (some j) with hG
-  have hGm : Measurable G := hF.comp (measurable_pi_iff.2 fun j => measurable_pi_apply (some j))
   -- each of the `|R| + 1` terms is a moving replica observable
-  have hterm : ∀ o : Option R, HasDerivAt
-      (fun r => ∫ σ, G σ * h r (σ o) ∂(Measure.pi fun _ : Option R => μ.tilted (e r)))
-      (c * (∫ σ, G σ * h₂ t (σ o) ∂(Measure.pi fun _ : Option R => ν)) +
-        c * replicaDiff ν (fun σ => G σ * h t (σ o)) (h t)) t := fun o => by
-    have hmain := hasDerivAt_integral_pi_tilted_of_confining_replicaDiff (μ := μ)
-      (R := Option R) hκ hs
-      (e := e) (e' := fun r x => c * h r x) he ((hh t ht).const_mul c) hconf
-      (L := |c| * L) (n := n) (fun r hr x => by
-        rw [abs_mul, mul_assoc]
-        exact mul_le_mul_of_nonneg_left (hhb r hr x) (abs_nonneg c))
-      hed (Ψ := fun r σ => G σ * h r (σ o)) (Ψ' := fun r σ => G σ * (c * h₂ r (σ o)))
-      (fun r hr => hGm.mul ((hh r hr).comp (measurable_pi_apply o)))
-      (hGm.mul ((hh₂.comp (measurable_pi_apply o)).const_mul c))
-      (C := max (C * L) (C * (|c| * L))) (m := m + n)
-      (fun r hr σ => (abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod hFb σ)
-        (abs_comp_eval_le_prod (hhb r hr) σ o)).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)))
-      (fun r hr σ => (abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod hFb σ)
-        (abs_comp_eval_le_prod (f := fun x => c * h₂ r x) (L := |c| * L) (fun x => by
-          rw [abs_mul, mul_assoc]
-          exact mul_le_mul_of_nonneg_left (hh₂b r hr x) (abs_nonneg c)) σ o)).trans
-        (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)))
-      (fun σ r hr => (hhd (σ o) r hr).const_mul (G σ))
-    refine hmain.congr_deriv ?_
-    rw [← hν, replicaDiff_const_mul]
-    congr 1
-    rw [← integral_const_mul]
-    exact integral_congr_ae (ae_of_all _ fun σ => by ring)
+  have hterm := hasDerivAt_integral_comp_some_mul_tilted_of_confining (μ := μ) hκ hs he hh hh₂ hconf
+    hhb hh₂b hed hhd hF hFb
   have hsum : HasDerivAt (fun r => replicaDiff (μ.tilted (e r)) F (h r))
       ((∑ i : R, (c * (∫ σ, G σ * h₂ t (σ (some i)) ∂(Measure.pi fun _ : Option R => ν)) +
           c * replicaDiff ν (fun σ => G σ * h t (σ (some i))) (h t))) -
@@ -281,11 +301,13 @@ theorem hasDerivAt_replicaDiff_tilted_of_confining [LinearOrder R] {κ : ℝ} (h
     (HasDerivAt.fun_sum fun i _ => hterm (some i)).sub ((hterm none).const_mul _)
   refine hsum.congr_deriv ?_
   -- recognise the two replica differences
-  have hpair := replicaDiffWith_replicaDiff_eq_of_memLp ν F hF (fun p =>
-      memLp_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
-        hF.aestronglyMeasurable hFb p)
-    (h t) (hh t ht) (fun p => memLp_of_poly_bound_of_confining hκ
-      (he t ht).aestronglyMeasurable (hconf t ht) (hh t ht).aestronglyMeasurable (hhb t ht) p) 1
+  have hpair := replicaDiffWith_replicaDiff_eq_of_integrable ν F hF (h t) (hh t ht) (fun i j _ =>
+    integrable_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
+      ((hF.comp (by fun_prop)).mul (((hh t ht).comp (measurable_pi_apply i)).mul
+        ((hh t ht).comp (measurable_pi_apply j)))).aestronglyMeasurable fun τ =>
+      abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod (abs_comp_some_le_prod hFb) τ)
+        (abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_eval_le_prod (hhb t ht) τ i)
+          (abs_comp_eval_le_prod (hhb t ht) τ j))) 1
   simp only [one_mul, mul_one] at hpair
   have hh2sq : ∀ x, |h t x ^ 2| ≤ L ^ 2 * (1 + ‖x‖) ^ (n * 2) := fun x => by
     rw [abs_pow, pow_mul, ← mul_pow]

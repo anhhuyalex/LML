@@ -205,8 +205,8 @@ theorem squareInterp_sub_sq_mem_Icc (i : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 :
   have h3 : (x - j / 2 ^ i) + ((j + 1) / 2 ^ i - x) = 1 / 2 ^ i := by ring
   refine ⟨e ▸ mul_nonneg h1 h2, ?_⟩
   have h5 := four_mul_le_sq_add (x - j / 2 ^ i) ((j + 1) / 2 ^ i - x)
-  rw [h3, div_pow, one_pow, ← pow_mul, mul_comm i 2, pow_mul,
-    show (2 : ℝ) ^ 2 = 4 by norm_num] at h5
+  have h6 : ((1 : ℝ) / 2 ^ i) ^ 2 = 1 / 4 ^ i := by rw [div_pow, one_pow, sq, h4]
+  rw [h3, h6] at h5
   rw [e, pow_succ, ← div_div]
   linarith
 
@@ -214,7 +214,9 @@ theorem squareInterp_sub_sq_mem_Icc (i : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 :
 theorem squareInterp_error (i : ℕ) (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     |squareInterp i x - x^2| ≤ 4^(-(i + 1 : ℤ)) := by
   have h := squareInterp_sub_sq_mem_Icc i hx
-  rw [abs_of_nonneg h.1, zpow_neg, ← Nat.cast_add_one, zpow_natCast, ← one_div]
+  have e : (4 : ℝ) ^ (-(i + 1 : ℤ)) = 1 / 4 ^ (i + 1) := by
+    rw [zpow_neg, ← Nat.cast_add_one, zpow_natCast, one_div]
+  rw [abs_of_nonneg h.1, e]
   exact h.2
 
 /-- Corollary: given error ε > 0, choosing i = ⌈log₄(1/ε)⌉ gives |hᵢ(x) − x²| ≤ ε. -/

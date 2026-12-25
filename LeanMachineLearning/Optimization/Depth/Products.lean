@@ -70,7 +70,8 @@ theorem approxProd2_eval (k : ℕ) (a b : ℝ) (ha : a ∈ Set.Icc (0 : ℝ) 1)
   have hp : (0 : ℝ) < 1 / 4 ^ k := by positivity
   rw [pow_succ, pow_succ, ← div_div, ← div_div] at h1
   rw [pow_succ, ← div_div] at h2 h3
-  rw [approxProd2, zpow_neg, zpow_natCast, ← one_div, abs_le]
+  have e : (4 : ℝ) ^ (-(k : ℤ)) = 1 / 4 ^ k := by rw [zpow_neg, zpow_natCast, one_div]
+  rw [approxProd2, e, abs_le]
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2]
 
 /-- For any k, hₖ(0) = 0 (the squaring interpolation is zero at zero). -/
@@ -328,8 +329,10 @@ theorem exists_isReLUNetwork_approxProdL (k r : ℕ) : ∃ ws : List ℕ,
     refine ⟨ws.map (· + 1) ++ List.replicate (k + 1) 9, ?_, ?_, fun l hl => ?_⟩
     · simp [hlen]
       ring
-    · have e : (ws.map (· + 1)).sum = ws.sum + ws.length := by simp [List.sum_map_add]
-      rw [List.sum_append, e, List.sum_replicate, smul_eq_mul, mul_add, mul_add, hsum, hlen]
+    · have e : 2 * (ws.map (· + 1) ++ List.replicate (k + 1) 9).sum =
+          2 * ws.sum + 2 * ws.length + 2 * ((k + 1) * 9) := by
+        simp [List.sum_map_add, mul_add]
+      rw [e, hsum, hlen]
       simp only [Nat.add_sub_cancel]
       ring
     obtain hl | rfl := hl.lt_or_eq
@@ -377,6 +380,17 @@ theorem exists_isReLUNetwork_approxProdL_comp {α τ : Type} [Fintype α] [Finty
 
 /-! ### A balanced tree of products -/
 
+/-- The errors of two factors add up if the factors are in `[0, 1]`. -/
+private lemma abs_mul_sub_mul_le_of_mem_Icc {u v p q : ℝ} (hu : u ∈ Set.Icc (0 : ℝ) 1)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) : |u * v - p * q| ≤ |u - p| + |v - q| := by
+  have h : u * v - p * q = (u - p) * q + u * (v - q) := by ring
+  rw [h]
+  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [abs_mul, abs_of_nonneg hq.1]
+    exact mul_le_of_le_one_right (abs_nonneg _) hq.2
+  · rw [abs_mul, abs_of_nonneg hu.1]
+    exact mul_le_of_le_one_left (abs_nonneg _) hu.2
+
 /-- The products of `2 ^ m` consecutive terms of a sequence of affine functions, computed by a
 balanced binary tree of the networks for `prod_{k,2}`. -/
 private lemma exists_isReLUNetwork_tree {ι : Type} [Fintype ι] (k : ℕ) {y : ℕ → (ι → ℝ) → ℝ}
@@ -397,10 +411,10 @@ private lemma exists_isReLUNetwork_tree {ι : Type} [Fintype ι] (k : ℕ) {y : 
     refine ⟨ws.map (Fintype.card (Fin 2) * ·) ++ List.replicate (k + 1) 9, ?_, ?_, fun a => ?_⟩
     · simp [hlen]
       ring
-    · have := Nat.one_le_two_pow (n := m)
-      rw [List.sum_append, List.sum_map_mul_left, List.map_id'' fun _ => rfl, hsum,
-        List.sum_replicate, smul_eq_mul, Fintype.card_fin,
-        show 2 ^ (m + 1) - 1 = 2 * (2 ^ m - 1) + 1 by omega]
+    · have hm : 2 ^ (m + 1) - 1 = 2 * (2 ^ m - 1) + 1 := by have := @Nat.one_le_two_pow m; omega
+      have e : (ws.map (Fintype.card (Fin 2) * ·)).sum = 2 * ws.sum := by
+        rw [List.sum_map_mul_left, List.map_id'' fun _ => rfl, Fintype.card_fin]
+      simp only [List.sum_append, e, hsum, List.sum_replicate, smul_eq_mul, hm]
       ring
     choose F hF hFx using h
     refine ⟨_, hP.comp ((IsReLUNetwork.pi fun t : Fin 2 => hF (a + 2 ^ m * t)).affine_comp
@@ -418,14 +432,7 @@ private lemma exists_isReLUNetwork_tree {ι : Type} [Fintype ι] (k : ℕ) {y : 
       generalize ∏ i ∈ range (2 ^ m), y (a + i) x = p at h2 ⊢
       generalize ∏ i ∈ range (2 ^ m), y (a + 2 ^ m + i) x = q at g2 hQ ⊢
       have h5 : |F a x 0 * F (a + 2 ^ m) x 0 - p * q| ≤
-          |F a x 0 - p| + |F (a + 2 ^ m) x 0 - q| := by
-        rw [show F a x 0 * F (a + 2 ^ m) x 0 - p * q =
-          (F a x 0 - p) * q + F a x 0 * (F (a + 2 ^ m) x 0 - q) by ring]
-        refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-        · rw [abs_mul, abs_of_nonneg hQ.1]
-          exact mul_le_of_le_one_right (abs_nonneg _) hQ.2
-        · rw [abs_mul, abs_of_nonneg h1.1]
-          exact mul_le_of_le_one_left (abs_nonneg _) h1.2
+          |F a x 0 - p| + |F (a + 2 ^ m) x 0 - q| := abs_mul_sub_mul_le_of_mem_Icc h1 hQ
       have h6 := abs_le.1 (h5.trans (add_le_add h2 g2))
       have h7 : (2 ^ (m + 1) - 1) * (4 : ℝ) ^ (-(k : ℤ)) =
         2 * ((2 ^ m - 1) * 4 ^ (-(k : ℤ))) + 4 ^ (-(k : ℤ)) := by ring

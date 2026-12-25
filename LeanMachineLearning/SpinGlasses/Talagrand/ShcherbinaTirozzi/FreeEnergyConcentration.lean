@@ -373,7 +373,7 @@ theorem exists_measureReal_abs_shcherbinaTirozzi_freeEnergy_sub_integral_ge_le
   obtain ⟨K, hK, hcK⟩ := Real.exists_add_mul_mul_exp_neg_le hc0 (Real.exp_pos 1).le le_rfl
   refine ⟨K, hK,
     fun N M κ h u hκ hκ' hh hM hN hu0 hD hud hD1 P hP => ?_⟩
-  have : IsProbabilityMeasure P := by rw [hP]; infer_instance
+  subst hP
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   have hum := (fun k => (hud k).continuous.measurable)
   have hfm : Measurable fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) => (N : ℝ)⁻¹ *
@@ -386,7 +386,7 @@ theorem exists_measureReal_abs_shcherbinaTirozzi_freeEnergy_sub_integral_ge_le
       have : (4 * k : ℝ) ≤ N := by linarith only [hk]
       exact_mod_cast this
     refine (hmom N M k hM hk4 _ hfm
-      (fun d => hgrow N M κ h u d.1 d.2 hκ hκ' hh hM hum hu0 hD) (fun d Δ => ?_) P hP).imp_right
+      (fun d => hgrow N M κ h u d.1 d.2 hκ hκ' hh hM hum hu0 hD) (fun d Δ => ?_)).imp_right
       fun h1 => h1.trans (pow_le_pow_left₀ (by positivity) ?_ k)
     · obtain ⟨f', hf', hle⟩ := hgrad N M κ h u d Δ hκ hh hM hN hu0 hD hud hD1
       refine ⟨f', hf', hle.trans ?_⟩

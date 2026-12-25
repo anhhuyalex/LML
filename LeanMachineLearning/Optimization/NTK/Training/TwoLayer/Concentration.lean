@@ -97,7 +97,6 @@ private lemma empiricalNTKMatrix_packed_arrowProd_eq_summand {m d : ℕ} (hd : 0
 the joint initialization measure `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`. -/
 theorem chebyshev_entrywise_empiricalNTKMatrix
     {m d : ℕ} (hd : 0 < d) (φ : ℝ → ℝ) (hφ_diff : Differentiable ℝ φ)
-    (hdφ_meas : Measurable (deriv φ))
     (X : Fin m → Fin d → ℝ)
     (hφ_L2 : ∀ α β : Fin m, MemLp (fun w =>
       φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
@@ -113,41 +112,25 @@ theorem chebyshev_entrywise_empiricalNTKMatrix
       {p | c ≤ |empiricalNTKMatrix (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
         (packParams p.1 p.2) α β - limitingFullNTKMatrix φ X α β|} ≤
       ENNReal.ofReal (fullNTKSummandSecondMoment d φ X α β / ((n : ℝ) * c ^ 2)) := by
-  have h_meas_eq : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)) =
-      (Measure.pi fun _ : Fin n => ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-          (gaussianReal 0 1))).map
-        (MeasurableEquiv.arrowProdEquivProdArrow (Fin d → ℝ) ℝ (Fin n)) :=
-    (measurePreserving_arrowProd_singleNeuronMeasure n d).map_eq.symm
-  rw [h_meas_eq, MeasurableEquiv.map_apply]
+  rw [← (measurePreserving_arrowProd_singleNeuronMeasure n d).measure_preimage_equiv]
   set Y := fun u : (Fin d → ℝ) × ℝ =>
     φ (u.1 ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
        φ (u.1 ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X β k)) +
      u.2 ^ 2 * deriv φ (u.1 ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
        deriv φ (u.1 ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X β k)) *
        ((fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k) ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X β k))
-  have hY_L2 : MemLp Y 2 ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-    memLp_two_fullNTK_summand φ hdφ_meas
-      (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)
-      (fun k => (Real.sqrt (d : ℝ))⁻¹ * X β k)
-      (hφ_L2 α β) (hdφ_L2 α β)
   have h_cheb := chebyshev_average_pi_le_second_moment ((Measure.pi fun _ : Fin d =>
-      gaussianReal 0 1).prod (gaussianReal 0 1)) hn Y hY_L2 hc
+    gaussianReal 0 1).prod (gaussianReal 0 1)) hn Y
+    (memLp_two_fullNTK_summand φ _ _ (hφ_L2 α β) (hdφ_L2 α β)) hc
   have h_int : ∫ x, Y x ∂((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
       (gaussianReal 0 1)) = limitingFullNTKMatrix φ X α β :=
     integral_fullNTK_summand_scaled_dataset_eq_limiting hd φ X
       (fun a b => (hφ_L2 a b).integrable (by norm_num))
       (fun a b => (hdφ_L2 a b).integrable (by norm_num)) α β
   rw [h_int] at h_cheb
-  have h_set_eq : (MeasurableEquiv.arrowProdEquivProdArrow (Fin d → ℝ) ℝ (Fin n)) ⁻¹'
-      {p | c ≤ |empiricalNTKMatrix (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
-        (packParams p.1 p.2) α β - limitingFullNTKMatrix φ X α β|} =
-      {ω | c ≤ |(n : ℝ)⁻¹ * ∑ i : Fin n, Y (ω i) - limitingFullNTKMatrix φ X α β|} := by
-    ext ω
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-    rw [empiricalNTKMatrix_packed_arrowProd_eq_summand hd φ hφ_diff X n ω α β]
-  rw [h_set_eq]
-  exact h_cheb
+  refine (measure_mono fun ω hω => ?_).trans h_cheb
+  rwa [Set.mem_preimage, Set.mem_ofPred_eq,
+    empiricalNTKMatrix_packed_arrowProd_eq_summand hd φ hφ_diff X n ω α β] at hω
 
 /-- If a matrix has Frobenius norm at least `ε`, at least one entry has absolute value at
 least `ε / m`. Kept private to `NTK.Training.TwoLayer.Concentration` until a second caller appears.
@@ -172,7 +155,6 @@ least `ε / m`. Kept private to `NTK.Training.TwoLayer.Concentration` until a se
 under the joint initialization measure `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`. -/
 theorem chebyshev_matrix_empiricalNTKMatrix
     {m d : ℕ} (hm : 0 < m) (hd : 0 < d) (φ : ℝ → ℝ) (hφ_diff : Differentiable ℝ φ)
-    (hdφ_meas : Measurable (deriv φ))
     (X : Fin m → Fin d → ℝ)
     (hφ_L2 : ∀ α β : Fin m, MemLp (fun w =>
       φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
@@ -190,86 +172,30 @@ theorem chebyshev_matrix_empiricalNTKMatrix
       ENNReal.ofReal (((m : ℝ) ^ 2 *
         ∑ p : Fin m × Fin m, fullNTKSummandSecondMoment d φ X p.1 p.2) /
         ((n : ℝ) * ε ^ 2)) := by
-  set E : Fin m × Fin m → Set (Matrix (Fin n) (Fin d) ℝ × (Fin n → ℝ)) := fun p =>
-    {pt | ε / (m : ℝ) ≤
-      |empiricalNTKMatrix (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
-        (packParams pt.1 pt.2) p.1 p.2 - limitingFullNTKMatrix φ X p.1 p.2|}
-  have h_sub : {pt | ε ≤
-      ‖empiricalNTKMatrix (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
-        (packParams pt.1 pt.2) - limitingFullNTKMatrix φ X‖} ⊆
-      ⋃ p : Fin m × Fin m, E p := by
-    intro pt hpt
-    simp only [Set.mem_ofPred_eq] at hpt
-    have h_ex := exists_entry_ge_of_frobenius_ge hm
-      (empiricalNTKMatrix (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
-        (packParams pt.1 pt.2) - limitingFullNTKMatrix φ X) hε hpt
-    rcases h_ex with ⟨p, hp⟩
-    simp only [Set.mem_iUnion]
-    exact ⟨p, hp⟩
-  have h_meas_union : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d =>
-      gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1))
-      {pt | ε ≤ ‖empiricalNTKMatrix (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
-        (packParams pt.1 pt.2) - limitingFullNTKMatrix φ X‖} ≤
-      ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi
-          fun _ : Fin n => gaussianReal 0 1)) (⋃ p : Fin m × Fin m, E p) :=
-    measure_mono h_sub
-  have h_union_le : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)) (⋃ p : Fin m × Fin m, E p) ≤
-      ∑ p : Fin m × Fin m, ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d =>
-          gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)) (E p) :=
-    measure_iUnion_fintype_le ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal
-        0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)) _
-  have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.2 hm
-  have h_eps_m_pos : 0 < ε / (m : ℝ) := div_pos hε hm_pos
-  have h_entry_le : ∀ p : Fin m × Fin m, ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d =>
-      gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)) (E p) ≤
-      ENNReal.ofReal (fullNTKSummandSecondMoment d φ X p.1 p.2 / ((n : ℝ) * (ε / (m : ℝ)) ^ 2)) :=
-    fun p => chebyshev_entrywise_empiricalNTKMatrix hd φ hφ_diff hdφ_meas X hφ_L2 hdφ_L2 n hn
-      p.1 p.2 h_eps_m_pos
-  have h_sum_le : (∑ p : Fin m × Fin m, ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d =>
-      gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)) (E p)) ≤
-      ∑ p : Fin m × Fin m,
-        ENNReal.ofReal (fullNTKSummandSecondMoment d φ X p.1 p.2 /
-          ((n : ℝ) * (ε / (m : ℝ)) ^ 2)) :=
-    Finset.sum_le_sum fun p _ => h_entry_le p
-  refine h_meas_union.trans (h_union_le.trans (h_sum_le.trans ?_))
-  have hn_eps_pos : 0 < (n : ℝ) * (ε / (m : ℝ)) ^ 2 :=
-    mul_pos (Nat.cast_pos.2 hn) (sq_pos_of_ne_zero h_eps_m_pos.ne')
-  have h_nonneg : ∀ p : Fin m × Fin m,
-      0 ≤ fullNTKSummandSecondMoment d φ X p.1 p.2 / ((n : ℝ) * (ε / (m : ℝ)) ^ 2) :=
-    fun p => div_nonneg (fullNTKSummandSecondMoment_nonneg d φ X p.1 p.2) hn_eps_pos.le
-  have h_sum_eq :
-      (∑ p : Fin m × Fin m,
-        ENNReal.ofReal (fullNTKSummandSecondMoment d φ X p.1 p.2 / ((n : ℝ) * (ε / (m : ℝ)) ^ 2))) =
-      ENNReal.ofReal (∑ p : Fin m × Fin m,
-        fullNTKSummandSecondMoment d φ X p.1 p.2 / ((n : ℝ) * (ε / (m : ℝ)) ^ 2)) :=
-    (ENNReal.ofReal_sum_of_nonneg fun p _ => h_nonneg p).symm
-  rw [h_sum_eq]
-  have heq : (∑ p : Fin m × Fin m,
-        fullNTKSummandSecondMoment d φ X p.1 p.2 / ((n : ℝ) * (ε / (m : ℝ)) ^ 2)) =
-      ((m : ℝ) ^ 2 *
-        ∑ p : Fin m × Fin m, fullNTKSummandSecondMoment d φ X p.1 p.2) /
-        ((n : ℝ) * ε ^ 2) := by
-    rw [← Finset.sum_div]
-    rw [div_pow]
-    have hm_ne : (m : ℝ) ≠ 0 := hm_pos.ne'
-    calc (∑ p : Fin m × Fin m, fullNTKSummandSecondMoment d φ X p.1 p.2) /
-          ((n : ℝ) * (ε ^ 2 / (m : ℝ) ^ 2))
-      _ = (∑ p : Fin m × Fin m, fullNTKSummandSecondMoment d φ X p.1 p.2) /
-            (((n : ℝ) * ε ^ 2) / (m : ℝ) ^ 2) := by
+  have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  calc _ ≤ ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin n => gaussianReal 0 1)) (⋃ p : Fin m × Fin m, {pt | ε / m ≤
+          |empiricalNTKMatrix (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
+            (packParams pt.1 pt.2) p.1 p.2 - limitingFullNTKMatrix φ X p.1 p.2|}) :=
+        measure_mono fun pt hpt =>
+          Set.mem_iUnion.2 (exists_entry_ge_of_frobenius_ge hm _ hε hpt)
+    _ ≤ ∑ p : Fin m × Fin m, ENNReal.ofReal
+          (fullNTKSummandSecondMoment d φ X p.1 p.2 / ((n : ℝ) * (ε / (m : ℝ)) ^ 2)) :=
+        (measure_iUnion_fintype_le _ _).trans (Finset.sum_le_sum fun p _ =>
+          chebyshev_entrywise_empiricalNTKMatrix hd φ hφ_diff X hφ_L2 hdφ_L2 n hn
+            p.1 p.2 (by positivity))
+    _ = _ := by
+        rw [← ENNReal.ofReal_sum_of_nonneg fun p _ =>
+          div_nonneg (fullNTKSummandSecondMoment_nonneg d φ X p.1 p.2) (by positivity),
+          ← Finset.sum_div]
         congr 1
-        ring
-      _ = (m : ℝ) ^ 2 * (∑ p : Fin m × Fin m, fullNTKSummandSecondMoment d φ X p.1 p.2) /
-            ((n : ℝ) * ε ^ 2) := by
-        rw [div_div_eq_mul_div]
-        ring
-  rw [heq]
+        field_simp
 
 /-- Qualitative finite-width convergence in probability of the empirical NTK matrix to
 `limitingFullNTKMatrix` under the varying initialization measure `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`. -/
 theorem tendsto_initMeasure_empiricalNTKMatrix_ge_eps
     {m d : ℕ} (hm : 0 < m) (hd : 0 < d) (φ : ℝ → ℝ) (hφ_diff : Differentiable ℝ φ)
-    (hdφ_meas : Measurable (deriv φ))
     (X : Fin m → Fin d → ℝ)
     (hφ_L2 : ∀ α β : Fin m, MemLp (fun w =>
       φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
@@ -296,7 +222,7 @@ theorem tendsto_initMeasure_empiricalNTKMatrix_ge_eps
           ‖empiricalNTKMatrix (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
             (packParams p.1 p.2) - limitingFullNTKMatrix φ X‖} ≤
         ENNReal.ofReal (C / ((n : ℝ) * ε ^ 2)) := fun n hn =>
-    chebyshev_matrix_empiricalNTKMatrix hm hd φ hφ_diff hdφ_meas X hφ_L2 hdφ_L2 n hn hε
+    chebyshev_matrix_empiricalNTKMatrix hm hd φ hφ_diff X hφ_L2 hdφ_L2 n hn hε
   have h_real : Filter.Tendsto (fun n : ℕ => C / ((n : ℝ) * ε ^ 2)) Filter.atTop (nhds 0) := by
     have h_const : (fun n : ℕ => C / ((n : ℝ) * ε ^ 2)) =
         (fun n : ℕ => (C / ε ^ 2) * (n : ℝ)⁻¹) := by
@@ -361,7 +287,6 @@ By Chebyshev's inequality and Rayleigh perturbation, the probability that the em
 satisfy the spectral lower bound `(lambda_inf / 2) ‖v‖²` decays as `O(1 / n)`. -/
 theorem chebyshev_matrix_empiricalNTKMatrix_spectral_gap_failure
     {m d : ℕ} (hm : 0 < m) (hd : 0 < d) (φ : ℝ → ℝ) (hφ_diff : Differentiable ℝ φ)
-    (hdφ_meas : Measurable (deriv φ))
     (X : Fin m → Fin d → ℝ)
     (hφ_L2 : ∀ α β : Fin m, MemLp (fun w =>
       φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
@@ -408,7 +333,7 @@ theorem chebyshev_matrix_empiricalNTKMatrix_spectral_gap_failure
             (packParams p.1 p.2) - limitingFullNTKMatrix φ X‖} :=
     measure_mono h_sub
   have h_eps_pos : 0 < lambda_inf / 2 := half_pos hlambda_inf
-  exact h_failure_le_tail.trans (chebyshev_matrix_empiricalNTKMatrix hm hd φ hφ_diff hdφ_meas X
+  exact h_failure_le_tail.trans (chebyshev_matrix_empiricalNTKMatrix hm hd φ hφ_diff X
     hφ_L2 hdφ_L2 n hn h_eps_pos)
 
 /-- Spectral-gap failure measure tends to zero:
@@ -416,7 +341,6 @@ the measure of the set where the empirical NTK fails the Rayleigh lower bound
 `(lambda_inf / 2) ‖v‖²` tends to 0 as width `n → ∞`. -/
 theorem tendsto_initMeasure_initial_spectral_gap_failure
     {m d : ℕ} (hm : 0 < m) (hd : 0 < d) (φ : ℝ → ℝ) (hφ_diff : Differentiable ℝ φ)
-    (hdφ_meas : Measurable (deriv φ))
     (X : Fin m → Fin d → ℝ)
     (hφ_L2 : ∀ α β : Fin m, MemLp (fun w =>
       φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
@@ -438,7 +362,7 @@ theorem tendsto_initMeasure_initial_spectral_gap_failure
       Filter.atTop
       (nhds 0) := by
   have h_eps_pos : 0 < lambda_inf / 2 := half_pos hlambda_inf
-  have h_tail := tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hφ_diff hdφ_meas X
+  have h_tail := tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hφ_diff X
     hφ_L2 hdφ_L2 (hε := h_eps_pos)
   apply Filter.Tendsto.squeeze' tendsto_const_nhds h_tail
   · filter_upwards with n

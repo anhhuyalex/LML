@@ -38,6 +38,7 @@ the entry with such a slope.
 public section
 
 open MeasureTheory ProbabilityTheory Function
+open Submodule (orthogonalScaling)
 
 namespace SpinGlasses
 
@@ -50,9 +51,7 @@ fresh uniform sign does not change the expectation of a function of the array. -
 theorem integral_integral_update_comp_pivot_array {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [Finite ι] [Finite κ] [DecidableEq ι] [DecidableEq κ] {k₀ : κ}
     {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (G : (ι × κ → ℤˣ) → F) (i : ι) {k : κ}
     (hk : k ≠ k₀) :
     ∫ ω, ∫ u, G (update (fun p => ζ p ω) (i, k) u) ∂uniformOn (Set.univ : Set ℤˣ) ∂P =
@@ -64,7 +63,7 @@ theorem integral_integral_update_comp_pivot_array {Ω : Type*} {mΩ : Measurable
   have hΦ : ∀ ω, (fun p => ζ p ω) = Φ fun q => ζ q.val ω := fun ω => by
     funext ⟨j, l⟩
     by_cases hl : l = k₀
-    · subst hl; simp [Φ, hpiv]
+    · subst hl; simp [Φ, hζ.apply_pivot]
     · simp [Φ, hl]
   have hup : ∀ y (u : ℤˣ), update (Φ y) (i, k) u = Φ (update y ⟨(i, k), hk⟩ u) := fun y u => by
     funext p
@@ -73,7 +72,7 @@ theorem integral_integral_update_comp_pivot_array {Ω : Type*} {mΩ : Measurable
     · by_cases hl : p.2 = k₀
       · simp [Φ, hl, hp]
       · simp [Φ, hl, hp, update_of_ne]
-  have hL := hind.hasLaw_pi hlaw
+  have hL := hζ.iIndepFun.hasLaw_pi hζ.hasLaw
   calc _ = ∫ ω, (fun y => ∫ u, G (Φ (update y ⟨(i, k), hk⟩ u)) ∂uniformOn (Set.univ : Set ℤˣ))
           (fun q => ζ q.val ω) ∂P := by simp only [hΦ, hup]
     _ = ∫ y, ∫ u, G (Φ (update y ⟨(i, k), hk⟩ u)) ∂uniformOn (Set.univ : Set ℤˣ)
@@ -157,7 +156,7 @@ the rows other than `k₀` be multiplied by `s`, and let `k ≠ k₀`. As a func
 theorem exists_hopfieldRowGibbs_update_eq_tilted [DecidableEq ι] [DecidableEq κ] (β : ℝ)
     (h : ι → ℝ) (s : ℝ) {k₀ k : κ} (hk : k ≠ k₀) (i₀ : ι) (a : ι × κ → ℤˣ) :
     ∃ V : (ι → ℤˣ) → ℝ, ∀ u : ℤˣ,
-      hopfieldRowGibbs[ι, β, h, fun i => patternScaling[k₀, s]
+      hopfieldRowGibbs[ι, β, h, fun i => orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
         (WithLp.toLp 2 fun l => ((update a (i₀, k) u (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)] =
       Measure.count.tilted fun σ => V σ + ((u : ℤ) : ℝ) *
         (β * s ^ 2 * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]) := by
@@ -167,11 +166,17 @@ theorem exists_hopfieldRowGibbs_update_eq_tilted [DecidableEq ι] [DecidableEq �
         hopfieldMagnetization (fun i j => a (i, j)) σ j ^ 2) +
       (1 - s ^ 2) * hopfieldMagnetization (fun i j => a (i, j)) σ k₀ ^ 2) +
     ∑ i, h i * ((σ i : ℤ) : ℝ), fun u => congrArg _ (funext fun σ => ?_)⟩
-  rw [← map_hopfieldMagnetization patternScaling[k₀, s] (fun i l => update a (i₀, k) u (i, l)) σ,
-    norm_sq_smul_id_add_smul_starProjection_single, hopfieldMagnetization_update_of_ne a i₀ hk.symm,
-    EuclideanSpace.real_norm_sq_eq, ← Finset.add_sum_erase _ _ (Finset.mem_univ k),
-    hopfieldMagnetization_update_sq, Finset.sum_congr rfl fun j hj => by
-      rw [hopfieldMagnetization_update_of_ne a i₀ (Finset.ne_of_mem_erase hj)]]
+  have hsum : ‖hopfieldMagnetization (fun i l => update a (i₀, k) u (i, l)) σ‖ ^ 2 =
+      hopfieldMagnetization (fun i l => update a (i₀, k) u (i, l)) σ k ^ 2 +
+        ∑ j ∈ Finset.univ.erase k, hopfieldMagnetization (fun i l => a (i, l)) σ j ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, ← Finset.add_sum_erase _ _ (Finset.mem_univ k)]
+    refine congrArg _ (Finset.sum_congr rfl fun j hj => ?_)
+    rw [hopfieldMagnetization_update_of_ne a i₀ (Finset.ne_of_mem_erase hj)]
+  rw [hopfieldMagnetization_update_sq] at hsum
+  rw [← map_hopfieldMagnetization (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s)
+      (fun i l => update a (i₀, k) u (i, l)) σ,
+    Submodule.norm_sq_orthogonalScaling_single, hopfieldMagnetization_update_of_ne a i₀ hk.symm,
+    hsum]
   field_simp
   ring
 
@@ -210,8 +215,10 @@ theorem abs_integral_entry_mul_integral_pi_sub_le [Finite κ] (i₀ : ι) (k : �
         ∫ u, B (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ)| ≤
         c * ∫ u, C (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ)) →
       |∫ a, A a ∂Q - ∫ a, B a ∂Q| ≤ c * ∫ a, C a ∂Q := fun A B C c hc => by
-    rw [← hQ A, ← hQ B, ← hQ C, ← integral_sub .of_finite .of_finite, ← integral_const_mul]
-    exact abs_integral_le_integral_abs.trans (integral_mono .of_finite .of_finite hc)
+    have h := abs_integral_le_integral_abs.trans
+      (integral_mono (μ := Q) .of_finite .of_finite hc)
+    rw [integral_sub .of_finite .of_finite, integral_const_mul] at h
+    simpa only [hQ A, hQ B, hQ C] using h
   refine red _ _ _ _ fun a => ?_
   obtain ⟨V, hV⟩ := hG a
   simp only [hV, hopfieldMagnetization_sub_entry_update, hΨu]

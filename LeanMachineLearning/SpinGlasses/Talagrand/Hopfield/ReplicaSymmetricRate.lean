@@ -33,6 +33,7 @@ pattern `k₀` keeps the coupling `β`, and the variance of the Gaussian field i
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
+open Submodule (orthogonalScaling)
 open scoped RealInnerProductSpace
 
 namespace SpinGlasses
@@ -53,12 +54,13 @@ private theorem abs_sub_le_of_average {ι : Type*} [Fintype ι] (hN : 0 < Fintyp
   simp
 
 /-- The scaling multiplies the part off `k₀` by `s`. -/
-private theorem offPivotProj_patternScaling {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+private theorem offPivotProj_orthogonalScaling {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
     (s : ℝ) (z : EuclideanSpace ℝ κ) :
-    offPivotProj k₀ (patternScaling[k₀, s] z) = s • offPivotProj k₀ z := by
+    offPivotProj k₀ (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s z)
+        = s • offPivotProj k₀ z := by
   ext k
   rw [offPivotProj_apply, PiLp.smul_apply, offPivotProj_apply,
-    smul_id_add_smul_starProjection_single_apply]
+    Submodule.orthogonalScaling_single_apply]
   split_ifs <;> simp
 
 /-- **The equations for the mean magnetization and for the mean spin overlap, uniformly in a scaling
@@ -74,9 +76,7 @@ theorem exists_const_abs_scaled_mean_sub_integral_tanh_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {b μ q r : ℝ}, b = β * s ^ 2 →
       ∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
@@ -101,12 +101,12 @@ theorem exists_const_abs_scaled_mean_sub_integral_tanh_le :
   obtain ⟨K₀, hK₀, H₀⟩ := H₀ hL₁ hβ.le hh hm hroot
   obtain ⟨K₁, hK₁, H₁⟩ := H₁ L₁ le_rfl β hβ h m hh.le hm hroot K₀ hK₀.le
   refine ⟨K₀ + K₁, by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM s hs0 hs1 b μ q r hb hμ hq hr
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1 b μ q r hb hμ hq hr
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   obtain ⟨hl1, hl2⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ le_rfl (one_pos.trans hβ) hNr.le hM
   have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
-  obtain ⟨a1, a2, a3, a4, a5⟩ := H₀ k₀ hpiv hind hlaw hN hl2 (by exact_mod_cast hl4) hs0 hs1
+  obtain ⟨a1, a2, a3, a4, a5⟩ := H₀ k₀ hζ hN hl2 (by exact_mod_cast hl4) hs0 hs1
   rw [hμ] at a1 a4
   rw [hr] at a2
   rw [hq] at a5
@@ -117,11 +117,11 @@ theorem exists_const_abs_scaled_mean_sub_integral_tanh_le :
       hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k).1
   have hs2 : 0 ≤ s ^ 2 := sq_nonneg s
   have H₁ := H₁ ι κ k₀ hN hl1
-    (opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩))
-    (smul_id_add_smul_starProjection_of_mem s (Submodule.mem_span_singleton_self _)) μ
+    (Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩))
+    (Submodule.orthogonalScaling_of_mem s (Submodule.mem_span_singleton_self _)) μ
     (s ^ 2 * (s ^ 2 * r)) (by positivity)
-  simp only [adjoint_smul_id_add_smul_starProjection, conj_trivial, offPivotProj_patternScaling,
-    smul_id_add_smul_starProjection_single_apply, ite_true] at H₁
+  simp only [Submodule.adjoint_orthogonalScaling, conj_trivial, offPivotProj_orthogonalScaling,
+    Submodule.orthogonalScaling_single_apply, ite_true] at H₁
   have hv : β ^ 2 * (s ^ 2 * (s ^ 2 * r)) = b ^ 2 * r := by rw [hb]; ring
   rw [hv] at H₁
   have H₁ := H₁ a1 ?_ fun k hk => ?_
@@ -148,9 +148,7 @@ theorem exists_const_abs_mean_sub_integral_tanh_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       |hopfieldMeanMagnetization[P, β, fun _ => h, ζ; k₀] -
           ∫ g, Real.tanh (β * hopfieldMeanMagnetization[P, β, fun _ => h, ζ; k₀] + h +
@@ -164,9 +162,9 @@ theorem exists_const_abs_mean_sub_integral_tanh_le :
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
-  have h1 := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl (b := β) (by ring) rfl rfl rfl
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM
+  have h1 := H k₀ hζ hN hM zero_le_one le_rfl (b := β) (by ring) rfl rfl rfl
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   simpa only [tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] using h1
 
 end SpinGlasses

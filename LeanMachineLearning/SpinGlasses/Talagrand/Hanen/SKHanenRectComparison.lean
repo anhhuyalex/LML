@@ -94,10 +94,42 @@ theorem sk_hanen_trunc_old_vs_coupled {Θ : Set (ℝ × ℝ × ℝ)}
     hexp] at hb
   exact hb
 
+/-- **Truncated and full rectangles.** Replacing `k` truncated rectangles by the full rectangles on
+`N + 1` sites changes the coupled mean of their product by `O((N+1)^{-(k+1)/2})`. Repeated
+rectangles are allowed; only the two difference labels within each rectangle must be distinct. -/
+theorem sk_hanen_rect_prod_trunc_sub_full_le {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (k : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N n m : ℕ) (pairMap : Fin (2 * m) → Fin n × Fin n),
+      (∀ u v : Fin (2 * m), u ≠ v →
+        (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ u v : Fin k → Fin (2 * m), (∀ j, u j ≠ v j) →
+      |skCavityPathMean N n β q h 1 (fun σ => ∏ j, skCavityRectTrunc N n m q pairMap (u j) (v j)
+          (fun r i => σ r i.castSucc)) -
+        skCavityPathMean N n β q h 1 (fun σ => ∏ j, skRectOverlap% N σ (pairMap (u j)).1
+          (pairMap (u j)).2 (pairMap (v j)).1 (pairMap (v j)).2)| ≤
+        K / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
+  obtain ⟨K, hK, hKb⟩ := sk_overlap_prod_sub_truncated_le hΘ (κ := Fin k)
+    (ι := fun _ => Bool × Bool)
+    (fun _ e => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) 1
+  refine ⟨K, hK, ?_⟩
+  intro β h q hx N n m pairMap hdisj u v huv
+  have hb := hKb β h q hx N n
+    (fun j e => if e.1 then (pairMap (u j)).2 else (pairMap (u j)).1)
+    (fun j e => if e.2 then (pairMap (v j)).2 else (pairMap (v j)).1)
+    (fun j => ite_endpoint_ne (hdisj _ _ (huv j))) (skCavityPathMean N n β q h 1)
+    (skCavityPathMean_one N n β q h) _ _ _
+    (fun j σ => skRectOverlap_eq_sum_bool q σ (pairMap (u j)) (pairMap (v j)))
+    (fun j σ => skCavityRectTrunc_eq_sum_bool N n m q pairMap (u j) (v j)
+      (fun r i => σ r i.castSucc)) (fun _ _ => rfl) (fun _ => 1) (fun _ => abs_one.le)
+  simp only [one_mul, Fintype.card_fin] at hb
+  rw [abs_sub_comm]
+  exact (abs_skCavityPathMean_sub_le N n β q h 1 _ _).trans hb
+
 /-- **Eq. (1.344), second half.** Replacing the truncated rectangles by the full rectangles on
 `N + 1` sites changes the coupled mean of a product of two pairing block products by
-`O((N+1)^{-(2m+1)/2})`: the two differ by the spin correction `(N+1)^{-1} η_J` of each of the
-`m + m` rectangles (`sk_overlap_prod_sub_truncated_le`). -/
+`O((N+1)^{-(2m+1)/2})`: this is `sk_hanen_rect_prod_trunc_sub_full_le` for the `m + m` blocks. -/
 theorem sk_hanen_trunc_vs_full {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ) (m n : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
@@ -107,7 +139,6 @@ theorem sk_hanen_trunc_vs_full {Θ : Set (ℝ × ℝ × ℝ)}
       (∀ u v : Fin (2 * m), u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
         (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
-      (∀ j, (pairMap j).1 ≠ (pairMap j).2) →
       |skCavityPathMean N n β q h 1 (fun σ =>
           P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
@@ -119,85 +150,19 @@ theorem sk_hanen_trunc_vs_full {Θ : Set (ℝ × ℝ × ℝ)}
             P.val.blockProduct (Renormalization.pairWeight fun u v =>
               skRectOverlap% N σ (pairMap u).1 (pairMap u).2 (pairMap v).1 (pairMap v).2))| ≤
         K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨K, hK, hKb⟩ := sk_overlap_prod_sub_truncated_le
-    hΘ (κ := Fin (m + m))
-    (ι := fun _ => Bool × Bool)
-    (fun _ e => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) 1
+  obtain ⟨K, hK, hKb⟩ := sk_hanen_rect_prod_trunc_sub_full_le hΘ (m + m)
   refine ⟨K, hK, ?_⟩
-  intro β h q hx N P₀ P pairMap hdisj hxy
-  let C := fun (σ : Fin n → Fin (N + 1) → ℤˣ) (u v : Fin (2 * m)) =>
-    skRectOverlap% N σ (pairMap u).1 (pairMap u).2 (pairMap v).1 (pairMap v).2
+  intro β h q hx N P₀ P pairMap hdisj
   obtain ⟨u, v, huv, hlab⟩ :=
     Renormalization.exists_labels_prod_pairWeight_mul (m := m) P₀ P (by simp)
-  let a : Fin (m + m) → Bool × Bool → Fin n := fun j e =>
-    if e.1 then (pairMap (u j)).2 else (pairMap (u j)).1
-  let b : Fin (m + m) → Bool × Bool → Fin n := fun j e =>
-    if e.2 then (pairMap (v j)).2 else (pairMap (v j)).1
-  have hab (j : Fin (m + m)) (e : Bool × Bool) : a j e ≠ b j e := by
-    have hd := hdisj (u j) (v j) (huv j)
-    rcases e with ⟨e₁, e₂⟩
-    cases e₁ <;> cases e₂ <;> simp only [a, b, Bool.false_eq_true, ite_false, ite_true]
-    · exact hd.1
-    · exact hd.2.1
-    · exact hd.2.2.1
-    · exact hd.2.2.2
-  have hkernel (σ : Fin n → Fin (N + 1) → ℤˣ) (x y : Fin (2 * m)) :
-      C σ x y = ∑ e : Bool × Bool,
-        ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-          ((N + 1 : ℝ)⁻¹ * ((fun w : Fin (N + 1) =>
-            (σ (if e.1 then (pairMap x).2 else (pairMap x).1) w : ℝ)) ⬝ᵥ
-            fun w : Fin (N + 1) => (σ (if e.2 then (pairMap y).2 else (pairMap y).1) w : ℝ))
-            - q) := by
-    simp only [C, Fintype.sum_prod_type, Fintype.sum_bool, Bool.false_eq_true, ite_false,
-      ite_true, dotProduct]
-    ring
-  have hb := hKb β h q hx N n a b hab (skCavityPathMean N n β q h 1)
-    (fun Φ => skCavityPathMean_one N n β q h Φ)
-    (fun j σ => C σ (u j) (v j))
-    (fun j σ => skCavityRectTrunc N n m q pairMap (u j) (v j) (fun r i => σ r i.castSucc))
-    (fun j σ => ∑ e : Bool × Bool,
-      ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-        ((σ (a j e) (Fin.last N) : ℝ) * (σ (b j e) (Fin.last N) : ℝ)))
-    (fun j σ => hkernel σ (u j) (v j))
-    (fun j σ => skCavityRectTrunc_eq_sum_bool N n m q pairMap (u j) (v j)
-      (fun r i => σ r i.castSucc))
-    (fun j σ => rfl) (fun _ => 1) (by simp)
-  have hprod (G : Fin (2 * m) → Fin (2 * m) → ℝ) (hG : ∀ x y, G x y = G y x) :
-      ∏ j : Fin (m + m), G (u j) (v j) =
-        P₀.val.blockProduct (Renormalization.pairWeight G) *
-          P.val.blockProduct (Renormalization.pairWeight G) := hlab G hG
-  have hCsymm (σ : Fin n → Fin (N + 1) → ℤˣ) (x y : Fin (2 * m)) : C σ x y = C σ y x :=
-    rect_overlap_comm σ _ (pairMap x) (pairMap y)
-  have hFull (σ : Fin n → Fin (N + 1) → ℤˣ) :
-      ∏ j : Fin (m + m), C σ (u j) (v j) =
-        P₀.val.blockProduct (Renormalization.pairWeight (C σ)) *
-          P.val.blockProduct (Renormalization.pairWeight (C σ)) := hprod _ (hCsymm σ)
-  have hTrunc (σ : Fin n → Fin (N + 1) → ℤˣ) :
-      ∏ j : Fin (m + m), skCavityRectTrunc N n m q pairMap (u j) (v j) (fun r i => σ r i.castSucc)
-        = P₀.val.blockProduct (Renormalization.pairWeight fun x y =>
-            skCavityRectTrunc N n m q pairMap x y (fun r i => σ r i.castSucc)) *
-          P.val.blockProduct (Renormalization.pairWeight fun x y =>
-            skCavityRectTrunc N n m q pairMap x y (fun r i => σ r i.castSucc)) :=
-    hprod _ fun x y => skCavityRectTrunc_comm N n m q pairMap x y _
-  simp only [hFull, hTrunc, one_mul, Fintype.card_fin] at hb
-  have hcard : ((m + m + 1 : ℕ) : ℝ) = ((2 * m + 1 : ℕ) : ℝ) := by push_cast; ring
-  rw [hcard] at hb
-  have hsub := (skCavityPathMeanLM N n β q h 1).map_sub
-    (fun σ => P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
-        skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
-      P.val.blockProduct (Renormalization.pairWeight fun u v =>
-        skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)))
-    (fun σ => P₀.val.blockProduct (Renormalization.pairWeight (C σ)) *
-      P.val.blockProduct (Renormalization.pairWeight (C σ)))
-  simp only [skCavityPathMeanLM_apply] at hsub
-  rw [← hsub]
-  exact (abs_skCavityPathMean_le N n β q h 1 (H := fun σ =>
-    |(P₀.val.blockProduct (Renormalization.pairWeight (C σ)) *
-        P.val.blockProduct (Renormalization.pairWeight (C σ))) -
-      (P₀.val.blockProduct (Renormalization.pairWeight fun x y =>
-          skCavityRectTrunc N n m q pairMap x y (fun r i => σ r i.castSucc)) *
-        P.val.blockProduct (Renormalization.pairWeight fun x y =>
-          skCavityRectTrunc N n m q pairMap x y (fun r i => σ r i.castSucc)))|)
-    (fun σ => (abs_sub_comm _ _).le)).trans hb
+  have hTrunc (σ : Fin n → Fin (N + 1) → ℤˣ) := hlab
+    (fun x y => skCavityRectTrunc N n m q pairMap x y (fun r i => σ r i.castSucc))
+    fun x y => skCavityRectTrunc_comm N n m q pairMap x y _
+  have hFull (σ : Fin n → Fin (N + 1) → ℤˣ) := hlab
+    (fun x y => skRectOverlap% N σ (pairMap x).1 (pairMap x).2 (pairMap y).1 (pairMap y).2)
+    fun x y => rect_overlap_comm σ _ (pairMap x) (pairMap y)
+  have hb := hKb β h q hx N n m pairMap hdisj u v huv
+  simp only [hTrunc, hFull] at hb
+  rwa [← two_mul] at hb
 
 end SpinGlasses

@@ -182,8 +182,6 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
         β * ∫ z, (∫ ξ, deriv γ' (θ (z, ξ)) ∂(ν.tilted fun ξ => γ' (θ (z, ξ)))) ^ 2 ∂μ| ≤
       |α - β| := by
   have hD : 0 ≤ D := hu.D_nonneg
-  have huc : ∀ t, Continuous (u t) := fun t =>
-    continuous_iff_continuousAt.2 fun x => (hu.hasDerivAt_snd t x).continuousAt
   have he4 : 5 ≤ Real.exp 4 := by linarith [Real.add_one_le_exp (4 : ℝ)]
   have hαD' : α * D ≤ 1 / 20 := by
     have := mul_nonneg hα hD
@@ -191,20 +189,10 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
   have hβD' : β * D ≤ 1 / 20 := by
     have := mul_nonneg hβ hD
     nlinarith
-  obtain ⟨g, hg1, hgfix, -⟩ := exists_tiltedFieldOperator_fixedPoint (μ := μ) (ν := ν) (θ := θ)
-    hθ hu.abs_le hu.measurable_fst huc hβ (by linarith)
+  obtain ⟨g, hγ'm, hγ'1, hgfix, hdiff⟩ := hu.exists_fixedPoint_abs_sub_le hθ hα hβ
+    (by linarith) (by linarith) hγ
   have hγm := measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ
-  have hγ'm : Measurable (g : ℝ → ℝ) := g.continuous.measurable
-  have hγ'1 : ∀ y, |(g : ℝ → ℝ) y| ≤ 1 := fun y =>
-    (Real.norm_eq_abs _).symm.trans_le ((g.norm_coe_le_norm y).trans hg1)
-  have hγ1 : ∀ y, |γ y| ≤ 1 := fun y => by
-    rw [hγ y]
-    exact (abs_tiltedFieldOperator_le hα hu.abs_le γ y).trans (by linarith)
   refine ⟨g, hgfix, ?_⟩
-  have hdiff : ∀ y, |γ y - g y| ≤ 2 * (|α - β| * D) := fun y => by
-    have := abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density (μ := μ) (ν := ν)
-      (θ := θ) hθ hu.abs_le hu.measurable_fst hα (by linarith) hγm hγ'm hγ1 hγ'1 hγ hgfix y
-    rwa [abs_sub_comm β α] at this
   have hdm {ψ : ℝ → ℝ} (hψ : Measurable ψ) : AEStronglyMeasurable (fun z =>
       ∫ ξ, deriv ψ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) μ :=
     (measurable_integral_tilted_dep (e := fun z ξ => ψ (θ (z, ξ)))

@@ -22,6 +22,7 @@ public import TauCeti.Analysis.Real.Sqrt
 * `Real.inv_sqrt_mul_self`: `(√n)⁻¹ * (√n)⁻¹ = n⁻¹` for `n ≥ 0`.
 * `Real.abs_one_div_two_mul_sqrt_le`: `|1 / (2 √v)| ≤ 1 / (2 √δ)` when `0 < δ ≤ v`.
 * `Real.hasDerivAt_comp_mul_sqrt`: if `F' (β √x) = β √x J` then `(d/dx) F (β √x) = (β² / 2) J`.
+* `Real.hasDerivAt_sqrt_and_sqrt_one_sub`: the coefficients `√s` and `√(1 - s)` near `t ∈ (0, 1)`.
 * `hasDerivAt_sqrt_smul_add_sqrt_one_sub_smul` (real case
   `hasDerivAt_sqrt_mul_add_sqrt_one_sub_mul`): derivative of `s ↦ √s a + √(1 - s) b` at
   `t ∉ {0, 1}`, for `a, b` in a normed space.
@@ -93,6 +94,21 @@ theorem hasDerivAt_comp_mul_sqrt {F : ℝ → ℝ} {β J x : ℝ} (hx : 0 < x)
   refine (hF.comp x ((hasDerivAt_sqrt hx.ne').const_mul β)).congr_deriv ?_
   have hs : sqrt x ≠ 0 := (Real.sqrt_pos.2 hx).ne'
   field_simp
+
+open Topology in
+/-- The two coefficients `√s` and `√(1 - s)` of a square-root interpolation are differentiable
+near every `t ∈ (0, 1)`, with derivatives that are continuous at `t`. -/
+theorem hasDerivAt_sqrt_and_sqrt_one_sub {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
+    ((∀ᶠ s in 𝓝 t, HasDerivAt sqrt (1 / (2 * √s)) s) ∧
+        ContinuousAt (fun s => 1 / (2 * √s)) t) ∧
+      (∀ᶠ s in 𝓝 t, HasDerivAt (fun s => √(1 - s)) (-(1 / (2 * √(1 - s)))) s) ∧
+        ContinuousAt (fun s => -(1 / (2 * √(1 - s)))) t := by
+  have hc {f : ℝ → ℝ} (hf : Continuous f) (h : 0 < f t) :
+      ContinuousAt (fun s => 1 / (2 * √(f s))) t :=
+    continuousAt_const.div (by fun_prop) (mul_ne_zero two_ne_zero (sqrt_pos.2 h).ne')
+  refine ⟨⟨(lt_mem_nhds ht0).mono fun s hs => hasDerivAt_sqrt hs.ne', hc continuous_id ht0⟩,
+    (gt_mem_nhds ht1).mono fun s hs => ?_, (hc (by fun_prop) (sub_pos.2 ht1)).neg⟩
+  exact (((hasDerivAt_id s).const_sub 1).sqrt (sub_pos.2 hs).ne').congr_deriv (neg_div _ _)
 
 end Real
 

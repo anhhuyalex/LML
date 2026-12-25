@@ -101,7 +101,8 @@ theorem integral_exp_neg_sub_exp_neg_integral_mem_Icc [IsProbabilityMeasure P] {
   have hc : Integrable (fun ω => V ω - v) P := hi.sub (integrable_const v)
   have hsq : Integrable (fun ω => (V ω - v) ^ 2) P := (hV.sub (memLp_const v)).integrable_sq
   have hc0 : ∫ ω, (V ω - v) ∂P = 0 := by
-    rw [integral_sub hi (integrable_const v), integral_const, probReal_univ, one_smul, sub_self]
+    rw [integral_sub hi (integrable_const v)]
+    simp [hvdef]
   have hlin : Integrable (fun ω => Real.exp (-v) - Real.exp (-v) * (V ω - v)) P :=
     (integrable_const _).sub (hc.const_mul _)
   have hint : ∫ ω, (Real.exp (-v) - Real.exp (-v) * (V ω - v)) ∂P = Real.exp (-v) := by

@@ -9,8 +9,9 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAve
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricUnary
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
 
 /-!
 # Unary clauses, continuous spins: the Gibbs densities are independent
@@ -54,14 +55,9 @@ theorem gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → 
     θ (t (unaryClauseEquiv ι j) k) (fun _ => x) with hg
   have hgm : ∀ j, Measurable (g j) := fun j =>
     Finset.measurable_sum _ fun k _ => (hθm' _).comp (measurable_pi_iff.2 fun _ => measurable_id)
-  have hgS : ∀ j x, g j x ≤ ∑ k ∈ range (r (unaryClauseEquiv ι j)),
-      Sθ (t (unaryClauseEquiv ι j) k) := fun j x => Finset.sum_le_sum fun k _ => hθ _ _
   have hint : ∀ j, Integrable (fun x => Real.exp (g j x)) η := fun j =>
-    Integrable.of_bound ((Real.measurable_exp.comp (hgm j)).aestronglyMeasurable)
-      (Real.exp (∑ k ∈ range (r (unaryClauseEquiv ι j)), Sθ (t (unaryClauseEquiv ι j) k)))
-      (ae_of_all _ fun x => by
-        rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-        exact Real.exp_le_exp.2 (hgS j x))
+    integrable_exp_of_ae_le (hgm j).aemeasurable
+      (ae_of_all _ fun x => Finset.sum_le_sum fun k _ => hθ _ _)
   have hprob : ∀ j, IsProbabilityMeasure (η.tilted (g j)) := fun j =>
     isProbabilityMeasure_tilted (hint j)
   -- the density of the one-spin marginal of the Gibbs measure
@@ -71,18 +67,10 @@ theorem gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → 
   set D : α → ℝ := fun x => Real.exp (g i x) / ∫ y, Real.exp (g i y) ∂η with hD
   have hD0 : ∀ x, 0 ≤ D x := fun x => div_nonneg (Real.exp_pos _).le
     (integral_nonneg fun _ => (Real.exp_pos _).le)
-  have hT : η.tilted (g i) = η.withDensity (fun x => ENNReal.ofReal (D x)) := rfl
-  have hDm : Measurable D := ((Real.measurable_exp.comp (hgm i)).div_const _)
-  have hfi : ∫⁻ x, ENNReal.ofReal (D x) ∂η ≠ ∞ := by
-    have h := measure_univ (μ := η.tilted (g i))
-    rw [hT, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at h
-    rw [h]
-    exact ENNReal.one_ne_top
-  have hYae : ⇑(gibbsSiteDensity 1 θ η r t i) =ᵐ[η] D := by
-    have h2 := (withDensity_eq_iff (hDm.ennreal_ofReal.aemeasurable)
-      (Lp.aestronglyMeasurable _).aemeasurable.ennreal_ofReal hfi).1 (hT.symm.trans h1)
-    filter_upwards [h2, (gibbsSiteDensity_mem η r t hθm' hθ i).1] with x hx hx0
-    exact ((ENNReal.ofReal_eq_ofReal_iff (hD0 x) hx0).1 hx).symm
+  have hYae : ⇑(gibbsSiteDensity 1 θ η r t i) =ᵐ[η] D :=
+    (((hint i).div_const _).ae_eq_of_withDensity_ofReal_eq
+      (Lp.aestronglyMeasurable _).aemeasurable (ae_of_all _ hD0)
+      (gibbsSiteDensity_mem η r t hθm' hθ i).1 h1).symm
   -- the field (6.137) with no cavity spins
   have hc := coeFn_normalizedProductAverage (η := η)
     (W := fun (σ : Fin (r (unaryClauseEquiv ι i)) × Fin 0 → α) ε =>

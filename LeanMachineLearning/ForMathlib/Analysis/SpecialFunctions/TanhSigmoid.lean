@@ -28,6 +28,16 @@ theorem one_add_tanh_div_two_eq_exp_div (x : ℝ) :
   field_simp
   ring
 
+/-- `cosh x (1 + tanh x) = e^x`. -/
+theorem cosh_mul_one_add_tanh (x : ℝ) : cosh x * (1 + tanh x) = exp x := by
+  have := (cosh_pos x).ne'
+  rw [← cosh_add_sinh, tanh_eq_sinh_div_cosh]
+  field_simp
+
+/-- `cosh x (1 + tanh x) = e^x`, in logarithmic form. -/
+theorem log_cosh_add_log_one_add_tanh (x : ℝ) : log (cosh x) + log (1 + tanh x) = x := by
+  rw [← log_mul (cosh_pos x).ne' (by linarith [neg_one_lt_tanh x]), cosh_mul_one_add_tanh, log_exp]
+
 /-- **Two-state heat bath:** a state with weight `e^{a + x}` against one with weight `e^{a - x}`
 has probability `(1 + tanh x) / 2`, for every real `a` and `x`. -/
 theorem exp_add_div_exp_add_add_exp_sub (a x : ℝ) :

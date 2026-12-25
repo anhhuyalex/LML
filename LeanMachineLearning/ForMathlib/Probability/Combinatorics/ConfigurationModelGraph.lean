@@ -36,6 +36,11 @@ graph of a uniform pairing contains a cycle by the mean number of rooted cycle s
 open Finset Filter MeasureTheory ProbabilityTheory
 open scoped Topology
 
+/-- Two unordered pairs are equal when their elements agree in one of the two orders. -/
+theorem Finset.pair_eq_pair_iff {α : Type*} [DecidableEq α] {a b c d : α} :
+    ({a, b} : Finset α) = {c, d} ↔ a = c ∧ b = d ∨ a = d ∧ b = c := by
+  rw [← coe_inj, coe_pair, coe_pair, Set.pair_eq_pair_iff]
+
 namespace Finpartition.Pairing
 
 variable {H V : Type*} [Fintype H] [DecidableEq H]
@@ -224,6 +229,42 @@ private theorem card_filter_subset_parts_mul_le (β : Finset (Finset H))
     Pairing.card_eq_prod_mul_card (s := univ) (t := t) #β (by rw [card_univ]; omega), card_univ,
     mul_comm]
 
+omit [DecidableEq V] in
+/-- Adjacent vertices in the graph of a pairing are the vertices of the half-edges of a block. -/
+private theorem exists_pair_mem_parts_of_adj {vert : H → V} {P : Pairing (univ : Finset H)}
+    {u v : V} (h : (graph vert P).Adj u v) :
+    ∃ xy : H × H, vert xy.1 = u ∧ vert xy.2 = v ∧ {xy.1, xy.2} ∈ P.val.parts := by
+  obtain ⟨hne, B, hB, ⟨x, hx, hxv⟩, y, hy, hyv⟩ := h
+  have hxy : x ≠ y := fun h => hne (by rw [← hxv, ← hyv, h])
+  have hBxy : {x, y} = B :=
+    Finset.eq_of_subset_of_card_le (by grind) (by rw [P.property _ hB, card_pair hxy])
+  exact ⟨(x, y), hxv, hyv, hBxy ▸ hB⟩
+
+omit [DecidableEq V] in
+/-- Blocks `{x_e, y_e}` joining the ends of the pairs `e ∈ E` lie in at most the fraction
+`1 / ∏_{j < |E|} (|H| - 2j - 1)` of the pairings: distinct pairs are joined by distinct blocks. -/
+private theorem card_filter_image_pair_subset_parts_mul_le {vert : H → V} {E : Finset (Sym2 V)}
+    {f : E → H × H} (hf : ∀ e, s(vert (f e).1, vert (f e).2) = e.val) :
+    #{P : Pairing (univ : Finset H) |
+        (univ.image fun e => {(f e).1, (f e).2}) ⊆ P.val.parts} *
+      ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1) ≤ Fintype.card (Pairing (univ : Finset H)) := by
+  rcases ({P : Pairing (univ : Finset H) |
+      (univ.image fun e => {(f e).1, (f e).2}) ⊆ P.val.parts} : Finset _).eq_empty_or_nonempty
+    with h0 | ⟨P, hP⟩
+  · rw [h0, Finset.card_empty, zero_mul]
+    exact Nat.zero_le _
+  have hinj : Function.Injective fun e : E => ({(f e).1, (f e).2} : Finset H) := by
+    intro e e' h
+    refine Subtype.ext ?_
+    rw [← hf e, ← hf e']
+    rcases Finset.pair_eq_pair_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · rw [h1, h2]
+    · rw [h1, h2, Sym2.eq_swap]
+  have hcard : #(univ.image fun e : E => ({(f e).1, (f e).2} : Finset H)) = #E := by
+    rw [card_image_of_injective _ hinj, card_univ, Fintype.card_coe]
+  rw [← hcard]
+  exact card_filter_subset_parts_mul_le _ P (mem_filter.1 hP).2
+
 /-- **Edges of the graph of a uniform pairing**: if every vertex carries at most `d` half-edges,
 then a set `E` of pairs of vertices is contained in the edge set for at most a proportion
 `d ^ (2 |E|) / ∏_{j < |E|} (|H| - 2j - 1)` of the pairings.
@@ -256,15 +297,9 @@ theorem ncard_subset_edgeSet_graph_mul_le (vert : H → V) {d : ℕ}
     rw [← Set.ncard_coe_finset]
     refine Set.ncard_le_ncard (fun P hP => ?_) (Finset.finite_toSet _)
     have h : ∀ e : E, ∃ xy : H × H, vert xy.1 = e.val.out.1 ∧ vert xy.2 = e.val.out.2 ∧
-        {xy.1, xy.2} ∈ P.val.parts := fun e => by
-      have hadj : (graph vert P).Adj e.val.out.1 e.val.out.2 := by
-        rw [← SimpleGraph.mem_edgeSet, hout]
-        exact hP e.property
-      obtain ⟨hne, B, hB, ⟨x, hx, hxv⟩, y, hy, hyv⟩ := hadj
-      have hxy : x ≠ y := fun h => hne (by rw [← hxv, ← hyv, h])
-      have hBxy : {x, y} = B :=
-        Finset.eq_of_subset_of_card_le (by grind) (by rw [P.property _ hB, card_pair hxy])
-      exact ⟨(x, y), hxv, hyv, hBxy ▸ hB⟩
+        {xy.1, xy.2} ∈ P.val.parts := fun e => exists_pair_mem_parts_of_adj (by
+      rw [← SimpleGraph.mem_edgeSet, hout]
+      exact hP e.property)
     choose f hf1 hf2 hfP using h
     refine mem_coe.2 (mem_biUnion.2 ⟨f, ?_, mem_filter.2 ⟨mem_univ _, fun B hB => ?_⟩⟩)
     · exact Fintype.mem_piFinset.2 fun e => mem_product.2
@@ -273,32 +308,11 @@ theorem ncard_subset_edgeSet_graph_mul_le (vert : H → V) {d : ℕ}
       exact hfP e
   have hterm : ∀ f ∈ C, #{P : Pairing (univ : Finset H) | blocks f ⊆ P.val.parts} *
       ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1) ≤
-        Fintype.card (Pairing (univ : Finset H)) := fun f hf => by
-    rcases ({P : Pairing (univ : Finset H) | blocks f ⊆ P.val.parts} :
-        Finset _).eq_empty_or_nonempty
-      with h0 | ⟨P, hP⟩
-    · simp [h0]
-    replace hP := (mem_filter.1 hP).2
-    -- distinct pairs of vertices are joined by distinct blocks
-    have hinj : Function.Injective fun e : E => ({(f e).1, (f e).2} : Finset H) := by
-      intro e e' h
-      have hval (e : E) : s(vert (f e).1, vert (f e).2) = e.val := by
-        have := Fintype.mem_piFinset.1 hf e
-        rw [mem_product, mem_filter, mem_filter] at this
-        rw [this.1.2, this.2.2, hout]
-      have h' : s((f e).1, (f e).2) = s((f e').1, (f e').2) := by
-        have hset := congrArg (fun B : Finset H => (B : Set H)) h
-        simp only [coe_pair] at hset
-        rcases Set.pair_eq_pair_iff.1 hset with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · rw [h1, h2]
-        · rw [h1, h2, Sym2.eq_swap]
-      exact Subtype.ext (by
-        rw [← hval e, ← hval e']
-        simpa using congrArg (Sym2.map vert) h')
-    have hbcard : #(blocks f) = #E := by
-      rw [hblocks, card_image_of_injective _ hinj, card_univ, Fintype.card_coe]
-    rw [← hbcard]
-    exact card_filter_subset_parts_mul_le (blocks f) P hP
+        Fintype.card (Pairing (univ : Finset H)) := fun f hf =>
+    card_filter_image_pair_subset_parts_mul_le (vert := vert) (f := f) fun e => by
+      have := Fintype.mem_piFinset.1 hf e
+      rw [mem_product, mem_filter, mem_filter] at this
+      rw [this.1.2, this.2.2, hout]
   calc {P : Pairing (univ : Finset H) | ↑E ⊆ (graph vert P).edgeSet}.ncard *
           ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1)
       ≤ (∑ f ∈ C, #{P : Pairing (univ : Finset H) | blocks f ⊆ P.val.parts}) *
@@ -341,9 +355,8 @@ theorem eventually_forall_ncard_not_isTree_ball_div_card_lt {I : Type*} {l : Fil
     filter_upwards [hlarge] with i hi
     have : (4 * ℓ + 1 : ℝ) < Fintype.card (H i) := by exact_mod_cast (by omega)
     linarith
-  have hq0 : Tendsto q l (𝓝 0) := by
-    refine Tendsto.const_div_atTop ?_ _
-    exact tendsto_atTop_add_const_right _ _ (tendsto_natCast_atTop_atTop.comp hH)
+  have hq0 : Tendsto q l (𝓝 0) := Tendsto.const_div_atTop
+    (tendsto_atTop_add_const_right _ _ (tendsto_natCast_atTop_atTop.comp hH)) _
   simp only [← hreal]
   refine SimpleGraph.eventually_forall_measureReal_not_isTree_ball_lt (fun i => uniformOn Set.univ)
     (fun i => graph (vert i)) ℓ (c := 2 * C * (d : ℝ) ^ 2)
@@ -371,9 +384,7 @@ theorem eventually_forall_ncard_not_isTree_ball_div_card_lt {I : Type*} {l : Fil
       (ncard_subset_edgeSet_graph_mul_le (vert i) (hd i) E)
     have hcast : ((Fintype.card (H i) - (4 * ℓ + 1) : ℕ) : ℝ) =
         (Fintype.card (H i) : ℝ) - (4 * ℓ + 1) := by
-      rw [Nat.cast_sub (by omega)]
-      push_cast
-      ring
+      rw [Nat.cast_sub (by omega)]; push_cast; ring
     rw [hreal, div_pow, ← pow_mul]
     refine div_le_of_le_mul₀ (Nat.cast_nonneg _) (by positivity) ?_
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity), ← hcast]

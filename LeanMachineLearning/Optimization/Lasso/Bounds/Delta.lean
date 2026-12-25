@@ -6,16 +6,10 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
-public import Mathlib.Analysis.Calculus.FDeriv.WithLp
-
-public import LeanMachineLearning.Optimization.Lasso.Definitions
+public import LeanMachineLearning.Optimization.Lasso.Bounds.ParametricPathLipschitz
+public import LeanMachineLearning.Optimization.Lasso.Bounds.PathVariation
+public import LeanMachineLearning.Optimization.Lasso.Bounds.RescaledMirrorFlow
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivZeroOfEventuallyZero
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
-public import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # Positive-path estimate for the integrated trajectory (Section 4.6 of `docs/Lasso.md`)
@@ -26,16 +20,15 @@ For the positive diagonal linear network, this file compares the rescaled integr
 
 ## Main results
 
-* `positive_integrated_mirror_equation`: the mirror-flow identity for `zε` in rescaled time.
 * `pos_delta_bound_1` … `pos_delta_bound_4`: the four terms of the derivative of `Δε`
   (Eq. (4.14)).
 * `positive_delta_differential_inequality`: the differential inequality for `Δε`.
 * `positive_path_delta_bound_full`, `positive_path_delta_bound`: Eq. (4.15) and its coarse form
   `Δε(s) ≤ C (z↓(s) + δ)` for small `ε`.
 
-Model-free calculus and absolute-continuity helpers used here live in
-`ForMathlib/Analysis/Calculus/DerivPointwise.lean` and
-`ForMathlib/MeasureTheory/Function/AbsolutelyContinuousOnInterval.lean`.
+The bounds on `zε` and on the mirror variable are in `RescaledMirrorFlow.lean`, the variation of
+`z` is in `PathVariation.lean`, and the Lipschitz estimates for the lasso path are in
+`ParametricPathLipschitz.lean`.
 -/
 
 @[expose] public section
@@ -45,7 +38,6 @@ namespace Lasso
 open Filter Topology MeasureTheory
 open scoped InnerProductSpace
 variable {ι : Type*} [Fintype ι]
-set_option linter.unusedFintypeInType false
 
 /--
 Chain rule for `pathDelta`: differentiating the `M`-seminorm quadratic form
@@ -89,85 +81,6 @@ lemma pathDelta_hasDerivAt
       inner ℝ (Dε - Dz) (matVec M (zε τ - z τ)) by ring] at h_final
 
 /--
-By the Fundamental Theorem of Calculus (FTC), the entropy mirror map's gradient
-integrates to the negated tilted loss gradient over time.
-
-Informal proof reference: `docs/Lasso.md`, Section 4.2.
-By `dln_is_mirror_flow`, `d/dt (1/4 log(x_i)) = - (M x - r + λ 1)_i`.
-Integrating from `0` to `t` and applying coordinate-wise rescaling by `4 / log(1/ε)`
-gives the integrated mirror equation. We provide this as a reusable API.
--/
-lemma posRescaledMirrorVariable_sub_eq_integral
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda ε : ℝ)
-    (β : EuclideanSpace ℝ ι) (u : ℝ → EuclideanSpace ℝ ι)
-    (hu : posDlnGradientFlow M r lambda ε β u)
-    (hu_pos : ∀ t i, posEffectiveParameter u t i ≠ 0) (hM : M.IsSymm) (s : ℝ)
-    (hlog : Real.log (1 / ε) ≠ 0) :
-    posRescaledMirrorVariable ε u s - posRescaledMirrorVariable ε u 0 =
-      matVec M (posIntegratedTrajectoryRescaled ε u s) - s • r + (s * lambda) • ones := by
-  -- Abbreviations for readability
-  set t_s := posTimeFromRescaled ε s
-  set x := posEffectiveParameter u
-  set c := (4 : ℝ) / Real.log (1 / ε)
-  -- Generalized FTC identity from the extracted lemma
-  -- Relationship between posRescaledMirrorVariable and entropyMirrorGradient
-  have h_mirror (τ : ℝ) : posRescaledMirrorVariable ε u τ =
-      -c • entropyMirrorGradient (x (posTimeFromRescaled ε τ)) := by
-    ext i
-    simp [posRescaledMirrorVariable, entropyMirrorGradient, c, x, euclideanOf]
-    ring
-  -- Now compute the main equality
-  calc
-    posRescaledMirrorVariable ε u s - posRescaledMirrorVariable ε u 0
-        = (-c • entropyMirrorGradient (x t_s)) -
-          (-c • entropyMirrorGradient (x (posTimeFromRescaled ε 0))) := by
-      rw [h_mirror s, h_mirror 0]
-    _ = (-c • entropyMirrorGradient (x t_s)) - (-c • entropyMirrorGradient (x 0)) := by
-      rw [show posTimeFromRescaled ε 0 = 0 by dsimp [posTimeFromRescaled]; ring]
-    _ = -c • (entropyMirrorGradient (x t_s) - entropyMirrorGradient (x 0)) := by
-      rw [← smul_sub]
-    _ = -c • (t_s • r - (t_s * lambda) • ones - matVec M ((posIntegratedTrajectory u) t_s)) := by
-      rw [entropyMirrorGradient_sub_eq M r lambda ε β u hu hu_pos hM t_s]
-    _ = (-c • (t_s • r)) + (-c • (-((t_s * lambda) • ones))) +
-        (-c • (-matVec M ((posIntegratedTrajectory u) t_s))) := by
-      simp [smul_sub, add_assoc]
-    _ = (-(c * t_s)) • r + (c * (t_s * lambda)) • ones +
-        c • matVec M ((posIntegratedTrajectory u) t_s) := by
-      simp [smul_smul, neg_smul]
-    _ = -(c * t_s) • r + (c * t_s * lambda) • ones +
-        c • matVec M ((posIntegratedTrajectory u) t_s) := by ring_nf
-    _ = -s • r + (s * lambda) • ones + c • matVec M ((posIntegratedTrajectory u) t_s) := by
-      rw [show c * t_s = s by
-        dsimp [c, t_s, posTimeFromRescaled]; field_simp [hlog]]
-    _ = -s • r + (s * lambda) • ones +
-        matVec M (c • (posIntegratedTrajectory u) t_s) := by rw [matVec_smul_eq]
-    _ = matVec M (posIntegratedTrajectoryRescaled ε u s) - s • r + (s * lambda) • ones := by
-      rw [show posIntegratedTrajectoryRescaled ε u s = c • (posIntegratedTrajectory u) t_s from by
-        dsimp [posIntegratedTrajectoryRescaled, c, t_s]]
-      simp [sub_eq_add_neg]; abel
-
-/--
-Section 4.6, integrated mirror-flow identity in rescaled time.
-
-Informal proof reference: `docs/Lasso.md`, Section 4.6, Eq. (4.13).  Integrate
-`d wᵋ / ds = M xᵋ - r + λ 𝟙` from `0` to `s`, using the corrected rescaled
-integrated trajectory API.
--/
-theorem positive_integrated_mirror_equation
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda ε : ℝ)
-    (β : EuclideanSpace ℝ ι) (u : ℝ → EuclideanSpace ℝ ι)
-    (hu : posDlnGradientFlow M r lambda ε β u)
-    (hu_pos : ∀ t i, posEffectiveParameter u t i ≠ 0) (hM : M.IsSymm) (s : ℝ)
-    (hlog : Real.log (1 / ε) ≠ 0) :
-    posRescaledMirrorVariable ε u s =
-      posRescaledMirrorVariable ε u 0 - s • r +
-        matVec M (posIntegratedTrajectoryRescaled ε u s) + (s * lambda) • ones := by
-  rw [show posRescaledMirrorVariable ε u s = posRescaledMirrorVariable ε u 0 +
-    (posRescaledMirrorVariable ε u s - posRescaledMirrorVariable ε u 0) by abel,
-    posRescaledMirrorVariable_sub_eq_integral M r lambda ε β u hu hu_pos hM s hlog]
-  abel
-
-/--
 Section 4.6, Eq. (4.14), Term 1.
 Informal proof reference: `docs/Lasso.md`, Section 4.6.
 Bounds the inner product of `x^\varepsilon` and `w^\varepsilon`.
@@ -200,61 +113,6 @@ private lemma neg_mul_log_le_one (t : ℝ) (ht : 0 ≤ t) : -t * Real.log t ≤ 
         _ = t * t⁻¹ - t := by ring
         _ = 1 - t := by field_simp [ht0]
     nlinarith
-
--- Helper: derivative of `posIntegratedTrajectoryRescaled` cancels the scaling factors,
--- yielding `posEffectiveParameter` as the derivative.
--- Uses the chain rule: derivative of `posIntegratedTrajectory` is `posEffectiveParameter`,
--- and `posTimeFromRescaled` scales time by `log(1/ε)/4` which cancels the outer factor `c`.
-lemma posIntegratedTrajectoryRescaled_hasDerivAt
-    (ε : ℝ) (u_eps : ℝ → EuclideanSpace ℝ ι) (τ : ℝ)
-    (h_cont_u : Continuous u_eps)
-    (h_log_ne_zero : Real.log (1 / ε) ≠ 0) :
-    HasDerivAt (fun ρ => posIntegratedTrajectoryRescaled ε u_eps ρ)
-      (posEffectiveParameter u_eps (posTimeFromRescaled ε τ)) τ := by
-  set c := (4 : ℝ) / Real.log (1 / ε)
-  set t_ετ := posTimeFromRescaled ε τ
-  -- Projection `x ↦ x i` is continuous on `EuclideanSpace`
-  have h_proj_cont (i : ι) : Continuous (fun (x : EuclideanSpace ℝ ι) => x i) :=
-    (continuous_apply i).comp
-      ((WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv.continuous)
-  -- `coordinateSquare` is continuous
-  have h_cont_coordSquare :
-      Continuous (coordinateSquare : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) :=
-    continuous_coordinateSquare
-  -- FTC: derivative of `posIntegratedTrajectory` is `posEffectiveParameter`
-  have h_z_deriv : HasDerivAt (posIntegratedTrajectory u_eps)
-      (posEffectiveParameter u_eps t_ετ) t_ετ := by
-    -- Work on `ι → ℝ` first using `hasDerivAt_pi`, then lift back to `EuclideanSpace`
-    let e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ) :=
-      (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv
-    have h_pi : HasDerivAt
-        (fun σ : ℝ => (fun i : ι =>
-          ∫ v in (0:ℝ)..σ, posEffectiveParameter u_eps v i))
-        (fun i : ι => posEffectiveParameter u_eps t_ετ i) t_ετ := by
-      refine hasDerivAt_pi.mpr fun i => ?_
-      have hcont_i : Continuous (fun v : ℝ => posEffectiveParameter u_eps v i) :=
-        (h_proj_cont i).comp (h_cont_coordSquare.comp h_cont_u)
-      exact intervalIntegral.integral_hasDerivAt_right
-        (hcont_i.intervalIntegrable 0 t_ετ)
-        (hcont_i.stronglyMeasurableAtFilter _ _)
-        hcont_i.continuousAt
-    exact e.symm.hasFDerivAt.comp_hasDerivAt t_ετ h_pi
-  -- Derivative of `posTimeFromRescaled ε ρ = (ρ/4) * log(1/ε)`
-  have h_time_deriv : HasDerivAt (fun ρ => posTimeFromRescaled ε ρ)
-      (Real.log (1 / ε) / 4) τ := by
-    dsimp [posTimeFromRescaled]
-    simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using
-      ((hasDerivAt_id τ).div_const 4).mul_const (Real.log (1 / ε))
-  have h_smul : HasDerivAt
-      (fun ρ => c • ((posIntegratedTrajectory u_eps) (posTimeFromRescaled ε ρ)))
-      (c • ((Real.log (1 / ε) / 4) •
-        posEffectiveParameter u_eps t_ετ)) τ :=
-    (h_z_deriv.scomp τ h_time_deriv).const_smul c
-  -- The scaling factors cancel: c * (log(1/ε)/4) = 1
-  rw [show c • ((Real.log (1 / ε) / 4) • posEffectiveParameter u_eps t_ετ) =
-      posEffectiveParameter u_eps t_ετ by
-    rw [smul_smul]; dsimp [c]; field_simp [h_log_ne_zero]; simp] at h_smul
-  simpa [posIntegratedTrajectoryRescaled, c, t_ετ] using h_smul
 
 lemma pos_delta_bound_1
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
@@ -304,25 +162,26 @@ lemma pos_delta_bound_1
   field_simp [h_log_pos.ne.symm]
   simpa [neg_mul] using h_sum_bound
 
--- Given the LCP dual variable v, scaling by τ gives the target expression.
--- Uses the relation parametricLcpQ r lambda τ = (-τ) • r + (1 + τ * lambda) • ones.
-private lemma lcp_dual_scale_eq_target
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (τ : ℝ) (hτ_ne : τ ≠ 0)
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (v : EuclideanSpace ℝ ι)
-    (hv_eq : v = lcpQ r lambda τ + matVec M (x_lasso τ)) :
-    τ • v = matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones := by
-  calc
-    τ • v = τ • (lcpQ r lambda τ + matVec M (x_lasso τ)) := by rw [hv_eq]
-    _ = τ • lcpQ r lambda τ + τ • matVec M (x_lasso τ) := by rw [smul_add]
-    _ = τ • lcpQ r lambda τ + matVec M (τ • (x_lasso τ)) := by rw [matVec_smul_eq]
-    _ = parametricLcpQ r lambda τ + matVec M (scaledPrimalPath x_lasso τ) := by
-      ext i; simp [lcpQ, parametricLcpQ, scaledPrimalPath, euclideanOf]; field_simp [hτ_ne]; ring
-    _ = ((-τ) • r + (1 + τ * lambda) • ones) + matVec M (scaledPrimalPath x_lasso τ) := by
-      ext i; simp [parametricLcpQ, ones, euclideanOf]; ring
-    _ = matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones := by
-      simp [add_comm, add_left_comm, sub_eq_add_neg]
+/-- The scaled lasso path `z(μ) = μ x(μ)` solves the parametric LCP for every `μ ≥ 0`, with the
+dual variable `M z(μ) - μ r + (1 + μ λ) 𝟙`. -/
+private lemma isParametricLCP_scaledPrimalPath {M : Matrix ι ι ℝ} {r : EuclideanSpace ℝ ι}
+    {lambda : ℝ} (hM : M.PosSemidef) {x_lasso : ℝ → EuclideanSpace ℝ ι}
+    (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ)) {μ : ℝ} (hμ : 0 ≤ μ) :
+    isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ)
+      (matVec M (scaledPrimalPath x_lasso μ) - μ • r + (1 + μ * lambda) • ones) := by
+  have hq : matVec M (scaledPrimalPath x_lasso μ) - μ • r + (1 + μ * lambda) • ones =
+      parametricLcpQ r lambda μ + matVec M (scaledPrimalPath x_lasso μ) := by
+    ext i
+    simp [parametricLcpQ, ones, euclideanOf]
+    ring
+  rcases hμ.eq_or_lt with rfl | hμ0
+  · have hz : scaledPrimalPath x_lasso 0 = 0 := by simp [scaledPrimalPath]
+    refine ⟨hq, fun i => ?_, fun i => ?_, ?_⟩ <;> simp [hz, ones, euclideanOf, matVec]
+  · obtain ⟨v, hv⟩ := (pos_lasso_is_lcp M r lambda μ (x_lasso μ) hM).1 (hx_lasso μ hμ0)
+    obtain ⟨h1, h2, h3, h4⟩ := isLCP_smul_isParametricLCP M r lambda μ hμ0.ne' hμ _ v hv
+    have h1' : parametricLcpQ r lambda μ + matVec M (scaledPrimalPath x_lasso μ) = μ • v := h1.symm
+    rw [hq, h1']
+    exact ⟨h1, h2, h3, h4⟩
 
 /--
 Section 4.6, Eq. (4.14), Term 2.
@@ -342,7 +201,7 @@ lemma pos_delta_bound_2
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι) (s : ℝ)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
-    (hM_psd : IsPositiveSemidefinite M)
+    (hM_psd : M.PosSemidef)
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ)) :
@@ -351,39 +210,11 @@ lemma pos_delta_bound_2
         - inner ℝ (deriv (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ) τ)
           (matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones)
         ≤ 0 := by
-  filter_upwards [by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨1/2, by norm_num, fun _ hx => hx⟩] with ε hε
-  rcases hε with ⟨hε_pos, _⟩
-  intro τ hτ
-  rcases hτ with ⟨hτ0, _⟩
-  rw [(posIntegratedTrajectoryRescaled_hasDerivAt ε (u ε) τ
-    (hu ε hε_pos).cont_diff.continuous
-    (ne_of_gt (Real.log_pos (one_lt_one_div hε_pos (by linarith))))).deriv]
-  set x := posEffectiveParameter (u ε) (posTimeFromRescaled ε τ)
-  have hx_nonneg : Nonnegative x :=
-    posEffectiveParameter_nonnegative (u ε) (posTimeFromRescaled ε τ)
-  -- Need to show: -⟨x, M z - τ r + (1 + τ λ) 𝟙⟩ ≤ 0
-  -- i.e., ⟨x, M z - τ r + (1 + τ λ) 𝟙⟩ ≥ 0
-  -- Since x ≥ 0, it suffices to show M z - τ r + (1 + τ λ) 𝟙 ≥ 0
-  by_cases hτ_zero : τ = 0
-  · -- Case τ = 0: the vector simplifies to ones
-    subst τ
-    rw [show matVec M (scaledPrimalPath x_lasso 0) - (0 : ℝ) • r +
-        (1 + (0 : ℝ) * lambda) • ones = ones by
-      simp [scaledPrimalPath, ones, matVec, euclideanOf]]
-    linarith [inner_nonneg_of_nonnegative (b := ones) hx_nonneg
-      (by intro i; simp [ones, euclideanOf])]
-  · -- Case τ > 0: use LCP conditions to get nonnegativity of the dual variable
-    have hτ_pos : 0 < τ := lt_of_le_of_ne hτ0 (Ne.symm hτ_zero)
-    rcases (pos_lasso_is_lcp M r lambda τ (x_lasso τ) hM_psd).mp
-      (hx_lasso τ hτ_pos) with
-      ⟨v, hv_eq, hv_nonneg, hx_lasso_nonneg, hvx_zero⟩
-    have h_nonneg : 0 ≤ inner ℝ x (τ • v) :=
-      inner_nonneg_of_nonnegative (b := τ • v) hx_nonneg
-        (fun i => mul_nonneg (by linarith) (hv_nonneg i))
-    rw [lcp_dual_scale_eq_target M r lambda τ hτ_zero x_lasso v hv_eq] at h_nonneg
-    linarith
+  filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε τ hτ
+  rw [(posIntegratedTrajectoryRescaled_hasDerivAt ε (u ε) τ (hu ε hε.1).cont_diff.continuous
+    (Real.log_pos (one_lt_one_div hε.1 hε.2)).ne').deriv, neg_nonpos]
+  exact inner_nonneg_of_nonnegative (posEffectiveParameter_nonnegative _ _)
+    (isParametricLCP_scaledPrimalPath hM_psd hx_lasso hτ.1).2.1
 
 /--
 Section 4.6, Eq. (4.14), Term 3.
@@ -428,155 +259,6 @@ private lemma inner_decomp_pos_neg {ι : Type*} [Fintype ι] (x y : EuclideanSpa
   rw [h_sum_eq]
   ring
 
--- Positivity of effective parameter: for the gradient flow, each coordinate
--- never vanishes because x_i(0) = ε·β_i² ≠ 0 and the ODE x_i' = a_i·x_i
--- gives x_i(t) = x_i(0)·exp(∫₀ᵗ a_i) > 0. Proved by `eq_mul_exp_intervalIntegral_of_hasDerivAt`.
-private lemma pos_param_ne_zero_of_gradient_flow
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lam : ℝ)
-    (β : EuclideanSpace ℝ ι) (ε : ℝ) (hε : ε > 0)
-    (u_ε : ℝ → EuclideanSpace ℝ ι) (hflow : posDlnGradientFlow M r lam ε β u_ε)
-    (hM_symm : M.IsSymm) (t : ℝ) (i : ι) (hβ_i : β i ≠ 0) :
-    posEffectiveParameter u_ε t i ≠ 0 := by
-  set x := fun τ => posEffectiveParameter u_ε τ with hx_def
-  -- Initial value x(0) = ε • β², so x_i(0) = ε * β_i² ≠ 0
-  have hx0 : x 0 = ε • coordinateSquare β := by
-    change posEffectiveParameter u_ε 0 = _
-    rw [posEffectiveParameter_zero_eq_smul_coordinateSquare M r lam ε β u_ε
-      hflow (by linarith)]
-  have hx0_i : (x 0) i = ε * (β i * β i) := by
-    rw [hx0]; simp [coordinateSquare, euclideanOf]
-  have hx0_ne_zero : (x 0) i ≠ 0 := by
-    rw [hx0_i]
-    have hβ_sq_ne_zero : β i * β i ≠ 0 := mul_ne_zero hβ_i hβ_i
-    exact mul_ne_zero (by linarith) hβ_sq_ne_zero
-  -- ODE for x(t) from the gradient flow
-  have hx_ode_all := pos_effective_parameter_hasDerivAt M r lam ε β u_ε hflow hM_symm
-  have hx_ode_t := hx_ode_all t
-  -- Linear isomorphism to pull back componentwise derivatives
-  let e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ) :=
-    (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv
-  have h_pi : HasDerivAt (fun τ => e (x τ))
-      (e (positiveEffectiveVectorField M r lam (x t))) t :=
-    e.hasFDerivAt.comp_hasDerivAt t hx_ode_t
-  have hxi_deriv : HasDerivAt (fun τ => (x τ) i)
-      (-4 * (x t) i * ((matVec M (x t)) i - r i + lam)) t := by
-    have h := hasDerivAt_pi.1 h_pi i
-    simpa [e, positiveEffectiveVectorField, euclideanOf] using h
-  -- Define a_i(τ) = -4 * ((M x(τ))_i - r_i + λ), so that x_i'(τ) = a_i(τ) * x_i(τ)
-  set a_i := fun (τ : ℝ) => -4 * ((matVec M (x τ)) i - r i + lam)
-  have hxi_deriv' : HasDerivAt (fun τ => (x τ) i) (a_i t * (x t) i) t := by
-    have h_eq : -4 * (x t) i * ((matVec M (x t)) i - r i + lam) = a_i t * (x t) i := by
-      dsimp [a_i]
-      ring
-    exact h_eq ▸ hxi_deriv
-  -- Componentwise ODE at any time τ
-  have hxi_deriv_at (τ : ℝ) : HasDerivAt (fun τ => (x τ) i) (a_i τ * (x τ) i) τ := by
-    have hx_ode := hx_ode_all τ
-    have h_pi' : HasDerivAt (fun τ => e (x τ))
-        (e (positiveEffectiveVectorField M r lam (x τ))) τ :=
-      e.hasFDerivAt.comp_hasDerivAt τ hx_ode
-    have h := hasDerivAt_pi.1 h_pi' i
-    have h_eq : (e (positiveEffectiveVectorField M r lam (x τ))) i = a_i τ * (x τ) i := by
-      dsimp [e, positiveEffectiveVectorField, euclideanOf, a_i]
-      let x_i : ℝ := (x τ) i
-      let M_i : ℝ := (matVec M (x τ)) i
-      let r_i : ℝ := r i
-      let lam' : ℝ := lam
-      change -4 * x_i * (M_i - r_i + lam') = -4 * (M_i - r_i + lam') * x_i
-      ring
-    exact h_eq ▸ h
-  -- a_i is continuous (x is C^1, matVec is linear)
-  have ha_cont : Continuous a_i := by
-    dsimp [a_i]
-    have hx_cont (j : ι) : Continuous (fun τ => (x τ) j) := by
-      change Continuous (fun τ => e (u_ε τ) j * e (u_ε τ) j)
-      have h1 : Continuous (fun τ => e (u_ε τ)) := e.continuous.comp hflow.cont_diff.continuous
-      have huj : Continuous (fun τ => e (u_ε τ) j) := (continuous_apply j).comp h1
-      exact huj.mul huj
-    have h_matVec : Continuous (fun τ => (matVec M (x τ)) i) := by
-      dsimp [matVec, euclideanOf]
-      apply continuous_finsetSum
-      intro j _
-      exact continuous_const.mul (hx_cont j)
-    exact h_matVec.sub continuous_const |>.add continuous_const |>.const_mul (-4)
-  -- Explicit solution `x_i(t) = x_i(0) exp (∫₀ᵗ a_i)`, hence nonzero
-  have hx_t_ne_zero : (x t) i ≠ 0 := by
-    have hsol := eq_mul_exp_intervalIntegral_of_hasDerivAt ha_cont hxi_deriv_at t
-    simp only at hsol
-    rw [hsol]
-    exact mul_ne_zero hx0_ne_zero (Real.exp_pos _).ne'
-  simpa [hx_def] using hx_t_ne_zero
-
--- Extract uniform coordinate bound from `pos_trajectory_uniform_bound`:
--- for all sufficiently small ε, every coordinate of xᵋ(τ) is bounded above by some X > 0,
--- uniformly in τ ∈ [0, s].
-private lemma uniform_trajectory_coordinate_bound
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (β : EuclideanSpace ℝ ι)
-    (u : ℝ → ℝ → EuclideanSpace ℝ ι)
-    (hdata : ProblemData M r lambda) (hβ : NonzeroCoordinates β)
-    (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε)) :
-    ∃ X > 0, ∀ s : ℝ, 0 < s → ∀ᶠ ε in 𝓝[>] 0, ∀ τ ∈ Set.Icc (0 : ℝ) s,
-      ∀ i, posEffectiveParameter (u ε) (posTimeFromRescaled ε τ) i ≤ X := by
-  obtain ⟨C, ε₀, hCpos, hε₀pos, hbound⟩ :=
-    pos_trajectory_uniform_bound M r lambda β u hdata hβ hu
-  -- Shrink ε₀ to also be ≤ 1, so that log(1/ε) ≥ 0 for the rescaled time.
-  set ε₁ := min ε₀ 1
-  have hε₁pos : 0 < ε₁ := lt_min hε₀pos one_pos
-  refine ⟨C, hCpos, fun s _hs => ?_⟩
-  filter_upwards [show Set.Ioo (0 : ℝ) ε₁ ∈ 𝓝[>] (0 : ℝ) from by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨ε₁, hε₁pos, fun _ hx => hx⟩] with ε hε
-  have hε_pos : 0 < ε := hε.1
-  have hε_lt₁ : ε < ε₁ := hε.2
-  have hε_le₀ : ε ≤ ε₀ := hε_lt₁.le.trans (min_le_left _ _)
-  have hε_le_one : ε ≤ 1 := hε_lt₁.le.trans (min_le_right _ _)
-  intro τ hτ i
-  set t := posTimeFromRescaled ε τ with ht_def
-  have ht_nonneg : 0 ≤ t := by
-    rw [ht_def, posTimeFromRescaled]
-    exact mul_nonneg (div_nonneg hτ.1 (by norm_num))
-      (Real.log_nonneg ((one_le_div hε_pos).mpr hε_le_one))
-  have h_norm_bound : ‖posEffectiveParameter (u ε) t‖ ≤ C :=
-    hbound ε hε_pos hε_le₀ t ht_nonneg
-  have hx_nonneg : 0 ≤ posEffectiveParameter (u ε) t i :=
-    posEffectiveParameter_nonnegative (u ε) t i
-  have h_coord : posEffectiveParameter (u ε) t i ≤ C := by
-    have h := (PiLp.norm_apply_le (posEffectiveParameter (u ε) t) i).trans h_norm_bound
-    simpa [Real.norm_eq_abs, abs_of_nonneg hx_nonneg] using h
-  simpa [ht_def]
-
-omit [Fintype ι] in
--- Lower bound for the rescaled mirror variable wᵋ_i(τ) ≥ -C_low / log(1/ε).
--- Uses the uniform upper bound X on the effective parameter xᵋ_i ≤ X,
--- from which log(xᵋ_i) ≤ max(1, log X), so -log(xᵋ_i) ≥ -C_low.
-private lemma rescaled_mirror_lower_bound
-    (X : ℝ) (u : ℝ → ℝ → EuclideanSpace ℝ ι)
-    (hX_ev : ∀ s : ℝ, 0 < s → ∀ᶠ ε in 𝓝[>] 0, ∀ τ ∈ Set.Icc (0 : ℝ) s,
-      ∀ i, posEffectiveParameter (u ε) (posTimeFromRescaled ε τ) i ≤ X)
-    (hu_pos : ∀ ε > 0, ∀ t i, posEffectiveParameter (u ε) t i ≠ 0) :
-    ∃ C_low > 0, ∀ s : ℝ, 0 < s → ∀ᶠ ε in 𝓝[>] 0, ∀ τ ∈ Set.Icc (0 : ℝ) s,
-      ∀ i, -C_low / Real.log (1 / ε) ≤ posRescaledMirrorVariable ε (u ε) τ i := by
-  set C_low := max 1 (Real.log X)
-  refine ⟨C_low, lt_max_of_lt_left (by norm_num : (0 : ℝ) < 1), fun s hs => ?_⟩
-  -- Intersect the uniform upper bound with ε ∈ (0,1) so that log(1/ε) > 0
-  filter_upwards [hX_ev s hs, show Set.Ioo (0 : ℝ) 1 ∈ 𝓝[>] (0 : ℝ) from by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨1, by norm_num, fun _ hx => hx⟩] with ε hX hε_mem
-  rcases hε_mem with ⟨hε_pos, hε_lt_one⟩
-  intro τ hτ i
-  set x_i := posEffectiveParameter (u ε) (posTimeFromRescaled ε τ) i
-  have hx_pos : 0 < x_i := by
-    have h_nonneg : 0 ≤ x_i := posEffectiveParameter_nonnegative (u ε) (posTimeFromRescaled ε τ) i
-    have h_ne_zero : x_i ≠ 0 := hu_pos ε hε_pos (posTimeFromRescaled ε τ) i
-    exact lt_of_le_of_ne h_nonneg h_ne_zero.symm
-  have hx_le_X : x_i ≤ X := hX τ hτ i
-  have h_neg_log : -C_low ≤ -Real.log x_i :=
-    neg_le_neg ((Real.log_le_log hx_pos hx_le_X).trans (le_max_right _ _))
-  dsimp [posRescaledMirrorVariable, euclideanOf, x_i]
-  exact div_le_div_of_nonneg_right h_neg_log
-    (le_of_lt (Real.log_pos (one_lt_one_div hε_pos hε_lt_one)))
-
 -- Bundle the positive and negative parts of the inner-product bound.
 -- Uses the lower bound w_i ≥ -C_low / log(1/ε) for the positive part
 -- and the absolute bound |w_i| ≤ C_w*(1+τ) for the negative part.
@@ -608,307 +290,6 @@ private lemma mirror_pos_neg_bounds
         exact mul_le_mul_of_nonneg_left ((abs_le.mp (hw_abs i)).2) (le_max_left _ _)
       _ = C_w * (∑ i, (1 + τ) * max 0 (-zDot i)) := by
         simp [Finset.mul_sum, mul_comm, mul_assoc]
-
--- The effective parameter never vanishes for a positive DLN gradient flow.
-private lemma pos_effective_param_ne_zero
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (β : EuclideanSpace ℝ ι)
-    (u : ℝ → ℝ → EuclideanSpace ℝ ι)
-    (hM : M.IsSymm) (hβ : NonzeroCoordinates β)
-    (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε)) :
-    ∀ ε > 0, ∀ t i, posEffectiveParameter (u ε) t i ≠ 0 := by
-  intro ε hε t i
-  exact pos_param_ne_zero_of_gradient_flow
-    M r lambda β ε hε (u ε) (hu ε hε) hM t i (hβ i)
-
--- Generic triangle inequality for four terms: |a - b + c + d| ≤ |a| + |b| + |c| + |d|
-private lemma abs_sub_add_add_four (a b c d : ℝ) : |a - b + c + d| ≤ |a| + |b| + |c| + |d| := by
-  calc
-    |a - b + c + d| ≤ |a - b + c| + |d| := abs_add_le _ _
-    _ ≤ (|a - b| + |c|) + |d| := by gcongr; exact abs_add_le _ _
-    _ ≤ (|a| + |b| + |c|) + |d| := by gcongr; exact abs_sub _ _
-    _ = |a| + |b| + |c| + |d| := by ring
-
--- The integrated rescaled trajectory is coordinatewise nonnegative.
--- This follows because the integrand posEffectiveParameter is a square ≥ 0.
-omit [Fintype ι] in
-private lemma posIntegratedTrajectoryRescaled_nonneg
-    (u : ℝ → ℝ → EuclideanSpace ℝ ι) (ε : ℝ) (hε_pos : 0 < ε) (hε_lt_one : ε < 1)
-    (τ : ℝ) (hτ0 : 0 ≤ τ) (i : ι) :
-    0 ≤ (posIntegratedTrajectoryRescaled ε (u ε) τ) i := by
-  simp only [posIntegratedTrajectoryRescaled, posIntegratedTrajectory, euclideanOf]
-  have h_log_pos : 0 < Real.log (1 / ε) :=
-    Real.log_pos (one_lt_one_div hε_pos hε_lt_one)
-  have h_scalar_nonneg : 0 ≤ (4 : ℝ) / Real.log (1 / ε) := by positivity
-  have h_t_nonneg : (0 : ℝ) ≤ posTimeFromRescaled ε τ := by
-    dsimp [posTimeFromRescaled]
-    nlinarith
-  have h_int_nonneg : 0 ≤ ∫ v in (0:ℝ)..(posTimeFromRescaled ε τ),
-      posEffectiveParameter (u ε) v i := by
-    refine intervalIntegral.integral_nonneg_of_forall h_t_nonneg (fun v => ?_)
-    exact posEffectiveParameter_nonnegative (u ε) v i
-  exact mul_nonneg h_scalar_nonneg h_int_nonneg
-
--- For 0 < ε < 1/2, we have the bound:
--- |1 - log(β_i²)/log(1/ε)| ≤ 1 + |log(β_i²)|/log 2
--- This uses log(1/ε) ≥ log 2 (since ε < 1/2) and the triangle inequality.
-private lemma abs_one_sub_log_div_log_bound
-    {ι : Type*} (β : EuclideanSpace ℝ ι) (ε : ℝ) (hε_pos : 0 < ε) (hε_lt_half : ε < 1 / 2) (i : ι) :
-    |1 - Real.log ((β i)^2) / Real.log (1 / ε)| ≤ 1 + |Real.log ((β i)^2)| / Real.log 2 := by
-  have h_log_denom_pos : 0 < Real.log (1 / ε) :=
-    Real.log_pos (one_lt_one_div hε_pos (by linarith : ε < 1))
-  have h_log_denom_ge_log2 : Real.log 2 ≤ Real.log (1 / ε) := by
-    refine Real.log_le_log (by norm_num : 0 < (2 : ℝ)) ?_
-    have h := (one_div_lt_one_div (by norm_num : 0 < (1/2 : ℝ)) hε_pos).mpr hε_lt_half
-    simpa [one_div] using h.le
-  -- Triangle inequality: |1 - a/L| ≤ 1 + |a|/L
-  have h_abs_bound : |1 - Real.log ((β i)^2) / Real.log (1 / ε)| ≤
-      1 + |Real.log ((β i)^2)| / Real.log (1 / ε) := by
-    calc
-      |1 - Real.log ((β i)^2) / Real.log (1 / ε)|
-          = |1 + (-(Real.log ((β i)^2) / Real.log (1 / ε)))| := by ring_nf
-      _ ≤ |1| + |-(Real.log ((β i)^2) / Real.log (1 / ε))| := abs_add_le _ _
-      _ = 1 + |Real.log ((β i)^2) / Real.log (1 / ε)| := by simp
-      _ = 1 + |Real.log ((β i)^2)| / |Real.log (1 / ε)| := by rw [abs_div]
-      _ = 1 + |Real.log ((β i)^2)| / Real.log (1 / ε) := by
-        rw [abs_of_pos h_log_denom_pos]
-  have h_div_bound : |Real.log ((β i)^2)| / Real.log (1 / ε) ≤
-      |Real.log ((β i)^2)| / Real.log 2 :=
-    div_le_div_of_nonneg_left (abs_nonneg _)
-      (Real.log_pos (by norm_num : 1 < (2 : ℝ))) h_log_denom_ge_log2
-  calc
-    |1 - Real.log ((β i)^2) / Real.log (1 / ε)|
-        ≤ 1 + |Real.log ((β i)^2)| / Real.log (1 / ε) := h_abs_bound
-    _ ≤ 1 + |Real.log ((β i)^2)| / Real.log 2 := by nlinarith
-
--- Upper bound for the rescaled mirror variable: |wᵋ_i(τ)| ≤ C_w * (1 + τ).
--- Uses the integrated mirror equation, the uniform trajectory bound, and bounds on r, M, β.
-private lemma rescaled_mirror_upper_bound
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (β : EuclideanSpace ℝ ι)
-    (u : ℝ → ℝ → EuclideanSpace ℝ ι)
-    (hM_symm : M.IsSymm) (hβ : NonzeroCoordinates β)
-    (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
-    (hu_pos : ∀ ε > 0, ∀ t i, posEffectiveParameter (u ε) t i ≠ 0)
-    (X : ℝ) (hX_pos : 0 < X)
-    (hX_ev : ∀ s : ℝ, 0 < s → ∀ᶠ ε in 𝓝[>] 0, ∀ τ ∈ Set.Icc (0 : ℝ) s,
-      ∀ i, posEffectiveParameter (u ε) (posTimeFromRescaled ε τ) i ≤ X) :
-    ∃ C_w > 0, ∀ s : ℝ, 0 < s → ∀ᶠ ε in 𝓝[>] 0, ∀ τ ∈ Set.Icc (0 : ℝ) s,
-      ∀ i, |posRescaledMirrorVariable ε (u ε) τ i| ≤ C_w * (1 + τ) := by
-    /-
-    INFORMAL PROOF (docs/Lasso.md, Section 4.3):
-    The integrated mirror equation expresses wᵋ(τ) as:
-      wᵋ(τ) = wᵋ(0) - τ·r + M·zᵋ(τ) + τ·λ·𝟙
-    Since xᵋ(τ) is bounded uniformly by X on [0, s], its integral zᵋ(τ) = ∫₀^τ xᵋ(t) dt
-    is bounded in norm by τ * X.
-    Since wᵋ(0) converges to 𝟙, it is also bounded.
-    Thus, by the triangle inequality, the norm of wᵋ(τ) is bounded by C_w * (1 + τ)
-    for some constant C_w combining the bounds of the individual terms.
-    -/
-    -- Step 1: Handle the case where ι is empty (then the goal is vacuously true)
-    by_cases h_nonempty : Nonempty ι
-    · have := h_nonempty
-      -- Step 2: Define the constant C_w (now safe with Nonempty)
-      set r_max := ⨆ i, |r i|
-      set M_row_max := ⨆ i, ∑ j, |M i j|
-      set beta_log_max := ⨆ i, |Real.log (β i ^ 2)|
-      set C_init := 1 + beta_log_max / Real.log 2
-      have hC_init_pos : C_init > 0 := by
-        have h_nonneg : 0 ≤ beta_log_max :=
-          le_ciSup_of_le (Finite.bddAbove_range _) (Classical.arbitrary ι) (abs_nonneg _)
-        positivity
-      set C_w := max C_init (r_max + M_row_max * X + |lambda|)
-      refine ⟨C_w, lt_max_of_lt_left hC_init_pos, fun s hs => ?_⟩
-      -- Step 3: Restrict ε to a small enough neighborhood
-      filter_upwards [hX_ev s hs, show Set.Ioo (0 : ℝ) (1/2) ∈ 𝓝[>] (0 : ℝ) from by
-        rw [mem_nhdsGT_iff_exists_Ioo_subset]
-        exact ⟨1/2, by norm_num, fun _ hx => hx⟩] with ε hX hε_half
-      rcases hε_half with ⟨hε_pos, hε_lt_half⟩
-      have hlog_ne_zero : Real.log (1 / ε) ≠ 0 :=
-        ne_of_gt (Real.log_pos (one_lt_one_div hε_pos (by linarith : ε < 1)))
-      intro τ hτ i
-      rcases hτ with ⟨hτ0, hτs⟩
-      -- Bound |w_i(0)|: w_i(0) = 1 - log(β_i²)/log(1/ε)
-      -- For ε < 1/2, log(1/ε) ≥ log 2, so |w_i(0)| ≤ 1 + max_i|log(β_i²)|/log 2 = C_init
-      have hw0_bound : |(posRescaledMirrorVariable ε (u ε) 0) i| ≤ C_init := by
-        -- Step 1: Get the initial condition posEffectiveParameter (u ε) 0 = ε • coordinateSquare β
-        have h_init : posEffectiveParameter (u ε) 0 = ε • coordinateSquare β :=
-          posEffectiveParameter_zero_eq_smul_coordinateSquare M r lambda ε β (u ε)
-            (hu ε hε_pos) hε_pos.le
-        -- Step 2: Compute w_i(0) explicitly as 1 - log(β_i²)/log(1/ε)
-        have h_w0_eq : (posRescaledMirrorVariable ε (u ε) 0) i =
-            1 - Real.log ((β i)^2) / Real.log (1 / ε) := by
-          -- Unfold definitions (simp handles euclideanOf, posTimeFromRescaled at 0, etc.)
-          simp [posRescaledMirrorVariable, posTimeFromRescaled, euclideanOf, h_init,
-            coordinateSquare]
-          -- Goal after simp:
-          -- Real.log (ε * β i ^ 2) / Real.log ε = 1 - -(2 * Real.log (β i) / Real.log ε)
-          -- i.e., (log ε + 2·log β_i) / log ε = 1 + 2·log β_i / log ε
-          have h_log_eps_ne_zero : Real.log ε ≠ 0 := by
-            intro hzero
-            apply hlog_ne_zero
-            rw [one_div, Real.log_inv, hzero, neg_zero]
-          field_simp [h_log_eps_ne_zero]
-          -- Goal: Real.log (ε * β i ^ 2) = Real.log ε + 2 * Real.log (β i)
-          have hε_ne_zero : ε ≠ 0 := by linarith
-          have hβ_sq_ne_zero : (β i)^2 ≠ 0 := pow_ne_zero 2 (hβ i)
-          rw [Real.log_mul hε_ne_zero hβ_sq_ne_zero, Real.log_pow, Nat.cast_ofNat]
-          ring
-        -- Step 3: Bound |w_i(0)| ≤ C_init using the explicit formula
-        rw [h_w0_eq]
-        -- Core inequality: |1 - log(β_i²)/log(1/ε)| ≤ 1 + |log(β_i²)|/log 2
-        have h_core := abs_one_sub_log_div_log_bound β ε hε_pos hε_lt_half i
-        -- Sup bound: |log(β_i²)| ≤ beta_log_max = sup_j |log(β_j²)|
-        have h_sup_bound : |Real.log ((β i)^2)| / Real.log 2 ≤ beta_log_max / Real.log 2 := by
-          refine div_le_div_of_nonneg_right ?_ (by positivity : 0 ≤ Real.log (2 : ℝ))
-          exact le_ciSup (Finite.bddAbove_range (fun (k : ι) => |Real.log (β k ^ 2)|)) i
-        -- Combine the bounds
-        calc
-          |1 - Real.log ((β i)^2) / Real.log (1 / ε)|
-              ≤ 1 + |Real.log ((β i)^2)| / Real.log 2 := h_core
-          _ ≤ 1 + beta_log_max / Real.log 2 := by nlinarith
-          _ = C_init := rfl
-      -- Bound z_i(τ) = (posIntegratedTrajectoryRescaled ε (u ε) τ) i ∈ [0, X·τ]
-      -- The integrated trajectory is coordinatewise nonnegative (integrand is a square ≥ 0)
-      have hz_nonneg : ∀ i, 0 ≤ (posIntegratedTrajectoryRescaled ε (u ε) τ) i :=
-        posIntegratedTrajectoryRescaled_nonneg u ε hε_pos (by linarith : ε < 1) τ hτ0
-      have hz_bound : ∀ i, (posIntegratedTrajectoryRescaled ε (u ε) τ) i ≤ X * τ := by
-        intro j
-        -- Unfold definitions:
-        -- (posIntegratedTrajectoryRescaled ...) j
-        -- = (4 / log(1/ε)) * ∫_0^{T} posEffectiveParameter (u ε) v j dv
-        simp only [posIntegratedTrajectoryRescaled, posIntegratedTrajectory, euclideanOf]
-        set T := posTimeFromRescaled ε τ
-        have h_log_pos : 0 < Real.log (1 / ε) :=
-          Real.log_pos (one_lt_one_div hε_pos (by linarith : ε < 1))
-        have h_scalar_nonneg : 0 ≤ (4 : ℝ) / Real.log (1 / ε) := by positivity
-        have h_t_nonneg : (0 : ℝ) ≤ T := by
-          dsimp [T, posTimeFromRescaled]
-          nlinarith
-        -- Step 1: pointwise bound on the integrand for v ∈ [0, T]
-        -- For v in the interval, write v = posTimeFromRescaled ε σ with
-        -- σ = posRescaledTime ε v = (4/log(1/ε))*v.  Then σ ∈ [0, τ] ⊆ [0, s],
-        -- so hX σ hσ_mem j gives the bound.
-        have h_integrand_bound : ∀ v ∈ Set.Icc (0 : ℝ) T,
-            posEffectiveParameter (u ε) v j ≤ X := by
-          intro v hv
-          rcases hv with ⟨hv0, hvT⟩
-          set σ := posRescaledTime ε v
-          have hσ_nonneg : 0 ≤ σ := by
-            dsimp [σ, posRescaledTime]
-            positivity
-          have hσ_le_τ : σ ≤ τ := by
-            have h_mono : posRescaledTime ε v ≤ posRescaledTime ε T := by
-              dsimp [posRescaledTime]
-              exact mul_le_mul_of_nonneg_left hvT (by positivity)
-            have h_inv_T : posRescaledTime ε T = τ :=
-              posRescaledTime_posTimeFromRescaled ε τ hlog_ne_zero
-            calc
-              posRescaledTime ε v ≤ posRescaledTime ε T := h_mono
-              _ = τ := h_inv_T
-          have hσ_le_s : σ ≤ s := le_trans hσ_le_τ hτs
-          have hσ_mem : σ ∈ Set.Icc (0 : ℝ) s := ⟨hσ_nonneg, hσ_le_s⟩
-          have hX_bound := hX σ hσ_mem j
-          -- hX_bound: (posEffectiveParameter (u ε) (posTimeFromRescaled ε σ)).ofLp j ≤ X
-          -- posTimeFromRescaled ε σ = posTimeFromRescaled ε (posRescaledTime ε v) = v
-          have h_inv : posTimeFromRescaled ε σ = v := by
-            dsimp [σ, posTimeFromRescaled, posRescaledTime]
-            field_simp [hlog_ne_zero]
-          simpa [h_inv] using hX_bound
-        -- Step 2: integral monotonicity on [0, T]
-        -- Since param(v,j) ≤ X for v ∈ [0,T] (Step 1), we need
-        -- ∫_0^T param(v,j) dv ≤ ∫_0^T X dv.
-        -- This follows from intervalIntegral.integral_mono_on once we have
-        -- IntervalIntegrable for both sides.  The integrand is continuous
-        -- because u ε is C^1 (VaryingGFTrajectory) and evaluation at j is
-        -- continuous via (WithLp.equiv 2 _).continuous ∘ continuous_apply j.
-        have h_int_le : (∫ v in (0:ℝ)..T, posEffectiveParameter (u ε) v j) ≤
-            (∫ _ in (0:ℝ)..T, X) := by
-          -- Continuity of the effective parameter (from its differentiability via the flow)
-          have h_cont_pe : Continuous (posEffectiveParameter (u ε)) :=
-            continuous_iff_continuousAt.mpr
-              (fun τ => (pos_effective_parameter_hasDerivAt M r lambda ε β (u ε)
-                (hu ε hε_pos) hM_symm τ).continuousAt)
-          -- Coordinate projection is continuous (via the WithLp equivalence)
-          have h_cont_coord : Continuous (fun (x : EuclideanSpace ℝ ι) => x j) :=
-            (continuous_apply j).comp
-              (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv.continuous
-          -- Hence the integrand v ↦ posEffectiveParameter (u ε) v j is continuous
-          have h_cont_f : Continuous (fun v => posEffectiveParameter (u ε) v j) :=
-            h_cont_coord.comp h_cont_pe
-          -- Interval integrability for both sides (use `MeasureTheory.volume`)
-          have hf_int : IntervalIntegrable (fun v => posEffectiveParameter (u ε) v j)
-              MeasureTheory.volume (0 : ℝ) T :=
-            h_cont_f.intervalIntegrable (0 : ℝ) T
-          have hg_int : IntervalIntegrable (fun _ => X) MeasureTheory.volume (0 : ℝ) T :=
-            (continuous_const).intervalIntegrable (0 : ℝ) T
-          -- Apply integral monotonicity
-          exact intervalIntegral.integral_mono_on h_t_nonneg hf_int hg_int
-            h_integrand_bound
-        -- Step 3: ∫_0^T X = T * X
-        have h_int_const : (∫ _ in (0:ℝ)..T, X) = T * X := by
-          rw [intervalIntegral.integral_const, smul_eq_mul]
-          ring
-        -- Step 4: algebraic simplification: (4/log(1/ε)) * T = τ
-        have h_factor : ((4 : ℝ) / Real.log (1 / ε)) * T = τ := by
-          dsimp [T, posTimeFromRescaled]
-          field_simp [hlog_ne_zero]
-        -- Combine steps 1-4
-        calc
-          ((4 : ℝ) / Real.log (1 / ε)) * (∫ v in (0:ℝ)..T, posEffectiveParameter (u ε) v j)
-              ≤ ((4 : ℝ) / Real.log (1 / ε)) * (∫ _ in (0:ℝ)..T, X) :=
-            mul_le_mul_of_nonneg_left h_int_le h_scalar_nonneg
-          _ = ((4 : ℝ) / Real.log (1 / ε)) * (T * X) := by rw [h_int_const]
-          _ = (((4 : ℝ) / Real.log (1 / ε)) * T) * X := by ring
-          _ = τ * X := by rw [h_factor]
-          _ = X * τ := mul_comm _ _
-      -- Apply the integrated mirror equation
-      have h_ime := positive_integrated_mirror_equation M r lambda ε β (u ε)
-        (hu ε hε_pos) (hu_pos ε hε_pos) hM_symm τ hlog_ne_zero
-      -- Extract i-th coordinate: w_i(τ) = w_i(0) - τ·r_i + (M·z)_i + τ·λ
-      have h_coord_eq : (posRescaledMirrorVariable ε (u ε) τ) i =
-          (posRescaledMirrorVariable ε (u ε) 0) i - τ * r i +
-          (matVec M (posIntegratedTrajectoryRescaled ε (u ε) τ)) i + τ * lambda := by
-        simpa [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, sub_eq_add_neg,
-          add_assoc, ones, euclideanOf] using congrArg (fun x => x i) h_ime
-      -- Bound (M·z)_i = Σ_j M_{ij} z_j, using |z_j| ≤ X·τ and triangle inequality for sums
-      have hMz_bound :
-          |(matVec M (posIntegratedTrajectoryRescaled ε (u ε) τ)) i| ≤ M_row_max * X * τ := by
-        calc
-          |(matVec M (posIntegratedTrajectoryRescaled ε (u ε) τ)) i| =
-              |∑ j, M i j * (posIntegratedTrajectoryRescaled ε (u ε) τ) j| := by
-            simp [matVec, euclideanOf, Matrix.mulVec, dotProduct]
-          _ ≤ ∑ j, |M i j * (posIntegratedTrajectoryRescaled ε (u ε) τ) j| :=
-            Finset.le_sum_of_subadditive (fun x : ℝ => |x|) abs_zero.le abs_add_le Finset.univ _
-          _ = ∑ j, |M i j| * |(posIntegratedTrajectoryRescaled ε (u ε) τ) j| := by
-            simp_rw [abs_mul]
-          _ ≤ ∑ j, |M i j| * (X * τ) := by
-            refine Finset.sum_le_sum (fun j _ => ?_)
-            exact mul_le_mul_of_nonneg_left
-              (by rw [abs_of_nonneg (hz_nonneg j)]; exact hz_bound j) (abs_nonneg _)
-          _ = (∑ j, |M i j|) * (X * τ) := by rw [Finset.sum_mul]
-          _ ≤ M_row_max * (X * τ) := by
-            refine mul_le_mul_of_nonneg_right ?_ (by nlinarith [hX_pos])
-            exact le_ciSup (Finite.bddAbove_range (fun (k : ι) => ∑ j, |M k j|)) i
-          _ = M_row_max * X * τ := by ring
-      -- Triangle inequality to bound |w_i(τ)|
-      rw [h_coord_eq]
-      have h_final : |(posRescaledMirrorVariable ε (u ε) 0) i| + |τ * r i| +
-          |(matVec M (posIntegratedTrajectoryRescaled ε (u ε) τ)) i| + |τ * lambda| ≤
-          C_w * (1 + τ) := by
-        rw [abs_mul, abs_of_nonneg hτ0, abs_mul, abs_of_nonneg hτ0]
-        have h_ri_bound : |r i| ≤ r_max :=
-          le_ciSup (Finite.bddAbove_range (fun (k : ι) => |r k|)) i
-        have hC_w_ge_init : C_init ≤ C_w := le_max_left _ _
-        have hC_w_ge_rest : r_max + M_row_max * X + |lambda| ≤ C_w := le_max_right _ _
-        nlinarith [hw0_bound, hMz_bound, h_ri_bound]
-      -- Combine
-      exact (abs_sub_add_add_four _ _ _ _).trans h_final
-    · -- ι is empty, then the goal ∀ i, ... is vacuously true
-      refine ⟨1, by norm_num, fun s _hs => ?_⟩
-      filter_upwards [] with ε
-      intro τ hτ i
-      exact False.elim (h_nonempty ⟨i⟩)
-    -- The nonempty and empty cases above complete the proof
 
 -- For a ≤ c, b ≤ c, nonnegative x,y, and positive d:
 -- (a/d)*x + b*y ≤ c * ((1/d)*x + y)
@@ -949,543 +330,6 @@ private lemma assemble_pos_delta_bound_3
         h_down_nonneg
         (Real.log_pos (one_lt_one_div hε_pos hε_lt_one))
 
--- Helper: integrability of max(0, deriv f_i) on [0,τ] follows from absolute continuity
--- of the scaled primal path. Uses that coordinate projections are 1-Lipschitz.
-private lemma max_zero_deriv_intervalIntegrable
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (i : ι) (τ : ℝ) (hτ : 0 ≤ τ)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    IntervalIntegrable (fun u => max 0 (deriv (fun u' => u' * (x_lasso u').ofLp i) u))
-      volume 0 τ := by
-  set f_i := fun (u' : ℝ) => u' * (x_lasso u').ofLp i
-  set g_i := fun (u : ℝ) => max 0 (deriv f_i u)
-  -- scaledPrimalPath is AC on [0, τ] by h_regular (since 0 ≤ τ)
-  have h_ac_vec : AbsolutelyContinuousOnInterval (scaledPrimalPath x_lasso) 0 τ :=
-    h_regular.absolutelyContinuousOn_Icc 0 τ (le_refl 0) hτ
-  -- The coordinate projection is 1-Lipschitz, so f_i is also AC on [0, τ]
-  have h_ac_fi : AbsolutelyContinuousOnInterval f_i 0 τ := by
-    rw [absolutelyContinuousOnInterval_iff] at h_ac_vec ⊢
-    intro ε hε
-    obtain ⟨δ, hδ, hδ'⟩ := h_ac_vec ε hε
-    refine ⟨δ, hδ, ?_⟩
-    intro E hE hlen
-    apply lt_of_le_of_lt ?_ (hδ' E hE hlen)
-    refine Finset.sum_le_sum (fun j hj => ?_)
-    -- For each interval, coordinate difference is bounded by the Euclidean distance
-    dsimp [f_i]
-    have h_coord : |((scaledPrimalPath x_lasso) (E.2 j).1).ofLp i -
-                   ((scaledPrimalPath x_lasso) (E.2 j).2).ofLp i| ≤
-                   dist ((scaledPrimalPath x_lasso) (E.2 j).1)
-                        ((scaledPrimalPath x_lasso) (E.2 j).2) := by
-      set a := (scaledPrimalPath x_lasso) (E.2 j).1
-      set b := (scaledPrimalPath x_lasso) (E.2 j).2
-      have h_sq : ((a - b) i)^2 ≤ ‖a - b‖^2 := by
-        have h_eq_sq : ((a - b) i)^2 = ‖(a - b) i‖ ^ 2 := by simp
-        rw [h_eq_sq, EuclideanSpace.norm_sq_eq]
-        have hpos : ∀ k ∈ (Finset.univ : Finset ι), 0 ≤ ‖(a - b) k‖ ^ 2 :=
-          fun k _ => by positivity
-        exact Finset.single_le_sum hpos (Finset.mem_univ i)
-      have h_nonneg_norm : 0 ≤ ‖a - b‖ := norm_nonneg _
-      calc
-        |a.ofLp i - b.ofLp i| = |(a - b).ofLp i| := by simp
-        _ = |(a - b) i| := rfl
-        _ = Real.sqrt (((a - b) i)^2) := by rw [Real.sqrt_sq_eq_abs]
-        _ ≤ Real.sqrt (‖a - b‖^2) := Real.sqrt_le_sqrt h_sq
-        _ = ‖a - b‖ := Real.sqrt_sq h_nonneg_norm
-        _ = dist a b := by rw [dist_eq_norm]
-    exact h_coord
-  -- Since f_i is AC, its derivative is interval integrable on [0, τ]
-  have h_int_deriv : IntervalIntegrable (deriv f_i) volume 0 τ :=
-    AbsolutelyContinuousOnInterval.intervalIntegrable_deriv h_ac_fi
-  -- g_i = max(0, deriv f_i) = (deriv f_i + |deriv f_i|)/2
-  have h_g_eq : g_i = fun u => ((deriv f_i u) + |deriv f_i u|) / 2 := by
-    ext u
-    dsimp [g_i]
-    by_cases hpos : 0 ≤ deriv f_i u
-    · rw [max_eq_right hpos, abs_of_nonneg hpos]
-      ring
-    · have hneg : deriv f_i u ≤ 0 := le_of_lt (lt_of_not_ge hpos)
-      rw [max_eq_left hneg, abs_of_neg (lt_of_not_ge hpos)]
-      ring
-  rw [h_g_eq]
-  -- IntervalIntegrable is closed under addition, absolute value, and scalar multiplication
-  have h_temp : IntervalIntegrable
-    (fun u => ((deriv f_i u) + |deriv f_i u|) * (1/2 : ℝ)) volume 0 τ :=
-    ((h_int_deriv.add h_int_deriv.abs).mul_const (1/2 : ℝ))
-  -- Convert * (1/2) to / 2
-  have h_eq : (fun u => ((deriv f_i u) + |deriv f_i u|) / 2) =
-             (fun u => ((deriv f_i u) + |deriv f_i u|) * (1/2 : ℝ)) := by
-    ext u; rw [div_eq_mul_one_div]
-  rw [h_eq]
-  exact h_temp
-
-private lemma max_zero_neg_deriv_intervalIntegrable
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (i : ι) (τ : ℝ) (hτ : 0 ≤ τ)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    IntervalIntegrable (fun u => max 0 (-deriv (fun u' => u' * (x_lasso u').ofLp i) u))
-      volume 0 τ := by
-  set f_i := fun (u' : ℝ) => u' * (x_lasso u').ofLp i
-  have h_ac_vec : AbsolutelyContinuousOnInterval (scaledPrimalPath x_lasso) 0 τ :=
-    h_regular.absolutelyContinuousOn_Icc 0 τ (le_refl 0) hτ
-  have h_ac_fi : AbsolutelyContinuousOnInterval f_i 0 τ := by
-    rw [absolutelyContinuousOnInterval_iff] at h_ac_vec ⊢
-    intro ε hε
-    obtain ⟨δ, hδ, hδ'⟩ := h_ac_vec ε hε
-    refine ⟨δ, hδ, ?_⟩
-    intro E hE hlen
-    apply lt_of_le_of_lt ?_ (hδ' E hE hlen)
-    refine Finset.sum_le_sum (fun j hj => ?_)
-    dsimp [f_i]
-    set a := (scaledPrimalPath x_lasso) (E.2 j).1
-    set b := (scaledPrimalPath x_lasso) (E.2 j).2
-    have h_sq : ((a - b) i)^2 ≤ ‖a - b‖^2 := by
-      rw [show ((a - b) i)^2 = ‖(a - b) i‖ ^ 2 by simp, EuclideanSpace.norm_sq_eq]
-      have hpos : ∀ k ∈ (Finset.univ : Finset ι), 0 ≤ ‖(a - b) k‖ ^ 2 :=
-        fun k _ => by positivity
-      exact Finset.single_le_sum hpos (Finset.mem_univ i)
-    calc
-      |a.ofLp i - b.ofLp i| = |(a - b) i| := by simp
-      _ = Real.sqrt (((a - b) i)^2) := by rw [Real.sqrt_sq_eq_abs]
-      _ ≤ Real.sqrt (‖a - b‖^2) := Real.sqrt_le_sqrt h_sq
-      _ = ‖a - b‖ := Real.sqrt_sq (norm_nonneg _)
-      _ = dist a b := by rw [dist_eq_norm]
-  have h_int_deriv : IntervalIntegrable (deriv f_i) volume 0 τ :=
-    h_ac_fi.intervalIntegrable_deriv
-  have h_eq : (fun u => max 0 (-deriv f_i u)) =
-      fun u => (|deriv f_i u| - deriv f_i u) / 2 := by
-    funext u
-    rcases le_total 0 (deriv f_i u) with hu | hu
-    · rw [abs_of_nonneg hu, max_eq_left (neg_nonpos.mpr hu)]
-      ring
-    · rw [abs_of_nonpos hu, max_eq_right (neg_nonneg.mpr hu)]
-      ring
-  rw [h_eq]
-  exact (h_int_deriv.abs.sub h_int_deriv).div_const 2
-
-/--
-Derivative of a single `positiveZUpward` summand at a point where the underlying coordinate
-derivative is locally constant near `τ`.  Factored out of the FTC step of `deriv_pos_z_identities`
-so that it also gives plain a.e. differentiability of `positiveZUpward`
-(`positiveZ_ae_differentiable`).
--/
-private lemma positiveZUpward_summand_hasDerivAt
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (τ : ℝ) (hτ : 0 ≤ τ) (i : ι)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
-    (h_const : ∃ ε > 0, ∀ t, |t - τ| < ε →
-        deriv (fun u' => u' * (x_lasso u').ofLp i) t =
-        deriv (fun u' => u' * (x_lasso u').ofLp i) τ) :
-    HasDerivAt (fun μ => ∫ u in (0 : ℝ)..μ,
-      max 0 (deriv (fun u' => u' * (x_lasso u').ofLp i) u))
-      (max 0 (deriv (fun u' => u' * (x_lasso u').ofLp i) τ)) τ := by
-  obtain ⟨ε, hε_pos, h_const⟩ := h_const
-  refine hasDerivAt_intervalIntegral_of_eventuallyEq
-    (h := fun _ => max 0 (deriv (fun u' => u' * (x_lasso u').ofLp i) τ))
-    (max_zero_deriv_intervalIntegrable x_lasso i τ hτ h_regular) ?_ continuous_const
-  filter_upwards [Metric.ball_mem_nhds τ hε_pos] with t ht
-  rw [h_const t (Metric.mem_ball.mp ht)]
-
-/-- Downward counterpart of `positiveZUpward_summand_hasDerivAt`. -/
-private lemma positiveZDownward_summand_hasDerivAt
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (τ : ℝ) (hτ : 0 ≤ τ) (i : ι)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
-    (h_const : ∃ ε > 0, ∀ t, |t - τ| < ε →
-        deriv (fun u' => u' * (x_lasso u').ofLp i) t =
-        deriv (fun u' => u' * (x_lasso u').ofLp i) τ) :
-    HasDerivAt (fun μ => ∫ u in (0 : ℝ)..μ,
-      (1 + u) * max 0 (-deriv (fun u' => u' * (x_lasso u').ofLp i) u))
-      ((1 + τ) * max 0 (-deriv (fun u' => u' * (x_lasso u').ofLp i) τ)) τ := by
-  obtain ⟨ε, hε_pos, h_const⟩ := h_const
-  refine hasDerivAt_intervalIntegral_of_eventuallyEq
-    (h := fun t => (1 + t) * max 0 (-deriv (fun u' => u' * (x_lasso u').ofLp i) τ))
-    ((max_zero_neg_deriv_intervalIntegrable x_lasso i τ hτ h_regular).continuousOn_mul
-      (by fun_prop)) ?_ (by fun_prop)
-  filter_upwards [Metric.ball_mem_nhds τ hε_pos] with t ht
-  rw [h_const t (Metric.mem_ball.mp ht)]
-
--- Extract the FTC/monotonicity block: relates derivatives of positiveZUpward/positiveZDownward
--- to sums over coordinate derivatives, and establishes monotonicity of both functions.
--- Uses piecewise linearity of the Lasso path (Efron et al. 2004) and the Fundamental Theorem
--- of Calculus.
-private lemma deriv_pos_z_identities
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (τ : ℝ) (hτ : 0 ≤ τ)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
-    (h_piecewise_deriv : ∀ (τ' : ℝ) (i' : ι), 0 ≤ τ' →
-        DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ' →
-        ∃ ε > 0, ∀ t, |t - τ'| < ε →
-          deriv (fun u' => u' * (x_lasso u').ofLp i') t =
-          deriv (fun u' => u' * (x_lasso u').ofLp i') τ')
-    (h_path_diff : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ) :
-    deriv (positiveZUpward x_lasso) τ = ∑ i, max 0 ((deriv (scaledPrimalPath x_lasso) τ) i) ∧
-    deriv (positiveZDownward x_lasso) τ =
-      ∑ i, (1 + τ) * max 0 (-((deriv (scaledPrimalPath x_lasso) τ) i)) := by
-  -- Step 1 (componentwise identification):
-  --   (deriv (scaledPrimalPath x_lasso) τ) i = deriv (fun u' => u' * x_lasso u' i) τ
-  have h_component : ∀ i, (deriv (scaledPrimalPath x_lasso) τ) i =
-      deriv (fun u' => u' * x_lasso u' i) τ := by
-    intro i
-    let e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ) :=
-      (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv
-    simpa [scaledPrimalPath, e, PiLp.smul_apply, smul_eq_mul] using
-      ((hasDerivAt_pi.1 (e.hasFDerivAt.comp_hasDerivAt τ h_path_diff.hasDerivAt)) i).deriv.symm
-  have h_ftc_up : ∀ i, deriv (fun (μ : ℝ) => ∫ u in (0 : ℝ)..μ,
-      max 0 (deriv (fun u' => u' * x_lasso u' i) u)) τ =
-      max 0 (deriv (fun u' => u' * x_lasso u' i) τ) := fun i =>
-    (positiveZUpward_summand_hasDerivAt x_lasso τ hτ i h_regular
-      (h_piecewise_deriv τ i hτ h_path_diff)).deriv
-  have h_ftc_down : ∀ i, deriv (fun (μ : ℝ) => ∫ u in (0 : ℝ)..μ,
-      (1 + u) * max 0 (-deriv (fun u' => u' * x_lasso u' i) u)) τ =
-      (1 + τ) * max 0 (-deriv (fun u' => u' * x_lasso u' i) τ) := fun i =>
-    (positiveZDownward_summand_hasDerivAt x_lasso τ hτ i h_regular
-      (h_piecewise_deriv τ i hτ h_path_diff)).deriv
-  -- Distribute `deriv` over the finite sums: each summand is differentiable at the regular
-  -- point `τ`, so `deriv_fun_sum` applies.
-  have h_deriv_sum : deriv (fun (μ : ℝ) => ∑ i : ι,
-      ∫ u in (0 : ℝ)..μ, max 0 (deriv (fun u' => u' * x_lasso u' i) u)) τ =
-      ∑ i : ι, deriv (fun (μ : ℝ) => ∫ u in (0 : ℝ)..μ,
-        max 0 (deriv (fun u' => u' * x_lasso u' i) u)) τ :=
-    deriv_fun_sum fun i _ =>
-      (positiveZUpward_summand_hasDerivAt x_lasso τ hτ i h_regular
-        (h_piecewise_deriv τ i hτ h_path_diff)).differentiableAt
-  have h_deriv_sum_down : deriv (fun (μ : ℝ) => ∑ i : ι,
-      ∫ u in (0 : ℝ)..μ, (1 + u) * max 0 (-deriv (fun u' => u' * x_lasso u' i) u)) τ =
-      ∑ i : ι, deriv (fun (μ : ℝ) => ∫ u in (0 : ℝ)..μ,
-        (1 + u) * max 0 (-deriv (fun u' => u' * x_lasso u' i) u)) τ :=
-    deriv_fun_sum fun i _ =>
-      (positiveZDownward_summand_hasDerivAt x_lasso τ hτ i h_regular
-        (h_piecewise_deriv τ i hτ h_path_diff)).differentiableAt
-  -- Assemble the derivative identities
-  have h_upward_eq : deriv (positiveZUpward x_lasso) τ =
-      ∑ i, max 0 ((deriv (scaledPrimalPath x_lasso) τ) i) := by
-    simp only [funext (positiveZUpward_def x_lasso)]
-    rw [h_deriv_sum]
-    simp_rw [h_ftc_up, h_component]
-  have h_downward_eq : deriv (positiveZDownward x_lasso) τ =
-      ∑ i, (1 + τ) * max 0 (-((deriv (scaledPrimalPath x_lasso) τ) i)) := by
-    simp only [funext (positiveZDownward_def x_lasso)]
-    rw [h_deriv_sum_down]
-    simp_rw [h_ftc_down, h_component]
-  exact ⟨h_upward_eq, h_downward_eq⟩
-
-/-! ### Monotone-case closed forms for `positiveZUpward`/`positiveZDownward`
-
-Under the monotonicity hypothesis of Theorem 3.1 (`docs/Lasso.md`, Sec. 3.1), the scaled path
-`z(μ) = μ x(μ)` is coordinatewise nondecreasing on `[0,∞)`. Combined with `z` being locally
-Lipschitz (Lemma 4.12, `locallyLipschitzOnCompacts_of_matVec_lipschitz`), Lebesgue's monotone
-differentiation theorem gives `deriv z_i ≥ 0` a.e., from which `positiveZDownward` vanishes
-identically and `positiveZUpward` equals `⟨𝟙, z⟩` exactly. These closed forms give
-a.e.-differentiability of `positiveZUpward`/`positiveZDownward` (and the derivative identities
-`deriv_pos_z_identities` provides in general) *without* the
-`ScaledPrimalPathLocallyAffineAtDifferentiable` structural hypothesis, which `docs/Lasso.md`'s
-Theorem 3.1 never assumes (its only extra hypothesis over Theorem 3.2 is monotonicity). -/
-
-omit [Fintype ι] in
-/-- If a coordinate of the scaled primal path is monotone nondecreasing on `[0,∞)` and
-differentiable at `τ > 0`, its derivative there is nonnegative.
-
-Informal proof: extend the coordinate to a function on all of `ℝ` that is monotone globally
-(constant below `0`); it agrees with the original on the neighborhood `(0,∞)` of `τ`, so the
-derivative is unchanged, and `HasDerivAt.nonneg_of_monotone` applies. -/
-private lemma deriv_scaledPrimalPath_coord_nonneg_of_monotone
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (i : ι) (τ : ℝ) (hτ : 0 < τ)
-    (h_mono : ∀ μ ν, 0 ≤ μ → μ ≤ ν →
-      (μ * (x_lasso μ).ofLp i) ≤ (ν * (x_lasso ν).ofLp i))
-    (h_diff : DifferentiableAt ℝ (fun t => t * (x_lasso t).ofLp i) τ) :
-    0 ≤ deriv (fun t => t * (x_lasso t).ofLp i) τ := by
-  set g : ℝ → ℝ := fun t => t * (x_lasso t).ofLp i with hg_def
-  set g_ext : ℝ → ℝ := fun t => if 0 ≤ t then g t else g 0 with hg_ext_def
-  have hg_ext_mono : Monotone g_ext := by
-    intro a b hab
-    by_cases ha : 0 ≤ a
-    · have hb : 0 ≤ b := ha.trans hab
-      simp only [hg_ext_def, ite_eq_left ha, ite_eq_left hb]
-      exact h_mono a b ha hab
-    · by_cases hb : 0 ≤ b
-      · simp only [hg_ext_def, ite_eq_right ha, ite_eq_left hb]
-        exact h_mono 0 b le_rfl hb
-      · simp only [hg_ext_def, ite_eq_right ha, ite_eq_right hb]
-        exact le_refl _
-  have heq : g_ext =ᶠ[𝓝 τ] g := by
-    filter_upwards [eventually_gt_nhds hτ] with t ht
-    simp only [hg_ext_def, ite_eq_left ht.le]
-  exact ((h_diff.hasDerivAt).congr_of_eventuallyEq heq).nonneg_of_monotone hg_ext_mono
-
-/-- `positiveZDownward` vanishes identically on `[0, ∞)` when `z = scaledPrimalPath x_lasso`
-is coordinatewise monotone nondecreasing there: the integrand `(1+u)·max 0 (-z_i'(u))`
-vanishes a.e., since Lebesgue's monotone differentiation theorem gives `z_i' ≥ 0` a.e. -/
-lemma positiveZDownward_eq_zero_of_monotone
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (μ : ℝ) (hμ : 0 ≤ μ)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
-    (h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i, ν * (x_lasso ν).ofLp i ≤ ν' * (x_lasso ν').ofLp i) :
-    positiveZDownward x_lasso μ = 0 := by
-  rcases eq_or_lt_of_le hμ with rfl | hμ_pos
-  · simp [positiveZDownward]
-  simp only [positiveZDownward_def]
-  refine Finset.sum_eq_zero (fun i _ => ?_)
-  have h_ac : AbsolutelyContinuousOnInterval (fun t => t * (x_lasso t).ofLp i) 0 μ := by
-    rw [show (fun t : ℝ => t * (x_lasso t).ofLp i) =
-        (fun x : EuclideanSpace ℝ ι => x.ofLp i) ∘ scaledPrimalPath x_lasso from by
-      funext t; simp [scaledPrimalPath, smul_eq_mul]]
-    exact (LipschitzWith.of_dist_le_mul (K := 1) (fun x y => by
-      simpa [dist_eq_norm] using PiLp.norm_apply_le (x - y) i)).comp_absolutelyContinuousOnInterval
-      (h_regular.absolutelyContinuousOn_Icc 0 μ le_rfl hμ_pos.le)
-  have h_ae_zero : ∀ᵐ u ∂volume, u ∈ Set.uIoc (0 : ℝ) μ →
-      (1 + u) * max 0 (-deriv (fun t => t * (x_lasso t).ofLp i) u) = (0 : ℝ) := by
-    rw [Set.uIoc_of_le hμ_pos.le]
-    filter_upwards [h_ac.ae_differentiableAt] with u hdiff hu_mem
-    rw [Set.uIcc_of_le hμ_pos.le] at hdiff
-    have hu_deriv : 0 ≤ deriv (fun t => t * (x_lasso t).ofLp i) u :=
-      deriv_scaledPrimalPath_coord_nonneg_of_monotone x_lasso i u hu_mem.1
-        (fun a b ha hab => h_mono a b ha hab i) (hdiff ⟨hu_mem.1.le, hu_mem.2⟩)
-    simp [max_eq_left (neg_nonpos.mpr hu_deriv)]
-  rw [intervalIntegral.integral_congr_ae h_ae_zero, intervalIntegral.integral_zero]
-
-/-- `positiveZUpward` equals `⟨𝟙, z⟩` on `[0, ∞)` when `z = scaledPrimalPath x_lasso` is
-coordinatewise monotone nondecreasing there: the integrand `max 0 (z_i'(u))` equals `z_i'(u)`
-a.e. (Lebesgue's monotone differentiation theorem), and FTC for the locally Lipschitz (hence
-absolutely continuous) `z_i` gives `∫₀^μ z_i' = z_i(μ) - z_i(0) = z_i(μ)`. -/
-lemma positiveZUpward_eq_sum_of_monotone
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (μ : ℝ) (hμ : 0 ≤ μ)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
-    (h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i, ν * (x_lasso ν).ofLp i ≤ ν' * (x_lasso ν').ofLp i) :
-    positiveZUpward x_lasso μ = ∑ i, (scaledPrimalPath x_lasso μ) i := by
-  rcases eq_or_lt_of_le hμ with rfl | hμ_pos
-  · simp [positiveZUpward, scaledPrimalPath]
-  simp only [positiveZUpward_def]
-  refine Finset.sum_congr rfl (fun i _ => ?_)
-  have h_ac : AbsolutelyContinuousOnInterval (fun t => t * (x_lasso t).ofLp i) 0 μ := by
-    rw [show (fun t : ℝ => t * (x_lasso t).ofLp i) =
-        (fun x : EuclideanSpace ℝ ι => x.ofLp i) ∘ scaledPrimalPath x_lasso from by
-      funext t; simp [scaledPrimalPath, smul_eq_mul]]
-    exact (LipschitzWith.of_dist_le_mul (K := 1) (fun x y => by
-      simpa [dist_eq_norm] using PiLp.norm_apply_le (x - y) i)).comp_absolutelyContinuousOnInterval
-      (h_regular.absolutelyContinuousOn_Icc 0 μ le_rfl hμ_pos.le)
-  have h_eq_ae : ∀ᵐ u ∂volume, u ∈ Set.uIoc (0 : ℝ) μ →
-      max 0 (deriv (fun t => t * (x_lasso t).ofLp i) u) =
-        deriv (fun t => t * (x_lasso t).ofLp i) u := by
-    rw [Set.uIoc_of_le hμ_pos.le]
-    filter_upwards [h_ac.ae_differentiableAt] with u hdiff hu_mem
-    rw [Set.uIcc_of_le hμ_pos.le] at hdiff
-    have hu_deriv : 0 ≤ deriv (fun t => t * (x_lasso t).ofLp i) u :=
-      deriv_scaledPrimalPath_coord_nonneg_of_monotone x_lasso i u hu_mem.1
-        (fun a b ha hab => h_mono a b ha hab i) (hdiff ⟨hu_mem.1.le, hu_mem.2⟩)
-    exact max_eq_right hu_deriv
-  rw [intervalIntegral.integral_congr_ae h_eq_ae, h_ac.integral_deriv_eq_sub]
-  simp [scaledPrimalPath, smul_eq_mul]
-
-/--
-Monotone-case analogue of `deriv_pos_z_identities`: the same derivative identities for
-`positiveZUpward`/`positiveZDownward`, but derived from coordinatewise monotonicity of
-`z = scaledPrimalPath x_lasso` on `[0,∞)` instead of the structural
-`ScaledPrimalPathLocallyAffineAtDifferentiable` hypothesis (which `docs/Lasso.md`'s Theorem 3.1
-never assumes — its only extra hypothesis over Theorem 3.2 is monotonicity, `docs/Lasso.md`
-Sec. 3.1).
-
-Informal proof: `positiveZDownward_eq_zero_of_monotone` and `positiveZUpward_eq_sum_of_monotone`
-give the *closed forms* `positiveZDownward x_lasso ≡ 0` and `positiveZUpward x_lasso μ = ∑ i,
-z_i μ` for all `μ ≥ 0`, i.e. as an equality of functions on `[0,∞)`, not merely a.e. Since `τ >
-0`, both sides agree with these closed forms on the open neighbourhood `(0,∞)` of `τ`
-(`Filter.EventuallyEq` on `𝓝 τ`), so `deriv (positiveZDownward x_lasso) τ = deriv (fun _ => 0)
-τ = 0` and `deriv (positiveZUpward x_lasso) τ = deriv (fun μ => ∑ i, z_i μ) τ = ∑ i, deriv z_i
-τ` (linearity of `deriv` over the finite sum, using `h_path_diff` to justify termwise
-differentiation). Finally, `deriv_scaledPrimalPath_coord_nonneg_of_monotone` gives `deriv z_i τ
-≥ 0` for each `i` (Lebesgue's monotone differentiation theorem via the two-sided extension
-trick), so `max 0 (deriv z_i τ) = deriv z_i τ` and `max 0 (-deriv z_i τ) = 0`, matching the
-target identities exactly. Citation: `docs/Lasso.md`, Sec. 3.1/4.7 (Lemma 4.12) and the
-standard monotone differentiation theorem (Mathlib: `Monotone.ae_hasDerivAt`,
-`Mathlib/Analysis/Calculus/Monotone.lean`).
--/
-private lemma deriv_pos_z_identities_of_monotone
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (τ : ℝ) (hτ : 0 < τ)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
-    (h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i, ν * (x_lasso ν).ofLp i ≤ ν' * (x_lasso ν').ofLp i)
-    (h_path_diff : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ) :
-    deriv (positiveZUpward x_lasso) τ = ∑ i, max 0 ((deriv (scaledPrimalPath x_lasso) τ) i) ∧
-    deriv (positiveZDownward x_lasso) τ =
-      ∑ i, (1 + τ) * max 0 (-((deriv (scaledPrimalPath x_lasso) τ) i)) := by
-  -- Chain rule: derivative of each coordinate of the scaled primal path.
-  -- Use the continuous linear equivalence `e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ)`
-  -- (which strips the `PiLp` wrapper) and `hasDerivAt_pi` to extract coordinates.
-  let e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ) :=
-    (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv
-  have h_coord_hasDerivAt (i : ι) : HasDerivAt (fun t => (scaledPrimalPath x_lasso t) i)
-      ((deriv (scaledPrimalPath x_lasso) τ) i) τ := by
-    simpa [e] using (hasDerivAt_pi.1
-      (e.hasFDerivAt.comp_hasDerivAt τ h_path_diff.hasDerivAt)) i
-  have h_deriv_coord_eq (i : ι) : deriv (fun t => (scaledPrimalPath x_lasso t) i) τ =
-      (deriv (scaledPrimalPath x_lasso) τ) i :=
-    (h_coord_hasDerivAt i).deriv
-  -- Relate the coordinate function `t * (x_lasso t).ofLp i` to `scaledPrimalPath t` at i
-  have h_fn_eq (i : ι) : (fun t => t * (x_lasso t).ofLp i) =
-      (fun t => (scaledPrimalPath x_lasso t) i) := by
-    ext t; simp [scaledPrimalPath, smul_eq_mul]
-  -- Nonnegativity of coordinate derivatives from coordinatewise monotonicity.
-  -- Uses `deriv_scaledPrimalPath_coord_nonneg_of_monotone` and rewrites the result
-  -- from `deriv (fun t => t * (x_lasso t).ofLp i) τ` to `(deriv (scaledPrimalPath x_lasso) τ) i`.
-  have h_nonneg (i : ι) : 0 ≤ (deriv (scaledPrimalPath x_lasso) τ) i := by
-    simpa [h_fn_eq i, h_deriv_coord_eq i] using
-      deriv_scaledPrimalPath_coord_nonneg_of_monotone x_lasso i τ hτ
-        (fun a b ha hab => h_mono a b ha hab i)
-        (by rw [h_fn_eq i]; exact (h_coord_hasDerivAt i).differentiableAt)
-  -- Closed forms on a neighborhood of τ (using that τ > 0, so (0,∞) is an open nhd of τ)
-  -- These follow from `positiveZDownward_eq_zero_of_monotone` and
-  -- `positiveZUpward_eq_sum_of_monotone` which are defined above.
-  have h_down_closed_on_nhds : positiveZDownward x_lasso =ᶠ[𝓝 τ] fun _ => (0 : ℝ) := by
-    filter_upwards [isOpen_Ioi.mem_nhds hτ] with μ hμ
-    exact positiveZDownward_eq_zero_of_monotone x_lasso μ hμ.le h_regular h_mono
-  have h_up_closed_on_nhds : positiveZUpward x_lasso =ᶠ[𝓝 τ]
-      fun μ => ∑ i, (scaledPrimalPath x_lasso μ) i := by
-    filter_upwards [isOpen_Ioi.mem_nhds hτ] with μ hμ
-    exact positiveZUpward_eq_sum_of_monotone x_lasso μ hμ.le h_regular h_mono
-  -- Combine with nonnegativity to match the max expressions in the goal
-  have h_up_final : deriv (positiveZUpward x_lasso) τ =
-      ∑ i, max 0 ((deriv (scaledPrimalPath x_lasso) τ) i) := by
-    calc
-      deriv (positiveZUpward x_lasso) τ = deriv (fun μ => ∑ i, (scaledPrimalPath x_lasso μ) i) τ :=
-        h_up_closed_on_nhds.deriv_eq
-      _ = ∑ i, (deriv (scaledPrimalPath x_lasso) τ) i := by
-        simpa [Finset.sum_fn, h_deriv_coord_eq] using
-          deriv_sum (fun i _ => (h_coord_hasDerivAt i).differentiableAt)
-      _ = ∑ i, max 0 ((deriv (scaledPrimalPath x_lasso) τ) i) := by
-        simp [max_eq_right (h_nonneg _)]
-  have h_down_final : deriv (positiveZDownward x_lasso) τ =
-      ∑ i, (1 + τ) * max 0 (-((deriv (scaledPrimalPath x_lasso) τ) i)) := by
-    simpa [max_eq_left (neg_nonpos.mpr (h_nonneg _)), deriv_const] using
-      h_down_closed_on_nhds.deriv_eq
-  exact ⟨h_up_final, h_down_final⟩
-
-/--
-Nonnegativity of the derivatives of `positiveZUpward` and `positiveZDownward`.
-Exposed publicly (unlike `deriv_pos_z_identities`) so that clients bounding a
-weighted combination `C1 / log(1/ε) + C3 * (1 / log(1/ε) * z_up' + z_down')` by a
-single constant `max C1 C3` can discharge the nonnegativity side conditions of
-`max_bound_algebra`-style arguments outside `Delta.lean` (e.g. in `Energy.lean`,
-Section 4.6, Eq. (789)/(806)).
-
-The proof does not distribute `deriv` over a sum at breakpoints. Instead it shows
-that both integral functions are monotone on nonnegative time, then uses
-`MonotoneOn.derivWithin_nonneg` at differentiability points and Mathlib's zero
-convention at nondifferentiability points.
--/
-lemma positiveZUpward_monotoneOn
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    MonotoneOn (positiveZUpward x_lasso) (Set.Ici 0) := by
-  intro a ha b hb hab
-  simp only [positiveZUpward_def]
-  apply Finset.sum_le_sum
-  intro i _
-  let g := fun u : ℝ => max 0 (deriv (fun u' => u' * x_lasso u' i) u)
-  have h0a : IntervalIntegrable g volume 0 a :=
-    max_zero_deriv_intervalIntegrable x_lasso i a ha h_regular
-  have h0b : IntervalIntegrable g volume 0 b :=
-    max_zero_deriv_intervalIntegrable x_lasso i b hb h_regular
-  have hab_int : IntervalIntegrable g volume a b := h0b.mono_set (by
-    rw [Set.uIcc_of_le hab, Set.uIcc_of_le hb]
-    exact Set.Icc_subset_Icc ha le_rfl)
-  have hadd := intervalIntegral.integral_add_adjacent_intervals h0a hab_int
-  have hnonneg : 0 ≤ ∫ u in a..b, g u :=
-    intervalIntegral.integral_nonneg_of_forall hab (fun u => le_max_left _ _)
-  linarith
-
-lemma positiveZDownward_monotoneOn
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    MonotoneOn (positiveZDownward x_lasso) (Set.Ici 0) := by
-  intro a ha b hb hab
-  simp only [positiveZDownward_def]
-  apply Finset.sum_le_sum
-  intro i _
-  let g := fun u : ℝ => (1 + u) *
-    max 0 (-deriv (fun u' => u' * x_lasso u' i) u)
-  have h0a_neg := max_zero_neg_deriv_intervalIntegrable x_lasso i a ha h_regular
-  have h0b_neg := max_zero_neg_deriv_intervalIntegrable x_lasso i b hb h_regular
-  have h0a : IntervalIntegrable g volume 0 a := by
-    dsimp [g]
-    exact h0a_neg.continuousOn_mul (by fun_prop)
-  have h0b : IntervalIntegrable g volume 0 b := by
-    dsimp [g]
-    exact h0b_neg.continuousOn_mul (by fun_prop)
-  have hab_int : IntervalIntegrable g volume a b := h0b.mono_set (by
-    rw [Set.uIcc_of_le hab, Set.uIcc_of_le hb]
-    exact Set.Icc_subset_Icc ha le_rfl)
-  have hadd := intervalIntegral.integral_add_adjacent_intervals h0a hab_int
-  have hnonneg : 0 ≤ ∫ u in a..b, g u := by
-    apply intervalIntegral.integral_nonneg hab
-    intro u hu
-    have ha' : 0 ≤ a := ha
-    exact mul_nonneg (by linarith [ha', hu.1]) (le_max_left _ _)
-  linarith
-
-lemma positiveZ_deriv_nonneg
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (τ : ℝ) (hτ : 0 ≤ τ)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    0 ≤ deriv (positiveZUpward x_lasso) τ ∧ 0 ≤ deriv (positiveZDownward x_lasso) τ := by
-  have h_up_mono := positiveZUpward_monotoneOn x_lasso h_regular
-  have h_down_mono := positiveZDownward_monotoneOn x_lasso h_regular
-  constructor
-  · by_cases hd : DifferentiableAt ℝ (positiveZUpward x_lasso) τ
-    · have h := h_up_mono.derivWithin_nonneg (x := τ)
-      rwa [hd.derivWithin (uniqueDiffOn_Ici 0 τ hτ)] at h
-    · simp [deriv_zero_of_not_differentiableAt hd]
-  · by_cases hd : DifferentiableAt ℝ (positiveZDownward x_lasso) τ
-    · have h := h_down_mono.derivWithin_nonneg (x := τ)
-      rwa [hd.derivWithin (uniqueDiffOn_Ici 0 τ hτ)] at h
-    · simp [deriv_zero_of_not_differentiableAt hd]
-
-/-- The scaled primal path of the Lasso family vanishes near `μ = 0` (for `μ < 1 / max ‖r - λ𝟙‖∞ 1`
-the LCP has the zero solution, by `lcp_eq_iff_of_small_mu`), so its derivative at `0` is `0`. -/
-lemma deriv_scaledPrimalPath_zero_eq_zero
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (hM_psd : IsPositiveSemidefinite M)
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ)) :
-    deriv (scaledPrimalPath x_lasso) 0 = 0 := by
-  let N : ℝ := ⨆ i, |r i - lambda|
-  let denom : ℝ := max N (1 : ℝ)
-  have h_denom_pos : 0 < denom := by
-    dsimp [denom, N]
-    exact lt_max_of_lt_right (by norm_num : (0 : ℝ) < 1)
-  have h_path_zero_near_zero : ∃ μ₀ > 0,
-      ∀ μ ∈ Set.Icc (0 : ℝ) μ₀, scaledPrimalPath x_lasso μ = 0 := by
-    refine ⟨(1 / denom) / 2, half_pos (div_pos (by norm_num) h_denom_pos), ?_⟩
-    intro μ hμ
-    rcases hμ with ⟨hμ_low, hμ_high⟩
-    by_cases hμ_zero : μ = 0
-    · subst hμ_zero; simp [scaledPrimalPath]
-    · have hμ_pos : 0 < μ := lt_of_le_of_ne hμ_low (Ne.symm hμ_zero)
-      have hx_min : IsPositiveLassoMinimizer M r lambda μ (x_lasso μ) := hx_lasso μ hμ_pos
-      have hpos : 0 < 1 / denom := div_pos (by norm_num) h_denom_pos
-      have hμ_small : μ < 1 / denom := by linarith
-      have hx_zero : x_lasso μ = 0 := by
-        rcases (pos_lasso_is_lcp M r lambda μ (x_lasso μ) hM_psd).mp hx_min with
-          ⟨v, hv⟩
-        exact ((lcp_eq_iff_of_small_mu M r lambda μ hM_psd
-          hμ_pos hμ_small (x_lasso μ) v).mp hv).1
-      dsimp [scaledPrimalPath]
-      rw [hx_zero, smul_zero]
-  rcases h_path_zero_near_zero with ⟨μ₀, hμ₀_pos, h_zero⟩
-  -- Now prove deriv = 0 at 0
-  have h_deriv_zero : deriv (scaledPrimalPath x_lasso) 0 = 0 := by
-    by_cases hd : DifferentiableAt ℝ (scaledPrimalPath x_lasso) 0
-    · have h_zero_right : ∀ᶠ t in 𝓝[>] 0, scaledPrimalPath x_lasso t = 0 := by
-        filter_upwards [Ioo_mem_nhdsGT hμ₀_pos] with t ht
-        exact h_zero t ⟨ht.1.le, ht.2.le⟩
-      have h_f0 : scaledPrimalPath x_lasso 0 = 0 := by
-        simpa using h_zero 0 ⟨le_refl 0, hμ₀_pos.le⟩
-      have h_slope_eq : (fun _ => (0 : EuclideanSpace ℝ ι)) =ᶠ[𝓝[>] 0]
-          (fun t : ℝ => t⁻¹ • (scaledPrimalPath x_lasso (0 + t) -
-            scaledPrimalPath x_lasso 0)) := by
-        filter_upwards [h_zero_right] with t ht
-        simp [ht, h_f0]
-      have h_tendsto_zero : Tendsto
-          (fun t : ℝ => t⁻¹ • (scaledPrimalPath x_lasso (0 + t) - scaledPrimalPath x_lasso 0))
-          (𝓝[>] 0) (𝓝 (0 : EuclideanSpace ℝ ι)) :=
-        Filter.Tendsto.congr' h_slope_eq
-          (tendsto_const_nhds (x := (0 : EuclideanSpace ℝ ι)))
-      have h_tendsto_deriv := hd.hasDerivAt.tendsto_slope_zero_right
-      exact tendsto_nhds_unique h_tendsto_deriv h_tendsto_zero
-    · exact deriv_zero_of_not_differentiableAt hd
-  exact h_deriv_zero
-
 /-- **"Term 3" bound from the derivative alternative.** The bound behind `pos_delta_bound_3` and
 `pos_delta_bound_3_of_monotone` holds as soon as, at every `τ ≥ 0`, either the derivative of the
 scaled primal path vanishes or the derivative identities for the positive-part trajectories
@@ -1510,62 +354,28 @@ private lemma pos_delta_bound_3_of_deriv_eq_zero_or_identities
             (posRescaledMirrorVariable ε (u ε) τ)
         ≤ C * (1 / Real.log (1 / ε) * deriv (positiveZUpward x_lasso) τ +
           deriv (positiveZDownward x_lasso) τ) := by
-  -- Postulate the uniform trajectory bound (Proposition 4.1, not yet formalized).
-  -- This gives a constant X > 0 such that for all sufficiently small ε and all
-  -- τ ≥ 0, every coordinate of xᵋ(τ) is bounded above by X.
-  have hu_pos : ∀ ε > 0, ∀ t i, posEffectiveParameter (u ε) t i ≠ 0 :=
-    pos_effective_param_ne_zero M r lambda β u hdata.psd.symm hβ hu
-  rcases uniform_trajectory_coordinate_bound M r lambda β u hdata hβ hu with ⟨X, hX_pos, hX_ev⟩
-  -- From the trajectory bound and the definition wᵋ_i = -log(xᵋ_i)/log(1/ε),
-  -- we obtain a lower bound: wᵋ_i(τ) ≥ -C_low / log(1/ε).
-  -- Since xᵋ_i ≤ X, we have log(xᵋ_i) ≤ max(0, log X), so
-  -- -log(xᵋ_i) ≥ -max(0, log X), giving the bound.
-  rcases rescaled_mirror_lower_bound X u hX_ev hu_pos with ⟨C_low, hC_low_pos, hW_low_ev⟩
-  -- From the integrated mirror equation (positive_integrated_mirror_equation)
-  -- together with the trajectory bound, we obtain an upper bound:
-  -- |wᵋ_i(τ)| ≤ C_w * (1 + τ).
-  -- The integrated mirror equation gives:
-  --   wᵋ(τ) = wᵋ(0) - τ·r + M·zᵋ(τ) + τ·λ·𝟙
-  -- Since xᵋ is bounded, zᵋ(τ) = ∫₀ᵗ xᵋ is bounded by τ·X, and wᵋ(0) ≈ 𝟙 is bounded.
-  rcases rescaled_mirror_upper_bound M r lambda β u hdata.psd.symm hβ hu hu_pos X hX_pos hX_ev with
-    ⟨C_w, _, hW_ev⟩
-  -- Combine the constants
-  set C := max C_low C_w
-  refine ⟨C, lt_max_of_lt_left hC_low_pos, fun s _hs => ?_⟩
-  -- Intersect the three "eventually" filters, also restrict to ε ∈ (0,1) so that log(1/ε) > 0
-  filter_upwards [hX_ev s _hs, hW_low_ev s _hs, hW_ev s _hs, by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨1, by norm_num, fun _ hx => hx⟩] with ε hXε hW_low_ε hW_ε hε_mem
-  intro τ hτ
-  have h_nonneg := positiveZ_deriv_nonneg x_lasso τ hτ.left h_regular
+  -- Coordinates of `xᵋ` are bounded, which bounds `wᵋ` from below by `-C_low / log (1 / ε)` and,
+  -- through the integrated mirror equation, in absolute value by `C_w (1 + τ)`.
+  have hu_pos : ∀ ε > 0, ∀ t i, posEffectiveParameter (u ε) t i ≠ 0 := fun ε hε =>
+    posEffectiveParameter_ne_zero M r lambda ε β (u ε) (hu ε hε) hε hβ hdata.psd.isHermitian.isSymm
+  obtain ⟨X, hX_pos, hX_ev⟩ := uniform_trajectory_coordinate_bound M r lambda β u hdata hβ hu
+  obtain ⟨C_low, hC_low_pos, hW_low_ev⟩ := rescaled_mirror_lower_bound X u hX_ev hu_pos
+  obtain ⟨C_w, _, hW_ev⟩ :=
+    rescaled_mirror_upper_bound M r lambda β u hdata.psd.isHermitian.isSymm hβ hu
+      hu_pos X hX_pos hX_ev
+  have hC : 0 < max C_low C_w := lt_max_of_lt_left hC_low_pos
+  refine ⟨max C_low C_w, hC, fun s hs => ?_⟩
+  filter_upwards [hW_low_ev s hs, hW_ev s hs, Ioo_mem_nhdsGT one_pos] with ε hW_low hW hε τ hτ
+  obtain ⟨h_up, h_down⟩ := positiveZ_deriv_nonneg x_lasso τ hτ.left h_regular
   rcases h_cases τ hτ.left with h_zero | ⟨h_upward_eq, h_downward_eq⟩
-  · rw [h_zero, inner_zero_left, neg_zero]
-    apply mul_nonneg
-    · exact (lt_max_of_lt_left hC_low_pos).le
-    · apply add_nonneg
-      · exact mul_nonneg
-          (div_nonneg zero_le_one (Real.log_pos
-            (one_lt_one_div hε_mem.1 hε_mem.2)).le) h_nonneg.1
-      · exact h_nonneg.2
-  · set zDot := deriv (scaledPrimalPath x_lasso) τ
-    set w := posRescaledMirrorVariable ε (u ε) τ
-    rcases mirror_pos_neg_bounds zDot w C_low C_w τ ε
-      (hW_low_ε τ hτ)
-      (hW_ε τ hτ) with ⟨h_bound_pos, h_bound_neg⟩
-    rw [← h_upward_eq] at h_bound_pos
-    rw [← h_downward_eq] at h_bound_neg
-    have h_up_nonneg : 0 ≤ deriv (positiveZUpward x_lasso) τ := by
-      rw [h_upward_eq]
-      exact Finset.sum_nonneg (fun i _ => le_max_left _ _)
-    have h_down_nonneg : 0 ≤ deriv (positiveZDownward x_lasso) τ := by
-      rw [h_downward_eq]
-      refine Finset.sum_nonneg (fun i _ => ?_)
-      have h_nonneg_max : 0 ≤ max 0 (-zDot i) := le_max_left _ _
-      have h_nonneg_factor : 0 ≤ 1 + τ := by linarith [hτ.left]
-      nlinarith
-    exact assemble_pos_delta_bound_3 zDot w C_low C_w C τ ε x_lasso
-      (le_max_left _ _) (le_max_right _ _)
-      h_bound_pos h_bound_neg h_up_nonneg h_down_nonneg hε_mem.1 hε_mem.2
+  · have hlog := Real.log_pos (one_lt_one_div hε.1 hε.2)
+    rw [h_zero, inner_zero_left, neg_zero]
+    positivity
+  · obtain ⟨h_pos, h_neg⟩ := mirror_pos_neg_bounds _ _ C_low C_w τ ε (hW_low τ hτ) (hW τ hτ)
+    rw [← h_upward_eq] at h_pos
+    rw [← h_downward_eq] at h_neg
+    exact assemble_pos_delta_bound_3 _ _ C_low C_w _ τ ε x_lasso (le_max_left _ _)
+      (le_max_right _ _) h_pos h_neg h_up h_down hε.1 hε.2
 
 lemma pos_delta_bound_3
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
@@ -1632,625 +442,39 @@ lemma pos_delta_bound_3_of_monotone
             h_path_diff)
         · exact Or.inl (deriv_zero_of_not_differentiableAt h_path_diff)
 
-/-- A path that is locally Lipschitz on nonnegative compact intervals has a
-strictly positive uniform bound on the norm of its `deriv` on each nondegenerate
-such interval.
-
-The extra `+ 1` in the witness makes the constant strictly positive even when
-the path is constant. At differentiability points the bound is the usual bound
-of the derivative by the Lipschitz constant; at all other points Mathlib's
-`deriv` is zero.
--/
-lemma LocallyLipschitzOnCompacts.exists_deriv_bound_on_Icc
-    {f : ℝ → EuclideanSpace ℝ ι} (hf : LocallyLipschitzOnCompacts f)
-    (a b : ℝ) (ha : 0 ≤ a) (hab : a < b) :
-    ∃ C > 0, ∀ x ∈ Set.Icc a b, ‖deriv f x‖ ≤ C := by
-  obtain ⟨K, hK_nonneg, hK_bound⟩ := hf.lipschitz_on_Icc a b ha hab.le
-  have hlip : LipschitzOnWith K.toNNReal f (Set.Icc a b) := by
-    apply LipschitzOnWith.of_dist_le_mul (K := K.toNNReal)
-    intro x hx y hy
-    simpa [dist_eq_norm, Real.dist_eq, Real.toNNReal_of_nonneg hK_nonneg] using
-      hK_bound x hx y hy
-  refine ⟨K + 1, by linarith, fun x hx ↦ ?_⟩
-  have hderiv := deriv_bound_of_lipschitz hK_nonneg hab hlip x hx
-  linarith
-
-/--
-A locally-Lipschitz-on-compacts function is bounded on every compact subinterval of
-`[0, ∞)`, via the standard "endpoint value plus Lipschitz slack" estimate
-`‖f μ‖ ≤ ‖f a‖ + K * (b - a)`.
--/
-private lemma LocallyLipschitzOnCompacts.bounded_on_Icc
-    {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E} (hf : LocallyLipschitzOnCompacts f)
-    (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) :
-    ∃ Mb : ℝ, 0 ≤ Mb ∧ ∀ μ ∈ Set.Icc a b, ‖f μ‖ ≤ Mb := by
-  obtain ⟨K, hK, hKbound⟩ := hf.lipschitz_on_Icc a b ha hab
-  refine ⟨‖f a‖ + K * (b - a), by positivity, fun μ hμ => ?_⟩
-  have h1 : ‖f μ‖ ≤ ‖f a‖ + ‖f μ - f a‖ := by
-    calc ‖f μ‖ = ‖(f μ - f a) + f a‖ := by simp
-    _ ≤ ‖f μ - f a‖ + ‖f a‖ := norm_add_le _ _
-    _ = ‖f a‖ + ‖f μ - f a‖ := add_comm _ _
-  have h2 : ‖f μ - f a‖ ≤ K * (b - a) := by
-    have hb := hKbound μ hμ a ⟨le_refl a, hab⟩
-    have habs : |μ - a| ≤ b - a := by
-      rw [abs_of_nonneg (sub_nonneg.mpr hμ.1)]; linarith [hμ.2]
-    calc ‖f μ - f a‖ ≤ K * |μ - a| := hb
-    _ ≤ K * (b - a) := mul_le_mul_of_nonneg_left habs hK
-  linarith
-
-/--
-The (real-valued) inner product `μ ↦ ⟨f μ, g μ⟩` of two locally-Lipschitz-on-compacts
-`EuclideanSpace`-valued paths is itself locally Lipschitz on compacts.
-
-Informal proof: `⟨f μ, g μ⟩ - ⟨f ν, g ν⟩ = ⟨f μ - f ν, g μ⟩ + ⟨f ν, g μ - g ν⟩`, and
-Cauchy-Schwarz bounds each term by `‖f μ - f ν‖ * ‖g μ‖` and `‖f ν‖ * ‖g μ - g ν‖`
-respectively; both `f`, `g` are bounded on the compact interval (`.bounded_on_Icc`), so
-these combine into a single Lipschitz estimate.
--/
-private lemma inner_locallyLipschitzOnCompacts_real
-    {ι : Type*} [Fintype ι] {f g : ℝ → EuclideanSpace ℝ ι}
-    (hf : LocallyLipschitzOnCompacts f) (hg : LocallyLipschitzOnCompacts g) :
-    LocallyLipschitzOnCompacts (fun μ => inner ℝ (f μ) (g μ)) := by
-  constructor
-  intro a b ha hab
-  obtain ⟨Kf, hKf, hKf_bound⟩ := hf.lipschitz_on_Icc a b ha hab
-  obtain ⟨Kg, hKg, hKg_bound⟩ := hg.lipschitz_on_Icc a b ha hab
-  obtain ⟨Mf, _, hMf_bound⟩ := hf.bounded_on_Icc a b ha hab
-  obtain ⟨Mg, hMg, hMg_bound⟩ := hg.bounded_on_Icc a b ha hab
-  refine ⟨Kf * Mg + Mf * Kg, by positivity, fun μ hμ ν hν => ?_⟩
-  have h_split : inner ℝ (f μ) (g μ) - inner ℝ (f ν) (g ν) =
-      inner ℝ (f μ - f ν) (g μ) + inner ℝ (f ν) (g μ - g ν) := by
-    rw [inner_sub_left, inner_sub_right]; ring
-  rw [h_split]
-  have h1 : ‖f μ - f ν‖ * ‖g μ‖ ≤ (Kf * |μ - ν|) * Mg :=
-    mul_le_mul (hKf_bound μ hμ ν hν) (hMg_bound μ hμ) (norm_nonneg _)
-      (mul_nonneg hKf (abs_nonneg _))
-  have h2 : ‖f ν‖ * ‖g μ - g ν‖ ≤ Mf * (Kg * |μ - ν|) :=
-    mul_le_mul (hMf_bound ν hν) (hKg_bound μ hμ ν hν) (norm_nonneg _) (by positivity)
-  rw [Real.norm_eq_abs]
-  calc |inner ℝ (f μ - f ν) (g μ) + inner ℝ (f ν) (g μ - g ν)|
-      ≤ |inner ℝ (f μ - f ν) (g μ)| + |inner ℝ (f ν) (g μ - g ν)| := abs_add_le _ _
-    _ ≤ ‖f μ - f ν‖ * ‖g μ‖ + ‖f ν‖ * ‖g μ - g ν‖ :=
-        add_le_add (abs_real_inner_le_norm _ _) (abs_real_inner_le_norm _ _)
-    _ ≤ (Kf * |μ - ν|) * Mg + Mf * (Kg * |μ - ν|) := add_le_add h1 h2
-    _ = (Kf * Mg + Mf * Kg) * |μ - ν| := by ring
-
-/--
-Dividing a locally-Lipschitz-on-compacts real function by the affine, `≥ 1`-valued
-denominator `1 + μ * lambda` (with `lambda ≥ 0`) preserves local Lipschitz-on-compacts
-regularity.
-
-Informal proof: write `Bμ = 1 + μλ`. For `μ, ν ∈ [a,b] ⊆ [0,∞)`, `Bμ, Bν ≥ 1`, so
-`f μ / Bμ - f ν / Bν = (f μ · Bν - Bμ · f ν) / (Bμ Bν)` has numerator
-`(f μ - f ν) Bν + f ν (Bν - Bμ)`, bounded by `Kf |μ-ν| Bν + Mf λ |μ-ν|` (`Kf` the
-Lipschitz constant of `f`, `Mf` a bound on `|f|`, using `|Bν - Bμ| = λ|μ-ν|`). Dividing
-by `Bμ Bν ≥ 1` and using `Bν ≤ Bμ Bν` gives the estimate `(Kf + Mf λ) |μ - ν|`.
--/
-private lemma LocallyLipschitzOnCompacts.div_affine_denom
-    {f : ℝ → ℝ} (hf : LocallyLipschitzOnCompacts f)
-    (lambda : ℝ) (hlambda_nonneg : 0 ≤ lambda) :
-    LocallyLipschitzOnCompacts (fun μ => f μ / (1 + μ * lambda)) := by
-  constructor
-  intro a b ha hab
-  obtain ⟨Kf, hKf, hKf_bound⟩ := hf.lipschitz_on_Icc a b ha hab
-  obtain ⟨Mf, hMf, hMf_bound⟩ := hf.bounded_on_Icc a b ha hab
-  refine ⟨Kf + Mf * lambda, by positivity, fun μ hμ ν hν => ?_⟩
-  have hBμ_ge : (1 : ℝ) ≤ 1 + μ * lambda := by nlinarith [hμ.1]
-  have hBν_ge : (1 : ℝ) ≤ 1 + ν * lambda := by nlinarith [hν.1]
-  have hBμ_pos : (0 : ℝ) < 1 + μ * lambda := by linarith
-  have hBν_pos : (0 : ℝ) < 1 + ν * lambda := by linarith
-  have hnum : f μ * (1 + ν * lambda) - (1 + μ * lambda) * f ν =
-      (f μ - f ν) * (1 + ν * lambda) + f ν * ((1 + ν * lambda) - (1 + μ * lambda)) := by ring
-  have hdiv_eq : f μ / (1 + μ * lambda) - f ν / (1 + ν * lambda) =
-      (f μ * (1 + ν * lambda) - (1 + μ * lambda) * f ν) / ((1 + μ * lambda) * (1 + ν * lambda)) :=
-    div_sub_div (f μ) (f ν) hBμ_pos.ne' hBν_pos.ne'
-  have hnum_bound : |f μ * (1 + ν * lambda) - (1 + μ * lambda) * f ν| ≤
-      Kf * |μ - ν| * (1 + ν * lambda) + Mf * (lambda * |μ - ν|) := by
-    rw [hnum]
-    calc |(f μ - f ν) * (1 + ν * lambda) + f ν * ((1 + ν * lambda) - (1 + μ * lambda))|
-        ≤ |(f μ - f ν) * (1 + ν * lambda)| + |f ν * ((1 + ν * lambda) - (1 + μ * lambda))| :=
-          abs_add_le _ _
-      _ = |f μ - f ν| * (1 + ν * lambda) + |f ν| * |(1 + ν * lambda) - (1 + μ * lambda)| := by
-          rw [abs_mul, abs_mul, abs_of_pos hBν_pos]
-      _ ≤ (Kf * |μ - ν|) * (1 + ν * lambda) + Mf * (lambda * |μ - ν|) := by
-          have h1 : |f μ - f ν| * (1 + ν * lambda) ≤ (Kf * |μ - ν|) * (1 + ν * lambda) :=
-            mul_le_mul_of_nonneg_right (hKf_bound μ hμ ν hν) hBν_pos.le
-          have h2 : |f ν| * |(1 + ν * lambda) - (1 + μ * lambda)| ≤ Mf * (lambda * |μ - ν|) := by
-            have heq : |(1 + ν * lambda) - (1 + μ * lambda)| = lambda * |μ - ν| := by
-              rw [show (1 + ν * lambda) - (1 + μ * lambda) = lambda * (ν - μ) by ring, abs_mul,
-                abs_of_nonneg hlambda_nonneg, abs_sub_comm]
-            rw [heq]
-            exact mul_le_mul_of_nonneg_right (hMf_bound ν hν)
-              (mul_nonneg hlambda_nonneg (abs_nonneg _))
-          linarith
-  rw [Real.norm_eq_abs, hdiv_eq, abs_div, abs_of_pos (mul_pos hBμ_pos hBν_pos),
-    div_le_iff₀ (mul_pos hBμ_pos hBν_pos)]
-  have hle1 : Kf * |μ - ν| * (1 + ν * lambda) ≤
-      Kf * |μ - ν| * ((1 + μ * lambda) * (1 + ν * lambda)) := by
-    have : (1 + ν * lambda) * 1 ≤ (1 + ν * lambda) * (1 + μ * lambda) :=
-      mul_le_mul_of_nonneg_left hBμ_ge (by linarith)
-    nlinarith [mul_nonneg hKf (abs_nonneg (μ - ν))]
-  have hle2 : Mf * (lambda * |μ - ν|) ≤
-      (Mf * lambda) * |μ - ν| * ((1 + μ * lambda) * (1 + ν * lambda)) := by
-    have hprod_ge : (1 : ℝ) ≤ (1 + μ * lambda) * (1 + ν * lambda) := by nlinarith
-    nlinarith [mul_nonneg (mul_nonneg hMf hlambda_nonneg) (abs_nonneg (μ - ν))]
-  nlinarith [hnum_bound, hle1, hle2]
-
-/-- The constant path is trivially `LocallyLipschitzOnCompacts`, with Lipschitz constant `0`. -/
-private lemma locallyLipschitzOnCompacts_const {E : Type*} [SeminormedAddCommGroup E] (c : E) :
-    LocallyLipschitzOnCompacts (fun _ : ℝ => c) :=
-  ⟨fun _ _ _ _ => ⟨0, le_refl 0, fun _ _ _ _ => by simp⟩⟩
-
-/-- Sum of two `LocallyLipschitzOnCompacts` functions is `LocallyLipschitzOnCompacts`. -/
-private lemma LocallyLipschitzOnCompacts.add
-    {E : Type*} [SeminormedAddCommGroup E] {f g : ℝ → E} (hf : LocallyLipschitzOnCompacts f)
-    (hg : LocallyLipschitzOnCompacts g) :
-    LocallyLipschitzOnCompacts (fun μ => f μ + g μ) := by
-  constructor
-  intro a b ha hab
-  obtain ⟨Kf, hKf, hKf_bound⟩ := hf.lipschitz_on_Icc a b ha hab
-  obtain ⟨Kg, hKg, hKg_bound⟩ := hg.lipschitz_on_Icc a b ha hab
-  refine ⟨Kf + Kg, add_nonneg hKf hKg, fun μ hμ ν hν => ?_⟩
-  calc ‖(f μ + g μ) - (f ν + g ν)‖ = ‖(f μ - f ν) + (g μ - g ν)‖ := by abel_nf
-    _ ≤ ‖f μ - f ν‖ + ‖g μ - g ν‖ := norm_add_le _ _
-    _ ≤ Kf * |μ - ν| + Kg * |μ - ν| := add_le_add (hKf_bound μ hμ ν hν) (hKg_bound μ hμ ν hν)
-    _ = (Kf + Kg) * |μ - ν| := by ring
-
-/-- Transport `LocallyLipschitzOnCompacts` along a pointwise equality valid on `[0, ∞)`. -/
-private lemma LocallyLipschitzOnCompacts.congr
-    {E : Type*} [SeminormedAddCommGroup E] {f g : ℝ → E} (hf : LocallyLipschitzOnCompacts f)
-    (h : ∀ μ, 0 ≤ μ → f μ = g μ) :
-    LocallyLipschitzOnCompacts g := by
-  constructor
-  intro a b ha hab
-  obtain ⟨K, hK, hKbound⟩ := hf.lipschitz_on_Icc a b ha hab
-  refine ⟨K, hK, fun μ hμ ν hν => ?_⟩
-  rw [← h μ (le_trans ha hμ.1), ← h ν (le_trans ha hν.1)]
-  exact hKbound μ hμ ν hν
-
-/--
-If `X(μ) = -⟨w(μ), y(μ)⟩ / (1+μλ)` for `EuclideanSpace`-valued `LocallyLipschitzOnCompacts`
-paths `w, y` and `λ ≥ 0`, then `X` is `LocallyLipschitzOnCompacts`. Combines
-`inner_locallyLipschitzOnCompacts_real` (Lipschitz numerator) with `.div_affine_denom`
-(division by `1 + μλ` preserves Lipschitz-on-compacts).
--/
-private lemma inner_ones_kernel_locallyLipschitzOnCompacts_real
-    {ι : Type*} [Fintype ι] {w y : ℝ → EuclideanSpace ℝ ι} {X : ℝ → ℝ} {lambda : ℝ}
-    (hw_lip : LocallyLipschitzOnCompacts w) (hy_lip : LocallyLipschitzOnCompacts y)
-    (hlambda_nonneg : 0 ≤ lambda)
-    (h_eq : ∀ μ, 0 ≤ μ → X μ = (-inner ℝ (w μ) (y μ)) / (1 + μ * lambda)) :
-    LocallyLipschitzOnCompacts X := by
-  have hA_lip : LocallyLipschitzOnCompacts (fun μ => - inner ℝ (w μ) (y μ)) := by
-    have h := inner_locallyLipschitzOnCompacts_real hw_lip hy_lip
-    constructor
-    intro a b ha hab
-    obtain ⟨K, hK, hKbound⟩ := h.lipschitz_on_Icc a b ha hab
-    refine ⟨K, hK, fun μ hμ ν hν => ?_⟩
-    rw [show -inner ℝ (w μ) (y μ) - -inner ℝ (w ν) (y ν) =
-      -(inner ℝ (w μ) (y μ) - inner ℝ (w ν) (y ν)) by ring, norm_neg]
-    exact hKbound μ hμ ν hν
-  exact (hA_lip.div_affine_denom lambda hlambda_nonneg).congr fun μ hμ => (h_eq μ hμ).symm
-
-/--
-The LCP-orthogonality identity behind Lemma 4.12: for `zkerv ∈ ker(M)`, the dual value
-`wv = M·zv + q(μ)` pairs with `zkerv` as `⟨wv, zkerv⟩ = (1+μλ)⟨𝟙, zkerv⟩`. Isolates the pure
-LCP/inner-product algebra used to control the kernel component of a primal path, independent
-of which path `zv` it comes from (in particular, independent of any range/kernel splitting
-of `zv` itself).
-
-Informal proof: `⟨wv,zkerv⟩ = ⟨Mzv,zkerv⟩ + ⟨q(μ),zkerv⟩ = ⟨zv,Mzkerv⟩ + ⟨q(μ),zkerv⟩
-= 0 + ⟨q(μ),zkerv⟩` (`M` symmetric, `Mzkerv=0`), and `q(μ) = -μr + (1+μλ)𝟙` with `⟨r,zkerv⟩=0`
-(since `r ∈ range(M) ⊥ ker(M)`, using `r = My` and `Mzkerv=0` again).
--/
-private lemma inner_dual_kernel_eq
-    {ι : Type*} [Fintype ι]
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
-    (hM_symm : M.IsSymm) (hr_mem_span : InMatrixSpan M r)
-    (zv zkerv wv : EuclideanSpace ℝ ι)
-    (hw_eq : wv = matVec M zv + parametricLcpQ r lambda μ)
-    (hMzker : matVec M zkerv = 0) :
-    inner ℝ wv zkerv = (1 + μ * lambda) * inner ℝ (euclideanOf fun _ => 1) zkerv := by
-  rcases hr_mem_span with ⟨y, hy⟩
-  rw [hw_eq]
-  calc
-    inner ℝ (matVec M zv + parametricLcpQ r lambda μ) zkerv
-        = inner ℝ (matVec M zv) zkerv + inner ℝ (parametricLcpQ r lambda μ) zkerv := by
-      rw [inner_add_left]
-    _ = inner ℝ zv (matVec M zkerv) + inner ℝ (parametricLcpQ r lambda μ) zkerv := by
-      rw [inner_matVec_comm_of_isSymm M hM_symm]
-    _ = inner ℝ zv 0 + inner ℝ (parametricLcpQ r lambda μ) zkerv := by rw [hMzker]
-    _ = inner ℝ (parametricLcpQ r lambda μ) zkerv := by simp
-    _ = inner ℝ (-μ • r + (1 + μ * lambda) • euclideanOf (fun _ => 1)) zkerv := by
-      have hq_eq : parametricLcpQ r lambda μ =
-          -μ • r + (1 + μ * lambda) • euclideanOf (fun _ => (1 : ℝ)) := by
-        ext i
-        simp [parametricLcpQ, euclideanOf, smul_eq_mul]
-        ring
-      rw [hq_eq]
-    _ = (-μ) * inner ℝ r zkerv + (1 + μ * lambda) * inner ℝ (euclideanOf (fun _ => 1)) zkerv := by
-      rw [inner_add_left, real_inner_smul_left, real_inner_smul_left]
-    _ = (-μ) * 0 + (1 + μ * lambda) * inner ℝ (euclideanOf (fun _ => 1)) zkerv := by
-      rw [← hy, ← inner_matVec_comm_of_isSymm M hM_symm y zkerv, hMzker, inner_zero_right]
-    _ = (1 + μ * lambda) * inner ℝ (euclideanOf (fun _ => 1)) zkerv := by ring
-
-/--
-The range component `z_range(μ) = M†(M z(μ))` of a decomposed path is locally Lipschitz on
-compacts whenever `M z` is, being the composition of a fixed continuous linear map
-(`matVec Mdagger`) with a Lipschitz path.
--/
-private lemma range_part_locallyLipschitz
-    {ι : Type*} [Fintype ι]
-    (M Mdagger : Matrix ι ι ℝ) (z : ℝ → EuclideanSpace ℝ ι)
-    (hMz_lip : LocallyLipschitzOnCompacts (fun μ => matVec M (z μ))) :
-    LocallyLipschitzOnCompacts (fun μ => matVec Mdagger (matVec M (z μ))) := by
-  let L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι :=
-    LinearMap.toContinuousLinearMap (matVecLM Mdagger)
-  constructor
-  intro a b ha hab
-  rcases hMz_lip.lipschitz_on_Icc a b ha hab with ⟨K, hK_nonneg, hK_bound⟩
-  refine ⟨‖L‖₊ * K, mul_nonneg (norm_nonneg _) hK_nonneg, fun μ hμ ν hν => ?_⟩
-  calc
-    ‖matVec Mdagger (matVec M (z μ)) - matVec Mdagger (matVec M (z ν))‖
-        = ‖L (matVec M (z μ) - matVec M (z ν))‖ := by
-      dsimp [L]; rw [← matVec_sub]; exact rfl
-    _ ≤ ‖L‖ * ‖matVec M (z μ) - matVec M (z ν)‖ := L.le_opNorm _
-    _ ≤ ‖L‖ * (K * |μ - ν|) := mul_le_mul_of_nonneg_left (hK_bound μ hμ ν hν) (norm_nonneg _)
-    _ = (‖L‖ * K) * |μ - ν| := by ring
-
-/-- For a coordinatewise-nonnegative vector, its Euclidean norm is bounded by its
-`𝟙`-inner-product (i.e. the sum of its coordinates): `‖x‖ ≤ ⟨𝟙, x⟩` when `x ≥ 0`.
-Follows from `∑ x_i² ≤ (∑ x_i)²` (`Finset.sum_sq_le_sq_sum_of_nonneg`) and monotonicity of `√`. -/
-private lemma norm_le_inner_ones_of_nonneg {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ ι)
-    (hx : Nonnegative x) : ‖x‖ ≤ inner ℝ (euclideanOf fun _ => 1) x := by
-  have hx' : ∀ i, 0 ≤ x i := hx
-  have h_inner_eq : inner ℝ (euclideanOf fun _ => (1 : ℝ)) x = ∑ i, x i := by
-    simp [PiLp.inner_apply, euclideanOf]
-  rw [h_inner_eq]
-  have h_sum_nonneg : 0 ≤ ∑ i, x i := Finset.sum_nonneg (fun i _ => hx' i)
-  rw [EuclideanSpace.norm_eq,
-    show (∑ i, x i) = |∑ i, x i| from (abs_of_nonneg h_sum_nonneg).symm,
-    ← Real.sqrt_sq_eq_abs]
-  refine Real.sqrt_le_sqrt ?_
-  calc ∑ i, ‖x i‖ ^ 2 = ∑ i, (x i) ^ 2 := by
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        rw [Real.norm_eq_abs, sq_abs]
-    _ ≤ (∑ i, x i) ^ 2 := Finset.sum_sq_le_sq_sum_of_nonneg (fun i _ => hx' i)
-
-/--
-A coordinatewise-monotone path `z` whose `𝟙`-inner-product `μ ↦ ⟨𝟙, z μ⟩` is
-`LocallyLipschitzOnCompacts` is itself `LocallyLipschitzOnCompacts`.
-
-Informal proof: on `[a,b]`, monotonicity makes either `z ν - z μ ≥ 0` or `z μ - z ν ≥ 0`
-(coordinatewise), so `norm_le_inner_ones_of_nonneg` bounds `‖z μ - z ν‖` by
-`|⟨𝟙,z μ⟩ - ⟨𝟙,z ν⟩|`, which the scalar Lipschitz bound on `⟨𝟙,z·⟩` controls.
--/
-private lemma locallyLipschitz_of_inner_ones_lipschitz_and_mono
-    {ι : Type*} [Fintype ι] {z : ℝ → EuclideanSpace ℝ ι}
-    (h_ones_lip : LocallyLipschitzOnCompacts (fun μ => inner ℝ (euclideanOf fun _ => 1) (z μ)))
-    (h_mono : ∀ μ ν, 0 ≤ μ → μ ≤ ν → ∀ i, z μ i ≤ z ν i) :
-    LocallyLipschitzOnCompacts z := by
-  constructor
-  intro a b ha hab
-  obtain ⟨K, hK_nonneg, hK_bound⟩ := h_ones_lip.lipschitz_on_Icc a b ha hab
-  refine ⟨K, hK_nonneg, fun μ hμ ν hν => ?_⟩
-  by_cases hμν : μ ≤ ν
-  · have hz_mono : ∀ i, z μ i ≤ z ν i := h_mono μ ν (le_trans ha hμ.1) hμν
-    have hz_diff_nonneg : Nonnegative (z ν - z μ) := fun i => by
-      have h := hz_mono i
-      simp only [PiLp.sub_apply]
-      linarith
-    calc
-      ‖z μ - z ν‖ = ‖z ν - z μ‖ := by rw [norm_sub_rev]
-      _ ≤ inner ℝ (euclideanOf fun _ => 1) (z ν - z μ) :=
-          norm_le_inner_ones_of_nonneg (z ν - z μ) hz_diff_nonneg
-      _ = inner ℝ (euclideanOf fun _ => 1) (z ν) - inner ℝ (euclideanOf fun _ => 1) (z μ) := by
-          rw [inner_sub_right]
-      _ ≤ |inner ℝ (euclideanOf fun _ => 1) (z ν) - inner ℝ (euclideanOf fun _ => 1) (z μ)| :=
-          le_abs_self _
-      _ ≤ K * |ν - μ| := hK_bound ν hν μ hμ
-      _ = K * |μ - ν| := by rw [abs_sub_comm]
-  · have hνμ : ν ≤ μ := by linarith
-    have hz_mono : ∀ i, z ν i ≤ z μ i := h_mono ν μ (le_trans ha hν.1) hνμ
-    have hz_diff_nonneg : Nonnegative (z μ - z ν) := fun i => by
-      have h := hz_mono i
-      simp only [PiLp.sub_apply]
-      linarith
-    calc
-      ‖z μ - z ν‖ ≤ inner ℝ (euclideanOf fun _ => 1) (z μ - z ν) :=
-          norm_le_inner_ones_of_nonneg (z μ - z ν) hz_diff_nonneg
-      _ = inner ℝ (euclideanOf fun _ => 1) (z μ) - inner ℝ (euclideanOf fun _ => 1) (z ν) := by
-          rw [inner_sub_right]
-      _ ≤ |inner ℝ (euclideanOf fun _ => 1) (z μ) - inner ℝ (euclideanOf fun _ => 1) (z ν)| :=
-          le_abs_self _
-      _ ≤ K * |μ - ν| := hK_bound μ hμ ν hν
-
-/--
-Lemma 4.12 of the Lasso blueprint. Orchestrates the reusable pieces above: decompose
-`z = z_range + z_ker` via the Moore-Penrose pseudoinverse of `M` (`range_part_locallyLipschitz`
-gives `z_range` is Lipschitz); use LCP-orthogonality (`inner_dual_kernel_eq`) together with
-complementary slackness (`h_lcp`) to express `⟨𝟙,z_ker⟩` as a ratio of Lipschitz quantities
-(`inner_ones_kernel_locallyLipschitzOnCompacts_real`); sum with `⟨𝟙,z_range⟩` (trivially
-Lipschitz, via `locallyLipschitzOnCompacts_const` and `inner_locallyLipschitzOnCompacts_real`)
-to get `⟨𝟙,z⟩` Lipschitz; then monotonicity turns that into `z` itself being Lipschitz
-(`locallyLipschitz_of_inner_ones_lipschitz_and_mono`).
-
-(Source: standard results on Moore-Penrose inverses and symmetric matrices, e.g.,
-Meyer, "Matrix Analysis and Applied Linear Algebra" (2000), https://doi.org/10.1137/1.9780898717331)
--/
-lemma locallyLipschitzOnCompacts_of_matVec_lipschitz
-    {ι : Type*} [Fintype ι]
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (z : ℝ → EuclideanSpace ℝ ι)
-    (hM_psd : IsPositiveSemidefinite M)
-    (hr_mem_span : InMatrixSpan M r)
-    (hlambda_nonneg : 0 ≤ lambda)
-    (h_lcp : ∀ μ ≥ 0, isLCP M (parametricLcpQ r lambda μ) (z μ)
-      (matVec M (z μ) + parametricLcpQ r lambda μ))
-    -- Unlike the classical uniqueness-based argument (Cottle-Pang-Stone), this proof pins
-    -- down `z` via monotonicity (`h_mono`) and complementary slackness instead: no LCP
-    -- solution-uniqueness hypothesis is needed at all (contrast `parametric_lcp_lipschitz`,
-    -- which takes one but only to satisfy the shape of the classical theorem it documents).
-    (hMz_lip : LocallyLipschitzOnCompacts (fun μ => matVec M (z μ)))
-    (hw_lip : LocallyLipschitzOnCompacts (fun μ => matVec M (z μ) + parametricLcpQ r lambda μ))
-    (h_mono : ∀ μ ν, 0 ≤ μ → μ ≤ ν → ∀ i, z μ i ≤ z ν i) :
-    LocallyLipschitzOnCompacts z := by
-  -- Decompose z = z_range + z_ker via the Moore-Penrose pseudoinverse of M.
-  rcases exists_psd_range_inverse M hM_psd with ⟨Mdagger, hInv⟩
-  set z_range : ℝ → EuclideanSpace ℝ ι := fun μ => matVec Mdagger (matVec M (z μ))
-    with hz_range_def
-  set z_ker : ℝ → EuclideanSpace ℝ ι := fun μ => z μ - z_range μ with hz_ker_def
-  have hMz_ker : ∀ μ, matVec M (z_ker μ) = 0 := fun μ => by
-    dsimp [z_ker, z_range]
-    rw [matVec_sub, hInv.range_inverse (z μ), sub_self]
-  have hz_range_lip : LocallyLipschitzOnCompacts z_range :=
-    range_part_locallyLipschitz M Mdagger z hMz_lip
-  set w : ℝ → EuclideanSpace ℝ ι := fun μ => matVec M (z μ) + parametricLcpQ r lambda μ
-    with hw_def
-  -- Lemma 4.12: the kernel component's `𝟙`-inner-product is Lipschitz on compacts, via the
-  -- LCP-orthogonality identity `⟨w, z_ker⟩ = (1+μλ)⟨𝟙,z_ker⟩` and complementary slackness.
-  have h_inner_ones_ker_eq (μ : ℝ) (hμ : 0 ≤ μ) :
-      inner ℝ (euclideanOf fun _ => 1) (z_ker μ) =
-        (-inner ℝ (w μ) (z_range μ)) / (1 + μ * lambda) := by
-    have h_split : z μ = z_range μ + z_ker μ := by dsimp only [z_ker]; abel
-    have h_ker := inner_dual_kernel_eq M r lambda μ hM_psd.symm hr_mem_span
-      (z μ) (z_ker μ) (w μ) rfl (hMz_ker μ)
-    have h_comp : inner ℝ (w μ) (z μ) = 0 := by
-      rcases h_lcp μ hμ with ⟨-, -, -, h_comp⟩
-      exact h_comp
-    have h_sum : inner ℝ (w μ) (z μ) = inner ℝ (w μ) (z_range μ) + inner ℝ (w μ) (z_ker μ) := by
-      rw [h_split]; exact inner_add_right _ _ _
-    rw [h_sum, h_ker] at h_comp
-    have hpos : (0 : ℝ) < 1 + μ * lambda := by nlinarith
-    rw [eq_div_iff hpos.ne']
-    linarith
-  have h_inner_ones_ker_lip :
-      LocallyLipschitzOnCompacts (fun μ => inner ℝ (euclideanOf fun _ => 1) (z_ker μ)) :=
-    inner_ones_kernel_locallyLipschitzOnCompacts_real hw_lip hz_range_lip hlambda_nonneg
-      h_inner_ones_ker_eq
-  -- ⟨𝟙, z_range⟩ is Lipschitz since `z_range` is and the constant path `𝟙` trivially is.
-  have h_inner_ones_range_lip :
-      LocallyLipschitzOnCompacts (fun μ => inner ℝ (euclideanOf fun _ => 1) (z_range μ)) :=
-    inner_locallyLipschitzOnCompacts_real (locallyLipschitzOnCompacts_const _) hz_range_lip
-  -- ⟨𝟙, z⟩ = ⟨𝟙, z_range⟩ + ⟨𝟙, z_ker⟩ is Lipschitz as the sum of two Lipschitz functions.
-  have h_inner_ones_lip :
-      LocallyLipschitzOnCompacts (fun μ => inner ℝ (euclideanOf fun _ => 1) (z μ)) :=
-    (h_inner_ones_range_lip.add h_inner_ones_ker_lip).congr fun μ _ => by
-      simp only [hz_ker_def, inner_sub_right]; ring
-  -- Monotonicity + Lipschitz `𝟙`-inner-product ⟹ `z` itself is Lipschitz on compacts.
-  exact locallyLipschitz_of_inner_ones_lipschitz_and_mono h_inner_ones_lip h_mono
-
-/--
-The solution to a parametric LCP with linear parameter dependence is locally Lipschitz continuous,
-under the standing assumptions `ProblemData` (PSD, `r` in the column span of `M`, `λ ≥ 0`) and
-coordinatewise monotonicity of the selected solution path.
-
-Informal Proof:
-The solution map of an LCP with a P-matrix (positive definite) is single-valued and Lipschitz
-continuous with respect to the right-hand side vector `q` (Cottle, Pang, & Stone, "The Linear
-Complementarity Problem", Academic Press, 1992, Theorem 7.3.10), but `M` here is only PSD, so
-that classical uniqueness-based route does not apply directly. Instead this proof pins down `z`
-via monotonicity and complementary slackness: the range component `M†(Mz)` is Lipschitz via the
-scaled-dual argument of `scaled_dual_lipschitz`, and the `𝟙`-inner-product of the kernel
-component is controlled algebraically by the LCP-orthogonality identity (`inner_dual_kernel_eq`)
-together with complementarity, without ever needing a second solution `z'` to coincide with `z`.
-Monotonicity then converts the resulting Lipschitz bound on `⟨𝟙, z⟩` into one on `z` itself
-(`locallyLipschitz_of_inner_ones_lipschitz_and_mono`).
-See `locallyLipschitzOnCompacts_of_matVec_lipschitz` for the full argument.
--/
-lemma parametric_lcp_lipschitz
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (z : ℝ → EuclideanSpace ℝ ι)
-    (hdata : ProblemData M r lambda)
-    (h_lcp : ∀ μ ≥ 0, isLCP M (parametricLcpQ r lambda μ) (z μ)
-      (matVec M (z μ) + parametricLcpQ r lambda μ))
-    (h_mono : ∀ μ ν, 0 ≤ μ → μ ≤ ν → ∀ i, z μ i ≤ z ν i) :
-    LocallyLipschitzOnCompacts z := by
-  -- Keep a copy of hdata before destructuring, for use in scaled_dual_lipschitz
-  have hdata' := hdata
-  rcases hdata with ⟨hM_psd, hr_mem_span, hlambda_nonneg⟩
-  have hM_symm : M.IsSymm := hM_psd.symm
-  -- Let w(μ) = M z(μ) + q(μ) be the dual path
-  set w : ℝ → EuclideanSpace ℝ ι := fun μ => matVec M (z μ) + parametricLcpQ r lambda μ
-    with hw_def
-  have hsol : ∀ μ : ℝ, 0 ≤ μ → isParametricLCP M r lambda μ (z μ) (w μ) := by
-    intro μ hμ
-    rcases h_lcp μ hμ with ⟨hw_eq, hw_nonneg, hz_nonneg, h_comp⟩
-    dsimp [isParametricLCP, isLCP, w]
-    -- isLCP expects v = q + matVec M x, but we have matVec M x + q; use add_comm
-    have hw_eq' : w μ = parametricLcpQ r lambda μ + matVec M (z μ) := by
-      dsimp [w]; abel
-    exact ⟨hw_eq', hw_nonneg, hz_nonneg, h_comp⟩
-  -- `scaled_dual_lipschitz` gives that the scaled dual is Lipschitz.
-  -- From this we deduce that M(z(μ)) is Lipschitz on compacts.
-  have h_scaled_dual_lip : LocallyLipschitzOnCompacts (scaledDualPath lambda w) :=
-    scaled_dual_lipschitz M r lambda z w hdata' hsol
-  -- Since scaledDualPath lambda w = μ ↦ (1/(1+μλ))·w(μ) and 1/(1+μλ) is smooth,
-  -- w itself is locally Lipschitz on compacts away from μ = -1/λ (which is negative).
-  -- On [0, ∞) the factor is bounded between 1/(1+bλ) and 1.
-  have hw_lip : LocallyLipschitzOnCompacts w :=
-    locallyLipschitzOnCompacts_of_scaledDual_lipschitz lambda hlambda_nonneg w h_scaled_dual_lip
-  -- Now w(μ) = M(z(μ)) + q(μ), and q(μ) = -μ r + (1+μλ)1 is affine, hence Lipschitz.
-  -- Therefore M(z(μ)) = w(μ) - q(μ) is also Lipschitz.
-  have hq_lip : LocallyLipschitzOnCompacts (fun μ => parametricLcpQ r lambda μ) :=
-    parametricLcpQ_locallyLipschitzOnCompacts r lambda
-  have hMz_lip : LocallyLipschitzOnCompacts (fun μ => matVec M (z μ)) := by
-    -- matVec M (z μ) = w μ - parametricLcpQ r lambda μ, difference of Lipschitz functions
-    refine ⟨fun a b ha hab => ?_⟩
-    rcases hw_lip.lipschitz_on_Icc a b ha hab with ⟨Kw, hKw, hw⟩
-    rcases hq_lip.lipschitz_on_Icc a b ha hab with ⟨Kq, hKq, hq⟩
-    refine ⟨Kw + Kq, add_nonneg hKw hKq, fun μ hμ ν hν => ?_⟩
-    have h_diff : matVec M (z μ) - matVec M (z ν) =
-        (w μ - w ν) - (parametricLcpQ r lambda μ - parametricLcpQ r lambda ν) := by
-      dsimp [w]
-      abel
-    rw [h_diff]
-    calc ‖(w μ - w ν) - (parametricLcpQ r lambda μ - parametricLcpQ r lambda ν)‖
-      _ ≤ ‖w μ - w ν‖ + ‖parametricLcpQ r lambda μ - parametricLcpQ r lambda ν‖ := norm_sub_le _ _
-      _ ≤ Kw * |μ - ν| + Kq * |μ - ν| := add_le_add (hw μ hμ ν hν) (hq μ hμ ν hν)
-      _ = (Kw + Kq) * |μ - ν| := (add_mul _ _ _).symm
-  -- Now we need to recover Lipschitz continuity of z from that of Mz.
-  -- Decompose z = z_range + z_kernel where z_range ∈ range(M) and z_kernel ∈ ker(M).
-  -- Since M is PSD, range(M) = ker(M)⊥ and M is positive definite on range(M).
-  -- Hence on range(M), M has a bounded inverse (via the pseudoinverse), so
-  -- z_range = M†(Mz) is Lipschitz.
-  -- On ker(M), the LCP gives q_k(μ) = (1+μλ)·1_k (since r ∈ range(M) ⇒ r_k = 0).
-  -- Because λ ≥ 0 and μ ≥ 0, we have 1+μλ ≥ 1 > 0.  Feasibility of the LCP for all μ
-  -- forces 1_k ≥ 0 (otherwise w_k would become negative).  Complementarity then forces
-  -- z_k = 0 wherever 1_k > 0.  Where 1_k = 0, uniqueness of the LCP solution (h_unique)
-  -- pins down z_k = 0 as well (since z=0 is always a solution when q_k ≡ 0).
-  -- Therefore z_kernel ≡ 0, and z = z_range is Lipschitz.
-  exact locallyLipschitzOnCompacts_of_matVec_lipschitz M r lambda z hM_psd hr_mem_span
-    hlambda_nonneg h_lcp hMz_lip hw_lip h_mono
-
--- Complementary slackness of the parametric LCP kills the pairing of the
--- derivative of the exact primal path against the exact dual variable.
--- For every τ ≥ 0, ⟨deriv z(τ), w(τ)⟩ = 0.
--- This uses Fermat's stationary-point theorem for τ > 0 and a boundary
--- continuity argument for τ = 0.
+/-- Complementary slackness of the parametric LCP survives differentiation of the primal path:
+`⟨z'(τ), w(τ)⟩ = 0` for every `τ ≥ 0`. In each coordinate `z_i w_i = 0` on `[0, ∞)`, and `w_i` is
+continuous wherever `z` is differentiable, so `deriv_mul_zero_of_nonneg` applies. -/
 lemma complementary_slackness_derivative
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (x_lasso : ℝ → EuclideanSpace ℝ ι) (w : ℝ → EuclideanSpace ℝ ι)
     (hdual_selected : ∀ μ, 0 ≤ μ →
       isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ)) :
     ∀ τ : ℝ, 0 ≤ τ → inner ℝ (deriv (scaledPrimalPath x_lasso) τ) (w τ) = 0 := by
-  -- The exact scaled dual variable coincides with the explicit expression
-  -- used throughout `Bounds/Delta.lean`.
-  have hw_explicit : ∀ τ : ℝ, 0 ≤ τ →
-      w τ = matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones := by
-    intro τ hτ
-    have h := hdual_selected τ hτ
-    dsimp [isParametricLCP, isLCP] at h
-    rw [h.1]
-    ext i
-    simp [parametricLcpQ, ones, euclideanOf, matVec]
-    ring
   intro τ hτ
-  set z := scaledPrimalPath x_lasso
-  have hLCP := hdual_selected τ hτ
-  dsimp [isParametricLCP, isLCP] at hLCP
-  rcases hLCP with ⟨hw_eq, hw_nonneg, hz_nonneg, h_inner_zero⟩
-  -- Coordinatewise complementarity for all μ ≥ 0:
-  -- (w μ) i * (z μ) i = 0 for every i.
-  have h_coord_zero_at : ∀ μ, 0 ≤ μ → ∀ i, (w μ) i * (z μ) i = 0 := by
-    intro μ hμ i
-    have hLCPμ := hdual_selected μ hμ
-    dsimp [isParametricLCP, isLCP] at hLCPμ
-    rcases hLCPμ with ⟨_, hw_nonneg_μ, hz_nonneg_μ, h_inner_zero_μ⟩
-    have h_inner_sum : inner ℝ (w μ) (z μ) = (∑ j : ι, (w μ) j * (z μ) j) := by
-      simp [PiLp.inner_apply, mul_comm]
-    have h_sum : (∑ j : ι, (w μ) j * (z μ) j) = 0 := by
-      rw [← h_inner_sum, h_inner_zero_μ]
-    have h_nonneg : ∀ j, 0 ≤ (w μ) j * (z μ) j := fun j =>
-      mul_nonneg (hw_nonneg_μ j) (hz_nonneg_μ j)
-    have h_all_zero := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => h_nonneg j)).mp h_sum
-    exact h_all_zero i (Finset.mem_univ i)
-  by_cases h_diff : DifferentiableAt ℝ z τ
-  · -- z is differentiable at τ: work coordinatewise
-    rw [PiLp.inner_apply]
-    simp only [deriv_piLp_apply h_diff, Real.inner_apply]
-    apply Finset.sum_eq_zero
-    intro i hi
-    by_cases hwi_zero : (w τ) i = 0
-    · simp [hwi_zero]
-    · have hwi_pos : 0 < (w τ) i :=
-        lt_of_le_of_ne (hw_nonneg i) (Ne.symm hwi_zero)
-      have hzi_zero : (z τ) i = 0 := by
-        have hprod := h_coord_zero_at τ hτ i
-        nlinarith
-      by_cases hτ_pos : τ > 0
-      · -- τ > 0: use Fermat (IsLocalMin) since z_i ≥ 0 everywhere and z_i(τ)=0
-        have h_deriv_zero : deriv (fun μ => z μ i) τ = 0 :=
-          IsLocalMin.deriv_eq_zero (by
-            have hδ : 0 < τ / 2 := by linarith
-            apply Filter.mem_of_superset (Metric.ball_mem_nhds τ hδ)
-            intro μ hμ
-            have hμ_nonneg : 0 ≤ μ := by
-              have : |μ - τ| < τ / 2 := hμ
-              linarith [abs_sub_lt_iff.mp this]
-            have hμ_lcp := hdual_selected μ hμ_nonneg
-            dsimp [isParametricLCP, isLCP] at hμ_lcp
-            rcases hμ_lcp with ⟨_, _, hz_nonneg_μ, _⟩
-            simpa [hzi_zero] using hz_nonneg_μ i)
-        simp [h_deriv_zero]
-      · -- τ = 0: boundary case
-        have hτ_zero : τ = 0 := by linarith
-        subst hτ_zero
-        -- w is continuous at 0 (since z is differentiable at 0, hence continuous)
-        have hz_cont_at_0 : ContinuousAt z 0 := h_diff.continuousAt
-        -- Define f(μ) = matVec M(z(μ)) - μ•r + (1+μ•λ)•ones, which equals w(μ) for μ ≥ 0
-        set f := fun (μ : ℝ) => matVec M (z μ) - μ • r + (1 + μ * lambda) • ones
-        have hf_cont_at_0 : ContinuousAt f 0 := by
-          dsimp [f]
-          have h_matVec_cont : Continuous (matVec M) := continuous_matVec M
-          refine ContinuousAt.add (ContinuousAt.sub ?_ ?_) ?_
-          · exact h_matVec_cont.continuousAt.comp hz_cont_at_0
-          · exact continuousAt_id.smul_const r
-          · have h1 : ContinuousAt (fun (μ : ℝ) => 1 + μ * lambda) 0 :=
-              continuousAt_const.add (continuousAt_id.mul continuousAt_const)
-            have h2 : ContinuousAt (fun (_ : ℝ) => (ones : EuclideanSpace ℝ ι)) 0 :=
-              continuousAt_const
-            exact h1.smul h2
-        have hf0_i_one : (f 0) i = 1 := by
-          dsimp [f]
-          have hz0 : z 0 = 0 := by
-            dsimp [z, scaledPrimalPath]
-            simp
-          rw [hz0]
-          simp [ones, euclideanOf, matVec]
-        have h_fi_cont : ContinuousAt (fun μ => (f μ) i) 0 :=
-          (continuous_euclidean_apply i).continuousAt.comp hf_cont_at_0
-        -- w agrees with f for μ ≥ 0 (by hw_explicit)
-        have h_wi_tendsto : Tendsto (fun μ => (w μ) i) (𝓝[>] 0) (𝓝 1) := by
-          apply Filter.Tendsto.congr'
-          · filter_upwards [self_mem_nhdsWithin] with μ hμ
-            have hμ_nonneg' : 0 ≤ μ := le_of_lt hμ
-            rw [hw_explicit μ hμ_nonneg']
-          · have h_limit := h_fi_cont.tendsto.mono_left
-              (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
-            rwa [hf0_i_one] at h_limit
-        -- Since (w μ) i → 1 > 0, eventually (w μ) i > 0 for μ > 0 small enough
-        have h_wi_pos : ∀ᶠ μ in 𝓝[>] 0, 0 < (w μ) i :=
-          h_wi_tendsto.eventually (eventually_gt_nhds (by norm_num : (0 : ℝ) < 1))
-        -- Using complementarity: if w_i(μ) > 0, then z_i(μ) = 0 (for μ > 0)
-        have h_zi_zero : ∀ᶠ μ in 𝓝[>] 0, (z μ) i = 0 := by
-          filter_upwards [h_wi_pos, self_mem_nhdsWithin] with μ hμ_pos hμ_Ioi
-          have hμ_nonneg : 0 ≤ μ := le_of_lt hμ_Ioi
-          have hprod := h_coord_zero_at μ hμ_nonneg i
-          cases mul_eq_zero.mp hprod with
-          | inl h => exact (ne_of_gt hμ_pos h).elim
-          | inr h => exact h
-        -- The derivative of a coordinate that vanishes on `(0, ε)` is zero
-        have h_hasDeriv : HasDerivAt (fun μ => z μ i) ((deriv z 0).ofLp i) 0 := by
-          have h_deriv_z : HasDerivAt z (deriv z 0) 0 := h_diff.hasDerivAt
-          exact (EuclideanSpace.proj i).hasFDerivAt.comp_hasDerivAt 0 h_deriv_z
-        have h_deriv_zi_zero : (deriv z 0).ofLp i = 0 :=
-          eq_zero_of_hasDerivAt_of_eventually_eq_zero_nhdsGT h_hasDeriv h_zi_zero
-        have h_eval : deriv (fun μ => z μ i) 0 = (deriv z 0).ofLp i := h_hasDeriv.deriv
-        rw [h_eval, h_deriv_zi_zero]
-        ring
-  · -- z is not differentiable at τ: deriv yields 0
-    rw [deriv_zero_of_not_differentiableAt h_diff]
-    simp [inner_zero_left]
+  by_cases h_diff : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ
+  swap
+  · rw [deriv_zero_of_not_differentiableAt h_diff, inner_zero_left]
+  have h_coord : ∀ i, ∀ μ ≥ 0, scaledPrimalPath x_lasso μ i * w μ i = 0 := by
+    intro i μ hμ
+    obtain ⟨-, hw, hz, h0⟩ := hdual_selected μ hμ
+    simp only [PiLp.inner_apply, Real.inner_apply] at h0
+    rw [mul_comm]
+    exact (Finset.sum_eq_zero_iff_of_nonneg fun j _ => mul_nonneg (hw j) (hz j)).1 h0 i
+      (Finset.mem_univ i)
+  have h_cont : ∀ i, ContinuousWithinAt (fun μ => w μ i) (Set.Ici 0) τ := by
+    intro i
+    have hq : Continuous fun μ => parametricLcpQ r lambda μ i := by
+      simp only [parametricLcpQ, euclideanOf, WithLp.equiv_symm_apply]
+      fun_prop
+    have hMz : ContinuousAt (fun μ => matVec M (scaledPrimalPath x_lasso μ) i) τ :=
+      ((continuous_euclidean_apply i).comp (continuous_matVec M)).continuousAt.comp
+        h_diff.continuousAt
+    exact (hq.continuousAt.add hMz).continuousWithinAt.congr
+      (fun μ hμ => congrArg (· i) (hdual_selected μ hμ).1)
+      (congrArg (· i) (hdual_selected τ hτ).1)
+  simp only [PiLp.inner_apply, Real.inner_apply, deriv_piLp_apply h_diff]
+  exact Finset.sum_eq_zero fun i _ => deriv_mul_zero_of_nonneg (h_cont i) (h_coord i) hτ
 
 lemma pos_delta_bound_4_term1
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
@@ -2260,108 +484,8 @@ lemma pos_delta_bound_4_term1
     ∀ τ ∈ Set.Ici (0 : ℝ),
       inner ℝ (deriv (scaledPrimalPath x_lasso) τ)
         (matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones) ≤ 0 := by
-  rcases hdata with ⟨hM_psd, hr_mem_span, hlambda_nonneg⟩
-  have hM_symm : M.IsSymm := hM_psd.symm
-  set z := scaledPrimalPath x_lasso with hz_def
-  set w : ℝ → EuclideanSpace ℝ ι := fun μ =>
-    matVec M (z μ) - μ • r + (1 + μ * lambda) • ones with hw_def
-  intro τ hτ
-  have hτ_nonneg : 0 ≤ τ := hτ
-  -- Step 1: For all μ > 0, derive LCP complementarity from hx_lasso via pos_lasso_is_lcp
-  have hLCP_pos : ∀ μ > 0,
-      w μ = parametricLcpQ r lambda μ + matVec M (z μ) ∧
-      Nonnegative (w μ) ∧ Nonnegative (z μ) ∧ inner ℝ (w μ) (z μ) = 0 := by
-    intro μ hμ_pos
-    have hμ_ne : μ ≠ 0 := by linarith
-    have hx_min := hx_lasso μ hμ_pos
-    rcases (pos_lasso_is_lcp M r lambda μ (x_lasso μ) hM_psd).mp hx_min with ⟨v, hv⟩
-    rcases hv with ⟨hv_eq, hv_nonneg, hx_nonneg, h_ortho⟩
-    have h_w_eq : w μ = μ • v := by
-      dsimp [w]
-      rw [lcp_dual_scale_eq_target M r lambda μ hμ_ne x_lasso v hv_eq]
-    have h_w_eq2 : w μ = parametricLcpQ r lambda μ + matVec M (z μ) := by
-      rw [h_w_eq]
-      calc
-        μ • v = μ • (lcpQ r lambda μ + matVec M (x_lasso μ)) := by rw [hv_eq]
-        _ = μ • lcpQ r lambda μ + μ • matVec M (x_lasso μ) := by simp [smul_add]
-        _ = μ • lcpQ r lambda μ + matVec M (μ • (x_lasso μ)) := by rw [matVec_smul_eq]
-        _ = μ • lcpQ r lambda μ + matVec M (z μ) := by simp [z, scaledPrimalPath]
-        _ = parametricLcpQ r lambda μ + matVec M (z μ) := by
-          ext i
-          dsimp [lcpQ, parametricLcpQ, euclideanOf]
-          field_simp [hμ_ne]
-          ring
-    have h_w_nonneg : Nonnegative (w μ) := by
-      rw [h_w_eq]
-      intro i; simpa using mul_nonneg (by linarith) (hv_nonneg i)
-    have h_z_nonneg : Nonnegative (z μ) := by
-      intro i; dsimp [z, scaledPrimalPath]; simpa using mul_nonneg (by linarith) (hx_nonneg i)
-    have h_inner_zero : inner ℝ (w μ) (z μ) = 0 := by
-      rw [h_w_eq]; dsimp [z, scaledPrimalPath]
-      simp [inner_smul_left, inner_smul_right, h_ortho]
-    exact ⟨h_w_eq2, h_w_nonneg, h_z_nonneg, h_inner_zero⟩
-  -- Step 2: LCP at μ = 0 (z(0) = 0, w(0) = ones)
-  have hLCP_zero_info : z 0 = 0 ∧ w 0 = ones := by
-    dsimp [z, scaledPrimalPath, w]
-    simp [ones, euclideanOf, matVec]
-  rcases hLCP_zero_info with ⟨hz0, hw0⟩
-  have hw0_nonneg : Nonnegative (w 0) := by
-    rw [hw0]; intro i; simp [ones, euclideanOf]
-  have hz0_nonneg : Nonnegative (z 0) := by
-    rw [hz0]; intro i; simp
-  have h_inner_zero_0 : inner ℝ (w 0) (z 0) = 0 := by rw [hz0, inner_zero_right]
-  -- Step 3: the LCP holds for every μ ≥ 0, so complementary slackness kills the pairing
-  have hdual : ∀ μ, 0 ≤ μ → isParametricLCP M r lambda μ (z μ) (w μ) := fun μ hμ => by
-    rcases hμ.eq_or_lt with hμ0 | hμpos
-    · subst hμ0
-      exact ⟨by rw [hz0, hw0]; ext i; simp [parametricLcpQ, ones, euclideanOf, matVec],
-        hw0_nonneg, hz0_nonneg, h_inner_zero_0⟩
-    · exact hLCP_pos μ hμpos
-  have h_inner_eq_zero : inner ℝ (deriv z τ) (w τ) = 0 :=
-    complementary_slackness_derivative M r lambda x_lasso w hdual τ hτ_nonneg
-  have h_goal : inner ℝ (deriv (scaledPrimalPath x_lasso) τ)
-      (matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones) ≤ 0 := by
-    simpa [hz_def, hw_def] using h_inner_eq_zero.le
-  exact h_goal
-
-
-
-
-/--
-Helper for Section 4.6, Eq. (4.14), Term 4, Part 2 (Derivative bound).
-
-INFORMAL PROOF:
-By `h_lipschitz`, the scaled primal path $z(\tau)=\tau x(\tau)$ has some
-Lipschitz constant $K\geq 0$ on the compact interval $[0,s]$. At every point
-where $z$ is differentiable, the norm of its derivative is at most $K$, by
-passing the Lipschitz bound on difference quotients to the limit. At every
-other point Mathlib defines `deriv z` to be zero. Thus $C=K+1$ is a strictly
-positive bound at every point of $[0,s]$.
-
-The local-Lipschitz hypothesis is essential: absolute continuity alone gives
-an integrable derivative almost everywhere, but does not give a uniform bound
-(for example, `t ↦ t^(3/4)` on `[0, 1]` is absolutely continuous and has an
-unbounded derivative near zero).
-
-This is the stronger regularity route needed by the current pointwise API for
-Term 4, Part 2.  In the general absolutely-continuous setting of Theorem 3.2,
-the source instead retains the positive/negative variation densities and only
-integrates them in Eq. (4.15); that route does not require this lemma.
-
-CITATION:
-- `docs/Lasso.md`, Section 4.7, Lemma 4.12 (the monotone case supplies local
-  Lipschitz regularity of the scaled primal path).
-- `Mathlib/MeasureTheory/Function/AbsolutelyContinuous.lean` (Lipschitz implies
-  absolute continuity, but not conversely).
-- Federer, *Geometric Measure Theory*, Theorem 3.1.6 (derivatives of Lipschitz
-  maps are bounded by the Lipschitz constant wherever they exist).
--/
-lemma scaledPrimalPath_deriv_bound
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso))
-    (s : ℝ) (hs : 0 < s) :
-    ∃ C > 0, ∀ τ ∈ Set.Icc (0 : ℝ) s, ‖deriv (scaledPrimalPath x_lasso) τ‖ ≤ C := by
-  exact h_lipschitz.exists_deriv_bound_on_Icc 0 s (le_refl _) hs
+  exact fun τ hτ => (complementary_slackness_derivative M r lambda x_lasso _
+    (fun μ hμ => isParametricLCP_scaledPrimalPath hdata.psd hx_lasso hμ) τ hτ).le
 
 /--
 Helper for Section 4.6, Eq. (4.14), Term 4, Part 3.
@@ -2382,126 +506,6 @@ for sufficiently small $\varepsilon$.
 CITATION:
 `docs/Lasso.md`, Section 4.6 (Proof of Theorem 3.2).
 -/
--- Helper for pos_delta_bound_4_term2
-private lemma posRescaledMirrorVariable_zero_eq {ι : Type*} [Fintype ι]
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (ε : ℝ)
-    (β : EuclideanSpace ℝ ι) (u : ℝ → EuclideanSpace ℝ ι)
-    (hε_pos : 0 < ε) (hε_lt_one : ε < 1)
-    (hβ : NonzeroCoordinates β)
-    (hu : posDlnGradientFlow M r lambda ε β u) :
-    ones - posRescaledMirrorVariable ε u 0 =
-      ((Real.log (1 / ε))⁻¹ : ℝ) • euclideanOf (fun i => Real.log ((β i)^2)) := by
-  have h_log_pos : 0 < Real.log (1 / ε) :=
-    Real.log_pos (one_lt_one_div hε_pos hε_lt_one)
-  ext i
-  have h_init : posEffectiveParameter u 0 = ε • coordinateSquare β :=
-    posEffectiveParameter_zero_eq_smul_coordinateSquare M r lambda ε β u hu hε_pos.le
-  dsimp [ones, posRescaledMirrorVariable, euclideanOf]
-  simp only [posTimeFromRescaled, zero_mul, zero_div]
-  rw [h_init]
-  simp only [coordinateSquare, euclideanOf, WithLp.equiv_symm_apply, PiLp.smul_apply, smul_eq_mul]
-  have h_log_ne : Real.log (1 / ε) ≠ 0 := h_log_pos.ne.symm
-  have h1 : (1 / ε) ≠ 0 := by positivity
-  have h2 : ε * ((β.ofLp i)^2) ≠ 0 := by
-    have : β.ofLp i ≠ 0 := hβ i
-    positivity
-  have h_sq : β.ofLp i * β.ofLp i = β.ofLp i ^ 2 := by ring
-  rw [h_sq]
-  calc
-    1 - -Real.log (ε * β.ofLp i ^ 2) / Real.log (1 / ε)
-      = 1 + Real.log (ε * β.ofLp i ^ 2) / Real.log (1 / ε) := by ring
-    _ = (Real.log (1 / ε) + Real.log (ε * β.ofLp i ^ 2)) / Real.log (1 / ε) := by
-      rw [add_div_eq_mul_add_div _ _ h_log_ne, one_mul]
-    _ = Real.log (1 / ε * (ε * β.ofLp i ^ 2)) / Real.log (1 / ε) := by
-      rw [← Real.log_mul h1 h2]
-    _ = Real.log (β.ofLp i ^ 2) / Real.log (1 / ε) := by
-      have : 1 / ε * (ε * β.ofLp i ^ 2) = β.ofLp i ^ 2 := by field_simp [hε_pos.ne.symm]
-      rw [this]
-    _ = (Real.log (1 / ε))⁻¹ * Real.log (β.ofLp i ^ 2) := by ring
-
--- Helper for pos_delta_bound_4_term2
-private lemma le_log_one_div_of_le_exp_neg {ε M : ℝ} (hε_pos : 0 < ε) (hε_le : ε ≤ Real.exp (-M)) :
-    M ≤ Real.log (1 / ε) := by
-  have h_exp_bound : Real.exp M ≤ 1 / ε := by
-    have h_mul : ε * Real.exp M ≤ 1 := by
-      calc
-        ε * Real.exp M ≤ Real.exp (-M) * Real.exp M :=
-          mul_le_mul_of_nonneg_right hε_le (Real.exp_pos _).le
-        _ = Real.exp ((-M) + M) := by rw [Real.exp_add]
-        _ = Real.exp 0 := by ring_nf
-        _ = 1 := Real.exp_zero
-    calc
-      Real.exp M = (ε * Real.exp M) / ε := by field_simp [hε_pos.ne.symm]
-      _ ≤ 1 / ε := div_le_div_of_nonneg_right h_mul hε_pos.le
-  have hpos_exp : 0 < Real.exp M := Real.exp_pos M
-  have h_log_ineq : Real.log (Real.exp M) ≤ Real.log (1 / ε) :=
-    Real.log_le_log hpos_exp h_exp_bound
-  simpa [Real.log_exp M] using h_log_ineq
-
-private lemma pos_delta_bound_4_term2_algebraic_bound
-    {C₁ C₂ v_norm δ ε M : ℝ} (hδ : 0 < δ) (h_log_pos : 0 < Real.log (1 / ε))
-    (hM_def : M = (C₁ + C₂) * v_norm / δ) (h_log_bound' : M ≤ Real.log (1 / ε)) :
-    (C₁ + C₂) * (v_norm / Real.log (1 / ε)) ≤ δ := by
-  rw [hM_def] at h_log_bound'
-  have h_mul : (C₁ + C₂) * v_norm ≤ δ * Real.log (1 / ε) := by
-    have := (div_le_iff₀ hδ).mp h_log_bound'
-    linarith
-  calc
-    (C₁ + C₂) * (v_norm / Real.log (1 / ε)) = ((C₁ + C₂) * v_norm) / Real.log (1 / ε) := by ring
-    _ ≤ (δ * Real.log (1 / ε)) / Real.log (1 / ε) :=
-      div_le_div_of_nonneg_right h_mul h_log_pos.le
-    _ = δ := by field_simp [h_log_pos.ne.symm]
-
-private lemma inner_bound_helper {ι : Type*} [Fintype ι]
-    {a b : EuclideanSpace ℝ ι} {norm_b C : ℝ}
-    (h_norm_a : ‖a‖ ≤ C) (h_norm_b : ‖b‖ = norm_b)
-    (h_C_nonneg : 0 ≤ C) (h_norm_b_nonneg : 0 ≤ norm_b) :
-    inner ℝ a b ≤ C * norm_b := by
-  have h_abs := abs_real_inner_le_norm a b
-  have h_inner_le_norm_mul : inner ℝ a b ≤ ‖a‖ * ‖b‖ := (abs_le.mp h_abs).right
-  calc
-    inner ℝ a b ≤ ‖a‖ * ‖b‖ := h_inner_le_norm_mul
-    _ ≤ C * norm_b := by
-      rw [h_norm_b]
-      exact mul_le_mul h_norm_a (le_refl _) h_norm_b_nonneg h_C_nonneg
-
-private lemma target_norm_helper {ι : Type*} [Fintype ι]
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (ε : ℝ)
-    (β : EuclideanSpace ℝ ι) (u : ℝ → EuclideanSpace ℝ ι)
-    (hε_pos : 0 < ε) (hε_lt_one : ε < 1)
-    (hβ : NonzeroCoordinates β)
-    (hu : posDlnGradientFlow M r lambda ε β u) (v : EuclideanSpace ℝ ι)
-    (hv_def : v = euclideanOf (fun i => Real.log ((β i) ^ 2)))
-    (h_log_pos : 0 < Real.log (1 / ε)) :
-    ‖ones - posRescaledMirrorVariable ε u 0‖ = ‖v‖ / Real.log (1 / ε) := by
-  have h_eq_vec : ones - posRescaledMirrorVariable ε u 0 =
-      ((Real.log (1 / ε))⁻¹ : ℝ) • v := by
-    rw [hv_def]
-    exact posRescaledMirrorVariable_zero_eq M r lambda ε β u hε_pos hε_lt_one hβ hu
-  rw [h_eq_vec, norm_smul]
-  have h_nonneg_inv : 0 ≤ (Real.log (1 / ε))⁻¹ := inv_nonneg.mpr (le_of_lt h_log_pos)
-  rw [Real.norm_of_nonneg h_nonneg_inv]
-  field_simp [h_log_pos.ne.symm]
-
-private lemma posIntegratedTrajectoryRescaled_deriv_bound {ι : Type*} [Fintype ι]
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (ε : ℝ)
-    (β : EuclideanSpace ℝ ι) (u_eps : ℝ → EuclideanSpace ℝ ι)
-    (hε_pos : 0 < ε) (hε_lt_one : ε < 1)
-    (h_log_pos : 0 < Real.log (1 / ε))
-    (hu : posDlnGradientFlow M r lambda ε β u_eps)
-    (C₁ : ℝ)
-    (hbound : ∀ t, 0 ≤ t → ‖posEffectiveParameter u_eps t‖ ≤ C₁)
-    (τ : ℝ) (hτ_low : 0 ≤ τ) :
-    ‖(deriv (fun (ρ : ℝ) => posIntegratedTrajectoryRescaled ε u_eps ρ) τ :
-      EuclideanSpace ℝ ι)‖ ≤ C₁ := by
-  have h_cont_u : Continuous u_eps := hu.cont_diff.continuous
-  rw [(posIntegratedTrajectoryRescaled_hasDerivAt ε u_eps τ h_cont_u (ne_of_gt h_log_pos)).deriv]
-  have ht_nonneg : 0 ≤ posTimeFromRescaled ε τ := by
-    rw [posTimeFromRescaled]
-    have h_one_le_div : 1 ≤ 1 / ε := (one_le_div hε_pos).mpr hε_lt_one.le
-    exact mul_nonneg (div_nonneg hτ_low (by norm_num)) (Real.log_nonneg h_one_le_div)
-  exact hbound (posTimeFromRescaled ε τ) ht_nonneg
-
 lemma pos_delta_bound_4_term2
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι) (s : ℝ)
@@ -2517,59 +521,24 @@ lemma pos_delta_bound_4_term2
           ((ones : EuclideanSpace ℝ ι) - posRescaledMirrorVariable ε (u ε) 0)⟫_ℝ
         ≤ δ := by
   intro δ hδ
-  rcases h_bounded with ⟨C₂, hC₂pos, hC₂⟩
+  obtain ⟨C₂, hC₂pos, hC₂⟩ := h_bounded
   obtain ⟨C₁, ε₀, hC₁pos, hε₀pos, hbound⟩ :=
     pos_trajectory_uniform_bound M r lambda β u hdata hβ hu
-  -- The vector v with entries log(β_i²); its norm is a constant depending only on β
-  set v : EuclideanSpace ℝ ι := euclideanOf (fun i => Real.log ((β i)^2)) with hv_def
-  -- Set M_bound = (C₁+C₂)*‖v‖/δ; when ‖v‖=0 this is 0 and the argument still works
-  set M_bound : ℝ := (C₁ + C₂) * ‖v‖ / δ with hM_bound_def
-  -- Choose ε₁ small enough so that log(1/ε₁) ≥ M_bound
-  set ε₁ : ℝ := min (min ε₀ (1/2 : ℝ)) (Real.exp (-M_bound)) with hε₁_def
-  have hε₁pos : 0 < ε₁ := by
-    refine lt_min (lt_min hε₀pos (by norm_num)) (Real.exp_pos _)
-  have hε₁_le_ε₀ : ε₁ ≤ ε₀ := le_trans (min_le_left _ _) (min_le_left _ _)
-  have hε₁_lt_one : ε₁ < 1 := by
-    have h : min ε₀ (1/2 : ℝ) ≤ 1/2 := min_le_right _ _
-    have h' : min (min ε₀ (1/2 : ℝ)) (Real.exp (-M_bound)) ≤ min ε₀ (1/2 : ℝ) := min_le_left _ _
-    linarith
-  -- For ε ∈ (0, ε₁], we have log(1/ε) ≥ M_bound
-  have h_log_bound (ε : ℝ) (hε_pos : 0 < ε) (hε_le : ε ≤ ε₁) : M_bound ≤ Real.log (1 / ε) := by
-    have h_exp_le : ε ≤ Real.exp (-M_bound) := le_trans hε_le (min_le_right _ _)
-    exact le_log_one_div_of_le_exp_neg hε_pos h_exp_le
-  -- Filter: ε ∈ (0, ε₁)
-  have h_eventually : Set.Ioo (0 : ℝ) ε₁ ∈ 𝓝[>] (0 : ℝ) := by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨ε₁, hε₁pos, fun _ hx => hx⟩
-  filter_upwards [h_eventually] with ε hε
-  rcases hε with ⟨hε_pos, hε_lt_ε₁⟩
-  have hε_le_ε₁ : ε ≤ ε₁ := hε_lt_ε₁.le
-  have hε_lt_one : ε < 1 := by linarith
-  have h_log_pos : 0 < Real.log (1 / ε) :=
-    Real.log_pos (one_lt_one_div hε_pos hε_lt_one)
-  intro τ hτ
-  rcases hτ with ⟨hτ_low, hτ_high⟩
-  -- Step 1: bound ‖deriv(z^ε)(τ)‖ ≤ C₁
-  have h_deriv_zε_norm :=
-    posIntegratedTrajectoryRescaled_deriv_bound M r lambda ε β (u ε) hε_pos hε_lt_one h_log_pos
-      (hu ε hε_pos) C₁ (hbound ε hε_pos (hε_le_ε₁.trans hε₁_le_ε₀)) τ hτ_low
-  -- Step 2: bound ‖deriv(z)(τ)‖ ≤ C₂
-  have h_deriv_z_norm := hC₂ τ ⟨hτ_low, hτ_high⟩
-  -- Step 3: triangle inequality for the derivative difference
-  have h_diff_norm := le_trans (norm_sub_le _ _) (add_le_add h_deriv_zε_norm h_deriv_z_norm)
-  -- Step 4: bound ‖ones - w^ε(0)‖ = ‖v‖ / log(1/ε)
-  have h_target_norm :
-      ‖(ones : EuclideanSpace ℝ ι) - posRescaledMirrorVariable ε (u ε) 0‖
-        = ‖v‖ / Real.log (1 / ε) :=
-    target_norm_helper M r lambda ε β (u ε) hε_pos hε_lt_one hβ (hu ε hε_pos) v hv_def
-      h_log_pos
-  -- Step 5 & 6: Cauchy-Schwarz and combine with log bound
-  have h_inner_bound := inner_bound_helper h_diff_norm h_target_norm
-    (add_nonneg hC₁pos.le hC₂pos.le) (div_nonneg (norm_nonneg _) h_log_pos.le)
-  have h_final : (C₁ + C₂) * (‖v‖ / Real.log (1 / ε)) ≤ δ :=
-    pos_delta_bound_4_term2_algebraic_bound hδ h_log_pos hM_bound_def
-      (h_log_bound ε hε_pos hε_le_ε₁)
-  exact le_trans h_inner_bound h_final
+  set v : EuclideanSpace ℝ ι := euclideanOf fun i => Real.log (β i ^ 2)
+  -- `ε` is so small that the trajectory bound holds and `(C₁ + C₂) ‖v‖ / δ ≤ log (1 / ε)`.
+  filter_upwards [Ioo_mem_nhdsGT (lt_min (lt_min hε₀pos one_pos)
+    (Real.exp_pos (-((C₁ + C₂) * ‖v‖ / δ))))] with ε ⟨hε, hlt⟩ τ hτ
+  obtain ⟨⟨hε₀, hε1⟩, hexp⟩ := (lt_min_iff.1 hlt).imp_left lt_min_iff.1
+  have hlog : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε hε1)
+  have h1 := posIntegratedTrajectoryRescaled_deriv_bound M r lambda ε β (u ε) hε hε1 hlog
+    (hu ε hε) C₁ (hbound ε hε hε₀.le) τ hτ.1
+  have h2 := (div_le_iff₀ hδ).1 (le_log_one_div_of_le_exp_neg hε hexp.le)
+  refine (real_inner_le_norm _ _).trans ((mul_le_mul_of_nonneg_right
+    ((norm_sub_le _ _).trans (add_le_add h1 (hC₂ τ hτ))) (norm_nonneg _)).trans ?_)
+  rw [posRescaledMirrorVariable_zero_eq M r lambda ε β (u ε) hε hε1 hβ (hu ε hε), norm_smul,
+    norm_inv, Real.norm_of_nonneg hlog.le]
+  calc (C₁ + C₂) * ((Real.log (1 / ε))⁻¹ * ‖v‖) = (C₁ + C₂) * ‖v‖ / Real.log (1 / ε) := by ring
+    _ ≤ δ := (div_le_iff₀ hlog).2 (h2.trans_eq (mul_comm _ _))
 
 /--
 Section 4.6, Eq. (4.14), Term 4.
@@ -2617,97 +586,6 @@ lemma pos_delta_bound_4
   have h2_eval := hε τ hτ
   linarith
 
-/-- Explicit regularity of a selected positive-Lasso path: each coordinate of
-the scaled path is locally affine at every nonnegative parameter where that
-coordinate is differentiable.
-
-This property holds for a particular piecewise-affine path produced by an
-active-set/LARS selection. It does not follow merely from pointwise optimality
-when the primal minimizer is nonunique: an arbitrary selection may move
-nonlinearly inside the kernel of the positive-semidefinite matrix while keeping
-the same dual certificate.
-
-The domain includes `μ = 0`: by Lemma 4.10 of `docs/Lasso.md` (Sec. 4.5), the
-parametric LCP solution is the trivial one, `z(μ) = 0`, for all `μ` in some
-interval `[0, μ₀)`, so the scaled path is (constantly, hence affinely) regular
-all the way down to the boundary parameter `0`, not just on the open ray.
--/
-structure ScaledPrimalPathLocallyAffineAtDifferentiable
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) : Prop where
-  eventually_affine :
-    ∀ i μ, 0 ≤ μ →
-      DifferentiableAt ℝ (fun t => t * (x_lasso t).ofLp i) μ →
-      ∃ a b, ∀ᶠ t in 𝓝 μ, t * (x_lasso t).ofLp i = a * t + b
-
-omit [Fintype ι] in
-/--
-Local-affinity projection for a selected positive-Lasso regularization path.
-
-INFORMAL PROOF:
-The hypothesis `h_local_affine` says exactly that every differentiable coordinate
-of the selected scaled path agrees with an affine function on a neighborhood of
-each positive parameter. Applying its `eventually_affine` field proves the
-conclusion directly.
-
-This hypothesis is essential. For a singular PSD matrix, the primal solution of
-the parametric LCP can be nonunique even though its dual solution is unique. For
-example, with the two-by-two all-ones matrix, `r = (2,2)`, and `λ = 0`, every
-nonnegative split of total mass `2μ - 1` solves the scaled LCP when `μ > 1/2`.
-Choosing that split by a smooth non-affine weight gives a differentiable minimizer
-selection which is not locally affine, while the dual path is identically zero.
-
-References:
-• Efron, Hastie, Johnstone & Tibshirani, "Least Angle Regression",
-  Ann. Statist. 32 (2004), Thm. 1, https://doi.org/10.1214/009053604000000067
-  (constructs a particular piecewise-linear LARS solution path).
-• Tibshirani, "The Lasso Problem and Uniqueness" (2013),
-  https://arxiv.org/abs/1206.0313 (distinguishes nonunique lasso minimizers from
-  the particular continuous piecewise-linear path selected by the extended LARS
-  algorithm).
-• `docs/Lasso.md`, Sections 4.5--4.6, assumes an absolutely continuous selected
-  primal path and proves piecewise regularity only for the unique dual path.
--/
-lemma scaledPrimalPath_coord_affine_at_differentiable
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
-    (i : ι) (μ : ℝ) (hμ : 0 ≤ μ)
-    (h_diff : DifferentiableAt ℝ (fun u' => u' * (x_lasso u').ofLp i) μ) :
-    ∃ a b, ∀ᶠ t in 𝓝 μ, t * (x_lasso t).ofLp i = a * t + b := by
-  exact h_local_affine.eventually_affine i μ hμ h_diff
-
-/--
-INFORMAL PROOF:
-Differentiability of the vector-valued scaled path `z(μ) = μx(μ)` implies
-differentiability of each coordinate `z_i`.  By
-`scaledPrimalPath_coord_affine_at_differentiable` the coordinate is locally
-affine at that point, and `deriv_locally_constant_of_eventually_affine` turns
-local affinity into local constancy of the derivative.
-
-The `0 ≤ τ'` hypothesis matches the domain on which
-`ScaledPrimalPathLocallyAffineAtDifferentiable` records regularity: the
-nonnegative parameter domain used by the Lasso path (see the structure's
-docstring for why `μ = 0` is included).
--/
-lemma scaledPrimalPath_deriv_locally_constant
-    {ι : Type*} [Fintype ι]
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
-    (τ' : ℝ) (i' : ι) (hτ' : 0 ≤ τ')
-    (h_diff : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ') :
-    ∃ ε > 0, ∀ t, |t - τ'| < ε →
-      deriv (fun u' => (scaledPrimalPath x_lasso u') i') t =
-      deriv (fun u' => (scaledPrimalPath x_lasso u') i') τ' := by
-  let e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ) :=
-    (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv
-  have h_coord_diff : DifferentiableAt ℝ (fun u' => (scaledPrimalPath x_lasso u') i') τ' := by
-    have h_hasDeriv : HasDerivAt (fun u' => e (scaledPrimalPath x_lasso u'))
-        (e (deriv (scaledPrimalPath x_lasso) τ')) τ' :=
-      e.hasFDerivAt.comp_hasDerivAt τ' h_diff.hasDerivAt
-    exact ((hasDerivAt_pi.1 h_hasDeriv) i').differentiableAt
-  have h_aff := scaledPrimalPath_coord_affine_at_differentiable
-    x_lasso h_local_affine i' τ' hτ' h_coord_diff
-  exact deriv_locally_constant_of_eventually_affine h_aff
-
 lemma pos_delta_alg_ineq {C1 C3 δ : ℝ} {ε : ℝ} (hε_pos : 0 < ε) (hε_lt : ε < 1)
     {A B : ℝ} (hA_nonneg : 0 ≤ A) (hB_nonneg : 0 ≤ B) :
     C1 / Real.log (1 / ε) + 0 + C3 * (1 / Real.log (1 / ε) * A + B) + δ
@@ -2733,140 +611,36 @@ lemma pos_delta_alg_ineq {C1 C3 δ : ℝ} {ε : ℝ} (hε_pos : 0 < ε) (hε_lt 
   rw [div_eq_mul_one_div C1]
   linarith
 
-/--
-Almost every point of `[0, s]` is a differentiability point of the scaled primal path,
-obtained coordinate-by-coordinate from the scalar Mathlib fact
-`AbsolutelyContinuousOnInterval.ae_differentiableAt` (which does not generalize to
-vector-valued curves) via `LipschitzWith.comp_absolutelyContinuousOnInterval` and the
-finite-coordinate characterization `differentiableAt_piLp` of differentiability on
-`EuclideanSpace ℝ ι = PiLp 2 (fun _ => ℝ)`.
--/
-lemma scaledPrimalPath_ae_differentiable
-    {x_lasso : ℝ → EuclideanSpace ℝ ι} {s : ℝ} (hs : 0 < s)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    ∀ᵐ τ ∂volume, τ ∈ Set.Icc 0 s → DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ := by
-  have hs_nonneg : 0 ≤ s := le_of_lt hs
-  have h_ac : AbsolutelyContinuousOnInterval (scaledPrimalPath x_lasso) 0 s :=
-    h_regular.absolutelyContinuousOn_Icc 0 s le_rfl hs_nonneg
-  have h_coord : ∀ i : ι, ∀ᵐ τ ∂volume, τ ∈ Set.Icc 0 s →
-      DifferentiableAt ℝ (fun t => (scaledPrimalPath x_lasso t) i) τ := by
-    intro i
-    have h_lip : LipschitzWith 1 (fun x : EuclideanSpace ℝ ι => x i) :=
-      LipschitzWith.of_dist_le_mul (fun x y => by
-        simpa [dist_eq_norm] using PiLp.norm_apply_le (x - y) i)
-    have h_ac_i : AbsolutelyContinuousOnInterval
-        ((fun x : EuclideanSpace ℝ ι => x i) ∘ scaledPrimalPath x_lasso) 0 s :=
-      h_lip.comp_absolutelyContinuousOnInterval h_ac
-    have h := h_ac_i.ae_differentiableAt
-    rwa [Set.uIcc_of_le hs_nonneg] at h
-  have h_all : ∀ᵐ τ ∂volume, ∀ i : ι, τ ∈ Set.Icc 0 s →
-      DifferentiableAt ℝ (fun t => (scaledPrimalPath x_lasso t) i) τ :=
-    ae_all_iff.2 h_coord
-  filter_upwards [h_all] with τ hτ hτ_mem
-  exact (differentiableAt_piLp 2).2 (fun i => hτ i hτ_mem)
-
-/--
-Almost every point of `[0, s]` is a differentiability point of both
-`positiveZUpward` and `positiveZDownward`.
-
-Informal proof: combine a.e. differentiability of the scaled primal path
-(`scaledPrimalPath_ae_differentiable`) with local affinity of its coordinates
-(`scaledPrimalPath_deriv_locally_constant`) to get, for a.e. `τ`, that every
-coordinate derivative of `x_lasso` is locally constant near `τ`; this makes each
-summand of `positiveZUpward`/`positiveZDownward` an integral of a function that is
-continuous (indeed locally constant) at `τ`, hence differentiable there by the
-Fundamental Theorem of Calculus (`intervalIntegral.integral_hasDerivAt_right`,
-via `positiveZUpward_summand_hasDerivAt` / `positiveZDownward_summand_hasDerivAt`),
-and a finite sum of differentiable functions is differentiable
-(`DifferentiableAt.fun_sum`). The single exceptional point `τ = 0`, where local
-affinity is not assumed, is discarded for free since `{0}` is Lebesgue-null.
--/
-lemma positiveZ_ae_differentiable
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (s : ℝ) (hs : 0 < s)
-    (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s →
-      DifferentiableAt ℝ (positiveZUpward x_lasso) τ ∧
-      DifferentiableAt ℝ (positiveZDownward x_lasso) τ := by
-  have h_path_diff_ae := scaledPrimalPath_ae_differentiable hs h_regular
-  have h_ne_zero : ∀ᵐ τ ∂volume, τ ≠ (0 : ℝ) := by
-    rw [ae_iff]
-    have heq : {a : ℝ | ¬ a ≠ 0} = {0} := by ext a; simp
-    rw [heq]
-    exact Real.volume_singleton
-  filter_upwards [h_path_diff_ae, h_ne_zero] with τ h_path_diff hτ_ne
-  intro hτ_mem
-  have hτ_pos : 0 < τ := lt_of_le_of_ne hτ_mem.left (Ne.symm hτ_ne)
-  have h_path_diff_at : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ := h_path_diff hτ_mem
-  have h_const : ∀ i, ∃ ε > 0, ∀ t, |t - τ| < ε →
-      deriv (fun u' => u' * (x_lasso u').ofLp i) t =
-      deriv (fun u' => u' * (x_lasso u').ofLp i) τ := fun i =>
-    scaledPrimalPath_deriv_locally_constant x_lasso h_local_affine τ i hτ_pos.le h_path_diff_at
-  refine ⟨?_, ?_⟩
-  · simp only [funext (positiveZUpward_def _)]
-    exact DifferentiableAt.fun_sum (fun i _ =>
-      (positiveZUpward_summand_hasDerivAt x_lasso τ hτ_mem.left i h_regular
-        (h_const i)).differentiableAt)
-  · simp only [funext (positiveZDownward_def _)]
-    exact DifferentiableAt.fun_sum (fun i _ =>
-      (positiveZDownward_summand_hasDerivAt x_lasso τ hτ_mem.left i h_regular
-        (h_const i)).differentiableAt)
-
-/--
-Monotone-case analogue of `positiveZ_ae_differentiable`: a.e. differentiability of
-`positiveZUpward`/`positiveZDownward` on `[0,s]`, derived from coordinatewise monotonicity of
-`z = scaledPrimalPath x_lasso` instead of `ScaledPrimalPathLocallyAffineAtDifferentiable`.
-
-Informal proof: by the closed forms `positiveZDownward_eq_zero_of_monotone`
-(`positiveZDownward x_lasso ≡ 0` on `[0,∞)`) and `positiveZUpward_eq_sum_of_monotone`
-(`positiveZUpward x_lasso μ = ∑ i, z_i μ` on `[0,∞)`), both functions agree *everywhere* on
-`(0,∞)` with, respectively, the constant `0` and the finite sum `∑ i, z_i`. Both of these are
-differentiable at every `τ` where `z` itself is (the constant trivially; the finite sum by
-linearity), and `z` is differentiable a.e. on `[0,s]` purely from `h_regular`
-(`scaledPrimalPath_ae_differentiable`, needing no structural hypothesis at all). Excluding the
-single point `τ = 0` (Lebesgue-null, as in `positiveZ_ae_differentiable`) so that the closed
-forms' `(0,∞)`-agreement gives a genuine two-sided `EventuallyEq` at `τ`, transporting
-differentiability along it gives the claim. Citation: `docs/Lasso.md`, Sec. 3.1/4.7 (Lemma
-4.12); Mathlib's `Monotone.ae_hasDerivAt` for the underlying Lebesgue monotone-differentiation
-fact used by the closed forms.
--/
-lemma positiveZ_ae_differentiable_of_monotone
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (s : ℝ) (hs : 0 < s)
-    (h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i, ν * (x_lasso ν).ofLp i ≤ ν' * (x_lasso ν').ofLp i)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s →
-      DifferentiableAt ℝ (positiveZUpward x_lasso) τ ∧
-      DifferentiableAt ℝ (positiveZDownward x_lasso) τ := by
-  have h_path_diff_ae := scaledPrimalPath_ae_differentiable hs h_regular
-  have h_ne_zero : ∀ᵐ τ ∂volume, τ ≠ (0 : ℝ) := by
-    rw [ae_iff]
-    have heq : {a : ℝ | ¬ a ≠ 0} = {0} := by ext a; simp
-    rw [heq]
-    exact Real.volume_singleton
-  filter_upwards [h_path_diff_ae, h_ne_zero] with τ h_path_diff hτ_ne
-  intro hτ_mem
-  have hτ_pos : 0 < τ := lt_of_le_of_ne hτ_mem.left (Ne.symm hτ_ne)
-  have h_path_diff_at : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ := h_path_diff hτ_mem
-  have h_pos_mem : Set.Ioi (0 : ℝ) ∈ 𝓝 τ :=
-    isOpen_Ioi.mem_nhds (Set.mem_Ioi.mpr hτ_pos)
-  have h_down_eq : positiveZDownward x_lasso =ᶠ[𝓝 τ] fun _ => (0 : ℝ) := by
-    filter_upwards [h_pos_mem] with μ hμ
-    exact positiveZDownward_eq_zero_of_monotone x_lasso μ hμ.le h_regular h_mono
-  have h_up_eq : positiveZUpward x_lasso =ᶠ[𝓝 τ]
-      fun μ => ∑ i, (scaledPrimalPath x_lasso μ) i := by
-    filter_upwards [h_pos_mem] with μ hμ
-    exact positiveZUpward_eq_sum_of_monotone x_lasso μ hμ.le h_regular h_mono
-  have h_down_diff : DifferentiableAt ℝ (positiveZDownward x_lasso) τ :=
-    (differentiableAt_const (0 : ℝ)).congr_of_eventuallyEq h_down_eq
-  have h_coord_diff (i : ι) : DifferentiableAt ℝ
-      (fun μ => (scaledPrimalPath x_lasso μ) i) τ :=
-    (differentiableAt_piLp 2).1 h_path_diff_at i
-  have h_sum_diff : DifferentiableAt ℝ
-      (fun μ => ∑ i ∈ Finset.univ, (scaledPrimalPath x_lasso μ) i) τ :=
-    DifferentiableAt.fun_sum (fun i hi => h_coord_diff i)
-  have h_up_diff : DifferentiableAt ℝ (positiveZUpward x_lasso) τ :=
-    h_sum_diff.congr_of_eventuallyEq h_up_eq
-  exact ⟨h_up_diff, h_down_diff⟩
+/-- The derivative of `Δᵋ` as the sum of the four terms of Eq. (4.14). -/
+private lemma deriv_pathDelta_eq {M : Matrix ι ι ℝ} {r β : EuclideanSpace ℝ ι} {lambda ε τ : ℝ}
+    {u : ℝ → EuclideanSpace ℝ ι} {x_lasso : ℝ → EuclideanSpace ℝ ι} (hM : M.IsSymm)
+    (hβ : NonzeroCoordinates β) (hu : posDlnGradientFlow M r lambda ε β u) (hε : ε ∈ Set.Ioo 0 1)
+    (hz : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ) :
+    deriv (fun σ => pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε u ρ)
+        (scaledPrimalPath x_lasso) σ) τ =
+      inner ℝ (deriv (fun ρ => posIntegratedTrajectoryRescaled ε u ρ) τ)
+        (posRescaledMirrorVariable ε u τ) +
+      -inner ℝ (deriv (fun ρ => posIntegratedTrajectoryRescaled ε u ρ) τ)
+        (matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones) +
+      -inner ℝ (deriv (scaledPrimalPath x_lasso) τ) (posRescaledMirrorVariable ε u τ) +
+      (inner ℝ (deriv (scaledPrimalPath x_lasso) τ)
+        (matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones) +
+       inner ℝ (deriv (fun ρ => posIntegratedTrajectoryRescaled ε u ρ) τ -
+         deriv (scaledPrimalPath x_lasso) τ) (ones - posRescaledMirrorVariable ε u 0)) := by
+  have hlog : Real.log (1 / ε) ≠ 0 := (Real.log_pos (one_lt_one_div hε.1 hε.2)).ne'
+  have hzε := (posIntegratedTrajectoryRescaled_hasDerivAt ε u τ hu.cont_diff.continuous
+    hlog).differentiableAt.hasDerivAt
+  have hmirror := positive_integrated_mirror_equation M r lambda ε β u hu
+    (posEffectiveParameter_ne_zero M r lambda ε β u hu hε.1 hβ hM) hM τ hlog
+  have hM_diff : matVec M (posIntegratedTrajectoryRescaled ε u τ - scaledPrimalPath x_lasso τ) =
+      (posRescaledMirrorVariable ε u τ -
+        (matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones)) +
+      (ones - posRescaledMirrorVariable ε u 0) := by
+    rw [matVec_sub, hmirror]
+    module
+  rw [(pathDelta_hasDerivAt M hM _ _ _ _ τ hzε hz.hasDerivAt).deriv, hM_diff]
+  simp only [inner_add_right, inner_sub_right, inner_sub_left]
+  ring
 
 /--
 **Derivative bound on `Δᵋ` from an upper bound on `-⟪z'(τ), mirror variable⟫`.** The a.e. bound
@@ -2908,69 +682,12 @@ private lemma positive_delta_complementarity_bound_of_neg_inner_mirror_le
   have h2 := pos_delta_bound_2 M r lambda β s u hdata.psd hu x_lasso hx_lasso
   have h4 := pos_delta_bound_4 M r lambda β s hs u hdata hβ hu x_lasso hx_lasso
     h_lipschitz δ hδ
-  filter_upwards [h1 s hs, h2, h3 s hs, h4, by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨1, by norm_num, fun _ hx => hx⟩] with ε h1ε h2ε h3ε h4ε hε_range
-  have h_path_diff_ae : ∀ᵐ τ ∂volume, τ ∈ Set.Icc 0 s →
-      DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ :=
-    scaledPrimalPath_ae_differentiable hs h_regular
-  filter_upwards [h_path_diff_ae] with τ h_path_diff
-  intro hτ_mem
-  have h_log_pos : 0 < Real.log (1 / ε) :=
-    Real.log_pos (one_lt_one_div hε_range.1 hε_range.2)
-  have h_nonneg := positiveZ_deriv_nonneg x_lasso τ hτ_mem.left h_regular
-  have hA_nonneg : 0 ≤ deriv (positiveZUpward x_lasso) τ := h_nonneg.1
-  have hB_nonneg : 0 ≤ deriv (positiveZDownward x_lasso) τ := h_nonneg.2
-  have h_alg : C1 / Real.log (1 / ε) + 0 +
-      C3 * (1 / Real.log (1 / ε) * deriv (positiveZUpward x_lasso) τ +
-        deriv (positiveZDownward x_lasso) τ) + δ
-    ≤ max C1 C3 * (1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
-      deriv (positiveZDownward x_lasso) τ) + δ :=
-    pos_delta_alg_ineq hε_range.1 hε_range.2 hA_nonneg hB_nonneg
-  have h_path_diff_at : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ := h_path_diff hτ_mem
-  have hM : M.IsSymm := hdata.psd.symm
-  have hlog_ne : Real.log (1 / ε) ≠ 0 := h_log_pos.ne'
-  have hzε_deriv : HasDerivAt (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-      (deriv (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ) τ) τ := by
-    have h0 := posIntegratedTrajectoryRescaled_hasDerivAt ε (u ε) τ
-      (hu ε hε_range.1).cont_diff.continuous hlog_ne
-    rwa [h0.deriv]
-  have hz_deriv : HasDerivAt (scaledPrimalPath x_lasso)
-      (deriv (scaledPrimalPath x_lasso) τ) τ := h_path_diff_at.hasDerivAt
-  have h_chain := pathDelta_hasDerivAt M hM
-    (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ) (scaledPrimalPath x_lasso)
-    (deriv (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ) τ)
-    (deriv (scaledPrimalPath x_lasso) τ) τ hzε_deriv hz_deriv
-  have hM_zε : matVec M (posIntegratedTrajectoryRescaled ε (u ε) τ) =
-      posRescaledMirrorVariable ε (u ε) τ - posRescaledMirrorVariable ε (u ε) 0 +
-        τ • r - (τ * lambda) • ones := by
-    have h := positive_integrated_mirror_equation M r lambda ε β (u ε) (hu ε hε_range.1)
-      (pos_effective_param_ne_zero M r lambda β u hdata.psd.symm hβ hu ε hε_range.1) hM τ hlog_ne
-    rw [h]; abel
-  have hM_diff : matVec M (posIntegratedTrajectoryRescaled ε (u ε) τ -
-      scaledPrimalPath x_lasso τ) =
-      (posRescaledMirrorVariable ε (u ε) τ -
-        (matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones)) +
-      (ones - posRescaledMirrorVariable ε (u ε) 0) := by
-    rw [matVec_sub, hM_zε, add_smul, one_smul]
-    abel
-  have h_deriv_eq : deriv (fun σ => pathDelta M (fun ρ =>
-      posIntegratedTrajectoryRescaled ε (u ε) ρ) (scaledPrimalPath x_lasso) σ) τ =
-    inner ℝ (deriv (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ) τ)
-      (posRescaledMirrorVariable ε (u ε) τ) +
-    - inner ℝ (deriv (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ) τ)
-      (matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones) +
-    - inner ℝ (deriv (scaledPrimalPath x_lasso) τ) (posRescaledMirrorVariable ε (u ε) τ) +
-    (inner ℝ (deriv (scaledPrimalPath x_lasso) τ)
-      (matVec M (scaledPrimalPath x_lasso τ) - τ • r + (1 + τ * lambda) • ones) +
-     inner ℝ (deriv (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ) τ -
-       deriv (scaledPrimalPath x_lasso) τ)
-       (ones - posRescaledMirrorVariable ε (u ε) 0)) := by
-    rw [h_chain.deriv, hM_diff, inner_add_right, inner_sub_right,
-      inner_sub_left, inner_sub_left]
-    ring_nf
-  rw [h_deriv_eq]
-  linarith [h1ε τ hτ_mem, h2ε τ hτ_mem, h3ε τ hτ_mem, h4ε τ hτ_mem, h_alg]
+  filter_upwards [h1 s hs, h2, h3 s hs, h4, Ioo_mem_nhdsGT one_pos] with ε h1ε h2ε h3ε h4ε hε
+  filter_upwards [scaledPrimalPath_ae_differentiable hs h_regular] with τ h_diff hτ
+  obtain ⟨hA, hB⟩ := positiveZ_deriv_nonneg x_lasso τ hτ.left h_regular
+  rw [deriv_pathDelta_eq hdata.psd.isHermitian.isSymm hβ (hu ε hε.1) hε (h_diff hτ)]
+  linarith [h1ε τ hτ, h2ε τ hτ, h3ε τ hτ, h4ε τ hτ,
+    pos_delta_alg_ineq (C1 := C1) (C3 := C3) (δ := δ) hε.1 hε.2 hA hB]
 
 /--
 Section 4.6, Eq. (4.14): Bounding the derivative of `Δᵋ(s)`.
@@ -3094,21 +811,8 @@ lemma pathDelta_zero (M : Matrix ι ι ℝ) (ε : ℝ) (u : ℝ → EuclideanSpa
     pathDelta M
       (fun τ => posIntegratedTrajectoryRescaled ε u τ)
       (scaledPrimalPath x_lasso) 0 = 0 := by
-  have ht0 : posTimeFromRescaled ε 0 = 0 := by
-    dsimp [posTimeFromRescaled]; ring
-  have hz_int : posIntegratedTrajectory u 0 = 0 := by
-    ext i; simp [posIntegratedTrajectory, euclideanOf]
-  simp [pathDelta, matrixSeminormSq, posIntegratedTrajectoryRescaled, scaledPrimalPath,
-    ht0, hz_int, matVec, euclideanOf]
-
-/--
-The bounding function quantities at `τ = 0` are `0`.
-Informal proof: `positiveZUpward` and `positiveZDownward` are integrated quantities
-starting from `0`, so they evaluate to `0` at `τ = 0`.
--/
-lemma z_upward_downward_zero (x_lasso : ℝ → EuclideanSpace ℝ ι) :
-    positiveZUpward x_lasso 0 = 0 ∧ positiveZDownward x_lasso 0 = 0 := by
-  simp [positiveZUpward, positiveZDownward]
+  simp [pathDelta, matrixSeminormSq, posIntegratedTrajectoryRescaled_zero, scaledPrimalPath,
+    matVec, euclideanOf]
 
 /--
 Helper lemma: The path delta composition is absolutely continuous.
@@ -3125,15 +829,9 @@ its derivative exists at every real `τ` (`posIntegratedTrajectoryRescaled_hasDe
 continuous in `τ` (a composition of the continuous `u_ε`, the continuous affine
 reparametrization `posTimeFromRescaled ε`, and the continuous `coordinateSquare`) — so it is
 absolutely continuous on `[0, s]` by `ContDiffOn.absolutelyContinuousOnInterval`. `z =
-scaledPrimalPath x_lasso` is absolutely continuous on `[0, s]` by `h_regular`. Each coordinate
-`(matVec M v) i = ∑ j, M i j * v j` is a fixed linear combination of the (1-Lipschitz,
-hence absolutely continuous) coordinate projections of `v = zε - z`, so it is absolutely
-continuous by `absolutelyContinuousOnInterval_sum` and `.const_mul` — this avoids routing
-through the operator norm of `matVec M` as a bundled `ContinuousLinearMap`, which forces an
-expensive `EuclideanSpace` defeq unification that times out at `whnf`. Finally the quadratic
-form `⟨zε - z, M(zε - z)⟩` is a finite sum of products of coordinate projections of these two
-absolutely continuous vector paths, so it is absolutely continuous by
-`AbsolutelyContinuousOnInterval.mul` and `absolutelyContinuousOnInterval_sum`.
+scaledPrimalPath x_lasso` is absolutely continuous on `[0, s]` by `h_regular`. The map `matVec M`
+is linear, hence Lipschitz, and the inner product of two absolutely continuous curves is absolutely
+continuous (`absolutelyContinuousOnInterval_inner`).
 
 CITATION:
 `docs/Lasso.md`, Section 4.6 (differential inequality integration).
@@ -3145,139 +843,24 @@ lemma pathDelta_ac {ι : Type*} [Fintype ι] (M : Matrix ι ι ℝ) (ε : ℝ)
     AbsolutelyContinuousOnInterval
       (fun τ ↦ pathDelta M (fun ρ ↦ posIntegratedTrajectoryRescaled ε u_ε ρ)
         (scaledPrimalPath x_lasso) τ) 0 s := by
-  -- `zε` is globally `C¹`, hence absolutely continuous on `[0, s]`.
-  have h_zε_deriv : ∀ τ, HasDerivAt (fun ρ => posIntegratedTrajectoryRescaled ε u_ε ρ)
+  have h_deriv : ∀ τ, HasDerivAt (fun ρ => posIntegratedTrajectoryRescaled ε u_ε ρ)
       (posEffectiveParameter u_ε (posTimeFromRescaled ε τ)) τ :=
     fun τ => posIntegratedTrajectoryRescaled_hasDerivAt ε u_ε τ h_cont_u h_log_ne
-  have h_deriv_eq : deriv (fun ρ => posIntegratedTrajectoryRescaled ε u_ε ρ) =
-      fun τ => posEffectiveParameter u_ε (posTimeFromRescaled ε τ) :=
-    funext (fun τ => (h_zε_deriv τ).deriv)
   have h_cont_time : Continuous (posTimeFromRescaled ε) := by
-    simp only [funext (posTimeFromRescaled_def _)]; fun_prop
-  have h_cont_coordSquare :
-      Continuous (coordinateSquare : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) :=
-    continuous_coordinateSquare
-  have h_cont_deriv : Continuous
-      (fun τ => posEffectiveParameter u_ε (posTimeFromRescaled ε τ)) := by
-    dsimp [posEffectiveParameter]
-    exact h_cont_coordSquare.comp (h_cont_u.comp h_cont_time)
-  have h_contDiff_zε : ContDiff ℝ 1 (fun ρ => posIntegratedTrajectoryRescaled ε u_ε ρ) :=
-    contDiff_one_iff_deriv.mpr ⟨fun τ => (h_zε_deriv τ).differentiableAt,
-      h_deriv_eq ▸ h_cont_deriv⟩
-  have hzε_ac : AbsolutelyContinuousOnInterval
-      (fun ρ => posIntegratedTrajectoryRescaled ε u_ε ρ) 0 s :=
-    h_contDiff_zε.contDiffOn.absolutelyContinuousOnInterval
-  -- `z` is absolutely continuous on `[0, s]` by `h_regular`.
-  have hz_ac : AbsolutelyContinuousOnInterval (scaledPrimalPath x_lasso) 0 s :=
-    h_regular.absolutelyContinuousOn_Icc 0 s le_rfl hs
-  have hdiff_ac : AbsolutelyContinuousOnInterval
+    simp only [funext (posTimeFromRescaled_def _)]
+    fun_prop
+  have h_C1 : ContDiff ℝ 1 (fun ρ => posIntegratedTrajectoryRescaled ε u_ε ρ) := by
+    refine contDiff_one_iff_deriv.2 ⟨fun τ => (h_deriv τ).differentiableAt, ?_⟩
+    rw [funext fun τ => (h_deriv τ).deriv]
+    exact continuous_coordinateSquare.comp (h_cont_u.comp h_cont_time)
+  have h_diff : AbsolutelyContinuousOnInterval
       (fun τ => posIntegratedTrajectoryRescaled ε u_ε τ - scaledPrimalPath x_lasso τ) 0 s :=
-    hzε_ac.sub hz_ac
-  -- `(matVec M v) i` is the fixed linear combination `∑ j, M i j * v j` of the coordinates
-  -- of `v`, so it is absolutely continuous coordinatewise without going through the operator
-  -- norm of `matVec M` as a bundled `ContinuousLinearMap` (that route forces an expensive
-  -- `EuclideanSpace`/`LinearMap.toContinuousLinearMap` defeq unification that times out at
-  -- `whnf`; see the `deterministic timeout at whnf` entry of `docs/lessons_learned.md`).
-  have hM_coord_ac : ∀ i : ι, AbsolutelyContinuousOnInterval
-      (fun τ => (matVec M (posIntegratedTrajectoryRescaled ε u_ε τ -
-        scaledPrimalPath x_lasso τ)) i) 0 s := by
-    intro i
-    have h_coord_eq : ∀ τ, (matVec M (posIntegratedTrajectoryRescaled ε u_ε τ -
-        scaledPrimalPath x_lasso τ)) i =
-        ∑ j, M i j * (posIntegratedTrajectoryRescaled ε u_ε τ - scaledPrimalPath x_lasso τ) j := by
-      intro τ
-      simp [matVec, euclideanOf, Matrix.mulVec, dotProduct]
-    have h_sum_ac : AbsolutelyContinuousOnInterval
-        (fun τ => ∑ j, M i j *
-          (posIntegratedTrajectoryRescaled ε u_ε τ - scaledPrimalPath x_lasso τ) j) 0 s := by
-      apply absolutelyContinuousOnInterval_sum Finset.univ
-        (fun j τ => M i j * (posIntegratedTrajectoryRescaled ε u_ε τ -
-          scaledPrimalPath x_lasso τ) j)
-      intro j _
-      have h_lip : LipschitzWith 1 (fun x : EuclideanSpace ℝ ι => x j) :=
-        LipschitzWith.of_dist_le_mul (fun x y => by
-          simpa [dist_eq_norm] using PiLp.norm_apply_le (x - y) j)
-      exact (LipschitzWith.comp_absolutelyContinuousOnInterval h_lip hdiff_ac).const_mul (M i j)
-    simpa [h_coord_eq] using h_sum_ac
-  -- Assemble via the `EuclideanSpace` inner-product formula and coordinatewise products.
-  have h_term_ac : ∀ i : ι, AbsolutelyContinuousOnInterval
-      (fun τ => (posIntegratedTrajectoryRescaled ε u_ε τ - scaledPrimalPath x_lasso τ) i *
-        (matVec M (posIntegratedTrajectoryRescaled ε u_ε τ -
-          scaledPrimalPath x_lasso τ)) i) 0 s := by
-    intro i
-    have h_lip : LipschitzWith 1 (fun x : EuclideanSpace ℝ ι => x i) :=
-      LipschitzWith.of_dist_le_mul (fun x y => by
-        simpa [dist_eq_norm] using PiLp.norm_apply_le (x - y) i)
-    exact (LipschitzWith.comp_absolutelyContinuousOnInterval h_lip hdiff_ac).mul
-      (hM_coord_ac i)
-  have h_inner_ac : AbsolutelyContinuousOnInterval
-      (fun τ => ∑ i, (posIntegratedTrajectoryRescaled ε u_ε τ - scaledPrimalPath x_lasso τ) i *
-        (matVec M (posIntegratedTrajectoryRescaled ε u_ε τ -
-          scaledPrimalPath x_lasso τ)) i) 0 s :=
-    absolutelyContinuousOnInterval_sum Finset.univ _ 0 s (fun i _ => h_term_ac i)
-  have h_eq_final : (fun τ ↦ pathDelta M (fun ρ ↦ posIntegratedTrajectoryRescaled ε u_ε ρ)
-      (scaledPrimalPath x_lasso) τ) =
-      fun τ => (1 / 2 : ℝ) * ∑ i, (posIntegratedTrajectoryRescaled ε u_ε τ -
-        scaledPrimalPath x_lasso τ) i *
-        (matVec M (posIntegratedTrajectoryRescaled ε u_ε τ - scaledPrimalPath x_lasso τ)) i := by
-    funext τ
-    simp only [pathDelta, matrixSeminormSq, PiLp.inner_apply, RCLike.inner_apply,
-      conj_trivial]
-    congr 1
-    exact Finset.sum_congr rfl (fun i _ => mul_comm _ _)
-  rw [h_eq_final]
-  exact h_inner_ac.const_mul (1 / 2 : ℝ)
-
-/--
-`positiveZUpward x_lasso` is absolutely continuous on `[0, s]`.
-
-Informal proof: `positiveZUpward x_lasso μ = ∑ i, ∫ u in 0..μ, max 0 (deriv f_i u)`, where
-`f_i u = u * x_lasso(u) i`. Each summand is the interval integral (from a fixed lower endpoint)
-of the `L¹` function `max 0 (deriv f_i)` (integrable by `max_zero_deriv_intervalIntegrable`,
-itself a consequence of the 1-Lipschitz coordinate projection applied to `h_regular`), hence
-absolutely continuous by the FTC-type lemma
-`IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral`. Summing finitely many
-absolutely continuous functions (`absolutelyContinuousOnInterval_sum`) gives the claim.
-
-CITATION: `docs/Lasso.md`, Section 4.6.
--/
-lemma positiveZUpward_ac {ι : Type*} [Fintype ι]
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (s : ℝ) (hs : 0 ≤ s)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    AbsolutelyContinuousOnInterval (positiveZUpward x_lasso) 0 s := by
-  simp only [funext (positiveZUpward_def _)]
-  apply absolutelyContinuousOnInterval_sum Finset.univ
-    (fun i (μ : ℝ) => ∫ u in (0 : ℝ)..μ, max 0 (deriv (fun u' => u' * (x_lasso u').ofLp i) u))
-  intro i _
-  have h_int : IntervalIntegrable
-      (fun u => max 0 (deriv (fun u' => u' * (x_lasso u').ofLp i) u)) volume 0 s :=
-    max_zero_deriv_intervalIntegrable x_lasso i s hs h_regular
-  exact h_int.absolutelyContinuousOnInterval_intervalIntegral Set.left_mem_uIcc
-
-/--
-`positiveZDownward x_lasso` is absolutely continuous on `[0, s]`.
-
-Informal proof: same shape as `positiveZUpward_ac`, using
-`max_zero_neg_deriv_intervalIntegrable` for the integrability of the summand
-`(1+u) * max 0 (-deriv f_i u)`.
-
-CITATION: `docs/Lasso.md`, Section 4.6.
--/
-lemma positiveZDownward_ac {ι : Type*} [Fintype ι]
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) (s : ℝ) (hs : 0 ≤ s)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    AbsolutelyContinuousOnInterval (positiveZDownward x_lasso) 0 s := by
-  simp only [funext (positiveZDownward_def _)]
-  apply absolutelyContinuousOnInterval_sum Finset.univ
-    (fun i (μ : ℝ) => ∫ u in (0 : ℝ)..μ,
-      (1 + u) * max 0 (-deriv (fun u' => u' * (x_lasso u').ofLp i) u))
-  intro i _
-  have h_int : IntervalIntegrable
-      (fun u => (1 + u) * max 0 (-deriv (fun u' => u' * (x_lasso u').ofLp i) u))
-      volume 0 s :=
-    (max_zero_neg_deriv_intervalIntegrable x_lasso i s hs h_regular).continuousOn_mul
-      (by fun_prop)
-  exact h_int.absolutelyContinuousOnInterval_intervalIntegral Set.left_mem_uIcc
+    h_C1.contDiffOn.absolutelyContinuousOnInterval.sub
+      (h_regular.absolutelyContinuousOn_Icc 0 s le_rfl hs)
+  have h_lip : LipschitzWith ‖(matVecLM M).toContinuousLinearMap‖₊ (matVec M) :=
+    (matVecLM M).toContinuousLinearMap.lipschitzWith
+  exact (absolutelyContinuousOnInterval_inner h_diff
+    (h_lip.comp_absolutelyContinuousOnInterval h_diff)).const_mul (1 / 2)
 
 /--
 Helper lemma: The G bound is absolutely continuous.
@@ -3367,81 +950,26 @@ theorem positive_path_delta_bound_full
             (positiveZUpward x_lasso s) (positiveZDownward x_lasso s) + δ) := by
   obtain ⟨C, hC_pos, h_bound⟩ := positive_delta_differential_inequality M r lambda β s hs
     u hdata hβ hu x_lasso hx_lasso h_local_affine h_regular h_lipschitz
-  use C, hC_pos
-  intro δ hδ
-  have h_delta_pos : 0 < C * δ / s := div_pos (mul_pos hC_pos hδ) hs
-  filter_upwards [h_bound (C * δ / s) h_delta_pos, by
-    rw [mem_nhdsGT_iff_exists_Ioo_subset]
-    exact ⟨1, by norm_num, fun _ hx => hx⟩] with ε h_deriv hε_range
-  let F := fun τ => pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
-    (scaledPrimalPath x_lasso) τ
-  let G := fun τ => C * (1 / Real.log (1 / ε) * (τ + positiveZUpward x_lasso τ) +
-    positiveZDownward x_lasso τ) + (C * δ / s) * τ
-  have h_deriv_bound : ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
-    have h_pos_z_diff := positiveZ_ae_differentiable x_lasso s hs h_local_affine h_regular
-    filter_upwards [h_deriv, h_pos_z_diff] with τ hτ hτ_pos_z
-    intro hτ_mem
-    obtain ⟨hτ_up_diff, hτ_down_diff⟩ := hτ_pos_z hτ_mem
-    have hG_deriv : deriv G τ = C * (1 / Real.log (1 / ε) *
-      (1 + deriv (positiveZUpward x_lasso) τ) +
-      deriv (positiveZDownward x_lasso) τ) + C * δ / s := by
-      -- `G` is a linear combination of `τ`, `positiveZUpward x_lasso`, and
-      -- `positiveZDownward x_lasso`, each of which is differentiable at `τ`
-      -- (`hτ_up_diff`, `hτ_down_diff`); assemble the derivative via `HasDerivAt`
-      -- combinators and identify `deriv G τ` with it.
-      have h_up_hasDeriv : HasDerivAt (positiveZUpward x_lasso)
-          (deriv (positiveZUpward x_lasso) τ) τ := hτ_up_diff.hasDerivAt
-      have h_down_hasDeriv : HasDerivAt (positiveZDownward x_lasso)
-          (deriv (positiveZDownward x_lasso) τ) τ := hτ_down_diff.hasDerivAt
-      have h1 : HasDerivAt (fun t : ℝ => t + positiveZUpward x_lasso t)
-          (1 + deriv (positiveZUpward x_lasso) τ) τ :=
-        (hasDerivAt_id' τ).add h_up_hasDeriv
-      have h2 : HasDerivAt
-          (fun t : ℝ => 1 / Real.log (1 / ε) * (t + positiveZUpward x_lasso t) +
-            positiveZDownward x_lasso t)
-          (1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
-            deriv (positiveZDownward x_lasso) τ) τ :=
-        (h1.const_mul (1 / Real.log (1 / ε))).add h_down_hasDeriv
-      have h3 : HasDerivAt
-          (fun t : ℝ => C * (1 / Real.log (1 / ε) * (t + positiveZUpward x_lasso t) +
-            positiveZDownward x_lasso t) + (C * δ / s) * t)
-          (C * (1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
-            deriv (positiveZDownward x_lasso) τ) + (C * δ / s) * 1) τ :=
-        (h2.const_mul C).add ((hasDerivAt_id' τ).const_mul (C * δ / s))
-      have hG_eq : G = fun t : ℝ => C * (1 / Real.log (1 / ε) *
-          (t + positiveZUpward x_lasso t) + positiveZDownward x_lasso t) +
-          (C * δ / s) * t := rfl
-      rw [hG_eq, h3.deriv]
-      ring
-    rw [hG_deriv]
-    exact hτ hτ_mem
-  have hF0 : F 0 = 0 := pathDelta_zero M ε (u ε) x_lasso
-  have hG0 : G 0 = 0 := by
-    dsimp [G]
-    have ⟨hz_up, hz_down⟩ := z_upward_downward_zero x_lasso
-    rw [hz_up, hz_down]
+  refine ⟨C, hC_pos, fun δ hδ => ?_⟩
+  filter_upwards [h_bound (C * δ / s) (by positivity), Ioo_mem_nhdsGT one_pos] with ε h_deriv hε
+  obtain ⟨hz_up, hz_down⟩ := z_upward_downward_zero x_lasso
+  -- Compare `Δᵋ` with the integrated right-hand side by `bound_of_deriv_bound`.
+  refine (bound_of_deriv_bound hs.le ?_ (pathDelta_zero M ε (u ε) x_lasso) ?_
+    (pathDelta_ac M ε (u ε) x_lasso s hs.le (hu ε hε.1).cont_diff.continuous
+      (Real.log_pos (one_lt_one_div hε.1 hε.2)).ne' h_regular)
+    (G_ac C ε s δ hs x_lasso h_regular)).trans_eq ?_
+  · filter_upwards [h_deriv, positiveZ_ae_differentiable x_lasso s hs h_local_affine h_regular]
+      with τ hτ hdiff hτ_mem
+    obtain ⟨hup, hdown⟩ := hdiff hτ_mem
+    have hG := (((((hasDerivAt_id' τ).add hup.hasDerivAt).const_mul
+      (1 / Real.log (1 / ε))).add hdown.hasDerivAt).const_mul C).add
+        ((hasDerivAt_id' τ).const_mul (C * δ / s))
+    rw [mul_one] at hG
+    exact (hτ hτ_mem).trans_eq hG.deriv.symm
+  · simp [hz_up, hz_down]
+  · dsimp only [deltaFullError, deltaVanishingTerm]
+    rw [div_mul_cancel₀ _ hs.ne']
     ring
-  have hF_ac : AbsolutelyContinuousOnInterval F 0 s :=
-    pathDelta_ac M ε (u ε) x_lasso s hs.le (hu ε hε_range.1).cont_diff.continuous
-      (Real.log_pos (one_lt_one_div hε_range.1 hε_range.2)).ne' h_regular
-  have hG_ac : AbsolutelyContinuousOnInterval G 0 s :=
-    G_ac C ε s δ hs x_lasso h_regular
-  /-
-  INFORMAL PROOF (docs/Lasso.md, Section 4.6):
-  We apply the integration lemma `bound_of_deriv_bound` for Lebesgue integration.
-  The functions F (the path delta) and G (the algebraic upper bound) are
-  absolutely continuous (but not differentiable everywhere due to kinks).
-  Applying the Lebesgue integration lemma on the differential inequality yields F(s) ≤ G(s).
-  -/
-  have h_bound_s :=
-    bound_of_deriv_bound (le_of_lt hs) h_deriv_bound hF0 hG0 hF_ac hG_ac
-  have hG_eval : G s = C * (deltaFullError ε s (positiveZUpward x_lasso s)
-      (positiveZDownward x_lasso s) + δ) := by
-    dsimp [G, deltaFullError, deltaVanishingTerm]
-    have h_s_ne_zero : s ≠ 0 := ne_of_gt hs
-    rw [div_mul_cancel₀ (C * δ) h_s_ne_zero]
-    ring
-  linarith [h_bound_s, hG_eval]
 
 /--
 Coarser version of Eq. (4.15) after absorbing the vanishing finite-`ε` term into

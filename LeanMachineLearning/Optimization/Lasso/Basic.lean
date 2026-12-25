@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.PiLp
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 
 /-!
@@ -44,10 +45,9 @@ noncomputable def euclideanToPiEquiv : EuclideanSpace ℝ ι ≃L[ℝ] (ι → �
 
 omit [Fintype ι] in
 /-- Coordinate projection `x ↦ x i` is continuous on `EuclideanSpace ℝ ι`. -/
-lemma continuous_euclidean_apply [Finite ι] (i : ι) :
-    Continuous (fun x : EuclideanSpace ℝ ι => x i) := by
-  have : Fintype ι := Fintype.ofFinite ι
-  exact (continuous_apply i).comp euclideanToPiEquiv.continuous
+lemma continuous_euclidean_apply (i : ι) :
+    Continuous (fun x : EuclideanSpace ℝ ι => x i) :=
+  PiLp.continuous_apply 2 (fun _ : ι => ℝ) i
 
 /--
 Unfold an inner product against an `euclideanOf`-built vector into a coordinate sum. This is
@@ -87,15 +87,12 @@ noncomputable def hadamard (x y : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι
 noncomputable def coordinateSquare (x : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
   euclideanOf (fun i => x i * x i)
 
-set_option linter.unusedFintypeInType false in
+omit [Fintype ι] in
 /-- `coordinateSquare` is continuous. -/
 lemma continuous_coordinateSquare :
-    Continuous (coordinateSquare : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) := by
-  have h_sq : Continuous (fun (x : EuclideanSpace ℝ ι) (i : ι) => x i * x i) :=
-    continuous_pi fun i =>
-      Continuous.mul (PiLp.continuous_apply (p := 2) (β := fun _ : ι => ℝ) i)
-        (PiLp.continuous_apply (p := 2) (β := fun _ : ι => ℝ) i)
-  exact euclideanToPiEquiv.symm.continuous.comp h_sq
+    Continuous (coordinateSquare : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) :=
+  (PiLp.continuous_toLp 2 (fun _ : ι => ℝ)).comp <| continuous_pi fun i =>
+    (continuous_euclidean_apply i).mul (continuous_euclidean_apply i)
 
 omit [Fintype ι] in
 /-- `hadamard` is commutative. -/
@@ -135,15 +132,12 @@ noncomputable def matVec (M : Matrix ι ι ℝ) (x : EuclideanSpace ℝ ι) :
     EuclideanSpace ℝ ι :=
   euclideanOf (M.mulVec x)
 
-/--
-Positive semidefiniteness in the concrete Euclidean model used by the lasso files.
-
-Symmetry is part of the definition: nonnegativity of `xᵀ M x` alone only
-constrains the symmetric part of an arbitrary real matrix.
--/
-structure IsPositiveSemidefinite (M : Matrix ι ι ℝ) : Prop where
-  symm : M.IsSymm
-  nonneg : ∀ x : EuclideanSpace ℝ ι, 0 ≤ inner ℝ x (matVec M x)
+/-- The quadratic form `⟪x, M x⟫` of a positive semidefinite matrix is nonnegative: this is
+`Matrix.PosSemidef.dotProduct_mulVec_nonneg` for vectors of `EuclideanSpace ℝ ι`. -/
+lemma inner_matVec_self_nonneg {M : Matrix ι ι ℝ} (hM : M.PosSemidef) (x : EuclideanSpace ℝ ι) :
+    0 ≤ inner ℝ x (matVec M x) := by
+  simpa [matVec, euclideanOf, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
+    hM.dotProduct_mulVec_nonneg x.ofLp
 
 /--
 The condition `r ∈ Span M` from the paper, represented as membership in the range
@@ -160,7 +154,7 @@ weight decay `lambda` is nonnegative.
 -/
 structure ProblemData (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) :
     Prop where
-  psd : IsPositiveSemidefinite M
+  psd : M.PosSemidef
   r_mem_span : InMatrixSpan M r
   lambda_nonneg : 0 ≤ lambda
 
@@ -437,22 +431,12 @@ lemma quadraticLoss_smul
   simp only [RCLike.conj_to_real]
   ring
 
-/-- A positive semidefinite matrix has nonnegative trace. -/
-lemma IsPositiveSemidefinite.trace_nonnegative
-    {M : Matrix ι ι ℝ} (hM : IsPositiveSemidefinite M) :
-    0 ≤ ∑ i, M i i := by
-  classical
-  apply Finset.sum_nonneg
-  intro i _
-  simpa [matVec, euclideanOf, EuclideanSpace.inner_eq_star_dotProduct] using
-    hM.nonneg (EuclideanSpace.single i 1)
-
 /--
 The squared norm of `M x` is controlled by the quadratic form of a positive
 semidefinite matrix.  The trace is a convenient finite-dimensional constant.
 -/
 lemma matVec_norm_sq_le_trace_mul
-    (M : Matrix ι ι ℝ) (hM : IsPositiveSemidefinite M)
+    (M : Matrix ι ι ℝ) (hM : M.PosSemidef)
     (x : EuclideanSpace ℝ ι) :
     ‖matVec M x‖ ^ 2 ≤ (∑ i, M i i) * inner ℝ x (matVec M x) := by
   classical
@@ -461,11 +445,11 @@ lemma matVec_norm_sq_le_trace_mul
     intro z
     simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
       EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
-      hM.nonneg (euclideanOf z)
+      inner_matVec_self_nonneg hM (euclideanOf z)
   have hB_symm : LinearMap.IsSymm B := by
     rw [LinearMap.isSymm_def]
     intro v w
-    have h := inner_matVec_comm_of_isSymm M hM.symm (euclideanOf v) (euclideanOf w)
+    have h := inner_matVec_comm_of_isSymm M hM.isHermitian.isSymm (euclideanOf v) (euclideanOf w)
     simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
       EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using h
   rw [EuclideanSpace.real_norm_sq_eq]
@@ -488,7 +472,7 @@ Cauchy-Schwarz inequality for the seminorm induced by a positive semidefinite ma
 basis vector.
 -/
 lemma inner_matVec_sq_le_mul
-    (M : Matrix ι ι ℝ) (hM : IsPositiveSemidefinite M) (x y : EuclideanSpace ℝ ι) :
+    (M : Matrix ι ι ℝ) (hM : M.PosSemidef) (x y : EuclideanSpace ℝ ι) :
     inner ℝ x (matVec M y) ^ 2 ≤ inner ℝ x (matVec M x) * inner ℝ y (matVec M y) := by
   classical
   let B : LinearMap.BilinForm ℝ (ι → ℝ) := Matrix.toLinearMap₂' ℝ M
@@ -496,11 +480,11 @@ lemma inner_matVec_sq_le_mul
     intro z
     simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
       EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
-      hM.nonneg (euclideanOf z)
+      inner_matVec_self_nonneg hM (euclideanOf z)
   have hB_symm : LinearMap.IsSymm B := by
     rw [LinearMap.isSymm_def]
     intro v w
-    have h := inner_matVec_comm_of_isSymm M hM.symm (euclideanOf v) (euclideanOf w)
+    have h := inner_matVec_comm_of_isSymm M hM.isHermitian.isSymm (euclideanOf v) (euclideanOf w)
     simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
       EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using h
   have hcs := LinearMap.BilinForm.apply_sq_le_of_symm B hB_nonneg hB_symm x.ofLp y.ofLp

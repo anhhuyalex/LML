@@ -181,7 +181,8 @@ theorem norm_integral_poissonMeasure_le_of_norm_le_add_cube {g : ℕ → E} {B C
   have h1 := (integrable_natCast_poissonMeasure r).const_mul B
   have h3 := (integrable_pow_natCast_poissonMeasure r 3).const_mul C
   refine (norm_integral_le_of_norm_le (h1.add h3) (ae_of_all _ hg)).trans_eq ?_
-  rw [Pi.add_def, integral_add h1 h3, integral_const_mul, integral_const_mul,
+  refine (integral_add' h1 h3).trans ?_
+  rw [integral_const_mul, integral_const_mul,
     TauCeti.Probability.integral_natCast_poissonMeasure, integral_cube_poissonMeasure]
 
 theorem integrable_pow_poissonMeasure (r : ℝ≥0) (x : ℝ) :

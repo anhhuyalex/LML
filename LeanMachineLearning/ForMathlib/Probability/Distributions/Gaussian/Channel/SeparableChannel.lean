@@ -559,7 +559,7 @@ theorem integral_integral_separable_term_eq [IsProbabilityMeasure ν] [StandardB
   rw [integral_sub (hi1.const_mul 2) hi2, integral_const_mul]
   have hN' : ∫ p : α × (K → ℝ), u k p.1 * Φ p ∂ν.prod Pz =
       ∫ p : α × (K → ℝ), Φ p ^ 2 ∂ν.prod Pz := by
-    simpa [hΦ, separableMean_def, separablePosterior_def, sq] using hN
+    simpa only [hΦ, separableMean_def, separablePosterior_def, sq] using hN
   rw [hN']
   ring
 

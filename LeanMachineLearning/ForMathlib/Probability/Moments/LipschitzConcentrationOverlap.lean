@@ -199,7 +199,7 @@ theorem one_sub_le_measureReal_prod_inner_le (hβ : 0 < β)
       have h2 := hσ.2
       rw [real_inner_comm, real_inner_self_eq_norm_sq] at h2
       have h3 : ‖m‖ ^ 2 + 2 * r * R < inner ℝ σ σ' := not_le.1 h
-      change inner ℝ σ m + r * R ≤ inner ℝ σ σ'
+      rw [Set.mem_ofPred_eq]
       linarith
   rw [probReal_compl_eq_one_sub hA] at h1
   linarith [measureReal_union_le (μ := G) {σ : E | R < ‖σ‖}

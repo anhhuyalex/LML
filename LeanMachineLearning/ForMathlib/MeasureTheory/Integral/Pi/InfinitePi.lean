@@ -16,6 +16,8 @@ public import Mathlib.MeasureTheory.Integral.Prod
   integrating `G` against `μ^ι` is integrating `σ ↦ G (σ ∘ e)` against `μ^ι'`. This is the
   infinite-index version of `MeasureTheory.integral_pi_comp_equiv` (finite index types); with
   `e = Equiv.swap i j` it says that an i.i.d. sequence is exchangeable.
+* `MeasureTheory.measurePreserving_infinitePi_comp_injective`: finitely many coordinates of an
+  independent family have the product law.
 * `MeasureTheory.integral_infinitePi_mul_of_ne`: two distinct coordinates of an i.i.d. family are
   independent, the infinite-index version of `MeasureTheory.integral_pi_mul_of_ne`.
 -/
@@ -39,6 +41,15 @@ theorem integral_infinitePi_comp_equiv {ι ι' X V : Type*} [MeasurableSpace X]
   rw [integral_map_equiv]
   refine integral_congr_ae (.of_forall fun σ => congrArg G (funext fun i => ?_))
   simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
+
+/-- **Finitely many coordinates of an independent family** are independent. The index set of the
+family may be infinite. -/
+theorem measurePreserving_infinitePi_comp_injective {ι κ : Type*} [Fintype κ] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {e : κ → ι} (he : Function.Injective e) :
+    MeasurePreserving (fun (x : ∀ i, X i) k => x (e k)) (infinitePi μ)
+      (Measure.pi fun k => μ (e k)) :=
+  ⟨by fun_prop, (map_infinitePi_infinitePi_of_inj he).trans (infinitePi_eq_pi _)⟩
 
 /-- **Two distinct coordinates of an independent family are independent.** For almost everywhere
 strongly measurable observables valued in an `RCLike` field; the coordinates may have different

@@ -124,9 +124,9 @@ private lemma eventually_dominant_step (hf : HasFDerivWithinAt f f' s x) (hx : f
   have hb : ‖ContinuousLinearMap.id 𝕜 E - π‖ * (ε * 2) ≤ d - q :=
     (mul_le_mul_of_nonneg_right hKρ (by positivity)).trans (by linarith)
   have hd : d * ‖π v‖ ≤ ‖π (f y - x)‖ := by
-    nlinarith [mul_le_mul_of_nonneg_right ha hπv]
+    linarith [mul_le_mul_of_nonneg_right ha hπv]
   refine ⟨hd, hup.trans (le_trans ?_ hd)⟩
-  nlinarith [mul_le_mul_of_nonneg_right hb hπv]
+  linarith [mul_le_mul_of_nonneg_right hb hπv]
 
 /-- **Linear instability.** -/
 theorem exists_nhds_forall_exists_iterate_notMem (hf : HasFDerivWithinAt f f' s x)

@@ -41,6 +41,17 @@ open MeasureTheory Matrix Complex Filter Topology
 
 namespace ProbabilityTheory
 
+/-- The error of the row estimate at the scaling `σ = N^(-1/2)`. -/
+private theorem inv_sqrt_mul_sqrt_add_eq {N τ κ : ℝ} (hN : 0 < N) (hτ : 0 ≤ τ) (hκ : 0 ≤ κ)
+    (η : ℝ) :
+    (√N)⁻¹ * √τ + (√N)⁻¹ ^ 2 * (√((2 + κ) * N) / η + η⁻¹) =
+      √(τ / N) + (√((2 + κ) / N) + N⁻¹) / η := by
+  have hvar : N⁻¹ * √((2 + κ) * N) = √((2 + κ) / N) := by
+    have h : (2 + κ) / N = N⁻¹ ^ 2 * ((2 + κ) * N) := by field_simp
+    rw [h, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (inv_nonneg.2 hN.le)]
+  rw [Real.sqrt_div hτ, ← hvar, inv_pow, Real.sq_sqrt hN.le]
+  ring
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {z : ℂ} {ν : Sym2 ι → Measure ℝ}
   [∀ e, IsProbabilityMeasure (ν e)]
 
@@ -66,11 +77,7 @@ theorem integral_norm_trace_resolvent_add_inv_le [Nonempty ι] (hz : 0 < z.im)
   have hN0 : (N : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
   set σ : ℝ := (√N)⁻¹ with hσ
   have hσ0 : 0 ≤ σ := inv_nonneg.2 (Real.sqrt_nonneg _)
-  have hσ2 : σ ^ 2 = (N : ℝ)⁻¹ := by rw [hσ, inv_pow, Real.sq_sqrt hN.le]
-  have hσC : (σ : ℂ) ^ 2 = (N : ℂ)⁻¹ := by
-    rw [← ofReal_pow, hσ2]
-    push_cast
-    rfl
+  have hσC : (σ : ℂ) ^ 2 = (N : ℂ)⁻¹ := ofReal_inv_sqrt_natCast_sq N
   set W : (Sym2 ι → ℝ) → Matrix ι ι ℂ :=
     fun x => Matrix.of fun i j => ((σ * x s(i, j) : ℝ) : ℂ) with hW
   change ∫ x, ‖(N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace +
@@ -113,16 +120,8 @@ theorem integral_norm_trace_resolvent_add_inv_le [Nonempty ι] (hz : 0 < z.im)
   refine (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ => hrow k)
     (inv_nonneg.2 hN.le)).trans_eq ?_
   rw [Finset.sum_const, Finset.card_univ, ← hNdef, nsmul_eq_mul, inv_mul_cancel_left₀ hN.ne']
-  have hτ0 : 0 ≤ τ := by
-    obtain ⟨k⟩ := ‹Nonempty ι›
-    exact (integral_nonneg fun y => sq_nonneg _).trans (hτ k)
-  have hdiagterm : σ * √τ = √(τ / N) := by
-    rw [Real.sqrt_div hτ0, hσ, inv_mul_eq_div]
-  have hvarterm : σ ^ 2 * √((2 + κ) * N) = √((2 + κ) / N) := by
-    rw [hσ2, Real.sqrt_mul (by linarith), Real.sqrt_div (by linarith), inv_mul_eq_div,
-      mul_div_assoc, Real.sqrt_div_self, div_eq_mul_inv]
-  rw [hdiagterm, ← hvarterm, hσ2]
-  ring
+  obtain ⟨k⟩ := ‹Nonempty ι›
+  rw [inv_sqrt_mul_sqrt_add_eq hN ((integral_nonneg fun y => sq_nonneg _).trans (hτ k)) hκ]
 
 /-- **The Stieltjes transform of a Wigner matrix is close to that of the semicircle law**:
 `E |S - p| ≤ C (√(τ/N) + (√((2 + κ)/N) + 1/N) / η) / η²`, where `p² + z p + 1 = 0`, `Im p > 0`

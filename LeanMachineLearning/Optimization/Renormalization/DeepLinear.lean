@@ -6,6 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowExistence
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.DepthLimits
@@ -18,14 +21,19 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LogNor
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OptimalRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawRate
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawTask
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightFlow
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightFlowRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightLaw
 
 /-!
-# Deep linear networks at Gaussian initialization
+# Deep linear networks
 
-The network is `S.eval id θ x` for a shape `S`. Every layer has its own weight variance and its own
-bias variance, and the hidden widths are arbitrary.
+The files `BalancedFlow*`, `PowerLaw*` and `WeightFlow*` treat training. All other files treat
+networks at Gaussian initialization. There the network is `S.eval id θ x` for a shape `S`. Every
+layer has its own weight variance and its own bias variance, and the hidden widths are arbitrary.
 
 * `Basic`: the normalized Gram matrix of a batch, hidden widths and layerwise hyperparameters.
 * `GaussianLayer`: the law of the outputs of one layer.
@@ -41,4 +49,11 @@ bias variance, and the hidden widths are arbitrary.
 * `LogNormalLimit`: the log-normal limit when the depth and the width grow together.
 * `LargeDepth`: the output tends to zero when the depth grows at bounded width.
 * `WeightLaw`: an example with weights that are not Gaussian.
+* `BalancedFlow`: training of a network with balanced weights by gradient flow.
+* `BalancedFlowRate`: the rate at which the loss of such a network decreases.
+* `BalancedFlowExistence`: existence and uniqueness of this flow.
+* `PowerLawTask`, `PowerLawRate`: the squared loss for data with power laws, and its rate.
+* `WeightFlow`: gradient flow on the weight matrices, the conservation law, and the reduction of
+  balanced weights to the balanced flow.
+* `WeightFlowRate`: existence and the rates of the loss for the weight matrices.
 -/

@@ -5,12 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Probability.Kernel.IonescuTulcea.Traj
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Lemmas
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
+public import TauCeti.MeasureTheory.OptimalTransport.Chain
 
 /-!
 # Completeness of the transport cost and the Banach fixed-point theorem
@@ -19,8 +17,9 @@ The transport cost of the distance (the Wasserstein-1 distance) is complete on t
 measures concentrated on a closed complete set `C` of a standard Borel pseudo-metric space: a
 sequence of measures whose successive transport costs are summable has a limit measure
 concentrated on `C`, and the limit is within the tail sum from the `n`-th term. The proof glues
-near-optimal couplings of consecutive terms into one process (a measure on `ℕ → Y`, by Mathlib's
-`Kernel.trajMeasure`), shows that almost every path is Cauchy, and takes the law of its limit.
+near-optimal couplings of consecutive terms into one process (Tau Ceti's
+`TauCeti.Measure.chainMeasure`), shows that almost every path is Cauchy, and takes the law of its
+limit.
 
 This gives a Banach fixed-point theorem for maps of measures that contract the transport cost, on
 a closed complete set `C` of finite diameter. It covers the complete space of finite diameter (the
@@ -63,70 +62,16 @@ namespace Measure
 variable {Y : Type*} [MeasurableSpace Y] [StandardBorelSpace Y]
 
 /-- **Gluing a chain of couplings.** Probability measures `π n` on `Y × Y` with matching adjacent
-marginals are the successive pair laws of one process `(x n)` on `ℕ → Y`. Adapted from TauCeti
-(`TauCeti/MeasureTheory/OptimalTransport/Chain.lean`, `chainMeasure`, `map_adjacent_chainMeasure`,
-commit 9fa0f138), specialised to probability measures on one standard Borel space, where Mathlib's
-`Kernel.trajMeasure` suffices, and stated as an existence result so that no definition is needed.
-The path law is `trajMeasure` started at the first marginal of `π 0`, with the transition kernel
-at time `n` given by the conditional kernel of `π n`. -/
+marginals are the successive pair laws of one process `(x n)` on `ℕ → Y`. The process is Tau Ceti's
+`TauCeti.Measure.chainMeasure`; this is the case of probability measures on one space, stated as an
+existence result. -/
 theorem exists_map_adjacent_eq_of_snd_eq_fst (π : ℕ → Measure (Y × Y))
     [∀ n, IsProbabilityMeasure (π n)] (hπ : ∀ n, (π n).snd = (π (n + 1)).fst) :
     ∃ P : Measure (ℕ → Y), IsProbabilityMeasure P ∧
       ∀ n, P.map (fun x => (x n, x (n + 1))) = π n := by
   have : Nonempty Y := Measure.nonempty_of_neZero (π 0).fst
-  obtain ⟨κ, hκdef⟩ : ∃ κ : (n : ℕ) → Kernel ((i : Iic n) → Y) Y, ∀ n, κ n =
-      (π n).condKernel.comap (fun x : (i : Iic n) → Y => x ⟨n, mem_Iic.mpr le_rfl⟩)
-        (measurable_pi_apply (X := fun _ : Iic n => Y) ⟨n, mem_Iic.mpr le_rfl⟩) :=
-    ⟨fun n => (π n).condKernel.comap (fun x : (i : Iic n) → Y => x ⟨n, mem_Iic.mpr le_rfl⟩)
-      (measurable_pi_apply (X := fun _ : Iic n => Y) ⟨n, mem_Iic.mpr le_rfl⟩), fun _ => rfl⟩
-  have hκ : ∀ n, IsMarkovKernel (κ n) := fun n => by rw [hκdef]; infer_instance
-  obtain ⟨P, hP⟩ : ∃ P : Measure (ℕ → Y), P = Kernel.trajMeasure (X := fun _ => Y) (π 0).fst κ :=
-    ⟨_, rfl⟩
-  have hPprob : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  have hev : ∀ n, Measurable fun x : ℕ → Y => x n := fun n => measurable_pi_apply n
-  -- the marginal and the pair law, by induction on the time
-  have key : ∀ n, P.map (fun x => x n) = (π n).fst ∧
-      P.map (fun x => (x n, x (n + 1))) = π n := by
-    have step : ∀ n, P.map (fun x => x n) = (π n).fst →
-        P.map (fun x => (x n, x (n + 1))) = π n := fun n hn => by
-      let last : ((i : Iic n) → Y) → Y := fun x => x ⟨n, mem_Iic.mpr le_rfl⟩
-      have hlast : Measurable last := measurable_pi_apply _
-      have hpair : (fun x : ℕ → Y => (x n, x (n + 1))) =
-          Prod.map last id ∘ (fun x => (frestrictLe n x, x (n + 1))) := rfl
-      have heval : last ∘ frestrictLe n = fun x : ℕ → Y => x n := rfl
-      have htraj : P.map (fun x => (frestrictLe n x, x (n + 1))) =
-          P.map (frestrictLe n) ⊗ₘ κ n := by
-        rw [hP]
-        exact (Kernel.map_frestrictLe_trajMeasure_compProd_eq_map_trajMeasure
-          (X := fun _ => Y) (μ₀ := (π 0).fst) (κ := κ) (a := n)).symm
-      have hmarginal : (P.map (frestrictLe n)).map last = (π n).fst := by
-        rw [Measure.map_map hlast (measurable_frestrictLe n), heval]; exact hn
-      calc P.map (fun x => (x n, x (n + 1)))
-          = (P.map (fun x => (frestrictLe n x, x (n + 1)))).map (Prod.map last id) := by
-            rw [hpair]; exact (Measure.map_map (hlast.prodMap measurable_id) (by fun_prop)).symm
-        _ = (P.map (frestrictLe n) ⊗ₘ κ n).map (Prod.map last id) := by rw [htraj]
-        _ = (P.map (frestrictLe n)).map last ⊗ₘ (π n).condKernel := by
-            rw [hκdef]; exact Measure.map_compProd_comap _ _ hlast
-        _ = (π n).fst ⊗ₘ (π n).condKernel := by rw [hmarginal]
-        _ = π n := Measure.disintegrate _ _
-    intro n
-    induction n with
-    | zero =>
-      have h0 : P.map (fun x => x 0) = (π 0).fst := by
-        have hprefix : P.map (frestrictLe 0) =
-            (π 0).fst.map (MeasurableEquiv.piUnique (fun i : Iic 0 => Y)).symm := by
-          rw [hP, Kernel.trajMeasure_map_frestrictLe, Kernel.partialTraj_self, Measure.id_comp]
-        have hz : (MeasurableEquiv.piUnique (fun i : Iic 0 => Y)) ∘ frestrictLe 0 =
-            fun x : ℕ → Y => x 0 := rfl
-        rw [← hz, ← Measure.map_map (MeasurableEquiv.piUnique (fun i : Iic 0 => Y)).measurable
-          (measurable_frestrictLe 0)]
-        rw [hprefix, MeasurableEquiv.map_map_symm]
-      exact ⟨h0, step 0 h0⟩
-    | succ n ih =>
-      have hn1 : P.map (fun x => x (n + 1)) = (π (n + 1)).fst := by
-        rw [← Measure.snd_map_prodMk (hev n) (hev (n + 1)), ih.2, hπ n]
-      exact ⟨hn1, step (n + 1) hn1⟩
-  exact ⟨P, hPprob, fun n => (key n).2⟩
+  exact ⟨TauCeti.Measure.chainMeasure (X := fun _ => Y) π, inferInstance, fun n =>
+    TauCeti.Measure.map_adjacent_chainMeasure π n fun k _ => hπ k⟩
 
 end Measure
 
@@ -171,18 +116,13 @@ theorem exists_isProbabilityMeasure_transportCost_edist_le_tsum {C : Set Y} (hCc
       ∀ n, transportCost (fun z => edist z.1 z.2) (μ n) ν ≤ ∑' k, b (n + k) := by
   have : Nonempty Y := Measure.nonempty_of_neZero (μ 0)
   -- near-optimal couplings of consecutive measures
-  have hex : ∀ n, ∃ π : Measure (Y × Y), (π.fst = μ n ∧ π.snd = μ (n + 1)) ∧
-      ∫⁻ p, edist p.1 p.2 ∂π < b n := fun n => by
-    obtain ⟨π, ⟨h₁, h₂⟩, h₃⟩ := transportCost_lt_iff.1 (hμ n)
-    exact ⟨π, ⟨h₁, h₂⟩, h₃⟩
-  choose π hπ hπb using hex
-  have hπp : ∀ n, IsProbabilityMeasure (π n) := fun n =>
-    ⟨by rw [← Measure.fst_univ, (hπ n).1]; exact measure_univ⟩
+  choose π hπ hπb using fun n => transportCost_lt_iff.1 (hμ n)
+  have hπp : ∀ n, IsProbabilityMeasure (π n) := fun n => (hπ n).isProbabilityMeasure
   obtain ⟨P, hPp, hPπ⟩ := Measure.exists_map_adjacent_eq_of_snd_eq_fst π
-    (fun n => by rw [(hπ n).2, (hπ (n + 1)).1])
+    (fun n => (hπ n).snd_eq.trans (hπ (n + 1)).fst_eq.symm)
   have hev : ∀ n, Measurable fun x : ℕ → Y => x n := fun n => measurable_pi_apply n
   have hmarg : ∀ n, P.map (fun x => x n) = μ n := fun n => by
-    rw [← (hπ n).1, ← Measure.fst_map_prodMk (hev n) (hev (n + 1)), hPπ n]
+    rw [← (hπ n).fst_eq, ← Measure.fst_map_prodMk (hev n) (hev (n + 1)), hPπ n]
   -- almost every path stays in `C`
   have hmemC : ∀ᵐ x ∂P, ∀ n, x n ∈ C := by
     rw [ae_all_iff]
@@ -195,20 +135,17 @@ theorem exists_isProbabilityMeasure_transportCost_edist_le_tsum {C : Set Y} (hCc
     rw [← lintegral_map (f := fun p : Y × Y => edist p.1 p.2) measurable_edist
       ((hev n).prodMk (hev (n + 1))), hPπ n]
     exact hπb n
-  have hjm : ∀ n, Measurable fun x : ℕ → Y => edist (x n) (x (n + 1)) := fun n =>
-    measurable_edist.comp ((hev n).prodMk (hev (n + 1)))
+  have hjm : ∀ n, Measurable fun x : ℕ → Y => edist (x n) (x (n + 1)) := by fun_prop
   -- almost every path has summable jumps, hence is Cauchy
   have hsum : ∀ n, ∫⁻ x, ∑' k, edist (x (n + k)) (x (n + k + 1)) ∂P ≤ ∑' k, b (n + k) :=
     fun n => by
     rw [lintegral_tsum fun k => (hjm (n + k)).aemeasurable]
     exact tsum_le_tsum fun k => (hjump (n + k)).le
-  have hfin : ∀ᵐ x ∂P, ∑' k, edist (x k) (x (k + 1)) ≠ ∞ := by
+  have hcauchy : ∀ᵐ x ∂P, CauchySeq fun n => x n := by
     have h0 := hsum 0
     simp only [zero_add] at h0
-    exact (ae_lt_top' (Measurable.tsum hjm).aemeasurable
-      ((h0.trans_lt hb.lt_top).ne)).mono fun x hx => hx.ne
-  have hcauchy : ∀ᵐ x ∂P, CauchySeq fun n => x n := hfin.mono fun x hx =>
-    cauchySeq_of_edist_le_of_tsum_ne_top _ (fun n => le_rfl) hx
+    exact (ae_lt_top' (Measurable.tsum hjm).aemeasurable (h0.trans_lt hb.lt_top).ne).mono
+      fun x hx => cauchySeq_of_edist_le_of_tsum_ne_top _ (fun n => le_rfl) hx.ne
   obtain ⟨Z, hZ, hZlim⟩ := measurable_limit_of_tendsto_metrizable_ae
     (fun n => (hev n).aemeasurable) ((hcauchy.and hmemC).mono fun x hx =>
       (cauchySeq_tendsto_of_isComplete hC hx.2 hx.1).imp fun _ h => h.2)
@@ -218,17 +155,35 @@ theorem exists_isProbabilityMeasure_transportCost_edist_le_tsum {C : Set Y} (hCc
     filter_upwards [hZlim, hmemC] with x hx hxC
     exact hCc.mem_of_tendsto hx (Eventually.of_forall hxC)
   calc transportCost (fun z => edist z.1 z.2) (μ n) (P.map Z)
-      ≤ ∫⁻ p, edist p.1 p.2 ∂(P.map fun x => (x n, Z x)) :=
-        transportCost_le_lintegral ⟨by rw [Measure.fst_map_prodMk (hev n) hZ, hmarg],
-          Measure.snd_map_prodMk (hev n) hZ⟩ _
-    _ = ∫⁻ x, edist (x n) (Z x) ∂P :=
-        lintegral_map (f := fun p : Y × Y => edist p.1 p.2) measurable_edist
-          ((hev n).prodMk hZ)
+      ≤ ∫⁻ x, edist (x n) (Z x) ∂P := transportCost_le_lintegral_of_hasLaw_of_hasLaw
+        ⟨(hev n).aemeasurable, hmarg n⟩ ⟨hZ.aemeasurable, rfl⟩ measurable_edist
     _ ≤ ∫⁻ x, ∑' k, edist (x (n + k)) (x (n + k + 1)) ∂P := by
         refine lintegral_mono_ae ?_
         filter_upwards [hZlim] with x hx
         exact edist_le_tsum_of_edist_le_of_tendsto _ (fun m => le_rfl) hx n
     _ ≤ ∑' k, b (n + k) := hsum n
+
+omit [SecondCountableTopology Y] [StandardBorelSpace Y] in
+/-- A probability measure concentrated on a set of finite diameter which a contraction of the
+transport distance maps to itself, in the sense `W (μ, ν) ≤ q W (μ, ν)` with `q < 1`, is equal to
+the other one: a contraction has at most one fixed point. -/
+private theorem eq_of_transportCost_edist_le_mul {C : Set Y} (hCm : MeasurableSet C)
+    (hdiam : Metric.ediam C ≠ ∞) {q : ℝ≥0∞} (hq : q < 1) {μ ν : Measure Y}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : μ C = 1) (hν : ν C = 1)
+    (h : transportCost (fun z => edist z.1 z.2) μ ν ≤
+      q * transportCost (fun z => edist z.1 z.2) μ ν) : μ = ν := by
+  refine eq_of_transportCost_edist_eq_zero (by_contra fun hne => ?_)
+  have hfin := ((transportCost_edist_le_ediam hCm μ ν hμ hν).trans_lt hdiam.lt_top).ne
+  have hlt := ENNReal.mul_lt_mul_left hne hfin hq
+  rw [one_mul] at hlt
+  exact hlt.not_ge h
+
+/-- The errors `q ^ n E + 2⁻¹ ^ n` are summable for `q < 1` and finite `E`. -/
+private theorem tsum_pow_mul_add_inv_two_pow_ne_top {q E : ℝ≥0∞} (hq : q < 1) (hE : E ≠ ∞) :
+    ∑' n : ℕ, (q ^ n * E + 2⁻¹ ^ n) ≠ ∞ := by
+  rw [tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_geometric, ENNReal.tsum_geometric]
+  exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (tsub_pos_of_lt hq).ne') hE,
+    by simp [ENNReal.one_sub_inv_two]⟩
 
 /-- **Banach fixed-point theorem for the transport distance.** Let `C` be a nonempty closed
 complete set of finite diameter in a standard Borel pseudo-metric space. A map `T` of measures
@@ -250,24 +205,7 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction_of_isComplete {C : S
     ∃! μ : Measure Y, (IsProbabilityMeasure μ ∧ μ C = 1) ∧ T μ = μ := by
   set d : Measure Y → Measure Y → ℝ≥0∞ := transportCost (fun z => edist z.1 z.2) with hd
   set E := Metric.ediam C with hE
-  have hdcomm : ∀ μ ν : Measure Y, d μ ν = d ν μ := fun μ ν => by
-    simp only [hd]
-    exact transportCost_comm (fun x y => edist_comm x y) μ ν
-  -- a contraction ratio `q < 1` cannot hold with a positive finite distance
-  have hlt : ∀ a : ℝ≥0∞, a ≠ ∞ → a ≤ q * a → a = 0 := fun a ha h => by
-    lift a to ℝ≥0 using ha
-    have h' : a ≤ q * a := by exact_mod_cast h
-    by_contra hne
-    have hpos : 0 < a := pos_iff_ne_zero.2 fun h0 => hne (by simp [h0])
-    exact absurd h' (not_le.2 (mul_lt_of_lt_one_left hpos hq))
   have hq' : (q : ℝ≥0∞) < 1 := by exact_mod_cast hq
-  have huniq : ∀ μ ν : Measure Y, IsProbabilityMeasure μ → IsProbabilityMeasure ν → μ C = 1 →
-      ν C = 1 → T μ = μ → T ν = ν → μ = ν := by
-    intro μ ν hμ hν h1 h2 hfμ hfν
-    have h := hcontr μ ν hμ hν h1 h2
-    rw [hfμ, hfν] at h
-    exact eq_of_transportCost_edist_eq_zero (hlt _
-      ((transportCost_edist_le_ediam hCc.measurableSet μ ν h1 h2).trans_lt hdiam.lt_top).ne h)
   -- the Picard iterates of a Dirac mass
   obtain ⟨y₀, hy₀⟩ := hCne
   have : Nonempty Y := ⟨y₀⟩
@@ -290,12 +228,7 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction_of_isComplete {C : S
       rw [pow_succ, mul_comm ((q : ℝ≥0∞) ^ n) q, mul_assoc]
       exact mul_le_mul' le_rfl ih
   set b : ℕ → ℝ≥0∞ := fun n => (q : ℝ≥0∞) ^ n * E + 2⁻¹ ^ n with hb
-  have hbsum : ∑' n, b n ≠ ∞ := by
-    simp only [hb]
-    rw [tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_geometric, ENNReal.tsum_geometric]
-    refine ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ?_ hdiam, ?_⟩
-    · exact ENNReal.inv_ne_top.2 (tsub_pos_of_lt hq').ne'
-    · simp [ENNReal.one_sub_inv_two]
+  have hbsum : ∑' n, b n ≠ ∞ := tsum_pow_mul_add_inv_two_pow_ne_top hq' hdiam
   obtain ⟨ν, hν, hνC, hνb⟩ := exists_isProbabilityMeasure_transportCost_edist_le_tsum hCc hC
     (μ := m) (fun n => (hm n).2) hbsum fun n => (hstep n).trans_lt (ENNReal.lt_add_right
       (ENNReal.mul_ne_top (ENNReal.pow_ne_top hq'.ne_top) hdiam) (by simp))
@@ -307,7 +240,7 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction_of_isComplete {C : S
       refine add_le_add ?_ (hνb (n + 1))
       rw [hmT]
       refine (hcontr ν (m n) hν (hm n).1 hνC (hm n).2).trans ?_
-      rw [hdcomm ν (m n)]
+      rw [show d ν (m n) = d (m n) ν from transportCost_comm edist_comm _ _]
       exact mul_le_mul' le_rfl (hνb n)
     have ht : Tendsto (fun n => q * ∑' k, b (n + k) + ∑' k, b (n + 1 + k)) atTop
         (𝓝 (q * 0 + 0)) :=
@@ -316,7 +249,9 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction_of_isComplete {C : S
     have h0 : d (T ν) ν = 0 := le_antisymm (by simpa using ge_of_tendsto' ht hle) zero_le
     have := (hT ν hν hνC).1
     exact eq_of_transportCost_edist_eq_zero h0
-  exact ⟨ν, ⟨⟨hν, hνC⟩, hfix⟩, fun μ' ⟨⟨hμ', hC'⟩, hf⟩ => huniq μ' ν hμ' hν hC' hνC hf hfix⟩
+  refine ⟨ν, ⟨⟨hν, hνC⟩, hfix⟩, fun μ' ⟨⟨hμ', hC'⟩, hf⟩ =>
+    eq_of_transportCost_edist_le_mul hCc.measurableSet hdiam hq' hC' hνC ?_⟩
+  simpa only [hf, hfix] using hcontr μ' ν hμ' hν hC' hνC
 
 /-- **Banach fixed-point theorem for the transport distance on a complete space.** On a nonempty
 complete separable metric space of finite diameter, a map `T` of the probability measures that

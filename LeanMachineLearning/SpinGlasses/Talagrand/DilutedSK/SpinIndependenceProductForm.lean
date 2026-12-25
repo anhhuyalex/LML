@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsOverlapFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProductObservable
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsAverageMeasurability
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
 
 /-!
 # Asymptotic independence of the spins for product observables (Theorem 6.7.8, core step)
@@ -118,8 +118,7 @@ theorem integral_prod_overlaps_eq [Fintype S] [DecidableEq S] {p : ℕ}
       ∏ s, ((Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l.1 s (σ i l)) =
         ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S *
           ∑ i : S → ι, ∏ l, ∏ s, f l.1 s (σ (i s) l) := fun σ => by
-    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      Finset.prod_univ_sum, Fintype.piFinset_univ]
+    rw [← Finset.pow_card_mul_prod, Finset.card_univ, Fintype.prod_sum]
     congr 1
     exact Finset.sum_congr rfl fun i _ => Finset.prod_comm
   simp_rw [e]
@@ -175,6 +174,46 @@ theorem integrable_prod_pow_integral {p : ℕ} {θ : T → (Fin p → ℝ) → �
   refine pow_le_pow_left₀ (abs_nonneg _) ?_ _
   exact (abs_integral_le_of_forall_abs_le _ (hFb j)).trans (le_abs_self B)
 
+/-- `integral_prod_overlaps_eq` averaged over the disorder:
+`E⟨∏_s R_s⟩ = N^{-|S|} ∑_{i : S → ι} E ∏_j (∫ ∏_s f j s (τ_{i s}) d G¹)^{m j}`. -/
+private theorem integral_integral_prod_overlaps_eq [Fintype S] [DecidableEq S] {p : ℕ}
+    {θ : T → (Fin p → ℝ) → ℝ} {w : ℝ≥0} [MeasurableSpace T]
+    (hθm : Measurable (Function.uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
+    {f : J → S → ℝ → ℝ} {D : ℝ} (hfm : ∀ j s, Measurable (f j s)) (hb : ∀ j s x, |f j s x| ≤ D)
+    (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T))) [IsFiniteMeasure P] :
+    ∫ ω, ∫ σ : ι → (Σ j, Fin (m j)) → ℝ,
+        ∏ s, ((Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l.1 s (σ i l))
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : (Σ j, Fin (m j)) => gaussianReal 0 w).tilted
+          (replicaEnergy p θ ω) ∂P =
+      ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S * ∑ i : S → ι,
+        ∫ ω, ∏ j, (∫ τ : ι → ℝ, ∏ s, f j s (τ (i s))
+          ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
+            (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j ∂P := by
+  simp_rw [integral_prod_overlaps_eq m hθm hfm hb]
+  rw [integral_const_mul, integral_finsetSum]
+  exact fun i _ => integrable_prod_pow_integral m hθm hθ0 (B := D ^ Fintype.card S)
+    (F := fun j τ => ∏ s, f j s (τ (i s)))
+    (fun j => Finset.measurable_prod _ fun s _ => (hfm j s).comp (measurable_pi_apply (i s)))
+    (fun j τ => Finset.univ.abs_prod_le_pow_card fun s _ => hb j s _) P
+
+/-- `integral_overlap_eq` averaged over the disorder:
+`E⟨R_s⟩ = N⁻¹ ∑_i E ∏_j (∫ f j s (τ_i) d G¹)^{m j}`. -/
+private theorem integral_integral_overlap_eq {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {w : ℝ≥0}
+    [MeasurableSpace T] (hθm : Measurable (Function.uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
+    {f : J → S → ℝ → ℝ} {D : ℝ} (hfm : ∀ j s, Measurable (f j s)) (hb : ∀ j s x, |f j s x| ≤ D)
+    (s : S) (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T))) [IsFiniteMeasure P] :
+    ∫ ω, ∫ σ : ι → (Σ j, Fin (m j)) → ℝ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l.1 s (σ i l)
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : (Σ j, Fin (m j)) => gaussianReal 0 w).tilted
+          (replicaEnergy p θ ω) ∂P =
+      (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι,
+        ∫ ω, ∏ j, (∫ τ : ι → ℝ, f j s (τ i)
+          ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
+            (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j ∂P := by
+  simp_rw [integral_overlap_eq m hθm hfm hb]
+  rw [integral_const_mul, integral_finsetSum]
+  exact fun i _ => integrable_prod_pow_integral m hθm hθ0 (B := D) (F := fun j τ => f j s (τ i))
+    (fun j => (hfm j s).comp (measurable_pi_apply i)) (fun j τ => hb j s _) P
+
 end Fixed
 
 section Main
@@ -220,86 +259,27 @@ theorem exists_abs_avg_prod_sub_prod_le {p : ℕ} (hp : 1 ≤ p) [MeasurableSpac
   set Cb : ℝ := |D| ^ Fintype.card (Σ j, Fin (m j)) with hCb
   refine ⟨Cb ^ (Fintype.card S - 1) * ∑ s, √(K s), by positivity, fun ι _ _ hN lam hlam => ?_⟩
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   set P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
     Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
       (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hP
-  set G : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → Measure (ι → (Σ j, Fin (m j)) → ℝ) :=
-    fun ω => (Measure.pi fun _ : ι => Measure.pi fun _ : (Σ j, Fin (m j)) =>
-      gaussianReal 0 w).tilted (replicaEnergy p θ ω) with hG
-  have hGp : ∀ ω, IsProbabilityMeasure (G ω) := fun ω =>
+  have hGp (ω) : IsProbabilityMeasure ((Measure.pi fun _ : ι => Measure.pi fun _ :
+      (Σ j, Fin (m j)) => gaussianReal 0 w).tilted (replicaEnergy p θ ω)) :=
     isProbabilityMeasure_tilted_of_ae_le (measurable_replicaEnergy hθm' ω).aemeasurable
       (ae_of_all _ (replicaEnergy_nonpos hθ0 ω))
-  set R : S → (ι → (Σ j, Fin (m j)) → ℝ) → ℝ := fun s σ =>
-    (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l.1 s (σ i l) with hR
-  have hRm : ∀ s, Measurable (R s) := fun s => measurable_abs_overlap_prod m hfm s
-  have hRb : ∀ s σ, |R s σ| ≤ Cb := fun s σ => by
-    rw [hR]
-    simp only
-    rw [abs_mul, abs_inv, abs_of_pos hNr]
-    calc (Fintype.card ι : ℝ)⁻¹ * |∑ i, ∏ l, f l.1 s (σ i l)|
-        ≤ (Fintype.card ι : ℝ)⁻¹ * (Fintype.card ι * Cb) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          calc |∑ i, ∏ l, f l.1 s (σ i l)| ≤ ∑ i, |∏ l, f l.1 s (σ i l)| :=
-              Finset.abs_sum_le_sum_abs _ _
-            _ ≤ ∑ _i : ι, Cb := Finset.sum_le_sum fun i _ => by
-              have h1 := Finset.univ.abs_prod_le_pow_card
-                (f := fun l : Σ j, Fin (m j) => f l.1 s (σ i l)) fun l _ => hb _ _ _
-              refine h1.trans ?_
-              have h2 : 0 ≤ D ^ Fintype.card (Σ j, Fin (m j)) := (abs_nonneg _).trans h1
-              calc D ^ Fintype.card (Σ j, Fin (m j)) ≤ |D ^ Fintype.card (Σ j, Fin (m j))| :=
-                    le_abs_self _
-                _ = Cb := by rw [hCb, abs_pow]
-            _ = _ := by simp
-      _ = Cb := by field_simp
-  have hmain := abs_integral_integral_prod_sub_prod_le (P := P) (G := G)
+  have hmain := abs_integral_integral_prod_sub_prod_le (P := P)
+    (G := fun ω => (Measure.pi fun _ : ι => Measure.pi fun _ : (Σ j, Fin (m j)) =>
+      gaussianReal 0 w).tilted (replicaEnergy p θ ω))
     (fun g hg => measurable_integral_tilted_disorder (measurable_replicaEnergy_uncurry hθm) hg)
-    (X := R) (C := Cb) hRm hRb (v := fun s => K s / √(Fintype.card ι : ℝ))
-    (fun s => hK s ι hN lam hlam)
-  have hfi : ∀ (i : S → ι), Integrable (fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-      ∏ j, (∫ τ : ι → ℝ, ∏ s, f j s (τ (i s))
-        ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-          (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j) P := fun i =>
-    integrable_prod_pow_integral m hθm hθ0 (B := D ^ Fintype.card S)
-      (F := fun j τ => ∏ s, f j s (τ (i s)))
-      (fun j => Finset.measurable_prod _ fun s _ => (hfm j s).comp (measurable_pi_apply (i s)))
-      (fun j τ => Finset.univ.abs_prod_le_pow_card fun s _ => hb j s _) P
-  have h1 : ∫ ω, ∫ σ, ∏ s, R s σ ∂G ω ∂P = ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S *
-      ∑ i : S → ι, ∫ ω, ∏ j, (∫ τ : ι → ℝ, ∏ s, f j s (τ (i s))
-        ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-          (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j ∂P := by
-    have e : ∀ ω, ∫ σ, ∏ s, R s σ ∂G ω = ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S *
-        ∑ i : S → ι, ∏ j, (∫ τ : ι → ℝ, ∏ s, f j s (τ (i s))
-          ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-            (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j := fun ω =>
-      integral_prod_overlaps_eq m hθm hfm hb ω
-    simp_rw [e]
-    rw [integral_const_mul, integral_finsetSum _ fun i _ => hfi i]
-  have hsi : ∀ (s : S), ∀ i : ι, Integrable (fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-      ∏ j, (∫ τ : ι → ℝ, f j s (τ i)
-        ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-          (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j) P := fun s i =>
-    integrable_prod_pow_integral m hθm hθ0 (B := D) (F := fun j τ => f j s (τ i))
-      (fun j => (hfm j s).comp (measurable_pi_apply i)) (fun j τ => hb j s _) P
-  have h2 : ∀ s, ∫ ω, ∫ σ, R s σ ∂G ω ∂P = (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι,
-      ∫ ω, ∏ j, (∫ τ : ι → ℝ, f j s (τ i)
-        ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-          (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j ∂P := fun s => by
-    have e : ∀ ω, ∫ σ, R s σ ∂G ω = (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι,
-        ∏ j, (∫ τ : ι → ℝ, f j s (τ i)
-          ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-            (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j := fun ω =>
-      integral_overlap_eq m hθm hfm hb s ω
-    simp_rw [e]
-    rw [integral_const_mul, integral_finsetSum _ fun i _ => hsi s i]
-  rw [h1] at hmain
-  simp_rw [h2] at hmain
-  refine hmain.trans (le_of_eq ?_)
-  have e3 : ∀ s, √(K s / √(Fintype.card ι : ℝ)) = √(K s) / √(√(Fintype.card ι : ℝ)) :=
-    fun s => Real.sqrt_div (hK0 s) _
-  simp_rw [e3]
+    (X := fun s σ => (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l.1 s (σ i l)) (C := Cb)
+    (measurable_abs_overlap_prod m hfm)
+    (fun s σ => abs_inv_natCast_mul_sum_le card_univ.le (by positivity) fun i _ =>
+      Finset.univ.abs_prod_le_pow_card fun l _ => (hb _ _ _).trans (le_abs_self D))
+    (v := fun s => K s / √(Fintype.card ι : ℝ)) (fun s => hK s ι hN lam hlam)
+  rw [integral_integral_prod_overlaps_eq m hθm hθ0 hfm hb] at hmain
+  simp_rw [integral_integral_overlap_eq m hθm hθ0 hfm hb] at hmain
+  refine hmain.trans_eq ?_
+  simp_rw [fun s => Real.sqrt_div (hK0 s) √(Fintype.card ι : ℝ)]
   rw [← Finset.sum_div, ← mul_div_assoc]
-
 
 end Main
 

@@ -350,6 +350,28 @@ theorem integral_log_partition_sk_beta_plus_eq_perturb (N : ℕ) (β h : ℝ) (h
   simp_rw [sk_pair_linear_combo_expand]
   exact integral_log_partition_sk_pair_perturb N a b h
 
+/-- The log Gibbs average of `cosh` of the cavity field is integrable, for every measurable energy
+of the old spins. -/
+theorem integrable_log_integral_cosh_sk_cavity (N : ℕ) (c h : ℝ)
+    {A : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ} (hA : ∀ ρ, Measurable fun g => A g ρ) :
+    Integrable (fun w : (FinPairs N → ℝ) × (Fin N → ℝ) => Real.log (∫ ρ : Fin N → ℤˣ,
+        Real.cosh (c * ∑ i : Fin N, w.2 i * (ρ i : ℝ) + h) ∂Measure.count.tilted (A w.1)))
+      ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
+  have hu (ρ : Fin N → ℤˣ) : Integrable (fun u : Fin N → ℝ => c * ∑ i, u i * (ρ i : ℝ) + h)
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
+    ((integrable_finsetSum _ fun i _ => (integrable_eval (μ := fun _ : Fin N => gaussianReal 0 1)
+      ((memLp_id_gaussianReal 1).integrable le_rfl)).mul_const _).const_mul _).add
+      (integrable_const _)
+  refine Integrable.mono' (integrable_finsetSum (Finset.univ : Finset (Fin N → ℤˣ)) fun ρ _ =>
+    ((hu ρ).comp_snd (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)).abs)
+    (aemeasurable_log_integral_cosh_count_tilted (A := fun w a => A w.1 a)
+      (L := fun (w : (FinPairs N → ℝ) × (Fin N → ℝ)) ρ => c * ∑ i, w.2 i * (ρ i : ℝ) + h)
+      (fun a => ((hA a).comp measurable_fst).aemeasurable)
+      (fun a => by fun_prop)).aestronglyMeasurable (ae_of_all _ fun w => ?_)
+  rw [Real.norm_eq_abs]
+  exact abs_log_integral_cosh_count_tilted_le_sum_abs (A w.1) _
+
 /-- **Talagrand's Eq. (1.173), integrated cavity split.**  Integrating the pointwise cavity
 identity over the full Gaussian disorder splits the `β₊` log partition expectation into `log 2`,
 the unperturbed `N`-spin free energy at `β`, and the expected log Gibbs average of `cosh` of the
@@ -378,68 +400,21 @@ theorem integral_log_partition_sk_cavity_split (N : ℕ) (β h : ℝ) :
             h * ∑ i, (ρ i : ℝ)))
       ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1))) := by
-  let μ_all := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1
-  let μ_old := Measure.pi fun _ : FinPairs N => gaussianReal 0 1
-  let μ_last := Measure.pi fun _ : Fin N => gaussianReal 0 1
-  let c := (Real.sqrt (N : ℝ))⁻¹ * β
-  let π : (FinPairs (N + 1) → ℝ) → (FinPairs N → ℝ) × (Fin N → ℝ) :=
-    fun g =>
-      (fun p => g ⟨(p.val.1.castSucc, p.val.2.castSucc),
-        Fin.castSucc_lt_castSucc_iff.mpr p.property⟩,
-      fun i => g ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩)
-  have hπ : MeasurePreserving π μ_all (μ_old.prod μ_last) :=
-    measurePreserving_sk_cavity_disorder N
-  let F_old : (FinPairs N → ℝ) → ℝ := fun g' =>
-    Real.log (∑ ρ : Fin N → ℤˣ,
-      Real.exp (c * (∑ p : FinPairs N, g' p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) +
-        h * ∑ i, (ρ i : ℝ)))
-  let H : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ := fun w =>
-    Real.log (∫ ρ : Fin N → ℤˣ,
-      Real.cosh (c * ∑ i : Fin N, w.2 i * (ρ i : ℝ) + h)
-      ∂Measure.count.tilted (fun ρ =>
-        c * (∑ p : FinPairs N, w.1 p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) +
-        h * ∑ i, (ρ i : ℝ)))
-  let F_total : (FinPairs (N + 1) → ℝ) → ℝ := fun g =>
-    Real.log (∑ σ : Fin (N + 1) → ℤˣ,
-      Real.exp (c * (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-        h * ∑ i, (σ i : ℝ)))
-  have hF_old : Integrable F_old μ_old := integrable_log_partition_sk N c h
-  have hF_old_prod : Integrable (fun w => F_old w.1) (μ_old.prod μ_last) :=
-    hF_old.comp_fst μ_last
-  have hF_old_comp : Integrable (fun g => F_old (π g).1) μ_all :=
-    hπ.integrable_comp_of_integrable hF_old_prod
-  have hF_total : Integrable F_total μ_all := integrable_log_partition_sk (N + 1) c h
-  have hLog2 : Integrable (fun _ : FinPairs (N + 1) → ℝ => Real.log 2) μ_all :=
-    integrable_const (Real.log 2)
-  have hptw : ∀ g, F_total g = Real.log 2 + F_old (π g).1 + H (π g) :=
-    fun g => log_sum_exp_sk_cavity_snoc N c h g
-  have hH_comp : Integrable (fun g => H (π g)) μ_all := by
-    have heq : (fun g => H (π g)) = fun g => F_total g - Real.log 2 - F_old (π g).1 := by
-      funext g
-      rw [hptw g]
-      ring
-    rw [heq]
-    exact (hF_total.sub hLog2).sub hF_old_comp
-  have hsum_int : (∫ g, F_total g ∂μ_all) = (∫ g, Real.log 2 + F_old (π g).1 + H (π g) ∂μ_all) :=
-    integral_congr_ae (ae_of_all _ fun g => hptw g)
-  have h_add1 : Integrable (fun g => Real.log 2 + F_old (π g).1) μ_all := hLog2.add hF_old_comp
-  rw [integral_add h_add1 hH_comp, integral_add hLog2 hF_old_comp] at hsum_int
-  rw [integral_const, probReal_univ, one_smul] at hsum_int
-  have h_old_eq : (∫ g, F_old (π g).1 ∂μ_all) = ∫ g', F_old g' ∂μ_old := by
-    have hG_meas : AEStronglyMeasurable
-        (fun w : (FinPairs N → ℝ) × (Fin N → ℝ) => F_old w.1) (μ_all.map π) := by
-      rw [hπ.map_eq]
-      exact hF_old_prod.aestronglyMeasurable
-    rw [← integral_map hπ.measurable.aemeasurable hG_meas, hπ.map_eq,
-      integral_prod_fun_fst_of_isProbabilityMeasure μ_old μ_last F_old]
-  have h_H_eq : (∫ g, H (π g) ∂μ_all) = ∫ w, H w ∂(μ_old.prod μ_last) := by
-    have hH_aestrong : AEStronglyMeasurable H (μ_all.map π) := by
-      rw [hπ.map_eq]
-      exact (aemeasurable_log_integral_cosh_count_tilted (by intro; fun_prop)
-        (by intro; fun_prop)).aestronglyMeasurable
-    rw [← integral_map hπ.measurable.aemeasurable hH_aestrong, hπ.map_eq]
-  rw [h_old_eq, h_H_eq] at hsum_int
-  exact hsum_int
+  have hF := integrable_log_partition_sk N ((Real.sqrt (N : ℝ))⁻¹ * β) h
+  have hH := integrable_log_integral_cosh_sk_cavity N ((Real.sqrt (N : ℝ))⁻¹ * β) h
+    (A := fun g ρ => (Real.sqrt (N : ℝ))⁻¹ * β *
+      (∑ p : FinPairs N, g p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) + h * ∑ i, (ρ i : ℝ))
+    fun ρ => by fun_prop
+  have hF' := hF.comp_fst (Measure.pi fun _ : Fin N => gaussianReal 0 1)
+  have key := integral_add ((integrable_const (Real.log 2)).add hF') hH
+  simp only [Pi.add_apply] at key
+  have hc := integral_add (integrable_const (Real.log 2)) hF'
+  simp only [integral_const, probReal_univ, one_smul] at hc
+  rw [hc, integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun g : FinPairs N → ℝ =>
+      Real.log (∑ ρ : Fin N → ℤˣ, Real.exp ((Real.sqrt (N : ℝ))⁻¹ * β *
+        (∑ p : FinPairs N, g p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) + h * ∑ i, (ρ i : ℝ)))] at key
+  rw [← key, ← integral_comp_sk_cavity_disorder N]
+  exact integral_congr_ae (ae_of_all _ fun g => log_sum_exp_sk_cavity_snoc N _ h g)
 
 /-- **Talagrand's Eq. (1.176), exact free-energy increment identity.**  The difference
 between `(N+1) p_{N+1}(β)` and `N p_N(β)` is exactly `log 2` plus the expected log Gibbs average

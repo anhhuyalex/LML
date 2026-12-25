@@ -14,8 +14,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityPro
 For positive weights `W θ`, jointly measurable in the parameter and the spins and bounded above
 for each `θ`, the normalized average `normalizedProductAverage η (W θ) X`
 is jointly measurable in `(θ, X)` for `X` ranging over the probability densities
-(`MeasureTheory.measurable_normalizedProductAverage_subtype_of_pos`). For weights bounded away
-from zero for each parameter, the same holds over all classes of `L¹(η)` after clipping
+(`MeasureTheory.measurable_normalizedProductAverage_subtype_of_pos`). The same holds over all
+classes of `L¹(η)` after clipping
 (`MeasureTheory.measurable_normalizedProductAverage_clipDensity`). The proof combines the
 measurability in `θ` for fixed `X` with the continuity in `X` for fixed `θ`
 (`continuous_normalizedProductAverage`), through a Carathéodory-type lemma.
@@ -55,20 +55,10 @@ theorem measurable_normalizedProductAverage_subtype_of_pos {W : Θ → (ι → �
     Function.uncurry u (p.2, p.1)
   exact h.comp measurable_swap
 
-/-- The normalized average is jointly measurable for a weight bounded between two positive
-constants depending on the parameter. -/
-theorem measurable_normalizedProductAverage_subtype {W : Θ → (ι → α) → α → ℝ} {m M : Θ → ℝ}
-    (hWm : Measurable fun p : Θ × (ι → α) × α => W p.1 p.2.1 p.2.2) (hm0 : ∀ θ, 0 < m θ)
-    (hWb : ∀ θ σ ε, m θ ≤ W θ σ ε ∧ W θ σ ε ≤ M θ) :
-    Measurable fun p : Θ × (ι → {f : Lp ℝ 1 η // 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}) =>
-      normalizedProductAverage η (W p.1) (fun i => (p.2 i : Lp ℝ 1 η)) :=
-  measurable_normalizedProductAverage_subtype_of_pos hWm
-    (fun θ σ ε => (hm0 θ).trans_le (hWb θ σ ε).1) (fun θ σ ε => (hWb θ σ ε).2)
-
 /-- The same with arbitrary classes in place of densities: the densities are first clipped. -/
 theorem measurable_normalizedProductAverage_clipDensity {W : Θ → (ι → α) → α → ℝ}
-    {m M : Θ → ℝ} (hWm : Measurable fun p : Θ × (ι → α) × α => W p.1 p.2.1 p.2.2)
-    (hm0 : ∀ θ, 0 < m θ) (hWb : ∀ θ σ ε, m θ ≤ W θ σ ε ∧ W θ σ ε ≤ M θ) :
+    {M : Θ → ℝ} (hWm : Measurable fun p : Θ × (ι → α) × α => W p.1 p.2.1 p.2.2)
+    (hW0 : ∀ θ σ ε, 0 < W θ σ ε) (hWM : ∀ θ σ ε, W θ σ ε ≤ M θ) :
     Measurable fun p : Θ × (ι → Lp ℝ 1 η) =>
       normalizedProductAverage η (W p.1) (fun i => clipDensity η (p.2 i)) := by
   let clipSub : Lp ℝ 1 η → {f : Lp ℝ 1 η // 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} := fun f =>
@@ -77,7 +67,7 @@ theorem measurable_normalizedProductAverage_clipDensity {W : Θ → (ι → α) 
   have hcl : Measurable fun p : Θ × (ι → Lp ℝ 1 η) => (p.1, fun i => clipSub (p.2 i)) :=
     measurable_fst.prodMk (measurable_pi_iff.2 fun i =>
       hclipSub.comp ((measurable_pi_apply i).comp measurable_snd))
-  have h := (measurable_normalizedProductAverage_subtype (η := η) hWm hm0 hWb).comp hcl
+  have h := (measurable_normalizedProductAverage_subtype_of_pos (η := η) hWm hW0 hWM).comp hcl
   exact h
 
 end MeasureTheory

@@ -46,7 +46,7 @@ theorem integral_embeddingSum_pi_rows {ι κ 𝕜 : Type*} [Fintype ι] [RCLike 
   have hterm (σ : S ↪ T) (a : ι → κ → 𝕜) : ∏ i : S, a i (σ i) = ∏ i, f σ i (a i) := by
     rw [← hprod _ fun i hi => by simp [f, hi]]
     exact Finset.prod_congr rfl fun i _ => by simp [f]
-  simp_rw [hterm]
+  simp_rw [embeddingSum_def, hterm]
   rw [integral_finsetSum _ fun σ _ => Integrable.fintype_prod_dep (hf_int σ)]
   refine Finset.sum_congr rfl fun σ _ => ?_
   rw [integral_fintype_prod_eq_prod, ← hprod _ fun i hi => by simp [f, hi]]
@@ -64,6 +64,6 @@ theorem integral_embeddingSum_pi {ι κ 𝕜 : Type*} [Fintype ι] [Fintype κ] 
   rw [integral_embeddingSum_pi_rows _ S T fun i _ j _ =>
     integrable_comp_eval (μ := fun _ : κ => ρ) (f := fun x : 𝕜 => x) hρ]
   simp_rw [integral_comp_eval (μ := fun _ : κ => ρ) (f := fun x : 𝕜 => x) hρ.aestronglyMeasurable]
-  simp [Fintype.card_embedding_eq]
+  simp [embeddingSum_def, Fintype.card_embedding_eq]
 
 end ProbabilityTheory

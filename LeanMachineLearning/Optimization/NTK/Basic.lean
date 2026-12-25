@@ -94,6 +94,27 @@ noncomputable def linearization
   evalSingle σ W₀ a x +
     (m : ℝ)⁻¹.sqrt * ∑ j : Fin m, a j * σ' (W₀ j ⬝ᵥ x) * ((W j - W₀ j) ⬝ᵥ x)
 
+/-- The network minus its linearization at `W₀` is `m^{-1/2}` times the weighted sum of the
+first-order Taylor remainders of `σ` at the preactivations of `W₀`. -/
+lemma evalSingle_sub_linearization (σ σ' : ℝ → ℝ) (a : Fin m → ℝ) (x : Fin d → ℝ)
+    (W₀ W : Fin m → Fin d → ℝ) :
+    evalSingle σ W a x - linearization (σ := σ) (σ' := σ') a x W₀ W =
+    (m : ℝ)⁻¹.sqrt * ∑ j : Fin m, a j * (σ (W j ⬝ᵥ x) - σ (W₀ j ⬝ᵥ x) -
+      σ' (W₀ j ⬝ᵥ x) * ((W j - W₀ j) ⬝ᵥ x)) := by
+  simp only [linearization, evalSingle, ← mul_add, ← mul_sub, ← Finset.sum_add_distrib,
+    ← Finset.sum_sub_distrib]
+  congr 1
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- `relu z = threshold z * z`. -/
+lemma relu_eq_reluDeriv_mul (z : ℝ) :
+    NeuralNetwork.relu z = NeuralNetwork.threshold z * z := by
+  dsimp [NeuralNetwork.relu, NeuralNetwork.threshold]
+  split_ifs with h
+  · rw [max_eq_left h, one_mul]
+  · push Not at h
+    rw [max_eq_right h.le, zero_mul]
+
 /-- For the ReLU activation `σ(z) = max(0, z)`, the linearization simplifies to
   `f₀(x; W) = (1/√m) ∑ⱼ aⱼ σ'(wⱼ₀ᵀx) wⱼᵀx = ⟨∇_W f(x; W₀), W⟩_F`
 because `σ(z) = z · σ'(z)` a.e., which cancels the constant term at `W₀`. -/

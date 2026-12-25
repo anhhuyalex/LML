@@ -248,10 +248,15 @@ theorem tendstoInDistribution_log_meanSq_eval_linear [l.IsCountablyGenerated] {n
     rw [← hget i j (Finset.mem_range.1 hj)]
     exact hi _ (List.getElem_mem _)
   simp only [Function.comp_apply]
-  rw [← Real.log_prod hpos, ← Real.log_mul hci.ne' (Finset.prod_ne_zero_iff.2 hpos),
-    layerVariance_eq_prod _ _ _ fun j hj => hp i j (by have := hdepth i; omega),
-    List.length_append, List.length_singleton, Finset.prod_range_succ (fun j => y j), ← hdepth i,
-    mul_assoc _ (∏ j ∈ _, y j)]
+  have hsplit : ∏ j ∈ Finset.range ((S i).hiddenWidths ++ [n i]).length, y j =
+      (∏ j ∈ Finset.range (S i).hiddenWidths.length, y j) * y (S i).hiddenWidths.length := by
+    rw [List.length_append, List.length_singleton, Finset.prod_range_succ]
+  have hvar := layerVariance_eq_prod (p := p i) (q := (∑ j, x i j ^ 2) / m i) (r := y)
+    (S i).hiddenWidths.length fun j hj => hp i j (by have := hdepth i; omega)
+  rw [← hdepth i] at hvar
+  rw [← Real.log_prod hpos, ← Real.log_mul hci.ne' (Finset.prod_ne_zero_iff.2 hpos)]
+  refine congrArg Real.log ?_
+  rw [hsplit, hvar, mul_assoc _ (∏ j ∈ _, y j)]
 
 end MLPShape
 

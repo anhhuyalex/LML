@@ -30,7 +30,7 @@ normalized Gram matrix. Both statements hold with biases and at every width.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
+open Matrix MeasureTheory ProbabilityTheory
 open scoped NNReal
 
 namespace NeuralNetwork
@@ -38,12 +38,12 @@ namespace NeuralNetwork
 /-- The Gaussian law of the parameters of one layer is symmetric. -/
 theorem map_neg_layerGaussianInit {ι κ : Type*} [Fintype ι] [Fintype κ] (p : InitHyperparams) :
     (layerGaussianInit p ι κ).map (fun q => -q) = layerGaussianInit p ι κ := by
-  rw [layerGaussianInit_eq_prod_pi]
+  rw [layerGaussianInit_def]
   have h := Measure.map_prod_map (Measure.pi fun _ : κ => Measure.pi fun _ : ι =>
     gaussianReal 0 (scaledWeightVariance p ι)) (Measure.pi fun _ : κ => gaussianReal 0
       p.biasVariance) (f := fun W => -W) (g := fun b => -b) measurable_neg measurable_neg
-  have h1 := Measure.pi_map_neg_eq (μ := fun _ : κ => Measure.pi fun _ : ι =>
-    gaussianReal 0 (scaledWeightVariance p ι)) fun _ => Measure.map_neg_eq_self _
+  have h1 := (measurePreserving_pi _ _ fun _ : κ => Measure.measurePreserving_neg
+    (Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))).map_eq
   have h2 := Measure.map_neg_eq_self (Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance)
   exact h.symm.trans (congrArg₂ Measure.prod h1 h2)
 
@@ -152,9 +152,10 @@ theorem map_eval_linear_hidden_congr_normalizedGram [Finite A] {m' k : ℕ} (tai
     rw [Measure.map_id] at h1
     rw [h1, Measure.map_map hG (by fun_prop)]
     rfl
-  rw [map_eval_linear_gaussianInit_hidden tail p D fun y => y,
-    map_eval_linear_gaussianInit_hidden tail p D' fun y => y, key D, key D',
-    map_preactivation_congr_normalizedGram (p 0) D D' h]
+  have hD := map_eval_linear_gaussianInit_hidden tail p D fun y => y
+  have hD' := map_eval_linear_gaussianInit_hidden tail p D' fun y => y
+  rw [key] at hD hD'
+  rw [hD, hD', map_preactivation_congr_normalizedGram (p 0) D D' h]
 
 /-- The output law of a fixed network depends on the inputs only through their normalized Gram
 matrix. -/

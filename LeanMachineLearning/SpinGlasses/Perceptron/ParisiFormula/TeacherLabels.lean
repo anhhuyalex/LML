@@ -101,8 +101,8 @@ theorem identDistrib_isingPatternFreeEnergy_teacher {μ : Measure ℝ} [IsProbab
         ((x a).1, fun i => (((τ * τ'⁻¹) i : ℤ) : ℝ) * (x a).2 i))
       (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ))
       (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ)) :=
-    measurePreserving_pi _ _ fun _ =>
-      (MeasurePreserving.id ν).prod (measurePreserving_units_mul_pi (fun _ => μ) (τ * τ'⁻¹))
+    measurePreserving_pi _ _ fun _ => (MeasurePreserving.id ν).prod (by
+      simpa only [zsmul_eq_mul] using measurePreserving_units_zsmul_pi (fun _ => μ) (τ * τ'⁻¹))
   have h1 := h.identDistrib_comp
     (measurable_isingPatternFreeEnergy (measurable_teacherEnergy hf τ'))
   simp only [Function.comp_def, ← isingPatternFreeEnergy_teacher_mul, inv_mul_cancel_right] at h1
@@ -110,19 +110,23 @@ theorem identDistrib_isingPatternFreeEnergy_teacher {μ : Measure ℝ} [IsProbab
 
 /-! ### An independent field of the teacher -/
 
+/-- The unit vectors `N^{-1/2} σ` and `N^{-1/2} τ` have the scalar product `overlap σ τ`. -/
+theorem patternField_inv_sqrt_mul {N : ℕ} (σ τ : Fin N → ℤˣ) :
+    patternField[N, σ, fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)] = overlap[N, σ, τ] := by
+  have hs : (√(N : ℝ))⁻¹ * (√(N : ℝ))⁻¹ = (N : ℝ)⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt N.cast_nonneg]
+  simp only [dotProduct, Finset.mul_sum, ← hs]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
 /-- The field of `σ` for a pattern whose field for the teacher `τ` is replaced by `z`. -/
 theorem patternField_smul_add_sub_smul (τ σ : Fin N → ℤˣ) (z : ℝ) (y : Fin N → ℝ) :
     patternField[N, σ, z • (fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)) +
         (y - patternField[N, τ, y] • fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ))] =
       overlap[N, τ, σ] * z +
         (patternField[N, σ, y] - overlap[N, τ, σ] * patternField[N, τ, y]) := by
-  have h : (fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ
-      (fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)) = overlap[N, τ, σ] := by
-    have hs : (√(N : ℝ))⁻¹ * (√(N : ℝ))⁻¹ = (N : ℝ)⁻¹ := by
-      rw [← mul_inv, Real.mul_self_sqrt N.cast_nonneg]
-    simp only [dotProduct, Finset.mul_sum, ← hs]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  rw [dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_smul, h, smul_eq_mul, smul_eq_mul]
+  have h : patternField[N, σ, fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)] = overlap[N, τ, σ] := by
+    rw [patternField_inv_sqrt_mul, dotProduct_comm]
+  simp only [dotProduct_add, dotProduct_sub, dotProduct_smul, h, smul_eq_mul]
   ring
 
 /-- **The field of the teacher as an independent type.** For Gaussian patterns, the free energy has

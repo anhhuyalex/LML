@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinTheorem
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinCostBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
 
 /-!
@@ -86,7 +86,7 @@ theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥
       integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
     have hγ : (0 : ℝ) ≤ γ₀ := γ₀.val_nonneg
     have hA₀0 : 0 ≤ A₀ := by norm_num at hA₀; linarith
-    have hn := hA₀0.trans (le_of_succ_eq_add_mul (by positivity) hA₀0 hA0 hAsucc n)
+    have hn := hA₀0.trans (Real.le_of_succ_eq_add_mul (by positivity) hA₀0 hA0 hAsucc n)
     positivity
   obtain ⟨K, hK0, hK⟩ := exists_continuousSpinCost_le.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩

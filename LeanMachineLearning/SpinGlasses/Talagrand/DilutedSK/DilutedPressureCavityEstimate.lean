@@ -115,8 +115,7 @@ theorem abs_dilutedPressure_cavity_sub_le {θ : T → (Fin (q + 1) → ℤˣ) �
     rw [hγm, hcardι]; push_cast; congr 1 <;> ring
   rw [hratio, dilutedPressure_eq_fin θ ν _ hcard, hcard, hcardι] at hid
   have hrate : ((γ : ℝ) / (((M + 1 - 1).choose (q + 1 - 1) : ℕ) : ℝ)).toNNReal = lam := by
-    rw [Nat.add_sub_cancel, Nat.add_sub_cancel, ← hlamγ, mul_div_cancel_right₀ _ hCpos.ne',
-      Real.toNNReal_coe]
+    simp only [Nat.add_sub_cancel, (div_eq_iff hCpos.ne').2 hlamγ.symm, Real.toNNReal_coe]
   rw [hrate] at hid
   rw [integral_congr_ae (ae_of_all _ fun ω =>
     log_cavity_sum_eq_log_integral_cavityObservable (q + 1) θ a ω)] at hid
@@ -141,24 +140,21 @@ theorem abs_dilutedPressure_cavity_sub_le {θ : T → (Fin (q + 1) → ℤˣ) �
     hfix
   rw [hcard, ← integral_cavityLogMean_eq] at hA
   have key := abs_le.1 hA
-  refine abs_le.2 ⟨?_, ?_⟩
-  · push_cast at hid ⊢
-    linarith [key.1, key.2]
-  · push_cast at hid ⊢
-    linarith [key.1, key.2]
+  refine abs_le.2 ⟨?_, ?_⟩ <;> push_cast at hid ⊢ <;> linarith [key.1, key.2]
 
 /-- **The clause rates before and after the removal of a site.** For `lam C(M, q) = γ` the clauses
 of the system on `M` sites carry the rate `lam`, and `lam C(M - 1, q) = γ (M - q) / M` is the rate
 `γ_-` of the clauses of the system obtained by removing one of `M + 1` sites, as `C(M, q) (M - q) =
 M C(M - 1, q)`. -/
 theorem exists_rate_mul_choose_eq (q : ℕ) (γ : ℝ≥0) {M : ℕ} (hM : q + 2 ≤ M) :
-    ∃ lam : ℝ≥0, (lam : ℝ) * (M.choose q : ℕ) = γ ∧
-      (lam : ℝ) * ((M - 1).choose q : ℕ) = γ * ((M : ℝ) - q) / M := by
+    ∃ lam γm : ℝ≥0, (lam : ℝ) * (M.choose q : ℕ) = γ ∧
+      (lam : ℝ) * ((M - 1).choose q : ℕ) = γm ∧ (γm : ℝ) = γ * ((M : ℝ) - q) / M := by
   have hCpos : (0 : ℝ) < (M.choose q : ℕ) := by exact_mod_cast Nat.choose_pos (by omega)
   obtain ⟨lam, hl⟩ : ∃ lam : ℝ≥0, (lam : ℝ) = γ / (M.choose q : ℕ) :=
     ⟨_, Real.coe_toNNReal _ (by have : (0 : ℝ) ≤ γ := γ.val_nonneg; positivity)⟩
   have hlamγ : (lam : ℝ) * (M.choose q : ℕ) = γ := by rw [hl]; field_simp
-  refine ⟨lam, hlamγ, ?_⟩
+  refine ⟨lam, lam * ((M - 1).choose q : ℕ), hlamγ, by push_cast; rfl, ?_⟩
+  push_cast
   obtain ⟨n, rfl⟩ : ∃ n, M = n + 1 := ⟨M - 1, by omega⟩
   have h := Nat.cast_choose_mul_succ_eq (R := ℝ) (n := n) (k := q) (by omega)
   rw [← hlamγ]
@@ -167,17 +163,69 @@ theorem exists_rate_mul_choose_eq (q : ℕ) (γ : ℝ≥0) {M : ℕ} (hM : q + 2
   push_cast
   linear_combination (lam : ℝ) * h
 
-/-- **(6.10) implies (6.52).** `16 γ₀ p E S e^{4S} ≤ 1` gives `4 t p E S e^{2S} ≤ 1` for every
-`0 ≤ t ≤ γ₀`. -/
-theorem four_mul_integral_mul_exp_two_le_one {Sθ : T → ℝ} {ν : Measure T}
-    (hS0 : ∀ x, 0 ≤ Sθ x) (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) {γ₀ t : ℝ}
-    (ht : t ≤ γ₀) (ht0 : 0 ≤ t)
-    (h610 : 16 * γ₀ * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1) :
-    4 * t * ((q : ℝ) + 1) * ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := by
-  have hq : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
-  refine mul_integral_mul_exp_mul_le_of_le (c' := 16 * γ₀ * ((q : ℝ) + 1)) (ae_of_all _ hS0)
-    (by norm_num) hU (mul_nonneg (mul_nonneg (by norm_num) ht0) hq) ?_ (by simpa using h610)
-  nlinarith [mul_le_mul_of_nonneg_right ht hq, mul_nonneg (ht0.trans ht) hq]
+/-- **The mixed-rate cavity estimate (6.107)**, uniform in the rate `γ ∈ (0, γ₀]`:
+`|N p_N(γ) - (N - 1) p_{N-1}(γ_-) - log 2 - E log ⟨Av_ε exp ∑_{j ≤ r} Θ_j(σ, ε)⟩_X| ≤ C / (N - 1)`
+for `N = M + 1` sites, with `r ~ Po(γ)` and `γ_- = γ (M - q) / M`. -/
+theorem exists_uniform_dilutedPressure_cavity_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+    {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
+    (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
+    {γ₀ : ℝ} (h610 : 16 * γ₀ * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1) {K₁ : ℝ}
+    (hK₁ : 0 ≤ K₁)
+    (hcost : ∀ (N k : ℕ) (γ : ℝ≥0), (γ : ℝ) ≤ γ₀ → q + 1 ≤ N →
+      replicaSymmetricCost θ ν γ N k ≤ K₁ * (k : ℝ) ^ 3 / N)
+    (μ : ℝ≥0 → Measure ℝ) (hμp : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → IsProbabilityMeasure (μ t))
+    (hμ : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → μ t (Set.Icc (-1 : ℝ) 1) = 1)
+    (hfix : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → dilutedFieldOperator θ ν t (μ t) = μ t)
+    (hq : 1 ≤ q) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ γ : ℝ≥0, 0 < γ → (γ : ℝ) ≤ γ₀ → ∀ M : ℕ, q + 2 ≤ M →
+      |((M + 1 : ℕ) : ℝ) * dilutedPressure (Fin (M + 1)) (q + 1) θ ν γ -
+          M * dilutedPressure (Fin M) (q + 1) θ ν (γ * ((M : ℝ) - q) / M) - log 2 -
+          ∫ m, ∫ z, log (termsCavityAverage (F := Fin m) (fun j => (z j).1)
+            fun i => (z i.1).2 i.2) ∂Measure.pi (fun _ : Fin m =>
+              (ν.map θ).prod (Measure.pi fun _ : Fin q => μ γ)) ∂poissonMeasure γ| ≤ C / M := by
+  have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
+  have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
+    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2
+      (integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU)
+  have h632 (t : ℝ≥0) (ht : (t : ℝ) ≤ γ₀) := four_mul_integral_mul_exp_two_le_one hS0 hU ht
+    t.val_nonneg h610
+  set K₀ : ℝ := max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1))
+  have hK₀ : 0 ≤ K₀ := zero_le_one.trans (le_max_left _ _)
+  set E2 : ℝ := ∫ x, exp (2 * Sθ x) ∂ν
+  set g : ℝ := max γ₀ 0
+  have hSmean : 0 ≤ ∫ t, Sθ t ∂ν := integral_nonneg hS0
+  have hEexp : 0 ≤ exp 1 * E2 - 1 := sub_nonneg.2 (one_le_mul_of_one_le_of_one_le
+    (one_le_exp zero_le_one) (one_le_integral_exp_mul (by norm_num) (ae_of_all _ hS0) hE))
+  refine ⟨6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * g) * exp (g * (exp 1 * E2 - 1)) +
+    (1 + 2 ^ (q + 1)) * (∫ t, Sθ t ∂ν) * g * (q * g + g ^ 2 + q ^ 2 * g ^ 2 + q ^ 2 * g),
+    by positivity, ?_⟩
+  intro γ hγ0 hγ M hM
+  have hγg : (γ : ℝ) ≤ g := hγ.trans (le_max_left _ _)
+  have hMr : (q : ℝ) + 2 ≤ M := by exact_mod_cast hM
+  have hM0 : (0 : ℝ) < M := by linarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q)]
+  obtain ⟨lam, γm, hlamγ, hlamm, hγm⟩ := exists_rate_mul_choose_eq q γ hM
+  have hγm0 : 0 < γm := by
+    have : (0 : ℝ) < γm := hγm ▸ div_pos (mul_pos hγ0 (by linarith)) hM0
+    exact_mod_cast this
+  have hγmγ : (γm : ℝ) ≤ γ₀ := by
+    refine le_trans ?_ hγ
+    rw [hγm, div_le_iff₀ hM0]
+    exact mul_le_mul_of_nonneg_left (sub_le_self _ (Nat.cast_nonneg q)) γ.val_nonneg
+  have hpm := hμp γm hγm0 hγmγ
+  have hpγ := hμp γ hγ0 hγ
+  have hA := abs_dilutedPressure_cavity_sub_le hq hθm hSm hθ hU (h632 γ hγ) (h632 γm hγmγ) hK₀ hK₁
+    hγmγ hM (dilutedPropertyC_of_sixteen_mul_le_one.{0, 0} (q + 1) hθm hSm hθ ν hU
+      (uniformOn (Set.univ : Set ℤˣ)) h610 M) hγm hlamγ hlamm
+    (fun k => hcost M k γm hγmγ (by omega)) (hμ γm hγm0 hγmγ) (hμ γ hγ0 hγ) (hfix γm hγm0 hγmγ)
+    (hfix γ hγ0 hγ)
+  have hQ := abs_integral_cavityLogMean_sub_pressureTerm_le (ι := Fin (M + 1)) (θ := θ)
+    (Sθ := Sθ) hq hθm hSm hθ ν hperm hE (Fin.last M) (by rw [Fintype.card_fin]; omega) lam γ
+    (by simpa using hlamγ) (μ γ) (hμ γ hγ0 hγ)
+  simp only [Fintype.card_fin, Nat.add_sub_cancel] at hQ
+  rw [← hγm, add_div]
+  refine (abs_sub_le _ _ _).trans (add_le_add (hA.trans ?_) (hQ.trans ?_)) <;> gcongr
 
 /-- The mixed-rate cavity estimate (6.107) and the same-rate increment after adding (6.108).
 Both use the weighted collision estimate for the cavity cloud. -/
@@ -203,93 +251,30 @@ theorem exists_uniform_dilutedPressure_cavity_and_increment_le {θ : T → (Fin 
       |((M + 1 : ℕ) : ℝ) * dilutedPressure (Fin (M + 1)) (q + 1) θ ν γ -
           M * dilutedPressure (Fin M) (q + 1) θ ν γ - dilutedPressureFormula θ ν γ (μ γ)| ≤
         C / M := by
-  have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
-  have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
-    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
-  have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
-    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
-  have h632 : ∀ t : ℝ≥0, (t : ℝ) ≤ γ₀ → 4 * (t : ℝ) * ((q : ℝ) + 1) *
-      ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := fun t ht =>
-    four_mul_integral_mul_exp_two_le_one hS0 hU ht t.val_nonneg h610
-  set K₀ : ℝ := max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1)) with hK₀def
-  have hK₀ : 0 ≤ K₀ := (zero_le_one).trans (le_max_left _ _)
-  set E2 : ℝ := ∫ x, exp (2 * Sθ x) ∂ν with hE2
-  set K₁' : ℝ := K₁ * ((q + 1 : ℕ) : ℝ) ^ 3 with hK₁'
-  have hcost' : ∀ (N : ℕ) (γ : ℝ≥0), (γ : ℝ) ≤ γ₀ → q + 2 ≤ N →
-      replicaSymmetricCost θ ν γ N (q + 1) ≤ K₁' / N := fun N γ hγ hN => by
-    have := hcost N (q + 1) γ hγ (by omega)
-    simpa [hK₁', Nat.cast_add] using this
+  obtain ⟨C, hC0, hC⟩ := exists_uniform_dilutedPressure_cavity_le hθm hSm hθ hU hperm h610 hK₁
+    hcost μ hμp hμ hfix hq
+  set K₀ : ℝ := max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1))
+  have hK₀ : 0 ≤ K₀ := zero_le_one.trans (le_max_left _ _)
+  have hE2 : 0 ≤ ∫ x, exp (2 * Sθ x) ∂ν := integral_nonneg fun _ => (exp_pos _).le
+  set K₁' : ℝ := K₁ * ((q + 1 : ℕ) : ℝ) ^ 3
+  have hcost' (N : ℕ) (γ : ℝ≥0) (hγ : (γ : ℝ) ≤ γ₀) (hN : q + 2 ≤ N) :
+      replicaSymmetricCost θ ν γ N (q + 1) ≤ K₁' / N :=
+    hcost N (q + 1) γ hγ (by omega)
   set g : ℝ := max γ₀ 0
-  set A1 : ℝ := 6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * g) * exp (g * (exp 1 * E2 - 1)) with hA1
-  set A2 : ℝ := (1 + 2 ^ (q + 1)) * (∫ t, Sθ t ∂ν) *
-    (g * (q * g + g ^ 2 + q ^ 2 * g ^ 2 + q ^ 2 * g)) with hA2
-  set A3 : ℝ := g * q * (((q + 1 : ℕ) : ℝ)⁻¹ * ((2 * (q + 1) * (q + 2) * K₀ + 2 * K₁') * E2) +
-    8 * E2 * (g * q)) with hA3
-  have hA20 : 0 ≤ A2 := by
-    have : 0 ≤ ∫ t, Sθ t ∂ν := integral_nonneg hS0
-    positivity
-  refine ⟨A1 + A2 + A3, by positivity, ?_⟩
-  intro γ hγ0 hγ M hM
+  set A : ℝ := g * q * (((q + 1 : ℕ) : ℝ)⁻¹ * ((2 * (q + 1) * (q + 2) * K₀ + 2 * K₁') *
+    ∫ x, exp (2 * Sθ x) ∂ν) + 8 * (∫ x, exp (2 * Sθ x) ∂ν) * (g * q)) with hA
+  have hA0 : 0 ≤ A := by positivity
+  refine ⟨C + A, by positivity, fun γ hγ0 hγ M hM => ⟨(hC γ hγ0 hγ M hM).trans ?_, ?_⟩⟩
+  · gcongr
+    exact le_add_of_nonneg_right hA0
   have hγg : (γ : ℝ) ≤ g := hγ.trans (le_max_left _ _)
-  have hMr : (q : ℝ) + 2 ≤ M := by exact_mod_cast hM
-  have hM0 : (0 : ℝ) < M := by linarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q)]
-  obtain ⟨lam, hlamγ, hlamm⟩ := exists_rate_mul_choose_eq q γ hM
-  set γm : ℝ≥0 := ((γ : ℝ) * ((M : ℝ) - q) / M).toNNReal with hγmdef
-  have hMq : (0 : ℝ) < (M : ℝ) - q := by linarith
-  have hγm : (γm : ℝ) = γ * ((M : ℝ) - q) / M :=
-    Real.coe_toNNReal _ (by have : (0 : ℝ) ≤ γ := γ.val_nonneg; positivity)
-  have hγm0 : 0 < γm := by
-    have : (0 : ℝ) < γm := by rw [hγm]; have : (0 : ℝ) < γ := hγ0; positivity
-    exact_mod_cast this
-  have hγmγ : (γm : ℝ) ≤ γ := by
-    rw [hγm, div_le_iff₀ hM0]
-    exact mul_le_mul_of_nonneg_left (sub_le_self _ (Nat.cast_nonneg q)) γ.val_nonneg
-  have hpm := hμp γm hγm0 (hγmγ.trans hγ)
-  have hpγ := hμp γ hγ0 hγ
-  have hPC : DilutedPropertyC.{0, 0} (q + 1) θ ν (uniformOn (Set.univ : Set ℤˣ)) M γ₀ K₀ K₀ :=
-    dilutedPropertyC_of_sixteen_mul_le_one.{0, 0} (q + 1) hθm hSm hθ ν hU
-      (uniformOn (Set.univ : Set ℤˣ)) h610 M
-  have hA := abs_dilutedPressure_cavity_sub_le hq hθm hSm hθ hU (h632 γ hγ)
-    (h632 γm (hγmγ.trans hγ)) hK₀ hK₁ (hγmγ.trans hγ) hM hPC hγm hlamγ (hlamm.trans hγm.symm)
-    (fun k => hcost M k γm (hγmγ.trans hγ) (by omega)) (hμ γm hγm0 (hγmγ.trans hγ))
-    (hμ γ hγ0 hγ) (hfix γm hγm0 (hγmγ.trans hγ)) (hfix γ hγ0 hγ)
-  have hQ := abs_integral_cavityLogMean_sub_pressureTerm_le (ι := Fin (M + 1)) (θ := θ)
-    (Sθ := Sθ) hq hθm hSm hθ ν hperm hE (Fin.last M) (by rw [Fintype.card_fin]; omega) lam γ
-    (by simpa using hlamγ) (μ γ) (hμ γ hγ0 hγ)
-  have hB := abs_sub_dilutedPressure_increment_le hθm hSm hθ hU h610 hcost' μ hμp hμ hfix hq hγ0
-    hγ hM
-  rw [← hγm] at hB
-  have hE21 : 1 ≤ E2 := one_le_integral_exp_mul (by norm_num) (ae_of_all _ hS0) hE
-  have hSmean : 0 ≤ ∫ t, Sθ t ∂ν := integral_nonneg hS0
-  have hEexp : 0 ≤ exp 1 * E2 - 1 := sub_nonneg.2 (by
-    calc (1 : ℝ) = 1 * 1 := by ring
-      _ ≤ exp 1 * E2 := by gcongr; exact one_le_exp zero_le_one)
-  have hA' : _ ≤ A1 / (M : ℝ) := hA.trans (by
-    dsimp [A1]
-    rw [← hE2]
-    gcongr)
-  have hQ' : _ ≤ A2 / (M : ℝ) := hQ.trans (by
-    simp only [Fintype.card_fin, Nat.add_sub_cancel, hA2]
-    rw [← mul_assoc]
-    gcongr)
-  have hB' : _ ≤ A3 / (M : ℝ) := hB.trans (by
-    rw [hA3, ← hE2, ← hK₀def]
-    gcongr)
-  have hAl := abs_le.1 hA'
-  have hQl := abs_le.1 hQ'
-  have hBl := abs_le.1 hB'
-  have hsum : (A1 + A2 + A3) / (M : ℝ) = A1 / M + A2 / M + A3 / M := by ring
-  rw [hsum]
-  constructor
-  · rw [← hγm]
-    apply abs_le.2
-    push_cast at hAl hQl ⊢
-    exact ⟨by linarith [hAl.1, hQl.1], by linarith [hAl.2, hQl.2]⟩
-  · rw [dilutedPressureFormula]
-    apply abs_le.2
-    push_cast at hAl hQl hBl ⊢
-    exact ⟨by linarith [hAl.1, hQl.1, hBl.1], by linarith [hAl.2, hQl.2, hBl.2]⟩
-
+  have hB : _ ≤ A / (M : ℝ) := (abs_sub_dilutedPressure_increment_le hθm hSm hθ hU h610 hcost' μ hμp
+    hμ hfix hq hγ0 hγ hM).trans (by rw [hA]; gcongr)
+  have hCl := abs_le.1 (hC γ hγ0 hγ M hM)
+  have hBl := abs_le.1 hB
+  rw [dilutedPressureFormula, add_div]
+  push_cast at hCl hBl ⊢
+  exact abs_le.2 ⟨by linarith [hCl.1, hBl.1], by linarith [hCl.2, hBl.2]⟩
 
 /-- Specialization of the mixed-rate and same-rate bounds to one rate. -/
 theorem exists_dilutedPressure_cavity_and_increment_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}

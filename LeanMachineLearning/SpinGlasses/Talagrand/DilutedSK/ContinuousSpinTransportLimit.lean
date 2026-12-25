@@ -111,6 +111,31 @@ scoped notation "siteLaw[" η "," θ "," ν "," lam "," i "]" =>
     (fun ω => gibbsSiteDensity _ θ η (fun I => Prod.fst (ω I)) (fun I => Prod.snd (ω I)) i)
     (dilutedDisorder _ _ ν lam)
 
+section SiteLaw
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {p : ℕ} {E T : Type*} [MeasurableSpace E]
+  [MeasurableSpace T] {θ : T → (Fin p → E) → ℝ} {Sθ : T → ℝ} (η : Measure E)
+  [IsProbabilityMeasure η]
+  [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
+  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+
+/-- The law of the Gibbs density of a spin is a probability measure. -/
+theorem isProbabilityMeasure_siteLaw (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (i : ι) :
+    IsProbabilityMeasure siteLaw[η, θ, ν, lam, i] :=
+  (Measure.isProbabilityMeasure_map_iff ((measurable_pi_apply i).comp
+    (measurable_gibbsSiteDensity η hθm hθ)).aemeasurable).2 inferInstance
+
+/-- The law of the Gibbs density of a spin is concentrated on the probability densities. -/
+theorem siteLaw_setOf_ae_nonneg_integral_eq_one (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (i : ι) :
+    siteLaw[η, θ, ν, lam, i] {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1 :=
+  map_setOf_ae_nonneg_integral_eq_one ((measurable_pi_apply i).comp
+    (measurable_gibbsSiteDensity η hθm hθ)) fun _ =>
+      gibbsSiteDensity_mem η _ _ (fun _ => hθm.comp measurable_prodMk_left) hθ i
+
+end SiteLaw
+
 /-- **Theorem 6.7.13 for the diluted continuous-spin model (6.220).** Let `ι N` be the sites of the
 `N`-th system, `i N` a site, `θ` non positive and `A`-Lipschitz (Lemma 6.7.4), `η` a probability
 on `ℝ` with all exponential moments, and `μ_N = siteLaw[η, θ, ν, lam N, i N]` the law, under the
@@ -179,9 +204,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
     isCompact_exp_lipschitz_densities η hη (B := (k : ℝ) * A) (by positivity)
   refine ⟨K, hKc, fun N => ?_⟩
   have hle : μ N K ≥ poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} |
-      i N ∈ I.val}) {n | n ≤ k} := by
-    rw [hμY N]
-    exact hYcpo N k
+      i N ∈ I.val}) {n | n ≤ k} := hμY N ▸ hYcpo N k
   calc μ N Kᶜ = 1 - μ N K := prob_compl_eq_one_sub hKc.isClosed.measurableSet
     _ ≤ 1 - poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.val})
         {n | n ≤ k} := tsub_le_tsub_left hle 1

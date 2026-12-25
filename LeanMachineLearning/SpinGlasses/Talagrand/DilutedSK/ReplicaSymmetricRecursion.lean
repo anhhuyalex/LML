@@ -8,11 +8,12 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricInduction
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Ring
 
@@ -100,18 +101,10 @@ theorem lintegral_removedSitesBlocks_le (q : ℕ) (A : Finset ι) (lam : ℝ≥0
       ∫⁻ r, F (q * r) ∂poissonMeasure (∑ _I : {I : {I : Finset ι // I.card = q + 1} //
         ¬ Disjoint I.val A}, lam) := by
   set Mm := {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} with hMm
-  have hcnt : Measurable fun ω₁ : Mm → ℕ × (ℕ → T) => ∑ I, (ω₁ I).1 :=
-    Finset.measurable_sum _ fun I _ => measurable_fst.comp (measurable_pi_apply I)
-  calc _ ≤ ∫⁻ ω₁ : Mm → ℕ × (ℕ → T), F (q * ∑ I, (ω₁ I).1) ∂(Measure.pi fun _ : Mm =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) :=
-        lintegral_mono fun ω₁ => hF (card_removedSitesBlocks_le q A ω₁)
-    _ = ∫⁻ n : Mm → ℕ, F (q * ∑ I, n I) ∂(Measure.pi fun _ : Mm => poissonMeasure lam) := by
-        exact (measurePreserving_pi (fun _ : Mm => (poissonMeasure lam).prod
-          (Measure.infinitePi fun _ : ℕ => ν)) (fun _ => poissonMeasure lam)
-            fun _ => measurePreserving_fst).lintegral_comp (f := fun n : Mm → ℕ => F (q * ∑ I, n I))
-            ((measurable_from_nat (f := fun m => F (q * m))).comp
-              (Finset.measurable_sum _ fun I _ => measurable_pi_apply I))
-    _ = _ := lintegral_comp_sum_pi_poissonMeasure (M := Mm) (r := fun _ => lam) (fun m => F (q * m))
+  have hsum := hasLaw_sum_finset_pi_poissonMeasure_prod (fun _ : Mm => lam)
+    (fun _ => Measure.infinitePi fun _ : ℕ => ν) univ
+  exact (lintegral_mono fun ω₁ => hF (card_removedSitesBlocks_le q A ω₁)).trans_eq
+    (hsum.lintegral_comp (f := fun m => F (q * m)) measurable_from_nat.aemeasurable)
 
 end Poisson
 
@@ -269,8 +262,8 @@ theorem cost_le_ofReal_of_chain {cost J2 Pf : ℝ≥0∞} {a d e E' Iint P RHS :
           rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
           simp
         rw [hadd _ e (by positivity) he, hadd _ (d + 2 * k * P) (by positivity) (by positivity),
-          hadd a _ ha (by positivity), hadd _ _ (by positivity) (by positivity), h1, h2,
-          hadd d _ hd (by positivity), h2]
+          hadd a _ ha (by positivity)]
+        rw [hadd _ _ (by positivity) (by positivity), h1, hadd d _ hd (by positivity), h2]
     _ ≤ _ := ENNReal.ofReal_le_ofReal hreal
 
 

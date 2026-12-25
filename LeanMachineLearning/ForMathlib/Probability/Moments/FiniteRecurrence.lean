@@ -31,9 +31,11 @@ The degree parameter may be any real number, and the scale may be any positive r
 theorem abs_normalized_moment_sub_le_iff {m r X G C : ℝ} (hm : 0 < m) :
     |m ^ r * X - G| ≤ C / Real.sqrt m ↔ |X - G / m ^ r| ≤ C / m ^ (r + 1 / 2) := by
   have hp : 0 < m ^ r := Real.rpow_pos_of_pos hm r
-  have he : X - G / m ^ r = (m ^ r * X - G) / m ^ r := by field_simp
-  rw [he, abs_div, abs_of_pos hp, Real.rpow_add hm, ← Real.sqrt_eq_rpow, ← div_div,
-    div_right_comm, div_le_div_iff_of_pos_right hp]
+  have he : |X - G / m ^ r| = |m ^ r * X - G| / m ^ r := by
+    rw [show X - G / m ^ r = (m ^ r * X - G) / m ^ r by field_simp, abs_div, abs_of_pos hp]
+  have hC : C / m ^ (r + 1 / 2) = C / Real.sqrt m / m ^ r := by
+    rw [Real.rpow_add hm, ← Real.sqrt_eq_rpow, mul_comm, ← div_div]
+  rw [he, hC, div_le_div_iff_of_pos_right hp]
 
 /-- Deleting two different elements lowers the cardinality of a finite set by two. -/
 theorem _root_.Finset.card_erase_erase_add_two {J : Type*} [DecidableEq J] {s : Finset J} {p u : J}
@@ -137,9 +139,9 @@ theorem exists_finset_moment_error_of_two_factor_recurrence_normalized_smul
       obtain ⟨K₀, hK₀, hrem⟩ := hF s p hs hps hP
       rcases hD s p hs hps hP with hw | ⟨hsD, hcard⟩
       · refine ⟨K₀ + 1, by positivity, fun θ hθ N => ?_⟩
-        rw [hG s p hs hps hP θ hθ N, hw, zero_mul, zero_div, zero_smul]
+        rw [hG s p hs hps hP θ hθ N]
         have h := hrem θ hθ N
-        rw [hw, zero_mul, zero_div, zero_smul] at h
+        simp only [hw, zero_mul, zero_div, zero_smul] at h ⊢
         exact h.trans (div_le_div_of_nonneg_right
           (le_add_of_nonneg_right zero_le_one) (Real.rpow_nonneg (hν θ hθ N).le _))
       · obtain ⟨K₁, hK₁, hprev⟩ := ih (D s p).card (by omega) (D s p) hsD rfl

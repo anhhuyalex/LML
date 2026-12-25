@@ -78,4 +78,45 @@ theorem hasDerivAt_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSp
     Finset.mul_sum]
   simp only [mul_assoc]
 
+/-- **Continuity of the expected log-partition function along an interpolation.** If the
+coefficients `sₖ`, `cⱼ` of the energy are continuous and the `Zₖ` are integrable, then
+`r ↦ 𝔼 log ∫ e^{energy} dμ` is continuous. No differentiability of the coefficients is needed, so
+this covers the endpoints of paths with coefficients `√t` and `√(1 - t)`. -/
+theorem continuous_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsFiniteMeasure P] (hX : ∀ k, Measurable (X k)) (hXs : ∀ j, Measurable (Xs j))
+    (hXb : ∀ k, ∃ B, ∀ a, |X k a| ≤ B) (hXsb : ∀ j, ∃ B, ∀ a, |Xs j a| ≤ B)
+    {Z : K → Ω → ℝ} (hZ : ∀ k, Integrable (Z k) P) {s : K → ℝ → ℝ} {c : Ks → ℝ → ℝ}
+    (hs : ∀ k, Continuous (s k)) (hc : ∀ j, Continuous (c j)) {E : ℝ → Ω → α → ℝ}
+    (hE : ∀ r ω a, E r ω a = ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a) :
+    Continuous fun r => ∫ ω, Real.log (∫ a, Real.exp (E r ω a) ∂μ) ∂P := by
+  choose BX hBX using hXb
+  choose BXs hBXs using hXsb
+  obtain ⟨B, hB⟩ := Finite.exists_le (Sum.elim BX BXs)
+  have hXm : ∀ l, Measurable (Sum.elim X Xs l) := Sum.forall.2 ⟨hX, hXs⟩
+  have hXb : ∀ l a, |Sum.elim X Xs l a| ≤ B := Sum.forall.2
+    ⟨fun k a => (hBX k a).trans (hB (.inl k)), fun j a => (hBXs j a).trans (hB (.inr j))⟩
+  have hD : Measurable fun _ : α => (0 : ℝ) := measurable_const
+  have hDb : ∀ _ : α, |(0 : ℝ)| ≤ 0 := fun _ => abs_zero.le
+  have hE' (r : ℝ) (ω : Ω) (a : α) : E r ω a = 0 + ∑ l,
+      Sum.elim (fun k => s k r * Z k ω) (fun j => c j r) l * Sum.elim X Xs l a := by
+    simp only [hE, zero_add, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  have hz (ω : Ω) : Continuous fun r => Sum.elim (fun k => s k r * Z k ω) fun j => c j r :=
+    continuous_pi (Sum.forall.2 ⟨fun k => (hs k).mul continuous_const, hc⟩)
+  have hzm (r : ℝ) := aemeasurable_cavity_path
+    (aemeasurable_pi_iff.2 fun k => (hZ k).aemeasurable) (fun k => s k r) fun j => c j r
+  simp only [hE']
+  refine continuous_integral_log_partition_path hD hXm hDb hXb hz hzm fun r₀ =>
+    ⟨fun ω => ∑ k, (|s k r₀| + 1) * |Z k ω| + ∑ j, (|c j r₀| + 1),
+      (integrable_finsetSum _ fun k _ => (hZ k).abs.const_mul _).add (integrable_const _), ?_⟩
+  filter_upwards [eventually_all.2 fun k => (hs k).abs.continuousAt.eventually_lt
+    continuousAt_const (lt_add_one |s k r₀|), eventually_all.2 fun j =>
+    (hc j).abs.continuousAt.eventually_lt continuousAt_const (lt_add_one |c j r₀|)] with r h1 h2 ω
+  rintro (k | j)
+  · refine ((abs_mul _ _).trans_le (mul_le_mul_of_nonneg_right (h1 k).le (abs_nonneg _))).trans
+      ((Finset.single_le_sum (f := fun k => (|s k r₀| + 1) * |Z k ω|) (fun _ _ => by positivity)
+        (Finset.mem_univ k)).trans (le_add_of_nonneg_right (by positivity)))
+  · exact (h2 j).le.trans ((Finset.single_le_sum (f := fun j => |c j r₀| + 1)
+      (fun _ _ => by positivity) (Finset.mem_univ j)).trans
+        (le_add_of_nonneg_left (by positivity)))
+
 end MeasureTheory

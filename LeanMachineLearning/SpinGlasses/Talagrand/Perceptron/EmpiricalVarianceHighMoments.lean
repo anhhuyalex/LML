@@ -82,6 +82,9 @@ local notation "E[" M ", " L ", " u ", " s ", " q ", " r "](" ω ", " x ")" =>
 local notation "ν[" M ", " L ", " u ", " s ", " q ", " r "](" ω ")" =>
   Measure.tilted μ[M, L] fun x : 𝓢[M, L] => E[M, L, u, s, q, r](ω, x)
 
+/-- The field of the constraint `j` in the perceptron with the disorder `g`. -/
+local notation "Sₚ[" L "](" g ", " τ ", " j ")" =>
+  (Real.sqrt (L : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)
 
 /-- The deviation of the constraint `j` for two replicas. -/
 local notation "T[" L ", " u ", " s ", " q "](" ω ", " σ ", " j ")" =>
@@ -145,7 +148,7 @@ private lemma exists_abs_integral_last_mul_partial_sum_pow_le (D : ℝ) :
   let J' : Finset (Fin M) := Finset.univ.filter fun j => j.castSucc ∈ J
   have hsum (g : Fin (M + 1) → ℝ) : ∑ j ∈ J', g j.castSucc = ∑ j ∈ J, g j := by
     have h : ∑ j ∈ J, g j = ∑ j, if j ∈ J then g j else 0 := by simp
-    rw [h, Fin.sum_univ_castSucc, ite_eq_right hJ, add_zero, Finset.sum_filter]
+    simp only [h, J', Finset.sum_filter, Fin.sum_univ_castSucc, hJ, ↓reduceIte, add_zero]
   let F (ω : Ω[M, N + 1]) (σ : Fin 2 → 𝓢[M, N + 1]) : ℝ :=
     C[N + 1, u, s, q, M + 1](ω, σ, J') ^ (2 * k + 1)
   have hF_m : Measurable (Function.uncurry F) := by
@@ -169,10 +172,12 @@ private lemma exists_abs_integral_last_mul_partial_sum_pow_le (D : ℝ) :
   have heven : Even (2 * k + 2) := even_two_mul (k + 1)
   have hpow₁ (x : ℝ) : |x ^ (2 * k + 1)| ^ ((2 * (k : ℝ) + 2) / (2 * (k : ℝ) + 1)) =
       x ^ (2 * k + 2) := by
-    rw [abs_pow, ← Real.rpow_natCast _ (2 * k + 1), ← Real.rpow_mul (abs_nonneg _),
-      show ((2 * k + 1 : ℕ) : ℝ) * ((2 * (k : ℝ) + 2) / (2 * (k : ℝ) + 1)) =
-        ((2 * k + 2 : ℕ) : ℝ) by push_cast; field_simp,
-      Real.rpow_natCast, heven.pow_abs]
+    have hexp : ((2 * k + 1 : ℕ) : ℝ) * ((2 * (k : ℝ) + 2) / (2 * (k : ℝ) + 1)) =
+        ((2 * k + 2 : ℕ) : ℝ) := by push_cast; field_simp
+    calc |x ^ (2 * k + 1)| ^ ((2 * (k : ℝ) + 2) / (2 * (k : ℝ) + 1))
+        = |x| ^ ((2 * k + 2 : ℕ) : ℝ) := by
+          rw [abs_pow, ← Real.rpow_natCast_mul (abs_nonneg x), hexp]
+      _ = x ^ (2 * k + 2) := by rw [Real.rpow_natCast, heven.pow_abs]
   have hpow₂ (x : ℝ) : |x| ^ (2 * (k : ℝ) + 2) = x ^ (2 * k + 2) := by
     rw [show 2 * (k : ℝ) + 2 = ((2 * k + 2 : ℕ) : ℝ) by push_cast; ring, Real.rpow_natCast,
       heven.pow_abs]
@@ -308,24 +313,10 @@ theorem integral_interpolating_empirical_variance_pow_le (D : ℝ) :
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         ∀ (k : ℕ),
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-        let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P_s := (P_g.prod P_z).prod P_z'
-        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-        let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (j : Fin M) : ℝ :=
-          Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j)
-        let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (∑ j : Fin M, u (S_fn ω x j)) +
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-        ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-            (((N : ℝ) + 1)⁻¹ *
-              ∑ j : Fin M, deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j) - r) ^ (2 * k)
-            ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s ≤
+        ∫ ω, ∫ σ : Fin 2 → 𝓢[M, N + 1],
+            (((N : ℝ) + 1)⁻¹ * ∑ j : Fin M, deriv u (S[N + 1, s, q](ω, σ 0, j)) *
+              deriv u (S[N + 1, s, q](ω, σ 1, j)) - r) ^ (2 * k)
+            ∂(Measure.pi fun _ : Fin 2 => ν[M, N + 1, u, s, q, r](ω)) ∂ℙ[M, N + 1] ≤
           ((M : ℝ) / ((N : ℝ) + 1) * (k : ℝ) * L / ((N : ℝ) + 1)) ^ k := by
   obtain ⟨K, hK0, h_ov⟩ := integral_interpolating_overlap_pow_le D
   obtain ⟨L, hL0, hL⟩ := exists_integral_partial_sum_pow_le D
@@ -338,7 +329,6 @@ theorem integral_interpolating_empirical_variance_pow_le (D : ℝ) :
       hu.measurable hu.le s q r ω
     have hr0 : r = 0 := by simp [hr]
     rcases k with _ | k <;> simp [hr0]
-  intro P_g P_z P_z' P_s μ_s S_fn E_s
   have hα0 : 0 ≤ ((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) := by positivity
   have hα_le {a : ℝ} (ha : a ≤ max K 1) : ((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) * a ≤ 1 :=
     (mul_le_mul_of_nonneg_left ha hα0).trans hα
@@ -351,8 +341,10 @@ theorem integral_interpolating_empirical_variance_pow_le (D : ℝ) :
       (((N : ℝ) + 1)⁻¹ * ∑ j, deriv u (a j) * deriv u (b j) - r) ^ (2 * k) =
         (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) ^ (2 * k) * (((M + 1 : ℕ) : ℝ)⁻¹ *
           ∑ j, (deriv u (a j) * deriv u (b j) - perceptronRhat u q)) ^ (2 * k) := by
-    rw [← mul_pow, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, hr]
+    have hsum : ∑ j, (deriv u (a j) * deriv u (b j) - perceptronRhat u q) =
+        ∑ j, deriv u (a j) * deriv u (b j) - ((M + 1 : ℕ) : ℝ) * perceptronRhat u q := by
+      simp [Finset.sum_sub_distrib]
+    rw [← mul_pow, hsum, hr]
     congr 1
     field_simp
   simp only [hscale, integral_const_mul]
@@ -380,26 +372,10 @@ theorem integral_interpolating_deriv_empirical_variance_le (D : ℝ) :
         ∀ {q r : ℝ},
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-        let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P_s := (P_g.prod P_z).prod P_z'
-        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-        let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k : Fin M) : ℝ :=
-          Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k)
-        let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (∑ k : Fin M, u (S_fn ω x k)) +
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-        let f (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (((N : ℝ) + 1)⁻¹ *
-            ∑ k : Fin M, deriv u (S_fn ω (σ 0) k) * deriv u (S_fn ω (σ 1) k)) - r
-        ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-            (f ω σ) ^ 2 ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s ≤
+        ∫ ω, ∫ σ : Fin 2 → 𝓢[M, N + 1],
+            (((N : ℝ) + 1)⁻¹ * ∑ j : Fin M, deriv u (S[N + 1, s, q](ω, σ 0, j)) *
+              deriv u (S[N + 1, s, q](ω, σ 1, j)) - r) ^ 2
+            ∂(Measure.pi fun _ : Fin 2 => ν[M, N + 1, u, s, q, r](ω)) ∂ℙ[M, N + 1] ≤
           L_var / ((N : ℝ) + 1) := by
   obtain ⟨K, L, -, hL0, h⟩ := integral_interpolating_empirical_variance_pow_le D
   refine ⟨max K 1, L, le_max_of_le_right zero_le_one, hL0, ?_⟩
@@ -426,28 +402,25 @@ theorem integral_perceptron_empirical_variance_pow_le (D : ℝ) :
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         ∀ (k : ℕ),
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let S_perc (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) (j : Fin M) : ℝ :=
-          (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)
         ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
             (((N : ℝ) + 1)⁻¹ *
-              ∑ j : Fin M, deriv u (S_perc g (σ 0) j) * deriv u (S_perc g (σ 1) j) - r) ^ (2 * k)
+              ∑ j : Fin M, deriv u (Sₚ[N + 1](g, σ 0, j)) * deriv u (Sₚ[N + 1](g, σ 1, j)) - r) ^
+                (2 * k)
             ∂(Measure.pi fun _ : Fin 2 =>
               (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-                fun τ : Fin (N + 1) → ℤˣ => ∑ j, u (S_perc g τ j))
-            ∂P_g ≤
+                fun τ : Fin (N + 1) → ℤˣ => ∑ j, u (Sₚ[N + 1](g, τ, j)))
+            ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) ≤
           ((M : ℝ) / ((N : ℝ) + 1) * (k : ℝ) * L / ((N : ℝ) + 1)) ^ k := by
   obtain ⟨K, L, hK0, hL0, h_interp⟩ := integral_interpolating_empirical_variance_pow_le D
   refine ⟨K, L, hK0, hL0, ?_⟩
-  intro N M u hd hb hα q r hq hr k P_g S_perc
+  intro N M u hd hb hα q r hq hr k
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
   have hs1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
   have h := h_interp N M hs1 hd hb hα hq hr k
-  dsimp only at h
   refine (integral_interpolating_eq_integral_perceptron (R := Fin 2) u q r fun g τ =>
-    (((N : ℝ) + 1)⁻¹ * ∑ j : Fin M, deriv u (S_perc g (τ 0) j) * deriv u (S_perc g (τ 1) j) - r) ^
-      (2 * k)).symm.trans_le (le_of_eq_of_le ?_ h)
-  simp only [S_perc, Real.sqrt_one, one_mul, sub_self, Real.sqrt_zero, zero_mul, add_zero]
+    (((N : ℝ) + 1)⁻¹ * ∑ j : Fin M, deriv u (Sₚ[N + 1](g, τ 0, j)) *
+      deriv u (Sₚ[N + 1](g, τ 1, j)) - r) ^ (2 * k)).symm.trans_le (le_of_eq_of_le ?_ h)
+  simp only [Real.sqrt_one, one_mul, sub_self, Real.sqrt_zero, zero_mul, add_zero]
 
 end SpinGlasses
 

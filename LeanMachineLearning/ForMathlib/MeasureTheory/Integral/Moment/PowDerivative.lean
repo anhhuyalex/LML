@@ -55,7 +55,9 @@ theorem hasDerivAt_integral_pow_of_dominated {f f' : ℝ → Ω → ℝ} {U : Se
     hU (eventually_of_mem hU fun t ht => (hf t ht).pow m) hint
     ((hf'.mul ((hf s hs).pow _)).const_mul _) ?_ ((hb.integrable_mul_pow _ hYm).const_mul _) ?_).2
   · filter_upwards [hfY, hf'b] with ω h h' t ht
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_pow, Nat.abs_cast]
+    have hnorm : ‖(m : ℝ) * (f' t ω * f t ω ^ (m - 1))‖ =
+        m * (|f' t ω| * |f t ω| ^ (m - 1)) := by simp
+    rw [hnorm]
     gcongr
     · exact (abs_nonneg _).trans (h' t ht)
     · exact h' t ht

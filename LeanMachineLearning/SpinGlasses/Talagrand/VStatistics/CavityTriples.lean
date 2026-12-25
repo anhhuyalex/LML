@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTriple
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
 
 /-!
 # The triple sum of the derivative and the last three constraints
@@ -31,7 +31,7 @@ remaining terms are all equal to the term `C` of the fixed triple, the book's `C
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function
-open scoped NNReal
+open scoped NNReal SpinGlasses.FieldEnergyNotation
 
 namespace SpinGlasses
 
@@ -66,100 +66,35 @@ theorem abs_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t : ℝ}
       Pold.map (fun g : Fin M → Fin N → ℝ => fun l => g (π l)) = Pold)
     {j₀ j₁ j₂ : Fin M} (h₀₁ : j₀ ≠ j₁) (h₀₂ : j₀ ≠ j₂) (h₁₂ : j₁ ≠ j₂)
     (f : (R → PerceptronSpin N) → ℝ) :
-    let ν (ω : SmartPathDisorder N M) :=
-      (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω)
-    let F (σ : R → SmartPathState N M) := f fun r => (σ r).1
-    let P := smartPathDisorder Pold v
-    |∑ k, ∫ ω, replicaPairAverage (ν ω) F (smartPathFieldKernel (pairFieldPartial c w) t ω k) ∂P -
-        c ^ 2 * ((M : ℝ) * (M - 1) * (M - 2)) *
-          ∫ ω, replicaPairAverage (ν ω) F (pairTripleKernel w t ω j₀ j₁ j₂) ∂P| ≤
+    |∑ k, ∫ ω, replicaPairAverage
+          ((smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
+          (fun σ : R → SmartPathState N M => f fun r => (σ r).1)
+          (smartPathFieldKernel (pairFieldPartial c w) t ω k) ∂smartPathDisorder Pold v -
+        c ^ 2 * ((M : ℝ) * (M - 1) * (M - 2)) * ∫ ω, replicaPairAverage
+          ((smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
+          (fun σ : R → SmartPathState N M => f fun r => (σ r).1)
+          (pairTripleKernel w t ω j₀ j₁ j₂) ∂smartPathDisorder Pold v| ≤
       c ^ 2 * (M : ℝ) ^ 2 * (2 * (Fintype.card R : ℝ) ^ 2 * D ^ 2 *
-        ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν ω) ∂P) := by
-  intro ν F P
-  have hE := measurable_smartPathFieldEnergy (N := N) (hu.toField (M := M) c).measurable t
+        𝔼ᴿ⟨|f fun r => (σ r).1|⟩[ω, σ; R, pairFieldEnergy c u, t, smartPathDisorder Pold v]) := by
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hFm : Measurable F := measurable_spin_only f
-  have hFb (σ : R → SmartPathState N M) : |F σ| ≤ C := hC _
-  set A := ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν ω) ∂P
-  set B := 2 * (Fintype.card R : ℝ) ^ 2 * D ^ 2 * A
-  set T : Fin M → Fin M → Fin M → ℝ := fun k₁ k₂ k₃ =>
-    ∫ ω, replicaPairAverage (ν ω) F (pairTripleKernel w t ω k₁ k₂ k₃) ∂P with hT
-  have hTint (k₁ k₂ k₃ : Fin M) : Integrable
-      (fun ω => replicaPairAverage (ν ω) F (pairTripleKernel w t ω k₁ k₂ k₃)) P :=
-    integrable_replicaPairAverage_tilted_of_bound (μ := smartPathBase N M) hE
-      (U := fun ω a b => pairTripleKernel w t ω k₁ k₂ k₃ a b)
-      (measurable_pairTripleKernel_joint hu.measurable_partial t k₁ k₂ k₃)
-      (fun ω a b => abs_pairTripleKernel_le hu.abs_partial_le t ω k₁ k₂ k₃ a b) hFm hFb
-  have hTb (k₁ k₂ k₃ : Fin M) : |T k₁ k₂ k₃| ≤ B :=
-    abs_integral_replicaPairAverage_tilted_le (μ := smartPathBase N M) hE
-      (U := fun ω a b => pairTripleKernel w t ω k₁ k₂ k₃ a b)
-      (fun ω a b => abs_pairTripleKernel_le hu.abs_partial_le t ω k₁ k₂ k₃ a b) hFm hFb
-  have hM : 3 ≤ M := by
-    have h := Finset.card_le_univ ({j₀, j₁, j₂} : Finset (Fin M))
-    rwa [Finset.card_insert_of_notMem (by simp [h₀₁, h₀₂]), Finset.card_pair h₁₂,
-      Fintype.card_fin] at h
-  -- The kernel `U_k` is `c²` times the double sum of the triple terms.
-  have hk (k : Fin M) :
-      ∫ ω, replicaPairAverage (ν ω) F (smartPathFieldKernel (pairFieldPartial c w) t ω k) ∂P =
-        c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k, T k k₂ k₃ := by
-    have hpt (ω : SmartPathDisorder N M) :
-        replicaPairAverage (ν ω) F (smartPathFieldKernel (pairFieldPartial c w) t ω k) =
-          c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
-            replicaPairAverage (ν ω) F (pairTripleKernel w t ω k k₂ k₃) := by
-      have hm (k₂ k₃ : Fin M) : Measurable (uncurry (pairTripleKernel (N := N) w t ω k k₂ k₃)) :=
-        (measurable_pairTripleKernel_joint hu.measurable_partial t k k₂ k₃).comp
-          (measurable_const.prodMk measurable_id)
-      have hb (k₂ k₃ : Fin M) (a b : SmartPathState N M) :=
-        abs_pairTripleKernel_le hu.abs_partial_le t ω k k₂ k₃ a b
-      rw [show smartPathFieldKernel (pairFieldPartial c w) t ω k = fun a b =>
-          c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
-            pairTripleKernel w t ω k k₂ k₃ a b from
-          funext₂ (smartPathFieldKernel_pairFieldPartial c w t ω k),
-        replicaPairAverage_const_mul,
-        replicaPairAverage_finset_sum _ hFm hFb _ (K := M * D ^ 2)
-          (U := fun k₂ a b => ∑ k₃ ∈ Finset.univ.erase k, pairTripleKernel w t ω k k₂ k₃ a b)
-          (fun k₂ _ => by exact Finset.measurable_sum _ fun k₃ _ => hm k₂ k₃)
-          (fun k₂ _ a b => (abs_sum_erase_le (fun k₃ => hb k₂ k₃ a b) k).trans_eq
-            (by rw [Fintype.card_fin]))]
-      congr 1
-      refine Finset.sum_congr rfl fun k₂ _ => ?_
-      exact replicaPairAverage_finset_sum _ hFm hFb _ (fun k₃ _ => hm k₂ k₃)
-        (fun k₃ _ a b => hb k₂ k₃ a b)
-    rw [integral_congr_ae (ae_of_all _ hpt), integral_const_mul,
-      integral_finsetSum _ fun k₂ _ => integrable_finsetSum _ fun k₃ _ => hTint k k₂ k₃]
-    congr 1
-    exact Finset.sum_congr rfl fun k₂ _ => integral_finsetSum _ fun k₃ _ => hTint k k₂ k₃
-  -- The terms with three distinct indices all equal the term of `(j₀, j₁, j₂)`.
-  have hdist (k : Fin M) (_ : k ∈ Finset.univ) (k₂ : Fin M) (hk₂ : k₂ ∈ Finset.univ.erase k)
-      (k₃ : Fin M) (hk₃ : k₃ ∈ (Finset.univ.erase k).erase k₂) : T k k₂ k₃ = T j₀ j₁ j₂ := by
-    simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hk₂ hk₃
-    obtain ⟨π, h0, h1, h2⟩ := exists_perm_triple h₀₁ h₀₂ h₁₂ (Ne.symm hk₂) (Ne.symm hk₃.2)
-      (Ne.symm hk₃.1)
-    have hperm := integral_replicaPairAverage_pairTripleKernel_perm (t := t) w v π
-      (pairFieldEnergy_comp_perm c u π) (hP π) f j₀ j₁ j₂
-    rw [h0, h1, h2] at hperm
-    exact hperm.symm
-  have hsum : ∑ k, ∫ ω, replicaPairAverage (ν ω) F
-      (smartPathFieldKernel (pairFieldPartial c w) t ω k) ∂P -
-        c ^ 2 * ((M : ℝ) * (M - 1) * (M - 2)) * T j₀ j₁ j₂ =
-      c ^ 2 * ∑ k, ∑ k₂ ∈ Finset.univ.erase k, T k k₂ k₂ := by
-    simp only [hk, ← Finset.mul_sum]
-    rw [Finset.sum_sum_erase_sum_erase_eq_of_eq_of_distinct _ T _ hdist]
-    simp only [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_mul,
-      Nat.cast_sub (by omega : 1 ≤ M), Nat.cast_sub (by omega : 2 ≤ M), Nat.cast_one,
-      Nat.cast_ofNat]
-    ring
-  rw [hsum, abs_mul, abs_of_nonneg (sq_nonneg c), mul_assoc]
-  refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (sq_nonneg c)
-  refine (Finset.sum_le_sum fun k _ => abs_sum_erase_le (fun k₂ => hTb k k₂ k₂) k).trans_eq ?_
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  ring
+  exact abs_sum_integral_replicaPairAverage_sub_le_of_perm
+    (measurable_smartPathFieldEnergy (hu.toField (M := M) c).measurable t)
+    (measurable_spin_only f) (fun σ => hC _)
+    (fun k₁ k₂ k₃ ω => pairTripleKernel w t ω k₁ k₂ k₃)
+    (measurable_pairTripleKernel_joint hu.measurable_partial t)
+    (fun k₁ k₂ k₃ ω => abs_pairTripleKernel_le hu.abs_partial_le t ω k₁ k₂ k₃)
+    (fun π => integral_replicaPairAverage_pairTripleKernel_perm w v π
+      (pairFieldEnergy_comp_perm c u π) (hP π) f)
+    (fun k ω => smartPathFieldKernel (pairFieldPartial c w) t ω k) c
+    (fun k ω => smartPathFieldKernel_pairFieldPartial c w t ω k) h₀₁ h₀₂ h₁₂
 
 /-- **(5.22).** For a two-body potential, exchangeable old rows and three distinct constraints,
 the derivative term `I = (1/N) ∑_k ν_t(f pd(U_k))` of the V-statistics smart path at the book's
 `c = 1/N` (the repository's `1/(N + 1)`) differs from `α³ C`, `α = M/N` and `C` the expected
 pair average of the triple term of `(j₀, j₁, j₂)` (the book's `C_{1,2}` (5.21)), by at most
-`(K/N) ν_t(|f|)` with `K = 8 n² D² α²`. -/
+`(K/N) ν_t(|f|)` with `K = 8 n² D² α²`. It is the abstract
+`abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm` with the exchangeability
+`integral_replicaPairAverage_pairTripleKernel_perm`. -/
 theorem abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t : ℝ}
     {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) (v : ℝ≥0)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
@@ -167,53 +102,31 @@ theorem abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t :
       Pold.map (fun g : Fin M → Fin N → ℝ => fun l => g (π l)) = Pold)
     {j₀ j₁ j₂ : Fin M} (h₀₁ : j₀ ≠ j₁) (h₀₂ : j₀ ≠ j₂) (h₁₂ : j₁ ≠ j₂)
     (f : (R → PerceptronSpin N) → ℝ) :
-    let ν (ω : SmartPathDisorder N M) := (smartPathBase N M).tilted
-      (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω)
-    let F (σ : R → SmartPathState N M) := f fun r => (σ r).1
-    let P := smartPathDisorder Pold v
-    |1 / ((N : ℝ) + 1) * ∑ k, ∫ ω, replicaPairAverage (ν ω) F
-          (smartPathFieldKernel (pairFieldPartial (1 / ((N : ℝ) + 1)) w) t ω k) ∂P -
-        ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 *
-          ∫ ω, replicaPairAverage (ν ω) F (pairTripleKernel w t ω j₀ j₁ j₂) ∂P| ≤
+    |1 / ((N : ℝ) + 1) * ∑ k, ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
+            (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
+          (fun σ : R → SmartPathState N M => f fun r => (σ r).1)
+          (smartPathFieldKernel (pairFieldPartial (1 / ((N : ℝ) + 1)) w) t ω k)
+          ∂smartPathDisorder Pold v -
+        ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 * ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
+            (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
+          (fun σ : R → SmartPathState N M => f fun r => (σ r).1)
+          (pairTripleKernel w t ω j₀ j₁ j₂) ∂smartPathDisorder Pold v| ≤
       8 * (Fintype.card R : ℝ) ^ 2 * D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 / ((N : ℝ) + 1) *
-        ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν ω) ∂P := by
-  intro ν F P
-  have h := abs_sum_integral_replicaPairAverage_pairFieldPartial_sub_le (t := t) hu
-    (1 / ((N : ℝ) + 1)) v hP h₀₁ h₀₂ h₁₂ f
+        𝔼ᴿ⟨|f fun r => (σ r).1|⟩[ω, σ; R, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t,
+          smartPathDisorder Pold v] := by
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hT0 := abs_integral_replicaPairAverage_tilted_le (μ := smartPathBase N M)
-    (measurable_smartPathFieldEnergy (N := N)
-      (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable t)
-    (P := P) (U := fun ω a b => pairTripleKernel w t ω j₀ j₁ j₂ a b)
-    (fun ω a b => abs_pairTripleKernel_le hu.abs_partial_le t ω j₀ j₁ j₂ a b)
-    (measurable_spin_only f) (C := C) fun σ => hC _
-  dsimp only at h
-  set c := 1 / ((N : ℝ) + 1) with hc
-  set X := ∑ k, ∫ ω, replicaPairAverage (ν ω) F
-    (smartPathFieldKernel (pairFieldPartial c w) t ω k) ∂P
-  set T0 := ∫ ω, replicaPairAverage (ν ω) F (pairTripleKernel w t ω j₀ j₁ j₂) ∂P
-  set B := 2 * (Fintype.card R : ℝ) ^ 2 * D ^ 2 *
-    ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν ω) ∂P
-  have hc0 : 0 ≤ c := by positivity
-  have hM : (3 : ℝ) ≤ M := by
-    have h := Finset.card_le_univ ({j₀, j₁, j₂} : Finset (Fin M))
-    rw [Finset.card_insert_of_notMem (by simp [h₀₁, h₀₂]), Finset.card_pair h₁₂,
-      Fintype.card_fin] at h
-    exact_mod_cast h
-  have hMc : (M : ℝ) / ((N : ℝ) + 1) = M * c := by rw [hc, mul_one_div]
-  have hsplit : c * X - (M * c) ^ 3 * T0 =
-      c * (X - c ^ 2 * ((M : ℝ) * (M - 1) * (M - 2)) * T0) -
-        c ^ 3 * (3 * (M : ℝ) ^ 2 - 2 * M) * T0 := by ring
-  rw [hMc, hsplit]
-  calc |c * (X - c ^ 2 * ((M : ℝ) * (M - 1) * (M - 2)) * T0) -
-        c ^ 3 * (3 * (M : ℝ) ^ 2 - 2 * M) * T0|
-      ≤ c * (c ^ 2 * (M : ℝ) ^ 2 * B) + c ^ 3 * (3 * (M : ℝ) ^ 2) * B := by
-        refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-        · rw [abs_mul, abs_of_nonneg hc0]
-          exact mul_le_mul_of_nonneg_left h hc0
-        · rw [abs_mul, abs_of_nonneg (mul_nonneg (by positivity) (by nlinarith))]
-          exact mul_le_mul (mul_le_mul_of_nonneg_left (by linarith) (by positivity)) hT0
-            (abs_nonneg _) (by positivity)
-    _ = _ := by ring
+  have h := abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm
+    (measurable_smartPathFieldEnergy (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable t)
+    (P := smartPathDisorder Pold v) (measurable_spin_only f) (fun σ => hC _)
+    (fun k₁ k₂ k₃ ω => pairTripleKernel w t ω k₁ k₂ k₃)
+    (measurable_pairTripleKernel_joint hu.measurable_partial t)
+    (fun k₁ k₂ k₃ ω => abs_pairTripleKernel_le hu.abs_partial_le t ω k₁ k₂ k₃)
+    (fun π => integral_replicaPairAverage_pairTripleKernel_perm w v π
+      (pairFieldEnergy_comp_perm _ u π) (hP π) f)
+    (fun k ω => smartPathFieldKernel (pairFieldPartial (1 / ((N : ℝ) + 1)) w) t ω k)
+    (one_div_nonneg.2 (by positivity : (0 : ℝ) ≤ (N : ℝ) + 1))
+    (fun k ω => smartPathFieldKernel_pairFieldPartial _ w t ω k) h₀₁ h₀₂ h₁₂
+  rw [mul_one_div] at h
+  exact h.trans_eq (by ring)
 
 end SpinGlasses

@@ -6,8 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityTerms
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsAverageMeasurability
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
 

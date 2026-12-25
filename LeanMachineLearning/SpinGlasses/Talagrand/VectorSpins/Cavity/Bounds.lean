@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
 
@@ -50,18 +50,8 @@ theorem abs_sum_spin_overlap_error_le_sqrt {d N : ℕ} (ξ : α → Fin d → �
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (Q : Fin d → Fin d → ℝ) (x y : Fin (N + 1) → α) :
     |∑ u, ∑ v, ξ (x (Fin.last N)) u * ξ (y (Fin.last N)) v *
         (skVectorCavityOverlap ξ N x y u v - Q u v)| ≤
-      d * Real.sqrt (∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2) := by
-  have hc := Matrix.sq_sum_mul_mul_le (fun u => ξ (x (Fin.last N)) u)
-    (fun v => ξ (y (Fin.last N)) v) (fun u v => skVectorCavityOverlap ξ N x y u v - Q u v)
-  have hS : 0 ≤ ∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2 :=
-    Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun v _ => sq_nonneg _
-  have hd : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  rw [← Real.sqrt_sq hd, ← Real.sqrt_mul (sq_nonneg _)]
-  refine Real.abs_le_sqrt (hc.trans ?_)
-  calc _ ≤ (d : ℝ) * d * ∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2 :=
-        mul_le_mul_of_nonneg_right (mul_le_mul (hbound _) (hbound _)
-          (Finset.sum_nonneg fun _ _ => sq_nonneg _) hd) hS
-    _ = _ := by ring
+      d * Real.sqrt (∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2) :=
+  abs_sum_sum_spin_mul_le_sqrt ξ hbound (x (Fin.last N)) (y (Fin.last N)) _
 
 /-- **The pointwise estimate of Corollary 1.12.5 (1.379).** The contraction of the cavity overlap
 error is at most `2 d²` when `‖Q‖_F ≤ d`. -/
@@ -83,37 +73,15 @@ section Avg
 
 variable {D : Type*} [Fintype D] [MeasurableSpace α] {Ω R : Type*} [MeasurableSpace Ω]
   [Fintype R] (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → D → ℝ)
-  (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ} (hr : 0 ≤ r)
+  (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ}
   (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
   {P : Measure Ω} [IsProbabilityMeasure P]
   {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : D → Ω → ℝ}
   (hgm : ∀ p, Measurable (g p)) (hg'm : ∀ i, Measurable (g' i)) (hYm : ∀ u, Measurable (Y u))
   (t : ℝ)
-include hξ hr hbound hgm hg'm hYm
+include hξ hbound hgm hg'm hYm
 
-/-- The Gibbs expectation `ν_t` of a finite sum of bounded measurable functions is the sum of the
-expectations. -/
-theorem skVectorCavityAverage_sum {ι : Type*} [Fintype ι]
-    (G : ι → (Option (Option R) → Fin (N + 1) → α) → ℝ) (hG : ∀ i, Measurable (G i))
-    (hGb : ∀ i, ∃ B, ∀ σ, |G i σ| ≤ B) :
-    skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ i, G i σ) =
-      ∑ i, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (G i) := by
-  have hint := fun i => integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ
-    N β ρ q
-    hgm hg'm
-    hYm t (G i) (hG i) (hGb i)
-  simp only [skVectorCavityAverage_def]
-  rw [← integral_finsetSum _ fun i _ => hint i]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-  have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
-    (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
-  refine integral_finsetSum _ fun i _ => ?_
-  obtain ⟨B, hB⟩ := hGb i
-  exact integrable_of_measurable_bound (m := Measure.pi fun _ : Option (Option R) =>
-    (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
-      (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t)) (hG i) hB
-
-omit [IsProbabilityMeasure μ] [IsProbabilityMeasure P] hξ hr hbound hgm hg'm hYm in
+omit [IsProbabilityMeasure μ] [IsProbabilityMeasure P] hξ hbound hgm hg'm hYm in
 /-- Scaling the observable scales the expectation. -/
 theorem skVectorCavityAverage_const_mul (c : ℝ)
     (G : (Option (Option R) → Fin (N + 1) → α) → ℝ) :
@@ -136,7 +104,7 @@ theorem abs_skVectorCavityAverage_le
   simp only [skVectorCavityAverage_def]
   rw [← Real.norm_eq_abs]
   refine norm_integral_le_of_norm_le hint (Filter.Eventually.of_forall fun ω => ?_)
-  have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
+  have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
   obtain ⟨B, hB⟩ := hHb
   exact norm_integral_le_of_norm_le (integrable_of_measurable_bound (m := Measure.pi
@@ -145,7 +113,7 @@ theorem abs_skVectorCavityAverage_le
     hH hB)
     (Filter.Eventually.of_forall fun σ => by simpa [Real.norm_eq_abs] using hGH σ)
 
-omit [IsProbabilityMeasure μ] [IsProbabilityMeasure P] hξ hr hbound hgm hg'm hYm in
+omit [IsProbabilityMeasure μ] [IsProbabilityMeasure P] hξ hbound hgm hg'm hYm in
 /-- `ν_t` is a positive functional. -/
 theorem skVectorCavityAverage_nonneg (G : (Option (Option R) → Fin (N + 1) → α) → ℝ)
     (hG : ∀ σ, 0 ≤ G σ) : 0 ≤ skVectorCavityAverage μ ξ N β ρ q P g g' Y t G :=
@@ -159,50 +127,24 @@ theorem abs_skVectorCavityAverage_mul_le
     |skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => G σ * H σ)| ≤
       Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => G σ ^ 2)) *
         Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => H σ ^ 2)) := by
-  set A := skVectorCavityAverage (R := R) μ ξ N β ρ q P g g' Y t with hAdef
-  simp only [sq]
-  have hexp : ∀ s : ℝ, A (fun σ => (G σ + s * H σ) * (G σ + s * H σ)) =
-      A (fun σ => G σ * G σ) + 2 * s * A (fun σ => G σ * H σ) +
-        s ^ 2 * A (fun σ => H σ * H σ) := by
-    intro s
-    have hGG := exists_abs_le_mul hGb hGb
-    have hGH := exists_abs_le_mul hGb hHb
-    have hHH := exists_abs_le_mul hHb hHb
-    have h3 := skVectorCavityAverage_sum (R := R) (P := P) (g := g) (g' := g') (Y := Y) μ ξ hξ hr
-      hbound N β ρ q hgm hg'm hYm t (ι := Fin 3)
-      (fun i σ => ![G σ * G σ, 2 * s * (G σ * H σ), s ^ 2 * (H σ * H σ)] i)
-      (by
-        intro i; fin_cases i
-        · exact hG.mul hG
-        · exact measurable_const.mul (hG.mul hH)
-        · exact measurable_const.mul (hH.mul hH))
-      (by
-        intro i; fin_cases i
-        · exact hGG
-        · exact exists_abs_le_mul (exists_abs_le_const _) hGH
-        · exact exists_abs_le_mul (exists_abs_le_const _) hHH)
-    simp only [Fin.sum_univ_three, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at h3
-    have e : (fun σ => (G σ + s * H σ) * (G σ + s * H σ)) = fun σ => G σ * G σ +
-        2 * s * (G σ * H σ) + s ^ 2 * (H σ * H σ) := funext fun σ => by ring
-    rw [e, hAdef, h3]
-    rw [skVectorCavityAverage_const_mul (R := R) μ ξ N β ρ q t, skVectorCavityAverage_const_mul]
-  have hnn : ∀ s : ℝ, 0 ≤ A (fun σ => G σ * G σ) + 2 * s * A (fun σ => G σ * H σ) +
-      s ^ 2 * A (fun σ => H σ * H σ) := fun s => by
-    rw [← hexp s]
-    exact skVectorCavityAverage_nonneg (R := R) (P := P) (g := g) (g' := g') (Y := Y) μ ξ N β ρ q
-      t _
-      fun σ => mul_self_nonneg _
-  have hdis := discrim_le_zero (a := A (fun σ => H σ * H σ)) (b := 2 * A (fun σ => G σ * H σ))
-    (c := A (fun σ => G σ * G σ)) fun s => by nlinarith [hnn s]
-  have hG2 := skVectorCavityAverage_nonneg (R := R) (P := P) (g := g) (g' := g') (Y := Y) μ ξ N β
-    ρ q
-    t (fun σ => G σ * G σ)
-    fun σ => mul_self_nonneg _
-  rw [← Real.sqrt_mul hG2]
-  refine Real.abs_le_sqrt ?_
-  rw [discrim_def] at hdis
-  nlinarith [hdis]
+  have hprob := fun ω => isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hbound N β ρ q
+    (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
+  have hint {f : (Option (Option R) → Fin (N + 1) → α) → ℝ} (hf : Measurable f)
+      (hfb : ∃ B, ∀ σ, |f σ| ≤ B) :=
+    integrable_integral_skVectorCavityAverage (P := P) μ ξ hξ N β ρ q hgm hg'm hYm t f hf hfb
+  have hsq {f : (Option (Option R) → Fin (N + 1) → α) → ℝ} (hf : Measurable f)
+      (hfb : ∃ B, ∀ σ, |f σ| ≤ B) := hint (hf.pow_const 2) (by
+    simpa only [sq] using exists_abs_le_mul hfb hfb)
+  have hLp {f : (Option (Option R) → Fin (N + 1) → α) → ℝ} (hf : Measurable f)
+      (hfb : ∃ B, ∀ σ, |f σ| ≤ B) (ω : Ω) : MemLp f 2 (Measure.pi fun _ : Option (Option R) =>
+        (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
+          (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t)) :=
+    hfb.elim fun B hB => .of_bound hf.aestronglyMeasurable B (ae_of_all _ hB)
+  exact (abs_integral_integral_mul_le_of_integral_sq_le (U := fun _ => G) (V := fun _ => H)
+    (hLp hG hGb) (hLp hH hHb) (hint (hG.mul hH) (exists_abs_le_mul hGb hHb)).1 (hsq hG hGb)
+    (hsq hH hHb) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+    (Real.sq_sqrt (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _)).ge
+    (Real.sq_sqrt (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _)).ge).2
 
 omit [IsProbabilityMeasure P] hgm hg'm hYm in
 /-- **Replica exchangeability of `ν_t`**: a function of two distinct replicas has the same
@@ -214,7 +156,7 @@ theorem skVectorCavityAverage_pair_eq {x y x' y' : Option (Option R)} (hxy : x �
       skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => φ (σ x') (σ y')) := by
   simp only [skVectorCavityAverage_def]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-  have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
+  have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
   exact integral_pi_pair_eq_of_aestronglyMeasurable _ hxy hxy' φ hφ.aestronglyMeasurable
 
@@ -227,145 +169,79 @@ theorem skVectorCavityAverage_diag_eq {x x' : Option (Option R)}
       skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => φ (σ x') (σ x')) := by
   simp only [skVectorCavityAverage_def]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-  have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
+  have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
   exact integral_pi_diag_eq_of_aestronglyMeasurable _ φ
     (hφ.comp (measurable_id.prodMk measurable_id)).aestronglyMeasurable
 
 end Avg
 
-section Book
-
-variable {d N : ℕ} {Ω R : Type*} [MeasurableSpace Ω] [Fintype R] [MeasurableSpace α]
-  (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
-  (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
-  (ρ q : Fin d → Fin d → ℝ) {P : Measure Ω} [IsProbabilityMeasure P]
-  {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
-  (hgm : ∀ p, Measurable (g p)) (hg'm : ∀ i, Measurable (g' i)) (hYm : ∀ u, Measurable (Y u))
-  (t : ℝ) (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ} (hFb : ∀ σ, |F σ| ≤ M)
-
-omit [MeasurableSpace α] [Fintype R] in
-theorem sum_skVectorCavityKernel_eq (x y : Option (Option R)) (Q : Fin d → Fin d → ℝ)
-    (σ : Option (Option R) → Fin (N + 1) → α) :
-    ∑ u, ∑ v, (F fun c => σ (some (some c))) * ξ (σ x (Fin.last N)) u *
-        ξ (σ y (Fin.last N)) v * (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v) =
-      (F fun c => σ (some (some c))) * ∑ u, ∑ v, ξ (σ x (Fin.last N)) u *
-        ξ (σ y (Fin.last N)) v * (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v) := by
-  simp only [Finset.mul_sum]
-  exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
-
-include hξ hbound hgm hg'm hYm hF hFb
-
-/-- The sum over the component indices of the book expectations of Eq. (1.376) is the expectation
-of `f` times the contraction of the overlap error against the two spins. -/
-theorem skVectorCavityAverage_sum_kernel_eq (x y : Option (Option R)) (Q : Fin d → Fin d → ℝ) :
-    ∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-        (F fun c => σ (some (some c))) * ξ (σ x (Fin.last N)) u * ξ (σ y (Fin.last N)) v *
-          (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v)) =
-      skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-        (F fun c => σ (some (some c))) * ∑ u, ∑ v, ξ (σ x (Fin.last N)) u *
-          ξ (σ y (Fin.last N)) v * (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v)) := by
-  have hbook := fun (u v : Fin d) =>
-    skVectorCavity_replica_term_eq (R := R) hξ (Nat.cast_nonneg d) hbound hF hFb x y Q u v
-  have hfun : (fun σ : Option (Option R) → Fin (N + 1) → α =>
-      (F fun c => σ (some (some c))) * ∑ u, ∑ v, ξ (σ x (Fin.last N)) u *
-        ξ (σ y (Fin.last N)) v * (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v)) =
-      fun σ => ∑ u, ∑ v, (F fun c => σ (some (some c))) * ξ (σ x (Fin.last N)) u *
-        ξ (σ y (Fin.last N)) v * (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v) :=
-    funext fun σ => (sum_skVectorCavityKernel_eq ξ F x y Q σ).symm
-  rw [hfun, skVectorCavityAverage_sum (R := R) (P := P) μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q
-    hgm hg'm hYm t (fun u σ => ∑ v,
-      (F fun c => σ (some (some c))) * ξ (σ x (Fin.last N)) u * ξ (σ y (Fin.last N)) v *
-        (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v))
-    (fun u => Finset.measurable_sum _ fun v _ => (hbook u v).1)
-    (fun u => exists_abs_le_sum _ fun v _ => (hbook u v).2)]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  exact (skVectorCavityAverage_sum (R := R) (P := P) μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hgm
-    hg'm hYm t (fun v σ =>
-      (F fun c => σ (some (some c))) * ξ (σ x (Fin.last N)) u * ξ (σ y (Fin.last N)) v *
-        (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v))
-    (fun v => (hbook u v).1) (fun v => (hbook u v).2)).symm
+/-- The expectation of a function of the old replicas does not depend on the extra replicas. -/
+theorem skVectorCavityAverage_old {D : Type*} [Fintype D] [MeasurableSpace α] {N : ℕ} {Ω R : Type*}
+    [MeasurableSpace Ω] [Fintype R] (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → D → ℝ)
+    (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ}
+    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (β : ℝ)
+    (ρ q : D → D → ℝ) (G : (R → Fin (N + 1) → α) → ℝ) (hG : Measurable G)
+    {P : Measure Ω} {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : D → Ω → ℝ} (t : ℝ) :
+    skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ : Option (Option R) → Fin (N + 1) → α =>
+        G fun c => σ (some (some c))) =
+      ∫ ω, ∫ σ : R → Fin (N + 1) → α, G σ ∂(Measure.pi fun _ : R =>
+        (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
+          (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t)) ∂P := by
+  simp only [skVectorCavityAverage_def]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
+  have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hbound N β ρ q
+    (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
+  exact integral_pi_comp_injective _ (ρ := fun c : R => some (some c))
+    (fun a b hab => Option.some_injective _ (Option.some_injective _ hab)) G hG.aestronglyMeasurable
 
 /-- **One term of Eq. (1.378)**: Cauchy--Schwarz in the spins and then for `ν_t`. -/
-theorem abs_skVectorCavityAverage_sum_kernel_le_sqrt (x y : Option (Option R)) (Q : Fin d → Fin d
-  → ℝ)
+theorem abs_skVectorCavityAverage_mul_kernel_le_sqrt {d N : ℕ} {Ω R : Type*} [MeasurableSpace Ω]
+    [Fintype R] [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
+    (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
+    (ρ q : Fin d → Fin d → ℝ) {P : Measure Ω} [IsProbabilityMeasure P]
+    {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
+    (hgm : ∀ p, Measurable (g p)) (hg'm : ∀ i, Measurable (g' i)) (hYm : ∀ u, Measurable (Y u))
+    (t : ℝ) (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ} (hFb : ∀ σ, |F σ| ≤ M)
+    (x y : Option (Option R)) (Q : Fin d → Fin d → ℝ)
     (hQ : ∑ u, ∑ v, Q u v ^ 2 ≤ (d : ℝ) ^ 2) :
-    |∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-        (F fun c => σ (some (some c))) * ξ (σ x (Fin.last N)) u * ξ (σ y (Fin.last N)) v *
-          (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v))| ≤
-      d * Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y t
+    |skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
+        F (fun c => σ (some (some c))) * skVectorCavityKernel ξ N β Q (σ x) (σ y))| ≤
+      β ^ 2 / 2 * d * (√(skVectorCavityAverage μ ξ N β ρ q P g g' Y t
           (fun σ => (F fun c => σ (some (some c))) ^ 2)) *
-        Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ u, ∑ v,
-          (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v) ^ 2)) := by
-  rw [skVectorCavityAverage_sum_kernel_eq (R := R) (P := P) μ ξ hξ hbound β ρ q hgm hg'm hYm t F
-    hF hFb
-    x y Q]
+        √(skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ u, ∑ v,
+          (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v) ^ 2))) := by
   set S : (Option (Option R) → Fin (N + 1) → α) → ℝ := fun σ => ∑ u, ∑ v,
     (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v) ^ 2 with hS
-  have hfm : Measurable fun σ : Option (Option R) → Fin (N + 1) → α =>
-      F fun c => σ (some (some c)) := hF.comp (measurable_pi_iff.2 fun c => measurable_pi_apply _)
-  have hSm : Measurable S := by
-    refine Finset.measurable_sum _ fun u _ => Finset.measurable_sum _ fun v _ => ?_
-    refine Measurable.pow_const (Measurable.sub ?_ measurable_const) 2
-    exact Measurable.comp (g := fun p : (Fin (N + 1) → α) × (Fin (N + 1) → α) =>
-      skVectorCavityOverlap ξ N p.1 p.2 u v)
-      (f := fun σ : Option (Option R) → Fin (N + 1) → α => (σ x, σ y))
-      (measurable_skVectorCavityOverlap hξ N u v)
-      ((measurable_pi_apply x).prodMk (measurable_pi_apply y))
-  have hS0 : ∀ σ, 0 ≤ S σ := fun σ =>
+  have hFm : Measurable fun σ : Option (Option R) → Fin (N + 1) → α =>
+      |F fun c => σ (some (some c))| := continuous_abs.measurable.comp (hF.comp (by fun_prop))
+  have hFab : ∃ B, ∀ σ : Option (Option R) → Fin (N + 1) → α,
+      |(|F fun c => σ (some (some c))|)| ≤ B := ⟨M, fun σ => (abs_abs _).trans_le (hFb _)⟩
+  have hSm : Measurable fun σ => √(S σ) := by
+    refine Real.continuous_sqrt.measurable.comp (Finset.measurable_sum _ fun u _ =>
+      Finset.measurable_sum _ fun v _ => Measurable.pow_const (Measurable.sub_const ?_ _) 2)
+    exact (measurable_skVectorCavityOverlap hξ N u v).comp
+      (f := fun σ : Option (Option R) → Fin (N + 1) → α => (σ x, σ y)) (by fun_prop)
+  have hSb : ∃ B, ∀ σ, |√(S σ)| ≤ B := ⟨√(4 * (d : ℝ) ^ 2), fun σ =>
+    (abs_of_nonneg (Real.sqrt_nonneg _)).trans_le
+      (Real.sqrt_le_sqrt (sum_sq_overlap_error_le ξ hbound Q hQ (σ x) (σ y)))⟩
+  have hS0 (σ : Option (Option R) → Fin (N + 1) → α) : 0 ≤ S σ :=
     Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun v _ => sq_nonneg _
-  have hSb : ∀ σ, S σ ≤ 4 * (d : ℝ) ^ 2 := fun σ =>
-    sum_sq_overlap_error_le ξ hbound Q hQ (σ x) (σ y)
-  have hsqm : Measurable fun σ : Option (Option R) → Fin (N + 1) → α => Real.sqrt (S σ) :=
-    Real.continuous_sqrt.measurable.comp hSm
-  have hsqb : ∃ B, ∀ σ : Option (Option R) → Fin (N + 1) → α, |Real.sqrt (S σ)| ≤ B :=
-    ⟨Real.sqrt (4 * (d : ℝ) ^ 2), fun σ => by
-      rw [abs_of_nonneg (Real.sqrt_nonneg _)]
-      exact Real.sqrt_le_sqrt (hSb σ)⟩
-  have hfa : Measurable fun σ : Option (Option R) → Fin (N + 1) → α =>
-      |F fun c => σ (some (some c))| := continuous_abs.measurable.comp hfm
-  have hfab : ∃ B, ∀ σ : Option (Option R) → Fin (N + 1) → α,
-      |(|F fun c => σ (some (some c))|)| ≤ B :=
-    ⟨M, fun σ => by simpa using hFb _⟩
-  -- step 1: pointwise bound by `d |f| √S`
-  have hmono := abs_skVectorCavityAverage_le (R := R) (P := P) (g := g) (g' := g') (Y := Y) μ ξ hξ
-    (Nat.cast_nonneg d) hbound N β ρ q hgm hg'm hYm t
-    (fun σ => (F fun c => σ (some (some c))) * ∑ u, ∑ v, ξ (σ x (Fin.last N)) u *
-      ξ (σ y (Fin.last N)) v * (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v))
-    (fun σ => d * (|F fun c => σ (some (some c))| * Real.sqrt (S σ)))
-    (measurable_const.mul (hfa.mul hsqm))
-    (exists_abs_le_mul (exists_abs_le_const _) (exists_abs_le_mul hfab hsqb))
-    (fun σ => by
-      rw [abs_mul]
-      calc |F fun c => σ (some (some c))| * |∑ u, ∑ v, ξ (σ x (Fin.last N)) u *
-            ξ (σ y (Fin.last N)) v * (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v)|
-          ≤ |F fun c => σ (some (some c))| * (d * Real.sqrt (S σ)) :=
-            mul_le_mul_of_nonneg_left (abs_sum_spin_overlap_error_le_sqrt ξ hbound Q (σ x) (σ y))
-              (abs_nonneg _)
-        _ = _ := by ring)
-  refine hmono.trans ?_
-  rw [skVectorCavityAverage_const_mul (R := R) (P := P) (g := g) (g' := g') (Y := Y) μ ξ N β ρ q t]
-  have hcs := abs_skVectorCavityAverage_mul_le (R := R) (P := P) (g := g) (g' := g') (Y := Y) μ ξ hξ
-    (Nat.cast_nonneg d) hbound N β ρ q hgm hg'm hYm t
-    (fun σ => |F fun c => σ (some (some c))|) (fun σ => Real.sqrt (S σ)) hfa hsqm hfab hsqb
-  have e1 : (fun σ : Option (Option R) → Fin (N + 1) → α => |F fun c => σ (some (some c))| ^ 2) =
-      fun σ => (F fun c => σ (some (some c))) ^ 2 := funext fun σ => sq_abs _
-  have e2 : (fun σ : Option (Option R) → Fin (N + 1) → α => Real.sqrt (S σ) ^ 2) = S :=
-    funext fun σ => Real.sq_sqrt (hS0 σ)
-  rw [e1, e2] at hcs
-  have hd : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  calc (d : ℝ) * skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-        (fun σ => |F fun c => σ (some (some c))| * Real.sqrt (S σ))
-      ≤ d * |skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-        (fun σ => |F fun c => σ (some (some c))| * Real.sqrt (S σ))| :=
-        mul_le_mul_of_nonneg_left (le_abs_self _) hd
-    _ ≤ d * (Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-          (fun σ => (F fun c => σ (some (some c))) ^ 2)) *
-        Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y t S)) :=
-        mul_le_mul_of_nonneg_left hcs hd
-    _ = _ := by ring
-
-end Book
+  have hc : 0 ≤ β ^ 2 / 2 * (d : ℝ) := by positivity
+  have hmono := abs_skVectorCavityAverage_le (P := P) μ ξ hξ hbound N β ρ q hgm hg'm hYm t
+    (fun σ => F (fun c => σ (some (some c))) * skVectorCavityKernel ξ N β Q (σ x) (σ y))
+    (fun σ => β ^ 2 / 2 * d * (|F fun c => σ (some (some c))| * √(S σ)))
+    (measurable_const.mul (hFm.mul hSm))
+    (exists_abs_le_mul (exists_abs_le_const _) (exists_abs_le_mul hFab hSb)) fun σ => by
+      have h := abs_sum_spin_overlap_error_le_sqrt ξ hbound Q (σ x) (σ y)
+      rw [skVectorCavityKernel_def, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ β ^ 2 / 2)]
+      calc _ ≤ |F fun c => σ (some (some c))| * (β ^ 2 / 2 * (d * √(S σ))) := by gcongr
+        _ = _ := by ring
+  have hcs := abs_skVectorCavityAverage_mul_le (P := P) μ ξ hξ hbound N β ρ q hgm hg'm hYm t
+    _ _ hFm hSm hFab hSb
+  simp only [sq_abs, Real.sq_sqrt (hS0 _)] at hcs
+  rw [skVectorCavityAverage_const_mul] at hmono
+  exact hmono.trans (mul_le_mul_of_nonneg_left ((le_abs_self _).trans hcs) hc)
 
 /-- **Corollary 1.12.5, Eq. (1.379)**, for any number `n` of replicas.  If the matrices `q`, `ρ`
 satisfy `‖q‖_F, ‖ρ‖_F ≤ d` (as the fixed point of Eqs. (1.372)--(1.373) does), the derivative of the
@@ -380,104 +256,34 @@ theorem abs_deriv_skVectorCavityAverage_le {d N : ℕ} {Ω R : Type*} [Measurabl
     (hFb : ∀ σ, |F σ| ≤ M)
     {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
-    (hG : HasGaussianLaw (fun ω (k : (FinPairs N ⊕ Fin N) ⊕ Fin d) =>
-      Sum.elim (Sum.elim (fun p => g p ω) fun i => g' i ω) (fun u => Y u ω) k) P)
-    (hgm : ∀ p, Measurable (g p)) (hg'm : ∀ i, Measurable (g' i)) (hYm : ∀ u, Measurable (Y u))
-    (hgg : ∀ k l : FinPairs N ⊕ Fin N,
-      ∫ ω, Sum.elim (fun p => g p ω) (fun i => g' i ω) k *
-        Sum.elim (fun p => g p ω) (fun i => g' i ω) l ∂P = if k = l then 1 else 0)
-    (hYY : ∀ u v, ∫ ω, Y u ω * Y v ω ∂P = β ^ 2 * q u v)
-    (hgY : ∀ (k : FinPairs N ⊕ Fin N) u,
-      ∫ ω, Sum.elim (fun p => g p ω) (fun i => g' i ω) k * Y u ω ∂P = 0)
-    (hg0 : ∀ p, ∫ ω, g p ω ∂P = 0) (hg'0 : ∀ i, ∫ ω, g' i ω ∂P = 0)
-    (hY0 : ∀ u, ∫ ω, Y u ω ∂P = 0) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
+    (hn : SKVectorCavityGaussianData P N β q g g' Y) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     |deriv (fun s => ∫ ω, ∫ σ : R → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : R =>
         (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
           (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) s)) ∂P) t| ≤
       2 * Fintype.card R * (2 * Fintype.card R + 1) * β ^ 2 * (d : ℝ) ^ 2 *
         skVectorCavityAverage μ ξ N β ρ q P g g' Y t
           (fun σ => |F fun c => σ (some (some c))|) := by
-  classical
-  rw [(hasDerivAt_skVectorCavityAverage μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hq F hF hFb
-    hG hgm
-    hg'm hYm hgg hYY hgY hg0 hg'0 hY0 ht0 ht1).deriv]
-  set J := Option (Option R) with hJ
-  have hfm : Measurable fun σ : J → Fin (N + 1) → α => F fun c => σ (some (some c)) :=
-    hF.comp (measurable_pi_iff.2 fun c => measurable_pi_apply _)
-  -- the key bound for one pair of replicas
-  have hT : ∀ (x y : J) (Q : Fin d → Fin d → ℝ), ∑ u, ∑ v, Q u v ^ 2 ≤ (d : ℝ) ^ 2 →
-      |∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-        (F fun c => σ (some (some c))) * ξ (σ x (Fin.last N)) u * ξ (σ y (Fin.last N)) v *
-          (skVectorCavityOverlap ξ N (σ x) (σ y) u v - Q u v))| ≤
-        2 * (d : ℝ) ^ 2 * skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-          (fun σ => |F fun c => σ (some (some c))|) := by
-    intro x y Q hQ
-    rw [skVectorCavityAverage_sum_kernel_eq (R := R) (P := P) μ ξ hξ hbound β ρ q hgm hg'm hYm t F
-      hF hFb x
-      y Q,
-      ← skVectorCavityAverage_const_mul (R := R) (P := P) (g := g) (g' := g') (Y := Y) μ ξ N
-      β ρ q t (2 * (d : ℝ) ^ 2) (fun σ : J → Fin (N + 1) → α => |F fun c => σ (some (some c))|)]
-    refine abs_skVectorCavityAverage_le μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hgm hg'm hYm t _ _
-      ((continuous_abs.measurable.comp hfm).const_mul _) ⟨2 * (d : ℝ) ^ 2 * M, fun σ => ?_⟩
-      fun σ => ?_
-    · rw [abs_mul, abs_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * (d : ℝ) ^ 2)]
-      exact mul_le_mul_of_nonneg_left (hFb _) (by positivity)
-    · rw [abs_mul, mul_comm (2 * (d : ℝ) ^ 2)]
-      exact mul_le_mul_of_nonneg_left
-        (abs_sum_spin_overlap_error_le ξ hbound Q hQ (σ x) (σ y)) (abs_nonneg _)
-  set K : ℝ := 2 * (d : ℝ) ^ 2 * skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-    (fun σ => |F fun c => σ (some (some c))|) with hK
-  have hQ1 : ∀ a b : R, ∑ u, ∑ v, (if a = b then ρ u v else q u v) ^ 2 ≤ (d : ℝ) ^ 2 := by
-    intro a b
-    by_cases h : a = b
-    · simpa only [h, ite_true] using hρ2
-    · simpa only [h, ite_false] using hq2
-  have hflat : ∀ (a b : R), |∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-      (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
-        ξ (σ (some (some b)) (Fin.last N)) v *
-        (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some (some b))) u v -
-          if a = b then ρ u v else q u v))| ≤ K := fun a b =>
-    hT (some (some a)) (some (some b)) _ (hQ1 a b)
-  have hA : |∑ a : R, ∑ b : R, ∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-      (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
-        ξ (σ (some (some b)) (Fin.last N)) v *
-        (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some (some b))) u v -
-          if a = b then ρ u v else q u v))| ≤ Fintype.card R * Fintype.card R * K := by
-    rw [mul_assoc]
-    exact Finset.abs_sum_le_card_mul_of_abs_le _ fun a =>
-      Finset.abs_sum_le_card_mul_of_abs_le _ fun b => hflat a b
-  have hB : |∑ a : R, ∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-      (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
-        ξ (σ (some none) (Fin.last N)) v *
-        (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some none)) u v - q u v))| ≤
-      Fintype.card R * K :=
-    Finset.abs_sum_le_card_mul_of_abs_le _ fun a => hT (some (some a)) (some none) q hq2
-  have hC := hT (some none) (some none) ρ hρ2
-  have hD := hT (some none) none q hq2
-  have key : ∀ a b c e : ℝ, |a - b - c + e| ≤ |a| + |b| + |c| + |e| := fun a b c e => by
-    have h1 := abs_add_le (a - b - c) e
-    have h2 := abs_sub (a - b) c
-    have h3 := abs_sub a b
-    linarith
-  refine (key _ _ _ _).trans ?_
-  rw [abs_mul (β ^ 2 / 2), abs_mul ((Fintype.card R : ℝ) * β ^ 2),
-    abs_mul ((Fintype.card R : ℝ) * (β ^ 2 / 2)),
-    abs_mul ((Fintype.card R : ℝ) * (Fintype.card R + 1) / 2 * β ^ 2)]
-  have e1 : |β ^ 2 / 2| = β ^ 2 / 2 := abs_of_nonneg (by positivity)
-  have e2 : |(Fintype.card R : ℝ) * β ^ 2| = Fintype.card R * β ^ 2 :=
-    abs_of_nonneg (by positivity)
-  have e3 : |(Fintype.card R : ℝ) * (β ^ 2 / 2)| = Fintype.card R * (β ^ 2 / 2) :=
-    abs_of_nonneg (by positivity)
-  have e4 : |(Fintype.card R : ℝ) * (Fintype.card R + 1) / 2 * β ^ 2| =
-      Fintype.card R * (Fintype.card R + 1) / 2 * β ^ 2 := abs_of_nonneg (by positivity)
-  rw [e1, e2, e3, e4]
-  have h1 := mul_le_mul_of_nonneg_left hA (by positivity : (0 : ℝ) ≤ β ^ 2 / 2)
-  have h2 := mul_le_mul_of_nonneg_left hB (by positivity : (0 : ℝ) ≤ Fintype.card R * β ^ 2)
-  have h3 := mul_le_mul_of_nonneg_left hC (by positivity : (0 : ℝ) ≤ Fintype.card R * (β ^ 2 / 2))
-  have h4 := mul_le_mul_of_nonneg_left hD
-    (by positivity : (0 : ℝ) ≤ Fintype.card R * (Fintype.card R + 1) / 2 * β ^ 2)
-  refine (add_le_add (add_le_add (add_le_add h1 h2) h3) h4).trans (le_of_eq ?_)
-  rw [hK]
+  obtain ⟨_⟩ : Nonempty (LinearOrder R) :=
+    ⟨LinearOrder.lift' (Fintype.equivFin R) (Fintype.equivFin R).injective⟩
+  have hker (Q : Fin d → Fin d → ℝ) (hQ : ∑ u, ∑ v, Q u v ^ 2 ≤ (d : ℝ) ^ 2)
+      (x y : Fin (N + 1) → α) : |skVectorCavityKernel ξ N β Q x y| ≤ β ^ 2 * (d : ℝ) ^ 2 := by
+    rw [skVectorCavityKernel_def, abs_mul, abs_of_nonneg (by positivity : 0 ≤ β ^ 2 / 2)]
+    refine (mul_le_mul_of_nonneg_left (abs_sum_spin_overlap_error_le ξ hbound Q hQ x y)
+      (by positivity)).trans_eq ?_
+    ring
+  rw [(hasDerivAt_skVectorCavityAverage_kernel μ ξ hξ hbound N β ρ q hq F hF hFb hn ht0 ht1).deriv,
+    skVectorCavityAverage_old μ ξ hξ hbound β ρ q (fun σ => |F σ|)
+      (continuous_abs.measurable.comp hF) t]
+  refine (abs_two_mul_integral_replicaPairAverage_add_le_integral_abs
+    (E := fun ω => skVectorCavityEnergy ξ N β ρ q (fun p => g p ω) (fun i => g' i ω)
+      (fun u => Y u ω) t)
+    (measurable_skVectorCavityEnergy_joint ξ hξ N β ρ q hn.measurable_old_coupling
+      hn.measurable_new_coupling hn.measurable_field t)
+    (fun ω => isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hbound N β ρ q _ _ _ t)
+    hF hFb (measurable_skVectorCavityKernel hξ N β q) (hker q hq2)
+    (H₁ := fun x => skVectorCavityKernel ξ N β ρ x x)
+    ((measurable_skVectorCavityKernel hξ N β ρ).comp (f := fun x => (x, x)) (by fun_prop))
+    fun x => hker ρ hρ2 x x).trans_eq ?_
   ring
 
 /-- **Corollary 1.12.5, Eq. (1.378)**, for `n = 2` replicas.  Here `ν_t(f²)`, the diagonal error
@@ -493,17 +299,7 @@ theorem abs_deriv_skVectorCavityAverage_le_sqrt {d N : ℕ} {Ω : Type*} [Measur
     (hFb : ∀ σ, |F σ| ≤ M)
     {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
-    (hG : HasGaussianLaw (fun ω (k : (FinPairs N ⊕ Fin N) ⊕ Fin d) =>
-      Sum.elim (Sum.elim (fun p => g p ω) fun i => g' i ω) (fun u => Y u ω) k) P)
-    (hgm : ∀ p, Measurable (g p)) (hg'm : ∀ i, Measurable (g' i)) (hYm : ∀ u, Measurable (Y u))
-    (hgg : ∀ k l : FinPairs N ⊕ Fin N,
-      ∫ ω, Sum.elim (fun p => g p ω) (fun i => g' i ω) k *
-        Sum.elim (fun p => g p ω) (fun i => g' i ω) l ∂P = if k = l then 1 else 0)
-    (hYY : ∀ u v, ∫ ω, Y u ω * Y v ω ∂P = β ^ 2 * q u v)
-    (hgY : ∀ (k : FinPairs N ⊕ Fin N) u,
-      ∫ ω, Sum.elim (fun p => g p ω) (fun i => g' i ω) k * Y u ω ∂P = 0)
-    (hg0 : ∀ p, ∫ ω, g p ω ∂P = 0) (hg'0 : ∀ i, ∫ ω, g' i ω ∂P = 0)
-    (hY0 : ∀ u, ∫ ω, Y u ω ∂P = 0) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
+    (hn : SKVectorCavityGaussianData P N β q g g' Y) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     |deriv (fun s => ∫ ω, ∫ σ : Fin 2 → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : Fin 2 =>
         (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
           (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) s)) ∂P) t| ≤
@@ -515,107 +311,40 @@ theorem abs_deriv_skVectorCavityAverage_le_sqrt {d N : ℕ} {Ω : Type*} [Measur
           Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ u, ∑ v,
             (skVectorCavityOverlap ξ N (σ (some (some (0 : Fin 2))))
               (σ (some (some (1 : Fin 2)))) u v - q u v) ^ 2))) := by
-  rw [(hasDerivAt_skVectorCavityAverage μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hq F hF hFb
-    hG hgm
-    hg'm hYm hgg hYY hgY hg0 hg'0 hY0 ht0 ht1).deriv]
-  have hφ : ∀ Q : Fin d → Fin d → ℝ, Measurable fun p : (Fin (N + 1) → α) × (Fin (N + 1) → α) =>
-      ∑ u, ∑ v, (skVectorCavityOverlap ξ N p.1 p.2 u v - Q u v) ^ 2 := fun Q =>
+  have hφ (Q : Fin d → Fin d → ℝ) :
+      Measurable fun p : (Fin (N + 1) → α) × (Fin (N + 1) → α) =>
+        ∑ u, ∑ v, (skVectorCavityOverlap ξ N p.1 p.2 u v - Q u v) ^ 2 :=
     Finset.measurable_sum _ fun u _ => Finset.measurable_sum _ fun v _ =>
-      Measurable.pow_const (Measurable.sub (measurable_skVectorCavityOverlap hξ N u v)
-        measurable_const) 2
-  set AF := skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-    (fun σ => (F fun c => σ (some (some c))) ^ 2) with hAF
-  set Ad := skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ u, ∑ v,
-    (skVectorCavityOverlap ξ N (σ (some (some (0 : Fin 2)))) (σ (some (some (0 : Fin 2)))) u v -
-      ρ u v) ^ 2) with hAd
-  set Ao := skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ u, ∑ v,
-    (skVectorCavityOverlap ξ N (σ (some (some (0 : Fin 2)))) (σ (some (some (1 : Fin 2)))) u v -
-      q u v) ^ 2) with hAo
-  have hdiag : ∀ x : Option (Option (Fin 2)), skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-      (fun σ => ∑ u, ∑ v, (skVectorCavityOverlap ξ N (σ x) (σ x) u v - ρ u v) ^ 2) = Ad :=
-    fun x => skVectorCavityAverage_diag_eq (R := Fin 2) (P := P) (g := g) (g' := g') (Y := Y) μ ξ hξ
-      (Nat.cast_nonneg d) hbound N β ρ q t (φ := fun a b => ∑ u, ∑ v,
-        (skVectorCavityOverlap ξ N a b u v - ρ u v) ^ 2) (hφ ρ)
-  have hoff : ∀ x y : Option (Option (Fin 2)), x ≠ y → skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-      (fun σ => ∑ u, ∑ v, (skVectorCavityOverlap ξ N (σ x) (σ y) u v - q u v) ^ 2) = Ao :=
-    fun x y hxy => skVectorCavityAverage_pair_eq (R := Fin 2) (P := P) (g := g) (g' := g') (Y :=
-      Y) μ
-      ξ hξ (Nat.cast_nonneg d) hbound N β ρ q t hxy (by simp) (φ := fun a b => ∑ u, ∑ v,
-        (skVectorCavityOverlap ξ N a b u v - q u v) ^ 2) (hφ q)
-  set Td := d * Real.sqrt AF * Real.sqrt Ad with hTd
-  set To := d * Real.sqrt AF * Real.sqrt Ao with hTo
-  have term := fun (x y : Option (Option (Fin 2))) (Q : Fin d → Fin d → ℝ)
-    (hQ : ∑ u, ∑ v, Q u v ^ 2 ≤ (d : ℝ) ^ 2) =>
-    abs_skVectorCavityAverage_sum_kernel_le_sqrt (R := Fin 2) (P := P) μ ξ hξ hbound β ρ q hgm
-      hg'm hYm t F hF hFb
-      x y Q hQ
-  have tX : ∀ a b : Fin 2, |∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-      (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
-        ξ (σ (some (some b)) (Fin.last N)) v *
-        (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some (some b))) u v -
-          if a = b then ρ u v else q u v))| ≤ if a = b then Td else To := by
-    intro a b
-    by_cases h : a = b
-    · subst h
-      simpa only [ite_true, hdiag] using term (some (some a)) (some (some a)) ρ hρ2
-    · have := term (some (some a)) (some (some b)) q hq2
-      rw [hoff _ _ (by simpa using h)] at this
-      simpa only [h, ite_false] using this
-  have tY : ∀ a : Fin 2, |∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-      (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
-        ξ (σ (some none) (Fin.last N)) v *
-        (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some none)) u v - q u v))| ≤ To := by
-    intro a
-    have := term (some (some a)) (some none) q hq2
-    rwa [hoff _ _ (by simp)] at this
-  have tZ := term (some none) (some none) ρ hρ2
-  rw [hdiag] at tZ
-  have tW := term (some none) none q hq2
-  rw [hoff _ _ (by simp)] at tW
-  have hTd0 : 0 ≤ Td := by positivity
-  have hTo0 : 0 ≤ To := by positivity
-  have hsumA : |∑ a : Fin 2, ∑ b : Fin 2, ∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-      (fun σ => (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
-        ξ (σ (some (some b)) (Fin.last N)) v *
-        (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some (some b))) u v -
-          if a = b then ρ u v else q u v))| ≤ 2 * Td + 2 * To := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    refine (Finset.sum_le_sum fun a _ => (Finset.abs_sum_le_sum_abs _ _).trans
-      (Finset.sum_le_sum fun b _ => tX a b)).trans (le_of_eq ?_)
-    simp [Fin.sum_univ_two]
-    ring
-  have hsumB : |∑ a : Fin 2, ∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t
-      (fun σ => (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
-        ξ (σ (some none) (Fin.last N)) v *
-        (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some none)) u v - q u v))| ≤
-      2 * To := by
-    simpa using Finset.abs_sum_le_card_mul_of_abs_le _ tY
-  have key : ∀ a b c e : ℝ, |a - b - c + e| ≤ |a| + |b| + |c| + |e| := fun a b c e => by
-    have h1 := abs_add_le (a - b - c) e
-    have h2 := abs_sub (a - b) c
-    have h3 := abs_sub a b
-    linarith
-  refine (key _ _ _ _).trans ?_
-  rw [abs_mul (β ^ 2 / 2), abs_mul ((Fintype.card (Fin 2) : ℝ) * β ^ 2),
-    abs_mul ((Fintype.card (Fin 2) : ℝ) * (β ^ 2 / 2)),
-    abs_mul ((Fintype.card (Fin 2) : ℝ) * (Fintype.card (Fin 2) + 1) / 2 * β ^ 2)]
-  simp only [Fintype.card_fin]
-  have e1 : |β ^ 2 / 2| = β ^ 2 / 2 := abs_of_nonneg (by positivity)
-  have e2 : |((2 : ℕ) : ℝ) * β ^ 2| = 2 * β ^ 2 := by
-    rw [abs_of_nonneg (by positivity)]; norm_num
-  have e3 : |((2 : ℕ) : ℝ) * (β ^ 2 / 2)| = β ^ 2 := by
-    rw [abs_of_nonneg (by positivity)]; norm_num; ring
-  have e4 : |((2 : ℕ) : ℝ) * (((2 : ℕ) : ℝ) + 1) / 2 * β ^ 2| = 3 * β ^ 2 := by
-    rw [abs_of_nonneg (by positivity)]; norm_num
-  rw [e1, e2, e3, e4]
-  have hβ : 0 ≤ β ^ 2 := sq_nonneg β
-  have h1 := mul_le_mul_of_nonneg_left hsumA (by positivity : (0 : ℝ) ≤ β ^ 2 / 2)
-  have h2 := mul_le_mul_of_nonneg_left hsumB (by positivity : (0 : ℝ) ≤ 2 * β ^ 2)
-  have h3 := mul_le_mul_of_nonneg_left tZ hβ
-  have h4 := mul_le_mul_of_nonneg_left tW (by positivity : (0 : ℝ) ≤ 3 * β ^ 2)
-  have : 8 * β ^ 2 * d * Real.sqrt AF * (Real.sqrt Ad + Real.sqrt Ao) = 8 * β ^ 2 * (Td + To) := by
-    rw [hTd, hTo]; ring
-  rw [this]
-  linarith [h1, h2, h3, h4, mul_nonneg hβ hTd0, mul_nonneg hβ hTo0]
+      ((measurable_skVectorCavityOverlap hξ N u v).sub_const _).pow_const 2
+  obtain ⟨A, hA⟩ := exists_abs_skVectorCavityKernel_le hbound N β q
+  obtain ⟨A₁, hA₁⟩ := exists_abs_skVectorCavityKernel_le hbound N β ρ
+  have term := abs_skVectorCavityAverage_mul_kernel_le_sqrt (P := P) μ ξ hξ hbound β ρ q
+    hn.measurable_old_coupling hn.measurable_new_coupling hn.measurable_field t F hF hFb
+  have hoff {x y : Option (Option (Fin 2))} (hxy : x ≠ y) := skVectorCavityAverage_pair_eq (P := P)
+    (g := g) (g' := g') (Y := Y) μ ξ hξ hbound N β ρ q t hxy
+    (by simp : some (some (0 : Fin 2)) ≠ some (some 1))
+    (fun a b => ∑ u, ∑ v, (skVectorCavityOverlap ξ N a b u v - q u v) ^ 2) (hφ q)
+  have hdiag (x : Option (Option (Fin 2))) := skVectorCavityAverage_diag_eq (P := P)
+    (g := g) (g' := g') (Y := Y) μ ξ hξ hbound N β ρ q t (x := x) (x' := some (some (0 : Fin 2)))
+    (fun a b => ∑ u, ∑ v, (skVectorCavityOverlap ξ N a b u v - ρ u v) ^ 2) (hφ ρ)
+  rw [(hasDerivAt_skVectorCavityAverage_kernel μ ξ hξ hbound N β ρ q hq F hF hFb hn ht0 ht1).deriv]
+  refine (abs_two_mul_integral_replicaPairAverage_add_le
+    (E := fun ω => skVectorCavityEnergy ξ N β ρ q (fun p => g p ω) (fun i => g' i ω)
+      (fun u => Y u ω) t)
+    (measurable_skVectorCavityEnergy_joint ξ hξ N β ρ q hn.measurable_old_coupling
+      hn.measurable_new_coupling hn.measurable_field t)
+    (fun ω => isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hbound N β ρ q _ _ _ t)
+    hF hFb (measurable_skVectorCavityKernel hξ N β q) hA
+    (H₁ := fun x => skVectorCavityKernel ξ N β ρ x x)
+    ((measurable_skVectorCavityKernel hξ N β ρ).comp (f := fun x => (x, x)) (by fun_prop))
+    (fun x => hA₁ x x) (fun x y hxy => (term x y q hq2).trans_eq (by rw [hoff hxy]))
+    fun o => (term (some o) (some o) ρ hρ2).trans_eq (by rw [hdiag])).trans ?_
+  have h0 : 0 ≤ β ^ 2 * d * √(skVectorCavityAverage μ ξ N β ρ q P g g' Y t
+      (fun σ => (F fun c => σ (some (some c))) ^ 2)) *
+      √(skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ u, ∑ v,
+        (skVectorCavityOverlap ξ N (σ (some (some (0 : Fin 2)))) (σ (some (some (0 : Fin 2))))
+          u v - ρ u v) ^ 2)) := by positivity
+  simp only [Fintype.card_fin, Nat.cast_ofNat]
+  linarith
 
 end SpinGlasses

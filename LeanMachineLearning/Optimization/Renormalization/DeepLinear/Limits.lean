@@ -31,7 +31,7 @@ particular the depth `L` may grow with the width `n` as long as `L / n → 0`.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Filter TauCeti.Probability
+open Matrix MeasureTheory ProbabilityTheory Filter TauCeti.Probability
 open scoped NNReal Topology Kronecker
 
 namespace NeuralNetwork
@@ -68,8 +68,10 @@ theorem tendsto_prod_one_add_div_of_tendsto_length_div {h w : I → ℕ}
     simpa [Function.comp_def] using (Real.continuous_exp.tendsto _).comp (hw.const_mul 2)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h1
     (fun i => one_le_prod_one_add_div _) fun i => ?_
-  rw [List.map_replicate, List.prod_replicate, mul_div_left_comm, Real.exp_natCast_mul, add_comm]
-  exact pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) _
+  calc ((List.replicate (h i) (w i)).map fun k : ℕ => 1 + 2 / (k : ℝ)).prod
+      = (2 / (w i : ℝ) + 1) ^ h i := by rw [List.map_replicate, List.prod_replicate, add_comm]
+    _ ≤ Real.exp (2 / w i) ^ h i := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) _
+    _ = Real.exp (2 * ((h i : ℝ) / w i)) := by rw [mul_div_left_comm, Real.exp_natCast_mul]
 
 namespace MLPShape
 

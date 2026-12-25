@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProdRight
 
 /-!
 # A fresh field centered at its mean: second-order cavity estimates
@@ -66,6 +67,15 @@ theorem measurable_integral_kernel_prod {ν' : Measure Ξ} [IsProbabilityMeasure
   have := (hg.stronglyMeasurable.integral_kernel_prod_right'
     (κ := κ ×ₖ Kernel.const Ω ν')).measurable
   simpa only [Kernel.prod_apply, Kernel.const_apply] using this
+
+/-- The averages against `κ ω ⊗ ν'` of a bounded jointly measurable observable are integrable in
+`ω`. -/
+theorem integrable_integral_kernel_prod {ν' : Measure Ξ} [IsProbabilityMeasure ν']
+    {g : Ω → α × Ξ → ℝ} (hg : Measurable fun p : Ω × (α × Ξ) => g p.1 p.2) {C : ℝ}
+    (hgb : ∀ ω x, |g ω x| ≤ C) :
+    Integrable (fun ω => ∫ x, g ω x ∂((κ ω).prod ν')) P :=
+  integrable_of_measurable_bound (measurable_integral_kernel_prod hg)
+    fun ω => abs_integral_le_of_forall_abs_le _ (hgb ω)
 
 /-- Integrals against `κ ω ⊗ ν'` of an observable with an extra parameter `z` are jointly
 measurable in `(ω, z)`. -/
@@ -131,6 +141,17 @@ theorem measurable_and_abs_le_of_integral_integral_eq : Measurable G ∧ ∀ ξ,
       abs_integral_le_of_forall_abs_le (κ ω) fun a => hFb ω a ξ
 
 include hF hFb hG in
+/-- The fluctuation `F - G` of a bounded measurable field about its mean is jointly measurable and
+bounded by `2 B`. -/
+theorem measurable_and_abs_sub_mean_le :
+    (Measurable fun p : Ω × (α × Ξ) => F p.1 p.2.1 p.2.2 - G p.2.2) ∧
+      ∀ ω (x : α × Ξ), |F ω x.1 x.2 - G x.2| ≤ 2 * B := by
+  obtain ⟨hGm, hGb⟩ := measurable_and_abs_le_of_integral_integral_eq hF hFb hG
+  exact ⟨(hF.comp (by fun_prop : Measurable fun p : Ω × (α × Ξ) => ((p.1, p.2.1), p.2.2))).sub
+    (hGm.comp (by fun_prop)), fun ω x =>
+      (abs_sub _ _).trans ((add_le_add (hFb _ _ _) (hGb _)).trans_eq (two_mul B).symm)⟩
+
+include hF hFb hG in
 /-- **The first-order term of a centered fresh field vanishes.** For any law `ν'` of the fresh
 coordinate and a bounded measurable `h`, the environment average of `⟨h(ξ) (F - G)⟩` under
 `κ ω ⊗ ν'` is zero. -/
@@ -189,74 +210,42 @@ theorem abs_integral_log_integral_integral_exp_sub_le {S : ℝ}
     |∫ ω, Real.log (∫ ξ, ∫ a, Real.exp (F ω a ξ) ∂κ ω ∂ν) ∂P -
       Real.log (∫ ξ, Real.exp (G ξ) ∂ν)| ≤ Real.exp (2 * B) / 2 * S := by
   obtain ⟨hGm, hGb⟩ := measurable_and_abs_le_of_integral_integral_eq hF hFb hG
+  obtain ⟨hAm, hAb⟩ := measurable_and_abs_sub_mean_le hF hFb hG
   have hGi : Integrable (fun ξ => Real.exp (G ξ)) ν :=
     integrable_exp_of_ae_le hGm.aemeasurable (ae_of_all _ fun ξ => (le_abs_self _).trans (hGb ξ))
-  set ν' := ν.tilted G
+  let ν' := ν.tilted G
   have : IsProbabilityMeasure ν' := isProbabilityMeasure_tilted hGi
-  -- the fluctuation and its moments
-  set A : Ω → α × Ξ → ℝ := fun ω x => F ω x.1 x.2 - G x.2 with hAdef
-  have hAm : Measurable fun p : Ω × (α × Ξ) => A p.1 p.2 :=
-    (hF.comp (by fun_prop : Measurable fun p : Ω × (α × Ξ) => ((p.1, p.2.1), p.2.2))).sub
-      (hGm.comp (by fun_prop))
-  have hAb (ω : Ω) (x : α × Ξ) : |A ω x| ≤ 2 * B :=
-    (abs_sub _ _).trans ((add_le_add (hFb _ _ _) (hGb _)).trans_eq (two_mul B).symm)
-  have hAsec (ω : Ω) : Measurable (A ω) := hAm.comp (measurable_const.prodMk measurable_id)
+  -- the fluctuation
+  let A (ω : Ω) (x : α × Ξ) : ℝ := F ω x.1 x.2 - G x.2
+  have hAsec (ω : Ω) : Measurable (A ω) := hAm.comp measurable_prodMk_left
   -- the splitting of the log-partition function
-  have hsplit (ω : Ω) : Real.log (∫ ξ, ∫ a, Real.exp (F ω a ξ) ∂κ ω ∂ν) =
-      Real.log (∫ ξ, Real.exp (G ξ) ∂ν) + Real.log (∫ x, Real.exp (A ω x) ∂((κ ω).prod ν')) := by
-    have hFω : Measurable fun x : Ξ × α => F ω x.2 x.1 :=
-      hF.comp (by fun_prop : Measurable fun x : Ξ × α => ((ω, x.2), x.1))
-    have hea : Integrable (fun x : Ξ × α => Real.exp (G x.1 + (F ω x.2 x.1 - G x.1)))
-        (ν.prod (κ ω)) := by
-      simp only [add_sub_cancel]
-      exact integrable_exp_of_ae_le hFω.aemeasurable
+  have hsplit (ω : Ω) : Real.log (∫ ξ, ∫ a, Real.exp (F ω a ξ) ∂κ ω ∂ν) -
+      Real.log (∫ ξ, Real.exp (G ξ) ∂ν) = Real.log (∫ x, Real.exp (A ω x) ∂((κ ω).prod ν')) := by
+    have hea : Integrable (fun x : Ξ × α => Real.exp (F ω x.2 x.1)) (ν.prod (κ ω)) :=
+      integrable_exp_of_ae_le
+        (hF.comp (by fun_prop : Measurable fun x : Ξ × α => ((ω, x.2), x.1))).aemeasurable
         (ae_of_all _ fun x => (le_abs_self _).trans (hFb _ _ _))
     have h := log_integral_exp_prod_add_sub_log_integral_exp (μ := ν) (ν := κ ω) (e := G)
-      (a := fun x : Ξ × α => F ω x.2 x.1 - G x.1) hGi hea
-    simp only [add_sub_cancel] at h hea
-    rw [integral_prod _ hea] at h
-    have hAi : Integrable (fun x => Real.exp (A ω x)) ((κ ω).prod ν') :=
-      integrable_exp_of_ae_le (hAsec ω).aemeasurable
-        (ae_of_all _ fun x => (le_abs_self _).trans (hAb ω x))
-    rw [eq_add_of_sub_eq' h, integral_prod _ hAi]
-  simp_rw [hsplit]
-  rw [integral_add (integrable_const _), integral_const, probReal_univ, one_smul,
-    add_sub_cancel_left]
-  swap
-  · refine Integrable.of_bound ((measurable_integral_kernel_prod (ν' := ν')
-      (g := fun ω x => Real.exp (A ω x)) hAm.exp).log).aestronglyMeasurable (2 * B)
-      (ae_of_all _ fun ω => ?_)
-    exact abs_log_integral_exp_le_of_ae_abs_le (hAsec ω).aemeasurable (ae_of_all _ (hAb ω))
-  -- first and second moments of the fluctuation
-  have hY : ∫ ω, ∫ x, A ω x ∂((κ ω).prod ν') ∂P = 0 := by
-    simpa only [one_mul] using integral_integral_kernel_prod_mul_sub_eq_zero hF hFb hG
+      (a := fun x : Ξ × α => F ω x.2 x.1 - G x.1) hGi (by simpa only [add_sub_cancel] using hea)
+    simp only [add_sub_cancel] at h
+    rw [← integral_prod _ hea, h, integral_prod _ (integrable_exp_of_ae_le (hAsec ω).aemeasurable
+      (ae_of_all _ fun x => (le_abs_self _).trans (hAb ω x)))]
+  have hlog : Integrable (fun ω => Real.log (∫ ξ, ∫ a, Real.exp (F ω a ξ) ∂κ ω ∂ν)) P := by
+    simp only [fun ω => sub_eq_iff_eq_add.1 (hsplit ω)]
+    exact (integrable_of_measurable_bound (measurable_integral_kernel_prod hAm.exp).log fun ω =>
+      abs_log_integral_exp_le_of_ae_abs_le (hAsec ω).aemeasurable
+        (ae_of_all _ (hAb ω))).add (integrable_const _)
+  rw [← integral_sub_const_of_isProbabilityMeasure _ _ _ hlog]
+  simp only [hsplit]
+  refine (abs_integral_le_const_mul_integral_of_abs_sub_le P (integrable_integral_kernel_prod hAm
+    hAb) ?_ (integrable_integral_kernel_prod (hAm.pow_const 2) (C := (2 * B) ^ 2) fun ω x => ?_)
+    (ae_of_all _ fun ω => abs_log_integral_exp_sub_integral_le (hAsec ω).aemeasurable
+      (ae_of_all _ (hAb ω)))).trans (mul_le_mul_of_nonneg_left
+        (integral_integral_kernel_prod_sq_sub_le hF hFb hG hS) (by positivity))
+  · simpa only [one_mul] using integral_integral_kernel_prod_mul_sub_eq_zero hF hFb hG
       (ν' := ν') (h := fun _ => (1 : ℝ)) measurable_const (C := 1) fun _ => by norm_num
-  have hW : ∫ ω, ∫ x, A ω x ^ 2 ∂((κ ω).prod ν') ∂P ≤ S :=
-    integral_integral_kernel_prod_sq_sub_le hF hFb hG hS
-  have hX (ω : Ω) : |Real.log (∫ x, Real.exp (A ω x) ∂((κ ω).prod ν')) -
-      ∫ x, A ω x ∂((κ ω).prod ν')| ≤ Real.exp (2 * B) / 2 * ∫ x, A ω x ^ 2 ∂((κ ω).prod ν') :=
-    abs_log_integral_exp_sub_integral_le (hAsec ω).aemeasurable (ae_of_all _ (hAb ω))
-  have hYi : Integrable (fun ω => ∫ x, A ω x ∂((κ ω).prod ν')) P :=
-    Integrable.of_bound (measurable_integral_kernel_prod hAm).aestronglyMeasurable (2 * B)
-      (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le _ (hAb ω))
-  have hWi : Integrable (fun ω => ∫ x, A ω x ^ 2 ∂((κ ω).prod ν')) P :=
-    Integrable.of_bound (measurable_integral_kernel_prod (hAm.pow_const 2)).aestronglyMeasurable
-      ((2 * B) ^ 2) (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le _ fun x => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hAb ω x) 2)
-  have hXi : Integrable (fun ω => Real.log (∫ x, Real.exp (A ω x) ∂((κ ω).prod ν'))) P :=
-    Integrable.of_bound ((measurable_integral_kernel_prod (ν' := ν')
-      (g := fun ω x => Real.exp (A ω x)) hAm.exp).log).aestronglyMeasurable (2 * B)
-      (ae_of_all _ fun ω =>
-        abs_log_integral_exp_le_of_ae_abs_le (hAsec ω).aemeasurable (ae_of_all _ (hAb ω)))
-  have e : ∫ ω, Real.log (∫ x, Real.exp (A ω x) ∂((κ ω).prod ν')) ∂P =
-      ∫ ω, (Real.log (∫ x, Real.exp (A ω x) ∂((κ ω).prod ν')) -
-        ∫ x, A ω x ∂((κ ω).prod ν')) ∂P := by
-    rw [integral_sub hXi hYi, hY, sub_zero]
-  rw [e]
-  refine (abs_integral_le_integral_abs).trans ?_
-  refine (integral_mono (hXi.sub hYi).abs (hWi.const_mul _) hX).trans ?_
-  rw [integral_const_mul]
-  exact mul_le_mul_of_nonneg_left hW (by positivity)
+  · rw [abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hAb ω x) 2
 
 include hF hFb hG in
 /-- **Second-order cavity estimate for an observable of the fresh coordinate.** If the fresh
@@ -272,100 +261,55 @@ theorem abs_integral_integral_tilted_prod_sub_le {S : ℝ}
     |∫ ω, ∫ x, f x.2 ∂(((κ ω).prod ν).tilted fun x => F ω x.1 x.2) ∂P -
       ∫ ξ, f ξ ∂(ν.tilted G)| ≤ 3 * Real.exp (4 * B) * Bf * S := by
   obtain ⟨hGm, hGb⟩ := measurable_and_abs_le_of_integral_integral_eq hF hFb hG
+  obtain ⟨hAm, hAb⟩ := measurable_and_abs_sub_mean_le hF hFb hG
   have hBf : 0 ≤ Bf := (abs_nonneg _).trans (hfb (ν.nonempty_of_neZero.some))
   have hGi : Integrable (fun ξ => Real.exp (G ξ)) ν :=
     integrable_exp_of_ae_le hGm.aemeasurable (ae_of_all _ fun ξ => (le_abs_self _).trans (hGb ξ))
-  set ν' := ν.tilted G
+  let ν' := ν.tilted G
   have : IsProbabilityMeasure ν' := isProbabilityMeasure_tilted hGi
-  set A : Ω → α × Ξ → ℝ := fun ω x => F ω x.1 x.2 - G x.2 with hAdef
-  have hAm : Measurable fun p : Ω × (α × Ξ) => A p.1 p.2 :=
-    (hF.comp (by fun_prop : Measurable fun p : Ω × (α × Ξ) => ((p.1, p.2.1), p.2.2))).sub
-      (hGm.comp (by fun_prop))
-  have hAb (ω : Ω) (x : α × Ξ) : |A ω x| ≤ 2 * B :=
-    (abs_sub _ _).trans ((add_le_add (hFb _ _ _) (hGb _)).trans_eq (two_mul B).symm)
-  have hAsec (ω : Ω) : Measurable (A ω) := hAm.comp (measurable_const.prodMk measurable_id)
-  have hFm' : Measurable fun p : Ω × (α × Ξ) => F p.1 p.2.1 p.2.2 :=
-    hF.comp (by fun_prop : Measurable fun p : Ω × (α × Ξ) => ((p.1, p.2.1), p.2.2))
+  let A (ω : Ω) (x : α × Ξ) : ℝ := F ω x.1 x.2 - G x.2
+  have hAsec (ω : Ω) : Measurable (A ω) := hAm.comp measurable_prodMk_left
   have hfm : Measurable fun x : α × Ξ => f x.2 := hf.comp measurable_snd
-  -- measurability of the averages under the joint law
-  have hTm : Measurable fun ω => ∫ x, f x.2 ∂(((κ ω).prod ν).tilted fun x => F ω x.1 x.2) := by
+  have hTi : Integrable (fun ω => ∫ x, f x.2 ∂(((κ ω).prod ν).tilted fun x => F ω x.1 x.2)) P := by
     have := (Kernel.stronglyMeasurable_integral_tilted (κ ×ₖ Kernel.const Ω ν)
-      (e := fun ω x => F ω x.1 x.2) (Y := fun _ x => f x.2) hFm'
+      (e := fun ω x => F ω x.1 x.2) (Y := fun _ x => f x.2)
+      (hF.comp (by fun_prop : Measurable fun p : Ω × (α × Ξ) => ((p.1, p.2.1), p.2.2)))
       (hfm.comp measurable_snd).stronglyMeasurable).measurable
-    simpa only [Kernel.prod_apply, Kernel.const_apply] using this
+    simp only [Kernel.prod_apply, Kernel.const_apply] at this
+    exact integrable_of_measurable_bound this fun ω =>
+      abs_integral_tilted_le_of_forall_abs_le hBf fun _ => hfb _
   -- the joint law is the tilt of `κ ω ⊗ ν_G` by the fluctuation
   have htilt (ω : Ω) : (((κ ω).prod ν).tilted fun x => F ω x.1 x.2) =
       ((κ ω).prod ν').tilted (A ω) := by
-    have h1 : (κ ω).prod ν' = ((κ ω).prod ν).tilted fun x => G x.2 := by
-      have := Measure.tilted_prod_tilted (μ := κ ω) (ν := ν) (f := fun _ => (0 : ℝ)) (g := G)
-      simpa only [tilted_const, zero_add] using this
-    have hGi' : Integrable (fun x : α × Ξ => Real.exp (G x.2)) ((κ ω).prod ν) :=
-      integrable_exp_of_ae_le (hGm.comp measurable_snd).aemeasurable
-        (ae_of_all _ fun x => (le_abs_self _).trans (hGb _))
-    rw [h1, tilted_tilted hGi']
-    congr 1
-    funext x
-    simp only [Pi.add_apply, hAdef]
-    ring
-  simp_rw [htilt]
-  simp_rw [htilt] at hTm
-  -- the expansion at each environment
-  set mf := ∫ ξ, f ξ ∂ν'
-  have hmf (ω : Ω) : ∫ x, f x.2 ∂((κ ω).prod ν') = mf := by
-    rw [integral_prod _ (Integrable.of_bound hfm.aestronglyMeasurable Bf
-      (ae_of_all _ fun x => hfb _))]
-    simp only [integral_const, probReal_univ, one_smul, mf]
-  have hL2 (ω : Ω) := abs_integral_tilted_sub_sub_covariance_le (μ := (κ ω).prod ν')
-    hfm.aestronglyMeasurable (ae_of_all _ fun x => hfb x.2) (hAsec ω).aemeasurable
-    (ae_of_all _ (hAb ω))
-  simp_rw [hmf] at hL2
-  -- first and second moments of the fluctuation
-  have hY : ∫ ω, ∫ x, A ω x ∂((κ ω).prod ν') ∂P = 0 := by
-    simpa only [one_mul] using integral_integral_kernel_prod_mul_sub_eq_zero hF hFb hG
+    rw [Measure.prod_tilted_right_tilted _ hGm hGi]
+    simp only [A, add_sub_cancel]
+  have hmf (ω : Ω) : ∫ x, f x.2 ∂((κ ω).prod ν') = ∫ ξ, f ξ ∂ν' := by
+    rw [integral_fun_snd, probReal_univ, one_smul]
+  have hfYi := integrable_integral_kernel_prod (κ := κ) (P := P) (ν' := ν')
+    (g := fun ω x => f x.2 * A ω x) ((hfm.comp measurable_snd).mul hAm)
+    fun ω x => abs_mul_le_mul_of_abs_le (hfb _) (hAb ω x)
+  have hYi := integrable_integral_kernel_prod (κ := κ) (P := P) (ν' := ν') hAm hAb
+  rw [← integral_sub_const_of_isProbabilityMeasure _ _ _ hTi]
+  -- expand at each environment; the covariance of `f` with the fluctuation averages out
+  refine (abs_integral_le_const_mul_integral_of_abs_sub_le P
+    (hfYi.sub (hYi.const_mul (∫ ξ, f ξ ∂ν'))) ?_ (integrable_integral_kernel_prod
+      (hAm.pow_const 2) (C := (2 * B) ^ 2) fun ω x => ?_)
+    (ae_of_all _ fun ω => ?_)).trans (mul_le_mul_of_nonneg_left
+        (integral_integral_kernel_prod_sq_sub_le (ν' := ν') hF hFb hG hS) (by positivity))
+  · rw [integral_sub' hfYi (hYi.const_mul _), integral_const_mul]
+    have hY := integral_integral_kernel_prod_mul_sub_eq_zero hF hFb hG
       (ν' := ν') (h := fun _ => (1 : ℝ)) measurable_const (C := 1) fun _ => by norm_num
-  have hfY : ∫ ω, ∫ x, f x.2 * A ω x ∂((κ ω).prod ν') ∂P = 0 :=
-    integral_integral_kernel_prod_mul_sub_eq_zero hF hFb hG hf hfb
-  have hW : ∫ ω, ∫ x, A ω x ^ 2 ∂((κ ω).prod ν') ∂P ≤ S :=
-    integral_integral_kernel_prod_sq_sub_le hF hFb hG hS
-  have hYi : Integrable (fun ω => ∫ x, A ω x ∂((κ ω).prod ν')) P :=
-    Integrable.of_bound (measurable_integral_kernel_prod hAm).aestronglyMeasurable (2 * B)
-      (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le _ (hAb ω))
-  have hfYi : Integrable (fun ω => ∫ x, f x.2 * A ω x ∂((κ ω).prod ν')) P :=
-    Integrable.of_bound (measurable_integral_kernel_prod
-      ((hfm.comp measurable_snd).mul hAm)).aestronglyMeasurable (Bf * (2 * B))
-      (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le _ fun x =>
-        abs_mul_le_mul_of_abs_le (hfb _) (hAb ω x))
-  have hWi : Integrable (fun ω => ∫ x, A ω x ^ 2 ∂((κ ω).prod ν')) P :=
-    Integrable.of_bound (measurable_integral_kernel_prod (hAm.pow_const 2)).aestronglyMeasurable
-      ((2 * B) ^ 2) (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le _ fun x => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hAb ω x) 2)
-  have hTi : Integrable (fun ω => ∫ x, f x.2 ∂(((κ ω).prod ν').tilted (A ω))) P :=
-    Integrable.of_bound hTm.aestronglyMeasurable Bf (ae_of_all _ fun ω => by
-      have : IsProbabilityMeasure (((κ ω).prod ν').tilted (A ω)) :=
-        isProbabilityMeasure_tilted_of_ae_le (hAsec ω).aemeasurable
-          (ae_of_all _ fun x => (le_abs_self _).trans (hAb ω x))
-      exact abs_integral_le_of_forall_abs_le _ fun x => hfb x.2)
-  set Cov : Ω → ℝ := fun ω => ∫ x, f x.2 * A ω x ∂((κ ω).prod ν') -
-    mf * ∫ x, A ω x ∂((κ ω).prod ν')
-  have hCi : Integrable Cov P := hfYi.sub (hYi.const_mul mf)
-  have hC0 : ∫ ω, Cov ω ∂P = 0 := by
-    simp only [Cov]
-    rw [integral_sub hfYi (hYi.const_mul mf), integral_const_mul, hfY, hY, mul_zero, sub_zero]
-  have e : ∫ ω, ∫ x, f x.2 ∂(((κ ω).prod ν').tilted (A ω)) ∂P - mf =
-      ∫ ω, (∫ x, f x.2 ∂(((κ ω).prod ν').tilted (A ω)) - mf - Cov ω) ∂P := by
-    have hTi' : Integrable
-        (fun ω => ∫ x, f x.2 ∂(((κ ω).prod ν').tilted (A ω)) - mf) P :=
-      hTi.sub (integrable_const mf)
-    rw [integral_sub hTi' hCi, hC0, sub_zero, integral_sub_const_of_isProbabilityMeasure _ _ _ hTi]
-  rw [e]
-  refine (abs_integral_le_integral_abs).trans ?_
-  refine (integral_mono ((hTi.sub (integrable_const mf)).sub hCi).abs
-    (hWi.const_mul (3 * Real.exp (4 * B) * Bf)) fun ω => ?_).trans ?_
-  · have := hL2 ω
-    rw [show 2 * (2 * B) = 4 * B by ring] at this
-    exact this
-  rw [integral_const_mul]
-  exact mul_le_mul_of_nonneg_left hW (by positivity)
+    simp only [one_mul] at hY
+    have hfY := integral_integral_kernel_prod_mul_sub_eq_zero hF hFb hG (ν' := ν') hf hfb
+    rw [hfY, hY, mul_zero, sub_zero]
+  · rw [abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hAb ω x) 2
+  · have h := abs_integral_tilted_sub_sub_covariance_le (μ := (κ ω).prod ν')
+      hfm.aestronglyMeasurable (ae_of_all _ fun x => hfb x.2) (hAsec ω).aemeasurable
+      (ae_of_all _ (hAb ω))
+    rw [hmf, ← mul_assoc 2 2 B, show (2 * 2 : ℝ) = 4 by norm_num] at h
+    simp only [htilt]
+    exact h
 
 end Centered
 
@@ -414,9 +358,8 @@ theorem abs_integral_integral_log_integral_integral_exp_sub_le :
     have hi : Integrable (fun x : Ξ × α => Real.exp (F ω x.2 z x.1)) (ν.prod (κ ω)) :=
       integrable_exp_of_ae_le hFs.aemeasurable
         (ae_of_all _ fun x => (le_abs_self _).trans (hFb _ _ _ _))
-    change |Real.log (∫ ξ, ∫ a, Real.exp (F ω a z ξ) ∂κ ω ∂ν)| ≤ B
-    rw [← integral_prod _ hi]
-    exact abs_log_integral_exp_le_of_ae_abs_le hFs.aemeasurable (ae_of_all _ fun x => hFb _ _ _ _)
+    exact (congrArg (fun y => |Real.log y|) (integral_prod _ hi).symm).trans_le
+      (abs_log_integral_exp_le_of_ae_abs_le hFs.aemeasurable (ae_of_all _ fun x => hFb _ _ _ _))
   · exact (hGm.exp.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable.log
 
 include hF hFb hG hS in

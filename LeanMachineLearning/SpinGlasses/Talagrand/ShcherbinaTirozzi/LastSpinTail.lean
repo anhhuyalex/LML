@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.Euclidea
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCoordinateMoment
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
@@ -253,129 +255,66 @@ theorem abs_integral_shcherbinaTirozziCavityGibbs_last_le {κ h r rBar t y D : �
           |(∑ k, (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) *
               ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂ν) +
             (h * g₀ (Fin.last N) + Real.sqrt (1 - t) * y)| / (2 * κ) := by
-  have hum : ∀ k, Measurable (u k) := fun k => (hu k).measurable_of_univ
-  set a : Fin M → (Fin N → ℝ) → ℝ := fun k ρ =>
-    (Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i with ha
-  set c : Fin M → ℝ := fun k =>
-    (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) with hc
-  set V : (Fin N → ℝ) → ℝ := fun ρ =>
-    h * (∑ i : Fin N, g₀ i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2 with hV
-  set κt : ℝ := κ + (1 - t) * (r - rBar) / 2 with hκt
-  set d : ℝ := h * g₀ (Fin.last N) + Real.sqrt (1 - t) * y with hd
-  have hκκ : κ ≤ κt := le_add_of_nonneg_right (div_nonneg hq two_pos.le)
-  have hκt0 : 0 < κt := hκ.trans_le hκκ
-  have ham : ∀ k, Measurable (a k) := fun k =>
-    (Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).const_mul _).const_mul _
-  have hVm : Measurable V :=
-    ((Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).const_mul _).const_mul _).sub
-      ((Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).pow_const 2).const_mul _)
+  have hum (k : Fin M) : Measurable (u k) := (hu k).measurable_of_univ
+  -- the energy of the first `N` spins without the constraints
+  obtain ⟨V, hV⟩ : ∃ V : (Fin N → ℝ) → ℝ, ∀ ρ, V ρ =
+      h * (∑ i : Fin N, g₀ i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2 := ⟨_, fun _ => rfl⟩
+  have hVc : ConcaveOn ℝ Set.univ V := by
+    refine (((h • ∑ i : Fin N, g₀ i.castSucc • (LinearMap.proj i : (Fin N → ℝ) →ₗ[ℝ] ℝ)).concaveOn
+      convex_univ).sub ((ConvexOn.sum convex_univ
+      (f := fun i (ρ : Fin N → ℝ) => ρ i ^ 2) Finset.univ fun i _ =>
+        (even_two.convexOn_pow (𝕜 := ℝ)).comp_linearMap
+          (LinearMap.proj i : (Fin N → ℝ) →ₗ[ℝ] ℝ)).smul hκ.le)).congr
+      fun ρ _ => ?_
+    simp [hV]
   have hVi : Integrable fun ρ => Real.exp (V ρ) := by
-    have h1 := integrable_exp_add_neg_mul_sq_norm_add_inner (E := ℝ^N) (U := fun _ => 0)
-      measurable_const (fun _ => le_rfl) hκ (WithLp.toLp 2 fun i : Fin N => h * g₀ i.castSucc)
-    have h2 := ((PiLp.volume_preserving_toLp (Fin N)).integrable_comp_emb
-      (MeasurableEquiv.toLp 2 (Fin N → ℝ)).measurableEmbedding).2 h1
-    refine h2.congr (ae_of_all _ fun ρ => congrArg Real.exp ?_)
+    have h1 := integrable_exp_neg_mul_sq_norm_add_inner (E := ℝ^N) hκ
+      (WithLp.toLp 2 fun i : Fin N => h * g₀ i.castSucc)
+    refine (((PiLp.volume_preserving_toLp (Fin N)).integrable_comp_emb
+      (MeasurableEquiv.toLp 2 (Fin N → ℝ)).measurableEmbedding).2 h1).congr
+      (ae_of_all _ fun ρ => congrArg Real.exp ?_)
     simp only [hV, EuclideanSpace.inner_toLp_const_mul_eq, EuclideanSpace.real_norm_sq_eq]
     ring
-  set f : ℝ → ℝ := fun x =>
-    Real.log (∫ ρ, Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ)) with hf
-  have hslice : ∀ x, Integrable fun ρ => Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ) :=
-    fun x => hVi.mono' ((Finset.measurable_sum _ fun k _ =>
-      (hum k).comp ((ham k).add_const _)).add hVm).exp.aestronglyMeasurable (ae_of_all _ fun ρ => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_exp.2 (add_le_of_nonpos_left (Finset.sum_nonpos fun k _ => hu0 k _)))
-  have hfd : ∀ x, HasDerivAt f (∑ k, c k * ∫ ρ, deriv (u k) (a k ρ + c k * x)
-      ∂(volume.tilted fun ρ => (∑ k, u k (a k ρ + c k * x)) + V ρ)) x := fun x =>
-    hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed hud hu0 hD ham c hVi x
-  have hfc : ConcaveOn ℝ Set.univ f := by
-    refine concaveOn_log_integral_exp volume
-      (F := fun p : (Fin N → ℝ) × ℝ => (∑ k, u k (a k p.1 + c k * p.2)) + V p.1) ?_ hslice
-    obtain ⟨π, hπ⟩ : ∃ π : Fin N → (Fin N → ℝ) × ℝ →ₗ[ℝ] ℝ, ∀ i p, π i p = p.1 i :=
-      ⟨fun i => LinearMap.proj i ∘ₗ LinearMap.fst ℝ (Fin N → ℝ) ℝ, fun _ _ => rfl⟩
-    set ℓ : Fin M → (Fin N → ℝ) × ℝ →ₗ[ℝ] ℝ := fun k =>
-      (Real.sqrt (N + 1))⁻¹ • (∑ i : Fin N, g k i.castSucc • π i) +
-        c k • LinearMap.snd ℝ (Fin N → ℝ) ℝ with hℓdef
-    have hℓ : ∀ k p, ℓ k p = a k p.1 + c k * p.2 := fun k p => by
-      simp [hℓdef, ha, hπ, LinearMap.sum_apply]
-    have hfields : ConcaveOn ℝ Set.univ (∑ k, u k ∘ ℓ k) :=
-      Finset.sum_induction _ (ConcaveOn ℝ Set.univ) (fun _ _ => ConcaveOn.add)
-        (concaveOn_const 0 convex_univ) fun k _ => (hu k).comp_linearMap (ℓ k)
-    have hsq : ConvexOn ℝ Set.univ (∑ i, (fun x : ℝ => x ^ 2) ∘ π i) :=
-      Finset.sum_induction _ (ConvexOn ℝ Set.univ) (fun _ _ => ConvexOn.add)
-        (convexOn_const 0 convex_univ) fun i _ => even_two.convexOn_pow.comp_linearMap (π i)
-    have hfield := (h • ∑ i : Fin N, g₀ i.castSucc • π i).concaveOn
-      (convex_univ (𝕜 := ℝ) (E := (Fin N → ℝ) × ℝ))
-    refine ((hfields.add hfield).sub (hsq.smul hκ.le)).congr fun p _ => ?_
-    simp [Finset.sum_apply, hℓ, hπ, hV]
-    ring
-  obtain ⟨e, hmp, he1, he2'⟩ := EuclideanSpace.exists_measurableEquiv_last N
-  have he2 : ∀ σ i, (e σ).2 i = σ i.castSucc := fun σ i => congrFun (he2' σ) i
-  set E : ℝ × (Fin N → ℝ) → ℝ := fun p =>
-    ((∑ k, u k (a k p.2 + c k * p.1)) + V p.2) + (-(κt * p.1 ^ 2) + d * p.1) with hE
-  have hHE : ∀ σ : ℝ^(N + 1), -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ =
-      E (e σ) := fun σ => by
-    rw [neg_shcherbinaTirozziCavityHamiltonian_split]
-    simp only [hE, ha, hc, hV, hκt, hd, he1, he2]
-  have hEi : Integrable (fun p => Real.exp (E p)) (volume.prod volume) := by
-    have h1 := integrable_exp_neg_shcherbinaTirozziCavityHamiltonian (h := h) (y := y) hκ hq hum
-      hu0 g g₀
-    refine (hmp.integrable_comp_emb e.measurableEmbedding).1
-      (h1.congr (ae_of_all _ fun σ => ?_))
-    simp only [Function.comp_apply, hHE]
-  have hmean : ∫ σ, σ (Fin.last N) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ => E (e σ)) =
-      ∫ x, x ∂((volume : Measure ℝ).tilted fun x => f x - κt * x ^ 2 + d * x) := by
-    have h1 := map_tilted_measurableEquiv (μ := (volume : Measure (ℝ^(N + 1))))
-      (ν := volume.prod volume) e hmp (e := fun σ => E (e σ))
-    have h2 : (fun σ => E (e σ)) ∘ e.symm = E :=
-      funext fun p => congrArg E (e.apply_symm_apply p)
-    rw [h2] at h1
-    have h3 : ∫ σ, σ (Fin.last N) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ => E (e σ)) =
-        ∫ p, p.1 ∂((volume.prod volume).tilted E) := by
-      rw [← h1, integral_map_equiv]
-      simp only [he1]
-    have h4 : (fun x => Real.log (∫ ρ, Real.exp (E (x, ρ)))) =
-        fun x => f x - κt * x ^ 2 + d * x := funext fun x => by
-      have h5 : (fun ρ => Real.exp (E (x, ρ))) = fun ρ =>
-          Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ) * Real.exp (-(κt * x ^ 2) + d * x) :=
-        funext fun ρ => Real.exp_add _ _
-      rw [h5, integral_mul_const, Real.log_mul (integral_exp_pos (hslice x)).ne'
-        (Real.exp_pos _).ne', Real.log_exp]
-      simp only [hf]
-      ring
-    rw [h3, ← h4, ← map_fst_tilted_prod hEi,
-      integral_map measurable_fst.aemeasurable (by fun_prop)]
-  simp only [hHE]
-  rw [hmean]
-  refine (abs_integral_volume_tilted_concave_sub_mul_sq_le hfc hfd hκt0 d).trans ?_
-  have h0 : (∑ k, c k * ∫ ρ, deriv (u k) (a k ρ + c k * 0)
-        ∂(volume.tilted fun ρ => (∑ k, u k (a k ρ + c k * 0)) + V ρ)) =
-      ∑ k, c k * ∫ ρ, deriv (u k) (a k ρ) ∂ν := by
-    simp only [mul_zero, add_zero, hν, ha, hV]
-  rw [h0]
-  have h2κ : 2 * κ ≤ 2 * κt := by linarith
-  exact add_le_add (Real.sqrt_le_sqrt (inv_anti₀ (by linarith) h2κ))
-    (div_le_div_of_nonneg_left (abs_nonneg _) (by linarith) h2κ)
+  obtain ⟨a, ha⟩ : ∃ a : Fin M → (Fin N → ℝ) →ₗ[ℝ] ℝ, ∀ k ρ, a k ρ =
+      (√(N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i :=
+    ⟨fun k => (√(N + 1))⁻¹ • ∑ i : Fin N, g k i.castSucc • LinearMap.proj i,
+      fun k ρ => by simp⟩
+  have hκκ : κ ≤ κ + (1 - t) * (r - rBar) / 2 := le_add_of_nonneg_right (div_nonneg hq two_pos.le)
+  have key := abs_integral_fst_tilted_prod_le_of_concaveOn (μ := volume) hu hu0 hud hD a
+    (fun k => (√(N + 1))⁻¹ * (√t * g k (Fin.last N))) hVc hVi (hκ.trans_le hκκ)
+    (h * g₀ (Fin.last N) + √(1 - t) * y)
+  obtain ⟨e, hmp, he1, he2⟩ := EuclideanSpace.exists_measurableEquiv_last N
+  have hE : Measurable fun p : ℝ × (Fin N → ℝ) => (∑ k, u k (a k p.2 +
+      (√(N + 1))⁻¹ * (√t * g k (Fin.last N)) * p.1)) + V p.2 +
+        ((h * g₀ (Fin.last N) + √(1 - t) * y) * p.1 -
+          (κ + (1 - t) * (r - rBar) / 2) * p.1 ^ 2) := by
+    simp only [ha, hV]
+    exact ((Finset.measurable_sum _ fun k _ => (hum k).comp (by fun_prop)).add (by fun_prop)).add
+      (by fun_prop)
+  rw [← integral_tilted_comp_of_map_eq e.measurable hmp.map_eq hE measurable_fst] at key
+  simp only [Function.comp_def, he1, he2, ha, hV, ← hν] at key
+  simp only [neg_shcherbinaTirozziCavityHamiltonian_split, neg_add_eq_sub]
+  have h2κ : 2 * κ ≤ 2 * (κ + (1 - t) * (r - rBar) / 2) := by linarith only [hκκ]
+  exact key.trans (add_le_add (Real.sqrt_le_sqrt (inv_anti₀ (by positivity) h2κ))
+    (div_le_div_of_nonneg_left (abs_nonneg _) (by positivity) h2κ))
 
 /-- `𝔼 exp (l (∑ k, w k g_{k, N+1})²) ≤ 2` when the coefficients `w k` depend measurably on the
 disorder other than the couplings of the last spin and `l ∑ k, w k² ≤ 1 / 4`. -/
 private theorem integral_exp_sq_lastColumn_le_two
     {w : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ}
     (hwm : ∀ k, Measurable fun q => w q k) {l : ℝ} (hlw : ∀ q, l * ∑ k, w q k ^ 2 ≤ 1 / 4) :
-    ∀ P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) →
-      Integrable (fun d => Real.exp (l *
-          (∑ k, w (fun k i => d.1 k i.castSucc, d.2) k * d.1 k (Fin.last N)) ^ 2)) P ∧
-        ∫ d, Real.exp (l *
-          (∑ k, w (fun k i => d.1 k i.castSucc, d.2) k * d.1 k (Fin.last N)) ^ 2) ∂P ≤ 2 := by
-  intro P hP
+    Integrable (fun d => Real.exp (l *
+        (∑ k, w (fun k i => d.1 k i.castSucc, d.2) k * d.1 k (Fin.last N)) ^ 2)) law[N + 1, M] ∧
+      ∫ d, Real.exp (l *
+        (∑ k, w (fun k i => d.1 k i.castSucc, d.2) k * d.1 k (Fin.last N)) ^ 2)
+          ∂law[N + 1, M] ≤ 2 := by
   set γ1 := Measure.pi fun _ : Fin M => gaussianReal 0 1
   set γ2 := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
     (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
   set split : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) →
       (Fin M → ℝ) × ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) := fun d =>
     (fun k => d.1 k (Fin.last N), (fun k i => d.1 k i.castSucc, d.2))
-  have hmp : MeasurePreserving split P (γ1.prod γ2) := by
+  have hmp : MeasurePreserving split law[N + 1, M] (γ1.prod γ2) := by
     have h1 : MeasurePreserving
         (fun g : Fin M → Fin (N + 1) → ℝ => fun k =>
           MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N) (g k))
@@ -391,7 +330,6 @@ private theorem integral_exp_sq_lastColumn_le_two
     have h4 := (measurePreserving_prodAssoc γ1
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
       (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)).comp h3
-    rw [hP]
     have e : split = MeasurableEquiv.prodAssoc ∘ Prod.map
         (MeasurableEquiv.arrowProdEquivProdArrow ℝ (Fin N → ℝ) (Fin M) ∘ fun g k =>
           MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N) (g k)) id := by
@@ -405,7 +343,59 @@ private theorem integral_exp_sq_lastColumn_le_two
   exact ⟨hmp.integrable_comp_of_integrable hFi,
     (hmp.integral_comp_of_aestronglyMeasurable hFi.aestronglyMeasurable).trans_le hFle⟩
 
-/-- The Gibbs average of `exp (ε² / K)` is bounded through `f' (0)` and the external field:
+/-- **The Gaussian exponential moment of `f' (0)`** in Eq. (3.86): the derivative at `0` of the
+logarithm of the partition function of the first `N` spins is linear in the couplings of the last
+spin, with coefficients whose squares have the sum at most `11 D²`. -/
+private theorem integral_exp_sq_deriv_log_partition_le_two {κ h t D l : ℝ} (ht0 : 0 ≤ t)
+    (ht1 : t ≤ 1) (hM : M ≤ 11 * (N + 1)) (hl : 0 ≤ l) (hlD : 44 * (l * D ^ 2) ≤ 1)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hD : ∀ k x, |deriv (u k) x| ≤ D)
+    {W : Dis[N + 1, M] → ℝ} (hW : ∀ d, W d = ∑ k, (√(N + 1))⁻¹ * (√t * d.1 k (Fin.last N)) *
+      ∫ ρ, deriv (u k) ((√(N + 1))⁻¹ * ∑ i : Fin N, d.1 k i.castSucc * ρ i)
+        ∂((volume : Measure (Fin N → ℝ)).tilted fun ρ =>
+          (∑ k, u k ((√(N + 1))⁻¹ * ∑ i : Fin N, d.1 k i.castSucc * ρ i)) +
+            (h * (∑ i : Fin N, d.2 i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2))) :
+    Integrable (fun d => Real.exp (l * W d ^ 2)) law[N + 1, M] ∧
+      ∫ d, Real.exp (l * W d ^ 2) ∂law[N + 1, M] ≤ 2 := by
+  -- the coefficients of the couplings of the last spin
+  obtain ⟨w, hw⟩ : ∃ w : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ, ∀ q k, w q k =
+      (√(N + 1))⁻¹ * √t * ∫ ρ, deriv (u k) ((√(N + 1))⁻¹ * ∑ i, q.1 k i * ρ i)
+        ∂((volume : Measure (Fin N → ℝ)).tilted fun ρ =>
+          (∑ k, u k ((√(N + 1))⁻¹ * ∑ i, q.1 k i * ρ i)) +
+            (h * (∑ i : Fin N, q.2 i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)) := ⟨_, fun _ _ => rfl⟩
+  have hwm (k : Fin M) : Measurable fun q => w q k := by
+    simp only [hw]
+    exact (measurable_integral_tilted_dep
+      (e := fun (q : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) (ρ : Fin N → ℝ) =>
+        (∑ j, u j ((√(N + 1))⁻¹ * ∑ i, q.1 j i * ρ i)) +
+          (h * (∑ i : Fin N, q.2 i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2))
+      (Y := fun q ρ => deriv (u k) ((√(N + 1))⁻¹ * ∑ i, q.1 k i * ρ i))
+      ((Finset.measurable_sum _ fun j _ => (hu j).comp (by fun_prop)).add (by fun_prop))
+      ((measurable_deriv (u k)).comp (by fun_prop))).const_mul _
+  have hwk (q : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) (k : Fin M) :
+      w q k ^ 2 ≤ D ^ 2 / (N + 1) := by
+    have hI := (norm_integral_le_of_norm_le_const (μ := (volume : Measure (Fin N → ℝ)).tilted
+      fun ρ => (∑ k, u k ((√(N + 1))⁻¹ * ∑ i, q.1 k i * ρ i)) +
+        (h * (∑ i : Fin N, q.2 i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)) (ae_of_all _ fun ρ =>
+          (Real.norm_eq_abs _).trans_le (hD k ((√(N + 1))⁻¹ * ∑ i, q.1 k i * ρ i)))).trans
+      (mul_le_of_le_one_right ((abs_nonneg _).trans (hD k 0)) measureReal_le_one)
+    simp only [hw, mul_pow, inv_pow, Real.sq_sqrt ht0]
+    rw [Real.sq_sqrt (by positivity), div_eq_inv_mul]
+    exact mul_le_mul (mul_le_of_le_one_right (by positivity) ht1) (sq_le_sq' (abs_le.1 hI).1
+      (abs_le.1 hI).2) (sq_nonneg _) (by positivity)
+  have hwsq (q : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) : ∑ k, w q k ^ 2 ≤ 11 * D ^ 2 := by
+    refine (Finset.sum_le_sum fun k _ => hwk q k).trans ?_
+    rw [Fin.sum_const, nsmul_eq_mul, mul_div_assoc', div_le_iff₀ (by positivity)]
+    have hM' : (M : ℝ) ≤ 11 * (N + 1) := by exact_mod_cast hM
+    exact (mul_le_mul_of_nonneg_right hM' (sq_nonneg D)).trans_eq (by ring)
+  have h := integral_exp_sq_lastColumn_le_two hwm (l := l) fun q =>
+    (mul_le_mul_of_nonneg_left (hwsq q) hl).trans (by linarith only [hlD])
+  have e (d : Dis[N + 1, M]) :
+      ∑ k, w (fun k i => d.1 k i.castSucc, d.2) k * d.1 k (Fin.last N) = W d := by
+    rw [hW]
+    exact Finset.sum_congr rfl fun k _ => by rw [hw]; ring
+  simpa only [e] using h
+
+/-- The Gibbs average of `exp (ε² / K)` is bounded through `W = f' (0)` and the external field:
 Eqs. (3.86) and (3.87) combined. -/
 private theorem integral_exp_sq_last_le_of_coeff {κ₀ κ h r rBar t y D K W : ℝ}
     (hκ₀ : 0 < κ₀) (hκ : κ₀ ≤ κ) (hK0 : 0 < K) (hK : 16 ≤ κ₀ * K)
@@ -413,69 +403,49 @@ private theorem integral_exp_sq_last_le_of_coeff {κ₀ κ h r rBar t y D K W : 
     (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
     (hud : ∀ k, Differentiable ℝ (u k)) (hD : ∀ k x, |deriv (u k) x| ≤ D)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ)
-    (hW : ∀ ν : Measure (Fin N → ℝ),
-      ν = volume.tilted (fun ρ =>
-        (∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
-          (h * (∑ i : Fin N, g₀ i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)) →
-      ∑ k, (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) *
-        ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂ν = W) :
+    (hW : W = ∑ k, (√(N + 1))⁻¹ * (√t * g k (Fin.last N)) *
+      ∫ ρ, deriv (u k) ((√(N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)
+        ∂((volume : Measure (Fin N → ℝ)).tilted fun ρ =>
+          (∑ k, u k ((√(N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
+            (h * (∑ i : Fin N, g₀ i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2))) :
     ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) ≤
-      4 * Real.exp (3 / (κ₀ * K)) * Real.exp (3 / (2 * κ₀ ^ 2 * K) *
-        (W ^ 2 + (h * g₀ (Fin.last N) + Real.sqrt (1 - t) * y) ^ 2)) := by
+      8 * Real.exp (3 / (2 * κ₀ ^ 2 * K) *
+        (W ^ 2 + (h * g₀ (Fin.last N) + √(1 - t) * y) ^ 2)) := by
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  set G := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ with hG
-  set m : ℝ := ∫ τ, τ (Fin.last N) ∂G with hm
-  have hmau := integral_exp_sq_shcherbinaTirozziCavity_sub_le_four (h := h) (y := y) hκ0 hq
-    hu hu0 g g₀ G hG
-  rw [← hm] at hmau
-  have hsq : ∀ σ : ℝ^(N + 1), Real.exp (σ (Fin.last N) ^ 2 / K) ≤
-      Real.exp (2 * m ^ 2 / K) * Real.exp (κ / 8 * (σ (Fin.last N) - m) ^ 2) := fun σ => by
-    rw [← Real.exp_add]
-    refine Real.exp_le_exp.2 ?_
-    have h1 : σ (Fin.last N) ^ 2 ≤ 2 * m ^ 2 + 2 * (σ (Fin.last N) - m) ^ 2 := by
-      nlinarith [sq_nonneg (σ (Fin.last N) - 2 * m)]
-    have h2 : 2 * (σ (Fin.last N) - m) ^ 2 / K ≤ κ / 8 * (σ (Fin.last N) - m) ^ 2 := by
-      rw [div_le_iff₀ hK0]
-      have h3 : 16 ≤ κ * K := hK.trans (mul_le_mul_of_nonneg_right hκ hK0.le)
-      nlinarith [mul_nonneg (sub_nonneg.2 h3) (sq_nonneg (σ (Fin.last N) - m))]
-    refine (div_le_div_of_nonneg_right h1 hK0.le).trans ?_
-    rw [add_div]
-    exact add_le_add le_rfl h2
-  have h1 : ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K) ∂G ≤ 4 * Real.exp (2 * m ^ 2 / K) := by
-    refine (integral_mono_of_nonneg (ae_of_all _ fun _ => (Real.exp_pos _).le)
-      (hmau.1.const_mul _) (ae_of_all _ hsq)).trans ?_
-    rw [integral_const_mul, mul_comm 4]
-    exact mul_le_mul_of_nonneg_left hmau.2 (Real.exp_pos _).le
   have h386 := abs_integral_shcherbinaTirozziCavityGibbs_last_le (h := h) (y := y) hκ0 hq
     hu hu0 hud hD g g₀ rfl
-  rw [hW _ rfl, ← hG, ← hm] at h386
-  set b : ℝ := h * g₀ (Fin.last N) + Real.sqrt (1 - t) * y with hb
-  have hm2 : m ^ 2 ≤ 3 / (2 * κ₀) + 3 / (4 * κ₀ ^ 2) * (W ^ 2 + b ^ 2) := by
-    have h2 : |m| ≤ Real.sqrt (2 * κ₀)⁻¹ + (|W| + |b|) / (2 * κ₀) := by
-      refine h386.trans (add_le_add (Real.sqrt_le_sqrt (inv_anti₀ (by positivity)
-        (by linarith))) ?_)
-      exact (div_le_div_of_nonneg_left (abs_nonneg _) (by positivity) (by linarith)).trans
-        (div_le_div_of_nonneg_right (abs_add_le _ _) (by positivity))
-    have h3 := pow_le_pow_left₀ (abs_nonneg _) h2 2
-    rw [sq_abs] at h3
-    refine h3.trans ?_
-    have h4 : ∀ x y z : ℝ, (x + (y + z)) ^ 2 ≤ 3 * (x ^ 2 + y ^ 2 + z ^ 2) := fun x y z => by
-      nlinarith [sq_nonneg (x - y), sq_nonneg (y - z), sq_nonneg (z - x)]
-    rw [add_div]
-    refine (h4 _ _ _).trans_eq ?_
-    rw [Real.sq_sqrt (by positivity), div_pow, div_pow, sq_abs, sq_abs]
-    field_simp
-    ring
-  have h2 : 2 * m ^ 2 / K ≤ 3 / (κ₀ * K) + 3 / (2 * κ₀ ^ 2 * K) * (W ^ 2 + b ^ 2) := by
-    refine (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hm2 two_pos.le)
+  rw [← hW] at h386
+  obtain ⟨hi, hle⟩ := integral_exp_sq_shcherbinaTirozziCavity_sub_le_four (h := h) (y := y) hκ0 hq
+    hu hu0 g g₀ _ rfl
+  have hκK : 2 ≤ κ / 8 * K := by
+    linarith only [hK, mul_le_mul_of_nonneg_right hκ hK0.le]
+  refine (integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le hK0 hκK hi hle).trans ?_
+  set m : ℝ := ∫ τ, τ (Fin.last N) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)
+  set b : ℝ := h * g₀ (Fin.last N) + √(1 - t) * y
+  have h2 : |m| ≤ √(2 * κ₀)⁻¹ + (|W| / (2 * κ₀) + |b| / (2 * κ₀)) := by
+    rw [← add_div]
+    refine h386.trans (add_le_add (Real.sqrt_le_sqrt (inv_anti₀ (by positivity)
+      (by linarith only [hκ]))) ?_)
+    exact div_le_div₀ (by positivity) (abs_add_le _ _) (by positivity) (by linarith only [hκ])
+  have h3 : m ^ 2 ≤ 3 * ((2 * κ₀)⁻¹ + W ^ 2 / (2 * κ₀) ^ 2 + b ^ 2 / (2 * κ₀) ^ 2) := by
+    have h4 (x y z : ℝ) : (x + (y + z)) ^ 2 ≤ 3 * (x ^ 2 + y ^ 2 + z ^ 2) := by
+      linarith only [sq_nonneg (x - y), sq_nonneg (y - z), sq_nonneg (z - x)]
+    have h5 := (pow_le_pow_left₀ (abs_nonneg _) h2 2).trans (h4 _ _ _)
+    rwa [sq_abs, Real.sq_sqrt (by positivity), div_pow, div_pow, sq_abs, sq_abs] at h5
+  have h4 : 2 * m ^ 2 / K ≤ 3 / (κ₀ * K) + 3 / (2 * κ₀ ^ 2 * K) * (W ^ 2 + b ^ 2) := by
+    refine (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left h3 two_pos.le)
       hK0.le).trans_eq ?_
     field_simp
     ring
-  refine h1.trans ?_
-  rw [mul_assoc, ← Real.exp_add]
-  exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 h2) (by norm_num)
+  have h5 : 3 / (κ₀ * K) ≤ Real.log 2 :=
+    (div_le_div_of_nonneg_left (by norm_num) (by norm_num) hK).trans
+      (by linarith only [Real.log_two_gt_d9])
+  refine (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (h4.trans (add_le_add_left h5 _)))
+    four_pos.le).trans_eq ?_
+  rw [Real.exp_add, Real.exp_log two_pos]
+  ring
 
 /-- `e^{x + z} ≤ (e^{2x} + e^{2z}) / 2`. -/
 private theorem exp_add_le_half (x z : ℝ) :
@@ -517,28 +487,25 @@ private theorem exp_mul_sq_add_sq_le {L h₀ h t y g W : ℝ} (hL : 0 ≤ L) (hh
     (add_le_add (le_of_eq (by rw [mul_assoc])) h5) two_pos.le)
 
 /-- The majorant in the proof of Lemma 3.2.6: if the exponential moments `a`, `b`, `c` have
-means at most `2`, then `C (a + b) / 4 + C c / 2` has mean at most `2 C` for the product law. -/
+means at most `2`, then `C (c + (a + b) / 2) / 2` has mean at most `2 C` for the product law. -/
 private theorem integrable_and_integral_cavity_majorant_le {α β : Type*} [MeasurableSpace α]
     [MeasurableSpace β] {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {a c : β → ℝ} {b : α → ℝ}
     (ha : Integrable a ν ∧ ∫ d, a d ∂ν ≤ 2) (hb : Integrable b μ ∧ ∫ y, b y ∂μ ≤ 2)
     (hc : Integrable c ν ∧ ∫ d, c d ∂ν ≤ 2) {C : ℝ} (hC : 0 ≤ C) :
-    Integrable (fun p : α × β => C / 4 * (a p.2 + b p.1) + C / 2 * c p.2) (μ.prod ν) ∧
-      ∫ p, (C / 4 * (a p.2 + b p.1) + C / 2 * c p.2) ∂(μ.prod ν) ≤ 2 * C := by
+    Integrable (fun p : α × β => C * ((c p.2 + (a p.2 + b p.1) / 2) / 2)) (μ.prod ν) ∧
+      ∫ p, C * ((c p.2 + (a p.2 + b p.1) / 2) / 2) ∂(μ.prod ν) ≤ 2 * C := by
   have hi1 := ha.1.comp_snd μ
   have hi2 := hb.1.comp_fst ν
   have hi3 := hc.1.comp_snd μ
-  have h12 : Integrable (fun p : α × β => C / 4 * (a p.2 + b p.1)) (μ.prod ν) :=
-    (hi1.add hi2).const_mul _
-  refine ⟨h12.add (hi3.const_mul _), ?_⟩
-  rw [integral_add h12 (hi3.const_mul _), integral_const_mul, integral_const_mul,
-    integral_add hi1 hi2, integral_fun_snd (μ := μ) (ν := ν) a,
-    integral_fun_fst (μ := μ) (ν := ν) b, integral_fun_snd (μ := μ) (ν := ν) c]
-  simp only [probReal_univ, one_smul]
-  have h1 := mul_le_mul_of_nonneg_left (add_le_add ha.2 hb.2)
-    (div_nonneg hC (by norm_num : (0 : ℝ) ≤ 4))
-  have h2 := mul_le_mul_of_nonneg_left hc.2 (div_nonneg hC two_pos.le)
-  linarith
+  have h12 : Integrable (fun p : α × β => (a p.2 + b p.1) / 2) (μ.prod ν) :=
+    (hi1.add hi2).div_const 2
+  have e12 := (integral_div 2 _).trans (congrArg (· / 2) (integral_add hi1 hi2))
+  refine ⟨((hi3.add h12).div_const 2).const_mul C, ?_⟩
+  rw [integral_const_mul, integral_div, integral_add hi3 h12, e12]
+  simp only [integral_fun_snd, integral_fun_fst, probReal_univ, one_smul]
+  exact (mul_le_mul_of_nonneg_left (by linarith only [ha.2, hb.2, hc.2]) hC).trans_eq
+    (mul_comm C 2)
 
 /-- **Lemma 3.2.6, with one potential per constraint:** for concave potentials
 `u k` with `u k ≤ 0`, `|(u k)'| ≤ D` and `M ≤ 11 * (N + 1)`,
@@ -549,180 +516,63 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R :
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R → M ≤ 11 * (N + 1) →
       (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) →
       (∀ k, Differentiable ℝ (u k)) → (∀ k x, |deriv (u k) x| ≤ D) →
-      let P : Measure (ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :=
-        (gaussianReal 0 r).prod
-          ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-      let F : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) → ℝ := fun p =>
-        ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K)
+      Integrable (fun d => ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K)
           ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ)
-      Integrable F P ∧ ∫ p, F p ∂P ≤ K := by
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ))
+          cavLaw[N, M, r] ∧
+        ∫ d, ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K)
+          ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ)
+          ∂cavLaw[N, M, r] ≤ K := by
   set S : ℝ := 1 + h₀ ^ 2 + max R 0 + D ^ 2 with hS
-  have hS1 : 1 ≤ S := by linarith [le_max_right R 0, sq_nonneg h₀, sq_nonneg D]
+  have hR0 := le_max_right R 0
   set K : ℝ := 16 + 16 / κ₀ + 132 * S / κ₀ ^ 2 with hK
   have h16 : 0 ≤ 16 / κ₀ := by positivity
   have h132 : 0 ≤ 132 * S / κ₀ ^ 2 := by positivity
-  have hK0 : 0 < K := by linarith
+  have hK0 : 0 < K := by positivity
   set L : ℝ := 3 / (2 * κ₀ ^ 2 * K) with hL
   have hL0 : 0 < L := by positivity
-  have hLS : 88 * L * S ≤ 1 := by
-    have h1 : 132 * S ≤ κ₀ ^ 2 * K := by
-      have : 132 * S / κ₀ ^ 2 ≤ K := by linarith
-      rwa [div_le_iff₀' (pow_pos hκ₀ 2)] at this
-    have e : 88 * L * S = 132 * S / (κ₀ ^ 2 * K) := by rw [hL]; field_simp; ring
-    rw [e, div_le_one (by positivity)]
-    exact h1
-  have hκK : 16 ≤ κ₀ * K := by
-    have : 16 / κ₀ ≤ K := by linarith
-    rwa [div_le_iff₀' hκ₀] at this
-  refine ⟨K, hK0, by linarith,
+  have hLS : 88 * (L * S) ≤ 1 := by
+    have h1 : 132 * S ≤ κ₀ ^ 2 * K :=
+      (div_le_iff₀' (pow_pos hκ₀ 2)).1 (by linarith only [hK, h16])
+    have e : 88 * (L * S) = 132 * S / (κ₀ ^ 2 * K) := by rw [hL]; field_simp; ring
+    exact e.trans_le ((div_le_one (by positivity)).2 h1)
+  have hκK : 16 ≤ κ₀ * K := (div_le_iff₀' hκ₀).1 (by linarith only [hK, h132])
+  -- each parameter of the disorder has at most the weight `L S`
+  have hLh : 0 ≤ L * h₀ ^ 2 := by positivity
+  have hLR : 0 ≤ L * max R 0 := by positivity
+  have hLD : 0 ≤ L * D ^ 2 := by positivity
+  simp only [hS, mul_add, mul_one] at hLS
+  refine ⟨K, hK0, by linarith only [hK, h132],
     fun N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hM huc hu0 hud hD => ?_⟩
-  intro law F
-  obtain ⟨P, hP⟩ : ∃ P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := ⟨_, rfl⟩
-  have hlaw : law = (gaussianReal 0 r).prod P := by rw [hP]
-  rw [hlaw]
   have hq : 0 ≤ (1 - t) * ((r : ℝ) - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
-  have hum : ∀ k, Measurable (u k) := fun k => (huc k).measurable_of_univ
-  have hD0 : 0 ≤ |D| := abs_nonneg D
-  have hD' : ∀ k x, |deriv (u k) x| ≤ |D| := fun k x => (hD k x).trans (le_abs_self D)
-  have hPprob : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  set ν_q : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ) → Measure (Fin N → ℝ) := fun q =>
-    volume.tilted fun ρ => (∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i)) +
-      (h * (∑ i : Fin N, q.2 i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)
-  set w : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ := fun q k =>
-    (Real.sqrt (N + 1))⁻¹ * Real.sqrt t *
-      ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i) ∂(ν_q q)
-  have hwm : ∀ k, Measurable fun q => w q k := fun k => by
-    have hρ : ∀ i : Fin N, Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) => p.2 i := fun i =>
-      (measurable_pi_apply i).comp measurable_snd
-    have hgq : ∀ (k : Fin M) (i : Fin N), Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) => p.1.1 k i := fun k i =>
-      (measurable_pi_apply i).comp ((measurable_pi_apply k).comp
-        (measurable_fst.comp measurable_fst))
-    have hg0 : ∀ i : Fin (N + 1), Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) => p.1.2 i := fun i =>
-      (measurable_pi_apply i).comp (measurable_snd.comp measurable_fst)
-    have hfield : ∀ j : Fin M, Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) =>
-        (Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, p.1.1 j i * p.2 i := fun j =>
-      (Finset.measurable_sum _ fun i _ => (hgq j i).mul (hρ i)).const_mul _
-    have hE : Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) =>
-        (∑ j, u j ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, p.1.1 j i * p.2 i)) +
-          (h * (∑ i : Fin N, p.1.2 i.castSucc * p.2 i) - κ * ∑ i, p.2 i ^ 2) :=
-      (Finset.measurable_sum _ fun j _ => (hum j).comp (hfield j)).add
-        (((Finset.measurable_sum _ fun i _ => (hg0 _).mul (hρ i)).const_mul _).sub
-          ((Finset.measurable_sum _ fun i _ => (hρ i).pow_const 2).const_mul _))
-    exact (measurable_integral_tilted_dep
-      (e := fun (q : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) (ρ : Fin N → ℝ) =>
-        (∑ j, u j ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 j i * ρ i)) +
-          (h * (∑ i : Fin N, q.2 i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2))
-      (Y := fun q ρ => deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i))
-      hE ((measurable_deriv (u k)).comp (hfield k))).const_mul _
-  have hwsq : ∀ q, ∑ k, w q k ^ 2 ≤ 11 * D ^ 2 := fun q => by
-    have hk : ∀ k, w q k ^ 2 ≤ D ^ 2 / (N + 1) := fun k => by
-      have hI : |∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i) ∂(ν_q q)|
-          ≤ |D| := by
-        have h1 : ∀ᵐ ρ ∂(ν_q q),
-            ‖deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i)‖ ≤ |D| :=
-          ae_of_all _ fun ρ => (Real.norm_eq_abs _).trans_le (hD' k _)
-        refine (Real.norm_eq_abs _).symm.trans_le ((norm_integral_le_of_norm_le_const h1).trans ?_)
-        exact mul_le_of_le_one_right hD0 measureReal_le_one
-      have hsq : ((Real.sqrt (N + 1))⁻¹ * Real.sqrt t) ^ 2 ≤ ((N : ℝ) + 1)⁻¹ := by
-        rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt ht0]
-        exact mul_le_of_le_one_right (by positivity) ht1
-      dsimp only [w]
-      rw [mul_pow, div_eq_inv_mul, ← sq_abs D]
-      exact mul_le_mul hsq (sq_le_sq' (neg_le_of_abs_le hI) (le_of_abs_le hI)) (sq_nonneg _)
-        (by positivity)
-    refine (Finset.sum_le_sum fun k _ => hk k).trans ?_
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_div_assoc',
-      div_le_iff₀ (by positivity)]
-    have : (M : ℝ) ≤ 11 * (N + 1) := by exact_mod_cast hM
-    nlinarith [sq_nonneg D]
-  set W : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → ℝ := fun d =>
-    ∑ k, w (fun k i => d.1 k i.castSucc, d.2) k * d.1 k (Fin.last N)
-  have hwf : ∀ (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
-      ∀ μ : Measure (Fin N → ℝ),
-        μ = volume.tilted (fun ρ =>
-          (∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
-            (h * (∑ i : Fin N, g₀ i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)) →
-        ∑ k, (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) *
-            ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂μ =
-          W (g, g₀) := fun g g₀ μ hμ => by
-    refine Finset.sum_congr rfl fun k _ => ?_
-    have e : ν_q (fun k i => g k i.castSucc, g₀) = μ := hμ ▸ rfl
-    dsimp only [w]
-    rw [e]
-    ring
-  have hB := integral_exp_sq_lastColumn_le_two (N := N) (M := M) hwm (l := 2 * L) (fun q => by
-    have h1 := mul_le_mul_of_nonneg_left (hwsq q) (mul_nonneg two_pos.le hL0.le)
-    have h2 : 88 * L * D ^ 2 ≤ 88 * L * S :=
-      mul_le_mul_of_nonneg_left (by linarith [le_max_right R 0, sq_nonneg h₀]) (by positivity)
-    linarith) P hP
-  have hA1 : Integrable (fun d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-        Real.exp (8 * L * h₀ ^ 2 * d.2 (Fin.last N) ^ 2)) P ∧
-      ∫ d, Real.exp (8 * L * h₀ ^ 2 * d.2 (Fin.last N) ^ 2) ∂P ≤ 2 := by
-    have hev : MeasurePreserving (fun d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-        d.2 (Fin.last N)) P (gaussianReal 0 1) := by
-      rw [hP]
-      exact (measurePreserving_eval (fun _ : Fin (N + 1) => gaussianReal 0 1)
-        (Fin.last N)).comp measurePreserving_snd
-    have h1 := integral_exp_mul_sq_gaussianReal_le_two (l := 8 * L * h₀ ^ 2) (v := 1) (by
-      rw [NNReal.coe_one, mul_one]
-      have h3 : L * h₀ ^ 2 ≤ L * S :=
-        mul_le_mul_of_nonneg_left (by linarith [le_max_right R 0, sq_nonneg D]) hL0.le
-      have h4 : 0 ≤ L * S := mul_nonneg hL0.le (by linarith [hS1])
-      linarith)
-    refine ⟨hev.integrable_comp_of_integrable h1.1, le_of_eq_of_le ?_ h1.2⟩
-    rw [← hev.map_eq]
-    exact (integral_map hev.measurable.aemeasurable
-      (by fun_prop : Continuous fun x : ℝ => Real.exp (8 * L * h₀ ^ 2 * x ^ 2)
-        ).aestronglyMeasurable).symm
+  have hum (k : Fin M) : Measurable (u k) := (huc k).measurable_of_univ
+  -- the exponential moments of `f' (0)` and of the two external fields
+  have hB := integral_exp_sq_deriv_log_partition_le_two (κ := κ) (h := h) (l := 2 * L) ht0 ht1 hM
+    (by positivity) (by linarith only [hLS, hLh, hLR, hL0]) hum hD
+    fun _ => rfl
+  have hA1 := integral_exp_mul_sq_gaussianReal_le_two (l := 8 * L * h₀ ^ 2) (v := 1) (by
+    rw [NNReal.coe_one]
+    linarith only [hLS, hLD, hLR, hL0])
   have hA2 := integral_exp_mul_sq_gaussianReal_le_two (l := 8 * L) (v := r) (by
-    have h1 : L * r ≤ L * S :=
-      mul_le_mul_of_nonneg_left (by linarith [le_max_left R 0, sq_nonneg h₀, sq_nonneg D]) hL0.le
-    have h4 : 0 ≤ L * S := mul_nonneg hL0.le (by linarith [hS1])
-    linarith)
-  set C : ℝ := 4 * Real.exp (3 / (κ₀ * K)) with hC
-  have hC0 : 0 ≤ C := by positivity
-  set H : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) → ℝ := fun p =>
-    C / 4 * (Real.exp (8 * L * h₀ ^ 2 * p.2.2 (Fin.last N) ^ 2) + Real.exp (8 * L * p.1 ^ 2)) +
-      C / 2 * Real.exp (2 * L * W p.2 ^ 2) with hH
+    linarith only [hLS, hLD, hLh, hL0,
+      mul_le_mul_of_nonneg_left (hrR.trans (le_max_left R 0)) hL0.le])
+  have hev : MeasurePreserving (fun d : Dis[N + 1, M] => d.2 (Fin.last N)) law[N + 1, M]
+      (gaussianReal 0 1) :=
+    (measurePreserving_eval (fun _ : Fin (N + 1) => gaussianReal 0 1) (Fin.last N)).comp
+      measurePreserving_snd
   obtain ⟨hHi, hHle⟩ := integrable_and_integral_cavity_majorant_le (μ := gaussianReal 0 r)
-    (ν := P) hA1 hA2 hB hC0
-  have hpt : ∀ p : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)), F p ≤ H p := by
-    rintro ⟨y, d⟩
-    have h1 := integral_exp_sq_last_le_of_coeff (h := h) (y := y) (W := W d) hκ₀ hκ hK0
-      hκK hq huc hu0 hud hD d.1 d.2 (fun μ hμ => hwf d.1 d.2 μ hμ)
-    rw [← hL, ← hC] at h1
-    refine h1.trans ((mul_le_mul_of_nonneg_left (exp_mul_sq_add_sq_le (g := d.2 (Fin.last N))
-      (y := y) (W := W d) hL0.le hh ht0 ht1) hC0).trans (le_of_sub_nonneg ?_))
-    have e : H (y, d) - C * ((Real.exp (2 * L * W d ^ 2) + (Real.exp (8 * L * h₀ ^ 2 *
-          d.2 (Fin.last N) ^ 2) + Real.exp (8 * L * y ^ 2)) / 2) / 2) = 0 := by
-      simp only [hH]; ring
-    exact e.ge
-  have hmeas : Measurable F :=
-    measurable_integral_tilted (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hum).neg
-      ((((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.pow_const
-        2).div_const K).exp)
-  have hFi := hHi.mono' hmeas.aestronglyMeasurable (ae_of_all _ fun p => by
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)]
-    exact hpt p)
-  refine ⟨hFi, (integral_mono hFi hHi hpt).trans (hHle.trans ?_)⟩
-  have h1 : Real.exp (3 / (κ₀ * K)) ≤ 2 := by
-    have h2 : 3 / (κ₀ * K) ≤ Real.log 2 := by
-      have h3 : 3 / (κ₀ * K) ≤ 3 / 16 :=
-        div_le_div_of_nonneg_left (by norm_num) (by norm_num) hκK
-      have h4 := Real.log_two_gt_d9
-      linarith
-    calc Real.exp (3 / (κ₀ * K)) ≤ Real.exp (Real.log 2) := Real.exp_le_exp.2 h2
-      _ = 2 := Real.exp_log two_pos
-  rw [hC]
-  linarith
+    (ν := law[N + 1, M]) ⟨hev.integrable_comp_of_integrable hA1.1,
+      (hev.integral_comp_of_aestronglyMeasurable hA1.1.1).trans_le hA1.2⟩ hA2 hB
+        (by norm_num : (0 : ℝ) ≤ 8)
+  have hpt (d : CavDis[N, M]) := (integral_exp_sq_last_le_of_coeff (h := h) (y := d.1) hκ₀ hκ hK0
+    hκK hq huc hu0 hud hD d.2.1 d.2.2 rfl).trans (mul_le_mul_of_nonneg_left
+      (exp_mul_sq_add_sq_le (g := d.2.2 (Fin.last N)) hL0.le hh ht0 ht1) (by norm_num))
+  have hFi := hHi.mono' (measurable_integral_tilted
+    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hum).neg
+    (by fun_prop : Measurable fun σ : ℝ^(N + 1) =>
+      Real.exp (σ (Fin.last N) ^ 2 / K))).aestronglyMeasurable (ae_of_all _ fun d =>
+        (Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)).trans_le (hpt d))
+  exact ⟨hFi, (integral_mono hFi hHi hpt).trans (hHle.trans (by linarith only [hK, h16, h132]))⟩
 
 end SpinGlasses

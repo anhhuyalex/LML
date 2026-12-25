@@ -44,11 +44,18 @@ theorem sum_sum_offDiag_eq_two_sum_lt {ι R : Type*} [Fintype ι] [LinearOrder �
   congr 1
   exact Finset.sum_equiv (Equiv.prodComm ι ι) (by simp) fun p _ => hU _ _
 
-/-- Summing a function of the ordered pairs `a ≠ b` in either order. -/
-theorem sum_sum_erase_comm {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid M]
-    (g : ι → ι → M) :
-    ∑ a, ∑ b ∈ Finset.univ.erase a, g a b = ∑ b, ∑ a ∈ Finset.univ.erase b, g a b :=
-  Finset.sum_comm' fun _ _ => by simp [ne_comm]
+/-- Summing a function of the ordered pairs `a ≠ b` of a finite set in either order. -/
+theorem sum_sum_erase_comm {ι M : Type*} [DecidableEq ι] [AddCommMonoid M] {s : Finset ι}
+    (g : ι → ι → M) : ∑ a ∈ s, ∑ b ∈ s.erase a, g a b = ∑ b ∈ s, ∑ a ∈ s.erase b, g a b :=
+  Finset.sum_comm' fun _ _ => by simp only [mem_erase, ne_comm]; tauto
+
+/-- The iterated sum over the ordered pairs `a ≠ b` of a finite set is the sum over
+`Finset.offDiag`. -/
+theorem Finset.sum_sum_erase_eq_sum_offDiag {ι M : Type*} [DecidableEq ι] [AddCommMonoid M]
+    (s : Finset ι) (g : ι → ι → M) :
+    ∑ a ∈ s, ∑ b ∈ s.erase a, g a b = ∑ p ∈ s.offDiag, g p.1 p.2 :=
+  (Finset.sum_finset_product' s.offDiag s (fun a => s.erase a) fun p => by
+    simp only [mem_offDiag, mem_erase, ne_comm]; tauto).symm
 
 /-- Separate the row and column through `a` from an ordered off-diagonal sum. -/
 theorem Finset.sum_sum_erase_eq_sum_erase_add {ι A : Type*} [DecidableEq ι] [AddCommMonoid A]

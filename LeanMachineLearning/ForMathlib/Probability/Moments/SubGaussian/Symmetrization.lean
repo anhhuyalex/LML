@@ -34,6 +34,9 @@ median) to a bound around the mean.
   `𝔼 (f - 𝔼 f) ^ (2 k) ≤ 2 ^ (2 k) 𝔼 (f - m) ^ (2 k)`.
 * `integral_exp_mul_sq_sub_integral_le`:
   `𝔼 exp (c (f - 𝔼 f)² / 4) ≤ 𝔼 exp (c (f - m)²)`.
+
+* `integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le`: from a bound around `m` to a bound
+  around `0`, `𝔼 exp (f² / K) ≤ 𝔼 exp (b (f - m)²) exp (2 m² / K)` for `b K ≥ 2`.
 -/
 
 @[expose] public section
@@ -164,6 +167,17 @@ theorem integral_sub_integral_pow_two_mul_le {f : Ω → ℝ} (hf : AEStronglyMe
   simpa only [Real.norm_eq_abs, heven.pow_abs] using integral_norm_sub_integral_pow_le hf
     (p := 2 * k) (by simpa only [Real.norm_eq_abs, heven.pow_abs] using hint)
 
+/-- Jensen's inequality for `x ↦ exp (a x²)` with `a ≥ 0`. -/
+private theorem exp_mul_integral_sq_le_integral_exp {g : Ω → ℝ} {a : ℝ} (ha : 0 ≤ a)
+    (hg2 : Integrable (fun ω => g ω ^ 2) μ)
+    (he : Integrable (fun ω => Real.exp (a * g ω ^ 2)) μ) :
+    Real.exp (a * (∫ ω, g ω ∂μ) ^ 2) ≤ ∫ ω, Real.exp (a * g ω ^ 2) ∂μ := by
+  refine (Real.exp_le_exp.2
+    (mul_le_mul_of_nonneg_left (sq_integral_le_integral_sq hg2) ha)).trans ?_
+  rw [← integral_const_mul]
+  exact ConvexOn.map_integral_le convexOn_exp Real.continuous_exp.continuousOn isClosed_univ
+    (ae_of_all _ fun _ => Set.mem_univ _) (hg2.const_mul _) he
+
 /-- **Exponential square integrability centered at the mean**: if `exp (c (f - m)²)` is
 integrable for some number `m` and `c > 0`, then
 `𝔼 exp (c (f - 𝔼 f)² / 4) ≤ 𝔼 exp (c (f - m)²)`. The integrability hypothesis is necessary for
@@ -199,15 +213,8 @@ theorem integral_exp_mul_sq_sub_integral_le {f : Ω → ℝ} (hf : AEStronglyMea
     refine Integrable.mono' hint (hexpm (hg2m.const_mul _)) (ae_of_all _ fun ω => ?_)
     rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
     exact mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
-  -- Jensen twice: `exp (c e² / 2) ≤ 𝔼 exp (c g² / 2)`
-  have he2 : e ^ 2 ≤ ∫ ω, g ω ^ 2 ∂μ :=
-    ConvexOn.map_integral_le ((even_two).convexOn_pow (𝕜 := ℝ)) (continuous_pow 2).continuousOn
-      isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _) hgi hg2
-  have hJ : Real.exp (c / 2 * e ^ 2) ≤ ∫ ω, Real.exp (c / 2 * g ω ^ 2) ∂μ := by
-    refine (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left he2 (by linarith))).trans ?_
-    rw [← integral_const_mul]
-    exact ConvexOn.map_integral_le convexOn_exp Real.continuous_exp.continuousOn isClosed_univ
-      (ae_of_all _ fun _ => Set.mem_univ _) (hg2.const_mul _) hhalf
+  have hJ : Real.exp (c / 2 * e ^ 2) ≤ ∫ ω, Real.exp (c / 2 * g ω ^ 2) ∂μ :=
+    exp_mul_integral_sq_le_integral_exp (by positivity) hg2 hhalf
   have hpt : ∀ ω, Real.exp (c / 4 * (g ω - e) ^ 2) ≤
       Real.exp (c / 2 * e ^ 2) * Real.exp (c / 2 * g ω ^ 2) := fun ω => by
     rw [← Real.exp_add, Real.exp_le_exp]
@@ -224,14 +231,28 @@ theorem integral_exp_mul_sq_sub_integral_le {f : Ω → ℝ} (hf : AEStronglyMea
   -- `(𝔼 exp (c g² / 2))² ≤ 𝔼 exp (c g²)`
   have hsq : ∀ ω, Real.exp (c / 2 * g ω ^ 2) ^ 2 = Real.exp (c * g ω ^ 2) := fun ω => by
     rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
-  have hJ2 : (∫ ω, Real.exp (c / 2 * g ω ^ 2) ∂μ) ^ 2 ≤ ∫ ω, Real.exp (c * g ω ^ 2) ∂μ := by
-    have := ConvexOn.map_integral_le ((even_two).convexOn_pow (𝕜 := ℝ)) (μ := μ)
-      (f := fun ω => Real.exp (c / 2 * g ω ^ 2)) (continuous_pow 2).continuousOn
-      isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _) hhalf
-      (hint.congr (ae_of_all _ fun ω => (hsq ω).symm))
-    simpa only [Function.comp_def, hsq] using this
+  have hJ2 : (∫ ω, Real.exp (c / 2 * g ω ^ 2) ∂μ) ^ 2 ≤ ∫ ω, Real.exp (c * g ω ^ 2) ∂μ :=
+    (sq_integral_le_integral_sq (by simpa only [hsq] using hint)).trans_eq (by simp only [hsq])
   refine le_trans ?_ hJ2
   rw [sq (∫ ω, Real.exp (c / 2 * g ω ^ 2) ∂μ)]
   exact mul_le_mul_of_nonneg_right hJ (integral_nonneg fun _ => (Real.exp_pos _).le)
+
+/-- **Exponential moments of the square around `0`.** If `exp (b (f - m)²)` has mean at most `A` and
+`b K ≥ 2`, then `exp (f² / K)` has mean at most `A exp (2 m² / K)`. -/
+theorem integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {f : Ω → ℝ} {m b K A : ℝ} (hK : 0 < K) (hbK : 2 ≤ b * K)
+    (hi : Integrable (fun ω => Real.exp (b * (f ω - m) ^ 2)) μ)
+    (hA : ∫ ω, Real.exp (b * (f ω - m) ^ 2) ∂μ ≤ A) :
+    ∫ ω, Real.exp (f ω ^ 2 / K) ∂μ ≤ A * Real.exp (2 * m ^ 2 / K) := by
+  have hpt (ω : Ω) : Real.exp (f ω ^ 2 / K) ≤
+      Real.exp (b * (f ω - m) ^ 2) * Real.exp (2 * m ^ 2 / K) := by
+    refine (Real.exp_le_exp.2 ?_).trans_eq (Real.exp_add _ _)
+    rw [← sub_le_iff_le_add, ← sub_div, div_le_iff₀ hK]
+    nlinarith only [mul_le_mul_of_nonneg_right hbK (sq_nonneg (f ω - m)),
+      sq_nonneg (f ω - 2 * m)]
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => (Real.exp_pos _).le)
+    (hi.mul_const _) (ae_of_all _ hpt)).trans ?_
+  rw [integral_mul_const]
+  exact mul_le_mul_of_nonneg_right hA (Real.exp_pos _).le
 
 end ProbabilityTheory

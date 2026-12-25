@@ -200,6 +200,24 @@ theorem gaussianReal_Ioo_ge (a : ℝ) {r : ℝ} (hr : 0 < r) :
         _ ≤ (|a| + r) ^ 2 := pow_le_pow_left₀ (abs_nonneg x) hxa 2
     linarith
 
+/-- The standard Gaussian mass of a cube with centre `s gs` and half side `s δ`. -/
+private theorem pi_gaussianReal_cube_ge (gs : ι → ℝ) {δ s : ℝ} (hδ : 0 < δ) (hs : 0 < s) :
+    (2 * s * δ * (Real.sqrt (2 * Real.pi))⁻¹) ^ Fintype.card ι *
+        Real.exp (-(s ^ 2 * ∑ i, (|gs i| + δ) ^ 2) / 2) ≤
+      (Measure.pi fun _ : ι => gaussianReal 0 1).real
+        (Set.pi Set.univ fun i => Set.Ioo (s * gs i - s * δ) (s * gs i + s * δ)) := by
+  rw [Measure.real, Measure.pi_pi, ENNReal.toReal_prod]
+  have hexp : -(s ^ 2 * ∑ i, (|gs i| + δ) ^ 2) / 2 =
+      ∑ i, -(|s * gs i| + s * δ) ^ 2 / 2 := by
+    rw [← Finset.sum_div, Finset.sum_neg_distrib, Finset.mul_sum]
+    simp only [abs_mul, abs_of_pos hs, ← mul_add, mul_pow]
+  have hpow : (2 * s * δ * (Real.sqrt (2 * Real.pi))⁻¹) ^ Fintype.card ι =
+      ∏ _i : ι, 2 * (s * δ) * (Real.sqrt (2 * Real.pi))⁻¹ := by
+    rw [Finset.prod_const, Finset.card_univ, mul_assoc 2 s δ]
+  rw [hexp, Real.exp_sum, hpow, ← Finset.prod_mul_distrib]
+  exact Finset.prod_le_prod₀ (fun i _ => by positivity)
+    fun i _ => gaussianReal_Ioo_ge (s * gs i) (mul_pos hs hδ)
+
 /-- **Lower bound for the Laplace integral.** If `A g ≥ A gs - ε` whenever every coordinate of
 `g` is within `δ` of the matching coordinate of `gs`, then the Laplace integral is at least
 `exp (N (A gs - ε - ∑ (|gsᵢ| + δ)² / 2)) (2 √N δ (2π)^{-1/2})^{card ι}`. -/
@@ -215,49 +233,15 @@ theorem integral_exp_laplace_ge (A : (ι → ℝ) → ℝ) (hAm : Measurable A) 
   have hsN : 0 < Real.sqrt N := Real.sqrt_pos.2 hNpos
   have hsq : Real.sqrt N ^ 2 = N := Real.sq_sqrt hNpos.le
   set S : Set (ι → ℝ) := Set.pi Set.univ (fun i =>
-    Set.Ioo (Real.sqrt N * gs i - Real.sqrt N * δ) (Real.sqrt N * gs i + Real.sqrt N * δ)) with hS
-  have hint := integrable_exp_laplace A hAm K hA B hB hN
+    Set.Ioo (Real.sqrt N * gs i - Real.sqrt N * δ) (Real.sqrt N * gs i + Real.sqrt N * δ))
   have hSmeas : MeasurableSet S := MeasurableSet.univ_pi fun i => measurableSet_Ioo
-  have h := measureReal_mul_exp_le_integral_exp (a := N * (A gs - ε)) hint hSmeas
-    (measure_ne_top _ _) fun x hx => ?_
-  · refine le_trans ?_ h
-    have hmeasS : (Measure.pi fun _ : ι => gaussianReal 0 1).real S =
-        ∏ i, (gaussianReal 0 1 (Set.Ioo (Real.sqrt N * gs i - Real.sqrt N * δ)
-          (Real.sqrt N * gs i + Real.sqrt N * δ))).toReal := by
-      rw [Measure.real, hS, Measure.pi_pi, ENNReal.toReal_prod]
-    have hfac (i : ι) : 2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹ *
-        Real.exp (-(N * (|gs i| + δ) ^ 2) / 2) ≤
-        (gaussianReal 0 1 (Set.Ioo (Real.sqrt N * gs i - Real.sqrt N * δ)
-          (Real.sqrt N * gs i + Real.sqrt N * δ))).toReal := by
-      have hr : 0 < Real.sqrt N * δ := mul_pos hsN hδ
-      have := gaussianReal_Ioo_ge (Real.sqrt N * gs i) hr
-      have habs : |Real.sqrt N * gs i| + Real.sqrt N * δ = Real.sqrt N * (|gs i| + δ) := by
-        rw [abs_mul, abs_of_pos hsN]
-        ring
-      rw [habs, mul_pow, hsq] at this
-      calc 2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹ *
-            Real.exp (-(N * (|gs i| + δ) ^ 2) / 2)
-          = 2 * (Real.sqrt N * δ) * (Real.sqrt (2 * Real.pi))⁻¹ *
-            Real.exp (-(N * (|gs i| + δ) ^ 2) / 2) := by ring
-        _ ≤ _ := this
-    have hprod : (2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹) ^ Fintype.card ι *
-        Real.exp (-(N * ∑ i, (|gs i| + δ) ^ 2) / 2) ≤
-        ∏ i, (gaussianReal 0 1 (Set.Ioo (Real.sqrt N * gs i - Real.sqrt N * δ)
-          (Real.sqrt N * gs i + Real.sqrt N * δ))).toReal := by
-      refine le_trans (le_of_eq ?_) (Finset.prod_le_prod₀ (fun i _ => by positivity)
-        (fun i _ => hfac i))
-      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ← Real.exp_sum]
-      congr 2
-      rw [← Finset.sum_div, Finset.sum_neg_distrib, ← Finset.mul_sum]
-    rw [hmeasS, mul_comm _ (Real.exp _)]
-    calc Real.exp (N * (A gs - ε - (∑ i, (|gs i| + δ) ^ 2) / 2)) *
-          (2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹) ^ Fintype.card ι
-        = Real.exp (N * (A gs - ε)) * ((2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹) ^
-            Fintype.card ι * Real.exp (-(N * ∑ i, (|gs i| + δ) ^ 2) / 2)) := by
-          rw [show N * (A gs - ε - (∑ i, (|gs i| + δ) ^ 2) / 2) =
-            N * (A gs - ε) + (-(N * ∑ i, (|gs i| + δ) ^ 2) / 2) by ring, Real.exp_add]
-          ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left hprod (Real.exp_pos _).le
+  have h := measureReal_mul_exp_le_integral_exp (a := N * (A gs - ε))
+    (integrable_exp_laplace A hAm K hA B hB hN) hSmeas (measure_ne_top _ _) fun x hx => ?_
+  · refine le_trans ?_ ((mul_le_mul_of_nonneg_right (pi_gaussianReal_cube_ge gs hδ hsN)
+      (Real.exp_pos _).le).trans h)
+    rw [mul_comm, mul_assoc (_ ^ _), ← Real.exp_add, hsq]
+    refine le_of_eq ?_
+    ring_nf
   · have hx' : ∀ i, |x i / Real.sqrt N - gs i| < δ := by
       intro i
       have hxi := hx i (Set.mem_univ i)
@@ -339,60 +323,28 @@ theorem eventually_lt_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAm :
   set d : ℝ := ((Fintype.card ι : ℕ) : ℝ) with hd
   set η : ℝ := A gs - (∑ i, gs i ^ 2) / 2 - a with hη
   have hηpos : 0 < η := by linarith
-  -- continuity radius
   obtain ⟨δ₁, hδ₁, hcont₁⟩ := Metric.continuousAt_iff.1 hAc (η / 4) (by linarith)
-  set M : ℝ := ∑ i, |gs i| + d / 2 + 1 with hM
-  have hMpos : 0 < M := by
-    have : 0 ≤ ∑ i, |gs i| := Finset.sum_nonneg fun i _ => abs_nonneg _
-    have : 0 ≤ d := Nat.cast_nonneg _
-    linarith
-  set δ : ℝ := min (min δ₁ 1) (η / (4 * M)) with hδdef
-  have hδpos : 0 < δ := lt_min (lt_min hδ₁ one_pos) (div_pos hηpos (by positivity))
-  have hδ1 : δ ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
-  have hδ2 : δ ≤ η / (4 * M) := min_le_right _ _
-  have hδ3 : δ < δ₁ ∨ δ = δ₁ := lt_or_eq_of_le ((min_le_left _ _).trans (min_le_left _ _))
-  have hcont : ∀ g : ι → ℝ, (∀ i, |g i - gs i| < δ) → A gs - η / 4 ≤ A g := by
-    intro g hg
-    have hdist : dist g gs < δ₁ := by
-      rw [dist_pi_lt_iff hδ₁]
-      intro i
-      rw [Real.dist_eq]
-      rcases hδ3 with h | h
-      · exact (hg i).trans h
-      · exact h ▸ hg i
-    have := hcont₁ hdist
+  -- the half side of the cube: the quadratic term changes by less than `η / 4`
+  obtain ⟨δ, hquad, hδpos, hδ₂⟩ : ∃ δ : ℝ,
+      (∑ i, (|gs i| + δ) ^ 2) / 2 < (∑ i, gs i ^ 2) / 2 + η / 4 ∧ 0 < δ ∧ δ < δ₁ := by
+    have hq : Continuous fun δ : ℝ => (∑ i, (|gs i| + δ) ^ 2) / 2 := by fun_prop
+    have h0 : (∑ i, (|gs i| + 0) ^ 2) / 2 < (∑ i, gs i ^ 2) / 2 + η / 4 := by
+      simp only [add_zero, sq_abs]
+      linarith
+    exact ((((hq.tendsto 0).eventually_lt_const h0).filter_mono nhdsWithin_le_nhds).and
+      (Ioo_mem_nhdsGT hδ₁)).exists
+  have hcont (g : ι → ℝ) (hg : ∀ i, |g i - gs i| < δ) : A gs - η / 4 ≤ A g := by
+    have := hcont₁ ((dist_pi_lt_iff hδ₁).2 fun i =>
+      (Real.dist_eq _ _).trans_lt ((hg i).trans hδ₂))
     rw [Real.dist_eq, abs_lt] at this
     linarith [this.1]
-  -- the shift of the quadratic term
-  have hquad : (∑ i, (|gs i| + δ) ^ 2) / 2 ≤ (∑ i, gs i ^ 2) / 2 + η / 4 := by
-    have h1 : ∑ i, (|gs i| + δ) ^ 2 = ∑ i, gs i ^ 2 + ∑ i, (2 * |gs i| * δ + δ ^ 2) := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [add_sq, sq_abs]
-      ring
-    have h2 : ∑ i, (2 * |gs i| * δ + δ ^ 2) = 2 * δ * ∑ i, |gs i| + d * δ ^ 2 := by
-      rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_const,
-        Finset.card_univ, nsmul_eq_mul]
-      ring
-    have h3 : 2 * δ * ∑ i, |gs i| + d * δ ^ 2 ≤ 2 * δ * M := by
-      have hdd : 0 ≤ d := Nat.cast_nonneg _
-      have : d * δ ^ 2 ≤ d * δ := mul_le_mul_of_nonneg_left (by nlinarith) hdd
-      rw [hM]
-      linarith
-    have h4 : 2 * δ * M ≤ η / 2 := by
-      have : δ * M ≤ η / (4 * M) * M := mul_le_mul_of_nonneg_right hδ2 hMpos.le
-      have h5 : η / (4 * M) * M = η / 4 := by field_simp
-      linarith
-    linarith
   set c : ℝ := 2 * δ * (Real.sqrt (2 * Real.pi))⁻¹ with hc
   have hcpos : 0 < c := by positivity
   have hlim : Tendsto (fun N : ℕ => d * Real.log c / (N : ℝ)) atTop (𝓝 0) :=
     tendsto_const_div_atTop_nhds_zero_nat _
   filter_upwards [hlim.eventually (lt_mem_nhds (show (-(η / 4) : ℝ) < 0 by linarith)),
     eventually_gt_atTop 0] with N hNL hN
-  have hsN : 1 ≤ Real.sqrt N := by
-    rw [show (1 : ℝ) = Real.sqrt 1 by simp]
-    exact Real.sqrt_le_sqrt (by exact_mod_cast hN)
+  have hsN : 1 ≤ Real.sqrt N := Real.one_le_sqrt.2 (by exact_mod_cast hN)
   have hlow := integral_exp_laplace_ge A hAm K hA B hB gs hδpos
     (ε := η / 4) hcont hN
   have hbase : 0 < 2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹ := by positivity

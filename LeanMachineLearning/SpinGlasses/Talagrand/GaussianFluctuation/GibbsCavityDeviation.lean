@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDe
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The effect of a cavity field on a Gibbs average (model-independent part of Eq. (1.186))
@@ -22,9 +23,9 @@ Let `μ = count.tilted f` be a Gibbs measure on a finite set `α` carrying `±1`
 
 This file bounds the numerator.  Taking first the Gaussian average of two replicas gives an
 explicit kernel of the overlap (`integral_gibbs_cosh_sq`), which is Lipschitz.  Since the Gram
-entry `T = N⁻¹ ∑ ξ̇_i ξ̇_i'` has Gibbs mean zero, the kernel may be centered at `q`, and the product
-`|T| |R - q|` is bounded by the overlap moment through the Gram-moment bound
-`integral_projGram_pow_le`.  The result (`sum_integral_gibbs_cosh_sq_le`) is
+entry `T = N⁻¹ ∑ ξ̇_i ξ̇_i'` has Gibbs mean zero, the kernel may be centered at `q`
+(`Weights.sum_mul_mul_le_of_sum_mul_eq_zero`), and the second moment of `T` is bounded by the
+overlap moment (`sum_sum_weight_mul_gram_sq_le`).  The result (`sum_integral_gibbs_cosh_sq_le`) is
 
 `∑_{i<N} 𝔼_y ⟨ξ̇_i cosh L_y⟩² ≤ N Λ (17/2) E⟨(R - q)²⟩`,  `Λ = B e^{2B} (cosh 2h + 1) / 2`,
 `B = N c²`.
@@ -34,6 +35,8 @@ entry `T = N⁻¹ ∑ ξ̇_i ξ̇_i'` has Gibbs mean zero, the kernel may be cen
 * `SpinGlasses.abs_cavityKernel_sub_le`: Lipschitz bound for the two-replica Gaussian kernel.
 * `SpinGlasses.integral_gibbs_cosh_sq`: `𝔼_y ⟨g cosh L_y⟩²` as a double Gibbs sum of an overlap
   kernel.
+* `SpinGlasses.sum_sum_weight_mul_gram_sq_le`: the second moment of `T` is at most `16` times the
+  overlap moment.
 * `SpinGlasses.sum_integral_gibbs_cosh_sq_le`: the sum over the sites is bounded by the overlap
   moment.
 -/
@@ -59,8 +62,8 @@ theorem abs_cavityKernel_sub_le {B : ℝ} (hB : 0 ≤ B) (h : ℝ) {x q : ℝ} (
   have hm : ∀ y : ℝ, |y| ≤ 1 → |B * (1 - y)| ≤ 2 * B := fun y hy => by
     obtain ⟨h1, h2⟩ := abs_le.1 hy
     exact abs_le.2 ⟨by nlinarith, by nlinarith⟩
-  have e1 := Real.abs_exp_sub_exp_le_of_abs_le (hp x hx) (hp q hq)
-  have e2 := Real.abs_exp_sub_exp_le_of_abs_le (hm x hx) (hm q hq)
+  have e1 := Real.abs_exp_sub_exp_le (le_of_abs_le (hp x hx)) (le_of_abs_le (hp q hq))
+  have e2 := Real.abs_exp_sub_exp_le (le_of_abs_le (hm x hx)) (le_of_abs_le (hm q hq))
   have d1 : |B * (1 + x) - B * (1 + q)| = B * |x - q| := by
     rw [← mul_sub, abs_mul, abs_of_nonneg hB]; congr 2; ring
   have d2 : |B * (1 - x) - B * (1 - q)| = B * |x - q| := by
@@ -209,147 +212,90 @@ theorem sum_sum_weight_mul_gram_eq_zero (f : α → ℝ) :
     rw [hm]; exact sum_weight_mul_sub_integral ξ f i
   rw [← Finset.sum_mul, h0, zero_mul, mul_zero]
 
-set_option linter.unusedFintypeInType false in
+/-- The second moment of the Gram entry `N⁻¹ ∑ ξ̇_i(a) ξ̇_i(b)` of the centered observables is at
+most `16` times that of the centered overlap (`integral_projGram_pow_le` for `k = 1`). -/
+theorem sum_sum_weight_mul_gram_sq_le (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N)
+    (f : α → ℝ) {q : ℝ} (hq : q ≤ 1) :
+    ∑ a, ∑ b, (Real.exp (f a) / ∑ x, Real.exp (f x)) * (Real.exp (f b) / ∑ x, Real.exp (f x)) *
+      ((N : ℝ)⁻¹ * ∑ i, (ξ i a - ∫ x, ξ i x ∂(Measure.count.tilted f)) *
+        (ξ i b - ∫ x, ξ i x ∂(Measure.count.tilted f))) ^ 2 ≤ 16 * overlapMoment ξ f q 1 := by
+  have h := integral_projGram_pow_le ξ hξ2 hN (m := 2) f
+    (fun a j => (Real.sqrt N)⁻¹ * (ξ j a - ∫ b, ξ j b ∂(Measure.count.tilted f)))
+    (fun _ _ => rfl) q _ (Real.sq_sqrt (sub_nonneg.2 hq)) le_rfl 0 1
+  have hdot (x y : Fin N → ℝ) :
+      (fun j => (Real.sqrt N)⁻¹ * x j) ⬝ᵥ (fun j => (Real.sqrt N)⁻¹ * y j) =
+      (N : ℝ)⁻¹ * ∑ i, x i * y i := by
+    simp only [dotProduct, Finset.mul_sum, mul_mul_mul_comm _ (x _),
+      Real.inv_sqrt_mul_self (Nat.cast_nonneg N)]
+  simp only [zero_ne_one, ite_false, sub_zero, hdot, mul_one] at h
+  rw [integral_pi_fin_two_count_tilted f fun a b => ((N : ℝ)⁻¹ * ∑ i,
+    (ξ i a - ∫ x, ξ i x ∂(Measure.count.tilted f)) *
+      (ξ i b - ∫ x, ξ i x ∂(Measure.count.tilted f))) ^ 2] at h
+  exact h.trans_eq (by norm_num)
+
+omit [Fintype α] in
 /-- **Sum over the sites of the cavity deviation (model-independent part of Eq. (1.186)).**  For
 `±1` observables `ξ_i` on a Gibbs measure `μ = count.tilted f`, a Gaussian vector `y` and a cavity
 field `L_y(a) = c ∑ y_j ξ_j(a) + h`,
 `∑_i 𝔼_y ⟨ξ̇_i cosh L_y⟩² ≤ N Λ (17/2) E⟨(R - q)²⟩`, with `ξ̇_i = ξ_i - ⟨ξ_i⟩`,
 `B = N c²`, `Λ = B e^{2B} (cosh (2h) + 1) / 2` and `q ∈ [0, 1]` arbitrary. -/
-theorem sum_integral_gibbs_cosh_sq_le (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N) (f : α → ℝ)
-    (c h q : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
+theorem sum_integral_gibbs_cosh_sq_le [Finite α] (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N)
+    (f : α → ℝ) (c h q : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
     ∑ i, ∫ y : Fin N → ℝ, (∫ a, (ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)) *
         Real.cosh (c * ∑ j, y j * ξ j a + h) ∂(Measure.count.tilted f)) ^ 2
       ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
     N * (N * c ^ 2 * Real.exp (2 * (N * c ^ 2)) * (Real.cosh (2 * h) + 1) / 2) * (17 / 2) *
       overlapMoment ξ f q 1 := by
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  set w : α → ℝ := fun a => Real.exp (f a) / ∑ x, Real.exp (f x) with hw
-  have hw0 : ∀ a, 0 ≤ w a := fun a =>
-    div_nonneg (Real.exp_pos _).le (Finset.sum_pos (fun _ _ => Real.exp_pos _)
-      Finset.univ_nonempty).le
-  obtain ⟨m, hm⟩ : ∃ m : Fin N → ℝ, ∀ i, m i = ∫ x, ξ i x ∂(Measure.count.tilted f) :=
+  have := Fintype.ofFinite α
+  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
+  obtain ⟨B, hB, hB0⟩ : ∃ B : ℝ, B = N * c ^ 2 ∧ 0 ≤ B := ⟨_, rfl, by positivity⟩
+  obtain ⟨Λ, hΛ, hΛ0⟩ : ∃ Λ : ℝ, Λ = B * Real.exp (2 * B) * (Real.cosh (2 * h) + 1) / 2 ∧ 0 ≤ Λ :=
+    ⟨_, rfl, by positivity⟩
+  obtain ⟨w, hw⟩ : ∃ w : α → ℝ, ∀ a, w a = Real.exp (f a) / ∑ x, Real.exp (f x) :=
     ⟨_, fun _ => rfl⟩
   obtain ⟨R, hR⟩ : ∃ R : α → α → ℝ, ∀ a b, R a b = (N : ℝ)⁻¹ * ∑ i, ξ i a * ξ i b :=
     ⟨_, fun _ _ => rfl⟩
-  obtain ⟨T, hT⟩ : ∃ T : α → α → ℝ, ∀ a b,
-      T a b = (N : ℝ)⁻¹ * ∑ i, (ξ i a - m i) * (ξ i b - m i) := ⟨_, fun _ _ => rfl⟩
-  set B : ℝ := N * c ^ 2 with hBdef
-  have hB : 0 ≤ B := by positivity
-  set Λ : ℝ := B * Real.exp (2 * B) * (Real.cosh (2 * h) + 1) / 2 with hΛ
-  have hΛ0 : 0 ≤ Λ := by
-    have := Real.cosh_pos (2 * h)
-    positivity
-  set Fk : ℝ → ℝ := fun x =>
-    (Real.cosh (2 * h) * Real.exp (B * (1 + x)) + Real.exp (B * (1 - x))) / 2 with hFk
-  have hRle : ∀ a b, |R a b| ≤ 1 := fun a b => by
-    rw [hR]
-    have hξ1 : ∀ i a, |ξ i a| ≤ 1 := fun i a => (sq_le_one_iff_abs_le_one _).1 (hξ2 i a).le
-    exact abs_inv_mul_dotProduct_le_one (by simp) (ξ · a) (ξ · b) (hξ1 · a) (hξ1 · b)
-  have hq1 : |q| ≤ 1 := abs_le.2 ⟨by linarith [hq.1], hq.2⟩
-  -- the Gaussian average
-  have hS : ∀ a b, (Real.cosh (2 * h) * Real.exp (c ^ 2 * (N + ∑ i, ξ i a * ξ i b)) +
-      Real.exp (c ^ 2 * (N - ∑ i, ξ i a * ξ i b))) / 2 = Fk (R a b) := fun a b => by
-    have e1 : c ^ 2 * (N + ∑ i, ξ i a * ξ i b) = B * (1 + R a b) := by
-      rw [hR, hBdef]; field_simp
-    have e2 : c ^ 2 * (N - ∑ i, ξ i a * ξ i b) = B * (1 - R a b) := by
-      rw [hR, hBdef]; field_simp
-    rw [e1, e2]
-  have hstep1 : ∀ i, ∫ y : Fin N → ℝ, (∫ a, (ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)) *
+  obtain ⟨T, hT⟩ : ∃ T : α → α → ℝ, ∀ a b, T a b = (N : ℝ)⁻¹ * ∑ i,
+      (ξ i a - ∫ x, ξ i x ∂(Measure.count.tilted f)) *
+        (ξ i b - ∫ x, ξ i x ∂(Measure.count.tilted f)) := ⟨_, fun _ _ => rfl⟩
+  obtain ⟨F, hF⟩ : ∃ F : ℝ → ℝ, ∀ x, F x =
+      (Real.cosh (2 * h) * Real.exp (B * (1 + x)) + Real.exp (B * (1 - x))) / 2 :=
+    ⟨_, fun _ => rfl⟩
+  have hRle (a b : α) : |R a b| ≤ 1 := hR a b ▸ abs_inv_mul_dotProduct_le_one (by simp) (ξ · a)
+    (ξ · b) (fun i => (sq_le_one_iff_abs_le_one _).1 (hξ2 i a).le)
+    fun i => (sq_le_one_iff_abs_le_one _).1 (hξ2 i b).le
+  -- the Gaussian average is a function of the overlap
+  have hS (a b : α) : (Real.cosh (2 * h) * Real.exp (c ^ 2 * (N + ∑ i, ξ i a * ξ i b)) +
+      Real.exp (c ^ 2 * (N - ∑ i, ξ i a * ξ i b))) / 2 = F (R a b) := by
+    rw [hF, hR, hB]
+    congr! 3 <;> field_simp
+  have hsum : ∑ i, ∫ y : Fin N → ℝ, (∫ a, (ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)) *
         Real.cosh (c * ∑ j, y j * ξ j a + h) ∂(Measure.count.tilted f)) ^ 2
       ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
-      ∑ a, ∑ b, w a * w b * ((ξ i a - m i) * (ξ i b - m i)) * Fk (R a b) := fun i => by
-    rw [integral_gibbs_cosh_sq ξ hξ2 f c h (fun a => ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f))]
-    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-    rw [hS a b, hm i]
-  simp_rw [hstep1]
-  have hstep2 : ∑ i, ∑ a, ∑ b, w a * w b * ((ξ i a - m i) * (ξ i b - m i)) * Fk (R a b) =
-      N * ∑ a, ∑ b, w a * w b * T a b * Fk (R a b) := by
-    rw [Finset.sum_comm]
-    simp_rw [Finset.mul_sum]
+      N * ∑ a, ∑ b, w a * w b * T a b * F (R a b) := by
+    simp only [integral_gibbs_cosh_sq ξ hξ2 f c h fun a => ξ _ a - ∫ b, ξ _ b ∂_, hS, ← hw]
+    rw [Finset.sum_comm, Finset.mul_sum]
     refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    have : ∑ i, w a * w b * ((ξ i a - m i) * (ξ i b - m i)) * Fk (R a b) =
-        (w a * w b * Fk (R a b)) * ∑ i, (ξ i a - m i) * (ξ i b - m i) := by
-      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-    rw [this, hT]; field_simp
-  rw [hstep2]
-  -- centering of the kernel
-  have hzero : ∑ a, ∑ b, w a * w b * T a b = 0 := by
-    have := sum_sum_weight_mul_gram_eq_zero ξ f
-    simp only [← hm, ← hT] at this
-    exact this
-  set Fq : ℝ := Fk q with hFq
-  have hcenter : ∑ a, ∑ b, w a * w b * T a b * Fk (R a b) =
-      ∑ a, ∑ b, w a * w b * (T a b * (Fk (R a b) - Fq)) := by
-    have : ∑ a, ∑ b, w a * w b * (T a b * (Fk (R a b) - Fq)) =
-        ∑ a, ∑ b, w a * w b * T a b * Fk (R a b) - Fq * ∑ a, ∑ b, w a * w b * T a b := by
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun b _ => by ring
-    rw [this, hzero, mul_zero, sub_zero]
-  rw [hcenter]
-  -- Lipschitz bound
-  have hpt : ∀ a b, w a * w b * (T a b * (Fk (R a b) - Fq)) ≤
-      Λ / 2 * (w a * w b * (T a b ^ 2 + (R a b - q) ^ 2)) := fun a b => by
-    have hL : |Fk (R a b) - Fq| ≤ Λ * |R a b - q| := by
-      have := abs_cavityKernel_sub_le hB h (hRle a b) hq1
-      simpa only [hFk, hFq, hΛ] using this
-    have h1 : T a b * (Fk (R a b) - Fq) ≤ Λ / 2 * (T a b ^ 2 + (R a b - q) ^ 2) := by
-      calc T a b * (Fk (R a b) - Fq) ≤ |T a b * (Fk (R a b) - Fq)| := le_abs_self _
-        _ = |T a b| * |Fk (R a b) - Fq| := abs_mul _ _
-        _ ≤ |T a b| * (Λ * |R a b - q|) := by gcongr
-        _ ≤ Λ / 2 * (T a b ^ 2 + (R a b - q) ^ 2) := by
-          nlinarith [sq_nonneg (|T a b| - |R a b - q|), sq_abs (T a b), sq_abs (R a b - q)]
-    have hww : 0 ≤ w a * w b := mul_nonneg (hw0 a) (hw0 b)
-    calc w a * w b * (T a b * (Fk (R a b) - Fq))
-        ≤ w a * w b * (Λ / 2 * (T a b ^ 2 + (R a b - q) ^ 2)) :=
-          mul_le_mul_of_nonneg_left h1 hww
-      _ = _ := by ring
-  -- moments of the Gram entry and of the overlap
+    rw [Finset.sum_comm, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun b _ => by
+      rw [← Finset.sum_mul, ← Finset.mul_sum, hT]; field_simp
   have hOM : overlapMoment ξ f q 1 = ∑ a, ∑ b, w a * w b * (R a b - q) ^ 2 := by
-    simp only [overlapMoment_def]
-    have h2 := integral_pi_fin_two_count_tilted f
-      (fun a b => ((N : ℝ)⁻¹ * ∑ i, ξ i a * ξ i b - q) ^ (2 * 1))
-    rw [h2]
-    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+    rw [overlapMoment_def, integral_pi_fin_two_count_tilted f
+      fun a b => ((N : ℝ)⁻¹ * ∑ i, ξ i a * ξ i b - q) ^ (2 * 1)]
     simp only [hw, hR, mul_one]
-  have hTm : ∑ a, ∑ b, w a * w b * T a b ^ 2 ≤ 16 * overlapMoment ξ f q 1 := by
-    obtain ⟨u, hu⟩ : ∃ u : α → Fin N → ℝ, ∀ a j, u a j = (Real.sqrt N)⁻¹ * (ξ j a - m j) :=
-      ⟨_, fun _ _ => rfl⟩
-    have hu' : ∀ a j, u a j = (Real.sqrt N)⁻¹ * (ξ j a - ∫ b, ξ j b ∂(Measure.count.tilted f)) :=
-      fun a j => by rw [hu, hm]
-    have hv : Real.sqrt (1 - q) ^ 2 = 1 - q := Real.sq_sqrt (by linarith [hq.2])
-    have h := integral_projGram_pow_le ξ hξ2 hN (m := 2) f u hu' q _ hv (k := 1) le_rfl 0 1
-    have hdot : ∀ a b, u a ⬝ᵥ u b = T a b := fun a b => by
-      rw [hT, dotProduct, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      have : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ :=
-        Real.inv_sqrt_mul_self (Nat.cast_nonneg N)
-      rw [hu, hu, ← this]; ring
-    have h01 : ((0 : Fin 2) = 1) = False := by decide
-    simp only [h01, ite_false, sub_zero, hdot] at h
-    rw [integral_pi_fin_two_count_tilted f (fun a b => T a b ^ (2 * 1))] at h
-    simp only [mul_one] at h
-    have h16 : (4 : ℝ) ^ 2 = 16 := by norm_num
-    rw [h16] at h
-    exact h
-  have hsum : ∑ a, ∑ b, Λ / 2 * (w a * w b * (T a b ^ 2 + (R a b - q) ^ 2)) ≤
-      Λ / 2 * (16 * overlapMoment ξ f q 1 + overlapMoment ξ f q 1) := by
-    have : ∑ a, ∑ b, Λ / 2 * (w a * w b * (T a b ^ 2 + (R a b - q) ^ 2)) =
-        Λ / 2 * (∑ a, ∑ b, w a * w b * T a b ^ 2 + ∑ a, ∑ b, w a * w b * (R a b - q) ^ 2) := by
-      rw [← Finset.sum_add_distrib, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [← Finset.sum_add_distrib, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun b _ => by ring
-    rw [this, ← hOM]
-    exact mul_le_mul_of_nonneg_left (by linarith) (by linarith)
-  calc (N : ℝ) * ∑ a, ∑ b, w a * w b * (T a b * (Fk (R a b) - Fq))
-      ≤ N * (Λ / 2 * (16 * overlapMoment ξ f q 1 + overlapMoment ξ f q 1)) :=
-        mul_le_mul_of_nonneg_left ((Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun b _ =>
-          hpt a b).trans hsum) hN0.le
-    _ = _ := by rw [hΛ]; ring
+  have h0 := sum_sum_weight_mul_gram_eq_zero ξ f
+  have h2 := sum_sum_weight_mul_gram_sq_le ξ hξ2 hN f hq.2
+  simp only [← hw, ← hT] at h0 h2
+  have h1 := Weights.sum_mul_mul_le_of_sum_mul_eq_zero (α := α × α) (w := fun p => w p.1 * w p.2)
+    (T := fun p => T p.1 p.2) (F := fun p => F (R p.1 p.2)) (D := fun p => R p.1 p.2 - q)
+    (c := F q) hΛ0 (fun p => by simp only [hw]; positivity)
+    ((Fintype.sum_prod_type _).trans h0) fun p => by
+      simpa only [hF, hΛ] using abs_cavityKernel_sub_le hB0 h (hRle p.1 p.2)
+        (abs_le.2 ⟨by linarith [hq.1], hq.2⟩)
+  simp only [Fintype.sum_prod_type, ← hOM] at h1
+  rw [hsum, ← hB, ← hΛ]
+  exact (mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left (add_le_add_left h2 _)
+    (by positivity))) (Nat.cast_nonneg N)).trans_eq (by ring)
 
 end Gibbs
 

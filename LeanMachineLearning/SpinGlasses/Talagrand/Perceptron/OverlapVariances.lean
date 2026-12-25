@@ -358,6 +358,21 @@ theorem perceptron_expected_gibbs_var_overlap_le (D : ℝ) :
 
 /-! ### Variances of the empirical constraint-derivative product `C(g, σ¹, σ²)` -/
 
+/-- The Gibbs measure of the perceptron with `N + 1` spins and `M` constraints, for the disorder
+`g`. -/
+local notation "G[" N ", " M ", " u "](" g ")" =>
+  Measure.tilted (Measure.count : Measure (Fin (N + 1) → ℤˣ))
+    fun τ => ∑ j : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ))
+
+/-- The empirical derivative product `C(g, σ¹, σ²) = (N + 1)⁻¹ ∑_{j < M} u'(S_j¹) u'(S_j²)`. -/
+local notation "C[" N ", " M ", " u "](" g ", " σ ")" => ((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
+  deriv u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((σ 0 i : ℤ) : ℝ)) *
+    deriv u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((σ 1 i : ℤ) : ℝ))
+
+/-- The law of the disorder: independent standard Gaussian variables. -/
+local notation "ℙ[" N ", " M "]" =>
+  Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
+
 /-- **Expected squared deviation of the quenched empirical derivative product `⟨C⟩_g` from `r`:**
 with `C(g, σ¹, σ²) = (N + 1)⁻¹ ∑_{k < M} u'(S_k¹) u'(S_k²)` and `α = M / (N + 1)`, taking `k = 1`
 in Theorem 2.5.2 and Jensen's inequality gives `𝔼 (⟨C⟩_g - r)² ≤ α L / (N + 1)`. -/
@@ -370,29 +385,22 @@ theorem perceptron_expected_gibbs_empirical_variance_sub_sq_le (D : ℝ) :
         ∀ {q r : ℝ},
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let S_perc (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) (j : Fin M) : ℝ :=
-          (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)
-        ∫ g,
-          (∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-              ((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-                deriv u (S_perc g (σ 0) j) * deriv u (S_perc g (σ 1) j)
-              ∂(Measure.pi fun _ : Fin 2 =>
-                (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-                  fun τ => ∑ j, u (S_perc g τ j)) - r) ^ 2
-          ∂P_g ≤
+        ∫ g : Fin M → Fin (N + 1) → ℝ, (∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
+          C[N, M, u](g, σ) ∂(Measure.pi fun _ : Fin 2 => G[N, M, u](g)) - r) ^ 2
+          ∂ℙ[N, M] ≤
           ((M : ℝ) / ((N : ℝ) + 1)) * L / ((N : ℝ) + 1) := by
   obtain ⟨K, L, hK0, hL0, hemp⟩ := integral_perceptron_empirical_variance_pow_le D
   refine ⟨K, L, hK0, hL0, ?_⟩
-  intro N M u hd hb hα q r hq hr P_g S_perc
+  intro N M u hd hb hα q r hq hr
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
   have h1 := hemp N M hd hb hα hq hr 1
   simp only [Nat.cast_one, pow_one, mul_one] at h1
   exact (integral_sq_integral_pi_count_tilted_sub_le_of_bound
-    (P := P_g) (E := fun τ g => ∑ j, u (S_perc g τ j))
+    (P := ℙ[N, M])
+    (E := fun (τ : Fin (N + 1) → ℤˣ) g =>
+      ∑ j, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))
     (fun τ => (measurable_perceptron_energy hu.measurable τ).aemeasurable)
-    (Φ := fun g (σ : Fin 2 → Fin (N + 1) → ℤˣ) => ((N : ℝ) + 1)⁻¹ *
-      ∑ j : Fin M, deriv u (S_perc g (σ 0) j) * deriv u (S_perc g (σ 1) j))
+    (Φ := fun g (σ : Fin 2 → Fin (N + 1) → ℤˣ) => C[N, M, u](g, σ))
     (fun σ => (measurable_perceptron_derivProduct u _ (σ 0) (σ 1)).aemeasurable)
     (ae_of_all _ fun g σ =>
       abs_perceptron_derivProduct_le hu.abs_deriv_le_abs g (σ 0) (σ 1)) r).trans h1
@@ -409,29 +417,19 @@ theorem perceptron_var_gibbs_empirical_variance_le (D : ℝ) :
         ∀ {q r : ℝ},
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let S_perc (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) (j : Fin M) : ℝ :=
-          (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)
-        variance
-          (fun g =>
-            ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-              ((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-                deriv u (S_perc g (σ 0) j) * deriv u (S_perc g (σ 1) j)
-              ∂(Measure.pi fun _ : Fin 2 =>
-                (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-                  fun τ => ∑ j, u (S_perc g τ j)))
-          P_g ≤
+        variance (fun g : Fin M → Fin (N + 1) → ℝ => ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
+          C[N, M, u](g, σ) ∂(Measure.pi fun _ : Fin 2 => G[N, M, u](g)))
+          ℙ[N, M] ≤
           ((M : ℝ) / ((N : ℝ) + 1)) * L / ((N : ℝ) + 1) := by
   obtain ⟨K, L, hK0, hL0, hemp⟩ := perceptron_expected_gibbs_empirical_variance_sub_sq_le D
   refine ⟨K, L, hK0, hL0, ?_⟩
-  intro N M u hd hb hα q r hq hr P_g S_perc
+  intro N M u hd hb hα q r hq hr
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have : IsProbabilityMeasure P_g := by dsimp only [P_g]; infer_instance
-  have hY_mem := memLp_integral_pi_count_tilted_of_bound (μ := P_g) 2
-    (fun g τ => ∑ j, u (S_perc g τ j))
+  have hY_mem := memLp_integral_pi_count_tilted_of_bound (μ := ℙ[N, M]) 2
+    (fun g (τ : Fin (N + 1) → ℤˣ) =>
+      ∑ j, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))
     (fun τ => (measurable_perceptron_energy hu.measurable τ).aemeasurable)
-    (fun g (σ : Fin 2 → Fin (N + 1) → ℤˣ) => ((N : ℝ) + 1)⁻¹ *
-      ∑ j : Fin M, deriv u (S_perc g (σ 0) j) * deriv u (S_perc g (σ 1) j))
+    (fun g (σ : Fin 2 → Fin (N + 1) → ℤˣ) => C[N, M, u](g, σ))
     (fun σ => (measurable_perceptron_derivProduct u _ (σ 0) (σ 1)).aemeasurable) _
     (ae_of_all _ fun g σ =>
       abs_perceptron_derivProduct_le hu.abs_deriv_le_abs g (σ 0) (σ 1))
@@ -449,36 +447,23 @@ theorem perceptron_expected_gibbs_var_empirical_variance_le (D : ℝ) :
         ∀ {q r : ℝ},
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let S_perc (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) (j : Fin M) : ℝ :=
-          (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)
-        ∫ g,
-          ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-            (((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-                deriv u (S_perc g (σ 0) j) * deriv u (S_perc g (σ 1) j) -
-              ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-                ((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-                  deriv u (S_perc g (τ 0) j) * deriv u (S_perc g (τ 1) j)
-                ∂(Measure.pi fun _ : Fin 2 =>
-                  (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-                    fun a => ∑ j, u (S_perc g a j))) ^ 2
-            ∂(Measure.pi fun _ : Fin 2 =>
-              (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-                fun a => ∑ j, u (S_perc g a j))
-          ∂P_g ≤
+        ∫ g : Fin M → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, (C[N, M, u](g, σ) -
+              ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, C[N, M, u](g, τ)
+                ∂(Measure.pi fun _ : Fin 2 => G[N, M, u](g))) ^ 2
+            ∂(Measure.pi fun _ : Fin 2 => G[N, M, u](g)) ∂ℙ[N, M] ≤
           ((M : ℝ) / ((N : ℝ) + 1)) * L / ((N : ℝ) + 1) := by
   obtain ⟨K, L, hK0, hL0, hemp⟩ := integral_perceptron_empirical_variance_pow_le D
   refine ⟨K, L, hK0, hL0, ?_⟩
-  intro N M u hd hb hα q r hq hr P_g S_perc
+  intro N M u hd hb hα q r hq hr
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have : IsProbabilityMeasure P_g := by dsimp only [P_g]; infer_instance
   have h1 := hemp N M hd hb hα hq hr 1
   simp only [Nat.cast_one, pow_one, mul_one] at h1
   exact (integral_integral_sub_integral_sq_pi_count_tilted_le_of_bound
-    (P := P_g) (E := fun τ g => ∑ j, u (S_perc g τ j))
+    (P := ℙ[N, M])
+    (E := fun (τ : Fin (N + 1) → ℤˣ) g =>
+      ∑ j, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))
     (fun τ => (measurable_perceptron_energy hu.measurable τ).aemeasurable)
-    (Φ := fun g (σ : Fin 2 → Fin (N + 1) → ℤˣ) => ((N : ℝ) + 1)⁻¹ *
-      ∑ j : Fin M, deriv u (S_perc g (σ 0) j) * deriv u (S_perc g (σ 1) j))
+    (Φ := fun g (σ : Fin 2 → Fin (N + 1) → ℤˣ) => C[N, M, u](g, σ))
     (fun σ => (measurable_perceptron_derivProduct u _ (σ 0) (σ 1)).aemeasurable)
     (ae_of_all _ fun g σ =>
       abs_perceptron_derivProduct_le hu.abs_deriv_le_abs g (σ 0) (σ 1)) r).trans h1

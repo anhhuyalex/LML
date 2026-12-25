@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.SmoothingDerivatives
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
@@ -20,29 +21,34 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Cavity
 
 For a system on `ℝ^(N+1)` with `M` old constraints and one isolated constraint, the auxiliary path
 replaces the isolated field `S_{t}(σ)` by `S_v = √v S_t(σ) + √(1 - v) (√q z + √(ρ - q) ξ)`
-(Talagrand, *Spin Glasses*, Vol. I, Eqs. (3.89)--(3.90)). The shared Gaussians are the row
-`g_M = w ∘ Sum.inl` of the isolated constraint and `z = w (Sum.inr ())`; each replica carries its
-own `ξ`.
+(Talagrand, *Spin Glasses*, Vol. I, Eqs. (3.89)--(3.90)); this is `shcherbinaTirozziAuxField`. The
+disorder is `((y, (g, g₀)), z)`, and the isolated constraint reads the last row of `g`. Each replica
+carries its own `ξ`.
 
 This file proves Lemma 3.2.8: the derivative in `v` of
-`ν_{t,v} (f(σ) ∏_r ψ_r (S_v^r))` is bounded by the averages of `|f|` times the deviations of the
+`ν_{t,v} (f(σ) ∏_l ψ_l (S_v^l))` is bounded by the averages of `|f|` times the deviations of the
 overlaps `(N + 1)⁻¹ (∑_{i < N} σᵃ_i σᵇ_i + t σᵃ_N σᵇ_N)` from `ρ` (if `a = b`) or `q`
 (if `a ≠ b`). The overlap carries the factor `t` on the last spin, which is what the covariance
 of the field is; Eq. (3.96) is printed with the full overlap and an error `ν (|f|) / N`.
 
+The general results on Gaussian paths average over the last row and `z` after the other variables.
+`integrable_and_integral_shcherbinaTirozziAuxCavity_eq` passes between the two orders.
+
 ## Main declarations
 
 * `SpinGlasses.exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le`: Lemma 3.2.8.
-* `SpinGlasses.continuousOn_shcherbinaTirozziAuxCavity`: continuity of `v ↦ ν_{t,v}(f ∏ ψ_r)` on
-  `[0, 1]`.
-* `SpinGlasses.integrable_shcherbinaTirozziAuxCavity_shared`: integrability in `(d, w)` of the
-  quenched replica average, used to relate `(d, w)` to `(d_full, z)`.
+* `SpinGlasses.exists_hasDerivAt_integral_shcherbinaTirozziAuxCavity_abs_le`: Lemma 3.2.8 for a
+  common bound on the averages of the overlap deviations.
+* `SpinGlasses.continuousOn_integral_shcherbinaTirozziAuxCavity`: continuity of
+  `v ↦ ν_{t,v}(f ∏_l ψ_l(S_v^l))` on `[0, 1]`.
+* `SpinGlasses.integral_shcherbinaTirozziAuxCavity_eq_split`: a part of the variance of `ξ`
+  integrated out.
 -/
 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function Set
-open scoped NNReal Topology Matrix SpinGlasses.DisorderNotation
+open scoped NNReal Topology Matrix RealInnerProductSpace SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
 
@@ -99,23 +105,6 @@ theorem exists_auxCavity_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) 
   · rw [hX_eq]
     simp only [mul_assoc]
 
-/-- The coefficient vectors at the full-spin endpoint `t = 1`, where the field is the plain
-inner product of the spins with the Gaussians. -/
-theorem exists_auxCavity_field_coefficients_one (N : ℕ) (q : ℝ) :
-    ∃ (X : ℝ^(N + 1) → Fin (N + 1) ⊕ Unit → ℝ) (Y : Fin (N + 1) ⊕ Unit → ℝ),
-      (∀ x w, X x ⬝ᵥ w = (Real.sqrt (N + 1))⁻¹ * ∑ i, w (Sum.inl i) * x i) ∧
-      (∀ w, Y ⬝ᵥ w = Real.sqrt q * w (Sum.inr ())) ∧
-      (∀ x, X x ⬝ᵥ Y = 0) ∧ Y ⬝ᵥ Y = Real.sqrt q * Real.sqrt q ∧
-      (∀ x y, X x ⬝ᵥ X y = ((N : ℝ) + 1)⁻¹ * ∑ i, x i * y i) ∧
-      (∀ k, Measurable fun x => X x k) ∧ ∀ k x, |X x k| ≤ 1 * (1 + ‖x‖) ^ 1 := by
-  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
-    exists_auxCavity_field_coefficients N (t := 1) zero_le_one le_rfl q
-  refine ⟨X, Y, fun x w => ?_, hY, horth, hYY, fun x y => ?_, hXm, hXb⟩
-  · rw [hX]
-    simp only [Real.sqrt_one, one_mul, Fin.sum_univ_castSucc
-      (fun i : Fin (N + 1) => w (Sum.inl i) * x i)]
-  · rw [hXX, Fin.sum_univ_castSucc (fun i => x i * y i), one_mul]
-
 /-- All polynomial moments of the confinement constants of the cavity Hamiltonian are finite
 under the old disorder. -/
 theorem integrable_cavity_confinement_pow (κ h : ℝ) (r : ℝ≥0) {rBar : ℝ}
@@ -143,6 +132,168 @@ theorem integrable_cavity_confinement_pow (κ h : ℝ) (r : ℝ≥0) {rBar : ℝ
   rw [abs_of_nonneg (pow_nonneg (hpos d) _), ← mul_pow]
   exact pow_le_pow_left₀ (hpos d) (one_add_cavity_confinement_le κ h hrr u hD0 d) deg
 
+/-- The overlap whose last term carries the factor `t ∈ [0, 1]` is the inner product of the images
+of the spins under a map that does not increase the norm. -/
+theorem exists_contraction_inner_eq_truncated (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    ∃ T : ℝ^(N + 1) → ℝ^(N + 1), Measurable T ∧ (∀ x, ‖T x‖ ≤ ‖x‖) ∧
+      ∀ x y, ⟪T x, T y⟫ =
+        (∑ i : Fin N, x i.castSucc * y i.castSucc) + t * (x (Fin.last N) * y (Fin.last N)) := by
+  let T (x : ℝ^(N + 1)) : ℝ^(N + 1) :=
+    WithLp.toLp 2 fun i => (if i = Fin.last N then Real.sqrt t else 1) * x i
+  have hT : Continuous T := by
+    dsimp only [T]
+    fun_prop
+  refine ⟨T, hT.measurable, fun x => ?_, fun x y => ?_⟩
+  · refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+    rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
+    refine Finset.sum_le_sum fun i _ => ?_
+    dsimp only [T]
+    rw [mul_pow]
+    refine mul_le_of_le_one_left (sq_nonneg _) ?_
+    split
+    · rwa [Real.sq_sqrt ht0]
+    · rw [one_pow]
+  · rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
+      Fin.sum_univ_castSucc (n := N)]
+    simp only [T, (Fin.castSucc_lt_last _).ne, reduceIte, one_mul]
+    refine congrArg₂ _ (Finset.sum_congr rfl fun i _ => mul_comm _ _) ?_
+    linear_combination (x (Fin.last N) * y (Fin.last N)) * Real.mul_self_sqrt ht0
+
+/-- The product of a spin observable, read on all but two replicas, and a centered overlap whose
+last term carries the factor `t` is measurable and has polynomial growth. -/
+theorem measurable_and_abs_mul_truncated_overlap_le {R : Type*} [Fintype R] {t : ℝ} (ht0 : 0 ≤ t)
+    (ht1 : t ≤ 1) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) {C : ℝ} {m : ℕ}
+    (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) (a b : Option (Option R)) (c : ℝ) :
+    (Measurable fun σ : Option (Option R) → ℝ^(N + 1) =>
+      |f fun l => σ (some (some l))| * |cavOverlap[N, t, σ a, σ b] - c|) ∧
+    ∀ σ : Option (Option R) → ℝ^(N + 1),
+      |(|f fun l => σ (some (some l))| * |cavOverlap[N, t, σ a, σ b] - c|)| ≤
+        |C| * (|((N : ℝ) + 1)⁻¹| + |c|) * ∏ l, (1 + ‖σ l‖) ^ (m + 2) := by
+  refine ⟨(continuous_abs.measurable.comp (hf.comp (measurable_pi_iff.2 fun l =>
+    measurable_pi_apply (some (some l))))).mul (continuous_abs.measurable.comp (by fun_prop)),
+    fun σ => ?_⟩
+  obtain ⟨T, -, hT, hTi⟩ := exists_contraction_inner_eq_truncated N ht0 ht1
+  have h₁ := abs_comp_le_prod_of_injective hfb (g := id) (fun _ => le_rfl)
+    ((Option.some_injective _).comp (Option.some_injective R)) σ
+  have h₂ := abs_scaled_inner_sub_le_prod_one_add_norm hT ((N : ℝ) + 1)⁻¹ c a b σ
+  rw [hTi] at h₂
+  simp only [abs_mul, abs_abs]
+  refine (mul_le_mul h₁ h₂ (abs_nonneg _) ((abs_nonneg _).trans h₁)).trans_eq ?_
+  simp only [pow_add, Finset.prod_mul_distrib]
+  ring
+
+/-- The last row of the constraint matrix and `z` can be split off from the disorder of the
+auxiliary path. They form a standard Gaussian vector `w : Fin (N + 1) ⊕ Unit → ℝ` that is
+independent of the disorder of the first `M` constraints. -/
+theorem measurePreserving_auxDisorder_to_shared (r : ℝ≥0) :
+    MeasurePreserving (fun w : AuxDis[N, M] => ((w.1.1, (fun j => w.1.2.1 j.castSucc, w.1.2.2)),
+        Sum.elim (w.1.2.1 (Fin.last M)) (fun _ : Unit => w.2))) auxLaw[N, M, r]
+      (cavLaw[N, M, r].prod (Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1)) := by
+  let P := cavLaw[N, M, r]
+  set γ_row := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
+  set P_old := Measure.pi fun _ : Fin M => γ_row
+  have hunit := (measurePreserving_funUnique (gaussianReal 0 1) Unit).symm
+  have hsum := (measurePreserving_sumPiEquivProdPi_symm
+    (X := fun _ : Fin (N + 1) ⊕ Unit => ℝ) (fun _ => gaussianReal 0 1)).comp
+    ((MeasurePreserving.id γ_row).prod hunit)
+  have hrows := measurePreserving_piSuccAbove_prod γ_row γ_row (Fin.last M)
+  simp only [Fin.succAbove_last] at hrows
+  have s1 := ((MeasurePreserving.id (gaussianReal 0 r)).prod hrows).prod
+    (MeasurePreserving.id (gaussianReal 0 1))
+  have s2 := ((measurePreserving_prodAssoc (gaussianReal 0 r) (P_old.prod γ_row) γ_row).symm).prod
+    (MeasurePreserving.id (gaussianReal 0 1))
+  have s_mid := (measurePreserving_prodAssoc P γ_row (gaussianReal 0 1)).comp (s2.comp s1)
+  have s_end := ((MeasurePreserving.id P).prod hsum).comp s_mid
+  convert s_end using 1
+  ext p : 1
+  refine Prod.ext ?_ ?_
+  · simp [MeasurableEquiv.prodAssoc]
+  · ext k
+    cases k <;>
+      simp [MeasurableEquiv.prodAssoc,
+        MeasurableEquiv.coe_sumPiEquivProdPi_symm, Equiv.sumPiEquivProdPi_symm_apply]
+
+/-- **The averages `ν_{t,v}(f ∏_l ψ_l(S_v^l))` with the last row and `z` integrated separately.**
+For a spin observable `f` of polynomial growth and bounded measurable factors `ψ_l`, the replica
+average is integrable over the disorder. The field is written with its coefficient vectors `X`, `Y`.
+-/
+theorem integrable_and_integral_shcherbinaTirozziAuxCavity_eq {κ h : ℝ} (hκ : 0 < κ) (r : ℝ≥0)
+    {rBar : ℝ} (hrr : rBar ≤ r) {t v : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hv : v ∈ Icc (0 : ℝ) 1)
+    (q ρ : ℝ) {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0) {D₁ : ℝ}
+    (hD₁ : ∀ x, |deriv u x| ≤ D₁) {ψ : R → ℝ → ℝ} (hψ : ∀ l, Measurable (ψ l)) {M₀ : ℝ}
+    (hM₀ : ∀ l x, |ψ l x| ≤ M₀) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) {C : ℝ} {m : ℕ}
+    (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m)
+    {X : ℝ^(N + 1) → Fin (N + 1) ⊕ Unit → ℝ} {Y : Fin (N + 1) ⊕ Unit → ℝ}
+    (hX : ∀ x w, X x ⬝ᵥ w = (Real.sqrt (N + 1))⁻¹ *
+      ((∑ i : Fin N, w (Sum.inl i.castSucc) * x i.castSucc) +
+        Real.sqrt t * (w (Sum.inl (Fin.last N)) * x (Fin.last N))))
+    (hY : ∀ w, Y ⬝ᵥ w = Real.sqrt q * w (Sum.inr ()))
+    (hXm : ∀ k, Measurable fun x => X x k) (hXb : ∀ k x, |X x k| ≤ 1 * (1 + ‖x‖) ^ 1) :
+    Integrable (fun w => ∫ σ : R → ℝ^(N + 1) × ℝ,
+        f (fun l => (σ l).1) * ∏ l, ψ l (shcherbinaTirozziAuxField t v q ρ w (σ l))
+        ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w))
+        auxLaw[N, M, r] ∧
+      ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ,
+          f (fun l => (σ l).1) * ∏ l, ψ l (shcherbinaTirozziAuxField t v q ρ w (σ l))
+          ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
+          ∂auxLaw[N, M, r] =
+        ∫ d, ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1) * ∏ l, ψ l
+            (Real.sqrt v * (X (σ l).1 ⬝ᵥ w) +
+              Real.sqrt (1 - v) * (Y ⬝ᵥ w + Real.sqrt (ρ - q) * (σ l).2))
+          ∂(Measure.pi fun _ : R =>
+            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
+              -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 p.1 +
+                u (Real.sqrt v * (X p.1 ⬝ᵥ w) +
+                  Real.sqrt (1 - v) * (Y ⬝ᵥ w + Real.sqrt (ρ - q) * p.2)))
+          ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1) ∂cavLaw[N, M, r] := by
+  let S (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) : ℝ :=
+    Real.sqrt v * (X p.1 ⬝ᵥ w) + Real.sqrt (1 - v) * (Y ⬝ᵥ w + Real.sqrt (ρ - q) * p.2)
+  have hm : Measurable fun p : (Fin (N + 1) ⊕ Unit → ℝ) × (R → ℝ^(N + 1) × ℝ) =>
+      f (fun l => (p.2 l).1) * ∏ l, ψ l (S p.1 (p.2 l)) := by
+    simp only [S, hX, hY]
+    exact (hf.comp (by fun_prop)).mul
+      (Finset.measurable_prod _ fun l _ => (hψ l).comp (by fun_prop))
+  have hb (w : Fin (N + 1) ⊕ Unit → ℝ) (σ : R → ℝ^(N + 1) × ℝ) :
+      |f (fun l => (σ l).1) * ∏ l, ψ l (S w (σ l))| ≤
+        |C| * M₀ ^ Fintype.card R * ∏ l, (1 + ‖σ l‖) ^ m := by
+    have hf' := abs_comp_le_prod_of_injective hfb (g := Prod.fst) norm_fst_le injective_id σ
+    have hp : |∏ l, ψ l (S w (σ l))| ≤ M₀ ^ Fintype.card R :=
+      Finset.univ.abs_prod_le_pow_card fun l _ => hM₀ l _
+    rw [abs_mul, mul_right_comm]
+    exact mul_le_mul hf' hp (abs_nonneg _) ((abs_nonneg _).trans hf')
+  have hint := integrable_prod_pi_tilted_prod_gaussianReal_sqrt (ι := R)
+    (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
+    (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) ((abs_nonneg _).trans (hD₁ 0)))
+    (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
+    (fun d σ =>
+      neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0) d.2.1 d.2.2 σ)
+    (fun d _ hσ =>
+      le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1 (fun _ => hu)
+      (fun _ => hD₁) d.2.1 d.2.2 hσ)
+    X Y hXm hXb (Real.sqrt (ρ - q)) hu hu0 hD₁ hv.1 hv.2 hm hb
+  have hfield (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :
+      S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) p =
+        shcherbinaTirozziAuxField t v q ρ w p := by
+    simp only [S, hX, hY]
+    rfl
+  have hmp := measurePreserving_auxDisorder_to_shared (N := N) (M := M) r
+  have h1 := (hmp.integrable_comp hint.aestronglyMeasurable).2 hint
+  have h2 := (hmp.integral_comp_of_aestronglyMeasurable hint.aestronglyMeasurable).trans
+    (integral_prod _ hint)
+  have hpt (w : AuxDis[N, M]) : ∫ σ : R → ℝ^(N + 1) × ℝ,
+        f (fun l => (σ l).1) * ∏ l, ψ l (shcherbinaTirozziAuxField t v q ρ w (σ l))
+          ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) =
+      ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1) *
+          ∏ l, ψ l (S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) (σ l))
+        ∂(Measure.pi fun _ : R =>
+          ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
+              (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
+                u (S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) p)) := by
+    simp only [hfield, shcherbinaTirozziAuxGibbs_def]
+  exact ⟨h1.congr (ae_of_all _ fun w => (hpt w).symm),
+    (integral_congr_ae (ae_of_all _ hpt)).trans h2⟩
+
 /-- **Talagrand, Lemma 3.2.8**: along the auxiliary cavity path, for any factors `ψ r` with two
 bounded derivatives (for instance `1`, `u'`, `u'' + u'²`) and any observable `f` of the spins of
 polynomial growth, `v ↦ ν_{t,v} (f ∏_r ψ_r (S_v^r))` is differentiable on `(0, 1)` and its
@@ -160,196 +311,134 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le [DecidableEq R] {κ 
     (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁) (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂)
     {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) {C : ℝ} {m : ℕ}
     (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) {v₀ : ℝ} (hv₀ : v₀ ∈ Ioo (0 : ℝ) 1) :
-    let P := (gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    let S (v : ℝ) (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) : ℝ :=
-      Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
-          ((∑ i : Fin N, w (Sum.inl i.castSucc) * p.1 i.castSucc) +
-            Real.sqrt t * (w (Sum.inl (Fin.last N)) * p.1 (Fin.last N)))) +
-        Real.sqrt (1 - v) * (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-    let G (v : ℝ) (d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)))
-        (w : Fin (N + 1) ⊕ Unit → ℝ) : Measure (ℝ^(N + 1) × ℝ) :=
-      ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 p.1 +
-          u (S v w p)
-    let T (a b : Option (Option R)) : ℝ :=
-      ∫ d, ∫ w, ∫ σ : Option (Option R) → ℝ^(N + 1) × ℝ,
-        |f (fun l => (σ (some (some l))).1)| *
-          |((N : ℝ) + 1)⁻¹ * ((∑ i : Fin N, (σ a).1 i.castSucc * (σ b).1 i.castSucc) +
-              t * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) - if a = b then ρ else q|
-        ∂(Measure.pi fun _ : Option (Option R) => G v₀ d w) ∂γ ∂P
-    ∃ D : ℝ, HasDerivAt
-        (fun v => ∫ d, ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ,
-          f (fun l => (σ l).1) * ∏ l, ψ l (S v w (σ l))
-          ∂(Measure.pi fun _ : R => G v d w) ∂γ ∂P) D v₀ ∧
-      |D| ≤ ((Fintype.card R : ℝ) + 1) ^ 2 *
-        (1 + |M₀| + |M₁| + |M₂| + |D₁| + |D₂|) ^ (Fintype.card R + 2) * ∑ a, ∑ b, T a b := by
-  intro P γ S G T
-  have hum : Measurable u := hu.continuous.measurable
-  have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
+    ∃ d : ℝ, HasDerivAt (fun v => ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ,
+          f (fun l => (σ l).1) * ∏ l, ψ l (shcherbinaTirozziAuxField t v q ρ w (σ l))
+          ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
+          ∂auxLaw[N, M, r]) d v₀ ∧
+      |d| ≤ ((Fintype.card R : ℝ) + 1) ^ 2 *
+        (1 + |M₀| + |M₁| + |M₂| + |D₁| + |D₂|) ^ (Fintype.card R + 2) *
+          ∑ a : Option (Option R), ∑ b : Option (Option R),
+            ∫ w, ∫ σ : Option (Option R) → ℝ^(N + 1) × ℝ, |f fun l => (σ (some (some l))).1| *
+              |cavOverlap[N, t, (σ a).1, (σ b).1] - if a = b then ρ else q|
+            ∂(Measure.pi fun _ : Option (Option R) =>
+              shcherbinaTirozziAuxGibbs κ h r rBar t v₀ q ρ u w) ∂auxLaw[N, M, r] := by
   -- the field as a linear form in the shared Gaussians
-  obtain ⟨X, Y, hXdot, hYdot, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
+  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
     exists_auxCavity_field_coefficients N ht0 ht1 q
-  have hB0 : ∀ d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      0 ≤ |h| * (∑ i, |d.2.2 i|) + |d.1| := fun d =>
-    add_nonneg (mul_nonneg (abs_nonneg _) (Finset.sum_nonneg fun _ _ => abs_nonneg _))
-      (abs_nonneg _)
-  have hS : ∀ (v : ℝ) (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ), S v w p =
-      Real.sqrt v * (X p.1 ⬝ᵥ w) +
-        Real.sqrt (1 - v) * (Y ⬝ᵥ w + Real.sqrt (ρ - q) * p.2) := fun v w p => by
-    rw [hXdot, hYdot]
-  have hcov : ∀ (a b : Option (Option R)) (x y : ℝ^(N + 1)),
+  have hcov (a b : Option (Option R)) (x y : ℝ^(N + 1)) :
       X x ⬝ᵥ X y - (Y ⬝ᵥ Y + if a = b then Real.sqrt (ρ - q) ^ 2 else 0) =
-        ((N : ℝ) + 1)⁻¹ * ((∑ i : Fin N, x i.castSucc * y i.castSucc) +
-          t * (x (Fin.last N) * y (Fin.last N))) - if a = b then ρ else q := fun a b x y => by
+        cavOverlap[N, t, x, y] - if a = b then ρ else q := by
     rw [hXX, hYY, Real.mul_self_sqrt hq, Real.sq_sqrt (sub_nonneg.2 hqρ)]
     split <;> ring
-  have hmain := exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs_le
-    (volume : Measure (ℝ^(N + 1))) P hκ hB0
-    (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) hD0)
-    (measurable_cavity_exponent (fun _ => hum) t)
-    (fun d σ =>
-      neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0) d.2.1 d.2.2 σ)
-    (fun d _ hσ =>
-      le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1 (fun _ => hu)
-      (fun _ => hD₁) d.2.1 d.2.2 hσ)
-    X Y hXm hXb horth (Real.sqrt (ρ - q)) hu hu₂ hu0 hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hfb hv₀
-  simp only [← hS, hcov] at hmain
-  exact hmain
+  obtain ⟨d, hd, hdb⟩ :=
+    exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs_le
+      (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
+      (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) ((abs_nonneg _).trans (hD₁ 0)))
+      (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
+      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0)
+        d.2.1 d.2.2 σ)
+      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1
+        (fun _ => hu) (fun _ => hD₁) d.2.1 d.2.2 hσ)
+      X Y hXm hXb horth (Real.sqrt (ρ - q)) hu hu₂ hu0 hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hfb hv₀
+  refine ⟨d, hd.congr_of_eventuallyEq ?_, hdb.trans_eq (congrArg _ ?_)⟩
+  · filter_upwards [isOpen_Ioo.mem_nhds hv₀] with s hs
+    exact (integrable_and_integral_shcherbinaTirozziAuxCavity_eq (N := N) (M := M) (h := h) hκ r hrr
+      ht0 ht1 (Ioo_subset_Icc_self hs) q ρ hu hu0 hD₁ (fun l => (hψd l).continuous.measurable) hM₀
+      hf hfb hX hY hXm hXb).2
+  · refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+    obtain ⟨hFm, hFb⟩ := measurable_and_abs_mul_truncated_overlap_le ht0 ht1 hf hfb a b
+      (if a = b then ρ else q)
+    have h := (integrable_and_integral_shcherbinaTirozziAuxCavity_eq (N := N) (M := M) (h := h) hκ
+      r hrr ht0 ht1 (Ioo_subset_Icc_self hv₀) q ρ hu hu0 hD₁ (ψ := fun _ _ => 1)
+      (fun _ => measurable_const) (M₀ := 1) (by simp) hFm hFb hX hY hXm hXb).2
+    simp only [Finset.prod_const_one, mul_one] at h
+    simp only [hcov]
+    exact h.symm
 
-/-- **Continuity of `v ↦ ν_{t,v}(f ∏_l ψ_l(S_v^l))` on `[0, 1]`** in the `(d, w)` representation of
-`exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le`. -/
-theorem continuousOn_shcherbinaTirozziAuxCavity {κ h : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {rBar : ℝ}
-    (hrr : rBar ≤ r) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (q ρ : ℝ) {u : ℝ → ℝ}
+/-- **Talagrand, Lemma 3.2.8, for a common bound on the overlap deviations:** if `c` bounds every
+average `ν_{t,v}(|f| |R^t_{a,b} - (ρ if a = b else q)|)`, where `a, b` run over the `n` replicas of
+`f` and two fresh ones, then the derivative is at most `(n + 1)² B ^ (n + 2) (n + 2)² c`. Here `B`
+is `1` plus the sum of the bounds on `ψ`, `ψ'`, `ψ''`, `u'`, `u''`. -/
+theorem exists_hasDerivAt_integral_shcherbinaTirozziAuxCavity_abs_le [DecidableEq R] {κ h : ℝ}
+    (hκ : 0 < κ) (r : ℝ≥0) {rBar : ℝ} (hrr : rBar ≤ r) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) {u : ℝ → ℝ} (hu : Differentiable ℝ u)
+    (hu₂ : Differentiable ℝ (deriv u)) (hu0 : ∀ x, u x ≤ 0) {D₁ D₂ : ℝ}
+    (hD₁ : ∀ x, |deriv u x| ≤ D₁) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂)
+    {ψ : R → ℝ → ℝ} (hψd : ∀ l, Differentiable ℝ (ψ l))
+    (hψ₂d : ∀ l, Differentiable ℝ (deriv (ψ l))) {M₀ M₁ M₂ : ℝ} (hM₀ : ∀ l x, |ψ l x| ≤ M₀)
+    (hM₁ : ∀ l x, |deriv (ψ l) x| ≤ M₁) (hM₂ : ∀ l x, |deriv (deriv (ψ l)) x| ≤ M₂)
+    {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) {C : ℝ} {m : ℕ}
+    (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) {v : ℝ} (hv : v ∈ Ioo (0 : ℝ) 1)
+    {c : ℝ} (hc : ∀ a b : Option (Option R), ∫ w, ∫ σ : Option (Option R) → ℝ^(N + 1) × ℝ,
+        |f fun l => (σ (some (some l))).1| *
+          |cavOverlap[N, t, (σ a).1, (σ b).1] - if a = b then ρ else q|
+        ∂(Measure.pi fun _ : Option (Option R) =>
+          shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) ∂auxLaw[N, M, r] ≤ c) :
+    ∃ d : ℝ, HasDerivAt (fun v => ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ,
+        f (fun l => (σ l).1) * ∏ l, ψ l (shcherbinaTirozziAuxField t v q ρ w (σ l))
+        ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
+        ∂auxLaw[N, M, r]) d v ∧
+      |d| ≤ ((Fintype.card R : ℝ) + 1) ^ 2 *
+        (1 + |M₀| + |M₁| + |M₂| + |D₁| + |D₂|) ^ (Fintype.card R + 2) *
+          (((Fintype.card R : ℝ) + 2) ^ 2 * c) := by
+  obtain ⟨d, hd, hdb⟩ := exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le (N := N) (M := M)
+    (h := h) hκ r hrr ht0 ht1 hq hqρ hu hu₂ hu0 hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hfb hv
+  refine ⟨d, hd, hdb.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))⟩
+  refine (Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun b _ => hc a b).trans_eq ?_
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_option]
+  push_cast
+  ring
+
+/-- **Continuity of `v ↦ ν_{t,v}(f ∏_l ψ_l(S_v^l))` on `[0, 1]`**. -/
+theorem continuousOn_integral_shcherbinaTirozziAuxCavity {κ h : ℝ} (hκ : 0 < κ) (r : ℝ≥0)
+    {rBar : ℝ} (hrr : rBar ≤ r) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (q ρ : ℝ) {u : ℝ → ℝ}
     (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0) {D₁ : ℝ} (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (ψ : R → ℝ → ℝ) (hψc : ∀ r, Continuous (ψ r)) {M₀ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀)
+    {ψ : R → ℝ → ℝ} (hψ : ∀ l, Continuous (ψ l)) {M₀ : ℝ} (hM₀ : ∀ l x, |ψ l x| ≤ M₀)
     {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) {C : ℝ} {m : ℕ}
     (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) :
-    let P := (gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    let S (v : ℝ) (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) : ℝ :=
-      Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
-          ((∑ i : Fin N, w (Sum.inl i.castSucc) * p.1 i.castSucc) +
-            Real.sqrt t * (w (Sum.inl (Fin.last N)) * p.1 (Fin.last N)))) +
-        Real.sqrt (1 - v) * (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-    let G (v : ℝ) (d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)))
-        (w : Fin (N + 1) ⊕ Unit → ℝ) : Measure (ℝ^(N + 1) × ℝ) :=
-      ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 p.1 +
-          u (S v w p)
-    ContinuousOn
-      (fun v => ∫ d, ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ,
-        f (fun l => (σ l).1) * ∏ l, ψ l (S v w (σ l))
-        ∂(Measure.pi fun _ : R => G v d w) ∂γ ∂P)
-      (Icc 0 1) := by
-  intro P γ S G
-  have hum : Measurable u := hu.continuous.measurable
-  have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  obtain ⟨X, Y, hXdot, hYdot, -, -, -, hXm, hXb, -, -⟩ :=
-    exists_auxCavity_field_coefficients N ht0 ht1 q
-  have hB0 : ∀ d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      0 ≤ |h| * (∑ i, |d.2.2 i|) + |d.1| := fun d =>
-    add_nonneg (mul_nonneg (abs_nonneg _) (Finset.sum_nonneg fun _ _ => abs_nonneg _))
-      (abs_nonneg _)
-  have hS : ∀ (v : ℝ) (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ), S v w p =
-      Real.sqrt v * (X p.1 ⬝ᵥ w) +
-        Real.sqrt (1 - v) * (Y ⬝ᵥ w + Real.sqrt (ρ - q) * p.2) := fun v w p => by
-    rw [hXdot, hYdot]
-  have hmain := continuousOn_integral_integral_pi_tilted_prod_gaussianReal_sqrt
-    (volume : Measure (ℝ^(N + 1))) P hκ hB0
-    (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) hD0)
-    (measurable_cavity_exponent (fun _ => hum) t)
-    (fun d σ =>
-      neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0) d.2.1 d.2.2 σ)
-    (fun d _ hσ =>
-      le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1 (fun _ => hu)
-      (fun _ => hD₁) d.2.1 d.2.2 hσ)
-    X Y hXm hXb (Real.sqrt (ρ - q)) hu hu0 hD₁ ψ hψc hM₀ hf hfb
-  simp only [← hS] at hmain
-  exact hmain
+    ContinuousOn (fun v => ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ,
+      f (fun l => (σ l).1) * ∏ l, ψ l (shcherbinaTirozziAuxField t v q ρ w (σ l))
+      ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
+      ∂auxLaw[N, M, r]) (Icc 0 1) := by
+  obtain ⟨X, Y, hX, hY, -, -, -, hXm, hXb, -, -⟩ := exists_auxCavity_field_coefficients N ht0 ht1 q
+  exact (continuousOn_integral_integral_pi_tilted_prod_gaussianReal_sqrt
+    (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
+    (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) ((abs_nonneg _).trans (hD₁ 0)))
+    (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
+    (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0)
+      d.2.1 d.2.2 σ)
+    (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1
+      (fun _ => hu) (fun _ => hD₁) d.2.1 d.2.2 hσ)
+    X Y hXm hXb (Real.sqrt (ρ - q)) hu hu0 hD₁ ψ hψ hM₀ hf hfb).congr fun _ hv =>
+      (integrable_and_integral_shcherbinaTirozziAuxCavity_eq (N := N) (M := M) (h := h) hκ r hrr
+        ht0 ht1 hv q ρ hu hu0 hD₁ (fun l => (hψ l).measurable) hM₀ hf hfb hX hY hXm hXb).2
 
-/-- **Integrability on `P.prod γ` of the quenched replica average** in `(d, w)` for `v ∈ [0, 1]`,
-used for Fubini when relating `(d, w)` to `(d_full, z)`. -/
-theorem integrable_shcherbinaTirozziAuxCavity_shared {κ h : ℝ} (hκ : 0 < κ) (r : ℝ≥0)
-    {rBar : ℝ} (hrr : rBar ≤ r) {t v : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hv0 : 0 ≤ v) (hv1 : v ≤ 1)
-    (q ρ : ℝ) {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0) {D₁ : ℝ}
-    (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    {G_obs : (Fin (N + 1) ⊕ Unit → ℝ) → (R → ℝ^(N + 1) × ℝ) → ℝ}
-    (hGm : Measurable fun p : (Fin (N + 1) ⊕ Unit → ℝ) × (R → ℝ^(N + 1) × ℝ) => G_obs p.1 p.2)
-    {C_G : ℝ} {m : ℕ} (hGb : ∀ w σ, |G_obs w σ| ≤ C_G * ∏ l, (1 + ‖σ l‖) ^ m) :
-    let P := (gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    let S (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) : ℝ :=
-      Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
-          ((∑ i : Fin N, w (Sum.inl i.castSucc) * p.1 i.castSucc) +
-            Real.sqrt t * (w (Sum.inl (Fin.last N)) * p.1 (Fin.last N)))) +
-        Real.sqrt (1 - v) * (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-    Integrable
-      (fun p : (ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) ×
-          (Fin (N + 1) ⊕ Unit → ℝ) =>
-        ∫ σ : R → ℝ^(N + 1) × ℝ, G_obs p.2 σ
-          ∂(Measure.pi fun _ : R =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun q₀ =>
-              -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2
-                q₀.1 +
-                u (S p.2 q₀)))
-      (P.prod γ) := by
-  intro P γ S
-  have hum : Measurable u := hu.continuous.measurable
-  have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  obtain ⟨X, Y, hXdot, hYdot, -, -, -, hXm, hXb, -, -⟩ :=
-    exists_auxCavity_field_coefficients N ht0 ht1 q
-  have hS : ∀ w p, S w p =
-      Real.sqrt v * (X p.1 ⬝ᵥ w) +
-        Real.sqrt (1 - v) * (Y ⬝ᵥ w + Real.sqrt (ρ - q) * p.2) := fun w p => by
-    rw [hXdot, hYdot]
-  have hB0 : ∀ d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      0 ≤ |h| * (∑ i, |d.2.2 i|) + |d.1| := fun d =>
-    add_nonneg (mul_nonneg (abs_nonneg _) (Finset.sum_nonneg fun _ _ => abs_nonneg _))
-      (abs_nonneg _)
-  have hmain := integrable_prod_pi_tilted_prod_gaussianReal_sqrt (ι := R)
-    (volume : Measure (ℝ^(N + 1))) P hκ hB0
-    (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) hD0)
-    (measurable_cavity_exponent (fun _ => hum) t)
-    (fun d σ =>
-      neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0) d.2.1 d.2.2 σ)
-    (fun d _ hσ =>
-      le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1 (fun _ => hu)
-      (fun _ => hD₁) d.2.1 d.2.2 hσ)
-    X Y hXm hXb (Real.sqrt (ρ - q)) hu hu0 hD₁ hv0 hv1 hGm hGb
-  simp only [← hS] at hmain
-  exact hmain
-
-/-- The explicit coefficients of the split path are orthogonal, measurable and have linear
-coordinate growth. Their diagonal and off-diagonal covariance differences equal the original
-ones multiplied by the time scale `A`. -/
+/-- The coefficients of the split path are orthogonal, measurable and have linear coordinate growth.
+Their diagonal and off-diagonal covariance differences equal the original ones multiplied by the
+time scale `A`. -/
 theorem auxCavity_split_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
-    {q ρ A : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) (hA₀ : 0 ≤ A) (hA₁ : A ≤ 1) :
-    let X (x : ℝ^(N + 1)) (i : Fin (N + 1)) :=
-      (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * x i)
-    let s := Real.sqrt (1 - A) * Real.sqrt q
-    let X' (x : ℝ^(N + 1)) : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
-      Sum.elim (Real.sqrt A • Sum.elim (X x) (0 : Unit → ℝ)) ![s, 0]
-    let Y' : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
-      Sum.elim (Real.sqrt A • Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q)) ![0, s]
-    (∀ x, X' x ⬝ᵥ Y' = 0) ∧
+    {q ρ A : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) (hA₀ : 0 ≤ A) (hA₁ : A ≤ 1)
+    {X : ℝ^(N + 1) → (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ} {Y : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ}
+    (hX : X = fun x => Sum.elim (Real.sqrt A • Sum.elim (fun i => (Real.sqrt (N + 1))⁻¹ *
+      ((if i = Fin.last N then Real.sqrt t else 1) * x i)) (0 : Unit → ℝ))
+        ![Real.sqrt (1 - A) * Real.sqrt q, 0])
+    (hY : Y = Sum.elim (Real.sqrt A • Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q))
+      ![0, Real.sqrt (1 - A) * Real.sqrt q]) :
+    (∀ x, X x ⬝ᵥ Y = 0) ∧
       (∀ x y (p : Prop) [Decidable p],
-        X' x ⬝ᵥ X' y - (Y' ⬝ᵥ Y' + if p then Real.sqrt (A * (ρ - q)) ^ 2 else 0) =
-          A * (((N : ℝ) + 1)⁻¹ * ((∑ i : Fin N, x i.castSucc * y i.castSucc) +
-            t * (x (Fin.last N) * y (Fin.last N))) - if p then ρ else q)) ∧
-      (∀ k, Measurable fun x => X' x k) ∧
-      ∀ k x, |X' x k| ≤ (1 + Real.sqrt q) * (1 + ‖x‖) ^ 1 := by
-  intro X s X' Y'
+        X x ⬝ᵥ X y - (Y ⬝ᵥ Y + if p then Real.sqrt (A * (ρ - q)) ^ 2 else 0) =
+          A * (cavOverlap[N, t, x, y] - if p then ρ else q)) ∧
+      (∀ k, Measurable fun x => X x k) ∧
+      ∀ k x, |X x k| ≤ (1 + Real.sqrt q) * (1 + ‖x‖) ^ 1 := by
+  subst hX hY
   obtain ⟨X₀, Y₀, -, -, horth, hYY, hXX, hXm, hXb, rfl, rfl⟩ :=
     exists_auxCavity_field_coefficients N ht0 ht1 q
+  set s := Real.sqrt (1 - A) * Real.sqrt q with hs_def
   have h (x y : ℝ^(N + 1)) := dotProduct_sub_dotProduct_sumElim_smul (Real.sqrt A) s
-    (Sum.elim (X x) (0 : Unit → ℝ)) (Sum.elim (X y) (0 : Unit → ℝ))
+    (Sum.elim (fun i => (Real.sqrt (N + 1))⁻¹ *
+      ((if i = Fin.last N then Real.sqrt t else 1) * x i)) (0 : Unit → ℝ))
+    (Sum.elim (fun i => (Real.sqrt (N + 1))⁻¹ *
+      ((if i = Fin.last N then Real.sqrt t else 1) * y i)) (0 : Unit → ℝ))
     (Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q))
   refine ⟨fun x => ?_, fun x y p _ => ?_, ?_, ?_⟩
   · rw [(h x x).2, horth x, mul_zero]
@@ -364,7 +453,7 @@ theorem auxCavity_split_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (
     have hx := norm_nonneg x
     have hA : Real.sqrt A ≤ 1 := Real.sqrt_le_one.2 hA₁
     rcases k with i | j
-    · simp only [X', Sum.elim_inl, Pi.smul_apply, smul_eq_mul, abs_mul,
+    · simp only [Sum.elim_inl, Pi.smul_apply, smul_eq_mul, abs_mul,
         abs_of_nonneg (Real.sqrt_nonneg A)]
       refine (mul_le_of_le_one_left (abs_nonneg _) hA).trans ((hXb i x).trans ?_)
       gcongr
@@ -380,155 +469,78 @@ theorem auxCavity_split_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (
         rw [pow_one]
         nlinarith [mul_nonneg hq' hx])
 
-/-- The marked Shcherbina--Tirozzi auxiliary cavity path with a fixed part of the thermal
-variance integrated out. Confinement supplies the integrability of the original replica
-weight at each fixed realization of the base disorder. -/
-theorem integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split
+/-- **The auxiliary path with a part of the variance of `ξ` integrated out.** For `0 ≤ A < 1` the
+average at time `A w` is an average at time `w`, in which `u` is replaced by the logarithm of
+`W(y) = 𝔼 exp u(y + √((1 - A)(ρ - q)) z)` and each factor `g j` by its average with weight
+`exp u`. The coefficients of the shared field are multiplied by `√A`, and there are two further
+Gaussian coordinates. -/
+theorem integral_shcherbinaTirozziAuxCavity_eq_split
     {κ h : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {rBar : ℝ} (hrr : rBar ≤ r)
-    {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) {u : ℝ → ℝ} (hu : Measurable u)
-    (hu₀ : ∀ x, u x ≤ 0) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f)
+    {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) {u : ℝ → ℝ} (hu : Differentiable ℝ u)
+    (hu₀ : ∀ x, u x ≤ 0) {D₁ : ℝ} (hD₁ : ∀ x, |deriv u x| ≤ D₁)
+    {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f)
     {C : ℝ} {m : ℕ} (hfb : ∀ σ, |f σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
     {g : R → ℝ → ℝ} (hg : ∀ j, Measurable (g j)) {B : ℝ} (hgB : ∀ j y, |g j y| ≤ B)
-    {q ρ A w : ℝ} (hqρ : q ≤ ρ) (hA₀ : 0 ≤ A) (hA₁ : A < 1)
-    (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1) :
-    let P := (gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-    let γ := gaussianReal 0 1
-    let ν := (volume : Measure (ℝ^(N + 1))).prod γ
-    let E (d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 x
-    let b := Real.sqrt ((1 - A) * (ρ - q))
-    let W (y : ℝ) := ∫ z, Real.exp (u (y + b * z)) ∂γ
-    let G (j : R) (y : ℝ) := (∫ z, g j (y + b * z) * Real.exp (u (y + b * z)) ∂γ) / W y
-    let s := Real.sqrt (1 - A) * Real.sqrt q
-    let X (x : ℝ^(N + 1)) (i : Fin (N + 1)) :=
-      (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * x i)
-    let X' (x : ℝ^(N + 1)) : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
-      Sum.elim (Real.sqrt A • Sum.elim (X x) (0 : Unit → ℝ)) ![s, 0]
-    let Y' : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
-      Sum.elim (Real.sqrt A • Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q)) ![0, s]
-    let S (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
-      Real.sqrt (A * w) * ((Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, ω (Sum.inl i.castSucc) * p.1 i.castSucc) +
-          Real.sqrt t * (ω (Sum.inl (Fin.last N)) * p.1 (Fin.last N)))) +
-        Real.sqrt (1 - A * w) * (Real.sqrt q * ω (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-    let S' (ω : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ) (p : ℝ^(N + 1) × ℝ) :=
-      Real.sqrt w * (X' p.1 ⬝ᵥ ω) +
-        Real.sqrt (1 - w) * (Y' ⬝ᵥ ω + Real.sqrt (A * (ρ - q)) * p.2)
-    (∫ d, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) * ∏ j, g j (S ω (σ j))
-      ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + u (S ω p))
-      ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ) ∂P) =
-    ∫ d, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) * ∏ j, G j (S' ω (σ j))
-      ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + Real.log (W (S' ω p)))
-      ∂(Measure.pi fun _ : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 => γ) ∂P := by
-  intro P γ ν E b W G s X X' Y' S S'
-  refine integral_congr_ae (ae_of_all _ fun d => ?_)
-  have hEm : Measurable (E d) :=
-    Measurable.of_uncurry_left (measurable_cavity_exponent (fun _ => hu) t)
-  have hconf (x : ℝ^(N + 1)) : E d x ≤
-      0 + (|h| * (∑ i, |d.2.2 i|) + |d.1|) * ‖x‖ - κ * ‖x‖ ^ 2 := by
-    simpa only [zero_add] using neg_shcherbinaTirozziCavityHamiltonian_le
-      κ h d.1 hrr ht₀ ht₁ (fun _ => hu₀) d.2.1 d.2.2 x
-  have hE := integrable_exp_of_confining (μ := volume) hκ hEm.aestronglyMeasurable hconf
+    {q ρ A w : ℝ} (hqρ : q ≤ ρ) (hA₀ : 0 ≤ A) (hA₁ : A < 1) (hw : w ∈ Icc (0 : ℝ) 1)
+    {W : ℝ → ℝ} (hW : W = fun y =>
+      ∫ z, Real.exp (u (y + Real.sqrt ((1 - A) * (ρ - q)) * z)) ∂(gaussianReal 0 1))
+    {X : ℝ^(N + 1) → (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ} {Y : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ}
+    (hX : X = fun x => Sum.elim (Real.sqrt A • Sum.elim (fun i => (Real.sqrt (N + 1))⁻¹ *
+      ((if i = Fin.last N then Real.sqrt t else 1) * x i)) (0 : Unit → ℝ))
+        ![Real.sqrt (1 - A) * Real.sqrt q, 0])
+    (hY : Y = Sum.elim (Real.sqrt A • Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q))
+      ![0, Real.sqrt (1 - A) * Real.sqrt q])
+    {S : ((Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ) → ℝ^(N + 1) × ℝ → ℝ}
+    (hS : S = fun ω p => Real.sqrt w * (X p.1 ⬝ᵥ ω) +
+      Real.sqrt (1 - w) * (Y ⬝ᵥ ω + Real.sqrt (A * (ρ - q)) * p.2)) :
+    ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ,
+        f (fun j => (σ j).1) * ∏ j, g j (shcherbinaTirozziAuxField t (A * w) q ρ ω (σ j))
+        ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t (A * w) q ρ u ω)
+        ∂auxLaw[N, M, r] =
+      ∫ d, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) * ∏ j,
+          (∫ z, g j (S ω (σ j) + Real.sqrt ((1 - A) * (ρ - q)) * z) *
+            Real.exp (u (S ω (σ j) + Real.sqrt ((1 - A) * (ρ - q)) * z)) ∂(gaussianReal 0 1)) /
+              W (S ω (σ j))
+        ∂(Measure.pi fun _ : R =>
+          ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 p.1 +
+              Real.log (W (S ω p)))
+        ∂(Measure.pi fun _ : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 => gaussianReal 0 1)
+        ∂cavLaw[N, M, r] := by
+  subst hW hX hY hS
+  have hum := hu.continuous.measurable
+  obtain ⟨X₀, Y₀, hXdot, hYdot, -, -, -, hXm, hXb, rfl, rfl⟩ :=
+    exists_auxCavity_field_coefficients N ht₀ ht₁ q
+  refine (integrable_and_integral_shcherbinaTirozziAuxCavity_eq (N := N) (M := M) (h := h) hκ r hrr
+    ht₀ ht₁ ⟨mul_nonneg hA₀ hw.1, (mul_le_of_le_one_right hA₀ hw.2).trans hA₁.le⟩ q ρ hu hu₀ hD₁ hg
+    hgB hf hfb hXdot hYdot hXm hXb).2.trans (integral_congr_ae (ae_of_all _ fun d => ?_))
+  have hEm : Measurable fun x => -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u)
+      d.2.1 d.2.2 x :=
+    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 (fun _ => hum) d.2.1
+      d.2.2).neg
+  have hconf (x : ℝ^(N + 1)) := (neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁
+    (fun _ => hu₀) d.2.1 d.2.2 x).trans_eq (congrArg (· - _) (zero_add _).symm)
   have hfi := integrable_pi_mul_exp_of_confining (μ := volume) hκ hEm.aestronglyMeasurable hconf
     hf.aestronglyMeasurable hfb
-  have hfi' : Integrable (fun x : R → ℝ^(N + 1) => (∏ j, Real.exp (E d (x j))) * f x)
-      (Measure.pi fun _ : R => volume) := by
-    simpa only [Real.exp_sum, mul_comm] using hfi
-  obtain ⟨X₀, Y₀, hXdot, -, -, -, -, hXm, -, rfl, rfl⟩ :=
-    exists_auxCavity_field_coefficients N ht₀ ht₁ q
-  have hX (i : Fin (N + 1)) : Measurable (fun x => X x i) := hXm (Sum.inl i)
-  have h := integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split hE hEm X hX
-    hu hu₀ hf hfi' hg hgB q (sub_nonneg.2 hqρ) hA₀ hA₁ hw₀ hw₁
-  let L (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
-    Real.sqrt (A * w) * (X p.1 ⬝ᵥ fun i => ω (Sum.inl i)) +
-      Real.sqrt (1 - A * w) * Real.sqrt q * ω (Sum.inr ()) +
-      Real.sqrt (1 - A * w) * Real.sqrt (ρ - q) * p.2
-  have hdot (ω : Fin (N + 1) ⊕ Unit → ℝ) (x : ℝ^(N + 1)) :
-      X x ⬝ᵥ (fun i => ω (Sum.inl i)) = (Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, ω (Sum.inl i.castSucc) * x i.castSucc) +
-          Real.sqrt t * (ω (Sum.inl (Fin.last N)) * x (Fin.last N))) := by
-    change X x ⬝ᵥ (ω ∘ Sum.inl) = _
-    simpa only [X, sumElim_dotProduct_sumElim, zero_dotProduct, add_zero,
-      Sum.elim_inl, Function.comp_apply] using hXdot x (Sum.elim (ω ∘ Sum.inl) (ω ∘ Sum.inr))
-  have hS (ω) (p) : L ω p = S ω p := by
-    dsimp only [L, S]
-    rw [hdot]
+  simp only [Real.exp_sum, mul_comm (f _)] at hfi
+  have h := integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
+    (integrable_exp_of_confining (μ := volume) hκ hEm.aestronglyMeasurable hconf) hEm
+    _ (fun i => hXm (Sum.inl i)) hum hu₀ hf hfi hg hgB q (sub_nonneg.2 hqρ) hA₀ hA₁ hw.1 hw.2
+  refine Eq.trans ?_ h
+  have hfield (ω : Fin (N + 1) ⊕ Unit → ℝ) (x : ℝ^(N + 1)) (ξ : ℝ) :
+      Real.sqrt (A * w) * (Sum.elim (fun i => (Real.sqrt (N + 1))⁻¹ *
+          ((if i = Fin.last N then Real.sqrt t else 1) * x i)) (0 : Unit → ℝ) ⬝ᵥ ω) +
+        Real.sqrt (1 - A * w) * (Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ : Unit => Real.sqrt q) ⬝ᵥ ω +
+          Real.sqrt (ρ - q) * ξ) =
+      Real.sqrt (A * w) * ((fun i => (Real.sqrt (N + 1))⁻¹ *
+          ((if i = Fin.last N then Real.sqrt t else 1) * x i)) ⬝ᵥ fun i => ω (Sum.inl i)) +
+        Real.sqrt (1 - A * w) * Real.sqrt q * ω (Sum.inr ()) +
+          Real.sqrt (1 - A * w) * Real.sqrt (ρ - q) * ξ := by
+    simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply,
+      zero_mul, Finset.sum_const_zero, add_zero, zero_add, Finset.univ_unique,
+      Finset.sum_singleton]
     ring
-  change (∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) * ∏ j, g j (L ω (σ j))
-      ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + u (L ω p))
-      ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ)) = _ at h
-  simpa only [hS] using h
-
-/-- Thermal smoothing sends the normalized exponential derivative of each replica's weight to
-that of the same order for the smoothed weight. Only the original orders have to be bounded. -/
-theorem integral_integral_pi_shcherbinaTirozziAuxCavity_iteratedDeriv_exp_div_eq_split
-    {κ h : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {rBar : ℝ} (hrr : rBar ≤ r)
-    {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) {u : ℝ → ℝ} (hu : Measurable u)
-    (hu₀ : ∀ x, u x ≤ 0) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f)
-    {C : ℝ} {m : ℕ} (hfb : ∀ σ, |f σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
-    {n : ℕ} {D : ℝ} (hud : ∀ j < n, Differentiable ℝ (iteratedDeriv j u))
-    (huD : ∀ j, 1 ≤ j → j ≤ n → ∀ y, |iteratedDeriv j u y| ≤ D) (d : R → ℕ)
-    (hd : ∀ j, d j ≤ n)
-    {q ρ A w : ℝ} (hqρ : q ≤ ρ) (hA₀ : 0 ≤ A) (hA₁ : A < 1)
-    (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1) :
-    let P := (gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-    let γ := gaussianReal 0 1
-    let ν := (volume : Measure (ℝ^(N + 1))).prod γ
-    let E (ω₀ : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 (fun _ => u) ω₀.2.1 ω₀.2.2 x
-    let b := Real.sqrt ((1 - A) * (ρ - q))
-    let W (y : ℝ) := ∫ z, Real.exp (u (y + b * z)) ∂γ
-    let U (y : ℝ) := Real.exp (u y)
-    let s := Real.sqrt (1 - A) * Real.sqrt q
-    let X (x : ℝ^(N + 1)) (i : Fin (N + 1)) :=
-      (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * x i)
-    let X' (x : ℝ^(N + 1)) : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
-      Sum.elim (Real.sqrt A • Sum.elim (X x) (0 : Unit → ℝ)) ![s, 0]
-    let Y' : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
-      Sum.elim (Real.sqrt A • Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q)) ![0, s]
-    let S (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
-      Real.sqrt (A * w) * ((Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, ω (Sum.inl i.castSucc) * p.1 i.castSucc) +
-          Real.sqrt t * (ω (Sum.inl (Fin.last N)) * p.1 (Fin.last N)))) +
-        Real.sqrt (1 - A * w) * (Real.sqrt q * ω (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-    let S' (ω : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ) (p : ℝ^(N + 1) × ℝ) :=
-      Real.sqrt w * (X' p.1 ⬝ᵥ ω) +
-        Real.sqrt (1 - w) * (Y' ⬝ᵥ ω + Real.sqrt (A * (ρ - q)) * p.2)
-    (∫ ω₀, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) *
-        ∏ j, iteratedDeriv (d j) U (S ω (σ j)) / U (S ω (σ j))
-      ∂(Measure.pi fun _ : R => ν.tilted fun p => E ω₀ p.1 + u (S ω p))
-      ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ) ∂P) =
-    ∫ ω₀, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) *
-        ∏ j, iteratedDeriv (d j) W (S' ω (σ j)) / W (S' ω (σ j))
-      ∂(Measure.pi fun _ : R => ν.tilted fun p => E ω₀ p.1 + Real.log (W (S' ω p)))
-      ∂(Measure.pi fun _ : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 => γ) ∂P := by
-  intro P γ ν E b W U s X X' Y' S S'
-  let g (j : R) (y : ℝ) := iteratedDeriv (d j) U y / U y
-  have hUm : Measurable U := Real.measurable_exp.comp hu
-  have hg (j : R) : Measurable (g j) := (hUm.iteratedDeriv (d j)).div hUm
-  obtain ⟨B, -, hB⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le n D
-  have hgB (j : R) (y : ℝ) : |g j y| ≤ B := by
-    dsimp only [g, U]
-    rw [abs_div, abs_of_pos (Real.exp_pos (u y))]
-    exact (div_le_iff₀ (Real.exp_pos (u y))).2 ((hB u hud huD).2 (d j) (hd j) y)
-  have h := integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split (M := M) (h := h) hκ r hrr
-    ht₀ ht₁ hu hu₀ hf hfb hg hgB hqρ hA₀ hA₁ hw₀ hw₁
-  have hmark (j : R) (y : ℝ) :
-      (∫ z, g j (y + b * z) * U (y + b * z) ∂γ) / W y = iteratedDeriv (d j) W y / W y :=
-    integral_iteratedDeriv_exp_div_mul_exp (μ := γ) hu₀ hud huD (hd j) b y
-  change (∫ ω₀, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ,
-        f (fun j => (σ j).1) * ∏ j, g j (S ω (σ j))
-      ∂(Measure.pi fun _ : R => ν.tilted fun p => E ω₀ p.1 + u (S ω p))
-      ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ) ∂P) =
-      ∫ ω₀, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) *
-        ∏ j, (∫ z, g j (S' ω (σ j) + b * z) * U (S' ω (σ j) + b * z) ∂γ) / W (S' ω (σ j))
-      ∂(Measure.pi fun _ : R => ν.tilted fun p => E ω₀ p.1 + Real.log (W (S' ω p)))
-      ∂(Measure.pi fun _ : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 => γ) ∂P at h
-  simp_rw [hmark] at h
-  exact h
+  simp only [hfield]
+  rfl
 
 end SpinGlasses

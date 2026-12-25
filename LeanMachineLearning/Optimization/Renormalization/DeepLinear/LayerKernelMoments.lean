@@ -41,7 +41,7 @@ private lemma map_wishartGram_layer {ι : Type*} [Fintype ι] {n p : ℕ} (Cw : 
           (fun q e => (DenseLayer.ofParams q).preactivation (D e))).map
         (fun y => TauCeti.Probability.wishartGram fun j => WithLp.toLp 2 fun e => y e j) =
       TauCeti.Probability.wishartGramMeasure n
-        (fun e f => (Cw : ℝ) * NeuralNetwork.normalizedGram D e f) := by
+        (fun e f => (Cw : ℝ) * Matrix.normalizedGram D e f) := by
   have hpre : Measurable fun (q : LayerParams ι (Fin n)) e =>
       (DenseLayer.ofParams q).preactivation (D e) :=
     Measurable.of_eval fun _ =>
@@ -52,8 +52,8 @@ private lemma map_wishartGram_layer {ι : Type*} [Fintype ι] {n p : ℕ} (Cw : 
       (Measurable.of_eval fun e => (measurable_pi_apply j).comp (measurable_pi_apply e))
   have hg : Measurable (TauCeti.Probability.wishartGram (ι := Fin n) (p := p)) :=
     TauCeti.Probability.measurable_wishartGram
-  have hS : (fun e f => (0 : ℝ) + Cw * NeuralNetwork.normalizedGram D e f) =
-      fun e f => (Cw : ℝ) * NeuralNetwork.normalizedGram D e f := by simp
+  have hS : (fun e f => (0 : ℝ) + Cw * Matrix.normalizedGram D e f) =
+      fun e f => (Cw : ℝ) * Matrix.normalizedGram D e f := by simp
   have h := map_preactivation_batch_layerGaussianInit (κ := Fin n) ⟨0, Cw⟩ D
   simp only [NNReal.coe_zero, hS] at h
   refine Eq.trans ?_ (TauCeti.Probability.wishartGramMeasure_eq_map_pi n _).symm
@@ -63,12 +63,12 @@ private lemma map_wishartGram_layer {ι : Type*} [Fintype ι] {n p : ℕ} (Cw : 
 /-- Moments of the kernel of one layer as moments of a Wishart matrix. -/
 private lemma integral_layer_eq_integral_wishart {ι : Type*} [Fintype ι] {n p : ℕ} (Cw : ℝ≥0)
     (D : Fin p → ι → ℝ) {F : (Fin p → Fin p → ℝ) → ℝ} (hF : Continuous F) :
-    ∫ y : Fin p → Fin n → ℝ, F (NeuralNetwork.normalizedGram y)
+    ∫ y : Fin p → Fin n → ℝ, F (Matrix.normalizedGram y)
         ∂(layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
           (fun q e => (DenseLayer.ofParams q).preactivation (D e)) =
       ∫ W, F (fun e f => (n : ℝ)⁻¹ * (W : Matrix (Fin p) (Fin p) ℝ) e f)
         ∂TauCeti.Probability.wishartGramMeasure n
-          (fun e f => (Cw : ℝ) * NeuralNetwork.normalizedGram D e f) := by
+          (fun e f => (Cw : ℝ) * Matrix.normalizedGram D e f) := by
   have hm : Measurable fun (y : Fin p → Fin n → ℝ) =>
       TauCeti.Probability.wishartGram fun j => WithLp.toLp 2 fun e => y e j :=
     TauCeti.Probability.measurable_wishartGram.comp <| Measurable.of_eval fun j =>
@@ -81,23 +81,23 @@ private lemma integral_layer_eq_integral_wishart {ι : Type*} [Fintype ι] {n p 
   rw [← map_wishartGram_layer Cw D, integral_map hm.aemeasurable hF'.aestronglyMeasurable]
   refine integral_congr_ae (.of_forall fun y => congrArg F ?_)
   ext e f
-  simp only [NeuralNetwork.normalizedGram_def,
+  simp only [Matrix.normalizedGram_def,
     TauCeti.Probability.coe_wishartGram,
     Matrix.sum_apply, Matrix.vecMulVec_apply, Fintype.card_fin]
   exact div_eq_inv_mul _ _
 
 private lemma integral_layer_of_fin {ι : Type*} [Fintype ι] {n p : ℕ} (Cw : ℝ≥0)
     (D : Fin p → ι → ℝ) (hn : 0 < n) (a b c d : Fin p) :
-    let G := fun e f => NeuralNetwork.normalizedGram D e f
+    let G := fun e f => Matrix.normalizedGram D e f
     let μ := (layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
       (fun q e => (DenseLayer.ofParams q).preactivation (D e))
-    ∫ y : Fin p → Fin n → ℝ, NeuralNetwork.normalizedGram y a b ∂μ = (Cw : ℝ) * G a b ∧
-      ∫ y : Fin p → Fin n → ℝ, NeuralNetwork.normalizedGram y a b
-          * NeuralNetwork.normalizedGram y c d ∂μ =
+    ∫ y : Fin p → Fin n → ℝ, Matrix.normalizedGram y a b ∂μ = (Cw : ℝ) * G a b ∧
+      ∫ y : Fin p → Fin n → ℝ, Matrix.normalizedGram y a b
+          * Matrix.normalizedGram y c d ∂μ =
         (Cw : ℝ) ^ 2 * (G a b * G c d + (G a c * G b d + G a d * G b c) / n) := by
   intro G μ
   set S : Matrix (Fin p) (Fin p) ℝ := fun e f => (Cw : ℝ) * G e f with hSdef
-  have hS : S.PosSemidef := (NeuralNetwork.normalizedGram_posSemidef D).smul Cw.val_nonneg
+  have hS : S.PosSemidef := (Matrix.normalizedGram_posSemidef D).smul Cw.val_nonneg
   have hX : ∀ e f, MemLp (fun W : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) =>
       (W : Matrix (Fin p) (Fin p) ℝ) e f) 2 (TauCeti.Probability.wishartGramMeasure n S) :=
     fun e f => TauCeti.Probability.memLp_coe_apply_wishartGramMeasure S n e f 2
@@ -121,12 +121,12 @@ private lemma integral_layer_of_fin {ι : Type*} [Fintype ι] {n p : ℕ} (Cw : 
 width. -/
 theorem integral_normalizedGram_layer {ι A : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0)
     (D : A → ι → ℝ) (hn : 0 < n) (a b c d : A) :
-    let G := fun e f => NeuralNetwork.normalizedGram D e f
+    let G := fun e f => Matrix.normalizedGram D e f
     let μ := (layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
       (fun q e => (DenseLayer.ofParams q).preactivation (D e))
-    ∫ y : A → Fin n → ℝ, NeuralNetwork.normalizedGram y a b ∂μ = (Cw : ℝ) * G a b ∧
-      ∫ y : A → Fin n → ℝ, NeuralNetwork.normalizedGram y a b
-          * NeuralNetwork.normalizedGram y c d ∂μ =
+    ∫ y : A → Fin n → ℝ, Matrix.normalizedGram y a b ∂μ = (Cw : ℝ) * G a b ∧
+      ∫ y : A → Fin n → ℝ, Matrix.normalizedGram y a b
+          * Matrix.normalizedGram y c d ∂μ =
         (Cw : ℝ) ^ 2 * (G a b * G c d + (G a c * G b d + G a d * G b c) / n) := by
   intro G μ
   set f : Fin 4 → A := ![a, b, c, d]
@@ -144,7 +144,7 @@ theorem integral_normalizedGram_layer {ι A : Type*} [Fintype ι] {n : ℕ} (Cw 
   rw [integral_map hf.aemeasurable, integral_map hf.aemeasurable] at h
   · exact h
   all_goals
-    simp only [NeuralNetwork.normalizedGram_def, div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ)]
+    simp only [Matrix.normalizedGram_def, div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ)]
     fun_prop
 
 /-- **The Gram matrix of weighted, concatenated features** is the weighted sum of their Gram
@@ -154,10 +154,10 @@ matrices. A layer fed with the features on the left has the covariance on the ri
 theorem normalizedGram_sqrt_mul_sigma {A C : Type*} [Fintype C] {ι : C → Type*}
     [∀ c, Fintype (ι c)] [∀ c, Nonempty (ι c)] (b : ∀ c, A → ι c → ℝ) {v : C → ℝ}
     (hv : ∀ c, 0 ≤ v c) (x y : A) :
-    NeuralNetwork.normalizedGram (fun z (p : Σ c, ι c) =>
+    Matrix.normalizedGram (fun z (p : Σ c, ι c) =>
         √(Fintype.card (Σ c, ι c) / Fintype.card (ι p.1) * v p.1) * b p.1 z p.2) x y =
-      ∑ c, v c * NeuralNetwork.normalizedGram (b c) x y := by
-  simp only [NeuralNetwork.normalizedGram_def]
+      ∑ c, v c * Matrix.normalizedGram (b c) x y := by
+  simp only [Matrix.normalizedGram_def]
   rw [Fintype.sum_sigma, Finset.sum_div]
   refine Finset.sum_congr rfl fun c _ => ?_
   have hN : (Fintype.card (Σ c, ι c) : ℝ) ≠ 0 := by

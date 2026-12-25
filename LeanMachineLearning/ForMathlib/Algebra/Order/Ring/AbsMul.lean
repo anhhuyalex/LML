@@ -14,6 +14,7 @@ public import Mathlib.Algebra.Order.Ring.Abs
 counterpart for ordered rings of Mathlib's `norm_mul_le_of_le`. With one bound for both factors it
 reads `|a * b| ≤ c ^ 2` (`abs_mul_le_sq_of_abs_le`). In a linearly ordered additive group,
 `|a + b| ≤ c + d` (`abs_add_le_add_of_abs_le`) and `|a - b| ≤ c + d` (`abs_sub_le_add_of_abs_le`).
+`abs_ite_le_of_nonneg` bounds a number that takes one of two nonnegative values.
 -/
 
 @[expose] public section
@@ -38,3 +39,10 @@ theorem abs_add_le_add_of_abs_le {G : Type*} [AddCommGroup G] [LinearOrder G]
 theorem abs_sub_le_add_of_abs_le {G : Type*} [AddCommGroup G] [LinearOrder G]
     [IsOrderedAddMonoid G] {a b c d : G} (ha : |a| ≤ c) (hb : |b| ≤ d) : |a - b| ≤ c + d :=
   (abs_sub a b).trans (add_le_add ha hb)
+
+/-- If `0 ≤ b ≤ a ≤ c`, then a number that is `a` or `b` has absolute value at most `c`. -/
+theorem abs_ite_le_of_nonneg {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
+    {p : Prop} [Decidable p] {a b c : G} (hb : 0 ≤ b) (hba : b ≤ a) (hac : a ≤ c) :
+    |if p then a else b| ≤ c := by
+  split_ifs
+  exacts [(abs_of_nonneg (hb.trans hba)).trans_le hac, (abs_of_nonneg hb).trans_le (hba.trans hac)]

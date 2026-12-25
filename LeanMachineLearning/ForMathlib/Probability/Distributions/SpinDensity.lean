@@ -122,8 +122,8 @@ theorem withDensity_spinDensity {x : ℝ} (hx : |x| ≤ 1) :
 /-- **The mean is `1`-Lipschitz on `L¹`.** -/
 theorem lipschitzWith_integral_units_mul :
     LipschitzWith 1 fun f : Lp ℝ 1 η₀ => ∫ s : ℤˣ, ((s : ℤ) : ℝ) * f s ∂η₀ :=
-  LipschitzWith.of_dist_le_mul fun f g => by
-    rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm, norm_sub_eq_integral_abs_sub,
+  LipschitzWith.mk_one fun f g => by
+    rw [Real.dist_eq, dist_eq_norm, norm_sub_eq_integral_abs_sub,
       ← integral_sub .of_finite .of_finite]
     refine abs_integral_le_integral_abs.trans_eq (integral_congr_ae (ae_of_all _ fun s => ?_))
     simp only [← mul_sub, abs_mul]

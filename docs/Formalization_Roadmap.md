@@ -137,7 +137,7 @@ As of commit `10815179` (24 December 2026, 12:34 Vancouver time), the spin-glass
 - Krzakala–Zdeborová ch. 1–18, in their rigorous parts (316 of 318 statements); heuristic steps are remarked, not formalized;
 - chapters on interacting particle systems (24 statements), ridge regression equivalents (18), Loureiro’s notes (17) and thesis (41), and a new one on Zavatone-Veth’s thesis (76), all formalized. The statements are the rigorous parts; the open theorems of the theses are listed in remarks.
 
-`SpinGlasses/` (990 files, about 275,000 lines) and `ForMathlib/` (1,511 files, about 293,000 lines) contain no sorries. The remaining 34 sorries in `LeanMachineLearning/` (2,768 files, about 661,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-23`. These are text searches of the source; we did not compile it.
+`SpinGlasses/` (970 files, about 263,000 lines) and `ForMathlib/` (1,566 files, about 302,000 lines) contain no sorries. The remaining 17 sorries in `LeanMachineLearning/` (2,832 files, about 658,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-23`. These are text searches of the source; we did not compile it.
 
 | Blueprint chapter | Content | Source | Status, 23 Dec 2026 |
 | --- | --- | --- | --- |
@@ -776,7 +776,7 @@ Loureiro’s notes have thirteen smaller misprints, listed in `Loureiro_plan.md`
 - The 7 sorries in `gibbs-measure/Mathlib/` no longer gate Phase 9: TauCeti proves the DLR and Dobrushin material. Compare the statements, then remove the submodule rather than proving them.
 - Gaussian integration by parts under C·e^(c‖y‖₁) growth only: generalize before Phases 3a, 5 (GLMs) and 5b (Hopfield free energy). Check TauCeti's singular-covariance IBP first.
 - Book-form cascade statements skipped in ch. 22 ((2.59)–(2.60), Lemma 2.5 general exponents, Thm 2.11): backfill only if Phase 1b invokes them.
-- 34 sorries in `Optimization/`: 16 in `Renormalization/`, 17 in `Approximation/` (Barron’s representation 7, the multivariate folklore bound 9, Leshno’s theorem 1) and 1 in `NTK/`. Those in ConvexOpt were closed on 23 December, and those in DeepLinear and `Depth/` on 24 December.
+- 17 sorries in `Optimization/`: 16 in `Renormalization/` and 1 in `NTK/`. Barron’s representation, the multivariate folklore bound and Leshno’s theorem (from Tau Ceti) were proved on 24 December, so `Approximation/` has none left. Those in ConvexOpt were closed on 23 December, and those in DeepLinear and `Depth/` on 24 December.
 - Diluted SK Thm 6.4.8 and Lemma 6.4.9 are proved at rate N^(−1/2), where the book has K/N (K log N/N): sharpen only if a later phase needs the rate.
 - The status remark `rem:sg-tal:diluted-status` still lists §§6.3–6.7 as next: refresh it.
 - The status remark `rem:inference-zk:status` still describes only the introduction, chapters 1–3 and §4.1, although the chapter now reaches chapter 9 of the notes: refresh it.

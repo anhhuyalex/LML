@@ -176,24 +176,27 @@ theorem hasDerivAt_integral_log_partition_path [NeZero μ] {Ω : Type*} [Measura
   exact abs_integral_tilted_le_of_forall_abs_le ((abs_nonneg _).trans (hXb l a₀)) (hXb l)
 
 /-- **Continuity of the expected log-partition function along a random path of parameters** that is
-continuous for each `ω` and dominated by an integrable function. -/
+continuous for each `ω` and, near each parameter, dominated by an integrable function. -/
 theorem continuous_integral_log_partition_path [NeZero μ] {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsFiniteMeasure P] (hD : Measurable D) (hX : ∀ k, Measurable (X k))
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B)
     {z : ℝ → Ω → K → ℝ} (hzc : ∀ ω, Continuous fun s => z s ω) (hzm : ∀ s, AEMeasurable (z s) P)
-    {g : Ω → ℝ} (hg : Integrable g P) (hgb : ∀ s ω l, |z s ω l| ≤ g ω) :
+    (hzb : ∀ s₀, ∃ g : Ω → ℝ, Integrable g P ∧ ∀ᶠ s in 𝓝 s₀, ∀ ω l, |z s ω l| ≤ g ω) :
     Continuous fun s => ∫ ω, Real.log (∫ a, Real.exp (D a + ∑ k, z s ω k * X k a) ∂μ) ∂P := by
   have hc : Continuous fun w : K → ℝ => Real.log (∫ a, Real.exp E[w, a] ∂μ) :=
     continuous_iff_continuousAt.2 fun w =>
       (hasFDerivAt_log_partition_linear hD hX hDb hXb w).continuousAt
   obtain ⟨a₀⟩ := Measure.nonempty_of_neZero μ
-  refine continuous_of_dominated
+  refine continuous_iff_continuousAt.2 fun s₀ => ?_
+  obtain ⟨g, hg, hgb⟩ := hzb s₀
+  refine continuousAt_of_dominated
     (bound := fun ω => |Real.log (μ.real univ)| + (Eb + ∑ _k : K, g ω * B))
-    (fun s => (hc.measurable.comp_aemeasurable (hzm s)).aestronglyMeasurable)
-    (fun s => ae_of_all _ fun ω => (abs_log_partition_le hD hX hDb hXb (z s ω)).trans ?_)
+    (.of_forall fun s => (hc.measurable.comp_aemeasurable (hzm s)).aestronglyMeasurable)
+    (hgb.mono fun s hs => ae_of_all _ fun ω =>
+      (abs_log_partition_le hD hX hDb hXb (z s ω)).trans ?_)
     ((integrable_const _).add ((integrable_const _).add (integrable_finsetSum _ fun k _ =>
-      hg.mul_const B))) (ae_of_all _ fun ω => hc.comp (hzc ω))
+      hg.mul_const B))) (ae_of_all _ fun ω => (hc.comp (hzc ω)).continuousAt)
   gcongr with k
-  exacts [(abs_nonneg _).trans (hXb k a₀), hgb s ω k]
+  exacts [(abs_nonneg _).trans (hXb k a₀), hs ω k]
 
 end MeasureTheory

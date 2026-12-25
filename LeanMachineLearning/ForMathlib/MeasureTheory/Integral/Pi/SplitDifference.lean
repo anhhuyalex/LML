@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 
 /-!
@@ -143,7 +143,7 @@ theorem abs_log_integral_exp_sub_le_exp_mul_integral_abs_sub {α : Type*} [Measu
   refine hnorm.trans (integral_mono_ae ((hexp hf hfb).sub (hexp hg hgb)).abs
     (hdiff.const_mul _) ?_)
   filter_upwards [hfb, hgb] with x hfx hgx
-  exact Real.abs_exp_sub_exp_le_of_abs_le hfx hgx
+  exact Real.abs_exp_sub_exp_le (le_of_abs_le hfx) (le_of_abs_le hgx)
 
 /-- **Log partition function of a product against that of its second factor.** For probability
 laws `μ` on `α` and `ν` on `β`, energies `F a b` and `G b` bounded by `B` and jointly measurable,

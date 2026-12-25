@@ -198,9 +198,7 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω]
       (P : Measure Ω) [IsProbabilityMeasure P] (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ]
       [DecidableEq κ] (k₀ : κ) (ζ : ι × κ → Ω → ℤˣ),
-      0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → IsPivotSignArray k₀ ζ P →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       P.real {ω | ¬ ∀ (t : ℝ), 0 ≤ t → t ≤ κ' / 2 →
         ∀ (f : EuclideanSpace ℝ (Fin 2 × κ) → ℝ) (A : ℝ), 0 ≤ A →
@@ -218,9 +216,9 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   obtain ⟨κ', hκ', hrest⟩ := hThm β hβ
   refine ⟨κ', hκ', fun h m hh hm hroot => ?_⟩
   obtain ⟨K, hK, hprob⟩ := hrest h m hh hm hroot
-  refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hpiv hind hlaw hload => ?_⟩
+  refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hζ hload => ?_⟩
   set B₂ : Set (EuclideanSpace ℝ (Fin 2 × κ)) := hopfieldBallTwo[L, β, m; k₀]
-  refine le_trans (measureReal_mono fun ω hω => ?_) (hprob Ω P ι κ k₀ ζ hpiv hind hlaw hload)
+  refine le_trans (measureReal_mono fun ω hω => ?_) (hprob Ω P ι κ k₀ ζ hζ hload)
   by_contra hgood
   rw [Set.mem_ofPred_eq, not_not] at hgood
   refine hω fun t ht htκ f A hA hlip k _ hdef => ?_
@@ -275,9 +273,7 @@ theorem exists_const_integral_twoReplica_overlap_sub_pow_le :
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω]
       (P : Measure Ω) [IsProbabilityMeasure P] (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ]
       [DecidableEq κ] (k₀ : κ) (ζ : ι × κ → Ω → ℤˣ),
-      0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → IsPivotSignArray k₀ ζ P →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k →
       ∫ ω, (∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j)
@@ -303,7 +299,7 @@ theorem exists_const_integral_twoReplica_overlap_sub_pow_le :
       (M := R ^ 2)
       hβ0 (show 0 < √(Fintype.card (Fin 2)) * R by positivity)
       (show 0 < 64 * R ^ 2 / κ' by positivity) (show 0 < κ' / 2 by positivity) hK₀
-  refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hpiv hind hlaw hload k hk => ?_⟩
+  refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hζ hload k hk => ?_⟩
   set B₂ : Set (EuclideanSpace ℝ (Fin 2 × κ)) := hopfieldBallTwo[L, β, m; k₀]
   have hBR : closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r ⊆ closedBall 0 R := by
     simpa [abs_of_pos hm] using closedBall_smul_single_subset_closedBall_zero k₀ m r
@@ -321,14 +317,14 @@ theorem exists_const_integral_twoReplica_overlap_sub_pow_le :
       linarith [mul_le_mul (hπR x hx 0) (norm_replicaProj_le (1 : Fin 2) (x - y))
         (norm_nonneg _) hR, mul_le_mul (norm_replicaProj_le (0 : Fin 2) (x - y)) (hπR y hy 1)
         (norm_nonneg _) (norm_nonneg _)]
-  refine hgen Ω P ι κ k₀ ζ (EuclideanSpace ℝ (Fin 2 × κ)) volume replicaProj B₂ _ _ hN hpiv hind
-    hlaw norm_replicaProj_le
+  refine hgen Ω P ι κ k₀ ζ (EuclideanSpace ℝ (Fin 2 × κ)) volume replicaProj B₂ _ _ hN hζ
+     norm_replicaProj_le
     ((isCompact_closedBall _ _).of_isClosed_subset
       (isClosed_setOf_forall_replicaProj_mem isClosed_closedBall)
       (setOf_forall_replicaProj_mem_subset_closedBall (by positivity) hBR))
     (volume_setOf_forall_replicaProj_mem_closedBall_ne_zero _ hrpos)
     (setOf_forall_replicaProj_mem_subset_closedBall (by positivity) hBR) (by fun_prop)
-    (fun z hz => ?_) (hprob Ω P ι κ k₀ ζ hN hpiv hind hlaw hload) (fun ω hω t ht k' => ?_) k hk
+    (fun z hz => ?_) (hprob Ω P ι κ k₀ ζ hN hζ hload) (fun ω hω t ht k' => ?_) k hk
   · have h1 := abs_sum_filter_ne_mul_le k₀ (replicaProj 0 z) (replicaProj 1 z)
     simp only [replicaProj_apply] at h1
     refine h1.trans ?_

@@ -123,11 +123,48 @@ theorem integral_cosh_mul_cosh_sk_cavity_le (N : ℕ) (hN : 0 < N) (β h : ℝ)
   nlinarith [mul_le_mul_of_nonneg_left e1 hp.le, mul_le_mul_of_nonneg_right hc (Real.exp_pos
     (2 * β ^ 2)).le, mul_le_mul_of_nonneg_left e2 (zero_le_one : (0:ℝ) ≤ 1)]
 
+/-- **Averaging over the cavity couplings, at a fixed energy of the old spins.**  For a nonnegative
+observable of the first `N` spins of two replicas, the Gibbs average with the cavity spin, averaged
+over the cavity couplings, is at most `cosh(2h) exp(2β²)` times the average without it. -/
+theorem integral_integral_fin_snoc_cavity_le (N : ℕ) (hN : 0 < N) (β h : ℝ)
+    (A : (Fin N → ℤˣ) → ℝ) {f : (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ} (hf : ∀ a b, 0 ≤ f a b) :
+    ∫ w : Fin N → ℝ, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),
+        f (fun i => p.1 i.castSucc) (fun i => p.2 i.castSucc)
+      ∂((Measure.count.tilted fun σ : Fin (N + 1) → ℤˣ => A (fun i => σ i.castSucc) +
+          (σ (Fin.last N) : ℝ) * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i, w i * (σ i.castSucc : ℝ) +
+            h)).prod
+        (Measure.count.tilted fun σ : Fin (N + 1) → ℤˣ => A (fun i => σ i.castSucc) +
+          (σ (Fin.last N) : ℝ) * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i, w i * (σ i.castSucc : ℝ) + h)))
+      ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
+    Real.cosh (2 * h) * Real.exp (2 * β ^ 2) * ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ),
+      f p.1 p.2 ∂((Measure.count.tilted A).prod (Measure.count.tilted A)) := by
+  let L : (Fin N → ℝ) → (Fin N → ℤˣ) → ℝ := fun w ρ =>
+    (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i, w i * (ρ i : ℝ) + h
+  let E : (Fin N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := fun w σ =>
+    A (fun i => σ i.castSucc) + (σ (Fin.last N) : ℝ) * L w (fun i => σ i.castSucc)
+  have hE (σ : Fin (N + 1) → ℤˣ) : Measurable fun w => E w σ := by
+    simp only [E, L]
+    fun_prop
+  have hm := integral_prod_count_tilted_mul_le (Measure.pi fun _ : Fin N => gaussianReal 0 1) A f
+    (fun a b w => Real.cosh (L w a) * Real.cosh (L w b)) _
+    (integrable_cosh_mul_cosh_sk_cavity N β h) (integral_cosh_mul_cosh_sk_cavity_le N hN β h)
+  simp only [abs_of_nonneg (hf _ _)] at hm
+  have h1 : Integrable (fun w => ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),
+      f (fun i => p.1 i.castSucc) (fun i => p.2 i.castSucc)
+      ∂((Measure.count.tilted (E w)).prod (Measure.count.tilted (E w))))
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
+    integrable_integral_prod_count_tilted_det _ hE
+      fun a b => f (fun i => a i.castSucc) fun i => b i.castSucc
+  refine (integral_mono h1 (integrable_integral_of_finite _ fun p : (Fin N → ℤˣ) × (Fin N → ℤˣ) =>
+    (integrable_cosh_mul_cosh_sk_cavity N β h p.1 p.2).const_mul (f p.1 p.2)) fun w => ?_).trans hm
+  have h2 := integral_prod_count_tilted_fin_snoc_cavity_units_le N A (L w) f hf
+  simp only [mul_assoc (f _ _)] at h2
+  exact h2
+
 /-- **Final cavity step of Eq. (1.182).**  The overlap average of the first `N` coordinates of
 the `(N+1)`-spin SK system at coefficient `β / √N` is at most `cosh(2h) exp(2β²)` times the
 overlap average of the `N`-spin SK system at `β`. -/
-theorem integral_sk_pair_perturb_cavity_le (N : ℕ) (hN : 0 < N) (β h q : ℝ)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) :
+theorem integral_sk_pair_perturb_cavity_le (N : ℕ) (hN : 0 < N) (β h q : ℝ) :
     (∫ g : FinPairs (N + 1) → ℝ, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),
         |(N : ℝ)⁻¹ * ∑ i : Fin N, (p.1 i.castSucc : ℝ) * (p.2 i.castSucc : ℝ) - q|
         ∂((Measure.count.tilted fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N : ℝ))⁻¹ * β *
@@ -147,125 +184,49 @@ theorem integral_sk_pair_perturb_cavity_le (N : ℕ) (hN : 0 < N) (β h q : ℝ)
             (∑ p : FinPairs N, g' p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) +
             h * ∑ i, (ρ i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  have _ : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
-  have _ : Nonempty (Fin (N + 1) → ℤˣ) := ⟨fun _ => 1⟩
   let A : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ := fun g' ρ => (Real.sqrt (N : ℝ))⁻¹ * β *
     (∑ p : FinPairs N, g' p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) + h * ∑ i, (ρ i : ℝ)
-  let L : (Fin N → ℝ) → (Fin N → ℤˣ) → ℝ := fun w ρ =>
-    (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, w i * (ρ i : ℝ) + h
-  let Gm : (FinPairs N → ℝ) × (Fin N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x σ =>
-    A x.1 (fun i => σ i.castSucc) + (σ (Fin.last N) : ℝ) * L x.2 (fun i => σ i.castSucc)
-  let fN : (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ := fun a b =>
+  let f : (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ := fun a b =>
     |(N : ℝ)⁻¹ * ∑ i : Fin N, (a i : ℝ) * (b i : ℝ) - q|
-  let Ff : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ := fun x =>
+  let E : (FinPairs N → ℝ) × (Fin N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x σ =>
+    A x.1 (fun i => σ i.castSucc) + (σ (Fin.last N) : ℝ) *
+      ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i, x.2 i * (σ i.castSucc : ℝ) + h)
+  let F : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ := fun x =>
     ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),
-      fN (fun i => p.1 i.castSucc) (fun i => p.2 i.castSucc)
-      ∂((Measure.count.tilted (Gm x)).prod (Measure.count.tilted (Gm x)))
-  have hGm : ∀ a, Measurable fun x : (FinPairs N → ℝ) × (Fin N → ℝ) => Gm x a := fun a => by
-    simp only [Gm, A, L]; fun_prop
-  have hFm : Measurable Ff :=
-    measurable_integral_prod_count_tilted (g := fun x a => Gm x a) hGm
-      (Θ := fun _ a b => fN (fun i => a i.castSucc) (fun i => b i.castSucc))
-      (fun _ _ => measurable_const)
-  have hfN0 : ∀ a b, 0 ≤ fN a b := fun a b => abs_nonneg _
-  have hfN2 : ∀ a b, fN a b ≤ 2 := fun a b =>
-    abs_inv_mul_units_dotProduct_sub_le_two (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) a b
-  have hFb : ∀ x, |Ff x| ≤ 2 := fun x => by
-    have h := norm_integral_le_of_norm_le_const
-      (μ := (Measure.count.tilted (Gm x)).prod (Measure.count.tilted (Gm x)))
-      (f := fun p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ) =>
-        fN (fun i => p.1 i.castSucc) (fun i => p.2 i.castSucc)) (C := 2)
-      (ae_of_all _ fun p => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (hfN0 _ _)]; exact hfN2 _ _)
-    simpa using h
-  have hFint : Integrable Ff ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+      f (fun i => p.1 i.castSucc) (fun i => p.2 i.castSucc)
+      ∂((Measure.count.tilted (E x)).prod (Measure.count.tilted (E x)))
+  have hF : Integrable F ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
-    Integrable.of_bound hFm.aestronglyMeasurable 2 (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs]; exact hFb x)
-  have hsplit : ∀ g : FinPairs (N + 1) → ℝ,
-      (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N : ℝ))⁻¹ * β *
-        (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-        h * ∑ i, (σ i : ℝ)) =
-      Gm (fun p => g (⟨(p.val.1.castSucc, p.val.2.castSucc),
-          Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ : FinPairs (N + 1)),
-        fun i => g (⟨(i.castSucc, Fin.last N),
-          Fin.castSucc_lt_last i⟩ : FinPairs (N + 1))) := fun g => by
-    funext σ
-    simp only [Gm, A, L]
-    rw [sum_sk_pairs_succ_cavity, Fin.sum_univ_castSucc]
-    ring
-  have hstepB : (∫ g : FinPairs (N + 1) → ℝ,
-      Ff (fun p => g (⟨(p.val.1.castSucc, p.val.2.castSucc),
-          Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ : FinPairs (N + 1)),
-        fun i => g (⟨(i.castSucc, Fin.last N),
-          Fin.castSucc_lt_last i⟩ : FinPairs (N + 1)))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =
-      ∫ x, Ff x ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
-    integral_comp_sk_cavity_disorder N Ff
-  calc _ = ∫ g : FinPairs (N + 1) → ℝ,
-      Ff (fun p => g (⟨(p.val.1.castSucc, p.val.2.castSucc),
-          Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ : FinPairs (N + 1)),
-        fun i => g (⟨(i.castSucc, Fin.last N),
-          Fin.castSucc_lt_last i⟩ : FinPairs (N + 1)))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
+    integrable_integral_prod_count_tilted_det _ (A := E) (fun σ => by simp only [E, A]; fun_prop)
+      fun a b => f (fun i => a i.castSucc) fun i => b i.castSucc
+  calc _ = ∫ x, F x ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
+        rw [← integral_comp_sk_cavity_disorder N F]
         refine integral_congr_ae (ae_of_all _ fun g => ?_)
-        simp only [Ff]
-        rw [hsplit g]
-    _ = ∫ x, Ff x ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := hstepB
-    _ = ∫ g', ∫ w, Ff (g', w) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := integral_prod _ hFint
+        have hE : (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N : ℝ))⁻¹ * β *
+            (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
+            h * ∑ i, (σ i : ℝ)) = E (fun p => g ⟨(p.val.1.castSucc, p.val.2.castSucc),
+              Fin.castSucc_lt_castSucc_iff.mpr p.property⟩,
+            fun i => g ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩) := funext fun σ => by
+          simp only [E, A]
+          rw [sum_sk_pairs_succ_cavity, Fin.sum_univ_castSucc]
+          ring
+        simp only [F, f, hE]
+    _ = ∫ g', ∫ w, F (g', w) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := integral_prod _ hF
     _ ≤ ∫ g', (Real.cosh (2 * h) * Real.exp (2 * β ^ 2)) * ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ),
-        fN p.1 p.2 ∂((Measure.count.tilted (A g')).prod (Measure.count.tilted (A g')))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-        have hA : ∀ ρ, Measurable fun g' : FinPairs N → ℝ => A g' ρ := fun ρ => by
-          simp only [A]; fun_prop
-        refine integral_mono hFint.integral_prod_left
-          ((integrable_integral_prod_count_tilted_det (P := Measure.pi fun _ : FinPairs N =>
-            gaussianReal 0 1) hA fun a b => fN a b).const_mul _) fun g' => ?_
-        have hint : ∀ a b, Integrable (fun w : Fin N → ℝ =>
-            Real.cosh (L w a) * Real.cosh (L w b))
-            (Measure.pi fun _ : Fin N => gaussianReal 0 1) := fun a b =>
-          integrable_cosh_mul_cosh_sk_cavity N β h a b
-        have hle : ∀ a b, (∫ w : Fin N → ℝ, Real.cosh (L w a) * Real.cosh (L w b)
-            ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤
-            Real.cosh (2 * h) * Real.exp (2 * β ^ 2) := fun a b =>
-          integral_cosh_mul_cosh_sk_cavity_le N hN β h a b
-        have hm := integral_prod_count_tilted_mul_le (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-          (A g') fN (fun a b w => Real.cosh (L w a) * Real.cosh (L w b))
-          (Real.cosh (2 * h) * Real.exp (2 * β ^ 2)) hint hle
-        have hpt : ∀ w, Ff (g', w) ≤ ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ),
-            |fN p.1 p.2| * (Real.cosh (L w p.1) * Real.cosh (L w p.2))
-            ∂((Measure.count.tilted (A g')).prod (Measure.count.tilted (A g'))) := fun w => by
-          have key := integral_prod_count_tilted_fin_snoc_cavity_units_le N (A g') (L w) fN hfN0
-          have e : (fun p : (Fin N → ℤˣ) × (Fin N → ℤˣ) =>
-              fN p.1 p.2 * Real.cosh (L w p.1) * Real.cosh (L w p.2)) = fun p =>
-              |fN p.1 p.2| * (Real.cosh (L w p.1) * Real.cosh (L w p.2)) := by
-            funext p
-            rw [abs_of_nonneg (hfN0 _ _), mul_assoc]
-          rw [e] at key
-          exact key
-        have heq : Real.cosh (2 * h) * Real.exp (2 * β ^ 2) *
-            (∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ), |fN p.1 p.2|
-              ∂((Measure.count.tilted (A g')).prod (Measure.count.tilted (A g')))) =
-            Real.cosh (2 * h) * Real.exp (2 * β ^ 2) *
-            ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ), fN p.1 p.2
-              ∂((Measure.count.tilted (A g')).prod (Measure.count.tilted (A g'))) := by
-          congr 1
-          exact integral_congr_ae (ae_of_all _ fun p => abs_of_nonneg (hfN0 _ _))
-        refine (integral_mono ?_ ?_ hpt).trans (hm.trans_eq heq)
-        · exact Integrable.of_bound (hFm.comp measurable_prodMk_left).aestronglyMeasurable 2
-            (ae_of_all _ fun w => by rw [Real.norm_eq_abs]; exact hFb _)
-        · exact integrable_integral_of_finite _ fun p => (hint p.1 p.2).const_mul |fN p.1 p.2|
+        f p.1 p.2 ∂((Measure.count.tilted (A g')).prod (Measure.count.tilted (A g')))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
+        integral_mono hF.integral_prod_left ((integrable_integral_prod_count_tilted_det _
+          (A := A) (fun ρ => by simp only [A]; fun_prop) f).const_mul _) fun g' =>
+            integral_integral_fin_snoc_cavity_le N hN β h (A g') fun _ _ => abs_nonneg _
     _ = _ := integral_const_mul _ _
 
 /-- **Talagrand Eq. (1.174) for the overlap average.**  The two-block endpoint average at
 `s = 0` of the pair-perturbation path (old pairs with coefficient `β / √(N+1)` and an independent
 pair block with coefficient `β / √(N (N+1))`) equals the `(N+1)`-spin average at the single
 coefficient `β / √N = β₊ / √(N+1)`. -/
-theorem integral_sk_pair_perturb_endpoint_transport (N : ℕ) (hN : 0 < N) (β h q : ℝ)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) :
+theorem integral_sk_pair_perturb_endpoint_transport (N : ℕ) (hN : 0 < N) (β h q : ℝ) :
     (∫ η : FinPairs (N + 1) → ℝ, ∫ ω : (FinPairs (N + 1) → ℝ) × ℝ,
       ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),
         |(N : ℝ)⁻¹ * ∑ i : Fin N, (p.1 i.castSucc : ℝ) * (p.2 i.castSucc : ℝ) - q|
@@ -304,49 +265,23 @@ theorem integral_sk_pair_perturb_endpoint_transport (N : ℕ) (hN : 0 < N) (β h
     simp only [Eg]; fun_prop
   have hf : Measurable f := measurable_integral_prod_count_tilted (g := fun G a => Eg G a) hEg
     (Θ := fun _ a b => fR a b) (fun _ _ => measurable_const)
-  have hfb : ∀ G, |f G| ≤ 2 := fun G => by
-    have h := norm_integral_le_of_norm_le_const
-      (μ := (Measure.count.tilted (Eg G)).prod (Measure.count.tilted (Eg G)))
-      (f := fun p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ) => fR p.1 p.2) (C := 2)
-      (ae_of_all _ fun p => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (abs_nonneg _)]
-        exact abs_inv_mul_units_dotProduct_sub_le_two (by simp)
-          (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) _ _)
-    simpa using h
-  have hvar := (sk_beta_plus_variance N β hN).symm
-  have hRHS : (∫ g : FinPairs (N + 1) → ℝ, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),
-        fR p.1 p.2
-        ∂((Measure.count.tilted fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N : ℝ))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-            h * ∑ i, (σ i : ℝ)).prod
-          (Measure.count.tilted fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N : ℝ))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-            h * ∑ i, (σ i : ℝ)))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =
-      ∫ g : FinPairs (N + 1) → ℝ, f (fun p => (Real.sqrt (N : ℝ))⁻¹ * β * g p)
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-    refine integral_congr_ae (ae_of_all _ fun g => ?_)
-    have : (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N : ℝ))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-            h * ∑ i, (σ i : ℝ)) =
-        Eg (fun p => (Real.sqrt (N : ℝ))⁻¹ * β * g p) := funext fun σ => by
-      simp only [Eg, Finset.mul_sum]
-      congr 1
-      exact Finset.sum_congr rfl fun p _ => by ring
-    simp only [f, this]
-  rw [hRHS, integral_pi_gaussianReal_scale_eq_prod_linear_combo
+  have hlin (c : ℝ) (G : FinPairs (N + 1) → ℝ) : (fun σ : Fin (N + 1) → ℤˣ =>
+      c * (∑ p : FinPairs (N + 1), G p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
+        h * ∑ i, (σ i : ℝ)) = Eg fun p => c * G p := funext fun σ => by
+    simp only [Eg, Finset.mul_sum, mul_assoc]
+  simp only [hlin ((Real.sqrt (N : ℝ))⁻¹ * β)]
+  refine Eq.trans ?_ (integral_pi_gaussianReal_scale_eq_prod_linear_combo
     ((Real.sqrt (N + 1 : ℝ))⁻¹ * β) (β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹)
-    ((Real.sqrt (N : ℝ))⁻¹ * β) hvar hf]
+    ((Real.sqrt (N : ℝ))⁻¹ * β) (sk_beta_plus_variance N β hN).symm hf).symm
   have hfint : Integrable (fun q : (FinPairs (N + 1) → ℝ) × (FinPairs (N + 1) → ℝ) =>
       f (fun i => (Real.sqrt (N + 1 : ℝ))⁻¹ * β * q.1 i +
         β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ * q.2 i))
       ((Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) := by
-    refine Integrable.of_bound (hf.comp ?_).aestronglyMeasurable 2
-      (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact hfb _)
-    exact measurable_pi_iff.2 fun i =>
-      (measurable_const.mul ((measurable_pi_apply i).comp measurable_fst)).add
-        (measurable_const.mul ((measurable_pi_apply i).comp measurable_snd))
+        (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) :=
+    integrable_integral_prod_count_tilted_det _
+      (A := fun (q : (FinPairs (N + 1) → ℝ) × (FinPairs (N + 1) → ℝ)) => Eg fun i =>
+        (Real.sqrt (N + 1 : ℝ))⁻¹ * β * q.1 i + β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ * q.2 i)
+      (fun σ => by simp only [Eg]; fun_prop) fR
   rw [integral_prod _ hfint]
   refine integral_congr_ae (ae_of_all _ fun η => ?_)
   have hen : ∀ u : FinPairs (N + 1) → ℝ, (fun a : Fin (N + 1) → ℤˣ =>

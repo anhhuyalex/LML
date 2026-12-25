@@ -62,9 +62,6 @@ theorem gaussian_overlap_reference [DecidableEq R] {a b : ℝ} (ha : 0 ≤ a) (h
     Real.sq_sqrt ha, Real.sq_sqrt hb, eq_comm]
   ring
 
--- The 16 equality cases of the four endpoints each close with a different `simp` lemma set, so
--- `simp_all only [...]` cannot be written once; the flexible `simp_all` is intentional here.
-set_option linter.flexible false in
 /-- For ordered distinct pairs, the covariance has the three cases in Talagrand's
 discussion after (1.295): identical pairs, one common endpoint, or disjoint pairs. -/
 theorem gaussian_overlap_covariance_of_lt [LinearOrder R] {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
@@ -76,9 +73,13 @@ theorem gaussian_overlap_covariance_of_lt [LinearOrder R] {a b : ℝ} (ha : 0 �
   rcases p with ⟨x, y⟩
   rcases q with ⟨u, v⟩
   dsimp only at hp hq ⊢
-  by_cases hxu : x = u <;> by_cases hxv : x = v <;>
-    by_cases hyu : y = u <;> by_cases hyv : y = v <;>
-    simp_all [eq_comm]
-  all_goals first | (exfalso; order) | ring
+  have hne : (({x, y} : Finset R) ∩ {u, v}).Nonempty ↔ x = u ∨ x = v ∨ y = u ∨ y = v := by
+    refine ⟨fun ⟨z, hz⟩ => ?_, ?_⟩
+    · simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton] at hz
+      grind
+    · rintro (h | h | h | h)
+      exacts [⟨x, by simp [h]⟩, ⟨x, by simp [h]⟩, ⟨y, by simp [h]⟩, ⟨y, by simp [h]⟩]
+  simp only [Prod.mk.injEq, hne]
+  grind
 
 end ProbabilityTheory

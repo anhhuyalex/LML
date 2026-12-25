@@ -139,16 +139,15 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto {Ω : ℕ 
     (hasGaussianLaw_ofLp_multivariateGaussian _) hH
     (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) hH0
     (fun σ τ => by
-      rw [integral_mul_eval_multivariateGaussian (hC N), hHc, hCe, ← mul_sub, abs_mul, Nat.abs_cast,
-        ← (summable_mul_pow_of_mem_Icc (hcN N).abs (overlap_mem_Icc σ τ) fun p => p).tsum_sub
-          (summable_mul_pow_of_mem_Icc hcs.abs (overlap_mem_Icc σ τ) fun p => p)]
-      simp only [← sub_mul]
+      have hsum {b : ℕ → ℝ} (hb : Summable b) :=
+        summable_mul_pow_of_mem_Icc hb.abs (overlap_mem_Icc σ τ) fun p => p
+      rw [integral_mul_eval_multivariateGaussian (hC N), hHc, hCe, ← mul_sub]
+      simp only [abs_mul, Nat.abs_cast, ← (hsum (hcN N)).tsum_sub (hsum hcs), ← sub_mul]
       exact mul_le_mul_of_nonneg_left (abs_tsum_mul_pow_le _ ((hcN N).sub hcs).abs
         (fun p => le_rfl) (overlap_mem_Icc σ τ)) N.cast_nonneg) 0
   simp only [Pi.zero_apply, add_zero] at h
-  rw [← mul_sub, norm_mul, norm_inv, Real.norm_natCast, Real.norm_eq_abs,
-    inv_mul_le_iff₀ (by positivity)]
-  exact h
+  rw [← mul_sub, norm_mul, norm_inv, Real.norm_natCast]
+  exact (inv_mul_le_iff₀ (by positivity)).2 h
 
 variable (hcN0 : ∀ N p, 0 ≤ cN N p)
 
@@ -232,8 +231,8 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
     (Matrix.posSemidef_of_const_mul_dotProduct (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ))
       (c := (N : ℝ)⁻¹) (by positivity)).map_pow p
   have hC1 : ∀ᶠ N in atTop, ∀ σ, C N σ σ = 1 := (eventually_gt_atTop 0).mono fun N hN σ => by
-    change overlap[N, σ, σ] ^ p = 1
-    rw [inv_mul_units_dotProduct_self (by simp) (by positivity), one_pow]
+    exact (congrArg (· ^ p) (inv_mul_units_dotProduct_self (by simp) (by positivity) σ)).trans
+      (one_pow p)
   -- the covariance of the model in which the coefficient of order `p` is multiplied by `x²/c p`
   have hcov : ∀ (x : ℝ) N σ τ, D N σ τ + x ^ 2 * n N * C N σ τ =
       N * ∑' q, Function.update (cN N) p (x ^ 2 * (cN N p / c p)) q * overlap[N, σ, τ] ^ q :=
@@ -248,8 +247,8 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
     (eventually_natCast_mul_tsum_update_zero_le hcs hcN hlim hcp0).mono fun N h σ =>
       h _ (overlap_mem_Icc σ σ)
   have hHc' : ∀ᶠ N in atTop, ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N =
-      D N σ τ + √(c p) ^ 2 * n N * C N σ τ := hHc.mono fun N h σ τ => by
-    rw [h, hcov, Real.sq_sqrt hcp0.le, mul_div_cancel₀ _ hcp, Function.update_eq_self]
+      D N σ τ + √(c p) ^ 2 * n N * C N σ τ := hHc.mono fun N h σ τ => (h σ τ).trans <| by
+    rw [hcov, Real.sq_sqrt hcp0.le, mul_div_cancel₀ _ hcp, Function.update_eq_self]
   have hd := differentiable_parisiInfimum_update_sq hc0 hc00 hc hp √(c p)
   refine ⟨?_, fun {R} _ _ r₀ Φ hΦ => tendsto_gibbs_replica_defect_of_differentiableAt hD hC hC1 hκ
     hn hPx ht hd hH hH0 hHc' r₀ hΦ⟩
@@ -495,13 +494,13 @@ theorem cavity_covariance_eq_and_tendsto {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a 
         have hp : ((p - 1 : ℕ) : ℝ) * (1 / ((N : ℝ) + 1)) ≤ p * (1 / (N + 1)) := by
           gcongr
           exact p.sub_le 1
-        rw [show a p * ((N : ℝ) / (N + 1)) ^ (p - 1) - a p =
-          -(a p * (1 - ((N : ℝ) / (N + 1)) ^ (p - 1))) by ring, abs_neg, abs_of_nonneg
-            (mul_nonneg (ha p) (sub_nonneg.2 (pow_le_one₀ (hu0 N) (hu1 N)))), mul_right_comm,
-          mul_comm]
-        refine mul_le_mul_of_nonneg_right ?_ (ha p)
         rw [e] at h
-        linarith
+        calc |a p * ((N : ℝ) / (N + 1)) ^ (p - 1) - a p|
+            = a p * (1 - ((N : ℝ) / (N + 1)) ^ (p - 1)) := by
+              rw [abs_sub_comm, ← mul_one_sub, abs_of_nonneg
+                (mul_nonneg (ha p) (sub_nonneg.2 (pow_le_one₀ (hu0 N) (hu1 N))))]
+          _ ≤ a p * (p * (1 / (N + 1))) := mul_le_mul_of_nonneg_left (by linarith) (ha p)
+          _ = p * a p * (1 / (N + 1)) := by ring
     have hs1 := fun N : ℕ => hs.mul_right (1 / ((N : ℝ) + 1))
     refine squeeze_zero (fun N => tsum_nonneg fun p => abs_nonneg _) (fun N =>
       Summable.tsum_le_tsum (hle N) (.of_nonneg_of_le (fun _ => abs_nonneg _) (hle N) (hs1 N))

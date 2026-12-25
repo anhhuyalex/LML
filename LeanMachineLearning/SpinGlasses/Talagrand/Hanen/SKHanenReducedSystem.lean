@@ -86,6 +86,7 @@ theorem sk_hanen_reduced_overlap_bound {Θ : Set (ℝ × ℝ × ℝ)}
       field_simp; ring, add_div]
     exact (abs_sub _ _).trans (add_le_add h1 h2)
   have key := hbound _ h qm _ hxm N pairMap hdisj x y hxy hshift
+  rw [skCavityPathMean_one] at key
   simp_rw [henergy] at key
   have hd (z : ℝ) : (N + 2 : ℝ)⁻¹ * z - q =
       θ * ((N + 1 : ℝ)⁻¹ * z - ((N : ℝ) + 2) / ((N : ℝ) + 1) * q) := by

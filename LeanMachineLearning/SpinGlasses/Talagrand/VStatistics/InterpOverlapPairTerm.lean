@@ -232,8 +232,10 @@ theorem exists_abs_interpPairTerm_le :
   rw [hmarg] at h77 hCb hEb
   have hMm : (M : ℝ) = K.card + 3 := by
     have h3 := Finset.card_eq_three.2 ⟨k₀, k₁, k₂, h01, h02, h12, rfl⟩
-    exact_mod_cast (by rw [hK, hJ, ← h3, Finset.card_compl_add_card, Fintype.card_fin] :
-      K.card + 3 = M).symm
+    have h4 : K.card + 3 = M := by
+      rw [hK, hJ, ← h3]
+      exact (Finset.card_compl_add_card _).trans (Fintype.card_fin M)
+    exact_mod_cast h4.symm
   refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_ hm0
     (Real.sqrt_pos.2 hm0) (Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left N.cast_nonneg)))
     haD hr hρ' (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (le_max_left _ _) (le_max_right _ _) ?_

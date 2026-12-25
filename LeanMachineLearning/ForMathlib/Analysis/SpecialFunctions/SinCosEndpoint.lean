@@ -21,7 +21,9 @@ If `φ' ≤ K sin s cos s` on `[0, π/2]`, then `φ (π/2) - φ 0 ≤ K / 2`, si
 `φ - (K/2) sin²` is nonincreasing; symmetrically a lower bound `φ' ≥ -K sin s cos s` gives
 `-K / 2 ≤ φ (π/2) - φ 0`.  These are the calculus steps behind every interpolation along the
 trigonometric path `cos s X + sin s Y` (Guerra's bound, the Aizenman-Lebowitz-Ruelle estimate and
-the Gaussian covariance comparison).
+the Gaussian covariance comparison).  The multiplicative versions, with a bound of `φ'` by a
+multiple of `sin s cos s φ`, are `Real.le_exp_mul_sin_sq_of_exists_hasDerivAt` and
+`Real.le_exp_half_mul_of_neg_mul_le_deriv`.
 -/
 
 @[expose] public section
@@ -240,6 +242,23 @@ theorem le_exp_mul_sin_sq_of_exists_hasDerivAt {φ : ℝ → ℝ} {K : ℝ}
         rw [mul_assoc, h3, mul_one]
     _ ≤ φ 0 * exp (K * sin s ^ 2 / 2) := mul_le_mul_of_nonneg_right key h2.le
     _ = exp (K * sin s ^ 2 / 2) * φ 0 := mul_comm _ _
+
+/-- **Grönwall backwards along the trigonometric path.**  If `-K sin s cos s φ ≤ φ'` on
+`[0, π/2]`, then `φ 0 ≤ exp (K / 2) φ (π / 2)`: apply `le_exp_mul_sin_sq_of_exists_hasDerivAt` to
+`s ↦ φ (π / 2 - s)`. -/
+theorem le_exp_half_mul_of_neg_mul_le_deriv {φ : ℝ → ℝ} {K : ℝ}
+    (hd : ∀ s, ∃ d, HasDerivAt φ d s ∧
+      (s ∈ Icc 0 (π / 2) → -(K * (sin s * cos s)) * φ s ≤ d)) :
+    φ 0 ≤ exp (K / 2) * φ (π / 2) := by
+  have h := le_exp_mul_sin_sq_of_exists_hasDerivAt (φ := fun s => φ (π / 2 - s)) (K := K)
+    (fun s => by
+      obtain ⟨d, hd, hle⟩ := hd (π / 2 - s)
+      refine ⟨-d, hd.comp_const_sub _ _, fun hs => ?_⟩
+      have := hle ⟨sub_nonneg.2 hs.2, sub_le_self _ hs.1⟩
+      rw [sin_pi_div_two_sub, cos_pi_div_two_sub, mul_comm (cos s)] at this
+      linarith only [this])
+    (s := π / 2) ⟨by positivity, le_rfl⟩
+  simpa only [sub_self, sub_zero, sin_pi_div_two, one_pow, mul_one] using h
 
 /-- **Comparison along a trigonometric path.** If the derivative of `φ` is nonnegative on
 `[0, π/2]`, where `sin` and `cos` are nonnegative, then `φ 0 ≤ φ (π/2)`. -/

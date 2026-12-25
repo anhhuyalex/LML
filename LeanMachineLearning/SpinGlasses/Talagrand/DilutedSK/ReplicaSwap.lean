@@ -70,27 +70,14 @@ theorem piecewise_swap_piecewise_swap (S : Finset ι) (a b : κ) (σ : ι → κ
   funext i l
   by_cases hi : i ∈ S <;> simp [Finset.piecewise_eq_of_mem, Finset.piecewise_eq_of_notMem, hi]
 
-/-- Swapping at one more site `j` is swapping at the old sites and then at `j`. -/
-theorem piecewise_swap_insert {S : Finset ι} {j : ι} (hj : j ∉ S) (a b : κ) (σ : ι → κ → X) :
-    (insert j S).piecewise (fun i => σ i ∘ Equiv.swap a b) σ =
-      Function.update (S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ) j
-        (σ j ∘ Equiv.swap a b) := by
-  funext i
-  by_cases hij : i = j
-  · subst hij; simp
-  · by_cases hi : i ∈ S <;>
-      simp [Finset.piecewise_eq_of_mem, Finset.piecewise_eq_of_notMem, hi, hij]
-
 /-- A swap at sites `S` commutes with changing the spins of a site outside `S`. -/
 theorem piecewise_swap_update {S : Finset ι} {j : ι} (hj : j ∉ S) (a b : κ) (σ : ι → κ → X)
     (v : κ → X) :
     S.piecewise (fun i => Function.update σ j v i ∘ Equiv.swap a b) (Function.update σ j v) =
       Function.update (S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ) j v := by
-  funext i
-  by_cases hij : i = j
-  · subst hij; simp [Finset.piecewise_eq_of_notMem _ _ _ hj]
-  · by_cases hi : i ∈ S <;>
-      simp [Finset.piecewise_eq_of_mem, Finset.piecewise_eq_of_notMem, hi, hij]
+  rw [Finset.update_piecewise_of_notMem _ _ _ hj]
+  refine Finset.piecewise_congr _ (fun i hi => ?_) fun _ _ => rfl
+  rw [Function.update_of_ne (ne_of_mem_of_not_mem hi hj)]
 
 /-- Swaps at disjoint sets of sites compose to the swap at their union; equivalently, swapping at
 `S ∪ S'` after `S'` is swapping at `S`. -/
@@ -134,7 +121,7 @@ theorem eq_sum_piecewise_swap_sub_div_two {E : Type*} [AddCommGroup E] [Module �
   rw [Finset.sum_filter_lt_sub_filter_le
     (fun S => F (S.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ)) J]
   simp only [Finset.piecewise_empty, hF]
-  rw [sub_neg_eq_add, ← two_smul ℝ (F ρ), smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  module
 
 /-- **Antisymmetry (6.33)** of the increments of the decomposition (6.31): the increment at the
 site `j` changes sign when the two replicas are swapped at `j`. -/
@@ -150,16 +137,20 @@ theorem piecewise_swap_filter_sub_update {E : Type*} [AddCommGroup E] {J : Finse
       -(F ({x ∈ J | x < j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ) -
         F ({x ∈ J | x ≤ j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ)) := by
   have hnot : j ∉ {x ∈ J | x < j} := by simp
-  rw [Finset.filter_le_eq_insert_filter_lt_of_mem hj, piecewise_swap_insert hnot,
-    piecewise_swap_insert hnot, piecewise_swap_update hnot, Function.update_idem,
-    Function.update_self]
+  have hle (τ : ι → κ → X) : {x ∈ J | x ≤ j}.piecewise (fun i => τ i ∘ Equiv.swap a b) τ =
+      Function.update ({x ∈ J | x < j}.piecewise (fun i => τ i ∘ Equiv.swap a b) τ) j
+        (τ j ∘ Equiv.swap a b) := by
+    rw [Finset.filter_le_eq_insert_filter_lt_of_mem hj]
+    exact Finset.piecewise_insert _ _ _ _
   have hfix : Function.update ({x ∈ J | x < j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ) j
       ((ρ j ∘ Equiv.swap a b) ∘ Equiv.swap a b) =
         {x ∈ J | x < j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ := by
     rw [Function.update_eq_self_iff, Finset.piecewise_eq_of_notMem _ _ _ hnot]
     funext l; simp
-  rw [hfix]
-  abel
+  have hlt := piecewise_swap_update hnot a b ρ (ρ j ∘ Equiv.swap a b)
+  have hle' := hle (Function.update ρ j (ρ j ∘ Equiv.swap a b))
+  rw [hlt, Function.update_idem, Function.update_self, hfix] at hle'
+  rw [hlt, hle', hle ρ, neg_sub]
 
 end Telescope
 
@@ -202,7 +193,7 @@ does not depend on the number of replicas. -/
 theorem abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le [Nonempty X] (p : ℕ)
     (θ : T → (Fin p → X) → ℝ)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    [Fintype κ] {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) {S : Finset ι} {j : ι} (hj : j ∉ S)
+    [Fintype κ] {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) (S : Finset ι) (j : ι)
     (a b : κ) (σ : ι → κ → X) :
     |exp (∑ l, dilutedEnergy p θ r t fun i => S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ i l) -
       exp (∑ l, dilutedEnergy p θ r t
@@ -216,13 +207,16 @@ theorem abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le [Nonempty X] (p : ℕ)
     sum_nonneg fun I _ => sum_nonneg fun k _ => hS0 _
   set y := S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ
   have hy' : (insert j S).piecewise (fun i => σ i ∘ Equiv.swap a b) σ =
-    Function.update y j (σ j ∘ Equiv.swap a b) := piecewise_swap_insert hj a b σ
+    Function.update y j (σ j ∘ Equiv.swap a b) := Finset.piecewise_insert _ _ _ _
   -- replicas other than `a`, `b` are untouched
   have hR (S' : Finset ι) (l : κ) (hl : l ∉ ({a, b} : Finset κ)) : dilutedEnergy p θ r t
       (fun i => S'.piecewise (fun i => σ i ∘ Equiv.swap a b) σ i l) =
         dilutedEnergy p θ r t fun i => σ i l := by
     simp only [mem_insert, mem_singleton, not_or] at hl
     simp [piecewise_swap_apply_of_ne _ hl.1 hl.2]
+  have hsplit (y : ι → X) := sum_filter_add_sum_filter_not univ
+    (fun I : {I : Finset ι // I.card = p} => j ∈ I.val)
+    fun I => ∑ k ∈ range (r I), θ (t I k) (y ∘ I.val.orderEmbOfFin I.property)
   -- the energies of a replica differ only in the clauses through `j`
   have hd (l : κ) : |dilutedEnergy p θ r t (fun i => y i l) - dilutedEnergy p θ r t
       (fun i => (insert j S).piecewise (fun i => σ i ∘ Equiv.swap a b) σ i l)| ≤
@@ -236,10 +230,11 @@ theorem abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le [Nonempty X] (p : ℕ)
       have hm : I.val.orderEmbOfFin I.property m ≠ j := fun h =>
         (mem_filter.1 hI).2 (h ▸ I.val.orderEmbOfFin_mem I.property m)
       simp only [Function.comp_apply, Function.update_of_ne hm]
-    rw [hy', dilutedEnergy, dilutedEnergy, ← sum_filter_add_sum_filter_not univ (j ∈ ·.val), hC,
-      ← sum_filter_add_sum_filter_not univ (j ∈ ·.val) (f := fun I => ∑ k ∈ range (r I), θ (t I k)
-        ((fun i => Function.update y j (σ j ∘ Equiv.swap a b) i l) ∘
-          I.val.orderEmbOfFin I.property)), add_sub_add_right_eq_sub, two_mul]
+    have hsub : dilutedEnergy p θ r t (fun i => y i l) - dilutedEnergy p θ r t
+        (fun i => Function.update y j (σ j ∘ Equiv.swap a b) i l) = _ :=
+      (congrArg₂ (· - ·) (((hsplit _).symm.trans (congrArg _ hC))) (hsplit _).symm).trans
+        (add_sub_add_right_eq_sub _ _ _)
+    rw [hy', hsub, two_mul]
     exact (abs_sub _ _).trans (add_le_add (abs_dilutedEnergy_le p θ r t hθ _ _)
       (abs_dilutedEnergy_le p θ r t hθ _ _))
   refine (abs_exp_sum_sub_exp_sum_le_of_forall_notMem (P := {a, b}) (n := 2) card_le_two (hs0 univ)

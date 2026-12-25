@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Shallow.Linearization
+public import LeanMachineLearning.Optimization.NTK.Shallow.SignConcentration
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import Mathlib.MeasureTheory.Integral.Gamma
@@ -40,64 +40,50 @@ section Angular
 
 open Real MeasureTheory Set
 
-private lemma cos_nonpos_of_mem_neg_side {x : ℝ}
-    (hx_lower : -Real.pi < x) (hx_upper : x ≤ -(Real.pi / 2)) :
-    Real.cos x ≤ 0 := by
-  rw [← Real.cos_neg x]
-  apply Real.cos_nonpos_of_pi_div_two_le_of_le
-  · linarith
-  · linarith [Real.pi_pos]
+/-- For `θ ∈ [0, π]` and `φ ∈ (-π, π)`, both `cos φ` and `cos (φ - θ)` are nonnegative exactly on
+`(θ - π/2, π/2]`, up to a null set. So the two indicators restrict an integral to this interval. -/
+private lemma setIntegral_threshold_cos_mul_threshold_cos_mul (theta : ℝ) (htheta0 : 0 ≤ theta)
+    (hthetapi : theta ≤ Real.pi) (g : ℝ → ℝ) :
+    ∫ phi in Set.Ioo (-Real.pi) Real.pi,
+      threshold (Real.cos phi) * threshold (Real.cos (phi - theta)) * g phi =
+    ∫ phi in Set.Ioc (theta - Real.pi / 2) (Real.pi / 2), g phi := by
+  have hpi := Real.pi_pos
+  rw [← integral_indicator measurableSet_Ioo, ← integral_indicator measurableSet_Ioc]
+  refine integral_congr_ae ?_
+  filter_upwards [Measure.ae_ne volume (theta - Real.pi / 2),
+    Measure.ae_ne volume (-(Real.pi / 2))] with phi hne_left hne_neg
+  by_cases hmem : phi ∈ Set.Ioc (theta - Real.pi / 2) (Real.pi / 2)
+  · have hIoo : phi ∈ Set.Ioo (-Real.pi) Real.pi := ⟨by linarith [hmem.1], by linarith [hmem.2]⟩
+    have hc0 : 0 ≤ Real.cos phi :=
+      Real.cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith [hmem.1]) hmem.2
+    have hc1 : 0 ≤ Real.cos (phi - theta) :=
+      Real.cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith [hmem.1]) (by linarith [hmem.2])
+    simp [hmem, hIoo, threshold, hc0, hc1]
+  by_cases hIoo : phi ∈ Set.Ioo (-Real.pi) Real.pi
+  swap
+  · simp [hmem, hIoo]
+  -- Off the interval, one of the two cosines is negative.
+  have hneg : Real.cos phi < 0 ∨ Real.cos (phi - theta) < 0 := by
+    rcases lt_or_ge (Real.pi / 2) phi with hright | hright
+    · exact .inl (Real.cos_neg_of_pi_div_two_lt_of_lt hright (by linarith [hIoo.2]))
+    have hleft : phi < theta - Real.pi / 2 :=
+      lt_of_le_of_ne (le_of_not_gt fun h => hmem ⟨h, hright⟩) hne_left
+    rcases lt_or_gt_of_ne hne_neg with hneg | hpos
+    · rw [← Real.cos_neg phi]
+      exact .inl (Real.cos_neg_of_pi_div_two_lt_of_lt (by linarith) (by linarith [hIoo.1]))
+    · rw [← Real.cos_neg (phi - theta)]
+      exact .inr (Real.cos_neg_of_pi_div_two_lt_of_lt (by linarith) (by linarith))
+  rcases hneg with h | h <;> simp [hmem, hIoo, threshold, not_le.2 h]
 
 private lemma angular_relu_support (theta : ℝ) (htheta0 : 0 ≤ theta) (hthetapi : theta ≤ Real.pi) :
     ∫ phi in Set.Ioo (-Real.pi) Real.pi,
       relu (Real.cos phi) * relu (Real.cos (phi - theta)) =
     ∫ phi in Set.Ioc (theta - Real.pi / 2) (Real.pi / 2),
       Real.cos phi * Real.cos (phi - theta) := by
-  have ha : -Real.pi < theta - Real.pi / 2 := by linarith [Real.pi_pos]
-  have hb : Real.pi / 2 < Real.pi := by linarith [Real.pi_pos]
-  rw [← integral_indicator measurableSet_Ioo, ← integral_indicator measurableSet_Ioc]
-  apply integral_congr_ae
-  filter_upwards with phi
-  by_cases htarget : phi ∈ Set.Ioo (-Real.pi) Real.pi
-  · simp only [Set.indicator_of_mem htarget]
-    by_cases hleft : phi ≤ theta - Real.pi / 2
-    · have hnot : phi ∉ Set.Ioc (theta - Real.pi / 2) (Real.pi / 2) := by
-        simp only [Set.mem_Ioc, not_and_or]
-        exact Or.inl (not_lt_of_ge hleft)
-      rw [Set.indicator_of_notMem hnot]
-      by_cases hphi : phi ≤ -(Real.pi / 2)
-      · have hc : Real.cos phi ≤ 0 := cos_nonpos_of_mem_neg_side htarget.1 hphi
-        simp [relu, max_eq_right hc]
-      · have hphi_lower : -(Real.pi / 2) < phi := lt_of_not_ge hphi
-        have harg_upper : phi - theta ≤ -(Real.pi / 2) := by linarith
-        have harg_lower : -(Real.pi + Real.pi / 2) ≤ phi - theta := by linarith
-        have hc : Real.cos (phi - theta) ≤ 0 := by
-          rw [← Real.cos_neg (phi - theta)]
-          apply Real.cos_nonpos_of_pi_div_two_le_of_le
-          · linarith
-          · linarith
-        simp [relu, max_eq_right hc]
-    · have hleft' : theta - Real.pi / 2 < phi := lt_of_not_ge hleft
-      by_cases hright : phi ≤ Real.pi / 2
-      · have hmem : phi ∈ Set.Ioc (theta - Real.pi / 2) (Real.pi / 2) := ⟨hleft', hright⟩
-        rw [Set.indicator_of_mem hmem]
-        have hc0 : 0 ≤ Real.cos phi :=
-          Real.cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith) hright
-        have hc1 : 0 ≤ Real.cos (phi - theta) :=
-          Real.cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith) (by linarith)
-        simp [relu, max_eq_left hc0, max_eq_left hc1]
-      · have hnot : phi ∉ Set.Ioc (theta - Real.pi / 2) (Real.pi / 2) := by
-          simp only [Set.mem_Ioc, not_and_or]
-          exact Or.inr hright
-        rw [Set.indicator_of_notMem hnot]
-        have hc : Real.cos phi ≤ 0 :=
-          Real.cos_nonpos_of_pi_div_two_le_of_le (le_of_not_ge hright)
-            (by linarith [htarget.2, Real.pi_pos])
-        simp [relu, max_eq_right hc]
-  · have hnot : phi ∉ Set.Ioc (theta - Real.pi / 2) (Real.pi / 2) := by
-      intro h
-      exact htarget ⟨ha.trans h.1, h.2.trans_lt hb⟩
-    simp [Set.indicator_of_notMem htarget, Set.indicator_of_notMem hnot]
+  rw [← setIntegral_threshold_cos_mul_threshold_cos_mul theta htheta0 hthetapi]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun phi => ?_)
+  simp only [relu_eq_reluDeriv_mul]
+  ring
 
 /-- Angular integral of two shifted ReLU factors: `∫_{-π}^{π} relu (cos φ) relu (cos (φ - θ)) dφ =
 (sin θ + (π - θ) cos θ) / 2` for `θ ∈ [0, π]`. -/
@@ -140,67 +126,6 @@ lemma angular_relu_integral (theta : ℝ) (htheta0 : 0 ≤ theta) (hthetapi : th
             exact Real.sin_sub_pi_div_two theta]
           nlinarith [Real.sin_sq_add_cos_sq theta]
 
-private lemma angular_indicator_support (theta : ℝ) (htheta0 : 0 ≤ theta)
-    (hthetapi : theta ≤ Real.pi) :
-    ∫ phi in Set.Ioo (-Real.pi) Real.pi,
-      threshold (Real.cos phi) * threshold (Real.cos (phi - theta)) =
-    ∫ _ in Set.Ioc (theta - Real.pi / 2) (Real.pi / 2), (1 : ℝ) := by
-  have ha : -Real.pi < theta - Real.pi / 2 := by linarith [Real.pi_pos]
-  have hb : Real.pi / 2 < Real.pi := by linarith [Real.pi_pos]
-  rw [← integral_indicator measurableSet_Ioo, ← integral_indicator measurableSet_Ioc]
-  apply integral_congr_ae
-  have hne_a : ∀ᵐ phi : ℝ, phi ≠ theta - Real.pi / 2 := by simp [ae_iff, measure_singleton]
-  have hne_b : ∀ᵐ phi : ℝ, phi ≠ Real.pi / 2 := by simp [ae_iff, measure_singleton]
-  have hne_neg_b : ∀ᵐ phi : ℝ, phi ≠ -(Real.pi / 2) := by
-    simp [ae_iff, measure_singleton]
-  filter_upwards [hne_a, hne_b, hne_neg_b] with phi hne_a hne_b hne_neg_b
-  by_cases htarget : phi ∈ Set.Ioo (-Real.pi) Real.pi
-  · simp only [Set.indicator_of_mem htarget]
-    by_cases hleft : phi < theta - Real.pi / 2
-    · have hnot : phi ∉ Set.Ioc (theta - Real.pi / 2) (Real.pi / 2) := by
-        simp only [Set.mem_Ioc, not_and_or]
-        exact Or.inl (not_lt_of_ge hleft.le)
-      rw [Set.indicator_of_notMem hnot]
-      by_cases hphi : phi < -(Real.pi / 2)
-      · have hc : Real.cos phi < 0 := by
-          rw [← Real.cos_neg phi]
-          apply Real.cos_neg_of_pi_div_two_lt_of_lt
-          · linarith
-          · linarith [htarget.1, Real.pi_pos]
-        simp [threshold, not_le.mpr hc]
-      · have hphi_lower : -(Real.pi / 2) < phi :=
-          lt_of_le_of_ne (le_of_not_gt hphi) (Ne.symm hne_neg_b)
-        have harg_upper : phi - theta < -(Real.pi / 2) := by linarith
-        have harg_lower : -(Real.pi + Real.pi / 2) < phi - theta := by linarith
-        have hc : Real.cos (phi - theta) < 0 := by
-          rw [← Real.cos_neg (phi - theta)]
-          apply Real.cos_neg_of_pi_div_two_lt_of_lt <;> linarith
-        simp [threshold, not_le.mpr hc]
-    · have hleft' : theta - Real.pi / 2 < phi :=
-        lt_of_le_of_ne (le_of_not_gt hleft) (Ne.symm hne_a)
-      by_cases hright : phi < Real.pi / 2
-      · have hmem : phi ∈ Set.Ioc (theta - Real.pi / 2) (Real.pi / 2) :=
-          ⟨hleft', hright.le⟩
-        rw [Set.indicator_of_mem hmem]
-        have hc0 : 0 ≤ Real.cos phi :=
-          Real.cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith) hright.le
-        have hc1 : 0 ≤ Real.cos (phi - theta) :=
-          Real.cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith) (by linarith)
-        simp [threshold, hc0, hc1]
-      · have hright' : Real.pi / 2 < phi :=
-          lt_of_le_of_ne (le_of_not_gt hright) (Ne.symm hne_b)
-        have hnot : phi ∉ Set.Ioc (theta - Real.pi / 2) (Real.pi / 2) := by
-          simp only [Set.mem_Ioc, not_and_or]
-          exact Or.inr (not_le_of_gt hright')
-        rw [Set.indicator_of_notMem hnot]
-        have hc : Real.cos phi < 0 :=
-          Real.cos_neg_of_pi_div_two_lt_of_lt hright' (by linarith [htarget.2, Real.pi_pos])
-        simp [threshold, not_le.mpr hc]
-  · have hnot : phi ∉ Set.Ioc (theta - Real.pi / 2) (Real.pi / 2) := by
-      intro h
-      exact htarget ⟨ha.trans h.1, h.2.trans_lt hb⟩
-    simp [Set.indicator_of_notMem htarget, Set.indicator_of_notMem hnot]
-
 /-- Angular integral of two shifted ReLU indicators: `∫_{-π}^{π} 1[cos φ ≥ 0] 1[cos (φ - θ) ≥ 0] dφ
 = π - θ` for `θ ∈ [0, π]`. -/
 lemma angular_indicator_integral (theta : ℝ) (htheta0 : 0 ≤ theta)
@@ -209,8 +134,9 @@ lemma angular_indicator_integral (theta : ℝ) (htheta0 : 0 ≤ theta)
       threshold (Real.cos phi) * threshold (Real.cos (phi - theta)) =
       Real.pi - theta := by
   have hab : theta - Real.pi / 2 ≤ Real.pi / 2 := by linarith
-  rw [angular_indicator_support theta htheta0 hthetapi]
-  rw [MeasureTheory.integral_const]
+  have h := setIntegral_threshold_cos_mul_threshold_cos_mul theta htheta0 hthetapi fun _ => 1
+  simp only [mul_one] at h
+  rw [h, MeasureTheory.integral_const]
   simp [hab]
   ring
 

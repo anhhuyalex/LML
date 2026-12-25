@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AllMoments
 
 /-!
 # The two-replica combination: covariance form and the average of its second derivative
@@ -19,6 +18,8 @@ Model-free algebra for `replicaPairCombination` (Talagrand (2.24)--(2.25) and Le
   constant diagonal is `2 ∑_{ℓ<ℓ'} - 2n ∑_ℓ + n(n+1)`, i.e. twice `replicaPairCombination`;
 * `replicaPairCombination_eq_half_replica_covariance_combination`: the same statement for
   `replicaPairCombination` itself;
+* `two_mul_replicaPairAverage_eq_sum_sum`: twice the pair average of a symmetric kernel, with the
+  terms of the two fresh replicas kept apart;
 * `replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage`: for a bounded observable `X` with
   `X² = C`, the replica difference of replica differences against `c X` is `2 c` times the
   `replicaPairAverage` of the kernel `X ⊗ X`.
@@ -26,8 +27,8 @@ Model-free algebra for `replicaPairCombination` (Talagrand (2.24)--(2.25) and Le
 
 @[expose] public section
 
-open MeasureTheory Finset
-open scoped BigOperators NNReal
+open MeasureTheory Finset Function
+open scoped BigOperators
 
 namespace MeasureTheory
 
@@ -132,166 +133,86 @@ theorem replicaPairCombination_eq_half_replica_covariance_combination
   dsimp only [replicaPairCombination]
   ring
 
+/-- **The pair average with one or the other fresh replica.** For a symmetric kernel `U` and
+`T i j = ⟨F U(τ i, τ j)⟩`, twice the pair average of `U` is
+`∑_{r ≠ r'} T r r' + (1 - n) ∑_r T r (n+1) - (n + 1) ∑_r T r (n+2) + n (n + 1) T (n+1) (n+2)`.
+This is the form in which second derivatives of Gibbs averages appear; the two fresh replicas are
+exchanged by `integral_replica_swap_fresh`. -/
+theorem two_mul_replicaPairAverage_eq_sum_sum {α R : Type*} [MeasurableSpace α] [Fintype R]
+    [LinearOrder R] (ν : Measure α) [IsZeroOrProbabilityMeasure ν] {F : (R → α) → ℝ}
+    (hF : Measurable F) {U : α → α → ℝ} (hU : Measurable (uncurry U))
+    (hsymm : ∀ a b, U a b = U b a)
+    (hI : ∀ i j : Option (Option R), i ≠ j → Integrable (fun τ : Option (Option R) → α =>
+      F (fun r => τ (some (some r))) * U (τ i) (τ j)) (Measure.pi fun _ => ν)) :
+    2 * replicaPairAverage ν F U =
+      (∑ r, ∑ r', if r = r' then 0 else ∫ τ : Option (Option R) → α,
+          F (fun r => τ (some (some r))) * U (τ (some (some r))) (τ (some (some r')))
+            ∂(Measure.pi fun _ => ν)) +
+        (1 - Fintype.card R) * (∑ r, ∫ τ : Option (Option R) → α,
+          F (fun r => τ (some (some r))) * U (τ (some (some r))) (τ (some none))
+            ∂(Measure.pi fun _ => ν)) -
+        (Fintype.card R + 1) * (∑ r, ∫ τ : Option (Option R) → α,
+          F (fun r => τ (some (some r))) * U (τ (some (some r))) (τ none)
+            ∂(Measure.pi fun _ => ν)) +
+        Fintype.card R * (Fintype.card R + 1) * ∫ τ : Option (Option R) → α,
+          F (fun r => τ (some (some r))) * U (τ (some none)) (τ none)
+            ∂(Measure.pi fun _ => ν) := by
+  rw [replicaPairAverage_eq_combination ν F U hI, sum_sum_offDiag_eq_two_sum_lt
+    (fun r r' : R => ∫ τ : Option (Option R) → α, F (fun r => τ (some (some r))) *
+      U (τ (some (some r))) (τ (some (some r'))) ∂(Measure.pi fun _ => ν)) fun a b =>
+      integral_congr_ae (ae_of_all _ fun τ => congrArg (_ * ·) (hsymm _ _)),
+    sum_congr rfl fun r _ => integral_replica_swap_fresh ν F hF hU r]
+  ring
+
 /-- **Second derivative of a replica average in a linear coupling** (the model-free core of the
 `E'_Y` term of Proposition 2.2.3, and of the diagonal bookkeeping of the `E'_a` term).
-For bounded observables `F` and `X`, the replica difference of the replica differences against
-`c X` is `2 c` times the two-fresh-replica average of the kernel `X ⊗ X` plus `c` times the
-replica difference of the diagonal `X²`:
+If the products `F X_i X_j` of `F` with `X` at two distinct replicas are integrable, the replica
+difference of the replica differences against `c X` is `2 c` times the two-fresh-replica average of
+the kernel `X ⊗ X` plus `c` times the replica difference of the diagonal `X²`:
 `∑_i cov(F X_i, ∑ c X) - n cov(F X_*, ∑ c X) = 2 c ⟨F · replicaPairCombination (X ⊗ X)⟩ +
 c ⟨F (∑_i X_i² - n X_*²)⟩`. No symmetry or constant-diagonal hypothesis is needed: the diagonal
 `X²` is kept as an explicit term (it vanishes for `X² = C`, and equals the `u''`-free part
-`(u')²` of the potential kernel when `X = ε u'(S)`). The proof moves everything to `|R| + 2`
-replicas (`replicaDiff_eq_integral`), expands `(∑ X)²` with `sum_filter_lt_add_swap`, and
-exchanges the two fresh replicas (`integral_replica_swap_fresh`). -/
-theorem replicaDiffWith_replicaDiff_eq_of_memLp
+`(u')²` of the potential kernel when `X = ε u'(S)`). -/
+theorem replicaDiffWith_replicaDiff_eq_of_integrable
     {α R : Type*} [MeasurableSpace α] [Fintype R] [LinearOrder R] (ν : Measure α)
-    [IsProbabilityMeasure ν] (F : (R → α) → ℝ) (hF : Measurable F)
-    (hFp : ∀ p : ℝ≥0, MemLp F p (Measure.pi fun _ : R => ν)) (X : α → ℝ) (hX : Measurable X)
-    (hXp : ∀ p : ℝ≥0, MemLp X p ν) (c : ℝ) :
+    [IsProbabilityMeasure ν] (F : (R → α) → ℝ) (hF : Measurable F) (X : α → ℝ) (hX : Measurable X)
+    (hI : ∀ i j : Option (Option R), i ≠ j → Integrable (fun τ : Option (Option R) → α =>
+      F (fun r => τ (some (some r))) * (X (τ i) * X (τ j))) (Measure.pi fun _ => ν)) (c : ℝ) :
     replicaDiffWith (fun G => replicaDiff ν G (fun a => c * X a)) F X =
       2 * c * replicaPairAverage ν F (fun a b => X a * X b) +
         c * replicaDiff ν F (fun a => X a * X a) := by
-  classical
-  set n : ℝ := (Fintype.card R : ℝ) with hn
-  set P2 : Measure (Option (Option R) → α) := Measure.pi fun _ => ν with hP2
-  set f : (Option (Option R) → α) → ℝ := fun σ => F fun j => σ (some (some j)) with hf
-  set S : (Option (Option R) → α) → ℝ := fun σ => ∑ r, X (σ (some (some r))) with hS
-  set Xa : (Option (Option R) → α) → ℝ := fun σ => X (σ (some none)) with hXa
-  set Xb : (Option (Option R) → α) → ℝ := fun σ => X (σ none) with hXb'
-  set W : (Option (Option R) → α) → ℝ := fun σ => ∑ o : Option R, c * X (σ (some o)) -
-    (n + 1) * (c * X (σ none)) with hW
-  -- the atoms have finite moments of every order
-  have hXm (k : Option (Option R)) : Measurable fun σ : Option (Option R) → α => X (σ k) :=
-    hX.comp (measurable_pi_apply k)
-  have hXL (k : Option (Option R)) (p : ℝ≥0) :
-      MemLp (fun σ : Option (Option R) → α => X (σ k)) p P2 :=
-    (hXp p).comp_measurePreserving (measurePreserving_eval (fun _ : Option (Option R) => ν) k)
-  have hfL (p : ℝ≥0) : MemLp f p P2 :=
-    (hFp p).comp_measurePreserving (measurePreserving_pi_comp_injective ν
-      (ρ := fun j : R => (some (some j) : Option (Option R)))
-      ((Option.some_injective _).comp (Option.some_injective _)))
-  have hSL (p : ℝ≥0) : MemLp S p P2 := memLp_finsetSum _ fun r _ => hXL _ p
-  have hcXL (k : Option (Option R)) (p : ℝ≥0) :
-      MemLp (fun σ : Option (Option R) → α => c * X (σ k)) p P2 := (hXL k p).const_mul c
-  have hWL (p : ℝ≥0) : MemLp W p P2 :=
-    (memLp_finsetSum _ fun o _ => hcXL _ p).sub ((hcXL _ p).const_mul _)
-  have hint (g : (Option (Option R) → α) → ℝ) (hg : ∀ p : ℝ≥0, MemLp g p P2) :
-      Integrable g P2 :=
-    memLp_one_iff_integrable.1 (by simpa only [ENNReal.coe_one] using hg 1)
-  have hmul {g₁ g₂ : (Option (Option R) → α) → ℝ} (h₁ : ∀ p : ℝ≥0, MemLp g₁ p P2)
-      (h₂ : ∀ p : ℝ≥0, MemLp g₂ p P2) (p : ℝ≥0) : MemLp (fun σ => g₁ σ * g₂ σ) p P2 :=
-    memLp_mul_of_forall_memLp h₁ h₂ p
-  -- step 1: each replica difference over `Option R` is one integral over `Option (Option R)`
-  have key1 (i : Option R) :
-      replicaDiff ν (fun τ : Option R → α => F (fun j => τ (some j)) * X (τ i))
-          (fun a => c * X a) =
-        ∫ σ, f σ * X (σ (some i)) * W σ ∂P2 := by
-    rw [replicaDiff_eq_integral_of_integrable ν _ _ fun o => hint _
-      (hmul (hmul hfL (hXL (some i))) (hcXL o))]
-    refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-    simp only [W, f, Fintype.card_option, Nat.cast_succ, hn]
-  simp only [replicaDiffWith]
-  rw [Finset.sum_congr rfl fun i _ => key1 (some i), key1 none]
-  -- step 2: one integral
-  have hI (k : Option (Option R)) : Integrable (fun σ => f σ * X (σ k) * W σ) P2 :=
-    hint _ (hmul (hmul hfL (hXL k)) hWL)
-  have hcomb : (∑ i : R, ∫ σ, f σ * X (σ (some (some i))) * W σ ∂P2) -
-      n * ∫ σ, f σ * X (σ (some none)) * W σ ∂P2 =
-      ∫ σ, (∑ i : R, f σ * X (σ (some (some i))) * W σ -
-        n * (f σ * X (σ (some none)) * W σ)) ∂P2 := by
-    rw [integral_sub (integrable_finsetSum _ fun i _ => hI _) ((hI _).const_mul n),
-      integral_finsetSum _ fun i _ => hI _, integral_const_mul]
-  rw [hcomb]
-  -- step 3: swap the two fresh replicas
-  have hK : Measurable fun p : α × α => X p.1 * X p.2 :=
-    (hX.comp measurable_fst).mul (hX.comp measurable_snd)
-  have hswap : ∫ σ, f σ * (S σ * Xb σ) ∂P2 = ∫ σ, f σ * (S σ * Xa σ) ∂P2 := by
-    have hr (k : Option (Option R)) (r : R) : Integrable
-        (fun σ => f σ * (X (σ (some (some r))) * X (σ k))) P2 :=
-      hint _ (hmul hfL (hmul (hXL _) (hXL k)))
-    simp only [S, Finset.sum_mul, Finset.mul_sum]
-    rw [integral_finsetSum _ fun r _ => hr none r, integral_finsetSum _ fun r _ => hr (some none) r]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    exact integral_replica_swap_fresh ν F hF (K := fun a b => X a * X b) hK r
-  -- step 4: the pair combination of `X ⊗ X` and the pointwise identity
-  set Q : (Option (Option R) → α) → ℝ := fun σ =>
-    ∑ r, X (σ (some (some r))) * X (σ (some (some r))) with hQ
-  have hXaL : ∀ p : ℝ≥0, MemLp Xa p P2 := hXL _
-  have hXbL : ∀ p : ℝ≥0, MemLp Xb p P2 := hXL _
-  have hQL (p : ℝ≥0) : MemLp Q p P2 :=
-    memLp_finsetSum _ fun r _ => hmul (hXL _) (hXL _) p
-  set A : (Option (Option R) → α) → ℝ := fun σ => f σ * (S σ * S σ - Q σ -
-    2 * n * (S σ * Xa σ) + n * (n + 1) * (Xa σ * Xb σ)) with hA
-  have hAL (p : ℝ≥0) : MemLp A p P2 :=
-    hmul hfL (fun p => (((hmul hSL hSL p).sub (hQL p)).sub
-      ((hmul hSL hXaL p).const_mul _)).add ((hmul hXaL hXbL p).const_mul _)) p
-  have hcombpt (σ : Option (Option R) → α) :
-      f σ * replicaPairCombination (fun a b => X a * X b) σ = A σ / 2 := by
-    have h2 : 2 * ∑ p : R × R with p.1 < p.2,
-        X (σ (some (some p.1))) * X (σ (some (some p.2))) = S σ * S σ - Q σ := by
-      have := sum_filter_lt_add_swap
-        (fun a b : R => X (σ (some (some a))) * X (σ (some (some b))))
-      simp only [S, Q, Finset.sum_mul_sum]
-      rw [← this, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun p _ => by ring
-    have hSa : (∑ r : R, X (σ (some (some r))) * X (σ (some none))) = S σ * Xa σ := by
-      simp only [S, Xa, Finset.sum_mul]
-    simp only [replicaPairCombination, hSa, A, hn]
-    linear_combination (f σ / 2) * h2
-  -- step 5: assemble
-  set D : (Option (Option R) → α) → ℝ := fun σ => f σ * (Q σ - n * (Xa σ * Xa σ)) with hD
-  have hDint : Integrable D P2 :=
-    hint D (hmul hfL fun p => (hQL p).sub ((hmul hXaL hXaL p).const_mul _))
-  have hpt (σ : Option (Option R) → α) :
-      (∑ i : R, f σ * X (σ (some (some i))) * W σ -
-        n * (f σ * X (σ (some none)) * W σ)) =
-      c * A σ + ((n + 1) * c * (f σ * (S σ * Xa σ)) - (n + 1) * c * (f σ * (S σ * Xb σ))) +
-        c * D σ := by
-    have hW' : W σ = c * (Xa σ + S σ) - (n + 1) * (c * Xb σ) := by
-      simp only [W, Fintype.sum_option, ← Finset.mul_sum, S, Xa, Xb]
-    simp only [← Finset.sum_mul, ← Finset.mul_sum]
-    rw [hW']
-    simp only [A, D]
-    change f σ * S σ * _ - _ = _
-    ring
-  have h1 : Integrable (fun σ => f σ * (S σ * Xa σ)) P2 :=
-    hint _ (hmul hfL (hmul hSL hXaL))
-  have h2 : Integrable (fun σ => f σ * (S σ * Xb σ)) P2 :=
-    hint _ (hmul hfL (hmul hSL hXbL))
-  have hA' : Integrable A P2 := hint A hAL
-  have hg : Integrable (fun σ => (n + 1) * c * (f σ * (S σ * Xa σ)) -
-      (n + 1) * c * (f σ * (S σ * Xb σ))) P2 := (h1.const_mul _).sub (h2.const_mul _)
-  have hAg : Integrable (fun σ => c * A σ + ((n + 1) * c * (f σ * (S σ * Xa σ)) -
-      (n + 1) * c * (f σ * (S σ * Xb σ)))) P2 := (hA'.const_mul c).add hg
-  rw [integral_congr_ae (ae_of_all _ hpt), integral_add hAg (hDint.const_mul c),
-    integral_add (hA'.const_mul c) hg,
-    integral_sub (h1.const_mul _) (h2.const_mul _),
-    integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul, hswap]
-  have hpair : replicaPairAverage ν F (fun a b => X a * X b) = (∫ σ, A σ ∂P2) / 2 := by
-    rw [replicaPairAverage_eq, ← integral_div]
-    exact integral_congr_ae (ae_of_all _ hcombpt)
-  have hdiag : replicaDiff ν F (fun a => X a * X a) = ∫ σ, D σ ∂P2 := by
-    have hFo (p : ℝ≥0) : MemLp (fun τ : Option R → α => F (fun j => τ (some j))) p
-        (Measure.pi fun _ : Option R => ν) :=
-      (hFp p).comp_measurePreserving (measurePreserving_pi_comp_injective ν
-        (ρ := fun j : R => (some j : Option R)) (Option.some_injective _))
-    have hXo (o : Option R) (p : ℝ≥0) : MemLp (fun τ : Option R → α => X (τ o)) p
-        (Measure.pi fun _ : Option R => ν) :=
-      (hXp p).comp_measurePreserving (measurePreserving_eval (fun _ : Option R => ν) o)
-    have hG : AEStronglyMeasurable (fun τ : Option R → α => F (fun j => τ (some j)) *
-        (∑ i, X (τ (some i)) * X (τ (some i)) - (Fintype.card R : ℝ) * (X (τ none) * X (τ none))))
-        (Measure.pi fun _ : Option R => ν) :=
-      (hF.comp (by fun_prop)).aestronglyMeasurable.mul
-        ((Finset.measurable_sum _ fun i _ =>
-          (hX.comp (measurable_pi_apply _)).mul (hX.comp (measurable_pi_apply _))).sub
-          (((hX.comp (measurable_pi_apply _)).mul
-            (hX.comp (measurable_pi_apply _))).const_mul _)).aestronglyMeasurable
-    rw [replicaDiff_eq_integral_of_integrable ν F (fun a => X a * X a) (fun o =>
-        memLp_one_iff_integrable.1 (by
-          simpa only [ENNReal.coe_one] using memLp_mul_of_forall_memLp hFo
-            (memLp_mul_of_forall_memLp (hXo o) (hXo o)) 1)),
-      ← integral_pi_comp_injective ν (Option.some_injective (Option R)) _ hG]
-  rw [hpair, hdiag]
+  let T (i j : Option (Option R)) : ℝ := ∫ τ : Option (Option R) → α,
+    F (fun r => τ (some (some r))) * (X (τ i) * X (τ j)) ∂(Measure.pi fun _ => ν)
+  have hsymm (i j) : T i j = T j i :=
+    integral_congr_ae (ae_of_all _ fun τ => congrArg (_ * ·) (mul_comm _ _))
+  have hpair : 2 * replicaPairAverage ν F (fun a b => X a * X b) = _ :=
+    two_mul_replicaPairAverage_eq_sum_sum ν hF
+      ((hX.comp measurable_fst).mul (hX.comp measurable_snd)) (fun a b => mul_comm _ _) hI
+  have hT (i : Option R) (j : Option (Option R)) : ∫ τ : Option (Option R) → α,
+      F (fun r => τ (some (some r))) * X (τ (some i)) * (c * X (τ j)) ∂(Measure.pi fun _ => ν) =
+        c * T (some i) j := by
+    rw [← integral_const_mul]
+    exact integral_congr_ae (ae_of_all _ fun τ => by ring)
+  have hdiag (i : Option R) : ∫ σ : Option R → α, F (fun r => σ (some r)) * (X (σ i) * X (σ i))
+      ∂(Measure.pi fun _ => ν) = T (some i) (some i) :=
+    (integral_pi_comp_injective ν (Option.some_injective (Option R)) (fun σ : Option R → α =>
+      F (fun r => σ (some r)) * (X (σ i) * X (σ i))) ((hF.comp (by fun_prop)).mul
+        ((hX.comp (measurable_pi_apply i)).mul
+          (hX.comp (measurable_pi_apply i)))).aestronglyMeasurable).symm
+  have hoff (r : R) : ∑ r', T (some (some r)) (some (some r')) = T (some (some r)) (some (some r)) +
+      ∑ r', if r = r' then 0 else T (some (some r)) (some (some r')) := by
+    rw [← sum_erase_add _ _ (mem_univ r), add_comm, ← sum_erase_add _ _ (mem_univ r)]
+    simp only [ite_true, add_zero]
+    exact congrArg _ (sum_congr rfl fun r' hr' => by simp [(ne_of_mem_erase hr').symm])
+  have hleft : replicaDiffWith (fun G => replicaDiff ν G (fun a => c * X a)) F X =
+      (∑ r, (∑ o : Option R, c * T (some (some r)) (some o) -
+        (Fintype.card R + 1) * (c * T (some (some r)) none))) -
+      Fintype.card R * (∑ o : Option R, c * T (some none) (some o) -
+        (Fintype.card R + 1) * (c * T (some none) none)) := by
+    simp only [replicaDiffWith, replicaDiff_eq, Fintype.card_option, Nat.cast_succ, ← hT]
+  rw [mul_right_comm, hpair, hleft, replicaDiff_eq]
+  simp only [hdiag, Fintype.sum_option, ← mul_sum, sum_add_distrib, sum_sub_distrib, hoff,
+    hsymm (some none) (some (some _))]
   ring
 
 /-- The same identity for bounded observables. -/
@@ -303,9 +224,10 @@ theorem replicaDiffWith_replicaDiff_eq
     replicaDiffWith (fun G => replicaDiff ν G (fun a => c * X a)) F X =
       2 * c * replicaPairAverage ν F (fun a b => X a * X b) +
         c * replicaDiff ν F (fun a => X a * X a) :=
-  replicaDiffWith_replicaDiff_eq_of_memLp ν F hF
-    (fun _ => MemLp.of_bound hF.aestronglyMeasurable M (ae_of_all _ hFb)) X hX
-    (fun _ => MemLp.of_bound hX.aestronglyMeasurable B (ae_of_all _ hXb)) c
+  replicaDiffWith_replicaDiff_eq_of_integrable ν F hF X hX (fun i j _ =>
+    integrable_of_measurable_bound ((hF.comp (by fun_prop)).mul
+      ((hX.comp (measurable_pi_apply i)).mul (hX.comp (measurable_pi_apply j)))) fun _ =>
+        abs_mul_le_mul_of_abs_le (hFb _) (abs_mul_le_mul_of_abs_le (hXb _) (hXb _))) c
 
 /-- **The same, for a kernel with constant diagonal** (`X² = C`): the correction vanishes. -/
 theorem replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage

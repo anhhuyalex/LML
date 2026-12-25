@@ -40,6 +40,15 @@ private theorem abs_gibbs_spin_mul_le_one {n : ℕ} (G : SimpleGraph (Fin n)) [F
   abs_integral_count_tilted_le_of_forall _ _ fun x => by
     rw [abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul]
 
+omit [MeasurableSpace Ω] [IsProbabilityMeasure ρ] in
+/-- A product of two Gibbs averages of spins lies in `[-1, 1]`. -/
+private theorem abs_gibbs_spin_mul_gibbs_spin_le_one {n : ℕ} (G : SimpleGraph (Fin n))
+    [Fintype G.edgeSet] (J : ℝ) (ω : Fin n → Ω) (a b : Fin n) :
+    |⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 := by
+  rw [abs_mul]
+  exact (mul_le_mul (abs_gibbs_spin_le_one G J ω a) (abs_gibbs_spin_le_one G J ω b)
+    (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
+
 open Classical in
 /-- Adding the edge `ab` changes the mean correlation of `a` and `b` only on the graphs which
 already have it, a set of probability `p`. -/
@@ -91,62 +100,37 @@ private theorem abs_integral_pair_sub_le (hf : Measurable f) (hf0 : ∀ ω, 0 �
           ∂(Measure.pi fun _ => ρ) ∂G(Fin n, p) := by
   have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   have htJ1 : tanh J < 1 := tanh_lt_one J
-  have hL0 : 0 ≤ (1 + tanh J) / (1 - tanh J) := div_nonneg (by linarith) (by linarith)
   have hmeas : ∀ (G : SimpleGraph (Fin n)) (g : (Fin n → ℤˣ) → ℝ),
       Measurable fun ω : Fin n → Ω => ⟪g⟫[G, f, J, ω] := fun G g =>
     G.measurable_integral_tilted_isingEnergy (h := fun (ω : Fin n → Ω) w => f (ω w))
       (fun w => hf.comp (measurable_pi_apply w)) (fun _ => J) g
   have hgm : Measurable fun c : ℝ => (c + tanh J) / (1 + c * tanh J) :=
     (measurable_id.add_const _).div (measurable_const.add (measurable_id.mul_const _))
-  have hgks : ∀ (G : SimpleGraph (Fin n)) (ω : Fin n → Ω),
-      ⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] ≤
-        ⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] := fun G ω =>
-    G.integral_tilted_isingEnergy_mul_integral_le (h := fun w => f (ω w)) (fun w => hf0 _)
-      (fun _ _ => hJ.le) (Pi.evalMonoidHom (fun _ => ℤˣ) a) (Pi.evalMonoidHom (fun _ => ℤˣ) b)
-  have hcov : ∀ (G : SimpleGraph (Fin n)) (ω : Fin n → Ω),
-      |⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] -
-          ⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤
-        2 := fun G ω => by
-    have h1 := abs_gibbs_spin_mul_le_one (f := f) G J ω a b
-    have h2 : |⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]|
-        ≤ 1 := by
-      rw [abs_mul]
-      exact (mul_le_of_le_one_left (abs_nonneg _) (abs_gibbs_spin_le_one (f := f) G J ω a)).trans
-        (abs_gibbs_spin_le_one (f := f) G J ω b)
-    exact (abs_sub _ _).trans (by linarith)
+  have hgks (G : SimpleGraph (Fin n)) (ω : Fin n → Ω) :=
+    G.integral_spin_mul_integral_spin_le (h := fun w => f (ω w)) (J := fun _ => J)
+      (fun w => hf0 _) (fun _ _ => hJ.le) a b
   have hmp : ∀ (G : SimpleGraph (Fin n)) (ω : Fin n → Ω),
       Φ (fun j => ⟪fun x => ((x (![a, b] j) : ℤˣ) : ℝ)⟫[G, f, J, ω]) =
         (⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] +
           tanh J) / (1 + ⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] *
             ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] * tanh J) := fun G ω =>
     hΦ _ (abs_gibbs_spin_le_one (f := f) G J ω a) (abs_gibbs_spin_le_one (f := f) G J ω b)
-  refine le_of_le_of_eq (abs_integral_integral_sub_le (ρ := ρ) p (C := 1 + 2 * ((1 + tanh J) /
-    (1 - tanh J)))
-    (F := fun G ω => (⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] + tanh J) /
-      (1 + ⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] * tanh J))
-    (F' := fun G ω => Φ (fun j => ⟪fun x => ((x (![a, b] j) : ℤˣ) : ℝ)⟫[G, f, J, ω]))
-    (H := fun G ω => (1 + tanh J) / (1 - tanh J) *
-      (⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] -
-        ⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]))
-    (fun G => hgm.comp (hmeas G _)) (fun G => hΦm.comp (.of_eval fun j => hmeas G _))
-    (fun G => (((hmeas G _).sub ((hmeas G _).mul (hmeas G _))).const_mul _))
-    (fun G ω => (abs_add_div_one_add_mul_le_one (abs_gibbs_spin_mul_le_one (f := f) G J ω a b)
-      (abs_tanh_lt_one J)).trans (by nlinarith))
-    (fun G ω => (hΦb _).trans (by nlinarith))
-    (fun G ω => by
-      rw [abs_mul, abs_of_nonneg hL0]
-      nlinarith [hcov G ω])
-    (fun G ω => ?_)) ?_
+  refine norm_integral_integral_sub_le_mul_of_forall_norm_sub_le (E := ℝ) G(Fin n, p)
+    (fun _ => Measure.pi fun _ => ρ) ?_ ?_ ?_ ?_ ?_ (fun G ω => (abs_sub _ _).trans
+      (add_le_add (abs_gibbs_spin_mul_le_one (f := f) G J ω a b)
+        (abs_gibbs_spin_mul_gibbs_spin_le_one (f := f) G J ω a b)) |>.trans_eq one_add_one_eq_two)
+    fun G ω => ?_
+  · exact fun G => (hgm.comp (hmeas G _)).aestronglyMeasurable
+  · exact fun G => (hΦm.comp (.of_eval fun j => hmeas G _)).aestronglyMeasurable
+  · exact fun G => ((hmeas G _).sub ((hmeas G _).mul (hmeas G _))).aestronglyMeasurable
+  · exact fun G ω => (abs_add_div_one_add_mul_le_one (abs_gibbs_spin_mul_le_one (f := f) G J ω a b)
+      (abs_tanh_lt_one J)).trans one_le_two
+  · exact fun G ω => (hΦb _).trans one_le_two
   · rw [hmp G ω]
     have h1 := (abs_le.1 (abs_gibbs_spin_mul_le_one (f := f) G J ω a b)).1
-    have h2 : |⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]|
-        ≤ 1 := by
-      rw [abs_mul]
-      exact (mul_le_of_le_one_left (abs_nonneg _) (abs_gibbs_spin_le_one (f := f) G J ω a)).trans
-        (abs_gibbs_spin_le_one (f := f) G J ω b)
-    refine (abs_add_div_one_add_mul_sub_le h1 (abs_le.1 h2).1 htJ.le htJ1).trans ?_
+    have h2 := (abs_le.1 (abs_gibbs_spin_mul_gibbs_spin_le_one (f := f) G J ω a b)).1
+    refine (abs_add_div_one_add_mul_sub_le h1 h2 htJ.le htJ1).trans ?_
     rw [abs_of_nonneg (sub_nonneg.2 (hgks G ω))]
-  · simp only [integral_const_mul]
 
 /-- **The correlation across a new edge as a bounded Lipschitz function**: `(m m' + tanh J) /
 (1 + m m' tanh J)` on `[-1, 1]²` extends to a bounded Lipschitz function of the plane. -/
@@ -228,8 +212,7 @@ theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 
   have hmag := tendsto_integral_magnetization_binomialRandom hf hf0 hJ hp h
     (e := fun n => ![i n, k n]) (m := 2) (by
       filter_upwards [hik] with n hn
-      intro a b hab
-      fin_cases a <;> fin_cases b <;> simp_all) hΦlip hΦb
+      exact List.nodup_ofFn.1 (by simpa using hn)) hΦlip hΦb
   have hcov := tendsto_integral_covariance_binomialRandom hf hf0 hJ hp h i k hik
   have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := tendsto_zero_of_tendsto_natCast_mul hp
   -- the limit is the integral of `Φ`
@@ -272,6 +255,19 @@ theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 
   exact (dist_triangle4 _ _ _ _).trans (add_le_add (add_le_add ((Real.dist_eq _ _).le.trans h1)
     ((Real.dist_eq _ _).le.trans h2)) le_rfl)
 
+/-- The mean number of edges per vertex of `G(n, p n)` tends to `c / 2` if `n p n → c`. -/
+private theorem tendsto_mul_choose_two_div {c : ℝ≥0} {p : ℕ → I}
+    (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c)) :
+    Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ)⁻¹ * ((p (n + 1) : ℝ) * ((n + 1).choose 2 : ℝ))) atTop
+      (𝓝 ((c : ℝ) / 2)) := by
+  have h := ((hp.sub (tendsto_zero_of_tendsto_natCast_mul hp)).div_const 2).comp
+    (tendsto_add_atTop_nat 1)
+  rw [sub_zero] at h
+  refine h.congr fun n => ?_
+  simp only [Function.comp_apply, Nat.cast_choose_two]
+  push_cast
+  field_simp
+
 open Classical in
 /-- **The free entropy of the sparse ferromagnet** (thermodynamic integration): if, for every
 coupling `x > 0`, the cavity recursion converges to `ν x` from both boundaries, the mean free
@@ -294,82 +290,43 @@ theorem tendsto_integral_integral_log_sum_exp_binomialRandom (hf : Measurable f)
         ∫ z : Fin 2 → ℝ, (tanh (z 0) / tanh x * (tanh (z 1) / tanh x) + tanh x) /
           (1 + tanh (z 0) / tanh x * (tanh (z 1) / tanh x) * tanh x)
           ∂Measure.pi fun _ => ν x)) := by
-  obtain ⟨κ, hκ⟩ : ∃ κ : ℕ → ℝ, κ = fun n =>
-      ((n + 1 : ℕ) : ℝ)⁻¹ * ((p (n + 1) : ℝ) * ((n + 1).choose 2 : ℝ)) := ⟨_, rfl⟩
-  have hκ0 : ∀ n, 0 ≤ κ n := fun n => by
-    rw [hκ]
-    exact mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _))
-      (mul_nonneg (p _).property.1 (Nat.cast_nonneg _))
-  have hp1 : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ) * p (n + 1)) atTop (𝓝 c) :=
-    hp.comp (tendsto_add_atTop_nat 1)
-  have hp0 : Tendsto (fun n : ℕ => (p (n + 1) : ℝ)) atTop (𝓝 0) := by
-    have := hp1.mul (tendsto_inv_atTop_zero.comp
-      (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)))
-    rw [mul_zero] at this
-    refine this.congr fun n => ?_
-    have : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    simp only [Function.comp]
-    field_simp
-  have hκ_lim : Tendsto κ atTop (𝓝 ((c : ℝ) / 2)) := by
-    have := (hp1.sub hp0).div_const 2
-    rw [sub_zero] at this
-    refine this.congr fun n => ?_
-    have : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    rw [hκ]
-    simp only [Nat.cast_choose_two]
-    push_cast
-    field_simp
-  obtain ⟨T, hT⟩ : ∃ T : ℕ → ℝ → ℝ, T = fun n x => ∫ G : SimpleGraph (Fin (n + 1)),
+  set κ : ℕ → ℝ := fun n => ((n + 1 : ℕ) : ℝ)⁻¹ * ((p (n + 1) : ℝ) * ((n + 1).choose 2 : ℝ)) with hκ
+  have hκ0 (n : ℕ) : 0 ≤ κ n := mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _))
+    (mul_nonneg (p _).property.1 (Nat.cast_nonneg _))
+  have hκ_lim : Tendsto κ atTop (𝓝 ((c : ℝ) / 2)) := tendsto_mul_choose_two_div hp
+  set T : ℕ → ℝ → ℝ := fun n x => ∫ G : SimpleGraph (Fin (n + 1)),
       ∫ ω : Fin (n + 1) → Ω, ⟪fun y => ((y 0 : ℤˣ) : ℝ) * ((y (Fin.last n) : ℤˣ) : ℝ)⟫[
         G ⊔ fromEdgeSet {s(0, Fin.last n)}, f, x, ω] ∂(Measure.pi fun _ => ρ)
-        ∂G(Fin (n + 1), p (n + 1)) := ⟨_, rfl⟩
-  have hab : ∀ n, 0 < n → (0 : Fin (n + 1)) ≠ Fin.last n := fun n hn => by
-    intro h
-    have := congrArg Fin.val h
-    simp only [Fin.val_zero, Fin.val_last] at this
-    omega
-  have hFTC : ∀ n, 0 < n → ((n + 1 : ℕ) : ℝ)⁻¹ * ∫ G : SimpleGraph (Fin (n + 1)),
-      ∫ ω : Fin (n + 1) → Ω, Real.log (∑ x, Real.exp
-        (G.isingEnergy (fun w => f (ω w)) (fun _ => J) x)) ∂(Measure.pi fun _ => ρ)
-        ∂G(Fin (n + 1), p (n + 1)) =
-      ∫ ω, Real.log (2 * Real.cosh (f ω)) ∂ρ + ∫ x in (0 : ℝ)..J, κ n * T n x := fun n hn => by
+        ∂G(Fin (n + 1), p (n + 1)) with hT
+  have hab (n : ℕ) (hn : 0 < n) : (0 : Fin (n + 1)) ≠ Fin.last n := fun h =>
+    hn.ne (congrArg Fin.val h)
+  -- integrate the derivative in the coupling from `0` to `J`
+  suffices hlim : Tendsto (fun n => ∫ x in (0 : ℝ)..J, κ n * T n x) atTop (𝓝 (∫ x in (0 : ℝ)..J,
+      (c / 2 : ℝ) * ∫ z : Fin 2 → ℝ, (tanh (z 0) / tanh x * (tanh (z 1) / tanh x) + tanh x) /
+        (1 + tanh (z 0) / tanh x * (tanh (z 1) / tanh x) * tanh x) ∂Measure.pi fun _ => ν x)) by
+    refine (hlim.const_add _).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with n hn
     rw [integral_integral_log_sum_exp_isingEnergy_eq (V := Fin (n + 1)) hf hfi (p (n + 1)) J
-      (hab n hn), Fintype.card_fin, mul_add, ← mul_assoc,
-      inv_mul_cancel₀ (by positivity), one_mul]
-    congr 1
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun x _ => ?_
+      (hab n hn), Fintype.card_fin, mul_add, inv_mul_cancel_left₀ (by positivity)]
+    refine congrArg _ ((intervalIntegral.integral_congr fun x _ => ?_).trans
+      (intervalIntegral.integral_const_mul _ _))
     simp only [hκ, hT]
     ring
-  have hlim : Tendsto (fun n => ∫ x in (0 : ℝ)..J, κ n * T n x) atTop (𝓝 (∫ x in (0 : ℝ)..J,
-      (c / 2 : ℝ) * ∫ z : Fin 2 → ℝ, (tanh (z 0) / tanh x * (tanh (z 1) / tanh x) + tanh x) /
-        (1 + tanh (z 0) / tanh x * (tanh (z 1) / tanh x) * tanh x) ∂Measure.pi fun _ => ν x)) := by
-    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-      (fun _ => (c : ℝ) / 2 + 1) ?_ ?_ intervalIntegrable_const ?_
-    · filter_upwards [eventually_gt_atTop 0] with n hn
-      have := measurable_mul_integral_integral_integral_pair (ρ := ρ) hf hfi (p (n + 1))
-        (hab n hn)
-      refine (this.const_mul (((n + 1 : ℕ) : ℝ)⁻¹)).aestronglyMeasurable.congr (.of_forall ?_)
-      intro x
-      simp only [hκ, hT, Fintype.card_fin, mul_assoc]
-    · filter_upwards [hκ_lim.eventually (Iio_mem_nhds (by linarith : (c : ℝ) / 2 < c / 2 + 1))]
-        with n hn
-      refine .of_forall fun x _ => ?_
-      have hT1 : |T n x| ≤ 1 := by
-        rw [hT]
-        exact abs_integral_integral_integral_pair_le_one (ρ := ρ) (f := f) (p (n + 1)) x 0
-          (Fin.last n)
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hκ0 n)]
-      exact (mul_le_of_le_one_right (hκ0 n) hT1).trans hn.le
-    · refine .of_forall fun x hx => ?_
-      rw [Set.uIoc_of_le hJ.le] at hx
-      have := hν x hx.1
-      rw [hT]
-      exact hκ_lim.mul (tendsto_integral_pair_binomialRandom hf hf0 hx.1 hp (hνI x hx.1)
-        (h x hx.1) (fun n => 0) (fun n => Fin.last n)
-        (by filter_upwards [eventually_gt_atTop 0] with n hn using hab n hn))
-  refine (hlim.const_add _).congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  exact (hFTC n hn).symm
+  refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+    (fun _ => (c : ℝ) / 2 + 1) ?_ ?_ intervalIntegrable_const (.of_forall fun x hx => ?_)
+  · filter_upwards [eventually_gt_atTop 0] with n hn
+    refine ((measurable_mul_integral_integral_integral_pair (ρ := ρ) hf hfi (p (n + 1))
+      (hab n hn)).const_mul (((n + 1 : ℕ) : ℝ)⁻¹)).aestronglyMeasurable.congr (.of_forall ?_)
+    intro x
+    simp only [hκ, hT, Fintype.card_fin, mul_assoc]
+  · filter_upwards [hκ_lim.eventually_le_const (lt_add_one _)] with n hn
+    refine .of_forall fun x _ => ?_
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hκ0 n)]
+    exact (mul_le_of_le_one_right (hκ0 n) (abs_integral_integral_integral_pair_le_one (ρ := ρ)
+      (f := f) (p (n + 1)) x 0 (Fin.last n))).trans hn
+  · rw [Set.uIoc_of_le hJ.le] at hx
+    have := hν x hx.1
+    exact hκ_lim.mul (tendsto_integral_pair_binomialRandom hf hf0 hx.1 hp (hνI x hx.1) (h x hx.1)
+      (fun n => 0) (fun n => Fin.last n) ((eventually_gt_atTop 0).mono hab))
 
 end SimpleGraph

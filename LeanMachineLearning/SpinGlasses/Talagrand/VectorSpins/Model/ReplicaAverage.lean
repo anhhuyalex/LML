@@ -93,6 +93,17 @@ theorem skVectorReplicaAverage_add (G H : (Fin 2 → Fin (N + 1) → α) → ℝ
   exact integral_add (integrable_of_measurable_bound hG hM) (integrable_of_measurable_bound hH hM')
 
 include hξ hbound in
+/-- `ν` of an affine function of a bounded measurable function. -/
+theorem skVectorReplicaAverage_const_mul_add_const (c e : ℝ)
+    {G : (Fin 2 → Fin (N + 1) → α) → ℝ} (hG : Measurable G) (hGb : ∃ M, ∀ x, |G x| ≤ M) :
+    skVectorReplicaAverage μ ξ N β (fun σ => c * G σ + e) =
+      c * skVectorReplicaAverage μ ξ N β G + e := by
+  rw [skVectorReplicaAverage_add μ ξ hξ hbound N β _ _ (hG.const_mul c) measurable_const
+    (hGb.elim fun M hM => ⟨|c| * M, fun x => abs_mul_le_mul_of_abs_le le_rfl (hM x)⟩)
+      ⟨|e|, fun _ => le_rfl⟩, skVectorReplicaAverage_const_mul,
+    skVectorReplicaAverage_const μ ξ hξ hbound]
+
+include hξ hbound in
 /-- **Monotonicity of `ν`**: `|G| ≤ H` implies `|ν G| ≤ ν H`. -/
 theorem abs_skVectorReplicaAverage_le (G H : (Fin 2 → Fin (N + 1) → α) → ℝ) (hH : Measurable H)
     (hHb : ∃ M, ∀ x, |H x| ≤ M) (hGH : ∀ σ, |G σ| ≤ H σ) :

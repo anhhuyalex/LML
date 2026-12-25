@@ -72,18 +72,15 @@ theorem abs_integral_min_sq_sub_sq_sub_le [IsFiniteMeasure P] {Y : Ω → E} {d 
     fun ω => by
       simpa only [mul_add, inner_sub_right] using
         abs_min_sq_sub_sq_sub_min_sq_sub_sq_le d ⟪Y ω, z₁⟫ ⟪Y ω, z₂⟫ c
-  refine (abs_integral_le_integral_abs).trans ?_
-  have hm1 : Integrable (fun ω => |⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₁⟫|) P :=
-    (habs (z₁ - z₂)).integrable_mul (habs z₁)
-  have hm2 : Integrable (fun ω => |⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₂⟫|) P :=
-    (habs (z₁ - z₂)).integrable_mul (habs z₂)
-  calc ∫ ω, |min d ((⟪Y ω, z₁⟫ ^ 2 - c) ^ 2) - min d ((⟪Y ω, z₂⟫ ^ 2 - c) ^ 2)| ∂P
-      ≤ ∫ ω, 2 * Real.sqrt d * (|⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₁⟫| +
+  have hm : ∀ z : E, Integrable (fun ω => |⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z⟫|) P := fun z =>
+    (habs (z₁ - z₂)).integrable_mul (habs z)
+  calc _ ≤ ∫ ω, 2 * Real.sqrt d * (|⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₁⟫| +
           |⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₂⟫|) ∂P :=
-        integral_mono ((hint z₁).sub (hint z₂)).abs ((hm1.add hm2).const_mul _) hpt
+        abs_integral_le_integral_abs.trans (integral_mono ((hint z₁).sub (hint z₂)).abs
+          (((hm z₁).add (hm z₂)).const_mul _) hpt)
     _ = 2 * Real.sqrt d * (∫ ω, |⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₁⟫| ∂P +
           ∫ ω, |⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₂⟫| ∂P) := by
-        rw [integral_const_mul, integral_add hm1 hm2]
+        rw [integral_const_mul, integral_add (hm z₁) (hm z₂)]
     _ ≤ 2 * Real.sqrt d * (Real.sqrt q * ‖z₁ - z₂‖ * (Real.sqrt q * ‖z₁‖) +
           Real.sqrt q * ‖z₁ - z₂‖ * (Real.sqrt q * ‖z₂‖)) := by
         refine mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) (by positivity)

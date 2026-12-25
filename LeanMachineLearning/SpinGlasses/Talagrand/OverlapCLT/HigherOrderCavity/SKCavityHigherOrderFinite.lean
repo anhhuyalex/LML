@@ -62,7 +62,7 @@ theorem sk_cavity_lincomb_first_order_finset
     (fun j i => e (a j i)) (fun j i => e (b j i))
     (fun j hj i => e.injective.ne (hab j hj i))
     (fun σ => W (fun r => σ (e r))) (fun σ => hW _)
-  have ht := (hC β h q hx N f' (by simpa only [f', f] using hf)).1
+  have ht := (hC β h q hx N f' (by simpa only [f', f] using hf) _ rfl _ _ rfl rfl).1
   have hfull : (∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, f σ
       ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =
@@ -96,9 +96,9 @@ theorem sk_cavity_lincomb_old_spin_compare_uniform
     {R κ : Type*} [Fintype R] (s : Finset κ)
     {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : ∀ j, ι j → R),
-      (∀ j ∈ s, ∀ i, a j i ≠ b j i) →
-    let F : (R → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
-      ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ fun v : Fin N => (ρ (b j i) v : ℝ)) - q)
+      (∀ j ∈ s, ∀ i, a j i ≠ b j i) → ∀ F : (R → Fin N → ℤˣ) → ℝ,
+      (∀ ρ, F ρ = ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
+        ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ fun v : Fin N => (ρ (b j i) v : ℝ)) - q)) →
     |(∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, F (fun r i => σ r i.castSucc)
         ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
@@ -110,10 +110,12 @@ theorem sk_cavity_lincomb_old_spin_compare_uniform
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨C, hC0, hC⟩ := sk_cavity_lincomb_first_order_finset hΘ (R := R) s 1 c
-  refine ⟨C, hC0, fun β h q hx N a b hab => ?_⟩
-  intro F
+  refine ⟨C, hC0, fun β h q hx N a b hab F hF => ?_⟩
+  obtain rfl : F = _ := funext hF
   have ht := hC β h q hx N a b hab (fun _ => 1) (fun _ => by norm_num)
-  have h0 := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset R) F
+  have h0 := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset R) fun ρ : R → Fin N → ℤˣ =>
+    ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
+      ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ fun v : Fin N => (ρ (b j i) v : ℝ)) - q)
   simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, integral_const,
     probReal_univ, one_smul, one_mul] at h0
   simp only [one_mul] at ht

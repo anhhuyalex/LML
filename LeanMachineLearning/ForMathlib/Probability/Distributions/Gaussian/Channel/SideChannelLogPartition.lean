@@ -409,8 +409,8 @@ private theorem exists_hasDerivAt_convexLogZDeriv (hw : ∀ k, Measurable (w k))
   have hd : |∫ x, -(∑ j, p.2 (.inr j) * v j x) / (4 * t * √t) ∂ρ[ν, b, w, v, t, p]| ≤
       B * sideNoise p / (4 * t * √t) := by
     refine abs_integral_sideTilt_le hw hv t p fun x => ?_
-    rw [abs_div, abs_neg, abs_of_pos (show 0 < 4 * t * √t by positivity), sideNoise,
-      Finset.mul_sum]
+    rw [abs_div, abs_neg, abs_of_pos (show 0 < 4 * t * √t by positivity)]
+    simp only [sideNoise, Finset.mul_sum]
     gcongr
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
     rw [abs_mul, mul_comm B]

@@ -310,6 +310,27 @@ theorem sum_sq_collapse (a b : Fin n) (hab : a ≠ b) (G : Fin n → Fin n → �
   rw [e1, e2, e3, e4, e5, e6, e7, e8, sq_abs]
   ring
 
+/-- The decomposition (1.407) for a matrix `M` that agrees with `G` outside the rows of `a` and `b`
+and has in both of these rows the entries of row `c` of `G`. -/
+private theorem exp_skReplicaMatLogPartition_split_of_rows_eq (β h : ℝ) {a b : Fin n}
+    (hab : a ≠ b) (c : Fin n) {G M : Fin n → Fin n → ℝ} (hs : ∀ l l', M l l' = M l' l)
+    (hd : ∀ l, M l l = 0) (hr : ∀ l l' : {l : Fin n // l ≠ a ∧ l ≠ b}, M l l' = G l l')
+    (ha : ∀ l : {l : Fin n // l ≠ a ∧ l ≠ b}, M a l = G c l)
+    (hb : ∀ l : {l : Fin n // l ≠ a ∧ l ≠ b}, M b l = G c l) :
+    Real.exp (skReplicaMatLogPartition n β h M) =
+      ∑ α : {l : Fin n // l ≠ a ∧ l ≠ b} → ℤˣ,
+        4 * Real.exp (β / 2 * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b},
+            ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b},
+            G l.val l'.val * ((α l : ℤ) : ℝ) * ((α l' : ℤ) : ℝ) +
+          h * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, ((α l : ℤ) : ℝ)) *
+        (cosh (β * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G c l.val * ((α l : ℤ) : ℝ) + h) ^ 2 *
+              cosh (β * M a b) +
+            sinh (β * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G c l.val * ((α l : ℤ) : ℝ) + h) ^ 2 *
+              sinh (β * M a b)) := by
+  rw [exp_skReplicaMatLogPartition_split a b hab β h M hs hd]
+  simp only [hr, ha, hb]
+  exact Finset.sum_congr rfl fun α _ => by ring
+
 /-- The three partition functions of Lemma 1.13.5 share the weights `w(α)` and differ only in the
 pair of local fields `A₁, A₂` and the coupling `γ` of the two special replicas. -/
 theorem skReplicaCollapse_split_data (β h : ℝ) (hβ : 0 < β) (a b : Fin n) (hab : a ≠ b)
@@ -324,6 +345,9 @@ theorem skReplicaCollapse_split_data (β h : ℝ) (hβ : 0 < β) (a b : Fin n) (
         ∑ α, w α * (cosh (A₁ α) ^ 2 * cosh |β * G a b| + sinh (A₁ α) ^ 2 * sinh |β * G a b|) ∧
       Real.exp (skReplicaMatLogPartition n β h (skReplicaCollapse G b a)) =
         ∑ α, w α * (cosh (A₂ α) ^ 2 * cosh |β * G a b| + sinh (A₂ α) ^ 2 * sinh |β * G a b|) := by
+  have hγ : |β * G a b| = β * |G a b| := by rw [abs_mul, abs_of_pos hβ]
+  have hba : skReplicaCollapse G b a a b = |G a b| := by
+    rw [skReplicaCollapse_symm G b a hs a b, skReplicaCollapse_ab G b a hab.symm hd, hs b a]
   refine ⟨fun α => 4 * Real.exp (β / 2 * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b},
             ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b},
             G l.val l'.val * ((α l : ℤ) : ℝ) * ((α l' : ℤ) : ℝ) +
@@ -334,49 +358,18 @@ theorem skReplicaCollapse_split_data (β h : ℝ) (hβ : 0 < β) (a b : Fin n) (
   · rw [exp_skReplicaMatLogPartition_split a b hab β h G hs hd]
     refine Finset.sum_congr rfl fun α _ => ?_
     ring
-  · rw [exp_skReplicaMatLogPartition_split a b hab β h _
-      (skReplicaCollapse_symm G a b hs) (skReplicaCollapse_diag G a b hab hd)]
-    refine Finset.sum_congr rfl fun α _ => ?_
-    have hr : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b},
-        skReplicaCollapse G a b l.val l'.val * ((α l : ℤ) : ℝ) * ((α l' : ℤ) : ℝ) =
-        ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b},
-          G l.val l'.val * ((α l : ℤ) : ℝ) * ((α l' : ℤ) : ℝ) :=
-      Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun l' _ => by
-        rw [skReplicaCollapse_rest G a b l.val l'.val l.property l'.property]
-    have ha : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, skReplicaCollapse G a b a l.val *
-        ((α l : ℤ) : ℝ) = ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G a l.val * ((α l : ℤ) : ℝ) :=
-      Finset.sum_congr rfl fun l _ => by rw [skReplicaCollapse_a_rest G a b hab l.val l.property]
-    have hb : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, skReplicaCollapse G a b b l.val *
-        ((α l : ℤ) : ℝ) = ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G a l.val * ((α l : ℤ) : ℝ) :=
-      Finset.sum_congr rfl fun l _ => by rw [skReplicaCollapse_b_rest G a b hab l.val l.property]
-    rw [hr, ha, hb, skReplicaCollapse_ab G a b hab hd]
-    beta_reduce
-    rw [abs_mul, abs_of_pos hβ]
-    ring
-  · rw [exp_skReplicaMatLogPartition_split a b hab β h _
-      (skReplicaCollapse_symm G b a hs) (skReplicaCollapse_diag G b a hab.symm hd)]
-    refine Finset.sum_congr rfl fun α _ => ?_
-    have hr : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b},
-        skReplicaCollapse G b a l.val l'.val * ((α l : ℤ) : ℝ) * ((α l' : ℤ) : ℝ) =
-        ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b},
-          G l.val l'.val * ((α l : ℤ) : ℝ) * ((α l' : ℤ) : ℝ) :=
-      Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun l' _ => by
-        rw [skReplicaCollapse_rest G b a l.val l'.val ⟨l.property.2, l.property.1⟩
-          ⟨l'.property.2, l'.property.1⟩]
-    have ha : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, skReplicaCollapse G b a a l.val *
-        ((α l : ℤ) : ℝ) = ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G b l.val * ((α l : ℤ) : ℝ) :=
-      Finset.sum_congr rfl fun l _ => by
-        rw [skReplicaCollapse_b_rest G b a hab.symm l.val ⟨l.property.2, l.property.1⟩]
-    have hb : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, skReplicaCollapse G b a b l.val *
-        ((α l : ℤ) : ℝ) = ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G b l.val * ((α l : ℤ) : ℝ) :=
-      Finset.sum_congr rfl fun l _ => by
-        rw [skReplicaCollapse_a_rest G b a hab.symm l.val ⟨l.property.2, l.property.1⟩]
-    have hab' : skReplicaCollapse G b a a b = |G a b| := by
-      rw [skReplicaCollapse_symm G b a hs a b, skReplicaCollapse_ab G b a hab.symm hd, hs b a]
-    rw [hr, ha, hb, hab']
-    beta_reduce
-    rw [abs_mul, abs_of_pos hβ]
-    ring
+  · rw [exp_skReplicaMatLogPartition_split_of_rows_eq β h hab a
+      (skReplicaCollapse_symm G a b hs) (skReplicaCollapse_diag G a b hab hd)
+      (fun l l' => skReplicaCollapse_rest G a b l l' l.property l'.property)
+      (fun l => skReplicaCollapse_a_rest G a b hab l l.property)
+      (fun l => skReplicaCollapse_b_rest G a b hab l l.property),
+      skReplicaCollapse_ab G a b hab hd, hγ]
+  · rw [exp_skReplicaMatLogPartition_split_of_rows_eq β h hab b
+      (skReplicaCollapse_symm G b a hs) (skReplicaCollapse_diag G b a hab.symm hd)
+      (fun l l' => skReplicaCollapse_rest G b a l l' l.property.symm l'.property.symm)
+      (fun l => skReplicaCollapse_b_rest G b a hab.symm l l.property.symm)
+      (fun l => skReplicaCollapse_a_rest G b a hab.symm l l.property.symm),
+      hba, hγ]
 
 /-- Two linear forms in signs that agree on every sign vector have the same coefficients. -/
 theorem coeff_eq_of_forall_signs {ι : Type*} [Fintype ι] (U V : ι → ℝ)
@@ -402,6 +395,18 @@ theorem coeff_eq_of_forall_signs {ι : Type*} [Fintype ι] (U V : ι → ℝ)
   have := hd V
   linarith
 
+/-- Two affine functions of the signs `α ∈ {-1, 1}^ι` that agree everywhere have the same
+coefficients and the same constant term. -/
+theorem coeff_eq_and_const_eq_of_forall_signs {ι : Type*} [Fintype ι] {U V : ι → ℝ} {u v : ℝ}
+    (h : ∀ α : ι → ℤˣ, ∑ l, U l * ((α l : ℤ) : ℝ) + u = ∑ l, V l * ((α l : ℤ) : ℝ) + v) :
+    U = V ∧ u = v := by
+  have h1 := h fun _ => 1
+  have h2 := h fun _ => -1
+  simp only [Units.val_one, Int.cast_one, mul_one, Units.val_neg, Int.cast_neg, mul_neg,
+    Finset.sum_neg_distrib] at h1 h2
+  have huv : u = v := by linarith only [h1, h2]
+  exact ⟨coeff_eq_of_forall_signs U V fun α => by linarith only [h α, huv], huv⟩
+
 /-- **Lemma 1.13.5**, in matrix form. Let `G` be a maximizer of `B(G) = A(G) - ¼ ∑ G²` among
 symmetric matrices with zero diagonal, and let `a ≠ b` be two replicas. Then `g′` and `g″` have
 the same value of `B`, and the other couplings of `a` and `b` agree if `G_ab > 0` and are opposite
@@ -425,12 +430,14 @@ theorem skReplicaCollapse_objective_eq_and_row_eq_of_maximal (β h : ℝ) (hβ :
   set A := skReplicaMatLogPartition n β h G with hA
   set A' := skReplicaMatLogPartition n β h (skReplicaCollapse G a b) with hA'
   set A'' := skReplicaMatLogPartition n β h (skReplicaCollapse G b a) with hA''
-  have hsqrt (x : ℝ) : √(Real.exp x) = Real.exp (x / 2) := by
-    rw [show x = x / 2 + x / 2 by ring, Real.exp_add]
-    simp only [add_halves]
-    exact Real.sqrt_mul_self (Real.exp_pos _).le
   have hcs := sum_cosh_sinh_sum_le_sqrt_mul_sqrt w (fun s => (hw s).le) A₁ A₂ (β * G a b)
-  rw [← hG, ← hG', ← hG'', hsqrt, hsqrt, ← Real.exp_add] at hcs
+  have hsq : √(∑ α, w α * (cosh (A₁ α) ^ 2 * cosh |β * G a b| +
+        sinh (A₁ α) ^ 2 * sinh |β * G a b|)) *
+      √(∑ α, w α * (cosh (A₂ α) ^ 2 * cosh |β * G a b| + sinh (A₂ α) ^ 2 * sinh |β * G a b|)) =
+        Real.exp ((A' + A'') / 2) := by
+    rw [← hG', ← hG'', add_div, Real.exp_add]
+    simp only [Real.exp_half]
+  rw [← hG, hsq] at hcs
   have hlin : A ≤ (A' + A'') / 2 := by
     have := Real.exp_le_exp.1 hcs
     linarith
@@ -442,51 +449,20 @@ theorem skReplicaCollapse_objective_eq_and_row_eq_of_maximal (β h : ℝ) (hβ :
   have e2 : A'' - (∑ l, ∑ l', skReplicaCollapse G b a l l' ^ 2) / 4 =
       A - (∑ l, ∑ l', G l l' ^ 2) / 4 := by linarith
   have hAeq : A = (A' + A'') / 2 := by linarith
-  have heq : ∑ α, w α * (cosh (A₁ α) * cosh (A₂ α) * cosh (β * G a b) +
-        sinh (A₁ α) * sinh (A₂ α) * sinh (β * G a b)) =
-      √(∑ α, w α * (cosh (A₁ α) ^ 2 * cosh |β * G a b| + sinh (A₁ α) ^ 2 * sinh |β * G a b|)) *
-        √(∑ α, w α * (cosh (A₂ α) ^ 2 * cosh |β * G a b| +
-          sinh (A₂ α) ^ 2 * sinh |β * G a b|)) := by
-    rw [← hG, ← hG', ← hG'', hsqrt, hsqrt, ← Real.exp_add, hAeq]
-    congr 1
-    ring
-  obtain ⟨hpos, hneg⟩ := sum_signed_eq_of_hyperbolic_bound_eq w hw A₁ A₂ (β * G a b) heq
+  obtain ⟨hpos, hneg⟩ := sum_signed_eq_of_hyperbolic_bound_eq w hw A₁ A₂ (β * G a b)
+    (by rw [← hG, hsq, ← hAeq])
   refine ⟨e1, e2, fun hc l hla hlb => ?_, fun hc => ?_⟩
-  · have hall := hpos (mul_pos hβ hc)
-    let l' : {l : Fin n // l ≠ a ∧ l ≠ b} := ⟨l, hla, hlb⟩
-    have hcoef : (fun l : {l : Fin n // l ≠ a ∧ l ≠ b} => β * G a l.val) =
-        fun l => β * G b l.val := by
-      refine coeff_eq_of_forall_signs _ _ fun α => ?_
-      have := hall α
-      rw [hA₁, hA₂] at this
-      simp only [mul_sum, mul_assoc] at this ⊢
-      linarith
-    have := congrFun hcoef l'
-    exact mul_left_cancel₀ hβ.ne' this
-  · have hall := hneg (mul_neg_of_pos_of_neg hβ hc)
-    have hsum (α : {l : Fin n // l ≠ a ∧ l ≠ b} → ℤˣ) :
-        β * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, (G a l.val + G b l.val) * ((α l : ℤ) : ℝ) + 2 * h
-          = 0 := by
-      have := hall α
-      rw [hA₁, hA₂] at this
-      simp only [add_mul, Finset.sum_add_distrib]
-      linarith
-    have h1 := hsum (fun _ => 1)
-    have h2 := hsum (fun _ => -1)
-    simp only [Units.val_one, Int.cast_one, mul_one, Units.val_neg, Int.cast_neg, mul_neg,
-      Finset.sum_neg_distrib] at h1 h2
-    have hh : h = 0 := by linarith
-    refine ⟨hh, fun l hla hlb => ?_⟩
-    let l' : {l : Fin n // l ≠ a ∧ l ≠ b} := ⟨l, hla, hlb⟩
-    have hcoef : (fun l : {l : Fin n // l ≠ a ∧ l ≠ b} => β * (G a l.val + G b l.val)) =
-        fun _ => 0 := by
-      refine coeff_eq_of_forall_signs _ _ fun α => ?_
-      have := hsum α
-      simp only [zero_mul, Finset.sum_const_zero, mul_sum, mul_assoc] at this ⊢
-      linarith
-    have := congrFun hcoef l'
-    have h3 : β * (G a l + G b l) = 0 := this
-    have := (mul_eq_zero.1 h3).resolve_left hβ.ne'
-    linarith
+  · have h1 := (coeff_eq_and_const_eq_of_forall_signs (u := h) (v := h)
+      (U := fun l : {l : Fin n // l ≠ a ∧ l ≠ b} => β * G a l) (V := fun l => β * G b l)
+      fun α => by
+        simpa only [hA₁, hA₂, mul_sum, mul_assoc] using hpos (mul_pos hβ hc) α).1
+    exact mul_left_cancel₀ hβ.ne' (congrFun h1 ⟨l, hla, hlb⟩)
+  · have h1 := coeff_eq_and_const_eq_of_forall_signs (u := h) (v := -h)
+      (U := fun l : {l : Fin n // l ≠ a ∧ l ≠ b} => β * G a l) (V := fun l => β * -G b l)
+      fun α => by
+        simpa only [hA₁, hA₂, mul_sum, mul_assoc, neg_add, mul_neg, neg_mul,
+          Finset.sum_neg_distrib] using hneg (mul_neg_of_pos_of_neg hβ hc) α
+    exact ⟨by linarith only [h1.2], fun l hla hlb =>
+      mul_left_cancel₀ hβ.ne' (congrFun h1.1 ⟨l, hla, hlb⟩)⟩
 
 end SpinGlasses

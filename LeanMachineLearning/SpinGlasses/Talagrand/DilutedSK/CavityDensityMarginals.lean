@@ -157,18 +157,9 @@ theorem exists_integral_integral_abs_cavityDensity_sub_prod_marginals_le (p : �
   · simp only
     by_cases hω : ω ∈ removedSitesBad p A
     · have h2 := integral_abs_cavityDensity_sub_prod_marginals_le_two hθm' hθ A η ω
-      have hF0 : 0 ≤ ∫ ε, |cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2)
-          ((Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
-            (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2))) ε -
-          cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2)
-            (Measure.pi fun k : {j // j ∉ A} => ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-              (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-                (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k)) ε|
-          ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) :=
-        integral_nonneg fun _ => abs_nonneg _
       rw [Set.indicator_of_mem hω]
-      have := mul_nonneg hk0 hF0
-      linarith
+      exact h2.trans ((mul_one (2 : ℝ)).symm.le.trans (le_add_of_nonneg_left
+        (mul_nonneg hk0 (integral_nonneg fun _ => abs_nonneg _))))
     · have h1 := integral_abs_cavityDensity_sub_prod_marginals_le_of_not_mem_bad hθm' hθ A η hω
       rw [Set.indicator_of_notMem hω]
       rw [hcard] at h1

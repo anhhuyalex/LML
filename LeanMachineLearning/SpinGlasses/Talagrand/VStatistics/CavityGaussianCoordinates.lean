@@ -221,18 +221,6 @@ theorem isProbabilityMeasure_tilted_cavityFieldEnergyBg {ρ : Measure (Perceptro
     (measurable_cavityFieldEnergyBg_slice hVm J t q φ s p).aemeasurable
     (ae_of_all _ fun x => cavityFieldEnergyBg_le hB J t q φ s p.1 p.2 x)
 
-/-- The cavity Gibbs measure is a probability measure. -/
-theorem isProbabilityMeasure_tilted_cavityFieldEnergy {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V)
-    {B : ℝ} (hB : ∀ S, V S ≤ B) (J : Finset (Fin M)) (t q s : ℝ)
-    (p : SmartPathDisorder N M × (Fin M → ℝ)) :
-    IsProbabilityMeasure (((smartPathBase N M).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergy V J t q s p.1 p.2)) := by
-  have e : cavityFieldEnergy V J t q s p.1 p.2 = cavityFieldEnergyBg V J t q 0 s p.1 p.2 :=
-    funext fun x => cavityFieldEnergy_eq_bg V J t q s p.1 p.2 x
-  rw [e]
-  exact isProbabilityMeasure_tilted_cavityFieldEnergyBg (ρ := Measure.count) hVm hB J t q 0 s p
-
 /-! ### Splitting the energy speed into its Gaussian coordinates -/
 
 /-- Every coefficient `cavityCoef_j(σ)` is bounded by `1/√(N+1) + √(t/(N+1))`. -/

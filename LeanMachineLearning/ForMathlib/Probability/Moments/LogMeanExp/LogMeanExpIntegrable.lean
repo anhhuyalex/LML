@@ -57,6 +57,33 @@ theorem logMeanExp_le_log_integral_exp (hX : Integrable X μ)
     (integrable_exp_mul_of_integrable_exp he ⟨zero_le_one, le_rfl⟩) ht.2).trans_eq
       (logMeanExp_one X μ)
 
+/-- The pointwise step of `exp_logMeanExp_sub_le`: the tangent of `z ↦ z ^ t` at `w` bounds
+`exp (t x)` when `exp (x - y) ≤ 1 + exp (b - t y) r`. -/
+private theorem exp_mul_le_rpow_mul_add {t w x y b r : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (hw : 0 < w)
+    (h : Real.exp (x - y) ≤ 1 + Real.exp (b - t * y) * r) :
+    Real.exp (t * x) ≤
+      w ^ t * ((1 - t + t / w) * Real.exp (t * y) + t / w * Real.exp b * r) := by
+  have ht0 := ht.1
+  have h1 := rpow_one_add_le_one_add_mul_self
+    (s := Real.exp (x - y) / w - 1) (by linarith [div_pos (Real.exp_pos (x - y)) hw]) ht.1 ht.2
+  rw [add_sub_cancel, Real.div_rpow (Real.exp_pos _).le hw.le, ← Real.exp_mul,
+    div_le_iff₀ (by positivity)] at h1
+  have h2 : Real.exp (x - y) / w * Real.exp (t * y) ≤
+      (Real.exp (t * y) + Real.exp b * r) / w := by
+    rw [div_mul_eq_mul_div]
+    refine div_le_div_of_nonneg_right ((mul_le_mul_of_nonneg_right h
+      (Real.exp_pos _).le).trans_eq ?_) hw.le
+    rw [Real.exp_sub]
+    field_simp
+  calc Real.exp (t * x) = Real.exp ((x - y) * t) * Real.exp (t * y) := by
+        rw [← Real.exp_add]; ring_nf
+    _ ≤ (1 + t * (Real.exp (x - y) / w - 1)) * w ^ t * Real.exp (t * y) := by gcongr
+    _ = w ^ t * ((1 - t) * Real.exp (t * y) +
+        t * (Real.exp (x - y) / w * Real.exp (t * y))) := by ring
+    _ ≤ w ^ t * ((1 - t) * Real.exp (t * y) +
+        t * ((Real.exp (t * y) + Real.exp b * r) / w)) := by gcongr
+    _ = _ := by ring
+
 /-- **One step for an exponential error.** Let `t ∈ [0, 1]` and `R ≥ 0`. If
 `exp (X - Y) ≤ 1 + exp (b - t Y) R`, then `exp (Λ_t(X) - Λ_t(Y)) ≤ 1 + exp (b - t Λ_t(Y)) 𝔼 R`. -/
 theorem exp_logMeanExp_sub_le (ht : t ∈ Set.Icc (0 : ℝ) 1) (hX : Integrable X μ)
@@ -96,36 +123,17 @@ theorem exp_logMeanExp_sub_le (ht : t ∈ Set.Icc (0 : ℝ) 1) (hX : Integrable 
         t / w * Real.exp b * R ω)) μ :=
       ((hYe.const_mul _).add (hR.const_mul _)).const_mul _
     have key : ∫ ω, Real.exp (t * X ω) ∂μ ≤ w ^ t * Real.exp (t * logMeanExp Y μ t) := by
-      refine (integral_mono_ae hXe hb (h.mono fun ω hω => ?_)).trans_eq ?_
-      · have h1 := rpow_one_add_le_one_add_mul_self
-          (s := Real.exp (X ω - Y ω) / w - 1) (by linarith [div_pos (Real.exp_pos (X ω - Y ω)) hw0])
-          ht.1 ht.2
-        rw [add_sub_cancel, Real.div_rpow (Real.exp_pos _).le hw0.le, ← Real.exp_mul,
-          div_le_iff₀ (by positivity)] at h1
-        have h2 : Real.exp (X ω - Y ω) / w * Real.exp (t * Y ω) ≤
-            (Real.exp (t * Y ω) + Real.exp b * R ω) / w := by
-          rw [div_mul_eq_mul_div]
-          refine div_le_div_of_nonneg_right ((mul_le_mul_of_nonneg_right hω
-            (Real.exp_pos _).le).trans_eq ?_) hw0.le
-          rw [Real.exp_sub]
-          field_simp
-        calc Real.exp (t * X ω) = Real.exp ((X ω - Y ω) * t) * Real.exp (t * Y ω) := by
-              rw [← Real.exp_add]; ring_nf
-          _ ≤ (1 + t * (Real.exp (X ω - Y ω) / w - 1)) * w ^ t * Real.exp (t * Y ω) := by gcongr
-          _ = w ^ t * ((1 - t) * Real.exp (t * Y ω) +
-              t * (Real.exp (X ω - Y ω) / w * Real.exp (t * Y ω))) := by ring
-          _ ≤ w ^ t * ((1 - t) * Real.exp (t * Y ω) +
-              t * ((Real.exp (t * Y ω) + Real.exp b * R ω) / w)) := by gcongr
-          _ = _ := by ring
-      · rw [integral_const_mul, integral_add (hYe.const_mul _) (hR.const_mul _),
-          integral_const_mul, integral_const_mul, ← hL]
-        have e : Real.exp b * ∫ ω, R ω ∂μ = (w - 1) * Real.exp (t * logMeanExp Y μ t) := by
-          rw [hw, Real.exp_sub]
-          field_simp
-          ring
-        rw [mul_assoc (t / w), e]
+      refine (integral_mono_ae hXe hb
+        (h.mono fun ω hω => exp_mul_le_rpow_mul_add ht hw0 hω)).trans_eq ?_
+      rw [integral_const_mul, integral_add (hYe.const_mul _) (hR.const_mul _),
+        integral_const_mul, integral_const_mul, ← hL]
+      have e : Real.exp b * ∫ ω, R ω ∂μ = (w - 1) * Real.exp (t * logMeanExp Y μ t) := by
+        rw [hw, Real.exp_sub]
         field_simp
         ring
+      rw [mul_assoc (t / w), e]
+      field_simp
+      ring
     rw [logMeanExp_of_ne_zero ht0.ne' X, inv_mul_le_iff₀ ht0]
     refine (Real.log_le_log (integral_exp_pos hXe) key).trans_eq ?_
     rw [Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_exp, Real.log_rpow hw0]

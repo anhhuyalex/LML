@@ -70,9 +70,8 @@ theorem Real.pow_mul_rpow_sub_div_le_add {x y : ℝ} {m n : ℕ}
 /-- Square roots commute with natural powers on the nonnegative reals. -/
 theorem Real.sqrt_pow_nat {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
     Real.sqrt (x ^ n) = Real.sqrt x ^ n := by
-  apply (sq_eq_sq₀ (Real.sqrt_nonneg _) (pow_nonneg (Real.sqrt_nonneg _) n)).mp
-  rw [Real.sq_sqrt (pow_nonneg hx n), ← pow_mul, Nat.mul_comm n 2, pow_mul,
-    Real.sq_sqrt hx]
+  have h : x ^ n = (Real.sqrt x ^ n) ^ 2 := by rw [pow_right_comm, Real.sq_sqrt hx]
+  exact (congrArg Real.sqrt h).trans (Real.sqrt_sq (by positivity))
 
 /-- A uniform variance bound controls all powers of its square root at any positive scale. -/
 theorem Real.sqrt_div_pow_le {x v B : ℝ} (hx : 0 < x) (hv : 0 ≤ v) (hB : v ≤ B)
@@ -142,6 +141,17 @@ theorem pow_add_sub_pow_sub_le {n : ℕ} (hn : Odd n) (a : 𝕜) {x : 𝕜} (hx 
       (le_abs_self _).trans (h.trans (mul_le_mul_of_nonneg_left
         (pow_le_pow_left₀ (le_max_of_le_left (abs_nonneg _)) hmax _) (by positivity)))
     linarith
+
+/-- The odd-power estimate `pow_add_sub_pow_sub_le` around a point `D` with `|D| ≤ |A| + x`. -/
+theorem abs_pow_add_sub_pow_sub_div_two_le {A D x : 𝕜} (hx : 0 ≤ x) (hD : |D| ≤ |A| + x)
+    (k : ℕ) : |((D + x) ^ (2 * k + 1) - (D - x) ^ (2 * k + 1)) / 2| ≤
+      (2 * k + 1) * x * (|A| + 2 * x) ^ (2 * k) := by
+  obtain ⟨h0, h1⟩ := pow_add_sub_pow_sub_le (n := 2 * k + 1) ⟨k, rfl⟩ D hx
+  rw [abs_of_nonneg h0]
+  refine h1.trans ?_
+  push_cast
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith) _)
+    (by positivity)
 
 /-- **Hölder absorption.** If `Z ≤ c^p V` for a Hölder conjugate pair `(p, r)` and `c, V, Z ≥ 0`,
 then `Z^(1/p) V^(1/r) ≤ c V`: the powers of `V` recombine to `V^(1/p + 1/r) = V`. -/
@@ -338,6 +348,16 @@ theorem Real.mul_rpow_half_le {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) (p : ℝ
     norm_num
   rw [Real.mul_rpow hu hv]
   linarith [two_mul_le_add_sq (u ^ (p / 2)) (v ^ (p / 2)), e hu, e hv]
+
+/-- `|a b ^ m| ^ p ≤ c ^ p b ^ n` if `|a| ≤ c` and `m p = n` with `n` even. -/
+theorem Real.abs_mul_pow_rpow_le {a b c p : ℝ} (hac : |a| ≤ c) (hp : 0 ≤ p) {m n : ℕ}
+    (hmn : (m : ℝ) * p = n) (hn : Even n) : |a * b ^ m| ^ p ≤ c ^ p * b ^ n := by
+  have hb : (|b| ^ m) ^ p = b ^ n := calc
+    (|b| ^ m) ^ p = |b| ^ ((m : ℝ) * p) := (Real.rpow_natCast_mul (abs_nonneg _) _ _).symm
+    _ = |b| ^ n := by rw [hmn, Real.rpow_natCast]
+    _ = b ^ n := hn.pow_abs b
+  rw [abs_mul, abs_pow, Real.mul_rpow (abs_nonneg _) (by positivity), hb]
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (abs_nonneg _) hac hp) (hn.pow_nonneg _)
 
 /-- `|x|^{(3 : ℝ)} = |x|^3`. -/
 theorem abs_rpow_three (x : ℝ) : |x| ^ (3 : ℝ) = |x| ^ 3 := Real.rpow_natCast |x| 3

@@ -39,8 +39,8 @@ private theorem tendsto_atTop_pi_iff_tendsto_charFun {μ : ℕ → ProbabilityMe
       fun h => ?_⟩
     have hback (ν : ProbabilityMeasure (∀ i, E i)) :
         (ν.map (WithLp.toLp 2 : (∀ i, E i) → PiLp 2 E)).map WithLp.ofLp = ν := by
-      refine Subtype.ext ?_
-      change ((ν : Measure (∀ i, E i)).map _).map _ = _
+      refine toMeasure_injective ?_
+      rw [toMeasure_map, toMeasure_map]
       rw [Measure.map_map (PiLp.continuous_ofLp 2 E).measurable
         (PiLp.continuous_toLp 2 E).measurable]
       exact Measure.map_id

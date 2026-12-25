@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # The one-dimensional Brascamp--Lieb inequality
@@ -73,8 +74,7 @@ theorem lintegral_enorm_sq_le_lintegral_norm_sq_div_mul_lintegral {α E : Type*}
   calc _ ≤ ((∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2 / w x) ∂μ) ^ (1 / (2 : ℝ)) *
         (∫⁻ x, ENNReal.ofReal (w x) ∂μ) ^ (1 / (2 : ℝ))) ^ 2 := by gcongr
     _ = _ := by
-      rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast (_ ^ _), ← ENNReal.rpow_mul,
-        ← ENNReal.rpow_mul]
+      simp only [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
       norm_num
 
 /-- **Cauchy--Schwarz with a weight** in `ℝ≥0∞`: if `w > 0` almost everywhere,
@@ -87,6 +87,28 @@ theorem lintegral_enorm_sq_le_lintegral_div_mul_lintegral {α : Type*} [Measurab
       (∫⁻ x, ENNReal.ofReal (f x ^ 2 / w x) ∂μ) * ∫⁻ x, ENNReal.ofReal (w x) ∂μ := by
   simpa only [Real.norm_eq_abs, sq_abs] using
     lintegral_enorm_sq_le_lintegral_norm_sq_div_mul_lintegral hf.aestronglyMeasurable hw hw0
+
+/-- The lower integral of `(h - H y) c q y` for `H ≤ h` and `c, q ≥ 0`, as an integral. -/
+private theorem lintegral_ofReal_sub_mul_eq {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {q H : α → ℝ} {h c : ℝ} (hq : Integrable q μ) (hHq : Integrable (fun y => H y * q y) μ)
+    (hq0 : ∀ᵐ y ∂μ, 0 ≤ q y) (hH : ∀ᵐ y ∂μ, H y ≤ h) (hc : 0 ≤ c) :
+    ∫⁻ y, ENNReal.ofReal (h - H y) * (ENNReal.ofReal c * ENNReal.ofReal (q y)) ∂μ =
+        ENNReal.ofReal (c * (h * ∫ y, q y ∂μ - ∫ y, H y * q y ∂μ)) ∧
+      0 ≤ h * ∫ y, q y ∂μ - ∫ y, H y * q y ∂μ := by
+  have hint : Integrable (fun y => (h - H y) * q y) μ :=
+    ((hq.const_mul h).sub hHq).congr (ae_of_all _ fun y => (sub_mul h (H y) (q y)).symm)
+  have hnn : 0 ≤ᵐ[μ] fun y => (h - H y) * q y := by
+    filter_upwards [hq0, hH] with y h1 h2 using mul_nonneg (sub_nonneg.2 h2) h1
+  have hval : ∫ y, (h - H y) * q y ∂μ = h * ∫ y, q y ∂μ - ∫ y, H y * q y ∂μ := by
+    simp only [sub_mul]
+    rw [integral_sub (hq.const_mul h) hHq, integral_const_mul]
+  refine ⟨?_, hval ▸ integral_nonneg_of_ae hnn⟩
+  rw [← hval, ENNReal.ofReal_mul hc, ofReal_integral_eq_lintegral_ofReal hint hnn,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_congr_ae (hH.mono fun y hy => ?_)
+  dsimp only
+  rw [ENNReal.ofReal_mul (sub_nonneg.2 hy)]
+  ring
 
 /-- The coefficient of `G t` in the Tonelli exchange. Suppose `q ≥ 0` is continuous on
 `[α, β]` with `q' = -H' q` off a countable set and `H'` is monotone there. Then, for `t` in
@@ -103,83 +125,68 @@ private theorem lintegral_lintegral_ofReal_sub_mul_le {α β t : ℝ} {T : Set �
   have hI : IntegrableOn (fun x => H' x * q x) (Icc α β) :=
     (hH'.integrableOn_isCompact isCompact_Icc).mul_continuousOn hqc isCompact_Icc
   have hqI : IntegrableOn q (Icc α β) := hqc.integrableOn_Icc
-  have hFTC : ∀ a b, α ≤ a → a ≤ b → b ≤ β → ∫ x in a..b, H' x * q x = q a - q b := by
-    intro a b ha hab hb
+  have hFTC (a b : ℝ) (ha : α ≤ a) (hab : a ≤ b) (hb : b ≤ β) :
+      ∫ x in Ioc a b, H' x * q x = q a - q b := by
     have hsub : Icc a b ⊆ Icc α β := Icc_subset_Icc ha hb
-    have hii : IntervalIntegrable (fun x => -(H' x * q x)) volume a b :=
+    have h := integral_eq_of_hasDerivAt_off_countable_of_le q (fun x => -(H' x * q x)) hab hT
+      (hqc.mono hsub) (fun x hx => hqd x ⟨Ioo_subset_Ioo ha hb hx.1, hx.2⟩)
       ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 (hI.mono_set hsub)).neg
-    have := integral_eq_of_hasDerivAt_off_countable_of_le q (fun x => -(H' x * q x)) hab hT
-      (hqc.mono hsub) (fun x hx => hqd x ⟨Ioo_subset_Ioo ha hb hx.1, hx.2⟩) hii
-    rw [intervalIntegral.integral_neg] at this
+    rw [intervalIntegral.integral_neg, intervalIntegral.integral_of_le hab] at h
     linarith
   obtain ⟨ht1, ht2⟩ := ht
-  have hαβ : α ≤ β := ht1.trans ht2
-  set A : Set ℝ := Ioc t β with hA
-  set B : Set ℝ := Ico α t with hB
+  set A : Set ℝ := Ioc t β
+  set B : Set ℝ := Ico α t
   have hAI : A ⊆ Icc α β := fun x hx => ⟨ht1.trans hx.1.le, hx.2⟩
   have hBI : B ⊆ Icc α β := fun x hx => ⟨hx.1, hx.2.le.trans ht2⟩
-  have hX : ∫ x in A, H' x * q x = q t - q β := by
-    rw [hA, ← intervalIntegral.integral_of_le ht2]; exact hFTC t β ht1 ht2 le_rfl
-  have hV : ∫ x in B, H' x * q x = q α - q t := by
-    rw [hB, integral_Ico_eq_integral_Ioc, ← intervalIntegral.integral_of_le ht1]
-    exact hFTC α t le_rfl ht1 ht2
-  set Y : ℝ := ∫ y in B, q y with hY
-  set U : ℝ := ∫ x in A, q x with hU
-  have hY0 : 0 ≤ Y := setIntegral_nonneg measurableSet_Ico fun x hx => hq0 x (hBI hx)
-  have hU0 : 0 ≤ U := setIntegral_nonneg measurableSet_Ioc fun x hx => hq0 x (hAI hx)
+  have hX : ∫ x in A, H' x * q x = q t - q β := hFTC t β ht1 ht2 le_rfl
+  have hV : ∫ x in B, H' x * q x = q α - q t :=
+    integral_Ico_eq_integral_Ioc.trans (hFTC α t le_rfl ht1 ht2)
+  set Y : ℝ := ∫ y in B, q y
+  set U : ℝ := ∫ x in A, q x
   have hYU : Y + U ≤ ∫ x in Icc α β, q x := by
     have hd : Disjoint B A := Set.disjoint_left.2 fun x hx hx' => absurd hx.2 (not_lt.2 hx'.1.le)
-    rw [hY, hU, ← setIntegral_union hd measurableSet_Ioc (hqI.mono_set hBI) (hqI.mono_set hAI)]
+    rw [← setIntegral_union hd measurableSet_Ioc (hqI.mono_set hBI) (hqI.mono_set hAI)]
     exact setIntegral_mono_set hqI (ae_restrict_of_forall_mem measurableSet_Icc hq0)
       (ae_of_all _ (Set.union_subset hBI hAI))
-  have hHq : ∀ S ⊆ Icc α β, MeasurableSet S → IntegrableOn (fun x => H' x * q x) S :=
-    fun S hS _ => hI.mono_set hS
-  -- inner integral
-  have hinner : ∀ x ∈ A, ∫⁻ y in B,
-      ENNReal.ofReal (H' x - H' y) * (ENNReal.ofReal (q x) * ENNReal.ofReal (q y)) =
-        ENNReal.ofReal (q x * (H' x * Y - (q α - q t))) ∧ 0 ≤ H' x * Y - (q α - q t) := by
-    intro x hx
-    have hnn : ∀ y ∈ B, 0 ≤ (H' x - H' y) * q y := fun y hy =>
-      mul_nonneg (sub_nonneg.2 (hH' (hBI hy) (hAI hx) (hy.2.le.trans hx.1.le))) (hq0 y (hBI hy))
-    have hint : IntegrableOn (fun y => (H' x - H' y) * q y) B := by
-      have h1 : IntegrableOn (fun y => H' x * q y) B := (hqI.mono_set hBI).const_mul _
-      have h2 : IntegrableOn (fun y => H' y * q y) B := hHq B hBI measurableSet_Ico
-      exact Integrable.congr (h1.sub h2) (ae_of_all _ fun y => by simp only [Pi.sub_apply]; ring)
-    have hval : ∫ y in B, (H' x - H' y) * q y = H' x * Y - (q α - q t) := by
-      have h1 : ∀ y, (H' x - H' y) * q y = H' x * q y - H' y * q y := fun y => by ring
-      simp_rw [h1]
-      rw [integral_sub ((hqI.mono_set hBI).const_mul _) (hHq B hBI measurableSet_Ico),
-        integral_const_mul, hV]
-    have hnn' : 0 ≤ H' x * Y - (q α - q t) := by
-      rw [← hval]; exact setIntegral_nonneg measurableSet_Ico hnn
-    refine ⟨?_, hnn'⟩
-    have e : ∀ y ∈ B, ENNReal.ofReal (H' x - H' y) * (ENNReal.ofReal (q x) * ENNReal.ofReal (q y)) =
-        ENNReal.ofReal (q x) * ENNReal.ofReal ((H' x - H' y) * q y) := fun y hy => by
-      rw [ENNReal.ofReal_mul (sub_nonneg.2 (hH' (hBI hy) (hAI hx) (hy.2.le.trans hx.1.le)))]
-      ring
-    rw [setLIntegral_congr_fun measurableSet_Ico (fun y hy => e y hy),
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-      ← ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem measurableSet_Ico hnn),
-      hval, ← ENNReal.ofReal_mul (hq0 x (hAI hx))]
-  have hout : IntegrableOn (fun x => q x * (H' x * Y - (q α - q t))) A := by
-    have h1 : IntegrableOn (fun x => Y * (H' x * q x)) A :=
-      (hHq A hAI measurableSet_Ioc).const_mul _
-    have h2 : IntegrableOn (fun x => (q α - q t) * q x) A := (hqI.mono_set hAI).const_mul _
-    exact Integrable.congr (h1.sub h2) (ae_of_all _ fun x => by simp only [Pi.sub_apply]; ring)
-  have hval : ∫ x in A, q x * (H' x * Y - (q α - q t)) = Y * (q t - q β) - (q α - q t) * U := by
-    have h1 : ∀ x, q x * (H' x * Y - (q α - q t)) = Y * (H' x * q x) - (q α - q t) * q x :=
-      fun x => by ring
-    simp_rw [h1]
-    rw [integral_sub ((hHq A hAI measurableSet_Ioc).const_mul _) ((hqI.mono_set hAI).const_mul _),
-      integral_const_mul, integral_const_mul, hX]
-  rw [setLIntegral_congr_fun measurableSet_Ioc (fun x hx => (hinner x hx).1),
-    ← ofReal_integral_eq_lintegral_ofReal hout
+  have hinner (x) (hx : x ∈ A) := lintegral_ofReal_sub_mul_eq (hqI.mono_set hBI) (hI.mono_set hBI)
+    (ae_restrict_of_forall_mem measurableSet_Ico fun y hy => hq0 y (hBI hy))
+    (ae_restrict_of_forall_mem measurableSet_Ico fun y hy =>
+      hH' (hBI hy) (hAI hx) (hy.2.le.trans hx.1.le)) (hq0 x (hAI hx))
+  rw [hV] at hinner
+  have e (x : ℝ) : q x * (H' x * Y - (q α - q t)) = Y * (H' x * q x) - (q α - q t) * q x := by ring
+  have h1 : IntegrableOn (fun x => Y * (H' x * q x)) A := (hI.mono_set hAI).const_mul _
+  have h2 : IntegrableOn (fun x => (q α - q t) * q x) A := (hqI.mono_set hAI).const_mul _
+  rw [setLIntegral_congr_fun measurableSet_Ioc fun x hx => (hinner x hx).1,
+    ← ofReal_integral_eq_lintegral_ofReal ((h1.sub h2).congr (ae_of_all _ fun x => (e x).symm))
       (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx =>
-        mul_nonneg (hq0 x (hAI hx)) (hinner x hx).2),
-    hval]
+        mul_nonneg (hq0 x (hAI hx)) (hinner x hx).2)]
   refine ENNReal.ofReal_le_ofReal ?_
-  have := mul_nonneg (hq0 t ⟨ht1, ht2⟩) (sub_nonneg.2 hYU)
-  nlinarith [mul_nonneg (hq0 β ⟨hαβ, le_rfl⟩) hY0, mul_nonneg (hq0 α ⟨le_rfl, hαβ⟩) hU0]
+  rw [integral_congr_ae (ae_of_all _ e), integral_sub h1 h2]
+  simp only [integral_const_mul, hX]
+  have h3 := mul_nonneg (hq0 t ⟨ht1, ht2⟩) (sub_nonneg.2 hYU)
+  have hY0 : 0 ≤ Y := setIntegral_nonneg measurableSet_Ico fun x hx => hq0 x (hBI hx)
+  have hU0 : 0 ≤ U := setIntegral_nonneg measurableSet_Ioc fun x hx => hq0 x (hAI hx)
+  nlinarith [mul_nonneg (hq0 β ⟨ht1.trans ht2, le_rfl⟩) hY0,
+    mul_nonneg (hq0 α ⟨le_rfl, ht1.trans ht2⟩) hU0]
+
+/-- The double lower integral over the pairs `y < t < x` in `[α, β]`. -/
+private theorem setLIntegral_setLIntegral_ite_lt {α β t : ℝ} (ht : t ∈ Icc α β)
+    (K : ℝ → ℝ → ℝ≥0∞) :
+    ∫⁻ x in Icc α β, ∫⁻ y in Icc α β, (if y < t ∧ t < x then K x y else 0) =
+      ∫⁻ x in Ioc t β, ∫⁻ y in Ico α t, K x y := by
+  have h1 : Ioc t β ∩ Icc α β = Ioc t β := inter_eq_left.2 fun x hx => ⟨ht.1.trans hx.1.le, hx.2⟩
+  have h2 : Ico α t ∩ Icc α β = Ico α t := inter_eq_left.2 fun x hx => ⟨hx.1, hx.2.le.trans ht.2⟩
+  have e (x) (hx : x ∈ Icc α β) : ∫⁻ y in Icc α β, (if y < t ∧ t < x then K x y else 0) =
+      (Ioc t β).indicator (fun x => ∫⁻ y in Ico α t, K x y) x := by
+    by_cases h : t < x
+    · rw [indicator_of_mem (show x ∈ Ioc t β from ⟨h, hx.2⟩), ← h2,
+        ← Measure.restrict_restrict measurableSet_Ico, ← lintegral_indicator measurableSet_Ico]
+      refine setLIntegral_congr_fun measurableSet_Icc fun y hy => ?_
+      simp only [indicator, mem_Ico, hy.1, h, true_and, and_true]
+    · rw [indicator_of_notMem (show x ∉ Ioc t β from fun hh => h hh.1)]
+      simp [h]
+  rw [setLIntegral_congr_fun measurableSet_Icc e, lintegral_indicator measurableSet_Ioc,
+    Measure.restrict_restrict measurableSet_Ioc, h1]
 
 /-- Tonelli exchange: `t` moves outside, and the coefficient bound gives
 `∫∫ (∫_{(y, x)} G) (H' x - H' y) q x q y ≤ (∫ q) ∫ G q` over `[α, β]`. Here `H'` is monotone
@@ -196,80 +203,37 @@ private theorem lintegral_lintegral_lintegral_Ioo_mul_le {α β : ℝ} {T : Set 
   have hHm : Measurable H' := hH'.measurable
   set K : ℝ → ℝ → ℝ≥0∞ := fun x y =>
     ENNReal.ofReal (H' x - H' y) * (ENNReal.ofReal (q x) * ENNReal.ofReal (q y)) with hK
-  set Φ : ℝ → ℝ → ℝ → ℝ≥0∞ := fun x y t => if y < t ∧ t < x then G t * K x y else 0 with hΦ
-  have hΦm : Measurable fun p : (ℝ × ℝ) × ℝ => Φ p.1.1 p.2 p.1.2 := by
-    simp only [hΦ, hK]
-    refine Measurable.ite ?_ ?_ measurable_const
-    · exact (measurableSet_lt measurable_snd (measurable_snd.comp measurable_fst) ).inter
-        (measurableSet_lt (measurable_snd.comp measurable_fst) (measurable_fst.comp measurable_fst))
-    · fun_prop
   have hKm : Measurable (Function.uncurry K) := by simp only [hK]; fun_prop
-  have hKy : ∀ x, Measurable (K x) := fun x => hKm.comp measurable_prodMk_left
-  -- Step A
-  have hA : ∀ x ∈ I, ∀ y ∈ I, (∫⁻ t in Ioo y x, G t) * K x y = ∫⁻ t in I, Φ x y t := by
-    intro x hx y hy
-    have e : ∀ t, Φ x y t = (Ioo y x).indicator (fun t => G t * K x y) t := fun t => by
-      simp only [hΦ, indicator, mem_Ioo]
-    simp_rw [e]
+  have hΦm : Measurable fun p : ℝ × (ℝ × ℝ) =>
+      if p.2.2 < p.1 ∧ p.1 < p.2.1 then G p.1 * K p.2.1 p.2.2 else 0 := by
+    simp only [hK]
+    refine Measurable.ite ?_ (by fun_prop) measurable_const
+    exact (measurableSet_lt measurable_snd.snd measurable_fst).inter
+      (measurableSet_lt measurable_fst measurable_snd.fst)
+  have hA (x) (hx : x ∈ I) (y) (hy : y ∈ I) : (∫⁻ t in Ioo y x, G t) * K x y =
+      ∫⁻ t in I, if y < t ∧ t < x then G t * K x y else 0 := by
     have hsub : Ioo y x ∩ I = Ioo y x :=
       inter_eq_left.2 (Ioo_subset_Icc_self.trans (Icc_subset_Icc hy.1 hx.2))
-    rw [lintegral_indicator measurableSet_Ioo, Measure.restrict_restrict measurableSet_Ioo,
-      hsub, lintegral_mul_const _ hG]
-  -- Step B, C, D
-  have hB : ∫⁻ x in I, ∫⁻ y in I, (∫⁻ t in Ioo y x, G t) * K x y =
-      ∫⁻ t in I, ∫⁻ x in I, ∫⁻ y in I, Φ x y t := by
-    calc ∫⁻ x in I, ∫⁻ y in I, (∫⁻ t in Ioo y x, G t) * K x y
-        = ∫⁻ x in I, ∫⁻ y in I, ∫⁻ t in I, Φ x y t := by
-          refine setLIntegral_congr_fun measurableSet_Icc fun x hx => ?_
-          exact setLIntegral_congr_fun measurableSet_Icc fun y hy => hA x hx y hy
-      _ = ∫⁻ x in I, ∫⁻ t in I, ∫⁻ y in I, Φ x y t := by
-          refine lintegral_congr fun x => ?_
-          refine lintegral_lintegral_swap ?_
-          have : Measurable (Function.uncurry fun y t => Φ x y t) :=
-            hΦm.comp (by fun_prop : Measurable fun p : ℝ × ℝ => ((x, p.2), p.1))
-          exact this.aemeasurable
-      _ = ∫⁻ t in I, ∫⁻ x in I, ∫⁻ y in I, Φ x y t := by
-          refine lintegral_lintegral_swap ?_
-          have : Measurable (Function.uncurry fun x t => ∫⁻ y in I, Φ x y t) :=
-            Measurable.lintegral_prod_right' (f := fun p : (ℝ × ℝ) × ℝ => Φ p.1.1 p.2 p.1.2) hΦm
-          exact this.aemeasurable
-  -- Step E
-  have hE : ∀ t ∈ I, ∫⁻ x in I, ∫⁻ y in I, Φ x y t ≤
-      G t * ENNReal.ofReal (q t * ∫ x in I, q x) := by
-    intro t ht
-    have hpt : ∀ x ∈ I, ∫⁻ y in I, Φ x y t =
-        (Ioc t β).indicator (fun x => G t * ∫⁻ y in Ico α t, K x y) x := by
-      intro x hx
-      by_cases h : t < x
-      · rw [indicator_of_mem (show x ∈ Ioc t β from ⟨h, hx.2⟩)]
-        have e : ∀ y, Φ x y t = (Iio t).indicator (fun y => G t * K x y) y := by
-          intro y; simp only [hΦ, indicator, mem_Iio, h, and_true]
-        simp_rw [e]
-        have hsub : Iio t ∩ I = Ico α t := by
-          ext y; simp only [mem_inter_iff, mem_Iio, hI, mem_Icc, mem_Ico]
-          constructor
-          · rintro ⟨h1, h2, _⟩; exact ⟨h2, h1⟩
-          · rintro ⟨h1, h2⟩; exact ⟨h2, h1, h2.le.trans ht.2⟩
-        rw [lintegral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
-          hsub, lintegral_const_mul _ (hKy x)]
-      · rw [indicator_of_notMem (show x ∉ Ioc t β from fun hh => h hh.1)]
-        simp [hΦ, h]
-    have hsub : Ioc t β ∩ I = Ioc t β := inter_eq_left.2 fun x hx => ⟨ht.1.trans hx.1.le, hx.2⟩
-    calc ∫⁻ x in I, ∫⁻ y in I, Φ x y t
-        = ∫⁻ x in I, (Ioc t β).indicator (fun x => G t * ∫⁻ y in Ico α t, K x y) x :=
-          setLIntegral_congr_fun measurableSet_Icc hpt
-      _ = ∫⁻ x in Ioc t β, G t * ∫⁻ y in Ico α t, K x y := by
-          rw [lintegral_indicator measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
-            hsub]
-      _ = G t * ∫⁻ x in Ioc t β, ∫⁻ y in Ico α t, K x y :=
-          lintegral_const_mul _ hKm.lintegral_prod_right'
-      _ ≤ G t * ENNReal.ofReal (q t * ∫ x in I, q x) := by
-          gcongr
-          exact lintegral_lintegral_ofReal_sub_mul_le hT hq0 hqc hqd (hH'.monotoneOn _) ht
-  rw [hB]
-  calc ∫⁻ t in I, ∫⁻ x in I, ∫⁻ y in I, Φ x y t
-      ≤ ∫⁻ t in I, ENNReal.ofReal (∫ x in I, q x) * (G t * ENNReal.ofReal (q t)) := by
-        refine setLIntegral_mono' measurableSet_Icc fun t ht => (hE t ht).trans_eq ?_
+    rw [← lintegral_mul_const _ hG, ← hsub, ← Measure.restrict_restrict measurableSet_Ioo,
+      ← lintegral_indicator measurableSet_Ioo]
+    simp only [indicator, mem_Ioo]
+  calc ∫⁻ x in I, ∫⁻ y in I, (∫⁻ t in Ioo y x, G t) * K x y
+      = ∫⁻ x in I, ∫⁻ y in I, ∫⁻ t in I, if y < t ∧ t < x then G t * K x y else 0 :=
+        setLIntegral_congr_fun measurableSet_Icc fun x hx =>
+          setLIntegral_congr_fun measurableSet_Icc fun y hy => hA x hx y hy
+    _ = ∫⁻ t in I, ∫⁻ x in I, ∫⁻ y in I, if y < t ∧ t < x then G t * K x y else 0 :=
+        TauCeti.lintegral_lintegral_lintegral_rotate (k := fun t p =>
+          if p.2 < t ∧ t < p.1 then G t * K p.1 p.2 else 0) hΦm
+    _ = ∫⁻ t in I, G t * ∫⁻ x in Ioc t β, ∫⁻ y in Ico α t, K x y := by
+        refine setLIntegral_congr_fun measurableSet_Icc fun t ht => ?_
+        refine (setLIntegral_setLIntegral_ite_lt ht _).trans (Eq.trans ?_
+          (lintegral_const_mul (G t) (f := fun x => ∫⁻ y in Ico α t, K x y)
+            hKm.lintegral_prod_right'))
+        exact lintegral_congr fun x => lintegral_const_mul _ (hKm.comp measurable_prodMk_left)
+    _ ≤ ∫⁻ t in I, ENNReal.ofReal (∫ x in I, q x) * (G t * ENNReal.ofReal (q t)) := by
+        refine setLIntegral_mono' measurableSet_Icc fun t ht => ?_
+        refine (mul_le_mul_right (lintegral_lintegral_ofReal_sub_mul_le hT hq0 hqc hqd
+          (hH'.monotoneOn _) ht) _).trans_eq ?_
         rw [ENNReal.ofReal_mul (hq0 t ht)]
         ring
     _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
@@ -514,6 +478,79 @@ theorem lintegral_lt_top_of_lintegral_mul_lt_top {X : Type*} [TopologicalSpace X
   rw [hcon, ENNReal.mul_top (ENNReal.ofReal_pos.2 (hq x₀ hx₀)).ne'] at h1
   exact absurd h (not_lt.2 h1)
 
+/-- The local form of the inequality: the estimate for the double integral of `(f x - f y)²` over a
+compact interval in `s`, with a measurable version `G` of `f'² / w`. -/
+private theorem lintegral_lintegral_sq_sub_le_on_Icc {s : Set ℝ} {H H' w f f' : ℝ → ℝ} {T : Set ℝ}
+    {α β : ℝ} (hsub : Icc α β ⊆ s) (hT : T.Countable) (hHc : ContinuousOn H s)
+    (hH : ∀ x ∈ s \ T, HasDerivAt H (H' x) x) (hw : ∀ᵐ x ∂volume.restrict s, 0 < w x)
+    (hwi : LocallyIntegrableOn w s)
+    (hinc : ∀ y ∈ s, ∀ x ∈ s, y ≤ x → ∫ t in y..x, w t ≤ H' x - H' y)
+    (hf'm : AEStronglyMeasurable f' (volume.restrict s))
+    (hf : ∀ y ∈ s, ∀ x ∈ s, ∫ t in y..x, f' t = f x - f y) {G : ℝ → ℝ≥0∞} (hG : Measurable G)
+    (hGf : (fun x => ENNReal.ofReal (f' x ^ 2 / w x)) =ᵐ[volume.restrict s] G) :
+    ∫⁻ x in Icc α β, ∫⁻ y in Icc α β, ENNReal.ofReal ((f x - f y) ^ 2) *
+        (ENNReal.ofReal (Real.exp (-H x)) * ENNReal.ofReal (Real.exp (-H y))) ≤
+      2 * ENNReal.ofReal (∫ x in Icc α β, Real.exp (-H x)) *
+        ∫⁻ t in Icc α β, G t * ENNReal.ofReal (Real.exp (-H t)) := by
+  have hs (y) (hy : y ∈ Icc α β) (x) (hx : x ∈ Icc α β) : Icc y x ⊆ s :=
+    (Icc_subset_Icc hy.1 hx.2).trans hsub
+  have hmono : MonotoneOn H' (Icc α β) := fun y hy x hx hyx => by
+    have h0 : 0 ≤ ∫ t in y..x, w t := intervalIntegral.integral_nonneg_of_ae_restrict hyx
+      ((ae_restrict_of_ae_restrict_of_subset (hs y hy x hx) hw).mono fun t ht => ht.le)
+    linarith [hinc y (hsub hy) x (hsub hx) hyx]
+  refine lintegral_lintegral_le_of_le_lintegral_Ioo_mul hT hG (fun x _ => Real.exp_nonneg _)
+    (Real.continuous_exp.comp_continuousOn (hHc.mono hsub).neg) (fun x hx => ?_) hmono
+    (fun x y => by congr 1; ring) fun y hy x hx hyx => ?_
+  · exact (hH x ⟨hsub (Ioo_subset_Icc_self hx.1), hx.2⟩).neg.exp.congr_deriv (by
+      simp only [Pi.neg_apply]
+      ring)
+  · have hIoo : Ioo y x ⊆ s := Ioo_subset_Icc_self.trans (hs y hy x hx)
+    have hcs := ofReal_sq_intervalIntegral_le_lintegral_mul (D := H' x - H' y) hyx
+      (hf'm.aemeasurable.mono_measure (Measure.restrict_mono hIoo le_rfl))
+      (hwi.aestronglyMeasurable.aemeasurable.mono_measure (Measure.restrict_mono hIoo le_rfl))
+      (ae_restrict_of_ae_restrict_of_subset hIoo hw)
+      ((intervalIntegrable_iff_integrableOn_Icc_of_le hyx).2
+        (hwi.integrableOn_compact_subset (hs y hy x hx) isCompact_Icc))
+      (hinc y (hsub hy) x (hsub hx) hyx)
+    rwa [hf y (hsub hy) x (hsub hx),
+      lintegral_congr_ae (ae_restrict_of_ae_restrict_of_subset hIoo hGf)] at hcs
+
+/-- A primitive `f` of `f'` is continuous on the compact intervals in `s` if the integral of
+`f'² / w` with the weight `exp (-H)` is finite. -/
+private theorem continuousOn_Icc_of_lintegral_mul_lt_top {s : Set ℝ} {H w f f' : ℝ → ℝ} {α β : ℝ}
+    (hsub : Icc α β ⊆ s) (hHc : ContinuousOn H s) (hw : ∀ᵐ x ∂volume.restrict s, 0 < w x)
+    (hwi : LocallyIntegrableOn w s) (hf'm : AEStronglyMeasurable f' (volume.restrict s))
+    (hf : ∀ y ∈ s, ∀ x ∈ s, ∫ t in y..x, f' t = f x - f y)
+    (hfin : ∫⁻ t in s, ENNReal.ofReal (f' t ^ 2 / w t) * ENNReal.ofReal (Real.exp (-H t)) < ∞) :
+    ContinuousOn f (Icc α β) := by
+  rcases lt_or_ge β α with hab | hab
+  · rw [Icc_eq_empty hab.not_ge]
+    exact continuousOn_empty _
+  have hIoo : Ioo α β ⊆ s := Ioo_subset_Icc_self.trans hsub
+  have hGfin : ∫⁻ t in Icc α β, ENNReal.ofReal (f' t ^ 2 / w t) < ∞ :=
+    lintegral_lt_top_of_lintegral_mul_lt_top isCompact_Icc
+      (Real.continuous_exp.comp_continuousOn (hHc.mono hsub).neg) (fun x _ => Real.exp_pos _)
+      ((lintegral_mono_set hsub).trans_lt hfin)
+  have hint : IntervalIntegrable f' volume α β := intervalIntegrable_of_lintegral_div_lt_top hab
+    (hf'm.mono_measure (Measure.restrict_mono hIoo le_rfl))
+    (hwi.aestronglyMeasurable.aemeasurable.mono_measure (Measure.restrict_mono hIoo le_rfl))
+    (ae_restrict_of_ae_restrict_of_subset hIoo hw)
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).2
+      (hwi.integrableOn_compact_subset hsub isCompact_Icc))
+    ((lintegral_mono_set Ioo_subset_Icc_self).trans_lt hGfin)
+  have hprim := intervalIntegral.continuousOn_primitive_interval' hint left_mem_uIcc
+  rw [uIcc_of_le hab] at hprim
+  refine ((continuousOn_const (c := f α)).add hprim).congr fun x hx => ?_
+  exact eq_add_of_sub_eq' (hf α (hsub (left_mem_Icc.2 hab)) x (hsub hx)).symm
+
+/-- The tilted measure as a density with the normalization as a factor in `ℝ≥0∞`. -/
+private theorem Measure.tilted_eq_withDensity_inv_mul {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NeZero μ] {f : α → ℝ} (hf : Integrable (fun x => Real.exp (f x)) μ) :
+    μ.tilted f = μ.withDensity fun x =>
+      (ENNReal.ofReal (∫ x, Real.exp (f x) ∂μ))⁻¹ * ENNReal.ofReal (Real.exp (f x)) := by
+  refine congrArg μ.withDensity (funext fun x => ?_)
+  rw [ENNReal.ofReal_div_of_pos (integral_exp_pos hf), ENNReal.div_eq_inv_mul]
+
 /-- **One-dimensional Brascamp--Lieb inequality** (Talagrand, Eq. (3.158)). Let `s` be an open
 interval, `exp (-H)` integrable on `s` with `H` continuous and differentiable off a countable
 set, and `w > 0` a weight with `∫_y^x w ≤ H' x - H' y` for `y ≤ x` in `s`. If `f` is a primitive of
@@ -535,116 +572,39 @@ theorem memLp_and_variance_le_integral_sq_div_of_tilted
   rcases s.eq_empty_or_nonempty with rfl | hne
   · simp
   set ν : Measure ℝ := volume.restrict s with hν
-  have hν0 : NeZero ν :=
-    ⟨by rw [hν, Ne, Measure.restrict_eq_zero]; exact (hs.measure_pos volume hne).ne'⟩
-  have hZ' : Integrable (fun x => Real.exp (-H x)) ν := hZ
-  have : IsProbabilityMeasure (ν.tilted fun x => -H x) := isProbabilityMeasure_tilted hZ'
-  set Z : ℝ := ∫ x, Real.exp (-H x) ∂ν with hZdef
-  have hZpos : 0 < Z := integral_exp_pos hZ'
-  set Q : ℝ → ℝ≥0∞ := fun x => ENNReal.ofReal (Real.exp (-H x)) with hQ
-  set c : ℝ≥0∞ := ENNReal.ofReal Z with hc'
-  have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 hZpos).ne'
-  have hμeq : ν.tilted (fun x => -H x) = ν.withDensity fun x => c⁻¹ * Q x := by
-    rw [Measure.tilted]
-    congr 1
-    funext x
-    rw [ENNReal.ofReal_div_of_pos hZpos, ENNReal.div_eq_inv_mul]
-  have hprob : IsProbabilityMeasure (ν.withDensity fun x => c⁻¹ * Q x) := by
-    rw [← hμeq]; infer_instance
-  rw [hμeq] at hg ⊢
+  have hν0 : NeZero ν := ⟨Measure.restrict_eq_zero.not.2 (hs.measure_pos volume hne).ne'⟩
+  set Q : ℝ → ℝ≥0∞ := fun x => ENNReal.ofReal (Real.exp (-H x))
+  set c : ℝ≥0∞ := ENNReal.ofReal (∫ x, Real.exp (-H x) ∂ν)
+  have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 (integral_exp_pos hZ)).ne'
+  have hμeq : ν.tilted (fun x => -H x) = ν.withDensity fun x => c⁻¹ * Q x :=
+    Measure.tilted_eq_withDensity_inv_mul hZ
+  have := isProbabilityMeasure_tilted hZ
+  rw [hμeq] at this hg ⊢
   set μ : Measure ℝ := ν.withDensity fun x => c⁻¹ * Q x with hμ
-  have hwm : AEMeasurable w ν := hwi.aestronglyMeasurable.aemeasurable
-  set G : ℝ → ℝ≥0∞ := fun x => ENNReal.ofReal (f' x ^ 2 / w x) with hG
+  set G : ℝ → ℝ≥0∞ := fun x => ENNReal.ofReal (f' x ^ 2 / w x)
   have hGm : AEMeasurable G ν :=
-    ((hf'm.aemeasurable.pow_const 2).div hwm).ennreal_ofReal
-  have hqc : ContinuousOn (fun x => Real.exp (-H x)) s :=
-    Real.continuous_exp.comp_continuousOn hHc.neg
-  have hQm : AEMeasurable Q ν := (hqc.aemeasurable hs.measurableSet).ennreal_ofReal
+    ((hf'm.aemeasurable.pow_const 2).div hwi.aestronglyMeasurable.aemeasurable).ennreal_ofReal
+  have hQm : AEMeasurable Q ν :=
+    ((Real.continuous_exp.comp_continuousOn hHc.neg).aemeasurable hs.measurableSet).ennreal_ofReal
   have hGμ : ∫⁻ t, G t ∂μ < ∞ := hg.lintegral_lt_top
   have hGQ : ∫⁻ t, G t * Q t ∂ν < ∞ := by
-    have h1 := lintegral_withDensity_const_mul (a := c⁻¹) hQm hGm
-    have h2 : ∫⁻ t, G t * Q t ∂ν = c * ∫⁻ t, G t ∂μ := by
-      rw [hμ, h1, ← mul_assoc, ENNReal.mul_inv_cancel hc0 ENNReal.ofReal_ne_top, one_mul]
-    rw [h2]
-    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGμ
+    have h := hGμ
+    rw [hμ, lintegral_withDensity_const_mul hQm hGm] at h
+    exact ENNReal.lt_top_of_mul_ne_top_right h.ne (ENNReal.inv_ne_zero.2 ENNReal.ofReal_ne_top)
   obtain ⟨a, b, hmono, hsub, hU⟩ := exists_monotone_Icc_iUnion_eq hs hc
-  have hint : ∀ n, a n ≤ b n → IntervalIntegrable f' volume (a n) (b n) := by
-    intro n hab
-    have hIoo : Ioo (a n) (b n) ⊆ s := Ioo_subset_Icc_self.trans (hsub n)
-    have hwiK : IntervalIntegrable w volume (a n) (b n) :=
-      (intervalIntegrable_iff_integrableOn_Icc_of_le hab).2
-        (hwi.integrableOn_compact_subset (hsub n) isCompact_Icc)
-    have hfin : ∫⁻ t in Ioo (a n) (b n), G t < ∞ := by
-      refine lt_of_le_of_lt (lintegral_mono_set Ioo_subset_Icc_self) ?_
-      refine lintegral_lt_top_of_lintegral_mul_lt_top isCompact_Icc
-        (hqc.mono (hsub n)) (fun x _ => Real.exp_pos _) ?_
-      exact lt_of_le_of_lt (lintegral_mono_set (hsub n)) hGQ
-    exact intervalIntegrable_of_lintegral_div_lt_top hab
-      (hf'm.mono_measure (Measure.restrict_mono hIoo le_rfl))
-      (hwm.mono_measure (Measure.restrict_mono hIoo le_rfl))
-      (ae_restrict_of_ae_restrict_of_subset hIoo hw) hwiK hfin
-  have hcont : ∀ n, ContinuousOn f (Icc (a n) (b n)) := by
-    intro n
-    by_cases hab : a n ≤ b n
-    · have hprim : ContinuousOn (fun x => ∫ t in a n..x, f' t) (Icc (a n) (b n)) := by
-        have := intervalIntegral.continuousOn_primitive_interval' (hint n hab)
-          (a := a n) (by simp [hab])
-        rwa [uIcc_of_le hab] at this
-      refine ((continuousOn_const (c := f (a n))).add hprim).congr fun x hx => ?_
-      have := hf (a n) (hsub n ⟨le_rfl, hab⟩) x (hsub n hx)
-      change f x = f (a n) + ∫ t in a n..x, f' t
-      linarith
-    · rw [Icc_eq_empty hab]
-      exact continuousOn_empty _
   have hfm : AEMeasurable f ν := by
     have : AEMeasurable f (volume.restrict (⋃ n, Icc (a n) (b n))) :=
-      aemeasurable_iUnion_iff.2 fun n => (hcont n).aemeasurable measurableSet_Icc
+      aemeasurable_iUnion_iff.2 fun n => (continuousOn_Icc_of_lintegral_mul_lt_top (hsub n) hHc hw
+        hwi hf'm hf hGQ).aemeasurable measurableSet_Icc
     rwa [hU] at this
-  have hGG' := hGm.ae_eq_mk
-  have hmonoH : ∀ n, MonotoneOn H' (Icc (a n) (b n)) := by
-    intro n y hy x hx hyx
-    have hyxs : Icc y x ⊆ s := (Icc_subset_Icc hy.1 hx.2).trans (hsub n)
-    have h0 : 0 ≤ ∫ t in y..x, w t :=
-      intervalIntegral.integral_nonneg_of_ae_restrict hyx
-        ((ae_restrict_of_ae_restrict_of_subset hyxs hw).mono fun t ht => ht.le)
-    linarith [hinc y (hsub n hy) x (hsub n hx) hyx]
-  have hqd : ∀ n, ∀ x ∈ Ioo (a n) (b n) \ T,
-      HasDerivAt (fun x => Real.exp (-H x)) (-(H' x * Real.exp (-H x))) x := by
-    intro n x hx
-    have := (hH x ⟨Ioo_subset_Icc_self.trans (hsub n) hx.1, hx.2⟩).neg.exp
-    convert this using 1
-    simp only [Pi.neg_apply]
-    ring
-  have hΔ : ∀ n, ∀ y ∈ Icc (a n) (b n), ∀ x ∈ Icc (a n) (b n), y ≤ x →
-      ENNReal.ofReal ((f x - f y) ^ 2) ≤
-        (∫⁻ t in Ioo y x, hGm.mk G t) * ENNReal.ofReal (H' x - H' y) := by
-    intro n y hy x hx hyx
-    have hyxs : Icc y x ⊆ s := (Icc_subset_Icc hy.1 hx.2).trans (hsub n)
-    have hIoo : Ioo y x ⊆ s := Ioo_subset_Icc_self.trans hyxs
-    have hwiyx : IntervalIntegrable w volume y x :=
-      (intervalIntegrable_iff_integrableOn_Icc_of_le hyx).2
-        (hwi.integrableOn_compact_subset hyxs isCompact_Icc)
-    have hcs := ofReal_sq_intervalIntegral_le_lintegral_mul (D := H' x - H' y) hyx
-      (hf'm.aemeasurable.mono_measure (Measure.restrict_mono hIoo le_rfl))
-      (hwm.mono_measure (Measure.restrict_mono hIoo le_rfl))
-      (ae_restrict_of_ae_restrict_of_subset hIoo hw) hwiyx
-      (hinc y (hsub n hy) x (hsub n hx) hyx)
-    rw [hf y (hsub n hy) x (hsub n hx)] at hcs
-    have e : ∫⁻ t in Ioo y x, G t = ∫⁻ t in Ioo y x, hGm.mk G t :=
-      lintegral_congr_ae (ae_restrict_of_ae_restrict_of_subset hIoo hGG')
-    rwa [e] at hcs
-  have hbound : ∀ n, ∫⁻ x in Icc (a n) (b n), ∫⁻ y in Icc (a n) (b n),
+  have hbound (n) : ∫⁻ x in Icc (a n) (b n), ∫⁻ y in Icc (a n) (b n),
       ENNReal.ofReal ((f x - f y) ^ 2) * (Q x * Q y) ≤ 2 * c * ∫⁻ t, G t * Q t ∂ν := by
-    intro n
-    refine (lintegral_lintegral_le_of_le_lintegral_Ioo_mul hT hGm.measurable_mk
-      (fun x _ => Real.exp_nonneg _) (hqc.mono (hsub n)) (hqd n) (hmonoH n)
-      (fun x y => by congr 1; ring) (hΔ n)).trans ?_
-    have h1 : ENNReal.ofReal (∫ x in Icc (a n) (b n), Real.exp (-H x)) ≤ c :=
-      ENNReal.ofReal_le_ofReal (setIntegral_mono_set hZ
+    refine (lintegral_lintegral_sq_sub_le_on_Icc (hsub n) hT hHc hH hw hwi hinc hf'm hf
+      hGm.measurable_mk hGm.ae_eq_mk).trans (mul_le_mul' (mul_le_mul_right ?_ _) ?_)
+    · exact ENNReal.ofReal_le_ofReal (setIntegral_mono_set hZ
         (ae_of_all _ fun x => (Real.exp_pos _).le) (ae_of_all _ (hsub n)))
-    have e : ∫⁻ t in s, hGm.mk G t * Q t = ∫⁻ t in s, G t * Q t :=
-      lintegral_congr_ae (hGG'.mono fun t ht => by simp only [ht])
-    exact mul_le_mul' (mul_le_mul_right h1 _) ((lintegral_mono_set (hsub n)).trans_eq e)
+    · exact (lintegral_mono_set (hsub n)).trans_eq
+        (lintegral_congr_ae (hGm.ae_eq_mk.mono fun t ht => by simp only [Q, ← ht]))
   have hF : AEMeasurable (Function.uncurry fun x y =>
       ENNReal.ofReal ((f x - f y) ^ 2) * (Q x * Q y)) (ν.prod ν) :=
     (((hfm.comp_fst.sub hfm.comp_snd).pow_const 2).ennreal_ofReal).mul
@@ -653,13 +613,11 @@ theorem memLp_and_variance_le_integral_sq_div_of_tilted
     hmono hU hF hbound
   have hev := evariance_withDensity_le_lintegral_of_lintegral_lintegral_le hQm hc0
     ENNReal.ofReal_ne_top hfm hGm hmain
-  have hfμ : AEStronglyMeasurable f μ :=
-    (hfm.mono_ac (withDensity_absolutelyContinuous _ _)).aestronglyMeasurable
-  refine ⟨(evariance_lt_top_iff_memLp hfμ).1 (hev.trans_lt hGμ), ?_⟩
   have hμac : μ ≪ ν := withDensity_absolutelyContinuous _ _
-  have hg0 : 0 ≤ᵐ[μ] fun x => f' x ^ 2 / w x :=
-    (hμac.ae_le (hw.mono fun x hx => (div_nonneg (sq_nonneg _) hx.le)) :)
-  rw [integral_eq_lintegral_of_nonneg_ae hg0 hg.aestronglyMeasurable]
+  refine ⟨(evariance_lt_top_iff_memLp (hfm.mono_ac hμac).aestronglyMeasurable).1
+    (hev.trans_lt hGμ), ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae
+    (hμac.ae_le (hw.mono fun x hx => div_nonneg (sq_nonneg _) hx.le)) hg.aestronglyMeasurable]
   exact ENNReal.toReal_mono hGμ.ne hev
 
 /-- **Poincaré form of Eq. (3.158).** If `H' x - H' y ≥ m (x - y)` for `y ≤ x` in `s` with

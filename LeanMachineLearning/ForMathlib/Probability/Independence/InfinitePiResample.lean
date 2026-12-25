@@ -199,6 +199,29 @@ theorem integral_compProd_infinitePi_mul_prod {Ω X : Type*} [MeasurableSpace Ω
       refine Finset.prod_congr rfl fun i _ => ?_
       rw [update_of_ne (by omega)]
 
+/-- **Integrating out further points of a sample**, for functions `H` and `v i` of `ω` and of the
+first `n` points of the sample `σ`. -/
+theorem integral_compProd_infinitePi_prefix_mul_prod {Ω X : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace X] {P : Measure Ω} [IsProbabilityMeasure P]
+    {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)] {κ : Kernel Ω (ℕ → X)} [IsMarkovKernel κ]
+    (hκ : ∀ ω, κ ω = Measure.infinitePi fun _ : ℕ => G ω) (hG : Measurable G) {n k : ℕ}
+    {𝕜 : Type*} [RCLike 𝕜] {H : Ω × (Fin n → X) → 𝕜} (hH : Measurable H) {C : ℝ}
+    (hC : ∀ ω (σ : ℕ → X), ‖H (ω, fun j => σ j)‖ ≤ C)
+    {v : Fin k → Ω × (Fin n → X) → X → 𝕜} (hv : ∀ i, Measurable (uncurry (v i))) {D : ℝ}
+    (hD : ∀ i q x, ‖v i q x‖ ≤ D) :
+    ∫ w, H (w.1, fun j => w.2 j) * ∏ i : Fin k, v i (w.1, fun j => w.2 j) (w.2 (n + i)) ∂(P ⊗ₘ κ) =
+      ∫ w, H (w.1, fun j => w.2 j) * ∏ i : Fin k, ∫ x, v i (w.1, fun j => w.2 j) x ∂G w.1
+        ∂(P ⊗ₘ κ) := by
+  have hr : Measurable fun w : Ω × (ℕ → X) => (w.1, fun j : Fin n => w.2 j) := by fun_prop
+  have hup (σ : ℕ → X) (i : ℕ) (y : X) (hi : n ≤ i) :
+      (fun j : Fin n => update σ i y j) = fun j : Fin n => σ j :=
+    funext fun j => update_of_ne (by omega) _ _
+  exact integral_compProd_infinitePi_mul_prod (H := fun w => H (w.1, fun j => w.2 j))
+    (v := fun i w x => v i (w.1, fun j => w.2 j) x) hκ hG (hH.comp hr) (fun w => hC w.1 w.2)
+    (fun ω σ i y hi => by simp only [hup σ i y hi])
+    (fun i => (hv i).comp (hr.prodMap measurable_id)) (fun i w x => hD i _ x)
+    fun i ω σ i' y hi => by simp only [hup σ i' y hi]
+
 /-- **Averages of functions of the first `n` sample points.**  If `σ` is an i.i.d. sequence from the
 random measure `G`, the average of a function of `ω` and of `σ 0, …, σ (n - 1)` is an integral
 against the product of `n` copies of `G ω`. -/

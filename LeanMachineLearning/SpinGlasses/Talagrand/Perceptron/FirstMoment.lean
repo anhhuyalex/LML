@@ -82,9 +82,12 @@ theorem measureReal_feasible_configuration_eq (hN : 0 < N) (σ : Fin N → ℤˣ
     ext g
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_univ_pi, Set.mem_Ici]
     exact forall_congr' fun k => (mul_nonneg_iff_of_pos_left hsqrt).symm
-  rw [measureReal_def, hset, ← Measure.map_apply hmeas (MeasurableSet.univ_pi fun _ =>
-    measurableSet_Ici), map_normalized_constraint_fields_eq_pi_gaussianReal hN (fun _ => σ),
-    Measure.pi_pi]
+  have hμ : (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      {g | ∀ k, 0 ≤ ∑ i, g k i * ((σ i : ℤ) : ℝ)} =
+        ∏ _k : Fin M, gaussianReal 0 1 (Set.Ici 0) := by
+    rw [hset, ← Measure.map_apply hmeas (MeasurableSet.univ_pi fun _ => measurableSet_Ici),
+      map_normalized_constraint_fields_eq_pi_gaussianReal hN (fun _ => σ), Measure.pi_pi]
+  rw [measureReal_def, hμ]
   simp only [TauCeti.Probability.gaussianReal_zero_Ici_zero one_ne_zero, Finset.prod_const,
     Finset.card_univ, Fintype.card_fin]
   rw [ENNReal.toReal_pow, one_div, ENNReal.toReal_inv]

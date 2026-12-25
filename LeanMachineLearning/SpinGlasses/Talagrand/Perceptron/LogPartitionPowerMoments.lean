@@ -33,6 +33,8 @@ open scoped BigOperators NNReal ENNReal Topology
 
 namespace SpinGlasses
 
+open scoped InterpolatingNotation
+
 /-! ### Shifted powers of the free energy -/
 
 /-- The derivative of the shifted power `t ↦ (L⁻¹ * t - a) ^ m`. -/
@@ -46,10 +48,6 @@ theorem hasDerivAt_inv_mul_sub_pow (L a : ℝ) (m : ℕ) (t : ℝ) :
 theorem memLp_abs_snd_interpDisorder (N M : ℕ) (i : Fin (N + 1)) (p : ℝ≥0) :
     MemLp (fun ω : InterpDisorder N M => |ω.2 i|) p (interpDisorderLaw N M) :=
   ((memLp_coord_pi_gaussianReal i p).comp_snd _).norm
-
-/-- The free energy per spin `A(s, ω) = (N + 1)⁻¹ log ∫ exp E_s` of the interpolating system. -/
-local notation "A[" N ", " M ", " u ", " q ", " r "](" s ", " ω ")" => ((N : ℝ) + 1)⁻¹ *
-  Real.log (∫ x, Real.exp (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω x) ∂interpBase N M)
 
 /-- The centered free energy per spin has moments of all orders, and so do its upper bound (the same
 for all `s`) and the upper bound of its derivative in `s` on `[δ, 1 - δ]`. -/

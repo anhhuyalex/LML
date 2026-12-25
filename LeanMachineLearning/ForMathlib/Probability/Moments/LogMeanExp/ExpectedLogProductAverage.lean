@@ -40,6 +40,23 @@ namespace MeasureTheory
 variable {ι S J W : Type*} [Fintype ι] [Nonempty ι] [Fintype S] [Fintype J] [DecidableEq ι]
   [DecidableEq J] [MeasurableSpace W]
 
+omit [Nonempty ι] [DecidableEq J] in
+/-- A Gibbs average of a product of measurable functions of the coordinates is measurable. -/
+theorem measurable_sum_mul_prod {f : W → S → ℝ} (μ : (ι → S) → ℝ)
+    (hfm : ∀ s, Measurable fun w => f w s) (i : J → ι) :
+    Measurable fun w : J → W => ∑ σ, μ σ * ∏ j, f (w j) (σ (i j)) :=
+  Finset.measurable_sum _ fun _ _ => (Finset.measurable_prod _ fun j _ =>
+    (hfm _).comp (measurable_pi_apply j)).const_mul _
+
+omit [Nonempty ι] in
+/-- The second expansion variable of Lemma 6.5.5 is measurable. -/
+theorem measurable_sum_mul_mul_prod_erase {f : W → S → ℝ} {m : W → ℝ} (μ : (ι → S) → ℝ)
+    (hfm : ∀ s, Measurable fun w => f w s) (hmm : Measurable m) (j₀ : J) (x : ι) :
+    Measurable fun w : J → W =>
+      (∑ σ, μ σ * f (w j₀) (σ x)) * ∏ j ∈ univ.erase j₀, m (w j) :=
+  (Finset.measurable_sum _ fun _ _ => ((hfm _).comp (measurable_pi_apply j₀)).const_mul _).mul
+    (Finset.measurable_prod _ fun j _ => hmm.comp (measurable_pi_apply j))
+
 /-- **The expected-logarithm inequality of Lemma 6.5.5**, with the expansion hypotheses of the
 logarithm stated for the three random variables: `|b X| < 1` almost surely and
 `log (1 - |b X|)` integrable (the book is silent on the integrability, and states `≤ 1` instead of
@@ -76,19 +93,10 @@ theorem expected_log_product_average_combination_nonpos (Qb : Measure ℝ) [IsPr
       ((card J : ℝ) - 1) * ∫ z : ℝ × (J → W), log (1 + z.1 * ∏ j, m (z.2 j))
         ∂Qb.prod (Measure.pi fun _ : J => Q) ≤ 0 := by
   set Pw : Measure (J → W) := Measure.pi (fun _ : J => Q) with hPw
-  have hcoord : ∀ (j : J) (s : S), Measurable fun w : J → W => f (w j) s := fun j s =>
-    (hfm s).comp (measurable_pi_apply j)
-  have hmc : ∀ j : J, Measurable fun w : J → W => m (w j) := fun j =>
-    hmm.comp (measurable_pi_apply j)
-  have hGm : ∀ i : J → ι, Measurable fun w : J → W => ∑ σ, μ σ * ∏ j, f (w j) (σ (i j)) :=
-    fun i => Finset.measurable_sum _ fun σ _ =>
-      (Finset.measurable_prod _ fun j _ => hcoord j _).const_mul _
-  have hY2m : ∀ x : ι, Measurable fun w : J → W =>
-      (∑ σ, μ σ * f (w j₀) (σ x)) * ∏ j ∈ univ.erase j₀, m (w j) := fun x =>
-    (Finset.measurable_sum _ fun σ _ => (hcoord j₀ _).const_mul _).mul
-      (Finset.measurable_prod _ fun j _ => hmc j)
+  have hGm := fun i : J → ι => measurable_sum_mul_prod (ι := ι) μ hfm i
+  have hY2m := fun x : ι => measurable_sum_mul_mul_prod_erase μ hfm hmm j₀ x
   have hY3m : Measurable fun w : J → W => ∏ j, m (w j) :=
-    Finset.measurable_prod _ fun j _ => hmc j
+    Finset.measurable_prod _ fun j _ => hmm.comp (measurable_pi_apply j)
   have s1 := fun i : J → ι => hasSum_integral_neg_pow_mul_div Qb Pw (hGm i) (hX1 i).1 (hX1 i).2
   have s2 := fun x : ι => hasSum_integral_neg_pow_mul_div Qb Pw (hY2m x) (hX2 x).1 (hX2 x).2
   have s3 := hasSum_integral_neg_pow_mul_div Qb Pw hY3m hX3.1 hX3.2

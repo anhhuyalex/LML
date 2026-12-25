@@ -102,6 +102,33 @@ theorem lintegral_comp_sum_pi_poissonMeasure (F : ℕ → ℝ≥0∞) :
       ∫⁻ m, F m ∂poissonMeasure (∑ C, r C) :=
   (hasLaw_sum_pi_poissonMeasure r).lintegral_comp (measurable_from_nat (f := F)).aemeasurable
 
+/-- **Pooling the marks of independent blocks.** If the average of `G n` over one i.i.d. family of
+marks indexed by all pairs `(C, k)` is `K (∑ n_C)`, then for independent blocks `(N_C, (X_{C,k})_k)`
+with `N_C ~ Po(r_C)` the average of `F(∑ N_C) G(N, X)` is that of `F(N) K(N)`, `N ~ Po(∑ r_C)`. -/
+private theorem lintegral_mul_pi_poisson_infinitePi_eq (F K : ℕ → ℝ≥0∞)
+    {G : (M → ℕ) → (M → ℕ → T) → ℝ≥0∞} (hG : ∀ n, Measurable (G n))
+    (hK : ∀ n : M → ℕ, ∫⁻ x : (_ : M) × ℕ → T, G n (fun C k => x ⟨C, k⟩)
+      ∂Measure.infinitePi (fun _ => ν) = K (∑ C, n C)) :
+    ∫⁻ ω, F (∑ C, (ω C).1) * G (fun C => (ω C).1) (fun C => (ω C).2)
+        ∂Measure.pi (fun C : M => (poissonMeasure (r C)).prod
+          (Measure.infinitePi fun _ : ℕ => ν)) =
+      ∫⁻ m, F m * K m ∂poissonMeasure (∑ C, r C) := by
+  have hmp := measurePreserving_arrowProdEquivProdArrow ℕ (ℕ → T) M
+    (fun C => poissonMeasure (r C)) (fun _ => Measure.infinitePi fun _ : ℕ => ν)
+  rw [← hmp.symm.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
+  have hsymm (z : (M → ℕ) × (M → ℕ → T)) :
+      (MeasurableEquiv.arrowProdEquivProdArrow ℕ (ℕ → T) M).symm z = fun C => (z.1 C, z.2 C) := rfl
+  simp only [hsymm]
+  rw [lintegral_prod _ (measurable_from_prod_countable_right fun n => by
+    dsimp only; exact (hG n).const_mul _).aemeasurable]
+  refine (lintegral_congr fun n => ?_).trans
+    (lintegral_comp_sum_pi_poissonMeasure r fun m => F m * K m)
+  have hcurry := Measure.infinitePi_map_piCurry (κ := fun _ : M => ℕ) (X := fun _ _ => T)
+    (fun _ _ => ν)
+  refine (lintegral_const_mul _ (hG n)).trans (congrArg (F (∑ C, n C) * ·) ?_)
+  rw [← hK n, ← Measure.infinitePi_eq_pi, ← hcurry, lintegral_map_equiv]
+  rfl
+
 /-- **Compound Poisson blocks, product functional.** For independent blocks `(N_C, (X_{C,k})_k)`
 with `N_C ~ Po(r_C)` and i.i.d. marks of law `ν`,
 `E[F(∑ N_C) ∏_C ∏_{k < N_C} h(X_{C,k})] = E[F(N) (E h)^N]` with `N ~ Po(∑ r_C)`. -/
@@ -111,28 +138,13 @@ theorem lintegral_mul_prod_pi_poisson_infinitePi (F : ℕ → ℝ≥0∞) {h : T
         ∂Measure.pi (fun C : M => (poissonMeasure (r C)).prod
           (Measure.infinitePi fun _ : ℕ => ν)) =
       ∫⁻ m, F m * (∫⁻ y, h y ∂ν) ^ m ∂poissonMeasure (∑ C, r C) := by
-  have hmp := measurePreserving_arrowProdEquivProdArrow ℕ (ℕ → T) M
-    (fun C => poissonMeasure (r C)) (fun _ => Measure.infinitePi fun _ : ℕ => ν)
-  rw [← hmp.symm.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
-  have hsymm : ∀ z : (M → ℕ) × (M → ℕ → T),
-      (MeasurableEquiv.arrowProdEquivProdArrow ℕ (ℕ → T) M).symm z = fun C => (z.1 C, z.2 C) :=
-    fun z => rfl
-  simp only [hsymm]
-  have hblock : ∀ n : M → ℕ, Measurable fun t : M → ℕ → T =>
-      ∏ C, ∏ k ∈ range (n C), h (t C k) := fun n =>
-    Finset.measurable_prod _ fun C _ => Finset.measurable_prod _ fun k _ =>
-      hh.comp ((measurable_pi_apply k).comp (measurable_pi_apply C))
-  rw [lintegral_prod _ (measurable_from_prod_countable_right fun n => by
-    dsimp only; exact (hblock n).const_mul _).aemeasurable]
-  have hin : ∀ n : M → ℕ, ∫⁻ t, F (∑ C, n C) * ∏ C, ∏ k ∈ range (n C), h (t C k)
-      ∂Measure.pi (fun _ : M => Measure.infinitePi fun _ : ℕ => ν) =
-        F (∑ C, n C) * (∫⁻ y, h y ∂ν) ^ (∑ C, n C) := fun n => by
-    rw [lintegral_const_mul _ (hblock n), lintegral_fintype_prod_eq_prod
-      (f := fun C (x : ℕ → T) => ∏ k ∈ range (n C), h (x k)) fun C =>
-        (Finset.measurable_prod _ fun k _ => hh.comp (measurable_pi_apply k)).aemeasurable]
-    simp_rw [lintegral_prod_infinitePi_const ν _ hh, card_range, prod_pow_eq_pow_sum]
-  exact (lintegral_congr fun n => hin n).trans
-    (lintegral_comp_sum_pi_poissonMeasure r fun m => F m * (∫⁻ y, h y ∂ν) ^ m)
+  refine lintegral_mul_pi_poisson_infinitePi_eq ν r F (fun m => (∫⁻ y, h y ∂ν) ^ m)
+    (G := fun n t => ∏ C, ∏ k ∈ range (n C), h (t C k)) (fun n => by fun_prop) fun n => ?_
+  have e (x : (_ : M) × ℕ → T) : ∏ C, ∏ k ∈ range (n C), h (x ⟨C, k⟩) =
+      ∏ p ∈ univ.sigma fun C => range (n C), h (x p) := by rw [prod_sigma]
+  simp_rw [e]
+  rw [lintegral_prod_infinitePi_const ν _ hh, card_sigma]
+  simp only [card_range]
 
 /-- **Compound Poisson blocks, sum functional.** For independent blocks `(N_C, (X_{C,k})_k)` with
 `N_C ~ Po(r_C)` and i.i.d. marks of law `ν`,
@@ -146,77 +158,19 @@ theorem lintegral_mul_prod_mul_sum_pi_poisson_infinitePi (F : ℕ → ℝ≥0∞
           (Measure.infinitePi fun _ : ℕ => ν)) =
       ∫⁻ m, F m * m * (∫⁻ y, h y * g y ∂ν) * (∫⁻ y, h y ∂ν) ^ (m - 1)
         ∂poissonMeasure (∑ C, r C) := by
-  classical
-  have hmp := measurePreserving_arrowProdEquivProdArrow ℕ (ℕ → T) M
-    (fun C => poissonMeasure (r C)) (fun _ => Measure.infinitePi fun _ : ℕ => ν)
-  rw [← hmp.symm.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
-  have hsymm : ∀ z : (M → ℕ) × (M → ℕ → T),
-      (MeasurableEquiv.arrowProdEquivProdArrow ℕ (ℕ → T) M).symm z = fun C => (z.1 C, z.2 C) :=
-    fun z => rfl
-  simp only [hsymm]
-  have hmeas : ∀ (φ : T → ℝ≥0∞), Measurable φ → ∀ (C : M) (m : ℕ),
-      Measurable fun x : ℕ → T => ∏ k ∈ range m, φ (x k) :=
-    fun φ hφ C m => Finset.measurable_prod _ fun k _ => hφ.comp (measurable_pi_apply k)
-  have hmeas' : ∀ (C : M) (m : ℕ), Measurable fun x : ℕ → T => ∑ k ∈ range m, g (x k) :=
-    fun C m => Finset.measurable_sum _ fun k _ => hg.comp (measurable_pi_apply k)
-  have hP : ∀ n : M → ℕ, Measurable fun t : M → ℕ → T => ∏ C, ∏ k ∈ range (n C), h (t C k) :=
-    fun n => Finset.measurable_prod _ fun C _ => (hmeas h hh C (n C)).comp (measurable_pi_apply C)
-  have hS : ∀ n : M → ℕ, Measurable fun t : M → ℕ → T => ∑ C, ∑ k ∈ range (n C), g (t C k) :=
-    fun n => Finset.measurable_sum _ fun C _ => (hmeas' C (n C)).comp (measurable_pi_apply C)
-  have hblock : ∀ n : M → ℕ, Measurable fun t : M → ℕ → T =>
-      (∏ C, ∏ k ∈ range (n C), h (t C k)) * ∑ C, ∑ k ∈ range (n C), g (t C k) :=
-    fun n => (hP n).mul (hS n)
-  rw [lintegral_prod _ (measurable_from_prod_countable_right fun n => by
-    dsimp only; exact ((hP n).const_mul _).mul (hS n)).aemeasurable]
-  set a := ∫⁻ y, h y ∂ν
-  set b := ∫⁻ y, h y * g y ∂ν
-  have hin : ∀ n : M → ℕ, ∫⁻ t, F (∑ C, n C) * (∏ C, ∏ k ∈ range (n C), h (t C k)) *
-      ∑ C, ∑ k ∈ range (n C), g (t C k)
-      ∂Measure.pi (fun _ : M => Measure.infinitePi fun _ : ℕ => ν) =
-        F (∑ C, n C) * (∑ C, n C : ℕ) * b * a ^ (∑ C, n C - 1) := fun n => by
-    simp_rw [mul_assoc]
-    rw [lintegral_const_mul _ (hblock n)]
-    have hdist : ∀ t : M → ℕ → T, (∏ C, ∏ k ∈ range (n C), h (t C k)) *
-        ∑ C, ∑ k ∈ range (n C), g (t C k) =
-          ∑ C, (∏ C, ∏ k ∈ range (n C), h (t C k)) * ∑ k ∈ range (n C), g (t C k) :=
-      fun t => mul_sum _ _ _
-    simp_rw [hdist]
-    rw [lintegral_finsetSum (f := fun C (t : M → ℕ → T) => (∏ C, ∏ k ∈ range (n C), h (t C k)) *
-      ∑ k ∈ range (n C), g (t C k)) _ fun C _ => (hP n).mul
-        ((hmeas' C (n C)).comp (measurable_pi_apply C))]
-    have hC : ∀ C, ∫⁻ t, (∏ C, ∏ k ∈ range (n C), h (t C k)) * ∑ k ∈ range (n C), g (t C k)
-        ∂Measure.pi (fun _ : M => Measure.infinitePi fun _ : ℕ => ν) =
-          n C * b * a ^ (∑ C, n C - 1) := fun C => by
-      have hprod : ∀ t : M → ℕ → T, (∏ C, ∏ k ∈ range (n C), h (t C k)) *
-          ∑ k ∈ range (n C), g (t C k) = ∏ C', (fun C' (x : ℕ → T) =>
-            (∏ k ∈ range (n C'), h (x k)) *
-              (if C' = C then ∑ k ∈ range (n C'), g (x k) else 1)) C' (t C') := fun t => by
-        rw [prod_mul_distrib, prod_ite_eq' univ C]
-        simp
-      simp_rw [hprod]
-      have hψ : ∀ C', Measurable fun x : ℕ → T => (∏ k ∈ range (n C'), h (x k)) *
-          (if C' = C then ∑ k ∈ range (n C'), g (x k) else 1) := fun C' => by
-        by_cases hC' : C' = C
-        · subst hC'; simp only [↓reduceIte]; exact (hmeas h hh C' (n C')).mul (hmeas' C' (n C'))
-        · simpa [hC'] using hmeas h hh C' (n C')
-      rw [lintegral_fintype_prod_eq_prod (f := fun C' (x : ℕ → T) => (∏ k ∈ range (n C'), h (x k)) *
-        (if C' = C then ∑ k ∈ range (n C'), g (x k) else 1)) fun C' => (hψ C').aemeasurable]
-      rw [← mul_prod_erase univ _ (mem_univ C)]
-      simp only [↓reduceIte]
-      rw [lintegral_prod_mul_sum_infinitePi_const ν _ hg hh, card_range,
-        prod_congr rfl (g := fun C' => a ^ n C') fun C' hC' => by
-          simp only [ne_of_mem_erase hC', ↓reduceIte, mul_one]
-          rw [lintegral_prod_infinitePi_const ν _ hh, card_range]]
-      rcases Nat.eq_zero_or_pos (n C) with h0 | hpos
-      · simp [h0]
-      · rw [prod_pow_eq_pow_sum, mul_assoc, ← pow_add]
-        congr 2
-        rw [← add_sum_erase univ _ (mem_univ C)]
-        omega
-    rw [sum_congr rfl fun C _ => hC C, ← sum_mul, ← sum_mul, ← Nat.cast_sum]
-    ring
-  exact (lintegral_congr fun n => hin n).trans
-    (lintegral_comp_sum_pi_poissonMeasure r fun m => F m * m * b * a ^ (m - 1))
+  simp_rw [mul_assoc (F _)]
+  refine lintegral_mul_pi_poisson_infinitePi_eq ν r F
+    (fun m => m * (∫⁻ y, h y * g y ∂ν) * (∫⁻ y, h y ∂ν) ^ (m - 1))
+    (G := fun n t => (∏ C, ∏ k ∈ range (n C), h (t C k)) * ∑ C, ∑ k ∈ range (n C), g (t C k))
+    (fun n => by fun_prop) fun n => ?_
+  have e (x : (_ : M) × ℕ → T) : (∏ C, ∏ k ∈ range (n C), h (x ⟨C, k⟩)) *
+      ∑ C, ∑ k ∈ range (n C), g (x ⟨C, k⟩) =
+        (∏ p ∈ univ.sigma fun C => range (n C), h (x p)) *
+          ∑ p ∈ univ.sigma fun C => range (n C), g (x p) := by
+    rw [prod_sigma, sum_sigma]
+  simp_rw [e]
+  rw [lintegral_prod_mul_sum_infinitePi_const ν _ hg hh, card_sigma]
+  simp only [card_range]
 
 /-- **Union bound for active blocks.** The probability that some block of a family `𝒞` has a
 nonzero count is at most the sum of the rates. -/

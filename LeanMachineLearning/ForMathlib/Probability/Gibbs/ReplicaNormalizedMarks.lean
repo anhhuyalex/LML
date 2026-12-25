@@ -219,8 +219,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
   intro S ν Q J C_diag C_off
   let U (x : ℝ) := Real.log (W x)
   have hW₀d : Differentiable ℝ W := by simpa only [iteratedDeriv_zero] using hWd 0 (by omega)
-  have hW₁d : Differentiable ℝ (deriv W) := by
-    simpa only [iteratedDeriv_one] using hWd 1 (by omega)
+  have hW₁d : Differentiable ℝ (deriv W) := iteratedDeriv_one (f := W) ▸ hWd 1 (by omega)
   obtain ⟨hU, hU', hU₁, hU₂, hU₂b⟩ := deriv_log_eq_iteratedDeriv_div_self (v := U)
     (fun _ => rfl) (fun x => (hW x).ne') hW₀d hW₁d hB (hQb 1 (by omega)) (hQb 2 (by omega))
   replace hU₁ : deriv U = Q 1 := hU₁
@@ -248,8 +247,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
       (∫ ω, ∫ w, ∫ σ, F w σ ∂(Measure.pi fun _ : L => ν v₀ ω w)
         ∂(Measure.pi fun _ : K => gaussianReal 0 1) ∂P₀) =
       ∫ ω, ∫ w, ∫ σ, F' w σ ∂(Measure.pi fun _ : L => ν v₀ ω w)
-        ∂(Measure.pi fun _ : K => gaussianReal 0 1) ∂P₀ := by
-    simp only [hF]
+        ∂(Measure.pi fun _ : K => gaussianReal 0 1) ∂P₀ := by simp only [hF]
   have hone (g : R → E × ℝ) (w : K → ℝ) (i : R) (k : ℕ) := prod_add_ite_eq_mul_prod_erase
     (fun j r => Q j (S v₀ w (g r))) d i k
   refine h.congr_deriv (congrArg ((1 / 2 : ℝ) * ·) ?_)

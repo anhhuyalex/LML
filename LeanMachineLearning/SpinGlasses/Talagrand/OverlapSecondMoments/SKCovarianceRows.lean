@@ -41,66 +41,6 @@ open Matrix (atMatrix atRowZero atRowOne atRowTwo)
 
 namespace SpinGlasses
 
-section SiteSymmetry
-
-variable (N n : ℕ) (β h q : ℝ)
-  (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-  (hν : skReplicaAverage% N β h ν n)
-
-include hν in
-/-- **Symmetry between sites (Talagrand, Eq. (1.309)), for an arbitrary one-site observable.**
-If `H` is invariant under relabelling the sites, the site average of a one-site observable `ξ`
-of the spins of the `n` replicas, multiplied by `H`, has the same average as the last site. -/
-theorem sk_replica_avg_site_mean (ξ : (Fin n → ℤˣ) → ℝ) (H : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
-    (hH : ∀ (pm : Equiv.Perm (Fin (N + 1))) σ, H (fun r i => σ r (pm i)) = H σ) :
-    ν (fun σ => ((N + 1 : ℝ)⁻¹ * ∑ s : Fin (N + 1), ξ (fun r => σ r s)) * H σ) =
-      ν (fun σ => ξ (fun r => σ r (Fin.last N)) * H σ) := by
-  obtain ⟨-, hsmul, -, -⟩ := sk_replica_avg_calculus N n β h ν hν
-  have hs : ∀ s : Fin (N + 1), ν (fun σ => ξ (fun r => σ r s) * H σ) =
-      ν (fun σ => ξ (fun r => σ r (Fin.last N)) * H σ) := fun s => by
-    have key := sk_replica_site_perm (R := Fin n) N β h (Equiv.swap s (Fin.last N))
-      (fun σ : Fin n → Fin (N + 1) → ℤˣ => ξ (fun r => σ r (Fin.last N)) * H σ)
-    simp only [hH, Equiv.swap_apply_right] at key
-    rw [hν, hν]
-    exact key
-  have hsum := sk_replica_avg_finset_sum N n β h ν hν (Finset.univ : Finset (Fin (N + 1)))
-    (fun _ => (1 : ℝ)) (fun s σ => ξ (fun r => σ r s) * H σ)
-  simp only [one_mul] at hsum
-  have h1 : (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
-      ((N + 1 : ℝ)⁻¹ * ∑ s : Fin (N + 1), ξ (fun r => σ r s)) * H σ) =
-      fun σ => (N + 1 : ℝ)⁻¹ * ∑ s : Fin (N + 1), ξ (fun r => σ r s) * H σ := by
-    funext σ
-    rw [mul_assoc, Finset.sum_mul]
-  rw [h1, sk_replica_avg_smul N n β h ν hν, hsum]
-  simp only [hs, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-  push_cast
-  field_simp
-
-include hν in
-/-- **Site symmetry for a product of an overlap with a site-symmetric observable** (Eq. (1.240)
-in its general form): if `Ψ` is invariant under permutations of the sites, then
-`ν((R_{xy} - q) Ψ) = ν((ε_xε_y - q) Ψ)` where `ε` is the last spin. -/
-theorem sk_overlap_mul_eq_last_site_of_perm (x y : Fin n)
-    (Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
-    (hΨ : ∀ (pm : Equiv.Perm (Fin (N + 1))) σ, Ψ (fun r i => σ r (pm i)) = Ψ σ) :
-    ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ x i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ y i : ℝ)) - q) * Ψ σ) =
-      ν (fun σ => (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) * Ψ σ) := by
-  have key := sk_replica_avg_site_mean N n β h ν hν
-    (fun c : Fin n → ℤˣ => ((c x : ℤˣ) : ℝ) * ((c y : ℤˣ) : ℝ) - q) Ψ hΨ
-  have hpt : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
-      (N + 1 : ℝ)⁻¹ * ∑ s : Fin (N + 1), (((σ x s : ℤˣ) : ℝ) * ((σ y s : ℤˣ) : ℝ) - q) =
-        (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ x i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ y i : ℝ)) - q := fun σ => by
-    have hM : (N + 1 : ℝ) ≠ 0 := by positivity
-    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, dotProduct]
-    push_cast
-    field_simp
-  simpa only [hpt] using key
-
-end SiteSymmetry
-
 /-- **The Taylor step for a pair covariance** (Eq. (1.216) with Lemma 1.8.2). Let `x ≠ y`, let `F`
 be an observable of the old spins, let `f = F (ε_xε_y - q)`, and let `p, r` be conjugate exponents.
 Then `ν(f)` differs from `∑_j w_j b(c_j) 𝔼⟨F (R⁻_j - q)⟩_{old}` by at most
@@ -138,7 +78,7 @@ theorem sk_pair_taylor (N n : ℕ) (β q h : ℝ)
     rw [integral_tanh_pow_mul_z_sqrt_eq, hfix]
   have T := sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h (fixedPoint_mem_Icc hfix)
     (fun σ => F (fun r i => σ r i.castSucc) *
-      (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) hpr
+      (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) hpr _ rfl
   have L := sk_cavity_deriv_zero_pair N n β q h hfix qhat hqhat hxy F
   have Z := sk_cavity_decoupled_pair_zero N β q h hfixz hxy F
   simp only [] at T L Z
@@ -326,8 +266,7 @@ theorem sk_row_conv (m : ℕ)
   refine (abs_sk_avg_sub_avg_le N m β h ν hν fun σ => by
     simpa only [sub_sub_cancel] using
       abs_mul_sub_sub_le (X p₁ p₂ σ) (X r₁ r₂ σ) _ _ _ (hd p₁ p₂ σ) (hd r₁ r₂ σ)).trans_eq ?_
-  rw [hadd (fun σ => _ * |X p₁ p₂ σ| + _ * |X r₁ r₂ σ|), hadd (fun σ => _ * |X p₁ p₂ σ|), hsmul,
-    hsmul, hconst, hX hp, hX hr]
+  simp only [hadd, hsmul, hconst, hX hp, hX hr]
   field_simp
   ring
 
@@ -513,8 +452,9 @@ theorem sk_row_equation (N n : ℕ) (β q h : ℝ)
       funext σ
       rw [sk_overlap_succ_eq_cavity]
       ring
-    rw [h2, add_sub_cancel_left, ← mul_sub, abs_mul, abs_of_pos (by positivity)]
+    rw [h2, add_sub_cancel_left, ← mul_sub, abs_mul]
     gcongr
+    exact (abs_of_pos (by positivity)).le
   · rw [← hDabs]
     exact sk_row_conv N β h q (n + 2) νm hνm ν₂ hν₂ (e.injective.ne (by simpa using hab))
       (e.injective.ne (skCavityReplicaPair_ne j))
@@ -652,9 +592,8 @@ theorem sk_avg_abs_cavity_overlap_mul_rpow_le (hν : skReplicaAverage% N β h ν
     ((Real.mul_rpow_half_le (abs_nonneg ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
       fun i : Fin N => (σ b i.castSucc : ℝ)) - q)) (abs_nonneg ((N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (σ c i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (σ d i.castSucc : ℝ)) - q))
-          p).trans_eq (by rw [Real.rpow_natCast, Real.rpow_natCast, add_div, div_eq_inv_mul,
-            div_eq_inv_mul]))
-  rw [hadd, hsmul, hsmul] at h1
+          p).trans_eq (by simp only [Real.rpow_natCast, div_eq_inv_mul]; rfl))
+  rw [hsmul, hadd] at h1
   linarith [sk_avg_abs_cavity_overlap_sub_pow_le (q := q) hν hν₂ hab p,
     sk_avg_abs_cavity_overlap_sub_pow_le (q := q) hν hν₂ hcd p]
 

@@ -460,8 +460,9 @@ theorem inv_integral_exp_add_neg_mul_sq_norm_add_inner_le (hU : Measurable U)
       simp only [zero_add, Pi.add_apply]
       linarith
   simp only [Pi.add_apply] at hJ
-  rw [integral_add hUν ha, ha0, add_zero, integral_map hm hU.aestronglyMeasurable,
-    mul_div_mul_left _ _ two_ne_zero] at hJ
+  have hsum := integral_add hUν ha
+  rw [ha0, add_zero, integral_map hm hU.aestronglyMeasurable] at hsum
+  rw [hsum, mul_div_mul_left _ _ two_ne_zero] at hJ
   rwa [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _),
     inv_mul_le_iff₀ (integral_exp_pos hψ), mul_comm (∫ v, _)]
 
@@ -523,7 +524,8 @@ theorem integral_exp_half_sq_norm_tilted_ridge_le {ι : Type*} [Fintype ι] (hκ
       refine le_of_eq_of_le ?_ (hub k _)
       rw [real_inner_smul_right, abs_mul, abs_of_nonneg hs0, mul_assoc]
   have he2 (z : E) : ⟪e, s • z⟫ ^ 2 = (2 * κ)⁻¹ * (⟪e, z⟫ * ⟪e, z⟫) := by
-    rw [real_inner_smul_right, mul_pow, hs, inv_pow, Real.sq_sqrt (by positivity), sq ⟪e, z⟫]
+    have hs2 : s ^ 2 = (2 * κ)⁻¹ := by rw [hs, inv_pow, Real.sq_sqrt (by positivity)]
+    rw [real_inner_smul_right, mul_pow, hs2, sq ⟪e, z⟫]
   have heL : MemLp (fun z : E => ⟪e, z⟫) 2 (stdGaussian E) :=
     IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ e) 2 (by norm_num)
   have hei : Integrable (fun z : E => ⟪e, s • z⟫ ^ 2) (stdGaussian E) := by

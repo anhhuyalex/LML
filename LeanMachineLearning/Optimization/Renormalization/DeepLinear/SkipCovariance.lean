@@ -32,6 +32,8 @@ public section
 open Filter Finset MeasureTheory ProbabilityTheory Topology
 open scoped NNReal ENNReal
 
+open Matrix (normalizedGram normalizedGram_posSemidef normalizedGram_symm)
+
 namespace NeuralNetwork.DeepLinear
 
 variable {A : Type*} (Cw : ℝ≥0) {v : ℕ → ℕ → ℝ} (n : ℕ → ℕ) (D : A → Fin (n 0) → ℝ) {k : ℕ → ℝ}

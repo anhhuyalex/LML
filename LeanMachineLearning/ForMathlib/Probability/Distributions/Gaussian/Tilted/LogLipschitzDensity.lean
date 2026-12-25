@@ -167,7 +167,8 @@ private theorem integrable_and_integral_exp_sq_div_add_mul (hv : v ≠ 0) (c : �
   obtain ⟨h1, h2⟩ := integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero
     (v := v) (l := 1 / (4 * v)) (by rw [hlv]; norm_num) c
   refine ⟨h1, ?_⟩
-  rw [h2, hlv, show (1 : ℝ) - 2 * (1 / 4) = 2⁻¹ by norm_num, Real.sqrt_inv, inv_inv]
+  have hs : (Real.sqrt 2⁻¹)⁻¹ = Real.sqrt 2 := by rw [Real.sqrt_inv, inv_inv]
+  rw [h2, hlv, show (1 : ℝ) - 2 * (1 / 4) = 2⁻¹ by norm_num, hs]
   congr 2
   field_simp
 
@@ -234,8 +235,10 @@ theorem integrable_and_integral_exp_mul_abs_mul_le {Y : ℝ → ℝ} (hv : v ≠
         rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (Real.exp_pos _).le (hY0 x))]
         exact hpt x)
   refine ⟨hint, (integral_mono hint (hI1.fun_add hI2) hpt).trans ?_⟩
-  rw [integral_add hI1 hI2, integral_const_mul, integral_const_mul,
-    integral_add (hG b).1 (hG (-b)).1, (hG b).2, (hG (-b)).2, hY1, mul_one]
+  have hsum := integral_add (hG b).1 (hG (-b)).1
+  rw [(hG b).2, (hG (-b)).2] at hsum
+  rw [integral_add hI1 hI2]
+  simp only [integral_const_mul, hsum, hY1, mul_one]
   refine add_le_add (le_of_eq (by rw [hy]; ring_nf)) ?_
   have hexp := exponent_le_of_nonneg (w := v) (a := a) (L := L) (c := 2 * Real.exp (v / 2)) hw hL
   calc Y 0 * Real.exp (-y ^ 2 / (4 * v)) *
@@ -245,7 +248,7 @@ theorem integrable_and_integral_exp_mul_abs_mul_le {Y : ℝ → ℝ} (hv : v ≠
         gcongr
         exact le_exp_of_integral_eq_one_of_le_mul_exp hL hY1 hlip
     _ = 2 * Real.sqrt 2 * Real.exp (L * (2 * Real.exp (v / 2)) - y ^ 2 / (4 * v) + b ^ 2 * v) := by
-        rw [neg_div, Real.exp_neg, Real.exp_add, Real.exp_sub, neg_sq]
+        simp only [neg_div, Real.exp_neg, Real.exp_add, Real.exp_sub, neg_sq]
         ring
     _ ≤ _ := by gcongr
 

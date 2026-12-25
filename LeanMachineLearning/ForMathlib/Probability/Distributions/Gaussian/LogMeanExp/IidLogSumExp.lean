@@ -244,10 +244,10 @@ theorem ae_tendsto_log_sum_exp_gaussian_div_log_card {Ω : Type*} [MeasurableSpa
   · simpa only [add_zero] using h
   · have hi : HasLaw (fun ω => G n ω i) (gaussianReal 0 1) P :=
       (measurePreserving_eval (fun _ : κ n => gaussianReal 0 1) i).hasLaw.comp (hG n)
-    rw [variance_const_mul, hi.variance_eq, variance_id_gaussianReal, mul_pow,
-      sq_sqrt (by positivity)]
-    simp only [NNReal.coe_one, mul_one]
-    exact (by ring : t ^ 2 * (2 * log (Fintype.card (κ n))) = _).le
+    have hv : Var[fun ω => G n ω i; P] = 1 := by
+      rw [hi.variance_eq, variance_id_gaussianReal, NNReal.coe_one]
+    rw [variance_const_mul, hv, mul_pow, sq_sqrt (by positivity)]
+    exact (by ring : t ^ 2 * (2 * log (Fintype.card (κ n))) * 1 = _).le
   · simp only [add_zero]
     exact congrArg (· / _) ((hG n).integral_comp (f := fun g : κ n → ℝ =>
       log (∑ i, exp (t * √(2 * log (Fintype.card (κ n))) * g i)))

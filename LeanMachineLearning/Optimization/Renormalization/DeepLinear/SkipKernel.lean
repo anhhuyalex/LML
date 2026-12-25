@@ -31,6 +31,8 @@ public section
 open Finset MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
 
+open Matrix (normalizedGram normalizedGram_def)
+
 namespace NeuralNetwork.DeepLinear
 
 variable {A : Type*}

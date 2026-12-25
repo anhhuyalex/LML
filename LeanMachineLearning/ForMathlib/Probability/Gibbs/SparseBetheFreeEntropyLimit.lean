@@ -135,8 +135,7 @@ theorem hasDerivAt_sparseBetheFreeEntropy_family (hmin0 : 0 < hmin) (hf : Measur
       refine Asymptotics.IsBigO.of_bound (K₀ * ((r₀ ^ 2)⁻¹) ^ 2) ?_
       filter_upwards [Ioo_mem_nhds (half_lt_self hJ) (by linarith : J < 2 * J)] with x hx
       have h := abs_sparseBetheFreeEntropy_family_sub_le hmin0 hf hfi hh hprob hsupp hfix hJ hx
-      rw [sub_self, sub_zero, smul_zero, sub_zero, Real.norm_eq_abs, norm_pow, Real.norm_eq_abs,
-        sq_abs]
+      simp only [sub_self, sub_zero, smul_zero, Real.norm_eq_abs, abs_pow, sq_abs]
       refine h.trans_eq ?_
       rw [div_pow, sq_abs]
       ring
@@ -162,6 +161,22 @@ theorem integral_pi_fin_two_thermodynamic {x : ℝ} (ν : Measure ℝ) [IsProbab
       (1 + tanh z.1 * tanh z.2 / tanh x ^ 2 * tanh x))]
   refine integral_congr_ae (.of_forall fun z => ?_)
   simp only [div_mul_div_comm, ← sq]
+
+/-- **The decoupled limit**: for laws `ν x` of incoming fields in `[0, x]`, the free entropy
+`Φ (x, ν x)` converges to `𝔼 log 2 cosh f` as `x ↓ 0`. -/
+private theorem tendsto_sparseBetheFreeEntropy_nhdsGT_zero (hf : Measurable f)
+    (hfi : Integrable f ρ) {ν : ℝ → Measure ℝ} (hprob : ∀ x, 0 < x → IsProbabilityMeasure (ν x))
+    (hsupp : ∀ x, 0 < x → ν x (Icc 0 x) = 1) :
+    Tendsto (fun x => sparseBetheFreeEntropy c ρ f x (ν x)) (𝓝[>] 0)
+      (𝓝 (∫ ω, Real.log (2 * Real.cosh (f ω)) ∂ρ)) := by
+  have h0 : Tendsto (fun x : ℝ => 3 * (c : ℝ) * x) (𝓝[>] 0) (𝓝 0) := by
+    have := (continuous_const_mul (3 * (c : ℝ))).tendsto 0
+    simpa only [mul_zero] using this.mono_left nhdsWithin_le_nhds
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => dist_nonneg)
+    (eventually_nhdsWithin_of_forall fun x hx => ?_) h0)
+  have := hprob x hx
+  exact abs_sparseBetheFreeEntropy_sub_le_of_support hf hfi hx
+    ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 (hsupp x hx))
 
 /-- **The thermodynamic integral is the Bethe free entropy** (Krzakala–Zdeborová, Section 4.3):
 for the invariant laws `ν x` of the cavity recursion in positive fields,
@@ -196,35 +211,24 @@ theorem integral_thermodynamic_eq_sparseBetheFreeEntropy (hmin0 : 0 < hmin) (hf 
   have hcont : ContinuousOn F (Icc 0 J) := by
     intro x hx
     rcases hx.1.eq_or_lt' with rfl | hx0
-    · refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun y => dist_nonneg)
-        (g := fun y => 3 * (c : ℝ) * y) (eventually_nhdsWithin_of_forall fun y hy => ?_) ?_)
-      · rcases hy.1.eq_or_lt' with rfl | hy0
-        · simp
-        · have := hprob y hy0
-          have hae : ∀ᵐ u ∂ν y, u ∈ Icc 0 y := (mem_ae_iff_prob_eq_one measurableSet_Icc).2
-            (hsupp y hy0)
-          have h := abs_sparseBetheFreeEntropy_sub_le_of_support (c := c) hf hfi hy0 hae
-          rw [Real.dist_eq, hF0]
-          exact le_of_eq_of_le (by simp only [hF, hy0, ↓reduceIte]) h
-      · have : Tendsto (fun y : ℝ => 3 * (c : ℝ) * y) (𝓝 0) (𝓝 (3 * (c : ℝ) * 0)) :=
-          (continuous_const.mul continuous_id).tendsto 0
-        rw [mul_zero] at this
-        exact this.mono_left nhdsWithin_le_nhds
+    · have h0 : ContinuousWithinAt F (Ioi 0) 0 := by
+        rw [ContinuousWithinAt, hF0]
+        refine (tendsto_sparseBetheFreeEntropy_nhdsGT_zero (c := c) hf hfi hprob hsupp).congr'
+          (eventually_nhdsWithin_of_forall fun y hy => ?_)
+        simp only [hF, mem_Ioi.1 hy, ↓reduceIte]
+      exact (continuousWithinAt_Ioi_iff_Ici.1 h0).mono Icc_subset_Ici_self
     · exact (hderiv x hx0).continuousAt.continuousWithinAt
   have hnn : ∀ x ∈ Ioo 0 J, 0 ≤ g x := fun x hx => by
     have := hprob x hx.1
     have hxt : 0 < tanh x := Real.tanh_pos_iff.2 hx.1
-    have hae' : ∀ᵐ u ∂ν x, u ∈ Icc 0 x := (mem_ae_iff_prob_eq_one measurableSet_Icc).2
-      (hsupp x hx.1)
-    have hae : ∀ᵐ u ∂ν x, 0 ≤ u := hae'.mono fun u hu => hu.1
-    have h1 := (measurePreserving_fst (μ := ν x) (ν := ν x)).quasiMeasurePreserving.ae hae
-    have h2 := (measurePreserving_snd (μ := ν x) (ν := ν x)).quasiMeasurePreserving.ae hae
+    have hae := (mem_ae_iff_prob_eq_one measurableSet_Icc).2 (hsupp x hx.1)
     refine mul_nonneg (by positivity) ?_
     rw [integral_pi_fin_two_thermodynamic (ν x)]
     refine integral_nonneg_of_ae ?_
-    filter_upwards [h1, h2] with z hz1 hz2
-    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg_iff.2 hz1
-    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hae,
+      Measure.quasiMeasurePreserving_snd.ae hae] with z hz1 hz2
+    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg_iff.2 hz1.1
+    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2.1
     have hm : 0 ≤ tanh z.1 * tanh z.2 / tanh x ^ 2 := by positivity
     exact div_nonneg (by positivity) (by positivity)
   have hint : IntervalIntegrable g volume 0 J :=

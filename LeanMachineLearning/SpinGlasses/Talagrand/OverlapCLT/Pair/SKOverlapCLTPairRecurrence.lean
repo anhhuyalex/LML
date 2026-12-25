@@ -38,20 +38,17 @@ theorem sk_cavity_fresh_pair_recurrence_uniform
         L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).erase p).Nonempty →
       u₀ ∈ (Finset.univ.filter fun u =>
         L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).erase p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-    let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
-      ∂gaussianReal 0 1) - 2 * q + 1
-    let cls : Finset J := Finset.univ.filter fun u =>
-      L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
+      ∀ U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ,
+        U = skReplicaOverlapStat% (N + 1) N q L S a b →
+      ∀ ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, (∀ f, ν f = ∫ g, ∫ σ, f σ
+        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+      ∀ α : ℝ,
+        α = (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 →
     |(1 - β ^ 2 * α) * ν (fun σ => ∏ j, U j σ) -
-      (α / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ) *
+      (α / (N + 1 : ℝ)) * (((univ.filter fun u =>
+        L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).card - 1 : ℕ) : ℝ) *
         ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, U j σ)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨C₁, hC₁, hfeed⟩ := sk_cavity_fresh_pair_feedback_uniform hΘ L S p hLp hSp a b hord
@@ -66,16 +63,24 @@ theorem sk_cavity_fresh_pair_recurrence_uniform
     fun hm => Finset.ne_of_mem_erase (href (Finset.card_pos.1
       (by rw [Finset.card_erase_of_mem hpcls]; exact Nat.pos_of_ne_zero hm)))
   refine ⟨C + C₁ + C₂, by positivity, ?_⟩
-  intro β h q hx N Esk U ν α cls
+  intro β h q hx N U hU ν hν α hα1
   have hfix := hΘ.fixedPoint hx
+  have hα2 : 1 - 2 * q + ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 =
+      α := by
+    rw [hα1]
+    ring
   have hα : |α| ≤ 1 := by
+    rw [hα1]
     have hh := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
     exact abs_le.mpr ⟨by linarith only [hh.1], hh.2⟩
-  have h := hrec β h q hx N (X := 0) (hα.trans (by norm_num)) hα
-    (by rw [add_zero]; exact hfeed β h q hx N)
-    (hterm β h q hx N a b (fun j hL hS => (hord j hL hS).ne) (fun _ u hL hS hab =>
+  have h := hrec β h q hx N U hU _ rfl _ (fun _ _ => rfl) ν hν (X := 0) (hα.trans (by norm_num)) hα
+    (by
+      rw [add_zero, ← hα2]
+      exact hfeed β h q _ hx rfl N _ rfl _ (fun _ _ => rfl) ν hν)
+    (hterm β h q _ hx rfl N a b (fun j hL hS => (hord j hL hS).ne) (fun _ u hL hS hab =>
       lt_asymm (hord p hLp hSp) (by rw [hab.1, hab.2]; exact hord u hL hS))
-      (by simp only [hSp, ite_true, α]) (by simp [hSp]) href)
+      _ _ ν rfl (fun _ _ => rfl) hν
+      (by simp only [hSp, ite_true, hα1]) (by simp [hSp]) href)
   rwa [sub_zero] at h
 
 end SpinGlasses

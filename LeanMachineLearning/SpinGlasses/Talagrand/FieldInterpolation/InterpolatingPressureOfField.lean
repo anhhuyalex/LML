@@ -177,9 +177,13 @@ private lemma integral_affine_sub_mul_sub {Ω : Type*} [MeasurableSpace Ω] {P :
   have h1 : Integrable (fun ω => c * (S ω * (D ω - G ω)) - r * (R ω * (D ω - G ω))) P :=
     (hS.const_mul c).sub (hR.const_mul r)
   have h2 : Integrable (fun ω => r * q * (D ω - G ω)) P := (hD.sub hG).const_mul _
-  rw [← integral_sub hD hG, ← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
-    ← integral_sub (hS.const_mul c) (hR.const_mul r), ← integral_add h1 h2]
-  exact integral_congr_ae (ae_of_all _ fun ω => by ring)
+  calc _ = ∫ ω, (c * (S ω * (D ω - G ω)) - r * (R ω * (D ω - G ω)) + r * q * (D ω - G ω)) ∂P :=
+        integral_congr_ae (ae_of_all _ fun ω => by ring)
+    _ = ∫ ω, (c * (S ω * (D ω - G ω)) - r * (R ω * (D ω - G ω))) ∂P +
+          ∫ ω, r * q * (D ω - G ω) ∂P := integral_add h1 h2
+    _ = _ := by
+        rw [integral_sub (hS.const_mul c) (hR.const_mul r)]
+        simp only [integral_const_mul, integral_sub hD hG]
 
 /-- **Gaussian integration by parts on the energy derivative, with a function of the free energy**
 (Theorem 5.5.8, `I + II`, and Chapter 2, (2.107)--(2.108)). For `0 < s < 1`, `q ∈ [0, 1]`, `r ≥ 0`
@@ -234,9 +238,11 @@ theorem integral_interpEnergyDeriv_mul_comp_log_ibp
     (by fun_prop) (fun _ => abs_overlap_le_one) (hg'.sub hgi)
   simp only [Pi.sub_apply] at hP hR
   simp only [integral_interpEnergyDeriv_mul_eq hV q r s, integral_interp_regrouped_pair_eq hV q r s]
-  rw [integral_sub (integrable_finsetSum _ fun k _ => (hf k).1) he.1,
-    integral_finsetSum _ fun k _ => (hf k).1, Finset.sum_congr rfl fun k _ => (hf k).2, mul_sub,
-    he.2, integral_add hgi hR, ← Finset.mul_sum, ← integral_finsetSum _ fun k _ => hP k]
+  have hfield := (integral_finsetSum Finset.univ fun k _ => (hf k).1).trans
+    ((Finset.sum_congr rfl fun k _ => (hf k).2).trans ((Finset.mul_sum _ _ _).symm.trans
+      (congrArg _ (integral_finsetSum Finset.univ fun k _ => hP k).symm)))
+  have hext := he.2.trans (congrArg _ (integral_add hgi hR))
+  rw [integral_sub (integrable_finsetSum _ fun k _ => (hf k).1) he.1, mul_sub, hfield, hext]
   have hS := integrable_finsetSum Finset.univ fun k _ => hP k
   simp only [← Finset.sum_mul] at hS ⊢
   rw [integral_affine_sub_mul_sub _ r q hS hR hg' hgi]
