@@ -8,12 +8,13 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
+import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
 # Existence of the pressure of a lattice field with bounded spins
 
-For a translation-invariant pair coupling `J` on `ℤ^ι` whose first moment
-`∑ v, |J s(0, v)| * |v i|` is finite, and a finite single-site measure `ρ` with bounded support, the
+For a translation-invariant, absolutely summable pair coupling `J` on `ℤ^ι` and a finite
+single-site measure `ρ` with bounded support, the
 pressure `log Z_n / |Λ_n|` of the free-boundary system on the boxes `Λ_n` converges as all the sides
 tend to infinity. No sign condition is imposed on the couplings. Ising spins in an external field
 are the case `ρ = e^h δ₁ + e^{-h} δ₋₁`.
@@ -279,7 +280,7 @@ private lemma sum_sum_abs_le_tsum_mul (j : (ι → ℤ) → ℝ) (n : ι → ℕ
 
 /-- **Existence of the pressure** (thermodynamic limit) for a lattice field with bounded spins and a
 translation-invariant coupling of finite first moment, with free boundary conditions. -/
-theorem exists_tendsto_log_partitionFunction_box_div (J : Sym2 (ι → ℤ) → ℝ)
+private lemma exists_tendsto_box_div_of_summable_mul (J : Sym2 (ι → ℤ) → ℝ)
     (hJ : ∀ (v : ι → ℤ) e, J (e.map (· + v)) = J e)
     (hsum : ∀ i, Summable fun v : ι → ℤ ↦ |J s(0, v)| * |(v i : ℝ)|) (hρ : ∀ᵐ x ∂ρ, |x| ≤ R) :
     ∃ p, Tendsto (fun n : ι → ℕ ↦
@@ -311,5 +312,90 @@ theorem exists_tendsto_log_partitionFunction_box_div (J : Sym2 (ι → ℤ) → 
   refine h.trans (mul_le_mul_of_nonneg_left ?_ (sq_nonneg R))
   rw [sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ congrArg abs (htrans x y)]
   exact sum_sum_abs_le_tsum_mul (fun v ↦ J s(0, v)) n i a b (hsum i)
+
+omit [DecidableEq ι] in
+/-- A coupling `J'` that agrees with `J` except on pairs whose difference lies where `J s(0, ·)` has
+total mass at most `ε` changes the pressure of every box by at most `R ^ 2 / 2 * ε`. -/
+private lemma abs_log_partitionFunction_box_div_sub_le (J J' : Sym2 (ι → ℤ) → ℝ)
+    (f : (ι → ℤ) → ℝ) (hf : Summable f) (hf0 : ∀ v, 0 ≤ f v)
+    (h : ∀ x y, |J s(x, y) - J' s(x, y)| ≤ f (y - x)) (hρ : ∀ᵐ x ∂ρ, |x| ≤ R)
+    (s : Finset (ι → ℤ)) :
+    |Real.log (partitionFunction (J ∘ Sym2.map ((↑) : s → ι → ℤ)) ρ).toReal / s.card -
+        Real.log (partitionFunction (J' ∘ Sym2.map ((↑) : s → ι → ℤ)) ρ).toReal / s.card| ≤
+      R ^ 2 / 2 * ∑' v, f v := by
+  have hrow (x : ι → ℤ) : ∑ y ∈ s, f (y - x) ≤ ∑' v, f v := by
+    have h := sum_le_hasSum (s.map (Equiv.subRight x).toEmbedding) (fun v _ ↦ hf0 v) hf.hasSum
+    rwa [sum_map] at h
+  have hB : 0 ≤ R ^ 2 / 2 * ∑' v, f v := mul_nonneg (by positivity) (tsum_nonneg hf0)
+  rw [← sub_div, abs_div, Nat.abs_cast]
+  refine div_le_of_le_mul₀ (Nat.cast_nonneg _) hB ?_
+  refine (abs_log_partitionFunction_sub_le _ _ hρ).trans ?_
+  rw [mul_assoc, mul_comm (∑' v, f v), ← nsmul_eq_mul, ← sum_const]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  simp only [Function.comp_apply, Sym2.map_mk]
+  rw [sum_coe_sort s (fun x ↦ ∑ y : s, |J s(x, ↑y) - J' s(x, ↑y)|)]
+  refine sum_le_sum fun x _ ↦ ?_
+  rw [sum_coe_sort s (fun y ↦ |J s(x, y) - J' s(x, y)|)]
+  exact (sum_le_sum fun y _ ↦ h x y).trans (hrow x)
+
+/-- **The pressure exists** for every translation-invariant, absolutely summable pair coupling and
+every finite single-site measure with bounded support. The limit is taken over boxes all of whose
+sides tend to infinity, and the couplings may have either sign. -/
+theorem exists_tendsto_log_partitionFunction_box_div (J : Sym2 (ι → ℤ) → ℝ)
+    (hJ : ∀ (v : ι → ℤ) e, J (e.map (· + v)) = J e)
+    (hsum : Summable fun v : ι → ℤ ↦ |J s(0, v)|) (hρ : ∀ᵐ x ∂ρ, |x| ≤ R) :
+    ∃ p, Tendsto (fun n : ι → ℕ ↦
+      Real.log (partitionFunction (J ∘ Sym2.map
+        ((↑) : Fintype.piFinset (fun i ↦ Ico (0 : ℤ) (n i)) → ι → ℤ)) ρ).toReal / ∏ i, (n i : ℝ))
+      atTop (𝓝 p) := by
+  -- the coupling cut off at range `r`
+  let Jr (r : ℕ) : Sym2 (ι → ℤ) → ℝ := Sym2.lift
+    ⟨fun x y ↦ if ∀ i, |x i - y i| ≤ r then J s(x, y) else 0, fun x y ↦ by
+      simp only [abs_sub_comm (x _), Sym2.eq_swap]⟩
+  let tail (r : ℕ) (v : ι → ℤ) : ℝ := if ∀ i, |v i| ≤ r then 0 else |J s(0, v)|
+  have htail0 (r v) : 0 ≤ tail r v := by simp only [tail]; split_ifs <;> positivity
+  have htail (r v) : ‖tail r v‖ ≤ |J s(0, v)| := by
+    rw [Real.norm_of_nonneg (htail0 r v)]; exact ite_le_sup _ _ _ |>.trans (by simp)
+  have hlim : Tendsto (fun r ↦ R ^ 2 / 2 * ∑' v, tail r v) atTop (𝓝 0) := by
+    have h := tendsto_tsum_of_dominated_convergence (𝓕 := atTop) (f := tail) (g := 0) hsum
+      (fun v ↦ ?_) (Eventually.of_forall htail)
+    · simpa using h.const_mul (R ^ 2 / 2)
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop (∑ i, (v i).natAbs)] with r hr
+    refine (ite_eq_left fun i ↦ ?_).symm
+    rw [Int.abs_eq_natAbs]
+    exact_mod_cast (single_le_sum (fun j _ ↦ Nat.zero_le (v j).natAbs) (mem_univ i)).trans hr
+  have hfin (r : ℕ) := exists_tendsto_box_div_of_summable_mul (Jr r) (fun v e ↦ ?_) (fun i ↦ ?_) hρ
+  rotate_left
+  · induction e using Sym2.ind with
+    | _ x y =>
+      have h : J s(x + v, y + v) = J s(x, y) := by simpa using hJ v s(x, y)
+      simp [Jr, h]
+  · have hbox := Set.Finite.pi fun _ : ι ↦ Set.finite_Icc (-(r : ℤ)) r
+    refine summable_of_hasFiniteSupport (hbox.subset fun v hv ↦ ?_)
+    have h : ∀ i, |v i| ≤ r := by
+      by_contra h
+      exact hv (by simp [Jr, h])
+    exact fun i _ ↦ abs_le.1 (h i)
+  refine cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_)
+  obtain ⟨r, hr⟩ := (hlim.eventually_lt_const (by positivity : (0 : ℝ) < ε / 3)).exists
+  obtain ⟨p, hp⟩ := hfin r
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff'.1 hp.cauchySeq (ε / 3) (by positivity)
+  refine ⟨N, fun n hn ↦ ?_⟩
+  have happrox (m : ι → ℕ) := abs_log_partitionFunction_box_div_sub_le J (Jr r) (tail r)
+    (Summable.of_norm_bounded hsum (htail r)) (htail0 r) (fun x y ↦ ?_) hρ
+    (Fintype.piFinset fun i ↦ Ico (0 : ℤ) (m i))
+  · simp only [Fintype.card_piFinset, Int.card_Ico, sub_zero, Int.toNat_natCast,
+      Nat.cast_prod] at happrox
+    have h1 := abs_le.1 (happrox n)
+    have h2 := abs_le.1 (happrox N)
+    have h3 := abs_lt.1 (hN n hn)
+    rw [Real.dist_eq, abs_lt]
+    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2]
+  have htrans : J s(x, y) = J s(0, y - x) := by simpa using hJ x s(0, y - x)
+  have habs : (∀ i, |x i - y i| ≤ r) ↔ ∀ i, |(y - x) i| ≤ r := by
+    simp only [Pi.sub_apply, abs_sub_comm]
+  simp only [Jr, tail, Sym2.lift_mk, ← habs]
+  split_ifs <;> simp [htrans]
 
 end TauCeti.LatticeFieldTheory

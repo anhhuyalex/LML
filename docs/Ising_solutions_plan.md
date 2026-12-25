@@ -26,14 +26,18 @@ Tau Ceti's partition function is `2^{-|V|}` times the sum over configurations
 `ForMathlib/Analysis/NearlyAdditive.lean` and
 `ForMathlib/Probability/LatticeFieldTheory/PressureLimit.lean`. This replaces the source's
 `p2N_psi_tendsto`, which goes through Lee–Yang zeros and series (about 4,900 lines outside the
-`Planar` folder), and is more general: any dimension, couplings of either sign with finite first
-moment, any finite single-site measure of bounded support (so also an external field).
+`Planar` folder), and is more general: any dimension, any absolutely summable couplings of either
+sign, any finite single-site measure of bounded support (so also an external field). Finite first
+moment was assumed at first; it is removed by truncating the range.
 
 ## Stage 1: Onsager's formula for `K₁, K₂ ≥ 0`
 
 Source: `3d-ising-lean/Ising/PaperII/Planar` (16 files, 4,605 lines), theorem `p2U_onsager`.
 Port order, one commit per step, each step reusing the library where it can.
 
+   Steps 1 and 2 are now covered for arbitrary layers by
+   `ProbabilityTheory.sum_prod_exp_layered_eq` and `diagonal_exp_mul_walshMatrix`
+   (`ForMathlib/Probability/Moments/SignSum/WalshTransfer.lean`), replacing `p2U_cyl_amp`.
 1. Cylinder partition function and its transfer matrix (`Onsager/Definitions`, `Cyl`, `CylFree`).
    Generalise: a transfer-matrix trace/entry formula for any nearest-neighbour row system on a
    finite row-state type; compare `TauCeti/Analysis/Matrix/Z2Transfer`.
@@ -49,6 +53,10 @@ Port order, one commit per step, each step reusing the library where it can.
    transfer matrix.
    The source layer it replaces: spin and Majorana operators on `Finset (Fin n)` (`TransferMatrices/*`). Check first against
    Tau Ceti `Algebra/TemperleyLieb/EvenClifford` and Mathlib `CliffordAlgebra`.
+Done for step 3: `FermionPair.hamiltonian_smul` (`ForMathlib/Algebra/FermionPair.lean`), the action
+of one pair Hamiltonian, for abstract modes. Left: the momentum modes, the sum of the bonds as a sum
+of pair Hamiltonians, the number-operator weight on pair states, and the product over pairs.
+
 3. Free-fermion factorisation over momenta (`Onsager/Fermi*`, `CylAmp`). Check against Tau Ceti
    `LinearAlgebra/Matrix/Pfaffian`.
 4. Limits and the angular integral (`Onsager/Analysis`, `Main`). Use Stage 0 for the box limit.
@@ -68,26 +76,36 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
   `RootSystem/SimplyConnectedRootDatum/D/SpinWeight.lean`.
 - [x] Row-link diagonalisation: no new lemma needed, it is
   `Real.sum_prod_units_mul_exp_sum_eq` (`ForMathlib/Algebra/BigOperators/HypercubeProduct.lean`).
-- [ ] `walsh S u * walsh T u = walsh (symmDiff S T) u` for `ProbabilityTheory.walsh`
-  (`SignSum/SignCubeChaos.lean`); needed for the in-row bonds. `walsh` is real-valued and indexed by
-  `Finset κ`; a version with values in any commutative ring would serve the complex computation.
+- [x] `ProbabilityTheory.walsh_mul_walsh` added to `SignSum/SignCubeChaos.lean`.
+- [ ] Tau Ceti has a second Walsh theory on `ι → Bool`
+  (`TauCeti/Analysis/Fourier/BooleanCube`, `walshCoeff`). Restate
+  `ProbabilityTheory.walshMatrix_transpose_mul_self` through it, or record why the sign-unit
+  version is kept (LML's spins are `ι → ℤˣ`).
+- [ ] `sum_prod_exp_layered_eq` assumes all layers carry the same weight; layer-dependent weights
+  give an ordered product of matrices. No caller yet.
 - [ ] `fermionCreation_sub_mul_add_mulVec_single` is stated for consecutive modes `i ⋖ j`. For any
   `i < j` the same bilinear flips `i`, `j` with the sign of the occupied modes between them; no
-  caller yet. The closing bond of a periodic row needs the parity operator.
+  caller yet. The closing bond of a periodic row is
+  `fermionCreation_sub_mul_add_mulVec_single_of_isBot_of_isTop`.
 - [ ] `Matrix.fermionCreation` assumes `Fintype ι`; only the sign needs the modes below `i` to be
   finite, so a locally finite order with a least element would allow infinitely many modes; no caller.
 
 - [ ] Define the algebra map `CliffordAlgebra (cliffordForm (2N)) → Matrix (Finset (Fin N)) _ ℂ`
   sending `TauCeti.TemperleyLieb.creation`/`annihilation` to `Matrix.fermionCreation` and its
   transpose, so that Tau Ceti's quadratic-Hamiltonian results apply to the matrices.
+  The Clifford relation it needs is now
+  `Matrix.linearCombination_fermionCreation_add_transpose_mul_self`
+  (`(c†(u) + c(w))² = u ⬝ᵥ w`), so only `CliffordAlgebra.lift` and the change of basis to
+  `cliffordForm` remain. Tau Ceti also has `TauCeti.SpinPolarizationData.cliffordOperator`, the same
+  representation on `ExteriorAlgebra`; an isomorphism to the occupation basis would let one transfer
+  results, but transfer matrices need explicit entries, so the matrices are kept. No caller yet.
 
 - [ ] Periodic form of the transfer-matrix identity (`trace (M ^ (m+1))`), for tori and rings; no
   caller yet. Restate the one-dimensional Ising computations of
   `TauCeti/Analysis/Matrix/Z2Transfer` through the identity.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
   lemmas of `ForMathlib/Analysis/Subadditive.lean`; those assume one-sided inequalities and are not
-  special cases. A one-sided multidimensional version (superadditive, bounded above) would cover
-  ferromagnets without the first-moment bound; no caller yet.
+  special cases. A one-sided multidimensional version (superadditive, bounded above) has no caller.
 - [ ] Unbounded spins (`φ⁴`): needs superstability estimates in place of `|φ| ≤ R`; no caller yet.
 - [ ] Vector-valued spins (`O(n)` models): `TauCeti.LatticeFieldTheory.partitionFunction` is scalar.
 - [ ] Boundary conditions: show periodic and fixed boundary conditions give the same pressure from

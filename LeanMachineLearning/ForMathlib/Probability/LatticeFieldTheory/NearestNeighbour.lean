@@ -79,6 +79,6 @@ theorem exists_tendsto_log_partitionFunction_nearestNeighbourCoupling_div {ρ : 
         ((↑) : Fintype.piFinset (fun i ↦ Ico (0 : ℤ) (n i)) → ι → ℤ)) ρ).toReal / ∏ i, (n i : ℝ))
       atTop (𝓝 p) :=
   exists_tendsto_log_partitionFunction_box_div _ (nearestNeighbourCoupling_map_add_right K)
-    (fun _ ↦ summable_abs_nearestNeighbourCoupling_mul K _) hρ
+    (by simpa using summable_abs_nearestNeighbourCoupling_mul K 1) hρ
 
 end TauCeti.LatticeFieldTheory

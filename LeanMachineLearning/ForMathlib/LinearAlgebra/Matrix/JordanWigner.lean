@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Sort
 public import LeanMachineLearning.ForMathlib.Data.Finset.SymmDiffSingleton
 public import Mathlib.Order.Cover
+public import Mathlib.Order.Max
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -34,6 +35,8 @@ Clifford algebra; the matrices here give their action on states, which transfer 
 * `Matrix.fermionCreation_transpose_mul_add_mul_swap`: `c_i c†_j + c†_j c_i = δ_ij`.
 * `Matrix.fermionCreation_sub_mul_add_mulVec_single`: a bond between consecutive modes as a
   fermion bilinear.
+* `Matrix.linearCombination_fermionCreation_add_transpose_mul_self`: the Clifford relation
+  `(c†(u) + c(w))² = u ⬝ᵥ w` for arbitrary modes `u`, `w`.
 * `Matrix.diagonal_pow_card_mul_fermionCreation`: a weight `t ^ N` in the number of fermions.
 
 ## References
@@ -237,6 +240,39 @@ theorem fermionCreation_sub_mul_add_mulVec_single {i j : ι} (h : i ⋖ j) (S : 
   simp only [hmem]
   rw [hone _ rfl _ (by split_ifs <;> simp), one_smul]
 
+/-- **The bond closing a periodic chain**: if `i` is the first mode and `j` the last one, then
+`(c†ⱼ - cⱼ) (c†ᵢ + cᵢ)` flips both occupations with the sign `-(-1) ^ #S`. So on the states with an
+even number of fermions it is an ordinary bond with an antiperiodic sign. -/
+theorem fermionCreation_sub_mul_add_mulVec_single_of_isBot_of_isTop {i j : ι} (hi : IsBot i)
+    (hj : IsTop j) (hij : i ≠ j) (S : Finset ι) :
+    ((fermionCreation R j - (fermionCreation R j)ᵀ) *
+        (fermionCreation R i + (fermionCreation R i)ᵀ)) *ᵥ Pi.single S 1 =
+      (-(-1 : R) ^ #S) • Pi.single (symmDiff S {j, i}) 1 := by
+  have h0 : {k ∈ S | k < i} = ∅ := filter_eq_empty_iff.2 fun k _ ↦ (hi k).not_gt
+  set T := symmDiff S {i} with hT
+  have hbelow : {k ∈ T | k < j} = T.erase j := by
+    ext k
+    rw [mem_filter, mem_erase, and_comm]
+    exact and_congr_left fun _ ↦ ⟨ne_of_lt, fun h ↦ (hj k).lt_of_ne h⟩
+  -- the sign of `j` in `T` counts all the other fermions
+  have hsign : (if j ∈ T then (-1 : R) else 1) * (-1) ^ #{k ∈ T | k < j} = (-1) ^ #T := by
+    rw [hbelow]
+    split_ifs with h
+    · rw [← card_erase_add_one h, pow_succ']
+    · rw [erase_eq_of_notMem h, one_mul]
+  have hcard : (-1 : R) ^ #T = -(-1) ^ #S := by
+    rw [hT, symmDiff_singleton]
+    split_ifs with h
+    · rw [← card_erase_add_one h, pow_succ, mul_neg_one, neg_neg]
+    · rw [card_insert_of_notMem h, pow_succ, mul_neg_one]
+  have hflip : symmDiff T {j} = symmDiff S {j, i} := by
+    rw [hT, symmDiff_assoc]
+    refine congrArg (symmDiff S) ?_
+    ext k
+    by_cases hki : k = i <;> by_cases hkj : k = j <;> simp_all [mem_symmDiff]
+  rw [← mulVec_mulVec, fermionCreation_add_transpose_mulVec_single, h0, card_empty, pow_zero,
+    one_smul, ← hT, fermionCreation_sub_transpose_mulVec_single, hsign, hcard, hflip]
+
 /-- A weight `t ^ N`, `N` the number of fermions, multiplies a creation operator by `t` as it moves
 through it. -/
 theorem diagonal_pow_card_mul_fermionCreation (t : R) (i : ι) :
@@ -248,5 +284,62 @@ theorem diagonal_pow_card_mul_fermionCreation (t : R) (i : ι) :
   · rw [h.2, card_insert_of_notMem h.1, pow_succ']
     ring
   · simp
+
+/-! ### Linear combinations of modes -/
+
+/-- A creation operator squares to zero. -/
+theorem fermionCreation_mul_self (i : ι) : fermionCreation R i * fermionCreation R i = 0 := by
+  refine ext_of_mulVec_single fun S ↦ ?_
+  rw [zero_mulVec, ← mulVec_mulVec]
+  by_cases hi : i ∈ S <;>
+    simp [-mulVec_single, fermionCreation_mulVec_single, hi, mulVec_smul]
+
+/-- The creation operator `∑ i, u i • c†ᵢ` of any mode `u` squares to zero. -/
+theorem linearCombination_fermionCreation_mul_self (u : ι → R) :
+    Fintype.linearCombination R (fermionCreation R) u *
+      Fintype.linearCombination R (fermionCreation R) u = 0 := by
+  simp only [Fintype.linearCombination_apply, Finset.sum_mul_sum, smul_mul_smul_comm]
+  rw [← Fintype.sum_prod_type']
+  refine Finset.sum_involution (fun x _ ↦ x.swap) (fun x _ ↦ ?_) (fun x _ hx h ↦ hx ?_)
+    (fun _ _ ↦ mem_univ _) (fun x _ ↦ x.swap_swap)
+  · rw [Prod.fst_swap, Prod.snd_swap, mul_comm (u x.2), ← smul_add,
+      fermionCreation_mul_add_mul_swap, smul_zero]
+  · rw [show x.2 = x.1 from congrArg Prod.fst h, fermionCreation_mul_self, smul_zero]
+
+/-- The creation operators of any two modes anticommute. -/
+theorem linearCombination_fermionCreation_mul_add_mul_swap (u w : ι → R) :
+    Fintype.linearCombination R (fermionCreation R) u *
+        Fintype.linearCombination R (fermionCreation R) w +
+      Fintype.linearCombination R (fermionCreation R) w *
+        Fintype.linearCombination R (fermionCreation R) u = 0 := by
+  have h := linearCombination_fermionCreation_mul_self (u + w)
+  rw [map_add, add_mul, mul_add, mul_add, linearCombination_fermionCreation_mul_self,
+    linearCombination_fermionCreation_mul_self, zero_add, add_zero] at h
+  exact h
+
+/-- **The canonical anticommutation relation** `{c(u), c†(w)} = u ⬝ᵥ w` for any two modes. -/
+theorem linearCombination_fermionCreation_transpose_mul_add_mul_swap (u w : ι → R) :
+    (Fintype.linearCombination R (fermionCreation R) u)ᵀ *
+        Fintype.linearCombination R (fermionCreation R) w +
+      Fintype.linearCombination R (fermionCreation R) w *
+        (Fintype.linearCombination R (fermionCreation R) u)ᵀ = (u ⬝ᵥ w) • 1 := by
+  simp only [Fintype.linearCombination_apply, transpose_sum, transpose_smul, Finset.sum_mul_sum,
+    smul_mul_smul_comm, dotProduct, Finset.sum_smul]
+  rw [Finset.sum_comm (f := fun j i ↦ (w j * u i) • _), ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [mul_comm (w _), ← Finset.sum_add_distrib, ← smul_add,
+    fermionCreation_transpose_mul_add_mul_swap, smul_ite, smul_zero, Finset.sum_ite_eq, mem_univ,
+    ↓reduceIte]
+
+/-- **The Clifford relation**: `(c†(u) + c(w))² = u ⬝ᵥ w`, so that `(u, w) ↦ c†(u) + c(w)`
+represents the Clifford algebra of the quadratic form `u ⬝ᵥ w`. -/
+theorem linearCombination_fermionCreation_add_transpose_mul_self (u w : ι → R) :
+    (Fintype.linearCombination R (fermionCreation R) u +
+        (Fintype.linearCombination R (fermionCreation R) w)ᵀ) *
+      (Fintype.linearCombination R (fermionCreation R) u +
+        (Fintype.linearCombination R (fermionCreation R) w)ᵀ) = (u ⬝ᵥ w) • 1 := by
+  rw [add_mul, mul_add, mul_add, ← transpose_mul, linearCombination_fermionCreation_mul_self,
+    linearCombination_fermionCreation_mul_self, transpose_zero, zero_add, add_zero, add_comm,
+    linearCombination_fermionCreation_transpose_mul_add_mul_swap, dotProduct_comm]
 
 end Matrix
