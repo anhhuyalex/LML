@@ -250,3 +250,13 @@ Lecture slides and scribe notes of S. Mei, *Mean Field Asymptotics in High-Dimen
 (STAT 260, UC Berkeley, Spring 2021), from
 <https://www.stat.berkeley.edu/~songmei/Teaching/STAT260_Spring2021/schedule.html>. Not committed
 (about 205 MB). Plan: [`docs/STAT260_plan.md`](../STAT260_plan.md).
+
+## Deep_linear_learning_curves
+
+For Part IV of the Zavatone-Veth thesis (learning curves of deep linear feature models).
+
+| File | What it gives |
+|---|---|
+| `ZavatoneVeth_Pehlevan_2023_..._2303.00564.pdf` | The paper behind Chapter 12. Replica method, not rigorous. |
+| `Schroder_Cui_Dmitriev_Loureiro_2023_..._2302.00401.pdf` | Rigorous deterministic equivalents for deep random features with ridge penalty `λ > 0`. |
+| `Hanin_Zlokapa_2023_..._2212.14457.pdf` | Exact Bayesian posterior of deep linear networks (Meijer G-functions). |
