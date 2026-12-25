@@ -941,9 +941,8 @@ by stability of the iteration.
   \leanok
 \textbf{[Mei, Lectures 20, 22].} State evolution for pseudo-Lipschitz test functions. Belief
 propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of
-Lecture~19 for smooth objectives are Theorem~\ref{thm:mei:accelerated-rates}. The rates of ISTA
-and of FISTA for a smooth plus a nonsmooth convex term (Beck and Teboulle) are in current Tau Ceti,
-but not yet in the version used here. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
+Lecture~19 are Theorem~\ref{thm:mei:accelerated-rates} for smooth objectives and
+Theorem~\ref{thm:mei:proximal-rates} for a smooth plus a nonsmooth convex term. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
 exact statements of Lecture~24 which do not need the analysis of the two papers are below.
 \end{remark}
 
@@ -963,6 +962,27 @@ with $F$ in place of $f$ and $u\in S$.
 \end{theorem}
 \begin{proof}\leanok
 These are Tau Ceti's theorems.
+\end{proof}
+
+\begin{theorem}[Rates of ISTA and of FISTA]\label{thm:mei:proximal-rates}
+  \lean{TauCeti.apply_iterate_sub_le_of_descent,
+        TauCeti.ClosedProperConvex.mul_prox_gradientStep_sub_le,
+        TauCeti.ClosedProperConvex.ista_convex_rate,
+        TauCeti.ClosedProperConvex.fista_convex_rate}
+  \leanok
+  \uses{thm:mei:accelerated-rates}
+\textbf{[Mei, Lecture 19; A.~Beck and M.~Teboulle 2009, Lemma 2.3, Theorems 3.1 and 4.4].} Let $f$
+be convex and $K$-smooth on a Hilbert space, $g$ closed proper convex, $F=f+g$,
+$0<\eta\le1/K$, $u$ a point with $g(u)<\infty$ and $k\ge1$. The proximal gradient step
+$T y=\mathrm{prox}_{\eta g}(y-\eta\nabla f(y))$ satisfies
+$2\eta\,(F(Ty)-F(x))\le\|y-x\|^2-\|Ty-x\|^2$ whenever $g(x)<\infty$. Hence ISTA, $x_k=T^kx_0$,
+satisfies $F(x_k)-F(u)\le\|x_0-u\|^2/(2\eta k)$, and FISTA satisfies
+$F(x_k)-F(u)\le2\|x_0-u\|^2/(\eta(k+1)^2)$.
+\end{theorem}
+\begin{proof}\leanok
+Add the proximal inequality, the smoothness upper bound of $f$ at $y$ and the convexity lower bound
+of $f$ at $y$. For ISTA, the inequality with $x=Ty$ shows that $F(x_k)$ is nonincreasing, and the
+inequalities with $x=u$ telescope. For FISTA, apply Theorem~\ref{thm:mei:accelerated-rates}.
 \end{proof}
 
 \begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}

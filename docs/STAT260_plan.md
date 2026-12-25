@@ -27,7 +27,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | 17 | Stieltjes transform, semicircle, Hanson–Wright | covered |
 | 18 | Lindeberg principle, universality of the SK free energy | covered |
 | 18 | universality of the ground state | new: `ExpectedMaxUniversality.lean` |
-| 19 | ISTA and FISTA rates | smooth case and abstract FISTA cited from the pinned Tau Ceti; the composite case awaits the bump (item 4) |
+| 19 | ISTA and FISTA rates | smooth case cited from Tau Ceti; composite rates proved in `ProximalGradient.lean` (item 4) |
 | 20 | belief propagation on trees | covered (`GraphicalModel/PairwiseTree.lean`) |
 | 21 | derivation of AMP from BP | heuristic in the notes |
 | 22 | AMP state evolution, Bolthausen conditioning | covered |
@@ -73,9 +73,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 19. [ ] The proximal form `Lasso.isLassoMinimizer_iff_eq_softThreshold` (quadratic form `M`) and
     Tau Ceti's lasso are two conventions for the same problem; a bridge lemma would let the
     fixed point theorem follow from either (no caller).
-4. [ ] Lecture 19: the pinned Tau Ceti (`main-2026-12-23`) has `TauCeti.fista_rate_of_descent`
-   and `TauCeti.apply_prox_add_le`; `main-2026-12-24` adds `TauCeti.proxGradient_rate` and
-   `ConvexOn.fista_rate`. Cite them after the bump; do not reprove them in LML.
+4. [x] Lecture 19: the composite ISTA and FISTA rates are in
+    `ForMathlib/Analysis/Optimization/ProximalGradient.lean`, from the descent inequality of the
+    proximal gradient step and the pinned `TauCeti.fista_rate_of_descent`. Current Tau Ceti has
+    these rates: replace the file by its theorems when the dependency is updated.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains
    `integral_le_integral_multivariateGaussian_of_sum_nonneg` as the bounded-Hessian case.
 20. [x] Calibration of the lasso threshold. New general lemmas:
