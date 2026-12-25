@@ -101,14 +101,16 @@ theorem continuous_thresholdLawHardInf_overlap (hμ1 : μ.real univ ≤ 1)
     (Continuous.tendsto (by fun_prop) p)
   refine tendstoWithGrowth_map (K := 1 + 2 * (|p.1| + 1) ^ 2 + 2 * (|p.2.1| + 1) ^ 2) hμ
     (fun t => sq_nonneg t) (fun q => by fun_prop) (by fun_prop) ?_
-    fun s => Continuous.tendsto (f := fun q : ℝ × ℝ × ℝ => q.1 - q.2.1 * s) (by fun_prop) p
+    (.of_forall fun s =>
+      Continuous.tendsto (f := fun q : ℝ × ℝ × ℝ => q.1 - q.2.1 * s) (by fun_prop) p)
   have h1 : ∀ᶠ q : ℝ × ℝ × ℝ in 𝓝 p, |q.1| < |p.1| + 1 :=
     (Continuous.tendsto (f := fun q : ℝ × ℝ × ℝ => |q.1|) (by fun_prop) p).eventually
       (gt_mem_nhds (lt_add_one _))
   have h2 : ∀ᶠ q : ℝ × ℝ × ℝ in 𝓝 p, |q.2.1| < |p.2.1| + 1 :=
     (Continuous.tendsto (f := fun q : ℝ × ℝ × ℝ => |q.2.1|) (by fun_prop) p).eventually
       (gt_mem_nhds (lt_add_one _))
-  filter_upwards [h1, h2] with q hq1 hq2 s
+  filter_upwards [h1, h2] with q hq1 hq2
+  refine .of_forall fun s => ?_
   exact one_add_sub_mul_sq_le hq1.le hq2.le s
 
 /-- The rate is `-∞` if the overlap is not smaller than the radius. -/

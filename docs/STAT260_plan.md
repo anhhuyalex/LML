@@ -179,9 +179,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     `tendsto_apply_of_pseudoLipschitz` follows from the first.
 48. [ ] Generalize: the pseudo-Lipschitz hypotheses written with `|x - x'|` or for `(A → ℝ) × S`
     could be stated with the seminormed form of `continuous_of_pseudoLipschitz`.
-49. [ ] `tendsto_csStateEvolution_map` and the truncation lemmas of `IMMSEFiniteMoment.lean` both
-    push a law forward along maps dominated by the identity; a shared lemma for integrals of
-    functions of quadratic growth under such maps (`TendstoWithGrowth`) would cover both.
+49. [x] Shared lemma `MeasureTheory.tendstoWithGrowth_map_of_norm_le` (maps not increasing the
+    norm), used by the square-moment limits of `tendsto_csStateEvolution_map` and of
+    `IMMSEFiniteMoment.lean`; `tendstoWithGrowth_map` now needs only a.e. measurable maps and a.e.
+    convergence. Kept: the recursion step of `tendsto_csStateEvolution_map`, whose integrand
+    depends on the index through the noise level as well as through the map.
 
 ## Kept specific, and why
 
