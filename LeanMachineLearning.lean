@@ -1716,6 +1716,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Gaussi
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.KernelMoments
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.KernelPosteriorLikelihood
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LargeDepth
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LargeWidth
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments

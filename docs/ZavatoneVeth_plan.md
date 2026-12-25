@@ -120,8 +120,8 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 **Open:**
 * Joint limits with `K = O(N)` (the thesis asserts they agree): needs a Berry–Esseen bound that is
   uniform in the number of branches.
-* The reduction from the random patterns to independent Rademacher variables is stated in the
-  blueprint, not formalized.
+* Done: the reduction from random patterns to independent signs is
+  `SpinGlasses.iIndepFun_hasLaw_uniform_mul_column_of_ne` (blueprint link).
 * The perceptron (7.10) alone is the classical CLT and has no separate statement.
 * `L⁴` could be lowered to uniform integrability of the shifted squares; no caller needs it.
 
@@ -150,9 +150,11 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 (`InnerProductSpace/ParticipationRatio`). The constant 48 is not optimised.
 
 **Open:**
-* The exact covariance of a one layer Wishart kernel behind (9.12) and its deep version.
-* (9.8)-(9.9) rest on the perturbative mean kernel of Chapter 8 (not formalized for deep linear
-  networks).
+* Done: (9.11)-(9.13) were already covered by `tendsto_mul_covariance_mixedLinearLaw` and
+  `integral_normalizedGram_mul_normalizedGram_eval_linear`; (9.8) at the last hidden layer
+  (`DeepLinear/KernelPosteriorLikelihood`, over `fderiv_regression_likelihood`). The hypothesis
+  that `Cw^ℓ G` is positive semidefinite is kept (automatic for a nonempty family of widths).
+* (9.8) at earlier layers needs the joint law of two layers; (9.9) is not inserted.
 
 ## Chapters 11-13 (linear Bayesian learning curves)
 
