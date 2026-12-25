@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import Mathlib.Analysis.MellinInversion
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -228,66 +229,57 @@ theorem scaleMixtureRadialDensity_eq_mellinInv (hV : Measurable V) (hpos : ∀�
   unfold mellinInv
   simp_rw [hmellin]
 
-/-- The joint integrability for the Mellin transform of the Laplace transform of `V`. -/
-private lemma integrable_cpow_mul_exp_neg (hV : Measurable V) (hpos : ∀ᵐ a ∂μ, 0 < V a)
-    (hσ : 0 < σ) (hint : Integrable (fun a => V a ^ (-σ)) μ) {s : ℂ} (hs : s.re = σ) :
-    Integrable (Function.uncurry fun (u : ℝ) a => (u : ℂ) ^ (s - 1)
-        * ((Real.exp (-(u * V a) / 2) : ℝ) : ℂ)) ((volume.restrict (Ioi 0)).prod μ) := by
-  have hmeas : AEStronglyMeasurable (Function.uncurry fun (u : ℝ) a => (u : ℂ) ^ (s - 1)
-      * ((Real.exp (-(u * V a) / 2) : ℝ) : ℂ)) ((volume.restrict (Ioi 0)).prod μ) :=
-    Measurable.aestronglyMeasurable (by unfold Function.uncurry; fun_prop)
-  refine (integrable_prod_iff' hmeas).2 ⟨?_, ?_⟩
-  all_goals
-    have hnorm : ∀ a, ∀ u ∈ Ioi (0 : ℝ), ‖(u : ℂ) ^ (s - 1)
-        * ((Real.exp (-(u * V a) / 2) : ℝ) : ℂ)‖
-        = u ^ (σ - 1) * Real.exp (-((V a / 2) * u)) := by
-      intro a u hu
-      rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hu, norm_real,
-        Real.norm_of_nonneg (Real.exp_pos _).le, sub_re, one_re, hs]
-      ring_nf
-  · filter_upwards [hpos] with a ha
-    have h : IntegrableOn (fun u => u ^ (σ - 1) * Real.exp (-((V a / 2) * u))) (Ioi 0) := by
-      have := integrableOn_rpow_mul_exp_neg_mul_rpow (s := σ - 1) (p := 1) (b := V a / 2)
-        (by linarith) one_pos (by positivity)
-      refine IntegrableOn.congr_fun this (fun u _ => ?_) measurableSet_Ioi
-      simp only [Real.rpow_one, neg_mul]
-    refine h.mono' (Measurable.aestronglyMeasurable (by unfold Function.uncurry; fun_prop)) ?_
-    exact (ae_restrict_mem measurableSet_Ioi).mono fun u hu => (hnorm a u hu).le
-  · refine (hint.const_mul (2 ^ σ * Real.Gamma σ)).congr ?_
-    filter_upwards [hpos] with a ha
-    simp only [Function.uncurry]
-    rw [setIntegral_congr_fun measurableSet_Ioi (hnorm a),
-      Real.integral_rpow_mul_exp_neg_mul_Ioi hσ (by positivity), one_div, inv_div,
-      Real.div_rpow two_pos.le ha.le, Real.rpow_neg ha.le]
-    ring
-
 /-- **The Mellin transform of the Laplace transform** `u ↦ E exp (-u V / 2)` of a variance. -/
 theorem mellin_integral_exp_neg_mul (hV : Measurable V) (hpos : ∀ᵐ a ∂μ, 0 < V a)
     (hσ : 0 < σ) (hint : Integrable (fun a => V a ^ (-σ)) μ) {s : ℂ} (hs : s.re = σ) :
     mellin (fun u => ((∫ a, Real.exp (-(u * V a) / 2) ∂μ : ℝ) : ℂ)) s
       = (2 : ℂ) ^ s * Gamma s * ∫ a, (V a : ℂ) ^ (-s) ∂μ := by
-  unfold mellin
-  simp_rw [smul_eq_mul, ← integral_complex_ofReal, ← integral_const_mul]
-  rw [integral_integral_swap (integrable_cpow_mul_exp_neg hV hpos hσ hint hs),
-    integral_const_mul, ← integral_const_mul]
-  refine integral_congr_ae (hpos.mono fun a ha => ?_)
-  have h := integral_cpow_mul_exp_neg_mul_Ioi (a := s) (by rw [hs]; exact hσ)
-    (r := V a / 2) (by positivity)
-  have e : ∀ u : ℝ, (u : ℂ) ^ (s - 1) * ((Real.exp (-(u * V a) / 2) : ℝ) : ℂ)
-      = (u : ℂ) ^ (s - 1) * cexp (-(((V a / 2 : ℝ)) * u)) := fun u => by
-    rw [show -(u * V a) / 2 = -((V a / 2) * u) by ring]
-    push_cast
+  have e : (fun u => ((∫ a, Real.exp (-(u * V a) / 2) ∂μ : ℝ) : ℂ))
+      = fun u => (fun t => ((∫ a, Real.exp (-(t * V a)) ∂μ : ℝ) : ℂ)) (2⁻¹ * u) := by
+    funext u
+    dsimp only
+    congr 2
+    funext a
+    ring_nf
+  rw [e, mellin_comp_mul_left (fun t => ((∫ a, Real.exp (-(t * V a)) ∂μ : ℝ) : ℂ)) s
+      (by positivity : (0 : ℝ) < 2⁻¹),
+    mellin_integral_exp_neg_mul_eq_Gamma_mul hV.aemeasurable hpos (by rwa [hs])
+      (by rwa [hs]), smul_eq_mul, ofReal_inv, ofReal_ofNat,
+    inv_cpow _ _ (by rw [← ofReal_ofNat, arg_ofReal_of_nonneg two_pos.le]
+                     exact Real.pi_ne_zero.symm), ← cpow_neg, neg_neg, mul_assoc]
+
+/-- The Mellin transform of the Laplace transform of `V` is integrable on the vertical line. -/
+private lemma verticalIntegrable_mellin_exp_neg_mul (hV : Measurable V)
+    (hpos : ∀ᵐ a ∂μ, 0 < V a) (hσ : 0 < σ) (hint : Integrable (fun a => V a ^ (-σ)) μ) :
+    VerticalIntegrable (mellin fun u => ((∫ a, Real.exp (-(u * V a) / 2) ∂μ : ℝ) : ℂ)) σ := by
+  set f : ℝ → ℂ := fun u => ((∫ a, Real.exp (-(u * V a) / 2) ∂μ : ℝ) : ℂ) with hf
+  have hre : ∀ t : ℝ, ((σ : ℂ) + t * I).re = σ := fun t => by simp
+  have hmellin : ∀ t : ℝ, mellin f (σ + t * I) = (2 : ℂ) ^ ((σ : ℂ) + t * I)
+      * Gamma (σ + t * I) * ∫ a, (V a : ℂ) ^ (-((σ : ℂ) + t * I)) ∂μ := fun t =>
+    mellin_integral_exp_neg_mul hV hpos hσ hint (hre t)
+  set g : ℂ → ℂ := fun s => (2 : ℂ) ^ s * ∫ a, (V a : ℂ) ^ (-s) ∂μ with hg
+  have hgm : StronglyMeasurable fun t : ℝ => g (σ + t * I) := by
+    simp only [hg]
+    refine StronglyMeasurable.mul (Measurable.stronglyMeasurable (by fun_prop)) ?_
+    exact StronglyMeasurable.integral_prod_right (f := fun (t : ℝ) a =>
+      (V a : ℂ) ^ (-((σ : ℂ) + t * I)))
+      (Measurable.stronglyMeasurable (by unfold Function.uncurry; fun_prop))
+  have h := verticalIntegrable_Gamma_smul_of_norm_le (g := g) (σ := σ)
+    (C := 2 ^ σ * ∫ a, V a ^ (-σ) ∂μ) (m := 0)
+    (fun n => (lt_of_le_of_lt (neg_nonpos.2 n.cast_nonneg) hσ).ne') hgm.aestronglyMeasurable
+    (.of_forall fun t => ?_)
+  · refine h.congr (.of_forall fun t => ?_)
+    simp only [hmellin, hg, smul_eq_mul]
     ring
-  dsimp only
-  simp_rw [e]
-  have harg : (V a : ℂ).arg ≠ Real.pi := by
-    rw [arg_ofReal_of_nonneg ha.le]
-    exact Real.pi_ne_zero.symm
-  have h2 : (1 / ((V a / 2 : ℝ) : ℂ)) = ((2 : ℝ) : ℂ) * (((V a)⁻¹ : ℝ) : ℂ) := by
-    push_cast
-    field_simp
-  rw [h, h2, ofReal_mul_cpow two_pos.le, ofReal_inv, inv_cpow _ _ harg, ← cpow_neg, ofReal_ofNat]
-  ring
+  have h2 : ‖(2 : ℂ) ^ ((σ : ℂ) + t * I)‖ = 2 ^ σ := by
+    rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, norm_cpow_eq_rpow_re_of_pos two_pos, hre]
+  have hI : ‖∫ a, (V a : ℂ) ^ (-((σ : ℂ) + t * I)) ∂μ‖ ≤ ∫ a, V a ^ (-σ) ∂μ := by
+    refine norm_integral_le_of_norm_le hint (hpos.mono fun a ha => ?_)
+    rw [norm_cpow_eq_rpow_re_of_pos ha]
+    simp
+  rw [pow_zero, mul_one]
+  simp only [hg, norm_mul, h2]
+  exact mul_le_mul_of_nonneg_left hI (by positivity)
 
 /-- **The Laplace transform of a variance as a Mellin--Barnes integral** of its negative moments;
 `E exp (-‖t‖² V / 2)` is the characteristic function of the scale mixture `√V g`. -/
@@ -301,35 +293,18 @@ theorem integral_exp_neg_mul_eq_mellinInv (hV : Measurable V) (hpos : ∀ᵐ a �
       * Gamma (σ + t * I) * ∫ a, (V a : ℂ) ^ (-((σ : ℂ) + t * I)) ∂μ := fun t =>
     mellin_integral_exp_neg_mul hV hpos hσ hint (hre t)
   have hconv : MellinConvergent f σ := by
-    have h := (integrable_cpow_mul_exp_neg hV hpos hσ hint (s := (σ : ℂ))
-      (by simp)).integral_prod_left
-    refine h.congr (.of_forall fun x => ?_)
-    simp only [Function.uncurry, smul_eq_mul, hf]
-    rw [integral_const_mul, integral_complex_ofReal]
-  have hvert : VerticalIntegrable (mellin f) σ := by
-    set g : ℂ → ℂ := fun s => (2 : ℂ) ^ s * ∫ a, (V a : ℂ) ^ (-s) ∂μ with hg
-    have hgm : StronglyMeasurable fun t : ℝ => g (σ + t * I) := by
-      simp only [hg]
-      refine StronglyMeasurable.mul (Measurable.stronglyMeasurable (by fun_prop)) ?_
-      exact StronglyMeasurable.integral_prod_right (f := fun (t : ℝ) a =>
-        (V a : ℂ) ^ (-((σ : ℂ) + t * I)))
-        (Measurable.stronglyMeasurable (by unfold Function.uncurry; fun_prop))
-    have h := verticalIntegrable_Gamma_smul_of_norm_le (g := g) (σ := σ)
-      (C := 2 ^ σ * ∫ a, V a ^ (-σ) ∂μ) (m := 0)
-      (fun n => (lt_of_le_of_lt (neg_nonpos.2 n.cast_nonneg) hσ).ne') hgm.aestronglyMeasurable
-      (.of_forall fun t => ?_)
-    · refine h.congr (.of_forall fun t => ?_)
-      simp only [hmellin, hg, smul_eq_mul]
-      ring
-    have h2 : ‖(2 : ℂ) ^ ((σ : ℂ) + t * I)‖ = 2 ^ σ := by
-      rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, norm_cpow_eq_rpow_re_of_pos two_pos, hre]
-    have hI : ‖∫ a, (V a : ℂ) ^ (-((σ : ℂ) + t * I)) ∂μ‖ ≤ ∫ a, V a ^ (-σ) ∂μ := by
-      refine norm_integral_le_of_norm_le hint (hpos.mono fun a ha => ?_)
-      rw [norm_cpow_eq_rpow_re_of_pos ha]
-      simp
-    rw [pow_zero, mul_one]
-    simp only [hg, norm_mul, h2]
-    exact mul_le_mul_of_nonneg_left hI (by positivity)
+    have h : MellinConvergent (fun t => ((∫ a, Real.exp (-(t * V a)) ∂μ : ℝ) : ℂ)) σ :=
+      mellinConvergent_integral_exp_neg_mul hV.aemeasurable hpos (by simpa) (by simpa)
+    have h2 := (MellinConvergent.comp_mul_left (s := (σ : ℂ))
+      (f := fun t => ((∫ a, Real.exp (-(t * V a)) ∂μ : ℝ) : ℂ))
+      (by positivity : (0 : ℝ) < 2⁻¹)).2 h
+    refine h2.congr_fun (fun u _ => ?_) measurableSet_Ioi
+    simp only [hf]
+    congr 3
+    funext a
+    ring_nf
+  have hvert : VerticalIntegrable (mellin f) σ :=
+    verticalIntegrable_mellin_exp_neg_mul hV hpos hσ hint
   have hcont : ContinuousAt f u := by
     refine continuous_ofReal.continuousAt.comp (continuousAt_of_dominated (bound := fun _ => 1)
       (.of_forall fun x => Measurable.aestronglyMeasurable (by fun_prop)) ?_

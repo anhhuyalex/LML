@@ -698,3 +698,8 @@ From Octo, LeanExplore and grep:
 * Kept: `scaleMixtureRadialDensity_eq_mellinInv` is for scalar variance; a matrix variance has no
   Mellin form.
 
+
+Unification after (2.13): the Gamma--Laplace identity `E Y^{-s} Γ(s) = M[E e^{-tY}](s)` is stated once
+at a complex exponent (`mellin_integral_exp_neg_mul_eq_Gamma_mul`, `Moments/NegativeMoment`). The real
+form (Talagrand, Exercise 7.4.10) and the variance form used by (2.13) are derived from it; the real
+form now needs only an s-finite measure. Kept: the `ℝ≥0∞` form, which needs no integrability.

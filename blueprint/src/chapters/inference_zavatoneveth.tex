@@ -244,7 +244,9 @@ moments factorize into those of Lemma~\ref{lem:zv:gammaComplexMoments}.
 \begin{theorem}[The Meijer $G$ characteristic function of a deep linear prior, (2.13)]
 \label{thm:zv:meijerChar}
 \uses{thm:zv:meijer, thm:zv:homogeneous, lem:zv:gammaComplexMoments}
-\lean{ProbabilityTheory.mellin_integral_exp_neg_mul,
+\lean{ProbabilityTheory.mellin_integral_exp_neg_mul_eq_Gamma_mul,
+  ProbabilityTheory.mellinConvergent_integral_exp_neg_mul,
+  ProbabilityTheory.mellin_integral_exp_neg_mul,
   ProbabilityTheory.integral_exp_neg_mul_eq_mellinInv,
   NeuralNetwork.DeepLinear.charFun_eval_linear_eq_mellinBarnes}
 \leanok
