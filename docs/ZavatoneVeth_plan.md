@@ -218,7 +218,9 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
 
 **Open:**
 * (12.25) at `L = 1` is rigorous from the double descent theorems (blueprint
-  `thm:zv:unstructuredCurves`). Depth `L ≥ 2` and structured covariances are open.
+  `thm:zv:unstructuredCurves`). At every depth the cases `α_min < 1` are rigorous
+  (`DoubleDescent/DeepFeatures.lean`, `thm:zv:deepUnstructured`). The case `α0, α_min > 1` at `L ≥ 2`
+  and structured covariances are open.
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
   `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
   probability for products of Wishart matrices (see the Chapter 3 section above).
@@ -917,3 +919,17 @@ Generalised with the Sobolev tools: the correlation Lipschitz bound now holds fo
 (`abs_integral_mul_gaussianReal_correlated_sub_le_of_primitive`). To do: the Lipschitz activation hypotheses of
 `exists_abs_integral_comp_mul_comp_multivariateGaussian_sub_le` also control the variance dependence, so they
 are kept.
+
+## Duplicate pass for the depth-`L` learning curves (done)
+
+Searched Octo (4 queries). Reused `exists_orthonormal_factor`, the Gaussian rotation-invariance and full-rank
+lemmas, `eq_leftInverse_of_norm_residual_le`, and made `continuous_matrixProduct` and
+`measurePreserving_split_last` (`GaussianProduct`) public instead of rewriting them. No existing lemma on the
+law of the column space of a product of Gaussian matrices was found.
+
+Generalisations kept for later (no caller): `lintegral_transpose_matrixProduct` and the two full-rank lemmas
+are statements on random matrices and could move to `ForMathlib` together with the rotation-invariance
+lemmas they use (which still live under `LinearRegression`); `mulVec_eq_of_isMinOn_leastSquaresLoss_mul`
+could be stated for any loss depending on the parameter through `B β`. The narrowest-layer split is stated
+with two independent chains of layers, which is the law of one network but not proved as a single product
+measure.

@@ -139,7 +139,8 @@ theorem existsUnique_productEquation (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ <
     exact (mul_lt_mul_of_pos_left hxy hlam).not_ge h
   exact le_antisymm (not_lt.1 (key m m' hm hm')) (not_lt.1 (key m' m hm' hm))
 
-private lemma continuous_matrixProduct (n : ℕ → ℕ) : ∀ L, Continuous (matrixProduct n L)
+/-- The product of the normalised layers depends continuously on the layers. -/
+lemma continuous_matrixProduct (n : ℕ → ℕ) : ∀ L, Continuous (matrixProduct n L)
   | 0 => continuous_const
   | L + 1 => by
     have h1 : Continuous fun X : (∀ ℓ : Fin (L + 1), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) =>
@@ -152,7 +153,7 @@ private lemma continuous_matrixProduct (n : ℕ → ℕ) : ∀ L, Continuous (ma
     exact (h1.matrix_mul h2).fun_const_smul _
 
 /-- The law of `L + 1` layers is that of the last layer times that of the first `L`. -/
-private lemma measurePreserving_split_last (n : ℕ → ℕ) (L : ℕ) :
+lemma measurePreserving_split_last (n : ℕ → ℕ) (L : ℕ) :
     MeasurePreserving
       (fun X : (∀ ℓ : Fin (L + 1), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) =>
         ((show Fin (n (L + 1)) → Fin (n L) → ℝ from X (Fin.last L)), fun ℓ : Fin L => X ℓ.castSucc))

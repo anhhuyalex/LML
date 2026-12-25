@@ -1692,8 +1692,8 @@ $r^2<r$ for $r\in(0,1)$ and $(\mathbb Er)^2\le\mathbb Er^2$.
 Both are obtained by inserting Lemma~\ref{lem:zv:spectrumInequalities} into the replica formula
 (12.23): $(1-\mu_\ell)/\mu_\ell\ge1/(\alpha_\ell-1)$ gives (12.29) when $\psi$ is nonnegative, and
 $\kappa_0\le(\alpha_0-1)\mathbb E\tilde\sigma_0$ gives (12.30). The inequalities about the spectrum
-are formalized; the formula (12.23) is not, apart from the unstructured case of
-Theorem~\ref{thm:zv:unstructuredCurves}.
+are formalized; the formula (12.23) is not, apart from the unstructured cases of
+Theorems~\ref{thm:zv:unstructuredCurves} and~\ref{thm:zv:deepUnstructured}.
 
 \begin{theorem}[Unstructured learning curves at depth one; Corollary 12.3.2, (12.25)]
 \label{thm:zv:unstructuredCurves}
@@ -1724,6 +1724,62 @@ the three branches of (12.25).
 In the double descent theorems put $\gamma=\alpha_0$, $\delta=\alpha_1$, $\theta=w_*/\sqrt{n_0}$,
 so that $\|\theta\|^2=1$. The dimension inequalities they assume hold eventually in each regime.
 \end{proof}
+
+\begin{lemma}[Column space of a product of Gaussian layers]
+\label{lem:zv:productColumnSpace}
+\lean{LinearRegression.DoubleDescent.lintegral_transpose_matrixProduct,
+  LinearRegression.DoubleDescent.ae_isUnit_det_gram_matrixProduct,
+  LinearRegression.DoubleDescent.ae_isUnit_det_gram_transpose_matrixProduct}
+\leanok
+\litsource{Not stated in the thesis; the argument is the rotation invariance of Gaussian matrices.}
+Let $A=W_1^\top\cdots W_l^\top$ be a product of independent Gaussian matrices whose narrowest width
+$r$ is attained at its last (output) side. Then $A$ has full column rank almost surely, and for every
+measurable $\varphi\ge0$ with $\varphi(QM)=\varphi(Q)$ for invertible $M$,
+$\mathbb E\,\varphi(A)=\mathbb E\,\varphi(G)$, where $G$ is a single $n_0\times r$ Gaussian matrix.
+\end{lemma}
+\begin{proof}
+\leanok
+Induction on $l$ for the more general statement $\mathbb E\,\varphi(A_lV)=\mathbb E\,\varphi(G)$,
+with $V$ of full column rank. Write $V=QR$ with $Q^\top Q=1$ and $R$ invertible. The last layer
+satisfies $W_l^\top V=(W_l^\top Q)R$, the factor $R$ drops out of $\varphi$, and $H=W_l^\top Q$ is
+again a Gaussian matrix, almost surely of full column rank. Apply the induction hypothesis with $V=H$.
+\end{proof}
+
+\begin{theorem}[Unstructured learning curves at every depth; (12.25), the cases $\alpha_{\min}<1$]
+\label{thm:zv:deepUnstructured}
+\lean{LinearRegression.DoubleDescent.mulVec_eq_of_isMinOn_leastSquaresLoss_mul,
+  LinearRegression.DoubleDescent.ae_mulVec_eq_of_isMinOn_deep,
+  LinearRegression.DoubleDescent.measure_deepFeatureRisk_eq,
+  LinearRegression.DoubleDescent.tendsto_measure_deepFeatureRisk_deviation}
+\leanok
+\uses{lem:zv:productColumnSpace, thm:zv:unstructuredCurves}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.3.2, derived there with the replica
+method (see also Zavatone-Veth, Tong and Pehlevan 2022). The proof here is rigorous and does not
+use replicas.}
+Take identity covariances, Gaussian layers of any depth, and let $n_{\min}$ be the smallest of the
+widths and the input dimension, with $p$ samples, $n_{\min}/p\to\alpha_{\min}<1$,
+$n_0/p\to\alpha_0>0$ and $\|w_*\|^2=n_0$. Then every least squares solution on the network features
+gives, almost surely, the same predictor, and its risk converges in probability to
+\[
+ \frac{1-\alpha_{\min}/\alpha_0}{1-\alpha_{\min}}+\frac{\alpha_{\min}}{1-\alpha_{\min}}\eta^2 .
+\]
+For $\alpha_{\min}=\alpha_0<1$ (the input is narrowest) this is $\alpha_0\eta^2/(1-\alpha_0)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:productColumnSpace, thm:zv:unstructuredCurves}
+Split the weight product at the narrowest layer, $S=AB$. The part $B$ has full row rank, so
+$\gamma=B\beta$ ranges over all of $\mathbb R^{n_{\min}}$: the predictor is that of least squares on
+the features $XA$. It depends on $A$ only through its column space, so by
+Lemma~\ref{lem:zv:productColumnSpace} the risk has the law of the depth-one risk with a Gaussian
+$n_0\times n_{\min}$ feature matrix. Apply Theorem~\ref{thm:zv:unstructuredCurves}.
+\end{proof}
+
+\begin{remark}[What is left of (12.25)]
+The first case, $\alpha_0,\alpha_{\min}>1$, is proved here only at depth one. At depth $L\ge2$ the
+estimator is the minimum norm solution through several wide layers, whose dependence on the layers
+does not reduce to a column space. It remains a replica prediction.
+\end{remark}
 
 \section{Kernels of common activation functions (Appendix C.6)}
 
