@@ -14146,3 +14146,5 @@ Matrix.diagonal_pow_card_mul_fermionPair
 Matrix.diagonal_pow_card_mulVec_fermionPairState
 Matrix.fermionPairState_apply_empty
 Matrix.mulVec_fermionPairState_of_commute
+Matrix.exp_smul_of_mul_self_eq_one
+Matrix.prod_cosh_add_sinh_eq_exp_sum

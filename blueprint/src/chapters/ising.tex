@@ -298,6 +298,18 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   $t^{|S|} c^\dagger(x) = t\, c^\dagger(x)\, t^{|S|}$.
 \end{proof}
 
+\begin{lemma}[Exponentials of involutions] \label{lem:ising_exp_involution}
+  \lean{Matrix.exp_smul_of_mul_self_eq_one, Matrix.prod_cosh_add_sinh_eq_exp_sum}
+  \leanok
+  If $F^2 = 1$ then $e^{tF} = \cosh t + \sinh t\, F$. For commuting involutions $F_b$,
+  $\prod_b (\cosh t_b + \sinh t_b F_b) = \exp\big(\sum_b t_b F_b\big)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Write $x$ as the half sum of the eigenvectors $x \pm Fx$, on which $e^{tF}$ is $e^{\pm t}$; commuting
+  exponentials multiply to the exponential of the sum.
+\end{proof}
+
 \section{Layered systems in the Walsh basis}
 
 Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and

@@ -193,6 +193,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
+public import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.LogDetPencil
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.TwoPositiveNorm

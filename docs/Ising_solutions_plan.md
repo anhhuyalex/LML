@@ -103,6 +103,8 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
   representation on `ExteriorAlgebra`; an isomorphism to the occupation basis would let one transfer
   results, but transfer matrices need explicit entries, so the matrices are kept. No caller yet.
 
+- [ ] `NTK.matrix_exp_smul_mulVec_of_eigenvector` (`Optimization/NTK/Training/GradientFlow/LinearDynamics`)
+  duplicates `Matrix.exp_mulVec_of_mulVec_eq_smul` of Tau Ceti; replace it and its callers.
 - [ ] Periodic form of the transfer-matrix identity (`trace (M ^ (m+1))`), for tori and rings; no
   caller yet. Restate the one-dimensional Ising computations of
   `TauCeti/Analysis/Matrix/Z2Transfer` through the identity.
