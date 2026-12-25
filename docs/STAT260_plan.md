@@ -206,6 +206,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     `measurable_resolvent_coord_apply`, a single entry of the resolvent.
 55. [ ] Free convolution limit without compact support of `μ` (needs Tau Ceti's free convolution
     for general probability measures).
+56. [ ] Generalize: "iterates of a holomorphic family of maps, contracting for large `Im ξ`, give a
+    holomorphic solution on `C+` by Vitali and the identity theorem" is the argument of
+    `RandomFeatureFixedPoint.lean`; the semicircle iteration of `ReciprocalIteration.lean`
+    (`tendstoUniformlyOn_iterate_neg_inv_add`) and variance-profile equations are instances. State
+    it once for maps into `ℂ^κ` when a second caller needs the continuation.
 
 ## Kept specific, and why
 
@@ -276,9 +281,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 * **Mei–Montanari random features asymptotics** (Lecture 24): a linear pencil analysis; the
   ridgeless limit that is available is `tendsto_randomFeatures_ridgeless`. Done: existence and
   uniqueness for large `Im ξ` of the solution of the two self-consistent equations of Definition 1
-  (`Complex.exists_forall_existsUnique_randomFeatures_fixedPoint`), holomorphic there
-  (`Complex.exists_differentiableOn_randomFeatures_fixedPoint`). Open: its analytic continuation
-  to `C+`, the Stieltjes transform of the pencil (their Proposition 8.4) and the derivative
+  (`Complex.exists_forall_existsUnique_randomFeatures_fixedPoint`), and its analytic solution on the
+  whole upper half plane (`Complex.exists_analytic_randomFeatures_fixedPoint`, Definition 1).
+  Open: the Stieltjes transform of the pencil (their Proposition 8.4) and the derivative
   identities giving the bias and the variance. Kept: uniqueness among solutions in the closed upper
   half plane (the contraction uses `Im νₖ ≥ 0`).
 
