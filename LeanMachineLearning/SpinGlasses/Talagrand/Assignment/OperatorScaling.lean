@@ -806,11 +806,24 @@ theorem two_mul_ofReal_add_four_mul_add_four_mul_ofReal {a p b c : ℝ} (ha : 0 
     ENNReal.ofReal_mul h4, ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
   ring
 
+/-- **The block-repetition error with the constants of Proposition 7.6.1.** Here `M ≤ κ N` and the
+weight scale is `β N`. -/
+private theorem blockRepeat_error_le {C β b κ M N : ℝ} (hC : 0 ≤ C) (hβ0 : 0 < β) (hβ : β ≤ b)
+    (hM : 0 ≤ M) (hN : 1 ≤ N) (hMN : M / N ≤ κ) :
+    ((9 / 4) * M / (β * N) ^ 2 + 4 * M ^ 2 / (β * N) ^ 4) * (2 * (C * β ^ 4)) ≤
+      (9 / 4 * κ * b ^ 2 + 4 * κ ^ 2) * (2 * C) / N := by
+  have hN0 : 0 < N := one_pos.trans_le hN
+  have hκ : 0 ≤ κ := (by positivity : 0 ≤ M / N).trans hMN
+  calc _ = ((9 / 4) * (M / N) * β ^ 2 + 4 * ((M / N) ^ 2 / N)) * (2 * C) / N := by field_simp
+    _ ≤ (9 / 4 * κ * b ^ 2 + 4 * κ ^ 2) * (2 * C) / N := by
+        gcongr
+        exact (div_le_self (by positivity) hN).trans (by gcongr)
+
 /-- Block-repetition bound specialized to the parameters of Proposition 7.6.1: repeating each
 entry of `u : Fin M → [0, 1]` `R ≥ 1` times and scaling `β N` to `β N R` moves the law of
 `(∑ a u)⁻¹` by at most `K_blk / N` in `Δ`. -/
 private theorem transportCost_edist_sq_inv_sum_blockRepeat_le_const
-    {α κ β : ℝ} (hα : 0 < α) (hκ : 1 ≤ κ) (hβ0 : 0 < β) (hβ : β ≤ α / 160)
+    {α κ β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ : β ≤ α / 160)
     {N M R K : ℕ} (hR : 0 < R) (hN : 1 ≤ β * N) (hNM : N ≤ M) (hMκ : (M : ℝ) ≤ κ * N)
     {u : Fin M → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     (hmean : α / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l)
@@ -829,8 +842,6 @@ private theorem transportCost_edist_sq_inv_sum_blockRepeat_le_const
   have hMpos : 0 < M := hNpos.trans_le hNM
   have hM0 : 0 < (M : ℝ) := Nat.cast_pos.2 hMpos
   have hNM_r : (N : ℝ) ≤ M := Nat.cast_le.2 hNM
-  have hMN_κ : (M : ℝ) / N ≤ κ := (div_le_iff₀ hN0).2 hMκ
-  have hN_ge1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hNpos
   have hsum_u : α * N / 4 ≤ ∑ l : Fin M, u l := by
     have h1 : (M : ℝ) * (α / 4) ≤ ∑ l : Fin M, u l := by
       have := mul_le_mul_of_nonneg_left hmean hM0.le
@@ -848,22 +859,8 @@ private theorem transportCost_edist_sq_inv_sum_blockRepeat_le_const
   have hratio : 2 * exp 1 * (β * N) / (α * N / 8) = (16 * exp 1 / α) * β := by field_simp; ring
   have hpow : (2 * exp 1 * (β * N) / (α * N / 8)) ^ 4 = C4 * β ^ 4 := by rw [hratio, mul_pow]
   rw [hpow]
-  have hrew : ((9 / 4) * (M : ℝ) / (β * N) ^ 2 + 4 * (M : ℝ) ^ 2 / (β * N) ^ 4) *
-        (2 * (C4 * β ^ 4)) =
-      ((9 / 4) * ((M : ℝ) / N) * β ^ 2 + 4 * (((M : ℝ) / N) ^ 2 / N)) * (2 * C4) / N := by
-    field_simp
-  rw [hrew]
-  have hβ2 : β ^ 2 ≤ (α / 160) ^ 2 := pow_le_pow_left₀ hβ0.le hβ 2
-  have hmn2 : ((M : ℝ) / N) ^ 2 ≤ κ ^ 2 := pow_le_pow_left₀ (by positivity) hMN_κ 2
-  have hdiv1 : ((M : ℝ) / N) ^ 2 / N ≤ κ ^ 2 :=
-    (div_le_self (by positivity) hN_ge1).trans hmn2
-  have h1' : (9 / 4) * ((M : ℝ) / N) * β ^ 2 ≤ (9 / 4) * κ * (α / 160) ^ 2 := by
-    have : (M : ℝ) / N * β ^ 2 ≤ κ * (α / 160) ^ 2 :=
-      mul_le_mul hMN_κ hβ2 (by positivity) (by linarith)
-    linarith
-  have h2' : 4 * (((M : ℝ) / N) ^ 2 / N) ≤ 4 * κ ^ 2 := by linarith
-  exact div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_right (add_le_add h1' h2') (by positivity)) hN0.le
+  exact blockRepeat_error_le (by positivity) hβ0 hβ hM0.le (Nat.one_le_cast.2 hNpos)
+    ((div_le_iff₀ hN0).2 hMκ)
 
 /-- **Talagrand, Proposition 7.6.1 (general scaling comparison), explicit form.**
 Consider `α > 0`, `κ ≥ 1`, `β > 0`, and positive integers `N, M, N', M'` with
@@ -931,9 +928,9 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
   rw [hm, hm', empiricalFiniteMeasure_comp_fst_comp_symm e u,
     empiricalFiniteMeasure_comp_fst_comp_symm e' u'] at hmid
   refine (transportCost_edist_sq_le_three_step _ _ _ _).trans ((add_le_add (add_le_add
-    (mul_le_mul_right (transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hκ hβ0 hβ hM' hN hNM
+    (mul_le_mul_right (transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hβ0 hβ hM' hN hNM
       hMκ hu0 hu1 hmean e) 2) (mul_le_mul_right hmid 4))
-    (mul_le_mul_right (transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hκ hβ0 hβ hM hN' hN'M'
+    (mul_le_mul_right (transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hβ0 hβ hM hN' hN'M'
       hM'κ hu0' hu1' hmean' e') 4)).trans ?_)
   rw [two_mul_ofReal_add_four_mul_add_four_mul_ofReal (by positivity) (by positivity)
     (by positivity)]

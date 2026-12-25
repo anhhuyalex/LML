@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
@@ -50,69 +51,26 @@ theorem integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add
       ∂(Measure.pi fun _ : R =>
         (μ.prod γ).tilted fun p => E p.1 + Real.log (W (s p.1 + a * p.2))) := by
   intro γ W G
-  let ν (d : ℝ) := gaussianReal 0 (NNReal.mk (d ^ 2) (sq_nonneg d))
-  have hν (d : ℝ) : γ.map (d * ·) = ν d := by
-    simpa only [ν, γ, mul_zero, mul_one] using
-      (gaussianReal_map_const_mul (μ := 0) (v := 1) d)
-  have hconv : ν a ∗ ν b = ν c := by
-    simp only [ν, gaussianReal_conv_gaussianReal, add_zero]
-    apply congrArg (gaussianReal 0)
-    apply NNReal.eq
-    exact hvar.symm
-  let T (d : ℝ) (p : A × ℝ) := (p.1, d * p.2)
-  have hprob (d : ℝ) : IsProbabilityMeasure (ν d) := by
-    dsimp only [ν]
-    infer_instance
-  have hmap (d : ℝ) : MeasurePreserving (T d) (μ.prod γ) (μ.prod (ν d)) :=
-    (MeasurePreserving.id μ).prod
-      (⟨measurable_id.const_mul d, hν d⟩ : MeasurePreserving (d * ·) γ (ν d))
-  have hme : AEMeasurable E μ := Real.aemeasurable_of_aemeasurable_exp hE.aemeasurable
-  have hfield : Measurable (fun p : A × ℝ => s p.1 + p.2) :=
-    (hs.comp measurable_fst).add measurable_snd
-  have hfieldR (r : R) : Measurable (fun σ : R → A × ℝ => s (σ r).1 + (σ r).2) :=
-    hfield.comp (measurable_pi_apply r)
-  have hf' : StronglyMeasurable (fun σ : R → A × ℝ => f (fun r => (σ r).1)) :=
-    hf.comp_measurable (Measurable.of_eval fun r => measurable_fst.comp (measurable_pi_apply r))
-  let e (p : A × ℝ) := E p.1 + u (s p.1 + p.2)
-  let obs (σ : R → A × ℝ) := (∏ r, g r (s (σ r).1 + (σ r).2)) • f (fun r => (σ r).1)
-  have hl : AEMeasurable e (μ.prod (ν c)) :=
-    hme.comp_fst.add (hu.comp hfield).aemeasurable
-  have hol : StronglyMeasurable obs :=
-    (Finset.measurable_prod _ fun r _ => (hg r).comp (hfieldR r)).stronglyMeasurable.smul hf'
-  have hleft := integral_pi_tilted_comp_of_measurePreserving (R := R)
-    (hmap c) hl hol.aestronglyMeasurable
-  have hsplit := integral_pi_tilted_prod_conv_eq_integral_fst
-    (ν a) (ν b) hE hs hu hU hf hfi hg hC
-  rw [hconv] at hsplit
-  have hbmap : AEMeasurable (b * · : ℝ → ℝ) γ :=
-    (measurable_id.const_mul b).aemeasurable
-  have hW (y : ℝ) : (∫ z, Real.exp (u (y + z)) ∂ν b) = W y := by
-    have hmeas : Measurable (fun z => Real.exp (u (y + z))) :=
-      (hu.comp (measurable_id.const_add y)).exp
-    rw [← hν, integral_map hbmap hmeas.aestronglyMeasurable]
-  have hG (r : R) (y : ℝ) :
-      (∫ z, g r (y + z) * Real.exp (u (y + z)) ∂ν b) /
-          (∫ z, Real.exp (u (y + z)) ∂ν b) = G r y := by
-    have hmeas : Measurable (fun z => g r (y + z) * Real.exp (u (y + z))) :=
-      ((hg r).mul hu.exp).comp (measurable_id.const_add y)
-    rw [hW, ← hν, integral_map hbmap hmeas.aestronglyMeasurable]
-  simp_rw [hG, hW] at hsplit
-  have hWm : Measurable W := by
-    simpa only [W, γ, one_mul, id_eq] using measurable_integral_mul_exp_comp_add_gaussianReal hu
-      (f := fun _ => 1) measurable_const (a := id) measurable_id b
+  have hm (d : ℝ) : Measurable (d * · : ℝ → ℝ) := measurable_id.const_mul d
+  have hconv : γ.map (a * ·) ∗ γ.map (b * ·) = γ.map (c * ·) := by
+    simp only [γ, gaussianReal_map_const_mul, gaussianReal_conv_gaussianReal, mul_zero, mul_one,
+      add_zero]
+    exact congrArg (gaussianReal 0) (NNReal.eq hvar.symm)
+  have hEm : AEMeasurable E μ := Real.aemeasurable_of_aemeasurable_exp hE.aemeasurable
+  have hWm : Measurable W := measurable_integral_exp_comp_add_gaussianReal hu measurable_id b
   have hGm (r : R) : Measurable (G r) :=
     measurable_integral_mul_exp_comp_add_div hu (hg r) (a := id) measurable_id b
-  let e' (p : A × ℝ) := E p.1 + Real.log (W (s p.1 + p.2))
-  let obs' (σ : R → A × ℝ) :=
-    (∏ r, G r (s (σ r).1 + (σ r).2)) • f (fun r => (σ r).1)
-  have hr : AEMeasurable e' (μ.prod (ν a)) := by
-    exact (Real.aemeasurable_of_aemeasurable_exp hE.aemeasurable).comp_fst.add
-      ((Real.measurable_log.comp hWm).comp hfield).aemeasurable
-  have hor : StronglyMeasurable obs' :=
-    (Finset.measurable_prod _ fun r _ => (hGm r).comp (hfieldR r)).stronglyMeasurable.smul hf'
-  have hright := integral_pi_tilted_comp_of_measurePreserving (R := R)
-    (hmap a) hr hor.aestronglyMeasurable
-  exact hleft.trans (hsplit.trans hright.symm)
+  have hsplit := integral_pi_tilted_prod_conv_eq_integral_fst
+    (γ.map (a * ·)) (γ.map (b * ·)) hE hs hu hU hf hfi hg hC
+  have hW (y : ℝ) : (∫ z, Real.exp (u (y + z)) ∂γ.map (b * ·)) = W y :=
+    integral_map (hm b).aemeasurable (hu.comp (measurable_id.const_add y)).exp.aestronglyMeasurable
+  have hG (r : R) (y : ℝ) : (∫ z, g r (y + z) * Real.exp (u (y + z)) ∂γ.map (b * ·)) =
+      ∫ z, g r (y + b * z) * Real.exp (u (y + b * z)) ∂γ :=
+    integral_map (hm b).aemeasurable
+      (((hg r).mul hu.exp).comp (measurable_id.const_add y)).aestronglyMeasurable
+  simp_rw [hconv, hG, hW] at hsplit
+  exact (integral_pi_tilted_prod_map_add (hm c) hEm hs hu hf hg).trans (hsplit.trans
+    (integral_pi_tilted_prod_map_add (hm a) hEm hs (Real.measurable_log.comp hWm) hf hGm).symm)
 
 end MeasureTheory
 
@@ -143,7 +101,6 @@ theorem exists_measurePreserving_sqrt_path_split_common (K : Type*) [Fintype K]
   let d : Unit ⊕ Fin 2 → ℝ :=
     Sum.elim (fun _ => Real.sqrt (1 - w) * Real.sqrt A)
       ![Real.sqrt w * Real.sqrt (1 - A), Real.sqrt (1 - w) * Real.sqrt (1 - A)]
-  let c : Unit ⊕ Fin 2 → ℝ := (Real.sqrt (1 - A * w))⁻¹ • d
   have hd : d ⬝ᵥ d = 1 - A * w := by
     simp only [d, sumElim_dotProduct_sumElim]
     simp only [dotProduct, Fintype.sum_unique, Fin.sum_univ_two, Matrix.cons_val_zero,
@@ -151,43 +108,22 @@ theorem exists_measurePreserving_sqrt_path_split_common (K : Type*) [Fintype K]
     rw [← pow_two, ← pow_two, ← pow_two]
     simp only [mul_pow, Real.sq_sqrt hw, Real.sq_sqrt hA₀, Real.sq_sqrt hw₀, Real.sq_sqrt hA]
     ring
-  have hc : c ⬝ᵥ c = 1 := by
-    simp only [c, smul_dotProduct, dotProduct_smul, smul_eq_mul, hd]
-    rw [← mul_assoc, ← pow_two, inv_pow, Real.sq_sqrt hv.le, inv_mul_cancel₀ hv.ne']
+  obtain ⟨T, hT, hinl, hinr⟩ :=
+    exists_measurePreserving_sqrt_mul_eq_dotProduct_inr (K := K) hv hd
   let e := MeasurableEquiv.piCongrLeft (fun _ : K ⊕ (Unit ⊕ Fin 2) => ℝ)
     (Equiv.sumAssoc K Unit (Fin 2))
-  let T₁ (ω : K ⊕ (Unit ⊕ Fin 2) → ℝ) :=
-    (fun k => ω (Sum.inl k), c ⬝ᵥ fun i => ω (Sum.inr i))
-  let e₂ := MeasurableEquiv.sumPiEquivProdPi (fun _ : K ⊕ Unit => ℝ)
-  let e₃ := (MeasurableEquiv.funUnique Unit ℝ).symm
-  let T ω := e₂.symm ((MeasurableEquiv.refl (K → ℝ)).prodCongr e₃ (T₁ (e ω)))
-  refine ⟨T, ?_, ?_⟩
-  · have h₁ := measurePreserving_inl_dotProduct_inr (K := K) hc
-    have h₂ := (MeasurePreserving.id (Measure.pi fun _ : K => gaussianReal 0 1)).prod
-      ((measurePreserving_funUnique (gaussianReal 0 1) Unit).symm _)
-    have h₃ := (measurePreserving_sumPiEquivProdPi
-      (fun _ : K ⊕ Unit => gaussianReal 0 1)).symm e₂
-    exact h₃.comp (h₂.comp (h₁.comp
-      (measurePreserving_piCongrLeft (fun _ : K ⊕ (Unit ⊕ Fin 2) => gaussianReal 0 1)
-        (Equiv.sumAssoc K Unit (Fin 2)))))
+  refine ⟨fun ω => T (e ω), ?_, ?_⟩
+  · exact hT.comp (measurePreserving_piCongrLeft (fun _ : K ⊕ (Unit ⊕ Fin 2) => gaussianReal 0 1)
+      (Equiv.sumAssoc K Unit (Fin 2)))
   · intro x q ω s X Y
-    let z (i : Unit ⊕ Fin 2) : ℝ :=
-      Sum.elim (fun _ => ω (Sum.inl (Sum.inr ()))) (fun j => ω (Sum.inr j)) i
-    have hinl (i : K) : T ω (Sum.inl i) = ω (Sum.inl (Sum.inl i)) := rfl
-    have hinr : T ω (Sum.inr ()) = c ⬝ᵥ z := by
-      change (c ⬝ᵥ fun i => e ω (Sum.inr i)) = c ⬝ᵥ z
-      congr 1
-      funext i
-      rcases i with i | j
-      · cases i
-        rfl
-      · rfl
-    simp_rw [hinl, hinr]
+    let z : Unit ⊕ Fin 2 → ℝ :=
+      Sum.elim (fun _ => ω (Sum.inl (Sum.inr ()))) (fun j => ω (Sum.inr j))
+    have hz : Real.sqrt (1 - A * w) * T (e ω) (Sum.inr ()) = d ⬝ᵥ z :=
+      (hinr (e ω)).trans (congrArg (d ⬝ᵥ ·) (funext fun i => by rcases i with i | j <;> rfl))
+    have hx : (fun i => T (e ω) (Sum.inl i)) = fun i => ω (Sum.inl (Sum.inl i)) :=
+      funext fun i => hinl (e ω) i
     have hsqrt : Real.sqrt (A * w) = Real.sqrt A * Real.sqrt w := Real.sqrt_mul hA₀ w
-    have hcz : Real.sqrt (1 - A * w) * (c ⬝ᵥ z) = d ⬝ᵥ z := by
-      simp only [c, smul_dotProduct, smul_eq_mul, ← mul_assoc,
-        mul_inv_cancel₀ (Real.sqrt_ne_zero'.2 hv), one_mul]
-    rw [hsqrt, mul_right_comm (Real.sqrt (1 - A * w)), hcz]
+    rw [hx, hsqrt, mul_right_comm (Real.sqrt (1 - A * w)), hz]
     have hω : ω = Sum.elim (Sum.elim (fun i => ω (Sum.inl (Sum.inl i)))
         (fun i => ω (Sum.inl (Sum.inr i)))) (fun i => ω (Sum.inr i)) := by
       funext i
@@ -256,12 +192,10 @@ theorem integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
       Real.sq_sqrt (sub_nonneg.2 hw₁), Real.sq_sqrt (mul_nonneg hA₀ hδ),
       Real.sq_sqrt (mul_nonneg (sub_nonneg.2 hA₁.le) hδ)]
     ring
-  have hSC : Measurable (fun p : ((K ⊕ Unit) → ℝ) × D => SC p.1 p.2) := by
-    have hdot : Measurable (fun p : ((K ⊕ Unit) → ℝ) × D =>
-        X p.2 ⬝ᵥ fun i => p.1 (Sum.inl i)) :=
-      Finset.measurable_sum _ fun i _ =>
-        ((hX i).comp measurable_snd).mul ((measurable_pi_apply _).comp measurable_fst)
-    exact (hdot.const_mul _).add (((measurable_pi_apply _).comp measurable_fst).const_mul _)
+  have hSC : Measurable (fun p : ((K ⊕ Unit) → ℝ) × D => SC p.1 p.2) :=
+    (((Measurable.of_eval hX).comp measurable_snd).dotProduct
+      (by fun_prop : Measurable fun p : ((K ⊕ Unit) → ℝ) × D => fun i => p.1 (Sum.inl i))
+        |>.const_mul _).add (((measurable_pi_apply _).comp measurable_fst).const_mul _)
   have hsplit (ω : K ⊕ Unit → ℝ) :=
     integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add hE
       (hSC.comp measurable_prodMk_left : Measurable (SC ω)) hu hU hf.stronglyMeasurable
@@ -274,9 +208,7 @@ theorem integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
       ∂(Measure.pi fun _ : R => ν.tilted fun p => E p.1 + Real.log (W (Sₐ ω p)))
   have hSₐ : Measurable (fun p : ((K ⊕ Unit) → ℝ) × (D × ℝ) => Sₐ p.1 p.2) :=
     (hSC.comp (measurable_fst.prodMk measurable_snd.fst)).add (measurable_snd.snd.const_mul a)
-  have hW : Measurable W := by
-    simpa only [W, γ, one_mul, id_eq] using measurable_integral_mul_exp_comp_add_gaussianReal hu
-      (f := fun _ => 1) measurable_const (a := id) measurable_id b
+  have hW : Measurable W := measurable_integral_exp_comp_add_gaussianReal hu measurable_id b
   have hG (r : R) : Measurable (G r) :=
     measurable_integral_mul_exp_comp_add_div hu (hg r) (a := id) measurable_id b
   have hF : Measurable F :=
@@ -286,14 +218,12 @@ theorem integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
         ((measurable_pi_apply r).comp measurable_snd))).mul
         (Finset.measurable_prod _ fun r _ => (hG r).comp (hSₐ.comp
           (f := fun p : (K ⊕ Unit → ℝ) × (R → D × ℝ) => (p.1, p.2 r)) (by fun_prop))))
-  trans ∫ ω, F ω ∂(Measure.pi fun _ : K ⊕ Unit => γ)
-  · exact integral_congr_ae (ae_of_all _ fun ω => hsplit ω)
-  rw [← hT.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable]
+  refine (integral_congr_ae (ae_of_all _ hsplit)).trans
+    ((hT.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable).symm.trans ?_)
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   have hS (p : D × ℝ) : S' ω p = Sₐ (T ω) p := by
-    have h := hfield (X p.1) q ω
-    change Real.sqrt w * (X' p.1 ⬝ᵥ ω) + Real.sqrt (1 - w) * (Y' ⬝ᵥ ω) =
-      SC (T ω) p.1 at h
+    have h : Real.sqrt w * (X' p.1 ⬝ᵥ ω) + Real.sqrt (1 - w) * (Y' ⬝ᵥ ω) = SC (T ω) p.1 :=
+      hfield (X p.1) q ω
     dsimp only [S', Sₐ, a]
     rw [mul_add, ← add_assoc, h]
     ring

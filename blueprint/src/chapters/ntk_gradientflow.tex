@@ -466,6 +466,8 @@ $\|e(t)\|\le\|e(a)\|+B(t)-B(a)$ for $t\in[a,b]$.
   \leanok
 For $\eta>0$ the function $\sqrt{\|e\|^2+\eta^2}$ is differentiable, with derivative
 $\langle e,e'\rangle/\sqrt{\|e\|^2+\eta^2}\le B'$. Hence $\sqrt{\|e\|^2+\eta^2}-B$ is nonincreasing. Let $\eta\to0$.
+Tau Ceti has a version for right derivatives in which an integral of the rate replaces $B(t)-B(a)$
+(\texttt{TauCeti.enorm\_le\_enorm\_add\_lintegral\_of\_inner\_deriv\_right\_le}); it implies this lemma.
 \end{proof}
 
 \begin{theorem}[Perturbation of a dissipative linear ODE]\label{thm:ntkgf:odePerturbation}

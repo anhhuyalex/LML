@@ -371,42 +371,6 @@ theorem skReplicaCollapse_split_data (β h : ℝ) (hβ : 0 < β) (a b : Fin n) (
       (fun l => skReplicaCollapse_a_rest G b a hab.symm l l.property.symm),
       hba, hγ]
 
-/-- Two linear forms in signs that agree on every sign vector have the same coefficients. -/
-theorem coeff_eq_of_forall_signs {ι : Type*} [Fintype ι] (U V : ι → ℝ)
-    (h : ∀ α : ι → ℤˣ, ∑ l, U l * ((α l : ℤ) : ℝ) = ∑ l, V l * ((α l : ℤ) : ℝ)) : U = V := by
-  classical
-  funext l0
-  have h0 := h (fun _ => 1)
-  have h1 := h (Function.update (fun _ => 1) l0 (-1))
-  have hd (W : ι → ℝ) : ∑ l, W l * ((((fun _ => 1 : ι → ℤˣ) l : ℤˣ) : ℤ) : ℝ) -
-      ∑ l, W l * (((Function.update (fun _ => 1 : ι → ℤˣ) l0 (-1) l : ℤˣ) : ℤ) : ℝ) =
-      2 * W l0 := by
-    rw [← Finset.sum_sub_distrib]
-    have : ∀ l, W l * ((((fun _ => 1 : ι → ℤˣ) l : ℤˣ) : ℤ) : ℝ) -
-        W l * (((Function.update (fun _ => 1 : ι → ℤˣ) l0 (-1) l : ℤˣ) : ℤ) : ℝ) =
-        if l = l0 then 2 * W l else 0 := by
-      intro l
-      by_cases hl : l = l0
-      · subst hl; simp; ring
-      · simp [hl]
-    simp_rw [this]
-    simp
-  have := hd U
-  have := hd V
-  linarith
-
-/-- Two affine functions of the signs `α ∈ {-1, 1}^ι` that agree everywhere have the same
-coefficients and the same constant term. -/
-theorem coeff_eq_and_const_eq_of_forall_signs {ι : Type*} [Fintype ι] {U V : ι → ℝ} {u v : ℝ}
-    (h : ∀ α : ι → ℤˣ, ∑ l, U l * ((α l : ℤ) : ℝ) + u = ∑ l, V l * ((α l : ℤ) : ℝ) + v) :
-    U = V ∧ u = v := by
-  have h1 := h fun _ => 1
-  have h2 := h fun _ => -1
-  simp only [Units.val_one, Int.cast_one, mul_one, Units.val_neg, Int.cast_neg, mul_neg,
-    Finset.sum_neg_distrib] at h1 h2
-  have huv : u = v := by linarith only [h1, h2]
-  exact ⟨coeff_eq_of_forall_signs U V fun α => by linarith only [h α, huv], huv⟩
-
 /-- **Lemma 1.13.5**, in matrix form. Let `G` be a maximizer of `B(G) = A(G) - ¼ ∑ G²` among
 symmetric matrices with zero diagonal, and let `a ≠ b` be two replicas. Then `g′` and `g″` have
 the same value of `B`, and the other couplings of `a` and `b` agree if `G_ab > 0` and are opposite
@@ -452,16 +416,18 @@ theorem skReplicaCollapse_objective_eq_and_row_eq_of_maximal (β h : ℝ) (hβ :
   obtain ⟨hpos, hneg⟩ := sum_signed_eq_of_hyperbolic_bound_eq w hw A₁ A₂ (β * G a b)
     (by rw [← hG, hsq, ← hAeq])
   refine ⟨e1, e2, fun hc l hla hlb => ?_, fun hc => ?_⟩
-  · have h1 := (coeff_eq_and_const_eq_of_forall_signs (u := h) (v := h)
+  · have h1 := (coeff_eq_and_const_eq_of_forall_signs (by simp) (u := h) (v := h)
       (U := fun l : {l : Fin n // l ≠ a ∧ l ≠ b} => β * G a l) (V := fun l => β * G b l)
       fun α => by
-        simpa only [hA₁, hA₂, mul_sum, mul_assoc] using hpos (mul_pos hβ hc) α).1
+        simpa only [hA₁, hA₂, mul_sum, mul_assoc, Units.smul_def, zsmul_eq_mul,
+          mul_comm ((_ : ℤ) : ℝ)] using hpos (mul_pos hβ hc) α).1
     exact mul_left_cancel₀ hβ.ne' (congrFun h1 ⟨l, hla, hlb⟩)
-  · have h1 := coeff_eq_and_const_eq_of_forall_signs (u := h) (v := -h)
+  · have h1 := coeff_eq_and_const_eq_of_forall_signs (by simp) (u := h) (v := -h)
       (U := fun l : {l : Fin n // l ≠ a ∧ l ≠ b} => β * G a l) (V := fun l => β * -G b l)
       fun α => by
         simpa only [hA₁, hA₂, mul_sum, mul_assoc, neg_add, mul_neg, neg_mul,
-          Finset.sum_neg_distrib] using hneg (mul_neg_of_pos_of_neg hβ hc) α
+          Finset.sum_neg_distrib, Units.smul_def, zsmul_eq_mul, mul_comm ((_ : ℤ) : ℝ)] using
+            hneg (mul_neg_of_pos_of_neg hβ hc) α
     exact ⟨by linarith only [h1.2], fun l hla hlb =>
       mul_left_cancel₀ hβ.ne' (congrFun h1.1 ⟨l, hla, hlb⟩)⟩
 

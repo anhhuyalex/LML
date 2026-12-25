@@ -472,6 +472,19 @@ theorem integral_sq_cavityL_le_uniformCost [Fintype ι] {γ : ℝ} (hγ : 1 ≤ 
     (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
     hi hj₀ hs (half_inv_scale_mul_slack hγ0 hγs)).trans (uniformCost_reciprocal_bound hγ hγs)
 
+/-- **The size conditions of Theorems 7.4.1 and 7.4.7.** For `n` rows, `m = ⌊n (1 + α)⌋` columns and
+`1 ≤ β n`, `β ≤ α / 80`, the threshold `s = α n / 2` leaves the slack `s + 2 ≤ m - n`, and the
+weight scale `β n` is small compared with it. -/
+private theorem uniformCost_slack {α β : ℝ} {n m : ℕ} (hβ : β ≤ α / 80) (hγ : 1 ≤ β * n)
+    (hm : m = ⌊(n : ℝ) * (1 + α)⌋₊) :
+    24 * (β * n) ≤ α * n / 2 ∧ α * n / 2 + 2 ≤ (m : ℝ) - n ∧
+      α * n / 2 + 2 ≤ ((m - n : ℕ) : ℝ) := by
+  have h1 : β * n ≤ α / 80 * n := mul_le_mul_of_nonneg_right hβ n.cast_nonneg
+  have h2 : (n : ℝ) * (1 + α) < m + 1 := hm ▸ Nat.lt_floor_add_one _
+  have h3 : α * n / 2 + 2 ≤ (m : ℝ) - n := by linarith
+  have h4 : n ≤ m := by exact_mod_cast (by linarith : (n : ℝ) ≤ m)
+  exact ⟨by linarith, h3, by rwa [Nat.cast_sub h4]⟩
+
 /-- Theorems 7.4.1 and 7.4.7 in the source normalization, with a common constant independent
 of `β` and `N`. The proof uses the slack of the original rectangle and the monotonicity
 bounds for the cavity coefficients. -/
@@ -501,23 +514,10 @@ theorem assignment_decoupling_uniformCost [Fintype ι] {α β : ℝ} (hα : 0 < 
     change 0 < (S.card : ℝ)
     exact_mod_cast hnNat
   have hγ' : 1 ≤ γ := hγ
-  have hγs0 : γ ≤ α * n / 80 := by
-    have h := mul_le_mul_of_nonneg_right hβ hn.le
-    calc γ ≤ α / 80 * n := h
-      _ = _ := by ring
-  have hγs : 24 * γ ≤ s := by dsimp [s]; linarith
+  obtain ⟨hγs, hgapR, hgap⟩ : 24 * γ ≤ s ∧ s + 2 ≤ (T.card : ℝ) - n ∧
+    s + 2 ≤ ((T.card - S.card : ℕ) : ℝ) := uniformCost_slack hβ hγ hT
   have hs0 : 0 < s := by positivity
-  have hfloor : n * (1 + α) < (T.card : ℝ) + 1 := by
-    rw [hT]
-    exact Nat.lt_floor_add_one _
-  have hnT : n ≤ (T.card : ℝ) - 1 := by nlinarith
-  have hST : S.card ≤ T.card := by
-    have h : (S.card : ℝ) ≤ T.card := by change n ≤ _; linarith
-    exact_mod_cast h
-  have hgap : s + 2 ≤ (T.card - S.card : ℕ) := by
-    rw [Nat.cast_sub hST]
-    dsimp [s]
-    nlinarith
+  have hnT : n ≤ (T.card : ℝ) - 1 := by linarith
   have hgap' : s + 2 ≤ ((T.erase j₀).card - (S.erase i).card : ℕ) := by
     rwa [card_erase_of_mem hj₀, card_erase_of_mem hi,
       Nat.sub_sub_sub_cancel_right (by omega : 1 ≤ S.card)]

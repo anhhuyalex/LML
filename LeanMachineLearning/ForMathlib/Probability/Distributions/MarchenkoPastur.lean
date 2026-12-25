@@ -98,46 +98,35 @@ form of Krzakala–Zdeborová, Exercise 3.1. -/
 theorem resolventTransform_marchenkoPastur_of_neg (hα : 0 < α) {lam : ℝ} (hlam : lam < 0) :
     resolventTransform (marchenkoPastur α) (lam : ℂ) =
       (((1 - α - lam - √((lam - α - 1) ^ 2 - 4 * α)) / (2 * α * lam) : ℝ) : ℂ) := by
-  have ha : 0 < √(α : ℝ) := Real.sqrt_pos.2 hα
-  have hα0 : (0 : ℝ) < α := hα
+  have hs : 0 < √(α : ℝ) := Real.sqrt_pos.2 hα
   have hsq : √(α : ℝ) ^ 2 = α := Real.sq_sqrt α.coe_nonneg
-  set w : ℝ := (lam - 1 - α) / √α with hw
-  have hD : 0 < (lam - α - 1) ^ 2 - 4 * α := by nlinarith [sq_nonneg (1 - (α : ℝ))]
-  have hw4 : w ^ 2 - 4 = ((lam - α - 1) ^ 2 - 4 * α) / α := by
-    rw [hw, div_pow, hsq]
+  -- the discriminant is `(A - lam) (B - lam)` with `A = (1 - √α)²` and `B = (1 + √α)²`
+  have hD : (lam - α - 1) ^ 2 - 4 * α =
+      ((1 - √(α : ℝ)) ^ 2 - lam) * ((1 + √(α : ℝ)) ^ 2 - lam) := by
+    linear_combination (2 * lam + 2 - √(α : ℝ) ^ 2 - α) * hsq
+  have hA : 0 < (1 - √(α : ℝ)) ^ 2 - lam := by linarith [sq_nonneg (1 - √(α : ℝ))]
+  have hAB : (1 - √(α : ℝ)) ^ 2 - lam < (1 + √(α : ℝ)) ^ 2 - lam := by linarith
+  have hD0 : 0 ≤ (lam - α - 1) ^ 2 - 4 * α := hD ▸ (mul_pos hA (hA.trans hAB)).le
+  have hq := Real.sq_sqrt hD0
+  have hq1 : √((lam - α - 1) ^ 2 - 4 * α) < 1 + α - lam :=
+    (Real.sqrt_lt' (by linarith [α.coe_nonneg])).2 (by linarith [NNReal.coe_pos.2 hα])
+  have hq2 : (1 - √(α : ℝ)) ^ 2 - lam < √((lam - α - 1) ^ 2 - 4 * α) :=
+    Real.lt_sqrt_of_sq_lt (by rw [hD, sq]; exact mul_lt_mul_of_pos_left hAB hA)
+  generalize √((lam - α - 1) ^ 2 - 4 * α) = q at hq hq1 hq2 ⊢
+  have hroot : ((1 + α - lam - q) / (2 * √(α : ℝ))) ^ 2 +
+      (lam - 1 - α) / √(α : ℝ) * ((1 + α - lam - q) / (2 * √(α : ℝ))) + 1 = 0 := by
     field_simp
-    ring
-  have hw0 : w < 0 := div_neg_of_neg_of_pos (by linarith) ha
-  have h4 : 0 < w ^ 2 - 4 := hw4 ▸ div_pos hD hα0
-  set p : ℝ := (-w - √(w ^ 2 - 4)) / 2 with hp
-  have hs : √(w ^ 2 - 4) ^ 2 = w ^ 2 - 4 := Real.sq_sqrt h4.le
-  have hroot : p ^ 2 + w * p + 1 = 0 := by
-    rw [hp]
-    linear_combination (1 / 4 : ℝ) * hs
-  have hlt : √(w ^ 2 - 4) < -w := (Real.sqrt_lt' (by linarith)).2 (by nlinarith)
-  have hp0 : 0 < p := by
-    rw [hp]
+    linear_combination hq + 4 * hsq
+  have hp : ‖(((1 + α - lam - q) / (2 * √(α : ℝ)) : ℝ) : ℂ)‖ < 1 := by
+    rw [Complex.norm_real, Real.norm_of_nonneg (div_nonneg (by linarith) (by positivity)),
+      div_lt_one (by positivity)]
     linarith
-  have hp1 : p < 1 := by
-    have hwle : w < -2 := by nlinarith
-    have h : -w - 2 < √(w ^ 2 - 4) :=
-      Real.lt_sqrt_of_sq_lt (by nlinarith)
-    rw [hp]
-    linarith
-  have hrootC : (p : ℂ) ^ 2 + ((lam : ℂ) - 1 - α) / (√α : ℝ) * p + 1 = 0 := by
-    have h := congrArg ((↑) : ℝ → ℂ) hroot
-    rw [hw] at h
-    exact_mod_cast h
-  rw [resolventTransform_marchenkoPastur hα (by exact_mod_cast hlam.ne) hrootC
-    (by rwa [norm_real, Real.norm_of_nonneg hp0.le]), ← ofReal_div, ← ofReal_one, ← ofReal_sub,
-    ← ofReal_div]
+  rw [resolventTransform_marchenkoPastur hα (ofReal_ne_zero.2 hlam.ne)
+    (by exact_mod_cast congrArg ((↑) : ℝ → ℂ) hroot) hp]
+  rw [← ofReal_div, ← ofReal_one, ← ofReal_sub, ← ofReal_div]
   congr 1
-  have hsqrt : √(w ^ 2 - 4) = √((lam - α - 1) ^ 2 - 4 * α) / √α := by
-    rw [hw4, Real.sqrt_div hD.le]
-  have hlam0 := hlam.ne
-  rw [hp, hsqrt, hw]
+  rw [div_div, mul_assoc, ← sq, hsq]
   field_simp
-  rw [hsq]
   ring
 
 /-- **From the Stieltjes transform to the spectrum** (Krzakala–Zdeborová, Exercise 3.1): away

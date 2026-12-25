@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
@@ -135,19 +136,14 @@ theorem hasDerivAt_integral_integral_tilted_moving_smul_of_dominated
       (fun q hq => (hE q hq).of_uncurry_left) (hE' r (interior_subset hr)).of_uncurry_left h1 hb
       h2 h3 (fun q hq => (hF q hq).of_uncurry_left.aestronglyMeasurable)
       (hF' r (interior_subset hr)).of_uncurry_left.aestronglyMeasurable h4 hb₂ h5 h6
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+  refine hasDerivAt_integral_of_dominated_loc_of_measurable
     (F' := fun r ω => (∫ a, F' r ω a ∂μ.tilted (E r ω)) +
       ((∫ a, E' r ω a • F r ω a ∂μ.tilted (E r ω)) -
         (∫ a, E' r ω a ∂μ.tilted (E r ω)) • ∫ a, F r ω a ∂μ.tilted (E r ω)))
     (interior_mem_nhds.2 hs)
     (Filter.eventually_of_mem hs fun r hr => (hmI r hr).aestronglyMeasurable) ?_
-    (((stronglyMeasurable_integral_tilted_dep (hE t ht) (hF' t ht)).add
-      ((stronglyMeasurable_integral_tilted_dep (hE t ht)
-        ((hE' t ht).stronglyMeasurable.smul (hF t ht))).sub
-      ((stronglyMeasurable_integral_tilted_dep (hE t ht)
-        (hE' t ht).stronglyMeasurable).smul (hmI t ht)))).aestronglyMeasurable)
     (bound := fun ω => ((∫ a, b₂ a ∂μ) + 2 * |C| * ∫ a, b a ∂μ) / μ.real Set.univ *
-      (Real.exp (2 * A ω) * B ω)) ?_ (houter.const_mul _) ?_).2
+      (Real.exp (2 * A ω) * B ω)) ?_ (houter.const_mul _) ?_
   rotate_left
   · filter_upwards [hEb, hdb, hd, hFb, hF'b, hFd] with ω h1 h2 h3 h4 h5 h6 r hr
     exact (key ω r hr h1 h2 h3 h4 h5 h6).2

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianAffineCover
@@ -155,9 +156,8 @@ private theorem exp_neg_le_repair_factors {α₀ W ε l θ z : ℝ} (hl1 : l < 1
   have hN : (0 : ℝ) ≤ N := N.cast_nonneg
   have h1l : 0 < 1 - l := sub_pos.2 hl1
   have h1z : 0 < 1 - z := sub_pos.2 hz1
-  rw [← Real.exp_log (pow_pos h1l N), ← Real.exp_log (pow_pos hz ⌊θ * N⌋₊),
-    ← Real.exp_log (pow_pos h1z M), ← Real.exp_add, ← Real.exp_add, ← Real.exp_add,
-    Real.exp_le_exp, Real.log_pow, Real.log_pow, Real.log_pow]
+  simp only [← Real.exp_natCast_mul_log h1l, ← Real.exp_natCast_mul_log hz,
+    ← Real.exp_natCast_mul_log h1z, ← Real.exp_add, Real.exp_le_exp]
   have e1 := mul_le_mul_of_nonneg_left h hN
   have e2 := mul_le_mul_of_nonneg_right (Nat.floor_le (mul_nonneg hθ hN))
     (neg_nonneg.2 (Real.log_neg hz hz1).le)

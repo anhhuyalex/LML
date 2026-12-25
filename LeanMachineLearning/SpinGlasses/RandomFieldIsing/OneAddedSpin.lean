@@ -81,6 +81,40 @@ theorem log_rfimPartition_snoc_eq (h : Fin N → ℝ) (h' : ℝ) :
       ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)
     (fun ρ => β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1)))
 
+/-- **One configuration of the old spins.** Replacing `N` by `N + 1` in the energy and in the local
+field of a configuration with spin sum `s`, `|s| ≤ N`, changes the exponent of the cavity formula by
+at most `2 β / (N + 1)`. -/
+private theorem abs_cavity_exponent_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N ≠ 0) {s : ℝ}
+    (hs : |s / N| ≤ 1) (h' : ℝ) :
+    |β / (2 * ((N : ℝ) + 1)) * s ^ 2 + β / (2 * ((N : ℝ) + 1)) +
+          Real.log (2 * Real.cosh (β * (h' + s / ((N : ℝ) + 1)))) -
+        (β / (2 * N) * s ^ 2 + -(β / 2) * (s / N) ^ 2 +
+          Real.log (2 * Real.cosh (β * (s / N + h'))))| ≤ 2 * (β / ((N : ℝ) + 1)) := by
+  have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  have hquad : β / (2 * ((N : ℝ) + 1)) * s ^ 2 + β / (2 * ((N : ℝ) + 1)) -
+      (β / (2 * N) * s ^ 2 + -(β / 2) * (s / N) ^ 2) =
+      β / ((N : ℝ) + 1) * (((s / N) ^ 2 + 1) / 2) := by
+    field_simp
+    ring
+  have hcosh : |Real.log (2 * Real.cosh (β * (h' + s / ((N : ℝ) + 1)))) -
+      Real.log (2 * Real.cosh (β * (s / N + h')))| ≤ β / ((N : ℝ) + 1) := by
+    rw [Real.log_two_mul_cosh, Real.log_two_mul_cosh, add_sub_add_left_eq_sub]
+    refine (Real.abs_log_cosh_sub_log_cosh_le _ _).trans ?_
+    have e : β * (h' + s / ((N : ℝ) + 1)) - β * (s / N + h') =
+        -(β / ((N : ℝ) + 1) * (s / N)) := by
+      field_simp
+      ring
+    rw [e, abs_neg, abs_mul, abs_of_nonneg (by positivity)]
+    exact mul_le_of_le_one_right (by positivity) hs
+  have hsq : |((s / N) ^ 2 + 1) / 2| ≤ 1 := by
+    have := (sq_le_one_iff_abs_le_one _).2 hs
+    rw [abs_of_nonneg (by positivity)]
+    linarith
+  rw [add_sub_add_comm, hquad, two_mul (β / ((N : ℝ) + 1))]
+  refine (abs_add_le _ _).trans (add_le_add ?_ hcosh)
+  rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ β / ((N : ℝ) + 1))]
+  exact mul_le_of_le_one_right (by positivity) hsq
+
 /-- **The cavity formula for the free entropy increment, with its error** (Krzakala--Zdeborová,
 Exercise 2.2 (1)). For `β ≥ 0`, `N ≥ 1` and all fields `h`, `h'`,
 `log Z_{N+1} - log Z_N` differs from `log ⟨e^{-β S̄² / 2} 2 cosh (β (S̄ + h'))⟩_N` by at most
@@ -93,93 +127,37 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
         (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
           (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + h')))))| ≤
       2 * (β / ((N : ℝ) + 1)) := by
-  rw [sum_rfimGibbsWeight_mul]
-  have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  set c : ℝ := β / ((N : ℝ) + 1) with hc
-  have hc0 : 0 ≤ c := div_nonneg hβ hN1.le
-  set S : (Fin N → ℤˣ) → ℝ := fun ρ => ∑ i, ((ρ i : ℤ) : ℝ) with hS
-  have habs : ∀ ρ, |S ρ / N| ≤ 1 := fun ρ => abs_sum_units_div_le_one ρ
-  set A : (Fin N → ℤˣ) → ℝ := fun ρ => β / (2 * N) * S ρ ^ 2 + ∑ i, β * ((ρ i : ℤ) : ℝ) * h i
-    with hA
-  set T : (Fin N → ℤˣ) → ℝ := fun ρ => Real.exp (A ρ) *
-    (Real.exp (-(β / 2) * (S ρ / N) ^ 2) * (2 * Real.cosh (β * (S ρ / N + h')))) with hT
-  set U : (Fin N → ℤˣ) → ℝ := fun ρ => Real.exp (β / (2 * ((N : ℝ) + 1)) * S ρ ^ 2 +
-    β / (2 * ((N : ℝ) + 1)) + ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) *
-      (2 * Real.cosh (β * (h' + S ρ / ((N : ℝ) + 1)))) with hU
-  have hTpos : ∀ ρ, 0 < T ρ := fun ρ => by
-    simp only [hT]; exact mul_pos (Real.exp_pos _) (mul_pos (Real.exp_pos _)
-      (mul_pos two_pos (Real.cosh_pos _)))
-  have hUpos : ∀ ρ, 0 < U ρ := fun ρ => by
-    simp only [hU]; exact mul_pos (Real.exp_pos _) (mul_pos two_pos (Real.cosh_pos _))
-  have hlog : ∀ ρ, -c ≤ Real.log (U ρ) - Real.log (T ρ) ∧
-      Real.log (U ρ) - Real.log (T ρ) ≤ 2 * c := fun ρ => by
-    have eU : Real.log (U ρ) = β / (2 * ((N : ℝ) + 1)) * S ρ ^ 2 + β / (2 * ((N : ℝ) + 1)) +
-        ∑ i, β * ((ρ i : ℤ) : ℝ) * h i +
-          Real.log (2 * Real.cosh (β * (h' + S ρ / ((N : ℝ) + 1)))) := by
-      simp only [hU]
-      rw [Real.log_mul (Real.exp_pos _).ne' (mul_pos two_pos (Real.cosh_pos _)).ne',
-        Real.log_exp]
-    have eT : Real.log (T ρ) = A ρ + (-(β / 2) * (S ρ / N) ^ 2 +
-        Real.log (2 * Real.cosh (β * (S ρ / N + h')))) := by
-      simp only [hT]
-      rw [Real.log_mul (Real.exp_pos _).ne' (mul_pos (Real.exp_pos _)
-        (mul_pos two_pos (Real.cosh_pos _))).ne', Real.log_exp,
-        Real.log_mul (Real.exp_pos _).ne' (mul_pos two_pos (Real.cosh_pos _)).ne', Real.log_exp]
-    have hsq : (S ρ / N) ^ 2 ≤ 1 := by
-      have := abs_le.1 (habs ρ)
-      nlinarith
-    have d1 : β / (2 * ((N : ℝ) + 1)) * S ρ ^ 2 + β / (2 * ((N : ℝ) + 1)) -
-        (β / (2 * N) * S ρ ^ 2 - β / 2 * (S ρ / N) ^ 2) =
-        β / (2 * ((N : ℝ) + 1)) * ((S ρ / N) ^ 2 + 1) := by
-      field_simp
-      ring
-    have d1' : β / (2 * ((N : ℝ) + 1)) * ((S ρ / N) ^ 2 + 1) ≤ c := by
-      rw [hc, div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) hN1]
-      linarith [mul_nonneg (mul_nonneg hβ hN1.le) (sub_nonneg.2 hsq)]
-    have d1'' : 0 ≤ β / (2 * ((N : ℝ) + 1)) * ((S ρ / N) ^ 2 + 1) :=
-      mul_nonneg (div_nonneg hβ (by positivity)) (by positivity)
-    have d2 : |Real.log (2 * Real.cosh (β * (h' + S ρ / ((N : ℝ) + 1)))) -
-        Real.log (2 * Real.cosh (β * (S ρ / N + h')))| ≤ c := by
-      rw [Real.log_two_mul_cosh, Real.log_two_mul_cosh, add_sub_add_left_eq_sub]
-      refine (Real.abs_log_cosh_sub_log_cosh_le _ _).trans ?_
-      have : β * (h' + S ρ / ((N : ℝ) + 1)) - β * (S ρ / N + h') =
-          -(β * (S ρ / N) / ((N : ℝ) + 1)) := by
-        field_simp
-        ring
-      rw [this, abs_neg, abs_div, abs_of_pos hN1, abs_mul, abs_of_nonneg hβ, hc]
-      exact div_le_div_of_nonneg_right (mul_le_of_le_one_right hβ (habs ρ)) hN1.le
-    rw [eU, eT]
-    have hd2 := abs_le.1 d2
-    constructor <;> linarith [hd2.1, hd2.2, d1, d1', d1'']
-  have hsumT : 0 < ∑ ρ, T ρ := Finset.sum_pos (fun ρ _ => hTpos ρ) Finset.univ_nonempty
-  have hsumU : 0 < ∑ ρ, U ρ := Finset.sum_pos (fun ρ _ => hUpos ρ) Finset.univ_nonempty
-  have hlo : Real.exp (-c) * ∑ ρ, T ρ ≤ ∑ ρ, U ρ := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun ρ _ => ?_
-    rw [← Real.log_le_log_iff (mul_pos (Real.exp_pos _) (hTpos ρ)) (hUpos ρ),
-      Real.log_mul (Real.exp_pos _).ne' (hTpos ρ).ne', Real.log_exp]
-    linarith [(hlog ρ).1]
-  have hhi : ∑ ρ, U ρ ≤ Real.exp (2 * c) * ∑ ρ, T ρ := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun ρ _ => ?_
-    rw [← Real.log_le_log_iff (hUpos ρ) (mul_pos (Real.exp_pos _) (hTpos ρ)),
-      Real.log_mul (Real.exp_pos _).ne' (hTpos ρ).ne', Real.log_exp]
-    linarith [(hlog ρ).2]
-  have hlo' : -c ≤ Real.log (∑ ρ, U ρ) - Real.log (∑ ρ, T ρ) := by
-    have := Real.log_le_log (mul_pos (Real.exp_pos _) hsumT) hlo
-    rw [Real.log_mul (Real.exp_pos _).ne' hsumT.ne', Real.log_exp] at this
-    linarith
-  have hhi' : Real.log (∑ ρ, U ρ) - Real.log (∑ ρ, T ρ) ≤ 2 * c := by
-    have := Real.log_le_log hsumU hhi
-    rw [Real.log_mul (Real.exp_pos _).ne' hsumT.ne', Real.log_exp] at this
-    linarith
-  have hZ : 0 < rfimPartition β h := rfimPartition_pos β h
-  have hZ1 : rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h') = ∑ ρ, U ρ :=
-    rfimPartition_snoc_eq β h h'
-  change |Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h')) -
-    Real.log (rfimPartition β h) - Real.log ((∑ ρ, T ρ) / rfimPartition β h)| ≤ 2 * c
-  rw [hZ1, Real.log_div hsumT.ne' hZ.ne', abs_le]
-  constructor <;> linarith
+  have hexp (y x : ℝ) :
+      Real.exp y * (2 * Real.cosh x) = Real.exp (y + Real.log (2 * Real.cosh x)) := by
+    rw [Real.exp_add, Real.exp_log (mul_pos two_pos (Real.cosh_pos x))]
+  have hT : ∑ ρ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 +
+        ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) *
+      (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
+        (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + h')))) =
+      ∑ ρ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 +
+        -(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2 +
+        Real.log (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + h'))) +
+        ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) := Finset.sum_congr rfl fun ρ _ => by
+    rw [hexp, ← Real.exp_add]
+    congr 1
+    ring
+  have hU : rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h') =
+      ∑ ρ : Fin N → ℤˣ, Real.exp (β / (2 * ((N : ℝ) + 1)) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 +
+        β / (2 * ((N : ℝ) + 1)) +
+        Real.log (2 * Real.cosh (β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1)))) +
+        ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) := by
+    rw [rfimPartition_snoc_eq]
+    exact Finset.sum_congr rfl fun ρ _ => by rw [hexp, add_right_comm]
+  have hT0 : 0 < ∑ ρ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 +
+      -(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2 +
+      Real.log (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + h'))) +
+      ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) :=
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hlog := Real.log_div hT0.ne' (rfimPartition_pos β h).ne'
+  rw [sum_rfimGibbsWeight_mul, hT, hlog, hU]
+  refine (congrArg abs (sub_sub_sub_cancel_right _ _ _)).trans_le ?_
+  exact abs_log_sum_exp_sub_le_of_forall _ _ _ fun ρ =>
+    abs_cavity_exponent_sub_le hβ hN (abs_sum_units_div_le_one ρ) h'
 
 section Expectation
 

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # Disorder-averaged rotation derivative and Hölder bounds for replica Gibbs states
@@ -255,14 +255,13 @@ theorem hasDerivAt_integral_integral_gaussian_tilted_rotation_ibp
       (Real.sin s * Real.cos s * (covGroups[ω₀, s])) s := hf_mem.mono fun ω₀ hfi s =>
     hasDerivAt_integral_gaussian_tilted_rotation_ibp (μ₀ ω₀) π hπ X_sh Y_sh X_aux Y_aux
       horth_sh horth_aux hvar hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hfi s
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P₀) Filter.univ_mem
-    (Filter.Eventually.of_forall hGm) ((hf_int.const_mul K).mono' (hGm s₀)
+  exact (hasDerivAt_integral_of_dominated_loc_of_measurable (μ := P₀) Filter.univ_mem
+    (.of_forall hGm) ((hf_int.const_mul K).mono' (hGm s₀)
       (hf_mem.mono fun ω₀ hfi => (hK ω₀ hfi s₀).1))
-    (aestronglyMeasurable_of_hasDerivAt_param (hG_deriv.mono fun _ hω => hω s₀) hGm)
     (hf_mem.mono fun ω₀ hfi s _ => (abs_mul_le_mul_of_abs_le (abs_mul_le_mul_of_abs_le
       (Real.abs_sin_le_one s) (Real.abs_cos_le_one s)) (hK ω₀ hfi s).2))
     ((hf_int.const_mul K).const_mul (1 * 1))
-    (hG_deriv.mono fun _ hω s _ => hω s)).2.congr_deriv (integral_const_mul _ _)
+    (hG_deriv.mono fun _ hω s _ => hω s)).congr_deriv (integral_const_mul _ _)
 
 /-- The average of `|f C|` for the replicas `i` and `j` among those of `f` and two fresh ones, for
 the old disorder `ω₀` and the angle `s`. -/

@@ -23,7 +23,9 @@ a.e. strongly measurable for every `s`, then the derivative `ω ↦ G' ω` at `x
 measurable: it is
 the limit of the measurable difference quotients along `x + 1/(n+1)`.
 
-* `MeasureTheory.aestronglyMeasurable_of_hasDerivAt_param`.
+* `MeasureTheory.aestronglyMeasurable_of_hasDerivAt_param`, and
+  `MeasureTheory.aestronglyMeasurable_of_hasDerivAt_param_of_eventually` for a family that is
+  measurable only for parameters near `x`.
 * `MeasureTheory.stronglyMeasurable_of_hasDerivAt_param`: the everywhere version.
 * `MeasureTheory.stronglyMeasurable_of_forall_hasDerivAt`: a function which is a derivative
   everywhere is strongly measurable, with values in any real normed space (no completeness).
@@ -40,13 +42,25 @@ namespace MeasureTheory
 variable {α F 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup F] [RCLike 𝕜]
   [NormedSpace 𝕜 F]
 
+/-- **The derivative of a measurable family is measurable.** The family needs to be measurable only
+for parameters near `x`. -/
+theorem aestronglyMeasurable_of_hasDerivAt_param_of_eventually {G : α → 𝕜 → F} {G' : α → F} {x : 𝕜}
+    (hG : ∀ᵐ ω ∂μ, HasDerivAt (G ω) (G' ω) x)
+    (hm : ∀ᶠ s in 𝓝 x, AEStronglyMeasurable (fun ω => G ω s) μ) : AEStronglyMeasurable G' μ := by
+  have hx : Tendsto (fun n : ℕ => x + 1 / ((n : 𝕜) + 1)) atTop (𝓝 x) := by
+    simpa only [add_zero] using
+      tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := 𝕜))
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hx.eventually hm)
+  exact aestronglyMeasurable_of_tendsto_ae (atTop : Filter ℕ)
+    (fun n => ((hN (n + N) (Nat.le_add_left N n)).sub hm.self_of_nhds).const_smul
+      (1 / (((n + N : ℕ) : 𝕜) + 1))⁻¹)
+    (hG.mono fun _ hω => hω.tendsto_slope_one_div_add_one.comp (tendsto_add_atTop_nat N))
+
 /-- **The derivative of a measurable family is measurable.** -/
 theorem aestronglyMeasurable_of_hasDerivAt_param {G : α → 𝕜 → F} {G' : α → F} {x : 𝕜}
     (hG : ∀ᵐ ω ∂μ, HasDerivAt (G ω) (G' ω) x) (hm : ∀ s, AEStronglyMeasurable (fun ω => G ω s) μ) :
     AEStronglyMeasurable G' μ :=
-  aestronglyMeasurable_of_tendsto_ae (atTop : Filter ℕ)
-    (fun n => ((hm (x + 1 / ((n : 𝕜) + 1))).sub (hm x)).const_smul (1 / ((n : 𝕜) + 1))⁻¹)
-    (hG.mono fun _ hω => hω.tendsto_slope_one_div_add_one)
+  aestronglyMeasurable_of_hasDerivAt_param_of_eventually hG (.of_forall hm)
 
 /-- **The derivative of a strongly measurable family is strongly measurable.** -/
 theorem stronglyMeasurable_of_hasDerivAt_param {G : α → 𝕜 → F} {G' : α → F} {x : 𝕜}

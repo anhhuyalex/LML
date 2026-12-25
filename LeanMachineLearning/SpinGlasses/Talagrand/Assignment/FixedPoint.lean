@@ -448,6 +448,55 @@ private lemma integral_eq_div_one_add_of_tendsto_muPrime {α β : ℝ} (hα : 0 
   have h2 := ENNReal.ofReal_eq_zero.1 (tendsto_nhds_unique h1 h0)
   exact (sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h2 (sq_nonneg _)))).symm
 
+/-- **Compactness for Theorem 7.1.2:** every strictly increasing sequence `ψ` has a subsequence
+`ψ ∘ φ` along which `μ'` and `ν'` converge in `Δ`. The limits keep the supports of `μ'` and `ν'` and
+the fourth-moment bound of `ν'`. -/
+private lemma exists_subseq_tendsto_muPrime_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+    (hβ80 : β ≤ α / 80) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
+    ∃ (φ : ℕ → ℕ) (μ ν : Measure ℝ), StrictMono φ ∧
+      IsProbabilityMeasure μ ∧ μ (Icc (0 : ℝ) 1) = 1 ∧
+      IsProbabilityMeasure ν ∧ ν (Ici (0 : ℝ)) = 1 ∧
+      ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) ∧
+      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        muPrime[Fin (ψ (φ k)), Fin ⌊(ψ (φ k) : ℝ) * (1 + α)⌋₊, β * (ψ (φ k) : ℕ)] μ) atTop (𝓝 0) ∧
+      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        nuPrime[Fin (ψ (φ k)), Fin ⌊(ψ (φ k) : ℝ) * (1 + α)⌋₊, β * (ψ (φ k) : ℕ)] ν)
+        atTop (𝓝 0) := by
+  let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
+  let μ' (N : ℕ) : Measure ℝ := muPrime[Fin N, Fin (M N), β * N]
+  let ν' (N : ℕ) : Measure ℝ := nuPrime[Fin N, Fin (M N), β * N]
+  have hμ'_props : ∀ N, IsProbabilityMeasure (μ' N) ∧ (μ' N) (Icc (0 : ℝ) 1) = 1 := fun N =>
+    isProbabilityMeasure_and_support_muPrime hβ0 N
+  have hν'_props : ∀ᶠ N in atTop,
+      IsProbabilityMeasure (ν' N) ∧ (ν' N) (Ici (0 : ℝ)) = 1 ∧
+      ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(ν' N) ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) :=
+    (eventually_natFloor_mul_one_add_sizes hα hβ0).mono fun N ⟨hγ, _, _, _, hs, _⟩ =>
+      isProbabilityMeasure_and_moment_nuPrime hα hβ0 hβ80 hγ (by linarith)
+  obtain ⟨k₀, hk₀'⟩ := eventually_atTop.1 (hψ.tendsto_atTop.eventually hν'_props)
+  let ψ' : ℕ → ℕ := fun k => ψ (k + k₀)
+  have hk₀ : ∀ k, IsProbabilityMeasure (ν' (ψ' k)) ∧ (ν' (ψ' k)) (Ici (0 : ℝ)) = 1 ∧
+      ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(ν' (ψ' k)) ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) :=
+    fun k => hk₀' (k + k₀) (Nat.le_add_left k₀ k)
+  have hμ'_prob : ∀ k, IsProbabilityMeasure (μ' (ψ' k)) := fun k => (hμ'_props (ψ' k)).1
+  have hν'_prob : ∀ k, IsProbabilityMeasure (ν' (ψ' k)) := fun k => (hk₀ k).1
+  have hμ'_mom : ∀ k, ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(μ' (ψ' k)) ≤ 1 := fun k =>
+    lintegral_enorm_rpow_le_one_of_measure_Icc (hμ'_props (ψ' k)).2 (by norm_num)
+  obtain ⟨φ₁, μ, hφ₁, hμp, -, hμ_cl, hμ_lim⟩ :=
+    exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.one_ne_top
+      (fun k => μ' (ψ' k)) hμ'_mom
+  obtain ⟨φ₂, ν, hφ₂, hνp, hν_mom, hν_cl, hν_lim⟩ :=
+    exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.ofReal_ne_top
+      (fun k => ν' (ψ' (φ₁ k))) (fun k => (hk₀ (φ₁ k)).2.2)
+  let φ : ℕ → ℕ := fun k => φ₁ (φ₂ k) + k₀
+  have hφ : StrictMono φ := (hφ₁.comp hφ₂).add_const k₀
+  have hμ_lim' : Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (μ' (ψ (φ k))) μ) atTop (𝓝 0) := hμ_lim.comp hφ₂.tendsto_atTop
+  have hν_lim' : Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (ν' (ψ (φ k))) ν) atTop (𝓝 0) := hν_lim
+  have hμs : μ (Icc (0 : ℝ) 1) = 1 := hμ_cl (Icc 0 1) isClosed_Icc fun k => (hμ'_props (ψ' k)).2
+  have hνs : ν (Ici (0 : ℝ)) = 1 := hν_cl (Ici 0) isClosed_Ici fun k => (hk₀ (φ₁ k)).2.1
+  exact ⟨φ, μ, ν, hφ, hμp, hμs, hνp, hνs, hν_mom, hμ_lim', hν_lim'⟩
+
 /-- Subsequence compactness and fixed-point identification for Theorem 7.1.2:
 every strictly increasing subsequence `ψ` admits a further subsequence `ψ ∘ φ` along which
 `μ'` and `ν'` converge in `Δ` to a fixed point `(μ, ν)` of `(A, B)`. -/
@@ -484,36 +533,8 @@ private lemma exists_subseq_fixedPoint_of_strictMono
         atTop (𝓝 0) := by
   intro M μ' ν'
   have hα₀_mean := min_one_div_four_lt_div_one_add hα
-  have hμ'_props : ∀ N, IsProbabilityMeasure (μ' N) ∧ (μ' N) (Icc (0 : ℝ) 1) = 1 := fun N =>
-    isProbabilityMeasure_and_support_muPrime hβ0 N
-  have hν'_props : ∀ᶠ N in atTop,
-      IsProbabilityMeasure (ν' N) ∧ (ν' N) (Ici (0 : ℝ)) = 1 ∧
-      ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(ν' N) ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) :=
-    (eventually_natFloor_mul_one_add_sizes hα hβ0).mono fun N ⟨hγ, _, _, _, hs, _⟩ =>
-      isProbabilityMeasure_and_moment_nuPrime hα hβ0 hβ80 hγ (by linarith)
-  obtain ⟨k₀, hk₀'⟩ := eventually_atTop.1 (hψ.tendsto_atTop.eventually hν'_props)
-  let ψ' : ℕ → ℕ := fun k => ψ (k + k₀)
-  have hk₀ : ∀ k, IsProbabilityMeasure (ν' (ψ' k)) ∧ (ν' (ψ' k)) (Ici (0 : ℝ)) = 1 ∧
-      ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(ν' (ψ' k)) ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) :=
-    fun k => hk₀' (k + k₀) (Nat.le_add_left k₀ k)
-  have hμ'_prob : ∀ k, IsProbabilityMeasure (μ' (ψ' k)) := fun k => (hμ'_props (ψ' k)).1
-  have hν'_prob : ∀ k, IsProbabilityMeasure (ν' (ψ' k)) := fun k => (hk₀ k).1
-  have hμ'_mom : ∀ k, ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(μ' (ψ' k)) ≤ 1 := fun k =>
-    lintegral_enorm_rpow_le_one_of_measure_Icc (hμ'_props (ψ' k)).2 (by norm_num)
-  obtain ⟨φ₁, μ, hφ₁, hμp, -, hμ_cl, hμ_lim⟩ :=
-    exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.one_ne_top
-      (fun k => μ' (ψ' k)) hμ'_mom
-  obtain ⟨φ₂, ν, hφ₂, hνp, hν_mom, hν_cl, hν_lim⟩ :=
-    exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.ofReal_ne_top
-      (fun k => ν' (ψ' (φ₁ k))) (fun k => (hk₀ (φ₁ k)).2.2)
-  let φ : ℕ → ℕ := fun k => φ₁ (φ₂ k) + k₀
-  have hφ : StrictMono φ := (hφ₁.comp hφ₂).add_const k₀
-  have hμ_lim' : Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-      (μ' (ψ (φ k))) μ) atTop (𝓝 0) := hμ_lim.comp hφ₂.tendsto_atTop
-  have hν_lim' : Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-      (ν' (ψ (φ k))) ν) atTop (𝓝 0) := hν_lim
-  have hμs : μ (Icc (0 : ℝ) 1) = 1 := hμ_cl (Icc 0 1) isClosed_Icc fun k => (hμ'_props (ψ' k)).2
-  have hνs : ν (Ici (0 : ℝ)) = 1 := hν_cl (Ici 0) isClosed_Ici fun k => (hk₀ (φ₁ k)).2.1
+  obtain ⟨φ, μ, ν, hφ, hμp, hμs, hνp, hνs, hν_mom, hμ_lim', hν_lim'⟩ :=
+    exists_subseq_tendsto_muPrime_nuPrime hα hβ0 hβ80 hψ
   have hμ_mean : ∫ x, x ∂μ = α / (1 + α) :=
     integral_eq_div_one_add_of_tendsto_muPrime hα hβ0 hμs (hψ.comp hφ) h751_u hμ_lim'
   have hIsA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν := by
@@ -613,11 +634,10 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
   obtain ⟨hβ_751, hβ_160, hβ_80, hβ_contr⟩ := hβ_le β hβ hβ0
   intro M P μ' ν'
   obtain ⟨hOpA_ex, -⟩ := hOpA hβ0 hβ_160
-  obtain ⟨h751_u, h751_w⟩ := h751 β ⟨hβ0, hβ_751⟩
   -- Every subsequence of `(μ', ν')` has a further subsequence that converges to a fixed point.
   have hsubseq := fun (ψ : ℕ → ℕ) (hψ : StrictMono ψ) =>
     exists_subseq_fixedPoint_of_strictMono hα hβ0 hβ_80 hOpA_ex
-      (exists_isColumnRatioLimitLaw hβ0).1 h751_u h751_w hψ
+      (exists_isColumnRatioLimitLaw hβ0).1 (h751 β ⟨hβ0, hβ_751⟩).1 (h751 β ⟨hβ0, hβ_751⟩).2 hψ
   obtain ⟨_, μ, ν, -, hμp, hμs, hμm, hνp, hνs, -, hA, hB, -, -⟩ := hsubseq id strictMono_id
   have hν2 := lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw (lt_min hα one_pos)
     ((min_le_right α 1).trans (by norm_num)) (by linarith) hβ0 hβ_160 hμs hA

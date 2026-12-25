@@ -415,18 +415,6 @@ private lemma positive_energy_G_bound
         (K * s + C_E / L * positiveZUpward x_lasso s + C_E * positiveZDownward x_lasso s) ≤
       s ^ 2 * (max (C_E * Real.sqrt (2 * C_D)) C_E *
         suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ) := by
-  have h_expand : (1 + s * lambda) *
-      (K * s + C_E / L * positiveZUpward x_lasso s + C_E * positiveZDownward x_lasso s) =
-      (1 + s * lambda) * s * C_E * Real.sqrt (2 * C_D / L * (s + positiveZUpward x_lasso s)) +
-      (1 + s * lambda) * s * C_E * Real.sqrt (2 * C_D) * Real.sqrt (positiveZDownward x_lasso s) +
-      (1 + s * lambda) * s * C_E * Real.sqrt (2 * C_D * δ_D) +
-      (1 + s * lambda) * s * C_E / L +
-      (1 + s * lambda) * s * δ_E +
-      (1 + s * lambda) * C_E / L * positiveZUpward x_lasso s +
-      (1 + s * lambda) * C_E * positiveZDownward x_lasso s := by
-    rw [hK]
-    ring
-  rw [h_expand]
   -- z ≥ 0 because the integrand (1+u)·max(0,…) is nonnegative on [0,s]
   have hz_nonneg : 0 ≤ positiveZDownward x_lasso s := by
     simp only [positiveZDownward_def]
@@ -442,7 +430,8 @@ private lemma positive_energy_G_bound
     have h_eq : (1 + s * lambda) * s * (s * δ / (4 * (1 + s * lambda))) = s^2 * δ / 4 := by
       field_simp [show 1 + s * lambda ≠ 0 by nlinarith]
     rw [h_eq]
-  linarith [h_leading, h_delta_D, h_delta_E, hR]
+  rw [hK]
+  linear_combination h_leading + h_delta_D + h_delta_E + hR
 
 /-- Terms that are multiples of `1 / log (1 / ε)` or of its square root are eventually below any
 positive bound as `ε → 0⁺`. -/

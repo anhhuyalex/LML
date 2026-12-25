@@ -208,31 +208,21 @@ theorem integral_integral_centered_overlaps_sq_le_of_fourth_moment
     refine (memLp_two_iff_integrable_sq hRm.aestronglyMeasurable).2 ?_
     simpa only [R, mul_pow, ← pow_mul, Nat.reduceMul] using (h4d d).const_mul (c ^ 2)
   -- the pair observable is dominated by the two fourth moments
-  let V (p : E × E) : ℝ := c ^ 2 * ((‖p.1‖ ^ 4 + ‖p.2‖ ^ 4) / 2)
-  have hTV (p : E × E) : T p ^ 2 ≤ V p := by
+  have hTV (p : E × E) : ‖T p‖ ^ 2 ≤ c ^ 2 / 2 * ‖p.1‖ ^ 4 + c ^ 2 / 2 * ‖p.2‖ ^ 4 := by
     have h := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm p.1 p.2) 2
     rw [sq_abs, mul_pow] at h
-    simp only [T, V, mul_pow]
-    refine mul_le_mul_of_nonneg_left (h.trans ?_) (sq_nonneg c)
-    nlinarith [sq_nonneg (‖p.1‖ ^ 2 - ‖p.2‖ ^ 2)]
-  have hVi (d : Ω) : Integrable V ((G d).prod (G d)) :=
-    ((((h4d d).comp_fst (G d)).add ((h4d d).comp_snd (G d))).div_const 2).const_mul _
-  have hV (d : Ω) : ∫ p, V p ∂((G d).prod (G d)) = c ^ 2 * ∫ x, ‖x‖ ^ 4 ∂(G d) := by
-    simp only [V]
-    rw [integral_const_mul, integral_div,
-      integral_add ((h4d d).comp_fst (G d)) ((h4d d).comp_snd (G d)),
-      integral_fun_fst (fun x : E => ‖x‖ ^ 4), integral_fun_snd (fun x : E => ‖x‖ ^ 4),
-      probReal_univ, one_smul]
-    ring
-  have hT2i (d : Ω) : Integrable (fun p => T p ^ 2) ((G d).prod (G d)) :=
-    (hVi d).mono' (hTm.pow_const 2).aestronglyMeasurable (ae_of_all _ fun p =>
-      (Real.norm_of_nonneg (sq_nonneg _)).trans_le (hTV p))
-  have hT (d : Ω) : MemLp T 2 ((G d).prod (G d)) :=
-    (memLp_two_iff_integrable_sq hTm.aestronglyMeasurable).2 (hT2i d)
-  have hT2le (d : Ω) : ∫ p, T p ^ 2 ∂((G d).prod (G d)) ≤ c ^ 2 * ∫ x, ‖x‖ ^ 4 ∂(G d) :=
-    (integral_mono (hT2i d) (hVi d) hTV).trans_eq (hV d)
+    simp only [T, Real.norm_eq_abs, sq_abs, mul_pow]
+    refine (mul_le_mul_of_nonneg_left h (sq_nonneg c)).trans ?_
+    linarith only [mul_nonneg (sq_nonneg c) (sq_nonneg (‖p.1‖ ^ 2 - ‖p.2‖ ^ 2))]
+  have hTT (d : Ω) := memLp_two_and_integral_norm_sq_le_of_norm_sq_le_add (μ := G d) (ν := G d)
+    hTm.aestronglyMeasurable ((h4d d).const_mul (c ^ 2 / 2)) ((h4d d).const_mul (c ^ 2 / 2))
+    (ae_of_all _ hTV)
+  simp only [integral_const_mul, ← add_mul, add_halves, Real.norm_eq_abs, sq_abs] at hTT
+  have hT (d : Ω) := (hTT d).1
+  have hT2le (d : Ω) := (hTT d).2
   have hT2m : Measurable fun d => ∫ p, T p ^ 2 ∂((G d).prod (G d)) :=
-    measurable_integral_prod_tilted_dep hem ((hTm.pow_const 2).comp measurable_snd) hT2i
+    measurable_integral_prod_tilted_dep hem ((hTm.pow_const 2).comp measurable_snd)
+      fun d => (hT d).integrable_sq
   have hT2P : Integrable (fun d => ∫ p, T p ^ 2 ∂((G d).prod (G d))) P :=
     (h4i.const_mul (c ^ 2)).mono' hT2m.aestronglyMeasurable (ae_of_all _ fun d =>
       (Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _)).trans_le (hT2le d))

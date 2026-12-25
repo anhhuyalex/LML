@@ -80,8 +80,8 @@ private lemma LocallyLipschitzOnCompacts.bounded_on_Icc
   linarith
 
 /--
-The (real-valued) inner product `μ ↦ ⟨f μ, g μ⟩` of two locally-Lipschitz-on-compacts
-`EuclideanSpace`-valued paths is itself locally Lipschitz on compacts.
+The (real-valued) inner product `μ ↦ ⟨f μ, g μ⟩` of two locally-Lipschitz-on-compacts paths in an
+inner product space is itself locally Lipschitz on compacts.
 
 Informal proof: `⟨f μ, g μ⟩ - ⟨f ν, g ν⟩ = ⟨f μ - f ν, g μ⟩ + ⟨f ν, g μ - g ν⟩`, and
 Cauchy-Schwarz bounds each term by `‖f μ - f ν‖ * ‖g μ‖` and `‖f ν‖ * ‖g μ - g ν‖`
@@ -89,7 +89,7 @@ respectively; both `f`, `g` are bounded on the compact interval (`.bounded_on_Ic
 these combine into a single Lipschitz estimate.
 -/
 private lemma inner_locallyLipschitzOnCompacts_real
-    {ι : Type*} [Fintype ι] {f g : ℝ → EuclideanSpace ℝ ι}
+    {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {f g : ℝ → E}
     (hf : LocallyLipschitzOnCompacts f) (hg : LocallyLipschitzOnCompacts g) :
     LocallyLipschitzOnCompacts (fun μ => inner ℝ (f μ) (g μ)) := by
   constructor
@@ -121,61 +121,27 @@ Dividing a locally-Lipschitz-on-compacts real function by the affine, `≥ 1`-va
 denominator `1 + μ * lambda` (with `lambda ≥ 0`) preserves local Lipschitz-on-compacts
 regularity.
 
-Informal proof: write `Bμ = 1 + μλ`. For `μ, ν ∈ [a,b] ⊆ [0,∞)`, `Bμ, Bν ≥ 1`, so
-`f μ / Bμ - f ν / Bν = (f μ · Bν - Bμ · f ν) / (Bμ Bν)` has numerator
-`(f μ - f ν) Bν + f ν (Bν - Bμ)`, bounded by `Kf |μ-ν| Bν + Mf λ |μ-ν|` (`Kf` the
-Lipschitz constant of `f`, `Mf` a bound on `|f|`, using `|Bν - Bμ| = λ|μ-ν|`). Dividing
-by `Bμ Bν ≥ 1` and using `Bν ≤ Bμ Bν` gives the estimate `(Kf + Mf λ) |μ - ν|`.
+Informal proof: `μ ↦ (1 + μλ)⁻¹` is Lipschitz on `[0, ∞)` with constant `λ`, because
+`Bμ⁻¹ - Bν⁻¹ = λ (ν - μ) / (Bμ Bν)` for `Bμ = 1 + μλ ≥ 1`. The product with `f` is an inner product
+in `ℝ`, so `inner_locallyLipschitzOnCompacts_real` applies.
 -/
 private lemma LocallyLipschitzOnCompacts.div_affine_denom
     {f : ℝ → ℝ} (hf : LocallyLipschitzOnCompacts f)
     (lambda : ℝ) (hlambda_nonneg : 0 ≤ lambda) :
     LocallyLipschitzOnCompacts (fun μ => f μ / (1 + μ * lambda)) := by
-  constructor
-  intro a b ha hab
-  obtain ⟨Kf, hKf, hKf_bound⟩ := hf.lipschitz_on_Icc a b ha hab
-  obtain ⟨Mf, hMf, hMf_bound⟩ := hf.bounded_on_Icc a b ha hab
-  refine ⟨Kf + Mf * lambda, by positivity, fun μ hμ ν hν => ?_⟩
-  have hBμ_ge : (1 : ℝ) ≤ 1 + μ * lambda := by nlinarith [hμ.1]
-  have hBν_ge : (1 : ℝ) ≤ 1 + ν * lambda := by nlinarith [hν.1]
-  have hBμ_pos : (0 : ℝ) < 1 + μ * lambda := by linarith
-  have hBν_pos : (0 : ℝ) < 1 + ν * lambda := by linarith
-  have hnum : f μ * (1 + ν * lambda) - (1 + μ * lambda) * f ν =
-      (f μ - f ν) * (1 + ν * lambda) + f ν * ((1 + ν * lambda) - (1 + μ * lambda)) := by ring
-  have hdiv_eq : f μ / (1 + μ * lambda) - f ν / (1 + ν * lambda) =
-      (f μ * (1 + ν * lambda) - (1 + μ * lambda) * f ν) / ((1 + μ * lambda) * (1 + ν * lambda)) :=
-    div_sub_div (f μ) (f ν) hBμ_pos.ne' hBν_pos.ne'
-  have hnum_bound : |f μ * (1 + ν * lambda) - (1 + μ * lambda) * f ν| ≤
-      Kf * |μ - ν| * (1 + ν * lambda) + Mf * (lambda * |μ - ν|) := by
-    rw [hnum]
-    calc |(f μ - f ν) * (1 + ν * lambda) + f ν * ((1 + ν * lambda) - (1 + μ * lambda))|
-        ≤ |(f μ - f ν) * (1 + ν * lambda)| + |f ν * ((1 + ν * lambda) - (1 + μ * lambda))| :=
-          abs_add_le _ _
-      _ = |f μ - f ν| * (1 + ν * lambda) + |f ν| * |(1 + ν * lambda) - (1 + μ * lambda)| := by
-          rw [abs_mul, abs_mul, abs_of_pos hBν_pos]
-      _ ≤ (Kf * |μ - ν|) * (1 + ν * lambda) + Mf * (lambda * |μ - ν|) := by
-          have h1 : |f μ - f ν| * (1 + ν * lambda) ≤ (Kf * |μ - ν|) * (1 + ν * lambda) :=
-            mul_le_mul_of_nonneg_right (hKf_bound μ hμ ν hν) hBν_pos.le
-          have h2 : |f ν| * |(1 + ν * lambda) - (1 + μ * lambda)| ≤ Mf * (lambda * |μ - ν|) := by
-            have heq : |(1 + ν * lambda) - (1 + μ * lambda)| = lambda * |μ - ν| := by
-              rw [show (1 + ν * lambda) - (1 + μ * lambda) = lambda * (ν - μ) by ring, abs_mul,
-                abs_of_nonneg hlambda_nonneg, abs_sub_comm]
-            rw [heq]
-            exact mul_le_mul_of_nonneg_right (hMf_bound ν hν)
-              (mul_nonneg hlambda_nonneg (abs_nonneg _))
-          linarith
-  rw [Real.norm_eq_abs, hdiv_eq, abs_div, abs_of_pos (mul_pos hBμ_pos hBν_pos),
-    div_le_iff₀ (mul_pos hBμ_pos hBν_pos)]
-  have hle1 : Kf * |μ - ν| * (1 + ν * lambda) ≤
-      Kf * |μ - ν| * ((1 + μ * lambda) * (1 + ν * lambda)) := by
-    have : (1 + ν * lambda) * 1 ≤ (1 + ν * lambda) * (1 + μ * lambda) :=
-      mul_le_mul_of_nonneg_left hBμ_ge (by linarith)
-    nlinarith [mul_nonneg hKf (abs_nonneg (μ - ν))]
-  have hle2 : Mf * (lambda * |μ - ν|) ≤
-      (Mf * lambda) * |μ - ν| * ((1 + μ * lambda) * (1 + ν * lambda)) := by
-    have hprod_ge : (1 : ℝ) ≤ (1 + μ * lambda) * (1 + ν * lambda) := by nlinarith
-    nlinarith [mul_nonneg (mul_nonneg hMf hlambda_nonneg) (abs_nonneg (μ - ν))]
-  nlinarith [hnum_bound, hle1, hle2]
+  have hB : ∀ μ, 0 ≤ μ → 1 ≤ 1 + μ * lambda := fun μ hμ =>
+    le_add_of_nonneg_right (mul_nonneg hμ hlambda_nonneg)
+  have hinv : LocallyLipschitzOnCompacts fun μ => (1 + μ * lambda)⁻¹ :=
+    ⟨fun a b ha _ => ⟨lambda, hlambda_nonneg, fun μ hμ ν hν => by
+      have h1 := hB μ (ha.trans hμ.1)
+      have h2 := hB ν (ha.trans hν.1)
+      have h12 := one_le_mul_of_one_le_of_one_le h1 h2
+      rw [inv_sub_inv (by positivity) (by positivity), add_sub_add_left_eq_sub, ← sub_mul,
+        norm_div]
+      rw [norm_mul, Real.norm_of_nonneg hlambda_nonneg, Real.norm_of_nonneg (zero_le_one.trans h12)]
+      rw [mul_comm lambda, abs_sub_comm]
+      exact div_le_self (by positivity) h12⟩⟩
+  simpa [div_eq_mul_inv] using inner_locallyLipschitzOnCompacts_real hinv hf
 
 /-- The constant path is trivially `LocallyLipschitzOnCompacts`, with Lipschitz constant `0`. -/
 private lemma locallyLipschitzOnCompacts_const {E : Type*} [SeminormedAddCommGroup E] (c : E) :

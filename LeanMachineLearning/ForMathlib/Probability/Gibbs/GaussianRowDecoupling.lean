@@ -347,11 +347,9 @@ theorem abs_integral_log_integral_exp_row_sub_le {κ B₀ c₀ : ℝ} (hκ : 0 <
     fun_prop
   have hF₁ : Measurable F₁ :=
     Real.measurable_log.comp hE.exp.stronglyMeasurable.integral_prod_right'.measurable
-  have hF₀ : Measurable F₀ := by
-    refine Real.measurable_log.comp ?_
-    simpa only [one_mul] using measurable_integral_mul_exp_comp_add_gaussianReal hum
-      (f := fun _ => (1 : ℝ)) measurable_const (measurable_const_mul (Real.sqrt q))
-      (Real.sqrt (ρ - q))
+  have hF₀ : Measurable F₀ :=
+    Real.measurable_log.comp (measurable_integral_exp_comp_add_gaussianReal hum
+      (measurable_const_mul (Real.sqrt q)) (Real.sqrt (ρ - q)))
   have h₁ := (measurePreserving_pi_comp_injective (gaussianReal 0 1)
     (Sum.inl_injective : Function.Injective (Sum.inl : ι → ι ⊕ Unit))
     ).integral_comp_of_aestronglyMeasurable hF₁.aestronglyMeasurable

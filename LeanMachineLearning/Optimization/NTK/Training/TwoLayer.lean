@@ -151,7 +151,7 @@ finite-horizon and global positive-gap theorems with the trajectory hypotheses d
   its own initial scale, and the resulting degree-four neuron moment is averaged over neurons and
   bounded in probability by Markov's inequality, at the price of one extra failure probability `δ`.
 - `exists_measurableSet_finite_horizon_lazy_training_event`,
-  `tendsto_measure_exists_gt_of_good_events`, `tendsto_measure_jacobian_drift_finite_horizon`,
+  `tendsto_measure_jacobian_drift_finite_horizon`,
   `tendsto_measure_jacobian_drift_global_positive_gap`,
   `tendsto_measure_linearization_error_finite_horizon`,
   `tendsto_measure_linearization_error_global_positive_gap`,
@@ -160,7 +160,8 @@ finite-horizon and global positive-gap theorems with the trajectory hypotheses d
   (tangent-feature) freezing, proved directly from the Jacobian Lipschitz bound and not from Gram
   freezing, and convergence in probability of the nonlinear network to its initialization
   linearization (training outputs and any test input), on `[0, T]` without a gap and on `[0, ∞)`
-  under a positive limiting gap; all four share one generic outer-measure lemma.
+  under a positive limiting gap; all four use
+  `MeasureTheory.tendsto_measure_exists_gt_of_good_events`.
 - `tendsto_initMeasure_crossKernel_ge_eps`, `tendsto_measure_crossKernel_drift_finite_horizon`,
   `tendsto_measure_crossKernel_drift_global_positive_gap`,
   `tendsto_measure_test_prediction_finite_horizon`,

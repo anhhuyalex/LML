@@ -112,28 +112,13 @@ private theorem integral_integral_sq_le_of_growth (k₀ : κ)
     ∫ e, ∫ p, F e p ^ 2 ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod
       hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e] ∂signMatrixLaw[ι, κ] ≤ 10753 ^ 4 := by
   obtain ⟨h1, h2⟩ := integral_integral_sq_add_norm_sq_smoothedRowGibbs_le k₀ hN hM hA hβ h
-  have a1 (e : ι → κ → ℤˣ) := (h1 e).comp_fst (ν := hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e])
-  have a2 (e : ι → κ → ℤˣ) := (h1 e).comp_snd (μ := hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e])
-  have hm (e : ι → κ → ℤˣ) : MemLp (F e) 2 ((hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod
-      hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]) := by
-    refine ((a1 e).add (a2 e)).mono (hFc e).aestronglyMeasurable (.of_forall fun p => ?_)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs]
-    refine (hF e p).trans (le_trans ?_ (le_abs_self _))
-    simp only [Pi.add_apply]
-    linarith [sq_nonneg ‖p.1‖, sq_nonneg ‖p.2‖]
-  refine ⟨hm, le_trans (integral_mono .of_finite .of_finite fun e => ?_) h2⟩
-  have i1 := (a1 e).integrable_sq
-  have i2 := (a2 e).integrable_sq
-  have h3 := integral_mono (hm e).integrable_sq ((i1.add i2).div_const 2) fun p => ?_
-  · refine h3.trans_eq ?_
-    simp only [Pi.add_apply]
-    rw [integral_div, integral_add i1 i2, integral_fun_fst (fun z => (6 + ‖z‖ ^ 2) ^ 2),
-      integral_fun_snd (fun z => (6 + ‖z‖ ^ 2) ^ 2)]
-    simp
-  · have h4 := pow_le_pow_left₀ (abs_nonneg _) (hF e p) 2
-    rw [sq_abs] at h4
-    simp only [Pi.add_apply]
-    nlinarith [sq_nonneg (‖p.1‖ ^ 2 - ‖p.2‖ ^ 2)]
+  have h3 (e : ι → κ → ℤˣ) := memLp_two_and_integral_norm_sq_le_of_norm_sq_le_add
+    (hFc e).aestronglyMeasurable ((h1 e).integrable_sq.div_const 2)
+    ((h1 e).integrable_sq.div_const 2) (.of_forall fun p => by
+      refine (pow_le_pow_left₀ (abs_nonneg _) (hF e p) 2).trans ?_
+      nlinarith [sq_nonneg (‖p.1‖ ^ 2 - ‖p.2‖ ^ 2)])
+  simp only [integral_div, add_halves, Real.norm_eq_abs, sq_abs] at h3
+  exact ⟨fun e => (h3 e).1, (integral_mono .of_finite .of_finite fun e => (h3 e).2).trans h2⟩
 
 end Moments
 

@@ -70,18 +70,26 @@ private theorem abs_add_mul_sub_le {a a' b r : ℝ} (hr : 0 ≤ r) (ha : |a| ≤
     _ ≤ b + r * (b + b) := by gcongr
     _ = _ := by ring
 
-/-- If `u n → u` almost everywhere, with `|u n| ≤ c * B` and `exp (c * B)` integrable, then the
-integrals of `exp (u n)` converge. -/
-private theorem tendsto_integral_exp_of_abs_le {u : ℕ → Ω → ℝ} {v B : Ω → ℝ} {c : ℝ}
-    (hm : ∀ n, AEStronglyMeasurable (u n) μ) (hu : ∀ n, ∀ᵐ ω ∂μ, |u n ω| ≤ c * B ω)
-    (hB : Integrable (fun ω => Real.exp (c * B ω)) μ)
-    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun n => u n ω) atTop (𝓝 (v ω))) :
-    Tendsto (fun n => ∫ ω, Real.exp (u n ω) ∂μ) atTop (𝓝 (∫ ω, Real.exp (v ω) ∂μ)) :=
-  tendsto_integral_of_dominated_convergence _
-    (fun n => Real.continuous_exp.comp_aestronglyMeasurable (hm n)) hB
-    (fun n => (hu n).mono fun ω h => by
-      simpa only [Real.norm_eq_abs, Real.abs_exp] using Real.exp_le_exp.2 (le_of_abs_le h))
-    (hlim.mono fun ω h => (Real.continuous_exp.tendsto _).comp h)
+/-- If `u n` and `v n` converge to `f` almost everywhere and are bounded in absolute value by `B`,
+where `exp (t * B)` is integrable for every `t`, then the log-Laplace transforms of the
+extrapolations `u n + r (v n - u n)` converge to the one of `f`. -/
+private theorem tendsto_log_integral_exp_extrapolation {u v : ℕ → Ω → ℝ} {f B : Ω → ℝ} {r : ℝ}
+    (hr : 0 ≤ r) (hum : ∀ n, AEStronglyMeasurable (u n) μ)
+    (hvm : ∀ n, AEStronglyMeasurable (v n) μ) (huB : ∀ n, ∀ᵐ ω ∂μ, |u n ω| ≤ B ω)
+    (hvB : ∀ n, ∀ᵐ ω ∂μ, |v n ω| ≤ B ω) (hB : ∀ t, Integrable (fun ω => Real.exp (t * B ω)) μ)
+    (hu : ∀ᵐ ω ∂μ, Tendsto (fun n => u n ω) atTop (𝓝 (f ω)))
+    (hv : ∀ᵐ ω ∂μ, Tendsto (fun n => v n ω) atTop (𝓝 (f ω)))
+    (hf : ∫ ω, Real.exp (f ω) ∂μ ≠ 0) :
+    Tendsto (fun n => Real.log (∫ ω, Real.exp (u n ω + r * (v n ω - u n ω)) ∂μ)) atTop
+      (𝓝 (Real.log (∫ ω, Real.exp (f ω) ∂μ))) := by
+  refine (Real.continuousAt_log hf).tendsto.comp (tendsto_integral_of_dominated_convergence _
+    (fun n => Real.continuous_exp.comp_aestronglyMeasurable
+      ((hum n).add (((hvm n).sub (hum n)).const_mul r))) (hB (1 + 2 * r)) (fun n => ?_) ?_)
+  · filter_upwards [huB n, hvB n] with ω h h'
+    simpa only [Real.norm_eq_abs, Real.abs_exp] using
+      Real.exp_le_exp.2 (le_of_abs_le (abs_add_mul_sub_le hr h h'))
+  · filter_upwards [hu, hv] with ω h h'
+    exact (Real.continuous_exp.tendsto _).comp (by simpa using h.add ((h'.sub h).const_mul r))
 
 /-- **Uniform approximation for convex functionals between the mean and the log-Laplace
 transform.** Let `Φ i` be convex functionals on a vector space `V` of functions, with
@@ -109,7 +117,7 @@ theorem tendstoUniformly_of_convexOn_of_tendsto_ae {V : Submodule ℝ (Ω → �
   have hfe : Integrable (fun ω => Real.exp (f ω)) μ := (hB 1).mono'
     (Real.continuous_exp.comp_aestronglyMeasurable hfm) (hfB.mono fun ω h => by
       simpa using le_of_abs_le h)
-  have hlog := Real.continuousAt_log (integral_exp_pos hfe).ne'
+  have hfe0 := (integral_exp_pos hfe).ne'
   set J := Real.log (∫ ω, Real.exp (f ω) ∂μ) - ∫ ω, f ω ∂μ
   have hmean : Tendsto (fun n => ∫ ω, g n ω ∂μ) atTop (𝓝 (∫ ω, f ω ∂μ)) :=
     tendsto_integral_of_dominated_convergence _ hgm (hB 1) (fun n => (hgB n).mono fun ω h => by
@@ -125,19 +133,11 @@ theorem tendstoUniformly_of_convexOn_of_tendsto_ae {V : Submodule ℝ (Ω → �
   have hs0 := inv_pos.2 hs.1
   -- the bracket of the extrapolation inequality converges to `J` in both directions
   have hJlt : J < |J| + 1 := (le_abs_self J).trans_lt (lt_add_one _)
-  have h1 := (hlog.tendsto.comp (tendsto_integral_exp_of_abs_le (μ := μ) (v := f)
-    (u := fun n ω => g n ω + s⁻¹ * (f ω - g n ω)) (c := 1 + 2 * s⁻¹) (B := B)
-    (fun n => (hgm n).add ((hfm.sub (hgm n)).const_mul _))
-    (fun n => by filter_upwards [hfB, hgB n] with ω h h' using
-      abs_add_mul_sub_le hs0.le h' h) (hB _)
-    (hlim.mono fun ω h => by simpa using h.add ((h.const_sub (f ω)).const_mul s⁻¹)))).sub hmean
-  have h2 := (hlog.tendsto.comp (tendsto_integral_exp_of_abs_le (μ := μ) (v := f)
-    (u := fun n ω => f ω + s⁻¹ * (g n ω - f ω)) (c := 1 + 2 * s⁻¹) (B := B)
-    (fun n => hfm.add (((hgm n).sub hfm).const_mul _))
-    (fun n => by filter_upwards [hfB, hgB n] with ω h h' using
-      abs_add_mul_sub_le hs0.le h h') (hB _)
-    (hlim.mono fun ω h => by simpa using ((h.sub_const (f ω)).const_mul s⁻¹).const_add (f ω)))
-      ).sub_const (∫ ω, f ω ∂μ)
+  have h1 := (tendsto_log_integral_exp_extrapolation (v := fun _ => f) hs0.le hgm (fun _ => hfm) hgB
+    (fun _ => hfB) hB hlim (ae_of_all _ fun _ => tendsto_const_nhds) hfe0).sub hmean
+  have h2 := (tendsto_log_integral_exp_extrapolation (u := fun _ => f) hs0.le (fun _ => hfm) hgm
+    (fun _ => hfB) hgB hB (ae_of_all _ fun _ => tendsto_const_nhds) hlim hfe0).sub_const
+      (∫ ω, f ω ∂μ)
   filter_upwards [h1.eventually_lt_const hJlt, h2.eventually_lt_const hJlt] with n hn1 hn2 i
   have e1 := sub_le_mul_log_integral_exp_sub_integral (hΦ i) (hl i) (hu i) hf (hg n) hs
   have e2 := sub_le_mul_log_integral_exp_sub_integral (hΦ i) (hl i) (hu i) (hg n) hf hs

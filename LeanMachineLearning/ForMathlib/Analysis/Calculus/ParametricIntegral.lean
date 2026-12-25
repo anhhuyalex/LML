@@ -10,15 +10,17 @@ public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 
 /-!
-# Differentiation under the integral with a constant bound and within a set
+# Differentiation under the integral, also with a constant bound and within a set
 
-Under a finite measure, a uniform constant bound on the derivative is an integrable dominating
-function. This specializes Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le` to that
-case, with global differentiability in the parameter. The measurability of the derivative is not a
-hypothesis: the derivative is a limit of measurable difference quotients.
+Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le` needs the measurability of the
+derivative. Here it is not a hypothesis: the derivative is a limit of measurable difference
+quotients. Under a finite measure, a uniform constant bound on the derivative is an integrable
+dominating function.
 
 ## Main declarations
 
+* `hasDerivAt_integral_of_dominated_loc_of_measurable`: an integrable bound for the derivative on a
+  neighbourhood of `x₀`, for any measure.
 * `hasDerivAt_integral_of_norm_deriv_le_const`: if `x ↦ F x a` has derivative `F' x a`
   everywhere and `‖F' x a‖ ≤ M`, then `x ↦ ∫ F x a ∂μ` has derivative `∫ F' x₀ a ∂μ` at `x₀`.
 * `hasDerivWithinAt_integral_of_dominated_loc_of_lip`: differentiation within a set, for example
@@ -32,6 +34,21 @@ open MeasureTheory Filter Topology
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
   {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
 
+/-- **Differentiation under the integral, with no hypothesis on the measurability of the
+derivative.** Let `s` be a neighbourhood of `x₀`. If for almost every `a` the function `x ↦ F x a`
+has the derivative `F' x a` at every `x ∈ s`, with `‖F' x a‖ ≤ bound a` for an integrable `bound`,
+and `F x` is measurable for `x` near `x₀`, then `x ↦ ∫ F x a ∂μ` has the derivative `∫ F' x₀ a ∂μ`
+at `x₀`. In Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le` the measurability of
+`F' x₀` is a hypothesis. -/
+theorem hasDerivAt_integral_of_dominated_loc_of_measurable {F F' : 𝕜 → α → E} {x₀ : 𝕜} {s : Set 𝕜}
+    {bound : α → ℝ} (hs : s ∈ 𝓝 x₀) (hF_meas : ∀ᶠ x in 𝓝 x₀, AEStronglyMeasurable (F x) μ)
+    (hF_int : Integrable (F x₀) μ) (h_bound : ∀ᵐ a ∂μ, ∀ x ∈ s, ‖F' x a‖ ≤ bound a)
+    (hb : Integrable bound μ) (h_diff : ∀ᵐ a ∂μ, ∀ x ∈ s, HasDerivAt (F · a) (F' x a) x) :
+    HasDerivAt (fun x => ∫ a, F x a ∂μ) (∫ a, F' x₀ a ∂μ) x₀ :=
+  (hasDerivAt_integral_of_dominated_loc_of_deriv_le hs hF_meas hF_int
+    (aestronglyMeasurable_of_hasDerivAt_param_of_eventually
+      (h_diff.mono fun _ h => h x₀ (mem_of_mem_nhds hs)) hF_meas) h_bound hb h_diff).2
+
 /-- **Differentiation under the integral, constant bound.** Under a finite measure, if
 `x ↦ F x a` has derivative `F' x a` at every `x` and `‖F' x a‖ ≤ M` for a.e. `a`, then
 `x ↦ ∫ F x a ∂μ` has derivative `∫ F' x₀ a ∂μ` at every `x₀`. -/
@@ -41,11 +58,8 @@ theorem hasDerivAt_integral_of_norm_deriv_le_const [IsFiniteMeasure μ]
     (h_bound : ∀ᵐ a ∂μ, ∀ x, ‖F' x a‖ ≤ M)
     (h_diff : ∀ᵐ a ∂μ, ∀ x, HasDerivAt (F · a) (F' x a) x) :
     HasDerivAt (fun x => ∫ a, F x a ∂μ) (∫ a, F' x₀ a ∂μ) x₀ :=
-  (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ => M) univ_mem
-    (Eventually.of_forall hF_meas) hF_int
-    (aestronglyMeasurable_of_hasDerivAt_param (h_diff.mono fun _ h => h x₀) hF_meas)
-    (h_bound.mono fun _ h x _ => h x)
-    (integrable_const M) (h_diff.mono fun _ h x _ => h x)).2
+  hasDerivAt_integral_of_dominated_loc_of_measurable univ_mem (.of_forall hF_meas) hF_int
+    (h_bound.mono fun _ h x _ => h x) (integrable_const M) (h_diff.mono fun _ h x _ => h x)
 
 /-- **Differentiation under the integral sign within a set.** If `F x` is integrable for `x ∈ s`
 near `x₀`, `‖F x a - F x₀ a‖ ≤ bound a * ‖x - x₀‖` with an integrable `bound`, and almost every
