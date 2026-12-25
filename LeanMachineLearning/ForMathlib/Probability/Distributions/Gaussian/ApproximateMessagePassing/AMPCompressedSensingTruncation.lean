@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
 public import Mathlib.Tactic.LinearCombination
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 
 /-!
 # State evolution under truncation of the signal and noise
@@ -114,32 +115,6 @@ theorem tendsto_csStateEvolution_map {μ : Measure ℝ} [IsProbabilityMeasure μ
     refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
     exact abs_comp_add_mul_sub_le (hη t) (hX i _) hi q.2
 
-/-- The truncation of a real number at level `n` is dominated by the number. -/
-private theorem abs_clamp_le (n : ℕ) (x : ℝ) : |max (-(n : ℝ)) (min (n : ℝ) x)| ≤ |x| := by
-  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  rw [abs_le]
-  refine ⟨le_max_of_le_right (le_min ?_ (neg_abs_le x)),
-    max_le ?_ ((min_le_right _ _).trans (le_abs_self x))⟩
-  · linarith [abs_nonneg x]
-  · linarith [abs_nonneg x]
-
-private theorem abs_clamp_le_level (n : ℕ) (x : ℝ) : |max (-(n : ℝ)) (min (n : ℝ) x)| ≤ n :=
-  abs_le.2 ⟨le_max_left _ _,
-    max_le (by linarith [Nat.cast_nonneg (α := ℝ) n]) (min_le_left _ _)⟩
-
-private theorem clamp_clamp (n : ℕ) (x : ℝ) :
-    max (-(n : ℝ)) (min (n : ℝ) (max (-(n : ℝ)) (min (n : ℝ) x))) =
-      max (-(n : ℝ)) (min (n : ℝ) x) := by
-  have h := abs_le.1 (abs_clamp_le_level n x)
-  rw [min_eq_right h.2, max_eq_right h.1]
-
-private theorem tendsto_clamp (x : ℝ) :
-    Tendsto (fun n : ℕ => max (-(n : ℝ)) (min (n : ℝ) x)) atTop (𝓝 x) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop |x|] with n hn
-  have h := abs_le.1 hn
-  rw [min_eq_right h.2, max_eq_right h.1]
-
 /-- The mean square of the part removed by truncation vanishes. -/
 private theorem tendsto_integral_sq_sub_clamp {μ : Measure ℝ} (hμ : MemLp id 2 μ) :
     Tendsto (fun n : ℕ => ∫ x, (x - max (-(n : ℝ)) (min (n : ℝ) x)) ^ 2 ∂μ) atTop (𝓝 0) := by
@@ -148,43 +123,27 @@ private theorem tendsto_integral_sq_sub_clamp {μ : Measure ℝ} (hμ : MemLp id
     refine tendsto_integral_of_dominated_convergence (fun x => 4 * x ^ 2)
       (fun n => (by fun_prop : Measurable _).aestronglyMeasurable)
       (hμ.integrable_sq.const_mul 4) (fun n => .of_forall fun x => ?_)
-      (.of_forall fun x => by simpa using ((tendsto_clamp x).const_sub x).pow 2)
+      (.of_forall fun x => by simpa using ((tendsto_max_neg_min_natCast x).const_sub x).pow 2)
     rw [Real.norm_eq_abs, abs_pow, show (4 : ℝ) * x ^ 2 = (2 * |x|) ^ 2 by
       rw [mul_pow, sq_abs]; ring]
     refine pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans ?_) 2
-    linarith [abs_clamp_le n x]
+    linarith [TauCeti.abs_max_min_le_abs (Nat.cast_nonneg n) x]
   simpa using h
 
 /-- A jointly pseudo-Lipschitz function of two variables has quadratic growth. -/
 private theorem abs_le_of_pseudoLipschitz_prod {ψ : ℝ × ℝ → ℝ} {L : ℝ≥0}
     (hψ : ∀ p q, |ψ p - ψ q| ≤ L * (1 + ‖p‖ + ‖q‖) * ‖p - q‖) (p : ℝ × ℝ) :
     |ψ p| ≤ (|ψ 0| + 2 * L) * (1 + p.1 ^ 2 + p.2 ^ 2) := by
-  have h := hψ p 0
-  rw [norm_zero, add_zero, sub_zero] at h
+  have h := norm_le_of_pseudoLipschitz (ψ := ψ) (L := L) hψ p
+  rw [Real.norm_eq_abs, Real.norm_eq_abs] at h
   have h1 : ‖p‖ ^ 2 ≤ p.1 ^ 2 + p.2 ^ 2 := by
     rcases max_cases ‖p.1‖ ‖p.2‖ with ⟨e, -⟩ | ⟨e, -⟩ <;>
       rw [Prod.norm_def, e, Real.norm_eq_abs, sq_abs] <;>
       linarith [sq_nonneg p.1, sq_nonneg p.2]
-  have h2 : (L : ℝ) * (1 + ‖p‖) * ‖p‖ ≤ 2 * L * (1 + p.1 ^ 2 + p.2 ^ 2) := by
-    have h3 : (1 + ‖p‖) * ‖p‖ ≤ 2 * (1 + p.1 ^ 2 + p.2 ^ 2) := by
-      nlinarith [sq_nonneg (‖p‖ - 1), norm_nonneg p]
-    nlinarith [mul_le_mul_of_nonneg_left h3 L.coe_nonneg]
-  have h4 := abs_sub_abs_le_abs_sub (ψ p) (ψ 0)
+  have h2 := mul_le_mul_of_nonneg_left h1 (show (0 : ℝ) ≤ 2 * L by positivity)
   have h5 : |ψ 0| ≤ |ψ 0| * (1 + p.1 ^ 2 + p.2 ^ 2) :=
     le_mul_of_one_le_right (abs_nonneg _) (by nlinarith [sq_nonneg p.1, sq_nonneg p.2])
-  linarith
-
-/-- A vector whose entries have mean square at most `M` has norm at most `√M √card`. -/
-private theorem norm_toLp_le_of_average_sq_le {α : Type*} [Fintype α] {v : α → ℝ} {M : ℝ}
-    (h : (Fintype.card α : ℝ)⁻¹ * ∑ i, v i ^ 2 ≤ M) :
-    ‖WithLp.toLp 2 v‖ ≤ √M * √(Fintype.card α) := by
-  rcases isEmpty_or_nonempty α with hα | hα
-  · simp [EuclideanSpace.norm_eq]
-  have hk : (0 : ℝ) < Fintype.card α := by exact_mod_cast Fintype.card_pos
-  rw [EuclideanSpace.norm_eq, ← Real.sqrt_mul' _ hk.le]
-  refine Real.sqrt_le_sqrt ?_
-  simp only [Real.norm_eq_abs, sq_abs]
-  rwa [inv_mul_le_iff₀ hk, mul_comm] at h
+  linear_combination h + h2 + h5
 
 /-- Truncating the entries does not increase the norm. -/
 private theorem norm_toLp_le_of_abs_le {α : Type*} [Fintype α] {u v : α → ℝ}
@@ -276,11 +235,9 @@ private theorem norm_data_sub_div_le {ι κ : Type*} [Fintype ι] [Fintype κ] {
     ‖WithLp.toLp 2 (x - x')‖ ≤ r * √(Fintype.card κ) ∧
       ‖WithLp.toLp 2 ((A *ᵥ x + w) - (A *ᵥ x' + w'))‖ / √(Fintype.card ι) ≤ δ := by
   have hex' : ‖WithLp.toLp 2 (x - x')‖ ≤ r * √(Fintype.card κ) :=
-    (norm_toLp_le_of_average_sq_le (v := x - x') (M := r ^ 2) hex).trans_eq
-      (by rw [Real.sqrt_sq hr])
+    EuclideanSpace.norm_toLp_le_of_average_sq_le (u := x - x') hr hex
   have hew' : ‖WithLp.toLp 2 (w - w')‖ ≤ r * √(Fintype.card ι) :=
-    (norm_toLp_le_of_average_sq_le (v := w - w') (M := r ^ 2) hew).trans_eq
-      (by rw [Real.sqrt_sq hr])
+    EuclideanSpace.norm_toLp_le_of_average_sq_le (u := w - w') hr hew
   refine ⟨hex', ?_⟩
   rw [show (A *ᵥ x + w) - (A *ᵥ x' + w') = A *ᵥ (x - x') + (w - w') by
     rw [mulVec_sub]; abel]
@@ -313,7 +270,7 @@ private theorem exists_abs_average_csAmp_sub_le {η η' : ℕ → ℝ → ℝ} {
     hη.abs_deriv_le ha hc hY0 t
   set K := Lψ * √(3 * (2 + 4 * ((q * ((a + 1) * W)) ^ 2 + Mx))) * √2 with hK
   have hK0 : 0 ≤ K := by positivity
-  set d := min (1 / 2) (ε / (K + 1)) with hd
+  set d := min (1 / 2) (ε / (K + 1))
   have hd0 : 0 < d := lt_min one_half_pos (by positivity)
   set ρ := d / (q * (a + 1) + 1) with hρ
   have hρ0 : 0 < ρ := by positivity
@@ -327,8 +284,10 @@ private theorem exists_abs_average_csAmp_sub_le {η η' : ℕ → ℝ → ℝ} {
     norm_data_div_le (A := A) (u := u) (v := v) (bu := bu) (bv := bv) ha hc hn hdn hA
   have hobs := fun (u : κ → ℝ) (v : ι → ℝ) (b : ℝ) =>
     norm_observation_le (A := A) (u := u) (v := v) (b := b) ha hn hnq hAt
-  have hxn := norm_toLp_le_of_average_sq_le hx
-  have hwn := norm_toLp_le_of_average_sq_le hw
+  have hxn := EuclideanSpace.norm_toLp_le_of_average_sq_le (Real.sqrt_nonneg _)
+    (hx.trans_eq (Real.sq_sqrt hMx).symm)
+  have hwn := EuclideanSpace.norm_toLp_le_of_average_sq_le (Real.sqrt_nonneg _)
+    (hw.trans_eq (Real.sq_sqrt ((show (0 : ℝ) ≤ _ by positivity).trans hw)).symm)
   have hyY := hdata x w _ _ (Real.sqrt_nonneg _) hxn hwn
   have hyY' := hdata x' w' _ _ (Real.sqrt_nonneg _) ((norm_toLp_le_of_abs_le hxx').trans hxn)
     ((norm_toLp_le_of_abs_le hww').trans hwn)
@@ -342,9 +301,7 @@ private theorem exists_abs_average_csAmp_sub_le {η η' : ℕ → ℝ → ℝ} {
     linear_combination h1 + hρ0.le
   have hrd : r ≤ d := min_le_left _ _
   have hsd : √2 * d ≤ 1 := by
-    have h2 : √2 ≤ 2 := by
-      rw [Real.sqrt_le_left zero_le_two]
-      norm_num
+    have h2 : √2 ≤ 2 := (Real.sqrt_le_left zero_le_two).2 (by norm_num)
     linear_combination mul_le_mul h2 (min_le_left (1 / 2) (ε / (K + 1))) hd0.le zero_le_two
   refine (abs_average_prod_sub_le hψ (B := q * ((a + 1) * W)) (M := Mx) hd0.le hsd ?_
     ((norm_toLp_le_of_abs_le hxx').trans hxn) hMx ?_
@@ -357,15 +314,6 @@ private theorem exists_abs_average_csAmp_sub_le {η η' : ℕ → ℝ → ℝ} {
     exact (hobs _ _ _ hρ0.le hxs hzs).trans (mul_le_mul_of_nonneg_right hρd (Real.sqrt_nonneg _))
   · have h1 : d * (K + 1) ≤ ε := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
     linear_combination h1 + hd0.le
-
-/-- A jointly pseudo-Lipschitz function of two variables is continuous. -/
-private theorem continuous_of_pseudoLipschitz_prod {ψ : ℝ × ℝ → ℝ} {L : ℝ≥0}
-    (hψ : ∀ p q, |ψ p - ψ q| ≤ L * (1 + ‖p‖ + ‖q‖) * ‖p - q‖) : Continuous ψ := by
-  refine continuous_iff_continuousAt.2 fun p => ?_
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
-    (fun q => hψ q p) ?_)
-  have h : Continuous fun q : ℝ × ℝ => (L : ℝ) * (1 + ‖q‖ + ‖p‖) * ‖q - p‖ := by fun_prop
-  simpa using h.tendsto p
 
 /-- Quadratic growth in the first variable when the second one is bounded. -/
 private theorem abs_prod_clamp_le {ψ : ℝ × ℝ → ℝ} {L : ℝ≥0}
@@ -412,16 +360,18 @@ private theorem tendsto_integral_clamp {μx μw : Measure ℝ} [IsProbabilityMea
       (f := fun x : ℝ => x ^ 2) (by fun_prop)]
     refine tendsto_integral_of_dominated_convergence (fun x => x ^ 2)
       (fun n => ((hTm n).pow_const 2).aestronglyMeasurable) hμw.integrable_sq
-      (fun n => .of_forall fun x => ?_) (.of_forall fun x => (tendsto_clamp x).pow 2)
+      (fun n => .of_forall fun x => ?_) (.of_forall fun x => (tendsto_max_neg_min_natCast x).pow 2)
     rw [Real.norm_eq_abs, abs_pow]
-    exact (pow_le_pow_left₀ (abs_nonneg _) (abs_clamp_le n x) 2).trans_eq (sq_abs x)
-  have hτ := (tendsto_csStateEvolution_map hμx hTm abs_clamp_le tendsto_clamp hv (α := α) hη
+    exact (pow_le_pow_left₀ (abs_nonneg _) (TauCeti.abs_max_min_le_abs (Nat.cast_nonneg n) x)
+      2).trans_eq (sq_abs x)
+  have hτ := (tendsto_csStateEvolution_map hμx hTm (fun n x => TauCeti.abs_max_min_le_abs
+    (Nat.cast_nonneg n) x) tendsto_max_neg_min_natCast hv (α := α) hη
     t).sqrt
   set σ := √(csStateEvolution μx (∫ x, x ^ 2 ∂μw) α η t) with hσ
   set σ' := fun n => √(csStateEvolution (μx.map (T n)) (∫ x, x ^ 2 ∂μw.map (T n)) α η t)
     with hσ'
   set S := |σ| + 1 with hS
-  have hψc := continuous_of_pseudoLipschitz_prod hψ
+  have hψc := continuous_of_pseudoLipschitz (ψ := ψ) (L := Lψ) hψ
   set C := |ψ 0| + 2 * Lψ with hC
   have hC0 : 0 ≤ C := by positivity
   have hbi : Integrable (fun q : ℝ × ℝ => C * (1 + (|q.1| + S * |q.2|) ^ 2 + q.1 ^ 2))
@@ -436,15 +386,17 @@ private theorem tendsto_integral_clamp {μx μw : Measure ℝ} [IsProbabilityMea
       have := hTm n
       fun_prop)).aestronglyMeasurable) ?_ hbi
     (.of_forall fun q => (hψc.tendsto _).comp
-      (((tendsto_clamp q.1).add (hτ.mul_const q.2)).prodMk_nhds (tendsto_clamp q.1)))
+      (((tendsto_max_neg_min_natCast q.1).add (hτ.mul_const q.2)).prodMk_nhds
+        (tendsto_max_neg_min_natCast q.1)))
   filter_upwards [hτ.abs.eventually_le_const (lt_add_one |σ|)] with n hn
   refine .of_forall fun q => (abs_le_of_pseudoLipschitz_prod hψ _).trans ?_
   have h1 : (T n q.1 + σ' n * q.2) ^ 2 ≤ (|q.1| + S * |q.2|) ^ 2 := by
-    refine sq_le_sq.2 ((abs_add_le _ _).trans (le_trans (add_le_add (abs_clamp_le n _) ?_)
+    refine sq_le_sq.2 ((abs_add_le _ _).trans (le_trans (add_le_add (TauCeti.abs_max_min_le_abs
+      (Nat.cast_nonneg n) _) ?_)
       (le_abs_self _)))
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_right hn (abs_nonneg _)
-  have h2 : T n q.1 ^ 2 ≤ q.1 ^ 2 := sq_le_sq.2 (abs_clamp_le n _)
+  have h2 : T n q.1 ^ 2 ≤ q.1 ^ 2 := sq_le_sq.2 (TauCeti.abs_max_min_le_abs (Nat.cast_nonneg n) _)
   exact mul_le_mul_of_nonneg_left (add_le_add (add_le_add le_rfl h1) h2) hC0
 
 /-- Applying a map to every entry of the noise and the signal pushes their laws forward. -/
@@ -484,12 +436,15 @@ private theorem tendsto_measureReal_csAmp_clamp {α : ℝ} (hα : 0 < α)
           T q.1) ∂μx.prod (gaussianReal 0 1)|}) atTop (𝓝 0) := by
   set T := fun x : ℝ => max (-(m : ℝ)) (min (m : ℝ) x) with hT
   have hTm : Measurable T := by fun_prop
+  have hcc (x : ℝ) : max (-(m : ℝ)) (min (m : ℝ) (max (-(m : ℝ)) (min (m : ℝ) x))) =
+      max (-(m : ℝ)) (min (m : ℝ) x) :=
+    TauCeti.max_neg_min_eq_self_of_abs_le (abs_max_neg_min_left_le (Nat.cast_nonneg m) x)
   have := (Measure.isProbabilityMeasure_map_iff (μ := μx) hTm.aemeasurable).2 inferInstance
   have := (Measure.isProbabilityMeasure_map_iff (μ := μw) hTm.aemeasurable).2 inferInstance
   have hbd (μ : Measure ℝ) : ∀ᵐ x ∂μ.map T, |x| ≤ (m : ℝ) :=
     (ae_map_iff hTm.aemeasurable (measurableSet_le (by fun_prop) measurable_const)).2
-      (.of_forall fun x => abs_clamp_le_level m x)
-  have hψc := continuous_of_pseudoLipschitz_prod hψ
+      (.of_forall fun x => abs_max_neg_min_left_le (Nat.cast_nonneg m) x)
+  have hψc := continuous_of_pseudoLipschitz (ψ := ψ) (L := Lψ) hψ
   have hψm : Measurable fun p : ℝ × ℝ => ψ (p.1, T p.2) := hψc.measurable.comp (by fun_prop)
   have h := tendsto_measureReal_csAmp (μx := μx.map T) (μw := μw.map T) (R := m) hα hn hmn
     (hbd μx) (hbd μw) hη t (ψ := fun p => ψ (p.1, T p.2)) hψm (Cψ := (|ψ 0| + 2 * Lψ) * (1 + (m :
@@ -512,7 +467,7 @@ private theorem tendsto_measureReal_csAmp_clamp {α : ℝ} (hα : 0 < α)
         hψc.measurable.comp ((by fun_prop : Measurable fun q : ℝ × ℝ => q.1 + σ * q.2).prodMk
           (hTm.comp measurable_fst))
       rw [e, integral_map (hTm.prodMap measurable_id).aemeasurable (hm _).aestronglyMeasurable]
-      simp only [Prod.map_fst, Prod.map_snd, id_eq, hT, clamp_clamp]
+      simp only [Prod.map_fst, Prod.map_snd, id_eq, hT, hcc]
     rw [← hmap, ← hint]
     have key {X Y : Type _} [MeasurableSpace X] [MeasurableSpace Y] (Q : Measure X)
         [IsFiniteMeasure Q] {f : X → Y} (hf : Measurable f) (B : Set Y) :
@@ -522,9 +477,10 @@ private theorem tendsto_measureReal_csAmp_clamp {α : ℝ} (hα : 0 < α)
     congr 1
     ext p
     simp only [hΦ, Set.mem_preimage, Set.mem_ofPred_eq, Prod.map_fst, Prod.map_snd, id_eq, hT,
-      clamp_clamp]
-  · exact abs_prod_clamp_le hψ (abs_clamp_le_level m v) x
-  · exact abs_prod_clamp_sub_le hψ (Nat.cast_nonneg m) (abs_clamp_le_level m v) x x'
+      hcc]
+  · exact abs_prod_clamp_le hψ (abs_max_neg_min_left_le (Nat.cast_nonneg m) v) x
+  · exact abs_prod_clamp_sub_le hψ (Nat.cast_nonneg m) (abs_max_neg_min_left_le (Nat.cast_nonneg
+    m) v) x x'
 
 /-- An average over coordinates with a common law exceeds `τ` with probability at most `γ` when
 the mean is at most `γ τ`. -/
@@ -579,7 +535,8 @@ private theorem measurePreserving_signal_coord {ι κ Z : Type*} [Fintype ι] [F
 
 private theorem integrable_sq_sub_clamp {μ : Measure ℝ} (hμ : MemLp id 2 μ)
     (m : ℕ) : Integrable (fun x => (x - max (-(m : ℝ)) (min (m : ℝ) x)) ^ 2) μ :=
-  (hμ.sub (hμ.mono (by fun_prop) (.of_forall fun x => abs_clamp_le m x))).integrable_sq
+  (hμ.sub (hμ.mono (by fun_prop) (.of_forall fun x => TauCeti.abs_max_min_le_abs (Nat.cast_nonneg
+    m) x))).integrable_sq
 
 /-- **State evolution for signals and noise with a finite second moment.** For smooth denoisers
 with bounded Lipschitz derivatives and a jointly pseudo-Lipschitz test function `ψ`, the average of
@@ -612,7 +569,6 @@ theorem tendsto_measureReal_csAmp_of_memLp {α : ℝ} (hα : 0 < α)
   set Mx := (∫ x, x ^ 2 ∂μx) / γ + 1 with hMx
   set Mw := (∫ x, x ^ 2 ∂μw) / γ + 1 with hMw
   have hMx0 : 0 < Mx := integral_sq_div_add_one_pos μx hγ0
-  have hMw0 : 0 < Mw := integral_sq_div_add_one_pos μw hγ0
   obtain ⟨τ, hτ, hdet⟩ := exists_abs_average_csAmp_sub_le hη hψ (a := a) (c := α + 1)
     (q := √(2 / α)) (Mx := Mx) (Mw := Mw) ha.le (by positivity) (Real.sqrt_nonneg _) hMx0.le t
     (show 0 < ε / 3 by positivity)
@@ -630,7 +586,7 @@ theorem tendsto_measureReal_csAmp_of_memLp {α : ℝ} (hα : 0 < α)
   have hfx := measurePreserving_signal_coord (ι := ι N) (κ := κ N) (μ := μw) (ν := μx)
     (ρ := stdGaussian (EuclideanSpace ℝ (ι N × κ N)))
   have m1 := measureReal_le_average_comp_le_of_integral_le hfw hμw.integrable_sq
-    (fun _ => sq_nonneg _) hMw0 (le_mul_div_add_one hγ0 _)
+    (fun _ => sq_nonneg _) (integral_sq_div_add_one_pos μw hγ0) (le_mul_div_add_one hγ0 _)
   have m2 := measureReal_le_average_comp_le_of_integral_le hfx hμx.integrable_sq
     (fun _ => sq_nonneg _) hMx0 (le_mul_div_add_one hγ0 _)
   have m3 := measureReal_le_average_comp_le_of_integral_le hfw (integrable_sq_sub_clamp hμw m)
@@ -638,7 +594,6 @@ theorem tendsto_measureReal_csAmp_of_memLp {α : ℝ} (hα : 0 < α)
   have m4 := measureReal_le_average_comp_le_of_integral_le hfx (integrable_sq_sub_clamp hμx m)
     (fun _ => sq_nonneg _) hτ hex
   have hk : (0 : ℝ) < Fintype.card (ι N) := by exact_mod_cast h0
-  have hnq := sqrt_le_sqrt_two_div_mul hα ((le_div_iff₀ hk).1 h2)
   refine lt_of_le_of_lt (measureReal_le_of_subset_union₆ (fun p hp => ?_) hopN.le m1 m2 m3 m4
     htrN.le) (by linarith : γ + γ + γ + γ + γ + γ < β)
   by_contra hc
@@ -647,8 +602,10 @@ theorem tendsto_measureReal_csAmp_of_memLp {α : ℝ} (hα : 0 < α)
   simp only [Set.mem_ofPred_eq, not_lt, not_le] at c0 c1 c2 c3 c4 hp
   obtain ⟨hA, hAt⟩ := norm_mulVec_le_of_l2_opNorm_le c0
   have hd := hdet (ι N) (κ N) _ p.1.2 (fun j => max (-(m : ℝ)) (min (m : ℝ) (p.1.2 j))) p.1.1
-    (fun i => max (-(m : ℝ)) (min (m : ℝ) (p.1.1 i))) h0 ((div_le_iff₀ hk).1 h1) hnq hA hAt
-    c2.le c1.le (fun j => abs_clamp_le m _) (fun i => abs_clamp_le m _) c4.le c3.le
+    (fun i => max (-(m : ℝ)) (min (m : ℝ) (p.1.1 i))) h0 ((div_le_iff₀ hk).1 h1)
+    (sqrt_le_sqrt_two_div_mul hα ((le_div_iff₀ hk).1 h2)) hA hAt
+    c2.le c1.le (fun j => TauCeti.abs_max_min_le_abs (Nat.cast_nonneg m) _) (fun i =>
+      TauCeti.abs_max_min_le_abs (Nat.cast_nonneg m) _) c4.le c3.le
   rw [Real.dist_eq] at hEm
   refine hp.not_gt ((abs_sub_le _ _ _).trans_lt (lt_of_lt_of_le (add_lt_add_of_le_of_lt hd
     ((abs_sub_le _ _ _).trans_lt (add_lt_add (not_le.1 c5) hEm))) (by linarith)))

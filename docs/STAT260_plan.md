@@ -168,8 +168,20 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     case `E = ℝ`.
 45. [ ] Finite second moments for Lipschitz denoisers (through `IsAmpApproximation`) and for the
     joint law of several times.
-46. [ ] `exists_tendsto_measureReal_csAmp_bad` and the private `norm_le_sqrt_card_mul` of the
-    stability file overlap with the average-square bounds of the truncation file; unify them.
+46. [x] Duplicates removed: the private average-square norm bound of the truncation file was
+    `EuclideanSpace.norm_toLp_le_of_average_sq_le`, and `measureReal_pi_average_le_ge_one_sub`
+    now follows from `measureReal_le_average_comp_le`. Kept: the private `norm_le_sqrt_card_mul` of
+    the stability file, a bound from entrywise estimates.
+47. [x] Duplicates from item 12 removed: the truncation lemmas now use `TauCeti.abs_max_min_le_abs`,
+    `Clamp.lean` and the new `tendsto_max_neg_min_natCast`; the private definition `truncation` of
+    `IMMSEFiniteMoment.lean` is now a local notation; pseudo-Lipschitz continuity and growth are
+    `continuous_of_pseudoLipschitz` and `norm_le_of_pseudoLipschitz`, on any seminormed groups, and
+    `tendsto_apply_of_pseudoLipschitz` follows from the first.
+48. [ ] Generalize: the pseudo-Lipschitz hypotheses written with `|x - x'|` or for `(A → ℝ) × S`
+    could be stated with the seminormed form of `continuous_of_pseudoLipschitz`.
+49. [ ] `tendsto_csStateEvolution_map` and the truncation lemmas of `IMMSEFiniteMoment.lean` both
+    push a law forward along maps dominated by the identity; a shared lemma for integrals of
+    functions of quadratic growth under such maps (`TendstoWithGrowth`) would cover both.
 
 ## Kept specific, and why
 

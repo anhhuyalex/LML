@@ -462,16 +462,37 @@ theorem abs_average_sub_le_of_norm_sub_le {ι A S : Type*} [Fintype ι] [Fintype
   rw [sum_const, card_univ, nsmul_eq_mul]
   ring
 
+/-- **A pseudo-Lipschitz function of order two is continuous**, between any two seminormed
+groups. -/
+theorem continuous_of_pseudoLipschitz {E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {ψ : E → F} {L : ℝ≥0}
+    (hψ : ∀ x y, ‖ψ x - ψ y‖ ≤ L * (1 + ‖x‖ + ‖y‖) * ‖x - y‖) : Continuous ψ := by
+  refine continuous_iff_continuousAt.2 fun p => ?_
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
+    (fun q => hψ q p) ?_)
+  have h : Continuous fun q : E => (L : ℝ) * (1 + ‖q‖ + ‖p‖) * ‖q - p‖ := by fun_prop
+  simpa using h.tendsto p
+
+/-- **A pseudo-Lipschitz function of order two has quadratic growth.** -/
+theorem norm_le_of_pseudoLipschitz {E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {ψ : E → F} {L : ℝ≥0}
+    (hψ : ∀ x y, ‖ψ x - ψ y‖ ≤ L * (1 + ‖x‖ + ‖y‖) * ‖x - y‖) (x : E) :
+    ‖ψ x‖ ≤ ‖ψ 0‖ + 2 * L * (1 + ‖x‖ ^ 2) := by
+  have h := hψ x 0
+  rw [norm_zero, add_zero, sub_zero] at h
+  have h1 : (1 + ‖x‖) * ‖x‖ ≤ 2 * (1 + ‖x‖ ^ 2) := by
+    nlinarith [sq_nonneg (‖x‖ - 1), norm_nonneg x]
+  have h2 := mul_le_mul_of_nonneg_left h1 L.coe_nonneg
+  have h3 := norm_sub_norm_le (ψ x) (ψ 0)
+  linear_combination h + h2 + h3
+
 /-- A pseudo-Lipschitz function is continuous in its first argument. -/
 theorem tendsto_apply_of_pseudoLipschitz {A S : Type*} [Fintype A] {ψ : (A → ℝ) × S → ℝ} {L : ℝ≥0}
     (hψ : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ L * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖) (s : S)
     {x : ℕ → A → ℝ} {x₀ : A → ℝ} (hx : Tendsto x atTop (𝓝 x₀)) :
-    Tendsto (fun t => ψ (x t, s)) atTop (𝓝 (ψ (x₀, s))) := by
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
-    (fun t => hψ (x t) x₀ s) ?_)
-  have h1 := ((hx.norm.const_add 1).add_const ‖x₀‖).const_mul (L : ℝ)
-  have h2 := h1.mul (tendsto_iff_norm_sub_tendsto_zero.1 hx)
-  rwa [mul_zero] at h2
+    Tendsto (fun t => ψ (x t, s)) atTop (𝓝 (ψ (x₀, s))) :=
+  ((continuous_of_pseudoLipschitz (ψ := fun x => ψ (x, s)) (L := L)
+    fun x x' => hψ x x' s).tendsto x₀).comp hx
 
 /-- The sum of the squares of the coordinates is pseudo-Lipschitz. -/
 theorem abs_sum_sq_sub_sum_sq_le {A : Type*} [Fintype A] (x x' : A → ℝ) :
