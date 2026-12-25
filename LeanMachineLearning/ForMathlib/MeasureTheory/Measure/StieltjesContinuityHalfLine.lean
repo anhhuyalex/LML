@@ -5,6 +5,8 @@ Authors: Anh Nguyen
 -/
 module
 
+public import Mathlib.Analysis.Complex.CauchyIntegral
+public import TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.MeasureTheory.Integral.Bind
@@ -32,7 +34,7 @@ The coordinate `t = (1 + x)⁻¹` identifies `[0, ∞]` with `[0, 1]`, and `(x +
 public section
 
 open Filter Set
-open scoped Topology unitInterval
+open scoped Topology unitInterval NNReal
 
 namespace MeasureTheory
 
@@ -467,5 +469,20 @@ theorem exists_measure_of_tendsto_integral_inv_add [l.NeBot] (hμ : ∀ i, Measu
   refine integral_congr_ae (hpos.mono fun t ht => ?_)
   change ((1 - (t : ℝ)) / t + lam)⁻¹ = (t : ℝ) / (1 - t + lam * t)
   rw [div_add' _ _ _ ht, inv_div]
+
+/-- The Stieltjes transform of a finite measure on `[0, ∞)` is holomorphic on the slit plane. -/
+theorem differentiableOn_integral_inv_add_slitPlane {ρ : Measure ℝ} [IsFiniteMeasure ρ]
+    (h0 : ∀ᵐ x ∂ρ, 0 ≤ x) :
+    DifferentiableOn ℂ (fun z : ℂ => ∫ x, (z + (x : ℂ))⁻¹ ∂ρ) Complex.slitPlane := by
+  have e : (fun z : ℂ => ∫ x, (z + (x : ℂ))⁻¹ ∂ρ)
+      = fun z => ∫ x, (z + ((x : ℝ) : ℂ))⁻¹ ∂(ρ.map Real.toNNReal) := by
+    funext z
+    have hm : AEStronglyMeasurable (fun x : ℝ≥0 => (z + ((x : ℝ) : ℂ))⁻¹) (ρ.map Real.toNNReal) :=
+      Measurable.aestronglyMeasurable (by fun_prop)
+    rw [integral_map measurable_real_toNNReal.aemeasurable hm]
+    exact integral_congr_ae (h0.mono fun x hx => by simp [Real.coe_toNNReal x hx])
+  rw [e]
+  exact fun z hz => (TauCeti.hasDerivAt_integral_inv_add
+    (TauCeti.integrable_stieltjesWeight _) hz).differentiableAt.differentiableWithinAt
 
 end MeasureTheory

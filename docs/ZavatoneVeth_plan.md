@@ -93,8 +93,8 @@ random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduc
   depth (`exists_measure_tendsto_eigenvalues_gaussianProduct`), from a continuity theorem on the
   half line that needs the negative axis only (`StieltjesContinuityHalfLine`); weak convergence
   gives the upper half plane by the existing continuity theorem. Open: that the limit law has a
-  density, and the polynomial equation (3.10) at complex `z` (needs analytic continuation of the
-  Stieltjes transform of the limit).
+  density. Done since: the polynomial equation (3.10) at complex `z` off the negative axis
+  (`productEquation_of_mem_slitPlane`).
 * Structured factors (§3.2.3): the step theorem takes any population, so row and column
   correlations need only a product with deterministic square roots between the layers.
 * Extreme eigenvalues (§3.3): the thesis uses a spherical spin glass with replicas; not started.
@@ -688,8 +688,11 @@ From Octo, LeanExplore and grep:
   theorem no longer takes the Hermitian proof as a hypothesis.
 * To do: `resolventCM_mul_mem_closure` and the density of the resolvents in `C([0, 1])` are private;
   make the density public if a second caller appears (Stieltjes inversion on the half line).
-* To do: state the limit law's transform through `TauCeti.stieltjesExtension`, which is holomorphic
-  off the negative axis; that gives (3.10) at complex `z` by the identity theorem.
+* Done: (3.10) at complex `z` on the slit plane (`productEquation_of_mem_slitPlane`), by the
+  identity theorem (`AnalyticOnNhd.eqOn_slitPlane_of_ofReal_pos_eq`, Tau Ceti; a private copy was
+  written first and removed); holomorphy from `TauCeti.hasDerivAt_integral_inv_add`.
+* Kept: `MeasureTheory.differentiableOn_integral_inv_add_slitPlane` is stated on `ℝ` with support in
+  `[0, ∞)`; Tau Ceti states the derivative for measures on `ℝ≥0`.
 * To do (no caller): `exists_measure_tendsto_eigenvalues_gaussianProduct` asks `0 < n k 0` for
   every `k`; eventual positivity suffices (compare the `comap` argument in `SpectralConvergence`).
 * To do (no caller): Marchenko-Pastur and ridge limits at negative arguments could use the half line
