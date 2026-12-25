@@ -236,7 +236,8 @@ theorem tendsto_measureReal_lasso_risk [∀ N, DecidableEq (κ N)] (hα : 0 < α
   have hb := hb1 xhat hmin
   rw [hxx] at hb
   rw [Real.dist_eq] at htψ htM
-  exact hfar.not_gt (abs_average_sub_lt_of_state_evolution hψL xhat x p.1.2 hα (integral_nonneg fun _ => sq_nonneg _) hd0.le hd1
+  exact hfar.not_gt (abs_average_sub_lt_of_state_evolution hψL xhat x p.1.2 hα
+    (integral_nonneg fun _ => sq_nonneg _) hd0.le hd1
     (Nat.cast_pos.2 hN.1) hN.2 hLd hb3 htM hb2 htψ hb.le)
 
 end ProbabilityTheory

@@ -60,8 +60,8 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     different data `y`, `y'`. Second step done: for smooth
     denoisers the iterates depend continuously on the data, uniformly in the dimensions
     (`exists_forall_norm_csAmp_sub_le`). Left: `‖x − x_R‖²/n` and `‖w − w_R‖²/n` are small for the
-    truncated signal and noise (law of large numbers), continuity of `csStateEvolution` in the
-    laws as the truncation level grows, and the assembly.
+    truncated signal and noise (law of large numbers), and the assembly. Third step done:
+    `tendsto_csStateEvolution_map` gives the continuity of state evolution under truncation.
 13. [x] Kept: the clamp `max (-|R|) (min |R| s)` is the value of `Set.projIcc (-|R|) |R|`; using
     the Mathlib function would add an order proof at each occurrence and a coercion.
 14. [ ] Upstream to Tau Ceti: `softThreshold_eq_max_sub_max` and `lipschitzWith_softThreshold`.

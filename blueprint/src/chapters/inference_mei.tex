@@ -397,6 +397,19 @@ The two Onsager coefficients differ only through the coordinates in $T$, those a
 observations are more than $\tau$ apart (at most $\|r-s\|^2/\tau^2$ of them), and the errors $e$.
 \end{proof}
 
+\begin{lemma}[State evolution is continuous in the laws]\label{lem:mei:cs-amp-truncation}
+  \lean{ProbabilityTheory.tendsto_csStateEvolution_map}
+  \uses{thm:mei:cs-amp}
+  \leanok
+\textbf{[not in the source].} Let the signal law $\mu$ have a finite second moment, let maps $X_i$
+with $|X_i(x)|\le|x|$ converge pointwise to the identity (for instance truncations), let the noise
+variances converge, and let the $\eta_t$ be Lipschitz. Then at each time the state evolution
+variances for the laws of $X_i$ converge to those for $\mu$.
+\end{lemma}
+\begin{proof}\leanok
+By induction on $t$ and dominated convergence, with a dominating function affine in $|x|$ and $|z|$.
+\end{proof}
+
 \begin{theorem}[State evolution for Lipschitz denoisers]\label{thm:mei:cs-amp-lipschitz}
   \lean{ProbabilityTheory.IsAmpApproximation,
         ProbabilityTheory.tendsto_measureReal_csAmp_of_approximation}
