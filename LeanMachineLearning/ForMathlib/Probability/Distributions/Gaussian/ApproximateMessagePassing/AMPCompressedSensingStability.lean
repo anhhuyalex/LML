@@ -230,6 +230,18 @@ private theorem norm_csAmp_le {A : Matrix ι κ ℝ} {y : ι → ℝ} {η η' : 
     · nlinarith [mul_le_mul_of_nonneg_right k3 hW]
     · nlinarith [mul_le_mul_of_nonneg_right hP1 hW]
 
+/-- A bound on the operator norm of a real matrix bounds the matrix and its transpose on
+vectors. -/
+theorem norm_mulVec_le_of_l2_opNorm_le [DecidableEq κ] {A : Matrix ι κ ℝ} {a : ℝ}
+    (hA : ‖A‖ ≤ a) :
+    (∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) ∧
+      ∀ v, ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖ := by
+  classical
+  refine ⟨fun v => (Matrix.l2_opNorm_mulVec A (WithLp.toLp 2 v)).trans (by gcongr), fun v => ?_⟩
+  refine (Matrix.l2_opNorm_mulVec Aᵀ (WithLp.toLp 2 v)).trans ?_
+  rw [← conjTranspose_eq_transpose_of_trivial, Matrix.l2_opNorm_conjTranspose]
+  gcongr
+
 /-- The bounds on the matrix and on the data used in the comparison. -/
 theorem csAmp_bounds {A : Matrix ι κ ℝ} [DecidableEq κ] {w : ι → ℝ} {x : κ → ℝ}
     {a c R : ℝ} (hn : 0 < Fintype.card ι) (hdn : (Fintype.card κ : ℝ) ≤ c * Fintype.card ι)
@@ -241,12 +253,7 @@ theorem csAmp_bounds {A : Matrix ι κ ℝ} [DecidableEq κ] {w : ι → ℝ} {x
   set n := Fintype.card ι with hn_def
   have hsn : (0 : ℝ) < √(n : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn)
   have ha : 0 ≤ a := (norm_nonneg _).trans hA
-  have h1 (v : κ → ℝ) : ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖ :=
-    (Matrix.l2_opNorm_mulVec A (WithLp.toLp 2 v)).trans (by gcongr)
-  have h2 (v : ι → ℝ) : ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖ := by
-    refine (Matrix.l2_opNorm_mulVec Aᵀ (WithLp.toLp 2 v)).trans ?_
-    rw [← conjTranspose_eq_transpose_of_trivial, Matrix.l2_opNorm_conjTranspose]
-    gcongr
+  obtain ⟨h1, h2⟩ := norm_mulVec_le_of_l2_opNorm_le hA
   have hx' : 𝐍[n, x] ≤ √c * R := by
     rw [div_le_iff₀ hsn]
     refine (norm_le_sqrt_card_mul hR hx).trans ?_

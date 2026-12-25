@@ -410,6 +410,30 @@ variances for the laws of $X_i$ converge to those for $\mu$.
 By induction on $t$ and dominated convergence, with a dominating function affine in $|x|$ and $|z|$.
 \end{proof}
 
+\begin{theorem}[State evolution with finite second moments]\label{thm:mei:cs-amp-moments}
+  \lean{ProbabilityTheory.tendsto_measureReal_csAmp_of_memLp,
+        MeasureTheory.measureReal_le_average_comp_le,
+        ProbabilityTheory.exists_tendsto_measureReal_csAmp_opNorm_gt,
+        ProbabilityTheory.norm_mulVec_le_of_l2_opNorm_le}
+  \uses{thm:mei:cs-amp, lem:mei:cs-amp-stability, lem:mei:cs-amp-truncation}
+  \leanok
+\textbf{[Bayati--Montanari, Theorem 2, for smooth denoisers].} In the setting of
+Theorem~\ref{thm:mei:cs-amp}, let the signal and noise laws have only finite second moments, let the
+$\eta_t$ have derivatives bounded by one constant and Lipschitz, and let $\psi$ be pseudo-Lipschitz in
+both variables:
+\[|\psi(p)-\psi(q)|\le L(1+\|p\|+\|q\|)\|p-q\|.\]
+Then the state evolution limit of Theorem~\ref{thm:mei:cs-amp} holds. The proof is by truncation and is
+not the one of the source. The source also allows Lipschitz denoisers, for which the unbounded case
+is not formalized here.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp, lem:mei:cs-amp-stability, lem:mei:cs-amp-truncation}
+Truncate the signal and noise at level $m$. By Markov's inequality, the truncation changes the data
+little in root mean square with high probability when $m$ is large, uniformly in the dimensions, and
+so changes the iterates little. State evolution for the truncated data then applies, and its limit
+converges as $m\to\infty$.
+\end{proof}
+
 \begin{theorem}[State evolution for Lipschitz denoisers]\label{thm:mei:cs-amp-lipschitz}
   \lean{ProbabilityTheory.IsAmpApproximation,
         ProbabilityTheory.tendsto_measureReal_csAmp_of_approximation}

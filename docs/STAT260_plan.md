@@ -55,13 +55,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     (`IsAmpSideDenoiser`); the former statements are the case where it does not.
 11. [x] Denoisers which are only Lipschitz, soft thresholding included: smoothing and stability of
     the iteration (`AMPCompressedSensing{Stability,Lipschitz,SoftThreshold}.lean`).
-12. [ ] Unbounded signal and noise with finite second moment (truncate, then use
-    `norm_csAmp_succ_sub_le` with perturbed data). First step done: that lemma now compares runs on
-    different data `y`, `y'`. Second step done: for smooth
-    denoisers the iterates depend continuously on the data, uniformly in the dimensions
-    (`exists_forall_norm_csAmp_sub_le`). Left: `‖x − x_R‖²/n` and `‖w − w_R‖²/n` are small for the
-    truncated signal and noise (law of large numbers), and the assembly. Third step done:
-    `tendsto_csStateEvolution_map` gives the continuity of state evolution under truncation.
+12. [x] Unbounded signal and noise with finite second moment:
+    `tendsto_measureReal_csAmp_of_memLp` (truncation, with `exists_forall_norm_csAmp_sub_le` and
+    `tendsto_csStateEvolution_map`). Kept: smooth denoisers with one bound `L` on the derivatives
+    (`exists_forall_norm_csAmp_le_of_norm_le` takes a uniform `L`), and one time and one
+    observation. Follow-ups are items 45 and 46.
 13. [x] Kept: the clamp `max (-|R|) (min |R| s)` is the value of `Set.projIcc (-|R|) |R|`; using
     the Mathlib function would add an order proof at each occurrence and a coercion.
 14. [ ] Upstream to Tau Ceti: `softThreshold_eq_max_sub_max` and `lipschitzWith_softThreshold`.
@@ -168,6 +166,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     takes a Lipschitz `f` on a finite dimensional inner product space, through the new law
     `map_smul_add_smul_prod_stdGaussian`; the scalar `map_mul_add_mul_prod_gaussianReal` is its
     case `E = ℝ`.
+45. [ ] Finite second moments for Lipschitz denoisers (through `IsAmpApproximation`) and for the
+    joint law of several times.
+46. [ ] `exists_tendsto_measureReal_csAmp_bad` and the private `norm_le_sqrt_card_mul` of the
+    stability file overlap with the average-square bounds of the truncation file; unify them.
 
 ## Kept specific, and why
 

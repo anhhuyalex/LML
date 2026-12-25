@@ -192,7 +192,27 @@ theorem measureReal_pi_average_le_ge_one_sub {α : Type*} [MeasurableSpace α] {
     field_simp
   exact measureReal_fun_le_ge_one_sub_of_integral_le _ hFint
     (Filter.Eventually.of_forall hFnn) hτ (hFint_eq ▸ hv)
-
+/-- **Markov's inequality for an empirical average.** If each of the maps `f i` has law `μ`, the
+average of a nonnegative `g` over them is at least `τ` with probability at most `E g / τ`. No
+independence is needed. -/
+theorem measureReal_le_average_comp_le {Ω α ι : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+    [Fintype ι] {P : Measure Ω} {μ : Measure α} {f : ι → Ω → α}
+    (hf : ∀ i, MeasurePreserving (f i) P μ) {g : α → ℝ} (hg : Integrable g μ) (hg0 : ∀ x, 0 ≤ g x)
+    {τ : ℝ} (hτ : 0 < τ) :
+    P.real {ω | τ ≤ (Fintype.card ι : ℝ)⁻¹ * ∑ i, g (f i ω)} ≤ (∫ x, g x ∂μ) / τ := by
+  have hterm (i : ι) : Integrable (fun ω => g (f i ω)) P :=
+    ((hf i).integrable_comp hg.aestronglyMeasurable).2 hg
+  have hint : Integrable (fun ω => (Fintype.card ι : ℝ)⁻¹ * ∑ i, g (f i ω)) P :=
+    (integrable_finsetSum _ fun i _ => hterm i).const_mul _
+  have hmean : ∫ ω, (Fintype.card ι : ℝ)⁻¹ * ∑ i, g (f i ω) ∂P ≤ ∫ x, g x ∂μ := by
+    rw [integral_const_mul, integral_finsetSum _ fun i _ => hterm i]
+    simp only [(hf _).integral_comp_of_aestronglyMeasurable hg.aestronglyMeasurable,
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc]
+    exact mul_le_of_le_one_left (integral_nonneg hg0)
+      (inv_mul_le_one_of_le₀ le_rfl (Nat.cast_nonneg _))
+  rw [le_div_iff₀' hτ]
+  exact (mul_meas_ge_le_integral_of_nonneg (.of_forall fun ω =>
+    mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => hg0 _)) hint τ).trans hmean
 
 end MeasureTheory
 
