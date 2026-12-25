@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Group.MinMax
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Order.Filter.AtTopBot.Archimedean
+public import Mathlib.Topology.Neighborhoods
 public import Mathlib.Tactic.Positivity
 public import TauCeti.Algebra.Order.Group.MinMax
 
@@ -51,6 +53,13 @@ theorem abs_max_neg_min_left_le {a : α} (ha : 0 ≤ a) (x : α) : |max (-a) (mi
 theorem eventually_max_neg_min_left_eq_self (x : α) :
     ∀ᶠ a in Filter.atTop, max (-a) (min a x) = x :=
   (Filter.eventually_ge_atTop |x|).mono fun _ => TauCeti.max_neg_min_eq_self_of_abs_le
+
+/-- The projections to `[-n, n]` converge to the identity, in any topology. -/
+theorem tendsto_max_neg_min_natCast {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [Archimedean K] [TopologicalSpace K] (x : K) :
+    Filter.Tendsto (fun n : ℕ => max (-(n : K)) (min (n : K) x)) Filter.atTop (nhds x) :=
+  tendsto_const_nhds.congr' ((tendsto_natCast_atTop_atTop.eventually
+    (eventually_max_neg_min_left_eq_self x)).mono fun _ h => h.symm)
 
 /-- **The error of the truncation:** if `|x| ≤ a + b` with `a, b ≥ 0`, then `x` and its projection
 to `[-a, a]` differ by at most `b`. -/
