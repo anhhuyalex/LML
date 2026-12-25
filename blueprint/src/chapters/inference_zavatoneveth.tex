@@ -1743,22 +1743,32 @@ two layers and is not formalized.
 
 \begin{theorem}[Ma, Chen and Fox 2015, Theorem 1]
 \label{thm:zv:completeRecipe}
-\lean{MeasureTheory.integral_completeRecipe_generator_mul_exp_neg_eq_zero}
+\lean{MeasureTheory.integral_exp_mul_fderiv_add_eq_zero,
+  MeasureTheory.integral_exp_mul_trace_fderiv_add_eq_zero,
+  MeasureTheory.integral_completeRecipe_generator_mul_exp_eq_zero}
 \leanok
 Let $E$ be a finite dimensional real inner product space with orthonormal basis $(e_i)$, let $U$ be
-$C^1$, let $D,S$ be $C^1$ fields of operators with $S(x)$ skew adjoint, and let
-$\Phi=\sum_i\partial_i(D+S)e_i$. For every compactly supported $\varphi\in C^2$,
+locally Lipschitz on an open set $V\subseteq E$, let $D,S$ be $C^1$ fields of operators with $S(x)$
+skew adjoint, and let $\Phi=\sum_i\partial_i(D+S)e_i$. For every $\varphi\in C^2$ with compact support
+in $V$,
 \[
  \int\Bigl(\sum_i\langle\nabla^2\varphi\,e_i,De_i\rangle
- +\langle\nabla\varphi,\Phi-(D+S)\nabla U\rangle\Bigr)e^{-U}\,dx=0.
+ +\langle\nabla\varphi,\Phi-(D+S)\nabla U\rangle\Bigr)e^{-U}\,dx=0,
 \]
+where $\nabla U$ exists almost everywhere.
 \end{theorem}
 \begin{proof}
 \leanok
-With $X=(D+S)^{*}\nabla\varphi$ the integrand is $(\operatorname{div}X-\langle\nabla U,X\rangle)
-e^{-U}=\operatorname{div}(e^{-U}X)$: the skew part of $D+S$ does not see the symmetric Hessian.
-Apply the weighted divergence theorem (Tau Ceti).
+The basic identity is $\int\partial_w(e^{-U}h)=0$ for $h\in C^1_c(V)$: the function $e^{-U}h$ is
+Lipschitz with compact support, and its derivative is given almost everywhere by the product rule
+(Rademacher). Summing over coordinates gives $\int e^{-U}(\operatorname{div}X-\langle\nabla U,X\rangle)=0$
+for $X\in C^1_c(V;E)$. With $X=(D+S)^{*}\nabla\varphi$ the integrand is that of the statement: the
+skew part of $D+S$ does not see the symmetric Hessian.
 \end{proof}
+
+\litsource{Y.-A. Ma, T. Chen and E. B. Fox, \emph{A complete recipe for stochastic gradient MCMC}
+(NeurIPS 2015), Theorem 1, stated there for smooth potentials; the extension to locally Lipschitz
+potentials on an open set is by Rademacher's theorem.}
 
 \paragraph{(14.12) of the thesis.}
 The bracket is the generator of $dz=(\Phi-(D+S)\nabla U)\,dt+\sqrt{2D}\,dW$, so the measure with
@@ -2094,66 +2104,39 @@ density is unbounded, no MAP estimate exists, and $f$ is not concave. Fixes: ass
 density carries the Jacobian $c_j$ and therefore the coefficient $\alpha_j>0$.
 \end{remark}
 
-\begin{theorem}[Invariance of $e^f$ under Langevin generators]
-\label{thm:zv:langevinInvariance}
-\lean{MeasureTheory.integral_exp_mul_fderiv_fderiv_add_eq_zero,
-  MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero}
-\leanok
-Let $f$ be locally Lipschitz on an open set $U$ of a finite dimensional real normed space with Haar
-measure (so $\partial f$ exists almost everywhere), and
-$\varphi$ a $C^2$ function with compact support in $U$. For all directions $v,w$,
-\[
-  \int e^f\,\bigl(\partial_w\partial_v\varphi+\partial_wf\,\partial_v\varphi\bigr)=0 .
-\]
-Hence for constant matrices $D$ and $Q=-Q^\top$ and vectors $b_i$,
-\[
-  \int e^f\,\Bigl(\sum_{ij}D_{ij}\,\partial_{b_i}\partial_{b_j}\varphi
-    +\sum_{ij}(D+Q)_{ij}\,\partial_{b_j}f\,\partial_{b_i}\varphi\Bigr)=0 .
-\]
-\end{theorem}
-\begin{proof}
-\leanok
-The first integrand is almost everywhere $\partial_w(e^f\partial_v\varphi)$, the derivative of a
-compactly supported Lipschitz function, whose integral vanishes; Rademacher's theorem. Sum with the weights $(D+Q)_{ij}$: the second derivatives are symmetric in $(i,j)$,
-so their contribution with the weights $Q_{ij}$ vanishes.
-\end{proof}
-
-\litsource{Y.-A. Ma, T. Chen and E. B. Fox, \emph{A complete recipe for stochastic gradient MCMC}
-(NeurIPS 2015), Theorem 1; this is the case of constant matrices, in weak form.}
-
 \begin{theorem}[The Langevin sampler of Poisson compressed sensing targets the posterior]
 \label{thm:zv:poissonSampler}
-\uses{thm:zv:langevinInvariance}
+\uses{thm:zv:completeRecipe}
 \lean{PoissonSensing.integral_posterior_mul_langevinGenerator_eq_zero}
 \leanok
 Let $f(g)$ be the log-posterior at $c=\Gamma g$, without its additive constant. For any shapes,
 rates and counts, the density $e^f$ on $\{\Gamma g>0,\ r+A\Gamma g>0\}$ is infinitesimally invariant
-under the diffusion with constant diffusion matrix $D$ and drift $(D+Q)\nabla f$, $Q=-Q^\top$:
+under the diffusion with constant diffusion matrix $D$ and drift $(D+S)\nabla f$, $S=-S^\top$:
 the generator of every $C^2$ test function with compact support in this domain integrates to zero.
 The sampler $\tau_g\,dg=\nabla f\,dt+\xi$ with noise covariance $2\tau_g$, (I.27) and (I.30) with
-$p$ and $z$ at their pseudo-steady values, is the case $D=\tau_g^{-1}I$, $Q=0$.
+$p$ and $z$ at their pseudo-steady values, is the case $D=\tau_g^{-1}I$, $S=0$.
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:zv:langevinInvariance}
+\uses{thm:zv:completeRecipe}
 $f$ is $C^1$ on the open domain.
 \end{proof}
 
 \begin{theorem}[The sampler with a spike and slab prior targets its posterior]
 \label{thm:zv:spikeSlabSampler}
-\uses{thm:zv:langevinInvariance}
+\uses{thm:zv:completeRecipe}
 \lean{PoissonSensing.integral_spikeSlabPosterior_mul_langevinGenerator_eq_zero}
 \leanok
 Let $c_j=(|u_j|-u_0)_+$ and
 $f(u)=\sum_k\bigl(s_k\log(r+Ac)_k-(r+Ac)_k\bigr)-\sum_j\lambda_j|u_j|$. The density $e^f$ on
 $\{r+Ac>0\}$ is infinitesimally invariant under the diffusion with constant diffusion matrix $D$ and
-drift $(D+Q)\nabla f$, $Q=-Q^\top$, where $\nabla f$ exists almost everywhere. By
+drift $(D+S)\nabla f$, $S=-S^\top$, where $\nabla f$ exists almost everywhere. By
 Theorem~\ref{thm:zv:spikeDrift}, $\nabla f$ carries the factor $\operatorname{sign}(u_j)$ missing
 from (I.93); this is the corrected form of the sampler of Appendix I.5.
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:zv:langevinInvariance}
+\uses{thm:zv:completeRecipe}
 $u\mapsto(c,|u|)$ is $1$-Lipschitz and $f$ is a $C^1$ function of $(c,|u|)$ on the domain.
 \end{proof}
 
