@@ -659,6 +659,37 @@ $\inf_{A>0}(1+1/A)\prod_\ell(1+c_\ell A)$.
 Combine the three preceding theorems.
 \end{proof}
 
+\begin{theorem}[The edge at the critical point, (3.48)]
+\label{thm:zv:productEdgeCritical}
+\uses{thm:zv:productEdgeUpper, thm:zv:productEdgeLower}
+\lean{ProbabilityTheory.exists_pos_criticalPoint_productEdge,
+  ProbabilityTheory.isLeast_productEdge}
+\leanok
+\litsource{Zavatone-Veth, (3.47)--(3.48), derived there with replicas}
+If some $c_\ell$ is positive there is $A_\star>0$ with
+$\sum_\ell c_\ell/(1+c_\ell A_\star)=1/(A_\star(1+A_\star))$, and for a solution $\rho$ of the limit
+equation with bounded support the right edge of its support is $f(A_\star)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Existence is the intermediate value theorem. As $Af'(A)/f(A)$ increases, $f$ decreases before
+$A_\star$ and increases after it, so $f(A_\star)$ is the minimum of $f$.
+\end{proof}
+
+\begin{theorem}[Equal widths, (3.49) and (3.50)]
+\label{thm:zv:productEdgeEqualWidth}
+\uses{thm:zv:productEdgeCritical}
+\lean{ProbabilityTheory.isLeast_productEdge_equalWidth}
+\leanok
+\litsource{Zavatone-Veth, (3.49)--(3.50); Akemann, Ipsen and Kieburg (2013) for complex matrices}
+If $c_\ell=1/\alpha$ for all $L\ge1$ layers and $A=(\sqrt{4L\alpha+(L-1)^2}-(L-1))/(2L)$, the right
+edge is $\frac{\alpha+A}{\alpha-(L-1)A}(1+A/\alpha)^L$.
+\end{theorem}
+\begin{proof}
+\leanok
+$A$ is the positive root of $LA^2+(L-1)A-\alpha=0$, which is (3.48) for equal widths.
+\end{proof}
+
 \textbf{Comparison.} The thesis states (3.47) for the expected extreme eigenvalues of the finite
 matrices. Here it is the edge of the limit law. That the largest eigenvalue has no outliers beyond
 this edge, and the lower edge, are open.
