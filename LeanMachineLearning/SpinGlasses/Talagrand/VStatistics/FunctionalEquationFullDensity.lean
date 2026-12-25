@@ -171,7 +171,8 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le_density :
     (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _)) _) ?_
   have hα'D : α' * D ≤ 1 := (mul_le_mul_of_nonneg_right hα'α hD).trans hp1
   rw [div_eq_mul_one_div, ← hc]
-  nlinarith [mul_nonneg hc0 hD]
+  exact (mul_le_mul_of_nonneg_right (by linarith only [hp1, hα'D] : _ ≤ (4 : ℝ))
+    (by positivity)).trans_eq (by ring)
 
 /-- **Theorem 5.4.3 (5.50) at the density of all the constraints, smart path.** The case `φ = 0`,
 `ρ` the counting measure of `exists_integral_integral_sq_empiricalFieldBg_le_density`: there are

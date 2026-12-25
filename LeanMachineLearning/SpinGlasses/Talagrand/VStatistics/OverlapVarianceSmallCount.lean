@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeCrudeDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
@@ -24,7 +24,7 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5. The repository's `N + 1` is the b
 * `SpinGlasses.abs_pStar_sub_Wfun_le_of_increment`: the telescoping of (5.100) into (5.91), for any
   bound on the increments;
 * `SpinGlasses.exists_abs_pStar_sub_Wfun_le`: (5.91), `|p*_{N,M} - W(α, q)| ≤ K / √(N+1)` for
-  `4 e⁴ α D ≤ 1` and `D ≥ 1`. The rate `K/(N+1)` is in `FreeEnergyPressureSharp.lean`.
+  `4 e⁴ α D ≤ 1` and `D ≥ 1`. The rate `K/(N+1)` is in `FreeEnergyRSSharp.lean`.
 
 The proof of (5.100) compares the interaction of the new constraint with the old Gibbs law to the
 selected field `γ_{α,q}` (`abs_integral_integral_log_sub_le`) and bounds the Gibbs first moment of

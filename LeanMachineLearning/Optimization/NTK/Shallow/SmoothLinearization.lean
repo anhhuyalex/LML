@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
-import TauCeti.Analysis.Calculus.MeanValue
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 
 /-!
 # Linearization of a shallow network with a smooth activation
@@ -56,17 +56,11 @@ lemma BetaSmooth.β_nonneg {σ : ℝ → ℝ} {β : ℝ} (h : BetaSmooth σ β) 
 lemma BetaSmooth.taylor_bound
     {σ : ℝ → ℝ} {β : ℝ} (hσ : BetaSmooth σ β) (r s : ℝ) :
     |σ r - σ s - deriv σ s * (r - s)| ≤ β * (r - s) ^ 2 / 2 := by
-  have hlip : LipschitzWith β.toNNReal (deriv σ) :=
-    lipschitzWith_of_nnNorm_deriv_le hσ.differentiable' fun z => by
-      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal β hσ.β_nonneg]
-      exact hσ.hessian_bound z
-  have h := TauCeti.abs_sub_sub_apply_le_of_norm_sub_le (f := σ) (x := s) (h := r - s) (L := β)
-    (D := fun y => ContinuousLinearMap.toSpanSingleton ℝ (deriv σ y))
-    (fun y _ => (hσ.differentiable y).hasDerivAt.hasFDerivAt.hasFDerivWithinAt) fun y _ => by
-      rw [← ContinuousLinearMap.toSpanSingleton_sub, ContinuousLinearMap.norm_toSpanSingleton]
-      simpa [hσ.β_nonneg] using hlip.norm_sub_le y s
-  rw [add_sub_cancel, ContinuousLinearMap.toSpanSingleton_apply, Real.norm_eq_abs, sq_abs] at h
-  simpa only [smul_eq_mul, mul_comm (r - s), div_mul_eq_mul_div] using h
+  have h := norm_sub_sub_smul_le_of_norm_deriv_deriv_le (x₀ := s) (x := r)
+    (fun t _ => (hσ.differentiable t).hasDerivAt.hasDerivWithinAt)
+    (fun t _ => (hσ.differentiable' t).hasDerivAt.hasDerivWithinAt) fun t _ => hσ.hessian_bound t
+  rw [Real.norm_eq_abs, smul_eq_mul, sq_abs, mul_comm (r - s)] at h
+  linarith only [h]
 
 /-! ### Smooth linearization bound (Proposition 4.1) -/
 
@@ -86,25 +80,27 @@ theorem smoothLinearizationBound
     (W V : Fin m → Fin d → ℝ) :
     |evalSingle σ W a x - linearization (σ := σ) (σ' := deriv σ) a x V W|
     ≤ β / (2 * Real.sqrt m) * Real.sqrt (∑ i : Fin m, ∑ j : Fin d, (W i j - V i j) ^ 2) ^ 2 := by
-  have hneuron (j : Fin m) : |a j * (σ (W j ⬝ᵥ x) - σ (V j ⬝ᵥ x) -
-      deriv σ (V j ⬝ᵥ x) * ((W j - V j) ⬝ᵥ x))| ≤ β / 2 * ∑ k, (W j k - V j k) ^ 2 := by
-    have h := hσ.taylor_bound (W j ⬝ᵥ x) (V j ⬝ᵥ x)
-    rw [← sub_dotProduct] at h
-    calc _ ≤ 1 * (β * ((W j - V j) ⬝ᵥ x) ^ 2 / 2) := by
-          rw [abs_mul]
-          exact mul_le_mul (ha j) h (abs_nonneg _) zero_le_one
-      _ = β / 2 * ((W j - V j) ⬝ᵥ x) ^ 2 := by ring
-      _ ≤ β / 2 * ∑ k, (W j k - V j k) ^ 2 :=
-          mul_le_mul_of_nonneg_left (sq_dotProduct_le_of_self_le_one _ hx)
-            (div_nonneg hσ.β_nonneg zero_le_two)
-  have hfrob : √(∑ i, ∑ j, (W i j - V i j) ^ 2) ^ 2 = ∑ i, ∑ j, (W i j - V i j) ^ 2 :=
-    Real.sq_sqrt (Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => sq_nonneg _)
-  rw [hfrob, evalSingle_sub_linearization, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-  calc _ ≤ √(m : ℝ)⁻¹ * ∑ j : Fin m, β / 2 * ∑ k, (W j k - V j k) ^ 2 :=
-        mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-          (Finset.sum_le_sum fun j _ => hneuron j)) (Real.sqrt_nonneg _)
-    _ = _ := by
-        rw [← Finset.mul_sum, Real.sqrt_inv]
+  have hterm (j : Fin m) : |a j * (σ (W j ⬝ᵥ x) - σ (V j ⬝ᵥ x) -
+      deriv σ (V j ⬝ᵥ x) * ((W j - V j) ⬝ᵥ x))| ≤ β / 2 * ((W j - V j) ⬝ᵥ x) ^ 2 := by
+    rw [abs_mul, sub_dotProduct]
+    refine (mul_le_of_le_one_left (abs_nonneg _) (ha j)).trans ((hσ.taylor_bound _ _).trans_eq ?_)
+    ring
+  have hsum : ∑ j, ((W j - V j) ⬝ᵥ x) ^ 2 ≤ ∑ i : Fin m, ∑ j : Fin d, (W i j - V i j) ^ 2 :=
+    (sum_dotProduct_sq_le (fun j => W j - V j) x).trans
+      (mul_le_of_le_one_right (by positivity) hx)
+  rw [evalSingle_sub_linearization, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
+    Real.sq_sqrt (by positivity)]
+  calc (m : ℝ)⁻¹.sqrt * |∑ j, a j * (σ (W j ⬝ᵥ x) - σ (V j ⬝ᵥ x) -
+        deriv σ (V j ⬝ᵥ x) * ((W j - V j) ⬝ᵥ x))|
+      ≤ (m : ℝ)⁻¹.sqrt * (β / 2 * ∑ i : Fin m, ∑ j : Fin d, (W i j - V i j) ^ 2) := by
+        refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
+          ((Finset.sum_le_sum fun j _ => hterm j).trans ?_)) (Real.sqrt_nonneg _)
+        rw [← Finset.mul_sum]
+        exact mul_le_mul_of_nonneg_left hsum (div_nonneg hσ.β_nonneg zero_le_two)
+    _ = β / (2 * √m) * ∑ i : Fin m, ∑ j : Fin d, (W i j - V i j) ^ 2 := by
+        rw [Real.sqrt_inv]
         ring
 
 end NTK
+
+end

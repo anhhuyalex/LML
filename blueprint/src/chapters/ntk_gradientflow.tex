@@ -453,6 +453,21 @@ In the eigenbasis of $K_\infty$ each mode decays independently at the rate $\lam
 
 \section{Stability of linear ODEs under coefficient perturbation}\label{sec:ntkgf:odeStability}
 
+\begin{lemma}[Growth of the norm of a curve]\label{lem:ntkgf:normGrowth}
+  \lean{norm_le_add_sub_of_inner_deriv_le}
+  \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkgf:odePerturbation}}
+Let $e$ be a continuous curve on $[a,b]$ in a real inner product space and $B:[a,b]\to\mathbb R$ continuous,
+both differentiable on $(a,b)$, with $B'\ge0$ and $\langle e,e'\rangle\le B'\|e\|$ on $(a,b)$. Then
+$\|e(t)\|\le\|e(a)\|+B(t)-B(a)$ for $t\in[a,b]$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+For $\eta>0$ the function $\sqrt{\|e\|^2+\eta^2}$ is differentiable, with derivative
+$\langle e,e'\rangle/\sqrt{\|e\|^2+\eta^2}\le B'$. Hence $\sqrt{\|e\|^2+\eta^2}-B$ is nonincreasing. Let $\eta\to0$.
+\end{proof}
+
 \begin{theorem}[Perturbation of a dissipative linear ODE]\label{thm:ntkgf:odePerturbation}
   \lean{NTK.norm_sub_le_of_linear_ode_perturbation}
   \leanok
@@ -465,9 +480,10 @@ $A(t)\succeq0$ for $t\in[0,T]$ and $\|A(t)-B(t)\|\,\|s(t)\|\le a$ on $[0,T]$. Th
 \end{theorem}
 
 \begin{proof}
+  \uses{lem:ntkgf:normGrowth, lem:ntkf:mulVec}
   \leanok
-Let $e=r-s$. Then $e'=-A(t)e-(A(t)-B(t))s$. Hence $\frac{d}{dt}\tfrac12\|e\|^2=-\langle e,A(t)e\rangle-\langle e,(A-B)s\rangle\le\|e\|\,a$, because $A(t)\succeq0$ makes the
-dissipative term nonpositive. Dividing by $\|e\|$ (or arguing with $\sqrt{\|e\|^2+\varepsilon}$) gives $\frac d{dt}\|e\|\le a$ and integration gives the claim. The
+Let $e=r-s$. Then $e'=-A(t)e-(A(t)-B(t))s$. Hence $\langle e,e'\rangle=-\langle e,A(t)e\rangle-\langle e,(A-B)s\rangle\le\|e\|\,a$, because $A(t)\succeq0$ makes the
+dissipative term nonpositive. Lemma~\ref{lem:ntkgf:normGrowth} with $B(t)=at$ gives the claim. The
 positive semidefiniteness of $A$ is what removes any exponential Gr\"onwall factor.
 \end{proof}
 
@@ -1057,7 +1073,8 @@ For the two-layer network, convergence of the initial cross-kernel (Definition~\
 \begin{lemma}[Derivative of the prediction error]\label{lem:ntkgf:predictionDerivative}
   \uses{thm:ntkgf:outputODE, thm:ntkgf:eigenmodes, def:ntkgf:crossKernel, lem:ntkgf:crossKernelFormulas}
   \lean{NTK.hasDerivAt_inner_tangentFeature_displacement, NTK.hasDerivAt_frozenPrediction,
-        NTK.abs_dotProduct_le_norm_mul_norm, NTK.hasDerivAt_predictionError_abs_le}
+        NTK.abs_dotProduct_le_norm_mul_norm, NTK.abs_dotProduct_mulVec_sub_dotProduct_le,
+        NTK.hasDerivAt_predictionError_abs_le}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkgf:predictionError}}
 Along a gradient flow, $\frac d{dt}\langle g,\theta(t)-\theta_0\rangle=-\frac1m\sum_\alpha r^\alpha\langle g,\nabla f(x^\alpha;\theta(t))\rangle$ and
@@ -1075,6 +1092,26 @@ Adding: $e'=-\frac1m\bigl[(J(\theta(c))g)^\top r(c)-k_\infty^\top\exp(-\tfrac cm
 $(J(\theta(c))g)^\top r(c)-k_\infty^\top s(c)=\bigl((J(\theta(c))-J(\theta_0))g\bigr)^\top r(c)+(J(\theta_0)g-k_\infty)^\top r(c)+k_\infty^\top(r(c)-s(c))$ with $s(c)=\exp(-\tfrac cmK_\infty)r_0$ and apply Cauchy--Schwarz to each term.
 \end{proof}
 
+\begin{lemma}[The training residual on a finite window]\label{lem:ntkgf:residualWindow}
+  \lean{NTK.norm_trainingResidual_le_and_sub_matrix_exp_le, NTK.continuousOn_predictionError}
+  \leanok
+\litsource{No source found for this form; the second bound is Theorem~\ref{thm:ntkgf:residualFrozen}(2) for a gradient flow}
+Let $\theta$ be a forward gradient flow of the MSE loss from $\theta_0$ along which the training outputs are
+differentiable, let $K_\infty\succeq0$, and let $\|K(\theta(s))-K_\infty\|\le\varepsilon_K$ on $[0,T]$. Then for $s\in[0,T]$
+\[
+  \|r(s)\|\le\|r_0\|,\qquad
+  \bigl\|r(s)-\exp(-\tfrac smK_\infty)r_0\bigr\|\le\tfrac1m\varepsilon_K\|r_0\|\,s .
+\]
+Moreover $e$ is continuous on $[0,\infty)$ along every forward gradient flow.
+\end{lemma}
+
+\begin{proof}
+  \uses{thm:ntkgf:outputODE, thm:ntkgf:residualFrozen}
+  \leanok
+The loss is nonincreasing along the flow, which gives the first bound. The residual solves
+$r'=-\frac1mK(\theta(t))r$ for $t>0$ and is continuous at $0$, so Theorem~\ref{thm:ntkgf:residualFrozen}(2) gives the second one.
+\end{proof}
+
 \begin{theorem}[Deterministic test-point prediction error]\label{thm:ntkgf:predictionError}
   \uses{lem:ntkgf:predictionDerivative, thm:ntkgf:residualFrozen, def:ntkgf:crossKernel, lem:ntkgf:crossKernelFormulas}
   \lean{NTK.abs_inner_displacement_add_frozenPrediction_le}
@@ -1088,9 +1125,9 @@ $\|J(\theta_0)g-k_\infty\|\le\varepsilon_k$, i.e.\ the empirical initial cross-k
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:ntkgf:predictionDerivative, thm:ntkgf:residualFrozen, def:ntkgf:crossKernel}
+  \uses{lem:ntkgf:predictionDerivative, lem:ntkgf:residualWindow, def:ntkgf:crossKernel}
   \leanok
-Since $e(0)=0$, it suffices to integrate the bound of Lemma~\ref{lem:ntkgf:predictionDerivative}. On $[0,T]$ one has $\|r(s)\|\le\|r_0\|$ (the loss is nonincreasing), and Theorem~\ref{thm:ntkgf:residualFrozen}(2) gives
+Since $e(0)=0$, it suffices to integrate the bound of Lemma~\ref{lem:ntkgf:predictionDerivative}. On $[0,T]$ Lemma~\ref{lem:ntkgf:residualWindow} gives $\|r(s)\|\le\|r_0\|$ and
 $\|r(s)-\exp(-\tfrac smK_\infty)r_0\|\le\frac1m\varepsilon_K\|r_0\|s\le\frac1m\varepsilon_K\|r_0\|T$.
 \end{proof}
 

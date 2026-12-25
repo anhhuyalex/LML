@@ -409,10 +409,11 @@ theorem exists_perm_identDistrib_cascade_marks (hζ0 : ∀ p < r, 0 < ζ p) (hζ
     have : (fun t => (X p t / c p) ^ ζ p) = (c p ^ ζ p)⁻¹ • fun t => X p t ^ ζ p :=
         funext fun t => by
           rw [ENNReal.div_rpow_of_nonneg _ _ (hζ0 p hp).le, div_eq_mul_inv, mul_comm]; rfl
-    rw [this, hs, Measure.map_smul, hτ p hp, smul_smul, ENNReal.inv_mul_cancel
+    have hcζ : (c p ^ ζ p)⁻¹ * c p ^ ζ p = 1 := ENNReal.inv_mul_cancel
       (by simp [ENNReal.rpow_eq_zero_iff, hc0 p hp, hc p hp])
-      (by simp [ENNReal.rpow_eq_top_iff, hc0 p hp, hc p hp]), one_smul, Measure.map_id']
-    exact (hΦ p).aemeasurable
+      (by simp [ENNReal.rpow_eq_top_iff, hc0 p hp, hc p hp])
+    rw [this, hs, Measure.map_smul _ (hΦ p).aemeasurable, hτ p hp]
+    rw [smul_smul, hcζ, one_smul, Measure.map_id']
   obtain ⟨π, hπm, hπo, hπ⟩ := exists_perm_identDistrib_cascade_pathMark r (τ' := τ') hζ0 hζ1
     (W := fun p _ t => X p t / c p) (F := fun p _ t => Φ p t) (F' := fun _ _ t => t)
     (fun p => ((hX p).comp measurable_snd).div_const (c p))

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpEndpointZero
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.DecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 
 /-!

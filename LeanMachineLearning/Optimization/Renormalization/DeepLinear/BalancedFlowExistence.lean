@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
-import LeanMachineLearning.Optimization.NTK.Foundations.ODE
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
+import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Existence and uniqueness of the balanced flow
@@ -140,7 +141,7 @@ theorem exists_balancedFlow (hf : Differentiable ℝ f) {m : ℝ} (hm : ∀ x, m
     ∃ Φ : E → ℝ → E, (∀ x, Φ x 0 = x) ∧
       (∀ x, ∀ t > 0, HasDerivAt (Φ x) (-(‖Φ x t‖ ^ n • gradient f (‖Φ x t‖ ^ n • Φ x t))) t) ∧
         Continuous fun q : E × ℝ => Φ q.1 q.2 := by
-  refine NTK.exists_forward_flow (fun x => -(‖x‖ ^ n • gradient f (‖x‖ ^ n • x)))
+  refine exists_forward_flow (fun x => -(‖x‖ ^ n • gradient f (‖x‖ ^ n • x)))
     (exists_balancedField_sub_le hg n) fun T r => ?_
   obtain ⟨K, hK, hKg⟩ := hg (r ^ n * r)
   refine ⟨r + (T + (|f 0| + (‖gradient f 0‖ + K * (r ^ n * r)) * (r ^ n * r) - m)) / 2,
@@ -176,7 +177,7 @@ theorem balancedFlow_unique
     (hwc : ContinuousOn w (Ici 0))
     (hw : ∀ t > 0, HasDerivAt w (-(‖w t‖ ^ n • gradient f (‖w t‖ ^ n • w t))) t)
     (h0 : z 0 = w 0) : EqOn z w (Ici 0) :=
-  NTK.forwardFlow_unique (fun x => -(‖x‖ ^ n • gradient f (‖x‖ ^ n • x)))
+  forwardFlow_unique (fun x => -(‖x‖ ^ n • gradient f (‖x‖ ^ n • x)))
     (exists_balancedField_sub_le hg n) hzc hz hwc hw h0
 
 end NeuralNetwork

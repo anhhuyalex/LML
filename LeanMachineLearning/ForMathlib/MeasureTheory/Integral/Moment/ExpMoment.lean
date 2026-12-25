@@ -28,7 +28,8 @@ stated for an arbitrary integrand `Z`, so that it also applies to conditional ex
 All moments of a nonnegative variable `X` are controlled by its exponential moment: if
 `∫ exp X ≤ exp C` then `∫ X ^ k ≤ 2 ^ k (k ^ k + C ^ k)`
 (`MeasureTheory.integral_pow_le_of_integral_exp_le`), from the pointwise bound
-`x ^ k ≤ k ^ k exp x` (`Real.pow_le_natCast_pow_mul_exp`). Its reciprocal forms are
+`x ^ k ≤ k ^ k exp x` (`Real.pow_le_natCast_pow_mul_exp`) and its shifted form
+`Real.pow_le_two_pow_mul_natCast_pow_mul_exp_sub_add_pow`. Its reciprocal forms are
 `exp (-B) ≤ k! / B ^ k ≤ (k / B) ^ k` (`TauCeti.exp_neg_le_factorial_div_pow`,
 `Real.exp_neg_le_natCast_div_pow`). An exponential moment of `X² / K` bounds the even moments,
 `∫ X ^ (2k) ≤ k! K ^ k ∫ exp (X² / K)`
@@ -50,6 +51,20 @@ theorem Real.pow_le_natCast_pow_mul_exp {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
     x ^ k ≤ (k : ℝ) ^ k * Real.exp x :=
   (Real.pow_le_factorial_mul_exp hx k).trans
     (mul_le_mul_of_nonneg_right (mod_cast Nat.factorial_le_pow k) (Real.exp_pos _).le)
+
+/-- `x ^ k ≤ 2 ^ (k - 1) (k ^ k exp (x - C) + C ^ k)` for `x, C ≥ 0` and `k ≥ 1`: apply
+`x ^ k ≤ k ^ k exp x` to the excess of `x` over `C`. -/
+theorem Real.pow_le_two_pow_mul_natCast_pow_mul_exp_sub_add_pow {x C : ℝ} (hx : 0 ≤ x)
+    (hC : 0 ≤ C) {k : ℕ} (hk : k ≠ 0) :
+    x ^ k ≤ 2 ^ (k - 1) * ((k : ℝ) ^ k * Real.exp (x - C) + C ^ k) := by
+  have hpow : max (x - C) 0 ^ k ≤ (k : ℝ) ^ k * Real.exp (x - C) := by
+    rcases le_total (x - C) 0 with h | h
+    · rw [max_eq_right h, zero_pow hk]; positivity
+    · rw [max_eq_left h]; exact Real.pow_le_natCast_pow_mul_exp h k
+  calc x ^ k ≤ (max (x - C) 0 + C) ^ k :=
+        pow_le_pow_left₀ hx (sub_le_iff_le_add.1 (le_max_left _ _)) k
+    _ ≤ 2 ^ (k - 1) * (max (x - C) 0 ^ k + C ^ k) := add_pow_le (le_max_right _ _) hC k
+    _ ≤ _ := by gcongr
 
 /-- `exp (-B) ≤ (k / B) ^ k` for `B > 0` (Talagrand, Eq. (3.41)). -/
 theorem Real.exp_neg_le_natCast_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
@@ -260,66 +275,36 @@ theorem integral_pow_le_of_integral_exp_le {Ω : Type*} {m : MeasurableSpace Ω}
         (hX0.mono fun ω h => Real.one_le_exp h)
       simpa using this
     exact Real.one_le_exp_iff.1 (h1.trans hC)
-  have hXk : AEStronglyMeasurable (fun ω => X ω ^ k) μ := (hXm.pow_const k).aestronglyMeasurable
-  set Y : Ω → ℝ := fun ω => max (X ω - C) 0 with hY
-  have hYm : AEMeasurable Y μ := (hXm.sub_const C).max aemeasurable_const
-  have hY0 : ∀ ω, 0 ≤ Y ω := fun ω => le_max_right _ _
-  have hexpY : ∀ ω, Real.exp (Y ω) ≤ 1 + Real.exp (-C) * Real.exp (X ω) := fun ω => by
-    rw [← Real.exp_add, neg_add_eq_sub]
-    rcases le_total (X ω - C) 0 with h | h
-    · rw [hY]; simp only [max_eq_right h, Real.exp_zero]
-      exact le_add_of_nonneg_right (Real.exp_pos _).le
-    · rw [hY]; simp only [max_eq_left h]
-      exact le_add_of_nonneg_left zero_le_one
-  have hdom : Integrable (fun ω => 1 + Real.exp (-C) * Real.exp (X ω)) μ :=
-    (integrable_const 1).add (hint.const_mul _)
-  have hexpYi : Integrable (fun ω => Real.exp (Y ω)) μ :=
-    Integrable.mono' hdom (Real.measurable_exp.comp_aemeasurable hYm).aestronglyMeasurable
-      (ae_of_all _ fun ω => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact hexpY ω)
-  have hexpY2 : ∫ ω, Real.exp (Y ω) ∂μ ≤ 2 := by
-    refine (integral_mono hexpYi hdom hexpY).trans ?_
-    rw [integral_add (integrable_const 1) (hint.const_mul _), integral_const_mul]
-    have : Real.exp (-C) * ∫ ω, Real.exp (X ω) ∂μ ≤ 1 := by
-      refine (mul_le_mul_of_nonneg_left hC (Real.exp_pos _).le).trans_eq ?_
-      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-    simp only [integral_const, probReal_univ, one_smul]
-    linarith
-  have hYk : ∀ ω, Y ω ^ k ≤ (k : ℝ) ^ k * Real.exp (Y ω) := fun ω =>
-    Real.pow_le_natCast_pow_mul_exp (hY0 ω) k
-  have hYki : Integrable (fun ω => Y ω ^ k) μ :=
-    Integrable.mono' (hexpYi.const_mul ((k : ℝ) ^ k)) (hYm.pow_const k).aestronglyMeasurable
-      (ae_of_all _ fun ω => by
-        rw [Real.norm_of_nonneg (pow_nonneg (hY0 ω) k)]
-        exact hYk ω)
-  have hYkI : ∫ ω, Y ω ^ k ∂μ ≤ (k : ℝ) ^ k * 2 := by
-    refine (integral_mono hYki (hexpYi.const_mul _) hYk).trans ?_
-    rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left hexpY2 (by positivity)
-  have hpt : ∀ᵐ ω ∂μ, X ω ^ k ≤ 2 ^ (k - 1) * (Y ω ^ k + C ^ k) := hX0.mono fun ω h => by
-    have hle : X ω ≤ Y ω + C := by
-      have := le_max_left (X ω - C) 0
-      simp only [hY]; linarith
-    exact (pow_le_pow_left₀ h hle k).trans (add_pow_le (hY0 ω) hC0 k)
-  have hdom2 : Integrable (fun ω => 2 ^ (k - 1) * (Y ω ^ k + C ^ k)) μ :=
-    (hYki.add (integrable_const _)).const_mul _
-  have hXki : Integrable (fun ω => X ω ^ k) μ :=
-    Integrable.mono' hdom2 hXk (by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  have hpt : ∀ᵐ ω ∂μ, X ω ^ k ≤
+      2 ^ (k - 1) * ((k : ℝ) ^ k * (Real.exp (-C) * Real.exp (X ω)) + C ^ k) :=
+    hX0.mono fun ω h => by
+      rw [← Real.exp_add, neg_add_eq_sub]
+      exact Real.pow_le_two_pow_mul_natCast_pow_mul_exp_sub_add_pow h hC0 hk
+  have hi : Integrable (fun ω => (k : ℝ) ^ k * (Real.exp (-C) * Real.exp (X ω))) μ :=
+    (hint.const_mul _).const_mul _
+  have hdom := (hi.add (integrable_const (C ^ k))).const_mul (2 ^ (k - 1))
+  have hXk : Integrable (fun ω => X ω ^ k) μ :=
+    hdom.mono' (hXm.pow_const k).aestronglyMeasurable (by
       filter_upwards [hpt, hX0] with ω h h0
       rwa [Real.norm_of_nonneg (pow_nonneg h0 k)])
-  refine ⟨hXki, ?_⟩
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · norm_num
-  refine (integral_mono_ae hXki hdom2 hpt).trans ?_
-  rw [integral_const_mul, integral_add hYki (integrable_const _), integral_const, probReal_univ,
-    one_smul]
-  have h2 : (2 : ℝ) ^ k = 2 ^ (k - 1) * 2 := by
-    rw [← pow_succ]; congr 1; omega
-  rw [h2, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  have := pow_nonneg hC0 k
-  linarith
+  refine ⟨hXk, (integral_mono_ae hXk hdom hpt).trans ?_⟩
+  have h1 : Real.exp (-C) * ∫ ω, Real.exp (X ω) ∂μ ≤ 1 := by
+    rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos C), mul_one]
+    exact hC
+  have h2 : (k : ℝ) ^ k * (Real.exp (-C) * ∫ ω, Real.exp (X ω) ∂μ) + C ^ k ≤
+      (k : ℝ) ^ k + C ^ k := by
+    gcongr
+    exact mul_le_of_le_one_right (by positivity) h1
+  have h3 : ∫ ω, 2 ^ (k - 1) * ((k : ℝ) ^ k * (Real.exp (-C) * Real.exp (X ω)) + C ^ k) ∂μ =
+      2 ^ (k - 1) * ((k : ℝ) ^ k * (Real.exp (-C) * ∫ ω, Real.exp (X ω) ∂μ) + C ^ k) := by
+    rw [integral_const_mul, integral_add hi (integrable_const _)]
+    simp [integral_const_mul]
+  refine h3.trans_le (mul_le_mul (pow_le_pow_right₀ one_le_two (Nat.sub_le k 1)) h2 ?_ ?_)
+  · have := (integral_nonneg fun ω => (Real.exp_pos (X ω)).le : 0 ≤ ∫ ω, Real.exp (X ω) ∂μ)
+    positivity
+  · positivity
 
 /-- A quadratic exponential moment yields each even norm moment. -/
 theorem memLp_two_mul_of_integrable_exp_sq_norm {Γ E : Type*} [MeasurableSpace Γ]

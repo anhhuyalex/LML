@@ -19,6 +19,8 @@ introduced: the hypothesis `u m + u n ≤ u (m + n)` is written out, and only fo
 
 * `tendsto_div_atTop_sSup_of_superadditive`: if `u (m + n) ≥ u m + u n` and `u n ≤ n C`
   for positive `m`, `n`, then `u n / n → sup_{n ≥ 1} u n / n`.
+* `exists_tendsto_div_atTop_of_superadditive_or_subadditive`: `u n / n` converges if `u` is
+  superadditive or subadditive and `|u n| ≤ n C`.
 * `exists_tendsto_div_atTop_of_mul_le`: `u n / n` converges if `u` is superadditive up to an error
   of order `n` in the smaller system and, up to `o(n)` in each block, along the multiples of `n`.
 -/
@@ -60,6 +62,20 @@ theorem tendsto_div_atTop_sSup_of_superadditive {u : ℕ → ℝ} {C : ℝ}
     simp only [e]
   have := (hs.tendsto_lim hb).neg
   simpa only [hlim, e, neg_neg] using this
+
+/-- If `u` is superadditive or subadditive on the positive integers and `|u n| ≤ n C`, then
+`u n / n` converges. -/
+theorem exists_tendsto_div_atTop_of_superadditive_or_subadditive {u : ℕ → ℝ} {C : ℝ}
+    (h : (∀ m n, 0 < m → 0 < n → u m + u n ≤ u (m + n)) ∨
+      ∀ m n, 0 < m → 0 < n → u (m + n) ≤ u m + u n)
+    (hC : ∀ n, 0 < n → |u n| ≤ n * C) :
+    ∃ L : ℝ, Tendsto (fun n => u n / n) atTop (𝓝 L) := by
+  rcases h with h | h
+  · exact ⟨_, tendsto_div_atTop_sSup_of_superadditive h fun n hn =>
+      (le_abs_self _).trans (hC n hn)⟩
+  · have := tendsto_div_atTop_sSup_of_superadditive (u := fun n => -u n)
+      (fun m n hm hn => by linarith only [h m n hm hn]) fun n hn => (neg_le_abs _).trans (hC n hn)
+    exact ⟨_, by simpa only [neg_div, neg_neg] using this.neg⟩
 
 /-- **A Fekete lemma for sequences that are almost superadditive along multiples.**  Suppose that
 `u n ≤ n C`, that `u m + u r ≤ u (m + r) + r K` for all positive `m`, `r`, and that for every

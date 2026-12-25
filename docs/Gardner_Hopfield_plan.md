@@ -392,6 +392,36 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 - Checked, keep: `LipschitzWith.dist_le_mul_sum_dist` (one Lipschitz constant, any metric spaces) is not a case of `dist_le_sum_of_dist_update_le` (one constant for each coordinate, a condition on a set, all coordinates in the same space). `variance_log_sum_exp_add_sum_le_of_abs_le` is the case of a constant bound of `variance_log_sum_exp_add_sum_le_sum_sq`, is derived from it, and has two callers. `integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le` starts from a bound around a point `m`, so the lemmas on `HasSubgaussianMGF` do not contain it.
 - Checked, no earlier version found in Mathlib or in this repository: `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`, `charFun_map_prod` (Mathlib has only sums of independent variables), `integral_pi_prod_prod_smul_comp_fst`.
 
+**Eleventh search (rounds 47 to 49).**
+
+Thirteen queries with octo, on the general lemmas that are new in these rounds. The index of octo is
+older than these rounds, so every hit was compared with the newest tree.
+
+To do:
+
+- The radial truncation `x ↦ (b / max b ‖x‖) • x` has its lemmas in two places.
+  `TransportCostMomentCompact.lean` proves that it has values in the ball and is continuous.
+  `ForwardFlow.lean` proves that it is 2-Lipschitz, and proves the ball bound a second time inside
+  `exists_lipschitzWith_eq_on_ball`. One file for this map, with weakest hypotheses.
+- `coeff_eq_of_forall_signs` and `coeff_eq_and_const_eq_of_forall_signs` are statements of linear
+  algebra inside the Talagrand folder. They belong next to the other sums over signs in
+  `HypercubeProduct.lean`, for coefficients in a module where `2 • x = 0` implies `x = 0`.
+
+Looked at and kept:
+
+- `ext_of_Ioi_of_lt`: Mathlib has `ext_of_Ici` for finite measures and `ext_of_Ioc` for locally
+  finite ones. Ours allows infinite mass near the left end point, which Poisson clouds need.
+- `exists_tendsto_div_atTop_of_superadditive_or_subadditive`: follows from our Fekete lemma, and
+  joins two cases that several limits of free energies need.
+- `gronwall_exponential_decay_Icc` is already derived from Tau Ceti, and the backward version from it.
+- `sum_exp_h_mul_spin` and `sum_exp_mul_add_shift` are already short corollaries of
+  `Real.sum_exp_sum_units_mul_eq_prod`. Both have several uses.
+- `integral_dev_mul_dev` is Mathlib's `covariance_eq_sub` with names for the means. It is used twice
+  and is part of a blueprint entry.
+- `measurePreserving_restrict_infinitePi`: the form of Mathlib's
+  `Measure.map_infinitePi_infinitePi_of_inj` with a finite product as target; more than ten uses.
+- `gd_potential_step` already contains the convex and the strongly convex step.
+
 ## Risks
 
 | Risk | Stage | What to do |

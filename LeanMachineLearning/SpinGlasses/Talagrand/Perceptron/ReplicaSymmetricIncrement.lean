@@ -410,8 +410,8 @@ private theorem integral_abs_fields_tilted_le (q : ℝ) (ω : Ωₑ) {e : Xₑ �
     (hξ.const_mul (√(1 - q)))) fun x => (abs_of_nonneg (add_nonneg (abs_nonneg _)
       (abs_nonneg _))).trans_le (hbd x)).trans_eq ?_
   simp only [Pi.add_apply]
-  rw [integral_add (integrable_const _) (hξ.const_mul _), integral_const_mul, integral_const,
-    probReal_univ, one_smul]
+  rw [integral_add (integrable_const _) (hξ.const_mul _), integral_const_mul]
+  simp only [integral_const, probReal_univ, one_smul]
   exact congrArg _ (congrArg _ (integral_prod_fun_snd_of_isProbabilityMeasure _ _ fun ξ => |ξ|))
 
 /-- **Differentiation of the interpolation under the expectation.** -/
@@ -581,44 +581,23 @@ private theorem secondProof_rotation_dotProducts {N : ℕ} {q : ℝ} (hq : q ∈
     (∀ τ₁ τ₂ : Fin (N + 1) → ℤˣ,
       Yₛ[N, q] ⬝ᵥ Yₛ[N, q] - Xₛ[N](τ₁) ⬝ᵥ Xₛ[N](τ₂) =
         q - ((N : ℝ) + 1)⁻¹ * ∑ i, ((τ₁ i : ℤ) : ℝ) * ((τ₂ i : ℤ) : ℝ)) := by
-  have h1q : 0 ≤ 1 - q := sub_nonneg.2 hq.2
-  have hL_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hsq_inv : ((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2 = ((N : ℝ) + 1)⁻¹ := by
-    rw [inv_pow, Real.sq_sqrt (by positivity)]; push_cast; rfl
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro τ; simp [dotProduct]
-  · simp [dotProduct]
-  · intro τ
+  have hy : Yₛ[N, q] ⬝ᵥ Yₛ[N, q] = q := by simp [dotProduct, ← sq, Real.sq_sqrt hq.1]
+  have hya : (fun _ : Unit => √(1 - q)) ⬝ᵥ (fun _ => √(1 - q)) = 1 - q := by
+    simp [dotProduct, ← sq, Real.sq_sqrt (sub_nonneg.2 hq.2)]
+  have hinv : (Real.sqrt (N + 1 : ℕ))⁻¹ ^ 2 = ((N : ℝ) + 1)⁻¹ := by
+    rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg _), Nat.cast_add_one]
+  have hx (τ₁ τ₂ : Fin (N + 1) → ℤˣ) : Xₛ[N](τ₁) ⬝ᵥ Xₛ[N](τ₂) =
+      ((N : ℝ) + 1)⁻¹ * ∑ i, ((τ₁ i : ℤ) : ℝ) * ((τ₂ i : ℤ) : ℝ) := by
     simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
       Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero]
-    have hsum : (∑ i : Fin (N + 1),
-        (Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ) *
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ))) =
-        ((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2 * ((N : ℝ) + 1) := by
-      have hterm (i : Fin (N + 1)) :
-          (Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ) *
-            ((Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ)) =
-          ((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2 := by
-        have hsq : (((τ i : ℤ) : ℝ)) ^ 2 = 1 := Int.units_cast_sq _
-        linear_combination (((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2) * hsq
-      simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      push_cast; ring
-    rw [hsum, hsq_inv, inv_mul_cancel₀ hL_pos.ne']
-  · have hy : Yₛ[N, q] ⬝ᵥ Yₛ[N, q] = q := by
-      simp [dotProduct, ← sq, Real.sq_sqrt hq.1]
-    have hya : (fun _ : Unit => √(1 - q)) ⬝ᵥ (fun _ => √(1 - q)) = 1 - q := by
-      simp [dotProduct, ← sq, Real.sq_sqrt h1q]
-    rw [hy, hya]; ring
-  · intro τ₁ τ₂
-    have hy : Yₛ[N, q] ⬝ᵥ Yₛ[N, q] = q := by
-      simp [dotProduct, ← sq, Real.sq_sqrt hq.1]
-    have hx : Xₛ[N](τ₁) ⬝ᵥ Xₛ[N](τ₂) =
-        ((N : ℝ) + 1)⁻¹ * ∑ i, ((τ₁ i : ℤ) : ℝ) * ((τ₂ i : ℤ) : ℝ) := by
-      simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-        Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero]
-      rw [← hsq_inv, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun _ _ => by ring
-    rw [hy, hx]
+    rw [← hinv, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => by ring
+  refine ⟨fun τ => by simp [dotProduct], by simp [dotProduct], fun τ => ?_, by rw [hy, hya]; ring,
+    fun τ₁ τ₂ => by rw [hy, hx]⟩
+  have hone (i : Fin (N + 1)) : ((τ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ) = 1 :=
+    (sq _).symm.trans (Int.units_cast_sq _)
+  rw [hx, dotProduct_zero, add_zero, Finset.sum_congr rfl fun i _ => hone i]
+  simpa using inv_mul_cancel₀ (show (N : ℝ) + 1 ≠ 0 by positivity)
 
 /-- **The rotation derivative of the two-replica average.** For the field with the coefficients
 `cos s` and `sin s` the derivative in the angle is `sin s cos s * z`, and `|z|` is at most a
@@ -752,9 +731,10 @@ theorem exists_hasDerivAt_second_proof_deriv_abs_le (D : ℝ) :
     have hsin : Real.sin (Real.arccos √v') = √(1 - v') := by
       rw [Real.sin_arccos, Real.sq_sqrt hv'.1.le]
     simp only [hcos, hsin]
-  · rw [hD, show -(1 / 2) * (-z / 2) = 1 / 4 * z by ring, abs_mul, abs_of_pos (by norm_num),
-      mul_assoc (1 / 4 : ℝ)]
-    exact mul_le_mul_of_nonneg_left hzb (by norm_num)
+  · calc |(-(1 / 2 : ℝ)) * (-z / 2)| = 1 / 4 * |z| := by
+          rw [show -(1 / 2 : ℝ) * (-z / 2) = 1 / 4 * z by ring, abs_mul, abs_of_pos (by norm_num)]
+      _ ≤ _ := (mul_le_mul_of_nonneg_left hzb (by norm_num)).trans_eq
+        (by rw [hD, mul_assoc (1 / 4 : ℝ)])
 
 /-- **Continuity and endpoint values of `φ(v)` and `φ'(v)` on `[0, 1]`:**
 Under `u` continuous with `|u| ≤ B`, `u'` continuous with `|u'| ≤ D₁`, and `q ∈ [0, 1]`,

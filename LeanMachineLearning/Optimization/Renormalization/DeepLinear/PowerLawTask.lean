@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 import Mathlib.Analysis.Normed.Lp.lpHolder
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Optimization.LeastSquares
 
 /-!
 # The squared loss for data with power laws
@@ -34,8 +35,8 @@ The file finds the order of the infimum of `f` over the ball of radius `R`. This
 * `differentiable_squaredLoss`, `isConvex_squaredLoss`, `exists_gradient_squaredLoss_sub_le`: the
   loss is differentiable and convex, and its gradient is Lipschitz.
 
-The gradient is the one of a least-squares loss. Tau Ceti has it as
-`ContinuousLinearMap.hasGradientAt_leastSquares`; the private lemma here repeats its short proof.
+The gradient is the one of a least-squares loss, `ContinuousLinearMap.hasGradientAt_leastSquares`
+in Tau Ceti.
 -/
 
 public section
@@ -83,11 +84,8 @@ private theorem exists_hasGradientAt (hμ0 : ∀ i, 0 ≤ μ i) (hμK : ∀ i, �
   obtain ⟨A, w, h⟩ := exists_hasSum_norm_sub_sq hμ0 hμK hs
   have hfA (θ) : f θ = 2⁻¹ * ‖A θ - w‖ ^ 2 := by rw [hf, (h θ).tsum_eq]
   refine ⟨A, w, fun θ => ⟨hfA θ, ?_⟩⟩
-  rw [funext hfA, hasGradientAt_iff_hasFDerivAt]
-  refine (((A.hasFDerivAt.sub_const w).norm_sq).const_mul (2 : ℝ)⁻¹).congr_fderiv ?_
-  ext v
-  simp [innerSL_apply_apply, InnerProductSpace.toDual_apply_apply,
-    ContinuousLinearMap.adjoint_inner_left, smul_eq_mul]
+  rw [funext hfA]
+  simpa only [div_eq_inv_mul] using A.hasGradientAt_leastSquares w θ
 
 /-- The weighted squared loss on `ℓ²` is differentiable. -/
 theorem differentiable_squaredLoss (hμ0 : ∀ i, 0 ≤ μ i) (hμK : ∀ i, μ i ≤ K)

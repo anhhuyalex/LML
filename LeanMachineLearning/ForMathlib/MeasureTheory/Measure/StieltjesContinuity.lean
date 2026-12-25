@@ -162,11 +162,13 @@ theorem norm_integral_sub_integral_le_of_resolventTransform {ν ρ : Measure ℝ
       exact (norm_sub_le _ _).trans (add_le_add
         (norm_resolventTransform_ofReal_add_mul_I_le ν hε t)
         (norm_resolventTransform_ofReal_add_mul_I_le ρ hε t))
-    · rw [← sub_smul, norm_smul, ← mul_sub, ← sub_im, norm_mul,
-        Real.norm_of_nonneg (inv_nonneg.2 Real.pi_pos.le), Real.norm_eq_abs, mul_assoc,
-        mul_comm ‖f t‖]
-      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (abs_im_le_norm _)
-        (norm_nonneg _)) (inv_nonneg.2 Real.pi_pos.le)
+    · have e : (Real.pi⁻¹ * (S ν t).im) • f t - (Real.pi⁻¹ * (S ρ t).im) • f t =
+          (Real.pi⁻¹ * (S ν t - S ρ t).im) • f t := by rw [← sub_smul, ← mul_sub, sub_im]
+      calc _ = Real.pi⁻¹ * (‖f t‖ * |(S ν t - S ρ t).im|) := by
+            rw [e, norm_smul, norm_mul, Real.norm_of_nonneg (inv_nonneg.2 Real.pi_pos.le)]
+            simp only [Real.norm_eq_abs]
+            ring
+        _ ≤ _ := by gcongr; exact abs_im_le_norm _
   linarith [happ ν, (norm_sub_rev _ _).trans_le (happ ρ),
     norm_sub_le_norm_sub_add_norm_sub (∫ x, f x ∂ν) (∫ x, g x ∂ν) (∫ x, f x ∂ρ),
     norm_sub_le_norm_sub_add_norm_sub (∫ x, g x ∂ν) (∫ x, g x ∂ρ) (∫ x, f x ∂ρ)]

@@ -35,6 +35,7 @@ Integrating over `[0, t]` and using monotone decrease of `f(w(s))` yields the bo
 
 | Name | Statement |
 |------|-----------|
+| `ConvexOpt.gd_potential_step` | One GD step, convex or strongly convex, step size `≤ 1/β` |
 | `ConvexOpt.gd_convex_potential_step` | Per-step potential decrease for GD |
 | `ConvexOpt.gd_convex_convergence` | Theorem 7.3: `f(wₜ) - f(z) ≤ β/2t · ‖w₀ - z‖²` |
 | `ConvexOpt.gf_convex_convergence` | Theorem 7.4: `f(w(t)) - f(z) ≤ ‖w(0) - z‖²/(2t)` |
@@ -51,72 +52,44 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 
 /-! ### GD smooth+convex: potential step (auxiliary lemma) -/
 
+/-- **One gradient descent step and the distance to a reference point.** Let `f` be `β`-smooth and
+satisfy the first-order inequality of `mu`-strong convexity (`mu = 0` is convexity). For every step
+size `0 ≤ η ≤ 1/β` and every point `z`, the new iterate `w' = w - η ∇f(w)` satisfies
+  `‖w' - z‖² ≤ (1 - mu η) ‖w - z‖² + 2 η (f(z) - f(w'))`. -/
+theorem gd_potential_step {f : E → ℝ} {β mu η : ℝ} (hβ : 0 ≤ β) (hη : 0 ≤ η) (hηβ : β * η ≤ 1)
+    (hf : BetaSmooth f β) (hsc : IsStronglyConvex f mu) (w z : E) :
+    ‖w - η • gradient f w - z‖ ^ 2 ≤
+      (1 - mu * η) * ‖w - z‖ ^ 2 + 2 * η * (f z - f (w - η • gradient f w)) := by
+  have h1 := smooth_upper_bound hβ hf w (w - η • gradient f w)
+  have h2 := mul_le_mul_of_nonneg_left (hsc w z) hη
+  have h3 := mul_le_mul_of_nonneg_left h1 hη
+  have h4 := mul_le_mul_of_nonneg_right hηβ (mul_nonneg (sq_nonneg η) (sq_nonneg ‖gradient f w‖))
+  have hnorm : ‖η • gradient f w‖ ^ 2 = η ^ 2 * ‖gradient f w‖ ^ 2 := by
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  have hexp : ‖w - η • gradient f w - z‖ ^ 2 =
+      ‖w - z‖ ^ 2 + 2 * η * inner ℝ (gradient f w) (z - w) + η ^ 2 * ‖gradient f w‖ ^ 2 := by
+    have hinner : inner ℝ (gradient f w) (z - w) = -inner ℝ (gradient f w) (w - z) := by
+      rw [← neg_sub w z, inner_neg_right]
+    have h := norm_sub_sq_real (w - z) (η • gradient f w)
+    rw [real_inner_smul_right, real_inner_comm (gradient f w), hnorm] at h
+    rw [sub_right_comm, h, hinner]
+    ring
+  have hstep : w - η • gradient f w - w = -(η • gradient f w) := by abel
+  rw [hstep, norm_neg, hnorm] at h3
+  rw [inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq] at h3
+  rw [norm_sub_rev z w] at h2
+  rw [hexp]
+  linarith only [h2, h3, h4]
+
 /-- For one gradient descent step on a `β`-smooth convex function with `η = 1/β`,
 the squared distance to any reference point `z` satisfies
   `‖w' - z‖² ≤ ‖w - z‖² + 2/β · (f(z) - f(w'))`. -/
 lemma gd_convex_potential_step {f : E → ℝ} {β : ℝ} (hβ : 0 < β)
-    (hf : BetaSmooth f β) (hcvx : IsConvex f)
-    (w z : E) :
-    let w' := w - β⁻¹ • gradient f w
-    ‖w' - z‖ ^ 2 ≤ ‖w - z‖ ^ 2 + 2 / β * (f z - f w') := by
-  intro w'
-  -- Expand ‖w' - z‖² = ‖w - z - β⁻¹ • ∇f(w)‖²
-  have hexp : ‖w' - z‖ ^ 2 = ‖w - z‖ ^ 2
-      - 2 * β⁻¹ * inner ℝ (gradient f w) (w - z)
-      + (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-    dsimp [w']
-    calc
-      ‖(w - β⁻¹ • gradient f w) - z‖ ^ 2
-          = ‖(w - z) - (β⁻¹ • gradient f w)‖ ^ 2 := by abel_nf
-      _ = ‖w - z‖ ^ 2 - 2 * inner ℝ (w - z) (β⁻¹ • gradient f w) + ‖β⁻¹ • gradient f w‖ ^ 2 := by
-        rw [norm_sub_sq_real]
-      _ = ‖w - z‖ ^ 2 - 2 * inner ℝ (w - z) (β⁻¹ • gradient f w) +
-            (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-        have hnorm : ‖β⁻¹ • gradient f w‖ ^ 2 = (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-          calc
-            ‖β⁻¹ • gradient f w‖ ^ 2 = (‖β⁻¹‖ * ‖gradient f w‖) ^ 2 := by rw [norm_smul]
-            _ = (|β⁻¹| * ‖gradient f w‖) ^ 2 := by rw [Real.norm_eq_abs]
-            _ = (β⁻¹ * ‖gradient f w‖) ^ 2 := by rw [abs_of_pos (inv_pos.mpr hβ)]
-            _ = (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by ring
-        rw [hnorm]
-      _ = ‖w - z‖ ^ 2 - 2 * (β⁻¹ * inner ℝ (w - z) (gradient f w)) +
-            (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-        simp [inner_smul_right]
-      _ = ‖w - z‖ ^ 2 - 2 * β⁻¹ * inner ℝ (gradient f w) (w - z) +
-            (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-        rw [real_inner_comm (w - z) (gradient f w)]
-        ring
-  rw [hexp]
-  -- By convexity: ⟪∇f(w), w - z⟫ ≥ f(w) - f(z), so -⟨∇f(w), w - z⟩ ≤ f(z) - f(w)
-  have hcvx_ineq : inner ℝ (gradient f w) (w - z) ≥ f w - f z := by
-    have h := hcvx w z
-    -- h : f w + inner ℝ (gradient f w) (z - w) ≤ f z
-    have hinner : inner ℝ (gradient f w) (z - w) = -inner ℝ (gradient f w) (w - z) := by
-      rw [inner_sub_right (gradient f w) z w, inner_sub_right (gradient f w) w z]
-      ring
-    rw [hinner] at h
-    linarith
-  -- By descent: (β⁻¹)² ‖∇f(w)‖² ≤ 2β⁻¹(f(w) - f(w'))
-  have hpos_inv : 0 < β⁻¹ := inv_pos.mpr hβ
-  have hpos_two_inv : 0 ≤ 2 * β⁻¹ := by nlinarith
-  have hdescent : (β⁻¹)^2 * ‖gradient f w‖ ^ 2 ≤ 2 * β⁻¹ * (f w - f w') := by
-    have hstep := gd_descent_step hβ hf w
-    -- hstep : f w' ≤ f w - (2 * β)⁻¹ * ‖gradient f w‖ ^ 2
-    have hdiff : f w - f w' ≥ (2 * β)⁻¹ * ‖gradient f w‖ ^ 2 := by linarith
-    have hcalc : 2 * β⁻¹ * ((2 * β)⁻¹ * ‖gradient f w‖ ^ 2) = (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-      ring
-    have hineq : 2 * β⁻¹ * (f w - f w') ≥ 2 * β⁻¹ * ((2 * β)⁻¹ * ‖gradient f w‖ ^ 2) := by
-      nlinarith
-    rw [hcalc] at hineq
-    exact hineq
-  rw [div_eq_mul_inv]
-  have hneg : -2 * β⁻¹ * inner ℝ (gradient f w) (w - z) ≤ 2 * β⁻¹ * (f z - f w) := by
-    have htemp : inner ℝ (gradient f w) (w - z) ≥ f w - f z := hcvx_ineq
-    nlinarith
-  have hsum : -2 * β⁻¹ * inner ℝ (gradient f w) (w - z) + (β⁻¹)^2 * ‖gradient f w‖ ^ 2 ≤
-      2 * β⁻¹ * (f z - f w') := by
-    nlinarith
-  nlinarith
+    (hf : BetaSmooth f β) (hcvx : IsConvex f) (w z : E) :
+    ‖w - β⁻¹ • gradient f w - z‖ ^ 2 ≤
+      ‖w - z‖ ^ 2 + 2 / β * (f z - f (w - β⁻¹ • gradient f w)) := by
+  simpa [div_eq_mul_inv] using gd_potential_step hβ.le (inv_nonneg.2 hβ.le)
+    (mul_inv_cancel₀ hβ.ne').le hf (isStronglyConvex_zero_iff.2 hcvx) w z
 
 /-! ### GD smooth+convex convergence (Theorem 7.3) -/
 

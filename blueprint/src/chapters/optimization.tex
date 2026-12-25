@@ -207,6 +207,28 @@ A differentiable function $f : \mathbb{R}^d \to \mathbb{R}$ is \emph{convex} if 
 In Lean, \texttt{ConvexOpt.IsConvex} is this first-order inequality for all $w,v$, with Mathlib's \texttt{gradient}. It is not defined through Mathlib's \texttt{ConvexOn}, and differentiability of $f$ is a separate hypothesis of the theorems that need it.
 \end{remark}
 
+\begin{lemma}[One gradient descent step and the distance to a reference point]\label{lem:gdPotentialStep}
+  \uses{def:betaSmooth, def:convex}
+  \lean{ConvexOpt.gd_potential_step, ConvexOpt.gd_convex_potential_step, ConvexOpt.isStronglyConvex_zero_iff}
+  \leanok
+\litsource{Telgarsky, proof of Theorem~7.3 ($\lambda=0$, $\eta=1/\beta$) and of the second guarantee of Theorem~7.5 ($z=\bar w$, $\eta=1/\beta$); see Remark~\ref{rem:opt:missing-statement}}
+Let $\lambda\in\mathbb R$, let $f$ be $\beta$-smooth with $\beta\ge0$, and suppose that
+$f(v)\ge f(w)+\langle\nabla f(w),v-w\rangle+\frac\lambda2\|v-w\|^2$ for all $w,v$ (for $\lambda=0$ this is convexity,
+for $\lambda>0$ it is $\lambda$-strong convexity). If $\eta\ge0$ and $\beta\eta\le1$, then for all points $w,z$ the
+new iterate $w'=w-\eta\nabla f(w)$ satisfies
+\[
+  \|w'-z\|^2\le(1-\lambda\eta)\|w-z\|^2+2\eta\bigl(f(z)-f(w')\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+  \uses{lem:smoothUpperBound}
+  \leanok
+Expand $\|w'-z\|^2=\|w-z\|^2+2\eta\langle\nabla f(w),z-w\rangle+\eta^2\|\nabla f(w)\|^2$. The hypothesis with $v=z$ bounds
+the scalar product by $f(z)-f(w)-\frac\lambda2\|w-z\|^2$. Lemma~\ref{lem:smoothUpperBound} and $\beta\eta\le1$ give
+$f(w')\le f(w)-\frac\eta2\|\nabla f(w)\|^2$. Add the three relations.
+\end{proof}
+
 \begin{theorem}[GD smooth+convex convergence with reference point]\label{thm:gdConvex}
   \uses{def:betaSmooth, def:convex, def:gdIterate, lem:smoothUpperBound}
   \lean{ConvexOpt.gd_convex_convergence, ConvexOpt.gd_convex_convergence_simplified}
@@ -221,9 +243,9 @@ For any reference point $z \in \mathbb{R}^d$ and any $t \ge 1$,
 \end{theorem}
 
 \begin{proof}
-  \uses{def:betaSmooth, def:convex, lem:smoothUpperBound}
+  \uses{lem:gdPotentialStep, lem:smoothUpperBound}
   \leanok
-Expand $\|w_{i+1} - z\|^2$ using $w_{i+1} = w_i - \frac{1}{\beta}\nabla f(w_i)$:
+The one-step bound below is Lemma~\ref{lem:gdPotentialStep} with $\lambda=0$ and $\eta=1/\beta$. In detail, expand $\|w_{i+1} - z\|^2$ using $w_{i+1} = w_i - \frac{1}{\beta}\nabla f(w_i)$:
 \[
   \|w_{i+1} - z\|^2 = \|w_i - z\|^2 - \frac{2}{\beta}\langle \nabla f(w_i), w_i - z\rangle + \frac{1}{\beta^2}\|\nabla f(w_i)\|^2.
 \]
@@ -324,9 +346,9 @@ vanish.
 \end{theorem}
 
 \begin{proof}
-  \uses{def:betaSmooth, def:stronglyConvex, lem:smoothUpperBound}
+  \uses{def:betaSmooth, def:stronglyConvex, lem:gdPotentialStep}
   \leanok
-Since $\nabla f(\bar{w}) = 0$ (first-order optimality), expanding:
+The one-step bound is Lemma~\ref{lem:gdPotentialStep} with $z=\bar w$ and $\eta=1/\beta$, combined with $f(w')\ge f(\bar w)$. In detail, since $\nabla f(\bar{w}) = 0$ (first-order optimality), expanding:
 \[
   \|w' - \bar{w}\|^2
     = \|w - \bar{w}\|^2 - \frac{2}{\beta}\langle \nabla f(w), w - \bar{w}\rangle + \frac{1}{\beta^2}\|\nabla f(w)\|^2.

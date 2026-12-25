@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpEndpointZero
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.DecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpSiteSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
 

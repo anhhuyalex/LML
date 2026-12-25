@@ -21,6 +21,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
@@ -261,59 +262,14 @@ theorem hasDerivAt_log_sum_exp_beta (N : ℕ) (g : FinPairs N → ℝ) (h : ℝ)
         ∂(Measure.count.tilted fun σ => (Real.sqrt N)⁻¹ * β *
           (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
           h * ∑ i, ((σ i : ℤ) : ℝ))) β := by
-  set u : (Fin N → ℤˣ) → ℝ := fun σ => (Real.sqrt N)⁻¹ *
-    (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))
-  set C : (Fin N → ℤˣ) → ℝ := fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
-  have hu (σ : Fin N → ℤˣ) : HasDerivAt (fun b => (Real.sqrt N)⁻¹ * b *
-      (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ)
-      (u σ) β := by
-    have hlin : (fun b => (Real.sqrt N)⁻¹ * b *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ) =
-        fun b => b * u σ + C σ := by
-      ext b
-      dsimp [u]
-      ring
-    rw [hlin]
-    simpa using ((hasDerivAt_id β).mul_const (u σ)).add_const (C σ)
-  have hexp (σ : Fin N → ℤˣ) : HasDerivAt (fun b => Real.exp ((Real.sqrt N)⁻¹ * b *
-      (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ))
-      (u σ * Real.exp (β * u σ + C σ)) β := by
-    have h_eval : (Real.sqrt N)⁻¹ * β *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ =
-        β * u σ + C σ := by
-      dsimp [u]
-      ring
-    have h_der := (hu σ).exp
-    rw [h_eval] at h_der
-    exact h_der.congr_deriv (mul_comm _ _)
-  have hsum : HasDerivAt (fun b => ∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * b *
-      (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ))
-      (∑ σ : Fin N → ℤˣ, u σ * Real.exp (β * u σ + C σ)) β :=
-    HasDerivAt.fun_sum fun σ _ => hexp σ
-  have hZ_pos : 0 < ∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * β *
-      (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ) :=
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hlog := hsum.log hZ_pos.ne'
-  have heq : (∑ σ : Fin N → ℤˣ, u σ * Real.exp (β * u σ + C σ)) /
-      (∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * β *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ)) =
-      ∫ σ : Fin N → ℤˣ, u σ ∂(Measure.count.tilted fun σ => (Real.sqrt N)⁻¹ * β *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ) := by
-    have h_tilt := integral_count_tilted_smul (fun σ => (Real.sqrt N)⁻¹ * β *
-      (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ) u
-    simp only [smul_eq_mul] at h_tilt
-    rw [h_tilt, Finset.sum_div]
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    have h_eq_w : Real.exp (β * u σ + C σ) =
-        Real.exp ((Real.sqrt N)⁻¹ * β *
-          (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ) := by
-      congr 1
-      dsimp [u]
-      ring
-    rw [h_eq_w]
-    ring
-  rw [heq] at hlog
-  exact hlog
+  have e (b : ℝ) (σ : Fin N → ℤˣ) : (Real.sqrt N)⁻¹ * b *
+      (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+        h * ∑ i, ((σ i : ℤ) : ℝ) =
+      h * ∑ i, ((σ i : ℤ) : ℝ) + b * ((Real.sqrt N)⁻¹ *
+        ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) := by ring
+  simp only [e, integral_count_tilted_smul, smul_eq_mul, div_mul_eq_mul_div]
+  rw [← Finset.sum_div]
+  exact hasDerivAt_log_sum_exp_add_mul _ _ β
 
 /-- **Temperature Derivative of the Expected Free Energy (Lemma 1.3.11, Eq. (1.83) and the first
 line of (1.85)):**
@@ -416,6 +372,33 @@ theorem integral_sk_pair_field_mul_eq_overlap {N : ℕ} (hN : 0 < N) (β : ℝ)
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.ne_of_gt hN)
   field_simp
 
+/-- The covariance `𝔼 u_σ (β u_τ) = β (N R(σ, τ)² - 1) / 2` of the field `u` of
+`hasDerivAt_sk_free_energy_beta`, from `integral_sk_pair_field_mul_eq_overlap` at `β = 1`. -/
+private theorem integral_sk_field_mul_const_mul {N : ℕ} (hN : 0 < N) (β : ℝ) (σ τ : Fin N → ℤˣ) :
+    ∫ g : FinPairs N → ℝ, ((Real.sqrt N)⁻¹ *
+        ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
+        ((Real.sqrt N)⁻¹ * β *
+          ∑ p : FinPairs N, g p * ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ))
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
+      β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
+        fun i => ((τ i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) := by
+  have hcov := integral_sk_pair_field_mul_eq_overlap hN 1 σ τ
+  simp only [mul_one, one_pow] at hcov
+  rw [← hcov, ← integral_const_mul]
+  exact integral_congr_ae (ae_of_all _ fun g => by ring)
+
+/-- The difference of the covariances of `integral_sk_field_mul_const_mul` at `(σ, σ)` and at a pair
+of overlap `r` is `(β / 2) (1 - r²)` per site. -/
+private theorem inv_mul_sk_covariance_sub {N : ℕ} (hN : 0 < N) (β r : ℝ) (σ : Fin N → ℤˣ) :
+    (N : ℝ)⁻¹ * (β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
+      fun i => ((σ i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) - β * ((N : ℝ) / 2 * (r ^ 2 - (N : ℝ)⁻¹))) =
+      β / 2 * (1 - r ^ 2) := by
+  have hself : ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = N := by
+    simp [dotProduct, ← sq]
+  rw [hself]
+  field_simp
+  ring
+
 /-- **Lemma 1.3.11, Eq. (1.84):** `∂p_N/∂β = (β/2) (1 - 𝔼⟨R₁,₂²⟩)`, for every `N ≥ 1`, `β` and `h`.
 The Gibbs average of `u_σ` from `hasDerivAt_sk_free_energy_beta` is evaluated by Gaussian
 integration by parts for the Gibbs measure (`integral_gibbs_average_gaussian`) with the covariance
@@ -463,62 +446,27 @@ theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : �
   have hx0 : ∀ σ, ∫ g, x σ g ∂P = 0 := fun σ => by
     simp only [hxc]
     exact integral_dotProduct_pi_gaussianReal _
-  have hC : ∀ σ τ, β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
-      fun i => ((τ i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) = ∫ g, x σ g * y τ g ∂P := fun σ τ => by
-    have hcov := integral_sk_pair_field_mul_eq_overlap hN 1 σ τ
-    simp only [mul_one, one_pow] at hcov
-    rw [← hcov, ← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun g => ?_)
-    simp only [x, y]
-    ring
-  have hibp := integral_gibbs_average_gaussian (P := P) x y hxy hx0 _ hC H
+  have hibp := integral_gibbs_average_gaussian (P := P) x y hxy hx0 _
+    (fun σ τ => (integral_sk_field_mul_const_mul hN β σ τ).symm) H
   -- evaluate the covariance difference
-  have hself : ∀ σ : Fin N → ℤˣ, ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = N := by
-    intro σ
-    simp [dotProduct, ← sq]
-  have hdiff : ∀ s : (Fin N → ℤˣ) × (Fin N → ℤˣ),
-      (N : ℝ)⁻¹ * (β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ
-        fun i => ((s.1 i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) - β * ((N : ℝ) / 2 *
-        (R s ^ 2 - (N : ℝ)⁻¹))) = β / 2 * (1 - R s ^ 2) := fun s => by
-    rw [hself]
-    field_simp
-    ring
-  have hRmeas : ∀ g, Integrable (fun s => R s ^ 2)
-      ((Measure.count.tilted fun σ => y σ g + H σ).prod
-        (Measure.count.tilted fun σ => y σ g + H σ)) := fun g => Integrable.of_finite
   have hF : Integrable (fun g => ∫ s, R s ^ 2 ∂((Measure.count.tilted fun σ => y σ g + H σ).prod
-      (Measure.count.tilted fun σ => y σ g + H σ))) P := by
-    refine Integrable.of_bound (C := 1) ?_ (ae_of_all _ fun g => ?_)
-    · refine (measurable_integral_prod_tilted_dep (μ := Measure.count)
-        (e := fun g σ => y σ g + H σ) ?_ ((measurable_of_finite fun s => R s ^ 2).comp
-          measurable_snd) hRmeas).aestronglyMeasurable
-      refine measurable_from_prod_countable_left fun σ => ?_
-      simp only [y, H]
-      fun_prop
-    · refine norm_integral_le_of_norm_le_const (C := 1) (ae_of_all _ fun s => ?_) |>.trans
-        (by simp)
-      have hR : |R s| ≤ 1 := by
-        simpa [R, Fintype.card_fin] using abs_card_inv_mul_dotProduct_le_one (ι := Fin N)
-          (fun i => ((s.1 i : ℤ) : ℝ)) (fun i => ((s.2 i : ℤ) : ℝ))
-          (fun i => Int.abs_units_cast_le_one _) fun i => Int.abs_units_cast_le_one _
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      nlinarith [abs_nonneg (R s), sq_abs (R s)]
+      (Measure.count.tilted fun σ => y σ g + H σ))) P :=
+    integrable_integral_prod_count_tilted_det P (A := fun g σ => y σ g + H σ)
+      (fun σ => by simp only [y]; fun_prop) fun σ τ => R (σ, τ) ^ 2
+  have hav (g : FinPairs N → ℝ) : (N : ℝ)⁻¹ * ∫ s, (β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ *
+        ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((s.1 i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) -
+          β * ((N : ℝ) / 2 * (R s ^ 2 - (N : ℝ)⁻¹)))
+        ∂((Measure.count.tilted fun σ => y σ g + H σ).prod
+          (Measure.count.tilted fun σ => y σ g + H σ)) =
+      β / 2 * (1 - ∫ s, R s ^ 2 ∂((Measure.count.tilted fun σ => y σ g + H σ).prod
+          (Measure.count.tilted fun σ => y σ g + H σ))) := by
+    rw [← integral_const_mul, integral_congr_ae (ae_of_all _ fun s =>
+      inv_mul_sk_covariance_sub hN β (R s) s.1), integral_const_mul,
+      integral_sub (integrable_const _) Integrable.of_finite]
+    simp
   rw [hibp, ← integral_const_mul]
-  calc ∫ g, (N : ℝ)⁻¹ * ∫ s, (β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ
-          fun i => ((s.1 i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) - β * ((N : ℝ) / 2 *
-          (R s ^ 2 - (N : ℝ)⁻¹)))
-          ∂((Measure.count.tilted fun σ => y σ g + H σ).prod
-            (Measure.count.tilted fun σ => y σ g + H σ)) ∂P
-      _ = ∫ g, β / 2 * (1 - ∫ s, R s ^ 2 ∂((Measure.count.tilted fun σ => y σ g + H σ).prod
-            (Measure.count.tilted fun σ => y σ g + H σ))) ∂P := by
-        refine integral_congr_ae (ae_of_all _ fun g => ?_)
-        dsimp only
-        rw [← integral_const_mul, integral_congr_ae (ae_of_all _ hdiff), integral_const_mul,
-          integral_sub (integrable_const _) Integrable.of_finite, integral_const]
-        simp
-      _ = _ := by
-        rw [integral_const_mul, integral_sub (integrable_const _) hF, integral_const]
-        simp only [probReal_univ, smul_eq_mul, one_mul]
-        rfl
+  refine (integral_congr_ae (ae_of_all _ hav)).trans ?_
+  rw [integral_const_mul, integral_sub (integrable_const _) hF]
+  simp [R, y, H, P]
 
 end SpinGlasses

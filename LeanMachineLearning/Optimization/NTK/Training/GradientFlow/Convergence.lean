@@ -147,7 +147,7 @@ residual norm decays exponentially:
   `‖r(t)‖² ≤ ‖r(0)‖² * exp(- (2 lambda_min / m) t)` for any `t ∈ [0, T]`.
 The residual ODE is only needed on `(0, T)`, with continuity on `[0, T]`. -/
 theorem residual_norm_sq_exponential_decay_timeVarying_Icc
-    (K : ℝ → Matrix (Fin m) (Fin m) ℝ) (lambda_min T : ℝ) (hT : 0 ≤ T)
+    (K : ℝ → Matrix (Fin m) (Fin m) ℝ) (lambda_min T : ℝ)
     (r : ℝ → EuclideanSpace ℝ (Fin m))
     (h_rr : ∀ s ∈ Set.Icc 0 T, ∀ v : EuclideanSpace ℝ (Fin m),
       lambda_min * ‖v‖ ^ 2 ≤ v.ofLp ⬝ᵥ (K s *ᵥ v.ofLp))
@@ -165,12 +165,13 @@ theorem residual_norm_sq_exponential_decay_timeVarying_Icc
     intro s hs
     exact (deriv_norm_sq_le_of_rayleighRitz_timeVarying K lambda_min r s
       (h_rr s (Set.Ioo_subset_Icc_self hs)) (hr s hs) hm).2
-  exact gronwall_exponential_decay_Icc hT (hrc.norm.pow 2) hE hbound t ht
+  simpa only [sub_zero] using
+    gronwall_exponential_decay_Icc (E := fun s => ‖r s‖ ^ 2) (hrc.norm.pow 2) hE hbound ht
 
 /-- Exponential Decay of Residual Norm on a Closed Interval `[0, T]`:
   `‖r(t)‖ ≤ ‖r(0)‖ * exp(- (lambda_min / m) t)` for any `t ∈ [0, T]`. -/
 theorem residual_norm_exponential_decay_timeVarying_Icc
-    (K : ℝ → Matrix (Fin m) (Fin m) ℝ) (lambda_min T : ℝ) (hT : 0 ≤ T)
+    (K : ℝ → Matrix (Fin m) (Fin m) ℝ) (lambda_min T : ℝ)
     (r : ℝ → EuclideanSpace ℝ (Fin m))
     (h_rr : ∀ s ∈ Set.Icc 0 T, ∀ v : EuclideanSpace ℝ (Fin m),
       lambda_min * ‖v‖ ^ 2 ≤ v.ofLp ⬝ᵥ (K s *ᵥ v.ofLp))
@@ -180,7 +181,7 @@ theorem residual_norm_exponential_decay_timeVarying_Icc
     (hm : 0 < (m : ℝ)) (t : ℝ) (ht : t ∈ Set.Icc 0 T) :
     ‖r t‖ ≤ ‖r 0‖ * Real.exp (-(lambda_min / (m : ℝ)) * t) := by
   have h_sq :=
-    residual_norm_sq_exponential_decay_timeVarying_Icc K lambda_min T hT r h_rr hrc hr hm t ht
+    residual_norm_sq_exponential_decay_timeVarying_Icc K lambda_min T r h_rr hrc hr hm t ht
   have h_sqrt := Real.sqrt_le_sqrt h_sq
   rw [Real.sqrt_mul (sq_nonneg _)] at h_sqrt
   rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_sq (norm_nonneg _)] at h_sqrt
@@ -203,7 +204,7 @@ theorem residual_norm_sq_exponential_decay_timeVarying
     (hr : ∀ t, HasDerivAt r (WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))) t)
     (hm : 0 < (m : ℝ)) (t : ℝ) (ht : 0 ≤ t) :
     ‖r t‖ ^ 2 ≤ ‖r 0‖ ^ 2 * Real.exp (-(2 * lambda_min / (m : ℝ)) * t) :=
-  residual_norm_sq_exponential_decay_timeVarying_Icc K lambda_min t ht r
+  residual_norm_sq_exponential_decay_timeVarying_Icc K lambda_min t r
     (fun s _ => h_rr s) (fun s _ => (hr s).continuousAt.continuousWithinAt) (fun s _ => hr s) hm t
     ⟨ht, le_rfl⟩
 
@@ -218,7 +219,7 @@ theorem residual_norm_exponential_decay_timeVarying
     (hr : ∀ t, HasDerivAt r (WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))) t)
     (hm : 0 < (m : ℝ)) (t : ℝ) (ht : 0 ≤ t) :
     ‖r t‖ ≤ ‖r 0‖ * Real.exp (-(lambda_min / (m : ℝ)) * t) :=
-  residual_norm_exponential_decay_timeVarying_Icc K lambda_min t ht r
+  residual_norm_exponential_decay_timeVarying_Icc K lambda_min t r
     (fun s _ => h_rr s) (fun s _ => (hr s).continuousAt.continuousWithinAt) (fun s _ => hr s) hm t
     ⟨ht, le_rfl⟩
 

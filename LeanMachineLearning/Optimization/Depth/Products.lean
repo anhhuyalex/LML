@@ -380,6 +380,17 @@ theorem exists_isReLUNetwork_approxProdL_comp {α τ : Type} [Fintype α] [Finty
 
 /-! ### A balanced tree of products -/
 
+/-- The errors of two factors add up if the factors are in `[0, 1]`. -/
+private lemma abs_mul_sub_mul_le_of_mem_Icc {u v p q : ℝ} (hu : u ∈ Set.Icc (0 : ℝ) 1)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) : |u * v - p * q| ≤ |u - p| + |v - q| := by
+  have h : u * v - p * q = (u - p) * q + u * (v - q) := by ring
+  rw [h]
+  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [abs_mul, abs_of_nonneg hq.1]
+    exact mul_le_of_le_one_right (abs_nonneg _) hq.2
+  · rw [abs_mul, abs_of_nonneg hu.1]
+    exact mul_le_of_le_one_left (abs_nonneg _) hu.2
+
 /-- The products of `2 ^ m` consecutive terms of a sequence of affine functions, computed by a
 balanced binary tree of the networks for `prod_{k,2}`. -/
 private lemma exists_isReLUNetwork_tree {ι : Type} [Fintype ι] (k : ℕ) {y : ℕ → (ι → ℝ) → ℝ}
@@ -421,14 +432,7 @@ private lemma exists_isReLUNetwork_tree {ι : Type} [Fintype ι] (k : ℕ) {y : 
       generalize ∏ i ∈ range (2 ^ m), y (a + i) x = p at h2 ⊢
       generalize ∏ i ∈ range (2 ^ m), y (a + 2 ^ m + i) x = q at g2 hQ ⊢
       have h5 : |F a x 0 * F (a + 2 ^ m) x 0 - p * q| ≤
-          |F a x 0 - p| + |F (a + 2 ^ m) x 0 - q| := by
-        rw [show F a x 0 * F (a + 2 ^ m) x 0 - p * q =
-          (F a x 0 - p) * q + F a x 0 * (F (a + 2 ^ m) x 0 - q) by ring]
-        refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-        · rw [abs_mul, abs_of_nonneg hQ.1]
-          exact mul_le_of_le_one_right (abs_nonneg _) hQ.2
-        · rw [abs_mul, abs_of_nonneg h1.1]
-          exact mul_le_of_le_one_left (abs_nonneg _) h1.2
+          |F a x 0 - p| + |F (a + 2 ^ m) x 0 - q| := abs_mul_sub_mul_le_of_mem_Icc h1 hQ
       have h6 := abs_le.1 (h5.trans (add_le_add h2 g2))
       have h7 : (2 ^ (m + 1) - 1) * (4 : ℝ) ^ (-(k : ℤ)) =
         2 * ((2 ^ m - 1) * 4 ^ (-(k : ℤ))) + 4 ^ (-(k : ℤ)) := by ring

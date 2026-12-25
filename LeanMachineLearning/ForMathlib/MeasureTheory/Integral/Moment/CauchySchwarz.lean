@@ -31,7 +31,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHo
 * Nested integrals `∫ ∫ … ∂(G ω) ∂P`: `abs_integral_integral_inner_le_of_integral_norm_sq_le`,
   `norm_integral_integral_le_mul_sqrt_of_norm_le`,
   `integral_integral_norm_le_of_norm_sub_le_of_sq_le` (a first absolute moment from a second
-  moment of an approximation), `integral_integral_mul_le_add_indicator_tail`, ….
+  moment of an approximation), `integral_integral_mul_le_add_indicator_tail`,
+  `abs_integral_integral_mul_mul_indicator_le`, ….
 -/
 
 @[expose] public section
@@ -168,6 +169,16 @@ theorem sq_integral_mul_le_integral_sq_mul_variance [IsFiniteMeasure μ] {X Y : 
     rfl
   rwa [e] at h
 
+/-- Where `c < 1` the factor `x` is at most `K`, so `f x ≤ K f + f (c x)` for `f, x ≥ 0`. -/
+private theorem mul_le_mul_add_mul_mul {f x c K : ℝ} (hf : 0 ≤ f) (hx : 0 ≤ x) (hc : 0 ≤ c)
+    (hc1 : c ≤ 1) (hK : 0 ≤ K) (h : c < 1 → x ≤ K) : f * x ≤ K * f + f * (c * x) := by
+  rcases hc1.lt_or_eq with h1 | rfl
+  · rw [mul_comm K]
+    exact (mul_le_mul_of_nonneg_left (h h1) hf).trans
+      (le_add_of_nonneg_right (mul_nonneg hf (mul_nonneg hc hx)))
+  · rw [one_mul]
+    exact le_add_of_nonneg_left (mul_nonneg hK hf)
+
 /-- **Splitting off a rare event by Cauchy–Schwarz twice.** Let `F, X ≥ 0` with `F` square
 integrable and `X` in `L⁴` under a finite measure, and let `0 ≤ χ ≤ 1` (typically the
 indicator of a rare event) be such that `X ≤ K₀` wherever `χ < 1`. Then
@@ -193,17 +204,9 @@ theorem integral_mul_le_mul_integral_add_sqrt_sqrt_mul [IsFiniteMeasure μ] {F X
     simp only [Real.norm_eq_abs, abs_of_nonneg (hX0 ω), Pi.pow_apply]
     ring
   have hFi : Integrable F μ := hF.integrable one_le_two
-  have hχi : Integrable χ μ := (memLp_const (1 : ℝ)).integrable one_le_two |>.mono' hχ
-    (ae_of_all _ fun ω => by rw [Real.norm_eq_abs, abs_of_nonneg (hχ0 ω)]; exact hχ1 ω)
-  have hpt : ∀ ω, F ω * X ω ≤ K₀ * F ω + F ω * (χ ω * X ω) := fun ω => by
-    by_cases h : χ ω < 1
-    · have h1 : F ω * X ω ≤ K₀ * F ω := by
-        rw [mul_comm K₀]; exact mul_le_mul_of_nonneg_left (hXχ ω h) (hF0 ω)
-      have h2 : 0 ≤ F ω * (χ ω * X ω) := mul_nonneg (hF0 ω) (mul_nonneg (hχ0 ω) (hX0 ω))
-      linarith
-    · have : χ ω = 1 := le_antisymm (hχ1 ω) (not_lt.1 h)
-      rw [this, one_mul]
-      nlinarith [hF0 ω]
+  have hχi : Integrable χ μ := .of_bound hχ 1 (ae_of_all _ fun ω => by
+    rw [Real.norm_of_nonneg (hχ0 ω)]; exact hχ1 ω)
+  have hpt (ω : Ω) := mul_le_mul_add_mul_mul (hF0 ω) (hX0 ω) (hχ0 ω) (hχ1 ω) hK₀ (hXχ ω)
   have hsplit : ∫ ω, F ω * X ω ∂μ ≤ K₀ * ∫ ω, F ω ∂μ + ∫ ω, F ω * (χ ω * X ω) ∂μ := by
     rw [← integral_const_mul K₀, ← integral_add (g := fun ω => F ω * (χ ω * X ω))
       (hFi.const_mul K₀) (hF.integrable_mul hχX)]
@@ -516,6 +519,53 @@ theorem integral_integral_norm_le_of_norm_sub_le_of_sq_le {Ω Γ E : Type*} [Mea
         field_simp
         ring
 
+/-- **A rare event in a two-level expectation, by Cauchy-Schwarz twice.** If `𝔼 ⟨X^4⟩ ≤ C_X`,
+`𝔼 ⟨1_S⟩ ≤ δ^4` and `𝔼 ⟨F^2⟩ ≤ A^2`, then `|𝔼 ⟨F X 1_S⟩| ≤ √(√C_X) δ A`. -/
+theorem abs_integral_integral_mul_mul_indicator_le {Ω Γ : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Γ] {P : Measure Ω} {μ : Ω → Measure Γ} [∀ ω, IsFiniteMeasure (μ ω)]
+    {F X : Γ → ℝ} {S : Set Γ} (hS : MeasurableSet S) (hFm : Measurable F) (hXm : Measurable X)
+    (hF2 : ∀ ω, MemLp F 2 (μ ω)) (hX4 : ∀ ω, MemLp X 4 (μ ω))
+    {C_X δ A : ℝ} (hCX : 0 ≤ C_X) (hδ : 0 ≤ δ) (hA : 0 ≤ A)
+    (hint_m : ∀ {Y : Γ → ℝ}, Measurable Y → AEStronglyMeasurable (fun ω => ∫ x, Y x ∂(μ ω)) P)
+    (hF2i : Integrable (fun ω => ∫ x, F x ^ 2 ∂(μ ω)) P)
+    (hF2b : ∫ ω, ∫ x, F x ^ 2 ∂(μ ω) ∂P ≤ A ^ 2)
+    (hX4i : Integrable (fun ω => ∫ x, X x ^ 4 ∂(μ ω)) P)
+    (hX4b : ∫ ω, ∫ x, X x ^ 4 ∂(μ ω) ∂P ≤ C_X)
+    (hSi : Integrable (fun ω => ∫ x, S.indicator (fun _ => (1 : ℝ)) x ∂(μ ω)) P)
+    (hSb : ∫ ω, ∫ x, S.indicator (fun _ => (1 : ℝ)) x ∂(μ ω) ∂P ≤ δ ^ 4) :
+    (∀ ω, Integrable (fun x => F x * (S.indicator (fun _ => 1) x * X x)) (μ ω)) ∧
+      Integrable (fun ω => ∫ x, F x * (S.indicator (fun _ => 1) x * X x) ∂(μ ω)) P ∧
+        |∫ ω, ∫ x, F x * (S.indicator (fun _ => 1) x * X x) ∂(μ ω) ∂P| ≤
+          √(√C_X) * δ * A := by
+  obtain ⟨I, hI⟩ : ∃ I : Γ → ℝ, I = S.indicator fun _ => 1 := ⟨_, rfl⟩
+  simp only [← hI] at hSi hSb ⊢
+  have hIm : Measurable I := hI ▸ measurable_const.indicator hS
+  have hI1 (x : Γ) : ‖I x‖ ≤ 1 := by rw [hI]; by_cases h : x ∈ S <;> simp [h]
+  have hIsq (x : Γ) : I x ^ 2 = I x := by rw [hI]; by_cases h : x ∈ S <;> simp [h]
+  have hsq (x : Γ) : (I x * X x) ^ 2 = X x ^ 2 * I x := by rw [mul_pow, hIsq, mul_comm]
+  have hX4eq (x : Γ) : (X x ^ 2) ^ 2 = X x ^ 4 := by rw [← pow_mul]
+  have hX2 (ω : Ω) : MemLp (fun x => X x ^ 2) 2 (μ ω) := by
+    refine (memLp_two_iff_integrable_sq (hXm.pow_const 2).aestronglyMeasurable).2 ?_
+    refine ((hX4 ω).integrable_norm_pow (by norm_num)).congr (ae_of_all _ fun x => ?_)
+    simp only [hX4eq, Real.norm_eq_abs, (by decide : Even 4).pow_abs]
+  have hIX (ω : Ω) : MemLp (fun x => I x * X x) 2 (μ ω) :=
+    ((hX4 ω).mono_exponent (by norm_num)).of_le (hIm.mul hXm).aestronglyMeasurable
+      (ae_of_all _ fun x => by
+        rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hI1 x))
+  have h1 := abs_integral_integral_mul_le_of_integral_sq_le (α := √C_X) (γ := δ ^ 2)
+    (U := fun _ x => X x ^ 2) (V := fun _ => I) hX2
+    (fun ω => .of_bound hIm.aestronglyMeasurable 1 (ae_of_all _ hI1))
+    (hint_m ((hXm.pow_const 2).mul hIm)) (by simpa only [hX4eq] using hX4i)
+    (by simpa only [hIsq] using hSi) (Real.sqrt_nonneg C_X) (sq_nonneg δ)
+    (by simpa only [hX4eq, Real.sq_sqrt hCX] using hX4b)
+    (by simpa only [hIsq, ← pow_mul] using hSb)
+  have h2 := abs_integral_integral_mul_le_of_integral_sq_le (α := A) (γ := √(√C_X) * δ)
+    (U := fun _ => F) (V := fun _ x => I x * X x) hF2 hIX (hint_m (hFm.mul (hIm.mul hXm))) hF2i
+    (by simpa only [hsq] using h1.1) hA (mul_nonneg (Real.sqrt_nonneg _) hδ) hF2b (by
+      simp only [hsq, mul_pow, Real.sq_sqrt (Real.sqrt_nonneg _)]
+      exact (le_abs_self _).trans h1.2)
+  exact ⟨fun ω => (hF2 ω).integrable_mul (hIX ω), h2.1, h2.2.trans_eq (mul_comm _ _)⟩
+
 /-- **Bounded-part and tail split for a two-level expectation** (model-free core of the calculation
 before Eq. (3.105) in Talagrand): for `F, X ≥ 0` with `𝔼 ⟨X^4⟩ ≤ C_X`, `𝔼 ⟨1_{K₀ ≤ X}⟩ ≤ δ^4` and
 `𝔼 ⟨F^2⟩ ≤ A^2` (`K₀, C_X, δ, A ≥ 0`), one has
@@ -538,82 +588,32 @@ theorem integral_integral_mul_le_add_indicator_tail {Ω Γ : Type*} [MeasurableS
     Integrable (fun ω => ∫ x, F x * X x ∂(μ ω)) P ∧
       ∫ ω, ∫ x, F x * X x ∂(μ ω) ∂P ≤
         K₀ * (∫ ω, ∫ x, F x ∂(μ ω) ∂P) + Real.sqrt (Real.sqrt C_X) * δ * A := by
-  set S : Set Γ := {y | K₀ ≤ X y}
-  have hSm : MeasurableSet S := measurableSet_le measurable_const hXm
-  set Ind : Γ → ℝ := S.indicator fun _ => (1 : ℝ)
-  have hInd_m : Measurable Ind := measurable_const.indicator hSm
-  have hInd_sq : ∀ x, Ind x ^ 2 = Ind x := fun x => by
-    dsimp only [Ind]; by_cases h : x ∈ S <;> simp [h]
-  have hInd2 : ∀ ω, MemLp Ind 2 (μ ω) := fun ω =>
-    memLp_indicator_const 2 hSm.nullMeasurableSet 1 (Or.inr (measure_ne_top (μ ω) _))
-  have hX2_fn_mem : ∀ ω, MemLp (fun x => X x ^ 2) 2 (μ ω) := fun ω => by
-    refine (memLp_two_iff_integrable_sq (hXm.pow_const 2).aestronglyMeasurable).2 ?_
-    have h4 : Integrable (fun x => ‖X x‖ ^ 4) (μ ω) := (hX4 ω).integrable_norm_pow (by norm_num)
-    refine h4.congr (ae_of_all _ fun x => ?_)
-    change ‖X x‖ ^ 4 = (X x ^ 2) ^ 2
-    rw [Real.norm_of_nonneg (hX0 x)]
-    ring
-  have hX2_mem : ∀ ω, MemLp X 2 (μ ω) := fun ω => (hX4 ω).mono_exponent (by norm_num)
-  have hXInd2 : ∀ ω, MemLp (fun x => X x * Ind x) 2 (μ ω) := fun ω => by
-    refine (hX2_mem ω).mono' (hXm.mul hInd_m).aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    dsimp only [Ind]
-    by_cases h : x ∈ S
-    · simp only [Set.indicator_of_mem h, mul_one, Real.norm_of_nonneg (hX0 x), le_rfl]
-    · simp only [Set.indicator_of_notMem h, mul_zero, norm_zero]; exact hX0 x
-  have hX4_eq : ∀ ω, (∫ x, (X x ^ 2) ^ 2 ∂(μ ω)) = ∫ x, X x ^ 4 ∂(μ ω) := fun ω =>
-    integral_congr_ae (ae_of_all _ fun x => by ring)
-  have hX2S := abs_integral_integral_mul_le_of_integral_sq_le
-    (U := fun _ x => X x ^ 2) (V := fun _ x => Ind x) hX2_fn_mem hInd2
-    (hint_m ((hXm.pow_const 2).mul hInd_m))
-    (hX4i.congr (ae_of_all _ fun ω => (hX4_eq ω).symm))
-    (hSi.congr (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun x => (hInd_sq x).symm)))
-    (Real.sqrt_nonneg C_X) (sq_nonneg δ)
-    (by
-      refine (integral_congr_ae (ae_of_all _ hX4_eq)).trans_le ?_
-      rwa [Real.sq_sqrt hCX])
-    (by
-      refine (integral_congr_ae (ae_of_all _ fun ω =>
-        integral_congr_ae (ae_of_all _ fun x => hInd_sq x))).trans_le ?_
-      exact hSb.trans_eq (by ring))
-  have hXInd_sq : ∀ x, (X x * Ind x) ^ 2 = X x ^ 2 * Ind x := fun x => by
-    rw [mul_pow, hInd_sq]
-  have hFXS := abs_integral_integral_mul_le_of_integral_sq_le
-    (U := fun _ => F) (V := fun _ x => X x * Ind x) hF2 hXInd2
-    (hint_m (hFm.mul (hXm.mul hInd_m))) hF2i
-    (hX2S.1.congr (ae_of_all _ fun ω =>
-      integral_congr_ae (ae_of_all _ fun x => (hXInd_sq x).symm)))
-    hA (mul_nonneg (Real.sqrt_nonneg _) hδ) hF2b
-    (by
-      refine (integral_congr_ae (ae_of_all _ fun ω =>
-        integral_congr_ae (ae_of_all _ fun x => hXInd_sq x))).trans_le ?_
-      refine ((le_abs_self _).trans hX2S.2).trans_eq ?_
-      rw [mul_pow, Real.sq_sqrt (Real.sqrt_nonneg _)])
-  have hpt_split : ∀ x, F x * X x ≤ K₀ * F x + F x * (X x * Ind x) := fun x => by
-    dsimp only [Ind]
-    by_cases h : x ∈ S
-    · simp only [Set.indicator_of_mem h, mul_one]
-      exact le_add_of_nonneg_left (mul_nonneg hK₀ (hF0 x))
-    · simp only [Set.indicator_of_notMem h, mul_zero, add_zero, mul_comm K₀]
-      exact mul_le_mul_of_nonneg_left (not_le.1 h).le (hF0 x)
-  have hpt_ω : ∀ ω, ∫ x, F x * X x ∂(μ ω) ≤
-      K₀ * (∫ x, F x ∂(μ ω)) + ∫ x, F x * (X x * Ind x) ∂(μ ω) := fun ω => by
-    have hi1 : Integrable (fun x => K₀ * F x) (μ ω) :=
-      ((hF2 ω).integrable one_le_two).const_mul K₀
-    have hi2 : Integrable (fun x => F x * (X x * Ind x)) (μ ω) :=
-      (hF2 ω).integrable_mul (hXInd2 ω)
-    have hi_lhs : Integrable (fun x => F x * X x) (μ ω) :=
-      (hF2 ω).integrable_mul (hX2_mem ω)
-    refine (integral_mono hi_lhs (hi1.add hi2) hpt_split).trans_eq ?_
-    rw [integral_add' hi1 hi2, integral_const_mul]
-  have hdom_P := (hF1i.const_mul K₀).add hFXS.1
+  obtain ⟨hi, hiP, hb⟩ := abs_integral_integral_mul_mul_indicator_le (S := {y | K₀ ≤ X y})
+    (measurableSet_le measurable_const hXm) hFm hXm hF2 hX4 hCX hδ hA hint_m hF2i hF2b hX4i hX4b
+    hSi hSb
+  have hpt (x : Γ) : F x * X x ≤
+      K₀ * F x + F x * ({y | K₀ ≤ X y}.indicator (fun _ => 1) x * X x) := by
+    refine mul_le_mul_add_mul_mul (hF0 x) (hX0 x) (Set.indicator_nonneg (fun _ _ => zero_le_one) x)
+      ?_ hK₀ fun h => ?_ <;> by_cases hx : x ∈ {y | K₀ ≤ X y}
+    · simp [hx]
+    · simp [hx]
+    · simp [hx] at h
+    · exact (not_le.1 hx).le
+  have hF1 (ω : Ω) : Integrable (fun x => K₀ * F x) (μ ω) :=
+    ((hF2 ω).integrable one_le_two).const_mul K₀
+  have hptω (ω : Ω) : ∫ x, F x * X x ∂(μ ω) ≤ K₀ * (∫ x, F x ∂(μ ω)) +
+      ∫ x, F x * ({y | K₀ ≤ X y}.indicator (fun _ => 1) x * X x) ∂(μ ω) := by
+    rw [← integral_const_mul, ← integral_add (hF1 ω) (hi ω)]
+    exact integral_mono_of_nonneg (ae_of_all _ fun x => mul_nonneg (hF0 x) (hX0 x))
+      ((hF1 ω).add (hi ω)) (ae_of_all _ hpt)
+  have hdom := (hF1i.const_mul K₀).add hiP
   have hFXi : Integrable (fun ω => ∫ x, F x * X x ∂(μ ω)) P :=
-    hdom_P.mono' (hint_m (hFm.mul hXm)) (ae_of_all _ fun ω => by
+    hdom.mono' (hint_m (hFm.mul hXm)) (ae_of_all _ fun ω => by
       rw [Real.norm_of_nonneg (integral_nonneg fun x => mul_nonneg (hF0 x) (hX0 x))]
-      exact hpt_ω ω)
-  refine ⟨hFXi, (integral_mono hFXi hdom_P hpt_ω).trans ?_⟩
-  rw [integral_add' (hF1i.const_mul K₀) hFXS.1, integral_const_mul]
-  have htail := (le_abs_self _).trans hFXS.2
-  linarith
+      exact hptω ω)
+  refine ⟨hFXi, (integral_mono hFXi hdom hptω).trans ?_⟩
+  rw [integral_add' (hF1i.const_mul K₀) hiP, integral_const_mul]
+  exact add_le_add le_rfl ((le_abs_self _).trans hb)
 
 end ProbabilityTheory
 

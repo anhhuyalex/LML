@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSumBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationBasic
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 

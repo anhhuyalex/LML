@@ -99,24 +99,12 @@ theorem integral_integral_prod_mul_div_eq (μ : ι → Measure X)
   have hab : ∀ l ≠ l₀, a l = b l := fun l hl => by simp [a, b, hw, hl]
   have hbpos : ∀ l, 0 < b l := by
     intro l
-    have hint : ∀ ρ, Integrable (fun y => F l ρ y) η := fun ρ =>
-      Integrable.of_bound (hF l |>.comp (measurable_prodMk_left (x := ρ))).aestronglyMeasurable C
-        (ae_of_all _ fun y => by
-          rw [Real.norm_eq_abs, abs_of_pos (hc.trans_le (hFb l ρ y).1)]; exact (hFb l ρ y).2)
-    have h1 : ∀ ρ, c ≤ ∫ y, 1 * F l ρ y ∂η := fun ρ => by
-      simp only [one_mul]
-      have := integral_mono (integrable_const c) (hint ρ) fun y => (hFb l ρ y).1
-      simpa using this
-    have hI : Integrable (fun ρ => ∫ y, 1 * F l ρ y ∂η) (Measure.pi μ) := by
-      refine Integrable.of_bound ((hmeas _ (fun _ => measurable_const) l).stronglyMeasurable
-        |>.integral_prod_right').aestronglyMeasurable C (ae_of_all _ fun ρ => ?_)
-      rw [Real.norm_eq_abs, abs_of_pos (hc.trans_le (h1 ρ))]
-      simp only [one_mul]
-      have := integral_mono (hint ρ) (integrable_const C) fun y => (hFb l ρ y).2
-      simpa using this
-    have := integral_mono (integrable_const c) hI h1
-    exact lt_of_lt_of_le hc
-      (by simpa only [b, one_mul, integral_const, probReal_univ, one_smul] using this)
+    have hi : Integrable (Function.uncurry (F l)) ((Measure.pi μ).prod η) :=
+      .of_bound (hF l).aestronglyMeasurable C (ae_of_all _ fun p =>
+        (Real.norm_of_nonneg (hc.le.trans (hFb l p.1 p.2).1)).trans_le (hFb l p.1 p.2).2)
+    have h := integral_mono (integrable_const c) hi fun p => (hFb l p.1 p.2).1
+    rw [integral_prod _ hi] at h
+    exact hc.trans_le (by simpa [b] using h)
   have hR : ∏ l ∈ Finset.univ.erase l₀, b l ≠ 0 :=
     (Finset.prod_pos fun l _ => hbpos l).ne'
   rw [← Finset.mul_prod_erase Finset.univ a (Finset.mem_univ l₀),

@@ -140,11 +140,10 @@ theorem integral_pi_tilted_cavityPath_le_exp_mul (hu : Measurable u) (hD : ∀ x
             smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
               u (Real.cos s₂ * smartPathField t ω p.1 (Fin.last M) +
                 Real.sin s₂ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))) := by
-  classical
+  obtain ⟨K, hK⟩ := Finite.exists_le f
   have key := integral_integral_pi_tilted_cavityPath_le_exp_mul (N := N) (M := M) hu hD t q s₁ s₂
-    (P := Measure.dirac (ω, z)) (R := R) (F := fun _ g => f g) (K := ∑ σ, f σ)
-    ((measurable_of_finite f).comp measurable_snd) (fun _ g => hf0 g)
-    (fun _ g => Finset.single_le_sum (f := f) (fun σ _ => hf0 σ) (Finset.mem_univ g))
+    (P := Measure.dirac (ω, z)) (R := R) (F := fun _ g => f g)
+    ((measurable_of_finite f).comp measurable_snd) (fun _ g => hf0 g) (fun _ g => hK g)
   simpa only [integral_dirac] using key
 
 end Comparison

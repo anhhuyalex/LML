@@ -219,18 +219,12 @@ theorem exists_tendsto_inv_mul_log_integral_rpow_skPartition (β h t : ℝ) :
         inv_mul_le_iff₀ (zero_lt_one.trans_le hNr)] at h1
       have h2 := mul_le_mul_of_nonneg_right hNr (abs_nonneg c)
       linarith [abs_add_le c (ψ N)]
-    rcases le_total (t * (t - 1)) 0 with ht | ht
-    · refine ⟨_, tendsto_div_atTop_sSup_of_superadditive (C := |c| + B) (fun N M hN hM => ?_)
-        fun N hN => (le_abs_self _).trans (hbd N hN)⟩
-      rw [← hlog, ← hlog, ← hlog, ← Real.log_mul (hEpos N).ne' (hEpos M).ne']
+    refine exists_tendsto_div_atTop_of_superadditive_or_subadditive
+      ((le_total (t * (t - 1)) 0).imp (fun ht N M hN hM => ?_) fun ht N M hN hM => ?_) hbd
+    · rw [← hlog, ← hlog, ← hlog, ← Real.log_mul (hEpos N).ne' (hEpos M).ne']
       exact Real.log_le_log (mul_pos (hEpos N) (hEpos M)) ((hcmp hN hM).1 ht)
-    · have := tendsto_div_atTop_sSup_of_superadditive (u := fun N => -(c + ψ N)) (C := |c| + B)
-        (fun N M hN hM => by
-          rw [← hlog, ← hlog, ← hlog, ← neg_add, neg_le_neg_iff,
-            ← Real.log_mul (hEpos N).ne' (hEpos M).ne']
-          exact Real.log_le_log (hEpos _) ((hcmp hN hM).2 ht))
-        fun N hN => (neg_le_abs _).trans (hbd N hN)
-      exact ⟨_, by simpa only [neg_div, neg_neg] using this.neg⟩
+    · rw [← hlog, ← hlog, ← hlog, ← Real.log_mul (hEpos N).ne' (hEpos M).ne']
+      exact Real.log_le_log (hEpos _) ((hcmp hN hM).2 ht)
   obtain ⟨L, hL⟩ := hlim
   refine ⟨L, ?_⟩
   have := hL.sub (tendsto_const_div_atTop_nhds_zero_nat c)

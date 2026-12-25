@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.ODE.Gronwall
-import LeanMachineLearning.Optimization.NTK.Foundations.ODE
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.Function.Minimizer
 
 /-!
@@ -109,34 +110,14 @@ For `β`-smooth `mu`-strongly convex `f` with minimizer `w*`, GD with `η = 1/β
 This gives the geometric rate `‖wₜ - w*‖² ≤ (1 - mu/β)ᵗ · ‖w₀ - w*‖²`. -/
 theorem gd_strongly_convex_step {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu : 0 ≤ mu)
     (hf : BetaSmooth f β) (hsc : IsStronglyConvex f mu)
-    {wstar : E} (hwstar : gradient f wstar = 0)
-    (w : E) :
+    {wstar : E} (hwstar : gradient f wstar = 0) (w : E) :
     ‖w - β⁻¹ • gradient f w - wstar‖ ^ 2 ≤ (1 - mu / β) * ‖w - wstar‖ ^ 2 := by
-  set g := gradient f w
-  have hinner : inner ℝ (w - wstar) (β⁻¹ • g) = -(β⁻¹ * inner ℝ g (wstar - w)) := by
-    rw [← neg_sub wstar w, inner_neg_left, real_inner_smul_right, real_inner_comm]
-  have hnorm : ‖β⁻¹ • g‖ ^ 2 = β⁻¹ ^ 2 * ‖g‖ ^ 2 := by
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  -- The minimum is attained at `wstar`, and the step decreases `f` by `(2β)⁻¹ ‖g‖²`.
-  have hmin : f wstar ≤ f (w - β⁻¹ • g) := by
-    have h := hsc wstar (w - β⁻¹ • g)
-    rw [hwstar, inner_zero_left, add_zero] at h
-    exact (le_add_of_nonneg_right (by positivity)).trans h
-  have hstep : f (w - β⁻¹ • g) ≤ f w - (2 * β)⁻¹ * ‖g‖ ^ 2 := gd_descent_step hβ hf w
-  have hlow : f w + inner ℝ g (wstar - w) + mu / 2 * ‖w - wstar‖ ^ 2 ≤ f wstar := by
-    simpa only [norm_sub_rev wstar w] using hsc w wstar
-  have hkey : inner ℝ g (wstar - w) + mu / 2 * ‖w - wstar‖ ^ 2 + (2 * β)⁻¹ * ‖g‖ ^ 2 ≤ 0 := by
-    linarith
-  calc ‖w - β⁻¹ • g - wstar‖ ^ 2
-      = ‖w - wstar‖ ^ 2 + 2 * (β⁻¹ * inner ℝ g (wstar - w)) + β⁻¹ ^ 2 * ‖g‖ ^ 2 := by
-        rw [sub_right_comm, norm_sub_sq_real, hinner, hnorm]
-        ring
-    _ = (1 - mu / β) * ‖w - wstar‖ ^ 2 + 2 * β⁻¹ *
-          (inner ℝ g (wstar - w) + mu / 2 * ‖w - wstar‖ ^ 2 + (2 * β)⁻¹ * ‖g‖ ^ 2) := by
-        field_simp
-        ring
-    _ ≤ (1 - mu / β) * ‖w - wstar‖ ^ 2 :=
-        add_le_of_nonpos_right (mul_nonpos_of_nonneg_of_nonpos (by positivity) hkey)
+  have hmin : f wstar ≤ f (w - β⁻¹ • gradient f w) := by
+    simpa [hwstar] using hsc.isConvex hmu wstar (w - β⁻¹ • gradient f w)
+  have h := gd_potential_step hβ.le (inv_nonneg.2 hβ.le) (mul_inv_cancel₀ hβ.ne').le hf hsc w wstar
+  have hsign := mul_nonneg (mul_nonneg two_pos.le (inv_nonneg.2 hβ.le)) (sub_nonneg.2 hmin)
+  rw [div_eq_mul_inv]
+  linarith only [h, hsign]
 
 /-- Geometric rate for GD under strong convexity.
 
@@ -177,15 +158,15 @@ theorem gf_strongly_convex_convergence {f : E → ℝ} {mu : ℝ}
     {wstar w₀ : E} (hwstar : gradient f wstar = 0)
     {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) {t : ℝ} (ht : 0 ≤ t) :
     ‖w t - wstar‖ ^ 2 ≤ ‖w₀ - wstar‖ ^ 2 * exp (-2 * mu * t) := by
-  have h := NTK.gronwall_exponential_decay_Icc (E := fun s => ‖w s - wstar‖ ^ 2)
-    (c := 2 * mu) ht
+  have h := gronwall_exponential_decay_Icc (E := fun s => ‖w s - wstar‖ ^ 2) (a := 0)
+    (b := t) (c := 2 * mu)
     (((hw.continuousOn.sub continuousOn_const).norm.pow 2).mono Set.Icc_subset_Ici_self)
     (fun s hs => HasDerivAt.norm_sq ((hw.ode s hs.1).sub_const wstar)) (fun s _ => by
       have := sc_gradient_inner hsc (w s) wstar
       rw [hwstar, sub_zero] at this
       rw [inner_neg_right, real_inner_comm]
-      linarith) t ⟨ht, le_rfl⟩
-  rwa [hw.init, ← neg_mul] at h
+      linarith) ⟨ht, le_rfl⟩
+  rwa [hw.init, ← neg_mul, sub_zero] at h
 
 /-- For `mu > 0`, a `mu`-strongly convex function satisfies
 `2 mu (f(w) - f(v)) ≤ ‖∇f(w)‖²` for all `w, v` (Telgarsky 2021, §7.2). -/
@@ -203,11 +184,12 @@ theorem gf_strongly_convex_obj_convergence {f : E → ℝ} {mu : ℝ} (hmu : 0 <
     (hf : Differentiable ℝ f) (hsc : IsStronglyConvex f mu)
     (z : E) {w₀ : E} {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) {t : ℝ} (ht : 0 ≤ t) :
     f (w t) - f z ≤ (f w₀ - f z) * exp (-2 * mu * t) := by
-  have h := NTK.gronwall_exponential_decay_Icc (E := fun s => f (w s) - f z) (c := 2 * mu) ht
+  have h := gronwall_exponential_decay_Icc (E := fun s => f (w s) - f z) (a := 0) (b := t)
+    (c := 2 * mu)
     ((hw.continuousOn_comp fun s _ => hf _).sub continuousOn_const)
     (fun s hs => (hw.hasDerivAt_comp hs.1 (hf _)).sub_const (f z))
-    (fun s _ => by linarith [hsc.mul_sub_le_norm_gradient_sq hmu (w s) z]) t ⟨ht, le_rfl⟩
-  rwa [hw.init, ← neg_mul] at h
+    (fun s _ => by linarith [hsc.mul_sub_le_norm_gradient_sq hmu (w s) z]) ⟨ht, le_rfl⟩
+  rwa [hw.init, ← neg_mul, sub_zero] at h
 
 /-- **Theorem 7.6** (Telgarsky 2021): a differentiable strongly convex function has a minimizer
 `z`, and along every gradient flow trajectory `‖w(t) - z‖²` and `f(w(t)) - f(z)` decay at the rate

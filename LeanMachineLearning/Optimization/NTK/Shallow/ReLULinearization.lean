@@ -111,16 +111,6 @@ lemma relu_eq_threshold_mul_of_sign_iff {u v : ℝ} (h : 0 ≤ u ↔ 0 ≤ v) :
   rw [relu_eq_reluDeriv_mul]
   simp only [threshold, h]
 
-/-- A neuron outside the bad set contributes no linearization error. -/
-lemma relu_error_eq_zero_outside_badSet
-    {d m : ℕ} (a : Fin m → ℝ) (x : Fin d → ℝ) (W W₀ : Fin m → Fin d → ℝ)
-    (τ : ℝ)
-    (j : Fin m) (hj : j ∉ badSet τ τ x W W₀) :
-    a j * relu (∑ k, W j k * x k) -
-    a j * threshold (∑ k, W₀ j k * x k) * (∑ k, W j k * x k) = 0 := by
-  rw [mul_assoc, relu_eq_threshold_mul_of_sign_iff (sign_preserved_outside_badSet τ x W W₀ j hj),
-    sub_self]
-
 /-- Per-neuron ReLU linearization error: `|relu a - relu'(b) · a| ≤ |a - b|`. -/
 lemma relu_linearization_error_le (a b : ℝ) :
     |relu a - threshold b * a| ≤ |a - b| := by
@@ -152,37 +142,12 @@ lemma relu_eval_sub_linearization_eq
     (m : ℝ)⁻¹.sqrt * ∑ j : Fin m,
       (a j * relu (∑ k, W j k * x k) -
        a j * threshold (∑ k, W₀ j k * x k) * ∑ k, W j k * x k) := by
-  simp only [evalSingle, linearization, dotProduct, Pi.sub_apply]
-  rw [← mul_add, ← mul_sub]
+  rw [evalSingle_sub_linearization]
   congr 1
-  rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
-  intro j _
-  have h_relu : relu (∑ k, W₀ j k * x k) = threshold (∑ k, W₀ j k * x k) * ∑ k, W₀ j k * x k :=
-    relu_eq_reluDeriv_mul _
-  rw [h_relu]
-  have h_dist : ∑ k : Fin d, (W j k - W₀ j k) * x k = ∑ k, W j k * x k - ∑ k, W₀ j k * x k := by
-    simp_rw [sub_mul]
-    exact (Finset.sum_sub_distrib (f := fun k => W j k * x k) (g := fun k => W₀ j k * x k))
-  rw [h_dist]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [relu_eq_reluDeriv_mul (W₀ j ⬝ᵥ x), sub_dotProduct]
+  simp only [dotProduct]
   ring
-
-/-- The error sum reduces to a sum over the bad set, since every other neuron contributes zero. -/
-lemma sum_eq_sum_badSet
-    {d m : ℕ} (a : Fin m → ℝ) (x : Fin d → ℝ) (W W₀ : Fin m → Fin d → ℝ)
-    (τ : ℝ)
-    (h_zero : ∀ j : Fin m, j ∉ badSet τ τ x W W₀ →
-      a j * relu (∑ k, W j k * x k) -
-      a j * threshold (∑ k, W₀ j k * x k) * ∑ k, W j k * x k = 0) :
-    ∑ j : Fin m, (a j * relu (∑ k, W j k * x k) -
-      a j * threshold (∑ k, W₀ j k * x k) * ∑ k, W j k * x k) =
-    ∑ j ∈ badSet τ τ x W W₀, (a j * relu (∑ k, W j k * x k) -
-      a j * threshold (∑ k, W₀ j k * x k) * ∑ k, W j k * x k) := by
-  symm
-  apply Finset.sum_subset
-  · exact Finset.subset_univ _
-  · intro j _ hj
-    exact h_zero j hj
 
 /-- Bound on the linearization-error sum over a finite set `S` of neurons. -/
 lemma relu_error_sum_le
@@ -230,14 +195,14 @@ lemma relu_error_cs_bound
     (S : Finset (Fin m)) :
     ∑ j ∈ S, |∑ k : Fin d, (W j k - W₀ j k) * x k| ≤ Real.sqrt (S.card : ℝ) * B := by
   have hB : 0 ≤ B := (Real.sqrt_nonneg _).trans h_frob
-  have hsum : ∑ j ∈ S, |∑ k, (W j k - W₀ j k) * x k| ^ 2 ≤ B ^ 2 :=
-    (Finset.sum_le_sum fun j _ => by
-      rw [sq_abs]
-      exact sq_dotProduct_le_of_self_le_one (fun k => W j k - W₀ j k) hx).trans
-      (sum_sum_sq_sub_le_sq h_frob S)
-  refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
+  have hrows : ∑ j ∈ S, |∑ k : Fin d, (W j k - W₀ j k) * x k| ^ 2 ≤ B ^ 2 := by
+    refine (Finset.sum_le_univ_sum_of_nonneg fun j => sq_nonneg _).trans ?_
+    simp only [sq_abs]
+    exact (sum_dotProduct_sq_le (fun j => W j - W₀ j) x).trans
+      ((mul_le_of_le_one_right (by positivity) hx).trans ((Real.sqrt_le_left hB).1 h_frob))
+  refine le_of_sq_le_sq ?_ (by positivity)
   rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
-  exact sq_sum_le_card_mul_sum_sq.trans (mul_le_mul_of_nonneg_left hsum (Nat.cast_nonneg _))
+  exact sq_sum_le_card_mul_sum_sq.trans (mul_le_mul_of_nonneg_left hrows (Nat.cast_nonneg _))
 
 /-- At most `(B / r)²` neurons are perturbed by more than `r` when `‖W - W₀‖_F ≤ B`. -/
 lemma card_largePerturb_bound
@@ -247,31 +212,6 @@ lemma card_largePerturb_bound
   rw [div_pow, le_div_iff₀ (by positivity), ← nsmul_eq_mul]
   exact (Finset.card_nsmul_le_sum _ _ _ fun j hj =>
     (Real.le_sqrt' hr).1 (Finset.mem_filter.1 hj).2).trans (sum_sum_sq_sub_le_sq h_frob _)
-
-/-- `m^{-1/4} ≤ m^{-1/6}` for `m ≥ 1`. -/
-lemma m_pow_bound (m : ℕ) (hm : 1 ≤ m) : (m : ℝ) ^ (-1/4 : ℝ) ≤ (m : ℝ) ^ (-1/6 : ℝ) :=
-  Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hm) (by norm_num)
-
-/-- `√(B^{2/3}) = B^{1/3}` for `B ≥ 0`. -/
-lemma sqrt_B_pow (B : ℝ) (hB : 0 ≤ B) : Real.sqrt (B ^ (2/3 : ℝ)) = B ^ (1/3 : ℝ) := by
-  rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hB]
-  congr 1
-  norm_num
-
-/-- `√(m^{-1/3}) = m^{-1/6}`. -/
-lemma sqrt_m_pow (m : ℕ) : Real.sqrt ((m : ℝ) ^ (-1/3 : ℝ)) = (m : ℝ) ^ (-1/6 : ℝ) :=
-    by
-  rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (Nat.cast_nonneg m)]
-  congr 1; norm_num
-
-/-- `√(√(1 / (2m))) = (2m)^{-1/4}`. -/
-lemma sqrt_sqrt_m_pow (m : ℕ) (hm : 1 ≤ m) : Real.sqrt (Real.sqrt (1 / (2 * (m : ℝ)))) =
-    (2 * (m : ℝ)) ^ (-1/4 : ℝ) := by
-  have hm_pos : 0 ≤ 2 * (m : ℝ) := by positivity
-  have h_inv : 1 / (2 * (m : ℝ)) = (2 * (m : ℝ)) ^ (-1 : ℝ) := by rw [one_div, ← Real.rpow_neg_one]
-  rw [h_inv, Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_mul hm_pos, ← Real.rpow_mul hm_pos]
-  congr 1
-  norm_num
 
 /-- For `B = b³`, `m = μ⁶` and `log (1 / δ) = l⁴` the powers in `reluLinearization_algebraic_bound`
 have integer exponents. -/
@@ -411,18 +351,21 @@ lemma abs_evalSingle_relu_sub_linearization_le (a : Fin m → ℝ) (ha : ∀ j, 
           (relu_error_cs_bound x hx V W B h_frob S)) (by positivity)
     _ = B / √m * √S.card := by ring
 
-/-- In the degenerate cases `x = 0`, `m = 0` and `B = 0` the ReLU network is equal to its
-linearization on the Frobenius ball of radius `B`. -/
-private lemma evalSingle_relu_sub_linearization_nonpos (a : Fin m → ℝ) (ha : ∀ j, |a j| ≤ 1)
-    (x : Fin d → ℝ) (hx : x ⬝ᵥ x ≤ 1) (V W : Fin m → Fin d → ℝ) (B : ℝ)
-    (h_frob : √(∑ i, ∑ k, (V i k - W i k) ^ 2) ≤ B) (h : x = 0 ∨ m = 0 ∨ B = 0) :
-    |evalSingle relu V a x - linearization (σ := relu) (σ' := threshold) a x W V| ≤ 0 := by
+/-- For `x = 0`, for a network without neurons and for `V = W` the linearization is exact. -/
+lemma evalSingle_relu_eq_linearization
+    {d m : ℕ} (a : Fin m → ℝ) (x : Fin d → ℝ) (V W : Fin m → Fin d → ℝ)
+    (h : x = 0 ∨ m = 0 ∨ V = W) :
+    evalSingle relu V a x = linearization (σ := relu) (σ' := threshold) a x W V := by
+  rw [← sub_eq_zero, relu_eval_sub_linearization_eq]
   rcases h with rfl | rfl | rfl
-  · simpa using abs_evalSingle_relu_sub_linearization_le a ha 0 hx V W B h_frob ∅ (by simp)
-  · simpa using abs_evalSingle_relu_sub_linearization_le a ha x hx V W B h_frob ∅
-      fun j => j.elim0
-  · simpa using abs_evalSingle_relu_sub_linearization_le a ha x hx V W 0 h_frob Finset.univ
-      (by simp)
+  · simp [relu]
+  · simp
+  · simp [relu_eq_reluDeriv_mul]
+
+/-- Two weight matrices with Frobenius distance at most zero are equal. -/
+lemma eq_of_sqrt_sum_sq_sub_le_zero {d m : ℕ} {V W : Fin m → Fin d → ℝ}
+    (h : Real.sqrt (∑ i : Fin m, ∑ k : Fin d, (V i k - W i k) ^ 2) ≤ 0) : V = W :=
+  sub_eq_zero.1 ((sqrt_sum_sq_eq_zero (V - W)).1 (le_antisymm h (Real.sqrt_nonneg _)))
 
 /-- The bad set has at most `K + (B / r)²` neurons if at most `K` neurons are sign-ambiguous. -/
 private lemma card_badSet_le {x : Fin d → ℝ} {W W₀ : Fin m → Fin d → ℝ} {r B K : ℝ} (hr : 0 < r)
@@ -459,8 +402,10 @@ theorem reluLinearizationBound
   have hlog : 0 ≤ Real.log (1 / δ) := Real.log_nonneg (one_le_one_div hδ hδ1.le)
   refine one_sub_le_measureReal_of_card_signAmbiguous_le (x := x) hB hδ hδ1
     (fun hdeg W₀ W hW => ?_) (fun hm hB' W₀ hW₀ W hW => ?_)
-  · exact (evalSingle_relu_sub_linearization_nonpos a ha x hx W W₀ B hW hdeg).trans
-      (by positivity)
+  · have h : x = 0 ∨ m = 0 ∨ W = W₀ := hdeg.imp_right (Or.imp_right fun hB0 =>
+      eq_of_sqrt_sum_sq_sub_le_zero (hW.trans_eq hB0))
+    rw [evalSingle_relu_eq_linearization a x W W₀ h, sub_self, abs_zero]
+    positivity
   · have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
     have hcard := card_badSet_le (by positivity) hW hW₀
     calc _ ≤ B / √m * √(badSet _ _ x W W₀).card :=
@@ -534,8 +479,11 @@ theorem reluLinearizationBound_secondOrder
   have hlog : 0 ≤ Real.log (1 / δ) := Real.log_nonneg (one_le_one_div hδ hδ1.le)
   refine one_sub_le_measureReal_of_card_signAmbiguous_le (x := x) hB hδ hδ1
     (fun hdeg W₀ W V hW hV => ?_) (fun hm hB' W₀ hW₀ W V hW hV => ?_)
-  · exact (evalSingle_relu_sub_linearization_nonpos a ha x hx V W (2 * B)
-      (frob_sub_le V W W₀ B hB hV hW) (by simpa using hdeg)).trans (by positivity)
+  · have h : x = 0 ∨ m = 0 ∨ V = W := hdeg.imp_right (Or.imp_right fun hB0 =>
+      (eq_of_sqrt_sum_sq_sub_le_zero (hV.trans_eq hB0)).trans
+        (eq_of_sqrt_sum_sq_sub_le_zero (hW.trans_eq hB0)).symm)
+    rw [evalSingle_relu_eq_linearization a x V W h, sub_self, abs_zero]
+    positivity
   · have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
     set r := B ^ (2 / 3 : ℝ) / (m : ℝ) ^ (1 / 3 : ℝ) with hr
     set K := m * r + √(m / 2 * Real.log (1 / δ)) + (B / r) ^ 2 with hK

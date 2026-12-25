@@ -150,6 +150,12 @@ lemma norm_submatrix_le {m n m' n' : Type*} [Fintype m] [Fintype n] [Fintype m']
   exact (Finset.sum_map _ ⟨Prod.map e₁ e₂, h₁.prodMap h₂⟩ fun p => A p.1 p.2 ^ 2).symm.trans_le
     (Finset.sum_le_univ_sum_of_nonneg fun _ => sq_nonneg _)
 
+/-- Cauchy-Schwarz in every row: `∑ᵢ (Mᵢ ⬝ x)² ≤ (∑ᵢⱼ Mᵢⱼ²) (x ⬝ x)`. -/
+theorem sum_dotProduct_sq_le {m n : Type*} [Fintype m] [Fintype n] (M : m → n → ℝ) (x : n → ℝ) :
+    ∑ i, (M i ⬝ᵥ x) ^ 2 ≤ (∑ i, ∑ j, M i j ^ 2) * (x ⬝ᵥ x) := by
+  rw [Finset.sum_mul, dotProduct_self_eq_sum_sq]
+  exact Finset.sum_le_sum fun i _ => Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (M i) x
+
 /-- Cauchy-Schwarz bound on a matrix-vector product: `‖M w‖ ≤ ‖M‖_F ‖w‖`. Unlike Mathlib's
 `Matrix.l2_opNorm_mulVec`, this is stated for the *Frobenius* norm, matching the norm instance
 used throughout the NTK Lipschitz-propagation machinery (kernel Lipschitz propagation in
@@ -157,21 +163,10 @@ used throughout the NTK Lipschitz-propagation machinery (kernel Lipschitz propag
 theorem mulVec_frobenius_norm_le {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℝ)
     (w : EuclideanSpace ℝ n) :
     ‖(WithLp.toLp 2 (M *ᵥ w.ofLp) : EuclideanSpace ℝ m)‖ ≤ ‖M‖ * ‖w‖ := by
-  apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mp
-  rw [mul_pow]
-  rw [show ‖(WithLp.toLp 2 (M *ᵥ w.ofLp) : EuclideanSpace ℝ m)‖ ^ 2 =
-      ∑ i : m, ((M *ᵥ w.ofLp) i) ^ 2 from EuclideanSpace.real_norm_sq_eq _]
-  rw [matrix_frobenius_norm_sq]
-  have hw_sq : ‖w‖ ^ 2 = ∑ j : n, (w.ofLp j) ^ 2 := EuclideanSpace.real_norm_sq_eq _
-  rw [Finset.sum_mul]
-  apply Finset.sum_le_sum
-  intro i _
-  rw [Matrix.mulVec_apply, dotProduct]
-  calc
-    (∑ j : n, M i j * w.ofLp j) ^ 2 ≤
-        (∑ j : n, (M i j) ^ 2) * (∑ j : n, (w.ofLp j) ^ 2) :=
-      Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j => M i j) (fun j => w.ofLp j)
-    _ = (∑ j : n, (M i j) ^ 2) * ‖w‖ ^ 2 := by rw [hw_sq]
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  have h := sum_dotProduct_sq_le M w.ofLp
+  rw [dotProduct_self_eq_sum_sq, ← EuclideanSpace.real_norm_sq_eq w] at h
+  rwa [mul_pow, matrix_frobenius_norm_sq, EuclideanSpace.real_norm_sq_eq]
 
 /-- The normalised squared norm `n⁻¹ * (x ⬝ᵥ x)` of a real vector is nonnegative. -/
 lemma inv_natCast_mul_dotProduct_self_nonneg {ι : Type*} [Fintype ι] (n : ℕ) (x : ι → ℝ) :

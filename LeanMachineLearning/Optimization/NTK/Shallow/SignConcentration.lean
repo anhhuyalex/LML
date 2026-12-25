@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import TauCeti.Probability.Distributions.Gaussian.SmallBall
 
 /-!
 # Neurons with an uncertain sign under Gaussian initialization
@@ -58,43 +58,30 @@ lemma map_gaussianRowMeasure_dot {d : ℕ} (x : Fin d → ℝ) :
     Measure.map (fun w => ∑ k, w k * x k) (Measure.pi fun _ : Fin d => gaussianReal 0 1) =
       gaussianReal 0 (Real.toNNReal (x ⬝ᵥ x)) := map_gaussianRowMeasure_dotProduct x
 
-/-- Small-ball bound for a centered Gaussian of variance `v`: `ℙ(|z| ≤ a) ≤ 2a / √(2π v)`. The
-density is at most `1 / √(2π v)` and the interval has length `2a`. -/
-lemma gaussianReal_Icc_bound (v : ℝ≥0) (hv : 0 < v) (a : ℝ) (ha : 0 ≤ a) :
-    (gaussianReal 0 v).real {z | |z| ≤ a} ≤ 2 * a / Real.sqrt (2 * Real.pi * v) := by
-  have hset : {z : ℝ | |z| ≤ a} = Set.Icc (-a) a := by ext z; simp [abs_le]
-  have hbound := norm_setIntegral_le_of_norm_le_const (μ := volume) (s := Set.Icc (-a) a)
-    (f := gaussianPDFReal 0 v) (C := (√(2 * Real.pi * v))⁻¹) measure_Icc_lt_top fun z _ => by
-      rw [Real.norm_of_nonneg (gaussianPDFReal_nonneg 0 v z)]
-      exact gaussianPDFReal_le_inv_sqrt 0 v z
-  rw [Real.volume_real_Icc_of_le (by linarith)] at hbound
-  rw [hset, measureReal_def, gaussianReal_apply_eq_integral 0 hv.ne',
-    ENNReal.toReal_ofReal (integral_nonneg fun z => gaussianPDFReal_nonneg 0 v z)]
-  calc _ ≤ (√(2 * Real.pi * v))⁻¹ * (a - -a) := (le_abs_self _).trans hbound
-    _ = 2 * a / √(2 * Real.pi * v) := by ring
-
 /-- For a standard Gaussian row `w`, the probability that `|w ⬝ x| ≤ τ ‖x‖` is at most `τ` (the sign
 of the preactivation is ambiguous at scale `τ`). -/
 lemma prob_signAmbiguous_le_tau {d : ℕ} (x : Fin d → ℝ) (hx : 0 < x ⬝ᵥ x) (τ : ℝ) (hτ : 0 < τ) :
     (Measure.pi fun _ : Fin d => gaussianReal 0 1).real {w | |∑ k, w k * x k| ≤ τ * Real.sqrt (x ⬝ᵥ
         x)} ≤ τ := by
-  have hmeas : Measurable fun w : Fin d → ℝ => ∑ k, w k * x k := (dotCLM x).continuous.measurable
-  have hlaw := map_measureReal_apply (μ := Measure.pi fun _ : Fin d => gaussianReal 0 1) hmeas
-    (measurableSet_le measurable_norm (measurable_const (a := τ * √(x ⬝ᵥ x))))
-  rw [map_gaussianRowMeasure_dot x] at hlaw
-  have htwo : 2 ≤ √(2 * Real.pi) := Real.le_sqrt_of_sq_le (by linarith [Real.two_le_pi])
-  have hsqrt : √(2 * Real.pi * (x ⬝ᵥ x).toNNReal) = √(2 * Real.pi) * √(x ⬝ᵥ x) := by
-    rw [Real.coe_toNNReal _ hx.le, Real.sqrt_mul (by positivity)]
-  have hpos : 0 < √(x ⬝ᵥ x) := Real.sqrt_pos.2 hx
-  refine hlaw.symm.trans_le ((gaussianReal_Icc_bound _ (Real.toNNReal_pos.2 hx) _
-    (by positivity)).trans ?_)
-  rw [hsqrt, div_le_iff₀ (by positivity)]
-  nlinarith [mul_le_mul_of_nonneg_left htwo (mul_pos hτ hpos).le]
+  have hlaw : HasLaw (fun w : Fin d → ℝ => ∑ k, w k * x k) (gaussianReal 0 (x ⬝ᵥ x).toNNReal)
+      (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
+    ⟨(dotCLM x).continuous.aemeasurable, map_gaussianRowMeasure_dot x⟩
+  have h := hlaw.measure_abs_sub_le_le_of_gaussianReal (Real.toNNReal_pos.2 hx).ne' 0
+    (τ * √(x ⬝ᵥ x))
+  simp only [sub_zero] at h
+  refine ENNReal.toReal_le_of_le_ofReal hτ.le (h.trans (ENNReal.ofReal_le_ofReal ?_))
+  have hone : √(2 / Real.pi) ≤ 1 :=
+    Real.sqrt_le_one.2 ((div_le_one Real.pi_pos).2 Real.two_le_pi)
+  have hsqrt : √(2 / (Real.pi * (x ⬝ᵥ x))) * √(x ⬝ᵥ x) = √(2 / Real.pi) := by
+    rw [← Real.sqrt_mul (by positivity)]
+    field_simp
+  rw [Real.coe_toNNReal _ hx.le, mul_left_comm, hsqrt]
+  exact mul_le_of_le_one_right hτ.le hone
 
 /-- Hoeffding bound for the number of coordinates among `m` i.i.d. draws that land in an event `S`
 of probability at most `p`: it exceeds `m p + t` with probability at most `exp (-2 t² / m)`. -/
 lemma hoeffding_indicators_pi
-    (m : ℕ) {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
+    (m : ℕ) {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
     (S : Set Ω) [DecidablePred (· ∈ S)] (hS : MeasurableSet S) (p : ℝ) (hp : μ.real S ≤ p)
     (t : ℝ) (ht : 0 ≤ t) :
     (Measure.pi (fun _ : Fin m => μ)).real

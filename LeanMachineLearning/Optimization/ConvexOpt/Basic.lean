@@ -282,6 +282,10 @@ Equivalently, `f - λ/2 · ‖·‖²` is convex. -/
 def IsStronglyConvex (f : E → ℝ) (c : ℝ) : Prop :=
   ∀ w v : E, f w + inner ℝ (gradient f w) (v - w) + c / 2 * ‖v - w‖ ^ 2 ≤ f v
 
+/-- Strong convexity with constant `0` is convexity. -/
+lemma isStronglyConvex_zero_iff {f : E → ℝ} : IsStronglyConvex f 0 ↔ IsConvex f := by
+  simp [IsStronglyConvex, IsConvex]
+
 /-- Strong convexity implies convexity (when `λ ≥ 0`). -/
 lemma IsStronglyConvex.isConvex {f : E → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (hf : IsStronglyConvex f c) : IsConvex f := by

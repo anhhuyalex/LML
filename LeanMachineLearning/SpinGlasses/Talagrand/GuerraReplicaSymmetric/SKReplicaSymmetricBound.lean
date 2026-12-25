@@ -119,55 +119,10 @@ theorem hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference
     have hdiag_cov := hCov a a
     rw [hdiag a] at hdiag_cov
     nlinarith [hdiag_cov, hCov a b]
-  convert hderiv.const_mul (N : ℝ)⁻¹ using 1
-  symm
-  calc
-    (N : ℝ)⁻¹ *
-        ∫ ω, ∫ p : α × α, Real.sin t * Real.cos t *
-          ((∫ ω', Y p.1 ω' * Y p.1 ω' ∂P - ∫ ω', X p.1 ω' * X p.1 ω' ∂P) -
-            (∫ ω', Y p.1 ω' * Y p.2 ω' ∂P -
-              ∫ ω', X p.1 ω' * X p.2 ω' ∂P))
-          ∂((Measure.count.tilted fun a => Real.cos t * X a ω +
-            Real.sin t * Y a ω + h a).prod
-            (Measure.count.tilted fun a => Real.cos t * X a ω +
-              Real.sin t * Y a ω + h a)) ∂P =
-        ∫ ω, ∫ p : α × α,
-          (β ^ 2 / 2 * Real.sin t * Real.cos t) *
-            ((r p.1 p.2 - q) ^ 2 - (1 - q) ^ 2)
-          ∂((Measure.count.tilted fun a => Real.cos t * X a ω +
-            Real.sin t * Y a ω + h a).prod
-            (Measure.count.tilted fun a => Real.cos t * X a ω +
-              Real.sin t * Y a ω + h a)) ∂P := by
-      rw [← integral_const_mul]
-      apply integral_congr_ae
-      filter_upwards with ω
-      rw [← integral_const_mul]
-      apply integral_congr_ae
-      filter_upwards with p
-      calc
-        (N : ℝ)⁻¹ * (Real.sin t * Real.cos t *
-            ((∫ ω', Y p.1 ω' * Y p.1 ω' ∂P - ∫ ω', X p.1 ω' * X p.1 ω' ∂P) -
-              (∫ ω', Y p.1 ω' * Y p.2 ω' ∂P -
-                ∫ ω', X p.1 ω' * X p.2 ω' ∂P))) =
-          Real.sin t * Real.cos t * ((N : ℝ)⁻¹ *
-            ((∫ ω', Y p.1 ω' * Y p.1 ω' ∂P - ∫ ω', X p.1 ω' * X p.1 ω' ∂P) -
-              (∫ ω', Y p.1 ω' * Y p.2 ω' ∂P -
-                ∫ ω', X p.1 ω' * X p.2 ω' ∂P))) := by ring
-        _ = Real.sin t * Real.cos t *
-            (β ^ 2 / 2 * ((r p.1 p.2 - q) ^ 2 - (1 - q) ^ 2)) := by
-          rw [hkernel]
-        _ = (β ^ 2 / 2 * Real.sin t * Real.cos t) *
-            ((r p.1 p.2 - q) ^ 2 - (1 - q) ^ 2) := by ring
-    _ = β ^ 2 / 2 * Real.sin t * Real.cos t *
-        ∫ ω, ∫ p : α × α, ((r p.1 p.2 - q) ^ 2 - (1 - q) ^ 2)
-          ∂((Measure.count.tilted fun a => Real.cos t * X a ω +
-            Real.sin t * Y a ω + h a).prod
-            (Measure.count.tilted fun a => Real.cos t * X a ω +
-              Real.sin t * Y a ω + h a)) ∂P := by
-      rw [← integral_const_mul]
-      apply integral_congr_ae
-      filter_upwards with ω
-      rw [integral_const_mul]
+  refine (hderiv.const_mul (N : ℝ)⁻¹).congr_deriv ?_
+  simp only [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun p => ?_))
+  linear_combination (Real.sin t * Real.cos t) * hkernel p.1 p.2
 
 /-- A calculus form of Guerra's endpoint estimate.  A derivative with a nonnegative square
 remainder along the trigonometric path yields the usual replica-symmetric endpoint correction. -/
