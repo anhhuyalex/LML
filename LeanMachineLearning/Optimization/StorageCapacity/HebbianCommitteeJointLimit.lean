@@ -116,9 +116,8 @@ theorem tendsto_hebbianCommittee_signal_joint {ι : Type*} {l : Filter ι} [l.Is
         ∫ x, g x ∂(gaussianReal 0 1))) l
       (𝓝 (y / √α * ∫ x, deriv g x ∂(gaussianReal 0 1))) := by
   have hPr := tendsto_patterns_atTop hK hr hP hα
-  have h2 : ∀ᶠ i in l, 2 ≤ P i := by
-    filter_upwards [hPr.eventually_ge_atTop 2] with i hi
-    exact_mod_cast hi
+  have h2 : ∀ᶠ i in l, 2 ≤ P i :=
+    (hPr.eventually_ge_atTop 2).mono fun i hi => by exact_mod_cast hi
   have hPinv : Tendsto (fun i => ((P i : ℝ))⁻¹) l (𝓝 0) := hPr.inv_tendsto_atTop
   have hsq := tendsto_sqrt_div_of_tendsto_div_mul hK hr hP hα.ne'
   have hrP : Tendsto (fun i => (r i : ℝ) / P i) l (𝓝 0) := by
@@ -151,9 +150,10 @@ theorem tendsto_hebbianCommittee_signal_joint {ι : Type*} {l : Filter ι} [l.Is
     filter_upwards [h2, hr] with i hi hri
     have h1 : (1 : ℝ) ≤ r i := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hri
     have h2' : (2 : ℝ) ≤ P i := by exact_mod_cast hi
-    rw [Nat.cast_mul, Nat.cast_sub (by omega), Nat.cast_one, ← mul_div_assoc, mul_comm 2,
-      div_le_div_iff₀ (by nlinarith) (by positivity)]
+    have hcast : (((P i - 1) * r i : ℕ) : ℝ) = ((P i : ℝ) - 1) * r i := by
+      simp only [Nat.cast_mul, Nat.cast_sub (show 1 ≤ P i by omega), Nat.cast_one]
     have h4 : (P i : ℝ) ≤ 2 * ((P i - 1) * r i) := by nlinarith
+    rw [hcast, ← mul_div_assoc, div_le_div_iff₀ (by nlinarith) (by positivity)]
     nlinarith [mul_le_mul_of_nonneg_left h4 (sqrt_nonneg (K i : ℝ))]
   have hn : ∀ᶠ i in l, (P i - 1) * r i ≠ 0 := by
     filter_upwards [h2, hr] with i hi hri
@@ -196,9 +196,7 @@ theorem tendsto_hebbianCommittee_signal_joint_readout {ι : Type*} {l : Filter �
     rw [neg_div, neg_mul, ← hb] at h
     have := (h.add_const b).abs
     rwa [neg_add_cancel, abs_zero] at this
-  have hlim := (hp.add hm).const_mul B
-  rw [add_zero, mul_zero] at hlim
-  refine squeeze_zero_norm' ?_ hlim
+  refine squeeze_zero_norm' ?_ (mul_zero B ▸ add_zero (0 : ℝ) ▸ (hp.add hm).const_mul B)
   filter_upwards [hK.eventually_ne_atTop 0] with i hi
   have hK0 : (0 : ℝ) < K i := by positivity
   have hB : 0 ≤ B := (abs_nonneg _).trans (hv i ⟨0, Nat.pos_of_ne_zero hi⟩)
@@ -211,23 +209,25 @@ theorem tendsto_hebbianCommittee_signal_joint_readout {ι : Type*} {l : Filter �
     have heq (z : ℝ) : v i j / √(K i) * ((∫ ω, g ((∑ m, ω m) / √(P i * r i) + z * √(r i / P i))
         ∂(Measure.pi fun _ : Fin ((P i - 1) * r i) => rademacherMeasure)) -
           ∫ x, g x ∂(gaussianReal 0 1)) = v i j * F i z / K i := by
-      rw [hF]
-      dsimp only
-      rw [eq_div_iff hK0.ne', show ∀ X : ℝ, v i j / √(K i) * X * K i =
-          v i j * ((K i : ℝ) / √(K i)) * X from fun X => by ring, div_sqrt, mul_assoc]
-    rw [heq, mul_div_assoc', ← sub_div, abs_div, abs_of_pos hK0]
+      have hX (X : ℝ) : v i j / √(K i) * X * K i = v i j * (√(K i) * X) := by
+        calc v i j / √(K i) * X * K i = v i j * ((K i : ℝ) / √(K i)) * X := by ring
+          _ = v i j * (√(K i) * X) := by rw [div_sqrt, mul_assoc]
+      rw [eq_div_iff hK0.ne']
+      simp only [hF, hX]
+    simp only [heq, mul_div_assoc', ← sub_div, abs_div, abs_of_pos hK0]
     refine div_le_div_of_nonneg_right ?_ hK0.le
     split_ifs with h
-    · rw [abs_of_nonneg h, show v i j * F i y - b * v i j = v i j * (F i y - b) by ring,
-        abs_mul, abs_of_nonneg h]
+    · simp only [abs_of_nonneg h,
+        show v i j * F i y - b * v i j = v i j * (F i y - b) by ring, abs_mul]
       exact mul_le_mul ((le_abs_self _).trans (hv i j)) (le_add_of_nonneg_right (abs_nonneg _))
         (abs_nonneg _) hB
     · rw [abs_of_neg (not_le.1 h),
         show v i j * F i (-y) - b * -v i j = v i j * (F i (-y) + b) by ring, abs_mul]
       exact mul_le_mul (hv i j) (le_add_of_nonneg_left (abs_nonneg _)) (abs_nonneg _) hB
-  rw [Real.norm_eq_abs, Finset.sum_div, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  simp only [Real.norm_eq_abs]
+  rw [Finset.sum_div, Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun j _ => hterm j).trans_eq ?_)
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
     mul_div_cancel₀ _ hK0.ne']
 
 /-- The number of positive signs among `n` independent Rademacher signs is binomial. -/
@@ -239,12 +239,11 @@ private lemma hasLaw_card_pos_rademacher (n : ℕ) :
   have hfm : Measurable f := Measurable.ite (measurableSet_singleton 1) (by fun_prop) (by fun_prop)
   have hber : HasLaw f Ber((1 : ℕ), 0, ⟨1 / 2, by norm_num, by norm_num⟩) rademacherMeasure := by
     refine ⟨hfm.aemeasurable, ?_⟩
-    rw [rademacherMeasure_eq, Measure.map_add _ _ hfm, Measure.map_smul _ hfm.aemeasurable,
-      Measure.map_smul _ hfm.aemeasurable, Measure.map_dirac' hfm, Measure.map_dirac' hfm,
-      bernoulliMeasure_def, add_comm]
     have h1 : f 1 = 1 := ite_eq_left rfl
     have h2 : f (-1) = 0 := ite_eq_right (by norm_num)
-    rw [h1, h2]
+    simp only [rademacherMeasure_eq, Measure.map_add _ _ hfm,
+      Measure.map_smul _ hfm.aemeasurable, Measure.map_dirac' hfm, h1, h2]
+    rw [bernoulliMeasure_def, add_comm]
     congr 2
     exact NNReal.eq (by norm_num)
   have h := TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli
@@ -274,7 +273,7 @@ private lemma measureReal_neg_one_le_sum_rademacher (m n : ℕ) (hn : n = 2 * m 
       have hi (i : Fin n) : ω i = 2 * (((if ω i = 1 then 1 else 0 : ℕ)) : ℝ) - 1 := by
         rcases hω i with h | h <;> rw [h] <;> norm_num
       rw [Finset.sum_congr rfl fun i _ => hi i]
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Nat.cast_sum, Finset.sum_const,
+      simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Nat.cast_sum, Finset.sum_const,
         Finset.card_univ, Fintype.card_fin, nsmul_one]
     change -1 ≤ ∑ i, ω i ↔ n ≤ 2 * (∑ i, if ω i = 1 then 1 else 0) + 1
     rw [hsum, ← Nat.cast_le (α := ℝ)]
@@ -294,8 +293,10 @@ private lemma measureReal_neg_one_le_sum_rademacher (m n : ℕ) (hn : n = 2 * m 
     rw [Finset.mem_Ico] at hk
     omega
   have hq : (q : ℝ) = 1 / 2 := rfl
-  rw [binomial_real_singleton, hq, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, mul_assoc,
-    ← pow_add, Nat.add_sub_cancel' hkn, one_div_pow, mul_one_div]
+  have hpow : (1 / 2 : ℝ) ^ k * (1 / 2) ^ (n - k) = 1 / 2 ^ n := by
+    rw [← pow_add, Nat.add_sub_cancel' hkn, one_div_pow]
+  simp only [binomial_real_singleton, hq, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, mul_assoc,
+    hpow, mul_one_div]
 
 private lemma sum_Ico_choose_two_mul (m : ℕ) :
     2 * ∑ k ∈ Finset.Ico m (2 * m + 1), (2 * m).choose k = 4 ^ m + m.centralBinom := by
@@ -335,16 +336,20 @@ private lemma tendsto_sqrt_pi_mul_centralBinom :
   simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, zero_div,
     exp_zero] at h
   refine h.congr fun n => ?_
-  rw [add_zero, ← Int.cast_natCast (R := ℤ) n, Int.cast_id, map_cast_binomial_real_singleton,
-    Nat.centralBinom_eq_two_mul_choose]
-  change _ * (_ * (1 / 2 : ℝ) ^ n * (1 - 1 / 2) ^ (2 * n - n)) = _
-  rw [show 2 * n - n = n by omega, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, mul_assoc,
-    ← mul_pow, show (1 : ℝ) / 2 * (1 / 2) = 1 / 4 by norm_num, one_div_pow, mul_one_div]
+  have hmass : Bin(ℤ, 2 * n, ⟨1 / 2, by norm_num, by norm_num⟩).real {(n : ℤ) + 0} =
+      (n.centralBinom : ℝ) / 4 ^ n := by
+    have hpow : (1 / 2 : ℝ) ^ n * (1 - 1 / 2) ^ (2 * n - n) = 1 / 4 ^ n := by
+      rw [show 2 * n - n = n by omega, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← mul_pow]
+      norm_num [one_div_pow]
+    rw [add_zero, map_cast_binomial_real_singleton, mul_assoc]
+    change _ * ((1 / 2 : ℝ) ^ n * (1 - 1 / 2) ^ (2 * n - n)) = _
+    rw [hpow, mul_one_div, Nat.centralBinom_eq_two_mul_choose]
+  rw [hmass]
 
 private lemma setOf_zero_le_shifted_div (n : ℕ) :
     {ω : Fin n → ℝ | 0 ≤ (∑ i, ω i + 1) / √(n + 1)} = {ω | -1 ≤ ∑ i, ω i} := by
   ext ω
-  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, le_div_iff₀ (by positivity), zero_mul,
+  simp only [Set.mem_ofPred_eq, le_div_iff₀ (show (0 : ℝ) < √(n + 1) by positivity), zero_mul,
     neg_le_iff_add_nonneg]
 
 /-- **Odd `P`** (`n = P - 1 = 2m`): the signal of the Heaviside committee with one input per branch

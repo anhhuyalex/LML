@@ -50,9 +50,14 @@ theorem map_sum_div_sqrt_pi_gaussianReal {n : ℕ} (hn : n ≠ 0) :
     have : (0 : ℝ) < n := by positivity
     simp [hu, EuclideanSpace.norm_sq_eq, abs_of_nonneg, inv_pow, sq_sqrt (Nat.cast_nonneg n),
       this.ne']
-  rw [h, ← Measure.map_map (by fun_prop) (by fun_prop), map_pi_eq_stdGaussian,
-    IsGaussian.map_eq_gaussianReal, integral_strongDual_stdGaussian, variance_dual_stdGaussian,
-    innerSL_apply_norm, hnorm, Real.toNNReal_one]
+  have hvar : Var[innerSL ℝ u; stdGaussian (EuclideanSpace ℝ (Fin n))] = 1 := by
+    simp only [variance_dual_stdGaussian, innerSL_apply_norm, hnorm]
+  calc (Measure.pi fun _ : Fin n => γ).map (fun z => (∑ i, z i) / √n)
+      = (stdGaussian (EuclideanSpace ℝ (Fin n))).map (innerSL ℝ u) := by
+        rw [h, ← Measure.map_map (by fun_prop) (by fun_prop), map_pi_eq_stdGaussian]
+    _ = γ := by
+        simp only [IsGaussian.map_eq_gaussianReal, integral_strongDual_stdGaussian, hvar,
+          Real.toNNReal_one]
 
 private lemma integrable_of_abs_le_mul_one_add_abs_pow {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {g : ℝ → ℝ} (hg : Continuous g) {A : ℝ} {p : ℕ}
@@ -145,7 +150,8 @@ theorem abs_integral_comp_sum_rademacher_sub_integral_gaussianReal_le {g : ℝ �
     have hs : (√n) ^ 4 = (n : ℝ) ^ 2 := by
       rw [show 4 = 2 * 2 from rfl, pow_mul, sq_sqrt (Nat.cast_nonneg n)]
     have : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-    rw [h4, h4', Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, div_pow, hs]
+    simp only [h4, h4', Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+      div_pow, hs]
     norm_num [Nat.factorial]
     field_simp
     ring
@@ -155,7 +161,9 @@ theorem abs_integral_comp_sum_rademacher_sub_integral_gaussianReal_le {g : ℝ �
       (f := fun x => g (x + (c * ((∑ j ∈ Finset.univ \ {i}, z j) / √n) + d)))
       (hg.comp (by fun_prop))]
     dsimp only
-    rw [iteratedDeriv_comp_add_const, abs_mul, abs_pow, Even.pow_abs (by decide), mul_comm]
+    simp only [iteratedDeriv_comp_add_const, abs_mul, abs_pow,
+      Even.pow_abs (show Even (3 + 1) by decide)]
+    rw [mul_comm]
     exact mul_le_mul_of_nonneg_right (hM _) (Even.pow_nonneg (by decide) _)
 
 private lemma abs_le_mul_one_add_abs_pow_succ {g : ℝ → ℝ} (hg : Differentiable ℝ g) {A : ℝ}
