@@ -596,9 +596,72 @@ Let $\lambda\to-y$ from the upper half plane in (3.10) and take $A=\int t/(y-t)\
 positive because $A=0$ does not solve the limit equation.
 \end{proof}
 
-\textbf{Comparison.} The thesis obtains (3.47) as the value of the expected extreme eigenvalues. Here
-only one inequality is proved, and for the limit law: that the edge is at most this infimum, that
-the largest eigenvalue has no outliers, and the lower edge are open.
+
+\begin{lemma}[A spectral edge is a critical value]
+\label{lem:zv:edgeCritical}
+\lean{MeasureTheory.exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero}
+\leanok
+\litsource{no source states this form; compare Silverstein and Choi (1995), Theorem 4.1}
+Let $\nu$ be a finite measure on $\mathbb R$ with $\nu((s,\infty))=0$ and $p(x)=\int(x-t)^{-1}d\nu(t)$
+for $x>s$. Suppose $F(p(x))=x$ for $x$ near $s$, with $F$ analytic and commuting with complex
+conjugation, and $p(x)\to P$ as $x\to s^+$. If $F'(P)\ne0$, then $\nu((a,\infty))=0$ for some $a<s$.
+\end{lemma}
+\begin{proof}
+\leanok
+The local inverse of $F$ at $P$ is analytic at $s$, real on the real axis, and equal to $p$ to the
+right of $s$. By the identity theorem minus this inverse is the Stieltjes transform on a half disc
+above $s$, so the imaginary part of the transform vanishes on an interval around $s$.
+\end{proof}
+
+\begin{theorem}[Compact support of the limit spectrum]
+\label{thm:zv:productCompact}
+\uses{thm:zv:wishartSpectrum}
+\lean{ProbabilityTheory.exists_measure_Ioi_eq_zero_of_tendsto_eigenvalues_gaussianProduct}
+\leanok
+\litsource{follows from the operator norm tail bound for Gaussian matrices}
+The limit law $\rho$ of Theorem~\ref{thm:zv:wishartSpectrum} has bounded support.
+\end{theorem}
+\begin{proof}
+\leanok
+The norm of each layer, hence of the product, is bounded with high probability.
+\end{proof}
+
+\begin{theorem}[Upper bound on the upper spectral edge, (3.47)]
+\label{thm:zv:productEdgeUpper}
+\uses{thm:zv:productEdgeLower, lem:zv:edgeCritical}
+\lean{ProbabilityTheory.measure_Ioi_productEdge_eq_zero}
+\leanok
+\litsource{Zavatone-Veth, (3.47), derived there with replicas; this proof is in no source used here}
+If $\rho$ solves the limit equation and has bounded support, then $\rho((f(A),\infty))=0$ for every
+$A>0$, where $f(A)=(1+1/A)\prod_\ell(1+c_\ell A)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Suppose the right edge $s$ exceeds $f(A_0)$. The function $p(x)=\int t/(x-t)\,d\rho$, $x>s$, solves
+$f(p(x))=x$ and vanishes at infinity, so it stays below $A_0$ and tends to some $P\le A_0$ with
+$f(P)=s$. The product $A f'(A)/f(A)=\sum_\ell c_\ell A/(1+c_\ell A)-1/(1+A)$ increases, so
+$f'(P)\ge0$ would give $f(P)\le f(A_0)$. Hence $f'(P)<0$, and
+Lemma~\ref{lem:zv:edgeCritical}, applied to $t\,d\rho(t)$, contradicts that $s$ is the edge.
+\end{proof}
+
+\begin{theorem}[The upper spectral edge, (3.47)]
+\label{thm:zv:productEdge}
+\uses{thm:zv:wishartSpectrum, thm:zv:productCompact, thm:zv:productEdgeUpper,
+  thm:zv:productEdgeLower}
+\lean{ProbabilityTheory.exists_measure_productEdge_gaussianProduct}
+\leanok
+\litsource{Zavatone-Veth, (3.47), derived there with replicas; this proof is in no source used here}
+The right edge of the support of the limit law of the product ensemble is
+$\inf_{A>0}(1+1/A)\prod_\ell(1+c_\ell A)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Combine the three preceding theorems.
+\end{proof}
+
+\textbf{Comparison.} The thesis states (3.47) for the expected extreme eigenvalues of the finite
+matrices. Here it is the edge of the limit law. That the largest eigenvalue has no outliers beyond
+this edge, and the lower edge, are open.
 
 \begin{theorem}[The product equation at complex argument, (3.10)]
 \label{thm:zv:productEquationComplex}

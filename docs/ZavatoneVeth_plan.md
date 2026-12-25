@@ -97,11 +97,12 @@ random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduc
   (`productEquation_of_mem_slitPlane`).
 * Structured factors (§3.2.3): the step theorem takes any population, so row and column
   correlations need only a product with deterministic square roots between the layers.
-* Extreme eigenvalues (§3.3), without replicas. Done: the right edge of the limit law is at least
-  `inf (1 + 1/A) ∏ (1 + c A)` (`exists_pos_productEdge_of_measure_Ioi_eq_zero`). Open, upper bound:
-  the limit law has compact support (from the operator norm tail bound); invert the strictly
-  decreasing branch of the edge function; continue it to the upper half plane and apply
-  `MeasureTheory.tendsto_intervalIntegral_im_resolventTransform`. Open: no outliers, lower edge.
+* Extreme eigenvalues (§3.3), without replicas. Done: the right edge of the limit law is exactly
+  `inf (1 + 1/A) ∏ (1 + c A)` (`exists_measure_productEdge_gaussianProduct`), from compact support,
+  the lower bound, and the general edge lemma
+  `MeasureTheory.exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero`. Open: no outliers for `λmax` of the
+  finite matrices; the lower edge (same lemma, applied at the left end of the support; needs the
+  atom at zero removed). The edge lemma could also give the Marchenko–Pastur edges; no caller yet.
 * Non-Gaussian layers: the step theorem only needs four moments for the new layer, but the norm
   bound of the previous product is proved for Gaussian entries.
 * The widths hypothesis `n₀ → ∞`, `n₀/n_ℓ → c_ℓ` matches the thesis.
