@@ -184,6 +184,21 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     `IMMSEFiniteMoment.lean`; `tendstoWithGrowth_map` now needs only a.e. measurable maps and a.e.
     convergence. Kept: the recursion step of `tendsto_csStateEvolution_map`, whose integrand
     depends on the index through the noise level as well as through the map.
+50. [x] Duplicates of the deformed semicircle work removed: the empirical probability instance is
+    Tau Ceti's, resolvent norm bounds use `norm_resolvent_ofReal_le`, the empirical transform is
+    `resolventTransform_empiricalFiniteMeasure` (which now proves the eigenvalue form), and weak
+    continuity and the Cauchy–Schwarz bound moved to `StieltjesContinuity.lean`.
+51. [ ] Deformed row estimate with a deterministic diagonal for a general variance profile
+    (`ResolventRow.lean`): the shift of the spectral parameter works whenever `s_kk ≠ 0`, so it
+    would give the deformed Marchenko–Pastur and block-profile laws.
+52. [ ] Deformed semicircle law for noise of variance `t` (`D + √t W`, Pastur equation with `t`);
+    the stability lemma already has `t`. No caller.
+53. [ ] Complex Hermitian noise for the deformed law and for Wigner (the row estimates are real).
+54. [ ] A shared lemma for measurability and integrability of the normalised resolvent trace of a
+    measurable Hermitian family: the argument is repeated in `SemicircleConvergence.lean` and
+    `DeformedSemicircleConvergence.lean`.
+55. [ ] Free convolution limit without compact support of `μ` (needs Tau Ceti's free convolution
+    for general probability measures).
 
 ## Kept specific, and why
 

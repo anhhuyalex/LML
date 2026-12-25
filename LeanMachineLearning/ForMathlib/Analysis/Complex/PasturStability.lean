@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.FiniteMeasure
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Ward
 public import TauCeti.Probability.Distributions.Semicircle.Pastur
 
@@ -37,27 +37,6 @@ open scoped NNReal Topology
 namespace TauCeti.Probability.IsPasturSolution
 
 variable {ν : Measure ℝ} [IsFiniteMeasure ν] {t : ℝ≥0} {z p s : ℂ}
-
-/-- The squared norm of the resolvent is integrable away from the real axis. -/
-private theorem memLp_resolvent {w : ℂ} (hw : 0 < w.im) :
-    MemLp (fun x : ℝ => resolvent w x) 2 ν := by
-  simp_rw [Complex.resolvent_real_eq_inv]
-  refine MemLp.of_bound (by fun_prop) w.im⁻¹ (.of_forall fun x => ?_)
-  rw [norm_inv]
-  refine inv_anti₀ hw (le_trans ?_ (abs_im_le_norm _))
-  rw [sub_im, ofReal_im, zero_sub, abs_neg, abs_of_pos hw]
-
-/-- **Cauchy–Schwarz for the difference of two resolvent transforms.** -/
-private theorem norm_resolventTransform_sub_le {v w : ℂ} (hv : 0 < v.im) (hw : 0 < w.im) :
-    ‖resolventTransform ν v - resolventTransform ν w‖ ≤
-      ‖v - w‖ * (√(∫ x, ‖resolvent v x‖ ^ 2 ∂ν) * √(∫ x, ‖resolvent w x‖ ^ 2 ∂ν)) := by
-  rw [resolventTransform_sub_resolventTransform hv.ne' hw.ne', norm_mul]
-  refine mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans ?_) (norm_nonneg _)
-  simp_rw [norm_mul]
-  have h := integral_mul_norm_le_Lp_mul_Lq (μ := ν) (f := fun x : ℝ => resolvent v x)
-    (g := fun x : ℝ => resolvent w x) Real.HolderConjugate.two_two
-    (by simpa using memLp_resolvent hv) (by simpa using memLp_resolvent hw)
-  simpa only [Real.rpow_two, ← Real.sqrt_eq_rpow] using h
 
 omit [IsFiniteMeasure ν] in
 /-- The imaginary part of `z + t m`. -/
@@ -137,7 +116,7 @@ theorem norm_sub_le (h : IsPasturSolution ν t z p) (hz : 0 < z.im) (hs : 0 ≤ 
     refine (Real.sqrt_le_sqrt ha1).trans (Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩)
     nlinarith [sq_nonneg (t * e / z.im / 2)]
   have hdiff : ‖s - p‖ ≤ e + √a * √c * ‖s - p‖ := by
-    have h1 := norm_resolventTransform_sub_le (ν := ν) hws hwp
+    have h1 := norm_resolventTransform_sub_le_sqrt_integral (m := ν) hws.ne' hwp.ne'
     rw [← h.eq_resolventTransform, add_sub_add_left_eq_sub, ← mul_sub, norm_mul,
       Complex.norm_of_nonneg t.coe_nonneg] at h1
     have h2 : t * (√(∫ x, ‖resolvent (z + t * s) x‖ ^ 2 ∂ν) *
@@ -164,55 +143,6 @@ theorem norm_sub_le (h : IsPasturSolution ν t z p) (hz : 0 < z.im) (hs : 0 ≤ 
   rw [div_mul_eq_mul_div, le_div_iff₀ (sub_pos.2 hc1), mul_comm]
   exact key
 
-omit [IsFiniteMeasure ν] in
-/-- Where `Im w ≥ η > 0`, the squared norm of the resolvent integrates to at most `ν(ℝ) / η²`. -/
-private theorem integral_sq_norm_resolvent_le [IsFiniteMeasure ν] {w : ℂ} {η : ℝ} (hη : 0 < η)
-    (hw : η ≤ w.im) : ∫ x, ‖resolvent w x‖ ^ 2 ∂ν ≤ ν.real Set.univ * η⁻¹ ^ 2 := by
-  have hb (x : ℝ) : ‖resolvent w x‖ ≤ η⁻¹ := by
-    rw [Complex.resolvent_real_eq_inv, norm_inv]
-    refine inv_anti₀ hη (hw.trans (le_trans ?_ (abs_im_le_norm _)))
-    rw [sub_im, ofReal_im, zero_sub, abs_neg]
-    exact le_abs_self _
-  refine (integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) (integrable_const (η⁻¹ ^ 2))
-    (.of_forall fun x => pow_le_pow_left₀ (norm_nonneg _) (hb x) 2)).trans_eq ?_
-  rw [integral_const, smul_eq_mul]
-
-/-- The resolvent transforms at converging points of the upper half-plane, of weakly converging
-measures, converge. -/
-private theorem tendsto_resolventTransform {K : Type*} {l : Filter K} {μ : K → FiniteMeasure ℝ}
-    {μ₀ : FiniteMeasure ℝ} (hμ : Tendsto μ l (𝓝 μ₀)) {w : K → ℂ} {w₀ : ℂ}
-    (hw : Tendsto w l (𝓝 w₀)) {η : ℝ} (hη : 0 < η) (hwk : ∀ k, η ≤ (w k).im) (hw₀ : η ≤ w₀.im) :
-    Tendsto (fun k => resolventTransform (μ k : Measure ℝ) (w k)) l
-      (𝓝 (resolventTransform (μ₀ : Measure ℝ) w₀)) := by
-  have h0 : 0 < w₀.im := hη.trans_le hw₀
-  have hcont : Continuous fun x : ℝ => resolvent w₀ x := by
-    simp_rw [Complex.resolvent_real_eq_inv]
-    refine (continuous_ofReal.sub continuous_const).inv₀ fun x hx => ?_
-    exact h0.ne' (by simpa using congrArg Complex.im hx)
-  set f : BoundedContinuousFunction ℝ ℂ := .ofNormedAddCommGroup _ hcont w₀.im⁻¹ fun x => by
-    rw [Complex.resolvent_real_eq_inv, norm_inv]
-    refine inv_anti₀ h0 (le_trans ?_ (abs_im_le_norm _))
-    rw [sub_im, ofReal_im, zero_sub, abs_neg]
-    exact le_abs_self _
-  have h1 : Tendsto (fun k => resolventTransform (μ k : Measure ℝ) w₀) l
-      (𝓝 (resolventTransform (μ₀ : Measure ℝ) w₀)) := by
-    simp only [resolventTransform_apply]
-    exact (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hμ f
-  have h2 : Tendsto (fun k => resolventTransform (μ k : Measure ℝ) (w k) -
-      resolventTransform (μ k : Measure ℝ) w₀) l (𝓝 0) := by
-    have hm : Tendsto (fun k => (μ k : Measure ℝ).real Set.univ) l
-        (𝓝 ((μ₀ : Measure ℝ).real Set.univ)) := NNReal.tendsto_coe.2 hμ.mass
-    refine squeeze_zero_norm (a := fun k => ‖w k - w₀‖ *
-      ((μ k : Measure ℝ).real Set.univ * η⁻¹ ^ 2)) (fun k => ?_) ?_
-    · refine (norm_resolventTransform_sub_le (hη.trans_le (hwk k)) h0).trans
-        (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-      refine (mul_le_mul (Real.sqrt_le_sqrt (integral_sq_norm_resolvent_le hη (hwk k)))
-        (Real.sqrt_le_sqrt (integral_sq_norm_resolvent_le hη hw₀)) (Real.sqrt_nonneg _)
-        (Real.sqrt_nonneg _)).trans_eq (Real.mul_self_sqrt (by positivity))
-    · have h3 := (tendsto_iff_norm_sub_tendsto_zero.1 hw).mul (hm.mul_const (η⁻¹ ^ 2))
-      rwa [zero_mul] at h3
-  simpa using h2.add h1
-
 /-- **The solution of the Pastur equation is weakly continuous in the measure.** -/
 theorem tendsto_of_tendsto {K : Type*} {l : Filter K} {μ : K → FiniteMeasure ℝ}
     {μ₀ : FiniteMeasure ℝ} (hμ : Tendsto μ l (𝓝 μ₀)) (hz : 0 < z.im) {q : K → ℂ}
@@ -234,9 +164,11 @@ theorem tendsto_of_tendsto {K : Type*} {l : Filter K} {μ : K → FiniteMeasure 
     rw [im_add_ofReal_mul]
     exact le_add_of_nonneg_right (mul_nonneg t.coe_nonneg hm)
   have hlim : Tendsto q u (𝓝 (resolventTransform (μ₀ : Measure ℝ) (z + t * a))) := by
-    refine (tendsto_resolventTransform hμu (w := fun k => z + t * q k)
-      (tendsto_const_nhds.add (ha.const_mul _)) hz (fun k => him _ (hq k).im_pos.le)
-      (him a ha0)).congr fun k => ?_
+    have habs (m : ℂ) (hm : 0 ≤ m.im) : z.im ≤ |(z + t * m).im| :=
+      (him m hm).trans (le_abs_self _)
+    refine (tendsto_resolventTransform_of_finiteMeasure hμu (w := fun k => z + t * q k)
+      (tendsto_const_nhds.add (ha.const_mul _)) hz (fun k => habs _ (hq k).im_pos.le)
+      (habs a ha0)).congr fun k => ?_
     exact ((hq k).eq_resolventTransform).symm
   have heq := tendsto_nhds_unique ha hlim
   have hμ0 : (μ₀ : Measure ℝ) ≠ 0 := fun h0 => by

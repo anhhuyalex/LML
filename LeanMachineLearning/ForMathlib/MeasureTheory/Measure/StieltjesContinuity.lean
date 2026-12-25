@@ -285,4 +285,65 @@ theorem tendsto_integral_norm_integral_sub_of_resolventTransform (hμ : ∀ i, M
 
 end Random
 
+/-! ### Weak continuity -/
+
+section WeakContinuity
+
+variable {m : Measure ℝ} [IsFiniteMeasure m]
+
+/-- The resolvent at a non-real point is square integrable on the line. -/
+private theorem memLp_resolvent_ofReal {w : ℂ} (hw : w.im ≠ 0) :
+    MemLp (fun x : ℝ => resolvent w x) 2 m := by
+  refine MemLp.of_bound ?_ |w.im|⁻¹ (.of_forall (norm_resolvent_ofReal_le hw))
+  simp_rw [resolvent_ofReal]
+  fun_prop
+
+/-- **Cauchy–Schwarz for the difference of two resolvent transforms.** It is sharper than the
+Lipschitz bound `norm_resolventTransform_sub_le`, which it implies. -/
+theorem norm_resolventTransform_sub_le_sqrt_integral {v w : ℂ} (hv : v.im ≠ 0) (hw : w.im ≠ 0) :
+    ‖resolventTransform (A := ℂ) m v - resolventTransform (A := ℂ) m w‖ ≤
+      ‖v - w‖ * (√(∫ x : ℝ, ‖resolvent v x‖ ^ 2 ∂m) * √(∫ x : ℝ, ‖resolvent w x‖ ^ 2 ∂m)) := by
+  rw [resolventTransform_sub_resolventTransform hv hw, norm_mul]
+  refine mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans ?_) (norm_nonneg _)
+  simp_rw [norm_mul]
+  have h := integral_mul_norm_le_Lp_mul_Lq (μ := m) (f := fun x : ℝ => resolvent v x)
+    (g := fun x : ℝ => resolvent w x) Real.HolderConjugate.two_two
+    (by simpa using memLp_resolvent_ofReal hv) (by simpa using memLp_resolvent_ofReal hw)
+  simpa only [Real.rpow_two, ← Real.sqrt_eq_rpow] using h
+
+/-- **Weak continuity of the resolvent transform**, jointly in the measure and in the point, away
+from the real axis. -/
+theorem tendsto_resolventTransform_of_finiteMeasure {K : Type*} {l : Filter K}
+    {μ : K → FiniteMeasure ℝ} {μ₀ : FiniteMeasure ℝ} (hμ : Tendsto μ l (𝓝 μ₀)) {w : K → ℂ}
+    {w₀ : ℂ} (hw : Tendsto w l (𝓝 w₀)) {η : ℝ} (hη : 0 < η) (hwk : ∀ k, η ≤ |(w k).im|)
+    (hw₀ : η ≤ |w₀.im|) :
+    Tendsto (fun k => resolventTransform (A := ℂ) (μ k : Measure ℝ) (w k)) l
+      (𝓝 (resolventTransform (A := ℂ) (μ₀ : Measure ℝ) w₀)) := by
+  have h0 : w₀.im ≠ 0 := abs_pos.1 (hη.trans_le hw₀)
+  have hcont : Continuous fun x : ℝ => resolvent w₀ x := by
+    simp_rw [resolvent_ofReal]
+    refine (continuous_ofReal.sub continuous_const).inv₀ fun x hx => ?_
+    exact h0 (by simpa using congrArg Complex.im hx)
+  set f : BoundedContinuousFunction ℝ ℂ :=
+    .ofNormedAddCommGroup _ hcont |w₀.im|⁻¹ (norm_resolvent_ofReal_le h0)
+  have h1 : Tendsto (fun k => resolventTransform (A := ℂ) (μ k : Measure ℝ) w₀) l
+      (𝓝 (resolventTransform (A := ℂ) (μ₀ : Measure ℝ) w₀)) := by
+    simp only [resolventTransform_apply]
+    exact (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hμ f
+  have h2 : Tendsto (fun k => resolventTransform (A := ℂ) (μ k : Measure ℝ) (w k) -
+      resolventTransform (A := ℂ) (μ k : Measure ℝ) w₀) l (𝓝 0) := by
+    have hm : Tendsto (fun k => (μ k : Measure ℝ).real Set.univ) l
+        (𝓝 ((μ₀ : Measure ℝ).real Set.univ)) := NNReal.tendsto_coe.2 hμ.mass
+    refine squeeze_zero_norm (a := fun k => ‖w k - w₀‖ / (η * |w₀.im|) *
+      (μ k : Measure ℝ).real Set.univ) (fun k => ?_) ?_
+    · refine (norm_resolventTransform_sub_le (abs_pos.1 (hη.trans_le (hwk k))) h0).trans ?_
+      have h4 := abs_pos.2 h0
+      gcongr
+      exact hwk k
+    · have h3 := ((tendsto_iff_norm_sub_tendsto_zero.1 hw).div_const (η * |w₀.im|)).mul hm
+      rwa [zero_div, zero_mul] at h3
+  simpa using h2.add h1
+
+end WeakContinuity
+
 end MeasureTheory
