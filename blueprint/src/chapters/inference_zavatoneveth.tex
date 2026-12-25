@@ -2358,6 +2358,36 @@ probability, and by Lemma~\ref{lem:zv:sampleMeanConvex}(i) the negative moments 
 uniformly in $n\ge m$; Cauchy--Schwarz shows that the difference is $o(1/n)$.
 \end{proof}
 
+\begin{corollary}[(J.174) with $y=0$ under a small ball bound]
+\label{cor:zv:negativePowerSmallBall}
+\uses{thm:zv:negativePowerWeight}
+\lean{ProbabilityTheory.integrable_rpow_neg_mean_pi_of_measureReal_le,
+  ProbabilityTheory.tendsto_mul_integral_mean_mul_rpow_mean_div_sub_of_measureReal_le}
+\leanok
+\litsource{No source found}
+Suppose $A>0$ and $\mathbb P(A\le t)\le(t/x_0)^\beta$ for $0<t\le x_0$, with $x_0,\beta>0$. Then
+$\mathbb E\bar A_m^{-q}<\infty$ whenever $0<q<m\beta$, and the conclusion of
+Theorem~\ref{thm:zv:negativePowerWeight} holds for every $p>0$.
+\end{corollary}
+\begin{proof}
+\leanok
+If $\bar A_m\le t$ then every $A_i\le mt$, so $\mathbb P(\bar A_m\le t)\le(mt/x_0)^{m\beta}$.
+\end{proof}
+\begin{lemma}[Small ball bound for a squared Gaussian]
+\label{lem:zv:gaussianSquareSmallBall}
+\lean{ProbabilityTheory.measureReal_gaussianReal_sq_le_le_rpow}
+\leanok
+\litsource{Elementary; the density is bounded by its value at the mean}
+If $g\sim\mathcal N(0,v)$ with $v>0$ and $t\ge0$, then $\mathbb P(g^2\le t)\le(t/v)^{1/2}$.
+\end{lemma}
+\begin{proof}
+\leanok
+The density is at most $(2\pi v)^{-1/2}$ on $[-\sqrt t,\sqrt t]$, and $2/\pi\le1$.
+\end{proof}
+So for a linear activation and a Gaussian input, $A=(w\cdot x)^2$ with $x\ne0$, the hypothesis of
+Corollary~\ref{cor:zv:negativePowerSmallBall} holds with $x_0=\lVert x\rVert^2$ and $\beta=1/2$,
+and (J.174) with $y=0$ holds with no further assumption.
+
 \begin{remark}
 The moment hypothesis is not automatic, and the thesis states none. If
 $\mathbb P(\varphi(z_a)=0)>0$, as for the ReLU, then $\bar A_n=0$ with positive probability at every

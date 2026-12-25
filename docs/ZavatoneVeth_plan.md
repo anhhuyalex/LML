@@ -291,10 +291,11 @@ the weight is bounded, so the general expansion applies through
 (`IndependentSum/SampleMeanNegativeMoment`, `tendsto_mul_integral_mean_mul_rpow_mean_div_sub`),
 assuming a finite negative moment at one width; blueprint remark: the ReLU violates it. Generic
 parts: `E f(mean)` decreases in the sample size for convex `f`, and the exponential lower tail of a
-nonnegative mean. To do: the negative moment hypothesis for concrete activations (for the linear
-one it is a chi-square moment), and from a small ball bound `P(A ≤ t) ≤ C t^α`. To do:
-`measurePreserving_pi_comp_injective` (LML) is a special case of Tau Ceti's
-`measurePreserving_pi_comp_embedding`; replace it.
+nonnegative mean. A small ball bound `P(A ≤ t) ≤ (t/x₀)^β` now suffices
+(`..._of_measureReal_le`, over `integrable_rpow_neg_of_measureReal_le_le`), and it holds with
+`β = 1/2` for a linear activation (`measureReal_gaussianReal_sq_le_le_rpow`).
+Kept: `measurePreserving_pi_comp_injective` (LML), the identical-law case of Tau Ceti's
+`measurePreserving_pi_comp_embedding`, with some sixty callers.
 
 ## Second duplicate and generalization pass (spiking to depth two)
 

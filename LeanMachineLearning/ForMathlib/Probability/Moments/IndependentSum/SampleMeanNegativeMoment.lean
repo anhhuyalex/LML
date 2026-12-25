@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import Mathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.MeanInequalities
+public import TauCeti.Probability.Distributions.Gaussian.SmallBall
+public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 
 /-!
 # Negative moments of a sample mean, and reweighting by a power of it
@@ -27,6 +29,8 @@ targets.
 * `ProbabilityTheory.lintegral_ofReal_comp_mean_pi_le`: monotonicity in the sample size.
 * `ProbabilityTheory.exists_measureReal_mean_pi_le_le_exp`: the lower tail.
 * `ProbabilityTheory.tendsto_mul_integral_mean_mul_rpow_mean_div_sub`: the expansion.
+* `ProbabilityTheory.tendsto_mul_integral_mean_mul_rpow_mean_div_sub_of_measureReal_le`: the
+  expansion under a small ball bound for one variable.
 
 ## References
 
@@ -471,5 +475,81 @@ theorem tendsto_mul_integral_mean_mul_rpow_mean_div_sub {A B : Ω → ℝ} (hAm 
   have h2 := herr (fun n y => (n : ℝ)⁻¹ * ∑ i, B (y i)) _ (integral_sq_mean_pi_le hB)
   simp only [one_mul] at h1
   exact tendsto_mul_div_sub_of_tendsto_mul_sub (Real.rpow_pos_of_pos ha _).ne' hlim hZ h2 h1
+
+/-- **A small ball bound for one variable gives negative moments of sample means**: if
+`P (A ≤ t) ≤ (t / x₀) ^ β` near zero and `q < m β`, the mean of `m` i.i.d. copies of `A` has a
+finite moment of order `-q`. -/
+theorem integrable_rpow_neg_mean_pi_of_measureReal_le {A : Ω → ℝ} (hA : Measurable A)
+    (hA0 : ∀ᵐ x ∂ν, 0 ≤ A x) {x₀ β q : ℝ} (hx₀ : 0 < x₀) (hq : 0 < q)
+    (hsmall : ∀ t, 0 < t → t ≤ x₀ → ν.real {x | A x ≤ t} ≤ (t / x₀) ^ β) {m : ℕ}
+    (hm : q < m * β) :
+    Integrable (fun z : Fin m → Ω => ((m : ℝ)⁻¹ * ∑ j, A (z j)) ^ (-q))
+      (Measure.pi fun _ => ν) := by
+  have hm0 : 0 < m := by
+    rcases Nat.eq_zero_or_pos m with rfl | h
+    · simp only [CharP.cast_eq_zero, zero_mul] at hm; exact absurd (hq.trans hm) (lt_irrefl _)
+    · exact h
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm0
+  have hA0' : ∀ᵐ z ∂Measure.pi (fun _ : Fin m => ν), ∀ j, 0 ≤ A (z j) :=
+    ae_all_iff.2 fun j => (measurePreserving_eval (fun _ => ν) j).quasiMeasurePreserving.ae hA0
+  refine (integrable_rpow_neg_of_measureReal_le_le (x₀ := x₀ / m) (c := m * β) (k := q)
+    (by fun_prop : Measurable fun z : Fin m → Ω => (m : ℝ)⁻¹ * ∑ j, A (z j)).aemeasurable
+    (hA0'.mono fun z hz => mul_nonneg (by positivity) (sum_nonneg fun j _ => hz j))
+    (by positivity) hq hm fun t ht htx => ?_).1
+  have htm : m * t ≤ x₀ := by rw [mul_comm]; exact (le_div_iff₀ hm').1 htx
+  have hsub : (Measure.pi fun _ : Fin m => ν).real {z | (m : ℝ)⁻¹ * ∑ j, A (z j) ≤ t}
+      ≤ (Measure.pi fun _ : Fin m => ν).real (Set.univ.pi fun _ => {x | A x ≤ m * t}) := by
+    refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
+    filter_upwards [hA0'] with z hz h j _
+    change (m : ℝ)⁻¹ * ∑ j, A (z j) ≤ t at h
+    rw [inv_mul_le_iff₀ hm'] at h
+    exact (single_le_sum (fun i _ => hz i) (mem_univ j)).trans h
+  refine hsub.trans ?_
+  rw [measureReal_def, Measure.pi_pi, ENNReal.toReal_prod, prod_const, card_univ,
+    Fintype.card_fin, ← measureReal_def]
+  refine (pow_le_pow_left₀ measureReal_nonneg (hsmall _ (by positivity) htm) m).trans_eq ?_
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity), mul_comm β,
+    show m * t / x₀ = t / (x₀ / m) by field_simp]
+
+/-- The expansion of a mean reweighted by `Ā ^ (-p)` under a small ball bound for `A`, which
+needs no assumption on the sample means. -/
+theorem tendsto_mul_integral_mean_mul_rpow_mean_div_sub_of_measureReal_le {A B : Ω → ℝ}
+    (hAm : Measurable A) (hA : MemLp A 4 ν) (hB : MemLp B 2 ν) (hA0 : ∀ᵐ x ∂ν, 0 < A x)
+    {p x₀ β : ℝ} (hp : 0 < p) (hx₀ : 0 < x₀) (hβ : 0 < β)
+    (hsmall : ∀ t, 0 < t → t ≤ x₀ → ν.real {x | A x ≤ t} ≤ (t / x₀) ^ β) :
+    Tendsto (fun n : ℕ => (n : ℝ) *
+        ((∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, B (y i)) * ((n : ℝ)⁻¹ * ∑ i, A (y i)) ^ (-p)
+              ∂Measure.pi fun _ => ν)
+            / (∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, A (y i)) ^ (-p) ∂Measure.pi fun _ => ν)
+          - ∫ x, B x ∂ν)) atTop
+      (𝓝 (-(p / ∫ x, A x ∂ν) * cov[A, B; ν])) := by
+  obtain ⟨m, hm⟩ := exists_nat_gt (4 * p / β)
+  rw [div_lt_iff₀ hβ] at hm
+  have hm0 : 0 < m := by
+    rcases Nat.eq_zero_or_pos m with rfl | h
+    · simp only [CharP.cast_eq_zero, zero_mul] at hm; linarith
+    · exact h
+  exact tendsto_mul_integral_mean_mul_rpow_mean_div_sub hAm hA hB hA0 hp.le hm0
+    (integrable_rpow_neg_mean_pi_of_measureReal_le hAm (hA0.mono fun x hx => hx.le) hx₀
+      (by positivity) hsmall hm)
+
+/-- **The square of a centered Gaussian satisfies a small ball bound of exponent `1 / 2`**, as
+needed for a linear activation in `integrable_rpow_neg_mean_pi_of_measureReal_le`. -/
+theorem measureReal_gaussianReal_sq_le_le_rpow {v : ℝ≥0} (hv : v ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
+    (gaussianReal 0 v).real {x | x ^ 2 ≤ t} ≤ (t / v) ^ (1 / 2 : ℝ) := by
+  have hv' : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
+  have e : {x : ℝ | x ^ 2 ≤ t} = Set.Icc (-√t) (√t) := by
+    ext x
+    exact Real.sq_le ht
+  have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top
+    (TauCeti.Probability.gaussianReal_Icc_neg_le 0 hv √t)
+  rw [ENNReal.toReal_ofReal (by positivity)] at h
+  rw [e, ← Real.sqrt_eq_rpow, measureReal_def]
+  refine h.trans ?_
+  rw [← Real.sqrt_mul (by positivity)]
+  refine Real.sqrt_le_sqrt ?_
+  rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) hv']
+  have := mul_le_mul_of_nonneg_right (Real.two_le_pi) (mul_nonneg ht hv'.le)
+  linear_combination this
 
 end ProbabilityTheory
