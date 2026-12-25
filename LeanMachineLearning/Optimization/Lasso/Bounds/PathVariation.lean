@@ -435,7 +435,7 @@ lemma positiveZ_deriv_nonneg
 the LCP has the zero solution, by `lcp_eq_iff_of_small_mu`), so its derivative at `0` is `0`. -/
 lemma deriv_scaledPrimalPath_zero_eq_zero
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (hM_psd : IsPositiveSemidefinite M)
+    (hM_psd : M.PosSemidef)
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ)) :
     deriv (scaledPrimalPath x_lasso) 0 = 0 := by

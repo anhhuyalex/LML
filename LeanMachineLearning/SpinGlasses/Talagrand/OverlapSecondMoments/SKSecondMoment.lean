@@ -54,21 +54,25 @@ theorem sk_dev_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (r : ℕ) :
 `ν₀(((ε₁ - ε₂)(ε₃ - ε₄))²) = 4 (1 - 2 q + q̂)` (Eq. (1.242)). -/
 theorem sk_cavity_decoupled_rect_sq (N : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1) = q) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
+    (∫ g' : FinPairs N → ℝ, ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
           ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
               (((σ 2 (Fin.last N) : ℤˣ) : ℝ) - ((σ 3 (Fin.last N) : ℤˣ) : ℝ))) ^ 2
-          ∂(Measure.pi fun _ : Fin 4 => Measure.count.tilted (E (π / 2) g' ω))
+          ∂(Measure.pi fun _ : Fin 4 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
+            Real.cos (π / 2) * ((Real.sqrt (N + 1))⁻¹ * β *
+                (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
+              Real.sin (π / 2) * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) +
+              ((Real.sqrt (N + 1))⁻¹ * β * (∑ p : FinPairs N,
+                g' p * (a p.val.1.castSucc : ℝ) * (a p.val.2.castSucc : ℝ)) +
+                h * ∑ i : Fin (N + 1), (a i : ℝ)))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     4 * ((∫ z, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)) - 2 * q + 1) := by
-  intro B E
+  let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ :=
+    skCavityEnergy% N β q (skCavityBase% N β h)
   have hEm (a : Fin (N + 1) → ℤˣ) :
       Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 a) := by
-    dsimp [E, B]
+    simp only [E]
     fun_prop
   let I : Fin 4 → Finset (Fin 4) := ![∅, {0, 1}, {2, 3}, Finset.univ]
   let c : Fin 4 → ℝ := ![4, -4, -4, 4]
@@ -92,9 +96,9 @@ theorem sk_cavity_decoupled_rect_sq (N : ℕ) (β q h : ℝ)
     generalize ((σ 3 (Fin.last N) : ℤˣ) : ℝ) = a3 at *
     linear_combination ((a2 - a3) ^ 2) * (h0 + h1) + (2 - 2 * a0 * a1) * (h2 + h3)
   simp_rw [hpt]
-  rw [integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
+  refine (integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
     ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) (E (π / 2)) hEm
-    Finset.univ c Gj]
+    Finset.univ c Gj).trans ?_
   have hend : ∀ k : Fin 4, ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
         Gj k σ ∂(Measure.pi fun _ : Fin 4 => Measure.count.tilted (E (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))

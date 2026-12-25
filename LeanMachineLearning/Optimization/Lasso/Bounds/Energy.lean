@@ -35,24 +35,24 @@ product with `zε τ - z τ` is bounded by `‖r‖_M† * sqrt(2 * Δᵋ(τ))`.
 lemma dual_path_derivative_inner_bound
     (M Mdagger : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (w z zε : ℝ → EuclideanSpace ℝ ι)
-    (hM_psd : IsPositiveSemidefinite M)
+    (hM_psd : M.PosSemidef)
     (hdual : ParametricLCPDualRegular M Mdagger r lambda w) (τ : ℝ)
     (hτ_nonneg : 0 ≤ τ) :
     inner ℝ (deriv (fun σ => (1 / (1 + σ * lambda)) • w σ) τ) (zε τ - z τ)
     ≤ pseudoInverseSeminorm Mdagger r * Real.sqrt (2 * pathDelta M zε z τ) := by
   obtain ⟨p, hp⟩ := hdual.scaled_derivative_in_span τ hτ_nonneg
-  have hMp : 0 ≤ inner ℝ p (matVec M p) := hM_psd.nonneg p
+  have hMp : 0 ≤ inner ℝ p (matVec M p) := inner_matVec_self_nonneg hM_psd p
   have hsemi : pseudoInverseSeminorm Mdagger (deriv (scaledDualPath lambda w) τ) =
       Real.sqrt (inner ℝ p (matVec M p)) := by
-    rw [← hp, pseudoInverseSeminorm, pseudoInverse_inner_prop M Mdagger hM_psd.symm
-      hdual.inverse_spec.range_inverse p, max_eq_right hMp]
+    rw [← hp, pseudoInverseSeminorm, pseudoInverse_inner_prop M Mdagger hM_psd.isHermitian.isSymm
+      (matVec_matVec_matVec_eq hdual.inverse_spec) p, max_eq_right hMp]
   have hdelta : 2 * pathDelta M zε z τ = inner ℝ (zε τ - z τ) (matVec M (zε τ - z τ)) := by
     rw [pathDelta, matrixSeminormSq]
     ring
   calc
     inner ℝ (deriv (scaledDualPath lambda w) τ) (zε τ - z τ)
         = inner ℝ p (matVec M (zε τ - z τ)) := by
-      rw [← hp, ← inner_matVec_comm_of_isSymm M hM_psd.symm]
+      rw [← hp, ← inner_matVec_comm_of_isSymm M hM_psd.isHermitian.isSymm]
     _ ≤ Real.sqrt (inner ℝ p (matVec M p)) * Real.sqrt (2 * pathDelta M zε z τ) := by
       rw [hdelta, ← Real.sqrt_mul hMp]
       exact (le_abs_self _).trans (Real.abs_le_sqrt (inner_matVec_sq_le_mul M hM_psd p _))
@@ -318,14 +318,15 @@ private lemma deriv_energy_sub_inner_deriv_dual_eq
   have hden : 1 + τ * lambda ≠ 0 := by nlinarith [hdata.lambda_nonneg]
   have hzε : DifferentiableAt ℝ (posIntegratedTrajectoryRescaled ε u) τ :=
     posIntegratedTrajectoryRescaled_differentiableAt ε u hu.cont_diff.continuous τ hlog
-  obtain ⟨hΔ, hΔ'⟩ := pathDelta_differentiableAt_and_deriv M hdata.psd.symm _ z τ hzε hz
+  obtain ⟨hΔ, hΔ'⟩ := pathDelta_differentiableAt_and_deriv M
+    hdata.psd.isHermitian.isSymm _ z τ hzε hz
   refine energy_product_rule_identity _ w _ z _ τ _ _
     (hasDerivAt_one_div_one_add_mul hden).differentiableAt
     (parametricLCP_dual_differentiableAt M r lambda z w τ hτ hw hz) hzε hz hΔ hΔ' ?_
   rw [energy_core_cancellation (w τ) _ _ _ _ ones _
     (parametricLCP_primal_difference M r lambda _ z (posRescaledMirrorVariable ε u) w τ
-      (posIntegratedTrajectoryRescaled_mirror_equation M r lambda β ε hε u hu hdata.psd.symm hβ τ
-        hlog)
+      (posIntegratedTrajectoryRescaled_mirror_equation M r lambda β ε hε u hu
+        hdata.psd.isHermitian.isSymm hβ τ hlog)
       (parametricLCP_primal_equation M r lambda z w τ hτ.le hw)), sub_eq_add_neg]
 
 /--
@@ -405,7 +406,7 @@ private lemma energy_complementarity_bound_of_neg_inner_mirror_le
     exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hdata.lambda_nonneg) (sq_nonneg _)
   have hΔ : 0 ≤ pathDelta M (posIntegratedTrajectoryRescaled ε (u ε))
       (scaledPrimalPath x_lasso) τ :=
-    mul_nonneg (by norm_num) (hdata.psd.nonneg _)
+    mul_nonneg (by norm_num) (inner_matVec_self_nonneg hdata.psd _)
   have h4 : inner ℝ (deriv (posIntegratedTrajectoryRescaled ε (u ε)) τ -
       deriv (scaledPrimalPath x_lasso) τ) (ones - posRescaledMirrorVariable ε (u ε) 0) ≤ δ := by
     have h := h4ε τ hτ

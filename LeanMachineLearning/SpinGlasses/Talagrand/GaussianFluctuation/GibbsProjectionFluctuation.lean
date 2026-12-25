@@ -86,11 +86,12 @@ section CenteredObservable
 variable {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
   {N : ℕ} (u : α → Fin N → ℝ)
 
-set_option linter.unusedFintypeInType false in
+omit [Fintype α] in
 /-- The centered scaled observable `u a j = N^{-1/2} (ξ_j(a) - ⟨ξ_j⟩)` has Gibbs mean zero. -/
-theorem integral_centered_eq_zero (ξ : Fin N → α → ℝ) (f : α → ℝ)
+theorem integral_centered_eq_zero [Finite α] (ξ : Fin N → α → ℝ) (f : α → ℝ)
     (hu : ∀ a j, u a j = (Real.sqrt N)⁻¹ * (ξ j a - ∫ b, ξ j b ∂(Measure.count.tilted f)))
     (j : Fin N) : ∫ a, u a j ∂(Measure.count.tilted f) = 0 := by
+  have := Fintype.ofFinite α
   simp_rw [hu]
   rw [integral_const_mul, integral_sub Integrable.of_finite (integrable_const _)]
   simp

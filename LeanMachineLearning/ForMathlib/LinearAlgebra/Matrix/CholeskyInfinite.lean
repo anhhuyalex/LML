@@ -136,6 +136,38 @@ private lemma cholInf_eq_zero_of_pivot {l m : ℕ} (hlt : m < l) (hp : cholInf A
   rw [cholInf_of_lt A hlt]
   simp only [hp, ite_true]
 
+private lemma sum_sum_mul_sub_mul (E : ℕ → ℕ → ℝ) (v x : ℕ → ℝ) (N : ℕ) :
+    ∑ l ∈ range N, ∑ l' ∈ range N, x l * x l' * (E l l' - v l * v l') =
+      ∑ l ∈ range N, ∑ l' ∈ range N, x l * x l' * E l l' - (∑ l ∈ range N, x l * v l) ^ 2 := by
+  simp only [mul_sub, sum_sub_distrib]
+  rw [sq, sum_mul_sum]
+  exact congrArg _ (sum_congr rfl fun l _ => sum_congr rfl fun l' _ => by ring)
+
+/-- **Eliminating a positive pivot.** If the quadratic form of `E` is nonnegative on the vectors
+supported on the indices `≥ m`, and `v` is the column `m` of `E` divided by the square root of the
+pivot `E m m > 0`, then the form of `E - v vᵀ` is nonnegative on the vectors supported on the
+indices `> m`: the value at `x` is the value of `E` at `x` with a suitable entry at `m`. -/
+private lemma sq_sum_mul_le_of_pivot {E : ℕ → ℕ → ℝ} (hE : ∀ l l', E l l' = E l' l) {N m : ℕ}
+    (hm : m < N) (h : ∀ x : ℕ → ℝ, (∀ l < m, x l = 0) →
+      0 ≤ ∑ l ∈ range N, ∑ l' ∈ range N, x l * x l' * E l l')
+    {v : ℕ → ℝ} (hv0 : v m ≠ 0) (hv : v m ^ 2 = E m m) (hvE : ∀ l, m < l → v l * v m = E l m)
+    {x : ℕ → ℝ} (hx : ∀ l < m + 1, x l = 0) :
+    (∑ l ∈ range N, x l * v l) ^ 2 ≤ ∑ l ∈ range N, ∑ l' ∈ range N, x l * x l' * E l l' := by
+  set S := ∑ l ∈ range N, x l * v l with hS
+  have h' := h (fun l => x l + if l = m then -S / v m else 0) fun l hl => by
+    simp [hx l (by omega), hl.ne]
+  rw [quad_add_single hE hm x (-S / v m)] at h'
+  have hcross : ∑ l ∈ range N, x l * E l m = S * v m := by
+    rw [hS, sum_mul]
+    refine sum_congr rfl fun l _ => ?_
+    rcases lt_or_ge m l with h | h
+    · rw [mul_assoc, hvE l h]
+    · rw [hx l (by omega)]; ring
+  rw [hcross, ← hv] at h'
+  have e1 : 2 * (-S / v m) * (S * v m) = -2 * S ^ 2 := by field_simp
+  have e2 : (-S / v m) ^ 2 * v m ^ 2 = S ^ 2 := by field_simp
+  linarith
+
 /-- Every Schur complement `A l l' - ∑_{j<m} L l j L l' j` of a positive semidefinite array is
 positive semidefinite on the indices `≥ m`. -/
 private lemma psd_residual (hA : ∀ l l', A l l' = A l' l)
@@ -147,11 +179,7 @@ private lemma psd_residual (hA : ∀ l l', A l l' = A l' l)
   | zero => intro N x _; simpa using hP N x
   | succ m ih =>
     intro N x hx
-    have hE1 : ∀ l l', (A l l' - ∑ j ∈ range (m + 1), cholInf A l j * cholInf A l' j) =
-        (A l l' - ∑ j ∈ range m, cholInf A l j * cholInf A l' j) -
-          cholInf A l m * cholInf A l' m := by
-      intro l l'; rw [sum_range_succ]; ring
-    simp_rw [hE1]
+    simp_rw [sum_range_succ _ m, ← sub_sub]
     set E : ℕ → ℕ → ℝ := fun l l' => A l l' - ∑ j ∈ range m, cholInf A l j * cholInf A l' j
       with hEdef
     have hEs : ∀ l l', E l l' = E l' l := by
@@ -159,63 +187,27 @@ private lemma psd_residual (hA : ∀ l l', A l l' = A l' l)
       simp only [hEdef]
       rw [hA l l']
       exact congrArg _ (sum_congr rfl fun j _ => mul_comm _ _)
-    have hrank : ∑ l ∈ range N, ∑ l' ∈ range N, x l * x l' *
-          (E l l' - cholInf A l m * cholInf A l' m) =
-        ∑ l ∈ range N, ∑ l' ∈ range N, x l * x l' * E l l' -
-          (∑ l ∈ range N, x l * cholInf A l m) ^ 2 := by
-      simp only [mul_sub, sum_sub_distrib]
-      congr 1
-      rw [sq, sum_mul_sum]
-      exact sum_congr rfl fun l _ => sum_congr rfl fun l' _ => by ring
-    rw [hrank]
+    rw [sum_sum_mul_sub_mul E (fun l => cholInf A l m) x N, sub_nonneg]
     by_cases hN : N ≤ m
     · have h0 : ∀ l ∈ range N, x l = 0 := fun l hl => hx l (by have := mem_range.1 hl; omega)
-      have h1 : ∑ l ∈ range N, ∑ l' ∈ range N, x l * x l' * E l l' = 0 :=
-        sum_eq_zero fun l hl => by simp [h0 l hl]
-      have h2 : ∑ l ∈ range N, x l * cholInf A l m = 0 :=
-        sum_eq_zero fun l hl => by simp [h0 l hl]
-      simp [h1, h2]
+      rw [sum_eq_zero fun l hl => by rw [h0 l hl, zero_mul],
+        sum_eq_zero fun l hl => by simp [h0 l hl]]
+      simp
     replace hN : m < N := not_le.1 hN
-    have hmN : m ∈ range N := mem_range.2 hN
     have hEmm : 0 ≤ E m m := by
       have h := ih N (fun l => if l = m then 1 else 0) (fun l hl => by simp [hl.ne])
-      have h' : (∑ l ∈ range N, ∑ l' ∈ range N, (if l = m then (1 : ℝ) else 0) *
-          (if l' = m then (1 : ℝ) else 0) *
-          (A l l' - ∑ j ∈ range m, cholInf A l j * cholInf A l' j)) = E m m := by
-        simp only [ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero, sum_ite_eq', hmN,
-          ite_true]
-        rfl
-      rwa [h'] at h
+      simpa only [ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero, sum_ite_eq',
+        mem_range.2 hN, ite_true] using h
     by_cases hp : cholInf A m m = 0
     · have hS : ∑ l ∈ range N, x l * cholInf A l m = 0 := by
         refine sum_eq_zero fun l _ => ?_
-        rcases lt_trichotomy l m with h | h | h
-        · rw [cholInf_of_gt A h]; ring
-        · subst h; rw [hp]; ring
-        · rw [cholInf_eq_zero_of_pivot h hp]; ring
+        rcases lt_or_ge m l with h | h
+        · rw [cholInf_eq_zero_of_pivot h hp, mul_zero]
+        · rw [hx l (by omega), zero_mul]
       rw [hS]
       simpa using ih N x fun l hl => hx l (by omega)
-    · have hsq : cholInf A m m ^ 2 = E m m := cholInf_self_sq hEmm
-      set S := ∑ l ∈ range N, x l * cholInf A l m with hS
-      set t := -S / cholInf A m m with ht
-      have hx' : ∀ l < m, (x l + if l = m then t else 0) = 0 := fun l hl => by
-        simp [hx l (by omega), hl.ne]
-      have h := ih N (fun l => x l + if l = m then t else 0) hx'
-      rw [quad_add_single hEs hN x t] at h
-      have hcross : ∑ l ∈ range N, x l * E l m = S * cholInf A m m := by
-        rw [hS, sum_mul]
-        refine sum_congr rfl fun l _ => ?_
-        rcases lt_trichotomy l m with h | h | h
-        · rw [hx l (by omega)]; ring
-        · subst h; rw [hx l (by omega)]; ring
-        · rw [mul_assoc, cholInf_mul_pivot h hp]
-      rw [hcross] at h
-      have e1 : 2 * t * (S * cholInf A m m) = -2 * S ^ 2 := by
-        rw [ht]; field_simp
-      have e2 : t ^ 2 * E m m = S ^ 2 := by
-        rw [← hsq, ht]; field_simp
-      linarith
-
+    · exact sq_sum_mul_le_of_pivot (v := fun l => cholInf A l m) hEs hN (ih N) hp
+        (cholInf_self_sq hEmm) (fun l hl => cholInf_mul_pivot hl hp) hx
 
 section Gram
 

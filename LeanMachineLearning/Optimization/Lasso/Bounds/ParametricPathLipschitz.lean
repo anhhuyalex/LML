@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.Optimization.Lasso.Definitions
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
 public import Mathlib.Analysis.Calculus.MeanValue
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefInnerInverse
 
 /-!
 # Lipschitz paths of the parametric linear complementarity problem
@@ -382,7 +383,7 @@ lemma locallyLipschitzOnCompacts_of_matVec_lipschitz
     {ι : Type*} [Fintype ι]
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (z : ℝ → EuclideanSpace ℝ ι)
-    (hM_psd : IsPositiveSemidefinite M)
+    (hM_psd : M.PosSemidef)
     (hr_mem_span : InMatrixSpan M r)
     (hlambda_nonneg : 0 ≤ lambda)
     (h_lcp : ∀ μ ≥ 0, isLCP M (parametricLcpQ r lambda μ) (z μ)
@@ -396,13 +397,13 @@ lemma locallyLipschitzOnCompacts_of_matVec_lipschitz
     (h_mono : ∀ μ ν, 0 ≤ μ → μ ≤ ν → ∀ i, z μ i ≤ z ν i) :
     LocallyLipschitzOnCompacts z := by
   -- Decompose z = z_range + z_ker via the Moore-Penrose pseudoinverse of M.
-  rcases exists_psd_range_inverse M hM_psd with ⟨Mdagger, hInv⟩
+  obtain ⟨Mdagger, -, hInv⟩ := hM_psd.exists_posSemidef_mul_mul_eq_self
   set z_range : ℝ → EuclideanSpace ℝ ι := fun μ => matVec Mdagger (matVec M (z μ))
     with hz_range_def
   set z_ker : ℝ → EuclideanSpace ℝ ι := fun μ => z μ - z_range μ with hz_ker_def
   have hMz_ker : ∀ μ, matVec M (z_ker μ) = 0 := fun μ => by
     dsimp [z_ker, z_range]
-    rw [matVec_sub, hInv.range_inverse (z μ), sub_self]
+    rw [matVec_sub, matVec_matVec_matVec_eq hInv (z μ), sub_self]
   have hz_range_lip : LocallyLipschitzOnCompacts z_range :=
     range_part_locallyLipschitz M Mdagger z hMz_lip
   set w : ℝ → EuclideanSpace ℝ ι := fun μ => matVec M (z μ) + parametricLcpQ r lambda μ
@@ -413,7 +414,7 @@ lemma locallyLipschitzOnCompacts_of_matVec_lipschitz
       inner ℝ (euclideanOf fun _ => 1) (z_ker μ) =
         (-inner ℝ (w μ) (z_range μ)) / (1 + μ * lambda) := by
     have h_split : z μ = z_range μ + z_ker μ := by dsimp only [z_ker]; abel
-    have h_ker := inner_dual_kernel_eq M r lambda μ hM_psd.symm hr_mem_span
+    have h_ker := inner_dual_kernel_eq M r lambda μ hM_psd.isHermitian.isSymm hr_mem_span
       (z μ) (z_ker μ) (w μ) rfl (hMz_ker μ)
     have h_comp : inner ℝ (w μ) (z μ) = 0 := by
       rcases h_lcp μ hμ with ⟨-, -, -, h_comp⟩

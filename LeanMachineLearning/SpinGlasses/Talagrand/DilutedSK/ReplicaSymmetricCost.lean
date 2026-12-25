@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 
 /-!
 # The law of the magnetizations and the quantity `D(N, k, γ₀)` of Theorem 6.4.1
@@ -84,40 +85,13 @@ theorem transportCost_magnetizationLaw_le (hθm : Measurable (Function.uncurry �
     transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
       (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ) ≤ 2 * A.card := by
   have := isProbabilityMeasure_magnetizationLaw (ι := ι) hθm ν lam
-  refine (transportCost_le_lintegral (π := (magnetizationLaw q (ι := ι) θ ν lam).prod
-    (Measure.pi fun _ : ι => μ)) ⟨Measure.fst_prod, Measure.snd_prod⟩ _).trans ?_
-  have h1 : ∀ᵐ x ∂(magnetizationLaw q (ι := ι) θ ν lam), x ∈ Set.univ.pi fun _ : ι =>
-      Set.Icc (-1 : ℝ) 1 :=
-    (ae_magnetizationLaw_mem_Icc hθm ν lam).mono fun _ h => Set.mem_univ_pi.2 h
-  have h2 : ∀ᵐ y ∂(Measure.pi fun _ : ι => μ), y ∈ Set.univ.pi fun _ : ι => Set.Icc (-1 : ℝ) 1 :=
-    (Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ)).mono
-      fun _ h => Set.mem_univ_pi.2 h
-  have a1 : ∀ᵐ z ∂((magnetizationLaw q (ι := ι) θ ν lam).prod (Measure.pi fun _ : ι => μ)),
-      z.1 ∈ Set.univ.pi fun _ : ι => Set.Icc (-1 : ℝ) 1 := by
-    refine ae_of_ae_map (f := Prod.fst) measurable_fst.aemeasurable ?_
-    change ∀ᵐ x ∂((magnetizationLaw q (ι := ι) θ ν lam).prod (Measure.pi fun _ : ι => μ)).fst, _
-    rwa [Measure.fst_prod]
-  have a2 : ∀ᵐ z ∂((magnetizationLaw q (ι := ι) θ ν lam).prod (Measure.pi fun _ : ι => μ)),
-      z.2 ∈ Set.univ.pi fun _ : ι => Set.Icc (-1 : ℝ) 1 := by
-    refine ae_of_ae_map (f := Prod.snd) measurable_snd.aemeasurable ?_
-    change ∀ᵐ x ∂((magnetizationLaw q (ι := ι) θ ν lam).prod (Measure.pi fun _ : ι => μ)).snd, _
-    rwa [Measure.snd_prod]
-  have h3 : ∀ᵐ z ∂((magnetizationLaw q (ι := ι) θ ν lam).prod (Measure.pi fun _ : ι => μ)),
-      ∑ i ∈ A, edist (z.1 i) (z.2 i) ≤ 2 * A.card := by
-    filter_upwards [a1, a2] with z hz1 hz2
-    calc ∑ i ∈ A, edist (z.1 i) (z.2 i) ≤ ∑ _i ∈ A, (2 : ℝ≥0∞) := Finset.sum_le_sum fun i _ => by
-          have h1 := Set.mem_univ_pi.1 hz1 i
-          have h2 := Set.mem_univ_pi.1 hz2 i
-          rw [edist_dist, Real.dist_eq]
-          calc ENNReal.ofReal |z.1 i - z.2 i| ≤ ENNReal.ofReal 2 := ENNReal.ofReal_le_ofReal (by
-                rw [abs_le]; constructor <;> linarith [h1.1, h1.2, h2.1, h2.2])
-            _ = 2 := by simp
-      _ = 2 * A.card := by simp [mul_comm]
-  calc ∫⁻ z, ∑ i ∈ A, edist (z.1 i) (z.2 i) ∂((magnetizationLaw q (ι := ι) θ ν lam).prod
-        (Measure.pi fun _ : ι => μ))
-      ≤ ∫⁻ _z, 2 * (A.card : ℝ≥0∞) ∂((magnetizationLaw q (ι := ι) θ ν lam).prod
-        (Measure.pi fun _ : ι => μ)) := lintegral_mono_ae h3
-    _ = 2 * A.card := by simp
+  refine transportCost_le_of_ae_mem (A := {x | ∀ i, x i ∈ Set.Icc (-1 : ℝ) 1})
+    (B := {x | ∀ i, x i ∈ Set.Icc (-1 : ℝ) 1}) (ae_magnetizationLaw_mem_Icc hθm ν lam)
+    (Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ))
+    fun x hx y hy => (Finset.sum_le_card_nsmul A _ 2 fun i _ => ?_).trans_eq ?_
+  · rw [edist_dist, ← ENNReal.ofReal_ofNat]
+    exact ENNReal.ofReal_le_ofReal ((Real.dist_le_of_mem_Icc (hx i) (hy i)).trans (by norm_num))
+  · rw [nsmul_eq_mul, mul_comm]
 
 end Basic
 

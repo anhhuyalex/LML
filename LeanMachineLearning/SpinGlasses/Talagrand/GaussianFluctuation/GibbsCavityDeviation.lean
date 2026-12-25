@@ -233,19 +233,20 @@ theorem sum_sum_weight_mul_gram_sq_le (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 <
       (ξ i b - ∫ x, ξ i x ∂(Measure.count.tilted f))) ^ 2] at h
   exact h.trans_eq (by norm_num)
 
-set_option linter.unusedFintypeInType false in
+omit [Fintype α] in
 /-- **Sum over the sites of the cavity deviation (model-independent part of Eq. (1.186)).**  For
 `±1` observables `ξ_i` on a Gibbs measure `μ = count.tilted f`, a Gaussian vector `y` and a cavity
 field `L_y(a) = c ∑ y_j ξ_j(a) + h`,
 `∑_i 𝔼_y ⟨ξ̇_i cosh L_y⟩² ≤ N Λ (17/2) E⟨(R - q)²⟩`, with `ξ̇_i = ξ_i - ⟨ξ_i⟩`,
 `B = N c²`, `Λ = B e^{2B} (cosh (2h) + 1) / 2` and `q ∈ [0, 1]` arbitrary. -/
-theorem sum_integral_gibbs_cosh_sq_le (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N) (f : α → ℝ)
-    (c h q : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
+theorem sum_integral_gibbs_cosh_sq_le [Finite α] (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N)
+    (f : α → ℝ) (c h q : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
     ∑ i, ∫ y : Fin N → ℝ, (∫ a, (ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)) *
         Real.cosh (c * ∑ j, y j * ξ j a + h) ∂(Measure.count.tilted f)) ^ 2
       ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
     N * (N * c ^ 2 * Real.exp (2 * (N * c ^ 2)) * (Real.cosh (2 * h) + 1) / 2) * (17 / 2) *
       overlapMoment ξ f q 1 := by
+  have := Fintype.ofFinite α
   have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
   obtain ⟨B, hB, hB0⟩ : ∃ B : ℝ, B = N * c ^ 2 ∧ 0 ≤ B := ⟨_, rfl, by positivity⟩
   obtain ⟨Λ, hΛ, hΛ0⟩ : ∃ Λ : ℝ, Λ = B * Real.exp (2 * B) * (Real.cosh (2 * h) + 1) / 2 ∧ 0 ≤ Λ :=

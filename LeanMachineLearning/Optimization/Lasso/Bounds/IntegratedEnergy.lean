@@ -708,7 +708,7 @@ private theorem positive_path_energy_bound_of_integrated_bound
   have hgap := positiveLassoObjective_eq_energy M r lambda s (scaledPrimalPath x_lasso s)
     (posIntegratedTrajectoryRescaled ε (u ε) s) (w s) (hx.symm ▸ (hx_lasso s hs).1)
     (inv_smul_posIntegratedTrajectoryRescaled ε s (u ε) ▸ posAverageTrajectory_nonneg _ _) hw
-    hdata.psd.symm
+    hdata.psd.isHermitian.isSymm
   rw [hx, inv_smul_posIntegratedTrajectoryRescaled, inv_pow] at hgap
   rw [posLassoMin_eq_of_isPositiveLassoMinimizer M r lambda s (x_lasso s) (hx_lasso s hs)]
   linarith only [hgap.trans_le ((inv_mul_le_iff₀ (pow_pos hs 2)).2 hε)]

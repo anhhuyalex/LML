@@ -179,28 +179,17 @@ theorem map_prodMk_comp_injective_eq_pi {T' S M J κ Q : Type*} [MeasurableSpace
     ((infinitePi fun _ : M => ν).prod (Measure.pi fun _ : κ => μ)).map
         (fun p (j : J) => (e j (p.1 (ϕ j)), fun k => c (p.2 (β (j, k))))) =
       Measure.pi fun _ : J => ν'.prod (Measure.pi fun _ : Q => μ) := by
-  have h2 := map_pi_prod_infinitePi_curry_general (I := J) (K := Q) ν μ
+  have h2 := measurePreserving_pi_prod_infinitePi_curry (I := J) (K := Q) ν μ
   simp only [infinitePi_eq_pi] at h2
-  have hs₁ : Measurable fun (τ : M → T) (j : J) => τ (ϕ j) := by fun_prop
-  have hs₂ : Measurable fun (Y : κ → S) (p : J × Q) => Y (β p) := by fun_prop
-  have hcl : Measurable fun (ξ : Q → S) k => c (ξ k) := by fun_prop
-  have hG : ∀ j, Measurable (Prod.map (e j) fun (ξ : Q → S) k => c (ξ k)) := fun j =>
-    (he j).prodMap hcl
-  have hGpi : Measurable fun (z : J → T × (Q → S)) j =>
-      Prod.map (e j) (fun (ξ : Q → S) k => c (ξ k)) (z j) :=
-    measurable_pi_iff.2 fun j => (hG j).comp (measurable_pi_apply j)
-  have hzip : Measurable fun (z : (J → T) × (J × Q → S)) j => (z.1 j, fun k => z.2 (j, k)) := by
-    fun_prop
-  change Measure.map ((fun (z : J → T × (Q → S)) j =>
-      Prod.map (e j) (fun (ξ : Q → S) k => c (ξ k)) (z j)) ∘
-    (fun (z : (J → T) × (J × Q → S)) j => (z.1 j, fun k => z.2 (j, k))) ∘
-      Prod.map (fun (τ : M → T) (j : J) => τ (ϕ j)) fun (Y : κ → S) (p : J × Q) => Y (β p)) _ = _
-  rw [← Measure.map_map hGpi (hzip.comp (hs₁.prodMap hs₂)),
-    ← Measure.map_map hzip (hs₁.prodMap hs₂), ← Measure.map_prod_map _ _ hs₁ hs₂,
-    (measurePreserving_restrict_infinitePi ν hϕ).map_eq,
-    pi_map_comp_of_injective (fun _ : κ => μ) hβ,
-    h2, Measure.pi_map_pi fun j => (hG j).aemeasurable]
-  refine congrArg Measure.pi (funext fun j => ?_)
-  rw [← Measure.map_prod_map _ _ (he j) hcl, hν, map_pi_eq_self_of_ae_eq_self hc hcμ]
+  have h1 := (measurePreserving_restrict_infinitePi ν hϕ).prod
+    (measurePreserving_pi_comp_injective μ hβ)
+  have hν' (j : J) : IsProbabilityMeasure ν' :=
+    hν j ▸ (Measure.isProbabilityMeasure_map_iff (he j).aemeasurable).2 inferInstance
+  have h3 := measurePreserving_pi (fun _ : J => ν.prod (Measure.pi fun _ : Q => μ))
+    (fun _ : J => ν'.prod (Measure.pi fun _ : Q => μ))
+    (hν := fun j => have := hν' j; inferInstance)
+    fun j => have := hν' j; MeasurePreserving.prod ⟨he j, hν j⟩
+      ⟨by fun_prop, map_pi_eq_self_of_ae_eq_self hc hcμ⟩
+  exact (h3.comp (h2.comp h1)).map_eq
 
 end MeasureTheory.Measure

@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConicCaratheodory
 public import LeanMachineLearning.Optimization.Lasso.Basic
-import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefInnerInverse
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -224,63 +223,36 @@ lemma locallyLipschitzOnCompacts_of_scaledDual_lipschitz
         exact hlip μ hμ ν hν
     _ = _ := by ring
 
-/--
-The seminorm induced by an explicit matrix used as `M†`.
+/-- The seminorm `‖x‖_{M†} = √⟪x, M† x⟫` of a matrix `M†`.
 
-This avoids hallucinating a Mathlib Moore-Penrose pseudoinverse API.  Once the
-project has a canonical pseudoinverse object for finite-dimensional matrices,
-the parameter `Mdagger` should be instantiated with that matrix.
--/
+It is used for a positive semidefinite `M†` with `M M† M = M`, such as the Moore–Penrose inverse
+of a positive semidefinite matrix `M`. Then `‖M y‖_{M†} = √⟪y, M y⟫` for every `y`
+(`pseudoInverse_inner_prop`), so on the range of `M` the seminorm does not depend on the choice of
+`M†`. The maximum with `0` in the definition only matters if `M†` is not positive semidefinite. -/
 noncomputable def pseudoInverseSeminorm
     (Mdagger : Matrix ι ι ℝ) (x : EuclideanSpace ℝ ι) : ℝ :=
   Real.sqrt (max 0 (inner ℝ x (matVec Mdagger x)))
 
-/-- The properties of `M†` actually used by the Lasso proof.
-
-Mathlib currently has no canonical Moore--Penrose inverse for these real
-matrices. Rather than accepting an unconstrained matrix called `Mdagger`, this
-predicate records positivity and the generalized-inverse identity on
-`range(M)`. The Moore--Penrose inverse of a symmetric PSD matrix satisfies both
-properties (via its spectral decomposition); see Barata--Hussein,
-*The Moore--Penrose Pseudoinverse: A Tutorial Review of the Theory*
-<https://arxiv.org/abs/1110.6882> and the four Penrose equations summarized at
-<https://en.wikipedia.org/wiki/Moore%E2%80%93Penrose_inverse>.
--/
-structure IsPSDRangeInverse (M Mdagger : Matrix ι ι ℝ) : Prop where
-  psd : IsPositiveSemidefinite Mdagger
-  range_inverse :
-    ∀ v : EuclideanSpace ℝ ι,
-      matVec M (matVec Mdagger (matVec M v)) = matVec M v
-
-/-- A symmetric positive-semidefinite matrix has a pseudoinverse that is also positive-semidefinite
-and acts as a generalized inverse on its range. It is obtained by inverting the nonzero eigenvalues
-of `M` (`Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`).
-See https://arxiv.org/abs/1110.6882 for the spectral construction. -/
-lemma exists_psd_range_inverse (M : Matrix ι ι ℝ)
-    (h_psd : IsPositiveSemidefinite M) :
-    ∃ Mdagger : Matrix ι ι ℝ, IsPSDRangeInverse M Mdagger := by
-  have hinner (A : Matrix ι ι ℝ) (x : EuclideanSpace ℝ ι) :
-      inner ℝ x (matVec A x) = star x.ofLp ⬝ᵥ A *ᵥ x.ofLp := by
-    simp [matVec, euclideanOf, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-  have hM : M.PosSemidef := .of_dotProduct_mulVec_nonneg (by simpa using h_psd.symm) fun x =>
-    (h_psd.nonneg (euclideanOf x)).trans_eq (hinner M _)
-  obtain ⟨B, hB, hMB⟩ := hM.exists_posSemidef_mul_mul_eq_self
-  refine ⟨B, ⟨by simpa using hB.isHermitian, fun x => ?_⟩, fun v => ?_⟩
-  · exact (hB.dotProduct_mulVec_nonneg x.ofLp).trans_eq (hinner B x).symm
-  · have h : M *ᵥ (B *ᵥ (M *ᵥ v.ofLp)) = M *ᵥ v.ofLp := by
-      rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hMB]
-    exact congrArg euclideanOf h
+/-- The identity `M M† M = M`, applied to a vector. -/
+lemma matVec_matVec_matVec_eq {M Mdagger : Matrix ι ι ℝ} (h : M * Mdagger * M = M)
+    (v : EuclideanSpace ℝ ι) : matVec M (matVec Mdagger (matVec M v)) = matVec M v := by
+  have h' : M *ᵥ (Mdagger *ᵥ (M *ᵥ v.ofLp)) = M *ᵥ v.ofLp := by
+    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, h]
+  exact congrArg euclideanOf h'
 
 /--
 Regularity package for the unique dual solution of the parametric LCP.
 This abstracts the three conclusions of Lemma 4.11: absolute continuity
 (represented here by local Lipschitz continuity), derivative in `Span M`, and a
-uniform derivative bound in the `M†` seminorm used in `docs/Lasso.md`.
+uniform derivative bound in the `M†` seminorm used in `docs/Lasso.md`. The matrix `M†` is not
+arbitrary: it is positive semidefinite and satisfies `M M† M = M`. Such a matrix exists by
+`Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`.
 -/
 structure ParametricLCPDualRegular
     (M Mdagger : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (w : ℝ → EuclideanSpace ℝ ι) : Prop where
-  inverse_spec : IsPSDRangeInverse M Mdagger
+  inverse_psd : Mdagger.PosSemidef
+  inverse_spec : M * Mdagger * M = M
   is_dual_solution :
     ∃ z : ℝ → EuclideanSpace ℝ ι,
       ∀ μ, 0 ≤ μ → isLCP M (parametricLcpQ r lambda μ) (z μ) (w μ)
@@ -478,14 +450,14 @@ This exactly matches the LCP formulation.
 lemma pos_lasso_is_lcp
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (x : EuclideanSpace ℝ ι)
-    (hM_psd : IsPositiveSemidefinite M) :
+    (hM_psd : M.PosSemidef) :
     IsPositiveLassoMinimizer M r lambda μ x ↔
     ∃ v : EuclideanSpace ℝ ι, isLCP M (lcpQ r lambda μ) x v := by
   constructor
   · intro hmin
     have := Classical.decEq ι
     have hx := hmin.1
-    have hgrad := inner_gradient_nonneg_of_isPositiveLassoMinimizer hM_psd.symm hmin
+    have hgrad := inner_gradient_nonneg_of_isPositiveLassoMinimizer hM_psd.isHermitian.isSymm hmin
     refine ⟨matVec M x + lcpQ r lambda μ, add_comm _ _, fun i => ?_, hx, le_antisymm ?_ ?_⟩
     · rw [← inner_single]
       exact hgrad _ fun t h0 _ => nonnegative_add_t_single x hx i t h0.le
@@ -496,9 +468,9 @@ lemma pos_lasso_is_lcp
     · exact hgrad x fun t h0 _ => nonnegative_add_t_self x hx t (by linarith)
   · rintro ⟨v, rfl, hv, hx, hvx⟩
     refine ⟨hx, fun y hy => sub_nonneg.1 ?_⟩
-    have hquad := hM_psd.nonneg (y - x)
+    have hquad := inner_matVec_self_nonneg hM_psd (y - x)
     have hlin := inner_nonneg_of_nonnegative hv hy
-    have hexp := quadratic_expansion M (lcpQ r lambda μ) x y hM_psd.symm
+    have hexp := quadratic_expansion M (lcpQ r lambda μ) x y hM_psd.isHermitian.isSymm
     rw [add_comm (matVec M x), inner_sub_right, hvx] at hexp
     rw [positiveLassoObjective_eq M r lambda μ y hy, positiveLassoObjective_eq M r lambda μ x hx,
       hexp]
@@ -650,7 +622,8 @@ lemma pos_lasso_achieves_minimum
   obtain ⟨hpsd, ⟨y, hy⟩, hlambda⟩ := hdata
   have hα : 0 < lambda + 1 / μ := by positivity
   have hbound (x : EuclideanSpace ℝ ι) (hx : Nonnegative x) :=
-    positive_lasso_lower_bound M r y lambda μ hpsd.symm hy hpsd.nonneg hlambda hμ x hx
+    positive_lasso_lower_bound M r y lambda μ hpsd.isHermitian.isSymm hy
+      (inner_matVec_self_nonneg hpsd) hlambda hμ x hx
   have hzero : positiveLassoObjective M r lambda μ 0 = 0 := by
     simp [positiveLassoObjective, lassoObjective, quadraticLoss]
   have hclosed : IsClosed {x : EuclideanSpace ℝ ι | Nonnegative x} := by
@@ -679,7 +652,7 @@ Proof: For any z, PSD implies 0 ≤ ⟨d + t·z, M(d + t·z)⟩ = 2t·⟨d, M z�
 (since ⟨d, M d⟩ = 0). This quadratic in t is ≥ 0 for all t, forcing the linear term
 coefficient ⟨d, M z⟩ = 0. Taking z = M d and using symmetry gives ‖M d‖² = 0. -/
 lemma psd_zero_quadratic_imp_zero
-    (M : Matrix ι ι ℝ) (hM_psd : IsPositiveSemidefinite M) (d : EuclideanSpace ℝ ι)
+    (M : Matrix ι ι ℝ) (hM_psd : M.PosSemidef) (d : EuclideanSpace ℝ ι)
     (h_zero : inner ℝ d (matVec M d) = 0) : matVec M d = 0 := by
   -- Expansion of the quadratic form
   have h_expand (z : EuclideanSpace ℝ ι) (t : ℝ) :
@@ -688,14 +661,14 @@ lemma psd_zero_quadratic_imp_zero
     rw [matVec_add, matVec_smul_eq]
     simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
       add_assoc, mul_assoc,
-      inner_matVec_comm_of_isSymm M hM_psd.symm d z]
+      inner_matVec_comm_of_isSymm M hM_psd.isHermitian.isSymm d z]
     rw [real_inner_comm z (matVec M d)]
     ring
   -- From PSD, the quadratic form is nonnegative for all choices of z and t
   have h_psd_quad (z : EuclideanSpace ℝ ι) (t : ℝ) : 0 ≤
       inner ℝ d (matVec M d) + 2 * t * inner ℝ d (matVec M z) + t ^ 2 * inner ℝ z (matVec M z) := by
     rw [← h_expand z t]
-    exact hM_psd.nonneg (d + t • z)
+    exact inner_matVec_self_nonneg hM_psd (d + t • z)
   -- Simplify using h_zero
   have h_quad_simp (z : EuclideanSpace ℝ ι) (t : ℝ) :
       0 ≤ 2 * t * inner ℝ d (matVec M z) + t ^ 2 * inner ℝ z (matVec M z) := by
@@ -725,7 +698,8 @@ lemma psd_zero_quadratic_imp_zero
     linarith
   -- Take z = matVec M d, use symmetry to get ‖matVec M d‖² = 0
   have h_norm_zero : inner ℝ (matVec M d) (matVec M d) = 0 := by
-    rw [← h_zero_inner (matVec M d), inner_matVec_comm_of_isSymm M hM_psd.symm d (matVec M d)]
+    rw [← h_zero_inner (matVec M d),
+      inner_matVec_comm_of_isSymm M hM_psd.isHermitian.isSymm d (matVec M d)]
   rw [inner_self_eq_zero] at h_norm_zero
   exact h_norm_zero
 
@@ -742,7 +716,7 @@ private lemma lcp_inner_diff_nonpos
     inner_nonneg_of_nonnegative hv_nonneg hx'_nonneg]
 
 lemma psd_lcp_unique_dual
-    (M : Matrix ι ι ℝ) (hM_psd : IsPositiveSemidefinite M) (q : EuclideanSpace ℝ ι)
+    (M : Matrix ι ι ℝ) (hM_psd : M.PosSemidef) (q : EuclideanSpace ℝ ι)
     (x x' v v' : EuclideanSpace ℝ ι)
     (h1 : isLCP M q x v) (h2 : isLCP M q x' v') :
     v = v' := by
@@ -752,7 +726,7 @@ lemma psd_lcp_unique_dual
   have h_diff_eq : v' - v = matVec M d := by
     rw [hv_eq, hv'_eq, matVec_sub]; abel_nf
   have h_quad_zero : inner ℝ d (matVec M d) = 0 := by
-    have h_nonneg : 0 ≤ inner ℝ d (matVec M d) := hM_psd.nonneg d
+    have h_nonneg : 0 ≤ inner ℝ d (matVec M d) := inner_matVec_self_nonneg hM_psd d
     have h_nonpos : inner ℝ d (matVec M d) ≤ 0 := by
       have h := lcp_inner_diff_nonpos v v' x x'
         hv_nonneg hv'_nonneg hx_nonneg hx'_nonneg h_comp1 h_comp2
@@ -782,7 +756,7 @@ theorem lcp_exists_unique_dual
         isLCP M (lcpQ r lambda μ) x v →
         isLCP M (lcpQ r lambda μ) x' v' →
         v = v' := by
-  have hM_symm : M.IsSymm := hdata.psd.symm
+  have hM_symm : M.IsSymm := hdata.psd.isHermitian.isSymm
   -- Existence: get a positive lasso minimizer, then convert to LCP solution
   rcases pos_lasso_achieves_minimum M r lambda μ hdata hμ with ⟨x, hx_min⟩
   rcases (pos_lasso_is_lcp M r lambda μ x hdata.psd).mp hx_min with ⟨v, hv⟩
@@ -799,15 +773,15 @@ bilinear forms (`LinearMap.BilinForm.apply_sq_le_of_symm`). We only need to bump
 constant to `(∑ i, M i i) + 1` to get strict positivity, using that `⟨v, M v⟩ ≥ 0`.
 -/
 lemma psd_matrix_norm_sq_bound {ι : Type*} [Fintype ι] (M : Matrix ι ι ℝ)
-    (hM_psd : IsPositiveSemidefinite M) :
+    (hM_psd : M.PosSemidef) :
     ∃ C : ℝ, 0 < C ∧ ∀ (v : EuclideanSpace ℝ ι),
       ‖matVec M v‖ * ‖matVec M v‖ ≤ C * inner ℝ v (matVec M v) := by
-  refine ⟨(∑ i, M i i) + 1, by linarith [hM_psd.trace_nonnegative], fun v => ?_⟩
+  refine ⟨(∑ i, M i i) + 1, by linarith [show 0 ≤ ∑ i, M i i from hM_psd.trace_nonneg], fun v => ?_⟩
   calc
     ‖matVec M v‖ * ‖matVec M v‖ = ‖matVec M v‖ ^ 2 := by ring
     _ ≤ (∑ i, M i i) * inner ℝ v (matVec M v) := matVec_norm_sq_le_trace_mul M hM_psd v
     _ ≤ ((∑ i, M i i) + 1) * inner ℝ v (matVec M v) :=
-      mul_le_mul_of_nonneg_right (by linarith) (hM_psd.nonneg v)
+      mul_le_mul_of_nonneg_right (by linarith) (inner_matVec_self_nonneg hM_psd v)
 
 /-- Division of a solution `(z(μ), w(μ))` of the parametric LCP by `1 + μ λ` gives a solution of the
 LCP with constant term `𝟙 - s r`, where `s = μ / (1 + μ λ)`. -/
@@ -882,7 +856,7 @@ Pang, and Stone, *The Linear Complementarity Problem*, Chapter 1
 -/
 theorem parametric_lcp_eq_iff_of_small_mu
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
-    (hM_psd : IsPositiveSemidefinite M) (hμ : 0 ≤ μ)
+    (hM_psd : M.PosSemidef) (hμ : 0 ≤ μ)
     (hμ_small :
       μ < 1 / max ‖(WithLp.equiv ∞ _).symm (fun i => r i - lambda)‖ 1) :
     ∀ z w : EuclideanSpace ℝ ι,
@@ -904,7 +878,7 @@ theorem parametric_lcp_eq_iff_of_small_mu
       rw [← inner_add_left, ← h_w, h_ortho]
     rw [real_inner_comm z (matVec M z)] at h_inner_add
     have h_qz_nonpos : inner ℝ q z ≤ 0 := by
-      linarith [h_inner_add, hM_psd.nonneg z]
+      linarith [h_inner_add, inner_matVec_self_nonneg hM_psd z]
     have h_qz_nonneg : 0 ≤ inner ℝ q z :=
       inner_nonneg_of_pos_mul_nonneg q z hq_pos h_z_pos
     have h_qz_zero : inner ℝ q z = 0 := le_antisymm h_qz_nonpos h_qz_nonneg
@@ -927,7 +901,7 @@ need `∃!`.
 -/
 theorem parametric_lcp_unique_small_mu
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
-    (hM_psd : IsPositiveSemidefinite M) (hμ : 0 ≤ μ)
+    (hM_psd : M.PosSemidef) (hμ : 0 ≤ μ)
     (hμ_small :
       μ < 1 / max ‖(WithLp.equiv ∞ _).symm (fun i => r i - lambda)‖ 1) :
     ∃! p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
@@ -996,7 +970,7 @@ against Cottle--Pang--Stone
 -/
 theorem lcp_eq_iff_of_small_mu
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
-    (hM_psd : IsPositiveSemidefinite M) (hμ : 0 < μ)
+    (hM_psd : M.PosSemidef) (hμ : 0 < μ)
     (hμ_small :
       μ < 1 / max ‖(WithLp.equiv ∞ _).symm (fun i => r i - lambda)‖ 1) :
     ∀ x v : EuclideanSpace ℝ ι,
@@ -1074,7 +1048,7 @@ lemma scaled_dual_lipschitz
           inner_matVec_sub_le_of_scaled_lcp (hlcp μ hμ0) (hlcp ν hν0)
       _ ≤ |ds| * |inner ℝ r d| := (le_abs_self _).trans_eq (abs_mul _ _)
       _ ≤ |ds| * (‖y‖ * ‖matVec M d‖) := by
-          rw [← hy, ← inner_matVec_comm_of_isSymm M hM_psd.symm y d]
+          rw [← hy, ← inner_matVec_comm_of_isSymm M hM_psd.isHermitian.isSymm y d]
           gcongr
           exact abs_real_inner_le_norm _ _
   have hMd : ‖matVec M d‖ ≤ C * ‖y‖ * |ds| := by
@@ -1180,7 +1154,7 @@ of `scaledDualPath lambda w` equals `M ξ` and `⟨ξ, M ξ⟩ ≤ ⟨y, M y⟩`
 The proof uses the LCP complementarity to get `⟨Δz, M Δz⟩ ≤ Δs · ⟨r, Δz⟩`,
 the bound `|Δs|/h ≤ 1`, and an algebraic inequality for PSD matrices. -/
 lemma exists_xi_diff_quot_bound
-    (M : Matrix ι ι ℝ) (hM_psd : IsPositiveSemidefinite M)
+    (M : Matrix ι ι ℝ) (hM_psd : M.PosSemidef)
     (r y : EuclideanSpace ℝ ι) (hy : matVec M y = r)
     (lambda : ℝ) (hlambda_nonneg : 0 ≤ lambda)
     (z w : ℝ → EuclideanSpace ℝ ι)
@@ -1211,16 +1185,16 @@ lemma exists_xi_diff_quot_bound
   have hquad : inner ℝ d (matVec M d) ≤ (s (μ + h) - s μ) * inner ℝ r d :=
     inner_matVec_sub_le_of_scaled_lcp (hlcp _ hμh) (hlcp μ hμ_nonneg)
   have hrd : 0 ≤ inner ℝ r d :=
-    nonneg_of_mul_nonneg_right ((hM_psd.nonneg d).trans hquad) hds
+    nonneg_of_mul_nonneg_right ((inner_matVec_self_nonneg hM_psd d).trans hquad) hds
   have hyu : inner ℝ y (matVec M u) = h⁻¹ * inner ℝ r d := by
-    rw [inner_matVec_comm_of_isSymm M hM_psd.symm y u, hy, hu, real_inner_smul_right]
+    rw [inner_matVec_comm_of_isSymm M hM_psd.isHermitian.isSymm y u, hy, hu, real_inner_smul_right]
   have huu : inner ℝ u (matVec M u) ≤ α * inner ℝ y (matVec M u) := by
     calc inner ℝ u (matVec M u) = h⁻¹ * (h⁻¹ * inner ℝ d (matVec M d)) := by
           rw [hu, matVec_smul_eq, real_inner_smul_left, real_inner_smul_right]
       _ ≤ h⁻¹ * (h⁻¹ * ((s (μ + h) - s μ) * inner ℝ r d)) := by gcongr
       _ = α * inner ℝ y (matVec M u) := by rw [hyu, hα]; ring
-  rw [inner_matVec_add_smul_sq_eq M hM_psd.symm y u α]
-  exact quad_ineq α _ _ _ huu hα0 hα1 (hM_psd.nonneg y) (by rw [hyu]; positivity)
+  rw [inner_matVec_add_smul_sq_eq M hM_psd.isHermitian.isSymm y u α]
+  exact quad_ineq α _ _ _ huu hα0 hα1 (inner_matVec_self_nonneg hM_psd y) (by rw [hyu]; positivity)
 
 /--
 Derivative properties of the scaled dual path derived from the LCP structure.
@@ -1268,8 +1242,8 @@ lemma derivative_properties_of_lipschitz
       dsimp [pseudoInverseSeminorm]
       exact Real.sqrt_le_sqrt (max_le_max (le_refl 0) (by
         rw [hξ_eq, ← hy]
-        simpa [pseudoInverse_inner_prop M Mdagger hM_psd.symm h_mp ξ,
-          pseudoInverse_inner_prop M Mdagger hM_psd.symm h_mp y] using hξ_bound))
+        simpa [pseudoInverse_inner_prop M Mdagger hM_psd.isHermitian.isSymm h_mp ξ,
+          pseudoInverse_inner_prop M Mdagger hM_psd.isHermitian.isSymm h_mp y] using hξ_bound))
     · -- When not differentiable, the derivative is 0, and the bound holds trivially.
       rw [deriv_zero_of_not_differentiableAt h_diff]
       simp [pseudoInverseSeminorm, Real.sqrt_nonneg]
@@ -1291,17 +1265,18 @@ theorem parametric_lcp_dual_regular
     (z w : ℝ → EuclideanSpace ℝ ι)
     (hdata : ProblemData M r lambda)
     (hsol : ∀ μ : ℝ, 0 ≤ μ → isParametricLCP M r lambda μ (z μ) (w μ))
-    (hinverse : IsPSDRangeInverse M Mdagger) :
+    (hMdagger : Mdagger.PosSemidef) (hinverse : M * Mdagger * M = M) :
     ParametricLCPDualRegular M Mdagger r lambda w := by
   rcases hdata with ⟨hM_psd, hr_mem_span, hlambda_nonneg⟩
   rcases derivative_properties_of_lipschitz M Mdagger r lambda z w
-    ⟨hM_psd, hr_mem_span, hlambda_nonneg⟩ hsol hinverse.range_inverse with
-      ⟨h_span, h_bound⟩
+    ⟨hM_psd, hr_mem_span, hlambda_nonneg⟩ hsol
+      (matVec_matVec_matVec_eq hinverse) with ⟨h_span, h_bound⟩
   have hw_lipschitz : LocallyLipschitzOnCompacts w :=
     locallyLipschitzOnCompacts_of_scaledDual_lipschitz lambda hlambda_nonneg w
       (scaled_dual_lipschitz M r lambda z w ⟨hM_psd, hr_mem_span, hlambda_nonneg⟩ hsol)
   exact
-    { inverse_spec := hinverse
+    { inverse_psd := hMdagger
+      inverse_spec := hinverse
       is_dual_solution := ⟨z, hsol⟩
       locally_lipschitz := hw_lipschitz
       absolutely_continuous := hw_lipschitz.absolutelyContinuous

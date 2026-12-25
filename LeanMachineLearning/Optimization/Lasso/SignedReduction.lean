@@ -166,8 +166,8 @@ lemma quadraticLoss_splitDifference_eq
 /-- The signed-to-positive augmentation preserves the standing problem-data
 assumptions.
 
-For `y=(y⁺,y⁻)`, the augmented quadratic form is
-`⟨y, M̃y⟩ = ⟨y⁺-y⁻, M(y⁺-y⁻)⟩`, hence is nonnegative. If `r=Mq`, then
+The augmented matrix is `M̃ = Bᵀ M B` with `B = (1, -1)`, that is
+`⟨y, M̃y⟩ = ⟨y⁺-y⁻, M(y⁺-y⁻)⟩` for `y=(y⁺,y⁻)`, so it is positive semidefinite. If `r=Mq`, then
 `(r,-r)=M̃(q,0)`, and the penalty parameter is unchanged. This is the block
 calculation in Section 5.1.1 of <https://arxiv.org/abs/2509.18766>, consistent
 with the standard PSD characterization by quadratic forms in
@@ -177,23 +177,15 @@ theorem augmented_problem_data
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (hdata : ProblemData M r lambda) :
     ProblemData (augmentedMatrix M) (augmentedVector r) lambda := by
-  have hM_symm : M.IsSymm := hdata.psd.symm
-  refine ⟨⟨augmentedMatrix_isSymm M hM_symm, fun y => ?_⟩, ?_, hdata.lambda_nonneg⟩
-  · -- PSD: specializing `quadraticLoss_splitDifference_eq` at `r = 0` isolates the
-    -- quadratic-form identity `⟨y, M̃y⟩ = ⟨splitDifference y, M (splitDifference y)⟩`.
-    have hquad : inner ℝ y (matVec (augmentedMatrix M) y) =
-        inner ℝ (splitDifference y) (matVec M (splitDifference y)) := by
-      have h := quadraticLoss_splitDifference_eq M (0 : EuclideanSpace ℝ ι) y
-      have haug0 : augmentedVector (0 : EuclideanSpace ℝ ι) = 0 := by
-        ext j
-        cases j with
-        | inl i => simp [augmentedVector]
-        | inr i => simp [augmentedVector]
-      rw [quadraticLoss, quadraticLoss, haug0, inner_zero_left, inner_zero_left, sub_zero,
-        sub_zero] at h
-      linarith [h]
-    rw [hquad]
-    exact hdata.psd.nonneg (splitDifference y)
+  classical
+  refine ⟨?_, ?_, hdata.lambda_nonneg⟩
+  · -- `M̃ = Bᵀ M B` for the block matrix `B = (1, -1)`, whose product with `y` is `y⁺ - y⁻`.
+    obtain ⟨B, hB⟩ : ∃ B : Matrix ι (ι ⊕ ι) ℝ, B = Matrix.fromCols 1 (-1) := ⟨_, rfl⟩
+    have h : augmentedMatrix M = B.conjTranspose * M * B := by
+      rw [hB, Matrix.conjTranspose_fromCols_eq_fromRows_conjTranspose, Matrix.fromRows_mul,
+        Matrix.fromRows_mul_fromCols]
+      simp [augmentedMatrix_def]
+    exact h ▸ hdata.psd.conjTranspose_mul_mul_same _
   · -- `r = Mq` lifts to `augmentedVector r = augmentedMatrix M · (q, 0)`.
     obtain ⟨q, hq⟩ := hdata.r_mem_span
     refine ⟨euclideanOf (Sum.elim q 0), ?_⟩

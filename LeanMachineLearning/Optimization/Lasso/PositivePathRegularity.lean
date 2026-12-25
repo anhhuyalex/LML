@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.Optimization.Lasso.Bounds.Delta
 public import LeanMachineLearning.Optimization.Lasso.Bounds.ParametricPathLipschitz
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefInnerInverse
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
 
 /-!
@@ -158,7 +159,7 @@ At `μ = 0`, `z(0) = 0 * x(0) = 0`.
 private lemma positive_lasso_minimizer_eq_zero_of_small_mu
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (x : EuclideanSpace ℝ ι)
-    (hM_psd : IsPositiveSemidefinite M)
+    (hM_psd : M.PosSemidef)
     (hμ_pos : 0 < μ)
     (hμ_small : μ < 1 / max ‖(WithLp.equiv ∞ _).symm (fun i => r i - lambda)‖ 1)
     (hx_min : IsPositiveLassoMinimizer M r lambda μ x) : x = 0 := by
@@ -270,7 +271,7 @@ to the `parametricLcpQ` LCP. This corresponds to setting `w = μ v` where `v` is
 lemma exists_parametric_lcp_solution_for_positive_lasso
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (hM_psd : IsPositiveSemidefinite M)
+    (hM_psd : M.PosSemidef)
     (hμ : 0 < μ)
     (hx_lasso : IsPositiveLassoMinimizer M r lambda μ (x_lasso μ)) :
     ∃ w : EuclideanSpace ℝ ι, isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) w := by
@@ -323,10 +324,10 @@ lemma dual_certificate_regularity
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (w : ℝ → EuclideanSpace ℝ ι)
     (hdata : ProblemData M r lambda)
-    (hinverse : IsPSDRangeInverse M Mdagger)
+    (hMdagger : Mdagger.PosSemidef) (hinverse : M * Mdagger * M = M)
     (hsol : ∀ μ ≥ 0, isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ)) :
     ParametricLCPDualRegular M Mdagger r lambda w :=
-  parametric_lcp_dual_regular M Mdagger r lambda _ _ hdata hsol hinverse
+  parametric_lcp_dual_regular M Mdagger r lambda _ _ hdata hsol hMdagger hinverse
 
 /-- Construct the auxiliary Moore--Penrose/LCP data from the selected positive
 Lasso minimizer path.
@@ -340,8 +341,8 @@ Boyd--Vandenberghe <https://web.stanford.edu/~boyd/cvxbook/>, and the spectral
 construction of the pseudoinverse in <https://arxiv.org/abs/1110.6882>.
 
 Informal Proof Outline:
-1. By `exists_psd_range_inverse`, let `Mdagger` be a matrix satisfying
-   `IsPSDRangeInverse M Mdagger`.
+1. By `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`, let `Mdagger` be a positive
+   semidefinite matrix with `M * Mdagger * M = M`.
 2. For each `μ > 0`, `lcp_exists_unique_dual` gives a unique dual slack `v(μ)`
    such that `isLCP M (lcpQ r lambda μ) (x(μ)) (v(μ))` holds. Let `w(μ) = μ v(μ)`.
 3. For `μ = 0`, set `w(0) = parametricLcpQ r lambda 0 = 1`.
@@ -360,7 +361,7 @@ theorem exists_dual_certificate_for_positive_path
       ParametricLCPDualRegular M Mdagger r lambda w ∧
         ∀ μ, 0 ≤ μ →
           isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ) := by
-  rcases exists_psd_range_inverse M hdata.psd with ⟨Mdagger, hinverse⟩
+  obtain ⟨Mdagger, hMdagger, hinverse⟩ := hdata.psd.exists_posSemidef_mul_mul_eq_self
   use Mdagger
   -- Construct w piecewise using Classical.choose
   have hw_pos : ∀ μ > 0, ∃ w, isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) w :=
@@ -385,7 +386,7 @@ theorem exists_dual_certificate_for_positive_path
     · exfalso
       exact h_zero (le_antisymm (not_lt.1 h_pos) hμ)
   constructor
-  · exact dual_certificate_regularity M Mdagger r lambda x_lasso w hdata hinverse hsol
+  · exact dual_certificate_regularity M Mdagger r lambda x_lasso w hdata hMdagger hinverse hsol
   · exact hsol
 
 /-- Extends coordinatewise monotonicity of `μ ↦ μ x(μ)` from `(0,∞)` (as given by the

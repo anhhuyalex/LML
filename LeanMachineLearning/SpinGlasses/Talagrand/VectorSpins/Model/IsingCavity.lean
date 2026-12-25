@@ -229,38 +229,22 @@ theorem skVectorCavityAverage_ising_eq (N n : ℕ) (β q h t : ℝ) (ht0 : 0 ≤
       ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
         (E (Real.arccos (Real.sqrt t)) ω.1 ω.2)) :=
     fun ω => skVectorCavityGibbs_ising_eq N β q h t ht0 ht1 ω.1 ω.2 f
-  have hYm : ∀ u : Fin 1, Measurable (fun ω : (FinPairs N → ℝ) × (Fin N → ℝ) × ℝ =>
-      β * Real.sqrt q * ω.2.2) :=
-    fun _ => measurable_const.mul (measurable_snd.comp measurable_snd)
-  have h_int_vec : Integrable (fun ω : (FinPairs N → ℝ) × (Fin N → ℝ) × ℝ =>
-      ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ ∂(Measure.pi fun _ : Fin n =>
-        (Measure.pi fun _ : Fin (N + 1) =>
-          Measure.count.tilted (fun ε : ℤˣ => h * ((ε : ℤ) : ℝ))).tilted
-            (skVectorCavityEnergy ξ₁ N β (fun _ _ => 1) (fun _ _ => q)
-              (fun p => ω.1 p) (fun i => ω.2.1 i) (fun _ => β * Real.sqrt q * ω.2.2) t)))
-      ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) :=
-    integrable_skVectorCavityGibbs
-      (μ := Measure.count.tilted (fun ε : ℤˣ => h * ((ε : ℤ) : ℝ)))
-      ξ₁ (fun u => measurable_of_finite _) N β (fun _ _ => 1) (fun _ _ => q)
-      (P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)))
-      (fun p ω => ω.1 p) (fun i ω => ω.2.1 i) (fun _ ω => β * Real.sqrt q * ω.2.2)
-      (fun p => (measurable_pi_apply p).comp measurable_fst)
-      (fun i => ((measurable_pi_apply i).comp measurable_fst).comp measurable_snd)
-      hYm
-      t f (measurable_of_finite _) (M := ∑ σ, |f σ|)
-      (fun σ => Finset.single_le_sum (f := fun x => |f x|) (fun _ _ => abs_nonneg _)
-        (Finset.mem_univ σ))
-  have h_int_scal : Integrable (fun ω : (FinPairs N → ℝ) × (Fin N → ℝ) × ℝ =>
-      ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (E (Real.arccos (Real.sqrt t)) ω.1 ω.2)))
-      ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) :=
-    h_int_vec.congr (ae_of_all _ h_gibbs)
+  have h_int := integrable_skVectorCavityGibbs
+    (μ := Measure.count.tilted (fun ε : ℤˣ => h * ((ε : ℤ) : ℝ)))
+    ξ₁ (fun u => measurable_of_finite _) N β (fun _ _ => 1) (fun _ _ => q)
+    (P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+      ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)))
+    (fun p ω => ω.1 p) (fun i ω => ω.2.1 i) (fun _ ω => β * Real.sqrt q * ω.2.2)
+    (fun p => (measurable_pi_apply p).comp measurable_fst)
+    (fun i => ((measurable_pi_apply i).comp measurable_fst).comp measurable_snd)
+    (fun _ => measurable_const.mul (measurable_snd.comp measurable_snd))
+    t f (measurable_of_finite _) (M := ∑ σ, |f σ|)
+    (fun σ => Finset.single_le_sum (f := fun x => |f x|) (fun _ _ => abs_nonneg _)
+      (Finset.mem_univ σ))
   rw [integral_congr_ae (ae_of_all _ h_gibbs)]
   exact MeasureTheory.integral_prod (fun ω => ∫ σ, f σ ∂(Measure.pi fun _ : Fin n =>
-    Measure.count.tilted (E (Real.arccos (Real.sqrt t)) ω.1 ω.2))) h_int_scal
+    Measure.count.tilted (E (Real.arccos (Real.sqrt t)) ω.1 ω.2)))
+      (h_int.congr (ae_of_all _ h_gibbs))
 
 /-! ### S7. Derivative transfer (Milestones A2 and A3) -/
 
@@ -314,21 +298,10 @@ theorem hasDerivAt_ising_cavity_path_of_vector (N n : ℕ) (β q h t : ℝ)
     (fun _ _ => rfl) f (measurable_of_finite _)
     (fun σ => Finset.single_le_sum (f := fun x => |f x|) (fun _ _ => abs_nonneg _)
       (Finset.mem_univ σ)) hG ht.1 ht.2
-  have heq : (fun u =>
-      ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-            (E (Real.arccos (Real.sqrt u)) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =ᶠ[𝓝 t]
-      (fun s => ∫ ω, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ ∂(Measure.pi fun _ : Fin n =>
-        (Measure.pi fun _ : Fin (N + 1) => μ_h).tilted (skVectorCavityEnergy ξ₁ N β
-          (fun _ _ => 1) (fun _ _ => q) (fun p => ω.1 p) (fun i => ω.2.1 i)
-          (fun _ => β * Real.sqrt q * ω.2.2) s)) ∂P) := by
-    filter_upwards [Ioo_mem_nhds ht.1 ht.2] with u hu
-    exact (skVectorCavityAverage_ising_eq N n β q h u hu.1.le hu.2.le f).symm
-  have hd := hd_vec.congr_of_eventuallyEq heq
-  simpa only [Fintype.card_fin] using hd
+  simp only [Fintype.card_fin] at hd_vec
+  refine hd_vec.congr_of_eventuallyEq ?_
+  filter_upwards [Ioo_mem_nhds ht.1 ht.2] with u hu
+  exact (skVectorCavityAverage_ising_eq N n β q h u hu.1.le hu.2.le f).symm
 
 /-- **Milestone A3: The vector derivative value equals the scalar derivative value.** -/
 theorem ising_cavity_path_deriv_eq_scalar (N n : ℕ) (β q h t : ℝ)

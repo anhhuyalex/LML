@@ -201,7 +201,7 @@ theorem lasso_connection_approx
     (signed_initialization_nondegenerate_iff β γ).mpr hβγ
   have hu_aug : ∀ ε > 0, posDlnGradientFlow (augmentedMatrix M) (augmentedVector r) lambda ε
       (signedToPositiveInitialization β γ) (u_pos ε) :=
-    fun ε hε => dln_dynamics_reduction M r lambda hdata.psd.symm β γ w ε (hw ε hε)
+    fun ε hε => dln_dynamics_reduction M r lambda hdata.psd.isHermitian.isSymm β γ w ε (hw ε hε)
   have hy_pos : ∀ μ > 0,
       IsPositiveLassoMinimizer (augmentedMatrix M) (augmentedVector r) lambda μ (y μ) :=
     fun μ hμ => lasso_minimizer_to_augmented_positive_minimizer M r lambda μ (x_lasso μ)
@@ -285,7 +285,7 @@ theorem lasso_connection_monotone
     (signed_initialization_nondegenerate_iff β γ).mpr hβγ
   have hu_aug : ∀ ε > 0, posDlnGradientFlow (augmentedMatrix M) (augmentedVector r) lambda ε
       (signedToPositiveInitialization β γ) (u_pos ε) :=
-    fun ε hε => dln_dynamics_reduction M r lambda hdata.psd.symm β γ w ε (hw ε hε)
+    fun ε hε => dln_dynamics_reduction M r lambda hdata.psd.isHermitian.isSymm β γ w ε (hw ε hε)
   have hy_pos : ∀ μ > 0,
       IsPositiveLassoMinimizer (augmentedMatrix M) (augmentedVector r) lambda μ (y μ) :=
     fun μ hμ => lasso_minimizer_to_augmented_positive_minimizer M r lambda μ (x_lasso μ)

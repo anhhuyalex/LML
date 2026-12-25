@@ -529,11 +529,11 @@ theorem posEffectiveParameter_ne_zero
 -- Shared by `pos_trajectory_matVec_uniform_bound` and `pos_trajectory_uniform_bound`,
 -- both of which need this bound for the same `K := (1/2)⟨a, Ma⟩ + |⟨r, a⟩|`.
 private lemma quadraticLoss_smul_le_energy_bound
-    (M : Matrix ι ι ℝ) (r a : EuclideanSpace ℝ ι) (hM_psd : IsPositiveSemidefinite M)
+    (M : Matrix ι ι ℝ) (r a : EuclideanSpace ℝ ι) (hM_psd : M.PosSemidef)
     {ε : ℝ} (hε : 0 < ε) (hε_one : ε ≤ 1) :
     quadraticLoss M r (ε • a) ≤ (1 / 2 : ℝ) * inner ℝ a (matVec M a) + |inner ℝ r a| := by
   rw [quadraticLoss_smul]
-  have haa : 0 ≤ inner ℝ a (matVec M a) := hM_psd.nonneg a
+  have haa : 0 ≤ inner ℝ a (matVec M a) := inner_matVec_self_nonneg hM_psd a
   have hε_sq : ε ^ 2 ≤ 1 := by nlinarith
   have hquad :
       (1 / 2 : ℝ) * ε ^ 2 * inner ℝ a (matVec M a) ≤
@@ -570,9 +570,9 @@ theorem pos_trajectory_matVec_uniform_bound
   let A := (∑ i, M i i) * Q
   refine ⟨A + 2 + ‖r‖, ?_, ?_⟩
   · have hK : 0 ≤ K := add_nonneg
-      (mul_nonneg (by norm_num) (hdata.psd.nonneg a)) (abs_nonneg _)
+      (mul_nonneg (by norm_num) (inner_matVec_self_nonneg hdata.psd a)) (abs_nonneg _)
     have hQ : 0 ≤ Q := add_nonneg (mul_nonneg (by norm_num) hK) (abs_nonneg _)
-    have hA : 0 ≤ A := mul_nonneg hdata.psd.trace_nonnegative hQ
+    have hA : 0 ≤ A := mul_nonneg hdata.psd.trace_nonneg hQ
     positivity
   · intro ε hε hε_one t ht
     have hflow := hu ε hε
@@ -581,7 +581,7 @@ theorem pos_trajectory_matVec_uniform_bound
         posEffectiveParameter_zero_eq_smul_coordinateSquare M r 0 ε α (u ε) hflow hε.le
     have henergy : quadraticLoss M r (posEffectiveParameter (u ε) t) ≤ K := by
       have hmono :=
-        tiltedLoss_antitone_along_pos_flow M r 0 ε α (u ε) hflow hdata.psd.symm ht
+        tiltedLoss_antitone_along_pos_flow M r 0 ε α (u ε) hflow hdata.psd.isHermitian.isSymm ht
       have hinit : quadraticLoss M r (ε • a) ≤ K :=
         quadraticLoss_smul_le_energy_bound M r a hdata.psd hε hε_one
       have hmono_loss :
@@ -592,14 +592,14 @@ theorem pos_trajectory_matVec_uniform_bound
     let x := posEffectiveParameter (u ε) t
     let z := x - y
     have hz_energy : inner ℝ z (matVec M z) ≤ Q := by
-      rw [quadraticLoss_complete_square M r x y hdata.psd.symm hy]
+      rw [quadraticLoss_complete_square M r x y hdata.psd.isHermitian.isSymm hy]
       have hxy : quadraticLoss M r x ≤ K := henergy
       dsimp [Q]
       linarith [le_abs_self (inner ℝ y (matVec M y))]
     have hK : 0 ≤ K := add_nonneg
-      (mul_nonneg (by norm_num) (hdata.psd.nonneg a)) (abs_nonneg _)
+      (mul_nonneg (by norm_num) (inner_matVec_self_nonneg hdata.psd a)) (abs_nonneg _)
     have hQ : 0 ≤ Q := add_nonneg (mul_nonneg (by norm_num) hK) (abs_nonneg _)
-    have htrace : 0 ≤ ∑ i, M i i := hdata.psd.trace_nonnegative
+    have htrace : 0 ≤ ∑ i, M i i := hdata.psd.trace_nonneg
     have hA : 0 ≤ A := mul_nonneg htrace hQ
     have hz_sq : ‖matVec M z‖ ^ 2 ≤ A :=
       (matVec_norm_sq_le_trace_mul M hdata.psd z).trans
@@ -1293,7 +1293,7 @@ flow, and completing the square bounds the quadratic loss from below; so `lambda
 which dominates `lambda * ‖x(t)‖`, is bounded by the initial energy. -/
 private lemma mul_norm_posEffectiveParameter_le {M : Matrix ι ι ℝ} {r y : EuclideanSpace ℝ ι}
     {lambda ε : ℝ} {α : EuclideanSpace ℝ ι} {u : ℝ → EuclideanSpace ℝ ι}
-    (hM : IsPositiveSemidefinite M) (hy : matVec M y = r) (hlam : 0 ≤ lambda)
+    (hM : M.PosSemidef) (hy : matVec M y = r) (hlam : 0 ≤ lambda)
     (hflow : posDlnGradientFlow M r lambda ε α u) (hε0 : 0 < ε) (hε1 : ε ≤ 1) {t : ℝ}
     (ht : 0 ≤ t) :
     lambda * ‖posEffectiveParameter u t‖ ≤
@@ -1303,13 +1303,14 @@ private lemma mul_norm_posEffectiveParameter_le {M : Matrix ι ι ℝ} {r y : Eu
   have hone : 0 ≤ inner ℝ (ones : EuclideanSpace ℝ ι) (coordinateSquare α) := by
     rw [← sum_eq_inner_ones]
     exact Finset.sum_nonneg fun i _ => mul_self_nonneg (α i)
-  have hmono := tiltedLoss_antitone_along_pos_flow M r lambda ε α u hflow hM.symm ht
+  have hmono := tiltedLoss_antitone_along_pos_flow M r lambda ε α u hflow hM.isHermitian.isSymm ht
   simp only [posEffectiveParameter_zero_eq_smul_coordinateSquare M r lambda ε α u hflow hε0.le,
     tiltedLoss, real_inner_smul_right] at hmono
   have hinit := quadraticLoss_smul_le_energy_bound M r (coordinateSquare α) hM hε0 hε1
   have hone' := mul_le_mul_of_nonneg_left (mul_le_of_le_one_left hone hε1) hlam
-  have hsquare := quadraticLoss_complete_square M r (posEffectiveParameter u t) y hM.symm hy
-  have hnonneg := hM.nonneg (posEffectiveParameter u t - y)
+  have hsquare := quadraticLoss_complete_square M r (posEffectiveParameter u t) y
+    hM.isHermitian.isSymm hy
+  have hnonneg := inner_matVec_self_nonneg hM (posEffectiveParameter u t - y)
   have hnorm := (norm_le_sum_of_nonnegative _ (posEffectiveParameter_nonnegative u t)).trans_eq
     (sum_eq_inner_ones _)
   linarith [mul_le_mul_of_nonneg_left hnorm hlam]
@@ -1343,7 +1344,8 @@ theorem pos_trajectory_uniform_bound
     intro ε hε0 hεε₀ t ht
     have hε_breg : ε ≤ ε₀breg := hεε₀.trans (min_le_left _ _)
     have hε1 : ε ≤ 1 := hεε₀.trans (min_le_right _ _)
-    have hchar := bregman_projection_characterization M r ε α (u ε) hdata.psd.symm hdata.r_mem_span
+    have hchar := bregman_projection_characterization M r ε α (u ε)
+      hdata.psd.isHermitian.isSymm hdata.r_mem_span
       (hu ε hε0)
       hε0 hα t
     have hzero_eq : posEffectiveParameter (u ε) 0 = ε • coordinateSquare α :=

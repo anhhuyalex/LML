@@ -165,7 +165,7 @@ lemma pos_delta_bound_1
 /-- The scaled lasso path `z(μ) = μ x(μ)` solves the parametric LCP for every `μ ≥ 0`, with the
 dual variable `M z(μ) - μ r + (1 + μ λ) 𝟙`. -/
 private lemma isParametricLCP_scaledPrimalPath {M : Matrix ι ι ℝ} {r : EuclideanSpace ℝ ι}
-    {lambda : ℝ} (hM : IsPositiveSemidefinite M) {x_lasso : ℝ → EuclideanSpace ℝ ι}
+    {lambda : ℝ} (hM : M.PosSemidef) {x_lasso : ℝ → EuclideanSpace ℝ ι}
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ)) {μ : ℝ} (hμ : 0 ≤ μ) :
     isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ)
       (matVec M (scaledPrimalPath x_lasso μ) - μ • r + (1 + μ * lambda) • ones) := by
@@ -201,7 +201,7 @@ lemma pos_delta_bound_2
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι) (s : ℝ)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
-    (hM_psd : IsPositiveSemidefinite M)
+    (hM_psd : M.PosSemidef)
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ)) :
@@ -357,11 +357,12 @@ private lemma pos_delta_bound_3_of_deriv_eq_zero_or_identities
   -- Coordinates of `xᵋ` are bounded, which bounds `wᵋ` from below by `-C_low / log (1 / ε)` and,
   -- through the integrated mirror equation, in absolute value by `C_w (1 + τ)`.
   have hu_pos : ∀ ε > 0, ∀ t i, posEffectiveParameter (u ε) t i ≠ 0 := fun ε hε =>
-    posEffectiveParameter_ne_zero M r lambda ε β (u ε) (hu ε hε) hε hβ hdata.psd.symm
+    posEffectiveParameter_ne_zero M r lambda ε β (u ε) (hu ε hε) hε hβ hdata.psd.isHermitian.isSymm
   obtain ⟨X, hX_pos, hX_ev⟩ := uniform_trajectory_coordinate_bound M r lambda β u hdata hβ hu
   obtain ⟨C_low, hC_low_pos, hW_low_ev⟩ := rescaled_mirror_lower_bound X u hX_ev hu_pos
   obtain ⟨C_w, _, hW_ev⟩ :=
-    rescaled_mirror_upper_bound M r lambda β u hdata.psd.symm hβ hu hu_pos X hX_pos hX_ev
+    rescaled_mirror_upper_bound M r lambda β u hdata.psd.isHermitian.isSymm hβ hu
+      hu_pos X hX_pos hX_ev
   have hC : 0 < max C_low C_w := lt_max_of_lt_left hC_low_pos
   refine ⟨max C_low C_w, hC, fun s hs => ?_⟩
   filter_upwards [hW_low_ev s hs, hW_ev s hs, Ioo_mem_nhdsGT one_pos] with ε hW_low hW hε τ hτ
@@ -684,7 +685,7 @@ private lemma positive_delta_complementarity_bound_of_neg_inner_mirror_le
   filter_upwards [h1 s hs, h2, h3 s hs, h4, Ioo_mem_nhdsGT one_pos] with ε h1ε h2ε h3ε h4ε hε
   filter_upwards [scaledPrimalPath_ae_differentiable hs h_regular] with τ h_diff hτ
   obtain ⟨hA, hB⟩ := positiveZ_deriv_nonneg x_lasso τ hτ.left h_regular
-  rw [deriv_pathDelta_eq hdata.psd.symm hβ (hu ε hε.1) hε (h_diff hτ)]
+  rw [deriv_pathDelta_eq hdata.psd.isHermitian.isSymm hβ (hu ε hε.1) hε (h_diff hτ)]
   linarith [h1ε τ hτ, h2ε τ hτ, h3ε τ hτ, h4ε τ hτ,
     pos_delta_alg_ineq (C1 := C1) (C3 := C3) (δ := δ) hε.1 hε.2 hA hB]
 

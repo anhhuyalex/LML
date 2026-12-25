@@ -39,35 +39,6 @@ namespace SpinGlasses
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The sum over the spins of `(∏ i ∈ S, σ i) exp (∑ i, σ i y i)`. -/
-private theorem sum_prod_spins_mul_exp [DecidableEq ι] (S : Finset ι) (y : ι → ℝ) :
-    ∑ σ : ι → ℤˣ, (∏ i ∈ S, ((σ i : ℤ) : ℝ)) * Real.exp (∑ i, ((σ i : ℤ) : ℝ) * y i) =
-      2 ^ Fintype.card ι * (∏ i ∈ S, Real.tanh (y i)) *
-        Real.exp (∑ i, Real.log (Real.cosh (y i))) := by
-  have h1 : ∀ σ : ι → ℤˣ, (∏ i ∈ S, ((σ i : ℤ) : ℝ)) * Real.exp (∑ i, ((σ i : ℤ) : ℝ) * y i) =
-      ∏ i, (if i ∈ S then ((σ i : ℤ) : ℝ) else 1) * Real.exp (((σ i : ℤ) : ℝ) * y i) := fun σ => by
-    rw [Finset.prod_mul_distrib, Real.exp_sum, Finset.prod_ite_mem, Finset.univ_inter]
-  simp only [h1]
-  rw [hypercube_sum_prod_eq_prod_add fun i s => (if i ∈ S then ((s : ℤ) : ℝ) else 1) *
-    Real.exp (((s : ℤ) : ℝ) * y i)]
-  have h2 : ∀ i, (if i ∈ S then (((1 : ℤˣ) : ℤ) : ℝ) else 1) * Real.exp ((((1 : ℤˣ) : ℤ) : ℝ) * y i)
-      +
-      (if i ∈ S then (((-1 : ℤˣ) : ℤ) : ℝ) else 1) * Real.exp ((((-1 : ℤˣ) : ℤ) : ℝ) * y i) =
-      2 * (if i ∈ S then Real.tanh (y i) else 1) * Real.exp (Real.log (Real.cosh (y i))) := fun i =>
-          by
-    rw [Real.exp_log (Real.cosh_pos _)]
-    by_cases hi : i ∈ S
-    · have := (Real.cosh_pos (y i)).ne'
-      simp only [hi, ite_true, Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq] at this ⊢
-      field_simp
-      simp
-      ring
-    · simp [hi, Real.cosh_eq]
-      ring
-  simp only [h2]
-  simp only [Finset.prod_mul_distrib, ← Real.exp_sum, Finset.prod_ite_mem, Finset.univ_inter]
-  simp
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- The Gaussian integral of the completed square: the weighted sum over the spins of
@@ -116,8 +87,8 @@ private theorem gaussian_integral_mul_sum_prod_spins [DecidableEq ι] (η : ι �
         rw [← integral_finsetSum _ fun σ _ => hint σ]
         refine integral_congr_ae (.of_forall fun z => ?_)
         simp only [mul_left_comm _ (Real.exp (-(β * Fintype.card ι / 2) * ‖z‖ ^ 2))]
-        rw [← Finset.mul_sum, sum_prod_spins_mul_exp]
-        simp only [sub_eq_neg_add, Real.exp_add, neg_mul]
+        rw [← Finset.mul_sum, Real.sum_prod_units_mul_exp_sum_eq, sub_eq_neg_add]
+        rw [Real.exp_add, ← neg_mul]
         ring
     _ = _ := integral_const_mul _ _
 

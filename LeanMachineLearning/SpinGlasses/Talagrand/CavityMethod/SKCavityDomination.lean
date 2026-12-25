@@ -169,16 +169,7 @@ theorem sk_cavity_path_square_le_exp_mul (N n : ℕ) (β q h : ℝ)
     (hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f s).continuousAt
   have hcontOn : ContinuousOn (fun u => Φ (Real.arccos (Real.sqrt u))) (Set.Icc 0 1) :=
     (hcont.comp (Real.continuous_arccos.comp Real.continuous_sqrt)).continuousOn
-  have hzero : Φ (Real.arccos (Real.sqrt 1)) = ∫ g : FinPairs (N + 1) → ℝ,
-        ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-            (fun a : Fin (N + 1) → ℤˣ =>
-              (Real.sqrt (N + 1))⁻¹ * β *
-                (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-              h * ∑ i : Fin (N + 1), (a i : ℝ)))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-    rw [Real.sqrt_one, Real.arccos_one]
-    exact integral_sk_cavity_path_zero N n β q h f
+  have hzero := integral_sk_cavity_path_zero N n β q h f
   have hkey : ∀ u ∈ Set.Ioo (0 : ℝ) 1, ∃ d,
       HasDerivAt (fun u => Φ (Real.arccos (Real.sqrt u))) d u ∧
       -(4 * (n : ℝ) ^ 2 * β ^ 2 * Φ (Real.arccos (Real.sqrt u))) ≤ d := fun u hu =>
@@ -187,17 +178,9 @@ theorem sk_cavity_path_square_le_exp_mul (N n : ℕ) (β q h : ℝ)
         (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) N n β q hq B
         (fun a => by fun_prop) f hf (Real.arccos (Real.sqrt u)))).trans (neg_abs_le _)⟩
   have hmain := le_exp_mul_endpoint_of_exists_hasDerivAt hcontOn hkey ht
-  rw [hzero] at hmain
-  have hnn : 0 ≤ ∫ g : FinPairs (N + 1) → ℝ,
-        ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-            (fun a : Fin (N + 1) → ℤˣ =>
-              (Real.sqrt (N + 1))⁻¹ * β *
-                (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-              h * ∑ i : Fin (N + 1), (a i : ℝ)))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-    integral_nonneg fun g => integral_nonneg fun σ => hf σ
-  refine hmain.trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_) hnn)
+  rw [Real.sqrt_one, Real.arccos_one, show Φ 0 = _ from hzero] at hmain
+  refine hmain.trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_)
+    (integral_nonneg fun g => integral_nonneg fun σ => hf σ))
   nlinarith [ht.1, sq_nonneg (n : ℝ), sq_nonneg β, mul_nonneg (sq_nonneg (n : ℝ)) (sq_nonneg β)]
 
 /-- **Lemma 1.6.4 for an arbitrary finite set of replicas.** The replica index type enters only

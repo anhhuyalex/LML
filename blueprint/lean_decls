@@ -1649,7 +1649,6 @@ Lasso.NonzeroCoordinates
 Lasso.hadamard
 Lasso.coordinateSquare
 Lasso.matVec
-Lasso.IsPositiveSemidefinite
 Lasso.InMatrixSpan
 Lasso.ProblemData
 Lasso.quadraticLoss
@@ -1713,7 +1712,6 @@ Lasso.coordinateDeriv
 Lasso.LocallyAbsolutelyContinuousOnNonnegativeCompacts
 Lasso.scaledDualPath
 Lasso.pseudoInverseSeminorm
-Lasso.IsPSDRangeInverse
 Lasso.ParametricLCPDualRegular
 Lasso.parametric_lcp_dual_regular
 Lasso.isLCPWithDerivatives

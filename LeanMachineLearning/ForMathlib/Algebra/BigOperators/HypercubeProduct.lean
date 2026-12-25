@@ -31,6 +31,7 @@ The identity holds for an arbitrary finite index type `ι` and an arbitrary comm
 * `hypercube_sum_prod_eq_prod_add`: the hypercube sum-product factorization.
 * `Real.sum_exp_sum_units_mul_eq_prod`, `Real.sum_exp_sum_units_mul_eq_exp_sum_log_cosh`: the
   partition function of independent signs in external fields.
+* `Real.sum_prod_units_mul_exp_sum_eq`: the correlations of independent signs in external fields.
 * `hypercube_sum_prod_erase_eq_prod_add`: singles out a coordinate `j : ι`.
 * `prod_one_add_mul_eq`: `∏ᵢ (1 + xᵢ eᵢ) = 2^|ι|` if all signs agree and `0` otherwise, the
   Walsh expansion of the indicator of a point of the hypercube (in any commutative ring).
@@ -82,6 +83,35 @@ theorem Real.sum_exp_sum_units_mul_eq_exp_sum_log_cosh (c : ι → ℝ) :
       2 ^ Fintype.card ι * Real.exp (∑ i, Real.log (Real.cosh (c i))) := by
   rw [Real.sum_exp_sum_units_mul_eq_prod, Real.exp_sum]
   simp_rw [Real.exp_log (Real.cosh_pos _), Finset.prod_mul_distrib]
+  simp
+
+/-- **Correlations of independent signs in external fields**: the sum over the hypercube of
+`(∏ i ∈ S, σ i) exp (∑ i, σ i x i)` is `∏ i ∈ S, tanh (x i)` times the partition function. -/
+theorem Real.sum_prod_units_mul_exp_sum_eq (S : Finset ι) (x : ι → ℝ) :
+    ∑ σ : ι → ℤˣ, (∏ i ∈ S, (σ i : ℝ)) * Real.exp (∑ i, (σ i : ℝ) * x i) =
+      2 ^ Fintype.card ι * (∏ i ∈ S, Real.tanh (x i)) *
+        Real.exp (∑ i, Real.log (Real.cosh (x i))) := by
+  have h1 : ∀ σ : ι → ℤˣ, (∏ i ∈ S, (σ i : ℝ)) * Real.exp (∑ i, (σ i : ℝ) * x i) =
+      ∏ i, (if i ∈ S then (σ i : ℝ) else 1) * Real.exp ((σ i : ℝ) * x i) := fun σ => by
+    rw [Finset.prod_mul_distrib, Real.exp_sum, Finset.prod_ite_mem, Finset.univ_inter]
+  have h2 : ∀ i, (if i ∈ S then ((1 : ℤˣ) : ℝ) else 1) * Real.exp (((1 : ℤˣ) : ℝ) * x i) +
+      (if i ∈ S then ((-1 : ℤˣ) : ℝ) else 1) * Real.exp (((-1 : ℤˣ) : ℝ) * x i) =
+      2 * (if i ∈ S then Real.tanh (x i) else 1) * Real.exp (Real.log (Real.cosh (x i))) :=
+    fun i => by
+      rw [Real.exp_log (Real.cosh_pos _)]
+      by_cases hi : i ∈ S
+      · rw [ite_eq_left hi, ite_eq_left hi, ite_eq_left hi, Real.tanh_eq_sinh_div_cosh]
+        rw [mul_assoc, div_mul_cancel₀ _ (Real.cosh_pos _).ne', Real.sinh_eq]
+        simp
+        ring
+      · simp [hi, Real.cosh_eq]
+        ring
+  simp only [h1]
+  rw [hypercube_sum_prod_eq_prod_add fun i s => (if i ∈ S then (s : ℝ) else 1) *
+    Real.exp ((s : ℝ) * x i)]
+  simp only [h2]
+  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, ← Real.exp_sum, Finset.prod_ite_mem,
+    Finset.univ_inter]
   simp
 
 /-- Hypercube sum-product with a singled-out coordinate `j : ι`. -/

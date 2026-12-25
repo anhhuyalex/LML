@@ -36,7 +36,10 @@ this equation in closed form, and its consequences.
   of the closed bulk; here `x` may also lie outside the bulk.
 * `norm_sub_le_mul_norm_add_inv_marchenkoPastur`: stability of the equation in the form
   `S = -1 / (α z S + z + α - 1)`, with an explicit constant.
-* `integral_log_add_marchenkoPastur`: the logarithmic potential.
+* `hasDerivAt_integral_log_add_of_mem_Icc`, `tendsto_integral_log_add_sub_log_of_mem_Icc`: the
+  derivative of the logarithmic potential `u ↦ ∫ log (x + u)` of any law on `[0, Λ]`, and its
+  behaviour at infinity.
+* `integral_log_add_marchenkoPastur`: the logarithmic potential of the Marchenko–Pastur law.
 -/
 
 @[expose] public section
@@ -180,6 +183,32 @@ theorem tendsto_inv_pi_mul_im_resolventTransform_marchenkoPastur (hα : 0 < α) 
   rw [hMP, resolventTransform_add_measure _ _ hz, add_im]
   ring
 
+/-- The substitution `P = a (z S + 1)`, `w = (z - 1 - a²) / a` turns the equation
+`S = -1 / (a² z S + z + a² - 1)` with an error into the semicircle equation `P = -1 / (w + P)`
+with an error. -/
+private theorem add_inv_add_eq_mul_error {a z S : ℂ} (ha : a ≠ 0)
+    (hD : a ^ 2 * z * S + z + a ^ 2 - 1 ≠ 0)
+    (hwP : (z - 1 - a ^ 2) / a + a * (z * S + 1) ≠ 0) :
+    a * (z * S + 1) + ((z - 1 - a ^ 2) / a + a * (z * S + 1))⁻¹ =
+      z * a * (S + (a ^ 2 * z * S + z + a ^ 2 - 1)⁻¹) *
+        (1 + a / ((z - 1 - a ^ 2) / a + a * (z * S + 1))) := by
+  set w : ℂ := (z - 1 - a ^ 2) / a with hw
+  set P : ℂ := a * (z * S + 1) with hP
+  set D : ℂ := a ^ 2 * z * S + z + a ^ 2 - 1 with hDdef
+  have hDwP : D = a * (w + P + a) := by
+    rw [hDdef, hw, hP]
+    field_simp
+    ring
+  have h1 : P ^ 2 + w * P + 1 = z * D * (S + D⁻¹) := by
+    rw [mul_add, mul_assoc z D, mul_assoc z D, mul_inv_cancel₀ hD]
+    rw [hDdef, hw, hP]
+    field_simp
+    ring
+  rw [show P + (w + P)⁻¹ = (P ^ 2 + w * P + 1) / (w + P) by field_simp; ring, h1]
+  generalize S + D⁻¹ = e
+  rw [hDwP]
+  field_simp
+
 /-- **Stability of the Marchenko–Pastur equation**: an approximate solution `S` of
 `S = -1 / (α z S + z + α - 1)` with `Im (z S) ≥ 0` is close to the Stieltjes transform of the
 law. The substitution `P = √α (z S + 1)` turns it into the semicircle equation. -/
@@ -216,17 +245,9 @@ theorem norm_sub_le_mul_norm_add_inv_marchenkoPastur {α : ℝ} (hα : 0 < α) {
     rw [add_im]
     exact (le_add_of_nonneg_right hPim).trans (le_abs_self _)
   have hwP0 : w + P ≠ 0 := norm_pos_iff.1 (hwim0.trans_le hwP)
-  have hDwP : D = a * (w + P + a) := by
-    rw [hD, hw, hP, ← hsq]
-    field_simp
-    ring
   have hPeq : P + (w + P)⁻¹ = z * a * e * (1 + a / (w + P)) := by
-    have h1 : P ^ 2 + w * P + 1 = z * D * e := by
-      rw [he, mul_add, mul_assoc z D, mul_assoc z D, mul_inv_cancel₀ hD0, hD, hw, hP, ← hsq]
-      field_simp
-      ring
-    rw [show P + (w + P)⁻¹ = (P ^ 2 + w * P + 1) / (w + P) by field_simp; ring, h1, hDwP]
-    field_simp
+    simp only [he, hD, hP, hw, ← hsq] at hD0 hwP0 ⊢
+    exact add_inv_add_eq_mul_error haC hD0 hwP0
   have hstab := Complex.norm_sub_le_mul_norm_add_neg_inv_add (z := w) (p := p) (s := P) hp hwim0
     hpim hPim
   have hC : 0 ≤ 1 + ‖p‖ / (-(p⁻¹).im) := by
@@ -267,6 +288,173 @@ theorem integral_inv_add_marchenkoPastur (hα : 0 < α) {u : ℝ} (hu : 0 < u) :
     ring
   · ring
 
+/-! ### The logarithmic potential -/
+
+section LogAdd
+
+variable {ν : Measure ℝ} [IsProbabilityMeasure ν] {Λ : ℝ}
+
+/-- For a law on `[0, Λ]` and `u > 0`, the function `log (x + u)` is bounded, hence integrable. -/
+theorem integrable_log_add_of_mem_Icc (hν : ∀ᵐ x ∂ν, x ∈ Icc 0 Λ) {u : ℝ} (hu : 0 < u) :
+    Integrable (fun x => Real.log (x + u)) ν := by
+  refine Integrable.of_mem_Icc (Real.log u) (Real.log (Λ + u)) (by fun_prop) ?_
+  filter_upwards [hν] with x hx
+  exact ⟨Real.log_le_log hu (by linarith [hx.1]),
+    Real.log_le_log (by linarith [hx.1]) (by linarith [hx.2])⟩
+
+/-- The derivative of the logarithmic potential `u ↦ ∫ log (x + u)` of a law on `[0, Λ]` is
+`∫ (x + u)⁻¹`. -/
+theorem hasDerivAt_integral_log_add_of_mem_Icc (hν : ∀ᵐ x ∂ν, x ∈ Icc 0 Λ) {u : ℝ} (hu : 0 < u) :
+    HasDerivAt (fun u => ∫ x, Real.log (x + u) ∂ν) (∫ x, (x + u)⁻¹ ∂ν) u := by
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (𝕜 := ℝ) (μ := ν)
+    (F := fun v x => Real.log (x + v)) (F' := fun v x => (x + v)⁻¹)
+    (bound := fun _ => 2 / u) (s := Ioi (u / 2)) (Ioi_mem_nhds (by linarith))
+    (Eventually.of_forall fun v =>
+      (Real.measurable_log.comp (measurable_add_const v)).aestronglyMeasurable)
+    (integrable_log_add_of_mem_Icc hν hu) (by fun_prop) ?_ (integrable_const _) ?_).2
+  all_goals filter_upwards [hν] with x hx v (hv : u / 2 < v)
+  · have hxv : u / 2 < x + v := by linarith [hx.1]
+    rw [norm_inv, Real.norm_of_nonneg (by linarith), ← inv_div u 2]
+    exact inv_anti₀ (by linarith) hxv.le
+  · have hxv : 0 < x + v := by linarith [hx.1]
+    simpa using ((hasDerivAt_id v).const_add x).log hxv.ne'
+
+/-- The logarithmic potential `∫ log (x + u)` of a law on `[0, Λ]` is `log u + o(1)` as
+`u → ∞`. -/
+theorem tendsto_integral_log_add_sub_log_of_mem_Icc (hν : ∀ᵐ x ∂ν, x ∈ Icc 0 Λ) :
+    Tendsto (fun u => ∫ x, Real.log (x + u) ∂ν - Real.log u) atTop (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (g := fun _ => (0 : ℝ))
+    (h := fun u => Λ * u⁻¹) tendsto_const_nhds
+    (by simpa using tendsto_inv_atTop_zero.const_mul Λ) ?_ ?_
+  all_goals
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
+    have hI := integrable_log_add_of_mem_Icc hν hu
+    have hsub : ∫ x, Real.log (x + u) ∂ν - Real.log u =
+        ∫ x, (Real.log (x + u) - Real.log u) ∂ν := by
+      rw [integral_sub hI (integrable_const _), integral_const, probReal_univ, one_smul]
+    rw [hsub]
+  · refine integral_nonneg_of_ae ?_
+    filter_upwards [hν] with x hx
+    simp only [Pi.zero_apply]
+    exact sub_nonneg.2 (Real.log_le_log hu (by linarith [hx.1]))
+  · refine (integral_mono_ae (hI.sub (integrable_const _))
+      (integrable_const (Λ * u⁻¹)) ?_).trans_eq (by simp)
+    filter_upwards [hν] with x hx
+    have hxu : 0 < x + u := by linarith [hx.1]
+    simp only [Pi.sub_apply]
+    rw [← Real.log_div hxu.ne' hu.ne']
+    refine (Real.log_le_sub_one_of_pos (div_pos hxu hu)).trans ?_
+    rw [add_div, div_self hu.ne', add_sub_cancel_right, ← div_eq_mul_inv]
+    exact div_le_div_of_nonneg_right hx.2 hu.le
+
+end LogAdd
+
+/-! In the next lemmas, `r u` is the positive root of `a u r² + (u + 1 - a) r = 1`, and
+`a⁻¹ log (1 + a r) + u r - log r - 1` is the claimed value of the logarithmic potential. -/
+
+section Root
+
+variable {a : ℝ}
+
+private theorem inv_root_eq (ha : 0 < a) {u r : ℝ} (hr : 0 < r)
+    (h : a * u * r ^ 2 + (u + 1 - a) * r = 1) : r⁻¹ = u + (1 + a * r)⁻¹ := by
+  have h2 : 0 < 1 + a * r := by positivity
+  field_simp
+  linear_combination -h
+
+private theorem root_unique (ha : 0 < a) {u q r : ℝ} (hu : 0 < u) (hq : 0 < q) (hr : 0 < r)
+    (hqe : a * u * q ^ 2 + (u + 1 - a) * q = 1) (hre : a * u * r ^ 2 + (u + 1 - a) * r = 1) :
+    q = r := by
+  have hfac : (q - r) * (a * u * (q + r) + (u + 1 - a)) = 0 := by linear_combination hqe - hre
+  have hb : 0 < a * u * q + (u + 1 - a) := pos_of_mul_pos_right (a := q) (by nlinarith) hq.le
+  have hpos : 0 < a * u * (q + r) + (u + 1 - a) := by
+    linarith [mul_pos (mul_pos ha hu) hr, mul_add (a * u) q r]
+  exact sub_eq_zero.1 ((mul_eq_zero.1 hfac).resolve_right hpos.ne')
+
+/-- The derivative of the closed form is the root itself: the closed form is stationary in `r`. -/
+private theorem hasDerivAt_log_potential_formula (ha : 0 < a) {r : ℝ → ℝ} {u : ℝ}
+    (hr : 0 < r u) (h : a * u * r u ^ 2 + (u + 1 - a) * r u = 1) (hd : DifferentiableAt ℝ r u) :
+    HasDerivAt (fun u => a⁻¹ * Real.log (1 + a * r u) + u * r u - Real.log (r u) - 1) (r u) u := by
+  have h2 : 0 < 1 + a * r u := by positivity
+  have hdr := hd.hasDerivAt
+  refine ((((((hdr.const_mul a).const_add 1).log h2.ne').const_mul a⁻¹).add
+    ((hasDerivAt_id' u).mul hdr)).sub (hdr.log hr.ne') |>.sub_const 1).congr_deriv ?_
+  have h3 : a⁻¹ * (a * deriv r u / (1 + a * r u)) = deriv r u * (1 + a * r u)⁻¹ := by
+    field_simp
+  have h4 : deriv r u / r u = deriv r u * (u + (1 + a * r u)⁻¹) := by
+    rw [div_eq_mul_inv, inv_root_eq ha hr h]
+  rw [h3, h4]
+  ring
+
+/-- The closed form is `log u + o(1)` as `u → ∞`, since `r u` lies between `(u + 1)⁻¹` and
+`u⁻¹`. -/
+private theorem tendsto_log_potential_formula_sub_log (ha : 0 < a) {r : ℝ → ℝ}
+    (hr : ∀ u, 0 < u → 0 < r u)
+    (h : ∀ u, 0 < u → a * u * r u ^ 2 + (u + 1 - a) * r u = 1) :
+    Tendsto (fun u => a⁻¹ * Real.log (1 + a * r u) + u * r u - Real.log (r u) - 1 - Real.log u)
+      atTop (𝓝 0) := by
+  have hbounds : ∀ u, 0 < u → 1 - (u + 1)⁻¹ ≤ u * r u ∧ u * r u ≤ 1 := fun u hu => by
+    have h1 := hr u hu
+    have h2 := inv_root_eq ha h1 (h u hu)
+    have h3 : 0 < (1 + a * r u)⁻¹ := by positivity
+    have h4 : (1 + a * r u)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (le_add_of_nonneg_right (by positivity))
+    have h5 : r u * (u + (1 + a * r u)⁻¹) = 1 := by rw [← h2, mul_inv_cancel₀ h1.ne']
+    have h6 : 1 - (u + 1)⁻¹ = u * (u + 1)⁻¹ := by field_simp; ring
+    refine ⟨?_, by nlinarith⟩
+    rw [h6]
+    refine mul_le_mul_of_nonneg_left (inv_le_of_inv_le₀ h1 ?_) hu.le
+    linarith
+  have hur : Tendsto (fun u => u * r u) atTop (𝓝 1) := by
+    have h1 : Tendsto (fun u : ℝ => 1 - (u + 1)⁻¹) atTop (𝓝 1) := by
+      simpa using (tendsto_inv_atTop_zero.comp
+        (tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_id)).const_sub 1
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' h1 tendsto_const_nhds
+      ((eventually_gt_atTop 0).mono fun u hu => (hbounds u hu).1)
+      ((eventually_gt_atTop 0).mono fun u hu => (hbounds u hu).2)
+  have hr0 : Tendsto r atTop (𝓝 0) := by
+    have h := hur.mul tendsto_inv_atTop_zero
+    rw [mul_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
+    field_simp
+  have h1 : Tendsto (fun u => a⁻¹ * Real.log (1 + a * r u)) atTop (𝓝 0) := by
+    simpa using (((hr0.const_mul a).const_add 1).log (by simp)).const_mul a⁻¹
+  have h2 := (h1.add (hur.sub_const 1)).sub (hur.log one_ne_zero)
+  rw [sub_self, add_zero, Real.log_one, sub_zero] at h2
+  refine h2.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
+  rw [Real.log_mul hu.ne' (hr u hu).ne']
+  ring
+
+end Root
+
+/-- The real Stieltjes transform `r u = ∫ (x + u)⁻¹` of the Marchenko–Pastur law is positive, solves
+`α u r² + (u + 1 - α) r = 1`, and is differentiable. -/
+private theorem integral_inv_add_marchenkoPastur_properties (hα : 0 < α) {u : ℝ} (hu : 0 < u) :
+    0 < ∫ x, (x + u)⁻¹ ∂marchenkoPastur α ∧
+      α * u * (∫ x, (x + u)⁻¹ ∂marchenkoPastur α) ^ 2 +
+        (u + 1 - α) * ∫ x, (x + u)⁻¹ ∂marchenkoPastur α = 1 ∧
+      DifferentiableAt ℝ (fun u => ∫ x, (x + u)⁻¹ ∂marchenkoPastur α) u := by
+  have h := integral_inv_add_marchenkoPastur hα hu
+  have hα' : (0 : ℝ) < α := hα
+  have hD : (u + 1 - α) ^ 2 < (u + 1 + α) ^ 2 - 4 * α := by nlinarith [mul_pos hα' hu]
+  have hD0 : 0 < (u + 1 + α) ^ 2 - 4 * (α : ℝ) := (sq_nonneg _).trans_lt hD
+  refine ⟨?_, ?_, ?_⟩
+  · rw [h]
+    exact div_pos (sub_pos.2 (Real.lt_sqrt_of_sq_lt hD)) (by positivity)
+  · have hs := Real.sq_sqrt hD0.le
+    rw [h]
+    generalize √((u + 1 + α) ^ 2 - 4 * (α : ℝ)) = s at hs ⊢
+    field_simp
+    linear_combination hs
+  · have he : (fun u => ∫ x, (x + u)⁻¹ ∂marchenkoPastur α) =ᶠ[𝓝 u]
+        fun u => (√((u + 1 + α) ^ 2 - 4 * α) - (u + 1 - α)) / (2 * α * u) := by
+      filter_upwards [Ioi_mem_nhds hu] with v hv
+      exact integral_inv_add_marchenkoPastur hα hv
+    have hd : DifferentiableAt ℝ (fun u : ℝ => (u + 1 + α) ^ 2 - 4 * (α : ℝ)) u := by fun_prop
+    exact (((hd.sqrt hD0.ne').sub (by fun_prop)).div (by fun_prop)
+      (by positivity)).congr_of_eventuallyEq he
+
 /-- **The logarithmic potential of the Marchenko–Pastur law** (its Shannon transform): for
 `c > 0` and `q` the positive root of `α c q² + (c + 1 - α) q = 1`,
 `∫ log (x + c) = α⁻¹ log (1 + α q) + c q - log q - 1`. -/
@@ -274,160 +462,29 @@ theorem integral_log_add_marchenkoPastur (hα : 0 < α) {c q : ℝ} (hc : 0 < c)
     (heq : α * c * q ^ 2 + (c + 1 - α) * q = 1) :
     ∫ x, Real.log (x + c) ∂marchenkoPastur α
       = (α : ℝ)⁻¹ * Real.log (1 + α * q) + c * q - Real.log q - 1 := by
-  have hα : (0 : ℝ) < α := hα
-  set ν := marchenkoPastur α with hν
-  set Λ : ℝ := (1 + √α) ^ 2 with hΛ
-  have hsupp : ∀ᵐ x ∂ν, x ∈ Icc 0 Λ := ae_mem_Icc_zero_marchenkoPastur α
-  set D : ℝ → ℝ := fun u => (u + 1 + α) ^ 2 - 4 * α with hD
-  set r : ℝ → ℝ := fun u => (√(D u) - (u + 1 - α)) / (2 * α * u) with hr
-  have hDpos : ∀ u, 0 < u → 0 < D u := fun u hu => by
-    have : D u = (u + 1 - α) ^ 2 + 4 * α * u := by simp only [hD]; ring
-    rw [this]
-    have := mul_pos hα hu
-    nlinarith [sq_nonneg (u + 1 - α)]
-  have hrpos : ∀ u, 0 < u → 0 < r u := fun u hu => by
-    refine div_pos (sub_pos.2 (Real.lt_sqrt_of_sq_lt ?_)) (by positivity)
-    simp only [hD]
-    nlinarith [mul_pos hα hu]
-  have hreq : ∀ u, 0 < u → α * u * r u ^ 2 + (u + 1 - α) * r u = 1 := fun u hu => by
-    have hs : √(D u) ^ 2 = (u + 1 + α) ^ 2 - 4 * α := Real.sq_sqrt (hDpos u hu).le
-    simp only [hr]
-    field_simp
-    linear_combination hs
-  have hstat : ∀ u, 0 < u → (r u)⁻¹ = u + (1 + α * r u)⁻¹ := fun u hu => by
-    have h1 := hrpos u hu
-    have h2 : 0 < 1 + α * r u := by positivity
-    field_simp
-    linear_combination -(hreq u hu)
-  set L : ℝ → ℝ := fun u => ∫ x, Real.log (x + u) ∂ν with hL
-  set H : ℝ → ℝ := fun u =>
-    (α : ℝ)⁻¹ * Real.log (1 + α * r u) + u * r u - Real.log (r u) - 1 with hH
-  have hlogI : ∀ u, 0 < u → Integrable (fun x => Real.log (x + u)) ν := fun u hu => by
-    refine Integrable.of_mem_Icc (Real.log u) (Real.log (Λ + u)) (by fun_prop) ?_
-    filter_upwards [hsupp] with x hx
-    exact ⟨Real.log_le_log hu (by linarith [hx.1]),
-      Real.log_le_log (by linarith [hx.1]) (by linarith [hx.2])⟩
-  have hS : ∀ u, 0 < u → ∫ x, (x + u)⁻¹ ∂ν = r u := fun u hu =>
-    integral_inv_add_marchenkoPastur hα hu
-  have hdL : ∀ u, 0 < u → HasDerivAt L (r u) u := fun u hu => by
-    have h := hasDerivAt_integral_of_dominated_loc_of_deriv_le (𝕜 := ℝ) (μ := ν)
-      (F := fun v x => Real.log (x + v)) (F' := fun v x => (x + v)⁻¹)
-      (bound := fun _ => 2 / u) (s := Ioi (u / 2)) (Ioi_mem_nhds (by linarith))
-      (Eventually.of_forall fun v =>
-        (Real.measurable_log.comp (measurable_add_const v)).aestronglyMeasurable)
-      (hlogI u hu) (by fun_prop)
-      (by
-        filter_upwards [hsupp] with x hx v (hv : u / 2 < v)
-        have hxv : u / 2 < x + v := by linarith [hx.1]
-        rw [norm_inv, Real.norm_of_nonneg (by linarith), ← inv_div u 2]
-        exact inv_anti₀ (by linarith) hxv.le)
-      (integrable_const _)
-      (by
-        filter_upwards [hsupp] with x hx v (hv : u / 2 < v)
-        have hxv : 0 < x + v := by linarith [hx.1]
-        simpa using ((hasDerivAt_id v).const_add x).log hxv.ne')
-    exact hS u hu ▸ h.2
-  have hdH : ∀ u, 0 < u → HasDerivAt H (r u) u := fun u hu => by
-    have h1 := hrpos u hu
-    have h2 : 0 < 1 + α * r u := by positivity
-    have hdiff : DifferentiableAt ℝ r u := by
-      have hsq : DifferentiableAt ℝ (fun v => √(D v)) u :=
-        DifferentiableAt.sqrt (by fun_prop) (hDpos u hu).ne'
-      simp only [hr]
-      exact (hsq.sub (by fun_prop)).div (by fun_prop) (by positivity)
-    have hdr := hdiff.hasDerivAt
-    have h := (((((hdr.const_mul (α : ℝ)).const_add 1).log h2.ne').const_mul (α : ℝ)⁻¹).add
-      ((hasDerivAt_id' u).mul hdr)).sub (hdr.log h1.ne') |>.sub_const 1
-    refine h.congr_deriv ?_
-    have h3 : (α : ℝ)⁻¹ * (α * deriv r u / (1 + α * r u)) = deriv r u * (1 + α * r u)⁻¹ := by
-      field_simp
-    have h4 : deriv r u / r u = deriv r u * (u + (1 + α * r u)⁻¹) := by
-      rw [div_eq_mul_inv, hstat u hu]
-    rw [h3, h4]
-    ring
-  have hconst : ∀ u ∈ Ioi (0 : ℝ), L u - H u = L c - H c := fun u hu => by
-    refine isOpen_Ioi.is_const_of_deriv_eq_zero (f := fun v => L v - H v)
-      isPreconnected_Ioi (fun v hv => ?_) (fun v hv => ?_) hu hc
-    · exact ((hdL v hv).sub (hdH v hv)).differentiableAt.differentiableWithinAt
-    · exact ((hdL v hv).sub (hdH v hv)).deriv.trans (sub_self _)
-  -- both sides are `log u + o (1)` at infinity
-  have hLlim : Tendsto (fun u => L u - Real.log u) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (g := fun _ => (0 : ℝ))
-      (h := fun u => Λ * u⁻¹) tendsto_const_nhds
-      (by simpa using tendsto_inv_atTop_zero.const_mul Λ) ?_ ?_
-    all_goals
-      filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-      have hsub : L u - Real.log u = ∫ x, (Real.log (x + u) - Real.log u) ∂ν := by
-        rw [integral_sub (hlogI u hu) (integrable_const _), integral_const, probReal_univ,
-          one_smul]
-      rw [hsub]
-    · refine integral_nonneg_of_ae ?_
-      filter_upwards [hsupp] with x hx
-      simp only [Pi.zero_apply]
-      exact sub_nonneg.2 (Real.log_le_log hu (by linarith [hx.1]))
-    · refine (integral_mono_ae ((hlogI u hu).sub (integrable_const _))
-        (integrable_const (Λ * u⁻¹)) ?_).trans_eq (by simp)
-      filter_upwards [hsupp] with x hx
-      have hxu : 0 < x + u := by linarith [hx.1]
-      simp only [Pi.sub_apply]
-      rw [← Real.log_div hxu.ne' hu.ne']
-      refine (Real.log_le_sub_one_of_pos (div_pos hxu hu)).trans ?_
-      rw [add_div, div_self hu.ne', add_sub_cancel_right, ← div_eq_mul_inv]
-      exact div_le_div_of_nonneg_right hx.2 hu.le
-  have hbounds : ∀ u, 0 < u → (u + 1)⁻¹ ≤ r u ∧ r u ≤ u⁻¹ := fun u hu => by
-    have h1 := hrpos u hu
-    have h2 : 1 ≤ 1 + α * r u := le_add_of_nonneg_right (by positivity)
-    constructor
-    · refine inv_le_of_inv_le₀ h1 ?_
-      rw [hstat u hu]
-      linarith [inv_le_one_of_one_le₀ h2]
-    · refine (le_inv_comm₀ h1 hu).2 ?_
-      rw [hstat u hu]
-      linarith [inv_nonneg.2 (zero_le_one.trans h2)]
-  have hr0 : Tendsto r atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds tendsto_inv_atTop_zero
-      ((eventually_gt_atTop 0).mono fun u hu => (hrpos u hu).le)
-      ((eventually_gt_atTop 0).mono fun u hu => (hbounds u hu).2)
-  have hur : Tendsto (fun u => u * r u) atTop (𝓝 1) := by
-    have h1 : Tendsto (fun u : ℝ => 1 - (u + 1)⁻¹) atTop (𝓝 1) := by
-      have h := tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (1 : ℝ)
-        tendsto_id)
-      simpa using h.const_sub 1
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h1 tendsto_const_nhds ?_ ?_
-    all_goals filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-    · refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left (hbounds u hu).1 hu.le)
-      field_simp
-      ring
-    · exact (mul_le_mul_of_nonneg_left (hbounds u hu).2 hu.le).trans_eq
-        (mul_inv_cancel₀ hu.ne')
-  have hHlim : Tendsto (fun u => H u - Real.log u) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun u => (α : ℝ)⁻¹ * Real.log (1 + α * r u)) atTop (𝓝 0) := by
-      simpa using (((hr0.const_mul (α : ℝ)).const_add 1).log (by simp)).const_mul (α : ℝ)⁻¹
-    have h2 := (h1.add (hur.sub_const 1)).sub (hur.log one_ne_zero)
-    rw [sub_self, add_zero, Real.log_one, sub_zero] at h2
-    refine h2.congr' ?_
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-    rw [hH, Real.log_mul hu.ne' (hrpos u hu).ne']
-    ring
+  have hα' : (0 : ℝ) < α := hα
+  have hsupp := ae_mem_Icc_zero_marchenkoPastur α
+  have hr {u : ℝ} (hu : 0 < u) := integral_inv_add_marchenkoPastur_properties hα hu
+  set r : ℝ → ℝ := fun u => ∫ x, (x + u)⁻¹ ∂marchenkoPastur α with hrdef
+  set L : ℝ → ℝ := fun u => ∫ x, Real.log (x + u) ∂marchenkoPastur α
+  set H : ℝ → ℝ := fun u => (α : ℝ)⁻¹ * Real.log (1 + α * r u) + u * r u - Real.log (r u) - 1
+  -- the two sides have the same derivative and the same behaviour at infinity
+  have hd : ∀ u, 0 < u → HasDerivAt (fun v => L v - H v) 0 u := fun u hu =>
+    ((hasDerivAt_integral_log_add_of_mem_Icc hsupp hu).sub (hasDerivAt_log_potential_formula hα'
+      (hr hu).1 (hr hu).2.1 (hr hu).2.2)).congr_deriv (sub_self _)
+  have hconst : ∀ u ∈ Ioi (0 : ℝ), L u - H u = L c - H c := fun u hu =>
+    isOpen_Ioi.is_const_of_deriv_eq_zero isPreconnected_Ioi
+      (fun v hv => (hd v hv).differentiableAt.differentiableWithinAt)
+      (fun v hv => (hd v hv).deriv) hu hc
   have hzero : L c - H c = 0 := by
-    have h := hLlim.sub hHlim
+    have h := (tendsto_integral_log_add_sub_log_of_mem_Icc hsupp).sub
+      (tendsto_log_potential_formula_sub_log hα' (fun u hu => (hr hu).1) fun u hu => (hr hu).2.1)
     rw [sub_zero] at h
     refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) h
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
     rw [← hconst u hu]
     ring
-  -- the given root is the positive one
-  have hqr : q = r c := by
-    have h1 := hreq c hc
-    have hfac : (q - r c) * (α * c * (q + r c) + (c + 1 - α)) = 0 := by
-      linear_combination heq - h1
-    have hb : 0 < α * c * q + (c + 1 - α) :=
-      pos_of_mul_pos_right (a := q) (by nlinarith) hq.le
-    have hpos : 0 < α * c * (q + r c) + (c + 1 - α) := by
-      have := mul_pos (mul_pos hα hc) (hrpos c hc)
-      nlinarith
-    exact sub_eq_zero.1 ((mul_eq_zero.1 hfac).resolve_right hpos.ne')
-  rw [hqr]
+  rw [root_unique hα' hc hq (hr hc).1 heq (hr hc).2.1]
   exact sub_eq_zero.1 hzero
 
 end ProbabilityTheory

@@ -150,6 +150,30 @@ theorem skReplica_ratio_q_zero (n : ℕ) (β h : ℝ) :
   simp only [Real.sqrt_zero, mul_zero, zero_add, integral_const, probReal_univ, one_smul]
   exact mul_div_cancel_left₀ _ (pow_pos (Real.cosh_pos h) n).ne'
 
+/-- A maximizer over `[0, ∞)` of the smooth objective satisfies the tilted fixed-point equation. In
+the interior this is the vanishing of the derivative; the maximizer can be `0` only if `h = 0`,
+since for `h ≠ 0` the derivative at `0` is positive. -/
+private theorem eq_skReplica_ratio_of_isMaxOn {n : ℕ} (hn : 2 ≤ n) {β h q : ℝ} (hβ : 0 < β)
+    (hq : 0 ≤ q) (hmax : IsMaxOn (skReplicaSmoothObjective n β h) (Ici 0) q) :
+    q = (∫ z : ℝ, cosh (β * z * Real.sqrt q + h) ^ n *
+          tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1)) /
+        (∫ z : ℝ, cosh (β * z * Real.sqrt q + h) ^ n ∂(gaussianReal 0 1)) := by
+  have hn_sub_pos : 0 < (n : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    linarith
+  have hC_pos : 0 < (n : ℝ) * ((n : ℝ) - 1) * β ^ 2 / 2 := by positivity
+  have hder := hasDerivAt_skReplicaSmoothObjective n β h q hq
+  rcases hq.eq_or_lt with rfl | hq0
+  · by_cases hh : h = 0
+    · rw [skReplica_ratio_q_zero, hh, Real.tanh_zero]
+      rw [sq, mul_zero]
+    · rw [skReplica_ratio_q_zero, sub_zero] at hder
+      have hR0_pos : 0 < tanh h ^ 2 := by simpa using fixedPointMap_pos hh 0
+      obtain ⟨x, hx_pos, hx_lt⟩ := exists_gt_of_hasDerivAt_pos hder (mul_pos hC_pos hR0_pos)
+      exact absurd (hmax hx_pos.le) hx_lt.not_ge
+  · have h0 := (hmax.isLocalMax (Ici_mem_nhds hq0)).hasDerivAt_eq_zero hder
+    linarith [(mul_eq_zero.mp h0).resolve_left hC_pos.ne']
+
 lemma exists_skReplica_maximizer_fixedPoint_pos (n : ℕ) (hn : 2 ≤ n) (β h : ℝ) (hβ : 0 < β) :
     ∃ q : ℝ, 0 ≤ q ∧ q ≤ 1 ∧
       (∀ q' : ℝ, 0 ≤ q' →
@@ -168,59 +192,11 @@ lemma exists_skReplica_maximizer_fixedPoint_pos (n : ℕ) (hn : 2 ≤ n) (β h :
           Real.log (∫ z : ℝ, cosh (β * z * Real.sqrt q + h) ^ n ∂(gaussianReal 0 1))))) := by
   obtain ⟨q0, hq0_nonneg, hq0_max, hlim⟩ :=
     exists_tendsto_log_integral_skPartition_pow_pos (n := n) β h hβ
-  have hF_max : ∀ q : ℝ, 0 ≤ q →
-      skReplicaSmoothObjective n β h q ≤ skReplicaSmoothObjective n β h q0 := by
-    intro q hq
-    rw [skReplicaSmoothObjective_eq_phi n β h q hq,
+  have h_fix := eq_skReplica_ratio_of_isMaxOn hn (h := h) hβ hq0_nonneg fun q hq => by
+    rw [Set.mem_ofPred_eq, skReplicaSmoothObjective_eq_phi n β h q hq,
       skReplicaSmoothObjective_eq_phi n β h q0 hq0_nonneg]
     exact hq0_max q hq
-  have hn_sub_pos : 0 < (n : ℝ) - 1 := by
-    have : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-    linarith
-  have hC_pos : 0 < (n : ℝ) * ((n : ℝ) - 1) * β ^ 2 / 2 := by positivity
-  by_cases hq0_pos : 0 < q0
-  · have hloc : IsLocalMax (skReplicaSmoothObjective n β h) q0 :=
-      (show IsMaxOn (skReplicaSmoothObjective n β h) (Ici 0) q0 from hF_max).isLocalMax
-        (Ici_mem_nhds hq0_pos)
-    have hder := hloc.hasDerivAt_eq_zero (hasDerivAt_skReplicaSmoothObjective n β h q0 hq0_nonneg)
-    have h_fix : q0 = (∫ z : ℝ, cosh (β * z * Real.sqrt q0 + h) ^ n *
-          tanh (β * z * Real.sqrt q0 + h) ^ 2 ∂(gaussianReal 0 1)) /
-        (∫ z : ℝ, cosh (β * z * Real.sqrt q0 + h) ^ n ∂(gaussianReal 0 1)) := by
-      linarith [(mul_eq_zero.mp hder).resolve_left hC_pos.ne']
-    refine ⟨q0, hq0_nonneg, ?_, hq0_max, h_fix, hlim⟩
-    rw [h_fix]
-    exact skReplica_ratio_le_one n β h q0
-  · have hq0_eq : q0 = 0 := by linarith
-    by_cases hh : h = 0
-    · subst hh
-      have hR0 : (∫ z : ℝ, cosh (β * z * Real.sqrt 0 + 0) ^ n *
-            tanh (β * z * Real.sqrt 0 + 0) ^ 2 ∂(gaussianReal 0 1)) /
-          (∫ z : ℝ, cosh (β * z * Real.sqrt 0 + 0) ^ n ∂(gaussianReal 0 1)) = 0 := by
-        rw [skReplica_ratio_q_zero, Real.tanh_zero, sq, mul_zero]
-      have h_fix : q0 = (∫ z : ℝ, cosh (β * z * Real.sqrt q0 + 0) ^ n *
-            tanh (β * z * Real.sqrt q0 + 0) ^ 2 ∂(gaussianReal 0 1)) /
-          (∫ z : ℝ, cosh (β * z * Real.sqrt q0 + 0) ^ n ∂(gaussianReal 0 1)) := by
-        rw [hq0_eq, hR0]
-      refine ⟨q0, hq0_nonneg, ?_, hq0_max, h_fix, hlim⟩
-      rw [hq0_eq]
-      norm_num
-    · have hR0_pos : 0 < (∫ z : ℝ, cosh (β * z * Real.sqrt 0 + h) ^ n *
-            tanh (β * z * Real.sqrt 0 + h) ^ 2 ∂(gaussianReal 0 1)) /
-          (∫ z : ℝ, cosh (β * z * Real.sqrt 0 + h) ^ n ∂(gaussianReal 0 1)) := by
-        rw [skReplica_ratio_q_zero]
-        simpa using fixedPointMap_pos hh 0
-      have hd0 := hasDerivAt_skReplicaSmoothObjective n β h 0 le_rfl
-      have hd0_val : 0 < (n : ℝ) * ((n : ℝ) - 1) * β ^ 2 / 2 *
-          (((∫ z : ℝ, cosh (β * z * Real.sqrt 0 + h) ^ n *
-              tanh (β * z * Real.sqrt 0 + h) ^ 2 ∂(gaussianReal 0 1)) /
-            (∫ z : ℝ, cosh (β * z * Real.sqrt 0 + h) ^ n ∂(gaussianReal 0 1))) - 0) := by
-        rw [sub_zero]
-        exact mul_pos hC_pos hR0_pos
-      rcases exists_gt_of_hasDerivAt_pos hd0 hd0_val with ⟨x, hx_pos, hx_lt⟩
-      have hx_le := hF_max x hx_pos.le
-      rw [hq0_eq] at hx_le
-      have hfalse : False := by linarith
-      exact hfalse.elim
+  exact ⟨q0, hq0_nonneg, h_fix.trans_le (skReplica_ratio_le_one n β h q0), hq0_max, h_fix, hlim⟩
 
 /-- **Talagrand's Eq. (1.408).** For every integer `n ≥ 1` and all `β, h ∈ ℝ`, there exists a
 maximizer `q ∈ [0, 1]` of `Φ_n` over `[0, ∞)` that satisfies the tilted fixed-point equation
