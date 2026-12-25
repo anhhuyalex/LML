@@ -1079,3 +1079,12 @@ To do:
   `sum 1 / n_l -> r`, the empirical order parameters of the committee machines) or sit in transfer
   lemmas. Possible later: finite size forms of the depth limits and of `RidgeProportional`
   (spectral measure convergence; that file is shared with the other session).
+
+**Next step for the first case of (12.23) with random layers:**
+* State `tendsto_measure_lowRankRisk_sub_equivalent` without `U`, `s`: with `K = MMᵀ`,
+  `T = K (K + κ)⁻¹`, `tr T = p` and `S = tr T²`, the equivalent is
+  `p / (p - S) · |κ (K + κ)⁻¹ θ|² + σ² S / (p - S)`. This is what a random `M` needs.
+* Transfer: reuse `IndepFun.measureReal_preimage_le_add` (Tau Ceti) or
+  `NTK.tendsto_of_lintegral_section_bound` (model-independent; move it to `ForMathlib` when reused).
+* Spectrum of `K`: lower bounds from `GaussianProductSingularValue`, upper bound from the norm
+  estimate in `ForMathlib/Probability/RandomMatrix/GaussianProduct.lean`.
