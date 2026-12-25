@@ -22,7 +22,9 @@ J. Zavatone-Veth, thesis (2024), (8.6), (8.7) and (8.9), where `a` is the limiti
 
 * `NormedRing.isBigO_highTemperature`: the expansion (8.6), in the inverse temperature `b`.
 * `NormedRing.isBigO_lowTemperature`: the limit (8.7) at invertible `a`.
-* `NormedRing.isBigO_mul_lowTemperature_mul`: the limit (8.9).
+* `NormedRing.eventually_inverse_add_smul_one`: the resolvent of an element with a kernel.
+* `NormedRing.isBigO_mul_lowTemperature_mul`: the limit (8.9), for a singular `a`.
+* `NormedRing.isBigO_lowTemperature_singular`: the diverging terms of (8.7) for a singular `a`.
 -/
 
 public section
@@ -76,7 +78,8 @@ theorem isBigO_highTemperature (a g : 𝔸) :
 /-- **The low temperature limit**, Zavatone-Veth (8.7): for invertible `a`,
 `Γ⁻¹ g Γ⁻¹ - Γ⁻¹ = a⁻¹ g a⁻¹ - a⁻¹ + O(t)`, `Γ = a + t`. -/
 theorem isBigO_lowTemperature (a : 𝔸ˣ) (g : 𝔸) :
-    (fun t : ℝ => inverse ((a : 𝔸) + t • (1 : 𝔸)) * g * inverse ((a : 𝔸) + t • (1 : 𝔸)) - inverse ((a : 𝔸) + t • (1 : 𝔸))
+    (fun t : ℝ => inverse ((a : 𝔸) + t • (1 : 𝔸)) * g * inverse ((a : 𝔸) + t • (1 : 𝔸))
+      - inverse ((a : 𝔸) + t • (1 : 𝔸))
       - (((a⁻¹ : 𝔸ˣ) : 𝔸) * g * ((a⁻¹ : 𝔸ˣ) : 𝔸) - ((a⁻¹ : 𝔸ˣ) : 𝔸))) =O[𝓝 0] fun t => t := by
   have hsmul : (fun t : ℝ => t • (1 : 𝔸)) =O[𝓝 0] fun t => t :=
     IsBigO.of_bound ‖(1 : 𝔸)‖ (.of_forall fun t => by rw [norm_smul, mul_comm])
@@ -98,19 +101,187 @@ theorem isBigO_lowTemperature (a : 𝔸ˣ) (g : 𝔸) :
   simp only [hP]
   noncomm_ring
 
-/-- **The low temperature kernel**, Zavatone-Veth (8.9): `a (Γ⁻¹ g Γ⁻¹ - Γ⁻¹) a = g - a + O(t)`
-for invertible `a`, so that the average kernel interpolates between `a` and `g`. -/
-theorem isBigO_mul_lowTemperature_mul (a : 𝔸ˣ) (g : 𝔸) :
-      (fun t : ℝ => (a : 𝔸) * (inverse ((a : 𝔸) + t • (1 : 𝔸)) * g * inverse ((a : 𝔸) + t • (1 : 𝔸))
-      - inverse ((a : 𝔸) + t • (1 : 𝔸))) * (a : 𝔸) - (g - (a : 𝔸))) =O[𝓝 0] fun t => t := by
-  have h : ∀ x : 𝔸, (a : 𝔸) * x * a - (g - a) =
-      a * (x - (((a⁻¹ : 𝔸ˣ) : 𝔸) * g * ((a⁻¹ : 𝔸ˣ) : 𝔸) - ((a⁻¹ : 𝔸ˣ) : 𝔸))) * a := by
-      intro x
-      simp only [mul_sub, sub_mul, ← mul_assoc, Units.mul_inv, one_mul]
-      simp only [mul_assoc, Units.inv_mul, mul_one]
-  simp only [h]
-  refine (((isBigO_lowTemperature a g).const_mul_left (a : 𝔸)).norm_left.mul
-      (isBigO_const_const ‖(a : 𝔸)‖ (one_ne_zero' ℝ) _) |>.congr_right fun t => mul_one t)
-      |> (IsBigO.of_norm_le fun t => norm_mul_le _ _).trans
+section Singular
+
+variable {a p : 𝔸} {b : 𝔸ˣ}
+
+/-- The resolvent of an element with a kernel: if the idempotent `p` annihilates `a` on both
+sides and `b = a + p` is invertible, then `(a + t)⁻¹ = t⁻¹ p + (b + t)⁻¹ (1 - p)` for small
+`t ≠ 0`. -/
+theorem eventually_inverse_add_smul_one (hp : IsIdempotentElem p) (hap : a * p = 0)
+    (hpa : p * a = 0) (hb : (b : 𝔸) = a + p) :
+    ∀ᶠ t : ℝ in 𝓝[≠] 0, inverse (a + t • 1) =
+      t⁻¹ • p + inverse ((b : 𝔸) + t • (1 : 𝔸)) * (1 - p) := by
+  have hunit : ∀ᶠ t : ℝ in 𝓝 0, IsUnit ((b : 𝔸) + t • (1 : 𝔸)) := by
+    have hc : Tendsto (fun t : ℝ => (b : 𝔸) + t • (1 : 𝔸)) (𝓝 0) (𝓝 (b : 𝔸)) := by
+      have h : Continuous fun t : ℝ => (b : 𝔸) + t • (1 : 𝔸) := by fun_prop
+      simpa using h.tendsto 0
+    exact hc.eventually (Units.isOpen.mem_nhds b.isUnit)
+  filter_upwards [hunit.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with t ht ht0
+  have ht0' : t ≠ 0 := ht0
+  set x := (b : 𝔸) + t • (1 : 𝔸) with hx
+  have hxq : (a + t • 1) * (1 - p) = x * (1 - p) := by
+    have h : p * (1 - p) = 0 := by rw [mul_sub, mul_one, hp.eq, sub_self]
+    rw [hx, hb, add_right_comm, add_mul (a + t • 1) p, h, add_zero]
+  have hcomm : Commute x (1 - p) := by
+    have h : Commute (a + p) p := Commute.add_left (hap.trans hpa.symm) (Commute.refl p)
+    rw [hx, hb]
+    exact (Commute.one_right _).sub_right
+      (h.add_left ((Commute.one_left p).smul_left t))
+  have hcomm' : Commute (inverse x) (1 - p) := by
+    have h := hcomm
+    rw [← ht.unit_spec] at h
+    rw [← ht.unit_spec, inverse_unit]
+    exact h.units_inv_left
+  have hright : (a + t • 1) * (t⁻¹ • p + inverse x * (1 - p)) = 1 := by
+    rw [mul_add, mul_smul_comm, add_mul, hap, zero_add, smul_mul_assoc, one_mul, smul_smul,
+      inv_mul_cancel₀ ht0', one_smul, hcomm'.eq, ← mul_assoc, hxq, hcomm.eq, mul_assoc,
+      mul_inverse_cancel x ht, mul_one, add_sub_cancel]
+  have hleft : (t⁻¹ • p + inverse x * (1 - p)) * (a + t • 1) = 1 := by
+    have h : Commute (t⁻¹ • p + inverse x * (1 - p)) (a + t • 1) := by
+      have hpa' : Commute p (a + t • 1) :=
+        (show Commute p a from hpa.trans hap.symm).add_right ((Commute.one_right p).smul_right t)
+      have hxa : Commute x (a + t • 1) := by
+        have : x = (a + t • 1) + p := by rw [hx, hb, add_right_comm]
+        rw [this]
+        exact (Commute.refl _).add_left hpa'
+      have hia : Commute (inverse x) (a + t • 1) := by
+        have h := hxa
+        rw [← ht.unit_spec] at h
+        rw [← ht.unit_spec, inverse_unit]
+        exact h.units_inv_left
+      exact (hpa'.smul_left _).add_left (hia.mul_left ((Commute.one_left _).sub_left hpa'))
+    rw [h.eq, hright]
+  rw [show a + t • (1 : 𝔸) = ((⟨_, _, hright, hleft⟩ : 𝔸ˣ) : 𝔸) from rfl, inverse_unit]
+  rfl
+
+omit [HasSummableGeomSeries 𝔸] in
+/-- `(b + t)⁻¹ - b⁻¹ = O(t)` along the real line. -/
+private lemma isBigO_inverse_add_smul_one [HasSummableGeomSeries 𝔸] (b : 𝔸ˣ) :
+    (fun t : ℝ => inverse ((b : 𝔸) + t • (1 : 𝔸)) - ((b⁻¹ : 𝔸ˣ) : 𝔸)) =O[𝓝 0] fun t => t := by
+  have hsmul : (fun t : ℝ => t • (1 : 𝔸)) =O[𝓝 0] fun t => t :=
+    IsBigO.of_bound ‖(1 : 𝔸)‖ (.of_forall fun t => by rw [norm_smul, mul_comm])
+  have h := (inverse_add_norm_diff_first_order b).comp_tendsto (hsmul.trans_tendsto tendsto_id)
+  simp only [Function.comp_def] at h
+  exact h.trans hsmul.norm_left
+
+/-- `((b + t)⁻¹ - b⁻¹) q = O(t)` along the real line. -/
+private lemma isBigO_inverse_mul_sub (b : 𝔸ˣ) (q : 𝔸) :
+    (fun t : ℝ => inverse ((b : 𝔸) + t • (1 : 𝔸)) * q - ((b⁻¹ : 𝔸ˣ) : 𝔸) * q)
+      =O[𝓝 0] fun t => t := by
+  have h := ((isBigO_inverse_add_smul_one b).norm_left.mul
+    (isBigO_const_const ‖q‖ (one_ne_zero' ℝ) _)).congr_right fun t => mul_one t
+  refine (IsBigO.of_norm_le fun t => ?_).trans h
+  rw [← sub_mul]
+  exact norm_mul_le _ _
+
+omit [NormedAlgebra ℝ 𝔸] [HasSummableGeomSeries 𝔸] in
+/-- `b⁻¹ (1 - p)` inverts `a` off its kernel. -/
+private lemma mul_inverse_off_kernel (hp : IsIdempotentElem p) (hap : a * p = 0)
+    (hpa : p * a = 0) (hb : (b : 𝔸) = a + p) :
+    a * (((b⁻¹ : 𝔸ˣ) : 𝔸) * (1 - p)) = 1 - p ∧
+      ((b⁻¹ : 𝔸ˣ) : 𝔸) * (1 - p) * a = 1 - p := by
+  have hbq : (b : 𝔸) * (1 - p) = a := by
+    rw [hb, add_mul, mul_sub, mul_one, hap, sub_zero, mul_sub, mul_one, hp.eq, sub_self, add_zero]
+  have h : Commute (b : 𝔸) (1 - p) := by
+    have h : Commute (a + p) p := Commute.add_left (hap.trans hpa.symm) (Commute.refl p)
+    rw [hb]
+    exact (Commute.one_right _).sub_right h
+  constructor
+  · rw [← hbq, h.eq, mul_assoc, ← mul_assoc (b : 𝔸), Units.mul_inv, one_mul, hp.one_sub.eq]
+  · have h' : (1 - p) * a = a := by rw [sub_mul, one_mul, hpa, sub_zero]
+    rw [mul_assoc, h', ← hbq, ← mul_assoc, Units.inv_mul, one_mul]
+
+/-- **The low temperature kernel**, Zavatone-Veth (8.9), for a possibly singular limiting kernel:
+`a (Γ⁻¹ g Γ⁻¹ - Γ⁻¹) a = (1 - p) g (1 - p) - a + O(t)`, `Γ = a + t`, so that the average kernel
+interpolates between `a` and the part of `g` transverse to the kernel of `a`. The invertible case
+is `p = 0`. -/
+theorem isBigO_mul_lowTemperature_mul (g : 𝔸) (hp : IsIdempotentElem p) (hap : a * p = 0)
+    (hpa : p * a = 0) (hb : (b : 𝔸) = a + p) :
+    (fun t : ℝ => a * (inverse (a + t • 1) * g * inverse (a + t • 1) - inverse (a + t • 1)) * a
+      - ((1 - p) * g * (1 - p) - a)) =O[𝓝[≠] 0] fun t => t := by
+  set Q := fun t : ℝ => inverse ((b : 𝔸) + t • (1 : 𝔸)) * (1 - p) with hQ
+  set c := ((b⁻¹ : 𝔸ˣ) : 𝔸) * (1 - p) with hc
+  have h1 : (fun t => Q t - c) =O[𝓝 0] fun t => t := isBigO_inverse_mul_sub b (1 - p)
+  obtain ⟨hac, hca⟩ := mul_inverse_off_kernel hp hap hpa hb
+  rw [← hc] at hac hca
+  have hQb : Q =O[𝓝 0] fun _ => (1 : ℝ) := by
+    refine ((h1.trans (tendsto_id.isBigO_one ℝ)).add
+      (isBigO_const_const c one_ne_zero _)).congr_left fun t => ?_
+    simp
+  have hl : (fun t => a * Q t - (1 - p)) =O[𝓝 0] fun t => t :=
+    (h1.const_mul_left a).congr_left fun t => by rw [mul_sub, hac]
+  have hr : (fun t => Q t * a - (1 - p)) =O[𝓝 0] fun t => t := by
+    have h := (h1.norm_left.mul (isBigO_const_const ‖a‖ (one_ne_zero' ℝ) _)).congr_right
+      fun t => mul_one t
+    refine (IsBigO.of_norm_le fun t => ?_).trans h
+    rw [← hca, ← sub_mul]
+    exact norm_mul_le _ _
+  have hraQ : (fun t => Q t * a) =O[𝓝 0] fun _ => (1 : ℝ) := by
+    refine ((hr.trans (tendsto_id.isBigO_one ℝ)).add
+      (isBigO_const_const (1 - p) one_ne_zero _)).congr_left fun t => ?_
+    simp
+  have hmain : (fun t => a * Q t * g * (Q t * a) - a * Q t * a - ((1 - p) * g * (1 - p) - a))
+      =O[𝓝 0] fun t => t := by
+    have h2 : (fun t => (a * Q t - (1 - p)) * g * (Q t * a)) =O[𝓝 0] fun t => t := by
+      have h := (hl.norm_left.mul (isBigO_const_const ‖g‖ (one_ne_zero' ℝ) _)).mul hraQ.norm_left
+      refine (IsBigO.of_norm_le fun t => ?_).trans (h.congr_right fun t => by simp)
+      exact (norm_mul_le _ _).trans (by gcongr; exact norm_mul_le _ _)
+    have h3 := hr.const_mul_left ((1 - p) * g)
+    have h4 : (fun t => (a * Q t - (1 - p)) * a) =O[𝓝 0] fun t => t := by
+      have h := (hl.norm_left.mul (isBigO_const_const ‖a‖ (one_ne_zero' ℝ) _)).congr_right
+        fun t => mul_one t
+      exact (IsBigO.of_norm_le fun t => norm_mul_le _ _).trans h
+    refine ((h2.add h3).sub h4).congr_left fun t => ?_
+    have h : (1 - p) * a = a := by rw [sub_mul, one_mul, hpa, sub_zero]
+    simp only [sub_mul, mul_sub, h]
+    noncomm_ring
+  refine (hmain.mono nhdsWithin_le_nhds).congr' ?_ .rfl
+  filter_upwards [eventually_inverse_add_smul_one hp hap hpa hb] with t ht
+  have hz : a * (t⁻¹ • p) = 0 := by rw [mul_smul_comm, hap, smul_zero]
+  have hz' : t⁻¹ • p * a = 0 := by rw [smul_mul_assoc, hpa, smul_zero]
+  have key : a * (inverse (a + t • 1) * g * inverse (a + t • 1) - inverse (a + t • 1)) * a =
+      a * inverse (a + t • 1) * g * (inverse (a + t • 1) * a) - a * inverse (a + t • 1) * a := by
+    noncomm_ring
+  have hA : a * inverse (a + t • 1) = a * Q t := by rw [ht, mul_add, hz, zero_add]
+  have hB : inverse (a + t • 1) * a = Q t * a := by rw [ht, add_mul, hz', zero_add]
+  rw [key, hA, hB]
+
+/-- **The divergence at a singular limiting kernel.** The "additional contributions involving
+projectors" of Zavatone-Veth (8.7): with `c = b⁻¹ (1 - p)` the inverse of `a` off its kernel,
+`Γ⁻¹ g Γ⁻¹ - Γ⁻¹ = t⁻² p g p + t⁻¹ (p g c + c g p - p) + O(1)`. -/
+theorem isBigO_lowTemperature_singular (g : 𝔸) (hp : IsIdempotentElem p) (hap : a * p = 0)
+    (hpa : p * a = 0) (hb : (b : 𝔸) = a + p) :
+    (fun t : ℝ => inverse (a + t • 1) * g * inverse (a + t • 1) - inverse (a + t • 1)
+      - ((t⁻¹) ^ 2 • (p * g * p) + t⁻¹ • (p * g * (((b⁻¹ : 𝔸ˣ) : 𝔸) * (1 - p))
+        + ((b⁻¹ : 𝔸ˣ) : 𝔸) * (1 - p) * g * p - p))) =O[𝓝[≠] 0] fun _ => (1 : ℝ) := by
+  set Q := fun t : ℝ => inverse ((b : 𝔸) + t • (1 : 𝔸)) * (1 - p) with hQ
+  set c := ((b⁻¹ : 𝔸ˣ) : 𝔸) * (1 - p) with hc
+  have h1 : (fun t => Q t - c) =O[𝓝 0] fun t => t := isBigO_inverse_mul_sub b (1 - p)
+  have hQc : Tendsto Q (𝓝 0) (𝓝 c) :=
+    tendsto_sub_nhds_zero_iff.1 (h1.trans_tendsto tendsto_id)
+  have hreg : (fun t => Q t * g * Q t - Q t) =O[𝓝[≠] 0] fun _ => (1 : ℝ) :=
+    ((((hQc.mul_const g).mul hQc).sub hQc).isBigO_one ℝ).mono nhdsWithin_le_nhds
+  have hinv : (fun t : ℝ => t⁻¹ • (Q t - c)) =O[𝓝[≠] 0] fun _ => (1 : ℝ) := by
+    refine ((isBigO_refl (fun t : ℝ => t⁻¹) _).smul (h1.mono nhdsWithin_le_nhds)).trans
+      (IsBigO.of_bound 1 ?_)
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    have ht0 : t ≠ 0 := ht
+    simp [smul_eq_mul, inv_mul_cancel₀ ht0]
+  have hcross : (fun t : ℝ => p * g * (t⁻¹ • (Q t - c)) + t⁻¹ • (Q t - c) * (g * p))
+      =O[𝓝[≠] 0] fun _ => (1 : ℝ) := by
+    refine (hinv.const_mul_left (p * g)).add ((IsBigO.of_norm_le fun t => norm_mul_le _ _).trans
+      ((hinv.norm_left.mul (isBigO_const_const ‖g * p‖ (one_ne_zero' ℝ) _)).congr_right
+        fun t => mul_one 1))
+  refine (hreg.add hcross).congr' ?_ .rfl
+  filter_upwards [eventually_inverse_add_smul_one hp hap hpa hb] with t ht
+  have hX : inverse (a + t • 1) = t⁻¹ • p + Q t := ht
+  rw [hX]
+  clear_value Q c
+  simp only [mul_add, add_mul, mul_sub, sub_mul, smul_mul_assoc, mul_smul_comm, smul_add,
+    smul_sub, smul_smul, ← pow_two, mul_assoc]
+  abel
+
+end Singular
 
 end NormedRing

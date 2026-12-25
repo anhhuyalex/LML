@@ -154,8 +154,9 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
   `abs_covariance_tilted_sub_sub_le`, for bounded-above tilts; its correction is the third joint
   cumulant. Kept: real observables with `D₁D₂ ∈ L²`, needed by the Cauchy--Schwarz remainder.)
 * The kernel formulas for deep linear networks (§8.4 onwards). The temperature limits (8.6), (8.7),
-  (8.9) are done (`ForMathlib/Analysis/Normed/Ring/ShiftedResolvent`); the non-invertible case of
-  (8.7), with projectors onto the kernel, is open.
+  (8.9) are done, including a singular limiting kernel
+  (`ForMathlib/Analysis/Normed/Ring/ShiftedResolvent`). Kept: the kernel projector `p` is a
+  hypothesis; its construction for a positive semidefinite matrix is not formalized.
 * Vector valued observables: apply the scalar statement to each linear functional.
 * The evidence is written with `det` and `trace` of matrices, not of operators: the Gaussian
   integral used (`multivariateGaussian`) is a matrix statement.

@@ -923,7 +923,8 @@ constant to $\Phi$ does not change the tilted measure.
 \begin{theorem}[High and low temperature limits; (8.6), (8.7), (8.9)]
 \label{thm:zv:temperatureLimits}
 \lean{NormedRing.isBigO_highTemperature, NormedRing.isBigO_lowTemperature,
-  NormedRing.isBigO_mul_lowTemperature_mul}
+  NormedRing.eventually_inverse_add_smul_one, NormedRing.isBigO_mul_lowTemperature_mul,
+  NormedRing.isBigO_lowTemperature_singular}
 \leanok
 Let $a,g$ belong to a real normed algebra with convergent geometric series, for instance square
 matrices. As $b\to0$,
@@ -932,15 +933,29 @@ matrices. As $b\to0$,
 \]
 and, if $a$ is invertible and $\Gamma=a+t$, as $t\to0$,
 \[
- \Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}=a^{-1}ga^{-1}-a^{-1}+O(t),\qquad
- a\bigl(\Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}\bigr)a=g-a+O(t).
+ \Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}=a^{-1}ga^{-1}-a^{-1}+O(t).
 \]
+More generally, let $p=p^2$ with $ap=pa=0$ and $b=a+p$ invertible (for a symmetric positive
+semidefinite matrix, $p$ is the orthogonal projector onto its kernel), and put $c=b^{-1}(1-p)$. Then
+$\Gamma^{-1}=t^{-1}p+(b+t)^{-1}(1-p)$ for small $t\ne0$, and as $t\to0$,
+\[
+ a\bigl(\Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}\bigr)a=(1-p)g(1-p)-a+O(t),
+\]
+\[
+ \Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}=t^{-2}pgp+t^{-1}(pgc+cgp-p)+O(1).
+\]
+The second display makes precise the ``additional contributions involving projectors'' of the
+thesis: when $pgp\ne0$ the correction (8.7) diverges like $\beta^2$, while the kernel (8.9) stays
+bounded and sees only the part of the target transverse to the kernel of $a$.
 With $a=K_\infty^{(d-1)}$, $g=\sigma_d^{-2}G_{yy}$, $b=\beta\sigma_d^2$ and $t=b^{-1}$ these are
-(8.6) and (8.7). With $a=G_{xx}$ and $g=m_d^{-2}G_{yy}$, the last identity turns (8.8) into (8.9).
+(8.6) and (8.7). With $a=G_{xx}$ and $g=m_d^{-2}G_{yy}$, the identity for $a(\cdots)a$ turns (8.8) into (8.9), with
+$G_{yy}$ replaced by $(1-p)G_{yy}(1-p)$ when $G_{xx}$ is singular.
 \end{theorem}
 \begin{proof}
 \leanok
-Expand $(x+s)^{-1}$ to first and second order in $s$, at $x=1$, $s=ba$ and at $x=a$, $s=t$.
+Expand $(x+s)^{-1}$ to first and second order in $s$, at $x=1$, $s=ba$ and at $x=a$, $s=t$. In the
+singular case verify that $t^{-1}p+(b+t)^{-1}(1-p)$ is a two sided inverse of $a+t$, and expand at
+$x=b$.
 \end{proof}
 
 \begin{lemma}[Concentration of an empirical kernel]
