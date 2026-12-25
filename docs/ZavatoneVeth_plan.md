@@ -157,12 +157,16 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
   (`Moments/IndependentAverageFourthMoment`). Done since: deeper priors with `|φ|, |φ'|, |φ''| ≤ B`
   (`Renormalization/FeatureKernelConcentration`, `exists_integral_featureKernel_sub_pow_four_le`).
   Lipschitz activations (ReLU included) are done at every depth
-  (`Renormalization/FeatureKernelConcentrationLipschitz`), for infinite width covariances whose
-  blocks on pairs of inputs are positive definite (the whole Gram matrix may be singular, as when
-  there are more inputs than dimensions). Generalisations not done: collinear pairs; polynomial growth
-  activations (needs higher moments); the square root perturbation
-  bound (`InnerProductSpace/SqrtSub`) for bounded self-adjoint operators on Hilbert spaces (the proof
-  uses an eigenbasis). Kept: the bounded activation theorem, which needs no definiteness.
+  (`Renormalization/FeatureKernelConcentrationLipschitz`), for infinite width covariances with
+  positive variances, so collinear inputs are covered
+  (`Gaussian/Moments/KernelCorrelationLipschitz`: Price-type Lipschitz dependence on the correlation
+  up to `±1`). Generalisations not done: inputs of zero variance; polynomial growth activations
+  (the Hermite argument gives it for `f, f' ∈ L²`, but the covariance bound needs control of `f`
+  uniformly over standard deviations, and the kernel fluctuations need higher moments); the square
+  root perturbation bound (`InnerProductSpace/SqrtSub`) for bounded self-adjoint operators on
+  Hilbert spaces (the proof uses an eigenbasis). Kept: `exists_abs_integral_multivariateGaussian_sub_le`
+  (positive definite `T`, any pseudo-Lipschitz test function of the whole vector), which now has no
+  Lean caller; the bounded activation theorem, which needs no definiteness.
 * The higher order terms of Appendix D. Done: the second order term for a bounded tilt of any
   probability measure (`Gibbs/TiltedSecondOrder`,
   `abs_integral_tilted_sub_sub_covariance_sub_le`). To do: tilts that are only bounded above (needs

@@ -6,6 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.KernelCorrelationLipschitz
 public import LeanMachineLearning.Optimization.Renormalization.FeatureKernelConcentration
 public import TauCeti.MeasureTheory.Integral.PosSemidef
 public import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -15,13 +16,13 @@ public import TauCeti.Probability.Distributions.Gaussian.Affine
 
 For a fully connected network with Gaussian weights and biases and a Lipschitz activation, the
 empirical kernel at any depth is within `C / m²` of the infinite width kernel in fourth moment, if
-the infinite width covariances `C_b + C_w k⁽ʲ⁾` of the earlier layers are positive definite. The
+the infinite width variances `C_b + C_w k⁽ʲ⁾_aa` of the earlier layers are positive. The
 activation need not be bounded or differentiable.
 
 Compared with the bounded case there are two differences. The features have no uniform bound, so
 one first bounds the fourth moments of the kernel diagonals uniformly in the widths. The mean
-kernel is Lipschitz in the covariance only near a nondegenerate covariance, but it is so uniformly
-over all positive semidefinite perturbations, so no event of small probability is needed.
+kernel is Lipschitz in the covariance only near a covariance with positive variances, but it is so
+uniformly over all positive semidefinite perturbations, so no event of small probability is needed.
 
 ## Main results
 
@@ -208,33 +209,6 @@ theorem exists_lintegral_featureKernel_diag_pow_four_le (hφ : LipschitzWith L �
       ENNReal.ofReal_mul hc]
     exact add_le_add le_rfl (mul_le_mul_right (hR n D hD hn a) _)
 
-omit [DecidableEq A] in
-/-- A product of two features is pseudo-Lipschitz of order two. -/
-private lemma abs_feature_mul_sub_le (hφ : LipschitzWith L φ) (a b : A)
-    (x y : EuclideanSpace ℝ A) :
-    |φ (x a) * φ (x b) - φ (y a) * φ (y b)|
-      ≤ L * (2 * |φ 0| + L) * ‖x - y‖ * (1 + ‖x‖ + ‖y‖) := by
-  have hb : ∀ (z : EuclideanSpace ℝ A) c, |φ (z c)| ≤ |φ 0| + L * ‖z‖ := fun z c =>
-    (abs_apply_le_of_lipschitzWith hφ _).trans <| add_le_add le_rfl <|
-      mul_le_mul_of_nonneg_left (PiLp.norm_apply_le z c) L.coe_nonneg
-  have hd : ∀ c, |φ (x c) - φ (y c)| ≤ L * ‖x - y‖ := fun c => by
-    have h := hφ.dist_le_mul (x c) (y c)
-    rw [Real.dist_eq, Real.dist_eq] at h
-    exact h.trans <| mul_le_mul_of_nonneg_left (PiLp.norm_apply_le (x - y) c) L.coe_nonneg
-  have e : φ (x a) * φ (x b) - φ (y a) * φ (y b)
-      = (φ (x a) - φ (y a)) * φ (x b) + φ (y a) * (φ (x b) - φ (y b)) := by ring
-  rw [e]
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul, abs_mul]
-  refine (add_le_add (mul_le_mul (hd a) (hb x b) (abs_nonneg _) (by positivity))
-    (mul_le_mul (hb y a) (hd b) (abs_nonneg _) (by positivity))).trans ?_
-  have h0 : 0 ≤ (L : ℝ) * ‖x - y‖ := by positivity
-  have key : (|φ 0| + L * ‖x‖) + (|φ 0| + L * ‖y‖)
-      ≤ (2 * |φ 0| + L) * (1 + ‖x‖ + ‖y‖) := by
-    nlinarith [mul_nonneg (abs_nonneg (φ 0)) (add_nonneg (norm_nonneg x) (norm_nonneg y)),
-      L.coe_nonneg]
-  refine le_of_eq_of_le (by ring) ((mul_le_mul_of_nonneg_left key h0).trans_eq (by ring))
-
 /-- The centred fourth moment of a product of two features, from their eighth moments. -/
 private lemma memLp_and_integral_feature_mul_sub_pow_four_le (hφ : LipschitzWith L φ)
     (S : Matrix A A ℝ) (a b : A) :
@@ -305,7 +279,7 @@ private lemma normalizedGram_pow_four_le {N : ℕ} (h : A → Fin N → ℝ) (a 
   have h2 := pow_le_pow_left₀ (sq_nonneg _) hcs 2
   nlinarith [sq_nonneg (normalizedGram h a a ^ 2 - normalizedGram h b b ^ 2)]
 
-/-- The conditional fourth moment of the next kernel error around a nondegenerate target. -/
+/-- The conditional fourth moment of the next kernel error around a target. -/
 private lemma lintegral_next_kernel_sub_pow_four_le (hφ : LipschitzWith L φ)
     {S : Matrix A A ℝ} {N : ℕ} (hN : 0 < N) (a b : A) (t : ℝ) {V E : ℝ}
     (hV : (∫ h, φ (h a) ^ 8 ∂multivariateGaussian 0 S)
@@ -417,11 +391,10 @@ private lemma integrable_featureKernel_sub_pow_of_diag (hφ : LipschitzWith L φ
   rw [← e.pow_abs]
   exact pow_le_pow_left₀ (abs_nonneg _) (abs_sub _ _) 4
 
-/-- The mean of a product of two features is Lipschitz in the covariance near any `T` whose
-`2 × 2` blocks are positive definite. -/
+/-- The mean of a product of two features is Lipschitz in the covariance near any `T` with
+positive diagonal entries. -/
 private lemma exists_abs_integral_feature_mul_sub_le (hφ : LipschitzWith L φ) {T : Matrix A A ℝ}
-    (hT : T.PosSemidef)
-    (hpd : ∀ a b : A, (T.submatrix (Subtype.val : ({a, b} : Finset A) → A) Subtype.val).PosDef) :
+    (hT : T.PosSemidef) (hd : ∀ a, 0 < T a a) :
     ∃ Cl : ℝ, ∀ (a b : A) (S : Matrix A A ℝ), S.PosSemidef →
       |(∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0 S)
           - ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0 T|
@@ -430,36 +403,16 @@ private lemma exists_abs_integral_feature_mul_sub_le (hφ : LipschitzWith L φ) 
       |(∫ h, φ (h q.1) * φ (h q.2) ∂multivariateGaussian 0 S)
           - ∫ h, φ (h q.1) * φ (h q.2) ∂multivariateGaussian 0 T|
         ≤ C * ∑ i, ∑ j, |S i j - T i j| := fun ⟨a, b⟩ => by
-    set e : ({a, b} : Finset A) → A := Subtype.val with he
-    set a' : ({a, b} : Finset A) := ⟨a, Finset.mem_insert_self _ _⟩ with ha'
-    set b' : ({a, b} : Finset A) := ⟨b, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
-      with hb'
-    set f : EuclideanSpace ℝ ({a, b} : Finset A) → ℝ := fun g => φ (g a') * φ (g b') with hf
-    have hfc : Continuous f :=
-      (hφ.continuous.comp (by fun_prop : Continuous fun g : EuclideanSpace ℝ ({a, b} : Finset A) =>
-        g a')).mul (hφ.continuous.comp (by fun_prop))
-    have hmarg : ∀ S : Matrix A A ℝ, S.PosSemidef →
-        ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0 S
-          = ∫ g, f g ∂multivariateGaussian 0 (S.submatrix e e) := fun S hS => by
-      have h := TauCeti.Probability.map_comp_multivariateGaussian 0 hS e
-      rw [show (WithLp.toLp 2 fun k => (0 : EuclideanSpace ℝ A) (e k)) = 0 from rfl] at h
-      rw [← h, integral_map (by fun_prop) hfc.aestronglyMeasurable]
-    obtain ⟨C, hC0, hC⟩ := exists_abs_integral_multivariateGaussian_sub_le (hpd a b)
-      (L * (2 * |φ 0| + L)) (by positivity)
-    refine ⟨C, hC0, fun S hS => ?_⟩
-    rw [hmarg S hS, hmarg T hT]
-    refine (hC f hfc (abs_feature_mul_sub_le hφ a' b') _ (hS.submatrix e)).trans
-      (mul_le_mul_of_nonneg_left ?_ hC0)
-    have hinj : Function.Injective e := Subtype.val_injective
-    calc ∑ i, ∑ j, |S.submatrix e e i j - T.submatrix e e i j|
-        = ∑ q : ({a, b} : Finset A) × ({a, b} : Finset A),
-            |S (e q.1) (e q.2) - T (e q.1) (e q.2)| :=
-          (Fintype.sum_prod_type' fun i j => |S (e i) (e j) - T (e i) (e j)|).symm
-      _ ≤ ∑ q : A × A, |S q.1 q.2 - T q.1 q.2| := by
-          refine (Finset.sum_image (f := fun q : A × A => |S q.1 q.2 - T q.1 q.2|)
-            (g := Prod.map e e) (hinj.prodMap hinj).injOn).symm.trans_le ?_
-          exact Finset.sum_le_univ_sum_of_nonneg fun _ => abs_nonneg _
-      _ = ∑ i, ∑ j, |S i j - T i j| := Fintype.sum_prod_type' fun i j => |S i j - T i j|
+    obtain ⟨C, hC0, hC⟩ :=
+      exists_abs_integral_comp_mul_comp_multivariateGaussian_sub_le hφ hφ hT (hd a) (hd b)
+    refine ⟨C * 3, by positivity, fun S hS => (hC S hS).trans ?_⟩
+    have h1 : ∀ i j, |S i j - T i j| ≤ ∑ i, ∑ j, |S i j - T i j| := fun i j =>
+      (Finset.single_le_sum (f := fun j => |S i j - T i j|) (fun _ _ => abs_nonneg _)
+          (Finset.mem_univ j)).trans
+        (Finset.single_le_sum (f := fun i => ∑ j, |S i j - T i j|)
+          (fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _) (Finset.mem_univ i))
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (by linarith [h1 a a, h1 b b, h1 a b]) hC0
   choose C hC0 hC using h
   refine ⟨∑ q, C q, fun a b S hS => (hC (a, b) S hS).trans
     (mul_le_mul_of_nonneg_right ?_ (Finset.sum_nonneg fun _ _ =>
@@ -560,15 +513,13 @@ private lemma integrable_and_integral_kernel_bound_le {α ι : Type*} [Measurabl
     (mul_le_mul_of_nonneg_left hS hE)) (by norm_num)).trans_eq (by ring)
 
 /-- **The feature kernel concentrates at every depth for Lipschitz activations.** If the infinite
-width covariances of each pair of inputs are nondegenerate at the first `ℓ` layers, then
-`E (K⁽ˡ⁾_ab - k⁽ˡ⁾_ab)⁴ ≤ C / m²` when all widths are at least `m`. -/
+width variances of each input are positive at the first `ℓ` layers, then
+`E (K⁽ˡ⁾_ab - k⁽ˡ⁾_ab)⁴ ≤ C / m²` when all widths are at least `m`. Inputs may be collinear. -/
 theorem exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith (hφ : LipschitzWith L φ)
     {k : ℕ → Matrix A A ℝ}
     (hk : ∀ ℓ a b, k (ℓ + 1) a b = ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0
       (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b)) (ℓ : ℕ)
-    (hpd : ∀ j < ℓ, ∀ a b : A, ((Matrix.of fun a b =>
-      (p.biasVariance : ℝ) + p.weightVariance * k j a b).submatrix
-        (Subtype.val : ({a, b} : Finset A) → A) Subtype.val).PosDef) :
+    (hd : ∀ j < ℓ, ∀ a : A, 0 < (p.biasVariance : ℝ) + p.weightVariance * k j a a) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (n : ℕ → ℕ) (D : A → Fin (n 0) → ℝ), normalizedGram D = k 0 →
       ∀ m : ℕ, 0 < m → (∀ j, m ≤ n j) → ∀ a b,
         Integrable (fun z => (normalizedGram z a b - k ℓ a b) ^ 4) (featureLaw φ p n D ℓ) ∧
@@ -584,10 +535,10 @@ theorem exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith (hφ : Li
   | succ ℓ ih =>
     by_cases h0 : (k 0).PosSemidef; swap
     · exact ⟨0, le_rfl, fun n D hD => (h0 (hD ▸ Matrix.normalizedGram_posSemidef D)).elim⟩
-    obtain ⟨C, hC0, hC⟩ := ih fun j hj => hpd j (by omega)
+    obtain ⟨C, hC0, hC⟩ := ih fun j hj => hd j (by omega)
     obtain ⟨Cl, hlip⟩ := exists_abs_integral_feature_mul_sub_le hφ
       (posSemidef_bias_add_weight p (posSemidef_infiniteKernel p hφ hk h0 ℓ))
-      (hpd ℓ (Nat.lt_succ_self ℓ))
+      (hd ℓ (Nat.lt_succ_self ℓ))
     obtain ⟨c, hc, hnext⟩ := exists_integral_feature_next_le (A := A) p hφ
     obtain ⟨R, hR0, hR⟩ := exists_lintegral_featureKernel_diag_pow_four_le p hφ (k 0) ℓ
     set N : ℝ := (Fintype.card (A × A) : ℝ); set w : ℝ := (p.weightVariance : ℝ) with hw
