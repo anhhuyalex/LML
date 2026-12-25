@@ -102,9 +102,8 @@ random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduc
   the lower bound, and the general edge lemma
   `MeasureTheory.exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero`. (3.48)-(3.50): `isLeast_productEdge`,
   `isLeast_productEdge_equalWidth`. The lower edge when all `c_ℓ < 1` is
-  `sup (1 - 1/B) ∏ (1 - c B)` (`GaussianProductLowerEdge`). Open: no outliers for the finite
-  matrices; the lower edge of the nonzero spectrum when some `c_ℓ ≥ 1` (atom at zero); the closed
-  form (3.51), (3.52) at the critical point (no new idea needed). The edge lemma could also give the
+  `sup (1 - 1/B) ∏ (1 - c B)`, with the closed form (3.51), (3.52) (`GaussianProductLowerEdge`). Open: no outliers for the finite
+  matrices; the lower edge of the nonzero spectrum when some `c_ℓ ≥ 1` (atom at zero). The edge lemma could also give the
   Marchenko-Pastur edges; no caller yet.
 * Non-Gaussian layers: the step theorem only needs four moments for the new layer, but the norm
   bound of the previous product is proved for Gaussian entries.
