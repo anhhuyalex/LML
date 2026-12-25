@@ -59,7 +59,7 @@ theorem integrable_integral_selfOverlap (hκ : 0 < κ) (hN : 0 < N) (hM : M ≤ 
     Integrable (fun d : Dis[N, M] => ∫ σ : ℝ^N, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, u, d])
       law[N, M] := by
   obtain ⟨K, -, H⟩ := exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ |h| D hκ
-  have h1 := (H N M 1 κ h u le_rfl le_rfl hM (by omega) hu hu0 huD).1
+  have h1 := (H N M 1 κ h u le_rfl le_rfl hM (by omega) hu hu0 huD _ fun _ => rfl).1
   simp only [mul_one] at h1
   simpa only [integral_const_mul] using h1.const_mul (N : ℝ)⁻¹
 

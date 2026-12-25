@@ -90,9 +90,9 @@ Proposition 4.4 (precise form: Proposition E.6): in the time `tau` with `d tau =
 
 Bordelon and Pehlevan, "Deep linear network training dynamics from random initialization" (arXiv 2502.02531), predict an exponent that does not depend on the depth.
 
-**Is it a contradiction?** Watanabe and coauthors say that the earlier argument uses a scaling relation of the two-layer network for all depths without proving it. They also say that the two settings
-"are therefore not directly comparable". So a Lean proof would settle the new theorem in its own setting. It would not refute the earlier paper as such. Our roadmap says "would settle which claim holds"; that is too strong.
-I have read the main text of the new paper and the statements of its appendix, not checked the proofs, and I have read only the abstract of the earlier one.
+**Is it a contradiction?** For three or more matrices and `p < 1` the predicted exponents are different, but the order of the limits is different too, and the earlier claim has a heuristic
+derivation, not a theorem. I have now read the new paper completely and the relevant sections of the earlier one. The detailed comparison, the proposed theorem and the Lean stages
+are in `Deep_linear_depth_training_time_plan.md`; that plan replaces the proposal below.
 
 **What our Lean gives.** The deep linear files concern initialization, not training. They help only in the last step, random initialization.
 

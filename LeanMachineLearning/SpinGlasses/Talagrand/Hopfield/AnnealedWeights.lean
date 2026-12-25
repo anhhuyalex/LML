@@ -48,8 +48,8 @@ theorem integral_exp_sq_sum_units_eq_integral_cosh_pow {ι : Type*} [Fintype ι]
   · simp [Fintype.card_units_int]
   · have h2 (i : ι) : (((Equiv.mulRight σ ε) i : ℤˣ) : ℤ) * ((σ i : ℤˣ) : ℤ) =
         ((ε i : ℤˣ) : ℤ) := by
-      change ((ε i * σ i : ℤˣ) : ℤ) * _ = _
-      rw [← Units.val_mul, mul_assoc, Int.units_mul_self, mul_one]
+      simp only [Equiv.coe_mulRight, Pi.mul_apply, ← Units.val_mul, mul_assoc, Int.units_mul_self,
+        mul_one]
     have h3 : ∑ i, (((Equiv.mulRight σ ε) i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) = ∑ i, ((ε i : ℤ) : ℝ) :=
       Finset.sum_congr rfl fun i _ => by exact_mod_cast h2 i
     rw [h3]

@@ -69,9 +69,7 @@ probability at most `4 exp (-A)`, every subset `J` of `j` rows and every `v` sat
 `∑ i ∈ J, ⟪η i, v⟫² ≤ (j + 8 s) ‖v‖²`. -/
 theorem measureReal_exists_card_eq_sum_sq_inner_gt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {j : ℕ} {A s : ℝ} (hchoose : ((Fintype.card ι).choose j : ℝ) ≤ Real.exp A)
     (hload : (Fintype.card κ : ℝ) ≤ A) (hs : 6 * A ≤ min (s ^ 2 / (1600 * j)) (s / 16)) :
     P.real {ω | ∃ J : Finset ι, J.card = j ∧ ∃ v : EuclideanSpace ℝ κ,
@@ -79,7 +77,7 @@ theorem measureReal_exists_card_eq_sum_sq_inner_gt_le {Ω ι κ : Type*} {mΩ : 
           ∑ i ∈ J, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), v⟫ ^ 2} ≤
       4 * Real.exp (-A) := by
   refine (measureReal_mono ?_ (measure_ne_top _ _)).trans
-    ((measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
+    ((measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hζ
       Finset.univ j s).trans ?_)
   · rintro ω ⟨J, hJ, v, hv⟩
     refine ⟨J, Finset.subset_univ _, hJ, not_le.1 fun hle => hv.not_ge ?_⟩
@@ -140,9 +138,7 @@ all `v`, `∑ i ∈ J(w), ⟪ηᵢ, v⟫ ^ 2 ≤ 801 N a ^ 2 ‖v‖ ^ 2`, where
 `J(w) = {i | b ‖w‖ ≤ |⟪ηᵢ, w⟫|}`. -/
 theorem measureReal_exists_sum_sq_inner_filter_gt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {a b : ℝ} (ha0 : 0 < a) (ha1 : a < 1) (hb : 100 * Real.sqrt (Real.log (2 / a)) ≤ b)
     (hload : (Fintype.card κ : ℝ) ≤ Fintype.card ι * a ^ 2) :
     P.real {ω | ∃ w : EuclideanSpace ℝ κ, w ≠ 0 ∧ ∃ v : EuclideanSpace ℝ κ,
@@ -172,7 +168,7 @@ theorem measureReal_exists_sum_sq_inner_filter_gt_le {Ω ι κ : Type*} {mΩ : M
       have h1 := (div_le_iff₀ (by positivity)).1 hjlow
       linarith [mul_lt_mul_of_pos_left (by linarith : 1600 * (4 * (1 + u)) < b ^ 2 - 1) hj0]
     refine (measureReal_mono ?_ (measure_ne_top _ _)).trans
-      (measureReal_exists_card_eq_sum_sq_inner_gt_le k₀ hpiv hind hlaw hjbin hload
+      (measureReal_exists_card_eq_sum_sq_inner_gt_le k₀ hζ hjbin hload
         (s := 100 * (Fintype.card ι * a ^ 2)) (le_min ?_ (by linarith)))
     · intro ω ⟨w, hw, v, hv⟩
       by_contra hnot
@@ -206,9 +202,7 @@ except with probability at most `4 exp (-N a²)`, every subset `J` with `J.card 
 satisfy `∑ i ∈ J, ⟪η i, v⟫² ≤ (N₀ + 1280 max (N a²) (√(N N₀) a)) ‖v‖²`. -/
 theorem measureReal_exists_card_le_sum_sq_inner_gt_le_of_load {Ω ι κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {a : ℝ} (ha : 0 ≤ a) {N₀ : ℕ} (hN₀N : N₀ ≤ Fintype.card ι)
     (hN₀ent : 0 < N₀ → (N₀ : ℝ) * Real.log (Real.exp 1 * Fintype.card ι / N₀) ≤
       Fintype.card ι * a ^ 2)
@@ -233,7 +227,7 @@ theorem measureReal_exists_card_le_sum_sq_inner_gt_le_of_load {Ω ι κ : Type*}
     rw [hBdef, mul_pow, Real.sq_sqrt (by positivity), hAdef]
     ring
   refine (measureReal_mono ?_ (measure_ne_top _ _)).trans
-    (measureReal_exists_card_eq_sum_sq_inner_gt_le k₀ hpiv hind hlaw (j := N₀)
+    (measureReal_exists_card_eq_sum_sq_inner_gt_le k₀ hζ (j := N₀)
       (Nat.cast_choose_le_exp_of_exp_one_mul_div_le _ (Real.exp_log (by positivity)).symm.le
         (hN₀ent hN₀pos)) hload (s := 160 * max A B) (le_min ?_ ?_))
   · rintro ω ⟨J, hJ, v, hv⟩

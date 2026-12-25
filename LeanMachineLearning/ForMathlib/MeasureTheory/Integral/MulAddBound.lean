@@ -18,6 +18,8 @@ then `∫ F ≤ a ∫ G + μ(univ) c`; for a probability measure this is `∫ F 
 * `MeasureTheory.integral_le_mul_integral_add_mul_measureReal`: the finite-measure, almost
   everywhere statement;
 * `MeasureTheory.integral_le_mul_integral_add`: the probability-measure case;
+* `MeasureTheory.integral_integral_le_mul_integral_integral_add`: the same for an iterated mean over
+  random probability measures;
 * `MeasureTheory.integral_integral_le_add_mul_measureReal`: for random probability measures `κ ω`
   and `0 ≤ f ω ≤ a + b 1_{A ω}`, `𝔼 ∫ f ω ∂(κ ω) ≤ a + b 𝔼 κ ω (A ω)`.
 -/
@@ -47,6 +49,17 @@ theorem integral_le_mul_integral_add {α : Type*} [MeasurableSpace α] {μ : Mea
     (h : ∀ x, F x ≤ a * G x + c) : ∫ x, F x ∂μ ≤ a * ∫ x, G x ∂μ + c := by
   simpa only [probReal_univ, one_mul] using
     integral_le_mul_integral_add_mul_measureReal hF hG (ae_of_all _ h)
+
+/-- **Affine bounds pass through an iterated integral.** For random probability measures `κ ω` and
+`F ω x ≤ a * G ω x + c` for all `ω`, `x`, one has `𝔼 ∫ F ω ∂(κ ω) ≤ a * 𝔼 ∫ G ω ∂(κ ω) + c`. -/
+theorem integral_integral_le_mul_integral_integral_add {Ω X : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace X] {P : Measure Ω} [IsProbabilityMeasure P] {κ : Ω → Measure X}
+    [∀ ω, IsProbabilityMeasure (κ ω)] {F G : Ω → X → ℝ} (hF : ∀ ω, Integrable (F ω) (κ ω))
+    (hG : ∀ ω, Integrable (G ω) (κ ω)) (hF' : Integrable (fun ω => ∫ x, F ω x ∂κ ω) P)
+    (hG' : Integrable (fun ω => ∫ x, G ω x ∂κ ω) P) {a c : ℝ}
+    (h : ∀ ω x, F ω x ≤ a * G ω x + c) :
+    ∫ ω, ∫ x, F ω x ∂κ ω ∂P ≤ a * ∫ ω, ∫ x, G ω x ∂κ ω ∂P + c :=
+  integral_le_mul_integral_add hF' hG' fun ω => integral_le_mul_integral_add (hF ω) (hG ω) (h ω)
 
 /-- **An iterated mean from an exceptional event.** Let `κ ω` be random probability measures and
 `A ω` random events. If `0 ≤ f ω x ≤ a + b 1_{A ω}(x)` for all `ω`, `x`, then

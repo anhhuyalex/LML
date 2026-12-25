@@ -148,9 +148,7 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι →
       ∫ ω, ∫ σ, (∑ j ∈ Finset.univ.filter (· ≠ k₀), hopfieldMagnetization (fun i l => ζ (i, l) ω) σ
@@ -177,7 +175,7 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
   obtain ⟨K₁, hK₁, h1'⟩ := h1 hβ hh hm hroot
   obtain ⟨K₂, hK₂, h2'⟩ := h2 hβ hh hm hroot
   refine ⟨max K₁ K₂, lt_max_of_lt_left hK₁, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload k hk hkN
   let G : Ω → Measure (ι → ℤˣ) := fun ω => hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω]
   let mag (ω : Ω) : (ι → ℤˣ) → EuclideanSpace ℝ κ := hopfieldMagnetization fun i l => ζ (i, l) ω
   have hLβ (L' : ℝ) (h1L : 1 ≤ L') (h2L : L' ≤ max L₁ L₂) :
@@ -196,7 +194,7 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
       ∫ s, g (mag ω s.1, mag ω s.2) ∂(G ω).prod (G ω) := fun ω g hg =>
     integral_prod_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN
       hg.stronglyMeasurable
-  obtain ⟨hU, hZ, hV⟩ := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
+  obtain ⟨hU, hZ, hV⟩ := h1' k₀ hζ hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
   refine ⟨?_, fun j => ?_, ?_, fun j hj => ?_⟩ -- (4.169), (4.158), (4.170) and (4.171)
   · exact (integral_integral_sub_pow_eq_of_forall_integral_eq mag (fun ω g hg => t1 ω hg)
       (φ := fun y : EuclideanSpace ℝ κ => ∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2)
@@ -209,7 +207,7 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
       (φ := fun q : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
         ∑ j ∈ Finset.univ.filter (· ≠ k₀), q.1 j * q.2 j) (by fun_prop) (2 * k)).trans_le
       (hV.trans (hK K₁ (le_max_left _ _)))
-  · have hC := h2' k₀ hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN j hj
+  · have hC := h2' k₀ hζ hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN j hj
     refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => (t1 ω
       (g := fun y : EuclideanSpace ℝ κ => y j ^ (2 * k)) (by fun_prop)).symm)))
       (hC.trans (hK K₂ (le_max_right _ _)))

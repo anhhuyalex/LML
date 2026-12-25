@@ -138,17 +138,6 @@ theorem lintegral_poissonClauses_sum (q : ℕ)
           TauCeti.Probability.lintegral_natCast_poissonMeasure]
     _ = _ := by ring
 
-
-/-- A coupling is concentrated on the product of the sets supporting its marginals. -/
-theorem Measure.prod_set_eq_one_of_fst_snd {π : Measure (W × Y)} [IsProbabilityMeasure π]
-    {C : Set W} {D : Set Y} (hC : MeasurableSet C) (hD : MeasurableSet D)
-    (h₁ : π.fst C = 1) (h₂ : π.snd D = 1) : π (C ×ˢ D) = 1 := by
-  have ha : ∀ᵐ p ∂π, p.1 ∈ C := ae_of_ae_map measurable_fst.aemeasurable
-    ((prob_compl_eq_zero_iff hC).2 h₁ |> ae_iff.2)
-  have hb : ∀ᵐ p ∂π, p.2 ∈ D := ae_of_ae_map measurable_snd.aemeasurable
-    ((prob_compl_eq_zero_iff hD).2 h₂ |> ae_iff.2)
-  exact (prob_compl_eq_zero_iff (hC.prod hD)).1 (ae_iff.1 (ha.and hb))
-
 section Contraction
 
 variable [PseudoEMetricSpace W] [BorelSpace W] [SecondCountableTopology W]
@@ -265,7 +254,7 @@ theorem transportCost_map_poissonClauses_le {q : ℕ} {F : ℕ → (ℕ → T) �
       γ * q * (∫⁻ t, a t ∂ν) * transportCost (fun z => edist z.1 z.2) μ₁ μ₂ := by
   refine le_mul_transportCost_of_forall_coupling (ENNReal.mul_ne_top
     (ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.natCast_ne_top q)) hA) fun π ⟨hπ₁, hπ₂⟩ => ?_
-  have : IsProbabilityMeasure π := ⟨by rw [← Measure.fst_univ, hπ₁]; exact measure_univ⟩
+  have : IsProbabilityMeasure π := IsCoupling.isProbabilityMeasure ⟨hπ₁, hπ₂⟩
   have hπC := Measure.prod_set_eq_one_of_fst_snd hC hC (hπ₁.symm ▸ h₁) (hπ₂.symm ▸ h₂)
   exact (transportCost_map_poissonClauses_le_of_coupling ν γ π hπ₁ hπ₂
     (hFm μ₁ inferInstance h₁) (hFm μ₂ inferInstance h₂)).trans

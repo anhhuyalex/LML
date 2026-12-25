@@ -64,7 +64,8 @@ theorem le_sub_mul_sq_norm_of_hasFDerivAt {E : Type*} [NormedAddCommGroup E] [No
       rw [(hd s (interior_subset hs)).deriv]
       rw [interior_Icc] at hs
       have h2 := h _ (hmem s (Ioo_subset_Icc_self hs))
-      rw [add_sub_cancel_left, map_smul, smul_eq_mul, norm_smul, Real.norm_of_nonneg hs.1.le] at h2
+      simp only [add_sub_cancel_left, map_smul, smul_eq_mul, norm_smul,
+        Real.norm_of_nonneg hs.1.le] at h2
       refine nonpos_of_mul_nonpos_right (a := s) ?_ hs.1
       linear_combination h2)
   have h3 := hanti (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
@@ -147,19 +148,14 @@ theorem exists_pos_forall_exists_mem_le_neg_mul_sq {E : Type*} [NormedAddCommGro
     ∃ c > 0, ∀ z, ∃ a ∈ S, ψ z ≤ -c * ‖z - a‖ ^ 2 := by
   obtain ⟨c0, hc0, R0, hR0⟩ := htail
   choose! c hc δ hδ hloc using hloc
-  obtain ⟨a0, ha0⟩ := hS
-  have hne : S.Nonempty := ⟨a0, ha0⟩
-  have hc1 : 0 < S.inf' hne c := by
-    obtain ⟨a, ha, h⟩ := Finset.exists_mem_eq_inf' hne c
-    rw [h]; exact (hc a ha)
-  have hδ1 : 0 < S.inf' hne δ := by
-    obtain ⟨a, ha, h⟩ := Finset.exists_mem_eq_inf' hne δ
-    rw [h]; exact (hδ a ha)
-  set c1 := S.inf' hne c
-  set δ1 := S.inf' hne δ
+  obtain ⟨a0, ha0⟩ := id hS
+  have hc1 : 0 < S.inf' hS c := (Finset.lt_inf'_iff hS).2 hc
+  have hδ1 : 0 < S.inf' hS δ := (Finset.lt_inf'_iff hS).2 hδ
+  set c1 := S.inf' hS c
+  set δ1 := S.inf' hS δ
   set R : ℝ := max R0 0 + ∑ a ∈ S, ‖a‖ + 1 with hR
   have hsum : 0 ≤ ∑ a ∈ S, ‖a‖ := Finset.sum_nonneg fun a _ => norm_nonneg a
-  have hRpos : 0 < R := by have := le_max_right R0 0; positivity
+  have hRpos : 0 < R := by positivity
   have hRR0 : R0 ≤ R := by linarith [le_max_left R0 0]
   have hRa : ∀ a ∈ S, ‖a‖ ≤ R := fun a ha => by
     have := Finset.single_le_sum (f := fun a => ‖a‖) (fun a _ => norm_nonneg a) ha
@@ -169,46 +165,34 @@ theorem exists_pos_forall_exists_mem_le_neg_mul_sq {E : Type*} [NormedAddCommGro
     simp only [Set.ofPred_forall]
     exact isClosed_iInter fun a => isClosed_iInter fun _ =>
       isClosed_le continuous_const (by fun_prop)
-  obtain ⟨η, hη0, hη⟩ : ∃ η < 0, ∀ z ∈ Metric.closedBall (0 : E) R ∩
-      {z : E | ∀ a ∈ S, δ1 ≤ ‖z - a‖}, ψ z ≤ η := by
-    by_cases hK : (Metric.closedBall (0 : E) R ∩ {z : E | ∀ a ∈ S, δ1 ≤ ‖z - a‖}).Nonempty
-    · obtain ⟨z0, hz0, hmax⟩ := hKc.exists_isMaxOn hK hψ.continuousOn
-      refine ⟨ψ z0, hgap z0 fun hz => ?_, fun z hz => hmax hz⟩
-      have := hz0.2 z0 hz
-      simp at this; linarith
-    · exact ⟨-1, by norm_num, fun z hz => absurd ⟨z, hz⟩ hK⟩
-  refine ⟨min (min c1 (c0 / 4)) (-η / (4 * R ^ 2)), ?_, fun z => ?_⟩
-  · have : 0 < -η / (4 * R ^ 2) := by have := hRpos; apply div_pos <;> nlinarith
-    exact lt_min (lt_min hc1 (by positivity)) this
-  set c' := min (min c1 (c0 / 4)) (-η / (4 * R ^ 2)) with hc'
-  have hc'1 : c' ≤ c1 := (min_le_left _ _).trans (min_le_left _ _)
-  have hc'2 : c' ≤ c0 / 4 := (min_le_left _ _).trans (min_le_right _ _)
-  have hc'3 : c' ≤ -η / (4 * R ^ 2) := min_le_right _ _
-  by_cases hz : R ≤ ‖z‖
+  obtain ⟨η, hη0, hη⟩ := hKc.exists_forall_le' (f := fun z => -ψ z) (a := 0) hψ.neg.continuousOn
+    fun z hz => neg_pos.2 (hgap z fun hzS => hδ1.not_ge (by simpa using hz.2 z hzS))
+  obtain ⟨c', hc'0, hc'1, hc'2, hc'3⟩ : ∃ c' > 0, c' ≤ c1 ∧ c' ≤ c0 / 4 ∧ c' ≤ η / (4 * R ^ 2) :=
+    ⟨min c1 (min (c0 / 4) (η / (4 * R ^ 2))), by positivity, min_le_left _ _,
+      (min_le_right _ _).trans (min_le_left _ _), (min_le_right _ _).trans (min_le_right _ _)⟩
+  refine ⟨c', hc'0, fun z => ?_⟩
+  -- the point `a0` is used when `z` is far from `S`
+  have hsq (r : ℝ) (hzr : ‖z‖ ≤ r) (hr : R ≤ r) : ‖z - a0‖ ^ 2 ≤ 4 * r ^ 2 := by
+    have h : ‖z - a0‖ ≤ 2 * r := by linarith [norm_sub_le z a0, hRa a0 ha0]
+    exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans_eq (by ring)
+  by_cases! hz : R ≤ ‖z‖
   · refine ⟨a0, ha0, ?_⟩
     have h1 := hR0 z (hRR0.trans hz)
-    have h2 : ‖z - a0‖ ^ 2 ≤ 4 * ‖z‖ ^ 2 := by
-      have h3 : ‖z - a0‖ ≤ 2 * ‖z‖ := by linarith [norm_sub_le z a0, hRa a0 ha0]
-      nlinarith [norm_nonneg (z - a0), norm_nonneg z]
+    have h2 := hsq ‖z‖ le_rfl hz
     have h4 : c' * ‖z - a0‖ ^ 2 ≤ c0 / 4 * (4 * ‖z‖ ^ 2) :=
       mul_le_mul hc'2 h2 (sq_nonneg _) (by positivity)
     nlinarith
-  · have hz := not_le.1 hz
-    by_cases hnear : ∃ a ∈ S, ‖z - a‖ < δ1
+  · by_cases! hnear : ∃ a ∈ S, ‖z - a‖ < δ1
     · obtain ⟨a, ha, hlt⟩ := hnear
       refine ⟨a, ha, ?_⟩
       have h1 := hloc a ha z (hlt.trans_le (Finset.inf'_le δ ha))
       have h2 : c' * ‖z - a‖ ^ 2 ≤ c a * ‖z - a‖ ^ 2 :=
         mul_le_mul_of_nonneg_right (hc'1.trans (Finset.inf'_le c ha)) (sq_nonneg _)
       linarith
-    · have hnear : ∀ a ∈ S, δ1 ≤ ‖z - a‖ := fun a ha =>
-        not_lt.1 fun h => hnear ⟨a, ha, h⟩
-      refine ⟨a0, ha0, ?_⟩
+    · refine ⟨a0, ha0, ?_⟩
       have h1 := hη z ⟨by simpa using hz.le, hnear⟩
-      have h2 : ‖z - a0‖ ^ 2 ≤ 4 * R ^ 2 := by
-        have h3 : ‖z - a0‖ ≤ 2 * R := by linarith [norm_sub_le z a0, hRa a0 ha0]
-        nlinarith [norm_nonneg (z - a0)]
-      have h4 : c' * ‖z - a0‖ ^ 2 ≤ -η / (4 * R ^ 2) * (4 * R ^ 2) :=
-        mul_le_mul hc'3 h2 (sq_nonneg _) (div_nonneg (by linarith) (by positivity))
+      have h2 := hsq R hz.le le_rfl
+      have h4 : c' * ‖z - a0‖ ^ 2 ≤ η / (4 * R ^ 2) * (4 * R ^ 2) :=
+        mul_le_mul hc'3 h2 (sq_nonneg _) (by positivity)
       rw [div_mul_cancel₀ _ (by positivity)] at h4
       linarith

@@ -172,16 +172,13 @@ theorem integral_abs_cavityDensity_sub_prod_integral_update_le (p : ℕ) {θ : T
     exact ⟨exp_le_exp.2 (neg_le_of_abs_le h1), exp_le_exp.2 (le_of_abs_le h1)⟩
   have hFm : ∀ ℓ, Measurable (Function.uncurry (F ℓ)) := fun ℓ =>
     measurable_exp.comp (Finset.measurable_sum _ fun j _ => hWm j)
-  obtain ⟨U, hU⟩ : ∃ U : {j // ¬ j ∉ A} → X → ℝ, ∀ ℓ y, U ℓ y =
-      (∫ ρ, F ℓ ρ y ∂Measure.pi m) / ∫ ρ, ∫ y', F ℓ ρ y' ∂η ∂Measure.pi m :=
-    ⟨_, fun _ _ => rfl⟩
+  obtain ⟨U, hU⟩ : ∃ U : {j // ¬ j ∉ A} → X → ℝ, ∀ ℓ, U ℓ = fun y =>
+      (∫ ρ, F ℓ ρ y ∂Measure.pi m) / ∫ ρ, ∫ y', F ℓ ρ y' ∂η ∂Measure.pi m := ⟨_, fun _ => rfl⟩
   have hdens := fun ℓ => integral_div_integral_integral_eq_one (Measure.pi m) η (hFm ℓ)
     (exp_pos (-S)) (hFb ℓ)
   have hcd : ∀ ε, cavityDensity p θ A η r t (Measure.pi m) ε = ∏ ℓ, U ℓ (ε ℓ) := fun ε => by
     rw [hprod ε]
-    exact Finset.prod_congr rfl fun ℓ _ => (hU ℓ (ε ℓ)).symm
-  have hUf : ∀ ℓ, U ℓ = fun y => (∫ ρ, F ℓ ρ y ∂Measure.pi m) /
-      ∫ ρ, ∫ y', F ℓ ρ y' ∂η ∂Measure.pi m := fun ℓ => funext (hU ℓ)
+    exact Finset.prod_congr rfl fun ℓ _ => (congrFun (hU ℓ) (ε ℓ)).symm
   have hmain := integral_abs_sub_prod_integral_update_le η (f := cavityDensity p θ A η r t G)
     (cavityDensity_nonneg A η r t G) (integrable_cavityDensity hθm hθ A η r t G)
     (integral_cavityDensity hθm hθ A η r t G) (U := U)
@@ -189,14 +186,7 @@ theorem integral_abs_cavityDensity_sub_prod_integral_update_le (p : ℕ) {θ : T
       rw [hU]
       exact div_nonneg (integral_nonneg fun ρ => (exp_pos _).le)
         (integral_nonneg fun ρ => integral_nonneg fun _ => (exp_pos _).le))
-    (fun ℓ => by rw [hUf]; exact (hdens ℓ).1)
-    (fun ℓ => by rw [hUf]; exact (hdens ℓ).2)
-  have e1 : ∫ ε, |cavityDensity p θ A η r t G ε - cavityDensity p θ A η r t (Measure.pi m) ε|
-      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) =
-      ∫ ε, |cavityDensity p θ A η r t G ε - ∏ ℓ, U ℓ (ε ℓ)|
-      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) :=
-    integral_congr_ae (ae_of_all _ fun ε => by simp only [hcd ε])
-  rw [e1]
-  exact hmain
+    (fun ℓ => by rw [hU]; exact (hdens ℓ).1) (fun ℓ => by rw [hU]; exact (hdens ℓ).2)
+  simpa only [hcd] using hmain
 
 end SpinGlasses

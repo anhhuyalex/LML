@@ -214,7 +214,8 @@ theorem gaussianPDFReal_eq_regularizedFourierIntegral (s z : ℝ) (K : ℝ≥0) 
         (-(K : ℂ) / 2 * (Λ : ℂ) ^ 2 + Complex.I * ((z - s : ℝ) : ℂ) * (Λ : ℂ) + 0) := by
     congr 1 with Λ
     ring_nf
-  rw [hint, integral_cexp_quadratic hb, hsqrt, gaussianPDFReal_def, hreal, mul_pow, Complex.I_sq]
+  rw [hint, integral_cexp_quadratic hb, hsqrt]
+  simp only [gaussianPDFReal_def, hreal, mul_pow, Complex.I_sq]
   push_cast
   rw [mul_assoc]
   congr 3
@@ -321,9 +322,9 @@ private lemma integral_exp_row_params [Fintype ι] (v c : ℝ≥0) (u : ι → �
       Complex.exp (((q.2 * x + ∑ i, q.1 i * u i : ℝ) : ℂ) * Complex.I) =
         (∏ i, Complex.exp (((q.1 i * u i : ℝ) : ℂ) * Complex.I)) *
           Complex.exp (((q.2 * x : ℝ) : ℂ) * Complex.I) := by
-    rw [← Complex.exp_sum, ← Complex.exp_add, ← Finset.sum_mul, ← add_mul, add_comm]
+    rw [← Complex.exp_sum, ← Complex.exp_add, ← Finset.sum_mul]
     push_cast
-    rfl
+    ring_nf
   simp_rw [hsplit]
   rw [integral_prod_mul (fun w : ι → ℝ => ∏ i, Complex.exp (((w i * u i : ℝ) : ℂ) * Complex.I))
       (fun b : ℝ => Complex.exp (((b * x : ℝ) : ℂ) * Complex.I)),
@@ -393,13 +394,15 @@ theorem map_evalBatch_layerGaussianInit [Fintype ι] [Fintype κ] [Fintype A] [D
   have hF : (fun (q : LayerParams ι κ) j => WithLp.toLp 2 fun a => batchPreactivation q s a j) =
       (fun r : κ → (ι → ℝ) × ℝ => fun j => T (r j)) ∘ e := by
     funext q j
-    change (WithLp.toLp 2 fun a => batchPreactivation q s a j) = T (q.1 j, q.2 j)
-    simp [T, batchPreactivation, DenseLayer.ofParams]
+    have he : e q j = (q.1 j, q.2 j) := rfl
+    simp [he, T, batchPreactivation, DenseLayer.ofParams]
   have hTpi : Measurable fun (r : κ → (ι → ℝ) × ℝ) j => T (r j) :=
     Measurable.of_eval fun j => hT.comp (measurable_pi_apply j)
   have : IsProbabilityMeasure (rowLaw.map T) := by rw [hrow]; infer_instance
-  rw [hF, ← Measure.map_map hTpi e.measurable, hmap_e,
-    Measure.pi_map_pi fun _ => hT.aemeasurable, hrow]
+  have hneurons : (Measure.pi fun _ : κ => rowLaw).map (fun r j => T (r j)) =
+      Measure.pi fun _ : κ => multivariateGaussian 0 (layerCovariance p s) := by
+    rw [Measure.pi_map_pi fun _ => hT.aemeasurable, hrow]
+  rw [hF, ← Measure.map_map hTpi e.measurable, hmap_e, hneurons]
 
 /-- Randomized dense-layer kernel under independent Gaussian initialization: one draw of the
 parameters is used for the whole batch. -/

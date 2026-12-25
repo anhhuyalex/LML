@@ -204,12 +204,9 @@ theorem indepFun_gaussianInit_mul_of_transpose_mul_eq_zero [Finite q] [Finite r]
     rw [covariance_eq_sub (memLp_mul_entry A _ _) (memLp_mul_entry B _ _)]
     have h1 : (Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1)[X
         ik] = 0 := integral_mul_entry A ik.1 ik.2
-    have h2 : (X ik * Y jl : (ι → κ → ℝ) → ℝ) = fun W => X ik W * Y jl W := rfl
-    rw [h1, zero_mul, sub_zero, h2]
-    change ∫ W, (Matrix.of W * A) ik.1 ik.2 * (Matrix.of W * B) jl.1 jl.2 ∂(Measure.pi fun _ : ι
-        => Measure.pi fun _ : κ => gaussianReal 0 1) = 0
-    rw [integral_mul_entry_mul_mul_entry, hAB]
-    simp
+    rw [h1, zero_mul, sub_zero]
+    refine (integral_mul_entry_mul_mul_entry A B ik.1 jl.1 ik.2 jl.2).trans ?_
+    simp [hAB]
   have h_indep := HasGaussianLaw.indepFun_of_covariance_eval hjoint hcov
   have hmA : Measurable (fun f : ι × q → ℝ =>
       (Matrix.of fun i k => f (i, k) : Matrix ι q ℝ)) :=

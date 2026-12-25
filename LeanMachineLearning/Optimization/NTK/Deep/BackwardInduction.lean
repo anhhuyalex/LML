@@ -111,24 +111,9 @@ theorem deepSpace_sensitivity_induction (hd : 0 < d)
             gaussianReal 0 1))
       (fun (n : ℕ) (ω : ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ))) =>
         gradIndep φ φ' X (deepParams d n0 n ω) ⟨k, hk⟩ a b) atTop (fun _ => 0)) := by
-  suffices key : ∀ j : ℕ, ∀ k : ℕ, ∀ hk : k < d, k + j = d - 1 →
-      (∀ a b : Fin m, TendstoInMeasure ((Measure.pi fun _ : Fin d => Measure.infinitePi fun _ : ℕ =>
-          Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).prod (Measure.infinitePi fun _ : ℕ =>
-              gaussianReal 0 1))
-        (fun (n : ℕ) (ω : ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ))) =>
-          deepSensitivityGram d n0 n m φ φ' X (deepParams d n0 n ω) ⟨k, by omega⟩ a b) atTop
-        (fun _ => deepLimitingSensitivityKernel d m φ φ'
-          (Matrix.of fun i j => (n0 : ℝ)⁻¹ * (X i ⬝ᵥ X j)) ⟨k, by omega⟩ a b)) ∧
-      (∀ a b : Fin m, TendstoInMeasure ((Measure.pi fun _ : Fin d => Measure.infinitePi fun _ : ℕ =>
-          Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).prod (Measure.infinitePi fun _ : ℕ =>
-              gaussianReal 0 1))
-        (fun (n : ℕ) (ω : ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ))) =>
-          gradIndep φ φ' X (deepParams d n0 n ω) ⟨k, hk⟩ a b) atTop (fun _ => 0)) from
-    key (d - 1 - k) k hk (by omega)
-  intro j
-  induction j with
+  obtain ⟨j, hkj⟩ : ∃ j, k + j = d - 1 := ⟨d - 1 - k, by omega⟩
+  induction j generalizing k with
   | zero =>
-    intro k hk hkj
     obtain rfl : k = d - 1 := by omega
     refine ⟨fun a b => ?_, fun a b => gradIndep_top_tendsto A X hd a b⟩
     have h := sensitivityGram_top_tendsto A X hd a b
@@ -147,7 +132,6 @@ theorem deepSpace_sensitivity_induction (hd : 0 < d)
     rw [hlim]
     exact h
   | succ j ih =>
-    intro k hk hkj
     have hk1 : k + 1 < d := by omega
     obtain ⟨hC, hI⟩ := ih (k + 1) hk1 (by omega)
     have hpd := hnd (k + 1) (by omega) hk1

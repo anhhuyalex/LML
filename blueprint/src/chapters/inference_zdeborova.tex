@@ -3013,8 +3013,8 @@ equals $\langle e^{g_{h'}(\bar S)}\rangle$, and
 \end{proposition}
 \begin{proof}
   \leanok
-\emph{Step 1 (a bounded energy).} If $|A|\le a$, then $|\log\int e^A\,d\mu|\le e^a\int|A|\,d\mu$: from above by
-$\log u\le u-1$ and $|e^y-1|\le|y|e^{|y|}$, from below by Jensen's inequality $\log\int e^A\,d\mu\ge\int A\,d\mu$.
+\emph{Step 1 (an energy that is bounded above).} If $A$ is integrable and $A\le a$ with $a\ge0$, then
+$|\log\int e^A\,d\mu|\le e^a\int|A|\,d\mu$: from above by $\log u\le u-1$ and $|e^y-1|\le e^a|y|$ for $y\le a$, from below by Jensen's inequality $\log\int e^A\,d\mu\ge\int A\,d\mu$.
 \emph{Step 2 (deviation form).} Put $m=\int t\,d\mu$, $D=|t-m|\le2K$ and $E=\int D\,d\mu$. The energy $A=g(t)-g(m)$ satisfies
 $|A|\le LD\le2LK$, so Step~1 gives $|\log\int e^{g(t)}\,d\mu-g(m)|\le Le^{2LK}E$.
 \emph{Step 3 (variance).} Since $\operatorname{Var}D\ge0$, $E^2\le\int D^2=\operatorname{Var}t$. This gives the first display, and the
@@ -5778,7 +5778,7 @@ Theorem~\ref{thm:inference-zk:hypergeometric-poisson}.
         ProbabilityTheory.tendsto_choose_mul_choose_div_choose}
   \leanok
 \zksource{Chapter 4, Exercise~4.1}
-If $K,M\to\infty$ with $K,M\le L$ and $KM/L\to r$, then
+If $K,M\to\infty$ with $K\le L$ and $KM/L\to r$, then
 $\binom Kk\binom{L-K}{M-k}\big/\binom LM\to e^{-r}r^k/k!$.
 \end{theorem}
 \begin{proof}
@@ -6133,8 +6133,7 @@ them by boundary fields for the upper bound; the recursion from $J$ does not see
 \end{proof}
 
 \begin{theorem}[The sparse ferromagnet: factorization]\label{thm:inference-zk:factorization}
-  \lean{LipschitzWith.abs_sub_le_mul_sum_of_mem_Icc,
-        LipschitzWith.abs_sub_le_mul_sum_add_mul_sum_ite,
+  \lean{LipschitzWith.dist_le_mul_sum_dist,
         SimpleGraph.tendsto_integral_magnetization_binomialRandom,
         SimpleGraph.tendsto_integral_covariance_binomialRandom,
         SimpleGraph.integral_tilted_isingEnergy_mul_integral_le,
@@ -6157,7 +6156,9 @@ Suppose $T^l\delta_0$ and $T^l\delta_J$ converge weakly to the same law $\nu$. T
 If the ball of radius $l+1$ around $v$ is a tree, then $\tanh r^{l+1}_\emptyset(v)/\tanh J$, computed from the boundary
 values $0$ and $J$, brackets $\langle s_v\rangle$ by Theorem~\ref{thm:inference-zk:recursion-bounds}; the ball is a tree
 with high probability, and the expectations of the two bounds converge to $\int\tanh z/\tanh J$ against $T^{l+1}\delta_0$
-and $T^{l+1}\delta_J$. Take $n\to\infty$ and then $l\to\infty$. For (2), two fixed vertices are at distance more than
+and $T^{l+1}\delta_J$. So the mean distance of $\langle s_v\rangle$ from the lower bound is small for $l$ and then $n$
+large, and a Lipschitz function of $m$ magnetizations changes by at most its Lipschitz constant times the sum of these
+distances. Take $n\to\infty$ and then $l\to\infty$. For (2), two fixed vertices are at distance more than
 $l+1$ with high probability; apply the upper bound with $\varphi=1+s_k$, and Griffiths' second inequality.
 \end{proof}
 
@@ -6186,8 +6187,8 @@ transport distance.
 \zksource{Chapter 4, Section~4.3.5}
 In the setting of Theorem~\ref{thm:inference-zk:factorization}, let $m^{{\rm BP},l+1}_0$ be the belief propagation
 magnetization of the vertex $0$ after $l+1$ iterations from the free boundary
-($\tanh r^{l+1}_\emptyset(0)/\tanh J$ with boundary value $0$). For every $\varepsilon>0$ there is $L$ such that for
-every $l\ge L$ and all large $n$
+($\tanh r^{l+1}_\emptyset(0)/\tanh J$ with boundary value $0$). In Lean the vertex may depend on $n$. For every
+$\varepsilon>0$ there is $L$ such that for every $l\ge L$ and all large $n$
 \[
 \mathbb E\,\big|m^{{\rm BP},l+1}_0-\langle s_0\rangle\big|<\varepsilon .
 \]
@@ -6206,8 +6207,9 @@ hypothesis; the probability that the ball is not a tree tends to $0$.
 \end{proof}
 
 \begin{theorem}[The Bethe free entropy of the regular ferromagnet]\label{thm:inference-zk:regular-bethe}
-  \lean{Real.tanh_add, hasDerivAt_comp_prodMk_of_stationary, Real.exists_isFixedPt_regularCavity, Real.regularBethe,
-        Real.hasDerivAt_regularBethe, Real.tendsto_regularBethe_sub_atTop}
+  \lean{Real.tanh_add, hasDerivAt_comp_prodMk_of_stationary, ConcaveOn.exists_isFixedPt_of_mapsTo_Icc,
+        Real.exists_isFixedPt_regularCavity, Real.regularBethe, Real.hasFDerivAt_regularBethe,
+        Real.isBigO_sub_of_regularCavity_eq, Real.hasDerivAt_regularBethe, Real.tendsto_regularBethe_sub_atTop}
   \leanok
   \uses{thm:inference-zk:monotone-concave}
 \zksource{Chapter 4, Section~4.4 and Exercise~4.2: the replica symmetric formula on a regular graph}
@@ -6224,8 +6226,9 @@ and $h_*(B)=B+(d-1)u_*(B)$. Then
 \end{theorem}
 \begin{proof}
   \leanok
-The map $u\mapsto u(B+(d-1)u)$ is increasing and concave and takes a positive value at $0$, so it is a contraction towards
-$u_*$ on $[0,\infty)$. $\Phi$ is stationary in the cavity field at $h=h_*$: with $t=\tanh h$ and $k=\tanh J$,
+The map $T(u)=u(B+(d-1)u)$ is concave on $[0,\infty)$ with values in $[0,J]$ and $T(0)>0$. Every such map is increasing,
+so its iterates from $0$ increase to a fixed point $u_*>0$; by concavity its chords from $u_*$ have slopes between $0$ and
+$1-T(0)/J$, so it is a contraction towards $u_*$ on $[0,\infty)$. In particular $h_*$ is locally Lipschitz in $B$. $\Phi$ is stationary in the cavity field at $h=h_*$: with $t=\tanh h$ and $k=\tanh J$,
 \begin{align*}
 \partial_h\Phi
 &=d\,u'(h)\big(\tanh(B+du(h))-\tanh u(h)\big)-\frac{d\,kt(1-t^2)}{1+kt^2}

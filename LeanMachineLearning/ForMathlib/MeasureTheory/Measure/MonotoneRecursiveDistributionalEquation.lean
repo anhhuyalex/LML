@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Prokhorov
+public import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Monotone recursive distributional equations
@@ -56,10 +57,6 @@ theorem integral_pi_le_integral_pi_of_monotone {E : Type*} [TopologicalSpace E] 
     (h : ∀ i (g : E → ℝ), Continuous g → Monotone g → ∫ x, g x ∂μ i ≤ ∫ x, g x ∂ν i)
     {G : (Fin n → E) → ℝ} (hGc : Continuous G) (hGm : Monotone G) :
     ∫ u, G u ∂Measure.pi μ ≤ ∫ u, G u ∂Measure.pi ν := by
-  have hci : ∀ {X : Type _} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
-      [OpensMeasurableSpace X] (κ : Measure X) [IsFiniteMeasure κ] {f : X → ℝ}, Continuous f →
-      Integrable f κ := fun κ _ _ hf =>
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   induction n with
   | zero => rw [Measure.pi_of_empty μ, Measure.pi_of_empty ν]
   | succ n ih =>
@@ -78,7 +75,8 @@ theorem integral_pi_le_integral_pi_of_monotone {E : Type*} [TopologicalSpace E] 
       intro κ _
       have hmp := measurePreserving_piFinSuccAbove κ 0
       simp only [Fin.succAbove_zero] at hmp
-      rw [← integral_prod (fun p : E × (Fin n → E) => G (Fin.cons p.1 p.2)) (hci _ hcons),
+      rw [← integral_prod (fun p : E × (Fin n → E) => G (Fin.cons p.1 p.2))
+          hcons.integrable_of_compactSpace,
         ← hmp.integral_comp (MeasurableEquiv.measurableEmbedding _)]
       refine integral_congr_ae (ae_of_all _ fun u => ?_)
       simp [MeasurableEquiv.piFinSuccAbove_apply]
@@ -99,13 +97,113 @@ theorem integral_pi_le_integral_pi_of_monotone {E : Type*} [TopologicalSpace E] 
     set H := fun t => ∫ u, G (Fin.cons t u) ∂Measure.pi (fun j => ν (Fin.succ j)) with hH
     have hHc : Continuous H := hpc _
     have hHm : Monotone H := fun t t' htt => by
-      refine integral_mono (hci _ (hct t)) (hci _ (hct t')) fun u => hGm fun i => ?_
+      refine integral_mono (hct t).integrable_of_compactSpace
+        (hct t').integrable_of_compactSpace fun u => hGm fun i => ?_
       refine Fin.cases ?_ (fun j => ?_) i
       · simpa using htt
       · simp
     rw [hsplit μ, hsplit ν]
-    refine le_trans (integral_mono (hci _ (hpc _)) (hci _ hHc) fun t => ?_) (h 0 H hHc hHm)
+    refine le_trans (integral_mono (hpc _).integrable_of_compactSpace
+      hHc.integrable_of_compactSpace fun t => ?_) (h 0 H hHc hHm)
     exact ih (fun i => h _) (hct t) (hmono t)
+
+/-- A Lipschitz function on a set of reals is the difference of two monotone Lipschitz functions,
+`f = (f + L x) - L x`; hence integrals against probability measures on a compact set which converge
+for every continuous monotone function converge weakly. -/
+theorem ProbabilityMeasure.tendsto_of_forall_monotone_integral_tendsto {K : Set ℝ} [CompactSpace K]
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {m : ι → ProbabilityMeasure K}
+    {μ : ProbabilityMeasure K}
+    (h : ∀ g : K → ℝ, Continuous g → Monotone g →
+      Tendsto (fun k => ∫ x, g x ∂(m k : Measure K)) l (𝓝 (∫ x, g x ∂(μ : Measure K)))) :
+    Tendsto m l (𝓝 μ) := by
+  refine tendsto_iff_forall_lipschitz_integral_tendsto.2 fun f _ ⟨L, hL⟩ => ?_
+  have hval : Continuous fun x : K => (L : ℝ) * (x : ℝ) :=
+    continuous_const.mul continuous_subtypeVal
+  have hvalm : Monotone fun x : K => (L : ℝ) * (x : ℝ) := fun x y hxy =>
+    mul_le_mul_of_nonneg_left hxy L.val_nonneg
+  have hsumm : Monotone fun x : K => f x + (L : ℝ) * (x : ℝ) := fun x y hxy => by
+    have hd : dist x y = y - x := by
+      rw [dist_comm, Subtype.dist_eq, Real.dist_eq,
+        abs_of_nonneg (sub_nonneg.2 (Subtype.coe_le_coe.2 hxy))]
+    have h1 := hL.dist_le_mul x y
+    rw [Real.dist_eq, hd] at h1
+    dsimp only
+    linarith [(le_abs_self _).trans h1]
+  have hsplit : ∀ μ : ProbabilityMeasure K, ∫ x, f x ∂(μ : Measure K) =
+      ∫ x, (f x + (L : ℝ) * (x : ℝ)) ∂(μ : Measure K) -
+        ∫ x, (L : ℝ) * (x : ℝ) ∂(μ : Measure K) := fun μ => by
+    rw [integral_add hL.continuous.integrable_of_compactSpace hval.integrable_of_compactSpace,
+      add_sub_cancel_right]
+  simp only [hsplit]
+  exact (h _ (hL.continuous.add hval) hsumm).sub (h _ hval hvalm)
+
+/-- **Increasing sequences for the stochastic order converge.** If the integrals of every continuous
+monotone function against the laws `m k` on a compact set of reals increase with `k`, then `m k`
+converges weakly to a law above all of them. -/
+theorem ProbabilityMeasure.exists_tendsto_of_forall_monotone_integral {K : Set ℝ} [CompactSpace K]
+    {m : ℕ → ProbabilityMeasure K}
+    (h : ∀ g : K → ℝ, Continuous g → Monotone g → Monotone fun k => ∫ x, g x ∂(m k : Measure K)) :
+    ∃ μ : ProbabilityMeasure K, Tendsto m atTop (𝓝 μ) ∧ ∀ g : K → ℝ, Continuous g → Monotone g →
+      ∀ k, ∫ x, g x ∂(m k : Measure K) ≤ ∫ x, g x ∂(μ : Measure K) := by
+  obtain ⟨μ, φ, hφ, hsub⟩ := CompactSpace.tendsto_subseq m
+  -- along the whole sequence, the integrals of monotone functions converge
+  have hfull : ∀ g : K → ℝ, Continuous g → Monotone g →
+      Tendsto (fun k => ∫ x, g x ∂(m k : Measure K)) atTop (𝓝 (∫ x, g x ∂(μ : Measure K))) :=
+    fun g hg hgm => (tendsto_iff_tendsto_subseq_of_monotone (h g hg hgm) hφ.tendsto_atTop).2
+      ((ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hsub) (.mkOfCompact ⟨g, hg⟩))
+  exact ⟨μ, tendsto_of_forall_monotone_integral_tendsto hfull, fun g hg hgm =>
+    (h g hg hgm).ge_of_tendsto (hfull g hg hgm)⟩
+
+/-- **A continuous random recursion is weakly continuous in the law of its arguments.** If `F ω` is
+continuous on the power `K ^ n` of a compact space, and `m k → μ` weakly, then the laws of `F`
+applied to i.i.d. copies of `m k` converge weakly, against every bounded continuous function. -/
+private theorem tendsto_integral_integral_pi {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
+    [IsProbabilityMeasure ρ] {K : Set ℝ} [CompactSpace K] {n : ℕ} {F : Ω → (Fin n → K) → K}
+    (hF : Measurable fun p : Ω × (Fin n → K) => F p.1 p.2) (hFc : ∀ ω, Continuous (F ω))
+    {m : ℕ → ProbabilityMeasure K} {μ : ProbabilityMeasure K} (hm : Tendsto m atTop (𝓝 μ))
+    (f : BoundedContinuousFunction K ℝ) :
+    Tendsto (fun k => ∫ ω, ∫ u, f (F ω u) ∂Measure.pi (fun _ : Fin n => (m k : Measure K)) ∂ρ) atTop
+      (𝓝 (∫ ω, ∫ u, f (F ω u) ∂Measure.pi (fun _ : Fin n => (μ : Measure K)) ∂ρ)) := by
+  refine tendsto_integral_of_dominated_convergence (fun _ => ‖f‖) (fun k => ?_)
+    (integrable_const _) (fun k => ae_of_all _ fun ω => ?_) (ae_of_all _ fun ω => ?_)
+  · exact (f.continuous.measurable.comp hF).stronglyMeasurable.integral_prod_right'
+      |>.aestronglyMeasurable
+  · simpa using norm_integral_le_of_norm_le_const
+      (μ := Measure.pi fun _ : Fin n => (m k : Measure K))
+      (ae_of_all _ fun u => f.norm_coe_le_norm (F ω u))
+  · have hpi : Tendsto (fun k => ProbabilityMeasure.pi fun _ : Fin n => m k) atTop
+        (𝓝 (ProbabilityMeasure.pi fun _ : Fin n => μ)) :=
+      (ProbabilityMeasure.continuous_pi.tendsto _).comp (tendsto_pi_nhds.2 fun _ => hm)
+    exact (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hpi)
+      (.mkOfCompact ⟨fun u => f (F ω u), f.continuous.comp (hFc ω)⟩)
+
+/-- The iterates of a monotone random recursion from a law which it moves up increase in the
+stochastic order: `hT` says that `T μ` is the law of `F` applied to i.i.d. copies of `μ`. -/
+private theorem integral_iterate_le_integral_iterate_succ {Ω : Type*} [MeasurableSpace Ω]
+    {ρ : Measure Ω} [IsProbabilityMeasure ρ] {K : Set ℝ} [CompactSpace K] {n : ℕ}
+    {F : Ω → (Fin n → K) → K} (hF : Measurable fun p : Ω × (Fin n → K) => F p.1 p.2)
+    (hFc : ∀ ω, Continuous (F ω)) (hFm : ∀ ω, Monotone (F ω))
+    {T : ProbabilityMeasure K → ProbabilityMeasure K}
+    (hT : ∀ μ (g : K → ℝ), Continuous g → ∫ x, g x ∂(T μ : Measure K) =
+      ∫ ω, ∫ u, g (F ω u) ∂Measure.pi (fun _ : Fin n => (μ : Measure K)) ∂ρ)
+    {μ₀ : ProbabilityMeasure K} (h0 : ∀ g : K → ℝ, Continuous g → Monotone g →
+      ∫ x, g x ∂(μ₀ : Measure K) ≤ ∫ x, g x ∂(T μ₀ : Measure K)) (k : ℕ) :
+    ∀ g : K → ℝ, Continuous g → Monotone g →
+      ∫ x, g x ∂(T^[k] μ₀ : Measure K) ≤ ∫ x, g x ∂(T^[k + 1] μ₀ : Measure K) := by
+  have hsm : ∀ (μ : ProbabilityMeasure K) (g : K → ℝ), Continuous g →
+      Integrable (fun p : Ω × (Fin n → K) => g (F p.1 p.2))
+        (ρ.prod (Measure.pi fun _ : Fin n => (μ : Measure K))) := fun μ g hg =>
+    hg.integrable_of_compactSpace.comp_measurable hF
+  induction k with
+  | zero => exact h0
+  | succ k ih =>
+    intro g hg hgm
+    rw [iterate_succ_apply' T (k + 1), hT _ g hg]
+    conv_lhs => rw [iterate_succ_apply' T k, hT _ g hg]
+    refine integral_mono (hsm _ g hg).integral_prod_left (hsm _ g hg).integral_prod_left
+      fun ω => ?_
+    exact integral_pi_le_integral_pi_of_monotone (fun _ => ih) (hg.comp (hFc ω))
+      (hgm.comp (hFm ω))
 
 /-- **A monotone recursive distributional equation has a solution above every law which it moves
 up.** Let `F ω` be continuous and monotone on a compact set `K` of reals, and let `μ₀` be smaller
@@ -120,107 +218,32 @@ theorem exists_isFixedPt_map_prod_pi_of_monotone {Ω : Type*} [MeasurableSpace �
     ∃ μ : Measure K, IsProbabilityMeasure μ ∧
       (ρ.prod (Measure.pi fun _ : Fin n => μ)).map (fun p => F p.1 p.2) = μ ∧
       ∀ g : K → ℝ, Continuous g → Monotone g → ∫ x, g x ∂μ₀ ≤ ∫ x, g x ∂μ := by
-  have hci : ∀ {X : Type _} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
-      [OpensMeasurableSpace X] (κ : Measure X) [IsFiniteMeasure κ] {f : X → ℝ}, Continuous f →
-      Integrable f κ := fun κ _ _ hf =>
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   set T : ProbabilityMeasure K → ProbabilityMeasure K := fun μ =>
     ⟨(ρ.prod (Measure.pi fun _ : Fin n => (μ : Measure K))).map (fun p => F p.1 p.2),
       (Measure.isProbabilityMeasure_map_iff hF.aemeasurable).2 inferInstance⟩ with hT
-  have hbdd : ∀ g : K → ℝ, Continuous g → ∃ C, ∀ x, ‖g x‖ ≤ C := fun g hg =>
-    ⟨‖BoundedContinuousFunction.mkOfCompact ⟨g, hg⟩‖, fun x =>
-      (BoundedContinuousFunction.mkOfCompact ⟨g, hg⟩).norm_coe_le_norm x⟩
-  have hsm : ∀ (μ : ProbabilityMeasure K) (g : K → ℝ), Continuous g →
-      Integrable (fun p : Ω × (Fin n → K) => g (F p.1 p.2))
-        (ρ.prod (Measure.pi fun _ : Fin n => (μ : Measure K))) := fun μ g hg => by
-    obtain ⟨C, hC⟩ := hbdd g hg
-    exact .of_bound (hg.measurable.comp hF).aestronglyMeasurable C (ae_of_all _ fun _ => hC _)
   have hTint : ∀ (μ : ProbabilityMeasure K) (g : K → ℝ), Continuous g →
       ∫ x, g x ∂(T μ : Measure K) =
         ∫ ω, ∫ u, g (F ω u) ∂Measure.pi (fun _ : Fin n => (μ : Measure K)) ∂ρ :=
     fun μ g hg => by
       change ∫ x, g x ∂(ρ.prod _).map _ = _
-      rw [integral_map hF.aemeasurable hg.aestronglyMeasurable, integral_prod _ (hsm μ g hg)]
+      rw [integral_map hF.aemeasurable hg.aestronglyMeasurable]
+      exact integral_prod _ (hg.integrable_of_compactSpace.comp_measurable hF)
   set m : ℕ → ProbabilityMeasure K := fun k => T^[k] ⟨μ₀, inferInstance⟩ with hm
-  have hm0 : (m 0 : Measure K) = μ₀ := rfl
   have hmsucc : ∀ k, m (k + 1) = T (m k) := fun k => iterate_succ_apply' T k _
-  -- the iterates increase
-  have hchain : ∀ k (g : K → ℝ), Continuous g → Monotone g →
-      ∫ x, g x ∂(m k : Measure K) ≤ ∫ x, g x ∂(m (k + 1) : Measure K) := by
-    intro k
-    induction k with
-    | zero => exact fun g hg hgm => h0 g hg hgm
-    | succ k ih =>
-      intro g hg hgm
-      conv_lhs => rw [hmsucc k]
-      rw [hmsucc (k + 1), hTint _ g hg, hTint _ g hg]
-      refine integral_mono (hsm _ g hg).integral_prod_left (hsm _ g hg).integral_prod_left
-        fun ω => ?_
-      exact integral_pi_le_integral_pi_of_monotone (fun _ => ih) (hg.comp (hFc ω))
-        (hgm.comp (hFm ω))
-  have hmono : ∀ g : K → ℝ, Continuous g → Monotone g →
-      Monotone fun k => ∫ x, g x ∂(m k : Measure K) := fun g hg hgm =>
-    monotone_nat_of_le_succ fun k => hchain k g hg hgm
-  obtain ⟨μs, φ, hφ, hsub⟩ := CompactSpace.tendsto_subseq m
-  have hsubint : ∀ g : K → ℝ, Continuous g →
-      Tendsto (fun k => ∫ x, g x ∂(m (φ k) : Measure K)) atTop
-        (𝓝 (∫ x, g x ∂(μs : Measure K))) := fun g hg =>
-    (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hsub)
-      (.mkOfCompact ⟨g, hg⟩)
-  -- along the whole sequence, the integrals of monotone functions converge
-  have hfull : ∀ g : K → ℝ, Continuous g → Monotone g →
-      Tendsto (fun k => ∫ x, g x ∂(m k : Measure K)) atTop (𝓝 (∫ x, g x ∂(μs : Measure K))) := by
-    intro g hg hgm
-    obtain ⟨C, hC⟩ := hbdd g hg
-    have hb : BddAbove (Set.range fun k => ∫ x, g x ∂(m k : Measure K)) := by
-      refine ⟨C, Set.forall_mem_range.2 fun k => (le_abs_self _).trans ?_⟩
-      rw [← Real.norm_eq_abs]
-      simpa using norm_integral_le_of_norm_le_const (μ := (m k : Measure K)) (ae_of_all _ hC)
-    have hlim := tendsto_atTop_ciSup (hmono g hg hgm) hb
-    rwa [tendsto_nhds_unique (hlim.comp hφ.tendsto_atTop) (hsubint g hg)] at hlim
-  -- every Lipschitz function is a difference of monotone ones, so the iterates converge
-  have hconv : Tendsto m atTop (𝓝 μs) := by
-    refine tendsto_iff_forall_lipschitz_integral_tendsto.2 fun f _ ⟨L, hL⟩ => ?_
-    have hval : Continuous fun x : K => (L : ℝ) * (x : ℝ) :=
-      continuous_const.mul continuous_subtypeVal
-    have hvalm : Monotone fun x : K => (L : ℝ) * (x : ℝ) := fun x y hxy =>
-      mul_le_mul_of_nonneg_left hxy L.val_nonneg
-    have hsumm : Monotone fun x : K => f x + (L : ℝ) * (x : ℝ) := fun x y hxy => by
-      have h1 := hL.dist_le_mul x y
-      have h2 : dist x y = (y : ℝ) - x := by
-        rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm,
-          abs_of_nonneg (sub_nonneg.2 (Subtype.coe_le_coe.2 hxy))]
-      rw [Real.dist_eq, h2] at h1
-      have h3 := (le_abs_self _).trans h1
-      dsimp only
-      linarith
-    have hsplit : ∀ μ : ProbabilityMeasure K, ∫ x, f x ∂(μ : Measure K) =
-        ∫ x, (f x + (L : ℝ) * (x : ℝ)) ∂(μ : Measure K) -
-          ∫ x, (L : ℝ) * (x : ℝ) ∂(μ : Measure K) := fun μ => by
-      rw [integral_add (hci _ hL.continuous) (hci _ hval), add_sub_cancel_right]
-    simp only [hsplit]
-    exact (hfull _ (hL.continuous.add hval) hsumm).sub (hfull _ hval hvalm)
+  obtain ⟨μs, hconv, hle⟩ := ProbabilityMeasure.exists_tendsto_of_forall_monotone_integral
+    fun g hg hgm => monotone_nat_of_le_succ fun k =>
+      integral_iterate_le_integral_iterate_succ hF hFc hFm hTint (μ₀ := ⟨μ₀, inferInstance⟩) h0 k
+        g hg hgm
   -- the recursion is weakly continuous
   have hTconv : Tendsto (fun k => T (m k)) atTop (𝓝 (T μs)) := by
     refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.2 fun f => ?_
     simp only [hTint _ _ f.continuous]
-    refine tendsto_integral_of_dominated_convergence (fun _ => ‖f‖)
-      (fun k => (hsm (m k) _ f.continuous).integral_prod_left.aestronglyMeasurable)
-      (integrable_const _) (fun k => ae_of_all _ fun ω => ?_) (ae_of_all _ fun ω => ?_)
-    · simpa using norm_integral_le_of_norm_le_const
-        (μ := Measure.pi fun _ : Fin n => (m k : Measure K))
-        (ae_of_all _ fun u => f.norm_coe_le_norm (F ω u))
-    · have hpi : Tendsto (fun k => ProbabilityMeasure.pi fun _ : Fin n => m k) atTop
-          (𝓝 (ProbabilityMeasure.pi fun _ : Fin n => μs)) :=
-        (ProbabilityMeasure.continuous_pi.tendsto _).comp (tendsto_pi_nhds.2 fun _ => hconv)
-      exact (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hpi)
-        (.mkOfCompact ⟨fun u => f (F ω u), f.continuous.comp (hFc ω)⟩)
+    exact tendsto_integral_integral_pi hF hFc hconv f
   have hfix : T μs = μs := by
     refine tendsto_nhds_unique hTconv ?_
     simp only [← hmsucc]
     exact hconv.comp (tendsto_add_atTop_nat 1)
-  refine ⟨μs, inferInstance, congrArg Subtype.val hfix, fun g hg hgm => ?_⟩
-  exact (hmono g hg hgm).ge_of_tendsto (hfull g hg hgm) 0
+  exact ⟨μs, inferInstance, congrArg Subtype.val hfix, fun g hg hgm => hle g hg hgm 0⟩
 
 /-- A random recursion `F ω` which is monotone and concave on `[0, b] ^ ι`, takes values at least
 `r * b` at `0` and at most `b` at `b`. -/
@@ -322,7 +345,7 @@ private theorem integral_sub_of_ratioSet {t : ℝ} (ht : t ≤ 1)
     {γ : Measure (ℝ × ℝ)} [IsProbabilityMeasure γ] (hγ : γ (ratioSet b t) = 1) :
     transportCost (fun z => edist z.1 z.2) γ.fst γ.snd ≤
         ENNReal.ofReal (∫ x, x ∂γ.snd - ∫ x, x ∂γ.fst) ∧
-      ∫ x, x ∂γ.snd - ∫ x, x ∂γ.fst ≤ (1 - t) * b := by
+      ∫ x, x ∂γ.snd - ∫ x, x ∂γ.fst ≤ (1 - t) * b ∧ ∫ x, x ∂γ.fst ≤ ∫ x, x ∂γ.snd := by
   have hae : ∀ᵐ p ∂γ, p ∈ ratioSet b t :=
     (mem_ae_iff_prob_eq_one (measurableSet_ratioSet b t)).2 hγ
   have hbdd : ∀ f : ℝ × ℝ → ℝ, Measurable f → (∀ p ∈ ratioSet b t, f p ∈ Set.Icc 0 b) →
@@ -335,9 +358,10 @@ private theorem integral_sub_of_ratioSet {t : ℝ} (ht : t ≤ 1)
     rw [integral_sub h2 h1, Measure.snd, Measure.fst,
       integral_map (f := fun x : ℝ => x) measurable_snd.aemeasurable aestronglyMeasurable_id,
       integral_map (f := fun x : ℝ => x) measurable_fst.aemeasurable aestronglyMeasurable_id]
-  rw [hsub]
   have hnn : 0 ≤ᵐ[γ] fun p => p.2 - p.1 := hae.mono fun p hp => sub_nonneg.2 hp.2.2.2
-  refine ⟨(transportCost_le_lintegral (π := γ) ⟨rfl, rfl⟩ _).trans_eq ?_, ?_⟩
+  rw [← sub_nonneg (a := ∫ x, x ∂γ.snd), hsub]
+  refine ⟨(transportCost_le_lintegral (π := γ) ⟨rfl, rfl⟩ _).trans_eq ?_, ?_,
+    integral_nonneg_of_ae hnn⟩
   · rw [ofReal_integral_eq_lintegral_ofReal (f := fun p : ℝ × ℝ => p.2 - p.1) (h2.sub h1) hnn]
     refine lintegral_congr_ae (hae.mono fun p hp => ?_)
     change edist p.1 p.2 = ENNReal.ofReal (p.2 - p.1)
@@ -405,21 +429,9 @@ private theorem transportCost_iterate_dirac_le
   have c3 := integral_sub_of_ratioSet (htm n).2 hR3
   rw [← h11, ← h12]
   refine c1.1.trans (ENNReal.ofReal_le_ofReal ?_)
-  have hmean2 : ∫ x, x ∂γ2.fst ≤ ∫ x, x ∂γ2.snd := by
-    have hae : ∀ᵐ p ∂γ2, p ∈ ratioSet b (t n) :=
-      (mem_ae_iff_prob_eq_one (measurableSet_ratioSet b _)).2 hR2
-    have hint : ∀ f : ℝ × ℝ → ℝ, Measurable f → (∀ p ∈ ratioSet b (t n), f p ∈ Set.Icc 0 b) →
-        Integrable f γ2 := fun f hf h => .of_bound hf.aestronglyMeasurable b <|
-      hae.mono fun p hp => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (h p hp).1]
-        exact (h p hp).2
-    rw [Measure.fst, Measure.snd,
-      integral_map (f := fun x : ℝ => x) measurable_fst.aemeasurable aestronglyMeasurable_id,
-      integral_map (f := fun x : ℝ => x) measurable_snd.aemeasurable aestronglyMeasurable_id]
-    exact integral_mono_ae (hint _ measurable_fst fun p hp => hp.1)
-      (hint _ measurable_snd fun p hp => hp.2.1) (hae.mono fun p hp => hp.2.2.2)
+  have hmean2 := c2.2.2
   have e : (1 - t n) * b = b * (1 - r) ^ n := by simp only [ht]; ring
-  have h3 := c3.2
+  have h3 := c3.2.1
   rw [h31, h32, e] at h3
   rw [h21, h22] at hmean2
   rw [h11, h12]
@@ -461,6 +473,14 @@ theorem transportCost_iterate_le (hFm : Measurable fun p : Ω × (ι → ℝ) =>
   congr 1
   ring
 
+/-- The error `c (1 - r) ^ n` of `n` steps of the recursion tends to `0`. -/
+private theorem tendsto_ofReal_mul_one_sub_pow (c : ℝ) (hr : 0 < r) (hr1 : r ≤ 1) :
+    Tendsto (fun n : ℕ => ENNReal.ofReal (c * (1 - r) ^ n)) atTop (𝓝 0) := by
+  rw [← ENNReal.ofReal_zero]
+  refine ENNReal.tendsto_ofReal ?_
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (sub_nonneg.2 hr1)
+    (sub_lt_self _ hr)).const_mul c
+
 /-- **Uniqueness without contraction.** A monotone concave recursion with `0 < r` which is
 Lipschitz on average with a finite constant has exactly one solution on `[0, b]`. -/
 theorem existsUnique_isFixedPt (hFm : Measurable fun p : Ω × (ι → ℝ) => F p.1 p.2)
@@ -479,18 +499,27 @@ theorem existsUnique_isFixedPt (hFm : Measurable fun p : Ω × (ι → ℝ) => F
     exact ⟨(mul_nonneg hr.le hb.le).trans
       ((hF.le_map_zero ω).trans (hF.monotoneOn ω h00 hum hum.1)),
       (hF.monotoneOn ω hum htop hum.2).trans (hF.map_top_le ω)⟩
-  have hlim : Tendsto (fun n => ENNReal.ofReal (2 * b * (1 - r) ^ n)) atTop (𝓝 0) := by
-    rw [← ENNReal.ofReal_zero]
-    refine ENNReal.tendsto_ofReal ?_
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (sub_nonneg.2 hr1)
-      (sub_lt_self _ hr)).const_mul (2 * b)
   refine existsUnique_isFixedPt_of_transportCost_iterate isCompact_Icc
-    (Set.nonempty_Icc.2 hb.le) hq hlim (fun μ _ hμ => ⟨
+    (Set.nonempty_Icc.2 hb.le) hq (tendsto_ofReal_mul_one_sub_pow (2 * b) hr hr1) (fun μ _ hμ => ⟨
       (Measure.isProbabilityMeasure_map_iff hFm.aemeasurable).2 inferInstance,
       map_prod_infinitePi_apply_eq_one hFm measurableSet_Icc measurableSet_Icc hFK μ hμ⟩)
     (fun μ ν _ _ hμ hν => transportCost_map_prod_infinitePi_le hFm measurableSet_Icc hFL hq
       μ ν hμ hν)
     fun n μ ν _ _ hμ hν => hF.transportCost_iterate_le hFm hb hr.le n μ ν hμ hν
+
+omit [MeasurableSpace Ω] [Countable ι] in
+/-- A lower bound `F - δ ≤ G` is a relative one, `(1 - δ / (r b)) F ≤ G`, since `F ≥ r b`. -/
+private theorem one_sub_mul_le_of_sub_le (hF : IsMonotoneConcaveRecursion F b r) (hb : 0 < b)
+    (hr : 0 < r) (hδ : 0 ≤ δ)
+    (hGF : ∀ ω, ∀ u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b), F ω u - δ ≤ G ω u) (ω : Ω) (u : ι → ℝ)
+    (hu : u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b)) : (1 - δ / (r * b)) * F ω u ≤ G ω u := by
+  have hFu : r * b ≤ F ω u :=
+    (hF.le_map_zero ω).trans (hF.monotoneOn ω ⟨le_rfl, fun _ => hb.le⟩ hu hu.1)
+  have : δ ≤ δ / (r * b) * F ω u := by
+    refine le_trans (le_of_eq ?_)
+      (mul_le_mul_of_nonneg_left hFu (div_nonneg hδ (mul_pos hr hb).le))
+    rw [div_mul_cancel₀ _ (mul_pos hr hb).ne']
+  linarith [hGF ω u hu]
 
 /-- **The solution depends on the recursion in a Lipschitz way.** If `F - δ ≤ G ≤ F` on
 `[0, b] ^ ι`, then solutions of the two equations are within `δ / r ^ 2`. -/
@@ -507,22 +536,15 @@ theorem transportCost_le_of_sub_le (hGm : Measurable fun p : Ω × (ι → ℝ) 
   have : Nonempty Ω := nonempty_of_isProbabilityMeasure ρ
   have hr1 := hF.le_one hb (Classical.arbitrary Ω)
   have h00 : (0 : ι → ℝ) ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨le_rfl, fun _ => hb.le⟩
-  have hδ : 0 ≤ δ := by
-    have h := hGF (Classical.arbitrary Ω) 0 h00
-    linarith [h.1.trans h.2]
+  have hδ : 0 ≤ δ :=
+    (sub_le_self_iff _).1 (Set.nonempty_Icc.1 ⟨_, hGF (Classical.arbitrary Ω) 0 h00⟩)
   set ε := δ / (r * b) with hε
   have hε0 : 0 ≤ ε := div_nonneg hδ (mul_nonneg hr.le hb.le)
   set t := r / (r + ε) with ht
   have htm : t ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨div_nonneg hr.le (by positivity), (div_le_one (by positivity)).2 (by linarith)⟩
-  have hge : ∀ ω, ∀ u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b), (1 - ε) * F ω u ≤ G ω u := by
-    intro ω u hu
-    have hFu : r * b ≤ F ω u := (hG.le_map_zero ω).trans
-      ((hGF ω 0 h00).2.trans (hF.monotoneOn ω h00 hu hu.1))
-    have : δ ≤ ε * F ω u := by
-      refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left hFu hε0)
-      rw [hε, div_mul_cancel₀ _ (mul_pos hr hb).ne']
-    linarith [(hGF ω u hu).1]
+  have hge : ∀ ω, ∀ u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b), (1 - ε) * F ω u ≤ G ω u :=
+    hF.one_sub_mul_le_of_sub_le hb hr hδ fun ω u hu => (hGF ω u hu).1
   have hδ0 : (Measure.dirac (0 : ℝ)) (Set.Icc 0 b) = 1 :=
     Measure.dirac_apply_of_mem ⟨le_rfl, hb.le⟩
   have hR : (Measure.dirac ((0 : ℝ), (0 : ℝ))) (ratioSet b t) = 1 :=
@@ -533,16 +555,14 @@ theorem transportCost_le_of_sub_le (hGm : Measurable fun p : Ω × (ι → ℝ) 
     obtain ⟨γ, _, hγR, h1, h2⟩ := exists_coupling_iterate (ρ := ρ) hGm hFm hG hF hb.le hr.le
       (fun ω u hu => (hGF ω u hu).2) hge (t := fun _ => t) (fun _ => htm)
       (fun _ => by rw [ht]; field_simp; ring) (Measure.dirac (0, 0)) hR n
-    have hfst : (Measure.dirac ((0 : ℝ), (0 : ℝ))).fst = Measure.dirac 0 := by
-      rw [Measure.fst, Measure.map_dirac' measurable_fst]
-    have hsnd : (Measure.dirac ((0 : ℝ), (0 : ℝ))).snd = Measure.dirac 0 := by
-      rw [Measure.snd, Measure.map_dirac' measurable_snd]
-    rw [hfst] at h1
-    rw [hsnd] at h2
+    rw [show (Measure.dirac ((0 : ℝ), (0 : ℝ))).fst = Measure.dirac 0 from
+      Measure.map_dirac' measurable_fst _] at h1
+    rw [show (Measure.dirac ((0 : ℝ), (0 : ℝ))).snd = Measure.dirac 0 from
+      Measure.map_dirac' measurable_snd _] at h2
     have c := integral_sub_of_ratioSet htm.2 hγR
     have hmid : transportCost (fun z => edist z.1 z.2) γ.fst γ.snd ≤ ENNReal.ofReal
         (δ / r ^ 2) := by
-      refine c.1.trans (ENNReal.ofReal_le_ofReal (c.2.trans ?_))
+      refine c.1.trans (ENNReal.ofReal_le_ofReal (c.2.1.trans ?_))
       have e1 : (1 - t) * b = ε * b / (r + ε) := by rw [ht]; field_simp; ring
       have e2 : δ / r ^ 2 = ε * b / r := by rw [hε]; field_simp
       rw [e1, e2]
@@ -555,18 +575,12 @@ theorem transportCost_le_of_sub_le (hGm : Measurable fun p : Ω × (ι → ℝ) 
         fun p => F p.1 p.2)^[n] ν = ν := Function.iterate_fixed (by exact hνfix) n
     rw [eμ, ← h1, transportCost_edist_comm] at a1
     rw [eν, ← h2] at a2
-    have : IsProbabilityMeasure γ.fst := Measure.fst.instIsProbabilityMeasure
-    have : IsProbabilityMeasure γ.snd := Measure.snd.instIsProbabilityMeasure
     refine (transportCost_edist_triangle μ γ.snd ν).trans (add_le_add ?_ a2)
     exact (transportCost_edist_triangle μ γ.fst γ.snd).trans (add_le_add a1 hmid)
   have hlim : Tendsto (fun n : ℕ => ENNReal.ofReal (b * (1 - r) ^ n) +
       ENNReal.ofReal (δ / r ^ 2) + ENNReal.ofReal (b * (1 - r) ^ n)) atTop
       (𝓝 (ENNReal.ofReal (δ / r ^ 2))) := by
-    have h : Tendsto (fun n : ℕ => ENNReal.ofReal (b * (1 - r) ^ n)) atTop (𝓝 0) := by
-      rw [← ENNReal.ofReal_zero]
-      refine ENNReal.tendsto_ofReal ?_
-      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (sub_nonneg.2 hr1)
-        (sub_lt_self _ hr)).const_mul b
+    have h := tendsto_ofReal_mul_one_sub_pow b hr hr1
     simpa using (h.add_const _).add h
   exact ge_of_tendsto' hlim hstep
 

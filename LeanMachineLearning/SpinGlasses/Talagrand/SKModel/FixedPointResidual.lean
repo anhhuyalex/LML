@@ -160,9 +160,11 @@ theorem le_fixedPointMap_zero_field (β : ℝ) {x : ℝ} (hx : 0 ≤ x) :
         (Real.sq_sub_two_thirds_mul_pow_four_le_tanh_sq (β * √x * z))
   refine le_trans (le_of_eq ?_) h
   simp only [Pi.sub_apply]
-  rw [integral_sub h2 h4, integral_const_mul, integral_const_mul, integral_sq_gaussianReal_zero_one,
-    integral_pow_four_gaussianReal_zero_one, show (β * √x) ^ 4 = ((β * √x) ^ 2) ^ 2 by ring,
-    mul_pow β, Real.sq_sqrt hx]
+  have hsq : (β * √x) ^ 2 = β ^ 2 * x := by rw [mul_pow, Real.sq_sqrt hx]
+  have hpow : (β * √x) ^ 4 = (β ^ 2 * x) ^ 2 := by rw [← hsq, ← pow_mul]
+  rw [integral_sub h2 h4]
+  simp only [integral_const_mul, integral_sq_gaussianReal_zero_one,
+    integral_pow_four_gaussianReal_zero_one, hsq, hpow]
   ring
 
 /-- **No field and `|β| ≤ 1`:** the only solution of `q = 𝔼 tanh²(β √q z)` is `q = 0`, because
@@ -214,7 +216,8 @@ theorem exists_forall_fixedPoint_zero_field_iff {β : ℝ} (hβ : 1 < |β|) :
   have hlt : 0 < ∫ z : ℝ, (1 - Real.tanh (β * √q * z) ^ 2) ∂(gaussianReal 0 1) :=
     integral_pos_of_integrable_nonneg_ne_zero (x := 0) (by fun_prop) ((integrable_const 1).sub hi)
       (fun z => sub_nonneg.2 (Real.tanh_sq_lt_one _).le) (by simp)
-  rw [integral_sub (integrable_const 1) hi, hfix', integral_const, probReal_univ, one_smul] at hlt
+  rw [integral_sub (integrable_const 1) hi, hfix'] at hlt
+  simp only [integral_const, probReal_univ, one_smul] at hlt
   refine ⟨q, ⟨hq0, sub_pos.1 hlt⟩, fun r => ⟨fun hr => ?_, ?_⟩⟩
   · have hr0 : 0 ≤ r := hr ▸ (integral_tanh_sq_mem_Icc _).1
     refine hr0.eq_or_lt.imp Eq.symm fun hr0 => ?_
@@ -306,7 +309,7 @@ theorem not_exists_abs_sub_le_mul_abs_sub_fixedPointMap {β : ℝ} (hβ : 1 ≤ 
     linarith only [h4, h5, pow_pos hx0 2]
   · obtain ⟨r, hr, hfix⟩ := exists_forall_fixedPoint_zero_field_iff hβ1
     have h1 := hK r (Ioo_subset_Icc_self hr)
-    rw [(hfix r).2 (.inr rfl), sub_self, abs_zero, mul_zero, sub_zero] at h1
+    simp only [(hfix r).2 (.inr rfl), sub_self, abs_zero, mul_zero, sub_zero] at h1
     exact hr.1.ne' (abs_nonpos_iff.1 h1)
 
 end SpinGlasses

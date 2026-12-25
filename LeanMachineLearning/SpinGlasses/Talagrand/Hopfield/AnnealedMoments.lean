@@ -96,9 +96,8 @@ theorem integral_exp_patternEnergy_pair_le (σ τ : ι → ℤˣ) (hN : 0 < Fint
       ∏ k, Real.exp (b / (2 * Fintype.card ι) *
         ((∑ i, ((c k i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 +
           (∑ i, ((c k i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) ^ 2)) := by
-    rw [← Real.exp_sum, ← Finset.mul_sum, patternEnergy_def, patternEnergy_def, ← mul_add,
-      ← Finset.sum_add_distrib, ← mul_assoc]
-    congr 2
+    simp only [← Real.exp_sum, ← Finset.mul_sum, Finset.sum_add_distrib, patternEnergy_def]
+    congr 1
     ring
   simp only [h]
   rw [integral_fintype_prod_eq_prod (fun _ (ε : ι → ℤˣ) => Real.exp (b / (2 * Fintype.card ι) *

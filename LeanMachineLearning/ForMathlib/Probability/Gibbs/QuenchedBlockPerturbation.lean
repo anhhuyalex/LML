@@ -130,13 +130,15 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
   have hEm : Measurable fun q : (Z₁ × Z₂) × (A × B) => E₁ q.1.1 q.2.1 + E₂ q.1.2 q.2.2 :=
     (hE₁.comp (by fun_prop : Measurable fun q : (Z₁ × Z₂) × (A × B) => (q.1.1, q.2.1))).add
       (hE₂.comp (by fun_prop : Measurable fun q : (Z₁ × Z₂) × (A × B) => (q.1.2, q.2.2)))
+  have hprob (z₁ : Z₁) : IsProbabilityMeasure (μ.tilted (E₁ z₁)) :=
+    isProbabilityMeasure_tilted_of_ae_le (hE₁.comp measurable_prodMk_left).aemeasurable
+      (ae_of_all _ fun a => (abs_le.1 (hE₁b z₁ a)).2)
   have hGm : Measurable fun p : (Z₁ × Z₂) × (I → A × B) => G p.1.2 (fun i => (p.2 i).2) :=
     hG.comp (f := fun p : (Z₁ × Z₂) × (I → A × B) => (p.1.2, fun i => (p.2 i).2)) (by fun_prop)
   have hexp (z : Z₁ × Z₂) :
       Integrable (fun p : A × B => Real.exp (E₁ z.1 p.1 + E₂ z.2 p.2)) (μ.prod ν) :=
-    integrable_exp_of_ae_le (C := S₁ + S₂) (hEm.comp measurable_prodMk_left).aemeasurable
-      (ae_of_all _ fun p => (le_abs_self _).trans
-        ((abs_add_le _ _).trans (add_le_add (hE₁b _ _) (hE₂b _ _))))
+    integrable_exp_of_ae_le (hEm.comp measurable_prodMk_left).aemeasurable (ae_of_all _ fun p =>
+      add_le_add (abs_le.1 (hE₁b _ _)).2 (abs_le.1 (hE₂b _ _)).2)
   -- the perturbed Gibbs law is a tilt of the unperturbed one
   have hpw (z : Z₁ × Z₂) :
       |∫ σ : I → A × B, G z.2 (fun i => (σ i).2) ∂(Measure.pi fun _ : I => (μ.prod ν).tilted
@@ -153,15 +155,8 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
       (hGm.comp (measurable_prodMk_left (x := z))) (fun σ => hGb _ _) hl
     rwa [tilted_tilted (hexp z)] at h
   -- without the perturbation the first block integrates out
-  have hfac (z : Z₁ × Z₂) :
-      ∫ σ : I → A × B, G z.2 (fun i => (σ i).2) ∂(Measure.pi fun _ : I => (μ.prod ν).tilted
-          fun p => E₁ z.1 p.1 + E₂ z.2 p.2) =
-        ∫ τ, G z.2 τ ∂(Measure.pi fun _ : I => ν.tilted (E₂ z.2)) := by
-    have : IsProbabilityMeasure (μ.tilted (E₁ z.1)) :=
-      isProbabilityMeasure_tilted_of_ae_le (C := S₁) (hE₁.comp measurable_prodMk_left).aemeasurable
-        (ae_of_all _ fun a => (le_abs_self _).trans (hE₁b _ a))
-    simpa using integral_pi_tilted_prod_add_mul (ι := I) (μ := μ) (ν := ν) (E₁ z.1) (E₂ z.2)
-      (fun _ => (1 : ℝ)) (G z.2)
+  have hfac (z : Z₁ × Z₂) := integral_pi_tilted_prod_add_comp_snd (μ := μ) (ν := ν) (E₁ z.1)
+    (E₂ z.2) (G z.2)
   have hQi := integrable_integral_pi_tilted (μ := μ.prod ν) (P := η₁.prod η₂)
     (E := fun z x => E₁ z.1 x.1 + E₂ z.2 x.2 + δ z.1 z.2 x.1 x.2)
     (G := fun z σ => G z.2 fun i => (σ i).2) (hEm.add hδ) hGm fun z σ => hGb _ _
@@ -172,17 +167,15 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
     (E := fun z x => E₁ z.1 x.1 + E₂ z.2 x.2) (Y := fun z x => δ z.1 z.2 x.1 x.2 ^ 2)
     hEm (hδ.pow_const 2) (M := S ^ 2) fun z x => by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hδb _ _ _ _) 2
-  have h2 := integral_fun_snd (μ := η₁) (ν := η₂)
+  have h2 := integral_prod_fun_snd_of_isProbabilityMeasure η₁ η₂
     fun z₂ => ∫ τ, G z₂ τ ∂(Measure.pi fun _ : I => ν.tilted (E₂ z₂))
-  rw [probReal_univ, one_smul] at h2
   simp_rw [← h2, ← hfac]
   rw [← integral_sub hQi hQ'i]
   refine (abs_integral_le_integral_abs.trans (integral_mono (hQi.sub hQ'i).abs
     ((((integrable_const _).add ((hmi.const_mul _).const_mul _)).div_const 2).const_mul _)
     hpw)).trans ?_
-  rw [integral_const_mul, integral_div, integral_add' (integrable_const _)
-    ((hmi.const_mul _).const_mul _), integral_const_mul, integral_const_mul, integral_const_mul,
-    integral_const, probReal_univ, one_smul]
+  simp only [integral_const_mul, integral_div, integral_const, probReal_univ, one_smul,
+    integral_add' (integrable_const _) ((hmi.const_mul _).const_mul _)]
   gcongr
 
 end Swap

@@ -37,8 +37,8 @@ least `p s`. -/
 theorem setIntegral_inter_Ioi_le_of_forall_integral_comp_mul_eq {Ω : Type*} [LinearOrder Ω]
     [MeasurableSpace Ω] {μ : Measure Ω}
     {I : Set Ω} (hI : MeasurableSet I) (hs : ∀ s : Ω, MeasurableSet (Ioi s))
-    {p ρ : Ω → ℝ} (hp : MonotoneOn p I) (hρ : MonotoneOn ρ I)
- (hpi : IntegrableOn p I μ) (hρi : IntegrableOn ρ I μ)
+    {p ρ : Ω → ℝ} (hp : MonotoneOn p I) (hρ : MonotoneOn ρ I) (hpi : IntegrableOn p I μ)
+    (hρi : IntegrableOn ρ I μ)
     (h : ∀ D : ℝ →ᵇ ℝ, ∫ u in I, D (p u) * ρ u ∂μ = ∫ u in I, D (p u) * p u ∂μ)
     {s : Ω} (hsI : s ∈ I) :
     ∫ u in I ∩ Ioi s, p u ∂μ ≤ ∫ u in I ∩ Ioi s, ρ u ∂μ := by
@@ -48,8 +48,7 @@ theorem setIntegral_inter_Ioi_le_of_forall_integral_comp_mul_eq {Ω : Type*} [Li
         (μ.restrict I) :=
       hq.bdd_mul (hg.comp_aemeasurable hpi.aemeasurable).aestronglyMeasurable
         (ae_of_all _ fun u => hg1 _)
-    simp only [mul_sub]
-    rw [integral_sub (hb hρi) (hb hpi), sub_eq_zero]
+    simp_rw [mul_sub, integral_sub (hb hρi) (hb hpi), sub_eq_zero]
     exact ProbabilityTheory.integral_comp_mul_eq_of_forall_boundedContinuousFunction
       hpi.aemeasurable hρi hpi h hg hg1
   have hd : IntegrableOn (fun u => ρ u - p u) I μ := hρi.sub hpi

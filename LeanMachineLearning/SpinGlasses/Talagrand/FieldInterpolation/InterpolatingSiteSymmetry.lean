@@ -18,9 +18,8 @@ external-field Gaussians `z'_i` are averaged as well: the disorder `ω = ((g, z)
 standard Gaussian coordinates, and relabelling the sites permutes the columns of `g` and the
 entries of `z'`. The energy `interpEnergy` is a function of the field vector (which is invariant
 under this simultaneous relabelling) and of the external field, so no separability of the energy
-and no marginalization of `ξ` is needed (the Chapter 2 prototype
-`interpolating_replica_site_perm` needs both). This is model-neutral, so it lives with the
-interpolating system of `FieldInterpolation/` and is shared by Chapter 2 and Chapter 5.
+and no marginalization of `ξ` is needed. This is model-neutral, so it lives with the interpolating
+system of `FieldInterpolation/` and is shared by Chapter 2 and Chapter 5.
 
 * `SpinGlasses.interpEnergy_comp_perm`: the energy is invariant under the simultaneous relabelling
   of the sites of the state and of the columns of the disorder;

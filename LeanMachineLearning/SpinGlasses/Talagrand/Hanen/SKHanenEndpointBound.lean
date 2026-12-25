@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenReducedSystem
 
 /-!
@@ -20,6 +21,35 @@ coming from the spin differences at the second site (Talagrand Eq. (1.352)).
 open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real Matrix
 namespace SpinGlasses
+
+/-- At the decoupled endpoint, spin differences and spin pairs of the last site cost the factor
+`2 ^ s` in the bound of the mean of a function of the old spins. -/
+theorem abs_skCavityPathMean_zero_mul_spin_prod_le {n s m : ℕ} (N : ℕ) (β q h : ℝ)
+    (pairMap : Fin s → Fin n × Fin n) (p : Fin m → Fin n × Fin n)
+    (F : (Fin n → Fin N → ℤˣ) → ℝ) {B : ℝ}
+    (hF : |∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ, F ρ
+      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)| ≤ B) :
+    |skCavityPathMean N n β q h 0 (fun σ => F (fun r i => σ r i.castSucc) *
+      ((∏ v : Fin s, ((σ (pairMap v).1 (Fin.last N) : ℝ) - (σ (pairMap v).2 (Fin.last N) : ℝ))) *
+        ∏ r : Fin m, (σ (p r).1 (Fin.last N) : ℝ) * (σ (p r).2 (Fin.last N) : ℝ)))| ≤
+      2 ^ s * B := by
+  have hG (ε : Fin n → ℤˣ) : |(∏ v : Fin s, ((ε (pairMap v).1 : ℝ) - (ε (pairMap v).2 : ℝ))) *
+      ∏ r : Fin m, (ε (p r).1 : ℝ) * (ε (p r).2 : ℝ)| ≤ 2 ^ s := by
+    have hε : |∏ r : Fin m, (ε (p r).1 : ℝ) * (ε (p r).2 : ℝ)| = 1 := by
+      rw [Finset.abs_prod]
+      simp [abs_mul, abs_unit_intCast]
+    rw [abs_mul, hε, mul_one]
+    simpa using Int.abs_prod_units_cast_sub_le_two_pow (R := ℝ) univ
+      (fun v : Fin s => ε (pairMap v).1)
+      (fun v : Fin s => ε (pairMap v).2)
+  have key := skCavityPathMean_zero_mul N n β q h F
+    (fun ε => (∏ v : Fin s, ((ε (pairMap v).1 : ℝ) - (ε (pairMap v).2 : ℝ))) *
+      ∏ r : Fin m, (ε (p r).1 : ℝ) * (ε (p r).2 : ℝ))
+  refine (congrArg abs key).trans_le ?_
+  rw [abs_mul]
+  exact mul_le_mul (abs_integral_le_of_forall_abs_le _ fun _ =>
+    abs_integral_le_of_forall_abs_le _ hG) hF (abs_nonneg _) (by positivity)
 
 /-- Talagrand Eq. (1.352): the `m`-th endpoint derivative of the two-site product
 of `s` disjoint spin differences is of order `(N+2)^(-(ceil(s/2)+m)/2)`. -/
@@ -38,84 +68,40 @@ theorem sk_hanen_endpoint_derivative_bound {Θ : Set (ℝ × ℝ × ℝ)}
           ∏ w : Fin s, ((σ (pairMap w).1 (Fin.last (N + 1)) : ℝ) -
             (σ (pairMap w).2 (Fin.last (N + 1)) : ℝ)))) (Set.Icc 0 1) 0| ≤
         K / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
-  obtain ⟨T, hT, w, ι, a, b, hι, hab, hw, hiter⟩ := skCavityIterKernel_structure m n
-  let n' := skCavityIterReplicaCount m n
-  obtain ⟨C, hC, hbound⟩ := sk_hanen_reduced_overlap_bound hΘ L n' s m
+  obtain ⟨C, hC, hbound⟩ :=
+    sk_hanen_reduced_overlap_bound hΘ L (skCavityIterReplicaCount m n) s m
   obtain ⟨A, hA1, hAb⟩ := hΘ.exists_bound
   have hA0 : 0 ≤ A := zero_le_one.trans hA1
-  let K := A ^ m * 2 ^ s * C * skCavityIterWeightBound m n
-  refine ⟨K + 1, ?_, ?_⟩
-  · have hK : 0 ≤ K := mul_nonneg (by positivity) (skCavityIterWeightBound_nonneg m n)
-    linarith
+  have hK : 0 ≤ A ^ m * (2 ^ s * C) * skCavityIterWeightBound m n :=
+    mul_nonneg (by positivity) (skCavityIterWeightBound_nonneg m n)
+  refine ⟨A ^ m * (2 ^ s * C) * skCavityIterWeightBound m n + 1, by linarith, ?_⟩
   intro β h q qm hx N hxm hqm pairMap hdisj
-  have hq := fixedPoint_mem_Icc (hΘ.fixedPoint hx)
-  let pm : Fin s → Fin n' × Fin n' := fun v => (ι (pairMap v).1, ι (pairMap v).2)
-  have hdisj' : ∀ u v : Fin s, u ≠ v →
-      (pm u).1 ≠ (pm v).1 ∧ (pm u).1 ≠ (pm v).2 ∧
-      (pm u).2 ≠ (pm v).1 ∧ (pm u).2 ≠ (pm v).2 := by
-    intro u v huv
-    obtain ⟨h1, h2, h3, h4⟩ := hdisj u v huv
-    exact ⟨hι.ne h1, hι.ne h2, hι.ne h3, hι.ne h4⟩
-  let F : T → (Fin n' → Fin (N + 1) → ℤˣ) → ℝ := fun t ρ =>
-    (∏ v : Fin s, ((ρ (pm v).1 (Fin.last N) : ℝ) -
-      (ρ (pm v).2 (Fin.last N) : ℝ))) *
-    ∏ r : Fin m, ((N + 2 : ℝ)⁻¹ *
-      ((fun i : Fin (N + 1) => (ρ (a t r) i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (ρ (b t r) i : ℝ)) - q)
-  let G : T → (Fin n' → ℤˣ) → ℝ := fun t ε =>
-    (∏ v : Fin s, ((ε (pm v).1 : ℝ) - (ε (pm v).2 : ℝ))) *
-      ∏ r : Fin m, (ε (a t r) : ℝ) * (ε (b t r) : ℝ)
-  have hG (t : T) (ε : Fin n' → ℤˣ) : |G t ε| ≤ 2 ^ s := by
-    have hε : |∏ r : Fin m, (ε (a t r) : ℝ) * (ε (b t r) : ℝ)| = 1 := by
-      rw [Finset.abs_prod]
-      simp [abs_mul, abs_unit_intCast]
-    dsimp only [G]
-    rw [abs_mul, hε, mul_one]
-    simpa using abs_prod_units_sub_le_two_pow (fun v : Fin s => ε (pm v).1)
-      (fun v : Fin s => ε (pm v).2)
-  have hspin (t : T) : |∫ z : ℝ, ∫ ε : Fin n' → ℤˣ, G t ε
-      ∂(Measure.pi fun _ : Fin n' => Measure.count.tilted
-        fun r : ℤˣ => (r : ℝ) * (β * z * Real.sqrt q + h)) ∂gaussianReal 0 1| ≤ 2 ^ s :=
-    abs_integral_le_of_forall_abs_le _ fun _ => abs_integral_le_of_forall_abs_le _ (hG t)
-  have hprod (t : T) :
-      |skCavityPathMean (N + 1) n' β q h 0 (fun σ =>
-        F t (fun r i => σ r i.castSucc) * G t (fun r => σ r (Fin.last (N + 1))))| ≤
-        (2 ^ s * C) / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
-    rw [skCavityPathMean_zero_mul, abs_mul]
-    have hF := hbound β h q qm hx N hxm hqm pm hdisj' (a t) (b t) (hab t)
-    calc _ ≤ 2 ^ s * (C / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2)) :=
-          mul_le_mul (hspin t) hF (abs_nonneg _) (by positivity)
-      _ = _ := by ring
-  have hfun : skCavityIterKernel (N + 1) β q m n (fun σ =>
-        (∏ v : Fin s, ((σ (pairMap v).1 (Fin.last N).castSucc : ℝ) -
-          (σ (pairMap v).2 (Fin.last N).castSucc : ℝ))) *
-        ∏ v : Fin s, ((σ (pairMap v).1 (Fin.last (N + 1)) : ℝ) -
-          (σ (pairMap v).2 (Fin.last (N + 1)) : ℝ))) =
-      fun σ => ∑ t : T, (w t * (β ^ 2) ^ m) *
-        (F t (fun r i => σ r i.castSucc) * G t (fun r => σ r (Fin.last (N + 1)))) := by
-    funext σ
-    rw [hiter (N + 1) β q _ σ, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun t _ => ?_
-    dsimp only [F, G, pm, skCavityPathKernel]
-    simp only [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin, Nat.cast_succ, add_assoc, one_add_one_eq_two]
-    ring
-  rw [iteratedDerivWithin_skCavityPathMean (N + 1) m β q h hq n _ 0 ⟨le_rfl, zero_le_one⟩,
-    hfun, skCavityPathMean_finset_sum]
-  have hβpow : (β ^ 2) ^ m ≤ A ^ m := pow_le_pow_left₀ (sq_nonneg _) (hAb hx).1 m
+  let ι := skCavityIterOldEmbedding m n
+  have hder := iteratedDerivWithin_skCavityPathMean_eq_choice_sum (N + 1) m n β q h
+    (fixedPoint_mem_Icc (hΘ.fixedPoint hx))
+    (fun ρ => ∏ w : Fin s, ((ρ (pairMap w).1 (Fin.last N) : ℝ) -
+      (ρ (pairMap w).2 (Fin.last N) : ℝ)))
+    (fun ε => ∏ w : Fin s, ((ε (pairMap w).1 : ℝ) - (ε (pairMap w).2 : ℝ)))
+    0 ⟨le_rfl, zero_le_one⟩
+  have hN : ((N + 1 : ℕ) : ℝ) + 1 = (N : ℝ) + 2 := by push_cast; ring
+  simp only [hN] at hder
+  rw [hder, abs_mul, abs_of_nonneg (by positivity)]
+  have hterm (c) := abs_skCavityPathMean_zero_mul_spin_prod_le (N + 1) β q h
+    (fun v => (ι (pairMap v).1, ι (pairMap v).2)) (skCavityChoiceEndpoints m n c) _
+    (hbound β h q qm hx N hxm hqm (fun v => (ι (pairMap v).1, ι (pairMap v).2))
+      (fun u v huv => (hdisj u v huv).imp ι.injective.ne
+        (.imp ι.injective.ne (.imp ι.injective.ne ι.injective.ne)))
+      _ _ (skCavityChoiceEndpoints_ne m n c))
   calc
-    _ ≤ ∑ t : T, |w t * (β ^ 2) ^ m * skCavityPathMean (N + 1) n' β q h 0
-        (fun σ => F t (fun r i => σ r i.castSucc) * G t (fun r => σ r (Fin.last (N + 1))))| :=
-      Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ t : T, |w t| * (A ^ m *
-        ((2 ^ s * C) / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2))) := by
-      refine Finset.sum_le_sum fun t _ => ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (β ^ 2) ^ m), mul_assoc]
-      apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
-      exact mul_le_mul hβpow (hprod t) (abs_nonneg _) (by positivity)
-    _ = K / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
-      rw [← Finset.sum_mul, hw]
-      dsimp only [K]
+    _ ≤ A ^ m * ∑ c, |skCavityChoiceWeight m n c| *
+        (2 ^ s * (C / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2))) := by
+      refine mul_le_mul (pow_le_pow_left₀ (sq_nonneg _) (hAb hx).1 m)
+        ((abs_sum_le_sum_abs _ _).trans (sum_le_sum fun c _ => ?_)) (abs_nonneg _) (by positivity)
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (hterm c) (abs_nonneg _)
+    _ = A ^ m * (2 ^ s * C) * skCavityIterWeightBound m n /
+        ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
+      rw [← sum_mul, sum_abs_skCavityChoiceWeight]
       ring
     _ ≤ _ := div_le_div_of_nonneg_right (by linarith) (by positivity)
 

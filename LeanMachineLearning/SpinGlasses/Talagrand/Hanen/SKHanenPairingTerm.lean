@@ -21,6 +21,13 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators
 namespace SpinGlasses
 
+/-- A product over all labels is the product over the ordered blocks of a pairing. -/
+theorem prod_univ_eq_prod_ordered_blocks {κ M : Type*} [Fintype κ] [DecidableEq κ] [CommMonoid M]
+    {m : ℕ} (P : Finpartition.Pairing (univ : Finset κ)) (e : Fin m ≃ P.val.parts) (f : κ → M) :
+    ∏ v, f v = ∏ i : Fin m, ∏ v ∈ (e i).val, f v := by
+  rw [← Finpartition.prod_parts P.val f, ← prod_coe_sort]
+  exact (e.prod_comp fun B => ∏ v ∈ B.val, f v).symm
+
 /-- Evaluate a term in an ordered-pairing class, with its sign already factored over blocks.
 The old observable may include the tuple-dependent product of truncated overlaps. -/
 theorem skCavityPathMean_zero_fiber_term_eval (N m n : ℕ) (β q h : ℝ)
@@ -66,19 +73,8 @@ theorem skCavityPathMean_zero_fiber_term_eval (N m n : ℕ) (β q h : ℝ)
       ∏ i : Fin m, ∏ v ∈ (Pe.2 i).val,
         if (pairMap v).1 ∈ ({(p i).val.1, (p i).val.2} : Finset (Fin n)) then
           (1 : ℝ) else -1 := by
-    calc
-      _ = ∏ B ∈ Pe.1.val.parts, ∏ v ∈ B, if b v then (1 : ℝ) else -1 :=
-        (Finpartition.prod_parts Pe.1.val _).symm
-      _ = ∏ B : Pe.1.val.parts, ∏ v ∈ B.val, if b v then (1 : ℝ) else -1 :=
-        (prod_coe_sort _ _).symm
-      _ = ∏ i : Fin m, ∏ v ∈ (Pe.2 i).val, if b v then (1 : ℝ) else -1 :=
-        (Pe.2.prod_comp _).symm
-      _ = _ := by
-        apply prod_congr rfl
-        intro i _
-        apply prod_congr rfl
-        intro v hv
-        simp only [hb i v hv]
+    rw [prod_univ_eq_prod_ordered_blocks Pe.1 Pe.2]
+    exact prod_congr rfl fun i _ => prod_congr rfl fun v hv => by simp only [hb i v hv]
   let Fp : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => F ρ *
     ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
       (∑ i : Fin N, (ρ (p r).val.1 i : ℝ) * (ρ (p r).val.2 i : ℝ)) - q)

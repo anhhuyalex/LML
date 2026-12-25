@@ -73,6 +73,26 @@ private lemma abs_unpackA_le_of_displacement {n d : ℕ}
   rw [abs_le]
   constructor <;> linarith
 
+/-- The Frobenius norm of the initial output Jacobian is a measurable function of the packed
+initialization. -/
+private lemma measurable_norm_outputJacobian_netFromParams_packParams {φ : ℝ → ℝ} {n d m : ℕ}
+    (X : Fin m → Fin d → ℝ) (hφ : Differentiable ℝ φ) :
+    Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
+      ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖) := by
+  have h (p : (Fin n → Fin d → ℝ) × (Fin n → ℝ)) :
+      ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ = Real.sqrt
+        ((∑ α : Fin m, ∑ i : Fin n, ∑ j : Fin d,
+          (gradW φ n d (X α) (packParams p.1 p.2) i j) ^ 2) +
+          ∑ α : Fin m, ∑ i : Fin n, (gradA φ n d (X α) (packParams p.1 p.2) i) ^ 2) := by
+    rw [← outputJacobian_netFromParams_frobenius_norm_sq φ n d m X (packParams p.1 p.2)
+      fun _ _ => hφ.differentiableAt, Real.sqrt_sq (norm_nonneg _)]
+  have hmeas : Measurable φ := hφ.continuous.measurable
+  have hpre : ∀ (α : Fin m) (i : Fin n),
+      Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) => p.1 i ⬝ᵥ X α) := fun α i =>
+    (measurable_dotProduct_left (X α)).comp ((measurable_pi_apply i).comp measurable_fst)
+  simp only [h, gradW, gradA, packParams_weight_row, packParams_apply_idxA]
+  fun_prop
+
 /-- **Gaussian-initialization good event for the kernel-freeze bound.** There is a measurable event
 `E` of `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`-probability `≥ 1 - 2δ` on which both the initial Jacobian norm
 and every
@@ -82,7 +102,7 @@ readout-weight concentration, combined by a union bound). Deterministic conseque
 in `E` are in `freeze_bound_of_initial_jacobian_and_readout_bounds`. -/
 lemma exists_measurableSet_initial_jacobian_and_readout_bounds
     (φ : ℝ → ℝ) (n d m : ℕ) (hn : 0 < n) (X : Fin m → Fin d → ℝ)
-    (hφ : Differentiable ℝ φ) (hφ_meas : Measurable φ) (hderiv_meas : Measurable (deriv φ))
+    (hφ : Differentiable ℝ φ)
     {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) (M₀ : ℝ)
     (hE1 : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin n =>
@@ -96,66 +116,16 @@ lemma exists_measurableSet_initial_jacobian_and_readout_bounds
         ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤
           M₀ ∧
         ∀ i, |p.2 i| ≤ Real.sqrt (2 * Real.log (2 * n / δ)) := by
-  have hE2 := initMeasure_forall_abs_readout_ge n d hn hδ hδ1
-  have hpi_meas : ∀ i : Fin n, ∀ j : Fin d,
-      Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) => p.1 i j) := by
-    intro i j
-    exact (measurable_pi_apply j).comp ((measurable_pi_apply i).comp measurable_fst)
-  have hpre_meas : ∀ α : Fin m, ∀ i : Fin n,
-      Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) => p.1 i ⬝ᵥ X α) := by
-    intro α i
-    simp only [dotProduct_eq_sum]
-    exact Finset.measurable_sum _ (fun j _ => (hpi_meas i j).mul measurable_const)
-  have hE1_meas : MeasurableSet {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) |
-      ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤
-        M₀} := by
-    have hmeas : Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-        ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ^ 2) := by
-      have heq : (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-          ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ^ 2) =
-          (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-            (∑ α : Fin m, ∑ i : Fin n, ∑ j : Fin d,
-              (gradW φ n d (X α) (packParams p.1 p.2) i j) ^ 2) +
-            ∑ α : Fin m, ∑ i : Fin n, (gradA φ n d (X α) (packParams p.1 p.2) i) ^ 2) := by
-        funext p
-        exact outputJacobian_netFromParams_frobenius_norm_sq φ n d m X (packParams p.1 p.2)
-          (fun α i => hφ.differentiableAt)
-      rw [heq]
-      simp_rw [gradW, gradA, packParams_weight_row, packParams_apply_idxA]
-      refine Measurable.add ?_ ?_
-      · exact Finset.measurable_sum _ (fun α _ => Finset.measurable_sum _ (fun i _ =>
-          Finset.measurable_sum _ (fun j _ => (((measurable_const.mul
-            ((measurable_pi_apply i).comp measurable_snd)).mul
-            (hderiv_meas.comp (hpre_meas α i))).mul measurable_const).pow_const 2)))
-      · exact Finset.measurable_sum _ (fun α _ => Finset.measurable_sum _ (fun i _ =>
-          (measurable_const.mul (hφ_meas.comp (hpre_meas α i))).pow_const 2))
-    have hmeas' : Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-        ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖) := by
-      have heq2 : (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-          ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖) =
-          fun p => Real.sqrt
-            (‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ^ 2) := by
-        funext p; rw [Real.sqrt_sq (norm_nonneg _)]
-      rw [heq2]
-      exact Real.continuous_sqrt.measurable.comp hmeas
-    exact measurableSet_le hmeas' measurable_const
+  have hE1_meas := measurableSet_le (measurable_norm_outputJacobian_netFromParams_packParams
+    (n := n) X hφ) (measurable_const (a := M₀))
   have hE2_meas : MeasurableSet {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) |
       ∀ i, |p.2 i| ≤ Real.sqrt (2 * Real.log (2 * n / δ))} := by
-    have hset : {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) |
-        ∀ i, |p.2 i| ≤ Real.sqrt (2 * Real.log (2 * n / δ))} =
-        ⋂ i : Fin n, {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) |
-          |p.2 i| ≤ Real.sqrt (2 * Real.log (2 * n / δ))} := by
-      ext p; simp
-    rw [hset]
-    exact MeasurableSet.iInter (fun i => measurableSet_le
+    simp_rw [Set.ofPred_forall]
+    exact MeasurableSet.iInter fun i => measurableSet_le
       (continuous_abs.measurable.comp ((measurable_pi_apply i).comp measurable_snd))
-      measurable_const)
-  have hcombined := measureReal_inter_ge_of_ge ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin
-      d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1)) hE2_meas hE1 hE2
-  have hδ2 : (1 : ℝ) - δ - δ = 1 - 2 * δ := by ring
-  rw [hδ2] at hcombined
-  exact ⟨_, hE1_meas.inter hE2_meas, hcombined, fun p hp => hp⟩
+      measurable_const
+  exact ⟨_, hE1_meas.inter hE2_meas, le_of_eq_of_le (by ring) (measureReal_inter_ge_of_ge _
+    hE2_meas hE1 (initMeasure_forall_abs_readout_ge n d hn hδ hδ1)), fun p hp => hp⟩
 
 /-- **Jacobian bounds on a ball around a good initialization.** If at `θ₀ = packParams W a` the
 Jacobian norm and all readout weights satisfy the Jacobian-norm and readout-weight concentration
@@ -167,12 +137,12 @@ lemma jacobian_ball_bounds_of_initial_bounds
     (C₁ C₂ : ℝ) (hC₁_bdd : ∀ z, |deriv φ z| ≤ C₁)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
-    (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂) (hφ : Differentiable ℝ φ) {δ : ℝ} (M₀ : ℝ)
+    (hφ : Differentiable ℝ φ) {δ : ℝ} (M₀ : ℝ)
     (p : (Fin n → Fin d → ℝ) × (Fin n → ℝ))
     (hp1 : ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤
       M₀)
     (hp2 : ∀ i, |p.2 i| ≤ Real.sqrt (2 * Real.log (2 * n / δ)))
-    (r L_J M : ℝ) (hr_nonneg : 0 ≤ r) (hL_J : 0 ≤ L_J)
+    (r L_J M : ℝ) (hL_J : 0 ≤ L_J)
     (hM_ge : M₀ + L_J * r ≤ M)
     (hL_J_ge : Real.sqrt (∑ α : Fin m,
         (2 * (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 * C₂ ^ 2 *
@@ -202,7 +172,7 @@ lemma jacobian_ball_bounds_of_initial_bounds
     have hRθ : ∀ i : Fin n, |θ (paramIndexEquiv n d (Sum.inr i))| ≤ R₀ + r :=
       fun i => abs_unpackA_le_of_displacement θ θ₀ i R₀ r (hR₀_i i) hθ
     have hKle := outputJacobian_netFromParams_frobenius_sub_le φ n d m hn X θ θ₀ C₁ C₂ (R₀ + r)
-      hC₁_nonneg hC₂_nonneg (by positivity) hφ_lip hC₁_bdd hderiv_lip
+      hφ_lip hC₁_bdd hderiv_lip
       (fun _ _ => hφ.differentiableAt) (fun _ _ => hφ.differentiableAt) hRθ
     dsimp only at hKle
     exact hKle.trans (mul_le_mul_of_nonneg_right hL_J_ge (norm_nonneg _))
@@ -235,7 +205,7 @@ lemma lazy_training_global_bounds_of_initial_jacobian_and_readout_bounds
     (C₁ C₂ : ℝ) (hC₁_bdd : ∀ z, |deriv φ z| ≤ C₁)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
-    (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂) (hφ : Differentiable ℝ φ)
+    (hφ : Differentiable ℝ φ)
     (hm : 0 < (m : ℝ)) {δ : ℝ} (M₀ : ℝ)
     (p : (Fin n → Fin d → ℝ) × (Fin n → ℝ))
     (hp1 : ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤
@@ -270,7 +240,7 @@ lemma lazy_training_global_bounds_of_initial_jacobian_and_readout_bounds
         mseLoss (netFromParams φ n d) X y (packParams p.1 p.2) *
           Real.exp (-(2 * (lambda_min₀ / 2) / (m : ℝ)) * t) := by
   obtain ⟨hJ_bdd_ball, hJ_lip_ball⟩ := jacobian_ball_bounds_of_initial_bounds φ n d m hn X C₁
-    C₂ hC₁_bdd hφ_lip hderiv_lip hC₁_nonneg hC₂_nonneg hφ M₀ p hp1 hp2 r L_J M hr_nonneg hL_J
+    C₂ hC₁_bdd hφ_lip hderiv_lip hφ M₀ p hp1 hp2 r L_J M hL_J
     hM_ge hL_J_ge
   exact lazy_training_global_bounds_of_ball_hypotheses (netFromParams φ n d) X y hflow
     hdiff M L_J lambda_min₀ r C hM hL_J hm hlam₀ hr_nonneg hCr h_ball_gap hC_ge h_rr₀
@@ -288,7 +258,7 @@ lemma freeze_bound_of_initial_jacobian_and_readout_bounds
     (C₁ C₂ : ℝ) (hC₁_bdd : ∀ z, |deriv φ z| ≤ C₁)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
-    (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂) (hφ : Differentiable ℝ φ)
+    (hφ : Differentiable ℝ φ)
     (hm : 0 < (m : ℝ)) {δ : ℝ} (M₀ : ℝ)
     (p : (Fin n → Fin d → ℝ) × (Fin n → ℝ))
     (hp1 : ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤
@@ -313,7 +283,7 @@ lemma freeze_bound_of_initial_jacobian_and_readout_bounds
     ‖empiricalNTKMatrix (netFromParams φ n d) X (θ_traj t) -
       empiricalNTKMatrix (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤ (2 * M * L_J) * C :=
   (lazy_training_global_bounds_of_initial_jacobian_and_readout_bounds φ n d m hn X y C₁ C₂
-    hC₁_bdd hφ_lip hderiv_lip hC₁_nonneg hC₂_nonneg hφ hm M₀ p hp1 hp2 θ_traj lambda_min₀ r C M L_J
+    hC₁_bdd hφ_lip hderiv_lip hφ hm M₀ p hp1 hp2 θ_traj lambda_min₀ r C M L_J
     hflow hdiff hlam₀ hr_nonneg hCr hM hL_J h_rr₀ hM_ge hL_J_ge h_ball_gap hC_ge t ht).2.2.1
 
 /-- **Fully probabilistic end-to-end kernel-freeze bound for the Gaussian-initialized
@@ -331,8 +301,7 @@ theorem lazy_training_kernel_freeze_bound_of_gaussian_init
     (C₀ C₁ C₂ : ℝ) (hC₀ : ∀ z, |φ z| ≤ C₀) (hC₁_bdd : ∀ z, |deriv φ z| ≤ C₁)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
-    (hC₁_nonneg : 0 ≤ C₁) (hC₂_nonneg : 0 ≤ C₂)
-    (hφ : Differentiable ℝ φ) (hφ_meas : Measurable φ) (hderiv_meas : Measurable (deriv φ))
+    (hφ : Differentiable ℝ φ)
     (hm : 0 < (m : ℝ))
     {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun
@@ -360,7 +329,7 @@ theorem lazy_training_kernel_freeze_bound_of_gaussian_init
               empiricalNTKMatrix (netFromParams φ n d) X θ₀‖ ≤ (2 * M * L_J) * C} ≥
       1 - 2 * δ := by
   obtain ⟨E, -, hE, hpE⟩ := exists_measurableSet_initial_jacobian_and_readout_bounds
-    φ n d m hn X hφ hφ_meas hderiv_meas hδ hδ1 _
+    φ n d m hn X hφ hδ hδ1 _
     (outputJacobian_netFromParams_frobenius_norm_concentration φ n d m hn X C₀ C₁ hC₀ hC₁_bdd hφ hδ)
   refine hE.trans (MeasureTheory.measureReal_mono ?_)
   intro p hp
@@ -368,7 +337,7 @@ theorem lazy_training_kernel_freeze_bound_of_gaussian_init
   intro θ_traj lambda_min₀ r C M L_J hflow hdiff hlam₀ hr_nonneg hCr hM hL_J h_rr₀
     hM_ge hL_J_ge h_ball_gap hC_ge t ht
   exact freeze_bound_of_initial_jacobian_and_readout_bounds φ n d m hn X y C₁ C₂ hC₁_bdd
-    hφ_lip hderiv_lip hC₁_nonneg hC₂_nonneg hφ hm _ p hp1 hp2 θ_traj lambda_min₀ r C M L_J hflow
+    hφ_lip hderiv_lip hφ hm _ p hp1 hp2 θ_traj lambda_min₀ r C M L_J hflow
     hdiff hlam₀ hr_nonneg hCr hM hL_J h_rr₀ hM_ge hL_J_ge h_ball_gap hC_ge t ht
 
 end

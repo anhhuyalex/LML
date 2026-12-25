@@ -39,43 +39,32 @@ theorem ferromagnetFreeEntropy_two (β h : ℝ) (d : ℕ) :
   set J := -β / 2 with hJ
   set m := tanh h with hm
   set t := tanh J * m with ht
-  have ht1 : |t| < 1 := by
+  set u := artanh t with hu
+  have htu : tanh u = t := tanh_artanh (abs_lt.1 (by
     rw [ht, abs_mul]
     exact (mul_le_of_le_one_right (abs_nonneg _) (abs_tanh_lt_one _).le).trans_lt
-      (abs_tanh_lt_one _)
-  set u := artanh t with hu
-  have htu : tanh u = t := tanh_artanh (abs_lt.1 ht1)
+      (abs_tanh_lt_one _)))
   set c := exp J * cosh J with hc
   have hc0 : 0 < c := mul_pos (exp_pos _) (cosh_pos _)
   have hedge (x : ℝ) : 1 - (1 - exp (-β)) * ((1 + x) / 2) = c * (1 + tanh J * x) := by
-    rw [one_sub_mul_eq_exp_mul_cosh_sinh, show -(β / 2) = J by rw [hJ]; ring,
-      show β / 2 = -J by rw [hJ]; ring, cosh_neg, sinh_neg, hc, tanh_eq_sinh_div_cosh]
+    rw [one_sub_mul_eq_exp_mul_cosh_sinh, show β / 2 = -J by rw [hJ]; ring]
+    simp only [neg_neg, cosh_neg, sinh_neg, hc, tanh_eq_sinh_div_cosh]
     have := (cosh_pos J).ne'
     field_simp
     ring
-  have hpm (s : ℝ) (hs : tanh s = t ∨ tanh s = -t) :
-      1 + tanh s = exp s / cosh s := by
-    rw [tanh_eq_sinh_div_cosh, ← cosh_add_sinh]
-    have := (cosh_pos s).ne'
-    field_simp
   have hA : 1 - (1 - exp (-β)) * ((1 + m) / 2) = c / cosh u * exp u := by
-    rw [hedge, ← ht, ← htu, hpm u (.inl htu)]
+    rw [hedge, ← ht, ← htu, one_add_tanh]
     ring
   have hB : 1 - (1 - exp (-β)) * ((1 - (1 + m) / 2) / (2 - 1)) = c / cosh u * exp (-u) := by
     have h1 : (1 - (1 + m) / 2) / (2 - 1) = (1 + -m) / 2 := by ring
     have h2 : 1 + tanh J * -m = 1 + tanh (-u) := by rw [tanh_neg, htu, ht, mul_neg]
-    rw [h1, hedge, h2, hpm (-u) (.inr (by rw [tanh_neg, htu])), cosh_neg]
+    rw [h1, hedge, h2, one_add_tanh, cosh_neg]
     ring
   have hC : 1 - (1 - exp (-β)) * (((1 + m) / 2) ^ 2 + (1 - (1 + m) / 2) ^ 2 / (2 - 1)) =
       c * (1 + tanh J * m ^ 2) := by
     rw [show ((1 + m) / 2) ^ 2 + (1 - (1 + m) / 2) ^ 2 / (2 - 1) = (1 + m ^ 2) / 2 by ring,
       hedge]
-  have hC0 : 0 < 1 + tanh J * m ^ 2 := by
-    have h1 : |tanh J * m ^ 2| < 1 := by
-      rw [abs_mul, abs_pow]
-      exact (mul_le_of_le_one_right (abs_nonneg _)
-        (pow_le_one₀ (abs_nonneg _) (abs_tanh_lt_one _).le)).trans_lt (abs_tanh_lt_one _)
-    linarith [(abs_lt.1 h1).1]
+  have hC0 : 0 < 1 + tanh J * m ^ 2 := one_add_tanh_mul_sq_pos J h
   have hK : 0 < c / cosh u := div_pos hc0 (cosh_pos _)
   have hsum : (c / cosh u * exp u) ^ d + (2 - 1) * (c / cosh u * exp (-u)) ^ d =
       (c / cosh u) ^ d * (2 * cosh (d * u)) := by
@@ -87,9 +76,7 @@ theorem ferromagnetFreeEntropy_two (β h : ℝ) (d : ℕ) :
   rw [ferromagnetFreeEntropy, regularBethe, hA, hB, hC, hsum,
     log_mul (pow_ne_zero _ hK.ne') (mul_pos two_pos (cosh_pos _)).ne', log_pow,
     log_div hc0.ne' (cosh_pos _).ne', log_mul hc0.ne' hC0.ne', hlogc, zero_add, ← hm, ← ht, ← hu]
-  have hβ : β = -(2 * J) := by rw [hJ]; ring
-  have htm : tanh J * m ^ 2 = t * m := by rw [ht]; ring
-  rw [hβ, htm]
+  rw [show β = -(2 * J) by rw [hJ]; ring, show tanh J * m ^ 2 = t * m by rw [ht]; ring]
   ring
 
 end Potts

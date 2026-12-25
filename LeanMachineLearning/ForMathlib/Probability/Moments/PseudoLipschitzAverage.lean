@@ -400,6 +400,36 @@ theorem pseudoLipschitz_sum_sq {κ A S : Type*} [Fintype κ] [Fintype A]
     push_cast
     ring
 
+/-- **The square of a difference of Lipschitz functions of two coordinates** has quadratic growth
+and is pseudo-Lipschitz. -/
+theorem exists_pseudoLipschitz_sq_sub_apply {A S : Type*} [Fintype A] {f g : ℝ → ℝ} {Lf Lg : ℝ≥0}
+    (hf : LipschitzWith Lf f) (hg : LipschitzWith Lg g) (a b : A) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ L : ℝ≥0,
+      (∀ (x : A → ℝ) (_ : S), |(f (x a) - g (x b)) ^ 2| ≤ C * (1 + ∑ i, x i ^ 2)) ∧
+        ∀ (x x' : A → ℝ) (_ : S), |(f (x a) - g (x b)) ^ 2 - (f (x' a) - g (x' b)) ^ 2| ≤
+          L * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖ := by
+  have hgrowth {h : ℝ → ℝ} {L : ℝ≥0} (hh : LipschitzWith L h) (x : A → ℝ) (i : A) :
+      |h (x i)| ≤ |h 0| + L * ‖x‖ := by
+    have h1 := hh.dist_le_mul (x i) 0
+    rw [Real.dist_eq, Real.dist_eq, sub_zero] at h1
+    have h2 := abs_sub_abs_le_abs_sub (h (x i)) (h 0)
+    have h3 := mul_le_mul_of_nonneg_left (norm_le_pi_norm x i) L.coe_nonneg
+    rw [Real.norm_eq_abs] at h3
+    linarith
+  have hlip {h : ℝ → ℝ} {L : ℝ≥0} (hh : LipschitzWith L h) (x x' : A → ℝ) (i : A) :
+      |h (x i) - h (x' i)| ≤ L * ‖x - x'‖ :=
+    (hh.dist_le_mul (x i) (x' i)).trans
+      (mul_le_mul_of_nonneg_left (norm_le_pi_norm (x - x') i) L.coe_nonneg)
+  have h := pseudoLipschitz_sum_sq (κ := Unit) (S := S) (u := fun _ q => f (q.1 a) - g (q.1 b))
+    (α := fun _ => ‖f 0‖₊ + ‖g 0‖₊) (β := fun _ => Lf + Lg) (fun _ x _ => by
+      push_cast [Real.norm_eq_abs]
+      linarith [abs_sub (f (x a)) (g (x b)), hgrowth hf x a, hgrowth hg x b]) fun _ x x' _ => by
+      rw [sub_sub_sub_comm]
+      push_cast
+      linarith [abs_sub (f (x a) - f (x' a)) (g (x b) - g (x' b)), hlip hf x x' a, hlip hg x x' b]
+  simp only [univ_unique, sum_singleton] at h
+  exact ⟨_, by positivity, _, h.1, h.2⟩
+
 /-- **Pseudo-Lipschitz averages over vectors which are close**: if the vectors `x a` and `y a` are
 within `d √N` of each other and the `y a` have bounded mean square, then the averages over the
 `N` coordinates of a pseudo-Lipschitz function of `(x a i)_a` and `(y a i)_a` are close. -/

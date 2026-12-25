@@ -28,6 +28,33 @@ open MeasureTheory ProbabilityTheory Filter
 open scoped BigOperators Topology
 namespace SpinGlasses
 
+/-- For times in `[δ, 1 - δ]` the time derivative of the smart-path energy is at most an exponential
+of the disorder times a linear function of the auxiliary coordinates. -/
+private lemma abs_smartPathFieldEnergyDeriv_le_exp_mul {N M : ℕ} {δ s : ℝ} (hδ : 0 < δ)
+    (hs : s ∈ Set.Icc δ (1 - δ)) {V' : Fin M → (Fin M → ℝ) → ℝ} {D : ℝ} (hD0 : 0 ≤ D)
+    (hD : ∀ k S, |V' k S| ≤ D) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
+    |smartPathFieldEnergyDerivA V' s ω x + smartPathFieldEnergyDerivXi V' s ω x +
+        smartPathEnergyDerivY s ω x| ≤
+      (1 / (2 * √δ) + D * (1 / (2 * √(N + 1 : ℕ))) / √δ) *
+        Real.exp (|ω.2| + ∑ k, |ω.1.2 k|) * (1 + ∑ k, |x.2 k|) := by
+  have hY : 0 ≤ |ω.2| := abs_nonneg _
+  have hA : 0 ≤ ∑ k, |ω.1.2 k| := by positivity
+  have hX : 0 ≤ ∑ k, |x.2 k| := by positivity
+  have hp : 0 ≤ 1 / (2 * √δ) := by positivity
+  have hr : 0 ≤ D * (1 / (2 * √(N + 1 : ℕ))) / √δ := by positivity
+  have hsum : ∑ k, D * (1 / (2 * √(N + 1 : ℕ))) * ((|ω.1.2 k| + |x.2 k|) / √δ) =
+      D * (1 / (2 * √(N + 1 : ℕ))) / √δ * ((∑ k, |ω.1.2 k|) + ∑ k, |x.2 k|) := by
+    rw [← Finset.sum_add_distrib, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ => by ring
+  have hexp : |ω.2| + (∑ k, |ω.1.2 k|) + ∑ k, |x.2 k| ≤
+      Real.exp (|ω.2| + ∑ k, |ω.1.2 k|) * (1 + ∑ k, |x.2 k|) := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right (Real.add_one_le_exp _) (by positivity))
+    linarith [mul_nonneg (add_nonneg hY hA) hX]
+  refine (abs_deriv_smartPathFieldEnergy_le hδ hs hD ω x).trans ?_
+  rw [hsum, mul_assoc]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left hexp (add_nonneg hp hr))
+  linear_combination mul_nonneg hr hY + mul_nonneg hp (add_nonneg hA hX)
+
 /-- **Disorder-averaged Talagrand (2.26) and (5.13), with (2.27) substituted.** A field energy
 `V` with Fréchet derivative `∑_k V' k S · dS_k`, `|V| ≤ B` and measurable partials `|V' k| ≤ D`
 suffices to pass the derivative through the auxiliary, replica and disorder integrals; the
@@ -58,7 +85,6 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
   obtain ⟨D, hD0, hD⟩ : ∃ D' : ℝ, 0 ≤ D' ∧ ∀ k S, |V' k S| ≤ D' :=
     ⟨|D|, abs_nonneg D, fun k S => (hD k S).trans (le_abs_self D)⟩
   let K := 1 / (2 * Real.sqrt δ) + D * (1 / (2 * Real.sqrt (N + 1 : ℕ))) / Real.sqrt δ
-  have hK : 0 ≤ K := by dsimp only [K]; positivity
   let A := fun ω : SmartPathDisorder N M => B + |ω.2|
   let Q := fun ω : SmartPathDisorder N M => K * Real.exp (|ω.2| + ∑ k, |ω.1.2 k|)
   let b := fun x : SmartPathState N M => 1 + ∑ k, |x.2 k|
@@ -67,51 +93,14 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
   have hEb (s : ℝ) (hs : s ∈ I) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
       |smartPathFieldEnergy V s ω x| ≤ A ω :=
     abs_smartPathFieldEnergy_le_of_nonneg hB s (hδ.trans hs.1).le ω x
-  have hdb (s : ℝ) (hs : s ∈ I) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
-      |smartPathFieldEnergyDerivA V' s ω x + smartPathFieldEnergyDerivXi V' s ω x +
-        smartPathEnergyDerivY s ω x| ≤ Q ω * b x := by
-    have hlin := abs_deriv_smartPathFieldEnergy_le hδ ⟨hs.1.le, hs.2.le⟩ hD ω x
-    have hY0 := abs_nonneg ω.2
-    have hA0 : 0 ≤ ∑ k, |ω.1.2 k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-    have hX0 : 0 ≤ ∑ k, |x.2 k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-    have hsum : ∑ k, D * (1 / (2 * Real.sqrt (N + 1 : ℕ))) *
-        ((|ω.1.2 k| + |x.2 k|) / Real.sqrt δ) =
-        D * (1 / (2 * Real.sqrt (N + 1 : ℕ))) / Real.sqrt δ *
-          ((∑ k, |ω.1.2 k|) + ∑ k, |x.2 k|) := by
-      rw [← Finset.sum_add_distrib, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun k _ => by ring
-    have hp : 0 ≤ 1 / (2 * Real.sqrt δ) := by positivity
-    have hr : 0 ≤ D * (1 / (2 * Real.sqrt (N + 1 : ℕ))) / Real.sqrt δ := by positivity
-    have e1 : |ω.2| + (∑ k, |ω.1.2 k|) + ∑ k, |x.2 k| ≤
-        (1 + (|ω.2| + ∑ k, |ω.1.2 k|)) * (1 + ∑ k, |x.2 k|) := by
-      nlinarith [mul_nonneg (add_nonneg hY0 hA0) hX0]
-    have e2 : 1 + (|ω.2| + ∑ k, |ω.1.2 k|) ≤ Real.exp (|ω.2| + ∑ k, |ω.1.2 k|) := by
-      linarith [Real.add_one_le_exp (|ω.2| + ∑ k, |ω.1.2 k|)]
-    calc _ ≤ |ω.2| / (2 * Real.sqrt δ) + ∑ k,
-          D * (1 / (2 * Real.sqrt (N + 1 : ℕ))) *
-            ((|ω.1.2 k| + |x.2 k|) / Real.sqrt δ) := hlin
-      _ = 1 / (2 * Real.sqrt δ) * |ω.2| +
-          D * (1 / (2 * Real.sqrt (N + 1 : ℕ))) / Real.sqrt δ *
-            ((∑ k, |ω.1.2 k|) + ∑ k, |x.2 k|) := by rw [hsum]; ring
-      _ ≤ K * (|ω.2| + (∑ k, |ω.1.2 k|) + ∑ k, |x.2 k|) := by
-          dsimp only [K]
-          nlinarith [mul_nonneg hr hY0, mul_nonneg hp (add_nonneg hA0 hX0)]
-      _ ≤ K * ((1 + (|ω.2| + ∑ k, |ω.1.2 k|)) * (1 + ∑ k, |x.2 k|)) :=
-          mul_le_mul_of_nonneg_left e1 hK
-      _ ≤ K * (Real.exp (|ω.2| + ∑ k, |ω.1.2 k|) * (1 + ∑ k, |x.2 k|)) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right e2 (by positivity)) hK
-      _ = _ := by dsimp only [Q, b]; ring
   have hξ : Integrable (fun ξ : Fin M → ℝ => Real.exp (∑ k, |ξ k|))
       (Measure.pi fun _ : Fin M => gaussianReal 0 1) := by
     simpa only [one_mul] using integrable_exp_sum_mul_abs_pi_stdGaussian (fun _ : Fin M => (1 : ℝ))
   have houter : Integrable (fun ω => Real.exp (2 * ((Fintype.card R : ℝ) * A ω)) * Q ω)
       (smartPathDisorder Pold v) := by
-    have hyexp : Integrable (fun y : ℝ =>
-        Real.exp ((2 * (Fintype.card R : ℝ) + 1) * |y|)) (gaussianReal 0 v) :=
-      integrable_exp_mul_abs_gaussianReal _
-    have hi := ((hξ.comp_snd Pold).mul_prod hyexp).const_mul
-      (K * Real.exp (2 * (Fintype.card R : ℝ) * B))
-    apply hi.congr (ae_of_all _ fun ω => ?_)
+    refine (((hξ.comp_snd Pold).mul_prod (integrable_exp_mul_abs_gaussianReal
+      (2 * (Fintype.card R : ℝ) + 1))).const_mul
+      (K * Real.exp (2 * (Fintype.card R : ℝ) * B))).congr (ae_of_all _ fun ω => ?_)
     dsimp only [A, Q]
     rw [show 2 * ((Fintype.card R : ℝ) * (B + |ω.2|)) =
       2 * (Fintype.card R : ℝ) * B + 2 * (Fintype.card R : ℝ) * |ω.2| by ring,
@@ -124,7 +113,9 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
     (E' := fun s ω x => smartPathFieldEnergyDerivA V' s ω x + smartPathFieldEnergyDerivXi V' s ω x +
       smartPathEnergyDerivY s ω x) (A := A) (B := Q) (b := b) (s := I)
     isOpen_Ioo htI (fun s _ => measurable_smartPathFieldEnergy hVm s)
-    (fun s _ => measurable_smartPathFieldEnergyDeriv hV'm s) hEb hbi hdb houter
+    (fun s _ => measurable_smartPathFieldEnergyDeriv hV'm s) hEb hbi
+    (fun s hs ω x => abs_smartPathFieldEnergyDeriv_le_exp_mul hδ ⟨hs.1.le, hs.2.le⟩ hD0 hD ω x)
+    houter
     (fun ω x s hs => hasDerivAt_smartPathFieldEnergy ⟨hδ.trans hs.1, by linarith [hs.2]⟩ hV ω x)
     hF hFb
 

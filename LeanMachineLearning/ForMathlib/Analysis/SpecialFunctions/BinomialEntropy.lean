@@ -58,112 +58,86 @@ theorem factorial_eq_stirlingSeq_mul {n : ℕ} (hn : 0 < n) :
   rw [Stirling.stirlingSeq]
   field_simp
 
+/-- The constant of the entropy lower bound is at least `1`. -/
+private theorem one_le_exp_two_div : 1 ≤ Real.exp 2 / (2 * √(2 * Real.pi)) := by
+  have h1 : √(2 * Real.pi) ≤ 3 := by
+    rw [Real.sqrt_le_left (by norm_num)]
+    linarith [Real.pi_lt_d2]
+  have h2 : 7 ≤ Real.exp 2 := by
+    have := Real.exp_one_gt_d9
+    rw [show Real.exp 2 = Real.exp 1 * Real.exp 1 by rw [← Real.exp_add]; norm_num]
+    exact (by norm_num : (7 : ℝ) ≤ 2.7182818283 * 2.7182818283).trans
+      (mul_le_mul this.le this.le (by norm_num) (Real.exp_pos 1).le)
+  rw [le_div_iff₀ (by positivity)]
+  linarith
+
+/-- The binomial coefficient `C(j + k, j)` through the Stirling sequence. -/
+private theorem choose_add_eq_stirlingSeq {j k : ℕ} (hj : 0 < j) (hk : 0 < k) :
+    ((j + k).choose j : ℝ) =
+      ((j + k : ℕ) : ℝ) ^ (j + k) / ((j : ℝ) ^ j * (k : ℝ) ^ k) *
+        (Stirling.stirlingSeq (j + k) * √(2 * (j + k : ℕ)) /
+          (Stirling.stirlingSeq j * Stirling.stirlingSeq k * (√(2 * j) * √(2 * k)))) := by
+  have hc : ((j + k).choose j : ℝ) = (j + k)! / (j ! * k !) := by
+    rw [Nat.cast_choose ℝ (Nat.le_add_right j k), Nat.add_sub_cancel_left]
+  rw [hc, factorial_eq_stirlingSeq_mul (Nat.add_pos_left hj k), factorial_eq_stirlingSeq_mul hj,
+    factorial_eq_stirlingSeq_mul hk]
+  simp only [div_pow, pow_add (Real.exp 1)]
+  field_simp
+
+/-- The factors of `choose_add_eq_stirlingSeq` that come from the Stirling sequence and the square
+roots, with the bounds `√π ≤ stirlingSeq n ≤ e / √2` and `2 √(j k) ≤ j + k`. -/
+private theorem stirlingSeq_mul_le {j k : ℕ} (hj : 0 < j) :
+    Stirling.stirlingSeq j * Stirling.stirlingSeq k * (√(2 * j) * √(2 * k)) ≤
+      Real.exp 2 / (2 * √(2 * Real.pi)) * √(j + k : ℕ) *
+        (Stirling.stirlingSeq (j + k) * √(2 * (j + k : ℕ))) := by
+  have hbb : Real.exp 1 / √2 * (Real.exp 1 / √2) = Real.exp 2 / 2 := by
+    rw [_root_.div_mul_div_comm, Real.mul_self_sqrt (by norm_num), ← Real.exp_add]
+    norm_num
+  have hu : √(2 * (j : ℝ)) * √(2 * (k : ℝ)) ≤ (j + k : ℕ) := by
+    rw [← Real.sqrt_mul (by positivity), Real.sqrt_le_left (by positivity), Nat.cast_add]
+    linarith only [sq_nonneg ((j : ℝ) - k)]
+  have hv : √((j + k : ℕ) : ℝ) * √(2 * (j + k : ℕ)) = √2 * (j + k : ℕ) := by
+    rw [Real.sqrt_mul (by norm_num), mul_left_comm, Real.mul_self_sqrt (by positivity)]
+  calc _ ≤ Real.exp 1 / √2 * (Real.exp 1 / √2) * (j + k : ℕ) := by
+        gcongr
+        exacts [by rw [Stirling.stirlingSeq]; positivity,
+          stirlingSeq_le_exp_one_div_sqrt_two j, stirlingSeq_le_exp_one_div_sqrt_two k]
+    _ = Real.exp 2 / (2 * √(2 * Real.pi)) * √Real.pi * (√2 * (j + k : ℕ)) := by
+        rw [hbb, Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
+        field_simp
+    _ ≤ Real.exp 2 / (2 * √(2 * Real.pi)) * Stirling.stirlingSeq (j + k) *
+          (√2 * (j + k : ℕ)) := by
+        gcongr
+        exact Stirling.sqrt_pi_le_stirlingSeq (Nat.add_pos_left hj k).ne'
+    _ = _ := by rw [← hv]; ring
+
 /-- **Entropy lower bound for binomial coefficients** (Talagrand, (4.4), (4.6)): with the explicit
 constant `L = exp 2 / (2 √(2π))`, `exp (N * binEntropy (j / N)) ≤ L √N C(N, j)` for `0 < N` and
 `j ≤ N`. -/
 theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj : j ≤ N) :
     Real.exp (N * Real.binEntropy (j / N)) ≤
       (Real.exp 2 / (2 * √(2 * Real.pi))) * √N * (N.choose j : ℝ) := by
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hpi : 0 < Real.pi := Real.pi_pos
-  set L : ℝ := Real.exp 2 / (2 * √(2 * Real.pi)) with hL
-  have hL1 : 1 ≤ L := by
-    have h1 : √(2 * Real.pi) ≤ 3 := by
-      rw [Real.sqrt_le_left (by norm_num)]
-      linarith [Real.pi_lt_d2]
-    have h2 : 7 ≤ Real.exp 2 := by
-      have := Real.exp_one_gt_d9
-      have h3 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
-      rw [h3]
-      exact (by norm_num : (7 : ℝ) ≤ 2.7182818283 * 2.7182818283).trans
-        (mul_le_mul this.le this.le (by norm_num) (Real.exp_pos 1).le)
-    rw [hL, le_div_iff₀ (by positivity)]
-    linarith
-  have hsN : 1 ≤ √(N : ℝ) := by
-    rw [Real.one_le_sqrt]; exact_mod_cast hN
-  -- the endpoints
   by_cases hend : j = 0 ∨ j = N
-  · have hc : (N.choose j : ℝ) = 1 := by rcases hend with rfl | rfl <;> simp
-    have hb : Real.binEntropy ((j : ℝ) / N) = 0 := by
-      rcases hend with rfl | rfl
-      · simp
-      · simp [hNr.ne']
+  · have hNr : (N : ℝ) ≠ 0 := by positivity
+    have hc : (N.choose j : ℝ) = 1 := by rcases hend with rfl | rfl <;> simp
+    have hb : Real.binEntropy ((j : ℝ) / N) = 0 := by rcases hend with rfl | rfl <;> simp [hNr]
     rw [hb, hc, mul_zero, Real.exp_zero, mul_one]
-    exact one_le_mul_of_one_le_of_one_le hL1 hsN
+    exact one_le_mul_of_one_le_of_one_le one_le_exp_two_div
+      (Real.one_le_sqrt.2 (by exact_mod_cast hN))
   push Not at hend
-  obtain ⟨hj0, hjN⟩ := hend
-  have hj0' : 0 < j := Nat.pos_of_ne_zero hj0
-  have hjN' : j < N := lt_of_le_of_ne hj hjN
-  set k : ℕ := N - j with hk
-  have hkpos : 0 < k := by omega
-  have hNjk : N = j + k := by omega
-  have hNr' : (N : ℝ) = j + k := by exact_mod_cast hNjk
-  -- Stirling data
-  have hlow : √Real.pi ≤ Stirling.stirlingSeq N := Stirling.sqrt_pi_le_stirlingSeq hN.ne'
-  set e1 : ℝ := Real.exp 1 with he1
-  have he1pos : 0 < e1 := Real.exp_pos 1
-  have hbb : (e1 / √2) * (e1 / √2) = Real.exp 2 / 2 := by
-    have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
-    have he2 : Real.exp 2 = e1 * e1 := by rw [he1, ← Real.exp_add]; norm_num
-    rw [_root_.div_mul_div_comm, h2, he2]
-  have hLa : L * √Real.pi * √2 = Real.exp 2 / 2 := by
-    have hs : √(2 * Real.pi) = √2 * √Real.pi := Real.sqrt_mul (by norm_num) _
-    have hs2 : 0 < √2 := Real.sqrt_pos.2 (by norm_num)
-    have hs3 : 0 < √Real.pi := Real.sqrt_pos.2 hpi
-    rw [hL, hs]
-    field_simp
-  -- the explicit value of the exponential of the entropy
-  have hA : Real.exp (N * Real.binEntropy (j / N)) =
-      (N : ℝ) ^ N / ((j : ℝ) ^ j * (k : ℝ) ^ k) := by
-    exact exp_mul_binEntropy_eq_pow_div hj
-  rw [hA]
-  -- Stirling for `N!`, `j!` and `k!`
-  have hjk : (N.choose j : ℝ) = (N ! : ℝ) / ((j ! : ℝ) * (k ! : ℝ)) := Nat.cast_choose ℝ hj
-  rw [hjk, factorial_eq_stirlingSeq_mul hN, factorial_eq_stirlingSeq_mul hj0',
-    factorial_eq_stirlingSeq_mul hkpos]
-  have hpos : ∀ n : ℕ, 0 < n → 0 < Stirling.stirlingSeq n := fun n hn => by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hj
+  have hj0 : 0 < j := Nat.pos_of_ne_zero hend.1
+  have hk0 : 0 < k := by omega
+  have hpos (n : ℕ) (hn : 0 < n) : 0 < Stirling.stirlingSeq n := by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
     exact Stirling.stirlingSeq'_pos m
-  have hsj := hpos j hj0'
-  have hsk := hpos k hkpos
-  have hsjb := stirlingSeq_le_exp_one_div_sqrt_two j
-  have hskb := stirlingSeq_le_exp_one_div_sqrt_two k
-  set sN := Stirling.stirlingSeq N with hsN'
-  set sj := Stirling.stirlingSeq j with hsj'
-  set sk := Stirling.stirlingSeq k with hsk'
-  -- the two square-root facts
-  have hu : √(2 * (j : ℝ)) * √(2 * (k : ℝ)) ≤ N := by
-    rw [← Real.sqrt_mul (by positivity), Real.sqrt_le_left hNr.le]
-    rw [hNr']
-    linarith only [sq_nonneg ((j : ℝ) - k)]
-  have hv : √(N : ℝ) * √(2 * (N : ℝ)) = √2 * N := by
-    rw [Real.sqrt_mul (by norm_num), ← mul_assoc, mul_comm (√(N : ℝ)) (√2), mul_assoc,
-      Real.mul_self_sqrt hNr.le]
-  -- rewrite the right-hand side as `A * Q`
-  set A : ℝ := (N : ℝ) ^ N / ((j : ℝ) ^ j * (k : ℝ) ^ k) with hAdef
-  have hApos : 0 < A := by positivity
-  have hkey : L * √(N : ℝ) * (sN * (√(2 * (N : ℝ)) * ((N : ℝ) / e1) ^ N) /
-      (sj * (√(2 * (j : ℝ)) * ((j : ℝ) / e1) ^ j) * (sk * (√(2 * (k : ℝ)) * ((k : ℝ) / e1) ^ k)))) =
-      A * (L * √(N : ℝ) * sN * √(2 * (N : ℝ)) /
-        (sj * sk * (√(2 * (j : ℝ)) * √(2 * (k : ℝ))))) := by
-    have hpow : (N : ℝ) ^ N = (N : ℝ) ^ j * (N : ℝ) ^ k := by rw [← pow_add, ← hNjk]
-    have hepow : e1 ^ N = e1 ^ j * e1 ^ k := by rw [← pow_add, ← hNjk]
-    rw [hAdef, div_pow, div_pow, div_pow, hpow, hepow]
-    have : ∀ x : ℝ, 0 < x → x ≠ 0 := fun x hx => hx.ne'
-    have := he1pos
-    field_simp
-  rw [hkey]
-  refine le_mul_of_one_le_right hApos.le ?_
-  rw [le_div_iff₀ (by positivity), one_mul]
-  have hnum : Real.exp 2 / 2 * N ≤ L * √(N : ℝ) * sN * √(2 * (N : ℝ)) := by
-    calc Real.exp 2 / 2 * N = L * √Real.pi * √2 * N := by rw [hLa]
-      _ = L * √Real.pi * (√(N : ℝ) * √(2 * (N : ℝ))) := by rw [hv]; ring
-      _ ≤ L * sN * (√(N : ℝ) * √(2 * (N : ℝ))) := by gcongr
-      _ = _ := by ring
-  calc sj * sk * (√(2 * (j : ℝ)) * √(2 * (k : ℝ)))
-      ≤ (e1 / √2) * (e1 / √2) * N := by gcongr
-    _ = Real.exp 2 / 2 * N := by rw [hbb]
-    _ ≤ _ := hnum
+  have hsj := hpos j hj0
+  have hsk := hpos k hk0
+  rw [exp_mul_binEntropy_eq_pow_div hj, Nat.add_sub_cancel_left,
+    choose_add_eq_stirlingSeq hj0 hk0, mul_left_comm]
+  refine le_mul_of_one_le_right (by positivity) ?_
+  rw [← mul_div_assoc, le_div_iff₀ (by positivity), one_mul]
+  exact stirlingSeq_mul_le hj0
 
 /-- **Elementary entropy lower bound for binomial coefficients** (Krzakala--Zdeborová,
 Exercise 1.1): `exp (N * binEntropy (j / N)) < (N + 1) * C(N, j)` for `0 < N` and `j ≤ N`.

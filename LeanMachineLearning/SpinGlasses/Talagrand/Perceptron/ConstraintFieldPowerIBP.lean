@@ -27,15 +27,9 @@ open scoped BigOperators NNReal ENNReal Topology
 
 namespace SpinGlasses
 
+open scoped InterpolatingNotation
+
 /-! ### The integration by parts for one constraint -/
-
-/-- The free energy per spin `A(s, ω) = (N + 1)⁻¹ log ∫ exp E_s` of the interpolating system. -/
-local notation "A[" N ", " M ", " u ", " q ", " r "](" s ", " ω ")" => ((N : ℝ) + 1)⁻¹ *
-  Real.log (∫ x, Real.exp (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω x) ∂interpBase N M)
-
-/-- The Gibbs measure of the interpolating system with the potential `u`. -/
-local notation "μ[" N ", " M ", " u ", " q ", " r "](" s ", " ω ")" =>
-  Measure.tilted (interpBase N M) (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω)
 
 /-- **Integration by parts in the Gaussians of one constraint `k`:** the term of the constraint in
 the derivative of the centered power is an average of `(R₁₂ - q) u'(S_k¹) u'(S_k²)`. -/

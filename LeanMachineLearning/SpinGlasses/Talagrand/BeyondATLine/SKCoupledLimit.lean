@@ -283,81 +283,104 @@ theorem tendsto_log_card_range_overlap_div :
   gcongr
   exact_mod_cast hcard N
 
+/-- The pair field of two copies of the SK model with the same disorder. -/
+local notation "𝖧[" N ", " β "]" => fun (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) (g : FinPairs N → ℝ) =>
+  (√(N : ℝ))⁻¹ * β * ∑ r : FinPairs N, g r * ((Prod.fst p (Prod.fst (Subtype.val r)) : ℤ) : ℝ) *
+      ((Prod.fst p (Prod.snd (Subtype.val r)) : ℤ) : ℝ) +
+    (√(N : ℝ))⁻¹ * β * ∑ r : FinPairs N, g r * ((Prod.snd p (Prod.fst (Subtype.val r)) : ℤ) : ℝ) *
+      ((Prod.snd p (Prod.snd (Subtype.val r)) : ℤ) : ℝ)
+
+/-- The fields `h` of the two copies and their coupling. -/
+local notation "𝖻[" N ", " h ", " lam "]" => fun (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) =>
+  h * ∑ i, ((Prod.fst p i : ℤ) : ℝ) + h * ∑ i, ((Prod.snd p i : ℤ) : ℝ) +
+    lam * ∑ i, ((Prod.fst p i : ℤ) : ℝ) * ((Prod.snd p i : ℤ) : ℝ)
+
+/-- The coupled partition function in terms of the pair field of two copies. -/
+theorem skCoupledPartition_eq_sum_exp_pair_field (N : ℕ) (β h lam : ℝ) (g : FinPairs N → ℝ) :
+    skCoupledPartition N β h lam g = ∑ p, Real.exp (𝖧[N, β] p g + 𝖻[N, h, lam] p) := by
+  rw [skCoupledPartition_def, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ _ => congrArg Real.exp ?_
+  simp only [skGibbsEnergy_def]
+  ring
+
+/-- The pair field of two copies is a centered Gaussian field. -/
+theorem hasGaussianLaw_sk_pair_field_two_copies (N : ℕ) (β : ℝ) :
+    HasGaussianLaw (fun g p => 𝖧[N, β] p g) (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∧
+      ∀ p, ∫ g, 𝖧[N, β] p g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) = 0 := by
+  simp only [← dotProduct_const_pair_spin, ← add_dotProduct]
+  exact ⟨hasGaussianLaw_dotProduct_family fun (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) =>
+    (fun r : FinPairs N => (√N)⁻¹ * β * ((p.1 r.val.1 : ℤ) : ℝ) * ((p.1 r.val.2 : ℤ) : ℝ)) +
+      fun r : FinPairs N => (√N)⁻¹ * β * ((p.2 r.val.1 : ℤ) : ℝ) * ((p.2 r.val.2 : ℤ) : ℝ),
+    fun p => integral_dotProduct_pi_gaussianReal _⟩
+
+/-- The coupled log-partition function is at most linear in the number of spins. -/
+theorem integral_log_skCoupledPartition_le {N : ℕ} (hN : 0 < N) (β h lam : ℝ) :
+    ∫ g, Real.log (skCoupledPartition N β h lam g)
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
+      N * (2 * Real.log 2 + (2 * |h| + |lam|) + β ^ 2) := by
+  obtain ⟨hG, h0⟩ := hasGaussianLaw_sk_pair_field_two_copies N β
+  have h1 := integral_log_sum_exp_add_le_of_integral_sq_le (fun p => hG.eval p) h0
+    (fun p => integral_sk_pair_field_two_copies_sq_le hN β p.1 p.2) 𝖻[N, h, lam]
+  have h2 := (le_abs_self _).trans (abs_log_sum_exp_le_of_forall 𝖻[N, h, lam] fun p =>
+    abs_sk_two_copies_bias_le N h lam p.1 p.2)
+  have h3 : Real.log (Fintype.card ((Fin N → ℤˣ) × (Fin N → ℤˣ))) = N * (2 * Real.log 2) := by
+    rw [Fintype.card_prod, card_spin_configurations, Fintype.card_fin, ← pow_add, Nat.cast_pow,
+      Real.log_pow]
+    push_cast
+    ring
+  simp only [skCoupledPartition_eq_sum_exp_pair_field]
+  rw [h3] at h2
+  linarith
+
+/-- Two pairs of configurations are determined by the pair of the concatenated configurations. -/
+theorem injective_append_prod_append {α : Type*} (N M : ℕ) : Function.Injective
+    fun p : ((Fin N → α) × (Fin N → α)) × ((Fin M → α) × (Fin M → α)) =>
+      (Fin.append p.1.1 p.2.1, Fin.append p.1.2 p.2.2) :=
+  ((Fin.appendEquiv N M).injective.prodMap (Fin.appendEquiv N M).injective).comp
+    (Equiv.prodProdProdComm _ _ _ _).injective
+
 /-- **The coupled log-partition function has a limit per site**, for all `β`, `h` and `λ`.  This is
 the general limit theorem `exists_tendsto_inv_mul_integral_log_sum_exp_of_type`, with the overlap
 `∑ i, σ i τ i` as the type of the pair `(σ, τ)`. -/
 theorem exists_tendsto_inv_mul_integral_log_skCoupledPartition (β h lam : ℝ) :
     ∃ L : ℝ, Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ g, Real.log (skCoupledPartition N β h lam g)
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) atTop (𝓝 L) := by
-  let X : ∀ N : ℕ, (Fin N → ℤˣ) × (Fin N → ℤˣ) → (FinPairs N → ℝ) → ℝ := fun N p g =>
-    (√N)⁻¹ * β * ∑ r : FinPairs N, g r * ((p.1 r.val.1 : ℤ) : ℝ) * ((p.1 r.val.2 : ℤ) : ℝ) +
-      (√N)⁻¹ * β * ∑ r : FinPairs N, g r * ((p.2 r.val.1 : ℤ) : ℝ) * ((p.2 r.val.2 : ℤ) : ℝ)
-  let b : ∀ N : ℕ, (Fin N → ℤˣ) × (Fin N → ℤˣ) → ℝ := fun N p =>
-    h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ) +
-      lam * ∑ i, ((p.1 i : ℤ) : ℝ) * ((p.2 i : ℤ) : ℝ)
   let c : ∀ N : ℕ, (Fin N → ℤˣ) × (Fin N → ℤˣ) → ℤ := fun N p => ∑ i, (p.1 i : ℤ) * (p.2 i : ℤ)
   have hcr (N : ℕ) (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) : ⟪p.1, p.2⟫ₛ = c N p := by
     simp [c, dotProduct]
   have hcN (N : ℕ) (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) : |(c N p : ℝ)| ≤ N := by
     rw [← hcr]
     simpa [dotProduct] using Int.abs_sum_units_mul_units_le (R := ℝ) p.1 p.2
-  have hG (N : ℕ) : HasGaussianLaw (fun g p => X N p g)
-      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-    simpa only [X, ← dotProduct_const_pair_spin, ← add_dotProduct] using
-      hasGaussianLaw_dotProduct_family fun (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) =>
-        (fun r : FinPairs N => (√N)⁻¹ * β * ((p.1 r.val.1 : ℤ) : ℝ) * ((p.1 r.val.2 : ℤ) : ℝ)) +
-          fun r : FinPairs N => (√N)⁻¹ * β * ((p.2 r.val.1 : ℤ) : ℝ) * ((p.2 r.val.2 : ℤ) : ℝ)
-  have h0 (N : ℕ) (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) :
-      ∫ g, X N p g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) = 0 := by
-    simpa only [X, ← dotProduct_const_pair_spin, ← add_dotProduct] using
-      integral_dotProduct_pi_gaussianReal _
-  have hV (N : ℕ) (hN : 0 < N) (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) :
-      ∫ g, X N p g ^ 2 ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ N * (2 * β ^ 2) :=
-    integral_sk_pair_field_two_copies_sq_le hN β p.1 p.2
-  have key := exists_tendsto_inv_mul_integral_log_sum_exp_of_type
-    (A := fun N => (Fin N → ℤˣ) × (Fin N → ℤˣ)) (Ω := fun N => FinPairs N → ℝ) (H := X) (b := b)
+  simp only [skCoupledPartition_eq_sum_exp_pair_field]
+  refine exists_tendsto_inv_mul_integral_log_sum_exp_of_type
+    (A := fun N => (Fin N → ℤˣ) × (Fin N → ℤˣ)) (Ω := fun N => FinPairs N → ℝ)
+    (H := fun N => 𝖧[N, β]) (b := fun N => 𝖻[N, h, lam])
     (c := c) (K := 4 * β ^ 2) (V := 2 * β ^ 2)
     (C := 2 * Real.log 2 + (2 * |h| + |lam|) + β ^ 2)
-    (fun N M p => (Fin.append p.1.1 p.2.1, Fin.append p.1.2 p.2.2)) (fun N M p q hpq => ?_)
-    (fun N _ => hG N) (fun N _ => h0 N) hV (fun N M p => ?_) (fun N M p => ?_)
-    tendsto_log_card_range_overlap_div (fun N M hN hM p q hp _ => ?_) (fun N M hN hM p q => ?_)
-    fun N hN => ?_
-  · refine key.imp fun L hL => hL.congr fun N => ?_
-    simp only [skCoupledPartition_def, skGibbsEnergy_def, X, b, Fintype.sum_prod_type]
-    refine congrArg _ (integral_congr_ae (ae_of_all _ fun g => congrArg Real.log
-      (Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ _ => congrArg Real.exp ?_)))
-    ring
-  · have h1 := (Fin.appendEquiv N M).injective (a₁ := (p.1.1, p.2.1)) (a₂ := (q.1.1, q.2.1))
-      (congrArg Prod.fst hpq)
-    have h2 := (Fin.appendEquiv N M).injective (a₁ := (p.1.2, p.2.2)) (a₂ := (q.1.2, q.2.2))
-      (congrArg Prod.snd hpq)
-    simp only [Prod.mk.injEq] at h1 h2
-    exact Prod.ext (Prod.ext h1.1 h2.1) (Prod.ext h1.2 h2.2)
-  · simp only [b, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+    (fun N M p => (Fin.append p.1.1 p.2.1, Fin.append p.1.2 p.2.2)) injective_append_prod_append
+    (fun N _ => (hasGaussianLaw_sk_pair_field_two_copies N β).1)
+    (fun N _ => (hasGaussianLaw_sk_pair_field_two_copies N β).2)
+    (fun N hN p => integral_sk_pair_field_two_copies_sq_le hN β p.1 p.2) (fun N M p => ?_)
+    (fun N M p => ?_) tendsto_log_card_range_overlap_div (fun N M hN hM p q hp _ => ?_)
+    (fun N M hN hM p q => ?_) fun N hN => ?_
+  · simp only [Fin.sum_univ_add, Fin.append_left, Fin.append_right]
     ring
   · simp only [c, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
-  · have hdef := sk_two_copies_covariance_defect_sub_le hN hM β (X := X) (fun _ _ _ => rfl) p q
+  · have hdef := sk_two_copies_covariance_defect_sub_le hN hM β (X := fun N => 𝖧[N, β])
+      (fun _ _ _ => rfl) p q
     have hz : (M : ℝ) * c N p.1 - N * c M p.2 = 0 := by
       simp only [nsmul_eq_mul] at hp
       exact sub_eq_zero.2 (by exact_mod_cast hp)
     rw [hcr, hcr, hz] at hdef
     simpa using hdef
-  · refine (sk_two_copies_covariance_defect_sub_le hN hM β (X := X) (fun _ _ _ => rfl) p q).trans ?_
+  · refine (sk_two_copies_covariance_defect_sub_le hN hM β (X := fun N => 𝖧[N, β])
+      (fun _ _ _ => rfl) p q).trans ?_
     rw [hcr, hcr]
     refine (mul_le_mul_of_nonneg_left (sq_mul_sub_mul_div_le (Nat.cast_pos.2 hN)
       (Nat.cast_pos.2 hM) (hcN N p.1) (hcN M p.2)) (sq_nonneg β)).trans_eq ?_
     ring
-  · have h1 := integral_log_sum_exp_add_le_of_integral_sq_le (fun p => (hG N).eval p) (h0 N)
-      (hV N hN) (b N)
-    have h2 := (le_abs_self _).trans (abs_log_sum_exp_le_of_forall (b N) fun p =>
-      abs_sk_two_copies_bias_le N h lam p.1 p.2)
-    have h3 : Real.log (Fintype.card ((Fin N → ℤˣ) × (Fin N → ℤˣ))) = N * (2 * Real.log 2) := by
-      rw [Fintype.card_prod, card_spin_configurations, Fintype.card_fin, ← pow_add, Nat.cast_pow,
-        Real.log_pow]
-      push_cast
-      ring
-    rw [h3] at h2
-    linarith
+  · simpa only [skCoupledPartition_eq_sum_exp_pair_field] using
+      integral_log_skCoupledPartition_le hN β h lam
 
 /-- **The limit of the coupled free energy exists** (the first half of Theorem 1.9.6): for all `β`
 and `h` there is a function `ψ` with `ψ_N(λ) → ψ(λ)` for every real `λ`.  The limit is convex and

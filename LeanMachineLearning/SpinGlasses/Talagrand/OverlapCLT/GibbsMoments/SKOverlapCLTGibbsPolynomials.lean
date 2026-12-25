@@ -66,7 +66,7 @@ theorem sk_T_normalized_gaussian_moment_uniform
   rintro β h q hx N E rfl bmean hb qh α A2 B2 rfl rfl rfl rfl
   obtain rfl : bmean = _ := funext fun g => funext fun i => hb g i
   have hm : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have h := hC β h q hx N
+  have h := hC β h q _ hx rfl N _ (fun _ _ => rfl) _ _ _ _ rfl rfl rfl rfl
   set A2 : ℝ := _ / (1 - β ^ 2 * _)
   set B2 : ℝ := (q - _) * (1 + β ^ 2 * A2) / _
   let d : K → (R × R) ⊕ R := fun j => if S j then .inl (a j, b j) else .inr (a j)
@@ -139,7 +139,10 @@ theorem sk_T_lincomb_normalized_gaussian_moment_uniform
     · simpa only [mul_pow] using (TauCeti.integrable_pow_gaussianReal 0 1 _).const_mul _
     · cases S j (f j) <;> simp [σ]
   refine (congrArg (fun x => |_ * x - _|) hmom).trans_le ?_
-  rw [integral_prod_sum _ γ _ fun f => (hint f).const_mul _, mul_sum, ← sum_sub_distrib]
+  have hsum := integral_prod_sum _ γ (fun j m (z : (R × R) ⊕ R → ℝ) =>
+    if S j m then √A2 * z (.inl (a j m, b j m)) else √B2 * z (.inr (a j m)))
+    fun f => (hint f).const_mul _
+  rw [hsum, mul_sum, ← sum_sub_distrib]
   refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun f _ => ?_).trans
     ((sum_div _ _ _).symm.le.trans (by gcongr; exact le_add_of_nonneg_right zero_le_one)))
   rw [mul_left_comm, ← mul_sub, abs_mul, mul_div_assoc]
@@ -207,7 +210,8 @@ theorem sk_T_lincomb_gibbs_second_moment_uniform
     (fun ρ => ∏ j, ∑ m, γ j m * T j m g ρ) fun ρ => ∏ j, ∑ m, γ j m * T j m g ρ
   have hk : (((N : ℝ) + 1) ^ ((Fintype.card K : ℝ) / 2)) ^ 2 =
       ((N : ℝ) + 1) ^ ((Fintype.card (K ⊕ K) : ℝ) / 2) := by
-    rw [Fintype.card_sum, Nat.cast_add, add_div, Real.rpow_add (by positivity), sq]
+    simp only [Fintype.card_sum, Nat.cast_add, add_div, sq,
+      Real.rpow_add (Nat.cast_add_one_pos N : (0 : ℝ) < N + 1)]
   simp only [smul_eq_mul, hΦ, ι, Sum.elim_inl, Sum.elim_inr, Sum.map_inl, Sum.map_inr,
     Prod.map_apply, ← sq] at hG hI
   simp_rw [← hG, mul_pow, integral_const_mul, hk, ← hI, hT]
@@ -262,8 +266,8 @@ theorem sk_T_lincomb_gibbs_moments_uniform
   -- the reference is bounded, by the estimate of the mean for one spin
   have hB₀ (x : ℝ) (h : |((0 : ℕ) + 1 : ℝ) ^ ((Fintype.card K : ℝ) / 2) * x - G| ≤
       C₁ / √((0 : ℕ) + 1 : ℝ)) (hx : ‖x‖ ≤ B) : |G| ≤ B + C₁ := by
-    rw [Nat.cast_zero, zero_add, Real.one_rpow, one_mul, Real.sqrt_one, div_one, abs_sub_comm] at h
-    linarith [abs_sub_abs_le_abs_sub G x, Real.norm_eq_abs x]
+    simp only [Nat.cast_zero, zero_add, Real.one_rpow, one_mul, Real.sqrt_one, div_one] at h
+    linarith [abs_sub_abs_le_abs_sub G x, abs_sub_comm G x, Real.norm_eq_abs x]
   have hX (n : ℕ) (E₀ : (FinPairs (n + 1) → ℝ) → (Fin (n + 1) → ℤˣ) → ℝ)
       (hE₀ : E₀ = (skEnergy% n β h)) := norm_integral_le_of_norm_le_const
     (μ := Measure.pi fun _ : FinPairs (n + 1) => gaussianReal 0 1) (C := B) (ae_of_all _ fun g =>

@@ -22,11 +22,16 @@ free energy if a term `u · y` with an independent disorder `y` is added to the 
 * `ProbabilityTheory.integrable_log_integral_exp_prod`
 * `ProbabilityTheory.measurable_integral_log_integral_exp`
 * `ProbabilityTheory.abs_integral_log_integral_exp_le`
+* `ProbabilityTheory.integral_log_integral_exp_prod_eq`: conditioning on one of two independent
+  components of `y`.
+* `ProbabilityTheory.tendsto_integral_log_integral_exp_prod`: the limit of the means, if it is
+  known for each value of the first component.
 -/
 
 @[expose] public section
 
-open MeasureTheory Function
+open MeasureTheory Function Filter
+open scoped Topology
 
 namespace ProbabilityTheory
 
@@ -72,5 +77,60 @@ theorem abs_integral_log_integral_exp_le (P : Measure S) [IsProbabilityMeasure P
     norm_integral_le_of_norm_le_const (f := fun y => Real.log (∫ s, Real.exp (u s y) ∂P))
       (ae_of_all ρ fun y => abs_log_integral_exp_le_of_ae_abs_le hu.of_uncurry_right.aemeasurable
         (ae_of_all _ fun s => hC s y))
+
+omit hG hu in
+/-- **Conditioning on the type.** Let `y = (θ, x)` have independent components with the laws `ν` and
+`κ`. The mean of `log ∫ s, exp (u s (θ, x)) ∂G ω` over all variables is the mean over `θ` of the
+means over `ω` and `x`, and these are bounded and depend measurably on `θ`. -/
+theorem integral_log_integral_exp_prod_eq {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
+    (hG : Measurable G) {u : S → Θ × X → ℝ} (hu : Measurable (uncurry u)) {C : ℝ}
+    (hC : ∀ s y, |u s y| ≤ C) (μ : Measure Ω) [IsProbabilityMeasure μ] (ν : Measure Θ)
+    [IsProbabilityMeasure ν] (κ : Measure X) [IsProbabilityMeasure κ] :
+    ∫ ω, ∫ y, Real.log (∫ s, Real.exp (u s y) ∂G ω) ∂ν.prod κ ∂μ =
+      ∫ θ, ∫ ω, ∫ x, Real.log (∫ s, Real.exp (u s (θ, x)) ∂G ω) ∂κ ∂μ ∂ν ∧
+    AEStronglyMeasurable
+      (fun θ => ∫ ω, ∫ x, Real.log (∫ s, Real.exp (u s (θ, x)) ∂G ω) ∂κ ∂μ) ν ∧
+    ∀ θ, |∫ ω, ∫ x, Real.log (∫ s, Real.exp (u s (θ, x)) ∂G ω) ∂κ ∂μ| ≤ C := by
+  have hm := measurable_log_integral_exp_of_measurable_measure hG hu
+  let J (q : Θ × Ω) : ℝ := ∫ x, Real.log (∫ s, Real.exp (u s (q.1, x)) ∂G q.2) ∂κ
+  have hJ : StronglyMeasurable J := StronglyMeasurable.integral_prod_right'
+    (f := fun q : (Θ × Ω) × X => Real.log (∫ s, Real.exp (u s (q.1.1, q.2)) ∂G q.1.2))
+    (hm.comp (by fun_prop : Measurable fun q : (Θ × Ω) × X =>
+      (q.1.2, (q.1.1, q.2)))).stronglyMeasurable
+  have hu' θ : Measurable (uncurry fun s x => u s (θ, x)) :=
+    hu.comp (by fun_prop : Measurable fun p : S × X => (p.1, (θ, p.2)))
+  have hJb (q : Θ × Ω) : |J q| ≤ C :=
+    abs_integral_log_integral_exp_le (hu' q.1) (G q.2) (fun s x => hC s (q.1, x)) κ
+  refine ⟨?_, hJ.integral_prod_right'.aestronglyMeasurable, fun θ => by
+    simpa using norm_integral_le_of_norm_le_const (μ := μ) (f := fun ω => J (θ, ω))
+      (ae_of_all _ fun ω => hJb (θ, ω))⟩
+  rw [integral_integral_swap (f := fun θ ω => J (θ, ω))
+    (.of_bound hJ.aestronglyMeasurable C (ae_of_all _ hJb))]
+  exact integral_congr_ae (ae_of_all _ fun ω => integral_prod _
+    (.of_bound (hm.comp measurable_prodMk_left).aestronglyMeasurable C (ae_of_all _ fun y =>
+      abs_log_integral_exp_le_of_ae_abs_le hu.of_uncurry_right.aemeasurable
+        (ae_of_all _ fun s => hC s y))))
+
+omit hG hu in
+/-- **The limit for a random type.** In the situation of `integral_log_integral_exp_prod_eq`, let
+the measures and the functions depend on an index. If the means for almost every fixed type `θ`
+converge to `V θ`, then the means over all variables converge to the mean of `V`. -/
+theorem tendsto_integral_log_integral_exp_prod {ι Θ : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {S Ω X : ι → Type*} [∀ i, MeasurableSpace (S i)]
+    [∀ i, MeasurableSpace (Ω i)] [∀ i, MeasurableSpace (X i)] [MeasurableSpace Θ]
+    {G : ∀ i, Ω i → Measure (S i)} [∀ i ω, IsProbabilityMeasure (G i ω)]
+    (hG : ∀ i, Measurable (G i)) {u : ∀ i, S i → Θ × X i → ℝ}
+    (hu : ∀ i, Measurable (uncurry (u i))) {C : ℝ} (hC : ∀ i s y, |u i s y| ≤ C)
+    {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {ν : Measure Θ}
+    [IsProbabilityMeasure ν] {κ : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (κ i)] {V : Θ → ℝ}
+    (hV : ∀ᵐ θ ∂ν, Tendsto (fun i => ∫ ω, ∫ x, Real.log (∫ s, Real.exp (u i s (θ, x)) ∂G i ω)
+      ∂κ i ∂μ i) l (𝓝 (V θ))) :
+    Tendsto (fun i => ∫ ω, ∫ y, Real.log (∫ s, Real.exp (u i s y) ∂G i ω) ∂ν.prod (κ i) ∂μ i) l
+      (𝓝 (∫ θ, V θ ∂ν)) := by
+  have h (i : ι) := integral_log_integral_exp_prod_eq (hG i) (hu i) (hC i) (μ i) ν (κ i)
+  simp only [(h _).1]
+  exact tendsto_integral_filter_of_dominated_convergence (fun _ => C)
+    (.of_forall fun i => (h i).2.1) (.of_forall fun i => ae_of_all _ (h i).2.2)
+    (integrable_const C) hV
 
 end ProbabilityTheory

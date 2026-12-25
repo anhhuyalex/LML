@@ -41,6 +41,100 @@ open scoped Real RealInnerProductSpace
 
 namespace MeasureTheory
 
+/-- **The average of two exponentials bounds a replica observable**: if
+`0 ≤ Y σ ≤ A + B (exp (s (σ a)) + exp (s (σ b)))` and `𝔼 ∫ exp s ∂(ν ω) ≤ M`, then the quenched
+average of `Y` is at most `A + 2 B M`. -/
+private theorem integral_integral_pi_le_of_le_exp_add_exp {Ω α R : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [Fintype R] {P : Measure Ω} [IsProbabilityMeasure P]
+    {ν : Ω → Measure α} [∀ ω, IsProbabilityMeasure (ν ω)] {s : α → ℝ}
+    (hsi : ∀ ω, Integrable (fun x => Real.exp (s x)) (ν ω))
+    (hEi : Integrable (fun ω => ∫ x, Real.exp (s x) ∂(ν ω)) P) {M : ℝ}
+    (hE : ∫ ω, ∫ x, Real.exp (s x) ∂(ν ω) ∂P ≤ M) (a b : R) {Y : (R → α) → ℝ}
+    (hYν : Measurable fun ω => ∫ σ, Y σ ∂(Measure.pi fun _ : R => ν ω))
+    (hY0 : ∀ σ, 0 ≤ Y σ) {A B : ℝ} (hB : 0 ≤ B)
+    (hle : ∀ σ, Y σ ≤ A + B * (Real.exp (s (σ a)) + Real.exp (s (σ b)))) :
+    Integrable (fun ω => ∫ σ, Y σ ∂(Measure.pi fun _ : R => ν ω)) P ∧
+      ∫ ω, ∫ σ, Y σ ∂(Measure.pi fun _ : R => ν ω) ∂P ≤ A + 2 * B * M := by
+  have hin (ω : Ω) : ∫ σ, Y σ ∂(Measure.pi fun _ : R => ν ω) ≤
+      A + 2 * B * ∫ x, Real.exp (s x) ∂(ν ω) := by
+    have hi (i : R) : Integrable (fun σ : R → α => Real.exp (s (σ i)))
+        (Measure.pi fun _ : R => ν ω) :=
+      (measurePreserving_eval (fun _ : R => ν ω) i).integrable_comp_of_integrable (hsi ω)
+    have he (i : R) := integral_pi_eval (ν ω) i (fun x => Real.exp (s x))
+      (hsi ω).aestronglyMeasurable
+    have hsum := ((hi a).add (hi b)).const_mul B
+    have hdom := (integrable_const A).add hsum
+    refine (integral_mono_of_nonneg (ae_of_all _ hY0) hdom (ae_of_all _ hle)).trans_eq ?_
+    refine (integral_add (integrable_const A) hsum).trans ?_
+    rw [integral_const_mul, integral_add' (hi a) (hi b), he a, he b]
+    simp only [integral_const, probReal_univ, one_smul]
+    ring
+  have hmaj : Integrable (fun ω => A + 2 * B * ∫ x, Real.exp (s x) ∂(ν ω)) P :=
+    (integrable_const A).add (hEi.const_mul (2 * B))
+  have hYw := hmaj.mono' hYν.aestronglyMeasurable (ae_of_all _ fun ω => by
+    rw [Real.norm_of_nonneg (integral_nonneg hY0)]
+    exact hin ω)
+  refine ⟨hYw, (integral_mono hYw hmaj hin).trans ?_⟩
+  rw [integral_add (integrable_const A) (hEi.const_mul _), integral_const_mul]
+  simp only [integral_const, probReal_univ, one_smul]
+  gcongr
+
+/-- The eighth power of `x / n` is dominated by an exponential. -/
+private theorem div_pow_eight_le_exp {L n x : ℝ} (hL : 0 ≤ L) (hn : 1 ≤ n) (hx : 0 ≤ x) :
+    (x / n) ^ 8 ≤ 2 ^ 7 * (L ^ 8 + 8 ^ 8 * Real.exp (-(L * n)) * Real.exp x) := by
+  have hn0 : 0 < n := one_pos.trans_le hn
+  set m : ℝ := max (x - L * n) 0 with hm
+  have hm8 : m ^ 8 ≤ 8 ^ 8 * (Real.exp (-(L * n)) * Real.exp x) := by
+    rw [← Real.exp_add, neg_add_eq_sub]
+    rcases le_total (x - L * n) 0 with h0 | h0
+    · rw [hm, max_eq_right h0, zero_pow (by norm_num)]
+      positivity
+    · rw [hm, max_eq_left h0]
+      simpa using Real.pow_le_natCast_pow_mul_exp h0 8
+  have hxm : x ≤ L * n + m := by linarith [le_max_left (x - L * n) 0]
+  have h1 : x ^ 8 ≤ 2 ^ 7 * ((L * n) ^ 8 + m ^ 8) :=
+    (pow_le_pow_left₀ hx hxm 8).trans (add_pow_le (mul_nonneg hL hn0.le) (le_max_right _ _) 8)
+  rw [div_pow, div_le_iff₀ (by positivity), mul_assoc]
+  refine h1.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  rw [add_mul, ← mul_pow, mul_assoc (8 ^ 8 : ℝ)]
+  exact add_le_add le_rfl (hm8.trans (le_mul_of_one_le_right (by positivity) (one_le_pow₀ hn)))
+
+/-- The eighth power of a number below the average of `u / n` and `w / n`, up to factors, is
+dominated by the exponentials of `u` and `w`. -/
+private theorem pow_eight_le_exp_add_exp {L n c Q u w D : ℝ} (hL : 0 ≤ L) (hn : 1 ≤ n)
+    (hc : 0 < c) (hQ : 0 ≤ Q) (hu : 0 ≤ u) (hw : 0 ≤ w) (hD0 : 0 ≤ D)
+    (hD : D ≤ c * ((u / n + w / n) / 2) + Q) :
+    D ^ 8 ≤ 2 ^ 7 * (2 ^ 7 * c ^ 8 * L ^ 8 + Q ^ 8) +
+      2 ^ 13 * c ^ 8 * 8 ^ 8 * Real.exp (-(L * n)) * (Real.exp u + Real.exp w) := by
+  have hu0 : 0 ≤ u / n := div_nonneg hu (zero_le_one.trans hn)
+  have hw0 : 0 ≤ w / n := div_nonneg hw (zero_le_one.trans hn)
+  have h1 := (pow_le_pow_left₀ hD0 hD 8).trans (add_pow_le (by positivity) hQ 8)
+  have h2 : ((u / n + w / n) / 2) ^ 8 ≤ ((u / n) ^ 8 + (w / n) ^ 8) / 2 := by
+    rw [div_pow _ (2 : ℝ), div_le_iff₀ (by positivity)]
+    exact (add_pow_le hu0 hw0 8).trans_eq (by ring)
+  have h3 := mul_le_mul_of_nonneg_left (h2.trans (div_le_div_of_nonneg_right (add_le_add
+    (div_pow_eight_le_exp hL hn hu) (div_pow_eight_le_exp hL hn hw)) zero_le_two))
+    (pow_nonneg hc.le 8)
+  rw [← mul_pow] at h3
+  refine h1.trans ((mul_le_mul_of_nonneg_left (add_le_add h3 le_rfl) (by positivity)).trans_eq ?_)
+  ring
+
+/-- If the average of `u / n` and `w / n` is at least `K`, then `exp u + exp w ≥ exp (K n)`. -/
+private theorem one_le_exp_neg_mul_exp_add_exp {K n u w : ℝ} (hn : 0 < n)
+    (h : K ≤ (u / n + w / n) / 2) :
+    1 ≤ Real.exp (-(K * n)) * (Real.exp u + Real.exp w) := by
+  have hmax : K * n ≤ u ∨ K * n ≤ w := by
+    rw [← add_div, div_div, le_div_iff₀ (by positivity)] at h
+    by_contra! hcon
+    linarith [hcon.1, hcon.2]
+  have hexp : Real.exp (K * n) ≤ Real.exp u + Real.exp w := by
+    rcases hmax with h | h
+    · exact (Real.exp_le_exp.2 h).trans (le_add_of_nonneg_right (Real.exp_pos _).le)
+    · exact (Real.exp_le_exp.2 h).trans (le_add_of_nonneg_left (Real.exp_pos _).le)
+  calc (1 : ℝ) = Real.exp (-(K * n)) * Real.exp (K * n) := by
+        rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+    _ ≤ _ := mul_le_mul_of_nonneg_left hexp (Real.exp_pos _).le
+
 /-- Tail and fourth and eighth moment bounds for a replica observable `D` dominated by
 `c (s (σ a) / n + s (σ b) / n) / 2 + Q`, from the exponential moment
 `𝔼 ∫ exp s ∂(ν ω) ≤ exp (L n)`. -/
@@ -68,141 +162,37 @@ theorem integral_integral_pi_tail_and_pow_le_of_exp_moment {Ω α R : Type*} [Me
           2 ^ 7 * (2 ^ 7 * c ^ 8 * (8 ^ 8 + L ^ 8) + Q ^ 8) := by
   have hn0 : 0 < n := one_pos.trans_le hn
   -- every bound reduces to the average of `exp (s (σ a)) + exp (s (σ b))`
-  have hbound : ∀ Y : (R → α) → ℝ, Measurable Y → (∀ σ, 0 ≤ Y σ) → ∀ A B : ℝ, 0 ≤ B →
-      (∀ σ, Y σ ≤ A + B * (Real.exp (s (σ a)) + Real.exp (s (σ b)))) →
-      Integrable (fun ω => ∫ σ, Y σ ∂(Measure.pi fun _ : R => ν ω)) P ∧
-        ∫ ω, ∫ σ, Y σ ∂(Measure.pi fun _ : R => ν ω) ∂P ≤
-          A + 2 * B * Real.exp (L * n) := by
-    intro Y hY hY0 A B hB hle
-    have hin : ∀ ω, ∫ σ, Y σ ∂(Measure.pi fun _ : R => ν ω) ≤
-        A + 2 * B * ∫ x, Real.exp (s x) ∂(ν ω) := fun ω => by
-      have hmp := fun i : R => measurePreserving_eval (fun _ : R => ν ω) i
-      have hi := fun i : R => (hmp i).integrable_comp_of_integrable (hsi ω)
-      have he := fun i : R => integral_pi_eval (ν ω) i (fun x => Real.exp (s x))
-        (hsi ω).aestronglyMeasurable
-      have hsum : Integrable (fun σ : R → α => Real.exp (s (σ a)) + Real.exp (s (σ b)))
-          (Measure.pi fun _ : R => ν ω) := (hi a).add (hi b)
-      have hdom : Integrable
-          (fun σ : R → α => A + B * (Real.exp (s (σ a)) + Real.exp (s (σ b))))
-          (Measure.pi fun _ : R => ν ω) := (integrable_const A).add (hsum.const_mul B)
-      have hYi : Integrable Y (Measure.pi fun _ : R => ν ω) :=
-        hdom.mono' hY.aestronglyMeasurable (ae_of_all _ fun σ => by
-          rw [Real.norm_of_nonneg (hY0 σ)]; exact hle σ)
-      refine (integral_mono hYi hdom hle).trans_eq ?_
-      have hia : Integrable (fun σ : R → α => Real.exp (s (σ a)))
-          (Measure.pi fun _ : R => ν ω) := hi a
-      have hib : Integrable (fun σ : R → α => Real.exp (s (σ b)))
-          (Measure.pi fun _ : R => ν ω) := hi b
-      rw [integral_add (integrable_const A) (hsum.const_mul B), integral_const, probReal_univ,
-        one_smul, integral_const_mul, integral_add hia hib, he a, he b]
-      ring
-    have hmaj : Integrable (fun ω => A + 2 * B * ∫ x, Real.exp (s x) ∂(ν ω)) P :=
-      (integrable_const A).add (hEi.const_mul (2 * B))
-    have hYw : Integrable (fun ω => ∫ σ, Y σ ∂(Measure.pi fun _ : R => ν ω)) P :=
-      hmaj.mono' (hν Y hY).aestronglyMeasurable (ae_of_all _ fun ω => by
-        rw [Real.norm_of_nonneg (integral_nonneg hY0)]; exact hin ω)
-    refine ⟨hYw, (integral_mono hYw hmaj hin).trans ?_⟩
-    rw [integral_add (integrable_const A) (hEi.const_mul _), integral_const, probReal_univ,
-      one_smul, integral_const_mul]
-    exact add_le_add le_rfl (mul_le_mul_of_nonneg_left hE (by positivity))
-  -- the eighth power of `x / n` is dominated by an exponential
-  have hpow8 : ∀ x : ℝ, 0 ≤ x →
-      (x / n) ^ 8 ≤ 2 ^ 7 * (L ^ 8 + 8 ^ 8 * Real.exp (-(L * n)) * Real.exp x) := by
-    intro x hx
-    have hexp8 (y : ℝ) (hy : 0 ≤ y) : y ^ 8 ≤ 8 ^ 8 * Real.exp y := by
-      simpa using Real.pow_le_natCast_pow_mul_exp hy 8
-    set m : ℝ := max (x - L * n) 0 with hm
-    have hm8 : m ^ 8 ≤ 8 ^ 8 * (Real.exp (-(L * n)) * Real.exp x) := by
-      rw [← Real.exp_add, neg_add_eq_sub]
-      rcases le_total (x - L * n) 0 with h0 | h0
-      · rw [hm, max_eq_right h0, zero_pow (by norm_num)]; positivity
-      · rw [hm, max_eq_left h0]; exact hexp8 _ h0
-    have hxm : x ≤ L * n + m := by linarith [le_max_left (x - L * n) 0]
-    have h1 : x ^ 8 ≤ 2 ^ 7 * ((L * n) ^ 8 + m ^ 8) :=
-      (pow_le_pow_left₀ hx hxm 8).trans
-        (add_pow_le (mul_nonneg hL hn0.le) (le_max_right _ _) 8)
-    rw [div_pow, div_le_iff₀ (by positivity)]
-    refine h1.trans ?_
-    rw [mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [add_mul, ← mul_pow]
-    refine add_le_add le_rfl (hm8.trans ?_)
-    rw [← mul_assoc]
-    exact le_mul_of_one_le_right (by positivity) (one_le_pow₀ hn)
-  set A8 : ℝ := 2 ^ 7 * (2 ^ 7 * c ^ 8 * L ^ 8 + Q ^ 8) with hA8
-  set B8 : ℝ := 2 ^ 13 * c ^ 8 * 8 ^ 8 * Real.exp (-(L * n)) with hB8
-  have hB80 : 0 ≤ B8 := by positivity
-  have hD8 : ∀ σ, D σ ^ 8 ≤ A8 + B8 * (Real.exp (s (σ a)) + Real.exp (s (σ b))) := by
-    intro σ
-    set xa : ℝ := s (σ a) / n with hxa
-    set xb : ℝ := s (σ b) / n with hxb
-    have hxa0 : 0 ≤ xa := div_nonneg (hs0 _) hn0.le
-    have hxb0 : 0 ≤ xb := div_nonneg (hs0 _) hn0.le
-    have h1 : D σ ^ 8 ≤ 2 ^ 7 * ((c * ((xa + xb) / 2)) ^ 8 + Q ^ 8) :=
-      (pow_le_pow_left₀ (hD0 σ) (hD σ) 8).trans (add_pow_le (by positivity) hQ 8)
-    have h2 : ((xa + xb) / 2) ^ 8 ≤ (xa ^ 8 + xb ^ 8) / 2 := by
-      rw [div_pow, div_le_iff₀ (by positivity)]
-      exact (add_pow_le hxa0 hxb0 8).trans_eq (by ring)
-    have h3 : (c * ((xa + xb) / 2)) ^ 8 ≤ 2 ^ 7 * c ^ 8 * L ^ 8 +
-        2 ^ 6 * c ^ 8 * 8 ^ 8 * Real.exp (-(L * n)) *
-          (Real.exp (s (σ a)) + Real.exp (s (σ b))) := by
-      rw [mul_pow]
-      refine (mul_le_mul_of_nonneg_left (h2.trans (div_le_div_of_nonneg_right
-        (add_le_add (hpow8 _ (hs0 (σ a))) (hpow8 _ (hs0 (σ b)))) zero_le_two))
-        (by positivity)).trans_eq ?_
-      ring
-    refine h1.trans ((mul_le_mul_of_nonneg_left (add_le_add h3 le_rfl)
-      (by positivity)).trans_eq ?_)
-    rw [hA8, hB8]
+  have hbound {Y : (R → α) → ℝ} (hY : Measurable Y) (hY0 : ∀ σ, 0 ≤ Y σ) {A B : ℝ} (hB : 0 ≤ B)
+      (hle : ∀ σ, Y σ ≤ A + B * (Real.exp (s (σ a)) + Real.exp (s (σ b)))) :=
+    integral_integral_pi_le_of_le_exp_add_exp hsi hEi hE a b (hν Y hY) hY0 hB hle
+  have hD8 (σ : R → α) := pow_eight_le_exp_add_exp hL hn hc hQ (hs0 (σ a)) (hs0 (σ b)) (hD0 σ)
+    (hD σ)
+  have hexp : Real.exp (-(L * n)) * Real.exp (L * n) = 1 := by
+    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  have h8 := hbound (hDm.pow_const 8) (fun σ => pow_nonneg (hD0 σ) 8) (by positivity) hD8
+  have h48 (σ : R → α) : D σ ^ 4 ≤ 1 + D σ ^ 8 := by
+    nlinarith [sq_nonneg (D σ ^ 4 - 1), pow_nonneg (hD0 σ) 8]
+  have hD4 (σ : R → α) :=
+    ((h48 σ).trans (add_le_add le_rfl (hD8 σ))).trans_eq (add_assoc _ _ _).symm
+  have h4 := hbound (hDm.pow_const 4) (fun σ => pow_nonneg (hD0 σ) 4) (by positivity) hD4
+  refine ⟨fun K hK => ?_, ⟨h4.1, h4.2.trans_eq ?_⟩, h8.1, h8.2.trans_eq ?_⟩
+  · have htail := hbound (measurable_const.indicator (measurableSet_le measurable_const hDm))
+      (fun σ => Set.indicator_nonneg (fun _ _ => zero_le_one) σ)
+      (Real.exp_pos (-((L + 5) * n))).le (A := 0) fun σ => by
+        rw [zero_add]
+        refine Set.indicator_apply_le' (fun hσ => one_le_exp_neg_mul_exp_add_exp hn0 ?_)
+          fun _ => by positivity
+        have h0 : K ≤ D σ := hσ
+        exact le_of_mul_le_mul_left (by linarith [hD σ]) hc
+    refine ⟨htail.1, htail.2.trans ?_⟩
+    have h2 : (2 : ℝ) ≤ Real.exp n := by linarith [Real.add_one_le_exp n]
+    rw [zero_add, mul_assoc, ← Real.exp_add]
+    refine (mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le).trans_eq ?_
+    rw [← Real.exp_add]
+    congr 1
     ring
-  have hnum8 : A8 + 2 * B8 * Real.exp (L * n) =
-      2 ^ 7 * (2 ^ 7 * c ^ 8 * (8 ^ 8 + L ^ 8) + Q ^ 8) := by
-    have hexp : Real.exp (-(L * n)) * Real.exp (L * n) = 1 := by
-      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-    rw [hA8, hB8]
-    linear_combination (2 ^ 14 * c ^ 8 * 8 ^ 8) * hexp
-  have h8 := hbound (fun σ => D σ ^ 8) (hDm.pow_const 8) (fun σ => pow_nonneg (hD0 σ) 8) A8 B8
-    hB80 hD8
-  have h4 := hbound (fun σ => D σ ^ 4) (hDm.pow_const 4) (fun σ => pow_nonneg (hD0 σ) 4)
-    (1 + A8) B8 hB80 fun σ => by
-      have h : D σ ^ 4 ≤ 1 + D σ ^ 8 := by
-        nlinarith [sq_nonneg (D σ ^ 4 - 1), pow_nonneg (hD0 σ) 8]
-      linarith [hD8 σ]
-  refine ⟨fun K hK => ?_, ⟨h4.1, h4.2.trans_eq (by rw [add_assoc, hnum8])⟩, h8.1,
-    h8.2.trans_eq hnum8⟩
-  have htail_pt : ∀ σ : R → α, {τ | K ≤ D τ}.indicator (fun _ => (1 : ℝ)) σ ≤
-      0 + Real.exp (-((L + 5) * n)) * (Real.exp (s (σ a)) + Real.exp (s (σ b))) := by
-    intro σ
-    rw [zero_add]
-    by_cases hσ : σ ∈ {τ | K ≤ D τ}
-    · rw [Set.indicator_of_mem hσ]
-      have hmax : (L + 5) * n ≤ s (σ a) ∨ (L + 5) * n ≤ s (σ b) := by
-        have h1 : c * (L + 5) ≤ c * ((s (σ a) / n + s (σ b) / n) / 2) := by
-          have h0 : K ≤ D σ := hσ
-          linarith [hD σ]
-        have h2 := le_of_mul_le_mul_left h1 hc
-        rw [← add_div, div_div, le_div_iff₀ (by positivity)] at h2
-        by_contra hcon
-        push Not at hcon
-        nlinarith
-      have hexp_ab : Real.exp ((L + 5) * n) ≤ Real.exp (s (σ a)) + Real.exp (s (σ b)) := by
-        rcases hmax with ha | hb
-        · exact (Real.exp_le_exp.2 ha).trans (le_add_of_nonneg_right (Real.exp_pos _).le)
-        · exact (Real.exp_le_exp.2 hb).trans (le_add_of_nonneg_left (Real.exp_pos _).le)
-      calc (1 : ℝ) = Real.exp (-((L + 5) * n)) * Real.exp ((L + 5) * n) := by
-            rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-        _ ≤ _ := mul_le_mul_of_nonneg_left hexp_ab (Real.exp_pos _).le
-    · rw [Set.indicator_of_notMem hσ]
-      positivity
-  have htail := hbound _ (measurable_const.indicator (measurableSet_le measurable_const hDm))
-    (fun σ => Set.indicator_nonneg (fun _ _ => zero_le_one) σ) 0 _ (Real.exp_pos _).le htail_pt
-  refine ⟨htail.1, htail.2.trans ?_⟩
-  have h2 : (2 : ℝ) ≤ Real.exp n := by linarith [Real.add_one_le_exp n]
-  rw [zero_add, mul_assoc, ← Real.exp_add]
-  refine (mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le).trans_eq ?_
-  rw [← Real.exp_add]
-  congr 1
-  ring
+  · linear_combination (2 ^ 14 * c ^ 8 * 8 ^ 8) * hexp
+  · linear_combination (2 ^ 14 * c ^ 8 * 8 ^ 8) * hexp
 
 /-- The bounds of `integral_integral_pi_tail_and_pow_le_of_exp_moment` for the centred overlap
 `|⟪X (σ a), X (σ b)⟫ / n - m|` of two replicas, with `|m| ≤ Q`, when `‖X x‖² ≤ c s x` and

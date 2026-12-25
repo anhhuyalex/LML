@@ -106,9 +106,7 @@ satisfies `E (φ - E φ)^(2k) ≤ (256 β² |ρ|² R² k / N)^k` for every `k`. 
 pressure of (4.145). -/
 theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (hι : 0 < Fintype.card ι) {ρ E : Type*} [Fintype ρ] [Nonempty ρ] [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {μ₀ : Measure E} [IsFiniteMeasureOnCompacts μ₀] (π : ρ → E →L[ℝ] EuclideanSpace ℝ κ)
@@ -138,7 +136,9 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
   have hconv : ConvexOn ℝ Set.univ G := by
     simpa only [smul_eq_mul] using (convexOn_log_integral_exp_sum_sum_log_cosh row
       (pivotRow_add_smul k₀) π β h V₀ hint).smul (inv_nonneg.2 hNpos.le)
-  have hlip : LipschitzWith ⟨β * Fintype.card ρ * R * (√N)⁻¹, by positivity⟩ G := by
+  obtain ⟨K, hK⟩ : ∃ K : NNReal, (K : ℝ) = β * Fintype.card ρ * R * (√N)⁻¹ :=
+    ⟨⟨_, by positivity⟩, rfl⟩
+  have hlip : LipschitzWith K G := by
     refine .of_le_add_mul _ fun X Y => sub_le_iff_le_add'.1 ?_
     have h1 := abs_log_integral_exp_sum_sum_log_cosh_sub_le row π hπ β h V₀
       ((ae_restrict_iff' hBm).2 (ae_of_all _ fun z hz => mem_closedBall_zero_iff.1 (hBR hz)))
@@ -149,24 +149,23 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
           refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans (h1.trans ?_)) (by positivity)
           gcongr
           exact sum_norm_pivotRow_sub_le k₀ X Y
-      _ = β * Fintype.card ρ * R * (√N)⁻¹ * dist X Y := by
-          rw [dist_eq_norm]
+      _ = K * dist X Y := by
+          rw [hK, dist_eq_norm]
           field_simp
           rw [Real.sq_sqrt hNpos.le]
   have hrow : ∀ ω i, row i (WithLp.toLp 2 fun q => ((ζ q.val ω : ℤ) : ℝ)) =
       (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) :=
-    fun ω => pivotRow_offPivot k₀ (fun p => ζ p ω) (fun i => hpiv i ω)
+    fun ω => pivotRow_offPivot k₀ (fun p => ζ p ω) (hζ.apply_pivot · ω)
   have hm : Measurable fun ε : ℤˣ => ((ε : ℤ) : ℝ) := .of_discrete
-  have key := (hind.comp _ fun _ => hm).integral_sub_integral_pow_le_of_quasiconvexOn
-    (fun q => hm.comp_aemeasurable (hlaw q).aemeasurable) two_pos (l := fun _ => -1)
+  have key := (hζ.iIndepFun.comp _ fun _ => hm).integral_sub_integral_pow_le_of_quasiconvexOn
+    (fun q => hm.comp_aemeasurable (hζ.hasLaw q).aemeasurable) two_pos (l := fun _ => -1)
     (r := fun _ => 1) (fun _ => by norm_num)
     (fun q => .of_forall fun ω => by
       rcases Int.units_eq_one_or (ζ q.val ω) with h | h <;> simp [h]) hconv.quasiconvexOn hlip k
   simp only [Function.comp_apply, hG, hrow] at key
   refine ⟨key.1, key.2.trans_eq ?_⟩
   congr 1
-  change 64 * 2 ^ 2 * (β * Fintype.card ρ * R * (√N)⁻¹) ^ 2 * k = _
-  rw [mul_pow, inv_pow, Real.sq_sqrt hNpos.le]
+  rw [hK, mul_pow, inv_pow, Real.sq_sqrt hNpos.le]
   ring
 
 end SpinGlasses

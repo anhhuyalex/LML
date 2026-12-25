@@ -28,21 +28,19 @@ theorem abs_log_cosh_add_sub_taylor_le (x u : ℝ) :
         Real.tanh x * (1 - Real.tanh x ^ 2) * u ^ 3 / 3| ≤ u ^ 4 / 12 := by
   set t₀ := Real.tanh x
   set a := 1 - t₀ ^ 2 with ha
-  have hL : ∀ u : ℝ, HasDerivAt (fun u => Real.log (Real.cosh (x + u))) (Real.tanh (x + u)) u :=
-    fun u => (Real.hasDerivAt_log_cosh (x + u)).comp_const_add x u
-  have hT : ∀ u : ℝ, HasDerivAt (fun u => Real.tanh (x + u)) (1 - Real.tanh (x + u) ^ 2) u :=
-    fun u => (Real.hasDerivAt_tanh_one_sub_sq (x + u)).comp_const_add x u
-  have hT2 : ∀ u : ℝ, HasDerivAt (fun u => Real.tanh (x + u) ^ 2)
-      (2 * Real.tanh (x + u) * (1 - Real.tanh (x + u) ^ 2)) u :=
-    fun u => (Real.hasDerivAt_tanh_sq (x + u)).comp_const_add x u
-  have hT3 : ∀ u : ℝ, HasDerivAt (fun u => 2 * Real.tanh (x + u) * (1 - Real.tanh (x + u) ^ 2))
-      (2 * (1 - Real.tanh (x + u) ^ 2) * (1 - 3 * Real.tanh (x + u) ^ 2)) u :=
-    fun u => (Real.hasDerivAt_tanh_sq_deriv (x + u)).comp_const_add x u
-  -- the successive remainders, each bounded through its derivative
   set T : ℝ → ℝ := fun u => Real.tanh (x + u) with hTdef
+  have hL (u : ℝ) : HasDerivAt (fun u => Real.log (Real.cosh (x + u))) (T u) u :=
+    (Real.hasDerivAt_log_cosh (x + u)).comp_const_add x u
+  have hT (u : ℝ) : HasDerivAt T (1 - T u ^ 2) u :=
+    (Real.hasDerivAt_tanh_one_sub_sq (x + u)).comp_const_add x u
+  have hT2 (u : ℝ) : HasDerivAt (fun u => T u ^ 2) (2 * T u * (1 - T u ^ 2)) u :=
+    (Real.hasDerivAt_tanh_sq (x + u)).comp_const_add x u
+  have hT3 (u : ℝ) : HasDerivAt (fun u => 2 * T u * (1 - T u ^ 2))
+      (2 * (1 - T u ^ 2) * (1 - 3 * T u ^ 2)) u :=
+    (Real.hasDerivAt_tanh_sq_deriv (x + u)).comp_const_add x u
+  -- the successive remainders, each bounded through its derivative
   have e3 : ∀ u, HasDerivAt (fun u => -(2 * T u * (1 - T u ^ 2)) + 2 * t₀ * a)
-      (-(2 * (1 - T u ^ 2) * (1 - 3 * T u ^ 2))) u := fun u =>
-    ((hT3 u).neg).add_const _
+      (-(2 * (1 - T u ^ 2) * (1 - 3 * T u ^ 2))) u := fun u => (hT3 u).neg.add_const _
   have b3 : ∀ u, |-(2 * (1 - T u ^ 2) * (1 - 3 * T u ^ 2))| ≤ 2 * |u| ^ 0 := fun u => by
     rw [abs_neg, pow_zero, mul_one]
     exact Real.abs_tanh_sq_second_deriv_le (x + u)
@@ -52,8 +50,7 @@ theorem abs_log_cosh_add_sub_taylor_le (x u : ℝ) :
   have e2 : ∀ u, HasDerivAt (fun u => (1 - T u ^ 2) - a + 2 * t₀ * a * u)
       (-(2 * T u * (1 - T u ^ 2)) + 2 * t₀ * a) u := fun u => by
     have := (((hT2 u).const_sub 1).sub_const a).add ((hasDerivAt_id u).const_mul (2 * t₀ * a))
-    refine this.congr_deriv ?_
-    simp; ring
+    exact this.congr_deriv (by simp)
   have r2 : ∀ u, |(1 - T u ^ 2) - a + 2 * t₀ * a * u| ≤ 1 * |u| ^ 2 := fun u => by
     have := norm_le_of_norm_deriv_le_pow e2 (by simp [hTdef, ha, t₀]) r3 u
     norm_num at this ⊢
@@ -62,8 +59,7 @@ theorem abs_log_cosh_add_sub_taylor_le (x u : ℝ) :
       ((1 - T u ^ 2) - a + 2 * t₀ * a * u) u := fun u => by
     have := (((hT u).sub_const t₀).sub ((hasDerivAt_id u).const_mul a)).add
       ((hasDerivAt_pow 2 u).const_mul (t₀ * a))
-    refine this.congr_deriv ?_
-    simp; ring
+    exact this.congr_deriv (by simp; ring)
   have r1 : ∀ u, |T u - t₀ - a * u + t₀ * a * u ^ 2| ≤ (1 / 3) * |u| ^ 3 := fun u => by
     have := norm_le_of_norm_deriv_le_pow e1 (by simp [hTdef, ha, t₀]) r2 u
     norm_num at this ⊢
@@ -74,8 +70,7 @@ theorem abs_log_cosh_add_sub_taylor_le (x u : ℝ) :
     have := ((((hL u).sub_const (Real.log (Real.cosh x))).sub
       ((hasDerivAt_id u).const_mul t₀)).sub (((hasDerivAt_pow 2 u).const_mul a).div_const 2)).add
       (((hasDerivAt_pow 3 u).const_mul (t₀ * a)).div_const 3)
-    refine this.congr_deriv ?_
-    simp [hTdef]; ring
+    exact this.congr_deriv (by simp [hTdef]; ring)
   have := norm_le_of_norm_deriv_le_pow e0 (by simp) r1 u
   have h4 : u ^ 4 = |u| ^ 4 := by rw [← abs_pow]; simp [abs_of_nonneg (by positivity : 0 ≤ u ^ 4)]
   norm_num at this

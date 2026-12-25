@@ -107,7 +107,7 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
   have hnorm : Integrable (fun d => ∫ σ, ‖σ‖ ^ 2 ∂G d) P := by
     simpa only [mul_one] using
       (hK (N + 1) M 1 κ h (fun _ => u) le_rfl le_rfl hM (by omega)
-        (fun _ => hu.continuous.measurable) (fun _ => hu0) (fun _ => hGrow)).1
+        (fun _ => hu.continuous.measurable) (fun _ => hu0) (fun _ => hGrow) G fun _ => rfl).1
   obtain ⟨hρ, hq⟩ :=
     integral_shcherbinaTirozzi_overlaps_eq_last_spin (h := h) hκ (fun _ => hu.continuous.measurable)
       (fun _ => hu0)

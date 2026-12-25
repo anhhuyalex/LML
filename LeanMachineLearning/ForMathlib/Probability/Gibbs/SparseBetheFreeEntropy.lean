@@ -108,6 +108,19 @@ theorem integral_log_two_mul_cosh_add_sub_eq {c : ℝ≥0} (hf : Measurable f) (
   rw [← h3]
   exact h2
 
+/-- The change of `log 2 cosh (w + ·)` between two incoming fields at distance at most `b` is
+integrable in the cavity field `w` and the pair of incoming fields. -/
+private theorem integrable_log_two_mul_cosh_add_sub {μ : Measure ℝ} [IsFiniteMeasure μ]
+    {γ : Measure (ℝ × ℝ)} [IsFiniteMeasure γ] {b : ℝ} (hd : ∀ᵐ y ∂γ, |y.2 - y.1| ≤ b) :
+    Integrable (fun z : ℝ × (ℝ × ℝ) =>
+      Real.log (2 * Real.cosh (z.1 + z.2.2)) - Real.log (2 * Real.cosh (z.1 + z.2.1)))
+      (μ.prod γ) := by
+  have := Real.continuous_log_two_mul_cosh.measurable
+  refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) b ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae hd] with z hz
+  refine (Real.abs_log_two_mul_cosh_sub_le _ _).trans ?_
+  rwa [add_sub_add_left_eq_sub]
+
 /-- **The site term to second order**: `𝔼 log 2 cosh` of the cavity field changes, between two
 coupled laws of the incoming fields, by `c` times the first variation up to `(c² / 2) (𝔼 |Δu|)²`. -/
 theorem abs_integral_site_sub_le {c : ℝ≥0} (hf : Measurable f) (hfi : Integrable f ρ)
@@ -120,7 +133,6 @@ theorem abs_integral_site_sub_le {c : ℝ≥0} (hf : Measurable f) (hfi : Integr
   have h0 : IsProbabilityMeasure (γ.map Prod.fst) := inferInstanceAs (IsProbabilityMeasure γ.fst)
   have h1 : IsProbabilityMeasure (γ.map Prod.snd) := inferInstanceAs (IsProbabilityMeasure γ.snd)
   have hψ := Real.lipschitzWith_log_two_mul_cosh
-  have hψc := Real.continuous_log_two_mul_cosh
   have hν0i : Integrable id (γ.map Prod.fst) :=
     .of_bound aemeasurable_id.aestronglyMeasurable b
       (hν0.mono fun u hu => by rwa [Real.norm_eq_abs])
@@ -132,21 +144,9 @@ theorem abs_integral_site_sub_le {c : ℝ≥0} (hf : Measurable f) (hfi : Integr
   have hA := abs_integral_compoundLaw_sub_le (r := c) hf hψ (M := 1) zero_le_one
     (fun s a b => Real.abs_log_two_mul_cosh_second_difference_le s a b) hd hi0 hi1
   have := isProbabilityMeasure_compoundLaw (r := c) (ρ := ρ) hf (γ.map Prod.fst)
-  have hhm : Measurable fun z : ℝ × (ℝ × ℝ) =>
-      Real.log (2 * Real.cosh (z.1 + z.2.2)) - Real.log (2 * Real.cosh (z.1 + z.2.1)) := by
-    have := hψc.measurable
-    fun_prop
-  have hhb : ∀ᵐ z ∂(compoundLaw c ρ f (γ.map Prod.fst)).prod γ,
-      |Real.log (2 * Real.cosh (z.1 + z.2.2)) - Real.log (2 * Real.cosh (z.1 + z.2.1))| ≤ b := by
-    have := (measurePreserving_snd (μ := compoundLaw c ρ f (γ.map Prod.fst)) (ν := γ)
-      ).quasiMeasurePreserving.ae hd
-    filter_upwards [this] with z hz
-    refine (Real.abs_log_two_mul_cosh_sub_le _ _).trans (le_of_eq_of_le ?_ hz)
-    congr 1
-    ring
   have hswap := integral_integral_swap (μ := compoundLaw c ρ f (γ.map Prod.fst)) (ν := γ)
     (f := fun w y => Real.log (2 * Real.cosh (w + y.2)) - Real.log (2 * Real.cosh (w + y.1)))
-    (.of_bound hhm.aestronglyMeasurable b (hhb.mono fun z hz => by rwa [Real.norm_eq_abs]))
+    (integrable_log_two_mul_cosh_add_sub hd)
   rw [← hswap]
   rwa [mul_one] at hA
 
@@ -186,8 +186,6 @@ theorem integral_site_variation_eq {c : ℝ≥0} (hf : Measurable f) (hfi : Inte
         ∫ u, Real.log (1 + tanh y.1 * tanh u / tanh J) ∂γ.map Prod.fst) ∂γ := by
   have h0 : IsProbabilityMeasure (γ.map Prod.fst) := inferInstanceAs (IsProbabilityMeasure γ.fst)
   have hμ := isProbabilityMeasure_compoundLaw (r := c) (ρ := ρ) hf (γ.map Prod.fst)
-  have hψc := Real.continuous_log_two_mul_cosh
-  have hlc := Real.lipschitzWith_log_cosh
   have hν0i : Integrable id (γ.map Prod.fst) :=
     .of_bound aemeasurable_id.aestronglyMeasurable b
       (hν0.mono fun u hu => by rwa [Real.norm_eq_abs])
@@ -204,47 +202,17 @@ theorem integral_site_variation_eq {c : ℝ≥0} (hf : Measurable f) (hfi : Inte
     have e1 := integral_log_two_mul_cosh_add_sub_eq hf hfi hJ hfix y.1
     rw [integral_sub (hint y.2) (hint y.1)]
     linarith
-  have hAm : StronglyMeasurable fun y : ℝ × ℝ => ∫ w, (Real.log (2 * Real.cosh (w + y.2)) -
-      Real.log (2 * Real.cosh (w + y.1))) ∂compoundLaw c ρ f (γ.map Prod.fst) := by
-    refine StronglyMeasurable.integral_prod_left
-      (f := fun (w : ℝ) (y : ℝ × ℝ) => Real.log (2 * Real.cosh (w + y.2)) -
-        Real.log (2 * Real.cosh (w + y.1))) ?_
-    have := hψc.measurable
-    exact (by fun_prop : Measurable fun z : ℝ × (ℝ × ℝ) =>
-      Real.log (2 * Real.cosh (z.1 + z.2.2)) - Real.log (2 * Real.cosh (z.1 + z.2.1))
-      ).stronglyMeasurable
   have hAi : Integrable (fun y : ℝ × ℝ => ∫ w, (Real.log (2 * Real.cosh (w + y.2)) -
-      Real.log (2 * Real.cosh (w + y.1))) ∂compoundLaw c ρ f (γ.map Prod.fst)) γ := by
-    refine .of_bound hAm.aestronglyMeasurable b (hd.mono fun y hy => ?_)
-    have := norm_integral_le_of_norm_le_const
-      (μ := compoundLaw c ρ f (γ.map Prod.fst)) (C := b)
-      (f := fun w => Real.log (2 * Real.cosh (w + y.2)) - Real.log (2 * Real.cosh (w + y.1)))
-      (.of_forall fun w => by
-        rw [Real.norm_eq_abs]
-        refine (Real.abs_log_two_mul_cosh_sub_le _ _).trans (le_of_eq_of_le ?_ hy)
-        congr 1
-        ring)
-    rwa [probReal_univ, mul_one] at this
+      Real.log (2 * Real.cosh (w + y.1))) ∂compoundLaw c ρ f (γ.map Prod.fst)) γ :=
+    (integrable_log_two_mul_cosh_add_sub hd).integral_prod_right
   have hlci : Integrable (fun y : ℝ × ℝ => Real.log (Real.cosh y.2) - Real.log (Real.cosh y.1))
       γ := by
-    have hm : Measurable fun y : ℝ × ℝ => Real.log (Real.cosh y.2) - Real.log (Real.cosh y.1) := by
-      have := hlc.continuous.measurable
-      fun_prop
-    refine .of_bound hm.aestronglyMeasurable b (hd.mono fun y hy => ?_)
-    have := hlc.dist_le_mul y.2 y.1
-    simp only [Real.dist_eq, NNReal.coe_one, one_mul] at this
-    rw [Real.norm_eq_abs]
-    exact this.trans hy
+    have := Real.continuous_log_cosh.measurable
+    exact .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) b
+      (hd.mono fun y hy => (Real.abs_log_cosh_sub_log_cosh_le _ _).trans hy)
   have hFi : Integrable (fun y : ℝ × ℝ => ∫ u, Real.log (1 + tanh y.2 * tanh u / tanh J)
-      ∂γ.map Prod.fst - ∫ u, Real.log (1 + tanh y.1 * tanh u / tanh J) ∂γ.map Prod.fst) γ := by
-    have e : (fun y : ℝ × ℝ => ∫ u, Real.log (1 + tanh y.2 * tanh u / tanh J)
-        ∂γ.map Prod.fst - ∫ u, Real.log (1 + tanh y.1 * tanh u / tanh J) ∂γ.map Prod.fst) =
-        fun y => (∫ w, (Real.log (2 * Real.cosh (w + y.2)) -
-          Real.log (2 * Real.cosh (w + y.1))) ∂compoundLaw c ρ f (γ.map Prod.fst)) -
-          (Real.log (Real.cosh y.2) - Real.log (Real.cosh y.1)) :=
-      funext fun y => by rw [hpt y]; ring
-    rw [e]
-    exact hAi.sub hlci
+      ∂γ.map Prod.fst - ∫ u, Real.log (1 + tanh y.1 * tanh u / tanh J) ∂γ.map Prod.fst) γ :=
+    (hAi.sub hlci).congr (.of_forall fun y => sub_eq_of_eq_add' (hpt y))
   rw [← integral_add hlci hFi]
   exact integral_congr_ae (.of_forall hpt)
 
@@ -307,12 +275,27 @@ theorem integrable_log_one_add_tanh_mul_tanh_div {ν : Measure ℝ} [IsProbabili
     Integrable (fun z : ℝ × ℝ => Real.log (1 + tanh z.1 * tanh z.2 / tanh x)) (ν.prod ν) := by
   have hm : Measurable fun z : ℝ × ℝ => Real.log (1 + tanh z.1 * tanh z.2 / tanh x) :=
     Real.measurable_log.comp (by fun_prop)
-  have h1 := (measurePreserving_fst (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
-  have h2 := (measurePreserving_snd (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
   refine .of_bound hm.aestronglyMeasurable (tanh x)⁻¹ ?_
-  filter_upwards [h1, h2] with z hz1 hz2
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hν,
+    Measure.quasiMeasurePreserving_snd.ae hν] with z hz1 hz2
   rw [Real.norm_eq_abs]
   exact Real.abs_log_one_add_tanh_mul_tanh_div_le (Real.tanh_pos_iff.2 hx) hz1 hz2
+
+/-- The integrand of the thermodynamic integration is bounded uniformly for couplings with
+`tanh` at least `s > 0`. -/
+private theorem abs_div_sq_add_div_one_add_le {p s t : ℝ} (hp : p ∈ Set.Icc 0 1) (hs : 0 < s)
+    (hst : s ≤ t) (ht : t ≤ 1) :
+    |(p / t ^ 2 + t) / (1 + p / t ^ 2 * t)| ≤ s⁻¹ ^ 2 + 1 := by
+  have ht0 : 0 < t := hs.trans_le hst
+  have hq0 : 0 ≤ p / t ^ 2 := div_nonneg hp.1 (sq_nonneg _)
+  have hq1 : p / t ^ 2 ≤ s⁻¹ ^ 2 :=
+    calc p / t ^ 2 ≤ 1 / t ^ 2 := div_le_div_of_nonneg_right hp.2 (sq_nonneg _)
+      _ = t⁻¹ ^ 2 := by rw [inv_pow, one_div]
+      _ ≤ s⁻¹ ^ 2 := pow_le_pow_left₀ (inv_nonneg.2 ht0.le) (inv_anti₀ hs hst) 2
+  have hden : 1 ≤ 1 + p / t ^ 2 * t := le_add_of_nonneg_right (mul_nonneg hq0 ht0.le)
+  have hnum : 0 ≤ p / t ^ 2 + t := add_nonneg hq0 ht0.le
+  rw [abs_of_nonneg (div_nonneg hnum (zero_le_one.trans hden))]
+  exact (div_le_self hnum hden).trans (add_le_add hq1 ht)
 
 omit [IsProbabilityMeasure ρ] in
 /-- **The coupling derivative of the Bethe free entropy at a fixed law**: for a law `ν` of
@@ -324,10 +307,13 @@ theorem hasDerivAt_sparseBetheFreeEntropy {c : ℝ≥0} {J : ℝ} (hJ : 0 < J) {
     HasDerivAt (fun x => sparseBetheFreeEntropy c ρ f x ν)
       (c / 2 * ∫ z, (tanh z.1 * tanh z.2 / tanh J ^ 2 + tanh J) /
         (1 + tanh z.1 * tanh z.2 / tanh J ^ 2 * tanh J) ∂ν.prod ν) J := by
-  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
-  have ht0 : 0 < tanh (J / 2) := Real.tanh_pos_iff.2 (half_pos hJ)
-  have h1 := (measurePreserving_fst (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
-  have h2 := (measurePreserving_snd (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
+  have hp : ∀ᵐ z ∂ν.prod ν, tanh z.1 * tanh z.2 ∈ Set.Icc 0 1 := by
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hν,
+      Measure.quasiMeasurePreserving_snd.ae hν] with z hz1 hz2
+    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2
+    exact ⟨mul_nonneg (Real.tanh_nonneg_iff.2 hz1) e2,
+      (mul_le_mul (Real.tanh_lt_one _).le (Real.tanh_lt_one _).le e2 zero_le_one).trans_eq
+        (one_mul 1)⟩
   have hint : ∀ x : ℝ, 0 < x → Integrable (fun z : ℝ × ℝ =>
       (Real.log (Real.cosh x) - Real.log (1 + tanh z.1 * tanh z.2 / tanh x)) / 2) (ν.prod ν) :=
     fun x hx => ((integrable_const _).sub
@@ -342,9 +328,7 @@ theorem hasDerivAt_sparseBetheFreeEntropy {c : ℝ≥0} {J : ℝ} (hJ : 0 < J) {
       (1 + tanh z.1 * tanh z.2 / tanh x ^ 2 * tanh x) / 2)
     (s := Ioi (J / 2)) (Ioi_mem_nhds (half_lt_self hJ))
     (.of_forall fun x => (hm x).aestronglyMeasurable) (hint J hJ)
-    (by
-      refine Measurable.aestronglyMeasurable ?_
-      fun_prop)
+    (Measurable.aestronglyMeasurable (by fun_prop))
     (bound := fun _ => ((tanh (J / 2))⁻¹ ^ 2 + 1) / 2)
     ?_ (integrable_const _) ?_
   · have hF : ∀ x, J / 2 < x → ∫ z, (Real.log (Real.cosh x) -
@@ -363,40 +347,29 @@ theorem hasDerivAt_sparseBetheFreeEntropy {c : ℝ≥0} {J : ℝ} (hJ : 0 < J) {
       ring
     · rw [integral_div]
       ring
-  · filter_upwards [h1, h2] with z hz1 hz2 x hx
-    have hx' : J / 2 < x := hx
-    have htx : tanh (J / 2) ≤ tanh x := Real.tanh_strictMono.monotone hx'.le
-    have htx1 := (abs_lt.1 (Real.abs_tanh_lt_one x)).2
-    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg_iff.2 hz1
-    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2
-    have e3 := (abs_lt.1 (Real.abs_tanh_lt_one z.1)).2
-    have e4 := (abs_lt.1 (Real.abs_tanh_lt_one z.2)).2
-    have htx0 : 0 < tanh x := ht0.trans_le htx
-    have hp0 : 0 ≤ tanh z.1 * tanh z.2 := mul_nonneg e1 e2
-    have hp1 : tanh z.1 * tanh z.2 ≤ 1 := by nlinarith
-    have hm0 : 0 ≤ tanh z.1 * tanh z.2 / tanh x ^ 2 := div_nonneg hp0 (sq_nonneg _)
-    have hm1 : tanh z.1 * tanh z.2 / tanh x ^ 2 ≤ (tanh (J / 2))⁻¹ ^ 2 :=
-      calc tanh z.1 * tanh z.2 / tanh x ^ 2 ≤ 1 / tanh x ^ 2 :=
-            div_le_div_of_nonneg_right hp1 (sq_nonneg _)
-        _ = (tanh x)⁻¹ ^ 2 := by rw [inv_pow, one_div]
-        _ ≤ (tanh (J / 2))⁻¹ ^ 2 :=
-            pow_le_pow_left₀ (inv_nonneg.2 htx0.le) (inv_anti₀ ht0 htx) 2
-    have hden : 1 ≤ 1 + tanh z.1 * tanh z.2 / tanh x ^ 2 * tanh x := by
-      nlinarith [mul_nonneg hm0 htx0.le]
-    have hq : (tanh z.1 * tanh z.2 / tanh x ^ 2 + tanh x) /
-        (1 + tanh z.1 * tanh z.2 / tanh x ^ 2 * tanh x) ≤
-        (tanh (J / 2))⁻¹ ^ 2 + 1 :=
-      (div_le_self (by linarith) hden).trans (by linarith)
-    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (div_nonneg (by linarith)
-      (by linarith)) zero_le_two)]
-    linarith
-  · filter_upwards [h1, h2] with z hz1 hz2 x hx
-    have hx' : J / 2 < x := hx
-    have htx0 : 0 < tanh x := Real.tanh_pos_iff.2 (hx'.trans' (half_pos hJ))
-    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg_iff.2 hz1
-    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2
-    exact hasDerivAt_log_cosh_sub_log_one_add_div_tanh (hx'.trans' (half_pos hJ)).ne'
-      (by have := div_nonneg (mul_nonneg e1 e2) htx0.le; linarith)
+  · filter_upwards [hp] with z hz x hx
+    rw [Real.norm_eq_abs, abs_div, abs_two]
+    exact div_le_div_of_nonneg_right (abs_div_sq_add_div_one_add_le hz
+      (Real.tanh_pos_iff.2 (half_pos hJ)) (Real.tanh_strictMono.monotone (mem_Ioi.1 hx).le)
+      (Real.tanh_lt_one x).le) zero_le_two
+  · filter_upwards [hp] with z hz x hx
+    have hx0 : 0 < x := (half_pos hJ).trans hx
+    exact hasDerivAt_log_cosh_sub_log_one_add_div_tanh hx0.ne'
+      (add_pos_of_pos_of_nonneg one_pos (div_nonneg hz.1 (Real.tanh_pos_iff.2 hx0).le))
+
+/-- The edge term is at most `tanh x` in absolute value for incoming fields in `[0, x]`. -/
+private theorem abs_log_one_add_tanh_mul_tanh_div_tanh_le {x u v : ℝ} (hx : 0 < x)
+    (hu : u ∈ Icc 0 x) (hv : v ∈ Icc 0 x) :
+    |Real.log (1 + tanh u * tanh v / tanh x)| ≤ tanh x := by
+  have htx : 0 < tanh x := Real.tanh_pos_iff.2 hx
+  have hv0 : 0 ≤ tanh v := Real.tanh_nonneg_iff.2 hv.1
+  have h0 : 0 ≤ tanh u * tanh v / tanh x :=
+    div_nonneg (mul_nonneg (Real.tanh_nonneg_iff.2 hu.1) hv0) htx.le
+  have h1 : tanh u * tanh v / tanh x ≤ tanh x :=
+    (div_le_iff₀ htx).2 (mul_le_mul (Real.tanh_strictMono.monotone hu.2)
+      (Real.tanh_strictMono.monotone hv.2) hv0 htx.le)
+  rw [abs_of_nonneg (Real.log_nonneg (by linarith))]
+  linarith [Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + tanh u * tanh v / tanh x)]
 
 /-- **The Bethe free entropy at small coupling**: for a law `ν` of incoming fields in `[0, x]`,
 `|Φ (x, ν) - 𝔼 log 2 cosh f| ≤ 3 c x`, the free entropy of the decoupled model. -/
@@ -404,7 +377,6 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_support {c : ℝ≥0} (hf : Measura
     (hfi : Integrable f ρ) {x : ℝ} (hx : 0 < x) {ν : Measure ℝ} [IsProbabilityMeasure ν]
     (hν : ∀ᵐ u ∂ν, u ∈ Icc 0 x) :
     |sparseBetheFreeEntropy c ρ f x ν - ∫ ω, Real.log (2 * Real.cosh (f ω)) ∂ρ| ≤ 3 * c * x := by
-  have htx : 0 < tanh x := Real.tanh_pos_iff.2 hx
   have hb : ∀ᵐ u ∂ν, |u| ≤ x := hν.mono fun u hu => by
     rw [abs_of_nonneg hu.1]
     exact hu.2
@@ -425,22 +397,12 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_support {c : ℝ≥0} (hf : Measura
     refine norm_integral_le_of_norm_le_const (hν.mono fun u hu => ?_)
     rw [Real.norm_eq_abs]
     exact (Real.abs_log_cosh_le_abs u).trans (by rw [abs_of_nonneg hu.1]; exact hu.2)
-  have hν1 := (measurePreserving_fst (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
-  have hν2 := (measurePreserving_snd (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
   have h3 : ‖∫ z, Real.log (1 + tanh z.1 * tanh z.2 / tanh x) ∂ν.prod ν‖ ≤
       tanh x * (ν.prod ν).real univ := by
     refine norm_integral_le_of_norm_le_const ?_
-    filter_upwards [hν1, hν2] with z hz1 hz2
-    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg_iff.2 hz1.1
-    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2.1
-    have e3 : tanh z.1 ≤ tanh x := Real.tanh_strictMono.monotone hz1.2
-    have e4 : tanh z.2 ≤ tanh x := Real.tanh_strictMono.monotone hz2.2
-    have e5 : tanh z.1 * tanh z.2 / tanh x ≤ tanh x := by
-      rw [div_le_iff₀ htx]
-      nlinarith [mul_le_mul e3 e4 e2 htx.le]
-    have e6 : 0 ≤ tanh z.1 * tanh z.2 / tanh x := div_nonneg (mul_nonneg e1 e2) htx.le
-    rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg (by linarith))]
-    linarith [Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + tanh z.1 * tanh z.2 / tanh x)]
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hν,
+      Measure.quasiMeasurePreserving_snd.ae hν] with z hz1 hz2
+    exact abs_log_one_add_tanh_mul_tanh_div_tanh_le hx hz1 hz2
   rw [probReal_univ, mul_one, Real.norm_eq_abs] at h2
   rw [probReal_univ, mul_one, Real.norm_eq_abs] at h3
   have htx' : tanh x ≤ x :=

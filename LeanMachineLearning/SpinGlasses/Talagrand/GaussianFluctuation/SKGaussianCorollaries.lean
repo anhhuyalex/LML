@@ -182,11 +182,41 @@ theorem integrable_integral_gibbs_pow (N n : ℕ) (hn : 0 < n) {V : ℝ → ℝ}
   rw [heq]
   exact h_sum
 
-/-- **The master upper bound kernel for the general Gaussian fluctuation principle
-with multiplier.**
-Constructs an explicit integrable dominating function `Upper` pointwise bounding
-the $2k$-th moment
-of the fluctuation product, with double integral bounded by `((C₂ * K' + M) / 2) / N^k`. -/
+/-- **An integrable bound for the power of a product.**  If `A ^ (2 n)` and `B ^ (2 n)` are
+integrable with integrals at most `a` and `b`, then for every `t > 0` the function `(A B) ^ n` has
+an integrable upper bound of integral at most `(t a + t⁻¹ b) / 2`. -/
+theorem exists_integrable_ge_mul_pow {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {A B : Ω → ℝ} (n : ℕ) {t a b : ℝ} (ht : 0 < t) (hA : Integrable (fun y => A y ^ (2 * n)) μ)
+    (hB : Integrable (fun y => B y ^ (2 * n)) μ) (ha : ∫ y, A y ^ (2 * n) ∂μ ≤ a)
+    (hb : ∫ y, B y ^ (2 * n) ∂μ ≤ b) :
+    ∃ U : Ω → ℝ, (∀ y, (A y * B y) ^ n ≤ U y) ∧ Integrable U μ ∧
+      ∫ y, U y ∂μ ≤ (t * a + t⁻¹ * b) / 2 := by
+  refine ⟨fun y => (t * A y ^ (2 * n) + t⁻¹ * B y ^ (2 * n)) / 2, fun y => ?_,
+    ((hA.const_mul _).add (hB.const_mul _)).div_const 2, ?_⟩
+  · simpa only [mul_pow, ← pow_mul, mul_comm n 2] using
+      mul_le_half_mul_add_inv_mul ht (a := A y ^ n) (b := B y ^ n)
+  · rw [integral_div, integral_add (hA.const_mul _) (hB.const_mul _), integral_const_mul,
+      integral_const_mul]
+    gcongr
+
+/-- The powers of the thermal-mean factor are integrable in the Gaussian variables `y`, with a
+bound that does not depend on `N` and on the means `|m_i| ≤ 1`. -/
+theorem integrable_and_integral_pow_exp_dotProduct_ising_le {N : ℕ} {β β₀ ε : ℝ} (n : ℕ)
+    (hββ : β ^ 2 ≤ β₀ ^ 2) (hε : ε ^ 2 = 1) {m : Fin N → ℝ} (hm : ∀ i, |m i| ≤ 1) :
+    Integrable (fun y => Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y) ^ n)
+        (Measure.pi fun _ : Fin N => gaussianReal 0 1) ∧
+      ∫ y, Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y) ^ n
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ Real.exp ((n : ℝ) ^ 2 * β₀ ^ 2 / 2) := by
+  simp only [pow_exp_dotProduct_ising]
+  refine ⟨integrable_exp_const_mul_dotProduct_gaussianReal _ _,
+    (integral_exp_sum_ising_moment_le _ m hm).trans (Real.exp_le_exp.2 ?_)⟩
+  rw [mul_pow, mul_pow, hε, one_mul]
+  gcongr
+
+/-- **The master upper bound for the general Gaussian fluctuation principle with multiplier.**
+There is an integrable function `Upper` that dominates the `2k`-th power of the fluctuation product
+pointwise and whose double integral is at most `((C₂ * K' + M) / 2) / N ^ k`: use
+`exists_integrable_ge_mul_pow` with `t = N ^ k` for fixed couplings. -/
 lemma sk_gaussian_fluctuation_upper_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) {k : ℕ} (hk : 1 ≤ k)
     (Cb : ℕ → ℝ) (cU : ℝ) (hCnn : ∀ j ≤ 2 * (2 * (2 * k)), 0 ≤ Cb j) (hcU : 0 ≤ cU) :
     ∃ C₂ M K' : ℝ, 0 ≤ C₂ ∧ 0 < M ∧ 0 < K' ∧
@@ -210,199 +240,54 @@ lemma sk_gaussian_fluctuation_upper_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
           (Integrable Bnd (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) ∧
           (∫ g, Bnd g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
             ((C₂ * K' + M) / 2) / (N : ℝ) ^ k) := by
-  set K₀ : ℝ := 2 * Cb 0 * Real.exp (cU ^ 2 / 2) with hK₀def
-  have hCb0 : 0 ≤ Cb 0 := hCnn 0 (Nat.zero_le _)
   obtain ⟨C, hC0, hC⟩ := exists_gibbs_fluctuation_pow_le (k := 2 * k) (by omega)
-    (fun j => Cb j + K₀) cU
-  obtain ⟨K', hK'0, hK'u⟩ := sk_overlap_moment_le_of_exp_unif β₀ hβ₀ (2 * k)
-  set C₂ : ℝ := C with hC₂
-  have hC₂0 : 0 ≤ C₂ := hC0
-  set M : ℝ := Real.exp (8 * (k : ℝ) ^ 2 * β₀ ^ 2) with hM
-  have hM0 : 0 < M := Real.exp_pos _
-  refine ⟨C₂, M, K', hC₂0, hM0, hK'0, fun β h q ε U hfix hββ hε hU hbdU N hN => ?_⟩
+    (fun j => Cb j + 2 * Cb 0 * Real.exp (cU ^ 2 / 2)) cU
+  obtain ⟨K', hK'0, hK'⟩ := sk_overlap_moment_le_of_exp_unif β₀ hβ₀ (2 * k)
+  refine ⟨C, Real.exp (((2 * (2 * k) : ℕ) : ℝ) ^ 2 * β₀ ^ 2 / 2), K', hC0, Real.exp_pos _, hK'0,
+    fun β h q ε U hfix hββ hε hU hbdU N hN => ?_⟩
   have hq := fixedPoint_mem_Icc hfix
-  set v : ℝ := Real.sqrt (1 - q) with hvdef
-  have hv : v ^ 2 = 1 - q := Real.sq_sqrt (by linarith [hq.2])
-  set c₀ : ℝ := ∫ s, U (v * s) ∂(gaussianReal 0 1) with hc₀
-  have hV : ExpTame (fun x => U x - c₀) := hU.sub_const c₀
-  have hV0 : ∫ t, (fun x => U x - c₀) (v * t) ∂(gaussianReal 0 1) = 0 :=
-    hU.integral_sub_const_mul_gaussianReal v
-  have hc₀K : |c₀| ≤ K₀ := by
-    rw [← Real.norm_eq_abs, hc₀]
-    refine (norm_integral_comp_mul_gaussianReal_le (U := U) hCb0 hcU
-      (fun x => by simpa using hbdU 0 (Nat.zero_le _) x) v).trans ?_
-    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by nlinarith [sq_nonneg cU, hq.1]))
-      (by positivity)
-  have hbdV := abs_iterate_deriv_sub_const_le hc₀K hbdU hcU
-  have hK' := hK'u β h q hfix hββ
+  have hv : Real.sqrt (1 - q) ^ 2 = 1 - q := Real.sq_sqrt (by linarith [hq.2])
   have hNk : (0 : ℝ) < (N : ℝ) ^ k := by positivity
-  set ξ : Fin N → (Fin N → ℤˣ) → ℝ := fun i a => ((a i : ℤ) : ℝ) with hξ
-  have hξ_sq : ∀ i a, ξ i a ^ 2 = 1 := fun i a => Int.units_cast_sq (a i)
-  set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1 with hP
-  set Q : Measure (Fin N → ℝ) := Measure.pi fun _ : Fin N => gaussianReal 0 1 with hQ
-  set J : (FinPairs N → ℝ) → ℝ := fun g =>
-    overlapMoment ξ (skGibbsEnergy N β h g) q (2 * k) with hJ
-  have hJint : Integrable J P := by
-    refine integrable_integral_pi_count_tilted_det (P := P) (R := Fin 2)
-      (g := fun a g => skGibbsEnergy N β h g a)
-      (fun a => (measurable_skGibbsEnergy N β h a).aemeasurable)
-      (fun τ => ((N : ℝ)⁻¹ * ∑ i, ξ i (τ 0) * ξ i (τ 1) - q) ^ (2 * (2 * k)))
-  have hJmom : ∫ g, J g ∂P ≤ K' / ((N : ℝ) ^ k) ^ 2 := by
-    have h1 := hK' N hN
-    have h2 : ((N : ℝ) ^ (2 * k)) = ((N : ℝ) ^ k) ^ 2 := by
-      rw [← pow_mul]; congr 1; ring
-    rwa [h2] at h1
-  set Upper : (FinPairs N → ℝ) → (Fin N → ℝ) → ℝ := fun g y =>
-    let f := skGibbsEnergy N β h g
-    let μ := Measure.count.tilted f
-    let m : Fin N → ℝ := fun i => ∫ b, ((b i : ℤ) : ℝ) ∂μ
-    let A := (∫ a, U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y) ∂μ) - c₀
-    let B := Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y)
-    ((N : ℝ) ^ k * A ^ (4 * k) + (N : ℝ) ^ (- (k : ℝ)) * B ^ (4 * k)) / 2 with hUpper
-  set Bnd : (FinPairs N → ℝ) → ℝ := fun g =>
-    (C₂ * (N : ℝ) ^ k * J g + (N : ℝ) ^ (- (k : ℝ)) * M) / 2 with hBnd
-  have h_bound_int : Integrable Bnd P := by
-    have h1 : Integrable (fun g => C₂ * (N : ℝ) ^ k * J g / 2) P :=
-      (hJint.const_mul (C₂ * (N : ℝ) ^ k)).div_const 2
-    have h2 : Integrable (fun _ : FinPairs N → ℝ => (N : ℝ) ^ (- (k : ℝ)) * M / 2) P :=
-      integrable_const _
-    have heq : Bnd = fun g => C₂ * (N : ℝ) ^ k * J g / 2 + (N : ℝ) ^ (- (k : ℝ)) * M / 2 := by
-      ext g; ring
-    rw [heq]
-    exact h1.add h2
-  have h_split_outer : ∫ g, Bnd g ∂P =
-      (C₂ * (N : ℝ) ^ k * (∫ g, J g ∂P) + (N : ℝ) ^ (- (k : ℝ)) * M) / 2 := by
-    have h1 : Integrable (fun g => C₂ * (N : ℝ) ^ k * J g / 2) P :=
-      (hJint.const_mul (C₂ * (N : ℝ) ^ k)).div_const 2
-    have h2 : Integrable (fun _ : FinPairs N → ℝ => (N : ℝ) ^ (- (k : ℝ)) * M / 2) P :=
-      integrable_const _
-    have heq : Bnd = fun g => C₂ * (N : ℝ) ^ k * J g / 2 + (N : ℝ) ^ (- (k : ℝ)) * M / 2 := by
-      ext g; ring
-    rw [heq, integral_add h1 h2]
-    simp only [integral_div, integral_const_mul, integral_const, probReal_univ, one_smul]
-    ring_nf
-  have h_calc : (C₂ * (N : ℝ) ^ k * (∫ g, J g ∂P) + (N : ℝ) ^ (- (k : ℝ)) * M) / 2 ≤
-      ((C₂ * K' + M) / 2) / (N : ℝ) ^ k := by
-    have hJ_le : C₂ * (N : ℝ) ^ k * (∫ g, J g ∂P) ≤ C₂ * K' / (N : ℝ) ^ k := by
-      have h1 : C₂ * (N : ℝ) ^ k * (∫ g, J g ∂P) ≤
-          C₂ * (N : ℝ) ^ k * (K' / ((N : ℝ) ^ k) ^ 2) :=
-        mul_le_mul_of_nonneg_left hJmom (by positivity)
-      refine h1.trans (le_of_eq ?_)
-      have hNk_ne : (N : ℝ) ^ k ≠ 0 := hNk.ne'
-      field_simp
-    have hM_le : (N : ℝ) ^ (- (k : ℝ)) * M = M / (N : ℝ) ^ k := by
-      rw [Real.rpow_neg (by positivity), Real.rpow_natCast]
-      ring
-    rw [hM_le]
-    calc (C₂ * (N : ℝ) ^ k * (∫ g, J g ∂P) + M / (N : ℝ) ^ k) / 2
-      _ ≤ (C₂ * K' / (N : ℝ) ^ k + M / (N : ℝ) ^ k) / 2 := by gcongr
-      _ = ((C₂ * K' + M) / 2) / (N : ℝ) ^ k := by ring
-  have h_calc_final : ∫ g, Bnd g ∂P ≤ ((C₂ * K' + M) / 2) / (N : ℝ) ^ k := by
-    rw [h_split_outer]
-    exact h_calc
-  refine ⟨Upper, Bnd, fun g y => ?_, fun g => ?_, fun g => ?_, h_bound_int, h_calc_final⟩
-  · set f := skGibbsEnergy N β h g
-    set μ := Measure.count.tilted f
-    set m : Fin N → ℝ := fun i => ∫ b, ((b i : ℤ) : ℝ) ∂μ
-    set A : (Fin N → ℝ) → ℝ := fun y =>
-      (∫ a, U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y) ∂μ) - c₀
-    set B : (Fin N → ℝ) → ℝ := fun y =>
-      Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y)
-    rw [mul_pow]
-    have h_amgm := mul_le_half_mul_add_inv_mul (t := (N : ℝ) ^ k) hNk
-      (a := A y ^ (2 * k)) (b := B y ^ (2 * k))
-    have hA4 : (A y ^ (2 * k)) ^ 2 = A y ^ (4 * k) := by rw [← pow_mul]; congr 1; ring
-    have hB4 : (B y ^ (2 * k)) ^ 2 = B y ^ (4 * k) := by rw [← pow_mul]; congr 1; ring
-    rw [hA4, hB4] at h_amgm
-    have h_inv : ((N : ℝ) ^ k)⁻¹ = (N : ℝ) ^ (- (k : ℝ)) := by
-      rw [Real.rpow_neg (by positivity), Real.rpow_natCast]
-    rw [h_inv] at h_amgm
-    exact h_amgm
-  · set f := skGibbsEnergy N β h g
-    set μ := Measure.count.tilted f with hμ
-    set m : Fin N → ℝ := fun i => ∫ b, ((b i : ℤ) : ℝ) ∂μ
-    set A : (Fin N → ℝ) → ℝ := fun y =>
-      (∫ a, U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y) ∂μ) - c₀
-    set B : (Fin N → ℝ) → ℝ := fun y =>
-      Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y)
-    have hB_integrable : Integrable (fun y => B y ^ (4 * k)) Q := by
-      simp only [B, pow_exp_dotProduct_ising]
-      exact integrable_exp_const_mul_dotProduct_gaussianReal _ _
-    have hrew : ∀ y : Fin N → ℝ, A y =
-        ∫ a, (U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y) - c₀) ∂μ :=
-      fun y => sub_integral_count_tilted_eq f _ c₀
-    have hA_integrable : Integrable (fun y => A y ^ (4 * k)) Q := by
-      simp_rw [hrew]
-      exact integrable_integral_gibbs_pow N (4 * k) (by omega) hV f m
-    have hg₁ : Integrable (fun y => (N : ℝ) ^ k * A y ^ (4 * k) / 2) Q :=
-      (hA_integrable.const_mul ((N : ℝ) ^ k)).div_const 2
-    have hg₂_div : Integrable (fun y => (N : ℝ) ^ (- (k : ℝ)) * B y ^ (4 * k) / 2) Q :=
-      (hB_integrable.const_mul ((N : ℝ) ^ (- (k : ℝ)))).div_const 2
-    have heq : (fun y => Upper g y) =
-        (fun y => (N : ℝ) ^ k * A y ^ (4 * k) / 2 + (N : ℝ) ^ (- (k : ℝ)) * B y ^ (4 * k) / 2) := by
-      ext y; ring
-    change Integrable (fun y => Upper g y) Q
-    rw [heq]
-    exact hg₁.add hg₂_div
-  · set f := skGibbsEnergy N β h g
-    set μ := Measure.count.tilted f with hμ
-    set m : Fin N → ℝ := fun i => ∫ b, ((b i : ℤ) : ℝ) ∂μ
-    have hm_le : ∀ i, |m i| ≤ 1 := fun i => abs_integral_units_cast_le μ _
-    set A : (Fin N → ℝ) → ℝ := fun y =>
-      (∫ a, U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y) ∂μ) - c₀
-    set B : (Fin N → ℝ) → ℝ := fun y =>
-      Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y)
-    have hrew : ∀ y : Fin N → ℝ, A y =
-        ∫ a, (U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y) - c₀) ∂μ :=
-      fun y => sub_integral_count_tilted_eq f _ c₀
-    have hA_int : ∫ y, A y ^ (4 * k) ∂Q ≤ C₂ * J g := by
-      simp_rw [hrew]
-      rw [show 4 * k = 2 * (2 * k) by ring]
-      exact hC (fun x => U x - c₀) hV hbdV q v hq.1 hv hV0 N hN (Fin N → ℤˣ) ξ hξ_sq f
-        (fun a i => (Real.sqrt N)⁻¹ * (ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)))
-        fun a j => rfl
-    have hB_int : ∫ y, B y ^ (4 * k) ∂Q ≤ M := by
-      have heq : (fun y => B y ^ (4 * k)) =
-          fun y => Real.exp (4 * (k : ℝ) * (ε * β) * ((fun i => (Real.sqrt N)⁻¹ * m i) ⬝ᵥ y)) := by
-        ext y
-        simp only [B, pow_exp_dotProduct_ising]
-        push_cast
-        rfl
-      rw [heq]
-      have h_mom := integral_exp_sum_ising_moment_le (4 * (k : ℝ) * (ε * β)) m hm_le
-      have h_pow : (4 * (k : ℝ) * (ε * β)) ^ 2 / 2 = 8 * (k : ℝ) ^ 2 * β ^ 2 := by
-        calc (4 * (k : ℝ) * (ε * β)) ^ 2 / 2
-          _ = (16 * (k : ℝ) ^ 2 * (ε ^ 2 * β ^ 2)) / 2 := by ring
-          _ = (16 * (k : ℝ) ^ 2 * β ^ 2) / 2 := by rw [hε, one_mul]
-          _ = 8 * (k : ℝ) ^ 2 * β ^ 2 := by ring
-      rw [h_pow] at h_mom
-      exact h_mom.trans (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hββ (by positivity)))
-    have hB_integrable : Integrable (fun y => B y ^ (4 * k)) Q := by
-      simp only [B, pow_exp_dotProduct_ising]
-      exact integrable_exp_const_mul_dotProduct_gaussianReal _ _
-    have hA_integrable : Integrable (fun y => A y ^ (4 * k)) Q := by
-      simp_rw [hrew]
-      exact integrable_integral_gibbs_pow N (4 * k) (by omega) hV f m
-    have hg₁ : Integrable (fun y => (N : ℝ) ^ k * A y ^ (4 * k) / 2) Q :=
-      (hA_integrable.const_mul ((N : ℝ) ^ k)).div_const 2
-    have hg₂_div : Integrable (fun y => (N : ℝ) ^ (- (k : ℝ)) * B y ^ (4 * k) / 2) Q :=
-      (hB_integrable.const_mul ((N : ℝ) ^ (- (k : ℝ)))).div_const 2
-    have h_split_int : ∫ y, Upper g y ∂Q =
-        ((N : ℝ) ^ k * (∫ y, A y ^ (4 * k) ∂Q) +
-          (N : ℝ) ^ (- (k : ℝ)) * (∫ y, B y ^ (4 * k) ∂Q)) / 2 := by
-      have heq : (fun y => Upper g y) =
-          (fun y => (N : ℝ) ^ k * A y ^ (4 * k) / 2 +
-            (N : ℝ) ^ (- (k : ℝ)) * B y ^ (4 * k) / 2) := by
-        ext y; ring
-      rw [heq, integral_add hg₁ hg₂_div]
-      simp only [integral_div, integral_const_mul]
-      ring_nf
-    rw [h_split_int]
-    refine div_le_div_of_nonneg_right (add_le_add ?_ ?_) (by norm_num)
-    · calc (N : ℝ) ^ k * (∫ y, A y ^ (4 * k) ∂Q) ≤ (N : ℝ) ^ k * (C₂ * J g) :=
-           mul_le_mul_of_nonneg_left hA_int (by positivity)
-        _ = C₂ * (N : ℝ) ^ k * J g := by ring
-    · exact mul_le_mul_of_nonneg_left hB_int (by positivity)
+  have hCb0 : 0 ≤ Cb 0 := hCnn 0 (Nat.zero_le _)
+  have hc₀ : |∫ s, U (Real.sqrt (1 - q) * s) ∂(gaussianReal 0 1)| ≤
+      2 * Cb 0 * Real.exp (cU ^ 2 / 2) := by
+    refine (norm_integral_comp_mul_gaussianReal_le (U := U) hCb0 hcU
+      (fun x => by simpa using hbdU 0 (Nat.zero_le _) x) _).trans ?_
+    rw [hv]
+    gcongr
+    exact mul_le_of_le_one_right (sq_nonneg _) (by linarith [hq.1])
+  have hV := hU.sub_const (∫ s, U (Real.sqrt (1 - q) * s) ∂(gaussianReal 0 1))
+  have hB (g : FinPairs N → ℝ) := integrable_and_integral_pow_exp_dotProduct_ising_le (2 * (2 * k))
+    hββ hε (m := fun i => ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g)))
+    fun i => abs_integral_units_cast_le _ _
+  -- the two factors for fixed couplings
+  choose Upper h1 h2 h3 using fun g : FinPairs N → ℝ =>
+    exists_integrable_ge_mul_pow (μ := Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      (A := fun y => (∫ a, U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) -
+          ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y)
+          ∂(Measure.count.tilted (skGibbsEnergy N β h g))) -
+        ∫ s, U (Real.sqrt (1 - q) * s) ∂(gaussianReal 0 1)) (2 * k) hNk
+      (by
+        simp only [sub_integral_count_tilted_eq]
+        exact integrable_integral_gibbs_pow N _ (by omega) hV _ _)
+      (hB g).1
+      (by
+        simp only [sub_integral_count_tilted_eq]
+        exact hC _ hV (abs_iterate_deriv_sub_const_le hc₀ hbdU hcU) q _ hq.1 hv
+          (hU.integral_sub_const_mul_gaussianReal _) N hN (Fin N → ℤˣ)
+          (fun i a => ((a i : ℤ) : ℝ)) (fun i a => Int.units_cast_sq (a i))
+          (skGibbsEnergy N β h g) _ fun a j => rfl)
+      (hB g).2
+  have hJ := integrable_overlapMoment_skGibbsEnergy N β h q (2 * k)
+  refine ⟨Upper, _, h1, h2, h3, (((hJ.const_mul C).const_mul _).add
+    (integrable_const _)).div_const 2, ?_⟩
+  simp only [integral_div, integral_add ((hJ.const_mul C).const_mul _) (integrable_const _),
+    integral_const_mul, integral_const, probReal_univ, one_smul]
+  have h4 := mul_le_mul_of_nonneg_left (hK' β h q hfix hββ N hN) hC0
+  refine (div_le_div_of_nonneg_right (add_le_add_left (mul_le_mul_of_nonneg_left h4 hNk.le) _)
+    two_pos.le).trans_eq ?_
+  rw [mul_comm 2 k, pow_mul]
+  field_simp
 
 /-- **The general Gaussian fluctuation principle with multiplier
 (generalizes (1.206) and (1.207)).** -/

@@ -7,9 +7,11 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsAverageMeasurability
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinOperator
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 
 /-!
 # The Gibbs densities of the spins and the cost `D(N, γ, k)` of Theorem 6.6.8
@@ -144,26 +146,11 @@ theorem measurable_gibbsSiteDensity (hθm : Measurable (Function.uncurry θ))
       (fun I => (ω I).2) σ') ∂(Measure.pi fun _ : ι => η) := by
     simpa only [one_mul] using measurable_integral_mul_exp_dilutedEnergy_single p hθm
       (measurable_const (a := (1 : ℝ))) (Measure.pi fun _ : ι => η)
-  obtain ⟨F, hF⟩ : ∃ F : Ω → (ι → α) → ℝ, ∀ ω σ, F ω σ = exp (dilutedEnergy p θ
+  exact measurable_marginalDensity (η := η) (F := fun (ω : Ω) σ => exp (dilutedEnergy p θ
       (fun I => (ω I).1) (fun I => (ω I).2) σ) / ∫ σ', exp (dilutedEnergy p θ
-      (fun I => (ω I).1) (fun I => (ω I).2) σ') ∂(Measure.pi fun _ : ι => η) :=
-    ⟨fun ω σ => _, fun _ _ => rfl⟩
-  have hFm : Measurable fun z : Ω × (ι → α) => F z.1 z.2 := by
-    simp only [hF]
-    exact (measurable_exp.comp hE).div (hZ.comp measurable_fst)
-  have hFi : ∀ ω, Integrable (F ω) (Measure.pi fun _ : ι => η) := fun ω => by
-    have := integrable_gibbsDensity η (fun I => (ω I).1) (fun I => (ω I).2) hθm' hθ
-    have hFω : F ω = fun σ => exp (dilutedEnergy p θ (fun I => (ω I).1)
-        (fun I => (ω I).2) σ) / ∫ σ', exp (dilutedEnergy p θ (fun I => (ω I).1)
-        (fun I => (ω I).2) σ') ∂(Measure.pi fun _ : ι => η) := funext (hF ω)
-    rw [hFω]; exact this
-  have key := measurable_marginalDensity (η := η) (F := F) hFm hFi i
-  convert key using 2 with ω
-  have hFω : F ω = fun σ => exp (dilutedEnergy p θ (fun I => (ω I).1)
-      (fun I => (ω I).2) σ) / ∫ σ', exp (dilutedEnergy p θ (fun I => (ω I).1)
-      (fun I => (ω I).2) σ') ∂(Measure.pi fun _ : ι => η) := funext (hF ω)
-  rw [hFω]
-  rfl
+      (fun I => (ω I).1) (fun I => (ω I).2) σ') ∂(Measure.pi fun _ : ι => η))
+    ((measurable_exp.comp hE).div (hZ.comp measurable_fst))
+    (fun ω => integrable_gibbsDensity η (fun I => (ω I).1) (fun I => (ω I).2) hθm' hθ) i
 
 end Measurability
 
@@ -213,6 +200,17 @@ noncomputable def siteDensityLaw (θ : T → (Fin (q + 1) → α) → ℝ) (ν :
 variable {η} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ} [IsProbabilityMeasure η]
   [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
 
+/-- Reindexing the sites by a map `g : κ → ι`, for example the inclusion of a set of sites,
+commutes with taking the law of the vector of Gibbs densities. -/
+theorem map_comp_siteDensityLaw (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) (lam : ℝ≥0)
+    {ι κ : Type*} [Fintype ι] [LinearOrder ι] (g : κ → ι) :
+    (siteDensityLaw η θ ν lam ι).map (fun x k => x (g k)) =
+      (dilutedDisorder ι (q + 1) ν lam).map
+        (fun ω k => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) (g k)) :=
+  Measure.map_map (measurable_pi_iff.2 fun k => measurable_pi_apply (g k))
+    (measurable_gibbsSiteDensity η hθm hθ)
+
 /-- Evaluating the vector of Gibbs densities at one site commutes with taking its law. -/
 theorem map_eval_siteDensityLaw (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) (lam : ℝ≥0)
@@ -261,40 +259,17 @@ theorem transportCost_siteDensityLaw_le (hθm : Measurable (Function.uncurry θ)
     transportCost (fun z : (ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
       (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ) ≤ 2 * A.card := by
   have := isProbabilityMeasure_siteDensityLaw (η := η) hθm hθ ν lam ι
-  have hfst : ((siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ)).fst =
-      siteDensityLaw η θ ν lam ι := Measure.fst_prod
-  have hsnd : ((siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ)).snd =
-      Measure.pi fun _ : ι => μ := Measure.snd_prod
-  refine (transportCost_le_lintegral ⟨hfst, hsnd⟩ _).trans ?_
-  have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    measurableSet_setOf_ae_nonneg_integral_eq_one η
-  have h1 := ae_siteDensityLaw_mem (η := η) hθm hθ ν lam ι
-  have h2 : ∀ᵐ y ∂(Measure.pi fun _ : ι => μ), ∀ i, y i ∈ {f : Lp ℝ 1 η |
-      0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} := by
-    rw [ae_all_iff]
-    intro i
-    refine ae_of_ae_map (measurable_pi_apply i).aemeasurable ?_
-    rw [(measurePreserving_eval (fun _ : ι => μ) i).map_eq]
-    exact (ae_iff.2 ((prob_compl_eq_zero_iff hCm).2 hμ))
-  have a1 : ∀ᵐ z ∂((siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ)),
-      ∀ i, z.1 i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (Measure.quasiMeasurePreserving_fst (μ := siteDensityLaw η θ ν lam ι)
-      (ν := Measure.pi fun _ : ι => μ)).ae h1
-  have a2 : ∀ᵐ z ∂((siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ)),
-      ∀ i, z.2 i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (Measure.quasiMeasurePreserving_snd (μ := siteDensityLaw η θ ν lam ι)
-      (ν := Measure.pi fun _ : ι => μ)).ae h2
-  have h3 : ∀ᵐ z ∂((siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ)),
-      ∑ i ∈ A, edist (z.1 i) (z.2 i) ≤ 2 * A.card := by
-    filter_upwards [a1, a2] with z hz1 hz2
-    calc ∑ i ∈ A, edist (z.1 i) (z.2 i) ≤ ∑ _i ∈ A, (2 : ℝ≥0∞) := Finset.sum_le_sum fun i _ =>
-          edist_le_two_of_ae_nonneg_of_integral_eq_one (hz1 i).1 (hz1 i).2 (hz2 i).1 (hz2 i).2
-      _ = 2 * A.card := by simp [mul_comm]
-  calc ∫⁻ z, ∑ i ∈ A, edist (z.1 i) (z.2 i) ∂((siteDensityLaw η θ ν lam ι).prod
-        (Measure.pi fun _ : ι => μ))
-      ≤ ∫⁻ _z, 2 * (A.card : ℝ≥0∞) ∂((siteDensityLaw η θ ν lam ι).prod
-        (Measure.pi fun _ : ι => μ)) := lintegral_mono_ae h3
-    _ = 2 * A.card := by simp
+  have hC := measurableSet_setOf_ae_nonneg_integral_eq_one η
+  refine transportCost_le_of_ae_mem
+    (A := Set.univ.pi fun _ => {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1})
+    (B := Set.univ.pi fun _ => {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1})
+    ((ae_siteDensityLaw_mem hθm hθ ν lam ι).mono fun _ h => Set.mem_univ_pi.2 h)
+    ((Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one hC).2 hμ)).mono
+      fun _ h => Set.mem_univ_pi.2 h) fun x hx y hy => ?_
+  refine (Finset.sum_le_card_nsmul A _ 2 fun i _ => ?_).trans_eq (by rw [nsmul_eq_mul, mul_comm])
+  have h1 := Set.mem_univ_pi.1 hx i
+  have h2 := Set.mem_univ_pi.1 hy i
+  exact edist_le_two_of_ae_nonneg_of_integral_eq_one h1.1 h1.2 h2.1 h2.2
 
 end Law
 

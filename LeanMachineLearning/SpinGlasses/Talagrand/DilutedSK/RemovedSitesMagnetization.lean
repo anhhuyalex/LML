@@ -140,6 +140,17 @@ theorem glueDisorder_comp_restrictClause {C : Type*} (f : B → C) (p : ℕ) (A 
   congrArg (f ∘ ·) (glueDisorder_restrictClause p A ω₀ ω₁)
 
 omit [Fintype ι] in
+/-- If two families of clause data for the clauses meeting `A` have the same values under `f`, for
+instance the same counts, then so have the glued disorders. -/
+theorem glueDisorder_comp_congr {C : Type*} (f : B → C) (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
+    {ω₁ ω₁' : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → B}
+    (h : ∀ I, f (ω₁ I) = f (ω₁' I)) :
+    (fun I => f (glueDisorder p A ω₀ ω₁ I)) = fun I => f (glueDisorder p A ω₀ ω₁' I) := by
+  funext I
+  by_cases hI : Disjoint I.val A <;> simp [glueDisorder, hI, h]
+
+omit [Fintype ι] in
 theorem glueDisorder_of_not_disjoint (p : ℕ) (A : Finset ι)
     (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
     (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → B)

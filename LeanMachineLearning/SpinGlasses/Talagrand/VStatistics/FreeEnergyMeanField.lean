@@ -210,7 +210,9 @@ theorem abs_meanField_succ_sub_tiltedFieldOperator_le {m : ℕ}
     (f := fun z ξ => u (√q * z + √(1 - q) * ξ) y) (huy.comp hT) (fun z ξ => hu _ y)
   rw [meanField_succ_eq_mul_integral_last hum hu,
     integral_integral_last_eq_integral_tilted_prod hum hu hsymm hc q huy fun x => hu x y,
-    tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg (by positivity)]
+    tiltedFieldOperator_def]
+  refine ((congrArg abs (mul_sub _ _ _).symm).trans (abs_mul _ _)).trans_le ?_
+  rw [abs_of_nonneg (by positivity)]
   refine (mul_le_mul_of_nonneg_left hcav (by positivity)).trans ?_
   rw [show c * (m + 1 : ℕ) * (3 * Real.exp (4 * 1) * D * (8 * (c * D))) =
       6 * (c * D) * (4 * Real.exp 4 * (c * (m + 1 : ℕ) * D)) by ring_nf]

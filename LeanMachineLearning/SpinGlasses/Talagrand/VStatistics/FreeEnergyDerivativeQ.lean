@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
@@ -94,8 +94,8 @@ private theorem abs_sum_inv_mul_coord_mul_partial_le (hV : SmartPathFieldPotenti
   have h0 := Real.sqrt_pos.2 hδ
   rw [Finset.mul_sum]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-  rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * √(1 - r))⁻¹), mul_assoc,
-    mul_comm |ξ k|]
+  rw [mul_comm (ξ k), abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * √(1 - r))⁻¹)]
+  refine le_of_le_of_eq ?_ (mul_assoc _ _ _).symm
   exact mul_le_mul (inv_anti₀ (by positivity) (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hr)
     zero_le_two)) (mul_le_mul_of_nonneg_right ((hV.abs_partial_le k _).trans (le_abs_self D))
       (abs_nonneg _)) (by positivity) (by positivity)

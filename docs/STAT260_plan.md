@@ -96,10 +96,19 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     saturated coordinates and Stechkin's bound: group and nuclear norm versions would share it.
 27. [ ] `SoftThresholdCalibration.lean` repeats dominated convergence with a locally bounded
     dominating function; a parameter continuity lemma with `∀ᶠ` bounds would shorten it.
-28. [ ] `tendsto_measureReal_csAmp_joint` keeps bounded signal and noise (the change of variables
-    uses a common bound for the side information of `rectAmpField`) and smooth denoisers. Extend it
-    to Lipschitz denoisers by the approximation used for one time
-    (`tendsto_measureReal_csAmp_of_approximation`).
+28. [x] Several times for Lipschitz denoisers (`tendsto_measureReal_csAmp_joint_of_approximation`).
+    Bounded signal and noise remain: the change of variables uses a common bound for the side
+    information of `rectAmpField`.
+30. [x] Duplicate search: a reindexing lemma for `multivariateGaussian` and negation invariance
+    are Tau Ceti's `map_comp_multivariateGaussian` and `IsGaussian.map_neg_eq_self`; the copies
+    were deleted.
+31. [ ] `Renormalization.instIsNegInvariantMultivariateGaussianZero` and `stdGaussian_map_neg`
+    repeat `IsGaussian.map_neg_eq_self`. Replace them in their callers.
+33. [x] `csStateCovariance_self`, `posSemidef_of_csStateCovariance` asked for smooth denoisers;
+    they now ask only for Lipschitz ones.
+32. [ ] `tendsto_csStateCovariance_approx` and the private `tendsto_integral_field` of
+    `AMPCompressedSensingLipschitz.lean` both pass to the limit in a Gaussian integral. Derive the
+    second from `tendsto_integral_prod_multivariateGaussian`.
 29. [ ] The local notations `𝐜`, `𝐟`, `𝐟'`, `𝐠` of `AMPCompressedSensingChain.lean` are written out
     in `AMPCompressedSensing.lean`. State the chain lemmas through hypotheses on the denoisers so
     that neither form is needed.
@@ -132,18 +141,33 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   latter the deterministic contraction is done (`softThreshold_stateEvolution_increment_contraction`);
   the state evolution of the iterates at several times is done for smooth denoisers
   (`tendsto_measureReal_csAmp_joint`, `tendsto_measureReal_csAmp_increment`; Bayati–Montanari
-  Theorem 4.2), but not for the soft threshold, and the non-stationary variances are not. Possible
+  Theorem 4.2) and for the soft threshold (`tendsto_measureReal_csAmp_joint_softThreshold`,
+  `tendsto_measureReal_csAmp_increment_softThreshold`). `‖x^{t+1} − x^t‖ → 0` is done for
+  convergent thresholds and variances (`tendsto_integral_softThreshold_increment`,
+  `eventually_tendsto_measureReal_csAmp_increment`; their Lemma 4.3), without their Lemma C.1 or
+  the Jacobian argument. `τ_t² → τ*²` for `θ_t = a τ_t` is done from the monotonicity of the state evolution map
+  (`monotoneOn_mul_softThresholdRisk_inv_sqrt`, `tendsto_csStateEvolution_softThreshold`;
+  their Proposition 1.3 without concavity), so the calibrated iteration stops moving
+  (`eventually_tendsto_measureReal_csAmp_increment_of_calibration`). Left there: the exponential
+  rate. Possible
   next project; the alternative route is the
   CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done
   (`exists_softThreshold_stateEvolution_calibration`); uniqueness of `α` follows in the source from
   the risk limit, so it waits for it.
+* Lecture 24, done: TAP and mean field stationarity (`forall_hasDerivAt_spinFreeEnergy_iff`), the
+  linear pencil (`Matrix.hasDerivAt_deriv_log_det_fromBlocks`); the Pastur equation is Tau Ceti's.
+  Kept: `J` symmetric (otherwise `(J + Jᵀ)/2`), the pencil over `ℝ` (Jacobi's formula holds over any
+  normed field; only `log` is real).
 * **Fan–Mei–Montanari TAP theorem** (Lecture 24): a Kac–Rice complexity computation. Tau Ceti has
   only the Kac–Rice upper bound.
 * **Mei–Montanari random features asymptotics** (Lecture 24): a linear pencil analysis; the
   ridgeless limit that is available is `tendsto_randomFeatures_ridgeless`.
 
 ## Errata found
+
+* Lecture 24 (random features), linear pencil slide: the lower left block must be `−Zᵀ`, not `Zᵀ`.
+* Lecture 24 (TAP), mean field slide: the free energy omits `−(λ/2) Σ Y_ii (1 − m_i²)`.
 
 * Bayati–Montanari (LASSO risk), Proposition 1.4: `λ(α) → −∞` at the left end holds only for
   `δ < 1`; for `δ ≥ 1` the limit is `0`. Minor: every `λ > 0` is still attained.

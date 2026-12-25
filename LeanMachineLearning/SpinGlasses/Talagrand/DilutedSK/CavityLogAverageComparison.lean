@@ -112,9 +112,7 @@ theorem abs_integral_log_cavity_sub_le {a : ι} [Nonempty {j // j ∉ ({a} : Fin
     calc ∑ i ∈ K, transportCost (fun z : ℝ × ℝ => edist z.1 z.2) μm μ ≤
         ∑ _i ∈ K, 4 * ENNReal.ofReal |(γm : ℝ) - γ| := sum_le_sum fun _ _ => hcμ
       _ = ENNReal.ofReal (K.card * (4 * |(γm : ℝ) - γ|)) := by
-        rw [sum_const, nsmul_eq_mul, ENNReal.ofReal_mul (Nat.cast_nonneg _),
-          ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_natCast]
-        simp
+        simp [ENNReal.ofReal_mul]
   have hbox : ∀ (m : Measure ℝ) [IsProbabilityMeasure m], m (Set.Icc (-1 : ℝ) 1) = 1 →
       ∀ᵐ x ∂(Measure.pi fun _ : ι' => m), ∀ i, |x i| ≤ 1 := fun m _ hm => by
     rw [ae_all_iff]

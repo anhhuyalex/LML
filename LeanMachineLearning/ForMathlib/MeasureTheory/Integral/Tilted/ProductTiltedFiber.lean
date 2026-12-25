@@ -20,14 +20,13 @@ of an auxiliary coordinate (for example the auxiliary spins of the interpolating
 
 ## Main declarations
 
-* `integral_tilted_fiber_mul`: the exponential weight times an observable integrates to the
-  partition function times the Gibbs mean.
-* `integral_pi_tilted_prod_fiber_mul`: for two distinct replicas, an `A`-observable times a
-  product of two fiber observables has the same replica integral as the `A`-observable times the
-  product of the two fiber means under the effective Gibbs law (the case of the weights
-  `(if r = i then h₁ else 1) * (if r = j then h₂ else 1)` of
-  `integral_pi_tilted_prod_mul_prod_eq_integral_fst`).
-* `replicaPairAverage_tilted_prod_fiber_mul`: the same for the pair average of a product kernel;
+* `integral_pi_tilted_prod_prod_mul`: the replica average of an `A`-observable times a product of
+  fiber observables, one for each replica, is the average of the `A`-observable times the product of
+  the fiber means under the effective Gibbs law;
+* `integral_pi_tilted_prod_fiber_mul`: its case of two fiber observables of distinct replicas;
+* `replicaPairAverage_congr_of_forall_ne`: two pair averages agree if their terms agree;
+* `replicaPairAverage_tilted_prod_fiber_mul`: the fiber lemma for the pair average of a product
+  kernel;
 * `replicaPairAverage_tilted_prod_add_fiber_mul`: the same for an energy `D(a) + W(a, b)`, whose
   fiber laws and effective energy are those of `W` alone (up to the term `D(a)`).
 -/
@@ -40,16 +39,34 @@ namespace MeasureTheory
 
 variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
 
-/-- **The exponential weight times an observable integrates to the partition function times the
-Gibbs mean.** For every measure `ν` and every energy `E` with nonzero partition function
-`∫ exp E dν` (no integrability, measurability or probability hypothesis is needed). -/
-theorem integral_tilted_fiber_mul {ν : Measure B} {E : B → ℝ}
-    (hZ : ∫ b, Real.exp (E b) ∂ν ≠ 0) (h : B → ℝ) :
-    ∫ b, Real.exp (E b) * h b ∂ν =
-      (∫ b, Real.exp (E b) ∂ν) * ∫ b, h b ∂ν.tilted E := by
-  rw [integral_tilted]
-  simp only [smul_eq_mul, div_eq_inv_mul, mul_assoc]
-  rw [integral_const_mul, ← mul_assoc, mul_inv_cancel₀ hZ, one_mul]
+/-- **Fiber lemma for a product of observables.** Given the `A`-coordinates, the `B`-coordinates of
+the replicas are independent, so the average of `(∏ r, g r (x r)) Φ(a)` under the product Gibbs law
+is the average of the product of the fiber means and `Φ(a)` under the effective Gibbs law of
+`a ↦ log ∫ exp E(a, b) dν(b)`. -/
+theorem integral_pi_tilted_prod_prod_mul {R : Type*} [Fintype R]
+    {μ : Measure A} [IsFiniteMeasure μ] {ν : Measure B} [IsProbabilityMeasure ν]
+    {E : A × B → ℝ} (hE : Measurable E) {C : ℝ} (hC : ∀ x, E x ≤ C) {Φ : (R → A) → ℝ}
+    (hΦ : Measurable Φ) {CΦ : ℝ} (hΦb : ∀ a, |Φ a| ≤ CΦ) {g : R → A × B → ℝ}
+    (hg : ∀ r, Measurable (g r)) {H : ℝ} (hb : ∀ r x, |g r x| ≤ H) :
+    ∫ x : R → A × B, (∏ r, g r (x r)) * Φ (fun r => (x r).1)
+        ∂(Measure.pi fun _ => (μ.prod ν).tilted E) =
+      ∫ a : R → A, (∏ r, ∫ b, g r (a r, b) ∂ν.tilted fun b => E (a r, b)) * Φ a
+        ∂(Measure.pi fun _ => μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) := by
+  have hi : Integrable (fun σ : R → A × B =>
+      (∏ r, (g r (σ r) * Real.exp (E (σ r)))) • Φ (fun r => (σ r).1))
+      (Measure.pi fun _ : R => μ.prod ν) := by
+    refine integrable_of_measurable_bound (M := (H * Real.exp C) ^ Fintype.card R * CΦ)
+      ((by fun_prop : Measurable fun σ : R → A × B => ∏ r, (g r (σ r) * Real.exp (E (σ r)))).smul
+        (hΦ.comp (by fun_prop : Measurable fun (σ : R → A × B) r => (σ r).1))) fun σ => ?_
+    rw [smul_eq_mul]
+    refine abs_mul_le_mul_of_abs_le ?_ (hΦb _)
+    refine (Finset.abs_prod_le_pow_card Finset.univ (C := H * Real.exp C) fun r _ =>
+      abs_mul_le_mul_of_abs_le (hb r _) ?_).trans_eq (by simp)
+    rw [abs_of_pos (Real.exp_pos _)]
+    exact Real.exp_le_exp.2 (hC _)
+  have key := integral_pi_tilted_prod_mul_prod_eq_integral_fst (μ := μ) (ν := ν)
+    (integrable_exp_of_ae_le hE.aemeasurable (ae_of_all _ hC)) (f := Φ) (g := g) hi
+  simpa only [integral_tilted_eq_div, smul_eq_mul] using key
 
 /-- **Two-replica fiber lemma.** For distinct replicas `i ≠ j`, the `(i, j)` fibers are
 conditionally independent given the `A`-coordinates, so the joint expectation of
@@ -67,87 +84,28 @@ theorem integral_pi_tilted_prod_fiber_mul {R : Type*} [Fintype R]
           ∫ b, h₂ (a j, b) ∂ν.tilted fun b => E (a j, b))
         ∂(Measure.pi fun _ => μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) := by
   classical
-  obtain ⟨Z, hZdef⟩ : ∃ Z : A → ℝ, Z = fun a => ∫ b, Real.exp (E (a, b)) ∂ν := ⟨_, rfl⟩
-  have hEa : ∀ a, Measurable fun b => E (a, b) := fun a => hE.comp measurable_prodMk_left
-  have hZpos : ∀ a, 0 < Z a := fun a => by
-    rw [hZdef]
-    exact integral_exp_pos_of_ae_le (hEa a).aemeasurable (ae_of_all _ fun b => hC _)
-  obtain ⟨m₁, hm₁def⟩ : ∃ m : A → ℝ,
-      m = fun a => ∫ b, h₁ (a, b) ∂ν.tilted fun b => E (a, b) := ⟨_, rfl⟩
-  obtain ⟨m₂, hm₂def⟩ : ∃ m : A → ℝ,
-      m = fun a => ∫ b, h₂ (a, b) ∂ν.tilted fun b => E (a, b) := ⟨_, rfl⟩
-  have hm₁ : ∀ a, ∫ b, h₁ (a, b) * Real.exp (E (a, b)) ∂ν = Z a * m₁ a := fun a => by
-    simp_rw [mul_comm (h₁ _)]
-    rw [hZdef, hm₁def]
-    exact integral_tilted_fiber_mul (integral_exp_pos_of_ae_le (hEa a).aemeasurable
-      (ae_of_all _ fun b => hC _)).ne' (fun b => h₁ (a, b))
-  have hm₂ : ∀ a, ∫ b, h₂ (a, b) * Real.exp (E (a, b)) ∂ν = Z a * m₂ a := fun a => by
-    simp_rw [mul_comm (h₂ _)]
-    rw [hZdef, hm₂def]
-    exact integral_tilted_fiber_mul (integral_exp_pos_of_ae_le (hEa a).aemeasurable
-      (ae_of_all _ fun b => hC _)).ne' (fun b => h₂ (a, b))
-  -- the weights `g r = (if r = i then h₁ else 1) * (if r = j then h₂ else 1)`
-  obtain ⟨g, hgdef⟩ : ∃ g : R → A × B → ℝ, g = fun r x =>
-      (if r = i then h₁ x else 1) * (if r = j then h₂ x else 1) := ⟨_, rfl⟩
-  have hprod : ∀ σ : R → A × B, ∏ r, g r (σ r) = h₁ (σ i) * h₂ (σ j) := fun σ => by
-    rw [hgdef]
-    simp only
-    rw [Finset.prod_mul_distrib, Finset.prod_ite_eq' Finset.univ i (fun r => h₁ (σ r)),
-      Finset.prod_ite_eq' Finset.univ j (fun r => h₂ (σ r))]
-    simp
-  have hgm : ∀ r, Measurable (g r) := fun r => by
-    rw [hgdef]
-    by_cases hri : r = i <;> by_cases hrj : r = j <;> simp only [hri, hrj, ite_true, ite_false] <;>
-      fun_prop
-  have hgb : ∀ r x, |g r x| ≤ max H 1 * max H 1 := fun r x => by
-    have h1 : |if r = i then h₁ x else 1| ≤ max H 1 := by
-      split_ifs
-      · exact (hb₁ x).trans (le_max_left _ _)
-      · simp
-    have h2 : |if r = j then h₂ x else 1| ≤ max H 1 := by
-      split_ifs
-      · exact (hb₂ x).trans (le_max_left _ _)
-      · simp
-    rw [hgdef, abs_mul]
-    exact mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1)
-  have hE' : Integrable (fun p => Real.exp (E p)) (μ.prod ν) :=
-    integrable_exp_of_ae_le hE.aemeasurable (ae_of_all _ hC)
-  have hi : Integrable (fun σ : R → A × B =>
-      (∏ r, (g r (σ r) * Real.exp (E (σ r)))) • Φ (fun r => (σ r).1))
-      (Measure.pi fun _ : R => μ.prod ν) := by
-    refine integrable_of_measurable_bound (M := (max H 1 * max H 1 * Real.exp C) ^ Fintype.card R *
-      CΦ) ?_ fun σ => ?_
-    · exact (Finset.measurable_prod _ fun r _ => ((hgm r).mul (Real.measurable_exp.comp hE)).comp
-        (measurable_pi_apply r)).smul (hΦ.comp (measurable_pi_iff.2 fun r =>
-          measurable_fst.comp (measurable_pi_apply r)))
-    · rw [smul_eq_mul, abs_mul]
-      refine mul_le_mul ?_ (hΦb _) (abs_nonneg _) (by positivity)
-      refine (Finset.abs_prod_le_pow_card Finset.univ
-        (C := max H 1 * max H 1 * Real.exp C) fun r _ => ?_).trans_eq (by simp)
-      rw [abs_mul, abs_of_pos (Real.exp_pos _)]
-      exact mul_le_mul (hgb r _) (Real.exp_le_exp.2 (hC _)) (Real.exp_pos _).le (by positivity)
-  have key := integral_pi_tilted_prod_mul_prod_eq_integral_fst (μ := μ) (ν := ν) hE' (f := Φ)
-    (g := g) hi
-  simp only [hprod, smul_eq_mul] at key
-  rw [show (fun σ : R → A × B => Φ (fun r => (σ r).1) * (h₁ (σ i) * h₂ (σ j))) =
-    fun σ => h₁ (σ i) * h₂ (σ j) * Φ (fun r => (σ r).1) from funext fun σ => mul_comm _ _]
-  refine key.trans (integral_congr_ae (ae_of_all _ fun a => ?_))
-  have hZ1 : ∀ a, ∫ b, Real.exp (E (a, b)) ∂ν = Z a := fun a => by rw [hZdef]
-  have hG : ∀ r, (∫ b, g r (a r, b) * Real.exp (E (a r, b)) ∂ν) / ∫ b, Real.exp (E (a r, b)) ∂ν =
-      (if r = i then m₁ (a r) else 1) * (if r = j then m₂ (a r) else 1) := fun r => by
-    rw [hZ1, div_eq_iff (hZpos _).ne']
+  have hprob (a : A) : IsProbabilityMeasure (ν.tilted fun b => E (a, b)) :=
+    isProbabilityMeasure_tilted_of_ae_le (hE.comp measurable_prodMk_left).aemeasurable
+      (ae_of_all _ fun b => hC _)
+  obtain ⟨g, hgi, hgj, hg⟩ : ∃ g : R → A × B → ℝ, g i = h₁ ∧ g j = h₂ ∧
+      ∀ r, r ≠ i ∧ r ≠ j → g r = 1 :=
+    ⟨fun r => if r = i then h₁ else if r = j then h₂ else 1, by simp, by simp [hij.symm],
+      fun r hr => by simp [hr.1, hr.2]⟩
+  have hr (r : R) : Measurable (g r) ∧ ∀ x, |g r x| ≤ max H 1 := by
     by_cases hri : r = i
-    · subst hri
-      simp only [hgdef, ite_true, hij, ite_false, mul_one]
-      rw [hm₁, mul_comm]
-    · by_cases hrj : r = j
-      · subst hrj
-        simp only [hgdef, hri, ite_true, ite_false, one_mul]
-        rw [hm₂, mul_comm]
-      · simp only [hgdef, hri, hrj, ite_false, one_mul, mul_one]
-        exact hZ1 _
-  simp only [hG, Finset.prod_mul_distrib, Finset.prod_ite_eq', Finset.mem_univ, ite_true]
-  rw [mul_comm, hm₁def, hm₂def]
+    · subst hri; exact hgi ▸ ⟨hh₁, fun x => (hb₁ x).trans (le_max_left _ _)⟩
+    by_cases hrj : r = j
+    · subst hrj; exact hgj ▸ ⟨hh₂, fun x => (hb₂ x).trans (le_max_left _ _)⟩
+    · exact hg r ⟨hri, hrj⟩ ▸ ⟨measurable_const, fun x => by simp⟩
+  have key := integral_pi_tilted_prod_prod_mul (μ := μ) (ν := ν) hE hC hΦ hΦb
+    (fun r => (hr r).1) fun r => (hr r).2
+  have h1 (x : R → A × B) : ∏ r, g r (x r) = h₁ (x i) * h₂ (x j) := by
+    rw [Fintype.prod_eq_mul i j hij fun r hr => by rw [hg r hr, Pi.one_apply], hgi, hgj]
+  have h2 (a : R → A) : ∏ r, ∫ b, g r (a r, b) ∂ν.tilted (fun b => E (a r, b)) =
+      (∫ b, h₁ (a i, b) ∂ν.tilted fun b => E (a i, b)) *
+        ∫ b, h₂ (a j, b) ∂ν.tilted fun b => E (a j, b) := by
+    rw [Fintype.prod_eq_mul i j hij fun r hr => by simp [hg r hr], hgi, hgj]
+  simpa only [h1, h2, mul_comm (Φ _)] using key
 
 /-- The fiber average `a ↦ ∫ h(a, b) dν_a(b)` over the Gibbs laws of `E(a, ·)` is measurable. -/
 theorem measurable_integral_tilted_prod_right {ν : Measure B} [IsProbabilityMeasure ν]
@@ -161,6 +119,30 @@ theorem measurable_integral_tilted_prod_right {ν : Measure B} [IsProbabilityMea
   exact ((((Real.measurable_exp.comp hE).mul hh).stronglyMeasurable.integral_prod_right'
     (ν := ν)).measurable).div
     ((Real.measurable_exp.comp hE).stronglyMeasurable.integral_prod_right' (ν := ν)).measurable
+
+/-- **Two pair averages agree if their terms agree.** The average `replicaPairAverage` is a linear
+combination of the integrals of `f(τ) U(τ i, τ j)` with `i ≠ j`, so two of them are equal, also on
+different spaces, if these integrals are. -/
+theorem replicaPairAverage_congr_of_forall_ne {α β R : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [Fintype R] [LinearOrder R] {G : Measure α} {G' : Measure β}
+    {f : (R → α) → ℝ} {f' : (R → β) → ℝ} {U : α → α → ℝ} {U' : β → β → ℝ}
+    (hi : ∀ i j, i ≠ j → Integrable (fun τ : Option (Option R) → α =>
+      f (fun r => τ (some (some r))) * U (τ i) (τ j)) (Measure.pi fun _ => G))
+    (hi' : ∀ i j, i ≠ j → Integrable (fun τ : Option (Option R) → β =>
+      f' (fun r => τ (some (some r))) * U' (τ i) (τ j)) (Measure.pi fun _ => G'))
+    (h : ∀ i j, i ≠ j →
+      ∫ τ : Option (Option R) → α, f (fun r => τ (some (some r))) * U (τ i) (τ j)
+        ∂(Measure.pi fun _ => G) =
+      ∫ τ : Option (Option R) → β, f' (fun r => τ (some (some r))) * U' (τ i) (τ j)
+        ∂(Measure.pi fun _ => G')) :
+    replicaPairAverage G f U = replicaPairAverage G' f' U' := by
+  have hlt (p : R × R) (hp : p ∈ Finset.univ.filter fun p : R × R => p.1 < p.2) :=
+    h (some (some p.1)) (some (some p.2)) (by simpa using (Finset.mem_filter.1 hp).2.ne)
+  have hnew (r : R) := h (some (some r)) (some none) (by simp)
+  simp only [replicaPairAverage_eq_combination _ _ _ hi,
+    replicaPairAverage_eq_combination _ _ _ hi']
+  rw [Finset.sum_congr rfl hlt, Finset.sum_congr rfl fun r _ => hnew r,
+    h (some none) none (by simp)]
 
 /-- **Pair averages of fiber observables.** For a kernel `H₁(x) H₂(y)` of the extended states
 (spin state and auxiliary coordinate) and an observable of the first coordinates only, the pair
@@ -178,68 +160,32 @@ theorem replicaPairAverage_tilted_prod_fiber_mul {R : Type*} [Fintype R] [Linear
       replicaPairAverage (μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) f
         (fun a a' => (∫ b, H₁ (a, b) ∂ν.tilted fun b => E (a, b)) *
           ∫ b, H₂ (a', b) ∂ν.tilted fun b => E (a', b)) := by
-  have hi : Integrable (fun x => Real.exp (E x)) (μ.prod ν) :=
-    integrable_exp_of_ae_le hE.aemeasurable (ae_of_all _ hC)
+  have hi := integrable_exp_of_ae_le (μ := μ.prod ν) hE.aemeasurable (ae_of_all _ hC)
   have hprod₁ : IsProbabilityMeasure ((μ.prod ν).tilted E) := isProbabilityMeasure_tilted hi
+  -- the tilt of `μ` is a probability measure
   have hmap := map_fst_tilted_prod hi
-  have hmeas₁ (i j : Option (Option R)) : Measurable fun τ : Option (Option R) → A × B =>
-      f (fun r => (τ (some (some r))).1) * (H₁ (τ i) * H₂ (τ j)) :=
-    (hf.comp (measurable_pi_iff.2 fun r =>
-      measurable_fst.comp (measurable_pi_apply (some (some r))))).mul
-      ((hH₁.comp (measurable_pi_apply i)).mul (hH₂.comp (measurable_pi_apply j)))
-  have hm₁ := measurable_integral_tilted_prod_right (ν := ν) hE hH₁
-  have hm₂ := measurable_integral_tilted_prod_right (ν := ν) hE hH₂
-  have hmeas₂ (i j : Option (Option R)) : Measurable fun τ : Option (Option R) → A =>
-      f (fun r => τ (some (some r))) * ((∫ b, H₁ (τ i, b) ∂ν.tilted (fun b => E (τ i, b))) *
-        ∫ b, H₂ (τ j, b) ∂ν.tilted (fun b => E (τ j, b))) :=
-    (hf.comp (measurable_pi_iff.2 fun r => measurable_pi_apply (some (some r)))).mul
-      ((hm₁.comp (measurable_pi_apply i)).mul (hm₂.comp (measurable_pi_apply j)))
+  have hprod₂ : IsProbabilityMeasure
+      (μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) :=
+    hmap ▸ inferInstance
   have hprobν (a : A) : IsProbabilityMeasure (ν.tilted fun b => E (a, b)) :=
     isProbabilityMeasure_tilted_of_ae_le (hE.comp measurable_prodMk_left).aemeasurable
       (ae_of_all _ fun b => hC _)
-  have hbm₁ (a : A) : |∫ b, H₁ (a, b) ∂ν.tilted fun b => E (a, b)| ≤ H :=
-    abs_integral_le_of_forall_abs_le _ fun b => hb₁ _
-  have hbm₂ (a : A) : |∫ b, H₂ (a, b) ∂ν.tilted fun b => E (a, b)| ≤ H :=
-    abs_integral_le_of_forall_abs_le _ fun b => hb₂ _
-  have hbdd : ∀ {x y z : ℝ}, |x| ≤ Cf → |y| ≤ H → |z| ≤ H → |x * (y * z)| ≤ Cf * (H * H) :=
-    fun hx hy hz => by
-      rw [abs_mul, abs_mul]
-      exact mul_le_mul hx (mul_le_mul hy hz (abs_nonneg _) ((abs_nonneg _).trans hy))
-        (by positivity) ((abs_nonneg _).trans hx)
-  have T1 := integral_replicaPairAverage_eq_combination (Ω := Unit) (R := R)
-    (Measure.dirac ()) (fun _ => (μ.prod ν).tilted E)
-    (fun σ : R → A × B => f (fun r => (σ r).1)) (fun _ X Y => H₁ X * H₂ Y)
-    (fun i j _ => integrable_of_measurable_bound (hmeas₁ i j) (M := Cf * (H * H)) fun τ =>
-      hbdd (hfb _) (hb₁ _) (hb₂ _))
-    (fun i j => Integrable.of_finite)
-  have T2 := integral_replicaPairAverage_eq_combination (Ω := Unit) (R := R)
-    (Measure.dirac ()) (fun _ => μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) f
-    (fun _ a a' => (∫ b, H₁ (a, b) ∂ν.tilted fun b => E (a, b)) *
-          ∫ b, H₂ (a', b) ∂ν.tilted fun b => E (a', b))
-    (fun i j _ => integrable_of_measurable_bound (hmeas₂ i j) (M := Cf * (H * H)) fun τ =>
-      hbdd (hfb _) (hbm₁ _) (hbm₂ _))
-    (fun i j => Integrable.of_finite)
-  simp only [integral_dirac] at T1 T2
-  have hT : ∀ i j : Option (Option R), i ≠ j →
-      ∫ τ : Option (Option R) → A × B, f (fun r => (τ (some (some r))).1) * (H₁ (τ i) * H₂ (τ j))
-        ∂(Measure.pi fun _ => (μ.prod ν).tilted E) =
-      ∫ τ : Option (Option R) → A, f (fun r => τ (some (some r))) *
-        ((∫ b, H₁ (τ i, b) ∂ν.tilted fun b => E (τ i, b)) *
-          ∫ b, H₂ (τ j, b) ∂ν.tilted fun b => E (τ j, b))
-        ∂(Measure.pi fun _ => μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) :=
-    fun i j hij => integral_pi_tilted_prod_fiber_mul hE hC hij
-      (Φ := fun a => f (fun r => a (some (some r))))
-      (hf.comp (measurable_pi_iff.2 fun r => measurable_pi_apply (some (some r))))
-      (CΦ := Cf) (fun a => hfb _) hH₁ hH₂ hb₁ hb₂
-  rw [T1, T2]
-  refine congrArg₂ (· + ·) (congrArg₂ (· - ·) (Finset.sum_congr rfl fun p hp => hT _ _ ?_)
-    (congrArg₂ (· * ·) rfl (Finset.sum_congr rfl fun r _ => hT _ _ ?_)))
-    (congrArg₂ (· * ·) rfl (hT _ _ ?_))
-  · intro h
-    exact (ne_of_lt (Finset.mem_filter.1 hp).2)
-      (Option.some_injective _ (Option.some_injective _ h))
-  · simp
-  · simp
+  have hm₁ := measurable_integral_tilted_prod_right (ν := ν) hE hH₁
+  have hm₂ := measurable_integral_tilted_prod_right (ν := ν) hE hH₂
+  have hfm : Measurable fun a : Option (Option R) → A => f (fun r => a (some (some r))) :=
+    hf.comp (by fun_prop)
+  refine replicaPairAverage_congr_of_forall_ne (fun i j _ => ?_) (fun i j _ => ?_) fun i j hij =>
+    integral_pi_tilted_prod_fiber_mul hE hC hij hfm (fun a => hfb _) hH₁ hH₂ hb₁ hb₂
+  · exact integrable_of_measurable_bound (M := Cf * (H * H))
+      ((hfm.comp (g := fun a : Option (Option R) → A => f (fun r => a (some (some r))))
+        (f := fun τ : Option (Option R) → A × B => fun o => (τ o).1) (by fun_prop)).mul
+        ((hH₁.comp (measurable_pi_apply i)).mul (hH₂.comp (measurable_pi_apply j)))) fun τ =>
+      abs_mul_le_mul_of_abs_le (hfb _) (abs_mul_le_mul_of_abs_le (hb₁ _) (hb₂ _))
+  · exact integrable_of_measurable_bound (M := Cf * (H * H))
+      (hfm.mul ((hm₁.comp (measurable_pi_apply i)).mul (hm₂.comp (measurable_pi_apply j))))
+      fun τ => abs_mul_le_mul_of_abs_le (hfb _) (abs_mul_le_mul_of_abs_le
+        (abs_integral_le_of_forall_abs_le _ fun b => hb₁ _)
+        (abs_integral_le_of_forall_abs_le _ fun b => hb₂ _))
 
 /-- **Pair averages of fiber observables, additively split energy.** For the energy
 `D(a) + W(a, b)` on `A × B`, with `D` and `W` bounded above, the pair average of the product

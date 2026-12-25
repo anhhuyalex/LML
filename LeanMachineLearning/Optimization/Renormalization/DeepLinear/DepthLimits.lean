@@ -43,7 +43,7 @@ linearly for `C_W = 1` and diverges for `C_W > 1`.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Filter
+open Matrix MeasureTheory ProbabilityTheory Filter
 open scoped NNReal Topology
 
 namespace NeuralNetwork
@@ -122,7 +122,9 @@ theorem tendsto_prod_widthMomentFactor (k : ℕ) {L : I → List ℕ} {r : ℝ}
     tendsto_prod_one_add_div_of_tendsto_sum_inv (2 * s) hL hr
   have hsum : ∑ s ∈ Finset.range k, 2 * (s : ℝ) = (k : ℝ) * (k - 1 : ℕ) := by
     rw [← Finset.mul_sum, mul_comm]
-    rw [← Nat.cast_sum, ← Nat.cast_ofNat, ← Nat.cast_mul, Finset.sum_range_id_mul_two, Nat.cast_mul]
+    have h2 : (((∑ i ∈ Finset.range k, i) * 2 : ℕ) : ℝ) = (k * (k - 1) : ℕ) :=
+      congrArg _ (Finset.sum_range_id_mul_two k)
+    simpa only [Nat.cast_mul, Nat.cast_sum, Nat.cast_ofNat] using h2
   rw [← Real.exp_sum, ← Finset.sum_mul, hsum] at h
   refine h.congr fun i => ?_
   induction L i with
@@ -263,8 +265,8 @@ theorem tendsto_covariance_eval_linear_of_lt_one (hS : ∀ i, ∀ k ∈ (S i).hi
       ((q.biasVariance : ℝ) / (1 - q.weightVariance))
   rw [zero_mul, zero_add] at h
   refine h.congr fun i => ?_
-  rw [(S i).covariance_eval_linear _ (hS i), ite_eq_left rfl, layerVariance_const_of_ne_one q hq.ne,
-    Function.comp_apply, (S i).depth_eq_length_hiddenWidths_add_one]
+  simp only [Function.comp_apply, (S i).depth_eq_length_hiddenWidths_add_one]
+  rw [(S i).covariance_eval_linear _ (hS i), ite_eq_left rfl, layerVariance_const_of_ne_one q hq.ne]
 
 /-- **The critical line `C_W = 1`.** The covariance of two outputs is the normalized Gram matrix of
 the inputs plus the depth times the bias variance. -/
@@ -291,13 +293,13 @@ theorem tendsto_abs_covariance_eval_linear_of_one_lt
     (abs_pos.2 (sub_ne_zero.2 hab))
   refine tendsto_atTop_mono (fun i => ?_) (tendsto_atTop_add_const_right l
     (-|(q.biasVariance : ℝ) / (1 - q.weightVariance)|) h)
+  simp only [Function.comp_apply, (S i).depth_eq_length_hiddenWidths_add_one]
   rw [(S i).covariance_eval_linear _ (hS i), ite_eq_left rfl,
-    layerVariance_const_of_ne_one q hq.ne', Function.comp_apply,
-    (S i).depth_eq_length_hiddenWidths_add_one]
+    layerVariance_const_of_ne_one q hq.ne']
   have h1 := abs_sub_abs_le_abs_sub ((q.weightVariance : ℝ) ^ ((S i).hiddenWidths.length + 1) *
     (normalizedGram D a b - q.biasVariance / (1 - q.weightVariance)))
       (-((q.biasVariance : ℝ) / (1 - q.weightVariance)))
-  rw [abs_mul, abs_pow, NNReal.abs_eq, abs_neg, sub_neg_eq_add] at h1
+  simp only [abs_mul, abs_pow, NNReal.abs_eq, abs_neg, sub_neg_eq_add] at h1
   exact h1
 
 /-- The even joint moments for `h` hidden layers of equal width `w`, with constant weight variance

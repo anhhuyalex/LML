@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverage
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Ratios of exponential averages over the hypercube
@@ -58,8 +58,7 @@ theorem abs_exp_update_sub_div_two_le {E : (ι → ℤˣ) → κ → ℝ} {o : �
   have h2 := hE i η (-1) (η i) ε
   have h3 := hE i η 1 (-1) ε
   rw [Function.update_eq_self] at h1 h2
-  have h := Real.abs_exp_sub_exp_le_of_abs_le (u := E (Function.update η i 1) ε - E η ε)
-    (v := E (Function.update η i (-1)) ε - E η ε) (M := o i) h1 h2
+  have h := Real.abs_exp_sub_exp_le (le_of_abs_le h1) (le_of_abs_le h2)
   have hsplit : Real.exp (E (Function.update η i 1) ε) -
       Real.exp (E (Function.update η i (-1)) ε) =
       Real.exp (E η ε) * (Real.exp (E (Function.update η i 1) ε - E η ε) -

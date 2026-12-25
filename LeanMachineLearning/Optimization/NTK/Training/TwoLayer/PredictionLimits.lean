@@ -39,6 +39,23 @@ attribute [local instance]
 
 @[expose] public section
 
+/-- A small positive number `e ≤ 1` with `a e ≤ ε`. -/
+private lemma exists_pos_le_one_mul_le {a ε : ℝ} (ha : 0 ≤ a) (hε : 0 < ε) :
+    ∃ e : ℝ, 0 < e ∧ e ≤ 1 ∧ a * e ≤ ε := by
+  obtain ⟨e, he, h⟩ := exists_pos_mul_lt hε a
+  exact ⟨min 1 e, lt_min one_pos he, min_le_left _ _,
+    (mul_le_mul_of_nonneg_left (min_le_right _ _) ha).trans h.le⟩
+
+/-- An exponentially decaying quantity is at most `ε` from some nonnegative time on. -/
+private lemma exists_nonneg_mul_exp_neg_le (B : ℝ) {ν ε : ℝ} (hν : 0 < ν) (hε : 0 < ε) :
+    ∃ S : ℝ, 0 ≤ S ∧ B * Real.exp (-ν * S) ≤ ε := by
+  have h : Filter.Tendsto (fun S : ℝ => B * Real.exp (-ν * S)) Filter.atTop (nhds 0) := by
+    simpa using (Real.tendsto_exp_atBot.comp
+      (Filter.tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.2 hν))).const_mul B
+  obtain ⟨S, hS, hSε⟩ :=
+    ((Filter.eventually_ge_atTop 0).and (h.eventually (gt_mem_nhds hε))).exists
+  exact ⟨S, hS, hSε.le⟩
+
 /-- **Actual residual vs. frozen matrix-exponential residual, in probability.** If the trajectories
 `θ n p` solve the gradient-flow ODE for almost every initialization, then at each fixed time `t ≥ 0`
 the trained residual `r_n(t)` and the frozen residual `exp(-(t / m) K_∞) r_n(0)` are asymptotically
@@ -66,129 +83,177 @@ theorem tendsto_measure_residual_sub_matrix_exp_finite_horizon
               (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y (packParams p.1 p.2)).ofLp) :
             EuclideanSpace ℝ (Fin m))‖})
       Filter.atTop (nhds 0) := by
-  rw [ENNReal.tendsto_nhds_zero]
-  intro κ hκ
-  obtain ⟨c, hc, hcκ⟩ := exists_pos_real_ofReal_le hκ
   have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
-  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j with hXs
+  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j
   have hφ := hact.differentiable
-  have hC₁_bdd := hact.deriv_bdd
-  have hderiv_lip := hact.deriv_lip
-  have hmeasφ : Measurable φ := hφ.continuous.measurable
-  obtain ⟨-, -, -, hderiv_meas⟩ := activation_regularity_of_bounds φ C₁ C₂ hC₁_bdd hderiv_lip hφ
   obtain ⟨hL2, hL2mul, hdL2, hdL2mul⟩ := activation_memLp_two hact (d := d)
-  have hφ_out_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ Xs α)) 2 (Measure.pi fun _ : Fin d =>
-      gaussianReal 0 1) :=
-    fun α => hL2 (Xs α)
-  have hdφ_out_L2 : ∀ α, MemLp (fun w => deriv φ (w ⬝ᵥ Xs α)) 2 (Measure.pi fun _ : Fin d =>
-      gaussianReal 0 1) :=
-    fun α => hdL2 (Xs α)
-  have hφ_L2 : ∀ α β : Fin m,
-      MemLp (fun w => φ (w ⬝ᵥ Xs α) * φ (w ⬝ᵥ Xs β)) 2 (Measure.pi fun _ : Fin d =>
-          gaussianReal 0 1) :=
-    fun α β => hL2mul (Xs α) (Xs β)
-  have hdφ_L2 : ∀ α β : Fin m,
-      MemLp (fun w => deriv φ (w ⬝ᵥ Xs α) * deriv φ (w ⬝ᵥ Xs β)) 2 (Measure.pi fun _ : Fin d =>
-          gaussianReal 0 1) :=
-    fun α β => hdL2mul (Xs α) (Xs β)
-  have hK_inf : ∀ v : EuclideanSpace ℝ (Fin m),
-      0 ≤ v.ofLp ⬝ᵥ (limitingFullNTKMatrix φ X *ᵥ v.ofLp) :=
-    dotProduct_mulVec_nonneg_of_posSemidef
-      (limitingFullNTKMatrix_posSemidef φ X hmeasφ hderiv_meas hφ_out_L2 hdφ_out_L2)
+  have hK_inf := dotProduct_mulVec_nonneg_of_posSemidef (limitingFullNTKMatrix_posSemidef φ X
+    hφ.continuous.measurable (fun α => hL2 (Xs α)) (fun α => hdL2 (Xs α)))
+  refine tendsto_measure_of_eventually_good_events _ _ hθ_flow fun c hc => ?_
   obtain ⟨R, freezeRate, N, hR, hrate, h⟩ := exists_measurableSet_finite_horizon_kernel_freeze hm φ
     hact X y t ht (δ := min 1 (c / 8)) (ε := c / 4) (lt_min one_pos (by positivity))
     (min_le_left _ _) (by positivity)
   -- Kernel error budget `e`, chosen so that `(1 / m) * (2 e) * R * t < ε₀`.
-  set cst : ℝ := (m : ℝ)⁻¹ * R * t with hcst
-  have hcst_nonneg : 0 ≤ cst := by positivity
-  set e : ℝ := ε₀ / (2 * (cst + 1)) with he_def
-  have he : 0 < e := by positivity
-  have hU := tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hφ hderiv_meas X hφ_L2 hdφ_L2
-    he
+  obtain ⟨e, he, hlt⟩ := exists_pos_mul_lt hε₀ ((m : ℝ)⁻¹ * (2 * R) * t)
   filter_upwards [Filter.eventually_ge_atTop N, hrate.eventually (gt_mem_nhds he),
-    hU.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < c / 4 by positivity)))]
-    with n hn hfr hUn
+    (tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hφ X
+      (fun α β => hL2mul (Xs α) (Xs β)) (fun α β => hdL2mul (Xs α) (Xs β)) he).eventually
+      (gt_mem_nhds (ENNReal.ofReal_pos.2 (half_pos hc)))] with n hn hfr hU
   obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-  have hEc : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real Eᶜ ≤ c / 2 := by
-    rw [probReal_compl_eq_one_sub hEm]
-    have := min_le_right 1 (c / 8)
-    linarith
-  have hnull : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1)) {p | ¬ ForwardGFTrajectory (mseLoss (netFromParams φ n d) Xs y)
-      (packParams p.1 p.2) (θ n p)} = 0 := ae_iff.1 (hθ_flow n)
-  calc ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi
-      fun _ : Fin n => gaussianReal 0 1)) {p | ε₀ ≤ ‖trainingResidual (netFromParams φ n d) Xs y
-          (θ n p t) -
-          (WithLp.toLp 2 ((NormedSpace.exp (-(t / (m : ℝ)) • limitingFullNTKMatrix φ X)) *ᵥ
-            (trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)).ofLp) :
-            EuclideanSpace ℝ (Fin m))‖}
-      ≤ ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi
-          fun _ : Fin n => gaussianReal 0 1)) ((Eᶜ ∪ {p | e ≤ ‖empiricalNTKMatrix (netFromParams φ n
-          d) Xs
-            (packParams p.1 p.2) - limitingFullNTKMatrix φ X‖}) ∪
-          {p | ¬ ForwardGFTrajectory (mseLoss (netFromParams φ n d) Xs y) (packParams p.1 p.2)
-            (θ n p)}) := by
-        refine measure_mono fun p hp => ?_
-        by_contra hcon
-        simp only [Set.mem_union, Set.mem_compl_iff, Set.mem_ofPred_eq, not_or, not_not,
-          not_le] at hcon
-        obtain ⟨⟨hpE, hpU⟩, hflow⟩ := hcon
-        obtain ⟨hres0, hEK⟩ := hEp p hpE
-        have hdiff : ∀ u : ℝ, ∀ β : Fin m, DifferentiableAt ℝ
-            (fun θ' => netFromParams φ n d (Xs β) θ') (θ n p u) := fun u β =>
-          (hasFDerivAt_netFromParams φ n d (Xs β) (θ n p u)
-            fun i => hφ.differentiableAt).differentiableAt
-        have hKb : ∀ u ∈ Set.Icc (0 : ℝ) t,
-            ‖empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p u) -
-              limitingFullNTKMatrix φ X‖ ≤ 2 * e := by
-          intro u hu
-          have h1 := hEK (θ n p) hflow u hu
-          have h2 := norm_sub_le_norm_sub_add_norm_sub
-            (empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p u))
-            (empiricalNTKMatrix (netFromParams φ n d) Xs (packParams p.1 p.2))
-            (limitingFullNTKMatrix φ X)
-          linarith
-        have happrox := residual_sub_matrix_exp_le
-          (fun u => empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p u))
-          (limitingFullNTKMatrix φ X)
-          (fun u => trainingResidual (netFromParams φ n d) Xs y (θ n p u)) (T := t) ht hm'
-          (continuousOn_trainingResidual_comp (netFromParams φ n d) Xs y (s := Set.Icc 0 t)
-            (hflow.continuousOn.mono Set.Icc_subset_Ici_self) fun u _ => hdiff u)
-          (fun u hu => gradient_flow_residual_vector_ode (netFromParams φ n d) Xs y u
-            (hflow.ode u hu.1) (hdiff u))
-          (fun u _ v => dotProduct_mulVec_nonneg_of_posSemidef
-            (empiricalNTKMatrix_posSemidef _ _ _) v) hK_inf hKb t ⟨ht, le_rfl⟩
-        simp only [hflow.init] at happrox
-        have hbound : (m : ℝ)⁻¹ * (2 * e * ‖trainingResidual (netFromParams φ n d) Xs y
-            (packParams p.1 p.2)‖) * t ≤ 2 * e * cst := by
-          rw [hcst]
-          have : 0 ≤ e := he.le
-          calc (m : ℝ)⁻¹ * (2 * e * ‖trainingResidual (netFromParams φ n d) Xs y
-                (packParams p.1 p.2)‖) * t ≤ (m : ℝ)⁻¹ * (2 * e * R) * t := by gcongr
-            _ = 2 * e * ((m : ℝ)⁻¹ * R * t) := by ring
-        have hlt : 2 * e * cst < ε₀ := by
-          rw [he_def]
-          have hpos : 0 < cst + 1 := by linarith
-          rw [show 2 * (ε₀ / (2 * (cst + 1))) * cst = ε₀ * (cst / (cst + 1)) by
-            field_simp]
-          have : cst / (cst + 1) < 1 := (div_lt_one hpos).2 (by linarith)
-          nlinarith
-        rw [Set.mem_ofPred_eq] at hp
-        linarith [hp, happrox, hbound, hlt]
-    _ ≤ ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi
-        fun _ : Fin n => gaussianReal 0 1)) (Eᶜ ∪ {p | e ≤ ‖empiricalNTKMatrix
-            (netFromParams φ n d) Xs
-            (packParams p.1 p.2) - limitingFullNTKMatrix φ X‖}) + 0 := by
-        rw [← hnull]; exact measure_union_le _ _
-    _ ≤ ENNReal.ofReal (c / 2) + ENNReal.ofReal (c / 4) := by
-        rw [add_zero]
-        refine (measure_union_le _ _).trans (add_le_add ?_ hUn.le)
-        exact measure_le_ofReal_of_measureReal_le _ hEc
-    _ ≤ κ := by
-        rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
-        exact (ENNReal.ofReal_le_ofReal (by linarith)).trans hcκ
+  refine ⟨E ∩ {p | e ≤ ‖empiricalNTKMatrix (netFromParams φ n d) Xs (packParams p.1 p.2) -
+    limitingFullNTKMatrix φ X‖}ᶜ, (measureReal_compl_inter_le _ _ _).trans
+      ((add_le_add ?_ ?_).trans_eq (add_halves c)), ?_⟩
+  · rw [probReal_compl_eq_one_sub hEm]
+    linarith [min_le_right 1 (c / 8)]
+  · rw [compl_compl]
+    exact ENNReal.toReal_le_of_le_ofReal (half_pos hc).le hU.le
+  rintro p ⟨hpE, hpU⟩ hflow hbad
+  obtain ⟨hres0, hEK⟩ := hEp p hpE
+  have hdiff : ∀ (u : ℝ) (β : Fin m), DifferentiableAt ℝ
+      (fun θ' => netFromParams φ n d (Xs β) θ') (θ n p u) := fun u β =>
+    (hasFDerivAt_netFromParams φ n d (Xs β) _ fun _ => hφ.differentiableAt).differentiableAt
+  have happrox := residual_sub_matrix_exp_le
+    (fun u => empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p u)) (limitingFullNTKMatrix φ X)
+    (fun u => trainingResidual (netFromParams φ n d) Xs y (θ n p u)) (T := t) (ε_K := e + e) ht hm'
+    (continuousOn_trainingResidual_comp (netFromParams φ n d) Xs y
+      (hflow.continuousOn.mono Set.Icc_subset_Ici_self) fun u _ => hdiff u)
+    (fun u hu => gradient_flow_residual_vector_ode (netFromParams φ n d) Xs y u
+      (hflow.ode u hu.1) (hdiff u))
+    (fun u _ v => dotProduct_mulVec_nonneg_of_posSemidef (empiricalNTKMatrix_posSemidef _ _ _) v)
+    hK_inf (fun u hu => (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans
+      (add_le_add ((hEK (θ n p) hflow u hu).trans hfr.le) (not_le.1 hpU).le)) t ⟨ht, le_rfl⟩
+  simp only [hflow.init] at happrox
+  refine (hbad.trans happrox).not_gt (lt_of_le_of_lt ?_ hlt)
+  calc _ ≤ (m : ℝ)⁻¹ * ((e + e) * R) * t := by gcongr
+    _ = _ := by ring
+
+/-- `L (L⁻¹ v) = v` for an invertible matrix `L`. -/
+private lemma mulVec_inv_mulVec {m : ℕ} {L : Matrix (Fin m) (Fin m) ℝ} (hL : IsUnit L)
+    (v : Fin m → ℝ) : L *ᵥ (L⁻¹ *ᵥ v) = v := by
+  rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).1 hL),
+    Matrix.one_mulVec]
+
+/-- The error bound of `abs_inner_displacement_add_frozenPrediction_le`, linearly in the drifts:
+with `g ≤ G` and `r ≤ R`, it is at most a constant times the sum of the Jacobian drift `j`, the
+kernel drift `k` and the initialization error `e`. -/
+private lemma frozenPrediction_error_le {t T a g G r R b j k e : ℝ} (hT : 0 ≤ T) (ht : t ≤ T)
+    (ha : 0 ≤ a) (hG : 0 ≤ G) (hg0 : 0 ≤ g) (hg : g ≤ G) (hr0 : 0 ≤ r) (hr : r ≤ R)
+    (hb : 0 ≤ b) (hj : 0 ≤ j) (hk : 0 ≤ k) (he : 0 ≤ e) :
+    t * (a * (g * j * r + e * r + b * (a * ((k + e) * r) * T))) ≤
+      (T * (a * (G * R)) + T * (a * R) + T * (a * (b * (a * R * T)))) * (j + k + e) := by
+  have hR : 0 ≤ R := hr0.trans hr
+  have h0 : 0 ≤ T * (a * (G * R)) * (k + e) + T * (a * R) * (j + k) +
+      T * (a * (b * (a * R * T))) * j := by positivity
+  calc _ ≤ T * (a * (G * j * R + e * R + b * (a * ((k + e) * R) * T))) := by gcongr
+    _ ≤ _ := le_of_sub_nonneg (h0.trans_eq (by ring))
+
+/-- **Frozen prediction on a window.** Let `L'` be a matrix whose leading block `L` is positive
+semidefinite and invertible, and let `k_inf` be the last row of `L'` without its last entry. There
+is a constant `A`, depending only on `L'`, `T` and `R`, such that for every model `f` and every
+gradient flow on `[0, T]` with initial residual at most `R`, the linearized change of the prediction
+at `xs` differs from the kernel prediction with `L` and `k_inf` by at most `A (j + k + e)`. Here `j`
+and `k` bound the drifts of the Jacobian and of the training kernel, and `e ≤ 1` bounds the distance
+between `L'` and the initial kernel of the extended dataset `(Xs, xs)`. -/
+private lemma exists_frozenPrediction_window_bound {ι : Type*} {m : ℕ} (hm : 0 < m)
+    (L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) {L : Matrix (Fin m) (Fin m) ℝ}
+    (hL : L'.submatrix Fin.castSucc Fin.castSucc = L) (hLpsd : L.PosSemidef) (hLinv : IsUnit L)
+    {T R : ℝ} (hT : 0 ≤ T) (hR : 0 ≤ R) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ {P : ℕ} (f : ι → EuclideanSpace ℝ (Fin P) → ℝ) (Xs : Fin m → ι) (xs : ι)
+      (y : EuclideanSpace ℝ (Fin m)) {θ₀ : EuclideanSpace ℝ (Fin P)}
+      {θ_traj : ℝ → EuclideanSpace ℝ (Fin P)} {j k e : ℝ},
+      ForwardGFTrajectory (mseLoss f Xs y) θ₀ θ_traj →
+      (∀ (t : ℝ) (β : Fin m), DifferentiableAt ℝ (fun θ' => f (Xs β) θ') (θ_traj t)) →
+      ‖trainingResidual f Xs y θ₀‖ ≤ R → e ≤ 1 →
+      ‖empiricalNTKMatrix f (Fin.snoc (α := fun _ => ι) Xs xs : Fin (m + 1) → ι) θ₀ - L'‖ ≤ e →
+      (∀ s ∈ Set.Icc 0 T, ‖outputJacobian f Xs (θ_traj s) - outputJacobian f Xs θ₀‖ ≤ j) →
+      (∀ s ∈ Set.Icc 0 T,
+        ‖empiricalNTKMatrix f Xs (θ_traj s) - empiricalNTKMatrix f Xs θ₀‖ ≤ k) →
+      ∀ t ∈ Set.Icc 0 T, |⟪tangentFeature f xs θ₀, θ_traj t - θ₀⟫ +
+        (L⁻¹ *ᵥ fun α => L' (Fin.last m) (Fin.castSucc α)) ⬝ᵥ
+          ((trainingResidual f Xs y θ₀).ofLp -
+            NormedSpace.exp (-(t / (m : ℝ)) • L) *ᵥ (trainingResidual f Xs y θ₀).ofLp)| ≤
+        A * (j + k + e) := by
+  set G := Real.sqrt (|L' (Fin.last m) (Fin.last m)| + 1)
+  set b := ‖(WithLp.toLp 2 fun α => L' (Fin.last m) (Fin.castSucc α) : EuclideanSpace ℝ (Fin m))‖
+  refine ⟨T * ((m : ℝ)⁻¹ * (G * R)) + T * ((m : ℝ)⁻¹ * R) +
+    T * ((m : ℝ)⁻¹ * (b * ((m : ℝ)⁻¹ * R * T))), by positivity,
+    fun {P} f Xs xs y {θ₀ θ_traj j k e} hflow hdiff hr he1 he hJ hK t ht => ?_⟩
+  obtain ⟨hk, hg⟩ := norm_crossKernel_sub_le_and_norm_tangentFeature_le f Xs xs hm θ₀ L' he1 he
+  have hK' : ∀ s ∈ Set.Icc 0 T, ‖empiricalNTKMatrix f Xs (θ_traj s) - L‖ ≤ k + e := fun s hs =>
+    (norm_sub_le_norm_sub_add_norm_sub _ (empiricalNTKMatrix f Xs θ₀) _).trans
+      (add_le_add (hK s hs)
+        (hL ▸ (norm_empiricalNTKMatrix_sub_submatrix_le f Xs xs θ₀ L').trans he))
+  refine (abs_inner_displacement_add_frozenPrediction_le f Xs y (Nat.cast_pos.2 hm) hflow hdiff _
+    hT L hLpsd _ _ (mulVec_inv_mulVec hLinv _) hJ hK' hk t ht).trans
+    (frozenPrediction_error_le hT ht.2 (by positivity) (Real.sqrt_nonneg _)
+      (norm_nonneg _) hg (norm_nonneg _) hr
+      (norm_nonneg _) ((norm_nonneg _).trans (hJ 0 ⟨le_rfl, hT⟩))
+      ((norm_nonneg _).trans (hK 0 ⟨le_rfl, hT⟩)) ((norm_nonneg _).trans he))
+
+/-- **Frozen prediction uniformly in time under a spectral gap.** In the situation of
+`exists_frozenPrediction_window_bound`, suppose that `L` has Rayleigh quotient at least `lam > 0`
+and that the residual decays at rate `ν ≤ lam / m`. Then for every `ε > 0` there is a constant `A`
+such that the error is at most `A (j + k + e) + ε` at all times `t ≥ 0`, provided `j, e ≤ 1`. -/
+private lemma exists_frozenPrediction_global_bound {ι : Type*} {m : ℕ} (hm : 0 < m)
+    (L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) {L : Matrix (Fin m) (Fin m) ℝ}
+    (hL : L'.submatrix Fin.castSucc Fin.castSucc = L) (hLpsd : L.PosSemidef) (hLinv : IsUnit L)
+    {lam ν R ε : ℝ} (hlam : ∀ v : EuclideanSpace ℝ (Fin m), lam * ‖v‖ ^ 2 ≤ v.ofLp ⬝ᵥ (L *ᵥ v.ofLp))
+    (hν : 0 < ν) (hνlam : ν ≤ lam / m) (hR : 0 ≤ R) (hε : 0 < ε) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ {P : ℕ} (f : ι → EuclideanSpace ℝ (Fin P) → ℝ) (Xs : Fin m → ι) (xs : ι)
+      (y : EuclideanSpace ℝ (Fin m)) {θ₀ : EuclideanSpace ℝ (Fin P)}
+      {θ_traj : ℝ → EuclideanSpace ℝ (Fin P)} {j k e : ℝ},
+      ForwardGFTrajectory (mseLoss f Xs y) θ₀ θ_traj →
+      (∀ (t : ℝ) (β : Fin m), DifferentiableAt ℝ (fun θ' => f (Xs β) θ') (θ_traj t)) →
+      ‖trainingResidual f Xs y θ₀‖ ≤ R → j ≤ 1 → e ≤ 1 →
+      ‖empiricalNTKMatrix f (Fin.snoc (α := fun _ => ι) Xs xs : Fin (m + 1) → ι) θ₀ - L'‖ ≤ e →
+      (∀ s, 0 ≤ s → ‖outputJacobian f Xs (θ_traj s) - outputJacobian f Xs θ₀‖ ≤ j) →
+      (∀ s, 0 ≤ s → ‖empiricalNTKMatrix f Xs (θ_traj s) - empiricalNTKMatrix f Xs θ₀‖ ≤ k) →
+      (∀ s, 0 ≤ s → ‖trainingResidual f Xs y (θ_traj s)‖ ≤
+        ‖trainingResidual f Xs y θ₀‖ * Real.exp (-ν * s)) →
+      ∀ t, 0 ≤ t → |⟪tangentFeature f xs θ₀, θ_traj t - θ₀⟫ +
+        (L⁻¹ *ᵥ fun α => L' (Fin.last m) (Fin.castSucc α)) ⬝ᵥ
+          ((trainingResidual f Xs y θ₀).ofLp -
+            NormedSpace.exp (-(t / (m : ℝ)) • L) *ᵥ (trainingResidual f Xs y θ₀).ofLp)| ≤
+        A * (j + k + e) + ε := by
+  set G := Real.sqrt (|L' (Fin.last m) (Fin.last m)| + 1)
+  set b := ‖(WithLp.toLp 2 fun α => L' (Fin.last m) (Fin.castSucc α) : EuclideanSpace ℝ (Fin m))‖
+  obtain ⟨S, hS, hSε⟩ :=
+    exists_nonneg_mul_exp_neg_le ((m : ℝ)⁻¹ * R * (G * 1 + 1 + 2 * b) / ν) hν hε
+  refine ⟨S * ((m : ℝ)⁻¹ * (G * R)) + S * ((m : ℝ)⁻¹ * R) +
+    S * ((m : ℝ)⁻¹ * (b * ((m : ℝ)⁻¹ * R * S))), by positivity,
+    fun {P} f Xs xs y {θ₀ θ_traj j k e} hflow hdiff hr hj1 he1 he hJ hK hdecay t ht => ?_⟩
+  obtain ⟨hk, hg⟩ := norm_crossKernel_sub_le_and_norm_tangentFeature_le f Xs xs hm θ₀ L' he1 he
+  have hK' : ∀ s ∈ Set.Icc 0 S, ‖empiricalNTKMatrix f Xs (θ_traj s) - L‖ ≤ k + e := fun s hs =>
+    (norm_sub_le_norm_sub_add_norm_sub _ (empiricalNTKMatrix f Xs θ₀) _).trans
+      (add_le_add (hK s hs.1)
+        (hL ▸ (norm_empiricalNTKMatrix_sub_submatrix_le f Xs xs θ₀ L').trans he))
+  have hj0 := (norm_nonneg _).trans (hJ 0 le_rfl)
+  have he0 := (norm_nonneg _).trans he
+  refine (abs_inner_displacement_add_frozenPrediction_le_of_exp_decay f Xs y (Nat.cast_pos.2 hm)
+    hflow hdiff _ hS L hLpsd hlam _ _ (mulVec_inv_mulVec hLinv _) hν hνlam hJ hK' hk hdecay t
+    ht).trans (add_le_add (frozenPrediction_error_le hS le_rfl (by positivity) (Real.sqrt_nonneg _)
+      (norm_nonneg _) hg (norm_nonneg _) hr (norm_nonneg _) hj0
+      ((norm_nonneg _).trans (hK 0 le_rfl)) he0) (le_trans ?_ hSε))
+  gcongr
+
+/-- **From the frozen prediction to the network.** The network output at a test input `xs` is its
+linearization at the initialization up to the Taylor error, which is controlled by the bound `R₀` on
+the readout weights and the displacement `C`. So if the linearized change plus `q` is at most `B` in
+absolute value, the change of the network output plus `q` is at most `B` plus the Taylor error. -/
+private lemma abs_netFromParams_sub_add_le {φ : ℝ → ℝ} {C₁ C₂ : ℝ} (hact : SmoothActivation φ C₁ C₂)
+    {n d : ℕ} (hn : 0 < n) (xs : Fin d → ℝ) {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ)}
+    {θ : EuclideanSpace ℝ (Fin (n * d + n))} {R₀ C B q : ℝ} (hR : ∀ i, |p.2 i| ≤ R₀)
+    (hΔ : ‖θ - packParams p.1 p.2‖ ≤ C)
+    (hB : |⟪tangentFeature (netFromParams φ n d) xs (packParams p.1 p.2),
+      θ - packParams p.1 p.2⟫ + q| ≤ B) :
+    |netFromParams φ n d xs θ - netFromParams φ n d xs (packParams p.1 p.2) + q| ≤
+      (Real.sqrt (2 * R₀ ^ 2 * C₂ ^ 2 * (∑ j : Fin d, xs j ^ 2) ^ 2 +
+        3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) / Real.sqrt (n : ℝ)) / 2 * C ^ 2 + B := by
+  have htay := abs_netFromParams_sub_linearization_le_of_disp hact hn xs
+    (fun i => by simpa only [packParams_apply_idxA] using hR i) hΔ
+  rw [← tangentFeature_netFromParams_of_differentiable φ hact.differentiable] at htay
+  refine (le_of_eq (congrArg abs ?_)).trans ((abs_add_le _ _).trans (add_le_add htay hB))
+  ring
 
 /-- **Fixed-time test prediction (finite horizon, no spectral gap).** Let `θ n p` be trajectories
 solving the gradient-flow ODE for almost every initialization, let `K_∞ = limitingFullNTKMatrix φ X`
@@ -229,194 +294,40 @@ theorem tendsto_measure_test_prediction_finite_horizon
                 (trainingResidual (netFromParams φ n d)
                   (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y (θ n p 0)).ofLp)|})
       Filter.atTop (nhds 0) := by
-  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j with hXs
-  set xs : Fin d → ℝ := fun j => (Real.sqrt (d : ℝ))⁻¹ * x j with hxs
-  set X' : Fin (m + 1) → Fin d → ℝ :=
-    (Fin.snoc (α := fun _ => Fin d → ℝ) X x : Fin (m + 1) → Fin d → ℝ) with hX'
-  set L : Matrix (Fin m) (Fin m) ℝ := limitingFullNTKMatrix φ X with hL
-  set L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := limitingFullNTKMatrix φ X' with hL'
-  set kv : Fin m → ℝ := fun α => L' (Fin.last m) (Fin.castSucc α) with hkv
-  have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
+  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j
+  set xs : Fin d → ℝ := fun j => (Real.sqrt (d : ℝ))⁻¹ * x j
   have hφ := hact.differentiable
-  have hmeasφ : Measurable φ := hφ.continuous.measurable
-  obtain ⟨hC₁, hC₂, hφ_lip, hderiv_meas⟩ :=
-    activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd hact.deriv_lip hφ
-  obtain ⟨hL2, hL2mul, hdL2, hdL2mul⟩ := activation_memLp_two hact (d := d)
-  have hK_inf : L.PosSemidef :=
-    limitingFullNTKMatrix_posSemidef φ X hmeasφ hderiv_meas (fun α => hL2 (Xs α))
-      (fun α => hdL2 (Xs α))
-  have hLa : L *ᵥ (L⁻¹ *ᵥ kv) = kv := by
-    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).1 hKinv),
-      Matrix.one_mulVec]
-  refine (tendsto_measure_exists_gt_of_eventually_good_events (fun n => ((Measure.pi fun _ : Fin n
-      => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1))) {t}
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d) Xs y) (packParams p.1 p.2)
-      (θ n p)) (fun n p t' => |netFromParams φ n d xs (θ n p t') -
-        netFromParams φ n d xs (θ n p 0) +
-      (L⁻¹ *ᵥ kv) ⬝ᵥ ((trainingResidual (netFromParams φ n d) Xs y (θ n p 0)).ofLp -
-        NormedSpace.exp (-(t' / (m : ℝ)) • L) *ᵥ
-          (trainingResidual (netFromParams φ n d) Xs y (θ n p 0)).ofLp)|) hθ_flow
-    (ε₀ := ε₀) (fun c hc => ?hev)).congr (fun n => ?heq)
-  case heq =>
-    congr 1
-    ext p
-    simp
-  case hev =>
-    -- the finite-horizon lazy-training event
-    obtain ⟨R, C, _, freezeRate, jacRate, taylorRate, N, hR0, hfr, hjr, -, h⟩ :=
-      exists_measurableSet_finite_horizon_lazy_training_event hm φ hact X y t ht
-        (δ := min 1 (c / 8)) (ε := c / 4) (lt_min one_pos (by positivity)) (min_le_left _ _)
-        (by positivity)
-    set δ : ℝ := min 1 (c / 8) with hδ
-    have hδpos : 0 < δ := lt_min one_pos (by positivity)
-    -- constants of the error budget
-    set kn : ℝ := ‖(WithLp.toLp 2 kv : EuclideanSpace ℝ (Fin m))‖ with hkn
-    set G₀ : ℝ := Real.sqrt (|L' (Fin.last m) (Fin.last m)| + 1) with hG₀
-    set A₁ : ℝ := t * ((m : ℝ)⁻¹ * (G₀ * R)) with hA₁
-    set A₂ : ℝ := t * ((m : ℝ)⁻¹ * (kn * ((m : ℝ)⁻¹ * R * t))) with hA₂
-    set a₁ : ℝ := t * ((m : ℝ)⁻¹ * R) + A₂ with ha₁
-    have hA₁0 : 0 ≤ A₁ := by positivity
-    have hA₂0 : 0 ≤ A₂ := by positivity
-    have ha₁0 : 0 ≤ a₁ := by positivity
-    set e : ℝ := min 1 (ε₀ / (4 * (a₁ + 1))) with he_def
-    have he : 0 < e := lt_min one_pos (by positivity)
-    have he1 : e ≤ 1 := min_le_left _ _
-    have hea : a₁ * e ≤ ε₀ / 4 := by
-      have h1 : e ≤ ε₀ / (4 * (a₁ + 1)) := min_le_right _ _
-      calc a₁ * e ≤ (a₁ + 1) * (ε₀ / (4 * (a₁ + 1))) :=
-            mul_le_mul (by linarith) h1 he.le (by positivity)
-        _ = ε₀ / 4 := by field_simp
-    -- initialization concentration: training kernel and extended kernel
-    have hU := tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hφ hderiv_meas X
-      (fun α β => hL2mul (Xs α) (Xs β)) (fun α β => hdL2mul (Xs α) (Xs β)) he
-    have hU' := tendsto_initMeasure_empiricalNTKMatrix_ge_eps (Nat.succ_pos m) hd φ hφ
-      hderiv_meas X'
-      (fun α β => hL2mul _ _) (fun α β => hdL2mul _ _) he
-    have hτ := tendsto_testLinearizationRate xs C₁ C₂ C hδpos
-    have hsmall : Filter.Tendsto (fun n => taylorRate n * 0 + 0) Filter.atTop (nhds 0) := by simp
-    have hb : Filter.Tendsto (fun n : ℕ =>
-        (Real.sqrt (2 * Real.sqrt (2 * Real.log (2 * n / δ)) ^ 2 *
-        C₂ ^ 2 * (∑ j : Fin d, xs j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) /
-        Real.sqrt (n : ℝ)) / 2 * C ^ 2 + A₁ * jacRate n + A₂ * freezeRate n) Filter.atTop
-        (nhds 0) := by
-      simpa using (hτ.add (hjr.const_mul A₁)).add (hfr.const_mul A₂)
-    filter_upwards [Filter.eventually_ge_atTop N, Filter.eventually_gt_atTop 0,
-      hb.eventually (gt_mem_nhds (show (0 : ℝ) < ε₀ / 2 by positivity)),
-      hU.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < c / 4 by positivity))),
-      hU'.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < c / 4 by positivity)))]
-      with n hn hn0 hbn hUn hUn'
-    obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-    set U : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)) := {p | e ≤
-      ‖empiricalNTKMatrix (netFromParams φ n d) Xs (packParams p.1 p.2) - L‖} with hUdef
-    set U' : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)) := {p | e ≤
-      ‖empiricalNTKMatrix (netFromParams φ n d) (Fin.snoc (α := fun _ => Fin d → ℝ) Xs xs :
-        Fin (m + 1) → Fin d → ℝ) (packParams p.1 p.2) - L'‖} with hU'def
-    have hUm : MeasurableSet U :=
-      measurableSet_empiricalNTKMatrix_dist_ge φ hφ hderiv_meas Xs L e
-    have hUm' : MeasurableSet U' :=
-      measurableSet_empiricalNTKMatrix_dist_ge φ hφ hderiv_meas _ L' e
-    have hUr : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real U ≤ c / 4 :=
-      ENNReal.toReal_le_of_le_ofReal (by positivity) hUn.le
-    have hU'r : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real U' ≤ c / 4 := by
-      refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
-      have : (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X' α j) =
-          (Fin.snoc (α := fun _ => Fin d → ℝ) Xs xs : Fin (m + 1) → Fin d → ℝ) := scaled_snoc X x
-      simp only [hU'def, ← this]
-      exact hUn'.le
-    refine ⟨(E ∩ Uᶜ) ∩ U'ᶜ, (hEm.inter hUm.compl).inter hUm'.compl, ?_, ?_⟩
-    · have hEc : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real Eᶜ ≤ c / 4 + c / 4 := by
-        rw [probReal_compl_eq_one_sub hEm]
-        have := min_le_right 1 (c / 8)
-        have h2 : 2 * δ ≤ c / 4 := by rw [hδ]; linarith
-        linarith
-      refine (measureReal_compl_inter_compl_inter_le _ E U U').trans ?_
-      linarith
-    · rintro p ⟨⟨hpE, hpU⟩, hpU'⟩ hflow t' ht'
-      have ht'eq : t' = t := ht'
-      obtain ⟨hres0, hp2, -, hall⟩ := hEp p hpE
-      have hpU1 : ‖empiricalNTKMatrix (netFromParams φ n d) Xs (packParams p.1 p.2) - L‖ < e :=
-        not_le.1 hpU
-      have hpU2 : ‖empiricalNTKMatrix (netFromParams φ n d) (Fin.snoc (α := fun _ => Fin d → ℝ)
-          Xs xs : Fin (m + 1) → Fin d → ℝ) (packParams p.1 p.2) - L'‖ < e := not_le.1 hpU'
-      set θ₀ := packParams p.1 p.2 with hθ₀
-      set g : EuclideanSpace ℝ (Fin (n * d + n)) :=
-        tangentFeature (netFromParams φ n d) xs θ₀ with hg
-      simp only [ht'eq, hflow.init]
-      have hdiff : ∀ u : ℝ, ∀ β : Fin m, DifferentiableAt ℝ
-          (fun θ' => netFromParams φ n d (Xs β) θ') (θ n p u) := fun u β =>
-        (hasFDerivAt_netFromParams φ n d (Xs β) (θ n p u)
-          fun i => hφ.differentiableAt).differentiableAt
-      have hallt := fun s (hs : s ∈ Set.Icc (0 : ℝ) t) => hall (θ n p) hflow s hs
-      have hJ : ∀ s ∈ Set.Icc (0 : ℝ) t, ‖outputJacobian (netFromParams φ n d) Xs (θ n p s) -
-          outputJacobian (netFromParams φ n d) Xs θ₀‖ ≤ jacRate n := fun s hs => (hallt s hs).2.1
-      have hK : ∀ s ∈ Set.Icc (0 : ℝ) t, ‖empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p s) -
-          L‖ ≤ freezeRate n + e := fun s hs => by
-        have h1 := (hallt s hs).1
-        have h2 := norm_sub_le_norm_sub_add_norm_sub
-          (empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p s))
-          (empiricalNTKMatrix (netFromParams φ n d) Xs θ₀) L
-        linarith
-      obtain ⟨hk, hgnorm⟩ :=
-        norm_crossKernel_sub_le_and_norm_tangentFeature_le (netFromParams φ n d) Xs xs hm θ₀ L' he1
-          hpU2.le
-      have hKa' := abs_inner_displacement_add_frozenPrediction_le (netFromParams φ n d) Xs y hm'
-        hflow hdiff g ht L hK_inf (L⁻¹ *ᵥ kv) kv hLa hJ hK hk t ⟨ht, le_rfl⟩
-      have hg' : gradParams φ n d xs θ₀ = g := (tangentFeature_netFromParams_of_differentiable φ
-        hφ n d xs θ₀).symm
-      have hreadout : ∀ i : Fin n, |θ₀ (paramIndexEquiv n d (Sum.inr i))| ≤ Real.sqrt (2 *
-          Real.log (2 * n / δ)) :=
-        fun i => by simpa only [hθ₀, packParams_apply_idxA] using hp2 i
-      have hdisp := (hallt t ⟨ht, le_rfl⟩).2.2.2
-      have htay := abs_netFromParams_sub_linearization_le_of_disp hact hn0 xs hreadout hdisp
-      rw [hg'] at htay
-      -- collect the error budget
-      have hjr0 : 0 ≤ jacRate n := (norm_nonneg _).trans (hJ 0 ⟨le_rfl, ht⟩)
-      have hfr0 : 0 ≤ freezeRate n := (norm_nonneg _).trans (hallt 0 ⟨le_rfl, ht⟩).1
-      have hr0 : ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ ≤ R := hres0
-      have hr00 := norm_nonneg (trainingResidual (netFromParams φ n d) Xs y θ₀)
-      have hkn0 : 0 ≤ kn := norm_nonneg _
-      have hbudget : t * ((m : ℝ)⁻¹ * (‖g‖ * jacRate n *
-            ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ + e *
-            ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ + kn *
-            ((m : ℝ)⁻¹ * ((freezeRate n + e) *
-              ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖) * t))) ≤
-          A₁ * jacRate n + A₂ * freezeRate n + a₁ * e := by
-        have hgR : ‖g‖ * jacRate n * ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ ≤
-            G₀ * jacRate n * R := by gcongr
-        have hrR : kn * ((m : ℝ)⁻¹ * ((freezeRate n + e) *
-            ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖) * t) ≤
-            kn * ((m : ℝ)⁻¹ * ((freezeRate n + e) * R) * t) := by gcongr
-        calc _ ≤ t * ((m : ℝ)⁻¹ * (G₀ * jacRate n * R + e * R +
-              kn * ((m : ℝ)⁻¹ * ((freezeRate n + e) * R) * t))) := by
-              gcongr
-          _ = A₁ * jacRate n + A₂ * freezeRate n + a₁ * e := by
-              rw [hA₁, hA₂, ha₁]; ring
-      have hD : |netFromParams φ n d xs (θ n p t) - netFromParams φ n d xs θ₀ +
-          (L⁻¹ *ᵥ kv) ⬝ᵥ ((trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp -
-            NormedSpace.exp (-(t / (m : ℝ)) • L) *ᵥ
-              (trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp)| ≤
-          (Real.sqrt (2 * Real.sqrt (2 * Real.log (2 * n / δ)) ^ 2 * C₂ ^ 2 *
-            (∑ j : Fin d, xs j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) /
-            Real.sqrt (n : ℝ)) / 2 * C ^ 2 + (A₁ * jacRate n + A₂ * freezeRate n + a₁ * e) := by
-        have hsplit : netFromParams φ n d xs (θ n p t) - netFromParams φ n d xs θ₀ +
-            (L⁻¹ *ᵥ kv) ⬝ᵥ ((trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp -
-              NormedSpace.exp (-(t / (m : ℝ)) • L) *ᵥ
-                (trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp) =
-            (netFromParams φ n d xs (θ n p t) - netFromParams φ n d xs θ₀ - ⟪g, θ n p t - θ₀⟫) +
-              (⟪g, θ n p t - θ₀⟫ + (L⁻¹ *ᵥ kv) ⬝ᵥ
-                ((trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp -
-                  NormedSpace.exp (-(t / (m : ℝ)) • L) *ᵥ
-                    (trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp)) := by ring
-        rw [hsplit]
-        exact (abs_add_le _ _).trans (add_le_add htay (hKa'.trans hbudget))
-      have hbn' : (Real.sqrt (2 * Real.sqrt (2 * Real.log (2 * n / δ)) ^ 2 * C₂ ^ 2 *
-            (∑ j : Fin d, xs j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) /
-            Real.sqrt (n : ℝ)) / 2 * C ^ 2 + A₁ * jacRate n + A₂ * freezeRate n < ε₀ / 2 := hbn
-      linarith
+  obtain ⟨hL2, -, hdL2, -⟩ := activation_memLp_two hact (d := d)
+  refine tendsto_measure_of_eventually_good_events _ _ hθ_flow fun c hc => ?_
+  obtain ⟨R, C, _, freezeRate, jacRate, _, N, hR, hfr, hjr, -, h⟩ :=
+    exists_measurableSet_finite_horizon_lazy_training_event hm φ hact X y t ht
+      (δ := min 1 (c / 8)) (ε := c / 4) (lt_min one_pos (by positivity)) (min_le_left _ _)
+      (by positivity)
+  obtain ⟨A, hA, hAb⟩ := exists_frozenPrediction_window_bound (ι := Fin d → ℝ) hm _
+    (limitingFullNTKMatrix_snoc_castSucc φ X x) (limitingFullNTKMatrix_posSemidef φ X
+      hφ.continuous.measurable (fun α => hL2 (Xs α)) (fun α => hdL2 (Xs α))) hKinv ht hR
+  obtain ⟨e, he, he1, heA⟩ := exists_pos_le_one_mul_le hA (half_pos hε₀)
+  have hb := (tendsto_testLinearizationRate xs C₁ C₂ C
+    (lt_min one_pos (by positivity) : 0 < min 1 (c / 8))).add ((hjr.add hfr).const_mul A)
+  rw [add_zero, mul_zero, add_zero] at hb
+  filter_upwards [Filter.eventually_ge_atTop N, Filter.eventually_gt_atTop 0,
+    hb.eventually (gt_mem_nhds (half_pos hε₀)),
+    eventually_measureReal_compl_extendedKernel_le hd hact X x he (half_pos hc)]
+    with n hn hn0 hbn hU
+  obtain ⟨E, hEm, hE, hEp⟩ := h n hn
+  refine ⟨_, (measureReal_compl_inter_le _ E _).trans (add_le_add ?_ hU |>.trans_eq
+    (add_halves c)), ?_⟩
+  · rw [probReal_compl_eq_one_sub hEm]
+    linarith [min_le_right 1 (c / 8)]
+  rintro p ⟨hpE, hpU⟩ hflow hbad
+  obtain ⟨hres, hp2, -, hall⟩ := hEp p hpE
+  have hall := hall (θ n p) hflow
+  have herr := abs_netFromParams_sub_add_le hact hn0 xs hp2 (hall t ⟨ht, le_rfl⟩).2.2.2
+    (hAb _ Xs xs y hflow (fun u β => (hasFDerivAt_netFromParams φ n d (Xs β) _
+      fun _ => hφ.differentiableAt).differentiableAt) hres he1 hpU (fun s hs => (hall s hs).2.1)
+      (fun s hs => (hall s hs).1) t ⟨ht, le_rfl⟩)
+  rw [hflow.init] at hbad
+  linarith
 
 /-- **Test prediction uniformly in time under a positive limiting gap.** Let `K_∞ =
 limitingFullNTKMatrix φ X` be positive definite (for instance under feature independence,
@@ -454,225 +365,73 @@ theorem tendsto_measure_test_prediction_global_positive_gap
                 (trainingResidual (netFromParams φ n d)
                   (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y (θ n p 0)).ofLp)|})
       Filter.atTop (nhds 0) := by
-  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j with hXs
-  set xs : Fin d → ℝ := fun j => (Real.sqrt (d : ℝ))⁻¹ * x j with hxs
-  set X' : Fin (m + 1) → Fin d → ℝ :=
-    (Fin.snoc (α := fun _ => Fin d → ℝ) X x : Fin (m + 1) → Fin d → ℝ) with hX'
-  set L : Matrix (Fin m) (Fin m) ℝ := limitingFullNTKMatrix φ X with hL
-  set L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := limitingFullNTKMatrix φ X' with hL'
-  set kv : Fin m → ℝ := fun α => L' (Fin.last m) (Fin.castSucc α) with hkv
+  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j
+  set xs : Fin d → ℝ := fun j => (Real.sqrt (d : ℝ))⁻¹ * x j
   have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
   have hφ := hact.differentiable
-  have hmeasφ : Measurable φ := hφ.continuous.measurable
-  obtain ⟨hC₁, hC₂, hφ_lip, hderiv_meas⟩ :=
-    activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd hact.deriv_lip hφ
-  obtain ⟨hL2, hL2mul, hdL2, hdL2mul⟩ := activation_memLp_two hact (d := d)
-  have hKinv : IsUnit L := hKpd.isUnit
-  have hK_inf : L.PosSemidef := hKpd.posSemidef
   obtain ⟨lam, hlam, hgapK⟩ := exists_pos_sub_smul_one_posSemidef_of_posDef hKpd
-  have hrr := rayleigh_lower_bound_of_sub_smul_posSemidef L lam hgapK
-  have hLa : L *ᵥ (L⁻¹ *ᵥ kv) = kv := by
-    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).1 hKinv),
-      Matrix.one_mulVec]
-  refine (tendsto_measure_exists_gt_of_eventually_good_events (fun n => ((Measure.pi fun _ : Fin n
-      => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1)))
-    (Set.Ici (0 : ℝ))
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d) Xs y) (packParams p.1 p.2)
-      (θ n p)) (fun n p t' => |netFromParams φ n d xs (θ n p t') -
-        netFromParams φ n d xs (θ n p 0) +
-      (L⁻¹ *ᵥ kv) ⬝ᵥ ((trainingResidual (netFromParams φ n d) Xs y (θ n p 0)).ofLp -
-        NormedSpace.exp (-(t' / (m : ℝ)) • L) *ᵥ
-          (trainingResidual (netFromParams φ n d) Xs y (θ n p 0)).ofLp)|) hθ_flow
-    (ε₀ := ε₀) (fun c hc => ?hev)).congr (fun n => ?heq)
-  case heq => rfl
-  case hev =>
-    -- the global lazy-training event with a positive gap
-    obtain ⟨freezeRate, jacRate, taylorRate, N, C, M, R, hfr, hjr, -, -, hC0, hM0, hR0, h⟩ :=
-      exists_measurableSet_global_lazy_training_event_with_extra hm hd φ hact X y lam hlam hgapK
-        (δ := min 1 (c / 8)) (ε := c / 8) (lt_min one_pos (by positivity)) (min_le_left _ _)
-        (by positivity) (fun _ => Set.univ) (fun _ _ => MeasurableSet.univ) (κ := 0)
-        (fun n _ => by simp)
-    set δ : ℝ := min 1 (c / 8) with hδ
-    have hδpos : 0 < δ := lt_min one_pos (by positivity)
-    set ν : ℝ := lam / (4 * (m : ℝ)) with hν
-    have hν0 : 0 < ν := by positivity
-    have hνlam : ν ≤ lam / m := by
-      rw [hν]
-      exact div_le_div_of_nonneg_left hlam.le hm' (by linarith)
-    -- constants of the error budget
-    set kn : ℝ := ‖(WithLp.toLp 2 kv : EuclideanSpace ℝ (Fin m))‖ with hkn
-    set G₀ : ℝ := Real.sqrt (|L' (Fin.last m) (Fin.last m)| + 1) with hG₀
-    set Bmax : ℝ := (m : ℝ)⁻¹ * R * (G₀ + 1 + 2 * kn) with hBmax
-    have hBmax0 : 0 ≤ Bmax := by positivity
-    obtain ⟨S, hS0, hStail⟩ : ∃ S : ℝ, 0 ≤ S ∧ Bmax / ν * Real.exp (-ν * S) ≤ ε₀ / 4 := by
-      have htend : Filter.Tendsto (fun S : ℝ => Bmax / ν * Real.exp (-ν * S)) Filter.atTop
-          (nhds 0) := by
-        have := (Real.tendsto_exp_atBot.comp
-          (Filter.tendsto_neg_atTop_atBot.comp (Filter.tendsto_id.const_mul_atTop hν0))).const_mul
-            (Bmax / ν)
-        simpa [Function.comp_def] using this
-      obtain ⟨S, hS⟩ := ((Filter.eventually_ge_atTop (0 : ℝ)).and
-        (htend.eventually (gt_mem_nhds (show (0 : ℝ) < ε₀ / 4 by positivity)))).exists
-      exact ⟨S, hS.1, hS.2.le⟩
-    set A₁ : ℝ := S * ((m : ℝ)⁻¹ * (G₀ * R)) with hA₁
-    set A₂ : ℝ := S * ((m : ℝ)⁻¹ * (kn * ((m : ℝ)⁻¹ * R * S))) with hA₂
-    set a₁ : ℝ := S * ((m : ℝ)⁻¹ * R) + A₂ with ha₁
-    have hA₁0 : 0 ≤ A₁ := by positivity
-    have hA₂0 : 0 ≤ A₂ := by positivity
-    have ha₁0 : 0 ≤ a₁ := by positivity
-    set e : ℝ := min 1 (ε₀ / (4 * (a₁ + 1))) with he_def
-    have he : 0 < e := lt_min one_pos (by positivity)
-    have he1 : e ≤ 1 := min_le_left _ _
-    have hea : a₁ * e ≤ ε₀ / 4 := by
-      have h1 : e ≤ ε₀ / (4 * (a₁ + 1)) := min_le_right _ _
-      calc a₁ * e ≤ (a₁ + 1) * (ε₀ / (4 * (a₁ + 1))) :=
-            mul_le_mul (by linarith) h1 he.le (by positivity)
-        _ = ε₀ / 4 := by field_simp
-    have hU := tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hφ hderiv_meas X
-      (fun α β => hL2mul (Xs α) (Xs β)) (fun α β => hdL2mul (Xs α) (Xs β)) he
-    have hU' := tendsto_initMeasure_empiricalNTKMatrix_ge_eps (Nat.succ_pos m) hd φ hφ
-      hderiv_meas X' (fun α β => hL2mul _ _) (fun α β => hdL2mul _ _) he
-    have hτ := tendsto_testLinearizationRate xs C₁ C₂ C hδpos
-    have hb : Filter.Tendsto (fun n : ℕ =>
-        (Real.sqrt (2 * Real.sqrt (2 * Real.log (2 * n / δ)) ^ 2 *
-          C₂ ^ 2 * (∑ j : Fin d, xs j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) /
-          Real.sqrt (n : ℝ)) / 2 * C ^ 2 + A₁ * jacRate n + A₂ * freezeRate n) Filter.atTop
-        (nhds 0) := by
-      simpa using (hτ.add (hjr.const_mul A₁)).add (hfr.const_mul A₂)
-    filter_upwards [Filter.eventually_ge_atTop N, Filter.eventually_gt_atTop 0,
-      hb.eventually (gt_mem_nhds (show (0 : ℝ) < ε₀ / 2 by positivity)),
-      hjr.eventually (gt_mem_nhds (show (0 : ℝ) < 1 by norm_num)),
-      hU.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < c / 4 by positivity))),
-      hU'.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < c / 4 by positivity)))]
-      with n hn hn0 hbn hjn hUn hUn'
-    obtain ⟨E, hEm, hE, hEp⟩ := h n hn
-    set U : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)) := {p | e ≤
-      ‖empiricalNTKMatrix (netFromParams φ n d) Xs (packParams p.1 p.2) - L‖} with hUdef
-    set U' : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)) := {p | e ≤
-      ‖empiricalNTKMatrix (netFromParams φ n d) (Fin.snoc (α := fun _ => Fin d → ℝ) Xs xs :
-        Fin (m + 1) → Fin d → ℝ) (packParams p.1 p.2) - L'‖} with hU'def
-    have hUm : MeasurableSet U :=
-      measurableSet_empiricalNTKMatrix_dist_ge φ hφ hderiv_meas Xs L e
-    have hUm' : MeasurableSet U' :=
-      measurableSet_empiricalNTKMatrix_dist_ge φ hφ hderiv_meas _ L' e
-    have hUr : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real U ≤ c / 4 :=
-      ENNReal.toReal_le_of_le_ofReal (by positivity) hUn.le
-    have hU'r : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real U' ≤ c / 4 := by
-      refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
-      have : (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X' α j) =
-          (Fin.snoc (α := fun _ => Fin d → ℝ) Xs xs : Fin (m + 1) → Fin d → ℝ) := scaled_snoc X x
-      simp only [hU'def, ← this]
-      exact hUn'.le
-    refine ⟨(E ∩ Uᶜ) ∩ U'ᶜ, (hEm.inter hUm.compl).inter hUm'.compl, ?_, ?_⟩
-    · have hEc : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real Eᶜ ≤ c / 4 + c / 4 := by
-        rw [probReal_compl_eq_one_sub hEm]
-        have := min_le_right 1 (c / 8)
-        have h2 : 2 * δ ≤ c / 4 := by rw [hδ]; linarith
-        linarith
-      refine (measureReal_compl_inter_compl_inter_le _ E U U').trans ?_
-      linarith
-    · rintro p ⟨⟨hpE, hpU⟩, hpU'⟩ hflow t' ht'
-      obtain ⟨-, -, hall, hp2⟩ := hEp p hpE
-      obtain ⟨⟨horig, -⟩, hcert⟩ := hall (θ n p) hflow
-      have hpU1 : ‖empiricalNTKMatrix (netFromParams φ n d) Xs (packParams p.1 p.2) - L‖ < e :=
-        not_le.1 hpU
-      have hpU2 : ‖empiricalNTKMatrix (netFromParams φ n d) (Fin.snoc (α := fun _ => Fin d → ℝ)
-          Xs xs : Fin (m + 1) → Fin d → ℝ) (packParams p.1 p.2) - L'‖ < e := not_le.1 hpU'
-      set θ₀ := packParams p.1 p.2 with hθ₀
-      set g : EuclideanSpace ℝ (Fin (n * d + n)) :=
-        tangentFeature (netFromParams φ n d) xs θ₀ with hg
-      simp only [hflow.init]
-      have hdiff : ∀ u : ℝ, ∀ β : Fin m, DifferentiableAt ℝ
-          (fun θ' => netFromParams φ n d (Xs β) θ') (θ n p u) := fun u β =>
-        (hasFDerivAt_netFromParams φ n d (Xs β) (θ n p u)
-          fun i => hφ.differentiableAt).differentiableAt
-      have hJ : ∀ s : ℝ, 0 ≤ s → ‖outputJacobian (netFromParams φ n d) Xs (θ n p s) -
-          outputJacobian (netFromParams φ n d) Xs θ₀‖ ≤ jacRate n := fun s hs =>
-        (hcert s hs).2.2.2.1
-      have hK : ∀ s ∈ Set.Icc (0 : ℝ) S, ‖empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p s) -
-          L‖ ≤ freezeRate n + e := fun s hs => by
-        have h1 := (horig s hs.1).2.1
-        have h2 := norm_sub_le_norm_sub_add_norm_sub
-          (empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p s))
-          (empiricalNTKMatrix (netFromParams φ n d) Xs θ₀) L
-        linarith
-      obtain ⟨hk, hgnorm⟩ :=
-        norm_crossKernel_sub_le_and_norm_tangentFeature_le (netFromParams φ n d) Xs xs hm θ₀ L' he1
-          hpU2.le
-      have hres0 : ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ ≤ R := by
-        have := (hcert 0 le_rfl).2.2.1
-        simpa [hflow.init, ν] using this
-      have hglob := abs_inner_displacement_add_frozenPrediction_le_of_exp_decay
-        (netFromParams φ n d) Xs y hm' hflow hdiff g hS0 L hK_inf hrr (L⁻¹ *ᵥ kv) kv hLa hν0
-        hνlam hJ hK hk (fun s hs => by simpa [hν] using (horig s hs).2.2.1) t' ht'
-      have hg' : gradParams φ n d xs θ₀ = g := (tangentFeature_netFromParams_of_differentiable φ
-        hφ n d xs θ₀).symm
-      have hreadout : ∀ i : Fin n, |θ₀ (paramIndexEquiv n d (Sum.inr i))| ≤ Real.sqrt (2 *
-          Real.log (2 * n / δ)) :=
-        fun i => by simpa only [hθ₀, packParams_apply_idxA] using hp2 i
-      have hdisp := (hcert t' ht').1
-      have htay := abs_netFromParams_sub_linearization_le_of_disp hact hn0 xs hreadout hdisp
-      rw [hg'] at htay
-      have hjr0 : 0 ≤ jacRate n := (norm_nonneg _).trans (hJ 0 le_rfl)
-      have hfr0 : 0 ≤ freezeRate n := (norm_nonneg _).trans (horig 0 le_rfl).2.1
-      have hr00 := norm_nonneg (trainingResidual (netFromParams φ n d) Xs y θ₀)
-      have hkn0 : 0 ≤ kn := norm_nonneg _
-      have hg0 := norm_nonneg g
-      have hbudget : S * ((m : ℝ)⁻¹ * (‖g‖ * jacRate n *
-            ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ + e *
-            ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ + kn *
-            ((m : ℝ)⁻¹ * ((freezeRate n + e) *
-              ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖) * S))) ≤
-          A₁ * jacRate n + A₂ * freezeRate n + a₁ * e := by
-        have hgR : ‖g‖ * jacRate n * ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ ≤
-            G₀ * jacRate n * R := by gcongr
-        calc _ ≤ S * ((m : ℝ)⁻¹ * (G₀ * jacRate n * R + e * R +
-              kn * ((m : ℝ)⁻¹ * ((freezeRate n + e) * R) * S))) := by
-              gcongr
-          _ = A₁ * jacRate n + A₂ * freezeRate n + a₁ * e := by
-              rw [hA₁, hA₂, ha₁]; ring
-      have htail : ((m : ℝ)⁻¹ * ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ *
-          (‖g‖ * jacRate n + e + 2 * kn)) / ν * Real.exp (-ν * S) ≤ ε₀ / 4 := by
-        refine le_trans ?_ hStail
-        have hexp : 0 ≤ Real.exp (-ν * S) := (Real.exp_pos _).le
-        have : (m : ℝ)⁻¹ * ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ *
-            (‖g‖ * jacRate n + e + 2 * kn) ≤ Bmax := by
-          rw [hBmax]
-          have h1 : ‖g‖ * jacRate n ≤ G₀ * 1 := by gcongr
-          have hmi : (0 : ℝ) ≤ (m : ℝ)⁻¹ := inv_nonneg.2 hm'.le
-          calc (m : ℝ)⁻¹ * ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ *
-                (‖g‖ * jacRate n + e + 2 * kn)
-              ≤ (m : ℝ)⁻¹ * R * (G₀ * 1 + 1 + 2 * kn) := by gcongr
-            _ = _ := by ring
-        gcongr
-      have hD : |netFromParams φ n d xs (θ n p t') - netFromParams φ n d xs θ₀ +
-          (L⁻¹ *ᵥ kv) ⬝ᵥ ((trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp -
-            NormedSpace.exp (-(t' / (m : ℝ)) • L) *ᵥ
-              (trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp)| ≤
-          (Real.sqrt (2 * Real.sqrt (2 * Real.log (2 * n / δ)) ^ 2 * C₂ ^ 2 *
-            (∑ j : Fin d, xs j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) /
-            Real.sqrt (n : ℝ)) / 2 * C ^ 2 +
-            ((A₁ * jacRate n + A₂ * freezeRate n + a₁ * e) + ε₀ / 4) := by
-        have hsplit : netFromParams φ n d xs (θ n p t') - netFromParams φ n d xs θ₀ +
-            (L⁻¹ *ᵥ kv) ⬝ᵥ ((trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp -
-              NormedSpace.exp (-(t' / (m : ℝ)) • L) *ᵥ
-                (trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp) =
-            (netFromParams φ n d xs (θ n p t') - netFromParams φ n d xs θ₀ - ⟪g, θ n p t' - θ₀⟫) +
-              (⟪g, θ n p t' - θ₀⟫ + (L⁻¹ *ᵥ kv) ⬝ᵥ
-                ((trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp -
-                  NormedSpace.exp (-(t' / (m : ℝ)) • L) *ᵥ
-                    (trainingResidual (netFromParams φ n d) Xs y θ₀).ofLp)) := by ring
-        rw [hsplit]
-        exact (abs_add_le _ _).trans (add_le_add htay
-          (hglob.trans (add_le_add hbudget htail)))
-      have hbn' : (Real.sqrt (2 * Real.sqrt (2 * Real.log (2 * n / δ)) ^ 2 * C₂ ^ 2 *
-            (∑ j : Fin d, xs j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, xs j ^ 2)) /
-            Real.sqrt (n : ℝ)) / 2 * C ^ 2 + A₁ * jacRate n + A₂ * freezeRate n < ε₀ / 2 := hbn
-      linarith
+  refine tendsto_measure_of_eventually_good_events _ _ hθ_flow fun c hc => ?_
+  -- the global lazy-training event with a positive gap
+  obtain ⟨freezeRate, jacRate, _, N, C, M, R, hfr, hjr, -, -, -, -, hR, h⟩ :=
+    exists_measurableSet_global_lazy_training_event_with_extra hm hd φ hact X y lam hlam hgapK
+      (δ := min 1 (c / 8)) (ε := c / 8) (lt_min one_pos (by positivity)) (min_le_left _ _)
+      (by positivity) (fun _ => Set.univ) (fun _ _ => MeasurableSet.univ) (κ := 0)
+      (fun n _ => by simp)
+  have hε₄ : 0 < ε₀ / 4 := by positivity
+  obtain ⟨A, hA, hAb⟩ := exists_frozenPrediction_global_bound (ι := Fin d → ℝ) hm _
+    (limitingFullNTKMatrix_snoc_castSucc φ X x) hKpd.posSemidef hKpd.isUnit
+    (rayleigh_lower_bound_of_sub_smul_posSemidef _ lam hgapK) (ν := lam / (4 * m)) (by positivity)
+    (div_le_div_of_nonneg_left hlam.le hm' (by linarith)) hR hε₄
+  obtain ⟨e, he, he1, heA⟩ := exists_pos_le_one_mul_le hA hε₄
+  have hb := (tendsto_testLinearizationRate xs C₁ C₂ C
+    (lt_min one_pos (by positivity) : 0 < min 1 (c / 8))).add ((hjr.add hfr).const_mul A)
+  rw [add_zero, mul_zero, add_zero] at hb
+  filter_upwards [Filter.eventually_ge_atTop N, Filter.eventually_gt_atTop 0,
+    hb.eventually (gt_mem_nhds (half_pos hε₀)), hjr.eventually (gt_mem_nhds one_pos),
+    eventually_measureReal_compl_extendedKernel_le hd hact X x he (half_pos hc)]
+    with n hn hn0 hbn hj1 hU
+  obtain ⟨E, hEm, hE, hEp⟩ := h n hn
+  refine ⟨_, (measureReal_compl_inter_le _ E _).trans (add_le_add ?_ hU |>.trans_eq
+    (add_halves c)), ?_⟩
+  · rw [probReal_compl_eq_one_sub hEm]
+    linarith [min_le_right 1 (c / 8)]
+  rintro p ⟨hpE, hpU⟩ hflow ⟨t, ht, hbad⟩
+  obtain ⟨-, -, hall, hp2⟩ := hEp p hpE
+  obtain ⟨⟨horig, -⟩, hcert⟩ := hall (θ n p) hflow
+  have hres := (hcert 0 le_rfl).2.2.1
+  rw [mul_zero, Real.exp_zero, mul_one, hflow.init] at hres
+  have herr := abs_netFromParams_sub_add_le hact hn0 xs hp2 (hcert t ht).1
+    (hAb _ Xs xs y hflow (fun u β => (hasFDerivAt_netFromParams φ n d (Xs β) _
+      fun _ => hφ.differentiableAt).differentiableAt) hres hj1.le he1 hpU
+      (fun s hs => (hcert s hs).2.2.2.1) (fun s hs => (horig s hs).2.1)
+      (fun s hs => (horig s hs).2.2.1) t ht)
+  rw [hflow.init] at hbad
+  linarith
+
+/-- **Forgetting the frozen residual.** If `L` has Rayleigh quotient at least `lam > 0`, then at
+times `t ≥ T₀` the term `a ⬝ᵥ exp(-(t / m) L) r₀` is at most `‖a‖ R exp(-(lam / m) T₀)`, so it can
+be dropped at the price of that error. -/
+private lemma abs_add_dotProduct_le_of_late_time {m : ℕ} (hm : 0 < m) {L : Matrix (Fin m) (Fin m) ℝ}
+    {lam : ℝ} (hlam0 : 0 < lam)
+    (hlam : ∀ v : EuclideanSpace ℝ (Fin m), lam * ‖v‖ ^ 2 ≤ v.ofLp ⬝ᵥ (L *ᵥ v.ofLp))
+    (a : Fin m → ℝ) {r₀ : EuclideanSpace ℝ (Fin m)} {q ε ε' R T₀ t : ℝ} (hT₀ : 0 ≤ T₀) (ht : T₀ ≤ t)
+    (hr₀ : ‖r₀‖ ≤ R)
+    (h : |q + a ⬝ᵥ (r₀.ofLp - NormedSpace.exp (-(t / (m : ℝ)) • L) *ᵥ r₀.ofLp)| ≤ ε)
+    (hT : ‖(WithLp.toLp 2 a : EuclideanSpace ℝ (Fin m))‖ * R * Real.exp (-(lam / m) * T₀) ≤ ε') :
+    |q + a ⬝ᵥ r₀.ofLp| ≤ ε + ε' := by
+  set ρ : Fin m → ℝ := NormedSpace.exp (-(t / (m : ℝ)) • L) *ᵥ r₀.ofLp
+  have hρ : ‖(WithLp.toLp 2 ρ : EuclideanSpace ℝ (Fin m))‖ ≤ R * Real.exp (-(lam / m) * T₀) := by
+    refine (matrix_exp_residual_decay L r₀ lam hlam (Nat.cast_pos.2 hm) t (hT₀.trans ht)).trans ?_
+    have := (norm_nonneg _).trans hr₀
+    have hexp : -(lam / (m : ℝ)) * t ≤ -(lam / m) * T₀ :=
+      mul_le_mul_of_nonpos_left ht (neg_nonpos.2 (by positivity))
+    gcongr
+  have hdot : |a ⬝ᵥ ρ| ≤ ε' := by
+    refine (abs_dotProduct_le_norm_mul_norm _ _).trans (le_trans ?_ hT)
+    rw [mul_assoc]
+    gcongr
+  calc |q + a ⬝ᵥ r₀.ofLp| = |(q + a ⬝ᵥ (r₀.ofLp - ρ)) + a ⬝ᵥ ρ| := by rw [dotProduct_sub]; ring_nf
+    _ ≤ ε + ε' := (abs_add_le _ _).trans (add_le_add h hdot)
 
 /-- **Kernel interpolation at a test point (ridgeless kernel regression).** Under the hypotheses of
 `tendsto_measure_test_prediction_global_positive_gap`, the trained network converges, first as the
@@ -706,101 +465,36 @@ theorem test_prediction_kernel_interpolation_limit
             (trainingResidual (netFromParams φ n d)
               (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y (θ n p 0)).ofLp|} ≤
       ENNReal.ofReal c := by
-  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j with hXs
-  set L : Matrix (Fin m) (Fin m) ℝ := limitingFullNTKMatrix φ X with hL
-  set kv : Fin m → ℝ := fun α => limitingFullNTKMatrix φ
-    (Fin.snoc (α := fun _ => Fin d → ℝ) X x : Fin (m + 1) → Fin d → ℝ) (Fin.last m)
-      (Fin.castSucc α) with hkv
-  have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
-  have hφ := hact.differentiable
-  have hmeasφ : Measurable φ := hφ.continuous.measurable
-  obtain ⟨hL2, -, -, -⟩ := activation_memLp_two hact (d := d)
   obtain ⟨lam, hlam, hgapK⟩ := exists_pos_sub_smul_one_posSemidef_of_posDef hKpd
-  have hrr := rayleigh_lower_bound_of_sub_smul_posSemidef L lam hgapK
+  have hrr := rayleigh_lower_bound_of_sub_smul_posSemidef _ lam hgapK
   -- tightness of the initial residual
-  obtain ⟨R₁, hR₁0, hR₁⟩ := exists_initial_residual_radius φ X y hmeasφ (fun α => hL2 (Xs α))
-    (ε := ENNReal.ofReal (c / 2)) (ENNReal.ofReal_pos.2 (by positivity))
-  set an : ℝ := ‖(WithLp.toLp 2 (L⁻¹ *ᵥ kv) : EuclideanSpace ℝ (Fin m))‖ with han
-  have han0 : 0 ≤ an := norm_nonneg _
+  obtain ⟨R, -, hR⟩ := exists_initial_residual_radius φ X y
+    hact.differentiable.continuous.measurable (fun α => (activation_memLp_two hact).1 _)
+    (ENNReal.ofReal_pos.2 (half_pos hc))
   -- a time after which the frozen residual is negligible
-  obtain ⟨T₀, hT₀0, hT₀⟩ : ∃ T₀ : ℝ, 0 ≤ T₀ ∧
-      an * R₁ * Real.exp (-(lam / (m : ℝ)) * T₀) ≤ ε₀ / 2 := by
-    have htend : Filter.Tendsto (fun T : ℝ => an * R₁ * Real.exp (-(lam / (m : ℝ)) * T))
-        Filter.atTop (nhds 0) := by
-      have := (Real.tendsto_exp_atBot.comp (Filter.tendsto_neg_atTop_atBot.comp
-        (Filter.tendsto_id.const_mul_atTop (show 0 < lam / (m : ℝ) by positivity)))).const_mul
-          (an * R₁)
-      simpa [Function.comp_def] using this
-    obtain ⟨T, hT⟩ := ((Filter.eventually_ge_atTop (0 : ℝ)).and
-      (htend.eventually (gt_mem_nhds (show (0 : ℝ) < ε₀ / 2 by positivity)))).exists
-    exact ⟨T, hT.1, hT.2.le⟩
+  obtain ⟨T₀, hT₀, hT⟩ := exists_nonneg_mul_exp_neg_le
+    (‖(WithLp.toLp 2 ((limitingFullNTKMatrix φ X)⁻¹ *ᵥ (fun α : Fin m =>
+      limitingFullNTKMatrix φ (Fin.snoc (α := fun _ => Fin d → ℝ) X x : Fin (m + 1) → Fin d → ℝ)
+        (Fin.last m) (Fin.castSucc α))) : EuclideanSpace ℝ (Fin m))‖ * R)
+    (div_pos hlam (Nat.cast_pos.2 hm)) (half_pos hε₀)
   refine ⟨T₀, ?_⟩
-  have hglob := tendsto_measure_test_prediction_global_positive_gap hm hd φ hact X y hKpd x θ
-    hθ_flow (ε₀ := ε₀ / 2) (by positivity)
-  filter_upwards [hglob.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2
-    (show 0 < c / 2 by positivity)))] with n hn
-  have hnull : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1)) {p | ¬ ForwardGFTrajectory (mseLoss (netFromParams φ n d) Xs y)
-      (packParams p.1 p.2) (θ n p)} = 0 := ae_iff.1 (hθ_flow n)
-  calc _ ≤ ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)) (({p | ∃ t ∈ Set.Ici (0 : ℝ), ε₀ / 2 <
-        |netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p t) -
-          netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0) +
-          (L⁻¹ *ᵥ kv) ⬝ᵥ
-            ((trainingResidual (netFromParams φ n d) Xs y (θ n p 0)).ofLp -
-              NormedSpace.exp (-(t / (m : ℝ)) • L) *ᵥ
-                (trainingResidual (netFromParams φ n d) Xs y (θ n p 0)).ofLp)|} ∪
-        {p | R₁ < ‖trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)‖}) ∪
-        {p | ¬ ForwardGFTrajectory (mseLoss (netFromParams φ n d) Xs y) (packParams p.1 p.2)
-          (θ n p)}) := by
-        refine measure_mono fun p hp => ?_
-        obtain ⟨t, ht, hgt⟩ := hp
-        by_contra hcon
-        simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_exists, not_and, not_lt,
-          not_not] at hcon
-        obtain ⟨⟨h1, h2⟩, hflow⟩ := hcon
-        have h1t := h1 t (Set.mem_Ici.2 (hT₀0.trans ht))
-        have hinit : θ n p 0 = packParams p.1 p.2 := hflow.init
-        have hρ := matrix_exp_residual_decay L
-          (trainingResidual (netFromParams φ n d) Xs y (θ n p 0)) lam hrr hm' t (hT₀0.trans ht)
-        rw [hinit] at h1t hρ hgt
-        set r₀ := trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2) with hr₀
-        set ρv : Fin m → ℝ := NormedSpace.exp (-(t / (m : ℝ)) • L) *ᵥ r₀.ofLp with hρv
-        have hdot : |(L⁻¹ *ᵥ kv) ⬝ᵥ ρv| ≤ ε₀ / 2 := by
-          refine (abs_dotProduct_le_norm_mul_norm _ _).trans ?_
-          have hρ' : ‖(WithLp.toLp 2 ρv : EuclideanSpace ℝ (Fin m))‖ ≤ R₁ *
-              Real.exp (-(lam / (m : ℝ)) * T₀) := by
-            refine hρ.trans ?_
-            have hexp : Real.exp (-(lam / (m : ℝ)) * t) ≤ Real.exp (-(lam / (m : ℝ)) * T₀) :=
-              Real.exp_le_exp.2 (by nlinarith [show 0 < lam / (m : ℝ) by positivity, ht.out])
-            exact mul_le_mul h2 hexp (Real.exp_pos _).le hR₁0
-          calc _ ≤ an * (R₁ * Real.exp (-(lam / (m : ℝ)) * T₀)) :=
-                mul_le_mul_of_nonneg_left hρ' han0
-            _ = an * R₁ * Real.exp (-(lam / (m : ℝ)) * T₀) := by ring
-            _ ≤ ε₀ / 2 := hT₀
-        have hsplit : netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p t) -
-            netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (packParams p.1 p.2) +
-            (L⁻¹ *ᵥ kv) ⬝ᵥ r₀.ofLp =
-            (netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p t) -
-              netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (packParams p.1 p.2) +
-              (L⁻¹ *ᵥ kv) ⬝ᵥ (r₀.ofLp - ρv)) + (L⁻¹ *ᵥ kv) ⬝ᵥ ρv := by
-          rw [dotProduct_sub]; ring
-        rw [hsplit] at hgt
-        have := (abs_add_le _ _).trans (add_le_add h1t hdot)
-        linarith
-    _ ≤ ENNReal.ofReal (c / 2) + ENNReal.ofReal (c / 2) + 0 := by
-        rw [← hnull]
-        refine (measure_union_le _ _).trans (add_le_add ((measure_union_le _ _).trans
-          (add_le_add hn.le (hR₁ n))) le_rfl)
-    _ = ENNReal.ofReal c := by
-        rw [add_zero, ← ENNReal.ofReal_add (by positivity) (by positivity)]
-        congr 1
-        ring
+  filter_upwards [(tendsto_measure_test_prediction_global_positive_gap hm hd φ hact X y hKpd x θ
+    hθ_flow (half_pos hε₀)).eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (half_pos hc)))] with n hn
+  refine le_trans (measure_mono_ae ?_) ((measure_union_le _ _).trans
+    ((add_le_add hn.le (hR n)).trans_eq ?_))
+  · filter_upwards [hθ_flow n] with p hflow hp
+    obtain ⟨t, ht, hgt⟩ := hp
+    by_contra hcon
+    obtain ⟨h1, h2⟩ := not_or.1 hcon
+    have h1 := not_lt.1 fun h => h1 ⟨t, hT₀.trans ht, h⟩
+    rw [hflow.init] at h1 hgt
+    exact hgt.not_ge ((abs_add_dotProduct_le_of_late_time hm hlam hrr _ hT₀ ht (not_lt.1 h2) h1
+      hT).trans_eq (add_halves ε₀))
+  · rw [← ENNReal.ofReal_add (half_pos hc).le (half_pos hc).le, add_halves]
 
 /-- The residual `θ ↦ r(θ)` of a differentiable-activation two-layer network is continuous in the
 packed parameters. -/
-private lemma continuous_trainingResidual_netFromParams {m : ℕ} (φ : ℝ → ℝ)
+lemma continuous_trainingResidual_netFromParams {m : ℕ} (φ : ℝ → ℝ)
     (hφ : Differentiable ℝ φ) (n d : ℕ) (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m)) :
     Continuous (fun θ : EuclideanSpace ℝ (Fin (n * d + n)) =>
       trainingResidual (netFromParams φ n d) X y θ) := by

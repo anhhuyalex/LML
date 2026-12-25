@@ -44,3 +44,20 @@ theorem HasDerivAt.comp_arccos_sqrt_of_sin_cos {φ : ℝ → ℝ} {D t : ℝ}
   rw [Real.cos_arccos (by linarith [Real.sqrt_nonneg t]) hsqrt_lt_one.le, Real.sin_arccos, hsqrt_sq]
   have hpos : 0 < 1 - t := sub_pos.mpr ht1
   field_simp
+
+/-- **From the angle to the square of the cosine.** Let `Φ (cos s) (sin s)` have the derivative `D`
+at the angle `s = arccos √v`, where `0 < v < 1`. Then `Φ √v √(1 - v)` has the derivative
+`-D / (2 √v √(1 - v))` at `v`. -/
+theorem HasDerivAt.sqrt_sqrt_one_sub_of_cos_sin {Φ : ℝ → ℝ → ℝ} {D v : ℝ}
+    (hv : v ∈ Set.Ioo (0 : ℝ) 1)
+    (h : HasDerivAt (fun s => Φ (Real.cos s) (Real.sin s)) D (Real.arccos √v)) :
+    HasDerivAt (fun v => Φ √v √(1 - v)) (-(D / (√(1 - v) * √v)) / 2) v := by
+  have hcos (v : ℝ) (hv : v ∈ Set.Ioo (0 : ℝ) 1) : Real.cos (Real.arccos √v) = √v :=
+    Real.cos_arccos (by linarith [Real.sqrt_nonneg v]) (Real.sqrt_le_one.2 hv.2.le)
+  have hsin (v : ℝ) (hv : v ∈ Set.Ioo (0 : ℝ) 1) : Real.sin (Real.arccos √v) = √(1 - v) := by
+    rw [Real.sin_arccos, Real.sq_sqrt hv.1.le]
+  refine (HasDerivAt.comp_arccos_sqrt_of_sin_cos hv.1 hv.2 (h.congr_deriv ?_)).congr_of_eventuallyEq
+    (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hv) fun v' hv' => by
+      simp only [hcos v' hv', hsin v' hv'])
+  rw [hcos v hv, hsin v hv, mul_div_cancel₀]
+  exact (mul_pos (Real.sqrt_pos.2 (sub_pos.2 hv.2)) (Real.sqrt_pos.2 hv.1)).ne'

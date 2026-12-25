@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.InfiniteWidth
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NormDerivBound
 
 /-!
 # Stability of linear ODEs under coefficient perturbation
@@ -92,63 +93,18 @@ theorem norm_sub_le_of_linear_ode_perturbation
     (hA : ∀ t ∈ Set.Icc 0 T, ∀ v : EuclideanSpace ℝ (Fin m), 0 ≤ v.ofLp ⬝ᵥ (A t *ᵥ v.ofLp))
     (hab : ∀ t ∈ Set.Icc 0 T, ‖A t - B t‖ * ‖s t‖ ≤ a) :
     ∀ t ∈ Set.Icc 0 T, ‖r t - s t‖ ≤ ‖r 0 - s 0‖ + a * t := by
-  have h0 : (0 : ℝ) ∈ Set.Icc 0 T := ⟨le_rfl, hT⟩
-  have ha : 0 ≤ a := (mul_nonneg (norm_nonneg _) (norm_nonneg _)).trans (hab 0 h0)
-  have he : ∀ t ∈ Set.Ioo 0 T, HasDerivAt (fun τ => r τ - s τ)
-      ((WithLp.toLp 2 (-(A t *ᵥ (r t).ofLp)) : EuclideanSpace ℝ (Fin m)) -
-        WithLp.toLp 2 (-(B t *ᵥ (s t).ofLp))) t := fun t ht =>
-    (hr t ht).sub (hs t (Set.Ioo_subset_Icc_self ht))
-  have hsc : ContinuousOn s (Set.Icc 0 T) := fun t ht => (hs t ht).continuousAt.continuousWithinAt
-  -- Regularized comparison: `√(‖e‖² + η²) - a t` is nonincreasing on `[0, T]`.
-  have key : ∀ η > 0, ∀ t ∈ Set.Icc 0 T,
-      Real.sqrt (‖r t - s t‖ ^ 2 + η ^ 2) ≤ Real.sqrt (‖r 0 - s 0‖ ^ 2 + η ^ 2) + a * t := by
-    intro η hη t ht
-    have hpos : ∀ τ, 0 < ‖r τ - s τ‖ ^ 2 + η ^ 2 := fun τ => by positivity
-    have hu : ∀ τ ∈ Set.Ioo 0 T, HasDerivAt
-        (fun σ => Real.sqrt (‖r σ - s σ‖ ^ 2 + η ^ 2) - a * σ)
-        ((2 * ⟪r τ - s τ, (WithLp.toLp 2 (-(A τ *ᵥ (r τ).ofLp)) : EuclideanSpace ℝ (Fin m)) -
-            WithLp.toLp 2 (-(B τ *ᵥ (s τ).ofLp))⟫) /
-          (2 * Real.sqrt (‖r τ - s τ‖ ^ 2 + η ^ 2)) - a * 1) τ := by
-      intro τ hτ
-      have h1 := ((he τ hτ).norm_sq.add_const (η ^ 2)).sqrt
-        (hpos τ).ne'
-      exact h1.sub ((hasDerivAt_id τ).const_mul a)
-    have hanti : AntitoneOn (fun σ => Real.sqrt (‖r σ - s σ‖ ^ 2 + η ^ 2) - a * σ)
-        (Set.Icc 0 T) := by
-      refine antitoneOn_of_deriv_nonpos (convex_Icc 0 T)
-        ((((hrc.sub hsc).norm.pow 2).add continuousOn_const).sqrt.sub
-          (continuousOn_const.mul continuousOn_id))
-        (fun τ hτ => (hu τ (by rwa [interior_Icc] at hτ)).differentiableAt.differentiableWithinAt)
-        (fun τ hτ => ?_)
-      have hτ'' : τ ∈ Set.Ioo 0 T := by rwa [interior_Icc] at hτ
-      have hτ' := Set.Ioo_subset_Icc_self hτ''
-      rw [(hu τ hτ'').deriv]
-      have hS : 0 < Real.sqrt (‖r τ - s τ‖ ^ 2 + η ^ 2) := Real.sqrt_pos.2 (hpos τ)
-      have hle : ‖r τ - s τ‖ ≤ Real.sqrt (‖r τ - s τ‖ ^ 2 + η ^ 2) := by
-        calc ‖r τ - s τ‖ = Real.sqrt (‖r τ - s τ‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
-          _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith [sq_nonneg η])
-      have hin := inner_sub_le_of_psd_coefficient (A τ) (B τ) (r τ) (s τ) (hA τ hτ')
-      have hin' : ⟪r τ - s τ, (WithLp.toLp 2 (-(A τ *ᵥ (r τ).ofLp)) : EuclideanSpace ℝ (Fin m)) -
-          WithLp.toLp 2 (-(B τ *ᵥ (s τ).ofLp))⟫ ≤
-          Real.sqrt (‖r τ - s τ‖ ^ 2 + η ^ 2) * a := by
-        refine hin.trans ?_
-        calc ‖r τ - s τ‖ * (‖A τ - B τ‖ * ‖s τ‖) ≤ ‖r τ - s τ‖ * a :=
-            mul_le_mul_of_nonneg_left (hab τ hτ') (norm_nonneg _)
-          _ ≤ _ := mul_le_mul_of_nonneg_right hle ha
-      rw [mul_one, sub_nonpos, mul_div_mul_left _ _ two_ne_zero, div_le_iff₀ hS]
-      linarith [hin']
-    have := hanti h0 ht ht.1
-    simp only [mul_zero, sub_zero] at this
-    linarith
   intro t ht
-  refine le_of_forall_pos_le_add fun η hη => ?_
-  have h1 : ‖r t - s t‖ ≤ Real.sqrt (‖r t - s t‖ ^ 2 + η ^ 2) := by
-    calc ‖r t - s t‖ = Real.sqrt (‖r t - s t‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
-      _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith [sq_nonneg η])
-  have h2 : Real.sqrt (‖r 0 - s 0‖ ^ 2 + η ^ 2) ≤ ‖r 0 - s 0‖ + η := by
-    rw [Real.sqrt_le_left (by positivity)]
-    nlinarith [norm_nonneg (r 0 - s 0)]
-  linarith [key η hη t ht]
+  have ha : 0 ≤ a :=
+    (mul_nonneg (norm_nonneg _) (norm_nonneg _)).trans (hab 0 ⟨le_rfl, hT⟩)
+  have hsc : ContinuousOn s (Set.Icc 0 T) := fun t ht => (hs t ht).continuousAt.continuousWithinAt
+  have h := norm_le_add_sub_of_inner_deriv_le (B := fun τ => a * τ) (B' := fun _ => a)
+    (hrc.sub hsc) (fun τ hτ => (hr τ hτ).sub (hs τ (Set.Ioo_subset_Icc_self hτ))) (by fun_prop)
+    (fun τ _ => by simpa using (hasDerivAt_id τ).const_mul a) (fun _ _ => ha) (fun τ hτ => ?_) ht
+  · simpa using h
+  have hτ' := Set.Ioo_subset_Icc_self hτ
+  refine (inner_sub_le_of_psd_coefficient (A τ) (B τ) (r τ) (s τ) (hA τ hτ')).trans ?_
+  rw [mul_comm a]
+  exact mul_le_mul_of_nonneg_left (hab τ hτ') (norm_nonneg _)
 
 /-- **Residual vs. frozen-kernel residual.** Specialization of
 `norm_sub_le_of_linear_ode_perturbation` to `A t = (1 / m) K t` and `B t = (1 / m) K_inf`, i.e. to

@@ -63,25 +63,8 @@ theorem map_layerBlock_infinitePi (n : ℕ) :
     (Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).map
       (fun (L : ℕ → ℕ → ℝ) (j : Fin n) (i : Fin n) => L j.val i.val) =
       (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1) := by
-  let cols : (ℕ → ℕ → ℝ) → (ℕ → Fin n → ℝ) := fun L j i => L j i.val
-  let rows : (ℕ → Fin n → ℝ) → (Fin n → Fin n → ℝ) := fun R j => R j.val
-  have hcols : Measurable cols :=
-    measurable_pi_iff.2 fun j => measurable_pi_iff.2 fun i =>
-      (measurable_pi_apply i.val).comp (measurable_pi_apply j)
-  have hrows : Measurable rows :=
-    measurable_pi_iff.2 fun j => measurable_pi_apply j.val
-  have hA : (Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ =>
-        gaussianReal 0 1).map cols =
-      Measure.infinitePi fun _ : ℕ => (Measure.pi fun _ : Fin n => gaussianReal 0 1) :=
-    map_prefixMap_infinitePi (gaussianReal 0 1) n
-  have hB : (Measure.infinitePi fun _ : ℕ => (Measure.pi fun _ : Fin n =>
-      gaussianReal 0 1)).map rows =
-      Measure.pi fun _ : Fin n => (Measure.pi fun _ : Fin n => gaussianReal 0 1) :=
-    (Measure.measurePreserving_prefixMap (Measure.pi fun _ : Fin n => gaussianReal 0 1) n).map_eq
-  have hcomp : (fun (L : ℕ → ℕ → ℝ) (j : Fin n) (i : Fin n) => L j.val i.val) =
-      rows ∘ cols := rfl
-  rw [hcomp, ← Measure.map_map hrows hcols, hA, hB]
+          gaussianReal 0 1) :=
+  (measurePreserving_blockMap (gaussianReal 0 1) n n).map_eq
 
 /-- Under the product Gaussian measure, one layer is independent of the other layers and the
 readout. -/

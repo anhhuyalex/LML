@@ -15,9 +15,11 @@ with `N + 1` spins. At `t = 0` the last spin is decoupled from the other spins.
 
 ## Main statements
 
-* `integral_interpSP_one_eq`: the average at `t = 1`;
-* `integral_interpSP_zero_decoupled_and_last_spin_eq`: at `t = 0` two copies of the last spin
-  contribute the factor `q`, and the average of `(ε₁ ε₂ - q)(R₁₂ - q)` is `(1 - q²) / (N + 1)`;
+* `interpSPAvg_one`: the average at `t = 1` is the average `ν_s` of the interpolating system;
+* `interpSPAvg_zero_mul_last_spins`: at `t = 0` two copies of the last spin contribute the
+  factor `q`;
+* `integral_interpSP_zero_last_spin_eq`: at `t = 0` the average of `(ε₁ ε₂ - q)(R₁₂ - q)` is
+  `(1 - q²) / (N + 1)`;
 * `integral_interpSP_zero_old_spin_mul_sub_eq_zero`: `(ε₁ ε₂ - q) F` has mean zero at `t = 0` for
   a function `F` of the other spins.
 -/
@@ -29,11 +31,11 @@ open scoped BigOperators NNReal ENNReal Topology
 
 namespace SpinGlasses
 
+open scoped InterpolatingNotation
+
 universe uR
 
 /-! ### The endpoint `t = 1` -/
-
-/-! ### Terminal identity `t = 1` and decoupled endpoint `t = 0` -/
 
 /-- At `t = 1` the constraint field is the field of the `s`-interpolating system for the
 configuration of all `N + 1` spins. -/
@@ -46,30 +48,15 @@ theorem interpSPField_one_eq {N M : ℕ} (s q : ℝ) (ω : InterpSPDisorder N M)
   rw [interpSPField_def, smartPathFieldNoAux_eq, normalized_constraint_field_snoc]
   simp
 
-/-- **Terminal identity at `t = 1`:** the `(s, t = 1)` smart-path average of any spin-only
-observable equals the `s`-interpolating Gibbs average (2.76). -/
-theorem integral_interpSP_one_eq {N M : ℕ} {R : Type uR} [Fintype R]
+/-- **Terminal identity `ν_{s,1} = ν_s`:** at `t = 1` the average of a function of the spins is the
+average (2.76) of the `s`-interpolating system. -/
+theorem interpSPAvg_one {N M : ℕ} {R : Type uR} [Fintype R]
     {u : ℝ → ℝ} (hu : Measurable u) (s q r : ℝ) (v : ℝ≥0)
     (F : (R → Fin (N + 1) → ℤˣ) → ℝ) :
-    let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-    let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P_s := (P_g.prod P_z).prod P_z'
-    let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      (∑ k : Fin M, u (Real.sqrt s *
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k))) +
-      ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-    ∫ ω, ∫ x : R → InterpSPState N M,
-        F (fun l => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x l).1.1 (x l).1.2)
-        ∂(Measure.pi fun _ : R => (interpSPBase N M).tilted (interpSPEnergy u s 1 q r ω))
-        ∂(interpSPDisorder N M v) =
-      ∫ ω, ∫ σ : R → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ), F (fun l => (σ l).1)
-        ∂(Measure.pi fun _ : R => μ_s.tilted (E_s ω)) ∂P_s := by
-  intro P_g P_z P_z' P_s μ_s E_s
+    interpSPAvg u M s q r v 1
+        (fun a => F fun l => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (a l).1 (a l).2) =
+      interpFieldAvg u M s q r F := by
+  rw [interpSPAvg_def, interpFieldAvg_def]
   let Tz (ω : InterpSPDisorder N M) :
       ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) :=
     ((((MeasurableEquiv.piCongrRight fun _ : Fin M => MeasurableEquiv.finSuccProd ℝ N).trans
@@ -77,28 +64,31 @@ theorem integral_interpSP_one_eq {N M : ℕ} {R : Type uR} [Fintype R]
       (MeasurableEquiv.finSuccProd ℝ N).symm (ω.2.1, ω.2.2.2))
   let Tξ (x : InterpSPState N M) : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) :=
     ((MeasurableEquiv.finSuccProd ℤˣ N).symm x.1, fun k => x.2 k 1)
-  have hTz : MeasurePreserving Tz (interpSPDisorder N M v) P_s := by
-    rw [interpSPDisorder_def]
+  have hTz : MeasurePreserving Tz (interpSPDisorder N M v) (interpDisorderLaw N M) := by
+    rw [interpSPDisorder_def, interpDisorderLaw]
     exact ((measurePreserving_pi_finSuccProd (fun _ : Fin M => gaussianReal 0 1) N).symm.prod
       (.id _)).prod ((measurePreserving_finSuccProd (gaussianReal 0 1) N).symm.comp
         ((MeasurePreserving.id _).prod measurePreserving_snd))
-  have hTξ : MeasurePreserving Tξ (interpSPBase N M) μ_s := by
-    rw [interpSPBase_def]
+  have hTξ : MeasurePreserving Tξ (interpSPBase N M) (interpBase N M) := by
+    rw [interpSPBase_def, interpBase]
     exact (MeasurableEquiv.finSuccProd ℤˣ N).symm.toEquiv.measurePreserving_count.prod
       (measurePreserving_pi _ _ fun _ => measurePreserving_eval _ 1)
   have hE : Measurable fun p : (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-      ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => E_s p.1 p.2 :=
-    (Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop)).add (by fun_prop)
+      ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) =>
+      interpSpinFieldEnergy u s q r p.1 p.2 := by
+    simp only [interpSpinFieldEnergy_def]
+    exact (Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop)).add (by fun_prop)
   have h := integral_integral_pi_tilted_comp_of_map_eq (R := R) hTz.measurable hTξ.measurable
-    hTz.map_eq hTξ.map_eq (h := fun _ σ => F fun l => (σ l).1) (γ := E_s)
+    hTz.map_eq hTξ.map_eq (h := fun _ σ => F fun l => (σ l).1)
+    (γ := interpSpinFieldEnergy u s q r)
     ((measurable_of_finite F).comp (by fun_prop)) hE
   simp only [Tξ, MeasurableEquiv.finSuccProd_symm_apply] at h
-  rw [← h]
+  refine Eq.trans ?_ h
   congr! 5 with ω _
   have hrow k : (Tz ω).1.1 k = Fin.snoc (ω.1.1.1 k) (ω.1.1.2 k) :=
     MeasurableEquiv.finSuccProd_symm_apply N (ω.1.1.1 k, ω.1.1.2 k)
   refine congrArg _ (funext fun x => ?_)
-  simp only [E_s, hrow, interpSPEnergy_def, interpSPField_one_eq]
+  simp only [interpSpinFieldEnergy_def, hrow, interpSPEnergy_def, interpSPField_one_eq]
   simp only [Tz, MeasurableEquiv.finSuccProd_symm_apply]
   simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, sub_self, Real.sqrt_zero]
   ring
@@ -166,18 +156,16 @@ theorem integral_comp_add_sqrt_one_sub_mul_mul_sqrt {s : ℝ} (hs : s ∈ Icc (0
 
 /-- **Two copies of the last spin at `t = 0`:** they are independent of the other spins, and
 contribute the factor `q = 𝔼 tanh²(z √r)`. -/
-theorem integral_interpSP_zero_mul_last_spins {N M : ℕ}
+theorem interpSPAvg_zero_mul_last_spins {N M : ℕ}
     {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) {r : ℝ} (hr0 : 0 ≤ r)
     {q : ℝ} (hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
     (F_old : (Fin 2 → Fin N → ℤˣ) → ℝ) :
-    ∫ ω, ∫ x : Fin 2 → InterpSPState N M,
-        (F_old (fun l => (x l).1.1) * ((((x 0).1.2 : ℤ) : ℝ) * (((x 1).1.2 : ℤ) : ℝ)))
-        ∂(Measure.pi fun _ : Fin 2 => (interpSPBase N M).tilted (interpSPEnergy u s 0 q r ω))
-        ∂(interpSPDisorder N M (s * r).toNNReal) =
-      q * ∫ ω, ∫ x : Fin 2 → InterpSPState N M, F_old (fun l => (x l).1.1)
-        ∂(Measure.pi fun _ : Fin 2 => (interpSPBase N M).tilted (interpSPEnergy u s 0 q r ω))
-        ∂(interpSPDisorder N M (s * r).toNNReal) := by
+    interpSPAvg u M s q r (s * r).toNNReal 0 (fun σ : Fin 2 → PerceptronSpin N =>
+        F_old (fun l => (σ l).1) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))) =
+      q * interpSPAvg u M s q r (s * r).toNNReal 0 (fun σ : Fin 2 → PerceptronSpin N =>
+        F_old fun l => (σ l).1) := by
+  simp only [interpSPAvg_def]
   let A (g : Fin M → Fin N → ℝ) (z : Fin M → ℝ) (z' : Fin N → ℝ) (ρ : Fin N → ℤˣ) : ℝ :=
     (∑ i : Fin N, ((ρ i : ℤ) : ℝ) * √(1 - s) * z' i * √r) +
       ∑ k : Fin M, Real.log (∫ ξ : Fin 2 → ℝ,
@@ -210,7 +198,7 @@ theorem integral_interpSP_zero_mul_last_spins {N M : ℕ}
     ((gaussianReal 0 (s * r).toNNReal).prod (gaussianReal 0 1)))
   have ht := integral_comp_add_sqrt_one_sub_mul_mul_sqrt hs hr0 (F := fun x => Real.tanh x ^ 2)
     (by fun_prop)
-  rw [interpSPDisorder_def, ← he.integral_comp', ← he.integral_comp', hq, ← ht]
+  rw [interpSPDisorder_def, ← he.integral_comp', ← he.integral_comp', hq.trans ht.symm]
   have h3 := integral_fun_fst (μ := (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
     gaussianReal 0 1).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
     (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod (Measure.pi fun _ : Fin N =>
@@ -221,103 +209,53 @@ theorem integral_interpSP_zero_mul_last_spins {N M : ℕ}
     ((mul_comm _ _).trans (congrArg (_ * ·) h3.symm)))
 
 /-- **Decoupled centering at `t = 0` along the `(s, t)`-smart path:**
-`ν_{0,s}((ε₁ ε₂ - q) F_old) = 0` for any function `F_old` of the first `N` spin coordinates. -/
+`ν_{s,0}((ε₁ ε₂ - q) F_old) = 0` for any function `F_old` of the first `N` spin coordinates. -/
 theorem integral_interpSP_zero_old_spin_mul_sub_eq_zero {N M : ℕ}
     {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) {r : ℝ} (hr0 : 0 ≤ r)
     {q : ℝ} (hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
     (F_old : (Fin 2 → Fin N → ℤˣ) → ℝ) :
-    let v : ℝ≥0 := (s * r).toNNReal
-    ∫ ω, ∫ x : Fin 2 → InterpSPState N M,
-        ((((x 0).1.2 : ℤ) : ℝ) * (((x 1).1.2 : ℤ) : ℝ) - q) * F_old (fun l => (x l).1.1)
-        ∂(Measure.pi fun _ : Fin 2 => (interpSPBase N M).tilted (interpSPEnergy u s 0 q r ω))
-        ∂(interpSPDisorder N M v) = 0 := by
-  intro v
-  obtain ⟨ν, hν, h⟩ := exists_isProbabilityMeasure_integral_interpSP_eq (N := N) (M := M)
-    (R := Fin 2) hu hB s 0 q r v
-  have h1 := integral_interpSP_zero_mul_last_spins (M := M) hu hB hs hr0 hq F_old
-  have e1 := h fun σ => F_old (fun l => (σ l).1) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))
-  have e2 := h fun σ => F_old (fun l => (σ l).1)
-  have e3 := h fun σ => (((σ 0).2 : ℤ) * ((σ 1).2 : ℤ) - q) * F_old (fun l => (σ l).1)
-  rw [e1, e2] at h1
-  rw [e3, ← sub_eq_zero.2 h1, ← integral_const_mul, ← integral_sub .of_finite .of_finite]
+    interpSPAvg u M s q r (s * r).toNNReal 0 (fun σ : Fin 2 → PerceptronSpin N =>
+      ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ) - q) * F_old (fun l => (σ l).1)) = 0 := by
+  obtain ⟨ν, _, h⟩ := exists_isProbabilityMeasure_interpSPAvg_eq (N := N) (M := M)
+    (R := Fin 2) hu hB s 0 q r (s * r).toNNReal
+  have h1 := interpSPAvg_zero_mul_last_spins (M := M) hu hB hs hr0 hq F_old
+  rw [h, h] at h1
+  rw [h, ← sub_eq_zero.2 h1, ← integral_const_mul, ← integral_sub .of_finite .of_finite]
   exact integral_congr_ae (ae_of_all _ fun σ => by ring)
 
 /-- **Decoupled endpoint `t = 0` for the `(s, t)`-interpolating smart path:**
-when `s ∈ [0, 1]`, `r ≥ 0`, `v = (s * r).toNNReal`, and `q = 𝔼 tanh²(z √r)`, the `t = 0` average of
-`f = (ε₁ ε₂ - q)(R_{1,2} - q)` equals `(1 - q²) / (N + 1)`. -/
+when `s ∈ [0, 1]`, `r ≥ 0`, the last field has the variance `s r`, and `q = 𝔼 tanh²(z √r)`, the
+`t = 0` average of `(ε₁ ε₂ - q)(R_{1,2} - q)` equals `(1 - q²) / (N + 1)`. -/
 theorem integral_interpSP_zero_last_spin_eq {N M : ℕ}
     {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) {r : ℝ} (hr0 : 0 ≤ r)
     {q : ℝ} (hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1) :
-    let v : ℝ≥0 := (s * r).toNNReal
-    let R_spin (a b : PerceptronSpin N) : ℝ :=
-      ((∑ i, ((a.1 i : ℤ) : ℝ) * ((b.1 i : ℤ) : ℝ)) +
-        ((a.2 : ℤ) : ℝ) * ((b.2 : ℤ) : ℝ)) / (N + 1)
-    ∫ ω, ∫ x : Fin 2 → InterpSPState N M,
-        ((((x 0).1.2 : ℤ) : ℝ) * (((x 1).1.2 : ℤ) : ℝ) - q) *
-          (R_spin (x 0).1 (x 1).1 - q)
-        ∂(Measure.pi fun _ : Fin 2 => (interpSPBase N M).tilted (interpSPEnergy u s 0 q r ω))
-        ∂(interpSPDisorder N M v) =
+    interpSPAvg u M s q r (s * r).toNNReal 0 (fun σ : Fin 2 → PerceptronSpin N =>
+        ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ) - q) * (R₁₂[N](σ 0, σ 1) - q)) =
       (1 - q ^ 2) / (N + 1) := by
-  intro v R_spin
-  obtain ⟨ν, hν, h⟩ := exists_isProbabilityMeasure_integral_interpSP_eq (N := N) (M := M)
-    (R := Fin 2) hu hB s 0 q r v
+  obtain ⟨ν, _, h⟩ := exists_isProbabilityMeasure_interpSPAvg_eq (N := N) (M := M)
+    (R := Fin 2) hu hB s 0 q r (s * r).toNNReal
   let S (σ : Fin 2 → PerceptronSpin N) : ℝ := (((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)
   let T (ρ : Fin 2 → Fin N → ℤˣ) : ℝ :=
     (∑ i, ((ρ 0 i : ℤ) : ℝ) * ((ρ 1 i : ℤ) : ℝ)) / (N + 1) - q
-  have h1 := integral_interpSP_zero_mul_last_spins (N := N) (M := M) hu hB hs hr0 hq
-    fun _ => 1
+  have h1 := interpSPAvg_zero_mul_last_spins (N := N) (M := M) hu hB hs hr0 hq fun _ => 1
   have h2 := integral_interpSP_zero_old_spin_mul_sub_eq_zero (M := M) hu hB hs hr0 hq T
-  have e1 := h fun σ => 1 * S σ
-  have e2 := h fun σ => (S σ - q) * T fun l => (σ l).1
-  have e3 := h fun _ => 1
-  have e4 := h fun σ => (S σ - q) * (R_spin (σ 0) (σ 1) - q)
-  dsimp only [S] at h1 h2 e1 e2 e3 e4
-  rw [e1, e3] at h1
-  rw [e2] at h2
-  rw [e4]
+  rw [h, h] at h1
+  rw [h] at h2 ⊢
   have hS σ : S σ * S σ = 1 := by
     simp only [S, mul_mul_mul_comm, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
     simp
-  have hpt σ : (S σ - q) * (R_spin (σ 0) (σ 1) - q) =
+  have hpt σ : (S σ - q) * (R₁₂[N](σ 0, σ 1) - q) =
       (S σ - q) * T (fun l => (σ l).1) + ((N : ℝ) + 1)⁻¹ * (1 - q * (1 * S σ)) := by
-    simp only [R_spin, T]
+    simp only [T]
     linear_combination ((N : ℝ) + 1)⁻¹ * hS σ
   dsimp only [S] at hpt
   simp_rw [hpt]
-  rw [integral_add .of_finite .of_finite, h2, integral_const_mul,
-    integral_sub .of_finite .of_finite, integral_const_mul, h1]
-  simp
+  have h3 : ∫ σ, (1 - q * (1 * S σ)) ∂ν = 1 - q * q := by
+    rw [integral_sub .of_finite .of_finite, integral_const_mul, h1]
+    simp
+  rw [integral_add .of_finite .of_finite, h2, integral_const_mul, h3]
   ring
-
-/-- **Decoupling at `t = 0` for any old-spin observable along the `(s, t)`-smart path:**
-when `s ∈ [0, 1]`, `r ≥ 0`, `v = (s * r).toNNReal`, and `q = 𝔼 tanh²(z √r)`, the `t = 0` average of
-`(ε₁ ε₂ - q) F_old(ρ₁, ρ₂)` vanishes (`ν_{0,s}(F_old · ε₁ ε₂) = q · ν_{0,s}(F_old)`), and the
-`t = 0` average of `(ε₁ ε₂ - q)(R_{1,2} - q)` equals `(1 - q²) / (N + 1)`. -/
-theorem integral_interpSP_zero_decoupled_and_last_spin_eq {N M : ℕ}
-    {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
-    {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) {r : ℝ} (hr0 : 0 ≤ r)
-    {q : ℝ} (hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1) :
-    let v : ℝ≥0 := (s * r).toNNReal
-    let R_spin (a b : PerceptronSpin N) : ℝ :=
-      ((∑ i, ((a.1 i : ℤ) : ℝ) * ((b.1 i : ℤ) : ℝ)) +
-        ((a.2 : ℤ) : ℝ) * ((b.2 : ℤ) : ℝ)) / (N + 1)
-    (∀ F_old : (Fin 2 → Fin N → ℤˣ) → ℝ,
-      ∫ ω, ∫ x : Fin 2 → InterpSPState N M,
-        (F_old (fun l => (x l).1.1) * ((((x 0).1.2 : ℤ) : ℝ) * (((x 1).1.2 : ℤ) : ℝ)))
-        ∂(Measure.pi fun _ : Fin 2 => (interpSPBase N M).tilted (interpSPEnergy u s 0 q r ω))
-        ∂(interpSPDisorder N M v) =
-      q * ∫ ω, ∫ x : Fin 2 → InterpSPState N M, F_old (fun l => (x l).1.1)
-        ∂(Measure.pi fun _ : Fin 2 => (interpSPBase N M).tilted (interpSPEnergy u s 0 q r ω))
-        ∂(interpSPDisorder N M v)) ∧
-    (∫ ω, ∫ x : Fin 2 → InterpSPState N M,
-        ((((x 0).1.2 : ℤ) : ℝ) * (((x 1).1.2 : ℤ) : ℝ) - q) *
-          (R_spin (x 0).1 (x 1).1 - q)
-        ∂(Measure.pi fun _ : Fin 2 => (interpSPBase N M).tilted (interpSPEnergy u s 0 q r ω))
-        ∂(interpSPDisorder N M v) =
-      (1 - q ^ 2) / (N + 1)) := by
-  exact ⟨integral_interpSP_zero_mul_last_spins hu hB hs hr0 hq,
-    integral_interpSP_zero_last_spin_eq hu hB hs hr0 hq⟩
 
 end SpinGlasses

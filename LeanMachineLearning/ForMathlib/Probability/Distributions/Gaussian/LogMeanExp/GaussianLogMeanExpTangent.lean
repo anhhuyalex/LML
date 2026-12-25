@@ -116,7 +116,7 @@ private theorem shifted_tilted_le_mul_logMeanExp (hB : ContDiff ℝ 1 B)
     ((hAi.const_mul m).sub (hid.const_mul a)).sub (integrable_const (a ^ 2 / 2))
   have h := integral_tilted_le_log_integral_exp_add_sub_log_integral_exp he
     (a := fun z => m * A (x + s * a + s * z) - a * z - a ^ 2 / 2 - m₀ * B (y + s * z))
-    (by simpa only [add_sub_cancel] using hG) (hGi.sub hFi)
+    (by simpa only [add_sub_cancel] using hG) (by simpa only [Pi.sub_def] using hGi.sub hFi)
   simp only [add_sub_cancel] at h
   rw [integral_sub hGi hFi] at h
   have hmean := integral_id_tilted_gaussianReal h1' h3

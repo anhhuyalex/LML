@@ -146,8 +146,7 @@ theorem decoupledAverage_prod_pow {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ}
       ∏ j, (∫ τ : ι → ℝ, f j s (τ (i s)) ∂dilutedGibbs p θ w ω) ^ m j)
   rw [decoupledAverage]
   simp_rw [hi]
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Finset.prod_univ_sum,
-    Fintype.piFinset_univ]
+  rw [← Finset.pow_card_mul_prod, Finset.card_univ, Fintype.prod_sum]
 
 /-- **The core step of Theorem 6.7.8 in terms of the coupled and the decoupled average.** -/
 theorem exists_abs_coupledAverage_sub_decoupledAverage_prod_pow_le {p : ℕ} (hp : 1 ≤ p)
@@ -362,7 +361,7 @@ theorem abs_coupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → �
     (hUb : ∀ j x, |U j x| ≤ C) {V V' : (J → ℝ) → ℝ} (hV : Continuous V) (hV' : Continuous V')
     {δ : ℝ} (h : ∀ a : J → ℝ, (∀ j, |a j| ≤ C) → |V a - V' a| ≤ δ) :
     |coupledAverage p θ w P U V - coupledAverage p θ w P U V'| ≤ δ := by
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
+  have : Nonempty ι := Fintype.card_pos_iff.1 hN
   have hGp : ∀ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
       IsProbabilityMeasure (dilutedGibbs p θ w ω) := fun ω =>
     isProbabilityMeasure_dilutedGibbs hθm hθ0 ω
@@ -386,16 +385,7 @@ theorem abs_coupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → �
         hxm.aestronglyMeasurable (ae_of_all _ fun ω j _ => abs_le.1 (hxb ω j)) hW
     rw [← integral_sub (hint V hV) (hint V' hV')]
     exact abs_integral_le_of_forall_abs_le _ fun ω => h _ (hxb ω)
-  rw [coupledAverage, coupledAverage, ← mul_sub, ← Finset.sum_sub_distrib, abs_mul,
-    abs_of_nonneg (by positivity)]
-  calc ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S * |∑ i : S → ι, (_ - _)|
-      ≤ ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S * ∑ _i : S → ι, δ :=
-        mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-          (Finset.sum_le_sum fun i _ => hi i)) (by positivity)
-    _ = δ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, nsmul_eq_mul]
-        push_cast
-        rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ hNr.ne', one_pow, one_mul]
+  exact Finset.abs_inv_card_pow_mul_sum_sub_le hi
 
 omit [Fintype J] in
 /-- **The decoupled average depends continuously on `V`.** -/
@@ -406,7 +396,7 @@ theorem abs_decoupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → 
     (hUb : ∀ j x, |U j x| ≤ C) {V V' : (J → ℝ) → ℝ} (hV : Continuous V) (hV' : Continuous V')
     {δ : ℝ} (h : ∀ a : J → ℝ, (∀ j, |a j| ≤ C) → |V a - V' a| ≤ δ) :
     |decoupledAverage p θ w P U V - decoupledAverage p θ w P U V'| ≤ δ := by
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
+  have : Nonempty ι := Fintype.card_pos_iff.1 hN
   have hGp : ∀ ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
       IsProbabilityMeasure (Measure.pi fun s => dilutedGibbs p θ w (ω s)) := fun ω => by
     have : ∀ s, IsProbabilityMeasure (dilutedGibbs p θ w (ω s)) := fun s =>
@@ -440,16 +430,7 @@ theorem abs_decoupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → 
         hxm.aestronglyMeasurable (ae_of_all _ fun ω j _ => abs_le.1 (hxb ω j)) hW
     rw [← integral_sub (hint V hV) (hint V' hV')]
     exact abs_integral_le_of_forall_abs_le _ fun ω => h _ (hxb ω)
-  rw [decoupledAverage, decoupledAverage, ← mul_sub, ← Finset.sum_sub_distrib, abs_mul,
-    abs_of_nonneg (by positivity)]
-  calc ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S * |∑ i : S → ι, (_ - _)|
-      ≤ ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S * ∑ _i : S → ι, δ :=
-        mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-          (Finset.sum_le_sum fun i _ => hi i)) (by positivity)
-    _ = δ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, nsmul_eq_mul]
-        push_cast
-        rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ hNr.ne', one_pow, one_mul]
+  exact Finset.abs_inv_card_pow_mul_sum_sub_le hi
 
 omit [MeasurableSpace T] in
 /-- **Tail estimate (Lemma 6.7.3 for `a = 1`), with pointwise integrability.** The Gibbs average of
@@ -497,7 +478,7 @@ theorem abs_coupledAverage_sub_coupledAverage_le {p : ℕ} {θ : T → (Fin p �
     {δ m : ℝ} (hm : 0 ≤ m) (hpt : ∀ j x, |U j x - Ũ j x| ≤ δ + m * ∑ s, exp |x s|) :
     |coupledAverage p θ w P U V - coupledAverage p θ w P Ũ V| ≤
       L * (Fintype.card J * (δ + m * (Fintype.card S * Kt))) := by
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
+  have : Nonempty ι := Fintype.card_pos_iff.1 hN
   have hGp : ∀ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
       IsProbabilityMeasure (dilutedGibbs p θ w ω) := fun ω =>
     isProbabilityMeasure_dilutedGibbs hθm hθ0 ω
@@ -533,17 +514,7 @@ theorem abs_coupledAverage_sub_coupledAverage_le {p : ℕ} {θ : T → (Fin p �
       (fun g hg => measurable_integral_dilutedGibbs hθm hg) hmeas hmeas' hC
       (fun j τ => hUb j _) (fun j τ => hŨb j _) hVm hL hV hEi hEi2 hKt hm
       (fun j τ => hpt j _)
-  rw [coupledAverage, coupledAverage, ← mul_sub, ← Finset.sum_sub_distrib, abs_mul,
-    abs_of_nonneg (by positivity)]
-  calc ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S * |∑ i : S → ι, (_ - _)|
-      ≤ ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S *
-        ∑ _i : S → ι, L * (Fintype.card J * (δ + m * (Fintype.card S * Kt))) :=
-        mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-          (Finset.sum_le_sum fun i _ => hi i)) (by positivity)
-    _ = _ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, nsmul_eq_mul]
-        push_cast
-        rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ hNr.ne', one_pow, one_mul]
+  exact Finset.abs_inv_card_pow_mul_sum_sub_le hi
 
 /-- **Stability of the decoupled average under a tail perturbation of the observables.** -/
 theorem abs_decoupledAverage_sub_decoupledAverage_le {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ}
@@ -562,14 +533,8 @@ theorem abs_decoupledAverage_sub_decoupledAverage_le {p : ℕ} {θ : T → (Fin 
     {δ m : ℝ} (hm : 0 ≤ m) (hpt : ∀ j x, |U j x - Ũ j x| ≤ δ + m * ∑ s, exp |x s|) :
     |decoupledAverage p θ w P U V - decoupledAverage p θ w P Ũ V| ≤
       L * (Fintype.card J * (δ + m * (Fintype.card S * Kt))) := by
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  have hGs : ∀ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
-      IsProbabilityMeasure (dilutedGibbs p θ w ω) := fun ω =>
-    isProbabilityMeasure_dilutedGibbs hθm hθ0 ω
-  have hGp : ∀ ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
-      IsProbabilityMeasure (Measure.pi fun s => dilutedGibbs p θ w (ω s)) := fun ω => by
-    have := fun s => hGs (ω s)
-    infer_instance
+  have : Nonempty ι := Fintype.card_pos_iff.1 hN
+  have := isProbabilityMeasure_dilutedGibbs (ι := ι) (w := w) hθm hθ0
   have hi : ∀ i : S → ι, |∫ ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
         V (fun j => ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s))
           ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)) ∂Measure.pi (fun _ : S => P) -
@@ -577,28 +542,21 @@ theorem abs_decoupledAverage_sub_decoupledAverage_le {p : ℕ} {θ : T → (Fin 
         V (fun j => ∫ τ : S → ι → ℝ, Ũ j (fun s => τ s (i s))
           ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)) ∂Measure.pi (fun _ : S => P)| ≤
       L * (Fintype.card J * (δ + m * (Fintype.card S * Kt))) := fun i => by
-    have hEi : ∀ ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
-        Integrable (fun τ : S → ι → ℝ => ∑ s, exp |τ s (i s)|)
-          (Measure.pi fun s => dilutedGibbs p θ w (ω s)) := fun ω => by
-      have := fun s => hGs (ω s)
-      exact integrable_sum_comp_eval fun s => hT1 (ω s) (i s)
-    have hterm : ∀ (ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (s : S),
+    have hterm (ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (s : S) :
         Integrable (fun τ : S → ι → ℝ => exp |τ s (i s)|)
-          (Measure.pi fun s => dilutedGibbs p θ w (ω s)) := fun ω s => by
-      have := fun s => hGs (ω s)
-      exact integrable_comp_eval (μ := fun s => dilutedGibbs p θ w (ω s)) (i := s)
+          (Measure.pi fun s => dilutedGibbs p θ w (ω s)) :=
+      integrable_comp_eval (μ := fun s => dilutedGibbs p θ w (ω s)) (i := s)
         (f := fun τ : ι → ℝ => exp |τ (i s)|) (hT1 (ω s) (i s))
-    have hE : ∀ ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
+    have hE (ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
         ∫ τ : S → ι → ℝ, ∑ s, exp |τ s (i s)| ∂Measure.pi (fun s => dilutedGibbs p θ w (ω s)) =
-        ∑ s, ∫ τ : ι → ℝ, exp |τ (i s)| ∂dilutedGibbs p θ w (ω s) := fun ω => by
-      have := fun s => hGs (ω s)
+        ∑ s, ∫ τ : ι → ℝ, exp |τ (i s)| ∂dilutedGibbs p θ w (ω s) := by
       rw [integral_finsetSum _ fun s _ => hterm ω s]
-      refine Finset.sum_congr rfl fun s _ => ?_
-      exact integral_comp_eval (μ := fun s => dilutedGibbs p θ w (ω s)) (i := s)
-        (f := fun τ : ι → ℝ => exp |τ (i s)|) (hT1 (ω s) (i s)).aestronglyMeasurable
-    have hΦ : ∀ s : S, Integrable (fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      exact Finset.sum_congr rfl fun s _ => integral_comp_eval
+        (μ := fun s => dilutedGibbs p θ w (ω s)) (i := s) (f := fun τ : ι → ℝ => exp |τ (i s)|)
+        (hT1 (ω s) (i s)).aestronglyMeasurable
+    have hΦ (s : S) : Integrable (fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
         ∫ τ : ι → ℝ, exp |τ (i s)| ∂dilutedGibbs p θ w (ω s)) (Measure.pi fun _ : S => P) :=
-      fun s => integrable_comp_eval (μ := fun _ : S => P) (i := s)
+      integrable_comp_eval (μ := fun _ : S => P) (i := s)
         (f := fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
           ∫ τ : ι → ℝ, exp |τ (i s)| ∂dilutedGibbs p θ w ω) (hT2 (i s))
     have hEi2 : Integrable (fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
@@ -611,37 +569,19 @@ theorem abs_decoupledAverage_sub_decoupledAverage_le {p : ℕ} {θ : T → (Fin 
           ∂Measure.pi (fun s => dilutedGibbs p θ w (ω s)) ∂Measure.pi (fun _ : S => P) ≤
         Fintype.card S * Kt := by
       simp_rw [hE]
-      rw [integral_finsetSum _ fun s _ => hΦ s]
-      calc ∑ s, ∫ ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
-            ∫ τ : ι → ℝ, exp |τ (i s)| ∂dilutedGibbs p θ w (ω s) ∂Measure.pi (fun _ : S => P)
-          ≤ ∑ _s : S, Kt := Finset.sum_le_sum fun s _ => by
-            rw [integral_comp_eval (μ := fun _ : S => P) (i := s)
-              (f := fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-                ∫ τ : ι → ℝ, exp |τ (i s)| ∂dilutedGibbs p θ w ω) (hT2 (i s)).aestronglyMeasurable]
-            exact hT3 (i s)
-        _ = _ := by simp
-    have hmeas : ∀ j, Measurable fun τ : S → ι → ℝ => U j (fun s => τ s (i s)) := fun j =>
-      (hUm j).comp (measurable_pi_iff.2 fun s => (measurable_pi_apply (i s)).comp
-        (measurable_pi_apply s))
-    have hmeas' : ∀ j, Measurable fun τ : S → ι → ℝ => Ũ j (fun s => τ s (i s)) := fun j =>
-      (hŨm j).comp (measurable_pi_iff.2 fun s => (measurable_pi_apply (i s)).comp
-        (measurable_pi_apply s))
+      rw [integral_finsetSum _ fun s _ => hΦ s, ← nsmul_eq_mul, ← Finset.card_univ]
+      exact Finset.sum_le_card_nsmul _ _ _ fun s _ => (integral_comp_eval (μ := fun _ : S => P)
+        (i := s) (f := fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+          ∫ τ : ι → ℝ, exp |τ (i s)| ∂dilutedGibbs p θ w ω)
+        (hT2 (i s)).aestronglyMeasurable).trans_le (hT3 (i s))
     exact abs_integral_apply_integral_sub_le_of_tail (P := Measure.pi fun _ : S => P)
       (G := fun ω => Measure.pi fun s => dilutedGibbs p θ w (ω s))
-      (fun g hg => measurable_integral_pi_dilutedGibbs hθm hg) hmeas hmeas' hC
-      (fun j τ => hUb j _) (fun j τ => hŨb j _) hVm hL hV hEi hEi2 hKt hm
+      (fun g hg => measurable_integral_pi_dilutedGibbs hθm hg)
+      (fun j => (hUm j).comp (by fun_prop)) (fun j => (hŨm j).comp (by fun_prop)) hC
+      (fun j τ => hUb j _) (fun j τ => hŨb j _) hVm hL hV
+      (fun ω => integrable_finsetSum _ fun s _ => hterm ω s) hEi2 hKt hm
       (fun j τ => hpt j _)
-  rw [decoupledAverage, decoupledAverage, ← mul_sub, ← Finset.sum_sub_distrib, abs_mul,
-    abs_of_nonneg (by positivity)]
-  calc ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S * |∑ i : S → ι, (_ - _)|
-      ≤ ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S *
-        ∑ _i : S → ι, L * (Fintype.card J * (δ + m * (Fintype.card S * Kt))) :=
-        mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-          (Finset.sum_le_sum fun i _ => hi i)) (by positivity)
-    _ = _ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, nsmul_eq_mul]
-        push_cast
-        rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ hNr.ne', one_pow, one_mul]
+  exact Finset.abs_inv_card_pow_mul_sum_sub_le hi
 
 end ProductForm
 

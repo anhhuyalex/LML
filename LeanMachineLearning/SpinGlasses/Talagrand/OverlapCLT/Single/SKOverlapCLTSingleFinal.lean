@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Single.SKOverlapCLTSingleII
@@ -27,7 +28,7 @@ namespace SpinGlasses
 /-- Combining the recurrence, the evaluation of the term II and the replacement of the truncated
 by the full product, whose errors have the rates `1 / r`, `1 / r` and `1 / r'`. The last rate is
 compensated by the size `A / n` of the coefficient `c₂`. -/
-theorem abs_single_recurrence_sub_le {A F D' Dm II κ a₁ d w m c₂ C₁ C₂ C₃ n r r' : ℝ}
+private theorem abs_single_recurrence_sub_le {A F D' Dm II κ a₁ d w m c₂ C₁ C₂ C₃ n r r' : ℝ}
     (ht : |κ * d| ≤ A) (hm : 0 ≤ m) (hc : c₂ ∈ Set.Icc 0 (A / n)) (hn : 0 < n)
     (hr' : 0 < r') (hrr : m ≠ 0 → r = n * r')
     (h₁ : |(1 - κ * a₁) * F - w * D' - κ * d * II| ≤ C₁ / r)
@@ -37,7 +38,9 @@ theorem abs_single_recurrence_sub_le {A F D' Dm II κ a₁ d w m c₂ C₁ C₂ 
   have e₃ : |κ * d * m * c₂| * |Dm - D'| ≤ A ^ 2 * m * C₃ / r := by
     obtain rfl | hm0 := eq_or_ne m 0
     · simp
-    · rw [hrr hm0, abs_mul, abs_mul, abs_of_nonneg hm, abs_of_nonneg hc.1, abs_sub_comm]
+    · have habs : |κ * d * m * c₂| = |κ * d| * m * c₂ := by
+        rw [abs_mul, abs_mul, abs_of_nonneg hm, abs_of_nonneg hc.1]
+      rw [hrr hm0, habs, abs_sub_comm]
       calc |κ * d| * m * c₂ * |D' - Dm| ≤ A * m * (A / n) * (C₃ / r') := by
             have := hc.1
             gcongr
@@ -63,20 +66,18 @@ theorem sk_cavity_fresh_single_recurrence_final_uniform
     (a b : J → R) (u₀ : J)
     (href : ((Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p).Nonempty →
       u₀ ∈ (Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-    let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    let cls : Finset J := Finset.univ.filter fun u =>
-      L u = true ∧ S u = false ∧ a u = a p
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh → ∀ N : ℕ,
+      ∀ U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ,
+        U = skReplicaOverlapStat% (N + 1) N q L S a b →
+      ∀ ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, (∀ f, ν f = ∫ g, ∫ σ, f σ
+        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+      ∀ α : ℝ, α = qh - 2 * q + 1 →
     |(1 - β ^ 2 * (1 - 4 * q + 3 * qh)) * ν (fun σ => ∏ j, U j σ) -
-      ((q - qh) / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) *
+      ((q - qh) / (N + 1 : ℝ)) *
+        (((univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).card - 1 : ℕ) : ℝ) *
+        (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) *
         ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, U j σ)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   have hLS : ∀ j, S j = true → L j = true := fun j hs => by simp [hnp j] at hs
@@ -90,12 +91,14 @@ theorem sk_cavity_fresh_single_recurrence_final_uniform
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   have hCpos : 0 < C₁ + A₀ * C₂ + A₀ ^ 2 * ((clsF.card - 1 : ℕ) : ℝ) * C₃ + 1 := by positivity
-  refine ⟨_, hCpos, fun β h q hx N => ?_⟩
+  refine ⟨_, hCpos, fun β h q qh hx hqh N U hU ν hν α hα1 => ?_⟩
   have hfix := hΘ.fixedPoint hx
-  intro Esk U ν qh α cls
-  have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
+  let cls : Finset J := univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p
+  have hα : 0 ≤ α ∧ α ≤ 1 := by
+    rw [hα1, ← hqh]
+    exact tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have ht : |β ^ 2 * (q - qh)| ≤ A₀ := by
-    rw [abs_mul, abs_of_nonneg (sq_nonneg β)]
+    rw [abs_mul, abs_of_nonneg (sq_nonneg β), ← hqh]
     exact (mul_le_of_le_one_right (sq_nonneg β)
       (abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix)).trans (hbd hx).1
   have hr : ((cls.card - 1 : ℕ) : ℝ) ≠ 0 → ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) =
@@ -105,59 +108,16 @@ theorem sk_cavity_fresh_single_recurrence_final_uniform
       rw [← Finset.card_pos, Finset.card_erase_of_mem (by simp [cls, hLp, hnp p])]
       exact Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 hm)
     exact rpow_card_erase_erase p u₀ (Finset.ne_of_mem_erase (href hne)) N
+  have h₃ := hC₃ β h q hx N
+  rw [← hU] at h₃
+  simp only [← hν] at h₃
   have key := abs_single_recurrence_sub_le ht (Nat.cast_nonneg _)
-    (div_one_sub_sq_mul_div_bounds (N := N) hA₀0 hα (hbd hx).2) (by positivity)
-    (by positivity) hr (hC₁ β h q hx N) (hC₂ β h q hx N) (hC₃ β h q hx N)
+    (div_one_sub_sq_mul_div_bounds (N := N) hA₀0 hα (hα1 ▸ hqh ▸ (hbd hx).2)) (by positivity)
+    (by positivity) hr (hC₁ β h q qh hx hqh N U hU _ rfl ν hν _ fun _ _ => rfl)
+    (by simpa only [← hν] using hC₂ β h q hx N _ rfl _ (fun _ _ => rfl) α (hqh ▸ hα1)) h₃
   refine (congrArg abs ?_).trans_le (key.trans ?_)
   · ring
   · exact div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity)
-
-/-- **Eq. (1.320) for the actual Gibbs-mean `T`-moments.** -/
-theorem sk_T_single_recurrence_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J : Type*} [Fintype R] [DecidableEq R] [Fintype J] [DecidableEq J]
-    (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J) (hLp : L p = true)
-    (a b : J → R) (u₀ : J)
-    (href : ((Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p).Nonempty →
-      u₀ ∈ (Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let T : J → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
-      fun j g ρ => ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || S j then 0 else q)
-    let νT : Finset J → ℝ := fun s => ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    let cls : Finset J := Finset.univ.filter fun u =>
-      L u = true ∧ S u = false ∧ a u = a p
-    |(1 - β ^ 2 * (1 - 4 * q + 3 * qh)) * νT Finset.univ -
-      ((q - qh) / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) *
-        νT ((Finset.univ.erase p).erase u₀)| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_fresh_single_recurrence_final_uniform hΘ L S hnp p hLp
-    a b u₀ href
-  refine ⟨C, hC0, fun β h q hx N => ?_⟩
-  intro E bmean T νT qh α cls
-  let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := fun j σ =>
-    ((N + 1 : ℝ)⁻¹ * ∑ i,
-      (if L j then (σ (.inl (a j)) i : ℝ) - (σ (.inr (.inl j)) i : ℝ)
-        else (σ (.inr (.inl j)) i : ℝ)) *
-      (if S j then (σ (.inl (b j)) i : ℝ) - (σ (.inr (.inr j)) i : ℝ)
-        else (σ (.inr (.inr j)) i : ℝ))) - (if L j || S j then 0 else q)
-  let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun F =>
-    ∫ g, ∫ σ, F σ
-      ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (E g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have havg (s : Finset J) : νT s = ν (fun σ => ∏ j ∈ s, U j σ) :=
-    sk_flagged_T_moment_eq_fresh N β h q a b L S s
-  rw [havg Finset.univ, havg ((Finset.univ.erase p).erase u₀)]
-  exact hC β h q hx N
 
 /-- **Eq. (1.320) for `T`-moments on an arbitrary finite set of factors.** -/
 theorem sk_T_single_recurrence_finset_uniform
@@ -167,91 +127,66 @@ theorem sk_T_single_recurrence_finset_uniform
     (hLp : L p = true) (a b : J → R) (u₀ : J) (hu₀ : u₀ ∈ s)
     (href : ((s.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p).Nonempty →
       u₀ ∈ (s.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let T : J → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
-      fun j g ρ => ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || S j then 0 else q)
-    let νT : Finset J → ℝ := fun s => ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    let cls : Finset J := s.filter fun u => L u = true ∧ S u = false ∧ a u = a p
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh → ∀ N : ℕ,
+      ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
+      (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
+        ∂(Measure.count.tilted ((skEnergy% N β h) g))) →
+      ∀ νT : Finset J → ℝ, (∀ t, νT t = ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
+        ∏ j ∈ t, (((N + 1 : ℝ)⁻¹ * ∑ i,
+          (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
+          (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
+            (if L j || S j then 0 else q))
+        ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+      ∀ α : ℝ, α = qh - 2 * q + 1 →
     |(1 - β ^ 2 * (1 - 4 * q + 3 * qh)) * νT s -
-      ((q - qh) / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) *
-        νT ((s.erase p).erase u₀)| ≤
+      ((q - qh) / (N + 1 : ℝ)) *
+        (((s.filter fun u => L u = true ∧ S u = false ∧ a u = a p).card - 1 : ℕ) : ℝ) *
+        (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) * νT ((s.erase p).erase u₀)| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
   let p' : s := ⟨p, hp⟩
   let u' : s := ⟨u₀, hu₀⟩
-  let P : J → Prop := fun u => L u = true ∧ S u = false ∧ a u = a p
-  let cls' : Finset s := Finset.univ.filter fun u => P u.val
-  have hcard : cls'.card = (s.filter P).card := Finset.card_univ_filter_coe s P
-  have href' : (cls'.erase p').Nonempty → u' ∈ cls'.erase p' := by
+  have href' : (((univ : Finset s).filter fun u =>
+      L u.val = true ∧ S u.val = false ∧ a u.val = a p).erase p').Nonempty →
+      u' ∈ ((univ : Finset s).filter fun u =>
+        L u.val = true ∧ S u.val = false ∧ a u.val = a p).erase p' := by
     rintro ⟨v, hv⟩
-    simp only [cls', Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq,
-      Subtype.ext_iff] at hv ⊢
-    have hu := href ⟨v, Finset.mem_erase.2 ⟨hv.1, Finset.mem_filter.2 ⟨v.property, hv.2⟩⟩⟩
-    exact ⟨Finset.ne_of_mem_erase hu, (Finset.mem_filter.1 (Finset.mem_of_mem_erase hu)).2⟩
-  obtain ⟨C, hC0, hC⟩ := sk_T_single_recurrence_uniform hΘ
+    simp only [mem_erase, mem_filter, mem_univ, true_and, ne_eq, Subtype.ext_iff] at hv ⊢
+    have hu := href ⟨v, mem_erase.2 ⟨hv.1, mem_filter.2 ⟨v.property, hv.2⟩⟩⟩
+    exact ⟨ne_of_mem_erase hu, (mem_filter.1 (mem_of_mem_erase hu)).2⟩
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_fresh_single_recurrence_final_uniform hΘ
     (fun j : s => L j.val) (fun j : s => S j.val) (fun j => hnp j.val j.property) p' hLp
     (fun j : s => a j.val) (fun j : s => b j.val) u' href'
-  refine ⟨C, hC0, ?_⟩
-  intro β h q hx N E bmean T νT qh α cls
-  have hprod (g : FinPairs (N + 1) → ℝ) (ρ : R → Fin (N + 1) → ℤˣ) :
-      (∏ j : s, T j.val g ρ) = ∏ j ∈ s, T j g ρ :=
-    Finset.prod_coe_sort s (fun j => T j g ρ)
-  have hprod' (g : FinPairs (N + 1) → ℝ) (ρ : R → Fin (N + 1) → ℤˣ) :
-      (∏ j ∈ (Finset.univ.erase p').erase u', T j.val g ρ) =
-        ∏ j ∈ (s.erase p).erase u₀, T j g ρ :=
-    Finset.prod_univ_erase_erase_coe s p' u' fun j => T j g ρ
-  have h' := hC β h q hx N
-  change |(1 - β ^ 2 * (1 - 4 * q + 3 * qh)) *
-      (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, (∏ j : s, T j.val g ρ)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      ((q - qh) / (N + 1 : ℝ)) * ((cls'.card - 1 : ℕ) : ℝ) *
-        (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) *
-        (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, (∏ j ∈ (Finset.univ.erase p').erase u', T j.val g ρ)
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card s + 1 : ℕ) : ℝ) / 2) at h'
-  simp_rw [hprod, hprod', hcard, Fintype.card_coe] at h'
-  exact h'
-
-/-- Dividing a recurrence by a denominator bounded below by `A⁻¹`. -/
-theorem div_recurrence_step {A : ℝ} (X Y D n K : ℝ) (hA : 0 < A) (hD : A⁻¹ ≤ D)
-    (h : |D * X - n * Y| ≤ K) : |X - n / D * Y| ≤ A * K := by
-  have hD0 : D ≠ 0 := ((inv_pos.2 hA).trans_le hD).ne'
-  have he : X - n / D * Y = (D * X - n * Y) / D := by field_simp
-  rw [he]
-  exact abs_div_le_mul_of_inv_le hA hD h
+  refine ⟨C, hC0, fun β h q qh hx hqh N bmean hb νT hνT α hα => ?_⟩
+  have h1 := hC β h q qh hx hqh N _ rfl _ (fun _ => rfl) α hα
+  have havg (t : Finset s) (t' : Finset J) (ht : ∀ f : J → ℝ, ∏ j ∈ t, f j = ∏ j ∈ t', f j) :=
+    (hνT t').trans (Eq.trans (by simp only [← ht, hb]) (sk_flagged_T_moment_eq_fresh N β h q
+      (fun j : s => a j.val) (fun j => b j.val) (fun j => L j.val) (fun j => S j.val) t))
+  have hcard := card_univ_filter_coe s fun u => L u = true ∧ S u = false ∧ a u = a p
+  rw [havg univ s (prod_coe_sort s), havg _ _ (prod_univ_erase_erase_coe s p' u'), ← hcard,
+    ← Fintype.card_coe s]
+  exact h1
 
 /-- The coefficients of Eq. (1.320) are bounded: if `1 - β² α ≥ A⁻¹` for `α = 1 - 2q + q̂`, then
 `q - q̂ ≥ 0`, the denominator is at least `A⁻¹`, and the variance coefficient `B²` lies in
 `[0, A²]`. -/
-theorem sk_single_variance_coefficient_bounds {β h q A : ℝ} (hA : 0 < A)
+theorem sk_single_variance_coefficient_bounds {β h q qh A : ℝ} (hA : 0 < A)
     (hfix : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hAT : A⁻¹ ≤ 1 - β ^ 2 *
-      ((∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1)) :
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
+    (hqh : qh = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1)
+    (hAT : A⁻¹ ≤ 1 - β ^ 2 * (qh - 2 * q + 1)) :
     0 ≤ q - qh ∧ A⁻¹ ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qh) ∧
-      0 ≤ (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ∧
-      (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ≤
-        A ^ 2 := by
-  intro qh α
-  have hd : q - qh ∈ Set.Icc 0 1 := sub_integral_tanh_fourth_mem_Icc_of_fixedPoint hfix
+      0 ≤ (q - qh) * (1 + β ^ 2 * ((qh - 2 * q + 1) / (1 - β ^ 2 * (qh - 2 * q + 1)))) /
+        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ∧
+      (q - qh) * (1 + β ^ 2 * ((qh - 2 * q + 1) / (1 - β ^ 2 * (qh - 2 * q + 1)))) /
+        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ≤ A ^ 2 := by
+  set α : ℝ := qh - 2 * q + 1 with hα'
+  have hd : q - qh ∈ Set.Icc 0 1 := hqh ▸ sub_integral_tanh_fourth_mem_Icc_of_fixedPoint hfix
   have hα : A⁻¹ ≤ 1 - β ^ 2 * α := hAT
   have hα0 : 0 < 1 - β ^ 2 * α := (inv_pos.2 hA).trans_le hα
   have hden : A⁻¹ ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qh) := by
     refine hα.trans (sub_le_sub_left (mul_le_mul_of_nonneg_left ?_ (sq_nonneg β)) 1)
-    linarith only [hd.1, show α = qh - 2 * q + 1 from rfl]
+    linarith only [hd.1, hα']
   have he : 1 + β ^ 2 * (α / (1 - β ^ 2 * α)) = (1 - β ^ 2 * α)⁻¹ := by
     field_simp
     ring
@@ -272,21 +207,19 @@ theorem sk_T_single_gaussian_moment_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [DecidableEq R]
     (L S : J → Bool) (a b : J → R) (s : Finset J) (hnp : ∀ j ∈ s, S j = false) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let T : J → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
-      fun j g ρ => ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || S j then 0 else q)
-    let νT : Finset J → ℝ := fun s => ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh → ∀ N : ℕ,
+      ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
+      (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
+        ∂(Measure.count.tilted ((skEnergy% N β h) g))) →
+      ∀ νT : Finset J → ℝ, (∀ t, νT t = ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
+        ∏ j ∈ t, (((N + 1 : ℝ)⁻¹ * ∑ i,
+          (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
+          (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
+            (if L j || S j then 0 else q))
+        ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+      ∀ α : ℝ, α = qh - 2 * q + 1 →
     |νT s - (∏ k : R, ∫ x : ℝ,
         (Real.sqrt ((q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
           (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ)) * x) ^
@@ -303,7 +236,7 @@ theorem sk_T_single_gaussian_moment_uniform
     (θ.2.2 - qh θ) * (1 + θ.1 ^ 2 * ((qh θ - 2 * θ.2.2 + 1) /
       (1 - θ.1 ^ 2 * (qh θ - 2 * θ.2.2 + 1)))) / (1 - θ.1 ^ 2 * (1 - 4 * θ.2.2 + 3 * qh θ))
   have hc : ∀ θ ∈ Θ, c θ ∈ Set.Icc 0 (A₀ ^ 2) := fun θ hθ =>
-    (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) (hbd hθ).2).2.2
+    (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) rfl (hbd hθ).2).2.2
   let m : ℝ × ℝ × ℝ → (N : ℕ) → (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun θ N g i =>
     ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted ((skEnergy% N θ.1 θ.2.1) g))
   let F : ℝ × ℝ × ℝ → ℕ → Finset J → ℝ := fun θ N s =>
@@ -322,11 +255,16 @@ theorem sk_T_single_gaussian_moment_uniform
         (fun j hj => hnp j (hs hj)) p hps hP.1 a b u hus href
       refine ⟨A₀ * C, by positivity, ?_⟩
       rintro ⟨β, h, q⟩ hθ N
-      have hD := (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) (hbd hθ).2).2.1
-      refine Eq.trans_le ?_ ((div_recurrence_step _ _ _ _ _ hA₀0 hD (hC β h q hθ N)).trans_eq
+      have hD := (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) rfl (hbd hθ).2).2.1
+      refine Eq.trans_le ?_ ((abs_sub_div_mul_le_of_inv_le _ _ _ hA₀0 hD (hC β h q _ hθ rfl N _
+        (fun _ _ => rfl) (F (β, h, q) N) (fun _ => rfl) _ rfl)).trans_eq
         (mul_div_assoc _ _ _).symm)
       rw [smul_eq_mul]
       exact congrArg abs (by ring))
-  exact ⟨K, hK, fun β h q => hK' (β, h, q)⟩
+  refine ⟨K, hK, fun β h q qh hx hqh N bmean hb νT hνT α hα => ?_⟩
+  subst hα hqh
+  obtain rfl : bmean = _ := funext₂ hb
+  obtain rfl : νT = _ := funext hνT
+  exact hK' (β, h, q) hx N
 
 end SpinGlasses

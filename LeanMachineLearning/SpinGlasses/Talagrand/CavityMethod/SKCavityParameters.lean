@@ -63,12 +63,11 @@ theorem sq_cavity_param_le {β q qm : ℝ} {N : ℕ} (hβ4 : 4 * β ^ 2 < 1) (hq
       β * s * (Real.sqrt qm - Real.sqrt q) + β * ((s - 1) * Real.sqrt q) := by ring
   have he2 : ((s - 1) * Real.sqrt q) ^ 2 ≤ ε := by
     rw [mul_pow]
-    have : (s - 1) ^ 2 ≤ ε := by nlinarith
-    have : Real.sqrt q ^ 2 ≤ 1 := by nlinarith
-    nlinarith [sq_nonneg (s - 1), sq_nonneg (Real.sqrt q)]
+    have h1 : (s - 1) ^ 2 ≤ ε := by nlinarith
+    exact (mul_le_of_le_one_right (sq_nonneg _) (pow_le_one₀ hsq0 hsq)).trans h1
   rw [hdec]
   have h1 : (β * s * (Real.sqrt qm - Real.sqrt q)) ^ 2 ≤ β ^ 2 * ε := by
-    have hs2' : s ^ 2 ≤ 1 := by nlinarith
+    have hs2' : s ^ 2 ≤ 1 := pow_le_one₀ hs0 hs2
     have h1a : s ^ 2 * (Real.sqrt qm - Real.sqrt q) ^ 2 ≤ ε :=
       (mul_le_of_le_one_left (sq_nonneg _) hs2').trans hd
     calc (β * s * (Real.sqrt qm - Real.sqrt q)) ^ 2 =
@@ -76,7 +75,7 @@ theorem sq_cavity_param_le {β q qm : ℝ} {N : ℕ} (hβ4 : 4 * β ^ 2 < 1) (hq
       _ ≤ β ^ 2 * ε := mul_le_mul_of_nonneg_left h1a (sq_nonneg β)
   have h2 : (β * ((s - 1) * Real.sqrt q)) ^ 2 ≤ β ^ 2 * ε := by
     rw [mul_pow]; exact mul_le_mul_of_nonneg_left he2 (sq_nonneg β)
-  have h3 : β ^ 2 * ε ≤ ε / 4 := by nlinarith
+  have h3 : β ^ 2 * ε ≤ ε / 4 := by linarith [mul_le_mul_of_nonneg_right hβ4.le hε0.le]
   linarith [sq_nonneg (β * s * (Real.sqrt qm - Real.sqrt q) - β * ((s - 1) * Real.sqrt q))]
 
 /-- **Replacing `β_-², q_-` by `β², q` costs `1/(N+1)`:** for `4 β² < 1`, `q, q_- ∈ [0, 1]` and

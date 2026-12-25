@@ -138,6 +138,23 @@ theorem abs_effectiveFieldEnergy_le (hV : SmartPathFieldPotential V V' V'' B D D
     (hV.measurable.comp (measurable_affineField_right hΘ S)).aemeasurable
     (ae_of_all _ fun _ => hV.abs_le _)
 
+/-- The energy `q ↦ V(c q + b)` along an affine change of the fields is Fréchet differentiable with
+partials `c_k (∂_k V)(c q + b)`. -/
+theorem SmartPathFieldPotential.hasFDerivAt_comp_affine
+    (hV : SmartPathFieldPotential V V' V'' B D D₂) (c b p : Fin M → ℝ) :
+    HasFDerivAt (fun q : Fin M → ℝ => V fun j => c j * q j + b j)
+      (∑ k, (c k * V' k fun j => c j * p j + b j) •
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) p := by
+  have h : HasFDerivAt (fun q : Fin M → ℝ => fun j => c j * q j + b j)
+      (ContinuousLinearMap.pi fun j => c j • ContinuousLinearMap.proj (R := ℝ)
+        (φ := fun _ : Fin M => ℝ) j) p :=
+    hasFDerivAt_pi'.2 fun j => ((hasFDerivAt_apply j p).const_mul (c j)).add_const (b j)
+  refine ((hV.hasFDerivAt fun j => c j * p j + b j).comp p h).congr_fderiv ?_
+  ext x
+  simp only [sum_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply]
+  exact Finset.sum_congr rfl fun k _ => by ring
+
 /-- The effective energy is Fréchet differentiable with partials `effectiveFieldPartial`:
 differentiation under the integral sign (`hasFDerivAt_log_integral_exp_of_dominated`), using
 `|c_k| ≤ 1` and `|∂_k V| ≤ D`. -/
@@ -148,23 +165,6 @@ theorem hasFDerivAt_effectiveFieldEnergy (hV : SmartPathFieldPotential V V' V'' 
         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) S := by
   have hVm := hV.measurable
   have hAff := measurable_affineField_right (c := c) hΘ
-  have hE' : ∀ (p : Fin M → ℝ) (b : Ξ),
-      HasFDerivAt (fun q : Fin M → ℝ => V fun j => c j * q j + Θ b j)
-      (∑ k, (c k * V' k fun j => c j * p j + Θ b j) •
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) p := by
-    intro p b
-    have h2 : HasFDerivAt (fun q : Fin M → ℝ => fun j => c j * q j + Θ b j)
-        (ContinuousLinearMap.pi fun j => c j • ContinuousLinearMap.proj (R := ℝ)
-          (φ := fun _ : Fin M => ℝ) j) p :=
-      hasFDerivAt_pi'.2 fun j =>
-        (((hasFDerivAt_apply j p).const_mul (c j)).add_const (Θ b j))
-    have h3 := (hV.hasFDerivAt fun j => c j * p j + Θ b j).comp p h2
-    refine h3.congr_fderiv ?_
-    ext x
-    simp only [sum_apply, smul_apply,
-      ContinuousLinearMap.proj_apply, smul_eq_mul, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.pi_apply]
-    exact Finset.sum_congr rfl fun k _ => by ring
   have hint := integrable_exp_affineField (c := c) (ν := ν) hV hΘ S
   have hmeasE : ∀ p : Fin M → ℝ, Measurable fun b => V fun j => c j * p j + Θ b j :=
     fun p => hVm.comp (hAff p)
@@ -186,7 +186,7 @@ theorem hasFDerivAt_effectiveFieldEnergy (hV : SmartPathFieldPotential V V' V'' 
       refine (norm_sum_smul_proj_le _).trans (Finset.sum_le_sum fun k _ => ?_)
       exact (abs_mul_le_mul_of_abs_le (hc k) (hV.abs_partial_le k _)).trans_eq
         (one_mul _))
-    (ae_of_all _ fun b p _ => hE' p b)
+    (ae_of_all _ fun b p _ => hV.hasFDerivAt_comp_affine c (Θ b) p)
   have := isProbabilityMeasure_tilted_affineField (c := c) (ν := ν) hV hΘ S
   have hI : ∀ k, Integrable (fun b => c k * V' k fun j => c j * S j + Θ b j)
       (ν.tilted fun b => V fun j => c j * S j + Θ b j) := fun k =>

@@ -65,156 +65,66 @@ theorem measurePreserving_stdGaussian_shcherbinaTirozziDisorder (N M : ℕ) :
     (Measure.pi fun _ : Fin N => gaussianReal 0 1))).comp (h2.comp h1)
   exact h4
 
-/-- The good set of the disorder, where `B^* ≤ 768 N` and the operator norm of `g` is at most
-`√(768 N)`, is convex, measurable, of positive Gaussian mass, and carries all but
-`3 e^{-2N}` of the mass. -/
-private theorem goodDisorderSet_props (hM : M ≤ 10 * N) (hN : 1 ≤ N)
-    (C : Set (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)))
-    (hC : C = {ω | (N : ℝ) + Real.sqrt (∑ k, ∑ i, ω (Sum.inl (k, i)) ^ 2) +
-          ∑ i, ω (Sum.inr i) ^ 2 ≤ 768 * N ∧
-        ‖Matrix.of fun k i => ω (Sum.inl (k, i))‖ ≤ Real.sqrt (768 * N)}) :
-    Convex ℝ C ∧ MeasurableSet C ∧
-      (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N))).real Cᶜ ≤
-        3 * Real.exp (-(2 * N)) ∧
-      0 < (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N))).real C := by
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  set L : ℝ := 768 with hL
-  set B : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ := fun d =>
-    N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2 with hB
-  have hBm : Measurable B := by fun_prop
-  set T : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →
-      (Fin M → Fin N → ℝ) × (Fin N → ℝ) := fun ω =>
-    (fun k i => ω (Sum.inl (k, i)), fun i => ω (Sum.inr i)) with hT
-  set P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) with hP
-  have hmp : MeasurePreserving T
-      (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N))) P :=
-    measurePreserving_stdGaussian_shcherbinaTirozziDisorder N M
-  set γ := stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)) with hγ
-  subst hC
-  set C : Set (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)) :=
-    {ω | B (T ω) ≤ L * N ∧ ‖Matrix.of (T ω).1‖ ≤ Real.sqrt (L * N)} with hC
-  have hnc : Continuous fun ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) =>
-      ‖Matrix.of (T ω).1‖ := by
-    have h1 : Continuous fun ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) =>
-        (Matrix.of (T ω).1 : Matrix (Fin M) (Fin N) ℝ) :=
-      continuous_matrix fun k i =>
-        PiLp.continuous_apply 2 (fun _ : (Fin M × Fin N) ⊕ Fin N => ℝ) (Sum.inl (k, i))
-    exact continuous_norm.comp h1
-  have hCm : MeasurableSet C :=
-    (measurableSet_le (hBm.comp hmp.measurable) measurable_const).inter
-      (measurableSet_le hnc.measurable measurable_const)
-  have hCconv : Convex ℝ C := by
-    intro x hx y hy a b ha hb hab
-    refine ⟨?_, ?_⟩
-    · have hflat : ∀ ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N),
-          Real.sqrt (∑ k, ∑ i, (T ω).1 k i ^ 2) =
-            ‖(WithLp.toLp 2 fun p : Fin M × Fin N => (T ω).1 p.1 p.2)‖ := fun ω => by
-        rw [EuclideanSpace.norm_eq, Fintype.sum_prod_type]
-        simp only [Real.norm_eq_abs, sq_abs]
-      have h1 : Real.sqrt (∑ k, ∑ i, (T (a • x + b • y)).1 k i ^ 2) ≤
-          a * Real.sqrt (∑ k, ∑ i, (T x).1 k i ^ 2) +
-            b * Real.sqrt (∑ k, ∑ i, (T y).1 k i ^ 2) := by
-        rw [hflat, hflat, hflat]
-        have e : (WithLp.toLp 2 fun p : Fin M × Fin N => (T (a • x + b • y)).1 p.1 p.2) =
-            a • (WithLp.toLp 2 fun p : Fin M × Fin N => (T x).1 p.1 p.2) +
-              b • (WithLp.toLp 2 fun p : Fin M × Fin N => (T y).1 p.1 p.2) := rfl
-        rw [e]
-        refine (norm_add_le _ _).trans_eq ?_
-        rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
-      have h2 : ∑ i, (T (a • x + b • y)).2 i ^ 2 ≤
-          a * (∑ i, (T x).2 i ^ 2) + b * ∑ i, (T y).2 i ^ 2 := by
-        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_le_sum fun i _ => ?_
-        have h := (even_two.convexOn_pow (𝕜 := ℝ)).2 (Set.mem_univ ((T x).2 i))
-          (Set.mem_univ ((T y).2 i)) ha hb hab
-        change (a * (T x).2 i + b * (T y).2 i) ^ 2 ≤ a * (T x).2 i ^ 2 + b * (T y).2 i ^ 2
-        simpa only [smul_eq_mul] using h
-      have hx1 := hx.1
-      have hy1 := hy.1
-      simp only [hB] at hx1 hy1 ⊢
-      have h3 := mul_le_mul_of_nonneg_left hx1 ha
-      have h4 := mul_le_mul_of_nonneg_left hy1 hb
-      have h5 : a * (L * N) + b * (L * N) = L * N := by
-        rw [← add_mul, hab, one_mul]
-      linarith
-    · have e : (Matrix.of (T (a • x + b • y)).1 : Matrix (Fin M) (Fin N) ℝ) =
-          a • Matrix.of (T x).1 + b • Matrix.of (T y).1 := rfl
-      rw [e]
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
-      refine (add_le_add (mul_le_mul_of_nonneg_left hx.2 ha)
-        (mul_le_mul_of_nonneg_left hy.2 hb)).trans_eq ?_
-      rw [← add_mul, hab, one_mul]
-  -- the complement of the good set is exponentially small
-  have hbad : γ.real Cᶜ ≤ 3 * Real.exp (-(2 * N)) := by
-    set S₁ : Set ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) := {d | L * N ≤ B d} with hS₁
-    set S₂ : Set (Fin M → Fin N → ℝ) := {g | Real.sqrt (L * N) < ‖Matrix.of g‖} with hS₂
-    have hsub : Cᶜ ⊆ T ⁻¹' S₁ ∪ T ⁻¹' (S₂ ×ˢ Set.univ) := fun ω hω => by
-      by_contra h
-      rw [Set.mem_union, not_or] at h
-      refine hω ⟨le_of_lt (not_le.1 h.1), le_of_not_gt fun hlt => h.2 ⟨hlt, Set.mem_univ _⟩⟩
-    have h1 : P.real S₁ ≤ Real.exp (-(2 * N)) := by
-      have h333 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M) (by omega)
-      rw [← hP] at h333
-      have hmk := mul_meas_ge_le_integral_of_nonneg (μ := P)
-        (f := fun d => Real.exp (B d / 4)) (ae_of_all _ fun _ => (Real.exp_pos _).le) h333.1
-        (Real.exp (L * N / 4))
-      have h2 : P.real S₁ ≤ P.real {d | Real.exp (L * N / 4) ≤ Real.exp (B d / 4)} := by
-        refine measureReal_mono (fun d (hd : L * N ≤ B d) => ?_) (measure_ne_top P _)
-        exact Real.exp_le_exp.2 (div_le_div_of_nonneg_right hd (by norm_num))
-      have h3 := (mul_le_mul_of_nonneg_left h2 (Real.exp_pos (L * N / 4)).le).trans
-        (hmk.trans h333.2)
-      refine le_of_mul_le_mul_left (h3.trans ?_) (Real.exp_pos (L * N / 4))
-      rw [← Real.exp_add, Real.exp_le_exp, hL]
-      linarith [Nat.cast_nonneg (α := ℝ) N]
-    have h2 : P.real (S₂ ×ˢ Set.univ) ≤ 2 * Real.exp (-(2 * N)) := by
-      rw [hP, measureReal_prod_prod, probReal_univ, mul_one]
-      refine (measureReal_l2_opNorm_gaussian_gt_le (ι := Fin N) (κ := Fin M)
-        (Real.sqrt_nonneg _)).trans ?_
-      rw [Fintype.card_fin, Fintype.card_fin, Real.sq_sqrt (by rw [hL]; positivity), mul_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ zero_le_two
-      have h5 : (5 : ℝ) ^ (N + M) ≤ Real.exp (22 * N) := by
-        have h25 : (5 : ℝ) ≤ Real.exp 2 := by
-          have := Real.quadratic_le_exp_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)
-          linarith
-        refine (pow_le_pow_left₀ (by norm_num) h25 _).trans ?_
-        rw [← Real.exp_natCast_mul, Real.exp_le_exp]
-        have hMN : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
-        push_cast
-        linarith
-      refine (mul_le_mul_of_nonneg_right h5 (Real.exp_pos _).le).trans ?_
-      rw [← Real.exp_add, Real.exp_le_exp, hL]
-      linarith
-    have hS₁m : MeasurableSet S₁ := measurableSet_le measurable_const hBm
-    have hS₂m : MeasurableSet S₂ := by
-      have h1 : Continuous fun g : Fin M → Fin N → ℝ =>
-          (Matrix.of g : Matrix (Fin M) (Fin N) ℝ) :=
-        continuous_matrix fun k i => (continuous_apply i).comp (continuous_apply k)
-      exact measurableSet_lt measurable_const (continuous_norm.comp h1).measurable
-    have hpre : ∀ S : Set ((Fin M → Fin N → ℝ) × (Fin N → ℝ)), MeasurableSet S →
-        γ.real (T ⁻¹' S) = P.real S := fun S hS => by
-      rw [measureReal_def, measureReal_def, hmp.measure_preimage hS.nullMeasurableSet]
-    calc γ.real Cᶜ ≤ γ.real (T ⁻¹' S₁ ∪ T ⁻¹' (S₂ ×ˢ Set.univ)) :=
-          measureReal_mono hsub (measure_ne_top γ _)
-      _ ≤ γ.real (T ⁻¹' S₁) + γ.real (T ⁻¹' (S₂ ×ˢ Set.univ)) := measureReal_union_le _ _
-      _ ≤ 3 * Real.exp (-(2 * N)) := by
-          rw [hpre S₁ hS₁m, hpre _ (hS₂m.prod MeasurableSet.univ)]
-          linarith
-  have hCpos : 0 < γ.real C := by
-    have h1 : γ.real Cᶜ < 1 := by
-      refine hbad.trans_lt ?_
-      have h2 : Real.exp (-(2 * N)) ≤ Real.exp (-2) := by
-        have : (1 : ℝ) ≤ N := by exact_mod_cast hN
-        exact Real.exp_le_exp.2 (by linarith)
-      have h3 : Real.exp (-2) < 1 / 3 := by
-        rw [Real.exp_neg, inv_lt_comm₀ (Real.exp_pos _) (by norm_num)]
-        have := Real.quadratic_le_exp_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)
-        linarith
-      linarith
-    rw [probReal_compl_eq_one_sub hCm] at h1
-    linarith
-  exact ⟨hCconv, hCm, hbad, hCpos⟩
+/-- Bounds on the radius `B^*` and on the operator norm of `g` define a convex set of the disorder,
+as both are convex functions of the vector of all disorder variables. -/
+private theorem convex_setOf_disorder_radius_le_and_norm_le (N M : ℕ) (a b : ℝ) :
+    Convex ℝ {ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) |
+      (N : ℝ) + √(∑ k, ∑ i, ω (Sum.inl (k, i)) ^ 2) + ∑ i, ω (Sum.inr i) ^ 2 ≤ a ∧
+        ‖Matrix.of fun k i => ω (Sum.inl (k, i))‖ ≤ b} := by
+  let p₁ : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →ₗ[ℝ] EuclideanSpace ℝ (Fin M × Fin N) :=
+    { toFun := fun ω => WithLp.toLp 2 fun p => ω (Sum.inl p)
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  let p₂ : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →ₗ[ℝ] EuclideanSpace ℝ (Fin N) :=
+    { toFun := fun ω => WithLp.toLp 2 fun i => ω (Sum.inr i)
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  let p₃ : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →ₗ[ℝ] Matrix (Fin M) (Fin N) ℝ :=
+    { toFun := fun ω => Matrix.of fun k i => ω (Sum.inl (k, i))
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  have hconv : ConvexOn ℝ Set.univ fun ω => (N : ℝ) + ‖p₁ ω‖ + ‖p₂ ω‖ ^ 2 :=
+    ((convexOn_const _ convex_univ).add (convexOn_univ_norm.comp_linearMap p₁)).add
+      ((convexOn_univ_norm.pow (fun _ _ => norm_nonneg _) 2).comp_linearMap p₂)
+  have h := (hconv.convex_le a).inter ((convexOn_univ_norm.comp_linearMap p₃).convex_le b)
+  simp only [EuclideanSpace.norm_eq (p₁ _), EuclideanSpace.real_norm_sq_eq, Real.norm_eq_abs,
+    sq_abs, Fintype.sum_prod_type, Set.preimage_univ, Set.mem_univ, true_and] at h
+  exact h
+
+/-- **The exceptional set of the disorder**: outside an event of probability at most `3 exp (-2 N)`,
+the radius is at most `768 N` and the operator norm of `g` is at most `√(768 N)`. -/
+private theorem measureReal_compl_disorder_radius_le_and_norm_le (hM : M ≤ 10 * N) (hN : 1 ≤ N) :
+    law[N, M].real {d | N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2 ≤ 768 * N ∧
+      ‖Matrix.of d.1‖ ≤ √(768 * N)}ᶜ ≤ 3 * Real.exp (-(2 * N)) := by
+  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  have h₁ : law[N, M].real {d | 768 * N ≤ N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2} ≤
+      Real.exp (-(2 * N)) := by
+    obtain ⟨hi, hb⟩ := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M)
+      (by omega)
+    simp only [div_eq_inv_mul] at hi hb
+    refine (measure_ge_le_exp_mul_mgf _ (by norm_num : (0 : ℝ) ≤ 4⁻¹) hi).trans
+      ((mul_le_mul_of_nonneg_left hb (Real.exp_pos _).le).trans ?_)
+    rw [← Real.exp_add, Real.exp_le_exp]
+    linarith only [hN1]
+  have h₂ : law[N, M].real ({g | √(768 * N) < ‖Matrix.of g‖} ×ˢ Set.univ) ≤
+      2 * Real.exp (-(2 * N)) := by
+    rw [measureReal_prod_prod, probReal_univ, mul_one]
+    refine (measureReal_l2_opNorm_gaussian_gt_le (ι := Fin N) (κ := Fin M)
+      (Real.sqrt_nonneg _)).trans ?_
+    rw [Fintype.card_fin, Fintype.card_fin, Real.sq_sqrt (by positivity), mul_assoc]
+    have hexp : (5 : ℝ) ≤ Real.exp 2 := by
+      linarith only [Real.quadratic_le_exp_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)]
+    refine mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_right
+      (pow_le_pow_left₀ (by norm_num) hexp _) (Real.exp_pos _).le).trans ?_) zero_le_two
+    rw [← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_exp]
+    have hMN : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
+    push_cast
+    linarith only [hMN, hN1]
+  refine (measureReal_mono (fun d hd => ?_) (measure_ne_top _ _)).trans
+    ((measureReal_union_le _ _).trans ((add_le_add h₁ h₂).trans_eq (by ring)))
+  by_contra h
+  rw [Set.mem_union, not_or] at h
+  exact hd ⟨(not_le.1 h.1).le, le_of_not_gt fun hlt => h.2 ⟨hlt, Set.mem_univ _⟩⟩
 
 /-- Fourth-order moments around a centre: if `|f| ≤ K₉ B^* / N` and `|m| ≤ 768 K₉`, then for
 `4 k ≤ N` the moment of order `4 k` of `f - m` is at most the square of `Q^{2k}`, where
@@ -248,6 +158,44 @@ private theorem integral_sub_pow_four_mul_le_of_disorder_growth {K₉ : ℝ} (hK
     congr 1
     ring
 
+/-- **A function of the disorder is Lipschitz on the good set.** Under the gradient bound of
+Talagrand's Proposition 3.1.16, `f` is Lipschitz with constant `√(K₁₆ (L + L³) / N)` on the convex
+set where `B^* ≤ L N` and `‖g‖ ≤ √(L N)`. -/
+private theorem abs_sub_le_mul_norm_of_disorder_gradient {K₁₆ L : ℝ} (hK₁₆ : 0 ≤ K₁₆) (hN : 1 ≤ N)
+    (hL : 0 ≤ L) {f : Dis[N, M] → ℝ}
+    (hgrad : ∀ d Δ : Dis[N, M], ∃ f' : ℝ, HasDerivAt (fun t : ℝ => f (d + t • Δ)) f' 0 ∧
+      f' ^ 2 ≤ K₁₆ * ((N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2 +
+        (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ 2 * ‖Matrix.of d.1‖ ^ 2 /
+          (N : ℝ) ^ 4) * ((∑ k, ∑ i, Δ.1 k i ^ 2) + ∑ i, Δ.2 i ^ 2))
+    {x y : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)}
+    (hx : (N : ℝ) + √(∑ k, ∑ i, x (Sum.inl (k, i)) ^ 2) + ∑ i, x (Sum.inr i) ^ 2 ≤ L * N ∧
+      ‖Matrix.of fun k i => x (Sum.inl (k, i))‖ ≤ √(L * N))
+    (hy : (N : ℝ) + √(∑ k, ∑ i, y (Sum.inl (k, i)) ^ 2) + ∑ i, y (Sum.inr i) ^ 2 ≤ L * N ∧
+      ‖Matrix.of fun k i => y (Sum.inl (k, i))‖ ≤ √(L * N)) :
+    |f (fun k i => x (Sum.inl (k, i)), fun i => x (Sum.inr i)) -
+        f (fun k i => y (Sum.inl (k, i)), fun i => y (Sum.inr i))| ≤
+      √(K₁₆ * (L + L ^ 3) / N) * ‖x - y‖ := by
+  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
+  have hδ : (∑ k, ∑ i, (y (Sum.inl (k, i)) - x (Sum.inl (k, i))) ^ 2) +
+      ∑ i, (y (Sum.inr i) - x (Sum.inr i)) ^ 2 = ‖x - y‖ ^ 2 := by
+    rw [norm_sub_rev, EuclideanSpace.real_norm_sq_eq, Fintype.sum_sum_type,
+      Fintype.sum_prod_type]
+    rfl
+  rw [abs_sub_comm]
+  refine (convex_setOf_disorder_radius_le_and_norm_le N M (L * N) √(L * N))
+    |>.norm_sub_le_of_forall_hasDerivAt_line (g := fun ω => f (fun k i => ω (Sum.inl (k, i)),
+      fun i => ω (Sum.inr i))) hx hy fun z hz => ?_
+  obtain ⟨d, hd, hdb⟩ := hgrad (fun k i => z (Sum.inl (k, i)), fun i => z (Sum.inr i))
+    (fun k i => y (Sum.inl (k, i)) - x (Sum.inl (k, i)), fun i => y (Sum.inr i) - x (Sum.inr i))
+  refine ⟨d, hd, abs_le_of_sq_le_sq ?_ (by positivity)⟩
+  rw [mul_pow, Real.sq_sqrt (by positivity)]
+  refine hdb.trans ((mul_le_mul_of_nonneg_left hδ.le ?_).trans
+    (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)))
+  · positivity
+  · have h2 := div_sq_add_sq_mul_div_pow_four_le hN0 (by positivity) hz.1
+      ((Real.le_sqrt (norm_nonneg _) (by positivity)).1 hz.2)
+    exact (mul_le_mul_of_nonneg_left h2 hK₁₆).trans_eq (by ring)
+
 /-- **Concentration of a function of the disorder.** Suppose `|f| ≤ K₉ B^* / N` and that along
 every line of the disorder the derivative `f'` of `f` satisfies
 `f'² ≤ K₁₆ (B^* / N² + B^{*2} ‖g‖² / N⁴) ‖(Δ, Δ₀)‖²`. Then for `4 k ≤ N`,
@@ -256,96 +204,62 @@ of Talagrand's Proposition 3.1.17. -/
 theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ : ℝ) (hK₉ : 0 ≤ K₉)
     (hK₁₆ : 0 ≤ K₁₆) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ), M ≤ 10 * N → 4 * k ≤ N →
-      ∀ f : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ, Measurable f →
-      (∀ d, |f d| ≤ K₉ * (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / N) →
-      (∀ d Δ : (Fin M → Fin N → ℝ) × (Fin N → ℝ), ∃ f' : ℝ,
-        HasDerivAt (fun t : ℝ => f (d + t • Δ)) f' 0 ∧
-        f' ^ 2 ≤ K₁₆ * ((N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2 +
-          (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ 2 * ‖Matrix.of d.1‖ ^ 2 /
+      ∀ f : Dis[N, M] → ℝ, Measurable f →
+      (∀ d, |f d| ≤ K₉ * (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / N) →
+      (∀ d Δ : Dis[N, M], ∃ f' : ℝ, HasDerivAt (fun t : ℝ => f (d + t • Δ)) f' 0 ∧
+        f' ^ 2 ≤ K₁₆ * ((N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2 +
+          (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ 2 * ‖Matrix.of d.1‖ ^ 2 /
             (N : ℝ) ^ 4) * ((∑ k, ∑ i, Δ.1 k i ^ 2) + ∑ i, Δ.2 i ^ 2)) →
-      ∀ P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
-      P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1) →
-      Integrable (fun d => (f d - ∫ e, f e ∂P) ^ (2 * k)) P ∧
-        ∫ d, (f d - ∫ e, f e ∂P) ^ (2 * k) ∂P ≤ (K * k / N) ^ k := by
-  set L : ℝ := 768 with hL
-  set Q : ℝ := 2 * (K₉ * (40 + L)) with hQ
-  set Kg : ℝ := K₁₆ * (L + L ^ 3) with hKg
-  have hKg0 : 0 ≤ Kg := mul_nonneg hK₁₆ (by rw [hL]; norm_num)
-  refine ⟨4 * (64 * Kg + 2 * Q ^ 2), by positivity,
-    fun N M k hM hk f hf hgrowth hgrad P hP => ?_⟩
-  have : IsProbabilityMeasure P := by rw [hP]; infer_instance
+      Integrable (fun d => (f d - ∫ e, f e ∂law[N, M]) ^ (2 * k)) law[N, M] ∧
+        ∫ d, (f d - ∫ e, f e ∂law[N, M]) ^ (2 * k) ∂law[N, M] ≤ (K * k / N) ^ k := by
+  refine ⟨4 * (64 * (K₁₆ * (768 + 768 ^ 3)) + 2 * (2 * (K₉ * (40 + 768))) ^ 2), by positivity,
+    fun N M k hM hk f hf hgrowth hgrad => ?_⟩
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
   have hN : 1 ≤ N := by omega
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  set B : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ := fun d =>
-    N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2 with hB
-  have hB0 : ∀ d, 0 ≤ B d := fun d =>
-    add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => sq_nonneg _)
-  set T : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →
-      (Fin M → Fin N → ℝ) × (Fin N → ℝ) := fun ω =>
-    (fun k i => ω (Sum.inl (k, i)), fun i => ω (Sum.inr i)) with hT
-  have hmp : MeasurePreserving T
-      (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N))) P := by
-    rw [hP]; exact measurePreserving_stdGaussian_shcherbinaTirozziDisorder N M
-  set γ := stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)) with hγ
-  -- the good set of the disorder
-  set C : Set (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)) :=
-    {ω | B (T ω) ≤ L * N ∧ ‖Matrix.of (T ω).1‖ ≤ Real.sqrt (L * N)} with hC
-  obtain ⟨hCconv, hCm, hbad, hCpos⟩ : Convex ℝ C ∧ MeasurableSet C ∧
-      γ.real Cᶜ ≤ 3 * Real.exp (-(2 * N)) ∧ 0 < γ.real C :=
-    goodDisorderSet_props hM hN C rfl
-  -- Lipschitz continuity on the good set
-  set A : ℝ := Real.sqrt (Kg / N) with hA
-  have hA2 : A ^ 2 = Kg / N := by rw [hA, Real.sq_sqrt (div_nonneg hKg0 hN0.le)]
-  have hlip : ∀ x ∈ C, ∀ y ∈ C, |f (T x) - f (T y)| ≤ A * ‖x - y‖ := by
-    intro x hx y hy
-    have hδ : (∑ k, ∑ i, (T y - T x).1 k i ^ 2) + ∑ i, (T y - T x).2 i ^ 2 = ‖x - y‖ ^ 2 := by
-      rw [norm_sub_rev, EuclideanSpace.real_norm_sq_eq, Fintype.sum_sum_type,
-        Fintype.sum_prod_type]
-      rfl
-    rw [abs_sub_comm]
-    refine hCconv.norm_sub_le_of_forall_hasDerivAt_line (g := fun ω => f (T ω)) hx hy
-      fun z hz => ?_
-    obtain ⟨d, hd, hdb⟩ := hgrad (T z) (T y - T x)
-    refine ⟨d, hd, abs_le_of_sq_le_sq ?_ (by positivity)⟩
-    rw [mul_pow, hA2]
-    refine hdb.trans ?_
-    rw [hδ]
-    refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-    have hB1 : B (T z) ≤ L * N := hz.1
-    have hn1 : ‖Matrix.of (T z).1‖ ^ 2 ≤ L * N := by
-      have h := pow_le_pow_left₀ (norm_nonneg _)
-        (show ‖Matrix.of (T z).1‖ ≤ Real.sqrt (L * N) from hz.2) 2
-      rwa [Real.sq_sqrt (by rw [hL]; positivity)] at h
-    have h2 := div_sq_add_sq_mul_div_pow_four_le hN0 (hB0 _) hB1 hn1
-    refine (mul_le_mul_of_nonneg_left h2 hK₁₆).trans_eq ?_
-    rw [hKg]; ring
-  refine integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp (K := Kg) (B := K₉ * L)
-    hmp hf hCconv hCm hCpos hk0 hN0 (Real.sqrt_nonneg _) hA2.le hbad hlip (fun ω hω => ?_)
-    fun m hmb => ?_
-  · refine (hgrowth (T ω)).trans ?_
+  have hmp := measurePreserving_stdGaussian_shcherbinaTirozziDisorder N M
+  have hCconv := convex_setOf_disorder_radius_le_and_norm_le N M (768 * N) √(768 * N)
+  have hBm : Measurable fun d : Dis[N, M] => N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2 := by
+    fun_prop
+  have hGm : Measurable fun d : Dis[N, M] => ‖Matrix.of d.1‖ := (continuous_norm.comp
+    (continuous_matrix fun k i => by fun_prop : Continuous fun d : Dis[N, M] =>
+      Matrix.of d.1)).measurable
+  have hS : MeasurableSet {d : Dis[N, M] | N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2 ≤
+      768 * N ∧ ‖Matrix.of d.1‖ ≤ √(768 * N)} :=
+    (measurableSet_le hBm measurable_const).inter (measurableSet_le hGm measurable_const)
+  have hbad := measureReal_compl_disorder_radius_le_and_norm_le (N := N) (M := M) hM hN
+  rw [← hmp.measureReal_preimage hS.compl.nullMeasurableSet] at hbad
+  refine integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp
+    (A := √(K₁₆ * (768 + 768 ^ 3) / N)) (B := K₉ * 768) hmp hf hCconv (hmp.measurable hS) ?_ hk0
+    hN0 (Real.sqrt_nonneg _) (Real.sq_sqrt (by positivity)).le hbad ?_ (fun ω hω => ?_)
+    fun m hmb => integral_sub_pow_four_mul_le_of_disorder_growth hK₉ hM hN hk0 hk hf hgrowth hmb
+  · have h := (probReal_compl_eq_one_sub (hmp.measurable hS)).symm.trans_le hbad
+    have hexp := Real.add_one_lt_exp (by positivity : 2 * (N : ℝ) ≠ 0)
+    have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+    have h3 := inv_strictAnti₀ (by norm_num : (0 : ℝ) < 3)
+      (by linarith only [hexp, hN1] : 3 < Real.exp (2 * N))
+    rw [← Real.exp_neg] at h3
+    have h4 := sub_pos.2 (h.trans_lt (by linarith only [h3] : _ < (1 : ℝ)))
+    rw [sub_sub_cancel] at h4
+    exact h4
+  · exact fun x hx y hy => abs_sub_le_mul_norm_of_disorder_gradient hK₁₆ hN (by norm_num) hgrad
+      hx hy
+  · refine (hgrowth _).trans ?_
     rw [div_le_iff₀ hN0, mul_assoc]
     exact mul_le_mul_of_nonneg_left hω.1 hK₉
-  · rw [hP, hQ, hL]
-    exact integral_sub_pow_four_mul_le_of_disorder_growth hK₉ hM hN hk0 hk hf hgrowth
-      (by rw [← hL]; exact hmb)
 
 /-- **Concentration of an observable under a random measure driven by the disorder.** The
-probability measures `Γ d` depend on the disorder `d = (g, g₀)`. If the averages `m d = ∫ f ∂(Γ d)`
-have the growth and the derivatives of
+probability measures `Γ d` depend measurably on the disorder `d = (g, g₀)`. If the averages
+`m d = ∫ f ∂(Γ d)` have the growth and the derivatives of
 `exists_integral_sub_integral_pow_le_of_disorder_gradient`, and `f` is concentrated around `m d`
 under `Γ d`, then `f` is concentrated around the average of `m`. This gives Theorem 3.1.18 for
 `R_{1,1}` with `Γ d = G d` and for `R_{1,2}` with `Γ d = G d ⊗ G d`. -/
-private theorem exists_integral_integral_sub_pow_le_of_disorder_gradient
+theorem exists_integral_integral_sub_pow_le_of_disorder_gradient
     {K₉ K₁₁ K₁₆ : ℝ} (hK₉ : 0 ≤ K₉) (hK₁₁ : 0 ≤ K₁₁) (hK₁₆ : 0 ≤ K₁₆) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ), M ≤ 10 * N → 4 * k ≤ N →
       ∀ {X : Type} [MeasurableSpace X] (Γ : Dis[N, M] → Measure X)
-        [∀ d, IsProbabilityMeasure (Γ d)] {f : X → ℝ}, Measurable f →
-      (∀ F : Dis[N, M] → X → ℝ, Measurable (Function.uncurry F) →
-        (∀ d, Integrable (F d) (Γ d)) → Measurable fun d => ∫ p, F d p ∂(Γ d)) →
-      (∀ d, Integrable f (Γ d)) →
+        [∀ d, IsProbabilityMeasure (Γ d)] {f : X → ℝ}, Measurable Γ → Measurable f →
       (∀ d, |∫ p, f p ∂(Γ d)| ≤
         K₉ * (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / N) →
       (∀ d Δ : Dis[N, M], ∃ f' : ℝ, HasDerivAt (fun t : ℝ => ∫ p, f p ∂(Γ (d + t • Δ))) f' 0 ∧
@@ -362,23 +276,20 @@ private theorem exists_integral_integral_sub_pow_le_of_disorder_gradient
   obtain ⟨K₁₇, hK₁₇, h317⟩ :=
     exists_integral_sub_integral_pow_le_of_disorder_gradient K₉ K₁₆ hK₉ hK₁₆
   refine ⟨4 * (40 * K₁₁ + K₁₇), by positivity,
-    fun N M k hM hk X _ Γ _ f hf hmeas hfi hgrowth hgrad hquench => ?_⟩
+    fun N M k hM hk X _ Γ _ f hΓ hf hgrowth hgrad hquench => ?_⟩
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
-  have h12 := integral_integral_sub_integral_pow_le_of_radius hK₁₁ hM (by omega) Γ hf hmeas hfi
-    hquench
+  have h12 := integral_integral_sub_integral_pow_le_of_radius hK₁₁ hM (by omega) Γ hΓ hf hquench
   obtain ⟨m, hm⟩ : ∃ m : Dis[N, M] → ℝ, ∀ d, ∫ q, f q ∂(Γ d) = m d := ⟨_, fun _ => rfl⟩
-  have hmm : Measurable m := (funext hm) ▸ hmeas (fun _ => f) (hf.comp measurable_snd) hfi
+  have hmm : Measurable m := (funext hm) ▸
+    (StronglyMeasurable.integral_of_measurable hΓ (f := fun _ => f)
+      (hf.comp measurable_snd).stronglyMeasurable).measurable
   simp only [hm] at hgrowth hgrad hquench h12 ⊢
-  have h17 := h317 N M k hM hk m hmm hgrowth hgrad _ rfl
+  have h17 := h317 N M k hM hk m hmm hgrowth hgrad
   set c : ℝ := ∫ e, m e ∂law[N, M]
   have hmc : Measurable fun d => ∫ p, (f p - c) ^ (2 * k) ∂(Γ d) :=
-    hmeas (fun _ p => (f p - c) ^ (2 * k)) (((hf.sub_const c).pow_const _).comp measurable_snd)
-      fun d => by
-        simpa only [sub_add_sub_cancel] using (integral_add_pow_two_mul_le (μ := Γ d)
-          (X := fun p => f p - m d) (Y := fun _ => m d - c)
-          (hf.sub_const _).aestronglyMeasurable aestronglyMeasurable_const (hquench d).1
-          (integrable_const _)).1
+    (StronglyMeasurable.integral_of_measurable hΓ (f := fun _ p => (f p - c) ^ (2 * k))
+      (((hf.sub_const c).pow_const _).comp measurable_snd).stronglyMeasurable).measurable
   have h := integral_integral_sub_pow_le_of_center (P := law[N, M]) (G := Γ) hf hk0 c hmc
     (fun d => (hquench d).1) (a := 40 * K₁₁ * k / N) (b := K₁₇ * k / N) (by positivity)
     (by positivity) h12.1 h12.2 h17.1 h17.2
@@ -425,9 +336,8 @@ theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_pow_le (κ₀ h₀ D :
     (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
   have hsq (d : Dis[N, M]) := h319 N M 1 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hD
   simp only [← hG, mul_one, pow_one] at hsq
-  refine hmain N M k hM hk G (by fun_prop)
-    (fun F hF _ => by simp only [hG]; exact measurable_integral_tilted_dep hE hF)
-    (fun d => (hsq d).1.const_mul _) (fun d => ?_) (fun d Δ => ?_)
+  refine hmain N M k hM hk G (funext hG ▸ Measure.measurable_tilted volume hE) (by fun_prop)
+    (fun d => ?_) (fun d Δ => ?_)
     fun d => h335 N M k κ h u d.1 d.2 hκ hh hM (by omega) hu hu0 hD (G d) (hG d)
   · rw [abs_of_nonneg (integral_nonneg fun τ => by positivity), integral_const_mul,
       div_eq_inv_mul]
@@ -478,11 +388,9 @@ theorem exists_integral_shcherbinaTirozzi_overlap_sub_pow_le (κ₀ h₀ D : ℝ
   have hid (d : Dis[N, M]) : MemLp (fun σ : ℝ^N => σ) 2 (G d) :=
     (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 (hsq d).1
   have h1 (d : Dis[N, M]) := (hid d).integrable one_le_two
-  refine hmain N M k hM hk (fun d => (G d).prod (G d)) (by fun_prop)
-    (fun F hF hFi => by
-      simp only [hG] at hFi ⊢
-      exact measurable_integral_prod_tilted_dep hE hF hFi)
-    (fun d => ((h1 d).inner_fst_snd (h1 d)).const_mul _) (fun d => ?_)
+  have hGm : Measurable G := funext hG ▸ Measure.measurable_tilted volume hE
+  refine hmain N M k hM hk (fun d => (G d).prod (G d)) (hGm.measure_prod hGm) (by fun_prop)
+    (fun d => ?_)
     (fun d Δ => h316 N M κ h u d.1 Δ.1 d.2 Δ.2 hκ hh hM hN hu hu0 hD hud hD1 hD2
       (fun t => G (d + t • Δ)) fun t => hG _)
     fun d => h334 N M k κ h u d.1 d.2 hκ hh hM (by omega) hu hu0 hD (G d) (hG d)

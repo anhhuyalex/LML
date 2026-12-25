@@ -78,9 +78,7 @@ theorem exists_tendsto_dilutedPressure_abs_sub_le {θ : T → (Fin (q + 1) → �
           (K₁ := K₁) (by simpa [hcard] using hcost (n + (q + 2)) t.toNNReal htγ (by omega))
         rw [ht'] at hd
         refine ⟨d, hd, ?_⟩
-        have hc : ((Fintype.card (Fin (n + (q + 2))) : ℕ) : ℝ) = ((n + (q + 2) : ℕ) : ℝ) := by
-          rw [hcard]
-        rw [hc] at hdb
+        rw [hcard] at hdb
         rw [Real.norm_eq_abs]
         refine hdb.trans (le_of_eq ?_)
         simp only [hε, hKx]

@@ -163,8 +163,9 @@ theorem abs_integral_decoupledAt_prod_div_add_sub_le (hθm : Measurable (uncurry
       |decoupledAt p θ w (dilutedDisorder κ p ν lam) (U r l) V (i r)| ≤ 1 :=
     abs_decoupledAt_le_of_ratio hθm hθ0 lam w (hUl r l) (hpos r l) (hle r l) (hC r l) zero_le_one
       hV (i r)
-  refine abs_integral_integral_sub_nat_le P ρ (hm (by fun_prop)) (hm (by fun_prop))
-    (hm (by fun_prop)) (hb fun y hy hle => abs_prod_div_le_one (by positivity) fun j => ?_)
+  refine norm_integral_integral_sub_le_mul_of_forall_norm_sub_le P ρ (hm (by fun_prop))
+    (hm (by fun_prop)) (hm (by fun_prop))
+    (hb fun y hy hle => abs_prod_div_le_one (by positivity) fun j => ?_)
     (hb fun y => abs_prod_div_le_one) (hb fun y _ _ => ?_) fun r l =>
       abs_decoupledAt_prod_div_add_sub_le hθm hθ0 lam w (hUl r l) (hpos r l) (hle r l) (hC r l)
         hδ (i r)

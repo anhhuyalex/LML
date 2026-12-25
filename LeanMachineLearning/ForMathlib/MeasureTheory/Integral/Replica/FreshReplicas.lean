@@ -392,7 +392,6 @@ theorem integrable_finset_prod_flagged_inner (μ : Measure X) [IsProbabilityMeas
         (if L j then v (σ (.inl (a j))) - v (σ (.inr (.inl j))) else v (σ (.inr (.inl j))))
         (if S j then v (σ (.inl (a' j))) - v (σ (.inr (.inr j))) else v (σ (.inr (.inr j))))
         - k j)) (Measure.pi fun _ => μ) := by
-  classical
   have hev (x : R ⊕ (J ⊕ J)) :
       MemLp (fun σ : R ⊕ (J ⊕ J) → X => v (σ x)) ∞ (Measure.pi fun _ => μ) :=
     memLp_top_comp_eval μ hv x
@@ -405,14 +404,8 @@ theorem integrable_finset_prod_flagged_inner (μ : Measure X) [IsProbabilityMeas
       exact (hev x).sub (hev y)
   have hfac (j : J) := memLp_top_const_mul_inner_sub c (k j)
     (hflag (L j) (.inl (a j)) (.inr (.inl j))) (hflag (S j) (.inl (a' j)) (.inr (.inr j)))
-  have hmem : MemLp (∏ j ∈ s, fun σ : R ⊕ (J ⊕ J) → X => c * inner ℝ
-      (if L j then v (σ (.inl (a j))) - v (σ (.inr (.inl j))) else v (σ (.inr (.inl j))))
-      (if S j then v (σ (.inl (a' j))) - v (σ (.inr (.inr j))) else v (σ (.inr (.inr j))))
-      - k j) ∞ (Measure.pi fun _ => μ) :=
-    Finset.prod_induction _ (fun g => MemLp g ∞ (Measure.pi fun _ : R ⊕ (J ⊕ J) => μ))
-      (fun f g hf hg => hf.mul hg) (memLp_const 1) fun j _ => hfac j
-  refine (hmem.integrable le_top).congr (ae_of_all _ fun σ => ?_)
-  simp only [Finset.prod_apply]
+  have hmem := MemLp.fun_prod (s := s) (p := fun _ => ∞) fun j _ => hfac j
+  exact hmem.integrable (by simp)
 
 variable [CompleteSpace H]
 
@@ -430,18 +423,20 @@ theorem integral_flagged_inner_eq (μ : Measure X) [IsProbabilityMeasure μ] {v 
     · simpa using And.intro hv hb
     · simp only [ite_true]
       refine ⟨(integrable_const z).sub hv, ?_⟩
-      rw [integral_sub (integrable_const z) hv, hb, integral_const, probReal_univ, one_smul]
+      rw [integral_sub (integrable_const z) hv, hb]
+      simp only [integral_const, probReal_univ, one_smul]
   obtain ⟨hA, hAm⟩ := hflag L u
   obtain ⟨hB, hBm⟩ := hflag S w
   set k : ℝ := if L || S then 0 else q
   have hy (z : H) : (∫ y, (c * inner ℝ z (if S then w - v y else v y)) - k ∂μ) =
       c * inner ℝ z (if S then w - b else b) - k := by
     rw [integral_sub ((hB.const_inner (𝕜 := ℝ) z).const_mul c) (integrable_const _),
-      integral_const_mul, integral_inner hB, hBm, integral_const, probReal_univ, one_smul]
+      integral_const_mul, integral_inner hB, hBm]
+    simp only [integral_const, probReal_univ, one_smul]
   simp_rw [hy]
   rw [integral_sub ((hA.inner_const (𝕜 := ℝ) _).const_mul c) (integrable_const _),
-    integral_const_mul, integral_const, probReal_univ, one_smul]
-  simp_rw [real_inner_comm (if S then w - b else b)]
+    integral_const_mul]
+  simp_rw [integral_const, probReal_univ, one_smul, real_inner_comm (if S then w - b else b)]
   rw [integral_inner hA, hAm]
 
 /-- **Fresh-mean substitution on any finite subset of flagged factors,** for an a.e. bounded
@@ -524,20 +519,9 @@ theorem integral_replica_centered_products_inner {P S G : Type*} [Fintype P] [Fi
       (Sum.elim
         (fun s => c * inner ℝ (v (ρ (d s)) - v x) (v y))
         (fun _ : G => c * inner ℝ (v x) (v y) - q)) j
-  have hprod (σ : R ⊕ (J ⊕ J) → X) :
-      (∏ j, K j (fun r => σ (.inl r)) (σ (.inr (.inl j))) (σ (.inr (.inr j)))) =
-      (∏ p : P, c * inner ℝ (v (σ (.inl (a p))) - v (σ (.inr (.inl (.inl p)))))
-        (v (σ (.inl (a' p))) - v (σ (.inr (.inr (.inl p)))))) *
-      (∏ s : S, c * inner ℝ (v (σ (.inl (d s))) - v (σ (.inr (.inl (.inr (.inl s))))))
-        (v (σ (.inr (.inr (.inr (.inl s))))))) *
-      (∏ g : G, (c * inner ℝ (v (σ (.inr (.inl (.inr (.inr g))))))
-        (v (σ (.inr (.inr (.inr (.inr g)))))) - q)) := by
-    simp only [J, Fintype.prod_sum_type, K, Sum.elim_inl, Sum.elim_inr]
-    ring
   have hev (x : R ⊕ (J ⊕ J)) :
-      MemLp (fun σ : R ⊕ (J ⊕ J) → X => v (σ x)) ∞ (Measure.pi fun _ => μ) := by
-    classical
-    exact memLp_top_comp_eval μ hv x
+      MemLp (fun σ : R ⊕ (J ⊕ J) → X => v (σ x)) ∞ (Measure.pi fun _ => μ) :=
+    memLp_top_comp_eval μ hv x
   have hfac (j : J) : MemLp (fun σ : R ⊕ (J ⊕ J) → X =>
       K j (fun r => σ (.inl r)) (σ (.inr (.inl j))) (σ (.inr (.inr j)))) ∞
       (Measure.pi fun _ => μ) := by
@@ -552,34 +536,25 @@ theorem integral_replica_centered_products_inner {P S G : Type*} [Fintype P] [Fi
     · simpa only [K, Sum.elim_inr] using
         memLp_top_const_mul_inner_sub c q (hev (.inr (.inl (.inr (.inr g)))))
           (hev (.inr (.inr (.inr (.inr g)))))
-  have hK : Integrable (fun σ : R ⊕ (J ⊕ J) → X =>
-      ∏ j, K j (fun r => σ (.inl r)) (σ (.inr (.inl j))) (σ (.inr (.inr j))))
-      (Measure.pi fun _ => μ) := by
-    have hmem : MemLp (∏ j : J, fun σ : R ⊕ (J ⊕ J) → X =>
-        K j (fun r => σ (.inl r)) (σ (.inr (.inl j))) (σ (.inr (.inr j)))) ∞
-        (Measure.pi fun _ => μ) :=
-      Finset.prod_induction _ (fun g => MemLp g ∞ (Measure.pi fun _ : R ⊕ (J ⊕ J) => μ))
-        (fun f g hf hg => hf.mul hg) (memLp_const 1) fun j _ => hfac j
-    refine (hmem.integrable le_top).congr (ae_of_all _ fun σ => ?_)
-    simp only [Finset.prod_apply]
-  rw [← integral_congr_ae (ae_of_all _ hprod), integral_pi_prod_fresh_pairs_of_integrable μ K hK]
-  apply integral_congr_ae (ae_of_all _ fun ρ => ?_)
+  have hK := (MemLp.fun_prod (s := Finset.univ) (p := fun _ => ∞) fun j _ => hfac j).integrable
+    (by simp)
   have hvi : Integrable v μ := hv.integrable le_top
-  have hpair (p : P) : (∫ x, ∫ y, K (.inl p) ρ x y ∂μ ∂μ) =
+  have hpair (p : P) (ρ : R → X) : (∫ x, ∫ y, K (.inl p) ρ x y ∂μ ∂μ) =
       c * inner ℝ (v (ρ (a p)) - b) (v (ρ (a' p)) - b) := by
     simpa only [K, Sum.elim_inl, ite_true, Bool.true_or, sub_zero] using
       integral_flagged_inner_eq μ hvi hb c q (v (ρ (a p))) (v (ρ (a' p))) true true
-  have hone (s : S) : (∫ x, ∫ y, K (.inr (.inl s)) ρ x y ∂μ ∂μ) =
+  have hone (s : S) (ρ : R → X) : (∫ x, ∫ y, K (.inr (.inl s)) ρ x y ∂μ ∂μ) =
       c * inner ℝ (v (ρ (d s)) - b) b := by
     simpa only [K, Sum.elim_inr, Sum.elim_inl, Bool.false_eq_true, ite_true, ite_false,
       Bool.true_or, sub_zero] using
       integral_flagged_inner_eq μ hvi hb c q (v (ρ (d s))) 0 true false
-  have hglobal (g : G) : (∫ x, ∫ y, K (.inr (.inr g)) ρ x y ∂μ ∂μ) =
+  have hglobal (g : G) (ρ : R → X) : (∫ x, ∫ y, K (.inr (.inr g)) ρ x y ∂μ ∂μ) =
       c * inner ℝ b b - q := by
     simpa only [K, Sum.elim_inr, Bool.false_eq_true, ite_false, Bool.false_or] using
       integral_flagged_inner_eq μ hvi hb c q 0 0 false false
-  simp only [J, Fintype.prod_sum_type, hpair, hone, hglobal]
-  ring
+  have h := integral_pi_prod_fresh_pairs_of_integrable μ K hK
+  simp only [J, Fintype.prod_sum_type, hpair, hone, hglobal] at h
+  simpa only [K, Sum.elim_inl, Sum.elim_inr, mul_assoc] using h
 
 end Inner
 

@@ -54,21 +54,25 @@ theorem sk_dev_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (r : ℕ) :
 `ν₀(((ε₁ - ε₂)(ε₃ - ε₄))²) = 4 (1 - 2 q + q̂)` (Eq. (1.242)). -/
 theorem sk_cavity_decoupled_rect_sq (N : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1) = q) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
+    (∫ g' : FinPairs N → ℝ, ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
           ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
               (((σ 2 (Fin.last N) : ℤˣ) : ℝ) - ((σ 3 (Fin.last N) : ℤˣ) : ℝ))) ^ 2
-          ∂(Measure.pi fun _ : Fin 4 => Measure.count.tilted (E (π / 2) g' ω))
+          ∂(Measure.pi fun _ : Fin 4 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
+            Real.cos (π / 2) * ((Real.sqrt (N + 1))⁻¹ * β *
+                (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
+              Real.sin (π / 2) * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) +
+              ((Real.sqrt (N + 1))⁻¹ * β * (∑ p : FinPairs N,
+                g' p * (a p.val.1.castSucc : ℝ) * (a p.val.2.castSucc : ℝ)) +
+                h * ∑ i : Fin (N + 1), (a i : ℝ)))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     4 * ((∫ z, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)) - 2 * q + 1) := by
-  intro B E
+  let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ :=
+    skCavityEnergy% N β q (skCavityBase% N β h)
   have hEm (a : Fin (N + 1) → ℤˣ) :
       Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 a) := by
-    dsimp [E, B]
+    simp only [E]
     fun_prop
   let I : Fin 4 → Finset (Fin 4) := ![∅, {0, 1}, {2, 3}, Finset.univ]
   let c : Fin 4 → ℝ := ![4, -4, -4, 4]
@@ -92,9 +96,9 @@ theorem sk_cavity_decoupled_rect_sq (N : ℕ) (β q h : ℝ)
     generalize ((σ 3 (Fin.last N) : ℤˣ) : ℝ) = a3 at *
     linear_combination ((a2 - a3) ^ 2) * (h0 + h1) + (2 - 2 * a0 * a1) * (h2 + h3)
   simp_rw [hpt]
-  rw [integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
+  refine (integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
     ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) (E (π / 2)) hEm
-    Finset.univ c Gj]
+    Finset.univ c Gj).trans ?_
   have hend : ∀ k : Fin 4, ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
         Gj k σ ∂(Measure.pi fun _ : Fin 4 => Measure.count.tilted (E (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
@@ -121,23 +125,6 @@ theorem div_one_sub_sq_mul_div_bounds {β α A : ℝ} {N : ℕ} (hA : 0 < A) (h�
   have h1 := div_mem_Icc_of_inv_le hA hden hα
   exact ⟨div_nonneg h1.1 (by positivity), div_le_div_of_nonneg_right h1.2 (by positivity)⟩
 
-/-- Generic four-variable rectangle bound: `((x₀ - x₁)(x₂ - x₃))² ≤ 16` for `|x_i| ≤ 1`. -/
-theorem sq_rect_le_of_abs_le_one {x₀ x₁ x₂ x₃ : ℝ}
-    (h0 : |x₀| ≤ 1) (h1 : |x₁| ≤ 1) (h2 : |x₂| ≤ 1) (h3 : |x₃| ≤ 1) :
-    ((x₀ - x₁) * (x₂ - x₃)) ^ 2 ≤ 16 := by
-  have hd1 : |x₀ - x₁| ≤ 2 := (abs_sub x₀ x₁).trans (by linarith)
-  have hd2 : |x₂ - x₃| ≤ 2 := (abs_sub x₂ x₃).trans (by linarith)
-  have hp : |(x₀ - x₁) * (x₂ - x₃)| ≤ 4 := by
-    rw [abs_mul]
-    nlinarith [abs_nonneg (x₀ - x₁), abs_nonneg (x₂ - x₃)]
-  nlinarith [sq_abs ((x₀ - x₁) * (x₂ - x₃)), abs_nonneg ((x₀ - x₁) * (x₂ - x₃))]
-
-/-- `((ε₁ - ε₂)(ε₃ - ε₄))² ≤ 16` for four signs. -/
-theorem sq_sign_rect_le (u₀ u₁ u₂ u₃ : ℤˣ) :
-    ((((u₀ : ℤ) : ℝ) - ((u₁ : ℤ) : ℝ)) * (((u₂ : ℤ) : ℝ) - ((u₃ : ℤ) : ℝ))) ^ 2 ≤ 16 :=
-  sq_rect_le_of_abs_le_one (Int.abs_units_cast_le_one u₀) (Int.abs_units_cast_le_one u₁)
-    (Int.abs_units_cast_le_one u₂) (Int.abs_units_cast_le_one u₃)
-
 /-- **The last site of the rectangular overlap** (Eq. (1.215) with `τ₁ = ∞`, and Eq. (1.242)): with
 `q̂ = 𝔼 tanh⁴ (β z √q + h)`,
 `|ν(((ε₁ - ε₂)(ε₃ - ε₄))²) - 4 (1 - 2q + q̂)| ≤ 512 β² e^{144 β²} 𝔼⟨|R_{1,2} - q|⟩`. -/
@@ -160,7 +147,9 @@ theorem abs_sk_rect_last_site_sq_sub_le (N : ℕ) (β h q : ℝ)
   have T := sk_cavity_nu_sub_nu_zero_le_of_abs_le N 4 β q h (fixedPoint_mem_Icc hfix) (M := 16)
     (fun σ => ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
       (((σ 2 (Fin.last N) : ℤˣ) : ℝ) - ((σ 3 (Fin.last N) : ℤˣ) : ℝ))) ^ 2)
-    fun σ => (abs_of_nonneg (sq_nonneg _)).trans_le (sq_sign_rect_le _ _ _ _)
+    fun σ => (abs_pow _ 2).trans_le <| (pow_le_pow_left₀ (abs_nonneg _) (abs_mul_le_mul_of_abs_le
+      (Int.abs_units_cast_sub_le_two _ _) (Int.abs_units_cast_sub_le_two _ _)) 2).trans_eq
+        (by norm_num)
   have hdec := sk_cavity_decoupled_rect_sq N β q h
     ((integral_tanh_pow_mul_z_sqrt_eq β q h 2).trans hfix)
   dsimp only at T hdec

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
@@ -70,21 +71,6 @@ theorem finPair0_ne_finPair1_of_ne {m : ℕ} (w₁ w₂ : Fin m) : finPair0 w₁
   dsimp [finPair0, finPair1] at this
   omega
 
-/-- **Relation between $\alpha$ and $\mathbb{E} \cosh^{-4} Y$:**
-$\alpha = 1 - 2q + \hat q = \mathbb{E} \cosh^{-4} Y$. -/
-theorem alpha_eq_integral_inv_cosh_four (β h q : ℝ)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) :
-    (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 =
-      ∫ z : ℝ, (Real.cosh (β * Real.sqrt q * z + h) ^ 4)⁻¹ ∂gaussianReal 0 1 := by
-  have h_alpha := one_sub_two_mul_add_qhat_eq β q h
-    (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1) hfix rfl
-  have heq : (fun z : ℝ => ((Real.cosh (β * Real.sqrt q * z + h))⁻¹) ^ 4) =
-      (fun z => (Real.cosh (β * Real.sqrt q * z + h) ^ 4)⁻¹) := by
-    funext z
-    exact inv_pow _ 4
-  rw [heq] at h_alpha
-  linarith
-
 /-- The limiting coefficient of Proposition 1.11.10 is at most the bound `M` of `f`. -/
 theorem abs_integral_tilted_mul_inv_cosh_pow_le {n : ℕ} {μ : Measure ℝ} [IsProbabilityMeasure μ]
     {f : (Fin n → ℤˣ) → ℝ} {M : ℝ} (hM : ∀ ε, |f ε| ≤ M) (u : ℝ → ℝ) (k : ℕ) :
@@ -145,7 +131,7 @@ theorem sk_hanen_truncated_pairings_sum_approx {Θ : Set (ℝ × ℝ × ℝ)}
   rw [mul_div_assoc]
   refine hterm _ (by positivity) _ fun P' => ?_
   have h2 := abs_le.1 (hb2 β h q hx N P P' pairMap hdisj)
-  have h3 := abs_le.1 (hb3 β h q hx N P P' pairMap hdisj hxy)
+  have h3 := abs_le.1 (hb3 β h q hx N P P' pairMap hdisj)
   have hK4D : 0 ≤ K4 / D := by positivity
   have hK5D : 0 ≤ K5 / D := by positivity
   rw [add_div, add_div, add_div]
@@ -219,7 +205,7 @@ theorem sk_hanen_truncated_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
   exact mul_le_mul hβZ hsum (abs_nonneg _) ((abs_nonneg _).trans hβZ)
 
 /-- The binomial theorem as a sum over the subsets of `s`, with a common factor `J`. -/
-theorem sum_powerset_pow_mul_mul_pow {ι : Type*} (s : Finset ι) (c r y J : ℝ) :
+private theorem sum_powerset_pow_mul_mul_pow {ι : Type*} (s : Finset ι) (c r y J : ℝ) :
     ∑ S ∈ s.powerset, c ^ (s.card - S.card) * (r ^ (s.card - S.card) * J * y ^ S.card) =
       (y + r * c) ^ s.card * J := by
   rw [← Finset.sum_pow_mul_eq_add_pow, Finset.sum_mul]
@@ -243,6 +229,43 @@ theorem integral_tilted_prod_spin_sub_sq_mul_inv_cosh {ι : Type*} {n : ℕ} (μ
   rw [integral_prod_spin_diff_sq _ x y hxy hdisj Λ, hΛ, show (4 : ℝ) ^ k = 2 ^ (2 * k) by
     rw [pow_mul]; norm_num]
   ring
+
+/-- **Relabelling a set of blocks.** The labels of a set `S` of blocks of a pairing can be renamed
+to `Fin (2 |S|)`, so that `S` becomes a pairing `Q` of all labels. The spin differences and the
+rectangles of the renamed labels are those of the blocks of `S`. -/
+theorem exists_relabel_rect_subset {p : ℕ}
+    (P : Finpartition.Pairing (univ : Finset (Fin (2 * p)))) (S : Finset (Finset (Fin (2 * p))))
+    (hS : S ⊆ P.val.parts) :
+    ∃ (w : Fin (2 * S.card) → Fin (2 * p))
+      (Q : Finpartition.Pairing (univ : Finset (Fin (2 * S.card)))), Function.Injective w ∧
+      (∀ k, w k ∉ (P.val.parts \ S).biUnion id) ∧
+      ∀ (N n : ℕ) (q : ℝ) (x y : Fin (2 * p) → Fin n) (σ : Fin n → Fin (N + 1) → ℤˣ),
+        (∏ v, ((σ (x (w v)) (Fin.last N) : ℝ) - (σ (y (w v)) (Fin.last N) : ℝ))) *
+          (∏ v ∈ (P.val.parts \ S).biUnion id,
+            ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ)) ^ 2) *
+          Q.val.blockProduct (Renormalization.pairWeight fun u v =>
+            skCavityRectTrunc N n S.card q (fun j => (x (w j), y (w j))) u v
+              (fun r i => σ r i.castSucc)) =
+        (∏ B ∈ S, ∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) *
+          (∏ B ∈ P.val.parts \ S,
+            (∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) ^ 2) *
+          ∏ B ∈ S, Renormalization.pairWeight (fun a b =>
+            skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
+              (fun r i => σ r i.castSucc)) B := by
+  obtain ⟨w, Q, hwinj, hwrange, hQ⟩ := Renormalization.exists_relabel_pairing_subset P S hS
+  refine ⟨w, Q, hwinj, fun k hk => ?_, fun N n q x y σ => ?_⟩
+  · obtain ⟨B', hB', hvB'⟩ := Finset.mem_biUnion.1 hk
+    obtain ⟨B, hBS, hwk⟩ := (hwrange (w k)).1 ⟨k, rfl⟩
+    obtain ⟨hB'P, hB'S⟩ := Finset.mem_sdiff.1 hB'
+    exact Finset.disjoint_left.1 (P.val.disjoint (hS hBS) hB'P fun h => hB'S (h ▸ hBS)) hwk hvB'
+  · refine congrArg₂ (· * ·) (congrArg₂ (· * ·) ?_ ?_) ?_
+    · exact Finset.prod_comp_eq_prod_prod_of_range_eq S
+        (P.val.disjoint.subset (Finset.coe_subset.2 hS)) w hwinj hwrange
+        (fun v => (σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))
+    · exact Finset.prod_biUnion_sdiff_pow P.val.parts S P.val.disjoint
+        (fun v => (σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ)) 2
+    · exact hQ (fun a b => skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
+        (fun r i => σ r i.castSucc))
 
 /-- **Proposition 1.11.11, one subset of blocks.** For a subset `S` of the blocks of the pairing
 `P`, the coupled mean of `∏_{B ∈ S} η_B · ∏_{B ∉ S} η_B² · ∏_{B ∈ S} U_B⁻` is
@@ -272,82 +295,40 @@ theorem sk_hanen_full_subset_term {Θ : Set (ℝ × ℝ × ℝ)}
   choose K hKpos hKb using fun k : ℕ => sk_hanen_truncated_rect_eval hΘ k n
   refine ⟨K, hKpos, ?_⟩
   intro β h q hx N P x y hxy hdisj S hS
-  classical
-  obtain ⟨w, Q, hwinj, hwrange, hQ⟩ := Renormalization.exists_relabel_pairing_subset P S hS
+  obtain ⟨w, Q, hwinj, hwS, hobs⟩ := exists_relabel_rect_subset P S hS
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
-  have hcard2 : ∀ B ∈ P.val.parts, B.card = 2 := fun B hB => P.property B hB
-  have hmp : S.card ≤ p := by have := Finset.card_le_card hS; omega
-  let Λ : Finset (Fin (2 * p)) := (P.val.parts \ S).biUnion id
-  have hΛcard : Λ.card = 2 * (p - S.card) := by
-    simpa only [hparts] using
-      Finset.card_biUnion_sdiff_of_forall_card_eq P.val.parts S P.val.disjoint hcard2 hS
-  let fhat' : (Fin n → ℤˣ) → ℝ := fun ε => ∏ v ∈ Λ, ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2
-  have hdisj' : ∀ u v : Fin (2 * S.card), u ≠ v →
-      x (w u) ≠ x (w v) ∧ x (w u) ≠ y (w v) ∧ y (w u) ≠ x (w v) ∧ y (w u) ≠ y (w v) :=
-    fun u v huv => hdisj (w u) (w v) (fun h => huv (hwinj h))
-  have hM : ∀ ε, |fhat' ε| ≤ 16 ^ (p - S.card) := by
-    intro ε
+  have hmp : S.card ≤ p := (Finset.card_le_card hS).trans_eq hparts
+  have hΛcard : ((P.val.parts \ S).biUnion id).card = 2 * (p - S.card) := by
+    simpa only [hparts] using Finset.card_biUnion_sdiff_of_forall_card_eq P.val.parts S
+      P.val.disjoint (fun B hB => P.property B hB) hS
+  have hM (ε : Fin n → ℤˣ) : |∏ v ∈ (P.val.parts \ S).biUnion id,
+      ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2| ≤ 16 ^ (p - S.card) := by
     rw [abs_of_nonneg (Finset.prod_nonneg fun v _ => sq_nonneg _)]
-    refine (prod_units_sub_sq_le ε x y Λ).trans_eq ?_
+    refine (Int.prod_units_cast_sub_sq_le_four_pow _ (fun v => ε (x v))
+      fun v => ε (y v)).trans_eq ?_
     rw [hΛcard, pow_mul]
     norm_num
-  have hfhat' : ∀ (ε : Fin n → ℤˣ) (i : Fin n) (t : ℤˣ),
-      i ∈ (univ : Finset (Fin (2 * S.card))).biUnion
-        (fun k => {(x (w k), y (w k)).1, (x (w k), y (w k)).2}) →
-      fhat' (Function.update ε i t) = fhat' ε := by
-    intro ε i t hi
+  have hinv (ε : Fin n → ℤˣ) (i : Fin n) (t : ℤˣ)
+      (hi : i ∈ (univ : Finset (Fin (2 * S.card))).biUnion fun k => {x (w k), y (w k)}) :
+      ∏ v ∈ (P.val.parts \ S).biUnion id,
+        ((Function.update ε i t (x v) : ℝ) - (Function.update ε i t (y v) : ℝ)) ^ 2 =
+      ∏ v ∈ (P.val.parts \ S).biUnion id, ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2 := by
     simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_insert,
       Finset.mem_singleton] at hi
     obtain ⟨k, hk⟩ := hi
     refine Finset.prod_congr rfl fun v hv => ?_
-    obtain ⟨B', hB', hvB'⟩ := Finset.mem_biUnion.1 hv
-    obtain ⟨B, hBS, hwk⟩ := (hwrange (w k)).1 ⟨k, rfl⟩
-    have hBB' : B ≠ B' := fun h => (Finset.mem_sdiff.1 hB').2 (h ▸ hBS)
-    have hdj := P.val.disjoint (hS hBS) (Finset.mem_sdiff.1 hB').1 hBB'
-    have hvw : w k ≠ v := fun h => Finset.disjoint_left.1 hdj hwk (h ▸ hvB')
-    have hd := hdisj (w k) v hvw
-    have hne : i ≠ x v ∧ i ≠ y v := by
+    obtain ⟨h1, h2, h3, h4⟩ := hdisj (w k) v (ne_of_mem_of_not_mem hv (hwS k)).symm
+    obtain ⟨hx, hy⟩ : x v ≠ i ∧ y v ≠ i := by
       rcases hk with rfl | rfl
-      · exact ⟨hd.1, hd.2.1⟩
-      · exact ⟨hd.2.2.1, hd.2.2.2⟩
-    simp only [Function.update_of_ne hne.1.symm, Function.update_of_ne hne.2.symm]
-  have hb := hKb S.card β h q hx N Q (fun k => x (w k)) (fun k => y (w k))
-    (fun k => hxy _) hdisj' fhat' (16 ^ (p - S.card)) hM hfhat'
-  -- the observable of `hb` is the observable of the statement
-  have hobs : (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
-      ((∏ v : Fin (2 * S.card), ((σ (x (w v)) (Fin.last N) : ℝ) -
-          (σ (y (w v)) (Fin.last N) : ℝ))) * fhat' (fun r => σ r (Fin.last N))) *
-        Q.val.blockProduct (Renormalization.pairWeight fun u v =>
-          skCavityRectTrunc N n S.card q (fun j => (x (w j), y (w j))) u v
-            (fun r i => σ r i.castSucc))) =
-      fun σ => ((∏ B ∈ S, ∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) *
-          (∏ B ∈ P.val.parts \ S,
-            (∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) ^ 2)) *
-        ∏ B ∈ S, Renormalization.pairWeight (fun a b =>
-          skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
-            (fun r i => σ r i.castSucc)) B := by
-    funext σ
-    have F1 := Finset.prod_comp_eq_prod_prod_of_range_eq S
-      (P.val.disjoint.subset (Finset.coe_subset.2 hS)) w hwinj hwrange
-      (fun v => (σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))
-    have F2 := Finset.prod_biUnion_sdiff_pow P.val.parts S P.val.disjoint
-      (fun v => (σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ)) 2
-    have F3 : Q.val.blockProduct (Renormalization.pairWeight fun u v =>
-        skCavityRectTrunc N n S.card q (fun j => (x (w j), y (w j))) u v
-          (fun r i => σ r i.castSucc)) =
-        ∏ B ∈ S, Renormalization.pairWeight (fun a b =>
-          skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
-            (fun r i => σ r i.castSucc)) B :=
-      hQ (fun a b => skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
-        (fun r i => σ r i.castSucc))
-    rw [F1, F3]
-    change _ * (∏ v ∈ Λ, _) * _ = _
-    rw [F2]
+      exacts [⟨h1.symm, h2.symm⟩, ⟨h3.symm, h4.symm⟩]
+    rw [Function.update_of_ne hx, Function.update_of_ne hy]
+  have hb := hKb S.card β h q hx N Q (fun k => x (w k)) (fun k => y (w k)) (fun k => hxy _)
+    (fun u v huv => hdisj (w u) (w v) (hwinj.ne huv)) _ _ hM hinv
   have hZ := integral_tilted_prod_spin_sub_sq_mul_inv_cosh (gaussianReal 0 1)
     (fun z => β * z * Real.sqrt q + h) x y hxy hdisj hΛcard S.card
   rw [Nat.sub_add_cancel hmp] at hZ
-  rw [hZ, hobs] at hb
-  exact hb
+  rw [hZ] at hb
+  simpa only [hobs N n q x y] using hb
 
 /-- **Expansion over the subsets of the blocks.** Each full rectangle is the truncated rectangle
 plus the spin correction `(N+1)^{-1} η_B`, so the product over the blocks is a sum over the sets `S`
@@ -396,6 +377,14 @@ theorem prod_spin_sub_mul_blockProduct_rect_eq_sum_powerset {p N n : ℕ} (q : �
   rw [Finset.prod_mul_distrib]
   ring
 
+/-- The leading terms of the subsets of the blocks add up to the leading term of the full product,
+by the binomial theorem. -/
+theorem full_rect_leading_eq_sum_powerset {ι : Type*} (s : Finset ι) (r b A M J : ℝ) :
+    (4 * (r + b * (A / M))) ^ s.card * J =
+      ∑ S ∈ s.powerset, r ^ (s.card - S.card) *
+        (4 ^ (s.card - S.card) * J * (4 * b * A / M) ^ S.card) := by
+  rw [sum_powerset_pow_mul_mul_pow, show 4 * (r + b * (A / M)) = 4 * b * A / M + 4 * r by ring]
+
 /-- **Talagrand's Proposition 1.11.11 (Eq. (1.347)).** Evaluation of the full rectangular
 product for any pairing of the difference labels. The distinct, mutually disjoint replica
 pairs are implicit in the book's notation; the leading term is independent of the pairing. -/
@@ -417,68 +406,32 @@ theorem sk_hanen_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
             ∂gaussianReal 0 1| ≤
       K / ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hKpos, hKb⟩ := sk_hanen_full_subset_term hΘ p n
-  classical
-  refine ⟨2 ^ p * 16 ^ p * ∑ k ∈ range (p + 1), K k, by
-    have : 0 < ∑ k ∈ range (p + 1), K k :=
-      Finset.sum_pos (fun k _ => hKpos k) ⟨0, by simp⟩
-    positivity, ?_⟩
+  have hK : 0 < ∑ k ∈ range (p + 1), K k := Finset.sum_pos (fun k _ => hKpos k) ⟨0, by simp⟩
+  refine ⟨2 ^ p * 16 ^ p * ∑ k ∈ range (p + 1), K k, by positivity, ?_⟩
   intro β h q hx N P x y hxy hdisj
-  set A_sq := skOverlapVariance% β h q
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
-  -- linearity of the path mean over the subsets of the blocks
+  have hlead := full_rect_leading_eq_sum_powerset P.val.parts ((N : ℝ) + 1)⁻¹ (β ^ 2)
+    (skOverlapVariance% β h q) ((N : ℝ) + 1)
+    (∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1)
+  rw [hparts] at hlead
   set D : ℝ := ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) with hDdef
   have hD : 0 < D := by positivity
-  set J : ℝ := ∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1
-    with hJ
-  set yl : ℝ := 4 * β ^ 2 * A_sq / (N + 1 : ℝ) with hyl
-  have hlin := skCavityPathMean_finset_sum N n β q h 1 P.val.parts.powerset
-    (fun S => ((N : ℝ) + 1)⁻¹ ^ (p - S.card))
-    (fun S σ =>
-      (∏ B ∈ S, ∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) *
-        (∏ B ∈ P.val.parts \ S,
-          (∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) ^ 2) *
-        ∏ B ∈ S, Renormalization.pairWeight (fun a b =>
-          skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
-            (fun r i => σ r i.castSucc)) B)
   simp only [prod_spin_sub_mul_blockProduct_rect_eq_sum_powerset q P x y]
-  rw [hlin]
-  -- the leading terms add up to the target (binomial theorem)
-  have hlead : (4 * (((N : ℝ) + 1)⁻¹ + β ^ 2 * (A_sq / (N + 1 : ℝ)))) ^ p * J =
-      ∑ S ∈ P.val.parts.powerset, ((N : ℝ) + 1)⁻¹ ^ (p - S.card) *
-        (4 ^ (p - S.card) * J * yl ^ S.card) := by
-    have h1 := sum_powerset_pow_mul_mul_pow P.val.parts ((N : ℝ) + 1)⁻¹ 4 yl J
-    rw [hparts] at h1
-    rw [h1, hyl, show 4 * (((N : ℝ) + 1)⁻¹ + β ^ 2 * (A_sq / (N + 1 : ℝ))) =
-      4 * β ^ 2 * A_sq / (N + 1 : ℝ) + 4 * ((N : ℝ) + 1)⁻¹ by ring]
-  rw [hlead, ← Finset.sum_sub_distrib]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  have hterm : ∀ S ∈ P.val.parts.powerset,
-      |((N : ℝ) + 1)⁻¹ ^ (p - S.card) * skCavityPathMean N n β q h 1 (fun σ =>
-        (∏ B ∈ S, ∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) *
-        (∏ B ∈ P.val.parts \ S,
-          (∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) ^ 2) *
-        ∏ B ∈ S, Renormalization.pairWeight (fun a b =>
-          skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
-            (fun r i => σ r i.castSucc)) B) -
-        ((N : ℝ) + 1)⁻¹ ^ (p - S.card) * (4 ^ (p - S.card) * J * yl ^ S.card)| ≤
-      (∑ k ∈ range (p + 1), K k) * 16 ^ p / D := by
-    intro S hS
-    have hSsub := Finset.mem_powerset.1 hS
-    have hmS : S.card ≤ p := by have := Finset.card_le_card hSsub; omega
-    have hb := hKb β h q hx N P x y hxy hdisj S hSsub
-    rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ((N : ℝ) + 1)⁻¹ ^ (p - S.card))]
-    refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans ?_
-    rw [Real.inv_pow_mul_div_rpow_half (by positivity) _ hmS]
+  rw [skCavityPathMean_finset_sum, hlead, ← Finset.sum_sub_distrib]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_card_nsmul _ _
+    ((∑ k ∈ range (p + 1), K k) * 16 ^ p / D) fun S hS => ?_).trans_eq ?_)
+  · have hSsub := Finset.mem_powerset.1 hS
+    have hmS : S.card ≤ p := (Finset.card_le_card hSsub).trans_eq hparts
     have hKS : K S.card ≤ ∑ k ∈ range (p + 1), K k :=
       Finset.single_le_sum (f := K) (fun k _ => (hKpos k).le) (Finset.mem_range.2 (by omega))
+    rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ((N : ℝ) + 1)⁻¹ ^ (p - S.card))]
+    refine (mul_le_mul_of_nonneg_left (hKb β h q hx N P x y hxy hdisj S hSsub)
+      (by positivity)).trans ?_
+    rw [Real.inv_pow_mul_div_rpow_half (by positivity) _ hmS]
     exact div_le_div_of_nonneg_right (mul_le_mul hKS
-      (pow_le_pow_right₀ (by norm_num) (Nat.sub_le _ _)) (by positivity)
-      ((hKpos _).le.trans hKS)) hD.le
-  calc _ ≤ ∑ _S ∈ P.val.parts.powerset, (∑ k ∈ range (p + 1), K k) * 16 ^ p / D :=
-        Finset.sum_le_sum hterm
-    _ = _ := by
-        rw [Finset.sum_const, Finset.card_powerset, hparts, nsmul_eq_mul]
-        push_cast
-        ring
+      (pow_le_pow_right₀ (by norm_num) (Nat.sub_le _ _)) (by positivity) hK.le) hD.le
+  · rw [Finset.card_powerset, hparts, nsmul_eq_mul]
+    push_cast
+    ring
 
 end SpinGlasses

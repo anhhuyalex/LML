@@ -34,9 +34,10 @@ The files are:
     Proposition~\ref{prop:univariateIntegralRep}.
   \item \texttt{BarronNorm.lean} — Definition~\ref{def:barronNorm} and
     Theorem~\ref{thm:barronRepresentation}.
-  \item \texttt{Sampling.lean} — Lemma~\ref{lem:maureySampling},
-    Lemma~\ref{lem:maureySignedMeasure}, and
-    Corollary~\ref{cor:barronSamplingBound}.
+  \item \texttt{MaureySampling.lean} and \texttt{MaureySamplingL2.lean} —
+    Lemma~\ref{lem:maureySampling} and Lemma~\ref{lem:maureySamplingExistence}.
+  \item \texttt{SignedMeasureSampling.lean} — Lemma~\ref{lem:maureySignedMeasure}.
+  \item \texttt{ThresholdNetworkSampling.lean} — Corollary~\ref{cor:barronSamplingBound}.
 \end{itemize}
 
 \paragraph{Sources.}
@@ -280,6 +281,12 @@ The threshold representation in the second and third lines converts the integral
 from $0$ to $w^\top x$ into indicator functions $\mathbf{1}[\cdot]$.
 The mass bound $\le 2\|f\|_{\mathrm{Barron}}$ follows by estimating
 $|\sin(\cdot)| \le 1$ and integrating over $b \in [-\|w\|, \|w\|]$.
+
+In Lean the two integrals are combined into one. Since $f$ is real, $|\widehat f(-w)|=|\widehat f(w)|$ and $\theta(-w)=-\theta(w)$ modulo $1$ where $\widehat f(w)\ne0$. The substitution $(w,b)\mapsto(-w,-b)$ therefore turns the last line into the line before it, and
+\[
+  f(x)-f(0)=\int_{\mathbb R^d}\int_0^{\|w\|}\mathbf 1[w^\top x-b\ge0]\,\bigl(-4\pi\sin(2\pi b+2\pi\theta(w))\,|\widehat f(w)|\bigr)\,db\,dw .
+\]
+The factor of the indicator is \texttt{thresholdDensity}. It is the density of $\mu$ with respect to Lebesgue measure on $\mathbb R^{d+1}$, and the integral of its absolute value over $b$ is at most $4\pi\|w\|\,|\widehat f(w)|=2\|\widehat{\nabla f}(w)\|$.
 \end{proof}
 
 % -------------------------------------------------------------------------
@@ -315,11 +322,13 @@ Write $\frac{1}{k}\sum_i V_i - X = \frac{1}{k}\sum_i (V_i - X)$.  Then:
   \;\le\; \frac{\mathbb{E}[\|V\|^2]}{k},
 \end{align*}
 where the cross terms vanish by independence and zero mean, and the last step uses
-$\mathbb{E}[\|V - X\|^2] \le \mathbb{E}[\|V\|^2]$.
+$\mathbb{E}[\|V - X\|^2] \le \mathbb{E}[\|V\|^2]$. In Lean the identity for the mean squared error
+of a sample mean is taken from Tau Ceti
+(\texttt{TauCeti.integral\_norm\_finiteMean\_sub\_sq\_le\_of\_forall\_le}).
 \end{proof}
 
 \begin{lemma}[Existence of deterministic sample]\label{lem:maureySamplingExistence}
-  \lean{Approximation.Sampling.maureySamplingExistence}
+  \lean{Approximation.Sampling.maureySamplingExistence_of_iid, Approximation.Sampling.maureySamplingExistence_iSup}
   \uses{lem:maureySampling}
 \litsource{Telgarsky, Lemma~3.1, second display}
 Under the same hypotheses, there exist deterministic $u_1, \ldots, u_k \in S$ with
@@ -327,6 +336,10 @@ Under the same hypotheses, there exist deterministic $u_1, \ldots, u_k \in S$ wi
   \Bigl\|X - \tfrac{1}{k}\sum_{i=1}^k u_i\Bigr\|^2
   \;\le\; \frac{\sup_{U \in S} \|U\|^2}{k}.
 \]
+In Lean there are two versions. For the mean $X=\mathbb{E}[V]$ of a random variable in $S$ the bound is
+$\mathbb{E}[\|V\|^2]/k$. For a point $X$ of the convex hull of $S$ the bound is the supremum over $S$,
+divided by $k$, if the norms on $S$ are bounded; it follows from the version with the constant
+$b^2-\|X\|^2$ of Theorem~\ref{thm:maureySampling}, where $b$ bounds the norms on $S$.
 \end{lemma}
 
 \begin{proof}
@@ -450,11 +463,7 @@ Lemma~\ref{lem:barron:signs} with $\alpha=\mu_+$, $\beta=\mu_-$, $A=2C$ and $B=1
 \end{proof}
 
 \begin{remark}[Lean status of this chapter]\label{rem:barron:lean-status}
-  \begin{itemize}
-    \item The Lean proof of the representation, \texttt{barronTheorem} (Theorem~\ref{thm:barronRepresentation}), contains several \texttt{sorry}s: the finiteness of the two measures and steps in the computation of the integral. No error was found in the statement.
-    \item \texttt{barronSamplingBound} (Corollary~\ref{cor:barronSamplingBound}) uses \texttt{barronTheorem}, so its proof is not complete either. The step from the representation to the sampling bound, Lemma~\ref{lem:barron:signs}, is proved.
-    \item The Lean proofs of the other statements of this chapter are complete.
-  \end{itemize}
+  The Lean proofs of all statements of this chapter that name a Lean declaration are complete. This includes the representation theorem, \texttt{barronTheorem} (Theorem~\ref{thm:barronRepresentation}), and \texttt{barronSamplingBound} (Corollary~\ref{cor:barronSamplingBound}).
 \end{remark}
 
 \begin{remark}[Comparison with folklore constructions]

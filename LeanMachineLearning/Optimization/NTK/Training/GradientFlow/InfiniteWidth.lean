@@ -164,12 +164,12 @@ theorem lazy_training_global_bounds_of_ball_hypotheses
     empiricalNTKMatrix_trajectory_freeze_of_jacobian_bound f X θ_traj θ₀ C M L_J hL_J hdisp
       hJ_bdd_all (hJ_bdd θ₀ (by simpa using hr_nonneg)) hJ_lip_all t ht, ?_, ?_⟩
   · have h := residual_norm_exponential_decay_timeVarying_Icc
-      (fun s => empiricalNTKMatrix f X (θ_traj s)) (lambda_min₀ / 2) t ht
+      (fun s => empiricalNTKMatrix f X (θ_traj s)) (lambda_min₀ / 2) t
       (fun s => trainingResidual f X y (θ_traj s)) hrr (hrc.mono Set.Icc_subset_Ici_self)
       (fun s hs => hr_ode s hs.1) hm t ⟨ht, le_rfl⟩
     rwa [h0] at h
   · have h := residual_norm_sq_exponential_decay_timeVarying_Icc
-      (fun s => empiricalNTKMatrix f X (θ_traj s)) (lambda_min₀ / 2) t ht
+      (fun s => empiricalNTKMatrix f X (θ_traj s)) (lambda_min₀ / 2) t
       (fun s => trainingResidual f X y (θ_traj s)) hrr (hrc.mono Set.Icc_subset_Ici_self)
       (fun s hs => hr_ode s hs.1) hm t ⟨ht, le_rfl⟩
     rw [h0] at h

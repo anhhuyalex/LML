@@ -460,15 +460,9 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp {N M : ℕ}
     simp_rw [replicaDiff_smartPathFieldEnergyDerivXi ht.2 hu _ f]
     exact (integrable_finsetSum _ fun k _ =>
       integrable_replicaDiff_partial₂_add_sq hu _ hFm hFb k _).const_mul _
-  have hAξ : Integrable (fun ω => replicaDiff
-      ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
-      (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
-      (smartPathFieldEnergyDerivA V' t ω) +
-      replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
-      (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
-      (smartPathFieldEnergyDerivXi V' t ω)) (smartPathDisorder Pold v) := hA.add hξ
-  rw [integral_add hAξ hY, integral_add hA hξ,
-    integral_replicaDiff_smartPathFieldEnergyDerivA_disorder ht.1 hu v _ hFm hFb,
+  refine ((integral_add (hA.add hξ) hY).trans
+    (congrArg₂ (· + ·) (integral_add hA hξ) rfl)).trans ?_
+  rw [integral_replicaDiff_smartPathFieldEnergyDerivA_disorder ht.1 hu v _ hFm hFb,
     integral_replicaDiff_smartPathFieldEnergyDerivXi_disorder ht.2 hu v f,
     integral_replicaDiff_smartPathFieldEnergy_derivY_disorder ht.2 hu.measurable hu.le v _ hFm
       hFb]

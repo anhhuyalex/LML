@@ -47,19 +47,17 @@ theorem norm_third_deriv_comp_rotation_le {g₁ g₂ g₃ : ℝ → ℝ} {D₁ D
     positivity
   rw [not_lt] at hut
   have hcos : 1 / 2 ≤ Real.cos t := by
-    have := Real.one_sub_sq_div_two_le_cos (x := t)
-    nlinarith [ht.1, ht.2]
+    nlinarith [Real.one_sub_sq_div_two_le_cos (x := t), ht.1, ht.2]
   have hvw : Real.cos t * v = w - Real.sin t * u := by
     rw [hu, hv]
     linear_combination w * Real.sin_sq_add_cos_sq t
   have hw := abs_nonneg w
   have hvt : |v| ≤ 2 * R * (1 + |w|) := by
     have h4 : |Real.cos t * v| ≤ |w| + R := by
+      have h := mul_le_mul (Real.abs_sin_le_one t) hut (abs_nonneg _) zero_le_one
+      rw [← abs_mul, one_mul] at h
       rw [hvw]
-      refine (abs_sub _ _).trans (add_le_add_right ?_ _)
-      rw [abs_mul]
-      exact (mul_le_mul (Real.abs_sin_le_one t) hut (abs_nonneg _) zero_le_one).trans_eq
-        (one_mul R)
+      exact (abs_sub _ _).trans (add_le_add_right h _)
     rw [abs_mul, abs_of_pos (by linarith)] at h4
     have h5 : 1 / 2 * |v| ≤ |w| + R :=
       (mul_le_mul_of_nonneg_right hcos (abs_nonneg _)).trans h4
@@ -79,8 +77,7 @@ theorem norm_third_deriv_comp_rotation_le {g₁ g₂ g₃ : ℝ → ℝ} {D₁ D
         · rw [norm_mul, norm_pow, Real.norm_eq_abs v]
           gcongr
           exact hD₃ _
-        · rw [norm_mul, norm_mul, norm_mul, Real.norm_eq_abs v, Real.norm_eq_abs u,
-            Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)]
+        · simp only [norm_mul, Real.norm_eq_abs v, Real.norm_eq_abs u, Real.norm_ofNat]
           gcongr
           exact hD₂ _
         · rw [norm_mul, Real.norm_eq_abs v]
@@ -89,8 +86,36 @@ theorem norm_third_deriv_comp_rotation_le {g₁ g₂ g₃ : ℝ → ℝ} {D₁ D
     _ ≤ (D₃ + 3 * D₂ * R + D₁) * (2 * R * (1 + |w|)) ^ 3 := by
         rw [add_mul, add_mul]
         gcongr
-    _ ≤ (D₃ + 3 * D₂ * R + D₁) * (32 * R ^ 3 * (1 + |w| ^ 3)) := by gcongr
-    _ = _ := by ring
+    _ ≤ _ := (mul_le_mul_of_nonneg_left hV3 (by positivity)).trans_eq (by ring)
+
+/-- **The first three derivatives along a rotation.** Let `g₁`, `g₂`, `g₃` be the successive
+derivatives of `f`. At the point `u t = cos t s + sin t w` with the velocity
+`v t = -sin t s + cos t w`, the function `t ↦ f (u t)` has the successive derivatives `g₁ v`,
+`g₂ v² - g₁ u` and `g₃ v³ - 3 g₂ u v - g₁ v`. -/
+private theorem hasDerivAt_comp_rotation {f g₁ g₂ g₃ : ℝ → ℝ} (hd0 : ∀ x, HasDerivAt f (g₁ x) x)
+    (hd1 : ∀ x, HasDerivAt g₁ (g₂ x) x) (hd2 : ∀ x, HasDerivAt g₂ (g₃ x) x) {s w : ℝ} {u v : ℝ → ℝ}
+    (hu : ∀ t, u t = Real.cos t * s + Real.sin t * w)
+    (hv : ∀ t, v t = -Real.sin t * s + Real.cos t * w) (t : ℝ) :
+    HasDerivAt (fun t => f (u t)) (g₁ (u t) * v t) t ∧
+      HasDerivAt (fun t => g₁ (u t) * v t) (g₂ (u t) * v t ^ 2 - g₁ (u t) * u t) t ∧
+      HasDerivAt (fun t => g₂ (u t) * v t ^ 2 - g₁ (u t) * u t)
+        (g₃ (u t) * v t ^ 3 - 3 * g₂ (u t) * u t * v t - g₁ (u t) * v t) t := by
+  have hu' : HasDerivAt u (v t) t := by
+    rw [funext hu, hv]
+    exact ((Real.hasDerivAt_cos t).mul_const s).add ((Real.hasDerivAt_sin t).mul_const w)
+  have hv' : HasDerivAt v (-u t) t := by
+    rw [funext hv, hu]
+    refine (((Real.hasDerivAt_sin t).neg.mul_const s).add
+      ((Real.hasDerivAt_cos t).mul_const w)).congr_deriv ?_
+    ring
+  have h1 := (hd1 (u t)).comp t hu'
+  refine ⟨(hd0 _).comp t hu', (h1.mul hv').congr_deriv ?_,
+    ((((hd2 _).comp t hu').mul (hv'.pow 2)).sub (h1.mul hu')).congr_deriv ?_⟩
+  · simp only [Function.comp_apply]
+    ring
+  · simp only [Function.comp_apply, Pi.pow_apply]
+    push_cast
+    ring
 
 /-- **Second-order expansion along a rotation.** Let `f` be `C³` with compact support. For a small
 angle `θ ≥ 0`, `f (cos θ s + sin θ w)` is
@@ -132,31 +157,16 @@ theorem exists_forall_abs_comp_rotation_sub_le {f : ℝ → ℝ} (hf : ContDiff 
   -- the point and the velocity on the path
   let u : ℝ → ℝ := fun t => Real.cos t * s + Real.sin t * w
   let v : ℝ → ℝ := fun t => -Real.sin t * s + Real.cos t * w
-  have hu (t) : HasDerivAt u (v t) t :=
-    ((Real.hasDerivAt_cos t).mul_const s).add ((Real.hasDerivAt_sin t).mul_const w)
-  have hv (t) : HasDerivAt v (-u t) t := by
-    refine (((Real.hasDerivAt_sin t).neg.mul_const s).add
-      ((Real.hasDerivAt_cos t).mul_const w)).congr_deriv ?_
-    simp only [u]; ring
-  have e1 (t) : HasDerivAt (fun t => f (u t)) (deriv f (u t) * v t) t := (hd0 _).comp t (hu t)
-  have e2 (t) : HasDerivAt (fun t => deriv f (u t) * v t)
-      (deriv (deriv f) (u t) * v t ^ 2 - deriv f (u t) * u t) t :=
-    (((hd1 _).comp t (hu t)).mul (hv t)).congr_deriv (by simp only [Function.comp_apply]; ring)
-  have e3 (t) : HasDerivAt (fun t => deriv (deriv f) (u t) * v t ^ 2 - deriv f (u t) * u t)
-      (deriv (deriv (deriv f)) (u t) * v t ^ 3 - 3 * deriv (deriv f) (u t) * u t * v t -
-        deriv f (u t) * v t) t :=
-    ((((hd2 _).comp t (hu t)).mul ((hv t).pow 2)).sub
-      (((hd1 _).comp t (hu t)).mul (hu t))).congr_deriv (by
-        simp only [Function.comp_apply, Pi.pow_apply]; push_cast; ring)
+  have e := hasDerivAt_comp_rotation hd0 hd1 hd2 (u := u) (v := v) (fun _ => rfl) fun _ => rfl
   -- the third derivative
   have hb (t) (ht : t ∈ Icc (0 : ℝ) 1) := norm_third_deriv_comp_rotation_le hD₁ hD₂ hD₃ hR1 hz1 hz2
     hz3 ht (s := s) (w := w) (u := u t) (v := v t) rfl rfl
   have hsub : uIcc 0 θ ⊆ Icc (0 : ℝ) 1 := by
     rw [uIcc_of_le hθ.1]; exact Icc_subset_Icc_right hθ.2
   have hT := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := θ)
-    (fun t _ => (e1 t).hasDerivWithinAt) (fun t _ => (e2 t).hasDerivWithinAt) (fun t ht => by
+    (fun t _ => (e t).1.hasDerivWithinAt) (fun t _ => (e t).2.1.hasDerivWithinAt) (fun t ht => by
       simpa using norm_sub_le_of_norm_deriv_le_mul_abs_pow (n := 0) (x₀ := 0) (x := t)
-        (fun r _ => (e3 r).hasDerivWithinAt) fun r hr => by
+        (fun r _ => (e r).2.2.hasDerivWithinAt) fun r hr => by
           simpa using hb r (hsub (uIcc_subset_uIcc_left ht hr)))
   simp only [u, v, Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero, neg_zero, zero_add,
     sub_zero, smul_eq_mul, Real.norm_eq_abs, abs_of_nonneg hθ.1] at hT

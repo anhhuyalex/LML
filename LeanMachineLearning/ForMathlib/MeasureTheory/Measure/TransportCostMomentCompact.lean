@@ -177,7 +177,7 @@ theorem tendsto_transportCost_edist_sq_map_div_max_smul {P : ℕ → Probability
     linarith [mem_closedBall.1 x.property, mem_closedBall.1 y.property]
   have hW := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (2 * b))
     (tendsto_transportCost_edist_of_tendsto hD ENNReal.ofReal_ne_top (fun k => (P k).map r)
-      (ν.map r) (fun ε hε => ⟨univ, isCompact_univ, by simpa using hε⟩)
+      (ν.map r)
       (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP hr))
     (Or.inr ENNReal.ofReal_ne_top)
   rw [mul_zero] at hW

@@ -57,7 +57,7 @@ theorem sk_overlap_prod_sub_truncated_le
   obtain ⟨-, -, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
   have hsplit (j : κ) (σ : Fin n → Fin (N + 1) → ℤˣ) :
       Uf j σ = Um j σ + (N + 1 : ℝ)⁻¹ * e j σ := by
-    rw [hUf, hUm, he, Finset.mul_sum, ← Finset.sum_add_distrib]
+    simp only [hUf, hUm, he, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [sk_overlap_succ_eq_cavity]
     ring
@@ -126,9 +126,8 @@ theorem sk_overlap_prod_full_sub_truncated_uniform
     (fun j i => e.injective.ne (hab j i)) ν (fun _ => rfl) (fun j σ => Uf j fun r => σ (e r))
     (fun j σ => Um j fun r => σ (e r)) _ (fun j σ => hUf j _) (fun j σ => hUm j _)
     (fun _ _ => rfl) (fun _ => 1) (fun _ => by simp)
-  rw [hν, hν]
-  change |Λ _ - Λ _| ≤ _
-  rw [← map_sub]
+  have hsub (A B) : ν A - ν B = Λ (A - B) := (map_sub Λ A B).symm
+  rw [hν, hν, hsub]
   refine (Λ.abs_apply_le_apply_abs hmono _).trans ?_
   simpa only [one_mul, Pi.sub_apply, Λ, LinearMap.coe_mk, AddHom.coe_mk] using hmain
 

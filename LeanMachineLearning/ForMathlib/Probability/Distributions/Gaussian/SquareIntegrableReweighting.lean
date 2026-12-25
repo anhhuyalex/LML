@@ -29,6 +29,46 @@ universe u u' v
 
 namespace ProbabilityTheory
 
+/-- **Truncation of the weight of normalized replica averages.** Let `W ω s ≥ c > 0` be a random
+weight on a probability space `(S, G)` whose second moments in `ω` are at most `B` for every `s`. If
+the weight is replaced by its minimum with `L ≥ c`, then the mean of the normalized average of
+bounded functions `F ω` of `r` replicas changes by at most `M r (2 / c) B / L`. -/
+private theorem norm_integral_normalized_average_sub_min_le {R S Ω : Type*} [Fintype R]
+    [MeasurableSpace S] [MeasurableSpace Ω] {G : Measure S} [IsProbabilityMeasure G]
+    {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → S → ℝ} (hW : Measurable (uncurry W))
+    {c L B M : ℝ} (hc : 0 < c) (hcL : c ≤ L) (hWc : ∀ ω s, c ≤ W ω s)
+    (hWi : ∀ s, Integrable (fun ω => W ω s ^ 2) P) (hWB : ∀ s, ∫ ω, W ω s ^ 2 ∂P ≤ B)
+    {F : Ω → (R → S) → ℝ} (hM : ∀ ω σ, |F ω σ| ≤ M)
+    (hF : ∀ ω, AEStronglyMeasurable (F ω) (Measure.pi fun _ => G))
+    (hX : Integrable (fun ω => (∫ s, W ω s ∂G)⁻¹ ^ Fintype.card R *
+      ∫ σ, F ω σ * ∏ r, W ω (σ r) ∂(Measure.pi fun _ => G)) P)
+    (hXL : Integrable (fun ω => (∫ s, min (W ω s) L ∂G)⁻¹ ^ Fintype.card R *
+      ∫ σ, F ω σ * ∏ r, min (W ω (σ r)) L ∂(Measure.pi fun _ => G)) P) :
+    ‖∫ ω, (∫ s, W ω s ∂G)⁻¹ ^ Fintype.card R *
+          ∫ σ, F ω σ * ∏ r, W ω (σ r) ∂(Measure.pi fun _ => G) ∂P -
+        ∫ ω, (∫ s, min (W ω s) L ∂G)⁻¹ ^ Fintype.card R *
+          ∫ σ, F ω σ * ∏ r, min (W ω (σ r)) L ∂(Measure.pi fun _ => G) ∂P‖ ≤
+      M * (Fintype.card R * (2 / c * B)) / L := by
+  obtain ⟨h1, h2⟩ := integrable_prod_and_integral_le_of_integral_le (P := G) (Q := P)
+    (H := fun x : S × Ω => W x.2 x.1 ^ 2)
+    ((hW.comp measurable_swap).pow_const 2).aestronglyMeasurable
+    (fun _ => sq_nonneg _) (ae_of_all _ hWi) (integrable_const B) (ae_of_all _ hWB)
+  rw [integral_const, probReal_univ, one_smul] at h2
+  have hL := hc.trans_le hcL
+  have hM0 : 0 ≤ M := by
+    have := nonempty_of_isProbabilityMeasure P
+    have := nonempty_of_isProbabilityMeasure G
+    exact (abs_nonneg _).trans (hM (Classical.arbitrary Ω) fun _ => Classical.arbitrary S)
+  rw [← integral_sub hX hXL]
+  refine (norm_integral_le_of_norm_le (h1.integral_prod_right.const_mul
+    (M * (Fintype.card R * (2 / c)) / L)) (h1.prod_left_ae.mono fun ω h => ?_)).trans ?_
+  · rw [Real.norm_eq_abs, abs_sub_comm]
+    exact abs_inv_pow_mul_integral_pi_min_sub_le ((memLp_two_iff_integrable_sq
+      (hW.comp measurable_prodMk_left).aestronglyMeasurable).2 h) hc hcL (hWc ω) (hF ω) (hM ω)
+  · rw [integral_const_mul, ← integral_prod_symm _ h1]
+    calc _ ≤ M * (Fintype.card R * (2 / c)) / L * B := by gcongr
+      _ = _ := by ring
+
 variable {X O κ : Type*} [Finite κ]
   [MeasurableSpace κ]
   [TopologicalSpace X] [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X]
@@ -65,7 +105,6 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
               ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
                 ∏ r : R, A (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G d) ∂P ∂μ := by
   -- the truncated weights
-  have hCn (n : ℕ) : 0 < c + n := by positivity
   let An : ℕ → (κ → ℝ) → ℝ := fun n y => min (A y) (c + n)
   have hAn (n : ℕ) : Continuous (An n) := hA.min continuous_const
   have hAnc (n : ℕ) (y) : c ≤ An n y := le_min (hAc y) (by linarith [n.cast_nonneg (α := ℝ)])
@@ -88,51 +127,32 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
   have hXm {A : (κ → ℝ) → ℝ} (hA : Continuous A) : StronglyMeasurable (X A) := by
     obtain ⟨h1, h2⟩ := stronglyMeasurable_normalizer_replicaAverage hobs hA hF hq hG hgm
     exact ((h1.measurable.inv.pow_const _).mul h2.measurable).stronglyMeasurable
-  have hgs : Measurable fun x : Ω × S => fun i => g (x.2, i) x.1 := measurable_pi_iff.2 fun i =>
-    hgm.comp ((measurable_snd.prodMk measurable_const).prodMk measurable_fst)
-  have hsq (d : D) := integrable_prod_and_integral_le_of_integral_le (P := G d) (Q := P)
-    (H := fun x : S × Ω => A (fun i => g (x.1, i) x.2) ^ 2)
-    ((hA.measurable.comp (hgs.comp measurable_swap)).pow_const 2).aestronglyMeasurable
-    (fun _ => sq_nonneg _) (ae_of_all _ hAi) (integrable_const B) (ae_of_all _ hAB)
-  have hgd (ω : Ω) : Measurable fun s => fun i => g (s, i) ω :=
-    hgs.comp (measurable_const.prodMk measurable_id)
+  have hgs : Measurable fun x : Ω × S => fun i => g (x.2, i) x.1 := by fun_prop
+  have hgd (ω : Ω) : Measurable fun s => fun i => g (s, i) ω := by fun_prop
   have hXb (d : D) (ω : Ω) : ‖X A (d, ω)‖ ≤ M :=
     abs_inv_pow_mul_integral_pi_le (fun _ => (hA0 _).le) hM0 fun _ => hM _
   have hXnb (d : D) (ω : Ω) : ‖X (An n) (d, ω)‖ ≤ M :=
     abs_inv_pow_mul_integral_pi_le (fun _ => hc.le.trans (hAnc n _)) hM0 fun _ => hM _
   have hFm (ω : Ω) (d : D) : AEStronglyMeasurable (fun σ : R → S =>
-      F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω)) (Measure.pi fun _ => G d) := by
-    refine (hF.measurable.comp ((measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun r' =>
+      F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω)) (Measure.pi fun _ => G d) :=
+    (hF.measurable.comp ((measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun r' =>
       hobs.measurable.comp (hq.comp (f := fun σ : R → S => (σ r, σ r')) (by fun_prop))).prodMk
         (measurable_pi_iff.2 fun r => (hgd ω).comp (measurable_pi_apply r)))).aestronglyMeasurable
+  have hXi {A : (κ → ℝ) → ℝ} (hA : Continuous A) (hb : ∀ d ω, ‖X A (d, ω)‖ ≤ M) (d : D) :
+      Integrable (fun ω => X A (d, ω)) P :=
+    .of_bound ((hXm hA).comp_measurable measurable_prodMk_left).aestronglyMeasurable M
+      (ae_of_all _ (hb d))
   -- the comparison for one random measure
   have hd (d : D) : ‖∫ ω, X A (d, ω) ∂P - ∫ ω, X (An n) (d, ω) ∂P‖ ≤
-      M * (Fintype.card R * (2 / c * B)) / (c + n) := by
-    have hm {A : (κ → ℝ) → ℝ} (hA : Continuous A) :
-        AEStronglyMeasurable (fun ω => X A (d, ω)) P :=
-      ((hXm hA).comp_measurable measurable_prodMk_left).aestronglyMeasurable
-    rw [← integral_sub (.of_bound (hm hA) M (ae_of_all _ (hXb d))) (.of_bound (hm (hAn n)) M
-      (ae_of_all _ (hXnb d)))]
-    refine (norm_integral_le_of_norm_le ((hsq d).1.integral_prod_right.const_mul
-      (M * (Fintype.card R * (2 / c)) / (c + n))) ((hsq d).1.prod_left_ae.mono fun ω h => ?_)).trans
-        ?_
-    · rw [Real.norm_eq_abs, abs_sub_comm]
-      exact abs_inv_pow_mul_integral_pi_min_sub_le ((memLp_two_iff_integrable_sq
-        (hA.measurable.comp (hgd ω)).aestronglyMeasurable).2 h) hc
-          (by linarith [n.cast_nonneg (α := ℝ)]) (fun _ => hAc _) (hFm ω d) fun _ => hM _
-    · rw [integral_const_mul, ← integral_prod_symm _ (hsq d).1]
-      have hs := (hsq d).2
-      rw [integral_const, probReal_univ, one_smul] at hs
-      have := hCn n
-      calc _ ≤ M * (Fintype.card R * (2 / c)) / (c + n) * B := by gcongr
-        _ = _ := by ring
+      M * (Fintype.card R * (2 / c * B)) / (c + n) :=
+    norm_integral_normalized_average_sub_min_le (W := fun ω s => A fun i => g (s, i) ω)
+      (hA.measurable.comp hgs) hc (by linarith [n.cast_nonneg (α := ℝ)]) (fun _ _ => hAc _) hAi hAB
+      (fun _ _ => hM _) (hFm · d) (hXi hA hXb d) (hXi (hAn n) hXnb d)
   have hI {A : (κ → ℝ) → ℝ} (hA : Continuous A) (hb : ∀ d ω, ‖X A (d, ω)‖ ≤ M) :
       Integrable (fun d => ∫ ω, X A (d, ω) ∂P) μ :=
     .of_bound (hXm hA).integral_prod_right'.aestronglyMeasurable M <| ae_of_all _ fun d => by
       simpa using norm_integral_le_of_norm_le_const (μ := P) (ae_of_all _ (hb d))
-  rw [dist_eq_norm]
-  change ‖∫ d, ∫ ω, X A (d, ω) ∂P ∂μ - ∫ d, ∫ ω, X (An n) (d, ω) ∂P ∂μ‖ ≤ _
-  rw [← integral_sub (hI hA hXb) (hI (hAn n) hXnb)]
+  rw [dist_eq_norm, ← integral_sub (hI hA hXb) (hI (hAn n) hXnb)]
   simpa using norm_integral_le_of_norm_le_const (ae_of_all μ hd)
 
 end ProbabilityTheory

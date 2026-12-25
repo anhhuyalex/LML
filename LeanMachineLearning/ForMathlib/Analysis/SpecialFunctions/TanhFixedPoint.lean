@@ -258,76 +258,87 @@ end Spinodal
 
 section Tree
 
+/-- A positive solution of `tanh (n artanh (m a)) = m` forces `1 < n a`, because
+`artanh x / x` is strictly increasing on `(0, 1)`. -/
+private theorem one_lt_mul_of_tanh_mul_artanh_eq {n a m : ℝ} (hn : 0 ≤ n) (ha : |a| < 1)
+    (hpos : 0 < m) (hm : tanh (n * artanh (m * a)) = m) : 1 < n * a := by
+  have ha1 := (abs_lt.1 ha).2
+  have hm1 : m < 1 := hm ▸ tanh_lt_one _
+  have hart : artanh m = n * artanh (m * a) := by
+    conv_lhs => rw [← hm, artanh_tanh]
+  have hmart : 0 < artanh m := artanh_pos ⟨hpos, hm1⟩
+  have ha0 : 0 < a := by
+    by_contra h
+    have hma : m * a ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hpos.le (not_lt.1 h)
+    have : artanh (m * a) ≤ 0 := by
+      have h1 : 0 ≤ -(m * a) := neg_nonneg.2 hma
+      have h2 : -(m * a) < 1 := by
+        have := mul_lt_mul'' hm1 (by linarith [(abs_lt.1 ha).1] : -a < 1) hpos.le
+          (neg_nonneg.2 (not_lt.1 h))
+        linarith
+      have h3 : 0 ≤ artanh (-(m * a)) := by
+        rcases h1.eq_or_lt with h4 | h4
+        · rw [← h4, artanh_zero]
+        · exact (artanh_pos ⟨h4, h2⟩).le
+      rw [artanh_neg_eq_neg_artanh] at h3
+      linarith
+    linarith [mul_nonpos_of_nonneg_of_nonpos hn this]
+  have hma : m * a ∈ Ioo (0 : ℝ) 1 :=
+    ⟨mul_pos hpos ha0, (mul_le_of_le_one_left ha0.le hm1.le).trans_lt ha1⟩
+  have hslope := strictMonoOn_artanh_div hma ⟨hpos, hm1⟩
+    (by simpa using mul_lt_mul_of_pos_left ha1 hpos)
+  have hkey : artanh m / m = n * a * (artanh (m * a) / (m * a)) := by
+    rw [hart]
+    field_simp
+  have hR : 0 < artanh (m * a) / (m * a) := div_pos (artanh_pos hma) hma.1
+  by_contra h
+  have : artanh m / m ≤ artanh (m * a) / (m * a) :=
+    hkey ▸ mul_le_of_le_one_left hR.le (not_lt.1 h)
+  exact absurd hslope (not_lt.2 this)
+
+/-- For `1 < n a` the equation `tanh (n artanh (m a)) = m` has a solution in `(0, 1]`: the
+residual is positive to the right of `0` and negative at `1`. -/
+private theorem exists_ne_zero_tanh_mul_artanh_eq {n a : ℝ} (hn : 0 ≤ n) (ha : |a| < 1)
+    (h : 1 < n * a) : ∃ m ≠ 0, tanh (n * artanh (m * a)) = m := by
+  have ha1 := (abs_lt.1 ha).2
+  have ha0 : 0 < a := pos_of_mul_pos_right (one_pos.trans h) hn
+  set f := fun m => tanh (n * artanh (m * a)) - m with hf
+  have hmem : ∀ m ∈ Icc (0 : ℝ) 1, m * a ∈ Ioo (-1 : ℝ) 1 := fun m hm =>
+    ⟨by linarith [mul_nonneg hm.1 ha0.le], (mul_le_of_le_one_left ha0.le hm.2).trans_lt ha1⟩
+  have hderiv : ∀ m ∈ Icc (0 : ℝ) 1, HasDerivAt f
+      ((1 - tanh (n * artanh (m * a)) ^ 2) * (n * ((1 - (m * a) ^ 2)⁻¹ * a)) - 1) m :=
+    fun m hm => by
+      have h1 := ((hasDerivAt_artanh (hmem m hm)).comp m
+        (by simpa using (hasDerivAt_id m).mul_const a)).const_mul n
+      exact ((hasDerivAt_tanh_one_sub_sq _).comp m h1).sub (hasDerivAt_id m)
+  have hf0 : f 0 = 0 := by simp [hf]
+  have hd0 : HasDerivAt f (n * a - 1) 0 := by
+    simpa using hderiv 0 ⟨le_rfl, zero_le_one⟩
+  -- the residual is positive just to the right of `0` and negative at `1`
+  obtain ⟨m, hm, hfm⟩ : ∃ m ∈ Ioo (0 : ℝ) 1, 0 < f m := by
+    have hslope : ∀ᶠ m in 𝓝[>] (0 : ℝ), 0 < slope f 0 m :=
+      ((hasDerivAt_iff_tendsto_slope.1 hd0).mono_left
+        (nhdsGT_le_nhdsNE 0)).eventually_const_lt (by linarith)
+    obtain ⟨m, hm, hmI⟩ := (hslope.and (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
+    rw [slope_def_field, hf0, sub_zero, sub_zero] at hm
+    exact ⟨m, hmI, (div_pos_iff_of_pos_right hmI.1).1 hm⟩
+  have hf1 : f 1 < 0 := sub_neg.2 (tanh_lt_one _)
+  have hcont : ContinuousOn f (Icc m 1) := fun x hx =>
+    (hderiv x ⟨hm.1.le.trans hx.1, hx.2⟩).continuousAt.continuousWithinAt
+  obtain ⟨x, hx, hfx⟩ := intermediate_value_Icc' hm.2.le hcont ⟨hf1.le, hfm.le⟩
+  exact ⟨x, (hm.1.trans_le hx.1).ne', sub_eq_zero.1 hfx⟩
+
 /-- **The zero-field fixed point on a regular tree** (Krzakala--Zdeborová, Section 4.2): for
 `|a| < 1` (where `a = tanh (β J)`) and `n ≥ 0` (one less than the degree), the equation
 `m = tanh (n artanh (m a))` has a nonzero solution exactly when `1 < n a`. -/
 theorem exists_ne_zero_tanh_mul_artanh_iff {n a : ℝ} (hn : 0 ≤ n) (ha : |a| < 1) :
     (∃ m ≠ 0, tanh (n * artanh (m * a)) = m) ↔ 1 < n * a := by
-  have ha1 := (abs_lt.1 ha).2
-  constructor
-  · rintro ⟨m, hm0, hm⟩
-    wlog hpos : 0 < m generalizing m
-    · refine this (-m) (neg_ne_zero.2 hm0) ?_ (neg_pos.2 ((not_lt.1 hpos).lt_of_ne hm0))
-      rw [neg_mul, artanh_neg_eq_neg_artanh, mul_neg, tanh_neg, hm]
-    have hm1 : m < 1 := hm ▸ tanh_lt_one _
-    have hart : artanh m = n * artanh (m * a) := by
-      conv_lhs => rw [← hm, artanh_tanh]
-    have hmart : 0 < artanh m := artanh_pos ⟨hpos, hm1⟩
-    have ha0 : 0 < a := by
-      by_contra h
-      have hma : m * a ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hpos.le (not_lt.1 h)
-      have : artanh (m * a) ≤ 0 := by
-        have h1 : 0 ≤ -(m * a) := neg_nonneg.2 hma
-        have h2 : -(m * a) < 1 := by
-          have := mul_lt_mul'' hm1 (by linarith [(abs_lt.1 ha).1] : -a < 1) hpos.le
-            (neg_nonneg.2 (not_lt.1 h))
-          linarith
-        have h3 : 0 ≤ artanh (-(m * a)) := by
-          rcases h1.eq_or_lt with h4 | h4
-          · rw [← h4, artanh_zero]
-          · exact (artanh_pos ⟨h4, h2⟩).le
-        rw [artanh_neg_eq_neg_artanh] at h3
-        linarith
-      linarith [mul_nonpos_of_nonneg_of_nonpos hn this]
-    have hma : m * a ∈ Ioo (0 : ℝ) 1 :=
-      ⟨mul_pos hpos ha0, (mul_le_of_le_one_left ha0.le hm1.le).trans_lt ha1⟩
-    have hslope := strictMonoOn_artanh_div hma ⟨hpos, hm1⟩
-      (by simpa using mul_lt_mul_of_pos_left ha1 hpos)
-    have hkey : artanh m / m = n * a * (artanh (m * a) / (m * a)) := by
-      rw [hart]
-      field_simp
-    have hR : 0 < artanh (m * a) / (m * a) := div_pos (artanh_pos hma) hma.1
-    by_contra h
-    have : artanh m / m ≤ artanh (m * a) / (m * a) :=
-      hkey ▸ mul_le_of_le_one_left hR.le (not_lt.1 h)
-    exact absurd hslope (not_lt.2 this)
-  · intro h
-    have ha0 : 0 < a := pos_of_mul_pos_right (one_pos.trans h) hn
-    set f := fun m => tanh (n * artanh (m * a)) - m with hf
-    have hmem : ∀ m ∈ Icc (0 : ℝ) 1, m * a ∈ Ioo (-1 : ℝ) 1 := fun m hm =>
-      ⟨by linarith [mul_nonneg hm.1 ha0.le], (mul_le_of_le_one_left ha0.le hm.2).trans_lt ha1⟩
-    have hderiv : ∀ m ∈ Icc (0 : ℝ) 1, HasDerivAt f
-        ((1 - tanh (n * artanh (m * a)) ^ 2) * (n * ((1 - (m * a) ^ 2)⁻¹ * a)) - 1) m :=
-      fun m hm => by
-        have h1 := ((hasDerivAt_artanh (hmem m hm)).comp m
-          (by simpa using (hasDerivAt_id m).mul_const a)).const_mul n
-        exact ((hasDerivAt_tanh_one_sub_sq _).comp m h1).sub (hasDerivAt_id m)
-    have hf0 : f 0 = 0 := by simp [hf]
-    have hd0 : HasDerivAt f (n * a - 1) 0 := by
-      simpa using hderiv 0 ⟨le_rfl, zero_le_one⟩
-    -- the residual is positive just to the right of `0` and negative at `1`
-    obtain ⟨m, hm, hfm⟩ : ∃ m ∈ Ioo (0 : ℝ) 1, 0 < f m := by
-      have hslope : ∀ᶠ m in 𝓝[>] (0 : ℝ), 0 < slope f 0 m :=
-        ((hasDerivAt_iff_tendsto_slope.1 hd0).mono_left
-          (nhdsGT_le_nhdsNE 0)).eventually_const_lt (by linarith)
-      obtain ⟨m, hm, hmI⟩ := (hslope.and (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
-      rw [slope_def_field, hf0, sub_zero, sub_zero] at hm
-      exact ⟨m, hmI, (div_pos_iff_of_pos_right hmI.1).1 hm⟩
-    have hf1 : f 1 < 0 := sub_neg.2 (tanh_lt_one _)
-    have hcont : ContinuousOn f (Icc m 1) := fun x hx =>
-      (hderiv x ⟨hm.1.le.trans hx.1, hx.2⟩).continuousAt.continuousWithinAt
-    obtain ⟨x, hx, hfx⟩ := intermediate_value_Icc' hm.2.le hcont ⟨hf1.le, hfm.le⟩
-    exact ⟨x, (hm.1.trans_le hx.1).ne', sub_eq_zero.1 hfx⟩
+  refine ⟨?_, exists_ne_zero_tanh_mul_artanh_eq hn ha⟩
+  rintro ⟨m, hm0, hm⟩
+  rcases hm0.lt_or_gt with hneg | hpos
+  · refine one_lt_mul_of_tanh_mul_artanh_eq hn ha (neg_pos.2 hneg) ?_
+    rw [neg_mul, artanh_neg_eq_neg_artanh, mul_neg, tanh_neg, hm]
+  · exact one_lt_mul_of_tanh_mul_artanh_eq hn ha hpos hm
 
 /-- **The belief propagation critical temperature**: for `n > 1`, `1 < n tanh β` exactly when
 `β > ½ log ((n + 1) / (n - 1))`. For the degree `2 d` of the hypercubic lattice, `n = 2 d - 1`,

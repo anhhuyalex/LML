@@ -74,9 +74,9 @@ theorem integral_prod_fluctuations_eq {κ : Type*} [Fintype κ] [DecidableEq κ]
     (by fun_prop)
   have h4 := hi (f := fun p => ∑ k, offPivotProj k₀ (S p.1) k ^ 4) (by fun_prop)
   rw [← hfst (fun z => (S z k₀ - μ) ^ 2), ← hfst (fun z => (‖offPivotProj k₀ (S z)‖ ^ 2 - ρ) ^ 2),
-    ← hfst (fun z => ∑ k, offPivotProj k₀ (S z) k ^ 4), ← integral_add' h1 h2,
-    ← integral_add' (h1.add h2) h3, ← integral_add' ((h1.add h2).add h3) h4]
-  rfl
+    ← hfst (fun z => ∑ k, offPivotProj k₀ (S z) k ^ 4)]
+  exact (integral_add' ((h1.add h2).add h3) h4).trans (congrArg (· + _)
+    ((integral_add' (h1.add h2) h3).trans (congrArg (· + _) (integral_add' h1 h2))))
 
 /-- The field of a row at `z`, split into the pivot coordinate and the random signs. -/
 theorem mul_inner_pivotRow_add_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ) (β h : ℝ)

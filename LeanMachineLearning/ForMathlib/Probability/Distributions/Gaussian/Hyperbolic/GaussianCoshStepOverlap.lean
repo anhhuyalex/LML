@@ -115,7 +115,7 @@ theorem integral_mul_integral_comp_add_mul_nonpos (hbm : Measurable b) (hb0 : �
           (by fun_prop : Measurable _).aestronglyMeasurable (.of_forall fun p => hbC _))]
         refine integral_congr_ae (.of_forall fun y => ?_)
         dsimp only
-        rw [integral_mul_const, ← integral_neg_gaussianReal]
+        rw [integral_mul_const, ← integral_neg_eq_self _ (gaussianReal 0 1)]
         simp only [hk, mul_neg, sub_neg_eq_add, add_comm]
     _ ≤ 0 := integral_mul_nonpos_of_sign_change (c := c) hka
         (integral_nonneg fun z => hb0 _) h1 h2 hF

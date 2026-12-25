@@ -71,6 +71,14 @@ The Jacobian-Lipschitz scale `L_J` evaluated at a *fixed* displacement radius `r
 `sqrt (∑ α, (a α * (√(2 log (2n / δ)) + r) ^ 2 + b α)) / √n`, which vanishes as the width `n → ∞`.
 This is what makes the bootstrap feasibility inequalities hold eventually in `n`. -/
 
+/-- `(√(2 log (2 n / δ)) + r)² ≤ 4 log (2 n / δ) + 2 r²` as soon as `n ≥ δ / 2`, which makes the
+logarithm nonnegative. -/
+private lemma sq_sqrt_two_log_add_le {δ : ℝ} (hδ : 0 < δ) (r : ℝ) {n : ℕ} (hn : δ / 2 ≤ n) :
+    (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 ≤ 4 * Real.log (2 * n / δ) + 2 * r ^ 2 := by
+  have h1 : 1 ≤ 2 * (n : ℝ) / δ := by rw [le_div_iff₀ hδ]; linarith
+  have hsq := Real.sq_sqrt (mul_nonneg zero_le_two (Real.log_nonneg h1))
+  nlinarith [sq_nonneg (Real.sqrt (2 * Real.log (2 * n / δ)) - r)]
+
 open Filter Topology in
 private theorem tendsto_sq_sqrt_two_log_add_div_nat {δ : ℝ} (hδ : 0 < δ) (r : ℝ) :
     Tendsto (fun n : ℕ => (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 / n) atTop (𝓝 0) := by
@@ -93,19 +101,12 @@ private theorem tendsto_sq_sqrt_two_log_add_div_nat {δ : ℝ} (hδ : 0 < δ) (r
     simpa using h1.add h2
   refine squeeze_zero' (Eventually.of_forall fun n => by positivity) ?_ hbound
   filter_upwards [eventually_ge_atTop (max 1 ⌈δ / 2⌉₊)] with n hn
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (le_max_left _ _).trans hn
-  have hn0 : (0 : ℝ) < n := by linarith
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (le_max_left _ _).trans hn
   have hδn : δ / 2 ≤ n := (Nat.le_ceil _).trans (by exact_mod_cast (le_max_right _ _).trans hn)
-  have h1 : 1 ≤ 2 * (n : ℝ) / δ := by
-    rw [le_div_iff₀ hδ]; linarith
-  have hlogn : 0 ≤ Real.log (2 * n / δ) := Real.log_nonneg h1
-  have hsq : Real.sqrt (2 * Real.log (2 * n / δ)) ^ 2 = 2 * Real.log (2 * n / δ) :=
-    Real.sq_sqrt (by positivity)
-  have key : (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 ≤
-      4 * Real.log (2 * n / δ) + 2 * r ^ 2 := by
-    nlinarith [sq_nonneg (Real.sqrt (2 * Real.log (2 * n / δ)) - r)]
   calc (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 / n
-      ≤ (4 * Real.log (2 * n / δ) + 2 * r ^ 2) / n := by gcongr
+      ≤ (4 * Real.log (2 * n / δ) + 2 * r ^ 2) / n := by
+        gcongr
+        exact sq_sqrt_two_log_add_le hδ r hδn
     _ = 4 * (Real.log (2 * n / δ) / n) + 2 * r ^ 2 * (1 / (n : ℝ)) := by field_simp
 
 open Filter Topology in
@@ -201,32 +202,24 @@ private lemma jacobianLipschitzScale_le_sqrt_log_div {d m : ℕ} (X : Fin m → 
   filter_upwards [hlog, eventually_ge_atTop ⌈δ / 2⌉₊, eventually_gt_atTop 0] with n hn hnδ hn0
   have hn0' : (0 : ℝ) < n := by exact_mod_cast hn0
   have hδn : δ / 2 ≤ n := (Nat.le_ceil _).trans (by exact_mod_cast hnδ)
-  have h1 : 1 ≤ 2 * (n : ℝ) / δ := by rw [le_div_iff₀ hδ]; linarith
-  have hL_nonneg : 0 ≤ Real.log (2 * n / δ) := Real.log_nonneg h1
-  have hLsplit : Real.log (2 * n / δ) = Real.log (2 / δ) + Real.log n := by
-    rw [show 2 * (n : ℝ) / δ = 2 / δ * n by ring, Real.log_mul (by positivity) hn0'.ne']
-  have hsq : Real.sqrt (2 * Real.log (2 * n / δ)) ^ 2 = 2 * Real.log (2 * n / δ) :=
-    Real.sq_sqrt (by positivity)
   have hkey : (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 ≤ K1 * Real.log n := by
-    have h2 : (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 ≤
-        4 * Real.log (2 * n / δ) + 2 * r ^ 2 := by
-      nlinarith [sq_nonneg (Real.sqrt (2 * Real.log (2 * n / δ)) - r)]
+    have hLsplit : Real.log (2 * n / δ) = Real.log (2 / δ) + Real.log n := by
+      rw [show 2 * (n : ℝ) / δ = 2 / δ * n by ring, Real.log_mul (by positivity) hn0'.ne']
+    have h2 := sq_sqrt_two_log_add_le hδ r hδn
     have h3 : Real.log (2 / δ) ≤ |Real.log (2 / δ)| * Real.log n :=
       (le_abs_self _).trans (le_mul_of_one_le_right (abs_nonneg _) hn)
     nlinarith [sq_nonneg r]
-  have hterm : ∀ α : Fin m, 2 * (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 * C₂ ^ 2 *
-        (∑ j : Fin d, X α j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2) ≤
-      (2 * C₂ ^ 2 * (∑ j : Fin d, X α j ^ 2) ^ 2 * K1 +
-        3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2)) * Real.log n := by
-    intro α
-    have hb : 0 ≤ 3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2) := by positivity
-    have hcoef : 0 ≤ 2 * C₂ ^ 2 * (∑ j : Fin d, X α j ^ 2) ^ 2 := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left hkey hcoef, mul_le_mul_of_nonneg_left hn hb]
   have hS : ∑ α : Fin m, (2 * (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 * C₂ ^ 2 *
         (∑ j : Fin d, X α j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2)) ≤
       B * Real.log n := by
     rw [hB, Finset.sum_mul]
-    exact Finset.sum_le_sum fun α _ => hterm α
+    refine Finset.sum_le_sum fun α _ => ?_
+    calc _ ≤ 2 * (K1 * Real.log n) * C₂ ^ 2 * (∑ j : Fin d, X α j ^ 2) ^ 2 +
+          3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2) * Real.log n := by
+          have h := le_mul_of_one_le_right
+            (by positivity : 0 ≤ 3 * C₁ ^ 2 * ∑ j : Fin d, X α j ^ 2) hn
+          gcongr
+      _ = _ := by ring
   calc Real.sqrt (∑ α : Fin m, (2 * (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 * C₂ ^ 2 *
         (∑ j : Fin d, X α j ^ 2) ^ 2 + 3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2))) /
         Real.sqrt (n : ℝ) ≤ Real.sqrt (B * Real.log n) / Real.sqrt (n : ℝ) := by
@@ -248,7 +241,7 @@ structure SmoothActivation (φ : ℝ → ℝ) (C₁ C₂ : ℝ) : Prop where
   deriv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|
 
 /-- A bounded derivative gives linear growth of the activation. -/
-private lemma activation_growth {φ : ℝ → ℝ} {C₁ C₂ : ℝ} (hact : SmoothActivation φ C₁ C₂) :
+lemma activation_growth {φ : ℝ → ℝ} {C₁ C₂ : ℝ} (hact : SmoothActivation φ C₁ C₂) :
     ∀ z, |φ z| ≤ |φ 0| + C₁ * |z| := fun z => by
   obtain ⟨-, -, hφlip, -⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
     hact.deriv_lip hact.differentiable
@@ -271,7 +264,7 @@ lemma activation_memLp_two {φ : ℝ → ℝ} {C₁ C₂ : ℝ} (hact : SmoothAc
     (∀ x x' : Fin d → ℝ,
       MemLp (fun w => deriv φ (w ⬝ᵥ x) * deriv φ (w ⬝ᵥ x')) 2 (Measure.pi fun _ : Fin d =>
           gaussianReal 0 1)) := by
-  obtain ⟨hC₁0, -, -, hderiv_meas⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
+  obtain ⟨hC₁0, -, -, -⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
     hact.deriv_lip hact.differentiable
   have hmeas : Measurable φ := hact.differentiable.continuous.measurable
   have hA : 0 ≤ |φ 0| := abs_nonneg _
@@ -281,9 +274,9 @@ lemma activation_memLp_two {φ : ℝ → ℝ} {C₁ C₂ : ℝ} (hact : SmoothAc
       (activation_growth hact) x 2
   exact ⟨h1, fun x x' => memLp_two_gaussianRow_mul_comp_of_linear_growth φ hmeas hA hC₁0
       (activation_growth hact) x x',
-    fun x => memLp_two_gaussianRow_comp_of_bounded (deriv φ) hderiv_meas hact.deriv_bdd x,
-    fun x x' => memLp_two_gaussianRow_mul_comp_of_bounded (deriv φ) hderiv_meas hact.deriv_bdd x
-      x'⟩
+    fun x => memLp_two_gaussianRow_comp_of_bounded (deriv φ) (measurable_deriv φ) hact.deriv_bdd x,
+    fun x x' => memLp_two_gaussianRow_mul_comp_of_bounded (deriv φ) (measurable_deriv φ)
+      hact.deriv_bdd x x'⟩
 
 /-- A smooth activation and its derivative are locally Lipschitz. -/
 lemma activation_locallyLipschitz {φ : ℝ → ℝ} {C₁ C₂ : ℝ}
@@ -296,33 +289,203 @@ lemma activation_locallyLipschitz {φ : ℝ → ℝ} {C₁ C₂ : ℝ}
     (LipschitzWith.of_dist_le' (K := C₂) fun x y => by
       simpa [Real.dist_eq] using hderiv_lip x y).locallyLipschitz⟩
 
-/-- **Jacobian and readout good events for a smooth activation.** For every `δ ∈ (0, 1]` there is a
-constant `M₀` (independent of the width) such that, for every width `n ≥ 1`, there is a measurable
-event of `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`-probability `≥ 1 - 2 δ` on which the initial output Jacobian has
-Frobenius norm at most `M₀` and every readout weight is at most `√(2 log (2 n / δ))`. The Jacobian
-bound uses only the bounded derivative
+/-- The complement of a set of probability at most `c` has probability at least `1 - c`. -/
+private lemma one_sub_le_measureReal_compl {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    [IsProbabilityMeasure μ] {S : Set α} {c : ℝ} (hc : 0 ≤ c) (h : μ S ≤ ENNReal.ofReal c) :
+    μ.real Sᶜ ≥ 1 - c :=
+  one_sub_le_measureReal_of_measureReal_compl_le μ
+    (by rw [compl_compl]; exact ENNReal.toReal_le_of_le_ofReal hc h)
+
+/-- **Initial good event for a smooth activation.** For every `δ ∈ (0, 1]` and `ε > 0` there are
+constants `M₀` and `R`, independent of the width, such that for every width `n ≥ 1` there is a
+measurable event of `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`-probability at least `1 - (2 δ + ε)` on which, on the
+scaled dataset, the initial output Jacobian has Frobenius norm at most `M₀`, the initial residual
+has norm at most `R`, and every readout weight is at most `√(2 log (2 n / δ))`. The Jacobian bound
+uses only the bounded derivative
 (`outputJacobian_netFromParams_frobenius_norm_concentration_of_L2`), not a bound on `φ`. -/
-private lemma exists_jacobian_bound_and_good_events {φ : ℝ → ℝ} {C₁ C₂ : ℝ}
-    (hact : SmoothActivation φ C₁ C₂) {d m : ℕ} (X : Fin m → Fin d → ℝ) {δ : ℝ} (hδ : 0 < δ)
-    (hδ1 : δ ≤ 1) :
-    ∃ M₀ : ℝ, 0 ≤ M₀ ∧ ∀ n : ℕ, 0 < n →
-      ∃ E : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)),
-        MeasurableSet E ∧ ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d =>
-            gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real E ≥ 1 - 2 *
-                δ ∧
+private lemma exists_initial_good_events {φ : ℝ → ℝ} {C₁ C₂ : ℝ}
+    (hact : SmoothActivation φ C₁ C₂) {d m : ℕ} (X : Fin m → Fin d → ℝ)
+    (y : EuclideanSpace ℝ (Fin m)) {δ ε : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hε : 0 < ε) :
+    ∃ M₀ R : ℝ, 0 ≤ M₀ ∧ 0 ≤ R ∧ ∀ n : ℕ, 0 < n →
+      ∃ E : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)), MeasurableSet E ∧
+        ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real E ≥ 1 - (2 * δ + ε) ∧
         ∀ p ∈ E,
-          ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤ M₀ ∧
+          ‖outputJacobian (netFromParams φ n d)
+            (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (packParams p.1 p.2)‖ ≤ M₀ ∧
+          ‖trainingResidual (netFromParams φ n d)
+            (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y (packParams p.1 p.2)‖ ≤ R ∧
           ∀ i, |p.2 i| ≤ Real.sqrt (2 * Real.log (2 * n / δ)) := by
-  obtain ⟨-, -, -, hderiv_meas⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
-    hact.deriv_lip hact.differentiable
-  have hL2 := (activation_memLp_two hact (d := d)).1
-  refine ⟨Real.sqrt (2 * ((∑ α : Fin m, ∫ w, φ (w ⬝ᵥ X α) ^ 2 ∂(Measure.pi fun _ : Fin d =>
-      gaussianReal 0 1)) + 1 +
-      C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) / δ), Real.sqrt_nonneg _, fun n hn => ?_⟩
-  exact exists_measurableSet_initial_jacobian_and_readout_bounds φ n d m hn X hact.differentiable
-    hact.differentiable.continuous.measurable hderiv_meas hδ hδ1 _
-    (outputJacobian_netFromParams_frobenius_norm_concentration_of_L2 φ n d m hn X C₁ hact.deriv_bdd
-      hact.differentiable (fun α => hL2 (X α)) hδ hδ1)
+  have hmeas : Measurable φ := hact.differentiable.continuous.measurable
+  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j
+  have hL2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ Xs α)) 2
+      (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
+    fun α => (activation_memLp_two hact).1 (Xs α)
+  obtain ⟨R, hR0, hR⟩ := exists_initial_residual_radius φ X y hmeas hL2
+    (ε := ENNReal.ofReal ε) (ENNReal.ofReal_pos.2 hε)
+  refine ⟨Real.sqrt (2 * ((∑ α : Fin m, ∫ w, φ (w ⬝ᵥ Xs α) ^ 2 ∂(Measure.pi fun _ : Fin d =>
+      gaussianReal 0 1)) + 1 + C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, Xs α j ^ 2) / δ), R,
+    Real.sqrt_nonneg _, hR0, fun n hn => ?_⟩
+  obtain ⟨E, hEm, hEμ, hE⟩ := exists_measurableSet_initial_jacobian_and_readout_bounds φ n d m hn
+    Xs hact.differentiable hδ hδ1 _
+    (outputJacobian_netFromParams_frobenius_norm_concentration_of_L2 φ n d m Xs C₁
+      hact.deriv_bdd hact.differentiable hL2 hδ hδ1)
+  have hres : Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
+      trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)) := by
+    simp_rw [trainingResidual_netFromParams_packParams]
+    exact (evalVector_joint_measurable φ hmeas Xs).sub_const y
+  have hTm := (measurableSet_lt (measurable_const (a := R)) hres.norm).compl
+  refine ⟨_, hEm.inter hTm, ?_, fun p hp => ⟨(hE p hp.1).1, not_lt.1 hp.2, (hE p hp.1).2⟩⟩
+  exact le_of_eq_of_le (sub_sub _ _ _).symm (measureReal_inter_ge_of_ge _ hTm hEμ
+    (one_sub_le_measureReal_compl _ hε.le (hR n)))
+
+open Filter Topology in
+/-- **Good event for the Jacobian on a ball.** For every `δ ∈ (0, 1]` and `ε > 0` there are
+constants `M` and `R` such that for every radius `r` there is a scale `ℓ n = O(√(log n / n))` with
+the following property. For all large widths, there is a measurable event of
+`𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`-probability at least `1 - (2 δ + ε)` on which the initial residual has
+norm at most `R`, every readout weight is at most `√(2 log (2 n / δ))`, and on the ball of radius
+`r` around the initialization the output Jacobian is `M`-bounded and `ℓ n`-Lipschitz relative to
+the center. -/
+private lemma exists_ball_good_events {φ : ℝ → ℝ} {C₁ C₂ : ℝ}
+    (hact : SmoothActivation φ C₁ C₂) {d m : ℕ} (X : Fin m → Fin d → ℝ)
+    (y : EuclideanSpace ℝ (Fin m)) {δ ε : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hε : 0 < ε) :
+    ∃ M R : ℝ, 0 < M ∧ 0 ≤ R ∧ ∀ r : ℝ, 0 ≤ r → ∃ ℓ : ℕ → ℝ, (∀ n, 0 ≤ ℓ n) ∧
+      Tendsto ℓ atTop (𝓝 0) ∧
+      (∃ A : ℝ, 0 ≤ A ∧ ∀ᶠ n : ℕ in atTop, ℓ n ≤ A * Real.sqrt (Real.log n / n)) ∧
+      ∀ᶠ n : ℕ in atTop,
+      ∃ E : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)), MeasurableSet E ∧
+        ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real E ≥ 1 - (2 * δ + ε) ∧
+        ∀ p ∈ E,
+          ‖trainingResidual (netFromParams φ n d)
+            (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y (packParams p.1 p.2)‖ ≤ R ∧
+          (∀ i, |p.2 i| ≤ Real.sqrt (2 * Real.log (2 * n / δ))) ∧
+          (∀ θ : EuclideanSpace ℝ (Fin (n * d + n)), ‖θ - packParams p.1 p.2‖ ≤ r →
+            ‖outputJacobian (netFromParams φ n d)
+              (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) θ‖ ≤ M) ∧
+          ∀ θ : EuclideanSpace ℝ (Fin (n * d + n)), ‖θ - packParams p.1 p.2‖ ≤ r →
+            ‖outputJacobian (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) θ -
+              outputJacobian (netFromParams φ n d) (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
+                (packParams p.1 p.2)‖ ≤ ℓ n * ‖θ - packParams p.1 p.2‖ := by
+  obtain ⟨-, -, hφ_lip, -⟩ :=
+    activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd hact.deriv_lip hact.differentiable
+  obtain ⟨M₀, R, hM₀, hR, hgood⟩ := exists_initial_good_events hact X y hδ hδ1 hε
+  refine ⟨M₀ + 1, R, by positivity, hR, fun r hr => ?_⟩
+  have hℓ := tendsto_jacobianLipschitzScale (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) C₁ C₂ hδ r
+  refine ⟨_, fun n => by positivity, hℓ, jacobianLipschitzScale_le_sqrt_log_div _ C₁ C₂ hδ r, ?_⟩
+  filter_upwards [eventually_gt_atTop 0,
+    (hℓ.mul_const r).eventually (gt_mem_nhds (by rw [zero_mul]; exact one_pos))] with n hn hsm
+  obtain ⟨E, hEm, hEμ, hEp⟩ := hgood n hn
+  refine ⟨E, hEm, hEμ, fun p hpE => ?_⟩
+  obtain ⟨hp1, hres, hp2⟩ := hEp p hpE
+  exact ⟨hres, hp2, jacobian_ball_bounds_of_initial_bounds φ n d m hn _ C₁ C₂ hact.deriv_bdd hφ_lip
+    hact.deriv_lip hact.differentiable M₀ p hp1 hp2 r _ (M₀ + 1) (by positivity) (by linarith)
+    le_rfl⟩
+
+open Filter Topology in
+/-- **The initial spectral gap holds with high probability.** If `K_∞ ≥ lam • 1` with `lam > 0`,
+then for every `ε > 0` and all large widths there is a measurable event of
+`𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`-probability at least `1 - ε` on which the initial empirical NTK has
+Rayleigh quotient at least `lam / 2`. -/
+private lemma eventually_exists_initial_gap_event {φ : ℝ → ℝ} {C₁ C₂ : ℝ}
+    (hact : SmoothActivation φ C₁ C₂) {d m : ℕ} (hm : 0 < m) (hd : 0 < d) (X : Fin m → Fin d → ℝ)
+    {lam : ℝ} (hlam : 0 < lam) (hK_gap : (limitingFullNTKMatrix φ X - lam • 1).PosSemidef)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, ∃ E : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)), MeasurableSet E ∧
+      ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real E ≥ 1 - ε ∧
+      ∀ p ∈ E, ∀ v : EuclideanSpace ℝ (Fin m), (lam / 2) * ‖v‖ ^ 2 ≤
+        v.ofLp ⬝ᵥ (empiricalNTKMatrix (netFromParams φ n d)
+          (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (packParams p.1 p.2) *ᵥ v.ofLp) := by
+  obtain ⟨-, hL2mul, -, hdL2mul⟩ := activation_memLp_two hact (d := d)
+  filter_upwards [(tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hact.differentiable
+    X (fun _ _ => hL2mul _ _) (fun _ _ => hdL2mul _ _) (half_pos hlam)).eventually
+    (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))] with n hU
+  exact ⟨_, (measurableSet_empiricalNTKMatrix_dist_ge (n := n) φ hact.differentiable _
+    (limitingFullNTKMatrix φ X) (lam / 2)).compl,
+    one_sub_le_measureReal_compl _ hε.le hU.le,
+    fun p hp => initial_empiricalNTKMatrix_rayleigh_lower_bound_of_frobenius_le φ X n p lam hK_gap
+      (not_le.1 hp).le⟩
+
+open Filter Topology in
+/-- The three drift rates `2 M ℓ C` (kernel), `ℓ C` (Jacobian) and `ℓ C² / 2` (linearization) of the
+bootstrap vanish together with the Jacobian-Lipschitz scale `ℓ`. -/
+private lemma tendsto_bootstrap_rates {ℓ : ℕ → ℝ} (hℓ : Tendsto ℓ atTop (𝓝 0)) (M C : ℝ) :
+    Tendsto (fun n => 2 * M * ℓ n * C) atTop (𝓝 0) ∧ Tendsto (fun n => ℓ n * C) atTop (𝓝 0) ∧
+      Tendsto (fun n => ℓ n * C ^ 2 / 2) atTop (𝓝 0) :=
+  ⟨by simpa using (hℓ.const_mul (2 * M)).mul_const C, by simpa using hℓ.mul_const C,
+    by simpa using (hℓ.mul_const (C ^ 2)).div_const 2⟩
+
+/-- **Jacobian drift and linearization error from a displacement bound.** If the output Jacobian is
+`ℓ`-Lipschitz relative to `θ₀` on the ball of radius `r` and `‖θ - θ₀‖ ≤ C ≤ r`, then the Jacobian
+moves by at most `ℓ C` and the training outputs differ from their linearization at `θ₀` by at most
+`ℓ C² / 2`. -/
+private lemma jacobian_drift_and_linearization_error_le {ι : Type*} {m P : ℕ}
+    (f : ι → EuclideanSpace ℝ (Fin P) → ℝ) (X : Fin m → ι)
+    (hf : ∀ (β : Fin m) (θ : EuclideanSpace ℝ (Fin P)), DifferentiableAt ℝ (f (X β)) θ)
+    {θ₀ θ : EuclideanSpace ℝ (Fin P)} {ℓ r C : ℝ} (hℓ : 0 ≤ ℓ)
+    (hJ_lip : ∀ θ : EuclideanSpace ℝ (Fin P), ‖θ - θ₀‖ ≤ r →
+      ‖outputJacobian f X θ - outputJacobian f X θ₀‖ ≤ ℓ * ‖θ - θ₀‖)
+    (hθ : ‖θ - θ₀‖ ≤ C) (hCr : C ≤ r) :
+    ‖outputJacobian f X θ - outputJacobian f X θ₀‖ ≤ ℓ * C ∧
+      ‖WithLp.toLp 2 (fun α => f (X α) θ) - WithLp.toLp 2 (fun α => f (X α) θ₀) -
+        WithLp.toLp 2 (outputJacobian f X θ₀ *ᵥ (θ - θ₀).ofLp)‖ ≤ ℓ * C ^ 2 / 2 := by
+  refine ⟨(hJ_lip θ (hθ.trans hCr)).trans (by gcongr),
+    (norm_trainingOutputs_sub_linearization_le f X θ₀ r ℓ (fun z _ β => hf β z) hJ_lip
+      (hθ.trans hCr)).trans ?_⟩
+  calc ℓ / 2 * ‖θ - θ₀‖ ^ 2 ≤ ℓ / 2 * C ^ 2 := by gcongr
+    _ = ℓ * C ^ 2 / 2 := by ring
+
+open Filter Topology in
+/-- **Deterministic part of positive-gap lazy training.** Suppose that at `θ₀` the residual has norm
+at most `R` and the empirical NTK has Rayleigh quotient at least `lam / 2`, and that on the ball of
+radius `r` around `θ₀` the output Jacobian is `M`-bounded and `ℓ`-Lipschitz relative to `θ₀`. If
+`M R / (lam / 4) ≤ C < r` and `ℓ r ≤ lam / (8 M)`, every gradient flow from `θ₀` keeps a spectral
+gap `lam / 4`, decays exponentially, and stays within `C` of `θ₀`; the kernel, the Jacobian and the
+linearization error move by at most `2 M ℓ C`, `ℓ C` and `ℓ C² / 2`. -/
+private lemma lazy_training_certificate_of_ball_hypotheses {ι : Type*} {m P : ℕ} (hm : 0 < m)
+    (f : ι → EuclideanSpace ℝ (Fin P) → ℝ) (X : Fin m → ι) (y : EuclideanSpace ℝ (Fin m))
+    (hf : ∀ (β : Fin m) (θ : EuclideanSpace ℝ (Fin P)), DifferentiableAt ℝ (f (X β)) θ)
+    {θ₀ : EuclideanSpace ℝ (Fin P)} {M ℓ lam r C R : ℝ} (hM : 0 < M) (hℓ : 0 ≤ ℓ)
+    (hlam : 0 < lam) (hr : 0 ≤ r) (hCr : C < r) (hgap : ℓ * r ≤ lam / (8 * M))
+    (hC : M * R / (lam / 2 / 2) ≤ C) (hres : ‖trainingResidual f X y θ₀‖ ≤ R)
+    (h_rr₀ : ∀ v : EuclideanSpace ℝ (Fin m),
+      lam / 2 * ‖v‖ ^ 2 ≤ v.ofLp ⬝ᵥ (empiricalNTKMatrix f X θ₀ *ᵥ v.ofLp))
+    (hJ_bdd : ∀ θ : EuclideanSpace ℝ (Fin P), ‖θ - θ₀‖ ≤ r → ‖outputJacobian f X θ‖ ≤ M)
+    (hJ_lip : ∀ θ : EuclideanSpace ℝ (Fin P), ‖θ - θ₀‖ ≤ r →
+      ‖outputJacobian f X θ - outputJacobian f X θ₀‖ ≤ ℓ * ‖θ - θ₀‖)
+    {θ_traj : ℝ → EuclideanSpace ℝ (Fin P)}
+    (hflow : ForwardGFTrajectory (mseLoss f X y) θ₀ θ_traj) :
+    ((∀ t : ℝ, 0 ≤ t →
+      (∀ v : EuclideanSpace ℝ (Fin m), (lam / 4) * ‖v‖ ^ 2 ≤
+        v.ofLp ⬝ᵥ (empiricalNTKMatrix f X (θ_traj t) *ᵥ v.ofLp)) ∧
+      ‖empiricalNTKMatrix f X (θ_traj t) - empiricalNTKMatrix f X θ₀‖ ≤ 2 * M * ℓ * C ∧
+      ‖trainingResidual f X y (θ_traj t)‖ ≤
+        ‖trainingResidual f X y θ₀‖ * Real.exp (-(lam / (4 * (m : ℝ))) * t) ∧
+      mseLoss f X y (θ_traj t) ≤ mseLoss f X y θ₀ * Real.exp (-(lam / (2 * (m : ℝ))) * t)) ∧
+      Tendsto (fun t : ℝ => mseLoss f X y (θ_traj t)) atTop (𝓝 0)) ∧
+    ∀ t : ℝ, 0 ≤ t → ‖θ_traj t - θ₀‖ ≤ C ∧ ‖outputJacobian f X (θ_traj t)‖ ≤ M ∧
+      ‖trainingResidual f X y (θ_traj t)‖ ≤ R * Real.exp (-(lam / (4 * (m : ℝ))) * t) ∧
+      ‖outputJacobian f X (θ_traj t) - outputJacobian f X θ₀‖ ≤ ℓ * C ∧
+      ‖WithLp.toLp 2 (fun α => f (X α) (θ_traj t)) - WithLp.toLp 2 (fun α => f (X α) θ₀) -
+        WithLp.toLp 2 (outputJacobian f X θ₀ *ᵥ (θ_traj t - θ₀).ofLp)‖ ≤ ℓ * C ^ 2 / 2 := by
+  have hgap' : 2 * M * ℓ * r ≤ lam / 2 / 2 := by
+    rw [le_div_iff₀ (by positivity)] at hgap
+    linarith
+  have hg := lazy_training_global_bounds_of_ball_hypotheses f X y hflow (fun t β => hf β _) M ℓ
+    (lam / 2) r C hM.le hℓ (Nat.cast_pos.2 hm) (half_pos hlam) hr hCr hgap'
+    (le_trans (by gcongr) hC) h_rr₀ hJ_bdd hJ_lip
+  have h4 : lam / 2 / 2 = lam / 4 := by ring
+  have he : lam / 2 / 2 / (m : ℝ) = lam / (4 * m) := by ring
+  have he' : 2 * (lam / 2 / 2) / (m : ℝ) = lam / (2 * m) := by ring
+  rw [he, he', h4] at hg
+  refine ⟨⟨fun t ht => (hg t ht).2, tendsto_zero_of_le_mul_exp_neg (by positivity)
+    (fun t _ => by simp only [mseLoss_def]; positivity) fun t ht => (hg t ht).2.2.2.2⟩,
+    fun t ht => ?_⟩
+  obtain ⟨hdisp, -, -, hres_d, -⟩ := hg t ht
+  exact ⟨hdisp, hJ_bdd _ (hdisp.trans hCr.le), hres_d.trans (by gcongr),
+    jacobian_drift_and_linearization_error_le f X hf hℓ hJ_lip hdisp hCr.le⟩
 
 /-- **Global lazy-training event with an extra good event and a bootstrap certificate.** This is the
 proof of `exists_measurableSet_global_lazy_training_event` with two additions: the good event may be
@@ -398,172 +561,32 @@ theorem exists_measurableSet_global_lazy_training_event_with_extra
                     (θ_traj t - packParams p.1 p.2).ofLp)‖ ≤ taylorRate n) ∧
           ∀ i : Fin n, |p.2 i| ≤ Real.sqrt (2 * Real.log (2 * n / δ)) := by
   have hφ := hact.differentiable
-  have hC₁_bdd := hact.deriv_bdd
-  have hderiv_lip := hact.deriv_lip
-  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j with hXs
-  have hmeasφ : Measurable φ := hφ.continuous.measurable
-  -- Consequences of the global derivative bounds, so callers need not supply them.
-  obtain ⟨hC₁_nonneg, hC₂_nonneg, hφ_lip, hderiv_meas⟩ :=
-    activation_regularity_of_bounds φ C₁ C₂ hC₁_bdd hderiv_lip hφ
-  -- `L²` integrability of the activation-side observables (from linear growth).
-  obtain ⟨hL2, hL2mul, -, hdL2mul⟩ := activation_memLp_two hact (d := d)
-  have hφ_out_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ Xs α)) 2 (Measure.pi fun _ : Fin d =>
-      gaussianReal 0 1) :=
-    fun α => hL2 (Xs α)
-  have hφ_L2 : ∀ α β : Fin m,
-      MemLp (fun w => φ (w ⬝ᵥ Xs α) * φ (w ⬝ᵥ Xs β)) 2 (Measure.pi fun _ : Fin d =>
-          gaussianReal 0 1) :=
-    fun α β => hL2mul (Xs α) (Xs β)
-  have hdφ_L2 : ∀ α β : Fin m,
-      MemLp (fun w => deriv φ (w ⬝ᵥ Xs α) * deriv φ (w ⬝ᵥ Xs β)) 2 (Measure.pi fun _ : Fin d =>
-          gaussianReal 0 1) :=
-    fun α β => hdL2mul (Xs α) (Xs β)
-  -- Initial residual radius and initial spectral-gap failure.
-  obtain ⟨R, hR_nonneg, hR⟩ := exists_initial_residual_radius φ X y hmeasφ hφ_out_L2
-    (ε := ENNReal.ofReal ε) (ENNReal.ofReal_pos.2 hε)
-  have hU_ev := (tendsto_initMeasure_empiricalNTKMatrix_ge_eps hm hd φ hφ hderiv_meas X
-    hφ_L2 hdφ_L2 (half_pos hlambda_inf)).eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))
-  -- Deterministic bootstrap constants.
-  obtain ⟨M₀, hM₀0, hM₀⟩ := exists_jacobian_bound_and_good_events hact Xs hδ hδ1
-  set M : ℝ := M₀ + 1 with hM
-  set C : ℝ := M * R / (lambda_inf / 2 / 2) with hC
-  set r : ℝ := C + 1 with hr
-  set ℓ : ℕ → ℝ := fun n => Real.sqrt (∑ α : Fin m,
-        (2 * (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 * C₂ ^ 2 *
-          (∑ j : Fin d, Xs α j ^ 2) ^ 2 +
-        3 * C₁ ^ 2 * (∑ j : Fin d, Xs α j ^ 2))) / Real.sqrt (n : ℝ) with hℓ_def
-  have hM_pos : 0 < M := by positivity
-  have hℓ_nonneg : ∀ n, 0 ≤ ℓ n := fun n => div_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-  have hℓ : Filter.Tendsto ℓ Filter.atTop (nhds 0) :=
-    tendsto_jacobianLipschitzScale Xs C₁ C₂ hδ r
-  have hrate : Filter.Tendsto (fun n => 2 * M * ℓ n * C) Filter.atTop (nhds 0) := by
-    simpa using (hℓ.const_mul (2 * M)).mul_const C
-  have hjac : Filter.Tendsto (fun n => ℓ n * C) Filter.atTop (nhds 0) := by
-    simpa using hℓ.mul_const C
-  have htay : Filter.Tendsto (fun n => ℓ n * C ^ 2 / 2) Filter.atTop (nhds 0) := by
-    simpa using (hℓ.mul_const (C ^ 2)).div_const 2
-  have hc : 0 < min 1 (lambda_inf / (8 * M)) := lt_min one_pos (by positivity)
-  have hsmall : ∀ᶠ n in Filter.atTop, ℓ n * r < min 1 (lambda_inf / (8 * M)) := by
-    exact (hℓ.mul_const r).eventually (gt_mem_nhds (by rw [zero_mul]; exact hc))
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
-    ((Filter.eventually_gt_atTop 0).and (hsmall.and hU_ev))
-  obtain ⟨A, hA, hAev⟩ := jacobianLipschitzScale_le_sqrt_log_div Xs C₁ C₂ hδ r
-  obtain ⟨N₂, hN₂⟩ := Filter.eventually_atTop.1 hAev
-  have hC0 : 0 ≤ C := by rw [hC]; positivity
-  refine ⟨fun n => 2 * M * ℓ n * C, fun n => ℓ n * C, fun n => ℓ n * C ^ 2 / 2, max N N₂, C, M, R,
-    hrate, hjac, htay, ⟨2 * M * A * C, by positivity, fun n hn => ?_⟩, hC0, hM_pos.le, hR_nonneg,
-    fun n hn => ?_⟩
+  obtain ⟨M, R, hM, hR, hgood⟩ := exists_ball_good_events hact X y hδ hδ1 hε
+  set C : ℝ := M * R / (lambda_inf / 2 / 2)
+  have hC : 0 ≤ C := by positivity
+  obtain ⟨ℓ, hℓ0, hℓ, ⟨A, hA, hAev⟩, hev⟩ := hgood (C + 1) (by positivity)
+  obtain ⟨hrate, hjac, htay⟩ := tendsto_bootstrap_rates hℓ M C
+  have hsmall : ∀ᶠ n in Filter.atTop, ℓ n * (C + 1) < lambda_inf / (8 * M) :=
+    (hℓ.mul_const (C + 1)).eventually (gt_mem_nhds (by rw [zero_mul]; positivity))
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 ((Filter.eventually_gt_atTop 0).and
+    (hsmall.and ((eventually_exists_initial_gap_event hact hm hd X hlambda_inf hK_gap hε).and
+      (hev.and hAev))))
+  refine ⟨_, _, _, N, C, M, R, hrate, hjac, htay, ⟨2 * M * A * C, by positivity, fun n hn => ?_⟩,
+    hC, hM.le, hR, fun n hn => ?_⟩
   · calc 2 * M * ℓ n * C ≤ 2 * M * (A * Real.sqrt (Real.log n / n)) * C := by
-          gcongr; exact hN₂ n ((le_max_right _ _).trans hn)
+          gcongr; exact (hN n hn).2.2.2.2
       _ = 2 * M * A * C * Real.sqrt (Real.log n / n) := by ring
-  obtain ⟨hn0, hsm, hU⟩ := hN n ((le_max_left _ _).trans hn)
-  obtain ⟨E, hEm, hEμ, hEp⟩ := hM₀ n hn0
-  set U : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)) := {p | lambda_inf / 2 ≤
-    ‖empiricalNTKMatrix (netFromParams φ n d) Xs (packParams p.1 p.2) -
-      limitingFullNTKMatrix φ X‖} with hUdef
-  set T : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)) := {p | R <
-    ‖trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)‖} with hTdef
-  have hUm : MeasurableSet U :=
-    measurableSet_empiricalNTKMatrix_dist_ge φ hφ hderiv_meas Xs (limitingFullNTKMatrix φ X) _
-  have hres_meas : Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-      trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)) := by
-    simp_rw [trainingResidual_netFromParams_packParams]
-    exact (evalVector_joint_measurable φ hmeasφ Xs).sub_const y
-  have hTm : MeasurableSet T := measurableSet_lt measurable_const hres_meas.norm
-  have hUr : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1)).real U ≤ ε := ENNReal.toReal_le_of_le_ofReal hε.le hU.le
-  have hTr : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1)).real T ≤ ε := ENNReal.toReal_le_of_le_ofReal hε.le (hR n)
-  have hEc : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real Eᶜ ≤ 2 * δ := by
-    rw [probReal_compl_eq_one_sub hEm]; linarith
-  -- Union bound on the complement of `G = E ∩ Uᶜ ∩ Tᶜ`.
-  have hG3c : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real (E ∩ Uᶜ ∩ Tᶜ)ᶜ ≤ 2 * δ + ε + ε :=
-    calc ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real (E ∩ Uᶜ ∩ Tᶜ)ᶜ
-        ≤ ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real (E ∩ Uᶜ)ᶜ + ((Measure.pi fun _ :
-            Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n =>
-                gaussianReal 0 1)).real Tᶜᶜ :=
-          measureReal_compl_inter_le _ _ _
-      _ ≤ (((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real Eᶜ + ((Measure.pi fun _ : Fin n =>
-          Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n =>
-              gaussianReal 0 1)).real Uᶜᶜ) +
-            ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-                (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real Tᶜᶜ := by
-          gcongr; exact measureReal_compl_inter_le _ _ _
-      _ ≤ 2 * δ + ε + ε := by rw [compl_compl, compl_compl]; linarith
-  have hXc : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real (Extra n)ᶜ ≤ κ := by
-    rw [probReal_compl_eq_one_sub (hExtra_meas n hn0)]; linarith [hExtra n hn0]
-  have hGc : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real ((E ∩ Uᶜ ∩
-      Tᶜ) ∩ Extra n)ᶜ ≤ 2 * δ + ε + ε + κ :=
-    (measureReal_compl_inter_le _ _ _).trans (add_le_add hG3c hXc)
-  refine ⟨(E ∩ Uᶜ ∩ Tᶜ) ∩ Extra n, ((hEm.inter hUm.compl).inter hTm.compl).inter
-    (hExtra_meas n hn0),
-    by linarith [one_sub_le_measureReal_of_measureReal_compl_le _ hGc], ?_⟩
-  rintro p ⟨⟨⟨hpE, hpU⟩, hpT⟩, hpX⟩
-  obtain ⟨hp1, hp2⟩ := hEp p hpE
-  have hrr : ∀ v : EuclideanSpace ℝ (Fin m), (lambda_inf / 2) * ‖v‖ ^ 2 ≤
-      v.ofLp ⬝ᵥ (empiricalNTKMatrix (netFromParams φ n d) Xs (packParams p.1 p.2) *ᵥ v.ofLp) :=
-    fun v => initial_empiricalNTKMatrix_rayleigh_lower_bound_of_frobenius_le φ X n p lambda_inf
-      hK_gap (not_le.1 (show ¬ (lambda_inf / 2 ≤ _) from hpU)).le v
-  have hres : ‖trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)‖ ≤ R :=
-    not_lt.1 (show ¬ (R < _) from hpT)
-  have hM_ge : M₀ + ℓ n * r ≤ M := by linarith [hsm.le.trans (min_le_left _ _)]
-  have hr_nonneg : 0 ≤ r := by positivity
-  obtain ⟨hJ_bdd_ball, hJ_lip_ball⟩ := jacobian_ball_bounds_of_initial_bounds φ n d m hn0 Xs C₁ C₂
-    hC₁_bdd hφ_lip hderiv_lip hC₁_nonneg hC₂_nonneg hφ M₀ p hp1 hp2 r (ℓ n) M hr_nonneg
-    (hℓ_nonneg n) hM_ge le_rfl
-  refine ⟨hpX, hJ_bdd_ball _ (by simpa using hr_nonneg), fun θ_traj hflow => ?_, hp2⟩
-  have hdiff : ∀ t : ℝ, ∀ β : Fin m, DifferentiableAt ℝ
-      (fun θ' => netFromParams φ n d (Xs β) θ') (θ_traj t) := fun t β =>
-    (hasFDerivAt_netFromParams φ n d (Xs β) (θ_traj t)
-      fun i => hφ.differentiableAt).differentiableAt
-  have hg := lazy_training_global_bounds_of_initial_jacobian_and_readout_bounds φ n d m hn0 Xs y
-    C₁ C₂ hC₁_bdd hφ_lip hderiv_lip hC₁_nonneg hC₂_nonneg hφ (Nat.cast_pos.2 hm) M₀ p hp1 hp2
-    θ_traj (lambda_inf / 2) r C M (ℓ n) hflow hdiff (half_pos hlambda_inf) (by positivity)
-    (lt_add_one C) hM_pos.le (hℓ_nonneg n) hrr
-    hM_ge le_rfl
-    (by
-      calc 2 * M * ℓ n * r = 2 * M * (ℓ n * r) := by ring
-        _ ≤ 2 * M * (lambda_inf / (8 * M)) :=
-          mul_le_mul_of_nonneg_left (hsm.le.trans (min_le_right _ _)) (by positivity)
-        _ = lambda_inf / 2 / 2 := by field_simp; ring)
-    (by
-      calc M * ‖trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)‖ /
-            (lambda_inf / 2 / 2) ≤ M * R / (lambda_inf / 2 / 2) := by gcongr
-        _ = C := rfl)
-  have hloss_decay : ∀ t : ℝ, 0 ≤ t → mseLoss (netFromParams φ n d) Xs y (θ_traj t) ≤
-      mseLoss (netFromParams φ n d) Xs y (packParams p.1 p.2) *
-        Real.exp (-(lambda_inf / (2 * (m : ℝ))) * t) := fun t ht => by
-    have h := (hg t ht).2.2.2.2
-    rwa [show -(2 * (lambda_inf / 2 / 2) / (m : ℝ)) * t = -(lambda_inf / (2 * (m : ℝ))) * t by
-      ring] at h
-  refine ⟨⟨fun t ht => ?_, tendsto_zero_of_le_mul_exp_neg (by positivity)
-    (fun t _ => by simp only [mseLoss_def]; positivity) hloss_decay⟩, fun t ht => ?_⟩
-  · obtain ⟨-, hray, hdrift, hres_d, -⟩ := hg t ht
-    refine ⟨fun v => ?_, hdrift, ?_, hloss_decay t ht⟩
-    · have := hray v
-      rwa [show lambda_inf / 2 / 2 = lambda_inf / 4 by ring] at this
-    · rwa [show -(lambda_inf / 2 / 2 / (m : ℝ)) * t = -(lambda_inf / (4 * (m : ℝ))) * t by ring]
-        at hres_d
-  · obtain ⟨hdisp, -, -, hres_d, -⟩ := hg t ht
-    have hball : ‖θ_traj t - packParams p.1 p.2‖ ≤ r := hdisp.trans (lt_add_one C).le
-    refine ⟨hdisp, hJ_bdd_ball _ hball, ?_,
-      (hJ_lip_ball _ hball).trans (mul_le_mul_of_nonneg_left hdisp (hℓ_nonneg n)),
-      (norm_trainingOutputs_sub_linearization_le (netFromParams φ n d) Xs (packParams p.1 p.2) r
-        (ℓ n) (fun z _ β => (hasFDerivAt_netFromParams φ n d (Xs β) z
-          fun i => hφ.differentiableAt).differentiableAt) hJ_lip_ball hball).trans ?_⟩
-    · rw [show -(lambda_inf / (4 * (m : ℝ))) * t = -(lambda_inf / 2 / 2 / (m : ℝ)) * t by ring]
-      exact hres_d.trans (mul_le_mul_of_nonneg_right hres (Real.exp_nonneg _))
-    · calc ℓ n / 2 * ‖θ_traj t - packParams p.1 p.2‖ ^ 2 ≤ ℓ n / 2 * C ^ 2 := by gcongr
-        _ = ℓ n * C ^ 2 / 2 := by ring
+  obtain ⟨hn0, hsm, ⟨U, hUm, hUμ, hUp⟩, ⟨E, hEm, hEμ, hEp⟩, -⟩ := hN n hn
+  refine ⟨_, (hEm.inter hUm).inter (hExtra_meas n hn0), le_of_eq_of_le (by ring)
+    (measureReal_inter_ge_of_ge _ (hExtra_meas n hn0) (δ₁ := 2 * δ + ε + ε)
+      (le_of_eq_of_le (by ring) (measureReal_inter_ge_of_ge _ hUm hEμ hUμ)) (hExtra n hn0)), ?_⟩
+  rintro p ⟨⟨hpE, hpU⟩, hpX⟩
+  obtain ⟨hres, hp2, hJ_bdd, hJ_lip⟩ := hEp p hpE
+  exact ⟨hpX, hJ_bdd _ (by simpa using by positivity), fun θ_traj hflow =>
+    lazy_training_certificate_of_ball_hypotheses hm _ _ y (fun β θ =>
+      (hasFDerivAt_netFromParams φ n d _ θ fun _ => hφ.differentiableAt).differentiableAt)
+    hM (hℓ0 n) hlambda_inf (by positivity) (lt_add_one C) hsm.le le_rfl hres (hUp p hpU) hJ_bdd
+    hJ_lip hflow, hp2⟩
 
 /-- **Measurable good event for global positive-gap lazy training, with all bootstrap constants
 discharged.** Assume a
@@ -680,7 +703,7 @@ theorem exists_measurableSet_global_lazy_training_event_inv_sqrt_width
             Filter.Tendsto (fun t : ℝ => mseLoss (netFromParams φ n d)
               (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y (θ_traj t)) Filter.atTop (nhds 0) := by
   have hφ := hact.differentiable
-  obtain ⟨hC₁_nonneg, hC₂_nonneg, hφ_lip, -⟩ :=
+  obtain ⟨-, -, hφ_lip, -⟩ :=
     activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd hact.deriv_lip hφ
   obtain ⟨hL2, -, -, -⟩ := activation_memLp_two hact (d := d)
   set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j with hXs
@@ -710,8 +733,8 @@ theorem exists_measurableSet_global_lazy_training_event_inv_sqrt_width
       (fun j => packParams p.1 p.2 (paramIndexEquiv n d (Sum.inl (i, j))))
       (packParams p.1 p.2 (paramIndexEquiv n d (Sum.inr i))) ≤ τ := by
     simpa [packParams_apply_idxW, packParams_apply_idxA] using hpX
-  have hsharp := kernel_drift_le_of_neuron_moments φ hφ hC₁_nonneg hC₂_nonneg hφ_lip
-    hact.deriv_bdd hact.deriv_lip hn0 hm Xs y hflow hν (fun t ht => (hcert t ht).1)
+  have hsharp := kernel_drift_le_of_neuron_moments φ hφ hφ_lip
+    hact.deriv_bdd hact.deriv_lip hm Xs y hflow hν (fun t ht => (hcert t ht).1)
     (fun t ht => (hcert t ht).2.2.1) (fun t ht => (hcert t ht).2.1) hJ0 hmom ht
   refine hsharp.trans (le_of_eq ?_)
   rw [hK]; ring
@@ -963,86 +986,31 @@ theorem exists_measurableSet_finite_horizon_lazy_training_event
                     (θ_traj t - packParams p.1 p.2).ofLp)‖ ≤ taylorRate n ∧
               ‖θ_traj t - packParams p.1 p.2‖ ≤ C := by
   have hφ := hact.differentiable
-  have hC₁_bdd := hact.deriv_bdd
-  have hderiv_lip := hact.deriv_lip
-  set Xs : Fin m → Fin d → ℝ := fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j with hXs
-  have hmeasφ : Measurable φ := hφ.continuous.measurable
-  obtain ⟨hC₁_nonneg, hC₂_nonneg, hφ_lip, hderiv_meas⟩ :=
-    activation_regularity_of_bounds φ C₁ C₂ hC₁_bdd hderiv_lip hφ
-  have hφ_out_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ Xs α)) 2 (Measure.pi fun _ : Fin d =>
-      gaussianReal 0 1) := fun α =>
-    (activation_memLp_two hact (d := d)).1 (Xs α)
-  obtain ⟨R, hR_nonneg, hR⟩ := exists_initial_residual_radius φ X y hmeasφ hφ_out_L2
-    (ε := ENNReal.ofReal ε) (ENNReal.ofReal_pos.2 hε)
   -- Deterministic bootstrap constants; the displacement target `C` grows linearly with `T`.
-  obtain ⟨M₀, hM₀0, hM₀⟩ := exists_jacobian_bound_and_good_events hact Xs hδ hδ1
-  set M : ℝ := M₀ + 1 with hM
-  set C : ℝ := T * M * R / m with hC
-  set r : ℝ := C + 1 with hr
-  set ℓ : ℕ → ℝ := fun n => Real.sqrt (∑ α : Fin m,
-        (2 * (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 * C₂ ^ 2 *
-          (∑ j : Fin d, Xs α j ^ 2) ^ 2 +
-        3 * C₁ ^ 2 * (∑ j : Fin d, Xs α j ^ 2))) / Real.sqrt (n : ℝ) with hℓ_def
-  have hM_pos : 0 < M := by positivity
-  have hr_nonneg : 0 ≤ r := by positivity
-  have hℓ_nonneg : ∀ n, 0 ≤ ℓ n := fun n => div_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-  have hℓ : Filter.Tendsto ℓ Filter.atTop (nhds 0) :=
-    tendsto_jacobianLipschitzScale Xs C₁ C₂ hδ r
-  have hrate : Filter.Tendsto (fun n => 2 * M * ℓ n * C) Filter.atTop (nhds 0) := by
-    simpa using (hℓ.const_mul (2 * M)).mul_const C
-  have hjac : Filter.Tendsto (fun n => ℓ n * C) Filter.atTop (nhds 0) := by
-    simpa using hℓ.mul_const C
-  have htay : Filter.Tendsto (fun n => ℓ n * C ^ 2 / 2) Filter.atTop (nhds 0) := by
-    simpa using (hℓ.mul_const (C ^ 2)).div_const 2
-  have hsmall : ∀ᶠ n in Filter.atTop, ℓ n * r < 1 :=
-    (hℓ.mul_const r).eventually (gt_mem_nhds (by rw [zero_mul]; exact one_pos))
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 ((Filter.eventually_gt_atTop 0).and hsmall)
-  refine ⟨R, C, M, fun n => 2 * M * ℓ n * C, fun n => ℓ n * C, fun n => ℓ n * C ^ 2 / 2, N,
-    hR_nonneg, hrate, hjac, htay, fun n hn => ?_⟩
-  obtain ⟨hn0, hsm⟩ := hN n hn
-  obtain ⟨E, hEm, hEμ, hEp⟩ := hM₀ n hn0
-  set Tail : Set ((Fin n → Fin d → ℝ) × (Fin n → ℝ)) := {p | R <
-    ‖trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)‖} with hTail
-  have hTr : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1)).real Tail ≤ ε := ENNReal.toReal_le_of_le_ofReal hε.le (hR n)
-  have hEc : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real Eᶜ ≤ 2 * δ := by
-    rw [probReal_compl_eq_one_sub hEm]; linarith
-  have hGc : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real (E ∩ Tailᶜ)ᶜ ≤ 2 * δ + ε :=
-    (measureReal_compl_inter_le _ _ _).trans (by rw [compl_compl]; linarith)
-  have hres_meas : Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-      trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)) := by
-    simp_rw [trainingResidual_netFromParams_packParams]
-    exact (evalVector_joint_measurable φ hmeasφ Xs).sub_const y
-  refine ⟨E ∩ Tailᶜ, hEm.inter (measurableSet_lt measurable_const hres_meas.norm).compl,
-    by linarith [one_sub_le_measureReal_of_measureReal_compl_le _ hGc], ?_⟩
-  rintro p ⟨hpE, hpT⟩
-  obtain ⟨hp1, hp2⟩ := hEp p hpE
-  have hres : ‖trainingResidual (netFromParams φ n d) Xs y (packParams p.1 p.2)‖ ≤ R :=
-    not_lt.1 (show ¬ (R < _) from hpT)
-  obtain ⟨hJ_bdd, hJ_lip⟩ := jacobian_ball_bounds_of_initial_bounds φ n d m hn0 Xs C₁ C₂
-    hC₁_bdd hφ_lip hderiv_lip hC₁_nonneg hC₂_nonneg hφ M₀ p hp1 hp2 r (ℓ n) M hr_nonneg
-    (hℓ_nonneg n) (by linarith) le_rfl
-  refine ⟨hres, hp2, hJ_bdd _ (by simpa using hr_nonneg), fun θ_traj hflow t ht => ?_⟩
-  have hdiff : ∀ t : ℝ, ∀ β : Fin m, DifferentiableAt ℝ
-      (fun θ' => netFromParams φ n d (Xs β) θ') (θ_traj t) := fun t β =>
-    (hasFDerivAt_netFromParams φ n d (Xs β) (θ_traj t)
-      fun i => hφ.differentiableAt).differentiableAt
-  have hdisp := finite_horizon_displacement_bound (netFromParams φ n d) Xs y hflow hdiff T M r C hT
-    hM_pos.le (Nat.cast_pos.2 hm) hr_nonneg (lt_add_one C) (by rw [hC]; gcongr) hJ_bdd t ht
-  have hball : ‖θ_traj t - packParams p.1 p.2‖ ≤ r := hdisp.trans (lt_add_one C).le
-  refine ⟨finite_horizon_kernel_freeze_bound (netFromParams φ n d) Xs y hflow hdiff T M (ℓ n) r C
-    hT hM_pos.le (hℓ_nonneg n) (Nat.cast_pos.2 hm) hr_nonneg (lt_add_one C)
-    (by rw [hC]; gcongr) hJ_bdd hJ_lip t ht,
-    (hJ_lip _ hball).trans (mul_le_mul_of_nonneg_left hdisp (hℓ_nonneg n)),
-    (norm_trainingOutputs_sub_linearization_le (netFromParams φ n d) Xs (packParams p.1 p.2) r
-      (ℓ n) (fun z _ β => (hasFDerivAt_netFromParams φ n d (Xs β) z
-        fun i => hφ.differentiableAt).differentiableAt) hJ_lip hball).trans ?_, hdisp⟩
-  calc ℓ n / 2 * ‖θ_traj t - packParams p.1 p.2‖ ^ 2 ≤ ℓ n / 2 * C ^ 2 := by
-        gcongr
-    _ = ℓ n * C ^ 2 / 2 := by ring
+  obtain ⟨M, R, hM, hR, hgood⟩ := exists_ball_good_events hact X y hδ hδ1 hε
+  set C : ℝ := T * M * R / m
+  have hC : 0 ≤ C := by positivity
+  obtain ⟨ℓ, hℓ0, hℓ, -, hev⟩ := hgood (C + 1) (by positivity)
+  obtain ⟨hrate, hjac, htay⟩ := tendsto_bootstrap_rates hℓ M C
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hev
+  refine ⟨R, C, M, _, _, _, N, hR, hrate, hjac, htay, fun n hn => ?_⟩
+  obtain ⟨E, hEm, hEμ, hEp⟩ := hN n hn
+  refine ⟨E, hEm, le_of_eq_of_le (by ring) hEμ, fun p hpE => ?_⟩
+  obtain ⟨hres, hp2, hJ_bdd, hJ_lip⟩ := hEp p hpE
+  refine ⟨hres, hp2, hJ_bdd _ (by simpa using by positivity), fun θ_traj hflow t ht => ?_⟩
+  have hdiff : ∀ (β : Fin m) θ, DifferentiableAt ℝ
+      (netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * X β j)) θ := fun β θ =>
+    (hasFDerivAt_netFromParams φ n d _ θ fun _ => hφ.differentiableAt).differentiableAt
+  have hC_ge : T * M * ‖trainingResidual (netFromParams φ n d)
+      (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y (packParams p.1 p.2)‖ / m ≤ T * M * R / m := by
+    gcongr
+  have hdisp := finite_horizon_displacement_bound _ _ y hflow (fun t β => hdiff β _) T M (C + 1) C
+    hT hM.le (Nat.cast_pos.2 hm) (by positivity) (lt_add_one C) hC_ge hJ_bdd t ht
+  obtain ⟨hJ, hlin⟩ := jacobian_drift_and_linearization_error_le _ _ hdiff (hℓ0 n) hJ_lip hdisp
+    (lt_add_one C).le
+  exact ⟨finite_horizon_kernel_freeze_bound _ _ y hflow (fun t β => hdiff β _) T M (ℓ n) (C + 1) C
+    hT hM.le (hℓ0 n) (Nat.cast_pos.2 hm) (by positivity) (lt_add_one C) hC_ge hJ_bdd hJ_lip t ht,
+    hJ, hlin, hdisp⟩
 
 /-- **Measurable good event for the finite-horizon kernel freeze (no spectral gap).** The kernel
 component of `exists_measurableSet_finite_horizon_lazy_training_event`: with probability at least

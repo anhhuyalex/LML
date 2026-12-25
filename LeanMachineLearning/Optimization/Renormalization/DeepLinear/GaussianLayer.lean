@@ -28,7 +28,7 @@ this gives independent centred Gaussian variables with an explicit variance.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
+open Matrix MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped NNReal
 
 namespace NeuralNetwork
@@ -40,12 +40,6 @@ theorem measurable_preactivation_ofParams {ι κ : Type*} [Fintype ι]
   refine measurable_pi_iff.2 fun j => ?_
   simp only [DenseLayer.preactivation_apply, DenseLayer.ofParams_def]
   fun_prop
-
-/-- The Gaussian law of the parameters of one layer as a product of real Gaussian laws. -/
-theorem layerGaussianInit_eq_prod_pi {ι κ : Type*} [Fintype ι] [Fintype κ] (p : InitHyperparams) :
-    layerGaussianInit p ι κ = (Measure.pi fun _ : κ => Measure.pi fun _ : ι =>
-      gaussianReal 0 (scaledWeightVariance p ι)).prod
-        (Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance) := rfl
 
 variable {A ι κ : Type*} [Fintype ι] [Fintype κ]
 
@@ -83,8 +77,12 @@ theorem map_bias_add_weight_layerGaussianInit (p : InitHyperparams) (β : κ →
         (fun z : ℝ × ℝ => z.1 + z.2) ∘ Prod.map (fun w => y ⬝ᵥ w) (β * ·) := by
       ext r
       simp [dotProduct, mul_comm, add_comm]
-    rw [h3, ← Measure.map_map (by fun_prop) (by fun_prop), ← Measure.map_prod_map _ _ (by fun_prop)
-      (by fun_prop), h1, h2]
+    have h4 := Measure.map_prod_map
+      (Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))
+      (gaussianReal 0 p.biasVariance) (f := fun w => y ⬝ᵥ w) (g := (β * ·)) (by fun_prop)
+      (by fun_prop)
+    rw [h1, h2] at h4
+    rw [h3, ← Measure.map_map (by fun_prop) (by fun_prop), ← h4]
     refine gaussianReal_conv_gaussianReal.trans ?_
     congr 1
     · simp [dotProduct]
@@ -93,7 +91,7 @@ theorem map_bias_add_weight_layerGaussianInit (p : InitHyperparams) (β : κ →
   have hpi := (measurePreserving_arrowProdEquivProdArrow (ι → ℝ) ℝ κ
     (fun _ => Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))
     fun _ => gaussianReal 0 p.biasVariance).map_eq
-  rw [layerGaussianInit_eq_prod_pi, ← hpi,
+  rw [layerGaussianInit_def, ← hpi,
     Measure.map_map (by fun_prop) (by fun_prop)]
   simp only [← hrow]
   exact Measure.pi_map_pi (f := fun j (r : (ι → ℝ) × ℝ) => β j * r.2 + ∑ i, r.1 i * y j i)

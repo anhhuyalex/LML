@@ -242,12 +242,14 @@ theorem abs_cavityCoef_dotProduct_sub_overlap_le (ht : t ∈ Set.Icc (0 : ℝ) 1
   have hεε : |((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)| = 1 := by
     rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
   have hN : (0 : ℝ) < N + 1 := by positivity
+  have hnum : |(t - 1) * (((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ))| = -(t - 1) := by
+    rw [abs_mul, hεε, mul_one, abs_of_nonpos (by linarith [ht.2])]
   have : ((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
         t * (((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ))) / (N + 1) -
       ((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
           ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) =
       (t - 1) * (((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) := by ring
-  rw [this, abs_div, abs_of_pos hN, abs_mul, hεε, mul_one, abs_of_nonpos (by linarith [ht.2])]
+  rw [this, abs_div, abs_of_pos hN, hnum]
   exact div_le_div_of_nonneg_right (by linarith [ht.1]) hN.le
 
 /-- The shared and replica-specific coefficient vectors for `S_{M,t}` and `θ` have disjoint

@@ -57,26 +57,4 @@ theorem rect_overlap_eq_truncated_add_spin (N : ℕ) (R R_trunc : α → α → 
   have h4 := hsplit x₂ y₂
   linarith
 
-/-- A product of squared differences of `k` pairs of signs is at most `4 ^ k`. -/
-theorem prod_units_sub_sq_le {ι κ : Type*} (ε : ι → ℤˣ) (x y : κ → ι) (Λ : Finset κ) :
-    ∏ v ∈ Λ, ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2 ≤ 4 ^ Λ.card := by
-  have h (v : κ) : ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2 ≤ 4 := by
-    have h1 := Int.units_cast_sq (R := ℝ) (ε (x v))
-    have h2 := Int.units_cast_sq (R := ℝ) (ε (y v))
-    nlinarith [sq_nonneg ((ε (x v) : ℝ) + (ε (y v) : ℝ))]
-  rw [← Finset.prod_const]
-  gcongr with v _
-  exact h v
-
-/-- A product of differences of hypercube coordinates has absolute value at most
-`2 ^ (number of factors)`. -/
-theorem abs_prod_units_sub_le_two_pow {ι : Type*} [Fintype ι] (a b : ι → ℤˣ) :
-    |∏ w : ι, (((a w : ℤ) : ℝ) - ((b w : ℤ) : ℝ))| ≤ 2 ^ Fintype.card ι := by
-  rw [Finset.abs_prod]
-  calc
-    _ ≤ ∏ _w : ι, (2 : ℝ) := by
-      gcongr with w _
-      exact (abs_sub _ _).trans (by norm_num [abs_unit_intCast])
-    _ = _ := by simp
-
 end SpinGlasses

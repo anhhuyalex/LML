@@ -55,7 +55,8 @@ section FreshPatternIncrement
 the logarithm of the Gibbs average of its Boltzmann factor. -/
 theorem enrichedLogPartition_succ_sub {𝒳 : Type*} {r N : ℕ} {V : Type*} [DecidableEq V]
     {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
-    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (w : L → ℝ)
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
+    (w : (Fin N → ℤˣ) × L → ℝ)
     (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
     (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) :
     enrichedLogPartition f w h b u (n + 1) ω - enrichedLogPartition f w h b u n ω =
@@ -74,7 +75,7 @@ theorem integral_enrichedLogPartition_succ_sub_eq_freshPattern {r N : ℕ} {V : 
     [DecidableEq V] {L : Finset (Fin r → V)} [Nonempty L]
     [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)]
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
-    (w : L → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ) :
+    (w : (Fin N → ℤˣ) × L → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ) :
     ∫ ω, (enrichedLogPartition f w h b u (n + 1) ω -
         enrichedLogPartition f w h b u n ω) ∂enrichedLaw[N, L, ρ] =
       ∫ ω, ∫ z, Real.log (∫ x, Real.exp (f x.1 z)
@@ -124,12 +125,13 @@ proof of Lemma 5.4). -/
 theorem cascadeComparisonFunctional_test_le {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ) {α : ℝ}
     (hα : 0 ≤ α) :
-    cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen
+    cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen
         (α, 0, fun _ => (3 / 2 : ℝ)) ≤
-      -(N : ℝ)⁻¹ * (∫ n, ∫ x, isingPatternFreeEnergy f (fun a : Fin n => x a)
+      -(N : ℝ)⁻¹ * (∫ n, ∫ x, Real.log (∑ σ, m₀ σ * Real.exp (∑ a : Fin n, f σ (x a)))
           ∂patternSeqLaw[ρ] ∂poissonMeasure (N * α).toNNReal) +
         S_q + α * (V_q + δ) := by
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
@@ -137,8 +139,8 @@ theorem cascadeComparisonFunctional_test_le {r N m : ℕ} (hN : N ≠ 0) {ζ : �
       |extend enum (fun _ : Fin m => (3 / 2 : ℝ)) (fun _ => (3 / 2 : ℝ)) p| ≤ 2 :=
     abs_extend_perturbation_le_two enum fun _ => by norm_num
   have hpert := (cascadeTruncatedMeanLogPartition_mem_Icc_of_perturbation (ρ := ρ) (L := L) hN
-    hζ0 hζ1 hmono hf hC (h := 0) le_rfl monotone_const hb hb0 hu hα).1
-  rw [cascadeTruncatedMeanLogPartition_zero_eq_poisson_isingPatternFreeEnergy hζ0 hζ1 hmono f b α]
+    hζ0 hζ1 hmono hf hC hm₀ (h := 0) le_rfl monotone_const hb hb0 hu hα).1
+  rw [cascadeTruncatedMeanLogPartition_zero_eq_poisson_patternFreeEnergy hζ0 hζ1 hmono f hm₀.1 b α]
     at hpert
   have hmul := mul_le_mul_of_nonneg_left hpert (inv_nonneg.2 hNpos.le)
   simp only [cascadeComparisonFunctional, Pi.zero_apply, mul_zero, sum_const_zero, sub_self,
@@ -152,49 +154,56 @@ then the functional is at most `-η / 2` at `(α, 0, 3/2)`. -/
 theorem cascadeComparisonFunctional_test_le_neg_half {r N m M : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) {S_q V_q δ : ℝ} (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ) {α η : ℝ}
     (hα : 0 ≤ α) (hviol : α * V_q + S_q + η < (N : ℝ)⁻¹ *
-      ∫ y, isingPatternFreeEnergy f (fun a : Fin M => y a) ∂patternSeqLaw[ρ])
+      ∫ y, Real.log (∑ σ, m₀ σ * Real.exp (∑ a : Fin M, f σ (y a))) ∂patternSeqLaw[ρ])
     (herr : (C : ℝ) * (√α / √N + |α - (M : ℝ) / N|) ≤ η / 4) (hδ : α * δ ≤ η / 4) :
-    cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen
+    cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen
       (α, 0, fun _ => (3 / 2 : ℝ)) ≤ -(η / 2) := by
-  have h1 := (abs_le.1 (abs_inv_mul_integral_poissonMeasure_isingPatternFreeEnergy_sub_le
-    patternSeqLaw[ρ] (x := fun j y => y j) hN hf hC (fun j => measurable_pi_apply j) hα M)).2
-  linarith [cascadeComparisonFunctional_test_le (ρ := ρ) (L := L) hN hζ0 hζ1 hmono hf hC hb hb0 q
-    S_q V_q δ enum pen hα]
+  have h1 := (abs_le.1 (abs_inv_mul_integral_poissonMeasure_log_sum_mul_exp_sub_le
+    patternSeqLaw[ρ] (x := fun j y => y j) hN hm₀.1 hf hC (fun j => measurable_pi_apply j) hα M)).2
+  linarith [cascadeComparisonFunctional_test_le (ρ := ρ) (L := L) hN hζ0 hζ1 hmono hf hC hm₀ hb hb0
+    q S_q V_q δ enum pen hα]
 
 /-- **Existence of the coercive field cap `H`** (OpenAI, Lemma 5.4). For a fixed step path `q`
-with `q (Fin.last r) < 1` and finite entropy, there is `H > 0` such that whenever the test point
-`(α, 0, 3/2)` has value at most `-η / 2` and `N⁻¹ (1 + 2 ∑' b²) < min (η / 2) 1`, every minimizer
-of `cascadeComparisonFunctional` on `comparisonBox[r, m, α, H]` satisfies `0 < t` and
-`h (Fin.last r) < H`. -/
+with `q (Fin.last r) < 1` and a number `S_q`, there is `H > 0` with the following property. Suppose
+that the mean log-partition function at `t = 0` without perturbation is at most
+`N (S_q - ½ ∫₀¹ h(u) q(u) du) + 𝔼[-log ∑_{β ∈ L} v_β]` for all fields `h`, that the test point
+`(α, 0, 3/2)` has value at most `-η / 2`, and that `N⁻¹ (1 + 2 ∑' b²) < min (η / 2) 1`. Then every
+minimizer of `cascadeComparisonFunctional` on `comparisonBox[r, m, α, H]` satisfies `0 < t` and
+`h (Fin.last r) < H`. The paper has the uniform weights of the spins and the entropy
+`S_q = S_I(q)`. -/
 theorem exists_fieldCap_of_isMinOn.{u} {r : ℕ} {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
-    {q : Fin (r + 1) → ℝ} (q0 : 0 ≤ q 0) (hqm : Monotone q) (hql : q (Fin.last r) < 1)
-    (hS : isingEntropy (stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q)) ≠ ⊤)
-    (C : ℝ≥0) (V_q δ α η : ℝ) (hη : 0 < η) :
+    {q : Fin (r + 1) → ℝ} (hqm : Monotone q) (hql : q (Fin.last r) < 1)
+    (C : ℝ≥0) (S_q V_q δ α η : ℝ) (hη : 0 < η) :
     ∃ H : ℝ, 0 < H ∧ ∀ {𝒳 : Type u} [MeasurableSpace 𝒳] {ρ : Measure 𝒳}
       [IsProbabilityMeasure ρ] {N m : ℕ}, N ≠ 0 → ∀ {L : Finset (Fin r → ℕ)},
       (fun _ : Fin r => (0 : ℕ)) ∈ L →
       (∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ)) ≤ 1 →
       ∀ {f : (Fin N → ℤˣ) → 𝒳 → ℝ}, (∀ σ, Measurable (f σ)) → (∀ σ y, |f σ y| ≤ C) →
+      ∀ {m₀ : (Fin N → ℤˣ) → ℝ}, ((∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) →
       ∀ {b : ℕ × ℕ → ℝ}, Summable b → (∀ p, 0 ≤ b p) →
+      (∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
+        cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b 0 h 0 ≤
+          N * (S_q - (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1),
+            ((if i.val + 1 ≤ r then ζ i.val else 1) -
+              (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i) +
+          ∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ)) →
       ∀ (enum : Fin m ↪ ℕ × ℕ) {pen : Fin m → ℝ}, (∀ j, 0 ≤ pen j) →
       (N : ℝ)⁻¹ * (1 + 2 * ∑' p, b p ^ 2) < min (η / 2) 1 →
-      cascadeComparisonFunctional (N := N) ρ ζ L f b q
-          (isingEntropy (stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q))).toReal
-          V_q δ enum pen (α, 0, fun _ => (3 / 2 : ℝ)) ≤ -(η / 2) →
+      cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen
+    (α, 0, fun _ => (3 / 2 : ℝ)) ≤ -(η / 2) →
       ∀ x ∈ comparisonBox[r, m, α, H],
-        IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f b q
-          (isingEntropy (stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q))).toReal
-          V_q δ enum pen) comparisonBox[r, m, α, H] x →
+        IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen)
+    comparisonBox[r, m, α, H] x →
         0 < x.1 ∧ x.2.1 (Fin.last r) < H := by
-  set S_q := (isingEntropy (stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q))).toReal
   set a : ℝ := (1 - cascadePartition[r, ζ] r) * (1 - q (Fin.last r)) / 2
   set G1 : ℝ := ∫ y, |y| ∂gaussianReal 0 1
   set K : ℝ := ∑ p ∈ Ico 1 (r + 1), Real.log 2 / cascadePartition[r, ζ] p +
-    α * ((C : ℝ) + |V_q + δ|)
+    α * ((C : ℝ) + |V_q + δ|) + |S_q| + Real.log 2
   have ha : 0 < a := by
     have h1 : 0 < 1 - cascadePartition[r, ζ] r := by
       rcases r.eq_zero_or_pos with rfl | hr
@@ -207,9 +216,10 @@ theorem exists_fieldCap_of_isMinOn.{u} {r : ℕ} {ζ : ℕ → ℝ}
       (tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop ha)))
   obtain ⟨s, hs, hs1⟩ := ((hlim.eventually_ge_atTop 1).and (eventually_ge_atTop 1)).exists
   refine ⟨s ^ 2, by positivity, ?_⟩
-  intro 𝒳 _ ρ _ N m hN L h0L hLpen f hf hC b hb hb0 enum pen hpen hsmall htest x hx hmin
+  intro 𝒳 _ ρ _ N m hN L h0L hLpen f hf hC m₀ hm₀ b hb hb0 hS enum pen hpen hsmall htest x hx hmin
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  have hH_val : cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen x ≤ -(η / 2) :=
+  have hH_val : cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen x ≤
+    -(η / 2) :=
     (hmin ⟨⟨le_trans hx.1.1 hx.1.2, le_rfl⟩, ⟨le_rfl, monotone_const, by positivity⟩,
       fun _ _ => by norm_num⟩).trans htest
   have hpen_le : (N : ℝ)⁻¹ * ((∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β))
@@ -217,33 +227,32 @@ theorem exists_fieldCap_of_isMinOn.{u} {r : ℕ} {ζ : ℕ → ℝ}
     (mul_le_mul_of_nonneg_left (by linarith) (inv_nonneg.2 hNpos.le)).trans_lt hsmall
   constructor
   · refine lt_of_le_of_ne hx.1.1 fun ht0 => ?_
-    have hface := cascadeComparisonFunctional_isingEntropy_zero_t_ge (ρ := ρ) hN hζ0 hζ1 hmono h0L
-      hf hC
-      hb hb0 q0 hqm hS V_q δ enum hpen hx.2.1.1 hx.2.1.2.1 (fun j => hx.2.2 j (Set.mem_univ _))
+    have hface := cascadeComparisonFunctional_zero_t_ge (ρ := ρ) hN hζ0 hζ1 hmono h0L hf hC hm₀ hb
+      hb0 (V_q := V_q) (δ := δ) enum hpen hx.2.1.1 hx.2.1.2.1 (fun j => hx.2.2 j (Set.mem_univ _))
+      (hS _ hx.2.1.1 hx.2.1.2.1)
     rw [show x = (0, x.2.1, x.2.2) from Prod.ext ht0.symm rfl] at hH_val
     linarith [hface, hH_val, (lt_min_iff.1 hpen_le).1]
   · refine lt_of_le_of_ne hx.2.1.2.2 fun hhH => ?_
-    have hface := cascadeComparisonFunctional_top_face_ge (ρ := ρ) hN hζ0 hζ1 hmono h0L hf hC hb hb0
-      (fun i => (hqm (Fin.le_last i)).trans hql.le) (S_q := S_q)
-      (EReal.toReal_nonneg (isingEntropy_nonneg _)) V_q δ enum hpen hx.1.1 hx.1.2
+    have hface := cascadeComparisonFunctional_top_face_ge (ρ := ρ) hN hζ0 hζ1 hmono h0L hf hC hm₀ hb
+      hb0 (fun i => (hqm (Fin.le_last i)).trans hql.le) S_q V_q δ enum hpen hx.1.1 hx.1.2
       hx.2.1.1 hx.2.1.2.1 hhH (fun j => hx.2.2 j (Set.mem_univ _))
     rw [Real.sqrt_sq (zero_le_one.trans hs1)] at hface
     change a * s ^ 2 - s * G1 - ∑ p ∈ Ico 1 (r + 1), Real.log 2 / cascadePartition[r, ζ] p -
-      α * ((C : ℝ) + |V_q + δ|) - (N : ℝ)⁻¹ * ((∫ u_c, -Real.log (∑ β ∈ L,
+      α * ((C : ℝ) + |V_q + δ|) + S_q - Real.log 2 - (N : ℝ)⁻¹ * ((∫ u_c, -Real.log (∑ β ∈ L,
         cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ)) + 2 * ∑' p, b p ^ 2) ≤ _ at hface
-    linarith [(lt_min_iff.1 hpen_le).2]
+    linarith [(lt_min_iff.1 hpen_le).2, neg_abs_le S_q]
 
 /-- The Gibbs average, over two replicas and over all the disorder, of the unnormalized spin overlap
 times `lam` at the tree overlap. It appears in the derivative of the comparison functional in the
 direction `lam`. -/
-local notation "treeWeightedOverlap[" N ", " r ", " ρ ", " ζ "; " f ", " L ", " b "; " t ", " h ", "
-    u "; " lam "]" =>
+local notation "treeWeightedOverlap[" N ", " r ", " ρ ", " ζ "; " f ", " m₀ ", " L ", " b "; " t ",
+  " h ", " u "; " lam "]" =>
   ∫ u_c, ∫ d, ∫ τ,
     ((fun i : Fin N => (((Prod.fst (τ 0)) i : ℤ) : ℝ)) ⬝ᵥ
         (fun i => (((Prod.fst (τ 1)) i : ℤ) : ℝ))) *
       lam (Fin.prefixOverlap (r := r) (Subtype.val (Prod.snd (τ 0))) (Subtype.val (Prod.snd (τ 1))))
     ∂(Measure.pi fun _ : Fin 2 =>
-        enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, Prod.fst d, Prod.snd d])
+        enrichedGibbs[N, f, configWeight[m₀, L, u_c], h, b, u, Prod.fst d, Prod.snd d])
     ∂(Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ]) ∂cascadeLaw(ζ)
 
 /-- **The derivative of the comparison functional in the field** (OpenAI, Lemma 5.3): the right
@@ -251,14 +260,15 @@ derivative at `a = 0` along the ray `h + a λ`, for `λ` nondecreasing with `0 �
 theorem hasDerivWithinAt_cascadeComparisonFunctional_h {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ)
     {x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)} (ht : 0 ≤ x.1) (h0 : 0 ≤ x.2.1 0)
     (hm : Monotone x.2.1) {K : ℝ} (hu : ∀ p, |extend enum x.2.2 (fun _ => (3 / 2 : ℝ)) p| ≤ K)
     {lam : Fin (r + 1) → ℝ} (hlam0 : 0 ≤ lam 0) (hlam_m : Monotone lam) :
-    HasDerivWithinAt (fun a => cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen
-        (x.1, fun i => x.2.1 i + a * lam i, x.2.2))
-      (-(N : ℝ)⁻¹ * (-(2 : ℝ)⁻¹ * treeWeightedOverlap[N, r, ρ, ζ; f, L, b; x.1, x.2.1,
+    HasDerivWithinAt (fun a => cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum
+    pen (x.1, fun i => x.2.1 i + a * lam i, x.2.2))
+      (-(N : ℝ)⁻¹ * (-(2 : ℝ)⁻¹ * treeWeightedOverlap[N, r, ρ, ζ; f, m₀, L, b; x.1, x.2.1,
           extend enum x.2.2 fun _ => (3 / 2 : ℝ); lam]) -
         (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1),
           (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) * q i * lam i)
@@ -275,7 +285,7 @@ theorem hasDerivWithinAt_cascadeComparisonFunctional_h {r N m : ℕ} (hN : N ≠
           ((cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) * q i))
     simpa only [id_eq, one_mul] using h0
   have hcomb := (((hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h (ρ := ρ) (L := L) hN hζ0
-    hζ1 hmono hf hC h0 hm hlam0 hlam_m hb hb0 hu ht).const_mul (-(N : ℝ)⁻¹)).sub
+    hζ1 hmono hf hC hm₀ h0 hm hlam0 hlam_m hb hb0 hu ht).const_mul (-(N : ℝ)⁻¹)).sub
       (hlin.const_mul (2 : ℝ)⁻¹)).add_const
         (S_q + x.1 * (V_q + δ) + ∑ j', pen j' * (x.2.2 j' - 3 / 2) ^ 2)
   have hassoc : ∀ A S T P : ℝ, A + S + T + P = A + (S + T + P) := fun A S T P => by ring
@@ -285,17 +295,18 @@ theorem hasDerivWithinAt_cascadeComparisonFunctional_h {r N m : ℕ} (hN : N ≠
 value `lam k` at the tree overlap `(k + 1) / (r + 1)`, then the mean of `R₀₁ g(T₀₁)` is `N⁻¹` times
 the average of the unnormalized spin overlap of two replicas times `lam` at the tree overlap. -/
 theorem integral_overlapArray_mul_comp_tree_eq {r N : ℕ} {ζ : ℕ → ℝ} {L : Finset (Fin r → ℕ)}
-    [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) (t : ℝ)
-    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) {lam : Fin (r + 1) → ℝ} {g : ℝ → ℝ} (hg : Measurable g)
+    [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
+    (m₀ : (Fin N → ℤˣ) → ℝ) (t : ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) {lam : Fin (r + 1) → ℝ}
+    {g : ℝ → ℝ} (hg : Measurable g)
     (hgl : ∀ k : Fin (r + 1), g (((k : ℕ) + 1 : ℝ) / (r + 1)) = lam k)
     {μ : Measure (ℕ → ℕ → ℝ × ℝ)} (hμ : μ =
-      cascadeOverlapLaw[N, r, ρ, ζ; f, L, b; t, h, u]) :
+      cascadeOverlapLaw[N, r, ρ, ζ; f, m₀, L, b; t, h, u]) :
     ∫ B, (B 0 1).1 * g (B 0 1).2 ∂μ =
-      (N : ℝ)⁻¹ * treeWeightedOverlap[N, r, ρ, ζ; f, L, b; t, h, u; lam] := by
-  refine (integral_overlapArray_eq_integral_replica_pair hf (measurable_truncatedCascadeWeight L)
+      (N : ℝ)⁻¹ * treeWeightedOverlap[N, r, ρ, ζ; f, m₀, L, b; t, h, u; lam] := by
+  refine (integral_overlapArray_eq_integral_replica_pair hf (measurable_configWeight m₀ L)
     h b u _ hμ (g := fun z => z.1 * g z.2) (measurable_fst.mul (hg.comp measurable_snd))).trans ?_
   rw [integral_prod_enrichedGibbs_replica_eq_integral_integral hf
-    (measurable_truncatedCascadeWeight L)]
+    (measurable_configWeight m₀ L)]
   simp only [← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u_c => integral_congr_ae (ae_of_all _ fun d =>
     integral_congr_ae (ae_of_all _ fun τ => ?_)))
@@ -310,22 +321,24 @@ the tree-overlap value `(k + 1) / (r + 1)`. -/
 theorem sum_mul_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ) {α H : ℝ}
     {x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)} (hx : x ∈ comparisonBox[r, m, α, H])
-    (hmin : IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen)
+    (hmin : IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen)
       comparisonBox[r, m, α, H] x)
     (hhH : x.2.1 (Fin.last r) < H) {lam : Fin (r + 1) → ℝ} (hlam0 : 0 ≤ lam 0)
     (hlam_m : Monotone lam) {g : ℝ → ℝ} (hg : Measurable g)
     (hgl : ∀ k : Fin (r + 1), g (((k : ℕ) + 1 : ℝ) / (r + 1)) = lam k)
     {μ : Measure (ℕ → ℕ → ℝ × ℝ)} (hμ : μ =
-      cascadeOverlapLaw[N, r, ρ, ζ; f, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ)]) :
+      cascadeOverlapLaw[N, r, ρ, ζ; f, m₀, L, b; x.1, x.2.1, extend enum x.2.2 fun _ =>
+    (3 / 2 : ℝ)]) :
     ∑ i : Fin (r + 1), (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) *
         q i * lam i ≤ ∫ B, (B 0 1).1 * g (B 0 1).2 ∂μ := by
   have hder := hasDerivWithinAt_cascadeComparisonFunctional_h (ρ := ρ) (L := L) hN hζ0 hζ1 hmono hf
-    hC hb hb0 q S_q V_q δ enum pen hx.1.1 hx.2.1.1 hx.2.1.2.1
+    hC hm₀ hb hb0 q S_q V_q δ enum pen hx.1.1 hx.2.1.1 hx.2.1.2.1
     (abs_extend_perturbation_le_two enum fun i => hx.2.2 i (Set.mem_univ _)) hlam0 hlam_m
-  have hlocal : IsLocalMinOn (fun a => cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ
+  have hlocal : IsLocalMinOn (fun a => cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ
       enum pen (x.1, fun i => x.2.1 i + a * lam i, x.2.2)) (Set.Ici 0) 0 := by
     have hcont : Tendsto (fun a : ℝ => x.2.1 (Fin.last r) + a * lam (Fin.last r)) (𝓝[≥] 0)
         (𝓝 (x.2.1 (Fin.last r))) := by
@@ -339,7 +352,7 @@ theorem sum_mul_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ 
         hx.2.1.2.1.add (hlam_m.const_mul ha), haH.le⟩, hx.2.2⟩
     simpa using hmin hmem
   have hnonneg := hlocal.hasDerivWithinAt_Ici_nonneg hder
-  rw [integral_overlapArray_mul_comp_tree_eq hf x.1 x.2.1 b _ hg hgl hμ]
+  rw [integral_overlapArray_mul_comp_tree_eq hf m₀ x.1 x.2.1 b _ hg hgl hμ]
   linarith
 
 /-- **(5.7) for the tail directions** `λ = 1{· ≥ j}` (OpenAI, (5.20) before the limit): the tail
@@ -347,18 +360,20 @@ sum of `q` from `j` is at most the integral of `R₀₁ · 1{T₀₁ ≥ (j + 1)
 theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ) {α H : ℝ}
     {x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)} (hx : x ∈ comparisonBox[r, m, α, H])
-    (hmin : IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen)
+    (hmin : IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen)
       comparisonBox[r, m, α, H] x)
     (hhH : x.2.1 (Fin.last r) < H) (j : Fin (r + 1))
     {μ : Measure (ℕ → ℕ → ℝ × ℝ)} (hμ : μ =
-      cascadeOverlapLaw[N, r, ρ, ζ; f, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ)]) :
+      cascadeOverlapLaw[N, r, ρ, ζ; f, m₀, L, b; x.1, x.2.1, extend enum x.2.2 fun _ =>
+    (3 / 2 : ℝ)]) :
     ∑ i : Fin (r + 1), (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) *
         q i * (if j ≤ i then 1 else 0) ≤
       ∫ B, (B 0 1).1 * (if ((j.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0) ∂μ :=
-  sum_mul_le_integral_overlap_of_isMinOn hN hζ0 hζ1 hmono hf hC hb hb0 q S_q V_q δ enum pen hx
+  sum_mul_le_integral_overlap_of_isMinOn hN hζ0 hζ1 hmono hf hC hm₀ hb hb0 q S_q V_q δ enum pen hx
     hmin hhH (by split_ifs <;> norm_num) (fun a b hab => by
       split_ifs with h1 h2
       · exact le_rfl
@@ -374,22 +389,23 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
 energy of one fresh pattern. The left side is the time derivative (5.8) per spin. -/
 theorem integral_cascade_enrichedLogPartition_succ_sub_eq_freshPattern {r N : ℕ} {ζ : ℕ → ℝ}
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) (t : ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) :
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) (m₀ : (Fin N → ℤˣ) → ℝ) (t : ℝ) (h : Fin (r + 1) → ℝ)
+    (b u : ℕ × ℕ → ℝ) :
     ∫ u_c, ∫ n, ∫ ω,
-        (enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u (n + 1) ω -
-          enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω)
+        (enrichedLogPartition f configWeight[m₀, L, u_c] h b u (n + 1) ω -
+          enrichedLogPartition f configWeight[m₀, L, u_c] h b u n ω)
         ∂enrichedLaw[N, L, ρ] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ) =
       ∫ a, ∫ z, Real.log (∫ σ, Real.exp (f σ.1 z)
-          ∂enrichedGibbs[N, f, truncatedCascadeWeight L a.1, h, b, u, a.2.1, a.2.2]) ∂ρ
+          ∂enrichedGibbs[N, f, configWeight[m₀, L, a.1], h, b, u, a.2.1, a.2.2]) ∂ρ
         ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ])) := by
   let F : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
       (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳))) → ℝ := fun a =>
     ∫ z, Real.log (∫ σ, Real.exp (f σ.1 z)
-      ∂enrichedGibbs[N, f, truncatedCascadeWeight L a.1, h, b, u, a.2.1, a.2.2]) ∂ρ
+      ∂enrichedGibbs[N, f, configWeight[m₀, L, a.1], h, b, u, a.2.1, a.2.2]) ∂ρ
   have hf' : Measurable (uncurry fun (σ : (Fin N → ℤˣ) × L) z => f σ.1 z) :=
     measurable_from_prod_countable_right fun σ => hf σ.1
   have hFm : Measurable F := measurable_integral_log_integral_exp
-    (measurable_enrichedGibbs_uncurry (N := N) hf (measurable_truncatedCascadeWeight L) h b u) hf' ρ
+    (measurable_enrichedGibbs_uncurry (N := N) hf (measurable_configWeight m₀ L) h b u) hf' ρ
   have hFbd : ∀ a, |F a| ≤ C := fun a =>
     abs_integral_log_integral_exp_le hf' _ (fun σ => hC σ.1) ρ
   change _ = ∫ a, F a ∂_
@@ -399,7 +415,7 @@ theorem integral_cascade_enrichedLogPartition_succ_sub_eq_freshPattern {r N : �
   rw [integral_prod (fun q => F (u_c, q))
     (integrable_of_measurable_bound (hFm.comp measurable_prodMk_left) fun q => hFbd (u_c, q))]
   exact integral_congr_ae (ae_of_all _ fun n =>
-    integral_enrichedLogPartition_succ_sub_eq_freshPattern hf hC (truncatedCascadeWeight L u_c) h b
+    integral_enrichedLogPartition_succ_sub_eq_freshPattern hf hC configWeight[m₀, L, u_c] h b
       u n)
 
 /-- **The derivative of the comparison functional in the pattern density** (OpenAI, Lemma 5.3,
@@ -407,21 +423,22 @@ theorem integral_cascade_enrichedLogPartition_succ_sub_eq_freshPattern {r N : �
 theorem hasDerivAt_cascadeComparisonFunctional_t {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ)
     {x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)} (ht : 0 < x.1) (h0 : 0 ≤ x.2.1 0)
     (hm : Monotone x.2.1) {K : ℝ} (hu : ∀ p, |extend enum x.2.2 (fun _ => (3 / 2 : ℝ)) p| ≤ K) :
-    HasDerivAt (fun s => cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen
+    HasDerivAt (fun s => cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen
         (s, x.2.1, x.2.2))
       (V_q + δ - ∫ a, ∫ z,
         Real.log (∫ σ, Real.exp (f σ.1 z)
-          ∂enrichedGibbs[N, f, truncatedCascadeWeight L a.1, x.2.1, b,
+          ∂enrichedGibbs[N, f, configWeight[m₀, L, a.1], x.2.1, b,
             extend enum x.2.2 fun _ => (3 / 2 : ℝ), a.2.1, a.2.2]) ∂ρ
         ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ])))
       x.1 := by
   have hder := hasDerivAt_cascadeTruncatedMeanLogPartition_t (ρ := ρ) (L := L) hN hζ0 hζ1 hmono
-    hf hC h0 hm hb hb0 hu ht
-  rw [integral_cascade_enrichedLogPartition_succ_sub_eq_freshPattern hf hC] at hder
+    hf hC hm₀ h0 hm hb hb0 hu ht
+  rw [integral_cascade_enrichedLogPartition_succ_sub_eq_freshPattern hf hC m₀] at hder
   have h2 := ((hder.const_mul (-(N : ℝ)⁻¹)).add ((hasDerivAt_id x.1).mul_const (V_q + δ))).add_const
     (-(2 : ℝ)⁻¹ * ∑ i : Fin (r + 1),
         (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) * q i * x.2.1 i +
@@ -438,21 +455,22 @@ with `0 < x.1`, then `V_q + δ` is at most the mean fresh-pattern free-energy in
 theorem le_freshPattern_of_isMinOn_t {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {m₀ : (Fin N → ℤˣ) → ℝ}
+    (hm₀ : (∀ σ, 0 < m₀ σ) ∧ ∑ σ, m₀ σ = 1) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ) {α H : ℝ}
     {x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)} (hx : x ∈ comparisonBox[r, m, α, H])
-    (hmin : IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ enum pen)
+    (hmin : IsMinOn (cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ enum pen)
       comparisonBox[r, m, α, H] x)
     (ht0 : 0 < x.1) :
     V_q + δ ≤ ∫ a, ∫ z,
         Real.log (∫ σ, Real.exp (f σ.1 z)
-          ∂enrichedGibbs[N, f, truncatedCascadeWeight L a.1, x.2.1, b,
+          ∂enrichedGibbs[N, f, configWeight[m₀, L, a.1], x.2.1, b,
             extend enum x.2.2 fun _ => (3 / 2 : ℝ), a.2.1, a.2.2]) ∂ρ
         ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ])) := by
-  have hder := hasDerivAt_cascadeComparisonFunctional_t (ρ := ρ) (L := L) hN hζ0 hζ1 hmono hf hC hb
-    hb0 q S_q V_q δ enum pen ht0 hx.2.1.1 hx.2.1.2.1
+  have hder := hasDerivAt_cascadeComparisonFunctional_t (ρ := ρ) (L := L) hN hζ0 hζ1 hmono hf hC hm₀
+    hb hb0 q S_q V_q δ enum pen ht0 hx.2.1.1 hx.2.1.2.1
     (abs_extend_perturbation_le_two enum fun i => hx.2.2 i (Set.mem_univ _))
-  have hlocal : IsLocalMinOn (fun s => cascadeComparisonFunctional (N := N) ρ ζ L f b q S_q V_q δ
+  have hlocal : IsLocalMinOn (fun s => cascadeComparisonFunctional (N := N) ρ ζ L f m₀ b q S_q V_q δ
       enum pen (s, x.2.1, x.2.2)) (Set.Iic x.1) x.1 :=
     Filter.mem_of_superset (Ioc_mem_nhdsLE (sub_lt_self x.1 ht0)) fun s hs =>
       hmin ⟨⟨by linarith [hs.1], hs.2.trans hx.1.2⟩, hx.2.1, hx.2.2⟩

@@ -84,9 +84,9 @@ theorem measure_prod_le_add {α β : Type*} [MeasurableSpace α] [MeasurableSpac
           exact prob_le_one.trans le_self_add
         · exact (h x fun hE => hx (subset_toMeasurable μ E hE)).trans le_add_self
     _ = μ E + c := by
-        rw [lintegral_add_right _ measurable_const, lintegral_indicator_one
-          (measurableSet_toMeasurable _ _), measure_toMeasurable, lintegral_const, measure_univ,
-          mul_one]
+        rw [lintegral_add_right _ measurable_const,
+          lintegral_indicator_one (measurableSet_toMeasurable _ _), measure_toMeasurable]
+        simp
 
 /-- **Union bound for the complement of a rectangle.** For probability measures `μ` and `ν`,
 `(μ ⊗ ν) (s ×ˢ t)ᶜ ≤ μ sᶜ + ν tᶜ`, since `(s ×ˢ t)ᶜ = sᶜ ×ˢ univ ∪ univ ×ˢ tᶜ`. -/

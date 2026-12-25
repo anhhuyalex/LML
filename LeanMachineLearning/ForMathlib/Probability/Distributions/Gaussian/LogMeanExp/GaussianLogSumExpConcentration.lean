@@ -442,9 +442,9 @@ theorem integral_exp_mul_gibbs_average_trig
     exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
   simp only [hL, hR]
   rw [integral_const_mul, integral_finsetSum _ fun σ _ => (hi σ).1,
-    integral_finsetSum _ fun σ _ => integrable_finsetSum _ fun b _ => ((hi σ).2 b).const_mul _,
-    Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun σ _ => ?_
+    integral_finsetSum _ fun σ _ => integrable_finsetSum _ fun b _ => ((hi σ).2 b).const_mul _]
+  refine (Finset.mul_sum ..).trans ((Finset.sum_congr rfl fun σ _ => ?_).trans
+    (Finset.mul_sum ..).symm)
   rw [hibp σ, integral_finsetSum _ fun b _ => ((hi σ).2 b).const_mul _]
   simp only [integral_const_mul]
   ring

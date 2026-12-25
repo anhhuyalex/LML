@@ -99,7 +99,7 @@ private theorem norm_fderiv_comp_snd_smul_comp_fst_le (hF : Differentiable ℝ F
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
   rw [fderiv_comp_snd_smul_comp_fst_apply hF hZ hZs hH]
   refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, norm_smul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+  simp only [norm_smul, norm_mul, Real.norm_eq_abs]
   calc |H (Z p.2)| * ‖fderiv ℝ F p.1 v.1‖ + |H' (Z p.2)| * ‖fderiv ℝ Z p.2 v.2‖ * ‖F p.1‖
       ≤ M * (‖fderiv ℝ F p.1‖ * ‖v‖) + M' * (‖fderiv ℝ Z p.2‖ * ‖v‖) * ‖F p.1‖ := by
         gcongr

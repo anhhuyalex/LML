@@ -64,12 +64,12 @@ theorem integral_spin_diff_sq {ι : Type*} [Fintype ι] (Y : ℝ) (x y : ι)
       have hb := Int.units_cast_sq (R := ℝ) b
       nlinarith [ha, hb]
     simp_rw [hsq]
-    rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const,
-      probReal_univ, smul_eq_mul, one_mul, integral_const_mul,
+    rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul,
       integral_count_tilted_units_int_eq_tanh]
+    simp only [integral_const, probReal_univ, one_smul]
   simp_rw [hin]
-  rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const, probReal_univ,
-    smul_eq_mul, one_mul]
+  rw [integral_sub Integrable.of_finite Integrable.of_finite]
+  simp only [integral_const, probReal_univ, one_smul]
   have hm : (∫ a : ℤˣ, 2 * (a : ℝ) * Real.tanh Y
       ∂Measure.count.tilted (fun s : ℤˣ => (s : ℝ) * Y)) = 2 * Real.tanh Y ^ 2 := by
     simp_rw [mul_assoc]

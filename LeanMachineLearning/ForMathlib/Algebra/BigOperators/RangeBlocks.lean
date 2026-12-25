@@ -27,7 +27,10 @@ theorem sum_range_mul_div {A : Type*} [AddCommMonoid A] {M : ℕ} (hM : 0 < M) (
     have h : ∑ i ∈ range M, g ((M * N + i) / M) = ∑ _i ∈ range M, g N :=
       sum_congr rfl fun i hi => by
         rw [Nat.mul_add_div hM, Nat.div_eq_of_lt (mem_range.1 hi), add_zero]
-    rw [mul_add_one, sum_range_add, ih, sum_range_succ, nsmul_add, h]
-    simp
+    calc ∑ q ∈ range (M * (N + 1)), g (q / M)
+        = ∑ q ∈ range (M * N), g (q / M) + ∑ i ∈ range M, g ((M * N + i) / M) := by
+          rw [mul_add_one, sum_range_add]
+      _ = M • ∑ p ∈ range N, g p + M • g N := by rw [ih, h, sum_const, card_range]
+      _ = _ := by rw [sum_range_succ, nsmul_add]
 
 end Finset

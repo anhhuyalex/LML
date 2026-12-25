@@ -184,13 +184,14 @@ The measurability is needed so that the probability bound of Lemma~\ref{lem:ntk:
 
 \begin{lemma}[Gaussian small-ball estimate]\label{lem:ntkhelp:smallBall}
   \uses{lem:ntkhelp:rowProjection}
-  \lean{NTK.gaussianReal_Icc_bound}
+  \lean{TauCeti.Probability.gaussianReal_Icc_neg_le}
   \leanok
 \litsource{Telgarsky, proof of Lemma~4.2, the display for $\Pr[P_j=1]$, with variance $v$}
 Let $v>0$ and $a\ge0$. For $Z\sim\mathcal N(0,v)$,
 \[
-  \Pr\bigl[|Z|\le a\bigr]\le\frac{2a}{\sqrt{2\pi v}} .
+  \Pr\bigl[|Z|\le a\bigr]\le\frac{2a}{\sqrt{2\pi v}}=\sqrt{\frac{2}{\pi v}}\,a .
 \]
+Tau Ceti contains this estimate, for every $a\in\mathbb R$ and any mean.
 \end{lemma}
 
 \begin{proof}
@@ -219,31 +220,63 @@ $\beta\ge|\sigma''(0)|\ge0$. By Taylor's theorem with Lagrange remainder, $\sigm
 This is the pointwise estimate used in the proof of Proposition~\ref{prop:ntk:smoothLinearization}.
 
 \begin{lemma}[Pointwise and summed ReLU linearization error]\label{lem:ntkhelp:reluError}
-  \uses{def:ntkhelp:badSets, def:ntk:linearization, def:ntkr:relu, lem:ntk:signPreserved}
-  \lean{NTK.relu_linearization_error_le, NTK.relu_eval_sub_linearization_eq, NTK.sum_eq_sum_badSet,
-        NTK.relu_error_sum_le}
+  \uses{def:ntk:linearization, def:ntkr:relu}
+  \lean{NTK.relu_linearization_error_le, NTK.relu_eval_sub_linearization_eq, NTK.relu_error_sum_le}
   \leanok
 \litsource{Telgarsky, proof of Lemma~4.1, part~1}
 Let $e_j(W):=a_j\,\mathrm{relu}(w_j\cdot x)-a_j\,\mathrm{relu}'(w_{0,j}\cdot x)\,(w_j\cdot x)$ be the per-neuron linearization error of the ReLU network with outer layer $|a_j|\le1$.
 \begin{enumerate}
   \item For real $a,b$: $\bigl|\mathrm{relu}(a)-\mathrm{relu}'(b)\,a\bigr|\le|a-b|$.
   \item $f(x;W)-f_0(x;W)=\dfrac1{\sqrt m}\sum_{j=1}^me_j(W)$.
-  \item If $e_j(W)=0$ for all $j\notin\texttt{badSet}(\tau,\tau,x,W,W_0)$, then $\sum_{j=1}^me_j(W)=\sum_{j\in\texttt{badSet}}e_j(W)$.
   \item For every index set $S\subseteq[m]$,
   $\Bigl|\sum_{j\in S}e_j(W)\Bigr|\le\sum_{j\in S}\bigl|(w_j-w_{0,j})\cdot x\bigr|$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-  \uses{lem:ntk:signPreserved}
   \leanok
 (1) If $b\ge0$, then $\mathrm{relu}'(b)=1$ and $\mathrm{relu}(a)-a=\max(-a,0)$, which is $0$ if $a\ge0$ and $-a\le b-a=|a-b|$ if $a<0\le b$. If $b<0$, then $\mathrm{relu}'(b)=0$ and $\mathrm{relu}(a)=\max(a,0)$ is $0$ if $a\le0$ and $a\le a-b=|a-b|$ if $a>0>b$.
 (2) By Lemma~\ref{lem:ntkhelp:reluLinearization}, $f_0(x;W)=m^{-1/2}\sum_ja_j\,\mathrm{relu}'(w_{0,j}\cdot x)(w_j\cdot x)$, while $f(x;W)=m^{-1/2}\sum_ja_j\,\mathrm{relu}(w_j\cdot x)$; subtract.
-(3) Split $\sum_{j\le m}=\sum_{j\in\texttt{badSet}}+\sum_{j\notin\texttt{badSet}}$ and the second sum vanishes termwise.
-(4) By (1) with $a=w_j\cdot x$, $b=w_{0,j}\cdot x$, and $|a_j|\le1$, $|e_j|\le|a_j|\,|(w_j-w_{0,j})\cdot x|\le|(w_j-w_{0,j})\cdot x|$; apply the triangle inequality.
+(3) By (1) with $a=w_j\cdot x$, $b=w_{0,j}\cdot x$, and $|a_j|\le1$, $|e_j|\le|a_j|\,|(w_j-w_{0,j})\cdot x|\le|(w_j-w_{0,j})\cdot x|$; apply the triangle inequality.
 \end{proof}
 
-Statement (3) is where Lemma~\ref{lem:ntk:signPreserved} enters: outside the bad set, the sign of $w_j\cdot x$ equals that of $w_{0,j}\cdot x$, so the ReLU is exactly linear along the relevant segment and $e_j=0$. Statement (4) is the bound of Lemma~\ref{lem:ntk:csBound} before Cauchy--Schwarz.
+Statement (3) is the bound of Lemma~\ref{lem:ntk:csBound} before Cauchy--Schwarz.
+
+\begin{lemma}[Linearization error from the neurons that change sign]\label{lem:ntkhelp:signChanges}
+  \uses{def:ntk:linearization, def:ntkr:relu}
+  \lean{NTK.abs_evalSingle_relu_sub_linearization_le, NTK.evalSingle_relu_eq_linearization}
+  \leanok
+\litsource{Telgarsky, proof of Lemma~4.1, there for the sets $S$ and $S_4$ and with the numerical bounds on their size}
+Let $|a_j|\le1$ for all $j$, let $\|x\|\le1$, and let $V,W\in\mathbb R^{m\times d}$ be any two weight matrices with $\|V-W\|_{\mathrm F}\le D$. Let $S\subseteq[m]$ contain every $j$ for which exactly one of $v_j\cdot x\ge0$ and $w_j\cdot x\ge0$ holds. Then the ReLU network at $V$ and its linearization $f_W$ at $W$ satisfy
+\[
+  \bigl|f(x;V)-f_W(x;V)\bigr|\le\frac{D}{\sqrt m}\sqrt{|S|} .
+\]
+If $x=0$, $m=0$ or $V=W$, then $f(x;V)=f_W(x;V)$, without a condition on $a$.
+\end{lemma}
+
+\begin{proof}
+  \uses{lem:ntkhelp:reluError, lem:ntk:signPreserved, lem:ntk:csBound}
+  \leanok
+If $v_j\cdot x$ and $w_j\cdot x$ have the same sign, then $\mathrm{relu}(v_j\cdot x)=\mathrm{relu}'(w_j\cdot x)(v_j\cdot x)$, so the error of neuron $j$ is zero. The sum in Lemma~\ref{lem:ntkhelp:reluError}(2) is therefore a sum over $S$. Apply Lemma~\ref{lem:ntkhelp:reluError}(3) and the Cauchy--Schwarz bound of Lemma~\ref{lem:ntk:csBound}.
+\end{proof}
+
+Both inequalities of Lemma~\ref{lem:ntk:reluLinearization} follow from this statement: the first with the pair $W,W_0$ and the second with the pair $V,W$. What remains is a bound on $|S|$.
+
+\begin{lemma}[Linearization error of a general activation]\label{lem:ntkhelp:errorSum}
+  \uses{def:ntk:shallowNetwork, def:ntk:linearization}
+  \lean{NTK.evalSingle_sub_linearization}
+  \leanok
+\litsource{Telgarsky, proof of Proposition~4.1, the first step of the second display}
+For all functions $\sigma,\sigma':\mathbb R\to\mathbb R$, all $a$, $x$ and all weight matrices $W,W_0$,
+\[
+  f(x;W)-f_0(x;W)=\frac1{\sqrt m}\sum_{j=1}^ma_j\bigl[\sigma(w_j\cdot x)-\sigma(w_{0,j}\cdot x)-\sigma'(w_{0,j}\cdot x)(w_j-w_{0,j})\cdot x\bigr].
+\]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+Subtract the formula of Definition~\ref{def:ntk:linearization} from the definition of the network.
+\end{proof}
 
 \begin{lemma}[Frobenius norms]\label{lem:ntkhelp:frob}
   \lean{NTK.sqrt_sum_sq_eq_zero, NTK.frob_sub_le}
@@ -261,8 +294,7 @@ The second statement is used for the second inequality of Lemma~\ref{lem:ntk:rel
 
 \begin{lemma}[The arithmetic behind the exponent $m^{-1/6}$]\label{lem:ntkhelp:arithmetic}
   \uses{lem:ntk:cardLargePerturb, lem:ntk:signConcentration}
-  \lean{Real.sqrt_add_le_add_sqrt, NTK.m_pow_bound, NTK.sqrt_B_pow, NTK.sqrt_m_pow, NTK.sqrt_sqrt_m_pow,
-        NTK.reluLinearization_algebraic_bound}
+  \lean{Real.sqrt_add_le_add_sqrt, NTK.reluLinearization_algebraic_bound}
   \leanok
 \litsource{Telgarsky, proof of Lemma~4.1, part~1, last two lines}
 Let $m\ge1$, $B\ge0$ and $\delta\in(0,1)$, and set $L:=\ln(1/\delta)$,
@@ -273,7 +305,7 @@ Then
 \[
   \frac B{\sqrt m}\sqrt S\ \le\ \frac{2B^{4/3}+B\,L^{1/4}}{m^{1/6}} .
 \]
-The following elementary facts are used: $\sqrt{x+y}\le\sqrt x+\sqrt y$ for $x,y\ge0$; $m^{-1/4}\le m^{-1/6}$; $\sqrt{B^{2/3}}=B^{1/3}$; $\sqrt{m^{-1/3}}=m^{-1/6}$; $\sqrt{\sqrt{1/(2m)}}=(2m)^{-1/4}$.
+The proof uses $\sqrt{x+y}\le\sqrt x+\sqrt y$ for $x,y\ge0$.
 \end{lemma}
 
 \begin{proof}

@@ -147,81 +147,34 @@ theorem iteratedDerivWithin_skCavityPathMean_zero_old_pairs (N m n : ℕ) (β q 
           ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
             (∑ i : Fin N, (σ (p r).val.1 i.castSucc : ℝ) *
               (σ (p r).val.2 i.castSucc : ℝ)) - q)) := by
-  let R := skCavityIterReplicaCount m n
   let ι := skCavityIterOldEmbedding m n
-  let pm := fun v => (ι (pairMap v).1, ι (pairMap v).2)
-  let Fc := fun c (ρ : Fin R → Fin N → ℤˣ) => F (fun r => ρ (ι r)) *
-    ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
-      (∑ i : Fin N, (ρ (skCavityChoiceEndpoints m n c r).1 i : ℝ) *
-        (ρ (skCavityChoiceEndpoints m n c r).2 i : ℝ)) - q)
-  let G := fun c (σ : Fin R → Fin (N + 1) → ℤˣ) => Fc c (fun r i => σ r i.castSucc) *
-    (∏ v : Fin (2 * m), ((σ (pm v).1 (Fin.last N) : ℝ) -
-      (σ (pm v).2 (Fin.last N) : ℝ))) *
-    (∏ r : Fin m, (σ (skCavityChoiceEndpoints m n c r).1 (Fin.last N) : ℝ) *
-      (σ (skCavityChoiceEndpoints m n c r).2 (Fin.last N) : ℝ)) *
-    fhat (fun r => σ (ι r) (Fin.last N))
-  rw [iteratedDerivWithin_skCavityPathMean N m β q h hq n _ 0 ⟨le_rfl, zero_le_one⟩]
-  have hkernel : skCavityIterKernel N β q m n (fun σ =>
-      F (fun r i => σ r i.castSucc) *
-        (∏ v : Fin (2 * m), ((σ (pairMap v).1 (Fin.last N) : ℝ) -
-          (σ (pairMap v).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N))) =
-      fun σ => ∑ c, ((β ^ 2) ^ m * skCavityChoiceWeight m n c) * G c σ := by
-    funext σ
-    rw [skCavityIterKernel_eq_choice_sum, mul_sum]
-    apply sum_congr rfl
-    intro c _
-    simp only [G, Fc, pm, ι, skCavityPathKernel, dotProduct,
-      prod_mul_distrib, prod_const, card_univ, Fintype.card_fin]
-    ring
-  rw [hkernel, skCavityPathMean_finset_sum]
-  simp_rw [mul_assoc]
-  rw [← mul_sum]
-  congr 1
-  have hd : ∀ u v, u ≠ v → (pm u).1 ≠ (pm v).1 ∧ (pm u).1 ≠ (pm v).2 ∧
-      (pm u).2 ≠ (pm v).1 ∧ (pm u).2 ≠ (pm v).2 := by
-    intro u v huv
-    obtain ⟨h1, h2, h3, h4⟩ := hdisj u v huv
-    exact ⟨ι.injective.ne h1, ι.injective.ne h2, ι.injective.ne h3, ι.injective.ne h4⟩
-  have ho (v) : 2 * m ≤ (pm v).1.val ∧ 2 * m ≤ (pm v).2.val := by
-    simp only [pm, ι, skCavityIterOldEmbedding_val]
+  have hold (v) : 2 * m ≤ (ι (pairMap v).1).val ∧ 2 * m ≤ (ι (pairMap v).2).val := by
+    simp only [ι, skCavityIterOldEmbedding_val]
     omega
-  have hf : ∀ (ε : Fin R → ℤˣ) i t,
-      i ∈ (univ : Finset (Fin (2 * m))).biUnion (fun v => {(pm v).1, (pm v).2}) →
-      fhat (fun r => Function.update ε i t (ι r)) = fhat (fun r => ε (ι r)) := by
-    intro ε i t hi
-    simp only [mem_biUnion, mem_insert, mem_singleton] at hi
-    obtain ⟨v, _, hi | hi⟩ := hi
-    all_goals
-      subst i
-      change fhat ((Function.update ε (ι _) t) ∘ ι) = _
-      rw [Function.update_comp_eq_of_injective ε ι.injective]
-      apply hfhat
-      exact mem_biUnion.mpr ⟨v, mem_univ _, by simp⟩
-  rw [show (∑ c, skCavityChoiceWeight m n c *
-      skCavityPathMean N R β q h 0 (G c)) = _ from
-    skCavityPathMean_zero_choice_sum N m n β q h pm hd ho Fc
-      (fun ε => fhat (fun r => ε (ι r))) hf]
-  apply sum_congr rfl
-  intro p _
-  dsimp only [G, Fc, pm]
-  simp only [skCavityChoiceEndpoints_old]
-  let H : (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun τ =>
-    F (fun r i => τ r i.castSucc) *
-      (∏ v : Fin (2 * m), ((τ (pairMap v).1 (Fin.last N) : ℝ) -
-        (τ (pairMap v).2 (Fin.last N) : ℝ))) *
-      (∏ r : Fin m, (τ (p r).val.1 (Fin.last N) : ℝ) *
-        (τ (p r).val.2 (Fin.last N) : ℝ)) * fhat (fun r => τ r (Fin.last N)) *
-      ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
-        (∑ i : Fin N, (τ (p r).val.1 i.castSucc : ℝ) *
-          (τ (p r).val.2 i.castSucc : ℝ)) - q)
-  calc
-    _ = skCavityPathMean N R β q h 0 (fun σ => H (fun r => σ (ι r))) := by
-      congr 1
-      funext σ
-      dsimp only [H, ι]
-      ring
-    _ = _ := by
-      simpa only [H, mul_assoc] using skCavityPathMean_comp_injective N β q h 0 ι.injective H
+  have key := skCavityPathMean_zero_choice_sum N m n β q h
+    (fun v => (ι (pairMap v).1, ι (pairMap v).2))
+    (fun u v huv => (hdisj u v huv).imp ι.injective.ne
+      (.imp ι.injective.ne (.imp ι.injective.ne ι.injective.ne))) hold
+    (fun c ρ => F (fun r => ρ (ι r)) * ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
+      (∑ i : Fin N, (ρ (skCavityChoiceEndpoints m n c r).1 i : ℝ) *
+        (ρ (skCavityChoiceEndpoints m n c r).2 i : ℝ)) - q))
+    (fun ε => fhat (fun r => ε (ι r)))
+    (Finset.apply_update_comp_eq_of_mem_biUnion_pairs ι.injective univ pairMap fhat hfhat)
+  have hder := iteratedDerivWithin_skCavityPathMean_eq_choice_sum N m n β q h hq F
+    (fun ε => (∏ v : Fin (2 * m), ((ε (pairMap v).1 : ℝ) - (ε (pairMap v).2 : ℝ))) * fhat ε)
+    0 ⟨le_rfl, zero_le_one⟩
+  simp only [← mul_assoc] at hder
+  refine hder.trans (congrArg ((β ^ 2) ^ m * ·) ?_)
+  refine Eq.trans (sum_congr rfl fun c _ => ?_) (key.trans (sum_congr rfl fun p _ => ?_))
+  · refine congrArg (skCavityChoiceWeight m n c * ·)
+      (congrArg (skCavityPathMean N _ β q h 0) (funext fun σ => ?_))
+    simp only [ι]
+    ring
+  · simp only [skCavityChoiceEndpoints_old]
+    rw [← skCavityPathMean_comp_injective N β q h 0 ι.injective]
+    refine congrArg (skCavityPathMean N _ β q h 0) (funext fun σ => ?_)
+    simp only [ι]
+    ring
 
 /-- Group the original-pair sum by its unique pairing and derivative ordering. Membership
 in a group is an explicit incidence relation; zero terms require no arbitrary classification. -/

@@ -246,8 +246,12 @@ theorem exact_conditional_normality_layer (n n' m : ℕ) (H : Fin n → Fin m �
     funext p
     simp only [dotProduct, hu_def, Finset.mul_sum]
     exact Finset.sum_congr rfl fun k _ => by ring
-  rw [hmap_eq, ← Measure.map_map hF2_meas hF1_meas, hF1_def, map_toLp_dotProduct_pi_pi_gaussianReal,
-    multivariateGaussian_pi_eq_kronecker n' m _ hΦ_pos, hΦ_eq]
+  calc _ = Measure.map F2 (Measure.map F1
+        (Measure.pi fun _ : Fin n' => Measure.pi fun _ : Fin n => gaussianReal 0 1)) := by
+        rw [hmap_eq, Measure.map_map hF2_meas hF1_meas]
+    _ = _ := by
+        rw [hF1_def, map_toLp_dotProduct_pi_pi_gaussianReal,
+          multivariateGaussian_pi_eq_kronecker n' m _ hΦ_pos, hΦ_eq]
 
 end LayerByLayerConditionalGaussian
 
@@ -410,9 +414,7 @@ lemma memLp_activation_product_of_polynomial_growth
       (multivariateGaussian 0 K) :=
     memLp_activation_coordinate_of_polynomial_growth_of_nat m K φ hφ_meas C hC p 4 hp
       hφ_growth β
-  change MemLp ((fun z : EuclideanSpace ℝ (Fin m) => φ (z.ofLp α)) *
-    fun z : EuclideanSpace ℝ (Fin m) => φ (z.ofLp β)) 2 (multivariateGaussian 0 K)
-  exact hα.mul (r := (2 : ℝ≥0∞)) hβ
+  exact hα.fun_mul hβ
 
 /-- **Conditional empirical covariance propagation.**  For an i.i.d. sequence of conditional
 preactivation vectors with law `𝒩(0, K)`, the empirical activated covariance converges in

@@ -133,63 +133,32 @@ theorem integral_gibbs_skHamiltonian_eq_pair (hN : 0 < N) (n : ℕ) (β h : ℝ)
     ∫ g : FinPairs N → ℝ, ∫ σ, Θ σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
         (skGibbsEnergy N (Real.sqrt 2 * β) h g))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  obtain ⟨Ψ, hΨ⟩ : ∃ Ψ : ((Fin N → ℤˣ) → ℝ) → ℝ, Ψ = fun U => ∫ σ, Θ σ ∂(Measure.pi fun _ :
-      Fin n => Measure.count.tilted (fun a : Fin N → ℤˣ => β * U a + h * ∑ i, ((a i : ℤ) : ℝ))) :=
-    ⟨_, rfl⟩
-  have hΨm : Measurable Ψ := by
-    rw [hΨ]
-    exact measurable_integral_pi_count_tilted (R := Fin n)
-      (g := fun (U : (Fin N → ℤˣ) → ℝ) (a : Fin N → ℤˣ) => β * U a + h * ∑ i, ((a i : ℤ) : ℝ))
-      (fun a => by fun_prop) (fun σ => measurable_const)
-  obtain ⟨Φ, hΦ⟩ : ∃ Φ : (FinPairs N → ℝ) → ℝ, Φ = fun g => ∫ σ, Θ σ ∂(Measure.pi fun _ :
-      Fin n => Measure.count.tilted (skGibbsEnergy N (Real.sqrt 2 * β) h g)) := ⟨_, rfl⟩
-  have hΦm : Measurable Φ := by
-    rw [hΦ]
-    exact measurable_integral_pi_count_tilted (R := Fin n)
-      (g := fun (g : FinPairs N → ℝ) (a : Fin N → ℤˣ) => skGibbsEnergy N (Real.sqrt 2 * β) h g a)
-      (fun a => measurable_skGibbsEnergy N _ h a) (fun σ => measurable_const)
+  let Ψ : ((Fin N → ℤˣ) → ℝ) → ℝ := fun U => ∫ σ, Θ σ ∂(Measure.pi fun _ : Fin n =>
+    Measure.count.tilted (fun a : Fin N → ℤˣ => β * U a + h * ∑ i, ((a i : ℤ) : ℝ)))
+  have hΨm : Measurable Ψ := measurable_integral_pi_count_tilted (R := Fin n)
+    (g := fun (U : (Fin N → ℤˣ) → ℝ) (a : Fin N → ℤˣ) => β * U a + h * ∑ i, ((a i : ℤ) : ℝ))
+    (fun a => by fun_prop) (fun σ => measurable_const)
   have hHm : Measurable fun (G : Fin N → Fin N → ℝ) (σ : Fin N → ℤˣ) => H G σ := by
     refine measurable_pi_iff.2 fun σ => ?_
     simp only [hH, dotProduct, Matrix.mulVec]
     fun_prop
-  have hL : ∀ G : Fin N → Fin N → ℝ, ∫ σ, Θ σ ∂(Measure.pi fun _ : Fin n =>
-      Measure.count.tilted (fun a : Fin N → ℤˣ => β * H G a + h * ∑ i, ((a i : ℤ) : ℝ))) =
-      Ψ (fun a => H G a) := fun G => by rw [hΨ]
-  have hR : ∀ g : FinPairs N → ℝ, ∫ σ, Θ σ ∂(Measure.pi fun _ : Fin n =>
-      Measure.count.tilted (skGibbsEnergy N (Real.sqrt 2 * β) h g)) = Φ g := fun g => by
-    rw [hΦ]
-  simp_rw [hL, hR]
-  rw [← integral_map hHm.aemeasurable hΨm.aestronglyMeasurable,
-    map_skHamiltonian_eq_pair H hH hN]
-  have hUm : Measurable fun (q : (FinPairs N → ℝ) × (Unit → ℝ)) (σ : Fin N → ℤˣ) =>
-      Real.sqrt 2 * (Real.sqrt N)⁻¹ * ∑ p : FinPairs N,
-        q.1 p * (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + q.2 () := by
-    refine measurable_pi_iff.2 fun σ => ?_
-    fun_prop
-  rw [integral_map hUm.aemeasurable hΨm.aestronglyMeasurable]
-  have hpt : ∀ q : (FinPairs N → ℝ) × (Unit → ℝ), Ψ (fun σ => Real.sqrt 2 * (Real.sqrt N)⁻¹ *
+  refine (integral_map hHm.aemeasurable hΨm.aestronglyMeasurable).symm.trans ?_
+  rw [map_skHamiltonian_eq_pair H hH hN, integral_map (measurable_pi_iff.2 fun σ => by
+    fun_prop).aemeasurable hΨm.aestronglyMeasurable]
+  -- the constant Gaussian cancels
+  have hpt (q : (FinPairs N → ℝ) × (Unit → ℝ)) : Ψ (fun σ => Real.sqrt 2 * (Real.sqrt N)⁻¹ *
       ∑ p : FinPairs N, q.1 p * (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + q.2 ()) =
-        Φ q.1 := by
-    intro q
-    rw [hΨ, hΦ]
-    beta_reduce
-    have : (fun a : Fin N → ℤˣ => β * (Real.sqrt 2 * (Real.sqrt N)⁻¹ *
-        ∑ p : FinPairs N, q.1 p * (((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) + q.2 ()) +
-          h * ∑ i, ((a i : ℤ) : ℝ)) =
-        fun a => skGibbsEnergy N (Real.sqrt 2 * β) h q.1 a + β * q.2 () := by
-      funext a
-      simp only [skGibbsEnergy]
-      have : ∑ p : FinPairs N, q.1 p * (((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) =
-          ∑ p : FinPairs N, q.1 p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ) :=
-        Finset.sum_congr rfl fun p _ => by ring
-      rw [this]
-      ring
-    rw [this]
-    exact integral_pi_count_tilted_add_const _ _ _
-  simp_rw [hpt]
-  rw [← integral_map measurable_fst.aemeasurable hΦm.aestronglyMeasurable,
-    Measure.map_fst_prod]
-  simp
+        ∫ σ, Θ σ ∂(Measure.pi fun _ : Fin n =>
+          Measure.count.tilted (skGibbsEnergy N (Real.sqrt 2 * β) h q.1)) := by
+    rw [← integral_pi_count_tilted_add_const _ (β * q.2 ())]
+    refine congrArg (fun f : (Fin N → ℤˣ) → ℝ => ∫ σ, Θ σ ∂(Measure.pi fun _ : Fin n =>
+      Measure.count.tilted f)) (funext fun a => ?_)
+    simp only [skGibbsEnergy, mul_assoc]
+    ring
+  simp only [hpt]
+  exact integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun g : FinPairs N → ℝ =>
+    ∫ σ, Θ σ ∂(Measure.pi fun _ : Fin n =>
+      Measure.count.tilted (skGibbsEnergy N (Real.sqrt 2 * β) h g))
 
 end Gibbs
 

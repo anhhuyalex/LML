@@ -351,7 +351,7 @@ private theorem lintegral_gaussianObsTilt_mixture {ρ : ℝ} {Δ : ℝ≥0} (hΔ
   set lik : (ι → ℝ) → ℝ → ℝ≥0∞ := fun y x =>
     ENNReal.ofReal (exp (x * (∑ i : ι, y i) / Δ - (Fintype.card ι : ℝ) * x ^ 2 / (2 * Δ)))
   have hlik_y : Measurable (lik y) :=
-    (measurable_uncurry_gaussianObsTilt Δ).comp measurable_prodMk_left
+    (measurable_uncurry_gaussianObsTilt Δ).comp (f := fun x => (y, x)) measurable_prodMk_left
   have hdir : ∫⁻ a in A, lik y a ∂Measure.dirac 0 = A.indicator 1 0 := by
     rw [← lintegral_indicator hA, lintegral_dirac' _ (hlik_y.indicator hA)]
     by_cases h0 : (0 : ℝ) ∈ A <;> simp [h0, lik]

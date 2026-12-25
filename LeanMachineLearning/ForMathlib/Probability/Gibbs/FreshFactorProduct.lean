@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -35,12 +36,6 @@ namespace MeasureTheory
 
 variable {A V : Type*} [Fintype A] [MeasurableSpace V]
 
-/-- The Gibbs weights `exp E / ∑ exp E` are nonnegative and sum to one. -/
-theorem gibbsWeight_nonneg_sum_eq_one [Nonempty A] (E : A → ℝ) :
-    (∀ σ, 0 ≤ exp (E σ) / ∑ τ, exp (E τ)) ∧ ∑ σ, exp (E σ) / ∑ τ, exp (E τ) = 1 := by
-  have hZ : 0 < ∑ σ, exp (E σ) := sum_pos (fun σ _ => exp_pos _) univ_nonempty
-  exact ⟨fun σ => div_nonneg (exp_pos _).le hZ.le, by rw [← Finset.sum_div, div_self hZ.ne']⟩
-
 /-- `log ∑ exp (E + ψ) - log ∑ exp E` is the log of the Gibbs average of `exp ψ`. -/
 theorem log_sum_exp_add_sub [Nonempty A] (E ψ : A → ℝ) :
     log (∑ σ, exp (E σ + ψ σ)) - log (∑ σ, exp (E σ)) =
@@ -53,6 +48,29 @@ theorem log_sum_exp_add_sub [Nonempty A] (E ψ : A → ℝ) :
     refine sum_congr rfl fun σ _ => ?_
     rw [exp_add]; ring
   rw [← this, Real.log_div hN.ne' hZ.ne']
+
+omit [MeasurableSpace V] in
+/-- The log of the Gibbs average of `exp ψ` is at most `S` in absolute value if `|ψ| ≤ S`. -/
+theorem abs_log_sum_gibbsWeight_mul_exp_le [Nonempty A] (E : A → ℝ) {ψ : A → ℝ} {S : ℝ}
+    (hψ : ∀ σ, |ψ σ| ≤ S) :
+    |log (∑ σ, (exp (E σ) / ∑ τ, exp (E τ)) * exp (ψ σ))| ≤ S := by
+  rw [← log_sum_exp_add_sub]
+  simpa [add_comm] using abs_log_sum_exp_sub_le_of_forall E ψ 0 (by simpa using hψ)
+
+/-- **The log of the Gibbs average of `exp ψ` is jointly integrable** for a random energy
+`E(ω, ·)` and an independent random function `ψ(t, ·)` with an integrable bound `S(t)`. -/
+theorem integrable_log_sum_gibbsWeight_mul_exp [Nonempty A] {T : Type*} [MeasurableSpace T]
+    {P : Measure V} [IsFiniteMeasure P] {ν : Measure T} [SFinite ν] {E : V → A → ℝ}
+    (hE : ∀ σ, Measurable fun v => E v σ) {ψ : T → A → ℝ} (hψm : ∀ σ, Measurable fun t => ψ t σ)
+    {S : T → ℝ} (hS : Integrable S ν) (hψ : ∀ t σ, |ψ t σ| ≤ S t) :
+    Integrable (fun z : V × T =>
+      log (∑ σ, (exp (E z.1 σ) / ∑ τ, exp (E z.1 τ)) * exp (ψ z.2 σ))) (P.prod ν) := by
+  have hEm (σ : A) : Measurable fun z : V × T => exp (E z.1 σ) :=
+    ((hE σ).comp measurable_fst).exp
+  exact Integrable.mono' (hS.comp_snd P) (Finset.measurable_sum _ fun σ _ =>
+    ((hEm σ).div (Finset.measurable_sum _ fun τ _ => hEm τ)).mul
+      ((hψm σ).comp measurable_snd).exp).log.aestronglyMeasurable
+    (ae_of_all _ fun z => abs_log_sum_gibbsWeight_mul_exp_le _ (hψ z.2))
 
 omit [MeasurableSpace V] in
 /-- The logarithm of a probability average of positive numbers is bounded by the sum of their
@@ -140,6 +158,38 @@ theorem integrable_log_one_add_mul_prod_sum (Pz : Measure (ℝ × V)) (r g : J �
     (prod_sum_mul_eq_sum_prod_mul_prod (fun j s => r j s v) (fun j s => g j s v)).symm
   simp_rw [e] at h
   exact h
+
+/-- The variant of `integrable_log_one_add_mul_prod_sum` in which the factor `j₀` is the value
+`g_{j₀}(s₀)` at a point instead of an average: if `1 + b ∏_j g_j(s_j) > 0` almost surely and
+`log (1 + b ∏_j g_j(s_j))` is integrable for every `s : J → S`, then the same holds for
+`g_{j₀}(s₀) ∏_{j ≠ j₀} ∑_s r_j(s) g_j(s)`. -/
+theorem integrable_log_one_add_mul_mul_prod_erase_sum [DecidableEq J] (Pz : Measure (ℝ × V))
+    (r g : J → S → V → ℝ) (hr0 : ∀ j s v, 0 ≤ r j s v) (hr1 : ∀ j v, ∑ s, r j s v = 1)
+    (hrm : ∀ j s, Measurable (r j s)) (hgm : ∀ j s, Measurable (g j s))
+    (hpos : ∀ᵐ z ∂Pz, ∀ s : J → S, 0 < 1 + z.1 * ∏ j, g j (s j) z.2)
+    (hint : ∀ s : J → S, Integrable (fun z : ℝ × V => log (1 + z.1 * ∏ j, g j (s j) z.2)) Pz)
+    (j₀ : J) (s₀ : S) :
+    (∀ᵐ z ∂Pz, 0 < 1 + z.1 *
+        (g j₀ s₀ z.2 * ∏ j ∈ univ.erase j₀, ∑ s, r j s z.2 * g j s z.2)) ∧
+      Integrable (fun z : ℝ × V => log (1 + z.1 *
+        (g j₀ s₀ z.2 * ∏ j ∈ univ.erase j₀, ∑ s, r j s z.2 * g j s z.2))) Pz := by
+  classical
+  have h := integrable_log_one_add_mul_prod_sum Pz
+    (Function.update r j₀ fun s _ => if s = s₀ then 1 else 0) g
+    (fun j s v => by
+      rcases eq_or_ne j j₀ with rfl | hj
+      · simp only [Function.update_self]
+        positivity
+      · simp [hj, hr0])
+    (fun j v => by rcases eq_or_ne j j₀ with rfl | hj <;> simp [*])
+    (fun j s => by rcases eq_or_ne j j₀ with rfl | hj <;> simp [*]) hgm hpos hint
+  have e (v : V) : ∏ j, ∑ s, Function.update r j₀ (fun s _ => if s = s₀ then 1 else 0) j s v *
+      g j s v = g j₀ s₀ v * ∏ j ∈ univ.erase j₀, ∑ s, r j s v * g j s v := by
+    rw [← mul_prod_erase univ _ (mem_univ j₀)]
+    congr 1
+    · simp
+    · exact prod_congr rfl fun j hj => by simp [(mem_erase.1 hj).1]
+  simpa only [e] using h
 
 end ProductOfSums
 

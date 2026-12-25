@@ -54,6 +54,43 @@ theorem measurable_and_abs_log_integral_integral_exp_tilted_le {μ : Measure α}
     exact abs_log_integral_exp_le_of_ae_abs_le hFm.aemeasurable
       (ae_of_all _ fun x => hFb _ _ _ _)
 
+/-- **One fixed value of `z` in `abs_integral_integral_log_sub_le`**: for the average over the
+disorder `ω` alone, `|𝔼_ω log 𝔼_ξ ⟨exp F⟩_ω - log 𝔼_ξ exp G| ≤ exp (2 B) S`. -/
+private theorem abs_integral_log_sub_le {μ : Measure α} {E : Ω → α → ℝ}
+    (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω}
+    [IsProbabilityMeasure P] {ν : Measure Ξ} [IsProbabilityMeasure ν] {F : Ω → α → Ξ → ℝ}
+    {G : Ξ → ℝ} (hF : Measurable fun p : (Ω × α) × Ξ => F p.1.1 p.1.2 p.2) (hG : Measurable G)
+    {B : ℝ} (hFb : ∀ ω a ξ, |F ω a ξ| ≤ B) (hGb : ∀ ξ, |G ξ| ≤ B)
+    (hA : Integrable (fun ω => Real.log (∫ ξ, ∫ a, Real.exp (F ω a ξ) ∂(μ.tilted (E ω)) ∂ν)) P)
+    {S : ℝ} (hS : ∀ ξ, ∫ ω, ∫ a, |F ω a ξ - G ξ| ∂(μ.tilted (E ω)) ∂P ≤ S) :
+    |(∫ ω, Real.log (∫ ξ, ∫ a, Real.exp (F ω a ξ) ∂(μ.tilted (E ω)) ∂ν) ∂P) -
+      Real.log (∫ ξ, Real.exp (G ξ) ∂ν)| ≤ Real.exp (2 * B) * S := by
+  have hdb (ω a ξ) : |(|F ω a ξ - G ξ|)| ≤ B + B := by
+    rw [abs_abs]
+    exact (abs_sub _ _).trans (add_le_add (hFb _ _ _) (hGb _))
+  have hD : Measurable fun p : (Ω × α) × Ξ => |F p.1.1 p.1.2 p.2 - G p.2| :=
+    (hF.sub (hG.comp measurable_snd)).norm
+  have hKi : Integrable (fun ω => ∫ a, ∫ ξ, |F ω a ξ - G ξ| ∂ν ∂(μ.tilted (E ω))) P := by
+    refine integrable_of_measurable_bound (measurable_integral_tilted_dep hE
+      (Y := fun ω a => ∫ ξ, |F ω a ξ - G ξ| ∂ν)
+      (hD.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable) (M := B + B) fun ω => ?_
+    have := hprob ω
+    exact abs_integral_le_of_forall_abs_le _ fun a =>
+      abs_integral_le_of_forall_abs_le _ fun ξ => hdb ω a ξ
+  have hpt (ω : Ω) := abs_log_integral_integral_exp_sub_log_integral_exp_le (μ := μ.tilted (E ω))
+    (ν := ν) (F := fun a ξ => F ω a ξ)
+    (hF.comp (by fun_prop : Measurable fun p : α × Ξ => ((ω, p.1), p.2))) hG (hFb ω) hGb
+  have hsub := integral_sub hA (integrable_const (Real.log (∫ ξ, Real.exp (G ξ) ∂ν)))
+  rw [integral_const, probReal_univ, one_smul] at hsub
+  rw [← hsub]
+  refine (abs_integral_le_const_mul_integral P hKi (ae_of_all _ hpt)).trans
+    (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)
+  rw [integral_integral_integral_tilted_comm (g := fun ω a ξ => |F ω a ξ - G ξ|) hE hprob hD hdb]
+  refine (le_abs_self _).trans (abs_integral_le_of_forall_abs_le ν fun ξ => ?_)
+  rw [abs_of_nonneg (integral_nonneg fun ω => integral_nonneg fun a => abs_nonneg _)]
+  exact hS ξ
+
 /-- **Average of a log partition function with a fresh field against its reference.** Let
 `μ.tilted (E ω)` be probability Gibbs laws on `α` depending measurably on a probability
 environment `ω ∼ P`, `ρ` and `ν` probability laws of a quenched variable `z` and an annealed
@@ -73,14 +110,6 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
     (hS : ∀ z ξ, ∫ ω, ∫ a, |F ω a z ξ - G z ξ| ∂(μ.tilted (E ω)) ∂P ≤ S) :
     |(∫ ω, ∫ z, Real.log (∫ ξ, ∫ a, Real.exp (F ω a z ξ) ∂(μ.tilted (E ω)) ∂ν) ∂ρ ∂P) -
       ∫ z, Real.log (∫ ξ, Real.exp (G z ξ) ∂ν) ∂ρ| ≤ Real.exp (2 * B) * S := by
-  have hFz (z : Z) : Measurable fun p : (Ω × α) × Ξ => F p.1.1 p.1.2 z p.2 :=
-    hF.comp (by fun_prop : Measurable fun p : (Ω × α) × Ξ => ((p.1, z), p.2))
-  have hFs (ω : Ω) (z : Z) : Measurable fun p : α × Ξ => F ω p.1 z p.2 :=
-    (hFz z).comp (by fun_prop : Measurable fun p : α × Ξ => ((ω, p.1), p.2))
-  have hGs (z : Z) : Measurable (G z) := hG.comp measurable_prodMk_left
-  have hdb (ω a z ξ) : |(|F ω a z ξ - G z ξ|)| ≤ B + B := by
-    rw [abs_abs]
-    exact (abs_sub _ _).trans (add_le_add (hFb _ _ _ _) (hGb _ _))
   -- the log partition functions `A` of `F` and `L` of `G` are bounded and measurable
   obtain ⟨A, hA⟩ : ∃ A : Ω → Z → ℝ, ∀ ω z, A ω z =
       Real.log (∫ ξ, ∫ a, Real.exp (F ω a z ξ) ∂(μ.tilted (E ω)) ∂ν) := ⟨_, fun _ _ => rfl⟩
@@ -95,7 +124,8 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
       exact Real.measurable_log.comp
         (hG.exp.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable
     · rw [hL]
-      exact abs_log_integral_exp_le_of_ae_abs_le (hGs z).aemeasurable (ae_of_all _ (hGb z))
+      exact abs_log_integral_exp_le_of_ae_abs_le (hG.comp measurable_prodMk_left).aemeasurable
+        (ae_of_all _ (hGb z))
   have hAi : Integrable (fun q : Ω × Z => A q.1 q.2) (P.prod ρ) :=
     integrable_of_measurable_bound hAm fun q => hAb q.1 q.2
   simp only [← hA, ← hL]
@@ -104,29 +134,9 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
   refine abs_integral_le_of_forall_abs_le ρ fun z => ?_
   have hAz : Integrable (fun ω => A ω z) P :=
     integrable_of_measurable_bound (hAm.comp measurable_prodMk_right) fun ω => hAb ω z
-  have hD : Measurable fun p : (Ω × α) × Ξ => |F p.1.1 p.1.2 z p.2 - G z p.2| :=
-    ((hFz z).sub ((hGs z).comp measurable_snd)).norm
-  have hKi : Integrable (fun ω => ∫ a, ∫ ξ, |F ω a z ξ - G z ξ| ∂ν ∂(μ.tilted (E ω))) P := by
-    refine integrable_of_measurable_bound (measurable_integral_tilted_dep hE
-      (Y := fun ω a => ∫ ξ, |F ω a z ξ - G z ξ| ∂ν)
-      (hD.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable) (M := B + B) fun ω => ?_
-    have := hprob ω
-    exact abs_integral_le_of_forall_abs_le _ fun a =>
-      abs_integral_le_of_forall_abs_le _ fun ξ => hdb ω a z ξ
-  have hpt (ω : Ω) : |A ω z - L z| ≤
-      Real.exp (2 * B) * ∫ a, ∫ ξ, |F ω a z ξ - G z ξ| ∂ν ∂(μ.tilted (E ω)) := by
-    rw [hA, hL]
-    exact abs_log_integral_integral_exp_sub_log_integral_exp_le (μ := μ.tilted (E ω)) (ν := ν)
-      (F := fun a ξ => F ω a z ξ) (hFs ω z) (hGs z) (fun a ξ => hFb _ _ _ _) (hGb z)
-  have hsub : (∫ ω, A ω z ∂P) - L z = ∫ ω, (A ω z - L z) ∂P := by
-    rw [integral_sub hAz (integrable_const _), integral_const, probReal_univ, one_smul]
-  rw [hsub]
-  refine (abs_integral_le_const_mul_integral P hKi (ae_of_all _ hpt)).trans
-    (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)
-  rw [integral_integral_integral_tilted_comm (g := fun ω a ξ => |F ω a z ξ - G z ξ|) hE hprob hD
-    fun ω a ξ => hdb ω a z ξ]
-  refine (le_abs_self _).trans (abs_integral_le_of_forall_abs_le ν fun ξ => ?_)
-  rw [abs_of_nonneg (integral_nonneg fun ω => integral_nonneg fun a => abs_nonneg _)]
-  exact hS z ξ
+  simp only [hA, hL] at hAz ⊢
+  exact abs_integral_log_sub_le hE hprob
+    (hF.comp (by fun_prop : Measurable fun p : (Ω × α) × Ξ => ((p.1, z), p.2)))
+    (hG.comp measurable_prodMk_left) (fun ω a ξ => hFb ω a z ξ) (hGb z) hAz (hS z)
 
 end MeasureTheory

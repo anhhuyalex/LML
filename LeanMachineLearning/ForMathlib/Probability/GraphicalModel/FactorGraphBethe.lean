@@ -60,6 +60,34 @@ theorem lintegral_pairwiseEdgeWeight_inr_inl [Finite Λ] {i : ι} {a : F} (h : i
   exact (sum_ite_eq (s := univ) (y ⟨i, h⟩) fun x : Λ => φ x).trans
     (ite_eq_left_of_eq_true _ _ (eq_true (mem_univ _)))
 
+/-- The total mass of a local message `q` from a factor `a` to a variable `i` of its scope, and its
+marginal at `i`, in terms of the message `v` to the state of `i`. -/
+private theorem lintegral_message_inr [Fintype Λ] {i : ι} {a : F} (h : i ∈ scope a)
+    {q : State scope Λ (.inr a) → ℝ≥0∞} {v : Λ → ℝ≥0∞}
+    (hv : ∀ s, v s = ∑ y : scope a → Λ, if y ⟨i, h⟩ = s then q y else 0) :
+    ∫⁻ y, q y ∂Measure.count = ∑ s, v s ∧
+      ∀ (c : ℝ≥0∞) (s : Λ), ∫⁻ y : State scope Λ (.inr a),
+        pairwiseEdgeWeight scope Λ (.inl i) (.inr a) s y * (q y * c) ∂Measure.count = v s * c := by
+  refine ⟨(lintegral_count_inr a _).trans ?_, fun c s => ?_⟩
+  · simp only [hv]
+    rw [sum_comm]
+    simp
+  · rw [lintegral_pairwiseEdgeWeight_inl_inr h s, hv, sum_mul]
+    exact sum_congr rfl fun y _ => by rw [ite_mul, zero_mul]
+
+omit [DecidableEq ι] [DecidableEq Λ] in
+/-- An edge of the incidence graph joins a factor and a variable of its scope. To prove a statement
+for every edge, prove it in the two orientations. -/
+theorem incidence_adj_induction {P : ι ⊕ F → ι ⊕ F → Prop}
+    (h1 : ∀ i a, i ∈ scope a → P (.inl i) (.inr a))
+    (h2 : ∀ a i, i ∈ scope a → P (.inr a) (.inl i)) :
+    ∀ v w, (incidence scope).Adj v w → P v w := by
+  rintro (i | a) (j | b) h
+  · exact absurd h not_incidence_adj_inl_inl
+  · exact h1 i b (incidence_adj_inl_inr.1 h)
+  · exact h2 a j (incidence_adj_inr_inl.1 h)
+  · exact absurd h not_incidence_adj_inr_inr
+
 section BeliefPropagation
 
 variable (g : ι → Λ → ℝ≥0∞) (f : ∀ a, (scope a → Λ) → ℝ≥0∞)
@@ -124,33 +152,29 @@ theorem exists_pairwise_messages
           f a y * ∏ j ∈ (univ : Finset (scope a)).erase ⟨i, h⟩, R j a (y j) else 0
       | .inl _, .inl _ => fun _ => 0
       | .inr _, .inr _ => fun _ => 0, fun _ _ => rfl, fun a i h y => by simp [h]⟩
-  obtain ⟨m, hm_def⟩ : ∃ m : ∀ v (_ : ι ⊕ F), State scope Λ v → ℝ≥0∞, m = fun v w s =>
+  -- they solve the equations on the edges, which gives a solution for all pairs of nodes
+  suffices hsol : ∀ v w, (incidence scope).Adj v w →
       SimpleGraph.bpProduct (pairwiseWeight scope g f) (pairwiseEdgeWeight scope Λ)
-        (fun _ => Measure.count) m0 v (((incidence scope).neighborFinset v).erase w) s :=
-    ⟨_, rfl⟩
-  have hma : ∀ i a, i ∈ scope a → m (.inl i) (.inr a) = R i a := by
-    intro i a ha
-    have hN : ((incidence scope).neighborFinset (.inl i)).erase (.inr a) =
+        (fun _ => Measure.count) m0 v (((incidence scope).neighborFinset v).erase w) = m0 v w by
+    obtain ⟨m, hmm, hm⟩ := SimpleGraph.exists_forall_eq_bpProduct hsol
+    exact ⟨m, fun i a h => (hmm _ _ (incidence_adj_inl_inr.2 h)).trans (hm0a i a), fun a i h y =>
+      (congrFun (hmm _ _ (incidence_adj_inr_inl.2 h)) y).trans (hm0b a i h y), hm⟩
+  refine incidence_adj_induction (fun i a ha => ?_) fun a i h => ?_
+  · have hN : ((incidence scope).neighborFinset (.inl i)).erase (.inr a) =
         ((univ.filter fun b => i ∈ scope b).erase a).map .inr := by
       rw [neighborFinset_incidence_inl, Finset.map_erase]
       rfl
     funext (s : Λ)
-    rw [hm_def]
-    dsimp only
-    rw [hN, bpProduct_pairwise_inl, hR i a ha s]
+    rw [hN, bpProduct_pairwise_inl, hm0a, hR i a ha s]
     refine congrArg (g i s * ·) (prod_congr rfl fun b hb => ?_)
     have hb' : i ∈ scope b := (mem_filter.1 (mem_of_mem_erase hb)).2
     rw [lintegral_pairwiseEdgeWeight_inl_inr hb' s, hV b i hb' s]
     exact sum_congr rfl fun y _ => by rw [hm0b b i hb' y]
-  have hmb : ∀ a i (h : i ∈ scope a), m (.inr a) (.inl i) = m0 (.inr a) (.inl i) := by
-    intro a i h
-    have hN : ((incidence scope).neighborFinset (.inr a)).erase (.inl i) =
+  · have hN : ((incidence scope).neighborFinset (.inr a)).erase (.inl i) =
         ((scope a).erase i).map .inl := by
       rw [neighborFinset_incidence_inr, Finset.map_erase]
       rfl
     funext (y : scope a → Λ)
-    rw [hm_def]
-    dsimp only
     rw [hN, bpProduct_pairwise_inr, hm0b a i h y]
     refine congrArg (f a y * ·) ?_
     refine (prod_erase_attach (s := scope a) (fun j => ∫⁻ s : State scope Λ (.inl j),
@@ -159,26 +183,6 @@ theorem exists_pairwise_messages
     rw [← univ_eq_attach]
     refine prod_congr rfl fun j _ => ?_
     rw [lintegral_pairwiseEdgeWeight_inr_inl j.property y (fun s => m0 (.inl j) (.inr a) s), hm0a]
-  have hmm : ∀ v w, (incidence scope).Adj v w → m v w = m0 v w := by
-    rintro (i | a) (j | b) h
-    · exact absurd h not_incidence_adj_inl_inl
-    · rw [incidence_adj_inl_inr] at h
-      exact (hma i b h).trans (hm0a i b).symm
-    · rw [incidence_adj_inr_inl] at h
-      exact hmb a j h
-    · exact absurd h not_incidence_adj_inr_inr
-  have hm : ∀ v w, m v w = SimpleGraph.bpProduct (pairwiseWeight scope g f)
-      (pairwiseEdgeWeight scope Λ) (fun _ => Measure.count) m v
-        (((incidence scope).neighborFinset v).erase w) := by
-    intro v w
-    have key : m v w = SimpleGraph.bpProduct (pairwiseWeight scope g f)
-        (pairwiseEdgeWeight scope Λ) (fun _ => Measure.count) m0 v
-          (((incidence scope).neighborFinset v).erase w) := by rw [hm_def]
-    rw [key]
-    refine SimpleGraph.bpProduct_congr fun k hk => ?_
-    have hk' := (SimpleGraph.mem_neighborFinset _ _ _).1 (mem_of_mem_erase hk)
-    exact (hmm k v hk'.symm).symm
-  exact ⟨m, hma, fun a i h y => by rw [hmb a i h, hm0b a i h y], hm⟩
 
 omit [DecidableEq F] [Nonempty Λ] in
 /-- The vertex term of a variable `i` in the pairwise model of a factor graph, for messages whose
@@ -276,15 +280,9 @@ theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
     intro i a h
     rw [hma i a h]
     exact lintegral_count_inl (scope := scope) i _
-  have hmass_b : ∀ a i, i ∈ scope a →
-      ∫⁻ y, m (.inr a) (.inl i) y ∂Measure.count = ∑ s, V a i s := by
-    intro a i h
-    refine (lintegral_count_inr a _).trans ?_
-    simp only [hV a i h, hmb a i h]
-    rw [sum_comm]
-    refine sum_congr rfl fun y _ => ?_
-    rw [sum_ite_eq]
-    simp
+  have hmsg := fun a i (h : i ∈ scope a) =>
+    lintegral_message_inr h (q := m (.inr a) (.inl i)) (v := V a i) fun s => by
+      simp only [hV a i h s, hmb a i h]
   -- the normalized messages: `m (i → a) / ∑ R = χ` and the `y`-marginal of `m (a → i)` is `ψ`
   have hχη : ∀ i a, i ∈ scope a → ∀ s : Λ, m (.inl i) (.inr a) s *
       (∫⁻ t, m (.inl i) (.inr a) t ∂Measure.count)⁻¹ = χ i a s := by
@@ -295,22 +293,13 @@ theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
         (m (.inr a) (.inl i) y * (∫⁻ t, m (.inr a) (.inl i) t ∂Measure.count)⁻¹)
           ∂Measure.count = ψ a i s := by
     intro a i h s
-    rw [hmass_b a i h, lintegral_pairwiseEdgeWeight_inl_inr h s, hψ, hV a i h s, sum_mul]
-    refine sum_congr rfl fun y _ => ?_
-    split_ifs
-    · rw [hmb a i h y]
-    · exact (zero_mul _).symm
+    rw [(hmsg a i h).1, (hmsg a i h).2, hψ]
   have hz := fun i a (h : i ∈ scope a) => lintegral_lintegral_incidence_edge
     (fun v w s => m v w s * (∫⁻ t, m v w t ∂Measure.count)⁻¹) i a (χ i a) (ψ a i)
     (hχη i a h) (hψη a i h)
-  have h0 : ∀ v w, (incidence scope).Adj v w → ∫⁻ s, m v w s ∂Measure.count ≠ 0 := by
-    rintro (i | a) (j | b) h
-    · exact absurd h not_incidence_adj_inl_inl
-    · rw [incidence_adj_inl_inr] at h
-      exact ne_of_eq_of_ne (hmass_a i b h) (hR0 i b h)
-    · rw [incidence_adj_inr_inl] at h
-      exact ne_of_eq_of_ne (hmass_b a j h) (hV0 a j h)
-    · exact absurd h not_incidence_adj_inr_inr
+  have h0 : ∀ v w, (incidence scope).Adj v w → ∫⁻ s, m v w s ∂Measure.count ≠ 0 :=
+    incidence_adj_induction (fun i a h => ne_of_eq_of_ne (hmass_a i a h) (hR0 i a h))
+      fun a i h => ne_of_eq_of_ne (hmsg a i h).1 (hV0 a i h)
   have hvi := fun i => lintegral_bpProduct_pairwise_inl g f
     (fun v w s => m v w s * (∫⁻ t, m v w t ∂Measure.count)⁻¹) i (fun a => ψ a i)
     fun a h => hψη a i h
@@ -324,16 +313,9 @@ theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
     (Ψ := pairwiseEdgeWeight scope Λ) (μ := fun _ => Measure.count) (m := m)
     (z := Sym2.lift ⟨fun v w => E v w * E w v, fun _ _ => mul_comm _ _⟩)
     (fun _ => Measurable.of_discrete) (fun _ _ => Measurable.of_discrete)
-    pairwiseEdgeWeight_symm hm h0 (by
-      rintro (i | a) (j | b) h
-      · exact absurd h not_incidence_adj_inl_inl
-      · rw [incidence_adj_inl_inr] at h
-        simp only [Sym2.lift_mk, hE, mul_one]
-        exact (hz i b h).1.symm
-      · rw [incidence_adj_inr_inl] at h
-        simp only [Sym2.lift_mk, hE, one_mul]
-        exact (hz j a h).2.symm
-      · exact absurd h not_incidence_adj_inr_inr)
+    pairwiseEdgeWeight_symm hm h0 (incidence_adj_induction
+      (fun i a h => by simpa only [Sym2.lift_mk, hE, mul_one] using (hz i a h).1.symm)
+      fun a i h => by simpa only [Sym2.lift_mk, hE, one_mul] using (hz i a h).2.symm)
   rw [lintegral_pairWeight_incidence g f,
     ← (incidence scope).prod_prod_neighborFinset_eq_prod_edgeFinset E, Fintype.prod_sum_type,
     Fintype.prod_sum_type] at hbethe

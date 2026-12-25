@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Approximation.InfiniteWidth
+import LeanMachineLearning.Optimization.Approximation.SignedMeasureSampling
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.Fourier.Inversion
@@ -47,7 +48,7 @@ The Barron norm uses the convention from Telgarsky (2021), which follows Barron 
 * `barronNorm f` : Definition 3.1 — `∫ ‖∇̂f(w)‖ dw`.
 * `BarronClass C d` : the integrable functions with an integrable Barron integrand and Barron
   norm ≤ C.
-* `barronPolarDecomp f` : the polar-decomposition representation of f̂.
+* `thresholdDensity f` : the density of the signed measure on threshold neurons in Theorem 3.1.
 
 ## Main results
 
@@ -222,8 +223,9 @@ theorem integrable_barronIntegrand_of_le {f : (EuclideanSpace ℝ (Fin d)) → �
   have h1 : 0 < 1 + ‖w‖ := by positivity
   have h2 := h w
   have h0 : 0 ≤ fourierMagnitude f w := norm_nonneg _
-  rw [barronIntegrand, Real.norm_of_nonneg (by positivity),
-    show -(r - 1) = -r + 1 by ring, Real.rpow_add h1, Real.rpow_one]
+  have hpow : (1 + ‖w‖) ^ (-(r - 1)) = (1 + ‖w‖) ^ (-r) * (1 + ‖w‖) := by
+    rw [neg_sub', sub_neg_eq_add, Real.rpow_add_one h1.ne']
+  rw [barronIntegrand, Real.norm_of_nonneg (by positivity), hpow]
   calc 2 * π * ‖w‖ * fourierMagnitude f w
       ≤ 2 * π * (1 + ‖w‖) * (c * (1 + ‖w‖) ^ (-r)) := by gcongr; linarith
     _ = 2 * π * c * ((1 + ‖w‖) ^ (-r) * (1 + ‖w‖)) := by ring
@@ -424,68 +426,29 @@ private lemma barron_real_part {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → �
         ∫ w, (Complex.exp (2 * π * Complex.I * inner ℝ w x) - 1) *
           fourierTransform f w) :
     f x - f 0 = ∫ w, barronCosineBump w (fourierPhase f w) x * barronIntegrand f w := by
-  rw [show (f x - f 0 : ℝ) =
-      (∫ (w : EuclideanSpace ℝ (Fin d)),
-        (cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) * fourierTransform f w).re by
-    rw [← h_diff_x]
-    rfl]
-  have h_integrable := barron_diff_integrable hfhat_L1 x
-  have h_int_re :
-      (∫ (w : EuclideanSpace ℝ (Fin d)),
-        (cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) * fourierTransform f w).re =
-          ∫ w, ((cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) *
-            fourierTransform f w).re := (integral_re h_integrable).symm
-  rw [h_int_re]
-  apply integral_congr_ae
-  filter_upwards [] with w
-  -- Prove pointwise equality between the real part of the integrand and the Barron representation
-  by_cases hw : ‖w‖ = 0
-  · rw [show cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1 = 0 by
-          rw [show inner ℝ w x = (0 : ℝ) by
-            rw [norm_eq_zero.mp hw, inner_zero_left],
-            Complex.ofReal_zero, mul_zero, Complex.exp_zero, sub_self],
-        zero_mul, Complex.zero_re]
-    rw [barronCosineBump, ite_eq_left hw, zero_mul]
-  · -- Step 1: Prove polar decomposition of the Fourier transform
-    have h_polar := fourierTransform_polar f w
-    -- Step 2: Simplify the real part of the integrand in the Fourier inversion formula
-    have h_LHS :
-        ((cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) *
-          ((fourierMagnitude f w : ℂ) *
-            cexp (2 * ↑π * I * ↑(fourierPhase f w)))).re =
-          fourierMagnitude f w *
-            (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-              Real.cos (2 * π * fourierPhase f w)) := by
-      simp only [mul_re, sub_re, exp_re, re_ofNat, ofReal_re, im_ofNat, ofReal_im, mul_zero,
-        sub_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one, sub_self, Real.exp_zero,
-        zero_add, one_mul, one_re, exp_im, sub_im, one_im]
-      rw [Real.cos_add]
-      ring
-    -- Step 3: Simplify the product of the Barron cosine bump and the Barron integrand
-    have h_RHS :
-        (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-          Real.cos (2 * π * fourierPhase f w)) / (2 * π * ‖w‖) *
-          (2 * π * ‖w‖ * fourierMagnitude f w) =
-            fourierMagnitude f w *
-              (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-                Real.cos (2 * π * fourierPhase f w)) := by
-      have h_nonzero : 2 * π * ‖w‖ ≠ 0 := by
-        refine mul_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero) hw
-      calc
-        _ = (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-              Real.cos (2 * π * fourierPhase f w)) / (2 * π * ‖w‖) *
-              (2 * π * ‖w‖) * fourierMagnitude f w := by
-          ring
-        _ = (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-              Real.cos (2 * π * fourierPhase f w)) * fourierMagnitude f w := by
-          rw [div_mul_cancel₀ _ h_nonzero]
-        _ = _ := by ring
-    -- Conclude the main goal by substitution
-    rw [h_polar]
-    simp only [barronCosineBump_def, barronIntegrand_def]
-    rw [ite_eq_right hw, h_LHS, h_RHS]
+  have h_re : f x - f 0 = (∫ (w : EuclideanSpace ℝ (Fin d)),
+      (cexp (2 * π * I * inner ℝ w x) - 1) * fourierTransform f w).re := by
+    rw [← h_diff_x, ← Complex.ofReal_sub, Complex.ofReal_re]
+  rw [h_re]
+  refine (integral_re (barron_diff_integrable hfhat_L1 x)).symm.trans
+    (integral_congr_ae (.of_forall fun w => ?_))
+  -- Pointwise equality of the real part of the integrand and the Barron representation.
+  have h_polar : RCLike.re ((cexp (2 * π * I * inner ℝ w x) - 1) * fourierTransform f w) =
+      fourierMagnitude f w * (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
+        Real.cos (2 * π * fourierPhase f w)) := by
+    rw [fourierTransform_polar f w]
+    simp only [RCLike.re_eq_complex_re, mul_re, sub_re, exp_re, re_ofNat, ofReal_re, im_ofNat,
+      ofReal_im, mul_zero, sub_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one, sub_self,
+      Real.exp_zero, zero_add, one_mul, one_re, exp_im, sub_im, one_im]
+    rw [Real.cos_add]
+    ring
+  refine h_polar.trans ?_
+  dsimp only
+  rw [barronIntegrand_def, barronCosineBump_def]
+  split_ifs with hw
+  · simp [norm_eq_zero.1 hw]
+  · field_simp
 
--- Reduces an integral against a threshold activation over [0, W] to an integral over [0, c]
 private lemma setIntegral_thresholdActivation_eq_Icc {c W : ℝ}
     (hc_le : c ≤ W) (f : ℝ → ℝ) :
     (∫ b in Set.Icc (0 : ℝ) W, NeuralNetwork.threshold (c - b) * f b) =
@@ -685,65 +648,16 @@ private lemma barronCosineBump_sin_repr_neg {d : ℕ}
       NeuralNetwork.threshold (inner ℝ (-w) x - b) *
         (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) =
     barronCosineBump w θ x := by
-  have hw_pos : 0 < ‖w‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hw0)
-  set a := inner ℝ w x with ha_def
-  -- Cauchy-Schwarz: |a| ≤ ‖w‖ · ‖x‖ ≤ ‖w‖
-  have ha_bound : |a| ≤ ‖w‖ := by
-    calc
-      |a| ≤ ‖w‖ * ‖x‖ := abs_real_inner_le_norm w x
-      _ ≤ ‖w‖ * 1 := mul_le_mul_of_nonneg_left hx (norm_nonneg _)
-      _ = ‖w‖ := mul_one _
-  have ha_abs_range : -‖w‖ ≤ a ∧ a ≤ ‖w‖ := abs_le.mp ha_bound
-  have h_neg_a_nonneg : 0 ≤ -a := by linarith
-  have h_neg_a_le_norm : -a ≤ ‖w‖ := by linarith
-  have h_int1 : (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-      NeuralNetwork.threshold (a - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) = 0 :=
-    setIntegral_thresholdActivation_nonpos_eq_zero (by linarith) (norm_nonneg _) _
-  have h_inner_neg : inner ℝ (-w) x = -a := by rw [inner_neg_left, ha_def]
-  have h_int2 : (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-      NeuralNetwork.threshold (inner ℝ (-w) x - b) * (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) =
-      ∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) := by
-    rw [h_inner_neg]
-    exact setIntegral_thresholdActivation_eq_Icc h_neg_a_le_norm _
-  have h_ftc : ∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) =
-      (Real.cos (2 * π * a + 2 * π * θ) - Real.cos (2 * π * θ)) / (2 * π * ‖w‖) := by
-    have h_ftc_raw := integral_sin_bump_ftc (-a) (-(2 * π * θ)) ‖w‖ hw0 h_neg_a_nonneg
-    have h_eq_LHS :
-        (fun b => -Real.sin (2 * π * b + -(2 * π * θ)) / ‖w‖) =
-          (fun b => -Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) := by
-      rfl
-    have h_eq_RHS :
-        (Real.cos (2 * π * (-a) + -(2 * π * θ)) - Real.cos (-(2 * π * θ))) /
-            (2 * π * ‖w‖) =
-          (Real.cos (2 * π * a + 2 * π * θ) - Real.cos (2 * π * θ)) /
-            (2 * π * ‖w‖) := by
-      have h1 : 2 * π * (-a) + -(2 * π * θ) = -(2 * π * a + 2 * π * θ) := by ring
-      rw [h1, Real.cos_neg, Real.cos_neg]
-    rw [← h_eq_LHS, ← h_eq_RHS]
-    exact h_ftc_raw
-  have hgoal : (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-      NeuralNetwork.threshold (inner ℝ w x - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) +
-      (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-        NeuralNetwork.threshold (inner ℝ (-w) x - b) * (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) =
-      barronCosineBump w θ x := by
-    calc
-      (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (inner ℝ w x - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) +
-        (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (inner ℝ (-w) x - b) * (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖))
-      = (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (a - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) +
-        (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (inner ℝ (-w) x - b) *
-            (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) := by
-        dsimp [a]
-      _ = (0 : ℝ) + (∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) := by
-        rw [h_int1, h_int2]
-      _ = ∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) := by simp
-      _ = (Real.cos (2 * π * a + 2 * π * θ) - Real.cos (2 * π * θ)) / (2 * π * ‖w‖) := h_ftc
-      _ = barronCosineBump w θ x := by
-        rw [barronCosineBump, ite_eq_right hw0, ha_def]
-  exact hgoal
+  -- This is the case of a nonnegative inner product for the weight `-w` and the phase `-θ`.
+  have h := barronCosineBump_sin_repr_pos (-w) (-θ) x hx (by rwa [norm_neg])
+    (by rw [inner_neg_left]; linarith)
+  have hbump : barronCosineBump (-w) (-θ) x = barronCosineBump w θ x := by
+    have h₁ : 2 * π * -inner ℝ w x + -(2 * π * θ) =
+        -(2 * π * inner ℝ w x + 2 * π * θ) := by ring
+    have h₂ : 2 * π * -θ = -(2 * π * θ) := by ring
+    simp only [barronCosineBump_def, norm_neg, inner_neg_left, h₁, h₂, Real.cos_neg]
+  simp only [hbump, norm_neg, neg_neg, mul_neg, sub_neg_eq_add, ← sub_eq_add_neg] at h
+  exact (add_comm _ _).trans h
 
 -- A cosine bump can also be represented as an integral against a threshold activation
 -- using the fundamental theorem of calculus. This representation is independent of x
@@ -777,157 +691,205 @@ private lemma barronCosineBump_sin_repr {d : ℕ}
     · have ha_neg : inner ℝ w x < 0 := not_le.mp ha_nonneg
       exact (barronCosineBump_sin_repr_neg w θ x hx hw0 ha_neg).symm
 
-lemma barronTheorem_density_snoc_bound
-    {d : ℕ} (f : EuclideanSpace ℝ (Fin d) → ℝ)
-    (density : (Fin (d + 1) → ℝ) → ℝ)
-    (h_density : density = fun wb =>
-      let w : EuclideanSpace ℝ (Fin d) :=
-        (EuclideanSpace.equiv (Fin d) ℝ).symm (fun (j : Fin d) => wb j.castSucc)
-      let b : ℝ := wb (Fin.last d)
-      if b ∈ Set.Icc (0 : ℝ) ‖w‖ then
-        -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w) * fourierMagnitude f w
-      else 0)
-    (w : (j : Fin d) → ℝ) :
-    (∫ b : ℝ, |density (Fin.snoc w b)|) ≤
-      2 * barronIntegrand f ((EuclideanSpace.equiv (Fin d) ℝ).symm w) := by
-  let wE : EuclideanSpace ℝ (Fin d) := (EuclideanSpace.equiv (Fin d) ℝ).symm w
-  change (∫ b : ℝ, |density (Fin.snoc w b)|) ≤ 2 * barronIntegrand f wE
-  have h_dens : ∀ b : ℝ, density (Fin.snoc w b) =
-      if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-        -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f wE) *
-          fourierMagnitude f wE
-      else 0 := by
-    intro b
-    rw [h_density]
+/-! ### The density of the signed measure on threshold neurons -/
+
+/-- The density, with respect to Lebesgue measure in the weight `w` and the bias `b`, of the signed
+measure that represents `f - f 0` by threshold neurons:
+`-4π sin(2πb + 2πθ(w)) |f̂(w)|` for `0 ≤ b ≤ ‖w‖`, and `0` for all other `b`. -/
+noncomputable def thresholdDensity (f : EuclideanSpace ℝ (Fin d) → ℝ)
+    (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) : ℝ :=
+  if b ∈ Set.Icc (0 : ℝ) ‖w‖ then
+    -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w) * fourierMagnitude f w
+  else 0
+
+/-- The defining formula of `thresholdDensity`, for rewriting. -/
+theorem thresholdDensity_def (f : EuclideanSpace ℝ (Fin d) → ℝ) (w : EuclideanSpace ℝ (Fin d))
+    (b : ℝ) : thresholdDensity f w b = if b ∈ Set.Icc (0 : ℝ) ‖w‖ then
+      -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w) * fourierMagnitude f w else 0 := rfl
+
+lemma measurable_thresholdDensity {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Integrable f) :
+    Measurable fun p : EuclideanSpace ℝ (Fin d) × ℝ => thresholdDensity f p.1 p.2 := by
+  have hc := (continuous_fourierTransform hf).measurable
+  have hphase : Measurable (fourierPhase f) := (Complex.measurable_arg.comp hc).div_const _
+  have hmag : Measurable (fourierMagnitude f) := hc.norm
+  simp only [thresholdDensity_def]
+  exact Measurable.ite ((measurableSet_le measurable_const measurable_snd).inter
+    (measurableSet_le measurable_snd measurable_fst.norm)) (by fun_prop) measurable_const
+
+lemma abs_thresholdDensity_le (f : EuclideanSpace ℝ (Fin d) → ℝ) (w : EuclideanSpace ℝ (Fin d))
+    (b : ℝ) : |thresholdDensity f w b| ≤
+      (Set.Icc (0 : ℝ) ‖w‖).indicator (fun _ => 4 * π * fourierMagnitude f w) b := by
+  have hmag : 0 ≤ fourierMagnitude f w := norm_nonneg _
+  by_cases hb : b ∈ Set.Icc (0 : ℝ) ‖w‖
+  · have hsin := Real.abs_sin_le_one (2 * π * b + 2 * π * fourierPhase f w)
+    have hfactor : |-4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w)| ≤ 4 * π := by
+      rw [abs_mul, neg_mul, abs_neg, abs_of_pos (by positivity : 0 < 4 * π)]
+      exact mul_le_of_le_one_right (by positivity) hsin
+    simp only [thresholdDensity_def, ite_eq_left hb, Set.indicator_of_mem hb]
+    exact (abs_mul _ _).trans_le (mul_le_mul hfactor (abs_of_nonneg hmag).le (abs_nonneg _)
+      (by positivity))
+  · rw [thresholdDensity_def, ite_eq_right hb, Set.indicator_of_notMem hb, abs_zero]
+
+private lemma integrable_indicator_Icc_const (r c : ℝ) :
+    Integrable ((Set.Icc (0 : ℝ) r).indicator fun _ => c) :=
+  (integrable_indicator_iff measurableSet_Icc).2 (integrableOn_const (by simp))
+
+/-- For a fixed weight the density has mass at most twice the Barron integrand. -/
+lemma integral_abs_thresholdDensity_le (f : EuclideanSpace ℝ (Fin d) → ℝ)
+    (w : EuclideanSpace ℝ (Fin d)) :
+    ∫ b, |thresholdDensity f w b| ≤ 2 * barronIntegrand f w := by
+  have hvol : volume.real (Set.Icc (0 : ℝ) ‖w‖) = ‖w‖ := by
+    rw [Real.volume_real_Icc_of_le (norm_nonneg w), sub_zero]
+  calc
+    ∫ b, |thresholdDensity f w b|
+        ≤ ∫ b, (Set.Icc (0 : ℝ) ‖w‖).indicator (fun _ => 4 * π * fourierMagnitude f w) b :=
+          integral_mono_of_nonneg (.of_forall fun _ => abs_nonneg _)
+            (integrable_indicator_Icc_const _ _) (.of_forall (abs_thresholdDensity_le f w))
+    _ = ‖w‖ * (4 * π * fourierMagnitude f w) := by
+          rw [integral_indicator measurableSet_Icc, setIntegral_const, hvol, smul_eq_mul]
+    _ = 2 * barronIntegrand f w := by
+          rw [barronIntegrand_def]
+          ring
+
+lemma integrable_thresholdDensity {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Integrable f)
+    (hbarron : Integrable (barronIntegrand f)) :
+    Integrable fun p : EuclideanSpace ℝ (Fin d) × ℝ => thresholdDensity f p.1 p.2 := by
+  have hm := measurable_thresholdDensity hf
+  refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨.of_forall fun w => ?_, ?_⟩
+  · exact (integrable_indicator_Icc_const _ _).mono'
+      (hm.comp measurable_prodMk_left).aestronglyMeasurable
+      (.of_forall (abs_thresholdDensity_le f w))
+  · refine (hbarron.const_mul 2).mono' hm.aestronglyMeasurable.norm.integral_prod_right'
+      (.of_forall fun w => ?_)
+    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+    exact integral_abs_thresholdDensity_le f w
+
+lemma integral_prod_abs_thresholdDensity_le {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : Integrable f) (hbarron : Integrable (barronIntegrand f)) :
+    ∫ p : EuclideanSpace ℝ (Fin d) × ℝ, |thresholdDensity f p.1 p.2| ≤ 2 * barronNorm f := by
+  have hi := (integrable_thresholdDensity hf hbarron).abs
+  calc
+    ∫ p : EuclideanSpace ℝ (Fin d) × ℝ, |thresholdDensity f p.1 p.2|
+        = ∫ w, ∫ b, |thresholdDensity f w b| := integral_prod _ hi
+    _ ≤ ∫ w, 2 * barronIntegrand f w :=
+        integral_mono hi.integral_prod_left (hbarron.const_mul 2)
+          (integral_abs_thresholdDensity_le f)
+    _ = 2 * barronNorm f := integral_const_mul _ _
+
+/-- The integral against the density for a fixed weight, as an integral over `[0, ‖w‖]`. -/
+private lemma integral_thresholdDensity_mul (f : EuclideanSpace ℝ (Fin d) → ℝ)
+    (w : EuclideanSpace ℝ (Fin d)) (h : ℝ → ℝ) :
+    ∫ b, thresholdDensity f w b * h b = ∫ b in Set.Icc (0 : ℝ) ‖w‖,
+      -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w) * fourierMagnitude f w * h b := by
+  rw [← integral_indicator measurableSet_Icc]
+  refine integral_congr_ae (.of_forall fun b => ?_)
+  by_cases hb : b ∈ Set.Icc (0 : ℝ) ‖w‖
+  · simp only [thresholdDensity_def, ite_eq_left hb, Set.indicator_of_mem hb]
+  · simp only [thresholdDensity_def, ite_eq_right hb, Set.indicator_of_notMem hb, zero_mul]
+
+/-- The cosine bump of the weight `w`, multiplied by the Barron integrand, is the mean of the
+threshold representations with the weights `w` and `-w`. -/
+private lemma barronCosineBump_mul_barronIntegrand (f : EuclideanSpace ℝ (Fin d) → ℝ)
+    (w : EuclideanSpace ℝ (Fin d)) {x : EuclideanSpace ℝ (Fin d)} (hx : ‖x‖ ≤ 1) :
+    barronCosineBump w (fourierPhase f w) x * barronIntegrand f w =
+      ((∫ b, thresholdDensity f w b * NeuralNetwork.threshold (inner ℝ w x - b)) +
+        ∫ b, thresholdDensity f (-w) b * NeuralNetwork.threshold (inner ℝ (-w) x - b)) / 2 := by
+  have hphase (b : ℝ) : Real.sin (2 * π * b + 2 * π * fourierPhase f (-w)) =
+      Real.sin (2 * π * b - 2 * π * fourierPhase f w) := by
+    have h (v) : 2 * π * fourierPhase f v = Complex.arg (fourierTransform f v) := by
+      rw [fourierPhase_def, mul_div_cancel₀ _ (by positivity)]
+    rw [h, h, fourierTransform_neg_eq_conj, sin_add_arg_star]
+  simp only [integral_thresholdDensity_mul, hphase, fourierMagnitude_neg, norm_neg]
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp [barronIntegrand_def]
+  have hw' : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw
+  rw [barronCosineBump_sin_repr w _ x hx, add_mul, add_div]
+  congr 1
+  all_goals
+    rw [← integral_mul_const, ← integral_div]
+    refine integral_congr_ae (.of_forall fun b => ?_)
     dsimp only
-    have hw : (fun (j : Fin d) => (Fin.snoc (α := fun _ => ℝ) w b) j.castSucc) = w := by
-      ext j
-      simp
-    have hb : (Fin.snoc (α := fun _ => ℝ) w b) (Fin.last d) = b := by simp
-    simp_rw [hw, hb]
-    change (if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-        -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f wE) *
-          fourierMagnitude f wE
-      else 0) = _
-    rfl
-  simp_rw [h_dens]
-  have h_abs : ∀ b : ℝ,
-      |if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-          -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f wE) *
-            fourierMagnitude f wE
-        else 0| =
-      if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-        4 * π * |Real.sin (2 * π * b + 2 * π * fourierPhase f wE)| *
-          fourierMagnitude f wE
-      else 0 := by
-    intro b
-    split_ifs with hb
-    · rw [abs_mul, abs_mul]
-      have h_fmag : 0 ≤ fourierMagnitude f wE := by
-        simp only [fourierMagnitude_def]
-        exact norm_nonneg _
-      rw [abs_of_nonneg h_fmag]
-      have h4 : |-4 * π| = 4 * π := by
-        have h_neg : -4 * π = -(4 * π) := by ring
-        rw [h_neg, abs_neg]
-        have h_pos : (0 : ℝ) < 4 * π := by positivity
-        exact abs_of_pos h_pos
-      rw [h4]
-    · exact abs_zero
-  simp_rw [h_abs]
-  have h_bound : ∀ b : ℝ,
-      (if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-        4 * π * |Real.sin (2 * π * b + 2 * π * fourierPhase f wE)| *
-          fourierMagnitude f wE
-      else 0) ≤
-      if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-        4 * π * fourierMagnitude f wE
-      else 0 := by
-    intro b
-    split_ifs with hb
-    · have h_sin :
-          |Real.sin (2 * π * b + 2 * π * fourierPhase f wE)| ≤ 1 :=
-        Real.abs_sin_le_one _
-      have h1 :
-          4 * π * |Real.sin (2 * π * b + 2 * π * fourierPhase f wE)| ≤
-            4 * π * 1 :=
-        mul_le_mul_of_nonneg_left h_sin (mul_nonneg (by norm_num) Real.pi_pos.le)
-      have h_fmag : 0 ≤ fourierMagnitude f wE := by
-        simp only [fourierMagnitude_def]
-        exact norm_nonneg _
-      have h2 := mul_le_mul_of_nonneg_right h1 h_fmag
-      rw [mul_one] at h2
-      exact h2
-    · exact le_rfl
-  have h_int :
-      ∫ b : ℝ, (if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-          4 * π * fourierMagnitude f wE
-        else 0) =
-        4 * π * fourierMagnitude f wE * ‖wE‖ := by
-    have h_ind : (fun (b : ℝ) =>
-        if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-          4 * π * fourierMagnitude f wE
-        else 0) =
-        Set.indicator (Set.Icc (0 : ℝ) ‖wE‖)
-          (fun _ => 4 * π * fourierMagnitude f wE) := by
-      ext b
-      simp [Set.indicator]
-    rw [h_ind, integral_indicator measurableSet_Icc, setIntegral_const]
-    have h_vol : volume.real (Set.Icc (0 : ℝ) ‖wE‖) = ‖wE‖ := by
-      change (volume (Set.Icc (0 : ℝ) ‖wE‖)).toReal = _
-      rw [Real.volume_Icc]
-      have h_norm_pos : 0 ≤ ‖wE‖ := norm_nonneg _
-      rw [sub_zero]
-      exact ENNReal.toReal_ofReal h_norm_pos
-    rw [h_vol, smul_eq_mul, mul_comm]
-  have h_le :
-      (∫ b : ℝ, if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-        4 * π * |Real.sin (2 * π * b + 2 * π * fourierPhase f wE)| *
-          fourierMagnitude f wE
-      else 0) ≤
-      ∫ b : ℝ, if b ∈ Set.Icc (0 : ℝ) ‖wE‖ then
-        4 * π * fourierMagnitude f wE
-      else 0 := by
-    apply integral_mono
-    · have h_cont : Continuous (fun b : ℝ =>
-          4 * π * |Real.sin (2 * π * b + 2 * π * fourierPhase f wE)| *
-            fourierMagnitude f wE) := by
-        continuity
-      have h_int_on :=
-        Continuous.integrableOn_Icc (μ := volume) h_cont (a := 0) (b := ‖wE‖)
-      have h_int := IntegrableOn.integrable_indicator h_int_on measurableSet_Icc
-      apply Integrable.congr h_int
-      apply Filter.Eventually.of_forall
-      intro x
-      dsimp only
-      simp only [Set.indicator_apply]
-    · have h_cont : Continuous (fun _ : ℝ => 4 * π * fourierMagnitude f wE) :=
-        continuous_const
-      have h_int_on :=
-        Continuous.integrableOn_Icc (μ := volume) h_cont (a := 0) (b := ‖wE‖)
-      have h_int := IntegrableOn.integrable_indicator h_int_on measurableSet_Icc
-      apply Integrable.congr h_int
-      apply Filter.Eventually.of_forall
-      intro x
-      dsimp only
-      simp only [Set.indicator_apply]
-    · exact h_bound
-  have h_barron :
-      2 * barronIntegrand f wE = 4 * π * fourierMagnitude f wE * ‖wE‖ := by
-    simp only [barronIntegrand_def]
+    rw [barronIntegrand_def]
+    field_simp
     ring
-  linarith
+
+private lemma measurable_threshold_inner_sub (x : EuclideanSpace ℝ (Fin d)) :
+    Measurable fun p : EuclideanSpace ℝ (Fin d) × ℝ =>
+      NeuralNetwork.threshold (inner ℝ p.1 x - p.2) := by
+  simp only [NeuralNetwork.threshold_def]
+  exact Measurable.ite (measurableSet_le measurable_const (by fun_prop)) measurable_const
+    measurable_const
+
+private lemma norm_threshold_le_one (z : ℝ) : ‖NeuralNetwork.threshold z‖ ≤ 1 := by
+  rw [NeuralNetwork.threshold_def]
+  split_ifs <;> simp
+
+/-- Representation of `f x - f 0` on the unit ball by threshold neurons. -/
+lemma integral_thresholdDensity_mul_threshold {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf_cont : Continuous f) (hf : Integrable f) (hbarron : Integrable (barronIntegrand f))
+    {x : EuclideanSpace ℝ (Fin d)} (hx : ‖x‖ ≤ 1) :
+    ∫ p : EuclideanSpace ℝ (Fin d) × ℝ, thresholdDensity f p.1 p.2 *
+      NeuralNetwork.threshold (inner ℝ p.1 x - p.2) = f x - f 0 := by
+  have hfhat := integrable_fourierTransform_of_barronIntegrand hf hbarron
+  have hi := (integrable_thresholdDensity hf hbarron).mul_bdd
+    (measurable_threshold_inner_sub x).aestronglyMeasurable
+    (.of_forall fun p => norm_threshold_le_one _)
+  set A : EuclideanSpace ℝ (Fin d) → ℝ := fun w =>
+    ∫ b, thresholdDensity f w b * NeuralNetwork.threshold (inner ℝ w x - b) with hA
+  have hAi : Integrable A := hi.integral_prod_left
+  calc
+    ∫ p : EuclideanSpace ℝ (Fin d) × ℝ, thresholdDensity f p.1 p.2 *
+        NeuralNetwork.threshold (inner ℝ p.1 x - p.2) = ∫ w, A w := integral_prod _ hi
+    _ = ∫ w, (A w + A (-w)) / 2 := by
+        rw [integral_div, integral_add hAi hAi.comp_neg, integral_neg_eq_self]
+        ring
+    _ = ∫ w, barronCosineBump w (fourierPhase f w) x * barronIntegrand f w :=
+        integral_congr_ae (.of_forall fun w => (barronCosineBump_mul_barronIntegrand f w hx).symm)
+    _ = f x - f 0 := (barron_real_part hfhat x (barron_diff_exp hf_cont hf hfhat x)).symm
+
+/-- Splitting off the last coordinate preserves the volume. -/
+private lemma measurePreserving_weight_bias : MeasurePreserving (fun wb : Fin (d + 1) → ℝ =>
+    ((EuclideanSpace.equiv (Fin d) ℝ).symm fun j => wb j.castSucc, wb (Fin.last d))) := by
+  have h := (((PiLp.volume_preserving_toLp (Fin d)).prod (MeasurePreserving.id volume)).comp
+    Measure.measurePreserving_swap).comp
+      (volume_preserving_piFinSuccAbove (fun _ : Fin (d + 1) => ℝ) (Fin.last d))
+  convert h using 1
+  funext wb
+  simp only [Function.comp_apply, Prod.map, Prod.swap, id_eq, MeasurableEquiv.piFinSuccAbove_apply,
+    Fin.insertNthEquiv_symm_apply, Fin.removeNth_last]
+  rfl
+
+/-- An integrable density `D` on the weight space gives an infinite-width network with the signed
+measure `D dw`: its mass is `∫ |D|` and its values are integrals against `D`. -/
+lemma exists_infiniteWidthNetwork_of_density (σ : ℝ → ℝ) {p : ℕ} {D : (Fin p → ℝ) → ℝ}
+    (hD : Measurable D) (hDi : Integrable D) :
+    ∃ net : InfiniteWidth.InfiniteWidthNetwork σ p, net.mass σ = ∫ w, |D w| ∧
+      ∀ (φ : (Fin p → ℝ) → ℝ) (c : ℝ), Measurable φ → (∀ w, ‖φ w‖ ≤ c) →
+        net.eval σ φ = ∫ w, D w * φ w := by
+  have hpos := isFiniteMeasure_withDensity_ofReal hDi.2
+  have hneg := isFiniteMeasure_withDensity_ofReal hDi.neg.2
+  let j : JordanDecomposition (Fin p → ℝ) :=
+    { posPart := volume.withDensity fun w => ENNReal.ofReal (D w)
+      negPart := volume.withDensity fun w => ENNReal.ofReal (-D w)
+      posPart_finite := hpos
+      negPart_finite := hneg
+      mutuallySingular := withDensity_ofReal_mutuallySingular hD }
+  refine ⟨⟨j.toSignedMeasure⟩, ?_, fun φ c hφ hc => ?_⟩
+  · rw [InfiniteWidth.InfiniteWidthNetwork.mass, j.toJordanDecomposition_toSignedMeasure]
+    exact Sampling.measureReal_withDensity_ofReal_add_neg hDi
+  · rw [InfiniteWidth.InfiniteWidthNetwork.eval, j.toJordanDecomposition_toSignedMeasure]
+    exact Sampling.integral_withDensity_ofReal_sub_neg hDi hφ.aestronglyMeasurable (.of_forall hc)
 
 /-- **Theorem 3.1** (Based on Barron 1993; Telgarsky 2021).
-If `∫ ‖∇̂f(w)‖ dw < ∞`, `f ∈ L¹`, and `f̂ ∈ L¹`, then for ‖x‖ ≤ 1:
+If `∫ ‖∇̂f(w)‖ dw < ∞` and `f ∈ L¹` is continuous (then `f̂ ∈ L¹`), then for ‖x‖ ≤ 1:
 ```
 f(x) - f(0) = ∫ [(cos(2πwᵀx+2πθ(w)) - cos(2πθ(w))) / (2π‖w‖)] · ‖∇̂f(w)‖ dw
 ```
 and moreover f(x) - f(0) equals an integral against a signed measure on threshold neurons
 whose mass is at most `2 · ‖f‖_Barron`.
 
-This writes f as an exact infinite-width representation with measure mass bounded by
-`2 · barronNorm f`. -/
+The signed measure has the density `thresholdDensity f` with respect to Lebesgue measure in the
+weight and the bias. -/
 theorem barronTheorem
     {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
     (hf_cont : Continuous f)
@@ -944,98 +906,22 @@ theorem barronTheorem
                 ((EuclideanSpace.equiv (Fin d) ℝ).symm
                   (fun (j : Fin d) => wb j.castSucc))
                 x - wb (Fin.last d))) := by
-  have hfhat_L1 := integrable_fourierTransform_of_barronIntegrand hf_L1 hbarron
-  -- Step 1: express f(x) - f(0) as an integral over the difference of exponentials.
-  have h_diff : ∀ x,
-      (f x : ℂ) - (f 0 : ℂ) =
-        ∫ w, (Complex.exp (2 * π * Complex.I * inner ℝ w x) - 1) *
-          fourierTransform f w :=
-    fun x => barron_diff_exp hf_cont hf_L1 hfhat_L1 x
-
-  -- Step 2: take real parts to rewrite the exponential using cosines and the phase.
-  have h_real : ∀ x,
-      f x - f 0 =
-        ∫ w, barronCosineBump w (fourierPhase f w) x * barronIntegrand f w :=
-    fun x => barron_real_part hfhat_L1 x (h_diff x)
-
-  -- Step 4: Use the $x$-independent sine representation to construct the signed measure.
-  have h_sin_repr : ∀ w x, ‖x‖ ≤ 1 →
-      barronCosineBump w (fourierPhase f w) x =
-        (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (inner ℝ w x - b) *
-            (-Real.sin (2 * π * b + 2 * π * fourierPhase f w) / ‖w‖)) +
-        (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (inner ℝ (-w) x - b) *
-            (-Real.sin (2 * π * b - 2 * π * fourierPhase f w) / ‖w‖)) := by
-    intro w x hx
-    exact barronCosineBump_sin_repr w (fourierPhase f w) x hx
-
-  -- Step 5: Combine the measure over `w` from barronIntegrand
-  -- and the measure over `b` (from the threshold representation).
-  let density : (Fin (d + 1) → ℝ) → ℝ := fun wb =>
-    let w : EuclideanSpace ℝ (Fin d) :=
-      (EuclideanSpace.equiv (Fin d) ℝ).symm (fun (j : Fin d) => wb j.castSucc)
-    let b : ℝ := wb (Fin.last d)
-    if b ∈ Set.Icc (0 : ℝ) ‖w‖ then
-      -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w) * fourierMagnitude f w
-    else 0
-
-  let pos_density := fun wb => ENNReal.ofReal (density wb)
-  let neg_density := fun wb => ENNReal.ofReal (-density wb)
-
-  let measure_pos : Measure (Fin (d + 1) → ℝ) := volume.withDensity pos_density
-  let measure_neg : Measure (Fin (d + 1) → ℝ) := volume.withDensity neg_density
-
-  have h_finite_pos : IsFiniteMeasure measure_pos := sorry
-  have h_finite_neg : IsFiniteMeasure measure_neg := sorry
-
-  let net_measure : SignedMeasure (Fin (d + 1) → ℝ) :=
-    (@Measure.toSignedMeasure (Fin (d + 1) → ℝ) _ measure_pos h_finite_pos) -
-    (@Measure.toSignedMeasure (Fin (d + 1) → ℝ) _ measure_neg h_finite_neg)
-
-  let net : Approximation.InfiniteWidth.InfiniteWidthNetwork NeuralNetwork.threshold (d + 1) :=
-    ⟨net_measure⟩
-
-  refine ⟨net, ?_, ?_⟩
-  · -- Prove the mass bound
-    change
-      (net_measure.toJordanDecomposition.posPart Set.univ).toReal +
-          (net_measure.toJordanDecomposition.negPart Set.univ).toReal ≤
-        2 * barronNorm f
-    have h_tv :
-        (net_measure.toJordanDecomposition.posPart Set.univ).toReal +
-            (net_measure.toJordanDecomposition.negPart Set.univ).toReal ≤
-          ∫ wb, |density wb| := by
-      sorry
-    apply h_tv.trans
-    have h_split : ∫ wb, |density wb| = ∫ w : Fin d → ℝ, ∫ b : ℝ, |density (Fin.snoc w b)| := by
-      -- Tonelli's theorem via measure-preserving equivalence
-      sorry
-    rw [h_split]
-    have h_inner : ∀ w : Fin d → ℝ,
-        ∫ b : ℝ, |density (Fin.snoc w b)| ≤
-          2 * barronIntegrand f ((EuclideanSpace.equiv (Fin d) ℝ).symm w) := by
-      intro w
-      apply barronTheorem_density_snoc_bound f density _ w
-      rfl
-    have h_mono :
-        (∫ w : Fin d → ℝ, ∫ b : ℝ, |density (Fin.snoc w b)|) ≤
-          ∫ w : Fin d → ℝ,
-            2 * barronIntegrand f ((EuclideanSpace.equiv (Fin d) ℝ).symm w) := by
-      -- Apply `integral_mono` with `h_inner`.
-      sorry
-    apply h_mono.trans
-    have h_const :
-        (∫ w : Fin d → ℝ,
-          2 * barronIntegrand f ((EuclideanSpace.equiv (Fin d) ℝ).symm w)) =
-          2 * barronNorm f := by
-      rw [integral_const_mul]
-      -- Change of variables using MeasureTheory.integral_comp_equiv for `EuclideanSpace.equiv`
-      sorry
-    exact h_const.le
-  · -- Prove the evaluation equality
-    intro x hx
-    sorry
+  have hD := measurable_thresholdDensity hf_L1
+  have hDi := integrable_thresholdDensity hf_L1 hbarron
+  have hΦ := measurePreserving_weight_bias (d := d)
+  have hint {F : EuclideanSpace ℝ (Fin d) × ℝ → ℝ} (hF : Measurable F) :
+      ∫ wb : Fin (d + 1) → ℝ, F ((EuclideanSpace.equiv (Fin d) ℝ).symm fun j => wb j.castSucc,
+        wb (Fin.last d)) = ∫ p, F p := by
+    rw [← hΦ.map_eq, integral_map hΦ.aemeasurable hF.aestronglyMeasurable]
+  obtain ⟨net, hmass, heval⟩ := exists_infiniteWidthNetwork_of_density NeuralNetwork.threshold
+    (hD.comp hΦ.measurable) (hΦ.integrable_comp_of_integrable hDi)
+  refine ⟨net, ?_, fun x hx => ?_⟩
+  · exact hmass.trans_le ((hint (continuous_abs.measurable.comp hD)).trans_le
+      (integral_prod_abs_thresholdDensity_le hf_L1 hbarron))
+  · have hthr := measurable_threshold_inner_sub x
+    have h := (hint (hD.mul hthr)).trans
+      (integral_thresholdDensity_mul_threshold hf_cont hf_L1 hbarron hx)
+    exact h.symm.trans (heval _ 1 (hthr.comp hΦ.measurable) fun _ => norm_threshold_le_one _).symm
 
 /-! ### Barron norm examples -/
 
@@ -1062,15 +948,27 @@ theorem fourierTransform_gaussian {σ : ℝ} (hσ : 0 < σ) (w : EuclideanSpace 
     push_cast
     congr 2
     ring
-  rw [fourierTransform_eq_fourier, hf, fourier_eq']
-  simp only [smul_comm _ (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ)]
-  rw [integral_smul, ← fourier_eq', h, hb, finrank_euclideanSpace_fin, smul_eq_mul, ← mul_assoc,
-    show ((d : ℂ) / 2) = ((d / 2 : ℝ) : ℂ) by push_cast; rfl, ← Complex.ofReal_cpow hp.le,
-    ← Complex.ofReal_mul, ← Real.rpow_add hp, show -(d : ℝ) / 2 + d / 2 = 0 by ring,
-    Real.rpow_zero, Complex.ofReal_one, one_mul, Complex.ofReal_exp]
-  congr 1
-  push_cast
-  field_simp
+  have hcoef : (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ) *
+      ((2 * π * σ ^ 2 : ℝ) : ℂ) ^ ((d : ℂ) / 2) = 1 := by
+    have hd : (d : ℂ) / 2 = ((d / 2 : ℝ) : ℂ) := by push_cast; rfl
+    have he : -(d : ℝ) / 2 + d / 2 = 0 := by ring
+    rw [hd, ← Complex.ofReal_cpow hp.le, ← Complex.ofReal_mul, ← Real.rpow_add hp]
+    simp only [he, Real.rpow_zero, Complex.ofReal_one]
+  rw [hb, finrank_euclideanSpace_fin] at h
+  calc
+    fourierTransform (gaussian σ) w = (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ) *
+        FourierTransform.fourier (fun x : EuclideanSpace ℝ (Fin d) =>
+          cexp (-((1 / (2 * σ ^ 2) : ℝ) : ℂ) * (‖x‖ : ℂ) ^ 2)) w := by
+      rw [fourierTransform_eq_fourier, hf, fourier_eq']
+      simp only [smul_comm _ (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ)]
+      rw [integral_smul, ← fourier_eq', smul_eq_mul]
+    _ = cexp (-π ^ 2 * ‖w‖ ^ 2 / ((1 / (2 * σ ^ 2) : ℝ) : ℂ)) := by
+      rw [h, ← mul_assoc, hcoef, one_mul]
+    _ = (Real.exp (-(2 * π ^ 2 * σ ^ 2 * ‖w‖ ^ 2)) : ℝ) := by
+      rw [Complex.ofReal_exp]
+      congr 1
+      push_cast
+      field_simp
 
 /-- **The Barron norm of a Gaussian** (Section 3.2 of the notes; compare Barron 1993, Section IX,
 example 4). It is at most `√(2 π d) / (2 π σ²) ^ ((d + 1) / 2)`, hence at most `√(2 π d)` if
@@ -1098,8 +996,11 @@ theorem gaussian_barronNorm_bound {σ : ℝ} (hσ : 0 < σ) :
     ring
   have hsP : √(2 * π * σ ^ 2) = √(2 * π) * σ := by
     rw [Real.sqrt_mul (by positivity), Real.sqrt_sq hσ.le]
-  rw [hB, add_div, Real.rpow_add hp, ← Real.sqrt_eq_rpow, hsP, Real.sqrt_mul (by positivity),
-    le_div_iff₀ (by positivity)]
+  have hden : (2 * π * σ ^ 2) ^ ((d + 1 : ℝ) / 2) =
+      (2 * π * σ ^ 2) ^ ((d : ℝ) / 2) * (√(2 * π) * σ) := by
+    rw [add_div, Real.rpow_add hp, ← Real.sqrt_eq_rpow, hsP]
+  have hnum : √(2 * π * d) = √(2 * π) * √d := Real.sqrt_mul (by positivity) _
+  rw [hB, hden, hnum, le_div_iff₀ (by positivity)]
   rw [Real.norm_of_nonneg (by positivity), inv_mul_eq_div, div_eq_iff (by positivity),
     smul_eq_mul] at h
   calc _ = √(2 * π) * ∫ x, ‖x‖ ∂ProbabilityTheory.stdGaussian (EuclideanSpace ℝ (Fin d)) := by

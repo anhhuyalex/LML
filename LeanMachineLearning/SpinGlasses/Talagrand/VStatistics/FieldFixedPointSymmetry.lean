@@ -29,6 +29,7 @@ variables `z_k` and the layers `ξ_k`, `ξ̂_k`, so
   measurable and `|A(y)| ≤ 2 α D`;
 * `SpinGlasses.cavityFieldVecBg_perm`, `SpinGlasses.cavityFieldEnergyBg_perm`: the transformation
   rules of the extended cavity under a permutation of the constraints;
+* `SpinGlasses.integral_integral_sq_empiricalFieldBg_eq`: the exchange of the active constraints;
 * `SpinGlasses.sq_empiricalField_le_cavity_term`: (5.53), for the extended system.
 -/
 
@@ -102,6 +103,61 @@ theorem cavityFieldEnergyBg_perm {V : (Fin M → ℝ) → ℝ} (π : Equiv.Perm 
 
 /-! ### (a) Symmetry between the active constraints, (5.53) -/
 
+/-- **(5.53), the exchange of the active constraints.** For the extended deleted system the
+constraints in `K` are exchangeable, so in one factor of `A(y)²` every term `u(Y_k, y)` can be
+replaced by `u(Y_{k₀}, y)`: `E⟨A(y)²⟩ = E⟨(c |K| u(Y_{k₀}, y) - γ(y)) A(y)⟩` for `k₀ ∈ K`. -/
+theorem integral_integral_sq_empiricalFieldBg_eq (hu : PairPotential u w w₁ D)
+    {K : Finset (Fin M)} {k₀ : Fin M} (hk₀ : k₀ ∈ K) {Pold : Measure (Fin M → Fin N → ℝ)}
+    [IsProbabilityMeasure Pold]
+    (hPold : ∀ π : Equiv.Perm (Fin M), (∀ k ∈ K, π k ∈ K) →
+      Pold.map (fun g l => g (π l)) = Pold)
+    (v : ℝ≥0) (c : ℝ) (γ : ℝ → ℝ) {ρ : Measure (PerceptronSpin N)}
+    (t q φ y : ℝ) :
+    𝔼Bg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ, VK[c, u, K], ∅,
+        t, q, φ, φ,
+        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
+      𝔼Bg⟨(c * K.card * u (cavityFieldVecBg ∅ t q φ φ p.1 p.2 a k₀) y - γ y) *
+          Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a]⟩[p, a; ρ,
+        VK[c, u, K], ∅, t, q, φ, φ,
+        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
+  have hVm : Measurable (VK[c, u, K] : (Fin M → ℝ) → ℝ) := (hu.toFieldOn (M := M) c K).measurable
+  have hfm : Measurable fun z => u z y := hu.measurable_fst y
+  have hEm := measurable_cavityFieldEnergyBg (N := N) hVm ∅ t q φ φ
+  have hY (k : Fin M) : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+      (SmartPathState N M × (Fin M → ℝ)) => cavityFieldVecBg ∅ t q φ φ r.1.1 r.1.2 r.2 k :=
+    (measurable_pi_apply k).comp (measurable_cavityFieldVecBg ∅ t q φ φ)
+  have hS (k : Fin M) : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+      (SmartPathState N M × (Fin M → ℝ)) =>
+      u (cavityFieldVecBg ∅ t q φ φ r.1.1 r.1.2 r.2 k) y := hfm.comp (hY k)
+  exact integral_integral_tilted_sq_sum_eq_of_perm (P := (smartPathDisorder Pold v).prod
+    (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (E := fun p a => cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ p.1 p.2 a) hEm hk₀
+    (F := fun k p a => u (cavityFieldVecBg ∅ t q φ φ p.1 p.2 a k) y) (fun k _ => hS k)
+    (fun k _ p a => hu.abs_le _ _) c (γ y) (fun π hπ => by
+      obtain ⟨cz, hcz, hczm⟩ := exists_measurePreserving_comp_perm_pi (gaussianReal 0 1) π
+      have hbase : MeasurePreserving (smartPathStatePerm (N := N) (M := M) π)
+          (smartBase[ρ, M]) (smartBase[ρ, M]) :=
+        (MeasurePreserving.id ρ).prod
+          (measurePreserving_pi_comp_injective (gaussianReal 0 1) π.injective)
+      refine ⟨(smartPathDisorderPerm π).prodCongr cz, (smartPathStatePerm π).prodCongr cz,
+        (measurePreserving_smartPathDisorderPerm v π (hPold π hπ)).prod hczm,
+        hbase.prod hczm, ?_, ?_⟩
+      · intro p a
+        have hz : cz p.2 = fun l => p.2 (π l) := funext (hcz p.2)
+        have ha : cz a.2 = fun l => a.2 (π l) := funext (hcz a.2)
+        change cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ (smartPathDisorderPerm π p.1) (cz p.2)
+          (smartPathStatePerm π a.1, cz a.2) = _
+        rw [hz, ha]
+        exact cavityFieldEnergyBg_perm π (fun S => pairFieldSum_comp_perm c u π hπ S) t q φ
+          p.1 p.2 a.1 a.2
+      · intro j _ p a
+        have hz : cz p.2 = fun l => p.2 (π l) := funext (hcz p.2)
+        have ha : cz a.2 = fun l => a.2 (π l) := funext (hcz a.2)
+        change u (cavityFieldVecBg ∅ t q φ φ (smartPathDisorderPerm π p.1) (cz p.2)
+          (smartPathStatePerm π a.1, cz a.2) j) y = _
+        rw [hz, ha, cavityFieldVecBg_perm t q φ π p.1 p.2 a.1 a.2 j])
+
 /-- **(5.53), the symmetry step.** For the extended deleted system (energy `V_K`, fields at the
 background angle `φ`, spin law `ρ`),
 `E⟨A(y)²⟩ ≤ E⟨(α u(Y_{k₀}, y) - γ(y)) A_*(y)⟩ + 2 αD · cD`, where `A_*` omits the constraint `k₀`
@@ -142,34 +198,7 @@ theorem sq_empiricalField_le_cavity_term (hu : PairPotential u w w₁ D) {K : Fi
   have hS (k : Fin M) : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (SmartPathState N M × (Fin M → ℝ)) =>
       u (cavityFieldVecBg ∅ t q φ φ r.1.1 r.1.2 r.2 k) y := hfm.comp (hY k)
-  have hsym := integral_integral_tilted_sq_sum_eq_of_perm (P := (smartPathDisorder Pold v).prod
-    (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (E := fun p a => cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ p.1 p.2 a) hEm hk₀
-    (F := fun k p a => u (cavityFieldVecBg ∅ t q φ φ p.1 p.2 a k) y) (fun k _ => hS k)
-    (fun k _ p a => hu.abs_le _ _) c (γ y) (fun π hπ => by
-      obtain ⟨cz, hcz, hczm⟩ := exists_measurePreserving_comp_perm_pi (gaussianReal 0 1) π
-      have hbase : MeasurePreserving (smartPathStatePerm (N := N) (M := M) π)
-          (smartBase[ρ, M]) (smartBase[ρ, M]) :=
-        (MeasurePreserving.id ρ).prod
-          (measurePreserving_pi_comp_injective (gaussianReal 0 1) π.injective)
-      refine ⟨(smartPathDisorderPerm π).prodCongr cz, (smartPathStatePerm π).prodCongr cz,
-        (measurePreserving_smartPathDisorderPerm v π (hPold π hπ)).prod hczm,
-        hbase.prod hczm, ?_, ?_⟩
-      · intro p a
-        have hz : cz p.2 = fun l => p.2 (π l) := funext (hcz p.2)
-        have ha : cz a.2 = fun l => a.2 (π l) := funext (hcz a.2)
-        change cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ (smartPathDisorderPerm π p.1) (cz p.2)
-          (smartPathStatePerm π a.1, cz a.2) = _
-        rw [hz, ha]
-        exact cavityFieldEnergyBg_perm π (fun S => pairFieldSum_comp_perm c u π hπ S) t q φ
-          p.1 p.2 a.1 a.2
-      · intro j _ p a
-        have hz : cz p.2 = fun l => p.2 (π l) := funext (hcz p.2)
-        have ha : cz a.2 = fun l => a.2 (π l) := funext (hcz a.2)
-        change u (cavityFieldVecBg ∅ t q φ φ (smartPathDisorderPerm π p.1) (cz p.2)
-          (smartPathStatePerm π a.1, cz a.2) j) y = _
-        rw [hz, ha, cavityFieldVecBg_perm t q φ π p.1 p.2 a.1 a.2 j])
+  have hsym := integral_integral_sq_empiricalFieldBg_eq hu hk₀ hPold v c γ (ρ := ρ) t q φ y
   rw [← hα] at hsym
   refine hsym.trans_le ?_
   have hF0 : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×

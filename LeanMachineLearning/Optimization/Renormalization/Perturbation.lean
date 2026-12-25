@@ -654,8 +654,8 @@ theorem integral_deform_sub_linear_isBigO [IsProbabilityMeasure μ]
         (covarianceWith μ O V)))
   refine (hrem.congr' ?_ (.of_eq (funext fun ε ↦ one_smul ℝ _)))
   filter_upwards [hZlim.eventually_ne one_ne_zero] with ε hε
-  rw [integral_deform_eq_inv_smul_weightedIntegral, inv_smul_eq_iff₀ hε, smul_add, smul_sub,
-    smul_inv_smul₀ hε, covarianceWith_def]
+  rw [integral_deform_eq_inv_smul_weightedIntegral, inv_smul_eq_iff₀ hε, covarianceWith_def]
+  simp only [smul_add, smul_sub, smul_inv_smul₀ hε]
   module
 
 /-- Products preserve a first-order expansion with a quadratic remainder.

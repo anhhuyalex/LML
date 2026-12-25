@@ -12,7 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCav
 public import TauCeti.Data.Finset.Option
 
 /-!
-# The `(s, t)`-smart path for the `s`-interpolating Hamiltonian: definitions and continuity
+# The `(s, t)`-smart path for the `s`-interpolating Hamiltonian: definitions and averages
 
 Talagrand Volume I, Section 2.4. This generalizes the smart path of Sections 2.2 and 2.3
 (`SmartPathModel.lean`) to the `s`-interpolating Hamiltonian (2.76) for any `s ∈ [0, 1]`.
@@ -25,11 +25,13 @@ At parameters `(s, t, q, r)`:
   constraint `k`, `ξ k 0` is the Section 2.2 smart-path auxiliary Gaussian and `ξ k 1` is the
   Section 2.4 auxiliary Gaussian ("new spin").
 
-## Main statements
+## Main declarations
 
-* `exists_isProbabilityMeasure_integral_interpSP_eq`: for functions of the spins, the average over
-  the disorder and the replicas is the integral for one probability measure;
-* `continuousOn_integral_interpSP`: such an average is continuous in `t ∈ [0, 1]`.
+* `interpSPAvg`: the average `ν_{s,t}` of a function of the spins over the disorder and the
+  replicas, with its linearity and monotonicity;
+* `exists_isProbabilityMeasure_interpSPAvg_eq`: this average is the integral for one probability
+  measure on the spins of the replicas;
+* `continuousOn_interpSPAvg`: the average is continuous in `t ∈ [0, 1]`.
 -/
 
 @[expose] public section
@@ -155,7 +157,7 @@ theorem interpSPEnergy_le {N M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : ∀ x, u
   simp only [interpSPEnergy_def]
   refine add_le_add (add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp)) ?_) ?_
   · refine Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_
-    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
+    simp only [abs_mul, abs_unit_intCast, one_mul, le_refl]
   · refine (le_abs_self _).trans ?_
     rw [abs_mul, abs_unit_intCast, one_mul]
     exact (abs_add_le _ _).trans (add_le_add (by rw [abs_mul]) le_rfl)
@@ -174,26 +176,45 @@ theorem isProbabilityMeasure_tilted_interpSPEnergy {N M : ℕ} {u : ℝ → ℝ}
   isProbabilityMeasure_tilted (integrable_exp_interpSPEnergy hu hB s t q r ω)
 
 
-/-! ### The annealed law of the spins and continuity in `t` -/
+namespace InterpolatingNotation
+
+/-- The Gibbs measure of the `(s, t)`-interpolating smart path at the disorder `ω`. -/
+scoped notation "μₜ[" N ", " M ", " u ", " s ", " t ", " q ", " r "](" ω ")" =>
+  Measure.tilted (interpSPBase N M) (interpSPEnergy u s t q r ω)
+
+end InterpolatingNotation
+
+open scoped InterpolatingNotation
+
+/-! ### The average `ν_{s,t}` of a function of the spins -/
+
+/-- The quenched average `ν_{s,t}(G)` of a spin observable `G` of the replicas `R`, with variance
+`v` of the last-spin field. -/
+noncomputable def interpSPAvg {N : ℕ} {R : Type uR} [Fintype R] (u : ℝ → ℝ) (M : ℕ) (s q r : ℝ)
+    (v : ℝ≥0) (t : ℝ) (G : (R → PerceptronSpin N) → ℝ) : ℝ :=
+  ∫ ω, ∫ x : R → InterpSPState N M, G (fun l => (x l).1)
+    ∂(Measure.pi fun _ : R => μₜ[N, M, u, s, t, q, r](ω)) ∂(interpSPDisorder N M v)
+
+/-- The defining formula of `interpSPAvg`, for rewriting. -/
+theorem interpSPAvg_def {N : ℕ} {R : Type uR} [Fintype R] (u : ℝ → ℝ) (M : ℕ) (s q r : ℝ)
+    (v : ℝ≥0) (t : ℝ) (G : (R → PerceptronSpin N) → ℝ) :
+    interpSPAvg u M s q r v t G =
+      ∫ ω, ∫ x : R → InterpSPState N M, G (fun l => (x l).1)
+        ∂(Measure.pi fun _ : R => μₜ[N, M, u, s, t, q, r](ω)) ∂(interpSPDisorder N M v) := rfl
 
 /-- **The law of the spins under disorder and replicas:** one probability measure on the spins of
-the replicas represents `𝔼 ⟨G⟩` for all functions `G` of the spins. Linearity, monotonicity and the
-Cauchy-Schwarz inequality for these averages are then the ones of an integral. -/
-theorem exists_isProbabilityMeasure_integral_interpSP_eq {N M : ℕ} {R : Type uR} [Fintype R]
+the replicas represents `ν_{s,t}(G)` for all functions `G` of the spins. Linearity, monotonicity and
+the Cauchy-Schwarz inequality for these averages are then the ones of an integral. -/
+theorem exists_isProbabilityMeasure_interpSPAvg_eq {N M : ℕ} {R : Type uR} [Fintype R]
     {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B) (s t q r : ℝ) (v : ℝ≥0) :
     ∃ ν : Measure (R → PerceptronSpin N), IsProbabilityMeasure ν ∧
-      ∀ G : (R → PerceptronSpin N) → ℝ,
-        ∫ ω, ∫ x : R → InterpSPState N M, G (fun l => (x l).1)
-          ∂(Measure.pi fun _ : R => (interpSPBase N M).tilted (interpSPEnergy u s t q r ω))
-          ∂(interpSPDisorder N M v) = ∫ σ, G σ ∂ν := by
+      ∀ G : (R → PerceptronSpin N) → ℝ, interpSPAvg u M s q r v t G = ∫ σ, G σ ∂ν := by
   obtain ⟨Q, hQ, h⟩ := exists_forall_integral_integral_pi_tilted_eq (ι := R) (μ := interpSPBase N M)
     (measurable_interpSPEnergy (N := N) (M := M) hu s t q r) (interpSPDisorder N M v)
   have hS : Measurable fun (p : InterpSPDisorder N M × (R → InterpSPState N M)) (l : R) =>
       (p.2 l).1 := by fun_prop
   have hG (G : (R → PerceptronSpin N) → ℝ) :
-      ∫ ω, ∫ x : R → InterpSPState N M, G (fun l => (x l).1)
-        ∂(Measure.pi fun _ : R => (interpSPBase N M).tilted (interpSPEnergy u s t q r ω))
-        ∂(interpSPDisorder N M v) = ∫ σ, G σ ∂(Q.map fun p l => (p.2 l).1) := by
+      interpSPAvg u M s q r v t G = ∫ σ, G σ ∂(Q.map fun p l => (p.2 l).1) := by
     obtain ⟨C, hC⟩ := exists_abs_le_of_finite G
     rw [integral_map hS.aemeasurable (measurable_of_finite G).aestronglyMeasurable]
     exact h (G := fun _ x => G fun l => (x l).1)
@@ -203,17 +224,56 @@ theorem exists_isProbabilityMeasure_integral_interpSP_eq {N M : ℕ} {R : Type u
   refine ⟨_, ⟨?_⟩, hG⟩
   have hω (ω : InterpSPDisorder N M) := isProbabilityMeasure_tilted_interpSPEnergy hu hB s t q r ω
   have h1 := hG fun _ => 1
-  simp only [integral_const, probReal_univ, smul_eq_mul, mul_one] at h1
+  simp only [interpSPAvg_def, integral_const, probReal_univ, smul_eq_mul, mul_one] at h1
   rwa [eq_comm, measureReal_def, ENNReal.toReal_eq_one_iff] at h1
 
-/-- Continuity of `t ↦ ν_{t, s}(f)` on `[0, 1]`. -/
-theorem continuousOn_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
+theorem interpSPAvg_nonneg {N M : ℕ} {R : Type uR} [Fintype R] (u : ℝ → ℝ) (s q r : ℝ) (v : ℝ≥0)
+    (t : ℝ) {G : (R → PerceptronSpin N) → ℝ} (hG : ∀ a, 0 ≤ G a) :
+    0 ≤ interpSPAvg u M s q r v t G :=
+  integral_nonneg fun _ => integral_nonneg fun _ => hG _
+
+theorem interpSPAvg_mono {N M : ℕ} {R : Type uR} [Fintype R] {u : ℝ → ℝ} (hu : Measurable u)
+    {B : ℝ} (hB : ∀ x, u x ≤ B) (s q r : ℝ) (v : ℝ≥0) (t : ℝ)
+    {G₁ G₂ : (R → PerceptronSpin N) → ℝ} (hle : ∀ a, G₁ a ≤ G₂ a) :
+    interpSPAvg u M s q r v t G₁ ≤ interpSPAvg u M s q r v t G₂ := by
+  obtain ⟨ν, _, hν⟩ := exists_isProbabilityMeasure_interpSPAvg_eq (N := N) (M := M)
+    (R := R) hu hB s t q r v
+  rw [hν, hν]
+  exact integral_mono .of_finite .of_finite hle
+
+theorem interpSPAvg_add {N M : ℕ} {R : Type uR} [Fintype R] {u : ℝ → ℝ} (hu : Measurable u)
+    {B : ℝ} (hB : ∀ x, u x ≤ B) (s q r : ℝ) (v : ℝ≥0) (t : ℝ)
+    (G H : (R → PerceptronSpin N) → ℝ) :
+    interpSPAvg u M s q r v t (fun a => G a + H a) =
+      interpSPAvg u M s q r v t G + interpSPAvg u M s q r v t H := by
+  obtain ⟨ν, _, hν⟩ := exists_isProbabilityMeasure_interpSPAvg_eq (N := N) (M := M)
+    (R := R) hu hB s t q r v
+  rw [hν, hν, hν]
+  exact integral_add .of_finite .of_finite
+
+theorem interpSPAvg_const_mul {N M : ℕ} {R : Type uR} [Fintype R] (u : ℝ → ℝ) (s q r : ℝ)
+    (v : ℝ≥0) (t c : ℝ) (G : (R → PerceptronSpin N) → ℝ) :
+    interpSPAvg u M s q r v t (fun a => c * G a) = c * interpSPAvg u M s q r v t G := by
+  simp only [interpSPAvg_def, integral_const_mul]
+
+theorem interpSPAvg_neg {N M : ℕ} {R : Type uR} [Fintype R] (u : ℝ → ℝ) (s q r : ℝ) (v : ℝ≥0)
+    (t : ℝ) (G : (R → PerceptronSpin N) → ℝ) :
+    interpSPAvg u M s q r v t (fun a => -G a) = -interpSPAvg u M s q r v t G := by
+  simpa only [neg_one_mul] using interpSPAvg_const_mul u s q r v t (-1) G
+
+theorem abs_interpSPAvg_le {N M : ℕ} {R : Type uR} [Fintype R] {u : ℝ → ℝ} (hu : Measurable u)
+    {B : ℝ} (hB : ∀ x, u x ≤ B) (s q r : ℝ) (v : ℝ≥0) (t : ℝ)
+    {G H : (R → PerceptronSpin N) → ℝ} (h : ∀ a, |G a| ≤ H a) :
+    |interpSPAvg u M s q r v t G| ≤ interpSPAvg u M s q r v t H := by
+  refine abs_le.2 ⟨?_, interpSPAvg_mono hu hB s q r v t fun a => (le_abs_self _).trans (h a)⟩
+  rw [← neg_le, ← interpSPAvg_neg]
+  exact interpSPAvg_mono hu hB s q r v t fun a => (neg_le_abs _).trans (h a)
+
+/-- Continuity of `t ↦ ν_{s,t}(f)` on `[0, 1]`. -/
+theorem continuousOn_interpSPAvg {N M : ℕ} {R : Type uR} [Fintype R]
     {u : ℝ → ℝ} (hu : Continuous u) {B : ℝ} (hB : ∀ x, |u x| ≤ B)
     (s q r : ℝ) (v : ℝ≥0) (f : (R → PerceptronSpin N) → ℝ) :
-    ContinuousOn
-      (fun t => ∫ ω, ∫ x : R → InterpSPState N M, f (fun l => (x l).1)
-        ∂(Measure.pi fun _ : R => (interpSPBase N M).tilted (interpSPEnergy u s t q r ω))
-        ∂(interpSPDisorder N M v))
+    ContinuousOn (fun t => interpSPAvg u M s q r v t f)
       (Icc (0 : ℝ) 1) := by
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
   have hB' x : u x ≤ B := le_of_abs_le (hB x)

@@ -482,10 +482,36 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
   have h := Hn hcard hJ h01 h02 h12 hab v (hK ▸ hα) hc hD1 (ρ := ρ) (φ := φ) ht hq hγ
     fun s => (((s a).2 : ℤ) : ℝ) * (((s b).2 : ℤ) : ℝ) * F s
   have hsq (x y : ℤˣ) (z : ℝ) : (((x : ℤ) : ℝ) * ((y : ℤ) : ℝ) * z) ^ 2 = z ^ 2 := by
-    rw [mul_pow, mul_pow, Int.units_cast_sq, Int.units_cast_sq, one_mul, one_mul]
+    simp only [mul_pow, Int.units_cast_sq, one_mul]
   have hC (x y W : ℝ) (s : ι → PerceptronSpin N) : W * (x * y * F s) = F s * (x * y * W) := by ring
   simp only [hsq, hC] at h
   exact h
+
+/-- **The triple kernel at the background angle 0.** For `φ = 0` the average of the pair kernel in
+the extended cavity is the smart-path average of `pairTripleKernel`. -/
+private theorem integral_cavityBg_zero_pairTripleKernel_eq {ι : Type*} [Fintype ι] {N M : ℕ}
+    (V : (Fin M → ℝ) → ℝ) (w : ℝ → ℝ → ℝ) (J : Finset (Fin M)) (t q : ℝ)
+    (F : (ι → PerceptronSpin N) → ℝ) (k₀ k₁ k₂ : Fin M) (a b : ι)
+    {P : Measure (SmartPathDisorder N M)} [IsProbabilityMeasure P] :
+    𝔼νBg⟨F (fun r => (σ r).1.1) * ((((σ a).1.1.2 : ℤˣ) : ℝ) * (((σ b).1.1.2 : ℤˣ) : ℝ) *
+        (w (cavityFieldVecBg J t q 0 0 p.1 p.2 (σ a) k₀)
+            (cavityFieldVecBg J t q 0 0 p.1 p.2 (σ a) k₁) *
+          w (cavityFieldVecBg J t q 0 0 p.1 p.2 (σ b) k₀)
+            (cavityFieldVecBg J t q 0 0 p.1 p.2 (σ b) k₂)))⟩[p, σ; Measure.count, ι, V, J, t, q,
+        0, 0, P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
+      𝔼ᴿ⟨F (fun r => (σ r).1) * pairTripleKernel w t ω k₀ k₁ k₂ (σ a) (σ b)⟩[ω, σ; ι, V, t, P] := by
+  have hE (p : SmartPathDisorder N M × (Fin M → ℝ)) :
+      cavityFieldEnergyBg V J t q 0 0 p.1 p.2 = cavityFieldEnergy V J t q 0 p.1 p.2 :=
+    funext fun x => (cavityFieldEnergy_eq_bg _ _ t q 0 p.1 p.2 x).symm
+  have hF (p : SmartPathDisorder N M × (Fin M → ℝ)) (a : SmartPathState N M × (Fin M → ℝ))
+      (k : Fin M) : cavityFieldVecBg J t q 0 0 p.1 p.2 a k = smartPathField t p.1 a.1 k :=
+    (congrFun (cavityFieldVec_eq_bg J t q 0 p.1 p.2 a).symm k).trans
+      (congrFun (cavityFieldVec_zero J t q p.1 p.2 a) k)
+  simp only [hE, hF, pairTripleKernel_def]
+  exact integral_integral_pi_tilted_cavityFieldEnergy_zero_eq (R := ι) V J t q (P := P)
+    fun ω a' => F (fun r => (a' r).1) * ((((a' a).1.2 : ℤˣ) : ℝ) * (((a' b).1.2 : ℤˣ) : ℝ) *
+      (w (smartPathField t ω (a' a) k₀) (smartPathField t ω (a' a) k₁) *
+        w (smartPathField t ω (a' b) k₀) (smartPathField t ω (a' b) k₂)))
 
 /-- **Proposition 5.5.2 (5.77), in the form needed for Corollary 5.5.3.**  For `n` replicas
 (`ι` of cardinality `n`), two distinct replicas `a ≠ b`, three distinct constraints `k₀, k₁, k₂`
@@ -547,34 +573,8 @@ theorem exists_abs_sub_pairTripleKernel_le :
       Pold = Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1 := ⟨_, rfl⟩
   rw [← hPold] at h ⊢
   have : IsProbabilityMeasure Pold := by rw [hPold]; infer_instance
-  have hE : ∀ p : SmartPathDisorder N M × (Fin M → ℝ),
-      cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J t q 0 0 p.1 p.2 =
-        cavityFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J t q 0 p.1 p.2 := fun p =>
-    funext fun x => (cavityFieldEnergy_eq_bg _ _ t q 0 p.1 p.2 x).symm
-  have hF : ∀ (p : SmartPathDisorder N M × (Fin M → ℝ)) (a : SmartPathState N M × (Fin M → ℝ))
-      (k : Fin M), cavityFieldVecBg J t q 0 0 p.1 p.2 a k = smartPathField t p.1 a.1 k :=
-    fun p a k => (congrFun (cavityFieldVec_eq_bg J t q 0 p.1 p.2 a).symm k).trans
-      (congrFun (cavityFieldVec_zero J t q p.1 p.2 a) k)
-  have hA : 𝔼νBg⟨F (fun r => (σ r).1.1) * ((((σ a).1.1.2 : ℤˣ) : ℝ) * (((σ b).1.1.2 : ℤˣ) : ℝ) *
-            (w (cavityFieldVecBg J t q 0 0 p.1 p.2 (σ a) k₀)
-                (cavityFieldVecBg J t q 0 0 p.1 p.2 (σ a) k₁) *
-              w (cavityFieldVecBg J t q 0 0 p.1 p.2 (σ b) k₀)
-                (cavityFieldVecBg J t q 0 0 p.1 p.2 (σ b) k₂)))⟩[
-            p, σ; Measure.count, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, 0, 0,
-            (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-      𝔼ᴿ⟨F (fun r => (σ r).1) * pairTripleKernel w t ω k₀ k₁ k₂ (σ a) (σ b)⟩[ω, σ; ι,
-        pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t, smartPathDisorder Pold v] := by
-    have h0 := integral_integral_pi_tilted_cavityFieldEnergy_zero_eq (R := ι)
-      (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J t q (P := smartPathDisorder Pold v)
-      (fun ω a' => F (fun r => (a' r).1) * ((((a' a).1.2 : ℤˣ) : ℝ) * (((a' b).1.2 : ℤˣ) : ℝ) *
-        (w (smartPathField t ω (a' a) k₀) (smartPathField t ω (a' a) k₁) *
-          w (smartPathField t ω (a' b) k₀) (smartPathField t ω (a' b) k₂))))
-    simp only [hE, hF]
-    refine Eq.trans ?_ ((h0.trans ?_))
-    · rfl
-    · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-      refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-      simp only [pairTripleKernel_def]
+  have hA := integral_cavityBg_zero_pairTripleKernel_eq (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) w J
+    t q F k₀ k₁ k₂ a b (P := smartPathDisorder Pold v)
   have hS : 𝔼ρ⟨((((σ a).1.2 : ℤ) : ℝ) * (((σ b).1.2 : ℤ) : ℝ)) *
             F (fun r => (σ r).1)⟩[p, σ; Measure.count, ι,
             fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, 0, z], t,

@@ -55,7 +55,7 @@ private theorem norm_exp_mul_log_sub_le_of_abs_le (t : ℝ) {y : ℝ} (hy : |y| 
           linear_combination 2 * mul_nonneg (pow_nonneg hy0 3) (sub_nonneg.2 hy)
   have h2 : |u - y| ≤ 3 / 2 * |y| ^ 2 := by
     have h := abs_add_le (u - y + y ^ 2 / 2) (-(y ^ 2 / 2))
-    rw [add_neg_cancel_right, abs_neg, abs_div, abs_pow, abs_two] at h
+    simp only [add_neg_cancel_right, abs_neg, abs_div, abs_pow, abs_two] at h
     nlinarith [sq_nonneg |y|]
   have h3 : |u| ≤ 2 * |y| := by
     have h := abs_add_le (u - y) y
@@ -86,8 +86,8 @@ private theorem norm_exp_mul_log_sub_le_of_abs_le (t : ℝ) {y : ℝ} (hy : |y| 
     linear_combination (t : ℂ) ^ 2 * u ^ 2 / 2 * I_sq
   refine (congrArg _ h6).trans_le ((norm_add_le _ _).trans ?_)
   have h7 := norm_sub_le ((t * (u - y + y ^ 2 / 2) : ℝ) * I) ((t ^ 2 / 2 * (u ^ 2 - y ^ 2) : ℝ) : ℂ)
-  rw [norm_mul, norm_I, mul_one, norm_real, norm_real, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul,
-    abs_mul, abs_div, abs_pow, abs_two] at h7
+  simp only [norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs, abs_div, abs_pow,
+    abs_two] at h7
   have h8 := mul_le_mul_of_nonneg_left h1 (abs_nonneg t)
   have h9 := mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ |t| ^ 2 / 2)
   linarith
@@ -134,6 +134,30 @@ end Complex
 
 namespace ProbabilityTheory
 
+/-- The expectation of an integrable function `φ` minus its quadratic expansion at the mean `1`, for
+a law with mean `1`: the linear term does not contribute. -/
+private theorem integral_sub_one_add_eq {μ : Measure ℝ} [IsProbabilityMeasure μ] {φ : ℝ → ℂ}
+    (hφ : Integrable φ μ) (hi1 : Integrable (fun x : ℝ => x - 1) μ) (h0 : ∫ x : ℝ, (x - 1) ∂μ = 0)
+    (hi2 : Integrable (fun x : ℝ => (x - 1) ^ 2) μ) (a b : ℂ) :
+    ∫ x, φ x ∂μ - 1 + b * (∫ x, (x - 1) ^ 2 ∂μ : ℝ) =
+      ∫ x, (φ x - 1 - a * ((x - 1 : ℝ) : ℂ) + b * (((x - 1) ^ 2 : ℝ) : ℂ)) ∂μ := by
+  have hlin : Integrable (fun x : ℝ => a * ((x - 1 : ℝ) : ℂ)) μ :=
+    (hi1.ofReal (𝕜 := ℂ)).const_mul a
+  have hquad : Integrable (fun x : ℝ => b * (((x - 1) ^ 2 : ℝ) : ℂ)) μ :=
+    (hi2.ofReal (𝕜 := ℂ)).const_mul b
+  have e1 := integral_add ((hφ.sub (integrable_const 1)).sub hlin) hquad
+  have e2 := integral_sub (hφ.sub (integrable_const 1)) hlin
+  have e3 := integral_sub hφ (integrable_const (1 : ℂ))
+  simp only [Pi.sub_apply] at e1 e2
+  have hlin0 : ∫ x, a * ((x - 1 : ℝ) : ℂ) ∂μ = 0 := by
+    rw [integral_const_mul, integral_complex_ofReal, h0]
+    simp
+  have hquad0 : ∫ x, b * (((x - 1) ^ 2 : ℝ) : ℂ) ∂μ = b * (∫ x, (x - 1) ^ 2 ∂μ : ℝ) := by
+    rw [integral_const_mul, integral_complex_ofReal]
+  rw [e2, e3, hlin0, hquad0] at e1
+  rw [e1]
+  simp
+
 /-- A positive random variable with mean one: the expansion of the characteristic function of its
 logarithm in terms of its variance, with a remainder that is controlled by the fourth moment. -/
 theorem exists_norm_integral_exp_mul_log_sub_le (t : ℝ) : ∃ C, 0 ≤ C ∧ ∀ (μ : Measure ℝ)
@@ -156,22 +180,8 @@ theorem exists_norm_integral_exp_mul_log_sub_le (t : ℝ) : ∃ C, 0 ≤ C ∧ �
     have h1 := integral_sub (hμ.integrable (by norm_num)) (integrable_const (1 : ℝ))
     simp only [id_eq, hmean, integral_const, probReal_univ, smul_eq_mul, mul_one, sub_self] at h1
     exact h1
-  have hlin : Integrable (fun x : ℝ => t * Complex.I * ((x - 1 : ℝ) : ℂ)) μ :=
-    (hi1.ofReal (𝕜 := ℂ)).const_mul (t * Complex.I)
-  have hquad : Integrable
-      (fun x : ℝ => (t ^ 2 + t * Complex.I) / 2 * (((x - 1) ^ 2 : ℝ) : ℂ)) μ :=
-    (hi2.ofReal (𝕜 := ℂ)).const_mul ((t ^ 2 + t * Complex.I) / 2)
-  have hsplit : ∫ x, Complex.exp (t * Real.log x * Complex.I) ∂μ - 1 +
-      (t ^ 2 + t * Complex.I) / 2 * (∫ x, (x - 1) ^ 2 ∂μ : ℝ) =
-        ∫ x, (Complex.exp (t * Real.log x * Complex.I) - 1 - t * Complex.I * ((x - 1 : ℝ) : ℂ) +
-          (t ^ 2 + t * Complex.I) / 2 * (((x - 1) ^ 2 : ℝ) : ℂ)) ∂μ := by
-    have e1 := integral_add ((hexp.sub (integrable_const 1)).sub hlin) hquad
-    have e2 := integral_sub (hexp.sub (integrable_const 1)) hlin
-    have e3 := integral_sub hexp (integrable_const (1 : ℂ))
-    simp only [Pi.sub_apply] at e1 e2
-    rw [e1, e2, e3, integral_const_mul, integral_const_mul, integral_complex_ofReal,
-      integral_complex_ofReal, h0]
-    simp
+  have hsplit := integral_sub_one_add_eq hexp hi1 h0 hi2 (t * Complex.I)
+    ((t ^ 2 + t * Complex.I) / 2)
   rw [hsplit]
   refine (norm_integral_le_of_norm_le (((hi2.const_mul δ).add (hi4.const_mul δ⁻¹)).const_mul C)
     ?_).trans_eq ?_
@@ -216,7 +226,9 @@ private theorem tendsto_zero_of_forall_le {ι : Type*} {l : Filter ι} {a s r : 
       (𝓝 (C * (b / (C * |v| + 1) * v + (b / (C * |v| + 1))⁻¹ * 0))) :=
     ((hs.const_mul _).add (hr.const_mul _)).const_mul C
   have hlt : C * (b / (C * |v| + 1) * v + (b / (C * |v| + 1))⁻¹ * 0) < b := by
-    rw [mul_zero, add_zero, ← mul_assoc, mul_div_assoc', div_mul_eq_mul_div, div_lt_iff₀ hD]
+    have hquot : C * (b / (C * |v| + 1) * v + (b / (C * |v| + 1))⁻¹ * 0) =
+        C * b * v / (C * |v| + 1) := by ring
+    rw [hquot, div_lt_iff₀ hD]
     nlinarith [mul_nonneg (mul_nonneg hC hb.le) (sub_nonneg.2 (le_abs_self v))]
   exact (hlim.eventually_lt_const hlt).mono fun i hi => (h i _ (by positivity)).trans_lt hi
 

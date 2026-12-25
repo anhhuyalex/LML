@@ -131,6 +131,21 @@ theorem infinite_and_ae_finite_of_hasLaw_sum_dirac [Countable α] (hR : ∀ᵐ s
     encard_lt_top_iff.1 (by exact_mod_cast h3)
   exact h4.subset fun b hb => ⟨hqa.trans hb, trivial⟩
 
+/-- For a measurable random family of points, it is a measurable event that finitely many points are
+as high as any given one. -/
+private theorem measurableSet_forall_finite_setOf_le [Countable α] {β : Type*} [MeasurableSpace β]
+    {x : β → α → E} (hx : Measurable x) :
+    MeasurableSet {p : β | ∀ a, {b | x p a ≤ x p b}.Finite} := by
+  have hxa (a : α) : Measurable fun p => x p a := (measurable_pi_apply a).comp hx
+  have hcard (p : β) (a : α) : {b | x p a ≤ x p b}.Finite ↔
+      ∑' b, {p | x p a ≤ x p b}.indicator (1 : β → ℝ≥0∞) p < ∞ := by
+    rw [← encard_lt_top_iff, ← ENat.toENNReal_lt_top, ← ENNReal.tsum_set_one,
+      tsum_subtype _ fun _ => (1 : ℝ≥0∞)]
+    rfl
+  simp only [hcard, ofPred_forall]
+  exact .iInter fun a => measurableSet_lt (.tsum fun b => measurable_one.indicator
+    (measurableSet_le (hxa a) (hxa b))) measurable_const
+
 /-- **The points with marks of a Poisson process that depends on a parameter, in decreasing order.**
 Let `D` be a random parameter with law `ν`, and let `V` be independent of it. For almost every value
 `d` of the parameter, let the points `(x d V a, y d V a)`, `a ∈ α`, form a Poisson process with
@@ -183,18 +198,10 @@ theorem exists_equiv_hasLaw_ranked_poissonProcess_compProd [Countable α]
     refine h1.trans (Measure.prod_apply_symm ?_)
     exact (hF'.comp (f := fun w : (ℕ → E) × (ℕ → T) => (w.1, (d, w.2))) (by fun_prop)) hA
   -- finitely many points are as high as a given one
-  have hfin : ∀ᵐ ω ∂P, ∀ a, {b | x (D ω) (V ω) a ≤ x (D ω) (V ω) b}.Finite := by
-    have hcard (p : 𝒟 × 𝒱) (a : α) : {b | x p.1 p.2 a ≤ x p.1 p.2 b}.Finite ↔
-        ∑' b, {p : 𝒟 × 𝒱 | x p.1 p.2 a ≤ x p.1 p.2 b}.indicator (1 : 𝒟 × 𝒱 → ℝ≥0∞) p < ∞ := by
-      rw [← encard_lt_top_iff, ← ENat.toENNReal_lt_top, ← ENNReal.tsum_set_one,
-        tsum_subtype _ fun _ => (1 : ℝ≥0∞)]
-      rfl
-    have hmeas : MeasurableSet {p : 𝒟 × 𝒱 | ∀ a, {b | x p.1 p.2 a ≤ x p.1 p.2 b}.Finite} := by
-      simp only [hcard, ofPred_forall]
-      exact .iInter fun a => measurableSet_lt (.tsum fun b => measurable_one.indicator
-        (measurableSet_le (hxa a) (hxa b))) measurable_const
-    exact (hDV.ae_iff (measurableSet_setOfPred.1 hmeas)).2 ((Measure.ae_prod_iff_ae_ae hmeas).2
-      (h.mono fun d hd => (infinite_and_ae_finite_of_hasLaw_sum_dirac hR hRμ hd).2))
+  have hfin : ∀ᵐ ω ∂P, ∀ a, {b | x (D ω) (V ω) a ≤ x (D ω) (V ω) b}.Finite :=
+    (hDV.ae_iff (measurableSet_setOfPred.1 (measurableSet_forall_finite_setOf_le hx))).2
+      ((Measure.ae_prod_iff_ae_ae (measurableSet_forall_finite_setOf_le hx)).2 (h.mono fun d hd =>
+        (infinite_and_ae_finite_of_hasLaw_sum_dirac hR hRμ hd).2))
   have : Infinite α := by
     obtain ⟨d, hd⟩ := h.exists
     exact (infinite_and_ae_finite_of_hasLaw_sum_dirac hR hRμ hd).1

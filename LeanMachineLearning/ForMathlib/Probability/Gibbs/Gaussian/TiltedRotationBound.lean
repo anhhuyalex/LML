@@ -463,20 +463,26 @@ theorem exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le_of_i
         (∏ r, (M₀ r + (M₁ r + M₀ r * D₁)))) (hf_mem.mono fun ω₀ hf =>
     (Real.norm_eq_abs _).trans_le (abs_rotation_covariance_le μ₀ π hπ X_sh Y_sh X_aux Y_aux
       hu hB hD₁ ψ hM₀ hM₁ hf s₀))
-  rw [Real.norm_eq_abs, integral_const_mul, integral_add' ((h1.add (h2.const_mul _)).add
-    (h3.const_mul _)) (h4.const_mul _), integral_add' (h1.add (h2.const_mul _)) (h3.const_mul _),
-    integral_add' h1 (h2.const_mul _), integral_const_mul, integral_const_mul, integral_const_mul,
-    integral_finsetSum _ fun i _ => hi _ _ (by simp),
-    integral_finsetSum _ fun j _ => hi _ _ (by simp),
-    integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j hj =>
-      hi _ _ (by simpa using (Finset.ne_of_mem_erase hj).symm),
-    Finset.sum_congr rfl fun i _ => integral_finsetSum _ fun j hj =>
-      hi _ _ (by simpa using (Finset.ne_of_mem_erase hj).symm)] at hle
+  have hadd {F G : Ω₀ → ℝ} (hF : Integrable F P₀) (hG : Integrable G P₀) (c : ℝ) :
+      ∫ ω₀, (F + fun ω₀ => c * G ω₀) ω₀ ∂P₀ = ∫ ω₀, F ω₀ ∂P₀ + c * ∫ ω₀, G ω₀ ∂P₀ := by
+    rw [integral_add' hF (hG.const_mul c), integral_const_mul]
+  rw [integral_const_mul, hadd ((h1.add (h2.const_mul _)).add (h3.const_mul _)) h4,
+    hadd (h1.add (h2.const_mul _)) h3, hadd h1 h2] at hle
+  -- the integrals of the three sums over the replicas
+  have hij {i j : R} (hj : j ∈ Finset.univ.erase i) := hi (some (some i)) (some (some j))
+    (by simpa using (Finset.ne_of_mem_erase hj).symm)
+  have e1 := (integral_finsetSum Finset.univ fun i _ => integrable_finsetSum _ fun _ => hij).trans
+    (Finset.sum_congr rfl fun i _ => integral_finsetSum (Finset.univ.erase i) fun _ => hij)
+  have e2 := integral_finsetSum Finset.univ fun (i : R) _ =>
+    hi (some (some i)) (some none) (by simp)
+  have e3 := integral_finsetSum Finset.univ fun (j : R) _ =>
+    hi (some none) (some (some j)) (by simp)
+  rw [e1, e2, e3] at hle
   have hg := replica_groups_le ((abs_nonneg _).trans (hD₁ 0)) hm
     ((integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ =>
       abs_nonneg _).trans (hm (some none) none (by simp)))
-  exact hle.trans ((mul_le_mul_of_nonneg_left hg (abs_prod_tiltedDeriv_le hM₀ hM₁ hD₁).1).trans_eq
-    (by ring))
+  exact ((Real.norm_eq_abs _).symm.trans_le hle).trans ((mul_le_mul_of_nonneg_left hg
+    (abs_prod_tiltedDeriv_le hM₀ hM₁ hD₁).1).trans_eq (by ring))
 
 omit [DecidableEq R] in
 include hπ horth_sh horth_aux hvar hu hu₂ hB hD₁ hD₂ hψd hψ₂d hM₀ hM₁ hM₂ in

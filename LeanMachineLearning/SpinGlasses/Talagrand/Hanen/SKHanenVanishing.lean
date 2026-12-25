@@ -46,7 +46,7 @@ namespace SpinGlasses
 
 /-- A product of spin differences, spins and spin pairs does not depend on the spin of a replica
 which none of its factors contains. -/
-theorem spin_product_update_eq {R κ μ : Type*} [DecidableEq R] (W : Finset κ)
+private theorem spin_product_update_eq {R κ μ : Type*} [DecidableEq R] (W : Finset κ)
     (pairMap : κ → R × R) (J : Finset R) (M : Finset μ) (p : μ → R × R) {i : R}
     (hW : ∀ w ∈ W, (pairMap w).1 ≠ i ∧ (pairMap w).2 ≠ i) (hJ : i ∉ J)
     (hM : i ∉ M.biUnion fun j => {(p j).1, (p j).2}) (ε : R → ℤˣ) (t : ℤˣ) :
@@ -66,6 +66,58 @@ theorem spin_product_update_eq {R κ μ : Type*} [DecidableEq R] (W : Finset κ)
     have h (r : R) (hr : r ∈ ({(p j).1, (p j).2} : Finset R)) : r ≠ i := fun h =>
       hM (Finset.mem_biUnion.2 ⟨j, hj, h ▸ hr⟩)
     rw [Function.update_of_ne (h _ (by simp)), Function.update_of_ne (h _ (by simp))]
+
+/-- The spin average in the decoupled system: a product of spin differences has mean zero if the two
+replicas of one of the pairs occur in no other factor. -/
+theorem integral_spin_diff_prod_eq_zero_of_missing_pair {κ : Type*} {n : ℕ}
+    (Y : ℝ) (V : Finset κ) (pairMap : κ → Fin n × Fin n)
+    (hdisj : ∀ u ∈ V, ∀ v ∈ V, u ≠ v →
+      (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
+      (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
+    (J : Finset (Fin n)) {m : ℕ} (p : Fin m → Fin n × Fin n)
+    (v : κ) (hv : v ∈ V)
+    (hmiss : (pairMap v).1 ∉ J ∪ univ.biUnion (fun j => {(p j).1, (p j).2}) ∧
+      (pairMap v).2 ∉ J ∪ univ.biUnion (fun j => {(p j).1, (p j).2}))
+    (fhat : (Fin n → ℤˣ) → ℝ)
+    (hfhat : ∀ (ε : Fin n → ℤˣ) (i : Fin n) (t : ℤˣ),
+      i ∈ V.biUnion (fun v => {(pairMap v).1, (pairMap v).2}) →
+      fhat (Function.update ε i t) = fhat ε) :
+    ∫ ε : Fin n → ℤˣ, (∏ w ∈ V, ((ε (pairMap w).1 : ℝ) - (ε (pairMap w).2 : ℝ))) *
+        (∏ j ∈ J, (ε j : ℝ)) * (∏ j : Fin m, ((ε (p j).1 : ℝ) * (ε (p j).2 : ℝ))) * fhat ε
+      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun s : ℤˣ => (s : ℝ) * Y) = 0 := by
+  classical
+  by_cases h12 : (pairMap v).1 = (pairMap v).2
+  · have hprod_zero (ε : Fin n → ℤˣ) :
+        ∏ w ∈ V, ((ε (pairMap w).1 : ℝ) - (ε (pairMap w).2 : ℝ)) = 0 :=
+      Finset.prod_eq_zero hv (sub_eq_zero.2 (by rw [h12]))
+    simp [hprod_zero]
+  set G : (Fin n → ℤˣ) → ℝ := fun ε =>
+    (∏ w ∈ V.erase v, ((ε (pairMap w).1 : ℝ) - (ε (pairMap w).2 : ℝ))) *
+      (∏ j ∈ J, (ε j : ℝ)) * (∏ j : Fin m, ((ε (p j).1 : ℝ) * (ε (p j).2 : ℝ))) * fhat ε
+  have hG (i : Fin n) (hi : i = (pairMap v).1 ∨ i = (pairMap v).2)
+      (hiJ : i ∉ J ∪ univ.biUnion (fun j => {(p j).1, (p j).2})) (ε : Fin n → ℤˣ) (t : ℤˣ) :
+      G (Function.update ε i t) = G ε := by
+    dsimp only [G]
+    obtain ⟨h1, h2⟩ := Finset.notMem_union.mp hiJ
+    rw [hfhat ε i t (Finset.mem_biUnion.2 ⟨v, hv, by simpa using hi⟩),
+      spin_product_update_eq (V.erase v) pairMap J univ p (fun w hw => ?_) h1 h2]
+    obtain ⟨h11, h12, h21, h22⟩ :=
+      hdisj w (Finset.mem_of_mem_erase hw) v hv (Finset.ne_of_mem_erase hw)
+    rcases hi with rfl | rfl
+    exacts [⟨h11, h21⟩, ⟨h12, h22⟩]
+  have hpt (ε : Fin n → ℤˣ) :
+      (∏ w ∈ V, ((ε (pairMap w).1 : ℝ) - (ε (pairMap w).2 : ℝ))) *
+        (∏ j ∈ J, (ε j : ℝ)) * (∏ j : Fin m, ((ε (p j).1 : ℝ) * (ε (p j).2 : ℝ))) * fhat ε =
+      ((ε (pairMap v).1 : ℝ) - (ε (pairMap v).2 : ℝ)) * G ε := by
+    rw [← Finset.mul_prod_erase V _ hv]
+    dsimp only [G]
+    ring
+  simp_rw [hpt]
+  simpa only [smul_eq_mul] using integral_pi_sub_smul_eq_zero_of_invariant
+    (fun _ : Fin n => Measure.count.tilted fun s : ℤˣ => (s : ℝ) * Y)
+    (pairMap v).1 (pairMap v).2 h12 (fun s => (s : ℝ)) (fun s => (s : ℝ)) Integrable.of_finite
+    Integrable.of_finite rfl G (hG _ (.inl rfl) hmiss.1) (hG _ (.inr rfl) hmiss.2)
+    Integrable.of_finite
 
 /-- A decoupled spin-difference product vanishes if one pair is missed by all extra spin
 factors. This exact support criterion also applies at the critical derivative order,
@@ -92,73 +144,13 @@ theorem sk_cavity_deriv_zero_vanishing_of_missing_pair {α κ : Type*} [Finite �
         fhat (fun r => (σ r).2)
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
         fun x : α × ℤˣ => A x.1 + ((x.2 : ℤˣ) : ℝ) * Y) = 0 := by
-  classical
-  have heq : (fun σ : Fin n → α × ℤˣ => F (fun r => (σ r).1) *
-      (∏ w ∈ V, ((((σ (pairMap w).1).2 : ℤˣ) : ℝ) - (((σ (pairMap w).2).2 : ℤˣ) : ℝ))) *
-      (∏ j ∈ J, (((σ j).2 : ℤˣ) : ℝ)) *
-      (∏ j : Fin m, (((σ (p j).1).2 : ℤˣ) : ℝ) * (((σ (p j).2).2 : ℤˣ) : ℝ)) *
-      fhat (fun r => (σ r).2)) =
-    fun σ => F (fun r => (σ r).1) *
-      ((∏ w ∈ V, ((((σ (pairMap w).1).2 : ℤˣ) : ℝ) - (((σ (pairMap w).2).2 : ℤˣ) : ℝ))) *
-      (∏ j ∈ J, (((σ j).2 : ℤˣ) : ℝ)) *
-      (∏ j : Fin m, (((σ (p j).1).2 : ℤˣ) : ℝ) * (((σ (p j).2).2 : ℤˣ) : ℝ)) *
-      fhat (fun r => (σ r).2)) := by
-    funext σ
-    ring
-  simp_rw [heq]
-  rw [integral_pi_count_tilted_decoupled_prod A Y F
+  have key := integral_pi_count_tilted_decoupled_prod A Y F
     (fun ε => (∏ w ∈ V, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) *
       (∏ j ∈ J, ((ε j : ℤˣ) : ℝ)) *
-      (∏ j : Fin m, (((ε (p j).1 : ℤˣ) : ℝ) * ((ε (p j).2 : ℤˣ) : ℝ))) *
-      fhat ε)]
-  suffices hH : (∫ ε,
-      (∏ w ∈ V, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) *
-      (∏ j ∈ J, ((ε j : ℤˣ) : ℝ)) *
-      (∏ j : Fin m, (((ε (p j).1 : ℤˣ) : ℝ) * ((ε (p j).2 : ℤˣ) : ℝ))) *
-      fhat ε
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        fun s : ℤˣ => ((s : ℤˣ) : ℝ) * Y)) = 0 by
-    rw [hH, mul_zero]
-  obtain ⟨hp1_not, hp2_not⟩ := hmiss
-  set p1 := (pairMap v).1
-  set p2 := (pairMap v).2
-  by_cases h12 : p1 = p2
-  · have hprod_zero (ε : Fin n → ℤˣ) :
-        (∏ w ∈ V, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) = 0 :=
-      Finset.prod_eq_zero hv (sub_eq_zero.2 (by rw [show (pairMap v).1 = (pairMap v).2 from h12]))
-    simp [hprod_zero]
-  · set G : (Fin n → ℤˣ) → ℝ := fun ε =>
-        (∏ w ∈ V.erase v, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) *
-        (∏ j ∈ J, ((ε j : ℤˣ) : ℝ)) *
-        (∏ j : Fin m, (((ε (p j).1 : ℤˣ) : ℝ) * ((ε (p j).2 : ℤˣ) : ℝ))) *
-        fhat ε
-    have hsplit : V = insert v (V.erase v) := (Finset.insert_erase hv).symm
-    have hG (i : Fin n) (hi : i = p1 ∨ i = p2)
-        (hiJ : i ∉ J ∪ univ.biUnion (fun j => {(p j).1, (p j).2})) (ε : Fin n → ℤˣ) (t : ℤˣ) :
-        G (Function.update ε i t) = G ε := by
-      dsimp only [G]
-      obtain ⟨h1, h2⟩ := Finset.notMem_union.mp hiJ
-      rw [hfhat ε i t (Finset.mem_biUnion.2 ⟨v, hv, by simpa [p1, p2] using hi⟩),
-        spin_product_update_eq (V.erase v) pairMap J univ p (fun w hw => ?_) h1 h2]
-      obtain ⟨h11, h12, h21, h22⟩ :=
-        hdisj w (Finset.mem_of_mem_erase hw) v hv (Finset.ne_of_mem_erase hw)
-      rcases hi with rfl | rfl
-      exacts [⟨h11, h21⟩, ⟨h12, h22⟩]
-    have hpt (ε : Fin n → ℤˣ) :
-        (∏ w ∈ V, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) *
-        (∏ j ∈ J, ((ε j : ℤˣ) : ℝ)) *
-        (∏ j : Fin m, (((ε (p j).1 : ℤˣ) : ℝ) * ((ε (p j).2 : ℤˣ) : ℝ))) *
-        fhat ε =
-        (((ε p1 : ℤˣ) : ℝ) - ((ε p2 : ℤˣ) : ℝ)) * G ε := by
-      rw [hsplit, Finset.prod_insert (Finset.notMem_erase v V)]
-      dsimp [G]
-      ring
-    simp_rw [hpt]
-    simpa only [smul_eq_mul] using integral_pi_sub_smul_eq_zero_of_invariant
-      (fun _ : Fin n => Measure.count.tilted fun s : ℤˣ => ((s : ℤˣ) : ℝ) * Y)
-      p1 p2 h12 (fun s => ((s : ℤˣ) : ℝ)) (fun s => ((s : ℤˣ) : ℝ)) Integrable.of_finite
-      Integrable.of_finite rfl G (hG p1 (.inl rfl) hp1_not)
-      (hG p2 (.inr rfl) hp2_not) Integrable.of_finite
+      (∏ j : Fin m, (((ε (p j).1 : ℤˣ) : ℝ) * ((ε (p j).2 : ℤˣ) : ℝ))) * fhat ε)
+  rw [integral_spin_diff_prod_eq_zero_of_missing_pair Y V pairMap hdisj J p v hv hmiss fhat hfhat,
+    mul_zero] at key
+  simpa only [← mul_assoc] using key
 
 /-- Decoupled vanishing for products with extra spin-pair factors:
 For any finite label set `V` (of any type) of replica pairs with `card V = s`, and any index

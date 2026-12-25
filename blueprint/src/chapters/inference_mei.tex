@@ -280,9 +280,97 @@ with $\psi$ the square of a Lipschitz function.
   \uses{thm:mei:cs-amp-joint}
 \leanok
 The source states two times and almost sure convergence, and allows soft thresholding. Here the
-times are any finite family, the convergence is in probability, the denoisers have bounded
-Lipschitz derivatives, and the signal and the noise are bounded. The source's $R_{s,t}$ is
+times are any finite family, the convergence is in probability, and the signal and the noise are
+bounded. Soft thresholding is treated in Theorem~\ref{thm:mei:cs-amp-joint-soft}. The source's $R_{s,t}$ is
 $R_{s+1,t+1}$ above, so that the index $0$ is the starting point $x^0=0$.
+\end{remark}
+
+\begin{theorem}[Several times for soft thresholding]\label{thm:mei:cs-amp-joint-soft}
+  \lean{ProbabilityTheory.posSemidef_of_csStateCovariance,
+        ProbabilityTheory.csStateCovariance_comm,
+        ProbabilityTheory.csStateCovariance_self_of_approximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_joint_of_approximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_joint_softThreshold,
+        ProbabilityTheory.tendsto_measureReal_csAmp_increment_softThreshold,
+        ProbabilityTheory.measurable_csAmpError,
+        ProbabilityTheory.integral_prod_multivariateGaussian_eval,
+        ProbabilityTheory.csStateCovariance_zero_left,
+        ProbabilityTheory.csStateCovariance_zero_right,
+        MeasureTheory.exists_pseudoLipschitz_sq_sub_apply}
+  \uses{thm:mei:cs-amp-joint}
+  \leanok
+\textbf{[Bayati--Montanari (LASSO risk), Theorem 4.2].} The limits of
+Theorem~\ref{thm:mei:cs-amp-joint} hold for soft thresholding, and more generally for Lipschitz
+denoisers which are limits of denoisers with Lipschitz derivative, provided the variances
+$\tau_s^2$ are positive before the times observed.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-joint, lem:mei:cs-amp-stability}
+For smooth denoisers the array $R_{s,t}$ over any family of times is positive semidefinite: by
+induction on the largest time, $R_{s+1,t+1}=v+\alpha\,\mathbb E\,e_se_t$ is a Gram matrix once
+$(R_{s,t})_{s,t\le T}$ is the covariance of a Gaussian vector. The arrays of the smoothed denoisers
+converge, by induction and the continuity of Gaussian integrals in the covariance. The iterations
+stay close at each of the finitely many times, hence so do the averages.
+\end{proof}
+
+\begin{theorem}[The lasso iteration stops moving]\label{thm:mei:cs-amp-increment}
+  \lean{ProbabilityTheory.csStateCovariance_increment,
+        ProbabilityTheory.tendsto_integral_softThreshold_increment,
+        ProbabilityTheory.eventually_tendsto_measureReal_csAmp_increment,
+        ProbabilityTheory.map_prod_gaussianReal_linear_eq_multivariateGaussian,
+        Real.tendsto_zero_of_le_mul_add,
+        TauCeti.sq_mul_le_softThresholdRisk,
+        TauCeti.monotoneOn_mul_softThresholdRisk_inv_sqrt,
+        MonotoneOn.tendsto_iterate_of_unique_fixedPoint,
+        ProbabilityTheory.tendsto_csStateEvolution_softThreshold,
+        ProbabilityTheory.exists_eq_mul_sqrt_csStateEvolution,
+        ProbabilityTheory.eventually_tendsto_measureReal_csAmp_increment_of_calibration}
+  \uses{thm:mei:cs-amp-joint-soft}
+  \leanok
+\textbf{[Bayati--Montanari (LASSO risk), Lemma 4.3 and Lemma 5.7].} Let the thresholds
+$\theta_t\to\theta$ and the variances $\tau_t^2\to\tau^2$, and suppose
+$\alpha\,\mathbb P(|X+\tau Z|>\theta)<1$. Then $\mathbb E\,(\eta_{t+1}(X+Z_{t+1})-\eta_t(X+Z_t))^2\to 0$,
+where $(Z_t,Z_{t+1})$ is the Gaussian pair of state evolution. If moreover the noise is not zero, then
+for every $\varepsilon>0$ and every large $t$ the probability that
+$d^{-1}\|x^{t+2}-x^{t+1}\|^2\ge\varepsilon$ tends to $0$.
+
+The hypotheses on $\theta_t$ and $\tau_t$ hold for the lasso: take $\theta_t=a\tau_t$ and let
+$\tau>0$ solve $\tau^2=v+\alpha\,\mathbb E(\eta_{a\tau}(X+\tau Z)-X)^2$ with $v>0$. Then
+$\tau_t^2\to\tau^2$ \textbf{[Bayati--Montanari (LASSO risk), Proposition 1.3]}, and the increments
+vanish as soon as $\alpha\,\mathbb P(|X+\tau Z|>a\tau)<1$, which holds at the threshold calibrated to
+a positive penalty.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-joint-soft}
+Put $y_t=\mathbb E\,(Z_{t+1}-Z_t)^2$. Then $y_{t+1}=\alpha D_t$, where $D_t$ is the mean squared
+increment of the estimates. Write $(Z_{t+1},Z_t)=(\tau_{t+1}(pU+qV),\tau_t(pU-qV))$ with
+$p^2+q^2=1$ and $U,V$ independent standard Gaussians. Then
+\begin{align*}
+D_t &\le (1+\kappa)\,\mathbb E\,\big(\eta_\theta(X+\tau(pU+qV))-\eta_\theta(X+\tau(pU-qV))\big)^2
+  + o(1) && \text{($\eta$ is Lipschitz)}\\
+&\le (1+\kappa)\,4\tau^2q^2\,\mathbb P(|X+\tau Z|>\theta) + o(1)
+  && \text{(Gaussian Poincar\'e inequality)}\\
+&= (1+\kappa)\,y_t\,\mathbb P(|X+\tau Z|>\theta) + o(1)
+  && \text{($\tau_t,\tau_{t+1}\to\tau$).}
+\end{align*}
+Choosing $\kappa$ small, $y_{t+1}\le q\,y_t+o(1)$ with $q<1$, so $y_t\to 0$ and $D_t\to 0$.
+\end{proof}
+\begin{remark}[Comparison with the source]
+Bayati and Montanari compute the Jacobian of the map $(\tau_{t-1}^2,\tau_t^2,y_t)\mapsto
+(\tau_t^2,\tau_{t+1}^2,y_{t+1})$ at its fixed point and use that the probability
+$\mathbb P(Z_1\in I,Z_2\in I)$ increases with the correlation (their Lemma C.1), which needs the noises
+to be positively correlated. The contraction used here holds for every correlation, so neither step is
+needed. Their exponential rate is not proved: it needs the rate of $\tau_t^2\to\tau^2$. For
+$\tau_t^2\to\tau^2$ the source uses the concavity of the state evolution map $F$; monotonicity of $F$
+and the uniqueness of its fixed point suffice. Monotonicity holds pointwise in the signal $x$: with
+$\vartheta=x/\sqrt s$,
+\begin{align*}
+\frac{d}{ds}\Big[s\,r_a(\vartheta)\Big] &= r_a(\vartheta)-\tfrac{\vartheta}{2}r_a'(\vartheta)
+  && \text{(chain rule)}\\
+&= r_a(\vartheta)-\vartheta^2\,\mathbb P(|\vartheta+Z|\le a) && \text{(formula for $r_a'$)}\\
+&\ge 0 && \text{($\eta_a(\vartheta+Z)=0$ on this event),}
+\end{align*}
+where $r_a(\vartheta)=\mathbb E(\eta_a(\vartheta+Z)-\vartheta)^2$.
 \end{remark}
 
 \begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
@@ -511,9 +599,9 @@ by stability of the iteration.
   \uses{thm:mei:lasso-increment}
   They show $\mathbb{E}(Z_t - Z_{t-1})^2 \to 0$ (their Theorem 4.2 and Lemma 5.7) through convexity
   of the two-time map and its derivative at $0$, which is $q$. The inequality above holds for every
-  pair of equal variances and gives the geometric rate $q$ when the variance is stationary. It does
-  not treat variances which only converge to $\tau^2$, and the two-time state evolution of the
-  iterates themselves is not formalized.
+  pair of equal variances and gives the geometric rate $q$ when the variance is stationary. The
+  variances which only converge to $\tau^2$, and the iterates themselves, are treated in
+  Theorem~\ref{thm:mei:cs-amp-increment}.
 \end{remark}
 
 \begin{remark}[Approximate message passing]\label{rem:mei:amp}
@@ -523,6 +611,63 @@ by stability of the iteration.
 propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of ISTA
 and FISTA of Lecture~19 (Beck and Teboulle) are in current Tau Ceti, but not yet in the version
 used here. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
-TAP theorem of Fan, Mei and Montanari and the random features asymptotics of Mei and Montanari
-(Lecture~24) are not formalized.
+exact statements of Lecture~24 which do not need the analysis of the two papers are below.
+\end{remark}
+
+\begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
+  \lean{Real.hasDerivAt_binEntropy_one_add_div_two,
+        Real.hasDerivAt_sum_sub_dotProduct_mulVec_add_comp_update,
+        Real.forall_hasDerivAt_spinFreeEnergy_iff}
+  \leanok
+\textbf{[Mei, Lecture 24; Fan--Mei--Montanari].} Let $h(m)$ be the entropy of a spin of mean $m$,
+$J$ symmetric and $G$ differentiable. The partial derivatives of
+$F(m)=-\sum_ih(m_i)-\tfrac12\langle m,Jm\rangle+G(\|m\|^2)$ vanish at $m\in(-1,1)^n$ if and only if
+\[
+  m_i=\tanh\big((Jm)_i-2G'(\|m\|^2)\,m_i\big).
+\]
+With $J=\lambda Y$ and $G(s)=-\tfrac{n\lambda^2}{4}(1-s/n)^2$ this is the fixed point equation
+$m=\tanh(\lambda Ym-\lambda^2(1-\|m\|^2/n)\,m)$ of approximate message passing for the TAP free
+energy; with $G=0$ it is the mean field equation.
+\end{theorem}
+\begin{proof}\leanok
+$h'(m)=-\operatorname{artanh}m$, so $\partial_iF=\operatorname{artanh}m_i-(Jm)_i+2G'(\|m\|^2)m_i$.
+\end{proof}
+
+\begin{theorem}[The linear pencil]\label{thm:mei:linear-pencil}
+  \lean{Matrix.hasDerivAt_deriv_log_det_add_smul_add_smul,
+        Matrix.hasDerivAt_deriv_log_det_fromBlocks}
+  \leanok
+\textbf{[Mei, Lecture 24; Mei--Montanari].} For invertible $A$,
+$\partial_t\partial_s\log\det(A+sP+tQ)\big|_0=-\operatorname{tr}(A^{-1}QA^{-1}P)$. Consequently,
+with $S=(I+ZZ^\top)^{-1}$,
+\[
+  \operatorname{tr}\big(H\,S\,Z\,Q\,Z^\top S\big)
+  =\partial_t\partial_s\log\det\begin{pmatrix}I+sH&Z\\-Z^\top&I+tQ\end{pmatrix}\Big|_{s=t=0}.
+\]
+\end{theorem}
+\begin{proof}\leanok
+Jacobi's formula gives $\partial_s\log\det=\operatorname{tr}((A+tQ)^{-1}P)$, and the derivative of
+the inverse gives the first identity. For the second, the inverse of the block matrix at $0$ has the
+off-diagonal blocks $-SZ$ and $Z^\top S$.
+\end{proof}
+\begin{remark}[Erratum in the source]\label{rem:mei:pencil-sign}
+The source takes $\begin{pmatrix}sH+I&Z\\Z^\top&tQ+I\end{pmatrix}$, whose Schur complement is
+$I-ZZ^\top$, with the trace of $(ZZ^\top+I)^{-1}$. The lower left block must be $-Z^\top$. The
+severity is low: it is a sign in the slides' illustration of the method. The source also writes an
+expectation on both sides; the identity holds pointwise.
+\end{remark}
+\begin{remark}[The mean field free energy]\label{rem:mei:mean-field-diagonal}
+The source identifies $-\sum_ih(m_i)-\tfrac\lambda2\langle m,Ym\rangle$ with the relative entropy of
+the product measure with means $m$, up to a constant. The relative entropy has in addition
+$-\tfrac\lambda2\sum_iY_{ii}(1-m_i^2)$, which depends on $m$; the identification is exact when the
+diagonal of $Y$ vanishes. The severity is low.
+\end{remark}
+
+\begin{remark}[The rest of Lecture 24]\label{rem:mei:lecture24}
+The fixed point equation used for the determinant of the Hessian,
+$g(z)=\int(x-z-g(z))^{-1}\,\mu_D(dx)$, is the Pastur equation: Tau Ceti proves that it determines the
+free convolution of $\mu_D$ with a semicircle law
+(\texttt{isPasturSolution\_iff\_eq\_resolventTransform\_freeConv\_semicircleReal}). Not formalized:
+the Kac--Rice complexity computation behind the TAP theorem of Fan, Mei and Montanari, and the
+random features asymptotics of Mei and Montanari.
 \end{remark}

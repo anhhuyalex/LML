@@ -37,7 +37,7 @@ namespace SpinGlasses
 variable {r N : ℕ} {V : Type*} [DecidableEq V]
   {𝒳 : Type*} [MeasurableSpace 𝒳] {ρ : Measure 𝒳} [IsProbabilityMeasure ρ]
 
-/-- **Joint Ghirlanda–Guerra defect bound for the finite-leaf enriched model with random leaf
+/-- **Joint Ghirlanda–Guerra defect bound for the finite-leaf enriched model with random
 weights** (OpenAI, Lemma 5.5, finite-`N` estimate): the weights `w ω_c` depend measurably on an
 independent parameter `ω_c` with law `μ`, and all the means and deviations are taken over `ω_c`
 and the rest of the disorder jointly. Let the log-partition function without the perturbation be
@@ -49,7 +49,8 @@ theorem abs_enriched_ghirlandaGuerra_defect_le_of_random_weights (hN : N ≠ 0)
     {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
     [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
     (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α)
+    [IsProbabilityMeasure μ] {w : Ω → (Fin N → ℤˣ) × L → ℝ}
+    (hw : ∀ x, Measurable fun ω => w ω x)
     {h : Fin (r + 1) → ℝ} {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ q, 0 ≤ b q) {K : ℝ}
     (hu : ∀ q, |u q| ≤ K) {p : ℕ × ℕ} (hbp : 0 < b p) (hup : 0 < u p) {s κ v : ℝ} (hs : 0 < s)
     (rPo : ℝ≥0)
@@ -101,7 +102,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le_of_random_weights (hN : N ≠ 0)
           ((MeasurePreserving.id (poissonMeasure rPo)).prod
             (measurePreserving_prod_right_comm PF PJ PX))))
   let H : (Ω × (ℕ × (FieldDisorder N L × (ℕ → 𝒳)))) → ((Fin N → ℤˣ) × L) → ℝ :=
-    fun ω₀ x => -Real.log (2 ^ N) + Real.log (w ω₀.1 x.2) - N * h (Fin.last r) / 2 +
+    fun ω₀ x => Real.log (w ω₀.1 x) - N * h (Fin.last r) / 2 +
       hierarchicalFieldVec h x ⬝ᵥ ω₀.2.2.1 +
       ∑ j ∈ Finset.range ω₀.2.1, f x.1 (ω₀.2.2.2 j)
   have hHm : ∀ x, Measurable fun ω₀ : Ω × (ℕ × (FieldDisorder N L × (ℕ → 𝒳))) =>
@@ -109,8 +110,8 @@ theorem abs_enriched_ghirlandaGuerra_defect_le_of_random_weights (hN : N ≠ 0)
     have hn : Measurable fun ω₀ : ℕ × (FieldDisorder N L × (ℕ → 𝒳)) =>
         ∑ j ∈ Finset.range ω₀.1, f x.1 (ω₀.2.2 j) :=
       measurable_from_prod_countable_right fun n => by dsimp only; fun_prop
-    exact ((((measurable_const.add (Real.measurable_log.comp ((hw x.2).comp measurable_fst))).sub
-      measurable_const).add (by simp only [dotProduct]; fun_prop)).add (hn.comp measurable_snd))
+    exact (((Real.measurable_log.comp ((hw x).comp measurable_fst)).sub measurable_const).add
+      (by simp only [dotProduct]; fun_prop)).add (hn.comp measurable_snd)
   have hdef := abs_perturbation_defect_le_of_second_difference_of_measurePreserving e he_mp
     (H := H) (c := jointMonomialVec (N := N) (L := L)) (b := b) hHm
     (hint.congr (ae_of_all _ fun q => enrichedLogPartition_zero_perturbation ..)) hb hb0
@@ -135,7 +136,7 @@ The case of constant weights of `abs_enriched_ghirlandaGuerra_defect_le_of_rando
 theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
     [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)]
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
-    (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ q, 0 ≤ b q) {K : ℝ} (hu : ∀ q, |u q| ≤ K)
     {p : ℕ × ℕ} (hbp : 0 < b p) (hup : 0 < u p) {s κ : ℝ} (hs : 0 < s)
     (hplusK : |u p + s| ≤ K) (hminusK : |u p - s| ≤ K) (t : ℝ)

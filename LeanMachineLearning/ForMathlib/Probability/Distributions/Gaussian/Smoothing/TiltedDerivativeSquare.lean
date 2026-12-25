@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
@@ -36,20 +37,6 @@ order `s²`.
 open MeasureTheory Set
 
 namespace ProbabilityTheory
-
-/-- The first-order bound of the exponential function, with an error of second order. -/
-theorem _root_.Real.abs_exp_sub_one_le_abs_add_sq_mul_exp (u : ℝ) :
-    |Real.exp u - 1| ≤ |u| + u ^ 2 * Real.exp |u| := by
-  have h1 := Real.add_one_le_exp u
-  rcases le_total 0 u with hu | hu
-  · have h2 : Real.exp u - 1 ≤ u * Real.exp u := by
-      have h3 := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (-u)) (Real.exp_pos u).le
-      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at h3
-      linarith
-    rw [abs_of_nonneg (by linarith), abs_of_nonneg hu]
-    linarith [mul_le_mul_of_nonneg_left h2 hu]
-  · rw [abs_of_nonpos (by linarith [Real.exp_le_one_iff.2 hu]), abs_of_nonpos hu]
-    linarith [mul_nonneg (sq_nonneg u) (Real.exp_pos (-u)).le]
 
 /-- **The covariance of two small random variables.** If `|X| ≤ s a θ + s² R` and
 `|Y| ≤ s b θ + s² R`, and the first two moments of `θ ≥ 0` are at most `1`, then the covariance of
@@ -170,7 +157,8 @@ private theorem abs_sq_deriv_sub_le_and_abs_exp_sub_one_le {V : ℝ → ℝ} {D 
     have h10 := mul_le_mul_of_nonneg_left hy' (mul_nonneg hs2 hL0)
     have h11 : 0 ≤ 2 * L ^ 2 * Real.exp ((D + 1) * |y|) := by positivity
     have h12 : L * (s * |y|) * (s * |y|) = s ^ 2 * L * y ^ 2 := by linear_combination L * hsq
-    linarith [mul_nonneg hs2 h11]
+    linarith [mul_nonneg hs2 h11, mul_nonneg (sq_nonneg (V (z + s * y) - V z))
+      (Real.exp_pos |V (z + s * y) - V z|).le]
 
 /-- The mean for the tilted law in terms of the increments `X` and `Y` of the function and of the
 density, and a lower bound for the normalization. -/

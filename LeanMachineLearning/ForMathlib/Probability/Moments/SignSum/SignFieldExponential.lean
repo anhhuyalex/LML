@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumGaussianComparison
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
@@ -43,16 +43,6 @@ public section
 open MeasureTheory Set
 
 namespace Real
-
-/-- `|exp t - 1 - t| ≤ t² exp |t| / 2`. -/
-theorem abs_exp_sub_one_sub_le_sq_mul_exp_abs (t : ℝ) :
-    |exp t - 1 - t| ≤ exp |t| / 2 * t ^ 2 := by
-  have h := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (f := exp) (f' := exp) (x₀ := 0)
-    (x := t) (L := exp |t|) (fun s _ => (hasDerivAt_exp s).hasDerivWithinAt) fun s hs => by
-      have hst : |s| ≤ |t| := by simpa using abs_sub_left_of_mem_uIcc hs
-      rw [exp_zero, sub_zero, mul_comm]
-      exact (abs_exp_sub_one_le_abs_mul_exp_abs s).trans (by gcongr)
-  simpa using h
 
 /-- `∏ cosh (v k) ≤ exp (∑ v k ^ 2 / 2)`. -/
 theorem prod_cosh_le_exp_sum_sq {κ : Type*} [Fintype κ] (v : κ → ℝ) :
@@ -123,7 +113,7 @@ private theorem abs_exp_mul_sub_taylor_le {I P Φᵤ Φ Φ' K R a u q e₀ E S S
     gcongr
     exact (Real.abs_exp_sub_one_sub_le_sq_mul_exp_abs a).trans (by gcongr)
   have e6 : |a| * |u| ≤ a ^ 2 / 2 + u ^ 2 / 2 := by
-    nlinarith [sq_nonneg (|a| - |u|), sq_abs a, sq_abs u]
+    linarith [two_mul_le_add_sq |a| |u|, sq_abs a, sq_abs u]
   have e7 := mul_le_mul_of_nonneg_left e6 (mul_nonneg hK hE0.le)
   have e8 : Real.exp e₀ * I - ((1 + a) * Φ + u * Φ') = Real.exp e₀ * (I - P * Φᵤ) +
       Real.exp e₀ * (P - Real.exp (q / 2)) * Φᵤ + Real.exp a * (Φᵤ - Φ - u * Φ') +

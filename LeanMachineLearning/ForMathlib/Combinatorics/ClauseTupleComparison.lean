@@ -32,6 +32,8 @@ are a fraction `≤ p (p - 1) / N` of all tuples.
 * `Finset.exists_perm_orderEmbOfFin_comp`
 * `Finset.sum_injective_eq_factorial_smul_sum_orderEmbOfFin`
 * `Finset.card_filter_injective_fin`, `Finset.pow_sub_descFactorial_le`
+* `Finset.norm_inv_pow_smul_sum_sub_le_of_sum_injective`: averages over all tuples and over the
+  injective tuples, for functions with values in a normed space
 * `Finset.abs_inv_mul_sum_clauses_sub_tuple_average_le`
 -/
 
@@ -143,6 +145,70 @@ theorem pow_sub_descFactorial_le (N p : ℕ) (hp : p ≤ N) :
       ring
   linarith
 
+/-- **Averages over all tuples and over the injective tuples.** Let `f` be a function of the tuples
+`S → ι`, bounded by `M`, and let `c` be its average over the injective tuples (`‖c‖ ≤ M`). The
+average of `f` over all tuples is within `2 M |S| (|S| - 1) / |ι|` of `c`, since at most a fraction
+`|S| (|S| - 1) / |ι|` of the tuples is not injective. -/
+theorem norm_inv_pow_smul_sum_sub_le_of_sum_injective {S ι E : Type*} [Fintype S] [DecidableEq S]
+    [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E] (f : (S → ι) → E) {M : ℝ}
+    {c : E} (hf : ∀ u, ‖f u‖ ≤ M) (hc : ‖c‖ ≤ M)
+    (hfc : ∑ u : S → ι with Function.Injective u, f u =
+      #{u : S → ι | Function.Injective u} • c)
+    (hn : Fintype.card S ≤ Fintype.card ι) :
+    ‖((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S • ∑ u, f u - c‖ ≤
+      2 * M * (Fintype.card S * (Fintype.card S - 1) / Fintype.card ι) := by
+  set n := Fintype.card S with hn_def
+  set N := Fintype.card ι with hN_def
+  have hM : 0 ≤ M := (norm_nonneg _).trans hc
+  have hNn : (N : ℝ) ^ n ≠ 0 := by
+    rcases Nat.eq_zero_or_pos n with h0 | h0
+    · simp [h0]
+    · exact pow_ne_zero _ (Nat.cast_ne_zero.2 (h0.trans_le hn).ne')
+  have hall : #(univ : Finset (S → ι)) = N ^ n := by simp [hN_def, hn_def]
+  set B : Finset (S → ι) := {u | ¬ Function.Injective u}
+  have hB : (#B : ℝ) ≤ n * (n - 1) * (N : ℝ) ^ (n - 1) := by
+    have hA : #{u : S → ι | Function.Injective u} = N.descFactorial n := by
+      rw [← Fintype.card_subtype, Fintype.card_congr (Equiv.subtypeInjectiveEquivEmbedding S ι),
+        Fintype.card_embedding_eq]
+    have h : N.descFactorial n + #B = N ^ n := by
+      rw [← hA, ← hall]
+      exact card_filter_add_card_filter_not _
+    have h' : (N.descFactorial n : ℝ) + #B = (N : ℝ) ^ n := by exact_mod_cast h
+    linarith [pow_sub_descFactorial_le N n hn]
+  -- only the tuples which are not injective contribute to the difference
+  have hsum : ∑ u, f u - (N : ℝ) ^ n • c = ∑ u ∈ B, (f u - c) := by
+    have h0 : ∑ u : S → ι with Function.Injective u, (f u - c) = 0 := by
+      rw [sum_sub_distrib, hfc, sum_const, sub_self]
+    have hu : (N : ℝ) ^ n • c = ∑ _u : S → ι, c := by
+      rw [sum_const, hall, ← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_pow]
+    rw [hu, ← sum_sub_distrib]
+    rw [← sum_filter_add_sum_filter_not univ (fun u : S → ι => Function.Injective u), h0, zero_add]
+  have hnorm : ‖∑ u ∈ B, (f u - c)‖ ≤ #B * (2 * M) :=
+    (norm_sum_le_of_le B fun u _ => (norm_sub_le _ _).trans
+      ((add_le_add (hf u) hc).trans_eq (two_mul M).symm)).trans_eq (by simp)
+  have hdiff : ((N : ℝ)⁻¹) ^ n • ∑ u, f u - c = ((N : ℝ)⁻¹) ^ n • ∑ u ∈ B, (f u - c) := by
+    rw [← hsum, smul_sub, smul_smul]
+    rw [inv_pow, inv_mul_cancel₀ hNn, one_smul]
+  rw [hdiff, norm_smul, Real.norm_of_nonneg (by positivity)]
+  calc ((N : ℝ)⁻¹) ^ n * ‖∑ u ∈ B, (f u - c)‖
+      ≤ ((N : ℝ)⁻¹) ^ n * (n * (n - 1) * (N : ℝ) ^ (n - 1) * (2 * M)) := by
+        gcongr
+        exact hnorm.trans (mul_le_mul_of_nonneg_right hB (by positivity))
+    _ = 2 * M * (n * (n - 1) / N) := by
+      rcases Nat.eq_zero_or_pos n with h0 | h0
+      · simp [h0]
+      have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (h0.trans_le hn).ne'
+      rw [← pow_sub_one_mul h0.ne' (N : ℝ)⁻¹, inv_pow]
+      field_simp
+
+/-- The counting identity `N * C(N-1, p-1) * p! = p * N (N - 1) ⋯ (N - p + 1)`. -/
+private theorem mul_choose_mul_factorial_eq {N p : ℕ} (hN : 0 < N) (hp : 0 < p) :
+    N * (N - 1).choose (p - 1) * p.factorial = p * N.descFactorial p := by
+  have h1 := Nat.add_one_mul_choose_eq (N - 1) (p - 1)
+  rw [Nat.sub_add_cancel hN, Nat.sub_add_cancel hp] at h1
+  rw [h1, Nat.descFactorial_eq_factorial_mul_choose N p]
+  ring
+
 variable [LinearOrder ι]
 
 /-- **Clauses versus tuples** (Talagrand, proof of Lemma 6.5.4). Let `H` be a function of
@@ -151,7 +217,7 @@ variable [LinearOrder ι]
 `N^{-1} l ∑_I H(I)` over `p`-subsets (enumerated increasingly) differs from
 `(γ / p) N^{-p} ∑_u H u` over all tuples by at most `2 γ K (p - 1) / N`. -/
 theorem abs_inv_mul_sum_clauses_sub_tuple_average_le (hp : 0 < p) (H : (Fin p → ι) → ℝ)
-    {K : ℝ} (hK0 : 0 ≤ K) (hK : ∀ u, |H u| ≤ K)
+    {K : ℝ} (hK : ∀ u, |H u| ≤ K)
     (hH : ∀ (π : Equiv.Perm (Fin p)) (u : Fin p → ι), H (u ∘ π) = H u) {γ l : ℝ} (hγ : 0 ≤ γ)
     (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
     |(Fintype.card ι : ℝ)⁻¹ * (l * ∑ I : {I : Finset ι // I.card = p},
@@ -159,124 +225,51 @@ theorem abs_inv_mul_sum_clauses_sub_tuple_average_le (hp : 0 < p) (H : (Fin p �
         γ / p * ((Fintype.card ι : ℝ) ^ p)⁻¹ * ∑ u, H u| ≤
       2 * γ * K * (p - 1) / Fintype.card ι := by
   set N := Fintype.card ι with hN
+  set T := ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property) with hT
+  have hpr : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hp.ne'
   by_cases hpN : p ≤ N
-  · have hNpos : 0 < N := by omega
-    have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hNpos
-    have hpr : (0 : ℝ) < p := Nat.cast_pos.2 hp
-    set D : ℝ := (N.descFactorial p : ℝ) with hD
-    set Np : ℝ := (N : ℝ) ^ p with hNp
-    set Cn : ℝ := ((N - 1).choose (p - 1) : ℝ) with hCn
-    set f : ℝ := (p.factorial : ℝ) with hf
-    have hDpos : 0 < D := by
-      rw [hD]; exact_mod_cast Nat.descFactorial_pos.2 hpN
-    have hNppos : 0 < Np := by positivity
-    have hCpos : 0 < Cn := by
-      rw [hCn]; exact_mod_cast Nat.choose_pos (by omega)
-    have hfpos : 0 < f := by rw [hf]; exact_mod_cast Nat.factorial_pos p
-    -- counting identity N * C(N-1, p-1) * p! = p * N^{\underline p}
-    have hkey : (N : ℝ) * Cn * f = p * D := by
-      have h1 := Nat.add_one_mul_choose_eq (N - 1) (p - 1)
-      rw [Nat.sub_add_cancel hNpos, Nat.sub_add_cancel hp] at h1
-      have h2 := Nat.descFactorial_eq_factorial_mul_choose N p
-      have : N * (N - 1).choose (p - 1) * p.factorial = p * N.descFactorial p := by
-        rw [h1, h2]; ring
-      rw [hCn, hf, hD]; exact_mod_cast this
-    have hl' : l = γ / Cn := by rw [eq_div_iff hCpos.ne']; exact hl
-    -- the injective and non-injective tuples
-    set Sinj := ∑ u ∈ univ.filter (fun u : Fin p → ι => Function.Injective u), H u with hSinj
-    set Snon := ∑ u ∈ univ.filter (fun u : Fin p → ι => ¬ Function.Injective u), H u with hSnon
-    have hsplit : ∑ u, H u = Sinj + Snon :=
-      (sum_filter_add_sum_filter_not univ _ H).symm
-    have hclause : Sinj =
-        f * ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property) := by
-      rw [hSinj, sum_injective_eq_factorial_smul_sum_orderEmbOfFin H hH, nsmul_eq_mul]
-    have hcardI : ((univ.filter (fun u : Fin p → ι => Function.Injective u)).card : ℝ) = D := by
-      rw [card_filter_injective_fin ι p]
-    have hcardN : ((univ.filter (fun u : Fin p → ι => ¬ Function.Injective u)).card : ℝ) =
-        Np - D := by
-      have := card_filter_add_card_filter_not (s := (univ : Finset (Fin p → ι)))
-        (fun u : Fin p → ι => Function.Injective u)
-      have h2 : ((univ : Finset (Fin p → ι)).card : ℝ) = Np := by
-        simp [hNp, hN]
-      rw [eq_sub_iff_add_eq, ← hcardI]
-      rw [← Nat.cast_add, ← h2]
-      exact_mod_cast (add_comm _ _).trans this
-    have hSI : |Sinj| ≤ K * D := by
-      calc |Sinj| ≤ ∑ u ∈ univ.filter (fun u : Fin p → ι => Function.Injective u), |H u| :=
-            abs_sum_le_sum_abs _ _
-        _ ≤ ∑ _u ∈ univ.filter (fun u : Fin p → ι => Function.Injective u), K :=
-            sum_le_sum fun u _ => hK u
-        _ = K * D := by rw [sum_const, nsmul_eq_mul, hcardI]; ring
-    have hSN : |Snon| ≤ K * (Np - D) := by
-      calc |Snon| ≤ ∑ u ∈ univ.filter (fun u : Fin p → ι => ¬ Function.Injective u), |H u| :=
-            abs_sum_le_sum_abs _ _
-        _ ≤ ∑ _u ∈ univ.filter (fun u : Fin p → ι => ¬ Function.Injective u), K :=
-            sum_le_sum fun u _ => hK u
-        _ = K * (Np - D) := by rw [sum_const, nsmul_eq_mul, hcardN]; ring
-    have hDle : D ≤ Np := by
-      have h1 : ((univ.filter (fun u : Fin p → ι => Function.Injective u)).card : ℝ) ≤
-          ((univ : Finset (Fin p → ι)).card : ℝ) := by exact_mod_cast card_filter_le _ _
-      have h2 : ((univ : Finset (Fin p → ι)).card : ℝ) = Np := by simp [hNp, hN]
-      linarith
-    have hεb : Np - D ≤ p * (p - 1) * (N : ℝ) ^ (p - 1) := pow_sub_descFactorial_le N p hpN
-    -- the algebraic identity
-    have hE : (N : ℝ)⁻¹ *
-        (l * ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property)) -
-        γ / p * Np⁻¹ * ∑ u, H u =
-        γ / p * (Sinj * (Np - D) / (D * Np) - Snon / Np) := by
-      have hs : ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property) =
-          Sinj / f := by
-        rw [hclause]; field_simp
-      rw [hs, hsplit, hl']
-      have : (N : ℝ)⁻¹ * (γ / Cn * (Sinj / f)) = γ / p * (Sinj / D) := by
-        have hNCf : (N : ℝ) * Cn * f = p * D := hkey
+  · have hNpos : 0 < N := hp.trans_le hpN
+    have hNr : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hNpos.ne'
+    have hD : (0 : ℝ) < N.descFactorial p := Nat.cast_pos.2 (Nat.descFactorial_pos.2 hpN)
+    have hC : ((N - 1).choose (p - 1) : ℝ) ≠ 0 :=
+      Nat.cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
+    have hkey : (N : ℝ) * (N - 1).choose (p - 1) * p.factorial = p * N.descFactorial p := by
+      exact_mod_cast mul_choose_mul_factorial_eq hNpos hp
+    -- `c` is the average of `H` over the injective tuples
+    set c : ℝ := (p.factorial * T) / N.descFactorial p with hc
+    have hinj : ∑ u : Fin p → ι with Function.Injective u, H u = N.descFactorial p * c := by
+      rw [sum_injective_eq_factorial_smul_sum_orderEmbOfFin H hH, nsmul_eq_mul, hc,
+        mul_div_cancel₀ _ hD.ne']
+    have hcK : |c| ≤ K := by
+      refine le_of_mul_le_mul_left ?_ hD
+      rw [← abs_of_pos hD, ← abs_mul, abs_of_pos hD, ← hinj]
+      refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun u _ => hK u).trans_eq ?_)
+      rw [sum_const, card_filter_injective_fin, nsmul_eq_mul]
+    have hmain := norm_inv_pow_smul_sum_sub_le_of_sum_injective H (M := K) (c := c)
+      (fun u => (Real.norm_eq_abs _).trans_le (hK u)) hcK
+      (by rw [hinj, card_filter_injective_fin, nsmul_eq_mul]) (by simpa using hpN)
+    rw [Fintype.card_fin, ← hN, smul_eq_mul] at hmain
+    rw [Real.norm_eq_abs, abs_sub_comm] at hmain
+    have hE : (N : ℝ)⁻¹ * (l * T) - γ / p * ((N : ℝ) ^ p)⁻¹ * ∑ u, H u =
+        γ / p * (c - (N : ℝ)⁻¹ ^ p * ∑ u, H u) := by
+      have : (N : ℝ)⁻¹ * (l * T) = γ / p * c := by
+        rw [hc, ← hl]
         field_simp
-        linear_combination (-(γ * Sinj)) * hNCf
-      rw [this]
-      field_simp
+        linear_combination (-(l * T)) * hkey
+      rw [this, inv_pow]
       ring
-    rw [hE, abs_mul, abs_of_nonneg (by positivity : 0 ≤ γ / p)]
-    have hε : (Np - D) / Np ≤ p * (p - 1) / N := by
-      rw [div_le_div_iff₀ hNppos hNr]
-      have hNp1 : (N : ℝ) ^ (p - 1) * N = Np := by
-        obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp.ne'
-        simp [hNp, pow_succ]
-      calc (Np - D) * N ≤ p * (p - 1) * (N : ℝ) ^ (p - 1) * N :=
-            mul_le_mul_of_nonneg_right hεb hNr.le
-        _ = p * (p - 1) * Np := by rw [mul_assoc, hNp1]
-    have hbound : |Sinj * (Np - D) / (D * Np) - Snon / Np| ≤ 2 * K * (p * (p - 1) / N) := by
-      have h1 : |Sinj * (Np - D) / (D * Np)| ≤ K * ((Np - D) / Np) := by
-        rw [abs_div, abs_mul, abs_of_nonneg (sub_nonneg.2 hDle),
-          abs_of_pos (mul_pos hDpos hNppos), div_le_iff₀ (mul_pos hDpos hNppos)]
-        calc |Sinj| * (Np - D) ≤ K * D * (Np - D) :=
-              mul_le_mul_of_nonneg_right hSI (sub_nonneg.2 hDle)
-          _ = K * ((Np - D) / Np) * (D * Np) := by field_simp
-      have h2 : |Snon / Np| ≤ K * ((Np - D) / Np) := by
-        rw [abs_div, abs_of_pos hNppos, mul_div_assoc']
-        exact div_le_div_of_nonneg_right hSN hNppos.le
-      calc |Sinj * (Np - D) / (D * Np) - Snon / Np| ≤
-            |Sinj * (Np - D) / (D * Np)| + |Snon / Np| := abs_sub _ _
-        _ ≤ K * ((Np - D) / Np) + K * ((Np - D) / Np) := add_le_add h1 h2
-        _ ≤ K * (p * (p - 1) / N) + K * (p * (p - 1) / N) :=
-            add_le_add (mul_le_mul_of_nonneg_left hε hK0) (mul_le_mul_of_nonneg_left hε hK0)
-        _ = 2 * K * (p * (p - 1) / N) := by ring
-    calc γ / p * |Sinj * (Np - D) / (D * Np) - Snon / Np| ≤
-          γ / p * (2 * K * (p * (p - 1) / N)) :=
-          mul_le_mul_of_nonneg_left hbound (by positivity)
-      _ = 2 * γ * K * (p - 1) / N := by field_simp
+    rw [hE, abs_mul, abs_of_nonneg (by positivity)]
+    refine (mul_le_mul_of_nonneg_left hmain (by positivity)).trans_eq ?_
+    field_simp
   · have hempty : IsEmpty {I : Finset ι // I.card = p} :=
       ⟨fun I => hpN (I.property ▸ card_le_univ I.val)⟩
-    have h0 : ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property) = 0 := by
-      simp
-    rw [h0]
     rcases Nat.eq_zero_or_pos N with hN0 | hN0
     · have : IsEmpty ι := Fintype.card_eq_zero_iff.1 hN0
       have : IsEmpty (Fin p → ι) := ⟨fun u => IsEmpty.false (u ⟨0, hp⟩)⟩
       simp [hN0]
     · have hγ0 : γ = 0 := by
         rw [← hl, Nat.choose_eq_zero_of_lt (by omega)]; simp
-      subst hγ0
-      simp
+      simp [hT, hγ0]
 
 end Counting
 

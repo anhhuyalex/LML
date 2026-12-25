@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.ODE.Gronwall
-import LeanMachineLearning.Optimization.NTK.Foundations.ODE
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.Function.Minimizer
 
 /-!
@@ -74,10 +75,11 @@ theorem IsStronglyConvex.strongConvexOn {f : E → ℝ} {mu : ℝ} (hsc : IsStro
   have h1 := mul_le_mul_of_nonneg_left (hsc ((1 - b) • x + b • y) x) ha
   have h2 := mul_le_mul_of_nonneg_left (hsc ((1 - b) • x + b • y) y) hb
   have e1 : x - ((1 - b) • x + b • y) = b • (x - y) := by module
-  have e2 : y - ((1 - b) • x + b • y) = -((1 - b) • (x - y)) := by module
-  rw [e1, real_inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at h1
-  rw [e2, inner_neg_right, real_inner_smul_right, norm_neg, norm_smul, mul_pow, Real.norm_eq_abs,
-    sq_abs] at h2
+  have e2 : y - ((1 - b) • x + b • y) = (b - 1) • (x - y) := by module
+  have hnorm (c : ℝ) : ‖c • (x - y)‖ ^ 2 = c ^ 2 * ‖x - y‖ ^ 2 := by
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  rw [e1, real_inner_smul_right, hnorm] at h1
+  rw [e2, real_inner_smul_right, hnorm] at h2
   simp only [smul_eq_mul]
   linear_combination h1 + h2
 
@@ -108,116 +110,14 @@ For `β`-smooth `mu`-strongly convex `f` with minimizer `w*`, GD with `η = 1/β
 This gives the geometric rate `‖wₜ - w*‖² ≤ (1 - mu/β)ᵗ · ‖w₀ - w*‖²`. -/
 theorem gd_strongly_convex_step {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu : 0 ≤ mu)
     (hf : BetaSmooth f β) (hsc : IsStronglyConvex f mu)
-    {wstar : E} (hwstar : gradient f wstar = 0)
-    (w : E) :
-    let w' := w - β⁻¹ • gradient f w
-    ‖w' - wstar‖ ^ 2 ≤ (1 - mu / β) * ‖w - wstar‖ ^ 2 := by
-  intro w'
-  -- Expand ‖w' - w*‖² = ‖(w - w*) - β⁻¹ ∇f(w)‖²
-  have hexp : ‖w' - wstar‖ ^ 2 = ‖w - wstar‖ ^ 2
-      - 2 * β⁻¹ * inner ℝ (gradient f w) (w - wstar)
-      + (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-    dsimp [w']
-    calc
-      ‖(w - β⁻¹ • gradient f w) - wstar‖ ^ 2
-          = ‖(w - wstar) - (β⁻¹ • gradient f w)‖ ^ 2 := by abel_nf
-      _ = ‖w - wstar‖ ^ 2 - 2 * inner ℝ (w - wstar) (β⁻¹ • gradient f w) +
-            ‖β⁻¹ • gradient f w‖ ^ 2 := by
-        rw [norm_sub_sq_real]
-      _ = ‖w - wstar‖ ^ 2 - 2 * inner ℝ (w - wstar) (β⁻¹ • gradient f w) +
-            (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-        have hnorm : ‖β⁻¹ • gradient f w‖ ^ 2 = (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-          calc
-            ‖β⁻¹ • gradient f w‖ ^ 2 = (‖β⁻¹‖ * ‖gradient f w‖) ^ 2 := by rw [norm_smul]
-            _ = (|β⁻¹| * ‖gradient f w‖) ^ 2 := by rw [Real.norm_eq_abs]
-            _ = (β⁻¹ * ‖gradient f w‖) ^ 2 := by rw [abs_of_pos (inv_pos.mpr hβ)]
-            _ = (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by ring
-        rw [hnorm]
-      _ = ‖w - wstar‖ ^ 2 - 2 * (β⁻¹ * inner ℝ (w - wstar) (gradient f w)) +
-            (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-        simp [inner_smul_right]
-      _ = ‖w - wstar‖ ^ 2 - 2 * β⁻¹ * inner ℝ (gradient f w) (w - wstar) +
-            (β⁻¹)^2 * ‖gradient f w‖ ^ 2 := by
-        rw [real_inner_comm (w - wstar) (gradient f w)]
-        ring
-  rw [hexp]
-  -- Strong convexity: ⟪∇f(w) - ∇f(w*), w - w*⟫ ≥ mu‖w - w*‖², and ∇f(w*) = 0
-  have hsc_ineq : inner ℝ (gradient f w) (w - wstar) ≥
-      f w - f wstar + mu / 2 * ‖w - wstar‖ ^ 2 := by
-    have h := hsc w wstar
-    have hinner_swap' :
-        inner ℝ (gradient f w) (wstar - w) = - inner ℝ (gradient f w) (w - wstar) := by
-      calc
-        inner ℝ (gradient f w) (wstar - w) = inner ℝ (gradient f w) (-(w - wstar)) := by simp
-        _ = - inner ℝ (gradient f w) (w - wstar) := by simp
-    have hnorm_sq_eq' : ‖wstar - w‖ ^ 2 = ‖w - wstar‖ ^ 2 := by rw [norm_sub_rev]
-    rw [hinner_swap', hnorm_sq_eq'] at h
-    linarith
-  -- Smoothness + descent: (β⁻¹)^2 ‖∇f(w)‖² ≤ 2β⁻¹(f(w) - f(w'))
-  have hdescent : (β⁻¹)^2 * ‖gradient f w‖ ^ 2 ≤ 2 * β⁻¹ * (f w - f w') := by
-    have hgstep := gd_descent_step hβ hf w
-    -- hgstep: f w' ≤ f w - (2*β)⁻¹ * ‖gradient f w‖²
-    have htemp : (2 * β)⁻¹ * ‖gradient f w‖ ^ 2 ≤ f w - f w' := by linarith
-    have hpos : 0 ≤ 2 * β⁻¹ := mul_nonneg (by norm_num) (inv_nonneg.mpr hβ.le)
-    have hcalc : (β⁻¹)^2 * ‖gradient f w‖ ^ 2 = 2 * β⁻¹ * ((2 * β)⁻¹ * ‖gradient f w‖ ^ 2) := by
-      field_simp [hβ.ne.symm]
-    rw [hcalc]
-    exact mul_le_mul_of_nonneg_left htemp hpos
-  -- f(w') ≥ f(w*)
-  have hfmin : f wstar ≤ f w' := by
-    have h := hsc wstar w'
-    -- h: f wstar + inner ℝ (gradient f wstar) (w' - wstar) + mu/2 * ‖w' - wstar‖² ≤ f w'
-    rw [hwstar] at h
-    -- gradient f wstar becomes 0
-    have hzero_inner : inner ℝ (0 : E) (w' - wstar) = 0 := by simp
-    rw [hzero_inner, add_zero] at h
-    -- h: f wstar + mu/2 * ‖w' - wstar‖² ≤ f w'
-    have hsq_nonneg : 0 ≤ mu / 2 * ‖w' - wstar‖ ^ 2 := by
-      have : 0 ≤ mu / 2 := div_nonneg hmu (by norm_num)
-      have : 0 ≤ ‖w' - wstar‖ ^ 2 := sq_nonneg _
-      exact mul_nonneg ‹_› ‹_›
-    linarith
-  have hβ_pos : (0 : ℝ) < β := hβ
-  have hc_nonpos : -2 * β⁻¹ ≤ 0 := by
-    have hpos' : 0 ≤ 2 * β⁻¹ := mul_nonneg (by norm_num) (inv_nonneg.mpr hβ.le)
-    linarith
-  have hneg_ineq : -2 * β⁻¹ * inner ℝ (gradient f w) (w - wstar) ≤
-      -2 * β⁻¹ * (f w - f wstar + mu / 2 * ‖w - wstar‖ ^ 2) :=
-    mul_le_mul_of_nonpos_left hsc_ineq hc_nonpos
-  have hneg : -2 * β⁻¹ * inner ℝ (gradient f w) (w - wstar) ≤
-      -2 * β⁻¹ * (f w - f wstar) - mu * β⁻¹ * ‖w - wstar‖ ^ 2 := by
-    linarith
-  have hsum : -2 * β⁻¹ * inner ℝ (gradient f w) (w - wstar) + (β⁻¹)^2 * ‖gradient f w‖ ^ 2 ≤
-      - mu * β⁻¹ * ‖w - wstar‖ ^ 2 - 2 * β⁻¹ * (f w' - f wstar) := by
-    linarith
-  -- Now we need to show: S + (-2*β⁻¹*I + (β⁻¹)²*G) ≤ (1 - mu/β)*S
-  -- where S = ‖w - wstar‖², I = inner, G = ‖gradient f w‖²
-  -- From hsum: -2*β⁻¹*I + (β⁻¹)²*G ≤ -mu*β⁻¹*S - 2*β⁻¹*(f w' - f wstar)
-  -- So LHS ≤ S - mu*β⁻¹*S - 2*β⁻¹*(f w' - f wstar) = (1 - mu/β)*S - 2*β⁻¹*(f w' - f wstar)
-  -- Since hfmin: f wstar ≤ f w', we have f w' - f wstar ≥ 0, so -2*β⁻¹*(f w' - f wstar) ≤ 0
-  -- Hence LHS ≤ (1 - mu/β)*S
-  have hfinal : ‖w - wstar‖ ^ 2 - 2 * β⁻¹ * inner ℝ (gradient f w) (w - wstar) +
-      (β⁻¹)^2 * ‖gradient f w‖ ^ 2 ≤ (1 - mu / β) * ‖w - wstar‖ ^ 2 := by
-    have htemp := add_le_add_right hsum (‖w - wstar‖ ^ 2)
-    -- htemp: S + (-2*β⁻¹*I + (β⁻¹)²*G) ≤ S + (-mu*β⁻¹*S - 2*β⁻¹*(f w' - f wstar))
-    -- = (1 - mu/β)*S - 2*β⁻¹*(f w' - f wstar)
-    have h_nonneg_diff : 0 ≤ f w' - f wstar := by linarith [hfmin]
-    have h_nonpos_last : -2 * β⁻¹ * (f w' - f wstar) ≤ 0 := by
-      have h_nonneg_c : 0 ≤ 2 * β⁻¹ := mul_nonneg (by norm_num) (inv_nonneg.mpr hβ.le)
-      nlinarith
-    have h_target : (1 - mu / β) * ‖w - wstar‖ ^ 2 - 2 * β⁻¹ * (f w' - f wstar) ≤
-        (1 - mu / β) * ‖w - wstar‖ ^ 2 := by linarith
-    -- Show htemp gives the desired bound
-    calc
-      ‖w - wstar‖ ^ 2 - 2 * β⁻¹ * inner ℝ (gradient f w) (w - wstar) +
-          (β⁻¹)^2 * ‖gradient f w‖ ^ 2
-          = ‖w - wstar‖ ^ 2 + (-2 * β⁻¹ * inner ℝ (gradient f w) (w - wstar) +
-              (β⁻¹)^2 * ‖gradient f w‖ ^ 2) := by ring
-      _ ≤ ‖w - wstar‖ ^ 2 + (- mu * β⁻¹ * ‖w - wstar‖ ^ 2 - 2 * β⁻¹ * (f w' - f wstar)) := by
-        gcongr
-      _ = (1 - mu / β) * ‖w - wstar‖ ^ 2 - 2 * β⁻¹ * (f w' - f wstar) := by ring
-      _ ≤ (1 - mu / β) * ‖w - wstar‖ ^ 2 := h_target
-  exact hfinal
+    {wstar : E} (hwstar : gradient f wstar = 0) (w : E) :
+    ‖w - β⁻¹ • gradient f w - wstar‖ ^ 2 ≤ (1 - mu / β) * ‖w - wstar‖ ^ 2 := by
+  have hmin : f wstar ≤ f (w - β⁻¹ • gradient f w) := by
+    simpa [hwstar] using hsc.isConvex hmu wstar (w - β⁻¹ • gradient f w)
+  have h := gd_potential_step hβ.le (inv_nonneg.2 hβ.le) (mul_inv_cancel₀ hβ.ne').le hf hsc w wstar
+  have hsign := mul_nonneg (mul_nonneg two_pos.le (inv_nonneg.2 hβ.le)) (sub_nonneg.2 hmin)
+  rw [div_eq_mul_inv]
+  linarith only [h, hsign]
 
 /-- Geometric rate for GD under strong convexity.
 
@@ -258,15 +158,15 @@ theorem gf_strongly_convex_convergence {f : E → ℝ} {mu : ℝ}
     {wstar w₀ : E} (hwstar : gradient f wstar = 0)
     {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) {t : ℝ} (ht : 0 ≤ t) :
     ‖w t - wstar‖ ^ 2 ≤ ‖w₀ - wstar‖ ^ 2 * exp (-2 * mu * t) := by
-  have h := NTK.gronwall_exponential_decay_Icc (E := fun s => ‖w s - wstar‖ ^ 2)
-    (c := 2 * mu) ht
+  have h := gronwall_exponential_decay_Icc (E := fun s => ‖w s - wstar‖ ^ 2) (a := 0)
+    (b := t) (c := 2 * mu)
     (((hw.continuousOn.sub continuousOn_const).norm.pow 2).mono Set.Icc_subset_Ici_self)
     (fun s hs => HasDerivAt.norm_sq ((hw.ode s hs.1).sub_const wstar)) (fun s _ => by
       have := sc_gradient_inner hsc (w s) wstar
       rw [hwstar, sub_zero] at this
       rw [inner_neg_right, real_inner_comm]
-      linarith) t ⟨ht, le_rfl⟩
-  rwa [hw.init, ← neg_mul] at h
+      linarith) ⟨ht, le_rfl⟩
+  rwa [hw.init, ← neg_mul, sub_zero] at h
 
 /-- For `mu > 0`, a `mu`-strongly convex function satisfies
 `2 mu (f(w) - f(v)) ≤ ‖∇f(w)‖²` for all `w, v` (Telgarsky 2021, §7.2). -/
@@ -284,11 +184,12 @@ theorem gf_strongly_convex_obj_convergence {f : E → ℝ} {mu : ℝ} (hmu : 0 <
     (hf : Differentiable ℝ f) (hsc : IsStronglyConvex f mu)
     (z : E) {w₀ : E} {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) {t : ℝ} (ht : 0 ≤ t) :
     f (w t) - f z ≤ (f w₀ - f z) * exp (-2 * mu * t) := by
-  have h := NTK.gronwall_exponential_decay_Icc (E := fun s => f (w s) - f z) (c := 2 * mu) ht
+  have h := gronwall_exponential_decay_Icc (E := fun s => f (w s) - f z) (a := 0) (b := t)
+    (c := 2 * mu)
     ((hw.continuousOn_comp fun s _ => hf _).sub continuousOn_const)
     (fun s hs => (hw.hasDerivAt_comp hs.1 (hf _)).sub_const (f z))
-    (fun s _ => by linarith [hsc.mul_sub_le_norm_gradient_sq hmu (w s) z]) t ⟨ht, le_rfl⟩
-  rwa [hw.init, ← neg_mul] at h
+    (fun s _ => by linarith [hsc.mul_sub_le_norm_gradient_sq hmu (w s) z]) ⟨ht, le_rfl⟩
+  rwa [hw.init, ← neg_mul, sub_zero] at h
 
 /-- **Theorem 7.6** (Telgarsky 2021): a differentiable strongly convex function has a minimizer
 `z`, and along every gradient flow trajectory `‖w(t) - z‖²` and `f(w(t)) - f(z)` decay at the rate

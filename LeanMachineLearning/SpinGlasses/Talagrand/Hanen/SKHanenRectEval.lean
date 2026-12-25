@@ -106,7 +106,7 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
   let rep : Fin (2 * m) → Bool → Fin n := fun w e => if e then (pairMap w).2 else (pairMap w).1
   have hne (j : Fin (m + m)) (e : Bool × Bool) : rep (u j) e.1 ≠ rep (v j) e.2 := by
     intro h
-    exact huv j (eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h).1
+    exact huv j (eq_and_eq_of_ite_endpoint_eq pairMap hxy hdisj h).1
   have ho : ∀ (j : Fin (m + m)) (e : Bool × Bool), (fun _ _ => true) j e = true →
       min (rep (u j) e.1) (rep (v j) e.2) < max (rep (u j) e.1) (rep (v j) e.2) :=
     fun j e _ => min_lt_max.2 (hne j e)
@@ -123,8 +123,12 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
     rw [Fintype.card_fin]; push_cast; ring
   have hexp' : ((2 * m + 1 : ℕ) : ℝ) / 2 = m + 1 / 2 := by push_cast; ring
   rw [hexp] at hdev
-  rw [hexp', inv_pow, inv_mul_eq_div, ← Real.rpow_natCast _ m,
-    ← abs_normalized_moment_sub_le_iff (by positivity), skCavityPathMean_one, ← integral_const_mul]
+  have hscale (X Z : ℝ) (h : |((N : ℝ) + 1) ^ (m : ℝ) * X - Z| ≤ C / √((N : ℝ) + 1)) :
+      |X - ((N : ℝ) + 1)⁻¹ ^ m * Z| ≤ C / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
+    rw [hexp', inv_pow, inv_mul_eq_div, ← Real.rpow_natCast _ m]
+    exact (abs_normalized_moment_sub_le_iff (by positivity)).1 h
+  refine hscale _ _ ?_
+  rw [skCavityPathMean_one, ← integral_const_mul]
   obtain ⟨V, hVs, -, -, hVz⟩ :=
     exists_rect_pairWeight_coeff pairMap hxy hdisj (Real.sqrt (skOverlapVariance% β h q))
   convert hdev using 4

@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.FrobeniusBounds
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
 
 /-!
@@ -42,71 +43,62 @@ theorem skVectorFieldAverage_def {d : ℕ} {R : Type*} [Fintype R] (μ : Measure
       ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted (skVectorFieldExponent ξ β ρ q y)) := rfl
 
 omit [MeasurableSpace α] in
-/-- The energy of the interpolation path (1.386) between the field models `(ρ, q, Z¹)` and
-`(ρ', q', Z²)`, in the coefficient form used by the replica derivative theorem. -/
-theorem skVectorFieldInterpolationEnergy_eq_sum {d : ℕ} (ξ : α → Fin d → ℝ) (β : ℝ) (ρ q ρ' q' :
-  Fin d → Fin d → ℝ)
-    (z : Fin d ⊕ Fin d → ℝ) (r : ℝ) (a : α) :
-    0 + ∑ k : Fin d ⊕ Fin d, Sum.elim (fun _ => Real.sqrt r) (fun _ => Real.sqrt (1 - r)) k *
-        z k * ξ a (Sum.elim id id k) +
-      ∑ j : Fin d × Fin d, (β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
-        (r * q j.1 j.2 + (1 - r) * q' j.1 j.2))) * (ξ a j.1 * ξ a j.2) =
-      Real.sqrt r * ∑ x, z (Sum.inl x) * ξ a x + Real.sqrt (1 - r) * ∑ x, z (Sum.inr x) * ξ a x +
-        β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * ((r * ρ u v + (1 - r) * ρ' u v) -
-          (r * q u v + (1 - r) * q' u v)) := by
-  rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, id_eq, zero_add, Finset.mul_sum]
-  congr 1
-  · congr 1 <;> exact Finset.sum_congr rfl fun _ _ => by ring
-  · exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+/-- The field exponent (1.371) as a linear combination of the products `ξᵤ ξᵥ`. -/
+theorem skVectorFieldExponent_eq_sum_prod {D : Type*} [Fintype D] (ξ : α → D → ℝ) (β : ℝ)
+    (ρ q : D → D → ℝ) (y : D → ℝ) (a : α) :
+    skVectorFieldExponent ξ β ρ q y a = ∑ u, y u * ξ a u +
+      ∑ j : D × D, β ^ 2 / 2 * (ρ j.1 j.2 - q j.1 j.2) * (ξ a j.1 * ξ a j.2) := by
+  rw [skVectorFieldExponent_def, Fintype.sum_prod_type, Finset.mul_sum]
+  refine congrArg _ (Finset.sum_congr rfl fun u _ => ?_)
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun v _ => by ring
 
 omit [MeasurableSpace α] in
-/-- The path energy is the field exponent (1.371) of the interpolated parameters. -/
-theorem skVectorFieldInterpolationEnergy_eq_fieldExponent {d : ℕ} (ξ : α → Fin d → ℝ) (β : ℝ)
-    (ρ q ρ' q' : Fin d → Fin d → ℝ) (z : Fin d ⊕ Fin d → ℝ) (r : ℝ) (a : α) :
-    0 + ∑ k : Fin d ⊕ Fin d, Sum.elim (fun _ => Real.sqrt r) (fun _ => Real.sqrt (1 - r)) k *
-        z k * ξ a (Sum.elim id id k) +
-      ∑ j : Fin d × Fin d, (β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
-        (r * q j.1 j.2 + (1 - r) * q' j.1 j.2))) * (ξ a j.1 * ξ a j.2) =
-      skVectorFieldExponent ξ β (fun u v => r * ρ u v + (1 - r) * ρ' u v)
+/-- The field exponent along the path (1.386), in the coefficient form of the replica derivative
+theorem. -/
+theorem skVectorFieldExponent_interpolation_eq {D : Type*} [Fintype D] (ξ : α → D → ℝ) (β : ℝ)
+    (ρ q ρ' q' : D → D → ℝ) (z : D ⊕ D → ℝ) (r : ℝ) (a : α) :
+    skVectorFieldExponent ξ β (fun u v => r * ρ u v + (1 - r) * ρ' u v)
         (fun u v => r * q u v + (1 - r) * q' u v)
-        (fun x => Real.sqrt r * z (Sum.inl x) + Real.sqrt (1 - r) * z (Sum.inr x)) a := by
-  rw [skVectorFieldInterpolationEnergy_eq_sum]
-  simp only [skVectorFieldExponent_def]
-  simp only [add_mul, Finset.sum_add_distrib, Finset.mul_sum]
-  congr 1
-  · congr 1 <;> exact Finset.sum_congr rfl fun _ _ => by ring
+        (fun x => √r * z (Sum.inl x) + √(1 - r) * z (Sum.inr x)) a =
+      ∑ k : D ⊕ D, Sum.elim (fun _ r => √r) (fun _ r => √(1 - r)) k r * z k *
+          ξ a (Sum.elim id id k) +
+        ∑ j : D × D, β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
+          (r * q j.1 j.2 + (1 - r) * q' j.1 j.2)) * (ξ a j.1 * ξ a j.2) := by
+  simp only [skVectorFieldExponent_eq_sum_prod, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+    id_eq, add_mul, Finset.sum_add_distrib]
 
-omit [MeasurableSpace α] in
-/-- At `r = 1` the path energy is the field exponent of `(ρ, q, Z¹)`. -/
-theorem skVectorFieldInterpolationEnergy_one {d : ℕ} (ξ : α → Fin d → ℝ) (β : ℝ)
-    (ρ q ρ' q' : Fin d → Fin d → ℝ) (z : Fin d ⊕ Fin d → ℝ) (a : α) :
-    0 + ∑ k : Fin d ⊕ Fin d, Sum.elim (fun _ => Real.sqrt 1) (fun _ => Real.sqrt (1 - 1)) k *
-        z k * ξ a (Sum.elim id id k) +
-      ∑ j : Fin d × Fin d, (β ^ 2 / 2 * ((1 * ρ j.1 j.2 + (1 - 1) * ρ' j.1 j.2) -
-        (1 * q j.1 j.2 + (1 - 1) * q' j.1 j.2))) * (ξ a j.1 * ξ a j.2) =
-      skVectorFieldExponent ξ β ρ q (fun x => z (Sum.inl x)) a := by
-  rw [skVectorFieldInterpolationEnergy_eq_sum]
-  simp [skVectorFieldExponent]
-
-omit [MeasurableSpace α] in
-/-- At `r = 0` the path energy is the field exponent of `(ρ', q', Z²)`. -/
-theorem skVectorFieldInterpolationEnergy_zero {d : ℕ} (ξ : α → Fin d → ℝ) (β : ℝ)
-    (ρ q ρ' q' : Fin d → Fin d → ℝ) (z : Fin d ⊕ Fin d → ℝ) (a : α) :
-    0 + ∑ k : Fin d ⊕ Fin d, Sum.elim (fun _ => Real.sqrt 0) (fun _ => Real.sqrt (1 - 0)) k *
-        z k * ξ a (Sum.elim id id k) +
-      ∑ j : Fin d × Fin d, (β ^ 2 / 2 * ((0 * ρ j.1 j.2 + (1 - 0) * ρ' j.1 j.2) -
-        (0 * q j.1 j.2 + (1 - 0) * q' j.1 j.2))) * (ξ a j.1 * ξ a j.2) =
-      skVectorFieldExponent ξ β ρ' q' (fun x => z (Sum.inr x)) a := by
-  rw [skVectorFieldInterpolationEnergy_eq_sum]
-  simp [skVectorFieldExponent]
+/-- **The replica derivative of the field model for a matrix kernel.** For the Gibbs measures with
+the field exponent (1.371) at a random field `y ω`, and the kernels `c ∑ᵤᵥ ξᵤ(x) ξᵥ(x') Δᵤᵥ`, and
+`c ∑ᵤᵥ ξᵤ(x) ξᵥ(x) Δ¹ᵤᵥ` on the diagonal, the derivative expression of a bounded observable of `n`
+replicas is at most `(4 n² C + 2 n C₁) M`, where `C`, `C₁` bound the two kernels. -/
+theorem abs_two_mul_integral_replicaPairAverage_spin_kernel_add_le {d : ℕ} {Ω R : Type*}
+    [MeasurableSpace Ω] [Fintype R] [LinearOrder R] (μ : Measure α) [IsProbabilityMeasure μ]
+    (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
+    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ) (ρ q : Fin d → Fin d → ℝ)
+    {P : Measure Ω} [IsProbabilityMeasure P] {y : Ω → Fin d → ℝ}
+    (hy : ∀ u, Measurable fun ω => y ω u) {F : (R → α) → ℝ} (hF : Measurable F) {M : ℝ}
+    (hFb : ∀ σ, |F σ| ≤ M) {c C C₁ : ℝ} {Δ Δ₁ : Fin d → Fin d → ℝ}
+    (hΔ : ∀ a b, |c * ∑ u, ∑ v, ξ a u * ξ b v * Δ u v| ≤ C)
+    (hΔ₁ : ∀ a, |c * ∑ u, ∑ v, ξ a u * ξ a v * Δ₁ u v| ≤ C₁) :
+    |2 * ∫ ω, replicaPairAverage (μ.tilted (skVectorFieldExponent ξ β ρ q (y ω))) F
+          (fun a b => c * ∑ u, ∑ v, ξ a u * ξ b v * Δ u v) ∂P +
+        ∫ ω, replicaDiff (μ.tilted (skVectorFieldExponent ξ β ρ q (y ω))) F
+          (fun a => c * ∑ u, ∑ v, ξ a u * ξ a v * Δ₁ u v) ∂P| ≤
+      (4 * (Fintype.card R : ℝ) ^ 2 * C + 2 * Fintype.card R * C₁) * M :=
+  abs_two_mul_integral_replicaPairAverage_add_le_mul
+    (measurable_skVectorFieldExponent_uncurry ξ hξ β ρ q hy)
+    (fun ω => isProbabilityMeasure_tilted
+      (integrable_exp_skVectorFieldExponent μ ξ hξ hbound β ρ q (y ω))) hF hFb
+    ((measurable_double_sum_spin_mul ξ hξ Δ).const_mul c) hΔ
+    (((measurable_double_sum_spin_mul ξ hξ Δ₁).const_mul c).comp (f := fun x => (x, x))
+      (by fun_prop)) hΔ₁
 
 /-- **The derivative along the path (1.386)** (first step of the contraction): at every interior
 time the expected replica Gibbs average has a derivative of absolute value at most
 `2 (n+1)² β² M d ε`, where `ε` bounds the Frobenius distance of the two pairs of matrices. -/
 theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [MeasurableSpace Ω]
-  [Fintype R]
-    (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
+    [Fintype R] (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
     (ρ q ρ' q' : Fin d → Fin d → ℝ) {ε : ℝ}
     (hε : 0 ≤ ε) (hρε : ∑ u, ∑ v, (ρ u v - ρ' u v) ^ 2 ≤ ε ^ 2)
@@ -119,204 +111,67 @@ theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [
     (hcov2 : ∀ x y, ∫ ω, Z (Sum.inr x) ω * Z (Sum.inr y) ω ∂P = β ^ 2 * q' x y)
     (hcov12 : ∀ x y, ∫ ω, Z (Sum.inl x) ω * Z (Sum.inr y) ω ∂P = 0)
     {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
-    ∃ V : ℝ, HasDerivAt (fun r => ∫ ω, ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted
-      fun a => 0 + ∑ k : Fin d ⊕ Fin d,
-        Sum.elim (fun _ => Real.sqrt r) (fun _ => Real.sqrt (1 - r)) k * Z k ω *
-          ξ a (Sum.elim id id k) +
-        ∑ j : Fin d × Fin d, (β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
-          (r * q j.1 j.2 + (1 - r) * q' j.1 j.2))) * (ξ a j.1 * ξ a j.2)) ∂P) V t ∧
+    ∃ V : ℝ, HasDerivAt (fun r => ∫ ω, skVectorFieldAverage μ ξ β
+        (fun u v => r * ρ u v + (1 - r) * ρ' u v) (fun u v => r * q u v + (1 - r) * q' u v) F
+        (fun x => √r * Z (Sum.inl x) ω + √(1 - r) * Z (Sum.inr x) ω) ∂P) V t ∧
       |V| ≤ 2 * ((Fintype.card R : ℝ) + 1) ^ 2 * β ^ 2 * M * (d : ℝ) * ε := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
-  have hxs : ∀ a u v, |ξ a u * ξ a v| ≤ d := fun a u v =>
-    abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound a a u v
-  have hsd : 0 ≤ Real.sqrt d := Real.sqrt_nonneg _
-  set m : ℝ := min t (1 - t) / 2 with hm
-  have hm0 : 0 < m := by
-    have : 0 < min t (1 - t) := lt_min ht0 (by linarith)
-    positivity
-  have hmt : m ≤ t / 2 := by
-    have := min_le_left t (1 - t); rw [hm]; linarith
-  have hm1 : m ≤ (1 - t) / 2 := by
-    have := min_le_right t (1 - t); rw [hm]; linarith
-  have hball : ∀ r ∈ Metric.ball t m, m ≤ r ∧ m ≤ 1 - r := fun r hr' => by
-    rw [Metric.mem_ball, Real.dist_eq] at hr'
-    have := (abs_lt.1 hr')
-    constructor <;> linarith [this.1, this.2]
-  have hsd' : ∀ k : Fin d ⊕ Fin d, ∀ r ∈ Metric.ball t m, HasDerivAt
-      (fun r => Sum.elim (fun _ => Real.sqrt r) (fun _ => Real.sqrt (1 - r)) k)
-      (Sum.elim (fun _ => 1 / (2 * Real.sqrt r))
-        (fun _ => -(1 / (2 * Real.sqrt (1 - r)))) k) r := by
-    intro k r hr'
-    obtain ⟨h1, h2⟩ := hball r hr'
-    rcases k with x | x
-    · exact Real.hasDerivAt_sqrt (by linarith)
-    · exact ((Real.hasDerivAt_sqrt (x := 1 - r) (by linarith)).comp r
-        ((hasDerivAt_id r).const_sub 1)).congr_deriv (by simp)
-  have hcd' : ∀ j : Fin d × Fin d, ∀ r ∈ Metric.ball t m, HasDerivAt
-      (fun r => β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
-        (r * q j.1 j.2 + (1 - r) * q' j.1 j.2)))
-      (β ^ 2 / 2 * ((ρ j.1 j.2 - ρ' j.1 j.2) - (q j.1 j.2 - q' j.1 j.2))) r := by
-    intro j r _
-    have h1 := (((hasDerivAt_id r).mul_const (ρ j.1 j.2)).add
-      (((hasDerivAt_id r).const_sub 1).mul_const (ρ' j.1 j.2))).sub
-      (((hasDerivAt_id r).mul_const (q j.1 j.2)).add
-      (((hasDerivAt_id r).const_sub 1).mul_const (q' j.1 j.2)))
-    exact (h1.const_mul (β ^ 2 / 2)).congr_deriv (by ring)
-  set C : ℝ := 1 / (2 * Real.sqrt m) +
-    ∑ j : Fin d × Fin d, |β ^ 2 / 2 * ((ρ j.1 j.2 - ρ' j.1 j.2) - (q j.1 j.2 - q' j.1 j.2))|
-    with hC
-  have hsC : ∀ k : Fin d ⊕ Fin d, ∀ r ∈ Metric.ball t m,
-      |Sum.elim (fun _ => 1 / (2 * Real.sqrt r))
-        (fun _ => -(1 / (2 * Real.sqrt (1 - r)))) k| ≤ C := by
-    intro k r hr'
-    obtain ⟨h1, h2⟩ := hball r hr'
-    have hsum : 0 ≤ ∑ j : Fin d × Fin d,
-        |β ^ 2 / 2 * ((ρ j.1 j.2 - ρ' j.1 j.2) - (q j.1 j.2 - q' j.1 j.2))| :=
-      Finset.sum_nonneg fun _ _ => abs_nonneg _
-    rcases k with x | x
-    · exact (Real.abs_one_div_two_mul_sqrt_le hm0 h1).trans (le_add_of_nonneg_right hsum)
-    · simp only [Sum.elim_inr, abs_neg]
-      exact (Real.abs_one_div_two_mul_sqrt_le hm0 h2).trans (le_add_of_nonneg_right hsum)
-  have hcC : ∀ j : Fin d × Fin d, ∀ r ∈ Metric.ball t m,
-      |β ^ 2 / 2 * ((ρ j.1 j.2 - ρ' j.1 j.2) - (q j.1 j.2 - q' j.1 j.2))| ≤ C := by
-    intro j r _
-    have hs0 : 0 ≤ 1 / (2 * Real.sqrt m) := by positivity
-    have := Finset.single_le_sum (f := fun j : Fin d × Fin d =>
-      |β ^ 2 / 2 * ((ρ j.1 j.2 - ρ' j.1 j.2) - (q j.1 j.2 - q' j.1 j.2))|)
-      (fun _ _ => abs_nonneg _) (Finset.mem_univ j)
-    linarith
-  have hd := hasDerivAt_integral_gibbs_replica_cavity_path (μ := μ) (R := R) (P := P)
-    (D := fun _ => (0 : ℝ)) (X := fun (k : Fin d ⊕ Fin d) a => ξ a (Sum.elim id id k))
-    (Xs := fun (j : Fin d × Fin d) a => ξ a j.1 * ξ a j.2) (F := F) (Eb := 0)
-    (B := Real.sqrt d + d) (M := M) measurable_const
-    (fun k => by rcases k with x | x <;> exact hξ x) (fun j => (hξ j.1).mul (hξ j.2)) hF
-    (fun _ => by simp)
-    (fun k a => by
-      rcases k with x | x <;> exact (hxb a x).trans (by linarith))
-    (fun j a => (hxs a j.1 j.2).trans (by linarith)) hFb hZ hmean
-    (s := fun k r => Sum.elim (fun _ => Real.sqrt r) (fun _ => Real.sqrt (1 - r)) k)
-    (c := fun j r => β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
-        (r * q j.1 j.2 + (1 - r) * q' j.1 j.2)))
-    (s' := fun k r => Sum.elim (fun _ => 1 / (2 * Real.sqrt r))
-      (fun _ => -(1 / (2 * Real.sqrt (1 - r)))) k)
+  obtain ⟨_⟩ : Nonempty (LinearOrder R) :=
+    ⟨LinearOrder.lift' (Fintype.equivFin R) (Fintype.equivFin R).injective⟩
+  have h0 : √t ≠ 0 := (Real.sqrt_pos.2 ht0).ne'
+  have h1 : √(1 - t) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 ht1)).ne'
+  have hc := Real.hasDerivAt_sqrt_and_sqrt_one_sub ht0 ht1
+  have hs (k l : Fin d ⊕ Fin d) : ∫ ω, Z k ω * Z l ω ∂P = ∫ ω, Z l ω * Z k ω ∂P :=
+    integral_congr_ae (ae_of_all _ fun ω => mul_comm _ _)
+  have hcov21 (x y : Fin d) : ∫ ω, Z (.inr x) ω * Z (.inl y) ω ∂P = 0 := (hs _ _).trans (hcov12 y x)
+  have hqs (u v : Fin d) : β ^ 2 / 2 * (q u v - q' u v) = β ^ 2 / 2 * (q v u - q' v u) := by
+    linarith only [hcov1 u v, hcov1 v u, hs (.inl u) (.inl v), hcov2 u v, hcov2 v u,
+      hs (.inr u) (.inr v)]
+  have hd := hasDerivAt_integral_gibbs_replica_kernel_path (μ := μ) (P := P) (Z := Z) (F := F)
+    (X := fun (k : Fin d ⊕ Fin d) a => ξ a (Sum.elim id id k))
+    (Xs := fun (j : Fin d × Fin d) a => ξ a j.1 * ξ a j.2)
+    (fun k => hξ _) (fun j => (hξ j.1).mul (hξ j.2))
+    (fun k => ⟨_, fun a => abs_spin_le ξ hbound a _⟩)
+    (fun j => ⟨_, fun a => abs_spin_mul_le ξ hbound a a _ _⟩) hF hFb hZ hZm hmean
+    (s := Sum.elim (fun _ r => √r) fun _ r => √(1 - r))
+    (s' := Sum.elim (fun _ r => 1 / (2 * √r)) fun _ r => -(1 / (2 * √(1 - r))))
+    (c := fun (j : Fin d × Fin d) r => β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
+      (r * q j.1 j.2 + (1 - r) * q' j.1 j.2)))
     (c' := fun j _ => β ^ 2 / 2 * ((ρ j.1 j.2 - ρ' j.1 j.2) - (q j.1 j.2 - q' j.1 j.2)))
-    (t := t) (δ := m) (C := C) hm0 hsd' hcd' hsC hcC
-  refine ⟨_, hd, ?_⟩
-  have hsq0 : Real.sqrt t ≠ 0 := (Real.sqrt_pos.2 ht0).ne'
-  have hsq1 : Real.sqrt (1 - t) ≠ 0 := (Real.sqrt_pos.2 (by linarith)).ne'
-  obtain ⟨en, hen⟩ : ∃ en : Ω → α → ℝ, ∀ ω, en ω = fun a => 0 + ∑ k' : Fin d ⊕ Fin d,
-      Sum.elim (fun _ => Real.sqrt t) (fun _ => Real.sqrt (1 - t)) k' * Z k' ω *
-        ξ a (Sum.elim id id k') +
-      ∑ j' : Fin d × Fin d, (β ^ 2 / 2 * ((t * ρ j'.1 j'.2 + (1 - t) * ρ' j'.1 j'.2) -
-        (t * q j'.1 j'.2 + (1 - t) * q' j'.1 j'.2))) * (ξ a j'.1 * ξ a j'.2) := ⟨_, fun _ => rfl⟩
-  simp only [← hen]
-  obtain ⟨E1, hE1⟩ : ∃ E1 : Fin d ⊕ Fin d → Fin d ⊕ Fin d → ℝ, ∀ k l, E1 k l =
-      ∫ ω, ∫ σ : Option (Option R) → α, (F fun a => σ (some (some a))) *
-        (∑ a, ξ (σ (some (some a))) (Sum.elim id id k) -
-          (Fintype.card R : ℝ) * ξ (σ (some none)) (Sum.elim id id k)) *
-        (∑ o, ξ (σ (some o)) (Sum.elim id id l) -
-          ((Fintype.card R : ℝ) + 1) * ξ (σ none) (Sum.elim id id l))
-        ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P := ⟨_, fun _ _ => rfl⟩
-  obtain ⟨E2, hE2⟩ : ∃ E2 : Fin d × Fin d → ℝ, ∀ j, E2 j =
-      ∫ ω, ∫ σ : Option (Option R) → α, (F fun a => σ (some (some a))) *
-        (∑ o, ξ (σ (some o)) j.1 * ξ (σ (some o)) j.2 -
-          ((Fintype.card R : ℝ) + 1) * (ξ (σ none) j.1 * ξ (σ none) j.2))
-        ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P := ⟨_, fun _ => rfl⟩
-  simp only [← hE1, ← hE2]
-  -- probability of the Gibbs measures
-  have hen' : ∀ ω, en ω = skVectorFieldExponent ξ β (fun u v => t * ρ u v + (1 - t) * ρ' u v)
-      (fun u v => t * q u v + (1 - t) * q' u v)
-      (fun x => Real.sqrt t * Z (Sum.inl x) ω + Real.sqrt (1 - t) * Z (Sum.inr x) ω) := fun ω =>
-    funext fun a => by
-      rw [hen]; exact skVectorFieldInterpolationEnergy_eq_fieldExponent ξ β ρ q ρ' q' _ t a
-  have hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (en ω)) := fun ω => by
-    rw [hen']
-    exact isProbabilityMeasure_tilted (integrable_exp_skVectorFieldExponent μ ξ hξ hr hbound β _ _
-      _)
-  set n : ℝ := (Fintype.card R : ℝ) with hn
-  have hE : Measurable fun p : Ω × α => en p.1 p.2 := by
-    have : (fun p : Ω × α => en p.1 p.2) = fun p => 0 + ∑ k' : Fin d ⊕ Fin d,
-        Sum.elim (fun _ => Real.sqrt t) (fun _ => Real.sqrt (1 - t)) k' * Z k' p.1 *
-          ξ p.2 (Sum.elim id id k') +
-        ∑ j' : Fin d × Fin d, (β ^ 2 / 2 * ((t * ρ j'.1 j'.2 + (1 - t) * ρ' j'.1 j'.2) -
-          (t * q j'.1 j'.2 + (1 - t) * q' j'.1 j'.2))) * (ξ p.2 j'.1 * ξ p.2 j'.2) := by
-      funext p; rw [hen]
-    rw [this]
-    refine (measurable_const.add (Finset.measurable_sum _ fun k' _ => ?_)).add
-      (Finset.measurable_sum _ fun j' _ => measurable_const.mul
-        (((hξ j'.1).comp measurable_snd).mul ((hξ j'.2).comp measurable_snd)))
-    refine (measurable_const.mul ((hZm k').comp measurable_fst)).mul ?_
-    rcases k' with x | x <;> exact (hξ x).comp measurable_snd
-  have hsame : ∀ x y, E1 (Sum.inr x) (Sum.inr y) = E1 (Sum.inl x) (Sum.inl y) := by
-    intro x y
-    rw [hE1, hE1]
-    rfl
-  have hcl : ∀ k l : Fin d ⊕ Fin d, ∫ ω, Z k ω * Z l ω ∂P =
-      Sum.elim (fun x => Sum.elim (fun y => β ^ 2 * q x y) (fun _ => 0) l)
-        (fun x => Sum.elim (fun _ => 0) (fun y => β ^ 2 * q' x y) l) k := by
-    intro k l
-    rcases k with x | x <;> rcases l with y | y
-    · exact hcov1 x y
-    · exact hcov12 x y
-    · simp only [Sum.elim_inr, Sum.elim_inl]
-      rw [← hcov12 y x]
-      exact integral_congr_ae (Filter.Eventually.of_forall fun ω => mul_comm _ _)
-    · exact hcov2 x y
-  have e1 : 1 / (2 * Real.sqrt t) * Real.sqrt t = 1 / 2 := by field_simp
-  have e2 : -(1 / (2 * Real.sqrt (1 - t))) * Real.sqrt (1 - t) = -(1 / 2) := by field_simp
-  have hV1 : ∑ k : Fin d ⊕ Fin d, ∑ l : Fin d ⊕ Fin d,
-      (Sum.elim (fun _ => 1 / (2 * Real.sqrt t)) (fun _ => -(1 / (2 * Real.sqrt (1 - t)))) k *
-        Sum.elim (fun _ => Real.sqrt t) (fun _ => Real.sqrt (1 - t)) l *
-          ∫ ω, Z k ω * Z l ω ∂P) * E1 k l =
-      β ^ 2 / 2 * ∑ u, ∑ v, (q u v - q' u v) * E1 (Sum.inl u) (Sum.inl v) := by
-    simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, hcl, hsame, mul_zero, zero_mul,
-      Finset.sum_const_zero, add_zero, zero_add]
-    simp only [mul_assoc, e1, e2]
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun v _ => ?_
+    (H := fun x y => β ^ 2 / 2 * ∑ u, ∑ v, ξ x u * ξ y v * (q u v - q' u v))
+    (H₁ := fun x => β ^ 2 / 2 * ∑ u, ∑ v, ξ x u * ξ x v * (ρ u v - ρ' u v)) (t := t)
+    (Sum.rec (fun _ => hc.1.1) fun _ => hc.2.1) (Sum.rec (fun _ => hc.1.2) fun _ => hc.2.2)
+    (fun j => Filter.Eventually.of_forall fun r => ?_) (fun j => continuousAt_const)
+    (fun r ω a => skVectorFieldExponent_interpolation_eq ξ β ρ q ρ' q' (fun k => Z k ω) r a)
+    (fun x y => ?_) (mul_double_sum_spin_mul_comm ξ hqs)
+    (mul_double_sum_spin_mul_eq_add ξ _ _ _)
+  · have hb (Δ : Fin d → Fin d → ℝ) (hΔ : ∑ u, ∑ v, Δ u v ^ 2 ≤ ε ^ 2) (x y : α) :
+        |β ^ 2 / 2 * ∑ u, ∑ v, ξ x u * ξ y v * Δ u v| ≤ β ^ 2 / 2 * (d * ε) := by
+      rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ β ^ 2 / 2)]
+      exact mul_le_mul_of_nonneg_left ((abs_sum_sum_spin_mul_le_sqrt ξ hbound x y Δ).trans
+        (mul_le_mul_of_nonneg_left (Real.sqrt_le_iff.2 ⟨hε, hΔ⟩) d.cast_nonneg)) (by positivity)
+    refine ⟨_, hd, (abs_two_mul_integral_replicaPairAverage_spin_kernel_add_le μ ξ hξ hbound β _ _
+      (y := fun ω x => √t * Z (Sum.inl x) ω + √(1 - t) * Z (Sum.inr x) ω) (fun u => by fun_prop)
+      hF hFb (hb _ hqε) fun x => hb _ hρε x x).trans ?_⟩
+    have h2 : 0 ≤ β ^ 2 * M * d * ε * (3 * Fintype.card R + 2) := by positivity
+    linarith
+  · have h (a b : ℝ) : HasDerivAt (fun r => r * a + (1 - r) * b) (a - b) r :=
+      (((hasDerivAt_id r).mul_const a).add
+        (((hasDerivAt_id r).const_sub 1).mul_const b)).congr_deriv (by ring)
+    exact ((h _ _).sub (h _ _)).const_mul _
+  · have e1 (a b : ℝ) : 1 / (2 * √t) * √t * (β ^ 2 * a) * b = β ^ 2 / 2 * (b * a) := by field_simp
+    have e2 (a b : ℝ) : -(1 / (2 * √(1 - t))) * √(1 - t) * (β ^ 2 * a) * b =
+        -(β ^ 2 / 2 * (b * a)) := by field_simp
+    simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, hcov1, hcov2, hcov12, hcov21,
+      mul_zero, zero_mul, Finset.sum_const_zero, add_zero, zero_add, id_eq, e1, e2, mul_sub,
+      Finset.sum_neg_distrib, Finset.sum_sub_distrib, Finset.mul_sum]
     ring
-  rw [hV1]
-  have hsq2 : ∑ u, ∑ v, (ρ u v - ρ' u v - (q u v - q' u v)) ^ 2 ≤ (2 * ε) ^ 2 := by
-    calc _ ≤ ∑ u, ∑ v, (2 * (ρ u v - ρ' u v) ^ 2 + 2 * (q u v - q' u v) ^ 2) :=
-          Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun v _ => by
-            linarith [sq_nonneg (ρ u v - ρ' u v + (q u v - q' u v))]
-      _ = 2 * ∑ u, ∑ v, (ρ u v - ρ' u v) ^ 2 + 2 * ∑ u, ∑ v, (q u v - q' u v) ^ 2 := by
-          simp only [Finset.sum_add_distrib, Finset.mul_sum]
-      _ ≤ (2 * ε) ^ 2 := by linarith
-  have hA : |β ^ 2 / 2 * ∑ u, ∑ v, (q u v - q' u v) * E1 (Sum.inl u) (Sum.inl v)| ≤
-      β ^ 2 / 2 * (M * (4 * n * (n + 1) * d * ε)) := by
-    rw [abs_mul, abs_of_nonneg (by positivity)]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    have := abs_sum_integral_pair_le (μ := μ) (en := en) (P := P) ξ hξ hbound hE hprob F hF hM hFb
-      (fun u v => q u v - q' u v) hε hqε
-    simpa only [hE1, Sum.elim_inl, id_eq] using this
-  have hB : |∑ j : Fin d × Fin d, β ^ 2 / 2 *
-      (ρ j.1 j.2 - ρ' j.1 j.2 - (q j.1 j.2 - q' j.1 j.2)) * E2 j| ≤
-      β ^ 2 / 2 * (M * (2 * (n + 1) * (d * (2 * ε)))) := by
-    have h1 := abs_sum_integral_single_le (μ := μ) (en := en) (P := P) ξ hξ hbound hE hprob F hF
-      hM hFb (fun u v => ρ u v - ρ' u v - (q u v - q' u v)) (by positivity) hsq2
-    have h2 : ∑ j : Fin d × Fin d, β ^ 2 / 2 *
-        (ρ j.1 j.2 - ρ' j.1 j.2 - (q j.1 j.2 - q' j.1 j.2)) * E2 j =
-        β ^ 2 / 2 * ∑ j : Fin d × Fin d,
-          (ρ j.1 j.2 - ρ' j.1 j.2 - (q j.1 j.2 - q' j.1 j.2)) * E2 j := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ => by ring
-    rw [h2, abs_mul, abs_of_nonneg (by positivity)]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    simpa only [hE2] using h1
-  refine (abs_add_le _ _).trans ((add_le_add hA hB).trans (le_of_eq ?_))
-  ring
 
 /-- **The Lipschitz estimate along the path (1.386).**  The expected `R`-replica Gibbs averages of
 the field models `(ρ, q)` and `(ρ', q')` (driven by the Gaussian fields `Z¹`, `Z²` of covariances
 `β² q`, `β² q'`) differ by at most `2 (n+1)² β² M d ε` when the matrices differ by at most `ε` in
 Frobenius norm. -/
 theorem abs_skVectorFieldAverage_interpolation_sub_le {d : ℕ} {Ω R : Type*} [MeasurableSpace Ω]
-  [Fintype R]
-    (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
+    [Fintype R] (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
     (ρ q ρ' q' : Fin d → Fin d → ℝ) {ε : ℝ}
     (hε : 0 ≤ ε) (hρε : ∑ u, ∑ v, (ρ u v - ρ' u v) ^ 2 ≤ ε ^ 2)
@@ -331,57 +186,23 @@ theorem abs_skVectorFieldAverage_interpolation_sub_le {d : ℕ} {Ω R : Type*} [
     |(∫ ω, skVectorFieldAverage μ ξ β ρ q F (fun x => Z (Sum.inl x) ω) ∂P) -
       ∫ ω, skVectorFieldAverage μ ξ β ρ' q' F (fun x => Z (Sum.inr x) ω) ∂P| ≤
       2 * ((Fintype.card R : ℝ) + 1) ^ 2 * β ^ 2 * M * (d : ℝ) * ε := by
-  have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
-  have hxs : ∀ a u v, |ξ a u * ξ a v| ≤ d := fun a u v =>
-    abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound a a u v
-  have hsd : 0 ≤ Real.sqrt d := Real.sqrt_nonneg _
-  set φ : ℝ → ℝ := fun r => ∫ ω, ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted
-      fun a => 0 + ∑ k : Fin d ⊕ Fin d,
-        Sum.elim (fun _ => Real.sqrt r) (fun _ => Real.sqrt (1 - r)) k * Z k ω *
-          ξ a (Sum.elim id id k) +
-        ∑ j : Fin d × Fin d, (β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
-          (r * q j.1 j.2 + (1 - r) * q' j.1 j.2))) * (ξ a j.1 * ξ a j.2)) ∂P with hφ
-  have hcont : Continuous φ := by
-    refine continuous_integral_gibbs_replica_path (μ := μ) (R := R) (P := P)
-      (D := fun _ => (0 : ℝ)) (X := fun (k : Fin d ⊕ Fin d) a => ξ a (Sum.elim id id k))
-      (Xs := fun (j : Fin d × Fin d) a => ξ a j.1 * ξ a j.2) (F := F) (Eb := 0)
-      (B := Real.sqrt d + d) (M := M) measurable_const
-      (fun k => by rcases k with x | x <;> exact hξ x) (fun j => (hξ j.1).mul (hξ j.2)) hF
-      (fun _ => by simp)
-      (fun k a => by
-        rcases k with x | x <;> exact (hxb a x).trans (by linarith))
-      (fun j a => (hxs a j.1 j.2).trans (by linarith)) hFb
-      (fun k => (hZm k).aemeasurable)
-      (s := fun k r => Sum.elim (fun _ => Real.sqrt r) (fun _ => Real.sqrt (1 - r)) k)
-      (c := fun j r => β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
-        (r * q j.1 j.2 + (1 - r) * q' j.1 j.2))) ?_ ?_
-    · intro k
-      rcases k with x | x
-      · exact Real.continuous_sqrt
-      · exact Real.continuous_sqrt.comp (continuous_const.sub continuous_id)
-    · intro j
-      fun_prop
-  have hder : ∀ t ∈ Set.Ioo (0 : ℝ) 1, ∃ V, HasDerivAt φ V t ∧
-      |V| ≤ 2 * ((Fintype.card R : ℝ) + 1) ^ 2 * β ^ 2 * M * (d : ℝ) * ε := fun t ht =>
-    hasDerivAt_skVectorFieldAverage_interpolation μ ξ hξ hbound β ρ q ρ' q' hε hρε hqε F hF hM hFb
-      hZ hZm hmean
-      hcov1 hcov2 hcov12 ht.1 ht.2
-  have hdiff : DifferentiableOn ℝ φ (Set.Ioo 0 1) := fun t ht =>
-    (hder t ht).choose_spec.1.differentiableAt.differentiableWithinAt
-  obtain ⟨c, hc, hcd⟩ := exists_deriv_eq_slope φ zero_lt_one hcont.continuousOn hdiff
-  obtain ⟨V, hV, hVb⟩ := hder c hc
-  have h1 : φ 1 - φ 0 = V := by
-    rw [hV.deriv] at hcd
-    rw [hcd]; ring
-  have e1 : φ 1 = ∫ ω, skVectorFieldAverage μ ξ β ρ q F (fun x => Z (Sum.inl x) ω) ∂P := by
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    simp only [skVectorFieldAverage_def]
-    simp only [skVectorFieldInterpolationEnergy_one]
-  have e0 : φ 0 = ∫ ω, skVectorFieldAverage μ ξ β ρ' q' F (fun x => Z (Sum.inr x) ω) ∂P := by
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    simp only [skVectorFieldAverage_def]
-    simp only [skVectorFieldInterpolationEnergy_zero]
-  rw [← e1, ← e0, h1]
-  exact hVb
+  have h := abs_sub_le_of_forall_Ioo_exists_hasDerivAt (Continuous.continuousOn
+    (continuous_integral_gibbs_replica_path (μ := μ) (P := P) (Z := Z) (F := F)
+      (X := fun (k : Fin d ⊕ Fin d) a => ξ a (Sum.elim id id k))
+    (Xs := fun (j : Fin d × Fin d) a => ξ a j.1 * ξ a j.2)
+      (fun k => hξ _) (fun j => (hξ j.1).mul (hξ j.2))
+      (fun k => ⟨_, fun a => abs_spin_le ξ hbound a _⟩)
+      (fun j => ⟨_, fun a => abs_spin_mul_le ξ hbound a a _ _⟩) hF hFb
+      (fun k => (hZm k).aemeasurable) (s := Sum.elim (fun _ r => √r) fun _ r => √(1 - r))
+      (c := fun (j : Fin d × Fin d) r => β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
+        (r * q j.1 j.2 + (1 - r) * q' j.1 j.2)))
+      (Sum.rec (fun _ => Real.continuous_sqrt)
+        fun _ => Real.continuous_sqrt.comp (continuous_const.sub continuous_id))
+      (fun j => by fun_prop) fun r ω a =>
+        skVectorFieldExponent_interpolation_eq ξ β ρ q ρ' q' (fun k => Z k ω) r a))
+    fun t ht => hasDerivAt_skVectorFieldAverage_interpolation μ ξ hξ hbound β ρ q ρ' q' hε hρε hqε F
+      hF hM hFb hZ hZm hmean hcov1 hcov2 hcov12 ht.1 ht.2
+  simpa only [← skVectorFieldAverage_def, Real.sqrt_one, Real.sqrt_zero, sub_self, sub_zero,
+    one_mul, zero_mul, add_zero, zero_add] using h
 
 end SpinGlasses

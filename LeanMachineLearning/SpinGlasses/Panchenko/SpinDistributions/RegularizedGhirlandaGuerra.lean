@@ -106,8 +106,8 @@ private theorem integral_abs_log_sum_exp_add_perturbation_sub_le {α Ω : Type*}
     have h3 := fun C : ℝ => he.hasLaw.integral_comp (f := fun ω => |_ - C|)
       (hi.sub aestronglyMeasurable_const).norm
     rw [← h3] at h2
-    refine (le_of_eq ?_).trans h2
-    simp only [Function.comp_def, add_right_comm]
+    simp only [Function.comp_def, add_right_comm _ (∑' q, _)] at h2
+    exact h2
   · simp only [sq] at g3 ⊢
     rw [g3 a a]
     refine add_le_add (by simpa only [sq] using hV a) (le_trans (le_of_eq ?_)

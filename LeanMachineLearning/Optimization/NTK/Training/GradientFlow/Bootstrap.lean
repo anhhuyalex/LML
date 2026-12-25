@@ -21,7 +21,7 @@ needs no spectral gap.
   Rayleigh bound on the bootstrap ball and the global consequences (displacement, uniform gap,
   kernel drift, exponential residual and loss decay) of the positive-gap bootstrap.
 * `NTK.tendsto_zero_of_le_mul_exp_neg` : exponential bound implies convergence to zero.
-* `NTK.mseLoss_le_of_hasDerivWithinAt_neg_gradient`, `NTK.gronwallBound_le_mul_exp`,
+* `NTK.mseLoss_le_of_hasDerivWithinAt_neg_gradient`, `gronwallBound_le_mul_exp`,
   `NTK.continuousOn_trainingResidual_comp` : loss monotonicity along a local gradient-flow solution,
   an explicit bound on Mathlib's Grönwall function, and continuity of the residual along a curve.
 * `NTK.displacement_le_integral_of_rayleigh`, `NTK.displacement_bound_of_psd` : displacement
@@ -223,7 +223,7 @@ theorem displacement_le_integral_of_rayleigh
   have hrc := continuousOn_trainingResidual_comp f X y (s := Set.Icc 0 T)
     (hflow.continuousOn.mono Set.Icc_subset_Ici_self) (fun t _ => hdiff t)
   have hres_decay := residual_norm_exponential_decay_timeVarying_Icc
-    (fun t => empiricalNTKMatrix f X (θ_traj t)) lambda_min T hT
+    (fun t => empiricalNTKMatrix f X (θ_traj t)) lambda_min T
     (fun s => trainingResidual f X y (θ_traj s)) h_rr hrc hr_ode hm
   have h0 : trainingResidual f X y (θ_traj 0) = trainingResidual f X y θ₀ := by
     rw [hflow.init]

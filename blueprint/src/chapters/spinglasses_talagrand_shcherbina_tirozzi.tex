@@ -293,8 +293,8 @@ use $U\le0$ and then (1) with $b=\kappa/2$.
   \uses{lem:sg-tal:st-quadratic}
 \talsource{the derivatives in the proof of Proposition~3.1.16}
 Let $E$ be a finite-dimensional real inner product space, $\kappa>0$, $u$ differentiable, bounded above, with
-$|u'|\le D$, and let $\mu_r$ have density proportional to
-$\exp\bigl(\sum_ku\langle v_k+rw_k,\sigma\rangle-\kappa\|\sigma\|^2+\langle a+rc,\sigma\rangle\bigr)$. If $F$ is
+$|u'|\le D$, let $V\ge0$ be a measurable function on $E$, and let $\mu_r$ have density proportional to
+$\exp\bigl(\sum_ku\langle v_k+rw_k,\sigma\rangle-V(\sigma)-\kappa\|\sigma\|^2+\langle a+rc,\sigma\rangle\bigr)$. If $F$ is
 measurable with $|F(\sigma)|\le C(1+\|\sigma\|)^m$, then $r\mapsto\int F\,d\mu_r$ is differentiable at every
 $t$ with derivative $\int FX\,d\mu_t-\int F\,d\mu_t\int X\,d\mu_t$, where
 $X(\sigma)=\sum_ku'\langle v_k+tw_k,\sigma\rangle\langle w_k,\sigma\rangle+\langle c,\sigma\rangle$.
@@ -365,8 +365,7 @@ the normalizer is positive.
 \end{proof}
 
 \begin{lemma}[Second derivative and moment bounds of replica differences]\label{lem:sg-tal:st-replica-second}
-  \lean{MeasureTheory.memLp_mul_of_forall_memLp,
-        MeasureTheory.replicaDiffWith_replicaDiff_eq_of_memLp,
+  \lean{MeasureTheory.replicaDiffWith_replicaDiff_eq_of_integrable,
         MeasureTheory.exists_integral_one_add_norm_pow_tilted_le,
         abs_comp_some_le_prod,
         MeasureTheory.integrable_replicaDiff_term_of_confining,
@@ -385,10 +384,11 @@ the normalizer is positive.
 \talsource{the terms I--III of Proposition~3.2.1}
 Let $E$, $\lambda$, $R$ and $\kappa>0$ be as in Lemma~\ref{lem:sg-tal:st-confined}.
 \begin{enumerate}
-\item Functions with finite moments of every order are stable under products, so the identity expressing the
-replica difference of replica differences against $cX$ as $2c$ times the two-fresh-replica average of $X\otimes X$
-plus $c$ times the replica difference of $X^2$ holds whenever the replica observable and $X$ have finite moments of
-every order.
+\item Let $F$ be an observable of the replicas and $X$ a one-replica observable such that $F\,X(\sigma^i)X(\sigma^j)$ is
+integrable for any two distinct replicas $i\ne j$, two fresh ones included. Then the replica difference of the replica
+differences of $F$ against $cX$ is $2c$ times the two-fresh-replica average of $X\otimes X$ plus $c$ times the replica
+difference of $X^2$. By H\"older's inequality this applies in particular when $F$ and $X$ have finite moments of every
+order; for a confined energy the products are integrable because $F$ and $X$ grow polynomially.
 \item For every $k$ there is $K\ge0$ such that if $e(x)\le B\|x\|-\kappa\|x\|^2$ everywhere and $e(x)\ge-c$ on the
 unit ball ($B,c\ge0$), then $\int(1+\|x\|)^k\,d(\lambda.\mathrm{tilted}\,e)\le K(1+B+c)^k$.
 \item For a confined energy $e$, $\mathrm{replicaDiff}$ is additive in polynomially growing one-replica observables,
@@ -406,8 +406,10 @@ $t$, and $|F(\sigma)|\le C\prod_\ell(1+\|\sigma^\ell\|)^m$, then
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:gibbs-replica-product, lem:sg-tal:st-confined}
-(1) H\"older's inequality with exponents $2p$ and $2p$ gives stability under products, which discharges all
-integrability premises in the bounded two-replica identity. (2) Bound the normalizer below on the unit ball by
+(1) The replicas are independent, so every term of the double replica difference is an integral
+$T_{ij}=\int F\,X(\sigma^i)X(\sigma^j)$ over the replicas and two fresh ones. As the products with $i\ne j$ are
+integrable, the two-fresh-replica average of $X\otimes X$ is a linear combination of the $T_{ij}$ with $i\ne j$. The
+terms with $i=j$ form the replica difference of $X^2$, and $T_{ij}=T_{ji}$ gives the factor $2$. (2) Bound the normalizer below on the unit ball by
 $\lambda(B_1)e^{-c}$, split $(1+\|x\|)^ke^{e(x)}$ at radius $T=2+2B/\kappa+c/\kappa$, and bound the tail by
 $e^{-c}\int(1+\|x\|)^ke^{-\kappa\|x\|^2/4}\,d\lambda$. (3) Factor the replica product of $(1+\|\sigma^\ell\|)^N$.
 (4) Differentiate each of the $|R|+1$ terms of $\mathrm{replicaDiff}$ via Lemma~\ref{lem:sg-tal:st-confined} and
@@ -490,6 +492,7 @@ $Z$ are proved from $u\le0$ and $\kappa>0$.
         SpinGlasses.integral_exp_shcherbinaTirozzi_radius_div_four_le,
         SpinGlasses.integral_shcherbinaTirozzi_radius_pow_le_of_load_le,
         SpinGlasses.integral_shcherbinaTirozzi_radius_pow_le,
+        SpinGlasses.integral_le_of_le_shcherbinaTirozzi_radius_pow,
         SpinGlasses.exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le}
   \leanok
   \uses{lem:sg-tal:st-partition, lem:sg-tal:st-exp-moment}
@@ -673,6 +676,7 @@ $2y^k\le(2y)^k$ and $x^k+y^k\le(x+y)^k$ for $k\ge1$, the sum is at most $\bigl((
   \lean{Convex.norm_sub_le_of_forall_hasDerivAt_line,
         SpinGlasses.measurePreserving_stdGaussian_shcherbinaTirozziDisorder,
         SpinGlasses.exists_integral_sub_integral_pow_le_of_disorder_gradient,
+        SpinGlasses.exists_integral_integral_sub_pow_le_of_disorder_gradient,
         SpinGlasses.exists_integral_shcherbinaTirozzi_selfOverlap_sub_pow_le,
         SpinGlasses.exists_integral_shcherbinaTirozzi_overlap_sub_pow_le}
   \leanok
@@ -1258,7 +1262,8 @@ Gaussian vector is centred Gaussian with variance the squared norm of its coeffi
 \label{lem:sg-tal:st-mean-mode}
   \lean{MeasureTheory.abs_integral_volume_tilted_sub_le_of_mul_integral_sq_le,
         MeasureTheory.abs_integral_volume_tilted_concave_sub_mul_sq_le,
-        MeasureTheory.hasDerivAt_log_integral_exp_sum_comp_add_mul}
+        MeasureTheory.hasDerivAt_log_integral_exp_sum_comp_add_mul,
+        MeasureTheory.abs_integral_fst_tilted_prod_le_of_concaveOn}
   \leanok
   \uses{lem:sg-tal:st-mode-variance}
 \talsource{Eq.~(3.86)}
@@ -1274,15 +1279,24 @@ nonzero integral. Then
 \frac d{dx}\log\int e^{\sum_ku(a_k(\rho)+c_kx)+V(\rho)}d\mu(\rho)=\sum_kc_k\,\bigl\langle u'(a_k+c_kx)\bigr\rangle_x,
 \]
 where $\langle\cdot\rangle_x$ is the average for the normalized weight.
+\item Let the $u_k\le0$ be concave and differentiable with $|u_k'|\le D$, let the $a_k$ be linear forms on a
+finite-dimensional space $A$ with Haar measure $\mu$, and let $V$ be concave with $e^V$ integrable. Let $(x,\rho)$
+have the density proportional to $\exp(\sum_ku_k(a_k(\rho)+c_kx)+V(\rho)+dx-\kappa x^2)$ on $\mathbb R\times A$, with $\kappa>0$. Then
+\[
+|\langle x\rangle|\le(2\kappa)^{-1/2}+\frac{\bigl|\sum_kc_k\langle u_k'(a_k)\rangle_0+d\bigr|}{2\kappa}.
+\]
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:st-mode-variance}
+  \uses{lem:sg-tal:st-mode-variance, lem:sg-tal:st-marginal}
 (1) In general, if $c\int(x-x_0)^2e^{w}\le\int e^{w}$ with $c>0$, the mean for the density $\propto e^{w}$ is
 within $c^{-1/2}$ of $x_0$. By Lemma~\ref{lem:sg-tal:st-mode-variance}(3) there is $x_0$ with $|x_0|\le|f'(0)+d|/(2\kappa)$ and
 $\langle(x-x_0)^2\rangle\le(2\kappa)^{-1}$, hence $|m-x_0|\le(2\kappa)^{-1/2}$.
 (2) Differentiate under the integral, dominated by a constant multiple of $e^V$.
+(3) The law of $x$ has density proportional to $\exp(f(x)-\kappa x^2+dx)$ with
+$f(x)=\log\int e^{\sum_ku_k(a_k(\rho)+c_kx)+V(\rho)}d\mu(\rho)$. By Lemma~\ref{lem:sg-tal:st-marginal} $f$ is
+concave, and the computation in (2) gives $f'(0)$. Apply (1).
 \end{proof}
 
 \begin{lemma}[The cavity Gibbs measure]\label{lem:sg-tal:st-cavity-regular}
@@ -1336,7 +1350,7 @@ The first bound is Maurey's inequality (Theorem~\ref{thm:sg-tal:st-maurey}) appl
 $\varepsilon$. For the second, the law of $\varepsilon$ has density proportional to
 $\exp(f(x)-\kappa_tx^2+dx)$ with $f(x)=\log\int e^{\ldots}d\rho$,
 $\kappa_t=\kappa+(1-t)(r-\bar r)/2$ and $d=hg_{N+1}+\sqrt{1-t}\,y$; $f$ is concave by
-Lemma~\ref{lem:sg-tal:st-marginal}. Apply Lemma~\ref{lem:sg-tal:st-mean-mode}.
+Lemma~\ref{lem:sg-tal:st-marginal}. Apply Lemma~\ref{lem:sg-tal:st-mean-mode}(3).
 \end{proof}
 
 \begin{theorem}[Exponential tail of the last spin]\label{thm:sg-tal:st-last-spin-tail}
@@ -1448,10 +1462,51 @@ other than the last one is $N$. In Lean part~(2) assumes no growth bound $u(x)\g
 $|u'|\le D$ already gives $u(x)\ge-D'(1+|x|)$ for some $D'$, and no constant of part~(2) depends on it.
 \end{remark}
 
-\begin{theorem}[Derivative along the cavity path]\label{thm:sg-tal:st-cavity-derivative}
-  \lean{SpinGlasses.hasDerivAt_neg_shcherbinaTirozziCavityHamiltonian, SpinGlasses.neg_shcherbinaTirozziCavityHamiltonian_le, SpinGlasses.le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one, ProbabilityTheory.integral_apply_apply_smul_pi_pi_gaussianReal_eq, SpinGlasses.hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity}
+\begin{lemma}[Variance path of a confined energy]\label{lem:sg-tal:st-confined-variance-path}
+  \lean{MeasureTheory.exists_abs_replicaDiff_tilted_le_mul_pow,
+        MeasureTheory.exists_abs_replicaPairAverage_tilted_le_mul_pow,
+        ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_tilted_of_confining,
+        ProbabilityTheory.hasDerivAt_integral_integral_pi_tilted_of_gaussianCoord_of_confining}
   \leanok
-  \uses{def:sg-tal:st-cavity, lem:sg-tal:st-confined, lem:sg-tal:st-replica-second}
+  \uses{lem:sg-tal:st-confined, lem:sg-tal:st-replica-second}
+\talsource{General form of the calculation in the proof of Proposition~3.2.1}
+Let $\mu$ be an additive Haar measure on a finite-dimensional normed space, let $(c_j)_{j\in J}$ be finitely
+many standard Gaussian coordinates of the disorder $\omega$, and let $S(\omega)\ge1$ have moments of all orders,
+with $|c_j|\le S$, and with $S$ increasing by at most $|\tau|$ when $c_j$ is replaced by $\tau$. For $s$ near $t$ let the
+energies satisfy $e_s\le CS\|x\|-\kappa\|x\|^2$ with $\kappa>0$, and $e_s\ge-CS$ on the unit ball, and let
+\[
+\partial_se_s=v_s+\sum_jb_j'(s)\,c_j\,a_{j,s},\qquad
+\partial_{c_j}e_t=b_ja_{j,t},\qquad \partial_{c_j}a_{j,t}=b_ja_j' .
+\]
+Suppose that $v,a_j,a_j'$ and the observable $f$ of finitely many replicas have polynomial growth in the states,
+uniformly in $\omega$, that all functions are measurable, and that the $b_j'$ are bounded near $t$. Let $G_s\propto e^{e_s}\mu$, and let
+$D$ and $\mathcal P$ be the two replica combinations of Lemma~\ref{lem:sg-tal:st-replica-second} for $f$ and $G_t$.
+Then all terms are integrable and
+\[
+\frac d{ds}\Big|_{s=t}\mathbb E\int f\,dG_s^{\otimes R}
+=\mathbb E\,D(v_t)+\sum_jb_j'(t)\,b_j\Bigl(\mathbb E\,D(a_j'+a_{j,t}^2)+2\,\mathbb E\,\mathcal P(a_{j,t}\otimes a_{j,t})\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-confined, lem:sg-tal:st-replica-second}
+\emph{Step 1 (bounds).} By Lemma~\ref{lem:sg-tal:st-replica-second}(2), $\langle(1+\|x\|)^k\rangle\le A_kS^k$. Hence
+$|D(\varphi)|\le KL\,S^p$ and $|\mathcal P(\varphi\otimes\varphi)|\le KL^2S^p$ if $|\varphi(x)|\le L(1+\|x\|)^n$,
+where $K$ and $p$ do not depend on $\omega$.
+
+\emph{Step 2 (differentiation).} Confinement and Step~1 allow differentiation under the Gibbs average and the disorder average, which gives
+$\mathbb E\,D(\partial_se_s)$ at $s=t$.
+
+\emph{Step 3 (integration by parts).} In the coordinate $c_j$ the function $D(a_{j,t})$ has the derivative
+$b_j\bigl(D(a_j'+a_{j,t}^2)+2\,\mathcal P(a_{j,t}\otimes a_{j,t})\bigr)$, and by Step~1 both are bounded by powers of $S$.
+Gaussian integration by parts gives $\mathbb E[c_jD(a_{j,t})]=b_j\mathbb E[D(a_j'+a_{j,t}^2)+2\mathcal P(a_{j,t}\otimes a_{j,t})]$.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaVariancePathConfined.lean}.
+\end{proof}
+
+\begin{theorem}[Derivative along the cavity path]\label{thm:sg-tal:st-cavity-derivative}
+  \lean{SpinGlasses.measurePreserving_sqrt_mul_cavityDisorder, SpinGlasses.hasDerivAt_neg_shcherbinaTirozziCavityHamiltonian, SpinGlasses.neg_shcherbinaTirozziCavityHamiltonian_le, SpinGlasses.le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one, ProbabilityTheory.integral_apply_apply_smul_pi_pi_gaussianReal_eq, SpinGlasses.hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity}
+  \leanok
+  \uses{def:sg-tal:st-cavity, lem:sg-tal:st-confined, lem:sg-tal:st-replica-second, lem:sg-tal:st-confined-variance-path}
 \talsource{Proposition~3.2.1, Eqs.~(3.62)--(3.66)}
 Let $R$ be a finite linearly ordered set of replicas, $\kappa>0$, $r\ge0$, $\bar r\le r$, $t\in(0,1)$, and let
 $u\le0$ be twice differentiable with $|u'|\le D$ and $|u''|\le D_2$. Let $f:(\mathbb R^{N+1})^R\to\mathbb R$ be
@@ -1463,46 +1518,40 @@ and $D(h)=\mathrm{replicaDiff}(G_t,f,h)$, $\mathcal P(K)=\mathrm{replicaPairAver
 expectation on the right is $P$-integrable and
 \[
 \frac d{dt}\,\mathbb E\int f\,dG_t^{\otimes R}
-=\frac1{N+1}\sum_{k<M}\mathbb E\Bigl[\frac{D(V_k)}2+\mathcal P(U_k\otimes U_k)\Bigr]
--\mathbb E\Bigl[r\,\mathcal P(\varepsilon\otimes\varepsilon)+\bar r\,\frac{D(\varepsilon^2)}2\Bigr].
+=\frac1{N+1}\sum_{k<M}\Bigl(\frac{\mathbb E\,D(V_k)}2+\mathbb E\,\mathcal P(U_k\otimes U_k)\Bigr)
+-\Bigl(r\,\mathbb E\,\mathcal P(\varepsilon\otimes\varepsilon)+\bar r\,\frac{\mathbb E\,D(\varepsilon^2)}2\Bigr).
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{def:sg-tal:st-cavity, lem:sg-tal:st-confined, lem:sg-tal:st-replica-second}
-Write $\mathrm{size}(y,g,g_0)=1+|y|+\sum_{k,i}|g_{k,i}|+\sum_i|g_{0,i}|$.
+  \uses{def:sg-tal:st-cavity, lem:sg-tal:st-confined, lem:sg-tal:st-replica-second, lem:sg-tal:st-confined-variance-path}
+Write $y=\sqrt r\,y_1$ with a standard Gaussian $y_1$. The law of $(y,g,g_0)$ is the image of the standard Gaussian law of
+$(y_1,g,g_0)$. Put $S=1+|y_1|+\sum_{k,i}|g_{k,i}|+\sum_i|g_{0,i}|$. We check the hypotheses of
+Lemma~\ref{lem:sg-tal:st-confined-variance-path} for the $M+1$ coordinates $g_{k,N+1}$ ($k<M$) and $y_1$.
 
-\emph{Step 1 (confinement and polynomial moments).} Uniformly in $t\in[0,1]$,
+\emph{Step 1 (confinement).} Uniformly in $t\in[0,1]$,
 \[
 -H_t(\sigma)\le\Bigl(|h|\sum_i|g_{0,i}|+|y|\Bigr)\|\sigma\|-\kappa\|\sigma\|^2,
 \]
-and on $\|\sigma\|\le1$, $-H_t(\sigma)\ge-c$ with $c$ linear in $\mathrm{size}(y,g,g_0)$. By
-Lemma~\ref{lem:sg-tal:st-replica-second}(2), $\langle(1+\|\sigma\|)^k\rangle_t\le A_k\,\mathrm{size}^k$, which
-is $P$-integrable of every polynomial degree.
+and on $\|\sigma\|\le1$, $-H_t(\sigma)\ge-c$, where $c$ and the coefficient of $\|\sigma\|$ are at most a constant times $S$.
+All moments of $S$ are finite, and $S$ increases by at most $|\tau|$ when one coordinate is replaced by $\tau$.
 
-\emph{Step 2 (differentiating under the disorder average).} Pointwise in $(y,g,g_0)$ and $\sigma$,
+\emph{Step 2 (derivative in $t$).} Pointwise in the disorder and $\sigma$,
 \[
 \partial_t(-H_t)(\sigma)=\sum_{k<M}\frac{(N+1)^{-1/2}g_{k,N+1}}{2\sqrt t}\,U_k(\sigma)
--\frac{y}{2\sqrt{1-t}}\,\varepsilon+\frac{r-\bar r}{2}\,\varepsilon^2.
-\]
-Lemma~\ref{lem:sg-tal:st-confined} and dominated differentiation in $(y,g,g_0)$ give
-$\frac d{dt}\mathbb E\langle f\rangle_t=\mathbb E[D(\partial_t(-H_t))]$.
-
-\emph{Step 3 (integration by parts in $g_{k,N+1}$ and $y$).} Applying Lemma~\ref{lem:sg-tal:st-replica-second}(4)
-along $g_{k,N+1}$ (with scale $c=(N+1)^{-1/2}\sqrt t$) and Gaussian integration by parts in that matrix entry
-yields
-\[
-\mathbb E\bigl[g_{k,N+1}\,D(U_k)\bigr]=\sqrt{\frac t{N+1}}\,\mathbb E\bigl[D(V_k)+2\,\mathcal P(U_k\otimes U_k)\bigr].
-\]
-Similarly, differentiating $D(\varepsilon)$ in $y$ (with scale $\sqrt{1-t}$) and integrating by parts against
-$\mathcal N(0,r)$ gives
-\[
-\mathbb E\bigl[y\,D(\varepsilon)\bigr]=r\sqrt{1-t}\,\mathbb E\bigl[D(\varepsilon^2)+2\,\mathcal P(\varepsilon\otimes\varepsilon)\bigr].
+-\frac{\sqrt r\,y_1}{2\sqrt{1-t}}\,\varepsilon+\frac{r-\bar r}{2}\,\varepsilon^2.
 \]
 
-\emph{Step 4 (combining the five terms).} Splitting $D(\partial_t(-H_t))$ by
-Lemma~\ref{lem:sg-tal:st-replica-second}(3) and substituting Step~3 cancels $\sqrt t$ and $\sqrt{1-t}$, while
-$-\frac r2 D(\varepsilon^2)+\frac{r-\bar r}2 D(\varepsilon^2)=-\frac{\bar r}2 D(\varepsilon^2)$.
+\emph{Step 3 (derivatives in the coordinates).} The derivatives of $-H_t$ in $g_{k,N+1}$ and in $y_1$ are
+$\sqrt{t/(N+1)}\,U_k$ and $\sqrt{r(1-t)}\,\varepsilon$. The derivative of $U_k$ in $g_{k,N+1}$ is
+$\sqrt{t/(N+1)}\,u''(S_{k,t})\varepsilon^2$, and $\varepsilon$ does not depend on $y_1$. The lemma therefore gives
+$\mathbb E\,D\bigl(\frac{r-\bar r}2\varepsilon^2\bigr)$ plus the terms
+\[
+\frac1{2(N+1)}\,\mathbb E\bigl[D(V_k)+2\,\mathcal P(U_k\otimes U_k)\bigr]\quad(k<M),\qquad
+-\frac r2\,\mathbb E\bigl[D(\varepsilon^2)+2\,\mathcal P(\varepsilon\otimes\varepsilon)\bigr].
+\]
+
+\emph{Step 4 (combining the terms).} Since $D$ is linear, $-\frac r2 D(\varepsilon^2)+\frac{r-\bar r}2 D(\varepsilon^2)=-\frac{\bar r}2 D(\varepsilon^2)$.
 Formalized in \texttt{SpinGlasses/Talagrand/ShcherbinaTirozzi/CavityDerivative.lean}.
 \end{proof}
 
@@ -1526,8 +1575,8 @@ $\alpha$ the ratio of constraints to spins and $U,V$ taken for the \emph{last} c
 \end{align*}
 \emph{The formal statement} (Theorem~\ref{thm:sg-tal:st-cavity-derivative}) is
 \[
-\nu_t'(f)=\frac1{N+1}\sum_{k<M}\mathbb E\Bigl[\frac{D(V_k)}2+\mathcal P(U_k\otimes U_k)\Bigr]
--\mathbb E\Bigl[r\,\mathcal P(\varepsilon\otimes\varepsilon)+\bar r\,\frac{D(\varepsilon^2)}2\Bigr].
+\nu_t'(f)=\frac1{N+1}\sum_{k<M}\Bigl(\frac{\mathbb E\,D(V_k)}2+\mathbb E\,\mathcal P(U_k\otimes U_k)\Bigr)
+-\Bigl(r\,\mathbb E\,\mathcal P(\varepsilon\otimes\varepsilon)+\bar r\,\frac{\mathbb E\,D(\varepsilon^2)}2\Bigr).
 \]
 \emph{Differences and reasons.}
 (i) \emph{The sum over all constraints is kept.} Since $f$ depends only on the spins, exchanging two rows of
@@ -1623,6 +1672,7 @@ Formalized in \texttt{CavityDerivative}.
         SpinGlasses.integral_pi_shcherbinaTirozziAuxCavity_one,
         SpinGlasses.integral_pi_shcherbinaTirozziAuxCavity_one_disorder,
         SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero,
+        SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero_mul,
         SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero_deriv_mul,
         SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero_deriv_two,
         SpinGlasses.integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed,
@@ -1753,9 +1803,7 @@ name with suffix \texttt{Bound}.
 
 \begin{lemma}[Derivative along the auxiliary cavity path]\label{lem:sg-tal:st-aux-derivative}
   \lean{SpinGlasses.exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le,
-        SpinGlasses.continuousOn_shcherbinaTirozziAuxCavity,
-        SpinGlasses.integrable_shcherbinaTirozziAuxCavity_shared,
-        SpinGlasses.integrable_and_integral_shcherbinaTirozziAuxCavity_eq_shared,
+        SpinGlasses.integrable_and_integral_shcherbinaTirozziAuxCavity_eq,
         SpinGlasses.exists_hasDerivAt_integral_shcherbinaTirozziAuxCavity_abs_le,
         SpinGlasses.continuousOn_integral_shcherbinaTirozziAuxCavity,
         exists_weighted_field_coefficients,
@@ -1776,8 +1824,7 @@ R^t_{a,b}=\frac1{N+1}\Bigl(\sum_{i\le N}\sigma^a_i\sigma^b_i+t\,\sigma^a_{N+1}\s
 where $a,b$ run over $R$ and two further replicas and $B$ is as in Lemma~\ref{lem:sg-tal:st-sqrt-path}.
 The constant does not depend on $N$, $M$, $\kappa$, $h$ or $t$.
 Moreover this quantity is continuous in $v$ on the closed interval $[0,1]$ (for which it is enough that $u'$ and
-the $\psi_l$ are bounded and the $\psi_l$ continuous), and for each $v$ the Gibbs average is integrable jointly in
-the disorder and in the Gaussian variables $(g_{M+1,\cdot},z)$.
+the $\psi_l$ are bounded and the $\psi_l$ continuous), and for each $v$ the Gibbs average is integrable over the disorder.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -1791,9 +1838,9 @@ are produced by \texttt{exists\_weighted\_field\_coefficients} (applied to the w
 and the constant $c$). The confinement constants are at most linear in the size of
 the disorder, so all their moments are finite (\texttt{integrable\_cavity\_confinement\_pow}).
 
-Formalized in \texttt{AuxiliaryCavityDerivative}, where the row $g_{M+1,\cdot}$ is a separate variable, and in
-\texttt{AuxiliaryCavityFullDisorder}, where it is the last row of the matrix of all $M+1$ constraints. The later
-estimates use the second form.
+In the model the row $g_{M+1,\cdot}$ is the last row of the matrix of all $M+1$ constraints. A measure-preserving map
+separates it, and $z$, from the other rows, so that the general lemma applies.
+Formalized in \texttt{AuxiliaryCavityDerivative}.
 \end{proof}
 
 \begin{remark}[Differences from Eq.~(3.96), and the reasons]\label{rem:sg-tal:st-eq-396}
@@ -1913,7 +1960,6 @@ Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Moment/CauchySchwarz.lea
 \begin{lemma}[Exponential moments and overlap tails along $\nu_{t,v}$]\label{lem:sg-tal:st-aux-tails}
   \lean{SpinGlasses.measurePreserving_auxDisorder_to_shared,
         SpinGlasses.shcherbinaTirozziAuxCavity_state_properties,
-        SpinGlasses.integral_shcherbinaTirozziAuxCavity_eq_shared,
         SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le,
         SpinGlasses.exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp,
         SpinGlasses.exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp,
@@ -2087,50 +2133,45 @@ Eqs.~(3.104) and~(3.106). The row and parameter bounds are those of those estima
 The statement uses $N+1$ spins.
 \end{remark}
 
-\begin{corollary}[Product with two last spins]
+\begin{corollary}[Product with last spins]
 \label{cor:sg-tal:st-aux-last-product}
-  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le,
-        SpinGlasses.integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_prod_last_pow_four_le,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_mul_prod_last_sq_le}
   \leanok
-  \uses{lem:sg-tal:st-aux-tails}
+  \uses{lem:sg-tal:st-aux-tails, lem:sg-tal:st-last-product-moments}
 \talsource{Proof of Lemma~3.2.11}
 
 Take the model and potential bounds for the last-spin exponential moment (3.100).
-For any finite replica type, let $F$ be a measurable function of the replicas of
+Let $I$ be a finite set and let $a:I\to R$ be a map into a finite replica set, which need not be injective.
+Put $Y=\prod_{k\in I}\varepsilon_{a(k)}$.
+\begin{enumerate}
+\item $Y\in L^4$ for each disorder sample, and $\nu_{t,v}(Y^4)\le K$.
+\item Let $F$ be a measurable function of the replicas of
 the auxiliary state. Suppose the fourth moment exists for each disorder sample
-and its integral over the disorder is finite. For any pair
-of labels $a,b$, including $a=b$, the squared product is integrable over the
-disorder and satisfies
+and is integrable over the disorder. Then the average of $(FY)^2$ is integrable over the disorder and
 \[
-\nu_{t,v}((F\varepsilon_a\varepsilon_b)^2)\le K\nu_{t,v}(F^4)^{1/2}.
+\nu_{t,v}\bigl((FY)^2\bigr)\le K\nu_{t,v}(F^4)^{1/2}.
 \]
-The constant depends only on the bounds in (3.100).
+\end{enumerate}
+The constants depend only on $|I|$ and the bounds in (3.100).
 \end{corollary}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:st-aux-tails}
-Write $Y=\varepsilon_a\varepsilon_b$.
-
-\emph{Step 1 (Fourth moment of the last-spin pair).} The arithmetic--geometric mean
-inequality for the four labels $a,b,a,b$ and (3.100) give
-\[
-\nu_{t,v}(Y^4)
-\le \tfrac12\nu_{t,v}(\varepsilon_a^8+\varepsilon_b^8)
-\le 24 B^5,
-\]
-where $B$ bounds $\nu_{t,v}(\exp(\varepsilon_a^2/B))$.
-The quadratic norm exponential moment also gives conditional integrability of $Y^4$.
+  \uses{lem:sg-tal:st-aux-tails, lem:sg-tal:st-last-product-moments}
+\emph{Step 1 (Fourth moment of the product).} $Y^4$ is the square of the product of last spins in which each
+factor occurs twice, that is, of the product over $I\times\{1,2\}$.
+Lemma~\ref{lem:sg-tal:st-last-product-moments} for this index set gives (1).
 
 \emph{Step 2 (Cauchy--Schwarz).} Use Cauchy--Schwarz on $F^2$ and $Y^2$, first
 over the replicas and then over the disorder. This gives integrability and
 \[
 \nu_{t,v}(F^2Y^2)
-\le \nu_{t,v}(F^4)^{1/2}\,\nu_{t,v}(Y^4)^{1/2}
-\le (24 B^5)^{1/2}\nu_{t,v}(F^4)^{1/2}.
+\le \nu_{t,v}(F^4)^{1/2}\,\nu_{t,v}(Y^4)^{1/2}.
 \]
-Formalized in \texttt{CavityLastSpinMoments}.
+Formalized in \texttt{AuxiliaryCavityLastSpinMoments}.
 \end{proof}
 \begin{remark}[Moment used for the last-spin pair]
+The proof of Lemma~3.2.11 uses the case $|I|=2$.
 The book's H\"older estimate places the last-spin pair in $L^2$ and the two
 overlap deviations in $L^4$. Lean puts the last-spin pair in $L^4$ to use
 the existing derivative theorem, which takes the $L^2$ bound on $FY$.
@@ -2450,7 +2491,7 @@ It is an open problem in the book and has no Lean statement.
 \end{remark}
 
 \begin{theorem}[Lemma~3.2.11, first rate]\label{thm:sg-tal:st-lemma-3211}
-  \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le, SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlap_sub_le, MeasureTheory.integrable_and_abs_integral_pi_comp_injective_mul_le, MeasureTheory.abs_replicaPairAverage_le_of_forall_ne, MeasureTheory.abs_replicaDiff_le_of_le_mul_sq, MeasureTheory.abs_replicaPairAverage_le_of_le_mul_abs, norm_sub_le_mul_norm_sub_of_norm_deriv_le}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le, SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlap_sub_le, MeasureTheory.integrable_and_abs_integral_pi_comp_injective_mul_le, MeasureTheory.abs_replicaPairAverage_le_of_forall_ne, MeasureTheory.abs_replicaDiff_le_of_le_mul_sq, MeasureTheory.abs_replicaPairAverage_le_of_le_mul_abs, MeasureTheory.abs_integral_le_of_abs_le_mul_sqrt_mul_sqrt, MeasureTheory.abs_integral_replicaDiff_le_of_le_mul_sq, MeasureTheory.abs_integral_replicaPairAverage_le_of_le_mul_abs, norm_sub_le_mul_norm_sub_of_norm_deriv_le}
   \leanok
   \uses{thm:sg-tal:st-cavity-derivative, lem:sg-tal:st-cavity-moments, thm:sg-tal:st-last-spin-tail,
         thm:sg-tal:st-cavity-overlaps}
@@ -2496,6 +2537,9 @@ $\nu_t((f-c)^2)\le A^2$, Cauchy--Schwarz over the disorder yields
 \mathbb E\Bigl[\bigl\langle(f-c)^2\bigr\rangle_t^{1/2}\langle\varepsilon^4\rangle_t^{1/2}\Bigr]
 \le A\,(2K_\ast^3)^{1/2}.
 \]
+Together with Step~2 this bounds $|\mathbb E\,D(w)|$ and $|\mathbb E\,\mathcal P(v\otimes v)|$
+(\texttt{abs\_integral\_replicaDiff\_le\_of\_le\_mul\_sq} and
+\texttt{abs\_integral\_replicaPairAverage\_le\_of\_le\_mul\_abs}).
 
 \emph{Step 4 (the derivative).} Using $M/(N+1)\le10$, $r\le R$ and $|\bar r|\le R+R_{\mathrm{diff}}$ in the sum
 of the terms,
@@ -3362,8 +3406,7 @@ the spin energy and by Gaussian moments.
         ProbabilityTheory.exists_measurePreserving_sqrt_path_split_common,
         MeasureTheory.integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split,
         SpinGlasses.auxCavity_split_field_coefficients,
-        SpinGlasses.integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split,
-        SpinGlasses.integral_integral_pi_shcherbinaTirozziAuxCavity_iteratedDeriv_exp_div_eq_split}
+        SpinGlasses.integral_shcherbinaTirozziAuxCavity_eq_split}
   \leanok
 \talsource{Splitting the Gaussian variance for the weighted proof of Theorem~3.2.14}
 
@@ -3680,8 +3723,8 @@ Corollary~\ref{cor:sg-tal:st-aux-overlap-fourth}. The difference is
   C_{ab}-(R_{a,b}-c_{ab})
   = -\frac{1-t}{N+1}\varepsilon_a\varepsilon_b .
 \]
-Its fourth moment is at most $24 B^5/(N+1)^4$ by the last-spin
-exponential bound and the fourth moment of a last-spin pair.
+Its fourth moment is at most $K/(N+1)^4$ by
+Corollary~\ref{cor:sg-tal:st-aux-last-product}(1) for $|I|=2$.
 Use $(x+y)^4\le8(x^4+y^4)$ in the conditional integral and then
 integrate over the disorder.
 
@@ -3867,6 +3910,7 @@ Theorem~\ref{thm:sg-tal:st-eq-3119}.
 \begin{lemma}[Bound for a marked average at zero]
 \label{lem:sg-tal:st-aux-cavity-zero-factor}
   \lean{MeasureTheory.integral_integral_integral_pi_tilted_prod_add_comp_mul,
+        SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero_mul,
         SpinGlasses.abs_integral_shcherbinaTirozziAuxCavity_zero_mul_prod_le}
   \leanok
 \talsource{Factorization at zero in the proof of Theorem~3.2.14}
@@ -4031,6 +4075,8 @@ $t=0$, where the last spins decouple, instead of from $t=1$.
 \begin{lemma}[The marked average at its two ends]
 \label{lem:sg-tal:st-marked-endpoints}
   \lean{iteratedDeriv_exp_comp_one_two_div,
+        prod_iteratedDeriv_one_exp_comp_div,
+        prod_iteratedDeriv_two_exp_comp_div,
         SpinGlasses.shcherbinaTirozziAuxCavityMarked_one,
         SpinGlasses.shcherbinaTirozziAuxCavityMarked_zero_identities}
   \leanok
@@ -4187,8 +4233,8 @@ $\kappa_0=\kappa_1=1$ and divide by $\kappa\ge\kappa_0$.
 Assume $\kappa>0$, $M\le10(N+1)$, $u$ concave and nonpositive,
 twice differentiable with bounded $u',u''$ (no separate growth bound on $u$ is needed). Take $r,\bar r$
 from (3.69) and $a=2\kappa+r-\bar r$. Let $\varepsilon\ge0$ bound the increments
-$|\nu_1(F)-\nu_0(F)|$ for $F=\varepsilon_1^2$ and
-$F=\varepsilon_1\varepsilon_2$; when $M\ge1$ it suffices to prove these bounds
+$|\nu_1(F)-\nu_0(F)|$ for the products $F=\varepsilon_i\varepsilon_j$ of the last spins of two replicas,
+$i,j\in\{1,2\}$, including $i=j$; when $M\ge1$ it suffices to prove these bounds
 using that $\nu_1(R_{11})=\rho$ and $\nu_1(R_{12})=q$. Then $a>0$ and
 \[
  \Bigl|\rho-\Bigl(\frac1a+\frac{r+h^2}{a^2}\Bigr)\Bigr|\le\varepsilon,\qquad
@@ -4225,8 +4271,8 @@ $a>0$ and
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:st-last-spin-increment,lem:sg-tal:st-increment-to-rs}
-Apply Theorem~\ref{thm:sg-tal:st-last-spin-increment} with one replica for
-$\varepsilon_1^2$ and two replicas for $\varepsilon_1\varepsilon_2$, then
+Apply Theorem~\ref{thm:sg-tal:st-last-spin-increment} with two replicas to the products
+$\varepsilon_i\varepsilon_j$, $i,j\in\{1,2\}$, then
 Lemma~\ref{lem:sg-tal:st-increment-to-rs}.
 \end{proof}
 
@@ -4868,6 +4914,8 @@ by the strict inequality $vA(v)<1+v^2$ and $AA'\ge0$.
   \lean{SpinGlasses.shcherbinaTirozziHardFunctional_ratio_lt_of_between,
         SpinGlasses.shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero,
         SpinGlasses.shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero,
+        SpinGlasses.shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero,
+        SpinGlasses.shcherbinaTirozziHardFunctional_self_le_of_hasDerivAt_zero,
         SpinGlasses.shcherbinaTirozziHardFunctional_lt_of_hasDerivAt_q_zero,
         SpinGlasses.eq_of_hasDerivAt_shcherbinaTirozziHardFunctional_q_zero}
   \leanok
@@ -5305,6 +5353,7 @@ The display gives $n(p_{n,M+1}-p_{n,M})$. The cavity path uses $n=N+1$.
 \label{lem:sg-tal:st-log-partition-path}
   \lean{MeasureTheory.continuousOn_integral_log_integral_exp_tilted_prod_gaussianReal_sqrt,
         MeasureTheory.hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sqrt,
+        MeasureTheory.hasDerivAt_and_continuousOn_log_integral_exp_comp_measurePreserving,
         MeasureTheory.isProbabilityMeasure_tilted_of_confining}
   \leanok
 \talsource{Differentiation and integration by parts in the proof of Lemma~3.3.5}
@@ -5382,11 +5431,13 @@ error $K/\sqrt{N+1}$ needs a further overlap estimate.
 
 \begin{lemma}[The two coefficients in the Shcherbina--Tirozzi log derivative]
 \label{lem:sg-tal:st-log-partition-overlaps}
-  \lean{SpinGlasses.hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity, SpinGlasses.exists_auxCavity_field_coefficients_one}
+  \lean{SpinGlasses.hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity, SpinGlasses.exists_auxCavity_field_coefficients}
   \leanok
-  \uses{lem:sg-tal:st-log-partition-path, lem:sg-tal:st-cavity-regular}
+  \uses{lem:sg-tal:st-log-partition-path, lem:sg-tal:st-cavity-regular, lem:sg-tal:st-aux-cavity}
 \talsource{Derivative before the error estimate in Lemma~3.3.5}
-Consider the Gibbs law with $M$ constraints on $N+1$ spins. Suppose $\kappa>0$, $u\le0$,
+Consider the Gibbs law with $M$ constraints on $N+1$ spins. The disorder is that of the auxiliary cavity path
+(Lemma~\ref{lem:sg-tal:st-aux-cavity}): the rows of $M+1$ constraints, of which the last one is $(g_i)$, and the scalars $y,z$, where $y$
+does not enter the energy at $t=1$. Suppose $\kappa>0$, $u\le0$,
 and $u$ has two bounded derivatives. For any $0\le q\le\rho$, take the field
 \[
  S_v=\sqrt{\frac v{N+1}}\sum_i g_i\sigma_i+
@@ -5399,15 +5450,16 @@ $C_{\rm d}=R_{1,1}-\rho$ and $C_{\rm o}=R_{1,2}-q$.
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:st-log-partition-path, lem:sg-tal:st-cavity-regular}
+  \uses{lem:sg-tal:st-log-partition-path, lem:sg-tal:st-cavity-regular, lem:sg-tal:st-aux-cavity}
 \emph{Step 1 (confinement and the fresh coordinates).} The cavity confinement
 bounds at $t=1$ give polynomial moments of the coefficients $B_0,c_0$.
 Use the same shared Gaussian coordinates as for the auxiliary cavity derivative, at $t=1$
-(\texttt{exists\_auxCavity\_field\_coefficients\_one}):
+(\texttt{exists\_auxCavity\_field\_coefficients}):
 \[
  X(\sigma)=(\sigma/\sqrt{N+1},0),\qquad Y=(0,\sqrt q),\qquad c=\sqrt{\rho-q}.
 \]
-The dot product of $X(\sigma)$ and $Y$ vanishes.
+The dot product of $X(\sigma)$ and $Y$ vanishes. The map from the disorder of the auxiliary path to the old rows and $w=(g,z)$
+preserves the Gaussian laws, so the general lemma applies with both read from one disorder variable.
 
 \emph{Step 2 (compute the coefficients).} Since
 $X(\sigma)\cdot X(\tau)=(N+1)^{-1}\sum_i\sigma_i\tau_i$, the coefficients of the
@@ -5478,49 +5530,6 @@ to obtain a probability Gibbs law. At $v=1$ the lower growth bound (3.6)
 ensures integrability of the quenched logs. Both identities use fewer
 derivatives than the book's condition (3.7). When applying the uniform error
 bound, the book's centers come from the model including the fresh row.
-\end{remark}
-
-\begin{lemma}[Replica averages in the two disorder coordinates]
-\label{lem:sg-tal:st-log-partition-replica-average}
-  \lean{SpinGlasses.integral_pi_shcherbinaTirozziCavity_eq_auxiliary}
-  \leanok
-  \uses{lem:sg-tal:st-log-partition-overlaps, lem:sg-tal:st-aux-tails}
-\talsource{The use of $\nu_{1,v}$ in the proof of Lemma~3.3.5}
-Suppose $\kappa>0$, $0\le v\le1$, and $u\le0$ is differentiable with bounded
-first derivative. Let $d$ be the $M$-row disorder, and write $w=(g,z)$ for the
-fresh row and the shared scalar. Given $d,w$, let $G_{v,d,w}$ be the law on
-$(\sigma,\xi)$ tilted by the old exponent plus $u(S_v)$. If $A$ is a jointly
-measurable observable of $w$ and finitely many replicas with a bound
-\[
- |A(w,a)|\le C\prod_i(1+\|a_i\|)^m,
-\]
-its average can also be taken under the full $(M+1)$-row disorder with $z$
-independent.
-\end{lemma}
-\begin{proof}
-  \leanok
-  \uses{lem:sg-tal:st-log-partition-overlaps, lem:sg-tal:st-aux-tails}
-Write $J(d,w)=\int A(w,a)\,dG_{v,d,w}^{\otimes r}(a)$, where $r$ is the number
-of replicas. Confinement and the polynomial bound make $J$ integrable.
-Let $d^+$ be the full disorder. Split it into its old part $d(d^+)$ and
-its last row $g(d^+)$. The Gaussian law of the split is the product of
-the old law and the law of a new row. The auxiliary scalar for the spin
-cavity does not enter the Hamiltonian at $t=1$, so that scalar integrates to one.
-With $w(d^+,z)=(g(d^+),z)$, Fubini and the measure-preserving split give
-\[
- \mathbb E_d\mathbb E_w J(d,w)
-   =\mathbb E_{d^+,z} J\bigl(d(d^+),w(d^+,z)\bigr).
-\]
-Formalized in \texttt{FreeEnergyIncrement}.
-\end{proof}
-
-\begin{remark}[Hypotheses of the replica average]
-\talsource{Proof of Lemma~3.3.5}
-The polynomial bound and the bounded first derivative ensure integrability
-for the measure change. This identity works for any number of replicas and
-any real centers $q,\rho$ in the Lean field expression. The physical centers
-are needed when the overlap estimates are applied. The identity holds for
-$0\le v\le1$, whereas the derivative is taken on the open interval.
 \end{remark}
 
 \begin{lemma}[Integrability of bilinear replica observables]
@@ -5629,7 +5638,7 @@ Formalized in \texttt{FreeEnergyIncrementBounds}.
         ProbabilityTheory.abs_integral_integral_le_mul_sqrt_of_abs_le}
   \leanok
   \uses{lem:sg-tal:st-fresh-row-overlap-moments, lem:sg-tal:st-log-partition-overlaps,
-        lem:sg-tal:st-log-partition-replica-average, lem:sg-tal:st-log-partition-endpoints}
+        lem:sg-tal:st-log-partition-endpoints}
 \talsource{Lemma~3.3.5}
 
 Use the hypotheses and full-model centers of
@@ -5646,7 +5655,7 @@ there is a constant $K=K(\kappa_0,h_0,D)$ such that
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:st-fresh-row-overlap-moments, lem:sg-tal:st-log-partition-overlaps,
-        lem:sg-tal:st-log-partition-replica-average, lem:sg-tal:st-log-partition-endpoints}
+        lem:sg-tal:st-log-partition-endpoints}
 Let $\Phi(v)$ be the disorder expectation of the log normalizer of the
 fresh-row tilt. Write $A_{\rm d}=\nu_{1,v}((R_{1,1}-\rho)^2)$ and
 $A_{\rm o}=\nu_{1,v}((R_{1,2}-q)^2)$.
@@ -5655,8 +5664,7 @@ $A_{\rm o}=\nu_{1,v}((R_{1,2}-q)^2)$.
 On $(0,1)$, the log derivative has one term with multiplier
 $u''(S_v)+(u'(S_v))^2$ and one with multiplier
 $u'(S_v^1)u'(S_v^2)$. The respective absolute bounds are $D+D^2$ and
-$D^2$. The change of disorder coordinates allows the two terms to be
-averaged under $\nu_{1,v}$. Cauchy--Schwarz under the conditional replica
+$D^2$. Both terms are averages under $\nu_{1,v}$. Cauchy--Schwarz under the conditional replica
 law and then the disorder law gives
 \[
  \begin{aligned}

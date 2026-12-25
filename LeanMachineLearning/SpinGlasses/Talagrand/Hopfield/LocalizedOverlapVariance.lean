@@ -226,9 +226,10 @@ theorem integral_integral_sq_sum_tanh_sub_mean_localizedGibbs_le
       rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
     rw [localizedGibbs_congr hj]
     exact Finset.sum_congr rfl fun j hj' => by rw [hj j hj']
-  · rw [Set.compl_ofPred, Real.sq_sqrt (by positivity), Real.sq_sqrt (Nat.cast_nonneg _),
-      show √(Fintype.card ι : ℝ) ^ 4 = (√(Fintype.card ι : ℝ) ^ 2) ^ 2 by ring,
-      Real.sq_sqrt (Nat.cast_nonneg _)]
+  · have h4 : √(Fintype.card ι : ℝ) ^ 4 = (Fintype.card ι : ℝ) ^ 2 := by
+      rw [show √(Fintype.card ι : ℝ) ^ 4 = (√(Fintype.card ι : ℝ) ^ 2) ^ 2 by ring,
+        Real.sq_sqrt (Nat.cast_nonneg _)]
+    rw [Set.compl_ofPred, Real.sq_sqrt (by positivity), Real.sq_sqrt (Nat.cast_nonneg _), h4]
     exact le_of_eq (by ring)
 
 end SpinGlasses

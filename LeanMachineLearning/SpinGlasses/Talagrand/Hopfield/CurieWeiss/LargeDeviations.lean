@@ -78,24 +78,14 @@ theorem cgf_cwMagLaw_card_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
       Real.log (∑ σ : ι → ℤˣ, Real.exp (β / (2 * Fintype.card ι) *
         (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ))) := by
   let _ : MeasurableSpace (ι → ℤˣ) := ⊤
-  let N : ℝ := Fintype.card ι
-  let M (σ : ι → ℤˣ) : ℝ := ∑ i, ((σ i : ℤ) : ℝ)
-  let E (σ : ι → ℤˣ) : ℝ := β / (2 * N) * M σ ^ 2 + h₀ * M σ
-  let A (σ : ι → ℤˣ) : ℝ := M σ / N
-  have hA : AEMeasurable A (Measure.count.tilted E) := (measurable_of_finite A).aemeasurable
-  change Real.log (mgf id ((Measure.count.tilted E).map A) (N * k)) = _
-  rw [mgf_id_map hA]
-  change cgf A (Measure.count.tilted E) (N * k) = _
-  rw [cgf_tilted Integrable.of_finite A (N * k) Integrable.of_finite]
+  have hNr : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
+  rw [cwMagLaw_def]
+  refine (congrArg Real.log (congrFun (mgf_id_map (measurable_of_finite _).aemeasurable) _)).trans
+    ((cgf_tilted .of_finite _ _ .of_finite).trans ?_)
   simp only [integral_count]
   congr 2
-  apply Finset.sum_congr rfl
-  intro σ _
-  congr 1
-  have hNr : N ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
-  have hscale : N * k * A σ = k * M σ := by dsimp [A]; field_simp
-  rw [hscale]
-  dsimp [E, M, N]
+  refine Finset.sum_congr rfl fun σ _ => congrArg Real.exp ?_
+  field_simp
   ring
 
 /-- The limiting scaled CGF of Curie–Weiss magnetization is the difference of the thermodynamic
@@ -130,8 +120,7 @@ theorem cwMagLaw_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (β h₀ : ℝ
   have : IsProbabilityMeasure (cwMagLaw ι β h₀) := isProbabilityMeasure_cwMagLaw ι β h₀
   rw [← ENNReal.ofReal_toReal (measure_ne_top _ _)]
   congr 1
-  change (cwMagLaw ι β h₀).real S = _
-  rw [cwMagLaw_def, Measure.real, Measure.map_apply (measurable_of_finite _) hS]
+  rw [cwMagLaw_def, Measure.map_apply (measurable_of_finite _) hS]
   have hreal := real_count_tilted_finset (α := ι → ℤˣ)
     (fun σ => β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ))
     (Finset.univ.filter fun σ : ι → ℤˣ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι ∈ S)
@@ -216,7 +205,7 @@ theorem tendsto_inv_mul_log_integral_exp_mul_cwMagLaw (β h' : ℝ) :
   set φ₀ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)
   set Φ₀ : ℝ := sSup (φ₀ '' Icc (-1 : ℝ) 1)
   set I₀ : ℝ → ℝ := fun t => Φ₀ - φ₀ t
-  set μ : ℕ → Measure ℝ := fun N => cwMagLaw (Fin N) β 0
+  set μ : ℕ → Measure ℝ := fun N => cwMagLaw (Fin N) β 0 with hμ
   exact tendsto_inv_mul_log_integral_exp_of_ldp (l := atTop) (X := ℝ)
     (μ := μ) (a := fun N : ℕ => (N : ℝ)) (K := Icc (-1 : ℝ) 1) (I := I₀) (ψ := fun m : ℝ => h' * m)
     tendsto_natCast_atTop_atTop isCompact_Icc ⟨0, by norm_num⟩
@@ -225,8 +214,8 @@ theorem tendsto_inv_mul_log_integral_exp_mul_cwMagLaw (β h' : ℝ) :
       inferInstance)
     ((eventually_gt_atTop 0).mono fun N hN => by
       let _ : MeasurableSpace (Fin N → ℤˣ) := ⊤
-      change cwMagLaw (Fin N) β 0 (Icc (-1 : ℝ) 1)ᶜ = 0
-      rw [cwMagLaw_def, Measure.map_apply (measurable_of_finite _) measurableSet_Icc.compl]
+      simp only [hμ, cwMagLaw_def]
+      rw [Measure.map_apply (measurable_of_finite _) measurableSet_Icc.compl]
       have hempty : (fun σ : Fin N → ℤˣ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card (Fin N)) ⁻¹'
           (Icc (-1 : ℝ) 1)ᶜ = ∅ := by
         ext σ

@@ -32,6 +32,8 @@ This is the one-step recurrence used for the quantitative central limit theorem 
 * `ProbabilityTheory.integral_pow_sum_pi_succ`: the recurrence.
 * `ProbabilityTheory.integral_sum_pow_two_three_four_pi`: the exact second, third and fourth
   moments of a sum of centered i.i.d. variables.
+* `ProbabilityTheory.integral_sub_integral_pow_of_abs_le`: centered moments of a variable below an
+  envelope with moments of all orders.
 
 ## References
 
@@ -65,6 +67,28 @@ theorem integrable_pow_finsetSum {Ω' ι R : Type*} [NormedDivisionRing R]
   have hs : MemLp (fun ω => ∑ i ∈ s, X i ω) k μ := memLp_finsetSum s hmem
   refine (hs.integrable_norm_pow hk).mono' ?_ (ae_of_all _ fun ω => (norm_pow _ _).le)
   exact hs.aestronglyMeasurable.pow k
+
+/-- **Centered moments of a variable below an envelope:** if `|F| ≤ G`, where `G` has moments of
+all orders and the mean of `G` is at most `c`, then `F - 𝔼 F` has the mean zero and moments of all
+orders, and `|𝔼 (F - 𝔼 F)^j| ≤ 𝔼 (G + c)^j`. -/
+theorem integral_sub_integral_pow_of_abs_le {F G : Ω → ℝ} (hF : AEStronglyMeasurable F ν)
+    (hG : ∀ j : ℕ, MemLp G j ν) (hle : ∀ x, |F x| ≤ G x) {c : ℝ} (hc : ∫ x, G x ∂ν ≤ c) :
+    ∫ x, (F x - ∫ y, F y ∂ν) ∂ν = 0 ∧
+      (∀ j : ℕ, Integrable (fun x => (F x - ∫ y, F y ∂ν) ^ j) ν) ∧
+      ∀ j : ℕ, |∫ x, (F x - ∫ y, F y ∂ν) ^ j ∂ν| ≤ ∫ x, (G x + c) ^ j ∂ν := by
+  have hGi : Integrable G ν := memLp_one_iff_integrable.1 (by simpa using hG 1)
+  have hFi : Integrable F ν := hGi.mono' hF (ae_of_all _ hle)
+  have hb (x : Ω) : |F x - ∫ y, F y ∂ν| ≤ G x + c := (abs_sub _ _).trans (add_le_add (hle x)
+    ((abs_integral_le_integral_abs.trans (integral_mono hFi.abs hGi hle)).trans hc))
+  have hdom (j : ℕ) : Integrable (fun x => (G x + c) ^ j) ν :=
+    ((hG j).add (memLp_const c)).integrable_norm_pow'.congr (ae_of_all _ fun x => by
+      simp only [Pi.add_apply, Real.norm_eq_abs, abs_of_nonneg ((abs_nonneg _).trans (hb x))])
+  have hbj (j : ℕ) (x : Ω) : ‖(F x - ∫ y, F y ∂ν) ^ j‖ ≤ (G x + c) ^ j := by
+    rw [Real.norm_eq_abs, abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hb x) j
+  refine ⟨?_, fun j => (hdom j).mono' ((hF.sub aestronglyMeasurable_const).pow j)
+    (ae_of_all _ (hbj j)), fun j => norm_integral_le_of_norm_le (hdom j) (ae_of_all _ (hbj j))⟩
+  exact (integral_sub hFi (integrable_const _)).trans (by simp)
 
 /-- **Moments of a sum of two independent variables:**
 `𝔼 (X + Y)^k = ∑_{j ≤ k} C(k, j) 𝔼 X^j 𝔼 Y^{k-j}`, for variables valued in any `RCLike`

@@ -29,6 +29,17 @@ open MeasureTheory Filter Topology
 
 namespace MeasureTheory
 
+/-- A differentiable function with bounded derivative along the path `cos r x + sin r y`: its
+derivative, and a bound of it which does not depend on `r`. -/
+private theorem hasDerivAt_comp_rotation_and_abs_le {g : ℝ → ℝ} (hg : Differentiable ℝ g) {D : ℝ}
+    (hD : ∀ x, |deriv g x| ≤ D) (x y r : ℝ) :
+    HasDerivAt (fun q => g (Real.cos q * x + Real.sin q * y))
+        (deriv g (Real.cos r * x + Real.sin r * y) * (-Real.sin r * x + Real.cos r * y)) r ∧
+      |deriv g (Real.cos r * x + Real.sin r * y) * (-Real.sin r * x + Real.cos r * y)| ≤
+        D * (|x| + |y|) :=
+  ⟨(hg _).hasDerivAt.comp r (by simpa using Real.hasDerivAt_cos_mul_add_sin_mul x y 0 r),
+    abs_mul_le_mul_of_abs_le (hD _) (TauCeti.abs_neg_sin_mul_add_cos_mul_le r _ _)⟩
+
 /-- **Derivative of a replica average along a rotation path.** -/
 theorem hasDerivAt_integral_pi_tilted_rotation {α R : Type*} [MeasurableSpace α] [Fintype R]
     {ρ : Measure α} [IsFiniteMeasure ρ] [NeZero ρ] {E₀ X Y : α → ℝ} (hE₀ : Measurable E₀)
@@ -50,24 +61,17 @@ theorem hasDerivAt_integral_pi_tilted_rotation {α R : Type*} [MeasurableSpace �
               E₀ a + u (Real.cos t * X a + Real.sin t * Y a))) t := by
   have hum : Measurable u := hu.continuous.measurable
   have hdu : Measurable (deriv u) := measurable_deriv u
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have h := hasDerivAt_integral_pi_tilted_moving (R := R) (μ := ρ)
     (E := fun r a => E₀ a + u (Real.cos r * X a + Real.sin r * Y a))
     (E' := fun r a => deriv u (Real.cos r * X a + Real.sin r * Y a) *
       (-Real.sin r * X a + Real.cos r * Y a))
     (t := t) (s := Set.univ) Filter.univ_mem
     (fun r _ => by fun_prop)
-    (by
-      refine (hdu.comp (by fun_prop)).mul (by fun_prop))
+    ((hdu.comp (by fun_prop)).mul (by fun_prop))
     (B := B₀ + B₁) (fun r _ a => add_le_add (hE₀b a) (hub _))
     (b := fun a => D * (|X a| + |Y a|)) (hint.const_mul D)
-    (fun r _ a =>
-      abs_mul_le_mul_of_abs_le (hD _) (TauCeti.abs_neg_sin_mul_add_cos_mul_le r _ _))
-    (fun a r _ => by
-      have hin : HasDerivAt (fun q => Real.cos q * X a + Real.sin q * Y a)
-          (-Real.sin r * X a + Real.cos r * Y a) r :=
-        ((Real.hasDerivAt_cos r).mul_const (X a)).add ((Real.hasDerivAt_sin r).mul_const (Y a))
-      exact (((hu.differentiableAt).hasDerivAt.comp r hin).const_add (E₀ a)))
+    (fun r _ a => (hasDerivAt_comp_rotation_and_abs_le hu hD (X a) (Y a) r).2)
+    (fun a r _ => (hasDerivAt_comp_rotation_and_abs_le hu hD (X a) (Y a) r).1.const_add (E₀ a))
     (Ψ := fun _ => f) (Ψ' := fun _ _ => 0) (fun r _ => hf) measurable_const
     (C := C) (C' := 0) (fun r _ σ => hfb σ) (fun r _ σ => by simp)
     (fun σ r _ => hasDerivAt_const r (f σ))
@@ -113,22 +117,8 @@ theorem hasDerivAt_integral_pi_tilted_rotation_deriv_mul {α R : Type*} [Measura
               E₀ a + u (Real.cos t * X a + Real.sin t * Y a)))) t := by
   have hum : Measurable u := hu.continuous.measurable
   have hdu : Measurable (deriv u) := measurable_deriv u
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have hD₂0 : 0 ≤ D₂ := (abs_nonneg _).trans (hD₂ 0)
-  obtain ⟨a₀, -⟩ := nonempty_of_measure_ne_zero (NeZero.ne (ρ Set.univ))
-  have : Nonempty α := ⟨a₀⟩
-  have hC0 : 0 ≤ C := (abs_nonneg _).trans (hfb fun _ => Classical.arbitrary α)
-  have hw0 (a : α) : 0 ≤ |X a| + |Y a| := add_nonneg (abs_nonneg _) (abs_nonneg _)
-  have hz (r : ℝ) (a : α) : |-Real.sin r * X a + Real.cos r * Y a| ≤ |X a| + |Y a| :=
-    TauCeti.abs_neg_sin_mul_add_cos_mul_le r _ _
-  have hin (a : α) (r : ℝ) : HasDerivAt (fun q => Real.cos q * X a + Real.sin q * Y a)
-      (-Real.sin r * X a + Real.cos r * Y a) r :=
-    ((Real.hasDerivAt_cos r).mul_const (X a)).add ((Real.hasDerivAt_sin r).mul_const (Y a))
-  have hG (a : α) (r : ℝ) : HasDerivAt
-      (fun q => deriv u (Real.cos q * X a + Real.sin q * Y a))
-      (deriv (deriv u) (Real.cos r * X a + Real.sin r * Y a) *
-        (-Real.sin r * X a + Real.cos r * Y a)) r :=
-    (hu₂ _).hasDerivAt.comp r (hin a r)
+  have hU (a : α) (r : ℝ) := hasDerivAt_comp_rotation_and_abs_le hu hD (X a) (Y a) r
+  have hG (a : α) (r : ℝ) := hasDerivAt_comp_rotation_and_abs_le hu₂ hD₂ (X a) (Y a) r
   have hwI : Integrable (fun σ : R → α =>
       (|X (σ i)| + |Y (σ i)|) + (|X (σ j)| + |Y (σ j)|)) (Measure.pi fun _ : R => ρ) :=
     (integrable_comp_eval (μ := fun _ : R => ρ) (i := i) hint).add
@@ -140,10 +130,7 @@ theorem hasDerivAt_integral_pi_tilted_rotation_deriv_mul {α R : Type*} [Measura
     (t := t) (s := Set.univ) Filter.univ_mem (fun r _ => by fun_prop)
     ((hdu.comp (by fun_prop)).mul (by fun_prop)) (B := B₀ + B₁)
     (fun r _ a => add_le_add (hE₀b a) (hub _)) (b := fun a => D * (|X a| + |Y a|))
-    (hint.const_mul D)
-    (fun r _ a =>
-      abs_mul_le_mul_of_abs_le (hD _) (hz r a))
-    (fun a r _ => ((hu.differentiableAt).hasDerivAt.comp r (hin a r)).const_add (E₀ a))
+    (hint.const_mul D) (fun r _ a => (hU a r).2) (fun a r _ => (hU a r).1.const_add (E₀ a))
     (Ψ := fun r σ => f σ * (deriv u (Real.cos r * X (σ i) + Real.sin r * Y (σ i)) *
       deriv u (Real.cos r * X (σ j) + Real.sin r * Y (σ j))))
     (Ψ' := fun r σ => f σ * (deriv (deriv u) (Real.cos r * X (σ i) + Real.sin r * Y (σ i)) *
@@ -153,33 +140,13 @@ theorem hasDerivAt_integral_pi_tilted_rotation_deriv_mul {α R : Type*} [Measura
         (deriv (deriv u) (Real.cos r * X (σ j) + Real.sin r * Y (σ j)) *
           (-Real.sin r * X (σ j) + Real.cos r * Y (σ j)))))
     (fun r _ => by fun_prop) (by fun_prop) (C := C * (D * D))
-    (fun r _ σ => by
-      rw [abs_mul, abs_mul]
-      exact mul_le_mul (hfb σ) (mul_le_mul (hD _) (hD _) (abs_nonneg _) hD0)
-        (mul_nonneg (abs_nonneg _) (abs_nonneg _)) hC0)
+    (fun r _ σ => abs_mul_le_mul_of_abs_le (hfb σ) (abs_mul_le_mul_of_abs_le (hD _) (hD _)))
     (b₂ := fun σ => C * (D * D₂) * ((|X (σ i)| + |Y (σ i)|) + (|X (σ j)| + |Y (σ j)|)))
     (hwI.const_mul _)
-    (fun r _ σ => by
-      rw [abs_mul]
-      have e1 : |deriv (deriv u) (Real.cos r * X (σ i) + Real.sin r * Y (σ i)) *
-          (-Real.sin r * X (σ i) + Real.cos r * Y (σ i)) *
-          deriv u (Real.cos r * X (σ j) + Real.sin r * Y (σ j))| ≤
-          D₂ * (|X (σ i)| + |Y (σ i)|) * D := by
-        rw [abs_mul, abs_mul]
-        exact mul_le_mul (mul_le_mul (hD₂ _) (hz r _) (abs_nonneg _) hD₂0) (hD _)
-          (abs_nonneg _) (mul_nonneg hD₂0 (hw0 _))
-      have e2 : |deriv u (Real.cos r * X (σ i) + Real.sin r * Y (σ i)) *
-          (deriv (deriv u) (Real.cos r * X (σ j) + Real.sin r * Y (σ j)) *
-            (-Real.sin r * X (σ j) + Real.cos r * Y (σ j)))| ≤
-          D * (D₂ * (|X (σ j)| + |Y (σ j)|)) := by
-        rw [abs_mul, abs_mul]
-        exact mul_le_mul (hD _) (mul_le_mul (hD₂ _) (hz r _) (abs_nonneg _) hD₂0)
-          (mul_nonneg (abs_nonneg _) (abs_nonneg _)) hD0
-      calc _ ≤ C * (D₂ * (|X (σ i)| + |Y (σ i)|) * D + D * (D₂ * (|X (σ j)| + |Y (σ j)|))) :=
-            mul_le_mul (hfb σ) ((abs_add_le _ _).trans (add_le_add e1 e2)) (abs_nonneg _) hC0
-        _ = _ := by ring)
-    (fun σ r _ => ((hG (σ i) r).mul (hG (σ j) r)).const_mul (f σ))
+    (fun r _ σ => (abs_mul_le_mul_of_abs_le (hfb σ) ((abs_add_le _ _).trans (add_le_add
+      (abs_mul_le_mul_of_abs_le (hG (σ i) r).2 (hD _))
+      (abs_mul_le_mul_of_abs_le (hD _) (hG (σ j) r).2)))).trans_eq (by ring))
+    (fun σ r _ => ((hG (σ i) r).1.mul (hG (σ j) r).1).const_mul (f σ))
   simpa using h
-
 
 end MeasureTheory

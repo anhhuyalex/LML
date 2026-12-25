@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Shallow.Linearization
 public import LeanMachineLearning.Optimization.NTK.Shallow.TransportNetwork
 public import LeanMachineLearning.Optimization.NTK.ReLU.ClosedForm
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv

@@ -77,7 +77,7 @@ theorem integral_comp_add_mul_gaussianReal_of_even (hB : B.Even) (hs : s ≠ 0) 
         ∫ y, Real.cosh (x / s * y) * B (s * y) ∂gaussianReal 0 1 := by
   have h2 : ∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1 =
       ∫ y, Real.exp (-(x / s) * y) * B (s * y) ∂gaussianReal 0 1 := by
-    rw [← integral_neg_gaussianReal]
+    rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     refine integral_congr_ae (.of_forall fun y => ?_)
     simp only [mul_neg, hB.eq, neg_mul]
   rw [integral_comp_add_mul_gaussianReal B hs]
@@ -126,7 +126,7 @@ theorem integral_comp_add_mul_gaussianReal_of_odd (hB : B.Odd) (hs : s ≠ 0) (x
         ∫ y, Real.sinh (x / s * y) * B (s * y) ∂gaussianReal 0 1 := by
   have h2 : ∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1 =
       -∫ y, Real.exp (-(x / s) * y) * B (s * y) ∂gaussianReal 0 1 := by
-    rw [← integral_neg_gaussianReal, ← integral_neg]
+    rw [← integral_neg_eq_self _ (gaussianReal 0 1), ← integral_neg]
     refine integral_congr_ae (.of_forall fun y => ?_)
     simp only [mul_neg, hB.eq, neg_mul]
   have h3 : ∫ y, Real.sinh (x / s * y) * B (s * y) ∂gaussianReal 0 1 =
@@ -177,7 +177,7 @@ theorem integral_comp_add_mul_gaussianReal_lt_of_abs_lt (hA : A.Even)
     ∫ y, A (x + s * y) ∂gaussianReal 0 1 < ∫ y, A (x' + s * y) ∂gaussianReal 0 1 := by
   have hneg (x : ℝ) : ∫ y, A (-x + s * y) ∂gaussianReal 0 1 =
       ∫ y, A (x + s * y) ∂gaussianReal 0 1 := by
-    rw [← integral_neg_gaussianReal]
+    rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     exact integral_congr_ae (.of_forall fun y => by
       simp only [mul_neg, ← neg_add, hA.eq])
   have habs (x : ℝ) : ∫ y, A (|x| + s * y) ∂gaussianReal 0 1 =

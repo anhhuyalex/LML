@@ -297,8 +297,6 @@ theorem exists_good_parameters_forall_add_isingEntropy_le [DecidableEq Θ] {ι :
             (∃ᶠ i in l', familyIncrement[N i, M i, ν, f, τ i, α, s i, s' i, y i] ≤ c) →
               ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p ≤ c := by
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  have hd (θ : Θ) := measurable_deriv (f θ)
-  have hd' (θ : Θ) := measurable_deriv (deriv (f θ))
   obtain ⟨S, hS, hS1, hgood⟩ := exists_good_parameters_forall_family_restored_covariance hN
     (fun θ => (hf θ).of_le (by norm_num)) hfc hτ hst hMs
   have hbox : MeasurableSet {y : ℕ → ℝ | ∀ q, |y q| ≤ 2} := by

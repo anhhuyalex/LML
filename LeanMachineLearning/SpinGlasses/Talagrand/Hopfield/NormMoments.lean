@@ -128,9 +128,7 @@ contraction `A`, is integrable, at most `96^k (1 + (k/N)^k)` for
 every `k` (the analogue of (4.148)), and at most `128^k` for `k ≤ N` ((4.151)). -/
 theorem integral_integral_norm_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [Fintype ι]
     [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hζ : IsPivotSignArray k₀ ζ P)
     (hM : Fintype.card κ ≤ Fintype.card ι)
     {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} (hA : ‖A‖ ≤ 1) {β : ℝ} (hβ : 1 ≤ β)
     (h : ι → ℝ) (k : ℕ) :
@@ -145,7 +143,7 @@ theorem integral_integral_norm_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [
   have : Nonempty κ := ⟨k₀⟩
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   have hNpos : 0 < N := Nat.cast_pos.2 hN
-  refine ⟨integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable) fun a =>
+  refine ⟨integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable fun a =>
     ∫ z, ‖z‖ ^ (2 * k) ∂hopfieldSmoothedGibbs β h
       (fun i => A (WithLp.toLp 2 fun j => ((a (i, j) : ℤ) : ℝ) : EuclideanSpace ℝ κ)), ?_⟩
   rcases Nat.eq_zero_or_pos k with rfl | hk0
@@ -154,8 +152,8 @@ theorem integral_integral_norm_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [
     ⨆ σ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2 with hTdef
   set c : ℝ := (Fintype.card κ + 2 * k) / (β * N) with hc
   have hM' : (Fintype.card κ : ℝ) ≤ N := by rw [hNdef]; exact_mod_cast hM
-  obtain ⟨hTI, -⟩ := integral_iSup_norm_sq_hopfieldMagnetization_pow_le k₀ hN hpiv hind hlaw k
-  have hT := integral_iSup_norm_sq_hopfieldMagnetization_pow_le_of_card_le k₀ hN hpiv hind hlaw hM k
+  obtain ⟨hTI, -⟩ := integral_iSup_norm_sq_hopfieldMagnetization_pow_le k₀ hN hζ k
+  have hT := integral_iSup_norm_sq_hopfieldMagnetization_pow_le_of_card_le k₀ hN hζ hM k
   -- the pointwise bound (4.152)–(4.153), averaged over the disorder
   have hbase : ∫ ω, ∫ z, ‖z‖ ^ (2 * k) ∂hopfieldSmoothedGibbs β h
       mappedPatternRows[A; ζ, ω] ∂P ≤
@@ -179,7 +177,7 @@ theorem integral_integral_norm_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [
           · exact hT.1
           · exact add_div_pow_le_mul_one_add_pow (Nat.cast_nonneg _) hNpos hM' hβ k
       _ = 96 ^ k * (1 + r) := by
-          rw [← two_mul, ← mul_assoc, ← mul_assoc, h4, ← mul_pow]; norm_num
+          rw [show (96 : ℝ) = 4 * 24 by norm_num, mul_pow, ← h4]; ring
   · -- `k ≤ N`: `c ≤ 3` and `E T^k ≤ 32^k`
     have hc3 : c ≤ 3 := by
       rw [hc, div_le_iff₀ (by positivity)]
@@ -253,8 +251,7 @@ private theorem integrable_sub_pow_of_integrable_norm_sq_pow {E : Type*} [Normed
   have h := (integrable_and_integral_norm_sub_pow_le_of_ae_norm_le_mul hg
     (B := fun z => 1 + ‖z‖ ^ 2) (by simpa only [Real.norm_eq_abs] using hbound) henv a).1
   refine (integrable_norm_iff ((hg.sub aestronglyMeasurable_const).pow n)).1 ?_
-  change Integrable (fun z => ‖(g z - a) ^ n‖) μ
-  simpa only [norm_pow] using h
+  simpa only [Pi.pow_apply, Pi.sub_apply, norm_pow] using h
 
 /-- **Functions of quadratic growth have all moments under `Ḡ`.** For rows `η i` in a
 finite-dimensional space of dimension `≥ 1`, `β > 0`, `N > 0`, a measurable `g` with
@@ -328,9 +325,7 @@ Proposition 4.5.10).** For the pivot pattern array, `M ≤ N`, `β ≥ 1`, a mea
 disorder average is integrable. The rows are `A (η i)` for a linear contraction `A`. -/
 theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [Fintype ι]
     [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hζ : IsPivotSignArray k₀ ζ P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
     (hA : ‖A‖ ≤ 1) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
     {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
@@ -342,12 +337,12 @@ theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [F
       (1536 * (c₀ + |a|)) ^ (4 * j) := by
   have : Nonempty κ := ⟨k₀⟩
   have hβ0 : (0 : ℝ) < β := by linarith
-  refine ⟨integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable) fun b =>
+  refine ⟨integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable fun b =>
     ∫ z, (g z - a) ^ (4 * j) ∂hopfieldSmoothedGibbs β h
       (fun i => A (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)), ?_⟩
   rcases Nat.eq_zero_or_pos j with rfl | hj0
   · simp
-  obtain ⟨hzI, hz, -⟩ := integral_integral_norm_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw
+  obtain ⟨hzI, hz, -⟩ := integral_integral_norm_pow_hopfieldSmoothedGibbs_le k₀ hN hζ
     hM hA hβ h (4 * j)
   refine integral_integral_sub_pow_le_of_integral_integral_norm_pow_le _ hg a hj0
     (fun ω => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgm hg a _)
@@ -391,9 +386,7 @@ pivot pattern array, `M ≤ N`, `β ≥ 1`, a measurable `g` on pairs with `|g p
 integrable. The rows are `A (η i)` for a linear contraction `A`. -/
 theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [Fintype ι]
     [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hζ : IsPivotSignArray k₀ ζ P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
     (hA : ‖A‖ ≤ 1) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
     {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
@@ -412,11 +405,11 @@ theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type
   let G : (ι × κ → ℤˣ) → Measure (EuclideanSpace ℝ κ) := fun b => hopfieldSmoothedGibbs β h
     (fun i => A (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
   have hint : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
-    integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+    integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   refine ⟨hint fun b => ∫ p, (g p - a) ^ (4 * j) ∂(G b).prod (G b), ?_⟩
   rcases Nat.eq_zero_or_pos j with rfl | hj0
   · simp
-  obtain ⟨hzI, hz, -⟩ := integral_integral_norm_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw
+  obtain ⟨hzI, hz, -⟩ := integral_integral_norm_pow_hopfieldSmoothedGibbs_le k₀ hN hζ
     hM hA hβ h (4 * j)
   refine integral_integral_sub_pow_le_of_integral_integral_norm_pow_le
     (fun ω => (G fun p => ζ p ω).prod (G fun p => ζ p ω)) hg a hj0

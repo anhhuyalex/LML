@@ -96,8 +96,10 @@ theorem integral_integral_pi_interp_tilted_comp_constraintPerm {R : Type*} [Fint
       (((fun k => ω.1.1 (pm k), fun k => ω.1.2 (pm k)), ω.2) : InterpDisorder N M))
       (interpDisorderLaw N M) (interpDisorderLaw N M) := by
     rw [interpDisorderLaw_def]
-    exact ((hrow (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)).prod
-      (hrow (gaussianReal 0 1))).prod (MeasurePreserving.id _)
+    have h₁ := hrow (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
+    have h₂ := hrow (gaussianReal 0 1)
+    have h₃ := MeasurePreserving.id (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
+    exact (h₁.prod h₂).prod h₃
   have hbase : MeasurePreserving (fun x : InterpState N M =>
       ((x.1, fun k => x.2 (pm k)) : InterpState N M)) (interpBase N M) (interpBase N M) :=
     (MeasurePreserving.id (Measure.count : Measure (Fin (N + 1) → ℤˣ))).prod

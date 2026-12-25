@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -52,21 +53,6 @@ variable {Y E F : Type*} [MeasurableSpace Y]
 /-- The likelihood ratio of the observation `o` for the signal `z`. -/
 local notation "ℒ[" A ", " o ", " z "]" => Real.exp (⟪o, A z⟫ - ‖A z‖ ^ 2 / 2)
 
-/-- `|eᵗ - 1 - t| ≤ t² e^{|t|}`. -/
-private lemma abs_exp_sub_one_sub_le (t : ℝ) : |exp t - 1 - t| ≤ t ^ 2 * exp |t| := by
-  rcases le_or_gt |t| 1 with h | h
-  · exact (abs_exp_sub_one_sub_id_le h).trans
-      (le_mul_of_one_le_right (sq_nonneg t) (one_le_exp (abs_nonneg t)))
-  have ht : (1 : ℝ) ≤ t ^ 2 := by rw [← sq_abs]; exact one_le_pow₀ h.le
-  rw [abs_of_nonneg (by linarith [add_one_le_exp t])]
-  rcases le_or_gt 0 t with h0 | h0
-  · rw [abs_of_nonneg h0]
-    nlinarith [exp_pos t]
-  · have h1 : exp t ≤ 1 := exp_le_one_iff.2 h0.le
-    have h2 : -t ≤ t ^ 2 := by rw [abs_of_neg h0] at h; nlinarith
-    exact (by linarith : exp t - 1 - t ≤ t ^ 2).trans
-      (le_mul_of_one_le_right (sq_nonneg t) (one_le_exp (abs_nonneg t)))
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] in
 /-- The remainder of the first order expansion of the likelihood ratio, weighted by `‖z‖`. -/
@@ -109,10 +95,11 @@ private lemma norm_mul_abs_likelihood_sub_le {c : ℝ} (hc : 0 < c) {A : E →L[
       ≤ (a * ((1 + ‖o‖) * (‖z‖ + ‖z‖ ^ 2))) ^ 2 *
           (exp (c / 2 * ‖z‖ ^ 2) * exp (a ^ 2 * ‖o‖ ^ 2 / c))
         + a ^ 2 * ‖z‖ ^ 2 / 2 := by
-    have he : exp t - 1 - ⟪o, A z⟫ = (exp t - 1 - t) - ‖A z‖ ^ 2 / 2 := by rw [ht]; ring
-    rw [he]
-    refine (abs_sub _ _).trans (add_le_add ((abs_exp_sub_one_sub_le t).trans ?_) ?_)
-    · refine mul_le_mul ?_ hexp (exp_pos _).le (sq_nonneg _)
+    rw [show exp t - 1 - ⟪o, A z⟫ = (exp t - 1 - t) - ‖A z‖ ^ 2 / 2 by rw [ht]; ring]
+    refine (abs_sub _ _).trans (add_le_add ((abs_exp_sub_one_sub_le_sq_mul_exp_abs t).trans ?_) ?_)
+    · rw [mul_comm]
+      refine mul_le_mul ?_ ((half_le_self (exp_pos _).le).trans hexp) (half_pos (exp_pos _)).le
+        (sq_nonneg _)
       rw [← sq_abs t]
       exact pow_le_pow_left₀ (abs_nonneg _) htlin 2
     · rw [abs_of_nonneg (by positivity)]

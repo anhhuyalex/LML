@@ -52,33 +52,48 @@ namespace SpinGlasses
 
 section SecondProofIncrement
 
+/-- The standard Gaussian law of a vector. -/
+local notation "γ[" K "]" => Measure.pi fun _ : K => gaussianReal 0 1
+
+/-- The Gibbs measure of `M` constraints on `N + 1` spins, for the disorder `g₀`. -/
+local notation "μ[" N ", " M ", " u "](" g₀ ")" =>
+  Measure.tilted (Measure.count : Measure (Fin (N + 1) → ℤˣ))
+    fun τ => ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ))
+
+/-- The pressure `p_{N+1, M}(u)` of `N + 1` spins and `M` constraints. -/
+local notation "p[" N ", " M ", " u "]" => ((N : ℝ) + 1)⁻¹ * ∫ g : Fin M → Fin (N + 1) → ℝ,
+  Real.log (∑ τ : Fin (N + 1) → ℤˣ, Real.exp (∑ k : Fin M,
+    u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))))
+  ∂(Measure.pi fun _ : Fin M => γ[Fin (N + 1)])
+
+/-- The difference `R₁₂ - q` for the configurations `σ` and `τ` of `N + 1` spins. -/
+local notation "R[" N ", " q "](" σ ", " τ ")" =>
+  ((N : ℝ) + 1)⁻¹ * ∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ) - q
+
+/-- The mean `ν(R₁₂ - q)` for `M` constraints. -/
+local notation "ν₁[" N ", " M ", " u ", " q "]" => ∫ g₀ : Fin M → Fin (N + 1) → ℝ,
+  ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, q](τ 0, τ 1)) ∂(Measure.pi fun _ : Fin 2 => μ[N, M, u](g₀))
+  ∂(Measure.pi fun _ : Fin M => γ[Fin (N + 1)])
+
+/-- The mean `ν((R₁₂ - q)²)` for `M` constraints. -/
+local notation "ν₂[" N ", " M ", " u ", " q "]" => ∫ g₀ : Fin M → Fin (N + 1) → ℝ,
+  ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, q](τ 0, τ 1)) ^ 2
+    ∂(Measure.pi fun _ : Fin 2 => μ[N, M, u](g₀)) ∂(Measure.pi fun _ : Fin M => γ[Fin (N + 1)])
+
 /-- **Talagrand Section 2.4, Eq. (2.90) (discrete cavity increment of the perceptron pressure):**
 `p_{N+1, M+1}(u) - p_{N+1, M}(u) = (N + 1)⁻¹ 𝔼 log ⟨exp u(S_M)⟩`, where `⟨·⟩` is the `M`-constraint
 quenched Gibbs measure on `Fin (N + 1) → ℤˣ` and `S_M(τ) = (√(N + 1))⁻¹ ∑ᵢ g_{M, i} τᵢ` is the
 fresh constraint field. -/
 theorem perceptron_pressure_succ_sub_eq
     {N M : ℕ} {u : ℝ → ℝ} (hi : Integrable u (gaussianReal 0 1)) :
-    let γ : Measure ℝ := gaussianReal 0 1
-    let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-    let P_M1 := Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ
-    let γ_row := Measure.pi fun _ : Fin (N + 1) => γ
-    let μ_M (g₀ : Fin M → Fin (N + 1) → ℝ) :=
-      (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-        (fun τ => ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))
-    let p_M1 : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ g : Fin (M + 1) → Fin (N + 1) → ℝ,
-      Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-        Real.exp (∑ k : Fin (M + 1),
-          u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))) ∂P_M1
-    let p_M : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ g₀ : Fin M → Fin (N + 1) → ℝ,
-      Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-        Real.exp (∑ k : Fin M,
-          u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))) ∂P_M
-    p_M1 - p_M =
+    p[N, M + 1, u] - p[N, M, u] =
       ((N : ℝ) + 1)⁻¹ * ∫ p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ),
         Real.log (∫ τ : Fin (N + 1) → ℤˣ,
           Real.exp (u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, p.2 i * ((τ i : ℤ) : ℝ)))
-          ∂(μ_M p.1)) ∂(P_M.prod γ_row) := by
-  intro γ P_M P_M1 γ_row μ_M p_M1 p_M
+          ∂μ[N, M, u](p.1))
+        ∂((Measure.pi fun _ : Fin M => γ[Fin (N + 1)]).prod γ[Fin (N + 1)]) := by
+  let γ_row := γ[Fin (N + 1)]
+  let P_M := Measure.pi fun _ : Fin M => γ_row
   let V (g : Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) : ℝ :=
     u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g i * ((τ i : ℤ) : ℝ))
   have hV (τ : Fin (N + 1) → ℤˣ) : Integrable (fun g => V g τ) γ_row :=
@@ -91,7 +106,7 @@ theorem perceptron_pressure_succ_sub_eq
     (integrable_sum_comp_eval fun _ => hV τ).comp_fst γ_row
   have hEV := integrable_log_sum_exp fun τ => (hE τ).add ((hV τ).comp_snd P_M)
   have e1 : ∫ g : Fin (M + 1) → Fin (N + 1) → ℝ,
-        Real.log (∑ τ, Real.exp (∑ k, V (g k) τ)) ∂P_M1 =
+        Real.log (∑ τ, Real.exp (∑ k, V (g k) τ)) ∂(Measure.pi fun _ : Fin (M + 1) => γ_row) =
       ∫ p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ),
         Real.log (∑ τ, Real.exp (∑ k, V (p.1 k) τ + V p.2 τ)) ∂(P_M.prod γ_row) := by
     have hmp := measurePreserving_finSuccProd γ_row M
@@ -110,8 +125,7 @@ theorem perceptron_pressure_succ_sub_eq
 variable {N M : ℕ} {u : ℝ → ℝ}
 
 /-- The Gibbs measure of `M` constraints on `N + 1` spins, for the disorder `g₀`. -/
-local notation "G[" g₀ "]" => Measure.tilted (Measure.count : Measure (Fin (N + 1) → ℤˣ))
-  fun τ => ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ))
+local notation "G[" g₀ "]" => μ[N, M, u](g₀)
 
 /-- The field of the new constraint. -/
 local notation "A[" ω ", " x "]" =>
@@ -132,9 +146,6 @@ local notation "Xₑ" => (Fin (N + 1) → ℤˣ) × ℝ
 
 /-- The state with the scalar `ξ` as a vector with one entry. -/
 local notation "Tₑ" => (Fin (N + 1) → ℤˣ) × (Unit → ℝ)
-
-/-- The standard Gaussian law of a vector. -/
-local notation "γ[" K "]" => Measure.pi fun _ : K => gaussianReal 0 1
 
 /-- The Gibbs measure of the extended state for the field with the coefficients `a` and `b`. -/
 local notation "ν[" q ", " a ", " b ", " ω "]" => Measure.tilted
@@ -228,13 +239,9 @@ private theorem continuousOn_interpolation (hu : Continuous u) {B : ℝ} (hB : �
       ((hu.measurable.comp (measurable_interpolatedField q _ _)).comp
         measurable_prodMk_left).aemeasurable (ae_of_all _ fun _ => hB _)
 
-/-- The centered overlap of two spin configurations. -/
-local notation "R[" q ", " τ ", " τ' "]" =>
-  ((N : ℝ) + 1)⁻¹ * (∑ i, ((τ i : ℤ) : ℝ) * ((τ' i : ℤ) : ℝ)) - q
-
 /-- The integrand of the derivative of the interpolation. -/
 local notation "D[" q ", " a ", " b ", " ω ", " σ "]" =>
-  R[q, Prod.fst (σ (0 : Fin 2)), Prod.fst (σ (1 : Fin 2))] *
+  R[N, q](Prod.fst (σ (0 : Fin 2)), Prod.fst (σ (1 : Fin 2))) *
     deriv u S[q, a, b, ω, σ (0 : Fin 2)] * deriv u S[q, a, b, ω, σ (1 : Fin 2)]
 
 /-- The two-replica average `𝔼 ⟨(R - q) u'(S¹) u'(S²)⟩` has a bounded measurable integrand. -/
@@ -247,7 +254,7 @@ private theorem measurable_and_abs_le_pairAverage (hu : Measurable u) {B D₁ : 
       ∀ ω : Ωₑ, ‖∫ σ : Fin 2 → Xₑ, D[q, a, b, ω, σ]
         ∂(Measure.pi fun _ : Fin 2 => ν[q, a, b, ω])‖ ≤ 2 * D₁ * D₁ := by
   have hS := measurable_interpolatedField (N := N) (M := M) q a b
-  have hR : Measurable fun p : Ωₑ × (Fin 2 → Xₑ) => R[q, (p.2 0).1, (p.2 1).1] := by
+  have hR : Measurable fun p : Ωₑ × (Fin 2 → Xₑ) => R[N, q]((p.2 0).1, (p.2 1).1) := by
     have h (j : Fin 2) (i : Fin (N + 1)) :
         Measurable fun p : Ωₑ × (Fin 2 → Xₑ) => (((p.2 j).1 i : ℤ) : ℝ) :=
       measurable_units_cast.comp (by fun_prop)
@@ -338,13 +345,14 @@ private theorem interpolation_deriv_zero (hu : Measurable u) {B : ℝ} (hB : ∀
     ∫ ω : Ωₑ, ∫ σ : Fin 2 → Xₑ, D[q, √0, √(1 - 0), ω, σ]
       ∂(Measure.pi fun _ : Fin 2 => ν[q, √0, √(1 - 0), ω]) ∂Pₑ =
     perceptronRhat u q * ∫ g₀ : Fin M → Fin (N + 1) → ℝ, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-      (R[q, τ 0, τ 1]) ∂(Measure.pi fun _ : Fin 2 => G[g₀])
+      (R[N, q](τ 0, τ 1)) ∂(Measure.pi fun _ : Fin 2 => G[g₀])
       ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
   have (g₀ : Fin M → Fin (N + 1) → ℝ) : IsProbabilityMeasure G[g₀] :=
     isProbabilityMeasure_tilted Integrable.of_finite
   have hpt (ω : Ωₑ) : ∫ σ : Fin 2 → Xₑ, D[q, √0, √(1 - 0), ω, σ]
         ∂(Measure.pi fun _ : Fin 2 => ν[q, √0, √(1 - 0), ω]) =
-      (∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[q, τ 0, τ 1]) ∂(Measure.pi fun _ : Fin 2 => G[ω.1.1])) *
+      (∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, q](τ 0, τ 1))
+          ∂(Measure.pi fun _ : Fin 2 => G[ω.1.1])) *
         (∫ ξ, deriv u (√q * ω.2 + √(1 - q) * ξ)
           ∂(gaussianReal 0 1).tilted fun ξ => u (√q * ω.2 + √(1 - q) * ξ)) ^ 2 := by
     have hp : IsProbabilityMeasure
@@ -354,17 +362,17 @@ private theorem interpolation_deriv_zero (hu : Measurable u) {B : ℝ} (hB : ∀
       (measurable_deriv u).comp (by fun_prop)
     have h := integral_pi_tilted_prod_add_mul (μ := G[ω.1.1]) (ν := gaussianReal 0 1)
       (ι := Fin 2) (fun _ => 0) (fun ξ => u (√q * ω.2 + √(1 - q) * ξ))
-      (fun τ => R[q, τ 0, τ 1])
+      (fun τ => R[N, q](τ 0, τ 1))
       (fun η => deriv u (√q * ω.2 + √(1 - q) * η 0) * deriv u (√q * ω.2 + √(1 - q) * η 1))
     rw [integral_pi_mul_of_ne _ (by decide : (0 : Fin 2) ≠ 1) hθ hθ, ← sq] at h
     simpa [mul_assoc] using h
   simp only [hpt]
-  rw [integral_prod_mul (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-      ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[q, τ 0, τ 1]) ∂(Measure.pi fun _ : Fin 2 => G[p.1]))
+  refine (integral_prod_mul (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
+      ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, q](τ 0, τ 1)) ∂(Measure.pi fun _ : Fin 2 => G[p.1]))
     fun z => (∫ ξ, deriv u (√q * z + √(1 - q) * ξ)
-      ∂(gaussianReal 0 1).tilted fun ξ => u (√q * z + √(1 - q) * ξ)) ^ 2,
-    integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun g₀ : Fin M → Fin (N + 1) → ℝ =>
-      ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[q, τ 0, τ 1]) ∂(Measure.pi fun _ : Fin 2 => G[g₀]),
+      ∂(gaussianReal 0 1).tilted fun ξ => u (√q * z + √(1 - q) * ξ)) ^ 2).trans ?_
+  rw [integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun g₀ : Fin M → Fin (N + 1) → ℝ =>
+      ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, q](τ 0, τ 1)) ∂(Measure.pi fun _ : Fin 2 => G[g₀]),
     ← perceptronRhat_eq_integral_sq_integral_tilted, mul_comm]
 
 /-- The Gibbs average of the two fields has a bound which does not depend on the tilt. -/
@@ -402,8 +410,8 @@ private theorem integral_abs_fields_tilted_le (q : ℝ) (ω : Ωₑ) {e : Xₑ �
     (hξ.const_mul (√(1 - q)))) fun x => (abs_of_nonneg (add_nonneg (abs_nonneg _)
       (abs_nonneg _))).trans_le (hbd x)).trans_eq ?_
   simp only [Pi.add_apply]
-  rw [integral_add (integrable_const _) (hξ.const_mul _), integral_const_mul, integral_const,
-    probReal_univ, one_smul]
+  rw [integral_add (integrable_const _) (hξ.const_mul _), integral_const_mul]
+  simp only [integral_const, probReal_univ, one_smul]
   exact congrArg _ (congrArg _ (integral_prod_fun_snd_of_isProbabilityMeasure _ _ fun ξ => |ξ|))
 
 /-- **Differentiation of the interpolation under the expectation.** -/
@@ -419,9 +427,9 @@ private theorem hasDerivAt_interpolation {B D₁ D₂ : ℝ} (hu : SmartPathPote
     isProbabilityMeasure_tilted Integrable.of_finite
   have hA := measurable_newField (N := N) (M := M)
   have hS (v : ℝ) := measurable_interpolatedField (N := N) (M := M) q (√v) (√(1 - v))
-  have hSs (v : ℝ) (ω : Ωₑ) : Measurable fun x : Xₑ => u S[q, √v, √(1 - v), ω, x] :=
-    (hu.measurable.comp (hS v)).comp measurable_prodMk_left
   have hAs (ω : Ωₑ) : Measurable fun x : Xₑ => A[ω, x] := hA.comp measurable_prodMk_left
+  have hSs (v : ℝ) (ω : Ωₑ) : Measurable fun x : Xₑ => u S[q, √v, √(1 - v), ω, x] :=
+    hu.measurable.comp (((hAs ω).const_mul _).add (by fun_prop))
   have hL (s : ℝ) := measurable_log_integral_exp_interpolatedField (N := N) (M := M)
     hu.measurable q s
   have hbd (s : ℝ) (ω : Ωₑ) := integral_abs_fields_tilted_le (u := u) q ω (hSs s ω)
@@ -462,7 +470,7 @@ private theorem sumElim_dotProduct_vector_coordinates (a b c r z ξ : ℝ) (g : 
 integration by parts gives them. -/
 private theorem integral_option_unit_eq_fin_two {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)
     {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) (a b : ℝ) (ω : Ωₑ) :
-    ∫ σ : Option Unit → Xₑ, R[q, (σ (some ())).1, (σ none).1] *
+    ∫ σ : Option Unit → Xₑ, R[N, q]((σ (some ())).1, (σ none).1) *
         deriv u S[q, a, b, ω, σ (some ())] * deriv u S[q, a, b, ω, σ none]
         ∂(Measure.pi fun _ : Option Unit => ν[q, a, b, ω]) =
       ∫ σ : Fin 2 → Xₑ, D[q, a, b, ω, σ] ∂(Measure.pi fun _ : Fin 2 => ν[q, a, b, ω]) := by
@@ -476,7 +484,7 @@ private theorem integral_option_unit_eq_fin_two {B D₁ D₂ : ℝ} (hu : SmartP
   have hD := (measurable_and_abs_le_pairAverage (N := N) (M := M) hu.measurable hB
     hu.abs_deriv_le hq a b).1
   exact (integral_pi_comp_injective ν[q, a, b, ω] hi₂
-    (fun σ : Option Unit → Xₑ => R[q, (σ (some ())).1, (σ none).1] *
+    (fun σ : Option Unit → Xₑ => R[N, q]((σ (some ())).1, (σ none).1) *
       deriv u S[q, a, b, ω, σ (some ())] * deriv u S[q, a, b, ω, σ none])
     ((hD.comp (f := fun σ : Option Unit → Xₑ => (ω, fun j => σ (![some (), none] j)))
       (by fun_prop)).aestronglyMeasurable)).symm
@@ -492,7 +500,7 @@ private theorem integral_interpolation_deriv_eq_of_coordinates {B D₁ D₂ : �
       S[q, √v, √(1 - v), ω, x])
     (hW : ∀ (ω : Ωₑ) (x : Xₑ), Ws x.1 ⬝ᵥ (Sum.elim ω.1.2 fun _ => ω.2) + Wa ⬝ᵥ (fun _ => x.2) =
       A[ω, x] / (2 * √v) - C[q, ω, x] / (2 * √(1 - v)))
-    (hcov : ∀ τ τ', Ws τ ⬝ᵥ αs τ' = 1 / 2 * R[q, τ, τ'])
+    (hcov : ∀ τ τ', Ws τ ⬝ᵥ αs τ' = 1 / 2 * R[N, q](τ, τ'))
     (hdiag : ∀ τ, Ws τ ⬝ᵥ αs τ + Wa ⬝ᵥ αa = 0) :
     ∫ ω : Ωₑ, ∫ x, (A[ω, x] / (2 * √v) - C[q, ω, x] / (2 * √(1 - v))) *
         deriv u S[q, √v, √(1 - v), ω, x] ∂ν[q, √v, √(1 - v), ω] ∂Pₑ =
@@ -521,10 +529,10 @@ private theorem integral_interpolation_deriv_eq_of_coordinates {B D₁ D₂ : �
     ((hasDerivAt_interpolation hu q hv).1.congr (ae_of_all _ fun ω => (hone ω).symm))
   have h2 := integral_vector_coordinates (M := M) (u := u) (ρ := Option Unit)
     (V := fun w y => u (αs y.1 ⬝ᵥ w + αa ⬝ᵥ y.2)) (V' := fun ω x => u S[q, √v, √(1 - v), ω, x])
-    (fun ω x => congrArg u (hα ω x)) (F := fun w σ => R[q, (σ (some ())).1, (σ none).1] *
+    (fun ω x => congrArg u (hα ω x)) (F := fun w σ => R[N, q]((σ (some ())).1, (σ none).1) *
       deriv u (αs (σ (some ())).1 ⬝ᵥ w + αa ⬝ᵥ (σ (some ())).2) *
         deriv u (αs (σ none).1 ⬝ᵥ w + αa ⬝ᵥ (σ none).2))
-    (F' := fun ω σ => R[q, (σ (some ())).1, (σ none).1] *
+    (F' := fun ω σ => R[N, q]((σ (some ())).1, (σ none).1) *
       deriv u S[q, √v, √(1 - v), ω, σ (some ())] * deriv u S[q, √v, √(1 - v), ω, σ none])
     (fun ω σ => by rw [hα ω (σ (some ())), hα ω (σ none)])
     ((Integrable.of_bound hDi.aestronglyMeasurable _ (ae_of_all _ hDb)).congr
@@ -534,7 +542,7 @@ private theorem integral_interpolation_deriv_eq_of_coordinates {B D₁ D₂ : �
     (integral_congr_ae (ae_of_all _ htwo))))
   rw [← integral_const_mul]
   exact integral_congr_ae (ae_of_all _ fun g₀ => stein_tilted_unit_replica_deriv G[g₀] id
-    measurable_id αs Ws (fun _ => αa) (fun _ => Wa) hu (fun τ τ' => R[q, τ, τ'])
+    measurable_id αs Ws (fun _ => αa) (fun _ => Wa) hu (fun τ τ' => R[N, q](τ, τ'))
     hcov hdiag)
 
 /-- **Integration by parts in the derivative of the interpolation.** The variances of the two fields
@@ -555,61 +563,41 @@ private theorem integral_interpolation_deriv_eq {B D₁ D₂ : ℝ} (hu : SmartP
     (fun _ _ => (sumElim_dotProduct_vector_coordinates _ _ _ _ _ _ _ _).trans (by ring))
     (interp_stein_cov_shared hv hq.1) (interp_stein_cov_diag hv hq)
 
-/-- Orthogonality and variance dot-product identities for the second-proof cavity rotation:
-`X_sh τ = Sum.elim (i ↦ (√(N+1))⁻¹ τ_i) 0`, `Y_sh = Sum.elim 0 √q`, `X_aux = 0`,
-`Y_aux = fun _ => √(1 - q)`. -/
-private lemma secondProof_rotation_dotProducts {N : ℕ} {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) :
-    let X_sh (τ : Fin (N + 1) → ℤˣ) : (Fin (N + 1) ⊕ Unit) → ℝ :=
-      Sum.elim (fun i => (Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ)) 0
-    let Y_sh : (Fin (N + 1) ⊕ Unit) → ℝ := Sum.elim 0 (fun _ => Real.sqrt q)
-    let X_aux : Unit → ℝ := 0
-    let Y_aux : Unit → ℝ := fun _ => Real.sqrt (1 - q)
-    (∀ τ : Fin (N + 1) → ℤˣ, X_sh τ ⬝ᵥ Y_sh = 0) ∧
-    (X_aux ⬝ᵥ Y_aux = 0) ∧
-    (∀ τ : Fin (N + 1) → ℤˣ, X_sh τ ⬝ᵥ X_sh τ + X_aux ⬝ᵥ X_aux = 1) ∧
-    (Y_sh ⬝ᵥ Y_sh + Y_aux ⬝ᵥ Y_aux = 1) ∧
+/-- The coefficients of the field of the new constraint, as a vector for `(g_M, z)`. -/
+local notation "Xₛ[" N "](" τ ")" => (Sum.elim
+  (fun i => (Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ)) 0 : Fin (N + 1) ⊕ Unit → ℝ)
+
+/-- The coefficients of the field `√q z`, as a vector for `(g_M, z)`. -/
+local notation "Yₛ[" N ", " q "]" =>
+  (Sum.elim 0 (fun _ => Real.sqrt q) : Fin (N + 1) ⊕ Unit → ℝ)
+
+/-- The orthogonality relations and the variances for the rotation in the second proof. The
+vectors of the coefficients of the variable `ξ` of one replica are `0` and `√(1 - q)`. -/
+private theorem secondProof_rotation_dotProducts {N : ℕ} {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) :
+    (∀ τ : Fin (N + 1) → ℤˣ, Xₛ[N](τ) ⬝ᵥ Yₛ[N, q] = 0) ∧
+    ((0 : Unit → ℝ) ⬝ᵥ (fun _ : Unit => √(1 - q)) = 0) ∧
+    (∀ τ : Fin (N + 1) → ℤˣ, Xₛ[N](τ) ⬝ᵥ Xₛ[N](τ) + (0 : Unit → ℝ) ⬝ᵥ (0 : Unit → ℝ) = 1) ∧
+    (Yₛ[N, q] ⬝ᵥ Yₛ[N, q] + (fun _ : Unit => √(1 - q)) ⬝ᵥ (fun _ => √(1 - q)) = 1) ∧
     (∀ τ₁ τ₂ : Fin (N + 1) → ℤˣ,
-      Y_sh ⬝ᵥ Y_sh - X_sh τ₁ ⬝ᵥ X_sh τ₂ =
+      Yₛ[N, q] ⬝ᵥ Yₛ[N, q] - Xₛ[N](τ₁) ⬝ᵥ Xₛ[N](τ₂) =
         q - ((N : ℝ) + 1)⁻¹ * ∑ i, ((τ₁ i : ℤ) : ℝ) * ((τ₂ i : ℤ) : ℝ)) := by
-  intro X_sh Y_sh X_aux Y_aux
-  have h1q : 0 ≤ 1 - q := sub_nonneg.2 hq.2
-  have hL_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hsq_inv : ((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2 = ((N : ℝ) + 1)⁻¹ := by
-    rw [inv_pow, Real.sq_sqrt (by positivity)]; push_cast; rfl
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro τ; simp [X_sh, Y_sh, dotProduct]
-  · simp [X_aux, Y_aux, dotProduct]
-  · intro τ
-    simp only [X_sh, X_aux, dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+  have hy : Yₛ[N, q] ⬝ᵥ Yₛ[N, q] = q := by simp [dotProduct, ← sq, Real.sq_sqrt hq.1]
+  have hya : (fun _ : Unit => √(1 - q)) ⬝ᵥ (fun _ => √(1 - q)) = 1 - q := by
+    simp [dotProduct, ← sq, Real.sq_sqrt (sub_nonneg.2 hq.2)]
+  have hinv : (Real.sqrt (N + 1 : ℕ))⁻¹ ^ 2 = ((N : ℝ) + 1)⁻¹ := by
+    rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg _), Nat.cast_add_one]
+  have hx (τ₁ τ₂ : Fin (N + 1) → ℤˣ) : Xₛ[N](τ₁) ⬝ᵥ Xₛ[N](τ₂) =
+      ((N : ℝ) + 1)⁻¹ * ∑ i, ((τ₁ i : ℤ) : ℝ) * ((τ₂ i : ℤ) : ℝ) := by
+    simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
       Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero]
-    have hsum : (∑ i : Fin (N + 1),
-        (Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ) *
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ))) =
-        ((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2 * ((N : ℝ) + 1) := by
-      have hterm (i : Fin (N + 1)) :
-          (Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ) *
-            ((Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ)) =
-          ((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2 := by
-        have hsq : (((τ i : ℤ) : ℝ)) ^ 2 = 1 := Int.units_cast_sq _
-        linear_combination (((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2) * hsq
-      simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      push_cast; ring
-    rw [hsum, hsq_inv, inv_mul_cancel₀ hL_pos.ne']
-  · have hy : Y_sh ⬝ᵥ Y_sh = q := by
-      simp [Y_sh, dotProduct, ← sq, Real.sq_sqrt hq.1]
-    have hya : Y_aux ⬝ᵥ Y_aux = 1 - q := by
-      simp [Y_aux, dotProduct, ← sq, Real.sq_sqrt h1q]
-    rw [hy, hya]; ring
-  · intro τ₁ τ₂
-    have hy : Y_sh ⬝ᵥ Y_sh = q := by
-      simp [Y_sh, dotProduct, ← sq, Real.sq_sqrt hq.1]
-    have hx : X_sh τ₁ ⬝ᵥ X_sh τ₂ =
-        ((N : ℝ) + 1)⁻¹ * ∑ i, ((τ₁ i : ℤ) : ℝ) * ((τ₂ i : ℤ) : ℝ) := by
-      simp only [X_sh, dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-        Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero]
-      rw [← hsq_inv, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun _ _ => by ring
-    rw [hy, hx]
+    rw [← hinv, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => by ring
+  refine ⟨fun τ => by simp [dotProduct], by simp [dotProduct], fun τ => ?_, by rw [hy, hya]; ring,
+    fun τ₁ τ₂ => by rw [hy, hx]⟩
+  have hone (i : Fin (N + 1)) : ((τ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ) = 1 :=
+    (sq _).symm.trans (Int.units_cast_sq _)
+  rw [hx, dotProduct_zero, add_zero, Finset.sum_congr rfl fun i _ => hone i]
+  simpa using inv_mul_cancel₀ (show (N : ℝ) + 1 ≠ 0 by positivity)
 
 /-- **The rotation derivative of the two-replica average.** For the field with the coefficients
 `cos s` and `sin s` the derivative in the angle is `sin s cos s * z`, and `|z|` is at most a
@@ -622,7 +610,7 @@ private theorem exists_hasDerivAt_rotation_abs_le {B D₁ D₂ D₃ : ℝ}
         ∂(Measure.pi fun _ : Fin 2 => ν[q, Real.cos s, Real.sin s, ω]) ∂Pₑ)
         (Real.sin s₀ * Real.cos s₀ * z) s₀ ∧
       |z| ≤ 9 * (1 + D₁) ^ 2 * (D₁ + (D₂ + D₁ * D₁)) ^ 2 * Real.exp (8 * B) *
-        ∫ g₀ : Fin M → Fin (N + 1) → ℝ, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[q, τ 0, τ 1]) ^ 2
+        ∫ g₀ : Fin M → Fin (N + 1) → ℝ, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, (R[N, q](τ 0, τ 1)) ^ 2
           ∂(Measure.pi fun _ : Fin 2 => G[g₀]) ∂(Measure.pi fun _ : Fin M => γ[Fin (N + 1)]) := by
   have (g₀ : Fin M → Fin (N + 1) → ℝ) : IsProbabilityMeasure G[g₀] :=
     isProbabilityMeasure_tilted Integrable.of_finite
@@ -631,7 +619,7 @@ private theorem exists_hasDerivAt_rotation_abs_le {B D₁ D₂ D₃ : ℝ}
     Sum.elim (fun i => (Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ)) 0
   let Ys : Fin (N + 1) ⊕ Unit → ℝ := Sum.elim 0 fun _ => √q
   let Ya : Unit → ℝ := fun _ => √(1 - q)
-  let f (a : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ := R[q, a 0, a 1]
+  let f (a : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ := R[N, q](a 0, a 1)
   have hS (s : ℝ) (ω : Ωₑ) (x : Xₑ) : Real.cos s * (Xs x.1 ⬝ᵥ (Sum.elim ω.1.2 fun _ => ω.2) +
       (0 : Unit → ℝ) ⬝ᵥ (fun _ => x.2)) + Real.sin s * (Ys ⬝ᵥ (Sum.elim ω.1.2 fun _ => ω.2) +
         Ya ⬝ᵥ (fun _ => x.2)) = S[q, Real.cos s, Real.sin s, ω, x] := by
@@ -671,6 +659,33 @@ private theorem exists_hasDerivAt_rotation_abs_le {B D₁ D₂ D₃ : ℝ}
   simp only [id, hC, Finset.prod_const, Finset.card_univ, Fintype.card_fin, f]
   norm_num
 
+/-- The field `√v S_M(τ) + √(1 - v) (√q z + √(1 - q) ξ)` of the second proof, for the disorder
+`ω = (g₀, g_M, z)` and the state `x = (τ, ξ)`. -/
+local notation "Sᵥ[" N ", " M ", " q ", " v "](" ω ", " x ")" =>
+  Real.sqrt v * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, Prod.snd (Prod.fst
+      (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ)) i *
+        ((Prod.fst (x : (Fin (N + 1) → ℤˣ) × ℝ) i : ℤ) : ℝ)) +
+    Real.sqrt (1 - v) * (Real.sqrt q * Prod.snd ω + Real.sqrt (1 - q) * Prod.snd x)
+
+/-- The interpolation `φ(v) = 𝔼 log 𝔼_ξ ⟨exp u(S_v)⟩` of the second proof. -/
+local notation "φ[" N ", " M ", " u ", " q "](" v ")" =>
+  ∫ ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ,
+    Real.log (∫ x, Real.exp (u Sᵥ[N, M, q, v](ω, x))
+      ∂(Measure.prod μ[N, M, u](Prod.fst (Prod.fst ω)) (gaussianReal 0 1)))
+    ∂(Measure.prod (Measure.prod (Measure.pi fun _ : Fin M => γ[Fin (N + 1)]) γ[Fin (N + 1)])
+      (gaussianReal 0 1))
+
+/-- The derivative `φ'(v)` in the form of Eq. (2.91), after integration by parts. -/
+local notation "φ'[" N ", " M ", " u ", " q "](" v ")" =>
+  -(1 / 2) * ∫ ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ,
+    ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × ℝ, (R[N, q](Prod.fst (σ 0), Prod.fst (σ 1))) *
+        deriv u Sᵥ[N, M, q, v](ω, σ 0) * deriv u Sᵥ[N, M, q, v](ω, σ 1)
+      ∂(Measure.pi fun _ : Fin 2 =>
+        Measure.tilted (Measure.prod μ[N, M, u](Prod.fst (Prod.fst ω)) (gaussianReal 0 1))
+          fun x => u Sᵥ[N, M, q, v](ω, x))
+    ∂(Measure.prod (Measure.prod (Measure.pi fun _ : Fin M => γ[Fin (N + 1)]) γ[Fin (N + 1)])
+      (gaussianReal 0 1))
+
 /-- **Talagrand Section 2.4, Eq. (2.91) (first derivative and Gaussian IBP of the second proof's
 cavity interpolation `φ(v)`):**
 For `v ∈ (0, 1)`, `q ∈ [0, 1]`, and `u` satisfying `SmartPathPotential₂`, define
@@ -685,24 +700,8 @@ $$-\frac{1}{2}\,\mathbb{E}\left[
 theorem hasDerivAt_second_proof_interpolation
     {N M : ℕ} {u : ℝ → ℝ} {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)
     {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) {v : ℝ} (hv : v ∈ Ioo (0 : ℝ) 1) :
-    let γ : Measure ℝ := gaussianReal 0 1
-    let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-    let P_ext := (P_M.prod (Measure.pi fun _ : Fin (N + 1) => γ)).prod γ
-    let μ_M (g₀ : Fin M → Fin (N + 1) → ℝ) :=
-      (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-        (fun τ => ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))
-    let S_v (v' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ)
-        (x : (Fin (N + 1) → ℤˣ) × ℝ) : ℝ :=
-      Real.sqrt v' * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.2 i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - v') * (Real.sqrt q * ω.2 + Real.sqrt (1 - q) * x.2)
-    HasDerivAt
-      (fun v' => ∫ ω, Real.log (∫ x, Real.exp (u (S_v v' ω x)) ∂((μ_M ω.1.1).prod γ)) ∂P_ext)
-      (-(1 / 2) * ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × ℝ,
-        ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-          deriv u (S_v v ω (σ 0)) * deriv u (S_v v ω (σ 1))
-        ∂(Measure.pi fun _ : Fin 2 => ((μ_M ω.1.1).prod γ).tilted (fun x => u (S_v v ω x)))
-        ∂P_ext) v := by
-  exact (hasDerivAt_interpolation (N := N) (M := M) hu q hv).2.congr_deriv
+    HasDerivAt (fun v' => φ[N, M, u, q](v')) (φ'[N, M, u, q](v)) v :=
+  (hasDerivAt_interpolation (N := N) (M := M) hu q hv).2.congr_deriv
     (integral_interpolation_deriv_eq hu hq hv)
 
 /-- **Second-derivative bound for `φ(v)` on `(0, 1)` in the second proof of Theorem 2.4.2:**
@@ -715,31 +714,11 @@ theorem exists_hasDerivAt_second_proof_deriv_abs_le (D : ℝ) :
         ∀ {u : ℝ → ℝ},
         (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
         (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        let γ : Measure ℝ := gaussianReal 0 1
-        let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let P_ext := (P_M.prod (Measure.pi fun _ : Fin (N + 1) => γ)).prod γ
-        let μ_M (g₀ : Fin M → Fin (N + 1) → ℝ) :=
-          (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-            (fun τ => ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))
-        let S_v (v' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ)
-            (x : (Fin (N + 1) → ℤˣ) × ℝ) : ℝ :=
-          Real.sqrt v' * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.2 i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - v') * (Real.sqrt q * ω.2 + Real.sqrt (1 - q) * x.2)
-        ∃ d₂,
-          HasDerivAt
-            (fun v' => -(1 / 2) * ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × ℝ,
-              ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-                deriv u (S_v v' ω (σ 0)) * deriv u (S_v v' ω (σ 1))
-              ∂(Measure.pi fun _ : Fin 2 => ((μ_M ω.1.1).prod γ).tilted (fun x => u (S_v v' ω x)))
-              ∂P_ext)
-            d₂ v ∧
-          |d₂| ≤ K_sec *
-            ∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-              ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - q) ^ 2
-              ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) ∂P_M := by
+        ∃ d₂, HasDerivAt (fun v' => φ'[N, M, u, q](v')) d₂ v ∧
+          |d₂| ≤ K_sec * ν₂[N, M, u, q] := by
   refine ⟨1 / 4 * (9 * (1 + |D|) ^ 2 * (|D| + (|D| + |D| * |D|)) ^ 2 * Real.exp (8 * |D|)),
     by positivity, ?_⟩
-  intro N M q v hq hv u hd hb γ P_M P_ext μ_M S_v
+  intro N M q v hq hv u hd hb
   obtain ⟨hu, hu₃, hD₃⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
   have hD : |D| = D := abs_of_nonneg ((abs_nonneg _).trans (hu.abs_le 0))
   obtain ⟨z, hz, hzb⟩ := exists_hasDerivAt_rotation_abs_le (N := N) (M := M) hu hu₃ hD₃ hq
@@ -752,10 +731,10 @@ theorem exists_hasDerivAt_second_proof_deriv_abs_le (D : ℝ) :
     have hsin : Real.sin (Real.arccos √v') = √(1 - v') := by
       rw [Real.sin_arccos, Real.sq_sqrt hv'.1.le]
     simp only [hcos, hsin]
-    rfl
-  · rw [hD, show -(1 / 2) * (-z / 2) = 1 / 4 * z by ring, abs_mul, abs_of_pos (by norm_num),
-      mul_assoc (1 / 4 : ℝ)]
-    exact mul_le_mul_of_nonneg_left hzb (by norm_num)
+  · calc |(-(1 / 2 : ℝ)) * (-z / 2)| = 1 / 4 * |z| := by
+          rw [show -(1 / 2 : ℝ) * (-z / 2) = 1 / 4 * z by ring, abs_mul, abs_of_pos (by norm_num)]
+      _ ≤ _ := (mul_le_mul_of_nonneg_left hzb (by norm_num)).trans_eq
+        (by rw [hD, mul_assoc (1 / 4 : ℝ)])
 
 /-- **Continuity and endpoint values of `φ(v)` and `φ'(v)` on `[0, 1]`:**
 Under `u` continuous with `|u| ≤ B`, `u'` continuous with `|u'| ≤ D₁`, and `q ∈ [0, 1]`,
@@ -769,59 +748,39 @@ lemma secondProof_continuity_and_endpoints
     {N M : ℕ} {u : ℝ → ℝ} (hu : Continuous u) (hu' : Continuous (deriv u))
     {B D₁ : ℝ} (hB : ∀ x, |u x| ≤ B) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
     {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) :
-    let γ : Measure ℝ := gaussianReal 0 1
-    let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-    let γ_row := Measure.pi fun _ : Fin (N + 1) => γ
-    let P_ext := (P_M.prod γ_row).prod γ
-    let μ_M (g₀ : Fin M → Fin (N + 1) → ℝ) :=
-      (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-        (fun τ => ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))
-    let S_v (v : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ)
-        (x : (Fin (N + 1) → ℤˣ) × ℝ) : ℝ :=
-      Real.sqrt v * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.2 i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - v) * (Real.sqrt q * ω.2 + Real.sqrt (1 - q) * x.2)
-    let φ (v : ℝ) : ℝ :=
-      ∫ ω, Real.log (∫ x, Real.exp (u (S_v v ω x)) ∂((μ_M ω.1.1).prod γ)) ∂P_ext
-    let φ' (v : ℝ) : ℝ :=
-      -(1 / 2) * ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × ℝ,
-        ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-          deriv u (S_v v ω (σ 0)) * deriv u (S_v v ω (σ 1))
-        ∂(Measure.pi fun _ : Fin 2 => ((μ_M ω.1.1).prod γ).tilted (fun x => u (S_v v ω x)))
-        ∂P_ext
-    ContinuousOn φ (Icc 0 1) ∧
-    ContinuousOn φ' (Icc 0 1) ∧
-    φ 1 = (∫ p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ),
+    ContinuousOn (fun v => φ[N, M, u, q](v)) (Icc 0 1) ∧
+    ContinuousOn (fun v => φ'[N, M, u, q](v)) (Icc 0 1) ∧
+    φ[N, M, u, q](1) = (∫ p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ),
       Real.log (∫ τ : Fin (N + 1) → ℤˣ,
         Real.exp (u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, p.2 i * ((τ i : ℤ) : ℝ)))
-        ∂(μ_M p.1)) ∂(P_M.prod γ_row)) ∧
-    φ 0 = (∫ z : ℝ, Real.log (∫ ξ : ℝ,
-      Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ) ∂γ) ∧
-    φ' 0 = -(1 / 2) * perceptronRhat u q *
-      ∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-        ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - q)
-        ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) ∂P_M := by
-  intro γ P_M γ_row P_ext μ_M S_v φ φ'
-  have (g₀ : Fin M → Fin (N + 1) → ℝ) : IsProbabilityMeasure (μ_M g₀) :=
+        ∂μ[N, M, u](p.1)) ∂((Measure.pi fun _ : Fin M => γ[Fin (N + 1)]).prod γ[Fin (N + 1)])) ∧
+    φ[N, M, u, q](0) = (∫ z : ℝ, Real.log (∫ ξ : ℝ,
+      Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1) ∂gaussianReal 0 1) ∧
+    φ'[N, M, u, q](0) = -(1 / 2) * perceptronRhat u q * ν₁[N, M, u, q] := by
+  let γ : Measure ℝ := gaussianReal 0 1
+  let P := (Measure.pi fun _ : Fin M => γ[Fin (N + 1)]).prod γ[Fin (N + 1)]
+  have (g₀ : Fin M → Fin (N + 1) → ℝ) : IsProbabilityMeasure μ[N, M, u](g₀) :=
     isProbabilityMeasure_tilted Integrable.of_finite
   have hB_le (x) : u x ≤ B := le_of_abs_le (hB x)
   refine ⟨continuousOn_interpolation hu hB q, continuousOn_const.mul
     (continuousOn_interpolation_deriv hu hu' hB_le hD₁ hq), ?_, ?_,
     (congrArg _ (interpolation_deriv_zero hu.measurable hB_le q)).trans (mul_assoc _ _ _).symm⟩
   · have hpt (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ) :
-        ∫ x, Real.exp (u (S_v 1 ω x)) ∂((μ_M ω.1.1).prod γ) = ∫ τ, Real.exp
-          (u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.2 i * ((τ i : ℤ) : ℝ))) ∂μ_M ω.1.1 := by
-      rw [← integral_prod_fun_fst_of_isProbabilityMeasure (μ_M ω.1.1) γ]
-      simp [S_v]
-    simp only [φ, hpt]
-    exact integral_prod_fun_fst_of_isProbabilityMeasure (P_M.prod γ_row) γ fun p => Real.log
-      (∫ τ, Real.exp (u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, p.2 i * ((τ i : ℤ) : ℝ))) ∂μ_M p.1)
+        ∫ x, Real.exp (u (Sᵥ[N, M, q, 1](ω, x))) ∂(μ[N, M, u](ω.1.1).prod γ) = ∫ τ, Real.exp
+          (u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.2 i * ((τ i : ℤ) : ℝ))) ∂μ[N, M, u](ω.1.1) := by
+      rw [← integral_prod_fun_fst_of_isProbabilityMeasure μ[N, M, u](ω.1.1) γ]
+      simp
+    refine (integral_congr_ae (ae_of_all _ fun ω => congrArg Real.log (hpt ω))).trans ?_
+    exact integral_prod_fun_fst_of_isProbabilityMeasure P γ fun p => Real.log
+      (∫ τ, Real.exp (u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, p.2 i * ((τ i : ℤ) : ℝ)))
+        ∂μ[N, M, u](p.1))
   · have hpt (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ) :
-        ∫ x, Real.exp (u (S_v 0 ω x)) ∂((μ_M ω.1.1).prod γ) =
+        ∫ x, Real.exp (u (Sᵥ[N, M, q, 0](ω, x))) ∂(μ[N, M, u](ω.1.1).prod γ) =
           ∫ ξ, Real.exp (u (√q * ω.2 + √(1 - q) * ξ)) ∂γ := by
-      rw [← integral_prod_fun_snd_of_isProbabilityMeasure (μ_M ω.1.1) γ]
-      simp [S_v]
-    simp only [φ, hpt]
-    exact integral_prod_fun_snd_of_isProbabilityMeasure (P_M.prod γ_row) γ fun z => Real.log
+      rw [← integral_prod_fun_snd_of_isProbabilityMeasure μ[N, M, u](ω.1.1) γ]
+      simp
+    refine (integral_congr_ae (ae_of_all _ fun ω => congrArg Real.log (hpt ω))).trans ?_
+    exact integral_prod_fun_snd_of_isProbabilityMeasure P γ fun z => Real.log
       (∫ ξ, Real.exp (u (√q * z + √(1 - q) * ξ)) ∂γ)
 
 /-- The Taylor bound for the interpolation, in terms of the pressures. -/
@@ -849,45 +808,24 @@ theorem exists_abs_perceptron_pressure_succ_sub_add_le (D : ℝ) :
         ∀ {u : ℝ → ℝ},
         (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
         (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        let γ : Measure ℝ := gaussianReal 0 1
-        let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let P_M1 := Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ
-        let μ_M (g₀ : Fin M → Fin (N + 1) → ℝ) :=
-          (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-            (fun τ => ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))
-        let p_M1 : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ g : Fin (M + 1) → Fin (N + 1) → ℝ,
-          Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-            Real.exp (∑ k : Fin (M + 1),
-              u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))) ∂P_M1
-        let p_M : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ g₀ : Fin M → Fin (N + 1) → ℝ,
-          Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-            Real.exp (∑ k : Fin M,
-              u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))) ∂P_M
-        |p_M1 - p_M -
+        |p[N, M + 1, u] - p[N, M, u] -
             ((N : ℝ) + 1)⁻¹ * (∫ z : ℝ, Real.log (∫ ξ : ℝ,
-              Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ) ∂γ) +
-            (perceptronRhat u q / (2 * ((N : ℝ) + 1))) *
-              ∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-                ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - q)
-                ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) ∂P_M| ≤
-          (K_sec / (2 * ((N : ℝ) + 1))) *
-            ∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-              ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - q) ^ 2
-              ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) ∂P_M := by
+              Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
+              ∂gaussianReal 0 1) +
+            (perceptronRhat u q / (2 * ((N : ℝ) + 1))) * ν₁[N, M, u, q]| ≤
+          (K_sec / (2 * ((N : ℝ) + 1))) * ν₂[N, M, u, q] := by
   obtain ⟨K_sec, hKsec0, h_sec⟩ := exists_hasDerivAt_second_proof_deriv_abs_le D
   refine ⟨K_sec, hKsec0, ?_⟩
-  intro N M q hq u hd hb γ P_M P_M1 μ_M p_M1 p_M
+  intro N M q hq u hd hb
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have hui : Integrable u γ :=
+  have hui : Integrable u (gaussianReal 0 1) :=
     Integrable.of_bound hu.measurable.aestronglyMeasurable |D|
       (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact (hu.abs_le x).trans (le_abs_self D))
   have h290 := perceptron_pressure_succ_sub_eq (N := N) (M := M) hui
-  dsimp only at h290
   obtain ⟨hφ_c, hφ'_c, hφ1, hφ0, hφ'0⟩ :=
     secondProof_continuity_and_endpoints (N := N) (M := M)
       hu.differentiable.continuous hu.differentiable_deriv.continuous
       hu.abs_le hu.abs_deriv_le hq
-  dsimp only at hφ1 hφ0 hφ'0
   have htay := norm_sub_sub_deriv_zero_le_half_of_Ioo hφ_c hφ'_c
     (fun v hv => hasDerivAt_second_proof_interpolation (N := N) (M := M) hu hq hv)
     (fun v hv => h_sec N M hq hv hd hb)
@@ -929,34 +867,16 @@ theorem abs_perceptron_pressure_succ_sub_le_of_centered_overlap (D : ℝ) :
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         ∀ {K_bias : ℝ},
-        (let γ : Measure ℝ := gaussianReal 0 1
-          let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-          let μ_M (g₀ : Fin M → Fin (N + 1) → ℝ) :=
-            (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
-              (fun τ => ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))
-          |∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-              ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - q)
-              ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) ∂P_M| ≤
-            K_bias / ((N : ℝ) + 1)) →
-        let γ : Measure ℝ := gaussianReal 0 1
-        let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let P_M1 := Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ
-        let p_M1 : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ g : Fin (M + 1) → Fin (N + 1) → ℝ,
-          Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-            Real.exp (∑ k : Fin (M + 1),
-              u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))) ∂P_M1
-        let p_M : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ g₀ : Fin M → Fin (N + 1) → ℝ,
-          Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-            Real.exp (∑ k : Fin M,
-              u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ)))) ∂P_M
-        |p_M1 - p_M -
+        |ν₁[N, M, u, q]| ≤ K_bias / ((N : ℝ) + 1) →
+        |p[N, M + 1, u] - p[N, M, u] -
             ((N : ℝ) + 1)⁻¹ * (∫ z : ℝ, Real.log (∫ ξ : ℝ,
-              Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ) ∂γ)| ≤
+              Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
+              ∂gaussianReal 0 1)| ≤
           (C + (D ^ 2 / 2) * K_bias) / ((N : ℝ) + 1) ^ 2 := by
   obtain ⟨K_sec, hKsec0, h_inc⟩ := exists_abs_perceptron_pressure_succ_sub_add_le D
   obtain ⟨K_ov, L_ov, hKov0, hLov0, h_ov⟩ := integral_perceptron_overlap_sub_sq_le D
   refine ⟨K_ov, (K_sec / 2) * L_ov, hKov0, by positivity, ?_⟩
-  intro N M u hd hb hα q r hq hr K_bias hbias γ P_M P_M1 p_M1 p_M
+  intro N M u hd hb hα q r hq hr K_bias hbias
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
   have hq_mem : q ∈ Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   have hrhat_mem : perceptronRhat u q ∈ Icc (0 : ℝ) (|D| ^ 2) :=
@@ -967,9 +887,7 @@ theorem abs_perceptron_pressure_succ_sub_le_of_centered_overlap (D : ℝ) :
 
 /-- Without constraints the pressure is `log 2`. -/
 private theorem perceptron_pressure_no_constraint (u : ℝ → ℝ) (N : ℕ) :
-    ((N : ℝ) + 1)⁻¹ * ∫ g : Fin 0 → Fin (N + 1) → ℝ, Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-      Real.exp (∑ k : Fin 0, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))))
-      ∂(Measure.pi fun _ : Fin 0 => γ[Fin (N + 1)]) = Real.log 2 := by
+    p[N, 0, u] = Real.log 2 := by
   simp only [Finset.univ_eq_empty, Finset.sum_empty, Real.exp_zero, Finset.sum_const,
     Finset.card_univ, Fintype.card_fun, Fintype.card_units_int, Fintype.card_fin, nsmul_eq_mul,
     mul_one, Nat.cast_pow, Nat.cast_two, Real.log_pow, integral_const, probReal_univ, one_smul]
@@ -1023,31 +941,17 @@ theorem abs_perceptron_pressure_sub_rs_le_of_centered_overlap (D : ℝ) :
           ∀ {qm rm : ℝ},
             qm = (∫ z : ℝ, Real.tanh (z * Real.sqrt rm) ^ 2 ∂gaussianReal 0 1) →
             rm = ((m : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u qm →
-            let γ : Measure ℝ := gaussianReal 0 1
-            let P_m := Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin (N + 1) => γ
-            let μ_m (g₀ : Fin m → Fin (N + 1) → ℝ) :=
-              (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted fun τ =>
-                ∑ k : Fin m, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ))
-            |∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
-                ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - qm)
-                ∂(Measure.pi fun _ : Fin 2 => μ_m g₀) ∂P_m| ≤
-              K_bias / ((N : ℝ) + 1)) →
-        let γ : Measure ℝ := gaussianReal 0 1
-        let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
-        let p_M : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ g : Fin M → Fin (N + 1) → ℝ,
-          Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-            Real.exp (∑ k : Fin M,
-              u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ)))) ∂P_M
-        |p_M - perceptronRSFunctional u α r q| ≤
-          (α / ((N : ℝ) + 1)) * (C + (D ^ 2 / 2) * K_bias) := by
+            |ν₁[N, m, u, qm]| ≤ K_bias / ((N : ℝ) + 1)) →
+        |p[N, M, u] - perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q| ≤
+          (((M : ℝ) / ((N : ℝ) + 1)) / ((N : ℝ) + 1)) * (C + (D ^ 2 / 2) * K_bias) := by
   obtain ⟨K_inc, C_inc, hKinc0, hCinc0, h_inc⟩ :=
     abs_perceptron_pressure_succ_sub_le_of_centered_overlap D
   obtain ⟨K_br, hKbr_pos, h_br⟩ := exists_branch_taylor_perceptronRSFunctional_le D
   obtain ⟨K_uniq, hKuniq0, h_uniq⟩ := exists_unique_rs_fixed_point D
   refine ⟨max (max K_inc K_br) K_uniq, C_inc + D ^ 4 / 2, le_max_of_le_right hKuniq0,
     by positivity, ?_⟩
-  intro N M u hd hb hα q r hq hr K_bias hbias γ P_M α p_M
+  intro N M u hd hb hα q r hq hr K_bias hbias
+  let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
   obtain ⟨q_br, r_br, hspec_br, -, htay_br⟩ := h_br hd hb
   have hα0 (m : ℕ) : 0 ≤ (m : ℝ) / ((N : ℝ) + 1) := by positivity
   have hle {K' : ℝ} (hK : K' ≤ max (max K_inc K_br) K_uniq) {m : ℕ} (hm : m ≤ M) :
@@ -1064,10 +968,7 @@ theorem abs_perceptron_pressure_sub_rs_le_of_centered_overlap (D : ℝ) :
     have h := hspec M.zero_le; simp only [F, Nat.cast_zero, zero_div] at h ⊢
     exact perceptronRSFunctional_zero_of_fixedPoint h.1 h.2
   refine (abs_sub_le_mul_of_abs_increment_sub_le (F := F)
-    (p := fun m => ((N : ℝ) + 1)⁻¹ * ∫ g : Fin m → Fin (N + 1) → ℝ,
-      Real.log (∑ τ : Fin (N + 1) → ℤˣ, Real.exp (∑ k : Fin m,
-        u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))))
-      ∂(Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin (N + 1) => γ))
+    (p := fun m => p[N, m, u])
     ((perceptron_pressure_no_constraint u N).trans hF0.symm)
     (fun m hm => h_inc N m hd hb (hle (by simp) hm.le) (hspec hm.le).1 (hspec hm.le).2
       (hbias m hm (hspec hm.le).1 (hspec hm.le).2))
@@ -1075,7 +976,7 @@ theorem abs_perceptron_pressure_sub_rs_le_of_centered_overlap (D : ℝ) :
   · have h := htay_br _ _ (hα0 m) (hbr hm.le) (hα0 (m + 1)) (hbr hm)
     rw [← sub_div, Nat.cast_add_one, add_sub_cancel_left, one_div] at h
     simpa only [F, Nat.cast_add_one] using h
-  · simp only [α]; field_simp; ring
+  · field_simp; ring
 
 end SecondProofIncrement
 

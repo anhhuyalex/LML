@@ -24,6 +24,8 @@ Tau Ceti (`tendstoInMeasure_const`).
   preserving maps;
 * `tendstoInMeasure_trans`, `tendstoInMeasure_pi`, `tendstoInMeasure_sum_mul`,
   `tendstoInMeasure_mul`: two-stage approximation, finite families, sums of products;
+* `tendstoInMeasure_inv_nat_mul`, `tendstoInMeasure_const_mul_inv_nat_mul`: a sequence converging in
+  measure, divided by its index, tends to `0`;
 * `tendsto_measure_le_edist_comp_of_continuousWithinAt`, `tendsto_measure_le_edist_prodMk`,
   `tendsto_measure_le_edist_const`, `forall_tendsto_measureReal_le_dist_iff`: continuous mapping,
   pairs and deterministic sequences for convergence to a
@@ -522,6 +524,21 @@ theorem tendsto_integral_of_tendstoInMeasure_of_bounded
   simpa using tendsto_integral_of_dominated_convergence (bound := fun _ => C)
     (fun k => hf_meas (ns (ms k))) (integrable_const C)
     (fun k => hf_bound (ns (ms k))) hms_ae
+
+/-- If `f n → c` in measure then `n⁻¹ f n → 0` in measure. -/
+theorem tendstoInMeasure_inv_nat_mul {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {f : ℕ → Ω → ℝ} {c : ℝ} (hf : TendstoInMeasure μ f atTop (fun _ => c)) :
+    TendstoInMeasure μ (fun (n : ℕ) (ω : Ω) => (n : ℝ)⁻¹ * f n ω) atTop (fun _ => 0) := by
+  simpa using tendstoInMeasure_mul (tendstoInMeasure_of_tendsto (μ := μ)
+    (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop)) hf
+
+/-- If `f n → c` in measure then `a (n⁻¹ f n) → 0` in measure for every constant `a`. -/
+theorem tendstoInMeasure_const_mul_inv_nat_mul {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} {f : ℕ → Ω → ℝ} {c : ℝ} (a : ℝ)
+    (hf : TendstoInMeasure μ f atTop (fun _ => c)) :
+    TendstoInMeasure μ (fun (n : ℕ) (ω : Ω) => a * ((n : ℝ)⁻¹ * f n ω)) atTop (fun _ => 0) := by
+  simpa using tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) (l := atTop) fun _ => a)
+    (tendstoInMeasure_inv_nat_mul hf)
 
 end general
 

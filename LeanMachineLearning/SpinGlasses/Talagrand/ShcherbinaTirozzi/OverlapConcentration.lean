@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 
@@ -151,39 +152,28 @@ of `f` under `Γ d` is at most `(K k B^* / N²) ^ k`, then its average over the 
 Talagrand's Proposition 3.1.12. -/
 theorem integral_integral_sub_integral_pow_le_of_radius {X : Type*} [MeasurableSpace X] {K : ℝ}
     (hK : 0 ≤ K) (hM : M ≤ 10 * N) {k : ℕ} (hk : k ≤ N) (Γ : Dis[N, M] → Measure X)
-    [∀ d, IsProbabilityMeasure (Γ d)] {f : X → ℝ} (hf : Measurable f)
-    (hmeas : ∀ F : Dis[N, M] → X → ℝ, Measurable (Function.uncurry F) →
-      (∀ d, Integrable (F d) (Γ d)) → Measurable fun d => ∫ p, F d p ∂(Γ d))
-    (hfi : ∀ d, Integrable f (Γ d))
+    [∀ d, IsProbabilityMeasure (Γ d)] (hΓ : Measurable Γ) {f : X → ℝ} (hf : Measurable f)
     (h : ∀ d, Integrable (fun p => (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k)) (Γ d) ∧
       ∫ p, (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k) ∂(Γ d) ≤
         (K * k * (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2) ^ k) :
     Integrable (fun d => ∫ p, (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k) ∂(Γ d)) law[N, M] ∧
       ∫ d, ∫ p, (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k) ∂(Γ d) ∂law[N, M] ≤ (40 * K * k / N) ^ k := by
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  have hN : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
-  have hB := integral_shcherbinaTirozzi_radius_pow_le (N := N) (M := M) hM hk
   -- name the average of `f` so that it is not unfolded during unification
   obtain ⟨m, hm⟩ : ∃ m : Dis[N, M] → ℝ, ∀ d, ∫ q, f q ∂(Γ d) = m d := ⟨_, fun _ => rfl⟩
-  have hmm : Measurable m := (funext hm) ▸ hmeas (fun _ => f) (hf.comp measurable_snd) hfi
+  have hmm : Measurable m := (funext hm) ▸
+    (StronglyMeasurable.integral_of_measurable hΓ (f := fun _ => f)
+      (hf.comp measurable_snd).stronglyMeasurable).measurable
   simp only [hm] at h ⊢
-  have hFm := hmeas (fun d p => (f p - m d) ^ (2 * k))
-    (((hf.comp measurable_snd).sub (hmm.comp measurable_fst)).pow_const _) fun d => (h d).1
-  have hpt (d : Dis[N, M]) : ∫ p, (f p - m d) ^ (2 * k) ∂(Γ d) ≤
-      (K * k / (N : ℝ) ^ 2) ^ k * (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ k := by
-    rw [← mul_pow, div_mul_eq_mul_div]
-    exact (h d).2
-  have hi : Integrable (fun d => ∫ p, (f p - m d) ^ (2 * k) ∂(Γ d)) law[N, M] :=
-    (hB.1.const_mul _).mono' hFm.aestronglyMeasurable (ae_of_all _ fun d => by
-      rw [Real.norm_of_nonneg (integral_nonneg fun p => (even_two_mul k).pow_nonneg _)]
-      exact hpt d)
-  refine ⟨hi, (integral_mono hi (hB.1.const_mul _) hpt).trans ?_⟩
-  rw [integral_const_mul]
-  refine (mul_le_mul_of_nonneg_left hB.2 (by positivity)).trans_eq ?_
-  rw [← mul_pow]
-  congr 1
-  field_simp
+  have hFm := StronglyMeasurable.integral_of_measurable hΓ (f := fun d p => (f p - m d) ^ (2 * k))
+    (((hf.comp measurable_snd).sub (hmm.comp measurable_fst)).pow_const _).stronglyMeasurable
+  refine (integral_le_of_le_shcherbinaTirozzi_radius_pow (A := K * k / (N : ℝ) ^ 2) hM
+    (by positivity) hFm.aestronglyMeasurable
+    (fun d => integral_nonneg fun p => (even_two_mul k).pow_nonneg _)
+    fun d => (h d).2.trans_eq (by rw [div_mul_eq_mul_div])).imp_right fun h1 =>
+      h1.trans (pow_le_pow_left₀ (by positivity) ?_ k)
+  have hk' : (k : ℝ) ≤ N := by exact_mod_cast hk
+  calc _ ≤ 8 * (K * k / (N : ℝ) ^ 2) * (5 * N) := by gcongr; linarith only [hk']
+    _ = 40 * K * k / N := by field_simp; ring
 
 /-- **Proposition 3.1.12, Eq. (3.42):** for `k ≤ N`,
 `𝔼⟨(R_{1,2} - ⟨R_{1,2}⟩) ^ (2 k)⟩ ≤ (K k / N) ^ k` over the standard Gaussian disorder. -/
@@ -214,16 +204,10 @@ theorem exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ�
   have hE : Measurable fun p : Dis[N, M] × ℝ^N =>
       -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
     (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
-  have hid (d : Dis[N, M]) : MemLp (fun σ : ℝ^N => σ) 2 (G d) := by
-    rw [hG d]
-    exact memLp_id_shcherbinaTirozziGibbs (hκ₀.trans_le hκ) hum hu0 d.1 d.2
+  have hGm : Measurable G := funext hG ▸ Measure.measurable_tilted volume hE
   exact integral_integral_sub_integral_pow_le_of_radius hK hM hk (fun d => (G d).prod (G d))
-    (by fun_prop) (fun F hF hFi => by
-      simp only [hG] at hFi ⊢
-      exact measurable_integral_prod_tilted_dep hE hF hFi)
-    (fun d => (((hid d).integrable one_le_two).inner_fst_snd
-      ((hid d).integrable one_le_two)).const_mul _)
-    fun d => h334 N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 hD (G d) (hG d)
+    (hGm.measure_prod hGm) (by fun_prop) fun d =>
+    h334 N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 hD (G d) (hG d)
 
 /-- **Proposition 3.1.12, Eq. (3.43):** for `k ≤ N`,
 `𝔼⟨(R_{1,1} - ⟨R_{1,1}⟩) ^ (2 k)⟩ ≤ (K k / N) ^ k` over the standard Gaussian disorder. -/
@@ -253,14 +237,8 @@ theorem exists_integral_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (
   have hE : Measurable fun p : Dis[N, M] × ℝ^N =>
       -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
     (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
-  have hid (d : Dis[N, M]) : MemLp (fun σ : ℝ^N => σ) 2 (G d) := by
-    rw [hG d]
-    exact memLp_id_shcherbinaTirozziGibbs (hκ₀.trans_le hκ) hum hu0 d.1 d.2
-  exact integral_integral_sub_integral_pow_le_of_radius hK hM hk G (by fun_prop)
-    (fun F hF _ => by
-      simp only [hG]
-      exact measurable_integral_tilted_dep hE hF)
-    (fun d => ((memLp_two_iff_integrable_sq_norm (hid d).aestronglyMeasurable).1 (hid d)).const_mul
-      _) fun d => h335 N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 hD (G d) (hG d)
+  have hGm : Measurable G := funext hG ▸ Measure.measurable_tilted volume hE
+  exact integral_integral_sub_integral_pow_le_of_radius hK hM hk G hGm (by fun_prop) fun d =>
+    h335 N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 hD (G d) (hG d)
 
 end SpinGlasses

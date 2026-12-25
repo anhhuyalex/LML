@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDensityDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiResample
@@ -91,6 +93,31 @@ theorem GhirlandaGuerra.integral_mul_sum_sub_eq_zero {μ : Measure (ℕ → ℕ 
   · exact integrable_finsetSum _ fun l _ => integrable_finsetSum _ fun j _ => hite j l
   · exact integrable_finsetSum _ fun j _ =>
       ((hint j m).const_mul (m : ℝ)).congr (ae_of_all _ fun R => by ring)
+
+/-- The identity `GhirlandaGuerra.integral_mul_sum_sub_eq_zero` needs a bound for the weight only at
+the entries off the diagonal of arrays. -/
+private theorem GhirlandaGuerra.integral_mul_sum_sub_eq_zero_of_forall_offDiag
+    {μ : Measure (ℕ → ℕ → E)} [IsProbabilityMeasure μ] (h : GhirlandaGuerra μ) {n m : ℕ}
+    (hnm : n ≤ m) {f : Fin n → E → ℝ} (hf : ∀ j, Measurable (f j)) {L : ℝ}
+    (hL : ∀ j x, |f j x| ≤ L) {Ψ : ({p : Fin m × Fin m // p.1 ≠ p.2} → E) → ℝ}
+    (hΨ : Measurable Ψ) {C : ℝ} (hC : ∀ R : ℕ → ℕ → E, |Ψ offDiag[m, R]| ≤ C) :
+    ∫ R, Ψ offDiag[m, R] * ((∑ l ∈ range m, ∑ j : Fin n,
+      if (j : ℕ) = l then ∫ S, f j (S 0 1) ∂μ else f j (R j l)) -
+        m * ∑ j : Fin n, f j (R j m)) ∂μ = 0 := by
+  obtain ⟨R₀⟩ := nonempty_of_isProbabilityMeasure μ
+  refine Eq.trans (integral_congr_ae (ae_of_all _ fun R => ?_))
+    (h.integral_mul_sum_sub_eq_zero hnm hf hL (Ψ := fun x => max (-C) (min (Ψ x) C))
+      (by fun_prop) fun x => abs_le.2 ⟨le_max_left _ _,
+        max_le (neg_le_self ((abs_nonneg _).trans (hC R₀))) (min_le_right _ _)⟩)
+  have := abs_le.1 (hC R)
+  simp only [min_eq_left this.2, max_eq_right this.1]
+
+/-- The sum `∑ j, f j (K (σ (i j)) x)` is jointly measurable in the sample `σ` and the point `x`. -/
+theorem measurable_uncurry_sum_comp {κ ι : Type*} [Fintype κ] {K : X → X → E}
+    (hK : Measurable (uncurry K)) {f : κ → E → ℝ} (hf : ∀ j, Measurable (f j)) (i : κ → ι) :
+    Measurable (uncurry fun (w : Ω × (ι → X)) x => ∑ j, f j (K (w.2 (i j)) x)) :=
+  Finset.measurable_sum _ fun j _ => (hf j).comp (hK.comp
+    (show Measurable fun p : (Ω × (ι → X)) × X => (p.1.2 (i j), p.2) by fun_prop))
 
 /-- The energy of replica `l < m` is a function of the entries off the diagonal. -/
 private theorem exists_measurable_sum_ite_eq_offDiag {n m : ℕ} (hnm : n ≤ m) {f : Fin n → E → ℝ}
@@ -265,16 +292,13 @@ theorem GhirlandaGuerra.integral_compProd_mul_exp_sub_mul_cgf {κ : Kernel Ω (�
   let e : Fin n → ℝ := fun j => ∫ R, f j (R 0 1) ∂Λ
   let T : ℕ → (ℕ → ℕ → E) → ℝ := fun l R =>
     ∑ j : Fin n, if (j : ℕ) = l then e j else f j (R j l)
-  have hT : ∀ m' l, m ≤ m' → l < m' → ∃ g : ({p : Fin m' × Fin m' // p.1 ≠ p.2} → E) → ℝ,
-      Measurable g ∧ ∀ R, T l R = g offDiag[m', R] := fun m' l hm hl =>
+  have hT (m' l) (hm : m ≤ m') (hl : l < m') : ∃ g : ({p : Fin m' × Fin m' // p.1 ≠ p.2} → E) → ℝ,
+      Measurable g ∧ ∀ R, T l R = g offDiag[m', R] :=
     exists_measurable_sum_ite_eq_offDiag (hnm.trans hm) hf e hl
   have hTb : ∀ l R, |T l R| ≤ n * L := fun l R => by
-    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ L fun j _ => ?_).trans
-      (by simp))
+    refine (Finset.abs_sum_le_card_mul_of_abs_le (C := L) _ fun j => ?_).trans_eq (by simp)
     split_ifs
-    · simpa using norm_integral_le_of_norm_le_const (μ := Λ) (f := fun R => f j (R 0 1)) (C := L)
-        (ae_of_all _ fun R => hL j _)
-    · exact hL j _
+    exacts [abs_integral_le_of_forall_abs_le Λ fun R => hL j _, hL j _]
   have hTn : ∀ k R, T (m + k) R = ∑ j : Fin n, f j (R j (m + k)) := fun k R =>
     sum_congr rfl fun j _ => ite_eq_right (by omega)
   obtain ⟨Ψ, hΨ0, hΨs, hΨg, hΨb⟩ := exists_seq_mul_sum_sub hT hTb hΦ hC
@@ -283,10 +307,9 @@ theorem GhirlandaGuerra.integral_compProd_mul_exp_sub_mul_cgf {κ : Kernel Ω (�
     rw [funext hgR]
     exact hg.comp (by fun_prop)
   let F : Ω × (ℕ → X) → X → ℝ := fun w x => ∑ j : Fin n, f j (K (w.2 j) x)
-  have hF : Measurable (uncurry F) := Finset.measurable_sum _ fun j _ => (hf j).comp (hK.comp
-    (show Measurable fun p : (Ω × (ℕ → X)) × X => (p.1.2 j, p.2) by fun_prop))
-  have hFb : ∀ w x, |F w x| ≤ n * L := fun w x =>
-    (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ L fun j _ => hL j _).trans (by simp))
+  have hF : Measurable (uncurry F) := measurable_uncurry_sum_comp hK hf _
+  have hFb : ∀ w x, |F w x| ≤ n * L := fun w x => by
+    simpa using Finset.abs_sum_le_card_mul_of_abs_le _ fun j => hL j (K (w.2 j) x)
   have main := integral_mul_exp_sub_mul_cgf_eq_integral (M := P ⊗ₘ κ) (η := η) hF hFb (n := m)
     (S := fun k w => ∑ l ∈ range (m + k), T l (arr w.2)) (Ψ := fun k w => Ψ k (arr w.2)) (C := C)
     (fun k => Finset.measurable_sum _ fun l hl => ?_)
@@ -302,21 +325,14 @@ theorem GhirlandaGuerra.integral_compProd_mul_exp_sub_mul_cgf {κ : Kernel Ω (�
   · refine (integral_integral_mul_exp_eq_integral_mul_exp hκ hG hK hη hF hFb
       (fun l hl => hT (m + k) l (by omega) hl) hTb (fun w => (hTn k (arr w.2)).symm)
       (fun ω σ y => funext fun x => sum_congr rfl fun j _ => ?_) (hΨg k) (hΨb k) t).trans ?_
-    · have : (j : ℕ) ≠ m + k := by omega
-      simp only [update_of_ne this]
+    · simp only [update_of_ne (show (j : ℕ) ≠ m + k by omega)]
     · simp only [hΨs, add_assoc, arr]
   · -- the Ghirlanda–Guerra identities
     rw [hint _ (hΨm (k + 1))]
     obtain ⟨g, hg, hgR⟩ := hΨg k
-    obtain ⟨R₀⟩ := nonempty_of_isProbabilityMeasure Λ
-    have hc := (abs_nonneg _).trans (hΨb k R₀)
-    refine Eq.trans (integral_congr_ae (ae_of_all _ fun R => ?_))
-      (h.integral_mul_sum_sub_eq_zero (m := m + k) (by omega) hf hL
-        (Ψ := fun x => max (-(C * (m + k).factorial * (2 * (n * L)) ^ k))
-          (min (g x) (C * (m + k).factorial * (2 * (n * L)) ^ k))) (by fun_prop) fun x =>
-        abs_le.2 ⟨le_max_left _ _, max_le (neg_le_self hc) (min_le_right _ _)⟩)
-    have := abs_le.1 (hgR R ▸ hΨb k R)
-    rw [hΨs, hTn, min_eq_left this.2, max_eq_right this.1, hgR]
+    simp only [hΨs, hTn, hgR]
+    exact h.integral_mul_sum_sub_eq_zero_of_forall_offDiag (by omega) hf hL hg
+      fun R => hgR R ▸ hΨb k R
 
 /-- The density `exp (∑_{l < n} F_l - n log ∫ exp F)` of the changed law is measurable. -/
 theorem measurable_exp_sum_sub_mul_cgf (hK : Measurable (uncurry K))
@@ -325,9 +341,7 @@ theorem measurable_exp_sum_sub_mul_cgf (hK : Measurable (uncurry K))
     Measurable fun w : Ω × (ℕ → X) => Real.exp ((∑ l ∈ range n, ∑ j : Fin n,
       if (j : ℕ) = l then e j else f j (K (w.2 j) (w.2 l))) -
         n * cgf (fun x => ∑ j : Fin n, f j (K (w.2 j) x)) (η w) 1) := by
-  have hF : Measurable (uncurry fun (w : Ω × (ℕ → X)) x => ∑ j : Fin n, f j (K (w.2 j) x)) :=
-    Finset.measurable_sum _ fun j _ => (hf j).comp (hK.comp
-      (show Measurable fun p : (Ω × (ℕ → X)) × X => (p.1.2 j, p.2) by fun_prop))
+  have hF := measurable_uncurry_sum_comp (Ω := Ω) hK hf (Fin.val : Fin n → ℕ)
   refine Real.measurable_exp.comp ((Finset.measurable_sum _ fun l _ =>
     Finset.measurable_sum _ fun j _ => ?_).sub ((measurable_cgf_kernel hF 1).const_mul _))
   by_cases hj : (j : ℕ) = l <;> simp only [hj, ite_true, ite_false]
@@ -362,11 +376,10 @@ theorem exp_sum_sub_mul_cgf_eq_div {μ : Measure X} [IsProbabilityMeasure μ]
         (∫ x, Real.exp (∑ j : Fin n, f j (K (σ j) x)) ∂μ) ^ n := by
   have hF : Measurable fun x => ∑ j : Fin n, f j (K (σ j) x) :=
     Finset.measurable_sum _ fun j _ => (hf j).comp (hK.comp measurable_prodMk_left)
-  have hi : Integrable (fun x => Real.exp (1 * ∑ j : Fin n, f j (K (σ j) x))) μ := by
-    change 1 ∈ integrableExpSet (fun x => ∑ j : Fin n, f j (K (σ j) x)) μ
-    rw [integrableExpSet_eq_univ_of_ae_abs_le hF.aemeasurable (C := n * L) (ae_of_all _ fun x =>
-      (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ L fun j _ => hL j _).trans (by simp)))]
-    trivial
+  have hi : Integrable (fun x => Real.exp (1 * ∑ j : Fin n, f j (K (σ j) x))) μ :=
+    integrable_exp_mul_of_mem_Icc hF.aemeasurable (a := -(n * L)) (b := n * L) <|
+      ae_of_all _ fun x => abs_le.1 (by
+        simpa using Finset.abs_sum_le_card_mul_of_abs_le _ fun j => hL j (K (σ j) x))
   rw [Real.exp_sub, Real.exp_natCast_mul, exp_cgf hi, Finset.sum_range]
   simp only [mgf, one_mul, Fin.ext_iff]
 
@@ -383,9 +396,8 @@ theorem measurable_exp_sum_div_integral_exp_pow
   have hZ : Measurable fun p : Ω × (Fin n → X) => ∫ x, Real.exp (∑ j, f j (K (p.2 j) x)) ∂G p.1 :=
     (StronglyMeasurable.integral_kernel_prod_right' (κ := ν)
       (f := fun p => Real.exp (∑ j, f j (K (p.1.2 j) p.2)))
-      (Real.measurable_exp.comp (Finset.measurable_sum _ fun j _ => (hf j).comp (hK.comp
-        (show Measurable fun p : (Ω × (Fin n → X)) × X => (p.1.2 j, p.2) by
-          fun_prop)))).stronglyMeasurable).measurable
+      (Real.measurable_exp.comp
+        (measurable_uncurry_sum_comp hK hf fun j => j)).stronglyMeasurable).measurable
   refine (Real.measurable_exp.comp (Finset.measurable_sum _ fun l _ =>
     Finset.measurable_sum _ fun j _ => ?_)).div (hZ.pow_const n)
   by_cases hj : j = l <;> simp only [hj, ite_true, ite_false]

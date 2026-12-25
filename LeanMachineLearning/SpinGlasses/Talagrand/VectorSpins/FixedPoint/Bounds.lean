@@ -31,9 +31,8 @@ variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
 /-- **The Frobenius bounds of Eq. (1.382) for the fixed point.**  If `q` and `ρ` satisfy the
 replica-symmetric equations (1.372)--(1.373) for a random log-density `e ω` and spins with
 `∑ᵤ ξᵤ² ≤ r`, then `∑ᵤᵥ qᵤᵥ² ≤ r²` and `∑ᵤᵥ ρᵤᵥ² ≤ r²`. -/
-theorem sum_sq_skVectorFixedPoint_le {D : Type*} [Fintype D] (μ : Measure α) [IsProbabilityMeasure
-  μ]
-    (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ} (hr : 0 ≤ r)
+theorem sum_sq_skVectorFixedPoint_le {D : Type*} [Fintype D] (μ : Measure α)
+    [IsProbabilityMeasure μ] (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ}
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (q ρ : D → D → ℝ)
     {P : Measure Ω} [IsProbabilityMeasure P] {e : Ω → α → ℝ}
     (hE : ∀ ω, Integrable (fun a => Real.exp (e ω a)) μ)
@@ -42,82 +41,44 @@ theorem sum_sq_skVectorFixedPoint_le {D : Type*} [Fintype D] (μ : Measure α) [
     (hq : ∀ u v, q u v = ∫ ω, (∫ a, ξ a u ∂(μ.tilted (e ω))) *
       (∫ a, ξ a v ∂(μ.tilted (e ω))) ∂P) :
     (∑ u, ∑ v, q u v ^ 2 ≤ r ^ 2) ∧ (∑ u, ∑ v, ρ u v ^ 2 ≤ r ^ 2) := by
-  have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
-  have hξξ : ∀ a u v, |ξ a u * ξ a v| ≤ r := fun a u v =>
-    abs_spin_mul_le ξ hr hbound a a u v
-  have hξm2 : ∀ u v, Measurable fun a => ξ a u * ξ a v := fun u v =>
-    (hξ u).mul (hξ v)
-  -- pointwise (in `ω`) Jensen bounds for the Gibbs measure
-  have hG : ∀ ω, ∑ u, (∫ a, ξ a u ∂(μ.tilted (e ω))) ^ 2 ≤ r := fun ω => by
-    refine (sum_sq_integral_tilted_le (hE ω) (fun u a => ξ a u) hξ (M := Real.sqrt r)
-      fun u a => hξb a u).trans ?_
-    have := isProbabilityMeasure_tilted (hE ω)
-    calc ∫ a, ∑ u, ξ a u ^ 2 ∂(μ.tilted (e ω)) ≤ ∫ _a, r ∂(μ.tilted (e ω)) :=
-          integral_mono_of_nonneg (Filter.Eventually.of_forall fun a =>
-            Finset.sum_nonneg fun u _ => sq_nonneg _) (integrable_const r)
-            (Filter.Eventually.of_forall hbound)
-      _ = r := by simp
-  have hH : ∀ ω, ∑ uv : D × D, (∫ a, ξ a uv.1 * ξ a uv.2 ∂(μ.tilted (e ω))) ^ 2 ≤
-      r ^ 2 := fun ω => by
-    refine (sum_sq_integral_tilted_le (ι := D × D) (hE ω)
-      (fun (uv : D × D) a => ξ a uv.1 * ξ a uv.2)
-      (fun uv => hξm2 uv.1 uv.2) (M := r) fun uv a => hξξ a uv.1 uv.2).trans ?_
-    have := isProbabilityMeasure_tilted (hE ω)
-    calc ∫ a, ∑ uv : D × D, (ξ a uv.1 * ξ a uv.2) ^ 2 ∂(μ.tilted (e ω))
-        ≤ ∫ _a, r ^ 2 ∂(μ.tilted (e ω)) := by
-          refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun a =>
-            Finset.sum_nonneg fun uv _ => sq_nonneg _) (integrable_const _)
-            (Filter.Eventually.of_forall fun a => ?_)
-          beta_reduce
-          rw [Fintype.sum_prod_type]
-          exact sum_sum_sq_spin_mul_le ξ hbound a a
-      _ = r ^ 2 := by simp
-  set g : D → Ω → ℝ := fun u ω => ∫ a, ξ a u ∂(μ.tilted (e ω)) with hg
-  have hgm : ∀ u, Measurable (g u) := fun u => measurable_integral_tilted hEm (hξ u)
-  have hgb : ∀ u ω, |g u ω| ≤ Real.sqrt r := fun u ω =>
-    abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _) (fun a => hξb a u)
-  set H : D × D → Ω → ℝ := fun uv ω => ∫ a, ξ a uv.1 * ξ a uv.2 ∂(μ.tilted (e ω))
-    with hHdef
-  have hHm : ∀ uv, Measurable (H uv) := fun uv => measurable_integral_tilted hEm (hξm2 uv.1 uv.2)
-  have hHb : ∀ uv ω, |H uv ω| ≤ r := fun uv ω =>
-    abs_integral_tilted_le_of_forall_abs_le hr (fun a => hξξ a uv.1 uv.2)
-  constructor
-  · have h1 := sum_sq_integral_le (ι := D × D) (P := P) (fun uv ω => g uv.1 ω * g uv.2 ω)
-      (fun uv => (hgm uv.1).mul (hgm uv.2)) (M := r) fun uv ω => by
-        rw [abs_mul]
-        calc |g uv.1 ω| * |g uv.2 ω| ≤ Real.sqrt r * Real.sqrt r :=
-              mul_le_mul (hgb _ ω) (hgb _ ω) (abs_nonneg _) (Real.sqrt_nonneg _)
-          _ = r := Real.mul_self_sqrt hr
-    refine le_trans (le_of_eq ?_) (h1.trans ?_)
-    · rw [Fintype.sum_prod_type]
-      exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by rw [hq u v]
-    · have hpt : ∀ ω, ∑ uv : D × D, (g uv.1 ω * g uv.2 ω) ^ 2 ≤ r ^ 2 := fun ω => by
-        rw [Fintype.sum_prod_type]
-        exact sum_sum_sq_spin_mul_le (fun ω u => g u ω) hG ω ω
-      calc ∫ ω, ∑ uv : D × D, (g uv.1 ω * g uv.2 ω) ^ 2 ∂P ≤ ∫ _ω, r ^ 2 ∂P :=
-            integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω =>
-              Finset.sum_nonneg fun uv _ => sq_nonneg _) (integrable_const _)
-              (Filter.Eventually.of_forall hpt)
-        _ = r ^ 2 := by simp
-  · have h1 := sum_sq_integral_le (ι := D × D) (P := P) H hHm (M := r) hHb
-    refine le_trans (le_of_eq ?_) (h1.trans ?_)
-    · rw [Fintype.sum_prod_type]
-      exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by rw [hρ u v]
-    · calc ∫ ω, ∑ uv : D × D, H uv ω ^ 2 ∂P ≤ ∫ _ω, r ^ 2 ∂P :=
-            integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω =>
-              Finset.sum_nonneg fun uv _ => sq_nonneg _) (integrable_const _)
-              (Filter.Eventually.of_forall hH)
-        _ = r ^ 2 := by simp
+  have hprob (ω : Ω) : IsProbabilityMeasure (μ.tilted (e ω)) := isProbabilityMeasure_tilted (hE ω)
+  have hm (u v : D) : Measurable fun a => ξ a u * ξ a v := (hξ u).mul (hξ v)
+  -- Jensen's inequality, first for the Gibbs average at fixed `ω`, then for the average over `ω`
+  have hG (ω : Ω) : ∑ u, (∫ a, ξ a u ∂(μ.tilted (e ω))) ^ 2 ≤ r :=
+    sum_sq_integral_le_of_forall_sum_sq_le hξ hbound
+  have hξ₂ (a : α) : ∑ j : D × D, (ξ a j.1 * ξ a j.2) ^ 2 ≤ r ^ 2 := by
+    rw [Fintype.sum_prod_type]
+    exact sum_sum_sq_spin_mul_le ξ hbound a a
+  have hH (ω : Ω) : ∑ j : D × D, (∫ a, ξ a j.1 * ξ a j.2 ∂(μ.tilted (e ω))) ^ 2 ≤ r ^ 2 :=
+    sum_sq_integral_le_of_forall_sum_sq_le (fun j : D × D => hm j.1 j.2) hξ₂
+  have hJ (f : D × D → Ω → ℝ) (hfm : ∀ j, Measurable (f j)) (hf : ∀ ω, ∑ j, f j ω ^ 2 ≤ r ^ 2) :
+      ∑ u, ∑ v, (∫ ω, f (u, v) ω ∂P) ^ 2 ≤ r ^ 2 :=
+    (Fintype.sum_prod_type fun j => (∫ ω, f j ω ∂P) ^ 2).symm.trans_le
+      (sum_sq_integral_le_of_forall_sum_sq_le hfm hf)
+  have hI {g : α → ℝ} (hg : Measurable g) : Measurable fun ω => ∫ a, g a ∂(μ.tilted (e ω)) :=
+    measurable_integral_tilted hEm hg
+  have hG₂ (ω : Ω) :
+      ∑ j : D × D, ((∫ a, ξ a j.1 ∂(μ.tilted (e ω))) * ∫ a, ξ a j.2 ∂(μ.tilted (e ω))) ^ 2 ≤
+        r ^ 2 := by
+    rw [Fintype.sum_prod_type]
+    exact sum_sum_sq_spin_mul_le (fun ω u => ∫ a, ξ a u ∂(μ.tilted (e ω))) hG ω ω
+  have hI₂ (j : D × D) : Measurable fun ω =>
+      (∫ a, ξ a j.1 ∂(μ.tilted (e ω))) * ∫ a, ξ a j.2 ∂(μ.tilted (e ω)) :=
+    (hI (hξ j.1)).mul (hI (hξ j.2))
+  simp only [hq, hρ]
+  have h₁ := hJ _ hI₂ hG₂
+  have h₂ := hJ _ (fun j => hI (hm j.1 j.2)) hH
+  exact ⟨h₁, h₂⟩
 
 omit [MeasurableSpace Ω] in
 /-- The decoupled log-density has an integrable exponential and is jointly measurable. -/
 theorem integrable_exp_skVectorFieldExponent {D : Type*} [Fintype D] (μ : Measure α)
     [IsProbabilityMeasure μ] (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ}
-    (hr : 0 ≤ r) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (β : ℝ) (ρ q : D → D → ℝ) (y : D → ℝ) :
+    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (β : ℝ) (ρ q : D → D → ℝ) (y : D → ℝ) :
     Integrable (fun a => Real.exp (skVectorFieldExponent ξ β ρ q y a)) μ := by
   have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
   have hξξ : ∀ a u v, |ξ a u * ξ a v| ≤ r := fun a u v =>
-    abs_spin_mul_le ξ hr hbound a a u v
+    abs_spin_mul_le ξ hbound a a u v
   have hm : Measurable fun a => skVectorFieldExponent ξ β ρ q y a :=
     (Finset.measurable_sum _ fun u _ => (hξ u).const_mul _).add
       (measurable_const.mul (Finset.measurable_sum _ fun u _ => Finset.measurable_sum _
@@ -151,9 +112,9 @@ theorem sum_sq_skVectorFixedPoint_field_le {d : ℕ} (μ : Measure α) [IsProbab
       (skVectorFieldExponent ξ β ρ q (fun w => Y w ω)))) *
       (∫ a, ξ a v ∂(μ.tilted (skVectorFieldExponent ξ β ρ q (fun w => Y w ω)))) ∂P) :
     (∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2) ∧ (∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2) :=
-  sum_sq_skVectorFixedPoint_le μ ξ hξ (Nat.cast_nonneg d) hbound q ρ
+  sum_sq_skVectorFixedPoint_le μ ξ hξ hbound q ρ
     (e := fun ω => skVectorFieldExponent ξ β ρ q (fun w => Y w ω))
-    (fun ω => integrable_exp_skVectorFieldExponent μ ξ hξ (Nat.cast_nonneg d) hbound β ρ q _)
+    (fun ω => integrable_exp_skVectorFieldExponent μ ξ hξ hbound β ρ q _)
     (by
       simp only [skVectorFieldExponent_def]
       exact (Finset.measurable_sum _ fun u _ => ((hYm u).comp measurable_fst).mul

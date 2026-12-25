@@ -8,14 +8,16 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.TripleSum
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureContinuity
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureOfField
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormulaW
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpDerivativeAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureAssembly
-public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 
 /-!
 # Theorem 5.5.8: the free energy and the replica symmetric formula
@@ -24,12 +26,26 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5, proof of Theorem 5.5.8.  The repo
 the book's `N`.  Writing `p_{N,M} = p_{N,M,1} = p_{N,M,0} + ∫_0^1 ∂_s p_{N,M,s} ds`, the book
 reduces (5.104) to (5.105), `|∂_s p_{N,M,s} + (r/2)(1 - q)| ≤ K/√N`, which follows from the
 derivative formula
-`∂_s p_{N,M,s} = -(r/2)(1 - q) - (1/2) ν_s((R₁₂ - q)(T - r))` and the Cauchy-Schwarz inequality once
-`ν_s((R₁₂ - q)²) ≤ K/N` is known for the interpolating system.  The last bound ("one then extends
-(5.83) to the interpolating system") is `exists_integral_interpAvg_overlap_sq_le`.
+`∂_s p_{N,M,s} = I + II = -(r/2)(1 - q) - (1/2) ν_s((R₁₂ - q)(T - r))` for `0 < s < 1` and the
+Cauchy-Schwarz inequality once `ν_s((R₁₂ - q)²) ≤ K/N` is known for the interpolating system.  The
+last bound ("one then extends (5.83) to the interpolating system") is
+`exists_integral_interpAvg_overlap_sq_le`.
+
+In the derivative formula `T` is the two-replica product `interpPairProduct`,
+`I = -(1/2) ν_s((R₁₂ - q) T)` comes from Gaussian integration by parts in the field
+(`FieldInterpolation/InterpolatingFieldStein.lean`), and `II = -(r/2)(1 - ν_s(R₁₂))` from Gaussian
+integration by parts in the external field
+(`FieldInterpolation/InterpolatingExternalFieldStein.lean`). The formula itself is
+`hasDerivAt_interpPressure_eq` (`FieldInterpolation/InterpolatingPressureDerivative.lean`); its form
+for a general field energy, `hasDerivAt_interpPressure_of_field`, is in
+`FieldInterpolation/InterpolatingPressureOfField.lean`.
 
 ## Main declarations
 
+* `SpinGlasses.interpPairProduct_eq`: for `V = pairFieldEnergy ((N+1)⁻¹) u` the sum
+  `(N+1)⁻¹ ∑_k ∂_kV ∂_kV` of two replicas is `interpPairProduct`;
+* `SpinGlasses.hasDerivAt_interpPressure`: **the derivative of `s ↦ p_{N,M,s}`** for the
+  two-body energy of (5.11), the regrouped form used in (5.105);
 * `SpinGlasses.abs_interpPairProduct_le`: `|T| ≤ α³ D²`;
 * `SpinGlasses.abs_integral_interp_overlap_mul_le`: the Cauchy-Schwarz step of (5.105);
 * `SpinGlasses.abs_pFree_sub_interpPressure_zero_add_le_of_abs_le`: the mean value step from a
@@ -41,10 +57,58 @@ derivative formula
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Set Function Finset
-open scoped SpinGlasses.FreeEnergyNotation SpinGlasses.FieldEnergyNotation
+open MeasureTheory ProbabilityTheory Function Finset Set
+open scoped NNReal SpinGlasses.FreeEnergyNotation SpinGlasses.FieldEnergyNotation
 
 namespace SpinGlasses
+
+/-! ### The derivative of the interpolating pressure -/
+
+section InterpolatingPressure
+
+variable {N M : ℕ}
+
+/-- For the two-body energy `pairFieldEnergy ((N+1)⁻¹) u`, the sum
+`(N+1)⁻¹ ∑_k ∂_kV(S¹) ∂_kV(S²)` of the products of partial derivatives of the two replicas is the
+three-index sum `interpPairProduct` of (5.105). -/
+theorem interpPairProduct_eq (w : ℝ → ℝ → ℝ) (q s : ℝ) (ω : InterpDisorder N M)
+    (τ : Fin 2 → InterpState N M) :
+    interpPairProduct N M w q s ω τ = 1 / ((N : ℝ) + 1) * ∑ k : Fin M,
+      pairFieldPartial (1 / ((N : ℝ) + 1)) w k (interpField N M q s ω (τ 0)) *
+        pairFieldPartial (1 / ((N : ℝ) + 1)) w k (interpField N M q s ω (τ 1)) := by
+  simp only [interpPairProduct, pairFieldPartial_def]
+  rw [show (1 / ((N : ℝ) + 1)) ^ 3 = (1 / ((N : ℝ) + 1)) * (1 / ((N : ℝ) + 1)) ^ 2 by ring,
+    mul_assoc]
+  refine congrArg _ ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [mul_mul_mul_comm, Finset.sum_mul_sum]
+  ring
+
+/-- **The derivative of the interpolating pressure** (Theorem 5.5.8, end of the first paragraph of
+the proof). For the two-body energy `pairFieldEnergy ((N+1)⁻¹) u` of (5.11), `0 < s < 1`,
+`q ∈ [0, 1]` and `r ≥ 0`,
+`∂p_{N,M,s}/∂s = -(r/2)(1 - q) - (1/2) ν_s((R₁₂ - q)(T - r))`, where `ν_s` is the average
+`𝔼ᵢ⟨·⟩` of two replicas and `T = interpPairProduct` is the three-index sum of (5.105). Here
+`-(1/2) ν_s((R₁₂ - q) T)` comes from Gaussian integration by parts in the field and
+`-(r/2)(1 - ν_s(R₁₂))` from that in the external field. No symmetry of `u` is needed: the
+second partial of `u` is `w(y, x)` by `PairPotential.hasFDerivAt`. -/
+theorem hasDerivAt_interpPressure {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ}
+    (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) (N M : ℕ) {q : ℝ}
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) {r : ℝ} (hr : 0 ≤ r) {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
+    HasDerivAt (fun s' : ℝ => interpPressure N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r s')
+      (-(r / 2) * (1 - q) - 1 / 2 *
+        𝔼ᵢ⟨((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
+            (interpPairProduct N M w q s ω τ - r)⟩[N, M, ω, τ;
+          pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s]) s := by
+  have h := hasDerivAt_interpPressure_of_field (N := N)
+    (hu.toPairPotential.toField (M := M) (1 / ((N : ℝ) + 1))) hq hr hs
+  simp_rw [← interpPairProduct_eq] at h
+  exact h
+
+end InterpolatingPressure
+
+/-! ### The proof of Theorem 5.5.8 -/
 
 /-- The three-index sum `T` of (5.105) is at most `(M / (N + 1))³ D²` in absolute value when
 `|w| ≤ D`: there are at most `M³` terms, each bounded by `D²`, times `(N + 1)⁻³`. -/
@@ -229,18 +293,13 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
   have h91 := H1' (N := N) (M := M) (by rw [← hα]; exact hc9) q
   rw [← hα] at h91
   have hV := hP.toField (M := M) (1 / ((N : ℝ) + 1))
-  have h8 : α ^ 3 ≤ 8 := by
-    have := pow_le_pow_left₀ hαM hα2 3
-    norm_num at this
-    exact this
+  have h8 : α ^ 3 ≤ 8 := (pow_le_pow_left₀ hαM hα2 3).trans_eq (by norm_num)
   have hC0 : 0 ≤ 2 * (α ^ 3 * D ^ 2) := by positivity
-  have hT : ∀ (s : ℝ) (ω : InterpDisorder N M) (τ : Fin 2 → InterpState N M),
-      |interpPairProduct N M w q s ω τ - r| ≤ 2 * (α ^ 3 * D ^ 2) := fun s ω τ => by
-    have h1 := abs_interpPairProduct_le hP.abs_partial_le N M q s ω τ
-    rw [← hα] at h1
-    refine (abs_sub _ _).trans ?_
-    rw [abs_of_nonneg hr0]
-    linarith
+  have hT (s : ℝ) (ω : InterpDisorder N M) (τ : Fin 2 → InterpState N M) :
+      |interpPairProduct N M w q s ω τ - r| ≤ 2 * (α ^ 3 * D ^ 2) := by
+    rw [two_mul, hα]
+    exact (abs_sub _ _).trans (add_le_add (abs_interpPairProduct_le hP.abs_partial_le N M q s ω τ)
+      ((abs_of_nonneg hr0).trans_le (hα ▸ hrle)))
   have hsq : 0 < √((N : ℝ) + 1) := Real.sqrt_pos.2 hℓ
   have hmain :
       |pFree[N, M, u] - interpPressure N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r 0 +
@@ -254,13 +313,8 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
     exact mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right h8 (sq_nonneg D)) (Real.sqrt_nonneg _)
   rw [interpPressure_zero hV.measurable hV.abs_le q r] at hmain
-  have e : pFree[N, M, u] - (Wfun[u, α, q] - r / 2 * (1 - q) +
-      ∫ z : ℝ, Real.log (Real.cosh (z * √r)) ∂gaussianReal 0 1 + Real.log 2) =
-      (pFree[N, M, u] - (Real.log 2 + (∫ z, Real.log (Real.cosh (z * √r)) ∂gaussianReal 0 1) +
-        pStar[N, M, u, q]) + r / 2 * (1 - q)) + (pStar[N, M, u, q] - Wfun[u, α, q]) := by ring
-  rw [e]
-  refine (abs_add_le _ _).trans ?_
   rw [add_div]
-  exact (add_le_add hmain h91).trans_eq (add_comm _ _)
+  rw [abs_le] at h91 hmain ⊢
+  constructor <;> linarith [h91.1, h91.2, hmain.1, hmain.2]
 
 end SpinGlasses

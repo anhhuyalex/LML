@@ -35,6 +35,43 @@ open scoped BigOperators
 
 namespace SpinGlasses
 
+/-- The integrand of the derivative of `𝔼 Z_s^t` is at least its part without the overlap term
+`Q ≥ 0`, because `Q` has the factor `t N (1 - t) ≥ 0`. -/
+private theorem mul_exp_le_real_moment_integrand (β q : ℝ) {t n Q E : ℝ} (hn : 0 < n)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hQ : 0 ≤ Q) (hE : 0 ≤ E) :
+    β ^ 2 / 2 * (t * n) * (-(1 - q) ^ 2 + t * q ^ 2 + t / n) * E ≤
+      β ^ 2 / 2 * (t * n * E * (Q - (1 - q) ^ 2) -
+        n⁻¹ * ((t * n) ^ 2 * E) * (Q - q ^ 2 - n⁻¹)) := by
+  have hd : β ^ 2 / 2 * (t * n * E * (Q - (1 - q) ^ 2) -
+      n⁻¹ * ((t * n) ^ 2 * E) * (Q - q ^ 2 - n⁻¹)) -
+      β ^ 2 / 2 * (t * n) * (-(1 - q) ^ 2 + t * q ^ 2 + t / n) * E =
+      β ^ 2 / 2 * (t * n * (1 - t)) * (Q * E) := by
+    field_simp
+    ring
+  have : 0 ≤ β ^ 2 / 2 * (t * n * (1 - t)) * (Q * E) :=
+    mul_nonneg (mul_nonneg (by positivity) (mul_nonneg (by positivity) (sub_nonneg.2 ht1)))
+      (mul_nonneg hQ hE)
+  linarith only [hd, this]
+
+/-- The decoupled endpoint of the path of `𝔼 Z_s^t` is the `N`-th power of a one-dimensional
+integral. -/
+private theorem integral_exp_mul_log_two_add_mean_log_cosh {N : ℕ} (hN : 0 < N) (t w h : ℝ) :
+    ∫ z : Fin N → ℝ, Real.exp (t * N * (Real.log 2 + (N : ℝ)⁻¹ * ∑ i,
+        Real.log (Real.cosh (w * z i + h)))) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
+      (2 ^ t * ∫ z : ℝ, Real.cosh (w * z + h) ^ t ∂(gaussianReal 0 1)) ^ N := by
+  have hN0 : (N : ℝ) ≠ 0 := by positivity
+  refine Eq.trans ?_ (by simpa only [Fintype.card_fin] using
+    integral_prod_two_mul_cosh_rpow_pi (ι := Fin N) (m := 0) (v := 1) t w h)
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  have hpos (i : Fin N) : 0 < 2 * Real.cosh (w * z i + h) := mul_pos two_pos (Real.cosh_pos _)
+  beta_reduce
+  rw [Real.rpow_def_of_pos (Finset.prod_pos fun i _ => hpos i),
+    Real.log_prod fun i _ => (hpos i).ne']
+  congr 1
+  simp only [Real.log_two_mul_cosh, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
+  field_simp
+
 /-- **Guerra-type bound for real moments.**  For `N ≥ 1`, `q ≥ 0` and `0 < t ≤ 1`,
 `𝔼 Z_N^t ≤ (2^t 𝔼 cosh^t(β √q z + h))^N exp ((β² t N / 4)((1 - q)² - t q² - t / N))`,
 that is `N⁻¹ log 𝔼 Z_N^t ≤ t log 2 + log 𝔼 cosh^t(β √q z + h) + (β² t / 4)((1 - q)² - t q²) -
@@ -53,79 +90,36 @@ theorem sk_real_moment_guerra_bound {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq : 
         (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := ⟨_, rfl⟩
   set κ : ℝ := β ^ 2 * t * N / 2 * ((1 - q) ^ 2 - t * q ^ 2 - t / N) with hκ
   -- `ψ' ≥ -κ sin cos ψ` on `[0, π/2]`
-  have hlow : ∀ s, ∃ d, HasDerivAt ψ d s ∧ (s ∈ Set.Icc 0 (Real.pi / 2) →
-      -(κ * (Real.sin s * Real.cos s)) * ψ s ≤ d) := fun s => by
+  have hgron := Real.le_exp_half_mul_of_neg_mul_le_deriv (φ := ψ) (K := κ) fun s => by
     obtain ⟨hd, hint1, hint2⟩ := hder s
     refine ⟨_, hψ ▸ hd, fun hs => ?_⟩
-    have hsin : 0 ≤ Real.sin s := Real.sin_nonneg_of_nonneg_of_le_pi hs.1
-      (hs.2.trans (by linarith [Real.pi_pos]))
-    have hcos : 0 ≤ Real.cos s := Real.cos_nonneg_of_mem_Icc
-      ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩
-    have hsc : 0 ≤ Real.sin s * Real.cos s := mul_nonneg hsin hcos
-    -- the integrand dominates its `Q = 0` part
-    have hQ0 (ω) : 0 ≤ Q s ω := by
-      rw [hQ]
-      exact integral_nonneg fun σ => sq_nonneg _
+    obtain ⟨hsin, hcos⟩ := Real.sin_nonneg_and_cos_nonneg_of_mem_Icc hs
     have hI : β ^ 2 / 2 * (t * N) * (-(1 - q) ^ 2 + t * q ^ 2 + t / N) * ψ s ≤
         ∫ ω, β ^ 2 / 2 * (t * N * Real.exp (t * N * A s ω) * (Q s ω - (1 - q) ^ 2) -
           (N : ℝ)⁻¹ * ((t * N) ^ 2 * Real.exp (t * N * A s ω)) * (Q s ω - q ^ 2 - (N : ℝ)⁻¹))
           ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
             (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
       rw [hψ, ← integral_const_mul]
-      refine integral_mono (hint2.const_mul _) hint1 fun ω => ?_
-      have hd : β ^ 2 / 2 * (t * N * Real.exp (t * N * A s ω) * (Q s ω - (1 - q) ^ 2) -
-          (N : ℝ)⁻¹ * ((t * N) ^ 2 * Real.exp (t * N * A s ω)) * (Q s ω - q ^ 2 - (N : ℝ)⁻¹)) -
-          β ^ 2 / 2 * (t * N) * (-(1 - q) ^ 2 + t * q ^ 2 + t / N) * Real.exp (t * N * A s ω) =
-          β ^ 2 / 2 * (t * N * (1 - t)) * (Q s ω * Real.exp (t * N * A s ω)) := by
-        field_simp
-        ring
-      have : 0 ≤ β ^ 2 / 2 * (t * N * (1 - t)) * (Q s ω * Real.exp (t * N * A s ω)) :=
-        mul_nonneg (mul_nonneg (by positivity) (mul_nonneg (by positivity) (by linarith)))
-          (mul_nonneg (hQ0 ω) (Real.exp_pos _).le)
-      simp only
-      linarith
+      refine integral_mono (hint2.const_mul _) hint1 fun ω =>
+        mul_exp_le_real_moment_integrand β q (Nat.cast_pos.2 hN) ht0.le ht1 ?_ (Real.exp_pos _).le
+      rw [hQ]
+      exact integral_nonneg fun σ => sq_nonneg _
     rw [integral_const_mul] at hI
-    have := mul_le_mul_of_nonneg_left hI hsc
+    have := mul_le_mul_of_nonneg_left hI (mul_nonneg hsin hcos)
     rw [hκ]
-    nlinarith [this]
-  -- Grönwall along the path, for the reversed function `s ↦ ψ (π/2 - s)`
-  have hgron := Real.le_exp_mul_sin_sq_of_exists_hasDerivAt (φ := fun s => ψ (Real.pi / 2 - s))
-    (K := κ) (fun s => by
-      obtain ⟨d, hd, hlow'⟩ := hlow (Real.pi / 2 - s)
-      refine ⟨-d, hd.comp_const_sub _ _, fun hs => ?_⟩
-      have := hlow' ⟨by linarith [hs.2], by linarith [hs.1]⟩
-      rw [Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub] at this
-      nlinarith [this])
-    (s := Real.pi / 2) ⟨by positivity, le_rfl⟩
-  simp only [sub_self, sub_zero, Real.sin_pi_div_two, one_pow, mul_one] at hgron
+    linarith only [this]
   have hψ0 : ψ 0 = ∫ g : FinPairs N → ℝ,
       (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ t
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
     rw [hψ]
     refine (h0.trans (integral_congr_ae (ae_of_all _ fun g => ?_)))
-    have hZ : ∑ σ : Fin N → ℤˣ, Real.exp (F g σ + h * ∑ i, ((σ i : ℤ) : ℝ)) =
-        ∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ) :=
-      Finset.sum_congr rfl fun σ _ => by rw [skGibbsEnergy_def, hF]
-    simp only
-    rw [hZ, skPartition_rpow_eq_exp_mul_log N β h t g]
-    congr 1
-    field_simp
+    beta_reduce
+    rw [skPartition_rpow_eq_exp_mul_log N β h t g]
+    simp only [skGibbsEnergy_def, hF, mul_assoc t, mul_inv_cancel_left₀ hN0]
   have hψπ : ψ (Real.pi / 2) = (2 ^ t * ∫ z : ℝ, Real.cosh (β * Real.sqrt q * z + h) ^ t
       ∂(gaussianReal 0 1)) ^ N := by
     rw [hψ]
-    refine (hπ.trans ?_).trans (by
-      simpa only [Fintype.card_fin] using integral_prod_two_mul_cosh_rpow_pi (ι := Fin N)
-        (m := 0) (v := 1) t (β * Real.sqrt q) h)
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    beta_reduce
-    have hpos : 0 < ∏ i, 2 * Real.cosh (β * Real.sqrt q * z i + h) :=
-      Finset.prod_pos fun i _ => mul_pos two_pos (Real.cosh_pos _)
-    rw [Real.rpow_def_of_pos hpos, Real.log_prod fun i _ => (mul_pos two_pos
-      (Real.cosh_pos _)).ne']
-    congr 1
-    simp only [Real.log_two_mul_cosh, Finset.sum_add_distrib,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    field_simp
+    exact hπ.trans (integral_exp_mul_log_two_add_mean_log_cosh hN t _ h)
   rw [← hψ0, ← hψπ]
   refine hgron.trans_eq ?_
   rw [mul_comm, hκ]

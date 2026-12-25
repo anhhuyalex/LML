@@ -6,10 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
-public import TauCeti.Probability.McDiarmid.Basic
 
 /-!
 # An upper bound for the number of solutions of the Ising perceptron
@@ -100,22 +100,11 @@ theorem hasSubgaussianMGF_perceptronFreeEnergy_sub_integral {N : ℕ} (M : ℕ)
     HasSubgaussianMGF (fun x => perceptronFreeEnergy f x -
       ∫ y, perceptronFreeEnergy f y ∂Measure.pi fun _ : Fin M => ν) v
       (Measure.pi fun _ : Fin M => ν) := by
-  have hK0 : 0 ≤ K := (abs_nonneg _).trans (hK 0)
-  have h := TauCeti.Probability.hasSubgaussianMGF_of_bounded_differences (fun _ : Fin M => ν)
-    (fun x => perceptronFreeEnergy f x) (measurable_perceptronFreeEnergy hf) (fun _ => 2 * K)
-    fun i x x' hx => by
-      simp only [perceptronFreeEnergy_eq_log_sum_exp, add_comm (-Real.log (2 ^ N))]
-      refine abs_log_sum_exp_sub_le_of_forall _ _ _ fun σ => ?_
-      rw [← Finset.sum_sub_distrib, Finset.sum_eq_single i (fun j _ hj => by rw [hx j hj, sub_self])
-        (by simp), two_mul]
-      exact (abs_sub _ _).trans (add_le_add (hK _) (hK _))
-  refine h.mono ?_
-  rw [← NNReal.coe_le_coe]
-  refine le_of_eq_of_le ?_ hv
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  push_cast
-  rw [Real.coe_toNNReal _ (by positivity : 0 ≤ 2 * K)]
-  ring
+  have h := hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral (μ := fun _ : Fin M => ν)
+    (C := fun _ => K) (g := fun _ (σ : Fin N → ℤˣ) x => f patternField[N, σ, x]) (v := v)
+    (fun _ σ => hf.comp (by fun_prop)) (fun _ _ _ => hK _) (fun _ => -Real.log (2 ^ N))
+    (by simpa using hv)
+  simpa only [perceptronFreeEnergy_eq_log_sum_exp] using h
 
 /-- **Exponential concentration of the free energy** for a bounded activation function and
 independent patterns with any law. -/

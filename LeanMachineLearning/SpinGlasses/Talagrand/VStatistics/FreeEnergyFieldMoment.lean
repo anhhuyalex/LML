@@ -14,8 +14,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 /-!
 # The second moment of the auxiliary V-statistics field
 
-* `SpinGlasses.isProbabilityMeasure_pi_tilted_pairFieldEnergy`: the Gibbs laws of the auxiliary
-  system are probability measures;
 * `SpinGlasses.integral_integral_sq_empiricalField_le`: the empirical field has squared error at
   most `8 c D` around a fixed point of the field operator;
 * `SpinGlasses.integral_integral_sq_empiricalField_sub_fieldFixedPoint_le`: Talagrand (5.98),
@@ -25,22 +23,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Finset Set
-open scoped SpinGlasses.StdGaussianNotation
+open scoped SpinGlasses.FreeEnergyNotation SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
-
-/-- The Gibbs laws of the auxiliary system are probability measures: for a jointly measurable
-bounded `u`, the energy `pairFieldEnergy c u` of `θ_k = √q z_k + √(1-q) ξ_k` is bounded. -/
-theorem isProbabilityMeasure_pi_tilted_pairFieldEnergy {u : ℝ → ℝ → ℝ} {D : ℝ} {m : ℕ}
-    (hum : Measurable (Function.uncurry u)) (hu : ∀ x y, |u x y| ≤ D) (c q : ℝ) (z : Fin m → ℝ) :
-    IsProbabilityMeasure ((Measure.pi fun _ : Fin m => γ).tilted
-      fun ξ => pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k) :=
-  isProbabilityMeasure_tilted_of_ae_le
-    ((measurable_pairFieldSum hum c univ measurable_pi_apply).comp
-      (measurable_pi_iff.mpr fun k => by fun_prop)).aemeasurable
-    (ae_of_all _ fun ξ => (le_abs_self _).trans (by
-      simpa only [pairFieldEnergy_def, card_univ, Fintype.card_fin] using
-        abs_pairFieldSum_le (c := c) hu (univ : Finset (Fin m)) _))
 
 /-- **Talagrand (5.99) with the last constraint split off.** The Gibbs second moment of the
 auxiliary empirical field around `g` is at most the cavity term, in which the fresh constraint
@@ -160,19 +145,16 @@ theorem integral_integral_sq_empiricalField_le {M : ℕ} {c D : ℝ} {u : ℝ �
     {ψ : ℝ → ℝ} (hψ : Measurable ψ)
     (hfix : ∀ y, ψ y = tiltedFieldOperator γ γ
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (c * M) u ψ y) (y : ℝ) :
-    let P := Measure.pi fun _ : Fin M => γ
-    let θ (z ξ : Fin M → ℝ) (k : Fin M) := √q * z k + √(1 - q) * ξ k
-    (∫ z, ∫ ξ, (c * ∑ k, u (θ z ξ k) y - ψ y) ^ 2
-      ∂(P.tilted fun ξ => pairFieldEnergy c u (θ z ξ)) ∂P) ≤ 8 * (c * D) := by
-  intro P θ
+    𝔼ξ⟨(c * ∑ k, u (√q * z k + √(1 - q) * ξ k) y - ψ y) ^ 2⟩[z, ξ : Fin M;
+      pairFieldEnergy c u, q] ≤ 8 * (c * D) := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
   have hψb (x : ℝ) : |ψ x| ≤ c * M * D := by
     nth_rw 1 [hfix x]
     exact abs_tiltedFieldOperator_le (by positivity) hu ψ x
   rcases (by positivity : 0 ≤ c * M * D).eq_or_lt with hw | hw
-  · have hzero (z ξ : Fin M → ℝ) : c * ∑ k, u (θ z ξ k) y - ψ y = 0 := by
-      have h := abs_mul_sum_le_mul_card_mul_of_abs_le hc univ (fun k => u (θ z ξ k) y)
-        fun k _ => hu (θ z ξ k) y
+  · have hzero (z ξ : Fin M → ℝ) : c * ∑ k, u (√q * z k + √(1 - q) * ξ k) y - ψ y = 0 := by
+      have h := abs_mul_sum_le_mul_card_mul_of_abs_le hc univ
+        (fun k => u (√q * z k + √(1 - q) * ξ k) y) fun k _ => hu _ y
       rw [card_univ, Fintype.card_fin, ← hw] at h
       rw [abs_nonpos_iff.1 h, abs_nonpos_iff.1 ((hψb y).trans_eq hw.symm), sub_zero]
     simp only [hzero, zero_pow two_ne_zero, integral_zero]
@@ -188,18 +170,13 @@ theorem integral_integral_sq_empiricalField_sub_fieldFixedPoint_le {N M : ℕ} {
     {u : ℝ → ℝ → ℝ} (hum : Measurable (Function.uncurry u)) (hu : ∀ x y, |u x y| ≤ D)
     (huc : ∀ x, Continuous (u x)) (hsymm : ∀ x y, u x y = u y x) (q : ℝ)
     (hsmall : 4 * Real.exp 4 * ((M : ℝ) / ((N : ℝ) + 1)) * D ≤ 1) (y : ℝ) :
-    let c := 1 / ((N : ℝ) + 1)
-    let P := Measure.pi fun _ : Fin M => γ
-    let θ (z ξ : Fin M → ℝ) (k : Fin M) := √q * z k + √(1 - q) * ξ k
-    (∫ z, ∫ ξ, (c * ∑ k, u (θ z ξ k) y - fieldFixedPoint u (c * M) q y) ^ 2
-      ∂(P.tilted fun ξ => pairFieldEnergy c u (θ z ξ)) ∂P) ≤ 8 * (c * D) := by
-  intro c P θ
-  have hc : 0 ≤ c := by dsimp [c]; positivity
-  have hmass : c * (M : ℝ) = M / ((N : ℝ) + 1) := by simp [c, div_eq_mul_inv, mul_comm]
-  have hsmall' : 4 * Real.exp 4 * (c * M) * D ≤ 1 := by rwa [hmass]
+    𝔼ξ⟨(1 / ((N : ℝ) + 1) * ∑ k, u (√q * z k + √(1 - q) * ξ k) y -
+      fieldFixedPoint u (1 / ((N : ℝ) + 1) * M) q y) ^ 2⟩[z, ξ : Fin M;
+        pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q] ≤ 8 * (1 / ((N : ℝ) + 1) * D) := by
+  rw [← one_div_mul_eq_div] at hsmall
   obtain ⟨hψ, -, hfix⟩ := fieldFixedPoint_spec hu
-    (fun x => hum.comp (measurable_id.prodMk measurable_const)) huc (by positivity) hsmall' q
-  apply integral_integral_sq_empiricalField_le hum hu hsymm hc q _ hψ hfix y
-  rwa [← mul_assoc]
+    (fun x => hum.comp (measurable_id.prodMk measurable_const)) huc (by positivity) hsmall q
+  exact integral_integral_sq_empiricalField_le hum hu hsymm (by positivity) q
+    (by rwa [← mul_assoc]) hψ hfix y
 
 end SpinGlasses

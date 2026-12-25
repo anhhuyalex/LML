@@ -140,6 +140,65 @@ private theorem log_one_add_exp_le (x y : ℝ) :
   rw [log_exp, log_div (by positivity) hx.ne'] at h
   linarith
 
+/-- If the partial sums of the decreasing sequence `ω 0, …, ω (n - 1)` exceed those of `lam` by at
+most `δ`, then `∑ j < n, log (1 + exp (ω j)) ≤ ∑ j < n, log (1 + exp (lam j)) + δ`: this is the
+tangent line inequality followed by Abel's inequality. -/
+private theorem sum_log_one_add_exp_le {ω lam : ℕ → ℝ} {n : ℕ}
+    (hω : ∀ i j, i ≤ j → j < n → ω j ≤ ω i) {δ : ℝ} (hδ : 0 ≤ δ)
+    (h : ∀ j ≤ n, ∑ i ∈ range j, (ω i - lam i) ≤ δ) :
+    ∑ j ∈ range n, log (1 + exp (ω j)) ≤ ∑ j ∈ range n, log (1 + exp (lam j)) + δ := by
+  set σ : ℕ → ℝ := fun j => if j < n then exp (ω j) / (1 + exp (ω j)) else 0 with hσ
+  have hσ0 (j : ℕ) : 0 ≤ σ j := by
+    simp only [hσ]
+    split_ifs <;> positivity
+  have hsig : Antitone σ := fun i j hij => by
+    by_cases hj : j < n
+    · simp only [hσ, ite_eq_left (hij.trans_lt hj), ite_eq_left hj]
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      linarith [exp_le_exp.2 (hω i j hij hj), mul_comm (exp (ω i)) (exp (ω j))]
+    · simp only [hσ, ite_eq_right hj]
+      exact hσ0 i
+  have hσ1 : σ 0 ≤ 1 := by
+    simp only [hσ]
+    split_ifs
+    · exact (div_le_one (by positivity)).2 (by linarith)
+    · exact zero_le_one
+  have hle : ∑ j ∈ range n, log (1 + exp (ω j)) ≤
+      ∑ j ∈ range n, (log (1 + exp (lam j)) + σ j * (ω j - lam j)) := by
+    refine sum_le_sum fun j hj => ?_
+    simp only [hσ, ite_eq_left (mem_range.1 hj)]
+    exact log_one_add_exp_le _ _
+  rw [sum_add_distrib] at hle
+  linarith [(sum_mul_le_of_antitone hsig hσ0 h).trans (mul_le_of_le_one_left hδ hσ1)]
+
+/-- The decreasing enumeration `ω` of a finite family of real numbers. Its partial sums are sums
+of the family over sets of the given cardinality. -/
+private theorem exists_antitone_enumeration {κ : Type*} [Fintype κ] (w : κ → ℝ) :
+    ∃ ω : ℕ → ℝ, (∀ i j, i ≤ j → j < Fintype.card κ → ω j ≤ ω i) ∧
+      (∀ f : ℝ → ℝ, ∑ i, f (w i) = ∑ j ∈ range (Fintype.card κ), f (ω j)) ∧
+      ∀ j ≤ Fintype.card κ, ∃ s : Finset κ, #s = j ∧ ∑ i ∈ s, w i = ∑ i ∈ range j, ω i := by
+  classical
+  set n := Fintype.card κ with hn
+  set e₀ : Fin n ≃ κ := (Fintype.equivFin κ).symm
+  set e : Fin n ≃ κ := (Tuple.sort fun i => -w (e₀ i)).trans e₀
+  have hmono : Antitone fun i : Fin n => w (e i) := fun i j hij =>
+    neg_le_neg_iff.1 (Tuple.monotone_sort (fun i => -w (e₀ i)) hij)
+  refine ⟨fun j => if hj : j < n then w (e ⟨j, hj⟩) else 0, fun i j hij hj => ?_, fun f => ?_,
+    fun j hj => ?_⟩
+  · simp only [dite_eq_left (hij.trans_lt hj), dite_eq_left hj]
+    exact hmono (show (⟨i, hij.trans_lt hj⟩ : Fin n) ≤ ⟨j, hj⟩ from hij)
+  · rw [← e.sum_comp, ← Fin.sum_univ_eq_sum_range (fun j => f (if hj : j < n then _ else 0))]
+    refine sum_congr rfl fun i _ => ?_
+    simp only [dite_eq_left i.isLt, Fin.eta]
+  · have hinj : Function.Injective fun i : Fin j => e (Fin.castLE hj i) :=
+      e.injective.comp (Fin.castLE_injective hj)
+    refine ⟨univ.image fun i : Fin j => e (Fin.castLE hj i), ?_, ?_⟩
+    · rw [card_image_of_injective _ hinj, card_univ, Fintype.card_fin]
+    · rw [sum_image hinj.injOn, ← Fin.sum_univ_eq_sum_range]
+      refine sum_congr rfl fun i _ => ?_
+      simp only [dite_eq_left (i.isLt.trans_le hj)]
+      rfl
+
 /-- **A modular exponent below a concave function of the cardinality**: if
 `c + ∑ i ∈ s, w i ≤ A + ∑ j < |s|, lam j` for every `s`, then
 `∑ s, exp (c + ∑ i ∈ s, w i) ≤ exp A * ∏ j < |κ|, (1 + exp (lam j))`.
@@ -151,76 +210,26 @@ theorem sum_exp_modular_le {κ : Type*} [Fintype κ] (c A : ℝ) (w : κ → ℝ
     ∑ s : Finset κ, exp (c + ∑ i ∈ s, w i) ≤
       exp A * ∏ j ∈ range (Fintype.card κ), (1 + exp (lam j)) := by
   classical
-  set n := Fintype.card κ with hn
-  set e₀ : Fin n ≃ κ := (Fintype.equivFin κ).symm with he₀
-  set e : Fin n ≃ κ := (Tuple.sort fun i => -w (e₀ i)).trans e₀ with he
-  have hmono : Antitone fun i : Fin n => w (e i) := fun i j hij =>
-    neg_le_neg_iff.1 (Tuple.monotone_sort (fun i => -w (e₀ i)) hij)
-  set ω : ℕ → ℝ := fun j => if hj : j < n then w (e ⟨j, hj⟩) else 0 with hω
-  set σ : ℕ → ℝ := fun j => if j < n then exp (ω j) / (1 + exp (ω j)) else 0 with hσ
-  have hσ0 (j : ℕ) : 0 ≤ σ j := by
-    simp only [hσ]
-    split_ifs <;> positivity
-  have hsig : Antitone σ := fun i j hij => by
-    by_cases hj : j < n
-    · have hi := hij.trans_lt hj
-      have hω' : ω j ≤ ω i := by
-        simp only [hω, dite_eq_left hi, dite_eq_left hj]
-        exact hmono (show (⟨i, hi⟩ : Fin n) ≤ ⟨j, hj⟩ from hij)
-      simp only [hσ, ite_eq_left hi, ite_eq_left hj]
-      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [exp_le_exp.2 hω']
-    · simp only [hσ, ite_eq_right hj]
-      exact hσ0 i
-  have hA : 0 ≤ A - c := by
-    have := h ∅
-    simp at this
-    linarith
-  have hpart : ∀ j ≤ n, ∑ i ∈ range j, (ω i - lam i) ≤ A - c := fun j hj => by
-    set s : Finset κ := univ.image fun i : Fin j => e (Fin.castLE hj i) with hs
-    have hinj : Function.Injective fun i : Fin j => e (Fin.castLE hj i) :=
-      e.injective.comp (Fin.castLE_injective hj)
-    have hcard : #s = j := by rw [hs, card_image_of_injective _ hinj, card_univ, Fintype.card_fin]
-    have hsum : ∑ i ∈ s, w i = ∑ i ∈ range j, ω i := by
-      rw [hs, sum_image hinj.injOn, ← Fin.sum_univ_eq_sum_range]
-      refine sum_congr rfl fun i _ => ?_
-      simp only [hω, dite_eq_left (i.isLt.trans_le hj)]
-      rfl
+  obtain ⟨ω, hω, hre, hset⟩ := exists_antitone_enumeration w
+  have hA : 0 ≤ A - c := by simpa using h ∅
+  have hpart : ∀ j ≤ Fintype.card κ, ∑ i ∈ range j, (ω i - lam i) ≤ A - c := fun j hj => by
+    obtain ⟨s, hs, hsum⟩ := hset j hj
     have := h s
-    rw [hsum, hcard] at this
+    rw [hsum, hs] at this
     rw [sum_sub_distrib]
     linarith
-  have habel := sum_mul_le_of_antitone hsig hσ0 hpart
-  have hσ1 : σ 0 ≤ 1 := by
-    simp only [hσ]
-    split_ifs
-    · exact (div_le_one (by positivity)).2 (by linarith)
-    · exact zero_le_one
-  have hmain : c + ∑ i, log (1 + exp (w i)) ≤ A + ∑ j ∈ range n, log (1 + exp (lam j)) := by
-    have hre : ∑ i, log (1 + exp (w i)) = ∑ j ∈ range n, log (1 + exp (ω j)) := by
-      rw [← e.sum_comp, ← Fin.sum_univ_eq_sum_range]
-      refine sum_congr rfl fun i _ => ?_
-      simp only [hω, dite_eq_left i.isLt, Fin.eta]
-    have hle : ∑ j ∈ range n, log (1 + exp (ω j)) ≤
-        ∑ j ∈ range n, (log (1 + exp (lam j)) + σ j * (ω j - lam j)) := by
-      refine sum_le_sum fun j hj => ?_
-      simp only [hσ, ite_eq_left (mem_range.1 hj)]
-      exact log_one_add_exp_le _ _
-    rw [sum_add_distrib] at hle
-    have := habel.trans (mul_le_of_le_one_left hA hσ1)
-    linarith
-  have hsumexp : ∑ s : Finset κ, exp (c + ∑ i ∈ s, w i) = exp c * ∏ i, (1 + exp (w i)) := by
-    rw [prod_one_add, mul_sum, powerset_univ]
-    exact sum_congr rfl fun s _ => by rw [exp_add, exp_sum]
-  have hprod {β : Type} (t : Finset β) (v : β → ℝ) :
+  have hprod {β : Type _} (t : Finset β) (v : β → ℝ) :
       ∏ i ∈ t, (1 + exp (v i)) = exp (∑ i ∈ t, log (1 + exp (v i))) := by
     rw [exp_sum]
     exact prod_congr rfl fun i _ => (exp_log (by positivity)).symm
-  have hprod' : ∏ i, (1 + exp (w i)) = exp (∑ i, log (1 + exp (w i))) := by
-    rw [exp_sum]
-    exact prod_congr rfl fun i _ => (exp_log (by positivity)).symm
-  rw [hsumexp, hprod', hprod, ← exp_add, ← exp_add, exp_le_exp]
-  exact hmain
+  have hsumexp : ∑ s : Finset κ, exp (c + ∑ i ∈ s, w i) =
+      exp (c + ∑ i, log (1 + exp (w i))) := by
+    rw [exp_add, exp_sum, prod_congr rfl fun i _ => exp_log (by positivity)]
+    rw [prod_one_add, mul_sum, powerset_univ]
+    exact sum_congr rfl fun s _ => by rw [exp_add, exp_sum]
+  rw [hsumexp, hprod, ← exp_add]
+  rw [exp_le_exp, hre fun x => log (1 + exp x)]
+  linarith [sum_log_one_add_exp_le hω hA hpart]
 
 /-- **A log-supermodular function below a sorted product**: if `g > 0` is log-supermodular on the
 subsets of `κ` and `g s ≤ A * ∏ j < |s|, r j` with `r > 0` antitone, then

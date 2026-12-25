@@ -145,14 +145,8 @@ private theorem GhirlandaGuerra.exists_three_groups (hG : Measurable G)
     have h1' := hR 0 1 ▸ h1
     have h2' := hR 0 2 ▸ h2
     have h3' := hR 1 2 ▸ h3
-    interval_cases l <;> interval_cases l' <;> first
-      | exact absurd rfl hne
-      | exact h1
-      | exact h2
-      | exact h3
-      | exact h1'
-      | exact h2'
-      | exact h3'
+    interval_cases l <;> interval_cases l' <;>
+      first | contradiction | exact h1 | exact h2 | exact h3 | exact h1' | exact h2' | exact h3'
   have hgroups := h.measure_forall_mem_groups_ne_zero hG hK hsymm hΛ hUm hU (g := g) (by norm_num)
     (fun n hn => ⟨n - 3, by omega, by simp [g, Fin.ext_iff]; omega⟩) hbase
     (show 3 ≤ 3 * m + 3 by omega)
@@ -177,6 +171,30 @@ private theorem GhirlandaGuerra.exists_three_groups (hG : Measurable G)
     fun i j => hσ' 0 2 i j (.inl (by decide)), fun i j => hσ' 1 2 i j (.inl (by decide)),
     fun q i j hij => ?_⟩
   simpa only [U, ite_true, Set.mem_Iio] using hσ' q q i j (.inr hij)
+
+omit [MeasurableSpace X] in
+/-- The inequality for the averages of three groups of `m + 1` points whose overlaps are close to
+`a`, `b` and `c` between the groups and at most `c + ε` inside them. -/
+private theorem zero_le_of_three_groups
+    (hpsd : ∀ (k : ℕ) (x : Fin k → X), (Matrix.of fun i j => K (x i) (x j)).PosSemidef)
+    {m : ℕ} (x : Fin 3 → Fin (m + 1) → X) {C a b c ε : ℝ} (hC : ∀ g i j, K (x g i) (x g j) ≤ C)
+    (h01 : ∀ i j, |K (x 0 i) (x 1 j) - a| < ε) (h02 : ∀ i j, |K (x 0 i) (x 2 j) - b| < ε)
+    (h12 : ∀ i j, |K (x 1 i) (x 2 j) - c| < ε)
+    (hd : ∀ g i j, i ≠ j → K (x g i) (x g j) < c + ε) {s : ℝ} (hs : 0 ≤ s) :
+    0 ≤ C + 2 * s * ((a + ε) - (b - ε)) +
+      s ^ 2 * (2 * ((c + ε) - (c - ε)) + 2 * (C - (c + ε)) / (m + 1 : ℕ)) := by
+  have hp : (Matrix.of fun p q : Fin 3 × Fin (m + 1) =>
+      K (x p.1 p.2) (x q.1 q.2)).PosSemidef := by
+    have := (hpsd _ ((fun p : Fin 3 × Fin (m + 1) => x p.1 p.2) ∘
+      (Fintype.equivFin _).symm)).submatrix (Fintype.equivFin _)
+    convert this using 1
+    ext p q
+    simp
+  refine hp.add_mul_sub_add_sq_mul_nonneg_of_three_groups (Nat.succ_ne_zero m) (fun i j => ?_)
+    (fun i j => ?_) (fun i j => ?_) (fun g i j => hC g i j) (fun g i j hij => (hd g i j hij).le) hs
+  · simp only [Matrix.of_apply]; linarith [abs_lt.1 (h01 i j)]
+  · simp only [Matrix.of_apply]; linarith [abs_lt.1 (h02 i j)]
+  · simp only [Matrix.of_apply]; linarith [abs_lt.1 (h12 i j)]
 
 /-- If `(a, b, c)` is in the support of the law of `(R 0 1, R 0 2, R 1 2)`, then `min b c ≤ a`. -/
 theorem GhirlandaGuerra.min_le_of_forall_measure_ne_zero (hG : Measurable G)
@@ -209,36 +227,12 @@ theorem GhirlandaGuerra.min_le_of_forall_measure_ne_zero (hG : Measurable G)
       by_cases hij : i = j
       · subst hij; exact (hxC g i).trans (le_max_left _ _)
       · exact ((hxd g i j hij).le.trans (by linarith)).trans (le_max_right _ _)
-    have hp : ∀ y : Fin 3 × Fin (m + 1) → X, (Matrix.of fun p q => K (y p) (y q)).PosSemidef :=
-      fun y => by
-        have := (hpsd _ (y ∘ (Fintype.equivFin _).symm)).submatrix (Fintype.equivFin _)
-        convert this using 1
-        ext p q
-        simp
     rcases le_total b c with hbc | hbc
-    · refine (hp fun p => x p.1 p.2).add_mul_sub_add_sq_mul_nonneg_of_three_groups
-        (Nat.succ_ne_zero m) (fun i j => ?_) (fun i j => ?_)
-        (fun i j => ?_) (fun g i j => hdiag g i j) (fun g i j hij => (hxd g i j hij).le) hs
-      · have := abs_lt.1 (h01 i j); simp only [Matrix.of_apply]; linarith
-      · have := abs_lt.1 (h02 i j); simp only [Matrix.of_apply, μ, min_eq_left hbc]; linarith
-      · have := abs_lt.1 (h12 i j); simp only [Matrix.of_apply, max_eq_right hbc]; linarith
-    · refine (hp fun p => x (Equiv.swap 0 1 p.1) p.2).add_mul_sub_add_sq_mul_nonneg_of_three_groups
-        (Nat.succ_ne_zero m)
-        (fun i j => ?_) (fun i j => ?_) (fun i j => ?_) (fun g i j => hdiag _ i j)
-        (fun g i j hij => (hxd _ i j hij).le) hs
-      · have := abs_lt.1 (h01 j i)
-        simp only [Matrix.of_apply, Equiv.swap_apply_left, Equiv.swap_apply_right, hsymm (x 1 i)]
-        linarith
-      · have := abs_lt.1 (h12 i j)
-        simp only [Matrix.of_apply, Equiv.swap_apply_left, μ, min_eq_right hbc,
-          Equiv.swap_apply_of_ne_of_ne (show (2 : Fin 3) ≠ 0 by decide)
-            (show (2 : Fin 3) ≠ 1 by decide)]
-        linarith
-      · have := abs_lt.1 (h02 i j)
-        simp only [Matrix.of_apply, Equiv.swap_apply_right, max_eq_left hbc,
-          Equiv.swap_apply_of_ne_of_ne (show (2 : Fin 3) ≠ 0 by decide)
-            (show (2 : Fin 3) ≠ 1 by decide)]
-        linarith
+    · simp only [μ, min_eq_left hbc, max_eq_right hbc] at hxd ⊢
+      exact zero_le_of_three_groups hpsd x hdiag h01 h02 h12 hxd hs
+    · simp only [μ, min_eq_right hbc, max_eq_left hbc] at hxd ⊢
+      exact zero_le_of_three_groups hpsd (fun g => x (Equiv.swap 0 1 g)) (fun g => hdiag _)
+        (fun i j => hsymm (x 0 j) (x 1 i) ▸ h01 j i) h12 h02 (fun g => hxd _) hs
   -- let the groups grow
   have hlim : ∀ s : ℝ, 0 ≤ s → 0 ≤ C' + 2 * s * (a - μ) := fun s hs => by
     have h0 := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)

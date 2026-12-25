@@ -65,12 +65,14 @@ private lemma integral_abs_sub_affine_ge {f : ℝ → ℝ} {a b c d p q : ℝ} (
       ∫ x in a..b, |f x - (p * x + q)| := by
   have h : ∫ x in a..b, (f x - (p * x + q)) =
       (c - p) * (b ^ 2 - a ^ 2) / 2 + (d - q) * (b - a) := by
-    rw [intervalIntegral.integral_congr (g := fun x => (c - p) * x + (d - q)) fun x hx => by
-      rw [Set.uIcc_of_le hab] at hx
-      simp only [hf x hx]
-      ring, intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
-        (by simp), intervalIntegral.integral_const_mul, integral_id,
-      intervalIntegral.integral_const, smul_eq_mul]
+    have h1 : ∫ x in a..b, (f x - (p * x + q)) = ∫ x in a..b, ((c - p) * x + (d - q)) :=
+      intervalIntegral.integral_congr fun x hx => by
+        rw [Set.uIcc_of_le hab] at hx
+        simp only [hf x hx]
+        ring
+    rw [h1, intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
+      (by simp), intervalIntegral.integral_const_mul, integral_id]
+    simp only [intervalIntegral.integral_const, smul_eq_mul]
     ring
   rw [← h]
   exact intervalIntegral.abs_integral_le_integral_abs hab
@@ -129,10 +131,12 @@ theorem le_integral_abs_deltaTentIter_sub {g : ℝ → ℝ} (hg : Continuous g) 
     congr 2
     field_simp
     ring
+  have hleft : 2 ^ n * ((i : ℝ) / 2 ^ n) - i = 0 := by rw [mul_div_cancel₀ _ hp.ne', sub_self]
+  have hright : 2 ^ n * (((i : ℝ) + 1) / 2 ^ n) - i = 1 := by
+    rw [mul_div_cancel₀ _ hp.ne', add_sub_cancel_left]
   rw [h, intervalIntegral.integral_comp_mul_sub
-      (fun u => |deltaTent u - (p / 2 ^ n * u + (p * i / 2 ^ n + q))|) hp.ne',
-    mul_div_cancel₀ _ hp.ne', mul_div_cancel₀ _ hp.ne', sub_self, add_sub_cancel_left, smul_eq_mul,
-    div_eq_inv_mul (1 / 4)]
+    (fun u => |deltaTent u - (p / 2 ^ n * u + (p * i / 2 ^ n + q))|) hp.ne', hleft, hright]
+  rw [smul_eq_mul, div_eq_inv_mul (1 / 4)]
   exact mul_le_mul_of_nonneg_left (le_integral_abs_deltaTent_sub_affine _ _) (by positivity)
 
 /-! ### Depth separation theorem -/

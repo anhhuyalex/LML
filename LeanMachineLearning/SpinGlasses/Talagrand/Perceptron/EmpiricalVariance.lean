@@ -125,37 +125,25 @@ disorder and the two replicas,
 theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
     {N M : ℕ} {u : ℝ → ℝ} {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)
     {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) {r : ℝ} (hr0 : 0 ≤ r) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) :
-    let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-    let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P := (P_g.prod P_z).prod P_z'
-    let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    let S_fn (s' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k : Fin M) : ℝ :=
-      Real.sqrt s' * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - s') * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k)
-    let E_s (s' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      (∑ k : Fin M, u (S_fn s' ω x k)) +
-        ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s') * ω.2 i * Real.sqrt r
-    let ν_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :=
-      μ_s.tilted (E_s s ω)
-    let R_obs (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      ((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)
-    let f (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      (((N : ℝ) + 1)⁻¹ * ∑ k : Fin M, deriv u (S_fn s ω (σ 0) k) * deriv u (S_fn s ω (σ 1) k)) - r
     ∃ d,
-      HasDerivAt
-        (fun s' => ((N : ℝ) + 1)⁻¹ * ∫ ω, Real.log (∫ x, Real.exp (E_s s' ω x) ∂μ_s) ∂P) d s ∧
+      HasDerivAt (fun s' => ((N : ℝ) + 1)⁻¹ * ∫ ω, Real.log (∫ x : 𝓢[M, N + 1],
+        Real.exp (E[M, N + 1, u, s', q, r](ω, x)) ∂μ[M, N + 1]) ∂ℙ[M, N + 1]) d s ∧
       |d + (r / 2) * (1 - q)| ≤
         (1 / 2) *
-          (∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-              (R_obs σ - q) ^ 2 ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P) ^ (1 / (2 : ℝ)) *
-          (∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-              (f ω σ) ^ 2 ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P) ^ (1 / (2 : ℝ)) := by
-  intro P_g P_z P_z' P μ_s S_fn E_s ν_s R_obs f
+          (∫ ω, ∫ σ : Fin 2 → 𝓢[M, N + 1],
+              (((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ) - q) ^ 2
+              ∂(Measure.pi fun _ : Fin 2 => ν[M, N + 1, u, s, q, r](ω)) ∂ℙ[M, N + 1]) ^
+            (1 / (2 : ℝ)) *
+          (∫ ω, ∫ σ : Fin 2 → 𝓢[M, N + 1],
+              (((N : ℝ) + 1)⁻¹ * ∑ k : Fin M, deriv u (S[N + 1, s, q](ω, σ 0, k)) *
+                deriv u (S[N + 1, s, q](ω, σ 1, k)) - r) ^ 2
+              ∂(Measure.pi fun _ : Fin 2 => ν[M, N + 1, u, s, q, r](ω)) ∂ℙ[M, N + 1]) ^
+            (1 / (2 : ℝ)) := by
+  let R_obs (σ : Fin 2 → 𝓢[M, N + 1]) : ℝ :=
+    ((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)
+  let S_fn (ω : Ω[M, N + 1]) (x : 𝓢[M, N + 1]) (k : Fin M) : ℝ := S[N + 1, s, q](ω, x, k)
+  let f (ω : Ω[M, N + 1]) (σ : Fin 2 → 𝓢[M, N + 1]) : ℝ :=
+    ((N : ℝ) + 1)⁻¹ * ∑ k : Fin M, deriv u (S_fn ω (σ 0) k) * deriv u (S_fn ω (σ 1) k) - r
   refine ⟨_, hasDerivAt_interpolating_pressure_regrouped (N := N) (M := M) hu hq hr0 hs, ?_⟩
   obtain ⟨Q, hQ, hQi⟩ := exists_isProbabilityMeasure_forall_integral_integral_pi_tilted_eq
     (ι := Fin 2) (measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r)
@@ -163,11 +151,11 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
   have hX : Measurable fun p : Ω[M, N + 1] × (Fin 2 → 𝓢[M, N + 1]) => R_obs p.2 - q :=
     by fun_prop
   have hF : Measurable fun p : Ω[M, N + 1] × (Fin 2 → 𝓢[M, N + 1]) => f p.1 p.2 :=
-    measurable_empVar_obs_joint u ((N : ℝ) + 1)⁻¹ r (S := S_fn s)
+    measurable_empVar_obs_joint u ((N : ℝ) + 1)⁻¹ r (S := S_fn)
       fun k => measurable_interpField_joint (L := N + 1) (M := M) s q k
   have hXb (σ) : |R_obs σ - q| ≤ 2 := abs_spin_overlap_sub_le_two hq (σ 0).1 (σ 1).1
   have hFb (ω) (σ : Fin 2 → 𝓢[M, N + 1]) :=
-    abs_empVar_obs_le (N := N) hu.abs_deriv_le r (S_fn s ω (σ 0)) (S_fn s ω (σ 1))
+    abs_empVar_obs_le (N := N) hu.abs_deriv_le r (S_fn ω (σ 0)) (S_fn ω (σ 1))
   have hsq {b x : ℝ} (hx : |x| ≤ b) : ‖x ^ 2‖ ≤ b ^ 2 :=
     (norm_pow x 2).trans_le (pow_le_pow_left₀ (norm_nonneg x) hx 2)
   have h0 (G : Ω[M, N + 1] × (Fin 2 → 𝓢[M, N + 1]) → ℝ) : 0 ≤ ∫ p, G p ^ 2 ∂Q :=
@@ -180,8 +168,10 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
       fun _ σ => hsq (hXb σ), ← hQi (G := fun ω σ => f ω σ ^ 2) (hF.pow_const 2)
       fun ω σ => hsq (hFb ω σ), ← hQi (G := fun ω σ => (R_obs σ - q) * f ω σ)
       (hX.mul hF) fun ω σ => abs_mul_le_mul_of_abs_le (hXb σ) (hFb ω σ)] at h
-  rw [sub_add_eq_add_sub, neg_mul, neg_add_cancel, zero_sub, abs_neg, abs_mul,
-    abs_of_pos one_half_pos, mul_assoc, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow]
+  have habs (x : ℝ) : |-(r / 2) * (1 - q) - 1 / 2 * x + r / 2 * (1 - q)| = 1 / 2 * |x| := by
+    rw [show -(r / 2) * (1 - q) - 1 / 2 * x + r / 2 * (1 - q) = -(1 / 2 * x) by ring, abs_neg,
+      abs_mul, abs_of_pos one_half_pos]
+  rw [habs, mul_assoc, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow]
   exact mul_le_mul_of_nonneg_left h one_half_pos.le
 
 end CauchySchwarz
@@ -386,8 +376,10 @@ private lemma interp_field_dotProducts {N : ℕ} {s q : ℝ} (hs : s ∈ Icc (0 
     simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
     linear_combination (1 - q) * Real.mul_self_sqrt (sub_nonneg.2 hs.2) +
       Real.sqrt (1 - s) ^ 2 * Real.mul_self_sqrt (sub_nonneg.2 hq.2)
-  · rw [hX, abs_sub_comm, show ∀ a : ℝ, s * a + (1 - s) * q - q = s * (a - q) by intro a; ring,
-      abs_mul, abs_of_nonneg hs.1]
+  · have hsub : q - X[N + 1, s, q] τ ⬝ᵥ X[N + 1, s, q] τ' =
+        s * (q - ((N : ℝ) + 1)⁻¹ * ∑ i, ((τ i : ℤ) : ℝ) * ((τ' i : ℤ) : ℝ)) := by
+      rw [hX]; ring
+    rw [hsub, abs_mul, abs_of_nonneg hs.1, abs_sub_comm]
     exact mul_le_of_le_one_left (abs_nonneg _) hs.2
 
 /-- **The last constraint is almost independent of the others.** Let `f` be a bounded measurable
@@ -454,7 +446,7 @@ theorem exists_abs_integral_last_constraint_mul_le.{uR} (R : Type uR) [Fintype R
     (π := Prod.fst) measurable_fst X[N + 1, s, q] b[s, q] hq hvar hd hb hf₀ hf₀C (ε := 0)
     (d := fun τ τ' => |((N : ℝ) + 1)⁻¹ * ∑ i, ((τ i : ℤ) : ℝ) * ((τ' i : ℤ) : ℝ) - q|)
     (fun _ _ => abs_nonneg _) (fun τ τ' => (hcov τ τ').trans_eq (add_zero _).symm) hr hp
-  rw [zero_mul, add_zero, ← hW, ← hU, ← hA, ← hB] at h
+  simp only [zero_mul, add_zero, ← hW, ← hU, ← hA, ← hB] at h
   refine (congrArg abs ?_).trans_le h
   have hSm (l : R) := hu'.comp
     (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q (Fin.last M) l)

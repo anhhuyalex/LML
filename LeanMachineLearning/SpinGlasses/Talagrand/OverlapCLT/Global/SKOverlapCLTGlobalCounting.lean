@@ -35,7 +35,7 @@ open scoped BigOperators
 namespace SpinGlasses
 
 /-- The indicator of `{x, y}` sums to `2`. -/
-theorem sum_indicator_pair {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι} (hxy : x ≠ y) :
+private theorem sum_indicator_pair {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι} (hxy : x ≠ y) :
     ∑ r : ι, (if r = x ∨ r = y then (1 : ℝ) else 0) = 2 := by
   have : (Finset.univ.filter fun r : ι => r = x ∨ r = y) = {x, y} := by
     ext r
@@ -138,8 +138,8 @@ theorem sk_count_feedback {n k : ℕ} (hn : n = 2 * k) (hk : 0 < k) {x y : Fin n
       exact sum_congr rfl fun j _ => by ring
     _ = _ := by
       rw [sk_count_plain hxy, sk_count_touched hxy b t ht ht1 ht0,
-        sk_count_blocks hxy b pt hpt s hs hs1 hs0, hn, Nat.cast_sub hk]
-      simp only [b, skCavityBCoef_def, skCavityBUnscaled_def]
+        sk_count_blocks hxy b pt hpt s hs hs1 hs0]
+      simp only [hn, Nat.cast_sub hk, b, skCavityBCoef_def, skCavityBUnscaled_def]
       norm_num
       ring
 

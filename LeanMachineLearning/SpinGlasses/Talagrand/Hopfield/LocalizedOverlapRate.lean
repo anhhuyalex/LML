@@ -123,7 +123,7 @@ theorem exists_const_measureReal_pivotRow_not_concaveOn_or_gt_le :
   have hL1 : L₀ ≤ L := (le_max_left _ _).trans hL
   have hL2 : 819200 ≤ L := (le_max_right _ _).trans hL
   have hL0 : 0 < L := by linarith
-  obtain ⟨ζ, hpiv, hind, hlaw⟩ := exists_pivot_array (ι := ι) k₀
+  obtain ⟨ζ, hζ⟩ := exists_pivot_array (ι := ι) k₀
   have hM1 : (Fintype.card κ : ℝ) ≤ m ^ 4 / (L₀ * β) * Fintype.card ι :=
     hopfield_load_mono (by linarith) hL1 hβ0 hNr.le hM
   have hM2 : (Fintype.card κ : ℝ) ≤ 1 ^ 2 / 819200 * Fintype.card ι := hM.trans (by
@@ -134,9 +134,9 @@ theorem exists_const_measureReal_pivotRow_not_concaveOn_or_gt_le :
     Metric.closedBall_subset_closedBall (by
       have := Real.sqrt_pos.2 hβ0
       gcongr)
-  have h1 := (H (ι × κ → ℤˣ) (Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ)) ι κ k₀ ζ hpiv hind
-    hlaw hM1).trans (mul_exp_neg_div_le hK hNr)
-  have h2 := measureReal_exists_sum_sq_inner_gt_le k₀ hpiv hind hlaw one_pos le_rfl hM2
+  have h1 := (H (ι × κ → ℤˣ) (Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ)) ι κ k₀ ζ hζ
+     hM1).trans (mul_exp_neg_div_le hK hNr)
+  have h2 := measureReal_exists_sum_sq_inner_gt_le k₀ hζ one_pos le_rfl hM2
   have h2' := h2.trans ((by norm_num : _ = _).trans_le
     (mul_exp_neg_div_le (K := 204800) (by norm_num) hNr))
   have hmono : signMatrixLaw[ι, κ].real {e | ¬ ((ConcaveOn ℝ hopfieldBall[L, β, m; k₀] fun z =>
@@ -149,7 +149,7 @@ theorem exists_const_measureReal_pivotRow_not_concaveOn_or_gt_le :
         ∀ v, ∑ j, ⟪pivotRow k₀ (e j), v⟫ ^ 2 ≤ 2 * Fintype.card ι * ‖v‖ ^ 2)} :=
     measureReal_mono fun e he hc => he ⟨concaveOn_ball_map_of_le hA hAk hNr.le _ _ hc.1,
       sum_sq_inner_map_le (by positivity) hc.2 hA⟩
-  refine hmono.trans ((measureReal_pivot_rows_mem_eq k₀ hpiv hind hlaw {x | ¬ ((ConcaveOn ℝ
+  refine hmono.trans ((measureReal_pivot_rows_mem_eq k₀ hζ {x | ¬ ((ConcaveOn ℝ
           hopfieldBall[L, β, m; k₀] fun z =>
             ∑ j, Real.log (Real.cosh (β * ⟪x j, z⟫ + h)) -
               β * Fintype.card ι / 2 * ‖z‖ ^ 2 + κ' * Fintype.card ι * ‖z‖ ^ 2) ∧

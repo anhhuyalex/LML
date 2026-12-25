@@ -31,6 +31,9 @@ public section
 open MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
 
+open Matrix (normalizedGram normalizedGram_def normalizedGram_posSemidef
+  measurable_normalizedGram_apply)
+
 namespace NeuralNetwork.DeepLinear
 
 variable {A C : Type*} [Fintype C]

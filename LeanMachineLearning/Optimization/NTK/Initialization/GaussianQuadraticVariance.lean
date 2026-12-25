@@ -131,11 +131,8 @@ theorem integral_quadForm_sq_stdGaussian (C : Matrix ι ι ℝ) :
   have h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1 := fun _ => integral_sq_gaussianReal_zero_one
   have h4 : ∀ i, MemLp (fun y : ℝ => y) 4 (ν i) := fun _ => memLp_id_gaussianReal' 4 (by simp)
   set Q : (ι → ℝ) → ℝ := fun x => ∑ a, ∑ b, C a b * (x a * x b) with hQ
-  have hprod : ∀ a b : ι, MemLp (fun x : ι → ℝ => x a * x b) 2 (Measure.pi ν) := fun a b => by
-    have : ENNReal.HolderTriple 4 4 2 := ⟨by
-      rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
-        ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
-    exact (memLp_eval_pi a (h4 a)).fun_mul (memLp_eval_pi b (h4 b))
+  have hprod : ∀ a b : ι, MemLp (fun x : ι → ℝ => x a * x b) 2 (Measure.pi ν) := fun a b =>
+    (memLp_eval_pi a (h4 a)).fun_mul (memLp_eval_pi b (h4 b))
   have hQ2 : MemLp Q 2 (Measure.pi ν) := memLp_finsetSum _ fun a _ =>
     memLp_finsetSum _ fun b _ => (hprod a b).const_mul _
   have hmean : ∫ x, Q x ∂(Measure.pi ν) = C.trace :=
@@ -153,16 +150,16 @@ theorem integral_quadForm_sq_stdGaussian (C : Matrix ι ι ℝ) :
     have hQ1 := hQ2.integrable (by norm_num)
     simp only [sub_sq]
     rw [integral_add ?_ (integrable_const _), integral_sub hQ2.integrable_sq
-      ((hQ1.const_mul 2).mul_const _), integral_mul_const, integral_const_mul, hmean]
-    · simp only [integral_const, probReal_univ, one_smul]
+      ((hQ1.const_mul 2).mul_const _)]
+    · simp only [integral_mul_const, integral_const_mul, hmean, integral_const, probReal_univ,
+        one_smul]
       ring
     · exact hQ2.integrable_sq.sub ((hQ1.const_mul 2).mul_const _)
   have htot : ∫ x, Q x ^ 2 ∂(Measure.pi ν) =
       C.trace ^ 2 + ∑ i, ∑ j, C i j * (C i j + C j i) := by
     rw [hexp] at hvar
     linarith
-  change ∫ x, Q x ^ 2 ∂(Measure.pi ν) = _
-  rw [htot]
+  refine htot.trans ?_
   simp only [mul_add, sq, Finset.sum_add_distrib]
   ring
 

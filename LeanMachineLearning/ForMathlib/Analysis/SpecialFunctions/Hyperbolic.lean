@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
@@ -128,20 +129,6 @@ theorem abs_exp_mul_sub_exp_neg_mul_div_two_le (h D₁ D₂ : ℝ) :
   have := abs_exp_mul_add_exp_neg_mul_div_two_le h D₁ (-D₂)
   rwa [abs_neg, mul_neg, ← sub_eq_add_neg] at this
 
-/-- `exp` is `exp M`-Lipschitz on `[-M, M]`. -/
-theorem abs_exp_sub_exp_le_of_abs_le {u v M : ℝ} (hu : |u| ≤ M) (hv : |v| ≤ M) :
-    |Real.exp u - Real.exp v| ≤ Real.exp M * |u - v| := by
-  have key : ∀ {a b : ℝ}, b ≤ a → a ≤ M → Real.exp a - Real.exp b ≤ Real.exp M * (a - b) := by
-    intro a b hba haM
-    exact (exp_sub_exp_le_exp_mul_sub a b).trans
-      (mul_le_mul_of_nonneg_right (exp_le_exp.mpr haM) (sub_nonneg.mpr hba))
-  rcases le_total v u with h | h
-  · rw [abs_of_nonneg (sub_nonneg.2 (Real.exp_le_exp.2 h)), abs_of_nonneg (sub_nonneg.2 h)]
-    exact key h (le_trans (le_abs_self u) hu)
-  · rw [abs_of_nonpos (sub_nonpos.2 (Real.exp_le_exp.2 h)), abs_of_nonpos (sub_nonpos.2 h)]
-    have := key h (le_trans (le_abs_self v) hv)
-    linarith
-
 /-- **Exponentials of two sums that differ in few terms.** Let `e` and `e'` agree with `e₀`
 outside a set `P` of at most `n` indices, let `|e|, |e'|, |e₀| ≤ s` on `P`, and `|e l - e' l| ≤ δ`
 on `P`. Then `|exp (∑ e) - exp (∑ e')| ≤ n δ e^{2 n s} exp (∑ e₀)`. -/
@@ -163,12 +150,14 @@ theorem abs_exp_sum_sub_exp_sum_le_of_forall_notMem {κ : Type*} [Fintype κ] {e
     rw [← Finset.sum_sub_distrib]
     refine (key (M := 2 * s) (by positivity) (fun l hl => sub_eq_zero.2 (hf l hl)) fun l hl =>
       (abs_sub _ _).trans (by linarith [hfs l hl, he₀ l hl])).trans_eq (by ring)
-  have hd' : |∑ l, e l - ∑ l, e' l| ≤ n * δ := by
-    rw [← Finset.sum_sub_distrib]
+  have hd' : |(∑ l, e l - ∑ l, e₀ l) - (∑ l, e' l - ∑ l, e₀ l)| ≤ n * δ := by
+    rw [sub_sub_sub_cancel_right, ← Finset.sum_sub_distrib]
     exact key hδ (fun l hl => sub_eq_zero.2 ((h l hl).trans (h' l hl).symm)) hd
-  have hexp := abs_exp_sub_exp_le_of_abs_le (hu h he) (hu h' he')
-  rw [sub_sub_sub_cancel_right, Real.exp_sub, Real.exp_sub, ← sub_div, abs_div,
-    abs_of_pos (Real.exp_pos _), div_le_iff₀ (Real.exp_pos _)] at hexp
+  have hexp := abs_exp_sub_exp_le (le_of_abs_le (hu h he)) (le_of_abs_le (hu h' he'))
+  have hquot : Real.exp (∑ l, e l - ∑ l, e₀ l) - Real.exp (∑ l, e' l - ∑ l, e₀ l) =
+      (Real.exp (∑ l, e l) - Real.exp (∑ l, e' l)) / Real.exp (∑ l, e₀ l) := by
+    rw [Real.exp_sub, Real.exp_sub, sub_div]
+  rw [hquot, abs_div, Real.abs_exp, div_le_iff₀ (Real.exp_pos _)] at hexp
   refine hexp.trans ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hd' (Real.exp_pos _).le)
     (Real.exp_pos _).le).trans_eq (by ring))
 

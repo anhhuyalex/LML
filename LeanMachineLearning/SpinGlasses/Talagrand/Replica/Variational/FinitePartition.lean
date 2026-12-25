@@ -77,64 +77,11 @@ theorem sum_spin_pair_exp_eq (n : ℕ) (Y : ℝ) (a b : Fin n) (hab : a ≠ b) :
     ∑ ε : Fin n → ℤˣ, ((ε a : ℤ) : ℝ) * ((ε b : ℤ) : ℝ) *
         Real.exp (Y * ∑ l, ((ε l : ℤ) : ℝ)) =
       (2 * cosh Y) ^ n * tanh Y ^ 2 := by
-  let f : Fin n → ℤˣ → ℝ := fun i s =>
-    if i = a then ((s : ℤ) : ℝ) * Real.exp (((s : ℤ) : ℝ) * Y)
-    else if i = b then ((s : ℤ) : ℝ) * Real.exp (((s : ℤ) : ℝ) * Y)
-    else Real.exp (((s : ℤ) : ℝ) * Y)
-  have ha : a ∈ Finset.univ := Finset.mem_univ a
-  have hb : b ∈ Finset.univ.erase a := Finset.mem_erase.2 ⟨hab.symm, Finset.mem_univ b⟩
-  have hprod (ε : Fin n → ℤˣ) : ((ε a : ℤ) : ℝ) * ((ε b : ℤ) : ℝ) *
-      Real.exp (Y * ∑ l, ((ε l : ℤ) : ℝ)) = ∏ i, f i (ε i) := by
-    have h1 : Real.exp (Y * ∑ l, ((ε l : ℤ) : ℝ)) = ∏ i, Real.exp (((ε i : ℤ) : ℝ) * Y) := by
-      rw [← Real.exp_sum]
-      congr 1
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => mul_comm _ _
-    have hfa : f a (ε a) = ((ε a : ℤ) : ℝ) * Real.exp (((ε a : ℤ) : ℝ) * Y) := by simp [f]
-    have hfb : f b (ε b) = ((ε b : ℤ) : ℝ) * Real.exp (((ε b : ℤ) : ℝ) * Y) := by
-      simp [f, hab.symm]
-    have hrest : ∏ i ∈ (Finset.univ.erase a).erase b, f i (ε i) =
-        ∏ i ∈ (Finset.univ.erase a).erase b, Real.exp (((ε i : ℤ) : ℝ) * Y) := by
-      refine Finset.prod_congr rfl fun i hi => ?_
-      have hia : i ≠ a := (Finset.mem_erase.1 (Finset.mem_of_mem_erase hi)).1
-      have hib : i ≠ b := (Finset.mem_erase.1 hi).1
-      simp [f, hia, hib]
-    rw [← Finset.mul_prod_erase Finset.univ (fun i => f i (ε i)) ha]
-    rw [← Finset.mul_prod_erase (Finset.univ.erase a) (fun i => f i (ε i)) hb]
-    rw [hfa, hfb, hrest, h1]
-    rw [← Finset.mul_prod_erase Finset.univ _ ha]
-    rw [← Finset.mul_prod_erase (Finset.univ.erase a) _ hb]
-    ring
-  simp_rw [hprod]
-  rw [hypercube_sum_prod_eq_prod_add f]
-  rw [← Finset.mul_prod_erase Finset.univ _ ha]
-  rw [← Finset.mul_prod_erase (Finset.univ.erase a) _ hb]
-  have hfa : f a 1 + f a (-1) = 2 * Real.sinh Y := by
-    simp [f, Real.sinh_eq]; ring
-  have hfb : f b 1 + f b (-1) = 2 * Real.sinh Y := by
-    simp [f, hab.symm, Real.sinh_eq]; ring
-  have hrest : ∏ i ∈ (Finset.univ.erase a).erase b, (f i 1 + f i (-1)) =
-      ∏ i ∈ (Finset.univ.erase a).erase b, (2 * Real.cosh Y) := by
-    refine Finset.prod_congr rfl fun i hi => ?_
-    have hia : i ≠ a := (Finset.mem_erase.1 (Finset.mem_of_mem_erase hi)).1
-    have hib : i ≠ b := (Finset.mem_erase.1 hi).1
-    simp [f, hia, hib, Real.cosh_eq]
-    ring
-  rw [hfa, hfb, hrest, Finset.prod_const]
-  have hcard : ((Finset.univ.erase a).erase b).card = n - 2 := by
-    rw [Finset.card_erase_of_mem hb, Finset.card_erase_of_mem ha,
-      Finset.card_univ, Fintype.card_fin]
-    omega
-  rw [hcard]
-  have hn2 : 2 ≤ n := by
-    by_contra! hlt
-    interval_cases n
-    · exact hab (Subsingleton.elim a b)
-    · exact hab (Subsingleton.elim a b)
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  rw [Real.tanh_eq_sinh_div_cosh, Nat.add_sub_cancel]
-  have hch : Real.cosh Y ≠ 0 := (Real.cosh_pos Y).ne'
-  field_simp
+  have h := Real.sum_prod_units_mul_exp_sum_eq {a, b} fun _ : Fin n => Y
+  simp only [Finset.prod_pair hab, mul_comm _ Y, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, Real.exp_natCast_mul,
+    Real.exp_log (Real.cosh_pos Y)] at h
+  simp only [Finset.mul_sum, h]
   ring
 
 theorem sum_spin_sq_sub_n_exp_eq (n : ℕ) (Y : ℝ) :
@@ -144,7 +91,7 @@ theorem sum_spin_sq_sub_n_exp_eq (n : ℕ) (Y : ℝ) :
   have h1 (ε : Fin n → ℤˣ) : (∑ l, ((ε l : ℤ) : ℝ)) ^ 2 - (n : ℝ) =
       ∑ l, ∑ l', if l = l' then (0 : ℝ) else ((ε l : ℤ) : ℝ) * ((ε l' : ℤ) : ℝ) := by
     have hsum : ∑ l, ((ε l : ℤ) : ℝ) ^ 2 = (n : ℝ) := by
-      simp [Int.units_cast_sq]
+      simp
     have := sum_const_coupling (n := n) 1 (fun l => ((ε l : ℤ) : ℝ))
     simp only [one_mul] at this
     rw [← hsum, ← this]

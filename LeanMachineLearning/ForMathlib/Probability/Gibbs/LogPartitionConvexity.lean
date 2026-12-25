@@ -66,6 +66,67 @@ theorem log_integral_exp_add_le_of_mem_Icc [NeZero μ] (hf : Integrable (fun ω 
   rw [h5] at h4
   linarith
 
+/-- **The means under two densities with square roots `p`, `r`.** The difference of the means of a
+function bounded by `1` is controlled by the affinity `∫ p r`. -/
+private theorem sq_integral_mul_sq_sub_sq_le {p r : Ω → ℝ} (hp : MemLp p 2 μ) (hr : MemLp r 2 μ)
+    (hp1 : ∫ ω, p ω ^ 2 ∂μ = 1) (hr1 : ∫ ω, r ω ^ 2 ∂μ = 1) (hφ : AEStronglyMeasurable φ μ)
+    (hφ1 : ∀ᵐ ω ∂μ, |φ ω| ≤ 1) :
+    (∫ ω, φ ω * (p ω ^ 2 - r ω ^ 2) ∂μ) ^ 2 ≤ 4 * (1 - (∫ ω, p ω * r ω ∂μ) ^ 2) := by
+  set B := ∫ ω, p ω * r ω ∂μ with hB
+  have hpr : Integrable (fun ω => p ω * r ω) μ := hp.integrable_mul hr
+  have hs (c : ℝ) : ∫ ω, (p ω + c * r ω) ^ 2 ∂μ = 1 + 2 * c * B + c ^ 2 := by
+    have h (ω : Ω) : (p ω + c * r ω) ^ 2 = p ω ^ 2 + 2 * c * (p ω * r ω) + c ^ 2 * r ω ^ 2 := by
+      ring
+    have hi : Integrable (fun ω => p ω ^ 2 + 2 * c * (p ω * r ω)) μ :=
+      hp.integrable_sq.add (hpr.const_mul _)
+    simp only [h]
+    rw [integral_add hi (hr.integrable_sq.const_mul _),
+      integral_add hp.integrable_sq (hpr.const_mul _)]
+    simp only [integral_const_mul, hp1, hr1, mul_one, hB]
+  have hs1 : ∫ ω, (p ω - r ω) ^ 2 ∂μ = 2 - 2 * B := by
+    have h := hs (-1)
+    simp only [neg_one_mul, ← sub_eq_add_neg] at h
+    rw [h]
+    ring
+  have hs2 : ∫ ω, (p ω + r ω) ^ 2 ∂μ = 2 + 2 * B := by
+    have h := hs 1
+    simp only [one_mul] at h
+    rw [h]
+    ring
+  have hdiff : MemLp (fun ω => φ ω * (p ω - r ω)) 2 μ :=
+    (hp.sub hr).of_le (hφ.mul (hp.sub hr).aestronglyMeasurable) (hφ1.mono fun ω hω => by
+      rw [norm_mul]
+      exact mul_le_of_le_one_left (norm_nonneg _) hω)
+  have hle : ∫ ω, (φ ω * (p ω - r ω)) ^ 2 ∂μ ≤ 2 - 2 * B := by
+    rw [← hs1]
+    refine integral_mono_ae hdiff.integrable_sq (hp.sub hr).integrable_sq (hφ1.mono fun ω hω => ?_)
+    simp only [mul_pow]
+    exact mul_le_of_le_one_left (sq_nonneg _) ((sq_le_one_iff_abs_le_one _).2 hω)
+  calc (∫ ω, φ ω * (p ω ^ 2 - r ω ^ 2) ∂μ) ^ 2
+      = (∫ ω, φ ω * (p ω - r ω) * (p ω + r ω) ∂μ) ^ 2 :=
+        congrArg (· ^ 2) (integral_congr_ae (.of_forall fun ω => by ring))
+    _ ≤ (∫ ω, (φ ω * (p ω - r ω)) ^ 2 ∂μ) * ∫ ω, (p ω + r ω) ^ 2 ∂μ :=
+        TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hdiff (hp.add hr)
+    _ ≤ (2 - 2 * B) * (2 + 2 * B) := by
+        rw [hs2]
+        exact mul_le_mul_of_nonneg_right hle (hs2 ▸ integral_nonneg fun ω => sq_nonneg _)
+    _ = 4 * (1 - B ^ 2) := by ring
+
+/-- The square root of the Gibbs density of `f` is square integrable, with integral `1` of the
+square. -/
+private theorem memLp_two_exp_half_div_sqrt [NeZero μ] (hf : Integrable (fun ω => exp (f ω)) μ) :
+    MemLp (fun ω => exp (f ω / 2) / √(∫ ω, exp (f ω) ∂μ)) 2 μ ∧
+      (∀ ω, (exp (f ω / 2) / √(∫ ω, exp (f ω) ∂μ)) ^ 2 = exp (f ω) / ∫ ω, exp (f ω) ∂μ) ∧
+      ∫ ω, (exp (f ω / 2) / √(∫ ω, exp (f ω) ∂μ)) ^ 2 ∂μ = 1 := by
+  have hF0 : 0 < ∫ ω, exp (f ω) ∂μ := integral_exp_pos hf
+  have hsq (t : ℝ) : exp (t / 2) ^ 2 = exp t := by rw [← exp_natCast_mul]; ring_nf
+  have h2 (ω : Ω) : (exp (f ω / 2) / √(∫ ω, exp (f ω) ∂μ)) ^ 2 =
+      exp (f ω) / ∫ ω, exp (f ω) ∂μ := by rw [div_pow, hsq, sq_sqrt hF0.le]
+  have hm : AEStronglyMeasurable (fun ω => exp (f ω / 2)) μ :=
+    (((aemeasurable_of_aemeasurable_exp hf.aemeasurable).div_const 2).exp).aestronglyMeasurable
+  refine ⟨((memLp_two_iff_integrable_sq hm).2 (by simpa only [hsq] using hf)).mul_const _, h2, ?_⟩
+  simp only [h2, integral_div, div_self hF0.ne']
+
 /-- **Strong midpoint convexity of the log-partition function.** The gap in the midpoint convexity
 of `f ↦ log ∫ exp f` is at least a quarter of the square of the difference of the two Gibbs means of
 any function `φ` with `|φ| ≤ 1`. This is a weighted form of Le Cam's inequality between the
@@ -77,83 +138,39 @@ theorem two_mul_log_integral_exp_half_add_le [NeZero μ]
     2 * log (∫ ω, exp ((f ω + g ω) / 2) ∂μ) ≤
       log (∫ ω, exp (f ω) ∂μ) + log (∫ ω, exp (g ω) ∂μ) -
         (∫ ω, φ ω ∂μ.tilted f - ∫ ω, φ ω ∂μ.tilted g) ^ 2 / 4 := by
+  obtain ⟨hp, hp2, hp1⟩ := memLp_two_exp_half_div_sqrt hf
+  obtain ⟨hr, hr2, hr1⟩ := memLp_two_exp_half_div_sqrt hg
   set F := ∫ ω, exp (f ω) ∂μ with hF
   set G := ∫ ω, exp (g ω) ∂μ with hG
   have hF0 : 0 < F := integral_exp_pos hf
   have hG0 : 0 < G := integral_exp_pos hg
-  -- the square roots of the two densities
-  let p : Ω → ℝ := fun ω => exp (f ω / 2) / √F
-  let r : Ω → ℝ := fun ω => exp (g ω / 2) / √G
-  have hsq (t : ℝ) : exp (t / 2) ^ 2 = exp t := by rw [← exp_natCast_mul]; ring_nf
-  have hm {f : Ω → ℝ} (hf : Integrable (fun ω => exp (f ω)) μ) :
-      AEStronglyMeasurable (fun ω => exp (f ω / 2)) μ :=
-    (((aemeasurable_of_aemeasurable_exp hf.aemeasurable).div_const 2).exp).aestronglyMeasurable
-  have hp : MemLp p 2 μ := ((memLp_two_iff_integrable_sq (hm hf)).2
-    (by simpa only [hsq] using hf)).mul_const (√F)⁻¹
-  have hr : MemLp r 2 μ := ((memLp_two_iff_integrable_sq (hm hg)).2
-    (by simpa only [hsq] using hg)).mul_const (√G)⁻¹
-  have hp2 (ω : Ω) : p ω ^ 2 = exp (f ω) / F := by
-    simp only [p, div_pow, hsq, sq_sqrt hF0.le]
-  have hr2 (ω : Ω) : r ω ^ 2 = exp (g ω) / G := by
-    simp only [r, div_pow, hsq, sq_sqrt hG0.le]
-  have hp1 : ∫ ω, p ω ^ 2 ∂μ = 1 := by simp only [hp2, integral_div, ← hF, div_self hF0.ne']
-  have hr1 : ∫ ω, r ω ^ 2 ∂μ = 1 := by simp only [hr2, integral_div, ← hG, div_self hG0.ne']
-  set B := ∫ ω, p ω * r ω ∂μ with hB
-  have hBeq : B = (∫ ω, exp ((f ω + g ω) / 2) ∂μ) / (√F * √G) := by
-    rw [hB, ← integral_div]
-    refine integral_congr_ae (.of_forall fun ω => ?_)
-    simp only [p, r, add_div, exp_add]
+  have hFG : 0 < √F * √G := by positivity
+  -- the integral on the left is the affinity of the two densities, up to their normalizations
+  set B := ∫ ω, exp (f ω / 2) / √F * (exp (g ω / 2) / √G) ∂μ with hB
+  have hprod (ω : Ω) : exp ((f ω + g ω) / 2) =
+      exp (f ω / 2) / √F * (exp (g ω / 2) / √G) * (√F * √G) := by
+    rw [add_div, exp_add]
     field_simp
-  have hpr := hp.integrable_mul hr
-  have hs1 : ∫ ω, (p ω - r ω) ^ 2 ∂μ = 2 - 2 * B := by
-    have h := integral_add (hp.integrable_sq.add hr.integrable_sq) (hpr.const_mul (-2))
-    have h' := integral_add hp.integrable_sq hr.integrable_sq
-    simp only [Pi.add_apply, Pi.mul_apply, integral_const_mul] at h h'
-    rw [h', hp1, hr1] at h
-    refine (integral_congr_ae (.of_forall fun ω => ?_)).trans (h.trans (by rw [hB]; ring))
-    ring
-  have hs2 : ∫ ω, (p ω + r ω) ^ 2 ∂μ = 2 + 2 * B := by
-    have h := integral_add (hp.integrable_sq.add hr.integrable_sq) (hpr.const_mul 2)
-    have h' := integral_add hp.integrable_sq hr.integrable_sq
-    simp only [Pi.add_apply, Pi.mul_apply, integral_const_mul] at h h'
-    rw [h', hp1, hr1] at h
-    refine (integral_congr_ae (.of_forall fun ω => ?_)).trans (h.trans (by rw [hB]; ring))
-    ring
-  have hdiff : MemLp (fun ω => φ ω * (p ω - r ω)) 2 μ :=
-    (hp.sub hr).of_le (hφ.mul (hp.sub hr).aestronglyMeasurable) (hφ1.mono fun ω hω => by
-      rw [norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) hω)
+  have hBeq : ∫ ω, exp ((f ω + g ω) / 2) ∂μ = B * (√F * √G) := by
+    simp only [hprod, integral_mul_const, hB]
+  have hI : 0 < ∫ ω, exp ((f ω + g ω) / 2) ∂μ := integral_exp_pos
+    (((hp.integrable_mul hr).mul_const _).congr (.of_forall fun ω => (hprod ω).symm))
+  have hB0 : 0 < B := pos_of_mul_pos_left (hBeq ▸ hI) hFG.le
   have hmean : ∫ ω, φ ω ∂μ.tilted f - ∫ ω, φ ω ∂μ.tilted g =
-      ∫ ω, φ ω * (p ω - r ω) * (p ω + r ω) ∂μ := by
+      ∫ ω, φ ω * ((exp (f ω / 2) / √F) ^ 2 - (exp (g ω / 2) / √G) ^ 2) ∂μ := by
     have hi {f : Ω → ℝ} (hf : Integrable (fun ω => exp (f ω)) μ) (c : ℝ) :
         Integrable (fun ω => exp (f ω) / c * φ ω) μ :=
       (hf.div_const c).mul_bdd (c := 1) hφ hφ1
-    rw [integral_tilted, integral_tilted, ← hF, ← hG]
-    simp only [smul_eq_mul]
+    simp only [integral_tilted, ← hF, ← hG, smul_eq_mul, hp2, hr2]
     rw [← integral_sub (hi hf F) (hi hg G)]
-    refine integral_congr_ae (.of_forall fun ω => ?_)
-    dsimp only
-    rw [← hp2, ← hr2]
-    ring
-  have hCS := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hdiff (hp.add hr)
-  have hle : ∫ ω, (φ ω * (p ω - r ω)) ^ 2 ∂μ ≤ 2 - 2 * B := by
-    rw [← hs1]
-    refine integral_mono_ae hdiff.integrable_sq (hp.sub hr).integrable_sq (hφ1.mono fun ω hω => ?_)
-    simp only [mul_pow]
-    exact mul_le_of_le_one_left (sq_nonneg _) ((sq_le_one_iff_abs_le_one _).2 hω)
-  simp only [Pi.add_apply] at hCS
-  rw [hs2, ← hmean] at hCS
-  have hI : 0 < ∫ ω, exp ((f ω + g ω) / 2) ∂μ := by
-    refine integral_exp_pos ((hpr.mul_const (√F * √G)).congr (.of_forall fun ω => ?_))
-    simp only [Pi.mul_apply, p, r, add_div, exp_add]
-    field_simp
-  have hB0 : 0 < B := by rw [hBeq]; positivity
-  have hB2 : B ^ 2 ≤ 1 - (∫ ω, φ ω ∂μ.tilted f - ∫ ω, φ ω ∂μ.tilted g) ^ 2 / 4 := by
-    linarith [mul_le_mul_of_nonneg_right hle (by linarith : 0 ≤ 2 + 2 * B)]
+    exact integral_congr_ae (.of_forall fun ω => by ring)
+  have hB2 := sq_integral_mul_sq_sub_sq_le hp hr hp1 hr1 hφ hφ1
+  rw [← hmean] at hB2
   have hlog := log_le_sub_one_of_pos (pow_pos hB0 2)
-  rw [log_pow, hBeq, log_div hI.ne' (by positivity), log_mul (by positivity) (by positivity),
-    log_sqrt hF0.le, log_sqrt hG0.le, ← hBeq] at hlog
-  push_cast at hlog
+  rw [log_pow, Nat.cast_ofNat] at hlog
+  have hl : log (√F * √G) = (log F + log G) / 2 := by
+    rw [log_mul (by positivity) (by positivity), log_sqrt hF0.le, log_sqrt hG0.le, add_div]
+  rw [hBeq, log_mul hB0.ne' hFG.ne', hl]
   linarith
 
 end ProbabilityTheory

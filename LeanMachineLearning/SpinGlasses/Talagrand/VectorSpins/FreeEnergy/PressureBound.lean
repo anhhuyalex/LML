@@ -27,23 +27,56 @@ theorem integral_abs_skVectorGaussianLaw_le {d : ℕ} (q : Fin d → Fin d → �
     (hq : (Matrix.of q).PosSemidef) (u : Fin d) :
     ∫ y, |y u| ∂(skVectorGaussianLaw 1 q) ≤ Real.sqrt (q u u) := by
   have := isGaussian_skVectorGaussianLaw 1 q
-  have hZ : HasGaussianLaw (fun (y : Fin d → ℝ) (k : Fin d) => y k) (skVectorGaussianLaw 1 q) :=
-    IsGaussian.hasGaussianLaw_id
-  have hmem : MemLp (fun y : Fin d → ℝ => y u) 2 (skVectorGaussianLaw 1 q) := (hZ.eval u).memLp_two
-  have hm2 : MemLp (fun y : Fin d → ℝ => |y u|) 2 (skVectorGaussianLaw 1 q) := hmem.abs
-  have hvar := variance_nonneg (fun y : Fin d → ℝ => |y u|) (skVectorGaussianLaw 1 q)
-  rw [variance_eq_sub hm2] at hvar
-  have hsq : ∫ y : Fin d → ℝ, (fun y => |y u|) y ^ 2 ∂(skVectorGaussianLaw 1 q) = q u u := by
-    have := integral_skVectorGaussianLaw_mul 1 q hq u u
-    simp only [one_pow, one_mul] at this
-    rw [← this]
-    exact integral_congr_ae (Filter.Eventually.of_forall fun y => by
-      simp only [sq]
-      exact abs_mul_abs_self _)
-  have h1 : (∫ y : Fin d → ℝ, |y u| ∂(skVectorGaussianLaw 1 q)) ^ 2 ≤ q u u := by
-    simp only [Pi.pow_apply] at hvar
-    nlinarith [hsq]
-  exact Real.le_sqrt_of_sq_le h1
+  have hmem : MemLp (fun y : Fin d → ℝ => y u) 2 (skVectorGaussianLaw 1 q) :=
+    ((IsGaussian.hasGaussianLaw_id (μ := skVectorGaussianLaw 1 q)).eval u).memLp_two
+  refine Real.le_sqrt_of_sq_le ((sq_integral_abs_le_integral_sq hmem.integrable_sq).trans_eq ?_)
+  simpa only [← sq, one_pow, one_mul] using integral_skVectorGaussianLaw_mul 1 q hq u u
+
+/-- **A bound for the random part of the free energy**, for an arbitrary integrable field `X`:
+`|𝔼 log ∫ ℰ dμ| ≤ (b²/2) r ∑ᵤᵥ |ρᵤᵥ - qᵤᵥ| + |b| √r ∑ᵤ 𝔼|Xᵤ|`. -/
+theorem abs_skVectorGaussianFreeEnergy_le {D Ω : Type*} [Fintype D] [MeasurableSpace Ω]
+    (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → D → ℝ)
+    (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ} (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r)
+    (ρ q : D → D → ℝ) {P : Measure Ω} [IsProbabilityMeasure P] {X : D → Ω → ℝ}
+    (hX : ∀ u, Integrable (X u) P) (b : ℝ) :
+    |skVectorGaussianFreeEnergy μ ξ ρ q P X b| ≤
+      b ^ 2 / 2 * ∑ u, ∑ v, r * |ρ u v - q u v| +
+        |b| * Real.sqrt r * ∑ u, ∫ ω, |X u ω| ∂P := by
+  have hD (a : α) : |b ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v)| ≤
+      b ^ 2 / 2 * ∑ u, ∑ v, r * |ρ u v - q u v| := by
+    rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ b ^ 2 / 2)]
+    gcongr
+    exact abs_double_sum_spin_mul_le ξ hbound a a fun u v => ρ u v - q u v
+  have hpt (ω : Ω) : ‖Real.log (∫ a, Real.exp (b * ∑ u, X u ω * ξ a u +
+      b ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v)) ∂μ)‖ ≤
+      b ^ 2 / 2 * ∑ u, ∑ v, r * |ρ u v - q u v| + |b| * Real.sqrt r * ∑ u, |X u ω| := by
+    have h := abs_log_partition_le (μ := μ) (X := fun u a => ξ a u)
+      (((measurable_double_sum_spin_mul ξ hξ fun u v => ρ u v - q u v).comp
+        (f := fun a => (a, a)) (by fun_prop)).const_mul (b ^ 2 / 2)) hξ hD
+      (fun u a => abs_spin_le ξ hbound a u) fun u => b * X u ω
+    simp only [probReal_univ, Real.log_one, abs_zero, zero_add, mul_assoc b, ← Finset.mul_sum,
+      abs_mul, mul_right_comm _ _ (Real.sqrt r), add_comm (b ^ 2 / 2 * _) (b * _)] at h
+    rw [Real.norm_eq_abs]
+    exact h.trans_eq (by simp only [← Finset.mul_sum])
+  have hi := integrable_finsetSum Finset.univ fun u _ => (hX u).abs
+  rw [skVectorGaussianFreeEnergy_def]
+  refine (norm_integral_le_of_norm_le ((integrable_const _).add (hi.const_mul _))
+    (ae_of_all _ hpt)).trans_eq ?_
+  simp only [Pi.add_apply]
+  rw [integral_add (integrable_const _) (hi.const_mul _), integral_const, probReal_univ, one_smul]
+  rw [integral_const_mul, integral_finsetSum _ fun u _ => (hX u).abs]
+
+/-- The entries of a `d × d` matrix of Frobenius norm at most `d` have absolute sum at most
+`d²`. -/
+private theorem sum_sum_abs_le_sq {d : ℕ} {M : Fin d → Fin d → ℝ}
+    (hM : ∑ u, ∑ v, M u v ^ 2 ≤ (d : ℝ) ^ 2) : ∑ u, ∑ v, |M u v| ≤ (d : ℝ) ^ 2 := by
+  calc ∑ u, ∑ v, |M u v| ≤ ∑ u, ∑ v, (M u v ^ 2 + 1) / 2 := by
+        gcongr with u _ v _
+        linarith only [sq_nonneg (|M u v| - 1), sq_abs (M u v)]
+    _ = (∑ u, ∑ v, M u v ^ 2 + (d : ℝ) ^ 2) / 2 := by
+        simp only [← Finset.sum_div, Finset.sum_add_distrib]
+        simp [sq]
+    _ ≤ (d : ℝ) ^ 2 := by linarith only [hM]
 
 /-- **The pressure is small for small `b`.**  For `q ⪰ 0` and `‖q‖_F, ‖ρ‖_F ≤ d`,
 `|G(b, (q, ρ))| ≤ b² d²/2 + |b| d² + b² d³`. -/
@@ -55,111 +88,33 @@ theorem abs_skVectorPressure_le {d : ℕ} (μ : Measure α) [IsProbabilityMeasur
     (hρ2 : ∑ u, ∑ v, z.2 u v ^ 2 ≤ (d : ℝ) ^ 2) :
     |skVectorPressure μ ξ b z| ≤
       b ^ 2 * (d : ℝ) ^ 2 / 2 + |b| * (d : ℝ) ^ 2 + b ^ 2 * (d : ℝ) ^ 3 := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
-  have hxs : ∀ a u v, |ξ a u * ξ a v| ≤ d := fun a u v =>
-    abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound a a u v
-  -- the entries and the sums of absolute values of the matrices
-  have habs : ∀ M : Fin d → Fin d → ℝ, ∑ u, ∑ v, M u v ^ 2 ≤ (d : ℝ) ^ 2 →
-      ∑ u, ∑ v, |M u v| ≤ (d : ℝ) ^ 2 := fun M hM => by
-    have h1 : ∀ u v, |M u v| ≤ (M u v ^ 2 + 1) / 2 := fun u v => by
-      nlinarith [sq_nonneg (|M u v| - 1), sq_abs (M u v)]
-    calc ∑ u, ∑ v, |M u v| ≤ ∑ u, ∑ v, (M u v ^ 2 + 1) / 2 :=
-          Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun v _ => h1 u v
-      _ = (∑ u, ∑ v, M u v ^ 2 + (d : ℝ) ^ 2) / 2 := by
-          simp only [← Finset.sum_div, Finset.sum_add_distrib]
-          simp [sq]
-      _ ≤ (d : ℝ) ^ 2 := by linarith
-  have hqu : ∀ u, z.1 u u ≤ d := fun u =>
-    (le_abs_self _).trans (abs_entry_le_of_sum_sq_le z.1 hq2 u u)
-  have hsq1 : ∑ u, ∑ v, |z.1 u v| ≤ (d : ℝ) ^ 2 := habs _ hq2
-  have hsq2 : ∑ u, ∑ v, |z.2 u v| ≤ (d : ℝ) ^ 2 := habs _ hρ2
-  set Dm : α → ℝ := fun a => b ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (z.2 u v - z.1 u v) with hDm
-  have hDmeas : Measurable Dm := by
-    refine Measurable.const_mul (Finset.measurable_sum _ fun u _ =>
-      Finset.measurable_sum _ fun v _ => ?_) _
-    exact ((hξ u).mul (hξ v)).mul_const _
-  have hDb : ∀ a, |Dm a| ≤ b ^ 2 * (d : ℝ) ^ 3 := fun a => by
-    have h1 : |∑ u, ∑ v, ξ a u * ξ a v * (z.2 u v - z.1 u v)| ≤
-        ∑ u, ∑ v, (d : ℝ) * (|z.2 u v| + |z.1 u v|) := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u _ => ?_)
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun v _ => ?_)
-      exact abs_mul_le_mul_of_abs_le (hxs a u v) ((abs_sub _ _))
-    have h2 : ∑ u, ∑ v, (d : ℝ) * (|z.2 u v| + |z.1 u v|) ≤ 2 * (d : ℝ) ^ 3 := by
-      simp only [← Finset.mul_sum, Finset.sum_add_distrib]
-      nlinarith
-    rw [hDm]
-    simp only
-    rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ b ^ 2 / 2)]
-    nlinarith [sq_nonneg b]
-  have hpt : ∀ y : Fin d → ℝ, |Real.log (∫ a, Real.exp (b * ∑ u, y u * ξ a u +
-      b ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (z.2 u v - z.1 u v)) ∂μ)| ≤
-      b ^ 2 * (d : ℝ) ^ 3 + |b| * Real.sqrt d * ∑ u, |y u| := fun y => by
-    have := abs_log_partition_le (μ := μ) (D := Dm) (X := fun u a => ξ a u) hDmeas hξ hDb
-      (fun u a => hxb a u) (fun k => b * y k)
-    rw [probReal_univ, Real.log_one, abs_zero, zero_add] at this
-    have heq : (fun a => Real.exp (b * ∑ u, y u * ξ a u +
-        b ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (z.2 u v - z.1 u v))) =
-        fun a => Real.exp (Dm a + ∑ k, b * y k * ξ a k) := by
-      funext a
-      have hs : b * ∑ u, y u * ξ a u = ∑ k, b * y k * ξ a k := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun k _ => by ring
-      rw [hs, add_comm]
-    rw [heq]
-    refine this.trans ?_
-    have : ∑ k, |b * y k| * Real.sqrt d = |b| * Real.sqrt d * ∑ u, |y u| := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun k _ => by rw [abs_mul]; ring
-    linarith
-  have hmeas := measurable_skVectorLogPartition μ ξ hξ b z.2 z.1
-  have hint : ∀ u, Integrable (fun y : Fin d → ℝ => |y u|) (skVectorGaussianLaw 1 z.1) := fun u =>
-    by
-    have := isGaussian_skVectorGaussianLaw 1 z.1
-    have hZ : HasGaussianLaw (fun (y : Fin d → ℝ) (k : Fin d) => y k) (skVectorGaussianLaw 1 z.1) :=
-      IsGaussian.hasGaussianLaw_id
-    exact ((hZ.eval u).memLp_two.abs).integrable one_le_two
-  have hI : Integrable (fun y : Fin d → ℝ => b ^ 2 * (d : ℝ) ^ 3 +
-      |b| * Real.sqrt d * ∑ u, |y u|) (skVectorGaussianLaw 1 z.1) :=
-    (integrable_const _).add ((integrable_finsetSum _ fun u _ => hint u).const_mul _)
-  have hLint : Integrable (fun y : Fin d → ℝ => Real.log (∫ a, Real.exp (b * ∑ u, y u * ξ a u +
-      b ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (z.2 u v - z.1 u v)) ∂μ)) (skVectorGaussianLaw 1 z.1) :=
-    hI.mono' hmeas.aestronglyMeasurable (Filter.Eventually.of_forall fun y => by
-      simpa [Real.norm_eq_abs] using hpt y)
-  have hG : |skVectorGaussianFreeEnergy μ ξ z.2 z.1 (skVectorGaussianLaw 1 z.1) (fun u y => y u)
-    b| ≤
-      b ^ 2 * (d : ℝ) ^ 3 + |b| * (d : ℝ) ^ 2 := by
-    simp only [skVectorGaussianFreeEnergy_def]
-    refine (abs_integral_le_integral_abs).trans ?_
-    refine (integral_mono hLint.abs hI (fun y => hpt y)).trans ?_
-    rw [integral_add (integrable_const _) ((integrable_finsetSum _ fun u _ => hint u).const_mul _),
-      integral_const_mul (|b| * Real.sqrt d), integral_finsetSum _ fun u _ => hint u]
-    simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
-    have h3 : ∑ u, ∫ y : Fin d → ℝ, |y u| ∂(skVectorGaussianLaw 1 z.1) ≤ d * Real.sqrt d := by
-      calc _ ≤ ∑ _u : Fin d, Real.sqrt d := Finset.sum_le_sum fun u _ =>
-            (integral_abs_skVectorGaussianLaw_le z.1 hz u).trans (Real.sqrt_le_sqrt (hqu u))
-        _ = d * Real.sqrt d := by simp
-    have h4 : |b| * Real.sqrt d * (d * Real.sqrt d) = |b| * (d : ℝ) ^ 2 := by
-      calc |b| * Real.sqrt d * (d * Real.sqrt d)
-          = |b| * d * (Real.sqrt d * Real.sqrt d) := by ring
-        _ = |b| * (d : ℝ) ^ 2 := by rw [Real.mul_self_sqrt hr]; ring
-    have h5 : |b| * Real.sqrt d * ∑ u, ∫ y : Fin d → ℝ, |y u| ∂(skVectorGaussianLaw 1 z.1) ≤
-        |b| * Real.sqrt d * (d * Real.sqrt d) :=
-      mul_le_mul_of_nonneg_left h3 (by positivity)
-    linarith
-  have hfirst : |-(b ^ 2 / 4) * (∑ u, ∑ v, z.2 u v ^ 2 - ∑ u, ∑ v, z.1 u v ^ 2)| ≤
-      b ^ 2 * (d : ℝ) ^ 2 / 2 := by
-    have h0 : 0 ≤ ∑ u, ∑ v, z.1 u v ^ 2 := Finset.sum_nonneg fun _ _ =>
-      Finset.sum_nonneg fun _ _ => sq_nonneg _
-    have h0' : 0 ≤ ∑ u, ∑ v, z.2 u v ^ 2 := Finset.sum_nonneg fun _ _ =>
-      Finset.sum_nonneg fun _ _ => sq_nonneg _
-    have hd : |∑ u, ∑ v, z.2 u v ^ 2 - ∑ u, ∑ v, z.1 u v ^ 2| ≤ (d : ℝ) ^ 2 :=
-      abs_le.mpr ⟨by linarith, by linarith⟩
+  have := isGaussian_skVectorGaussianLaw 1 z.1
+  have hG := abs_skVectorGaussianFreeEnergy_le μ ξ hξ hbound z.2 z.1
+    (P := skVectorGaussianLaw 1 z.1) (X := fun u y => y u)
+    (fun u => ((IsGaussian.hasGaussianLaw_id (μ := skVectorGaussianLaw 1 z.1)).eval u).integrable) b
+  have h1 : ∑ u, ∑ v, (d : ℝ) * |z.2 u v - z.1 u v| ≤ 2 * (d : ℝ) ^ 3 :=
+    calc _ ≤ ∑ u, ∑ v, (d : ℝ) * (|z.2 u v| + |z.1 u v|) := by gcongr; exact abs_sub _ _
+      _ = d * (∑ u, ∑ v, |z.2 u v| + ∑ u, ∑ v, |z.1 u v|) := by
+        simp only [← Finset.mul_sum, Finset.sum_add_distrib]
+      _ ≤ d * ((d : ℝ) ^ 2 + (d : ℝ) ^ 2) := by
+        gcongr
+        exacts [sum_sum_abs_le_sq hρ2, sum_sum_abs_le_sq hq2]
+      _ = _ := by ring
+  have h2 : ∑ u, ∫ y : Fin d → ℝ, |y u| ∂(skVectorGaussianLaw 1 z.1) ≤ d * Real.sqrt d :=
+    (Finset.sum_le_card_nsmul _ _ (Real.sqrt d) fun u _ =>
+      (integral_abs_skVectorGaussianLaw_le z.1 hz u).trans (Real.sqrt_le_sqrt
+        ((le_abs_self _).trans (abs_entry_le_of_sum_sq_le z.1 hq2 u u)))).trans_eq (by simp)
+  have h3 : |-(b ^ 2 / 4) * (∑ u, ∑ v, z.2 u v ^ 2 - ∑ u, ∑ v, z.1 u v ^ 2)| ≤
+      b ^ 2 / 2 * (d : ℝ) ^ 2 := by
+    have h0 (M : Fin d → Fin d → ℝ) : 0 ≤ ∑ u, ∑ v, M u v ^ 2 := by positivity
     rw [abs_mul, abs_neg, abs_of_nonneg (by positivity : (0 : ℝ) ≤ b ^ 2 / 4)]
-    have := mul_le_mul_of_nonneg_left hd (by positivity : (0 : ℝ) ≤ b ^ 2 / 4)
-    nlinarith [sq_nonneg b, sq_nonneg (d : ℝ), mul_nonneg (sq_nonneg b) (sq_nonneg (d : ℝ))]
-  simp only [skVectorPressure_def]
-  refine (abs_add_le _ _).trans ?_
-  linarith
+    gcongr
+    · norm_num
+    · exact abs_sub_le_of_nonneg_of_le (h0 _) hρ2 (h0 _) hq2
+  rw [skVectorPressure_def]
+  calc _ ≤ b ^ 2 / 2 * (d : ℝ) ^ 2 +
+        (b ^ 2 / 2 * (2 * (d : ℝ) ^ 3) + |b| * Real.sqrt d * (d * Real.sqrt d)) :=
+      (abs_add_le _ _).trans (add_le_add h3 (hG.trans (by gcongr)))
+    _ = _ := by linear_combination |b| * d * Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) d)
 
 end SpinGlasses

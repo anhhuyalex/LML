@@ -1227,6 +1227,7 @@ Every statement below is proved in Lean, but several proofs differ from Talagran
         ProbabilityTheory.integrable_integral_pi_count_tilted_mul_integral,
         MeasureTheory.integrable_integral_pi_count_tilted_det,
         MeasureTheory.integral_pi_comp_injective,
+        ProbabilityTheory.integral_replicaDiff_pi_count_tilted_gaussian,
         ProbabilityTheory.integral_replica_trig_derivative_eq_covariance_sum,
         ProbabilityTheory.hasDerivAt_integral_replica_trig,
         ProbabilityTheory.integrable_replica_derivative_term,
@@ -1962,7 +1963,7 @@ The book gives no formal statement in Section~1.5 (``we shall never need a forma
 \end{remark}
 
 \begin{lemma}[Replica computation for centered correlations]\label{lem:sg-tal:decorr-det}
-  \lean{TauCeti.sum_mul_const_of_sum_eq_one, Weights.sq_sum_mul_eq, Weights.sq_sum_mul_le_sum_mul_sq, Weights.sum_smul_sub_avg, Weights.sum_sum_mul_centered, Weights.abs_sum_mul_le, Weights.sq_sum_sum_mul_le, sum_piFinSucc_mul_prod, SpinGlasses.sum_sq_avg_tuple, SpinGlasses.sum_mul_inv_mul_sum, SpinGlasses.sum_mul_overlap_sub, SpinGlasses.centered_overlap_eq, Weights.sum_mul_mul_const, Weights.sum_mul_mul_const_left, SpinGlasses.sum_sum_sq_decoupled_le, SpinGlasses.sum_sum_sq_centered_overlap_le, SpinGlasses.abs_inv_mul_dotProduct_le_one, SpinGlasses.sum_sq_avg_centered_monomial_le}
+  \lean{TauCeti.sum_mul_const_of_sum_eq_one, Weights.sq_sum_mul_eq, Weights.sq_sum_mul_le_sum_mul_sq, Weights.sum_smul_sub_avg, Weights.sum_sum_mul_centered, Weights.abs_sum_mul_le, Weights.sq_sum_sum_mul_le, sum_piFinSucc_mul_prod, SpinGlasses.sum_sq_avg_tuple, SpinGlasses.sum_mul_inv_mul_sum, SpinGlasses.sum_mul_overlap_sub, SpinGlasses.centered_overlap_eq, Weights.sum_mul_mul_const, Weights.sum_mul_mul_const_left, SpinGlasses.sum_sum_sq_decoupled_le, SpinGlasses.sum_sum_sq_centered_overlap_le, SpinGlasses.abs_inv_mul_dotProduct_le_one, SpinGlasses.sum_mul_mul_pow_le, SpinGlasses.sum_sq_avg_centered_monomial_le}
   \leanok
 \talsource{proof of Proposition~1.4.14, Eqs.~(1.129)--(1.131)}
 Let $\alpha$ be a finite set, $N\ge1$, $\xi_1,\dots,\xi_N:\alpha\to[-1,1]$, and $w$ a probability vector on $\alpha$. Write $\langle f\rangle=\sum_a w_af(a)$, $R(a,b)=N^{-1}\sum_{i\le N}\xi_i(a)\xi_i(b)$ and $\dot\xi_i=\xi_i-\langle\xi_i\rangle$. For every $q\in[-1,1]$ and $k\ge0$,
@@ -1982,7 +1983,7 @@ Write $\langle\!\langle\cdot\rangle\!\rangle$ for the average over replicas $1,2
 \[
 N^{k+1}\langle\!\langle b\,R^k\rangle\!\rangle=N^{k+1}\langle\!\langle b\,(R^k-q^k)\rangle\!\rangle .
 \]
-\emph{Step 3 (Lipschitz bound).} For $|x|,|y|\le1$, $|x^k-y^k|\le k|x-y|$, and $|ab|\le2a^2+\frac18b^2$ (AM--GM); with $a=R-q$,
+\emph{Step 3 (Lipschitz bound).} This step holds for every probability vector and all functions $b,R$ with $\langle\!\langle b\rangle\!\rangle=0$ and $|R|\le1$ (\texttt{sum\_mul\_mul\_pow\_le}). For $|x|,|y|\le1$, $|x^k-y^k|\le k|x-y|$, and $|ab|\le2a^2+\frac18b^2$ (AM--GM); with $a=R-q$,
 \[
 N^{k+1}\big|\langle\!\langle b\,(R^k-q^k)\rangle\!\rangle\big|\le kN^{k+1}\langle\!\langle|b|\,|R-q|\rangle\!\rangle\le kN^{k+1}\Big(2\langle(R_{1,2}-q)^2\rangle+\tfrac18\langle\!\langle b^2\rangle\!\rangle\Big).
 \]
@@ -2009,6 +2010,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/SpinDecorrelation/SpinDecorrelation.
         SpinGlasses.spinDecorrConst,
         SpinGlasses.spinDecorrConst_nonneg,
         SpinGlasses.spinDecorrConst_mono,
+        SpinGlasses.sq_avg_prod_succ_sub_le,
         SpinGlasses.integral_sq_prod_sub_prod_le,
         SpinGlasses.integral_sq_prod_sub_prod_le_finset}
   \leanok
@@ -2033,7 +2035,7 @@ T(u)\le4k(k+1)^{k+1}\,\nu\big((R_{1,2}-q)^2\big).
 \[
 \Big\langle\prod_{l=0}^k\xi_{u_l}\Big\rangle-\prod_{l=0}^k\langle\xi_{u_l}\rangle=\big\langle\dot\xi_{u_0}\xi_{u_1}\cdots\xi_{u_k}\big\rangle+\langle\xi_{u_0}\rangle\Big(\Big\langle\prod_{l\ge1}\xi_{u_l}\Big\rangle-\prod_{l\ge1}\langle\xi_{u_l}\rangle\Big).
 \]
-Since $|\langle\xi_{u_0}\rangle|\le1$ and $(x+y)^2\le2x^2+2y^2$, squaring and taking $\mathbb E$ gives
+Since $|\langle\xi_{u_0}\rangle|\le1$ and $(x+y)^2\le2x^2+2y^2$ (\texttt{sq\_avg\_prod\_succ\_sub\_le}, for every probability vector), squaring and taking $\mathbb E$ gives
 \[
 \mathbb E\Big(\cdots\Big)^2\le2\cdot4k(k+1)^{k+1}\nu\big((R_{1,2}-q)^2\big)+2K(k)\,\nu\big((R_{1,2}-q)^2\big)=K(k+1)\,\nu\big((R_{1,2}-q)^2\big).
 \]
@@ -2156,6 +2158,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/SpinDecorrelation/SKAsymptoticProduc
         Real.abs_sub_le_half_of_exists_hasDerivAt,
         ProbabilityTheory.abs_integral_comp_sub_le,
         ProbabilityTheory.integral_integral_dotProduct_add,
+        ProbabilityTheory.hasDerivAt_integral_comp_trig_dotProduct,
         ProbabilityTheory.abs_integral_dotProduct_sub_le,
         ProbabilityTheory.contDiff_pair_mul,
         ProbabilityTheory.fderiv_pair_mul,
@@ -2213,11 +2216,13 @@ Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolatio
         MeasureTheory.integral_pi_fin_two_mul_fun,
         SpinGlasses.continuous_integral_comp_add_mul,
         MeasureTheory.integral_sq_sub,
+        SpinGlasses.integral_sq_sum_smoothing_le,
         SpinGlasses.integral_sq_sub_le,
+        SpinGlasses.integral_sum_sum_abs_le_sqrt,
         SpinGlasses.sk_random_projection_le}
   \leanok
 \talsource{Section~1.5, Eqs.~(1.135)--(1.139), main statement Eq.~(1.138)}
-Let $\alpha$ be finite, $x_a\in\mathbb R^N$ for $a\in\alpha$ ($N\ge1$), $w$ a probability vector on $\alpha$, $\mathbf b=\sum_aw_ax_a$ the barycenter, $0\le q\le\rho$, and $f\in C^2(\mathbb R)$ with $|f|\le M_0$, $|f'|\le M_1$, $|f''|\le M_2$. Let $\mathbf g\sim\mathcal N(0,I_N)$ and $\xi\sim\mathcal N(0,1)$ independent, and
+Let $\alpha$ be finite, $x_a\in\mathbb R^N$ for $a\in\alpha$, $w$ a probability vector on $\alpha$, $\mathbf b=\sum_aw_ax_a$ the barycenter, $0\le q\le\rho$, and $f\in C^2(\mathbb R)$ with $|f|\le M_0$, $|f'|\le M_1$, $|f''|\le M_2$. Let $\mathbf g\sim\mathcal N(0,I_N)$ and $\xi\sim\mathcal N(0,1)$ independent, and
 \[
 U=\sum_aw_af\Big(\frac{\mathbf g\cdot x_a}{\sqrt N}\Big),\qquad V=\mathbb{E}_\xi f\Big(\frac{\mathbf g\cdot\mathbf b}{\sqrt N}+\xi\sqrt{\rho-q}\Big).
 \]
@@ -2225,7 +2230,7 @@ Then (Eq.~(1.138), quantitative form)
 \[
 \mathbb{E}_{\mathbf g}(U-V)^2\le2\,(2M_1^2+M_0M_2)\Big(\sum_{a,a'}w_aw_{a'}\Big|\frac{x_a\cdot x_{a'}}N-q\Big|+\sum_aw_a\Big|\frac{\|x_a\|^2}N-\rho\Big|\Big).
 \]
-For the SK model with $\beta^2<1/4$ and $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$ (so $\rho=1$, $x_\sigma=\sigma$), the same quantities with $\mathbf g$ also averaged over the disorder satisfy
+For the SK model with $N\ge1$, $\beta^2<1/4$ and $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$ (so $\rho=1$, $x_\sigma=\sigma$), the same quantities with $\mathbf g$ also averaged over the disorder satisfy
 \[
 \mathbb{E}\,\mathbb{E}_{\mathbf g}(U-V)^2\le2\,(2M_1^2+M_0M_2)\sqrt{\frac{K_{\mathrm{ov}}}N}.
 \]
@@ -2271,8 +2276,12 @@ The deviations in the table are controlled by $S$ and $D$ because $\|\mathbf b\|
 \[
 \mathbb{E}\,\langle|R_{1,2}-q|\rangle\le\mathbb{E}\,\langle(R_{1,2}-q)^2\rangle^{1/2}\le\big(\mathbb{E}\,\langle(R_{1,2}-q)^2\rangle\big)^{1/2}\le\sqrt{K_{\mathrm{ov}}/N}
 \]
-by Theorem~\ref{thm:sg-tal:sk-correlation-decay}.
-\emph{Formalization note.} The bound is linear, not quadratic, in the overlap deviation, so the rate is $N^{-1/2}$; $f$ must be $C^2$ with $f,f',f''$ bounded. The identification of the barycenter vector with the magnetizations $(\langle\sigma_i\rangle)_i$ is used in the SK statement.
+by Theorem~\ref{thm:sg-tal:sk-correlation-decay}. The first two inequalities hold for every random probability vector and every bounded function of two configurations (\texttt{integral\_sum\_sum\_abs\_le\_sqrt}).
+\emph{Formalization note.} Steps~1--3 are one statement in Lean, \texttt{integral\_sq\_sum\_smoothing\_le}: for weights $v_p$ with $\sum_pv_p=0$, vectors $u_p\in\mathbb R^N$ and scalars $s_p$,
+\[
+\mathbb E_{\mathbf g}\Big(\sum_pv_p\,\mathbb E_\xi f(u_p\cdot\mathbf g+s_p\xi)\Big)^2\le M_1^2\sum_{p,p'}|v_pv_{p'}|\,|u_p\cdot u_{p'}-q|+M_0M_2\Big(\sum_p|v_p|\Big)\sum_p|v_p|\,\big|\|u_p\|^2+s_p^2-\rho\big| .
+\]
+It is applied to the vectors $x_a/\sqrt N$ with weights $w_a$ and $s=0$, and the vector $\mathbf b/\sqrt N$ with weight $-1$ and $s=\sqrt{\rho-q}$. The bound is linear, not quadratic, in the overlap deviation, so the rate is $N^{-1/2}$; $f$ must be $C^2$ with $f,f',f''$ bounded. The identification of the barycenter vector with the magnetizations $(\langle\sigma_i\rangle)_i$ is used in the SK statement.
 Formalized in \texttt{SpinGlasses/Talagrand/SpinDecorrelation/SKRandomProjectionCLT.lean}.
 \end{proof}
 
@@ -2656,7 +2665,7 @@ $g(t)\le e^{K(b-t)}g(b)$ for $t\in[a,b]$. The source uses the interval $[0,1]$.
 \begin{proof}
   \leanok
 This is the time reversal $u\mapsto g(b-u)$ of the existing interval Gr\"onwall lemma
-\texttt{NTK.gronwall\_exponential\_decay\_Icc}.
+\texttt{gronwall\_exponential\_decay\_Icc}.
 \end{proof}
 
 \begin{lemma}[Domination of a triple iterated integral]
@@ -3091,19 +3100,25 @@ Marks of added replicas that are equal to $1$ do not change the product of the m
 \label{lem:sg-tal:iterated-holder}
   \lean{integral_integral_mul_le_Lp_mul_Lq,
         integral_integral_finset_sum_le,
-        SpinGlasses.sk_nested_holder_pair,
-        SpinGlasses.sk_nested_holder_sum}
+        MeasureTheory.integral_integral_abs_mul_pair_le_Lp_mul_Lq,
+        MeasureTheory.integral_integral_mul_replicaPair_sum_le}
   \leanok
 \talsource{H\"older step of the proof of Proposition~1.6.5}
 For conjugate exponents $p,r$, nonnegative $A,B$ and a random finite probability measure $\kappa_g$,
-$\int\!\int AB\,d\kappa_g\,d\mu\le(\int\!\int A^p)^{1/p}(\int\!\int B^r)^{1/r}$. For the SK average of
-$n+2$ replicas, $\nu(|f|\,|R_{ab}-q|)\le\nu(|f|^p)^{1/p}\nu(|R_{1,2}-q|^r)^{1/r}$ for every pair $a\ne b$, and the
-weighted sum of the $2n^2$ terms of Eq.~(1.152) is at most $2n^2$ times this bound.
+$\int\!\int AB\,d\kappa_g\,d\mu\le(\int\!\int A^p)^{1/p}(\int\!\int B^r)^{1/r}$.
+Let $\nu$ be the replica average of the Gibbs measure of a random energy on a finite nonempty set, for a finite measure of the
+disorder, and let $D(x,y)\ge0$ be a function of two configurations. If $f$ is an observable of $n$ of the replicas and $a\ne b$, then
+$\nu(|f|\,D(\tau^a,\tau^b))\le\nu(|f|^p)^{1/p}\,\nu(D(\sigma^1,\sigma^2)^r)^{1/r}$. If
+$\nu(|f|\,D(\tau^a,\tau^b))\le C$ for every pair $a\ne b$ of $n+2$ replicas, then the average of $|f|$ times the sum of the terms
+$D(\tau^a,\tau^b)$ over the pairs of Eq.~(1.152), with the absolute values of the weights there, is at most $2n^2C$.
+The last statement holds for a function $f$ of any sign in place of $|f|$, for functions $D$ of any sign and for every random
+probability measure on a measurable space, if the averages are integrable. The book uses
+the case $D(\tau^a,\tau^b)=|R_{ab}-q|$ of the SK model.
 \end{lemma}
 \begin{proof}
   \leanok
 H\"older's inequality under each $\kappa_g$ and then for the resulting functions of $g$; the replicas
-of $f$ and the two replicas of the overlap are marginalized by Lemma~\ref{lem:sg-tal:replica-marginal}.
+of $f$ and the replicas $a,b$ are marginalized by Lemma~\ref{lem:sg-tal:replica-marginal}.
 \end{proof}
 
 \begin{theorem}[The cavity interpolation bound (Proposition 1.6.5)]
@@ -3113,6 +3128,7 @@ of $f$ and the two replicas of the overlap are marginalized by Lemma~\ref{lem:sg
         SpinGlasses.abs_sk_cavity_angle_combination_le,
         SpinGlasses.sk_cavity_path_square_le_exp_mul_replicas,
         MeasureTheory.abs_integral_nested_gibbs_le,
+        SpinGlasses.sk_cavity_nu_sub_nu_zero_le_of_pair_le,
         SpinGlasses.sk_cavity_nu_sub_nu_zero_le,
         MeasureTheory.integral_nested_gibbs_finset_sum}
   \leanok
@@ -3129,7 +3145,8 @@ the terms of (1.152) are averages over $n+2$ replicas, to which Lemma~1.6.4 appl
 Differentiate in the angle $s$ and bound the derivative by $\sin s\cos s$ times $2\beta^2\,\nu_s(|f|W)$, where
 $W$ is the weighted sum of the overlap deviations (Lemma~\ref{lem:sg-tal:cavity-family-count} and
 Eq.~(1.152)). Lemma~1.6.4 for $n+2$ replicas replaces $\nu_s$ by the coupled endpoint, Lemma~\ref{lem:sg-tal:iterated-holder}
-bounds the endpoint average, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\varphi'|\le K\sin s\cos s$ finishes.
+bounds the endpoint average by $2n^2C$, where $C$ is any common bound of $\nu(|f|\,|R_{ab}-q|)$ for $a\ne b$, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\varphi'|\le K\sin s\cos s$ gives
+$|\nu(f)-\nu_0(f)|\le2n^2\beta^2\exp(4(n+2)^2\beta^2)\,C$ (\texttt{sk\_cavity\_nu\_sub\_nu\_zero\_le\_of\_pair\_le}).  H\"older's inequality gives the value of $C$ in the statement.
 \end{proof}
 
 \begin{lemma}[Elementary power estimates]
@@ -3137,6 +3154,8 @@ bounds the endpoint average, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\var
   \lean{add_pow_le_mul_pow_add_mul_pow,
         pow_add_sub_pow_sub_le,
         abs_add_pow_two_mul_le,
+        abs_pow_add_sub_pow_sub_div_two_le,
+        Real.abs_mul_pow_rpow_le,
         one_add_inv_four_mul_pow_le_two,
         rpow_mul_rpow_le_mul_of_le_rpow_mul,
         Real.exp_half_le_two,
@@ -3145,7 +3164,9 @@ bounds the endpoint average, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\var
 \litsource{Elementary; auxiliary for Theorem~\ref{thm:sg-tal:overlap-moments}}
 For $a,b\ge0$, $\theta>0$ and $n\ge1$, $(a+b)^n\le(1+\theta)^{n-1}a^n+(1+\theta^{-1})^{n-1}b^n$; in particular
 $(|a|+b)^{2k}\le2a^{2k}+(1+4k)^{2k-1}b^{2k}$ (both stated in any linearly ordered field). For odd $n$ and $x\ge0$, $0\le\frac12((a+x)^n-(a-x)^n)\le
-n\,x\,(|a|+x)^{n-1}$. If $Z\le c^pV$ for a conjugate pair $(p,r)$ then $Z^{1/p}V^{1/r}\le cV$. Finally $e^{1/2}\le2$.
+n\,x\,(|a|+x)^{n-1}$. If $Z\le c^pV$ for a conjugate pair $(p,r)$ then $Z^{1/p}V^{1/r}\le cV$. If $|D|\le|A|+x$, then
+$\frac12|(D+x)^{2k+1}-(D-x)^{2k+1}|\le(2k+1)x(|A|+2x)^{2k}$. If $|a|\le c$, $p\ge0$, $mp=n$ and $n$ is even, then $|ab^m|^p\le c^pb^n$.
+Finally $e^{1/2}\le2$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -3162,8 +3183,11 @@ powers; the exponents of $V$ add up to $1/p+1/r=1$.
         SpinGlasses.integral_integral_sk_replica_affine,
         Int.units_cast_mul_eq_one_or,
         Int.abs_units_cast_mul_sub_le_two,
-        SpinGlasses.sk_overlap_mul_eq_last_site,
+        SpinGlasses.sk_overlap_mul_eq_last_site_of_perm,
+        SpinGlasses.sign_sub_mul_comp_add_mul,
+        SpinGlasses.sk_cavity_decoupled_mul_last_pair,
         SpinGlasses.sk_cavity_decoupled_odd_part,
+        SpinGlasses.sk_overlap_pow_succ_eq_last_site,
         Int.units_cast_eq_one_or}
   \leanok
 \talsource{Eqs.~(1.157) and (1.158), for an arbitrary function $\varphi$ of $R_{1,2}-q$}
@@ -3174,7 +3198,7 @@ with $D=R^--q$ and $x=1/(N+1)$.
 \end{theorem}
 \begin{proof}
   \leanok
-The first identity is Eq.~(1.157): the average of $(\sigma^1_i\sigma^2_i-q)\varphi(R-q)$ does not depend on $i$
+The first identity is Eq.~(1.157), the case $H=\varphi(R-q)$ of Lemma~\ref{lem:sg-tal:site-mean}: the average of $(\sigma^1_i\sigma^2_i-q)\varphi(R-q)$ does not depend on $i$
 (relabel the sites) and the $N+1$ of them add up to $(N+1)(R-q)\varphi(R-q)$. For the second, $R-q=D+\varepsilon x$ with
 $\varepsilon=\varepsilon_1\varepsilon_2=\pm1$, so $\varphi(D+\varepsilon x)=S+\varepsilon T$ with $S,T$ the even and odd
 parts of $\varphi(D+\cdot x)$, and $(\varepsilon-q)(S+\varepsilon T)=\varepsilon S-qS+T-q\varepsilon T$. Lemma~1.6.2 gives
@@ -3184,7 +3208,8 @@ terms cancel and the $T$ terms add up to $(1-q^2)\nu_0(T)$.
 
 \begin{theorem}[Contraction of the overlap variance (Proposition 1.6.6)]
 \label{thm:sg-tal:overlap-contraction}
-  \lean{SpinGlasses.sk_overlap_pow_le_two_nu_zero,
+  \lean{SpinGlasses.sk_last_site_overlap_pow_nu_sub_nu_zero_le,
+        SpinGlasses.sk_overlap_pow_le_two_nu_zero,
         SpinGlasses.sk_overlap_pow_le_two_odd_part,
         SpinGlasses.sk_overlap_sq_le_two_div}
   \leanok
@@ -3209,6 +3234,8 @@ Theorem~\ref{thm:sg-tal:cavity-holder}, and $\beta_0$ is replaced by this explic
 \label{thm:sg-tal:overlap-moments}
   \lean{SpinGlasses.overlap_moment_step_le_pow,
         SpinGlasses.abs_inv_mul_units_dotProduct_sub_le_two,
+        SpinGlasses.abs_sk_overlap_first_sites_sub_le,
+        SpinGlasses.sk_cavity_decoupled_le_two_mul,
         SpinGlasses.sk_overlap_moment_step,
         SpinGlasses.sk_overlap_moment_le}
   \leanok
@@ -3368,6 +3395,7 @@ as the observable.
         SpinGlasses.log_sum_exp_sk_cavity_snoc,
         SpinGlasses.integral_log_partition_sk_pair_perturb,
         SpinGlasses.integral_log_partition_sk_beta_plus_eq_perturb,
+        SpinGlasses.integrable_log_integral_cosh_sk_cavity,
         SpinGlasses.integral_log_partition_sk_cavity_split,
         SpinGlasses.sk_free_energy_increment_eq}
   \leanok
@@ -3581,7 +3609,6 @@ Apply \texttt{Real.abs\_sub\_sub\_half\_le\_of\_exists\_hasDerivAt} with $C = -\
 \label{thm:sg-tal:cavity-cosh-estimate}
   \lean{SpinGlasses.abs_inv_mul_units_dotProduct_sub_le_two,
         Real.abs_sin_mul_cos_le_half,
-        SpinGlasses.abs_integral_integral_sk_cavity_signed_overlap_le_two_sq,
         SpinGlasses.exists_hasDerivAt_sk_cavity_cosh_path,
         SpinGlasses.sk_cavity_cosh_estimate}
   \leanok
@@ -3799,7 +3826,7 @@ constant is computed from the replica combinatorics.
 At $s=0$ the two-replica average of $|R-q|$ in the $(N+1)$-spin system with old couplings of
 coefficient $\beta/\sqrt{N+1}$ and independent pair block of coefficient $\beta/\sqrt{N(N+1)}$ equals the
 same average in the $(N+1)$-spin SK system at the single coefficient $\beta/\sqrt N$ (that is, at
-$\beta_+$).  The scalar $z$ plays no role.
+$\beta_+$).  The scalar $z$ plays no role, and $q$ may be any real number.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -3818,17 +3845,19 @@ Integration over $z$ is trivial because the integrand does not depend on it at $
         SpinGlasses.cosh_mul_cosh_sk_cavity_eq,
         SpinGlasses.integrable_cosh_mul_cosh_sk_cavity,
         SpinGlasses.integral_cosh_mul_cosh_sk_cavity_le,
+        SpinGlasses.integral_integral_fin_snoc_cavity_le,
         SpinGlasses.integral_sk_pair_perturb_cavity_le}
   \leanok
 \talsource{End of the proof of Eq.~(1.182): the cavity method for $-H_{N+1,\beta_+}$, $\mathrm{Av}\exp\sum_{\ell\le2}\sigma_{N+1}^\ell(\cdots)$, and $\operatorname{ch}x\ge1$}
-For $N>0$ and $q\in[0,1]$, the $(N+1)$-spin two-replica average of $|R-q|$ ($R$ the overlap of the first
+For $N>0$ and $q\in\mathbb R$, the $(N+1)$-spin two-replica average of $|R-q|$ ($R$ the overlap of the first
 $N$ spins) at coefficient $\beta/\sqrt N$, averaged over the couplings, is at most
 \[
  \cosh(2h)\,e^{2\beta^2}\;\nu,\qquad \nu=\mathbb E_{g'}\bigl\langle|R_{1,2}-q|\bigr\rangle_{\text{$N$-spin SK at }\beta},
 \]
 and more generally for an observable $f\ge0$ of the first $N$ coordinates and an arbitrary base energy
 $A$ and field $L$ on $N$ spins,
-$\langle f\rangle_{A+\varepsilon L}^{\otimes2}\le\langle f\cosh L_1\cosh L_2\rangle_A^{\otimes2}$.
+$\langle f\rangle_{A+\varepsilon L}^{\otimes2}\le\langle f\cosh L_1\cosh L_2\rangle_A^{\otimes2}$.  With the SK couplings in $A$ and $L$ this gives the first bound for every $f\ge0$ of the first $N$
+coordinates of two replicas in place of $|R-q|$ (\texttt{integral\_integral\_fin\_snoc\_cavity\_le}).
 \end{lemma}
 \begin{proof}
   \leanok
@@ -3851,7 +3880,9 @@ theorem for the Gibbs measure), and $h$ is deterministic.
 
 \begin{theorem}[The pair-perturbation estimate (Eq.~(1.182)) with explicit constants]
 \label{thm:sg-tal:pair-perturb-estimate-proved}
-  \lean{SpinGlasses.sk_pair_perturb_estimate}
+  \lean{SpinGlasses.integral_integral_log_sum_exp_trig_pi_div_two,
+        SpinGlasses.integral_integral_log_sum_exp_sk_pair_trig_zero,
+        SpinGlasses.sk_pair_perturb_estimate}
   \leanok
 \talsource{Proposition~1.6.8, Eq.~(1.182) and the bound of its last term by $K\nu(|R_{1,2}-q|)$}
 For $N>0$, $\beta,h\in\mathbb R$ and $q\in[0,1]$,
@@ -5135,6 +5166,8 @@ For the second claim, $F^{2k}\le c^{2k}(\sum_i|X_i|)^{2k}\le c^{2k}|I|^{2k-1}\su
 \label{lem:sg-tal:cor-kernel}
   \uses{thm:sg-tal:general-fluct, thm:sg-tal:gibbs-taylor, lem:sg-tal:amgm-pairprod, lem:sg-tal:amgm-weighted, lem:sg-tal:ising-split, lem:sg-tal:thermal-factor-moment, lem:sg-tal:gibbs-pow-integrable, thm:sg-tal:overlap-moments-all}
   \lean{SpinGlasses.sk_gaussian_fluctuation_upper_bound,
+        SpinGlasses.exists_integrable_ge_mul_pow,
+        SpinGlasses.integrable_and_integral_pow_exp_dotProduct_ising_le,
         SpinGlasses.norm_integral_comp_mul_gaussianReal_le,
         SpinGlasses.abs_iterate_deriv_sub_const_le}
   \leanok
@@ -5531,7 +5564,7 @@ Apply the finite cavity identity of Proposition~1.6.1 to $f(\sigma)=\varphi(\sig
   \lean{cosh_mul_cosh_sum_mul_eq,
         integrable_cosh_mul_cosh_sum_mul_gaussianReal,
         integral_cosh_mul_cosh_sum_mul_gaussianReal,
-        Real.abs_exp_sub_exp_le_of_abs_le,
+        Real.abs_exp_sub_exp_le,
         SpinGlasses.sum_sq_cavity_add,
         SpinGlasses.sq_integral_gibbs_cosh,
         SpinGlasses.integrable_sq_integral_gibbs_cosh,
@@ -5548,7 +5581,7 @@ With $B=Nc^2$ and $R=S/N$ the kernel is $x\mapsto\frac12(\cosh(2h)e^{B(1+x)}+e^{
 \end{lemma}
 \begin{proof}
   \leanok
-Expand the square of the Gibbs average as a double sum, use $\cosh u\cosh v=\frac12(\cosh(u+v)+\cosh(u-v))$ and $\mathbb E\cosh(\sum c_ew_e+m)=\cosh m\,e^{\sum c_e^2/2}$ for independent standard Gaussians $w_e$, and $\xi_i^2=1$ to evaluate $\sum_i c^2(\xi_i(a)\pm\xi_i(b))^2/2=c^2(N\pm S)$.  The Lipschitz bound follows from $|e^u-e^v|\le e^M|u-v|$ for $|u|,|v|\le M$.
+Expand the square of the Gibbs average as a double sum, use $\cosh u\cosh v=\frac12(\cosh(u+v)+\cosh(u-v))$ and $\mathbb E\cosh(\sum c_ew_e+m)=\cosh m\,e^{\sum c_e^2/2}$ for independent standard Gaussians $w_e$, and $\xi_i^2=1$ to evaluate $\sum_i c^2(\xi_i(a)\pm\xi_i(b))^2/2=c^2(N\pm S)$.  The Lipschitz bound follows from $|e^u-e^v|\le e^M|u-v|$ for $u,v\le M$.
 \end{proof}
 
 \begin{theorem}[The sum over the sites of the cavity deviation]
@@ -5556,6 +5589,8 @@ Expand the square of the Gibbs average as a double sum, use $\cosh u\cosh v=\fra
   \uses{lem:sg-tal:cavity-kernel, thm:sg-tal:gram-moments}
   \lean{SpinGlasses.sum_integral_gibbs_cosh_sq_le,
         SpinGlasses.sum_sum_weight_mul_gram_eq_zero,
+        SpinGlasses.sum_sum_weight_mul_gram_sq_le,
+        Weights.sum_mul_mul_le_of_sum_mul_eq_zero,
         SpinGlasses.sum_weight_mul_sub_integral}
   \leanok
 \talsource{Section~1.7, proof of (1.213): ``it suffices to show $|\mathrm E\langle\frac1N\sum_i\dot\sigma_i^1\dot\sigma_i^2f(R_{1,2})\rangle|\le K/N$''}
@@ -5574,8 +5609,6 @@ By Lemma~\ref{lem:sg-tal:cavity-kernel} the left side is $N\iint T(a,b)\,F(R(a,b
   \uses{thm:sg-tal:cavity-deviation-sum}
   \lean{SpinGlasses.sum_sum_centered_comp_equiv,
         SpinGlasses.integral_sum_sum_centered_perm,
-        SpinGlasses.sk_cavity_sq_eq_sum,
-        SpinGlasses.sk_cavity_weights_symmetric,
         SpinGlasses.integrable_sk_cavity_sq,
         SpinGlasses.integral_sk_cavity_sq_perm,
         SpinGlasses.integral_sk_cavity_sq_le}
@@ -5591,7 +5624,8 @@ Relabelling the sites by a permutation $\pi$ is a measure-preserving relabelling
 \begin{theorem}[Lemma~1.7.4, Eq.~(1.186)]
 \label{thm:sg-tal:lemma-174-b}
   \uses{lem:sg-tal:old-spin-cavity, lem:sg-tal:cavity-site-symmetry, lem:sg-tal:disorder-split, thm:sg-tal:overlap-moments-all}
-  \lean{SpinGlasses.sk_old_spin_cavity_approx}
+  \lean{SpinGlasses.sk_old_spin_cavity_approx,
+        SpinGlasses.integral_sq_sk_old_spin_deviation_le}
   \leanok
 \talsource{Lemma~1.7.4, Eq.~(1.186), for the system of $N+1$ spins}
 Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ such that for all $|\beta|\le\beta_0$, $N\ge1$ and every old site $i\le N$, with $\beta_-=\beta\sqrt{N/(N+1)}$,
@@ -6078,23 +6112,24 @@ Parts E and F below add the combinations of pair covariances, Lemma~1.8.9, the c
 
 \begin{lemma}[The replica pairs of Eq.~(1.152) and Hoelder with two deviations]
 \label{lem:sg-tal:replica-holder}
-  \lean{SpinGlasses.exists_replica_pair_weights,
-        SpinGlasses.sk_replica_holder,
-        SpinGlasses.sk_replica_holder_dev_dev,
+  \lean{MeasureTheory.exists_replicaPair_weights,
+        MeasureTheory.integral_integral_pi_count_tilted_mul_le_Lp_mul_Lq,
+        MeasureTheory.integral_integral_abs_mul_pair_mul_pair_le_Lp_mul_Lq,
         SpinGlasses.abs_sk_cavity_angle_derivative_le}
   \leanok
 \talsource{Section~1.8, proof of Proposition~1.8.1: ``bound $\nu_t'(f)$ using (1.151), (1.154) and Hoelder's inequality''; iteration for $\nu_t''$}
-Fix $n$.  (a) The three families of replica pairs in Eq.~(1.152) (the pairs $\ell<\ell'\le n$ with weight $1$, the pairs $(\ell,n+1)$ with weight $n$ and the pair $(n+1,n+2)$ with weight $n(n+1)/2$) form a finite weighted list: there are an index type, nonnegative weights $c_j$ with $\sum_jc_j=2n^2$ and pairs $(a_j,b_j)$ of distinct replicas such that every sum $\sum_{\ell<\ell'}D(\tau_\ell,\tau_{\ell'})+n\sum_\ell D(\tau_\ell,\tau_{n+1})+\frac{n(n+1)}2D(\tau_{n+1},\tau_{n+2})$ equals $\sum_jc_jD(\tau_{a_j},\tau_{b_j})$.  (b) For any set $R$ of replicas, nonnegative observables $A,B$ of $R$ and conjugate $p,r$: $\nu(AB)\le\nu(A^p)^{1/p}\nu(B^r)^{1/r}$.  (c) If $f$ is an observable of $n$ replicas, $\rho:\{1,\dots,n\}\to R$ is injective and $a\ne b$, $c\ne d$ are replicas, then $\nu(|f(\sigma_\rho)|\,|R_{ab}-q|\,|R_{cd}-q|)\le\nu(|f|^p)^{1/p}\,\nu(|R_{1,2}-q|^{2r})^{1/r}$.  (d) For $s\in[0,\pi/2]$ the angle derivative of Eq.~(1.151) satisfies $|\ldots|\le2\beta^2e^{4(n+2)^2\beta^2}\,\nu(|f|\,W)$, where $W=\sum_jc_j|R_{a_jb_j}-q|$.
+Fix $n$. In (b) and (c), $\nu$ is the replica average of the Gibbs measure of a random energy on a finite nonempty set, for a finite measure of the disorder; the book uses the SK model.  (a) The three families of replica pairs in Eq.~(1.152) (the pairs $\ell<\ell'\le n$ with weight $1$, the pairs $(\ell,n+1)$ with weight $n$ and the pair $(n+1,n+2)$ with weight $n(n+1)/2$) form a finite weighted list: there are an index type, nonnegative weights $c_j$ with $\sum_jc_j=2n^2$ and pairs $(a_j,b_j)$ of distinct replicas such that every sum $\sum_{\ell<\ell'}D(\tau_\ell,\tau_{\ell'})+n\sum_\ell D(\tau_\ell,\tau_{n+1})+\frac{n(n+1)}2D(\tau_{n+1},\tau_{n+2})$ equals $\sum_jc_jD(\tau_{a_j},\tau_{b_j})$.  (b) For any set $R$ of replicas, nonnegative observables $A,B$ of $R$ and conjugate $p,r$: $\nu(AB)\le\nu(A^p)^{1/p}\nu(B^r)^{1/r}$.  (c) If $f$ is an observable of $n$ replicas, $\rho:\{1,\dots,n\}\to R$ is injective and $a\ne b$, $c\ne d$ are replicas, then $\nu(|f(\sigma_\rho)|\,D(\sigma^a,\sigma^b)\,D(\sigma^c,\sigma^d))\le\nu(|f|^p)^{1/p}\,\nu(D(\sigma^1,\sigma^2)^{2r})^{1/r}$ for every function $D\ge0$ of two configurations; for the SK model $D(\sigma^a,\sigma^b)=|R_{ab}-q|$.  (d) For $s\in[0,\pi/2]$ the angle derivative of Eq.~(1.151) satisfies $|\ldots|\le2\beta^2e^{4(n+2)^2\beta^2}\,\nu(|f|\,W)$, where $W=\sum_jc_j|R_{a_jb_j}-q|$.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) Take the index type $\mathrm{FinPairs}\,n\oplus(\mathrm{Fin}\,n\oplus\mathrm{Unit})$ and match the three sums.  (b) Hoelder for the iterated average (\texttt{integral\_integral\_mul\_le\_Lp\_mul\_Lq}); the measurability of the inner averages is Lemma~\ref{lem:sg-tal:replica-marginals}(d)'s companion \texttt{measurable\_integral\_pi\_count\_tilted}.  (c) Apply (b) with $A=|f\circ\rho|$, $B=|R_{ab}-q||R_{cd}-q|$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(a) $\nu(A^p)=\nu(|f|^p)$.  Since $(xy)^r\le\frac12(x^{2r}+y^{2r})$, $\nu(B^r)\le\frac12(\nu(|R_{ab}-q|^{2r})+\nu(|R_{cd}-q|^{2r}))$ and each term is a two-replica average (\texttt{integral\_pi\_count\_tilted\_pair}).  (d) The bound $|U|\le2\beta^2W$ for the kernel combination (Lemma~1.6.3's algebra) and the domination of Lemma~1.6.4 for the nonnegative observable $|f|W$ on $n+2$ replicas.
+(a) Take the disjoint union of the set of pairs $\ell<\ell'$, the set of the old replicas and a set with one element, and match the three sums. The total weight is $\frac{n(n-1)}2+n\cdot n+\frac{n(n+1)}2=2n^2$.  (b) Hoelder for the iterated average (\texttt{integral\_integral\_mul\_le\_Lp\_mul\_Lq}); the measurability of the inner averages is Lemma~\ref{lem:sg-tal:replica-marginals}(d)'s companion \texttt{measurable\_integral\_pi\_count\_tilted}.  (c) Apply (b) with $A=|f\circ\rho|$, $B=D(\sigma^a,\sigma^b)\,D(\sigma^c,\sigma^d)$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(a) $\nu(A^p)=\nu(|f|^p)$.  Since $(xy)^r\le\frac12(x^{2r}+y^{2r})$, $\nu(B^r)\le\frac12\bigl(\nu(D(\sigma^a,\sigma^b)^{2r})+\nu(D(\sigma^c,\sigma^d)^{2r})\bigr)$ and each term is a two-replica average (\texttt{integral\_pi\_count\_tilted\_pair}).  (d) The bound $|U|\le2\beta^2W$ for the kernel combination (Lemma~1.6.3's algebra) and the domination of Lemma~1.6.4 for the nonnegative observable $|f|W$ on $n+2$ replicas.
 \end{proof}
 
 \begin{theorem}[Proposition~1.8.1, Eq.~(1.215): first order]
 \label{thm:sg-tal:prop-181-first}
   \uses{lem:sg-tal:replica-holder}
-  \lean{SpinGlasses.sk_cavity_nu_sub_nu_zero_le,
+  \lean{SpinGlasses.sk_cavity_nu_sub_nu_zero_le_of_pair_le,
+        SpinGlasses.sk_cavity_nu_sub_nu_zero_le,
         SpinGlasses.sk_cavity_nu_sub_nu_zero_le_two,
         SpinGlasses.sk_cavity_nu_sub_nu_zero_le_of_abs_le}
   \leanok
@@ -6107,15 +6142,14 @@ in particular $\le2n^2\beta^2e^{4(n+2)^2\beta^2}\nu(f^2)^{1/2}\nu((R_{1,2}-q)^2)
 \end{theorem}
 \begin{proof}
   \leanok
-Integrate the bound of Lemma~\ref{lem:sg-tal:replica-holder}(d) along $[0,\pi/2]$ (fencing lemma), use $\nu_{s=0}=\nu$ and apply Lemma~\ref{lem:sg-tal:replica-holder}(b) with $\sum c_j=2n^2$; for $\tau_1=\infty$ bound $|f|\le M_f$ pointwise.
+Integrate the bound of Lemma~\ref{lem:sg-tal:replica-holder}(d) along $[0,\pi/2]$ (fencing lemma), use $\nu_{s=0}=\nu$ and $\sum c_j=2n^2$. This bounds the left side by $2n^2\beta^2e^{4(n+2)^2\beta^2}C$ if $\nu(|f|\,|R_{ab}-q|)\le C$ for all $a\ne b$. Then apply Lemma~\ref{lem:sg-tal:replica-holder}(b); for $\tau_1=\infty$ bound $|f|\le M_f$ pointwise.
 \end{proof}
 
 \begin{theorem}[Proposition~1.8.1, Eq.~(1.216): second order]
 \label{thm:sg-tal:prop-181-second}
   \uses{lem:sg-tal:second-order-calculus, lem:sg-tal:replica-holder, thm:sg-tal:prop-181-first}
   \lean{SpinGlasses.integral_abs_lifted_mul_dev_le,
-        SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le,
-        SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le_two}
+        SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le}
   \leanok
 \talsource{Proposition~1.8.1, Eq.~(1.216)}
 With the notation of Theorem~\ref{thm:sg-tal:prop-181-first} let $\nu_0'(f)=\nu_0\bigl(f\cdot(\sum_{\ell<\ell'}K_{\ell\ell'}-n\sum_\ell K_{\ell,n+1}+\frac{n(n+1)}2K_{n+1,n+2})\bigr)$ with $K_{\ell\ell'}=\beta^2\varepsilon_\ell\varepsilon_{\ell'}(R^-_{\ell\ell'}-q)$ (Eq.~(1.151) at the decoupled endpoint).  For conjugate $p,r$,
@@ -6215,7 +6249,6 @@ $((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))^2=4(1-\varepsilon_
 \label{lem:sg-tal:rect-structure}
   \uses{lem:sg-tal:replica-marginals}
   \lean{SpinGlasses.sk_replica_avg_calculus,
-        SpinGlasses.sq_sign_rect_le,
         SpinGlasses.sk_dev_moment_le,
         SpinGlasses.sk_abs_dev_le}
   \leanok
@@ -6760,8 +6793,7 @@ This is the case of degree two of Theorem~1.10.1.  Take two replicas in Theorem~
 \begin{theorem}[Theorem~1.8.12, Eq.~(1.265)]
 \label{thm:sg-tal:thm-1812}
   \uses{thm:sg-tal:prop-187, thm:sg-tal:overlap-covariances-T, thm:sg-tal:gibbs-mean-trick}
-  \lean{SpinGlasses.integral_add_two_mul_add_of_integrable,
-        SpinGlasses.sk_overlap_covariances}
+  \lean{SpinGlasses.sk_overlap_covariances}
   \leanok
 \talsource{Section~1.8, Theorem~1.8.12, Eqs.~(1.248), (1.256), (1.262), (1.265)}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K$ such that for $(\beta,h,q)\in\Theta$ and all $N$, with $M=N+1$ and $A^2,B^2,C^2$ as in Theorem~\ref{thm:sg-tal:prop-187},
@@ -6872,18 +6904,20 @@ monotone (Section~1.8, Part~E).
   \leanok
 \talsource{Section~1.9, proof of Proposition~1.9.2 from Lemma~1.9.4, Eqs.~(1.275)--(1.278)}
 Let $a>0$, $\beta^2a>1$ (in the book $a=1-2q+\hat q=\mathbb E\,\mathrm{ch}^{-4}Y$, which is positive, and $\beta^2a>1$ is (1.266)),
-$K>0$, and for $M\ge1$ let $S_2,S_3,T,A,R_1,R_2$ be real numbers with:
-$T\ge0$ and $T=\frac4M\frac a{1-\beta^2a}+R_1$ (Eq.~(1.275)); $S_2=A+R_2$ with $A\le K/M$ (Eq.~(1.276); beyond the AT line $A=A^2+2B^2+C^2$ may be negative, only the upper bound is used);
-$|R_i|\le K(M^{-3/2}+S_3)$ (Eq.~(1.277)); $0\le S_3\le2S_2$.
+$K>0$, $V\in\mathbb R$, and for $M\ge1$ let $S_2,S_3,T\ge0$ be real numbers (depending on $M$) with $S_3\le2S_2$,
+\[
+\Bigl|T-\frac4M\frac a{1-\beta^2a}\Bigr|\le K(M^{-3/2}+S_3)\ \text{(Eq.~(1.275))},\qquad
+\Bigl|S_2-\frac VM\Bigr|\le K(M^{-3/2}+S_3)\ \text{(Eqs.~(1.276), (1.277))}.
+\]
 Then there are $\delta>0$ and $M_0$ such that for all $M\ge M_0$: $\delta S_2\le S_3$ and $S_2\ge\delta/M$; hence
 $S_3\ge\delta S_2\ge\delta^2/M$ (Eq.~(1.269)).  Here $S_2=\nu((R_{1,2}-q)^2)$, $S_3=\nu(|R_{1,2}-q|^3)$, $T$ is the
-rectangular second moment and $A=A^2+2B^2+C^2$.
+rectangular second moment and $V/M=A^2+2B^2+C^2$; beyond the AT line $V$ may be negative.
 \end{theorem}
 \begin{proof}
   \leanok
 Since $\beta^2a>1$ the leading term of $T$ equals $-c/M$ with $c=4a/(\beta^2a-1)>0$, so $T\ge0$ forces
-$R_1\ge c/M$ and therefore $K(M^{-3/2}+S_3)\ge c/M$.  For $\sqrt M\ge2K/c$ one has $KM^{-3/2}\le c/(2M)$, hence
-$S_3\ge c/(2KM)$ (Eq.~(1.278)).  Then $S_2\le K/M+K(M^{-3/2}+S_3)\le K'S_3$ with $K'=2K^2/c+2K$, and
+$K(M^{-3/2}+S_3)\ge c/M$.  For $\sqrt M\ge2K/c$ one has $KM^{-3/2}\le c/(2M)$, hence
+$S_3\ge c/(2KM)$ (Eq.~(1.278)).  Then $S_2\le |V|/M+K(M^{-3/2}+S_3)\le K'S_3$ with $K'=2K|V|/c+2K$, and
 $S_2\ge S_3/2\ge c/(4KM)$.  Take $\delta=\min(1/K',c/(4K))$.
 \end{proof}
 
@@ -6953,7 +6987,7 @@ The remaining terms ($R^-\to R$, the last-site error) are $\le3(\Delta+M^{-3/2})
 Let $q$ be a fixed point of $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$, $c_2=1-2q+\hat q$ and assume
 $\beta^2c_2\ne1$ and $\beta^2(1-4q+3\hat q)\ne1$. The second condition holds if $q>0$ (Lemma~1.9.3), so both hold beyond the line, where $\beta^2c_2>1$ (Eq.~(1.266)); they also hold if $\beta^2c_2<1$.  There is $K$, depending only on $\beta$ and $\delta=\min(|1-\beta^2c_2|,\,|1-\beta^2(1-4q+3\hat q)|)>0$, such that for every $N$, with $M=N+1$ and $\Delta=\nu(|R_{1,2}-q|^3)$:
 $\nu\bigl(((\sigma^1-\sigma^2)\cdot(\sigma^3-\sigma^4)/M)^2\bigr)=\frac4M\frac{c_2}{1-\beta^2c_2}+\mathcal R_1$,
-$\nu((R_{1,2}-q)^2)=A+\mathcal R_2$ with $A=A^2+2B^2+C^2$ of Eqs.~(1.248), (1.256), (1.262), $|A|\le K/M$,
+$\nu((R_{1,2}-q)^2)=\frac{V_0}M+\mathcal R_2$ with $V_0/M=A^2+2B^2+C^2$ of Eqs.~(1.248), (1.256), (1.262), where $V_0$ does not depend on $M$ and $|V_0|\le K$,
 and $|\mathcal R_i|\le K(M^{-3/2}+\Delta)$.  No condition $4\beta^2<1$ and no moment bound on $R_{1,2}-q$ is used.
 \end{theorem}
 \begin{proof}
@@ -7244,6 +7278,7 @@ At $\lambda=0$ the two replicas are independent, so the numerator of $m_M(0)$ is
         MeasureTheory.integrable_gibbs_mass,
         SpinGlasses.integrable_skCoupled_mass,
         SpinGlasses.sum_filter_exp_pair_div,
+        SpinGlasses.add_log_le_log_skCoupledPartition_sub,
         SpinGlasses.skCoupledFreeEnergy_gt}
   \leanok
 \talsource{Section~1.9, proof of Proposition~1.9.7 (Eqs.~(1.287)--(1.289) and the concentration step)}
@@ -7452,6 +7487,10 @@ Lemma~\ref{lem:sg-tal:fekete-multiples} now gives the limit.
 SpinGlasses.exists_tendsto_inv_mul_integral_log_skCoupledPartition,
 SpinGlasses.integral_sk_pair_field_two_copies_mul,
 SpinGlasses.sk_two_copies_covariance_defect_sub_le,
+SpinGlasses.skCoupledPartition_eq_sum_exp_pair_field,
+SpinGlasses.hasGaussianLaw_sk_pair_field_two_copies,
+SpinGlasses.integral_log_skCoupledPartition_le,
+SpinGlasses.injective_append_prod_append,
 SpinGlasses.lipschitzWith_skCoupledFreeEnergy, SpinGlasses.abs_skCoupledOverlapMean_le}
 \leanok
 \uses{thm:sg-tal:type-limit, thm:sg-tal:coupled-calculus, lem:sg-tal:pair-covariance}
@@ -8261,6 +8300,7 @@ coincide. Distinguish the cases of the flags and of the equalities $x=a$, $x=b$,
 \begin{theorem}[Quantitative contraction of two flagged factors]
 \label{thm:sg-tal:term-I-pairing-sum}
 \lean{SpinGlasses.sk_cavity_prod_contraction_compare,
+SpinGlasses.ite_skCavityBUnscaled_difference,
 SpinGlasses.sk_cavity_flagged_contraction_uniform}
 \leanok
 \uses{lem:sg-tal:cavity-uniform-finite, lem:sg-tal:rectangular-linear-contraction, lem:sg-tal:fresh-factor-contraction}
@@ -8388,7 +8428,7 @@ pairing sum; weakening the denominator exponent gives the stated uniform bound.
 \begin{theorem}[The pair-factor feedback and recurrence]
 \label{thm:sg-tal:pair-factor-recurrence}
 \lean{SpinGlasses.flagged_pair_ne, SpinGlasses.sk_cavity_fresh_pair_feedback_uniform,
-SpinGlasses.sk_cavity_fresh_pair_recurrence_uniform, SpinGlasses.sk_T_pair_recurrence_uniform}
+SpinGlasses.sk_cavity_fresh_pair_recurrence_uniform, SpinGlasses.sk_T_pair_recurrence_finset_uniform}
 \leanok
 \uses{lem:sg-tal:flagged-fresh-subsets, thm:sg-tal:term-I-multiplicity, thm:sg-tal:last-site-step,
 cor:sg-tal:cavity-higher-rect-third, lem:sg-tal:product-truncation-comparison}
@@ -8723,7 +8763,7 @@ factor, and Theorem~\ref{thm:sg-tal:pair-contraction} gives the formula. In (i) 
 
 \begin{theorem}[The hard step (1.319): evaluation of the term II]
 \label{thm:sg-tal:single-II}
-\lean{SpinGlasses.sk_cavity_single_II_eval_uniform, SpinGlasses.sk_single_Y_conv_all_uniform, SpinGlasses.sk_double_difference_eq_replica_average, SpinGlasses.sk_single_inc_mul_prod_uniform, SpinGlasses.sk_inc_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_erase_symm}
+\lean{SpinGlasses.sk_cavity_single_II_eval_uniform, SpinGlasses.sk_single_Y_conv_uniform, SpinGlasses.sk_double_difference_eq_replica_average, SpinGlasses.sk_single_inc_mul_prod_uniform, SpinGlasses.sk_inc_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_full_trunc_uniform}
 \leanok
 \uses{thm:sg-tal:increment-products, thm:sg-tal:single-feedback, thm:sg-tal:single-recurrence}
 \talsource{Proposition~1.10.5, Eq.~(1.319)}
@@ -8748,7 +8788,7 @@ by replica symmetry, and are compared with the truncated product once more.
 
 \begin{theorem}[Proposition 1.10.5, enumerated form]
 \label{thm:sg-tal:prop-1105}
-\lean{SpinGlasses.sk_T_single_gaussian_moment_uniform, SpinGlasses.sk_T_single_recurrence_uniform, SpinGlasses.sk_T_single_recurrence_finset_uniform, SpinGlasses.sk_cavity_fresh_single_recurrence_final_uniform, SpinGlasses.sk_single_variance_coefficient_bounds}
+\lean{SpinGlasses.sk_T_single_gaussian_moment_uniform, SpinGlasses.sk_T_single_recurrence_finset_uniform, SpinGlasses.sk_cavity_fresh_single_recurrence_final_uniform, SpinGlasses.sk_single_variance_coefficient_bounds}
 \leanok
 \uses{thm:sg-tal:single-II, thm:sg-tal:single-recurrence, thm:sg-tal:gaussian-class-reference}
 \talsource{Proposition~1.10.5, Eqs.~(1.314), (1.320)}
@@ -8899,7 +8939,7 @@ $R_x=R_y=0$.  The last formula is the linear combination of the three sums.
 
 \begin{theorem}[The recurrence for $\mathbb E\,T^k$, Eqs.~(1.325)--(1.328)]
 \label{thm:sg-tal:global-recurrence}
-\lean{SpinGlasses.sk_T_global_recurrence_uniform, SpinGlasses.sk_T_global_recurrence_clean, SpinGlasses.sk_global_step_uniform, SpinGlasses.sk_global_feedback_uniform, SpinGlasses.sk_global_trunc_to_full_uniform, SpinGlasses.sk_global_feedback_eval_uniform, SpinGlasses.sk_global_termI_uniform, SpinGlasses.sk_global_termI_term_uniform, SpinGlasses.sk_global_blocks_moment}
+\lean{SpinGlasses.sk_T_global_recurrence_uniform, SpinGlasses.sk_global_step_uniform, SpinGlasses.sk_global_feedback_eval_uniform, SpinGlasses.sk_global_termI_uniform, SpinGlasses.sk_global_termI_term_uniform, SpinGlasses.sk_global_blocks_moment}
 \leanok
 \uses{thm:sg-tal:last-site-step, thm:sg-tal:blocks-classification, thm:sg-tal:global-counting}
 \talsource{Theorem~1.10.1, Eqs.~(1.325)--(1.328)}
@@ -9903,7 +9943,8 @@ where $f_{ab}$ is the reindexed derivative observable (the explicit equivalence 
 
 \begin{lemma}[Iterated cavity derivatives]\label{lem:sg-tal:cavity-iterated-deriv-bound}
 \lean{SpinGlasses.abs_iteratedDerivWithin_skCavityPathMean_le, SpinGlasses.abs_skCavityPathMean_iterKernel_le,
-SpinGlasses.skCavityPathMean_le_exp_mul, SpinGlasses.integral_sk_avg_comp_injective,
+SpinGlasses.skCavityPathMean_le_exp_mul, SpinGlasses.skCavityPathMean_abs_mul_prod_truncDev_le,
+SpinGlasses.skCavityPathMean_mul_le_sqrt_mul_sqrt, SpinGlasses.sqrt_skCavityPathMean_sq_le,
 SpinGlasses.skCavityPathMeanLM, SpinGlasses.skCavityPathMean_mono, SpinGlasses.skCavityPathMean_mul_sq_le,
 SpinGlasses.abs_skCavityPathMean_le, SpinGlasses.skCavityPathMean_finset_sum, LinearMap.apply_mul_sq_le}
 \leanok
@@ -9955,7 +9996,10 @@ and \texttt{skCavityPathMean\_zero\_vanishing} with $\hat f$, as the case of zer
 \begin{lemma}[Vanishing of lower cavity derivatives at decoupled endpoint]\label{lem:sg-tal:cavity-deriv-zero-vanishing}
 \lean{SpinGlasses.iteratedDerivWithin_skCavityPathMean_zero_vanishing,
 SpinGlasses.skCavityPathMean_zero_vanishing, SpinGlasses.integral_skCavityPath_zero_decoupled,
-SpinGlasses.skCavityOldEnergy, SpinGlasses.skCavityPathEnergy}
+SpinGlasses.skCavityOldEnergy, SpinGlasses.skCavityPathEnergy,
+SpinGlasses.iteratedDerivWithin_skCavityPathMean_eq_choice_sum,
+SpinGlasses.integral_spin_diff_prod_eq_zero_of_missing_pair,
+Finset.apply_update_comp_eq_of_mem_biUnion_pairs, Finset.card_biUnion_pairs_inter_map}
 \leanok
 \uses{lem:sg-tal:cavity-iter-structure, lem:sg-tal:decoupled-eta-vanishing}
 \talsource{Lemma~1.11.5}
@@ -9967,7 +10011,7 @@ Let $V$ be a finite set of labels with pairwise disjoint replica pairs $\{a_v,b_
 \end{lemma}
 \begin{proof}
 \leanok
-At $u=0$ the cavity path is the decoupled system: the last spins are independent with energy $\varepsilon Y$, $Y=\beta\omega_2\sqrt q+h$, and the old spins carry the $N$-spin energy (\texttt{integral\_skCavityPath\_zero\_decoupled}). By Lemma~\ref{lem:sg-tal:cavity-iter-structure} the $m$-th derivative is a signed sum of $\nu_0$ of $g\circ\iota$ times $m$ factors $\beta^2\varepsilon_a\varepsilon_b(R^-_{ab}-q)$. Each such term is again of the form $F'\,\eta_{V'}\,\varepsilon_{J'}\,(\prod_r\varepsilon_{a_r}\varepsilon_{b_r})\,\hat f'$ with $F'$ a function of the old spins, $V'$ the image of $V$ under $\iota$ (injective, so disjointness and $|V'^*\cap J'|\le r$ are preserved) and $m$ extra spin pairs, to which the decoupled vanishing lemma (Lemma~\ref{lem:sg-tal:decoupled-eta-vanishing}, extended to $m$ extra pairs as \texttt{sk\_cavity\_deriv\_zero\_vanishing}) applies: some $v\in V$ has both $a_v,b_v$ outside $J\cup\{a_r,b_r\}_{r<m}$ (pigeonhole, since $2m+r<|V|$), and integrating the spin difference of that pair gives $0$.
+At $u=0$ the cavity path is the decoupled system: the last spins are independent with energy $\varepsilon Y$, $Y=\beta\omega_2\sqrt q+h$, and the old spins carry the $N$-spin energy (\texttt{integral\_skCavityPath\_zero\_decoupled}). By Lemma~\ref{lem:sg-tal:cavity-iter-structure} the $m$-th derivative is a signed sum of $\nu_0$ of $g\circ\iota$ times $m$ factors $\beta^2\varepsilon_a\varepsilon_b(R^-_{ab}-q)$. (In Lean the formula with the old and the last spins separated is \texttt{iteratedDerivWithin\_skCavityPathMean\_eq\_choice\_sum}; it holds at every $u\in[0,1]$.) Each such term is again of the form $F'\,\eta_{V'}\,\varepsilon_{J'}\,(\prod_r\varepsilon_{a_r}\varepsilon_{b_r})\,\hat f'$ with $F'$ a function of the old spins, $V'$ the image of $V$ under $\iota$ (injective, so disjointness and $|V'^*\cap J'|\le r$ are preserved) and $m$ extra spin pairs, to which the decoupled vanishing lemma (Lemma~\ref{lem:sg-tal:decoupled-eta-vanishing}, extended to $m$ extra pairs as \texttt{sk\_cavity\_deriv\_zero\_vanishing}) applies: some $v\in V$ has both $a_v,b_v$ outside $J\cup\{a_r,b_r\}_{r<m}$ (pigeonhole, since $2m+r<|V|$), and integrating the spin difference of that pair gives $0$.
 \end{proof}
 
 \begin{corollary}[Taylor bound on spin-difference observables]\label{cor:sg-tal:eta-coupled-bound}
@@ -10023,7 +10067,7 @@ The bound of Eq.~(1.297) is stable under the stated change of centering from $q$
 \end{proof}
 
 \begin{corollary}[Full-overlap bound with shifted centering]\label{cor:sg-tal:eta-full-overlap-shifted-bound}
-\lean{SpinGlasses.sk_eta_full_overlap_shift_bound, SpinGlasses.sk_eta_trunc_overlap_spin_bound, Finset.exists_prod_eq_prod_of_mul_self_eq_one, Finset.exists_pair_prod_eq_prod_of_mul_self_eq_one}
+\lean{SpinGlasses.sk_eta_full_overlap_shift_bound, SpinGlasses.sk_eta_trunc_overlap_spin_bound, SpinGlasses.prod_sk_overlap_succ_sub_eq_sum, SpinGlasses.sk_eta_overlap_expansion_term_bound, Finset.exists_prod_eq_prod_of_mul_self_eq_one, Finset.exists_pair_prod_eq_prod_of_mul_self_eq_one}
 \leanok
 \uses{cor:sg-tal:eta-coupled-bound,cor:sg-tal:eta-overlap-shifted-bound}
 \talsource{Corollary~1.11.7}
@@ -10156,7 +10200,7 @@ integrated over $z$, times the old-system average of $f^-$ (\texttt{skCavityPath
 \end{proof}
 
 \begin{theorem}[Combinatorial pairing formula for the cavity derivative]\label{thm:sg-tal:hanen-pairing-derivative}
-\lean{SpinGlasses.sk_hanen_pairing_derivative_of_old_pairs, SpinGlasses.sk_hanen_pairing_derivative}
+\lean{SpinGlasses.sk_hanen_pairing_derivative_of_old_pairs, SpinGlasses.sk_hanen_pairing_derivative, SpinGlasses.sum_ordered_pairing_blockProduct, SpinGlasses.integral_skCavityOld_finset_sum}
 \leanok
 \uses{lem:sg-tal:hanen-pairing-derivative-zero, lem:sg-tal:hanen-critical-choices, lem:sg-tal:hanen-pairing-fibers, lem:sg-tal:hanen-fiber-evaluation, lem:sg-tal:hanen-pairing-orderings}
 \talsource{Theorem~1.11.9, Eq.~(1.337)}
@@ -10219,7 +10263,7 @@ The number of pair partitions depends on $m$ only, so the errors add up with a c
 \end{proof}
 
 \begin{proposition}[Evaluation of full rectangular products]\label{prop:sg-tal:hanen-full-rect-eval}
-\lean{SpinGlasses.sk_hanen_full_rect_eval}
+\lean{SpinGlasses.sk_hanen_full_rect_eval, SpinGlasses.full_rect_leading_eq_sum_powerset}
 \leanok
 \uses{prop:sg-tal:hanen-truncated-rect-eval,lem:sg-tal:hanen-subset-term}
 \talsource{Proposition~1.11.11, Eq.~(1.347)}
@@ -10308,7 +10352,7 @@ the error is linear in $M$ because the second moment is quadratic in $M$.
 \end{proof}
 
 \begin{lemma}[The leading Taylor term for either parity]\label{lem:sg-tal:hanen-leading-taylor}
-\lean{norm_sub_taylor_coefficient_le, SpinGlasses.sk_hanen_spin_product_taylor}
+\lean{norm_sub_taylor_coefficient_le, SpinGlasses.sk_hanen_spin_product_taylor, SpinGlasses.abs_two_site_spin_prod_le}
 \leanok
 \uses{lem:sg-tal:cavity-iterated-deriv-bound,lem:sg-tal:cavity-deriv-zero-vanishing,lem:sg-tal:hanen-reduced-system}
 \talsource{Proof of Theorem~1.11.1, Eqs.~(1.351)--(1.358)}
@@ -10564,7 +10608,7 @@ exactly membership in \texttt{Fintype.piFinset}. No extra factor $2^m$ is introd
 \end{proof}
 
 \begin{lemma}[Evaluation of one ordered-pairing class]\label{lem:sg-tal:hanen-fiber-evaluation}
-\lean{Finpartition.exists_endpoint_choices_of_pairing_fiber, Finpartition.prod_parts, Finset.sum_orderedPairs_sorted_product, Finset.sum_signed_orderedPairs_product, SpinGlasses.skCavityPathMean_zero_fiber_term_eval, SpinGlasses.skCavityPairing_signed_fiber_sum}
+\lean{Finpartition.exists_endpoint_choices_of_pairing_fiber, Finpartition.prod_parts, Finset.sum_orderedPairs_sorted_product, Finset.sum_signed_orderedPairs_product, SpinGlasses.skCavityPathMean_zero_fiber_term_eval, SpinGlasses.skCavityPairing_signed_fiber_sum, SpinGlasses.sum_skCavityPathMean_zero_fiber_eval, SpinGlasses.prod_univ_eq_prod_ordered_blocks}
 \leanok
 \uses{lem:sg-tal:hanen-endpoint-choice-sets,lem:sg-tal:hanen-spin-contraction}
 \talsource{Theorem~1.11.9, signed regrouping in Eqs.~(1.339)--(1.340)}
@@ -10629,7 +10673,7 @@ $m!\sum_P\prod_{B\in P}w(B)$.
 \end{proof}
 
 \begin{lemma}[Leading Taylor term of a product of rectangles]\label{lem:sg-tal:hanen-rect-leading}
-\lean{SpinGlasses.sk_hanen_rect_leading, SpinGlasses.skCavityPathMean_zero_old, Renormalization.exists_labels_prod_pairWeight_mul}
+\lean{SpinGlasses.sk_hanen_rect_leading, SpinGlasses.skCavityPathMean_zero_old, SpinGlasses.sum_pairing_skCavityPathMean_zero_eq_wick, Renormalization.exists_labels_prod_pairWeight_mul}
 \leanok
 \uses{lem:sg-tal:hanen-rect-product-taylor,thm:sg-tal:hanen-pairing-derivative}
 \talsource{Proof of Proposition~1.11.10, step from Eq.~(1.342) to Eq.~(1.337)}
@@ -10648,7 +10692,7 @@ read together, are a family of $m+m$ labelled pairs of distinct labels
 \end{proof}
 
 \begin{lemma}[Truncated versus full rectangle products]\label{lem:sg-tal:hanen-trunc-comparison}
-\lean{SpinGlasses.sk_hanen_two_pairings_sq_le, SpinGlasses.sk_hanen_trunc_old_vs_coupled, SpinGlasses.sk_hanen_trunc_vs_full}
+\lean{SpinGlasses.sk_hanen_two_pairings_sq_le, SpinGlasses.sk_hanen_trunc_old_vs_coupled, SpinGlasses.sk_hanen_trunc_vs_full, SpinGlasses.sk_hanen_rect_prod_trunc_sub_full_le}
 \leanok
 \uses{lem:sg-tal:hanen-taylor-coefficient,lem:sg-tal:hanen-rect-product-taylor}
 \talsource{Eq.~(1.344); the book says only ``as explained in detail in the previous section''}
@@ -10671,7 +10715,7 @@ $G=\prod_{\mathcal I}U^-\prod_{\mathcal I'}U^-$. Then (i) $\nu_1(G^2)\le C(N+1)^
 \end{proof}
 
 \begin{lemma}[Gaussian reference for pair partitions]\label{lem:sg-tal:hanen-gaussian-pairings}
-\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
+\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.labels_eq_of_sorted_replicas_eq, mul_sum_ite_dotProduct, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
 \leanok
 \talsource{Book, p.~5000: ``a pair $\{\ell,\ell'\}$ determines the rectangle $J$ it came from''}
 Let $(z_k)$ be i.i.d. standard Gaussians and let $V_{ab}=\sum_k V_{ab}(k)z_k$ be linear forms, symmetric in $(a,b)$,
@@ -10714,7 +10758,7 @@ and dividing by $(N+1)^m$ gives the claim, since $(N+1)^{-m}(N+1)^{-1/2}=(N+1)^{
 \end{proof}
 
 \begin{lemma}[One subset of the blocks]\label{lem:sg-tal:hanen-subset-term}
-\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.full_rect_eq_skCavityRectTrunc_add_last_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset}
+\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.full_rect_eq_skCavityRectTrunc_add_last_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset, SpinGlasses.exists_relabel_rect_subset}
 \leanok
 \uses{prop:sg-tal:hanen-truncated-rect-eval}
 \talsource{Proof of Proposition~1.11.11, Eqs.~(1.347)--(1.348)}
@@ -10724,7 +10768,7 @@ $4^{p-|\mathcal S|}\,\mathbb E\operatorname{ch}^{-4p}Y\,(4\beta^2A^2/(N+1))^{|\m
 \end{lemma}
 \begin{proof}
 \leanok
-\emph{Step 1 (relabel).} The $2|\mathcal S|$ labels covered by $\mathcal S$ are relabelled by $\{1,\dots,2|\mathcal S|\}$ so that $\mathcal S$ becomes a pair partition of this set (\texttt{exists\_relabel\_pairing\_subset}); Proposition~\ref{prop:sg-tal:hanen-truncated-rect-eval} applies with $\hat f=\prod_{J\notin\mathcal S}\eta_J^2$.
+\emph{Step 1 (relabel).} The $2|\mathcal S|$ labels covered by $\mathcal S$ are relabelled by $\{1,\dots,2|\mathcal S|\}$ so that $\mathcal S$ becomes a pair partition of this set (\texttt{exists\_relabel\_pairing\_subset}, \texttt{exists\_relabel\_rect\_subset}); Proposition~\ref{prop:sg-tal:hanen-truncated-rect-eval} applies with $\hat f=\prod_{J\notin\mathcal S}\eta_J^2$.
 \emph{Step 2 (Gibbs mean of $\hat f$ at $u=0$).} The replicas are independent tilted spins, and $\langle(\varepsilon_x-\varepsilon_y)^2\rangle_0=2(1-\operatorname{th}^2Y)=2\operatorname{ch}^{-2}Y$. The product of functions of disjoint groups of coordinates integrates factor by factor, and $\eta_J^2=(\varepsilon_{x}-\varepsilon_{y})^2(\varepsilon_{x'}-\varepsilon_{y'})^2$:
 \[
 \langle\hat f\rangle_0=\prod_{J\notin\mathcal S}\langle\eta_J^2\rangle_0=\big(4\operatorname{ch}^{-4}Y\big)^{p-|\mathcal S|},\qquad
@@ -10748,7 +10792,7 @@ Apply Proposition~\ref{prop:sg-tal:hanen-full-rect-eval} to $(\beta_-,h,q_-)$. T
 \end{proof}
 
 \begin{lemma}[Shift of the leading term]\label{lem:sg-tal:hanen-leading-shift}
-\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.rescaled_reduced_bracket_eq_full_bracket, SpinGlasses.abs_integral_inv_cosh_pow_le_one, SpinGlasses.abs_mul_sqrt_sub_reduced_le, SpinGlasses.abs_alpha_sub_le, abs_div_one_sub_mul_sub_div_le, abs_pow_mul_sub_pow_mul_le, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.abs_mul_sub_leading_le_of_taylor_and_pairing_bounds, SpinGlasses.gaussian_moment_eq_rescaled_leading_bracket}
+\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.rescaled_reduced_bracket_eq_full_bracket, SpinGlasses.abs_integral_inv_cosh_pow_le_one, SpinGlasses.abs_mul_sqrt_sub_reduced_le, SpinGlasses.abs_alpha_sub_le, abs_div_one_sub_mul_sub_div_le, abs_pow_mul_sub_pow_mul_le, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.abs_mul_sub_leading_le_of_taylor_and_pairing_bounds, SpinGlasses.gaussian_moment_eq_rescaled_leading_bracket, SpinGlasses.abs_integral_inv_cosh_pow_mul_sub_le, SpinGlasses.abs_mul_div_one_sub_mul_sub_div_le, SpinGlasses.abs_sub_mul_le_of_one_sub_eq}
 \leanok
 \uses{def:sg-tal:uniformly-rs}
 \talsource{Proof of Theorem~1.11.1, ``it is a very simple matter to check'', end of the proof}
@@ -10819,7 +10863,7 @@ which gives the stated limit.
 \end{proof}
 
 \begin{theorem}[Odd moments in Hanen's Theorem]\label{thm:sg-tal:hanen-odd}
-\lean{SpinGlasses.sk_spin_covariance_odd_moment_le, SpinGlasses.sk_hanen_odd_spin_product_bound, SpinGlasses.sk_hanen_endpoint_derivative_bound}
+\lean{SpinGlasses.sk_spin_covariance_odd_moment_le, SpinGlasses.sk_hanen_odd_spin_product_bound, SpinGlasses.sk_hanen_endpoint_derivative_bound, SpinGlasses.abs_skCavityPathMean_zero_mul_spin_prod_le}
 \leanok
 \uses{lem:sg-tal:cavity-iterated-deriv-bound,lem:sg-tal:cavity-deriv-zero-vanishing,lem:sg-tal:hanen-reduced-system,lem:sg-tal:hanen-cov-powers,lem:sg-tal:hanen-cov-site-symmetry,lem:sg-tal:hanen-leading-taylor}
 \talsource{Theorem~1.11.1, odd case; Eqs.~(1.349)--(1.358)}
@@ -11301,20 +11345,24 @@ the TauCeti argument of Lemma~\ref{lem:sg:measurable-tilt}.
 \end{proof}
 
 \begin{lemma}[Replica identities behind Eq.~(1.376)]\label{lem:sg-tal:replica-pattern}
-\lean{MeasureTheory.integral_replica_cov_identity', MeasureTheory.integral_replica_combination_eq_cov, MeasureTheory.integral_replica_swap_fresh, MeasureTheory.integral_replica_pattern, SpinGlasses.sum_replica_combination_mul}
+\lean{MeasureTheory.integral_replica_cov_identity', MeasureTheory.integral_replica_combination_eq_cov, MeasureTheory.integral_replica_swap_fresh, MeasureTheory.integral_replica_pattern_single_eq_replicaDiff, MeasureTheory.integral_replica_pattern_eq_replicaPairAverage, MeasureTheory.sum_sum_mul_integral_replica_pattern}
 \leanok
 \uses{lem:sg-tal:gibbs-replica-product}
 \talsource{Section~1.12, the passage from~(1.377) to~(1.376)}
-Let $R$ be a finite set of $n$ replicas and write the replicas $n+1$, $n+2$ as two further indices.
-For a probability measure $\nu$, a bounded function $F$ of the replicas in $R$, and a bounded function $h$, the average of $F\,(\sum_{a\in R}h(\sigma^a)-n\,h(\sigma^{n+1}))$ over $n+2$ replicas equals the covariance of $F$ with $\sum_{\ell\le n+2}h(\sigma^\ell)$, and this covariance is the average of $F$ times $\sum_{\ell\le n+1}h(\sigma^\ell)-(n+1)h(\sigma^{n+2})$.
-If $H$ is a symmetric bounded kernel and $C$ a bounded function, then the average of $F$ times the bilinear combination of $H$ over replica pairs, minus the combination of $C$ over single replicas, is
+Let $R$ be a finite, linearly ordered set of $n$ replicas and write the replicas $n+1$, $n+2$ as two further indices.
+For a probability measure $\nu$, a bounded function $F$ of the replicas in $R$, and a bounded function $h$, the average of $F\,(\sum_{a\in R}h(\sigma^a)-n\,h(\sigma^{n+1}))$ over $n+2$ replicas equals the covariance of $F$ with $\sum_{\ell\le n+2}h(\sigma^\ell)$, and it is also the average of $F$ times $\sum_{\ell\le n+1}h(\sigma^\ell)-(n+1)h(\sigma^{n+2})$; denote it by $\Delta_\nu(F;h)$.
+For a bounded symmetric kernel $H$ put
 \[
-\sum_{a,b\in R}\langle F\,(H(\sigma^a,\sigma^b)-\mathbf 1_{a=b}C(\sigma^a))\rangle-2n\sum_{a}\langle FH(\sigma^a,\sigma^{n+1})\rangle-n\langle F\,(H(\sigma^{n+1},\sigma^{n+1})-C(\sigma^{n+1}))\rangle+n(n+1)\langle FH(\sigma^{n+1},\sigma^{n+2})\rangle .
+\Pi_\nu(F;H)=\Bigl\langle F\Bigl(\sum_{a<b}H(\sigma^a,\sigma^b)-n\sum_aH(\sigma^a,\sigma^{n+1})+\frac{n(n+1)}2H(\sigma^{n+1},\sigma^{n+2})\Bigr)\Bigr\rangle .
+\]
+If $H=\sum_{k,l}w_{kl}\,X_k\otimes X_l$ is symmetric, with bounded features $X_k$ and real weights $w_{kl}$, then
+\[
+\sum_{k,l}w_{kl}\Bigl\langle F\Bigl(\sum_{a\in R}X_k(\sigma^a)-nX_k(\sigma^{n+1})\Bigr)\Bigl(\sum_{\ell\le n+1}X_l(\sigma^\ell)-(n+1)X_l(\sigma^{n+2})\Bigr)\Bigr\rangle=2\,\Pi_\nu(F;H)+\Delta_\nu\bigl(F;x\mapsto H(x,x)\bigr).
 \]
 \end{lemma}
 \begin{proof}
 \leanok
-Expand the sums over the replicas $\mathrm{some}\,o$ (the last two replicas are the extra indices). Terms with the fresh replica $n+2$ factor by the previous lemma. The kernel is symmetric, and $F$ does not depend on the replicas $n+1$, $n+2$, so averages with $\sigma^{n+2}$ may be replaced by averages with $\sigma^{n+1}$ and $H(\sigma^{n+1},\sigma^a)$ by $H(\sigma^a,\sigma^{n+1})$. Collecting terms gives the stated coefficients, for instance $1-n-(n+1)=-2n$ for the cross terms.
+For the first statement, terms with a fresh replica factor by the previous lemma, so the replica $n+2$ may be replaced by the replica $n+1$. For the second statement multiply out: the sum of the products is a double sum of $H(\sigma^\ell,\sigma^{\ell'})$ with the coefficients $1,-n,0$ in $\ell$ and $1,1,-(n+1)$ in $\ell'$. By symmetry of $H$ it equals, for every configuration, twice the combination in the definition of $\Pi_\nu$, plus $\sum_aH(\sigma^a,\sigma^a)-nH(\sigma^{n+1},\sigma^{n+1})$, plus $(n+1)\sum_a\bigl(H(\sigma^a,\sigma^{n+1})-H(\sigma^a,\sigma^{n+2})\bigr)$. The average of $F$ times the last term is zero, because $F$ does not depend on the replicas $n+1$, $n+2$ and these can be exchanged.
 \end{proof}
 
 \begin{theorem}[Derivative of a replica Gibbs average along a cavity path]\label{thm:sg-tal:gibbs-replica-cavity}
@@ -11333,10 +11381,30 @@ plus the corresponding term $\sum_jc_j'(t)\,\mathbb E\langle F\,(\sum_{\ell\le n
 Apply Lemma~\ref{lem:sg-tal:gibbs-cavity-path} to the base space of $n+2$ replicas, with the product base law and every energy and feature summed over the replicas, to the observable $F(\sigma^1,\dots,\sigma^n)$ and to $Y_k=F\,(\sum_{a\le n}X_k(\sigma^a)-nX_k(\sigma^{n+1}))$; the Gibbs average of $Y_k$ is $\langle FX_k\rangle-\langle F\rangle\langle X_k\rangle$ because the replica $n+1$ is fresh. Then rewrite $\langle Y_kX_l\rangle-\langle Y_k\rangle\langle X_l\rangle$ with the replica covariance identity.
 \end{proof}
 
-\begin{theorem}[Proposition~1.12.4: the derivative of the cavity path for vector spins]\label{thm:sg-tal:vector-cavity}
-\lean{SpinGlasses.skVectorCavityEnergy, SpinGlasses.skVectorCavityOverlap, SpinGlasses.skVectorCavityAverage, SpinGlasses.hasDerivAt_skVectorCavityAverage, SpinGlasses.skVectorCavity_covariance_eq_replica_sums}
+\begin{theorem}[The derivative along a Gaussian path through its covariance kernel]\label{thm:sg-tal:gibbs-replica-kernel}
+\lean{MeasureTheory.hasDerivAt_integral_gibbs_replica_kernel_path, MeasureTheory.sum_mul_integral_replica_pattern_tilted, MeasureTheory.two_mul_integral_replicaPairAverage_add_eq_sum, MeasureTheory.abs_two_mul_integral_replicaPairAverage_add_le_integral_abs, MeasureTheory.abs_two_mul_integral_replicaPairAverage_add_le_mul}
 \leanok
 \uses{thm:sg-tal:gibbs-replica-cavity, lem:sg-tal:replica-pattern}
+\talsource{Eqs.~(1.376)--(1.377), for a general Gaussian path}
+In the setting of Theorem~\ref{thm:sg-tal:gibbs-replica-cavity}, assume that the kernel
+\[
+H(x,y)=\sum_{k,l}s_k'(t)s_l(t)\,\mathbb E[Z_kZ_l]\,X_k(x)X_l(y)
+\]
+is symmetric, and put $H_1(x)=H(x,x)+\sum_jc_j'(t)X'_j(x)$. With the notation of Lemma~\ref{lem:sg-tal:replica-pattern} and the Gibbs measure $\langle\cdot\rangle_t$,
+\[
+\frac{d}{dr}\mathbb E\langle F\rangle_r\Big|_{r=t}=2\,\mathbb E\,\Pi_t(F;H)+\mathbb E\,\Delta_t(F;H_1).
+\]
+If $|H|\le A$ and $|H_1|\le A_1$, then the right-hand side is at most $(4n^2A+2nA_1)\,\mathbb E\langle|F|\rangle_t$ in absolute value.
+\end{theorem}
+\begin{proof}
+\leanok
+Insert Lemma~\ref{lem:sg-tal:replica-pattern} for each realization of the disorder into the formula of Theorem~\ref{thm:sg-tal:gibbs-replica-cavity}, with $w_{kl}=s_k'(t)s_l(t)\mathbb E[Z_kZ_l]$. For the bound, count the terms of $\Pi_t$ and $\Delta_t$ with their coefficients.
+\end{proof}
+
+\begin{theorem}[Proposition~1.12.4: the derivative of the cavity path for vector spins]\label{thm:sg-tal:vector-cavity}
+\lean{SpinGlasses.skVectorCavityEnergy, SpinGlasses.skVectorCavityOverlap, SpinGlasses.skVectorCavityAverage, SpinGlasses.skVectorCavityKernel, SpinGlasses.SKVectorCavityGaussianData.sum_covariance_mul_feature_mul_feature, SpinGlasses.hasDerivAt_skVectorCavityAverage_kernel, SpinGlasses.skVectorCavityAverage_mul_kernel_eq, SpinGlasses.hasDerivAt_skVectorCavityAverage}
+\leanok
+\uses{thm:sg-tal:gibbs-replica-kernel}
 \talsource{Proposition~1.12.4, Eqs.~(1.375)--(1.376)}
 Let $\mu$ be a probability measure on $\alpha$ and $\xi:\alpha\to\mathbb R^D$ measurable with $\sum_u\xi_u^2\le r$ pointwise; the spin of site $i$ is $\xi(\sigma_i)$. Let $q$ be a symmetric matrix, $\rho$ any matrix, $\beta\in\mathbb R$, and let $(g_{ij})_{i<j<N}$, $(g_{iN})_{i<N}$, $(Y_u)_{u\le D}$ be centered jointly Gaussian, with the couplings $g_{ij}$, $g_{iN}$ of identity covariance, $\mathbb E Y_uY_v=\beta^2q_{uv}$, and $Y$ uncorrelated with the couplings (no non-degeneracy of $q$ is assumed). For $0<t<1$ put, for $N+1$ spins (the last one is the cavity spin $N$ and the normalization is $(N+1)^{-1/2}$),
 \[
@@ -11362,11 +11430,11 @@ and $0$ across groups (independence).
 \ell=\ell':\ \frac{\beta^2}2\sum_{u,v}\varepsilon_u\varepsilon_v\big(R^{-,u,v}_{\ell,\ell}-q_{uv}\big)-\frac{\beta^2}2\sum_{u,v}\varepsilon_u\varepsilon_v(\rho_{uv}-q_{uv}),
 \]
 and the last expression equals $\frac{\beta^2}2\sum_{u,v}\varepsilon_u\varepsilon_v(R^{-,u,v}_{\ell,\ell}-\rho_{uv})$: on the diagonal the compensation turns $q$ into $\rho$.
-\emph{Step 4 (extra replicas).} Theorem~\ref{thm:sg-tal:gibbs-replica-cavity} and Lemma~\ref{lem:sg-tal:replica-pattern} (Gaussian integration by parts and the extra-replica reduction of the book, carried out for an arbitrary spin law) combine the kernels with the coefficients $1,-n,-\frac n2,\frac{n(n+1)}2$ into the four groups of the displayed formula.
+\emph{Step 4 (extra replicas).} Write $H$ for the kernel at $\ell\ne\ell'$ and $H_1$ for the kernel at $\ell=\ell'$. Theorem~\ref{thm:sg-tal:gibbs-replica-kernel} (Gaussian integration by parts and the extra-replica reduction of the book, for an arbitrary spin law) gives $\nu_t'(f)=2\,\mathbb E\,\Pi_t(f;H)+\mathbb E\,\Delta_t(f;H_1)$. Its terms have the coefficients $1,-2n,-n,n(n+1)$ in $H$ and $H_1$, and these are the four groups of the displayed formula.
 \end{proof}
 
 \begin{theorem}[Corollary~1.12.5: bounds on the derivative of the cavity path]\label{thm:sg-tal:vector-cavity-bounds}
-\lean{SpinGlasses.abs_deriv_skVectorCavityAverage_le, SpinGlasses.abs_deriv_skVectorCavityAverage_le_sqrt, SpinGlasses.abs_sum_spin_overlap_error_le_sqrt, SpinGlasses.abs_sum_spin_overlap_error_le, SpinGlasses.sum_sq_overlap_error_le, SpinGlasses.abs_skVectorCavityAverage_sum_kernel_le_sqrt, SpinGlasses.abs_skVectorCavityAverage_mul_le, SpinGlasses.abs_skVectorCavityAverage_le, SpinGlasses.skVectorCavityAverage_sum, SpinGlasses.skVectorCavityAverage_const_mul, SpinGlasses.skVectorCavityAverage_pair_eq, SpinGlasses.skVectorCavityAverage_diag_eq}
+\lean{SpinGlasses.abs_deriv_skVectorCavityAverage_le, SpinGlasses.abs_deriv_skVectorCavityAverage_le_sqrt, SpinGlasses.abs_sum_spin_overlap_error_le_sqrt, SpinGlasses.abs_sum_spin_overlap_error_le, SpinGlasses.sum_sq_overlap_error_le, SpinGlasses.abs_skVectorCavityAverage_mul_kernel_le_sqrt, SpinGlasses.abs_skVectorCavityAverage_mul_le, SpinGlasses.abs_skVectorCavityAverage_le, SpinGlasses.skVectorCavityAverage_const_mul, SpinGlasses.skVectorCavityAverage_pair_eq, SpinGlasses.skVectorCavityAverage_diag_eq}
 \leanok
 \uses{thm:sg-tal:vector-cavity, lem:sg-tal:vector-gram, lem:sg-tal:vector-overlap-bound}
 \talsource{Corollary~1.12.5, Eqs.~(1.378)--(1.382)}
@@ -11462,7 +11530,7 @@ Let $\Phi=-\frac{\beta^2}4\sum_{u,v}(\rho_{uv}^2-q_{uv}^2)+\mathbb E\log\int\mat
 \end{proof}
 
 \begin{theorem}[Frobenius bounds for the fixed point, Eq.~(1.382)]\label{thm:sg-tal:vector-fixed-point-bounds}
-\lean{MeasureTheory.sum_sq_integral_le, MeasureTheory.sum_sq_integral_tilted_le, SpinGlasses.sum_sq_skVectorFixedPoint_le, SpinGlasses.skVectorFieldExponent, SpinGlasses.integrable_exp_skVectorFieldExponent, SpinGlasses.sum_sq_skVectorFixedPoint_field_le}
+\lean{MeasureTheory.sum_sq_norm_integral_le, MeasureTheory.sum_sq_integral_le_of_forall_sum_sq_le, SpinGlasses.sum_sq_skVectorFixedPoint_le, SpinGlasses.skVectorFieldExponent, SpinGlasses.integrable_exp_skVectorFieldExponent, SpinGlasses.sum_sq_skVectorFixedPoint_field_le}
 \leanok
 \uses{thm:sg-tal:vector-cavity-bounds}
 \talsource{End of the proof of Corollary~1.12.5, Eq.~(1.382)}
@@ -11474,7 +11542,7 @@ Jensen's inequality for the Gibbs measure gives $\sum_u\langle\xi_u\rangle^2\le\
 \end{proof}
 
 \begin{theorem}[Comparison along the cavity path]\label{thm:sg-tal:vector-comparison}
-\lean{MeasureTheory.continuous_integral_gibbs_replica_path, SpinGlasses.SKVectorCavityGaussianData, SpinGlasses.continuous_skVectorCavityAverage, SpinGlasses.skVectorCavityAverage_old, SpinGlasses.abs_deriv_skVectorCavityAverage_le_mul_self, SpinGlasses.skVectorCavityAverage_le_exp_mul_endpoint, SpinGlasses.skVectorCavityAverage_one_le_zero_add}
+\lean{MeasureTheory.continuous_integral_gibbs_replica_path, SpinGlasses.SKVectorCavityGaussianData, SpinGlasses.continuous_skVectorCavityAverage, SpinGlasses.skVectorCavityAverage_old, SpinGlasses.exists_hasDerivAt_skVectorCavityAverage_abs_le_mul_self, SpinGlasses.skVectorCavityAverage_le_exp_mul_endpoint, SpinGlasses.skVectorCavityAverage_one_le_zero_add}
 \leanok
 \uses{thm:sg-tal:vector-cavity, thm:sg-tal:vector-cavity-bounds}
 \talsource{Proof of Theorem~1.12.1: the relations $\nu(f)\le\nu_0(f)+\sup_t|\nu_t'(f)|$ and $\nu_t(f)\le L\nu_1(f)$}
@@ -11594,9 +11662,9 @@ A+B\le\frac{8d^4}{N+1}+\epsilon\le\frac{8d^4+2d^2}{N+1}.
 \end{proof}
 
 \begin{theorem}[Lipschitz estimate along the path (1.386)]\label{thm:sg-tal:vector-path-lipschitz}
-\lean{SpinGlasses.skVectorFieldAverage, SpinGlasses.skVectorFieldInterpolationEnergy_eq_sum, SpinGlasses.skVectorFieldInterpolationEnergy_eq_fieldExponent, SpinGlasses.skVectorFieldInterpolationEnergy_one, SpinGlasses.skVectorFieldInterpolationEnergy_zero, SpinGlasses.abs_replica_combination_le, SpinGlasses.hasDerivAt_skVectorFieldAverage_interpolation, SpinGlasses.abs_skVectorFieldAverage_interpolation_sub_le}
+\lean{SpinGlasses.skVectorFieldAverage, SpinGlasses.skVectorFieldExponent_eq_sum_prod, SpinGlasses.skVectorFieldExponent_interpolation_eq, SpinGlasses.hasDerivAt_skVectorFieldAverage_interpolation, SpinGlasses.abs_skVectorFieldAverage_interpolation_sub_le}
 \leanok
-\uses{thm:sg-tal:vector-cavity}
+\uses{thm:sg-tal:gibbs-replica-kernel, thm:sg-tal:vector-cavity-bounds}
 \talsource{Existence of the solution of (1.372)--(1.373): the map $(Q,Q')\mapsto(T,T')$ is a contraction}
 Let $Z^1,Z^2$ be independent centered Gaussian fields with covariances $\beta^2q$, $\beta^2q'$, and $F$ a function of $n$ replicas with $|F|\le M$. Let $\langle F\rangle_{\rho,q,y}$ denote the $n$-replica Gibbs average for the exponent (1.371). If $\sum_{u,v}(\rho_{uv}-\rho'_{uv})^2\le\varepsilon^2$ and $\sum_{u,v}(q_{uv}-q'_{uv})^2\le\varepsilon^2$ (Frobenius distance at most $\varepsilon$) then
 \[
@@ -11606,26 +11674,21 @@ Let $Z^1,Z^2$ be independent centered Gaussian fields with covariances $\beta^2q
 \begin{proof}
 \leanok
 \emph{Step 1 (interpolate).} Put $Z_t=\sqrt t\,Z^1+\sqrt{1-t}\,Z^2$ and interpolate the matrices linearly, $\rho_t=t\rho+(1-t)\rho'$, $q_t=tq+(1-t)q'$, and let $\psi(t)=\mathbb E\langle F\rangle_{\rho_t,q_t,Z_t}$. Then $\psi(1)-\psi(0)$ is the quantity to bound.
-\emph{Step 2 (derivative).} The replica derivative theorem (Theorem~\ref{thm:sg-tal:vector-cavity}; \texttt{hasDerivAt\_skVectorFieldAverage\_interpolation}, for $0<t<1$) has two kinds of terms. The Gaussian blocks have weights $s_k'(t)s_l(t)\,\mathbb E[Z_kZ_l]$ equal to $\frac12\beta^2q_{xy}$ (block $\sqrt t\,Z^1$, since $\frac1{2\sqrt t}\sqrt t=\frac12$) and $-\frac12\beta^2q'_{xy}$ (block $\sqrt{1-t}\,Z^2$), and the two blocks have the same replica average $E_{xy}$, so they combine to $(q-q')_{xy}$. The compensation term $c_{xy}(t)=\frac{\beta^2}2\big(\rho_t-q_t\big)_{xy}$ has $c'_{xy}=\frac{\beta^2}2\big((\rho-\rho')-(q-q')\big)_{xy}$. Hence
+\emph{Step 2 (derivative).} By Eq.~(1.371) the exponent for $(\rho_t,q_t,Z_t)$ is $\sum_u\bigl(\sqrt t\,Z^1_u+\sqrt{1-t}\,Z^2_u\bigr)\xi_u+\frac{\beta^2}2\sum_{u,v}(\rho_t-q_t)_{uv}\,\xi_u\xi_v$. Apply Theorem~\ref{thm:sg-tal:gibbs-replica-kernel} for $0<t<1$. The weights $s_k'(t)s_l(t)\,\mathbb E[Z_kZ_l]$ are $\frac12\beta^2q_{uv}$ in the block $\sqrt t\,Z^1$ (since $\frac1{2\sqrt t}\sqrt t=\frac12$), $-\frac12\beta^2q'_{uv}$ in the block $\sqrt{1-t}\,Z^2$, and $0$ across the blocks. Hence the kernel and its corrected diagonal are
 \[
-\psi'(t)=\frac{\beta^2}2\sum_{x,y}(q-q')_{xy}\,E_{xy}+\sum_{x,y}\frac{\beta^2}2\Big((\rho-\rho')-(q-q')\Big)_{xy}\,E'_{xy},
+H(x,y)=\frac{\beta^2}2\sum_{u,v}(q-q')_{uv}\,\xi_u(x)\xi_v(y),\qquad
+H_1(x)=H(x,x)+\frac{\beta^2}2\sum_{u,v}\bigl((\rho-\rho')-(q-q')\bigr)_{uv}\,\xi_u(x)\xi_v(x)=\frac{\beta^2}2\sum_{u,v}(\rho-\rho')_{uv}\,\xi_u(x)\xi_v(x).
 \]
-where $E_{xy}$ and $E'_{xy}$ are expectations of $F$ times the replica combinations $\big(\sum_{a\le n}\xi^a_x-n\,\xi^{n+1}_x\big)\big(\sum_{o\le n+1}\xi^o_y-(n+1)\,\xi^{n+2}_y\big)$ and $\sum_{o\le n+1}\xi^o_x\xi^o_y-(n+1)\,\xi^{n+2}_x\xi^{n+2}_y$ (in the notation of the Lean statement, with $n$ the number of replicas of $F$).
-\emph{Step 3 (Cauchy--Schwarz).} For the bilinear forms $\sum\Delta_{uv}x_uw_v$ (spins have $\|x\|^2\le d$, so $|\sum\Delta_{uv}x_uw_v|\le d\|\Delta\|_F$), the replica-combination bound $|\sum_jf_j-c\,g|\le2cb$ gives
+On the diagonal the contribution of $q-q'$ cancels.
+\emph{Step 3 (Cauchy--Schwarz).} Since $\sum_u\xi_u^2\le d$, we have $\bigl|\sum_{u,v}\Delta_{uv}\xi_u(x)\xi_v(y)\bigr|\le d\,\|\Delta\|_F$ for every matrix $\Delta$, so $|H|$ and $|H_1|$ are at most $\frac{\beta^2}2d\varepsilon$. The bound of Theorem~\ref{thm:sg-tal:gibbs-replica-kernel} gives
 \[
-\Big|\sum_{x,y}(q-q')_{xy}E_{xy}\Big|\le M\cdot4n(n+1)\,d\,\varepsilon,\qquad
-\Big|\sum_{x,y}\Big((\rho-\rho')-(q-q')\Big)_{xy}E'_{xy}\Big|\le M\cdot4(n+1)\,d\,\varepsilon,
+|\psi'(t)|\le(4n^2+2n)\,\frac{\beta^2}2\,d\,\varepsilon\,M=n(2n+1)\,\beta^2Md\,\varepsilon\le2(n+1)^2\beta^2Md\,\varepsilon .
 \]
-where the second uses $\|(\rho-\rho')-(q-q')\|_F\le2\varepsilon$ (from $(a-b)^2\le2a^2+2b^2$). Therefore
-\[
-|\psi'(t)|\le\frac{\beta^2}2M\,d\,\varepsilon\,\big(4n(n+1)+4(n+1)\big)=2(n+1)^2\beta^2Md\,\varepsilon .
-\]
-\emph{Step 4.} The mean value theorem on $[0,1]$ finishes.
-\emph{Remark (where the coefficients come from).} In the first version of this proof the factor $\frac{\beta^2}2$ on the compensation term was inferred from the stated constant $2(n+1)^2\beta^2Md$. It is now read from the Lean proof: the interpolated compensation is \texttt{c j r = $\beta^2/2$ * ((r*$\rho$ + (1-r)*$\rho'$) - (r*q + (1-r)*q'))}, its derivative is \texttt{$\beta^2/2$ * (($\rho-\rho'$) - (q-q'))}, and the two bounds above are the Lean estimates \texttt{hA} and \texttt{hB} (the second with the factor $2\varepsilon$ coming from \texttt{hsq2}). The mean value theorem is used on $(0,1)$ together with continuity of $\psi$ on $[0,1]$ (\texttt{exists\_deriv\_eq\_slope}).
+\emph{Step 4.} The function $\psi$ is continuous on $[0,1]$, so the mean value theorem finishes the proof.
 \end{proof}
 
 \begin{theorem}[Frobenius contraction of the fixed-point map]\label{thm:sg-tal:vector-frobenius-contraction}
-\lean{SpinGlasses.sum_sum_sum_comm, SpinGlasses.sum_bilinear_left, SpinGlasses.sum_bilinear_right, Matrix.abs_sum_sum_mul_mul_le, SpinGlasses.abs_bilinear_combination_le, SpinGlasses.measurable_replica_combination, SpinGlasses.measurable_replica_combination_succ, SpinGlasses.abs_sum_integral_pair_le, SpinGlasses.abs_sum_integral_single_le, MeasureTheory.integral_integral_finset_sum, MeasureTheory.abs_integral_integral_pi_tilted_le, SpinGlasses.abs_skVectorFieldAverage_le, SpinGlasses.integral_skVectorFieldAverage_sum, SpinGlasses.abs_skVectorFieldAverage_sub_le, SpinGlasses.sum_sq_skVectorFieldAverage_sub_le, SpinGlasses.skVectorFrobeniusDist, SpinGlasses.skVectorFrobeniusDist_nonneg, SpinGlasses.sum_sq_le_skVectorFrobeniusDist_sq, SpinGlasses.skVectorFrobeniusDist_le_of_sum_sq_le, SpinGlasses.dist_le_skVectorFrobeniusDist, SpinGlasses.skVectorFrobeniusDist_le_mul_dist, SpinGlasses.skVectorFrobeniusDist_triangle, SpinGlasses.skVectorFrobeniusDist_fixedPointMap_le, SpinGlasses.isGaussian_skVectorGaussianLaw}
+\lean{Matrix.abs_sum_sum_mul_mul_le, SpinGlasses.abs_sum_sum_spin_mul_le_sqrt, MeasureTheory.integral_integral_finset_sum, MeasureTheory.abs_integral_integral_pi_tilted_le, SpinGlasses.abs_skVectorFieldAverage_le, SpinGlasses.integral_skVectorFieldAverage_sum, SpinGlasses.abs_skVectorFieldAverage_sub_le, SpinGlasses.sum_sq_skVectorFieldAverage_sub_le, SpinGlasses.skVectorFrobeniusDist, SpinGlasses.skVectorFrobeniusDist_nonneg, SpinGlasses.sum_sq_le_skVectorFrobeniusDist_sq, SpinGlasses.skVectorFrobeniusDist_le_of_sum_sq_le, SpinGlasses.dist_le_skVectorFrobeniusDist, SpinGlasses.skVectorFrobeniusDist_le_mul_dist, SpinGlasses.skVectorFrobeniusDist_triangle, SpinGlasses.skVectorFrobeniusDist_fixedPointMap_le, SpinGlasses.isGaussian_skVectorGaussianLaw}
 \leanok
 \uses{thm:sg-tal:vector-path-lipschitz}
 \talsource{Existence part of Theorem~1.12.2: getting the dependence on $d$ of the correct order}
@@ -11730,7 +11793,7 @@ By the previous theorem $\partial p_M/\partial\beta=\frac\beta2\sum_{u,v}\nu((R^
 \end{proof}
 
 \begin{theorem}[The fixed point is Lipschitz in $\beta$]\label{thm:sg-tal:vector-fixed-point-beta}
-\lean{SpinGlasses.skVectorFieldExponent_eq_temperature_features, SpinGlasses.hasDerivAt_skVectorFieldAverage_temperature, SpinGlasses.abs_skVectorFieldAverage_temperature_sub_le, SpinGlasses.skVectorFixedPointMap_beta_dist_le, SpinGlasses.skVectorFixedPoint_beta_dist_le}
+\lean{SpinGlasses.hasDerivAt_skVectorFieldAverage_temperature, SpinGlasses.abs_skVectorFieldAverage_temperature_sub_le, SpinGlasses.skVectorFixedPointMap_beta_dist_le, SpinGlasses.skVectorFixedPoint_beta_dist_le}
 \leanok
 \uses{thm:sg-tal:vector-fixed-point-exists, thm:sg-tal:vector-path-lipschitz}
 \talsource{Proof of Theorem~1.12.3: the dependence of $(q,\rho)$ on $\beta$}
@@ -11742,7 +11805,7 @@ Differentiate the exponent of the Gibbs weights in $b$ (the field $Y$ has covari
 \end{proof}
 
 \begin{theorem}[$\frac{d}{d\beta}G(\beta,z(\beta))=\frac\beta2\sum(\rho^2-q^2)$]\label{thm:sg-tal:vector-pressure-family}
-\lean{SpinGlasses.skVectorPressure, SpinGlasses.measurable_skVectorLogPartition, SpinGlasses.skVectorGaussianFreeEnergy_eq_canonical, SpinGlasses.integral_skVectorGaussianLaw_scale, SpinGlasses.hasDerivAt_skVectorPressure_rho_segment, SpinGlasses.abs_skVectorPressure_rho_sub_le, SpinGlasses.integral_skVectorGaussianPairField_combination, SpinGlasses.integral_skVectorGaussianPairField_combination_mul, SpinGlasses.map_skVectorGaussianPairField_combination, SpinGlasses.hasGaussianLaw_skVectorGaussianPairField_combination, SpinGlasses.continuous_skVectorSegment_logPartition, SpinGlasses.skVectorSegment_logPartition_eq, SpinGlasses.skVectorSegment_gibbs_eq, SpinGlasses.abs_skVectorPressure_q_sub_le, SpinGlasses.hasDerivAt_skVectorPressure_beta, SpinGlasses.abs_skVectorPressure_sub_le, SpinGlasses.hasDerivAt_skVectorPressure_fixedPoint, MeasureTheory.continuous_integral_log_partition_path}
+\lean{SpinGlasses.skVectorPressure, SpinGlasses.measurable_skVectorLogPartition, SpinGlasses.skVectorGaussianFreeEnergy_eq_canonical, SpinGlasses.integral_skVectorGaussianLaw_scale, SpinGlasses.hasDerivAt_skVectorPressure_rho_segment, SpinGlasses.abs_skVectorPressure_rho_sub_le, SpinGlasses.integral_skVectorGaussianPairField_combination, SpinGlasses.integral_skVectorGaussianPairField_combination_mul, SpinGlasses.map_skVectorGaussianPairField_combination, SpinGlasses.hasGaussianLaw_skVectorGaussianPairField_combination, SpinGlasses.continuous_skVectorSegment_logPartition, SpinGlasses.skVectorSegment_logPartition_eq, SpinGlasses.skVectorSegment_gibbs_eq, SpinGlasses.abs_skVectorPressure_q_sub_le, SpinGlasses.hasDerivAt_skVectorPressure_beta, SpinGlasses.abs_skVectorPressure_sub_le, SpinGlasses.hasDerivAt_skVectorPressure_fixedPoint, MeasureTheory.continuous_integral_log_partition_path, MeasureTheory.continuous_integral_log_partition_cavity_path}
 \leanok
 \uses{thm:sg-tal:vector-stationarity, thm:sg-tal:vector-fixed-point-beta, thm:sg-tal:vector-free-energy-beta}
 \talsource{Proof of Theorem~1.12.3: $\frac{d}{d\beta}G(\beta,z(\beta))$ by stationarity}

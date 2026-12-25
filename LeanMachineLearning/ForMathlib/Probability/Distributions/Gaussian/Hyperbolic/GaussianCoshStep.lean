@@ -222,7 +222,7 @@ theorem measurable_coshStep (hφ : Measurable φ) (s : ℝ) : Measurable (coshSt
 theorem even_coshStep (hφ : φ.Even) (s : ℝ) : (coshStep φ s).Even := fun x => by
   have h (m : ℝ) : ∫ z, φ (-m + s * z) ∂gaussianReal 0 1 =
       ∫ z, φ (m + s * z) ∂gaussianReal 0 1 := by
-    rw [← integral_neg_gaussianReal]
+    rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     exact integral_congr_ae (.of_forall fun z => by simp only [mul_neg, ← neg_add, hφ.eq])
   have h1 := h (x + s ^ 2)
   have h2 := h (x - s ^ 2)
@@ -345,7 +345,7 @@ theorem integral_tanh_tilted_log_cosh (s x : ℝ) :
   have hi2 : Integrable (fun z => Real.tanh (s * z) * Real.sinh (s * z)) (gaussianReal 0 1) :=
     hi.bdd_mul (c := 1) (by fun_prop) (.of_forall fun z => (Real.abs_tanh_lt_one _).le)
   have h0 : ∫ z, Real.sinh (s * z) ∂gaussianReal 0 1 = 0 := by
-    have h := integral_neg_gaussianReal (f := fun z : ℝ => Real.sinh (s * z))
+    have h := integral_neg_eq_self (fun z : ℝ => Real.sinh (s * z)) (gaussianReal 0 1)
     simp only [mul_neg, Real.sinh_neg, integral_neg] at h
     linarith
   rw [integral_tilted]

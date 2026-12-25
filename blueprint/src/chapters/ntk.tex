@@ -242,13 +242,13 @@ Let $W_0, W \in \mathbb{R}^{m \times d}$ and $r > 0$. The number of neurons $j$ 
 Let $S$ be the union of the set of neurons with ambiguous signs at initialization (bounded by Lemma~\ref{lem:ntk:signConcentration}) and those that move significantly (bounded by Lemma~\ref{lem:ntk:cardLargePerturb}). Outside of $S$, the signs are preserved:
 
 \begin{lemma}[Sign preservation outside bad set]\label{lem:ntk:signPreserved}
-  \lean{NTK.sign_preserved_outside_badSet, NTK.relu_error_eq_zero_outside_badSet}
+  \lean{NTK.sign_preserved_outside_badSet, NTK.relu_eq_threshold_mul_of_sign_iff}
   \leanok
 \litsource{Telgarsky, proof of Lemma~4.1, the case $j\notin S$}
 If $|w_{0,j}^\top x| > r\|x\|$ and $\|w_j - w_{0,j}\| < r$, then $\operatorname{sgn}(w_j^\top x) = \operatorname{sgn}(w_{0,j}^\top x)$. Consequently, the Taylor expansion of the ReLU activation is exact, and the linearization error for this neuron is exactly zero.
 \end{lemma}
 
-Thus, the total linearization error sums only over the "bad" set $S$, which we can bound using Cauchy-Schwarz:
+Thus, the total linearization error sums only over the ``bad'' set $S$, which we can bound using Cauchy-Schwarz (Lemma~\ref{lem:ntkhelp:signChanges} is the resulting bound for any two weight matrices):
 
 \begin{lemma}[Cauchy-Schwarz bound over bad set]\label{lem:ntk:csBound}
   \lean{NTK.relu_error_cs_bound}

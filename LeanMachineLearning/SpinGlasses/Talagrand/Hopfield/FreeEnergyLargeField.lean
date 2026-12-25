@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeMean
@@ -153,7 +154,7 @@ theorem inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le [DecidableEq ι] (η : ι
       ← Finset.mul_sum, ← Finset.sum_mul]
     have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ β * Fintype.card ι / 2)
     refine (add_le_add_left h2 _).trans (le_of_eq ?_)
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hI, hc]
+    rw [Finset.sum_sub_distrib, Fintype.sum_const_eq_card_mul, hI, hc]
     field_simp
     ring
   have hZ : ∑ σ : ι → ℤˣ, Real.exp (-hopfieldHamiltonian β (fun _ => h) η σ) ≤
@@ -218,9 +219,7 @@ theorem inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le_card [DecidableEq ι] (η
 /-- **The mean energy of the first pattern**: `E ‖m(1)‖² = 1 + (M - 1) / N` when the first pattern
 is identically one and the other entries are independent uniform signs. -/
 theorem integral_norm_sq_hopfieldMagnetization_one (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (hN : 0 < Fintype.card ι) :
     ∫ ω, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) 1‖ ^ 2 ∂P =
       1 + ((Fintype.card κ : ℝ) - 1) / Fintype.card ι := by
@@ -234,7 +233,7 @@ theorem integral_norm_sq_hopfieldMagnetization_one (k₀ : κ) {ζ : ι × κ �
       ∫ ω, (∑ i, (Fintype.card ι : ℝ)⁻¹ * ((ζ (i, k) ω : ℤ) : ℝ)) ^ 2 ∂P =
         (Fintype.card ι : ℝ)⁻¹ := by
     have hcast : Measurable fun u : ℤˣ => ((u : ℤ) : ℝ) := measurable_of_finite _
-    have hL (i : ι) := hlaw ⟨(i, k), hk⟩
+    have hL (i : ι) := hζ.hasLaw ⟨(i, k), hk⟩
     have hmean (i : ι) : ∫ ω, ((ζ (i, k) ω : ℤ) : ℝ) ∂P = 0 :=
       ((hL i).integral_comp hcast.aestronglyMeasurable).trans integral_cast_units_uniform
     have hmem (i : ι) : MemLp (fun ω => ((ζ (i, k) ω : ℤ) : ℝ)) 2 P :=
@@ -245,7 +244,8 @@ theorem integral_norm_sq_hopfieldMagnetization_one (k₀ : κ) {ζ : ι × κ �
       simp
     have hpair : Pairwise fun i j => IndepFun (fun ω => ((ζ (i, k) ω : ℤ) : ℝ))
         (fun ω => ((ζ (j, k) ω : ℤ) : ℝ)) P := fun i j hij =>
-      (hind.indepFun (i := ⟨(i, k), hk⟩) (j := ⟨(j, k), hk⟩) (by simpa using hij)).comp hcast hcast
+      (hζ.iIndepFun.indepFun (i := ⟨(i, k), hk⟩) (j := ⟨(j, k), hk⟩)
+        (by simpa using hij)).comp hcast hcast
     rw [integral_sq_sum_mul_eq hpair hmem]
     simp only [hvar, hmean, mul_one, mul_zero, Finset.sum_const_zero, Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul]
@@ -253,32 +253,30 @@ theorem integral_norm_sq_hopfieldMagnetization_one (k₀ : κ) {ζ : ι × κ �
     ring
   have hint (k : κ) : Integrable (fun ω =>
       (∑ i, (Fintype.card ι : ℝ)⁻¹ * ((ζ (i, k) ω : ℤ) : ℝ)) ^ 2) P :=
-    integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
+    integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
       fun a : ι × κ → ℤˣ => (∑ i, (Fintype.card ι : ℝ)⁻¹ * ((a (i, k) : ℤ) : ℝ)) ^ 2
   simp only [hcoord]
   rw [integral_finsetSum _ fun k _ => hint k, ← Finset.add_sum_erase _ _ (Finset.mem_univ k₀),
     Finset.sum_congr rfl fun k hk' => hk (Finset.ne_of_mem_erase hk')]
   have h1 : (Fintype.card ι : ℝ) * (Fintype.card ι : ℝ)⁻¹ = 1 := mul_inv_cancel₀ hNr.ne'
-  simp [hpiv, h1, Finset.card_erase_of_mem, Nat.cast_sub (Fintype.card_pos_iff.2 ⟨k₀⟩),
+  simp [hζ.apply_pivot, h1, Finset.card_erase_of_mem, Nat.cast_sub (Fintype.card_pos_iff.2 ⟨k₀⟩),
     div_eq_mul_inv]
 
 /-- **Lower bound of the free energy in a field**: `(β / 2) (1 + (M - 1) / N) + h ≤ p_N(h)`. -/
 theorem le_hopfield_freeEnergy [DecidableEq ι] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (hN : 0 < Fintype.card ι) (β h : ℝ) :
     β / 2 * (1 + ((Fintype.card κ : ℝ) - 1) / Fintype.card ι) + h ≤
       (Fintype.card ι : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ : ι → ℤˣ,
         Real.exp (-hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ)) ∂P := by
   have hint (Φ : (ι × κ → ℤˣ) → ℝ) : Integrable (fun ω => Φ fun p => ζ p ω) P :=
-    integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable) Φ
+    integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable Φ
   have h1 : Integrable (fun ω => β / 2 * ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) 1‖ ^ 2) P :=
     hint fun a => β / 2 * ‖hopfieldMagnetization (fun i k => a (i, k)) 1‖ ^ 2
   have h2 : ∫ ω, (β / 2 * ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) 1‖ ^ 2 + h) ∂P =
       β / 2 * (1 + ((Fintype.card κ : ℝ) - 1) / Fintype.card ι) + h := by
     rw [integral_add h1 (integrable_const _), integral_const_mul,
-      integral_norm_sq_hopfieldMagnetization_one k₀ hpiv hind hlaw hN]
+      integral_norm_sq_hopfieldMagnetization_one k₀ hζ hN]
     simp
   rw [← h2, ← integral_const_mul]
   exact integral_mono (h1.add (integrable_const _))
@@ -320,9 +318,7 @@ theorem inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le_add_indicator [DecidableE
 `p_N(h) ≤ (1 + ε) (β / 2) (1 + (M - 1) / N) + h + exp (-2 (h - c_ε)) + 4 (log 2 + β M / 2) e^{-6 N}`
 with `c_ε = 1281 β (1 + ε⁻¹)`. -/
 theorem hopfield_freeEnergy_le [DecidableEq ι] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (hN : 0 < Fintype.card ι) (hload : Fintype.card κ ≤ Fintype.card ι) {β ε h : ℝ} (hβ : 0 ≤ β)
     (hε : 0 < ε) (hh : 0 ≤ h) :
     (Fintype.card ι : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ : ι → ℤˣ,
@@ -331,21 +327,20 @@ theorem hopfield_freeEnergy_le [DecidableEq ι] (k₀ : κ) {ζ : ι × κ → �
         Real.exp (-2 * (h - β * 1281 * (1 + ε⁻¹))) +
         (Real.log 2 + β * Fintype.card κ / 2) * (4 * Real.exp (-(6 * Fintype.card ι))) := by
   have hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.val) P :=
-    fun q => (hlaw q).aemeasurable
+    hζ.aemeasurable
   have hint (Φ : (ι × κ → ℤˣ) → ℝ) : Integrable (fun ω => Φ fun p => ζ p ω) P :=
-    integrable_comp_pivot_array k₀ hpiv hm Φ
+    integrable_comp_pivot_array k₀ hζ.apply_pivot hm Φ
   set S : Set (ι → κ → ℤˣ) := {η | 1280 * (Fintype.card ι : ℝ) < ‖∑ i,
     ((innerSL ℝ (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight
       (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ) : EuclideanSpace ℝ κ) -
       ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖}
   have hS : NullMeasurableSet {ω | (fun i k => ζ (i, k) ω) ∈ S} P :=
-    (aemeasurable_pivot_array k₀ hpiv hm).nullMeasurableSet_preimage
+    (aemeasurable_pivot_array k₀ hζ.apply_pivot hm).nullMeasurableSet_preimage
       (Set.toFinite {a : ι × κ → ℤˣ | (fun i k => a (i, k)) ∈ S}).measurableSet
   have hSle : P.real {ω | (fun i k => ζ (i, k) ω) ∈ S} ≤ 4 * Real.exp (-(6 * Fintype.card ι)) := by
     have hM : (Fintype.card κ : ℝ) ≤ Fintype.card ι * (1 : ℝ) ^ 2 := by
       simpa using (Nat.cast_le (α := ℝ)).2 hload
-    have h1 := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hpiv
-      hind hlaw zero_lt_one le_rfl hM
+    have h1 := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hζ zero_lt_one le_rfl hM
     rwa [mul_one, one_pow, mul_one] at h1
   have hb0 : 0 ≤ Real.log 2 + β * Fintype.card κ / 2 := by
     have := Real.log_nonneg one_le_two
@@ -368,7 +363,7 @@ theorem hopfield_freeEnergy_le [DecidableEq ι] (k₀ : κ) {ζ : ι × κ → �
   rw [integral_add hI hJ, integral_indicator₀ hS]
   simp only [add_assoc _ h e]
   rw [integral_add hI' (integrable_const _), integral_const_mul, integral_const_mul,
-    integral_norm_sq_hopfieldMagnetization_one k₀ hpiv hind hlaw hN]
+    integral_norm_sq_hopfieldMagnetization_one k₀ hζ hN]
   simp only [integral_const, probReal_univ, one_mul, measureReal_restrict_apply_univ, smul_eq_mul]
   rw [mul_comm (P.real _)]
   gcongr

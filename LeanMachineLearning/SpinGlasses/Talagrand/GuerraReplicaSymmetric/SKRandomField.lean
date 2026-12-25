@@ -366,10 +366,11 @@ theorem existsUnique_fixedPoint_random_field {β : ℝ} (hβμ : |β| ≤ 1 ∨ 
   by_cases hμ0 : ∀ᵐ y ∂μ, y = 0
   · have h0 (w : ℝ) : ∫ p : ℝ × ℝ, Real.tanh (w * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) =
         ∫ z, Real.tanh (w * z + 0) ^ 2 ∂(gaussianReal 0 1) := by
-      have h : (fun y => ∫ z, Real.tanh (w * z + y) ^ 2 ∂(gaussianReal 0 1)) =ᵐ[μ]
-          fun _ => ∫ z, Real.tanh (w * z + 0) ^ 2 ∂(gaussianReal 0 1) :=
-        hμ0.mono fun y hy => by simp only [hy]
-      rw [integral_tanh_sq_prod_eq, integral_congr_ae h, integral_const, probReal_univ, one_smul]
+      have h : ∫ y, ∫ z, Real.tanh (w * z + y) ^ 2 ∂(gaussianReal 0 1) ∂μ =
+          ∫ _y, ∫ z, Real.tanh (w * z + 0) ^ 2 ∂(gaussianReal 0 1) ∂μ :=
+        integral_congr_ae (hμ0.mono fun y hy => by simp only [hy])
+      rw [integral_tanh_sq_prod_eq, h]
+      simp
     simpa only [h0] using
       existsUnique_fixedPoint (h := 0) (.inl (hβμ.resolve_right (not_not.2 hμ0)))
   have hb : ∀ (w : ℝ) (p : ℝ × ℝ), ‖Real.tanh (w * p.2 + p.1) ^ 2‖ ≤ 1 := fun w p => by

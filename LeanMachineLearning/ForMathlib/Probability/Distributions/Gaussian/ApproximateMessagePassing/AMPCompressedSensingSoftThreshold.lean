@@ -19,6 +19,10 @@ sense of `IsAmpApproximation`, so state evolution applies to it.
 
 * `ProbabilityTheory.isAmpApproximation_softThreshold`
 * `ProbabilityTheory.tendsto_measureReal_csAmp_softThreshold`: state evolution.
+* `ProbabilityTheory.tendsto_measureReal_csAmp_joint_softThreshold`: state evolution at several
+  times.
+* `ProbabilityTheory.tendsto_measureReal_csAmp_increment_softThreshold`: the limit of
+  `‖x^(s+1) - x^(t+1)‖²`.
 
 ## References
 
@@ -191,5 +195,74 @@ theorem tendsto_measureReal_csAmp_softThreshold {μx μw : Measure ℝ} [IsProba
         ∫ q, ψ (q.1 + τ * q.2, q.1) ∂μx.prod (gaussianReal 0 1)|}) atTop (𝓝 0) :=
   tendsto_measureReal_csAmp_of_approximation hα hn hmn hμx hμw
     (isAmpApproximation_softThreshold hlam) t hv hψm hC hψC hψL hε
+
+/-- **State evolution of the lasso iteration at several times** (Bayati and Montanari, lasso risk,
+Theorem 4.2, which treats two times). -/
+theorem tendsto_measureReal_csAmp_joint_softThreshold {μx μw : Measure ℝ}
+    [IsProbabilityMeasure μx] [IsProbabilityMeasure μw] {α R : ℝ} (hα : 0 < α)
+    {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)] [∀ N, Fintype (κ N)]
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R)
+    {lam : ℕ → ℝ} (hlam : ∀ t, 0 ≤ lam t) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
+    (hv : ∀ a, ∀ s < k a, 0 < csStateEvolution μx (∫ x, x ^ 2 ∂μw) α
+      (fun t => TauCeti.softThreshold (lam t)) s)
+    {ψ : (A → ℝ) × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
+    (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + ∑ a, x a ^ 2)) {Lψ : ℝ≥0}
+    (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖)
+    {ε : ℝ} (hε : 0 < ε) :
+    letI η := fun t => TauCeti.softThreshold (lam t)
+    letI η' := fun t (x : ℝ) => if lam t < |x| then (1 : ℝ) else 0
+    letI W := fun (N : ℕ) (ξ : EuclideanSpace ℝ (ι N × κ N)) =>
+      Matrix.of fun i j => ξ (i, j) / √(Fintype.card (ι N))
+    letI Γ := Matrix.of fun a a' =>
+      csStateCovariance μx (∫ x, x ^ 2 ∂μw) α η (k a + 1) (k a' + 1)
+    Tendsto (fun N => (((Measure.pi fun _ : ι N => μw).prod
+        (Measure.pi fun _ : κ N => μx)).prod
+          (stdGaussian (EuclideanSpace ℝ (ι N × κ N)))).real
+      {p | ε ≤ |(Fintype.card (κ N) : ℝ)⁻¹ *
+          ∑ j, ψ (fun a => csAmpObservation (W N p.2) (W N p.2 *ᵥ p.1.2 + p.1.1) η η' (k a) j,
+            p.1.2 j) -
+        ∫ q, ψ (fun a => q.1 + q.2 a, q.1)
+          ∂μx.prod (multivariateGaussian 0 Γ)|}) atTop (𝓝 0) :=
+  tendsto_measureReal_csAmp_joint_of_approximation hα hn hmn hμx hμw
+    (isAmpApproximation_softThreshold hlam) k hv hψm hC hψC hψL hε
+
+/-- **The increments of the lasso iteration**: `d⁻¹ ‖x^(s+1) - x^(t+1)‖²` converges in probability
+to its expectation under the Gaussian pair given by state evolution. -/
+theorem tendsto_measureReal_csAmp_increment_softThreshold {μx μw : Measure ℝ}
+    [IsProbabilityMeasure μx] [IsProbabilityMeasure μw] {α R : ℝ} (hα : 0 < α)
+    {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)] [∀ N, Fintype (κ N)]
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R)
+    {lam : ℕ → ℝ} (hlam : ∀ t, 0 ≤ lam t) (s t : ℕ)
+    (hv : ∀ u < max s t, 0 < csStateEvolution μx (∫ x, x ^ 2 ∂μw) α
+      (fun t => TauCeti.softThreshold (lam t)) u)
+    {ε : ℝ} (hε : 0 < ε) :
+    letI η := fun t => TauCeti.softThreshold (lam t)
+    letI η' := fun t (x : ℝ) => if lam t < |x| then (1 : ℝ) else 0
+    letI W := fun (N : ℕ) (ξ : EuclideanSpace ℝ (ι N × κ N)) =>
+      Matrix.of fun i j => ξ (i, j) / √(Fintype.card (ι N))
+    letI Γ := Matrix.of fun a a' : Fin 2 =>
+      csStateCovariance μx (∫ x, x ^ 2 ∂μw) α η (![s, t] a + 1) (![s, t] a' + 1)
+    Tendsto (fun N => (((Measure.pi fun _ : ι N => μw).prod
+        (Measure.pi fun _ : κ N => μx)).prod
+          (stdGaussian (EuclideanSpace ℝ (ι N × κ N)))).real
+      {p | ε ≤ |(Fintype.card (κ N) : ℝ)⁻¹ *
+          ∑ j, ((csAmp (W N p.2) (W N p.2 *ᵥ p.1.2 + p.1.1) η η' (s + 1)).1 j -
+            (csAmp (W N p.2) (W N p.2 *ᵥ p.1.2 + p.1.1) η η' (t + 1)).1 j) ^ 2 -
+        ∫ q, (η s (q.1 + q.2 0) - η t (q.1 + q.2 1)) ^ 2
+          ∂μx.prod (multivariateGaussian 0 Γ)|}) atTop (𝓝 0) := by
+  have hL (u : ℕ) := TauCeti.lipschitzWith_softThreshold (hlam u)
+  obtain ⟨C, hC, K, hg, hl⟩ := exists_pseudoLipschitz_sq_sub_apply (S := ℝ) (hL s) (hL t)
+    (0 : Fin 2) 1
+  have hm (u : ℕ) := (hL u).continuous.measurable
+  have h := tendsto_measureReal_csAmp_joint_softThreshold hα hn hmn hμx hμw hlam ![s, t]
+    (fun a u hu => hv u (hu.trans_le (by fin_cases a <;> simp)))
+    (ψ := fun q => (TauCeti.softThreshold (lam s) (q.1 0) -
+      TauCeti.softThreshold (lam t) (q.1 1)) ^ 2)
+    ((((hm s).comp (by fun_prop)).sub ((hm t).comp (by fun_prop))).pow_const 2) hC hg hl hε
+  simpa only [csAmp_succ_fst, cons_val_zero, cons_val_one, cons_val_fin_one] using h
 
 end ProbabilityTheory

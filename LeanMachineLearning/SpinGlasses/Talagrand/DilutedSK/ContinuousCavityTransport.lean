@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesTermsDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesCountsMixture
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCavityTransport
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPiSumEdist
@@ -74,7 +74,7 @@ theorem continuousSpinOperator_eq_map_clip
 
 /-- The field with clipped cavity densities is measurable in the counts, marks and densities. -/
 theorem measurable_fieldAt_clip (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) :
+    (hθ : ∀ t x, θ t x ≤ Sθ t) :
     Measurable fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
       fieldAt[η, θ, q, p.1, p.2.1, fun i => clipDensity η (p.2.2 i)] := by
   refine measurable_from_prod_countable_right fun r => ?_
@@ -128,7 +128,7 @@ image, under the independent counts `n_I ~ Po(lam)` of the clauses meeting `A`, 
 `∑_{I ∩ A = {ℓ}} n_I` terms and independent arrays (the counts of the groups are independent and
 Poisson, and the groups `I ∩ A = {ℓ}` are disjoint). -/
 theorem pi_continuousSpinOperator_eq_map_counts
-    (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι)
+    (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, θ t x ≤ Sθ t) (A : Finset ι)
     (lam γ' : ℝ≥0)
     (hγ' : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
       I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ')
@@ -164,7 +164,7 @@ theorem exists_coupling_sum_edist_le_two_of_densities {L : Type*} [Fintype L]
 /-- **The law of the fields of the removed sites for fixed counts.** The fields with the given
 counts of terms `r_ℓ` and i.i.d. arrays are the fields of `r_ℓ` i.i.d. terms. -/
 theorem map_fieldAt_clip_counts_eq (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
     (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ] {L : Type*} [Fintype L] (r : L → ℕ) :
     (Measure.pi fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod
         (Measure.infinitePi fun _ : ℕ × ℕ => μ)).map
@@ -176,7 +176,8 @@ theorem map_fieldAt_clip_counts_eq (hθm : Measurable (Function.uncurry θ))
   have hfa := measurable_fieldAt_clip η hθm hθ (T := T)
   have hmeas : ∀ ℓ : L, Measurable fun rr : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
       fieldAt[η, θ, q, r ℓ, rr.1, fun i => clipDensity η (rr.2 i)] := fun ℓ =>
-    hfa.comp (measurable_const.prodMk measurable_id)
+    hfa.comp (f := fun rr : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) => (r ℓ, rr))
+      (measurable_const.prodMk measurable_id)
   have h := Measure.pi_map_pi (μ := fun _ : L =>
     (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ))
     (f := fun ℓ => fun rr : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
@@ -189,7 +190,7 @@ omit [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- The fields of the removed sites with prescribed counts are measurable in the counts and the
 arrays. -/
 theorem measurable_fieldAt_clip_counts (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) :
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (A : Finset ι) :
     Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) ×
         ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) => fun ℓ : {j // ¬ j ∉ A} =>
       fieldAt[η, θ, q, (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
@@ -210,11 +211,11 @@ theorem measurable_fieldAt_clip_counts (hθm : Measurable (Function.uncurry θ))
 omit [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
   [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- The field with clipped cavity densities is a probability density. -/
-theorem fieldAt_clip_mem (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (r : ℕ)
+theorem fieldAt_clip_mem (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, θ t x ≤ Sθ t) (r : ℕ)
     (t : ℕ → T) (X : ℕ × ℕ → Lp ℝ 1 η) :
     0 ≤ᵐ[η] fieldAt[η, θ, q, r, t, fun i => clipDensity η (X i)] ∧
       ∫ x, fieldAt[η, θ, q, r, t, fun i => clipDensity η (X i)] x ∂η = 1 :=
-  continuousSpinField_mem (η := η) hθm hθ r t (X := fun i => clipDensity η (X i))
+  continuousSpinField_mem_of_le (η := η) hθm hθ r t (X := fun i => clipDensity η (X i))
     (fun _ => (clipDensity_mem η _).1) fun _ => (clipDensity_mem η _).2
 
 omit [SecondCountableTopology (Lp ℝ 1 η)] in
@@ -237,7 +238,7 @@ theorem measurable_removedSitesDensity_fibre (hθm : Measurable (Function.uncurr
 omit [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- For fixed counts of terms, the fields are measurable in the arrays. -/
 theorem measurable_fieldAt_clip_fibre (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) {L : Type*} (r : L → ℕ) :
+    (hθ : ∀ t x, θ t x ≤ Sθ t) {L : Type*} (r : L → ℕ) :
     Measurable fun rr : L → (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
       fun ℓ : L => fieldAt[η, θ, q, r ℓ, (rr ℓ).1, fun i => clipDensity η ((rr ℓ).2 i)] := by
   have hfa := measurable_fieldAt_clip η hθm hθ (T := T)
@@ -274,7 +275,7 @@ theorem exists_coupling_fibre_removedSitesDensity_bad
     simp only [Set.ofPred_forall]
     exact MeasurableSet.iInter fun ℓ => (measurable_pi_apply ℓ) hCm
   have hGn' := measurable_removedSitesDensity_fibre η hθm hθ A d n
-  have hG'n' := measurable_fieldAt_clip_fibre η hθm hθ (T := T) r
+  have hG'n' := measurable_fieldAt_clip_fibre η hθm (fun t x => le_of_abs_le (hθ t x)) (T := T) r
   have h1 := (Measure.isProbabilityMeasure_map_iff hGn'.aemeasurable).2
     (inferInstance : IsProbabilityMeasure ((Measure.infinitePi fun _ : {I : {I : Finset ι //
       I.card = q + 1} // ¬ Disjoint I.val A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)))
@@ -285,7 +286,7 @@ theorem exists_coupling_fibre_removedSitesDensity_bad
     ((ae_map_iff hGn'.aemeasurable hbox).2 (Filter.Eventually.of_forall fun x ℓ =>
       removedSitesDensity_mem η A d _ x.2 ℓ hθm' hθ))
     ((ae_map_iff hG'n'.aemeasurable hbox).2 (Filter.Eventually.of_forall fun rr ℓ =>
-      fieldAt_clip_mem η hθm' hθ _ _ _))
+      fieldAt_clip_mem η hθm' (fun t x => le_of_abs_le (hθ t x)) _ _ _))
 
 /-- **The fibre coupling, good counts.** -/
 theorem exists_coupling_fibre_removedSitesDensity_good
@@ -312,7 +313,8 @@ theorem exists_coupling_fibre_removedSitesDensity_good
           fun i => clipDensity η ((rr ℓ).2 i)]) ∧
       ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂Γ ≤ 0 := by
   have heq := map_removedSitesDensity_fibre_eq η hθm hθ ν hperm A d n hn μ hμ
-  have hfib := map_fieldAt_clip_counts_eq η hθm hθ ν μ (L := {j // ¬ j ∉ A}) r
+  have hfib := map_fieldAt_clip_counts_eq η hθm (fun t x => le_of_abs_le (hθ t x)) ν μ
+    (L := {j // ¬ j ∉ A}) r
   subst hr
   have hΓ := Measure.isCoupling_diagonalCoupling
     (((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
@@ -343,13 +345,14 @@ theorem transportCost_removedSitesDensity_le_pi_operator
       2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι (q + 1) ν lam
           (removedSitesBad (q + 1) A) := by
   rw [map_pi_clauses_prod_eq_map_counts_density η hθm hθ A d lam ν,
-    pi_continuousSpinOperator_eq_map_counts η hθm hθ A lam γ' hγ' ν μ hμ,
+    pi_continuousSpinOperator_eq_map_counts η hθm (fun t x => le_of_abs_le (hθ t x))
+      A lam γ' hγ' ν μ hμ,
     measure_removedSitesBad_eq_counts q A d lam ν]
   have hS := Set.Countable.measurableSet (Set.to_countable {n : {I : {I : Finset ι //
     I.card = q + 1} // ¬ Disjoint I.val A} → ℕ | glueDisorder (q + 1) A (fun _ => d)
       (fun I => (n I, d.2)) ∈ removedSitesBad (q + 1) A})
   have hG := measurable_removedSitesDensity_counts η hθm hθ A d
-  have hG' := measurable_fieldAt_clip_counts η hθm hθ A (T := T)
+  have hG' := measurable_fieldAt_clip_counts η hθm (fun t x => le_of_abs_le (hθ t x)) A (T := T)
   refine (transportCost_map_prod_le_lintegral_of_fibres
     (c := fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) =>
       ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ))

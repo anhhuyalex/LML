@@ -180,6 +180,68 @@ private theorem mul_dotProduct_inv_mulVec_le {a c : ℝ} (ha : 0 ≤ a) (hc : 0 
   rw [h1, h2]
   nlinarith [mul_nonneg (mul_nonneg hc.le ha) hvw, mul_nonneg (sq_nonneg a) hww]
 
+omit [DecidableEq m] in
+private theorem trace_mul_transpose_eq_sum (Y Z : Matrix m k ℝ) :
+    (Y * Zᵀ).trace = ∑ p : m × k, Y p.1 p.2 * Z p.1 p.2 := by
+  rw [Fintype.sum_prod_type]
+  simp only [trace, diag_apply, Matrix.mul_apply, transpose_apply]
+
+/-- The first order term of the tangent inequality, for a symmetric matrix `R`. -/
+private theorem trace_mul_gram_add_sub_gram {R : Matrix m m ℝ} (hR : Rᵀ = R) (a c : ℝ)
+    (X D : Matrix m k ℝ) :
+    (R * (c • (1 : Matrix m m ℝ) + a • ((X + D) * (X + D)ᵀ) -
+        (c • (1 : Matrix m m ℝ) + a • (X * Xᵀ)))).trace =
+      a * (2 * (R * X * Dᵀ).trace + (R * D * Dᵀ).trace) := by
+  have hcross : (R * (D * Xᵀ)).trace = (R * (X * Dᵀ)).trace := by
+    rw [← trace_transpose, transpose_mul, transpose_mul]
+    rw [transpose_transpose, hR, trace_mul_comm]
+  have h : a • ((X + D) * (X + D)ᵀ) - a • (X * Xᵀ) = a • (X * Dᵀ + D * Xᵀ + D * Dᵀ) := by
+    rw [← smul_sub, transpose_add, Matrix.add_mul]
+    rw [Matrix.mul_add, Matrix.mul_add]
+    congr 1
+    abel
+  rw [add_sub_add_left_eq_sub, h, Matrix.mul_smul]
+  rw [trace_smul, smul_eq_mul, Matrix.mul_add]
+  rw [Matrix.mul_add, trace_add, trace_add]
+  rw [hcross, Matrix.mul_assoc R X, Matrix.mul_assoc R D, two_mul]
+
+/-- The cross term of the bound, by Cauchy–Schwarz and `mul_sum_sq_inv_mul_le`. -/
+private theorem mul_trace_inv_mul_mul_transpose_le {a c : ℝ} (ha : 0 ≤ a) (hc : 0 < c)
+    (X D : Matrix m k ℝ) :
+    a * ((c • (1 : Matrix m m ℝ) + a • (X * Xᵀ))⁻¹ * X * Dᵀ).trace ≤
+      √(a * Fintype.card m / c) / 2 * √(∑ p : m × k, D p.1 p.2 ^ 2) := by
+  have hF := mul_sum_sq_inv_mul_le ha hc X
+  set R := (c • (1 : Matrix m m ℝ) + a • (X * Xᵀ))⁻¹
+  rw [trace_mul_transpose_eq_sum]
+  refine (mul_le_mul_of_nonneg_left (Real.sum_mul_le_sqrt_mul_sqrt _ _ _) ha).trans ?_
+  rw [← mul_assoc]
+  refine mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _)
+  rw [Fintype.sum_prod_type]
+  set S := ∑ i, ∑ j, (R * X) i j ^ 2
+  have hS : 0 ≤ S := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => sq_nonneg _
+  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+  rw [mul_pow, div_pow, Real.sq_sqrt hS, Real.sq_sqrt (by positivity)]
+  calc a ^ 2 * S = a * (a * S) := by ring
+    _ ≤ a * (Fintype.card m / (4 * c)) := mul_le_mul_of_nonneg_left hF ha
+    _ = a * Fintype.card m / c / 2 ^ 2 := by ring
+
+/-- The quadratic term of the bound, column by column from `mul_dotProduct_inv_mulVec_le`. -/
+private theorem trace_inv_mul_mul_transpose_self_le {a c : ℝ} (ha : 0 ≤ a) (hc : 0 < c)
+    (X D : Matrix m k ℝ) :
+    ((c • (1 : Matrix m m ℝ) + a • (X * Xᵀ))⁻¹ * D * Dᵀ).trace ≤
+      c⁻¹ * ∑ p : m × k, D p.1 p.2 ^ 2 := by
+  have hcol : ((c • (1 : Matrix m m ℝ) + a • (X * Xᵀ))⁻¹ * D * Dᵀ).trace =
+      ∑ j, D.col j ⬝ᵥ ((c • (1 : Matrix m m ℝ) + a • (X * Xᵀ))⁻¹ *ᵥ D.col j) := by
+    rw [trace_mul_transpose_eq_sum, Fintype.sum_prod_type, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
+    rw [mul_comm]
+    rfl
+  rw [hcol, Fintype.sum_prod_type, Finset.sum_comm, Finset.mul_sum]
+  refine Finset.sum_le_sum fun j _ => ?_
+  rw [le_inv_mul_iff₀ hc]
+  refine (mul_dotProduct_inv_mulVec_le ha hc X (D.col j)).trans_eq ?_
+  simp [dotProduct, sq]
+
 /-- **`X ↦ log det (c + a X Xᵀ)` is `√(a M / c)`-Lipschitz** for the Frobenius norm on real
 `M × N` matrices, `c > 0`, `a ≥ 0`. -/
 theorem lipschitzWith_log_det_smul_one_add_gram {a c : ℝ} (ha : 0 ≤ a) (hc : 0 < c) :
@@ -193,75 +255,21 @@ theorem lipschitzWith_log_det_smul_one_add_gram {a c : ℝ} (ha : 0 ≤ a) (hc :
   have hY : (Matrix.of fun i j => y (i, j)) = X + D := by
     ext i j
     simp [hX, hD]
-  rw [hY]
-  set A := c • (1 : Matrix m m ℝ) + a • (X * Xᵀ) with hA
-  set B := c • (1 : Matrix m m ℝ) + a • ((X + D) * (X + D)ᵀ) with hB
-  have hApd : A.PosDef := posDef_smul_one_add_smul_mul_transpose ha hc X
-  have hBpd : B.PosDef := posDef_smul_one_add_smul_mul_transpose ha hc (X + D)
-  set R := A⁻¹ with hR
-  have hRsymm : Rᵀ = R := by
-    rw [← conjTranspose_eq_transpose_of_trivial]
-    exact hApd.inv.1
-  have htan := hApd.log_det_sub_log_det_le hBpd
+  have hApd := posDef_smul_one_add_smul_mul_transpose ha hc X
+  have htan := hApd.log_det_sub_log_det_le (posDef_smul_one_add_smul_mul_transpose ha hc (X + D))
   simp only [RCLike.re_to_real] at htan
-  refine htan.trans ?_
-  have hsum : ∀ Y Z : Matrix m k ℝ, (Y * Zᵀ).trace = ∑ p : m × k, Y p.1 p.2 * Z p.1 p.2 :=
-    fun Y Z => by
-      rw [Fintype.sum_prod_type]
-      simp only [trace, diag_apply, Matrix.mul_apply, transpose_apply]
-  have hcross : (R * (D * Xᵀ)).trace = (R * (X * Dᵀ)).trace := by
-    rw [← trace_transpose, transpose_mul, transpose_mul, transpose_transpose, hRsymm,
-      trace_mul_comm]
-  have hexpand : (R * (B - A)).trace
-      = a * (2 * ((R * X) * Dᵀ).trace + ((R * D) * Dᵀ).trace) := by
-    have h : B - A = a • (X * Dᵀ + D * Xᵀ + D * Dᵀ) := by
-      rw [hA, hB, add_sub_add_left_eq_sub, ← smul_sub, transpose_add, Matrix.add_mul,
-        Matrix.mul_add, Matrix.mul_add]
-      congr 1
-      abel
-    rw [h, Matrix.mul_smul, trace_smul, smul_eq_mul, Matrix.mul_add, Matrix.mul_add, trace_add,
-      trace_add, hcross, Matrix.mul_assoc R X, Matrix.mul_assoc R D, two_mul]
+  rw [trace_mul_gram_add_sub_gram
+    (by rw [← conjTranspose_eq_transpose_of_trivial]; exact hApd.inv.1)] at htan
   have hnorm : ‖y - x‖ ^ 2 = ∑ p : m × k, D p.1 p.2 ^ 2 := by
     rw [EuclideanSpace.real_norm_sq_eq]
     rfl
-  -- the cross term, by Cauchy–Schwarz
-  have h1 : a * ((R * X) * Dᵀ).trace
-      ≤ √(a * Fintype.card m / c) / 2 * ‖y - x‖ := by
-    have hcs : ((R * X) * Dᵀ).trace
-        ≤ √(∑ p : m × k, (R * X) p.1 p.2 ^ 2) * ‖y - x‖ := by
-      rw [hsum, ← Real.sqrt_sq (norm_nonneg (y - x)), hnorm]
-      exact Real.sum_mul_le_sqrt_mul_sqrt _ _ _
-    refine (mul_le_mul_of_nonneg_left hcs ha).trans ?_
-    rw [← mul_assoc]
-    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-    have hF := mul_sum_sq_inv_mul_le ha hc X
-    rw [← hA, ← hR] at hF
-    rw [Fintype.sum_prod_type]
-    set S := ∑ i, ∑ j, (R * X) i j ^ 2
-    have hS : 0 ≤ S := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => sq_nonneg _
-    refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
-    rw [mul_pow, div_pow, Real.sq_sqrt hS, Real.sq_sqrt (by positivity)]
-    calc a ^ 2 * S = a * (a * S) := by ring
-      _ ≤ a * (Fintype.card m / (4 * c)) := mul_le_mul_of_nonneg_left hF ha
-      _ = a * Fintype.card m / c / 2 ^ 2 := by ring
-  -- the quadratic term
-  have h2 : ((R * D) * Dᵀ).trace ≤ c⁻¹ * ‖y - x‖ ^ 2 := by
-    have hcol : ((R * D) * Dᵀ).trace = ∑ j, D.col j ⬝ᵥ (R *ᵥ D.col j) := by
-      rw [hsum, Fintype.sum_prod_type, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
-      rw [mul_comm]
-      rfl
-    rw [hcol, hnorm, Fintype.sum_prod_type, Finset.sum_comm, Finset.mul_sum]
-    refine Finset.sum_le_sum fun j _ => ?_
-    rw [le_inv_mul_iff₀ hc]
-    refine (mul_dotProduct_inv_mulVec_le ha hc X (D.col j)).trans_eq ?_
-    simp [dotProduct, sq]
-  have hsqrt : ((NNReal.sqrt (a * Fintype.card m / c).toNNReal : ℝ≥0) : ℝ)
-      = √(a * Fintype.card m / c) := by
-    rw [Real.coe_sqrt, Real.coe_toNNReal _ (by positivity)]
-  rw [hexpand, hsqrt, div_eq_mul_inv a c, mul_assoc a c⁻¹]
-  have h3 := mul_le_mul_of_nonneg_left h2 ha
-  linear_combination 2 * h1 + h3
+  have h1 := mul_trace_inv_mul_mul_transpose_le ha hc X D
+  have h2 := mul_le_mul_of_nonneg_left (trace_inv_mul_mul_transpose_self_le ha hc X D) ha
+  rw [← hnorm] at h2
+  rw [← hnorm, Real.sqrt_sq (norm_nonneg _)] at h1
+  rw [hY, Real.coe_sqrt, Real.coe_toNNReal _ (by positivity)]
+  rw [div_eq_mul_inv a c, mul_assoc a c⁻¹]
+  linear_combination htan + 2 * h1 + h2
 
 end Gram
 

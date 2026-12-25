@@ -92,26 +92,12 @@ theorem integral_pi_doubleCentered_pow_le {m : ℕ} (μ : Measure α) [IsProbabi
       exact (integral_pi_pair_eq_integral_integral μ h (fun a b => K a b ^ (2 * k))).le
   have h4 : ∫ σ : Fin m → α, x4 σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ) ≤ J := by
     simpa [x4, integral_const, probReal_univ] using hmean
-  calc ∫ σ : Fin m → α, T σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ)
-      ≤ ∫ σ : Fin m → α, 4 ^ (2 * k - 1) *
-          (x1 σ ^ (2 * k) + x2 σ ^ (2 * k) + x3 σ ^ (2 * k) + x4 σ ^ (2 * k))
-          ∂(Measure.pi fun _ : Fin m => μ) :=
-        integral_mono Integrable.of_finite Integrable.of_finite hpt
-    _ = 4 ^ (2 * k - 1) * ((∫ σ : Fin m → α, x1 σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ)) +
-          (∫ σ : Fin m → α, x2 σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ)) +
-          (∫ σ : Fin m → α, x3 σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ)) +
-          (∫ σ : Fin m → α, x4 σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ))) := by
-        rw [integral_const_mul, integral_add Integrable.of_finite Integrable.of_finite,
-          integral_add Integrable.of_finite Integrable.of_finite,
-          integral_add Integrable.of_finite Integrable.of_finite]
-    _ ≤ 4 ^ (2 * k - 1) * (J + J + J + J) := by
-        gcongr
-        · exact hrow ℓ
-        · exact hrow ℓ'
-    _ = 4 ^ (2 * k) * J := by
-        have : (4 : ℝ) ^ (2 * k) = 4 ^ (2 * k - 1) * 4 := by
-          rw [← pow_succ]; congr 1; omega
-        rw [this]; ring
+  refine (integral_mono Integrable.of_finite Integrable.of_finite hpt).trans ?_
+  simp only [integral_const_mul, integral_add Integrable.of_finite Integrable.of_finite]
+  calc _ ≤ 4 ^ (2 * k - 1) * (J + J + J + J) := mul_le_mul_of_nonneg_left
+        (add_le_add (add_le_add (add_le_add h1 (hrow ℓ)) (hrow ℓ')) h4) (by positivity)
+    _ = 4 ^ (2 * k - 1) * 4 * J := by ring
+    _ = 4 ^ (2 * k) * J := by rw [pow_sub_one_mul (by omega)]
 
 end Kernel
 

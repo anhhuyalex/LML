@@ -113,7 +113,7 @@ theorem integral_exp_neg_mul_eq_mul_shift (β : ℝ) :
       Real.exp (-(β * e₀)) * ∫ x, Real.exp (-(β * (E x - e₀))) ∂μ := by
   rw [← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
-  change Real.exp (-(β * E x)) = Real.exp (-(β * e₀)) * Real.exp (-(β * (E x - e₀)))
+  dsimp only
   rw [← Real.exp_add]; congr 1; ring
 
 /-- The partition function of the shifted cost `E - e₀` is integrable at `β₀` when that of `E`
@@ -139,7 +139,7 @@ theorem integrable_exp_neg_mul_of_le_of_ae_ge (hEm : AEMeasurable E μ) (hE : �
   refine ((integrable_exp_neg_mul_of_le hd0 (hEm.sub_const e₀)
     (integrable_exp_neg_mul_shift (e₀ := e₀) hint) hβ).const_mul (Real.exp (-(β * e₀)))).congr
     (ae_of_all _ fun x => ?_)
-  change Real.exp (-(β * e₀)) * Real.exp (-(β * (E x - e₀))) = Real.exp (-(β * E x))
+  dsimp only
   rw [← Real.exp_add]; congr 1; ring
 
 /-- At low temperature, every level above the essential infimum of the energy has a weight which

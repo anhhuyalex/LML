@@ -20,6 +20,8 @@ space of `R` replicas, whose Gibbs law is the tilt of the product law by the sum
   `μ.tilted (e ∘ T)` as under `ν.tilted e`, if `T` pushes `μ` to `ν`;
 * `MeasureTheory.integral_integral_tilted_comp_of_map_eq`: the nested (quenched) statement;
 * `MeasureTheory.integral_integral_pi_tilted_comp_of_map_eq`: the replica statement;
+* `MeasureTheory.integrable_and_integral_integral_pi_tilted_comp_of_measurePreserving`: the same for
+  a disorder `(z₁, z₂)`, with the integrability of the average over `z₂`;
 * `MeasureTheory.tilted_eq_map_of_comp_equiv`: the Gibbs law of a symmetric energy is the image of
   the original one;
 * `MeasureTheory.integral_integral_pi_tilted_comp_equiv`: the master symmetry statement for
@@ -98,6 +100,37 @@ theorem integral_integral_pi_tilted_comp_of_map_eq {Z Ξ Z₀ Ξ₀ R : Type*} [
     (γ := fun z₀ σ => ∑ r, γ z₀ (σ r)) hh hγ'
   simp only [pi_tilted_eq_tilted_pi]
   exact h1
+
+/-- **Change of coordinates in a quenched replica average, with part of the disorder integrated
+last.** Let the disorder be a pair `(z₁, z₂)`, and let `Tz` and `Tξ` be measure preserving. For a
+bounded observable `h`, the average over `z₂` of the `R`-replica average of
+`h (Tz (z₁, z₂)) (Tξ ∘ τ)` is an integrable function of `z₁`, and its `z₁`-average is the replica
+average of `h` on the coordinate spaces. -/
+theorem integrable_and_integral_integral_pi_tilted_comp_of_measurePreserving
+    {Z₁ Z₂ Ξ Z₀ Ξ₀ R : Type*} [MeasurableSpace Z₁] [MeasurableSpace Z₂] [MeasurableSpace Ξ]
+    [MeasurableSpace Z₀] [MeasurableSpace Ξ₀] [Fintype R] {ρ₁ : Measure Z₁} {ρ₂ : Measure Z₂}
+    [IsFiniteMeasure ρ₁] [IsFiniteMeasure ρ₂] {ν : Measure Ξ} {ρ₀ : Measure Z₀} {ν₀ : Measure Ξ₀}
+    [IsFiniteMeasure ν] [SigmaFinite ν₀] {Tz : Z₁ × Z₂ → Z₀} {Tξ : Ξ → Ξ₀}
+    (hTz : MeasurePreserving Tz (ρ₁.prod ρ₂) ρ₀) (hTξ : MeasurePreserving Tξ ν ν₀)
+    {h : Z₀ → (R → Ξ₀) → ℝ} {γ : Z₀ → Ξ₀ → ℝ}
+    (hh : Measurable fun p : Z₀ × (R → Ξ₀) => h p.1 p.2)
+    (hγ : Measurable fun p : Z₀ × Ξ₀ => γ p.1 p.2) {C : ℝ} (hC : ∀ z τ, |h z τ| ≤ C) :
+    Integrable (fun z₁ => ∫ z₂, ∫ τ, h (Tz (z₁, z₂)) (fun r => Tξ (τ r))
+        ∂(Measure.pi fun _ : R => ν.tilted fun ξ => γ (Tz (z₁, z₂)) (Tξ ξ)) ∂ρ₂) ρ₁ ∧
+      ∫ z₁, ∫ z₂, ∫ τ, h (Tz (z₁, z₂)) (fun r => Tξ (τ r))
+          ∂(Measure.pi fun _ : R => ν.tilted fun ξ => γ (Tz (z₁, z₂)) (Tξ ξ)) ∂ρ₂ ∂ρ₁ =
+        ∫ z, ∫ τ, h z τ ∂(Measure.pi fun _ : R => ν₀.tilted (γ z)) ∂ρ₀ := by
+  have hTξ' : Measurable fun p : (Z₁ × Z₂) × (R → Ξ) => fun r => Tξ (p.2 r) :=
+    measurable_pi_iff.2 fun r =>
+      hTξ.measurable.comp ((measurable_pi_apply r).comp measurable_snd)
+  have hint := integrable_integral_pi_tilted_of_norm_le (ι := R) (μ := ν) (P := ρ₁.prod ρ₂)
+    (E := fun z ξ => γ (Tz z) (Tξ ξ)) (G := fun z τ => h (Tz z) fun r => Tξ (τ r))
+    (hγ.comp ((hTz.measurable.comp measurable_fst).prodMk (hTξ.measurable.comp measurable_snd)))
+    (hh.comp ((hTz.measurable.comp measurable_fst).prodMk hTξ')).stronglyMeasurable (M := C)
+    fun z τ => (Real.norm_eq_abs _).trans_le (hC _ _)
+  exact ⟨hint.integral_prod_left, (integral_prod _ hint).symm.trans
+    (integral_integral_pi_tilted_comp_of_map_eq hTz.measurable hTξ.measurable hTz.map_eq
+      hTξ.map_eq hh hγ)⟩
 
 /-- **Transport of a Gibbs law along a symmetry.** If `ψ` is a measure-preserving measurable
 equivalence of the base space and `E' ∘ ψ = E`, the Gibbs law of `E'` is the image of that of `E`

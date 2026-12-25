@@ -57,19 +57,6 @@ noncomputable def cavityLaw (p : ℕ) (θ : T → (Fin p → X) → ℝ) (η : M
 
 variable {p : ℕ} {θ : T → (Fin p → X) → ℝ}
 
-omit [MeasurableSpace X] in
-/-- Terms bounded above by `B t` give an energy bounded above by `∑_I ∑_{k < r_I} B (t_{I k})`. -/
-theorem dilutedEnergy_le_sum {B : T → ℝ} (hθB : ∀ t x, θ t x ≤ B t)
-    (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    (σ : ι → X) : dilutedEnergy p θ r t σ ≤ ∑ I, ∑ k ∈ range (r I), B (t I k) :=
-  Finset.sum_le_sum fun _ _ => Finset.sum_le_sum fun _ _ => hθB _ _
-
-omit [MeasurableSpace X] in
-/-- Non positive terms give a non positive energy. -/
-theorem dilutedEnergy_nonpos (hθ0 : ∀ t x, θ t x ≤ 0) (r : {I : Finset ι // I.card = p} → ℕ)
-    (t : {I : Finset ι // I.card = p} → ℕ → T) (σ : ι → X) : dilutedEnergy p θ r t σ ≤ 0 :=
-  Finset.sum_nonpos fun _ _ => Finset.sum_nonpos fun _ _ => hθ0 _ _
-
 /-- The Gibbs measure of the system is a probability measure for terms bounded above. -/
 theorem isProbabilityMeasure_tilted_dilutedEnergy_of_le (hθm : ∀ t, Measurable (θ t))
     {B : T → ℝ} (hθB : ∀ t x, θ t x ≤ B t) (η : Measure X) [IsProbabilityMeasure η]

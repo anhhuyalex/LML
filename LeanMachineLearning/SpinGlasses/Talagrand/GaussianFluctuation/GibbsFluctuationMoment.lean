@@ -211,8 +211,7 @@ theorem exists_gibbs_fluctuation_pow_le_of_gaussian_moments {k : ℕ} (hk : 1 �
           ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ C * overlapMoment ξ f q k := by
   obtain ⟨χ, hχ, hχc, hχ1⟩ := exists_smooth_cutoff
   choose A hA using fun i : ℕ => hχc.exists_norm_iteratedDeriv_le (j := i) (hχ.of_le (by simp))
-  have hA' : ∀ i x, |iteratedDeriv i χ x| ≤ A i := fun i x => hA i x
-  have hA0 : ∀ x, |χ x| ≤ A 0 := fun x => by simpa using hA' 0 x
+  have hA0 (x : ℝ) : |χ x| ≤ A 0 := by simpa using hA 0 x
   set v : ℝ := Real.sqrt (1 - q) with hvdef
   have hv : v ^ 2 = 1 - q := Real.sq_sqrt (by linarith)
   -- `U (v t)` is integrable against the standard Gaussian, by (1.196)
@@ -224,33 +223,27 @@ theorem exists_gibbs_fluctuation_pow_le_of_gaussian_moments {k : ℕ} (hk : 1 �
   -- the cut-offs and their centering constants
   set c : ℕ → ℝ := fun n =>
     ∫ t, χ ((n + 1 : ℝ)⁻¹ * (v * t)) * U (v * t) ∂(gaussianReal 0 1) with hcdef
-  have hinv : ∀ n : ℕ, |(n + 1 : ℝ)⁻¹| ≤ 1 := fun n => by
-    rw [abs_inv, abs_of_pos (by positivity)]
-    exact inv_le_one_of_one_le₀ (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)])
-  have hcK : ∀ n, |c n| ≤ K := fun n => by
-    rw [hK, ← integral_const_mul]
-    refine (abs_integral_le_integral_abs).trans (integral_mono_of_nonneg
-      (ae_of_all _ fun t => abs_nonneg _) (hUv.abs.const_mul _) (ae_of_all _ fun t => ?_))
-    dsimp only
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_right (hA0 _) (abs_nonneg _)
-  obtain ⟨M, hM⟩ := exists_integral_abs_iterate_deriv_cutoff_pow_le hU hχ hA' hmom (2 * (2 * k))
+  have hinv (n : ℕ) : |(n + 1 : ℝ)⁻¹| ≤ 1 := by
+    rw [abs_of_nonneg (by positivity)]
+    exact inv_le_one_of_one_le₀ (le_add_of_nonneg_left n.cast_nonneg)
+  have hcK (n : ℕ) : |c n| ≤ K :=
+    abs_integral_le_integral_abs.trans ((integral_mono_of_nonneg (ae_of_all _ fun t => abs_nonneg _)
+      (hUv.abs.const_mul _) (ae_of_all _ fun t => (abs_mul _ _).trans_le
+        (mul_le_mul_of_nonneg_right (hA0 _) (abs_nonneg _)))).trans_eq (integral_const_mul _ _))
+  obtain ⟨M, hM⟩ := exists_integral_abs_iterate_deriv_cutoff_pow_le hU hχ hA hmom (2 * (2 * k))
     (p := 2 * k) (by omega) 4 K
   obtain ⟨C, hC0, hC⟩ := exists_gibbs_fluctuation_pow_le_of_moment hk
-  have hM0 : 0 ≤ M := (integral_nonneg fun x => by positivity).trans
-    (hM 0 0 (by simp) ((abs_nonneg _).trans (hcK 0) |>.trans_eq' abs_zero.symm) 0
-      (Nat.zero_le _) 0 (by norm_num)).2
-  refine ⟨C * M, mul_nonneg hC0 hM0, fun N hN α _ _ _ _ ξ hξ2 f u hu => ?_⟩
+  refine ⟨C * |M|, by positivity, fun N hN α _ _ _ _ ξ hξ2 f u hu => ?_⟩
   -- the cut-off `U_n = χ (· / (n + 1)) U` is smooth with compact support
   have hUn : ∀ n : ℕ, ExpTame fun x => χ ((n + 1 : ℝ)⁻¹ * x) * U x := fun n =>
     ExpTame.of_hasCompactSupport ((hχ.comp (contDiff_const.mul contDiff_id)).mul hU)
       (hχc.comp_mul_mul (inv_ne_zero (by positivity)) U)
   have hbound : ∀ n : ℕ, ∫ y : Fin N → ℝ, (∫ a, (χ ((n + 1 : ℝ)⁻¹ * (u a ⬝ᵥ y)) *
       U (u a ⬝ᵥ y) - c n) ∂(Measure.count.tilted f)) ^ (2 * k)
-      ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ C * M * overlapMoment ξ f q k :=
-    fun n => hC M _ ((hUn n).sub_const (c n))
-      (fun j hj w hw => hM _ (c n) (hinv n) (hcK n) j hj w (by exact_mod_cast hw)) q v hq hv
-      ((hUn n).integral_sub_const_mul_gaussianReal v) N hN α ξ hξ2 f u hu
+      ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ C * |M| * overlapMoment ξ f q k :=
+    fun n => hC |M| _ ((hUn n).sub_const (c n)) (fun j hj w hw =>
+      (hM _ (c n) (hinv n) (hcK n) j hj w (by exact_mod_cast hw)).imp_right (le_abs_self M).trans')
+      q v hq hv ((hUn n).integral_sub_const_mul_gaussianReal v) N hN α ξ hξ2 f u hu
   have hlimc : Tendsto c atTop (𝓝 (∫ t, U (v * t) ∂(gaussianReal 0 1))) :=
     tendsto_integral_cutoff_mul hχ.continuous.measurable hχ1 hA0 (by fun_prop) hUv
   refine TauCeti.integral_le_of_tendsto_of_integral_le (l := atTop) (.of_forall fun n => ?_)

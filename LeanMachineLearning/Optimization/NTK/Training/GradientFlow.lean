@@ -24,8 +24,9 @@ linearized training dynamics, corresponding to Jacot et al. (2018) and Lee et al
 ## Structure
 
 The development is a chain of modules in `GradientFlow/`, each importing the previous one; this
-file re-exports all of them.  The generic ODE tools (Grönwall, `le_of_forall_bootstrap`,
-`exists_global_flow`) are in `NTK.Foundations.ODE`.
+file re-exports all of them. The general tools for differential equations are in `ForMathlib`:
+`Analysis/Calculus/GronwallDecay`, `Analysis/Calculus/ForwardFlow`,
+`Topology/Order/ContinuousInduction` and `Analysis/Normed/LocallyLipschitzAlgebra`.
 
 * `Dynamics` : residual ODE, general losses, risk dissipation, kinetic energy.
 * `Convergence` : exponential convergence of the training loss.
@@ -144,13 +145,12 @@ Steps 2--5 hold at learning rate `η` (the parameter ODE is `∂_t θ = -η ∇L
 * `NTK.risk_dissipation_nonpos` : Monotone risk dissipation `∂_t L(θ(t)) ≤ 0` via PSD `K_t`.
 * `NTK.risk_dissipation_le_of_rayleighRitz` : Strict dissipation bound
   `∂_t L(θ(t)) ≤ - (lambda_min / m²) ‖r(t)‖²` under a Rayleigh-Ritz condition on `K_t`.
-* `NTK.gronwall_exponential_decay` : Reusable Grönwall differential inequality for linear decay.
 * `NTK.deriv_norm_sq_linear_ode` : Step 1 derivative `(d/dt) ‖r(t)‖² = - (2/m) r(t)ᵀ K_∞ r(t)`.
 * `NTK.deriv_norm_sq_le_of_rayleighRitz` : Step 2 bound `(d/dt) ‖r(t)‖² ≤ - (2 λ / m) ‖r(t)‖²`.
 * `NTK.residual_norm_sq_exponential_decay` : Step 3 squared residual norm decay.
 * `NTK.residual_norm_exponential_decay` : Step 3 residual norm decay.
 * `NTK.mse_loss_exponential_decay` : Step 4 empirical MSE loss decay.
-* `NTK.gronwall_exponential_decay_Icc` : Interval-restricted Grönwall decay lemma on `[0, T]`.
+* `gronwall_exponential_decay_Icc` : exponential decay on `[a, b]` from `E' ≤ -c E`.
 * `NTK.deriv_norm_sq_timeVarying_ode` : Step 1 derivative for time-varying NTK `K(t)`.
 * `NTK.deriv_norm_sq_le_of_rayleighRitz_timeVarying` : Step 2 Rayleigh-Ritz bound for `K(t)`.
 * `NTK.residual_norm_sq_exponential_decay_timeVarying` : Step 3 squared residual decay for `K(t)`.
@@ -190,15 +190,13 @@ linearization error).
   (Mathlib's `Matrix.IsHermitian.eigenvectorBasis`), Parseval energy, and the lazy-training
   comparison for the actual residual.
 * `NTK.tendsto_zero_of_le_mul_exp_neg` : exponential bound implies convergence to zero.
-* `NTK.exists_forward_flow`, `NTK.forwardFlow_unique`, `NTK.lipschitz_on_ball_of_locallyLipschitz` :
-  Generic forward-time flow of a field that is Lipschitz on balls and has a priori
-  bounds (Mathlib's Picard-Lindelöf on a cutoff field, the bootstrap `le_of_forall_bootstrap`,
-  gluing by uniqueness),
-  with forward uniqueness; plus small `LocallyLipschitz` algebra helpers.
-* `NTK.mseLoss_le_of_hasDerivWithinAt_neg_gradient`, `NTK.gronwallBound_le_mul_exp`,
+* `exists_forward_flow`, `forwardFlow_unique`, `lipschitz_on_ball_of_locallyLipschitz` :
+  existence and uniqueness of the forward flow of a field that is Lipschitz on balls and has a
+  priori bounds, and facts on locally Lipschitz functions.
+* `NTK.mseLoss_le_of_hasDerivWithinAt_neg_gradient`, `gronwallBound_le_mul_exp`,
   `NTK.continuousOn_trainingResidual_comp` : loss monotonicity along a local gradient-flow solution,
   an explicit bound on Mathlib's Grönwall function, and continuity of the residual along a curve.
-* `NTK.le_of_forall_bootstrap` : generic continuous-induction principle on `[0, T]` (via Mathlib's
+* `le_of_forall_bootstrap` : generic continuous-induction principle on `[a, b]` (via Mathlib's
   `IsClosed.Icc_subset_of_forall_mem_nhdsGT_of_Icc_subset`), shared by both displacement bootstraps.
 * `NTK.displacement_le_integral_of_rayleigh`, `NTK.displacement_bound_of_psd` : displacement
   bounded by the integral of the speed bound; the `lambda_min = 0` case gives the no-gap linear
@@ -245,7 +243,7 @@ linearization error).
   `NTK.norm_map_sub_le_integral_of_forwardGF` : displacement of a *block of coordinates* (or any
   continuous linear image) of a gradient flow is at most the integral of the speed of that block;
   the block speed under MSE flow is `(1/m) ‖J_block‖ ‖r‖`.
-* `NTK.integral_exp_neg_le` : Reusable bound `∫₀ᵀ exp(-c t) dt ≤ 1/c` for `c > 0`.
+* `integral_exp_neg_le` : Reusable bound `∫₀ᵀ exp(-c t) dt ≤ 1/c` for `c > 0`.
 * `NTK.displacement_integral_bound` : A `T`-independent displacement
   cap `(M * ‖r₀‖) / lambda_min` given a uniform-in-time Rayleigh bound on `[0, T]`.
 * `NTK.lazy_training_displacement_bound` : The continuous-induction

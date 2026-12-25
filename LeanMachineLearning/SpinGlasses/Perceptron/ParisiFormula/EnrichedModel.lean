@@ -27,7 +27,9 @@ In Section 5 of OpenAI (2026), the upper bound `limsup 𝔼 p_N ≤ α V_f(q) + 
 Ising spin configuration `σ ∈ {-1, 1}^N` and a leaf `γ` of a depth-`r` Ruelle cascade (`r = k - 1`).
 To apply the finite-state-space contact-point perturbation theorem (`ContactPointPerturbation.lean`)
 and Gaussian covariance-path differentiation (`CovarianceDependence.lean`), we work with a finite
-nonempty subset `L` of cascade leaves and positive weights `w : L → ℝ`.
+nonempty subset `L` of cascade leaves and positive weights `w` of the pairs `(σ, γ)`. The paper has
+the uniform weights of the spins times the weights of the leaves, `w (σ, γ) = 2⁻ᴺ v γ`. Other
+weights of the spins describe an external field or a constraint on the spins.
 
 The perturbation differs from (5.2) of the paper in three harmless ways. It is a series over all
 exponent pairs `(p₁, p₂) ∈ ℕ²` with any summable weights `b ≥ 0`, not over `j ≤ N` with the
@@ -51,7 +53,7 @@ function is studied in `EnrichedMeanLogPartition.lean`, and the Ghirlanda–Guer
   depend measurably on a parameter.
 * `SpinGlasses.variance_enrichedBaseEnergy_add_le`,
   `SpinGlasses.variance_enrichedLogPartition_poisson_le` and
-  `SpinGlasses.integral_abs_enrichedLogPartition_sub_le_poisson`: Lemma 5.2 (for fixed leaf weights
+  `SpinGlasses.integral_abs_enrichedLogPartition_sub_le_poisson`: Lemma 5.2 (for fixed weights
   `w`, combining Gaussian Poincaré, Efron–Stein, and Poisson variance), and its `L¹` form.
 * `SpinGlasses.hasDerivAt_integral_poissonMeasure_enrichedLogPartition`: Lemma 5.3, Eq. (5.8)
   (derivative in the Poisson pattern mean `t > 0`).
@@ -102,13 +104,13 @@ scoped notation "enrichedLaw[" N ", " L ", " ρ "]" =>
   (Measure.prod disorderLaw[N, L] patternSeqLaw[ρ])
 
 /-- **The base energy of the finite-leaf enriched model** (without patterns):
-`-log (2^N) + log (w γ) + z(γ) · σ + ∑' p, b p * u p * (jointMonomialVec (σ, γ) p ⬝ᵥ ξ p)`
-minus `N h_r / 2`. Here `w : L → ℝ` are positive leaf weights, `h` is the field path, `b` are
+`log (w (σ, γ)) + z(γ) · σ + ∑' p, b p * u p * (jointMonomialVec (σ, γ) p ⬝ᵥ ξ p)`
+minus `N h_r / 2`. Here `w` are positive weights of the pairs, `h` is the field path, `b` are
 positive summable perturbation scales, and `u` are bounded perturbation parameters. -/
-noncomputable def enrichedBaseEnergy {L : Finset (Fin r → V)} (w : L → ℝ)
+noncomputable def enrichedBaseEnergy {L : Finset (Fin r → V)} (w : (Fin N → ℤˣ) × L → ℝ)
     (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
     (ω : FieldDisorder N L × JointPerturbDisorder N L) (x : (Fin N → ℤˣ) × L) : ℝ :=
-  -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
+  Real.log (w x) - N * h (Fin.last r) / 2 +
     hierarchicalFieldVec h x ⬝ᵥ ω.1 +
     ∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ ω.2 p
 
@@ -116,8 +118,8 @@ noncomputable def enrichedBaseEnergy {L : Finset (Fin r → V)} (w : L → ℝ)
 `g 0, …, g (n-1)`:
 `log ∑_{(σ, γ)} exp (enrichedBaseEnergy (σ, γ) + ∑_{j < n} f (N^{-1/2} σ · g_j))`. -/
 noncomputable def enrichedLogPartition {𝒳 : Type*} {L : Finset (Fin r → V)}
-    (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (w : L → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
-    (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) : ℝ :=
+    (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (w : (Fin N → ℤˣ) × L → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
+    (n : ℕ) (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) : ℝ :=
   Real.log (∑ x : (Fin N → ℤˣ) × L,
     Real.exp (enrichedBaseEnergy w h b u ω.1 x +
       ∑ j ∈ Finset.range n, f x.1 (ω.2 j)))
@@ -125,10 +127,10 @@ noncomputable def enrichedLogPartition {𝒳 : Type*} {L : Finset (Fin r → V)}
 /-- The energy of the enriched model is the energy without the perturbation plus the
 perturbation. -/
 theorem enrichedLogPartition_eq_log_sum_exp_add_perturbation {𝒳 : Type*} {L : Finset (Fin r → V)}
-    (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (w : L → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
-    (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) :
+    (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (w : (Fin N → ℤˣ) × L → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
+    (n : ℕ) (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) :
     enrichedLogPartition f w h b u n ω = Real.log (∑ x : (Fin N → ℤˣ) × L,
-      Real.exp ((-Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
+      Real.exp ((Real.log (w x) - N * h (Fin.last r) / 2 +
         hierarchicalFieldVec h x ⬝ᵥ ω.1.1 + ∑ j ∈ Finset.range n, f x.1 (ω.2 j)) +
           ∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ ω.1.2 p)) := by
   refine congrArg Real.log (Finset.sum_congr rfl fun x _ => congrArg Real.exp ?_)
@@ -136,10 +138,10 @@ theorem enrichedLogPartition_eq_log_sum_exp_add_perturbation {𝒳 : Type*} {L :
 
 /-- The log-partition function of the enriched model without the perturbation. -/
 theorem enrichedLogPartition_zero_perturbation {𝒳 : Type*} {L : Finset (Fin r → V)}
-    (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (w : L → ℝ) (h : Fin (r + 1) → ℝ) (b : ℕ × ℕ → ℝ) (n : ℕ)
-    (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) :
+    (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (w : (Fin N → ℤˣ) × L → ℝ) (h : Fin (r + 1) → ℝ) (b : ℕ × ℕ → ℝ)
+    (n : ℕ) (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) :
     enrichedLogPartition f w h b 0 n ω = Real.log (∑ x : (Fin N → ℤˣ) × L,
-      Real.exp (-Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
+      Real.exp (Real.log (w x) - N * h (Fin.last r) / 2 +
         hierarchicalFieldVec h x ⬝ᵥ ω.1.1 + ∑ j ∈ Finset.range n, f x.1 (ω.2 j))) := by
   simp only [enrichedLogPartition_eq_log_sum_exp_add_perturbation, Pi.zero_apply, mul_zero,
     zero_smul, zero_dotProduct, tsum_zero, add_zero]
@@ -198,19 +200,19 @@ theorem ae_map_enrichedOverlapArray_mem_of_forall {L : Finset (Fin r → V)}
 /-- The base energy is jointly measurable in the disorder and in weights `w ω_c` that depend
 measurably on a parameter `ω_c`. -/
 theorem measurable_enrichedBaseEnergy_uncurry {L : Finset (Fin r → V)} {Ω : Type*}
-    [MeasurableSpace Ω] {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α)
+    [MeasurableSpace Ω] {w : Ω → (Fin N → ℤˣ) × L → ℝ} (hw : ∀ x, Measurable fun ω => w ω x)
     (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (x : (Fin N → ℤˣ) × L) :
     Measurable fun p : Ω × (FieldDisorder N L × JointPerturbDisorder N L) =>
       enrichedBaseEnergy (w p.1) h b u p.2 x := by
   simp only [enrichedBaseEnergy]
-  refine (((measurable_const.add (Real.measurable_log.comp ((hw x.2).comp measurable_fst))).sub
+  refine (((Real.measurable_log.comp ((hw x).comp measurable_fst)).sub
     measurable_const).add ?_).add ?_
   · simp only [dotProduct]
     exact (Finset.measurable_sum _ fun (k : TreeGramIndex L × Fin N) _ =>
       measurable_const.mul (measurable_pi_apply k)).comp (measurable_fst.comp measurable_snd)
   · exact (measurable_tsum_dotProduct _).comp (measurable_snd.comp measurable_snd)
 
-theorem measurable_enrichedBaseEnergy {L : Finset (Fin r → V)} (w : L → ℝ)
+theorem measurable_enrichedBaseEnergy {L : Finset (Fin r → V)} (w : (Fin N → ℤˣ) × L → ℝ)
     (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (x : (Fin N → ℤˣ) × L) :
     Measurable fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
       enrichedBaseEnergy w h b u ω x := by
@@ -222,8 +224,8 @@ theorem measurable_enrichedBaseEnergy {L : Finset (Fin r → V)} (w : L → ℝ)
 /-- The energy of the enriched model at a configuration `x` is jointly measurable in the pattern
 count, the disorder and weights `w ω_c` that depend measurably on a parameter `ω_c`. -/
 theorem measurable_enrichedEnergy_uncurry {L : Finset (Fin r → V)} {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
-    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {w : Ω → L → ℝ}
-    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
+    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {w : Ω → (Fin N → ℤˣ) × L → ℝ}
+    (hw : ∀ x, Measurable fun ω => w ω x) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
     (x : (Fin N → ℤˣ) × L) :
     Measurable fun q : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
       (ℕ → 𝒳))) => enrichedBaseEnergy (w q.1) h b u q.2.2.1 x +
@@ -246,18 +248,18 @@ theorem measurable_enrichedEnergy_uncurry {L : Finset (Fin r → V)} {f : (Fin N
 /-- The enriched log-partition function is jointly measurable in the pattern count, the disorder and
 weights `w ω_c` that depend measurably on a parameter `ω_c`. -/
 theorem measurable_enrichedLogPartition_uncurry {L : Finset (Fin r → V)} {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
-    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {w : Ω → L → ℝ}
-    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) :
+    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {w : Ω → (Fin N → ℤˣ) × L → ℝ}
+    (hw : ∀ x, Measurable fun ω => w ω x) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) :
     Measurable fun q : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
       (ℕ → 𝒳))) => enrichedLogPartition f (w q.1) h b u q.2.1 q.2.2 :=
   Real.measurable_log.comp (Finset.measurable_sum _ fun x _ => Real.measurable_exp.comp
     (measurable_enrichedEnergy_uncurry hf hw h b u x))
 
 /-- The mean enriched log-partition function is jointly measurable in the pattern count and in a
-parameter `ω_c` on which the leaf weights depend measurably. -/
+parameter `ω_c` on which the weights depend measurably. -/
 theorem stronglyMeasurable_integral_enrichedLogPartition_uncurry {L : Finset (Fin r → V)}
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω]
-    {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ)
+    {w : Ω → (Fin N → ℤˣ) × L → ℝ} (hw : ∀ x, Measurable fun ω => w ω x) (h : Fin (r + 1) → ℝ)
     (b u : ℕ × ℕ → ℝ) :
     StronglyMeasurable fun q : Ω × ℕ =>
       ∫ ω, enrichedLogPartition f (w q.1) h b u q.2 ω ∂enrichedLaw[N, L, ρ] :=
@@ -265,11 +267,11 @@ theorem stronglyMeasurable_integral_enrichedLogPartition_uncurry {L : Finset (Fi
     (MeasurableEquiv.prodAssoc (α := Ω) (β := ℕ)).measurable).integral_prod_right'
 
 /-- The disorder average of a Gibbs average of finitely many replicas is jointly measurable in the
-pattern count and in a parameter `ω_c` on which the leaf weights depend measurably. -/
+pattern count and in a parameter `ω_c` on which the weights depend measurably. -/
 theorem stronglyMeasurable_integral_pi_enrichedGibbs_uncurry {L : Finset (Fin r → V)}
     [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)]
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω]
-    {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ)
+    {w : Ω → (Fin N → ℤˣ) × L → ℝ} (hw : ∀ x, Measurable fun ω => w ω x) (h : Fin (r + 1) → ℝ)
     (b u : ℕ × ℕ → ℝ) {J : Type*} [Fintype J] (Φ : (J → (Fin N → ℤˣ) × L) → ℝ) :
     StronglyMeasurable fun q : Ω × ℕ => ∫ ω, ∫ τ, Φ τ
       ∂(Measure.pi fun _ : J => enrichedGibbs[N, f, w q.1, h, b, u, q.2, ω])
@@ -281,8 +283,8 @@ theorem stronglyMeasurable_integral_pi_enrichedGibbs_uncurry {L : Finset (Fin r 
 /-- The Gibbs measure of the enriched model depends measurably on the pattern count, the disorder
 and weights `w ω_c` that depend measurably on a parameter `ω_c`. -/
 theorem measurable_enrichedGibbs_uncurry {L : Finset (Fin r → V)} {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
-    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {w : Ω → L → ℝ}
-    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
+    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {w : Ω → (Fin N → ℤˣ) × L → ℝ}
+    (hw : ∀ x, Measurable fun ω => w ω x) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
     [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] :
     Measurable fun q : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
       (ℕ → 𝒳))) => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2] :=
@@ -345,11 +347,11 @@ theorem hasGaussianLaw_enrichedField_add_perturb (hN : N ≠ 0) {L : Finset (Fin
     exact add_le_add_right (tsum_smul_dotProduct_self_le hb hc1 hu x) _
 
 /-- **Variance of the base log-partition function with arbitrary deterministic shift `c`**
-(Gaussian Poincaré part of Lemma 5.2): for fixed leaf weights `w` and any deterministic shift
+(Gaussian Poincaré part of Lemma 5.2): for fixed weights `w` and any deterministic shift
 `c : (Fin N → ℤˣ) × L → ℝ`,
 `Var[log ∑ exp (enrichedBaseEnergy + c)] ≤ N h_r + K² ∑ b²`. -/
 theorem variance_enrichedBaseEnergy_add_le (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
-    (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (c : (Fin N → ℤˣ) × L → ℝ) :
     MemLp (fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
@@ -360,7 +362,7 @@ theorem variance_enrichedBaseEnergy_add_le (hN : N ≠ 0) {L : Finset (Fin r →
   set P := disorderLaw[N, L]
   obtain ⟨hG, -, -, hV⟩ := hasGaussianLaw_enrichedField_add_perturb (L := L) hN h0 hm hb hb0 hu
   let det : (Fin N → ℤˣ) × L → ℝ := fun x =>
-    -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 + c x
+    Real.log (w x) - N * h (Fin.last r) / 2 + c x
   have heq : (fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
         Real.exp (enrichedBaseEnergy w h b u ω x + c x))) =
       fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
@@ -372,7 +374,7 @@ theorem variance_enrichedBaseEnergy_add_le (hN : N ≠ 0) {L : Finset (Fin r →
   exact ⟨hG.memLp_log_sum_exp det, variance_log_sum_exp_le_of_hasGaussianLaw hG hV det⟩
 
 private theorem memLp_two_baseLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
-    (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) :
     MemLp (fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
       Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b u ω x))) 2
@@ -389,10 +391,11 @@ private theorem aemeasurable_patternTerm {L : Finset (Fin r → V)} {f : (Fin N 
   fun_prop
 
 /-- **One more pattern changes the mean enriched log-partition function by at most `C`**, for any
-fixed leaf weights `w` and `|f| ≤ C`. -/
+fixed weights `w` and `|f| ≤ C`. -/
 theorem norm_integral_enrichedLogPartition_succ_sub_le (hN : N ≠ 0)
     {L : Finset (Fin r → V)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ}
+    (h0 : 0 ≤ h 0)
     (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ}
     (hu : ∀ p, |u p| ≤ K) (n : ℕ) :
     ‖∫ ω, enrichedLogPartition f w h b u (n + 1) ω
@@ -407,10 +410,11 @@ theorem norm_integral_enrichedLogPartition_succ_sub_le (hN : N ≠ 0)
       (fun _ _ _ => hC _ _) n)
 
 /-- **Square integrability of the enriched log-partition function** with `n` patterns, for any
-fixed leaf weights `w` and bounded measurable `f`. -/
+fixed weights `w` and bounded measurable `f`. -/
 theorem memLp_two_enrichedLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ} (hC : ∀ σ y, |f σ y| ≤ C)
-    (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ}
+    (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ}
     (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (n : ℕ) :
     MemLp (enrichedLogPartition f w h b u n) 2
       enrichedLaw[N, L, ρ] :=
@@ -419,11 +423,12 @@ theorem memLp_two_enrichedLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)}
     (aemeasurable_patternTerm hf) (fun _ _ _ => hC _ _)
     ((memLp_two_baseLogPartition hN w h0 hm hb hb0 hu).comp_fst _) n
 
-/-- **Integrability of the enriched log-partition function** with `n` patterns, for any fixed leaf
+/-- **Integrability of the enriched log-partition function** with `n` patterns, for any fixed
 weights `w` and bounded measurable `f`. -/
 theorem integrable_enrichedLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ} (hC : ∀ σ y, |f σ y| ≤ C)
-    (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ}
+    (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ}
     (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (n : ℕ) :
     Integrable (enrichedLogPartition f w h b u n)
       enrichedLaw[N, L, ρ] :=
@@ -433,7 +438,8 @@ theorem integrable_enrichedLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)
 one more pattern changes the mean by at most `C`, so it grows at most linearly. -/
 theorem integrable_integral_enrichedLogPartition_poissonMeasure (hN : N ≠ 0)
     {L : Finset (Fin r → V)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ}
+    (h0 : 0 ≤ h 0)
     (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ}
     (hu : ∀ p, |u p| ≤ K) (s : ℝ≥0) :
     Integrable (fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω ∂enrichedLaw[N, L, ρ])
@@ -446,7 +452,8 @@ theorem integrable_integral_enrichedLogPartition_poissonMeasure (hN : N ≠ 0)
 `Po(r_Po)` number of patterns, independent of the disorder, `L_N` is in `L²`. -/
 theorem memLp_two_enrichedLogPartition_poisson (hN : N ≠ 0) {L : Finset (Fin r → V)}
     [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
-    (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0)
+    (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (rPo : ℝ≥0) :
     MemLp (fun d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) =>
@@ -460,13 +467,13 @@ theorem memLp_two_enrichedLogPartition_poisson (hN : N ≠ 0) {L : Finset (Fin r
     ((memLp_two_baseLogPartition hN w h0 hm hb hb0 hu).comp_fst _) rPo
 
 /-- **Variance of the finite-leaf enriched log-partition function with Poisson patterns**
-(OpenAI, Lemma 5.2, for fixed leaf weights `w`):
+(OpenAI, Lemma 5.2, for fixed weights `w`):
 `Var[L_N] ≤ N h_r + K² ∑ b² + 2 C² r_Po`, where `|f| ≤ C` and `r_Po` is the Poisson pattern mean.
 Dividing by `N²` gives `Var[P_N] ≤ C_H / N` whenever `h_r ≤ H`, `K² ∑ b² = O(N)`, and
 `r_Po = N t ≤ N α`. -/
 theorem variance_enrichedLogPartition_poisson_le (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
-    (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (rPo : ℝ≥0) :
     Var[fun p : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) =>
@@ -484,7 +491,8 @@ patterns**: the `L¹` form of `variance_enrichedLogPartition_poisson_le`,
 `𝔼 |L_N - 𝔼 L_N| ≤ √(N h_r + K² ∑ b² + 2 C² r_Po)`. -/
 theorem integral_abs_enrichedLogPartition_sub_le_poisson (hN : N ≠ 0) {L : Finset (Fin r → V)}
     [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
-    (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0)
+    (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (rPo : ℝ≥0) :
     ∫ d, |enrichedLogPartition f w h b u d.1 d.2 -
@@ -503,7 +511,8 @@ patterns:
 disorder, and each pattern changes `L_N` by at most `C`. -/
 theorem integral_abs_enrichedLogPartition_sub_integral_le (hN : N ≠ 0) {L : Finset (Fin r → V)}
     [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
-    (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0)
+    (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (n : ℕ) :
     ∫ ω, |enrichedLogPartition f w h b u n ω -
@@ -529,7 +538,8 @@ for `t > 0`, the derivative in `t` of the expected enriched log-partition functi
 `Po(N t)` patterns is `N` times the expected increment from adding one fresh independent pattern. -/
 theorem hasDerivAt_integral_poissonMeasure_enrichedLogPartition (hN : N ≠ 0)
     {L : Finset (Fin r → V)} [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
-    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0)
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ}
+    (h0 : 0 ≤ h 0)
     (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ}
     (hu : ∀ p, |u p| ≤ K) {t : ℝ} (ht : 0 < t) :
     HasDerivAt (fun s : ℝ =>

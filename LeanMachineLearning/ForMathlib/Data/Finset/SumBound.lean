@@ -50,13 +50,20 @@ theorem abs_sum_le_card_mul_of_abs_le [Fintype ι] [Ring R] [LinearOrder R] [IsO
     (f : ι → R) {C : R} (h : ∀ i, |f i| ≤ C) : |∑ i, f i| ≤ (Fintype.card ι : R) * C := by
   simpa using abs_sum_sub_card_mul_le_of_abs_sub_le f 0 C (by simpa using h)
 
+/-- A multiple `c ∑ i ∈ s, f i` of a sum of terms bounded by `C` is bounded by `|c| · #s · C`. -/
+theorem abs_mul_sum_le_abs_mul_card_mul_of_abs_le [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (c : R) (s : Finset ι) (f : ι → R) {C : R} (h : ∀ i ∈ s, |f i| ≤ C) :
+    |c * ∑ i ∈ s, f i| ≤ |c| * s.card * C := by
+  rw [abs_mul, mul_assoc, ← nsmul_eq_mul]
+  exact mul_le_mul_of_nonneg_left ((abs_sum_le_sum_abs _ _).trans (sum_le_card_nsmul s _ C h))
+    (abs_nonneg c)
+
 /-- A nonnegative multiple `c ∑ i ∈ s, f i` of a sum of terms bounded by `C` is bounded by
 `c · #s · C`. -/
 theorem abs_mul_sum_le_mul_card_mul_of_abs_le [Ring R] [LinearOrder R] [IsOrderedRing R] {c : R}
     (hc : 0 ≤ c) (s : Finset ι) (f : ι → R) {C : R} (h : ∀ i ∈ s, |f i| ≤ C) :
     |c * ∑ i ∈ s, f i| ≤ c * s.card * C := by
-  rw [abs_mul, abs_of_nonneg hc, mul_assoc, ← nsmul_eq_mul]
-  exact mul_le_mul_of_nonneg_left ((abs_sum_le_sum_abs _ _).trans (sum_le_card_nsmul s _ C h)) hc
+  simpa only [abs_of_nonneg hc] using abs_mul_sum_le_abs_mul_card_mul_of_abs_le c s f h
 
 /-- **Normalized partial sums of bounded vectors.** If `#S ≤ n` and the terms on `S`, valued in a
 real seminormed space, have norm at most `c ≥ 0`, the `n⁻¹`-normalized sum over `S` has norm at
@@ -81,6 +88,19 @@ theorem abs_inv_natCast_mul_sum_le {K : Type*} [Field K] [LinearOrder K] [IsStri
   calc |∑ i ∈ S, f i| ≤ ∑ _i ∈ S, c := abs_sum_le_sum_of_abs_le S hf
     _ = (S.card : K) * c := by rw [sum_const, nsmul_eq_mul]
     _ ≤ (n : K) * c := mul_le_mul_of_nonneg_right (Nat.cast_le.2 hS) hc
+
+/-- The averages over all tuples `i : S → κ` of two functions that differ by at most `c` differ by
+at most `c`. -/
+theorem abs_inv_card_pow_mul_sum_sub_le {K S κ : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [Fintype S] [DecidableEq S] [Fintype κ] [Nonempty κ]
+    {a b : (S → κ) → K} {c : K} (h : ∀ i, |a i - b i| ≤ c) :
+    |((Fintype.card κ : K)⁻¹) ^ Fintype.card S * ∑ i, a i -
+      ((Fintype.card κ : K)⁻¹) ^ Fintype.card S * ∑ i, b i| ≤ c := by
+  have hcard : ((Fintype.card κ : K)⁻¹) ^ Fintype.card S = ((Fintype.card (S → κ) : ℕ) : K)⁻¹ := by
+    simp
+  rw [hcard, ← mul_sub, ← sum_sub_distrib]
+  exact abs_inv_natCast_mul_sum_le card_univ.le
+    ((abs_nonneg _).trans (h fun _ => Classical.arbitrary κ)) fun i _ => h i
 
 /-- **A replica combination of bounded terms:** if `|f j| ≤ b` for all `j` and `|g| ≤ b`, then
 `|∑ⱼ f j - |ι| g| ≤ 2 |ι| b`. -/

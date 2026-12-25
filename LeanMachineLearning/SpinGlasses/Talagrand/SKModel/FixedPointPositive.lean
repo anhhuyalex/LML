@@ -47,7 +47,7 @@ theorem integral_tanh_affine_eq (s h : ℝ) :
     .of_bound (by fun_prop) 1 (ae_of_all _ fun z => (Real.abs_tanh_lt_one _).le)
   have h1 : ∫ z : ℝ, Real.tanh (-s * z + h) ∂(gaussianReal 0 1) =
       ∫ z : ℝ, Real.tanh (s * z + h) ∂(gaussianReal 0 1) := by
-    rw [← integral_neg_gaussianReal]
+    rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     simp only [neg_mul_neg]
   have h2 : ∫ z : ℝ, 2 * (Real.sinh (2 * h) * (Real.cosh (2 * h) + Real.cosh (2 * s * z))⁻¹)
       ∂(gaussianReal 0 1) =
@@ -81,8 +81,9 @@ theorem integral_tanh_affine_lower {s h : ℝ} (hh : 0 ≤ h) :
         exact inv_le_one_of_one_le₀ (by
           linarith only [Real.one_le_cosh (2 * h), Real.cosh_pos (2 * s * z)]))
   have hmean : ∫ z : ℝ, (Real.cosh (2 * h) + Real.cosh (2 * s * z)) ∂(gaussianReal 0 1) =
-      Real.cosh (2 * h) + Real.exp (2 * s ^ 2) := by
-    rw [integral_add (integrable_const _) hcosh, hexp, integral_const, probReal_univ, one_smul]
+      Real.cosh (2 * h) + Real.exp (2 * s ^ 2) :=
+    (integral_add (integrable_const _) hcosh).trans
+      (by rw [hexp, integral_const, probReal_univ, one_smul])
   have hJ := inv_integral_le_integral_inv (ae_of_all (gaussianReal 0 1) hpos) hinv
   rw [integral_tanh_affine_eq, integral_const_mul, div_eq_mul_inv, ← hmean]
   exact mul_le_mul_of_nonneg_left hJ (Real.sinh_nonneg_iff.2 (by positivity))

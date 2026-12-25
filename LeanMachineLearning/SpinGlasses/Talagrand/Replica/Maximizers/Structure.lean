@@ -135,68 +135,40 @@ theorem skReplica_maximizer_structure (β h : ℝ) (hβ : 0 < β) (G : Fin n →
   have hV : 0 < V := abs_pos.2 hxy
   have habs : ∀ a b, a ≠ b → |G a b| = V := fun a b hab =>
     skReplica_abs_const β h hβ G hs hd hmax hxy a b hab
-  have hsgn : ∀ a b, a ≠ b → G a b = V ∨ G a b = -V := fun a b hab => by
-    rcases abs_eq (le_of_lt hV) |>.1 (habs a b hab) with h1 | h1
-    · exact Or.inl h1
-    · exact Or.inr h1
+  have hsgn (a b : Fin n) (hab : a ≠ b) : ∃ ε : ℤˣ, G a b = V * ((ε : ℤ) : ℝ) := by
+    rcases (abs_eq hV.le).1 (habs a b hab) with h1 | h1
+    · exact ⟨1, by simpa using h1⟩
+    · exact ⟨-1, by simpa using h1⟩
   -- the relations of Lemma 1.13.5
-  have hrel : ∀ a b l, a ≠ b → l ≠ a → l ≠ b →
-      (G a b = V → G a l = G b l) ∧ (G a b = -V → h = 0 ∧ G a l = -G b l) := by
-    intro a b l hab hla hlb
+  have hrel (a b l : Fin n) (hab : a ≠ b) (hla : l ≠ a) (hlb : l ≠ b) (ε : ℤˣ)
+      (hε : G a b = V * ((ε : ℤ) : ℝ)) : G a l = ((ε : ℤ) : ℝ) * G b l := by
     obtain ⟨-, -, hpos, hneg⟩ :=
       skReplicaCollapse_objective_eq_and_row_eq_of_maximal β h hβ a b hab G hs hd hmax
-    exact ⟨fun hp => hpos (by rw [hp]; exact hV) l hla hlb,
-      fun hn => hneg (by rw [hn]; linarith) |> fun t => ⟨t.1, t.2 l hla hlb⟩⟩
-  have hx_ne : x ≠ y := fun h' => hxy (h' ▸ hd x)
-  classical
-  let u : Fin n → ℤˣ := fun l => if l = x then 1 else if 0 < G x l then 1 else -1
-  have hu_x : ((u x : ℤˣ) : ℤ) = 1 := by simp [u]
-  have hu : ∀ l, l ≠ x → G x l = V * ((u l : ℤ) : ℝ) := by
-    intro l hl
-    rcases hsgn x l (Ne.symm hl) with h1 | h1
-    · have hpos : 0 < G x l := by rw [h1]; exact hV
-      have hul : u l = 1 := by simp [u, hl, hpos]
-      rw [hul, h1]
-      simp
-    · have hnpos : ¬ 0 < G x l := by rw [h1]; linarith
-      have hul : u l = -1 := by simp [u, hl, hnpos]
-      rw [hul, h1]
-      simp
-  have hh0 : ∀ a b, a ≠ b → G a b = -V → h = 0 := by
-    intro a b hab hn
-    obtain ⟨-, -, -, hneg⟩ :=
-      skReplicaCollapse_objective_eq_and_row_eq_of_maximal β h hβ a b hab G hs hd hmax
-    exact (hneg (by rw [hn]; linarith)).1
+    rcases Int.units_eq_one_or ε with rfl | rfl
+    · simpa using hpos (by simpa [hε] using hV) l hla hlb
+    · simpa using (hneg (by simpa [hε] using hV)).2 l hla hlb
+  have hu (l : Fin n) : ∃ ε : ℤˣ, (l = x → ε = 1) ∧ (l ≠ x → G x l = V * ((ε : ℤ) : ℝ)) := by
+    rcases eq_or_ne l x with hl | hl
+    · exact ⟨1, fun _ => rfl, fun h => absurd hl h⟩
+    · obtain ⟨ε, hε⟩ := hsgn x l hl.symm
+      exact ⟨ε, fun h => absurd h hl, fun _ => hε⟩
+  choose u hux hu using hu
   refine ⟨V, hV, u, fun l l' hll' => ?_, fun hh l l' hll' => ?_⟩
   · by_cases hlx : l = x
-    · subst hlx
-      rw [hu l' (Ne.symm hll'), hu_x]
+    · rw [hux l hlx, hlx, hu l' (hlx ▸ hll'.symm)]
       simp
-    · by_cases hl'x : l' = x
-      · subst hl'x
-        rw [hs, hu l hlx, hu_x]
-        simp
-      · -- both differ from `x`
-        have h3 := hu l' hl'x
-        have h2 := hu l hlx
-        rcases hsgn x l (Ne.symm hlx) with h1 | h1
-        · have := (hrel x l l' (Ne.symm hlx) hl'x hll'.symm).1 h1
-          have hul : ((u l : ℤ) : ℝ) = 1 := by
-            rw [h1] at h2
-            have h4 : V * 1 = V * ((u l : ℤ) : ℝ) := by rw [mul_one]; exact h2
-            exact (mul_left_cancel₀ hV.ne' h4).symm
-          rw [← this, h3, hul]
-          ring
-        · have := ((hrel x l l' (Ne.symm hlx) hl'x hll'.symm).2 h1).2
-          have hul : ((u l : ℤ) : ℝ) = -1 := by
-            rw [h1] at h2
-            have h4 : V * (-1) = V * ((u l : ℤ) : ℝ) := by rw [mul_neg_one]; exact h2
-            exact (mul_left_cancel₀ hV.ne' h4).symm
-          rw [hul]
-          linarith
-  · rcases hsgn l l' hll' with h1 | h1
-    · exact h1
-    · exact absurd (hh0 l l' hll' h1) hh
+    by_cases hl'x : l' = x
+    · rw [hux l' hl'x, hl'x, hs, hu l hlx]
+      simp
+    -- both differ from `x`
+    have h1 := hrel x l l' (Ne.symm hlx) hl'x hll'.symm (u l) (hu l hlx)
+    rw [hu l' hl'x] at h1
+    have h2 : ((u l : ℤ) : ℝ) * ((u l : ℤ) : ℝ) = 1 := by
+      exact_mod_cast Int.units_coe_mul_self (u l)
+    linear_combination (-((u l : ℤ) : ℝ)) * h1 - G l l' * h2
+  · refine ((abs_eq hV.le).1 (habs l l' hll')).resolve_right fun h1 => hh ?_
+    exact ((skReplicaCollapse_objective_eq_and_row_eq_of_maximal β h hβ l l' hll' G hs hd
+      hmax).2.2.2 (by rw [h1]; exact neg_neg_of_pos hV)).1
 
 /-- The gauge transformation `ε_ℓ ↦ u_ℓ ε_ℓ` leaves `A` unchanged when `h = 0` and the couplings
 are `V u_ℓ u_ℓ'`. -/

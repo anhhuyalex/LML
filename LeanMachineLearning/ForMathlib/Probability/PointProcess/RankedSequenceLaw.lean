@@ -155,6 +155,32 @@ theorem exists_measurableSet_sum_dirac_mem_iff (hh : Measurable h) {B : Set (ℕ
 
 end Counts
 
+/-- In a decreasing enumeration `e` of `x`, exactly `n` terms are larger than the term `x (e n)`. -/
+private theorem tsum_indicator_lt_eq_natCast {α E : Type*} [LinearOrder E] {x : α → E} {e : ℕ ≃ α}
+    (he : StrictAnti (x ∘ e)) (n : ℕ) :
+    ∑' b, {x : α → E | x (e n) < x b}.indicator (1 : (α → E) → ℝ≥0∞) x = n := by
+  rw [← e.tsum_eq, tsum_eq_sum (s := Finset.range n) fun m hm => ?_]
+  · rw [Finset.sum_congr rfl fun m hm => indicator_of_mem
+      (show x ∈ {x : α → E | x (e n) < x (e m)} from he (Finset.mem_range.1 hm)) _]
+    simp
+  · exact indicator_of_notMem (fun h => hm (Finset.mem_range.2 (he.lt_iff_gt.1 h))) _
+
+/-- If every natural number is the rank of a point and every point is the only one with its rank,
+which is a natural number, then the points can be enumerated by their rank. -/
+private theorem exists_equiv_apply_eq_iff_rank_eq {α : Type*} {c : α → ℝ≥0∞}
+    (h1 : ∀ n : ℕ, ∃ a, c a = n) (h2 : ∀ a, ∃ n : ℕ, c a = n ∧ ∀ b, c b = n → b = a) :
+    ∃ e : ℕ ≃ α, ∀ n a, e n = a ↔ c a = n := by
+  choose f hf using h1
+  have key (n : ℕ) (a : α) : f n = a ↔ c a = n := by
+    refine ⟨fun h => h ▸ hf n, fun h => ?_⟩
+    obtain ⟨m, hm, hm'⟩ := h2 a
+    rw [h, Nat.cast_inj] at hm
+    exact hm' _ (hm ▸ hf n)
+  refine ⟨Equiv.ofBijective f ⟨fun m n h => ?_, fun a => ?_⟩, key⟩
+  · exact Nat.cast_injective (((key m _).1 h).symm.trans (hf n))
+  · obtain ⟨n, hn, -⟩ := h2 a
+    exact ⟨n, (key n a).2 hn⟩
+
 /-- **The decreasing enumeration is a measurable function of the family.** There is a map `σ` from
 the families `x : α → E` to the enumerations of `α`, measurable in the sense that every set
 `{x | σ x n = a}` is measurable, such that `σ x` is the decreasing enumeration of `x` whenever `x`
@@ -167,21 +193,12 @@ theorem exists_measurableSet_strictAnti_equiv {α E : Type*} [Countable α] [Inf
   obtain ⟨e₀⟩ : Nonempty (ℕ ≃ α) := nonempty_equiv_of_countable
   -- the number of the larger terms
   let c : α → (α → E) → ℝ≥0∞ := fun a x => ∑' b, {x : α → E | x a < x b}.indicator 1 x
-  have hc : ∀ a, Measurable (c a) := fun a => .tsum fun b => measurable_one.indicator
-    (measurableSet_lt (measurable_pi_apply a) (measurable_pi_apply b))
-  have hce : ∀ (x : α → E) (e : ℕ ≃ α), StrictAnti (x ∘ e) →
-      ∀ n, c (e n) x = n := fun x e he n => by
-    simp only [c]
-    rw [← e.tsum_eq, tsum_eq_sum (s := Finset.range n) fun m hm => ?_]
-    · rw [Finset.sum_congr rfl fun m hm => indicator_of_mem
-        (show x ∈ {x : α → E | x (e n) < x (e m)} from he (Finset.mem_range.1 hm)) _]
-      simp
-    · exact indicator_of_notMem (fun h => hm (Finset.mem_range.2 (he.lt_iff_gt.1 h))) _
+  have hcm (a : α) (n : ℕ) : MeasurableSet {x | c a x = n} :=
+    (Measurable.tsum fun b => measurable_one.indicator (measurableSet_lt (measurable_pi_apply a)
+      (measurable_pi_apply b)) : Measurable (c a)) (measurableSet_singleton _)
   -- a family with a decreasing enumeration is one in which every rank occurs once
   let S : Set (α → E) := {x | (∀ n : ℕ, ∃ a, c a x = n) ∧ ∀ a, ∃ n : ℕ, c a x = n ∧
     ∀ b, c b x = n → b = a}
-  have hcm : ∀ a (n : ℕ), MeasurableSet {x | c a x = n} := fun a n =>
-    hc a (measurableSet_singleton _)
   have hS : MeasurableSet S := by
     simp only [S, ofPred_and, ofPred_forall, ofPred_exists]
     refine .inter (.iInter fun n => .iUnion fun a => hcm a n) (.iInter fun a => .iUnion fun n =>
@@ -190,40 +207,26 @@ theorem exists_measurableSet_strictAnti_equiv {α E : Type*} [Countable α] [Inf
     · simp [h]
     · simp only [h, imp_false]
       exact (hcm b n).compl
-  have hSe : ∀ x ∈ S, ∃ e : ℕ ≃ α, ∀ n, c (e n) x = n := fun x hx => by
-    choose f hf using hx.1
-    refine ⟨Equiv.ofBijective f ⟨fun m n h => ?_, fun a => ?_⟩, hf⟩
-    · have := hf m
-      rw [h, hf n, Nat.cast_inj] at this
-      exact this.symm
-    · obtain ⟨n, -, hn⟩ := hx.2 a
-      exact ⟨n, hn _ (hf n)⟩
-  have hex : ∀ x, ∃ e : ℕ ≃ α, (x ∈ S → ∀ n, c (e n) x = n) ∧ (x ∉ S → e = e₀) := fun x => by
+  have hex (x : α → E) : ∃ e : ℕ ≃ α, (x ∈ S → ∀ n a, e n = a ↔ c a x = n) ∧
+      (x ∉ S → e = e₀) := by
     by_cases hx : x ∈ S
-    · obtain ⟨e, he⟩ := hSe x hx
+    · obtain ⟨e, he⟩ := exists_equiv_apply_eq_iff_rank_eq hx.1 hx.2
       exact ⟨e, fun _ => he, fun h => absurd hx h⟩
     · exact ⟨e₀, fun h => absurd h hx, fun _ => rfl⟩
   choose σ hσ hσ' using hex
-  have key : ∀ x ∈ S, ∀ n a, σ x n = a ↔ c a x = n := fun x hx n a => by
-    refine ⟨fun h => h ▸ hσ x hx n, fun h => ?_⟩
-    obtain ⟨m, hm, hm'⟩ := hx.2 a
-    rw [h, Nat.cast_inj] at hm
-    exact hm' _ (hm ▸ hσ x hx n)
   refine ⟨σ, fun n a => ?_, fun x e he => ?_⟩
   · have : {x | σ x n = a} = S ∩ {x | c a x = n} ∪ Sᶜ ∩ {_x | e₀ n = a} := by
       ext x
       by_cases hx : x ∈ S
-      · simp [hx, key x hx n a]
+      · simp [hx, hσ x hx n a]
       · simp [hx, hσ' x hx]
     rw [this]
     exact (hS.inter (hcm a n)).union (hS.compl.inter (.const _))
-  · have hxS : x ∈ S := by
-      refine ⟨fun n => ⟨e n, hce x e he n⟩, fun a => ⟨e.symm a, ?_, fun b hb => ?_⟩⟩
-      · simpa using hce x e he (e.symm a)
-      · have := hce x e he (e.symm b)
-        rw [e.apply_symm_apply, hb, Nat.cast_inj] at this
-        exact (e.symm.injective this).symm
-    exact Equiv.ext fun n => (key x hxS n (e n)).2 (hce x e he n)
+  · have hce (n : ℕ) : c (e n) x = n := tsum_indicator_lt_eq_natCast he n
+    have hxS : x ∈ S := by
+      refine ⟨fun n => ⟨e n, hce n⟩, e.surjective.forall.2 fun n => ⟨n, hce n, ?_⟩⟩
+      exact e.surjective.forall.2 fun m hm => by rw [Nat.cast_injective ((hce m).symm.trans hm)]
+    exact Equiv.ext fun n => (hσ x hxS n (e n)).2 (hce n)
 
 end MeasureTheory
 

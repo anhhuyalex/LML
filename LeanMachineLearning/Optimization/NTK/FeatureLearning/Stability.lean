@@ -130,7 +130,6 @@ by at most `(2 M² ρ Kc / m) · |η / (γ √n)|`; the last factor is the squar
 motion of `Criterion`. -/
 theorem kernel_drift_oneStep_le (hn : 0 < n) (hφ : Differentiable ℝ φ) {C₁ C₂ R M ρ Kc : ℝ}
     (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m))
-    (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hR : 0 ≤ R)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|) (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
     (hKc : Real.sqrt (∑ α : Fin m,
@@ -150,7 +149,7 @@ theorem kernel_drift_oneStep_le (hn : 0 < n) (hφ : Differentiable ℝ φ) {C₁
       (2 * M ^ 2 * ρ * Kc / m) * |η / (γ * Real.sqrt n)| := by
   have hdisp := norm_oneStep_displacement_le hφ hγ η X y θ₀ θ₁ hstep hJ₀ hr
   have hLip := outputJacobian_netFromParams_frobenius_sub_le φ n d m hn
-    (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) θ₁ θ₀ C₁ C₂ R hC₁ hC₂ hR hφ_lip hderiv_bound
+    (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) θ₁ θ₀ C₁ C₂ R hφ_lip hderiv_bound
     hderiv_lip (fun _ _ => hφ.differentiableAt) (fun _ _ => hφ.differentiableAt) ha₁
   dsimp only at hLip
   have hsqrt : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn)
@@ -178,7 +177,6 @@ below the feature-learning scale, `η = o(γ √n)` (which excludes the criterio
 the kernel is frozen at infinite width. -/
 theorem tendsto_kernel_drift_of_isLittleO {C₁ C₂ R M ρ Kc : ℝ} (hφ : Differentiable ℝ φ)
     (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m))
-    (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hR : 0 ≤ R)
     (hφ_lip : ∀ u v, |φ u - φ v| ≤ C₁ * |u - v|) (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
     (hKc : Real.sqrt (∑ α : Fin m,
@@ -206,7 +204,7 @@ theorem tendsto_kernel_drift_of_isLittleO {C₁ C₂ R M ρ Kc : ℝ} (hφ : Dif
   refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_
     (by simpa using hlim.const_mul (2 * M ^ 2 * ρ * Kc / m))
   filter_upwards [eventually_gt_atTop 0, hJ₀, hJ₁, hr] with n hn h0 h1 h2
-  exact kernel_drift_oneStep_le hn hφ X y hC₁ hC₂ hR hφ_lip hderiv_bound hderiv_lip hKc (hγ n)
+  exact kernel_drift_oneStep_le hn hφ X y hφ_lip hderiv_bound hderiv_lip hKc (hγ n)
     (η n) (θ₀ n) (θ₁ n) (hstep n) (ha₁ n) h0 h1 h2
 
 end KernelDrift

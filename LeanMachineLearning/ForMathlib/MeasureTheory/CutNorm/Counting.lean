@@ -45,6 +45,32 @@ namespace MeasureTheory
 variable {α β R C : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} [Fintype R] [Fintype C]
   {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
+omit [Fintype R] [Fintype C] in
+/-- If the coordinates `x` of the row and `y` of the column of the entry `e` are varied, then a
+product of functions with values in `[0, 1]` at other entries is a function of `x` times a function
+of `y`, because no other entry has both the same row and the same column. -/
+private theorem exists_prod_update_eq_mul [DecidableEq R] [DecidableEq C]
+    {K : R × C → α × β → unitInterval} (hK : ∀ i, Measurable (K i)) {e : R × C}
+    {s : Finset (R × C)} (he : e ∉ s) (u : R → α) (v : C → β) :
+    ∃ (φ : α → unitInterval) (ψ : β → unitInterval), Measurable φ ∧ Measurable ψ ∧
+      ∀ x y, ∏ i ∈ s, (K i (update u e.1 x i.1, update v e.2 y i.2) : ℝ) = φ x * ψ y := by
+  have coe_prod (t : Finset (R × C)) (g : R × C → unitInterval) :
+      ((∏ i ∈ t, g i : unitInterval) : ℝ) = ∏ i ∈ t, (g i : ℝ) :=
+    map_prod (Set.Icc.coeMonoidWithZeroHom (R := ℝ)) g t
+  refine ⟨fun x => ∏ i ∈ s with i.1 = e.1, K i (x, v i.2),
+    fun y => ∏ i ∈ s with i.1 ≠ e.1, K i (u i.1, update v e.2 y i.2),
+    Finset.measurable_fun_prod _ fun i _ => (hK i).comp (by fun_prop),
+    Finset.measurable_fun_prod _ fun i _ => (hK i).comp
+      (measurable_const.prodMk (Measurable.eval (measurable_update v))), fun x y => ?_⟩
+  rw [coe_prod, coe_prod, ← prod_filter_mul_prod_filter_not s fun i => i.1 = e.1]
+  congr 1
+  · refine prod_congr rfl fun i hi => ?_
+    obtain ⟨hi, h4⟩ := mem_filter.1 hi
+    have h5 : i.2 ≠ e.2 := fun h5 => he (Prod.ext h4 h5 ▸ hi)
+    rw [h4, update_self, update_of_ne h5]
+  · refine prod_congr rfl fun i hi => ?_
+    rw [update_of_ne (mem_filter.1 hi).2]
+
 /-- The average of a function at the entry `e` of a sampled array, times a product of functions with
 values in `[0, 1]` at other entries, is at most the cut norm of the function. -/
 theorem abs_integral_mul_prod_le_cutNorm {F : α × β → ℝ} (hF : Integrable F (μ.prod ν))
@@ -53,9 +79,6 @@ theorem abs_integral_mul_prod_le_cutNorm {F : α × β → ℝ} (hF : Integrable
     |∫ p, F (p.1 e.1, p.2 e.2) * ∏ i ∈ s, (K i (p.1 i.1, p.2 i.2) : ℝ)
       ∂(Measure.pi fun _ : R => μ).prod (Measure.pi fun _ : C => ν)| ≤ cutNorm μ ν F := by
   classical
-  have coe_prod : ∀ (t : Finset (R × C)) (g : R × C → unitInterval),
-      ((∏ i ∈ t, g i : unitInterval) : ℝ) = ∏ i ∈ t, (g i : ℝ) := fun t g =>
-    map_prod (Set.Icc.coeMonoidWithZeroHom (R := ℝ)) g t
   set P := Measure.pi fun _ : R => μ
   set Q := Measure.pi fun _ : C => ν
   let f : (R → α) × (C → β) → ℝ := fun p =>
@@ -77,27 +100,11 @@ theorem abs_integral_mul_prod_le_cutNorm {F : α × β → ℝ} (hF : Integrable
     rw [Real.norm_eq_abs, abs_of_nonneg (prod_nonneg fun i _ => unitInterval.nonneg _)]
     exact prod_le_one₀ (fun i _ => unitInterval.nonneg _) fun i _ => unitInterval.le_one _
   have h2 : ∀ q : (R → α) × (C → β), |∫ z, f (Φ (q, z)) ∂μ.prod ν| ≤ cutNorm μ ν F := fun q => by
-    let φ : α → unitInterval := fun x => ∏ i ∈ s with i.1 = e.1, K i (x, q.2 i.2)
-    let ψ : β → unitInterval := fun y =>
-      ∏ i ∈ s with i.1 ≠ e.1, K i (q.1 i.1, update q.2 e.2 y i.2)
-    have hφ : Measurable φ := Finset.measurable_fun_prod _ fun i _ => (hK i).comp (by fun_prop)
-    have hψ : Measurable ψ := Finset.measurable_fun_prod _ fun i _ => (hK i).comp
-      (measurable_const.prodMk (Measurable.eval (measurable_update q.2)))
-    have h3 : ∀ z, f (Φ (q, z)) = ((φ z.1 : ℝ) * ψ z.2) • F z := fun z => by
-      simp only [f, Φ, update_self, smul_eq_mul]
-      rw [mul_comm, ← prod_filter_mul_prod_filter_not s fun i => i.1 = e.1]
-      congr 2
-      · simp only [φ]
-        rw [coe_prod]
-        refine prod_congr rfl fun i hi => ?_
-        obtain ⟨hi, h4⟩ := mem_filter.1 hi
-        have h5 : i.2 ≠ e.2 := fun h5 => he (Prod.ext h4 h5 ▸ hi)
-        rw [h4, update_self, update_of_ne h5]
-      · simp only [ψ]
-        rw [coe_prod]
-        refine prod_congr rfl fun i hi => ?_
-        rw [update_of_ne (mem_filter.1 hi).2]
-    simp_rw [h3]
+    obtain ⟨φ, ψ, hφ, hψ, h3⟩ := exists_prod_update_eq_mul hK he q.1 q.2
+    have h4 (z) : f (Φ (q, z)) = ((φ z.1 : ℝ) * ψ z.2) • F z := by
+      simp only [f, Φ, update_self, smul_eq_mul, h3]
+      exact mul_comm _ _
+    simp_rw [h4]
     exact norm_integral_smul_le_cutNorm hF hφ hψ
   calc |∫ p, f p ∂P.prod Q|
       = |∫ q, ∫ z, f (Φ (q, z)) ∂μ.prod ν ∂P.prod Q| := by

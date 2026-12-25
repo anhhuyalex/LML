@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
@@ -51,26 +52,16 @@ theorem ae_eq_of_map_eval_pi_tilted_eq_withDensity {U : (∀ j, X j) → ℝ} (h
     ((measurable_exp.comp (hU.comp measurable_update')).stronglyMeasurable.integral_prod_left'
       ).measurable.div_const _
   have h2 := map_eval_pi_tilted_eq_withDensity η j hU hUC
-  rw [h2] at h
-  have hae : (fun x => ENNReal.ofReal ((∫ σ, exp (U (update σ j x)) ∂Measure.pi η) /
-      ∫ σ, exp (U σ) ∂Measure.pi η)) =ᵐ[η j] fun x => ENNReal.ofReal (Y x) := by
-    have hfin : ∫⁻ x, ENNReal.ofReal ((∫ σ, exp (U (update σ j x)) ∂Measure.pi η) /
-        ∫ σ, exp (U σ) ∂Measure.pi η) ∂η j ≠ ∞ := by
-      have := isProbabilityMeasure_tilted_of_ae_le (μ := Measure.pi η) hU.aemeasurable
-        (ae_of_all _ hUC)
-      rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← h2,
-        Measure.map_apply (measurable_pi_apply j) MeasurableSet.univ, Set.preimage_univ]
-      simp
-    exact (withDensity_eq_iff hm.ennreal_ofReal.aemeasurable hY.ennreal_ofReal.aemeasurable hfin).1
-      h
-  filter_upwards [hae] with x hx
-  have hpos : 0 ≤ (∫ σ, exp (U (update σ j x)) ∂Measure.pi η) /
+  have hpos (x : X j) : 0 ≤ (∫ σ, exp (U (update σ j x)) ∂Measure.pi η) /
       ∫ σ, exp (U σ) ∂Measure.pi η :=
-    div_nonneg (integral_nonneg fun _ => (exp_pos _).le)
-      (integral_nonneg fun _ => (exp_pos _).le)
-  have := congrArg ENNReal.toReal hx
-  rw [ENNReal.toReal_ofReal hpos, ENNReal.toReal_ofReal (hY0 x)] at this
-  exact this.symm
+    div_nonneg (integral_nonneg fun _ => (exp_pos _).le) (integral_nonneg fun _ => (exp_pos _).le)
+  have := isProbabilityMeasure_tilted_of_ae_le (μ := Measure.pi η) hU.aemeasurable
+    (ae_of_all _ hUC)
+  have hfin := measure_lt_top (((Measure.pi η).tilted U).map fun σ => σ j) Set.univ
+  rw [h2, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at hfin
+  exact (Integrable.ae_eq_of_withDensity_ofReal_eq ⟨hm.aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal (ae_of_all _ hpos)).2 hfin⟩ hY.aemeasurable
+    (ae_of_all _ hpos) (ae_of_all _ hY0) (h2.symm.trans h)).symm
 
 variable {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace (Lp ℝ 1 (η j))]
   [BorelSpace (Lp ℝ 1 (η j))] [TopologicalSpace.SeparableSpace (Lp ℝ 1 (η j))]

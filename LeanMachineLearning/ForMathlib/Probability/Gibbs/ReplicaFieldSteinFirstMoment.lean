@@ -266,9 +266,10 @@ theorem integral_integral_coord_sum_tilted_mul_comp_log_eq {ι : Type*} [Fintype
       (Finset.sum_congr rfl fun j _ => mul_assoc _ _ _))))
   simp only [hpt']
   refine ⟨(integrable_finsetSum _ fun j _ => (hst j).1).add hi2, ?_⟩
-  rw [integral_add (integrable_finsetSum _ fun j _ => (hst j).1) hi2,
-    integral_finsetSum _ fun j _ => (hst j).1, Finset.sum_congr rfl fun j _ => (hst j).2.2,
-    ← integral_finsetSum _ fun j _ => (hst j).2.1,
+  have hsum := (integral_finsetSum Finset.univ fun j _ => (hst j).1).trans
+    ((Finset.sum_congr rfl fun j _ => (hst j).2.2).trans
+      (integral_finsetSum Finset.univ fun j _ => (hst j).2.1).symm)
+  rw [integral_add (integrable_finsetSum _ fun j _ => (hst j).1) hi2, hsum,
     ← integral_add (integrable_finsetSum _ fun j _ => (hst j).2.1) hi2]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   have h0 := sum_integral_mul_add_integral_mul_eq_zero (ν := μ.tilted (E ω)) hb hβ hbd hβd
@@ -277,8 +278,8 @@ theorem integral_integral_coord_sum_tilted_mul_comp_log_eq {ι : Type*} [Fintype
     (hwb ω) hcancel
   beta_reduce
   rw [integral_pi_fin_two_sum_mul_eq hb hβ hv₁.of_uncurry_left hbb hββ (hv₁b ω),
-    Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul, add_right_comm, ← add_mul, h0,
-    zero_mul, zero_add]
+    Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul]
+  linear_combination g (Real.log (∫ a, Real.exp (E ω a) ∂μ)) * h0
 
 /-- **First moment of a Gibbs average whose speed is moved by Gaussian coordinates.** The case
 `g = 1` of `integral_integral_coord_sum_tilted_mul_comp_log_eq`: for integrable coordinates `c_j`,

@@ -91,9 +91,7 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι →
       ∫ ω, ∫ p, (∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j -
@@ -111,14 +109,14 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
   obtain ⟨K, hK, hP⟩ := hP β hβ h m hh.le hm hroot
   obtain ⟨D, hD, htr⟩ := htr hL hβ.le hh hm hroot
   refine ⟨64 * (K + (1536 * (1 + 4)) ^ 4 * D ^ 3), by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload k hk hkN
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   obtain ⟨hl, hl'⟩ := hopfield_load_of_sq hL₀ le_rfl hL le_rfl (one_pos.trans hβ)
     (Nat.cast_nonneg _) hload
   have hMN : Fintype.card κ ≤ Fintype.card ι := Nat.cast_le.1
     (le_of_hopfield_load hL hβ.le hm.le hm1.le (Nat.cast_nonneg _) hl)
-  have htr := htr k₀ hpiv hind hlaw hN hl' zero_le_one le_rfl
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply,
+  have htr := htr k₀ hζ hN hl' zero_le_one le_rfl
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply,
     localizedGibbs_def] at htr
   -- the overlap is at most `4` on `B × B` and at most `1 + ‖p‖²` everywhere
   have hB2 (z : EuclideanSpace ℝ (Fin 2 × κ)) (hz : z ∈ hopfieldBallTwo[L, β, m; k₀]) :
@@ -137,19 +135,19 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
   have hgm : Measurable fun p : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
       ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j := Continuous.measurable (by fun_prop)
   have : Nonempty κ := ⟨k₀⟩
-  refine integral_integral_pivot_array_sub_pow_le_of_transfer k₀ hN hpiv
-    (fun q => (hlaw q).aemeasurable) (fun b => (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
+  refine integral_integral_pivot_array_sub_pow_le_of_transfer k₀ hN hζ.apply_pivot
+    hζ.aemeasurable (fun b => (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
       (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).prod
         (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
           (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)))
     _ hgm zero_le_one hcenter
     (fun b n => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ (one_pos.trans hβ) hN _ hgm hgrow
       _ n) hK.le hD
-    (fun i hi => (integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hMN
+    (fun i hi => (integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le k₀ hN hζ hMN
       ContinuousLinearMap.norm_id_le hβ.le _ hgm hgrow _ hi).2)
     (fun f hf0 => htr _ fun _ => hf0) (fun j hj => ?_) hk hkN
   refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => ?_)))
-    (hP Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j hj).2
+    (hP Ω P ι κ k₀ ζ hN hζ hl j hj).2
   exact (integral_hopfieldRestrictedGibbsTwo_eq_integral_prod β h L m k₀ ζ ω fun p =>
     (∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j - _) ^ (2 * j)).symm
 

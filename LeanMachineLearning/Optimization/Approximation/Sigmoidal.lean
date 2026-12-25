@@ -105,8 +105,12 @@ private lemma abs_add_sum_sub_mul_sub_le {n j : ℕ} (hj : j < n) {G s : ℕ →
       exact h0 i (by omega)
   have hsum : ∑ i ∈ range n, η * (1 / n + if i ∈ ({j, j + 1} : Finset ℕ) then M + 1 else 0) ≤
       η * (2 * M + 3) := by
-    rw [← mul_sum, sum_add_distrib, sum_const, card_range, nsmul_eq_mul, mul_one_div_cancel hn.ne',
-      sum_ite_mem, sum_const, nsmul_eq_mul]
+    have hcount : ∑ i ∈ range n, η * (1 / n + if i ∈ ({j, j + 1} : Finset ℕ) then M + 1 else 0) =
+        η * (1 + #(range n ∩ {j, j + 1}) * (M + 1)) := by
+      simp only [← mul_sum, sum_add_distrib, sum_const, card_range, nsmul_eq_mul,
+        mul_one_div_cancel hn.ne', sum_ite_mem]
+      ring
+    rw [hcount]
     have : (#(range n ∩ {j, j + 1}) : ℝ) ≤ 2 := by
       exact_mod_cast (card_le_card inter_subset_right).trans card_le_two
     refine mul_le_mul_of_nonneg_left ?_ hη

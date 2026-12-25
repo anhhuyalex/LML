@@ -91,8 +91,7 @@ theorem transportCost_map_prod_infinitePi_le
         ((ρ.prod (Measure.infinitePi fun _ : ι => ν)).map fun p => F p.1 p.2) ≤
       (∑' i, q i) * transportCost (fun z => edist z.1 z.2) μ ν := by
   refine le_mul_transportCost_of_forall_coupling hq fun π ⟨h1, h2⟩ => ?_
-  have : IsProbabilityMeasure π :=
-    ⟨by rw [← Measure.fst_univ, h1, measure_univ]⟩
+  have : IsProbabilityMeasure π := IsCoupling.isProbabilityMeasure ⟨h1, h2⟩
   set P := ρ.prod (Measure.infinitePi fun _ : ι => π) with hP
   -- each of the two images is a function of the coupled copies
   have hlaw : ∀ (f : E × E → E) (hf : Measurable f) (κ : Measure E) [IsProbabilityMeasure κ],

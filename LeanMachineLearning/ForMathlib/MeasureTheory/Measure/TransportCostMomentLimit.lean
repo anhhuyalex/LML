@@ -139,43 +139,21 @@ theorem tendsto_transportCost_of_moments {D : ℝ≥0∞} (hD : ∀ x y : Y, edi
     linarith
   have hνt : ∀ ρ : Measure Y, IsProbabilityMeasure ρ → ∀ ε : ℝ, 0 < ε →
       ∃ K : Set Y, IsCompact K ∧ (ρ Kᶜ).toReal ≤ ε := fun ρ hρ ε hε' => by
-    have := (isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1
+    obtain ⟨K, hK, hKρ⟩ := (isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1
       (isTightMeasureSet_singleton (μ := ρ))) (ENNReal.ofReal ε) (by simpa using hε')
-    obtain ⟨K, hK, hKρ⟩ := this
     exact ⟨K, hK, ENNReal.toReal_le_of_le_ofReal hε'.le (hKρ ρ rfl)⟩
   have hfix : (ν : Measure Y) = T (ν : Measure Y) :=
     ext_of_integral_prod_eq_of_isTight g hg hsep _ _ (hνt _ hν) (hνt _ hTν) hmomν
-  -- the cost between `ν` and `T ν` is at least `ε`
-  have hge : ε ≤ W (ν : Measure Y) (T (ν : Measure Y)) := by
-    by_contra hlt
-    push Not at hlt
-    have hpos : 0 < ε - W (ν : Measure Y) (T (ν : Measure Y)) := tsub_pos_of_lt hlt
-    have hsmall : Tendsto (fun k => W (μ (a k) : Measure Y) (ν : Measure Y) +
-        W (T (μ (a k) : Measure Y)) (T (ν : Measure Y))) atTop (𝓝 0) := by
-      simpa using hlimW.add hlimT
-    obtain ⟨k, hk⟩ := (hsmall.eventually_lt_const hpos).exists
-    have t1 := transportCost_edist_triangle (μ (a k) : Measure Y) (ν : Measure Y)
-      (T (μ (a k) : Measure Y))
-    have t2 := transportCost_edist_triangle (ν : Measure Y) (T (ν : Measure Y))
-      (T (μ (a k) : Measure Y))
-    rw [transportCost_edist_comm (T (ν : Measure Y))] at t2
-    have h3 : ε < W (μ (a k) : Measure Y) (T (μ (a k) : Measure Y)) := hφε (ψ k)
-    have h4 := ENNReal.add_lt_add_right (hlt.trans_le le_top).ne hk
-    rw [tsub_add_cancel_of_le hlt.le] at h4
-    have h5 : W (μ (a k) : Measure Y) (T (μ (a k) : Measure Y)) ≤
-        W (μ (a k) : Measure Y) (ν : Measure Y) +
-          W (T (μ (a k) : Measure Y)) (T (ν : Measure Y)) +
-          W (ν : Measure Y) (T (ν : Measure Y)) := by
-      calc _ ≤ W (μ (a k) : Measure Y) (ν : Measure Y) + W (ν : Measure Y) (T (μ (a k) : Measure Y))
-            := t1
-        _ ≤ W (μ (a k) : Measure Y) (ν : Measure Y) +
-            (W (ν : Measure Y) (T (ν : Measure Y)) +
-              W (T (μ (a k) : Measure Y)) (T (ν : Measure Y))) := add_le_add le_rfl t2
-        _ = _ := by ring
-    exact (h3.trans_le h5).not_ge (le_of_lt h4)
-  rw [← hfix] at hge
-  simp only [hW, transportCost_self, nonpos_iff_eq_zero] at hge
-  exact hε.ne' hge
+  -- so `W (μ (a k), T (μ (a k))) ≤ W (μ (a k), ν) + W (T ν, T (μ (a k)))` tends to `0`
+  have hsmall : Tendsto (fun k => W (μ (a k) : Measure Y) (ν : Measure Y) +
+      W (T (μ (a k) : Measure Y)) (T (ν : Measure Y))) atTop (𝓝 0) := by
+    simpa using hlimW.add hlimT
+  obtain ⟨k, hk⟩ := (hsmall.eventually_lt_const hε).exists
+  refine (hφε (ψ k)).not_ge (le_trans ?_ hk.le)
+  have h := transportCost_edist_triangle (μ (a k) : Measure Y) ν (T (μ (a k) : Measure Y))
+  rw [transportCost_edist_comm (ν : Measure Y)] at h
+  rw [← hfix]
+  exact h
 
 /-- A transport limit of approximate fixed points is a fixed point if the images converge
 to the image of the limit. -/

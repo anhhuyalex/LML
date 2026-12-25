@@ -508,6 +508,17 @@ theorem shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero {α τ x ρ 
   shcherbinaTirozziHardFunctional_ratio_lt_of_between κ h hα hτ hx hρ hy
     (hyx.lt_or_gt.symm.imp (fun h => ⟨le_rfl, h⟩) fun h => ⟨h, le_rfl⟩) hc
 
+/-- A critical point in the ratio is a global minimum. -/
+theorem shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero {α τ x ρ y : ℝ} (κ h : ℝ)
+    (hα : 0 ≤ α) (hτ : 0 ≤ τ) (hx : 0 < x) (hρ : 0 < ρ) (hy : 0 < y)
+    (hc : HasDerivAt (fun y => shcherbinaTirozziHardFunctional α κ h τ (y * ρ / (1 + y)) ρ)
+      0 x) :
+    shcherbinaTirozziHardFunctional α κ h τ (x * ρ / (1 + x)) ρ ≤
+      shcherbinaTirozziHardFunctional α κ h τ (y * ρ / (1 + y)) ρ := by
+  rcases eq_or_ne y x with rfl | hyx
+  · exact le_rfl
+  · exact (shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero κ h hα hτ hx hρ hy hyx hc).le
+
 private theorem div_sub_mul_div_one_add_eq_self {q ρ : ℝ} (hρ : ρ ≠ 0) (h : ρ - q ≠ 0) :
     (q / (ρ - q)) * ρ / (1 + q / (ρ - q)) = q := by
   field_simp
@@ -590,6 +601,17 @@ theorem shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero {α τ x ρ r
     linarith
   · have h1 : L w < L ρ := hanti hρ (hρ.trans hρw) hρw
     linarith
+
+/-- A critical point in the self-overlap at fixed ratio is a global maximum. -/
+theorem shcherbinaTirozziHardFunctional_self_le_of_hasDerivAt_zero {α τ x ρ r : ℝ} (κ h : ℝ)
+    (hα : 0 ≤ α) (hτ : 0 ≤ τ) (hx : 0 ≤ x) (hρ : 0 < ρ) (hr : 0 < r)
+    (hc : HasDerivAt (fun r => shcherbinaTirozziHardFunctional α κ h τ (x * r / (1 + x)) r)
+      0 ρ) :
+    shcherbinaTirozziHardFunctional α κ h τ (x * r / (1 + x)) r ≤
+      shcherbinaTirozziHardFunctional α κ h τ (x * ρ / (1 + x)) ρ := by
+  rcases eq_or_ne r ρ with rfl | hrρ
+  · exact le_rfl
+  · exact (shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero κ h hα hτ hx hρ hr hrρ hc).le
 
 /-- A critical point `(q, ρ)` of `F` with `0 < q < ρ` gives the critical point
 `(x, ρ) = (q / (ρ - q), ρ)` of `G (x, ρ) = F (x ρ / (1 + x), ρ)`. -/

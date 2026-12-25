@@ -159,8 +159,9 @@ theorem tendsto_integral_parisiFunctionalOfLaw_mix_sub_div (hzm : MonotoneOn Cz 
       exact abs_parisiFunctionalOfLaw_mix_sub_le (hf θ) (hD θ) (hf' θ) (hD₂ θ) hzm hz0 hCy c v he)
     (integrable_const _) (ae_of_all _ fun θ =>
       tendsto_parisiFunctionalOfLaw_mix_sub_div (hf θ) (hD θ) (hf' θ) (hD₂ θ) hzm hz0 hCy c v)
+  have hconst : ∫ _θ, (Cy v - Cy c) ∂ν = Cy v - Cy c := by simp
   rw [integral_div, integral_sub (integrable_const _) (integrable_integral_oneJumpSecondMoment hm
-    hf hD hf' hD₂ hzm hz0 c v), integral_const, probReal_univ, one_smul] at h
+    hf hD hf' hD₂ hzm hz0 c v), hconst] at h
   refine h.congr' ?_
   filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with e he
   have := hprob he

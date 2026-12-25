@@ -34,7 +34,8 @@ the number `r* = E[(⟨γ'(θ)⟩_z)²]` of (5.67) lies in `[0, (|α| D)²]`.
   `SpinGlasses.integral_sq_integral_tilted_deriv_le_of_tiltedFieldOperator_fixedPoint`;
 * `SpinGlasses.PairPotential.hasDerivAt_snd` and the `PairPotential` forms
   `SpinGlasses.hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential`,
-  `SpinGlasses.abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential`.
+  `SpinGlasses.abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential`;
+* `SpinGlasses.PairPotential.exists_fixedPoint_abs_sub_le`: the fixed point at a nearby density.
 
 The `x`-derivative of the two-body potential `u(t, x)` is `w(x, t)` (the second slot of the
 partial `w = ∂u/∂x`, see `PairPotential`).
@@ -195,6 +196,31 @@ theorem measurable_of_tiltedFieldOperator_fixedPoint_pairPotential {w w₁ : ℝ
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) : Measurable γ :=
   measurable_of_eq_tiltedFieldOperator hθ hu.abs_le hu.measurable_fst
     (fun t => continuous_iff_continuousAt.2 fun y => (hu.hasDerivAt_snd t y).continuousAt) hγ
+
+/-- **The fixed point at a nearby density.** For a two-body potential, a fixed point `γ` of `U` at
+the density `α` and a density `β`, both in the contraction range `4 e⁴ α D ≤ 1`, `4 e⁴ β D ≤ 1`,
+there is a measurable fixed point `g` at `β` with `|g| ≤ 1` and `|γ - g| ≤ 2 |α - β| D`
+(from (5.47)). -/
+theorem PairPotential.exists_fixedPoint_abs_sub_le [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {w w₁ : ℝ → ℝ → ℝ} (hu : PairPotential u w w₁ D) (hθ : Measurable θ)
+    {β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (hαD : 4 * Real.exp 4 * α * D ≤ 1)
+    (hβD : 4 * Real.exp 4 * β * D ≤ 1) {γ : ℝ → ℝ}
+    (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) :
+    ∃ g : ℝ → ℝ, Measurable g ∧ (∀ y, |g y| ≤ 1) ∧
+      (∀ y, g y = tiltedFieldOperator μ ν θ β u g y) ∧ ∀ y, |γ y - g y| ≤ 2 * (|α - β| * D) := by
+  obtain ⟨g, hg1, hg, -⟩ := exists_tiltedFieldOperator_fixedPoint (μ := μ) (ν := ν) (θ := θ)
+    hθ hu.abs_le hu.measurable_fst
+    (fun t => continuous_iff_continuousAt.2 fun x => (hu.hasDerivAt_snd t x).continuousAt) hβ hβD
+  have hg1' (y : ℝ) : |g y| ≤ 1 := (g.norm_coe_le_norm y).trans hg1
+  have hγ1 (y : ℝ) : |γ y| ≤ 1 := by
+    rw [hγ y]
+    refine (abs_tiltedFieldOperator_le hα hu.abs_le γ y).trans ?_
+    nlinarith [Real.add_one_le_exp 4, mul_nonneg hα ((abs_nonneg _).trans (hu.abs_le 0 0))]
+  refine ⟨g, g.continuous.measurable, hg1', hg, fun y => ?_⟩
+  rw [abs_sub_comm α β]
+  exact abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density hθ hu.abs_le hu.measurable_fst
+    hα hαD (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ)
+    g.continuous.measurable hγ1 hg1' hγ hg y
 
 /-- **Equation (5.68) for a two-body potential.**  For `u` satisfying `PairPotential u w w₁ D`,
 a fixed point `γ` of `U` has the derivative

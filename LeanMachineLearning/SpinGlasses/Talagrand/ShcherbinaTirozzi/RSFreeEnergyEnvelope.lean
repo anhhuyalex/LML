@@ -157,17 +157,13 @@ theorem continuousWithinAt_shcherbinaTirozziHardFunctional_critical {A : Set ℝ
       (mul_neg_of_pos_of_neg (div_pos hl (by linarith)) hlo)
       (mul_pos (div_pos (hl.trans_le hlr) (by linarith)) hhi)
     have hupos : 0 < u := hl.trans hu.1
-    have hmin : ∀ u' ∈ Ioi (0 : ℝ), G a u (ρ α₀) ≤ G a u' (ρ α₀) := fun u' hu' => by
-      rcases eq_or_ne u' u with rfl | hne'
-      · exact le_rfl
-      · exact (shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero κ h ha0 hτ hupos hρ0
-          hu' hne' ((hd a u hupos).congr_deriv hu0)).le
+    have hmin : ∀ u' ∈ Ioi (0 : ℝ), G a u (ρ α₀) ≤ G a u' (ρ α₀) := fun u' hu' =>
+      shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero κ h ha0 hτ hupos hρ0 hu'
+        ((hd a u hupos).congr_deriv hu0)
     have hlow : G α₀ (x α₀) (ρ α₀) - C * |a - α₀| ≤ G a u (ρ α₀) := by
-      have h0 : G α₀ (x α₀) (ρ α₀) ≤ G α₀ u (ρ α₀) := by
-        rcases eq_or_ne u (x α₀) with rfl | hne'
-        · exact le_rfl
-        · exact (shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero κ h (hA0 α₀ hα₀) hτ
-            hx0 hρ0 hupos hne' hdx0).le
+      have h0 : G α₀ (x α₀) (ρ α₀) ≤ G α₀ u (ρ α₀) :=
+        shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero κ h (hA0 α₀ hα₀) hτ hx0 hρ0
+          hupos hdx0
       have h1 : |(a - α₀) * T u (ρ α₀)| ≤ C * |a - α₀| := by
         rw [abs_mul, mul_comm]
         exact mul_le_mul_of_nonneg_right (hC u (Ioo_subset_Icc_self hu)) (abs_nonneg _)
@@ -185,17 +181,12 @@ theorem continuousWithinAt_shcherbinaTirozziHardFunctional_critical {A : Set ℝ
         ((strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv (x := x α₀) κ h ha0 hτ
           ).antitoneOn hv hw hvw) zero_le_two
     rw [← segment_eq_uIcc]
-    refine notMem_segment_of_saddle (f := G a) (S := Ioi 0) (x := x a) (x₁ := x α₀)
-      (m := G a u (ρ α₀)) hxa hx0 hconc.quasiconcaveOn hρa hρ0 (fun u' hu' => ?_) ?_ hmin
-      (not_le.2 (by linarith))
-    · rcases eq_or_ne u' (x a) with rfl | hne'
-      · exact le_rfl
-      · exact (shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero κ h ha0 hτ hxa hρa
-          hu' hne' hdxa).le
-    · rcases eq_or_ne (ρ α₀) (ρ a) with heq | hne'
-      · rw [heq]
-      · exact (shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero κ h ha0 hτ hxa.le hρa
-          hρ0 hne' hdρa).le
+    exact notMem_segment_of_saddle (f := G a) (S := Ioi 0) (x := x a) (x₁ := x α₀)
+      (m := G a u (ρ α₀)) hxa hx0 hconc.quasiconcaveOn hρa hρ0
+      (fun u' hu' => shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero κ h ha0 hτ hxa hρa
+        hu' hdxa)
+      (shcherbinaTirozziHardFunctional_self_le_of_hasDerivAt_zero κ h ha0 hτ hxa.le hρa hρ0 hdρa)
+      hmin (not_le.2 (by linarith))
   have hρc : Tendsto ρ (𝓝[A] α₀) (𝓝 (ρ α₀)) := by
     refine tendsto_order.2 ⟨fun l hl => ?_, fun r hr => ?_⟩
     · rcases le_or_gt l 0 with h0 | h0
@@ -268,22 +259,6 @@ theorem hasDerivWithinAt_shcherbinaTirozziHardFunctional_branch {A : Set ℝ} {�
     fun a ha => shcherbinaTirozziHardFunctional_ratio_critical a κ h τ (hq_pos a ha)
       (hqρ a ha) (hcq a ha) (hcρ a ha)
   have hqx : ∀ a ∈ A ∩ U, x a * ρ a / (1 + x a) = q a := fun a ha => (hcrit a ha).2.1.symm
-  -- each `(x a, ρ a)` is a saddle point of `G a` on `(0, ∞) × (0, ∞)`
-  have hsaddle : ∀ a ∈ A ∩ U, 0 < x a ∧ 0 < ρ a ∧
-      (∀ u ∈ Ioi (0 : ℝ), G a (x a) (ρ a) ≤ G a u (ρ a)) ∧
-      (∀ v ∈ Ioi (0 : ℝ), G a (x a) v ≤ G a (x a) (ρ a)) := by
-    intro a ha
-    obtain ⟨hxa, -, hGx, hGρ⟩ := hcrit a ha
-    have hρa : 0 < ρ a := (hq_pos a ha).trans (hqρ a ha)
-    refine ⟨hxa, hρa, fun u hu => ?_, fun v hv => ?_⟩
-    · rcases eq_or_ne u (x a) with rfl | hne
-      · exact le_rfl
-      · exact (shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero κ h
-          (hA0 a ha.1) hτ hxa hρa hu hne hGx).le
-    · rcases eq_or_ne v (ρ a) with rfl | hne
-      · exact le_rfl
-      · exact (shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero κ h
-          (hA0 a ha.1) hτ hxa.le hρa hv hne hGρ).le
   obtain ⟨hq_cont, hρ_cont⟩ := continuousWithinAt_shcherbinaTirozziHardFunctional_critical
     hA0 hα₀ hτ hU hq_pos hqρ hcq hcρ
   have hx_cont : ContinuousWithinAt x A α₀ :=
@@ -302,20 +277,16 @@ theorem hasDerivWithinAt_shcherbinaTirozziHardFunctional_branch {A : Set ℝ} {�
       (u / 2 + (Real.log v - Real.log (1 + u)) / 2 - κ * v + h ^ 2 * v / (2 * (1 + u)))).congr_deriv
       (one_mul _)
   have hcont : ContinuousAt (fun p : ℝ × ℝ × ℝ => G' p.1 p.2.1 p.2.2) (α₀, x α₀, ρ α₀) := by
-    have hc : ContinuousWithinAt (fun q : ℝ × ℝ => ∫ z, Real.log ((gaussianReal 0 1).real
-        (Ici (τ * Real.sqrt (1 + q.1) / Real.sqrt q.2 + -Real.sqrt q.1 * z)))
-        ∂(gaussianReal 0 1)) (Ici 0 ×ˢ Ioi 0) (x α₀, ρ α₀) :=
-      continuousOn_integral_log_gaussianTail_ratio τ (x α₀, ρ α₀) ⟨hx0.le, hρ0⟩
-    have hc_at : ContinuousAt (fun q : ℝ × ℝ => ∫ z, Real.log ((gaussianReal 0 1).real
-        (Ici (τ * Real.sqrt (1 + q.1) / Real.sqrt q.2 + -Real.sqrt q.1 * z)))
-        ∂(gaussianReal 0 1)) (x α₀, ρ α₀) :=
-      hc.continuousAt (prod_mem_nhds (Ici_mem_nhds hx0) (Ioi_mem_nhds hρ0))
-    exact ContinuousAt.comp (x := (α₀, x α₀, ρ α₀)) (f := Prod.snd) hc_at continuousAt_snd
+    exact ContinuousAt.comp (x := (α₀, x α₀, ρ α₀)) (f := Prod.snd)
+      ((continuousOn_integral_log_gaussianTail_ratio τ).continuousAt
+        (prod_mem_nhds (Ici_mem_nhds hx0) (Ioi_mem_nhds hρ0))) continuousAt_snd
   have henv := hasDerivWithinAt_saddle_envelope (S := Ioi 0) (T := Ioi 0)
     hα₀ hU (Ioi_mem_nhds hx0) (Ioi_mem_nhds hρ0)
-    (fun a ha => ⟨(hsaddle a ha).1, (hsaddle a ha).2.1⟩)
-    (fun a ha => (hsaddle a ha).2.2.1)
-    (fun a ha => (hsaddle a ha).2.2.2)
+    (fun a ha => ⟨(hcrit a ha).1, (hq_pos a ha).trans (hqρ a ha)⟩)
+    (fun a ha u hu => shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero κ h (hA0 a ha.1)
+      hτ (hcrit a ha).1 ((hq_pos a ha).trans (hqρ a ha)) hu (hcrit a ha).2.2.1)
+    (fun a ha v hv => shcherbinaTirozziHardFunctional_self_le_of_hasDerivAt_zero κ h (hA0 a ha.1)
+      hτ (hcrit a ha).1.le ((hq_pos a ha).trans (hqρ a ha)) hv (hcrit a ha).2.2.2)
     hx_cont hρ_cont hd hcont
   have hcongr : (fun a => shcherbinaTirozziHardFunctional a κ h τ (q a) (ρ a)) =ᶠ[𝓝[A] α₀]
       fun a => G a (x a) (ρ a) := by

@@ -23,6 +23,8 @@ concave Jensen inequality for `x ↦ x ^ (1 / 2)`.
 * `MeasureTheory.integral_sqrt_le_sqrt_integral_of_integrable`: `∫ √a ≤ √(∫ a)`.
 * `MeasureTheory.integrable_sqrt_add_const_and_integral_le`: `∫ √(a + c) ≤ √(∫ a + c)`.
 * `MeasureTheory.abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt`: the averaged bound.
+* `MeasureTheory.abs_integral_integral_mul_sub_integral_mul_integral_le`: the mean over an
+  environment of the covariance under a random law.
 * `MeasureTheory.integral_sqrt_mul_sqrt_le`, `integral_sqrt_le_sqrt_integral`,
   `abs_integral_le_of_abs_le_sqrt_mul_sqrt`: the same for bounded measurable functions.
 -/
@@ -75,6 +77,26 @@ theorem integral_sqrt_mul_sqrt_le_of_integrable {a b : α → ℝ} (ha : Integra
   exact (le_abs_self _).trans (abs_integral_mul_le_of_integral_sq_le
     (memLp_two_sqrt_of_integrable ha ha0) (memLp_two_sqrt_of_integrable hb hb0)
     (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (hsq ha0) (hsq hb0))
+
+omit [IsProbabilityMeasure μ] in
+/-- **Averaged covariance bound.** If `|Φ| ≤ φ`, the integral over `ω` of the covariance of `Φ ω`
+and `G ω` under a random probability law `ρ ω` is at most `√(∫∫ φ²) √(∫∫ G²)`. -/
+theorem abs_integral_integral_mul_sub_integral_mul_integral_le {β : Type*} [MeasurableSpace β]
+    {ρ : α → Measure β} [∀ ω, IsProbabilityMeasure (ρ ω)] {Φ φ G : α → β → ℝ}
+    (hΦ : ∀ᵐ ω ∂μ, AEStronglyMeasurable (Φ ω) (ρ ω)) (hφ : ∀ᵐ ω ∂μ, MemLp (φ ω) 2 (ρ ω))
+    (hG : ∀ᵐ ω ∂μ, MemLp (G ω) 2 (ρ ω)) (hΦφ : ∀ᵐ ω ∂μ, ∀ᵐ x ∂ρ ω, |Φ ω x| ≤ φ ω x)
+    (hφi : Integrable (fun ω => ∫ x, φ ω x ^ 2 ∂ρ ω) μ)
+    (hGi : Integrable (fun ω => ∫ x, G ω x ^ 2 ∂ρ ω) μ) :
+    |∫ ω, (∫ x, Φ ω x * G ω x ∂ρ ω) - (∫ x, Φ ω x ∂ρ ω) * ∫ x, G ω x ∂ρ ω ∂μ| ≤
+      √(∫ ω, ∫ x, φ ω x ^ 2 ∂ρ ω ∂μ) * √(∫ ω, ∫ x, G ω x ^ 2 ∂ρ ω ∂μ) := by
+  have h0 (ψ : α → β → ℝ) : 0 ≤ᵐ[μ] fun ω => ∫ x, ψ ω x ^ 2 ∂ρ ω :=
+    ae_of_all _ fun ω => integral_nonneg fun x => sq_nonneg _
+  refine (abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
+    (ae_of_all _ fun ω => abs_nonneg _) ((memLp_two_sqrt_of_integrable hφi (h0 φ)).integrable_mul
+      (memLp_two_sqrt_of_integrable hGi (h0 G))) ?_)).trans
+    (integral_sqrt_mul_sqrt_le_of_integrable hφi hGi (h0 φ) (h0 G))
+  filter_upwards [hΦ, hφ, hG, hΦφ] with ω h1 h2 h3 h4
+  exact abs_integral_mul_sub_integral_mul_integral_le h1 h2 h3 h4
 
 /-- **Averaging a pointwise bound of the form `A √a √b + B √a`.** If
 `|D x| ≤ A √(a x) √(b x) + B √(a x)` almost everywhere, with `a, b` nonnegative and integrable,

@@ -263,6 +263,64 @@ private theorem sum_edge_factor_terms (Ψ p : V → V → ℤˣ → ℤˣ → �
     rw [negMulLog]
     ring
 
+/-- The factors of the factor graph with one factor at each vertex and one on each edge are
+positive, for positive vertex and edge tables. -/
+private theorem vertex_edge_factor_pos {φ : V → ℤˣ → ℝ} {Φ : V → V → ℤˣ → ℤˣ → ℝ}
+    (hΦs : ∀ i j s t, Φ i j s t = Φ j i t s) (hφ : ∀ i s, 0 < φ i s)
+    (hΦ : ∀ i j, G.Adj i j → ∀ s t, 0 < Φ i j s t) (a : V ⊕ G.edgeFinset) (t : Finset V) :
+    0 < Sum.elim (fun i (t : Finset V) => φ i (if i ∈ t then 1 else -1))
+      (fun (e : G.edgeFinset) t => Sym2.lift ⟨fun i j => Φ i j (if i ∈ t then 1 else -1)
+        (if j ∈ t then 1 else -1), fun i j => hΦs i j _ _⟩ e.val) a t := by
+  rcases a with i | ⟨e, he⟩
+  · exact hφ _ _
+  · induction e with
+    | _ i j => exact hΦ i j (G.mem_edgeSet.1 (mem_edgeFinset.1 he)) _ _
+
+/-- For an attractive interaction, the vertex and edge factors are log-supermodular on the subsets
+of their scopes. -/
+private theorem vertex_edge_factor_mul_le {φ : V → ℤˣ → ℝ} {Φ : V → V → ℤˣ → ℤˣ → ℝ}
+    (hΦs : ∀ i j s t, Φ i j s t = Φ j i t s)
+    (hatt : ∀ i j, G.Adj i j → Φ i j 1 (-1) * Φ i j (-1) 1 ≤ Φ i j 1 1 * Φ i j (-1) (-1))
+    {N : V ⊕ G.edgeFinset → Finset V} (hN : N = Sum.elim (fun i => {i}) fun e => e.val.toFinset)
+    {f : V ⊕ G.edgeFinset → Finset V → ℝ}
+    (hf : f = Sum.elim (fun i t => φ i (if i ∈ t then 1 else -1)) fun e t =>
+      Sym2.lift ⟨fun i j => Φ i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
+        fun i j => hΦs i j _ _⟩ e.val) :
+    ∀ a, ∀ s ⊆ N a, ∀ t ⊆ N a, f a s * f a t ≤ f a (s ∪ t) * f a (s ∩ t) := by
+  subst hN hf
+  rintro (i | ⟨e, he⟩) s hs t ht
+  · rcases subset_singleton_iff.1 hs with rfl | rfl <;>
+      rcases subset_singleton_iff.1 ht with rfl | rfl <;> simp [mul_comm]
+  · induction e with
+    | _ i j =>
+      exact mul_le_mul_union_inter_spin (hatt i j (G.mem_edgeSet.1 (mem_edgeFinset.1 he))) i j s t
+
+/-- Locally consistent pseudomarginals `β`, `p` give probabilities on the subsets of the scope of
+every vertex and edge factor, with the vertex marginals `β v 1`. -/
+private theorem sum_vertex_edge_factor {β : V → ℤˣ → ℝ} {p : V → V → ℤˣ → ℤˣ → ℝ}
+    (hps : ∀ i j s t, p i j s t = p j i t s) (hβ1 : ∀ i, ∑ s, β i s = 1)
+    (hrow : ∀ i j, G.Adj i j → ∀ s, ∑ t, p i j s t = β i s) {N : V ⊕ G.edgeFinset → Finset V}
+    (hN : N = Sum.elim (fun i => {i}) fun e => e.val.toFinset) {q : V ⊕ G.edgeFinset → Finset V → ℝ}
+    (hq : q = Sum.elim (fun i t => β i (if i ∈ t then 1 else -1)) fun e t =>
+      Sym2.lift ⟨fun i j => p i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
+        fun i j => hps i j _ _⟩ e.val) (a : V ⊕ G.edgeFinset) :
+    ∑ t ∈ (N a).powerset, q a t = 1 ∧
+      ∀ v ∈ N a, ∑ t ∈ (N a).powerset with v ∈ t, q a t = β v 1 := by
+  subst hN hq
+  rcases a with i | ⟨e, he⟩
+  · refine ⟨(sum_powerset_singleton_spin i (β i)).trans (hβ1 i), fun v hv => ?_⟩
+    obtain rfl : v = i := mem_singleton.1 hv
+    exact sum_filter_mem_powerset_singleton_spin v (β v)
+  · induction e with
+    | _ i j =>
+      have h := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
+      simp only [Sum.elim_inr, Sym2.toFinset_mk_eq, Sym2.lift_mk]
+      refine ⟨(sum_powerset_pair_spin h.ne (p i j)).trans ?_, fun v hv => ?_⟩
+      · simp only [hrow i j h, hβ1]
+      · refine sum_filter_mem_powerset_pair_spin h.ne hv (β := fun v => β v 1) (hrow i j h 1) ?_
+        simp only [hps i j]
+        exact hrow j i h.symm 1
+
 /-- **The Bethe lower bound for attractive pairwise binary models** (Ruozzi 2012): for positive
 fields `ψ`, positive symmetric attractive interactions `Ψ` and locally consistent positive
 pseudomarginals `β`, `p`, the Bethe functional is at most `log Z`.  Its edge part is written as
@@ -289,53 +347,16 @@ theorem sum_bethe_terms_le_log_sum_prod (ψ β : V → ℤˣ → ℝ) (Ψ p : V 
   set q : V ⊕ G.edgeFinset → Finset V → ℝ := Sum.elim (fun i t => β i (if i ∈ t then 1 else -1))
     fun e t => Sym2.lift ⟨fun i j => p i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
       fun i j => hps i j _ _⟩ e.val with hq
-  -- every edge factor is the factor of two adjacent vertices
-  have hedges : ∀ P : (e : G.edgeFinset) → Prop,
-      (∀ i j (h : G.Adj i j), P ⟨s(i, j), mem_edgeFinset.2 h⟩) → ∀ e, P e := fun P h e => by
-    obtain ⟨e, he⟩ := e
-    induction e with
-    | _ i j => exact h i j (G.mem_edgeSet.1 (mem_edgeFinset.1 he))
-  have hNe (i j : V) (h : G.Adj i j) : N (.inr ⟨s(i, j), mem_edgeFinset.2 h⟩) = {i, j} :=
-    Sym2.toFinset_mk_eq
-  have hf0 : ∀ a, ∀ t ⊆ N a, 0 < f a t := by
-    rintro (i | e) t -
-    · exact hψ _ _
-    · induction e using hedges with
-      | _ i j h => exact hΨ0 i j h _ _
-  have hfsm : ∀ a, ∀ s ⊆ N a, ∀ t ⊆ N a, f a s * f a t ≤ f a (s ∪ t) * f a (s ∩ t) := by
-    rintro (i | e) s hs t ht
-    · rcases subset_singleton_iff.1 hs with rfl | rfl <;>
-        rcases subset_singleton_iff.1 ht with rfl | rfl <;> simp [mul_comm]
-    · induction e using hedges with
-      | _ i j h => exact mul_le_mul_union_inter_spin (hatt i j h) i j s t
-  have hq0 : ∀ a, ∀ t ⊆ N a, 0 < q a t := by
-    rintro (i | e) t -
-    · exact hβ0 _ _
-    · induction e using hedges with
-      | _ i j h => exact hp0 i j h _ _
-  have hq1 : ∀ a, ∑ t ∈ (N a).powerset, q a t = 1 := by
-    rintro (i | e)
-    · exact (sum_powerset_singleton_spin i (β i)).trans (hβ1 i)
-    · induction e using hedges with
-      | _ i j h =>
-        rw [hNe i j h]
-        refine (sum_powerset_pair_spin h.ne (p i j)).trans ?_
-        simp only [hrow i j h, hβ1]
-  have hmarg : ∀ a, ∀ v ∈ N a, ∑ t ∈ (N a).powerset with v ∈ t, q a t = β v 1 := by
-    rintro (i | e) v hv
-    · obtain rfl : v = i := mem_singleton.1 hv
-      exact sum_filter_mem_powerset_singleton_spin v (β v)
-    · induction e using hedges with
-      | _ i j h =>
-        rw [hNe i j h] at hv ⊢
-        refine sum_filter_mem_powerset_pair_spin h.ne hv (β := fun v => β v 1) (hrow i j h 1) ?_
-        simp only [hps i j]
-        exact hrow j i h.symm 1
+  have hqm := sum_vertex_edge_factor (G := G) hps hβ1 hrow hN hq
   have hmem (i : V) : β i 1 ∈ Set.Ioo (0 : ℝ) 1 := by
     have h := hβ1 i
     rw [sum_units_int] at h
     exact ⟨hβ0 i 1, by linarith only [h, hβ0 i (-1)]⟩
-  have key := bethe_le_log_sum_prod N f q (fun i => β i 1) hf0 hfsm hq0 hq1 hmarg hmem
+  have key := bethe_le_log_sum_prod N f q (fun i => β i 1)
+    (fun a t _ => vertex_edge_factor_pos hΨs hψ hΨ0 a t)
+    (vertex_edge_factor_mul_le (G := G) hΨs hatt hN hf)
+    (fun a t _ => vertex_edge_factor_pos hps hβ0 hp0 a t) (fun a => (hqm a).1)
+    (fun a => (hqm a).2) hmem
   -- the vertex factors and the entropies
   have hV (i : V) : ∑ t ∈ (N (.inl i)).powerset,
         (q (.inl i) t * log (f (.inl i) t) + negMulLog (q (.inl i) t)) +
@@ -413,8 +434,7 @@ private theorem log_add_degree_sub_one_mul_log_belief
         (log (η i k s).toReal - log (z s(i, k)).toReal) + log Z.toReal := fun k hk => by
     have hik := (mem_neighborFinset ..).1 hk
     obtain ⟨hz0, hzt, hcz⟩ := hz k hik
-    have hc0 : c i k ≠ 0 := fun h => hZ0 (by rw [← hcz, h, zero_mul])
-    have hct : c i k ≠ ∞ := fun h => hZt (by rw [← hcz, h, ENNReal.top_mul hz0])
+    obtain ⟨⟨hc0, hct⟩, -⟩ := ENNReal.ne_zero_ne_top_of_mul_eq hcz hZ0 hZt
     have h1 := (ENNReal.toReal_pos hc0 hct).ne'
     have h2 := (ENNReal.toReal_pos (hη0 i k hik s).1 (hη0 i k hik s).2).ne'
     refine ⟨h1, h2, ?_⟩
@@ -458,6 +478,36 @@ private theorem prod_le_ofReal_mul_prod_of_sum_log_le {Z : V → ℝ≥0∞} {z 
     prod_congr rfl fun i _ => ENNReal.ofReal_toReal (hZ i).2,
     prod_congr rfl fun e he => ENNReal.ofReal_toReal (hz e he).2] at h'
 
+/-- The logarithm of a normalized product of three finite nonzero weights. -/
+private theorem log_toReal_mul_mul_div {a b c z : ℝ≥0∞} (ha : a ≠ 0 ∧ a ≠ ∞) (hb : b ≠ 0 ∧ b ≠ ∞)
+    (hc : c ≠ 0 ∧ c ≠ ∞) (hz : z ≠ 0 ∧ z ≠ ∞) :
+    log (a * b * c / z).toReal =
+      log a.toReal + log b.toReal + log c.toReal - log z.toReal := by
+  have h1 := (ENNReal.toReal_pos ha.1 ha.2).ne'
+  have h2 := (ENNReal.toReal_pos hb.1 hb.2).ne'
+  have h3 := (ENNReal.toReal_pos hc.1 hc.2).ne'
+  rw [← log_mul h1 h2, ← log_mul (mul_ne_zero h1 h2) h3,
+    ← log_div (mul_ne_zero (mul_ne_zero h1 h2) h3) (ENNReal.toReal_pos hz.1 hz.2).ne']
+  simp only [ENNReal.toReal_div, ENNReal.toReal_mul]
+
+/-- A finite sum in `ℝ≥0∞` with a finite value, read in the reals. -/
+private theorem sum_toReal_eq {ι : Type*} {s : Finset ι} {f : ι → ℝ≥0∞} {a : ℝ≥0∞}
+    (h : ∑ i ∈ s, f i = a) (ha : a ≠ ∞) : ∑ i ∈ s, (f i).toReal = a.toReal := by
+  rw [← h, ENNReal.toReal_sum (ENNReal.sum_ne_top.1 (h.trans_ne ha))]
+
+/-- The partition function of a pairwise model with positive finite weights is positive. -/
+private theorem sum_prod_mul_prod_toReal_pos (hψ0 : ∀ i s, ψ i s ≠ 0 ∧ ψ i s ≠ ∞)
+    (hΨ0 : ∀ i j, G.Adj i j → ∀ s t, Ψ i j s t ≠ 0 ∧ Ψ i j s t ≠ ∞)
+    (hΨr : ∀ i j s t, (Ψ i j s t).toReal = (Ψ j i t s).toReal) :
+    0 < ∑ x : V → ℤˣ, (∏ i, (ψ i (x i)).toReal) * ∏ e ∈ G.edgeFinset,
+      Sym2.lift ⟨fun i j => (Ψ i j (x i) (x j)).toReal, fun i j => hΨr i j _ _⟩ e := by
+  refine sum_pos (fun x _ => mul_pos (prod_pos fun i _ =>
+    ENNReal.toReal_pos (hψ0 i _).1 (hψ0 i _).2) (prod_pos fun e he => ?_)) univ_nonempty
+  induction e with
+  | _ i j =>
+    have h := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
+    exact ENNReal.toReal_pos (hΨ0 i j h _ _).1 (hΨ0 i j h _ _).2
+
 /-- **Belief propagation is a lower bound for attractive binary models, at every fixed point**
 (Ruozzi 2012): for spins in `ℤˣ`, positive weights with
 `Ψ 1 (-1) * Ψ (-1) 1 ≤ Ψ 1 1 * Ψ (-1) (-1)` and positive finite messages, the Bethe partition
@@ -485,78 +535,50 @@ theorem prod_sum_bpProduct_le_of_attractive_of_pos
   have htop (i : V) : Z i ≠ ∞ := hZ i ▸ ENNReal.sum_ne_top.2 fun s _ => (hb i s).2
   have hedge := fun i j h =>
     sum_bpEdge_div_eq_bpProduct_div (i := i) (j := j) hη hΨ hZ h0 htop hz h
+  have hz' (i j : V) (h : G.Adj i j) := And.intro (hedge i j h).1 (hedge i j h).2.1
   -- the normalized beliefs, as real numbers
   set β : V → ℤˣ → ℝ := fun i s =>
     (bpProduct ψ Ψ (fun _ => Measure.count) η i (G.neighborFinset i) s / Z i).toReal with hβ
   set p : V → V → ℤˣ → ℤˣ → ℝ :=
     fun i j s t => (η i j s * Ψ i j s t * η j i t / z s(i, j)).toReal with hp
-  have hW : ∀ i j, G.Adj i j → ∀ s t, η i j s * Ψ i j s t * η j i t ≠ 0 ∧
-      η i j s * Ψ i j s t * η j i t ≠ ∞ := fun i j h s t =>
-    ⟨mul_ne_zero (mul_ne_zero (hη0 i j h s).1 (hΨ0 i j h s t).1) (hη0 j i h.symm t).1,
-      ENNReal.mul_ne_top (ENNReal.mul_ne_top (hη0 i j h s).2 (hΨ0 i j h s t).2)
-        (hη0 j i h.symm t).2⟩
-  have hpt : ∀ i j, G.Adj i j → ∀ s t, η i j s * Ψ i j s t * η j i t / z s(i, j) ≠ ∞ :=
-    fun i j h s t => ENNReal.div_ne_top (hW i j h s t).2 (hedge i j h).1
-  have hβ1 (i : V) : ∑ s, β i s = 1 := by
-    simp only [hβ]
-    rw [← ENNReal.toReal_sum fun s _ => ENNReal.div_ne_top (hb i s).2 (h0 i)]
-    simp only [div_eq_mul_inv]
-    rw [← sum_mul, ← hZ, ENNReal.mul_inv_cancel (h0 i) (htop i), ENNReal.toReal_one]
-  have hrow : ∀ i j, G.Adj i j → ∀ s, ∑ t, p i j s t = β i s := fun i j h s => by
-    simp only [hp, hβ]
-    rw [← ENNReal.toReal_sum fun t _ => hpt i j h s t, (hedge i j h).2.2.2.1 s]
-  have hcol : ∀ i j, G.Adj i j → ∀ t, ∑ s, p i j s t = β j t := fun i j h t => by
-    simp only [hp, hβ]
-    rw [← ENNReal.toReal_sum fun s _ => hpt i j h s t, (hedge i j h).2.2.2.2 t]
-  have hlogp : ∀ i j, G.Adj i j → ∀ s t, log (p i j s t) = log (η i j s).toReal +
-      log (Ψ i j s t).toReal + log (η j i t).toReal - log (z s(i, j)).toReal := fun i j h s t => by
-    have h1 := (ENNReal.toReal_pos (hη0 i j h s).1 (hη0 i j h s).2).ne'
-    have h2 := (ENNReal.toReal_pos (hΨ0 i j h s t).1 (hΨ0 i j h s t).2).ne'
-    have h3 := (ENNReal.toReal_pos (hη0 j i h.symm t).1 (hη0 j i h.symm t).2).ne'
-    have h4 := (ENNReal.toReal_pos (hedge i j h).1 (hedge i j h).2.1).ne'
-    rw [← log_mul h1 h2, ← log_mul (mul_ne_zero h1 h2) h3,
-      ← log_div (mul_ne_zero (mul_ne_zero h1 h2) h3) h4]
-    simp only [hp, ENNReal.toReal_div, ENNReal.toReal_mul]
+  have hβt (i : V) (s : ℤˣ) :
+      bpProduct ψ Ψ (fun _ => Measure.count) η i (G.neighborFinset i) s / Z i ≠ ∞ :=
+    ENNReal.div_ne_top (hb i s).2 (h0 i)
+  have hp0 : ∀ i j, G.Adj i j → ∀ s t, 0 < p i j s t := fun i j h s t => ENNReal.toReal_pos
+    (ENNReal.div_ne_zero.2 ⟨mul_ne_zero (mul_ne_zero (hη0 i j h s).1 (hΨ0 i j h s t).1)
+      (hη0 j i h.symm t).1, (hedge i j h).2.1⟩)
+    (ENNReal.div_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top (hη0 i j h s).2 (hΨ0 i j h s t).2)
+      (hη0 j i h.symm t).2) (hedge i j h).1)
+  have hβ1 (i : V) : ∑ s, β i s = 1 :=
+    sum_toReal_eq (ENNReal.sum_div_eq_one (hZ i) (h0 i) (htop i)) ENNReal.one_ne_top
+  have hrow : ∀ i j, G.Adj i j → ∀ s, ∑ t, p i j s t = β i s := fun i j h s =>
+    sum_toReal_eq ((hedge i j h).2.2.2.1 s) (hβt i s)
   have hfree := sum_bethe_terms_eq_sum_log_sub (G := G) β (fun i s => (ψ i s).toReal)
     (fun i j s t => (Ψ i j s t).toReal) p (fun i j s => (η i j s).toReal) (fun i => (Z i).toReal)
-    (fun e => (z e).toReal) hβ1 hrow hcol
+    (fun e => (z e).toReal) hβ1 hrow
+    (fun i j h t => sum_toReal_eq ((hedge i j h).2.2.2.2 t) (hβt j t))
     (fun i s => log_add_degree_sub_one_mul_log_belief hη hψ0 hη0 (h0 i) (htop i)
       (fun k h => ⟨(hedge i k h).1, (hedge i k h).2.1, (hedge i k h).2.2.1⟩) (hb i s).1 (hb i s).2)
-    hlogp
+    fun i j h s t =>
+      log_toReal_mul_mul_div (hη0 i j h s) (hΨ0 i j h s t) (hη0 j i h.symm t) (hz' i j h)
   have hΨr (i j : V) (s t : ℤˣ) : (Ψ i j s t).toReal = (Ψ j i t s).toReal := by rw [hΨ i j]
   have hle := sum_bethe_terms_le_log_sum_prod (G := G) (fun i s => (ψ i s).toReal) β
     (fun i j s t => (Ψ i j s t).toReal) p hΨr
-    (fun i j s t => by
-      simp only [hp]
-      rw [Sym2.eq_swap, hΨ i j]
-      ring_nf)
+    (fun i j s t => by simp only [hp]; rw [Sym2.eq_swap, hΨ i j]; ring_nf)
     (fun i s => ENNReal.toReal_pos (hψ0 i s).1 (hψ0 i s).2)
     (fun i j h s t => ENNReal.toReal_pos (hΨ0 i j h s t).1 (hΨ0 i j h s t).2)
     (fun i j h => by
       rw [← ENNReal.toReal_mul, ← ENNReal.toReal_mul]
       exact ENNReal.toReal_mono (ENNReal.mul_ne_top (hΨ0 i j h _ _).2 (hΨ0 i j h _ _).2)
         (hatt i j h))
-    (fun i s => ENNReal.toReal_pos (ENNReal.div_ne_zero.2 ⟨(hb i s).1, htop i⟩)
-      (ENNReal.div_ne_top (hb i s).2 (h0 i)))
-    hβ1
-    (fun i j h s t => ENNReal.toReal_pos
-      (ENNReal.div_ne_zero.2 ⟨(hW i j h s t).1, (hedge i j h).2.1⟩) (hpt i j h s t))
-    hrow
+    (fun i s => ENNReal.toReal_pos (ENNReal.div_ne_zero.2 ⟨(hb i s).1, htop i⟩) (hβt i s))
+    hβ1 hp0 hrow
   rw [hfree] at hle
-  have hS : 0 < ∑ x : V → ℤˣ, (∏ i, (ψ i (x i)).toReal) * ∏ e ∈ G.edgeFinset,
-      Sym2.lift ⟨fun i j => (Ψ i j (x i) (x j)).toReal, fun i j => hΨr i j _ _⟩ e := by
-    refine sum_pos (fun x _ => mul_pos (prod_pos fun i _ =>
-      ENNReal.toReal_pos (hψ0 i _).1 (hψ0 i _).2) (prod_pos fun e he => ?_)) univ_nonempty
-    induction e with
-    | _ i j =>
-      have h := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
-      exact ENNReal.toReal_pos (hΨ0 i j h _ _).1 (hΨ0 i j h _ _).2
   rw [sum_pairWeight_univ_eq_ofReal (fun i s => (hψ0 i s).2) fun i j h s t => (hΨ0 i j h s t).2]
-  refine prod_le_ofReal_mul_prod_of_sum_log_le (fun i => ⟨h0 i, htop i⟩) (fun e he => ?_) hS hle
+  refine prod_le_ofReal_mul_prod_of_sum_log_le (fun i => ⟨h0 i, htop i⟩) (fun e he => ?_)
+    (sum_prod_mul_prod_toReal_pos hψ0 hΨ0 hΨr) hle
   induction e with
-  | _ i j =>
-    have h := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
-    exact ⟨(hedge i j h).1, (hedge i j h).2.1⟩
+  | _ i j => exact hz' i j (G.mem_edgeSet.1 (mem_edgeFinset.1 he))
 
 end FixedPoint
 

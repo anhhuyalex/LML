@@ -35,6 +35,49 @@ theorem map_mul_left_prod {V : Type*} [MeasurableSpace V] (Qb : Measure ℝ) (Pw
   have hm : Measurable fun b : ℝ => s * b := by fun_prop
   rw [h, ← Measure.map_prod_map Qb Pw hm measurable_id, Measure.map_id]
 
+/-- The condition `E (-b) ^ (n + 1) ≥ 0` is stable under scaling `b` by a nonnegative factor. -/
+private theorem integral_neg_pow_map_mul_nonneg {Qb : Measure ℝ} {s : ℝ} (hs : 0 ≤ s)
+    (hb : ∀ n : ℕ, 0 ≤ ∫ b, (-b) ^ (n + 1) ∂Qb) (n : ℕ) :
+    0 ≤ ∫ b, (-b) ^ (n + 1) ∂Qb.map fun b => s * b := by
+  rw [integral_map (by fun_prop) (by fun_prop)]
+  simp_rw [← mul_neg, mul_pow, integral_const_mul]
+  exact mul_nonneg (pow_nonneg hs _) (hb n)
+
+/-- If `|b X| ≤ 1`, then `|s b X| < 1` for `0 < s < 1`, and `log (1 - |s b X|)` is integrable. -/
+private theorem ae_abs_mul_lt_one_and_integrable_log_map_mul {V : Type*} [MeasurableSpace V]
+    {Qb : Measure ℝ} [IsFiniteMeasure Qb] {Pw : Measure V} [IsFiniteMeasure Pw] {s : ℝ}
+    (hs : s ∈ Set.Ioo (0 : ℝ) 1) {X : V → ℝ} (hX : Measurable X)
+    (hle : ∀ᵐ z ∂Qb.prod Pw, |z.1 * X z.2| ≤ 1) :
+    (∀ᵐ z ∂(Qb.map fun b => s * b).prod Pw, |z.1 * X z.2| < 1) ∧
+      Integrable (fun z : ℝ × V => log (1 - |z.1 * X z.2|)) ((Qb.map fun b => s * b).prod Pw) := by
+  have hT : Measurable fun z : ℝ × V => (s * z.1, z.2) := by fun_prop
+  have hgm : Measurable fun z : ℝ × V => log (1 - |z.1 * X z.2|) :=
+    Real.measurable_log.comp (measurable_const.sub (by fun_prop :
+      Measurable fun z : ℝ × V => |z.1 * X z.2|))
+  have hls : ∀ᵐ z ∂Qb.prod Pw, |s * z.1 * X z.2| ≤ s := hle.mono fun z hz => by
+    rw [mul_assoc, abs_mul, abs_of_pos hs.1]
+    exact mul_le_of_le_one_right hs.1.le hz
+  rw [map_mul_left_prod]
+  refine ⟨(ae_map_iff hT.aemeasurable (measurableSet_lt (by fun_prop) measurable_const)).2
+    (hls.mono fun z hz => hz.trans_lt hs.2),
+    (integrable_map_measure hgm.aestronglyMeasurable hT.aemeasurable).2
+      ((integrable_const |log (1 - s)|).mono' (hgm.comp hT).aestronglyMeasurable
+        (hls.mono fun z hz => ?_))⟩
+  have h2 : 0 < 1 - s := sub_pos.2 hs.2
+  exact abs_le_abs_of_nonpos
+    (Real.log_nonpos (by linarith) (sub_le_self _ (abs_nonneg (s * z.1 * X z.2))))
+    (Real.log_le_log h2 (by linarith))
+
+/-- The expected logarithm of `1 + b X` under the law of `s b`. -/
+private theorem integral_log_one_add_mul_map_mul {V : Type*} [MeasurableSpace V] (Qb : Measure ℝ)
+    (Pw : Measure V) [SFinite Pw] (s : ℝ) {X : V → ℝ} (hX : Measurable X) :
+    ∫ z : ℝ × V, log (1 + z.1 * X z.2) ∂(Qb.map fun b => s * b).prod Pw =
+      ∫ z : ℝ × V, log (1 + s * (z.1 * X z.2)) ∂Qb.prod Pw := by
+  have hgm : Measurable fun z : ℝ × V => log (1 + z.1 * X z.2) :=
+    Real.measurable_log.comp (measurable_const.add (by fun_prop :
+      Measurable fun z : ℝ × V => z.1 * X z.2))
+  rw [map_mul_left_prod, integral_map (by fun_prop) hgm.aestronglyMeasurable]
+  simp only [mul_assoc]
 
 /-- **Lemma 6.5.5 without the strict inequality.** The hypotheses of
 `expected_log_product_average_combination_nonpos` with `|b X| < 1` and the integrability of
@@ -75,32 +118,16 @@ theorem expected_log_product_average_combination_nonpos_of_abs_le_one (Qb : Meas
       ((card J : ℝ) - 1) * ∫ z : ℝ × (J → W), log (1 + z.1 * ∏ j, m (z.2 j))
         ∂Qb.prod (Measure.pi fun _ : J => Q) ≤ 0 := by
   set Pw : Measure (J → W) := Measure.pi fun _ : J => Q with hPw
-  have hcoord : ∀ (j : J) (s : S), Measurable fun w : J → W => f (w j) s := fun j s =>
-    (hfm s).comp (measurable_pi_apply j)
-  have hmc : ∀ j : J, Measurable fun w : J → W => m (w j) := fun j =>
-    hmm.comp (measurable_pi_apply j)
-  have hm1 : ∀ i : J → ι, Measurable fun w : J → W => ∑ σ, μ σ * ∏ j, f (w j) (σ (i j)) :=
-    fun i => Finset.measurable_sum _ fun σ _ =>
-      (Finset.measurable_prod _ fun j _ => hcoord j _).const_mul _
-  have hm2 : ∀ x : ι, Measurable fun w : J → W =>
-      (∑ σ, μ σ * f (w j₀) (σ x)) * ∏ j ∈ univ.erase j₀, m (w j) := fun x =>
-    (Finset.measurable_sum _ fun σ _ => (hcoord j₀ _).const_mul _).mul
-      (Finset.measurable_prod _ fun j _ => hmc j)
+  have hm1 := fun i : J → ι => measurable_sum_mul_prod (ι := ι) μ hfm i
+  have hm2 := fun x : ι => measurable_sum_mul_mul_prod_erase μ hfm hmm j₀ x
   have hm3 : Measurable fun w : J → W => ∏ j, m (w j) :=
-    Finset.measurable_prod _ fun j _ => hmc j
+    Finset.measurable_prod _ fun j _ => hmm.comp (measurable_pi_apply j)
   -- the Abel limits
-  have T1 := fun i : J → ι => tendsto_integral_log_one_add_mul
-    (μ := Qb.prod Pw) (X := fun z : ℝ × (J → W) => z.1 * ∑ σ, μ σ * ∏ j, f (z.2 j) (σ (i j)))
-    (measurable_fst.mul ((hm1 i).comp measurable_snd))
-    ((hX1 i).1.mono fun z hz => hz.1) ((hX1 i).1.mono fun z hz => hz.2) (hX1 i).2
-  have T2 := fun x : ι => tendsto_integral_log_one_add_mul
-    (μ := Qb.prod Pw) (X := fun z : ℝ × (J → W) =>
-      z.1 * ((∑ σ, μ σ * f (z.2 j₀) (σ x)) * ∏ j ∈ univ.erase j₀, m (z.2 j)))
-    (measurable_fst.mul ((hm2 x).comp measurable_snd))
-    ((hX2 x).1.mono fun z hz => hz.1) ((hX2 x).1.mono fun z hz => hz.2) (hX2 x).2
-  have T3 := tendsto_integral_log_one_add_mul
-    (μ := Qb.prod Pw) (X := fun z : ℝ × (J → W) => z.1 * ∏ j, m (z.2 j))
-    (measurable_fst.mul (hm3.comp measurable_snd))
+  have T1 := fun i => tendsto_integral_log_one_add_mul (measurable_fst.mul ((hm1 i).comp
+    measurable_snd)) ((hX1 i).1.mono fun z hz => hz.1) ((hX1 i).1.mono fun z hz => hz.2) (hX1 i).2
+  have T2 := fun x => tendsto_integral_log_one_add_mul (measurable_fst.mul ((hm2 x).comp
+    measurable_snd)) ((hX2 x).1.mono fun z hz => hz.1) ((hX2 x).1.mono fun z hz => hz.2) (hX2 x).2
+  have T3 := tendsto_integral_log_one_add_mul (measurable_fst.mul (hm3.comp measurable_snd))
     (hX3.1.mono fun z hz => hz.1) (hX3.1.mono fun z hz => hz.2) hX3.2
   have hlim := (((tendsto_finsetSum (univ : Finset (J → ι)) fun i _ => T1 i).const_mul
     (((card ι : ℝ)⁻¹) ^ card J)).sub
@@ -112,77 +139,19 @@ theorem expected_log_product_average_combination_nonpos_of_abs_le_one (Qb : Meas
   have hsm : Measurable fun b : ℝ => s * b := by fun_prop
   have : IsProbabilityMeasure (Qb.map fun b => s * b) :=
     ⟨by rw [Measure.map_apply hsm MeasurableSet.univ]; simp⟩
-  have hbs : ∀ n : ℕ, 0 ≤ ∫ b, (-b) ^ (n + 1) ∂Qb.map fun b => s * b := fun n => by
-    rw [integral_map hsm.aemeasurable (by fun_prop)]
-    have : ∀ b : ℝ, (-(s * b)) ^ (n + 1) = s ^ (n + 1) * (-b) ^ (n + 1) := fun b => by
-      rw [← mul_pow, mul_neg]
-    simp_rw [this, integral_const_mul]
-    exact mul_nonneg (pow_nonneg hs.1.le _) (hb n)
-  have hT : Measurable fun z : ℝ × (J → W) => (s * z.1, z.2) := by fun_prop
-  have hXs : ∀ X : (J → W) → ℝ, Measurable X →
-      (∀ᵐ z ∂Qb.prod Pw, |z.1 * X z.2| ≤ 1) →
-      (∀ᵐ z ∂(Qb.map fun b => s * b).prod Pw, |z.1 * X z.2| < 1) ∧
-        Integrable (fun z : ℝ × (J → W) => log (1 - |z.1 * X z.2|))
-          ((Qb.map fun b => s * b).prod Pw) := fun X hX hle => by
-    have hlt : ∀ᵐ z ∂Qb.prod Pw, |s * z.1 * X z.2| < 1 := hle.mono fun z hz => by
-      have : |s * z.1 * X z.2| = s * |z.1 * X z.2| := by
-        rw [mul_assoc, abs_mul, abs_of_pos hs.1]
-      rw [this]
-      have := mul_le_mul_of_nonneg_left hz hs.1.le
-      linarith [hs.2]
-    have hgm : Measurable fun z : ℝ × (J → W) => log (1 - |z.1 * X z.2|) :=
-      Real.measurable_log.comp (measurable_const.sub (by fun_prop :
-        Measurable fun z : ℝ × (J → W) => |z.1 * X z.2|))
-    have hbd : ∀ᵐ z ∂Qb.prod Pw,
-        ‖log (1 - |(s * z.1, z.2).1 * X (s * z.1, z.2).2|)‖ ≤ |log (1 - s)| := by
-      filter_upwards [hle] with z hz
-      have habs : |(s * z.1, z.2).1 * X (s * z.1, z.2).2| = s * |z.1 * X z.2| := by
-        change |s * z.1 * X z.2| = _
-        rw [mul_assoc, abs_mul, abs_of_pos hs.1]
-      have h0 : |(s * z.1, z.2).1 * X (s * z.1, z.2).2| ≤ s := by
-        rw [habs]; nlinarith [abs_nonneg (z.1 * X z.2), hs.1]
-      have h1 : 1 - |(s * z.1, z.2).1 * X (s * z.1, z.2).2| ≤ 1 := by
-        linarith [abs_nonneg ((s * z.1, z.2).1 * X (s * z.1, z.2).2)]
-      have h2 : 0 < 1 - s := by linarith [hs.2]
-      have h3 : log (1 - s) ≤ log (1 - |(s * z.1, z.2).1 * X (s * z.1, z.2).2|) :=
-        Real.log_le_log h2 (by linarith)
-      have h4 : log (1 - |(s * z.1, z.2).1 * X (s * z.1, z.2).2|) ≤ 0 :=
-        Real.log_nonpos (by linarith) h1
-      have h5 : log (1 - s) ≤ 0 := Real.log_nonpos h2.le (by linarith)
-      rw [Real.norm_eq_abs, abs_of_nonpos h4, abs_of_nonpos h5]
-      linarith
-    rw [map_mul_left_prod]
-    refine ⟨(ae_map_iff hT.aemeasurable (measurableSet_lt (by fun_prop) measurable_const)).2 hlt,
-      (integrable_map_measure hgm.aestronglyMeasurable hT.aemeasurable).2 ?_⟩
-    exact Integrable.mono' (integrable_const |log (1 - s)|)
-      (hgm.comp hT).aestronglyMeasurable hbd
-  have hconv : ∀ X : (J → W) → ℝ, Measurable X →
-      ∫ z : ℝ × (J → W), log (1 + z.1 * X z.2) ∂(Qb.map fun b => s * b).prod Pw =
-        ∫ z : ℝ × (J → W), log (1 + s * (z.1 * X z.2)) ∂Qb.prod Pw := fun X hX => by
-    have hgm : Measurable fun z : ℝ × (J → W) => log (1 + z.1 * X z.2) :=
-      Real.measurable_log.comp (measurable_const.add (by fun_prop :
-        Measurable fun z : ℝ × (J → W) => z.1 * X z.2))
-    rw [map_mul_left_prod, integral_map hT.aemeasurable hgm.aestronglyMeasurable]
-    simp only [mul_assoc]
   have hmain := expected_log_product_average_combination_nonpos (Qb.map fun b => s * b) Q f m μ
-    j₀ hμ0 hμ1 hf hm hsign hfm hmm hbs
-    (fun i => hXs _ (hm1 i) ((hX1 i).1.mono fun z hz => hz.1))
-    (fun x => hXs _ (hm2 x) ((hX2 x).1.mono fun z hz => hz.1))
-    (hXs _ hm3 (hX3.1.mono fun z hz => hz.1))
-  have c1 : ∀ i : J → ι, ∫ z : ℝ × (J → W),
-      log (1 + z.1 * ∑ σ, μ σ * ∏ j, f (z.2 j) (σ (i j))) ∂(Qb.map fun b => s * b).prod Pw =
-        ∫ z : ℝ × (J → W), log (1 + s * (z.1 * ∑ σ, μ σ * ∏ j, f (z.2 j) (σ (i j)))) ∂Qb.prod Pw :=
-    fun i => hconv (fun w => ∑ σ, μ σ * ∏ j, f (w j) (σ (i j))) (hm1 i)
-  have c2 : ∀ x : ι, ∫ z : ℝ × (J → W),
-      log (1 + z.1 * ((∑ σ, μ σ * f (z.2 j₀) (σ x)) * ∏ j ∈ univ.erase j₀, m (z.2 j)))
-        ∂(Qb.map fun b => s * b).prod Pw =
-      ∫ z : ℝ × (J → W),
-        log (1 + s * (z.1 * ((∑ σ, μ σ * f (z.2 j₀) (σ x)) * ∏ j ∈ univ.erase j₀, m (z.2 j))))
-          ∂Qb.prod Pw :=
-    fun x => hconv (fun w => (∑ σ, μ σ * f (w j₀) (σ x)) * ∏ j ∈ univ.erase j₀, m (w j)) (hm2 x)
+    j₀ hμ0 hμ1 hf hm hsign hfm hmm
+    (integral_neg_pow_map_mul_nonneg hs.1.le hb)
+    (fun i => ae_abs_mul_lt_one_and_integrable_log_map_mul hs (hm1 i)
+      ((hX1 i).1.mono fun z hz => hz.1))
+    (fun x => ae_abs_mul_lt_one_and_integrable_log_map_mul hs (hm2 x)
+      ((hX2 x).1.mono fun z hz => hz.1))
+    (ae_abs_mul_lt_one_and_integrable_log_map_mul hs hm3 (hX3.1.mono fun z hz => hz.1))
+  have c1 := fun i => integral_log_one_add_mul_map_mul Qb Pw s (hm1 i)
+  have c2 := fun x => integral_log_one_add_mul_map_mul Qb Pw s (hm2 x)
+  have c3 := integral_log_one_add_mul_map_mul Qb Pw s hm3
   rw [← hPw] at hmain
-  rw [hconv _ hm3] at hmain
-  simp only [c1, c2] at hmain
+  simp only [c1, c2, c3] at hmain
   exact hmain
 
 end MeasureTheory

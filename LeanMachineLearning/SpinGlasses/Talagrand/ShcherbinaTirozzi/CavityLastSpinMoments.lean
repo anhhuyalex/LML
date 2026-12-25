@@ -5,8 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
-
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinAssembly
 
 /-!
@@ -29,8 +27,6 @@ The uniform second moment of a product of last spins along `ν_{t,s}` is in
   `f = ε₁²`.
 * `SpinGlasses.exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le`: Proposition 3.2.10 for
   `f = ε₁ ε₂`.
-* `SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le`: a fourth moment
-  controls the squared product of an observable and two last spins.
 -/
 
 @[expose] public section
@@ -69,9 +65,9 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices
   obtain ⟨K₀, hK₀_pos, hmain⟩ :=
     exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le (R_rep := R_rep)
       κ₀ h₀ D Q R R_diff hκ₀
-  obtain ⟨K_last, hK_last_pos, hK_last_ge, h3100⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀
-  set A : ℝ := Real.sqrt (24 * K_last ^ 5)
+  obtain ⟨K_last, hK_last_pos, hprod⟩ :=
+    exists_integral_shcherbinaTirozziAuxCavity_prod_last_sq_le (Fin 4) κ₀ h₀ D R hκ₀
+  set A : ℝ := Real.sqrt K_last
   have hA0 : 0 ≤ A := Real.sqrt_nonneg _
   set K : ℝ := K₀ * A + 1
   have hK_pos : 0 < K := by dsimp only [K]; positivity
@@ -89,13 +85,11 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices
   have hrr' : rBar ≤ (r.toNNReal : ℝ) := hrr.trans (Real.le_coe_toNNReal r)
   have hrR' : (r.toNNReal : ℝ) ≤ R := (Real.coe_toNNReal r hr0).trans_le hrR
   -- the squares of products of four last spins have bounded means along the auxiliary path
-  have hfour {J : Type} [Fintype J] (k l a b : J) (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) := by
-    obtain ⟨hi, hb⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
-      hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
-    exact integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
-      ht0.le ht1.le hrr' hum hu0 hK_last_pos
-      (inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK_last_ge) k l a b hi hb
-  have hA_sq : A ^ 2 = 24 * K_last ^ 5 := Real.sq_sqrt (by positivity)
+  have hfour {J : Type} [Fintype J] (k l a b : J) (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) :=
+    (hprod N M κ h t s q ρ rBar r.toNNReal u D ![k, l, a, b] hκ hh ⟨ht0.le, ht1.le⟩
+      (Ioo_subset_Icc_self hs) hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2).2
+  simp only [Fin.prod_univ_four, Matrix.cons_val] at hfour
+  have hA_sq : A ^ 2 = K_last := Real.sq_sqrt hK_last_pos.le
   obtain ⟨D_val, hderiv, hbd⟩ := hmain N M κ h t q ρ r rBar u
     (f := fun σ => (σ i) (Fin.last N) * (σ j) (Fin.last N)) hκ hh ht0 ht1 hq0 hqρ hρQ hM huc hu0
     hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4 huD (by fun_prop)
@@ -174,93 +168,5 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
             ∂cavLaw[N, M + 1, r.toNNReal]) D_val t ∧
         |D_val| ≤ K * cavError[N, M + 1, κ, h, r.toNNReal, rBar, t, u, q, ρ] :=
   exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices (0 : Fin 2) 1 κ₀ h₀ D Q hκ₀
-
-/-- The square of a spin observable times two last spins is bounded by the square root of
-the observable's fourth moment along the auxiliary path. The replica labels can coincide. -/
-theorem exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le
-    (κ₀ h₀ D R : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 < K ∧ ∀ {J : Type*} [Fintype J]
-      (N M : ℕ) (κ h t s q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ) (D₂ : ℝ) (a b : J)
-      {F : (J → ℝ^(N + 1) × ℝ) → ℝ},
-      κ₀ ≤ κ → |h| ≤ h₀ → t ∈ Icc (0 : ℝ) 1 → s ∈ Icc (0 : ℝ) 1 → rBar ≤ r →
-      (r : ℝ) ≤ R → M ≤ 10 * (N + 1) → ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
-      Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
-      (∀ x, |deriv (deriv u) x| ≤ D₂) → Measurable F →
-      (∀ w : AuxDis[N, M], MemLp F 4
-        (Measure.pi fun _ : J => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w)) →
-      Integrable (fun w => ∫ σ, F σ ^ 4
-        ∂(Measure.pi fun _ : J => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w))
-        auxLaw[N, M, r] →
-      Integrable (fun w => ∫ σ, (F σ * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
-        ∂(Measure.pi fun _ : J => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w))
-        auxLaw[N, M, r] ∧
-      ∫ w, ∫ σ, (F σ * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
-        ∂(Measure.pi fun _ : J => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w)
-        ∂auxLaw[N, M, r] ≤
-        K * Real.sqrt (∫ w, ∫ σ, F σ ^ 4
-          ∂(Measure.pi fun _ : J => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w)
-          ∂auxLaw[N, M, r]) := by
-  obtain ⟨B, hB, hBκ, hlast⟩ := exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le
-    κ₀ h₀ D R hκ₀
-  let K := Real.sqrt (24 * B ^ 5)
-  refine ⟨K, Real.sqrt_pos.2 (by positivity), ?_⟩
-  intro J _ N M κ h t s q ρ rBar r u D₂ a b F hκ hh ht hs hrr hrR hM hconc hu0 hu1 hu2
-    hD₁ hD₂ hF hFLp hF₄
-  let G (w : AuxDis[N, M]) := shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w
-  let Y (σ : J → ℝ^(N + 1) × ℝ) := (σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)
-  have hum := hu1.continuous.measurable
-  have hκpos := hκ₀.trans_le hκ
-  have hB_lt : B⁻¹ < κ := inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hBκ
-  have hstate := shcherbinaTirozziAuxCavity_state_properties
-    (R_rep := J) (N := N) (M := M) (h := h) (r := r) (v := s) (q := q) (ρ := ρ)
-    hκpos hrr ht.1 ht.2 hum hu0 hB_lt
-  have (w : AuxDis[N, M]) : IsProbabilityMeasure (G w) := hstate.1 w
-  have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) :=
-    ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).comp
-      measurable_fst
-  have hY : Measurable Y :=
-    (hcoord.comp (measurable_pi_apply a)).mul (hcoord.comp (measurable_pi_apply b))
-  have hYs (w : AuxDis[N, M]) : MemLp Y 4 (Measure.pi fun _ : J => G w) := by
-    have hW : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) (G w) :=
-      measurable_fst.aestronglyMeasurable
-    simpa only [Y, ContinuousLinearMap.mul_apply', sub_zero, Nat.cast_ofNat] using
-      memLp_bilin_sub_pi_of_integrable_exp_sq_norm (G w) (ContinuousLinearMap.mul ℝ ℝ) hW hB
-        (hstate.2.1 w) hcoord.aestronglyMeasurable hcoord.aestronglyMeasurable
-        (fun p => PiLp.norm_apply_le p.1 _) (fun p => PiLp.norm_apply_le p.1 _) 0 a b 4
-  obtain ⟨h8i, h8b⟩ :=
-    hlast N M κ h t s q ρ rBar r u D₂ hκ hh ht.1 ht.2 hs.1 hs.2 hrr hrR hM hconc hu0
-      hu1 hu2 hD₁ hD₂
-  have h8 := integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq (R_big := J)
-    (N := N) (M := M) (s := s) (q := q) (ρ := ρ) ht.1 ht.2 hrr hum hu0 hB hB_lt
-    a b a b h8i h8b
-  have h₄Y (σ : J → ℝ^(N + 1) × ℝ) :
-      ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N) *
-        (σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)) ^ 2 = Y σ ^ 4 := by
-    dsimp only [Y]
-    ring
-  simp_rw [h₄Y] at h8
-  have hmem_sq (f : (J → ℝ^(N + 1) × ℝ) → ℝ) {μ : Measure (J → ℝ^(N + 1) × ℝ)}
-      (hf : MemLp f 4 μ) : MemLp (fun σ => f σ ^ 2) 2 μ := by
-    refine (memLp_two_iff_integrable_sq (hf.aestronglyMeasurable.pow 2)).2 ?_
-    change Integrable (fun σ => (f σ ^ 2) ^ 2) μ
-    simpa only [← pow_mul, Nat.reduceMul, Real.norm_eq_abs, (show Even 4 by decide).pow_abs]
-      using hf.integrable_norm_pow (by decide)
-  let A := Real.sqrt (∫ w, ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r])
-  have hF_nn : 0 ≤ ∫ w, ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r] :=
-    integral_nonneg fun _ => integral_nonneg fun _ => by positivity
-  have hmul := abs_integral_integral_mul_le_of_integral_sq_le
-    (U := fun _ σ => F σ ^ 2) (V := fun _ σ => Y σ ^ 2)
-    (fun w => hmem_sq F (hFLp w)) (fun w => hmem_sq Y (hYs w))
-    (hstate.2.2 _ ((hF.pow_const 2).mul (hY.pow_const 2))).aestronglyMeasurable
-    (by simpa only [← pow_mul] using hF₄) (by simpa only [← pow_mul] using h8.1)
-    (show 0 ≤ A from Real.sqrt_nonneg _) (show 0 ≤ K from Real.sqrt_nonneg _)
-    (by
-      rw [Real.sq_sqrt hF_nn]
-      simp only [← pow_mul, Nat.reduceMul]
-      exact le_rfl)
-    (by simpa only [K, Real.sq_sqrt (by positivity : 0 ≤ (24 : ℝ) * B ^ 5), ← pow_mul] using h8.2)
-  refine ⟨?_, ?_⟩
-  · simpa only [mul_pow, Y] using hmul.1
-  · simpa only [mul_pow, mul_comm A K, A, G, Y] using (le_abs_self _).trans hmul.2
 
 end SpinGlasses

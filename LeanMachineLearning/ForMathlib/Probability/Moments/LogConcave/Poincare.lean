@@ -68,59 +68,46 @@ private theorem variance_le_mul_integral_of_integral_exp_sub_mul_le_one
     (hprod : (∫ x, Real.exp (t * g x - t ^ 2 * k x) ∂μ) *
       (∫ x, Real.exp (-(t * g x)) ∂μ) ≤ 1) :
     Var[g; μ] ≤ Real.exp (2 * t * B) * ∫ x, k x ∂μ := by
-  have hp (x : Ω) (hx : ‖g x‖ ≤ B) : Real.exp (t * g x) ≤ Real.exp (t * B) :=
-    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ((le_abs_self _).trans hx) ht.le)
-  have hm (x : Ω) (hx : ‖g x‖ ≤ B) : Real.exp (-(t * g x)) ≤ Real.exp (t * B) := by
+  have hab (x : Ω) (hx : ‖g x‖ ≤ B) : t * g x ≤ t * B ∧ -(t * g x) ≤ t * B := by
     rw [← mul_neg]
-    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ((neg_le_abs _).trans hx) ht.le)
+    exact ⟨mul_le_mul_of_nonneg_left ((le_abs_self _).trans hx) ht.le,
+      mul_le_mul_of_nonneg_left ((neg_le_abs _).trans hx) ht.le⟩
   have hp' := integrable_exp_of_ae_le (hg.aemeasurable.const_mul t)
-    (hB.mono fun x hx => mul_le_mul_of_nonneg_left ((le_abs_self (g x)).trans hx) ht.le)
-  have hm' : Integrable (fun x => Real.exp (-(t * g x))) μ := by
-    simpa only [Pi.neg_apply] using integrable_exp_of_ae_le (hg.aemeasurable.const_mul t).neg
-      (hB.mono fun x hx => by
-        change -(t * g x) ≤ t * B
-        rw [← mul_neg]
-        exact mul_le_mul_of_nonneg_left ((neg_le_abs _).trans hx) ht.le)
+    (hB.mono fun x hx => (hab x hx).1)
+  have hm' : Integrable (fun x => Real.exp (-(t * g x))) μ :=
+    integrable_exp_of_ae_le (hg.aemeasurable.const_mul t).neg (hB.mono fun x hx => (hab x hx).2)
   have hpen : Integrable (fun x => Real.exp (t * g x - t ^ 2 * k x)) μ := by
     simpa only [Pi.sub_apply] using integrable_exp_of_ae_le
       ((hg.aemeasurable.const_mul t).sub (hk.aemeasurable.const_mul (t ^ 2))) (C := t * B) (by
         filter_upwards [hB, hk₀] with x hx hx₀
-        change t * g x - t ^ 2 * k x ≤ t * B
-        exact (sub_le_self _ (mul_nonneg (sq_nonneg _) hx₀)).trans
-          (mul_le_mul_of_nonneg_left ((le_abs_self _).trans hx) ht.le))
-  -- Compare the two exponential moments using 1 - exp(-u) ≤ u for u ≥ 0.
+        exact (sub_le_self _ (mul_nonneg (sq_nonneg _) hx₀)).trans (hab x hx).1)
   have hloss : (∫ x, Real.exp (t * g x) ∂μ) -
       (∫ x, Real.exp (t * g x - t ^ 2 * k x) ∂μ) ≤
         (t ^ 2 * Real.exp (t * B)) * ∫ x, k x ∂μ := by
     rw [← integral_sub hp' hpen, ← integral_const_mul]
     apply integral_mono_ae (hp'.sub hpen) (hk.const_mul _)
     filter_upwards [hB, hk₀] with x hx hx₀
-    change Real.exp (t * g x) - Real.exp (t * g x - t ^ 2 * k x) ≤
-      (t ^ 2 * Real.exp (t * B)) * k x
-    rw [Real.exp_sub, div_eq_mul_inv, ← Real.exp_neg, ← mul_one_sub]
-    have hexp := Real.add_one_le_exp (-(t ^ 2 * k x))
     calc
       _ ≤ Real.exp (t * g x) * (t ^ 2 * k x) :=
-        mul_le_mul_of_nonneg_left (by linarith) (Real.exp_pos _).le
-      _ ≤ Real.exp (t * B) * (t ^ 2 * k x) :=
-        mul_le_mul_of_nonneg_right (hp x hx) (mul_nonneg (sq_nonneg t) hx₀)
+        (Real.exp_sub_exp_le_exp_mul_sub _ _).trans_eq (by rw [sub_sub_cancel])
+      _ ≤ Real.exp (t * B) * (t ^ 2 * k x) := mul_le_mul_of_nonneg_right
+        (Real.exp_le_exp.2 (hab x hx).1) (mul_nonneg (sq_nonneg t) hx₀)
       _ = _ := by ring
   have hmb : (∫ x, Real.exp (-(t * g x)) ∂μ) ≤ Real.exp (t * B) := by
     simpa only [integral_const, probReal_univ, one_smul] using
-      integral_mono_ae hm' (integrable_const (Real.exp (t * B))) (hB.mono hm)
-  have hmb₀ : 0 ≤ ∫ x, Real.exp (-(t * g x)) ∂μ := integral_nonneg fun _ => (Real.exp_pos _).le
+      integral_mono_ae hm' (integrable_const (Real.exp (t * B)))
+        (hB.mono fun x hx => Real.exp_le_exp.2 (hab x hx).2)
   have hk₁ : 0 ≤ ∫ x, k x ∂μ := integral_nonneg_of_ae hk₀
-  have hvar := variance_mul_sq_le_exp_mul_integral_mul_sub_one (MemLp.of_bound hg B hB) t hp' hm'
   apply le_of_mul_le_mul_left _ (show 0 < t ^ 2 by positivity)
   calc
-    t ^ 2 * Var[g; μ] ≤ _ := hvar
+    t ^ 2 * Var[g; μ] ≤ _ :=
+      variance_mul_sq_le_exp_mul_integral_mul_sub_one (MemLp.of_bound hg B hB) t hp' hm'
     _ ≤ ((∫ x, Real.exp (t * g x) ∂μ) - (∫ x, Real.exp (t * g x - t ^ 2 * k x) ∂μ)) *
         (∫ x, Real.exp (-(t * g x)) ∂μ) := by linarith only [hprod]
     _ ≤ ((t ^ 2 * Real.exp (t * B)) * ∫ x, k x ∂μ) * Real.exp (t * B) :=
-      mul_le_mul hloss hmb hmb₀ (by positivity)
+      mul_le_mul hloss hmb (integral_nonneg fun _ => (Real.exp_pos _).le) (by positivity)
     _ = t ^ 2 * (Real.exp (2 * t * B) * ∫ x, k x ∂μ) := by
-      rw [show 2 * t * B = t * B + t * B by ring, Real.exp_add]
-      ring
+      rw [mul_assoc 2, two_mul, Real.exp_add]; ring
 
 local notation "descentSup(" E ", " g ", " x ", " r ")" =>
   ⨆ h : {h : E // ‖h‖ ≤ r}, max (g x - g (x + (Subtype.val h))) 0 / ‖(Subtype.val h)‖
@@ -171,6 +158,39 @@ private theorem integral_exp_mul_integral_exp_le_one_of_midpoint_gap
       (hVm.mono_ac hG).exp.aestronglyMeasurable] at hi'
 
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The increment of an `A`-Lipschitz function, penalized by the square of its descending slope over
+steps of length at most `r`, is at most a quadratic when the factor `t` satisfies `t A < κ r / 2`:
+beyond the radius `r` the quadratic bounds the global Lipschitz estimate. -/
+private theorem mul_sub_sub_sq_mul_descentSup_le (hκ : 0 < κ) {A : ℝ≥0} {g : E → ℝ}
+    (hg : LipschitzWith A g) {r t : ℝ} (ht : 0 < t) (htA : t * (A : ℝ) < κ * r / 2)
+    (x y : E) :
+    t * (g x - g y) - t ^ 2 * (descentSup(E, g, x, r) ^ 2 / (2 * κ)) ≤ κ / 2 * ‖y - x‖ ^ 2 := by
+  by_cases hxy : ‖y - x‖ ≤ r
+  · have hlocal : g x - g y ≤ descentSup(E, g, x, r) * ‖y - x‖ := by
+      rcases eq_or_ne y x with rfl | hne
+      · simp
+      have h := le_ciSup (hg.bddAbove_range_max_sub_div_norm x r)
+        (⟨y - x, hxy⟩ : {h : E // ‖h‖ ≤ r})
+      simp only [add_sub_cancel] at h
+      exact (le_max_left _ _).trans ((div_le_iff₀ (norm_pos_iff.2 (sub_ne_zero.2 hne))).1 h)
+    refine (sub_le_sub_right (mul_le_mul_of_nonneg_left hlocal ht.le) _).trans ?_
+    generalize descentSup(E, g, x, r) = L
+    field_simp
+    nlinarith [sq_nonneg (t * L - κ * ‖y - x‖)]
+  · have hbound : g x - g y ≤ (A : ℝ) * ‖y - x‖ := by
+      rw [← dist_eq_norm, dist_comm]
+      exact (le_abs_self _).trans (by simpa only [Real.dist_eq] using hg.dist_le_mul x y)
+    have hh : t * (A : ℝ) ≤ κ / 2 * ‖y - x‖ := by
+      have := mul_le_mul_of_nonneg_left (lt_of_not_ge hxy).le (half_pos hκ).le
+      linarith only [htA, this]
+    calc
+      _ ≤ t * ((A : ℝ) * ‖y - x‖) := (sub_le_self _ (by positivity)).trans
+        (mul_le_mul_of_nonneg_left hbound ht.le)
+      _ = (t * (A : ℝ)) * ‖y - x‖ := by ring
+      _ ≤ _ := by simpa only [pow_two, mul_assoc] using
+        mul_le_mul_of_nonneg_right hh (norm_nonneg _)
+
 private theorem variance_le_integral_descentSup_sq
     (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
@@ -191,18 +211,6 @@ private theorem variance_le_integral_descentSup_sq
     exact div_le_div_of_nonneg_right
       (pow_le_pow_left₀ (hg.iSup_max_sub_div_norm_nonneg x hr.le)
         (hg.iSup_max_sub_div_norm_le x hr.le) 2) (by positivity)
-  have hbound (x y : E) : g x - g y ≤ (A : ℝ) * ‖y - x‖ := by
-    rw [← dist_eq_norm, dist_comm]
-    exact (le_abs_self _).trans (by simpa only [Real.dist_eq] using hg.dist_le_mul x y)
-  have hlocal (x y : E) (hy : ‖y - x‖ ≤ r) : g x - g y ≤ descentSup(E, g, x, r) * ‖y - x‖ := by
-    by_cases hxy : y = x
-    · simp [hxy]
-    have hd : 0 < ‖y - x‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hxy)
-    have h := le_ciSup (hg.bddAbove_range_max_sub_div_norm x r)
-      (⟨y - x, hy⟩ : {h : E // ‖h‖ ≤ r})
-    simp only [add_sub_cancel] at h
-    exact (le_max_left _ _).trans ((div_le_iff₀ hd).mp h)
-  -- At distances beyond the radius, the quadratic term bounds the global Lipschitz estimate.
   have hevent : ∀ᶠ t : ℝ in 𝓝[>] 0, t * (A : ℝ) < κ * r / 2 := by
     have hcont : Continuous fun t : ℝ => t * (A : ℝ) := continuous_id.mul continuous_const
     exact (hcont.continuousAt.eventually_lt continuousAt_const (by simpa using mul_pos hκ hr)
@@ -216,26 +224,7 @@ private theorem variance_le_integral_descentSup_sq
         simp only [Pi.sub_apply, Pi.neg_apply]
         rw [show t * g x - t ^ 2 * k x + -(t * g y) =
           t * (g x - g y) - t ^ 2 * k x by ring, ← norm_sub_rev]
-        by_cases hxy : ‖y - x‖ ≤ r
-        · let d := ‖y - x‖
-          let L := descentSup(E, g, x, r)
-          have hp : t * (g x - g y) ≤ t * (L * d) :=
-            mul_le_mul_of_nonneg_left (hlocal x y hxy) ht₀.le
-          refine (sub_le_sub_right hp _).trans ?_
-          change t * (L * d) - t ^ 2 * (L ^ 2 / (2 * κ)) ≤ κ / 2 * d ^ 2
-          field_simp
-          nlinarith [sq_nonneg (t * L - κ * d)]
-        · have hh : t * (A : ℝ) ≤ κ / 2 * ‖y - x‖ := by
-            calc
-              _ ≤ κ / 2 * r := by linarith only [htA]
-              _ ≤ _ := mul_le_mul_of_nonneg_left (lt_of_not_ge hxy).le (by positivity)
-          calc
-            _ ≤ t * ((A : ℝ) * ‖y - x‖) :=
-              (sub_le_self _ (mul_nonneg (sq_nonneg _) (hk₀ x))).trans
-                (mul_le_mul_of_nonneg_left (hbound x y) ht₀.le)
-            _ = (t * (A : ℝ)) * ‖y - x‖ := by ring
-            _ ≤ _ := by simpa only [pow_two, mul_assoc] using
-              mul_le_mul_of_nonneg_right hh (norm_nonneg _))
+        exact mul_sub_sub_sq_mul_descentSup_le hκ hg ht₀ htA x y)
     exact variance_le_mul_integral_of_integral_exp_sub_mul_le_one
       hg.continuous.measurable.aestronglyMeasurable hB hk (ae_of_all _ hk₀) ht₀ hprod
   have hlim : Tendsto (fun t : ℝ => Real.exp (2 * t * B) * ∫ x, k x ∂G)

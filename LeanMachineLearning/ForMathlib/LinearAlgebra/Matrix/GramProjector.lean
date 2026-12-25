@@ -162,6 +162,38 @@ theorem gramProjector_orthonormal_mul {n n' m : Type*} [Fintype n] [Fintype n'] 
 
 universe u
 
+/-- **The spectral theorem for an orthogonal projection matrix**: `P = U D Uᵀ` with `U` orthogonal
+and `D` diagonal with entries `0` and `1`, because `P` is idempotent. -/
+private theorem exists_eq_mul_diagonal_zero_one_mul_transpose {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {P : Matrix ι ι ℝ} (hP : IsStarProjection P) :
+    ∃ (U : Matrix ι ι ℝ) (d : ι → ℝ),
+      P = U * Matrix.diagonal d * Uᵀ ∧ Uᵀ * U = 1 ∧ ∀ k, d k = 0 ∨ d k = 1 := by
+  have hidem : P * P = P := ((isStarProjection_matrix_real_iff _).1 hP).2
+  have hH : P.IsHermitian := by
+    simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using hP.transpose_eq
+  obtain ⟨U, d, hspec, hUU⟩ : ∃ (U : Matrix ι ι ℝ) (d : ι → ℝ),
+      P = U * Matrix.diagonal d * Uᵀ ∧ Uᵀ * U = 1 := by
+    refine ⟨(hH.eigenvectorUnitary : Matrix ι ι ℝ), hH.eigenvalues, ?_, ?_⟩
+    · simpa [Unitary.conjStarAlgAut_apply, Function.comp_def, Matrix.star_eq_conjTranspose,
+        Matrix.conjTranspose_eq_transpose_of_trivial] using hH.spectral_theorem
+    · simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
+        Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.property
+  have hD : Uᵀ * P * U = Matrix.diagonal d := by
+    rw [hspec]
+    calc Uᵀ * (U * Matrix.diagonal d * Uᵀ) * U
+        = (Uᵀ * U) * Matrix.diagonal d * (Uᵀ * U) := by simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hUU, Matrix.one_mul, Matrix.mul_one]
+  have hDD : Matrix.diagonal d * Matrix.diagonal d = Matrix.diagonal d := by
+    calc _ = Uᵀ * P * (U * Uᵀ) * P * U := by rw [← hD]; simp only [Matrix.mul_assoc]
+      _ = Uᵀ * (P * P) * U := by
+        rw [mul_eq_one_comm.1 hUU, Matrix.mul_one]
+        simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hidem, hD]
+  refine ⟨U, d, hspec, hUU, fun k => ?_⟩
+  have := congrFun (congrFun hDD k) k
+  simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq] at this
+  exact (IsIdempotentElem.iff_eq_zero_or_one (p := d k)).1 this
+
 /-- **Orthogonal projections factor through orthonormal rows.** An orthogonal projection matrix
 `P` is `Oᵀ O` for a matrix `O` with orthonormal rows (`O Oᵀ = 1`), indexed by a type `κ` with
 `card κ = Tr P`.
@@ -173,35 +205,7 @@ theorem exists_orthonormal_rows_of_isStarProjection {ι : Type u} [Fintype ι]
     ∃ (κ : Type u) (_ : Fintype κ) (_ : DecidableEq κ) (O : Matrix κ ι ℝ),
       O * Oᵀ = 1 ∧ Oᵀ * O = P ∧ (Fintype.card κ : ℝ) = P.trace := by
   classical
-  have hidem : P * P = P := ((isStarProjection_matrix_real_iff _).1 hP).2
-  have hH : P.IsHermitian := by
-    simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using hP.transpose_eq
-  obtain ⟨U, d, hspec, hUU, hUU'⟩ : ∃ (U : Matrix ι ι ℝ) (d : ι → ℝ),
-      P = U * Matrix.diagonal d * Uᵀ ∧ Uᵀ * U = 1 ∧ U * Uᵀ = 1 := by
-    refine ⟨(hH.eigenvectorUnitary : Matrix ι ι ℝ), hH.eigenvalues, ?_, ?_, ?_⟩
-    · have := hH.spectral_theorem
-      simpa [Unitary.conjStarAlgAut_apply, Function.comp_def,
-        Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using this
-    · simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-        Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.property
-    · simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-        Unitary.mul_star_self_of_mem hH.eigenvectorUnitary.property
-  have hD : Uᵀ * P * U = Matrix.diagonal d := by
-    rw [hspec]
-    calc Uᵀ * (U * Matrix.diagonal d * Uᵀ) * U
-        = (Uᵀ * U) * Matrix.diagonal d * (Uᵀ * U) := by simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hUU, Matrix.one_mul, Matrix.mul_one]
-  have hDD : Matrix.diagonal d * Matrix.diagonal d = Matrix.diagonal d := by
-    calc _ = Uᵀ * P * (U * Uᵀ) * P * U := by rw [← hD]; simp only [Matrix.mul_assoc]
-      _ = Uᵀ * (P * P) * U := by rw [hUU', Matrix.mul_one]; simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hidem, hD]
-  have h01 : ∀ k, d k = 0 ∨ d k = 1 := fun k => by
-    have := congrFun (congrFun hDD k) k
-    simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq] at this
-    have h2 : d k * (d k - 1) = 0 := by linarith
-    rcases mul_eq_zero.mp h2 with h | h
-    · exact Or.inl h
-    · exact Or.inr (by linarith)
+  obtain ⟨U, d, hspec, hUU, h01⟩ := exists_eq_mul_diagonal_zero_one_mul_transpose hP
   have hsum : ∀ (f : ι → ℝ), ∑ s : {k // d k = 1}, f s.val = ∑ k, d k * f k := fun f => by
     rw [← Finset.sum_subtype (Finset.univ.filter fun k => d k = 1) (fun k => by simp) f,
       Finset.sum_filter]
@@ -230,7 +234,6 @@ theorem exists_orthonormal_rows_of_isStarProjection {ι : Type u} [Fintype ι]
     have := hsum (fun _ => (1 : ℝ))
     simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at this
     exact this
-
 
 /-- The row-space projector of a design `X` is `Xᵀ (X Xᵀ)⁻¹ X`. -/
 theorem gramProjector_transpose_eq {m n₀ : Type*} [Fintype m] [Fintype n₀] [DecidableEq m]

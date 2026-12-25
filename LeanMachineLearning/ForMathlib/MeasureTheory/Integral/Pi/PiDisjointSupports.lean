@@ -59,11 +59,8 @@ theorem integral_pi_prod_of_disjoint_supports {D V 𝕜 : Type*} [RCLike 𝕜] [
         Y v z = Y v (ext T fun i : T => z i) := by
       refine hY v hvW _ _ fun d hd => ?_
       simp [ext, hv hd]
-    have hprod : (fun z : ∀ d, α d => ∏ v ∈ insert w W, Y v z) =
-        fun z => Y w z * ∏ v ∈ W, Y v z := by
-      funext z
-      rw [Finset.prod_insert hw]
-    rw [hprod, Finset.prod_insert hw, ← ih (fun v hv u hu => hS v (hsub v hv) u (hsub u hu))
+    simp_rw [Finset.prod_insert hw]
+    rw [← ih (fun v hv u hu => hS v (hsub v hv) u (hsub u hu))
       (fun v hv => hYm v (hsub v hv)) (fun v hv => hY v (hsub v hv))]
     let T : Finset D := W.biUnion S
     have hdisj : Disjoint (S w) T := by

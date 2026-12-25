@@ -34,6 +34,8 @@ public section
 open Filter MeasureTheory ProbabilityTheory Topology
 open scoped NNReal
 
+open Matrix (normalizedGram normalizedGram_posSemidef)
+
 namespace NeuralNetwork.DeepLinear
 
 variable {A C I : Type*} [Fintype C] [Nonempty C] (Cw : ℝ≥0) (τ : C → A → A) {v : C → ℝ}

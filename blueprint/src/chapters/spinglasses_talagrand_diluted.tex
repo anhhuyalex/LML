@@ -919,7 +919,7 @@ any counts.
 
 \begin{lemma}[Algebra of the swaps]\label{lem:sg-tal:diluted-swap-algebra}
   \lean{SpinGlasses.piecewise_swap_apply_of_ne, SpinGlasses.piecewise_swap_piecewise_swap,
-    SpinGlasses.piecewise_swap_insert, SpinGlasses.piecewise_swap_update,
+    Finset.piecewise_insert, SpinGlasses.piecewise_swap_update,
     SpinGlasses.piecewise_swap_union, SpinGlasses.measurable_piecewise_swap,
     SpinGlasses.piEquivPiSubtypeProd_symm_piecewise_swap_fst,
     SpinGlasses.piEquivPiSubtypeProd_symm_swap_snd}
@@ -1034,10 +1034,10 @@ Let $|\theta(t;\cdot)|\le S(t)$, and put
 $S_{\mathrm{tot}}=\sum_C\sum_{k<r_C}S(t_{C,k})$ and $S_j=\sum_{C\ni j}\sum_{k<r_C}S(t_{C,k})$ for a
 site $j$. Let $\mathcal E=\exp\big(\sum_{\ell\in R}-H(\sigma^\ell)\big)$.
 \begin{enumerate}
-\item (Pointwise.) For a set $S$ of sites and $j\notin S$,
+\item (Pointwise.) For a set $S$ of sites and a site $j$,
   $\big|\mathcal E(T_S\sigma)-\mathcal E(T_{S\cup\{j\}}\sigma)\big|\le
   4S_j\,e^{4S_{\mathrm{tot}}}\,\mathcal E(\sigma)$.
-\item (Cavity average.) Let $A$ be a set of sites, $S$ a set of sites outside $A$ and $j\notin S$
+\item (Cavity average.) Let $A$ be a set of sites, $S$ a set of sites outside $A$ and $j$ a site
   outside $A$. Let $f,f'$ be measurable with $|f'|\le Qf$, $f'\circ T_S=f'$ and
   $f'\circ T_{S\cup\{j\}}=f'$, and let $f(\rho,\cdot)$ be integrable. Then
   \[
@@ -1048,6 +1048,7 @@ site $j$. Let $\mathcal E=\exp\big(\sum_{\ell\in R}-H(\sigma^\ell)\big)$.
 Neither bound depends on the number of replicas. In the Lean statement of (2), $f'$ takes values in a
 real normed space, $|\cdot|$ is its norm, $f'$ is strongly measurable and measurability of $f$ is not
 assumed beyond the integrability of $f(\rho,\cdot)$; for $\mathbb R$ this is the statement above.
+For $j\in S$ the left-hand sides are zero; the book has $j\notin S$.
 \end{lemma}
 
 \begin{proof}
@@ -2127,12 +2128,16 @@ $|bX|<1$ a.s.
 \end{remark}
 
 \begin{theorem}[Fresh clauses and sites under (6.117), for a fixed Gibbs weight]\label{lem:sg-tal:diluted-fresh-combination}
-  \lean{MeasureTheory.gibbsWeight_nonneg_sum_eq_one, MeasureTheory.log_sum_exp_add_sub,
+  \lean{MeasureTheory.sum_exp_div_sum_exp, MeasureTheory.log_sum_exp_add_sub,
     MeasureTheory.integral_log_sum_mul_exp_log_mul_product,
     MeasureTheory.abs_sum_mul_prod_le_prod, MeasureTheory.abs_sum_mul_mul_prod_erase_le_prod,
     Finset.abs_prod_le_prod, Weights.sum_mul_pos,
     MeasureTheory.abs_log_sum_mul_le, MeasureTheory.one_add_mul_sum_eq,
     MeasureTheory.integrable_log_one_add_mul_sum, MeasureTheory.measurePreserving_map_snd_prod,
+    MeasureTheory.integrable_log_one_add_mul_mul_prod_erase_sum,
+    SpinGlasses.ProductAssumptions.integral_log_sum_mul_exp_productTheta,
+    SpinGlasses.ProductAssumptions.integral_log_sum_mul_exp_productSite,
+    SpinGlasses.fresh_combination_log_sum_exp_le,
     MeasureTheory.integrable_log_one_add_mul_prod_sum, Finset.prod_sum_mul_eq_sum_prod_mul_prod,
     Finset.sum_prod_weights_eq_one, SpinGlasses.ProductAssumptions.of_averages,
     SpinGlasses.productTheta, SpinGlasses.productSite, SpinGlasses.ProductAssumptions,
@@ -2252,7 +2257,7 @@ the right-hand side to the book's $p(\gamma,\mu)$.
 
 \begin{theorem}[Theorem~6.5.1 in the interpolation presentation]\label{thm:sg-tal:diluted-franz-leone-formal}
   \lean{MeasureTheory.Measure.map_infinitePi_infinitePi_of_inj, SpinGlasses.siteFreeEnergy,
-    SpinGlasses.log_sum_exp_cloudEnergy_eq_sum, SpinGlasses.abs_log_sum_exp_range_le,
+    SpinGlasses.log_sum_exp_cloudEnergy_eq_sum,
     SpinGlasses.integrable_log_sum_exp_range, SpinGlasses.abs_integral_log_sum_exp_range_le,
     SpinGlasses.integral_log_sum_exp_cloudEnergy_zero, SpinGlasses.franzLeone_free_energy_le}
   \leanok
@@ -2292,6 +2297,7 @@ Theorem~\ref{thm:sg-tal:diluted-franz-leone-model} gives the statement for that 
   \lean{MeasureTheory.Measure.map_pi_prod_infinitePi_curry,
     MeasureTheory.integral_abs_log_sum_exp_cloudEnergy_le,
     MeasureTheory.integrable_log_sum_exp_cloudEnergy_prod, SpinGlasses.map_cloud_clauses_eq,
+    MeasureTheory.Measure.map_pi_prod_infinitePi_curry_of_injective,
     SpinGlasses.cloudEnergy_eq_dilutedEnergy, SpinGlasses.integral_log_sum_exp_cloudEnergy_one_eq,
     SpinGlasses.franzLeone_diluted_free_energy_le}
   \leanok
@@ -2311,10 +2317,10 @@ $l\binom{N-1}{p-1}=\gamma\ge0$. Under the hypotheses of Theorem~\ref{thm:sg-tal:
   \leanok
 The cloud of Theorem~\ref{thm:sg-tal:diluted-franz-leone-formal} at $t=1$ has site counts $\mathrm{Po}(0)$, hence zero almost surely, so its energy
 is \texttt{dilutedEnergy} of the pairs $(n_{\mathrm{inl}\,I},(\tau_{(\mathrm{inl}\,I,j)})_j)$. The law of these pairs is
-$\bigotimes_I(\mathrm{Po}(l)\otimes\nu^{\otimes\mathbb N})$: the counts are the left factor of the sum-type product
-(\texttt{measurePreserving\_sumPiEquivProdPi}), the marks are the restriction of an i.i.d.\ family along the injection
+$\bigotimes_I(\mathrm{Po}(l)\otimes\nu^{\otimes\mathbb N})$: the counts are the restriction of an independent family along the injection $I\mapsto\mathrm{inl}\,I$,
+the marks are the restriction of an i.i.d.\ family along the injection
 $(I,j)\mapsto(\mathrm{inl}\,I,j)$, and an independent pair of counts and an i.i.d.\ array regroups into the product of the laws
-$\mu\otimes\nu^{\otimes\mathbb N}$ (\texttt{map\_pi\_prod\_infinitePi\_curry}, by currying the array). The iterated integral over counts and marks is the
+$\mu\otimes\nu^{\otimes\mathbb N}$, by currying the array (\texttt{map\_pi\_prod\_infinitePi\_curry\_of\_injective}). The iterated integral over counts and marks is the
 integral for the product measure because $\log Z$ is integrable for it (\texttt{integrable\_log\_sum\_exp\_cloudEnergy\_prod}).
 \end{proof}
 
@@ -3060,8 +3066,7 @@ $\int Z_X/\int Z_X=1$.
     MeasureTheory.measurable_integral_pi_withDensity_ofReal,
     MeasureTheory.norm_normalizedProductAverage_sub_update_le,
     MeasureTheory.norm_normalizedProductAverage_sub_le,
-    SpinGlasses.measurable_snoc_pair,
-    SpinGlasses.measurable_cavityWeight, SpinGlasses.cavityWeight_le,
+    measurable_fin_snoc_pair, SpinGlasses.measurable_cavityWeight, SpinGlasses.cavityWeight_le,
     SpinGlasses.cavityWeight_update_le, SpinGlasses.norm_continuousSpinField_sub_le,
     SpinGlasses.continuousSpinField_mem, SpinGlasses.edist_continuousSpinField_le}
   \leanok
@@ -3817,6 +3822,8 @@ Couple $r\sim\mathrm{Po}(\gamma)$ with $r+r''$, $r''\sim\mathrm{Po}(\delta)$, wh
   \lean{SpinGlasses.removedSitesDensity, SpinGlasses.removedSitesDensity_eq_normalizedProductAverage,
     SpinGlasses.removedSitesDensity_mem, SpinGlasses.measurable_removedSitesDensity,
     SpinGlasses.removedSitesDensity_eq_labelled, SpinGlasses.sum_norm_removedSitesDensity_sub_le,
+    SpinGlasses.coeFn_marginalDensity_cavityDensity_labelled,
+    Real.sum_sum_exp_sub_one_mul_le,
     SpinGlasses.sum_edist_removedSitesDensity_le, SpinGlasses.sum_edist_removedSitesDensity_le_two,
     SpinGlasses.removedSiteWeight, SpinGlasses.labelledSiteWeight,
     SpinGlasses.marginalDensity_cavityDensity_pi_eq,
@@ -3824,7 +3831,7 @@ Couple $r\sim\mathrm{Po}(\gamma)$ with $r+r''$, $r''\sim\mathrm{Po}(\delta)$, wh
     SpinGlasses.map_pi_clauses_marginalDensity_cavityDensity_eq,
     SpinGlasses.transportCost_removedSitesDensity_le,
     MeasureTheory.integral_update_div_integral_integral_eq,
-    MeasureTheory.measurable_normalizedProductAverage_subtype,
+    MeasureTheory.measurable_normalizedProductAverage_subtype_of_pos,
     MeasureTheory.measurable_normalizedProductAverage_clipDensity,
     MeasureTheory.transportCost_map_prod_le_of_prod_weights_of_ae_mem}
   \leanok
@@ -3939,12 +3946,13 @@ Lean assumes: joint measurability of $\theta$, a measurable bound $S_\theta$ wit
     SpinGlasses.measurable_termsDensityField, SpinGlasses.measurable_termsDensityField_data,
     SpinGlasses.map_pi_termsDensityField_equiv, SpinGlasses.measurable_termsDensityField_group_data,
     SpinGlasses.map_pi_termsDensityField_group,
-    SpinGlasses.map_fieldAt_clip_eq_map_pi_termsDensityField,
+    SpinGlasses.map_fieldAt_clip_eq_map_pi_termsDensityField, SpinGlasses.termsDensityField_mem,
+    MeasureTheory.Measure.measurePreserving_infinitePi_prod_infinitePi_prefix,
     MeasureTheory.normalizedProductAverage_comp_injective}
   \leanok
   \uses{def:sg-tal:continuous-site-density, lem:sg-tal:continuous-fixed-points}
 \talsource{Section~6.3, (6.49)--(6.51) (Ising spins); Section~6.6, (6.137) (continuous spins); Section~6.4, the proof of Proposition~6.4.6 (6.92)--(6.95)}
-For a finite family $F$ of terms with parameters $t_j$ and cavity densities $X_{j,k}\in L^1(\eta)$, $j\in F$, $k<q$, let $\Phi_F(t,X)\in L^1(\eta)$ be the normalized average of $\exp\sum_{j\in F}\theta_{t_j}(\sigma_{j,0},\dots,\sigma_{j,q-1},\varepsilon)$ over the product of the densities $\mathrm{clip}(X_{j,k})$ (clipping retracts $L^1$ onto the set $\mathcal D$ of probability densities). Then $\Phi_F$ is jointly measurable; it does not depend on the enumeration of $F$; it only sees an injective selection of the coordinates (the unselected densities integrate out); and for independent groups of terms (disjoint blocks of coordinates) the fields are independent with the law of $\Phi$ of one term. The field $\mathrm{fieldAt}$ of $T_\gamma$ with $r$ terms is $\Phi_{\{0,\dots,r-1\}}$ up to clipping, so the law of $T_\gamma\mu$ is the law of $\Phi$ for a Poisson number of i.i.d. terms.
+For a finite family $F$ of terms with parameters $t_j$ and cavity densities $X_{j,k}\in L^1(\eta)$, $j\in F$, $k<q$, let $\Phi_F(t,X)\in L^1(\eta)$ be the normalized average of $\exp\sum_{j\in F}\theta_{t_j}(\sigma_{j,0},\dots,\sigma_{j,q-1},\varepsilon)$ over the product of the densities $\mathrm{clip}(X_{j,k})$ (clipping retracts $L^1$ onto the set $\mathcal D$ of probability densities); the terms are jointly measurable and bounded above, $\theta_t\le S_t$. Then $\Phi_F(t,X)\in\mathcal D$ and $\Phi_F$ is jointly measurable; it does not depend on the enumeration of $F$; it only sees an injective selection of the coordinates (the unselected densities integrate out); and for independent groups of terms (disjoint blocks of coordinates) the fields are independent with the law of $\Phi$ of one term. The field $\mathrm{fieldAt}$ of $T_\gamma$ with $r$ terms is $\Phi_{\{0,\dots,r-1\}}$ up to clipping, so the law of $T_\gamma\mu$ is the law of $\Phi$ for a Poisson number of i.i.d. terms.
 \end{lemma}
 
 \begin{proof}
@@ -4048,7 +4056,7 @@ The Gibbs densities, the operator $T_\gamma$ and the cost $c$ depend on the mark
 \begin{theorem}[Talagrand Theorem~6.6.8 (6.165): the one-site densities under (6.151)]\label{thm:sg-tal:continuous-thm-6-6-8-rate}
   \lean{SpinGlasses.exists_coupling_siteDensities_le_div_of_slot_invariant,
     SpinGlasses.exists_coupling_siteDensities_le_div,
-    SpinGlasses.sixteen_mul_mul_le_mul_pow_three_mul_add_pow_three, SpinGlasses.le_two_mul_of_succ_eq_add_mul,
+    SpinGlasses.sixteen_mul_mul_le_mul_pow_three_mul_add_pow_three, Real.le_two_mul_of_succ_eq_add_mul,
     MeasurableSpace.CountablyGenerated.iSup, MeasurableSpace.CountablyGenerated.pi}
   \leanok
   \uses{thm:sg-tal:continuous-solution, thm:sg-tal:continuous-solution-law}
@@ -4082,6 +4090,11 @@ the cost is at most $2k\le4pk^3/N$ (diameter $2$ of $\mathcal D$, \texttt{contin
   \lean{SpinGlasses.dilutedJointDensity, SpinGlasses.integrable_dilutedJointDensity,
     SpinGlasses.map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity,
     SpinGlasses.exists_coupling_dilutedJointDensity_le_add,
+    SpinGlasses.toL1_dilutedJointDensity_mem,
+    SpinGlasses.norm_toL1_dilutedJointDensity_sub_lpPiProduct,
+    SpinGlasses.integral_abs_dilutedJointDensity_sub_prod_marginals_unary,
+    SpinGlasses.exists_integral_abs_dilutedJointDensity_sub_prod_marginals_le_div,
+    SpinGlasses.exists_coupling_dilutedJointDensity_of_siteDensities,
     SpinGlasses.marginalProductBound_le_cube_div,
     SpinGlasses.exists_coupling_dilutedJointDensity_le_div_of_slot_invariant,
     SpinGlasses.exists_coupling_dilutedJointDensity_le_div,
@@ -4201,9 +4214,9 @@ of the triangle inequalities of the coordinates.
 \end{proof}
 
 \begin{lemma}[Removing $k$ sites: counting]\label{lem:sg-tal:replica-symmetric-choose}
-  \lean{Nat.choose_le_choose_sub_add_mul_choose, SpinGlasses.mul_sub_le_mul_mul_of_choose,
+  \lean{Nat.choose_le_choose_sub_add_mul_choose, Nat.mul_sub_le_mul_mul_of_choose,
     SpinGlasses.cavity_rates_spec,
-    SpinGlasses.mul_choose_sub_choose_le}
+    Nat.mul_choose_sub_choose_le}
   \leanok
 \talsource{Section~6.4, (6.71), (6.74)--(6.76); Exercise~6.2.3}
 For natural numbers $M,q,k$, $\binom Mq\le\binom{M-k}q+k\binom{M-1}{q-1}$. Consequently, in the
@@ -4322,7 +4335,7 @@ $\gamma^2\le\gamma+\gamma^3$, and $m^3\le8k^3\gamma^3$. Add.
 \end{proof}
 
 \begin{theorem}[The induction (6.99) of Theorem~6.4.1, conditional on the cavity estimate (6.97)]\label{thm:sg-tal:replica-symmetric-induction}
-  \lean{SpinGlasses.le_of_succ_eq_add_mul, SpinGlasses.cost_le_of_poisson_recursion,
+  \lean{Real.le_of_succ_eq_add_mul, SpinGlasses.cost_le_of_poisson_recursion,
     SpinGlasses.cost_le_of_poisson_recursion_of_le_half, SpinGlasses.two_mul_le_cube_mul_div,
     SpinGlasses.two_mul_mul_add_cube_mul_div_le, SpinGlasses.mul_poisson_mean_le,
     ProbabilityTheory.norm_integral_poissonMeasure_le_of_norm_le_add_cube}
@@ -4688,7 +4701,7 @@ twice with the cost that is $0$ on the graph of the restriction and $\infty$ els
 
 \begin{lemma}[The law of the magnetizations $v_\ell$ of the removed sites]\label{lem:sg-tal:replica-symmetric-law-v}
   \lean{SpinGlasses.map_pi_clauses_split, SpinGlasses.map_tilted_dilutedEnergy_eq_spinLaw,
-    SpinGlasses.abs_integral_units_le_one, SpinGlasses.abs_integral_tilted_dilutedEnergy_le_one,
+    MeasureTheory.abs_integral_units_cast_le, SpinGlasses.abs_integral_tilted_dilutedEnergy_le_one,
     SpinGlasses.map_pi_clauses_cavityRatio_eq}
   \leanok
   \uses{lem:sg-tal:replica-symmetric-spin-law, lem:sg-tal:replica-symmetric-cavity-ratio}
@@ -4842,7 +4855,7 @@ The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (d
   \leanok
   \uses{lem:sg-tal:replica-symmetric-choose, lem:sg-tal:replica-symmetric-rare-event}
 \talsource{Section~6.4, Proposition~6.4.6, (6.93), the computation of $\gamma'$ and (6.75)}
-(i) The clauses meeting $A$ in exactly the site $\ell$ number $\binom{N-k}{q}$, one for each $q$-set of sites outside $A$; for different $\ell$ these sets of clauses are disjoint. (ii) With $n_I\sim\mathrm{Po}(\lambda)$ independent over the clauses meeting $A$, the counts $r^\circ_\ell(n)=\sum_{I\cap A=\{\ell\}}n_I$ are independent $\mathrm{Po}(\gamma')$, $\gamma'=\lambda\binom{N-k}{q}$, and the product $T_{\gamma'}\mu^{\otimes k}$ is the law of the independent fields with $r^\circ_\ell(n)$ terms and independent arrays. (iii) The law of $w$ under the disorder of the clauses meeting $A$ and $Y\sim\mu^{\otimes}$ is the mixture over the counts $n$ of the law of $w(n,\tau,Y)$, and $\Omega$ only depends on the counts. (iv) For $1\le k\le N$, $N\ge2$: $N(\binom{N-1}{q}-\binom{N-k}{q})\le2kq\binom{N-1}{q}$, that is $\gamma-\gamma'\le2kq\gamma/N$.
+(i) The clauses meeting $A$ in exactly the site $\ell$ number $\binom{N-k}{q}$, one for each $q$-set of sites outside $A$; for different $\ell$ these sets of clauses are disjoint. (ii) With $n_I\sim\mathrm{Po}(\lambda)$ independent over the clauses meeting $A$, the counts $r^\circ_\ell(n)=\sum_{I\cap A=\{\ell\}}n_I$ are independent $\mathrm{Po}(\gamma')$, $\gamma'=\lambda\binom{N-k}{q}$, and the product $T_{\gamma'}\mu^{\otimes k}$ is the law of the independent fields with $r^\circ_\ell(n)$ terms and independent arrays. (iii) The law of $w$ under the disorder of the clauses meeting $A$ and $Y\sim\mu^{\otimes}$ is the mixture over the counts $n$ of the law of $w(n,\tau,Y)$, and $\Omega$ only depends on the counts. (iv) For $k\ge1$ and $N\ge2$, with $N-k$ read as $0$ when $k>N$: $N(\binom{N-1}{q}-\binom{N-k}{q})\le2kq\binom{N-1}{q}$, that is $\gamma-\gamma'\le2kq\gamma/N$.
 \end{lemma}
 
 \begin{proof}
@@ -5043,7 +5056,7 @@ Severity: false as printed (missing hypothesis).
     SpinGlasses.tilted_pi_dilutedEnergy_unary, SpinGlasses.dilutedCavityField_zero,
     SpinGlasses.integral_tilted_dilutedEnergy_unary, SpinGlasses.measurable_dilutedCavityField_zero,
     SpinGlasses.dilutedFieldOperator_zero, SpinGlasses.magnetizationLaw_unary,
-    SpinGlasses.replicaSymmetricCost_unary, SpinGlasses.le_of_succ_eq_add_mul,
+    SpinGlasses.replicaSymmetricCost_unary, Real.le_of_succ_eq_add_mul,
     SpinGlasses.gibbsSiteDensity_unary, SpinGlasses.siteDensityLaw_unary,
     SpinGlasses.continuousSpinCost_unary, SpinGlasses.exists_coupling_siteDensities_unary,
     MeasureTheory.Measure.map_prod_prod_comp_fst, MeasureTheory.transportCost_self_of_diag,
@@ -5207,7 +5220,7 @@ and the book omits; the constant is then uniform in $\gamma\le\gamma_0$ because 
   \lean{MeasureTheory.enorm_integral_sub_le_transportCost_of_lipschitzOn,
     MeasureTheory.Measure.pi_map_comp_of_injective, sum_prod_mul_mem_Icc, abs_sum_prod_mul_sub_le,
     MeasureTheory.integral_tilted_pi_uniformOn_eq_sum, MeasureTheory.integral_mem_Icc_exp_of_bounds,
-    MeasureTheory.abs_log_integral_le_of_bounds, SpinGlasses.integral_diag_clause_eq,
+    MeasureTheory.abs_log_integral_exp_le_of_ae_abs_le, SpinGlasses.integral_diag_clause_eq,
     SpinGlasses.integral_abs_clause_gibbs_sub_diag_le,
     SpinGlasses.abs_integral_log_hypercube_sub_le_of_transportCost,
     SpinGlasses.abs_integral_log_clause_gibbs_sub_le, SpinGlasses.integrable_integral_log_average_hypercube,
@@ -5389,6 +5402,7 @@ and use $\sum_I\lambda=\gamma$.
 
 \begin{theorem}[Uniform mixed-rate increment]\label{thm:sg-tal:pressure-mixed-rate-increment}
 \lean{SpinGlasses.exists_uniform_dilutedPressure_cavity_and_increment_le,
+    SpinGlasses.exists_uniform_dilutedPressure_cavity_le,
   SpinGlasses.exists_uniform_abs_dilutedPressure_cavity_sub_le_of_slot_invariant}
 \leanok
 \uses{thm:sg-tal:pressure-cavity-observable,thm:sg-tal:pressure-cavity-pressure-term,
@@ -5635,14 +5649,15 @@ Take the density $Y$ of Lemma~\ref{lem:sg-tal:convex-site-density}; it is a prob
 \end{proof}
 
 \begin{theorem}[Lemma 6.7.3]\label{thm:sg-tal:convex-site-moment}
-  \lean{SpinGlasses.exists_integral_integral_exp_mul_abs_le, SpinGlasses.card_filter_mem_clause_le,
+  \lean{SpinGlasses.exists_integral_integral_exp_mul_abs_le,
+    SpinGlasses.exists_integral_integral_abs_apply_le, SpinGlasses.card_filter_mem_clause_le,
     ProbabilityTheory.integrable_and_integral_pow_sum_pi_poissonMeasure_prod,
     ProbabilityTheory.integrable_and_integral_prod_pow_pi_poissonMeasure_prod}
   \leanok
   \uses{lem:sg-tal:convex-site-moment-fixed}
 \talsource{Section~6.7, Lemma~6.7.3, (6.174)}
 Let $w>0$, $A\ge0$, $\gamma_0\in\mathbb R$ and $a\ge0$. There is $K$ depending on $w,A,\gamma_0,a$ only such that for every finite linearly ordered site set $\iota$ with $N=|\iota|$, every $p$, every jointly measurable family of non positive $A$-Lipschitz terms $\theta_t$, every probability measure $\nu$ on the parameter space and every rate $\lambda\ge0$ with $\lambda\binom{N-1}{p-1}\le\gamma_0$, the map $\omega\mapsto\langle e^{a|\sigma_i|}\rangle_\omega$ is integrable for the disorder law $\bigotimes_I(\mathrm{Po}(\lambda)\otimes\nu^{\otimes\mathbb N})$ and
-$\mathrm E\langle e^{a|\sigma_i|}\rangle\le K$ for every site $i$.
+$\mathrm E\langle e^{a|\sigma_i|}\rangle\le K$ for every site $i$. In particular $\mathrm E\langle|\sigma_i|\rangle\le K$ (from $a=1$ and $|x|\le e^{|x|}$).
 \end{theorem}
 
 \begin{proof}
@@ -5910,7 +5925,8 @@ Apply Theorem~\ref{thm:sg-tal:convex-gibbs-mean-fluctuation} with $\nu_\omega$ t
 
 \begin{theorem}[One-site exponential moment of a tilted Gibbs measure, Lemma 6.7.3 for (6.185)]\label{thm:sg-tal:convex-replica-site-moment}
   \lean{MeasureTheory.exists_integral_exp_mul_abs_pi_tilted_le,
-    SpinGlasses.abs_sum_prod_update_sub_le, SpinGlasses.exists_integral_exp_mul_abs_replica_tilted_le}
+    MeasureTheory.exists_integral_exp_mul_abs_pi_pi_tilted_le, Finset.sum_apply_update_update_sub,
+    SpinGlasses.sum_dilutedEnergy_add_mul_sum_prod_le, SpinGlasses.abs_sum_prod_update_sub_le, SpinGlasses.exists_integral_exp_mul_abs_replica_tilted_le}
   \leanok
   \uses{lem:sg-tal:convex-pi-site-density, thm:sg-tal:convex-log-lipschitz-density}
 \talsource{Section~6.7, end of the proof of Lemma~6.7.7, source line 15445}
@@ -5942,6 +5958,7 @@ For fixed $\sigma$ the second moment of a compound Poisson sum is $\lambda\mathr
     SpinGlasses.replicaEnergy_update_eq_add, SpinGlasses.sq_replicaFreeEnergy_update_sub_le,
     SpinGlasses.sq_sum_replica_theta_le, SpinGlasses.memLp_clauseEnergy,
     SpinGlasses.lintegral_ofReal_integral_sq_clauseEnergy_le,
+    SpinGlasses.integrable_and_integral_integral_sq_clauseEnergy_le,
     SpinGlasses.exists_integral_sq_replica_tilted_le,
     SpinGlasses.integral_sq_replicaFreeEnergy_update_sub_le,
     SpinGlasses.sum_integral_sq_update_le,
@@ -5961,7 +5978,8 @@ Let $\theta_t\le0$ be measurable in $(t,s)$ with $|\theta_t(s)-\theta_t(s')|\le 
 
 \begin{theorem}[The fluctuation (4.138) of the free energy of the diluted model]\label{thm:sg-tal:convex-free-energy-fluctuation}
   \lean{SpinGlasses.exists_integral_sq_sub_integral_replicaFreeEnergy_le,
-    SpinGlasses.measurable_replicaFreeEnergy, SpinGlasses.abs_replicaFreeEnergy_le}
+    SpinGlasses.measurable_replicaFreeEnergy, SpinGlasses.abs_replicaFreeEnergy_le,
+    SpinGlasses.choose_mul_add_sq_le}
   \leanok
   \uses{thm:sg-tal:convex-efron-stein, thm:sg-tal:convex-clause-energy-bound}
 \talsource{Section~6.7, proof of Lemma~6.7.7, (4.138), (6.187)--(6.193), source lines 15366--15445}
@@ -6049,20 +6067,17 @@ W(\mu,\nu)\le\sum_i\delta_i\bigl(\mu(P_i)+\nu(P_i)\bigr)+D\sum_i\bigl(\mu(P_i)-\
 \end{proof}
 
 \begin{theorem}[Weak convergence implies convergence of the transport cost; tight families are compact for $W$]\label{thm:sg-tal:tail-weak-limit}
-  \lean{MeasureTheory.frontier_subset_iUnion_frontier_of_pattern,
-    MeasureTheory.exists_null_frontier_partition,
-    MeasureTheory.eventually_transportCost_edist_le,
+  \lean{MeasureTheory.eventually_transportCost_edist_le,
     MeasureTheory.tendsto_transportCost_edist_of_tendsto,
     MeasureTheory.exists_tendsto_transportCost_subseq}
   \leanok
-  \uses{lem:sg-tal:tail-partition}
 \talsource{Section~6.7, proof of Theorem~6.7.13, first sentence (source lines 15830--15834)}
-Let $Y$ be a Polish metric space with $\mathrm{edist}\le D<\infty$. If $\mu_i\to\nu$ weakly (probability measures, $\nu$ tight) then $W(\mu_i,\nu)\to0$. A sequence of probability measures $\mu_n$ such that for every $\varepsilon>0$ one compact set carries all but $\varepsilon$ of the mass of every $\mu_n$ has a subsequence converging weakly and for $W$ to a probability measure.
+Let $Y$ be a separable metric space with $\mathrm{edist}\le D<\infty$. If $\mu_i\to\nu$ weakly (probability measures) then $W(\mu_i,\nu)\to0$, and for every $x>0$ eventually $W(\mu_i,\nu)\le x(2+3D)$. A sequence of probability measures $\mu_n$ such that for every $\varepsilon>0$ one compact set carries all but $\varepsilon$ of the mass of every $\mu_n$ has a subsequence converging weakly and for $W$ to a probability measure.
 \end{theorem}
 
 \begin{proof}
   \leanok
-1. Given $x>0$ choose a compact $K$ with $\nu(K^c)<x$, cover it by finitely many balls of radius $x/2$ with centers $y_j$, and for each $j$ a radius $r_j\in(x/2,x)$ with $\nu(\partial B(y_j,r_j))=0$ (Mathlib's \texttt{exists\_null\_frontier\_thickening}: only countably many radii carry mass on their sphere). The pieces $B_j\setminus\bigcup_{k<j}B_k$ and the remainder have $\nu$-null frontiers (the frontier of a set defined by the membership in finitely many open sets lies in the union of their frontiers: if $x$ is in no such frontier, the pattern of memberships is locally constant at $x$). 2. By the portmanteau theorem the masses of the pieces converge, so eventually the mass of the remainder is $<x$ and $\sum(\mu_i(P_j)-\nu(P_j))<x$; Lemma~\ref{lem:sg-tal:tail-partition} with $\delta_j=x$ (and $D$ for the remainder) gives $W(\mu_i,\nu)\le x(2+3D)$. 3. For the second statement apply Prokhorov's theorem (Mathlib: the closure of a tight set is compact, hence sequentially compact in the metrizable space of probability measures); the limit is tight on a Polish space, and step~2 applies.
+1. The first statement is a case of a theorem of Tau Ceti (\texttt{tendsto\_transportCost\_of\_tendsto\_probabilityMeasure}): on a separable space, if a cost $c$ is bounded, and for every $\varepsilon>0$ there is $\delta>0$ such that $c(x,y)\le\varepsilon$ whenever $\mathrm{edist}(x,y)<\delta$, then the transport cost of $c$ between $\mu_i$ and $\nu$ tends to $0$ when $\mu_i\to\nu$ weakly. The cost $c=\mathrm{edist}$ is bounded by $D$ and satisfies the condition with $\delta=\varepsilon$. Tau Ceti proves the theorem by moving the mass cell by cell along a finite partition whose cells have small diameter, except for one cell of small $\nu$-mass; the boundaries of the cells are $\nu$-null, so the masses of the cells converge by the portmanteau theorem. The small last cell comes from separability, not from a compact set, so $\nu$ need not be tight. 2. The bound $x(2+3D)$ is positive, so $W(\mu_i,\nu)$ is eventually below it; for $D=\infty$ the bound is infinite and there is nothing to prove. 3. For the second statement apply Prokhorov's theorem (Mathlib: the closure of a tight set is compact, hence sequentially compact in the metrizable space of probability measures) to obtain a weakly convergent subsequence, and step~1 to this subsequence.
 \end{proof}
 
 \begin{theorem}[Tight measures are determined by moments of a separating family]\label{thm:sg-tal:tail-ext-moments}
@@ -6269,7 +6284,7 @@ then $W(\mu_N,T(\mu_N))\to0$ for the transport cost of the $L^1(\eta)$ distance.
 
 \emph{(2) Which hypotheses are needed.} The finite diameter is needed for ``weak convergence implies convergence of $W$'' (it is false for heavy tails); continuity of $T$ is used once (step 3); the separation of points is used for $\nu=T\nu$; tightness of $(\mu_N)$ for the subsequence.
 
-\emph{(3) Shorter, stronger or supplied arguments.} (a) \emph{Finding: ``tight, and consequently compact for the transportation-cost distance'' hides a step.} Tightness gives weak compactness (Prokhorov); the passage to the transport cost needs the boundedness of the distance on $\mathcal D$ ($\|X-Y\|_1\le2$) and a proof that weak convergence implies convergence of $W$ there. Lean supplies it (Theorem~\ref{thm:sg-tal:tail-weak-limit}: partition into balls with null frontiers, portmanteau, a coupling by pieces). (b) \emph{Finding: the closing argument (6.225)--(6.226) needs a countable family and a density statement.} The book represents $\|Y-Y_k\|_1$ as $\max$ of $|\int fY-\int fY_k|$ over continuous $|f|\le1$ and approximates a $1$-Lipschitz $[0,1]$-valued $\varphi$ by functions of the type (6.226) as a pointwise limit; this requires a countable family of $f$'s that determines the $L^1$ norm (a Lusin-type density argument). Lean uses instead the Stone--Weierstrass theorem on the compact sets of a tightness bound, with polynomials clamped to $[-1,1]$ so that their bound does not depend on the compact set; equal moments then give equal integrals of every bounded continuous function (Theorem~\ref{thm:sg-tal:tail-ext-moments}). (c) The book's ``approximating a function on a bounded set by a polynomial'' for $F$ is the same Weierstrass step, applied once on the range of $\psi$. (d) \emph{Finding: $T$ must be defined on all probability measures.} The book says ``we leave it to the reader to define $T(\nu)$ for any probability measure $\nu$ on $\mathcal D$ and to show that the operator $T$ is continuous for $d$''; the Lean operator \texttt{continuousSpinOperator} is defined for every measure and is $\gamma(p-1)\int2Se^{2S}d\nu$-Lipschitz for $W$ on measures concentrated on $\mathcal D$ with no hypothesis (6.52).
+\emph{(3) Shorter, stronger or supplied arguments.} (a) \emph{Finding: ``tight, and consequently compact for the transportation-cost distance'' hides a step.} Tightness gives weak compactness (Prokhorov); the passage to the transport cost needs the boundedness of the distance on $\mathcal D$ ($\|X-Y\|_1\le2$) and a proof that weak convergence implies convergence of $W$ there. Lean supplies it (Theorem~\ref{thm:sg-tal:tail-weak-limit}, from Tau Ceti's theorem on bounded costs along weakly convergent sequences). (b) \emph{Finding: the closing argument (6.225)--(6.226) needs a countable family and a density statement.} The book represents $\|Y-Y_k\|_1$ as $\max$ of $|\int fY-\int fY_k|$ over continuous $|f|\le1$ and approximates a $1$-Lipschitz $[0,1]$-valued $\varphi$ by functions of the type (6.226) as a pointwise limit; this requires a countable family of $f$'s that determines the $L^1$ norm (a Lusin-type density argument). Lean uses instead the Stone--Weierstrass theorem on the compact sets of a tightness bound, with polynomials clamped to $[-1,1]$ so that their bound does not depend on the compact set; equal moments then give equal integrals of every bounded continuous function (Theorem~\ref{thm:sg-tal:tail-ext-moments}). (c) The book's ``approximating a function on a bounded set by a polynomial'' for $F$ is the same Weierstrass step, applied once on the range of $\psi$. (d) \emph{Finding: $T$ must be defined on all probability measures.} The book says ``we leave it to the reader to define $T(\nu)$ for any probability measure $\nu$ on $\mathcal D$ and to show that the operator $T$ is continuous for $d$''; the Lean operator \texttt{continuousSpinOperator} is defined for every measure and is $\gamma(p-1)\int2Se^{2S}d\nu$-Lipschitz for $W$ on measures concentrated on $\mathcal D$ with no hypothesis (6.52).
 
 \emph{(4) Differences recorded.} (a) weak-to-$W$ convergence supplied; (b) Stone--Weierstrass with clamping replaces (6.226); (c) one-step polynomial approximation; (d) $T$ Lipschitz on all measures concentrated on $\mathcal D$. Lemma 6.7.15 is Lemma~\ref{lem:sg-tal:tail-6715}; Lemma 6.7.16 and the instantiation to $\mathcal D\subset L^1(\eta)$ are Lemma~\ref{lem:sg-tal:tail-6716} and Theorem~\ref{thm:sg-tal:tail-6713-model} (remark~\ref{rem:sg-tal:tail-6716}).
 \end{remark}
@@ -6285,7 +6300,7 @@ then $W(\mu_N,T(\mu_N))\to0$ for the transport cost of the $L^1(\eta)$ distance.
     SpinGlasses.exists_integral_integral_exp_abs_le,
     SpinGlasses.abs_coupledAverage_sub_coupledAverage_le,
     SpinGlasses.abs_decoupledAverage_sub_decoupledAverage_le,
-    exists_mul_exp_neg_le,
+    Finset.abs_inv_card_pow_mul_sum_sub_le, exists_mul_exp_neg_le,
     SpinGlasses.exists_abs_coupledAverage_sub_decoupledAverage_le,
     MeasureTheory.abs_integral_apply_integral_sub_le,
     MeasureTheory.abs_integral_apply_integral_sub_le_of_tail,
@@ -6506,7 +6521,7 @@ where $\Omega$ is the event that some clause through $a$ carries two terms, or t
     SpinGlasses.MarkLawSymmetric.tendsto_integral_coupledAt_cloud_sub_decoupledAt,
     SpinGlasses.MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud,
     SpinGlasses.exists_injective_of_nonempty_embedding,
-    ProbabilityTheory.integral_integral_sub_nat,
+    MeasureTheory.integral_integral_sub_of_forall_norm_le,
     Continuous.exists_abs_le_of_forall_abs_le}
   \leanok
   \uses{lem:sg-tal:convex-cavity-cloud, thm:sg-tal:convex-spin-independence-symmetric}
@@ -6539,7 +6554,7 @@ where $\langle\cdot\rangle_{\mathbf X}$ is the decoupled average of Theorem~6.7.
     SpinGlasses.integral_pi_dilutedGibbs_pos_and_abs_le, SpinGlasses.abs_decoupledAt_le_of_ratio,
     SpinGlasses.abs_decoupledAt_prod_div_add_sub_le,
     SpinGlasses.abs_integral_decoupledAt_prod_div_add_sub_le,
-    ProbabilityTheory.abs_integral_integral_sub_nat_le,
+    MeasureTheory.norm_integral_integral_sub_le_mul_of_forall_norm_sub_le,
     SpinGlasses.integral_mul_exp_cloud_pos_and_abs_le,
     SpinGlasses.integral_mul_exp_cavityLaw_pos_and_abs_le,
     SpinGlasses.decoupledAt_cloud_eq_integral_prod,
@@ -6571,10 +6586,11 @@ where $\langle\cdot\rangle$ is the Gibbs average of the system of the sites othe
     ProbabilityTheory.norm_integral_poissonMeasure_sub_le,
     SpinGlasses.card_clause_not_disjoint_singleton, SpinGlasses.measurable_cloudWeight,
     SpinGlasses.integral_pi_dilutedGibbs_cloud_eq,
-    SpinGlasses.measurable_prod_integral_mul_normalizedProductAverage,
-    SpinGlasses.decoupledAt_cloud_eq_integral_fieldAt,
-    SpinGlasses.abs_prod_integral_mul_le_one,
-    SpinGlasses.abs_prod_integral_mul_normalizedProductAverage_le_one,
+    SpinGlasses.integral_pi_dilutedGibbs_cloud_div_eq, MeasureTheory.integral_pi_option_comp_some,
+    MeasureTheory.continuous_prod_integral_mul, MeasureTheory.abs_prod_integral_mul_le_one,
+    SpinGlasses.decoupledAt_cloud_eq_integral_termsDensityField,
+    SpinGlasses.isProbabilityMeasure_siteLaw, SpinGlasses.siteLaw_setOf_ae_nonneg_integral_eq_one,
+    ProbabilityTheory.tendsto_integral_poissonMeasure_sub_of_tendsto,
     SpinGlasses.integral_continuousSpinOperator_prod_eq,
     SpinGlasses.MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOperator}
   \leanok
@@ -6589,7 +6605,7 @@ where $\varepsilon=\sigma_{a_N}$ and $T_\gamma$ is the operator of (6.137) with 
 
 \begin{proof}
   \leanok
-(1) Apply the general form of Lemma~\ref{lem:sg-tal:convex-lemma-6711} to $\varphi_\emptyset=1$ and $\varphi_s(x,\varepsilon)=f_s(\varepsilon)$; a convergent rate is bounded, which gives the bound $\gamma_0$ it needs. The cavity mean minus $D_N=\mathrm E_{r\sim\mathrm{Po}(|C_{a_N}|\lambda_N)}\mathrm E_{u\sim\nu^r}\mathrm E\prod_s\langle U_s\rangle_{\mathbf X}/\langle U_\emptyset\rangle_{\mathbf X}$ tends to $0$. (2) For fixed $r$ and marks $u$, the slot $\emptyset$ does not enter $U_s(y)=\mathrm{Av}\,f_s(\varepsilon)\exp\sum_{k<r}\theta_{u_k}(y_{k,1},\dots,y_{k,q},\varepsilon)$ and integrates out (\texttt{integral\_pi\_option\_mul}); under the decoupled Gibbs measures the spins $y_{k,l}$ at $b$ are independent with the Gibbs densities $X_{k,l}$ of their slots (\texttt{map\_tilted\_dilutedEnergy\_eq\_withDensity}); Fubini in $\varepsilon$ gives $\langle U_s\rangle_{\mathbf X}=\int f_s(\varepsilon)\langle\exp\sum_k\theta_{u_k}(\sigma_{k,\cdot},\varepsilon)\rangle_X\,d\eta(\varepsilon)$ (\texttt{integral\_pi\_dilutedGibbs\_cloud\_eq}), so the ratio is $\int f_sY\,d\eta$ with $Y$ the field (6.137) of the $r$ terms, and the $X_{k,l}$ are i.i.d.\ with law $\mu_N$ (\texttt{decoupledAt\_cloud\_eq\_integral\_fieldAt}). (3) The moment of $T_\gamma(\mu_N)$ is the same Poisson mixture with $\mathrm{Po}(\gamma)$: the infinite families of marks and densities reduce to their first $r$ and $r\times q$ coordinates (\texttt{integral\_continuousSpinOperator\_prod\_eq}). (4) Both mixtures integrate the same function $\Phi_N(r)$ with $|\Phi_N|\le1$, and $|C_{a_N}|=\binom{|\iota_N|-1}{q}$ (\texttt{card\_clauses\_not\_disjoint\_singleton}); coupling $\mathrm{Po}(a+d)$ with $\mathrm{Po}(a)+\mathrm{Po}(d)$ gives $|\int g\,d\mathrm{Po}(a)-\int g\,d\mathrm{Po}(b)|\le2\sup|g|\,|a-b|$ (\texttt{abs\_integral\_poissonMeasure\_sub\_le}), so $|D_N-\int\Phi_N\,d\mathrm{Po}(\gamma)|\le2|\lambda_N\binom{|\iota_N|-1}{q}-\gamma|\to0$.
+(1) Apply the general form of Lemma~\ref{lem:sg-tal:convex-lemma-6711} to $\varphi_\emptyset=1$ and $\varphi_s(x,\varepsilon)=f_s(\varepsilon)$; a convergent rate is bounded, which gives the bound $\gamma_0$ it needs. The cavity mean minus $D_N=\mathrm E_{r\sim\mathrm{Po}(|C_{a_N}|\lambda_N)}\mathrm E_{u\sim\nu^r}\mathrm E\prod_s\langle U_s\rangle_{\mathbf X}/\langle U_\emptyset\rangle_{\mathbf X}$ tends to $0$. (2) For fixed $r$ and marks $u$, the slot $\emptyset$ does not enter $U_s(y)=\mathrm{Av}\,f_s(\varepsilon)\exp\sum_{k<r}\theta_{u_k}(y_{k,1},\dots,y_{k,q},\varepsilon)$ and integrates out (\texttt{integral\_pi\_option\_comp\_some}); under the decoupled Gibbs measures the spins $y_{k,l}$ at $b$ are independent with the Gibbs densities $X_{k,l}$ of their slots (\texttt{map\_tilted\_dilutedEnergy\_eq\_withDensity}); Fubini in $\varepsilon$ gives $\langle U_s\rangle_{\mathbf X}=\int f_s(\varepsilon)\langle\exp\sum_k\theta_{u_k}(\sigma_{k,\cdot},\varepsilon)\rangle_X\,d\eta(\varepsilon)$ (\texttt{integral\_pi\_dilutedGibbs\_cloud\_eq}), so the ratio is $\int f_sY\,d\eta$ with $Y$ the field (6.137) of the $r$ terms (\texttt{integral\_pi\_dilutedGibbs\_cloud\_div\_eq}), and the $X_{k,l}$ are i.i.d.\ with law $\mu_N$ (\texttt{decoupledAt\_cloud\_eq\_integral\_termsDensityField}). (3) The moment of $T_\gamma(\mu_N)$ is the same Poisson mixture with $\mathrm{Po}(\gamma)$: the infinite families of marks and densities reduce to their first $r$ and $r\times q$ coordinates (\texttt{integral\_continuousSpinOperator\_prod\_eq}, for any probability law of the spins and marks bounded above). (4) Both mixtures integrate the same function $\Phi_N(r)$ with $|\Phi_N|\le1$, and $|C_{a_N}|=\binom{|\iota_N|-1}{q}$ (\texttt{card\_clause\_not\_disjoint\_singleton}); coupling $\mathrm{Po}(a+d)$ with $\mathrm{Po}(a)+\mathrm{Po}(d)$ gives $|\int g\,d\mathrm{Po}(a)-\int g\,d\mathrm{Po}(b)|\le2\sup|g|\,|a-b|$ (\texttt{norm\_integral\_poissonMeasure\_sub\_le}), so $|D_N-\int\Phi_N\,d\mathrm{Po}(\gamma)|\le2|\lambda_N\binom{|\iota_N|-1}{q}-\gamma|\to0$.
 \end{proof}
 
 \begin{remark}[Comparison with the book: Lemma 6.7.12]\label{rem:sg-tal:convex-comparison-6712}
@@ -6616,6 +6632,7 @@ Let $e:\kappa\to\kappa'$ be an order isomorphism of finite linearly ordered sets
 
 \begin{theorem}[Theorem 6.7.9 (6.203)--(6.204); Theorem 6.7.13 for the Gaussian spin law]\label{thm:sg-tal:convex-theorem-679}
   \lean{SpinGlasses.tendsto_mul_choose_succ, SpinGlasses.orderIsoWithTopNeTop,
+    SpinGlasses.integral_prod_integral_tilted_eq_siteLaw,
     SpinGlasses.MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator,
     SpinGlasses.MarkLawSymmetric.tendsto_transportCost_continuousSpinOperator_siteLaw,
     SpinGlasses.siteLaw_comp_marks, SpinGlasses.exists_canonical_concaveLipschitzMarks,
@@ -6633,7 +6650,7 @@ and the transport-cost distance between $\mu_N$ and $T(\mu_N)$ tends to $0$.
 
 \begin{proof}
   \leanok
-(1) Add a cavity site: $\iota_N$ is, through $i\mapsto i$, order isomorphic to the sites other than $\top$ of $\iota_N\cup\{\top\}$ (\texttt{orderIsoWithTopNeTop}), so by Lemma~\ref{lem:sg-tal:convex-site-law-order-iso} $\mu_N$ is the law of the density of $\sigma_{i_N}$ in the system of the sites other than the cavity site $\top$ of the larger system. (2) The larger system has $|\iota_N|+1$ sites and $\lambda_N\binom{|\iota_N|}{q}=\lambda_N\binom{|\iota_N|-1}{q}\,|\iota_N|/(|\iota_N|-q)\to\gamma$ (\texttt{tendsto\_mul\_choose\_succ}). (3) Lemma~\ref{lem:sg-tal:convex-lemma-6711} with $b=i_N$ gives $\mathrm E\prod_s\langle f_s(\sigma_{b})\mathrm{Av}\mathcal E\rangle/\langle\mathrm{Av}\mathcal E\rangle-\mathrm E\prod_s\langle f_s(\sigma_b)\rangle\to0$; the exchange (6.208) (Lemma~\ref{lem:sg-tal:convex-cavity-ratio-exchange}) replaces $\sigma_b$ by $\varepsilon$ in the first term; Lemma~\ref{lem:sg-tal:convex-lemma-6712} compares the result with the moment of $T(\mu_N)$. (4) $\langle f_s(\sigma_b)\rangle=\int f_sY_b\,d\eta$ with $Y_b$ the Gibbs density of $\sigma_b$ (\texttt{integral\_mul\_gibbsSiteDensity}), so $\mathrm E\prod_s\langle f_s(\sigma_b)\rangle$ is the moment of $\mu_N$. Writing the list product as a product over $\mathrm{Fin}\,n$ gives the first claim. (5) The convergent rate is bounded, and the number of clauses through $i_N$ is $\binom{|\iota_N|-1}{q}$ (\texttt{card\_clauses\_not\_disjoint\_singleton}); with the first claim as the hypothesis (6.204), Theorem~\ref{thm:sg-tal:tail-6713-model} gives the second. (6) \emph{Function law form.} The marks lie in the set of concave, $A$-Lipschitz, nonpositive functions, which is closed under the slot permutations; on this canonical model with the law $\nu\circ\theta^{-1}$ the law invariance gives the coupling form (\texttt{markLawSymmetric\_subtype}), and $\mu_N$ and $T_\gamma(\mu_N)$ are unchanged by the relabelling $t\mapsto\theta_t$ (\texttt{siteLaw\_comp\_marks}, \texttt{continuousSpinOperator\_comp\_marks}, which need only the upper bound $\theta\le0$), so steps (1)--(5) apply there (\texttt{exists\_canonical\_concaveLipschitzMarks}).
+(1) Add a cavity site: $\iota_N$ is, through $i\mapsto i$, order isomorphic to the sites other than $\top$ of $\iota_N\cup\{\top\}$ (\texttt{orderIsoWithTopNeTop}), so by Lemma~\ref{lem:sg-tal:convex-site-law-order-iso} $\mu_N$ is the law of the density of $\sigma_{i_N}$ in the system of the sites other than the cavity site $\top$ of the larger system. (2) The larger system has $|\iota_N|+1$ sites and $\lambda_N\binom{|\iota_N|}{q}=\lambda_N\binom{|\iota_N|-1}{q}\,|\iota_N|/(|\iota_N|-q)\to\gamma$ (\texttt{tendsto\_mul\_choose\_succ}). (3) Lemma~\ref{lem:sg-tal:convex-lemma-6711} with $b=i_N$ gives $\mathrm E\prod_s\langle f_s(\sigma_{b})\mathrm{Av}\mathcal E\rangle/\langle\mathrm{Av}\mathcal E\rangle-\mathrm E\prod_s\langle f_s(\sigma_b)\rangle\to0$; the exchange (6.208) (Lemma~\ref{lem:sg-tal:convex-cavity-ratio-exchange}) replaces $\sigma_b$ by $\varepsilon$ in the first term; Lemma~\ref{lem:sg-tal:convex-lemma-6712} compares the result with the moment of $T(\mu_N)$. (4) $\langle f_s(\sigma_b)\rangle=\int f_sY_b\,d\eta$ with $Y_b$ the Gibbs density of $\sigma_b$ (\texttt{integral\_mul\_gibbsSiteDensity}), so $\mathrm E\prod_s\langle f_s(\sigma_b)\rangle$ is the moment of $\mu_N$ (\texttt{integral\_prod\_integral\_tilted\_eq\_siteLaw}). Writing the list product as a product over $\mathrm{Fin}\,n$ gives the first claim. (5) The convergent rate is bounded, and the number of clauses through $i_N$ is $\binom{|\iota_N|-1}{q}$ (\texttt{card\_clauses\_not\_disjoint\_singleton}); with the first claim as the hypothesis (6.204), Theorem~\ref{thm:sg-tal:tail-6713-model} gives the second. (6) \emph{Function law form.} The marks lie in the set of concave, $A$-Lipschitz, nonpositive functions, which is closed under the slot permutations; on this canonical model with the law $\nu\circ\theta^{-1}$ the law invariance gives the coupling form (\texttt{markLawSymmetric\_subtype}), and $\mu_N$ and $T_\gamma(\mu_N)$ are unchanged by the relabelling $t\mapsto\theta_t$ (\texttt{siteLaw\_comp\_marks}, \texttt{continuousSpinOperator\_comp\_marks}, which need only the upper bound $\theta\le0$), so steps (1)--(5) apply there (\texttt{exists\_canonical\_concaveLipschitzMarks}).
 \end{proof}
 
 \begin{remark}[Comparison with the book: Theorem 6.7.9]\label{rem:sg-tal:convex-comparison-679}

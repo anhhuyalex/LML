@@ -92,8 +92,10 @@ lemma numMultiIndices_eq_card_piAntidiag (d r : ℕ) :
 
 /-- There are `C(d + r, r)` monomials of degree at most `r` in `d` variables. -/
 theorem numMultiIndices_eq_choose (d r : ℕ) : numMultiIndices d r = (d + r).choose r := by
-  rw [numMultiIndices_eq_card_piAntidiag, ← map_sym_eq_piAntidiag, card_map, sym_univ, card_univ,
-    Sym.card_sym_eq_choose, Fintype.card_fin]
+  have h : numMultiIndices d r = Fintype.card (Sym (Fin (d + 1)) r) := by
+    rw [numMultiIndices_eq_card_piAntidiag, ← map_sym_eq_piAntidiag, card_map, sym_univ]
+    exact card_univ
+  rw [h, Sym.card_sym_eq_choose, Fintype.card_fin]
   congr 1
   omega
 
@@ -219,8 +221,11 @@ lemma univariateBump_partition (s : ℕ) (hs : 0 < s) (z : ℝ)
   have h0 : 0 ≤ s * z := mul_nonneg hs'.le hz.1
   have h1 : s * z ≤ 1 := (le_div_iff₀' hs').1 hz.2
   have e : (s : ℝ) * (z - 1 / s) = s * z - 1 := by field_simp
-  rw [univariateBump_eq, univariateBump_eq, e, abs_of_nonneg h0, abs_of_nonpos (by linarith),
-    max_eq_left (by linarith), max_eq_left (by linarith)]
+  have h2 : univariateBump s z = 1 - s * z := by
+    rw [univariateBump_eq, abs_of_nonneg h0, max_eq_left (by linarith)]
+  have h3 : univariateBump s (z - 1 / s) = 1 - -(s * z - 1) := by
+    rw [univariateBump_eq, e, abs_of_nonpos (by linarith), max_eq_left (by linarith)]
+  rw [h2, h3]
   ring
 
 /-- The identity with `z + 1/s`, which the notes have at the end of the proof of Lemma 5.5, fails
@@ -341,9 +346,15 @@ theorem partitionOfUnity_approx (k d s : ℕ) (hs : 0 < s) (x : Fin d → ℝ)
 
 theorem card_uniformGrid {d s : ℕ} (hs : 0 < s) : #(uniformGrid d s) = (s + 1) ^ d := by
   have hs' : (s : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
-  rw [uniformGrid_def, Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    Finset.card_image_of_injective _ fun a b h => by exact_mod_cast (div_left_inj₀ hs').1 h,
-    card_range]
+  have hcard : #((range (s + 1)).image fun k : ℕ => (k : ℝ) / s) = s + 1 := by
+    rw [Finset.card_image_of_injective _ fun a b h => by exact_mod_cast (div_left_inj₀ hs').1 h,
+      card_range]
+  simp [uniformGrid_def, Fintype.card_piFinset, hcard]
+
+/-- The number of nodes of `(s + 1) ^ d` parallel copies of a network. -/
+private lemma sum_map_card_uniformGrid_mul {d s : ℕ} (hs : 0 < s) (l : List ℕ) :
+    (l.map (Fintype.card (uniformGrid d s) * ·)).sum = (s + 1) ^ d * l.sum := by
+  rw [List.sum_map_mul_left, List.map_id'' fun _ => rfl, Fintype.card_coe, card_uniformGrid hs]
 
 /-- **Lemma 5.5(3)**, the size. The approximate partition of unity is computed by a ReLU network
 with `(k + 1) (d - 1) + 1` hidden layers and `(s + 1) ^ d (3 d + (k + 1) (d - 1) (d + 16) / 2)`
@@ -365,8 +376,7 @@ theorem partitionOfUnity_network_size (k d s : ℕ) (hs : 0 < s) :
     hP.comp (IsReLUNetwork.of_layer (hA v) hB)
   refine ⟨_, _, key.affine_comp (A := fun z v => z (v, 0)) fun v => .apply _, by simp [hlen],
     ?_, fun x v => ?_⟩
-  · rw [List.sum_map_mul_left, List.map_id'' fun _ => rfl, Fintype.card_coe, card_uniformGrid hs,
-      ← hsum]
+  · rw [sum_map_card_uniformGrid_mul hs, ← hsum]
     simp
     ring
   · have e (j : Fin d) : NeuralNetwork.relu (s * (x j - v.val j) + ![1, 0, -1] (0 : Fin 3)) -
@@ -423,7 +433,9 @@ theorem taylor_degree_source_counterexample : ∃ (g : ℝ → ℝ) (M : ℝ), C
     ?_⟩
   · rw [abs_of_nonneg (h01 x).1]
     linarith [(h01 x).2]
-  · rw [hd, abs_div, abs_mul, abs_of_pos (by linarith : 0 < a), abs_two]
+  · have e : |a * Real.cos (a * x) / 2| = a * |Real.cos (a * x)| / 2 := by
+      rw [abs_div, abs_mul, abs_of_pos (by linarith : 0 < a), abs_two]
+    rw [hd, e]
     have := Real.abs_cos_le_one (a * x)
     gcongr
     nlinarith
@@ -566,8 +578,11 @@ lemma abs_sum_cellCoeff_mul_sub_le (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ
     have ht := hg.1.abs_sum_iteratedFDeriv_sub_le (hg.2 r le_rfl) (fun i => v i - 1 / s)
       (y := fun i => x i - (v i - 1 / s)) fun j => (cellInput_inr hs (hne j)).2
     have e : (fun i => v i - 1 / (s : ℝ)) + (fun i => x i - (v i - 1 / s)) = x := by ext; simp
-    rw [e, Fintype.card_fin, mul_div_assoc', div_pow, ← mul_div_assoc, div_div,
-      mul_comm (_ ^ r : ℝ), mul_comm (d : ℝ)] at ht
+    have hb : M * (Fintype.card (Fin d) * (2 / s : ℝ)) ^ r / r.factorial =
+        M * (2 * d) ^ r / (r.factorial * s ^ r) := by
+      rw [Fintype.card_fin, mul_div_assoc', div_pow, mul_comm (d : ℝ)]
+      field_simp
+    rw [e, hb] at ht
     convert ht using 4 with n _
     rw [ContinuousMultilinearMap.apply_const_eq_sum_pi_single, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
@@ -653,8 +668,7 @@ theorem sobolevBallApprox (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (F
     (A := fun z (_ : Fin 1) => ∑ v, z (v, 0)) fun _ => .sum fun v _ => .apply _
   obtain ⟨N, hN, hNe⟩ := isReLUNetwork_iff.1 key
   refine ⟨N, by simp [hN, hlen], ?_, fun x hx => ?_⟩
-  · rw [hN, List.sum_map_mul_left, List.map_id'' fun _ => rfl, Fintype.card_coe,
-      card_uniformGrid hs, ← hsum]
+  · rw [hN, sum_map_card_uniformGrid_mul hs, ← hsum]
     ring
   have hM : 0 ≤ M := (abs_nonneg _).trans (hg.2 0 (Nat.zero_le _) Fin.elim0 0)
   obtain ⟨hone, U, hU, hcardU, hout⟩ := sum_prod_univariateBump hs hx
@@ -678,8 +692,11 @@ theorem sobolevBallApprox (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (F
   simp only [hFx]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun v _ =>
     abs_sum_cellCoeff_mul_sub_le k hs hg v x).trans ?_)
-  rw [Finset.sum_add_distrib, ← Finset.sum_mul U fun v => ∏ j, univariateBump s (x j - v j), hsumU,
-    one_mul, add_comm, Finset.sum_const, nsmul_eq_mul]
+  have hsplit (A B : ℝ) :
+      ∑ v ∈ U, (A + (∏ j, univariateBump s (x j - v j)) * B) = B + #U * A := by
+    rw [Finset.sum_add_distrib, ← Finset.sum_mul, hsumU]
+    simp [add_comm]
+  rw [hsplit]
   gcongr
   exact_mod_cast hcardU
 

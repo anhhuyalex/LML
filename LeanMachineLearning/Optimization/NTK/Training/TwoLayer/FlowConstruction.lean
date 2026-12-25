@@ -102,19 +102,11 @@ theorem locallyLipschitz_neg_gradient_mseLoss_netFromParams (φ : ℝ → ℝ) (
           (fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α) := fun i α => by
     simp only [dotProduct_eq_sum]
     exact locallyLipschitz_finset_sum _ fun j _ => locallyLipschitz_mul_const _ (hproj _)
-  have hφpre : ∀ (i : Fin n) (α : Fin m), LocallyLipschitz
-      (fun θ : EuclideanSpace ℝ (Fin (n * d + n)) =>
-          φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α)) :=
-    fun i α => hφL.comp (hpre i α)
-  have hdφpre : ∀ (i : Fin n) (α : Fin m), LocallyLipschitz
-      (fun θ : EuclideanSpace ℝ (Fin (n * d + n)) =>
-          deriv φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α)) :=
-    fun i α => hdφL.comp (hpre i α)
   have hnet : ∀ α : Fin m, LocallyLipschitz
       (fun θ : EuclideanSpace ℝ (Fin (n * d + n)) => netFromParams φ n d (X α) θ) := fun α => by
     simp only [netFromParams_eq_normalized_sum]
     exact locallyLipschitz_const_mul _ (locallyLipschitz_finset_sum _ fun i _ =>
-      locallyLipschitz_mul_real (hproj _) (hφpre i α))
+      locallyLipschitz_mul_real (hproj _) (hφL.comp (hpre i α)))
   have hres : ∀ α : Fin m, LocallyLipschitz
       (fun θ : EuclideanSpace ℝ (Fin (n * d + n)) => netFromParams φ n d (X α) θ - y α) :=
     fun α => by
@@ -138,25 +130,19 @@ theorem locallyLipschitz_neg_gradient_mseLoss_netFromParams (φ : ℝ → ℝ) (
         packParams_apply_idxW _ _ i j
       simp only [this]
       exact locallyLipschitz_mul_const _ (locallyLipschitz_mul_real
-        (locallyLipschitz_const_mul _ (hproj (paramIndexEquiv n d (Sum.inr i)))) (hdφpre i α))
+        (locallyLipschitz_const_mul _ (hproj (paramIndexEquiv n d (Sum.inr i))))
+          (hdφL.comp (hpre i α)))
     · have : ∀ θ : EuclideanSpace ℝ (Fin (n * d + n)),
           gradParams φ n d (X α) θ ((paramIndexEquiv n d) (Sum.inr i)) =
             (n : ℝ)⁻¹.sqrt * φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α) :=
                 fun θ => packParams_apply_idxA _ _ i
       simp only [this]
-      exact locallyLipschitz_const_mul _ (hφpre i α)
+      exact locallyLipschitz_const_mul _ (hφL.comp (hpre i α))
   exact (locallyLipschitz_const_mul _ (locallyLipschitz_finset_sum _ fun α _ =>
     locallyLipschitz_mul_real (hres α) (hg α))).neg
 
 section APriori
 variable {φ : ℝ → ℝ} {C₁ C₂ : ℝ}
-
-private lemma flow_sqrt_inv_nat_mul_nat (hn : 0 < n) :
-    ((n : ℝ)⁻¹).sqrt * (n : ℝ) = Real.sqrt (n : ℝ) := by
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [Real.sqrt_inv]
-  field_simp
-  exact (Real.sq_sqrt hn'.le).symm
 
 /-- **Linear growth of the output Jacobian.** For a smooth activation the Frobenius norm of the
 output Jacobian grows at most linearly in the parameter norm: `‖J(θ)‖ ≤ c₀ + c₁ ‖θ‖`, with constants
@@ -166,170 +152,58 @@ private lemma exists_jacobian_linear_bound (hact : SmoothActivation φ C₁ C₂
     (X : Fin m → Fin d → ℝ) :
     ∃ c₀ c₁ : ℝ, 0 ≤ c₀ ∧ 0 ≤ c₁ ∧ ∀ θ : EuclideanSpace ℝ (Fin (n * d + n)),
       ‖outputJacobian (netFromParams φ n d) X θ‖ ≤ c₀ + c₁ * ‖θ‖ := by
-  obtain ⟨hC₁0, -, hφ_lip, -⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
-    hact.deriv_lip hact.differentiable
-  set S : Fin m → ℝ := fun α => ∑ j : Fin d, X α j ^ 2 with hS
+  have hC₁0 : 0 ≤ C₁ := (abs_nonneg _).trans (hact.deriv_bdd 0)
+  set S : Fin m → ℝ := fun α => ∑ j : Fin d, X α j ^ 2
   have hS0 : ∀ α, 0 ≤ S α := fun α => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hS : 0 ≤ 3 * C₁ ^ 2 * ∑ α : Fin m, S α :=
+    mul_nonneg (by positivity) (Finset.sum_nonneg fun α _ => hS0 α)
   refine ⟨Real.sqrt (2 * m * φ 0 ^ 2), Real.sqrt (3 * C₁ ^ 2 * ∑ α : Fin m, S α),
     Real.sqrt_nonneg _, Real.sqrt_nonneg _, fun θ => ?_⟩
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have hblock : ∀ i : Fin n, (∑ j : Fin d, θ (paramIndexEquiv n d (Sum.inl (i, j))) ^ 2) +
-      θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 ≤ ‖θ‖ ^ 2 :=
-    fun i => by
-      rw [← norm_sq_restrictCoords_neuronCoords]
-      exact pow_le_pow_left₀ (norm_nonneg _) (norm_restrictCoords_neuronCoords_le i θ) 2
-  -- per-entry bound
-  have hentry : ∀ (α : Fin m) (i : Fin n),
+  -- bound for one neuron and one input
+  have hentry (α : Fin m) (i : Fin n) :
       (∑ j : Fin d, gradW φ n d (X α) θ i j ^ 2) + gradA φ n d (X α) θ i ^ 2 ≤
         (n : ℝ)⁻¹ * (2 * φ 0 ^ 2 + 3 * C₁ ^ 2 * S α * ‖θ‖ ^ 2) := by
-    intro α i
-    refine (neuron_block_energy_le φ hact.deriv_bdd hn θ i (X α)).trans ?_
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    set u := (fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α with hu
-    have hφu : φ u ^ 2 ≤ 2 * φ 0 ^ 2 + 2 * (C₁ ^ 2 * u ^ 2) := by
-      have h1 : |φ u| ≤ |φ 0| + C₁ * |u| := by
-        have := hφ_lip u 0
-        rw [sub_zero] at this
-        calc |φ u| ≤ |φ 0| + |φ u - φ 0| := by
-              have := abs_sub_abs_le_abs_sub (φ u) (φ 0)
-              linarith [abs_sub_comm (φ u) (φ 0)]
-          _ ≤ _ := by linarith
-      have h2 := add_sq_le (a := |φ 0|) (b := C₁ * |u|)
-      calc φ u ^ 2 = |φ u| ^ 2 := (sq_abs _).symm
-        _ ≤ (|φ 0| + C₁ * |u|) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
-        _ ≤ 2 * (|φ 0| ^ 2 + (C₁ * |u|) ^ 2) := h2
-        _ = _ := by rw [sq_abs, mul_pow, sq_abs]; ring
-    have hucs : u ^ 2 ≤ (∑ j : Fin d, θ (paramIndexEquiv n d (Sum.inl (i, j))) ^ 2) * S α :=
-        sq_dotProduct_le _ _
-    have hw : (∑ j : Fin d, θ (paramIndexEquiv n d (Sum.inl (i, j))) ^ 2) ≤ ‖θ‖ ^ 2 := by
-      have := hblock i
-      nlinarith [sq_nonneg (θ (paramIndexEquiv n d (Sum.inr i)))]
-    have ha : θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 ≤ ‖θ‖ ^ 2 := by
-      have := hblock i
-      nlinarith [Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) =>
-          sq_nonneg (θ (paramIndexEquiv n d (Sum.inl (i, j))))]
-    have hSα := hS0 α
-    have hC := sq_nonneg C₁
-    have hu2 : u ^ 2 ≤ ‖θ‖ ^ 2 * S α :=
-      hucs.trans (mul_le_mul_of_nonneg_right hw hSα)
-    have hun : θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 = θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 :=
-        rfl
-    rw [hun]
-    nlinarith [mul_le_mul_of_nonneg_left hu2 hC, mul_le_mul_of_nonneg_left ha
-      (mul_nonneg hC hSα)]
+    refine (neuron_block_energy_le φ hact.deriv_bdd θ i (X α)).trans
+      (mul_le_mul_of_nonneg_left ?_ (by positivity))
+    have hblock := pow_le_pow_left₀ (norm_nonneg _) (norm_restrictCoords_neuronCoords_le i θ) 2
+    rw [norm_sq_restrictCoords_neuronCoords] at hblock
+    have hu := (sq_dotProduct_le (fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) (X α)).trans
+      (mul_le_mul_of_nonneg_right (le_of_add_le_of_nonneg_left hblock (sq_nonneg _)) (hS0 α))
+    have ha := le_of_add_le_of_nonneg_right hblock (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+    set u := (fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α
+    have hφu : φ u ^ 2 ≤ 2 * (φ 0 ^ 2 + C₁ ^ 2 * u ^ 2) := by
+      have h := (pow_le_pow_left₀ (abs_nonneg _) (activation_growth hact u) 2).trans add_sq_le
+      rwa [sq_abs, sq_abs, mul_pow, sq_abs] at h
+    calc _ ≤ 2 * (φ 0 ^ 2 + C₁ ^ 2 * (‖θ‖ ^ 2 * S α)) + ‖θ‖ ^ 2 * C₁ ^ 2 * S α := by
+          have := hS0 α
+          gcongr
+          exact hφu.trans (by gcongr)
+      _ = _ := by ring
   have hsq : ‖outputJacobian (netFromParams φ n d) X θ‖ ^ 2 ≤
       2 * m * φ 0 ^ 2 + 3 * C₁ ^ 2 * (∑ α : Fin m, S α) * ‖θ‖ ^ 2 := by
     rw [outputJacobian_netFromParams_frobenius_norm_sq φ n d m X θ
       (fun _ _ => hact.differentiable.differentiableAt)]
-    have hreg : (∑ α : Fin m, ∑ i : Fin n, ∑ j : Fin d, gradW φ n d (X α) θ i j ^ 2) +
-        ∑ α : Fin m, ∑ i : Fin n, gradA φ n d (X α) θ i ^ 2 =
-        ∑ α : Fin m, ∑ i : Fin n, ((∑ j : Fin d, gradW φ n d (X α) θ i j ^ 2) +
-          gradA φ n d (X α) θ i ^ 2) := by
-      simp only [Finset.sum_add_distrib]
-    rw [hreg]
-    calc _ ≤ ∑ α : Fin m, ∑ i : Fin n, (n : ℝ)⁻¹ * (2 * φ 0 ^ 2 + 3 * C₁ ^ 2 * S α * ‖θ‖ ^ 2) :=
-          Finset.sum_le_sum fun α _ => Finset.sum_le_sum fun i _ => hentry α i
-      _ = ∑ α : Fin m, (2 * φ 0 ^ 2 + 3 * C₁ ^ 2 * S α * ‖θ‖ ^ 2) := by
-          refine Finset.sum_congr rfl fun α _ => ?_
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-            ← mul_assoc, mul_inv_cancel₀ hn'.ne', one_mul]
-      _ = _ := by
-          rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-            nsmul_eq_mul, ← Finset.sum_mul, ← Finset.mul_sum]
-          ring
-  have hnn : 0 ≤ 2 * (m : ℝ) * φ 0 ^ 2 := by positivity
-  have hnn' : 0 ≤ 3 * C₁ ^ 2 * (∑ α : Fin m, S α) := by
-    have : 0 ≤ ∑ α : Fin m, S α := Finset.sum_nonneg fun α _ => hS0 α
-    positivity
-  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  calc ‖outputJacobian (netFromParams φ n d) X θ‖ ^ 2
-      ≤ 2 * m * φ 0 ^ 2 + 3 * C₁ ^ 2 * (∑ α : Fin m, S α) * ‖θ‖ ^ 2 := hsq
-    _ ≤ (Real.sqrt (2 * m * φ 0 ^ 2) +
-          Real.sqrt (3 * C₁ ^ 2 * ∑ α : Fin m, S α) * ‖θ‖) ^ 2 := by
-        rw [add_sq, mul_pow, Real.sq_sqrt hnn, Real.sq_sqrt hnn']
-        nlinarith [mul_nonneg (mul_nonneg (Real.sqrt_nonneg (2 * (m : ℝ) * φ 0 ^ 2))
-          (Real.sqrt_nonneg (3 * C₁ ^ 2 * ∑ α : Fin m, S α))) (norm_nonneg θ)]
+    simp_rw [← Finset.sum_add_distrib]
+    refine (Finset.sum_le_sum fun α _ => Finset.sum_le_sum fun i _ => hentry α i).trans_eq ?_
+    have hn' : (n : ℝ) ≠ 0 := by positivity
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+      mul_inv_cancel_left₀ hn', Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum]
+    ring
+  refine (Real.le_sqrt_of_sq_le hsq).trans ((Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩))
+  rw [add_sq, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt hS]
+  linarith [show 0 ≤ 2 * Real.sqrt (2 * m * φ 0 ^ 2) *
+    (Real.sqrt (3 * C₁ ^ 2 * ∑ α : Fin m, S α) * ‖θ‖) by positivity]
 
-/-- **The training residual is bounded on bounded parameter sets.** For a smooth activation
-(linear growth) and fixed width, `‖r(θ)‖ ≤ B` whenever `‖θ‖ ≤ ρ`. -/
-private lemma exists_residual_bound (hact : SmoothActivation φ C₁ C₂) (hn : 0 < n)
+/-- **The training residual is bounded on bounded parameter sets.** For fixed width,
+`‖r(θ)‖ ≤ B` whenever `‖θ‖ ≤ ρ`, because the residual is continuous in the parameters. -/
+private lemma exists_residual_bound (hact : SmoothActivation φ C₁ C₂)
     (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m)) (ρ : ℝ) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ θ : EuclideanSpace ℝ (Fin (n * d + n)), ‖θ‖ ≤ ρ →
       ‖trainingResidual (netFromParams φ n d) X y θ‖ ≤ B := by
-  obtain ⟨hC₁0, -, hφ_lip, -⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
-    hact.deriv_lip hact.differentiable
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  set ρp : ℝ := max ρ 0 with hρp
-  have hρ0 : 0 ≤ ρp := le_max_right _ _
-  set b : Fin m → ℝ := fun α => Real.sqrt (n : ℝ) * (ρp * (|φ 0| + C₁ * (ρp *
-    Real.sqrt (∑ j : Fin d, X α j ^ 2)))) + |y α| with hb
-  refine ⟨∑ α : Fin m, b α, Finset.sum_nonneg fun α _ => by positivity, fun θ hθ => ?_⟩
-  have hθ' : ‖θ‖ ≤ ρp := hθ.trans (le_max_left _ _)
-  refine (norm_euclidean_le_sum_norm _).trans ?_
-  refine Finset.sum_le_sum fun α _ => ?_
-  have hresα : trainingResidual (netFromParams φ n d) X y θ α =
-      netFromParams φ n d (X α) θ - y α := rfl
-  rw [hresα, Real.norm_eq_abs]
-  refine (abs_sub _ _).trans ?_
-  refine add_le_add ?_ le_rfl
-  rw [netFromParams_eq_normalized_sum, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-  have hterm : ∀ i : Fin n, |θ (paramIndexEquiv n d (Sum.inr i)) *
-      φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α)| ≤
-      ρp * (|φ 0| + C₁ * (ρp * Real.sqrt (∑ j : Fin d, X α j ^ 2))) := by
-    intro i
-    have hblock : (∑ j : Fin d, θ (paramIndexEquiv n d (Sum.inl (i, j))) ^ 2) +
-        θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 ≤ ‖θ‖ ^ 2 := by
-      rw [← norm_sq_restrictCoords_neuronCoords]
-      exact pow_le_pow_left₀ (norm_nonneg _) (norm_restrictCoords_neuronCoords_le i θ) 2
-    have ha : |θ (paramIndexEquiv n d (Sum.inr i))| ≤ ρp := by
-      have h2 : θ (paramIndexEquiv n d (Sum.inr i)) ^ 2 ≤ ρp ^ 2 := by
-        have := hblock
-        nlinarith [Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) =>
-            sq_nonneg (θ (paramIndexEquiv n d (Sum.inl (i, j)))),
-          pow_le_pow_left₀ (norm_nonneg θ) hθ' 2]
-      exact (sq_le_sq₀ (abs_nonneg _) hρ0).1 (by rwa [sq_abs])
-    have hu : |(fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α| ≤ ρp *
-        Real.sqrt (∑ j : Fin d, X α j ^ 2) := by
-      have hw : (∑ j : Fin d, θ (paramIndexEquiv n d (Sum.inl (i, j))) ^ 2) ≤ ρp ^ 2 := by
-        have := hblock
-        nlinarith [sq_nonneg (θ (paramIndexEquiv n d (Sum.inr i))), pow_le_pow_left₀ (norm_nonneg θ)
-            hθ' 2]
-      have hu2 : |(fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α| ^ 2 ≤
-          (ρp * Real.sqrt (∑ j : Fin d, X α j ^ 2)) ^ 2 := by
-        rw [sq_abs, mul_pow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
-        exact (sq_dotProduct_le ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j))))) (X α)).trans
-          (mul_le_mul_of_nonneg_right hw (Finset.sum_nonneg fun _ _ => sq_nonneg _))
-      exact (sq_le_sq₀ (abs_nonneg _) (by positivity)).1 hu2
-    have hφu : |φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α)| ≤
-        |φ 0| + C₁ * (ρp * Real.sqrt (∑ j : Fin d, X α j ^ 2)) := by
-      have := hφ_lip ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α) 0
-      rw [sub_zero] at this
-      have h1 : |φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α)| ≤ |φ 0| +
-          |φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α) - φ 0| := by
-        have := abs_sub_abs_le_abs_sub
-            (φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α)) (φ 0)
-        linarith [abs_sub_comm (φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α))
-            (φ 0)]
-      have h2 : C₁ * |(fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α| ≤ C₁ *
-          (ρp * Real.sqrt (∑ j : Fin d, X α j ^ 2)) :=
-        mul_le_mul_of_nonneg_left hu hC₁0
-      linarith
-    rw [abs_mul]
-    exact mul_le_mul ha hφu (abs_nonneg _) hρ0
-  have hsum : |∑ i : Fin n, θ (paramIndexEquiv n d (Sum.inr i)) *
-      φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α)| ≤
-      (n : ℝ) * (ρp * (|φ 0| + C₁ * (ρp * Real.sqrt (∑ j : Fin d, X α j ^ 2)))) := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc _ ≤ ∑ _i : Fin n, ρp * (|φ 0| + C₁ * (ρp * Real.sqrt (∑ j : Fin d, X α j ^ 2))) :=
-          Finset.sum_le_sum fun i _ => hterm i
-      _ = _ := by simp
-  calc ((n : ℝ)⁻¹).sqrt * |∑ i : Fin n, θ (paramIndexEquiv n d (Sum.inr i)) *
-      φ ((fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α)|
-      ≤ ((n : ℝ)⁻¹).sqrt * ((n : ℝ) *
-          (ρp * (|φ 0| + C₁ * (ρp * Real.sqrt (∑ j : Fin d, X α j ^ 2))))) :=
-        mul_le_mul_of_nonneg_left hsum (Real.sqrt_nonneg _)
-    _ = Real.sqrt (n : ℝ) * (ρp * (|φ 0| + C₁ * (ρp * Real.sqrt (∑ j : Fin d, X α j ^ 2)))) := by
-        rw [← mul_assoc, flow_sqrt_inv_nat_mul_nat hn]
+  obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin (n * d + n))) ρ
+    ).exists_bound_of_continuousOn (continuous_trainingResidual_netFromParams φ
+      hact.differentiable n d X y).continuousOn
+  exact ⟨max B 0, le_max_right _ _, fun θ hθ => (hB θ (by simpa using hθ)).trans (le_max_left _ _)⟩
 
 /-- **Forward a priori bound for gradient-flow solutions.** For a smooth activation and fixed width,
 any solution of `θ' = -∇L(θ)` on `[0, S]`, `S ≤ T`, that starts in the ball of radius `r` stays in a
@@ -343,7 +217,7 @@ private theorem forward_apriori_bound (hact : SmoothActivation φ C₁ C₂) (hn
         HasDerivWithinAt θ (-gradient (mseLoss (netFromParams φ n d) X y) (θ t))
           (Set.Icc 0 S) t) → ‖θ S‖ ≤ ρ := by
   obtain ⟨c₀, c₁, hc₀, hc₁, hJ⟩ := exists_jacobian_linear_bound hact hn X
-  obtain ⟨B, hB0, hB⟩ := exists_residual_bound hact hn X y r
+  obtain ⟨B, hB0, hB⟩ := exists_residual_bound (n := n) hact X y r
   set rp : ℝ := max r 0 with hrp
   set Tp : ℝ := max T 0 with hTp
   have hr0 : 0 ≤ rp := le_max_right _ _
@@ -361,7 +235,6 @@ private theorem forward_apriori_bound (hact : SmoothActivation φ C₁ C₂) (hn
   have hres : ∀ t ∈ Set.Icc (0 : ℝ) S,
       ‖trainingResidual (netFromParams φ n d) X y (θ t)‖ ≤ B := by
     intro t ht
-    have h0 : ‖trainingResidual (netFromParams φ n d) X y (θ 0)‖ ≤ B := hB _ hθ0
     have h1 := hmono t ht
     simp only [mseLoss_def] at h1
     rcases Nat.eq_zero_or_pos m with hm0 | hm0
@@ -370,18 +243,17 @@ private theorem forward_apriori_bound (hact : SmoothActivation φ C₁ C₂) (hn
         rw [EuclideanSpace.norm_eq]; simp
       rw [this]; exact hB0
     · have h2 := le_of_mul_le_mul_left h1 (by positivity : (0 : ℝ) < (2 * (m : ℝ))⁻¹)
-      exact ((sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h2).trans h0
+      exact ((sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h2).trans (hB _ hθ0)
   have hspeed : ∀ t ∈ Set.Icc (0 : ℝ) S,
       ‖-gradient (mseLoss (netFromParams φ n d) X y) (θ t)‖ ≤ K * ‖θ t‖ + ε := by
     intro t ht
     rw [norm_neg]
     refine (gradient_mseLoss_norm_le (netFromParams φ n d) X y (θ t) (hdiff t)).trans ?_
-    have h1 := hJ (θ t)
     calc (m : ℝ)⁻¹ * ‖outputJacobian (netFromParams φ n d) X (θ t)‖ *
           ‖trainingResidual (netFromParams φ n d) X y (θ t)‖
         ≤ (m : ℝ)⁻¹ * (c₀ + c₁ * ‖θ t‖) * B := by
           gcongr
-          exact hres t ht
+          exacts [hJ _, hres t ht]
       _ = K * ‖θ t‖ + ε := by rw [hK, hε]; ring
   have hcont : ContinuousOn θ (Set.Icc 0 S) := fun t ht => (hθ t ht).continuousWithinAt
   have hright : ∀ x ∈ Set.Ico (0 : ℝ) S,
@@ -600,11 +472,9 @@ theorem exists_positive_gap_of_feature_independence {φ : ℝ → ℝ} {C₁ C�
       (∀ᵐ w ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1),
         ∑ α : Fin m, u α * φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) = 0) → u = 0) :
     ∃ lambda_inf : ℝ, 0 < lambda_inf ∧ (limitingFullNTKMatrix φ X - lambda_inf • 1).PosSemidef := by
-  obtain ⟨-, -, -, hderiv_meas⟩ := activation_regularity_of_bounds φ C₁ C₂ hact.deriv_bdd
-    hact.deriv_lip hact.differentiable
   obtain ⟨hL2, -, hdL2, -⟩ := activation_memLp_two hact (d := d)
   exact exists_pos_sub_smul_one_posSemidef_of_posDef
-    (limitingFullNTKMatrix_posDef_of_ae_independent φ X hderiv_meas
+    (limitingFullNTKMatrix_posDef_of_ae_independent φ X
       (fun α => hL2 _) (fun α => hdL2 _) hind)
 
 /-- **Constructed global lazy training from feature independence alone.** For a `SmoothActivation`

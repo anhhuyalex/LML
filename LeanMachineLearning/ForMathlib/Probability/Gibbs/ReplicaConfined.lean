@@ -41,7 +41,7 @@ in each replica, which covers the unbounded spins of continuous spin glass model
   `MeasureTheory.hasDerivAt_integral_tilted_of_confining` is the case of one replica and a fixed
   observable.
 * `hasDerivAt_integral_tilted_sum_comp_inner_line`: differentiation of `⟨F⟩` along a line of the
-  vectors defining the density proportional to `exp (∑ k, u ⟪v k, σ⟫ - κ ‖σ‖² + ⟪a, σ⟫)`.
+  vectors defining the density proportional to `exp (∑ k, u ⟪v k, σ⟫ - V σ - κ ‖σ‖² + ⟪a, σ⟫)`.
 -/
 
 @[expose] public section
@@ -95,6 +95,19 @@ theorem integrable_exp_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ}
   rw [Real.norm_of_nonneg (Real.exp_pos _).le, pow_zero, one_mul, ← Real.exp_add,
     Real.exp_le_exp, ← add_sub_assoc]
   exact hconf x
+
+/-- Under the Gibbs measure of an energy `e x ≤ A + B ‖x‖ - κ ‖x‖²`, the exponential moment
+`exp (a ‖x‖²)` is finite for every `a < κ`. -/
+theorem integrable_exp_mul_sq_norm_tilted_of_confining {κ a : ℝ} (hκ : 0 < κ) (ha : a < κ)
+    {e : E → ℝ} (he : AEStronglyMeasurable e μ) {A B : ℝ}
+    (hconf : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2) :
+    Integrable (fun x => Real.exp (a * ‖x‖ ^ 2)) (μ.tilted e) := by
+  rw [integrable_tilted_iff (integrable_exp_of_confining hκ he hconf)]
+  refine (integrable_exp_of_confining (sub_pos.2 ha)
+    (he.add ((measurable_norm.pow_const 2).const_mul a).aestronglyMeasurable) (A := A) (B := B)
+    fun x => ?_).congr (ae_of_all _ fun x => (Real.exp_add _ _).trans (smul_eq_mul _ _).symm)
+  rw [Pi.add_apply]
+  linarith only [hconf x]
 
 /-- Under the Gibbs measure of a confined energy, observables of polynomial growth have finite
 moments of every order. -/
@@ -401,17 +414,18 @@ open scoped RealInnerProductSpace
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The derivative of the energy `∑ k, u k ⟪v k, σ⟫ - κ ‖σ‖² + ⟪a, σ⟫` along a line of the
+/-- The derivative of the energy `∑ k, u k ⟪v k, σ⟫ - V - κ ‖σ‖² + ⟪a, σ⟫` along a line of the
 parameters `(v, a)`. -/
 private theorem hasDerivAt_sum_comp_inner_line {u : ι → ℝ → ℝ} (hu : ∀ k, Differentiable ℝ (u k))
-    (κ : ℝ) (v w : ι → E) (a c σ : E) (r : ℝ) :
-    HasDerivAt (fun q : ℝ => (∑ k, u k ⟪v k + q • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + q • c, σ⟫)
+    (V κ : ℝ) (v w : ι → E) (a c σ : E) (r : ℝ) :
+    HasDerivAt (fun q : ℝ => (∑ k, u k ⟪v k + q • w k, σ⟫) - V - κ * ‖σ‖ ^ 2 + ⟪a + q • c, σ⟫)
       ((∑ k, deriv (u k) ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫) r := by
   have hlin (x y : E) : HasDerivAt (fun q : ℝ => ⟪x + q • y, σ⟫) ⟪y, σ⟫ r := by
     simpa only [inner_add_left, real_inner_smul_left] using
       (hasDerivAt_mul_const (x := r) ⟪y, σ⟫).const_add ⟪x, σ⟫
   exact ((HasDerivAt.fun_sum fun k _ =>
-    (hu k _).hasDerivAt.comp r (hlin (v k) (w k))).sub_const (κ * ‖σ‖ ^ 2)).add (hlin a c)
+    (hu k _).hasDerivAt.comp r (hlin (v k) (w k))).sub_const V
+      |>.sub_const (κ * ‖σ‖ ^ 2)).add (hlin a c)
 
 /-- The derivative of the energy along the line grows at most linearly. -/
 private theorem abs_sum_deriv_mul_inner_add_le {u : ι → ℝ → ℝ} {D : ℝ}
@@ -425,8 +439,8 @@ private theorem abs_sum_deriv_mul_inner_add_le {u : ι → ℝ → ℝ} {D : ℝ
 
 /-- The energy along the line is confined, uniformly for parameters `|r| ≤ T`. -/
 private theorem sum_comp_inner_line_le {u : ι → ℝ → ℝ} {B₀ : ℝ} (hu0 : ∀ k x, u k x ≤ B₀)
-    (κ : ℝ) (y : ι → ℝ) (a c σ : E) {r T : ℝ} (hr : |r| ≤ T) :
-    (∑ k, u k (y k)) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫ ≤
+    {V : ℝ} (hV : 0 ≤ V) (κ : ℝ) (y : ι → ℝ) (a c σ : E) {r T : ℝ} (hr : |r| ≤ T) :
+    (∑ k, u k (y k)) - V - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫ ≤
       Fintype.card ι * B₀ + (‖a‖ + T * ‖c‖) * ‖σ‖ - κ * ‖σ‖ ^ 2 := by
   have h1 : ∑ k, u k (y k) ≤ Fintype.card ι * B₀ :=
     (Finset.sum_le_sum fun k _ => hu0 k _).trans_eq (by simp)
@@ -438,25 +452,26 @@ private theorem sum_comp_inner_line_le {u : ι → ℝ → ℝ} {B₀ : ℝ} (hu
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- **Differentiation of a Gibbs average along a line of the parameters.** Let the density be
-proportional to `exp (∑ k, u k ⟪v k, σ⟫ - κ ‖σ‖² + ⟪a, σ⟫)`, with every `u k` differentiable,
-bounded above, and `|u k'| ≤ D`. For an observable of polynomial growth, `r ↦ ⟨F⟩` along
-`(v + r w, a + r c)` has derivative `⟨F X⟩ - ⟨F⟩ ⟨X⟩` at `t`, where
+proportional to `exp (∑ k, u k ⟪v k, σ⟫ - V σ - κ ‖σ‖² + ⟪a, σ⟫)`, with every `u k` differentiable,
+bounded above, `|u k'| ≤ D`, and a measurable `V ≥ 0` that does not depend on the parameters. For
+an observable of polynomial growth, `r ↦ ⟨F⟩` along `(v + r w, a + r c)` has derivative
+`⟨F X⟩ - ⟨F⟩ ⟨X⟩` at `t`, where
 `X σ = ∑ k, u k' ⟪v k + t w k, σ⟫ ⟪w k, σ⟫ + ⟪c, σ⟫`. -/
 theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ) {u : ι → ℝ → ℝ}
     (hu : ∀ k, Differentiable ℝ (u k)) {B₀ : ℝ} (hu0 : ∀ k x, u k x ≤ B₀) {D : ℝ}
-    (hD : ∀ k x, |deriv (u k) x| ≤ D)
+    (hD : ∀ k x, |deriv (u k) x| ≤ D) {V : E → ℝ} (hV : Measurable V) (hV0 : ∀ σ, 0 ≤ V σ)
     (v w : ι → E) (a c : E) {F : E → ℝ} (hF : Measurable F) {C : ℝ} {m : ℕ}
     (hFb : ∀ σ, |F σ| ≤ C * (1 + ‖σ‖) ^ m) (t : ℝ) :
     HasDerivAt (fun r : ℝ => ∫ σ, F σ ∂(volume.tilted fun σ =>
-        (∑ k, u k ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫))
+        (∑ k, u k ⟪v k + r • w k, σ⟫) - V σ - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫))
       ((∫ σ, F σ * ((∑ k, deriv (u k) ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫)
           ∂(volume.tilted fun σ =>
-            (∑ k, u k ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) -
+            (∑ k, u k ⟪v k + t • w k, σ⟫) - V σ - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) -
         (∫ σ, F σ ∂(volume.tilted fun σ =>
-            (∑ k, u k ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) *
+            (∑ k, u k ⟪v k + t • w k, σ⟫) - V σ - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) *
           ∫ σ, (∑ k, deriv (u k) ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫
             ∂(volume.tilted fun σ =>
-              (∑ k, u k ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) t := by
+              (∑ k, u k ⟪v k + t • w k, σ⟫) - V σ - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) t := by
   have hum (k : ι) : Measurable (u k) := (hu k).continuous.measurable
   have hL : 0 ≤ D * (∑ k, ‖w k‖) + ‖c‖ := by
     rcases isEmpty_or_nonempty ι with h | ⟨⟨k⟩⟩
@@ -465,11 +480,12 @@ theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ)
       positivity
   refine hasDerivAt_integral_tilted_of_confining (n := 1)
     (L := D * (∑ k, ‖w k‖) + ‖c‖) hκ (Metric.ball_mem_nhds t one_pos)
-    (e := fun r σ => (∑ k, u k ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫)
+    (e := fun r σ => (∑ k, u k ⟪v k + r • w k, σ⟫) - V σ - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫)
     (e' := fun r σ => (∑ k, deriv (u k) ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫)
-    (fun r _ => by fun_prop) (by fun_prop) (fun r hr σ => sum_comp_inner_line_le hu0 κ _ a c σ
-      (T := |t| + 1) ?_) (fun r _ σ => (abs_sum_deriv_mul_inner_add_le hD _ w c σ).trans ?_)
-    (fun σ r _ => hasDerivAt_sum_comp_inner_line hu κ v w a c σ r) hF hFb
+    (fun r _ => by fun_prop) (by fun_prop)
+    (fun r hr σ => sum_comp_inner_line_le hu0 (hV0 σ) κ _ a c σ (T := |t| + 1) ?_)
+    (fun r _ σ => (abs_sum_deriv_mul_inner_add_le hD _ w c σ).trans ?_)
+    (fun σ r _ => hasDerivAt_sum_comp_inner_line hu (V σ) κ v w a c σ r) hF hFb
   · rw [Metric.mem_ball, Real.dist_eq] at hr
     linarith [abs_sub_abs_le_abs_sub r t]
   · rw [pow_one]

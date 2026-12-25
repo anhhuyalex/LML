@@ -90,9 +90,7 @@ theorem ae_eq_posterior_gaussianSignal [StandardBorelSpace α] [Nonempty α] {ν
     ENNReal.ofReal ((√(2 * π))⁻¹ ^ Fintype.card κ * exp (-(∑ k : κ, y k ^ 2) / 2))
   let Z : (κ → ℝ) → ℝ := fun y => ∫ x, exp (∑ k, (y k * g x k - g x k ^ 2 / 2)) ∂ν
   have hgk (k : κ) : Measurable fun x => g x k := (measurable_pi_apply k).comp hg
-  have hEm (y : κ → ℝ) : Measurable ((fun x => ∑ k, (y k * g x k - g x k ^ 2 / 2))) :=
-    Finset.measurable_sum Finset.univ fun k _ =>
-      (measurable_const.mul (hgk k)).sub (((hgk k).pow_const 2).div_const 2)
+  have hEm (y : κ → ℝ) : Measurable fun x => ∑ k, (y k * g x k - g x k ^ 2 / 2) := by fun_prop
   have hL_meas : Measurable (Function.uncurry L) := by
     refine Measurable.ennreal_ofReal (Finset.measurable_prod Finset.univ fun k _ => ?_)
     have h1 : Measurable fun p : α × (κ → ℝ) => g p.1 k := (hgk k).comp measurable_fst
@@ -120,8 +118,8 @@ theorem ae_eq_posterior_gaussianSignal [StandardBorelSpace α] [Nonempty α] {ν
   have hZ_pos (y : κ → ℝ) : 0 < Z y :=
     integral_exp_pos_of_ae_le (hEm y).aemeasurable (ae_of_all _ (gaussianSignalEnergy_le g y))
   have hη_dens (y : κ → ℝ) :
-      η y = ν.withDensity fun x => ENNReal.ofReal (exp (∑ k, (y k * g x k - g x k ^ 2 / 2)) / Z y)
-          := by
+      η y = ν.withDensity fun x =>
+        ENNReal.ofReal (exp (∑ k, (y k * g x k - g x k ^ 2 / 2)) / Z y) := by
     ext s hs
     rw [hη y, tilted_apply' ν ((fun x => ∑ k, (y k * g x k - g x k ^ 2 / 2))) hs,
         withDensity_apply _ hs]
@@ -158,9 +156,9 @@ theorem measurable_signal_add_noise {g : α → κ → ℝ} (hg : Measurable g) 
 /-- Applying `gaussianSignalKernel g` at `x` yields `∏ k, N(g x k, 1)`. -/
 theorem gaussianSignalKernel_apply {g : α → κ → ℝ} (hg : Measurable g) (x : α) :
     gaussianSignalKernel g x = Measure.pi fun k : κ => gaussianReal (g x k) 1 := by
-  rw [gaussianSignalKernel_def, Kernel.map_apply _ (measurable_signal_add_noise hg),
-    Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply, Measure.dirac_prod,
-    Measure.map_map (measurable_signal_add_noise hg) measurable_prodMk_left]
+  simp only [gaussianSignalKernel_def, Kernel.map_apply _ (measurable_signal_add_noise hg),
+    Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply]
+  rw [Measure.dirac_prod, Measure.map_map (measurable_signal_add_noise hg) measurable_prodMk_left]
   conv_rhs => rw [pi_gaussianReal_one_eq_map_add fun k => g x k]
   rfl
 

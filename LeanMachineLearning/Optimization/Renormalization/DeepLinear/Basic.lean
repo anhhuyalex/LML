@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.NormalizedGram
 public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
 
 /-!
@@ -17,7 +18,6 @@ variance and its own weight variance `(p l).biasVariance` and `(p l).weightVaria
 
 ## Main definitions
 
-* `NeuralNetwork.normalizedGram`: the Gram matrix of a batch, divided by the number of coordinates.
 * `NeuralNetwork.MLPShape.layerwiseHyperparams`: the hyperparameters `p l` on layer `l`.
 * `NeuralNetwork.MLPShape.hiddenWidths`: the list of the widths of the hidden layers.
 * `NeuralNetwork.MLPShape.constantHiddenShape`: the shape with hidden layers of equal width.
@@ -27,47 +27,10 @@ variance and its own weight variance `(p l).biasVariance` and `(p l).weightVaria
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
+open Matrix MeasureTheory ProbabilityTheory
 open scoped NNReal
 
 namespace NeuralNetwork
-
-/-- The Gram matrix of a batch, normalized by the number of input coordinates. -/
-def normalizedGram {A ι : Type*} [Fintype ι] (x : A → ι → ℝ) : Matrix A A ℝ :=
-  fun a b => (∑ i, x a i * x b i) / Fintype.card ι
-
-theorem normalizedGram_def {A ι : Type*} [Fintype ι] (x : A → ι → ℝ) :
-    normalizedGram x = fun a b => (∑ i, x a i * x b i) / Fintype.card ι := rfl
-
-theorem normalizedGram_apply {A ι : Type*} [Fintype ι] (x : A → ι → ℝ) (a b : A) :
-    normalizedGram x a b = (∑ i, x a i * x b i) / Fintype.card ι := rfl
-
-/-- Each entry of the normalized Gram matrix is a measurable function of the features. -/
-@[fun_prop]
-theorem measurable_normalizedGram_apply {A ι : Type*} [Fintype ι] (a b : A) :
-    Measurable fun x : A → ι → ℝ => normalizedGram x a b := by
-  simp only [normalizedGram_apply]
-  fun_prop
-
-/-- The diagonal of the normalized Gram matrix contains the mean squared coordinates. -/
-theorem normalizedGram_self {A ι : Type*} [Fintype ι] (x : A → ι → ℝ) (a : A) :
-    normalizedGram x a a = (∑ i, x a i ^ 2) / Fintype.card ι := by
-  simp only [normalizedGram_apply, sq]
-
-/-- The normalized Gram matrix is symmetric. -/
-theorem normalizedGram_symm {A ι : Type*} [Fintype ι] (x : A → ι → ℝ) :
-    (normalizedGram x).IsSymm := by
-  ext a b
-  simp only [Matrix.transpose_apply, normalizedGram_apply, mul_comm]
-
-/-- The normalized Gram matrix is positive semidefinite. -/
-theorem normalizedGram_posSemidef {A ι : Type*} [Fintype ι] (x : A → ι → ℝ) :
-    (normalizedGram x).PosSemidef := by
-  have h := (Matrix.posSemidef_self_mul_conjTranspose (Matrix.of x)).smul
-    (inv_nonneg.2 (Nat.cast_nonneg (α := ℝ) (Fintype.card ι)))
-  convert h using 1
-  ext a b
-  simp [normalizedGram_apply, Matrix.mul_apply, div_eq_inv_mul]
 
 /-- The covariance of one layer is the bias variance plus the weight variance times the normalized
 Gram matrix of the inputs. -/

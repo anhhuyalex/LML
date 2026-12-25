@@ -135,12 +135,31 @@ theorem abs_integral_comp_mul_comp_sub_le_of_variance_eq
       obtain ⟨hsin, hcos⟩ := Real.sin_nonneg_and_cos_nonneg_of_mem_Icc hs
       simp only [Fin.sum_univ_two, fderiv_fderiv_pair_mul hf hf, hXv, hYv, sub_self, zero_mul,
         ite_true, one_ne_zero, ite_false, zero_add, add_zero, hsymm, ← two_mul]
-      rw [abs_mul, abs_of_nonneg (mul_nonneg hsin hcos), abs_mul, abs_mul, abs_two, mul_comm]
+      simp only [abs_mul, abs_of_nonneg hsin, abs_of_nonneg hcos, abs_two]
+      rw [mul_comm]
       gcongr
       exact hcross s)
   simp only [Real.cos_zero, Real.sin_zero, Real.sin_pi_div_two, Real.cos_pi_div_two, zero_mul,
     one_mul, zero_add, add_zero] at key
   linarith
+
+/-- The mean of a linear combination of two independent standard Gaussian variables is `0`, and the
+covariance of two such combinations is the inner product of the coefficients. -/
+private theorem integral_lincomb_prod_gaussianReal (a b c d : ℝ) :
+    ∫ q : ℝ × ℝ, (a * q.1 + b * q.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = 0 ∧
+      ∫ q : ℝ × ℝ, (a * q.1 + b * q.2) * (c * q.1 + d * q.2)
+        ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = a * c + b * d := by
+  have hm (c : ℝ) : MemLp (fun x : ℝ => c * x) 2 (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 2).const_mul c
+  have h0 (c : ℝ) : ∫ x, c * x ∂gaussianReal 0 1 = 0 := by
+    rw [integral_const_mul, integral_id_gaussianReal, mul_zero]
+  have hsq (c d : ℝ) : ∫ x, c * x * (d * x) ∂gaussianReal 0 1 = c * d := by
+    have e (x : ℝ) : c * x * (d * x) = c * d * x ^ 2 := by ring
+    simp only [e, integral_const_mul, integral_sq_gaussianReal_zero_one, mul_one]
+  constructor
+  · rw [integral_add_prod ((hm _).integrable one_le_two) ((hm _).integrable one_le_two), h0, h0,
+      add_zero]
+  · rw [integral_add_mul_add_prod (hm _) (hm _) (hm _) (hm _) (h0 _) (h0 _), hsq, hsq]
 
 /-- The covariance estimate for a pair with a common part and an antisymmetric part: the mean of
 `f (h + s₁ y₁ + s₂ y₂) f (h + s₁ y₁ - s₂ y₂)` is compared with the mean of `f²`. The covariance of
@@ -155,38 +174,29 @@ theorem abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq {f : ℝ → ℝ
   set γ := gaussianReal 0 1 with hγ
   let X : Fin 2 → (ℝ × ℝ) × ℝ → ℝ := fun _ p => w * p.2
   let Y : Fin 2 → (ℝ × ℝ) × ℝ → ℝ := fun l p => s₁ * p.1.1 + (if l = 0 then s₂ else -s₂) * p.1.2
-  let L₁ : (ℝ × ℝ) × ℝ →L[ℝ] ℝ := .comp (.fst ℝ ℝ ℝ) (.fst ℝ (ℝ × ℝ) ℝ)
-  let L₂ : (ℝ × ℝ) × ℝ →L[ℝ] ℝ := .comp (.snd ℝ ℝ ℝ) (.fst ℝ (ℝ × ℝ) ℝ)
-  let L₃ : (ℝ × ℝ) × ℝ →L[ℝ] ℝ := .snd ℝ (ℝ × ℝ) ℝ
+  let L : (ℝ × ℝ) × ℝ →L[ℝ] ℝ × ℝ := .fst ℝ (ℝ × ℝ) ℝ
   have hXY : HasGaussianLaw (fun p s => Sum.elim X Y s p) ((γ.prod γ).prod γ) := by
     have h3 := (IsGaussian.hasGaussianLaw_id (μ := (γ.prod γ).prod γ)).map_fun
-      (ContinuousLinearMap.pi (Sum.elim (fun _ : Fin 2 => w • L₃)
-        fun l : Fin 2 => s₁ • L₁ + (if l = 0 then s₂ else -s₂) • L₂))
+      (ContinuousLinearMap.pi (Sum.elim (fun _ : Fin 2 => w • .snd ℝ (ℝ × ℝ) ℝ)
+        fun l : Fin 2 => s₁ • (.comp (.fst ℝ ℝ ℝ) L) +
+          (if l = 0 then s₂ else -s₂) • (.comp (.snd ℝ ℝ ℝ) L)))
     refine h3.congr (.of_forall fun p => ?_)
-    funext s
-    rcases s with l | l <;> rfl
-  have hm (c : ℝ) : MemLp (fun x : ℝ => c * x) 2 γ := (memLp_id_gaussianReal 2).const_mul c
-  have h00 (c : ℝ) : ∫ x, c * x ∂γ = 0 := by
-    rw [integral_const_mul, integral_id_gaussianReal, mul_zero]
-  have hsq (c d : ℝ) : ∫ x, c * x * (d * x) ∂γ = c * d := by
-    have e : ∀ x : ℝ, c * x * (d * x) = c * d * x ^ 2 := fun x => by ring
-    simp only [e, integral_const_mul, hγ, integral_sq_gaussianReal_zero_one, mul_one]
+    ext (l | l) <;> rfl
   have hYY (c d : ℝ) : ∫ p : (ℝ × ℝ) × ℝ, (s₁ * p.1.1 + c * p.1.2) * (s₁ * p.1.1 + d * p.1.2)
       ∂((γ.prod γ).prod γ) = s₁ * s₁ + c * d := by
     rw [integral_fun_fst (fun q : ℝ × ℝ => (s₁ * q.1 + c * q.2) * (s₁ * q.1 + d * q.2)),
-      integral_add_mul_add_prod (hm _) (hm _) (hm _) (hm _) (h00 _) (h00 _), hsq, hsq]
-    simp
-  have hY0 (c : ℝ) : ∫ q : ℝ × ℝ, (s₁ * q.1 + c * q.2) ∂(γ.prod γ) = 0 := by
-    rw [integral_add_prod ((hm _).integrable one_le_two) ((hm _).integrable one_le_two), h00, h00,
-      add_zero]
+      (integral_lincomb_prod_gaussianReal _ _ _ _).2, probReal_univ, one_smul]
+  have hY0 (c : ℝ) : ∫ q : ℝ × ℝ, (s₁ * q.1 + c * q.2) ∂(γ.prod γ) = 0 :=
+    (integral_lincomb_prod_gaussianReal _ _ 0 0).1
   have hXX (l k : Fin 2) : ∫ p, X l p * X k p ∂((γ.prod γ).prod γ) = w ^ 2 := by
-    simp only [X]
-    rw [integral_fun_snd (fun x : ℝ => w * x * (w * x)), hsq]
-    simp [sq]
-  have hd : deriv (fun x => f (h + x)) = fun x => deriv f (h + x) :=
-    funext fun x => by rw [deriv_comp_const_add]
+    simp only [X, mul_mul_mul_comm w, integral_const_mul]
+    rw [integral_fun_snd (fun x : ℝ => x * x)]
+    simp only [probReal_univ, one_smul, ← sq, hγ, integral_sq_gaussianReal_zero_one, mul_one]
+  have hd : deriv (fun x => f (h + x)) = (deriv f <| h + ·) := funext (deriv_comp_const_add f h)
   have key := abs_integral_comp_mul_comp_sub_le_of_variance_eq hXY
-    (fun l => by simp only [X]; rw [integral_fun_snd (fun x : ℝ => w * x), h00, smul_zero])
+    (fun l => by
+      simp only [X, integral_const_mul]
+      rw [integral_fun_snd fun x : ℝ => x, integral_id_gaussianReal, smul_zero, mul_zero])
     (fun l => by
       simp only [Y]
       rw [integral_fun_fst (fun q : ℝ × ℝ => s₁ * q.1 + (if l = 0 then s₂ else -s₂) * q.2), hY0,
@@ -200,16 +210,15 @@ theorem abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq {f : ℝ → ℝ
       rw [hYY, ← hw]
       split_ifs <;> ring)
     (f := fun x => f (h + x)) (hf.comp (contDiff_const.add contDiff_id)) (fun x => h0 _)
-    (fun x => by rw [hd]; exact h1 _)
-    (fun x => by
-      rw [hd, deriv_comp_const_add]
-      exact h2 _)
+    (fun x => by simpa only [hd] using h1 _)
+    (fun x => by simpa only [hd, deriv_comp_const_add] using h2 _)
   rw [hXX 0 1, hd] at key
   simp only [X, Y, ite_true, one_ne_zero, ite_false, hYY] at key
+  have habs : |s₁ * s₁ + s₂ * -s₂ - w ^ 2| = 2 * s₂ ^ 2 :=
+    (abs_of_nonpos (by nlinarith [sq_nonneg s₂])).trans (by linear_combination -hw)
   rw [integral_fun_fst (fun q : ℝ × ℝ => f (h + (s₁ * q.1 + s₂ * q.2)) *
     f (h + (s₁ * q.1 + -s₂ * q.2))), integral_fun_snd (fun x => f (h + w * x) * f (h + w * x)),
-    show s₁ * s₁ + s₂ * -s₂ - w ^ 2 = -(2 * s₂ ^ 2) by rw [← hw]; ring, abs_neg,
-    abs_of_nonneg (by positivity : 0 ≤ 2 * s₂ ^ 2)] at key
+    habs] at key
   simpa only [probReal_univ, one_smul, ← add_assoc, neg_mul, ← sub_eq_add_neg, ← add_sub_assoc,
     ← sq] using key
 

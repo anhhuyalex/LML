@@ -11,6 +11,9 @@ public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+public import TauCeti.Analysis.NeuralNetwork.Shallow.Basic
+public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
+import TauCeti.Analysis.NeuralNetwork.Shallow.Universal
 
 /-!
 # Universal approximation theorem (Hornik-Stinchcombe-White 1989)
@@ -37,6 +40,9 @@ The key steps are:
   neurons of the first are uniform limits of networks of the second
 * `sigmoidal_isUniversal` : F_{σ,d} is universal for any sigmoidal σ
 * `relu_isUniversal` : F_{ReLU,d} is a universal approximator
+* `leshno_isUniversal_iff_not_polynomial` : for continuous σ and `d ≥ 1`, F_{σ,d} is universal if
+  and only if σ is not a polynomial. This is the theorem of Tau Ceti, whose networks have an output
+  bias; `unboundedClass_eq_shallowNetFunctions` compares the two classes of networks.
 
 -/
 
@@ -476,15 +482,67 @@ theorem relu_isUniversal : IsUniversal (OneHiddenLayer.UnboundedClass NeuralNetw
   rw [e, ← sub_eq_add_neg, sub_self, abs_zero]
   exact hε.le
 
-/-! ### Alternative Universal Approximation Conditions -/
+/-! ### Leshno's theorem -/
 
-/-- Leshno et al (1993), as quoted in Remark 2.6 of the notes: for `d ≥ 1` the networks with a
-continuous activation `σ` are universal if and only if `σ` is not a polynomial. For `d = 0` the
-constant activation `σ = 1` is universal. -/
+/-- Universality is density on compact sets in the sense of Tau Ceti. -/
+theorem isUniversal_iff_denseOnCompacts {ℱ : Set (EuclideanSpace ℝ (Fin d) → ℝ)} :
+    IsUniversal ℱ ↔ TauCeti.DenseOnCompacts ℱ := by
+  rw [TauCeti.denseOnCompacts_iff]
+  constructor
+  · intro h K hK g hg ε hε
+    obtain ⟨f, hf, hfg⟩ := h K hK g hg (ε / 2) (half_pos hε)
+    refine ⟨f, hf, fun x hx => ?_⟩
+    rw [dist_comm, Real.dist_eq]
+    exact (hfg x hx).trans_lt (half_lt_self hε)
+  · intro h K hK g hg ε hε
+    obtain ⟨f, hf, hfg⟩ := h hK hg hε
+    refine ⟨f, hf, fun x hx => ?_⟩
+    rw [← Real.dist_eq, dist_comm]
+    exact (hfg x hx).le
+
+/-- The networks without an output bias are among the networks with an output bias. -/
+theorem unboundedClass_subset_shallowNetFunctions (σ : ℝ → ℝ) (d : ℕ) :
+    OneHiddenLayer.UnboundedClass σ d ⊆
+      TauCeti.shallowNetFunctions σ (EuclideanSpace ℝ (Fin d)) := by
+  intro f hf
+  obtain ⟨m, net, rfl⟩ := OneHiddenLayer.mem_UnboundedClass_iff.1 hf
+  refine TauCeti.mem_shallowNetFunctions.2 ⟨m, ⟨net.weights, net.biases, net.coeffs, 0⟩, ?_⟩
+  funext x
+  simp only [TauCeti.ShallowNet.eval_apply, add_zero, OneHiddenLayer.Network.eval_def,
+    OneHiddenLayer.affineMap_def]
+
+/-- If `σ` is not the zero function, an output bias does not enlarge the class of networks: the
+constant `c` is the neuron `(c / σ b) * σ (⟪0, x⟫ + b)` for any `b` with `σ b ≠ 0`. -/
+theorem unboundedClass_eq_shallowNetFunctions {σ : ℝ → ℝ} (hσ : ∃ b, σ b ≠ 0) (d : ℕ) :
+    OneHiddenLayer.UnboundedClass σ d =
+      TauCeti.shallowNetFunctions σ (EuclideanSpace ℝ (Fin d)) := by
+  refine (unboundedClass_subset_shallowNetFunctions σ d).antisymm fun f hf => ?_
+  obtain ⟨b, hb⟩ := hσ
+  obtain ⟨m, N, rfl⟩ := TauCeti.mem_shallowNetFunctions.1 hf
+  have hnet : (OneHiddenLayer.Network.eval σ ⟨N.weight, N.bias, N.coeff⟩) ∈
+      OneHiddenLayer.UnboundedClass σ d := OneHiddenLayer.mem_UnboundedClass_iff.2 ⟨m, _, rfl⟩
+  convert OneHiddenLayer.UnboundedClass.add_mem hnet (OneHiddenLayer.UnboundedClass.smul_mem
+    (N.outBias / σ b) (OneHiddenLayer.UnboundedClass.neuron_mem σ 0 b)) using 1
+  funext x
+  simp only [TauCeti.ShallowNet.eval_apply, OneHiddenLayer.Network.eval_def,
+    OneHiddenLayer.affineMap_def, inner_zero_left, zero_add, div_mul_cancel₀ _ hb]
+
+/-- **Leshno's theorem** (Leshno, Lin, Pinkus and Schocken 1993), as quoted in Remark 2.6 of the
+notes: for `d ≥ 1` the networks with a continuous activation `σ` are universal if and only if `σ` is
+not a polynomial. For `d = 0` the constant activation `σ = 1` is universal. The proof is the one of
+Tau Ceti, `TauCeti.denseOnCompacts_shallowNetFunctions_iff`. -/
 theorem leshno_isUniversal_iff_not_polynomial (hd : 0 < d) (σ : ℝ → ℝ) (h_cont : Continuous σ) :
     IsUniversal (OneHiddenLayer.UnboundedClass σ d) ↔
     ¬ ∃ (p : Polynomial ℝ), ∀ x, σ x = Polynomial.eval x p := by
-  sorry
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  rw [isUniversal_iff_denseOnCompacts,
+    ← TauCeti.denseOnCompacts_shallowNetFunctions_iff (E := EuclideanSpace ℝ (Fin d)) h_cont]
+  refine ⟨fun h => h.of_approx ((unboundedClass_subset_shallowNetFunctions σ d).trans
+    (TauCeti.subset_closureOnCompacts _)), fun h => ?_⟩
+  have hσ : ∃ b, σ b ≠ 0 := by
+    by_contra! h0
+    exact (TauCeti.denseOnCompacts_shallowNetFunctions_iff h_cont).1 h ⟨0, by simpa using h0⟩
+  rwa [unboundedClass_eq_shallowNetFunctions hσ]
 
 end Approximation.Universal
 

@@ -185,7 +185,6 @@ omit [MeasurableSpace S] in
 private lemma cellOf_eq_some_iff {κ : Type*} {A : κ → Set S}
     (hdisj : Pairwise (Function.onFun Disjoint A)) (x : S) (i : κ) :
     cellOf A x = some i ↔ x ∈ A i := by
-  classical
   simp only [cellOf_def]
   constructor
   · intro h
@@ -238,6 +237,34 @@ private lemma indicator_cell_count {κ : Type*} {A : κ → Set S}
   · simp [h, (cellOf_eq_some_iff hdisj _ i).2 h]
   · simp [h, mt (cellOf_eq_some_iff hdisj _ i).1 h]
 
+/-- Sort the points of independent Poisson blocks into finitely many categories. The numbers of the
+points of the category `o` in the block `n` are independent for all pairs `(n, o)`, and they are
+Poisson variables. -/
+private theorem iIndepFun_hasLaw_categoryCounts {Ω κ : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [Finite κ] [DecidableEq κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+    {ν : ι → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {r : ι → ℝ≥0} {B : ι → Ω → ℕ × (ℕ → S)}
+    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    {c : S → κ} (hc : Measurable c) :
+    (∀ n o, HasLaw (fun ω => ∑ l ∈ Finset.range (B n ω).1, if c ((B n ω).2 l) = o then 1 else 0)
+      Po(r n * (ν n (c ⁻¹' {o})).toNNReal) P) ∧
+    iIndepFun (fun (q : ι × κ) ω =>
+      ∑ l ∈ Finset.range (B q.1 ω).1, if c ((B q.1 ω).2 l) = q.2 then 1 else 0) P := by
+  have := hB.isProbabilityMeasure
+  have := Fintype.ofFinite κ
+  have hth := fun n => iIndepFun_hasLaw_counts_poisson_thinning_of_hasLaw_prod (ν n) (r n) hc
+    (fun o => (ν n (c ⁻¹' {o})).toNNReal)
+    (fun o => (ENNReal.coe_toNNReal (measure_ne_top _ _)).symm)
+    (hlaw n)
+  have hG : Measurable fun b : ℕ × (ℕ → S) => fun o : κ =>
+      ∑ l ∈ Finset.range b.1, if c (b.2 l) = o then 1 else 0 :=
+    measurable_categoryCounts.comp (by fun_prop : Measurable fun b : ℕ × (ℕ → S) =>
+      (b.1, fun l => c (b.2 l)))
+  exact ⟨fun n => (hth n).1, iIndepFun_uncurry'
+    (fun n o => (measurable_pi_apply o).comp (hG.comp (hBm n)))
+    (hB.comp (fun _ b => fun o : κ => ∑ l ∈ Finset.range b.1, if c (b.2 l) = o then 1 else 0)
+      fun _ => hG) fun n => (hth n).2⟩
+
 /-- The case of finitely many sets and everywhere measurable blocks of
 `iIndepFun_hasLaw_poissonCountingMeasure_apply`. -/
 private theorem iIndepFun_hasLaw_poissonCountingMeasure_apply_of_finite {Ω κ : Type*}
@@ -257,63 +284,41 @@ private theorem iIndepFun_hasLaw_poissonCountingMeasure_apply_of_finite {Ω κ :
   have := Fintype.ofFinite κ
   let _ : MeasurableSpace (Option κ) := ⊤
   have : MeasurableSingletonClass (Option κ) := ⟨fun _ => trivial⟩
-  set c : S → Option κ := cellOf A with hcdef
+  set c : S → Option κ := cellOf A
   have hc : Measurable c := measurable_cellOf hA hdisj
-  -- cell probabilities of the blocks
-  set p : ι → Option κ → ℝ≥0 := fun n o => (ν n (c ⁻¹' {o})).toNNReal with hp
-  have hν : ∀ n o, ν n (c ⁻¹' {o}) = ENNReal.ofNNReal (p n o) := fun n o => by
-    simp [hp, ENNReal.coe_toNNReal (measure_ne_top _ _)]
-  -- category counts of each block
-  set Y : ι → Option κ → Ω → ℕ := fun n o ω =>
-    ∑ l ∈ Finset.range (B n ω).1, if c ((B n ω).2 l) = o then 1 else 0 with hY
-  have hth := fun n => iIndepFun_hasLaw_counts_poisson_thinning_of_hasLaw_prod (ν n) (r n) hc
-    (p n) (hν n) (hlaw n)
-  have hYo : ∀ n o, HasLaw (Y n o) Po(r n * p n o) P := fun n => (hth n).1
-  have h2 : ∀ n, iIndepFun (Y n) P := fun n => (hth n).2
-  have hG : Measurable fun b : ℕ × (ℕ → S) => fun o : Option κ =>
-      ∑ l ∈ Finset.range b.1, if c (b.2 l) = o then 1 else 0 :=
-    measurable_categoryCounts.comp (by fun_prop : Measurable fun b : ℕ × (ℕ → S) =>
-      (b.1, fun l => c (b.2 l)))
-  have hmeasY : ∀ n o, Measurable (Y n o) := fun n o =>
-    (measurable_pi_apply o).comp (hG.comp (hBm n))
-  have h1 : iIndepFun (fun n ω => (Y n · ω)) P :=
-    hB.comp (fun _ b => fun o : Option κ => ∑ l ∈ Finset.range b.1, if c (b.2 l) = o then 1 else 0)
-      fun _ => hG
-  have hall : iIndepFun (fun (q : ι × Option κ) ω => Y q.1 q.2 ω) P :=
-    iIndepFun_uncurry' hmeasY h1 h2
+  obtain ⟨hYo, hall⟩ := iIndepFun_hasLaw_categoryCounts hBm hB hlaw hc
+  -- the numbers of points of each block in each cell
+  set Y : ι × Option κ → Ω → ℕ := fun q ω =>
+    ∑ l ∈ Finset.range (B q.1 ω).1, if c ((B q.1 ω).2 l) = q.2 then 1 else 0
+  have hmeasY (q : ι × Option κ) : Measurable (Y q) :=
+    (measurable_pi_apply q.2).comp (measurable_categoryCounts.comp
+      (f := fun ω => ((B q.1 ω).1, fun l => c ((B q.1 ω).2 l)))
+      ((hBm q.1).fst.prodMk (measurable_pi_iff.2 fun l =>
+        hc.comp ((measurable_pi_apply l).comp (hBm q.1).snd))))
   -- the series over blocks, one cell at a time
-  have hrows : iIndepFun (fun o ω => (fun n => Y n o ω)) P :=
-    iIndepFun.curry' (X := fun o n ω => Y n o ω) (fun o n => hmeasY n o)
+  have hrows : iIndepFun (fun o ω => (fun n => Y (n, o) ω)) P :=
+    iIndepFun.curry' (X := fun o n ω => Y (n, o) ω) (fun o n => hmeasY (n, o))
       (hall.precomp (g := Prod.swap) Prod.swap_injective)
-  have hK : iIndepFun (fun (i : κ) ω => ∑' n, (Y n (some i) ω : ℝ≥0∞)) P :=
+  have hK : iIndepFun (fun (i : κ) ω => ∑' n, (Y (n, some i) ω : ℝ≥0∞)) P :=
     (hrows.precomp (g := some) (Option.some_injective κ)).comp
       (fun _ v => ∑' n, (v n : ℝ≥0∞))
       (fun _ => Measurable.tsum fun n =>
         (measurable_of_countable (Nat.cast : ℕ → ℝ≥0∞)).comp (measurable_pi_apply n))
-  have hMeq : ∀ i ω, M ω (A i) = ∑' n, (Y n (some i) ω : ℝ≥0∞) := fun i ω => by
+  have hMeq (i : κ) (ω : Ω) : M ω (A i) = ∑' n, (Y (n, some i) ω : ℝ≥0∞) := by
     rw [hM, poissonCountingMeasure_apply _ _ (hA i)]
-    refine tsum_congr fun n => ?_
-    exact indicator_cell_count hdisj _ _ i
+    exact tsum_congr fun n => indicator_cell_count hdisj _ _ i
+  refine ⟨fun i => ?_, iIndepFun.congr (fun i => ae_of_all P fun ω => (hMeq i ω).symm) hK⟩
   -- the laws
-  have hμA : ∀ i, μ (A i) = ∑' n, (r n : ℝ≥0∞) * ν n (A i) := fun i => by
-    simp [hμ, Measure.sum_apply _ (hA i)]
-  have hterm : ∀ n i, ((r n : ℝ≥0∞) * ν n (A i)) ≠ ∞ := fun n i =>
-    ENNReal.mul_ne_top ENNReal.coe_ne_top (measure_ne_top _ _)
-  have hpA : ∀ n i, p n (some i) = (ν n (A i)).toNNReal := fun n i => by
-    simp only [hp, hcdef]
-    congr 2
-    ext x; simpa using cellOf_eq_some_iff hdisj x i
-  have hrate : ∀ i, (fun n => r n * p n (some i)) = fun n =>
-      ((r n : ℝ≥0∞) * ν n (A i)).toNNReal := fun i => by
-    ext n; simp [hpA, ENNReal.toNNReal_mul]
-  refine ⟨fun i => ?_,
-    iIndepFun.congr (fun i => ae_of_all P fun ω => (hMeq i ω).symm) hK⟩
-  have hYi := hall.precomp (g := fun n => (n, some i)) (fun a b hab => by simpa using hab)
-  have h := hYi.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq (fun n => hYo n (some i))
-    (R := μ (A i)) (by
-    rw [hμA]
-    refine tsum_congr fun n => ?_
-    rw [congrFun (hrate i) n, ENNReal.coe_toNNReal (hterm n i)])
+  have hcA : c ⁻¹' {some i} = A i := by
+    ext x
+    simpa using cellOf_eq_some_iff hdisj x i
+  have h := (hall.precomp (g := fun n => (n, some i))
+    fun a b hab => by simpa using hab).hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq
+      (fun n => hYo n (some i)) (R := μ (A i)) (by
+        rw [hμ, Measure.sum_apply _ (hA i)]
+        refine tsum_congr fun n => ?_
+        simp only [hcA, ENNReal.coe_mul, ENNReal.coe_toNNReal (measure_ne_top _ _), smul_apply,
+          smul_eq_mul])
   simpa only [hMeq] using h
 
 /-- Blocks with the prescribed laws are almost surely equal to everywhere measurable blocks, which

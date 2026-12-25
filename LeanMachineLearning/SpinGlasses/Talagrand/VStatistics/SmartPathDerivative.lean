@@ -24,7 +24,8 @@ does, and specializes.
 * `pairFieldEnergy c u`: `V(S) = (c/2) ∑_{k₁ ≠ k₂} u(S_{k₁}, S_{k₂})`, which is
   `c ∑_{k₁<k₂} u(S_{k₁}, S_{k₂})` for symmetric `u`; the book takes `c = 1/N`;
 * `PairPotential.toField`: its partials are
-  `pairFieldPartial c w k S = c ∑_{k' ≠ k} w(S_k, S_{k'})`;
+  `pairFieldPartial c w k S = c ∑_{k' ≠ k} w(S_k, S_{k'})`; it is the case `K = univ` of
+  `PairPotential.toFieldOn` for the energy of a subset `K` of the constraints;
 * `hasDerivAt_integral_integral_pi_pairFieldEnergy`: **Proposition 5.2.2**;
 * `integral_integral_pi_smartPathFieldEnergy_le_exp_mul`: Grönwall along the path for a general
   field energy, `ν_t(f) ≤ exp(2 n² (M D²/(N+1) + v)(1 - t)) ν_1(f)` for `f ≥ 0`;
@@ -171,6 +172,17 @@ theorem pairFieldPartial_comp_perm {M : ℕ} (c : ℝ) (w : ℝ → ℝ → ℝ)
   simp only [pairFieldPartial_def, Function.comp_apply]
   rw [sum_erase_comp_equiv π (fun k' => w (S (π k)) (S k')) k]
 
+/-- Uniform bound on the two-body partial sum over `K`. -/
+theorem abs_pairFieldSum_le {κ : Type*} [DecidableEq κ] {c D : ℝ} {u : ℝ → ℝ → ℝ}
+    (hu : ∀ x y, |u x y| ≤ D) (K : Finset κ) (S : κ → ℝ) :
+    |c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)| ≤ |c| / 2 * K.card ^ 2 * D := by
+  have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
+  rw [Finset.sum_sum_erase_eq_sum_offDiag, ← abs_two, ← abs_div, abs_two]
+  refine (Finset.abs_mul_sum_le_abs_mul_card_mul_of_abs_le _ _ _ fun p _ => hu _ _).trans ?_
+  gcongr
+  rw [Finset.offDiag_card, sq]
+  exact_mod_cast Nat.sub_le _ _
+
 namespace PairPotential
 
 variable {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
@@ -215,45 +227,54 @@ theorem hasFDerivAt_comp_apply {M : ℕ} (hu : PairPotential u w w₁ D) (S : Fi
   refine this.congr_fderiv (ContinuousLinearMap.ext fun h => ?_)
   simp
 
-/-- **The V-statistics energy satisfies the smart-path hypotheses**, with partials
-`c ∑_{k' ≠ k} w(S_k, S_{k'})`, second partials `c ∑_{k' ≠ k} w₁(S_k, S_{k'})` and the bounds
-`|V| ≤ |c| M² D / 2`, `|∂_kV|, |∂_k∂_kV| ≤ |c| M D`. -/
-theorem toField {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) :
-    SmartPathFieldPotential (pairFieldEnergy (M := M) c u) (pairFieldPartial c w)
-      (pairFieldPartial c w₁) (|c| * M ^ 2 * D / 2) (|c| * M * D) (|c| * M * D) where
-  hasFDerivAt S := by
-    have h := (HasFDerivAt.fun_sum (u := Finset.univ) fun k₁ _ =>
-      HasFDerivAt.fun_sum (u := Finset.univ.erase k₁) fun k₂ _ =>
+/-- **The V-statistics energy of a set `K` of constraints satisfies the smart-path hypotheses**,
+with partials `c ∑_{k' ∈ K, k' ≠ k} w(S_k, S_{k'})` for `k ∈ K` (and `0` outside `K`), second
+partials `c ∑_{k' ∈ K, k' ≠ k} w₁(S_k, S_{k'})`, and the bounds `|V| ≤ |c| |K|² D / 2`,
+`|∂_k V|, |∂_k ∂_k V| ≤ |c| |K| D`. -/
+theorem toFieldOn {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) (K : Finset (Fin M)) :
+    SmartPathFieldPotential
+      (fun S : Fin M → ℝ => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂))
+      (fun k S => if k ∈ K then c * ∑ k' ∈ K.erase k, w (S k) (S k') else 0)
+      (fun k S => if k ∈ K then c * ∑ k' ∈ K.erase k, w₁ (S k) (S k') else 0)
+      (|c| * (K.card : ℝ) ^ 2 * D / 2) (|c| * (K.card : ℝ) * D) (|c| * (K.card : ℝ) * D) := by
+  have hb {f : ℝ → ℝ → ℝ} (hf : ∀ x y, |f x y| ≤ D) (k : Fin M) (S : Fin M → ℝ) :
+      |if k ∈ K then c * ∑ k' ∈ K.erase k, f (S k) (S k') else 0| ≤ |c| * K.card * D := by
+    have hD := hu.D_nonneg
+    split_ifs
+    · refine (Finset.abs_mul_sum_le_abs_mul_card_mul_of_abs_le c _ _ fun k' _ => hf _ _).trans ?_
+      gcongr
+      exact Finset.erase_subset _ _
+    · rw [abs_zero]; positivity
+  refine ⟨fun S => ?_, fun k S => ?_, fun S => (abs_pairFieldSum_le hu.abs_le K S).trans_eq
+    (by ring), hb hu.abs_partial_le, hb hu.abs_partial₂_le⟩
+  · have h := (HasFDerivAt.fun_sum (u := K) fun k₁ _ =>
+      HasFDerivAt.fun_sum (u := K.erase k₁) fun k₂ _ =>
       hu.hasFDerivAt_comp_apply S k₁ k₂).const_mul (c / 2)
     refine h.congr_fderiv (ContinuousLinearMap.ext fun h => ?_)
     simp only [_root_.smul_apply, _root_.sum_apply, _root_.add_apply,
-      ContinuousLinearMap.proj_apply, smul_eq_mul, Finset.sum_add_distrib, pairFieldPartial_def]
+      ContinuousLinearMap.proj_apply, smul_eq_mul, Finset.sum_add_distrib]
     rw [sum_sum_erase_comm (fun k₁ k₂ => w (S k₂) (S k₁) * h k₂), ← two_mul]
-    simp only [Finset.mul_sum, Finset.sum_mul]
+    simp only [ite_mul, zero_mul, Finset.sum_ite_mem, Finset.univ_inter, Finset.mul_sum,
+      Finset.sum_mul]
     exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-  hasDerivAt_partial k S := by
-    have h := (HasDerivAt.fun_sum fun k' (_ : k' ∈ Finset.univ.erase k) =>
-      hu.hasDerivAt_partial (S k) (S k')).const_mul c
-    refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r => ?_)
-    simp only [pairFieldPartial_def, update_self]
-    rw [Finset.sum_erase_apply_update _ (fun _ => w r)]
-  abs_le S := by
-    have h : |∑ k₁, ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂)| ≤ M * (M * D) := by
-      simpa using Finset.abs_sum_le_card_mul_of_abs_le
-        (fun k₁ => ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂)) fun k₁ =>
-        abs_sum_erase_le (fun k₂ => hu.abs_le (S k₁) (S k₂)) k₁
-    rw [pairFieldEnergy_def, abs_mul, abs_div, abs_two]
-    exact (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq (by ring)
-  abs_partial_le k S := by
-    rw [pairFieldPartial_def, abs_mul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left
-      ((abs_sum_erase_le (fun k' => hu.abs_partial_le _ _) k).trans_eq (by rw [Fintype.card_fin]))
-      (abs_nonneg c)
-  abs_partial₂_le k S := by
-    rw [pairFieldPartial_def, abs_mul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left
-      ((abs_sum_erase_le (fun k' => hu.abs_partial₂_le _ _) k).trans_eq (by rw [Fintype.card_fin]))
-      (abs_nonneg c)
+  · by_cases hk : k ∈ K
+    · simp only [hk, ↓reduceIte]
+      refine ((HasDerivAt.fun_sum fun k' (_ : k' ∈ K.erase k) =>
+        hu.hasDerivAt_partial (S k) (S k')).const_mul c).congr_of_eventuallyEq
+          (Filter.Eventually.of_forall fun r => ?_)
+      simp only [update_self]
+      rw [Finset.sum_erase_apply_update K (fun _ => w r)]
+    · simpa [hk] using hasDerivAt_const (S k) (0 : ℝ)
+
+/-- **The V-statistics energy satisfies the smart-path hypotheses**, with partials
+`c ∑_{k' ≠ k} w(S_k, S_{k'})`, second partials `c ∑_{k' ≠ k} w₁(S_k, S_{k'})` and the bounds
+`|V| ≤ |c| M² D / 2`, `|∂_kV|, |∂_k∂_kV| ≤ |c| M D`: the case `K = univ` of `toFieldOn`. -/
+theorem toField {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) :
+    SmartPathFieldPotential (pairFieldEnergy (M := M) c u) (pairFieldPartial c w)
+      (pairFieldPartial c w₁) (|c| * M ^ 2 * D / 2) (|c| * M * D) (|c| * M * D) := by
+  have h := hu.toFieldOn (M := M) c Finset.univ
+  simp only [Finset.mem_univ, ↓reduceIte, Finset.card_univ, Fintype.card_fin] at h
+  exact h
 
 end PairPotential
 
@@ -272,6 +293,16 @@ theorem pairTripleKernel_def {N M : ℕ} (w : ℝ → ℝ → ℝ) (t : ℝ) (ω
       (w (smartPathField t ω x k₁) (smartPathField t ω x k₂) *
         w (smartPathField t ω y k₁) (smartPathField t ω y k₃)) := rfl
 
+/-- The product of two partials `∂_kV(S) ∂_kV(S')` of the pairwise energy is `c²` times a double sum
+of products of two values of `w`. -/
+theorem pairFieldPartial_mul_pairFieldPartial {M : ℕ} (c : ℝ) (w : ℝ → ℝ → ℝ) (k : Fin M)
+    (S S' : Fin M → ℝ) :
+    pairFieldPartial c w k S * pairFieldPartial c w k S' =
+      c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
+        w (S k) (S k₂) * w (S' k) (S' k₃) := by
+  rw [pairFieldPartial_def, pairFieldPartial_def, ← Finset.sum_mul_sum]
+  ring
+
 /-- The kernel `U_k` of the pairwise energy is `c² ∑_{k₂ ≠ k} ∑_{k₃ ≠ k}` of the triple terms,
 the summand of the book's `A_{ℓ,ℓ'}` (5.15). -/
 theorem smartPathFieldKernel_pairFieldPartial {N M : ℕ} (c : ℝ) (w : ℝ → ℝ → ℝ) (t : ℝ)
@@ -279,16 +310,8 @@ theorem smartPathFieldKernel_pairFieldPartial {N M : ℕ} (c : ℝ) (w : ℝ →
     smartPathFieldKernel (pairFieldPartial c w) t ω k x y =
       c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
         pairTripleKernel w t ω k k₂ k₃ x y := by
-  calc smartPathFieldKernel (pairFieldPartial c w) t ω k x y
-      = c ^ 2 * (((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) *
-          ((∑ k₂ ∈ Finset.univ.erase k, w (smartPathField t ω x k) (smartPathField t ω x k₂)) *
-            ∑ k₃ ∈ Finset.univ.erase k,
-              w (smartPathField t ω y k) (smartPathField t ω y k₃))) := by
-        rw [smartPathFieldKernel_eq_mul, pairFieldPartial_def, pairFieldPartial_def]
-        ring
-    _ = _ := by
-        rw [Finset.sum_mul_sum]
-        simp only [Finset.mul_sum, pairTripleKernel_def]
+  rw [smartPathFieldKernel_eq, mul_assoc, pairFieldPartial_mul_pairFieldPartial, mul_left_comm]
+  simp only [Finset.mul_sum, pairTripleKernel_def]
 
 /-- A triple term is bounded by `D²` when `|w| ≤ D`. -/
 theorem abs_pairTripleKernel_le {N M : ℕ} {w : ℝ → ℝ → ℝ} {D : ℝ} (hw : ∀ x y, |w x y| ≤ D)

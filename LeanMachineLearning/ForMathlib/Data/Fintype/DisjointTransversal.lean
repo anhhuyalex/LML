@@ -82,3 +82,21 @@ theorem exists_equiv_of_pairwiseDisjoint_of_hits {ι κ α : Type*} [Fintype ι]
   apply (hiff i k).mp
   rw [← heq]
   exact he i
+
+/-- Two pairs `x`, `y` without a common endpoint: each endpoint of `x` differs from each endpoint of
+`y`. The four cases are the four terms of a rectangle. -/
+theorem ite_endpoint_ne {κ : Type*} {x y : κ × κ}
+    (h : x.1 ≠ y.1 ∧ x.1 ≠ y.2 ∧ x.2 ≠ y.1 ∧ x.2 ≠ y.2) (e : Bool × Bool) :
+    (if e.1 then x.2 else x.1) ≠ if e.2 then y.2 else y.1 := by
+  obtain ⟨_ | _, _ | _⟩ := e
+  exacts [h.1, h.2.1, h.2.2.1, h.2.2.2]
+
+/-- For a family of pairs with distinct entries, any two of which have no common entry, an entry
+determines the pair that contains it and its side. The index type may be infinite. -/
+theorem eq_and_eq_of_ite_endpoint_eq {ι α : Type*} (p : ι → α × α) (hne : ∀ v, (p v).1 ≠ (p v).2)
+    (hdisj : ∀ u v, u ≠ v → (p u).1 ≠ (p v).1 ∧ (p u).1 ≠ (p v).2 ∧ (p u).2 ≠ (p v).1 ∧
+      (p u).2 ≠ (p v).2) {v v' : ι} {e e' : Bool}
+    (h : (if e then (p v).2 else (p v).1) = if e' then (p v').2 else (p v').1) :
+    v = v' ∧ e = e' := by
+  obtain rfl : v = v' := by_contra fun hv => ite_endpoint_ne (hdisj v v' hv) (e, e') h
+  cases e <;> cases e' <;> simp_all [eq_comm]

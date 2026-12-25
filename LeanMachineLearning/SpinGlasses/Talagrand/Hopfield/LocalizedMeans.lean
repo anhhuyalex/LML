@@ -37,6 +37,7 @@ by at most `K / N`.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
+open Submodule (orthogonalScaling)
 open scoped RealInnerProductSpace
 
 namespace SpinGlasses
@@ -74,11 +75,11 @@ private theorem integral_integral_sq_add_norm_sq_smoothedRowGibbs_le (k₀ : κ)
   simp only [he] at hi
   refine ⟨fun e => (memLp_two_iff_integrable_sq (hgm.const_add 6).aestronglyMeasurable).2 (hi e 2),
     ?_⟩
-  obtain ⟨ζ, hpiv, hind, hlaw⟩ := exists_pivot_array (ι := ι) k₀
-  have h1 := (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM
+  obtain ⟨ζ, hζ⟩ := exists_pivot_array (ι := ι) k₀
+  have h1 := (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hζ hM
     hA hβ (fun _ => h) hgm hg (-6) (j := 1) hN).2
   simp only [he] at h1
-  rw [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ z, (6 + ‖z‖ ^ 2) ^ (4 * 1)
+  rw [integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ z, (6 + ‖z‖ ^ 2) ^ (4 * 1)
     ∂hopfieldSmoothedGibbs β (fun _ => h) fun i => A (x i)] at h1
   calc ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ 2 ∂hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e] ∂signMatrixLaw[ι, κ]
       ≤ ∫ e, (1 + ∫ z, (6 + ‖z‖ ^ 2) ^ (4 * 1) ∂hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e])
@@ -220,41 +221,46 @@ private theorem exists_const_smoothedGibbs_prod_le_localizedGibbs_prod_add_div :
       ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ,
       (∀ x, Continuous (f x)) → (∀ x p, 0 ≤ f x p) →
       (∀ x p, |f x p| ≤ 6 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2) →
-      ∫ e, ∫ p, f (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) p
-          ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, patternScaling[k₀, s]; e]).prod
-            hopfieldSmoothedRowGibbs[ι, β, h, k₀, patternScaling[k₀, s]; e]
+      ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
+          ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]).prod
+            hopfieldSmoothedRowGibbs[ι, β, h, k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
           ∂signMatrixLaw[ι, κ] ≤
-        ∫ e, ∫ p, f (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) p
-          ∂(localizedGibbs hopfieldBall[L, β, m; k₀] β (β * Fintype.card ι) h Finset.univ
-              fun j => patternScaling[k₀, s] (pivotRow k₀ (e j))).prod
-            (localizedGibbs hopfieldBall[L, β, m; k₀] β (β * Fintype.card ι) h Finset.univ
-              fun j => patternScaling[k₀, s] (pivotRow k₀ (e j)))
+        ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
+          ∂(hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e].prod
+            hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e])
           ∂signMatrixLaw[ι, κ] + K / Fintype.card ι := by
   obtain ⟨L₀, hL₀, H⟩ := exists_const_smoothedGibbs_prod_le_localizedGibbs_prod.{u, v, max u v}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨D, hD, H⟩ := H hL hβ hh hm hroot
   refine ⟨D ^ 2 * 10753 ^ 2, by positivity, ?_⟩
   intro ι κ _ _ _ k₀ hN hM hMN s hs0 hs1 f hfc hf0 hf
-  have hA : ‖patternScaling[k₀, s]‖ ≤ 1 :=
-    opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
-  obtain ⟨ζ, hpiv, hind, hlaw⟩ := exists_pivot_array (ι := ι) k₀
+  have hA : ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s‖ ≤ 1 :=
+    Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
+  obtain ⟨ζ, hζ⟩ := exists_pivot_array (ι := ι) k₀
   obtain ⟨h1, h2⟩ := integral_integral_sq_le_of_growth k₀ hN hMN hA hβ h
-    (fun e => hfc fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) fun e p => hf _ p
-  have hrow (ω) : scaledPatternRows[k₀, s; ζ, ω] =
-      fun i => patternScaling[k₀, s] (pivotRow k₀ fun k => ζ (i, k) ω) := by
-    refine funext fun i => congrArg _ ?_
+    (fun e => hfc fun i => pivotRow k₀ (e i)) fun e p => hf _ p
+  have hrow (ω) (i : ι) : (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) =
+      pivotRow k₀ fun k => ζ (i, k) ω := by
     ext k
-    by_cases hk : k = k₀ <;> simp [hk, hpiv]
-  have ht := H k₀ hpiv hind hlaw hN hM hs0 hs1 f hf0
-    fun ω => (hrow ω).symm ▸ h1 fun i k => ζ (i, k) ω
-  rw [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ p,
-      f (fun i => patternScaling[k₀, s] (x i)) p
-      ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i)).prod
-        (hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i)),
-    integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ p,
-      f (fun i => patternScaling[k₀, s] (x i)) p ^ 2
-      ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i)).prod
-        (hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i))] at ht
+    by_cases hk : k = k₀ <;> simp [hk, hζ.apply_pivot]
+  have ht := H k₀ hζ hN hM hs0 hs1 f hf0
+    fun ω => by simpa only [hrow] using h1 fun i k => ζ (i, k) ω
+  rw [integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ p,
+      f x p
+      ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i =>
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s (x i)).prod
+        (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s (x i)),
+    integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ p,
+      f x p ^ 2
+      ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i =>
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s (x i)).prod
+        (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s (x i))] at ht
   exact ht.trans (add_le_add_right (mul_exp_mul_sqrt_le (one_pos.trans_le hD)
     (Nat.cast_pos.2 hN) h2) _)
 
@@ -262,7 +268,8 @@ private theorem exists_const_smoothedGibbs_prod_le_localizedGibbs_prod_add_div :
 of two replicas, which may depend on the rows, with `|f| ≤ 1 + (‖z¹‖² + ‖z²‖²) / 2`. In the region
 of the localization theorem its means for the two measures differ by at most `K / N`, with a
 constant that depends only on `L`, `β`, `h` and `m`. The coordinates of the rows except `k₀` are
-multiplied by `s ∈ [0, 1]`, and the constant does not depend on `s`. -/
+multiplied by `s ∈ [0, 1]`, and the constant does not depend on `s`. The first argument of `f` are
+the rows before this multiplication. -/
 theorem exists_const_abs_smoothedGibbs_prod_sub_localizedGibbs_prod_le :
     ∃ L₀ : ℝ, 1 ≤ L₀ ∧ ∀ {L : ℝ}, 1 ≤ L → ∀ {β h m : ℝ}, 1 ≤ β → 0 < h → 0 < m →
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
@@ -271,36 +278,40 @@ theorem exists_const_abs_smoothedGibbs_prod_sub_localizedGibbs_prod_le :
       Fintype.card κ ≤ Fintype.card ι → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ,
       (∀ x, Continuous (f x)) → (∀ x p, |f x p| ≤ 1 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2) →
-      |∫ e, ∫ p, f (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) p
-          ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, patternScaling[k₀, s]; e]).prod
-            hopfieldSmoothedRowGibbs[ι, β, h, k₀, patternScaling[k₀, s]; e]
+      |∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
+          ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]).prod
+            hopfieldSmoothedRowGibbs[ι, β, h, k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
           ∂signMatrixLaw[ι, κ] -
-        ∫ e, ∫ p, f (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) p
-          ∂(localizedGibbs hopfieldBall[L, β, m; k₀] β (β * Fintype.card ι) h Finset.univ
-              fun j => patternScaling[k₀, s] (pivotRow k₀ (e j))).prod
-            (localizedGibbs hopfieldBall[L, β, m; k₀] β (β * Fintype.card ι) h Finset.univ
-              fun j => patternScaling[k₀, s] (pivotRow k₀ (e j)))
+        ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
+          ∂(hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e].prod
+            hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e])
           ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι := by
   obtain ⟨L₀, hL₀, H⟩ := exists_const_smoothedGibbs_prod_le_localizedGibbs_prod_add_div.{u, v}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hL hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
   intro ι κ _ _ _ k₀ hN hM hMN s hs0 hs1 f hfc hf
-  have hA : ‖patternScaling[k₀, s]‖ ≤ 1 :=
-    opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
+  have hA : ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s‖ ≤ 1 :=
+    Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   have hm1 : m ≤ 1 := hroot ▸ (Real.tanh_lt_one _).le
   -- the bound from above
   have main (f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ)
       (hfc : ∀ x, Continuous (f x)) (hf : ∀ x p, |f x p| ≤ 1 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2) :
-      ∫ e, ∫ p, f (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) p
-          ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, patternScaling[k₀, s]; e]).prod
-            hopfieldSmoothedRowGibbs[ι, β, h, k₀, patternScaling[k₀, s]; e]
+      ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
+          ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]).prod
+            hopfieldSmoothedRowGibbs[ι, β, h, k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
           ∂signMatrixLaw[ι, κ] ≤
-        ∫ e, ∫ p, f (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) p
-          ∂(localizedGibbs hopfieldBall[L, β, m; k₀] β (β * Fintype.card ι) h Finset.univ
-              fun j => patternScaling[k₀, s] (pivotRow k₀ (e j))).prod
-            (localizedGibbs hopfieldBall[L, β, m; k₀] β (β * Fintype.card ι) h Finset.univ
-              fun j => patternScaling[k₀, s] (pivotRow k₀ (e j)))
+        ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
+          ∂(hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e].prod
+            hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e])
           ∂signMatrixLaw[ι, κ] + K / Fintype.card ι := by
     have hF1 (x p) : |max (5 + f x p) 0| ≤ 6 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2 := by
       rw [abs_of_nonneg (le_max_right _ _)]
@@ -309,14 +320,16 @@ theorem exists_const_abs_smoothedGibbs_prod_sub_localizedGibbs_prod_le :
       (continuous_const.add (hfc x)).max continuous_const
     have h5 := H k₀ hN hM hMN hs0 hs1 (fun x p => max (5 + f x p) 0) hF0
       (fun _ _ => le_max_right _ _) hF1
-    have h6 := add_integral_smoothedGibbs_le_integral_max k₀ (A := patternScaling[k₀, s])
+    have h6 := add_integral_smoothedGibbs_le_integral_max k₀
+      (A := orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s)
       (fun e => ((integral_integral_sq_le_of_growth k₀ hN hMN hA hβ h (fun e => hfc fun i =>
-        patternScaling[k₀, s] (pivotRow k₀ (e i))) fun e p => (hf _ p).trans
+        pivotRow k₀ (e i)) fun e p => (hf _ p).trans
           (by linarith)).1 e).integrable one_le_two)
       fun e => ((integral_integral_sq_le_of_growth k₀ hN hMN hA hβ h (fun e => hF0 fun i =>
-        patternScaling[k₀, s] (pivotRow k₀ (e i))) fun e p => hF1 _ p).1 e).integrable one_le_two
-    have h7 := integral_localizedGibbs_max_eq k₀ hL hβ hm hm1 (A := patternScaling[k₀, s])
-      (f := fun e => f fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) (h := h)
+        pivotRow k₀ (e i)) fun e p => hF1 _ p).1 e).integrable one_le_two
+    have h7 := integral_localizedGibbs_max_eq k₀ hL hβ hm hm1
+      (A := orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s)
+      (f := fun e => f fun i => pivotRow k₀ (e i)) (h := h)
       (fun e => hfc _) fun e p => hf _ p
     linarith
   have h2 := main (fun x p => -f x p) (fun x => (hfc x).neg) fun x p =>
@@ -419,30 +432,29 @@ private theorem abs_average_le_growth {ι E : Type*} [Fintype ι] [NormedAddComm
 section Comparison
 
 variable {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω] {P : Measure Ω} [Fintype ι]
-  [Fintype κ] [DecidableEq κ] {k₀ : κ} {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-  (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-  (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
-  {β h s : ℝ} (hβ0 : 0 < β) (hN : 0 < Fintype.card ι) {B : Set (EuclideanSpace ℝ κ)}
+  [Fintype κ] [DecidableEq κ] {k₀ : κ} {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
+  {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} {β h : ℝ} (hβ0 : 0 < β)
+  (hN : 0 < Fintype.card ι) {B : Set (EuclideanSpace ℝ κ)}
   (hB : IsCompact B) (hB0 : volume B ≠ 0) {C : ℝ}
   (H : ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ,
     (∀ x, Continuous (f x)) → (∀ x p, |f x p| ≤ 1 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2) →
-    |∫ e, ∫ p, f (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) p
-        ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, patternScaling[k₀, s]; e]).prod
-          hopfieldSmoothedRowGibbs[ι, β, h, k₀, patternScaling[k₀, s]; e] ∂signMatrixLaw[ι, κ] -
-      ∫ e, ∫ p, f (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) p
-        ∂(hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e].prod
-          hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e])
+    |∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
+        ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod
+          hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e] ∂signMatrixLaw[ι, κ] -
+      ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
+        ∂(hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
+          hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e])
         ∂signMatrixLaw[ι, κ]| ≤ C)
 
-include hpiv hind hlaw hβ0 hN hB hB0 H
+include hζ hβ0 hN hB hB0 H
 
-/-- The coordinates of the scaled magnetization. -/
+/-- The coordinates of the image of the magnetization under `A`. -/
 private theorem abs_mean_coord_sub_localizedGibbs_le (k : κ) :
-    |∫ ω, ∫ z, z k ∂hopfieldMagnetizationGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω] ∂P -
-      ∫ e, ∫ z, z k ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e]
+    |∫ ω, ∫ z, z k ∂hopfieldMagnetizationGibbs β (fun _ => h) mappedPatternRows[A; ζ, ω] ∂P -
+      ∫ e, ∫ z, z k ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
         ∂signMatrixLaw[ι, κ]| ≤ C := by
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure
-      hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e] :=
+      hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
     isProbabilityMeasure_localizedGibbs hB hB0
   have : Nontrivial (EuclideanSpace ℝ κ) := have : Nonempty κ := ⟨k₀⟩; inferInstance
   have h1 := H (fun _ p => p.1 k) (fun _ => by fun_prop) fun _ p => by
@@ -455,21 +467,21 @@ private theorem abs_mean_coord_sub_localizedGibbs_le (k : κ) :
       ∫ z, z k ∂hopfieldMagnetizationGibbs β (fun _ => h) x :=
     integral_clm_smoothedGibbs_eq (EuclideanSpace.proj (𝕜 := ℝ) k) x hβ0 hN fun _ => h
   simp only [h2] at h1
-  rwa [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ z, z k
-    ∂hopfieldMagnetizationGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i)]
+  rwa [integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ z, z k
+    ∂hopfieldMagnetizationGibbs β (fun _ => h) fun i => A (x i)]
 
-/-- The overlap of the magnetizations other than the one along `k₀`. -/
+/-- The overlap of the coordinates other than `k₀` of the images of the magnetizations under `A`. -/
 private theorem abs_mean_noiseOverlap_sub_localizedGibbs_le :
-    |s ^ 2 * ∫ ω, ∫ x, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
-          hopfieldMagnetization (fun i k => ζ (i, k) ω) x.1 k *
-            hopfieldMagnetization (fun i k => ζ (i, k) ω) x.2 k
-        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P -
+    |∫ ω, ∫ x, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
+          A (hopfieldMagnetization (fun i k => ζ (i, k) ω) x.1) k *
+            A (hopfieldMagnetization (fun i k => ζ (i, k) ω) x.2) k
+        ∂(hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[A; ζ, ω]].prod
+          hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[A; ζ, ω]]) ∂P -
       ∫ e, ‖∫ z, offPivotProj k₀ z
-        ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e]‖ ^ 2
+        ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]‖ ^ 2
         ∂signMatrixLaw[ι, κ]| ≤ C := by
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure
-      hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e] :=
+      hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
     isProbabilityMeasure_localizedGibbs hB hB0
   have : Nontrivial (EuclideanSpace ℝ κ) := have : Nonempty κ := ⟨k₀⟩; inferInstance
   have h1 := H (fun _ p => ⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫)
@@ -482,7 +494,7 @@ private theorem abs_mean_noiseOverlap_sub_localizedGibbs_le :
       linarith [sq_nonneg (‖p.1‖ - ‖p.2‖)]
   have hT (e : ι → κ → ℤˣ) := integral_prod_inner_eq_norm_integral_sq (𝕜 := ℝ)
     ((memLp_localizedGibbs (β := β) (a := β * Fintype.card ι) (h := h) (s := Finset.univ)
-      (x := fun j : ι => patternScaling[k₀, s] (pivotRow k₀ (e j))) hB hB0
+      (x := fun j : ι => A (pivotRow k₀ (e j))) hB hB0
       (offPivotProj k₀).continuous_of_finiteDimensional 1).integrable le_rfl)
   simp only [RCLike.ofReal_real_eq_id, id_eq] at hT
   simp only [hT] at h1
@@ -490,100 +502,100 @@ private theorem abs_mean_noiseOverlap_sub_localizedGibbs_le :
     (offPivotProj k₀).toContinuousLinearMap x hβ0 hN fun _ => h
   simp only [LinearMap.coe_toContinuousLinearMap', inner_offPivotProj_eq] at h2
   simp only [inner_offPivotProj_eq, h2] at h1
-  rw [← integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ p,
+  rw [← integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ p,
     ∑ k ∈ Finset.univ.filter (· ≠ k₀), p.1 k * p.2 k
-    ∂(hopfieldMagnetizationGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i)).prod
-      (hopfieldMagnetizationGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i))] at h1
-  simpa only [integral_prod_hopfieldMagnetizationGibbs_map_eq_spin patternScaling[k₀, s] β
+    ∂(hopfieldMagnetizationGibbs β (fun _ => h) fun i => A (x i)).prod
+      (hopfieldMagnetizationGibbs β (fun _ => h) fun i => A (x i))] at h1
+  simpa only [integral_prod_hopfieldMagnetizationGibbs_map_eq_spin A β
     (fun _ => h) (fun i k => ζ (i, k) _)
     (g := fun p => ∑ k ∈ Finset.univ.filter (· ≠ k₀), p.1 k * p.2 k)
-    (Continuous.stronglyMeasurable (by fun_prop)),
-    sum_filter_ne_smul_id_add_smul_starProjection_single_mul, integral_const_mul] using h1
+    (Continuous.stronglyMeasurable (by fun_prop))] using h1
 
 /-- The mean spin. -/
 private theorem abs_mean_spin_sub_localizedGibbs_le :
     |∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P -
+        ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[A; ζ, ω]] ∂P -
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∫ e, ∫ z,
-        Real.tanh (β * ⟪patternScaling[k₀, s] (pivotRow k₀ (e i)), z⟫ + h)
-          ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e]
+        Real.tanh (β * ⟪A (pivotRow k₀ (e i)), z⟫ + h)
+          ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
           ∂signMatrixLaw[ι, κ]| ≤ C := by
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure
-      hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e] :=
+      hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
     isProbabilityMeasure_localizedGibbs hB hB0
-  have hη (ω) := average_spin_means_eq_smoothedGibbs scaledPatternRows[k₀, s; ζ, ω] hβ0 hN
+  have hη (ω) := average_spin_means_eq_smoothedGibbs mappedPatternRows[A; ζ, ω] hβ0 hN
     fun _ => h
   have htc (x : ι → EuclideanSpace ℝ κ) (i) : Continuous fun z => Real.tanh (β * ⟪x i, z⟫ + h) :=
     Real.continuous_tanh.comp (by fun_prop)
   have hti (e : ι → κ → ℤˣ) (i : ι) : Integrable
-      (fun z => Real.tanh (β * ⟪patternScaling[k₀, s] (pivotRow k₀ (e i)), z⟫ + h))
-      hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e] :=
-    .of_bound (htc (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) i).aestronglyMeasurable 1
+      (fun z => Real.tanh (β * ⟪A (pivotRow k₀ (e i)), z⟫ + h))
+      hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
+    .of_bound (htc (fun i => A (pivotRow k₀ (e i))) i).aestronglyMeasurable 1
         (.of_forall fun _ => (Real.norm_eq_abs _).trans_le (Real.abs_tanh_lt_one _).le)
-  have h1 := H (fun x p => (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪x i, p.1⟫ + h))
+  have h1 := H (fun x p => (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪A (x i), p.1⟫ + h))
     (fun x => continuous_const.mul (continuous_finsetSum _ fun i _ =>
-      (htc x i).comp continuous_fst)) fun x p =>
+      (htc (fun i => A (x i)) i).comp continuous_fst)) fun x p =>
         abs_average_le_growth hN _
         (fun i => (Real.abs_tanh_lt_one _).le) p
   have h2 (e : ι → κ → ℤˣ) := (integral_prod_fun_fst_of_isProbabilityMeasure
-    hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e]
-    hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e]
+    hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
+    hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
     fun z => (Fintype.card ι : ℝ)⁻¹ * ∑ i,
-      Real.tanh (β * ⟪patternScaling[k₀, s] (pivotRow k₀ (e i)), z⟫ + h)).trans
+      Real.tanh (β * ⟪A (pivotRow k₀ (e i)), z⟫ + h)).trans
     ((integral_const_mul _ _).trans
       (congrArg _ (integral_finsetSum _ fun i _ => hti e i)))
   simp only [h2] at h1
   rw [integral_const_mul, integral_finsetSum _ fun i _ => .of_finite] at h1
   have h3 (ω) (σ : ι → ℤˣ) : hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀ =
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((σ i : ℤ) : ℝ) := by
-    simp only [hopfieldMagnetization_apply, hpiv, Units.val_one, Int.cast_one, one_mul]
+    simp only [hopfieldMagnetization_apply, hζ.apply_pivot, Units.val_one, Int.cast_one, one_mul]
   simp only [h3, (hη _).1]
-  rwa [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ p,
-    (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪patternScaling[k₀, s] (x i), p.1⟫ + h)
-    ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i)).prod
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i))]
+  rwa [integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ p,
+    (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪A (x i), p.1⟫ + h)
+    ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i => A (x i)).prod
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => A (x i))]
 
 /-- The mean overlap of the spins of two replicas. -/
 private theorem abs_mean_overlap_sub_localizedGibbs_le :
     |∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
-        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P -
+        ∂(hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[A; ζ, ω]].prod
+          hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[A; ζ, ω]]) ∂P -
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∫ e,
-        (∫ z, Real.tanh (β * ⟪patternScaling[k₀, s] (pivotRow k₀ (e i)), z⟫ + h)
-          ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e]) ^ 2
+        (∫ z, Real.tanh (β * ⟪A (pivotRow k₀ (e i)), z⟫ + h)
+          ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]) ^ 2
           ∂signMatrixLaw[ι, κ]| ≤ C := by
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure
-      hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e] :=
+      hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
     isProbabilityMeasure_localizedGibbs hB hB0
-  have hη (ω) := average_spin_means_eq_smoothedGibbs scaledPatternRows[k₀, s; ζ, ω] hβ0 hN
+  have hη (ω) := average_spin_means_eq_smoothedGibbs mappedPatternRows[A; ζ, ω] hβ0 hN
     fun _ => h
   have htc (x : ι → EuclideanSpace ℝ κ) (i) : Continuous fun z => Real.tanh (β * ⟪x i, z⟫ + h) :=
     Real.continuous_tanh.comp (by fun_prop)
   have hti (e : ι → κ → ℤˣ) (i : ι) : Integrable
-      (fun z => Real.tanh (β * ⟪patternScaling[k₀, s] (pivotRow k₀ (e i)), z⟫ + h))
-      hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e] :=
-    .of_bound (htc (fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) i).aestronglyMeasurable 1
+      (fun z => Real.tanh (β * ⟪A (pivotRow k₀ (e i)), z⟫ + h))
+      hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
+    .of_bound (htc (fun i => A (pivotRow k₀ (e i))) i).aestronglyMeasurable 1
         (.of_forall fun _ => (Real.norm_eq_abs _).trans_le (Real.abs_tanh_lt_one _).le)
-  have h1 := H (fun x p => (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪x i, p.1⟫ + h) *
-      Real.tanh (β * ⟪x i, p.2⟫ + h))
+  have h1 := H (fun x p => (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪A (x i), p.1⟫ + h) *
+      Real.tanh (β * ⟪A (x i), p.2⟫ + h))
     (fun x => continuous_const.mul (continuous_finsetSum _ fun i _ =>
-      ((htc x i).comp continuous_fst).mul ((htc x i).comp continuous_snd))) fun x p =>
+      ((htc (fun i => A (x i)) i).comp continuous_fst).mul
+        ((htc (fun i => A (x i)) i).comp continuous_snd))) fun x p =>
         abs_average_le_growth hN _
         (fun i => (abs_mul _ _).trans_le ((mul_le_mul (Real.abs_tanh_lt_one _).le
           (Real.abs_tanh_lt_one _).le (abs_nonneg _) zero_le_one).trans_eq (one_mul 1))) p
   have h2 (e : ι → κ → ℤˣ) := (integral_const_mul (Fintype.card ι : ℝ)⁻¹ _).trans
     (congrArg _ (integral_prod_sum_mul_eq_sum_sq_integral_of_integrable
-      hopfieldLocalizedGibbs[ι, β, h, B, k₀, patternScaling[k₀, s]; e] Finset.univ
-      (fun i z => Real.tanh (β * ⟪patternScaling[k₀, s] (pivotRow k₀ (e i)), z⟫ +
+      hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] Finset.univ
+      (fun i z => Real.tanh (β * ⟪A (pivotRow k₀ (e i)), z⟫ +
         h)) fun i _ => hti e i))
   simp only [h2] at h1
   rw [integral_const_mul, integral_finsetSum _ fun i _ => .of_finite] at h1
   simp only [(hη _).2]
-  rwa [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ p,
-    (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪patternScaling[k₀, s] (x i), p.1⟫ + h) *
-      Real.tanh (β * ⟪patternScaling[k₀, s] (x i), p.2⟫ + h)
-    ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i)).prod
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s] (x i))]
+  rwa [integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ p,
+    (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪A (x i), p.1⟫ + h) *
+      Real.tanh (β * ⟪A (x i), p.2⟫ + h)
+    ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i => A (x i)).prod
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => A (x i))]
 
 end Comparison
 
@@ -599,15 +611,14 @@ theorem exists_const_abs_scaled_overlap_means_sub_localizedGibbs_le :
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
       Fintype.card κ ≤ Fintype.card ι → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       |∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
           ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P - ∫ e, ∫ z, z k₀
           ∂hopfieldLocalizedGibbs[ι, β, h,
-            hopfieldBall[L, β, m; k₀], k₀, patternScaling[k₀, s]; e] ∂signMatrixLaw[ι, κ]| ≤
+            hopfieldBall[L, β, m; k₀], k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e] ∂signMatrixLaw[ι, κ]| ≤
         K / Fintype.card ι ∧
       |s ^ 2 * ∫ ω, ∫ x, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
             hopfieldMagnetization (fun i k => ζ (i, k) ω) x.1 k *
@@ -615,44 +626,57 @@ theorem exists_const_abs_scaled_overlap_means_sub_localizedGibbs_le :
           ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
             scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P - ∫ e, ‖∫ z, offPivotProj k₀ z
           ∂hopfieldLocalizedGibbs[ι, β, h,
-            hopfieldBall[L, β, m; k₀], k₀, patternScaling[k₀, s]; e]‖ ^ 2
+            hopfieldBall[L, β, m; k₀], k₀,
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]‖ ^ 2
           ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι ∧
       (∀ k ≠ k₀, |∫ e, ∫ z, z k
-        ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, patternScaling[k₀, s]; e]
+        ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
           ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι) ∧
       |∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
           ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P - (Fintype.card ι : ℝ)⁻¹ *
-          ∑ i, ∫ e, ∫ z, Real.tanh (β * ⟪patternScaling[k₀, s] (pivotRow k₀ (e i)), z⟫ + h)
+          ∑ i, ∫ e, ∫ z,
+            Real.tanh (β *
+              ⟪orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+                (pivotRow k₀ (e i)), z⟫ + h)
             ∂hopfieldLocalizedGibbs[ι, β, h,
-              hopfieldBall[L, β, m; k₀], k₀, patternScaling[k₀, s]; e]
+              hopfieldBall[L, β, m; k₀], k₀,
+                orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
             ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι ∧
       |∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
           ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
             scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P - (Fintype.card ι : ℝ)⁻¹ *
-          ∑ i, ∫ e, (∫ z, Real.tanh (β * ⟪patternScaling[k₀, s] (pivotRow k₀ (e i)), z⟫ + h)
+          ∑ i, ∫ e, (∫ z,
+            Real.tanh (β *
+              ⟪orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+                (pivotRow k₀ (e i)), z⟫ + h)
             ∂hopfieldLocalizedGibbs[ι, β, h,
-              hopfieldBall[L, β, m; k₀], k₀, patternScaling[k₀, s]; e]) ^ 2
+              hopfieldBall[L, β, m; k₀], k₀,
+                orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]) ^ 2
             ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι := by
   obtain ⟨L₀, hL₀, H⟩ := exists_const_abs_smoothedGibbs_prod_sub_localizedGibbs_prod_le.{u, v}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hL hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM hMN s hs0 hs1
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM hMN s hs0 hs1
   have hβ0 : 0 < β := one_pos.trans_le hβ
   have hB : IsCompact hopfieldBall[L, β, m; k₀] := isCompact_closedBall _ _
   have hB0 : volume hopfieldBall[L, β, m; k₀] ≠ 0 :=
     (Metric.measure_closedBall_pos _ _ (by positivity)).ne'
   have H := H k₀ hN hM hMN hs0 hs1
-  refine ⟨?_, abs_mean_noiseOverlap_sub_localizedGibbs_le hpiv hind hlaw hβ0 hN hB hB0 H,
-    fun k hk => ?_, abs_mean_spin_sub_localizedGibbs_le hpiv hind hlaw hβ0 hN hB hB0 H,
-    abs_mean_overlap_sub_localizedGibbs_le hpiv hind hlaw hβ0 hN hB hB0 H⟩
-  · have h1 := abs_mean_coord_sub_localizedGibbs_le hpiv hind hlaw hβ0 hN hB hB0 H k₀
-    simpa only [integral_hopfieldMagnetizationGibbs_map_eq_spin patternScaling[k₀, s] β
-      (fun _ => h) (fun i k => ζ (i, k) _) (g := fun z => z k₀)
-      (Continuous.stronglyMeasurable (by fun_prop)), smul_id_add_smul_starProjection_single_apply,
+  refine ⟨?_, ?_,
+    fun k hk => ?_, abs_mean_spin_sub_localizedGibbs_le hζ hβ0 hN hB hB0 H,
+    abs_mean_overlap_sub_localizedGibbs_le hζ hβ0 hN hB hB0 H⟩
+  · have h1 := abs_mean_coord_sub_localizedGibbs_le hζ hβ0 hN hB hB0 H k₀
+    simpa only [integral_hopfieldMagnetizationGibbs_map_eq_spin
+      (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s) β (fun _ => h)
+        (fun i k => ζ (i, k) _) (g := fun z => z k₀)
+      (Continuous.stronglyMeasurable (by fun_prop)), Submodule.orthogonalScaling_single_apply,
       ite_true] using h1
-  · have h1 := abs_mean_coord_sub_localizedGibbs_le hpiv hind hlaw hβ0 hN hB hB0 H k
-    rwa [integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw s β _ hk, zero_sub,
+  · simpa only [Submodule.sum_filter_ne_orthogonalScaling_single_mul, integral_const_mul] using
+      abs_mean_noiseOverlap_sub_localizedGibbs_le hζ hβ0 hN hB hB0 H
+  · have h1 := abs_mean_coord_sub_localizedGibbs_le hζ hβ0 hN hB hB0 H k
+    rwa [integral_integral_coord_magnetizationGibbs_eq_zero k₀ hζ s β _ hk, zero_sub,
       abs_neg] at h1
 
 end SpinGlasses

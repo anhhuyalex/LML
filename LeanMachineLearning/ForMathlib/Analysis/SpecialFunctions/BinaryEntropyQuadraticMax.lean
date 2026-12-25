@@ -275,6 +275,38 @@ theorem isMaxOn_sq_add_binEntropy_iff_of_one_lt {β m t : ℝ} (hβ : 1 < β) (h
     · exact (hsymm m).symm
   exact isMaxOn_iff.2 fun x hx => (isMaxOn_iff.1 hmax x hx).trans_eq hval.symm
 
+/-- Reflection of the field: if `u` maximizes `φ` at the field `h`, then `-u` maximizes it at the
+field `-h`. -/
+private theorem isMaxOn_sq_add_binEntropy_neg {β h u : ℝ}
+    (hu : IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
+      (Icc (-1 : ℝ) 1) u) :
+    IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + -h * t + Real.binEntropy ((1 + t) / 2))
+      (Icc (-1 : ℝ) 1) (-u) := fun s hs => by
+  have key (x : ℝ) : β * x ^ 2 / 2 + -h * x + Real.binEntropy ((1 + x) / 2) =
+      β * (-x) ^ 2 / 2 + h * (-x) + Real.binEntropy ((1 + -x) / 2) := by
+    rw [sq_add_mul_add_binEntropy_neg]
+    ring
+  simp only [Set.mem_ofPred_eq, key, neg_neg]
+  exact hu ⟨neg_le_neg hs.2, neg_le.1 hs.1⟩
+
+/-- At a positive field the maximizer of `φ` is unique. -/
+private theorem eq_of_isMaxOn_sq_add_binEntropy_of_pos {β h u v : ℝ} (hβ : 0 ≤ β) (hh : 0 < h)
+    (hu : u ∈ Icc (-1 : ℝ) 1) (hv : v ∈ Icc (-1 : ℝ) 1)
+    (hmu : IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
+      (Icc (-1 : ℝ) 1) u)
+    (hmv : IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
+      (Icc (-1 : ℝ) 1) v) : v = u := by
+  have hroot := (tanh_mul_add_eq_of_isMaxOn hβ hu hmu).1
+  have hsym : β * (-u) ^ 2 / 2 + h * (-u) + Real.binEntropy ((1 + -u) / 2) ≤
+      β * u ^ 2 / 2 + h * u + Real.binEntropy ((1 + u) / 2) :=
+    hmu ⟨neg_le_neg hu.2, neg_le.1 hu.1⟩
+  rw [sq_add_mul_add_binEntropy_neg] at hsym
+  have hu0 : 0 ≤ u := nonneg_of_mul_nonneg_right (by linarith) hh
+  have hne : u ≠ 0 := fun h0 => by
+    rw [h0, mul_zero, zero_add] at hroot
+    exact hh.ne' (Real.tanh_injective (hroot.trans Real.tanh_zero.symm))
+  exact (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh (hu0.lt_of_ne' hne) hroot hv).1 hmv
+
 /-- For `β ≥ 0` the maximizer of `φ` is unique up to the symmetry at zero field: two maximizers
 are equal, or `h = 0` and they are opposite. -/
 theorem eq_or_eq_neg_of_isMaxOn_sq_add_binEntropy {β h t₁ t₂ : ℝ} (hβ : 0 ≤ β)
@@ -284,37 +316,11 @@ theorem eq_or_eq_neg_of_isMaxOn_sq_add_binEntropy {β h t₁ t₂ : ℝ} (hβ : 
     (h₂ : IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
       (Icc (-1 : ℝ) 1) t₂) :
     t₂ = t₁ ∨ h = 0 ∧ t₂ = -t₁ := by
-  -- at positive field the maximizer is unique
-  have hpos : ∀ h u v : ℝ, 0 < h → u ∈ Icc (-1 : ℝ) 1 → v ∈ Icc (-1 : ℝ) 1 →
-      IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
-        (Icc (-1 : ℝ) 1) u →
-      IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
-        (Icc (-1 : ℝ) 1) v → v = u := fun h u v hh hu hv hmu hmv => by
-    have hroot := (tanh_mul_add_eq_of_isMaxOn hβ hu hmu).1
-    have hsym : β * (-u) ^ 2 / 2 + h * (-u) + Real.binEntropy ((1 + -u) / 2) ≤
-        β * u ^ 2 / 2 + h * u + Real.binEntropy ((1 + u) / 2) :=
-      hmu ⟨neg_le_neg hu.2, neg_le.1 hu.1⟩
-    rw [sq_add_mul_add_binEntropy_neg] at hsym
-    have hu0 : 0 ≤ u := nonneg_of_mul_nonneg_right (by linarith) hh
-    have hne : u ≠ 0 := fun h0 => by
-      rw [h0, mul_zero, zero_add] at hroot
-      exact hh.ne' (Real.tanh_injective (hroot.trans Real.tanh_zero.symm))
-    exact (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh (hu0.lt_of_ne' hne) hroot hv).1 hmv
   rcases lt_trichotomy h 0 with hh | rfl | hh
   · -- negative field: reflect `t ↦ -t`
-    have hrefl : ∀ u : ℝ, IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t +
-          Real.binEntropy ((1 + t) / 2)) (Icc (-1 : ℝ) 1) u →
-        IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + -h * t + Real.binEntropy ((1 + t) / 2))
-          (Icc (-1 : ℝ) 1) (-u) := fun u hu s hs => by
-      have key : ∀ x : ℝ, β * x ^ 2 / 2 + -h * x + Real.binEntropy ((1 + x) / 2) =
-          β * (-x) ^ 2 / 2 + h * (-x) + Real.binEntropy ((1 + -x) / 2) := fun x => by
-        rw [sq_add_mul_add_binEntropy_neg]
-        ring
-      simp only [Set.mem_ofPred_eq, key, neg_neg]
-      exact hu ⟨neg_le_neg hs.2, neg_le.1 hs.1⟩
-    exact Or.inl (neg_injective (hpos (-h) (-t₁) (-t₂) (neg_pos.2 hh)
+    exact .inl (neg_injective (eq_of_isMaxOn_sq_add_binEntropy_of_pos hβ (neg_pos.2 hh)
       ⟨neg_le_neg ht₁.2, neg_le.1 ht₁.1⟩ ⟨neg_le_neg ht₂.2, neg_le.1 ht₂.1⟩
-      (hrefl t₁ h₁) (hrefl t₂ h₂)))
+      (isMaxOn_sq_add_binEntropy_neg h₁) (isMaxOn_sq_add_binEntropy_neg h₂)))
   · -- zero field: the objective is even, and `|t|` is the same for all maximizers
     have habs : ∀ u ∈ Icc (-1 : ℝ) 1, IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + 0 * t +
           Real.binEntropy ((1 + t) / 2)) (Icc (-1 : ℝ) 1) u →
@@ -322,10 +328,8 @@ theorem eq_or_eq_neg_of_isMaxOn_sq_add_binEntropy {β h t₁ t₂ : ℝ} (hβ : 
           Real.binEntropy ((1 + t) / 2)) (Icc (-1 : ℝ) 1) |u| := fun u hu hmu => by
       rcases abs_choice u with h | h <;> rw [h]
       · exact ⟨hu, hmu⟩
-      refine ⟨⟨neg_le_neg hu.2, neg_le.1 hu.1⟩, fun s hs => (hmu hs).trans_eq ?_⟩
-      change _ = β * (-u) ^ 2 / 2 + 0 * (-u) + Real.binEntropy ((1 + -u) / 2)
-      rw [sq_add_mul_add_binEntropy_neg]
-      ring
+      · exact ⟨⟨neg_le_neg hu.2, neg_le.1 hu.1⟩,
+          by simpa only [neg_zero] using isMaxOn_sq_add_binEntropy_neg hmu⟩
     have hkey : ∀ a b : ℝ, a ∈ Icc (-1 : ℝ) 1 → b ∈ Icc (-1 : ℝ) 1 → 0 ≤ a → 0 < b →
         IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2))
           (Icc (-1 : ℝ) 1) a →
@@ -347,7 +351,7 @@ theorem eq_or_eq_neg_of_isMaxOn_sq_add_binEntropy {β h t₁ t₂ : ℝ} (hβ : 
         · exact hkey _ _ hb ha (abs_nonneg _) h10 hmb hma
       · exact (hkey _ _ ha hb (abs_nonneg _) h20 hma hmb).symm
     exact (abs_eq_abs.1 heq).imp id fun h => ⟨rfl, h⟩
-  · exact Or.inl (hpos h t₁ t₂ hh ht₁ ht₂ h₁ h₂)
+  · exact .inl (eq_of_isMaxOn_sq_add_binEntropy_of_pos hβ hh ht₁ ht₂ h₁ h₂)
 
 /-- For `β ≤ 1`, `t ↦ β t² / 2 + h t + binEntropy ((1 + t) / 2)` has second derivative
 `β - (1 - t²)⁻¹ ≤ 0` on `(-1, 1)`, hence is concave on `[-1, 1]`. -/

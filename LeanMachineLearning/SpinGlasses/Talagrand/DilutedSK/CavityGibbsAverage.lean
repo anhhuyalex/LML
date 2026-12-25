@@ -6,22 +6,33 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
-# The Gibbs average as a ratio over the smaller system (Talagrand (6.72), (6.77))
+# The Gibbs average as a ratio over the smaller system, and its measurability
 
 Removing a set `A` of sites, the Gibbs average of an observable `f` of the diluted model is
-`⟨f⟩ = ⟨Av f ℰ⟩_- / ⟨Av ℰ⟩_-` (6.72): `⟨·⟩_-` is the Gibbs average of the system on the sites
-outside `A` (with the same counts and parameters, restricted), `Av` is the average over the spins
-of `A`, and `ℰ = exp(E_cav)` is the exponential of the energy of the clauses meeting `A`.
+`⟨f⟩ = ⟨Av f ℰ⟩_- / ⟨Av ℰ⟩_-` (Talagrand (6.72)): `⟨·⟩_-` is the Gibbs average of the system on the
+sites outside `A` (with the same counts and parameters, restricted), `Av` is the average over the
+spins of `A`, and `ℰ = exp(E_cav)` is the exponential of the energy of the clauses meeting `A`.
 Written for a general spin space `(X, η)` and bounded measurable `f` and `θ`. These are the
 iterated-integral forms of the statements about the cavity law of `CavityLaw.lean`, to which they
 reduce (`integral_cavityLaw`); the hypothesis `|θ| ≤ Sθ` is used only as the upper bound
 `θ ≤ Sθ`.
 
+Expectations over the disorder of Gibbs averages (Talagrand's Section 6.4) are Bochner integrals,
+so the Gibbs averages must be measurable functions of the disorder `ω = (r, t)`, otherwise the
+integral is the junk value `0`. This is the second part of the file. (For the product of the
+marginals of the Gibbs measure, finite spins, see `MeasureTheory.measurable_integral_pi_marginals`
+in `ForMathlib`.)
+
 ## Main declarations
 
 * `SpinGlasses.integral_tilted_dilutedEnergy_eq_cavity_div`: the identity (6.72).
+* `SpinGlasses.measurable_integral_mul_exp_dilutedEnergy_single`: the unnormalized Gibbs integral
+  `∫ F e^{E_ω} dμ` is measurable in `ω`.
+* `SpinGlasses.measurable_integral_tilted_dilutedEnergy`: so is the Gibbs average of a measurable
+  observable.
 
 ## References
 
@@ -33,6 +44,8 @@ reduce (`integral_cavityLaw`); the hypothesis `|θ| ≤ Sθ` is used only as the
 open Finset MeasureTheory Real
 
 namespace SpinGlasses
+
+section CavityRatio
 
 variable {ι X T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace X]
 
@@ -98,5 +111,37 @@ theorem integral_tilted_dilutedEnergy_eq_cavity_div (p : ℕ) {θ : T → (Fin p
   simp only [one_mul] at h2
   rw [integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div_of_le hθm hθB η A r t hf hC,
     integral_cavityLaw η A _ _ h1, integral_cavityLaw η A _ _ h2]
+
+end CavityRatio
+
+section Measurability
+
+variable {ι X T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace X] [MeasurableSpace T]
+
+/-- The unnormalized Gibbs integral `∫ F e^{E_ω} dμ` is a measurable function of the disorder. -/
+theorem measurable_integral_mul_exp_dilutedEnergy_single (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθ : Measurable (Function.uncurry θ)) {F : (ι → X) → ℝ} (hF : Measurable F)
+    (μ : Measure (ι → X)) [SFinite μ] :
+    Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      ∫ σ, F σ * Real.exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ) ∂μ := by
+  have hE : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × (ι → X) =>
+      F z.2 * Real.exp (dilutedEnergy p θ (fun I => (z.1 I).1) (fun I => (z.1 I).2) z.2) :=
+    (hF.comp measurable_snd).mul
+      (Real.measurable_exp.comp (measurable_dilutedEnergy_prod_disorder hθ))
+  exact (hE.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable
+
+/-- The Gibbs average of a measurable observable is a measurable function of the disorder. -/
+theorem measurable_integral_tilted_dilutedEnergy (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθ : Measurable (Function.uncurry θ)) {f : (ι → X) → ℝ} (hf : Measurable f)
+    (μ : Measure (ι → X)) [SFinite μ] :
+    Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      ∫ σ, f σ ∂μ.tilted (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)) := by
+  simp only [integral_tilted, smul_eq_mul, div_mul_eq_mul_div, integral_div]
+  refine Measurable.div ?_ ?_
+  · simpa only [mul_comm] using measurable_integral_mul_exp_dilutedEnergy_single p hθ hf μ
+  · simpa only [one_mul] using measurable_integral_mul_exp_dilutedEnergy_single p hθ
+      (measurable_const (a := (1 : ℝ))) μ
+
+end Measurability
 
 end SpinGlasses

@@ -71,7 +71,7 @@ theorem integral_tanh_ne_zero (hh : h ≠ 0) (w : ℝ) :
             (fun x => (Real.abs_tanh_lt_one x).le) w 0 a
   rcases hh.lt_or_gt with hh | hh
   · have h1 := hpos (neg_pos.2 hh)
-    rw [← integral_comp_neg_gaussianReal] at h1
+    rw [← integral_neg_eq_self _ (gaussianReal 0 1)] at h1
     simp only [mul_neg, ← neg_add, Real.tanh_neg, integral_neg, neg_pos] at h1
     exact h1.ne
   · exact (hpos hh).ne'

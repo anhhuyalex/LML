@@ -18,8 +18,12 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 * `sq_norm_integral_le_integral_sq_norm`: the case `p = 2`.
 * `MeasureTheory.pow_integral_le_integral_pow_of_even`: `(∫ f)ⁿ ≤ ∫ fⁿ` for an even `n`;
   `MeasureTheory.sq_integral_le_integral_sq` is the case `n = 2`. No measurability is needed.
+* `integral_exp_mul_le_exp_mul_of_integral_exp_le`: `∫ exp (s f) ≤ exp (s B)` for `0 ≤ s ≤ 1`
+  if `∫ exp f ≤ exp B`.
 * `integral_rpow_le_integral_rpow_rpow`: Lyapunov, `∫ f ^ p ≤ (∫ f ^ q) ^ (p / q)` for
   `0 ≤ p ≤ q`.
+* `MeasureTheory.one_le_integral_abs_pow_of_integral_sq_eq_one`: a variable with second moment one
+  has absolute moments of all orders `p ≥ 2` at least one.
 -/
 
 @[expose] public section
@@ -70,6 +74,21 @@ lemma integral_rpow_le_rpow_integral
   exact ConcaveOn.le_map_integral (Real.concaveOn_rpow hp0 hp1)
     (Real.continuous_rpow_const hp0).continuousOn isClosed_Ici hf0 hf hfp
 
+/-- **Jensen's inequality for exponential moments:** if `∫ exp f ≤ exp B` and `0 ≤ s ≤ 1`, then
+`exp (s f)` is integrable and `∫ exp (s f) ≤ exp (s B)`. -/
+lemma integral_exp_mul_le_exp_mul_of_integral_exp_le
+    {α : Type*} {mα : MeasurableSpace α} {μ : Measure α} [IsProbabilityMeasure μ]
+    {f : α → ℝ} {s B : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
+    (hf : Integrable (fun x => Real.exp (f x)) μ) (hB : ∫ x, Real.exp (f x) ∂μ ≤ Real.exp B) :
+    Integrable (fun x => Real.exp (s * f x)) μ ∧
+      ∫ x, Real.exp (s * f x) ∂μ ≤ Real.exp (s * B) := by
+  have h := integral_rpow_le_rpow_integral hs0 hs1
+    (ae_of_all _ fun x => (Real.exp_pos (f x)).le) hf
+  simp only [← Real.exp_mul, mul_comm _ s] at h
+  refine ⟨h.1, h.2.trans ((Real.rpow_le_rpow (integral_nonneg fun _ => (Real.exp_pos _).le) hB
+    hs0).trans_eq ?_)⟩
+  rw [← Real.exp_mul, mul_comm]
+
 /-- **Monotonicity of `L^p` norms under a probability measure (Lyapunov's inequality):** for an
 a.e. nonnegative `f` with `f ^ q` integrable and `0 ≤ p ≤ q`, `f ^ p` is integrable and
 `∫ x, f x ^ p ∂μ ≤ (∫ x, f x ^ q ∂μ) ^ (p / q)`. This is `integral_rpow_le_rpow_integral` applied
@@ -91,6 +110,19 @@ lemma integral_rpow_le_integral_rpow_rpow
   exact ⟨h.1.congr heq, (integral_congr_ae heq).symm.trans_le h.2⟩
 
 namespace MeasureTheory
+
+/-- If the second moment of a real variable is one, then its absolute moments of the orders `p ≥ 2`
+are at least one, by Lyapunov's inequality. -/
+theorem one_le_integral_abs_pow_of_integral_sq_eq_one {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} {p : ℕ} (hp : 2 ≤ p)
+    (hX : Integrable (fun ω => |X ω| ^ p) P) (h2 : ∫ ω, X ω ^ 2 ∂P = 1) :
+    1 ≤ ∫ ω, |X ω| ^ p ∂P := by
+  have h := (integral_rpow_le_integral_rpow_rpow (f := fun ω => |X ω|) (p := 2) (q := p)
+    zero_le_two (by exact_mod_cast hp) (ae_of_all P fun _ => abs_nonneg _)
+    (by simpa only [Real.rpow_natCast] using hX)).2
+  simp only [Real.rpow_natCast, Real.rpow_ofNat, sq_abs, h2] at h
+  by_contra! hlt
+  exact h.not_gt (Real.rpow_lt_one (integral_nonneg fun _ => by positivity) hlt (by positivity))
 
 /-- **Jensen's inequality for an even power:** `(∫ f)ⁿ ≤ ∫ fⁿ` for a probability measure and an
 even exponent `n`, given that `fⁿ` is integrable. No integrability of `f` is needed: otherwise

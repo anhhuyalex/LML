@@ -1443,7 +1443,7 @@ Theorem~\ref{thm:pp:convex-approximation}.
 \begin{theorem}[Estimates for the free energy of the perceptron]\label{thm:pp:finite-estimates}
   \lean{SpinGlasses.integral_perceptronFreeEnergy_mem_Icc,
         SpinGlasses.variance_perceptronFreeEnergy_le,
-        SpinGlasses.abs_inv_mul_integral_poissonMeasure_isingPatternFreeEnergy_sub_le}
+        SpinGlasses.abs_inv_mul_integral_poissonMeasure_log_sum_mul_exp_sub_le}
   \leanok
   \uses{def:pp:free-energy, thm:pp:independent-terms, lem:pp:poisson-number}
 \litsource{(1) compare OpenAI 2026, proof of Theorem~8.3; (2) OpenAI 2026, (8.4) for bounded $f$; (3) no
@@ -1847,6 +1847,7 @@ For the first claim, $\|g(x)\|\le\|g(x_0)\|+C\,d(x,x_0)$, and $\|\int g\,d\mu-g(
         MeasureTheory.memLp_two_log_sum_exp_add_sum_range,
         MeasureTheory.memLp_two_log_sum_exp_add_sum_range_prod,
         MeasureTheory.variance_pi_le_sum_sq_of_abs_sub_le,
+        MeasureTheory.variance_log_sum_exp_add_sum_le_sum_sq,
         MeasureTheory.variance_log_sum_exp_add_sum_le_of_abs_le,
         MeasureTheory.variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le,
         MeasureTheory.variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le}
@@ -1874,6 +1875,7 @@ The same proof gives $A+B\,\mathbb EK+C^2\operatorname{Var}(K)$ for any law of $
 \[
  \operatorname{Var}\Big(\log\sum_{s\in S}\exp\Big(B(s)+\sum_{j<K}g_j(s,X_j)\Big)\Big)\le V_B+2C^2 r.
 \]
+For a fixed finite number of independent terms with $|g_a(s,X_a)|\le C_a$ and a deterministic $h$, the variance of $\log\sum_{s\in S}\exp\big(h(s)+\sum_a g_a(s,X_a)\big)$ is at most $\sum_a C_a^2$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -1901,17 +1903,19 @@ The lower tail $\mathbb P(W<s)\le s^\zeta$ and the finiteness of $\mathbb E W^{\
 \end{proof}
 
 \begin{theorem}[Right derivative in a linear covariance increment and the enriched model at $t=0$]\label{thm:pp:enriched-ingredients}
-  \lean{ProbabilityTheory.hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance,
+  \lean{ProbabilityTheory.hasDerivAt_integral_log_sum_exp_of_linear_covariance,
+        ProbabilityTheory.hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance,
         ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance,
         ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance_of_diag,
-        SpinGlasses.integral_log_tsum_cascadeWeight_mul_siteField_sub_eq_isingFieldFunctional}
+        SpinGlasses.stepPathRecursion_log_cosh_add_sub,
+        SpinGlasses.integrable_and_integral_log_tsum_cascadeWeight_mul_siteField_add}
   \leanok
   \uses{thm:pp:cascade-path, thm:pp:field-functional}
 \litsource{OpenAI 2026, (5.4) and Lemma~5.3, (5.7)}
 \textbf{[Eq.~(5.4) and Lemma~5.3, (5.7)]}
 \begin{enumerate}
-\item Let $Z_a$ ($a\ge0$) be centered Gaussian fields on a finite nonempty set with covariance $C+aK$, where $C,K$ are positive semidefinite, and let $B$ be an independent random bias with $\omega_0\mapsto\mathbb E\log\sum_s\exp(Z_0(s)+B(\omega_0,s))$ integrable. Then $a\mapsto\mathbb E\log\sum_s\exp(Z_a(s)+B(s))$ has right derivative at $a=0$ equal to $\frac12\mathbb E\langle K(\sigma^1,\sigma^1)-K(\sigma^1,\sigma^2)\rangle$, where the Gibbs measure is taken at $a=0$.
-\item For a depth-$r$ Ruelle cascade with parameters $0<\zeta_0<\cdots<\zeta_{r-1}<1$ and a nondecreasing field $0=h_0\le h_1\le\cdots\le h_{r+1}$, the expected log-partition function of $N$ Ising spins in the hierarchical Gaussian field $z(\gamma)\cdot\sigma$ minus $N h_{r+1}/2$ with reference measure $\nu_N\otimes v_\gamma$ equals $N\,\ell(h)$.
+\item Let $Z_a$ ($a\ge0$) be centered Gaussian fields on a finite nonempty set with covariance $C+aK$, where $C,K$ are positive semidefinite, and let $B$ be an independent random bias with $\omega_0\mapsto\mathbb E\log\sum_s\exp(Z_0(s)+B(\omega_0,s))$ integrable. Then $a\mapsto\mathbb E\log\sum_s\exp(Z_a(s)+B(s))$ has right derivative at $a=0$ equal to $\frac12\mathbb E\langle K(\sigma^1,\sigma^1)-K(\sigma^1,\sigma^2)\rangle$, where the Gibbs measure is taken at $a=0$. For a deterministic bias the derivative at every $a>0$ is the same expression with the Gibbs measure at $a$.
+\item For a depth-$r$ Ruelle cascade with parameters $0<\zeta_0<\cdots<\zeta_{r-1}<1$ and a nondecreasing field $0=h_0\le h_1\le\cdots\le h_{r+1}$, the expected log-partition function of $N$ Ising spins in the hierarchical Gaussian field $z(\gamma)\cdot\sigma$ minus $N h_{r+1}/2$ with reference measure $\nu_N\otimes v_\gamma$ equals $N\,\ell(h)$. In Lean every spin $i$ may also have an external field $e_i$. Then $N\,\ell(h)$ is replaced by $\sum_i\ell_{e_i}(h)$, where $\ell_e$ is the recursion with the terminal function $x\mapsto\log\cosh(x+e)-h_{r+1}/2$, and $\ell_0=\ell$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -1923,7 +1927,7 @@ The lower tail $\mathbb P(W<s)\le s^\zeta$ and the finiteness of $\mathbb E W^{\
 \begin{theorem}[A Poisson number of patterns]\label{thm:pp:poisson-patterns}
   \lean{SpinGlasses.abs_isingPatternFreeEnergy_succ_sub_le,
         SpinGlasses.isingPatternFreeEnergy_eq_log_sum_exp_sum_range,
-        SpinGlasses.abs_integral_poissonMeasure_isingPatternFreeEnergy_sub_le,
+        SpinGlasses.abs_integral_poissonMeasure_log_sum_mul_exp_sub_le,
         SpinGlasses.hasDerivAt_integral_poissonMeasure_isingPatternFreeEnergy}
   \leanok
   \uses{def:pp:free-energy, lem:pp:poisson-number}
@@ -1997,7 +2001,7 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.enrichedMeanLogPartition_mem_Icc_of_perturbation,
         SpinGlasses.abs_integral_enrichedLogPartition_sub_hu_le,
         SpinGlasses.abs_enrichedMeanLogPartition_sub_hu_le,
-        SpinGlasses.enrichedMeanLogPartition_zero_eq_poisson_isingPatternFreeEnergy,
+        SpinGlasses.enrichedMeanLogPartition_zero_eq_poisson_patternFreeEnergy,
         SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le,
         SpinGlasses.IsStepPath.setIntegral_mul_ite_le_stepPath,
         SpinGlasses.integral_spin_mul_indicator_tree_ge_eq_tail_integral}
@@ -2005,7 +2009,7 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
   \uses{lem:pp:poisson-number, lem:pp:poisson-variance, thm:pp:enriched-ingredients, thm:pp:field-growth, thm:pp:contact-point, thm:pp:synchronization}
 \litsource{OpenAI 2026, Section~5.1 and Lemmas~5.2--5.4, (5.9), (5.12) and (5.16), here for finitely many
 leaves}
-\textbf{[Section~5.1, Lemmas~5.2--5.4 and (5.9)--(5.16)]} Fix a depth $r\ge0$, a finite nonempty set of leaves $L\subset V^r$ with positive weights $w:L\to(0,\infty)$, a nondecreasing field path $0\le h_0\le\dots\le h_r$, summable perturbation scales $b_p\ge0$ ($p\in\mathbb N^2$), bounded perturbation parameters $|u_p|\le K$, and a bounded measurable activation $|f|\le C$.
+\textbf{[Section~5.1, Lemmas~5.2--5.4 and (5.9)--(5.16)]} Fix a depth $r\ge0$, a finite nonempty set of leaves $L\subset V^r$ with positive weights $w:L\to(0,\infty)$, a nondecreasing field path $0\le h_0\le\dots\le h_r$, summable perturbation scales $b_p\ge0$ ($p\in\mathbb N^2$), bounded perturbation parameters $|u_p|\le K$, and a bounded measurable activation $|f|\le C$. In Lean the weights may depend on the pair $(\sigma,\gamma)$, and a pattern may be a random point of any space with energies $f_\sigma(x)$, $|f_\sigma|\le C$. Theorem~\ref{thm:pp:teacher-upper} needs both generalizations.
 \begin{enumerate}
 \item The shifted tree overlap $T(\gamma,\eta)=(\gamma\wedge\eta+1)/(r+1)\in(0,1]$ has unit diagonal and a finite-dimensional Gram representation on $L$, hence every mixed monomial $R(\sigma,\sigma')^{p_1}T(\gamma,\gamma')^{p_2}$ is the inner product of unit vectors on $\{-1,1\}^N\times L$.
 \item The hierarchical Gaussian field $z(\gamma)\cdot\sigma$ has covariance $(\sigma\cdot\sigma')\,h(\gamma\wedge\eta)$ and constant diagonal $N h_r$.
@@ -2049,7 +2053,7 @@ leaves}
         SpinGlasses.enrichedMeanLogPartition_zero_t_zero_u_le_siteField,
         SpinGlasses.abs_enrichedMeanLogPartition_le_of_prob,
         SpinGlasses.cascadeTruncatedMeanLogPartition,
-        SpinGlasses.cascadeTruncatedMeanLogPartition_zero_eq_poisson_isingPatternFreeEnergy,
+        SpinGlasses.cascadeTruncatedMeanLogPartition_zero_eq_poisson_patternFreeEnergy,
         SpinGlasses.abs_cascadeTruncatedMeanLogPartition_sub_t_le,
         SpinGlasses.abs_cascadeTruncatedMeanLogPartition_sub_hu_le,
         SpinGlasses.cascadeTruncatedMeanLogPartition_mem_Icc_of_perturbation,
@@ -2064,7 +2068,11 @@ leaves}
         SpinGlasses.inv_mul_cascadeTruncatedMeanLogPartition_le,
         SpinGlasses.isingFieldFunctional_extendFieldPath_add_le,
         SpinGlasses.cascadeComparisonFunctional_zero_t_ge,
-        SpinGlasses.cascadeComparisonFunctional_isingEntropy_zero_t_ge,
+        SpinGlasses.cascadeTruncatedMeanLogPartition_uniform_zero_t_zero_u_le_isingEntropy,
+        SpinGlasses.cascadeTruncatedMeanLogPartition_zero_t_zero_u_le_of_le_exp,
+        SpinGlasses.configWeight_pos_and_sum_eq_one,
+        SpinGlasses.uniform_pos_and_sum_eq_one,
+        SpinGlasses.measurable_configWeight,
         SpinGlasses.cascadeComparisonFunctional_top_face_ge,
         SpinGlasses.cascadeComparisonFunctional_perturbation_sub,
         SpinGlasses.cascadeComparisonFunctional_update_sub,
@@ -2453,13 +2461,13 @@ Once $a_N^2\le N$, the square root in the bound is at most $\sqrt N\sqrt{|H|+6+2
         SpinGlasses.integral_cascade_enrichedLogPartition_succ_sub_eq_freshPattern,
         SpinGlasses.hasDerivAt_cascadeComparisonFunctional_t,
         SpinGlasses.exists_perturbation_isQuantilePath_limit_of_isMinOn,
-        SpinGlasses.nonpos_of_isMinOn_typedEnergy_of_tendsto,
+        SpinGlasses.exists_enriched_limit_of_frequently_lt,
         SpinGlasses.tendsto_mul_sqrt_div_sqrt_add_abs_sub,
         SpinGlasses.exists_fieldCap_of_isMinOn,
         SpinGlasses.sum_mul_le_integral_overlap_of_isMinOn,
         SpinGlasses.sum_tail_le_integral_overlap_of_isMinOn,
         SpinGlasses.integral_stepPath_le_of_isMinOn_tendsto,
-        SpinGlasses.le_of_isMinOn_of_tendsto_freshPattern,
+        SpinGlasses.eventually_integral_log_sum_mul_exp_le_cascade_stepPath,
         SpinGlasses.ae_map_enrichedOverlapArray_mem_of_forall,
         SpinGlasses.ae_map_enrichedOverlapArray_mem,
         SpinGlasses.exists_isMinOn_cascadeComparisonFunctional,
@@ -3756,7 +3764,8 @@ over all step paths $q$ with $q_k\le1$. If $u_\theta=f$ for all $\theta$, then $
   \lean{SpinGlasses.eventually_integral_isingPatternFreeEnergy_le,
         SpinGlasses.limsup_integral_isingPatternFreeEnergy_le,
         SpinGlasses.measurable_typedEnergy,
-        SpinGlasses.integral_log_integral_exp_typedEnergy_eq,
+        ProbabilityTheory.integral_log_integral_exp_prod_eq,
+        ProbabilityTheory.tendsto_integral_log_integral_exp_prod,
         SpinGlasses.tendsto_integral_log_integral_exp_typedField_comp}
   \leanok
   \uses{def:pp:random-value, prop:pp:upper-bound}
@@ -4054,8 +4063,9 @@ For the last claim, $e^{-\beta\ell_\theta}\le e^{-\beta k(\theta)}$, so by Jense
         SpinGlasses.identDistrib_isingPatternFreeEnergy_resampled,
         SpinGlasses.card_image_overlap_le,
         SpinGlasses.log_sum_exp_mem_Icc_sup'_overlap,
+        ProbabilityTheory.measurePreserving_smul_add_sub_inner_smul,
         ProbabilityTheory.measurePreserving_smul_add_sub_smul,
-        MeasureTheory.measurePreserving_units_mul_pi,
+        MeasureTheory.measurePreserving_units_zsmul_pi,
         log_sum_exp_mem_Icc_sup'_fiber}
   \leanok
   \uses{def:pp:free-energy}
@@ -4081,13 +4091,129 @@ where $r$ runs over the values of $R$.
   \leanok
 (1) Put $s=\tau\tau'$ (coordinatewise). Replace $\sigma$ by $s\sigma$ in the sum. The free energy for $\tau$ and the vectors $x_a$ is the one for $\tau'$ and the vectors $(s_ix_{a,i})_i$, which have the same law.
 
-(2) The vector $e=N^{-1/2}\tau$ is a unit vector. If $z$ is standard Gaussian and independent of the standard Gaussian vector $x$, then $ze+x-(e\cdot x)e$ is a standard Gaussian vector, since the matrix of this linear map has orthonormal rows. Insert this vector: $e\cdot(ze+x-(e\cdot x)e)=z$, and $N^{-1/2}\sigma\cdot e=R(\sigma)$.
+(2) The vector $e=N^{-1/2}\tau$ is a unit vector. If $z$ is standard Gaussian and independent of the standard Gaussian vector $x$, then $ze+x-(e\cdot x)e$ is a standard Gaussian vector, since the component of $x$ in the direction $e$ and the projection of $x$ to $e^\perp$ are independent. Insert this vector: $e\cdot(ze+x-(e\cdot x)e)=z$, and $N^{-1/2}\sigma\cdot e=R(\sigma)$.
 
 (3) The sum over $\sigma$ is the sum over the values $r$ of the sums over $\{R=r\}$, and $R$ has at most $N+1$ values. A sum of at most $N+1$ positive terms is at least its largest term and at most $N+1$ times this term.
 \end{proof}
 
+\begin{theorem}[A fresh pattern at a fixed overlap with the teacher]\label{thm:pp:teacher-fresh-pattern}
+  \lean{SpinGlasses.patternField_inv_sqrt_mul,
+        SpinGlasses.residualField_dotProduct,
+        SpinGlasses.tendsto_overlap_sub_sq_div_sub,
+        SpinGlasses.tendsto_overlapLaw_map_of_tendsto_sub,
+        SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion_of_tendsto_sub,
+        SpinGlasses.tendsto_integral_log_integral_exp_residualField,
+        SpinGlasses.tendsto_integral_log_integral_exp_teacherField,
+        SpinGlasses.IsMonotonePath.max_sub_div,
+        SpinGlasses.integral_stepPath_le_integral_max_sub_div,
+        ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem,
+        MeasureTheory.TendstoInDistribution.of_tendsto_asymptoticallyLikely_uniformity,
+        MeasureTheory.abs_integral_log_integral_exp_comp_sub_le,
+        MeasureTheory.tendsto_integral_log_integral_exp_comp_of_tendsto_integral_abs_sub,
+        MeasureTheory.tendsto_integral_norm_comp_sub_of_tendsto_ae,
+        ProbabilityTheory.tendsto_integral_comp_add_mul_gaussianReal,
+        ProbabilityTheory.tendsto_integral_abs_comp_add_mul_sub_gaussianReal}
+  \leanok
+  \uses{thm:pp:fresh-pattern, thm:pp:teacher-reduction, thm:pp:path-order, def:pp:quantile-path}
+\litsource{No source found for this form; for a pattern without a teacher OpenAI 2026, Lemma~5.6}
+Let $G_i$ be random probability measures on $\{-1,1\}^{N_i}$, $N_i\ge1$. Let $s_i\to s$ with $s_i^2<1$ and $s^2<1$. Let $\pi_i$ map every configuration to one with the overlap $s_i$ with $\tau$, and suppose that the mean mass under $G_i$ of the $\sigma$ with $\pi_i(\sigma)\ne\sigma$ tends to $0$. Suppose that the laws of the overlap arrays of independent samples from $G_i$ converge to a law with the Ghirlanda--Guerra identities, and let $p$ be the quantile path of its overlap. Let $f$ be bounded and jointly measurable. For independent $\theta$ with the law $\nu$, a standard Gaussian variable $z$ and a standard Gaussian vector $x$,
+\[
+ \mathbb E\log\Big\langle\exp f\big(\theta,z,s_iz+N_i^{-1/2}(\pi_i(\sigma)-s_i\tau)\cdot x\big)\Big\rangle_{G_i}
+ \longrightarrow\mathbb E_{\theta,z}\,V_{f_{\theta,z,s}}\Big(\frac{(p-s^2)^+}{1-s^2}\Big),\qquad
+ f_{\theta,z,s}(y)=f\big(\theta,z,sz+\sqrt{1-s^2}\,y\big).
+\]
+Here $V_g(q)$ is the value of the recursion with the terminal function $g$ at the path $q$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The field $N_i^{-1/2}(\pi_i(\sigma)-s_i\tau)\cdot x$ is $\sqrt{1-s_i^2}$ times a centered Gaussian field with variance $1$, and its covariance is $(R_{\sigma\sigma'}-s_i^2)/(1-s_i^2)$ if $\pi_i$ fixes $\sigma$ and $\sigma'$. The other configurations have a vanishing mass, so the covariance arrays converge in law to the image of the limiting overlap array under $x\mapsto(x-s^2)/(1-s^2)$. This image has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so by the positivity principle its off-diagonal entries are nonnegative almost surely. Hence the quantile path of these entries is $(p-s^2)^+/(1-s^2)$, and Theorem~\ref{thm:pp:fresh-pattern} gives the limit for every fixed function $g$ and $s_i=s$. If $s_i\ne s$, then $\mathbb E\,|g(s_iz+\sqrt{1-s_i^2}\,Y)-g(sz+\sqrt{1-s^2}\,Y)|\to0$ for bounded measurable $g$ and a standard Gaussian $Y$, because the Gaussian densities converge in $L^1$, and $\log\langle e^g\rangle$ depends on $g$ in a Lipschitz way in mean. Take the mean over $(\theta,z)$ by dominated convergence.
+\end{proof}
+
+\begin{theorem}[The upper bound at a fixed overlap with the teacher]\label{thm:pp:teacher-upper-fixed}
+  \lean{SpinGlasses.overlap_one_eq_card,
+        SpinGlasses.card_filter_overlap_one_eq,
+        SpinGlasses.tendsto_inv_mul_log_card_filter_overlap_one,
+        SpinGlasses.exists_pos_sum_eq_one_overlap_one,
+        Finset.exists_pos_sum_eq_one_of_nonempty,
+        SpinGlasses.le_exp_neg_log_card_add_of_overlap_one,
+        SpinGlasses.integral_enrichedGibbs_le_of_le_log_sub_log,
+        SpinGlasses.mul_integral_enrichedGibbs_fst_mem_le,
+        SpinGlasses.tendsto_integral_enrichedGibbs_fst_mem_zero,
+        SpinGlasses.measurable_sliceEnergy,
+        MeasureTheory.integral_log_sum_finset_exp_le,
+        SpinGlasses.integral_log_sum_overlap_one_le,
+        SpinGlasses.eventually_integral_log_sum_mul_exp_sliceEnergy_le,
+        SpinGlasses.cascadeTruncatedMeanLogPartition_zero_t_zero_u_le_of_overlap_one,
+        SpinGlasses.eventually_integral_log_sum_overlap_one_le_cascade_stepPath}
+  \leanok
+  \uses{thm:pp:teacher-fresh-pattern, prop:pp:upper-bound, thm:pp:cascade-enriched, thm:pp:enriched-ingredients}
+\litsource{No source found for this form; the comparison argument is the one of OpenAI 2026, Proposition~5.1}
+Let $f$ be jointly measurable with $|f|\le C$, let $\alpha>0$ and $M_N/N\to\alpha$. Let $s_N\to s$ with $s^2<1$, such that $R(\sigma)=s_N$ for some $\sigma$, for all large $N$. Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, $\zeta_{-1}=0$, $\zeta_r=1$, and let $q_0\le\dots\le q_r<1$ be a step path with $q_0\ge s^2$ and the steps $[\zeta_{i-1},\zeta_i)$. For $\lambda\in\mathbb R$ let $\ell_\lambda(h)$ be the recursion of Theorem~\ref{thm:pp:enriched-ingredients}(2) with the terminal function $x\mapsto\log\cosh(x+\lambda)-h_r/2$, and let
+\[
+ S_\lambda(q)=\sup_{0\le h_0\le\dots\le h_r}\Big(\ell_\lambda(h)+\frac12\sum_{i=0}^r(\zeta_i-\zeta_{i-1})\,q_ih_i\Big).
+\]
+If $S_\lambda(q)<\infty$, then for every $\eta>0$ and all large $N$,
+\[
+ \frac1N\,\mathbb E\log\Big(2^{-N}\sum_{\sigma:\,R(\sigma)=s_N}\exp\sum_{a\le M_N}f\big(\theta_a,z_a,s_Nz_a+N^{-1/2}(\sigma-s_N\tau)\cdot x_a\big)\Big)
+ \le\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{q-s^2}{1-s^2}\Big)+S_\lambda(q)-\lambda s+\eta .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Since the law does not depend on the teacher, take $\tau=(1,\dots,1)$. The proof of Proposition~\ref{prop:pp:upper-bound} needs positive weights of all configurations. Take weights that are almost uniform on $\{R=s_N\}$ and at most $e^{-N^2}$ elsewhere, and give a configuration $\sigma$ with $R(\sigma)\ne s_N$ the energy of a fixed configuration in $\{R=s_N\}$. This does not decrease the left-hand side by more than $o(1)$.
+
+All mean log-partition functions of the enriched model are $O(N)$. So by Jensen's inequality for the change of the weights, the mean Gibbs mass of $\{R\ne s_N\}$ is $O(1/N)$. By Theorem~\ref{thm:pp:teacher-fresh-pattern}, the free energy of one more pattern converges to the value at $(p-s^2)^+/(1-s^2)$, where $p$ is the quantile path of the limiting overlap. The first-order conditions at the minimizers compare the tail integrals of $p$ and $q$. If $\int_u^1q\le\int_u^1p$ for all $u$, then the same holds for $(q-s^2)/(1-s^2)$ and $(p-s^2)^+/(1-s^2)$, so Theorem~\ref{thm:pp:path-order} applies as before.
+
+For the model without patterns, a weight that is at most $n^{-1}$ on the $n$ configurations with $R=s_N$ is at most $\exp(-\log n-N\lambda s_N+\lambda\sum_i\sigma_i)$ there. For large $N$ this also holds at the other configurations, because their weights are at most $e^{-N^2}$. So the external field $\lambda$ gives the bound $N(\ell_\lambda(h)+\log2-\lambda s_N)-\log n$. The number $n$ also enters through the almost uniform weights, and the two terms $\log n$ cancel.
+\end{proof}
+
+\begin{theorem}[The upper bound for labels given by a teacher]\label{thm:pp:teacher-upper}
+  \lean{SpinGlasses.exists_tendsto_overlap_one,
+        SpinGlasses.measurable_resampledEnergy,
+        SpinGlasses.integral_resampledEnergy,
+        SpinGlasses.abs_meanEnergy_le,
+        SpinGlasses.tendsto_meanEnergy,
+        SpinGlasses.sliceMean_mem_Icc,
+        SpinGlasses.mul_meanEnergy_sub_log_two_le,
+        SpinGlasses.eventually_inv_mul_sliceMean_le_of_sq_eq_one,
+        SpinGlasses.integral_log_sum_overlap_one_eq_sliceMean,
+        SpinGlasses.eventually_integral_isingPatternFreeEnergy_resampled_le,
+        SpinGlasses.eventually_integral_isingPatternFreeEnergy_teacher_le,
+        MeasureTheory.hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral,
+        MeasureTheory.integrable_and_integral_add_sum_eval,
+        MeasureTheory.add_sum_integral_le_integral_log_sum_exp,
+        MeasureTheory.integral_log_sum_exp_add_sum_le_of_forall_fiber,
+        MeasureTheory.integral_log_sum_exp_sum_le_of_forall_integral,
+        MeasureTheory.measurePreserving_infinitePi_comp_injective,
+        Filter.Tendsto.exists_tendsto_extend_of_strictMono,
+        IsSeqCompact.eventually_forall_mem_of_forall_tendsto}
+  \leanok
+  \uses{thm:pp:teacher-upper-fixed, thm:pp:teacher-reduction}
+\litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.6, for spherical
+weights}
+Let $f$, $\alpha>0$ and $M_N$ be as in Theorem~\ref{thm:pp:teacher-upper-fixed}, and let $B$ be a real number with these properties.
+\begin{enumerate}
+\item For every $s\in(-1,1)$, the infimum over all step paths $q$ with $q\ge s^2$ and $q_r<1$ and all $\lambda\in\mathbb R$ satisfies
+\[
+ \inf_{q,\lambda}\Big(\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{q-s^2}{1-s^2}\Big)+S_\lambda(q)-\lambda s\Big)\le B .
+\]
+\item $\alpha\,\mathbb E f(\theta,z,z)-\log2\le B$ and $\alpha\,\mathbb E f(\theta,z,-z)-\log2\le B$.
+\end{enumerate}
+Then for every $\eta>0$ and all large $N$, $\frac1N\mathbb E F^\tau_{N,M_N}\le B+\eta$ for all teachers $\tau\in\{-1,1\}^N$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $F_r$ be the free energy of the configurations with $R(\sigma)=r$. One pattern changes $F_r$ by at most $2C$, so $F_r-\mathbb EF_r$ is sub-Gaussian with the variance proxy $C^2M_N$. There are at most $N+1$ values of $r$. Hence $\mathbb E\log\sum_re^{F_r}\le\max_r\mathbb EF_r+O(\sqrt{N\log N})$. It remains to bound $\frac1N\mathbb EF_r$ uniformly in $r$. By compactness of $[-1,1]$, it is enough to do this along every sequence $r_N\to s$. For $|s|<1$ use Theorem~\ref{thm:pp:teacher-upper-fixed} and (1).
+
+Let $s=\pm1$. Then the number of configurations with $R=r_N$ is $e^{o(N)}$, and $F_{r_N}$ is $M_Nm(r_N)-N\log2+o(N)$ in mean, where $m(s)=\mathbb E f_{\theta,z,s}(Y)$, with a standard Gaussian $Y$, is the mean energy. If $|r_N|=1$, use (2). If $|r_N|<1$, Jensen's inequality and Theorem~\ref{thm:pp:teacher-upper-fixed} at the overlap $r_N$ show that $\alpha\,m(r_N)-\log2\le B$.
+\end{proof}
+
+\begin{remark}[The mean energy can jump at the overlaps $\pm1$]\label{rem:pp:teacher-endpoints}
+The values in (2) of Theorem~\ref{thm:pp:teacher-upper} do not follow from (1) by continuity. The mean energy $m(s)=\mathbb E f(\theta,z,sz+\sqrt{1-s^2}\,Y)$ is continuous in $(-1,1)$ for every bounded measurable $f$. It need not be continuous at $\pm1$: for $f(\theta,z,y)=\mathbf 1\{y=z\}$ we have $m(s)=0$ for $-1\le s<1$, but $m(1)=1$. For this function the teacher itself has the energy $M_N$, so for $\alpha>\log2$ the free energy per spin does not converge to the bound that only the overlaps in $(-1,1)$ would give.
+\end{remark}
+
 \begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:min-loss} needs labels that are independent of the vector $x$. By Theorem~\ref{thm:pp:teacher-reduction} the pair $(\theta,z)$ is such a label, but only at a fixed value $r$ of the overlap with $\tau$. On $\{R(\sigma)=r\}$ the second field is $rz$ plus an independent Gaussian field, and the covariance of that field at $\sigma,\sigma'$ is $N^{-1}\sigma\cdot\sigma'-r^2$. So the missing step is the limit of the free energy of Theorem~\ref{thm:pp:random-limit} for configurations restricted to one overlap with a fixed vector. It is not formalized.
+Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$, together with the optimal external field $\lambda$. For this reason the smallest training loss, which is Theorem~\ref{thm:pp:min-loss} for independent labels, is not known here for a teacher either.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

@@ -194,19 +194,16 @@ theorem integral_sum_pairs_compound {r : ℝ≥0} {B : ℝ} (hπ : ∀ᵐ y ∂�
     have : ∀ k ∈ range n, ∫ x, ∑ i ∈ range k, |(x i).2 - (x i).1| * |(x k).2 - (x k).1|
         ∂infinitePi (fun _ : ℕ => π) = k * (∫ y, |y.2 - y.1| ∂π) ^ 2 := fun k _ => by
       rw [integral_finsetSum _ fun i _ => hI i k, sum_congr rfl fun i hi =>
-        integral_abs_mul_abs_infinitePi (mem_range.1 hi).ne, sum_const, card_range, nsmul_eq_mul]
+        integral_abs_mul_abs_infinitePi (mem_range.1 hi).ne]
+      simp
     rw [sum_congr rfl this, ← sum_mul]
     congr 1
-    have hsum : (∑ k ∈ range n, (k : ℝ)) * 2 = (n : ℝ) * ((n : ℝ) - 1) := by
-      have hnat := Finset.sum_range_id_mul_two n
-      have hcast : ((∑ k ∈ range n, k) * 2 : ℕ) = (n * (n - 1) : ℕ) := hnat
-      have hr : ((∑ k ∈ range n, k) * 2 : ℝ) = ((n * (n - 1) : ℕ) : ℝ) := by exact_mod_cast hcast
-      cases n with
-      | zero => simp
-      | succ m =>
-        push_cast at hr ⊢
-        linarith
-    linarith
+    clear this
+    induction n with
+    | zero => simp
+    | succ m ih =>
+      rw [sum_range_succ, ih, Nat.cast_succ]
+      ring
   simp only [hin, integral_const, probReal_univ, one_smul]
   have h2 := integral_descFactorial_two_poissonMeasure r
   rw [integral_mul_const, integral_div, h2]
@@ -268,7 +265,7 @@ theorem integrable_sub_compound {r : ℝ≥0} {ψ : ℝ → ℝ} {L : ℝ≥0}
   refine (hψ.norm_sub_le _ _).trans ?_
   have : ∑ i ∈ range q.1.1, (q.2 i).2 - ∑ i ∈ range q.1.1, (q.2 i).1 =
       ∑ i ∈ range q.1.1, ((q.2 i).2 - (q.2 i).1) := (sum_sub_distrib _ _).symm
-  rw [Real.norm_eq_abs, add_sub_add_left_eq_sub, this, pow_one, mul_assoc]
+  simp only [Real.norm_eq_abs, add_sub_add_left_eq_sub, this, pow_one, mul_assoc]
   refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) L.val_nonneg
   calc ∑ i ∈ range q.1.1, |(q.2 i).2 - (q.2 i).1| ≤ ∑ i ∈ range q.1.1, B :=
         sum_le_sum fun i _ => hq i
@@ -324,8 +321,6 @@ theorem integral_sum_replace_compound {r : ℝ≥0} (hf : Measurable f) {ψ : �
     r * ∫ q, (ψ (f q.1.2 + ∑ i ∈ range q.1.1, (q.2 i).1 + (q.2 q.1.1).2) -
         ψ (f q.1.2 + ∑ i ∈ range q.1.1, (q.2 i).1 + (q.2 q.1.1).1))
       ∂(((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => π)) := by
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans hπ.exists.choose_spec
-  have hLB : (0 : ℝ) ≤ L * B := mul_nonneg L.val_nonneg hB0
   obtain ⟨t, ht⟩ : ∃ t : ℕ → ℕ → Ω × (ℕ → ℝ × ℝ) → ℝ, t = fun n k z =>
       ψ (f z.1 + ∑ i ∈ range n, (z.2 i).1 + ((z.2 k).2 - (z.2 k).1)) -
         ψ (f z.1 + ∑ i ∈ range n, (z.2 i).1) := ⟨_, rfl⟩
@@ -333,42 +328,33 @@ theorem integral_sum_replace_compound {r : ℝ≥0} (hf : Measurable f) {ψ : �
     rw [ht]
     have := hψ.continuous.measurable
     fun_prop
-  have htb : ∀ n k, ∀ᵐ z ∂(ρ.prod (infinitePi fun _ : ℕ => π)), |t n k z| ≤ L * B := fun n k => by
+  have htb : ∀ n k, ∀ᵐ z ∂(ρ.prod (infinitePi fun _ : ℕ => π)), ‖t n k z‖ ≤ L * B := fun n k => by
     filter_upwards [ae_forall_snd_infinitePi (μ₀ := ρ) hπ] with z hz
     rw [ht]
     refine (hψ.norm_sub_le _ _).trans ?_
     simp only [Real.norm_eq_abs, add_sub_cancel_left]
     exact mul_le_mul_of_nonneg_left (hz k) L.val_nonneg
   have hti : ∀ n k, Integrable (t n k) (ρ.prod (infinitePi fun _ : ℕ => π)) := fun n k =>
-    .of_bound (htm n k).aestronglyMeasurable (L * B) ((htb n k).mono fun z hz => by
-      rwa [Real.norm_eq_abs])
+    .of_bound (htm n k).aestronglyMeasurable (L * B) (htb n k)
   obtain ⟨a, ha⟩ : ∃ a : ℕ → ℕ → ℝ, a = fun n k => ∫ z, t n k z ∂(ρ.prod
     (infinitePi fun _ : ℕ => π)) := ⟨_, rfl⟩
-  have hab : ∀ n k, |a n k| ≤ L * B := fun n k => by
-    rw [ha]
-    exact (abs_integral_le_integral_abs).trans (by
-      have := integral_mono_ae (hti n k).abs (integrable_const (L * B)) (htb n k)
-      simpa using this)
+  have hab : ∀ n k, ‖a n k‖ ≤ L * B := fun n k => by
+    simpa [ha] using norm_integral_le_of_norm_le_const (htb n k)
   have hswap : ∀ n k, k < n → a n k = a n (n - 1) := fun n k hk => by
     simp only [ha]
     exact integral_replace_term_swap ht hk (hti n k) (hti n (n - 1))
   have hb : Integrable (fun n => a (n + 1) (n + 1 - 1)) (poissonMeasure r) :=
-    .of_bound .of_discrete (L * B) (.of_forall fun n => by
-      rw [Real.norm_eq_abs]; exact hab _ _)
+    .of_bound .of_discrete (L * B) (.of_forall fun n => hab _ _)
   have hCS := integral_sum_range_poissonMeasure_of_swap hb hswap
   have hTi := integrable_sum_replace_compound f (ρ := ρ) (r := r) hψ hπ hf
   have hFi := integrable_replace_last_compound f (ρ := ρ) (r := r) hψ hπ hf
   rw [integral_prod_prod hTi, integral_prod_prod hFi]
-  have e1 : ∀ n : ℕ, ∫ ω, ∫ x, ∑ k ∈ range n, t n k (ω, x) ∂infinitePi (fun _ : ℕ => π) ∂ρ =
-      ∑ k ∈ range n, a n k := fun n => by
-    have hint : Integrable (fun z : Ω × (ℕ → ℝ × ℝ) => ∑ k ∈ range n, t n k z)
-        (ρ.prod (infinitePi fun _ : ℕ => π)) := integrable_finsetSum _ fun k _ => hti n k
-    rw [← integral_prod (fun z : Ω × (ℕ → ℝ × ℝ) => ∑ k ∈ range n, t n k z) hint,
-      integral_finsetSum _ fun k _ => hti n k]
-    simp only [ha]
-  have e1' : ∀ n : ℕ, ∫ ω, ∫ x, ∑ k ∈ range n, (ψ (f ω + ∑ i ∈ range n, (x i).1 +
+  have e1 : ∀ n : ℕ, ∫ ω, ∫ x, ∑ k ∈ range n, (ψ (f ω + ∑ i ∈ range n, (x i).1 +
       ((x k).2 - (x k).1)) - ψ (f ω + ∑ i ∈ range n, (x i).1)) ∂infinitePi (fun _ : ℕ => π) ∂ρ =
-      ∑ k ∈ range n, a n k := fun n => by simpa only [ht] using e1 n
+      ∑ k ∈ range n, a n k := fun n => by
+    have h := integral_prod _ (integrable_finsetSum (range n) fun k _ => hti n k)
+    rw [integral_finsetSum _ fun k _ => hti n k] at h
+    simpa only [ha, ht] using h.symm
   have e2 : ∀ n : ℕ, ∫ ω, ∫ x, (ψ (f ω + ∑ i ∈ range n, (x i).1 + (x n).2) -
       ψ (f ω + ∑ i ∈ range n, (x i).1 + (x n).1)) ∂infinitePi (fun _ : ℕ => π) ∂ρ =
       a (n + 1) n := fun n => by
@@ -378,7 +364,7 @@ theorem integral_sum_replace_compound {r : ℝ≥0} (hf : Measurable f) {ψ : �
     refine integral_congr_ae (.of_forall fun ω => integral_congr_ae (.of_forall fun x => ?_))
     simp only [ht, sum_range_succ]
     congr 2 <;> ring
-  simp only [e1', e2]
+  simp only [e1, e2]
   rw [hCS]
   simp
 
@@ -619,9 +605,8 @@ theorem abs_integral_compoundLaw_sub_le_of_lipschitz {r : ℝ≥0} (hf : Measura
   have e3 : ∫ q, ∑ i ∈ range q.1.1, |q.2 i|
       ∂(((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν)) = r * ∫ u, |u| ∂ν := by
     have hsm : Measurable fun z : ℕ × (ℕ → ℝ) => ∑ i ∈ range z.1, |z.2 i| :=
-      measurable_from_prod_countable_right fun n => by
-        change Measurable fun y : ℕ → ℝ => ∑ i ∈ range n, |y i|
-        fun_prop
+      measurable_from_prod_countable_right fun n =>
+        (by fun_prop : Measurable fun y : ℕ → ℝ => ∑ i ∈ range n, |y i|)
     have := integral_map (μ := ((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν))
       hmpP.measurable.aemeasurable hsm.aestronglyMeasurable
     rw [hmpP.map_eq, hwald.2, TauCeti.Probability.integral_natCast_poissonMeasure,

@@ -23,6 +23,15 @@ open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
+/-- `exp (-s ^ (-ζ)) ≤ s ^ ζ`: the probability that a Poisson process with intensity
+`ζ x ^ (-1 - ζ) dx` has no point above `s` is at most `s ^ ζ`. -/
+theorem _root_.Real.exp_neg_rpow_neg_le {s : ℝ} (hs : 0 < s) (ζ : ℝ) :
+    Real.exp (-s ^ (-ζ)) ≤ s ^ ζ := by
+  have hpos : 0 < s ^ (-ζ) := Real.rpow_pos_of_pos hs _
+  calc Real.exp (-s ^ (-ζ)) = (Real.exp (s ^ (-ζ)))⁻¹ := Real.exp_neg _
+    _ ≤ (s ^ (-ζ))⁻¹ := inv_anti₀ hpos (by linarith [Real.add_one_le_exp (s ^ (-ζ))])
+    _ = s ^ ζ := by rw [Real.rpow_neg hs.le, inv_inv]
+
 /-- If the total mass `∑ x` is below `s`, then no atom exceeds `s`: `M (Ioi s) < 1`.  No sign
 condition on `s` is needed: for `s ≤ 0` the hypothesis is false. -/
 theorem measure_Ioi_lt_one_of_lintegral_lt {M : Measure ℝ} {s : ℝ}
@@ -99,58 +108,23 @@ theorem memLp_log_toReal_of_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
     (htail : ∀ s : ℝ, 0 < s → P {ω | T ω < ENNReal.ofReal s} ≤ ENNReal.ofReal (s ^ ζ))
     (hpos : Integrable (fun ω => (T ω).toReal ^ ((p : ℝ) * a)) P) :
     MemLp (fun ω => Real.log (T ω).toReal) p P := by
-  have hp0 : (0 : ℝ) < p := by exact_mod_cast (zero_lt_one.trans_le hp)
-  have hpa0 : 0 < (p : ℝ) * a := mul_pos hp0 ha0
-  have hneg : Integrable (fun ω => (T ω).toReal ^ (-((p : ℝ) * a))) P := by
-    have hf : AEMeasurable (fun ω => (T ω).toReal ^ (-((p : ℝ) * a))) P :=
-      hT.ennreal_toReal.pow_const _
-    exact (lintegral_ofReal_ne_top_iff_integrable hf.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun ω => Real.rpow_nonneg ENNReal.toReal_nonneg _)).1
-      (lintegral_ofReal_toReal_rpow_neg_lt_top hT hpa0 haζ htail).ne
-  have hlogm : AEStronglyMeasurable (fun ω => Real.log (T ω).toReal) P :=
-    (Real.measurable_log.comp_aemeasurable hT.ennreal_toReal).aestronglyMeasurable
-  have hp_ne : (p : ℝ≥0∞) ≠ 0 := by exact_mod_cast hp0.ne'
-  refine (integrable_norm_rpow_iff hlogm hp_ne ENNReal.coe_ne_top).1 ?_
-  simp only [ENNReal.coe_toReal]
-  have hdom : Integrable (fun ω => ((2 : ℝ) ^ (p : ℝ) / a ^ (p : ℝ)) *
-      ((T ω).toReal ^ ((p : ℝ) * a) + (T ω).toReal ^ (-((p : ℝ) * a)))) P :=
-    (hpos.add hneg).const_mul _
-  refine hdom.mono' ((hlogm.norm.aemeasurable.pow_const (p : ℝ)).aestronglyMeasurable)
-    (Filter.Eventually.of_forall fun ω => ?_)
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _), Real.norm_eq_abs]
-  have h1 := Real.abs_log_le_rpow_add_rpow_neg (z := (T ω).toReal) ENNReal.toReal_nonneg ha0
-  have hx0 : 0 ≤ (T ω).toReal ^ a := Real.rpow_nonneg ENNReal.toReal_nonneg _
-  have hy0 : 0 ≤ (T ω).toReal ^ (-a) := Real.rpow_nonneg ENNReal.toReal_nonneg _
-  have hpow : |Real.log (T ω).toReal| ^ (p : ℝ) ≤
-      ((T ω).toReal ^ a + (T ω).toReal ^ (-a)) ^ (p : ℝ) / a ^ (p : ℝ) := by
-    rw [← Real.div_rpow (add_nonneg hx0 hy0) ha0.le]
-    exact Real.rpow_le_rpow (abs_nonneg _) h1 hp0.le
-  have hmax : ((T ω).toReal ^ a + (T ω).toReal ^ (-a)) ^ (p : ℝ) ≤
-      (2 : ℝ) ^ (p : ℝ) * ((T ω).toReal ^ ((p : ℝ) * a) + (T ω).toReal ^ (-((p : ℝ) * a))) := by
-    have hle : (T ω).toReal ^ a + (T ω).toReal ^ (-a) ≤
-        2 * max ((T ω).toReal ^ a) ((T ω).toReal ^ (-a)) := by
-      linarith [le_max_left ((T ω).toReal ^ a) ((T ω).toReal ^ (-a)),
-        le_max_right ((T ω).toReal ^ a) ((T ω).toReal ^ (-a))]
-    have hmax0 : 0 ≤ max ((T ω).toReal ^ a) ((T ω).toReal ^ (-a)) := le_max_of_le_left hx0
-    calc ((T ω).toReal ^ a + (T ω).toReal ^ (-a)) ^ (p : ℝ)
-        ≤ (2 * max ((T ω).toReal ^ a) ((T ω).toReal ^ (-a))) ^ (p : ℝ) :=
-          Real.rpow_le_rpow (add_nonneg hx0 hy0) hle hp0.le
-      _ = (2 : ℝ) ^ (p : ℝ) * max ((T ω).toReal ^ a) ((T ω).toReal ^ (-a)) ^ (p : ℝ) :=
-          Real.mul_rpow zero_le_two hmax0
-      _ ≤ (2 : ℝ) ^ (p : ℝ) * ((T ω).toReal ^ ((p : ℝ) * a) + (T ω).toReal ^ (-((p : ℝ) * a))) := by
-          refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg zero_le_two _)
-          rcases le_total ((T ω).toReal ^ a) ((T ω).toReal ^ (-a)) with h | h
-          · rw [max_eq_right h, ← Real.rpow_mul ENNReal.toReal_nonneg, neg_mul, mul_comm a (p : ℝ)]
-            linarith [Real.rpow_nonneg (x := (T ω).toReal) ENNReal.toReal_nonneg ((p : ℝ) * a)]
-          · rw [max_eq_left h, ← Real.rpow_mul ENNReal.toReal_nonneg, mul_comm a (p : ℝ)]
-            linarith [Real.rpow_nonneg (x := (T ω).toReal) ENNReal.toReal_nonneg (-((p : ℝ) * a))]
-  calc |Real.log (T ω).toReal| ^ (p : ℝ)
-      ≤ ((T ω).toReal ^ a + (T ω).toReal ^ (-a)) ^ (p : ℝ) / a ^ (p : ℝ) := hpow
-    _ ≤ ((2 : ℝ) ^ (p : ℝ) *
-          ((T ω).toReal ^ ((p : ℝ) * a) + (T ω).toReal ^ (-((p : ℝ) * a)))) / a ^ (p : ℝ) :=
-        div_le_div_of_nonneg_right hmax (Real.rpow_nonneg ha0.le _)
-    _ = ((2 : ℝ) ^ (p : ℝ) / a ^ (p : ℝ)) *
-          ((T ω).toReal ^ ((p : ℝ) * a) + (T ω).toReal ^ (-((p : ℝ) * a))) := by ring
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast zero_lt_one.trans_le hp
+  have hTr := hT.ennreal_toReal
+  have hneg : Integrable (fun ω => (T ω).toReal ^ (-((p : ℝ) * a))) P :=
+    (lintegral_ofReal_ne_top_iff_integrable (hTr.pow_const _).aestronglyMeasurable
+      (.of_forall fun ω => Real.rpow_nonneg ENNReal.toReal_nonneg _)).1
+      (lintegral_ofReal_toReal_rpow_neg_lt_top hT (mul_pos hp0 ha0) haζ htail).ne
+  -- a power of `T` is in `L ^ p` if its `p`-th power is integrable
+  have hLp {b : ℝ} (hb : Integrable (fun ω => (T ω).toReal ^ (b * p)) P) :
+      MemLp (fun ω => (T ω).toReal ^ b) p P := by
+    refine (integrable_norm_rpow_iff (hTr.pow_const b).aestronglyMeasurable
+      (by exact_mod_cast hp0.ne') ENNReal.coe_ne_top).1 (hb.congr (.of_forall fun ω => ?_))
+    simp only [ENNReal.coe_toReal, Real.rpow_mul ENNReal.toReal_nonneg,
+      Real.norm_of_nonneg (Real.rpow_nonneg (ENNReal.toReal_nonneg (a := T ω)) b)]
+  refine (((hLp (b := a) (by rwa [mul_comm])).add (hLp (b := -a) (by
+    rwa [neg_mul, mul_comm a]))).const_mul a⁻¹).mono' (Real.measurable_log.comp_aemeasurable
+      hTr).aestronglyMeasurable (.of_forall fun ω => ?_)
+  exact (Real.abs_log_le_rpow_add_rpow_neg ENNReal.toReal_nonneg ha0).trans_eq (div_eq_inv_mul _ _)
 
 /-- **Integrability of the logarithm of the total mass.** If `ℙ(T < s) ≤ s ^ ζ` for all `s > 0` and
 `T ^ a` is integrable for some `0 < a < ζ`, then `log T` is integrable.  The measure need only be
@@ -215,13 +189,7 @@ theorem measure_lintegral_lt_le_of_blocks (hζ0 : 0 < ζ) (hB : iIndepFun B P)
     simp
   rw [h1]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hpos : 0 < (lam : ℝ) := by rw [hlamval]; exact Real.rpow_pos_of_pos hs _
-  calc Real.exp (-(lam : ℝ)) = (Real.exp (lam : ℝ))⁻¹ := Real.exp_neg _
-    _ ≤ (lam : ℝ)⁻¹ := by
-        apply inv_anti₀ hpos
-        linarith [Real.add_one_le_exp (lam : ℝ)]
-    _ = s ^ ζ := by rw [hlamval, Real.rpow_neg hs.le, inv_inv]
-
+  exact hlamval ▸ Real.exp_neg_rpow_neg_le hs ζ
 
 /-- **`log ∑_{x ∈ Π} x` is in `L^p`** (for every `1 ≤ p < ∞`) for the ζ-Poisson counting measure
 built from blocks. -/

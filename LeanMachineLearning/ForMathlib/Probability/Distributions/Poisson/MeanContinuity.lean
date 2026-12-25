@@ -17,13 +17,14 @@ proof of Talagrand's Lemma 6.7.12 (`E r' = α' p → α p`).
 ## Main declarations
 
 * `ProbabilityTheory.norm_integral_poissonMeasure_sub_le`
+* `ProbabilityTheory.tendsto_integral_poissonMeasure_sub_of_tendsto`: the limit form.
 * `ProbabilityTheory.norm_integral_integral_poissonMeasure_sub_le`: the same for a mixture over an
   independent parameter, combined with a uniform change of the function.
 -/
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory Filter Topology
 open scoped NNReal ENNReal
 
 namespace ProbabilityTheory
@@ -87,6 +88,16 @@ theorem norm_integral_poissonMeasure_sub_le (g : ℕ → E) {C : ℝ} (hg : ∀ 
     simpa using norm_integral_poissonMeasure_add_mean_sub_le g hg a d
   · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
     simpa using norm_integral_poissonMeasure_add_mean_sub_le g hg b d
+
+/-- Poisson averages of uniformly bounded functions at means `a k → b` have the same asymptotics as
+the averages at the mean `b`. -/
+theorem tendsto_integral_poissonMeasure_sub_of_tendsto {κ : Type*} {l : Filter κ} {g : κ → ℕ → E}
+    {C : ℝ} (hg : ∀ k n, ‖g k n‖ ≤ C) {a : κ → ℝ≥0} {b : ℝ≥0} (ha : Tendsto a l (𝓝 b)) :
+    Tendsto (fun k => ∫ n, g k n ∂poissonMeasure (a k) - ∫ n, g k n ∂poissonMeasure b) l
+      (𝓝 0) := by
+  have h : Tendsto (fun k => 2 * C * |(a k : ℝ) - b|) l (𝓝 0) := by
+    simpa using ((NNReal.tendsto_coe.2 ha).sub_const (b : ℝ)).abs.const_mul (2 * C)
+  exact squeeze_zero_norm (fun k => norm_integral_poissonMeasure_sub_le _ (hg k) _ _) h
 
 /-- **Poisson mixtures of bounded families are Lipschitz in the mean and in the family.** If
 `‖g₁ ω n‖, ‖g₂ ω n‖ ≤ C` and `‖g₁ ω n - g₂ ω n‖ ≤ D` everywhere, then averaging over `n ~ Po(a)`,

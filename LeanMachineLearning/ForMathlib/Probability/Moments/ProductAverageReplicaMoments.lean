@@ -55,6 +55,33 @@ theorem integrable_pow_sum_mul_prod (Q : Measure W) [IsProbabilityMeasure Q] (f 
   exact integrable_finsetSum _ fun τ _ =>
     (Integrable.fintype_prod (f := fun j w => ∏ l, f w (τ l (i j))) fun j => hf n _).const_mul _
 
+omit [Fintype ι] [Nonempty ι] [Fintype S] [DecidableEq ι] [MeasurableSpace W] in
+/-- One distinguished factor and equal other factors, as a product over all coordinates. -/
+private theorem mul_prod_erase_eq_prod_ite (F G : W → ℝ) (j₀ : J) (w : J → W) :
+    F (w j₀) * ∏ j ∈ univ.erase j₀, G (w j) = ∏ j, (if j = j₀ then F else G) (w j) := by
+  rw [← mul_prod_erase univ (fun j => (if j = j₀ then F else G) (w j)) (mem_univ j₀),
+    ite_eq_left_of_eq_true _ _ (eq_true rfl)]
+  exact congrArg _ (Finset.prod_congr rfl fun j hj => by simp [Finset.ne_of_mem_erase hj])
+
+/-- The integral over i.i.d. coordinates of a product with one distinguished factor. -/
+theorem integrable_and_integral_mul_prod_erase (Q : Measure W) [IsProbabilityMeasure Q]
+    {F G : W → ℝ} (hF : Integrable F Q) (hG : Integrable G Q) (j₀ : J) :
+    Integrable (fun w : J → W => F (w j₀) * ∏ j ∈ univ.erase j₀, G (w j))
+        (Measure.pi fun _ : J => Q) ∧
+      ∫ w : J → W, F (w j₀) * ∏ j ∈ univ.erase j₀, G (w j) ∂Measure.pi (fun _ : J => Q) =
+        (∫ w, F w ∂Q) * (∫ w, G w ∂Q) ^ (card J - 1) := by
+  simp_rw [mul_prod_erase_eq_prod_ite]
+  refine ⟨Integrable.fintype_prod_dep fun j => ?_, ?_⟩
+  · split_ifs
+    exacts [hF, hG]
+  · have hcard : #(univ.erase j₀) = card J - 1 := by
+      rw [card_erase_of_mem (mem_univ j₀), card_univ]
+    rw [integral_fintype_prod_eq_prod (fun j => if j = j₀ then F else G),
+      ← mul_prod_erase univ _ (mem_univ j₀), ← hcard, ← prod_const]
+    congr 1
+    · simp
+    · exact Finset.prod_congr rfl fun j hj => by simp [Finset.ne_of_mem_erase hj]
+
 omit [Nonempty ι] in
 /-- The summand of the second moment combination is integrable if `f` and `m` have all moments. -/
 theorem integrable_pow_sum_mul_mul_prod_erase (Q : Measure W) [IsProbabilityMeasure Q]
@@ -63,26 +90,26 @@ theorem integrable_pow_sum_mul_mul_prod_erase (Q : Measure W) [IsProbabilityMeas
     (hm : ∀ k : ℕ, Integrable (fun w => m w ^ k) Q) (x : ι) (n : ℕ) :
     Integrable (fun w : J → W => (∑ σ, μ σ * f (w j₀) (σ x)) ^ n *
       ∏ j ∈ univ.erase j₀, m (w j) ^ n) (Measure.pi (fun _ : J => Q)) := by
-  set h : (Fin n → ι → S) → J → W → ℝ := fun τ j w =>
-    if j = j₀ then ∏ l, f w (τ l x) else m w ^ n with hh
-  have hprod : ∀ (τ : Fin n → ι → S) (w : J → W),
-      (∏ l, f (w j₀) (τ l x)) * ∏ j ∈ univ.erase j₀, m (w j) ^ n = ∏ j, h τ j (w j) :=
-    fun τ w => by
-    rw [← mul_prod_erase univ (fun j => h τ j (w j)) (mem_univ j₀)]
-    congr 1
-    · simp [hh]
-    · exact Finset.prod_congr rfl fun j hj => by simp [hh, Finset.ne_of_mem_erase hj]
   have hx : ∀ w : J → W, (∑ σ, μ σ * f (w j₀) (σ x)) ^ n *
-      ∏ j ∈ univ.erase j₀, m (w j) ^ n =
-      ∑ τ : Fin n → ι → S, (∏ l, μ (τ l)) * ∏ j, h τ j (w j) := fun w => by
+      ∏ j ∈ univ.erase j₀, m (w j) ^ n = ∑ τ : Fin n → ι → S, (∏ l, μ (τ l)) *
+        ((∏ l, f (w j₀) (τ l x)) * ∏ j ∈ univ.erase j₀, m (w j) ^ n) := fun w => by
     rw [sum_pow_sum_mul_eq μ (fun σ => f (w j₀) (σ x)) n, sum_mul]
-    exact sum_congr rfl fun τ _ => by rw [mul_assoc, hprod]
+    exact sum_congr rfl fun τ _ => mul_assoc _ _ _
   simp_rw [hx]
-  refine integrable_finsetSum _ fun τ _ => (Integrable.fintype_prod_dep ?_).const_mul _
-  intro j
-  by_cases hj : j = j₀
-  · simpa [hh, hj] using hf n (fun l => τ l x)
-  · simpa [hh, hj] using hm n
+  exact integrable_finsetSum _ fun τ _ => (integrable_and_integral_mul_prod_erase Q
+    (F := fun w => ∏ l, f w (τ l x)) (hf n fun l => τ l x) (hm n) j₀).1.const_mul _
+
+/-- The weighted average of the tangent-line expression for `x ↦ x ^ q` at `c`, expanded. -/
+private theorem sum_mul_pow_sub_mul_pow_pred_add {T : Type*} [Fintype T] {wt : T → ℝ}
+    (hwt : ∑ τ, wt τ = 1) (a : T → ℝ) (r c : ℝ) (q : ℕ) :
+    r ^ q * ∑ τ, wt τ * a τ ^ q - q * (r * ∑ τ, wt τ * (a τ * c ^ (q - 1))) +
+        ((q : ℝ) - 1) * c ^ q =
+      ∑ τ, wt τ * ((r * a τ) ^ q - q * (r * a τ) * c ^ (q - 1) + ((q : ℝ) - 1) * c ^ q) := by
+  simp only [mul_add, mul_sub, sum_add_distrib, sum_sub_distrib, ← sum_mul, hwt, one_mul, mul_sum]
+  congr 2
+  · exact sum_congr rfl fun τ _ => by rw [mul_pow]; ring
+  · rw [← mul_sum, ← mul_sum, mul_sum, mul_sum]
+    exact sum_congr rfl fun τ _ => by ring
 
 /-- **Moment inequality of Lemma 6.5.5.** For a probability weight `μ` on configurations and
 i.i.d. random functions `f (w j)` with random numbers `m (w j)`, the combination
@@ -126,40 +153,16 @@ theorem zero_le_replica_moment_combination (Q : Measure W) [IsProbabilityMeasure
     rw [integral_const_mul, integral_fintype_prod_eq_pow (A τ), hAa]
   have hV : ∫ w, ∑ x : ι, (∑ σ, μ σ * f (w j₀) (σ x)) ^ n *
       ∏ j ∈ univ.erase j₀, m (w j) ^ n ∂π = ∑ τ, wt τ * (a τ * c ^ (card J - 1)) := by
-    set h : (Fin n → ι → S) → J → W → ℝ := fun τ j w => if j = j₀ then A τ w else m w ^ n
-      with hh
-    have hprod : ∀ (τ : Fin n → ι → S) (w : J → W),
-        A τ (w j₀) * ∏ j ∈ univ.erase j₀, m (w j) ^ n = ∏ j, h τ j (w j) := fun τ w => by
-      rw [← mul_prod_erase univ (fun j => h τ j (w j)) (mem_univ j₀)]
-      congr 1
-      · simp [hh]
-      · exact Finset.prod_congr rfl fun j hj => by simp [hh, Finset.ne_of_mem_erase hj]
     have h1 : ∀ w : J → W, ∑ x : ι, (∑ σ, μ σ * f (w j₀) (σ x)) ^ n *
-        ∏ j ∈ univ.erase j₀, m (w j) ^ n = ∑ τ, wt τ * ∏ j, h τ j (w j) := fun w => by
-      have hx : ∀ x : ι, (∑ σ, μ σ * f (w j₀) (σ x)) ^ n =
-          ∑ τ : Fin n → ι → S, wt τ * ∏ l, f (w j₀) (τ l x) := fun x =>
-        sum_pow_sum_mul_eq μ (fun σ => f (w j₀) (σ x)) n
-      simp_rw [hx, sum_mul]
+        ∏ j ∈ univ.erase j₀, m (w j) ^ n =
+        ∑ τ, wt τ * (A τ (w j₀) * ∏ j ∈ univ.erase j₀, m (w j) ^ n) := fun w => by
+      simp_rw [fun x : ι => sum_pow_sum_mul_eq μ (fun σ => f (w j₀) (σ x)) n, sum_mul]
       rw [sum_comm]
-      refine sum_congr rfl fun τ _ => ?_
-      rw [← hprod, hA]
-      simp only [sum_mul, mul_sum]
-      refine sum_congr rfl fun x _ => by ring
+      simp only [hA, hwt, sum_mul, mul_sum, mul_assoc]
     simp_rw [h1]
-    have hhi : ∀ τ j, Integrable (h τ j) Q := fun τ j => by
-      by_cases hj : j = j₀
-      · simp [hh, hj, hAi τ]
-      · simpa [hh, hj] using hm n
-    rw [integral_finsetSum _ fun τ _ => (Integrable.fintype_prod_dep (hhi τ)).const_mul _]
-    refine sum_congr rfl fun τ _ => ?_
-    rw [integral_const_mul, integral_fintype_prod_eq_prod (fun j => h τ j)]
-    congr 1
-    rw [← mul_prod_erase univ (fun j => ∫ w, h τ j w ∂Q) (mem_univ j₀)]
-    congr 1
-    · simp [hh, hAa]
-    · rw [Finset.prod_congr rfl (fun j hj => show ∫ w, h τ j w ∂Q = c by
-        simp [hh, hc, Finset.ne_of_mem_erase hj]), prod_const, card_erase_of_mem (mem_univ _),
-        card_univ]
+    have h2 := fun τ => integrable_and_integral_mul_prod_erase Q (hAi τ) (hm n) j₀
+    rw [integral_finsetSum _ fun τ _ => (h2 τ).1.const_mul _]
+    exact sum_congr rfl fun τ _ => by rw [integral_const_mul, (h2 τ).2, hAa]
   have hW : ∫ w, ∏ j, m (w j) ^ n ∂π = c ^ card J :=
     integral_fintype_prod_eq_pow (ι := J) (𝕜 := ℝ) (fun w : W => m w ^ n) (μ := Q)
   rw [hU, hV, hW]
@@ -172,30 +175,7 @@ theorem zero_le_replica_moment_combination (Q : Measure W) [IsProbabilityMeasure
         (sum_nonneg fun x _ => integral_nonneg fun w => prod_nonneg fun l _ => hf0 _ _))
         (integral_nonneg fun w => pow_nonneg (hm0 w) n) _
     · exact zero_le_pow_sub_mul_pow_pred_add_of_even hev
-  have hsum : ((card ι : ℝ)⁻¹) ^ card J * ∑ τ, wt τ * a τ ^ card J -
-      card J * ((card ι : ℝ)⁻¹ * ∑ τ, wt τ * (a τ * c ^ (card J - 1))) +
-      ((card J : ℝ) - 1) * c ^ card J =
-      ∑ τ, wt τ * (((card ι : ℝ)⁻¹ * a τ) ^ card J -
-        card J * ((card ι : ℝ)⁻¹ * a τ) * c ^ (card J - 1) +
-        ((card J : ℝ) - 1) * c ^ card J) := by
-    have e1 : ∑ τ, wt τ * (((card ι : ℝ)⁻¹ * a τ) ^ card J -
-        card J * ((card ι : ℝ)⁻¹ * a τ) * c ^ (card J - 1) +
-        ((card J : ℝ) - 1) * c ^ card J) =
-        ∑ τ, wt τ * ((card ι : ℝ)⁻¹ * a τ) ^ card J -
-          ∑ τ, wt τ * (card J * ((card ι : ℝ)⁻¹ * a τ) * c ^ (card J - 1)) +
-          ((card J : ℝ) - 1) * c ^ card J := by
-      simp only [mul_add, mul_sub, sum_add_distrib, sum_sub_distrib]
-      rw [← sum_mul, hwt1, one_mul]
-    have e2 : ((card ι : ℝ)⁻¹) ^ card J * ∑ τ, wt τ * a τ ^ card J =
-        ∑ τ, wt τ * ((card ι : ℝ)⁻¹ * a τ) ^ card J := by
-      rw [mul_sum]
-      exact sum_congr rfl fun τ _ => by rw [mul_pow]; ring
-    have e3 : (card J : ℝ) * ((card ι : ℝ)⁻¹ * ∑ τ, wt τ * (a τ * c ^ (card J - 1))) =
-        ∑ τ, wt τ * (card J * ((card ι : ℝ)⁻¹ * a τ) * c ^ (card J - 1)) := by
-      rw [mul_sum, mul_sum]
-      exact sum_congr rfl fun τ _ => by ring
-    rw [e1, e2, e3]
-  rw [hsum]
+  rw [sum_mul_pow_sub_mul_pow_pred_add hwt1]
   exact sum_nonneg fun τ _ => mul_nonneg (hwt0 τ) (key τ)
 
 end MeasureTheory

@@ -749,7 +749,7 @@ theorem measurable_lastSpinKernel :
   fun_prop
 
 theorem abs_lastSpinKernel_le (x y : SmartPathState N M) : |lastSpinKernel x y| ≤ 1 := by
-  rw [lastSpinKernel_eq, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
+  simp only [lastSpinKernel_eq, abs_mul, abs_unit_intCast, mul_one, le_refl]
 
 end API
 

@@ -137,7 +137,7 @@ lemma cov_conditional_deepOutput_eq_covariance
         (fun k => if h : k < L then w ⟨k, h⟩ else 0) (L - 1) α j) *
       φ (deepPreactivation d m n φ X
         (fun k => if h : k < L then w ⟨k, h⟩ else 0) (L - 1) β j)).PosSemidef :=
-    deepEval_covariance_posSemidef d m n L φ X w
+    deepActivationCovariance_posSemidef d m n L φ X (L - 1) w
   have (i : Fin m) : (fun (v : EuclideanSpace ℝ (Fin m)) => v.ofLp i) = (fun v => v i) := rfl
   rw [this, this]
   exact covariance_eval_multivariateGaussian hPos α β

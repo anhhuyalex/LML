@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityIsing
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensityApproximation
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.IsingSpinDensity
 
 /-!

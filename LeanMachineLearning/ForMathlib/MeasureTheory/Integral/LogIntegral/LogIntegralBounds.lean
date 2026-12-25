@@ -11,11 +11,12 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 
 /-!
-# The logarithm of the average of a bounded positive function
+# Averages of bounded positive functions and of their logarithms
 
 If `e^{-S} ≤ g ≤ e^S` then the average of `g` against a probability measure lies in
-`[e^{-S}, e^S]`, so its logarithm is bounded by `S` in absolute value. For two functions `a`, `b`
-with values in `[e^{-S}, e^S]`, `|∫ log a - ∫ log b| ≤ e^S ∫ |a - b|`.
+`[e^{-S}, e^S]`. For two functions `a`, `b` with values in `[e^{-S}, e^S]`,
+`|∫ log a - ∫ log b| ≤ e^S ∫ |a - b|`. The bound of the logarithm of the average of `g = e^f` is
+`MeasureTheory.abs_log_integral_exp_le_of_ae_abs_le`.
 -/
 
 @[expose] public section
@@ -35,13 +36,6 @@ theorem integral_mem_Icc_exp_of_bounds (h0 : ∀ a, exp (-S) ≤ g a) (hS : ∀ 
       _ ≤ ∫ a, g a ∂G := integral_mono (integrable_const _) hg h0
   · calc ∫ a, g a ∂G ≤ ∫ _a, exp S ∂G := integral_mono hg (integrable_const _) hS
       _ = exp S := by simp
-
-/-- **The logarithm of the average of a function with values in `[e^{-S}, e^S]`** is at most `S`
-in absolute value. -/
-theorem abs_log_integral_le_of_bounds (h0 : ∀ a, exp (-S) ≤ g a) (hS : ∀ a, g a ≤ exp S)
-    (hg : Integrable g G) : |log (∫ a, g a ∂G)| ≤ S := by
-  have h := integral_mem_Icc_exp_of_bounds h0 hS hg
-  exact abs_log_le_of_exp_neg_le_of_le_exp h.1 h.2
 
 /-- **The mean logarithms of two functions with values in `[e^{-S}, e^S]`** differ by at most `e^S`
 times the `L¹` distance of the functions. -/

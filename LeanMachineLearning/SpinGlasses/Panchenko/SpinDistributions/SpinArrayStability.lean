@@ -93,7 +93,8 @@ theorem tendsto_spinArray_add {ξ ξ' θ χ : ℝ → ℝ} {L K : ℝ}
     rw [perturbedMean_eq_integral_bind_infinitePi (hH N hN0).aemeasurable _ _ _
       Fin.val_injective, ← hQ N hN0]
     have hs := measurable_spinArray N e
-    have hA : MeasurableSet {x : ℕ × ℕ → ℤˣ | ∀ p ∈ s, x p = a p} := by measurability
+    have hA : MeasurableSet {x : ℕ × ℕ → ℤˣ | ∀ p ∈ s, x p = a p} :=
+      MeasurableSet.pi (t := fun p => {a p}) s.countable_toSet fun p _ => measurableSet_singleton _
     have h1 : (fun σ : ℕ → Fin N → ℤˣ => Φ N fun r => σ r) =
         indicator (spinArray[N, e] ⁻¹' {x | ∀ p ∈ s, x p = a p}) 1 := funext fun σ =>
       indicator_eq_indicator (forall₂_congr fun p hp => by

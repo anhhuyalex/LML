@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 
@@ -43,7 +44,6 @@ theorem integral_overlap_sq_smartPath_eq_gibbs {u : ℝ → ℝ → ℝ} (hu : �
   have h := integral_integral_pi_pairFieldEnergy_one_eq (N := N) (M := M) (R := Fin 2)
     (1 / ((N : ℝ) + 1)) hu v
     (fun σ => ((∑ i, (((σ 0 i : ℤˣ) : ℤ) : ℝ) * (((σ 1 i : ℤˣ) : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2)
-  dsimp only at h
   refine Eq.trans ?_ (h.trans ?_)
   · refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun x => ?_))
     simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
@@ -70,93 +70,50 @@ theorem integral_integral_overlap_sq_le_two_div_add {N : ℕ} {Ω : Type*} [Meas
           ((∑ i : Fin N, (((σ 0 i.castSucc : ℤˣ) : ℤ) : ℝ) * (((σ 1 i.castSucc : ℤˣ) : ℤ) : ℝ)) /
             ((N : ℝ) + 1) - q) ∂κ ω ∂P := by
   have hm : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  obtain ⟨ν, hν⟩ : ∃ ν : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ,
-      ∀ Φ, ν Φ = ∫ ω, ∫ σ, Φ σ ∂κ ω ∂P := ⟨fun Φ => ∫ ω, ∫ σ, Φ σ ∂κ ω ∂P, fun _ => rfl⟩
-  obtain ⟨T, hT⟩ : ∃ T : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ, ∀ σ,
-      T σ = ∑ i, (((σ 0 i : ℤˣ) : ℤ) : ℝ) * (((σ 1 i : ℤˣ) : ℤ) : ℝ) := ⟨_, fun _ => rfl⟩
-  obtain ⟨Θ, hΘ⟩ : ∃ Θ : Fin (N + 1) → (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ, ∀ i σ,
-      Θ i σ = ((((σ 0 i : ℤˣ) : ℤ) : ℝ) * (((σ 1 i : ℤˣ) : ℤ) : ℝ) - q) *
-        (T σ / ((N : ℝ) + 1) - q) := ⟨fun i σ => _, fun _ _ => rfl⟩
-  have hsite (i : Fin (N + 1)) : ν (Θ i) = ν (Θ (Fin.last N)) := by
-    have h := hsym (Equiv.swap i (Fin.last N)) (Θ (Fin.last N))
-    have hpt (σ : Fin 2 → Fin (N + 1) → ℤˣ) :
-        Θ (Fin.last N) (fun r j => σ r (Equiv.swap i (Fin.last N) j)) = Θ i σ := by
-      have hTσ : T (fun r j => σ r (Equiv.swap i (Fin.last N) j)) = T σ := by
-        rw [hT, hT]
-        exact Equiv.sum_comp (Equiv.swap i (Fin.last N))
-          (fun j => (((σ 0 j : ℤˣ) : ℤ) : ℝ) * (((σ 1 j : ℤˣ) : ℤ) : ℝ))
-      rw [hΘ, hΘ, hTσ, Equiv.swap_apply_right]
-    simp_rw [hpt] at h
-    rw [hν, hν]
-    exact h
-  have hsum : ν (fun σ => ∑ i, Θ i σ) = ∑ i, ν (Θ i) := by
-    simp_rw [hν]
-    exact integral_integral_finset_sum P κ Finset.univ (fun i σ => Θ i σ)
-      (fun _ _ _ => Integrable.of_finite) (fun i _ => hint (Θ i))
-  have hpt (σ : Fin 2 → Fin (N + 1) → ℤˣ) :
-      ∑ i, Θ i σ = ((N : ℝ) + 1) * ((T σ / ((N : ℝ) + 1) - q) ^ 2) := by
-    simp_rw [hΘ]
-    rw [← Finset.sum_mul]
-    have hsum_i : (∑ i : Fin (N + 1),
-        ((((σ 0 i : ℤˣ) : ℤ) : ℝ) * (((σ 1 i : ℤˣ) : ℤ) : ℝ) - q)) =
-        T σ - ((N : ℝ) + 1) * q := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        nsmul_eq_mul, hT]
-      push_cast; ring
-    rw [hsum_i]
-    field_simp
-  have hlhs : ν (fun σ => ∑ i, Θ i σ) =
-      ((N : ℝ) + 1) * ν (fun σ => (T σ / ((N : ℝ) + 1) - q) ^ 2) := by
-    simp_rw [hν, hpt, integral_const_mul]
-  have hrhs : ∑ i : Fin (N + 1), ν (Θ i) = ((N : ℝ) + 1) * ν (Θ (Fin.last N)) := by
-    simp_rw [hsite, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    push_cast
-    ring
-  rw [hlhs, hrhs] at hsum
-  have hmain : ν (fun σ => (T σ / ((N : ℝ) + 1) - q) ^ 2) = ν (Θ (Fin.last N)) :=
-    mul_left_cancel₀ hm.ne' hsum
-  obtain ⟨G, hG⟩ : ∃ G : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ, ∀ σ,
-      G σ = ((((σ 0 (Fin.last N) : ℤˣ) : ℤ) : ℝ) * (((σ 1 (Fin.last N) : ℤˣ) : ℤ) : ℝ) - q) *
-        ((∑ i : Fin N, (((σ 0 i.castSucc : ℤˣ) : ℤ) : ℝ) * (((σ 1 i.castSucc : ℤˣ) : ℤ) : ℝ)) /
-          ((N : ℝ) + 1) - q) := ⟨fun σ => _, fun _ => rfl⟩
-  have hbound (σ : Fin 2 → Fin (N + 1) → ℤˣ) : Θ (Fin.last N) σ ≤ G σ + 2 / ((N : ℝ) + 1) := by
-    have ha : (((((σ 0 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) * (((σ 1 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) ^ 2 =
-        1 := by rw [mul_pow, Int.units_cast_sq, Int.units_cast_sq, one_mul]
-    rw [hΘ, hG, hT, Fin.sum_univ_castSucc]
-    generalize ((((σ 0 (Fin.last N) : ℤˣ) : ℤ) : ℝ) * (((σ 1 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) = a
-      at ha ⊢
-    generalize (∑ i : Fin N, (((σ 0 i.castSucc : ℤˣ) : ℤ) : ℝ) *
-      (((σ 1 i.castSucc : ℤˣ) : ℤ) : ℝ)) = S
-    have ha1 : |a| ≤ 1 := by
-      have : |a| ^ 2 ≤ 1 := by rw [sq_abs]; exact ha.le
-      nlinarith [abs_nonneg a]
-    have hqa : -1 ≤ q * a := by
-      have := abs_le.1 (show |q * a| ≤ 1 by
-        rw [abs_mul]; nlinarith [abs_nonneg q, abs_nonneg a])
-      exact this.1
-    have h2 : (a - q) * a ≤ 2 := by nlinarith
-    have key : (a - q) * ((S + a) / ((N : ℝ) + 1) - q) =
-        (a - q) * (S / ((N : ℝ) + 1) - q) + (a - q) * a / ((N : ℝ) + 1) := by
+  obtain ⟨x, hx⟩ : ∃ x : Fin (N + 1) → (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ, ∀ i σ,
+      x i σ = (((σ 0 i : ℤˣ) : ℤ) : ℝ) * (((σ 1 i : ℤˣ) : ℤ) : ℝ) := ⟨_, fun _ _ => rfl⟩
+  have hsite (i : Fin (N + 1)) :
+      ∫ ω, ∫ σ, (x i σ - q) * ((∑ j, x j σ) / ((N : ℝ) + 1) - q) ∂κ ω ∂P =
+        ∫ ω, ∫ σ, (x (Fin.last N) σ - q) * ((∑ j, x j σ) / ((N : ℝ) + 1) - q) ∂κ ω ∂P := by
+    rw [← hsym (Equiv.swap i (Fin.last N))
+      fun σ => (x (Fin.last N) σ - q) * ((∑ j, x j σ) / ((N : ℝ) + 1) - q)]
+    have hsum (σ : Fin 2 → Fin (N + 1) → ℤˣ) :
+        ∑ j, x j (fun r j' => σ r (Equiv.swap i (Fin.last N) j')) = ∑ j, x j σ := by
+      simp only [hx]
+      exact Equiv.sum_comp (Equiv.swap i (Fin.last N)) fun j =>
+        (((σ 0 j : ℤˣ) : ℤ) : ℝ) * (((σ 1 j : ℤˣ) : ℤ) : ℝ)
+    simp only [hsum]
+    simp only [hx, Equiv.swap_apply_right]
+  have hmain : ∫ ω, ∫ σ, ((∑ i, x i σ) / ((N : ℝ) + 1) - q) ^ 2 ∂κ ω ∂P =
+      ∫ ω, ∫ σ, (x (Fin.last N) σ - q) * ((∑ j, x j σ) / ((N : ℝ) + 1) - q) ∂κ ω ∂P := by
+    have hpt (σ : Fin 2 → Fin (N + 1) → ℤˣ) : ((∑ i, x i σ) / ((N : ℝ) + 1) - q) ^ 2 =
+        ((N : ℝ) + 1)⁻¹ * ∑ i, (x i σ - q) * ((∑ j, x j σ) / ((N : ℝ) + 1) - q) := by
+      have hs : ∑ i, (x i σ - q) = ∑ i, x i σ - ((N : ℝ) + 1) * q := by
+        simp [Finset.sum_sub_distrib]
+      rw [← Finset.sum_mul, hs]
       field_simp
-      ring
-    rw [key, add_le_add_iff_left]
-    exact div_le_div_of_nonneg_right h2 hm.le
-  have hin (ω : Ω) : ∫ σ, Θ (Fin.last N) σ ∂κ ω ≤ (∫ σ, G σ ∂κ ω) + 2 / ((N : ℝ) + 1) := by
-    calc ∫ σ, Θ (Fin.last N) σ ∂κ ω ≤ ∫ σ, (G σ + 2 / ((N : ℝ) + 1)) ∂κ ω :=
-          integral_mono Integrable.of_finite Integrable.of_finite hbound
-      _ = _ := by
-          rw [integral_add Integrable.of_finite (integrable_const _), integral_const]
-          simp
-  have hout : ∫ ω, ∫ σ, Θ (Fin.last N) σ ∂κ ω ∂P ≤
-      ∫ ω, ((∫ σ, G σ ∂κ ω) + 2 / ((N : ℝ) + 1)) ∂P :=
-    integral_mono (hint _) ((hint G).add (integrable_const _)) hin
-  rw [integral_add (hint G) (integrable_const _), integral_const] at hout
-  have hfin : ν (fun σ => (T σ / ((N : ℝ) + 1) - q) ^ 2) ≤ 2 / ((N : ℝ) + 1) + ν G := by
-    rw [hmain, hν, hν]
-    simpa [add_comm] using hout
-  simp_rw [hν, hT, hG] at hfin
-  exact hfin
-
+    simp only [hpt, integral_const_mul]
+    rw [integral_integral_finset_sum P κ Finset.univ _ (fun _ _ _ => Integrable.of_finite)
+      (fun i _ => hint _), Finset.sum_congr rfl fun i _ => hsite i]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    push_cast
+    exact inv_mul_cancel_left₀ hm.ne' _
+  simp only [← hx]
+  refine hmain.trans_le ((integral_integral_le_mul_integral_integral_add (a := 1)
+    (c := 2 / ((N : ℝ) + 1)) (fun _ => Integrable.of_finite) (fun _ => Integrable.of_finite)
+    (hint _) (hint _) fun _ σ => ?_).trans_eq (by rw [one_mul]; exact add_comm _ _))
+  have hx1 : |x (Fin.last N) σ| ≤ 1 := by
+    simp only [hx, abs_mul, abs_unit_intCast, one_mul, le_refl]
+  have h2 : (x (Fin.last N) σ - q) * x (Fin.last N) σ ≤ 2 := by
+    have h := abs_mul_le_mul_of_abs_le hq hx1
+    nlinarith [neg_le_of_abs_le h, sq_le_one_iff_abs_le_one _ |>.2 hx1]
+  have hlast : (∑ j, x j σ) / ((N : ℝ) + 1) - q =
+      (∑ j : Fin N, x j.castSucc σ) / ((N : ℝ) + 1) - q + x (Fin.last N) σ / ((N : ℝ) + 1) := by
+    rw [Fin.sum_univ_castSucc, add_div, add_sub_right_comm]
+  rw [hlast, mul_add, one_mul]
+  refine add_le_add le_rfl ?_
+  rw [mul_div_assoc']
+  exact div_le_div_of_nonneg_right h2 hm.le
 
 /-- **Site symmetry (5.84).**  For a symmetric measurable `u` and `|q| ≤ 1`, at the end `t = 1` of
 the smart path
@@ -182,7 +139,6 @@ theorem overlap_sq_le_two_div_add {u : ℝ → ℝ → ℝ} (hu : ∀ x y, u x y
     (fun σ => (((((σ 0 (Fin.last N) : ℤˣ) : ℤ) : ℝ) * (((σ 1 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) - q) *
       ((∑ i : Fin N, (((σ 0 i.castSucc : ℤˣ) : ℤ) : ℝ) * (((σ 1 i.castSucc : ℤˣ) : ℤ) : ℝ)) /
         ((N : ℝ) + 1) - q))
-  dsimp only at h
   obtain ⟨V, hV⟩ : ∃ V : (Fin M → ℝ) → ℝ, ∀ S, V S = 1 / ((N : ℝ) + 1) *
       ∑ p : Fin M × Fin M with Prod.fst p < Prod.snd p, u (S (Prod.fst p)) (S (Prod.snd p)) :=
     ⟨fun S => _, fun _ => rfl⟩

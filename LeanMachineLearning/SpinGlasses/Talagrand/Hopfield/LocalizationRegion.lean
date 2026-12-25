@@ -20,7 +20,7 @@ and `u = N ρ² m²`.
   N ρ m / L²` and the penalty bound `∑ min 1 ((⟪η i, z⟫² - m²)²) ≥ u / L` on `A` give
   `Ḡ A ≤ exp (-u / (4096 L))`. All numerical bookkeeping of (4.110)--(4.115) is in this lemma.
 
-The rows are `S (η i)`, where `S = orthogonalScaling[ℝ ∙ e, s]` fixes the pivot direction `e` and
+The rows are `S (η i)`, where `S = (ℝ ∙ e).orthogonalScaling s` fixes the pivot direction `e` and
 multiplies its orthogonal complement by `s ∈ [0, 1]`; the conditions are on `S z` for `z ∈ A`. The
 bounds have the additional factor `√(s² + (1 - s²) / a)`, `a = 1 - β (1 - m²)`, which is `1` for
 `s = 1`.
@@ -29,6 +29,7 @@ bounds have the additional factor `√(s² + (1 - s²) / a)`, `a = 1 - β (1 - m
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module Set
+open Submodule (orthogonalScaling)
 open scoped InnerProductSpace RealInnerProductSpace
 
 universe u v w
@@ -82,7 +83,7 @@ that the following holds. Let `η` be rows of constant squared norm `dim E` in a
 inner product space `E`, with a unit vector `e` with `⟪η i, e⟫ = 1`, let `β ≥ 1`, `h ≥ 0` and
 `m = tanh (β m + h) > 0`. Let `c` be a center with `‖c‖ + ρ ≤ 2 m` and `∑ i, ⟪η i, c⟫² ≤ N ‖c‖²`
 (for `c = t eₖ` with sign rows this is an equality). Let `0 ≤ s ≤ 1`,
-`S = orthogonalScaling[ℝ ∙ e, s]`, and let `A` be a measurable set with `S z ∈ closedBall c ρ` for
+`S = (ℝ ∙ e).orthogonalScaling s`, and let `A` be a measurable set with `S z ∈ closedBall c ρ` for
 `z ∈ A`. If `dim E ≤ N ρ² m² / L²`, the operator norm of `∑ i, (η i ⊗ η i - id)` is at most
 `N ρ m / L²`, and the truncated penalty at `S z` is at least `N ρ² m² / L` for `z ∈ A`, then the
 smoothed Gibbs measure for the rows `S (η i)` satisfies
@@ -94,14 +95,14 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
       ∀ {h m : ℝ}, 0 ≤ h → 0 < m → ∀ {e : E}, ‖e‖ = 1 → (∀ i, ⟪η i, e⟫ = 1) →
       Real.tanh (β * m + h) = m → (∀ i, ‖η i‖ ^ 2 = finrank ℝ E) →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {c : E} {ρ : ℝ} {A : Set E}, MeasurableSet A →
-      (∀ z ∈ A, orthogonalScaling[ℝ ∙ e, s] z ∈ Metric.closedBall c ρ) → 0 < ρ →
+      (∀ z ∈ A, (ℝ ∙ e).orthogonalScaling s z ∈ Metric.closedBall c ρ) → 0 < ρ →
       ‖c‖ + ρ ≤ 2 * m → ∑ i, ⟪η i, c⟫ ^ 2 ≤ Fintype.card ι * ‖c‖ ^ 2 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * ρ ^ 2 * m ^ 2 / L ^ 2 →
       ‖∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)‖ ≤
         Fintype.card ι * ρ * m / L ^ 2 →
       (∀ z ∈ A, Fintype.card ι * ρ ^ 2 * m ^ 2 / L ≤
-        ∑ i, min 1 ((⟪η i, orthogonalScaling[ℝ ∙ e, s] z⟫ ^ 2 - m ^ 2) ^ 2)) →
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => orthogonalScaling[ℝ ∙ e, s] (η i)).real A ≤
+        ∑ i, min 1 ((⟪η i, (ℝ ∙ e).orthogonalScaling s z⟫ ^ 2 - m ^ 2) ^ 2)) →
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => (ℝ ∙ e).orthogonalScaling s (η i)).real A ≤
         √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) * Real.exp (-(Fintype.card ι * ρ ^ 2 * m ^ 2
             / (4096 * L))) := by
   obtain ⟨Lg, hLg0, hLg⟩ := exists_const_measureReal_scaledRows_le_of_opNorm_le.{u, v}
@@ -222,9 +223,7 @@ annulus (4.112) around `τ m eₖ` is `t = τ m`, `ρ = 2⁻ˡ m`, `ξ m = ρ / 
 theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       ∀ {β h m : ℝ}, 1 ≤ β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
       0 < Fintype.card ι → ∀ {ξ ρ t : ℝ} (k : κ), |t| + ρ ≤ 2 * m → 0 < ρ → 0 < ξ → ξ ≤ 1 →
       ρ ≤ 4 * ξ * m → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ ^ 2 * m ^ 2 / L →
@@ -233,15 +232,16 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
       (∀ z ∈ A, ∀ k', ξ * m ≤ ‖z - m • EuclideanSpace.single k' (1 : ℝ)‖ ∧
         ξ * m ≤ ‖z + m • EuclideanSpace.single k' (1 : ℝ)‖) →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
-      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          (patternScaling[k₀, s] ⁻¹' A) ∂P ≤
+      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).real
+          (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A) ∂P ≤
         (5 + √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2)))) * Real.exp (-(Fintype.card ι * ρ ^ 2 *
             m ^ 2 / L)) := by
   obtain ⟨LD, hLD34, hD⟩ := exists_const_measureReal_smoothedGibbs_le_exp_of_region.{u, v}
   refine ⟨1280 ^ 2 * LD ^ 4, ?_, ?_⟩
   · have h1 : (1 : ℝ) ≤ LD ^ 4 := one_le_pow₀ (le_trans (by norm_num) hLD34)
     linarith
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN ξ ρ t k hcρ hρ hξ0 hξ1 hρξ
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ β h m hβ hh hm hroot hN ξ ρ t k hcρ hρ hξ0 hξ1 hρξ
     hload A hA hAB hAz s hs0 hs1
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
@@ -262,19 +262,19 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
     rw [ha, div_le_div_iff₀ (by positivity) (by norm_num)]
     nlinarith
   have hNa : N * a ^ 2 = N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) := by rw [ha]; field_simp
-  have hAS : MeasurableSet (patternScaling[k₀, s] ⁻¹' A) :=
-    hA.preimage (patternScaling[k₀, s]).continuous.measurable
+  have hAS : MeasurableSet (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A) :=
+    hA.preimage (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s).continuous.measurable
   refine (integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
-    (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)) hβ0
-    hN (fun _ => h) (fun a i => patternScaling[k₀, s]
+    (aemeasurable_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable) hβ0
+    hN (fun _ => h) (fun a i => orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
       (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hAS
     (δ := √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) *
       Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD)))) (by positivity)).trans ?_
-  refine le_trans (add_le_add_left (measureReal_le_of_forall_exists_penalty_lt k₀ hpiv hind hlaw
+  refine le_trans (add_le_add_left (measureReal_le_of_forall_exists_penalty_lt k₀ hζ
     hm hm1.le hξ0 hξ1 hρ.le _ hr hAB hAz (a := a) (by rw [ha]; positivity) ha1 (by rwa [hNa])
     fun ω hω hop => ?_) _) ?_
   · by_contra! hlow
-    obtain ⟨hnorm, -, -, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
+    obtain ⟨hnorm, -, -, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (hζ.apply_pivot · ω)
       patternRows[ζ, ω] fun i => rfl
     refine absurd hω (not_lt.2 (hD _ hβ hN hh hm (by simp) hηe hroot hnorm hs0 hs1 hAS
       (fun z hz => hAB hz) hρ (by rwa [hcn]) ?_ ?_ (hop.trans_eq ?_)

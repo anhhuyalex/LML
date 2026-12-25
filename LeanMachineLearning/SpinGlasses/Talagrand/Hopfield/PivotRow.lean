@@ -84,15 +84,11 @@ omit [DecidableEq κ] in
 /-- **A model of the pattern matrix.** On the space of sign arrays with the uniform law, replace the
 column `k₀` by one. -/
 theorem exists_pivot_array [Fintype ι] [Fintype κ] (k₀ : κ) :
-    ∃ ζ : ι × κ → (ι × κ → ℤˣ) → ℤˣ, (∀ i a, ζ (i, k₀) a = 1) ∧
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val)
-        (Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ)) ∧
-      ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ))
-        (Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ)) := by
+    ∃ ζ : ι × κ → (ι × κ → ℤˣ) → ℤˣ,
+      IsPivotSignArray k₀ ζ (Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ)) := by
   classical
-  have hcongr : ∀ q : {p : ι × κ // p.2 ≠ k₀},
-      (fun a : ι × κ → ℤˣ => if q.val.2 = k₀ then 1 else a q.val) = fun a => a q.val :=
-    fun q => funext fun a => ite_eq_right q.property
+  have hcongr (q : {p : ι × κ // p.2 ≠ k₀}) (a : ι × κ → ℤˣ) :
+      (if q.val.2 = k₀ then 1 else a q.val) = a q.val := ite_eq_right q.property
   refine ⟨fun p a => if p.2 = k₀ then 1 else a p, fun i a => by simp, ?_, fun q => ?_⟩
   · simp only [hcongr]
     exact (iIndepFun_pi (μ := fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))
@@ -104,9 +100,7 @@ theorem exists_pivot_array [Fintype ι] [Fintype κ] (k₀ : κ) :
 one and the other entries independent uniform signs. Then the mean of a function of the rows is its
 mean for the rows `pivotRow k₀ (e i)`, where the `e i` are independent uniform sign vectors. -/
 theorem integral_comp_pivot_rows_eq {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Fintype ι]
-    [Fintype κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    [Fintype κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : (ι → EuclideanSpace ℝ κ) → F) :
     ∫ ω, f (fun i => WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ)) ∂P =
       ∫ e, f (fun i => pivotRow k₀ (e i)) ∂Measure.pi fun _ : ι =>
@@ -117,7 +111,7 @@ theorem integral_comp_pivot_rows_eq {mΩ : MeasurableSpace Ω} {P : Measure Ω} 
       g fun q => ζ q.val ω := fun ω => by
     refine congrArg f (funext fun i => congrArg _ (funext fun k => ?_))
     by_cases hk : k = k₀
-    · simp [hk, hpiv]
+    · simp [hk, hζ.apply_pivot]
     · simp [hk]
   have hright : ∀ a : κ × ι → ℤˣ, f (fun i => pivotRow k₀ fun k => a (k, i)) =
       g fun q => a (q.val.2, q.val.1) := fun a => rfl
@@ -131,21 +125,19 @@ theorem integral_comp_pivot_rows_eq {mΩ : MeasurableSpace Ω} {P : Measure Ω} 
     (measurePreserving_eval (fun _ : κ × ι => uniformOn (Set.univ : Set ℤˣ)) _).hasLaw
   rw [← integral_pi_prod_eq_integral_pi_columns fun e : ι → κ → ℤˣ => f fun i => pivotRow k₀ (e i)]
   simp only [hleft, hright]
-  exact ((hind.hasLaw_pi hlaw).integral_comp (f := g) .of_discrete).trans
+  exact ((hζ.iIndepFun.hasLaw_pi hζ.hasLaw).integral_comp (f := g) .of_discrete).trans
     ((hpi.hasLaw_pi hpl).integral_comp (f := g) .of_discrete).symm
 
 /-- **The law of the rows**, as a statement about events. -/
 theorem measureReal_pivot_rows_mem_eq {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     [Fintype ι] [Fintype κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (S : Set (ι → EuclideanSpace ℝ κ)) :
     P.real {ω | (fun i => WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ)) ∈ S} =
       (Measure.pi fun _ : ι => Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)).real
         {e | (fun i => pivotRow k₀ (e i)) ∈ S} := by
-  have h := integral_comp_pivot_rows_eq k₀ hpiv hind hlaw (S.indicator fun _ => (1 : ℝ))
-  have hA := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  have h := integral_comp_pivot_rows_eq k₀ hζ (S.indicator fun _ => (1 : ℝ))
+  have hA := aemeasurable_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   have hS : NullMeasurableSet
       {ω | (fun i => WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ)) ∈ S} P :=
     hA.nullMeasurable (s := {a : ι × κ → ℤˣ |

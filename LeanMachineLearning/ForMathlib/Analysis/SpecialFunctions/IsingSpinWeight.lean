@@ -68,10 +68,12 @@ theorem exists_pos_forall_exp_mul_prod_cosh_add_mul_sinh {ι : Type*} [Fintype �
       rcases hsgn s with hs | hs <;> rw [hs] <;> ring
     have hodd : artanh ((s : ℝ) * (tanh (J i) * y i)) = (s : ℝ) * artanh (tanh (J i) * y i) := by
       rcases hsgn s with hs | hs <;> simp [hs, artanh_neg_eq_neg_artanh]
-    rw [cosh_add_mul_sinh, ← exp_add, add_assoc, ← hsq, ← hodd,
-      ← log_one_add_eq_log_one_sub_sq_div_two_add_artanh hsu, exp_add, exp_log (cosh_pos _),
-      exp_log (by linarith [hsu.1])]
-    ring
+    have hlog := log_one_add_eq_log_one_sub_sq_div_two_add_artanh hsu
+    rw [hsq, hodd] at hlog
+    calc _ = cosh (J i) * (1 + (s : ℝ) * (tanh (J i) * y i)) := by rw [cosh_add_mul_sinh]; ring
+      _ = exp (log (cosh (J i)) + log (1 + (s : ℝ) * (tanh (J i) * y i))) := by
+          rw [exp_add, exp_log (cosh_pos _), exp_log (by linarith [hsu.1])]
+      _ = _ := by rw [hlog, ← exp_add, add_assoc]
   simp only [hfac, prod_mul_distrib, ← exp_sum, ← mul_sum, mul_add, exp_add]
   ring
 

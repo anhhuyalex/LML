@@ -74,13 +74,13 @@ theorem continuousAt_of_ridge_selfConsistent (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {ν
     ridge_selfConsistent_le_of_le_penalty hμ hν he hl hll
   set M := ν (2 * lam) with hM
   have hM0 : 0 < M := hν _ (by linarith)
+  have hK : 0 ≤ M / (lam / 2) := div_nonneg hM0.le (half_pos hlam).le
   have key {l l' : ℝ} (hl : l ∈ Icc (lam / 2) (2 * lam)) (hl' : l' ∈ Icc (lam / 2) (2 * lam))
       (hll : l ≤ l') : ν l' - ν l ≤ M / (lam / 2) * (l' - l) := by
     have hl0 : 0 < l := (half_pos hlam).trans_le hl.1
     have hl'0 : 0 < l' := (half_pos hlam).trans_le hl'.1
     rcases (hmono hl0 hll).eq_or_lt with h | h
-    · rw [h, sub_self]
-      exact mul_nonneg (div_nonneg hM0.le (half_pos hlam).le) (sub_nonneg.2 hll)
+    · simpa only [h, sub_self] using mul_nonneg hK (sub_nonneg.2 hll)
     have hd (t : ℝ) (ht : t ∈ Icc (ν l) (ν l')) :
         HasDerivAt (fun t => α * t - t * ∫ s, s / (s + t) ∂μ)
           (α - ∫ s, (s / (s + t)) ^ 2 ∂μ) t := by
@@ -102,9 +102,9 @@ theorem continuousAt_of_ridge_selfConsistent (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {ν
         rw [e]
         exact div_le_div₀ hl0.le hl.1 (hν _ hl0) (hmono hl0 hl.2)
       linarith
-    have e1 : α * ν l - ν l * ∫ s, s / (s + ν l) ∂μ = l := by linear_combination he l hl0
-    have e2 : α * ν l' - ν l' * ∫ s, s / (s + ν l') ∂μ = l' := by linear_combination he l' hl'0
-    rw [e1, e2, eq_div_iff (sub_pos.2 h).ne'] at hslope
+    have e {l : ℝ} (hl : 0 < l) : α * ν l - ν l * ∫ s, s / (s + ν l) ∂μ = l := by
+      linear_combination he l hl
+    rw [e hl0, e hl'0, eq_div_iff (sub_pos.2 h).ne'] at hslope
     have h4 := mul_le_mul_of_nonneg_right hbound (sub_pos.2 h).le
     rw [hslope, div_mul_eq_mul_div, div_le_iff₀ hM0] at h4
     rw [div_mul_eq_mul_div, le_div_iff₀ (half_pos hlam)]
@@ -113,7 +113,6 @@ theorem continuousAt_of_ridge_selfConsistent (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {ν
   have hlamI : lam ∈ Icc (lam / 2) (2 * lam) := ⟨by linarith, by linarith⟩
   have hlip : LipschitzOnWith (Real.toNNReal (M / (lam / 2))) ν (Icc (lam / 2) (2 * lam)) := by
     refine LipschitzOnWith.of_le_add_mul' _ fun a ha b hb => ?_
-    have hK : 0 ≤ M / (lam / 2) := div_nonneg hM0.le (half_pos hlam).le
     rcases le_total a b with h | h
     · exact (hmono ((half_pos hlam).trans_le ha.1) h).trans
         (le_add_of_nonneg_right (mul_nonneg hK dist_nonneg))

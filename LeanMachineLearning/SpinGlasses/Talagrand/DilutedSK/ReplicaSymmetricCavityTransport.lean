@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesCountsMixture
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesClauseCount
 
 /-!
@@ -35,6 +35,22 @@ open scoped ENNReal NNReal
 namespace SpinGlasses
 
 variable {ι T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace T]
+
+/-- **The rate after the removal of `k` sites.** If `γ = lam C(N - 1, q)`, then
+`γ = lam C(N - k, q) + δ` with `δ ≥ 0` and `N δ ≤ 2 k q γ`. -/
+private theorem exists_rate_removed_sites_add_eq {N q k : ℕ} (hk : 1 ≤ k) (hN : 2 ≤ N)
+    {lam γ : ℝ≥0} (hγ : (lam : ℝ) * (N - 1).choose q = γ) :
+    ∃ δ : ℝ≥0, γ = lam * ((N - k).choose q : ℕ) + δ ∧ (N : ℝ) * δ ≤ 2 * k * q * γ := by
+  have hγ' : γ = lam * ((N - 1).choose q : ℕ) := NNReal.coe_injective (by push_cast; exact hγ.symm)
+  have hle : lam * ((N - k).choose q : ℕ) ≤ γ := by
+    rw [hγ']
+    exact mul_le_mul_right (Nat.cast_le.2 (Nat.choose_le_choose q (by omega))) lam
+  refine ⟨γ - lam * ((N - k).choose q : ℕ), (add_tsub_cancel_of_le hle).symm, ?_⟩
+  have h := mul_le_mul_of_nonneg_left (mul_choose_pred_sub_choose_le (q := q) hk hN)
+    lam.coe_nonneg
+  rw [NNReal.coe_sub hle, ← hγ]
+  push_cast
+  linear_combination h
 
 /-- **The change of the rate in Proposition 6.4.6, for a general spin space.** Let `L` be the law of
 the variables of the removed sites, with values in a metric space `X`, and let `Op γ` be a family of
@@ -69,69 +85,28 @@ theorem transportCost_le_pi_of_rate_removed_sites (q : ℕ) {X : Type*} [Measura
       omega
     have hE : IsEmpty {j // ¬ j ∉ A} := ⟨fun ℓ => ℓ.property (hA0 ℓ.val)⟩
     exact (hL γ fun ℓ => (hE.false ℓ).elim).trans le_add_self
-  set N := Fintype.card ι with hN
-  set k := A.card with hk'
-  have hγn : γ = lam * (((N - 1).choose q : ℕ) : ℝ≥0) := by
-    apply NNReal.coe_injective
-    push_cast
-    exact hγ.symm
-  set γ' : ℝ≥0 := lam * (((N - k).choose q : ℕ) : ℝ≥0) with hγ'def
-  have hγ'sum : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ' := by
-    intro ℓ
-    rw [Finset.sum_const, card_filter_inter_eq_singleton q A (not_not.1 ℓ.property), hcardI,
-      nsmul_eq_mul, hγ'def, mul_comm]
-  have hle : γ' ≤ γ := by
-    rw [hγn, hγ'def]
-    exact mul_le_mul_right (Nat.cast_le.2 (Nat.choose_le_choose q (by omega))) lam
-  set δ : ℝ≥0 := γ - γ' with hδdef
-  have hδ : γ = γ' + δ := (add_tsub_cancel_of_le hle).symm
-  have h1 := hL γ' hγ'sum
+  obtain ⟨δ, hδ, hrate⟩ := exists_rate_removed_sites_add_eq hk (by omega) hγ
+  set γ' : ℝ≥0 := lam * ((Fintype.card ι - A.card).choose q : ℕ)
+  have h1 := hL γ' fun ℓ => by
+    rw [Finset.sum_const, card_filter_inter_eq_singleton q A (not_not.1 ℓ.property), hcardI]
+    exact (nsmul_eq_mul _ _).trans (mul_comm _ _)
   have h2 : transportCost (fun z : ({j // ¬ j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => ∑ ℓ,
-      edist (z.1 ℓ) (z.2 ℓ))
-      (Measure.pi fun _ : {j // ¬ j ∉ A} => Op γ')
-      (Measure.pi fun _ : {j // ¬ j ∉ A} => Op γ) ≤
-      A.card * (2 * (δ : ℝ≥0∞)) := by
-    have := transportCost_pi_le (fun _ : {j // ¬ j ∉ A} => fun z : X × X => edist z.1 z.2)
-      (fun _ => measurable_edist) (fun _ => Op γ')
-      (fun _ => Op (γ' + δ))
-    rw [← hδ] at this
-    refine this.trans ?_
-    calc ∑ _ℓ : {j // ¬ j ∉ A}, transportCost (fun z : X × X => edist z.1 z.2)
-          (Op γ') (Op γ)
-        ≤ ∑ _ℓ : {j // ¬ j ∉ A}, 2 * (δ : ℝ≥0∞) := Finset.sum_le_sum fun ℓ _ => by
-          rw [hδ]
-          exact hOp γ' δ
-      _ = A.card * (2 * (δ : ℝ≥0∞)) := by
-          rw [Finset.sum_const, Finset.card_univ, hcardL, nsmul_eq_mul]
+      edist (z.1 ℓ) (z.2 ℓ)) (Measure.pi fun _ : {j // ¬ j ∉ A} => Op γ')
+      (Measure.pi fun _ : {j // ¬ j ∉ A} => Op γ) ≤ A.card * (2 * (δ : ℝ≥0∞)) := by
+    refine (transportCost_pi_le (fun _ : {j // ¬ j ∉ A} => fun z : X × X => edist z.1 z.2)
+      (fun _ => measurable_edist) (fun _ => Op γ') fun _ => Op γ).trans ?_
+    refine (Finset.sum_le_sum fun ℓ _ => hδ ▸ hOp γ' δ).trans_eq ?_
+    rw [Finset.sum_const, Finset.card_univ, hcardL, nsmul_eq_mul]
   have : Nonempty X := nonempty_of_isProbabilityMeasure (Op 0)
-  have htri := transportCost_sum_edist_triangle L
-    (Measure.pi fun _ : {j // ¬ j ∉ A} => Op γ') (Measure.pi fun _ : {j // ¬ j ∉ A} => Op γ)
-  refine htri.trans ?_
-  have hNpos : (0 : ℝ) < N := by
-    have : (0 : ℝ) ≤ q := Nat.cast_nonneg q
-    exact_mod_cast (by omega : 0 < N)
-  have hrate : (N : ℝ) * δ ≤ 2 * k * q * γ := by
-    have hδr : (δ : ℝ) = lam * ((N - 1).choose q : ℝ) - lam * ((N - k).choose q : ℝ) := by
-      rw [hδdef, NNReal.coe_sub hle, hγn, hγ'def]
-      push_cast
-      ring
-    have hγr : (γ : ℝ) = lam * ((N - 1).choose q : ℝ) := by rw [hγn]; push_cast; ring
-    have := mul_choose_pred_sub_choose_le (N := N) (q := q) (k := k) hk (by omega) (by omega)
-    have h0 : (0 : ℝ) ≤ lam := lam.val_nonneg
-    rw [hδr, hγr]
-    nlinarith [mul_le_mul_of_nonneg_left this h0]
   have hreal : (A.card : ℝ≥0∞) * (2 * (δ : ℝ≥0∞)) ≤
       ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) := by
-    have e : (A.card : ℝ≥0∞) * (2 * (δ : ℝ≥0∞)) = ENNReal.ofReal (k * (2 * δ)) := by
-      rw [ENNReal.ofReal_mul (Nat.cast_nonneg k), ENNReal.ofReal_mul zero_le_two,
-        ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_ofNat]
+    have e : (A.card : ℝ≥0∞) * (2 * (δ : ℝ≥0∞)) = ENNReal.ofReal (A.card * (2 * δ)) := by
+      simp [ENNReal.ofReal_mul]
     rw [e]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [le_div_iff₀ hNpos]
-    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-    nlinarith [mul_le_mul_of_nonneg_left hrate hk0]
+    refine ENNReal.ofReal_le_ofReal ((le_div_iff₀ (by exact_mod_cast hk.trans hA)).2 ?_)
+    linear_combination 2 * (A.card : ℝ) * hrate
   rw [add_comm]
-  exact add_le_add (h2.trans hreal) h1
+  exact (transportCost_sum_edist_triangle L (Measure.pi fun _ : {j // ¬ j ∉ A} => Op γ') _).trans
+    (add_le_add h1 (h2.trans hreal))
 
 end SpinGlasses

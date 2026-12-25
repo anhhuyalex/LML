@@ -21,6 +21,8 @@ bounded variance.
 * `gaussianInit_measure_le_lintegral_of_section`: the generic transfer. A bound `B x` on the
   `Pᗮ`-section probability, for every value `x` of `V P`, bounds the joint probability by
   `∫ B (V P)`.
+* `conditional_measure_le_lintegral_of_section`: the same with a random past `a`. All three
+  conditional Chebyshev bounds below are instances.
 * `conditional_traceForm_chebyshev`: for a weight matrix `B = B(V P, a)`,
   `P(|∑ᵢⱼ Bᵢⱼ ((V Pᗮ) A (V Pᗮ)ᵀ)ᵢⱼ − tr B · tr(Pᗮ A Pᗮ)| ≥ ε) ≤ ∫ min 1 (2 ‖B‖_F² ‖A‖_F² / ε²)`;
 * `conditional_quadForm_chebyshev`, its rank-one case `B = u vᵀ`: for vectors `u = u(V P, a)`,
@@ -129,6 +131,36 @@ section conditional
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
+/-- **Conditional measure bound from sections, with a random projector.** Let `P` be a random
+orthogonal projector on `(Ω, μ)`, let `W` be an independent standard Gaussian matrix, and let `E`
+be a measurable set of points `((x, y), a)`. If for all `a` and `x` the event
+`((x, W (1 - P a)), a) ∈ E` has probability at most `b (x, a)`, then `((W P, W (1 - P)), a) ∈ E`
+has joint measure at most `∫⁻ b (W P, a)`. -/
+theorem conditional_measure_le_lintegral_of_section
+    (μ : Measure Ω) {n p : ℕ} {P : Ω → Matrix (Fin p) (Fin p) ℝ} (hP : ∀ a, IsStarProjection (P a))
+    (hPm : Measurable P)
+    {E : Set ((Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω)} (hE : MeasurableSet E)
+    {b : Matrix (Fin n) (Fin p) ℝ × Ω → ℝ≥0∞} (hb : Measurable b)
+    (hsec : ∀ (a : Ω) (x : Matrix (Fin n) (Fin p) ℝ),
+      (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1)
+        {V | ((x, Matrix.of V * (1 - P a)), a) ∈ E} ≤ b (x, a)) :
+    (μ.prod (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1))
+        {q | ((Matrix.of q.2 * P q.1, Matrix.of q.2 * (1 - P q.1)), q.1) ∈ E} ≤
+      ∫⁻ q, b (Matrix.of q.2 * P q.1, q.1)
+        ∂(μ.prod (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1)) := by
+  have hOf : Measurable
+      (fun q : Ω × (Fin n → Fin p → ℝ) => (Matrix.of q.2 : Matrix (Fin n) (Fin p) ℝ)) :=
+    measurable_snd
+  have hX : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => Matrix.of q.2 * P q.1) :=
+    Measurable.matrix_mul hOf (hPm.comp measurable_fst)
+  have hY := Measurable.matrix_mul hOf
+    ((measurable_orthogonalComplement hPm).comp measurable_fst)
+  refine (Measure.prod_apply (((hX.prodMk hY).prodMk measurable_fst) hE)).trans_le ?_
+  refine le_of_le_of_eq ?_
+    (lintegral_prod _ (hb.comp (hX.prodMk measurable_fst)).aemeasurable).symm
+  exact lintegral_mono fun a => gaussianInit_measure_le_lintegral_of_section n p (P a) (hP a) _
+    (measurable_prodMk_right hE) _ (hb.comp measurable_prodMk_right) (hsec a)
+
 /-- Section bound for the trace form: for a fixed `B₀` and a projector `Q = Pᗮ`, the `Pᗮ`-trace form
 concentrates. -/
 lemma traceForm_section_le (n p : ℕ) (Q A : Matrix (Fin p) (Fin p) ℝ)
@@ -172,79 +204,33 @@ theorem conditional_traceForm_chebyshev
       (2 * (∑ i, ∑ j, B (Matrix.of q.2 * P q.1, q.1) i j ^ 2) * (∑ k, ∑ l, A q.1 k l ^ 2) /
         ε ^ 2)) ∂(μ.prod (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p =>
           gaussianReal 0 1)) := by
-  have hOf : Measurable
-      (fun q : Ω × (Fin n → Fin p → ℝ) => (Matrix.of q.2 : Matrix (Fin n) (Fin p) ℝ)) :=
-    measurable_snd
-  have hPq : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => P q.1) := hPm.comp measurable_fst
-  have hPc : Measurable (fun a => (1 - P a)) := measurable_orthogonalComplement hPm
-  have hPcq : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => (1 - P q.1)) :=
-    hPc.comp measurable_fst
-  have hAq : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => A q.1) := hAm.comp measurable_fst
-  have hX : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => Matrix.of q.2 * P q.1) :=
-    Measurable.matrix_mul hOf hPq
-  have hY : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) =>
-      Matrix.of q.2 * (1 - P q.1)) := Measurable.matrix_mul hOf hPcq
-  have hxa : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => (Matrix.of q.2 * P q.1, q.1)) :=
-    hX.prodMk measurable_fst
-  have hB' : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => B (Matrix.of q.2 * P q.1, q.1)) :=
-    hBm.comp hxa
-  have hexpr : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) =>
-      ∑ i, ∑ j, B (Matrix.of q.2 * P q.1, q.1) i j *
-          ((Matrix.of q.2 * (1 - P q.1) * A q.1 * (Matrix.of q.2 * (1 - P q.1))ᵀ :
-            Matrix (Fin n) (Fin n) ℝ) i j) -
-        (B (Matrix.of q.2 * P q.1, q.1)).trace * ((1 - P q.1) * A q.1 * (1 - P q.1)).trace) := by
-    have hM : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) =>
-        Matrix.of q.2 * (1 - P q.1) * A q.1 * (Matrix.of q.2 * (1 - P q.1))ᵀ) :=
-      Measurable.matrix_mul (Measurable.matrix_mul hY hAq) (Measurable.matrix_transpose hY)
-    have hM2 : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) =>
-        (1 - P q.1) * A q.1 * (1 - P q.1)) :=
-      Measurable.matrix_mul (Measurable.matrix_mul hPcq hAq) hPcq
-    refine (Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
-      (hB'.eval_matrix (i := i) (j := j)).mul (hM.eval_matrix (i := i) (j := j))).sub ?_
-    refine (Finset.measurable_sum _ fun i _ => hB'.eval_matrix (i := i) (j := i)).mul ?_
-    exact Finset.measurable_sum _ fun i _ => hM2.eval_matrix (i := i) (j := i)
-  have hs : MeasurableSet {q : Ω × (Fin n → Fin p → ℝ) | ε ≤ |∑ i, ∑ j,
-        B (Matrix.of q.2 * P q.1, q.1) i j *
-          ((Matrix.of q.2 * (1 - P q.1) * A q.1 * (Matrix.of q.2 * (1 - P q.1))ᵀ :
-            Matrix (Fin n) (Fin n) ℝ) i j) -
-        (B (Matrix.of q.2 * P q.1, q.1)).trace * ((1 - P q.1) * A q.1 * (1 - P q.1)).trace|} :=
-    measurableSet_le measurable_const (continuous_abs.measurable.comp hexpr)
-  refine le_of_eq_of_le (Measure.prod_apply hs) ?_
-  have hBsq : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) =>
-      min 1 (ENNReal.ofReal
-        (2 * (∑ i, ∑ j, B (Matrix.of q.2 * P q.1, q.1) i j ^ 2) * (∑ k, ∑ l, A q.1 k l ^ 2) /
-          ε ^ 2))) := by
-    refine measurable_const.min (ENNReal.measurable_ofReal.comp ?_)
-    refine Measurable.div_const ((measurable_const.mul (Finset.measurable_sum _ fun i _ =>
-      Finset.measurable_sum _ fun j _ => (hB'.eval_matrix (i := i) (j := j)).pow_const 2)).mul
-      (Finset.measurable_sum _ fun k _ => Finset.measurable_sum _ fun l _ =>
-        (hAq.eval_matrix (i := k) (j := l)).pow_const 2)) _
-  rw [lintegral_prod _ hBsq.aemeasurable]
-  refine lintegral_mono fun a => ?_
-  have hBa : Measurable (fun x : Matrix (Fin n) (Fin p) ℝ => B (x, a)) :=
-    hBm.comp (measurable_id.prodMk measurable_const)
-  have hMa : Measurable (fun z : Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ =>
-      z.2 * A a * z.2ᵀ) :=
-    Measurable.matrix_mul (Measurable.matrix_mul measurable_snd measurable_const)
-      (Measurable.matrix_transpose measurable_snd)
-  have hEa : MeasurableSet {z : Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ |
-      ε ≤ |∑ i, ∑ j, B (z.1, a) i j * ((z.2 * A a * z.2ᵀ) i j) -
-        (B (z.1, a)).trace * ((1 - P a) * A a * (1 - P a)).trace|} := by
-    have h1 : Measurable (fun z : Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ =>
-        B (z.1, a)) := hBa.comp measurable_fst
-    refine measurableSet_le measurable_const (continuous_abs.measurable.comp ?_)
-    refine (Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
-      (h1.eval_matrix (i := i) (j := j)).mul (hMa.eval_matrix (i := i) (j := j))).sub ?_
-    exact (Finset.measurable_sum _ fun i _ => h1.eval_matrix (i := i) (j := i)).mul measurable_const
-  have hBsa : Measurable (fun x : Matrix (Fin n) (Fin p) ℝ =>
-      min 1 (ENNReal.ofReal (2 * (∑ i, ∑ j, B (x, a) i j ^ 2) * (∑ k, ∑ l, A a k l ^ 2) /
-        ε ^ 2))) := by
-    refine measurable_const.min (ENNReal.measurable_ofReal.comp ?_)
-    exact Measurable.div_const ((measurable_const.mul (Finset.measurable_sum _ fun i _ =>
-      Finset.measurable_sum _ fun j _ => (hBa.eval_matrix (i := i) (j := j)).pow_const 2)).mul
-      measurable_const) _
-  exact gaussianInit_measure_le_lintegral_of_section n p (P a) (hP a) _ hEa _ hBsa
-    fun x => le_min prob_le_one (traceForm_section_le n p (1 - P a) (A a)
+  have hB : Measurable fun z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω =>
+      B (z.1.1, z.2) := hBm.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd)
+  have hA : Measurable fun z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω =>
+      A z.2 := hAm.comp measurable_snd
+  have hPc : Measurable fun z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω =>
+      1 - P z.2 := (measurable_orthogonalComplement hPm).comp measurable_snd
+  have hY : Measurable fun z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω =>
+      z.1.2 := measurable_snd.comp measurable_fst
+  have hquad := Measurable.matrix_mul (Measurable.matrix_mul hY hA) (Measurable.matrix_transpose hY)
+  have htr := (Measurable.matrix_trace hB).mul
+    (Measurable.matrix_trace (Measurable.matrix_mul (Measurable.matrix_mul hPc hA) hPc))
+  have hE : MeasurableSet {z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω |
+      ε ≤ |∑ i, ∑ j, B (z.1.1, z.2) i j * ((z.1.2 * A z.2 * z.1.2ᵀ) i j) -
+        (B (z.1.1, z.2)).trace * ((1 - P z.2) * A z.2 * (1 - P z.2)).trace|} :=
+    measurableSet_le measurable_const (continuous_abs.measurable.comp
+      ((Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
+        (hB.eval_matrix (i := i) (j := j)).mul (hquad.eval_matrix (i := i) (j := j))).sub htr))
+  have hb : Measurable fun z : Matrix (Fin n) (Fin p) ℝ × Ω => min 1 (ENNReal.ofReal
+      (2 * (∑ i, ∑ j, B z i j ^ 2) * (∑ k, ∑ l, A z.2 k l ^ 2) / ε ^ 2)) := by
+    refine measurable_const.min (ENNReal.measurable_ofReal.comp (Measurable.div_const
+      ((measurable_const.mul ?_).mul ?_) _))
+    · exact Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
+        (hBm.eval_matrix (i := i) (j := j)).pow_const 2
+    · exact Finset.measurable_sum _ fun k _ => Finset.measurable_sum _ fun l _ =>
+        ((hAm.comp measurable_snd).eval_matrix (i := k) (j := l)).pow_const 2
+  exact conditional_measure_le_lintegral_of_section μ hP hPm hE hb fun a x =>
+    le_min prob_le_one (traceForm_section_le n p (1 - P a) (A a)
       (orthogonalComplement_isOrthogonalProjection _ (hP a)) (B (x, a)) hε)
 
 /-- Section bound for the quadratic form: for fixed vectors `u₀, v₀` and a projector `Q = Pᗮ`,
@@ -334,8 +320,8 @@ theorem conditional_quadForm_chebyshev_normalized
         (u (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ v (Matrix.of q.2 * P q.1, q.1)) *
           ((1 - P q.1) * A q.1 * (1 - P q.1)).trace| := by
     intro q
-    rw [← mul_sub, abs_mul, abs_of_pos hc, ← div_eq_inv_mul, le_div_iff₀ (by positivity),
-      mul_comm]
+    rw [← mul_sub, abs_mul, abs_of_pos hc]
+    exact le_inv_mul_iff₀ (by positivity)
   simp_rw [hset]
   refine h.trans (le_of_eq (lintegral_congr fun q => ?_))
   congr 2
@@ -372,47 +358,19 @@ theorem conditional_linearForm_chebyshev
       ((u (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ u (Matrix.of q.2 * P q.1, q.1)) *
       (b q.1 ⬝ᵥ b q.1) / ε ^ 2)) ∂(μ.prod (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p =>
           gaussianReal 0 1)) := by
-  have hOf : Measurable
-      (fun q : Ω × (Fin n → Fin p → ℝ) => (Matrix.of q.2 : Matrix (Fin n) (Fin p) ℝ)) :=
-    measurable_snd
-  have hPq : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => P q.1) := hPm.comp measurable_fst
-  have hPc : Measurable (fun a => (1 - P a)) := measurable_orthogonalComplement hPm
-  have hPcq : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => (1 - P q.1)) :=
-    hPc.comp measurable_fst
-  have hbq : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => b q.1) := hbm.comp measurable_fst
-  have hX : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => Matrix.of q.2 * P q.1) :=
-    Measurable.matrix_mul hOf hPq
-  have hY : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) =>
-      Matrix.of q.2 * (1 - P q.1)) := Measurable.matrix_mul hOf hPcq
-  have hxa : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => (Matrix.of q.2 * P q.1, q.1)) :=
-    hX.prodMk measurable_fst
-  have hu' : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => u (Matrix.of q.2 * P q.1, q.1)) :=
-    hum.comp hxa
-  have hs : MeasurableSet {q : Ω × (Fin n → Fin p → ℝ) | ε ≤ |u (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ
-          ((Matrix.of q.2 * (1 - P q.1)) *ᵥ b q.1)|} :=
-    measurableSet_le measurable_const (continuous_abs.measurable.comp
-      (Measurable.dotProduct hu' (Measurable.matrix_mulVec hY hbq)))
-  refine le_of_eq_of_le (Measure.prod_apply hs) ?_
-  have hB : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) =>
-      min 1 (ENNReal.ofReal ((u (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ u (Matrix.of q.2 * P q.1, q.1)) *
-      (b q.1 ⬝ᵥ b q.1) / ε ^ 2))) :=
+  have hu : Measurable fun z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω =>
+      u (z.1.1, z.2) := hum.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd)
+  have hE : MeasurableSet {z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω |
+      ε ≤ |u (z.1.1, z.2) ⬝ᵥ (z.1.2 *ᵥ b z.2)|} :=
+    measurableSet_le measurable_const (continuous_abs.measurable.comp (Measurable.dotProduct hu
+      (Measurable.matrix_mulVec (measurable_snd.comp measurable_fst) (hbm.comp measurable_snd))))
+  have hb : Measurable fun z : Matrix (Fin n) (Fin p) ℝ × Ω =>
+      min 1 (ENNReal.ofReal ((u z ⬝ᵥ u z) * (b z.2 ⬝ᵥ b z.2) / ε ^ 2)) :=
     measurable_const.min (ENNReal.measurable_ofReal.comp (Measurable.div_const
-      ((Measurable.dotProduct hu' hu').mul (Measurable.dotProduct hbq hbq)) _))
-  rw [lintegral_prod _ hB.aemeasurable]
-  refine lintegral_mono fun a => ?_
-  have hua : Measurable (fun x : Matrix (Fin n) (Fin p) ℝ => u (x, a)) :=
-    hum.comp (measurable_id.prodMk measurable_const)
-  have hEa : MeasurableSet {z : Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ |
-      ε ≤ |u (z.1, a) ⬝ᵥ (z.2 *ᵥ b a)|} :=
-    measurableSet_le measurable_const (continuous_abs.measurable.comp
-      (Measurable.dotProduct (hua.comp measurable_fst)
-        (Measurable.matrix_mulVec measurable_snd measurable_const)))
-  have hBa : Measurable (fun x : Matrix (Fin n) (Fin p) ℝ =>
-      min 1 (ENNReal.ofReal ((u (x, a) ⬝ᵥ u (x, a)) * (b a ⬝ᵥ b a) / ε ^ 2))) :=
-    measurable_const.min (ENNReal.measurable_ofReal.comp (Measurable.div_const
-      ((Measurable.dotProduct hua hua).mul measurable_const) _))
-  exact gaussianInit_measure_le_lintegral_of_section n p (P a) (hP a) _ hEa _ hBa
-    fun x => le_min prob_le_one (linearForm_section_le n p (1 - P a)
+      ((Measurable.dotProduct hum hum).mul (Measurable.dotProduct (hbm.comp measurable_snd)
+        (hbm.comp measurable_snd))) _))
+  exact conditional_measure_le_lintegral_of_section μ hP hPm hE hb fun a x =>
+    le_min prob_le_one (linearForm_section_le n p (1 - P a)
       (orthogonalComplement_isOrthogonalProjection _ (hP a)) (u (x, a)) (b a) hε)
 
 /-- **Normalized conditional linear-form bound.** With `ũ = n⁻¹ ‖u‖²` and `b̃ = n⁻¹ ‖b‖²`:

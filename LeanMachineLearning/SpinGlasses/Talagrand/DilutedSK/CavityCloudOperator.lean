@@ -22,7 +22,9 @@ with mean `|C_a| lam_N → γ` gives the moments of `T_γ(μ_N)`.
 ## Main declarations
 
 * `SpinGlasses.integral_pi_dilutedGibbs_cloud_eq`: one cloud weight, integrated.
-* `SpinGlasses.decoupledAt_cloud_eq_integral_fieldAt`: the decoupled cloud ratios as moments.
+* `SpinGlasses.integral_pi_dilutedGibbs_cloud_div_eq`: one ratio of cloud weights as a moment.
+* `SpinGlasses.decoupledAt_cloud_eq_integral_termsDensityField`: the decoupled cloud ratios as
+  moments.
 * `SpinGlasses.integral_continuousSpinOperator_prod_eq`: the moments of `T_γ(μ)`.
 * `SpinGlasses.MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOperator`:
   Lemma 6.7.12.
@@ -87,15 +89,8 @@ theorem integral_pi_dilutedGibbs_cloud_eq (hθm : Measurable (uncurry θ)) (hθ0
       ((hg.comp measurable_snd).mul hWm).stronglyMeasurable
     exact this.integral_prod_right'.measurable
   -- the slot `∅` integrates out
-  have e1 : ∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, g ε * exp (∑ k, θ (u k)
-        (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
-        ∂Measure.pi (fun c => dilutedGibbs (q + 1) θ w (ω c)) =
-      ∫ τ : Fin r × Fin q → κ → ℝ, H (fun i => τ i b)
-        ∂Measure.pi (fun i => dilutedGibbs (q + 1) θ w (ω (some i))) := by
-    have := integral_pi_option_mul (fun c => dilutedGibbs (q + 1) θ w (ω c))
-      (fun τ : Fin r × Fin q → κ → ℝ => H (fun i => τ i b)) (fun _ => (1 : ℝ))
-    simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at this
-    exact this
+  have e1 := integral_pi_option_comp_some (fun c => dilutedGibbs (q + 1) θ w (ω c))
+    (fun τ : Fin r × Fin q → κ → ℝ => H (fun i => τ i b))
   -- the spins at `b` have the densities `X`
   have hmap : (Measure.pi fun i => dilutedGibbs (q + 1) θ w (ω (some i))).map
       (fun τ : Fin r × Fin q → κ → ℝ => fun i => τ i b) =
@@ -121,6 +116,38 @@ theorem integral_pi_dilutedGibbs_cloud_eq (hθm : Measurable (uncurry θ)) (hθ0
   simp only [integral_const_mul]
   rfl
 
+/-- **One ratio of cloud weights is a moment of the field.** For a bounded measurable `g`, the
+ratio of the decoupled averages of `∫ g(ε) exp ∑_k θ_{u_k}(σ_{k,·}, ε) dη` and of the same weight
+with `g = 1` is `∫ g Y dη`, where `Y` is the field (6.137) of the `r` terms at the Gibbs densities
+of the spin `b` for the disorders of the slots. -/
+theorem integral_pi_dilutedGibbs_cloud_div_eq (hθm : Measurable (uncurry θ))
+    (hθ0 : ∀ t s, θ t s ≤ 0) (w : ℝ≥0) {g : ℝ → ℝ} (hg : Measurable g) (hgb : ∀ x, |g x| ≤ 1)
+    (u : Fin r → T) (b : κ)
+    (ω : Option (Fin r × Fin q) → {I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T)) :
+    (∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, g ε * exp (∑ k, θ (u k)
+        (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
+        ∂Measure.pi (fun c => dilutedGibbs (q + 1) θ w (ω c))) /
+      (∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, 1 * exp (∑ k, θ (u k)
+        (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
+        ∂Measure.pi (fun c => dilutedGibbs (q + 1) θ w (ω c))) =
+      ∫ ε, g ε * termsDensityField (gaussianReal 0 w) θ u (fun i =>
+        gibbsSiteDensity (q + 1) θ (gaussianReal 0 w) (fun I => (ω (some i) I).1)
+          (fun I => (ω (some i) I).2) b) ε ∂gaussianReal 0 w := by
+  have hmem (i : Fin r × Fin q) := gibbsSiteDensity_mem (θ := θ) (Sθ := fun _ => 0)
+    (gaussianReal 0 w) (fun I => (ω (some i) I).1) (fun I => (ω (some i) I).2)
+    (fun t => hθm.comp measurable_prodMk_left) hθ0 b
+  have hae := coeFn_normalizedProductAverage (η := gaussianReal 0 w)
+    (W := fun (σ : Fin r × Fin q → ℝ) ε =>
+      exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
+    (measurable_cloudWeight hθm u) (fun _ _ => exp_pos _) (M := 1)
+    (fun _ _ => exp_le_one_iff.2 (Finset.sum_nonpos fun k _ => hθ0 _ _))
+    (fun i => (hmem i).1) fun i => (hmem i).2
+  rw [integral_pi_dilutedGibbs_cloud_eq hθm hθ0 w hg hgb u b ω,
+    integral_pi_dilutedGibbs_cloud_eq hθm hθ0 w measurable_const (fun _ => by simp) u b ω]
+  simp only [termsDensityField, clipDensity_of_mem (hmem _), one_mul]
+  rw [integral_congr_ae (hae.mono fun ε hε => congrArg (g ε * ·) hε)]
+  simp only [mul_div_assoc', integral_div]
+
 end Cloud
 
 section Moments
@@ -128,49 +155,12 @@ section Moments
 variable {w : ℝ≥0} [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))]
   [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))]
 
-/-- The moments `∏_s ∫ f_s Y dη` of the field `Y` of `r` clauses with marks `u` and clipped cavity
-densities `X` are jointly measurable in `(u, X)`. -/
-theorem measurable_prod_integral_mul_normalizedProductAverage {q r : ℕ}
-    {θ : T → (Fin (q + 1) → ℝ) → ℝ} (hθm : Measurable (uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
-    {R : Type*} [Fintype R] {f : R → ℝ → ℝ} (hf : ∀ s, Measurable (f s))
-    (hfb : ∀ s x, |f s x| ≤ 1) :
-    Measurable fun p : (Fin r → T) × (Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w)) =>
-      ∏ s, ∫ ε, f s ε * normalizedProductAverage (gaussianReal 0 w)
-        (fun σ ε => exp (∑ k, θ (p.1 k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
-        (fun i => clipDensity (gaussianReal 0 w) (p.2 i)) ε ∂gaussianReal 0 w := by
-  have hWm : Measurable fun p : (Fin r → T) × (Fin r × Fin q → ℝ) × ℝ =>
-      exp (∑ k, θ (p.1 k) (Fin.snoc (α := fun _ => ℝ) (fun l => p.2.1 (k, l)) p.2.2)) := by
-    fun_prop
-  have hnpa := measurable_normalizedProductAverage_subtype_of_pos (η := gaussianReal 0 w)
-    (Θ := Fin r → T) (M := fun _ => 1) (W := fun u σ ε => exp (∑ k, θ (u k)
-      (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε))) hWm (fun _ _ _ => exp_pos _)
-    (fun _ _ _ => exp_le_one_iff.2 (Finset.sum_nonpos fun k _ => hθ0 _ _))
-  have hclip : Measurable fun p : (Fin r → T) × (Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w)) =>
-      (p.1, fun i => (⟨clipDensity (gaussianReal 0 w) (p.2 i), clipDensity_mem _ _⟩ :
-        {f : Lp ℝ 1 (gaussianReal 0 w) // 0 ≤ᵐ[gaussianReal 0 w] f ∧
-          ∫ x, f x ∂gaussianReal 0 w = 1})) :=
-    measurable_fst.prodMk (measurable_pi_iff.2 fun i =>
-      (measurable_clipDensity.comp ((measurable_pi_apply i).comp measurable_snd)).subtype_mk)
-  refine Finset.measurable_prod _ fun s _ => ?_
-  have hc : Continuous fun Z : Lp ℝ 1 (gaussianReal 0 w) => ∫ ε, f s ε * Z ε ∂gaussianReal 0 w :=
-    (LipschitzWith.of_dist_le_mul fun Z Z' => by
-      rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
-      exact abs_integral_mul_sub_le (hf s).aestronglyMeasurable (hfb s) Z Z').continuous
-  have h3 : Measurable fun p : (Fin r → T) × (Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w)) =>
-      normalizedProductAverage (gaussianReal 0 w)
-        (fun σ ε => exp (∑ k, θ (p.1 k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
-        (fun i => clipDensity (gaussianReal 0 w) (p.2 i)) := by
-    have h4 := hnpa.comp hclip
-    rw [Function.comp_def] at h4
-    exact h4
-  exact hc.measurable.comp h3
-
 /-- **The decoupled cloud ratios are moments of the field (proof of Lemma 6.7.12).** For
 `φ_∅ = 1` and `φ_s(x, ε) = f_s(ε)`, the decoupled quantity of `∏_s y_s / y_∅` for the cloud of `r`
 terms with marks `u` is the mean of `∏_s ∫ f_s Y dη`, where `Y` is the field (6.137) of the
 `r` terms with cavity densities `X` i.i.d. with the law `μ = siteLaw[η, θ, ν, lam, b]` of the
 Gibbs density of one spin. -/
-theorem decoupledAt_cloud_eq_integral_fieldAt {κ : Type*} [Fintype κ] [LinearOrder κ]
+theorem decoupledAt_cloud_eq_integral_termsDensityField {κ : Type*} [Fintype κ] [LinearOrder κ]
     {q r : ℕ} {θ : T → (Fin (q + 1) → ℝ) → ℝ} (hθm : Measurable (uncurry θ))
     (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0)
     {R : Type*} [Fintype R] {f : R → ℝ → ℝ} (hf : ∀ s, Measurable (f s))
@@ -180,187 +170,71 @@ theorem decoupledAt_cloud_eq_integral_fieldAt {κ : Type*} [Fintype κ] [LinearO
           (Fin.snoc (α := fun _ => ℝ) (fun l => y (some (k, l))) ε)) ∂gaussianReal 0 w)
         (fun y => ∏ s, y (some s) / y none) (fun _ => b) =
       ∫ X : Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w),
-        ∏ s, ∫ ε, f s ε * normalizedProductAverage (gaussianReal 0 w)
-          (fun σ ε => exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
-          (fun i => clipDensity (gaussianReal 0 w) (X i)) ε ∂gaussianReal 0 w
+        ∏ s, ∫ ε, f s ε * termsDensityField (gaussianReal 0 w) θ u X ε ∂gaussianReal 0 w
         ∂Measure.pi fun _ => siteLaw[gaussianReal 0 w, θ, ν, lam, b] := by
-  have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  set G : (Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w)) → ℝ := fun X =>
-    ∏ s, ∫ ε, f s ε * normalizedProductAverage (gaussianReal 0 w)
-      (fun σ ε => exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
-      (fun i => clipDensity (gaussianReal 0 w) (X i)) ε ∂gaussianReal 0 w with hG
-  have hGm : Measurable G := by
-    have h := (measurable_prod_integral_mul_normalizedProductAverage (w := w) (r := r) (q := q)
-      hθm hθ0 hf hfb).comp (measurable_prodMk_left (x := u))
-    rw [Function.comp_def] at h
-    exact h
-  set Y : ({I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T)) → Lp ℝ 1 (gaussianReal 0 w) :=
-    fun ω => gibbsSiteDensity (q + 1) θ (gaussianReal 0 w) (fun I => (ω I).1)
-      (fun I => (ω I).2) b with hY
-  have hYm : Measurable Y := (measurable_pi_apply b).comp
-    (measurable_gibbsSiteDensity (Sθ := fun _ => 0) (gaussianReal 0 w) hθm hθ0)
-  have hYmem : ∀ ω, 0 ≤ᵐ[gaussianReal 0 w] Y ω ∧ ∫ x, Y ω x ∂gaussianReal 0 w = 1 := fun ω =>
-    gibbsSiteDensity_mem (Sθ := fun _ => 0) (gaussianReal 0 w) _ _ hθmeas hθ0 b
-  set W : (Fin r × Fin q → ℝ) → ℝ → ℝ := fun σ ε => exp (∑ k, θ (u k)
-    (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)) with hW
-  have hWm : Measurable fun p : (Fin r × Fin q → ℝ) × ℝ => W p.1 p.2 := measurable_cloudWeight hθm u
-  have hW1 : ∀ σ ε, W σ ε ≤ 1 := fun σ ε =>
-    exp_le_one_iff.2 (Finset.sum_nonpos fun k _ => hθ0 _ _)
-  -- the ratio for one realization of the slots
-  have hpt : ∀ ω : Option (Fin r × Fin q) → {I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T),
-      ∏ s, (∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, Option.elim (some s) 1
-          (fun s => f s ε) * exp (∑ k, θ (u k)
-          (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
-          ∂Measure.pi fun c => dilutedGibbs (q + 1) θ w (ω c)) /
-        ∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, Option.elim none 1
-          (fun s => f s ε) * exp (∑ k, θ (u k)
-          (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
-          ∂Measure.pi (fun c => dilutedGibbs (q + 1) θ w (ω c)) =
-      G (fun i => Y (ω (some i))) := fun ω => by
-    have h0 := integral_pi_dilutedGibbs_cloud_eq hθm hθ0 w (g := fun _ => 1) measurable_const
-      (fun _ => by simp) u b ω
-    have hX0 : ∀ i, 0 ≤ᵐ[gaussianReal 0 w] Y (ω (some i)) := fun i => (hYmem _).1
-    have hX1 : ∀ i, ∫ x, Y (ω (some i)) x ∂gaussianReal 0 w = 1 := fun i => (hYmem _).2
-    have hclip : (fun i => clipDensity (gaussianReal 0 w) (Y (ω (some i)))) =
-        fun i => Y (ω (some i)) := funext fun i => clipDensity_of_mem (hYmem _)
-    have hae := coeFn_normalizedProductAverage hWm (fun _ _ => exp_pos _) hW1 hX0 hX1
-    refine Finset.prod_congr rfl fun s _ => ?_
-    have hs := integral_pi_dilutedGibbs_cloud_eq hθm hθ0 w (hf s) (hfb s) u b ω
-    simp only [Option.elim] at h0 hs ⊢
-    rw [hs, h0, hclip]
-    simp only [one_mul]
-    rw [integral_congr_ae (hae.mono fun ε hε => congrArg (f s ε * ·) hε)]
-    simp only [mul_div_assoc', integral_div]
-    rfl
-  rw [decoupledAt]
-  refine (integral_congr_ae (ae_of_all _ hpt)).trans ?_
-  have e1 := integral_pi_option_mul (fun _ => dilutedDisorder κ (q + 1) ν lam)
-    (fun ω' : Fin r × Fin q → {I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T) =>
-      G (fun i => Y (ω' i))) (fun _ => (1 : ℝ))
-  simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at e1
-  have hφm : Measurable fun ω' : Fin r × Fin q → {I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T) =>
-      fun i => Y (ω' i) := measurable_pi_iff.2 fun i => hYm.comp (measurable_pi_apply i)
-  rw [e1, ← integral_map hφm.aemeasurable hGm.aestronglyMeasurable,
-    Measure.pi_map_pi (fun i => hYm.aemeasurable)]
+  have hYm : Measurable fun ω : {I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T) =>
+      gibbsSiteDensity (q + 1) θ (gaussianReal 0 w) (fun I => (ω I).1) (fun I => (ω I).2) b :=
+    (measurable_pi_apply b).comp
+      (measurable_gibbsSiteDensity (Sθ := fun _ => 0) (gaussianReal 0 w) hθm hθ0)
+  have hGm : Measurable fun X : Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w) =>
+      ∏ s, ∫ ε, f s ε * termsDensityField (gaussianReal 0 w) θ u X ε ∂gaussianReal 0 w :=
+    (continuous_prod_integral_mul (fun s => (hf s).aestronglyMeasurable) hfb).measurable.comp
+      (measurable_termsDensityField (Sθ := fun _ => 0) _ hθm hθ0 measurable_const measurable_id)
+  have h := integral_pi_option_comp_some (fun _ => dilutedDisorder κ (q + 1) ν lam)
+    fun ω' : Fin r × Fin q → {I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T) =>
+      ∏ s, ∫ ε, f s ε * termsDensityField (gaussianReal 0 w) θ u (fun i =>
+        gibbsSiteDensity (q + 1) θ (gaussianReal 0 w) (fun I => (ω' i I).1)
+          (fun I => (ω' i I).2) b) ε ∂gaussianReal 0 w
+  refine (integral_congr_ae (ae_of_all _ fun ω => Finset.prod_congr rfl fun s _ =>
+    integral_pi_dilutedGibbs_cloud_div_eq hθm hθ0 w (hf s) (hfb s) u b ω)).trans (h.trans ?_)
+  have hπ := Measure.pi_map_pi (μ := fun _ : Fin r × Fin q => dilutedDisorder κ (q + 1) ν lam)
+    fun _ => hYm.aemeasurable
+  rw [← hπ]
+  exact (integral_map (measurable_pi_iff.2 fun i => hYm.comp
+    (measurable_pi_apply i)).aemeasurable hGm.aestronglyMeasurable).symm
 
-omit [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))] [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))] in
-/-- The moments `∏_s ∫ f_s Y dη` of a density `Y` lie in `[-1, 1]` when `|f_s| ≤ 1`. -/
-theorem abs_prod_integral_mul_le_one {R : Type*} [Fintype R] {f : R → ℝ → ℝ}
-    (hfb : ∀ s x, |f s x| ≤ 1) {Y : Lp ℝ 1 (gaussianReal 0 w)}
-    (hY0 : 0 ≤ᵐ[gaussianReal 0 w] Y) (hY1 : ∫ x, Y x ∂gaussianReal 0 w = 1) :
-    |∏ s, ∫ ε, f s ε * Y ε ∂gaussianReal 0 w| ≤ 1 := by
-  rw [Finset.abs_prod]
-  exact Finset.prod_le_one₀ (fun s _ => abs_nonneg _) fun s _ =>
-    abs_integral_mul_le_one (hfb s) hY0 hY1
-
-omit [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))] [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))] in
-/-- The moments of the field of `r` terms with clipped cavity densities lie in `[-1, 1]`. -/
-theorem abs_prod_integral_mul_normalizedProductAverage_le_one {q r : ℕ}
-    {θ : T → (Fin (q + 1) → ℝ) → ℝ} (hθm : Measurable (uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
-    {R : Type*} [Fintype R] {f : R → ℝ → ℝ} (hfb : ∀ s x, |f s x| ≤ 1) (u : Fin r → T)
-    (X : Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w)) :
-    |∏ s, ∫ ε, f s ε * normalizedProductAverage (gaussianReal 0 w)
-      (fun σ ε => exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
-      (fun i => clipDensity (gaussianReal 0 w) (X i)) ε ∂gaussianReal 0 w| ≤ 1 := by
-  have hWm := measurable_cloudWeight hθm u
-  have hW0 : ∀ (σ : Fin r × Fin q → ℝ) (ε : ℝ),
-      0 < exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)) :=
-    fun _ _ => exp_pos _
-  have hW1 : ∀ (σ : Fin r × Fin q → ℝ) (ε : ℝ),
-      exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)) ≤ 1 :=
-    fun _ _ => exp_le_one_iff.2 (Finset.sum_nonpos fun k _ => hθ0 _ _)
-  exact abs_prod_integral_mul_le_one hfb
-    (normalizedProductAverage_nonneg hWm hW0 hW1 (fun i => (clipDensity_mem _ _).1)
-      (fun i => (clipDensity_mem _ _).2))
-    (integral_normalizedProductAverage hWm hW0 hW1 (fun i => (clipDensity_mem _ _).1)
-      (fun i => (clipDensity_mem _ _).2))
+end Moments
 
 /-- **The moments of `T_γ(μ)`.** For a law `μ` of densities, the mean of `∏_s ∫ f_s Y dη` under
 `T_γ(μ)` is the Poisson mixture over the number `r` of terms of the mean, over the marks
 `u ~ ν^r` and the cavity densities `X ~ μ^{r × q}`, of the moments of the field of the `r` terms. -/
-theorem integral_continuousSpinOperator_prod_eq {q : ℕ} {θ : T → (Fin (q + 1) → ℝ) → ℝ}
-    (hθm : Measurable (uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T)
-    [IsProbabilityMeasure ν] (γ : ℝ≥0) (μ : Measure (Lp ℝ 1 (gaussianReal 0 w)))
-    [IsProbabilityMeasure μ]
-    (hμ : μ {f | 0 ≤ᵐ[gaussianReal 0 w] f ∧ ∫ x, f x ∂gaussianReal 0 w = 1} = 1)
-    {R : Type*} [Fintype R] {f : R → ℝ → ℝ} (hf : ∀ s, Measurable (f s))
-    (hfb : ∀ s x, |f s x| ≤ 1) :
-    ∫ Y, ∏ s, ∫ ε, f s ε * Y ε ∂gaussianReal 0 w
-        ∂continuousSpinOperator (gaussianReal 0 w) θ ν γ μ =
-      ∫ r, ∫ u : Fin r → T, ∫ X : Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w),
-        ∏ s, ∫ ε, f s ε * normalizedProductAverage (gaussianReal 0 w)
-          (fun σ ε => exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
-          (fun i => clipDensity (gaussianReal 0 w) (X i)) ε ∂gaussianReal 0 w
+theorem integral_continuousSpinOperator_prod_eq {α : Type*} [MeasurableSpace α] (η : Measure α)
+    [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
+    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {q : ℕ} {θ : T → (Fin (q + 1) → α) → ℝ}
+    {Sθ : T → ℝ} (hθm : Measurable (uncurry θ)) (hθ : ∀ t s, θ t s ≤ Sθ t) (ν : Measure T)
+    [IsProbabilityMeasure ν] (γ : ℝ≥0) (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
+    (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) {R : Type*} [Fintype R] {f : R → α → ℝ}
+    (hf : ∀ s, Measurable (f s)) (hfb : ∀ s x, |f s x| ≤ 1) :
+    ∫ Y, ∏ s, ∫ ε, f s ε * Y ε ∂η ∂continuousSpinOperator η θ ν γ μ =
+      ∫ r, ∫ u : Fin r → T, ∫ X : Fin r × Fin q → Lp ℝ 1 η,
+        ∏ s, ∫ ε, f s ε * termsDensityField η θ u X ε ∂η
         ∂Measure.pi (fun _ => μ) ∂Measure.pi (fun _ => ν) ∂poissonMeasure γ := by
-  have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  set H : Lp ℝ 1 (gaussianReal 0 w) → ℝ := fun Y => ∏ s, ∫ ε, f s ε * Y ε ∂gaussianReal 0 w
-    with hH
-  have hHc : Continuous H := continuous_finsetProd _ fun s _ =>
-    (LipschitzWith.of_dist_le_mul fun Z Z' => by
-      rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
-      exact abs_integral_mul_sub_le (hf s).aestronglyMeasurable (hfb s) Z Z').continuous
-  have hfield : Measurable fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 (gaussianReal 0 w))) =>
-      fieldAt[gaussianReal 0 w, θ, q, p.1, p.2.1,
-        fun i => clipDensity (gaussianReal 0 w) (p.2.2 i)] := by
-    refine measurable_from_prod_countable_right fun r => ?_
-    have h := (measurable_continuousSpinField_subtype_of_le (η := gaussianReal 0 w)
-      (Sθ := fun _ => 0) hθm hθ0 r).comp (f := fun p : (ℕ → T) × (ℕ × ℕ →
-        Lp ℝ 1 (gaussianReal 0 w)) => (p.1, fun i =>
-          (⟨clipDensity (gaussianReal 0 w) (p.2 i), clipDensity_mem _ _⟩ :
-            {f : Lp ℝ 1 (gaussianReal 0 w) // 0 ≤ᵐ[gaussianReal 0 w] f ∧
-              ∫ x, f x ∂gaussianReal 0 w = 1})))
-      (measurable_fst.prodMk (measurable_pi_iff.2 fun i =>
-        (measurable_clipDensity.comp ((measurable_pi_apply i).comp measurable_snd)).subtype_mk))
-    rw [Function.comp_def] at h
-    exact h
-  have hb : ∀ p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 (gaussianReal 0 w))),
-      ‖H (fieldAt[gaussianReal 0 w, θ, q, p.1, p.2.1,
-        fun i => clipDensity (gaussianReal 0 w) (p.2.2 i)])‖ ≤ 1 := fun p => by
-    have hm := continuousSpinField_mem_of_le (η := gaussianReal 0 w) (Sθ := fun _ => 0) hθmeas
-      hθ0 p.1 p.2.1 (X := fun i => clipDensity (gaussianReal 0 w) (p.2.2 i))
-      (fun i => (clipDensity_mem _ _).1) (fun i => (clipDensity_mem _ _).2)
-    exact (Real.norm_eq_abs _).le.trans (abs_prod_integral_mul_le_one hfb hm.1 hm.2)
-  rw [continuousSpinOperator_eq_map_clip (gaussianReal 0 w) ν γ μ hμ,
-    integral_map hfield.aemeasurable hHc.aestronglyMeasurable]
-  have hint : Integrable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 (gaussianReal 0 w))) =>
-      H (fieldAt[gaussianReal 0 w, θ, q, p.1, p.2.1,
-        fun i => clipDensity (gaussianReal 0 w) (p.2.2 i)]))
+  have hHc := continuous_prod_integral_mul (η := η) (fun s => (hf s).aestronglyMeasurable) hfb
+  have hfield := measurable_fieldAt_clip η hθm hθ
+  have hb {r : ℕ} (u : Fin r → T) (X : Fin r × Fin q → Lp ℝ 1 η) :
+      ‖∏ s, ∫ ε, f s ε * termsDensityField η θ u X ε ∂η‖ ≤ 1 := by
+    have h := termsDensityField_mem η (fun s => hθm.comp measurable_prodMk_left) hθ u X
+    exact abs_prod_integral_mul_le_one hfb h.1 h.2
+  have hint : Integrable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) => ∏ s, ∫ ε, f s ε *
+      fieldAt[η, θ, q, p.1, p.2.1, fun i => clipDensity η (p.2.2 i)] ε ∂η)
       ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
         (Measure.infinitePi fun _ : ℕ × ℕ => μ))) :=
-    Integrable.of_bound (hHc.measurable.comp hfield).aestronglyMeasurable 1 (ae_of_all _ hb)
-  rw [integral_prod _ hint]
+    .of_bound (hHc.measurable.comp hfield).aestronglyMeasurable 1 (ae_of_all _ fun p => hb _ _)
+  rw [continuousSpinOperator_eq_map_clip η ν γ μ hμ,
+    integral_map hfield.aemeasurable hHc.aestronglyMeasurable, integral_prod _ hint]
   refine integral_congr_ae (ae_of_all _ fun r => ?_)
-  set Φ₁ : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 (gaussianReal 0 w)) →
-      (Fin r → T) × (Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w)) :=
-    fun p => (fun j => p.1 j, fun i => p.2 (i.1, i.2)) with hΦ₁
-  have hΦ₁m : Measurable Φ₁ := by fun_prop
-  have h1 : ((Measure.infinitePi fun _ : ℕ => ν).prod
-      (Measure.infinitePi fun _ : ℕ × ℕ => μ)).map Φ₁ =
-      (Measure.pi fun _ : Fin r => ν).prod (Measure.pi fun _ : Fin r × Fin q => μ) := by
-    have e1 := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν)
-      (f := fun j : Fin r => (j : ℕ))
-      Fin.val_injective
-    have e2 := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => μ)
-      (f := fun i : Fin r × Fin q => ((i.1 : ℕ), (i.2 : ℕ)))
-      (fun i i' h => by
-        simp only [Prod.mk.injEq, Fin.val_inj] at h
-        exact Prod.ext h.1 h.2)
-    rw [← Measure.infinitePi_eq_pi (fun _ : Fin r => ν),
-      ← Measure.infinitePi_eq_pi (fun _ : Fin r × Fin q => μ), ← e1, ← e2,
-      Measure.map_prod_map _ _ (by fun_prop) (by fun_prop)]
-    rfl
-  have hGm := measurable_prod_integral_mul_normalizedProductAverage (w := w) (r := r) (q := q)
-    hθm hθ0 hf hfb
-  have hGb : ∀ p : (Fin r → T) × (Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w)),
-      ‖∏ s, ∫ ε, f s ε * normalizedProductAverage (gaussianReal 0 w)
-        (fun σ ε => exp (∑ k, θ (p.1 k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
-        (fun i => clipDensity (gaussianReal 0 w) (p.2 i)) ε ∂gaussianReal 0 w‖ ≤ 1 := fun p =>
-    (Real.norm_eq_abs _).le.trans (abs_prod_integral_mul_normalizedProductAverage_le_one hθm hθ0
-      hfb p.1 p.2)
-  have h2 := integral_map (μ := (Measure.infinitePi fun _ : ℕ => ν).prod
-    (Measure.infinitePi fun _ : ℕ × ℕ => μ)) hΦ₁m.aemeasurable hGm.aestronglyMeasurable
-  rw [h1, integral_prod _ (Integrable.of_bound hGm.aestronglyMeasurable 1 (ae_of_all _ hGb))] at h2
-  exact h2.symm
+  have hΦ := Measure.measurePreserving_infinitePi_prod_infinitePi_prefix ν μ r q
+  have hGm : Measurable fun p : (Fin r → T) × (Fin r × Fin q → Lp ℝ 1 η) =>
+      ∏ s, ∫ ε, f s ε * termsDensityField η θ p.1 p.2 ε ∂η :=
+    hHc.measurable.comp (measurable_termsDensityField η hθm hθ measurable_fst measurable_snd)
+  have h := integral_map (μ := (Measure.infinitePi fun _ : ℕ => ν).prod
+    (Measure.infinitePi fun _ : ℕ × ℕ => μ)) hΦ.measurable.aemeasurable hGm.aestronglyMeasurable
+  rw [hΦ.map_eq, integral_prod _ (Integrable.of_bound hGm.aestronglyMeasurable 1
+    (ae_of_all _ fun p => hb _ _))] at h
+  exact h.symm
+
+variable {w : ℝ≥0} [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))]
+  [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))]
 
 /-- **Lemma 6.7.12.** In the setting of (6.216), for continuous `f_s` with `|f_s| ≤ 1` and a
 Poisson rate with `lam_N * C(|ι N| - 1, q) → γ` (the mean number of clauses through the cavity
@@ -419,69 +293,35 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
       | none => simp
       | some s => exact hfb s ε)
     a b ha hb hcard lam (fun N => hγ₀ ⟨N, rfl⟩)
-  -- the law of the cavity densities
+  -- the law of the cavity densities, and the common integrand over the number of terms
   set μ : ℕ → Measure (Lp ℝ 1 (gaussianReal 0 w)) := fun N =>
     siteLaw[gaussianReal 0 w, θ, ν, lam N, (⟨b N, hb N⟩ : {j // j ∉ ({a N} : Finset (ι N))})]
     with hμ
-  have hYm : ∀ N, Measurable fun ω : {I : Finset {j // j ∉ ({a N} : Finset (ι N))} //
-      I.card = q + 1} → ℕ × (ℕ → T) => gibbsSiteDensity (q + 1) θ (gaussianReal 0 w)
-        (fun I => (ω I).1) (fun I => (ω I).2) ⟨b N, hb N⟩ := fun N =>
-    (measurable_pi_apply _).comp
-      (measurable_gibbsSiteDensity (Sθ := fun _ => 0) (gaussianReal 0 w) hθjoint hθ0)
-  have hμP : ∀ N, IsProbabilityMeasure (μ N) := fun N =>
-    (Measure.isProbabilityMeasure_map_iff (hYm N).aemeasurable).2 inferInstance
-  have hμ1 : ∀ N, μ N {f | 0 ≤ᵐ[gaussianReal 0 w] f ∧ ∫ x, f x ∂gaussianReal 0 w = 1} = 1 :=
-    fun N => by
-      rw [hμ]
-      exact map_setOf_ae_nonneg_integral_eq_one (hYm N) fun ω => gibbsSiteDensity_mem
-        (Sθ := fun _ => 0) (gaussianReal 0 w) _ _ (fun t => hθjoint.comp measurable_prodMk_left)
-        hθ0 _
-  -- the common integrand over the number of terms
+  have (N : ℕ) : IsProbabilityMeasure (μ N) :=
+    isProbabilityMeasure_siteLaw (Sθ := fun _ => 0) _ hθjoint hθ0 ν (lam N) _
   set Φ : ℕ → ℕ → ℝ := fun N r => ∫ u : Fin r → T,
     ∫ X : Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w),
-      ∏ s, ∫ ε, f s ε * normalizedProductAverage (gaussianReal 0 w)
-        (fun σ ε => exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
-        (fun i => clipDensity (gaussianReal 0 w) (X i)) ε ∂gaussianReal 0 w
+      ∏ s, ∫ ε, f s ε * termsDensityField (gaussianReal 0 w) θ u X ε ∂gaussianReal 0 w
       ∂Measure.pi (fun _ => μ N) ∂Measure.pi (fun _ => ν) with hΦ
-  have hΦb : ∀ N r, |Φ N r| ≤ 1 := fun N r => by
-    refine abs_integral_le_of_forall_abs_le _ fun u =>
-      abs_integral_le_of_forall_abs_le _ fun X => ?_
-    exact abs_prod_integral_mul_normalizedProductAverage_le_one hθjoint hθ0 hfb u X
-  have hD : ∀ N, ∫ r, ∫ u : Fin r → T,
-      decoupledAt (q + 1) θ w
-        (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N))
-        (fun j y => ∫ ε, (fun j (_ : ℝ) ε => Option.elim j 1 (fun s => f s ε)) j (y none) ε *
-          exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => y (some (k, l))) ε))
-            ∂gaussianReal 0 w)
-        (fun y => ∏ s, y (some s) / y none) (fun _ => ⟨b N, hb N⟩)
-      ∂Measure.pi (fun _ : Fin r => ν)
-      ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-        ¬ Disjoint I.val {a N}} * lam N) =
-      ∫ r, Φ N r ∂poissonMeasure (lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0)) := fun N => by
-    have hc : Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.val {a N}} =
-        (Fintype.card (ι N) - 1).choose q := by
-      convert card_clause_not_disjoint_singleton (ι := ι N) q (a N)
-    rw [hc, mul_comm]
-    refine integral_congr_ae (ae_of_all _ fun r => integral_congr_ae (ae_of_all _ fun u => ?_))
-    exact decoupledAt_cloud_eq_integral_fieldAt hθjoint hθ0 ν (lam N) hfm hfb u _
-  have hT : ∀ N, ∫ Y, ∏ s, ∫ ε, f s ε * Y ε ∂gaussianReal 0 w
-      ∂continuousSpinOperator (gaussianReal 0 w) θ ν γ (μ N) =
-      ∫ r, Φ N r ∂poissonMeasure γ := fun N =>
-    integral_continuousSpinOperator_prod_eq hθjoint hθ0 ν γ (μ N) (hμ1 N) hfm hfb
-  have hDT : Tendsto (fun N =>
-      ∫ r, Φ N r ∂poissonMeasure (lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0)) -
-        ∫ r, Φ N r ∂poissonMeasure γ) atTop (𝓝 0) := by
-    have hr : Tendsto (fun N => 2 * 1 *
-        |((lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0) : ℝ≥0) : ℝ) - γ|) atTop (𝓝 0) := by
-      have := ((NNReal.tendsto_coe.2 hrate).sub_const (γ : ℝ)).abs.const_mul (2 * 1)
-      simpa using this
-    refine squeeze_zero_norm (fun N => ?_) hr
-    exact norm_integral_poissonMeasure_sub_le _ (hΦb N) _ _
-  have h2 := h.add hDT
-  simp only [hD, ← hT, sub_add_sub_cancel, Option.elim_some, Option.elim_none, one_mul,
-    add_zero] at h2
-  exact h2
-
-end Moments
+  have hΦb (N r : ℕ) : ‖Φ N r‖ ≤ 1 :=
+    abs_integral_le_of_forall_abs_le _ fun u => abs_integral_le_of_forall_abs_le _ fun X => by
+      have h := termsDensityField_mem (Sθ := fun _ => 0) (gaussianReal 0 w)
+        (fun s => hθjoint.comp measurable_prodMk_left) hθ0 u X
+      exact abs_prod_integral_mul_le_one hfb h.1 h.2
+  have hT (N : ℕ) := integral_continuousSpinOperator_prod_eq (Sθ := fun _ => 0)
+    (gaussianReal 0 w) hθjoint hθ0 ν γ (μ N) (siteLaw_setOf_ae_nonneg_integral_eq_one
+      (Sθ := fun _ => 0) _ hθjoint hθ0 ν (lam N) _) hfm hfb
+  have h2 := h.add (tendsto_integral_poissonMeasure_sub_of_tendsto hΦb hrate)
+  rw [add_zero] at h2
+  refine h2.congr fun N => ?_
+  have hc : Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.val {a N}} =
+      (Fintype.card (ι N) - 1).choose q := by
+    convert card_clause_not_disjoint_singleton (ι := ι N) q (a N)
+  refine (congrArg₂ (· + ·) (congrArg (_ - ·) (integral_congr_ae (ae_of_all _ fun r =>
+    integral_congr_ae (ae_of_all _ fun u =>
+      decoupledAt_cloud_eq_integral_termsDensityField hθjoint hθ0 ν (lam N) hfm hfb u _))))
+    (congrArg (_ - ·) (hT N).symm)).trans ?_
+  simp only [hc, mul_comm _ (lam N), Option.elim_some, Option.elim_none, one_mul]
+  exact sub_add_sub_cancel (_ : ℝ) _ _
 
 end SpinGlasses

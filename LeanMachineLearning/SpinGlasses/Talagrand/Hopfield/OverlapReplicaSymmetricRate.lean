@@ -69,9 +69,7 @@ theorem exists_const_overlap_sub_replicaSymmetric_sq_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ {μ q r : ℝ}, IsHopfieldRSSolution (Fintype.card κ / Fintype.card ι) β β h m μ q r →
       ∫ ω, ∫ σ, (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀ - μ) ^ 2
@@ -94,18 +92,18 @@ theorem exists_const_overlap_sub_replicaSymmetric_sq_le :
   obtain ⟨K₀, hK₀, H₀⟩ := H₀ hβ hh hm hroot
   obtain ⟨-, K₁, hK₁, H₁⟩ := H₁ hβ hh hm hroot
   refine ⟨2 * (K₀ + K₁ ^ 2), by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload μ q r hS
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload μ q r hS
   have hN1 : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hN
   have hβ0 : 0 < β := one_pos.trans hβ
   have hNr : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
-  obtain ⟨a1, a2, a3, a4⟩ := H₀ k₀ hpiv hind hlaw hN (hopfield_load_mono (by linarith) (by linarith)
+  obtain ⟨a1, a2, a3, a4⟩ := H₀ k₀ hζ hN (hopfield_load_mono (by linarith) (by linarith)
       hβ0 hNr hload)
-  obtain ⟨b1, b4, b2, b3⟩ := H₁ k₀ hpiv hind hlaw hN (hopfield_load_mono (by linarith)
+  obtain ⟨b1, b4, b2, b3⟩ := H₁ k₀ hζ hN (hopfield_load_mono (by linarith)
     (by linarith) hβ0 hNr hload) hS
   have hprob (η : ι → κ → ℤˣ) : IsProbabilityMeasure hopfieldGibbs[β, fun _ => h, η] :=
     isProbabilityMeasure_tilted .of_finite
   have hint (Φ : (ι × κ → ℤˣ) → ℝ) : Integrable (fun ω => Φ fun p => ζ p ω) P :=
-    integrable_comp_pivot_array k₀ hpiv (fun p => (hlaw p).aemeasurable) Φ
+    integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable Φ
   exact ⟨integral_integral_sq_sub_le_of_abs_sub_le hN1 (fun _ => .of_discrete)
       (fun c => hint fun a => ∫ σ, (hopfieldMagnetization (fun i k => a (i, k)) σ k₀ - c) ^ 2
         ∂hopfieldGibbs[β, fun _ => h, fun i k => a (i, k)]) a1 b1,

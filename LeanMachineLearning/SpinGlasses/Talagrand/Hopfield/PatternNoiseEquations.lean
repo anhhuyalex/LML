@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternEntryIntegrationByParts
 
 /-!
@@ -86,9 +87,11 @@ private theorem integral_pi_two_mul_centred_sum_eq {f : α → ℝ} (hf : ∀ a,
         integral_congr_ae (.of_forall fun τ => by
           linear_combination β * g (τ 0) * g (τ 1) * hf (τ 0))
     _ = _ := by
-        rw [integral_sub .of_finite .of_finite, integral_add .of_finite .of_finite,
-          integral_const_mul, integral_const_mul, integral_const_mul, integral_pi_two_mul,
-          integral_pi_two_mul ν f (fun a => f a * g a ^ 2), integral_pi_two_mul]
+        have h1 := integral_pi_two_mul ν g g
+        have h2 := integral_pi_two_mul ν f (fun a => f a * g a ^ 2)
+        have h3 := integral_pi_two_mul ν f g
+        rw [integral_sub .of_finite .of_finite, integral_add .of_finite .of_finite]
+        simp only [integral_const_mul, h1, h2, h3]
         ring
 
 end Replicas
@@ -116,15 +119,13 @@ private theorem integral_magnetization_sub_entry_eq (ν : Measure (ι → ℤˣ)
   have hσ : ∀ σ : ι → ℤˣ, ((σ i₀ : ℤ) : ℝ) ^ 2 = 1 := fun σ => Int.units_cast_sq _
   have ha := Int.units_cast_sq (R := ℝ) (a (i₀, k))
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [← one_smul ℝ (((a (i₀, k) : ℤ) : ℝ) / Fintype.card ι), ← probReal_univ (μ := ν),
-      ← integral_const, ← integral_sub .of_finite .of_finite]
+  · rw [← integral_sub_const_of_isProbabilityMeasure _ _ _ .of_finite]
     exact integral_congr_ae (.of_forall fun σ => by
       linear_combination -(((a (i₀, k) : ℤ) : ℝ) / Fintype.card ι) * hσ σ)
   · rw [← integral_const_mul, ← integral_sub .of_finite .of_finite]
     exact integral_congr_ae (.of_forall fun σ => by ring)
-  · rw [← one_smul ℝ ((Fintype.card ι : ℝ)⁻¹ ^ 2), ← probReal_univ (μ := ν), ← integral_const,
-      ← integral_const_mul, ← integral_sub .of_finite .of_finite,
-      ← integral_add .of_finite .of_finite]
+  · rw [← integral_const_mul, ← integral_sub .of_finite .of_finite,
+      ← integral_add_const_of_isProbabilityMeasure _ _ _ .of_finite]
     exact integral_congr_ae (.of_forall fun σ => by
       linear_combination (Fintype.card ι : ℝ)⁻¹ ^ 2 * (((σ i₀ : ℤ) : ℝ) ^ 2 * ha + hσ σ))
   · rw [← integral_const_mul, ← integral_const_mul, ← integral_sub .of_finite .of_finite,
@@ -276,8 +277,7 @@ private theorem abs_two_mul_inv_card_mul_sub_le (β : ℝ) {Y D S : ℝ}
     (hD : |D| ≤ (7 * (3 + 1) ^ 7 * |β| ^ 3 * Real.exp (4 * |β|) + 2 * 3 ^ 2 * |β|) * S) :
     |2 * β * (Fintype.card ι : ℝ)⁻¹ * (Y - D)| ≤ 2 * |β| * (7 * (3 ^ 7 + 4 ^ 7) * |β| ^ 3 *
       Real.exp (4 * |β|) + 26 * |β|) * (Fintype.card ι : ℝ)⁻¹ * S := by
-  rw [abs_mul, abs_mul, abs_mul, abs_two, abs_of_nonneg (by positivity :
-    (0 : ℝ) ≤ (Fintype.card ι : ℝ)⁻¹)]
+  simp only [abs_mul, abs_two, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (Fintype.card ι : ℝ)⁻¹)]
   calc _ ≤ 2 * |β| * (Fintype.card ι : ℝ)⁻¹ * (|Y| + |D|) := by
         gcongr
         exact abs_sub _ _
@@ -343,8 +343,7 @@ theorem abs_integral_entry_mul_spin_mul_integral_magnetization_sub_le (i₀ : ι
     (Ψ := fun a τ => ((τ 0 i₀ : ℤ) : ℝ) * ((τ 1 i₀ : ℤ) : ℝ) *
       (((τ 2 i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ 2]))
     (fun a u τ => by rw [hopfieldMagnetization_sub_entry_update]) (fun a τ => by
-      rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, abs_unit_intCast, one_mul,
-        one_mul, one_mul]
+      simp only [abs_mul, abs_unit_intCast, one_mul]
       exact Finset.single_le_sum (f := fun r => |cavityMag[ι; a, i₀, k; τ r]|)
         (fun _ _ => abs_nonneg _) (Finset.mem_univ 2))
   have e2 : ∀ a : ι × κ → ℤˣ, ∫ τ : Fin 2 → ι → ℤˣ, ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ 1]

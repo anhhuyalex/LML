@@ -127,8 +127,9 @@ theorem abs_le_of_atMatrix_rows {b₂ b₁ b₀ U V W E δ B G : ℝ} (hδ : 0 <
 /-- **Solving the covariance system beyond the AT line (the algebra of Lemma 1.9.4).**  If
 `U, V, W` solve the three covariance equations up to errors of size `E`, and `δ ≤ |D₁|`,
 `δ ≤ |D₂|`, then
-`|(U - 2V + W) - A²| ≤ 4E/δ` and `|U - (A² + 2B² + C²)| ≤ K(β, δ) E`. -/
-theorem sk_at_scalar_solution_of_abs {β q qhat M U V W R₀ R₁ R₂ E δ : ℝ} (hM : 0 < M)
+`|(U - 2V + W) - A²| ≤ 4E/δ` and `|U - (A² + 2B² + C²)| ≤ K(β, δ) E`, where
+`A² = (1 - 2q + q̂) / (M D₁)` and `A² + 2B² + C² = V₀ / M`. -/
+theorem sk_at_scalar_solution_of_abs {β q qhat M U V W R₀ R₁ R₂ E δ V₀ : ℝ} (hM : 0 < M)
     (hδ : 0 < δ) (hD₁ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|)
     (hD₂ : δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)|)
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q)
@@ -141,72 +142,63 @@ theorem sk_at_scalar_solution_of_abs {β q qhat M U V W R₀ R₁ R₂ E δ : �
     (h₂ : W = (qhat - q ^ 2) / M + (β ^ 2 * (qhat - q ^ 2) * U +
       (4 * (β ^ 2 * (q - q ^ 2)) - 8 * (β ^ 2 * (qhat - q ^ 2))) * V +
       (β ^ 2 * (1 - q ^ 2) - 8 * (β ^ 2 * (q - q ^ 2)) + 10 * (β ^ 2 * (qhat - q ^ 2))) * W) +
-      R₂) :
-    let c₂ := 1 - 2 * q + qhat
-    let d := 1 - 4 * q + 3 * qhat
-    let D₁ := 1 - β ^ 2 * c₂
-    let D₂ := 1 - β ^ 2 * d
-    let A2 := c₂ / (M * D₁)
-    let B2 := (q - qhat) / (M * D₁ * D₂)
-    let C2 := ((qhat - q ^ 2) / M + β ^ 2 * (qhat - q ^ 2) * A2 +
-      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2) / D₂
-    |(U - 2 * V + W) - A2| ≤ 4 * E / δ ∧
-      |U - (A2 + 2 * B2 + C2)| ≤ (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * E := by
-  intro c₂ d D₁ D₂ A2 B2 C2
-  have hD₁0 : D₁ ≠ 0 := abs_pos.1 (hδ.trans_le hD₁)
-  have hD₂0 : D₂ ≠ 0 := abs_pos.1 (hδ.trans_le hD₂)
+      R₂)
+    (hV₀ : V₀ = (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) +
+      2 * ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)))) +
+      (qhat - q ^ 2 + β ^ 2 * (qhat - q ^ 2) *
+          ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat))) +
+        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) *
+          ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) *
+            (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))) :
+    |(U - 2 * V + W) - (1 - 2 * q + qhat) / (M * (1 - β ^ 2 * (1 - 2 * q + qhat)))| ≤
+        4 * E / δ ∧
+      |U - V₀ / M| ≤ (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * E := by
   obtain ⟨hA, hB, hC⟩ := sk_at_exact_errors (β := β) (q := q) (qhat := qhat) (M := M)
-    hM.ne' rfl rfl rfl rfl hD₁0 hD₂0 rfl rfl rfl h₀ h₁ h₂
+    hM.ne' rfl rfl rfl rfl (abs_pos.1 (hδ.trans_le hD₁)) (abs_pos.1 (hδ.trans_le hD₂)) rfl rfl rfl
+    h₀ h₁ h₂
   obtain ⟨hb₀, hg⟩ := abs_at_coefficients_le β hq0 hq1 hqh0 hqhq
   refine ⟨(at_error_bound_of_abs hδ hD₁ hD₂ hR₀ hR₁ hR₂ hb₀ hg hA hB hC).1, ?_⟩
   have h := at_error_bound_add_of_abs hδ hD₁ hD₂ hR₀ hR₁ hR₂ hb₀ hg hA hB hC
-  refine (congrArg abs ?_).trans_le (h.trans_eq ?_) <;> ring
+  refine (congrArg abs ?_).trans_le (h.trans_eq ?_)
+  · rw [hV₀]
+    generalize 1 - β ^ 2 * (1 - 2 * q + qhat) = D₁
+    generalize 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) = D₂
+    ring
+  · ring
 
-/-- **The leading terms are `O(1/M)`.** They solve the covariance system whose errors are the
-constant terms `(1 - q²)/M`, `(q - q²)/M` and `(q̂ - q²)/M`, all at most `1/M`. So with `δ ≤ |D₁|`,
-`δ ≤ |D₂|` the bound for `|A² + 2B² + C²|` is the one of `sk_at_scalar_solution_of_abs` for
-`E = 1/M`. -/
-theorem abs_at_leading_le {β q qhat M δ : ℝ} (hM : 0 < M) (hδ : 0 < δ)
+/-- **The leading term is `O(1/M)`.** The numbers `A² M`, `B² M` and `C² M` solve the covariance
+system whose errors are the constant terms `1 - q²`, `q - q²` and `q̂ - q²`, all at most `1`. So
+with `δ ≤ |D₁|`, `δ ≤ |D₂|` the bound for `V₀ = (A² + 2B² + C²) M` is the one of
+`sk_at_scalar_solution_of_abs` for `E = 1`. -/
+theorem abs_at_leading_le {β q qhat δ V₀ : ℝ} (hδ : 0 < δ)
     (hD₁ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|)
     (hD₂ : δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)|)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q) :
-    let c₂ := 1 - 2 * q + qhat
-    let d := 1 - 4 * q + 3 * qhat
-    let D₁ := 1 - β ^ 2 * c₂
-    let D₂ := 1 - β ^ 2 * d
-    let A2 := c₂ / (M * D₁)
-    let B2 := (q - qhat) / (M * D₁ * D₂)
-    let C2 := ((qhat - q ^ 2) / M + β ^ 2 * (qhat - q ^ 2) * A2 +
-      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2) / D₂
-    |A2 + 2 * B2 + C2| ≤
-      (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) / M := by
-  intro c₂ d D₁ D₂ A2 B2 C2
-  have hD₁0 : D₁ ≠ 0 := abs_pos.1 (hδ.trans_le hD₁)
-  have hD₂0 : D₂ ≠ 0 := abs_pos.1 (hδ.trans_le hD₂)
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q)
+    (hV₀ : V₀ = (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) +
+      2 * ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)))) +
+      (qhat - q ^ 2 + β ^ 2 * (qhat - q ^ 2) *
+          ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat))) +
+        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) *
+          ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) *
+            (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))) :
+    |V₀| ≤ 16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ := by
+  have hD₁0 := abs_pos.1 (hδ.trans_le hD₁)
+  have hD₂0 := abs_pos.1 (hδ.trans_le hD₂)
   obtain ⟨hb₀, hg⟩ := abs_at_coefficients_le β hq0 hq1 hqh0 hqhq
-  have h₁ : (1 - q ^ 2) / M - 2 * ((q - q ^ 2) / M) + (qhat - q ^ 2) / M = c₂ / M := by
-    simp only [c₂]
+  have h := at_error_bound_add_of_abs (R₀ := 1 - q ^ 2) (R₁ := q - q ^ 2) (R₂ := qhat - q ^ 2)
+    (E := 1) hδ hD₁ hD₂ (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1])
+    (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1])
+    (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]) hb₀ hg rfl rfl rfl
+  have h₃ : (q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))) =
+      ((1 - q ^ 2 - 2 * (q - q ^ 2) + (qhat - q ^ 2)) / (1 - β ^ 2 * (1 - 2 * q + qhat)) -
+        (1 - q ^ 2 - 4 * (q - q ^ 2) + 3 * (qhat - q ^ 2)) /
+          (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))) / 2 := by
+    rw [div_sub_div _ _ hD₁0 hD₂0, div_div, div_eq_div_iff (by positivity) (by positivity)]
     ring
-  have h₂ : (1 - q ^ 2) / M - 4 * ((q - q ^ 2) / M) + 3 * ((qhat - q ^ 2) / M) = d / M := by
-    simp only [d]
-    ring
-  have h₃ {x y : ℝ} (hx : x ≠ 0) (hy : y ≠ 0) (h : c₂ * y - d * x = 2 * (q - qhat)) :
-      (q - qhat) / (M * x * y) = (c₂ / M / x - d / M / y) / 2 := by
-    rw [div_div, div_div, div_sub_div _ _ (by positivity) (by positivity), div_div, div_eq_div_iff
-      (by positivity) (by positivity)]
-    linear_combination (-(M ^ 2 * x * y)) * h
-  have hE {x : ℝ} (hx : |x| ≤ 1) : |x / M| ≤ 1 / M := by
-    rw [abs_div, abs_of_pos hM]
-    exact div_le_div_of_nonneg_right hx hM.le
-  have h := at_error_bound_add_of_abs (a := A2) (b' := B2) (w := C2) (R₀ := (1 - q ^ 2) / M)
-    (R₁ := (q - q ^ 2) / M) (R₂ := (qhat - q ^ 2) / M) hδ hD₁ hD₂
-    (hE (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1]))
-    (hE (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1]))
-    (hE (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq])) hb₀ hg
-    (by rw [h₁, div_div]) (by
-      rw [h₁, h₂]
-      exact h₃ hD₁0 hD₂0 (by simp only [D₁, D₂, c₂, d]; ring))
-    (by simp only [C2]; ring)
-  exact h.trans_eq (by ring)
+  refine (congrArg abs ?_).trans_le (h.trans_eq (by ring))
+  rw [hV₀, h₃]
+  generalize 1 - β ^ 2 * (1 - 2 * q + qhat) = D₁
+  generalize 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) = D₂
+  ring
 
 end SpinGlasses

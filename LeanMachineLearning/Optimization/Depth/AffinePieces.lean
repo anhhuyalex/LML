@@ -262,7 +262,7 @@ theorem numAffinePieces_comp_le (f g : ℝ → ℝ) :
     · exact (Nat.add_le_add_left (hen x).le _).trans
         ((Nat.mul_le_mul_left n h).trans (Nat.le_add_right _ _))
     · dsimp only
-      rw [he, he, h, hpq _ x h, hpq _ y rfl]
+      simp only [he, h, hpq _ x h, hpq _ y rfl]
       split_ifs with hp
       · exact Nat.add_le_add_left (hc (by gcongr)) _
       · exact Nat.add_le_add_left (Nat.sub_le_sub_left (hc (by
@@ -332,8 +332,10 @@ private lemma deltaTentIter_natCast_div {L i : ℕ} (hL : L ≠ 0) (hi : i ≤ 2
   · have h := deltaTentIter_eq L (by omega) 1 (by simp)
     rw [mul_one, show ((2 : ℝ) ^ (L - 1)) = ((2 ^ (L - 1) : ℕ) : ℝ) by push_cast; rfl,
       Int.fract_natCast] at h
-    rw [Nat.cast_pow, Nat.cast_ofNat, div_self hp.ne', h,
-      ite_eq_left (Nat.even_pow.2 ⟨even_two, hL⟩)]
+    have h1 : ((2 ^ L : ℕ) : ℝ) / 2 ^ L = 1 := by
+      push_cast
+      exact div_self hp.ne'
+    rw [h1, h, ite_eq_left (Nat.even_pow.2 ⟨even_two, hL⟩)]
     simp [deltaTent, relu]
 
 private lemma isAffinePieceOn_deltaTentIter_Icc {L j : ℕ} (hj : j < 2 ^ L) :
@@ -523,8 +525,12 @@ theorem two_pow_mul_prod_hiddenWidths_le {m n : ℕ} (N : MLP relu m n) :
       (2 * N.hiddenWidths.sum / N.hiddenWidths.length) ^ N.hiddenWidths.length := by
   have h := List.prod_le_sum_div_length_pow (l := N.hiddenWidths.map ((↑) : ℕ → ℝ)) (by simp)
   rw [List.length_map, ← Nat.cast_list_prod, ← Nat.cast_list_sum] at h
-  rw [mul_div_assoc, mul_pow, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  gcongr
+  calc ((2 ^ N.hiddenWidths.length * N.hiddenWidths.prod : ℕ) : ℝ)
+      = 2 ^ N.hiddenWidths.length * (N.hiddenWidths.prod : ℝ) := by
+        rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+    _ ≤ 2 ^ N.hiddenWidths.length *
+          (N.hiddenWidths.sum / N.hiddenWidths.length) ^ N.hiddenWidths.length := by gcongr
+    _ = _ := by rw [mul_div_assoc, mul_pow]
 
 /-- **Lemma 5.1(2).** A ReLU network with one input, `L` hidden layers of positive widths and `m`
 nodes has at most `(2 m / L) ^ L` affine pieces. -/

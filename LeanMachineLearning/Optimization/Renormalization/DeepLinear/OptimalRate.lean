@@ -27,7 +27,7 @@ the Gaussian value `exp (-U / 2)` is `U² / 4 * exp (-U / 2) / w` to first order
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability Filter
+open Matrix MeasureTheory ProbabilityTheory TauCeti.Probability Filter
 open scoped Topology
 
 namespace NeuralNetwork.MLPShape

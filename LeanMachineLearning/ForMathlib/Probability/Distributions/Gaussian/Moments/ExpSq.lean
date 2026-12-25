@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 
@@ -22,7 +23,8 @@ import TauCeti.Probability.Distributions.Gaussian.Transforms
 coefficients `w_b` drawn from an independent law
 (`integral_exp_mul_sq_sum_pi_gaussianReal_prod_le_two`). For `n` independent
 standard Gaussians, `𝔼 exp (t ∑ xᵢ²) ≤ exp (2 t n)` when `0 ≤ t ≤ 1/4`
-(`integrable_exp_mul_sum_sq_pi_gaussianReal_and_le`).
+(`integrable_exp_mul_sum_sq_pi_gaussianReal_and_le`), and the same for the entries of a Gaussian
+matrix (`integrable_exp_mul_sum_sum_sq_pi_pi_gaussianReal_and_le`).
 -/
 
 @[expose] public section
@@ -222,5 +224,19 @@ theorem integrable_exp_mul_sum_sq_pi_gaussianReal_and_le {ι : Type*} [Fintype �
   rw [← Real.exp_natCast_mul]
   congr 1
   ring
+
+/-- The exponential moment of `t ∑ₖ ∑ᵢ gₖᵢ²` for a matrix `g` of independent standard Gaussians: for
+`0 ≤ t ≤ 1/4` it is finite and at most `exp (2 t m n)`, where `m n` is the number of entries. -/
+theorem integrable_exp_mul_sum_sum_sq_pi_pi_gaussianReal_and_le {κ ι : Type*} [Fintype κ]
+    [Fintype ι] {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ 1 / 4) :
+    Integrable (fun g : κ → ι → ℝ => Real.exp (t * ∑ k, ∑ i, g k i ^ 2))
+        (Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) ∧
+      ∫ g : κ → ι → ℝ, Real.exp (t * ∑ k, ∑ i, g k i ^ 2)
+          ∂(Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) ≤
+        Real.exp (2 * t * (Fintype.card κ * Fintype.card ι)) := by
+  have h := integrable_exp_mul_sum_sq_pi_gaussianReal_and_le (ι := κ × ι) ht0 ht
+  have hc := measurePreserving_curry_symm fun (_ : κ) (_ : ι) => gaussianReal 0 1
+  simp only [Fintype.sum_prod_type, Fintype.card_prod, Nat.cast_mul] at h
+  exact ⟨hc.integrable_comp_of_integrable h.1, (hc.integral_comp' _).trans_le h.2⟩
 
 end ProbabilityTheory

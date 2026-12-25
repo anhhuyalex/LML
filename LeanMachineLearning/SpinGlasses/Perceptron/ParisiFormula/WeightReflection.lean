@@ -52,7 +52,7 @@ theorem stepPathWeightRecursion_comp_neg (w : ℝ → ℝ) (T : ℝ) (k : ℕ) (
     stepPathWeightRecursion (fun y => w (-y)) T k ζ q = stepPathWeightRecursion w T k ζ q := by
   have e (x : ℝ) : ∫ y, w (-(x + √(T - q k) * y)) ∂gaussianReal 0 1 =
       ∫ y, w (-x + √(T - q k) * y) ∂gaussianReal 0 1 := by
-    rw [← integral_neg_gaussianReal]
+    rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     simp only [mul_neg, neg_add, neg_neg]
   simp only [stepPathWeightRecursion_def, e]
   rw [parisiRecursion_comp_neg fun x => Real.log (∫ y, w (x + √(T - q k) * y) ∂gaussianReal 0 1),
@@ -149,7 +149,7 @@ theorem exists_threshold_patternField_mem_of_Iic (hC : MeasurableSet C) (hCτ : 
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   have e : (gaussianReal 0 1).real (-C) = (gaussianReal 0 1).real C := by
     rw [← integral_indicator_one hC.neg, ← integral_indicator_one hC]
-    exact integral_neg_gaussianReal (C.indicator 1)
+    exact integral_neg_eq_self (C.indicator 1) _
   simpa only [exists_patternField_mem_neg_iff, perceptronWeightParisiValue_indicator_neg, e] using
     exists_threshold_patternField_mem hC.neg (Ici_neg_subset_neg hCτ) (by rwa [e])
 

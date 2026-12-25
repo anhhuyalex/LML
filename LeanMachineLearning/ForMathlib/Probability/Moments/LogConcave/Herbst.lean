@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
+public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Herbst's iteration for uniformly log-concave laws
@@ -63,21 +64,14 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
       ((A : ℝ) ^ 2 / (2 * κ)) * c ^ 2 * ∫ x, Real.exp (2 * c * trunc(n, f, x)) ∂G := by
   let G := (μ₀.restrict C).tilted fun x => -H x
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
-  let B : ℝ≥0 := ⟨|c|, abs_nonneg _⟩ * A
+  let B : ℝ≥0 := ‖c‖₊ * A
   let u (x : E) : ℝ := c * trunc(n, f, x)
   let g (x : E) : ℝ := Real.exp (u x)
   have hT : LipschitzWith A (fun x : E => trunc(n, f, x)) := (hf.const_min _).const_max _
   have hum (x : E) : |u x| ≤ |c| * n := by
     rw [show u x = c * trunc(n, f, x) from rfl, abs_mul]
     exact mul_le_mul_of_nonneg_left (abs_max_neg_min_left_le n.cast_nonneg _) (abs_nonneg _)
-  have hu : LipschitzWith B u := by
-    apply LipschitzWith.of_dist_le_mul
-    intro x y
-    have h := hT.dist_le_mul x y
-    rw [Real.dist_eq] at h
-    rw [Real.dist_eq, show u x - u y = c * (trunc(n, f, x) - trunc(n, f, y)) by dsimp [u]; ring,
-      abs_mul, show (B : ℝ) = |c| * A from rfl, mul_assoc]
-    exact mul_le_mul_of_nonneg_left h (abs_nonneg _)
+  have hu : LipschitzWith B u := (lipschitzWith_smul c).comp hT
   let D : ℝ≥0 := ⟨Real.exp (|c| * n), Real.exp_nonneg _⟩
   have hg : LipschitzWith (D * B) g := by
     apply LipschitzWith.of_dist_le_mul
@@ -85,7 +79,7 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
     have h := hu.dist_le_mul x y
     rw [Real.dist_eq] at h
     rw [Real.dist_eq, NNReal.coe_mul, mul_assoc]
-    exact (Real.abs_exp_sub_exp_le_of_abs_le (hum x) (hum y)).trans
+    exact (Real.abs_exp_sub_exp_le (le_of_abs_le (hum x)) (le_of_abs_le (hum y))).trans
       (mul_le_mul_of_nonneg_left h (Real.exp_nonneg _))
   have hgD (x : E) : ‖g x‖ ≤ D := by
     rw [Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ g x from Real.exp_nonneg _)]

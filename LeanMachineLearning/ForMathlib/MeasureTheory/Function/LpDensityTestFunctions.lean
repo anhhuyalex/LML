@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
@@ -56,20 +57,28 @@ theorem abs_integral_mul_le_one {f : α → ℝ} (hb : ∀ x, |f x| ≤ 1) {X : 
   rw [abs_mul, abs_of_nonneg (by simpa using hx : 0 ≤ X x)]
   exact mul_le_of_le_one_left (by simpa using hx) (hb x)
 
+/-- Products of the test functionals are continuous on `L¹(η)`. -/
+theorem continuous_prod_integral_mul {R : Type*} [Fintype R] {f : R → α → ℝ}
+    (hf : ∀ s, AEStronglyMeasurable (f s) η) (hb : ∀ s x, |f s x| ≤ 1) :
+    Continuous fun X : Lp ℝ 1 η => ∏ s, ∫ x, f s x * X x ∂η :=
+  continuous_finsetProd _ fun s _ => (LipschitzWith.of_dist_le_mul (K := 1) fun X Y => by
+    simpa [Real.dist_eq, dist_eq_norm] using abs_integral_mul_sub_le (hf s) (hb s) X Y).continuous
+
+/-- Products of the test functionals are bounded by `1` on the probability densities. -/
+theorem abs_prod_integral_mul_le_one {R : Type*} [Fintype R] {f : R → α → ℝ}
+    (hb : ∀ s x, |f s x| ≤ 1) {X : Lp ℝ 1 η} (hX : 0 ≤ᵐ[η] X) (hX1 : ∫ x, X x ∂η = 1) :
+    |∏ s, ∫ x, f s x * X x ∂η| ≤ 1 := by
+  rw [Finset.abs_prod]
+  exact Finset.prod_le_one₀ (fun s _ => abs_nonneg _) fun s _ =>
+    abs_integral_mul_le_one (hb s) hX hX1
+
 /-- **A class in `L¹` is determined by the measure it defines.** Two almost everywhere non
 negative classes `X, Y` with `η.withDensity (ofReal X) = η.withDensity (ofReal Y)` are equal. -/
 theorem eq_of_withDensity_ofReal_eq {X Y : Lp ℝ 1 η} (hX : 0 ≤ᵐ[η] X) (hY : 0 ≤ᵐ[η] Y)
     (h : η.withDensity (fun x => ENNReal.ofReal (X x)) =
-      η.withDensity (fun x => ENNReal.ofReal (Y x))) : X = Y := by
-  have hfin : ∫⁻ x, ENNReal.ofReal (X x) ∂η ≠ ∞ :=
-    ne_of_lt (lt_of_le_of_lt (lintegral_ofReal_le_lintegral_eNorm _) (L1.integrable_coeFn X).2)
-  have hae := (withDensity_eq_iff (Lp.aestronglyMeasurable X).aemeasurable.ennreal_ofReal
-    (Lp.aestronglyMeasurable Y).aemeasurable.ennreal_ofReal hfin).1 h
-  refine Lp.ext ?_
-  filter_upwards [hae, hX, hY] with x h1 h2 h3
-  have := congrArg ENNReal.toReal h1
-  rwa [ENNReal.toReal_ofReal (by simpa using h2), ENNReal.toReal_ofReal (by simpa using h3)]
-    at this
+      η.withDensity (fun x => ENNReal.ofReal (Y x))) : X = Y :=
+  Lp.ext ((L1.integrable_coeFn X).ae_eq_of_withDensity_ofReal_eq
+    (Lp.aestronglyMeasurable Y).aemeasurable hX hY h)
 
 /-- **The test functionals separate the probability densities.** Two probability densities with
 the same integral against every continuous function bounded by `1` are equal. -/

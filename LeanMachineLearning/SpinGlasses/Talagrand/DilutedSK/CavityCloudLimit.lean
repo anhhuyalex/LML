@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloud
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MixtureConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ActiveBlockMarks
 
@@ -377,7 +378,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
     (gaussianReal 0 w) hθjoint (hφ j).measurable
   have hWb (r : ℕ) (u : Fin r → T) (j : J) := abs_integral_mul_exp_cloud_le (q := q)
     (gaussianReal 0 w) hθ0 (hC' j) u
-  rw [← integral_integral_sub_nat (poissonMeasure _) (fun r => Measure.pi fun _ : Fin r => ν)
+  rw [← integral_integral_sub_of_forall_norm_le (poissonMeasure _) (fun _ => Measure.pi fun _ => ν)
     (fun r => (measurable_coupledAt_param hθjoint w _ (hWm r) hV.measurable
       (c N r)).aestronglyMeasurable)
     (fun r => (measurable_decoupledAt_param hθjoint hθ0 w _ (hWm r) hV.measurable

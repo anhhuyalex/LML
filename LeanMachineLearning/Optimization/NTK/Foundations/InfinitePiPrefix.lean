@@ -20,6 +20,7 @@ the finite-width initialization measures.
   preserving (in `ForMathlib`).
 * `NTK.map_prefixMap_infinitePi` : the same for an infinite array `ℕ → ℕ → α`, restricting every
   inner sequence to its first `n` coordinates.
+* `NTK.measurePreserving_blockMap` : restriction of an infinite array to a finite block.
 -/
 
 @[expose] public section
@@ -41,6 +42,16 @@ theorem map_prefixMap_infinitePi {α : Type*} [MeasurableSpace α]
     (fun _ => (Measure.measurePreserving_prefixMap ν n).measurable)).trans ?_
   exact congrArg Measure.infinitePi
     (funext fun _ => (Measure.measurePreserving_prefixMap ν n).map_eq)
+
+/-- Restricting an i.i.d. array `ℕ → ℕ → α` to its first `n'` rows and `n` columns preserves the
+product measures. -/
+theorem measurePreserving_blockMap {α : Type*} [MeasurableSpace α]
+    (ν : Measure α) [IsProbabilityMeasure ν] (n' n : ℕ) :
+    MeasurePreserving (fun (W : ℕ → ℕ → α) (j : Fin n') (k : Fin n) => W j.val k.val)
+      (Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => ν)
+      (Measure.pi fun _ : Fin n' => Measure.pi fun _ : Fin n => ν) :=
+  (Measure.measurePreserving_prefixMap (Measure.pi fun _ : Fin n => ν) n').comp
+    ⟨by fun_prop, map_prefixMap_infinitePi ν n⟩
 
 end NTK
 

@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
 
 /-!
 # Bridge for the interpolating system: the fundamental theorem of calculus (`h_ftc`)
@@ -17,11 +17,16 @@ Talagrand, *Mean Field Models for Spin Glasses*, Section 5.5 (proof of Theorem 5
 `|ν_{1,s}(f) - ν_{0,s}(f)| ≤ C`. The derivative of the average over `(z, z')` is obtained by
 differentiation under the integral with a bound on the derivative uniform in `(z, z')`.
 
+That bound, `2 |R|² (M D²/(N+1) + v) Cf`, does not use the cavity. It makes the endpoint difference
+`|ν_{1,s}(f) - ν_{0,s}(f)|` of order `1/(N+1)` when the number `M` of constraints is bounded.
+
 ## Main declarations
 
 * `SpinGlasses.abs_deriv_integral_integral_pi_smartPathFieldEnergy_le`: uniform derivative bound
   along the smart path for a general spin law.
-* `SpinGlasses.abs_extAvg_sub_le_of_abs_deriv_le`: the input `h_ftc`.
+* `SpinGlasses.abs_extAvg_sub_le_of_abs_deriv_le`: the input `h_ftc`;
+* `SpinGlasses.abs_deriv_extAvg_le`: the crude derivative bound for `𝔼ₑ`; it is the input `hC` of
+  `abs_extAvg_sub_le_of_abs_deriv_le`.
 -/
 
 @[expose] public section
@@ -75,8 +80,6 @@ theorem exists_extAvg_eq_integral {N M : ℕ} {R : Type*} [Fintype R] [LinearOrd
     {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
     (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ} (hs : s ≤ 1) (q r : ℝ) (v : ℝ≥0)
     (f : (R → PerceptronSpin N) → ℝ) {Cf : ℝ} (hCf : ∀ σ, |f σ| ≤ Cf) :
-    let P := (Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     ∃ Φ : ((Fin M → ℝ) × (Fin (N + 1) → ℝ)) → ℝ → ℝ,
       (∀ p t, Φ p t = ∫ ω, ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
         ∂(Measure.pi fun _ : R => (smartBase[extSpin[N,
@@ -84,13 +87,15 @@ theorem exists_extAvg_eq_integral {N M : ℕ} {R : Type*} [Fintype R] [LinearOrd
           (smartPathFieldEnergy interpEff[M, V, q, s, p.1] t ω))
         ∂smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
           gaussianReal 0 1) v) ∧
-      (∀ t, 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t] = ∫ p, Φ p t ∂P) ∧
-      (∀ t, Integrable (fun p => Φ p t) P) ∧
+      (∀ t, 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t] =
+        ∫ p, Φ p t ∂((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))) ∧
+      (∀ t, Integrable (fun p => Φ p t) ((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))) ∧
       (∀ p, ContinuousOn (Φ p) (Icc (0 : ℝ) 1)) ∧
       (∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, DifferentiableAt ℝ (Φ p) t) ∧
       ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, |deriv (Φ p) t| ≤
         2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) * Cf := by
-  intro P
   have hz : Measurable (Prod.fst : (Fin M → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ) := measurable_fst
   have hb : Measurable fun (p : (Fin M → ℝ) × (Fin (N + 1) → ℝ)) (i : Fin (N + 1)) =>
       Real.sqrt (1 - s) * p.2 i * Real.sqrt r :=
@@ -142,5 +147,24 @@ theorem abs_extAvg_sub_le_of_abs_deriv_le {N M : ℕ} {R : Type*} [Fintype R] [L
   have h := hC t ht
   simp_rw [hA] at h
   rwa [(hasDerivAt_integral_of_uniform_deriv_bound hint hdiff hK ht).deriv] at h
+
+/-- **Crude derivative bound for the quenched interpolating average.** If `|f| ≤ Cf` for an
+observable of `R` replicas, then at every `t ∈ (0, 1)` the derivative of `t ↦ ν_{t,s}(f)` is at
+most `2 |R|² (M D²/(N+1) + v) Cf` in absolute value, where `D` bounds the partials of the field
+energy and `v` is the variance of the last field. It does not use the cavity (no fixed point of
+(5.46)): it averages over `(z, z')` the uniform bound of
+`abs_deriv_integral_integral_pi_smartPathFieldEnergy_le`, and is the bound of `hK` in
+`abs_extAvg_sub_le_of_abs_deriv_le` for the derivative of the outer average. -/
+theorem abs_deriv_extAvg_le {N M : ℕ} {R : Type*} [Fintype R] [LinearOrder R]
+    {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
+    (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ} (hs : s ≤ 1) (q r : ℝ) (v : ℝ≥0)
+    (f : (R → PerceptronSpin N) → ℝ) {Cf : ℝ} (hCf : ∀ σ, |f σ| ≤ Cf) {t : ℝ}
+    (ht : t ∈ Ioo (0 : ℝ) 1) :
+    |deriv (fun t' => 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t']) t| ≤
+      2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) * Cf := by
+  obtain ⟨Φ, -, hA, hint, -, hdiff, hK⟩ := exists_extAvg_eq_integral hV hs q r v f hCf
+  simp_rw [hA]
+  rw [(hasDerivAt_integral_of_uniform_deriv_bound hint hdiff hK ht).deriv]
+  exact abs_integral_le_of_forall_abs_le _ fun p => hK p t ht
 
 end SpinGlasses

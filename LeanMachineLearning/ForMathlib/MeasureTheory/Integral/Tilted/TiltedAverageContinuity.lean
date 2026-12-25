@@ -60,7 +60,7 @@ private theorem abs_div_sub_div_le_of_bounds {A₁ A₂ Z₁ Z₂ K I J G : ℝ}
     rw [abs_mul, abs_mul]
     exact mul_le_mul (mul_le_mul hA₂ hZ' (abs_nonneg _) (by positivity)) hp (abs_nonneg _)
       (by positivity)
-  have hKK : K ≤ K ^ 3 := by nlinarith [mul_nonneg hK0.le hK0.le]
+  have hKK : K ≤ K ^ 3 := le_self_pow₀ hK1 (by norm_num)
   have := mul_le_mul_of_nonneg_left hKK (mul_nonneg hG hJ)
   refine (abs_add_le _ _).trans ((add_le_add t1 t2).trans ?_)
   nlinarith [this]
@@ -82,29 +82,23 @@ theorem abs_integral_tilted_sub_integral_tilted_le_of_abs_sub_le {ν : Measure �
   have hG : 0 ≤ G := (abs_nonneg _).trans (hY₁G x₀)
   obtain ⟨K, hK⟩ : ∃ K, K = Real.exp C := ⟨_, rfl⟩
   have hK1 : 1 ≤ K := hK ▸ Real.one_le_exp hC
-  have hKe : ∀ {f : α → ℝ}, (∀ x, |f x| ≤ C) → ∀ x, K⁻¹ ≤ Real.exp (f x) ∧ Real.exp (f x) ≤ K :=
-    fun {f} h x => by
-      rw [hK, ← Real.exp_neg]
-      exact ⟨Real.exp_le_exp.2 (neg_le_of_abs_le (h x)), Real.exp_le_exp.2 (le_of_abs_le (h x))⟩
-  have hEi : ∀ {f : α → ℝ}, Measurable f → (∀ x, |f x| ≤ C) →
-      Integrable (fun x => Real.exp (f x)) ν := fun {f} hm h =>
-    Integrable.of_bound hm.exp.aestronglyMeasurable K (ae_of_all _ fun x => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact (hKe h x).2)
-  have hZ : ∀ {f : α → ℝ}, Measurable f → (∀ x, |f x| ≤ C) →
-      K⁻¹ ≤ ∫ x, Real.exp (f x) ∂ν := fun {f} hm h => by
-    have := integral_mono (integrable_const K⁻¹) (hEi hm h) fun x => (hKe h x).1
-    simpa using this
-  have hAi : ∀ {f Y : α → ℝ}, Measurable f → Measurable Y → (∀ x, |f x| ≤ C) →
-      (∀ x, |Y x| ≤ G) → Integrable (fun x => Y x * Real.exp (f x)) ν := fun {f Y} hm hY h hYG =>
-    Integrable.of_bound (hY.mul hm.exp).aestronglyMeasurable (G * K) (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-      exact mul_le_mul (hYG x) (hKe h x).2 (Real.exp_pos _).le hG)
-  have hA : ∀ {f Y : α → ℝ}, (∀ x, |f x| ≤ C) → (∀ x, |Y x| ≤ G) →
-      |∫ x, Y x * Real.exp (f x) ∂ν| ≤ G * K := fun {f Y} h hYG => by
-    simpa using norm_integral_le_of_norm_le_const (μ := ν) (C := G * K)
-      (f := fun x => Y x * Real.exp (f x)) (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-      exact mul_le_mul (hYG x) (hKe h x).2 (Real.exp_pos _).le hG)
+  have hKe {f : α → ℝ} (h : ∀ x, |f x| ≤ C) (x : α) : Real.exp (f x) ≤ K :=
+    hK ▸ Real.exp_le_exp.2 (le_of_abs_le (h x))
+  have hEi {f : α → ℝ} (hm : Measurable f) (h : ∀ x, |f x| ≤ C) :
+      Integrable (fun x => Real.exp (f x)) ν :=
+    integrable_exp_of_ae_le hm.aemeasurable (ae_of_all _ fun x => le_of_abs_le (h x))
+  have hZ {f : α → ℝ} (hm : Measurable f) (h : ∀ x, |f x| ≤ C) : K⁻¹ ≤ ∫ x, Real.exp (f x) ∂ν := by
+    rw [hK, ← Real.exp_neg]
+    exact (integral_exp_mem_Icc_of_ae_abs_le hm.aemeasurable (ae_of_all _ h)).1
+  have hYe {f Y : α → ℝ} (h : ∀ x, |f x| ≤ C) (hYG : ∀ x, |Y x| ≤ G) (x : α) :
+      ‖Y x * Real.exp (f x)‖ ≤ G * K :=
+    abs_mul_le_mul_of_abs_le (hYG x) ((Real.abs_exp _).trans_le (hKe h x))
+  have hAi {f Y : α → ℝ} (hm : Measurable f) (hY : Measurable Y) (h : ∀ x, |f x| ≤ C)
+      (hYG : ∀ x, |Y x| ≤ G) : Integrable (fun x => Y x * Real.exp (f x)) ν :=
+    Integrable.of_bound (hY.mul hm.exp).aestronglyMeasurable (G * K) (ae_of_all _ (hYe h hYG))
+  have hA {f Y : α → ℝ} (h : ∀ x, |f x| ≤ C) (hYG : ∀ x, |Y x| ≤ G) :
+      |∫ x, Y x * Real.exp (f x) ∂ν| ≤ G * K := by
+    simpa using norm_integral_le_of_norm_le_const (μ := ν) (ae_of_all _ (hYe h hYG))
   have ha0 : ∀ x, 0 ≤ a x := fun x => (abs_nonneg _).trans (hYa x)
   have hJ : 0 ≤ ∫ x, c x ∂ν := integral_nonneg fun x => (abs_nonneg _).trans (hfc x)
   have hdA : |(∫ x, Y₁ x * Real.exp (f₁ x) ∂ν) - ∫ x, Y₂ x * Real.exp (f₂ x) ∂ν| ≤
@@ -114,13 +108,12 @@ theorem abs_integral_tilted_sub_integral_tilted_le_of_abs_sub_le {ν : Measure �
     refine (Real.norm_eq_abs _ ▸ norm_integral_le_of_norm_le
       (f := fun x => Y₁ x * Real.exp (f₁ x) - Y₂ x * Real.exp (f₂ x))
       ((ha.const_mul K).add (hc.const_mul G)) (ae_of_all _ fun x => ?_) :)
-    rw [Real.norm_eq_abs]
     have e : Y₁ x * Real.exp (f₁ x) - Y₂ x * Real.exp (f₂ x) =
         (Y₁ x - Y₂ x) * Real.exp (f₁ x) + Y₂ x * (Real.exp (f₁ x) - Real.exp (f₂ x)) := by ring
-    rw [e]
+    rw [Real.norm_eq_abs, e]
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
     · rw [abs_mul, abs_of_pos (Real.exp_pos _)]
-      exact (mul_le_mul (hYa x) (hKe hf₁C x).2 (Real.exp_pos _).le (ha0 x)).trans_eq
+      exact (mul_le_mul (hYa x) (hKe hf₁C x) (Real.exp_pos _).le (ha0 x)).trans_eq
         (mul_comm _ _)
     · exact abs_mul_le_mul_of_abs_le (hY₂G x) (hfc x)
   have hdZ : |(∫ x, Real.exp (f₁ x) ∂ν) - ∫ x, Real.exp (f₂ x) ∂ν| ≤ ∫ x, c x ∂ν := by

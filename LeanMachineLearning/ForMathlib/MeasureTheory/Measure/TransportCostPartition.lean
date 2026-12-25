@@ -18,8 +18,8 @@ weights `a, b` are at transport cost at most `D ∑ (a i - min (a i) (b i))` whe
 bounded by `D` (`transportCost_edist_le_mixture_weights`): the common part is matched with itself,
 and the rest has equal mass and is coupled by the product measure. Combined, they give the
 transport cost between `μ` and `ν` in terms of the masses of the pieces
-(`transportCost_edist_le_of_partition`), which is the step that turns weak convergence into
-convergence of the transport cost on a bounded space (`TransportCostWeakLimit`).
+(`transportCost_edist_le_of_partition`). This bound gives the uniform law of large numbers for
+empirical measures in the transport cost (`TransportCostEmpiricalLLN`).
 
 ## Main declarations
 

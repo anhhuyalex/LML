@@ -73,8 +73,8 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
           Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1) →
           Equiv.Perm (Fin (q + 1))),
       Function.Injective β ∧ (∀ j ℓ, lab j = ℓ ↔ ℓ.val ∈ j.1.val.val) ∧
-      ∀ (e : Equiv.Perm (Fin (q + 1)) → T → T) (_ : ∀ ψ t s, θ (e ψ t) s = θ t (s ∘ ψ))
-        (τ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T)
+      ∀ e : Equiv.Perm (Fin (q + 1)) → T → T, (∀ ψ t s, θ (e ψ t) s = θ t (s ∘ ψ)) →
+        ∀ (τ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T)
         (Y : {j // j ∉ A} → Lp ℝ 1 η) (ℓ : {j // ¬ j ∉ A}),
         removedSitesDensity (q + 1) θ η A d (fun I => (n I, fun a => τ (I, a))) Y ℓ =
           termsDensityField η θ (F := {j // lab j = ℓ})
@@ -83,60 +83,52 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
   obtain ⟨lab, hlab⟩ := exists_label_of_not_mem_removedSitesBad (q + 1) A hn
   obtain ⟨hdisj, -⟩ := removedSitesBad_blocks (q + 1) A hn
   obtain ⟨β, σ, hβ, hσ⟩ := exists_term_blocks_glue (α := α) q A (fun I => (ωn I).1) lab hlab hdisj
-  refine ⟨lab, β, σ, hβ, ?_, ?_⟩
-  · exact fun j ℓ => label_eq_iff_mem_clause q A (fun I => (ωn I).1) lab hlab j ℓ
-  · intro e he τ Y ℓ
-    have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-    obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η
-    have : Nonempty α := ⟨a₀⟩
-    set ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ × (ℕ → T) :=
-      fun I => (n I, fun a => τ (I, a)) with hω₁
-    rw [← removedSitesDensity_clip η (q + 1) θ A d ω₁ Y ℓ]
-    have hdisj' : ∀ j j', lab j ≠ lab j' →
-        Disjoint (j.1.val.val.subtype (· ∉ A)) (j'.1.val.val.subtype (· ∉ A)) := fun j j' h =>
-      hdisj fun hjj' => h (by rw [hjj'])
-    have hr : (fun I => (ωn I).1) =
-        fun I => (glueDisorder (q + 1) A (fun _ => d) ω₁ I).1 := by
-      funext I
-      by_cases hI : Disjoint I.val A
-      · simp [hωn, glueDisorder, hI]
-      · rw [glueDisorder_of_not_disjoint _ A _ _ I hI]
-        simp [hωn, glueDisorder, hI, hω₁]
-    have hcl0 : ∀ i, 0 ≤ᵐ[η] clipDensity η (Y i) := fun i => (clipDensity_mem η (Y i)).1
-    have hcl1 : ∀ i, ∫ x, clipDensity η (Y i) x ∂η = 1 := fun i => (clipDensity_mem η (Y i)).2
-    rw [removedSitesDensity_eq_labelled η A (fun I => (ωn I).1)
-      (fun I => (glueDisorder (q + 1) A (fun _ => d) ω₁ I).2) lab hθm' hθ d ω₁ hr rfl hlab
-      hdisj' (fun k => clipDensity η (Y k)) hcl0 hcl1 ℓ]
-    have hβℓ : Injective fun i : {j // lab j = ℓ} × Fin q => β (i.1.val, i.2) := fun i i' h => by
-      have := hβ h
-      simp only [Prod.mk.injEq] at this
-      exact Prod.ext (Subtype.ext this.1) this.2
-    have hW := measurable_termsWeight (α := α) (q := q) hθm
-      (F := {j // lab j = ℓ}) fun j => e (σ j.val) (τ (j.val.1, (j.val.2 : ℕ)))
-    have hweight : labelledSiteWeight A (fun I => (ωn I).1)
-        (fun I => (glueDisorder (q + 1) A (fun _ => d) ω₁ I).2) lab θ ℓ =
-        fun ρ y => exp (∑ j : {j // lab j = ℓ}, θ (e (σ j.val) (τ (j.val.1, (j.val.2 : ℕ))))
-          (Fin.snoc (fun k => (ρ ∘ fun i : {j // lab j = ℓ} × Fin q => β (i.1.val, i.2))
-            (j, k)) y)) := by
-      funext ρ y
-      simp only [labelledSiteWeight]
-      congr 1
-      rw [Finset.sum_subtype (univ.filter (lab · = ℓ)) (p := fun j => lab j = ℓ)
-        (f := fun j => θ ((glueDisorder (q + 1) A (fun _ => d) ω₁ j.1.val).2 j.2)
-          ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
-            (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property)) (by simp)]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [show (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
-          (ρ, fun _ => y) ∘ j.val.1.val.val.orderEmbOfFin j.val.1.val.property = _ from
-            hσ j.val ρ y, ← he,
-        glueDisorder_of_not_disjoint _ A _ _ j.val.1.val j.val.1.property]
-      rfl
-    rw [hweight]
-    simp only [termsDensityField]
-    exact normalizedProductAverage_comp_injective hβℓ
-      (fun (ρ' : {j // lab j = ℓ} × Fin q → α) y => exp (∑ j : {j // lab j = ℓ},
-        θ (e (σ j.val) (τ (j.val.1, (j.val.2 : ℕ)))) (Fin.snoc (fun k => ρ' (j, k)) y)))
-      (fun k => clipDensity η (Y k)) hcl0 hcl1 hW
+  refine ⟨lab, β, σ, hβ, label_eq_iff_mem_clause q A (fun I => (ωn I).1) lab hlab,
+    fun e he τ Y ℓ => ?_⟩
+  have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
+  have : Nonempty α := nonempty_of_isProbabilityMeasure η
+  set ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ × (ℕ → T) :=
+    fun I => (n I, fun a => τ (I, a)) with hω₁
+  rw [← removedSitesDensity_clip η (q + 1) θ A d ω₁ Y ℓ]
+  have hdisj' : ∀ j j', lab j ≠ lab j' →
+      Disjoint (j.1.val.val.subtype (· ∉ A)) (j'.1.val.val.subtype (· ∉ A)) := fun j j' h =>
+    hdisj fun hjj' => h (by rw [hjj'])
+  have hr : (fun I => (ωn I).1) =
+      fun I => (glueDisorder (q + 1) A (fun _ => d) ω₁ I).1 :=
+    glueDisorder_comp_congr Prod.fst (q + 1) A _ fun _ => rfl
+  have hcl (i) := clipDensity_mem η (Y i)
+  rw [removedSitesDensity_eq_labelled η A (fun I => (ωn I).1)
+    (fun I => (glueDisorder (q + 1) A (fun _ => d) ω₁ I).2) lab hθm' hθ d ω₁ hr rfl hlab
+    hdisj' (fun k => clipDensity η (Y k)) (fun i => (hcl i).1)
+    (fun i => (hcl i).2) ℓ]
+  have hβℓ : Injective fun i : {j // lab j = ℓ} × Fin q => β (i.1.val, i.2) :=
+    hβ.comp fun i i' h => by simpa [Prod.ext_iff, Subtype.ext_iff] using h
+  have hW := measurable_termsWeight (α := α) (q := q) hθm' (F := {j // lab j = ℓ})
+    fun j => e (σ j.val) (τ (j.val.1, (j.val.2 : ℕ)))
+  have hweight : labelledSiteWeight A (fun I => (ωn I).1)
+      (fun I => (glueDisorder (q + 1) A (fun _ => d) ω₁ I).2) lab θ ℓ =
+      fun ρ y => exp (∑ j : {j // lab j = ℓ}, θ (e (σ j.val) (τ (j.val.1, (j.val.2 : ℕ))))
+        (Fin.snoc (fun k => (ρ ∘ fun i : {j // lab j = ℓ} × Fin q => β (i.1.val, i.2))
+          (j, k)) y)) := by
+    funext ρ y
+    simp only [labelledSiteWeight]
+    refine congrArg exp ?_
+    rw [Finset.sum_subtype (univ.filter (lab · = ℓ)) (p := fun j => lab j = ℓ)
+      (f := fun j => θ ((glueDisorder (q + 1) A (fun _ => d) ω₁ j.1.val).2 j.2)
+        ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
+          (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property)) (by simp)]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [show (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
+        (ρ, fun _ => y) ∘ j.val.1.val.val.orderEmbOfFin j.val.1.val.property = _ from
+          hσ j.val ρ y, ← he,
+      glueDisorder_of_not_disjoint _ A _ _ j.val.1.val j.val.1.property]
+    rfl
+  rw [hweight]
+  simp only [termsDensityField]
+  exact normalizedProductAverage_comp_injective hβℓ
+    (fun (ρ' : {j // lab j = ℓ} × Fin q → α) y => exp (∑ j : {j // lab j = ℓ},
+      θ (e (σ j.val) (τ (j.val.1, (j.val.2 : ℕ)))) (Fin.snoc (fun k => ρ' (j, k)) y)))
+    (fun k => clipDensity η (Y k)) (fun i => (hcl i).1) (fun i => (hcl i).2) hW
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [OpensMeasurableSpace (Lp ℝ 1 η)]
 
@@ -189,6 +181,7 @@ theorem map_removedSitesDensity_fibre_eq (hθm : Measurable (Function.uncurry θ
             T × (Fin q → Lp ℝ 1 η) =>
           termsDensityField η θ (fun j => (d j).1) fun i => (d i.1).2 i.2) := by
   classical
+  have hθ' (t : T) (x : Fin (q + 1) → α) : θ t x ≤ Sθ t := le_of_abs_le (hθ t x)
   choose e he1 he2 he3 using hperm
   obtain ⟨lab, β, σ, hβ, hlab, hform⟩ :=
     exists_removedSitesDensity_eq_termsDensityField η hθm hθ A d n hn
@@ -212,33 +205,17 @@ theorem map_removedSitesDensity_fibre_eq (hθm : Measurable (Function.uncurry θ
       T × (Fin q → Lp ℝ 1 η)) (ℓ : {j // ¬ j ∉ A}) =>
     termsDensityField η θ (F := {j // lab j = ℓ}) (fun j => (z j.val).1) fun i => (z i.1.val).2 i.2
     with hG
-  have hGm : Measurable G := measurable_termsDensityField_group_data η hθm hθ lab
+  have hGm : Measurable G := measurable_termsDensityField_group_data η hθm hθ' lab
   have hF : (fun p (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d
       (fun I => (n I, fun a => p.1 (I, a))) p.2 ℓ) = G ∘ Dm := by
     funext p ℓ
     rw [hform e he3 p.1 p.2 ℓ]
     simp only [hG, hDm, Function.comp_apply]
     exact (termsDensityField_clip η _ _).symm
-  rw [hF, ← Measure.map_map hGm hDmm, key, hG, map_pi_termsDensityField_group η hθm hθ lab κ]
-  refine congrArg Measure.pi (funext fun ℓ => ?_)
-  have hcard : Fintype.card {j // lab j = ℓ} =
-      ∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
-        I.val.val ∩ A = {ℓ.val}, n I := by
-    rw [← sum_ite_mem_clause_eq_sum_filter q A d n hn (not_not.1 ℓ.property),
-      Fintype.card_congr (Equiv.subtypeEquivRight fun j => hlab j ℓ), Fintype.card_subtype,
-      Finset.card_filter, Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun I _ => ?_
-    have hI : (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1 = n I := by
-      rw [glueDisorder_of_not_disjoint _ A _ _ I.val I.property]
-    split_ifs <;> simp [hI]
-  have hcongr : ∀ m m' : ℕ, m = m' →
-      (Measure.pi fun _ : Fin m => κ).map (fun z : Fin m → T × (Fin q → Lp ℝ 1 η) =>
-          termsDensityField η θ (fun j => (z j).1) fun i => (z i.1).2 i.2) =
-      (Measure.pi fun _ : Fin m' => κ).map (fun z : Fin m' → T × (Fin q → Lp ℝ 1 η) =>
-          termsDensityField η θ (fun j => (z j).1) fun i => (z i.1).2 i.2) := by
-    rintro _ _ rfl
-    rfl
-  exact hcongr _ _ hcard
+  rw [hF, ← Measure.map_map hGm hDmm, key]
+  refine (map_pi_termsDensityField_group η hθm hθ' lab κ).trans
+    (congrArg Measure.pi (funext fun ℓ => ?_))
+  rw [card_subtype_label_eq_sum_filter q A d n hn hlab ℓ]
 
 end Fibre
 

@@ -204,9 +204,10 @@ private theorem sum_add_integral_interp_spin_pair_mul_eq {N M : ℕ} {V : (Fin M
     integrable_of_measurable_bound (by fun_prop) fun τ =>
       abs_mul_le_mul_of_abs_le (abs_unit_intCast ((τ 0).1 i)).le (abs_unit_intCast ((τ 1).1 i)).le
   have hN : ((N : ℝ) + 1) ≠ 0 := by positivity
-  rw [integral_div, integral_finsetSum _ fun i _ => hi i, ← Finset.mul_sum, Finset.sum_add_distrib,
-    ← Finset.sum_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  push_cast
+  have hsum (I : Fin (N + 1) → ℝ) :
+      ∑ i, c * (G + I i * D) = c * (((N : ℝ) + 1) * G + (∑ i, I i) * D) := by
+    simp [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_mul]
+  rw [integral_div, integral_finsetSum _ fun i _ => hi i, hsum]
   field_simp
 
 /-- **Gaussian integration by parts on the external field, with a function of the free energy.**
@@ -279,7 +280,8 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
   have h := (integrable_and_integral_interp_external_field_mul_comp_log_ibp (N := N) hV hB q hr hs
     (g := fun _ => 1) (differentiable_const 1) hz (integrable_const 1) (by simp)).2
   simp only [mul_one, deriv_const, zero_sub, mul_neg, ← sub_eq_add_neg] at h
-  rw [h, integral_sub (integrable_const 1), integral_const, probReal_univ, one_smul]
+  have hone : ∫ _ω, (1 : ℝ) ∂interpDisorderLaw N M = 1 := by simp
+  rw [h, integral_sub (integrable_const 1), hone]
   have := fun ω => isProbabilityMeasure_tilted_interpEnergy_of_le N M hV hB q r s ω
   refine integrable_of_measurable_bound (M := 1) (measurable_integral_pi_tilted
     (μ := interpBase N M) (E := fun ω => interpEnergy N M V q r s ω)
