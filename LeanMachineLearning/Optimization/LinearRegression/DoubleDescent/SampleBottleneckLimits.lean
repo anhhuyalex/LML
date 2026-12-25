@@ -133,10 +133,10 @@ theorem measurableSet_sampleTraceBad {η : ℝ} (ν : ℝ) :
           (((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹).trace ≤
             ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 - η)))} := by
   have hmT₁ : Measurable fun a : Fin m → Fin n₀ → ℝ => ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace :=
-    measurable_matrix_trace (by fun_prop)
+    Measurable.matrix_trace (by fun_prop)
   have hmτ : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) =>
       (((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹).trace :=
-    measurable_matrix_trace (by fun_prop)
+    Measurable.matrix_trace (by fun_prop)
   have hmT₁' : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) =>
       ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace := hmT₁.comp measurable_fst
   simp only [← Set.compl_ofPred, Set.ofPred_and]
@@ -189,16 +189,16 @@ theorem measurableSet_sampleQuadBad {η : ℝ} (ν : ℝ) (θ : Fin n₀ → ℝ
               (Matrix.of x.1 *ᵥ θ))) / (ν * (1 - η)))} := by
   have hmT₁' : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) =>
       ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace :=
-    measurable_matrix_trace (by fun_prop)
+    Measurable.matrix_trace (by fun_prop)
   have ha : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) =>
-      Matrix.of x.1 *ᵥ θ := measurable_mulVec (by fun_prop) measurable_const
+      Matrix.of x.1 *ᵥ θ := Measurable.matrix_mulVec (by fun_prop) measurable_const
   have hs : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) =>
       (Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) :=
-    Measurable.dotProduct ha (measurable_mulVec (by fun_prop) ha)
+    Measurable.dotProduct ha (Measurable.matrix_mulVec (by fun_prop) ha)
   have hq : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) =>
       (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
         (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) :=
-    Measurable.dotProduct ha (measurable_mulVec (by fun_prop) ha)
+    Measurable.dotProduct ha (Measurable.matrix_mulVec (by fun_prop) ha)
   simp only [← Set.compl_ofPred, Set.ofPred_and]
   refine (measurableSet_lt measurable_const hmT₁').inter ?_
   refine MeasurableSet.compl ?_
@@ -271,10 +271,10 @@ theorem measure_sampleVariance_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ 
   set τ : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) → ℝ := fun x =>
     (((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹).trace with hτ
   have hmT₁ : Measurable T₁ := by
-    refine measurable_matrix_trace ?_
+    refine Measurable.matrix_trace ?_
     fun_prop
   have hmτ : Measurable τ := by
-    refine measurable_matrix_trace ?_
+    refine Measurable.matrix_trace ?_
     fun_prop
   have hmT₁' : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) => T₁ x.1 :=
     hmT₁.comp measurable_fst
@@ -753,7 +753,7 @@ theorem measure_sampleBias_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ : m 
   set r : ℝ := θ ⬝ᵥ θ with hr
   have hr0 : 0 ≤ r := by rw [hr, ← star_trivial θ]; exact dotProduct_star_self_nonneg θ
   set T₁ : (Fin m → Fin n₀ → ℝ) → ℝ := fun a => ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace with hT₁
-  have hmT₁ : Measurable T₁ := measurable_matrix_trace (by fun_prop)
+  have hmT₁ : Measurable T₁ := Measurable.matrix_trace (by fun_prop)
   set dd : (Fin m → Fin n₀ → ℝ) → ℝ := fun a =>
     ((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ) ⬝ᵥ ((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ)
     with hdd
@@ -762,8 +762,8 @@ theorem measure_sampleBias_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ : m 
       measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop)
     have hD : Measurable fun a : Fin m → Fin n₀ → ℝ => (1 - gramProjector (Matrix.of a)ᵀ) :=
       measurable_orthogonalComplement hP
-    exact Measurable.dotProduct (measurable_mulVec hD measurable_const)
-      (measurable_mulVec hD measurable_const)
+    exact Measurable.dotProduct (Measurable.matrix_mulVec hD measurable_const)
+      (Measurable.matrix_mulVec hD measurable_const)
   set B1 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
     Prod.fst ⁻¹' {a | T₁ a ≤ 0} with hB1
   set B5 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
@@ -812,7 +812,8 @@ theorem measure_sampleBias_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ : m 
       (Matrix.of y.2 *ᵥ θ) with hbf
   have hbm : Measurable bf := by
     simp only [hbf]
-    exact measurable_mulVec (by fun_prop) (measurable_mulVec (by fun_prop) measurable_const)
+    exact Measurable.matrix_mulVec (by fun_prop) (Measurable.matrix_mulVec (by fun_prop)
+        measurable_const)
   have hquad := conditional_quadForm_chebyshev μX n n₀ P hPs hPm
     (fun _ => (1 : Matrix (Fin n₀) (Fin n₀) ℝ)) measurable_const bf bf hbm hbm hε₆
   have hlin := conditional_linearForm_chebyshev μX n n₀ P hPs hPm (fun _ => θ) measurable_const

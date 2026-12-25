@@ -610,6 +610,8 @@ convergence of the denoisers lets $f^n_k$ be replaced by $f_k$ in every average.
   \lean{ProbabilityTheory.rectAmpField,
         ProbabilityTheory.rectAmpStateEvolution,
         ProbabilityTheory.IsAmpDenoiser,
+        ProbabilityTheory.IsAmpSideDenoiser,
+        ProbabilityTheory.IsAmpDenoiser.isAmpSideDenoiser,
         ProbabilityTheory.rectAmpChainField_eq,
         ProbabilityTheory.measurePreserving_rectAmpData,
         ProbabilityTheory.tendsto_measureReal_rectAmpField_fst,
@@ -631,6 +633,9 @@ u^{k+1}=\frac{Wg^v_k(v^k)}{\sqrt n}-\Big(\frac1n\sum_jg^{v\prime}_k(v^k_j)\Big)g
 v^{k+1}=\frac{W^Tg^u_k(u^k)}{\sqrt n}-\Big(\frac1n\sum_ig^{u\prime}_k(u^k_i)\Big)g^v_{k-1}(v^{k-1}),
 \]
 with no second term for $k=0$, where the denoisers have bounded Lipschitz derivatives and need not be bounded.
+More generally each denoiser may also read the signal entry of its coordinate, $g^u_k(u_{*i},u^k_i)$ and
+$g^v_k(v_{*j},v^k_j)$, with the same constants for all entries, jointly measurable and bounded at $0$; in the
+formulas below $g^u_k(\cdot)$ then reads $g^u_k(U,\cdot)$ and $g^v_k(\cdot)$ reads $g^v_k(V,\cdot)$.
 If $n\to\infty$ and $m/n\to\alpha>0$, then for $\psi$ pseudo-Lipschitz of order $2$,
 \[
 |\psi(x,s)|\le C(1+|x|^2),\qquad |\psi(x,s)-\psi(x',s)|\le L(1+|x|+|x'|)\,|x-x'|,

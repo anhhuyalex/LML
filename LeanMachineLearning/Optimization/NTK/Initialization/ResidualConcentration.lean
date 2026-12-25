@@ -55,9 +55,9 @@ variable {Z : Type*} [MeasurableSpace Z] {n m : ℕ}
 lemma measurable_gramProjector {Φ : Z → Matrix (Fin n) (Fin m) ℝ} (hΦ : Measurable Φ) :
     Measurable fun z => gramProjector (Φ z) := by
   simp only [gramProjector_def]
-  have hT : Measurable fun z => (Φ z)ᵀ := measurable_matrix_transpose hΦ
-  exact measurable_matrix_mul (measurable_matrix_mul hΦ
-    (Matrix.measurable_nonsing_inv.comp (measurable_matrix_mul hT hΦ))) hT
+  have hT : Measurable fun z => (Φ z)ᵀ := Measurable.matrix_transpose hΦ
+  exact Measurable.matrix_mul (Measurable.matrix_mul hΦ
+    (Matrix.measurable_nonsing_inv.comp (Measurable.matrix_mul hT hΦ))) hT
 
 /-- `u` evaluated at the projected weight `V P` and the past: the argument of the conditional
 Chebyshev bounds. -/
@@ -78,7 +78,7 @@ lemma measurable_atProj {Φ : Z → Matrix (Fin n) (Fin m) ℝ} (hΦ : Measurabl
     {u : Matrix (Fin n) (Fin n) ℝ × Z → Fin n → ℝ} (hu : Measurable u) :
     Measurable (atProj Φ u) := by
   refine hu.comp (Measurable.prodMk ?_ measurable_fst)
-  exact measurable_matrix_mul measurable_snd
+  exact Measurable.matrix_mul measurable_snd
     ((measurable_gramProjector hΦ).comp measurable_fst)
 
 /-- **Conditional Chebyshev squeeze.** Let `Ψ n` map `μ` to `κ n`. If `κ n (S n)` is at most
@@ -148,7 +148,7 @@ theorem tendsto_residualQuadForm (μ : Measure Ω) [IsProbabilityMeasure μ] (ρ
       (measurable_const.mul (Measurable.dotProduct hau hau))).mul
       (measurable_const.mul (Measurable.dotProduct hav hav))).mul
       (measurable_const.mul (Finset.measurable_sum _ fun k _ => Finset.measurable_sum _ fun l _ =>
-        (measurable_matrix_entry ((hA n).comp measurable_fst) k l).pow_const 2))) _
+        (((hA n).comp measurable_fst).eval_matrix (i := k) (j := l)).pow_const 2))) _
   · have hu0 := inv_natCast_mul_dotProduct_self_nonneg n (atProj (Φ n) (u n) (Ψ n ω))
     have hv0 := inv_natCast_mul_dotProduct_self_nonneg n (atProj (Φ n) (v n) (Ψ n ω))
     have hA0 : 0 ≤ (n : ℝ)⁻¹ * ∑ k, ∑ l, A n (Ψ n ω).1 k l ^ 2 := by positivity

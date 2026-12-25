@@ -131,6 +131,11 @@ The right side does not depend on $s$ and is integrable, because a Gaussian vect
 \]
 Summing over $l$ and inserting Step~3 gives the formula.
 Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/Covariance.lean}.
+
+\emph{In the Lean code} this is not a separate integration by parts.  The law of $(X,Y)$ is that of
+$B\xi$ for a standard Gaussian vector $\xi$, so $Z_s$ has the law of $A(s)\xi$ with
+$A(s)=[\cos s\,I\mid\sin s\,I]B$, and the formula is Price's theorem
+(Theorem~\ref{thm:inference-lo:price}) for this family.
 \end{proof}
 
 \begin{theorem}[Slepian's lemma]\label{thm:sg-tal:slepian}

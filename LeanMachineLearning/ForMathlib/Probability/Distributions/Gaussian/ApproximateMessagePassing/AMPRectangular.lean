@@ -28,7 +28,8 @@ denoiser at time `τ` reads the iterate at time `τ - 1`.
 * `ProbabilityTheory.tendsto_measureReal_rectAmpField_fst`,
   `ProbabilityTheory.tendsto_measureReal_rectAmpField_snd`: state evolution for `u^k` and `v^k`.
 
-The denoisers have bounded Lipschitz derivatives and need not be bounded, and the test functions
+The denoisers may depend on the signal entry of their coordinate. They have bounded Lipschitz
+derivatives in the iterate (`IsAmpSideDenoiser`) and need not be bounded, and the test functions
 are pseudo-Lipschitz of order `2`. The signals are bounded.
 
 ## References
@@ -54,7 +55,7 @@ namespace ProbabilityTheory
 section Limit
 
 variable {μu μv : Measure ℝ} [IsProbabilityMeasure μu] [IsProbabilityMeasure μv]
-  {lam α R : ℝ} {gu gv gu' gv' : ℕ → ℝ → ℝ} {L M : ℕ → ℝ≥0}
+  {lam α R : ℝ} {gu gv gu' gv' : ℕ → ℝ → ℝ → ℝ} {B L M : ℕ → ℝ≥0}
 
 local notation "ν̄" => ∑ a : Bool,
   (bif a then Real.toNNReal (α / (1 + α)) else Real.toNNReal (1 / (1 + α))) •
@@ -63,18 +64,28 @@ local notation "ν̄" => ∑ a : Bool,
 local notation "𝐫[" n ", " m "]" =>
   (Fintype.card (n ⊕ m) : ℝ) / Fintype.card n
 
-/-- A Lipschitz function of an affine function of a bounded variable and a square integrable one is
-square integrable. -/
-private theorem memLp_denoiser {g : ℝ → ℝ} {K : ℝ≥0} (hg : LipschitzWith K g) {ρ : Measure ℝ}
-    [IsProbabilityMeasure ρ] (hρ : ∀ᵐ x ∂ρ, |x| ≤ R) {Z : Type*} [MeasurableSpace Z]
-    {γ : Measure Z} [IsProbabilityMeasure γ] {w : Z → ℝ} (hw : MemLp w 2 γ) (m c : ℝ) :
-    MemLp (fun q : ℝ × Z => g (m * q.1 + c * w q.2)) 2 (ρ.prod γ) := by
+/-- A denoiser with side information, applied to an affine function of a bounded variable and a
+square integrable one, is square integrable. -/
+private theorem memLp_denoiser {g : ℝ → ℝ → ℝ} {C K : ℝ≥0}
+    (hgm : Measurable fun p : ℝ × ℝ => g p.1 p.2) (h0 : ∀ s, |g s 0| ≤ C)
+    (hg : ∀ s, LipschitzWith K (g s)) {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+    (hρ : ∀ᵐ x ∂ρ, |x| ≤ R) {Z : Type*} [MeasurableSpace Z] {γ : Measure Z}
+    [IsProbabilityMeasure γ] {w : Z → ℝ} (hw : MemLp w 2 γ) (m c : ℝ) :
+    MemLp (fun q : ℝ × Z => g q.1 (m * q.1 + c * w q.2)) 2 (ρ.prod γ) := by
   have h1 : MemLp (fun q : ℝ × Z => q.1) 2 (ρ.prod γ) :=
     MemLp.of_bound measurable_fst.aestronglyMeasurable R
       (Measure.quasiMeasurePreserving_fst.ae hρ)
   have h2 : MemLp (fun q : ℝ × Z => m * q.1 + c * w q.2) 2 (ρ.prod γ) :=
     (h1.const_mul m).add ((hw.comp_snd ρ).const_mul c)
-  exact hg.memLp_comp_of_isFiniteMeasure h2
+  refine ((memLp_const (C : ℝ)).add (h2.norm.const_mul (K : ℝ))).of_le
+    (hgm.comp_aemeasurable (measurable_fst.aemeasurable.prodMk
+      h2.aestronglyMeasurable.aemeasurable)).aestronglyMeasurable (ae_of_all _ fun q => ?_)
+  have hd := (hg q.1).dist_le_mul (m * q.1 + c * w q.2) 0
+  rw [Real.dist_eq, dist_zero_right] at hd
+  refine le_trans ?_ (le_abs_self _)
+  have := abs_sub_abs_le_abs_sub (g q.1 (m * q.1 + c * w q.2)) (g q.1 0)
+  simp only [Pi.add_apply, Real.norm_eq_abs] at hd ⊢
+  linarith [h0 q.1]
 
 /-- A coordinate of a Gaussian vector is square integrable. -/
 private theorem memLp_coord_multivariateGaussian {A : Type*} [Fintype A] [DecidableEq A]
@@ -122,15 +133,15 @@ private theorem chain_recursion (hα : 0 ≤ α) {c a : Bool} {k : ℕ} (ha : xo
       √(α / (1 + α) * (∫ q, F ((true, q.1), q.2) ^ 2 ∂μv.prod (gaussianReal 0 1)) +
         1 / (1 + α) * ∫ q, F ((false, q.1), q.2) ^ 2 ∂μu.prod (gaussianReal 0 1))) =
       bif !a then
-        (√lam * ∫ q, q.1 * gu k ((rectAmpStateEvolution μu μv lam α gu gv k).1.1 * q.1 +
+        (√lam * ∫ q, q.1 * gu k q.1 ((rectAmpStateEvolution μu μv lam α gu gv k).1.1 * q.1 +
             (rectAmpStateEvolution μu μv lam α gu gv k).1.2 * q.2) ∂μu.prod (gaussianReal 0 1),
-          √(∫ q, gu k ((rectAmpStateEvolution μu μv lam α gu gv k).1.1 * q.1 +
+          √(∫ q, gu k q.1 ((rectAmpStateEvolution μu μv lam α gu gv k).1.1 * q.1 +
             (rectAmpStateEvolution μu μv lam α gu gv k).1.2 * q.2) ^ 2
               ∂μu.prod (gaussianReal 0 1)))
       else
-        (√lam * α * ∫ q, q.1 * gv k ((rectAmpStateEvolution μu μv lam α gu gv k).2.1 * q.1 +
+        (√lam * α * ∫ q, q.1 * gv k q.1 ((rectAmpStateEvolution μu μv lam α gu gv k).2.1 * q.1 +
             (rectAmpStateEvolution μu μv lam α gu gv k).2.2 * q.2) ∂μv.prod (gaussianReal 0 1),
-          √(α * ∫ q, gv k ((rectAmpStateEvolution μu μv lam α gu gv k).2.1 * q.1 +
+          √(α * ∫ q, gv k q.1 ((rectAmpStateEvolution μu μv lam α gu gv k).2.1 * q.1 +
             (rectAmpStateEvolution μu μv lam α gu gv k).2.2 * q.2) ^ 2
               ∂μv.prod (gaussianReal 0 1))) := by
   have h1 : (0 : ℝ) < 1 + α := by positivity
@@ -176,7 +187,8 @@ private theorem chainDenoiser_mul {c c' b : Bool} {k l : ℕ} (hk : xor c k.bodd
     √(1 + α) * rectAmpChainDenoiser gu gv c k s x *
         (√(1 + α) * rectAmpChainDenoiser gu gv c' l s y) =
       if s.1 = b then √(1 + α) * √(1 + α) *
-        ((bif b then gv k x else gu k x) * (bif b then gv l y else gu l y)) else 0 := by
+        ((bif b then gv k s.2 x else gu k s.2 x) *
+          (bif b then gv l s.2 y else gu l s.2 y)) else 0 := by
   rw [hk, hl]
   split_ifs with h
   · rw [h]
@@ -185,37 +197,46 @@ private theorem chainDenoiser_mul {c c' b : Bool} {k l : ℕ} (hk : xor c k.bodd
 
 /-- The integral of one step of the covariance recursion, evaluated on the active block. -/
 private theorem covariance_recursion (hα : 0 ≤ α) (hμu : ∀ᵐ x ∂μu, |x| ≤ R)
-    (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' L M)
-    (hv : IsAmpDenoiser gv gv' L M) {c c' a : Bool} {k l : ℕ} (hk : xor c k.bodd = !a)
+    (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) {c c' a : Bool} {k l : ℕ} (hk : xor c k.bodd = !a)
     (hl : xor c' l.bodd = !a) (m m' : ℝ) (S : Matrix (Fin 2) (Fin 2) ℝ) :
     ∫ q, √(1 + α) * rectAmpChainDenoiser gu gv c k q.1 (m * q.1.2 + q.2 0) *
         (√(1 + α) * rectAmpChainDenoiser gu gv c' l q.1 (m' * q.1.2 + q.2 1))
         ∂(ν̄).prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S) =
-      bif a then ∫ q, gu k (m * q.1 + q.2 0) * gu l (m' * q.1 + q.2 1)
+      bif a then ∫ q, gu k q.1 (m * q.1 + q.2 0) * gu l q.1 (m' * q.1 + q.2 1)
         ∂μu.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S)
-      else α * ∫ q, gv k (m * q.1 + q.2 0) * gv l (m' * q.1 + q.2 1)
+      else α * ∫ q, gv k q.1 (m * q.1 + q.2 0) * gv l q.1 (m' * q.1 + q.2 1)
         ∂μv.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S) := by
   have h1 : (0 : ℝ) < 1 + α := by positivity
   have hs := Real.mul_self_sqrt h1.le
   set γ := multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S
   set Φ : ℝ × EuclideanSpace ℝ (Fin 2) → ℝ := fun q =>
-    (bif !a then gv k (m * q.1 + q.2 0) else gu k (m * q.1 + q.2 0)) *
-      (bif !a then gv l (m' * q.1 + q.2 1) else gu l (m' * q.1 + q.2 1)) with hΦ
-  have hg (b : Bool) (j : ℕ) : Measurable fun x => bif b then gv j x else gu j x := by
+    (bif !a then gv k q.1 (m * q.1 + q.2 0) else gu k q.1 (m * q.1 + q.2 0)) *
+      (bif !a then gv l q.1 (m' * q.1 + q.2 1) else gu l q.1 (m' * q.1 + q.2 1)) with hΦ
+  have hg (b : Bool) (j : ℕ) :
+      Measurable fun p : ℝ × ℝ => bif b then gv j p.1 p.2 else gu j p.1 p.2 := by
     cases b
     exacts [hu.measurable j, hv.measurable j]
-  have hΦm : Measurable Φ := ((hg _ k).comp (by fun_prop)).mul ((hg _ l).comp (by fun_prop))
+  have hΦm : Measurable Φ :=
+    ((hg _ k).comp (by fun_prop : Measurable fun q : ℝ × EuclideanSpace ℝ (Fin 2) =>
+      (q.1, m * q.1 + q.2 0))).mul
+    ((hg _ l).comp (by fun_prop : Measurable fun q : ℝ × EuclideanSpace ℝ (Fin 2) =>
+      (q.1, m' * q.1 + q.2 1)))
   have hΦi : Integrable (fun q => (1 + α) * Φ q) ((bif !a then μv else μu).prod γ) := by
     have : IsProbabilityMeasure (bif !a then μv else μu) := by cases a <;> assumption
     have hR' : ∀ᵐ x ∂(bif !a then μv else μu), |x| ≤ R := by cases a <;> assumption
-    have hgL (b : Bool) (j : ℕ) : LipschitzWith (L j) fun x => bif b then gv j x else gu j x := by
+    have hgL (b : Bool) (j : ℕ) (s : ℝ) :
+        LipschitzWith (L j) fun x => bif b then gv j s x else gu j s x := by
       cases b
-      exacts [hu.lipschitzWith j, hv.lipschitzWith j]
+      exacts [(hu.isAmpDenoiser s).lipschitzWith j, (hv.isAmpDenoiser s).lipschitzWith j]
+    have hg0 (b : Bool) (j : ℕ) (s : ℝ) : |bif b then gv j s 0 else gu j s 0| ≤ B j := by
+      cases b
+      exacts [hu.abs_zero_le j s, hv.abs_zero_le j s]
     have h (j : ℕ) (m : ℝ) (i : Fin 2) : MemLp (fun q : ℝ × EuclideanSpace ℝ (Fin 2) =>
-        bif !a then gv j (m * q.1 + q.2 i) else gu j (m * q.1 + q.2 i)) 2
+        bif !a then gv j q.1 (m * q.1 + q.2 i) else gu j q.1 (m * q.1 + q.2 i)) 2
           ((bif !a then μv else μu).prod γ) := by
-      refine (memLp_denoiser (hgL (!a) j) hR' (memLp_coord_multivariateGaussian S i) m 1).ae_eq
-        (ae_of_all _ fun q => ?_)
+      refine (memLp_denoiser (hg (!a) j) (hg0 (!a) j) (hgL (!a) j) hR'
+        (memLp_coord_multivariateGaussian S i) m 1).ae_eq (ae_of_all _ fun q => ?_)
       simp only [one_mul]
     exact ((h k m 0).integrable_mul (h l m' 1)).const_mul _
   simp only [chainDenoiser_mul hk hl, hs]
@@ -243,8 +264,8 @@ local notation "𝐂[" s ", " t "]" =>
 /-- State evolution of the joint iteration at the time of step `k` of the chain `c` is the state
 evolution of the rectangular iteration on the block that is active. -/
 private theorem ampStateEvolution_joint (hα : 0 ≤ α) (hμu : ∀ᵐ x ∂μu, |x| ≤ R)
-    (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' L M)
-    (hv : IsAmpDenoiser gv gv' L M) (c : Bool) (k : ℕ) :
+    (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) (c : Bool) (k : ℕ) :
     𝐒[2 * k + c.toNat - 1] =
       bif xor c k.bodd then (rectAmpStateEvolution μu μv lam α gu gv k).2
       else (rectAmpStateEvolution μu μv lam α gu gv k).1 := by
@@ -267,9 +288,17 @@ private theorem ampStateEvolution_joint (hα : 0 ≤ α) (hμu : ∀ᵐ x ∂μu
         ((bif a' then μv else μu).prod (gaussianReal 0 1)) := by
       have : IsProbabilityMeasure (bif a' then μv else μu) := by cases a' <;> assumption
       have hR' : ∀ᵐ x ∂(bif a' then μv else μu), |x| ≤ R := by cases a' <;> assumption
-      exact (memLp_denoiser
-        ((isAmpDenoiser_rectAmpChain hu hv c (a', 0)).lipschitzWith k) hR'
+      have hch (s : ℝ) := isAmpDenoiser_rectAmpChain c (a', s) (hu.isAmpDenoiser s)
+        (hv.isAmpDenoiser s)
+      refine (memLp_denoiser (g := fun s x => rectAmpChainDenoiser gu gv c k (a', s) x)
+        (C := B k) (K := L k) ?_ (fun s => ?_) (fun s => (hch s).lipschitzWith k) hR'
         (memLp_id_gaussianReal 2) e.1 e.2).const_mul _
+      · exact (measurable_rectAmpChainDenoiser hu.measurable hv.measurable c k).comp
+          (by fun_prop : Measurable fun p : ℝ × ℝ => (p.2, (a', p.1)))
+      · split_ifs
+        · cases a'
+          exacts [hu.abs_zero_le k s, hv.abs_zero_le k s]
+        · simp
     have hmean := integral_mixture_prod (μu := μu) (μv := μv) hα (γ := gaussianReal 0 1)
       (F := fun p => p.1.2 * F p) ((by fun_prop : Measurable fun p : (Bool × ℝ) × ℝ =>
         p.1.2).mul hFm) fun a' => by
@@ -291,8 +320,8 @@ private theorem ampStateEvolution_joint (hα : 0 ≤ α) (hμu : ∀ᵐ x ∂μu
 /-- The covariances of the joint iteration between two times of the same block are those of the
 rectangular iteration. -/
 private theorem ampCovariance_joint (hα : 0 ≤ α) (hμu : ∀ᵐ x ∂μu, |x| ≤ R)
-    (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' L M)
-    (hv : IsAmpDenoiser gv gv' L M) (k l : ℕ) (a : Bool) :
+    (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) (k l : ℕ) (a : Bool) :
     𝐂[2 * k + (xor a k.bodd).toNat - 1, 2 * l + (xor a l.bodd).toNat - 1] =
       bif a then (rectAmpCovariance μu μv lam α gu gv k l).2
       else (rectAmpCovariance μu μv lam α gu gv k l).1 := by
@@ -352,17 +381,15 @@ private theorem tendsto_card_block_ratio (hα : 0 < α) {ι κ : ℕ → Type*} 
 
 omit [IsProbabilityMeasure μu] [IsProbabilityMeasure μv] in
 /-- The joint denoisers at zero. -/
-private theorem abs_joint_zero_le (α : ℝ) (gu gv : ℕ → ℝ → ℝ) (τ : ℕ) (s : Bool × ℝ) :
-    |√(1 + α) * rectAmpDenoiser gu gv τ s 0| ≤
-      (‖√(1 + α)‖₊ * (‖gu (τ / 2) 0‖₊ + ‖gv (τ / 2) 0‖₊) : ℝ≥0) := by
-  rw [abs_mul, NNReal.coe_mul, NNReal.coe_add, coe_nnNorm, coe_nnNorm, coe_nnNorm,
-    Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs]
+private theorem abs_joint_zero_le (α : ℝ) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) (τ : ℕ) (s : Bool × ℝ) :
+    |√(1 + α) * rectAmpDenoiser gu gv τ s 0| ≤ (‖√(1 + α)‖₊ * B (τ / 2) : ℝ≥0) := by
+  rw [abs_mul, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
   split_ifs
   · cases s.1
-    exacts [le_add_of_nonneg_right (abs_nonneg _), le_add_of_nonneg_left (abs_nonneg _)]
-  · rw [abs_zero]
-    positivity
+    exacts [hu.abs_zero_le _ _, hv.abs_zero_le _ _]
+  · simp
 
 /-- The joint denoisers, multiplied by factors `√r / √(1 + α) → 1`, satisfy state evolution on
 the symmetric iteration, for any bounded version `σ` of the signal. -/
@@ -370,7 +397,7 @@ private theorem tendsto_measureReal_rectAmpSymmetric (hα : 0 < α)
     {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)] [∀ N, Fintype (κ N)]
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hu : IsAmpDenoiser gu gu' L M) (hv : IsAmpDenoiser gv gv' L M)
+    (hu : IsAmpSideDenoiser gu gu' B L M) (hv : IsAmpSideDenoiser gv gv' B L M)
     {σ : Bool × ℝ → ℝ} (hσ : Measurable σ) (hσR : ∀ s, |σ s| ≤ |R|)
     {A : Type*} [Fintype A] [DecidableEq A] (τ : A → ℕ) {ψ : (A → ℝ) × (Bool × ℝ) → ℝ}
     (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
@@ -405,7 +432,8 @@ private theorem tendsto_measureReal_rectAmpSymmetric (hα : 0 < α)
     have h := hr.sqrt.div_const √(1 + α)
     rwa [div_self (Real.sqrt_ne_zero'.2 (by positivity))] at h
   have := isProbabilityMeasure_rectAmpBlockLaw μu μv
-  have h (τ : ℕ) (s : Bool × ℝ) := isAmpDenoiser_rectAmpChain hu hv τ.bodd s
+  have h (τ : ℕ) (s : Bool × ℝ) := isAmpDenoiser_rectAmpChain τ.bodd s (hu.isAmpDenoiser s.2)
+    (hv.isAmpDenoiser s.2)
   exact tendsto_measureReal_ampDelayField_goeAction_joint_of_lipschitz
     (ν := fun a => rectAmpBlockLaw μu μv a) (σ := σ)
     (R := |R|) (J := Bool) (ι := fun N => ι N ⊕ κ N) (b := fun _ => Sum.isRight)
@@ -416,11 +444,11 @@ private theorem tendsto_measureReal_rectAmpSymmetric (hα : 0 < α)
       cases j
       exacts [hn, hm])
     (tendsto_card_block_ratio hα hnpos hmn) (f := 𝐅[gu, gv]) (f' := 𝐅[gu', gv'])
-    (C := fun τ => ‖√(1 + α)‖₊ * (‖gu (τ / 2) 0‖₊ + ‖gv (τ / 2) 0‖₊))
+    (C := fun τ => ‖√(1 + α)‖₊ * B (τ / 2))
     (L := fun τ => ‖√(1 + α)‖₊ * L (τ / 2)) (M := fun τ => ‖√(1 + α)‖₊ * M (τ / 2))
     (fun τ => (measurable_rectAmpChainDenoiser hu.measurable hv.measurable τ.bodd
       (τ / 2)).const_mul _)
-    (abs_joint_zero_le α gu gv)
+    (abs_joint_zero_le α hu hv)
     (fun τ s x => ((h τ s).hasDerivAt (τ / 2) x).const_mul _)
     (fun τ s x => by
       rw [abs_mul, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs]
@@ -479,7 +507,7 @@ private theorem measurableSet_le_abs_average {Ω A δ : Type*} [MeasurableSpace 
 
 omit [IsProbabilityMeasure μu] [IsProbabilityMeasure μv] in
 /-- Removing and restoring the normalisation of `n + m` coordinates. -/
-private theorem rectAmp_denoiser_rescale (hα : 0 ≤ α) (g g' : ℕ → ℝ → ℝ) (r : ℝ) (τ : ℕ)
+private theorem rectAmp_denoiser_rescale (hα : 0 ≤ α) (g g' : ℕ → ℝ → ℝ → ℝ) (r : ℝ) (τ : ℕ)
     (s : Bool × ℝ) (x : ℝ) :
     √r / √(1 + α) * (√(1 + α) * rectAmpDenoiser g g' τ s x) =
       √r * rectAmpDenoiser g g' τ s x := by
@@ -503,7 +531,8 @@ private theorem integral_rectAmp_test (hα : 0 ≤ α) (hμu : ∀ᵐ x ∂μu, 
       ψ (fun j => m j * p.1 + p.2 j, p.1) := hψm.comp (by fun_prop)
   have h (j : A) : MemLp (fun p : ℝ × EuclideanSpace ℝ A => m j * p.1 + p.2 j) 2
       ((bif a then μv else μu).prod (multivariateGaussian 0 S)) := by
-    simpa using memLp_denoiser LipschitzWith.id hR (memLp_coord_multivariateGaussian S j) (m j) 1
+    simpa using memLp_denoiser (g := fun _ x => x) (C := 0) (K := 1) measurable_snd (by simp)
+      (fun _ => LipschitzWith.id) hR (memLp_coord_multivariateGaussian S j) (m j) 1
   have hΦi : Integrable (fun p : ℝ × EuclideanSpace ℝ A => ψ (fun j => m j * p.1 + p.2 j, p.1))
       ((bif a then μv else μu).prod (multivariateGaussian 0 S)) := by
     refine Integrable.mono' (((integrable_const 1).add (integrable_finsetSum univ fun j _ =>
@@ -521,8 +550,8 @@ private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α)
     [∀ N, Fintype (κ N)]
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' L M)
-    (hv : IsAmpDenoiser gv gv' L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
+    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
     (a : Bool) {ψ : (A → ℝ) × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
     (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + ∑ j, x j ^ 2)) {Lψ : ℝ≥0}
     (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖) {ε : ℝ}
@@ -590,8 +619,8 @@ private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α)
     [∀ N, Fintype (κ N)]
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' L M)
-    (hv : IsAmpDenoiser gv gv' L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
+    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
     (a : Bool) {δ : ℕ → Type*} [∀ N, Fintype (δ N)]
     (hd : ∀ N, Fintype.card (δ N) = bif a then Fintype.card (κ N) else Fintype.card (ι N))
     (e : ∀ N, δ N → ι N ⊕ κ N)
@@ -679,8 +708,8 @@ theorem tendsto_measureReal_rectAmpField_fst_joint (hα : 0 < α)
     [∀ N, Fintype (κ N)]
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' L M)
-    (hv : IsAmpDenoiser gv gv' L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
+    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
     {ψ : (A → ℝ) × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
     (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + ∑ j, x j ^ 2)) {Lψ : ℝ≥0}
     (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖) {ε : ℝ}
@@ -694,8 +723,8 @@ theorem tendsto_measureReal_rectAmpField_fst_joint (hα : 0 < α)
         ∫ q, ψ (fun j => (rectAmpStateEvolution μu μv lam α gu gv (k j)).1.1 * q.1 + q.2 j, q.1)
           ∂μu.prod (multivariateGaussian 0 (Matrix.of fun j j' =>
             (rectAmpCovariance μu μv lam α gu gv (k j) (k j')).1))|}) atTop (𝓝 0) := by
-  have hu' (k) : Measurable (gu' k) := (hu.lipschitzWith_deriv k).continuous.measurable
-  have hv' (k) : Measurable (gv' k) := (hv.lipschitzWith_deriv k).continuous.measurable
+  have hu' := hu.measurable_deriv
+  have hv' := hv.measurable_deriv
   refine tendsto_measureReal_rectAmp_block (a := false) (δ := ι) (gu' := gu') (gv' := gv') hα hn hmn
     hμu hμv hu hv k (fun _ => rfl) (fun _ => Sum.inl)
     (fun N F => by simp [Fintype.sum_sum_type])
@@ -719,8 +748,8 @@ theorem tendsto_measureReal_rectAmpField_snd_joint (hα : 0 < α)
     [∀ N, Fintype (κ N)]
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' L M)
-    (hv : IsAmpDenoiser gv gv' L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
+    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
     {ψ : (A → ℝ) × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
     (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + ∑ j, x j ^ 2)) {Lψ : ℝ≥0}
     (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖) {ε : ℝ}
@@ -734,8 +763,8 @@ theorem tendsto_measureReal_rectAmpField_snd_joint (hα : 0 < α)
         ∫ q, ψ (fun j => (rectAmpStateEvolution μu μv lam α gu gv (k j)).2.1 * q.1 + q.2 j, q.1)
           ∂μv.prod (multivariateGaussian 0 (Matrix.of fun j j' =>
             (rectAmpCovariance μu μv lam α gu gv (k j) (k j')).2))|}) atTop (𝓝 0) := by
-  have hu' (k) : Measurable (gu' k) := (hu.lipschitzWith_deriv k).continuous.measurable
-  have hv' (k) : Measurable (gv' k) := (hv.lipschitzWith_deriv k).continuous.measurable
+  have hu' := hu.measurable_deriv
+  have hv' := hv.measurable_deriv
   refine tendsto_measureReal_rectAmp_block (a := true) (δ := κ) (gu' := gu') (gv' := gv') hα hn hmn
     hμu hμv hu hv k (fun _ => rfl) (fun _ => Sum.inr)
     (fun N F => by simp [Fintype.sum_sum_type])
@@ -750,7 +779,7 @@ theorem tendsto_measureReal_rectAmpField_snd_joint (hα : 0 < α)
       (gu' := gu') (gv' := gv') (G := G) (by simpa using hN) hy (k j)).2 (by simp) i
 
 /-- A pseudo-Lipschitz function of one variable, read as a function of a one point family. -/
-private theorem pseudoLipschitz_unit {ψ : ℝ × ℝ → ℝ} {Lψ : ℝ≥0}
+theorem pseudoLipschitz_unit {ψ : ℝ × ℝ → ℝ} {Lψ : ℝ≥0}
     (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + |x| + |x'|) * |x - x'|)
     (x x' : Unit → ℝ) (v : ℝ) :
     |ψ (x (), v) - ψ (x' (), v)| ≤ Lψ * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖ := by
@@ -768,8 +797,8 @@ theorem tendsto_measureReal_rectAmpField_fst (hα : 0 < α)
     [∀ N, Fintype (κ N)]
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' L M)
-    (hv : IsAmpDenoiser gv gv' L M) (k : ℕ) {ψ : ℝ × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ}
+    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) (k : ℕ) {ψ : ℝ × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ}
     (hC : 0 ≤ Cψ) (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + x ^ 2)) {Lψ : ℝ≥0}
     (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + |x| + |x'|) * |x - x'|)
     {ε : ℝ} (hε : 0 < ε) :
@@ -802,8 +831,8 @@ theorem tendsto_measureReal_rectAmpField_snd (hα : 0 < α)
     [∀ N, Fintype (κ N)]
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' L M)
-    (hv : IsAmpDenoiser gv gv' L M) (k : ℕ) {ψ : ℝ × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ}
+    (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpSideDenoiser gu gu' B L M)
+    (hv : IsAmpSideDenoiser gv gv' B L M) (k : ℕ) {ψ : ℝ × ℝ → ℝ} (hψm : Measurable ψ) {Cψ : ℝ}
     (hC : 0 ≤ Cψ) (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + x ^ 2)) {Lψ : ℝ≥0}
     (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + |x| + |x'|) * |x - x'|)
     {ε : ℝ} (hε : 0 < ε) :

@@ -294,7 +294,7 @@ private theorem tendsto_measure_ambientRisk_deviation_of_forall
     (measurePreserving_snd (μ := μX) (ν := μS)).quasiMeasurePreserving.ae
       (ae_isUnit_det_mul_transpose_gaussianMatrix (hn0n k).le)
   have hmT : Measurable fun a : Fin (mm k) → Fin (n0 k) → ℝ =>
-      ((Matrix.of a)ᵀ * Matrix.of a)⁻¹.trace := measurable_matrix_trace (by fun_prop)
+      ((Matrix.of a)ᵀ * Matrix.of a)⁻¹.trace := Measurable.matrix_trace (by fun_prop)
   calc (μX.prod μS) {x | ε ≤ |conditionalRisk σ_sq (θ k) (Matrix.of x.1) (Matrix.of x.2) -
           σ_sq * c|}
       ≤ (μX.prod μS) (Prod.fst ⁻¹' {a | η ≤ |((Matrix.of a)ᵀ * Matrix.of a)⁻¹.trace - c|}) := by

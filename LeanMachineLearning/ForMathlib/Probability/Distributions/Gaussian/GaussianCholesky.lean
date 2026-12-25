@@ -24,6 +24,9 @@ is measurable in `A` (`Matrix.measurable_cholInf`).
 
 * `ProbabilityTheory.map_inner_eq_of_gram_eq`: linear forms of standard Gaussian vectors with
   the same Gram matrix have the same law; `map_dotProduct_eq_of_gram_eq` is the coordinate case.
+* `ProbabilityTheory.map_mul_pi_pi_gaussianReal_eq_of_gram_eq`: the law of `Z A`, `Z` a standard
+  Gaussian matrix, depends only on `Aᵀ A`, and `map_mul_pi_gaussianReal_eq_of_gram_eq` for a family
+  of independent such matrices (the mechanism of Lemma 12.2.1 of Zavatone-Veth's thesis).
 * `ProbabilityTheory.map_cholInf_comp_equiv`: the law of the Gaussian sequence with covariance
   `A` composed with a permutation `e` of the coordinates is the law of the sequence with
   covariance `(A (e l) (e l'))`: the law depends on `A` only, not on the chosen factorization.
@@ -63,25 +66,27 @@ theorem map_inner_eq_of_gram_eq (a : I → E) (b : I → F)
     (fun _ => integral_strongDual_stdGaussian (innerSL ℝ _)) fun p q => by
       rw [integral_inner_mul_inner_stdGaussian, integral_inner_mul_inner_stdGaussian, h]
 
-/-- **Linear forms of i.i.d. Gaussians with the same Gram matrix have the same law.** -/
-theorem map_dotProduct_eq_of_gram_eq (a b : I → K → ℝ) (h : ∀ p q, a p ⬝ᵥ a q = b p ⬝ᵥ b q) :
+omit [Finite I] in
+private lemma map_dotProduct_eq_map_inner_stdGaussian {L : Type*} [Fintype L] (c : I → L → ℝ) :
+    (Measure.pi fun _ : L => gaussianReal 0 1).map (fun ζ p => c p ⬝ᵥ ζ) =
+      (stdGaussian (EuclideanSpace ℝ L)).map fun x p => inner ℝ (WithLp.toLp 2 (c p)) x := by
+  have hm : Measurable fun (ζ : L → ℝ) (p : I) => c p ⬝ᵥ ζ :=
+    measurable_pi_iff.2 fun p => by simp only [dotProduct]; fun_prop
+  rw [pi_gaussianReal_eq_map_stdGaussian, Measure.map_map hm (by fun_prop)]
+  congr 1
+  funext x p
+  simp [dotProduct, PiLp.inner_apply, mul_comm]
+
+/-- **Linear forms of i.i.d. Gaussians with the same Gram matrix have the same law,** even when
+the two numbers of Gaussians differ. -/
+theorem map_dotProduct_eq_of_gram_eq {K' : Type*} [Fintype K'] (a : I → K → ℝ) (b : I → K' → ℝ)
+    (h : ∀ p q, a p ⬝ᵥ a q = b p ⬝ᵥ b q) :
     (Measure.pi fun _ : K => gaussianReal 0 1).map (fun ζ p => a p ⬝ᵥ ζ) =
-      (Measure.pi fun _ : K => gaussianReal 0 1).map (fun ζ p => b p ⬝ᵥ ζ) := by
-  have hrep : ∀ c : I → K → ℝ,
-      (Measure.pi fun _ : K => gaussianReal 0 1).map (fun ζ p => c p ⬝ᵥ ζ) =
-        (stdGaussian (EuclideanSpace ℝ K)).map fun x p => inner ℝ (WithLp.toLp 2 (c p)) x := by
-    intro c
-    have hm : Measurable fun (ζ : K → ℝ) (p : I) => c p ⬝ᵥ ζ :=
-      measurable_pi_iff.2 fun p => by simp only [dotProduct]; fun_prop
-    rw [pi_gaussianReal_eq_map_stdGaussian, Measure.map_map hm (by fun_prop)]
-    congr 1
-    funext x p
-    simp [dotProduct, PiLp.inner_apply, mul_comm]
-  rw [hrep a, hrep b]
+      (Measure.pi fun _ : K' => gaussianReal 0 1).map (fun ζ p => b p ⬝ᵥ ζ) := by
+  rw [map_dotProduct_eq_map_inner_stdGaussian a, map_dotProduct_eq_map_inner_stdGaussian b]
   refine map_inner_eq_of_gram_eq _ _ fun p q => ?_
-  have e : ∀ c d : K → ℝ, inner ℝ (WithLp.toLp 2 c) (WithLp.toLp 2 d) = c ⬝ᵥ d := fun c d => by
-    simp [dotProduct, PiLp.inner_apply, mul_comm]
-  rw [e, e, h]
+  simp only [EuclideanSpace.inner_toLp_toLp, star_trivial]
+  rw [dotProduct_comm, h, dotProduct_comm]
 
 end Finite
 
@@ -174,5 +179,60 @@ theorem integrable_integral_cholInf_mul {A : ℕ → ℕ → ℝ}
     simp only [dotProduct]
     rw [Fin.sum_univ_eq_sum_range (fun j => cholInf A l j * cholInf A l' j) N]
     exact sum_cholInf_mul_eq hA l l' N (by omega)
+
+section MatrixMul
+
+private lemma measurable_of_mul {ρ L Q : Type*} [Fintype L] (C : Matrix L Q ℝ) :
+    Measurable fun (Z : ρ → L → ℝ) i q => (Matrix.of Z * C) i q := by
+  simp only [Matrix.mul_apply, Matrix.of_apply]
+  fun_prop
+
+private lemma map_mul_pi_pi_gaussianReal_eq_pi {ρ K Q : Type*} [Fintype ρ] [Fintype K]
+    (C : Matrix K Q ℝ) :
+    Measure.map (fun (Z : ρ → K → ℝ) i q => (Matrix.of Z * C) i q)
+        (Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) =
+      Measure.pi fun _ : ρ => Measure.map (fun (ζ : K → ℝ) q => C.transpose q ⬝ᵥ ζ)
+        (Measure.pi fun _ => gaussianReal 0 1) := by
+  have hmul : (fun (Z : ρ → K → ℝ) i q => (Matrix.of Z * C) i q) =
+      fun Z i => (fun (ζ : K → ℝ) q => C.transpose q ⬝ᵥ ζ) (Z i) := by
+    funext Z i q
+    exact dotProduct_comm _ _
+  have hm : Measurable fun (ζ : K → ℝ) q => C.transpose q ⬝ᵥ ζ := by
+    unfold dotProduct
+    fun_prop
+  rw [hmul]
+  exact Measure.pi_map_pi fun _ => hm.aemeasurable
+
+/-- **The law of `Z A` depends only on `Aᵀ A`**, for `Z` a standard Gaussian matrix. The two
+matrices may have different inner dimensions. -/
+theorem map_mul_pi_pi_gaussianReal_eq_of_gram_eq {ρ K K' Q : Type*} [Fintype ρ] [Fintype K]
+    [Fintype K'] [Finite Q] {A : Matrix K Q ℝ} {B : Matrix K' Q ℝ}
+    (h : A.transpose * A = B.transpose * B) :
+    Measure.map (fun (Z : ρ → K → ℝ) i q => (Matrix.of Z * A) i q)
+        (Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) =
+      Measure.map (fun (Z : ρ → K' → ℝ) i q => (Matrix.of Z * B) i q)
+        (Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) := by
+  rw [map_mul_pi_pi_gaussianReal_eq_pi A, map_mul_pi_pi_gaussianReal_eq_pi B,
+    map_dotProduct_eq_of_gram_eq A.transpose B.transpose fun p q => congrFun₂ h p q]
+
+/-- **Independent Gaussian matrices times fixed matrices**: the joint law of `(Z l A l)_l` depends
+only on the Gram matrices `(A l)ᵀ (A l)`. Any function of the products, such as the error of a
+deep random feature regression, therefore only sees these. -/
+theorem map_mul_pi_gaussianReal_eq_of_gram_eq {I : Type*} [Fintype I] {ρ K K' Q : I → Type*}
+    [∀ l, Fintype (ρ l)] [∀ l, Fintype (K l)] [∀ l, Fintype (K' l)] [∀ l, Finite (Q l)]
+    {A : ∀ l, Matrix (K l) (Q l) ℝ} {B : ∀ l, Matrix (K' l) (Q l) ℝ}
+    (h : ∀ l, (A l).transpose * A l = (B l).transpose * B l) :
+    Measure.map (fun (Z : ∀ l, ρ l → K l → ℝ) l i q => (Matrix.of (Z l) * A l) i q)
+        (Measure.pi fun _ => Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) =
+      Measure.map (fun (Z : ∀ l, ρ l → K' l → ℝ) l i q => (Matrix.of (Z l) * B l) i q)
+        (Measure.pi fun _ => Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) := by
+  refine (Measure.pi_map_pi (f := fun l (Z : ρ l → K l → ℝ) i q => (Matrix.of Z * A l) i q)
+    fun l => (measurable_of_mul (A l)).aemeasurable).trans ?_
+  refine Eq.trans ?_ (Measure.pi_map_pi (f := fun l (Z : ρ l → K' l → ℝ) i q => (Matrix.of Z *
+    B l) i q)
+    fun l => (measurable_of_mul (B l)).aemeasurable).symm
+  exact congrArg _ (funext fun l => map_mul_pi_pi_gaussianReal_eq_of_gram_eq (h l))
+
+end MatrixMul
 
 end ProbabilityTheory

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 
 /-!
 # The self-consistent equation of ridge regression
@@ -39,6 +40,10 @@ place of the solution.
   penalty there is a positive solution iff `α < μ (0, ∞)`.
 * `MeasureTheory.tendsto_ridge_selfConsistent_nhdsGT_zero`: the solution converges to the
   ridgeless one as `λ → 0`.
+* `MeasureTheory.integral_div_add_le_mean_div`, `MeasureTheory.le_one_sub_div_mul_mean`: Jensen
+  bounds in terms of the mean of a probability spectrum.
+* `MeasureTheory.inv_sub_one_le_of_integral_div_add_eq_inv`: structure in the weight spectrum
+  cannot lower the learning curve (Zavatone-Veth thesis, Lemma 12.4.1).
 * `MeasureTheory.ridge_selfConsistent_dirac_one_iff`: the isotropic case.
 
 ## References
@@ -235,6 +240,106 @@ theorem tendsto_ridge_selfConsistent_nhdsGT_zero (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
   refine (tendsto_effectiveRegularization_nhdsGT_zero (ξ := id) hμ hμi hα).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with lam hlam
   exact (ridge_selfConsistent_iff hμ hμi hα (le_of_lt hlam) (hν lam hlam)).1 (he lam hlam)
+
+/-- **Jensen bound on the effective dimension** (tangent line of the concave `s ↦ s / (s + ν)`):
+for a probability spectrum with mean `m`, `∫ s / (s + ν) ∂μ ≤ m / (m + ν)`. -/
+theorem integral_div_add_le_mean_div [IsProbabilityMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    (hi : Integrable id μ) (hν : 0 < ν) :
+    ∫ s, s / (s + ν) ∂μ ≤ (∫ s, s ∂μ) / ((∫ s, s ∂μ) + ν) := by
+  set m := ∫ s, s ∂μ with hm
+  have hm0 : 0 ≤ m := integral_nonneg_of_ae hμ
+  have hmν : 0 < m + ν := add_pos_of_nonneg_of_pos hm0 hν
+  have hsub : Integrable (fun s => s - m) μ := hi.sub (integrable_const m)
+  have htan : ∫ s, (m / (m + ν) + ν / (m + ν) ^ 2 * (s - m)) ∂μ = m / (m + ν) := by
+    have h0 : ∫ s, (s - m) ∂μ = 0 := by
+      rw [integral_sub (f := fun s => s) hi (integrable_const m), integral_const, probReal_univ,
+        one_smul, ← hm, sub_self]
+    rw [integral_add (integrable_const _) (hsub.const_mul _), integral_const_mul, h0, mul_zero,
+      add_zero, integral_const, probReal_univ, one_smul]
+  refine (integral_mono_ae (integrable_div_add_of_pos (ξ := id) hμ
+    (integrable_div_add_one hμ) hν) ((integrable_const _).add (hsub.const_mul _)) ?_).trans_eq htan
+  filter_upwards [hμ] with s hs
+  have hsν : 0 < s + ν := add_pos_of_nonneg_of_pos hs hν
+  have h : m / (m + ν) + ν / (m + ν) ^ 2 * (s - m) - s / (s + ν) =
+      ν * (s - m) ^ 2 / ((s + ν) * (m + ν) ^ 2) := by
+    field_simp
+    ring
+  exact sub_nonneg.1 (h ▸ by positivity)
+
+/-- **The effective regularisation is at most `(1 - p) / p` times the mean of the spectrum**, where
+`p` is the effective dimension (Zavatone-Veth thesis, Appendix G.2, with `p = 1 / α`). -/
+theorem le_one_sub_div_mul_mean [IsProbabilityMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    (hi : Integrable id μ) (hν : 0 < ν) {p : ℝ} (hp : 0 < p) (he : ∫ s, s / (s + ν) ∂μ = p) :
+    ν ≤ (1 - p) / p * ∫ s, s ∂μ := by
+  have h := he ▸ integral_div_add_le_mean_div hμ hi hν
+  have hmν : 0 < (∫ s, s ∂μ) + ν := add_pos_of_nonneg_of_pos (integral_nonneg_of_ae hμ) hν
+  rw [le_div_iff₀ hmν] at h
+  rw [div_mul_eq_mul_div, le_div_iff₀ hp]
+  linarith
+
+/-- **With a positive effective dimension below one mode per sample, the second degree of freedom
+is strictly smaller than the first.** -/
+theorem integral_div_add_sq_lt (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    (hμi : Integrable (fun s => s / (s + 1)) μ) (hν : 0 < ν)
+    (h : ∫ s, s / (s + ν) ∂μ ≠ 0) :
+    ∫ s, (s / (s + ν)) ^ 2 ∂μ < ∫ s, s / (s + ν) ∂μ := by
+  refine (integral_div_add_sq_le hμ hμi hν).lt_of_ne fun heq => h ?_
+  have hi : Integrable (fun s => s / (s + ν)) μ :=
+    integrable_div_add_of_pos (ξ := id) hμ hμi hν
+  have hr : ∀ᵐ s ∂μ, 0 ≤ s / (s + ν) ∧ s / (s + ν) < 1 := by
+    filter_upwards [hμ] with s hs
+    have hsν : 0 < s + ν := add_pos_of_nonneg_of_pos hs hν
+    exact ⟨div_nonneg hs hsν.le, (div_lt_one hsν).2 (lt_add_of_pos_right s hν)⟩
+  have hi2 : Integrable (fun s => (s / (s + ν)) ^ 2) μ := by
+    refine hi.mono' (hi.aestronglyMeasurable.pow 2) ?_
+    filter_upwards [hr] with s hs
+    rw [Real.norm_of_nonneg (sq_nonneg _)]
+    exact pow_le_of_le_one hs.1 hs.2.le two_ne_zero
+  have hzero : (fun s => s / (s + ν) - (s / (s + ν)) ^ 2) =ᵐ[μ] 0 := by
+    refine (integral_eq_zero_iff_of_nonneg_ae ?_ (hi.sub hi2)).1 ?_
+    · filter_upwards [hr] with s hs
+      exact sub_nonneg.2 (pow_le_of_le_one hs.1 hs.2.le two_ne_zero)
+    · simp only [Pi.sub_apply]
+      rw [integral_sub hi hi2, heq, sub_self]
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [hr, hzero] with s hs h0
+  have h1 : s / (s + ν) * (1 - s / (s + ν)) = 0 := by
+    rw [mul_one_sub, ← sq]; exact h0
+  exact (mul_eq_zero.1 h1).resolve_right (sub_pos.2 hs.2).ne'
+
+/-- **Structured weights cannot do better than isotropic ones** (Zavatone-Veth thesis, the
+inequality behind Lemma 12.4.1). If `∫ s / (s + ν) ∂μ = 1 / α` with `α > 1`, and
+`m = 1 - α ∫ (s / (s + ν))² ∂μ`, then `m > 0` and `(α - 1)⁻¹ ≤ (1 - m) / m`. -/
+theorem inv_sub_one_le_of_integral_div_add_eq_inv [IsProbabilityMeasure μ]
+    (hμ : ∀ᵐ s ∂μ, 0 ≤ s) (hν : 0 < ν) (hα : 1 < α) (he : ∫ s, s / (s + ν) ∂μ = α⁻¹)
+    {m : ℝ} (hm : m = 1 - α * ∫ s, (s / (s + ν)) ^ 2 ∂μ) :
+    0 < m ∧ (α - 1)⁻¹ ≤ (1 - m) / m := by
+  have hα0 : 0 < α := one_pos.trans hα
+  have hμi := integrable_div_add_one (μ := μ) hμ
+  have hlt := integral_div_add_sq_lt hμ hμi hν (he ▸ (inv_pos.2 hα0).ne')
+  have hi : Integrable (fun s => (s / (s + ν)) ^ 2) μ := by
+    refine Integrable.of_bound
+      ((measurable_id.div (measurable_id.add_const ν)).pow_const 2).aestronglyMeasurable 1 ?_
+    filter_upwards [hμ] with s hs
+    have hsν : 0 < s + ν := add_pos_of_nonneg_of_pos hs hν
+    rw [Real.norm_of_nonneg (sq_nonneg _)]
+    exact pow_le_one₀ (div_nonneg hs hsν.le) ((div_le_one hsν).2 (le_add_of_nonneg_right hν.le))
+  have hsq := sq_integral_le_integral_sq hi
+  rw [he] at hlt hsq
+  have hm0 : 0 < m := by
+    have := mul_lt_mul_of_pos_left hlt hα0
+    rw [mul_inv_cancel₀ hα0.ne'] at this
+    linarith
+  refine ⟨hm0, ?_⟩
+  have h2 : α⁻¹ ≤ 1 - m := by
+    have := mul_le_mul_of_nonneg_left hsq hα0.le
+    rw [show α * α⁻¹ ^ 2 = α⁻¹ by field_simp] at this
+    linarith
+  rw [inv_eq_one_div, div_le_div_iff₀ (sub_pos.2 hα) hm0]
+  have h3 : 1 ≤ α * (1 - m) := by
+    have := mul_le_mul_of_nonneg_left h2 hα0.le
+    rwa [mul_inv_cancel₀ hα0.ne'] at this
+  linarith
 
 /-- **The isotropic case**: for `μ = δ₁` the solution is the positive root of
 `α ν² + (α - λ - 1) ν - λ = 0`. -/

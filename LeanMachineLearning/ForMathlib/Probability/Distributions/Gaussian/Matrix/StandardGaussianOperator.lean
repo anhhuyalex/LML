@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GordonProcess
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import Mathlib.Topology.Sion
 
 /-!
 # Gordon's min-max comparison for a Gaussian matrix
@@ -26,6 +27,15 @@ variables. The notion does not depend on bases and is stable under adjoints and 
   `⟪u, A v⟫ ≤ ψ u v` for all `v ∈ T` is at most twice the probability that some `u ∈ S` satisfies
   `‖u‖ ⟪v, g⟫ + ‖v‖ ⟪u, h⟫ ≤ ψ u v` for all `v ∈ T`, where `g` and `h` are independent standard
   Gaussian vectors.
+* `ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_forall_le_inner_le`: the same
+  comparison for the reversed inequality `ψ u v ≤ ⟪u, A v⟫`, with `v` in a compact set.
+* `ProbabilityTheory.IsStandardGaussianOperator.measureReal_forall_exists_le_inner_le`: the
+  **convex Gaussian minimax theorem**: for compact convex sets and `ψ` concave in `u` and convex in
+  `v`, the quantifiers may be exchanged, so that both tails of the min-max of the primary
+  process are
+  controlled by the auxiliary process.
+* `ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_isMinimax_le`: localization of
+  the minimizers: they avoid a region where the auxiliary problem has a larger value.
 
 ## References
 
@@ -293,6 +303,109 @@ theorem IsStandardGaussianOperator.measureReal_exists_forall_inner_le_le {A : Ω
       (sub_nonneg.2 (real_inner_le_norm (t : E) s))]
   all_goals try simp only [Function.comp_def, e]
   all_goals fun_prop
+
+/-- **Gordon's comparison for the reversed inequality**: the probability that some `v` in a
+compact set `T` satisfies `ψ u v ≤ ⟪u, A v⟫` for all `u ∈ S` is at most twice the probability of the
+same event for the auxiliary process. No convexity is needed. -/
+theorem IsStandardGaussianOperator.measureReal_exists_forall_le_inner_le {A : Ω → E →L[ℝ] F}
+    (hA : IsStandardGaussianOperator A P) (S : Set F) {T : Set E} (hT : IsCompact T)
+    {ψ : F → E → ℝ} (hψ : Continuous fun p : F × E => ψ p.1 p.2) :
+    P.real {ω | ∃ v ∈ T, ∀ u ∈ S, ψ u v ≤ ⟪u, A ω v⟫} ≤
+      2 * ((stdGaussian E).prod (stdGaussian F)).real
+        {z | ∃ v ∈ T, ∀ u ∈ S, ψ u v ≤ ‖u‖ * ⟪v, z.1⟫ + ‖v‖ * ⟪u, z.2⟫} := by
+  have key := hA.adjoint.neg.measureReal_exists_forall_inner_le_le hT S
+    (ψ := fun v u => -ψ u v) (hψ.comp continuous_swap).neg
+  have hE : MeasurePreserving (MeasurableEquiv.neg E) (stdGaussian E) (stdGaussian E) :=
+    ⟨(MeasurableEquiv.neg E).measurable, stdGaussian_map (LinearIsometryEquiv.neg ℝ)⟩
+  have hF : MeasurePreserving (MeasurableEquiv.neg F) (stdGaussian F) (stdGaussian F) :=
+    ⟨(MeasurableEquiv.neg F).measurable, stdGaussian_map (LinearIsometryEquiv.neg ℝ)⟩
+  have hswap : MeasurePreserving (MeasurableEquiv.prodComm.trans
+      (MeasurableEquiv.prodCongr (MeasurableEquiv.neg F) (MeasurableEquiv.neg E)))
+      ((stdGaussian E).prod (stdGaussian F)) ((stdGaussian F).prod (stdGaussian E)) :=
+    (hF.prod hE).comp Measure.measurePreserving_swap
+  have hmap (K : Set (F × E)) : ((stdGaussian F).prod (stdGaussian E)).real K =
+      ((stdGaussian E).prod (stdGaussian F)).real (MeasurableEquiv.prodComm.trans
+        (MeasurableEquiv.prodCongr (MeasurableEquiv.neg F) (MeasurableEquiv.neg E)) ⁻¹' K) := by
+    rw [measureReal_def, measureReal_def, hswap.measure_preimage_equiv]
+  rw [hmap] at key
+  have h1 : {ω | ∃ v ∈ T, ∀ u ∈ S, ⟪v, (-(A ω).adjoint) u⟫ ≤ -ψ u v} =
+      {ω | ∃ v ∈ T, ∀ u ∈ S, ψ u v ≤ ⟪u, A ω v⟫} := by
+    simp [ContinuousLinearMap.adjoint_inner_right, real_inner_comm]
+  refine (congrArg P.real h1).symm.trans_le (key.trans_eq ?_)
+  congr 2
+  refine Set.ext fun z => ?_
+  refine exists_congr fun v => and_congr_right fun _ => forall₂_congr fun u _ => ?_
+  change ‖v‖ * ⟪u, -z.2⟫ + ‖u‖ * ⟪v, -z.1⟫ ≤ -ψ u v ↔ _
+  rw [inner_neg_right, inner_neg_right]
+  constructor <;> intro h <;> linarith
+
+/-- **The convex Gaussian minimax theorem** (Thrampoulidis, Oymak and Hassibi), the half which needs
+convexity. Let `S`, `T` be compact convex sets and `ψ` continuous, concave in `u` and convex in `v`.
+The probability that for every `u ∈ S` some `v ∈ T` satisfies `ψ u v ≤ ⟪u, A v⟫` is at most twice
+the probability that one `v ∈ T` satisfies the auxiliary inequality for all `u ∈ S`. The other half
+is `IsStandardGaussianOperator.measureReal_exists_forall_inner_le_le`. -/
+theorem IsStandardGaussianOperator.measureReal_forall_exists_le_inner_le {A : Ω → E →L[ℝ] F}
+    (hA : IsStandardGaussianOperator A P) {S : Set F} (hS : IsCompact S) (hSc : Convex ℝ S)
+    {T : Set E} (hT : IsCompact T) (hTc : Convex ℝ T) (hT0 : T.Nonempty)
+    {ψ : F → E → ℝ} (hψ : Continuous fun p : F × E => ψ p.1 p.2)
+    (hψS : ∀ v ∈ T, ConcaveOn ℝ S fun u => ψ u v) (hψT : ∀ u ∈ S, ConvexOn ℝ T (ψ u)) :
+    P.real {ω | ∀ u ∈ S, ∃ v ∈ T, ψ u v ≤ ⟪u, A ω v⟫} ≤
+      2 * ((stdGaussian E).prod (stdGaussian F)).real
+        {z | ∃ v ∈ T, ∀ u ∈ S, ψ u v ≤ ‖u‖ * ⟪v, z.1⟫ + ‖v‖ * ⟪u, z.2⟫} := by
+  have := hA.isGaussianProcess.isProbabilityMeasure
+  refine (measureReal_mono fun ω h => ?_).trans
+    (hA.measureReal_exists_forall_le_inner_le S hT hψ)
+  rcases S.eq_empty_or_nonempty with rfl | hS0
+  · exact hT0.imp fun v hv => ⟨hv, by simp⟩
+  have hcu (v : E) : Continuous fun u => ⟪u, A ω v⟫ - ψ u v := by
+    have : Continuous fun u => ψ u v := hψ.comp (continuous_id.prodMk continuous_const)
+    fun_prop
+  have hcv (u : F) : Continuous fun v => ⟪u, A ω v⟫ - ψ u v := by
+    have : Continuous (ψ u) := hψ.comp (continuous_const.prodMk continuous_id)
+    fun_prop
+  obtain ⟨a, ha, b, hb, hsad⟩ := Sion.exists_isSaddlePointOn (X := S) (Y := T)
+    (f := fun u v => ⟪u, A ω v⟫ - ψ u v) hS0 hSc hS
+    (fun v _ => (hcu v).lowerSemicontinuous.lowerSemicontinuousOn _)
+    (fun v hv => ((((innerSL ℝ).flip (A ω v)).toLinearMap.convexOn hSc).sub
+      (hψS v hv)).quasiconvexOn)
+    hTc hT0 hT (fun u _ => (hcv u).upperSemicontinuous.upperSemicontinuousOn _)
+    (fun u hu => ((((innerSL ℝ u).comp (A ω)).toLinearMap.concaveOn hTc).sub
+      (hψT u hu)).quasiconcaveOn)
+  obtain ⟨v, hv, hle⟩ := h a ha
+  exact ⟨b, hb, fun u hu => by linarith [hsad u hu v hv]⟩
+
+/-- **Localization of the minimizers** (Thrampoulidis, Abbasi and Hassibi). Consider the primary
+problem `min_{u ∈ S} max_{v ∈ T} (⟪u, A v⟫ - ψ u v)` and a region `Sout ⊆ S`, compact. The
+probability that some minimizer lies in `Sout` is small as soon as there is a level `c` such that,
+for the auxiliary process, the value over `Sout` exceeds `c` and the value over `S` stays below `c`,
+both with high probability. Only `S` and `T` need to be convex, not `Sout`. -/
+theorem IsStandardGaussianOperator.measureReal_exists_isMinimax_le {A : Ω → E →L[ℝ] F}
+    (hA : IsStandardGaussianOperator A P) {S Sout : Set F} (hS : IsCompact S) (hSc : Convex ℝ S)
+    (hSout : IsCompact Sout) {T : Set E} (hT : IsCompact T) (hTc : Convex ℝ T) (hT0 : T.Nonempty)
+    {ψ : F → E → ℝ} (hψ : Continuous fun p : F × E => ψ p.1 p.2)
+    (hψS : ∀ v ∈ T, ConcaveOn ℝ S fun u => ψ u v) (hψT : ∀ u ∈ S, ConvexOn ℝ T (ψ u)) (c : ℝ) :
+    P.real {ω | ∃ u₀ ∈ Sout, ∀ u ∈ S, ∃ v ∈ T, ∀ v' ∈ T,
+        ⟪u₀, A ω v'⟫ - ψ u₀ v' ≤ ⟪u, A ω v⟫ - ψ u v} ≤
+      2 * ((stdGaussian E).prod (stdGaussian F)).real
+          {z | ∃ u ∈ Sout, ∀ v ∈ T, ‖u‖ * ⟪v, z.1⟫ + ‖v‖ * ⟪u, z.2⟫ ≤ ψ u v + c} +
+        2 * ((stdGaussian E).prod (stdGaussian F)).real
+          {z | ∃ v ∈ T, ∀ u ∈ S, ψ u v + c ≤ ‖u‖ * ⟪v, z.1⟫ + ‖v‖ * ⟪u, z.2⟫} := by
+  have := hA.isGaussianProcess.isProbabilityMeasure
+  have hψc : Continuous fun p : F × E => ψ p.1 p.2 + c := hψ.add_const c
+  have h1 := hA.measureReal_exists_forall_inner_le_le hSout T (ψ := fun u v => ψ u v + c) hψc
+  have h2 := hA.measureReal_forall_exists_le_inner_le hS hSc hT hTc hT0
+    (ψ := fun u v => ψ u v + c) hψc (fun v hv => (hψS v hv).add_const c)
+    (fun u hu => (hψT u hu).add_const c)
+  refine (measureReal_mono fun ω h => ?_).trans
+    ((measureReal_union_le _ _).trans (add_le_add h1 h2))
+  obtain ⟨u₀, hu₀, hmin⟩ := h
+  by_cases hle : ∀ v ∈ T, ⟪u₀, A ω v⟫ ≤ ψ u₀ v + c
+  · exact Or.inl ⟨u₀, hu₀, hle⟩
+  push Not at hle
+  obtain ⟨v', hv', hlt⟩ := hle
+  refine Or.inr fun u hu => ?_
+  obtain ⟨v, hv, h⟩ := hmin u hu
+  exact ⟨v, hv, by linarith [h v' hv']⟩
 
 end MinMax
 end ProbabilityTheory

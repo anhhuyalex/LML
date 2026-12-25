@@ -152,8 +152,8 @@ theorem conditional_measure_le_lintegral_of_section
       (fun q : Ω × (Fin n → Fin p → ℝ) => (Matrix.of q.2 : Matrix (Fin n) (Fin p) ℝ)) :=
     measurable_snd
   have hX : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) => Matrix.of q.2 * P q.1) :=
-    measurable_matrix_mul hOf (hPm.comp measurable_fst)
-  have hY := measurable_matrix_mul hOf
+    Measurable.matrix_mul hOf (hPm.comp measurable_fst)
+  have hY := Measurable.matrix_mul hOf
     ((measurable_orthogonalComplement hPm).comp measurable_fst)
   refine (Measure.prod_apply (((hX.prodMk hY).prodMk measurable_fst) hE)).trans_le ?_
   refine le_of_le_of_eq ?_
@@ -212,23 +212,23 @@ theorem conditional_traceForm_chebyshev
       1 - P z.2 := (measurable_orthogonalComplement hPm).comp measurable_snd
   have hY : Measurable fun z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω =>
       z.1.2 := measurable_snd.comp measurable_fst
-  have hquad := measurable_matrix_mul (measurable_matrix_mul hY hA) (measurable_matrix_transpose hY)
-  have htr := (measurable_matrix_trace hB).mul
-    (measurable_matrix_trace (measurable_matrix_mul (measurable_matrix_mul hPc hA) hPc))
+  have hquad := Measurable.matrix_mul (Measurable.matrix_mul hY hA) (Measurable.matrix_transpose hY)
+  have htr := (Measurable.matrix_trace hB).mul
+    (Measurable.matrix_trace (Measurable.matrix_mul (Measurable.matrix_mul hPc hA) hPc))
   have hE : MeasurableSet {z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω |
       ε ≤ |∑ i, ∑ j, B (z.1.1, z.2) i j * ((z.1.2 * A z.2 * z.1.2ᵀ) i j) -
         (B (z.1.1, z.2)).trace * ((1 - P z.2) * A z.2 * (1 - P z.2)).trace|} :=
     measurableSet_le measurable_const (continuous_abs.measurable.comp
       ((Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
-        (measurable_matrix_entry hB i j).mul (measurable_matrix_entry hquad i j)).sub htr))
+        (hB.eval_matrix (i := i) (j := j)).mul (hquad.eval_matrix (i := i) (j := j))).sub htr))
   have hb : Measurable fun z : Matrix (Fin n) (Fin p) ℝ × Ω => min 1 (ENNReal.ofReal
       (2 * (∑ i, ∑ j, B z i j ^ 2) * (∑ k, ∑ l, A z.2 k l ^ 2) / ε ^ 2)) := by
     refine measurable_const.min (ENNReal.measurable_ofReal.comp (Measurable.div_const
       ((measurable_const.mul ?_).mul ?_) _))
     · exact Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
-        (measurable_matrix_entry hBm i j).pow_const 2
+        (hBm.eval_matrix (i := i) (j := j)).pow_const 2
     · exact Finset.measurable_sum _ fun k _ => Finset.measurable_sum _ fun l _ =>
-        (measurable_matrix_entry (hAm.comp measurable_snd) k l).pow_const 2
+        ((hAm.comp measurable_snd).eval_matrix (i := k) (j := l)).pow_const 2
   exact conditional_measure_le_lintegral_of_section μ hP hPm hE hb fun a x =>
     le_min prob_le_one (traceForm_section_le n p (1 - P a) (A a)
       (orthogonalComplement_isOrthogonalProjection _ (hP a)) (B (x, a)) hε)
@@ -275,7 +275,7 @@ theorem conditional_quadForm_chebyshev
   have hB : Measurable fun y : Matrix (Fin n) (Fin p) ℝ × Ω => Matrix.vecMulVec (u y) (v y) :=
     Measurable.of_eval_matrix _ fun i j => by
       simp only [vecMulVec_apply]
-      exact (measurable_vec_entry hum i).mul (measurable_vec_entry hvm j)
+      exact ((measurable_pi_apply i).comp hum).mul ((measurable_pi_apply j).comp hvm)
   have h := conditional_traceForm_chebyshev μ n p P hP hPm A hAm _ hB hε
   simp only [sum_sq_vecMulVec, trace_vecMulVec] at h
   simp only [dotProduct_mulVec_eq_sum_vecMulVec]
@@ -363,7 +363,7 @@ theorem conditional_linearForm_chebyshev
   have hE : MeasurableSet {z : (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ) × Ω |
       ε ≤ |u (z.1.1, z.2) ⬝ᵥ (z.1.2 *ᵥ b z.2)|} :=
     measurableSet_le measurable_const (continuous_abs.measurable.comp (Measurable.dotProduct hu
-      (measurable_mulVec (measurable_snd.comp measurable_fst) (hbm.comp measurable_snd))))
+      (Measurable.matrix_mulVec (measurable_snd.comp measurable_fst) (hbm.comp measurable_snd))))
   have hb : Measurable fun z : Matrix (Fin n) (Fin p) ℝ × Ω =>
       min 1 (ENNReal.ofReal ((u z ⬝ᵥ u z) * (b z.2 ⬝ᵥ b z.2) / ε ^ 2)) :=
     measurable_const.min (ENNReal.measurable_ofReal.comp (Measurable.div_const

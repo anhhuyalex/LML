@@ -19,6 +19,8 @@ Closedness of the positive semidefinite cone is Mathlib's `isClosed_setOfPred_po
 
 * `Matrix.PosSemidef.trace_mul_nonneg`: the trace of a product of positive semidefinite matrices
   is nonnegative.
+* `Matrix.PosSemidef.sub_mul_inv_add_mul`: the parallel sum of positive semidefinite matrices
+  is positive semidefinite.
 * `Matrix.PosSemidef.sum_mul_mul_nonneg`: the quadratic form as a double sum `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ ≥ 0`.
 * `Matrix.PosSemidef.add_mul_sub_add_sq_mul_nonneg_of_three_groups`: the quadratic form of a matrix
   whose indices are divided into three groups.
@@ -48,6 +50,37 @@ theorem PosSemidef.trace_mul_nonneg {𝕜 : Type*} [RCLike 𝕜] [Fintype n] {A 
   rw [← CFC.sqrt_mul_sqrt_self B hB.nonneg, ← Matrix.mul_assoc, Matrix.trace_mul_comm,
     ← Matrix.mul_assoc]
   simpa [hS] using (hA.mul_mul_conjTranspose_same (CFC.sqrt B)).trace_nonneg
+
+open scoped ComplexOrder in
+/-- **The parallel sum of two positive semidefinite matrices is positive semidefinite:**
+`X - X (X + W)⁻¹ X = X (X + W)⁻¹ W` when `X + W` is positive definite. -/
+theorem PosSemidef.sub_mul_inv_add_mul {𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
+    {X W : Matrix n n 𝕜} (hX : X.PosSemidef) (hW : W.PosSemidef) (hpd : (X + W).PosDef) :
+    (X - X * (X + W)⁻¹ * X).PosSemidef := by
+  have hu : IsUnit (X + W).det := (Matrix.isUnit_iff_isUnit_det _).1 hpd.isUnit
+  set T := (X + W)⁻¹ with hT
+  have h1 : X * T * (X + W) = X := by
+    rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hu, Matrix.mul_one]
+  have h2 : (X + W) * T * X = X := by rw [Matrix.mul_nonsing_inv _ hu, Matrix.one_mul]
+  have h3 : W * T * X = X * T * W := by
+    have h := h2.trans h1.symm
+    rw [add_mul, add_mul, mul_add] at h
+    exact add_left_cancel h
+  have h4 : X - X * T * X = X * T * W := by
+    rw [mul_add] at h1
+    exact sub_eq_of_eq_add' h1.symm
+  have h5 : X * T * W = X * T * W * (T * X) + W * T * X * (T * W) := by
+    calc X * T * W = X * T * W * (T * (X + W)) := by
+          rw [Matrix.nonsing_inv_mul _ hu, Matrix.mul_one]
+      _ = X * T * W * (T * X) + X * T * W * (T * W) := by rw [mul_add, mul_add]
+      _ = X * T * W * (T * X) + W * T * X * (T * W) := by rw [h3]
+  have hTH : T.conjTranspose = T := hpd.isHermitian.inv.eq
+  rw [h4, h5]
+  refine PosSemidef.add ?_ ?_
+  · have h := hW.mul_mul_conjTranspose_same (X * T)
+    rwa [conjTranspose_mul, hTH, hX.isHermitian.eq] at h
+  · have h := hX.mul_mul_conjTranspose_same (W * T)
+    rwa [conjTranspose_mul, hTH, hW.isHermitian.eq] at h
 
 /-- A positive semidefinite matrix over a commutative ring with trivial star (e.g. `ℝ`) has a
 nonnegative quadratic form in the double-sum shape `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ`. -/

@@ -21,7 +21,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Pi
 
 Generic probability facts with no neural-network content: entrywise almost-sure convergence of
 matrices, and
-expectation, variance and Chebyshev bounds for the empirical average of an `ℒ²` observable under
+Chebyshev bounds for the empirical average of an `ℒ²` observable under
 a finite product probability measure.
 -/
 @[expose] public section
@@ -43,32 +43,6 @@ lemma ae_tendsto_matrix_of_forall_entry {Ω ι κ : Type*} [MeasurableSpace Ω] 
 /-! ### Generic Finite-Sample Concentration for i.i.d. Averages -/
 
 section IIDAverageConcentration
-
-/-- Variance of an empirical average under an i.i.d. finite product probability measure. No
-`0 < n` is needed: for `n = 0` both sides vanish (`0⁻¹ = 0`). -/
-lemma variance_average_pi {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω) [IsProbabilityMeasure ν]
-    {n : ℕ} (Y : Ω → ℝ) (hY : MemLp Y 2 ν) :
-    Var[fun ω : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i : Fin n, Y (ω i); Measure.pi fun _ : Fin n => ν] =
-      (n : ℝ)⁻¹ * Var[Y; ν] := by
-  have h_sum : Var[∑ i : Fin n, fun ω : Fin n → Ω => Y (ω i); Measure.pi fun _ : Fin n => ν] =
-      (n : ℝ) * Var[Y; ν] := by
-    have h := @variance_sum_pi (Fin n) _ (fun _ => Ω) (fun _ => inferInstance)
-      (fun _ => ν) (fun _ => inferInstance) (fun _ => Y) (fun _ => hY)
-    rw [h]
-    simp [Finset.sum_const]
-  have heq : (∑ i : Fin n, fun ω : Fin n → Ω => Y (ω i)) = (fun ω => ∑ i : Fin n, Y (ω i)) := by
-    ext ω
-    simp only [Finset.sum_apply]
-  rw [heq] at h_sum
-  have h_scale : (fun ω : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i : Fin n, Y (ω i)) =
-      (n : ℝ)⁻¹ • (fun ω => ∑ i : Fin n, Y (ω i)) := by
-    ext ω
-    rfl
-  rw [h_scale, variance_smul, h_sum, sq, mul_assoc]
-  rcases eq_or_ne (n : ℝ) 0 with hn | hn
-  · simp [hn]
-  · congr 1
-    rw [← mul_assoc, inv_mul_cancel₀ hn, one_mul]
 
 /-- Chebyshev inequality for empirical averages of an `ℒ²` observable under an i.i.d.
 finite product probability measure. -/

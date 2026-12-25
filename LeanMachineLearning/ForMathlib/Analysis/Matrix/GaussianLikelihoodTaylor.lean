@@ -1,0 +1,249 @@
+/-
+Copyright (c) 2026 Anh Nguyen. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anh Nguyen
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+public import TauCeti.Analysis.Calculus.Deriv.Matrix
+public import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+
+/-!
+# The Taylor remainder of the Gaussian likelihood in the covariance
+
+The function `K ↦ det(K + c)^(-m/2) exp(-(m/2) tr((K + c)⁻¹ Q))`, with `c > 0`, has a quadratic
+Taylor remainder which is uniform over positive semidefinite matrices. The matrix `Q` is
+arbitrary. No source states this bound in this form; J. Zavatone-Veth, *Statistical mechanics of
+Bayesian inference and learning in neural networks* (2024), Eq. (J.168), uses the first
+derivative.
+
+## Main results
+
+* `Matrix.exists_abs_gaussianLikelihood_sub_le`
+-/
+
+public section
+
+open scoped Topology
+
+namespace Matrix
+
+variable {d : Type*} [Fintype d] [DecidableEq d]
+
+section
+
+open scoped Matrix.Norms.L2Operator
+
+/-- The entries of `(P + c)⁻¹` are at most `1 / c` when `P` is positive semidefinite. -/
+private lemma abs_inv_add_smul_one_apply_le {P : Matrix d d ℝ} (hP : P.PosSemidef) {c : ℝ}
+    (hc : 0 < c) (i j : d) : |(P + c • 1)⁻¹ i j| ≤ c⁻¹ :=
+  (norm_apply_le_l2_opNorm _ i j).trans (hP.l2_opNorm_inv_add_smul_one_le hc)
+
+end
+
+open scoped Matrix.Norms.Elementwise
+
+omit [DecidableEq d] in
+private lemma norm_mul_le_card {X Y : Matrix d d ℝ} {x y : ℝ} (hx : ‖X‖ ≤ x) (hy : ‖Y‖ ≤ y) :
+    ‖X * Y‖ ≤ Fintype.card d * (x * y) := by
+  have hx0 : 0 ≤ x := (norm_nonneg _).trans hx
+  have hy0 : 0 ≤ y := (norm_nonneg _).trans hy
+  refine (norm_le_iff (by positivity)).2 fun i j => ?_
+  rw [Matrix.mul_apply]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun k _ => ?_).trans_eq
+    (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
+  rw [norm_mul]
+  exact mul_le_mul ((norm_apply_le_norm X).trans hx)
+    ((norm_apply_le_norm Y).trans hy) (norm_nonneg _) hx0
+
+omit [DecidableEq d] in
+private lemma abs_trace_le_card {X : Matrix d d ℝ} {x : ℝ} (hx : ‖X‖ ≤ x) :
+    |X.trace| ≤ Fintype.card d * x := by
+  rw [← Real.norm_eq_abs, trace]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun k _ => ?_).trans_eq
+    (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
+  exact (norm_apply_le_norm X).trans hx
+
+private lemma pow_card_le_det_add_smul_one {P : Matrix d d ℝ} (hP : P.PosSemidef) {c : ℝ}
+    (hc : 0 ≤ c) : c ^ Fintype.card d ≤ (P + c • 1).det := by
+  have h := (PosSemidef.one.smul hc : (c • (1 : Matrix d d ℝ)).PosSemidef).det_le_det_add hP
+  rwa [det_smul, det_one, mul_one, add_comm] at h
+
+/-- The first two derivatives of the likelihood along a line of covariances. -/
+private lemma hasDerivAt_gaussianLikelihood_line (m : ℕ) (a H Q : Matrix d d ℝ) (c : ℝ) {t : ℝ}
+    (hdet : (a + t • H + c • 1).det ≠ 0) :
+    let M : ℝ → Matrix d d ℝ := fun s => a + s • H + c • 1
+    let f : ℝ → ℝ := fun s =>
+      Real.exp (m / 2 * (-Real.log (M s).det - ((M s)⁻¹ * Q).trace))
+    let g : ℝ → ℝ := fun s =>
+      m / 2 * (((M s)⁻¹ * H * ((M s)⁻¹ * Q)).trace - ((M s)⁻¹ * H).trace)
+    let W := (M t)⁻¹
+    let W' := -(W * H * W)
+    HasDerivAt f (f t * g t) t ∧
+      HasDerivAt g (m / 2 * ((W' * H * (W * Q) + W * H * (W' * Q)).trace - (W' * H).trace)) t := by
+  intro M f g W W'
+  have hM : ∀ i j, HasDerivAt (fun s => M s i j) (H i j) t := fun i j => by
+    have h := (((hasDerivAt_id t).mul_const (H i j)).const_add (a i j)).add_const
+      ((c • (1 : Matrix d d ℝ)) i j)
+    rwa [one_mul] at h
+  have hu : IsUnit (M t).det := IsUnit.mk0 _ hdet
+  have hW : ∀ i j, HasDerivAt (fun s => (M s)⁻¹ i j) (W' i j) t := fun i j =>
+    hasDerivWithinAt_univ.1 <|
+      hasDerivWithinAt_inv_of_entries (fun k l => (hM k l).hasDerivWithinAt) hu i j
+  have hmul : ∀ {X Y : ℝ → Matrix d d ℝ} {X' Y' : Matrix d d ℝ},
+      (∀ i j, HasDerivAt (fun s => X s i j) (X' i j) t) →
+      (∀ i j, HasDerivAt (fun s => Y s i j) (Y' i j) t) →
+      ∀ i j, HasDerivAt (fun s => (X s * Y s) i j) ((X' * Y t + X t * Y') i j) t :=
+    fun hX hY i j => hasDerivWithinAt_univ.1 <| hasDerivWithinAt_mul_of_entries
+      (fun k l => (hX k l).hasDerivWithinAt) (fun k l => (hY k l).hasDerivWithinAt) i j
+  have htr : ∀ {X : ℝ → Matrix d d ℝ} {X' : Matrix d d ℝ},
+      (∀ i j, HasDerivAt (fun s => X s i j) (X' i j) t) →
+      HasDerivAt (fun s => (X s).trace) X'.trace t :=
+    fun hX => HasDerivAt.fun_sum fun i _ => hX i i
+  have hconst : ∀ (Z : Matrix d d ℝ) (i j : d),
+      HasDerivAt (fun _ : ℝ => Z i j) ((0 : Matrix d d ℝ) i j) t :=
+    fun Z i j => hasDerivAt_const t (Z i j)
+  have hWH := hmul hW (hconst H)
+  have hWQ := hmul hW (hconst Q)
+  simp only [Matrix.mul_zero, add_zero] at hWH hWQ
+  have hlog := (hasDerivAt_det_of_entries hM hu).log hdet
+  rw [mul_div_cancel_left₀ _ hdet] at hlog
+  refine ⟨?_, ((htr (hmul hWH hWQ)).sub (htr hWH)).const_mul _⟩
+  refine ((hlog.neg.sub (htr hWQ)).const_mul (m / 2 : ℝ)).exp.congr_deriv ?_
+  have : (W' * Q).trace = -(W * H * (W * Q)).trace := by
+    simp only [W', Matrix.neg_mul, trace_neg, Matrix.mul_assoc]
+  simp only [f, g, this, Pi.sub_apply, Pi.neg_apply]
+  ring
+
+omit [DecidableEq d] in
+/-- Bounds on the two logarithmic derivatives of the likelihood along a line. -/
+private lemma abs_gaussianLikelihood_line_le {W H Q : Matrix d d ℝ} {w h : ℝ} (hW : ‖W‖ ≤ w)
+    (hH : ‖H‖ ≤ h) :
+    let D : ℝ := Fintype.card d
+    let W' := -(W * H * W)
+    |(W * H * (W * Q)).trace - (W * H).trace| ≤ (D ^ 4 * w ^ 2 * ‖Q‖ + D ^ 2 * w) * h ∧
+      |(W' * H * (W * Q) + W * H * (W' * Q)).trace - (W' * H).trace|
+        ≤ (2 * D ^ 6 * w ^ 3 * ‖Q‖ + D ^ 4 * w ^ 2) * h ^ 2 := by
+  intro D W'
+  have h1 := norm_mul_le_card hW hH
+  have h2 := norm_mul_le_card hW (le_refl ‖Q‖)
+  have h3 := norm_mul_le_card h1 h1
+  have e1 : W' * H = -(W * H * (W * H)) := by simp only [W', Matrix.neg_mul, Matrix.mul_assoc]
+  have e2 : W * H * (W' * Q) = -(W * H * (W * H) * (W * Q)) := by
+    simp only [W', Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc]
+  refine ⟨?_, ?_⟩
+  · refine (abs_sub _ _).trans ((add_le_add (abs_trace_le_card (norm_mul_le_card h1 h2))
+      (abs_trace_le_card h1)).trans_eq ?_)
+    simp only [D]; ring
+  · rw [e2, e1, Matrix.neg_mul, trace_add, trace_neg, trace_neg, sub_neg_eq_add]
+    have h4 := abs_trace_le_card (norm_mul_le_card h3 h2)
+    have h5 := abs_trace_le_card h3
+    refine (abs_add_le _ _).trans ((add_le_add (abs_add_le _ _) le_rfl).trans ?_)
+    rw [abs_neg]
+    refine (add_le_add (add_le_add h4 h4) h5).trans_eq ?_
+    simp only [D]; ring
+
+/-- The derivative of the likelihood along a segment of positive semidefinite covariances is
+Lipschitz, with a constant independent of the segment. -/
+private lemma exists_lipschitz_gaussianLikelihood_line (m : ℕ) (Q : Matrix d d ℝ) {c : ℝ}
+    (hc : 0 < c) :
+    ∃ C, 0 ≤ C ∧ ∀ a H : Matrix d d ℝ, (∀ t ∈ Set.Icc (0 : ℝ) 1, (a + t • H).PosSemidef) →
+      let M : ℝ → Matrix d d ℝ := fun s => a + s • H + c • 1
+      let f : ℝ → ℝ := fun s =>
+        Real.exp (m / 2 * (-Real.log (M s).det - ((M s)⁻¹ * Q).trace))
+      let g : ℝ → ℝ := fun s =>
+        m / 2 * (((M s)⁻¹ * H * ((M s)⁻¹ * Q)).trace - ((M s)⁻¹ * H).trace)
+      ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1,
+        |f y * g y - f x * g x| ≤ C * ‖H‖ ^ 2 * |y - x| := by
+  obtain ⟨D, hD⟩ : ∃ D : ℝ, D = Fintype.card d := ⟨_, rfl⟩
+  have hD0 : 0 ≤ D := hD ▸ Nat.cast_nonneg _
+  obtain ⟨B, hB⟩ : ∃ B, B = Real.exp (m / 2 * (-(D * Real.log c) + D * (D * (c⁻¹ * ‖Q‖)))) :=
+    ⟨_, rfl⟩
+  obtain ⟨G, hG⟩ : ∃ G, G = D ^ 4 * c⁻¹ ^ 2 * ‖Q‖ + D ^ 2 * c⁻¹ := ⟨_, rfl⟩
+  obtain ⟨G', hG'⟩ : ∃ G', G' = 2 * D ^ 6 * c⁻¹ ^ 3 * ‖Q‖ + D ^ 4 * c⁻¹ ^ 2 := ⟨_, rfl⟩
+  have hB0 : 0 ≤ B := hB ▸ (Real.exp_pos _).le
+  have hG0 : 0 ≤ G := by rw [hG]; positivity
+  have hG'0 : 0 ≤ G' := by rw [hG']; positivity
+  have hm : (0 : ℝ) ≤ m / 2 := by positivity
+  refine ⟨B * ((m / 2 * G) ^ 2 + m / 2 * G'),
+    mul_nonneg hB0 (add_nonneg (sq_nonneg _) (mul_nonneg hm hG'0)), fun a H hpsd => ?_⟩
+  intro M f g x hx y hy
+  have hdet : ∀ t ∈ Set.Icc (0 : ℝ) 1, (M t).det ≠ 0 := fun t ht =>
+    ((pow_pos hc _).trans_le (pow_card_le_det_add_smul_one (hpsd t ht) hc.le)).ne'
+  have hW : ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖(M t)⁻¹‖ ≤ c⁻¹ := fun t ht =>
+    (norm_le_iff (inv_nonneg.2 hc.le)).2 fun i j =>
+      abs_inv_add_smul_one_apply_le (hpsd t ht) hc i j
+  have hf : ∀ t ∈ Set.Icc (0 : ℝ) 1, |f t| ≤ B := fun t ht => by
+    rw [Real.abs_exp, hB, hD]
+    refine Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (add_le_add (neg_le_neg ?_) ?_) hm)
+    · rw [← Real.log_pow]
+      exact Real.log_le_log (pow_pos hc _) (pow_card_le_det_add_smul_one (hpsd t ht) hc.le)
+    · exact (neg_le_abs _).trans
+        (abs_trace_le_card (norm_mul_le_card (hW t ht) (le_refl ‖Q‖)))
+  have hline : ∀ t ∈ Set.Icc (0 : ℝ) 1, _ := fun t ht => by
+    have h := abs_gaussianLikelihood_line_le (Q := Q) (hW t ht) (le_refl ‖H‖)
+    simp only [← hD, ← hG, ← hG'] at h
+    exact h
+  have hg : ∀ t ∈ Set.Icc (0 : ℝ) 1, |g t| ≤ m / 2 * G * ‖H‖ := fun t ht => by
+    simp only [g]
+    rw [abs_mul, abs_of_nonneg hm, mul_assoc (m / 2 : ℝ)]
+    exact mul_le_mul_of_nonneg_left (hline t ht).1 hm
+  refine (convex_Icc (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := fun s => f s * g s)
+    (f' := fun s => f s * g s * g s + f s * (m / 2 * ((-((M s)⁻¹ * H * (M s)⁻¹) * H
+        * ((M s)⁻¹ * Q) + (M s)⁻¹ * H * (-((M s)⁻¹ * H * (M s)⁻¹) * Q)).trace
+      - (-((M s)⁻¹ * H * (M s)⁻¹) * H).trace)))
+    (fun t ht => ?_) (fun t ht => ?_) hx hy
+  · have h12 := hasDerivAt_gaussianLikelihood_line m a H Q c (hdet t ht)
+    exact (h12.1.mul h12.2).hasDerivWithinAt
+  rw [Real.norm_eq_abs, mul_assoc, ← mul_add, abs_mul, show
+    B * ((m / 2 * G) ^ 2 + m / 2 * G') * ‖H‖ ^ 2
+      = B * ((m / 2 * G * ‖H‖) * (m / 2 * G * ‖H‖) + m / 2 * (G' * ‖H‖ ^ 2)) by ring]
+  have hg0 : 0 ≤ m / 2 * G * ‖H‖ := mul_nonneg (mul_nonneg hm hG0) (norm_nonneg _)
+  refine mul_le_mul (hf t ht) ((abs_add_le _ _).trans (add_le_add ?_ ?_)) (abs_nonneg _) hB0
+  · rw [abs_mul]
+    exact mul_le_mul (hg t ht) (hg t ht) (abs_nonneg _) hg0
+  · rw [abs_mul, abs_of_nonneg hm]
+    exact mul_le_mul_of_nonneg_left (hline t ht).2 hm
+
+/-- **The Gaussian likelihood has a uniformly quadratic Taylor remainder** in its covariance, over
+positive semidefinite matrices: with `Γ = a + c`, the derivative at `a` is
+`h(a) (m / 2) tr ((Γ⁻¹ Q Γ⁻¹ - Γ⁻¹) H)`, the matrix `Ψ` of Eq. (J.168). -/
+theorem exists_abs_gaussianLikelihood_sub_le (m : ℕ) (Q : Matrix d d ℝ) {c : ℝ} (hc : 0 < c) :
+    let h : Matrix d d ℝ → ℝ := fun K =>
+      Real.exp (m / 2 * (-Real.log (K + c • 1).det - ((K + c • 1)⁻¹ * Q).trace))
+    ∃ C, ∀ a K : Matrix d d ℝ, a.PosSemidef → K.PosSemidef →
+      |h K - h a - h a * (m / 2 * (((a + c • 1)⁻¹ * Q * (a + c • 1)⁻¹ - (a + c • 1)⁻¹)
+        * (K - a)).trace)| ≤ C * ‖K - a‖ ^ 2 := by
+  intro h
+  obtain ⟨C, hC0, hC⟩ := exists_lipschitz_gaussianLikelihood_line m Q hc
+  refine ⟨C, fun a K ha hK => ?_⟩
+  set H := K - a with hHdef
+  have hpsd : ∀ t ∈ Set.Icc (0 : ℝ) 1, (a + t • H).PosSemidef := fun t ht => by
+    have : a + t • H = (1 - t) • a + t • K := by rw [hHdef]; module
+    rw [this]
+    exact (ha.smul (sub_nonneg.2 ht.2)).add (hK.smul ht.1)
+  have hdet : ∀ t ∈ Set.Icc (0 : ℝ) 1, (a + t • H + c • 1).det ≠ 0 := fun t ht =>
+    ((pow_pos hc _).trans_le (pow_card_le_det_add_smul_one (hpsd t ht) hc.le)).ne'
+  have hI : Set.uIcc (0 : ℝ) 1 = Set.Icc 0 1 := Set.uIcc_of_le zero_le_one
+  have h0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := Set.left_mem_Icc.2 zero_le_one
+  have key := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := 1)
+    (L := C * ‖H‖ ^ 2) (fun t ht =>
+      (hasDerivAt_gaussianLikelihood_line m a H Q c (hdet t (hI ▸ ht))).1.hasDerivWithinAt)
+    (fun t ht => hC a H hpsd 0 h0 t (hI ▸ ht))
+  replace key := key.trans (show C * ‖H‖ ^ 2 / 2 * |(1 : ℝ) - 0| ^ 2 ≤ C * ‖H‖ ^ 2 by
+    rw [sub_zero, abs_one, one_pow, mul_one]
+    exact half_le_self (mul_nonneg hC0 (sq_nonneg _)))
+  have h1 : a + H = K := by rw [hHdef]; abel
+  have htr : (((a + c • 1)⁻¹ * Q * (a + c • 1)⁻¹ - (a + c • 1)⁻¹) * H).trace
+      = ((a + c • 1)⁻¹ * H * ((a + c • 1)⁻¹ * Q)).trace - ((a + c • 1)⁻¹ * H).trace := by
+    rw [Matrix.sub_mul, trace_sub, trace_mul_comm ((a + c • 1)⁻¹ * H)]
+    simp only [Matrix.mul_assoc]
+  rw [htr]
+  simpa only [zero_smul, add_zero, one_smul, h1, sub_zero, Real.norm_eq_abs, h] using key
+
+end Matrix

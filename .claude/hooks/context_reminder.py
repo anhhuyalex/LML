@@ -13,6 +13,7 @@ import sys
 
 TARGET_SESSIONS = {
     "cbd98167-2e58-40dc-b972-3013af0b866b",
+    "26b2fde1-21b4-4ab7-a003-3e04807d6690",
 }
 FIRE_AT = 320_000
 REARM_BELOW = 200_000

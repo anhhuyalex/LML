@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.InnerProductSpace.Trace
@@ -20,6 +22,7 @@ For a random vector `x : Ω → p → ℝ` with square-integrable coordinates an
   finite-dimensional inner product space;
 * `ProbabilityTheory.integral_dotProduct_mulVec_self`: `E[xᵀ S x] = Tr (S Γ)`;
 * `ProbabilityTheory.integral_dotProduct_mul_dotProduct`: `E[(x ⬝ a)(x ⬝ b)] = a ⬝ Γ b`;
+* `ProbabilityTheory.mulVec_eq_zero_iff_of_integral_mul`: `Γ v = 0` iff `x ⬝ v = 0` a.e.;
 * `ProbabilityTheory.integral_smul_apply_eq_apply_integral_smul_sub_add`: centring a weighted
   integral of a linear image of a square-integrable vector;
 * `ProbabilityTheory.norm_integral_smul_sub_le_of_integral_dual_sq_le`: if every continuous
@@ -113,6 +116,26 @@ theorem integral_dotProduct_mul_dotProduct (x : Ω → p → ℝ) (hx : ∀ j, M
     simp [dotProduct_comm]
   simp_rw [hpt] at h
   rw [h, Matrix.vecMulVec_mul, Matrix.trace_vecMulVec, Matrix.dotProduct_mulVec, dotProduct_comm]
+
+/-- **The kernel of a second-moment matrix** consists of the directions `v` with `x ⬝ v = 0`
+almost everywhere. -/
+theorem mulVec_eq_zero_iff_of_integral_mul (x : Ω → p → ℝ) (hx : ∀ j, MemLp (fun ω => x ω j) 2 μ)
+    (Γ : Matrix p p ℝ) (hΓ : ∀ j k, ∫ ω, x ω j * x ω k ∂μ = Γ j k) (v : p → ℝ) :
+    Γ *ᵥ v = 0 ↔ ∀ᵐ ω ∂μ, x ω ⬝ᵥ v = 0 := by
+  have hsq (a : p → ℝ) : a ⬝ᵥ (Γ *ᵥ a) = ∫ ω, (x ω ⬝ᵥ a) ^ 2 ∂μ := by
+    simp_rw [← integral_dotProduct_mul_dotProduct x hx Γ hΓ, ← sq]
+  have hΓpsd : Γ.PosSemidef := by
+    refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (Matrix.IsHermitian.ext fun i j => ?_)
+      fun a => ?_
+    · rw [star_trivial, ← hΓ, ← hΓ]
+      simp only [mul_comm]
+    · rw [star_trivial, hsq]
+      exact integral_nonneg fun ω => sq_nonneg _
+  have hint : Integrable (fun ω => (x ω ⬝ᵥ v) ^ 2) μ :=
+    (memLp_finsetSum _ fun j _ => (hx j).mul_const (v j)).integrable_sq
+  rw [← hΓpsd.dotProduct_mulVec_zero_iff, star_trivial, hsq,
+    integral_eq_zero_iff_of_nonneg (fun ω => sq_nonneg _) hint]
+  exact Filter.eventually_congr (ae_of_all _ fun ω => by simp)
 
 /-- **Centring a weighted integral.** For `a, X ∈ L²`, a continuous linear map `ℓ` and any
 vector `b`, `∫ a • ℓ X = ℓ (∫ a • (X - b)) + (∫ a) • ℓ b`, with integrability of the left-hand

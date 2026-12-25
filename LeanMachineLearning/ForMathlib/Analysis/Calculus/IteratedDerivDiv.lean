@@ -8,12 +8,22 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Algebra.MvPolynomial.Derivation
+public import Mathlib.Topology.Algebra.MvPolynomial
 
 /-!
 # Normalized iterated derivatives
 
 The quotient `iteratedDeriv j W / W` occurs when differentiating marked Gibbs averages under
 logarithmic tilts. Its derivatives and bounds depend only on the normalized derivatives of `W`.
+The same holds for the derivatives of `log W`, of every order.
+
+## Main results
+
+* `exists_mvPolynomial_iteratedDeriv_log`: the derivative of order `n ≠ 0` of `log W` is a
+  polynomial, which does not depend on `W`, in the quotients `iteratedDeriv j W / W`.
+* `exists_abs_iteratedDeriv_log_le`: bounds on these quotients bound the derivative of `log W`,
+  uniformly in `W`.
 -/
 
 @[expose] public section
@@ -145,6 +155,55 @@ theorem deriv_iteratedDeriv_div_self_add_mul_deriv_log {W : ℝ → ℝ} {j : �
   · ring
   · rw [(hasDerivAt_deriv_iteratedDeriv_div_self hW h₀ h₁ hj hj₁ x).deriv]
     ring
+
+open scoped ContDiff
+
+/-- The derivative of order `n ≠ 0` of `log W` is a polynomial in the normalized derivatives of
+`W`. The polynomial does not depend on `W`. -/
+theorem exists_mvPolynomial_iteratedDeriv_log {n : ℕ} (hn : n ≠ 0) :
+    ∃ P : MvPolynomial ℕ ℝ, ∀ W : ℝ → ℝ, ContDiff ℝ ∞ W → (∀ x, W x ≠ 0) → ∀ x,
+      iteratedDeriv n (fun y => Real.log (W y)) x =
+        MvPolynomial.eval (fun j => iteratedDeriv j W x / W x) P := by
+  induction n, Nat.one_le_iff_ne_zero.2 hn using Nat.le_induction with
+  | base =>
+    refine ⟨MvPolynomial.X 1, fun W hW h0 x => ?_⟩
+    rw [MvPolynomial.eval_X, iteratedDeriv_one, iteratedDeriv_one]
+    exact (((hW.differentiable (by simp)) x).hasDerivAt.log (h0 x)).deriv
+  | succ n hn1 ih =>
+    obtain ⟨P, hP⟩ := ih (Nat.one_le_iff_ne_zero.1 hn1)
+    set D := MvPolynomial.mkDerivation ℝ fun j : ℕ =>
+      (MvPolynomial.X (j + 1) - MvPolynomial.X j * MvPolynomial.X 1 : MvPolynomial ℕ ℝ) with hD
+    refine ⟨D P, fun W hW h0 x => ?_⟩
+    have key (p : MvPolynomial ℕ ℝ) :
+        HasDerivAt (fun y => MvPolynomial.eval (fun j => iteratedDeriv j W y / W y) p)
+          (MvPolynomial.eval (fun j => iteratedDeriv j W x / W x) (D p)) x := by
+      induction p using MvPolynomial.induction_on with
+      | C a => simpa [hD] using hasDerivAt_const x a
+      | add p q hp hq => simpa using hp.fun_add hq
+      | mul_X p j hp =>
+        have hQ := hasDerivAt_iteratedDeriv_div_self (j := j) (h0 x)
+          ((hW.differentiable (by simp)) x)
+          ((hW.differentiable_iteratedDeriv j (by exact_mod_cast WithTop.coe_lt_top _)) x)
+        simp only [map_mul, MvPolynomial.eval_X]
+        refine (hp.fun_mul hQ).congr_deriv ?_
+        simp [hD, Derivation.leibniz, iteratedDeriv_one]
+        ring
+    rw [iteratedDeriv_succ, funext (hP W hW h0)]
+    exact (key P).deriv
+
+/-- **Bounds on the derivatives of a logarithm**: if the normalized derivatives of `W` are bounded
+by `K` at a point, then the derivative of order `n ≠ 0` of `log W` at this point is bounded by a
+constant which depends only on `n` and `K`. -/
+theorem exists_abs_iteratedDeriv_log_le {n : ℕ} (hn : n ≠ 0) (K : ℕ → ℝ) :
+    ∃ B : ℝ, ∀ W : ℝ → ℝ, ContDiff ℝ ∞ W → (∀ x, W x ≠ 0) → ∀ x,
+      (∀ j, |iteratedDeriv j W x / W x| ≤ K j) →
+        |iteratedDeriv n (fun y => Real.log (W y)) x| ≤ B := by
+  obtain ⟨P, hP⟩ := exists_mvPolynomial_iteratedDeriv_log hn
+  obtain ⟨B, hB⟩ := (isCompact_univ_pi fun j => isCompact_Icc (a := -K j)
+    (b := K j)).exists_bound_of_continuousOn (MvPolynomial.continuous_eval P).continuousOn
+  refine ⟨B, fun W hW h0 x hx => ?_⟩
+  rw [hP W hW h0 x]
+  exact hB _ fun j _ => abs_le.1 (hx j)
 
 /-- **The logarithm of a weight with bounded normalized derivatives.** Let the normalized
 derivatives `Q i = W⁽ⁱ⁾ / W` of orders `1` and `2` be at most `K ≥ 1`. Then `v = log W` has two

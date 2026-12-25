@@ -1,8 +1,9 @@
 \chapter{Two-layer networks: from kernels to feature learning (Loureiro's thesis)}\label{chap:hdr-loureiro}
 
 This chapter follows B.~Loureiro's habilitation thesis \emph{Statistical physics of two-layer neural networks:
-from kernels to feature learning} (PSL, 2025). The thesis is a survey: most of its theorems are stated informally
-and attributed to research papers. Every numbered statement has an entry below. An entry either states what is
+from kernels to feature learning} (PSL, 2025;
+\href{https://brloureiro.github.io/assets/pdf/hdr.pdf}{brloureiro.github.io/assets/pdf/hdr.pdf}). The thesis
+is a survey: most of its theorems are stated informally and attributed to research papers. Every numbered statement has an entry below. An entry either states what is
 formalized and links the Lean declarations, or says why the statement is not formalized. A tag
 \textbf{[Loureiro HDR, \dots]} names the passage of the thesis; the credits to research papers are those of the
 thesis.
@@ -17,10 +18,58 @@ names; the theorems about them quantify over $g$ and $W$ directly. Definition 1.
 by statements which are not formalized.
 \end{remark}
 
-\begin{remark}[Theorem 1.2.1: the minimax lower bound]\label{rem:hdr:minimax}
+\begin{theorem}[Lipschitz regression on a metric measure space]\label{thm:hdr:minimax-metric}
+\lean{Metric.lipschitzWith_sum_ite_bump,
+      ProbabilityTheory.exists_lipschitzWith_le_lintegral_sq_sub_of_separated}
+\leanok
+Let $(X,d,\mu)$ be a metric space with a probability measure, and let $c_k$, $k\in K$, be $2r$-separated points
+with $\mu(\bar B(c_k,r/2))\ge w$ and $\mu(\bar B(c_k,r))\le W$. Let $y=f(x)+\varepsilon$, $x\sim\mu$, where shifts
+of the noise law by $a$ and $a'$ have relative entropy at most $\kappa(a-a')^2$. For every measurable estimator
+$\hat f$ from $n$ samples there is an $L$-Lipschitz $f$ with
+\[
+  \mathbb E\int(\hat f-f)^2\,d\mu\ge \frac{(Lr/2)^2w}{4}\cdot\frac{|K|}{2}
+  \Big(1-\sqrt{n\kappa (Lr)^2W/2}\Big).
+\]
+This statement is not in the thesis. It separates the geometry used in Theorem 1.2.1 from the cube.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The functions $\varphi_k(x)=L\max(r-d(x,c_k),0)$ have disjoint supports and every signed sum of a subfamily is
+$L$-Lipschitz. They satisfy $(Lr/2)^2w\le\int\varphi_k^2\,d\mu\le(Lr)^2W$. Apply the general step in the proof of
+Theorem~\ref{thm:hdr:minimax}.
+\end{proof}
+
+\begin{theorem}[Theorem 1.2.1: the minimax lower bound]\label{thm:hdr:minimax}
+\lean{ProbabilityTheory.exists_le_lintegral_sq_sub_of_disjoint_bumps,
+      LipschitzRegression.exists_lipschitzWith_le_lintegral_sq_sub}
+\leanok
 \hdrsource{Theorem 1.2.1, after Tsybakov}
-\emph{Not formalized.} The statement is informal (the function class and the constants are not given), and it
-is quoted for motivation only.
+Let $x$ be uniform on $[0,1]^d$ and $y=f(x)+\varepsilon$ with $\varepsilon\sim\mathcal N(0,v)$, and let
+$v\le nL^2$. For every measurable estimator $\hat f$ from $n$ samples there is an $L$-Lipschitz $f$ with
+\[
+  \mathbb E\int_{[0,1]^d}(\hat f-f)^2\ge 2^{-(d+10)}\,L^2\Big(\frac{v}{nL^2}\Big)^{2/(d+2)} .
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+General step: let $\varphi_k$, $k\in K$, have disjoint supports with $b\le\int\varphi_k^2\le B$, and let shifts of
+the noise law by $a$ and $a'$ (in a normed space of responses) have relative entropy at most
+$\kappa\|a-a'\|^2$. For $f_\omega=\sum_k\omega_k\varphi_k$,
+$\omega\in\{0,1\}^K$, an estimator determines a vertex $\hat\omega$ with
+$\int(\hat f-f_\omega)^2\ge\frac b4\,|\{k:\hat\omega_k\ne\omega_k\}|$, and neighbouring vertices give samples at
+relative entropy at most $n\kappa B$. Assouad's lemma gives the bound
+$\frac b4\cdot\frac{|K|}2\big(1-\sqrt{n\kappa B/2}\big)$ for some $\omega$. Now take $m^d$ cubes of side $1/m$,
+the bumps $L\max(1/(2m)-\|x-c_k\|_\infty,0)$ and $m=\lceil(nL^2/v)^{1/(d+2)}\rceil$.
+\end{proof}
+
+\begin{remark}[Comparison with Theorem 1.2.1]\label{rem:hdr:minimax-comparison}
+The thesis assumes only $\mathbb E\,\varepsilon=0$ and $\mathbb E\,\varepsilon^2<\infty$. That is not enough: with
+$\varepsilon=0$ one estimates a Lipschitz function at the faster rate $n^{-2/d}$. Here the noise is Gaussian and
+the class, the constant and the range of $n$ are explicit. The text after the theorem says that
+$n\gtrsim\epsilon^{-(2+d)/2}$ samples are needed for precision $\epsilon$ in squared error; the exponent of
+(1.3) indeed gives this.
 \end{remark}
 
 \begin{theorem}[Theorem 1.2.2: symmetrization]\label{thm:hdr:symmetrization}
@@ -124,7 +173,67 @@ Equation (2.39) has a unique solution
 (Theorem~\ref{thm:inference-lo:ridge-fixed-point}). The deterministic equivalent of the resolvent for an
 anisotropic covariance is Theorem~\ref{thm:inference-lo:deterministic-equivalent}, and the almost sure limit of
 the risk for an isotropic covariance is Theorem~\ref{thm:inference-lo:proportional}.
-\emph{Not formalized:} the almost sure limit (2.36)--(2.38) for a general covariance.
+The limit of the risk for a general covariance is Theorem~\ref{thm:hdr:anisotropic-ridge}.
+\end{remark}
+
+\begin{theorem}[Two resolvents]\label{thm:hdr:two-resolvents}
+\lean{ProbabilityTheory.integral_sq_trace_resolvent_add_sub_le,
+      ProbabilityTheory.integral_abs_trace_two_resolvents_sub_le,
+      ProbabilityTheory.tendsto_integral_abs_trace_two_resolvents_sub,
+      Matrix.PosSemidef.le_one_sub_sq_mul_trace_resolvent,
+      Matrix.PosSemidef.sub_mul_inv_add_mul}
+\leanok
+\uses{thm:inference-lo:deterministic-equivalent}
+\hdrsource{Proposition 2.1.1, after Bach, Proposition 1}
+Let $z_1,\dots,z_n\in\mathbb{R}^d$ be independent with common second moment matrix $S$, let
+$\hat C=\frac1n\sum_iz_iz_i^\top$, $\lambda>0$, $R=(\hat C+\lambda)^{-1}$, $T=(\kappa S+\lambda)^{-1}$ with
+$\kappa(1+\operatorname{tr}(ST)/n)=1$, and let $B\succeq0$. Then $\operatorname{tr}(ARBR)/d$ is close to
+$\operatorname{tr}\big(AT(\kappa'S+B)T\big)/d$ in $L^1$, where
+\[
+  \kappa'=\frac{\kappa^2\operatorname{tr}(STBT)/n}{1-\kappa^2\operatorname{tr}(STST)/n},
+  \qquad 1-\kappa^2\operatorname{tr}(STST)/n\ge\kappa .
+\]
+The bound is explicit at every size, and the error vanishes when $d/n\to\alpha>0$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The resolvent with regulariser $P+\lambda$, $P\succeq0$, has an equivalent by rescaling the samples so that
+$P+\lambda$ becomes a multiple of the identity. Apply it with $P=0$ and with $P=hB$. The difference quotient of
+$\operatorname{tr}(AR)/d$ in $h$ is $\operatorname{tr}(ARBR)/d$ up to $O(h)$, and the difference quotient of the equivalents is the
+claimed expression up to $O(h)$. With $\varepsilon$ the mean square error of the equivalent, the total error is
+$O(\sqrt\varepsilon/h+h)$.
+\end{proof}
+
+\begin{theorem}[Ridge regression with a general covariance]\label{thm:hdr:anisotropic-ridge}
+\lean{LinearRegression.tendsto_integral_abs_ridge_bias_sub,
+      LinearRegression.tendsto_integral_abs_ridge_variance_sub}
+\leanok
+\uses{thm:hdr:two-resolvents}
+\hdrsource{Proposition 2.1.1, after Bach, Proposition 3}
+In the setting of Theorem~\ref{thm:hdr:two-resolvents}, let $d/n\to\alpha>0$, let $\nu$ solve
+$\lambda=\nu\big(1-\operatorname{tr}(S(S+\nu)^{-1})/n\big)$, and let $G=(S+\nu)^{-1}$, $\Upsilon=\operatorname{tr}(SGSG)/n$.
+In $L^1$,
+\[
+  \lambda^2\frac{\operatorname{tr}(ARSR)}d\approx\frac{\nu^2\operatorname{tr}(AGSG)/d}{1-\Upsilon},\qquad
+  \sigma^2\frac{\operatorname{tr}(SR\hat CR)}n\approx\frac{\sigma^2\,\Upsilon}{1-\Upsilon}.
+\]
+The left sides are the bias, for a random signal with $d\,\mathbb{E}\,\theta\theta^\top=A$, and the variance of the
+ridge estimator.
+\end{theorem}
+
+\begin{proof}
+\leanok
+With $\kappa=\lambda/\nu$ one has $T=G/\kappa$. For the bias take $B=S$ in
+Theorem~\ref{thm:hdr:two-resolvents}. For the variance use $R\hat CR=R-\lambda R^2$, the equivalent of one
+resolvent and Theorem~\ref{thm:hdr:two-resolvents} with $B=I$.
+\end{proof}
+
+\begin{remark}[Comparison with Proposition 2.1.1]\label{rem:hdr:anisotropic-comparison}
+The thesis states almost sure limits. Here the convergence is in $L^1$, hence in probability. The signal is
+averaged over a random signal with bounded $\|A\|$; a fixed signal would need an equivalent for a single
+entry of the resolvent. In return the entries of the samples need not be independent or identically
+distributed: only the second moment matrix and the variance of quadratic forms are used.
 \end{remark}
 
 \begin{theorem}[Corollaries 2.3.1 and 2.3.2: the optimal exponent]\label{thm:hdr:optimal-exponent}
@@ -269,12 +378,131 @@ has an additional factor $\log n$ when $\nu\to0$ polynomially (Lemma~\ref{lem:hd
 Theorem~\ref{thm:hdr:optimal-exponent}.
 \end{remark}
 
+\begin{theorem}[Order parameters of the ridge estimator]\label{thm:hdr:ridge-order-parameters}
+\lean{ProbabilityTheory.integral_inner_add_apply_add_apply_stdGaussian,
+      LeanMachineLearning.integral_order_parameters_ridge_stdGaussian}
+\leanok
+\hdrsource{Corollary 2.5.1 and (2.87), with corrected dimensions}
+Let $\Omega=S^2$ with $S$ self-adjoint on a finite dimensional space, let $R$ be self-adjoint and commute with
+$S$ (for instance $R=(\lambda I+\hat v\Omega)^{-1}$), let $c$ be a vector (in the thesis $c=\Phi\theta_\star$),
+let $\hat q\ge0$, and let $a=R(\hat m c+\sqrt{\hat q}\,S\xi)$ with a standard Gaussian vector $\xi$. Then
+\begin{align*}
+  \mathbb E\|Sa\|^2&=\hat m^2\|SRc\|^2+\hat q\,\mathrm{Tr}\{(R\Omega)^2\},\\
+  \mathbb E\langle a,c\rangle&=\hat m\langle Rc,c\rangle,\\
+  \mathbb E\langle Sa,\xi\rangle&=\sqrt{\hat q}\,\mathrm{Tr}\{R\Omega\}.
+\end{align*}
+These are the values of $q$, $m$ and $\sqrt{\hat q}\,v$ in (2.87), for the penalty $\lambda\|a\|^2/2$. They
+depend on the target only through $c$, which is the content of Corollary 2.6.1 on the side of these three
+equations.
+\end{theorem}
+\begin{proof}
+\leanok
+For linear maps $T,U$ and vectors $c,d$, expanding in an orthonormal basis gives
+$\mathbb E\langle c+T\xi,d+U\xi\rangle=\langle c,d\rangle+\mathrm{Tr}(T^\ast U)$. Commutation gives
+$SRS=R\Omega$, which is self-adjoint, and the three identities are three choices of $c,d,T,U$.
+\end{proof}
+
+\begin{remark}[Remark 2.5.1: the equivalent model]\label{rem:hdr:conditioning}
+\lean{ProbabilityTheory.HasGaussianLaw.exists_indepFun_sub_inner}
+\leanok
+\hdrsource{Remark 2.5.1; the conditional law is formalized in the Tau Ceti library}
+Let $(u,v)$ be centred Gaussian with covariance
+$\left(\begin{smallmatrix}\Psi&\Phi^\top\\\Phi&\Omega\end{smallmatrix}\right)$. The conditional law of $u$
+given $v$ is Gaussian with mean $\Phi^\top\Omega^{+}v$ and covariance
+$\Psi-\Phi^\top\Omega^{+}\Phi$, where $\Omega^{+}$ is the pseudoinverse; the covariance need only be
+positive semidefinite, so $\Omega$ may be singular (the thesis assumes it is positive definite). This is the
+decomposition (2.78)--(2.79). The conditional law is the theorem
+\texttt{TauCeti.Probability.condDistrib\_multivariateGaussian}. Moreover
+$\langle\theta_\star,u\rangle=\langle\beta_\star,v\rangle+\xi$ for a vector $\beta_\star$ and a variable $\xi$
+independent of $v$: for every Gaussian pair $(X,Y)$ with $X$ real there is $\beta$ with $X-\langle\beta,Y\rangle$
+independent of $Y$, because the orthogonal projection of $X$ in $L^2$ on the linear forms of $Y$ leaves a
+residual which is uncorrelated with them. No centring or invertibility is needed. (The explicit values
+$\beta_\star=\Omega^{+}\Phi\theta_\star$ and
+$\mathrm{Var}\,\xi=\langle\theta_\star,(\Psi-\Phi^\top\Omega^{+}\Phi)\theta_\star\rangle$ are not formalized.)
+\end{remark}
+
+\begin{theorem}[Lower bound for predictors in a fixed finite-dimensional space]\label{thm:hdr:dimension-lower-bound}
+\lean{Orthonormal.sum_norm_sq_starProjection_le_finrank,
+      Orthonormal.card_sub_finrank_le_sum_norm_sub_sq}
+\leanok
+\hdrsource{the counting step behind Theorem 2.4.1; this form is not in the thesis, and the theorem is due to
+Ghorbani, Mei, Misiakiewicz and Montanari}
+Let $(v_i)_{i\in I}$ be orthonormal in an inner product space, $s\subseteq I$ finite and $U$ a subspace of
+dimension $m$. Then $\sum_{i\in s}\|P_Uv_i\|^2\le m$, and for any choice of $g_i\in U$,
+\[
+  \sum_{i\in s}\|v_i-g_i\|^2\ge |s|-m .
+\]
+So a predictor built from $m$ features, or from kernel sections at $m$ inputs, has excess risk at least
+$1-m/|s|$ on average over the targets $v_i$, whatever it does with the labels and the noise. With the $v_i$
+the spherical harmonics of degree $k$, of which there are of order $d^k$, the degree $k$ part is not learned
+on average when $\min(n,p)=O(d^{\kappa+\delta})$ and $k>\kappa+\delta$. This is weaker than
+Theorem 2.4.1: it is an average over targets, not a statement for each target, and it does not show
+that the degrees up to $\kappa$ are learned.
+\end{theorem}
+\begin{proof}
+\leanok
+Expand $\|P_Uv_i\|^2$ in an orthonormal basis of $U$, exchange the sums and apply Bessel's inequality to
+each basis vector. Then use $\|v_i-g_i\|^2\ge 1-\|P_Uv_i\|^2$.
+\end{proof}
+
+\begin{theorem}[The convex Gaussian minimax theorem]\label{thm:hdr:cgmt}
+\lean{ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_forall_inner_le_le,
+      ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_forall_le_inner_le,
+      ProbabilityTheory.IsStandardGaussianOperator.measureReal_forall_exists_le_inner_le}
+\leanok
+\hdrsource{the tool behind Theorems 2.5.1 and 2.5.2; due to Gordon, 1988, and Thrampoulidis, Oymak and Hassibi,
+2015; not stated in the thesis}
+Let $A:E\to F$ be a standard Gaussian operator between Euclidean spaces, let $g\in E$, $h\in F$ be
+independent standard Gaussian vectors, and let $\psi$ be continuous. Write
+$X_{uv}=\langle u,Av\rangle$ and $Y_{uv}=\|u\|\langle v,g\rangle+\|v\|\langle u,h\rangle$. For $S$ compact,
+\[
+  \mathbb P\bigl(\exists u\in S\ \forall v\in T:\ X_{uv}\le\psi(u,v)\bigr)
+  \le 2\,\mathbb P\bigl(\exists u\in S\ \forall v\in T:\ Y_{uv}\le\psi(u,v)\bigr),
+\]
+and for $T$ compact the same holds with $\exists v\in T\ \forall u\in S$ and $\psi\le X$, $\psi\le Y$. If moreover
+$S$ and $T$ are compact and convex, $T\ne\emptyset$, and $\psi$ is concave in $u$ and convex in $v$, then
+\[
+  \mathbb P\bigl(\forall u\in S\ \exists v\in T:\ \psi(u,v)\le X_{uv}\bigr)
+  \le 2\,\mathbb P\bigl(\exists v\in T\ \forall u\in S:\ \psi(u,v)\le Y_{uv}\bigr).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+The first inequality is Gordon's comparison for the process $X_{uv}+\|u\|\|v\|z$ with an independent standard
+Gaussian $z$, which is nonpositive with probability $1/2$. The second is the first applied to $-A^\top$, with
+the two vectors $g$, $h$ negated, which does not change their law. For the third, Sion's minimax theorem
+applied to $\langle u,Av\rangle-\psi(u,v)$ turns $\forall u\,\exists v$ into $\exists v\,\forall u$.
+\end{proof}
+
+\begin{theorem}[Localization of the minimizers]\label{thm:hdr:cgmt-localization}
+\lean{ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_isMinimax_le}
+\leanok
+\uses{thm:hdr:cgmt}
+\hdrsource{the way the minimax theorem is used for Theorems 2.5.1 and 2.5.2; after Thrampoulidis, Abbasi and
+Hassibi, 2018}
+In the setting of Theorem~\ref{thm:hdr:cgmt}, let $S$, $T$, $\psi$ be as in its convex part, let
+$S_{\mathrm{out}}$ be compact, and let $c\in\mathbb R$. The probability that some minimizer $u_0$ over $S$ of
+$u\mapsto\max_{v\in T}\bigl(\langle u,Av\rangle-\psi(u,v)\bigr)$ lies in $S_{\mathrm{out}}$ is at most
+\[
+  2\,\mathbb P\bigl(\exists u\in S_{\mathrm{out}}\ \forall v\in T:\ Y_{uv}\le\psi(u,v)+c\bigr)
+  +2\,\mathbb P\bigl(\exists v\in T\ \forall u\in S:\ \psi(u,v)+c\le Y_{uv}\bigr).
+\]
+The set $S_{\mathrm{out}}$ need not be convex.
+\end{theorem}
+\begin{proof}
+\leanok
+If the value at the minimizer $u_0$ is at most $c$, apply the first inequality of
+Theorem~\ref{thm:hdr:cgmt} on $S_{\mathrm{out}}$. Otherwise every $u\in S$ has a value larger than $c$, and
+apply the third.
+\end{proof}
+
 \begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
-\hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollaries 2.5.1, 2.6.1, Remarks 2.4.1, 2.5.1, 2.5.2}
+\hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollary 2.6.1, Remarks 2.4.1, 2.5.2}
 \emph{Not formalized.} Theorems 2.4.1, 2.5.1 and 2.5.2 are research results (Gaussian equivalence, and an
-analysis by Gordon's inequality) which the thesis states informally. Corollaries 2.5.1 and 2.6.1 are
-simplifications of the formulas of Theorem 2.5.2; those formulas as printed have inconsistent dimensions (for
-instance $\Phi\theta_\star$ and $\theta_\star$ are used in the same position), so they are not stated here.
+analysis by Gordon's inequality) which the thesis states informally. The formulas of Theorem 2.5.2 as printed
+have inconsistent dimensions (for instance $\Phi\theta_\star$ and $\theta_\star$ are used in the same
+position), so the corollaries are not derived from them. The expectations which Corollary 2.5.1 evaluates are
+computed in Theorem~\ref{thm:hdr:ridge-order-parameters}.
 \emph{Erratum:} in (2.87), $v$ is $\mathrm{Tr}\{\Omega(\lambda I+\hat v\Omega)^{-1}\}$, without the square.
 \end{remark}
 
@@ -289,6 +517,84 @@ instance $\Phi\theta_\star$ and $\theta_\star$ are used in the same position), s
 \hdrsource{Definition 3.1.1, Assumption 3.1.1, Remark 3.1.1, Definition 3.2.1}
 These fix the training procedure and the initialisation used by the statements of this chapter, none of which is
 formalized.
+\end{remark}
+
+\begin{theorem}[The first gradient step: the population gradient]\label{thm:hdr:one-step}
+\lean{MultiIndex.integral_target_smul_eq,
+      MultiIndex.inner_integral_target_smul_eq_zero}
+\leanok
+\hdrsource{Section 3.2.1, equations (3.6) and (3.7)}
+Let $x$ be a standard Gaussian vector, $W$ a linear map, $g$ and $s$ differentiable, $w$ a vector, and suppose
+the three integrands below are integrable. Then
+\[
+  \mathbb E\big[g(Wx)\,s(\langle w,x\rangle)\,x\big]
+  =W^\top\mathbb E\big[s(\langle w,x\rangle)\nabla g(Wx)\big]
+   +\mathbb E\big[g(Wx)\,s'(\langle w,x\rangle)\big]\,w .
+\]
+Hence the expected gradient has no component along a direction $v$ with $Wv=0$ and $\langle v,w\rangle=0$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Gaussian integration by parts in the direction $v$, then the product and chain rules.
+\end{proof}
+
+\begin{theorem}[The first gradient step: order of the signal]\label{thm:hdr:one-step-order}
+\lean{ProbabilityTheory.abs_integral_mul_inner_stdGaussian_le_of_forall_lt}
+\leanok
+\hdrsource{the information exponent of Section 3.2.1}
+Let $a,b$ be unit vectors, $f,h\in L^2$ of the standard Gaussian measure, and suppose the Hermite coefficients
+of $f$ of degree less than $k$ vanish. Then
+\[
+  \big|\mathbb E\,f(\langle a,x\rangle)h(\langle b,x\rangle)\big|
+  \le|\langle a,b\rangle|^k\,\frac{\mathbb E f^2+\mathbb E h^2}{2}.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+Mehler's expansion has no terms of degree less than $k$. Bound $|\langle a,b\rangle|^n$ by
+$|\langle a,b\rangle|^k$ and the products of coefficients by Parseval's identity.
+\end{proof}
+
+\begin{theorem}[The first gradient step: concentration]\label{thm:hdr:one-step-concentration}
+\lean{ProbabilityTheory.integral_norm_sub_integral_sq_le,
+      ProbabilityTheory.integral_norm_sq_average_pi_sub_le,
+      MultiIndex.integral_sq_average_inner_sub_le,
+      MultiIndex.integral_norm_sq_average_sub_le}
+\leanok
+\hdrsource{Section 3.2.1}
+Let $x_1,\dots,x_n$ be independent standard Gaussian vectors, $|h|\le B$ measurable and $v$ a vector. Then
+\[
+  \mathbb E\Big(\frac1n\sum_{i\le n}h(x_i)\langle v,x_i\rangle-\mathbb E\,h(x)\langle v,x\rangle\Big)^2
+  \le\frac{B^2\|v\|^2}{n},
+  \qquad
+  \mathbb E\Big\|\frac1n\sum_{i\le n}h(x_i)\,x_i-\mathbb E\,h(x)\,x\Big\|^2\le\frac{B^2d}{n},
+\]
+where $d$ is the dimension. So $n\gg d$ samples suffice for the whole gradient.
+\end{theorem}
+
+\begin{proof}
+\leanok
+For independent samples with values in a Hilbert space, the mean square error of the average is at most the
+second moment of one sample divided by $n$; here it is at most $B^2\|v\|^2$, respectively $B^2d$.
+\end{proof}
+
+\begin{remark}[What this gives for weak learnability]\label{rem:hdr:one-step}
+\uses{thm:hdr:one-step, thm:hdr:one-step-order, thm:hdr:one-step-concentration}
+Take a single index target $g(\langle w_\star,x\rangle)$, unit vectors $w,w_\star$ and
+$\rho=\langle w,w_\star\rangle$. By Theorem~\ref{thm:hdr:one-step}, the expected gradient along $w_\star$ is
+$\mathbb E[g'(z_\star)s(z)]+\rho\,\mathbb E[g(z_\star)s'(z)]$. If the coefficients of $g'$ vanish below degree
+$k$, the first term is $O(\rho^k)$ (Theorem~\ref{thm:hdr:one-step-order}), and by
+Theorem~\ref{thm:hdr:one-step-concentration} the empirical gradient resolves a signal of order $\rho^k$ along a
+fixed direction once $n\gg\rho^{-2k}$. For $\rho\asymp d^{-1/2}$ this is $n\gg d^k$.
+
+\emph{Erratum:} equation (3.7) keeps only the term $\mathbb E[g'(z_\star)s(z)]$. The second term is needed: for
+$g\equiv1$ the left side is $\rho\,\mathbb E\,s'(z)$. It is of lower order than the first when $\mathbb E g=0$
+(it is then $O(\rho^{k+2})$ by the same bound), so the order stated in the thesis holds for centred targets.
+
+\emph{Not formalized:} Theorem 3.2.1 itself, that is, the overlap of the updated weights with the target
+subspace for every batch size and learning rate, and the matching lower bound.
 \end{remark}
 
 \begin{remark}[Weak learnability by gradient descent]\label{rem:hdr:weak}
@@ -314,6 +620,118 @@ $L^2$ of the Gaussian measure, which is Mathlib's \texttt{Orthonormal.sum\_inner
 
 \section{Fundamental limitations}\label{sec:hdr:limits}
 
+\begin{theorem}[Block message passing with vector valued iterates]\label{thm:hdr:block-amp}
+\lean{ProbabilityTheory.ampMemDrive_matrix,
+      ProbabilityTheory.ampMemField_block_matrix_succ,
+      ProbabilityTheory.ampMemField_block_matrix_succ_of_deriv_eq_zero}
+\leanok
+\uses{rem:inference-lo:amp}
+\hdrsource{the iteration (4.4)--(4.7)}
+Let the coordinates be split into blocks, let $\beta(k)$ be the block which is active at time $k$, let the
+denoisers vanish off the active block, and let $n\ge0$. For the symmetric matrix valued iteration and every
+coordinate $i$ outside $\beta(k)$,
+\[
+  H^{k+1}_i=\frac1{\sqrt n}\sum_{j\in\beta(k)}W_{ij}\,f_k(H^k_j)-B_k\,f_{k-1}(H^{k-1}_i)\,\mathbf 1_{i\in\beta(k-1)},
+  \qquad B_k=\frac1n\sum_{j\in\beta(k)}\nabla f_k(H^k_j),
+\]
+where $W$ is the symmetrised noise. A column whose denoiser is constant has $B_k=0$ in that row, so its iterate
+is $Wf_k/\sqrt n$; with the teacher as denoiser this column is the preactivation $X w_\star$. With two blocks
+which take turns this is the iteration (4.4)--(4.7), with
+one chain and no rescaling.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Apply the reduction of the matrix valued iteration to message passing with memory to the denoisers multiplied
+by $\sqrt{N/n}$, where $N$ is the total number of coordinates.
+\end{proof}
+
+\begin{theorem}[State evolution for block message passing]\label{thm:hdr:block-amp-limit}
+\lean{ProbabilityTheory.tendsto_measureReal_ampMemField_block_matrix_goeAction}
+\leanok
+\uses{thm:hdr:block-amp, rem:inference-lo:amp}
+\hdrsource{Lemma 4.1.1, after Javanmard and Montanari}
+Let there be finitely many blocks whose sizes tend to infinity with proportions $c_j$, let the side information of a
+coordinate in block $j$ have law $\mu_j$, and let $r_n\to\rho$. Let every block have its own denoisers
+$f_k(j,s,\cdot)$, bounded, with bounded and Lipschitz derivative, and let the symmetric matrix valued iteration
+apply $r_n f_k(j,s,\cdot)$. Then the empirical average of a bounded test function of the first $K$ iterates, the
+block and the side information, Lipschitz in the iterates, converges in probability to its expectation under
+state evolution for the mixture $\sum_jc_j\,\delta_j\otimes\mu_j$ with the denoisers $\rho f_k$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Give each coordinate its block as additional side information, apply state evolution for matrix valued message
+passing with side information, and note that $r_nf$ tends to $\rho f$ uniformly since $f$ is bounded.
+\end{proof}
+
+\begin{theorem}[State evolution with random denoisers]\label{thm:hdr:random-denoisers}
+\lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_tendsto_random_lipschitz}
+\leanok
+\uses{rem:inference-lo:amp}
+\hdrsource{the empirical parameters $V^t$, $A^t$ of the algorithm (4.4)--(4.7)}
+Let $f_k$ be Lipschitz denoisers for which state evolution holds, with a signal of bounded entries. Let the
+denoisers $g^N_k$ depend on the side information and on the noise, with bounded values at zero and bounded and
+Lipschitz derivatives, uniformly in $N$ and in the realisation. Let
+\[
+  |g^N_k(s,x)-f_k(s,x)|\le E^N_k\,(1+\|x\|),\qquad \|\nabla g^N_k(s,x)-\nabla f_k(s,x)\|_\infty\le E^N_k,
+\]
+where $E^N_k\to0$ in probability. Then the iteration with the denoisers $g^N_k$ satisfies the state evolution of
+$f_k$. No measurability of $g^N_k$ in the realisation is needed.
+\end{theorem}
+
+\begin{proof}
+\leanok
+On the event that the noise has bounded operator norm and the history of the iteration of $f$ has bounded second
+moment, the two iterations differ by a constant times $\sum_{k<K}E^N_k$. That event has probability tending to one,
+and so has the event that the sum is small.
+\end{proof}
+
+\begin{theorem}[State evolution for unbounded matrix valued and block iterations]\label{thm:hdr:lipschitz-linear}
+\lean{ProbabilityTheory.exists_isAmpLipschitzDenoisers_mulVec,
+      ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_random_mulVec}
+\leanok
+\uses{thm:hdr:random-denoisers}
+\hdrsource{Lemma 4.1.1, after Javanmard and Montanari, and Gerbelot and Berthier}
+Let the denoiser at time $\tau$ read the linear combinations $Q_\tau x$ of the past iterates $x$. Then the
+conclusion of Theorem~\ref{thm:hdr:random-denoisers} holds for random denoisers of $Q_\tau x$ whose values at zero,
+derivatives and Lipschitz constants are bounded, and which converge in probability. The denoisers need not be
+bounded. When $Q_\tau$ selects the previous block of iterates these are the matrix valued and block iterations.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Composing with $Q_\tau$ preserves the hypotheses on the denoisers, with constants which only depend on those of the
+denoisers and on $Q_\tau$, and multiplies the errors by a constant.
+\end{proof}
+
+\begin{theorem}[State evolution with self tuned parameters]\label{thm:hdr:adaptive}
+\lean{ProbabilityTheory.ampMemField_congr_denoiser,
+      ProbabilityTheory.tendstoInProbability_ampAdaptiveParameter,
+      ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_adaptive}
+\leanok
+\uses{thm:hdr:random-denoisers}
+\hdrsource{the parameters $V^t$, $A^t$ of the algorithm (4.4)--(4.7)}
+Let the denoiser at time $k$ be $f_k(\hat\theta_k,s,x)$, Lipschitz in the parameter in the sense of
+Theorem~\ref{thm:hdr:random-denoisers}, where
+\[
+  \hat\theta_{k}=\frac1N\sum_{i\le N}\varphi_k\big(\hat\theta_{<k},x^1_i,\dots,x^k_i,s_i\big)
+\]
+is computed from the run itself. Assume that $\varphi_k$ at the limiting parameters is pseudo Lipschitz of order 2,
+and that it depends Lipschitz continuously on the earlier parameters, up to the factor $1+\sum_{a\le k}(x^a)^2$.
+Let $\theta_k$ solve $\theta_k=\mathbb E\,\varphi_k(\theta_{<k},X^1,\dots,X^k,s)$ under state evolution. Then
+$\hat\theta_k\to\theta_k$ in probability, and the iteration satisfies the state evolution of the denoisers
+$f_k(\theta_k,\cdot)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Induct on $k$. If the parameters before $k$ converge, replace them from time $k$ on by their limits. The iterates up
+to time $k$ do not change, since they only depend on the earlier denoisers, and
+Theorem~\ref{thm:hdr:random-denoisers} applies. So the average of $\varphi_k$ at the limiting parameters converges
+to $\theta_k$, and the error from the earlier parameters is their distance to the limit times a bounded average.
+\end{proof}
+
 \begin{remark}[Lemma 4.1.1 and Remark 4.1.1: state evolution]\label{rem:hdr:state-evolution}
 \lean{ProbabilityTheory.rectAmpStateEvolution,
       ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction,
@@ -323,8 +741,10 @@ $L^2$ of the Gaussian measure, which is Mathlib's \texttt{Orthonormal.sum\_inner
 \hdrsource{Lemma 4.1.1, after Aubin et al. and Gerbelot and Berthier}
 The library proves state evolution for rectangular approximate message passing with vector valued iterates, and
 for symmetric approximate message passing with matrix valued iterates
-(Remark~\ref{rem:inference-lo:amp}). \emph{Not formalized:} the combination needed for the multi-index model,
-rectangular with matrix valued iterates and non separable denoisers. Remark 4.1.1, that the state evolution map
+(Remark~\ref{rem:inference-lo:amp}), and for block denoisers with matrix valued iterates, which contains the
+rectangular case (Theorem~\ref{thm:hdr:block-amp-limit}). \emph{Not formalized:} the application to the
+multi-index model, which needs the labels as a column of the iterates, the overlaps (4.8), writing $V^t$, $A^t$
+in the form of Theorem~\ref{thm:hdr:adaptive} and, for the thesis's general statement, non separable denoisers. Remark 4.1.1, that the state evolution map
 preserves positive semidefiniteness, is the positivity of an integral of positive semidefinite matrices.
 \end{remark}
 
@@ -375,17 +795,283 @@ below. Dominated convergence in $o$ and then in $y$ gives the limit, since
 $\mathbb E\,\langle o,p\rangle\langle o,q\rangle=\langle p,q\rangle$.
 \end{proof}
 
-\begin{remark}[Lemma 4.2.2: what is not formalized]\label{rem:hdr:stability-rest}
+\begin{theorem}[The posterior mean beats every linear estimator]\label{thm:hdr:linear-estimator}
+\lean{ProbabilityTheory.integral_exp_inner_sub_mul_stdGaussian,
+      ProbabilityTheory.integrable_posteriorMean_sq_and_ge}
+\leanok
+\hdrsource{tool for Lemma 4.2.2; the orthogonality principle}
+Observe $o=Az+\xi$, where $z\sim\nu$ has a finite second moment and $\xi$ is standard Gaussian. For
+$g\in L^2(\nu)$ let $m_g(o)$ be the posterior mean of $g(z)$. Then for every vector $w$
+\[2\,\mathbb E\,g(z)\langle Az,w\rangle-\|w\|^2-\mathbb E\langle Az,w\rangle^2
+\le\mathbb E\,m_g(o)^2\le\mathbb E\,g(z)^2.\]
+\end{theorem}
+\begin{proof}
+\leanok
+With $\Lambda(o,z)=e^{\langle o,Az\rangle-\|Az\|^2/2}$, $N=\int\Lambda g\,d\nu$ and $D=\int\Lambda\,d\nu$,
+Jensen's inequality gives $N^2/D\le\int\Lambda g^2d\nu$, and $(N-D\langle o,w\rangle)^2\ge0$ gives
+$N^2/D\ge2N\langle o,w\rangle-D\langle o,w\rangle^2$. Integrate against the standard Gaussian measure with the
+Cameron--Martin formula $\int\Lambda(\cdot,z)h=\int h(x+Az)\,dx$.
+\end{proof}
+
+\begin{theorem}[Equation (4.17): the linearisation of state evolution]\label{thm:hdr:linearisation}
+\lean{MultiIndex.hasFDerivWithinAt_stateEvolution, MultiIndex.mapsTo_stateEvolution}
+\leanok
+\uses{thm:hdr:low-snr, thm:hdr:linear-estimator}
+\hdrsource{equation (4.17), after Troiani et al., Lemmas 4.1 and D.2}
+Let $y\sim\lambda$ and $z\mid y\sim\nu_y$ with $z$ standard Gaussian, and assume $\mathbb E[z\mid y]=0$.
+For $0\preceq M\prec1$ put $V=1-M$, observe $o=Az+\xi$ with $A^2=MV^{-1}$, let $m=\mathbb E[z\mid y,o]$,
+$X=\alpha V^{-1}(\mathbb E\,mm^{\top}-M)V^{-1}$ and $F(M)=(1+X)^{-1}X$. For $\alpha\ge0$ the map $F$
+preserves $\{0\preceq M\prec1\}$. It vanishes at $0$, and its derivative there, within that set, is
+$M\mapsto\alpha\,T M$, where $TM=\int G_yMG_y\,d\lambda$ and $G_y=\operatorname{Cov}(z\mid y)-1$.
+\end{theorem}
+\begin{proof}
+\leanok
+\emph{Preservation.} Theorem~\ref{thm:hdr:linear-estimator} with $w=A(1-M)v$ gives
+$v^{\top}(\mathbb E\,mm^{\top}-M)v\ge0$, hence $X\succeq0$.
+\emph{Derivative.} By Theorem~\ref{thm:hdr:low-snr}, with $S=MV^{-1}$,
+\[\mathbb E\,mm^{\top}=\int C_ySC_y\,d\lambda+o(M)=S+TS+o(M),\]
+where $C_y=1+G_y$ and $\int G_y\,d\lambda=0$. Since $S-M=o(M)$ to first order, the derivative of
+$\mathbb E\,mm^{\top}-M$ at $0$ is $T$.
+\end{proof}
+
+\begin{theorem}[Lemma 4.2.2: the weak recovery threshold]\label{thm:hdr:threshold}
+\lean{MultiIndex.stability_stateEvolution}
+\leanok
+\uses{thm:hdr:linearisation, thm:hdr:stability-norm, thm:inference-lo:stability}
 \hdrsource{Lemma 4.2.2, Definitions 4.2.1, 4.2.2}
-The equivalence between instability of the fixed point and $\alpha>\alpha_c$ concerns the linearisation
-(4.17) of the state evolution map, which is not formalized. The trivial and easy subspaces are used only by
-statements which are not formalized.
+In the setting of Theorem~\ref{thm:hdr:linearisation}, let $\|T\|$ be the operator norm for the Frobenius
+norm. If $\alpha\|T\|<1$ then $F^n(M)\to0$ for all $M$ close enough to $0$. If $\alpha\|T\|>1$ there are a
+positive semidefinite $P$ with $\|P\|=1$ and a neighbourhood $U$ of $0$ such that every $\varepsilon P\in U$,
+$0<\varepsilon<1$, has an iterate outside $U$. Hence $\alpha_c=1/\|T\|$.
+\end{theorem}
+\begin{proof}
+\leanok
+Stability is the contraction argument applied to the derivative $\alpha T$. For instability, $T$ is
+self-adjoint and $2$-positive, so by Theorem~\ref{thm:hdr:stability-norm} its norm is attained at a positive
+semidefinite $P$ of norm one. Apply the instability criterion for a self-adjoint derivative
+(Theorem~\ref{thm:inference-lo:stability}) along $\varepsilon P$, which is an overlap.
+\end{proof}
+
+\begin{remark}[Lemma 4.2.2: comparison with the source]\label{rem:hdr:stability-rest}
+\hdrsource{Lemma 4.2.2, equation (4.17)}
+The source writes state evolution through the output denoiser $g_{\mathrm{out}}(y,\omega,V)$, with
+$\omega\sim\mathcal N(0,M)$. The observation above gives the same variable: $\omega=(1-M)Ao$ has covariance
+$M$ and the preactivation has conditional mean $\omega$ and covariance $V$ given $o$. The source assumes that
+the output function is twice continuously differentiable with bounded derivatives. Here the output channel is
+arbitrary, since only the conditional law of $z$ given $y$ enters. The trivial and easy subspaces are used only
+by statements which are not formalized.
 \end{remark}
+
+\begin{theorem}[Theorem 4.2.1: the trivial subspace]\label{thm:hdr:trivial-subspace}
+\lean{ProbabilityTheory.mulVec_eq_zero_iff_of_integral_mul,
+      MultiIndex.stateEvolution_zero_mulVec_eq_zero_iff}
+\leanok
+\uses{thm:hdr:threshold}
+\hdrsource{Theorem 4.2.1 and Definition 4.2.1, at the level of state evolution}
+For every $\alpha>0$, the first iterate $M_1=F(0)$ of state evolution satisfies $M_1v=0$ if and only if
+$\langle v,\mathbb E[z\mid y]\rangle=0$ almost surely. So $M_1$ has range exactly the trivial subspace.
+\end{theorem}
+
+\begin{proof}
+\leanok
+At $M=0$ the signal vanishes, so $X=\alpha Q$ with $Q=\mathbb E\,mm^\top$, $m(y)=\mathbb E[z\mid y]$, and
+$M_1=(I+X)^{-1}X$. Hence $M_1v=0$ if and only if $v^\top Qv=\mathbb E\langle v,m\rangle^2=0$.
+\end{proof}
+
+\begin{theorem}[Definition 4.3.1: a conditional mean that vanishes with the exact observation]
+\label{thm:hdr:noisy-observation}
+\lean{MeasureTheory.condExp_prodMk_ae_eq_zero_of_forall_integral_eq_zero,
+      MeasureTheory.condExp_prodMk_ae_eq_zero_of_frequently_tendsto,
+      MeasureTheory.condExp_prodMk_add_smul_ae_eq_zero_of_indepFun,
+      MeasureTheory.condExp_prodMk_ae_eq_zero_iff_frequently_add_smul}
+\leanok
+\hdrsource{used for Definition 4.3.1; the statement is not in the thesis}
+Let $X$ be an integrable real variable, $Y$ a variable in any measurable space, $W$ and $N$ variables
+in a separable Banach space, and $N$ independent of $(X,Y,W)$.  Then $\mathbb E[X\mid Y,W]=0$ if
+and only if $\mathbb E[X\mid Y,W+tN]=0$ for arbitrarily small $t>0$, and in that case it holds for
+every $t$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+If $\mathbb E[X\mid Y,W]=0$, take a measurable set $A$ and a bounded continuous function $k$.
+By independence, $\mathbb E[X1_A(Y)k(W+tN)]$ is the average over $n\sim N$ of
+$\mathbb E[X1_A(Y)k(W+tn)]=0$.  Conversely, if $\mathbb E[X\mid Y,W+t_jN]=0$ along $t_j\to0$, then
+dominated convergence gives $\mathbb E[X1_A(Y)k(W)]=0$.  Such products determine
+$\mathbb E[X\mid Y,W]$, because two finite measures on a product which agree against all
+$1_A(y)k(w)$ are equal.
+\end{proof}
+
+\begin{remark}[What this says about the conditionally trivial directions]
+\label{rem:hdr:noisy-observation}
+Let $v\in U^\perp$, let $z_U$ be the projection of $z$ on $U$, and let $M_U$ be positive
+semidefinite with range $U$ and $M_U<I$ on $U$.  In (4.25) the function $g_{\mathrm{out}}$ is
+evaluated at $\omega=\sqrt{M_U}\xi$, which lies in $U$, and $V=I-M_U$ fixes $v$.  Hence
+$\langle v,g_{\mathrm{out}}\rangle=\mathbb E[\langle v,z\rangle\mid y,\omega]$, and $\omega$ is a
+noisy observation of $z_U$.  For $M_U=\lambda P_U$, the variable $\omega/\lambda$ is $z_U$ plus
+Gaussian noise of variance $(1-\lambda)/\lambda$, which tends to $0$ as $\lambda\to1$.  So
+Theorem~\ref{thm:hdr:noisy-observation} says that $v$ satisfies (4.25) for every such $M_U$ if and
+only if $\mathbb E[\langle v,z\rangle\mid y,z_U]=0$ almost surely.  These two identifications of
+$g_{\mathrm{out}}$ and $\omega$ are not formalized, and nor is the linearization in Proposition
+4.3.1.
+\end{remark}
+
+\begin{theorem}[Theorem 4.2.1: recovery in one step on finitely many samples]\label{thm:hdr:trivial-subspace-samples}
+\lean{MultiIndex.integral_inner_condExp_mul_inner,
+      MultiIndex.ae_exists_le_average_inner_condExp_mul_inner}
+\leanok
+\uses{thm:hdr:trivial-subspace}
+\hdrsource{Theorem 4.2.1, Definition 4.2.1 and the definition (1.12) of weak recovery, after Troiani et al.}
+Let $(z_i,y_i)$ be i.i.d.\ with $z$ square integrable in a finite dimensional Euclidean space, let
+$h(y)=\mathbb E[z\mid y]$, and let $T$ be a subspace with no nonzero $v$ such that $\langle h(y),v\rangle=0$ almost
+surely. There is $c>0$ such that almost surely, for all large $n$ and all $v\in T$,
+\[\frac1n\sum_{i\le n}\langle h(y_i),v\rangle\langle z_i,v\rangle\ge c\|v\|^2.\]
+For $z_i=W_\star x_i$ this is the overlap with the teacher of the estimator after one step, up to the invertible
+linear denoiser. The inputs need not be Gaussian, the channel is arbitrary, and the convergence is almost sure.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Since $h(y)$ is a conditional expectation, $\mathbb E\langle h,u\rangle\langle z,v\rangle=
+\mathbb E\langle h,u\rangle\langle h,v\rangle$. By the strong law of large numbers the averages over a basis converge
+to these numbers, and the limiting quadratic form is positive definite on $T$.
+\end{proof}
+
+\begin{theorem}[Regularity of the output denoiser]\label{thm:hdr:output-regularity}
+\lean{exists_mvPolynomial_iteratedDeriv_log,
+      exists_abs_iteratedDeriv_log_le,
+      ProbabilityTheory.contDiff_log_integral_exp_comp_add_gaussianReal,
+      ProbabilityTheory.exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le,
+      ProbabilityTheory.exists_measurable_bounds_deriv_log_integral_exp_comp_add_gaussianReal}
+\leanok
+\hdrsource{the denoiser $g_{\mathrm{out}}$ of (4.6); the statement is not in the thesis}
+Let $u:\mathbb R\to\mathbb R$ be measurable with $|u(x)-u(y)|\le C(1+|x-y|)$, let $\xi$ be a standard
+Gaussian, let $s\ne0$, and let $v(\omega)=\log\mathbb E\,e^{u(\omega+s\xi)}$. Then $v$ is smooth, and for
+every $n\ge1$ and $0<a\le|s|\le b$ the derivative $v^{(n)}$ is bounded by a constant which depends only on
+$C$, $a$, $b$ and $n$. In particular $g=v'$ is bounded and has bounded, Lipschitz derivative. If $u=u_y$ depends measurably on a
+parameter $y$ and satisfies the bound for every $y$, then $(\omega,y)\mapsto g_y(\omega)$ is measurable and
+the three constants do not depend on $y$.
+\end{theorem}
+\begin{proof}
+\leanok
+Up to a quadratic polynomial, $v(\omega)$ is the cumulant generating function, at $\omega/s$, of the Gaussian
+law weighted by $e^{u(s\,\cdot)}$. The bound on the oscillation of $u$ bounds every moment of this law.
+Every derivative of the logarithm of the moment generating function $M$ is a polynomial in the quotients
+$Q_j=M^{(j)}/M$, because $Q_j'=Q_{j+1}-Q_jQ_1$. A translation of $u$ moves the bound at $\omega=0$ to
+every $\omega$. Joint measurability holds because $g$ is the derivative in $\omega$ of a jointly measurable
+function.
+\end{proof}
+
+With $u=\log\mathsf P(y\mid\cdot)$ and $s^2=V>0$, the function $g$ is the output denoiser of a scalar
+channel, $g_{\mathrm{out}}(y,\omega,V)=\partial_\omega\log\mathbb E_{z\sim\mathcal N(\omega,V)}\mathsf P(y\mid z)$.
+(The display (4.6) prints the average over $z\sim\mathcal N(0,I)$ without the normalisation.) The hypothesis
+on $u$ holds uniformly in $y$ when, for instance, $\mathsf P(y\mid z)$ is bounded above and below by positive
+constants, so the bounds are uniform in the label. The dependence on the variance is
+Theorem~\ref{thm:hdr:output-scale}. Vector valued $\omega$ is not covered.
+
+\begin{theorem}[Dependence of the output denoiser on the variance]\label{thm:hdr:output-scale}
+\lean{ContDiffAt.hasDerivAt_fderiv_apply_snd,
+      ProbabilityTheory.integral_exp_comp_add_gaussianReal_eq_gaussWeierstrass,
+      ProbabilityTheory.hasDerivAt_deriv_log_integral_exp_comp_add_gaussianReal_scale,
+      ProbabilityTheory.exists_lipschitzOnWith_deriv_log_integral_exp_comp_add_gaussianReal}
+\leanok
+\uses{thm:hdr:output-regularity}
+\hdrsource{the variance $V_t$ in (4.6); the statement is not in the thesis}
+In the setting of Theorem~\ref{thm:hdr:output-regularity}, write $v_s$ for $v$ at scale $s>0$. Then
+\[
+  \partial_s v_s^{(1)}=s\,\bigl(v_s^{(3)}+2\,v_s^{(1)}\,v_s^{(2)}\bigr),
+\]
+and for $0<a\le b$ the map $s\mapsto v_s^{(1)}(\omega)$ is Lipschitz on $[a,b]$, with a constant which depends
+only on $C$, $a$ and $b$.
+\end{theorem}
+\begin{proof}
+\leanok
+The average $\mathbb E\,e^{u(\omega+s\xi)}$ is the Gauss--Weierstrass integral $U(t,\omega)$ of $e^u$ at time
+$t=s^2/2$, so $\partial_tU=\partial_\omega^2U$ (the heat equation, from the Tau Ceti library). Hence
+$V=\log U$ satisfies $\partial_tV=\partial_\omega^2V+(\partial_\omega V)^2$. Since $V$ is jointly smooth, the
+derivatives in $t$ and $\omega$ commute:
+\begin{align*}
+  \partial_t\partial_\omega V&=\partial_\omega\partial_tV && \text{(symmetry of second derivatives)}\\
+  &=\partial_\omega\bigl(\partial_\omega^2V+(\partial_\omega V)^2\bigr) && \text{(heat equation)}\\
+  &=\partial_\omega^3V+2\,\partial_\omega V\,\partial_\omega^2V .
+\end{align*}
+The chain rule in $t=s^2/2$ gives the displayed formula, and the three derivatives are bounded on $[a,b]$.
+\end{proof}
+
+\begin{theorem}[The output denoiser is Lipschitz in the label]\label{thm:hdr:output-label}
+\lean{MeasureTheory.abs_integral_tilted_sub_integral_le_mul_integral_abs,
+      MeasureTheory.abs_integral_tilted_sub_integral_tilted_le_mul_integral_abs,
+      ProbabilityTheory.deriv_log_integral_exp_comp_add_gaussianReal,
+      ProbabilityTheory.exists_lipschitzWith_label_deriv_log_integral_exp_comp_add_gaussianReal}
+\leanok
+\uses{thm:hdr:output-regularity}
+\hdrsource{the dependence of $g_{\mathrm{out}}$ of (4.6) on $y$; the statement is not in the thesis}
+In the setting of Theorem~\ref{thm:hdr:output-regularity}, let the parameter $y$ range over a
+pseudometric space and let $y\mapsto u_y(x)$ be $K$-Lipschitz for every $x$. Then $g_y=v_y'$ is given by
+\[
+  g_y(\omega)=\frac1s\,\langle\xi\rangle_{y,\omega},
+\]
+where $\langle\cdot\rangle_{y,\omega}$ is the average under the Gaussian law weighted by
+$e^{u_y(\omega+s\xi)}$, and $y\mapsto g_y(\omega)$ is Lipschitz with a constant which depends only on
+$C$, $K$ and $s$.
+\end{theorem}
+\begin{proof}
+\leanok
+The formula is the derivative of the cumulant generating function after a Gaussian shift. If
+$|W|\le S$ and $\mu$ is a probability measure, the density of the tilted law $\mu^{W}$ is within
+$e^{2S}-1$ of one, so $|\mu^{W}(Y)-\mu(Y)|\le(e^{2S}-1)\,\mu(|Y|)$ for every integrable $Y$. Apply this
+with $S=K\,d(y,y')$ and $Y=\xi$; the first moment $\langle|\xi|\rangle_{y,\omega}$ is bounded by a constant
+which depends only on $C$ and $s$. For $S>1/2$ use the bound on $g_y$ itself.
+\end{proof}
 
 \begin{remark}[The remaining statements]\label{rem:hdr:remaining}
 \hdrsource{Theorems 4.2.1, 4.2.2, 4.4.1, Conjecture 4.2.1, Definition 4.3.1, Proposition 4.3.1,
 Remarks 4.2.2, 4.4.1}
-\emph{Not formalized.} Theorems 4.2.1 and 4.2.2 are consequences of state evolution for the multi-index model
-(see Remark~\ref{rem:hdr:state-evolution}) together with the linearisation (4.17). Theorem 4.4.1 (the spectral
+\emph{Not formalized.} The statements of Theorems 4.2.1 and 4.2.2 about the iterates of the algorithm are
+consequences of state evolution for the multi-index model (see Remark~\ref{rem:hdr:state-evolution}). What is
+formalized are the statements about the state evolution map (Theorem~\ref{thm:hdr:trivial-subspace} and
+Theorem~\ref{thm:hdr:threshold}), and the one step recovery of Theorem 4.2.1 on finitely many samples
+(Theorem~\ref{thm:hdr:trivial-subspace-samples}). Theorem 4.4.1 (the spectral
 transition), Proposition 4.3.1 and Conjecture 4.2.1 are research results and a conjecture quoted without proof.
+\end{remark}
+
+\begin{remark}[Work plan for the statements not yet formalized]\label{rem:hdr:workplan}
+\hdrsource{Chapters 2--4}
+Each route lists its steps in order; a step is marked done when the library has it.
+\begin{enumerate}
+\item \emph{Lemma 4.1.1, then Theorems 4.2.1, 4.2.2 on the iterates.} (a) Approximate message passing with
+Lipschitz denoisers and self-tuned parameters: done. (b) The denoiser $g_{\mathrm{out}}$ is regular in the
+point, the variance and the label: done for one index. (c) Bounded second and third derivatives of
+$(\omega,z)\mapsto g_{\mathrm{out}}$ when the label is a smooth function of the teacher field $z$: open.
+(d) Assembly of (4.4)--(4.7) and the overlaps (4.8). (e) Theorem 4.2.2 from (d) and
+Theorem~\ref{thm:hdr:threshold}. (f) Several indices.
+\item \emph{Theorems 2.5.1, 2.5.2 (Gaussian equivalence).} (a) The convex Gaussian minimax theorem:
+done, with the localization of the minimizers (Theorems~\ref{thm:hdr:cgmt}
+and~\ref{thm:hdr:cgmt-localization}). (b) Rewrite the risk minimization with a convex loss as a min-max over
+compact convex sets, and show that the minimizers stay in a compact set; the Fenchel conjugate and the
+Fenchel--Rockafellar theorem are in the Tau Ceti library. (c) Analyse the auxiliary problem: reduce it to the
+scalar order parameters of Theorem 2.5.2 and show their concentration; the proximal operator in (2.86) and its
+contraction property are in the Tau Ceti library.
+(d) Universality from the random features to the Gaussian features.
+\item \emph{Theorem 2.4.1.} (a) The dimension count: done
+(Theorem~\ref{thm:hdr:dimension-lower-bound}). (b) Spherical harmonics of degree $k$ and their number.
+(c) The upper bound, from concentration of the kernel matrix.
+\item \emph{Theorem 2.1.1.} (a) Deterministic equivalents for one and two resolvents: done. (b) Random
+features conditionally on the weights, then the random population covariance, in the proportional regime.
+(c) The dimension-free rates of Defilippis, Loureiro and Misiakiewicz.
+\item \emph{Chapter 3.} (a) The first gradient step: done. (b) A lower bound on the overlap of the updated
+weights with the teacher for information exponent one (Corollary 3.2.1). (c) The rank-one plus small
+remainder decomposition of Lemma 3.4.1. (d) Theorems 3.4.1, 3.4.2 by Gaussian equivalence conditionally on
+the spike, which uses route 2.
+\item \emph{Proposition 4.3.1.} The linearization of Theorem~\ref{thm:hdr:linearisation} at a fixed point
+supported on a subspace, instead of at zero.  The definition it rests on is covered:
+Theorem~\ref{thm:hdr:noisy-observation} shows that the conditionally trivial directions of
+Definition 4.3.1 are those with $\mathbb E[\langle v,z\rangle\mid y,z_U]=0$, up to the identifications
+in Remark~\ref{rem:hdr:noisy-observation}.  What remains is to differentiate state evolution at a
+fixed point which is not zero.
+\item \emph{Theorems 2.7.1, 3.2.2, 3.3.1, 4.4.1.} Research results with long proofs; they depend on routes
+2 and 5, or on random matrix results which the library does not have.
+\item \emph{Conjectures 2.7.1, 3.3.1, 4.2.1.} Open. The cases proved in the literature are Theorems 2.7.1 and
+3.3.1; the conjectures themselves cannot be formalized as theorems.
+\end{enumerate}
 \end{remark}

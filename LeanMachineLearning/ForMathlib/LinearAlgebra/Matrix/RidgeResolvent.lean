@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -23,6 +24,9 @@ Facts on `G = (M + λ)⁻¹` for a real positive semidefinite matrix `M` and `λ
 
 ## Main results
 
+* `Matrix.abs_trace_inv_add_mul_sub_le`, `Matrix.abs_log_det_add_sub_sub_trace_le`: the second
+  order remainders of `tr ((A + H)⁻¹ G)` and `log det`.
+
 * `Matrix.abs_dotProduct_mulVec_le`, `Matrix.abs_trace_mul_le`: bounds by operator norms.
 * `Matrix.posSemidef_smul_sum_vecMulVec`, `Matrix.continuous_inv_add_smul_one`: the sample
   covariance form is positive semidefinite and its resolvent is continuous.
@@ -39,6 +43,8 @@ Facts on `G = (M + λ)⁻¹` for a real positive semidefinite matrix `M` and `λ
   equation.
 * `Matrix.PosSemidef.existsUnique_ridge_selfConsistent`: for `n, λ > 0` there is exactly one
   `ν > 0` with `ν - λ = ν tr (M (M + ν)⁻¹) / n`.
+* `Matrix.inv_smul_inv_add_transpose_mul_self_mul_transpose`: anisotropic ridge is isotropic ridge
+  after whitening.
 -/
 
 @[expose] public section
@@ -73,6 +79,16 @@ theorem abs_trace_mul_le (C D : Matrix d d ℝ) :
     |(C * D).trace| ≤ Fintype.card d * (‖C‖ * ‖D‖) :=
   (abs_trace_le _).trans (mul_le_mul_of_nonneg_left (norm_mul_le _ _) (Nat.cast_nonneg _))
 
+/-- A trace divided by the dimension is bounded by the operator norms. -/
+theorem abs_trace_mul_div_card_le {A X : Matrix d d ℝ} {a x : ℝ} (ha : ‖A‖ ≤ a) (hX : ‖X‖ ≤ x) :
+    |(A * X).trace / Fintype.card d| ≤ a * x := by
+  have h0 : 0 ≤ a * x := mul_nonneg ((norm_nonneg _).trans ha) ((norm_nonneg _).trans hX)
+  rw [abs_div, Nat.abs_cast]
+  refine div_le_of_le_mul₀ (Nat.cast_nonneg _) h0 ?_
+  rw [mul_comm (a * x)]
+  exact (abs_trace_mul_le A X).trans (mul_le_mul_of_nonneg_left
+    (mul_le_mul ha hX (norm_nonneg _) ((norm_nonneg _).trans ha)) (Nat.cast_nonneg _))
+
 /-- A nonnegative multiple of a sum of outer products `xᵢ xᵢᵀ` is positive semidefinite. -/
 theorem posSemidef_smul_sum_vecMulVec {d ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 ≤ c)
     (x : ι → d → ℝ) : (c • ∑ i, vecMulVec (x i) (x i)).PosSemidef := by
@@ -90,6 +106,85 @@ theorem continuous_inv_add_smul_one {X : Type*} [TopologicalSpace X] {M : X → 
   refine (continuousAt_matrix_inv _ ?_).comp (f := fun x => M x + lam • 1) hH.continuousAt
   rw [Ring.inverse_eq_inv']
   exact continuousAt_inv₀ hdet
+
+/-- `tr (M (M + ν)⁻¹) = dim - ν tr ((M + ν)⁻¹)` when `M + ν` is invertible. -/
+theorem trace_mul_inv_add_smul_one_eq_card_sub {R : Type*} [CommRing R] {M : Matrix d d R} {ν : R}
+    (h : IsUnit (M + ν • 1).det) :
+    (M * (M + ν • 1)⁻¹).trace = Fintype.card d - ν * ((M + ν • 1)⁻¹).trace := by
+  have h' := congrArg trace (mul_nonsing_inv _ h)
+  rw [Matrix.add_mul, trace_add, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
+    trace_one] at h'
+  exact eq_sub_of_add_eq h'
+
+/-- **The second order remainder of `tr ((A + H)⁻¹ G)`**. -/
+theorem abs_trace_inv_add_mul_sub_le {A H G : Matrix d d ℝ} (hA : IsUnit A)
+    (hB : IsUnit (A + H)) :
+    |((A + H)⁻¹ * G).trace - (A⁻¹ * G).trace + (A⁻¹ * H * A⁻¹ * G).trace| ≤
+      Fintype.card d * (‖A⁻¹‖ ^ 2 * ‖(A + H)⁻¹‖) * ‖H‖ ^ 2 * ‖G‖ := by
+  have h1 : A⁻¹ - (A + H)⁻¹ = A⁻¹ * H * (A + H)⁻¹ := by
+    rw [inv_sub_inv (iff_of_true hA hB), add_sub_cancel_left]
+  have h2 : (A + H)⁻¹ - A⁻¹ + A⁻¹ * H * A⁻¹ = A⁻¹ * H * A⁻¹ * H * (A + H)⁻¹ := by
+    have h3 : A⁻¹ * H * A⁻¹ * H * (A + H)⁻¹ = A⁻¹ * H * (A⁻¹ - (A + H)⁻¹) := by
+      rw [h1]
+      simp only [Matrix.mul_assoc]
+    rw [h3, Matrix.mul_sub, ← h1]
+    abel
+  rw [← trace_sub, ← Matrix.sub_mul, ← trace_add, ← Matrix.add_mul, h2]
+  refine (abs_trace_le _).trans ?_
+  have h : ‖A⁻¹ * H * A⁻¹ * H * (A + H)⁻¹ * G‖ ≤
+      ‖A⁻¹‖ * ‖H‖ * ‖A⁻¹‖ * ‖H‖ * ‖(A + H)⁻¹‖ * ‖G‖ := by
+    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    exact norm_mul_le _ _
+  exact (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)).trans_eq (by ring)
+
+/-- **The second order remainder of `log det`** at positive definite matrices. -/
+theorem abs_log_det_add_sub_sub_trace_le {A H : Matrix d d ℝ} (hA : A.PosDef)
+    (hB : (A + H).PosDef) :
+    |Real.log (A + H).det - Real.log A.det - (A⁻¹ * H).trace| ≤
+      Fintype.card d * (‖A⁻¹‖ * ‖(A + H)⁻¹‖) * ‖H‖ ^ 2 := by
+  have h1 := hA.log_det_sub_log_det_le hB
+  have h2 := hB.log_det_sub_log_det_le hA
+  simp only [RCLike.re_to_real, add_sub_cancel_left] at h1
+  rw [show A - (A + H) = -H by abel, Matrix.mul_neg, trace_neg] at h2
+  simp only [RCLike.re_to_real] at h2
+  have hres : A⁻¹ - (A + H)⁻¹ = A⁻¹ * H * (A + H)⁻¹ := by
+    rw [inv_sub_inv (iff_of_true hA.isUnit hB.isUnit), add_sub_cancel_left]
+  have h3 : (A⁻¹ * H).trace - ((A + H)⁻¹ * H).trace = (A⁻¹ * H * (A + H)⁻¹ * H).trace := by
+    rw [← trace_sub, ← Matrix.sub_mul, hres]
+  have h4 : |(A⁻¹ * H * (A + H)⁻¹ * H).trace| ≤
+      Fintype.card d * (‖A⁻¹‖ * ‖(A + H)⁻¹‖) * ‖H‖ ^ 2 := by
+    have h : ‖A⁻¹ * H * (A + H)⁻¹ * H‖ ≤ ‖A⁻¹‖ * ‖H‖ * ‖(A + H)⁻¹‖ * ‖H‖ := by
+      refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+      refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+      exact norm_mul_le _ _
+    exact (abs_trace_le _).trans ((mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)).trans_eq
+      (by ring))
+  have h5 := (abs_le.1 h4).2
+  have h0 : 0 ≤ Fintype.card d * (‖A⁻¹‖ * ‖(A + H)⁻¹‖) * ‖H‖ ^ 2 := by positivity
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- **An anisotropic ridge is an isotropic ridge in whitened coordinates**: with the penalty
+`lam ‖C⁻¹ v‖²` on a design `M`, the solution is `C` times the solution of the plain ridge on the
+design `M C`. -/
+theorem inv_smul_inv_add_transpose_mul_self_mul_transpose {R n p : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] [Fintype p] {C : Matrix n n R} (hC : IsUnit C.det) (M : Matrix p n R)
+    (lam : R) :
+    (lam • (C * C.transpose)⁻¹ + M.transpose * M)⁻¹ * M.transpose =
+      C * (lam • 1 + (M * C).transpose * (M * C))⁻¹ * (M * C).transpose := by
+  have hCt : IsUnit C.transpose.det := by rwa [det_transpose]
+  have h : lam • (C * C.transpose)⁻¹ + M.transpose * M =
+      C.transpose⁻¹ * (lam • 1 + (M * C).transpose * (M * C)) * C⁻¹ := by
+    rw [Matrix.mul_add, Matrix.add_mul, mul_inv_rev, Matrix.mul_smul, Matrix.mul_one,
+      Matrix.smul_mul, transpose_mul]
+    simp only [Matrix.mul_assoc, mul_nonsing_inv C hC, Matrix.mul_one,
+      nonsing_inv_mul_cancel_left C.transpose _ hCt]
+  rw [h, mul_inv_rev, mul_inv_rev, nonsing_inv_nonsing_inv C hC,
+    nonsing_inv_nonsing_inv _ hCt, transpose_mul]
+  simp only [Matrix.mul_assoc]
 
 namespace PosSemidef
 
@@ -220,6 +315,30 @@ theorem antitoneOn_trace_mul_inv_add_smul_one (hM : M.PosSemidef) :
   refine Finset.sum_le_sum fun i _ => ?_
   have h := hM.eigenvalues_nonneg i
   exact div_le_div_of_nonneg_left h (add_pos_of_nonneg_of_pos h ha) (by gcongr)
+
+/-- `ν tr (M (M + ν)⁻¹)` increases with `ν > 0`. -/
+theorem monotoneOn_mul_trace_mul_inv_add_smul_one (hM : M.PosSemidef) :
+    MonotoneOn (fun ν : ℝ => ν * (M * (M + ν • 1)⁻¹).trace) (Set.Ioi 0) := by
+  intro a (ha : 0 < a) b (hb : 0 < b) hab
+  simp only [hM.trace_mul_inv_add_smul_one ha, hM.trace_mul_inv_add_smul_one hb, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ => ?_
+  have h := hM.eigenvalues_nonneg i
+  rw [mul_div_assoc', mul_div_assoc', div_le_div_iff₀ (add_pos_of_nonneg_of_pos h ha)
+    (add_pos_of_nonneg_of_pos h hb)]
+  nlinarith [mul_le_mul_of_nonneg_left hab (mul_nonneg h h)]
+
+/-- The normalised trace of `M (M + ν)⁻¹` lies in `[0, 1]`. -/
+theorem trace_mul_inv_add_smul_one_div_card_mem_Icc (hM : M.PosSemidef) {ν : ℝ} (hν : 0 < ν) :
+    (M * (M + ν • 1)⁻¹).trace / Fintype.card d ∈ Set.Icc (0 : ℝ) 1 := by
+  have h (i : d) : 0 ≤ hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + ν) ∧
+      hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + ν) ≤ 1 :=
+    ⟨div_nonneg (hM.eigenvalues_nonneg i) (add_nonneg (hM.eigenvalues_nonneg i) hν.le),
+      div_le_one_of_le₀ (le_add_of_nonneg_right hν.le)
+        (add_nonneg (hM.eigenvalues_nonneg i) hν.le)⟩
+  rw [hM.trace_mul_inv_add_smul_one hν]
+  refine ⟨div_nonneg (Finset.sum_nonneg fun i _ => (h i).1) (Nat.cast_nonneg _),
+    div_le_one_of_le₀ ?_ (Nat.cast_nonneg _)⟩
+  exact (Finset.sum_le_sum fun i _ => (h i).2).trans (by simp)
 
 /-- **The self-consistent equation of the deterministic equivalent** has exactly one positive
 solution. -/

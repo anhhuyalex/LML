@@ -1,0 +1,673 @@
+\chapter{Mean field asymptotics in high-dimensional statistics (Mei's lectures)}
+\label{chap:inference-mei}
+
+This chapter follows S.~Mei's lecture notes for STAT~260 (UC Berkeley, Spring 2021),
+\url{https://www.stat.berkeley.edu/~songmei/Teaching/STAT260_Spring2021/schedule.html}.
+Each statement begins with a tag \textbf{[Mei, Lecture $n$]}. Most of the material is already in the
+library, often in a more general form; such results are linked and not proved again. The notes
+credit the original authors, and the statements below repeat those credits.
+
+\section{Free energies and the Curie--Weiss model (Lectures 1--3)}
+
+\begin{remark}[Lasso, Gibbs measures and Curie--Weiss]\label{rem:mei:lectures13}
+  \lean{MeasureTheory.hasDerivAt_log_sum_exp,
+        FreeEnergyDensity.hasDerivAt_neg_log_partition_div,
+        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn,
+        Lasso.isLassoMinimizer_iff_eq_softThreshold}
+  \leanok
+\textbf{[Mei, Lectures 1--3].} The derivative of the log-partition function in the inverse
+temperature is the Gibbs average of the energy, and the Curie--Weiss free entropy is the maximum
+over the magnetization of $\beta t^2/2+ht+H((1+t)/2)$. The lasso bound of Lecture~1 under a
+restricted eigenvalue condition is \texttt{TauCeti.lasso\_restrictedEigenvalue} in Tau Ceti. The
+soft thresholding fixed point of the lasso is linked above.
+\end{remark}
+
+\begin{theorem}[Monotonicity of the soft thresholding risk]\label{thm:mei:risk-monotone}
+  \lean{TauCeti.softThresholdRisk_neg,
+        TauCeti.hasDerivAt_softThresholdRisk,
+        TauCeti.continuous_softThresholdRisk,
+        TauCeti.softThresholdRisk_le_of_abs_le}
+  \leanok
+For a threshold $\lambda\ge0$ and a standard Gaussian $Z$, the risk
+$r_\lambda(\theta)=\mathbb E\,(\eta_\lambda(\theta+Z)-\theta)^2$ is even, has derivative
+$2\theta\,\mathbb P(|\theta+Z|\le\lambda)$, and hence increases with $|\theta|$.
+\end{theorem}
+\begin{proof}\leanok
+Differentiate Tau Ceti's formula for $r_\lambda(\theta)-\theta^2$.
+\end{proof}
+
+\begin{theorem}[Scale-invariant state evolution equations]\label{thm:mei:scale-invariant}
+  \lean{ProbabilityTheory.existsUnique_sq_add_sq_mul_integral_comp_div_eq_iff}
+  \leanok
+Let $X$ be a random element of a space with a continuous real scalar action, $\rho$ a continuous
+function, bounded above, with $\rho(tx)\le\rho(x)$ for $t\in[0,1]$, and $\sigma>0$. The equation
+$\sigma^2+\tau^2\,\mathbb E\,\rho(X/\tau)=\tau^2$ has a positive solution if and only if
+$\rho(0)<1$, and the solution is then unique. No moment of $X$ is needed.
+\end{theorem}
+\begin{proof}\leanok
+Divide by $\tau^2$. The function $\sigma^2/\tau^2+\mathbb E\,\rho(X/\tau)$ is continuous and strictly
+decreasing on $(0,\infty)$, is at least $1$ for small $\tau$, and tends to $\rho(0)$.
+\end{proof}
+
+\begin{theorem}[The state evolution equation of the lasso]\label{thm:mei:lasso-se}
+  \lean{ProbabilityTheory.existsUnique_softThreshold_stateEvolution_iff}
+  \uses{thm:mei:risk-monotone, thm:mei:scale-invariant}
+  \leanok
+\textbf{[Mei, Lecture 12; Donoho--Maleki--Montanari; Bayati--Montanari, Proposition 1.3].} Let
+$\sigma,\delta>0$ and $\alpha\ge0$, and let $X$ be any real random variable. The equation
+\[\tau^2=\sigma^2+\delta^{-1}\,\mathbb E\,(\eta_{\alpha\tau}(X+\tau Z)-X)^2\]
+has a positive solution if and only if $r_\alpha(0)<\delta$, and the solution is then unique.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:risk-monotone, thm:mei:scale-invariant}
+By homogeneity of soft thresholding the expectation is $\tau^2\,\mathbb E\,r_\alpha(X/\tau)$. Apply
+Theorem~\ref{thm:mei:scale-invariant} with $\rho=r_\alpha/\delta$.
+\end{proof}
+
+\begin{remark}[Comparison with Lecture 12]\label{rem:mei:lasso-se}
+The notes define $\tau_*$ as the largest solution; for $\sigma>0$ there is only one. The second
+equation of the notes, which ties the penalty $\lambda$ to the threshold $\alpha$, and the limit of
+the lasso risk itself are not formalized.
+\end{remark}
+
+\section{Spiked matrices and concentration (Lectures 4--11)}
+
+\begin{remark}[Spiked Wigner model]\label{rem:mei:spiked}
+  \lean{ProbabilityTheory.tendsto_integral_log_spikeWignerZ,
+        ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner,
+        ProbabilityTheory.pos_of_isMaxOn_spikeRSFreeEntropy_rademacher,
+        Matrix.det_fromBlocks_replicaSymmetric}
+  \leanok
+\textbf{[Mei, Lectures 4--5, 8--11].} The free entropy and the squared overlap of the spiked Wigner
+model converge to their replica symmetric values, and above the threshold every maximizer is
+positive. These are proved rigorously; the replica computations of Lectures 8--11 are heuristics
+and are not formalized. The determinant used by the replica symmetric ansatz is linked above.
+\end{remark}
+
+\begin{remark}[Concentration]\label{rem:mei:concentration}
+  \lean{ProbabilityTheory.hasSubgaussianMGF_log_sum_exp,
+        ProbabilityTheory.hasSubgaussianMGF_log_integral_exp,
+        ProbabilityTheory.integral_sq_trace_resolvent_sub_le,
+        tendsto_deriv_of_convexOn_tendsto}
+  \leanok
+\textbf{[Mei, Lectures 6--7].} Gaussian concentration of free energies, concentration of the trace
+of the resolvent of a sample covariance matrix, and convergence of derivatives of convex functions.
+\end{remark}
+
+\section{Gaussian processes (Lectures 13--16)}
+
+\begin{theorem}[Kahane's comparison lemma]\label{thm:mei:kahane}
+  \lean{ProbabilityTheory.integral_comp_le_of_sum_covariance_mul_nonneg}
+  \leanok
+\textbf{[Mei, Lecture 13]} (Kahane, 1986). Let $X$, $Y$ be independent centred Gaussian vectors
+and $F$ a $C^2$ function whose value, gradient and Hessian grow at most exponentially. If
+\[
+\sum_{l,k}\big(\mathbb E\,Y_lY_k-\mathbb E\,X_lX_k\big)\,\partial_k\partial_lF(y)\ge0
+\quad\text{for all }y,
+\]
+then $\mathbb E\,F(X)\le\mathbb E\,F(Y)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Along $Z_s=\cos s\,X+\sin s\,Y$ the derivative of $\mathbb E\,F(Z_s)$ is $\sin s\cos s$ times the
+expectation of the displayed sum at $Z_s$.
+\end{proof}
+
+\textbf{Comparison.} The notes ask for $\partial_{jk}f\ge0$ where
+$\mathbb E X_jX_k<\mathbb E Y_jY_k$ and $\le0$ where the inequality is reversed. Then every term of
+the sum is nonnegative, so this is a special case. Slepian's lemma
+(\texttt{integral\_comp\_le\_of\_covariance\_le}) is now derived from this theorem. Tau Ceti proves
+the case of a bounded second derivative.
+
+\begin{remark}[Gordon's inequality and the convex Gaussian minimax theorem]\label{rem:mei:gordon}
+  \lean{TauCeti.Probability.gordon_integral,
+        ProbabilityTheory.IsStandardGaussianOperator.measureReal_forall_exists_le_inner_le,
+        ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_isMinimax_le}
+  \leanok
+\textbf{[Mei, Lectures 13--15].} Gordon's inequality and the convex Gaussian minimax theorem of
+Thrampoulidis, Oymak and Hassibi are linked above. The Sudakov--Fernique inequality and
+$\mathbb E\|A\|_{\mathrm{op}}\le\sqrt m+\sqrt n$ are in Tau Ceti
+(\texttt{Matrix.PosSemidef.sudakov\_fernique},
+\texttt{TauCeti.Probability.integral\_l2\_opNorm\_toMatrix\_le}).
+\end{remark}
+
+\begin{theorem}[Gordon's escape through a mesh]\label{thm:mei:escape}
+  \lean{TauCeti.Probability.integral_norm_sub_gaussianWidth_le_integral_iInf_norm}
+  \leanok
+  \uses{rem:mei:gordon}
+\textbf{[Mei, Lecture 14]} (Gordon, 1988). Let $G$ be an $m\times n$ matrix with independent
+standard Gaussian entries, $h\in\mathbb R^m$ a standard Gaussian vector and $K$ a nonempty compact
+set of unit vectors of $\mathbb R^n$ with Gaussian width $w(K)$. Then
+\[
+\mathbb E\|h\|-w(K)\;\le\;\mathbb E\,\min_{u\in K}\|Gu\|.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Apply Gordon's inequality to the processes $\langle u,g\rangle+\langle v,h\rangle$ and
+$\langle v,Gu\rangle+\gamma$, with $\gamma$ a further standard Gaussian, over finite nets of $K$ and
+of the unit sphere of $\mathbb R^m$, and let the mesh tend to zero.
+\end{proof}
+
+\begin{theorem}[Expected smallest singular value]\label{thm:mei:least-singular-value}
+  \lean{TauCeti.Probability.integral_norm_sub_integral_norm_le_integral_minimalStretch,
+        TauCeti.Probability.sqrt_card_sub_sqrt_card_le_integral_minimalStretch}
+  \leanok
+  \uses{thm:mei:escape}
+\textbf{[Mei, Lecture 14]} (Davidson and Szarek). Let $G$ be an $m\times n$ matrix with
+independent standard Gaussian entries, $1\le n\le m$, and let $h\in\mathbb R^m$, $g\in\mathbb R^n$
+be standard Gaussian vectors. Then
+\[
+\sqrt m-\sqrt n\;\le\;\mathbb E\|h\|-\mathbb E\|g\|\;\le\;\mathbb E\,\sigma_{\min}(G).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Take $K$ the whole unit sphere in Theorem~\ref{thm:mei:escape}, whose width is at most
+$\mathbb E\|g\|$. The first inequality is in Tau Ceti.
+\end{proof}
+
+\begin{remark}[Ridge regression and double descent]\label{rem:mei:ridge}
+  \lean{LinearRegression.ae_tendsto_ridge_isotropic,
+        MeasureTheory.existsUnique_ridgeless,
+        MeasureTheory.tendsto_randomFeatures_ridgeless,
+        RidgeStateEvolution.tendsto_root,
+        RidgeStateEvolution.tendsto_error}
+  \leanok
+\textbf{[Mei, Lecture 16].} The ridge estimator in the proportional regime and the ridgeless limit.
+The double descent curve of the isotropic design, whose limits are those of Hastie, Montanari,
+Rosset and Tibshirani, is linked above.
+\end{remark}
+
+\section{Random matrices and universality (Lectures 17--18)}
+
+\begin{remark}[Spectral laws and Lindeberg universality]\label{rem:mei:spectral}
+  \lean{ProbabilityTheory.tendsto_integral_norm_integral_eigenvalues_sub_semicircle,
+        ProbabilityTheory.ae_tendsto_empiricalFiniteMeasure_marchenkoPastur,
+        TauCeti.hanson_wright,
+        ProbabilityTheory.abs_integral_log_integral_exp_sum_mul_sub_gaussian_le,
+        SpinGlasses.abs_inv_mul_integral_log_sum_exp_sub_gaussian_le}
+  \leanok
+\textbf{[Mei, Lectures 17--18].} The semicircle and Marchenko--Pastur laws, the Hanson--Wright
+inequality, and universality of the free energy under the replacement of Gaussian disorder
+(Carmona and Hu; Chatterjee).
+\end{remark}
+
+\begin{theorem}[Universality of the ground state]\label{thm:mei:ground-state}
+  \uses{rem:mei:spectral}
+  \lean{ProbabilityTheory.abs_integral_max_sum_mul_sub_gaussian_le}
+  \leanok
+\textbf{[Mei, Lecture 18]} (Carmona and Hu; Chatterjee). Let $S$ be a finite set,
+$|a_k(\sigma)|\le A_k$, let $X_k$ be independent with mean $0$, variance $1$ and finite third
+moments, and let $g_k$ be independent standard Gaussians. For every $\beta>0$,
+\[
+\Big|\mathbb E\max_{\sigma\in S}\sum_kX_ka_k(\sigma)
+ -\mathbb E\max_{\sigma\in S}\sum_kg_ka_k(\sigma)\Big|
+\le\frac{\log|S|}{\beta}+\beta^2\sum_kA_k^3\,\mathbb E|X_k|^3 .
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+At inverse temperature $\beta$ the maximum lies between
+$\beta^{-1}\log\sum_\sigma e^{\beta H(\sigma)}-\beta^{-1}\log|S|$ and
+$\beta^{-1}\log\sum_\sigma e^{\beta H(\sigma)}$. Apply the universality of the log-partition
+function to the functions $\beta a_k$.
+\end{proof}
+
+\textbf{Comparison.} The notes treat the Sherrington--Kirkpatrick model, where
+$\log|S|=N\log2$ and $\sum_kA_k^3=O(\sqrt N)$; $\beta=N^{1/6}$ then gives universality of the
+ground state energy per spin. The theorem holds for any finite configuration space.
+
+\section{Message passing and the TAP equations (Lectures 19--24)}
+
+\begin{theorem}[State evolution of approximate message passing in compressed sensing]\label{thm:mei:cs-amp}
+  \lean{ProbabilityTheory.csAmp,
+        ProbabilityTheory.csAmpObservation,
+        ProbabilityTheory.csStateEvolution,
+        ProbabilityTheory.tendsto_measureReal_csAmp}
+  \uses{thm:inference-zk:amp-rectangular}
+  \leanok
+\textbf{[Mei, Lecture 22; Donoho--Maleki--Montanari; Bayati--Montanari, Theorem 2].} Let
+$y=Ax_0+w$ with $A$ an $n\times d$ matrix of i.i.d.\ $N(0,1/n)$ entries, the entries of $x_0$ and of
+$w$ i.i.d.\ and bounded, and $d/n\to\alpha>0$. Start at $x^0=0$, $z^0=y$ and iterate
+\[x^{t+1}=\eta_t(A^Tz^t+x^t),\qquad
+z^{t+1}=y-Ax^{t+1}+\Big(\frac1n\sum_j\eta_t'\big((A^Tz^t+x^t)_j\big)\Big)z^t,\]
+where the $\eta_t$ have bounded Lipschitz derivatives. For $\psi$ pseudo-Lipschitz of order $2$,
+\[\frac1d\sum_j\psi\big((A^Tz^t+x^t)_j,x_{0j}\big)\to\mathbb E\,\psi(X+\tau_tZ,X)\]
+in probability, where $\tau_0^2=\mathbb EW^2+\alpha\,\mathbb EX^2$ and
+$\tau_{t+1}^2=\mathbb EW^2+\alpha\,\mathbb E(\eta_t(X+\tau_tZ)-X)^2$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:inference-zk:amp-rectangular}
+Put $u^{2t+1}=w-z^t$ and $v^{2t+2}=x_0-(A^Tz^t+x^t)$. These form one chain of rectangular message
+passing without a spike, with denoisers $(w,u)\mapsto u-w$ on the measurements and
+$(x_0,v)\mapsto\eta_t(x_0-v)-x_0$ on the signal, started at $v^0=x_0$ with denoiser $-x_0$.
+\end{proof}
+
+\begin{theorem}[State evolution at several times]\label{thm:mei:cs-amp-joint}
+  \lean{ProbabilityTheory.csAmpError,
+        ProbabilityTheory.csStateCovariance,
+        ProbabilityTheory.csStateCovariance_succ_succ,
+        ProbabilityTheory.csStateCovariance_self,
+        ProbabilityTheory.rectAmpField_cs,
+        ProbabilityTheory.rectAmpStateEvolution_cs,
+        ProbabilityTheory.tendsto_measureReal_csAmp_joint,
+        ProbabilityTheory.tendsto_measureReal_csAmp_increment}
+  \uses{thm:mei:cs-amp}
+  \leanok
+\textbf{[Bayati--Montanari (LASSO risk), Theorem 4.2 and equations (4.13)--(4.14)].} In the setting
+of Theorem~\ref{thm:mei:cs-amp}, define $R_{s,t}$ with $R_{0,t}=R_{t,0}=0$ and
+\[R_{s+1,t+1}=\mathbb EW^2+\alpha\,\mathbb E\big[e_s(X,Z_s)\,e_t(X,Z_t)\big],\qquad
+e_0(x,z)=-x,\quad e_{t+1}(x,z)=\eta_t(x+z)-x,\]
+where $(Z_s,Z_t)$ is a centred Gaussian pair, independent of $X$, with variances
+$\tau_{s-1}^2,\tau_{t-1}^2$ (zero at time $0$) and covariance $R_{s,t}$. Then
+$R_{t+1,t+1}=\tau_t^2$, and for finitely many times $k_a$ and a pseudo-Lipschitz $\psi$,
+\[\frac1d\sum_j\psi\Big(\big((A^Tz^{k_a}+x^{k_a})_j\big)_a,x_{0j}\Big)\to
+\mathbb E\,\psi\big((X+Z_a)_a,X\big)\]
+in probability, where $Z$ is centred Gaussian with covariances $R_{k_a+1,k_b+1}$. In particular
+$\frac1d\|x^{s+1}-x^{t+1}\|^2\to\mathbb E\big(\eta_s(X+Z_s)-\eta_t(X+Z_t)\big)^2$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp}
+In the chain of rectangular message passing of Theorem~\ref{thm:mei:cs-amp}, the covariance of the
+chain at the times $2s$ and $2t$ is $R_{s,t}$, by induction: the step from the even to the odd times
+gives $\alpha\,\mathbb E\,e_se_t$, and the step from the odd to the even times adds $\mathbb EW^2$.
+The joint state evolution of the chain then gives the limit. The increment is the case of two times
+with $\psi$ the square of a Lipschitz function.
+\end{proof}
+
+\begin{remark}[Comparison with Bayati--Montanari, Theorem 4.2]\label{rem:mei:cs-amp-joint}
+  \uses{thm:mei:cs-amp-joint}
+\leanok
+The source states two times and almost sure convergence, and allows soft thresholding. Here the
+times are any finite family, the convergence is in probability, and the signal and the noise are
+bounded. Soft thresholding is treated in Theorem~\ref{thm:mei:cs-amp-joint-soft}. The source's $R_{s,t}$ is
+$R_{s+1,t+1}$ above, so that the index $0$ is the starting point $x^0=0$.
+\end{remark}
+
+\begin{theorem}[Several times for soft thresholding]\label{thm:mei:cs-amp-joint-soft}
+  \lean{ProbabilityTheory.posSemidef_of_csStateCovariance,
+        ProbabilityTheory.csStateCovariance_comm,
+        ProbabilityTheory.csStateCovariance_self_of_approximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_joint_of_approximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_joint_softThreshold,
+        ProbabilityTheory.tendsto_measureReal_csAmp_increment_softThreshold,
+        ProbabilityTheory.measurable_csAmpError,
+        ProbabilityTheory.integral_prod_multivariateGaussian_eval,
+        ProbabilityTheory.csStateCovariance_zero_left,
+        ProbabilityTheory.csStateCovariance_zero_right,
+        MeasureTheory.exists_pseudoLipschitz_sq_sub_apply}
+  \uses{thm:mei:cs-amp-joint}
+  \leanok
+\textbf{[Bayati--Montanari (LASSO risk), Theorem 4.2].} The limits of
+Theorem~\ref{thm:mei:cs-amp-joint} hold for soft thresholding, and more generally for Lipschitz
+denoisers which are limits of denoisers with Lipschitz derivative, provided the variances
+$\tau_s^2$ are positive before the times observed.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-joint, lem:mei:cs-amp-stability}
+For smooth denoisers the array $R_{s,t}$ over any family of times is positive semidefinite: by
+induction on the largest time, $R_{s+1,t+1}=v+\alpha\,\mathbb E\,e_se_t$ is a Gram matrix once
+$(R_{s,t})_{s,t\le T}$ is the covariance of a Gaussian vector. The arrays of the smoothed denoisers
+converge, by induction and the continuity of Gaussian integrals in the covariance. The iterations
+stay close at each of the finitely many times, hence so do the averages.
+\end{proof}
+
+\begin{theorem}[The lasso iteration stops moving]\label{thm:mei:cs-amp-increment}
+  \lean{ProbabilityTheory.csStateCovariance_increment,
+        ProbabilityTheory.tendsto_integral_softThreshold_increment,
+        ProbabilityTheory.eventually_tendsto_measureReal_csAmp_increment,
+        ProbabilityTheory.map_prod_gaussianReal_linear_eq_multivariateGaussian,
+        Real.tendsto_zero_of_le_mul_add,
+        TauCeti.sq_mul_le_softThresholdRisk,
+        TauCeti.monotoneOn_mul_softThresholdRisk_inv_sqrt,
+        MonotoneOn.tendsto_iterate_of_unique_fixedPoint,
+        ProbabilityTheory.tendsto_csStateEvolution_softThreshold,
+        ProbabilityTheory.exists_eq_mul_sqrt_csStateEvolution,
+        ProbabilityTheory.eventually_tendsto_measureReal_csAmp_increment_of_calibration}
+  \uses{thm:mei:cs-amp-joint-soft}
+  \leanok
+\textbf{[Bayati--Montanari (LASSO risk), Lemma 4.3 and Lemma 5.7].} Let the thresholds
+$\theta_t\to\theta$ and the variances $\tau_t^2\to\tau^2$, and suppose
+$\alpha\,\mathbb P(|X+\tau Z|>\theta)<1$. Then $\mathbb E\,(\eta_{t+1}(X+Z_{t+1})-\eta_t(X+Z_t))^2\to 0$,
+where $(Z_t,Z_{t+1})$ is the Gaussian pair of state evolution. If moreover the noise is not zero, then
+for every $\varepsilon>0$ and every large $t$ the probability that
+$d^{-1}\|x^{t+2}-x^{t+1}\|^2\ge\varepsilon$ tends to $0$.
+
+The hypotheses on $\theta_t$ and $\tau_t$ hold for the lasso: take $\theta_t=a\tau_t$ and let
+$\tau>0$ solve $\tau^2=v+\alpha\,\mathbb E(\eta_{a\tau}(X+\tau Z)-X)^2$ with $v>0$. Then
+$\tau_t^2\to\tau^2$ \textbf{[Bayati--Montanari (LASSO risk), Proposition 1.3]}, and the increments
+vanish as soon as $\alpha\,\mathbb P(|X+\tau Z|>a\tau)<1$, which holds at the threshold calibrated to
+a positive penalty.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-joint-soft}
+Put $y_t=\mathbb E\,(Z_{t+1}-Z_t)^2$. Then $y_{t+1}=\alpha D_t$, where $D_t$ is the mean squared
+increment of the estimates. Write $(Z_{t+1},Z_t)=(\tau_{t+1}(pU+qV),\tau_t(pU-qV))$ with
+$p^2+q^2=1$ and $U,V$ independent standard Gaussians. Then
+\begin{align*}
+D_t &\le (1+\kappa)\,\mathbb E\,\big(\eta_\theta(X+\tau(pU+qV))-\eta_\theta(X+\tau(pU-qV))\big)^2
+  + o(1) && \text{($\eta$ is Lipschitz)}\\
+&\le (1+\kappa)\,4\tau^2q^2\,\mathbb P(|X+\tau Z|>\theta) + o(1)
+  && \text{(Gaussian Poincar\'e inequality)}\\
+&= (1+\kappa)\,y_t\,\mathbb P(|X+\tau Z|>\theta) + o(1)
+  && \text{($\tau_t,\tau_{t+1}\to\tau$).}
+\end{align*}
+Choosing $\kappa$ small, $y_{t+1}\le q\,y_t+o(1)$ with $q<1$, so $y_t\to 0$ and $D_t\to 0$.
+\end{proof}
+\begin{remark}[Comparison with the source]
+Bayati and Montanari compute the Jacobian of the map $(\tau_{t-1}^2,\tau_t^2,y_t)\mapsto
+(\tau_t^2,\tau_{t+1}^2,y_{t+1})$ at its fixed point and use that the probability
+$\mathbb P(Z_1\in I,Z_2\in I)$ increases with the correlation (their Lemma C.1), which needs the noises
+to be positively correlated. The contraction used here holds for every correlation, so neither step is
+needed. Their exponential rate is not proved: it needs the rate of $\tau_t^2\to\tau^2$. For
+$\tau_t^2\to\tau^2$ the source uses the concavity of the state evolution map $F$; monotonicity of $F$
+and the uniqueness of its fixed point suffice. Monotonicity holds pointwise in the signal $x$: with
+$\vartheta=x/\sqrt s$,
+\begin{align*}
+\frac{d}{ds}\Big[s\,r_a(\vartheta)\Big] &= r_a(\vartheta)-\tfrac{\vartheta}{2}r_a'(\vartheta)
+  && \text{(chain rule)}\\
+&= r_a(\vartheta)-\vartheta^2\,\mathbb P(|\vartheta+Z|\le a) && \text{(formula for $r_a'$)}\\
+&\ge 0 && \text{($\eta_a(\vartheta+Z)=0$ on this event),}
+\end{align*}
+where $r_a(\vartheta)=\mathbb E(\eta_a(\vartheta+Z)-\vartheta)^2$.
+\end{remark}
+
+\begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
+  \lean{ProbabilityTheory.exists_forall_norm_csAmp_le,
+        ProbabilityTheory.norm_csAmp_succ_sub_le,
+        ProbabilityTheory.abs_average_observation_sub_le}
+  \uses{thm:mei:cs-amp}
+  \leanok
+Suppose $\|A\|$, $d/n$, the signal and the noise are bounded. Then the iterates have bounded root
+mean square. Let two families of denoisers be $\delta$-close in root mean square at time $t$, with
+$|\eta_t-g_t|\le e$, and let $g_t'$ be within $e$ of $\eta_t'$ outside a set $T$ near which $\eta_t'$
+jumps. Then at time $t+1$ they differ by at most $C\,(\delta+e+\nu+(\delta/\tau)^2)$, where $\nu$
+bounds the proportion of coordinates of the effective observation of $g$ in $T$ and $\tau$ is the
+width of $T$.
+\end{lemma}
+\begin{proof}\leanok
+The two Onsager coefficients differ only through the coordinates in $T$, those at which the two
+observations are more than $\tau$ apart (at most $\|r-s\|^2/\tau^2$ of them), and the errors $e$.
+\end{proof}
+
+\begin{theorem}[State evolution for Lipschitz denoisers]\label{thm:mei:cs-amp-lipschitz}
+  \lean{ProbabilityTheory.IsAmpApproximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_of_approximation}
+  \uses{thm:mei:cs-amp, lem:mei:cs-amp-stability}
+  \leanok
+\textbf{[Bayati--Montanari, Theorem 2].} In the setting of Theorem~\ref{thm:mei:cs-amp}, let the
+$\eta_t$ be Lipschitz with a bounded derivative $\eta_t'$ which is piecewise Lipschitz with jumps in
+a closed set of Lebesgue measure zero, and which is a limit of derivatives of smooth denoisers
+uniformly away from the jumps. If $\tau_s>0$ for all $s<t$, as is the case when the noise is not
+almost surely zero, state evolution holds at time $t$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp, lem:mei:cs-amp-stability}
+By induction on $t$, the iterations for $\eta$ and for the smoothed denoisers $g^{(m)}$ are close
+with high probability when $m$ is large. State evolution for $g^{(m)}$ bounds the proportion $\nu$
+of coordinates near the jumps by the probability that $X+\tau_tZ$ is near them, which is small
+because $\tau_t>0$ and the jumps form a null set.
+\end{proof}
+
+\begin{theorem}[State evolution of the lasso iteration]\label{thm:mei:cs-amp-lasso}
+  \lean{ProbabilityTheory.isAmpApproximation_softThreshold,
+        ProbabilityTheory.tendsto_measureReal_csAmp_softThreshold,
+        TauCeti.lipschitzWith_softThreshold}
+  \uses{thm:mei:cs-amp-lipschitz, lem:mei:smoothed-pos-part}
+  \leanok
+\textbf{[Mei, Lecture 22; Donoho--Maleki--Montanari; Bayati--Montanari, Theorem 2].} State evolution
+holds when $\eta_t$ is soft thresholding at a level $\lambda_t\ge0$ and
+$\eta_t'(x)=\mathbf 1_{|x|>\lambda_t}$, under the same positivity of the variances.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-lipschitz, lem:mei:smoothed-pos-part}
+Soft thresholding is the difference of two positive parts, and smoothing them gives the denoisers
+required by Theorem~\ref{thm:mei:cs-amp-lipschitz}, with jumps at $\pm\lambda_t$.
+\end{proof}
+
+\begin{lemma}[A smoothing of the positive part]\label{lem:mei:smoothed-pos-part}
+  \lean{Real.abs_smoothedPosPart_sub_max_le,
+        Real.hasDerivAt_smoothedPosPart,
+        Real.lipschitzWith_smoothedPosPartDeriv,
+        TauCeti.softThreshold_eq_max_sub_max}
+  \leanok
+For $\varepsilon>0$ the function $((u+\varepsilon)_+^2-(u-\varepsilon)_+^2)/(4\varepsilon)$ is
+within $\varepsilon/4$ of $u_+$ and has a monotone Lipschitz derivative with values in $[0,1]$.
+This lemma is not in the source texts.
+\end{lemma}
+\begin{proof}\leanok
+Direct computation on the three intervals cut by $\pm\varepsilon$.
+\end{proof}
+
+\begin{theorem}[Fixed points of the iteration solve the lasso]\label{thm:mei:amp-fixed-point}
+  \lean{TauCeti.isLassoSolution_iff_eq_softThreshold_of_residual}
+  \leanok
+\textbf{[Bayati--Montanari, \emph{The LASSO risk for Gaussian matrices}].} Let $z=y-X\beta+bz$ with
+$b<1$ and $\theta\ge0$. Then $\beta$ minimizes $\frac12\|y-X\beta\|^2+\theta(1-b)\|\beta\|_1$ if and
+only if $\beta=\eta_\theta(\beta+X^Tz)$, where $\eta_\theta$ is soft thresholding.
+\end{theorem}
+\begin{proof}\leanok
+The residual is $y-X\beta=(1-b)z$, so the optimality conditions of the lasso are those of soft
+thresholding, multiplied by $1-b$.
+\end{proof}
+
+\begin{remark}[Comparison with Lecture 22 and Bayati--Montanari]\label{rem:mei:cs-amp}
+Bayati and Montanari assume finite moments of the signal and the noise and prove almost sure
+convergence. Here the signal and the noise are bounded and the convergence is in probability. Their
+proof conditions on the past of the iteration; here the Lipschitz case follows from the smooth case
+by stability of the iteration.
+\end{remark}
+
+\begin{theorem}[Calibration of the lasso threshold]\label{thm:mei:lasso-calibration}
+  \lean{ProbabilityTheory.exists_softThreshold_stateEvolution_calibration,
+    TauCeti.softThresholdRisk_zero_lt_two_mul_measureReal_Ioi,
+    continuousOn_of_strictAntiOn_apply_eq}
+  \leanok
+  \uses{thm:mei:lasso-se}
+  [Bayati--Montanari 2012, Proposition 1.4; Lecture 12] Let $\sigma > 0$, $\delta > 0$ and
+  $\lambda > 0$, and let $X$ be independent of the standard Gaussian $Z$; if $\delta \ge 1$ assume
+  $\mathbb{E}X^2 < \infty$. Then there are $\alpha > 0$ and $\tau > 0$ with
+  \[
+    \tau^2 = \sigma^2 + \delta^{-1}\,\mathbb{E}\big(\eta_{\alpha\tau}(X + \tau Z) - X\big)^2,
+    \qquad
+    \lambda = \alpha\tau\Big(1 - \delta^{-1}\,\mathbb{P}\big(|X + \tau Z| > \alpha\tau\big)\Big).
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Let $r_\alpha(\theta) = \mathbb{E}(\eta_\alpha(\theta + Z) - \theta)^2$ and let $s$ be the set of
+  $\alpha \ge 0$ with $r_\alpha(0) < \delta$. On $s$ the first equation has exactly one solution
+  $\tau(\alpha)$, and after division by $\tau^2$ its right side is strictly decreasing in $\tau$, so
+  $\tau(\alpha)$ is continuous in $\alpha$. Call $\lambda(\alpha)$ the right side of the second
+  equation. Since $\tau(\alpha) \ge \sigma$, the probability in $\lambda(\alpha)$ tends to $0$ and
+  $\lambda(\alpha) \to \infty$ as $\alpha \to \infty$. It remains to find $\alpha \in s$ with
+  $\lambda(\alpha) < \lambda$ and to apply the intermediate value theorem.
+
+  \emph{Case $\delta < 1$.} There is $\alpha_0 > 0$ with $r_{\alpha_0}(0) \ge \delta$ such that $s$
+  contains $(\alpha_0, \alpha_1]$ for some $\alpha_1$. Then $\tau(\alpha) \to \infty$ as
+  $\alpha \downarrow \alpha_0$, the probability tends to $2\,\mathbb{P}(Z > \alpha_0)$, and Mills'
+  inequality $\alpha\,\mathbb{P}(Z > \alpha) < \varphi(\alpha)$ gives
+  $\delta \le r_{\alpha_0}(0) < 2\,\mathbb{P}(Z > \alpha_0)$. Hence $\lambda(\alpha) \le 0$ near
+  $\alpha_0$.
+
+  \emph{Case $\delta \ge 1$.} Here $1 - r_\alpha(0) \ge c\alpha$ for small $\alpha \ge 0$ and some
+  $c > 0$, and $r_\alpha(\theta) \le r_\alpha(0) + \theta^2$ gives
+  $\tau(\alpha)^2\,(\delta - r_\alpha(0)) \le \delta\sigma^2 + \mathbb{E}X^2$. Hence
+  $\alpha\tau(\alpha) = O(\sqrt{\alpha})$, and $\lambda(\alpha) \le \alpha\tau(\alpha)$.
+\end{proof}
+
+\begin{remark}[Comparison with Proposition 1.4 of Bayati--Montanari]\label{rem:mei:lasso-calibration}
+  \uses{thm:mei:lasso-calibration}
+  The proposition states that $\lambda(\alpha) \to -\infty$ at the left end of the range of
+  $\alpha$. This holds for $\delta < 1$. For $\delta = 1$ the left end is $\alpha = 0$ and
+  $\lambda(\alpha) \to 0$; for $\delta > 1$ one has $\lambda(0) = 0$. The error is minor: the
+  consequence that every $\lambda > 0$ is attained is true, by the second case of the proof. Their
+  standing assumptions include a moment of $X$ of order $2k - 2$ and, for $\delta < 1$, no moment is
+  needed here. Uniqueness of $\alpha$ (their Corollary 1.7) follows from the lasso risk limit and is
+  not formalized.
+\end{remark}
+
+\begin{theorem}[Approximate solutions of the lasso]\label{thm:mei:lasso-stability}
+  \lean{norm_le_of_lasso_objective_le}
+  \leanok
+  [after Bayati--Montanari 2012, Lemma 3.1] Let $f(b) = \tfrac12\|y - Ab\|^2 + \lambda\|b\|_1$ with
+  $\lambda > 0$, let $v$ be a subgradient of $\|\cdot\|_1$ at $x$, and let $r$ satisfy
+  $f(x + r) \le f(x)$ and $\langle \lambda v - A^\top(y - Ax), r\rangle \ge -\varepsilon\|r\|$.
+  Assume $\|Aw\| \le L\|w\|$ for all $w$, and $\|Aw\| \ge c\|w\|$ with $c > 0$ whenever $w$ is
+  supported on $\{i : |v_i| \ge 1 - \kappa\}$ and at most $k \ge 1$ further coordinates, where
+  $\kappa > 0$. If $2(L + c)\,\varepsilon \le c\,\lambda\kappa\sqrt k$, then
+  \[
+    \|r\| \le \frac{8\varepsilon}{c^2}.
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Put $S = \{i : |v_i| \ge 1 - \kappa\}$. Then
+  \begin{align*}
+    0 &\ge f(x + r) - f(x) && \text{(assumption)}\\
+    &= \lambda \sum_i \big(|x_i + r_i| - |x_i| - v_i r_i\big) + \tfrac12 \|Ar\|^2
+      + \langle \lambda v - A^\top(y - Ax), r\rangle && \text{(expanding the square)}.
+  \end{align*}
+  Each summand is nonnegative, and it is at least $\kappa|r_i|$ for $i \notin S$, where $x_i = 0$.
+  Hence $\|Ar\|^2 \le 2\varepsilon\|r\|$ and $\lambda\kappa\|r_{S^c}\|_1 \le \varepsilon\|r\|$. Let
+  $T$ be the $k$ largest coordinates of $r$ off $S$ and $u$ the restriction of $r$ to the complement
+  of $S \cup T$. Stechkin's inequality gives $\|u\| \le \|r_{S^c}\|_1 / \sqrt k$, and $r - u$ is
+  supported on $S \cup T$, so
+  \begin{align*}
+    c\|r\| &\le c\|r - u\| + c\|u\| && \text{(triangle inequality)}\\
+    &\le \|Ar\| + (L + c)\|u\| && \text{(lower bound on } A \text{ at } r - u)\\
+    &\le \|Ar\| + \tfrac c2 \|r\| && \text{(smallness of } \varepsilon).
+  \end{align*}
+  Therefore $(c\|r\|/2)^2 \le \|Ar\|^2 \le 2\varepsilon\|r\|$.
+\end{proof}
+
+\begin{remark}[Comparison with Lemma 3.1 of Bayati--Montanari]\label{rem:mei:lasso-stability}
+  \uses{thm:mei:lasso-stability}
+  Their lemma assumes a bound $\|r\| \le c_1\sqrt N$ and concludes $\|r\| \le \sqrt N\,\xi(\varepsilon)$
+  with $\xi(\varepsilon) \to 0$, using the singular vectors of $A$. The statement above needs no a
+  priori bound and is linear in $\varepsilon$. In their normalization $\varepsilon$ and $\sqrt k$
+  both scale as $\sqrt N$, so the smallness condition does not depend on the dimension. To apply it
+  to the iterates of approximate message passing one needs the restricted lower bound for Gaussian
+  matrices and the convergence of consecutive iterates, neither of which is formalized here.
+\end{remark}
+
+\begin{theorem}[Increments of a Lipschitz function]\label{thm:mei:gaussian-increment}
+  \lean{ProbabilityTheory.integral_sq_comp_add_sub_comp_sub_le}
+  \leanok
+  Let $U$ and $V$ be independent standard Gaussian vectors in a finite-dimensional real inner
+  product space and let $f$ be Lipschitz. For all real $a, b$,
+  \[
+    \mathbb{E}\big(f(aU + bV) - f(aU - bV)\big)^2 \le 4b^2\,\mathbb{E}\|\nabla f(aU + bV)\|^2 .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Fix $U = u$. The function $g(v) = f(au + bv) - f(au - bv)$ is odd, so $\mathbb{E}g(V) = 0$, and by
+  the Gaussian Poincar\'e inequality $\mathbb{E}g(V)^2 \le \mathbb{E}\|\nabla g(V)\|^2$. Here
+  $\nabla g(v) = b\,(\nabla f(au + bv) + \nabla f(au - bv))$ for almost every $v$ by Rademacher's
+  theorem, and $V$, $-V$ have the same law. Integrate over $u$.
+\end{proof}
+
+\begin{theorem}[Contraction of the two-time state evolution]\label{thm:mei:lasso-increment}
+  \lean{ProbabilityTheory.integral_sq_softThreshold_increment_le,
+    ProbabilityTheory.softThreshold_stateEvolution_increment_contraction}
+  \leanok
+  \uses{thm:mei:gaussian-increment}
+  Let $\theta, \tau, \delta, \lambda > 0$ satisfy
+  $\lambda = \theta\,(1 - q)$ with $q = \delta^{-1}\mathbb{P}(|X + \tau Z| > \theta)$, let
+  $a^2 + b^2 = \tau^2$, and set $Z_\pm = aU \pm bV$ for standard Gaussians $U, V$ independent of
+  $X$. Then $q < 1$ and
+  \[
+    \delta^{-1}\,\mathbb{E}\big(\eta_\theta(X + Z_+) - \eta_\theta(X + Z_-)\big)^2
+    \le q\,\mathbb{E}(Z_+ - Z_-)^2 .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  \uses{thm:mei:gaussian-increment}
+  $q = 1 - \lambda/\theta < 1$. Apply Theorem~\ref{thm:mei:gaussian-increment} to
+  $f(t) = \eta_\theta(x + t)$, whose derivative is $1$ for $|x + t| > \theta$ and $0$ for
+  $|x + t| < \theta$. Then $\mathbb{E}(Z_+ - Z_-)^2 = 4b^2$ and $Z_+$ has the law of $\tau Z$.
+\end{proof}
+
+\begin{remark}[Comparison with Bayati--Montanari, Section 5]\label{rem:mei:lasso-increment}
+  \uses{thm:mei:lasso-increment}
+  They show $\mathbb{E}(Z_t - Z_{t-1})^2 \to 0$ (their Theorem 4.2 and Lemma 5.7) through convexity
+  of the two-time map and its derivative at $0$, which is $q$. The inequality above holds for every
+  pair of equal variances and gives the geometric rate $q$ when the variance is stationary. The
+  variances which only converge to $\tau^2$, and the iterates themselves, are treated in
+  Theorem~\ref{thm:mei:cs-amp-increment}.
+\end{remark}
+
+\begin{remark}[Approximate message passing]\label{rem:mei:amp}
+  \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz}
+  \leanok
+\textbf{[Mei, Lectures 20, 22].} State evolution for pseudo-Lipschitz test functions. Belief
+propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of ISTA
+and FISTA of Lecture~19 (Beck and Teboulle) are in current Tau Ceti, but not yet in the version
+used here. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
+exact statements of Lecture~24 which do not need the analysis of the two papers are below.
+\end{remark}
+
+\begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
+  \lean{Real.hasDerivAt_binEntropy_one_add_div_two,
+        Real.hasDerivAt_sum_sub_dotProduct_mulVec_add_comp_update,
+        Real.forall_hasDerivAt_spinFreeEnergy_iff}
+  \leanok
+\textbf{[Mei, Lecture 24; Fan--Mei--Montanari].} Let $h(m)$ be the entropy of a spin of mean $m$,
+$J$ symmetric and $G$ differentiable. The partial derivatives of
+$F(m)=-\sum_ih(m_i)-\tfrac12\langle m,Jm\rangle+G(\|m\|^2)$ vanish at $m\in(-1,1)^n$ if and only if
+\[
+  m_i=\tanh\big((Jm)_i-2G'(\|m\|^2)\,m_i\big).
+\]
+With $J=\lambda Y$ and $G(s)=-\tfrac{n\lambda^2}{4}(1-s/n)^2$ this is the fixed point equation
+$m=\tanh(\lambda Ym-\lambda^2(1-\|m\|^2/n)\,m)$ of approximate message passing for the TAP free
+energy; with $G=0$ it is the mean field equation.
+\end{theorem}
+\begin{proof}\leanok
+$h'(m)=-\operatorname{artanh}m$, so $\partial_iF=\operatorname{artanh}m_i-(Jm)_i+2G'(\|m\|^2)m_i$.
+\end{proof}
+
+\begin{theorem}[The linear pencil]\label{thm:mei:linear-pencil}
+  \lean{Matrix.hasDerivAt_deriv_log_det_add_smul_add_smul,
+        Matrix.hasDerivAt_deriv_log_det_fromBlocks}
+  \leanok
+\textbf{[Mei, Lecture 24; Mei--Montanari].} For invertible $A$,
+$\partial_t\partial_s\log\det(A+sP+tQ)\big|_0=-\operatorname{tr}(A^{-1}QA^{-1}P)$. Consequently,
+with $S=(I+ZZ^\top)^{-1}$,
+\[
+  \operatorname{tr}\big(H\,S\,Z\,Q\,Z^\top S\big)
+  =\partial_t\partial_s\log\det\begin{pmatrix}I+sH&Z\\-Z^\top&I+tQ\end{pmatrix}\Big|_{s=t=0}.
+\]
+\end{theorem}
+\begin{proof}\leanok
+Jacobi's formula gives $\partial_s\log\det=\operatorname{tr}((A+tQ)^{-1}P)$, and the derivative of
+the inverse gives the first identity. For the second, the inverse of the block matrix at $0$ has the
+off-diagonal blocks $-SZ$ and $Z^\top S$.
+\end{proof}
+\begin{remark}[Erratum in the source]\label{rem:mei:pencil-sign}
+The source takes $\begin{pmatrix}sH+I&Z\\Z^\top&tQ+I\end{pmatrix}$, whose Schur complement is
+$I-ZZ^\top$, with the trace of $(ZZ^\top+I)^{-1}$. The lower left block must be $-Z^\top$. The
+severity is low: it is a sign in the slides' illustration of the method. The source also writes an
+expectation on both sides; the identity holds pointwise.
+\end{remark}
+\begin{remark}[The mean field free energy]\label{rem:mei:mean-field-diagonal}
+The source identifies $-\sum_ih(m_i)-\tfrac\lambda2\langle m,Ym\rangle$ with the relative entropy of
+the product measure with means $m$, up to a constant. The relative entropy has in addition
+$-\tfrac\lambda2\sum_iY_{ii}(1-m_i^2)$, which depends on $m$; the identification is exact when the
+diagonal of $Y$ vanishes. The severity is low.
+\end{remark}
+
+\begin{remark}[The rest of Lecture 24]\label{rem:mei:lecture24}
+The fixed point equation used for the determinant of the Hessian,
+$g(z)=\int(x-z-g(z))^{-1}\,\mu_D(dx)$, is the Pastur equation: Tau Ceti proves that it determines the
+free convolution of $\mu_D$ with a semicircle law
+(\texttt{isPasturSolution\_iff\_eq\_resolventTransform\_freeConv\_semicircleReal}). Not formalized:
+the Kac--Rice complexity computation behind the TAP theorem of Fan, Mei and Montanari, and the
+random features asymptotics of Mei and Montanari.
+\end{remark}

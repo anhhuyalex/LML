@@ -329,6 +329,40 @@ theorem integral_sumSq_pow_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty �
   rw [← map_pi_eq_stdGaussian, integral_map (by fun_prop) (by fun_prop)] at h
   simpa [EuclideanSpace.norm_sq_eq] using h
 
+/-- Real moments of the squared norm of i.i.d. standard normals, of any order `a / 2` with
+`-k < a`, where `k` is the number of variables. -/
+theorem integral_sumSq_rpow_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι] {a : ℝ}
+    (ha : -(Fintype.card ι : ℝ) < a) :
+    ∫ g : ι → ℝ, (∑ i, g i ^ 2) ^ (a / 2) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
+      2 ^ (a / 2) * Real.Gamma ((Fintype.card ι + a) / 2) / Real.Gamma (Fintype.card ι / 2) := by
+  have h := integral_norm_rpow_stdGaussian (E := EuclideanSpace ℝ ι) (a := a) (by simpa using ha)
+  have h2 : ∀ x : EuclideanSpace ℝ ι, ‖x‖ ^ a = (‖x‖ ^ 2) ^ (a / 2) := fun x => by
+    rw [← Real.rpow_natCast_mul (norm_nonneg x), Nat.cast_ofNat, mul_div_cancel₀ a two_ne_zero]
+  simp_rw [h2] at h
+  rw [← map_pi_eq_stdGaussian, integral_map (by fun_prop)
+    (Measurable.aestronglyMeasurable (by fun_prop))] at h
+  simpa [EuclideanSpace.norm_sq_eq] using h
+
+/-- Real moments of the sum of squares over a sub-family `s` of i.i.d. standard normals. The empty
+family is included: both sides vanish. -/
+theorem integral_sum_finset_sq_rpow_pi_gaussianReal {ι : Type*} [Fintype ι]
+    (s : Finset ι) {a : ℝ} (ha : 0 < a) :
+    ∫ g : ι → ℝ, (∑ i ∈ s, g i ^ 2) ^ (a / 2) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
+      2 ^ (a / 2) * Real.Gamma ((s.card + a) / 2) / Real.Gamma (s.card / 2) := by
+  classical
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp [Real.zero_rpow (half_pos ha).ne', Real.Gamma_zero]
+  have : Nonempty {i // i ∈ s} := hs.to_subtype
+  have e := measurePreserving_piEquivPiSubtypeProd (fun _ : ι => gaussianReal 0 1) (· ∈ s)
+  have h := e.integral_comp' fun p => (∑ i : {i // i ∈ s}, p.1 i ^ 2) ^ (a / 2)
+  rw [integral_fun_fst (fun q : {i // i ∈ s} → ℝ => (∑ i, q i ^ 2) ^ (a / 2))] at h
+  simp only [probReal_univ, one_smul, MeasurableEquiv.piEquivPiSubtypeProd_apply] at h
+  have hv := integral_sumSq_rpow_pi_gaussianReal (ι := {i // i ∈ s}) (a := a)
+    (by linarith [Nat.cast_nonneg (α := ℝ) (Fintype.card {i // i ∈ s})])
+  rw [Fintype.card_coe] at hv
+  refine (integral_congr_ae (ae_of_all _ fun g => ?_)).trans (h.trans (by convert hv))
+  rw [Finset.sum_coe_sort s fun i => g i ^ 2]
+
 /-- **Inverse `χ²` moment.** For `dim E = k > 2`, `E (‖x‖²)⁻¹ = 1 / (k - 2)`, i.e. `E [1 / χ²_k] =
 1/(k-2)`. This is the scalar fact behind `E Tr (GᵀG)⁻¹ = q/(p-q-1)` for an `p × q` Gaussian matrix.
 

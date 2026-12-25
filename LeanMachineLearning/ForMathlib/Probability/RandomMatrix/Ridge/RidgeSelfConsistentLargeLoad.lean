@@ -1,0 +1,169 @@
+/-
+Copyright (c) 2026 Anh Nguyen. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anh Nguyen
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
+public import Mathlib.MeasureTheory.Function.L2Space
+
+/-!
+# Large load asymptotics of the ridgeless self consistent equation
+
+For a spectrum `ξ ≥ 0` on a measure space with `m₁ = ∫ ξ > 0` and `m₂ = ∫ ξ²` finite, the
+positive solution `κ` of `α ∫ ξ / (ξ + κ) = 1` satisfies `κ = α m₁ - m₂ / m₁ + o(1)` as
+`α → ∞`. The measure may be infinite, such as the counting measure of a trace class operator. These
+are the first terms of the large width expansion of Appendix G.5 of
+Zavatone-Veth, *Statistical mechanics of Bayesian inference and learning in neural networks*
+(2024), (G.167)-(G.179), which posits a Laurent series for `κ` in `1 / α`.
+
+## Main results
+
+* `tendsto_atTop_of_ridgeless_selfConsistent`: `κ → ∞`.
+* `tendsto_div_of_ridgeless_selfConsistent`: `κ / α → m₁` (G.173).
+* `tendsto_sub_of_ridgeless_selfConsistent`: `κ - α m₁ → -m₂ / m₁` (G.174).
+* `tendsto_sq_mul_integral_of_ridgeless_selfConsistent`: `α² ∫ (s / (κ + s))² → m₂ / m₁²`
+  (G.179).
+-/
+
+public section
+
+open MeasureTheory Filter
+open scoped Topology
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ξ : Ω → ℝ} {I : Type*} {l : Filter I}
+  {α κ : I → ℝ}
+
+/-- The solution of the self consistent equation diverges at large load. -/
+theorem tendsto_atTop_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ)
+    (hm : 0 < ∫ x, ξ x ∂μ) (hα : Tendsto α l atTop) (hκ : ∀ᶠ i in l, 0 < κ i)
+    (h : ∀ᶠ i in l, α i * ∫ x, ξ x / (ξ x + κ i) ∂μ = 1) :
+    Tendsto κ l atTop := by
+  refine tendsto_atTop.2 fun K => ?_
+  set K' := max K 1 with hK'
+  have hK0 : 0 < K' := zero_lt_one.trans_le (le_max_right _ _)
+  have hc : 0 < ∫ x, ξ x / (ξ x + K') ∂μ :=
+    (integral_div_add_pos_iff hξ (h1.div_add_const hξ one_pos) hK0).2 <| pos_iff_ne_zero.2
+      fun h0 => hm.ne' (integral_eq_zero_of_ae (Measure.measure_support_eq_zero_iff μ |>.1 h0))
+  filter_upwards [hκ, h, hα.eventually_gt_atTop (∫ x, ξ x / (ξ x + K') ∂μ)⁻¹] with i hi heq hαi
+  refine (le_max_left K 1).trans (le_of_not_gt fun hlt => ?_)
+  have hle : ∫ x, ξ x / (ξ x + K') ∂μ ≤ ∫ x, ξ x / (ξ x + κ i) ∂μ := by
+    refine integral_mono_ae (h1.div_add_const hξ hK0) (h1.div_add_const hξ hi) ?_
+    filter_upwards [hξ] with x hx
+    exact div_le_div_of_nonneg_left hx (add_pos_of_nonneg_of_pos hx hi) (by linarith)
+  have hα0 : 0 < α i := (inv_pos.2 hc).trans hαi
+  have h1' : 1 < α i * ∫ x, ξ x / (ξ x + K') ∂μ := by
+    have := mul_lt_mul_of_pos_right hαi hc
+    rwa [inv_mul_cancel₀ hc.ne'] at this
+  exact absurd (h1'.trans_le (mul_le_mul_of_nonneg_left hle hα0.le)) (heq ▸ lt_irrefl _)
+
+/-- The exact identity behind the expansion: `κ / α = m₁ - ∫ ξ² / (ξ + κ)`. -/
+private lemma div_eq_sub_integral (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ) {a K : ℝ} (hK : 0 < K)
+    (h : a * ∫ x, ξ x / (ξ x + K) ∂μ = 1) :
+    K / a = ∫ x, ξ x ∂μ - ∫ x, ξ x ^ 2 / (ξ x + K) ∂μ := by
+  have hpt : (fun x => ξ x ^ 2 / (ξ x + K)) =ᵐ[μ] fun x => ξ x - K * (ξ x / (ξ x + K)) := by
+    filter_upwards [hξ] with x hx
+    have := (add_pos_of_nonneg_of_pos hx hK).ne'
+    rw [mul_div_assoc', eq_sub_iff_add_eq, ← add_div, div_eq_iff this]
+    ring
+  rw [integral_congr_ae hpt, integral_sub h1 ((h1.div_add_const hξ hK).const_mul K),
+    integral_const_mul, sub_sub_cancel, eq_div_of_mul_eq (left_ne_zero_of_mul_eq_one h)
+      ((mul_comm _ _).trans h), mul_one_div]
+
+/-- **The leading order** ((G.167), (G.173) of the thesis): `κ / α` tends to the mean. -/
+theorem tendsto_div_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ)
+    (h2 : MemLp ξ 2 μ)
+    (hm : 0 < ∫ x, ξ x ∂μ) (hα : Tendsto α l atTop) (hκ : ∀ᶠ i in l, 0 < κ i)
+    (h : ∀ᶠ i in l, α i * ∫ x, ξ x / (ξ x + κ i) ∂μ = 1) :
+    Tendsto (fun i => κ i / α i) l (𝓝 (∫ x, ξ x ∂μ)) := by
+  have hinf := tendsto_atTop_of_ridgeless_selfConsistent hξ h1 hm hα hκ h
+  have hz : Tendsto (fun i => ∫ x, ξ x ^ 2 / (ξ x + κ i) ∂μ) l (𝓝 0) := by
+    have hpos : ∀ i, 0 < κ i → 0 ≤ᵐ[μ] fun x => ξ x ^ 2 / (ξ x + κ i) := fun i hi => by
+      filter_upwards [hξ] with x hx
+      exact div_nonneg (sq_nonneg _) (add_pos_of_nonneg_of_pos hx hi).le
+    refine squeeze_zero' (hκ.mono fun i hi => integral_nonneg_of_ae (hpos i hi))
+      (hκ.mono fun i hi => ?_)
+      (hinf.inv_tendsto_atTop.mul_const (∫ x, ξ x ^ 2 ∂μ) |>.trans_eq (by rw [zero_mul]))
+    rw [Pi.inv_apply, ← integral_const_mul]
+    refine integral_mono_of_nonneg (hpos i hi) (h2.integrable_sq.const_mul _) ?_
+    filter_upwards [hξ] with x hx
+    rw [inv_mul_eq_div]
+    exact div_le_div_of_nonneg_left (sq_nonneg _) hi (le_add_of_nonneg_left hx)
+  have hlim := hz.const_sub (∫ x, ξ x ∂μ)
+  rw [sub_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hκ, h] with i hi heq
+  exact (div_eq_sub_integral hξ h1 hi heq).symm
+
+/-- `∫ ξ² (κ / (ξ + κ))ⁿ → ∫ ξ²` as `κ → ∞`. -/
+private lemma tendsto_integral_sq_mul_pow (hξ : 0 ≤ᵐ[μ] ξ) (h2 : MemLp ξ 2 μ) (n : ℕ) :
+    Tendsto (fun K => ∫ x, ξ x ^ 2 * (K / (ξ x + K)) ^ n ∂μ) atTop (𝓝 (∫ x, ξ x ^ 2 ∂μ)) := by
+  have hm : AEMeasurable ξ μ := h2.aestronglyMeasurable.aemeasurable
+  refine tendsto_integral_filter_of_dominated_convergence (fun x => ξ x ^ 2)
+    (Eventually.of_forall fun K => ((hm.pow_const 2).mul
+      ((aemeasurable_const.div (hm.add_const K)).pow_const n)).aestronglyMeasurable)
+    ?_ h2.integrable_sq ?_
+  · filter_upwards [eventually_gt_atTop 0] with K hK
+    filter_upwards [hξ] with x hx
+    have hx0 : 0 ≤ ξ x := hx
+    have h0 : 0 ≤ K / (ξ x + K) := div_nonneg hK.le (add_pos_of_nonneg_of_pos hx0 hK).le
+    rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (pow_nonneg h0 n))]
+    exact mul_le_of_le_one_right (sq_nonneg _) (pow_le_one₀ h0
+      ((div_le_one (add_pos_of_nonneg_of_pos hx0 hK)).2 (le_add_of_nonneg_left hx0)))
+  · refine Eventually.of_forall fun x => ?_
+    have h : Tendsto (fun K : ℝ => K / (ξ x + K)) atTop (𝓝 1) := by
+      have h0 : Tendsto (fun K : ℝ => 1 - ξ x / (ξ x + K)) atTop (𝓝 (1 - 0)) :=
+        ((tendsto_atTop_add_const_left _ (ξ x) tendsto_id).const_div_atTop (ξ x)).const_sub 1
+      rw [sub_zero] at h0
+      refine h0.congr' ?_
+      filter_upwards [eventually_gt_atTop (-ξ x)] with K hK
+      have : ξ x + K ≠ 0 := by linarith
+      field_simp
+      ring
+    simpa using (h.pow n).const_mul (ξ x ^ 2)
+
+/-- **The first correction** ((G.174) of the thesis): `κ - α m₁ → -m₂ / m₁`. -/
+theorem tendsto_sub_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ)
+    (h2 : MemLp ξ 2 μ)
+    (hm : 0 < ∫ x, ξ x ∂μ) (hα : Tendsto α l atTop) (hκ : ∀ᶠ i in l, 0 < κ i)
+    (h : ∀ᶠ i in l, α i * ∫ x, ξ x / (ξ x + κ i) ∂μ = 1) :
+    Tendsto (fun i => κ i - α i * ∫ x, ξ x ∂μ) l (𝓝 (-((∫ x, ξ x ^ 2 ∂μ) / ∫ x, ξ x ∂μ))) := by
+  have hinf := tendsto_atTop_of_ridgeless_selfConsistent hξ h1 hm hα hκ h
+  have hdiv := tendsto_div_of_ridgeless_selfConsistent hξ h1 h2 hm hα hκ h
+  rw [show -((∫ x, ξ x ^ 2 ∂μ) / ∫ x, ξ x ∂μ) = (∫ x, ξ x ∂μ)⁻¹ * -∫ x, ξ x ^ 2 ∂μ by ring]
+  refine ((hdiv.inv₀ hm.ne').mul ((tendsto_integral_sq_mul_pow hξ h2 1).comp hinf).neg).congr' ?_
+  filter_upwards [hκ, h] with i hi heq
+  have hα0 : α i ≠ 0 := left_ne_zero_of_mul_eq_one heq
+  have hid := div_eq_sub_integral hξ h1 hi heq
+  have hpull : ∫ x, ξ x ^ 2 * (κ i / (ξ x + κ i)) ^ 1 ∂μ
+      = κ i * ∫ x, ξ x ^ 2 / (ξ x + κ i) ∂μ := by
+    rw [← integral_const_mul]
+    exact integral_congr_ae (Eventually.of_forall fun x => by dsimp only; ring)
+  have hid' : κ i = α i * (∫ x, ξ x ∂μ - ∫ x, ξ x ^ 2 / (ξ x + κ i) ∂μ) := by
+    rw [← hid, mul_div_cancel₀ _ hα0]
+  have hκ0 := hi.ne'
+  rw [Function.comp_apply, hpull, inv_div]
+  calc α i / κ i * -(κ i * ∫ x, ξ x ^ 2 / (ξ x + κ i) ∂μ)
+      = -(α i * ∫ x, ξ x ^ 2 / (ξ x + κ i) ∂μ) := by field_simp
+    _ = κ i - α i * ∫ x, ξ x ∂μ := by linear_combination -hid'
+
+/-- **The width factor** ((G.179) of the thesis): `α² ∫ (s / (κ + s))² → m₂ / m₁²`. -/
+theorem tendsto_sq_mul_integral_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] ξ)
+    (h1 : Integrable ξ μ) (h2 : MemLp ξ 2 μ) (hm : 0 < ∫ x, ξ x ∂μ) (hα : Tendsto α l atTop)
+    (hκ : ∀ᶠ i in l, 0 < κ i)
+    (h : ∀ᶠ i in l, α i * ∫ x, ξ x / (ξ x + κ i) ∂μ = 1) :
+    Tendsto (fun i => α i ^ 2 * ∫ x, (ξ x / (ξ x + κ i)) ^ 2 ∂μ) l
+      (𝓝 ((∫ x, ξ x ^ 2 ∂μ) / (∫ x, ξ x ∂μ) ^ 2)) := by
+  have hinf := tendsto_atTop_of_ridgeless_selfConsistent hξ h1 hm hα hκ h
+  have hdiv := tendsto_div_of_ridgeless_selfConsistent hξ h1 h2 hm hα hκ h
+  rw [div_eq_inv_mul, ← inv_pow]
+  refine (((hdiv.inv₀ hm.ne').pow 2).mul
+    ((tendsto_integral_sq_mul_pow hξ h2 2).comp hinf)).congr' ?_
+  filter_upwards [hκ] with i hi
+  have hpull : ∫ x, ξ x ^ 2 * (κ i / (ξ x + κ i)) ^ 2 ∂μ
+      = κ i ^ 2 * ∫ x, (ξ x / (ξ x + κ i)) ^ 2 ∂μ := by
+    rw [← integral_const_mul]
+    exact integral_congr_ae (Eventually.of_forall fun x => by dsimp only; ring)
+  rw [Function.comp_apply, hpull, inv_div, div_pow, ← mul_assoc, div_mul_cancel₀]
+  exact pow_ne_zero 2 hi.ne'

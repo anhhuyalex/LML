@@ -1,0 +1,650 @@
+# Formalization plan: J. Zavatone-Veth, *Statistical mechanics of Bayesian inference and learning in neural networks* (Harvard, 2024)
+
+Source: `docs/SpinGlasses_ZavatoneVeth_source_text.md`.
+
+## Rules for this plan
+
+* Where the thesis argues heuristically (replica method, Edgeworth series, conjectures), find the
+  strongest rigorous statement available from other sources, Tau Ceti and LML, with as few
+  hypotheses as possible, and say in the blueprint what differs from the thesis.
+* Search Octo and LeanExplore (for Tau Ceti, which Octo does not index) before writing a lemma.
+
+## Work packages
+
+| Package | Thesis part | Targets |
+|---|---|---|
+| P1 | Ch. 2, App. A: exact priors | scale-mixture representation of the deep linear prior; moments (2.17); characteristic function (2.10); ReLU mixture (2.16), (2.18); large-width limit (§2.4.3); tail parameter (2.19) |
+| P2 | Ch. 16, App. J: volume elements | Cauchy–Binet form of the finite-width volume element; infinite-width metric determinant |
+| P3 | Ch. 7: Hebbian committee | error probability |
+| P4 | Ch. 14, 15: sampling | Langevin / Ornstein–Uhlenbeck sampling in a chosen geometry; fixed-point stability |
+| P5 | Ch. 10–13: linear Bayesian networks | scale mixtures; ridgeless learning curves; Lemma 12.2.1 |
+| P6 | Ch. 4–6: Gardner capacity | the rigorous pieces (Hermite expansion of the kernel and its derivative) |
+
+Chapters 3, 8, 9 are to be surveyed when reached.
+
+## P1 design
+
+`MLPShape.deepLinearOutputLaw` equals the law of
+`√(C_W^(d) · (‖x‖²/dIn) · ∏_ℓ ‖g_ℓ‖²/n_ℓ) · g` with independent standard Gaussian vectors
+`g_ℓ ∈ ℝ^{n_ℓ}`, `g ∈ ℝ^{dOut}`, where `d` is the number of layers. No positivity assumption on
+widths. Induction on `MLPShape`.
+
+**Done:** the representation (`ScaleMixture.deepLinearOutputLaw_eq_map_scaleMixture`) and the
+Gaussian limit under `∑ 1/n_ℓ → 0` (varying depth). Upstream commit `15bd7e42` proved the former
+`sorry`s of `DeepLinear/`; its fixed-depth limit is now derived from ours.
+
+Also done: moments of every real order (`integral_sumSq_rpow_deepLinearOutputLaw`).
+
+Also done: the characteristic function at any depth and (2.10).
+
+Also done: the positive-part mixture (`MeasureTheory.lintegral_comp_posPart_sq_pi`), the tool for
+(2.16).
+
+Done: the scale mixture, moments and characteristic function for every positively homogeneous
+activation, and the ReLU layer factor (2.18).
+
+Done: the Gaussian limit for every positively homogeneous `σ`
+(`tendsto_map_eval_gaussianInit_of_tendsto_sum_inv_hiddenWidths`), from the model-independent
+`ForMathlib/Probability/Moments/ProdSampleMean`.
+
+Done: the measure-level ReLU mixture (2.16)
+(`DeepLinear/ReLUMixture.map_eval_relu_gaussianInit_eq_sum`).
+
+Done: the tail parameter (2.19) (`DeepLinear/Tails`): matching bounds `exp(-c ρ^{2/d})` for every
+positively homogeneous activation and the resulting equivalence `θ ≥ d/2`. The thesis's bound needs a
+rate constant inside the exponent.
+
+Done: the Bessel-`K` density (2.11) (`DeepLinear/BesselDensity`), from Tau Ceti's Macdonald integral
+and the generic density of a Gaussian scale mixture.
+
+**Open in P1:** the density for more than one hidden layer is a Meijer `G`-function (2.14), which
+neither Mathlib nor Tau Ceti has; the scale mixture states the same law without it. The large-width
+correction (2.21) is done for the characteristic function, with an `O((Σ 1/n)²)` error uniform in
+depth (`exists_norm_charFun_map_eval_sub_le`). Open: the corresponding expansion of the density.
+
+Generalisation notes for (2.21):
+* `abs_prod_one_add_sub_le` (private) bounds `∏ (1 + u)` uniformly in the number of factors; LML
+  `Asymptotics.isBigO_finset_prod_sub_one_add` is asymptotic with a fixed index set, so both stay.
+* The blocks share one law `ν`; block-dependent laws (mixed activations) would replace `τ s` by
+  `Σ τ_ℓ / n_ℓ`. No caller yet.
+
+**Kept specific:** the mixture is for ReLU. A leaky ReLU does not switch units off, so its layer is
+a sum of two differently scaled chi-squared variables and the components are not linear networks.
+
+**Generalizations not yet done:**
+
+* Batches of inputs: the scalar mixture holds for one input only; for several inputs the output is
+  conditionally a matrix Gaussian with a random Gram covariance (Ch. 1, Ch. 3).
+* Non-zero bias variance breaks the homogeneity and is not covered.
+
+## Chapter 3 (spectra of Wishart products)
+
+**Done:** (3.10)/(3.11) at real negative spectral argument, by iterating a sample covariance with a
+random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduct`). No replicas.
+
+**Open:**
+* Complex spectral argument and the density (3.5): needs the deterministic equivalent off the
+  negative axis, or a moment/Vitali argument from the real axis.
+* Structured factors (§3.2.3): the step theorem takes any population, so row and column
+  correlations need only a product with deterministic square roots between the layers.
+* Extreme eigenvalues (§3.3): the thesis uses a spherical spin glass with replicas; not started.
+* Non-Gaussian layers: the step theorem only needs four moments for the new layer, but the norm
+  bound of the previous product is proved for Gaussian entries.
+* The widths hypothesis `n₀ → ∞`, `n₀/n_ℓ → c_ℓ` matches the thesis.
+
+## Chapter 6 (kernel at nearly collinear inputs)
+
+**Done:** (6.4) exists in `[0, ∞]` for every `f ∈ L²` of the Gaussian and equals `∑ n cₙ² / n!`
+(`Gaussian/Moments/KernelLeftDerivative`); it equals `E f'(Z)²` for locally Lipschitz `f` with
+`f, f' ∈ L²` (so it is finite for ReLU). Generic parts: the left derivative of a nonnegative power
+series (`SpecificLimits/PowerSeriesLeftDerivative`) and Stein's identity for locally Lipschitz
+functions (`IntegrationByParts/LocallyLipschitz`).
+
+**Open:**
+* The Sobolev characterisation for discontinuous `f`. Done: divergence for `sign`
+  (`tendsto_ofReal_gaussianKernel_leftDerivative_sign`, `SignCorrelation`). To do (no caller): a
+  general `f` with a jump, where the same `(1 - q)^(-1/2)` rate should hold.
+* Appendix C.6: the `sign` and `erf` kernels and `E erf'(Z)²` are done
+  (`Gaussian/SignCorrelation`); the ReLU kernel is `NTK.expected_relu_mul_relu_bivariate`. The
+  constants of the quadratic, hyperbolic tangent, Swish and Mish activations (numerical) are not.
+* The capacity statement itself (Chapters 4, 5) is a replica computation.
+
+## Chapter 7 (Hebbian committee machines)
+
+**Done:** the sequential limit (`Optimization/StorageCapacity/HebbianCommittee`): Gaussian
+crosstalks for fixed width with a.e. continuous activation; Gaussian internal field and the margin
+probability (7.9) as the width grows, for `g ∈ L⁴` of the Gaussian. Generic parts: the shifted
+Gaussian mean to second order and the CLT with slightly shifted arguments
+(`Gaussian/LocalShiftCLT`).
+
+**Open:**
+* Joint limits with `K = O(N)` (the thesis asserts they agree): needs a Berry–Esseen bound that is
+  uniform in the number of branches.
+* Done: the reduction from random patterns to independent signs is
+  `SpinGlasses.iIndepFun_hasLaw_uniform_mul_column_of_ne` (blueprint link).
+* The perceptron (7.10) alone is the classical CLT and has no separate statement.
+* `L⁴` could be lowered to uniform integrability of the shifted squares; no caller needs it.
+
+## Chapter 8 (perturbation theory for finite Bayesian networks)
+
+**Done:** Conjecture 8.3.1, leading posterior mean, as an inequality with an explicit remainder
+(`Optimization/Renormalization/LinearReadoutPosterior`). With `δ = S θ - S₀`, `E‖δ‖⁴ ≤ ε²` and
+`sd O ≤ a`, the error is `2aε(C + ‖DΦ‖² + ‖DΦ‖C√ε)`; if `a, ‖δ‖ = O(width^{-1/2})` this is
+`O(width^{-3/2})` against a leading term `O(width^{-1})`. The bracket of (8.5) is `DΦ` with
+`Γ = S₀ + β⁻¹`, unit readout variance, and `YᵀY = n_d G_yy`. Generic parts:
+`Moments/TiltedFirstOrder` and the second order bounds for `tr (A+H)⁻¹G` and `log det (A+H)`
+(`Matrix/RidgeResolvent`).
+
+**Open:**
+* `E‖S - S₀‖⁴ = O(width⁻²)` is proved for one hidden layer with any activation
+  (`Moments/IndependentAverageFourthMoment`); deeper priors, whose units are dependent, are open.
+* Posterior covariance of two observables and the higher order terms of Appendix D.
+* The kernel formulas for deep linear networks and their temperature limits (§8.3.2 onwards).
+* Vector valued observables: apply the scalar statement to each linear functional.
+* The evidence is written with `det` and `trace` of matrices, not of operators: the Gaussian
+  integral used (`multivariateGaussian`) is a matrix statement.
+
+## Chapter 9 (drift and dimensionality)
+
+**Done:** (9.6)-(9.7) with explicit remainders, in a general inner product space
+(`InnerProductSpace/ParticipationRatio`). The constant 48 is not optimised.
+
+**Open:**
+* Done: (9.11)-(9.13) were already covered by `tendsto_mul_covariance_mixedLinearLaw` and
+  `integral_normalizedGram_mul_normalizedGram_eval_linear`; (9.8) at the last hidden layer
+  (`DeepLinear/KernelPosteriorLikelihood`, over `fderiv_regression_likelihood`). The hypothesis
+  that `Cw^ℓ G` is positive semidefinite is kept (automatic for a nonempty family of widths).
+* (9.8) at earlier layers needs the joint law of two layers; (9.9) is not inserted.
+
+## Chapters 11-13 (linear Bayesian learning curves)
+
+**Done:** the two facts behind Lemma 12.2.1: the law of `Z A` depends only on `AᵀA`
+(`GaussianCholesky`), and anisotropic ridge is isotropic ridge after whitening (`RidgeResolvent`).
+Lemma 12.2.1 itself (`RandomFeatureWhitening`, `Matrix.mul_eq_mul_of_chain`): the features are
+`D G C⁻¹` with `G` any measurable function of the layer products, so widths may vary and no sign
+condition on the ridge parameter is needed. Kept: real entries and Gaussian data (the reduction is
+Gaussian rotation invariance).
+Done: the matrix measurability lemmas moved from `NTK` to
+`ForMathlib/MeasureTheory/MeasurableSpace/MatrixOps`, over any measurable semiring. They are the
+composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multiplication map.
+
+**Open:**
+* Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
+  `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
+  probability for products of Wishart matrices (see the Chapter 3 section above).
+* Done: the spectrum inequalities behind Lemmas 12.4.1 and 12.4.2 (`RidgeSelfConsistent`). The
+  formula (12.23) they are inserted into is not formalized.
+
+## Chapters 14-15 (sampling in spiking networks)
+
+**Done:** `W₂² = tr (√S - √T)²` for commuting covariances, giving (14.14) and (14.15)
+(`Gaussian/WassersteinCommute`, over Tau Ceti's Bures formula).
+
+**Open:**
+* Done: the law at time `t` of the linear sampler (14.13) and invariance of its Gaussian target
+  (`BrownianMotion/LinearLangevinLaw`, `hasLaw_langevin`, `conv_map_affine_langevin`, over Tau
+  Ceti's Gaussian affine image and convolution). Tau Ceti's `invariant_ouKernel` is the case
+  `A = C = 1`; a transition kernel for general `A` would subsume both (no caller yet).
+* Semigroup invariance under the "complete recipe" (14.12). The generator identity is done
+  (`Integral/CompleteRecipe`, over Tau Ceti's weighted divergence theorem). As printed, (14.12) has
+  the wrong sign on the correction `Φ` for state dependent matrices.
+* Done: Chapter 15 concavity of the log-posterior for Gamma shapes `≥ 1`
+  (`PoissonCompressedSensing`, `Analysis/Convex/LogAffine`);
+  critical points are maxima by Tau Ceti's
+  `ConvexOn.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg`;
+  shapes below one give an unbounded density (blueprint remark). Monotonicity of the preconditioned
+  flow is `ConvexOpt.hasDerivAt_comp_of_neg_gradient` for `g ↦ f (Γ g)`. Done: the trajectory converges to a MAP estimate
+  (`PoissonSensing.exists_tendsto_gradientFlow`, from the general
+  `ForwardGFTrajectory.exists_tendsto_of_convex`; `gf_convex_convergence` now only asks for
+  differentiability along the trajectory and the gradient inequality against `z`). Open: existence
+  of a solution staying inside the domain, and the sampler's invariance (nonlinear drift).
+
+**Appendix I.3 (MAP circuit stability), done:** linear stability of the `(q, p)` circuit for all time
+constants (`Matrix/DampedStability`), which the thesis leaves open. Open: the non-negativity
+constraints and nonlinear stability.
+
+## Chapter 16 (representational geometry)
+
+**Done:** the second moment identity behind the infinite width metric (16.13), for any measurable
+activation derivative (`StandardVector/RidgeSecondMoment`). (16.9) is Tau Ceti's
+`Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`; (16.14) is the matrix determinant lemma.
+The second coefficient is identified with `2Ω' e^Ω` by the derivative of a Gaussian average in the
+variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
+
+**Open:**
+* Done: `g = E[φ'² w wᵀ]` by differentiating under the expectation
+  (`ForMathlib/MeasureTheory/Integral/FeatureKernelDeriv.lean`), for Lipschitz activations
+  differentiable at the preactivations; the ReLU case is
+  `fderiv_fderiv_integral_comp_mul_comp_of_absolutelyContinuous`. The general theorem needs only a
+  Lipschitz bound and derivatives at the two points.
+* Ricci scalar (16.15): done by the Appendix J.3 radial curvature (below). The finite width
+  closed formula (16.10) is not written out.
+
+## Duplicate and generalization pass after Appendix J.5.1 and D.3
+
+Done: the likelihood bounds now reuse `norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs`,
+`PosSemidef.l2_opNorm_inv_add_smul_one_le` and Tau Ceti's `PosSemidef.det_le_det_add`; the private
+one layer mean in `DeepLinear/Moments.lean` is `integral_normalizedGram_layer`.
+
+To do:
+* Three `C^{1,1}` Taylor bounds coexist: `NTK.norm_sub_sub_fderiv_le_of_lipschitz_fderiv`, Tau Ceti
+  `LipschitzOnWith.norm_sub_sub_fderiv_le`, and the one dimensional one in `QuadraticTaylor.lean`.
+  The NTK one (not ours) should follow from Tau Ceti's.
+* The private sample mean facts under `Measure.pi` in `SampleMeanWeight.lean` (integrability, mean,
+  covariance `/ n`, membership in a convex set) are model independent; publish them in `ForMathlib`
+  when a second file needs them.
+* `DeepLinear/Moments.lean` is over 1000 lines; its two coordinate integrability lemmas are special
+  cases of the `L⁴` marginals used in `KernelMoments.lean`.
+* Generalizations: `B` vector valued in the finite width expansion; general even moments of the
+  layer kernel (Wishart); a non Gaussian `Q`-free likelihood with any uniformly `C^{1,1}` weight is
+  already `tendsto_mul_integral_mean_mul_comp_mean_div_sub`.
+
+**(J.174) at `β = ∞`, done for `y ≠ 0`** (`tendsto_mul_integral_mean_mul_zeroTemperature_sub`):
+the weight is bounded, so the general expansion applies through
+`ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq`. Open: `y = 0` (negative moments of the kernel).
+
+## Second duplicate and generalization pass (spiking to depth two)
+
+Done: two duplicates removed (the filtered spike limit is `TauCeti.tendsto_one_add_mul_pow`, the
+decay of `(K + t)⁻¹` is Mathlib's `resolvent_tendsto_cobounded`); the hand proved Hölder triples use
+the existing instances; the square root expansion is now a corollary of the second order delta
+method `tendsto_mul_integral_comp_mean_sub` (Tau Ceti has the delta method in distribution only).
+
+To do (no caller yet):
+* the delta method and `tendsto_mul_integral_comp_mean_sub` for Hilbert space valued `A` with a
+  bilinear second derivative (needs the cross terms of two independent coordinates);
+* the Sylvester identity for `x : F →L[ℝ] E` between two spaces (rectangular matrices);
+* the Wick covariance of coordinate products in `DepthTwoKernel.lean` is model independent; move it
+  to `ForMathlib` when a second file needs it, with `Ψ + Ψᵀ` in place of symmetric `Ψ`;
+* the spike increment identity holds for any symmetric quadratic form over a commutative ring.
+
+## Appendices not covered
+
+* A, E, G.1, G.3: derivations behind the chapter results listed above; not separate targets.
+* B, C.2-C.5, C.7, F, G.1: replica computations; C.8, H.5, I.6-I.8, J.7: numerics and data.
+* C.1, D.1: Hermite polynomials, Isserlis, matrix series; in Mathlib, Tau Ceti or LML.
+* D.3.1: done exactly (`DeepLinear/KernelMoments.lean`), all widths, second moments of the output
+  kernel; mean (D.87) and cross layer covariance (D.88). Third cumulants are
+  `O(width⁻²)` at every depth and for any mixing (`DeepLinear/MixedCumulants.lean`); cumulants of
+  order five and higher are not bounded (no caller).
+* D.7.3: the zero temperature limits (D.250)-(D.253) are done (`DeepLinear/ZeroTemperature.lean`),
+  from the Gaussian process formulas. The `1/n` predictor corrections (D.236)-(D.239) and their
+  low temperature limits (D.241)-(D.247) are done (`DeepLinear/PredictorCorrection.lean`).
+* D.3.2, D.5: the one layer mean and second moment for convolutional and skip layers, given the
+  earlier layers (`normalizedGram_sqrt_mul_sigma` with `integral_normalizedGram_layer`).
+* D.8 and (D.176) at depth two: done (`DeepLinear/DepthTwoKernel.lean`).
+* D.3.2 unrolled: done (`DeepLinear/MixedKernelMoments.lean`), exact mean and second moment
+  recursions at all widths for any mixing (convolution, skip). **(D.112) is false from depth two
+  on** (`variance_kernel_depthTwo_shift`): position shifts are shared between the two factors. The
+  posterior corrections for convolutional networks that use it need the shared-shift formula.
+  Kept: the law is over a finite input batch of coordinates `Fin (n ℓ)`, as in `MLPShape`.
+* D.4 at all depths: (D.176) (`DeepLinear/MixedCovariance.lean`); the perturbative partition
+  functions D.4.1-D.4.3 are formal expansions, only their consequences are formalized.
+* D.6: done (`DeepLinear/Comparisons.lean`): the linearized Aitchison recursion and the
+  `α → 0` limit of the Li-Sompolinsky root. Their formula (D.220) itself is not formalized.
+* D.5: done for arbitrary skip connections (`DeepLinear/SkipKernel.lean`, `SkipCovariance.lean`):
+  mean kernels `k t • G`, fourth moment concentration, covariance limit
+  `g l l' (G_ac G_bd + G_ad G_bc)`, posterior correction `g ℓ T • G (Φ + Φᵀ) G / w`.
+* F.6: done (`Optimization/LinearRegression/ReplicaArchitecture.lean`), as statements about the
+  replica formulas: global optimal widths, optimal depth, the two layer NN model, the bottleneck
+  regime. Two errors found (blueprint `rem:zv:errorRfNnGap`, `rem:zv:errorBottleneckMonotone`).
+  Kept: two layers in the NN comparisons (the thesis does the same).
+* G.5: done (`ForMathlib/Probability/RandomMatrix/Ridge/RidgeSelfConsistentLargeLoad.lean`):
+  the first terms of the large width expansion of the self consistent equation, with only a
+  finite second moment (blueprint `rem:zv:errorWidthFactor` for a typo in (G.176)). (G.180) and
+  (G.181) substitute these into replica formulas. Not done: remainder rates (third moment).
+* H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
+  acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
+  (H.74) are substitutions into the membrane dynamics plus the modelling step `θ ← Γr`. Not
+  formalized: the nonlinear stochastic differential equations of H.3.2-H.3.4 as processes (they
+  need an existence theory for the spiking term `o`).
+  Kept: `ℝ` valued matrices and vectors, since the model is stated coordinatewise.
+* H.4: done. The finite time and two time covariances for any drift
+  (`ForMathlib/Analysis/Normed/Algebra/ExpSylvester.lean`), the process (H.81) with its covariance
+  and stationary limit (`ForMathlib/Probability/BrownianMotion/`, on Tau Ceti's Wiener integral
+  and vector Brownian motion), the `W₂` formulas, and the KL formulas (section "Gaussian KL
+  divergence" below). (H.87)-(H.89) lose a complex conjugate (blueprint
+  `rem:zv:errorNormalDrift`). (H.81) solves the integrated form of (H.80)
+  (`langevin_eq_sub_integral`, integration by parts and variation of constants, no stochastic
+  Fubini theorem).
+  Kept: deterministic integrands in the vector lemma (adapted integrands have no caller); the
+  entrywise covariance (Mathlib's `cov` is scalar).
+* H.2.5 (first spike as `ρ ↑ 1`) is `EquicorrelationLimit.lean`; the later time steps are
+  heuristic in the thesis. Kept: `Ψ` with unit variance and a `ρ` independent `Γ`.
+* I.4: a modelling variant (Gaussian noise); gradient ascent of a quadratic, nothing to prove.
+* I.5: done (`ForMathlib/Probability/Distributions/SpikeAndSlab.lean`): soft thresholding a Laplace
+  variable gives the spike and slab prior, the same for posteriors, and the drift in `u`. (I.93)
+  misses `sign u` (blueprint `rem:zv:errorSpikeDrift`). Not done: convergence of the Langevin
+  dynamics to its stationary density. Kept: a common rate and weight for all coordinates.
+* J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
+  (J.97) is the existing `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`.
+
+## Appendix J.3: the Gaussian evaluation (J.94)-(J.96) (done)
+
+* `integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt` is Stein's lemma to second
+  order, on any finite dimensional inner product space; (J.96) is the case `h = φ'²`. It sits next
+  to the derivative free form of the same second moment used for (16.13).
+* Derivatives of exponential growth (covers monomial activations); the bias is a constant, to be
+  integrated by the caller.
+
+## Appendix J.4: the tangent kernel metric (J.143)-(J.152) (done)
+
+* `fderiv_fderiv_integral_inner` (features in any real inner product space; replaces the scalar
+  version) applied to `(f, c, c • x)` in `fderiv_fderiv_integral_mul_add_mul_one_add_inner`; the
+  shallow network is `f = φ(z)`, `c = ξφ'(z)`. The second layer weight enters only through `ξ² =
+  E v²`, so it is not integrated over.
+* Kept: `φ''` bounded (the thesis says "suitably regular"; weak derivatives would cover ReLU
+  features but not `c = φ'`). Bounded `U` is needed because the features contain `c x • x`.
+* Thesis typo: the last term of (J.150) has `x_μ` for `x_ν`.
+* (J.153)-(J.157) are `integral_tangentKernelMetric_stdGaussian` (bias fixed, derivatives up to
+  order four of exponential growth); the thesis formula checks. (J.158) still assumes bounds
+  (its Price lemma takes polynomial growth).
+* (J.158) is `hasDerivAt_tangentKernelMetric_isotropic`, from Price's theorem in variance form;
+  (J.159)-(J.160) restate (J.157) with it. Needs `σ ≠ 0` and `s > 0` (square root).
+* Burges' formula (J.93), used by the thesis to define every metric and proved in no section of it,
+  is `half_fderiv_fderiv_diag_sub_eq_mixed`; (J.233) is `fderiv_fderiv_bilin_features`.
+
+## Appendix J.2.2, J.6.1, J.6.2: finite width volume and kernel metrics (done)
+
+* (J.41) is Tau Ceti's `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`.
+* `ForMathlib/Analysis/Calculus/KernelMetric.lean`: (J.204) and (J.217), uses Tau Ceti's
+  `HasFDerivAt.smul_of_eq_zero_right`.
+
+## Appendix J.5.1: finite width correction
+
+* The thesis expansion (J.172) is formal. Rigorous form: `SampleMeanWeight.lean`,
+  `n (E[B̄ h(Ā)] / E h(Ā) - E B) → Cov(L A, B) / h(a)` with `Ā` in a separable Hilbert space and
+  `L` the derivative of `h` at `a`; for the Gaussian likelihood and any number of datapoints it
+  is `(m / 2) Cov(tr (Ψ A), B)`. No networks in the statement. The uniform Taylor bound is
+  `ForMathlib/Analysis/Matrix/GaussianLikelihoodTaylor.lean` (`Q` arbitrary).
+* (J.161)-(J.162) are Tau Ceti's Jacobi formula; (J.176)-(J.177) are `SampleMeanVolume.lean`.
+* Kept: an inner product on `F` (the moment bound is `integral_norm_average_pow_le`); `B` real,
+  apply entrywise; `c > 0`, since the bounds grow like powers of `1 / c`.
+* The output weights are integrated out in `Renormalization/LinearReadoutPosterior`.
+* **Thesis error, (J.175):** `⟨√det g⟩` and `√det ⟨g⟩` differ at order `1/n`, not `1/n²`
+  (`tendsto_mul_integral_sqrt_mean_sub`, one dimension, prior). (J.176) expands the latter.
+
+## Appendix J.5.2: monomial magnification factor (done)
+
+* `Optimization/Renormalization/MonomialMagnification.lean`: `χ` strictly increasing on `[0, 1]`,
+  `χ ≥ d + 2q`, and (J.197). Uses Tau Ceti's Chu-Vandermonde and Gauss polynomial derivative.
+* `ForMathlib/Algebra/Order/SingleSignChange.lean`: the one sign change bound.
+* (J.191)-(J.192) are the cases `(q, q)`, `(q, q - 1)` of
+  `integral_pow_two_mul_mul_pow_two_mul_correlated` (all pairs of even powers), by Mehler and
+  `integral_hermite_mul_pow_gaussianReal`. Kept: unit variances (scale the powers for others).
+  Odd powers give `₂F₁(-a, -b; 3/2; ρ²)`; no caller.
+
+## Appendix J.1 and J.3: curvature of shallow network metrics (done)
+
+* `ForMathlib/Geometry/Manifold/HessianCurvature.lean`: curvature of a Hessian metric jet
+  (Shima 2007, Proposition 3.2), over Tau Ceti's `riemannOfJet`, for any finite index type.
+* `ForMathlib/Geometry/Manifold/RadialHessianCurvature.lean`: scalar curvature of
+  `F(|x|²) I + 2 F'(|x|²) x xᵀ`, then (J.112), (J.117), (J.135) with the thesis's spurious factor
+  `3` removed (checked numerically in dimensions 2, 3, 4 as well).
+  Source of the factor: the sign of the quadratic Christoffel terms in (J.3).
+* Kept: the statements about metric functions are on `EuclideanSpace ℝ (Fin n)` because Tau Ceti's
+  `coordinateScalarCurvature` is; the jet statements are for any finite index type.
+* (J.138)-(J.140) are correct and done in `MonomialCurvature`; uniqueness of the turning point for
+  every `d ≥ 2`, `q > 1/2`, which the thesis only suggests. `1 < d < 2` is not covered (the cubic
+  has a negative leading coefficient; no integer case).
+
+## Duplicates and generalizations (to do)
+
+Second pass, over the kernel metric, Stein and monomial curvature files.
+
+* Done: the second derivative along an affine map in `KernelMetric` is now
+  `TauCeti.fderiv_fderiv_comp`.
+* To do: a product rule for the mixed derivative of `K₁ x y * K₂ x y`. It would contain
+  `fderiv_fderiv_conformal_kernel` and the factor `1 + ⟪x, y⟫` of the tangent kernel, and it is the
+  step of the deep tangent kernel recursion. No second caller yet.
+* Done: Stein's lemma to first and second order along linear forms and the Gaussian tangent kernel
+  metric allow exponential growth (`HasGaussianLaw.memLp_comp_of_abs_le_exp`).
+* Kept: `norm_toLp_two_le` (Mathlib gives the norm as a square root, not this bound);
+  `integral_add_const_mul_sum_four` (private bookkeeping); the Gram kernel theorem and the neuron
+  theorem of `FeatureKernelDeriv` (the latter needs one derivative of `φ`, the tangent kernel two).
+
+Pass over the Appendix J files.
+
+* Done: the kernel differentiation theorem is stated for arbitrary square integrable features on a
+  normed space (no finite measure, hypotheses almost everywhere); the neuron case is derived from it.
+* `FeatureKernelDeriv`: Hilbert space valued features (inner product kernel) have no caller.
+* `MonomialMagnification`: `(j + 1/2)ₙ` in double factorials is a private helper; Tau Ceti has the
+  product form `two_pow_mul_ascPochhammer_eval_div_two` only. Real degree `q` gives non
+  terminating series: kept.
+* `RadialHessianCurvature`: `EuclideanSpace ℝ (Fin n)` because of `coordinateScalarCurvature`; a
+  general inner product space version needs Tau Ceti's definition generalized first.
+* `KernelMetric`, `SingleSignChange`: already on normed spaces and ordered rings.
+
+Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
+
+* `Approximation.Sampling.maureySampling` is the case `k = 1` of
+  `integral_norm_average_pow_le` with the sharp constant `1` in place of `4`: both kept.
+* `integral_norm_average_pow_le` is stated for a common bound `M` on the moments; a sum of
+  individual moments is possible but has no caller. The matrix version is fourth moment only (the
+  caller's), and could be stated for all even orders and rectangular matrices.
+* The Jensen bounds of `RidgeSelfConsistent` are for measures on `ℝ` (the file's convention
+  `ξ = id`); a spectrum on a general space follows by pushing the measure forward.
+* `integral_inner_mul_inner_mul_comp_inner_stdGaussian` could allow vector valued `f` and a general
+  Gaussian measure in place of the standard one.
+* `wassersteinEDist_two_multivariateGaussian_rpow_two_of_commute` is for centred laws; with means
+  one adds `‖m₁ - m₂‖²` (no caller).
+
+Pass over the files of Chapters 9, 14, 16, Appendix C.6 and I.3:
+
+* Done: three private helpers duplicated Tau Ceti and are replaced by
+  `Matrix.PosDef.map_ofReal`, `LinearMap.trace_comp_eq_zero_of_inner_left_eq_neg` and
+  `TauCeti.measurable_real_sign`.
+* Done: the quadratic pencil statement is public (`Matrix.PosDef.re_neg_of_quadratic_pencil`); an
+  `RCLike` or operator version on an inner product space has no caller.
+* `ParticipationRatio`: `⟪e, K⟫` could be any continuous linear functional on a normed space, but
+  `‖K‖²` needs the inner product in the expansion: kept.
+* `VarianceDerivative` is one dimensional. The multivariate statement in the covariance is Tau
+  Ceti's `hasDerivAt_integral_multivariateGaussian_interpolate`, which assumes `f ∈ C²`; the
+  version without regularity is open.
+* `SignCorrelation`: `E [erf (a X + b) erf (c Y + d)]` with offsets has no closed arcsine form;
+  scalings are covered since `X`, `Y` are arbitrary: kept.
+* `CompleteRecipe` is on a vector space; the manifold version would use Tau Ceti's divergence
+  theorem (no caller).
+
+* Done: `map_dotProduct_eq_of_gram_eq` allows different numbers of Gaussians on the two sides.
+
+* `abs_integral_tilted_sub_sub_covariance_le` (bounded tilt and observable) and
+  `Moments/TiltedFirstOrder` (square integrable) expand the same tilted mean; the first could be
+  derived from the second with worse constants: both kept.
+
+* Done: `tr M(M+ν)⁻¹ = d - ν tr (M+ν)⁻¹` is stated over a commutative ring
+  (`Matrix.trace_mul_inv_add_smul_one_eq_card_sub`).
+* Done: `PosSemidef.trace_mul_inv_add_smul_one` is derived from the Hermitian version.
+* `integral_id_smul_gaussianReal_eq` needs a derivative everywhere; it could be derived from the
+  locally Lipschitz argument when the function is real and `C¹`, but it is vector valued: kept.
+* `GaussianProduct` uses Gaussian entries only through the operator norm bound; sub-Gaussian
+  entries would work with `measureReal_opNorm_gt_le_of_hasSubgaussianMGF`.
+* `RandomPopulation` is stated for a real negative spectral argument and `c > 0`.
+* Done: `gaussianReal_scaling` (`DeepLinear/GaussianLayer`), a copy of
+  `gaussianReal_zero_eq_map_sqrt_mul`, is deleted.
+
+Found with LeanExplore, statements checked in Tau Ceti `ab545a05` (the pin after the merge):
+
+* `TauCeti.Probability.gaussianReal_zero_one_map_const_mul` covers the two lemmas above.
+* `TauCeti.Probability.pi_gaussianReal_zero_eq_map_smul` is the product form; compare
+  `map_toLp_pi_gaussianReal` (`ForMathlib/.../Gaussian/PiStdGaussian`), which is its `toLp` version
+  and should be derived from it or replaced.
+* `TauCeti.Probability.hasLaw_mulVec_pi_gaussianReal` (Gaussian matrix applied to a vector): check
+  `map_toLp_dotProduct_pi_pi_gaussianReal` and `oneLayerOutputLaw_eq_pi_gaussianReal` against it.
+* `TauCeti.Probability.stdGaussian_map_norm_sq` (`‖g‖²` is chi-squared), with
+  `mgf_chiSquaredMeasure`: use for the Laplace transform and moments in P1; check the two
+  `integral_sumSq_pow_*` variants (`DeepLinear/GaussianLayer`, `ForMathlib/Probability/StdGaussianRadial`)
+  against the chi-squared moments.
+* For later packages: `hasSum_gaussianHermite_expansion` (P6), `det_mul_transpose_eq_sum_plucker_mul`
+  and `Matrix.det_mul_eq_sum_prod_mul_det_submatrix` (P2), `invariant_ouKernel` and
+  `isReversible_ouKernel` (P4).
+
+Other:
+
+* Done: a private copy of `pi_gaussianReal_eq_withDensity_prod_gaussianPDF` in
+  `Gaussian/Channel/Posteriors` now uses Tau Ceti's theorem.
+* Done: `NTK.variance_average_pi` had no callers and is a case of `TauCeti.variance_finiteMean_pi`;
+  deleted.
+* `NTK.chebyshev_average_pi` against Tau Ceti's sample-mean bounds: not checked.
+* `iidGaussianProbabilityMeasure` (`DeepLinear/Limits`) against `Measure.pi` of `gaussianReal`.
+
+## Gaussian KL divergence (H.99), (H.101), (H.114)
+
+Done: `ForMathlib/Probability/Distributions/Gaussian/KLDivCovariance.lean` proves the general
+formula with two means and two positive definite covariances (Tau Ceti had only the isotropic
+case), and the form `-(tr E + log det (1 - E)) / 2` for covariances `(1 - E) S` and `S`.
+Positive definiteness of `(1 - E) S` is a hypothesis. The 2-Wasserstein formulas (H.100),
+(H.102), (H.115) follow from `Gaussian/WassersteinCommute` (same displays as (14.14), (14.15)).
+
+## Duplicate and reuse pass with the remote deep linear library (to do)
+
+From Octo, LeanExplore and grep after merging `origin/main`:
+* `NeuralNetwork.integral_normalizedGram_preactivation` (remote `DeepLinear/BatchCovariance`, with
+  biases) is the mean part of `integral_normalizedGram_layer`: derive ours from it or drop it.
+* The remote `DeepLinear/ScaleMixture` (biases, general widths) supersedes the linear case of our
+  scale mixture; keep only the positively homogeneous activations and port them onto it.
+* The kernel of one layer is a Wishart matrix over the width: Tau Ceti's
+  `memLp_coe_apply_wishartGramMeasure` can replace `memLp_eval_layer`, and
+  `integrable_prod_pow_sub_multivariateGaussian` the integrability half of
+  `integral_pow_eight_eval`.
+* `sum_mul_pow_four_le` is a power mean inequality (`TauCeti.powerMean_le_powerMean`, unnormalized
+  weights); replace it if the normalization is not longer than the proof.
+* Split `integral_succ_sub_pow_four_le` (76 lines).
+* Generalize `exists_integral_sub_pow_four_mixedLinearLaw_le` to moments of order `2k`
+  (Marcinkiewicz-Zygmund is already stated for every `k`) and to layers with biases.
+* Tau Ceti's delta method is in distribution; `tendsto_mul_reweighted_mean_sub` is about means and
+  is not covered by it. Its scalar `F` could be Hilbert valued.
+
+## Port to the remote deep linear library (merge with origin, 2026-12-24)
+
+The remote removed the batch and output law definitions, `hyperparams` and `normalizedEnergy`.
+Theorems are now stated over the parameter measure; `normalizedEnergy` is Mathlib's `𝔼 i, x i ^ 2`
+(with `Finset.measurable_expect` in ForMathlib). The earlier entries above that name
+`deepLinearOutputLaw` or `..._deepLinearBatchLaw` refer to these replacements:
+`map_eval_linear_gaussianInit` (remote) for the linear scale mixture and
+`integral_normalizedGram_(mul_normalizedGram_)eval_linear` for the kernel moments. The linear
+specializations of the Gaussian limit and of the characteristic function were dropped.
+
+Reuse and generalization to-dos from the port:
+- `Finset.measurable_expect` (ForMathlib): add the `AEMeasurable` and `StronglyMeasurable` forms
+  when a caller needs them. Tau Ceti has `measurable_blockAverage` and `measurable_prefixAverage`,
+  which are cases of it.
+- `integral_normalizedGram_mul_normalizedGram_eval_linear` assumes one weight variance and no
+  biases; allow layer-dependent variances (only a product of them changes), then biases.
+- The mean part of `integral_normalizedGram_layer` repeats `integral_normalizedGram_preactivation`;
+  derive it from that lemma and state the second moments over the parameter measure only.
+- Older entries of the deep linear files still write `.1`/`.2` and long `rw` chains; apply the
+  conventions of the portkey prompt when a declaration is next touched.
+
+## (D.176) at every depth (done, `DeepLinear/MixedCovariance.lean`)
+
+`tendsto_mul_covariance_mixedLinearLaw` (limit of `r Cov(K_ab, K_cd)` by the layer recursion, any
+mixing, any filter) and `tendsto_mul_reweighted_kernel_sub_mixedLinearLaw` (first order posterior
+mean kernel for any reweighting bounded on PSD matrices and `C²` at the mean kernel). New helpers:
+`Pi.norm_pow_le_sum_norm_pow` (ForMathlib), `measurable_normalizedGram_apply` moved to
+`DeepLinear/Basic.lean` (it was private in one file and re-proved inline in another).
+Kept: finite batch in the posterior theorem (sup norm on `A → A → ℝ`), widths bounded below at all
+layers (the concentration constant is stated that way), Gaussian weights with no biases (inherited
+from `mixedLinearLaw`).
+
+## Predictor corrections (D.7.1): general observable (done)
+
+`tendsto_mul_integral_comp_sub` and `tendsto_mul_reweighted_mean_comp_sub` (second order delta
+method, `ForMathlib/.../ReweightedMean.lean`, Taylor remainder from Tau Ceti, quadratic growth via
+`ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq_of_growth`) and
+`tendsto_mul_reweighted_observable_sub_mixedLinearLaw` (any `C²` kernel observable, any depth).
+The matrix formulas and their low temperature limits are done, below.
+Checked (reuse): the growth version `exists_norm_sub_sub_fderiv_le_mul_sq_of_growth` already calls
+the bounded one, so nothing is duplicated. To do: `tendsto_mul_reweighted_mean_sub` and the delta
+method share the denominator limit; check whether the former is a corollary.
+
+### (D.236)-(D.239): done, at every depth
+
+`tendsto_mul_reweighted_predictor_sub` and `tendsto_mul_reweighted_predictor_covariance`
+(`DeepLinear/PredictorCorrection.lean`). Both thesis formulas are correct.
+
+Refactor made on the way: writing the conditional mean with `t(e₂, e₁)` makes every derivative a
+sandwich `P u Z`, so one private expansion and `ForMathlib/LinearAlgebra/Matrix/
+WishartContraction.lean` replace the separate contraction lemmas of the first version, and the
+covariance of two observables is a general theorem in `MixedCovariance.lean`.
+
+Searched (Octo on LML and Mathlib, LeanExplore on Tau Ceti): matrix curve product rule, inverse and
+determinant derivatives, second order product rule (Tau Ceti has all four; reused), Gaussian
+process regression derivatives and Wishart contractions (not found).
+
+Kept concrete, and why: real scalars and finite `B` (the kernel is a point of `B → B → ℝ`); one
+channel without mixing in the two predictor theorems (the two kernel-observable theorems hold with
+mixing, but `W` then has no rank one form to contract).
+
+Duplicates removed afterwards: two private copies of the coordinate inclusion identity (Tau Ceti
+`submatrix_mul_mul_submatrix`), seven re-proofs of the symmetry of a positive semidefinite kernel
+(Mathlib `IsHermitian.isSymm`), the continuity of `t ↦ t(e₁, e₁) + c`.
+
+To do / kept:
+- `tendsto_mul_reweighted_covariance_mixedLinearLaw` is really a property of any concentrating
+  family (`ForMathlib/.../ReweightedMean.lean`). Kept at network level: derived from the mean
+  theorem it would need the individual limits of `E D²g` and `E Dg Dw` as hypotheses, and there is
+  no second caller. A general version should prove it by its own Taylor estimate without them;
+- the four derivative proofs in `GaussianProcessRegression.lean` repeat the rewritings
+  `u(e_i, e_j) = E_iᵀ u E_j`; a `have` for general `i j` in each would shorten them.
+
+### (D.241)-(D.244): done
+
+`tendsto_predictor_mean_zero_ridge`, `tendsto_predictor_covariance_zero_ridge`. Invertibility of
+the train block is needed here (and only here). (D.245)-(D.247) are traces of these and are stated
+in the blueprint without separate declarations. (D.249)-(D.253) were already formalized.
+
+## Reuse and generalization notes for the third cumulants
+
+* The induction step is stated for one Gaussian layer with random inputs over any probability
+  space; the bounds on moments of mixtures and shifts are in `ForMathlib/Probability/Moments/ThirdMoment.lean`.
+* Kept: the third moment is written directly and not through `Renormalization.jointCumulant`
+  (only third order is needed, where the two agree for centred variables).
+* To do: `integral_normalizedGram_layer_third` and the second moment formula are the orders three
+  and two of one statement about `n` independent output units; a general order would give the
+  cumulants of order five and higher.
+
+## Reuse and generalization notes for the skip connections
+
+* To do: `skipLinearLaw` with `v t l = δ_tl` is the fully connected network, so the covariance
+  limit and posterior theorem of `MixedCovariance.lean` with trivial `τ` are special cases; with
+  mixing `τ` and skips together the two laws have a common generalization (input of layer `t + 1`
+  indexed by `(l, c)`), whose covariance is a general four index recursion.
+* Done: the expansions of linear maps on `A → A → ℝ` in the entries are
+  `LinearMap.apply_eq_sum_sum_single`.
+* Kept: `A` is finite in the posterior theorem (the reweighting is a `C²` function of the kernel).
+* Checked: `SpikeAndSlab.lean` uses the one sided `max (|u| - t) 0` (a nonnegative slab), not the
+  signed `TauCeti.softThreshold`; no duplicate.
+* Hypotheses of the skip connection theorems that are needed, with counterexamples: `0 ≤ v t l`
+  (for `v 0 0 = -1` the weight `√` is zero, so the kernel is `0`, not `-G`); positive widths (a
+  layer of width `0` has kernel `0 ≠ k t • G`); `w` nonzero at the limit (for `w = 0` the
+  reweighted mean is `0`, and `r i • (0 - k ℓ • G)` diverges).
+* Hypotheses kept without a counterexample: `w` bounded on positive semidefinite kernels (growth
+  conditions would need moments of the kernel of all orders), one Gram matrix `G` for all `i` (no
+  caller with a converging one), widths comparable to `r` (used by the fourth moment bound).
+
+## Generalization pass after H.80-H.81, F.6 and G.5
+
+* Done: the large load limits take a spectrum `ξ ≥ 0` on any measure space (they had a finite
+  measure on `ℝ`), and reuse `integral_div_add_pos_iff` and `Integrable.div_add_const`; the
+  Weierstrass product inequality is Tau Ceti's `Finset.one_sub_sum_le_prod`.
+* Kept: `add_integral_exp_smul_eq_add_integral` has a constant generator over `ℝ` (the time
+  dependent version would use `TauCeti.propagator`; no caller). `langevin_eq_sub_integral` has
+  `z 0 = 0`, as (H.81). `Matrix.piCLMAlgHom` is for square matrices (an algebra map is needed to
+  commute with `exp`). The NN comparisons of F.6 are for two layers, as in the thesis.
+* To do (no caller yet): the large load limits for `effectiveRegularization` as the sample number
+  tends to `0`; a remainder rate under a finite third moment.
+
+## Duplicate pass after Lemma 12.2.1, (14.13), Chapter 15 and `sign` (done, with to-dos)
+
+* Removed: a critical-point lemma for concave functions (Tau Ceti's variational inequality gives
+  it); a hand proof of the correlated Gaussian pair (`hasGaussianLaw_prodMk_mul_add_sqrt_mul`).
+* Kept: `concaveOn_sum_mul_log_affineMap_add` (Tau Ceti's `LogConcave` is closed under products
+  only; no weighted powers), the composed `Measurable.matrix_*` forms (upstream has the pair map).
+* Declined: deriving the mean of `integral_normalizedGram_layer` from
+  `integral_normalizedGram_preactivation` (two lines from the Wishart moments already used);
+  `TauCeti.powerMean_le_powerMean` for `sum_mul_pow_four_le` (needs normalized weights). The split
+  of `integral_succ_sub_pow_four_le` is done.
+* To do (no caller): `hasLaw_langevin` for a general initial law and as a Markov kernel, which would
+  contain Tau Ceti's `invariant_ouKernel`; `map_randomFeatureRidgeError_eq` for rotation invariant
+  (not only Gaussian) layers.

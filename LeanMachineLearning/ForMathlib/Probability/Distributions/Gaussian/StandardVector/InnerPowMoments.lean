@@ -129,10 +129,53 @@ theorem integral_inner_pow_stdGaussian (a : E) (k : ℕ) :
   simp_rw [mul_pow]
   exact integral_const_mul _ _
 
+/-- A measurable function of exponential growth of a real Gaussian variable is in every `Lᵖ`. -/
+theorem HasGaussianLaw.memLp_comp_of_abs_le_exp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → ℝ} (hX : HasGaussianLaw X P) {f : ℝ → ℝ} (hf : Measurable f) {C c : ℝ}
+    (hC : ∀ t, |f t| ≤ C * Real.exp (c * |t|)) {p : ENNReal} (hp : p ≠ ⊤) :
+    MemLp (fun ω => f (X ω)) p P := by
+  have := hX.isProbabilityMeasure
+  have hm : AEStronglyMeasurable (fun ω => f (X ω)) P :=
+    (hf.comp_aemeasurable hX.aemeasurable).aestronglyMeasurable
+  have he : ∀ q : ENNReal, q ≠ 0 → q ≠ ⊤ → MemLp (fun ω => Real.exp (c * |X ω|)) q P := by
+    intro q h0 hq
+    have hme : AEStronglyMeasurable (fun ω => Real.exp (c * |X ω|)) P :=
+      ((by fun_prop : Measurable fun t : ℝ => Real.exp (c * |t|)).comp_aemeasurable
+        hX.aemeasurable).aestronglyMeasurable
+    refine (integrable_norm_rpow_iff hme h0 hq).1
+      ((hX.integrable_exp_mul_norm (q.toReal * c)).congr (.of_forall fun ω => ?_))
+    simp only [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_mul]
+    ring_nf
+  have he' : MemLp (fun ω => Real.exp (c * |X ω|)) p P := by
+    rcases eq_or_ne p 0 with rfl | h0
+    · exact (he 1 one_ne_zero ENNReal.one_ne_top).mono_exponent zero_le
+    · exact he p h0 hp
+  refine he'.of_le_mul (c := C) hm (.of_forall fun ω => ?_)
+  simpa only [Real.norm_eq_abs, Real.abs_exp] using hC (X ω)
+
+/-- Shifting a function of exponential growth keeps its rate. -/
+theorem abs_comp_add_le_exp {f : ℝ → ℝ} {C c : ℝ} (hc : 0 ≤ c)
+    (hf : ∀ t, |f t| ≤ C * Real.exp (c * |t|)) (b t : ℝ) :
+    |f (t + b)| ≤ C * Real.exp (c * |b|) * Real.exp (c * |t|) := by
+  have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hf 0)
+  refine (hf _).trans ?_
+  rw [mul_assoc, ← Real.exp_add, ← mul_add, add_comm |b|]
+  gcongr
+  exact abs_add_le _ _
+
+/-- Products of functions of exponential growth add the rates. -/
+theorem abs_mul_le_exp {x y t K c : ℝ} (hx : |x| ≤ K * Real.exp (c * |t|))
+    (hy : |y| ≤ K * Real.exp (c * |t|)) : |x * y| ≤ K ^ 2 * Real.exp (2 * c * |t|) := by
+  rw [abs_mul, show K ^ 2 * Real.exp (2 * c * |t|)
+    = (K * Real.exp (c * |t|)) * (K * Real.exp (c * |t|)) by
+      rw [mul_mul_mul_comm, ← Real.exp_add, sq]; ring_nf]
+  exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+
 /-- **Gaussian integration by parts for two linear forms**:
-`𝔼[⟪u, g⟫ F ⟪a, g⟫] = ⟪u, a⟫ 𝔼[F' ⟪a, g⟫]` for bounded `F` with bounded derivative. -/
+`𝔼[⟪u, g⟫ F ⟪a, g⟫] = ⟪u, a⟫ 𝔼[F' ⟪a, g⟫]` for `F` and `F'` of exponential growth. -/
 theorem integral_inner_mul_comp_inner_stdGaussian (u a : E) {F F' : ℝ → ℝ}
-    (hF : ∀ x, HasDerivAt F (F' x) x) {C D : ℝ} (hC : ∀ x, |F x| ≤ C) (hD : ∀ x, |F' x| ≤ D) :
+    (hF : ∀ x, HasDerivAt F (F' x) x) {C c D d : ℝ} (hC : ∀ x, |F x| ≤ C * Real.exp (c * |x|))
+    (hD : ∀ x, |F' x| ≤ D * Real.exp (d * |x|)) :
     ∫ g, ⟪u, g⟫ * F ⟪a, g⟫ ∂stdGaussian E = ⟪u, a⟫ * ∫ g, F' ⟪a, g⟫ ∂stdGaussian E := by
   have hWX : HasGaussianLaw (fun g : E => (⟪u, g⟫, ⟪a, g⟫)) (stdGaussian E) :=
     (IsGaussian.hasGaussianLaw_id (μ := stdGaussian E)).map_fun
@@ -141,9 +184,9 @@ theorem integral_inner_mul_comp_inner_stdGaussian (u a : E) {F F' : ℝ → ℝ}
     (hF x).hasFDerivAt.fderiv
   have h := integral_smul_comp_eq_integral_fderiv_apply hWX
     (integral_strongDual_stdGaussian (innerSL ℝ u))
-    (fun x => (hF x).differentiableAt) (C := C) (c := 0) (D := D) (d := 0)
-    (fun x => by simpa using hC x) fun x => by
-      rw [hfd, zero_mul, Real.exp_zero, mul_one, ContinuousLinearMap.norm_smulRight_apply]
+    (fun x => (hF x).differentiableAt) (C := C) (c := c) (D := D) (d := d)
+    (fun x => by simpa only [Real.norm_eq_abs] using hC x) fun x => by
+      rw [hfd, ContinuousLinearMap.norm_smulRight_apply]
       simpa using hD x
   simp only [smul_eq_mul] at h
   rw [h, integral_inner_mul_inner_stdGaussian, ← integral_const_mul]

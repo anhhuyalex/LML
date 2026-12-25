@@ -25,7 +25,11 @@ averages, since the normalizations cancel.
 
 * `MeasureTheory.abs_integral_mul_exp_div_sub_le`: the ratio bound `Q (exp (2 S) - 1)`.
 * `MeasureTheory.abs_integral_mul_exp_div_sub_le_mul_exp`: the book's form `2 Q S exp (2 S)`.
-* `MeasureTheory.abs_integral_tilted_sub_integral_le_mul`: the tilted-measure form.
+* `MeasureTheory.abs_integral_tilted_sub_integral_le_mul_integral_abs`: the tilted-measure form
+  for integrable observables.
+* `MeasureTheory.abs_integral_tilted_sub_integral_le_mul`: the case of bounded observables.
+* `MeasureTheory.abs_integral_tilted_sub_integral_tilted_le_mul_integral_abs`: two tilts by nearby
+  potentials.
 
 ## References
 
@@ -146,6 +150,47 @@ theorem abs_integral_mul_exp_div_sub_le_mul_exp {U V W : α → ℝ} {Q S : ℝ}
   calc Q * (exp (2 * S) - 1) ≤ Q * (exp (2 * S) * (2 * S)) := mul_le_mul_of_nonneg_left h hQ
     _ = 2 * Q * S * exp (2 * S) := by ring
 
+/-- **A bounded tilt moves the average of an integrable observable little.** For a probability
+measure `μ` and a potential with `|W| ≤ S`, the density of `μ.tilted W` is within
+`e^{2S} - 1` of one, so `|∫ Y d(μ.tilted W) - ∫ Y dμ| ≤ (e^{2S} - 1) ∫ |Y| dμ`. -/
+theorem abs_integral_tilted_sub_integral_le_mul_integral_abs [IsProbabilityMeasure μ]
+    {Y W : α → ℝ} {S : ℝ} (hY : Integrable Y μ) (hW : AEMeasurable W μ)
+    (hWS : ∀ᵐ x ∂μ, |W x| ≤ S) :
+    |∫ x, Y x ∂(μ.tilted W) - ∫ x, Y x ∂μ| ≤ (exp (2 * S) - 1) * ∫ x, |Y x| ∂μ := by
+  have hS := nonneg_of_ae_abs_le hWS
+  have hle : ∀ᵐ x ∂μ, exp (W x) ≤ exp S := by
+    filter_upwards [hWS] with x hx using exp_le_exp.2 (le_of_abs_le hx)
+  have hge : ∀ᵐ x ∂μ, exp (-S) ≤ exp (W x) := by
+    filter_upwards [hWS] with x hx using exp_le_exp.2 (neg_le_of_abs_le hx)
+  have hWe : Integrable (fun x => exp (W x)) μ :=
+    .of_bound hW.exp.aestronglyMeasurable (exp S)
+      (hle.mono fun x hx => by rwa [norm_of_nonneg (exp_pos _).le])
+  set Z := ∫ x, exp (W x) ∂μ with hZ
+  have hZge : exp (-S) ≤ Z := by
+    simpa using integral_mono_ae (integrable_const (exp (-S))) hWe hge
+  have hZle : Z ≤ exp S := by simpa using integral_mono_ae hWe (integrable_const (exp S)) hle
+  have hZ0 : 0 < Z := (exp_pos _).trans_le hZge
+  have hdens : ∀ᵐ x ∂μ, |exp (W x) / Z - 1| ≤ exp (2 * S) - 1 := by
+    have h2 : exp (2 * S) = exp S / exp (-S) := by rw [← exp_sub]; ring_nf
+    have h3 : exp (-(2 * S)) = exp (-S) / exp S := by rw [← exp_sub]; ring_nf
+    have hsum : 2 ≤ exp (2 * S) + exp (-(2 * S)) := by
+      linarith [add_one_le_exp (2 * S), add_one_le_exp (-(2 * S))]
+    filter_upwards [hle, hge] with x h1 h0
+    have hup : exp (W x) / Z ≤ exp (2 * S) := h2 ▸ div_le_div₀ (exp_pos _).le h1 (exp_pos _) hZge
+    have hlo : exp (-(2 * S)) ≤ exp (W x) / Z := h3 ▸ div_le_div₀ (exp_pos _).le h0 hZ0 hZle
+    exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+  have hYe : Integrable (fun x => (exp (W x) / Z - 1) * Y x) μ :=
+    hY.bdd_mul ((hW.exp.div_const Z).sub_const 1).aestronglyMeasurable
+      (hdens.mono fun x hx => (norm_eq_abs _).trans_le hx)
+  have htilt : ∫ x, Y x ∂(μ.tilted W) = ∫ x, ((exp (W x) / Z - 1) * Y x + Y x) ∂μ := by
+    rw [integral_tilted]
+    exact integral_congr_ae (ae_of_all _ fun x => by simp only [smul_eq_mul, ← hZ]; ring)
+  rw [htilt, integral_add hYe hY, add_sub_cancel_right, ← integral_const_mul]
+  refine abs_integral_le_integral_abs.trans (integral_mono_ae hYe.abs (hY.abs.const_mul _) ?_)
+  filter_upwards [hdens] with x hx
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_right hx (abs_nonneg _)
+
 /-- **A bounded tilt moves an average little.** For a probability measure `ν`, a potential with
 `|W| ≤ S` and an observable with `|Y| ≤ Q`,
 `|∫ Y d(ν.tilted W) - ∫ Y dν| ≤ Q (e^{2S} - 1)`. -/
@@ -153,11 +198,28 @@ theorem abs_integral_tilted_sub_integral_le_mul [IsProbabilityMeasure μ] {Y W :
     (hY : AEStronglyMeasurable Y μ) (hW : AEMeasurable W μ) (hYQ : ∀ᵐ x ∂μ, |Y x| ≤ Q)
     (hWS : ∀ᵐ x ∂μ, |W x| ≤ S) :
     |∫ x, Y x ∂(μ.tilted W) - ∫ x, Y x ∂μ| ≤ Q * (exp (2 * S) - 1) := by
-  have h := abs_integral_mul_exp_div_sub_le (V := fun _ => (1 : ℝ)) hY (integrable_const 1) hW
-    (ae_of_all _ fun _ => zero_le_one) (by simpa using hYQ) hWS (by simp)
-  simp only [one_mul, integral_const, probReal_univ, smul_eq_mul, mul_one, div_one] at h
-  rwa [integral_tilted, show (fun x => (exp (W x) / ∫ x, exp (W x) ∂μ) • Y x) =
-    fun x => Y x * exp (W x) / ∫ x, exp (W x) ∂μ by funext x; rw [smul_eq_mul]; ring,
-    integral_div]
+  have hYi : Integrable Y μ := .of_bound hY Q
+    (hYQ.mono fun x hx => (norm_eq_abs _).trans_le hx)
+  have hQ : ∫ x, |Y x| ∂μ ≤ Q := by
+    simpa using integral_mono_ae hYi.abs (integrable_const Q) hYQ
+  have hS := nonneg_of_ae_abs_le hWS
+  refine (abs_integral_tilted_sub_integral_le_mul_integral_abs hYi hW hWS).trans ?_
+  rw [mul_comm Q]
+  exact mul_le_mul_of_nonneg_left hQ (sub_nonneg.2 (one_le_exp (by linarith)))
+
+/-- **Two tilts by nearby potentials, for an integrable observable**: if `|ψ₁ - ψ₂| ≤ δ`, the
+averages of `Y` differ by at most `(exp (2δ) - 1)` times the `ν.tilted ψ₂`-average of `|Y|`. -/
+theorem abs_integral_tilted_sub_integral_tilted_le_mul_integral_abs {ν : Measure α}
+    [IsProbabilityMeasure ν] {ψ₁ ψ₂ Y : α → ℝ}
+    (hψ₁ : Measurable ψ₁) (hψ₂ : Measurable ψ₂) (hint : Integrable (fun a => exp (ψ₂ a)) ν)
+    (hY : Integrable Y (ν.tilted ψ₂)) {δ : ℝ} (hψ : ∀ a, |ψ₁ a - ψ₂ a| ≤ δ) :
+    |∫ a, Y a ∂(ν.tilted ψ₁) - ∫ a, Y a ∂(ν.tilted ψ₂)| ≤
+      (exp (2 * δ) - 1) * ∫ a, |Y a| ∂(ν.tilted ψ₂) := by
+  have := isProbabilityMeasure_tilted hint
+  have h : ν.tilted ψ₁ = (ν.tilted ψ₂).tilted (ψ₁ - ψ₂) := by
+    rw [tilted_tilted hint, add_sub_cancel]
+  rw [h]
+  exact abs_integral_tilted_sub_integral_le_mul_integral_abs hY (hψ₁.sub hψ₂).aemeasurable
+    (ae_of_all _ hψ)
 
 end MeasureTheory

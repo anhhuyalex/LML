@@ -8390,9 +8390,8 @@ denoisers may depend on the size, on side information and on all earlier iterate
 and Montanari assume moments of the signal and Lipschitz denoisers. The test functions here are bounded and Lipschitz in the
 iterate. Theirs are pseudo-Lipschitz of order $k\ge2$, which includes the mean square error. The convergence here is in
 probability and theirs is almost sure.
-\item \emph{Not covered.} Their Theorem~1, on compressed sensing, is not an instance of
-Theorem~\ref{thm:inference-zk:amp-rectangular}: its denoisers depend on the signal and on the noise of the measurements, and
-the denoisers of Theorem~\ref{thm:inference-zk:amp-rectangular} depend only on the iterate. Under the boundedness assumptions
-above it should follow from Theorem~\ref{thm:inference-zk:amp-blocks} with two blocks, but this is not done here.
+\item \emph{Compressed sensing.} Their denoisers depend on the signal and on the noise of the measurements, which
+Theorem~\ref{thm:inference-zk:amp-rectangular} allows. The application to compressed sensing is
+Theorem~\ref{thm:mei:cs-amp}, under the boundedness assumptions above and for smooth denoisers.
 \end{itemize}
 \end{remark}

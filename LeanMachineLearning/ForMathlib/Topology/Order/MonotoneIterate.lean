@@ -28,6 +28,7 @@ space is a conditionally complete lattice in which bounded monotone sequences co
 
 * `MonotoneOn.exists_tendsto_iterate_of_le_apply`
 * `MonotoneOn.exists_tendsto_iterate_of_apply_le`
+* `MonotoneOn.tendsto_iterate_of_unique_fixedPoint`: convergence to a unique fixed point.
 
 ## References
 
@@ -86,5 +87,28 @@ theorem exists_tendsto_iterate_of_apply_le [InfConvergenceClass α] (hf : Monoto
     (by rw [hI]; exact hf.dual) (by rw [hI]; exact hc) (by rw [hI]; exact hmaps)
     (by rw [hI]; exact hx) hfx
   exact ⟨L, ⟨hL.2, hL.1⟩, hfix, fun p hp hpfix => hleast p ⟨hp.2, hp.1⟩ hpfix, hlim⟩
+
+/-- **Iterates of a monotone map converge to the unique fixed point**, provided the first step
+points towards it. -/
+theorem tendsto_iterate_of_unique_fixedPoint {α : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] {f : α → α} {p x : α}
+    (hf : MonotoneOn f (uIcc x p)) (hc : ContinuousOn f (uIcc x p)) (hp : IsFixedPt f p)
+    (huniq : ∀ y ∈ uIcc x p, IsFixedPt f y → y = p) (hle : x ≤ p → x ≤ f x)
+    (hge : p ≤ x → f x ≤ x) : Tendsto (fun t : ℕ => f^[t] x) atTop (𝓝 p) := by
+  rcases le_total x p with h | h
+  · rw [uIcc_of_le h] at hf hc huniq
+    have hmaps : MapsTo f (Icc x p) (Icc x p) := fun y hy =>
+      ⟨(hle h).trans (hf (left_mem_Icc.2 h) hy hy.1),
+        (hf hy (right_mem_Icc.2 h) hy.2).trans_eq hp.eq⟩
+    obtain ⟨L, hL, hfix, -, hlim⟩ :=
+      exists_tendsto_iterate_of_le_apply hf hc hmaps (left_mem_Icc.2 h) (hle h)
+    rwa [huniq L hL hfix] at hlim
+  · rw [uIcc_of_ge h] at hf hc huniq
+    have hmaps : MapsTo f (Icc p x) (Icc p x) := fun y hy =>
+      ⟨hp.eq.symm.trans_le (hf (left_mem_Icc.2 h) hy hy.1),
+        (hf hy (right_mem_Icc.2 h) hy.2).trans (hge h)⟩
+    obtain ⟨L, hL, hfix, -, hlim⟩ :=
+      exists_tendsto_iterate_of_apply_le hf hc hmaps (right_mem_Icc.2 h) (hge h)
+    rwa [huniq L hL hfix] at hlim
 
 end MonotoneOn

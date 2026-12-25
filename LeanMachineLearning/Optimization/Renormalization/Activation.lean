@@ -400,6 +400,10 @@ theorem not_posHomogeneous_logistic : ¬ PosHomogeneous Real.sigmoid := by
 lemma posHomogeneous_linear (a : ℝ) : PosHomogeneous fun x => a * x :=
   fun c _ x => mul_left_comm a c x
 
+/-- The identity activation is positively homogeneous. -/
+lemma posHomogeneous_id : PosHomogeneous id :=
+  fun _ _ _ => rfl
+
 lemma posHomogeneous_relu : PosHomogeneous relu := by
   intro c hc x
   simp only [relu]
@@ -538,6 +542,33 @@ theorem PosHomogeneous.eq_piecewiseLinear {σ : ℝ → ℝ} (hσ : PosHomogeneo
     calc
       σ x = (-x) * σ (-1) := h
       _ = (-σ (-1)) * x := by ring
+
+/-- A positively homogeneous activation is homogeneous for nonnegative factors too. -/
+lemma PosHomogeneous.map_mul_of_nonneg {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) {c : ℝ} (hc : 0 ≤ c)
+    (t : ℝ) : σ (c * t) = c * σ t := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp [hσ.zero]
+  · exact hσ hc t
+
+/-- A positively homogeneous activation grows at most linearly. -/
+lemma PosHomogeneous.abs_le {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) (t : ℝ) :
+    |σ t| ≤ (|σ 1| + |σ (-1)|) * |t| := by
+  rcases le_total 0 t with ht | ht
+  · have h := hσ.map_mul_of_nonneg ht 1
+    rw [mul_one] at h
+    rw [h, abs_mul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (abs_nonneg _)) (abs_nonneg _)
+  · have h := hσ.map_mul_of_nonneg (neg_nonneg.2 ht) (-1)
+    rw [neg_mul_neg, mul_one] at h
+    rw [h, abs_mul, abs_neg, mul_comm]
+    exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (abs_nonneg _)) (abs_nonneg _)
+
+/-- A positively homogeneous activation is measurable. -/
+@[fun_prop]
+lemma PosHomogeneous.measurable {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) : Measurable σ := by
+  rw [hσ.eq_piecewiseLinear]
+  unfold piecewiseLinear
+  exact Measurable.ite measurableSet_Ici (by fun_prop) (by fun_prop)
 
 /-- Classification of positive one-homogeneous scalar activations. -/
 theorem posHomogeneous_iff_eq_piecewiseLinear {σ : ℝ → ℝ} :

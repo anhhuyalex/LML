@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
@@ -629,5 +630,21 @@ theorem differentiable_iteratedDeriv_integral_comp_add_mul_gaussianReal
   · rw [he, (iteratedDeriv_succ_succ_integral_comp_add_mul_gaussianReal hd hm hC hc).1]
     exact fun s =>
       (hasDerivAt_integral_id_div_smul_comp_add_mul_gaussianReal hm hB hc s).differentiableAt
+
+/-- **Price's theorem** in one dimension: the derivative of a Gaussian average in the variance is
+half the average of the second derivative. -/
+theorem hasDerivAt_integral_comp_sqrt_mul_add_gaussianReal {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f f' f'' : ℝ → F} (hf : ∀ y, HasDerivAt f (f' y) y)
+    (hf' : ∀ y, HasDerivAt f' (f'' y) y) {C : ℝ} {k : ℕ} (hC : ∀ y, ‖f'' y‖ ≤ C * (1 + |y|) ^ k)
+    (h : ℝ) {v : ℝ} (hv : 0 < v) :
+    HasDerivAt (fun v => ∫ z, f (√v * z + h) ∂gaussianReal 0 1)
+      ((1 / 2 : ℝ) • ∫ z, f'' (√v * z + h) ∂gaussianReal 0 1) v := by
+  have hs : √v ≠ 0 := (Real.sqrt_pos.2 hv).ne'
+  refine ((hasDerivAt_integral_comp_affine_gaussianReal_smul hf hf' hC h (√v)).scomp v
+    ((hasDerivAt_id v).sqrt hv.ne')).congr_deriv ?_
+  rw [smul_smul]
+  congr 1
+  simp only [id]
+  field_simp
 
 end ProbabilityTheory
