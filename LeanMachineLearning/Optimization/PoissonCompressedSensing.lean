@@ -6,6 +6,9 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.LangevinInvariance
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
 import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalKer
 import LeanMachineLearning.ForMathlib.Analysis.ODE.PrimalDualCircuit
@@ -35,6 +38,8 @@ sensing in the olfactory bulb* (2023), and Chapter 15 of Zavatone-Veth's thesis.
   maximum a posteriori estimate, with no assumption on the trajectory.
 * `PoissonSensing.exists_circuit_solution_tendsto`: the full spiking-compatible rate circuit, with
   auxiliary cells for the two ratios and arbitrary time constants, converges to it too.
+* `PoissonSensing.integral_posterior_mul_langevinGenerator_eq_zero`: the posterior density is
+  infinitesimally invariant under the Langevin samplers of the concentrations.
 
 Hence a critical point maximizes it, by the variational inequality of Tau Ceti,
 `ConvexOn.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg`, applied to its negative.
@@ -394,5 +399,40 @@ theorem exists_circuit_solution_tendsto {G : Type*} [Fintype G] (A : Matrix K J 
     · simpa [hrr, hw, (hinner (g t)).1] using hud (.inl k)
     · simpa [hrr, hw, (hinner (g t)).2] using hud (.inr j)
   · exact tendsto_pi_nhds.2 fun j => by simpa only [(hinner _).2] using hlim (.inr j) (husz j)
+
+/-- **The Langevin sampler targets the posterior.** In the coordinates `g` with `c = Γ g`, the
+unnormalized posterior density is infinitesimally invariant under the diffusion with constant
+diffusion matrix `D` and drift `(D + Q)` times the gradient of the log-posterior, `Q`
+antisymmetric: the generator of every test function supported where concentrations and intensities
+are positive integrates to zero. The sampler of the thesis, `τ dg = ∇ log p dt + ξ` with noise
+covariance `2 τ`, is `D = τ⁻¹ I`, `Q = 0`. No condition on the shapes is needed. -/
+theorem integral_posterior_mul_langevinGenerator_eq_zero {G : Type*} [Fintype G]
+    (A : Matrix K J ℝ) (r s : K → ℝ) (α lam : J → ℝ) (Γ : Matrix J G ℝ)
+    (D Q : G → G → ℝ) (hQ : ∀ i j, Q j i = -Q i j) {φ : EuclideanSpace ℝ G → ℝ}
+    (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
+    (hφU : tsupport φ ⊆ {g | (∀ j, 0 < (Γ *ᵥ g.ofLp) j) ∧ ∀ k, 0 < r k + (A *ᵥ Γ *ᵥ g.ofLp) k})
+    {f : EuclideanSpace ℝ G → ℝ}
+    (hf : ∀ g, f g = (∑ k, (s k * log (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)
+        - (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)))
+      + ∑ j, ((α j - 1) * log ((Γ *ᵥ g.ofLp) j) - lam j * (Γ *ᵥ g.ofLp) j))
+    (b : G → EuclideanSpace ℝ G) :
+    ∫ g, exp (f g) * (∑ i, ∑ j, D i j * fderiv ℝ (fderiv ℝ φ) g (b j) (b i)
+      + ∑ i, ∑ j, (D i j + Q i j) * fderiv ℝ f g (b j) * fderiv ℝ φ g (b i)) = 0 := by
+  have hc : ∀ j, ContDiff ℝ 1 fun g : EuclideanSpace ℝ G => (Γ *ᵥ g.ofLp) j := fun j => by
+    simp only [mulVec, dotProduct]
+    fun_prop
+  have hq : ∀ k, ContDiff ℝ 1 fun g : EuclideanSpace ℝ G => r k + (A *ᵥ Γ *ᵥ g.ofLp) k :=
+    fun k => by
+    simp only [mulVec, dotProduct]
+    fun_prop
+  refine MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero ?_ ?_ hφ hφc hφU b D Q hQ
+  · simp only [Set.ofPred_and, Set.ofPred_forall]
+    exact (isOpen_iInter_of_finite fun j => isOpen_lt continuous_const (hc j).continuous).inter
+      (isOpen_iInter_of_finite fun k => isOpen_lt continuous_const (hq k).continuous)
+  · rw [funext hf]
+    exact (ContDiffOn.sum fun k _ => (contDiffOn_const.mul ((hq k).contDiffOn.log
+        fun g hg => (hg.2 k).ne')).sub (hq k).contDiffOn).add
+      (ContDiffOn.sum fun j _ => (contDiffOn_const.mul ((hc j).contDiffOn.log
+        fun g hg => (hg.1 j).ne')).sub (contDiffOn_const.mul (hc j).contDiffOn))
 
 end PoissonSensing

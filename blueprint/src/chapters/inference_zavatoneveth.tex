@@ -2094,6 +2094,59 @@ density is unbounded, no MAP estimate exists, and $f$ is not concave. Fixes: ass
 density carries the Jacobian $c_j$ and therefore the coefficient $\alpha_j>0$.
 \end{remark}
 
+\begin{theorem}[Invariance of $e^f$ under Langevin generators]
+\label{thm:zv:langevinInvariance}
+\lean{MeasureTheory.integral_exp_mul_fderiv_fderiv_add_eq_zero,
+  MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero}
+\leanok
+Let $f$ be $C^1$ on an open set $U$ of a finite dimensional real normed space with Haar measure, and
+$\varphi$ a $C^2$ function with compact support in $U$. For all directions $v,w$,
+\[
+  \int e^f\,\bigl(\partial_w\partial_v\varphi+\partial_wf\,\partial_v\varphi\bigr)=0 .
+\]
+Hence for constant matrices $D$ and $Q=-Q^\top$ and vectors $b_i$,
+\[
+  \int e^f\,\Bigl(\sum_{ij}D_{ij}\,\partial_{b_i}\partial_{b_j}\varphi
+    +\sum_{ij}(D+Q)_{ij}\,\partial_{b_j}f\,\partial_{b_i}\varphi\Bigr)=0 .
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+The first integrand is $\partial_w(e^f\partial_v\varphi)$, the derivative of a compactly supported
+$C^1$ function. Sum with the weights $(D+Q)_{ij}$: the second derivatives are symmetric in $(i,j)$,
+so their contribution with the weights $Q_{ij}$ vanishes.
+\end{proof}
+
+\litsource{Y.-A. Ma, T. Chen and E. B. Fox, \emph{A complete recipe for stochastic gradient MCMC}
+(NeurIPS 2015), Theorem 1; this is the case of constant matrices, in weak form.}
+
+\begin{theorem}[The Langevin sampler of Poisson compressed sensing targets the posterior]
+\label{thm:zv:poissonSampler}
+\uses{thm:zv:langevinInvariance}
+\lean{PoissonSensing.integral_posterior_mul_langevinGenerator_eq_zero}
+\leanok
+Let $f(g)$ be the log-posterior at $c=\Gamma g$, without its additive constant. For any shapes,
+rates and counts, the density $e^f$ on $\{\Gamma g>0,\ r+A\Gamma g>0\}$ is infinitesimally invariant
+under the diffusion with constant diffusion matrix $D$ and drift $(D+Q)\nabla f$, $Q=-Q^\top$:
+the generator of every $C^2$ test function with compact support in this domain integrates to zero.
+The sampler $\tau_g\,dg=\nabla f\,dt+\xi$ with noise covariance $2\tau_g$, (I.27) and (I.30) with
+$p$ and $z$ at their pseudo-steady values, is the case $D=\tau_g^{-1}I$, $Q=0$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:langevinInvariance}
+$f$ is $C^1$ on the open domain.
+\end{proof}
+
+\begin{remark}[What invariance does not say]
+\label{rem:zv:samplerScope}
+This is the stationary Fokker--Planck equation in weak form. It does not give a solution of the
+stochastic differential equation, which would also need a condition at the boundary of the domain,
+nor uniqueness of the invariant law or convergence to it. It also says nothing about the circuit
+with positive time constants $\tau_p,\tau_z$, where $(g,p,z)$ is the state and only the limit
+$\tau_p,\tau_z\downarrow0$ reduces to the sampler above.
+\end{remark}
+
 \section{Stability of the MAP circuit (Appendix I.3)}
 
 \begin{theorem}[Damped second order systems]
