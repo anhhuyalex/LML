@@ -117,6 +117,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SemicircleResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SteepestDescent
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedAbove
@@ -1506,6 +1507,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.ForMathlib.Probability.RadialShell
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.CavityResolvent
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeformedSemicircleConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalentDeriv
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProduct

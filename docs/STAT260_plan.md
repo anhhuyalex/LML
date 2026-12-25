@@ -240,6 +240,12 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   linear pencil (`Matrix.hasDerivAt_deriv_log_det_fromBlocks`); the Pastur equation is Tau Ceti's.
   Kept: `J` symmetric (otherwise `(J + Jᵀ)/2`), the pencil over `ℝ` (Jacobi's formula holds over any
   normed field; only `log` is real).
+* Lecture 24, done: the "free probability heuristics" lemma for `D + W`, with a rate, for general
+  independent entries, and the distance to the Pastur solution
+  (`integral_norm_trace_resolvent_diagonal_add_sub_pastur_le`,
+  `TauCeti.Probability.IsPasturSolution.norm_sub_le`); the Wigner theorem is now its case `D = 0`.
+  Left for the TAP proof: the determinant `E |det(D + W)|`, which needs control of the smallest
+  singular values, and the low rank perturbation.
 * **Fan–Mei–Montanari TAP theorem** (Lecture 24): a Kac–Rice complexity computation. Tau Ceti has
   only the Kac–Rice upper bound.
 * **Mei–Montanari random features asymptotics** (Lecture 24): a linear pencil analysis; the

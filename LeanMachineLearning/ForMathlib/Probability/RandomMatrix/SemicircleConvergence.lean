@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeformedSemicircleConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 
 /-!
@@ -18,8 +18,9 @@ Let `x` be a family of independent real variables indexed by the unordered pairs
 of unit variance and with fourth moment at most `3 + κ`; on the diagonal their second moment is at
 most `τ`. No common distribution is assumed. Put `R = (W - z)⁻¹` with `η = Im z > 0`.
 
-* Every diagonal entry `R k k` is close in `L¹` to `(-z - σ² tr R)⁻¹`: the constant profile
-  case of `ProbabilityTheory.integral_norm_resolvent_apply_sub_le`.
+* Every diagonal entry `R k k` is close in `L¹` to `(-z - σ² tr R)⁻¹`, so the normalised trace
+  satisfies the equation below: the case `D = 0` of the deformed semicircle law,
+  `ProbabilityTheory.integral_norm_trace_resolvent_diagonal_add_sub_le`.
 * At Wigner scaling `σ² = 1/N`, the normalised trace `S = tr R / N` satisfies the self-consistent
   equation `S + (z + S)⁻¹ ≈ 0` with an error of order `N^(-1/2)`.
 * Hence `E |S - p| = O(N^(-1/2))`, where `p` is the root of `p² + z p + 1 = 0` with `Im p > 0`.
@@ -41,17 +42,6 @@ open MeasureTheory Matrix Complex Filter Topology
 
 namespace ProbabilityTheory
 
-/-- The error of the row estimate at the scaling `σ = N^(-1/2)`. -/
-private theorem inv_sqrt_mul_sqrt_add_eq {N τ κ : ℝ} (hN : 0 < N) (hτ : 0 ≤ τ) (hκ : 0 ≤ κ)
-    (η : ℝ) :
-    (√N)⁻¹ * √τ + (√N)⁻¹ ^ 2 * (√((2 + κ) * N) / η + η⁻¹) =
-      √(τ / N) + (√((2 + κ) / N) + N⁻¹) / η := by
-  have hvar : N⁻¹ * √((2 + κ) * N) = √((2 + κ) / N) := by
-    have h : (2 + κ) / N = N⁻¹ ^ 2 * ((2 + κ) * N) := by field_simp
-    rw [h, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (inv_nonneg.2 hN.le)]
-  rw [Real.sqrt_div hτ, ← hvar, inv_pow, Real.sq_sqrt hN.le]
-  ring
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {z : ℂ} {ν : Sym2 ι → Measure ℝ}
   [∀ e, IsProbabilityMeasure (ν e)]
 
@@ -72,56 +62,13 @@ theorem integral_norm_trace_resolvent_add_inv_le [Nonempty ι] (hz : 0 < z.im)
         ∂(Measure.pi ν) ≤
       (z.im ^ 2)⁻¹ * (√(τ / Fintype.card ι) +
         (√((2 + κ) / Fintype.card ι) + (Fintype.card ι : ℝ)⁻¹) / z.im) := by
-  set N : ℕ := Fintype.card ι with hNdef
-  have hN : (0 : ℝ) < N := by exact_mod_cast Fintype.card_pos
-  have hN0 : (N : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
-  set σ : ℝ := (√N)⁻¹ with hσ
-  have hσ0 : 0 ≤ σ := inv_nonneg.2 (Real.sqrt_nonneg _)
-  have hσC : (σ : ℂ) ^ 2 = (N : ℂ)⁻¹ := ofReal_inv_sqrt_natCast_sq N
-  set W : (Sym2 ι → ℝ) → Matrix ι ι ℂ :=
-    fun x => Matrix.of fun i j => ((σ * x s(i, j) : ℝ) : ℂ) with hW
-  change ∫ x, ‖(N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace +
-      (z + (N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace)⁻¹‖ ∂(Measure.pi ν) ≤ _
-  set S : (Sym2 ι → ℝ) → ℂ := fun x => (N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace with hS
-  set D : ι → (Sym2 ι → ℝ) → ℂ := fun k x => (W x - z • 1)⁻¹ k k - (-z - S x)⁻¹ with hD
-  -- each row satisfies the estimate
-  have hrow : ∀ k, ∫ x, ‖D k x‖ ∂(Measure.pi ν) ≤ (z.im ^ 2)⁻¹ *
-      (σ * √τ + σ ^ 2 * (√((2 + κ) * N) / z.im + z.im⁻¹)) := by
-    intro k
-    have hoff : ∀ j, j ≠ k → ¬(s(k, j)).IsDiag := fun j hj h =>
-      hj (Sym2.mk_isDiag_iff.1 h).symm
-    have h := integral_norm_resolvent_apply_sub_le hz k (fun j hj => h1 _ (hoff j hj))
-      (fun j hj => h2 _ (hoff j hj)) (fun j hj => h4 _ (hoff j hj)) hκ
-      (fun j hj => hmom _ (hoff j hj)) (hdiag k) (hτ k) (fun _ => σ)
-      (fun _ => (abs_of_nonneg hσ0).le)
-    simp only [← Finset.mul_sum, hσC] at h
-    exact h
-  have hDi : ∀ k, Integrable (fun x => ‖D k x‖) (Measure.pi ν) := fun k => by
-    have h := integrable_norm_resolvent_apply_sub hz (fun _ => σ) k (Measure.pi ν)
-    simp only [← Finset.mul_sum, hσC] at h
-    exact h
-  -- average over the rows
-  have havg : ∀ x, S x + (z + S x)⁻¹ = (N : ℂ)⁻¹ * ∑ k, D k x := by
-    intro x
-    have hneg : (-z - S x)⁻¹ = -(z + S x)⁻¹ := by rw [← inv_neg, neg_add']
-    simp only [hD, hneg, sub_neg_eq_add, Finset.sum_add_distrib, Finset.sum_const,
-      Finset.card_univ, nsmul_eq_mul, ← hNdef]
-    rw [mul_add, inv_mul_cancel_left₀ hN0]
-    rfl
-  have hle : ∀ x, ‖S x + (z + S x)⁻¹‖ ≤ (N : ℝ)⁻¹ * ∑ k, ‖D k x‖ := by
-    intro x
-    rw [havg, norm_mul, norm_inv, RCLike.norm_natCast]
-    exact mul_le_mul_of_nonneg_left (norm_sum_le _ _) (inv_nonneg.2 hN.le)
-  have hsum : Integrable (fun x => (N : ℝ)⁻¹ * ∑ k, ‖D k x‖) (Measure.pi ν) :=
-    (integrable_finsetSum _ fun k _ => hDi k).const_mul _
-  refine (integral_mono_of_nonneg (Eventually.of_forall fun x => norm_nonneg _) hsum
-    (Eventually.of_forall hle)).trans ?_
-  rw [integral_const_mul, integral_finsetSum _ fun k _ => hDi k]
-  refine (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ => hrow k)
-    (inv_nonneg.2 hN.le)).trans_eq ?_
-  rw [Finset.sum_const, Finset.card_univ, ← hNdef, nsmul_eq_mul, inv_mul_cancel_left₀ hN.ne']
-  obtain ⟨k⟩ := ‹Nonempty ι›
-  rw [inv_sqrt_mul_sqrt_add_eq hN ((integral_nonneg fun y => sq_nonneg _).trans (hτ k)) hκ]
+  have h := integral_norm_trace_resolvent_diagonal_add_sub_le (ν := ν) hz (fun _ => 0) h1 h2 h4
+    hκ hmom hdiag hτ (fun _ => rfl)
+  simp only [ofReal_zero, diagonal_zero, zero_add, zero_sub, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul] at h
+  refine le_of_eq_of_le (integral_congr_ae (.of_forall fun x => ?_)) h
+  have hN0 : (Fintype.card ι : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_pos.ne'
+  simp only [inv_mul_cancel_left₀ hN0, ← neg_add', inv_neg, sub_neg_eq_add]
 
 /-- **The Stieltjes transform of a Wigner matrix is close to that of the semicircle law**:
 `E |S - p| ≤ C (√(τ/N) + (√((2 + κ)/N) + 1/N) / η) / η²`, where `p² + z p + 1 = 0`, `Im p > 0`
