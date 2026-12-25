@@ -515,7 +515,8 @@ private theorem rectAmpCovariance_cs_odd (hα : 0 ≤ α) (hμx : ∀ᵐ x ∂μ
   dsimp only
   rw [hab, hSv, hSv]
   congr 1
-  have hneg := (MeasurePreserving.id μx).prod (Measure.measurePreserving_neg (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
+  have hneg := (MeasurePreserving.id μx).prod
+    (Measure.measurePreserving_neg (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
     !![Nat.casesOn a 0 (csStateEvolution μx v α η), csStateCovariance μx v α η a b;
       csStateCovariance μx v α η a b, Nat.casesOn b 0 (csStateEvolution μx v α η)]))
   refine Eq.trans ?_ (hneg.integral_comp ((MeasurableEquiv.refl ℝ).prodCongr
@@ -646,7 +647,8 @@ private theorem integral_chain_cs {A : Type*} [Fintype A] [DecidableEq A]
         ∂μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S) =
       ∫ q, ψ (fun a => q.1 + q.2 a, q.1) ∂μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S)
     := by
-  have hneg := (MeasurePreserving.id μx).prod (Measure.measurePreserving_neg (multivariateGaussian 0 S))
+  have hneg := (MeasurePreserving.id μx).prod
+    (Measure.measurePreserving_neg (multivariateGaussian 0 S))
   refine Eq.trans ?_ (hneg.integral_comp ((MeasurableEquiv.refl ℝ).prodCongr
     (MeasurableEquiv.neg (EuclideanSpace ℝ A))).measurableEmbedding
       fun q => ψ (fun a => q.1 + q.2 a, q.1))

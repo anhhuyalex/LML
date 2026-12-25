@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.SoftThr
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingConvergence
 
 /-!
 # Empirical frequencies in compressed sensing state evolution
@@ -106,12 +107,11 @@ theorem tendsto_measureReal_csAmp_frequency_of_approximation (hα : 0 < α)
   simpa only [μ, measureReal_def, empiricalFiniteMeasure_apply_toReal _ hT, Real.dist_eq,
     Y, W, P, ν, τ] using hreal
 
-/-- The limiting field has no mass on the frontier of an absolute-threshold event whenever
-the Gaussian noise level is nonzero. -/
-private theorem measure_frontier_abs_fst_eq_zero (μ : Measure ℝ) {σ : ℝ} (hσ : σ ≠ 0)
-    (a : ℝ) :
+/-- The limiting field takes a given absolute value with probability zero whenever the Gaussian
+noise level is nonzero. So absolute-threshold events have null frontiers. -/
+theorem measure_map_setOf_eq_abs_fst_eq_zero (μ : Measure ℝ) {σ : ℝ} (hσ : σ ≠ 0) (a : ℝ) :
     ((μ.prod (gaussianReal 0 1)).map fun q => (q.1 + σ * q.2, q.1))
-      (frontier {q : ℝ × ℝ | a ≤ |q.1|}) = 0 := by
+      {q : ℝ × ℝ | a = |q.1|} = 0 := by
   have hnull : volume {x : ℝ | a = |x|} = 0 := by
     refine measure_mono_null ?_ ((Set.toFinite ({a, -a} : Set ℝ)).measure_zero volume)
     intro x hx
@@ -125,13 +125,8 @@ private theorem measure_frontier_abs_fst_eq_zero (μ : Measure ℝ) {σ : ℝ} (
       simp [← h']
   have hc := absolutelyContinuous_map_add_mul_prod_gaussianReal μ hσ hnull
   rw [Measure.map_apply (by fun_prop) (measurableSet_eq_fun (by fun_prop) (by fun_prop))] at hc
-  rw [Measure.map_apply (by fun_prop) isClosed_frontier.measurableSet]
-  have hsub : frontier {q : ℝ × ℝ | a ≤ |q.1|} ⊆ {q | a = |q.1|} :=
-    frontier_le_subset_eq continuous_const (continuous_abs.comp continuous_fst)
-  refine measure_mono_null (fun q hq => ?_) hc
-  have hq' : (q.1 + σ * q.2, q.1) ∈ frontier {q : ℝ × ℝ | a ≤ |q.1|} := hq
-  have hh := hsub hq'
-  exact hh
+  rw [Measure.map_apply (by fun_prop) (measurableSet_eq_fun (by fun_prop) (by fun_prop))]
+  exact hc
 
 /-- State evolution for the proportion of effective observations whose magnitude is at least
 a given threshold. The Gaussian noise level at the observation time must be positive. -/
@@ -157,7 +152,9 @@ theorem tendsto_measureReal_csAmp_abs_ge_frequency_of_approximation (hα : 0 < �
   let T := {q : ℝ × ℝ | a ≤ |q.1|}
   have hT : MeasurableSet T := measurableSet_le (by fun_prop) (by fun_prop)
   have hτ : τ ≠ 0 := (Real.sqrt_pos.2 (hv t le_rfl)).ne'
-  have hfront := measure_frontier_abs_fst_eq_zero μx hτ a
+  have hfront := measure_mono_null
+    (frontier_le_subset_eq continuous_const (continuous_abs.comp continuous_fst))
+    (measure_map_setOf_eq_abs_fst_eq_zero μx hτ a)
   have hlim := tendsto_measureReal_csAmp_frequency_of_approximation hα hn hmn hμx hμw h t
     (fun s hs => hv s hs.le) hT hfront hε
   have hmass : ((μx.prod (gaussianReal 0 1)).map fun q => (q.1 + τ * q.2, q.1)).real T =
@@ -199,5 +196,40 @@ theorem tendsto_measureReal_csAmp_saturated_frequency_softThreshold (hα : 0 < �
     le_abs_div_sub_softThreshold_iff hθ hr] using
     tendsto_measureReal_csAmp_abs_ge_frequency_of_approximation hα hn hmn hμx hμw
       (isAmpApproximation_softThreshold hlam) t hv (r * lam t) hε
+
+/-- **The probability that a noisy signal is saturated converges** with the noise level and the
+threshold: if `τ t → τ₀ ≠ 0` and `c t → c₀`, then `P(c t ≤ |X + τ t Z|) → P(c₀ ≤ |X + τ₀ Z|)`. -/
+theorem tendsto_measureReal_abs_add_mul_ge {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {τ c : ι → ℝ} {τ₀ c₀ : ℝ}
+    (hτ : Tendsto τ l (𝓝 τ₀)) (hc : Tendsto c l (𝓝 c₀)) (hτ0 : τ₀ ≠ 0) :
+    Tendsto (fun t => (μx.prod (gaussianReal 0 1)).real {q | c t ≤ |q.1 + τ t * q.2|}) l
+      (𝓝 ((μx.prod (gaussianReal 0 1)).real {q | c₀ ≤ |q.1 + τ₀ * q.2|})) := by
+  refine tendsto_measureReal_setOf_le_of_ae_tendsto (fun _ => measurable_const)
+    (fun _ => by fun_prop) measurable_const (by fun_prop)
+    (ae_of_all _ fun _ => hc) (ae_of_all _ fun q => (tendsto_const_nhds.add
+      (hτ.mul_const q.2)).abs) ?_
+  have hm : Measurable fun q : ℝ × ℝ => q.1 + τ₀ * q.2 := by fun_prop
+  have h0 : ∀ᵐ u ∂(μx.prod (gaussianReal 0 1)).map (fun q => q.1 + τ₀ * q.2), c₀ ≠ |u| := by
+    refine (absolutelyContinuous_map_add_mul_prod_gaussianReal μx hτ0).ae_le ?_
+    refine ((Set.toFinite {c₀, -c₀}).countable.ae_notMem volume).mono fun u hu h => hu ?_
+    rcases (abs_eq (h ▸ abs_nonneg u)).1 h.symm with h' | h' <;> simp [h']
+  exact ae_of_ae_map hm.aemeasurable h0
+
+/-- **The saturated fraction of the lasso iteration at large times**: under the calibration
+`lam t = a τ_t`, with `τ > 0` solving the state evolution equation, the probability that
+`r lam_t ≤ |X + τ_t Z|` tends to the probability that `r a τ ≤ |X + τ Z|`. -/
+theorem tendsto_measureReal_saturated_stateEvolution {R v α a τ r : ℝ} {lam : ℕ → ℝ}
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hv : 0 < v) (hα : 0 ≤ α) (ha : 0 ≤ a) (hτ : 0 < τ)
+    (hfix : v + α * ∫ x, ∫ z, (TauCeti.softThreshold (a * τ) (x + τ * z) - x) ^ 2
+      ∂gaussianReal 0 1 ∂μx = τ ^ 2)
+    (hlam : ∀ t, lam t =
+      a * √(csStateEvolution μx v α (fun t => TauCeti.softThreshold (lam t)) t)) :
+    Tendsto (fun t => (μx.prod (gaussianReal 0 1)).real {q | r * lam t ≤
+        |q.1 + √(csStateEvolution μx v α (fun t => TauCeti.softThreshold (lam t)) t) * q.2|})
+      atTop (𝓝 ((μx.prod (gaussianReal 0 1)).real {q | r * (a * τ) ≤ |q.1 + τ * q.2|})) := by
+  have hT := (tendsto_csStateEvolution_softThreshold hμx hv hα ha hτ hfix hlam).sqrt
+  rw [Real.sqrt_sq hτ.le] at hT
+  refine tendsto_measureReal_abs_add_mul_ge hT ?_ hτ.ne'
+  exact ((hT.const_mul a).congr fun t => (hlam t).symm).const_mul r
 
 end ProbabilityTheory

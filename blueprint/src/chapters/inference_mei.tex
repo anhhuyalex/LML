@@ -485,6 +485,71 @@ Thus the frontier of this event has probability zero, and
 Theorem~\ref{thm:mei:cs-amp-frequency} applies.
 \end{proof}
 
+\begin{theorem}[Saturated fraction at large times]\label{thm:mei:saturated-large-time}
+  \lean{MeasureTheory.tendsto_measureReal_setOf_le_of_ae_tendsto,
+        ProbabilityTheory.tendsto_measureReal_abs_add_mul_ge,
+        ProbabilityTheory.tendsto_measureReal_saturated_stateEvolution}
+  \uses{thm:mei:cs-amp-saturated-frequency}
+  \leanok
+Let $\tau > 0$ solve the state evolution equation at the threshold $a\tau$, let the noise variance be
+positive, and let the thresholds be $\theta_t = a\tau_t$. Then for every $r$,
+\[
+  \mathbb P\big(|X + \tau_t Z| \ge r\theta_t\big) \longrightarrow
+  \mathbb P\big(|X + \tau Z| \ge r a\tau\big) \qquad (t \to \infty).
+\]
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-saturated-frequency}
+The state evolution gives $\tau_t \to \tau$. In general, if $f_i \to F$ and $g_i \to G$ almost
+everywhere and $F \ne G$ almost everywhere, then $\mu\{f_i \le g_i\} \to \mu\{F \le G\}$ for a
+finite measure $\mu$. Apply this with $f_t = r\theta_t$ and $g_t = |X + \tau_tZ|$; the law of
+$X + \tau Z$ has no atoms.
+\end{proof}
+
+\begin{lemma}[A perturbed contraction along a filter]\label{lem:mei:perturbed-contraction-filter}
+  \lean{Filter.eventually_eventually_lt_of_le_mul_add}
+  \leanok
+Let $d_n \ge 0$ be functions with $d_{n+1} \le q\,d_n + e_n$ on a set of a filter $F$ which may
+depend on $n$, where $0 \le q < 1$ and $e_n \to 0$, and let $d_0$ be bounded on a set of $F$. Then
+for every $\varepsilon > 0$ and every large $n$, $d_n < \varepsilon$ on a set of $F$. This lemma is
+not in the source texts.
+\end{lemma}
+\begin{proof}\leanok
+Induction bounds $d_n$ by the deterministic sequence $v_{n+1} = qv_n + e_n$, which tends to $0$.
+\end{proof}
+
+\begin{theorem}[The residual of the lasso iteration stops moving]
+  \label{thm:mei:residual-increment}
+  \lean{ProbabilityTheory.tendsto_onsager_softThreshold,
+        ProbabilityTheory.eventually_tendsto_measureReal_csAmp_residual_increment}
+  \uses{thm:mei:saturated-large-time, lem:mei:perturbed-contraction-filter}
+  \leanok
+\textbf{[Bayati--Montanari, \emph{The LASSO risk for Gaussian matrices}, Lemma 4.3].} Let
+$\tau > 0$ solve the state evolution equation at the threshold $a\tau$, let the noise variance be
+positive, let $\theta_t = a\tau_t$, and let $\alpha\,\mathbb P(a\tau \le |X + \tau Z|) < 1$. Then
+for every $\varepsilon > 0$ and every large $t$,
+\[
+  \mathbb P\Big(\tfrac1n \|z^{t+2} - z^{t+1}\|^2 \ge \varepsilon\Big) \longrightarrow 0
+  \qquad (n \to \infty).
+\]
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:saturated-large-time, lem:mei:perturbed-contraction-filter}
+The source reads this from state evolution on the side of the measurements. The proof here uses
+the recursion for the residual. With $c_t = \frac1n \sum_j \eta'_t(r^t_j)$, where $r^t$ is the
+effective observation,
+\begin{align*}
+  z^{t+2} - z^{t+1}
+    &= -A(x^{t+2} - x^{t+1}) + c_{t+1} z^{t+1} - c_t z^t
+      && \text{(definition of the residual)} \\
+    &= -A(x^{t+2} - x^{t+1}) + c_{t+1}(z^{t+1} - z^t) + (c_{t+1} - c_t) z^t.
+\end{align*}
+With probability tending to $1$, $\|A\|$ is bounded, and $c_t$ tends to
+$\alpha\,\mathbb P(\theta_t \le |X + \tau_t Z|)$, which tends to a limit below $1$. The same
+recursion for $z^{t+1}$ therefore bounds $\|z^t\|/\sqrt n$ uniformly in $t$. The increments of the
+estimates vanish, so the lemma on perturbed contractions applies.
+\end{proof}
+
 \begin{lemma}[A smoothing of the positive part]\label{lem:mei:smoothed-pos-part}
   \lean{Real.abs_smoothedPosPart_sub_max_le,
         Real.hasDerivAt_smoothedPosPart,

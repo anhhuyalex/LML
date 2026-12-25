@@ -632,7 +632,7 @@ variable [∀ N, DecidableEq (κ N)]
 
 /-- With high probability the matrix has bounded operator norm, and the signal and the noise are
 bounded. -/
-private theorem exists_tendsto_measureReal_csAmp_bad (hα : 0 < α)
+theorem exists_tendsto_measureReal_csAmp_bad (hα : 0 < α)
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) :
