@@ -832,6 +832,32 @@ Write $e^{f}=1+L\delta+r$ with $\mathbb Er^2$ of order $\varepsilon^2$, divide t
 and apply the Cauchy--Schwarz inequality to the centred observable.
 \end{proof}
 
+\begin{lemma}[First order expansion of a tilted covariance]
+\label{lem:zv:tiltedCovariance}
+\lean{MeasureTheory.abs_covariance_tilted_sub_sub_le}
+\leanok
+\uses{lem:zv:tiltedFirstOrder}
+\litsource{The leading posterior covariance is the object expanded in Zavatone-Veth,
+Appendix D. No source was found for the remainder bound.}
+In the setting of Lemma~\ref{lem:zv:tiltedFirstOrder}, put $D_i=O_i-\mathbb EO_i$ with
+$\operatorname{sd}O_i\le a_i$ and $\operatorname{sd}(D_1D_2)\le b$, and let
+$K=C+\|L\|^2+\|L\|C\sqrt\varepsilon$. Then the covariance of $O_1,O_2$ under the tilted measure
+differs from
+\[
+  \operatorname{cov}(O_1,O_2)+\mathbb E[D_1D_2\,L\delta]
+    -\operatorname{cov}(O_1,O_2)\,\mathbb E[L\delta]
+\]
+by at most $2b\varepsilon K+a_1a_2(\|L\|\sqrt\varepsilon+2\varepsilon K)^2$.
+The correction term is the third joint cumulant of $O_1$, $O_2$ and $L\delta$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:tiltedFirstOrder}
+The tilted covariance is $\mathbb E_\nu[D_1D_2]-\mathbb E_\nu D_1\,\mathbb E_\nu D_2$. Apply
+Lemma~\ref{lem:zv:tiltedFirstOrder} to $D_1D_2$, and to each $D_i$, which has prior mean zero, so that
+$|\mathbb E_\nu D_i|\le a_i(\|L\|\sqrt\varepsilon+2\varepsilon K)$.
+\end{proof}
+
 \begin{lemma}[Second order remainders for the resolvent and the determinant]
 \label{lem:zv:matrixSecondOrder}
 \lean{Matrix.abs_trace_inv_add_mul_sub_le, Matrix.abs_log_det_add_sub_sub_trace_le}
@@ -913,8 +939,46 @@ bound of the operator norm by the Frobenius norm.
 The kernel of one hidden layer of width $n$ is $S=\frac1n\sum_iv_iv_i^\top$, where
 $v_i=(\varphi(w_i\cdot x_\mu))_\mu$ and the units are independent under the prior. Hence, whenever
 $\mathbb E\|v_iv_i^\top-S_0\|_F^4\le M$, Theorem~\ref{thm:zv:conjecture831} applies with
-$\varepsilon=8\sqrt M/n$, for any activation. Deeper networks, whose units are not independent, are
-not covered.
+$\varepsilon=8\sqrt M/n$, for any activation.
+
+\paragraph{Deeper networks.}
+The units of a deep network are independent only conditionally on the previous layer. For bounded
+smooth activations the moment bound propagates through the layers.
+
+\begin{lemma}[The activation covariance map is Lipschitz]
+\label{lem:zv:activationCovariance}
+\lean{ProbabilityTheory.abs_integral_mul_comp_multivariateGaussian_sub_le}
+\leanok
+If $|\varphi|,|\varphi'|,|\varphi''|\le B$ and $h$ is a centred Gaussian vector, then changing its
+covariance from $S$ to $T$ changes $\mathbb E\,\varphi(h_p)\varphi(h_q)$ by at most
+$B^2\big(|T_{pq}-S_{pq}|+\tfrac12(|T_{pp}-S_{pp}|+|T_{qq}-S_{qq}|)\big)$.
+\end{lemma}
+\begin{proof}
+\leanok
+Write $h$ as the square root of the covariance applied to a standard Gaussian vector and use Gaussian
+interpolation for $y\mapsto\varphi(y_p)\varphi(y_q)$.
+\end{proof}
+
+\begin{theorem}[The feature kernel concentrates at every depth]
+\label{thm:zv:featureKernelConcentration}
+\uses{lem:zv:activationCovariance, lem:zv:averageMoments}
+\lean{NeuralNetwork.integral_featureLaw_succ,
+  NeuralNetwork.exists_integral_featureKernel_sub_pow_four_le}
+\leanok
+\litsource{No source found for this rate; the kernel recursion is the standard infinite width one}
+Let $K^{(\ell)}$ be the feature kernel at layer $\ell$ of a fully connected network with Gaussian
+weights and biases and $|\varphi|,|\varphi'|,|\varphi''|\le B$, and $k^{(\ell)}$ the infinite width
+recursion, $k^{(\ell+1)}_{ab}=\mathbb E\,\varphi(h_a)\varphi(h_b)$ with
+$h\sim\mathcal N(0,C_b+C_wk^{(\ell)})$. For each depth $\ell$ there is $C$, independent of widths and
+inputs, with $\mathbb E\big(K^{(\ell)}_{ab}-k^{(\ell)}_{ab}\big)^4\le C/m^2$ whenever all widths are at
+least $m$.
+\end{theorem}
+\begin{proof}
+\leanok
+Given the features of a layer, the next kernel is an average of independent bounded variables around
+the covariance map of the current kernel (Lemma~\ref{lem:zv:averageMoments}), and that map is
+Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
+\end{proof}
 
 \paragraph{Comparison with the thesis.}
 The thesis states (8.5) as a conjecture, because the formal series of its Appendix D comes with no
@@ -922,8 +986,9 @@ bounds. Its leading term is $\operatorname{cov}(O,L\delta)$ above, with $Y^\top 
 readout variance. The statement here is an inequality at finite width: when
 $\mathbb E\|\delta\|^4=O(\mathrm{width}^{-2})$, so $\varepsilon=O(\mathrm{width}^{-1})$, and
 $a=O(\mathrm{width}^{-1/2})$, the remainder is of order $\mathrm{width}^{-3/2}$.
-Lemma~\ref{lem:zv:averageMoments} derives the moment bound for one hidden layer; neither the higher
-order terms nor the posterior covariance are treated. The expansion of Zavatone-Veth,
+Lemma~\ref{lem:zv:averageMoments} derives the moment bound for one hidden layer and
+Theorem~\ref{thm:zv:featureKernelConcentration} for any depth with bounded smooth activations; neither
+the higher order terms nor the posterior covariance are treated. The expansion of Zavatone-Veth,
 Canatar, Ruben and Pehlevan (2022) is the source of the form of the leading term; the remainder
 bound is in neither.
 
