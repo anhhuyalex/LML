@@ -128,6 +128,15 @@ theorem eventually_asymptoticallyLikely_iff {p : (Σ i, Ω i) → Prop} :
     (∀ᶠ x in asymptoticallyLikely l P, p x) ↔ Tendsto (fun i => P i {ω | ¬p ⟨i, ω⟩}) l (𝓝 0) :=
   Iff.rfl
 
+/-- For finite measures, an event is asymptotically likely if and only if the real probability of
+its complement tends to zero. -/
+theorem eventually_asymptoticallyLikely_iff_measureReal [∀ i, IsFiniteMeasure (P i)]
+    {p : (Σ i, Ω i) → Prop} :
+    (∀ᶠ x in asymptoticallyLikely l P, p x) ↔
+      Tendsto (fun i => (P i).real {ω | ¬p ⟨i, ω⟩}) l (𝓝 0) :=
+  eventually_asymptoticallyLikely_iff.trans
+    (ENNReal.tendsto_toReal_zero_iff fun _ => measure_ne_top _ _).symm
+
 /-- Fewer indices give more exponentially likely events. -/
 theorem exponentiallyLikely_mono (h : l ≤ l') :
     exponentiallyLikely l n P ≤ exponentiallyLikely l' n P := by

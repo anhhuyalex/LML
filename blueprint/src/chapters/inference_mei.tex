@@ -550,6 +550,45 @@ recursion for $z^{t+1}$ therefore bounds $\|z^t\|/\sqrt n$ uniformly in $t$. The
 estimates vanish, so the lemma on perturbed contractions applies.
 \end{proof}
 
+\begin{theorem}[The lasso solutions are close to the iterate]\label{thm:mei:lasso-iterate}
+  \lean{ProbabilityTheory.tendsto_measureReal_lasso_sub_csAmp,
+        ProbabilityTheory.exists_tendsto_measureReal_lasso_sub_csAmp_gaussian}
+  \leanok
+  \uses{thm:mei:lasso-amp, cor:mei:lasso-stability-rip, thm:mei:gaussian-rip,
+    thm:mei:saturated-large-time, thm:mei:residual-increment}
+  [Bayati--Montanari 2012, Theorem 1.8, in a regime of restricted isometry] In the setting of
+  Theorem~\ref{thm:mei:residual-increment}, let $b = \alpha\,\mathbb P(a\tau \le |X + \tau Z|) < 1$,
+  let $\lambda = a\tau(1 - b)$, and let $\delta < 1$, $\rho > b$ be such that the design has with
+  high probability the restricted isometry property of order $\lfloor\rho n\rfloor$ with constant
+  $\delta$. Then for every $\varepsilon > 0$ and every large $t$,
+  \[
+    \mathbb P\Big(\text{some lasso solution } \hat x \text{ has }
+      \tfrac1n\|\hat x - x^{t+2}\|^2 \ge \varepsilon\Big) \longrightarrow 0 .
+  \]
+  There is a universal $C$ such that the design hypothesis holds for Gaussian matrices as soon as
+  $b < \rho < \alpha$ and $C\rho\log(e\alpha/\rho) < 1$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  \uses{thm:mei:lasso-amp, cor:mei:lasso-stability-rip, thm:mei:gaussian-rip,
+    thm:mei:saturated-large-time, thm:mei:residual-increment}
+  Lower the saturation level to $(1-\kappa)a\tau$ so that the limiting fraction stays below
+  $\rho$. For large $t$, on events of probability tending to $1$: the increments of $x^t$ and
+  $z^t$ are small, $\lambda/\theta_t$ nearly matches the Onsager coefficient, the operator norm of
+  the design is bounded, $\|z^t\|/\sqrt n$ is bounded, and at most $\rho n - k$ coordinates are
+  nearly saturated, with $k$ of order $n$. Theorem~\ref{thm:mei:lasso-amp} with the restricted
+  isometry of order $\lfloor\rho n\rfloor$ then bounds $\|\hat x - x^{t+2}\|/\sqrt n$.
+\end{proof}
+
+\begin{remark}[Scope compared with Bayati--Montanari]\label{rem:mei:lasso-iterate}
+  \uses{thm:mei:lasso-iterate}
+  Theorem 1.8 of the source holds for every $\alpha$ and $\lambda$, because Lemmas 3.2--3.4 bound
+  the design from below on the saturated coordinates at every fraction. Here restricted isometry
+  replaces those lemmas, which limits the theorem to a small saturated fraction. The risk formula
+  for $\hat x$ itself then needs the limit of the test functions along $x^t$ and is not yet stated.
+\end{remark}
+
 \begin{lemma}[A smoothing of the positive part]\label{lem:mei:smoothed-pos-part}
   \lean{Real.abs_smoothedPosPart_sub_max_le,
         Real.hasDerivAt_smoothedPosPart,
@@ -690,6 +729,25 @@ by stability of the iteration.
   conditioning on the history of the algorithm is needed; this covers only part of the regime of
   Bayati and Montanari, whose Lemmas 3.2--3.4 treat every fraction.
 \end{remark}
+
+\begin{theorem}[Restricted isometry of Gaussian matrices]\label{thm:mei:gaussian-rip}
+  \lean{ProbabilityTheory.exists_measureReal_not_hasRIP_gaussian,
+        ProbabilityTheory.exists_tendsto_measureReal_not_hasRIP_gaussian}
+  \leanok
+  [Foucart--Rauhut 2013, Theorem 9.2, through Tau Ceti] There are universal $C, c > 0$ such that
+  if $A$ is an $n \times p$ matrix with i.i.d.\ $N(0, 1/n)$ entries, $0 < \delta < 1$, $s \le p$ and
+  $C\delta^{-2} s \log(ep/s) \le n$, then $A$ fails to have the restricted isometry property of
+  order $s$ with constant $\delta$ with probability at most $2e^{-c\delta^2 n}$. Hence if
+  $p/n \to \alpha$, $0 < \rho < \alpha$ and $C\rho\log(e\alpha/\rho) < \delta^2$, the property of
+  order $\lfloor \rho n \rfloor$ holds with probability tending to $1$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  The first part is Tau Ceti's theorem for sub-Gaussian designs. For the second, $s \mapsto
+  s\log(ep/s)$ increases on $[0, p]$, so $s = \lfloor\rho n\rfloor$ satisfies the size condition
+  once $\rho n \log(ep/(\rho n))$ does.
+\end{proof}
 
 \begin{theorem}[One step of message passing nearly solves the lasso]\label{thm:mei:lasso-amp}
   \lean{abs_lassoGradient_le_of_amp, norm_sub_le_of_amp_of_lasso_minimizer}

@@ -55,7 +55,7 @@ local notation "𝐲[" N ", " p "]" =>
   𝐖[N, p] *ᵥ Prod.snd (Prod.fst p) + Prod.fst (Prod.fst p)
 
 /-- The ratio of the sizes times an average over one set is the sum divided by the other size. -/
-private theorem div_card_mul_average {k : Type*} [Fintype k] (n : ℝ) (f : k → ℝ) :
+theorem div_card_mul_average {k : Type*} [Fintype k] (n : ℝ) (f : k → ℝ) :
     (Fintype.card k : ℝ) / n * ((Fintype.card k : ℝ)⁻¹ * ∑ j, f j) = (∑ j, f j) / n := by
   rcases isEmpty_or_nonempty k with h | h
   · simp
@@ -304,7 +304,7 @@ local notation "√𝐧[" s "]" => √(Fintype.card (ι (Sigma.fst s)) : ℝ)
 
 /-- With asymptotically large probability the sizes are comparable, the matrix has bounded
 operator norm, and the noise and the signal are bounded. -/
-private theorem eventually_data [∀ N, DecidableEq (κ N)] (hα : 0 < α)
+theorem eventually_data [∀ N, DecidableEq (κ N)] (hα : 0 < α)
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) :
@@ -320,13 +320,12 @@ private theorem eventually_data [∀ N, DecidableEq (κ N)] (hα : 0 < α)
       hmn.eventually (eventually_le_nhds (lt_add_one α))] with N h0 h1
     exact ⟨h0, (div_le_iff₀ (by exact_mod_cast h0)).1 h1⟩
   refine ⟨A, hA, ((tendsto_fst_asymptoticallyLikely (P := ℙ)).eventually hcard).and ?_⟩
-  rw [eventually_asymptoticallyLikely_iff]
-  exact (ENNReal.tendsto_toReal_zero_iff fun N => measure_ne_top _ _).1 hbad
+  exact eventually_asymptoticallyLikely_iff_measureReal.2 hbad
 
 /-- **The limits along the calibrated lasso iteration**: the Onsager coefficients tend to `bs t`
 and the root mean squares of the estimates and of their increments tend to `m t` and `D t`, where
 `bs t → b < 1`, `m t → M` and `D t → 0`. -/
-private theorem exists_lasso_limits (hα : 0 < α)
+theorem exists_lasso_limits (hα : 0 < α)
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) (hw : 0 < ∫ x, x ^ 2 ∂μw)
@@ -449,9 +448,54 @@ private theorem eventually_residual_step [∀ N, DecidableEq (κ N)] {η η' : �
   refine h.trans_eq ?_
   ring
 
+/-- **The residuals of the calibrated lasso iteration are bounded** uniformly in time, in root
+mean square per measurement, on asymptotically likely events. -/
+theorem exists_eventually_norm_residual_le (hα : 0 < α)
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) (hw : 0 < ∫ x, x ^ 2 ∂μw)
+    {a τ : ℝ} (ha : 0 ≤ a) (hτ : 0 < τ)
+    (hfix : ∫ x, x ^ 2 ∂μw + α * ∫ x, ∫ z, (softThreshold (a * τ) (x + τ * z) - x) ^ 2
+      ∂gaussianReal 0 1 ∂μx = τ ^ 2)
+    (hcontr : α * (μx.prod (gaussianReal 0 1)).real {q | a * τ ≤ |q.1 + τ * q.2|} < 1)
+    {lam : ℕ → ℝ} (hlam : ∀ t, lam t = a * √(csStateEvolution μx (∫ x, x ^ 2 ∂μw) α
+      (fun t => softThreshold (lam t)) t)) :
+    letI η := fun t => softThreshold (lam t)
+    letI η' := fun t (x : ℝ) => if lam t < |x| then (1 : ℝ) else 0
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ᶠ t in atTop, ∀ᶠ s : 𝕊 in 𝕃, ‖𝐳[s, η, η', t]‖ / √𝐧[s] ≤ B := by
+  classical
+  set η : ℕ → ℝ → ℝ := fun u => softThreshold (lam u) with hη
+  set η' : ℕ → ℝ → ℝ := fun u x => if lam u < |x| then (1 : ℝ) else 0 with hη'
+  have hlam0 (t : ℕ) : 0 ≤ lam t := by rw [hlam t]; positivity
+  have hLip (t : ℕ) : LipschitzWith 1 (η t) := lipschitzWith_softThreshold (hlam0 t)
+  have hη'1 (t : ℕ) (x : ℝ) : |η' t x| ≤ ((1 : ℝ≥0) : ℝ) := by
+    simp only [hη']
+    split_ifs <;> simp
+  have hc0 (t : ℕ) (s : 𝕊) : 0 ≤ 𝐜[s, η, η', t] :=
+    mul_nonneg (by positivity) (sum_nonneg fun j _ => by
+      simp only [hη']
+      split_ifs <;> norm_num)
+  obtain ⟨A, hA, hdata⟩ := eventually_data (μx := μx) (μw := μw) (κ := κ) hα hn hmn hμx hμw
+  obtain ⟨bs, m, D, b, M, hb1, hM, hbs, hm, -, hc, hx, -⟩ :=
+    exists_lasso_limits hα hn hmn hμx hμw hw ha hτ hfix hcontr hlam
+  have hb0 : 0 ≤ b := ge_of_tendsto' hbs fun t =>
+    ge_of_tendsto (hc t) (Eventually.of_forall (hc0 t))
+  obtain ⟨q, hbq, hq1⟩ := exists_between hb1
+  obtain ⟨t₀, ht₀⟩ := eventually_atTop.1
+    ((hbs.eventually_lt_const hbq).and (hm.eventually_le_const (lt_add_one M)))
+  have hcq : ∀ t ≥ t₀, ∀ᶠ s : 𝕊 in 𝕃, |𝐜[s, η, η', t]| ≤ q := fun t ht => by
+    filter_upwards [(hc t).eventually_lt_const (ht₀ t ht).1] with s hs
+    rw [abs_of_nonneg (hc0 t s)]
+    exact hs.le
+  have hxM : ∀ t ≥ t₀, ∀ᶠ s : 𝕊 in 𝕃, ‖𝐱[s, η, η', t + 1]‖ / √𝐧[s] ≤ M + 2 := fun t ht =>
+    (hx t).eventually_le_const (by linarith [(ht₀ t ht).2])
+  obtain ⟨B, hB0, hB⟩ := exists_eventually_residual_le hα hLip hη'1 hA.le
+    (show 0 ≤ M + 2 by linarith) (hb0.trans hbq.le) hq1 hdata hcq hxM
+  exact ⟨B, hB0, eventually_atTop.2 ⟨t₀, hB⟩⟩
+
 /-- The increments of the residual, in root mean square per measurement, are eventually small on
 asymptotically likely events. -/
-private theorem eventually_residual_increment_lt (hα : 0 < α)
+theorem eventually_residual_increment_lt (hα : 0 < α)
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
     (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) (hw : 0 < ∫ x, x ^ 2 ∂μw)
@@ -469,32 +513,25 @@ private theorem eventually_residual_increment_lt (hα : 0 < α)
   classical
   set η : ℕ → ℝ → ℝ := fun u => softThreshold (lam u) with hη
   set η' : ℕ → ℝ → ℝ := fun u x => if lam u < |x| then (1 : ℝ) else 0 with hη'
-  have hlam0 (t : ℕ) : 0 ≤ lam t := by rw [hlam t]; positivity
-  have hLip (t : ℕ) : LipschitzWith 1 (η t) := lipschitzWith_softThreshold (hlam0 t)
-  have hη'1 (t : ℕ) (x : ℝ) : |η' t x| ≤ ((1 : ℝ≥0) : ℝ) := by
-    simp only [hη']
-    split_ifs <;> simp
   have hc0 (t : ℕ) (s : 𝕊) : 0 ≤ 𝐜[s, η, η', t] :=
     mul_nonneg (by positivity) (sum_nonneg fun j _ => by
       simp only [hη']
       split_ifs <;> norm_num)
   obtain ⟨A, hA, hdata⟩ := eventually_data (μx := μx) (μw := μw) (κ := κ) hα hn hmn hμx hμw
-  obtain ⟨bs, m, D, b, M, hb1, hM, hbs, hm, hD0, hc, hx, hdx⟩ :=
+  obtain ⟨bs, m, D, b, M, hb1, -, hbs, -, hD0, hc, -, hdx⟩ :=
     exists_lasso_limits hα hn hmn hμx hμw hw ha hτ hfix hcontr hlam
   have hb0 : 0 ≤ b := ge_of_tendsto' hbs fun t =>
     ge_of_tendsto (hc t) (Eventually.of_forall (hc0 t))
   obtain ⟨q, hbq, hq1⟩ := exists_between hb1
   have hq0 : 0 ≤ q := hb0.trans hbq.le
-  obtain ⟨t₀, ht₀⟩ := eventually_atTop.1
-    ((hbs.eventually_lt_const hbq).and (hm.eventually_le_const (lt_add_one M)))
+  obtain ⟨B, hB0, hBev⟩ :=
+    exists_eventually_norm_residual_le hα hn hmn hμx hμw hw ha hτ hfix hcontr hlam
+  obtain ⟨t₀, ht₀⟩ := eventually_atTop.1 ((hbs.eventually_lt_const hbq).and hBev)
   have hcq : ∀ t ≥ t₀, ∀ᶠ s : 𝕊 in 𝕃, |𝐜[s, η, η', t]| ≤ q := fun t ht => by
     filter_upwards [(hc t).eventually_lt_const (ht₀ t ht).1] with s hs
     rw [abs_of_nonneg (hc0 t s)]
     exact hs.le
-  have hxM : ∀ t ≥ t₀, ∀ᶠ s : 𝕊 in 𝕃, ‖𝐱[s, η, η', t + 1]‖ / √𝐧[s] ≤ M + 2 := fun t ht =>
-    (hx t).eventually_le_const (by linarith [(ht₀ t ht).2])
-  obtain ⟨B, hB0, hB⟩ := exists_eventually_residual_le hα hLip hη'1 hA.le
-    (show 0 ≤ M + 2 by linarith) hq0 hq1 hdata hcq hxM
+  have hB : ∀ t ≥ t₀, ∀ᶠ s : 𝕊 in 𝕃, ‖𝐳[s, η, η', t]‖ / √𝐧[s] ≤ B := fun t ht => (ht₀ t ht).2
   have hD0' (t : ℕ) : 0 ≤ D t := ge_of_tendsto' (hdx t) fun s => by positivity
   have hres := Filter.eventually_eventually_lt_of_le_mul_add (F := 𝕃) (B := 2 * B) (ε := δ)
     (d := fun k s => ‖𝐳[s, η, η', t₀ + k + 1] - 𝐳[s, η, η', t₀ + k]‖ / √𝐧[s])
@@ -550,11 +587,9 @@ theorem eventually_tendsto_measureReal_csAmp_residual_increment (hα : 0 < α)
   have key : ∀ δ > 0, ∀ᶠ t in atTop, ∀ᶠ s in L, d t s < δ := fun δ hδ =>
     eventually_residual_increment_lt hα hn hmn hμx hμw hw ha hτ hfix hcontr hlam hδ
   filter_upwards [(tendsto_add_atTop_nat 1).eventually (key _ (Real.sqrt_pos.2 hε))] with t ht
-  rw [eventually_asymptoticallyLikely_iff] at ht
-  have ht' := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp ht
-  rw [ENNReal.toReal_zero] at ht'
-  refine squeeze_zero (fun _ => measureReal_nonneg) (fun N => ?_) ht'
-  refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono fun p hp h => ?_)
+  rw [eventually_asymptoticallyLikely_iff_measureReal] at ht
+  refine squeeze_zero (fun _ => measureReal_nonneg) (fun N => ?_) ht
+  refine measureReal_mono fun p hp h => ?_
   refine (show ε ≤ _ from hp).not_gt ?_
   simp only [hd] at h
   rw [Real.lt_sqrt (by positivity), div_pow, Real.sq_sqrt (Nat.cast_nonneg _),

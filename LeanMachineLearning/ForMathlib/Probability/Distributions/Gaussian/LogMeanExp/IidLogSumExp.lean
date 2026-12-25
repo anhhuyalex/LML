@@ -253,14 +253,6 @@ theorem ae_tendsto_log_sum_exp_gaussian_div_log_card {Ω : Type*} [MeasurableSpa
       log (∑ i, exp (t * √(2 * log (Fintype.card (κ n))) * g i)))
       (Measurable.aestronglyMeasurable (by fun_prop))).symm
 
-omit [Nonempty ι] in
-private theorem hasSubgaussianMGF_eval_pi_gaussianReal (i : ι) :
-    HasSubgaussianMGF (fun g : ι → ℝ => g i) 1 (Measure.pi fun _ : ι => gaussianReal 0 1) := by
-  refine (hasSubgaussianMGF_id_gaussianReal 1).congr_identDistrib
-    ⟨aemeasurable_id, (measurable_pi_apply i).aemeasurable, ?_⟩
-  rw [Measure.map_id]
-  exact ((measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i).map_eq).symm
-
 /-- **No Gaussian is much larger than `√(2 log |ι|)`** (Exercise 15.3, upper half). -/
 theorem tendsto_measureReal_exists_ge_gaussian
     (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) {s : ℝ} (hs : 1 < s) :
@@ -276,7 +268,7 @@ theorem tendsto_measureReal_exists_ge_gaussian
   set v := s * √(2 * L)
   have hv : 0 ≤ v := mul_nonneg (by linarith) (sqrt_nonneg _)
   refine (HasSubgaussianMGF.measureReal_exists_ge_le
-    (hasSubgaussianMGF_eval_pi_gaussianReal (ι := κ n)) hv).trans_eq ?_
+    (fun i => hasSubgaussianMGF_eval_pi_gaussianReal (ι := κ n) i 1) hv).trans_eq ?_
   have hcard : (Fintype.card (κ n) : ℝ) = exp L :=
     (exp_log (Nat.cast_pos.2 Fintype.card_pos)).symm
   rw [hcard, ← exp_add]
@@ -328,7 +320,7 @@ private theorem tendsto_measureReal_abs_eval_ge
   rw [mul_zero] at h
   refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ h
   filter_upwards [hL.eventually_ge_atTop 0] with n hn
-  refine ((hasSubgaussianMGF_eval_pi_gaussianReal (i n)).measureReal_abs_ge_le
+  refine ((hasSubgaussianMGF_eval_pi_gaussianReal (i n) 1).measureReal_abs_ge_le
     (mul_nonneg hc.le (sqrt_nonneg _))).trans_eq ?_
   rw [Function.comp_apply, NNReal.coe_one, mul_pow, sq_sqrt (by positivity)]
   ring_nf

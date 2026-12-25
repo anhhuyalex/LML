@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
+public import TauCeti.InformationTheory.Hamming
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.LpSparsity
 
 /-!
@@ -23,6 +24,9 @@ linear in `ε`, and no a priori bound on `‖r‖` is assumed.
 
 ## Main results
 
+* `Matrix.HasRIP.submatrix_equiv`: invariance under reindexing.
+* `Matrix.HasRIP.sqrt_mul_norm_le_of_card`: the restricted lower bound on a set and `k` further
+  coordinates.
 * `norm_le_of_lasso_objective_le_of_hasRIP`: stability for a design with the restricted isometry
   property.
 * `norm_le_of_lasso_objective_le`: the bound `‖r‖ ≤ 8 ε / c²`.
@@ -180,6 +184,42 @@ theorem norm_le_of_lasso_objective_le (A : EuclideanSpace ℝ ι →ₗ[ℝ] F) 
     positivity
   exact le_of_mul_le_mul_right (by nlinarith) h
 
+/-- The restricted isometry property does not depend on the names of the rows and columns. -/
+theorem Matrix.HasRIP.submatrix_equiv {m m' ι' : Type*} [Fintype m] [Fintype m'] [Fintype ι']
+    [DecidableEq ι] [DecidableEq ι'] {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ} (hA : A.HasRIP s δ)
+    (e : m' ≃ m) (f : ι' ≃ ι) : (A.submatrix e f).HasRIP s δ := by
+  refine (Matrix.hasRIP_def _ _ _).2 fun x hx => ?_
+  set y : EuclideanSpace ℝ ι := WithLp.toLp 2 (WithLp.ofLp x ∘ f.symm) with hy
+  have hxy : ‖y‖ ^ 2 = ‖x‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
+    exact f.symm.sum_comp fun i => ‖x i‖ ^ 2
+  have hA' : ‖(A.submatrix e f).toEuclideanLin x‖ ^ 2 = ‖A.toEuclideanLin y‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
+    simp only [Matrix.toLpLin_apply, hy, Matrix.submatrix_mulVec_equiv]
+    exact e.sum_comp fun i => ‖(A.mulVec (WithLp.ofLp x ∘ f.symm)) i‖ ^ 2
+  rw [hA', ← hxy]
+  refine (Matrix.hasRIP_def _ _ _).1 hA y ?_
+  simpa only [hy, Equiv.hammingNorm_comp] using hx
+
+/-- **The lower bound of the restricted isometry property on a set and `k` further
+coordinates**: if `#S + k ≤ s`, then `√(1 - δ) ‖w‖ ≤ ‖A w‖` for `w` supported on `S` and at most
+`k` other coordinates. -/
+theorem Matrix.HasRIP.sqrt_mul_norm_le_of_card {m : Type*} [Fintype m] [DecidableEq ι]
+    {A : Matrix m ι ℝ} {s k : ℕ} {δ : ℝ} (hA : A.HasRIP s δ) (hδ : δ < 1) {S T : Finset ι}
+    (hS : #S + k ≤ s) (hT : #T ≤ k) (w : EuclideanSpace ℝ ι)
+    (hw : ∀ i ∉ T, i ∉ S → w i = 0) : √(1 - δ) * ‖w‖ ≤ ‖A.toEuclideanLin w‖ := by
+  have hδ' : 0 < 1 - δ := sub_pos.2 hδ
+  have hsub : ({i | w i ≠ 0} : Finset ι) ⊆ S ∪ T := by
+    intro i hi
+    by_contra h
+    rw [mem_union, not_or] at h
+    exact (mem_filter.1 hi).2 (hw i h.2 h.1)
+  have hsparse : hammingNorm (WithLp.ofLp w) ≤ s :=
+    (card_le_card hsub).trans ((card_union_le _ _).trans ((Nat.add_le_add_left hT _).trans hS))
+  refine le_of_sq_le_sq ?_ (norm_nonneg _)
+  rw [mul_pow, Real.sq_sqrt hδ'.le]
+  exact ((Matrix.hasRIP_def _ _ _).1 hA w hsparse).1
+
 /-- **Stability of the lasso for a design with the restricted isometry property** (after Bayati and
 Montanari, Lemma 3.1): the lower bound of `norm_le_of_lasso_objective_le` holds with `c = √(1 - δ)`
 when `A` has the restricted isometry property of an order `s` which is at least `k` plus the number
@@ -199,13 +239,5 @@ theorem norm_le_of_lasso_objective_le_of_hasRIP {m : Type*} [Fintype m] [Decidab
   rw [← Real.sq_sqrt hδ'.le]
   refine norm_le_of_lasso_objective_le A.toEuclideanLin y hlam hκ (Real.sqrt_pos.2 hδ') hk hε hv
     hvx hg hmin hL0 hL (fun T hT w hw => ?_) hsmall
-  have hsub : ({i | w i ≠ 0} : Finset ι) ⊆ ({i | 1 - κ ≤ |v i|} : Finset ι) ∪ T := by
-    intro i hi
-    by_contra h
-    simp only [mem_union, mem_filter, mem_univ, true_and, not_or, not_le] at h
-    exact (mem_filter.1 hi).2 (hw i h.2 h.1)
-  have hsparse : hammingNorm (WithLp.ofLp w) ≤ s :=
-    (card_le_card hsub).trans ((card_union_le _ _).trans ((Nat.add_le_add_left hT _).trans hsat))
-  refine le_of_sq_le_sq ?_ (norm_nonneg _)
-  rw [mul_pow, Real.sq_sqrt hδ'.le]
-  exact ((Matrix.hasRIP_def _ _ _).1 hA w hsparse).1
+  exact hA.sqrt_mul_norm_le_of_card hδ hsat hT w fun i hiT hiS =>
+    hw i hiT (not_le.1 fun h => hiS (mem_filter.2 ⟨mem_univ _, h⟩))

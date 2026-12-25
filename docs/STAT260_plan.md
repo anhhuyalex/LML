@@ -145,6 +145,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 29. [ ] The local notations `𝐜`, `𝐟`, `𝐟'`, `𝐠` of `AMPCompressedSensingChain.lean` are written out
     in `AMPCompressedSensing.lean`. State the chain lemmas through hypotheses on the denoisers so
     that neither form is needed.
+40. [ ] `eventually_asymptoticallyLikely_iff_measureReal` is proved by hand again in
+    `AMPAdaptive.lean` and later in `ExponentiallyLikely.lean`; use it there.
+41. [ ] The sparse lasso assembly is stated for i.i.d. Gaussian designs and bounded signal and noise.
+    Only the design hypothesis is abstract. The other two enter through the state evolution of the
+    iteration; generalize them there first.
 
 ## Kept specific, and why
 
@@ -155,6 +160,8 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   over a general bounded `K` equals the one over its closure (no caller).
 * `measurePreserving_stdGaussian_shcherbinaTirozziDisorder` and its cavity analogue are not derived
   from the restriction lemma: their targets are products of product measures, not `stdGaussian`.
+* `tendsto_measureReal_lasso_sub_csAmp` needs `0 < ∫ w²`: without noise the effective noise level
+  can vanish and the saturation sets are no longer boundary-null.
 * The state evolution equation needs `σ > 0`: without noise `τ = 0` also solves it.
 * Kahane's lemma is stated on `κ → ℝ`, matching `hasDerivAt_integral_comp_trig`.
 
@@ -168,8 +175,8 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 * **Bayati–Montanari LASSO risk** (Lectures 1, 12, 19): state evolution of the lasso iteration
   (`tendsto_measureReal_csAmp_softThreshold`) and the fact that its fixed points solve the lasso
   (`isLassoSolution_iff_eq_softThreshold_of_residual`) are done, and so is the deterministic
-  stability step (`norm_le_of_lasso_objective_le`, a sharper form of Lemma 3.1). Missing for the
-  convergence of the iterates to the minimizer: the lower bound on Gaussian matrices restricted to
+  stability step (`norm_le_of_lasso_objective_le`, a sharper form of Lemma 3.1). For the convergence of the iterates to the minimizer
+  in the sparse regime see the next item; needed for the general case: the lower bound on Gaussian matrices restricted to
   the nearly saturated coordinates (their Lemmas 3.2–3.4) and `‖x^{t+1} − x^t‖ → 0`. For the
   latter the deterministic contraction is done (`softThreshold_stateEvolution_increment_contraction`);
   the state evolution of the iterates at several times is done for smooth denoisers
@@ -188,18 +195,13 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done
   (`exists_softThreshold_stateEvolution_calibration`); uniqueness of `α` follows in the source from
   the risk limit, so it waits for it.
-* Sparse regime of the lasso risk: stability now follows from restricted isometry
-  (`norm_le_of_lasso_objective_le_of_hasRIP`, with Tau Ceti's `rip_of_subgaussian`). Still needed:
-  the assembly in probability (the operator norm tail is `measureReal_l2_opNorm_gaussian_gt_le`). Done: the
-  deterministic bridge `norm_sub_le_of_amp_of_lasso_minimizer` from successive increments to the
-  distance to a lasso solution, for any matrix. The fixed-time saturated fraction is now proved
-  (`tendsto_measureReal_csAmp_saturated_frequency_softThreshold`), including its Gaussian
-  boundary-null justification. The cutoff can be any `r ≤ 1`, and the current noise scale and
-  threshold must be positive. For the risk proof set `r = 1 - κ` with `0 < κ < 1`. The large
-  time limit is `tendsto_measureReal_saturated_stateEvolution`. The residual increments vanish
-(`eventually_tendsto_measureReal_csAmp_residual_increment`, by a recursion for the residual rather
-than state evolution on the measurement side). Left for the sparse case: assembling restricted
-isometry, the operator norm bound, the saturated fraction and the deterministic bridge.
+* Sparse regime of the lasso risk: done. `tendsto_measureReal_lasso_sub_csAmp` shows that for
+  large `t` every lasso solution is close to the iterate `x^t` under a restricted isometry
+  hypothesis of order `ρn` with `ρ` above the limiting saturated fraction, and
+  `exists_tendsto_measureReal_lasso_sub_csAmp_gaussian` discharges it for Gaussian designs when `ρ`
+  is small (`exists_tendsto_measureReal_not_hasRIP_gaussian`). Left: the risk formula for the
+  solution (average test functions along `x^t` and pass to `x̂`; their Theorem 1.5), and every
+  saturated fraction (their Lemmas 3.2–3.4).
 * Lecture 24, done: TAP and mean field stationarity (`forall_hasDerivAt_spinFreeEnergy_iff`), the
   linear pencil (`Matrix.hasDerivAt_deriv_log_det_fromBlocks`); the Pastur equation is Tau Ceti's.
   Kept: `J` symmetric (otherwise `(J + Jᵀ)/2`), the pencil over `ℝ` (Jacobi's formula holds over any
