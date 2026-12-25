@@ -120,8 +120,8 @@ theorem norm_pivotMagnetization_sub_le (k₀ : κ) (σ : ι → ℤˣ)
   rw [hsum] at key
   rw [hdiff, norm_smul, Real.norm_eq_abs]
   have hN0 : 0 ≤ N := Nat.cast_nonneg _
-  rw [← sq_le_sq₀ (by positivity) (by positivity), mul_pow, mul_pow, inv_pow, Real.sq_sqrt hN0,
-    sq_abs, inv_pow]
+  refine (sq_le_sq₀ (by positivity) (by positivity)).1 ?_
+  simp only [mul_pow, inv_pow, sq_abs, Real.sq_sqrt hN0]
   rcases hN0.eq_or_lt with h0 | hpos
   · simp [← h0]
   · calc (N ^ 2)⁻¹ * ‖∑ i, ((σ i : ℤ) : ℝ) • w i‖ ^ 2 ≤ (N ^ 2)⁻¹ * (N * ‖X - Y‖ ^ 2) := by
@@ -316,8 +316,9 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
   have hE : Real.exp (-(u ^ 2 / (16 * (L : ℝ) ^ 2))) =
       Real.exp (-(N * u ^ 2 / (16 * (1281 * B) * β ^ 2))) := by
     congr 2
-    change u ^ 2 / (16 * (β * R * (Real.sqrt N)⁻¹) ^ 2) = _
-    rw [mul_pow, mul_pow, inv_pow, Real.sq_sqrt hNpos.le, hR, Real.sq_sqrt (by positivity)]
+    have hR2 : R ^ 2 = 1281 * B := by rw [hR, Real.sq_sqrt (by positivity)]
+    have hL : (L : ℝ) = β * R * (Real.sqrt N)⁻¹ := rfl
+    simp only [hL, mul_pow, inv_pow, Real.sq_sqrt hNpos.le, hR2]
     field_simp
   rw [hE]
   set c := P.real {ω | WithLp.toLp 2

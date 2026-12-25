@@ -215,8 +215,10 @@ theorem abs_integral_entry_mul_integral_pi_sub_le [Finite κ] (i₀ : ι) (k : �
         ∫ u, B (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ)| ≤
         c * ∫ u, C (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ)) →
       |∫ a, A a ∂Q - ∫ a, B a ∂Q| ≤ c * ∫ a, C a ∂Q := fun A B C c hc => by
-    rw [← hQ A, ← hQ B, ← hQ C, ← integral_sub .of_finite .of_finite, ← integral_const_mul]
-    exact abs_integral_le_integral_abs.trans (integral_mono .of_finite .of_finite hc)
+    have h := abs_integral_le_integral_abs.trans
+      (integral_mono (μ := Q) .of_finite .of_finite hc)
+    rw [integral_sub .of_finite .of_finite, integral_const_mul] at h
+    simpa only [hQ A, hQ B, hQ C] using h
   refine red _ _ _ _ fun a => ?_
   obtain ⟨V, hV⟩ := hG a
   simp only [hV, hopfieldMagnetization_sub_entry_update, hΨu]

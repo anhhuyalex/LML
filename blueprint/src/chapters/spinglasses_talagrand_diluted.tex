@@ -919,7 +919,7 @@ any counts.
 
 \begin{lemma}[Algebra of the swaps]\label{lem:sg-tal:diluted-swap-algebra}
   \lean{SpinGlasses.piecewise_swap_apply_of_ne, SpinGlasses.piecewise_swap_piecewise_swap,
-    SpinGlasses.piecewise_swap_insert, SpinGlasses.piecewise_swap_update,
+    Finset.piecewise_insert, SpinGlasses.piecewise_swap_update,
     SpinGlasses.piecewise_swap_union, SpinGlasses.measurable_piecewise_swap,
     SpinGlasses.piEquivPiSubtypeProd_symm_piecewise_swap_fst,
     SpinGlasses.piEquivPiSubtypeProd_symm_swap_snd}
@@ -1034,10 +1034,10 @@ Let $|\theta(t;\cdot)|\le S(t)$, and put
 $S_{\mathrm{tot}}=\sum_C\sum_{k<r_C}S(t_{C,k})$ and $S_j=\sum_{C\ni j}\sum_{k<r_C}S(t_{C,k})$ for a
 site $j$. Let $\mathcal E=\exp\big(\sum_{\ell\in R}-H(\sigma^\ell)\big)$.
 \begin{enumerate}
-\item (Pointwise.) For a set $S$ of sites and $j\notin S$,
+\item (Pointwise.) For a set $S$ of sites and a site $j$,
   $\big|\mathcal E(T_S\sigma)-\mathcal E(T_{S\cup\{j\}}\sigma)\big|\le
   4S_j\,e^{4S_{\mathrm{tot}}}\,\mathcal E(\sigma)$.
-\item (Cavity average.) Let $A$ be a set of sites, $S$ a set of sites outside $A$ and $j\notin S$
+\item (Cavity average.) Let $A$ be a set of sites, $S$ a set of sites outside $A$ and $j$ a site
   outside $A$. Let $f,f'$ be measurable with $|f'|\le Qf$, $f'\circ T_S=f'$ and
   $f'\circ T_{S\cup\{j\}}=f'$, and let $f(\rho,\cdot)$ be integrable. Then
   \[
@@ -1048,6 +1048,7 @@ site $j$. Let $\mathcal E=\exp\big(\sum_{\ell\in R}-H(\sigma^\ell)\big)$.
 Neither bound depends on the number of replicas. In the Lean statement of (2), $f'$ takes values in a
 real normed space, $|\cdot|$ is its norm, $f'$ is strongly measurable and measurability of $f$ is not
 assumed beyond the integrability of $f(\rho,\cdot)$; for $\mathbb R$ this is the statement above.
+For $j\in S$ the left-hand sides are zero; the book has $j\notin S$.
 \end{lemma}
 
 \begin{proof}
@@ -2256,7 +2257,7 @@ the right-hand side to the book's $p(\gamma,\mu)$.
 
 \begin{theorem}[Theorem~6.5.1 in the interpolation presentation]\label{thm:sg-tal:diluted-franz-leone-formal}
   \lean{MeasureTheory.Measure.map_infinitePi_infinitePi_of_inj, SpinGlasses.siteFreeEnergy,
-    SpinGlasses.log_sum_exp_cloudEnergy_eq_sum, SpinGlasses.abs_log_sum_exp_range_le,
+    SpinGlasses.log_sum_exp_cloudEnergy_eq_sum,
     SpinGlasses.integrable_log_sum_exp_range, SpinGlasses.abs_integral_log_sum_exp_range_le,
     SpinGlasses.integral_log_sum_exp_cloudEnergy_zero, SpinGlasses.franzLeone_free_energy_le}
   \leanok
@@ -2296,6 +2297,7 @@ Theorem~\ref{thm:sg-tal:diluted-franz-leone-model} gives the statement for that 
   \lean{MeasureTheory.Measure.map_pi_prod_infinitePi_curry,
     MeasureTheory.integral_abs_log_sum_exp_cloudEnergy_le,
     MeasureTheory.integrable_log_sum_exp_cloudEnergy_prod, SpinGlasses.map_cloud_clauses_eq,
+    MeasureTheory.Measure.map_pi_prod_infinitePi_curry_of_injective,
     SpinGlasses.cloudEnergy_eq_dilutedEnergy, SpinGlasses.integral_log_sum_exp_cloudEnergy_one_eq,
     SpinGlasses.franzLeone_diluted_free_energy_le}
   \leanok
@@ -2315,10 +2317,10 @@ $l\binom{N-1}{p-1}=\gamma\ge0$. Under the hypotheses of Theorem~\ref{thm:sg-tal:
   \leanok
 The cloud of Theorem~\ref{thm:sg-tal:diluted-franz-leone-formal} at $t=1$ has site counts $\mathrm{Po}(0)$, hence zero almost surely, so its energy
 is \texttt{dilutedEnergy} of the pairs $(n_{\mathrm{inl}\,I},(\tau_{(\mathrm{inl}\,I,j)})_j)$. The law of these pairs is
-$\bigotimes_I(\mathrm{Po}(l)\otimes\nu^{\otimes\mathbb N})$: the counts are the left factor of the sum-type product
-(\texttt{measurePreserving\_sumPiEquivProdPi}), the marks are the restriction of an i.i.d.\ family along the injection
+$\bigotimes_I(\mathrm{Po}(l)\otimes\nu^{\otimes\mathbb N})$: the counts are the restriction of an independent family along the injection $I\mapsto\mathrm{inl}\,I$,
+the marks are the restriction of an i.i.d.\ family along the injection
 $(I,j)\mapsto(\mathrm{inl}\,I,j)$, and an independent pair of counts and an i.i.d.\ array regroups into the product of the laws
-$\mu\otimes\nu^{\otimes\mathbb N}$ (\texttt{map\_pi\_prod\_infinitePi\_curry}, by currying the array). The iterated integral over counts and marks is the
+$\mu\otimes\nu^{\otimes\mathbb N}$, by currying the array (\texttt{map\_pi\_prod\_infinitePi\_curry\_of\_injective}). The iterated integral over counts and marks is the
 integral for the product measure because $\log Z$ is integrable for it (\texttt{integrable\_log\_sum\_exp\_cloudEnergy\_prod}).
 \end{proof}
 
@@ -4699,7 +4701,7 @@ twice with the cost that is $0$ on the graph of the restriction and $\infty$ els
 
 \begin{lemma}[The law of the magnetizations $v_\ell$ of the removed sites]\label{lem:sg-tal:replica-symmetric-law-v}
   \lean{SpinGlasses.map_pi_clauses_split, SpinGlasses.map_tilted_dilutedEnergy_eq_spinLaw,
-    SpinGlasses.abs_integral_units_le_one, SpinGlasses.abs_integral_tilted_dilutedEnergy_le_one,
+    MeasureTheory.abs_integral_units_cast_le, SpinGlasses.abs_integral_tilted_dilutedEnergy_le_one,
     SpinGlasses.map_pi_clauses_cavityRatio_eq}
   \leanok
   \uses{lem:sg-tal:replica-symmetric-spin-law, lem:sg-tal:replica-symmetric-cavity-ratio}

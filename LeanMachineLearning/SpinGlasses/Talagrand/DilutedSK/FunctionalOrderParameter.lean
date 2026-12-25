@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HypercubeExpRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
@@ -290,9 +291,9 @@ theorem mul_natCast_mul_lintegral_ofReal_eq {Sθ : T → ℝ} (hS0 : ∀ t, 0 �
     (γ : ℝ≥0) (hint : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν) :
     (γ : ℝ≥0∞) * q * ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν =
       ENNReal.ofReal (2 * γ * q * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) := by
-  rw [lintegral_ofReal_two_mul_exp_eq hS0 ν hint, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ γ),
-    ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ γ * q)]
+  have hγ : (γ : ℝ≥0∞) * q = ENNReal.ofReal (γ * q) := by
+    rw [ENNReal.ofReal_mul γ.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_natCast]
+  rw [lintegral_ofReal_two_mul_exp_eq hS0 ν hint, hγ, ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   ring
 
@@ -377,29 +378,15 @@ theorem transportCost_dilutedFieldOperator_poisson_le {θ : T → (Fin (q + 1) �
     (γ δ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     transportCost (fun z => edist z.1 z.2) (dilutedFieldOperator θ ν γ μ)
       (dilutedFieldOperator θ ν (γ + δ) μ) ≤ 2 * δ := by
-  have hmp : MeasurePreserving (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) => ω.1.2)
-      (((poissonMeasure γ).prod (poissonMeasure δ)).prod
-        ((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)))
-      (poissonMeasure δ) :=
-    (measurePreserving_snd (μ := poissonMeasure γ) (ν := poissonMeasure δ)).comp
-      (measurePreserving_fst (μ := (poissonMeasure γ).prod (poissonMeasure δ))
-        (ν := (Measure.infinitePi fun _ : ℕ => ν).prod
-          (Measure.infinitePi fun _ : ℕ × ℕ => μ)))
-  refine (transportCost_dilutedFieldOperator_add_le_lintegral hθm ν γ δ μ hμ
-    (fun ω => ({0}ᶜ : Set ℕ).indicator (fun _ => (2 : ℝ≥0∞)) ω.1.2) ?_).trans ?_
-  · intro ω hω
-    by_cases h0 : ω.1.2 = 0
-    · simp [h0]
-    · rw [Set.indicator_of_mem (by simpa using h0), edist_dist, Real.dist_eq]
-      have h1 := abs_dilutedCavityField_le_one (θ := θ) ω.1.1 ω.2.1 (X := ω.2.2)
-        fun i => abs_le.2 (hω i)
-      have h2 := abs_dilutedCavityField_le_one (θ := θ) (ω.1.1 + ω.1.2) ω.2.1 (X := ω.2.2)
-        fun i => abs_le.2 (hω i)
-      refine (ENNReal.ofReal_le_ofReal ((abs_sub _ _).trans (add_le_add h1 h2))).trans_eq ?_
-      rw [one_add_one_eq_two, ENNReal.ofReal_ofNat]
-  · rw [hmp.lintegral_comp (f := fun n : ℕ => ({0}ᶜ : Set ℕ).indicator (fun _ => (2 : ℝ≥0∞)) n)
-      Measurable.of_discrete, lintegral_indicator_const (MeasurableSet.of_discrete)]
-    exact mul_le_mul' le_rfl (poissonMeasure_ne_zero_le δ)
+  have hm := measurable_dilutedCavityField_comp hθm (g := fun x : ℝ => x) measurable_id
+  refine transportCost_map_poissonMeasure_prod_le _ _ γ δ hm.aemeasurable hm.aemeasurable ?_
+  filter_upwards [Measure.ae_forall_mem_prod_prod_infinitePi (ι := ℕ × ℕ) (poissonMeasure γ)
+    (Measure.infinitePi fun _ : ℕ => ν) μ measurableSet_Icc hμ] with z hz n m _
+  have h (r : ℕ) := abs_dilutedCavityField_le_one (θ := θ) r z.2.1 (X := z.2.2)
+    fun i => abs_le.2 (hz i)
+  rw [edist_dist, Real.dist_eq]
+  refine (ENNReal.ofReal_le_ofReal ((abs_sub _ _).trans (add_le_add (h _) (h _)))).trans_eq ?_
+  rw [one_add_one_eq_two, ENNReal.ofReal_ofNat]
 
 /-- **Lemma 6.3.4, abstract form.** Let `μ` be a fixed point of `T_γ` and `μ'` a fixed point of
 `T_{γ + δ}`, both probability measures concentrated on `[-1, 1]`, and let `γ` satisfy (6.52). If the

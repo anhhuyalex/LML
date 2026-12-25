@@ -200,12 +200,6 @@ theorem hasDerivAt_regularBethe (hJ : 0 < J) (hd : 1 ≤ d) {h : ℝ → ℝ}
     ring
   simp [hstat]
 
-/-- `cosh x (1 + tanh x) = exp x`, in logarithmic form. -/
-private theorem log_cosh_add_log_one_add_tanh (x : ℝ) : log (cosh x) + log (1 + tanh x) = x := by
-  have h : 1 + tanh x = exp x / cosh x := by
-    rw [tanh_eq_sinh_div_cosh, ← cosh_add_sinh, add_div, div_self (cosh_pos x).ne']
-  rw [h, log_div (exp_pos x).ne' (cosh_pos x).ne', log_exp, add_sub_cancel]
-
 /-- **The Bethe free entropy at large field**: along cavity fields `h B ≥ B`,
 `Φ(B, h B) - B → d J / 2`, the energy per vertex of the configuration with all spins up. -/
 theorem tendsto_regularBethe_sub_atTop (hJ : 0 ≤ J) (hd : 0 ≤ d) {h : ℝ → ℝ}

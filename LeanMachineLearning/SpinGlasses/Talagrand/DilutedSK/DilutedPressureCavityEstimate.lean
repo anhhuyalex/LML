@@ -115,8 +115,7 @@ theorem abs_dilutedPressure_cavity_sub_le {θ : T → (Fin (q + 1) → ℤˣ) �
     rw [hγm, hcardι]; push_cast; congr 1 <;> ring
   rw [hratio, dilutedPressure_eq_fin θ ν _ hcard, hcard, hcardι] at hid
   have hrate : ((γ : ℝ) / (((M + 1 - 1).choose (q + 1 - 1) : ℕ) : ℝ)).toNNReal = lam := by
-    rw [Nat.add_sub_cancel, Nat.add_sub_cancel, ← hlamγ, mul_div_cancel_right₀ _ hCpos.ne',
-      Real.toNNReal_coe]
+    simp only [Nat.add_sub_cancel, (div_eq_iff hCpos.ne').2 hlamγ.symm, Real.toNNReal_coe]
   rw [hrate] at hid
   rw [integral_congr_ae (ae_of_all _ fun ω =>
     log_cavity_sum_eq_log_integral_cavityObservable (q + 1) θ a ω)] at hid

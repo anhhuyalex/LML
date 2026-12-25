@@ -137,7 +137,6 @@ theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : Meas
           Fintype.card ι * (ξ ^ 2 * m ^ 4) / 3317760 -
             Fintype.card κ * Real.log (1 + 3317760 * ρ / (ξ * m))} ≤
       Real.exp (-(Fintype.card ι * (ξ ^ 2 * m ^ 4) / 3317760)) := by
-  classical
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set M : ℝ := (Fintype.card κ : ℝ) with hMdef
   have hN0 : 0 ≤ N := Nat.cast_nonneg _

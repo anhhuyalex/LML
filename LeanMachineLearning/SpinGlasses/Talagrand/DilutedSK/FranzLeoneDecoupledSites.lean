@@ -63,10 +63,8 @@ theorem log_sum_exp_cloudEnergy_eq_sum (g : Λc ⊕ ι → T → (ι → S) → 
     simp only [cloudEnergy, Fintype.sum_sum_type, hn, range_zero, sum_empty, sum_const_zero,
       zero_add, hg]
   simp_rw [hE, Real.exp_sum]
-  have h := Finset.prod_univ_sum (fun _ : ι => (univ : Finset S)) fun i s =>
-    ∏ j ∈ range (n (Sum.inr i)), exp (u (τ (Sum.inr i, j)) s)
-  rw [Fintype.piFinset_univ] at h
-  rw [← h, Real.log_prod]
+  rw [← Fintype.prod_sum fun i s => ∏ j ∈ range (n (Sum.inr i)), exp (u (τ (Sum.inr i, j)) s),
+    Real.log_prod]
   intro i _
   exact (sum_pos (fun s _ => prod_pos fun j _ => exp_pos _) univ_nonempty).ne'
 
@@ -75,31 +73,17 @@ section OneSite
 variable (ν : Measure T) [IsProbabilityMeasure ν] (u : T → S → ℝ)
   (hum : ∀ s, Measurable fun x => u x s) (hu : Integrable (fun x => ∑ s, |u x s|) ν)
 
-omit [MeasurableSpace T] [IsProbabilityMeasure ν] in
-/-- One-site partition function of the first `r` field terms. -/
-theorem abs_log_sum_exp_range_le (r : ℕ) (y : ℕ → T) :
-    |log (∑ s, exp (∑ j ∈ range r, u (y j) s))| ≤
-      log (Fintype.card S) + ∑ j ∈ range r, ∑ s, |u (y j) s| :=
-  abs_log_sum_exp_le_of_forall _ fun s =>
-    (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ =>
-      single_le_sum (f := fun s' => |u (y j) s'|) (fun _ _ => abs_nonneg _) (mem_univ s))
-
 include hum hu in
 /-- For fixed `r` the one-site log-partition function is integrable in the marks. -/
 theorem integrable_log_sum_exp_range (r : ℕ) :
     Integrable (fun y : ℕ → T => log (∑ s, exp (∑ j ∈ range r, u (y j) s)))
       (Measure.infinitePi fun _ : ℕ => ν) := by
-  have hcoord : ∀ j : ℕ, Integrable (fun y : ℕ → T => ∑ s, |u (y j) s|)
-      (Measure.infinitePi fun _ : ℕ => ν) := fun j =>
-    (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) j).integrable_comp_of_integrable hu
-  have hg : Integrable (fun y : ℕ → T => log (Fintype.card S) +
-      ∑ j ∈ range r, ∑ s, |u (y j) s|) (Measure.infinitePi fun _ : ℕ => ν) :=
-    (integrable_const _).add (integrable_finsetSum _ fun j _ => hcoord j)
-  refine Integrable.mono' hg ?_ (ae_of_all _ fun y => ?_)
-  · exact (Real.measurable_log.comp (Finset.measurable_sum _ fun s _ =>
-      Real.measurable_exp.comp (Finset.measurable_sum _ fun j _ =>
-        (hum s).comp (measurable_pi_apply j)))).aestronglyMeasurable
-  · rw [Real.norm_eq_abs]; exact abs_log_sum_exp_range_le u r y
+  have h := integrable_log_sum_exp_cloudEnergy (Λ := Unit)
+    (ε := fun (_ : Unit) (j : ℕ) (y : ℕ → T) (s : S) => u (y j) s)
+    (fun _ j s => (hum s).comp (measurable_pi_apply j)) (Measure.infinitePi fun _ : ℕ => ν)
+    (fun _ j => (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) j).integrable_comp_of_integrable
+      hu) (fun _ => r)
+  simpa only [cloudEnergy, univ_unique, sum_singleton] using h
 
 include hum hu in
 /-- The expected one-site log-partition function for `r` terms grows at most linearly in
@@ -107,29 +91,14 @@ include hum hu in
 theorem abs_integral_log_sum_exp_range_le (r : ℕ) :
     |∫ y, log (∑ s, exp (∑ j ∈ range r, u (y j) s)) ∂Measure.infinitePi (fun _ : ℕ => ν)| ≤
       log (Fintype.card S) + r * ∫ x, ∑ s, |u x s| ∂ν := by
-  have hcoord : ∀ j : ℕ, Integrable (fun y : ℕ → T => ∑ s, |u (y j) s|)
-      (Measure.infinitePi fun _ : ℕ => ν) := fun j =>
-    (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) j).integrable_comp_of_integrable hu
-  have hint : Integrable (fun y : ℕ → T => log (Fintype.card S) +
-      ∑ j ∈ range r, ∑ s, |u (y j) s|) (Measure.infinitePi fun _ : ℕ => ν) :=
-    (integrable_const (log (Fintype.card S))).add
-      (integrable_finsetSum (range r) fun j _ => hcoord j)
-  refine (abs_integral_le_integral_abs).trans ?_
-  refine (integral_mono (integrable_log_sum_exp_range ν u hum hu r).abs hint fun y =>
-    abs_log_sum_exp_range_le u r y).trans ?_
-  rw [integral_add (integrable_const _) (integrable_finsetSum _ fun j _ => hcoord j),
-    integral_finsetSum _ fun j _ => hcoord j]
-  simp only [integral_const, probReal_univ, one_smul]
-  refine add_le_add le_rfl (le_of_eq ?_)
-  have : ∀ j : ℕ, ∫ y : ℕ → T, ∑ s, |u (y j) s| ∂Measure.infinitePi (fun _ : ℕ => ν) =
-      ∫ x, ∑ s, |u x s| ∂ν := fun j => by
-    have h := integral_map (μ := Measure.infinitePi fun _ : ℕ => ν)
-      (measurable_pi_apply j).aemeasurable
-      (f := fun x => ∑ s, |u x s|) (Finset.measurable_sum _ fun s _ =>
-        continuous_abs.measurable.comp (hum s)).aestronglyMeasurable
-    rw [Measure.infinitePi_map_eval] at h
-    exact h.symm
-  simp [this]
+  have hj (j : ℕ) := measurePreserving_eval_infinitePi (fun _ : ℕ => ν) j
+  have h := abs_integral_log_sum_exp_cloudEnergy_le (Λ := Unit)
+    (ε := fun (_ : Unit) (j : ℕ) (y : ℕ → T) (s : S) => u (y j) s)
+    (fun _ j s => (hum s).comp (measurable_pi_apply j)) (Measure.infinitePi fun _ : ℕ => ν)
+    (fun _ j => (hj j).integrable_comp_of_integrable hu) (M := fun _ => ∫ x, ∑ s, |u x s| ∂ν)
+    (fun _ j => ((hj j).integral_comp_of_aestronglyMeasurable hu.aestronglyMeasurable).le)
+    (fun _ => r)
+  simpa only [cloudEnergy, univ_unique, sum_singleton] using h
 
 include hum hu in
 /-- The one-site free energy for `r` field terms is integrable in the Poisson number `r`. -/

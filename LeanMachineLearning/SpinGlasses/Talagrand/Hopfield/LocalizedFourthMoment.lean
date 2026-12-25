@@ -296,10 +296,10 @@ theorem integral_integral_pow_four_sub_mean_localizedGibbs_le [Nonempty ι]
         (two_mul D).symm))
     hmean hδ0 hδ (by rwa [← mul_assoc 2 2 D, (by norm_num : (2 : ℝ) * 2 = 4)])
   refine (integral_mono .of_finite .of_finite hsplit).trans ?_
-  rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const_mul,
-    integral_add .of_finite .of_finite, integral_indicator_const _ S.toFinite.measurableSet]
-  refine add_le_add (mul_le_mul_of_nonneg_left (add_le_add (by simp) ?_) (by norm_num))
-    (mul_le_mul_of_nonneg_left key (by norm_num))
-  exact (mul_comm _ _).trans_le (mul_le_mul_of_nonneg_left hδ (by positivity))
+  rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const_mul]
+  refine add_le_add (mul_le_mul_of_nonneg_left ((integral_add .of_finite .of_finite).trans_le
+    (add_le_add (by simp) ?_)) (by norm_num)) (mul_le_mul_of_nonneg_left key (by norm_num))
+  exact ((integral_indicator_const _ S.toFinite.measurableSet).trans (mul_comm _ _)).trans_le
+    (mul_le_mul_of_nonneg_left hδ (by positivity))
 
 end SpinGlasses

@@ -25,67 +25,60 @@ open Filter Topology
 
 variable {K : Type*} [NormedField K] {z p : K}
 
+/-- In the coordinate `u = (s - p) / (s - p⁻¹)` the map `s ↦ -(z + s)⁻¹` is `u ↦ p² u`. The point
+`p⁻¹`, where the coordinate is infinite, is not reached from another point. -/
+private theorem div_sub_inv_neg_inv_add (hp : p ^ 2 + z * p + 1 = 0) {s : K} (hz : z + s ≠ 0)
+    (hs : s - p⁻¹ ≠ 0) : -(z + s)⁻¹ - p⁻¹ ≠ 0 ∧
+      (-(z + s)⁻¹ - p) / (-(z + s)⁻¹ - p⁻¹) = p ^ 2 * ((s - p) / (s - p⁻¹)) := by
+  have hp0 : p ≠ 0 := fun h => by simp [h] at hp
+  have hp' : p⁻¹ ^ 2 + z * p⁻¹ + 1 = 0 := by
+    field_simp
+    linear_combination hp
+  have hstep (q : K) (hq : q ^ 2 + z * q + 1 = 0) :
+      -(z + s)⁻¹ - q = -q * (s - q) / (z + s) := by
+    rw [eq_div_iff hz, sub_mul, neg_mul, inv_mul_cancel₀ hz]
+    linear_combination -hq
+  rw [hstep p hp, hstep p⁻¹ hp']
+  exact ⟨div_ne_zero (mul_ne_zero (neg_ne_zero.2 (inv_ne_zero hp0)) hs) hz, by field_simp⟩
+
+/-- Along an orbit of `s ↦ -(z + s)⁻¹` the coordinate `(s - p) / (s - p⁻¹)` is a geometric
+sequence with ratio `p²`. -/
+private theorem div_sub_inv_orbit (hp : p ^ 2 + z * p + 1 = 0) {s : ℕ → K}
+    (hs : ∀ n, s (n + 1) = -(z + s n)⁻¹) (hz : ∀ n, z + s n ≠ 0) (h0 : s 0 - p⁻¹ ≠ 0) (n : ℕ) :
+    s n - p⁻¹ ≠ 0 ∧ (s n - p) / (s n - p⁻¹) = (p ^ 2) ^ n * ((s 0 - p) / (s 0 - p⁻¹)) := by
+  induction n with
+  | zero => exact ⟨h0, by rw [pow_zero, one_mul]⟩
+  | succ n ih =>
+    obtain ⟨h1, h2⟩ := div_sub_inv_neg_inv_add hp (hz n) ih.1
+    rw [hs n]
+    exact ⟨h1, by rw [h2, ih.2, pow_succ' (p ^ 2), mul_assoc]⟩
+
+/-- If the coordinate `(w - p) / (w - p⁻¹)` tends to zero, then `w` tends to `p`. -/
+private theorem tendsto_of_tendsto_div_sub_inv {α : Type*} {l : Filter α} {w : α → K}
+    (h : ∀ᶠ a in l, w a - p⁻¹ ≠ 0)
+    (hu : Tendsto (fun a => (w a - p) / (w a - p⁻¹)) l (𝓝 0)) : Tendsto w l (𝓝 p) := by
+  have hlim : Tendsto (fun a => p + (w a - p) / (w a - p⁻¹) * (p - p⁻¹) /
+      (1 - (w a - p) / (w a - p⁻¹))) l (𝓝 (p + 0 * (p - p⁻¹) / (1 - 0))) :=
+    tendsto_const_nhds.add ((hu.mul_const _).div (tendsto_const_nhds.sub hu) (by simp))
+  rw [zero_mul, zero_div, add_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [h, hu.eventually_ne zero_ne_one] with a h1 h2
+  have h3 : (w a - p) / (w a - p⁻¹) * (w a - p⁻¹) = w a - p := div_mul_cancel₀ _ h1
+  rw [← eq_sub_iff_add_eq', div_eq_iff (sub_ne_zero.2 h2.symm)]
+  linear_combination h3
+
 /-- Orbits of `s ↦ -(z + s)⁻¹` converge to the root `p` of `p² + z p + 1 = 0` with `‖p‖ < 1`. -/
 theorem tendsto_of_eq_neg_inv_add (hp : p ^ 2 + z * p + 1 = 0) (hp1 : ‖p‖ < 1) {s : ℕ → K}
     (hs : ∀ n, s (n + 1) = -(z + s n)⁻¹) (hz : ∀ n, z + s n ≠ 0) (h0 : s 0 ≠ p⁻¹) :
     Tendsto s atTop (𝓝 p) := by
-  have hp0 : p ≠ 0 := fun h => by simp [h] at hp
-  have hne : p ≠ p⁻¹ := fun h => by
-    have h1 : ‖p‖ * ‖p‖ = 1 := by
-      rw [← norm_mul]
-      conv_lhs => arg 1; arg 2; rw [h]
-      rw [mul_inv_cancel₀ hp0, norm_one]
-    nlinarith [norm_nonneg p]
-  have hp' : p⁻¹ ^ 2 + z * p⁻¹ + 1 = 0 := by
-    field_simp
-    linear_combination hp
-  have hstep : ∀ q : K, q ^ 2 + z * q + 1 = 0 → ∀ n,
-      s (n + 1) - q = -q * (s n - q) / (z + s n) := fun q hq n => by
-    have h1 := hz n
-    rw [hs n, eq_div_iff h1, sub_mul, neg_mul, inv_mul_cancel₀ h1]
-    linear_combination -hq
-  have hb : ∀ n, s n - p⁻¹ ≠ 0 := by
-    intro n
-    induction n with
-    | zero => exact sub_ne_zero.2 h0
-    | succ n ih =>
-      rw [hstep p⁻¹ hp' n]
-      exact div_ne_zero (mul_ne_zero (neg_ne_zero.2 (inv_ne_zero hp0)) ih) (hz n)
-  set u : ℕ → K := fun n => (s n - p) / (s n - p⁻¹) with hu
-  have hrec : ∀ n, u (n + 1) = p ^ 2 * u n := fun n => by
-    have h1 := hz n
-    have h2 := hb n
-    simp only [hu]
-    rw [hstep p hp n, hstep p⁻¹ hp' n]
-    field_simp
-  have hpow : ∀ n, u n = (p ^ 2) ^ n * u 0 := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => rw [hrec, ih, pow_succ']; ring
-  have hu0 : Tendsto u atTop (𝓝 0) := by
-    have h2 : ‖p ^ 2‖ < 1 := by
-      rw [norm_pow]
-      exact pow_lt_one₀ (norm_nonneg p) hp1 two_ne_zero
-    have := (tendsto_pow_atTop_nhds_zero_of_norm_lt_one h2).mul_const (u 0)
-    rw [zero_mul] at this
-    exact this.congr fun n => (hpow n).symm
-  have hu1 : ∀ n, 1 - u n ≠ 0 := fun n h => by
-    have h2 := hb n
-    have h3 : u n = 1 := (sub_eq_zero.1 h).symm
-    rw [hu] at h3
-    simp only at h3
-    rw [div_eq_one_iff_eq h2] at h3
-    exact hne (sub_right_inj.1 h3)
-  have hsu : ∀ n, s n = (p - u n * p⁻¹) / (1 - u n) := fun n => by
-    have h2 := hb n
-    rw [eq_div_iff (hu1 n)]
-    have : u n * (s n - p⁻¹) = s n - p := div_mul_cancel₀ _ h2
-    linear_combination -this
-  have hlim : Tendsto (fun n => (p - u n * p⁻¹) / (1 - u n)) atTop (𝓝 ((p - 0 * p⁻¹) / (1 - 0))) :=
-    (tendsto_const_nhds.sub (hu0.mul_const _)).div (tendsto_const_nhds.sub hu0) (by simp)
-  rw [zero_mul, sub_zero, sub_zero, div_one] at hlim
-  exact hlim.congr fun n => (hsu n).symm
+  have horb := div_sub_inv_orbit hp hs hz (sub_ne_zero.2 h0)
+  refine tendsto_of_tendsto_div_sub_inv (.of_forall fun n => (horb n).1) ?_
+  have h2 : ‖p ^ 2‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg p) hp1 two_ne_zero
+  have h := (tendsto_pow_atTop_nhds_zero_of_norm_lt_one h2).mul_const ((s 0 - p) / (s 0 - p⁻¹))
+  rw [zero_mul] at h
+  exact h.congr fun n => (horb n).2.symm
 
 namespace Complex
 
@@ -140,31 +133,45 @@ theorem exists_sq_add_mul_add_one_eq_zero_im_pos {z : ℂ} (hz : 0 < z.im) :
       exact div_pos (neg_pos.2 h) (normSq_pos.2 hp0)
   · exact ⟨p, hp, h⟩
 
+/-- The map `s ↦ -(z + s)⁻¹` sends the closed upper half plane to itself if `0 < Im z`. -/
+private theorem neg_inv_add_im_nonneg {z s : ℂ} (hz : 0 < z.im) (hs : 0 ≤ s.im) :
+    0 ≤ (-(z + s)⁻¹).im := by
+  rw [neg_im, inv_im, neg_div, neg_neg]
+  exact div_nonneg (by rw [add_im]; linarith) (normSq_nonneg _)
+
+/-- The sum of a point of the upper and a point of the closed upper half plane is not zero. -/
+private theorem add_ne_zero_of_im_nonneg {z s : ℂ} (hz : 0 < z.im) (hs : 0 ≤ s.im) :
+    z + s ≠ 0 := fun h => by
+  have := congrArg im h
+  rw [add_im, zero_im] at this
+  linarith
+
 /-- **The cavity recursion converges:** for `0 < Im z`, every orbit of `s ↦ -(z + s)⁻¹` started
 in the closed upper half plane converges to the root of `p² + z p + 1 = 0` with `0 < Im p`. -/
 theorem tendsto_of_eq_neg_inv_add_of_im_pos {z p : ℂ} (hp : p ^ 2 + z * p + 1 = 0)
     (hz : 0 < z.im) (hpim : 0 < p.im) {s : ℕ → ℂ} (hs : ∀ n, s (n + 1) = -(z + s n)⁻¹)
     (h0 : 0 ≤ (s 0).im) : Tendsto s atTop (𝓝 p) := by
   have hp0 : p ≠ 0 := fun h => by simp [h] at hp
-  have him : ∀ n, 0 ≤ (s n).im := by
-    intro n
+  have him (n : ℕ) : 0 ≤ (s n).im := by
     induction n with
     | zero => exact h0
-    | succ n ih =>
-      rw [hs n, neg_im, inv_im, neg_div, neg_neg]
-      exact div_nonneg (by rw [add_im]; linarith) (normSq_nonneg _)
+    | succ n ih => exact hs n ▸ neg_inv_add_im_nonneg hz ih
   refine tendsto_of_eq_neg_inv_add hp
-    (norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim) hs (fun n h => ?_) (fun h => ?_)
-  · have := congrArg im h
-    rw [add_im, zero_im] at this
-    linarith [him n]
-  · rw [h, inv_im] at h0
-    exact absurd h0 (not_le.2 (div_neg_of_neg_of_pos (neg_neg_of_pos hpim) (normSq_pos.2 hp0)))
+    (norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim) hs
+    (fun n => add_ne_zero_of_im_nonneg hz (him n)) (fun h => ?_)
+  rw [h, inv_im] at h0
+  exact absurd h0 (not_le.2 (div_neg_of_neg_of_pos (neg_neg_of_pos hpim) (normSq_pos.2 hp0)))
 
 /-- The inverse of a point of the upper half plane is in the lower half plane. -/
 theorem neg_inv_im_pos {p : ℂ} (hp : 0 < p.im) : 0 < -(p⁻¹).im := by
   rw [inv_im, neg_div, neg_neg]
   exact div_pos hp (normSq_pos.2 fun h => by simp [h] at hp)
+
+/-- The distance of `p⁻¹` to the closed upper half plane is at least `-Im p⁻¹`. -/
+private theorem neg_inv_im_le_norm_sub {p s : ℂ} (hs : 0 ≤ s.im) : -(p⁻¹).im ≤ ‖s - p⁻¹‖ := by
+  refine le_trans ?_ (im_le_norm _)
+  rw [sub_im]
+  linarith
 
 /-- **The root in the upper half plane depends on the coefficient in a Lipschitz way:** if
 `p² + z p + 1 = 0` and `q² + w q + 1 = 0` with `p`, `q` and `z` in the upper half plane, then
@@ -173,10 +180,7 @@ theorem norm_sub_le_of_sq_add_mul_add_one_eq_zero {z w p q : ℂ} (hp : p ^ 2 + 
     (hz : 0 < z.im) (hpim : 0 < p.im) (hq : q ^ 2 + w * q + 1 = 0) (hqim : 0 < q.im) :
     ‖p - q‖ ≤ ‖z - w‖ / (-(q⁻¹).im) := by
   have hq0 : q ≠ 0 := fun h => by simp [h] at hq
-  have hsub : -(q⁻¹).im ≤ ‖p - q⁻¹‖ := by
-    refine le_trans ?_ (im_le_norm _)
-    rw [sub_im]
-    linarith
+  have hsub : -(q⁻¹).im ≤ ‖p - q⁻¹‖ := neg_inv_im_le_norm_sub hpim.le
   have h : (p - q) * (p - q⁻¹) = -((z - w) * p) := by
     field_simp
     linear_combination q * hp - p * hq
@@ -202,14 +206,8 @@ theorem norm_sub_le_mul_norm_add_neg_inv_add {z p s : ℂ} (hp : p ^ 2 + z * p +
     ‖s - p‖ ≤ (1 + ‖p‖ / (-(p⁻¹).im)) * ‖s + (z + s)⁻¹‖ := by
   have hp0 : p ≠ 0 := fun h => by simp [h] at hp
   have hc := neg_inv_im_pos hpim
-  have hsub : -(p⁻¹).im ≤ ‖s - p⁻¹‖ := by
-    refine le_trans ?_ (im_le_norm _)
-    rw [sub_im]
-    linarith
-  have h1 : z + s ≠ 0 := fun h => by
-    have := congrArg im h
-    rw [add_im, zero_im] at this
-    linarith
+  have hsub : -(p⁻¹).im ≤ ‖s - p⁻¹‖ := neg_inv_im_le_norm_sub hs
+  have h1 : z + s ≠ 0 := add_ne_zero_of_im_nonneg hz hs
   have h2 : s - p⁻¹ ≠ 0 := norm_pos_iff.1 (hc.trans_le hsub)
   have hzp : z = -p - p⁻¹ := by
     field_simp
@@ -238,91 +236,34 @@ theorem tendstoUniformlyOn_iterate_neg_inv_add {z p : ℂ} (hp : p ^ 2 + z * p +
     (hz : 0 < z.im) (hpim : 0 < p.im) (B : ℝ) :
     TendstoUniformlyOn (fun n => (fun s => -(z + s)⁻¹)^[n]) (fun _ => p) atTop
       {s : ℂ | 0 ≤ s.im ∧ ‖s‖ ≤ B} := by
-  have hp0 : p ≠ 0 := fun h => by simp [h] at hp
-  have hp1 := norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim
-  have hpinv : (p⁻¹).im < 0 := by
-    rw [inv_im]
-    exact div_neg_of_neg_of_pos (neg_neg_of_pos hpim) (normSq_pos.2 hp0)
-  set f : ℂ → ℂ := fun s => -(z + s)⁻¹
-  have hmaps : ∀ s : ℂ, 0 ≤ s.im → 0 ≤ (f s).im := fun s hs => by
-    simp only [f, neg_im, inv_im, neg_div, neg_neg]
-    exact div_nonneg (by rw [add_im]; linarith) (normSq_nonneg _)
-  have horb : ∀ s : ℂ, 0 ≤ s.im → ∀ n, 0 ≤ (f^[n] s).im := fun s hs n => by
+  have hc0 := neg_inv_im_pos hpim
+  have hsim (s : ℂ) (hs : 0 ≤ s.im) (n : ℕ) : 0 ≤ ((fun s => -(z + s)⁻¹)^[n] s).im := by
     induction n with
     | zero => exact hs
     | succ n ih =>
       rw [Function.iterate_succ_apply']
-      exact hmaps _ ih
-  have hsub : ∀ s : ℂ, 0 ≤ s.im → -(p⁻¹).im ≤ ‖s - p⁻¹‖ := fun s hs => by
-    refine le_trans ?_ (im_le_norm _)
-    rw [sub_im]
-    linarith
-  set c : ℝ := -(p⁻¹).im with hc
-  have hc0 : 0 < c := by simpa [hc] using hpinv
-  set C : ℝ := (B + ‖p‖) / c
-  set u : ℂ → ℂ := fun s => (s - p) / (s - p⁻¹)
-  have hne : ∀ s : ℂ, 0 ≤ s.im → s - p⁻¹ ≠ 0 := fun s hs =>
-    norm_pos_iff.1 (hc0.trans_le (hsub s hs))
-  have hstep : ∀ s : ℂ, 0 ≤ s.im → u (f s) = p ^ 2 * u s := fun s hs => by
-    have h1 : z + s ≠ 0 := fun h => by
-      have := congrArg im h
-      rw [add_im, zero_im] at this
-      linarith
-    have h2 := hne s hs
-    have hstep' : ∀ q : ℂ, q ^ 2 + z * q + 1 = 0 → f s - q = -q * (s - q) / (z + s) :=
-      fun q hq => by
-        simp only [f]
-        rw [eq_div_iff h1, sub_mul, neg_mul, inv_mul_cancel₀ h1]
-        linear_combination -hq
-    have hp' : p⁻¹ ^ 2 + z * p⁻¹ + 1 = 0 := by
-      field_simp
-      linear_combination hp
-    simp only [u]
-    rw [hstep' p hp, hstep' p⁻¹ hp']
-    field_simp
-  have hiter : ∀ s : ℂ, 0 ≤ s.im → ∀ n, u (f^[n] s) = (p ^ 2) ^ n * u s := fun s hs n => by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', hstep _ (horb s hs n), ih, pow_succ']
-      ring
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  have hlim : Tendsto (fun n => (‖p‖ ^ 2) ^ n * C) atTop (𝓝 0) := by
-    have h2 : ‖p‖ ^ 2 < 1 := pow_lt_one₀ (norm_nonneg p) hp1 two_ne_zero
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (sq_nonneg ‖p‖) h2).mul_const C
-  have hsmall : ∀ᶠ n in atTop, (‖p‖ ^ 2) ^ n * C < min (1 / 2) (ε / (2 * (‖p - p⁻¹‖ + 1))) :=
-    hlim.eventually_lt_const (lt_min (by norm_num) (by positivity))
-  filter_upwards [hsmall] with n hn s hs
-  obtain ⟨hsim, hsB⟩ := hs
-  have hu : ‖u (f^[n] s)‖ ≤ (‖p‖ ^ 2) ^ n * C := by
-    rw [hiter s hsim, norm_mul, norm_pow, norm_pow]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    simp only [u, norm_div, C]
-    exact div_le_div₀ (by linarith [norm_nonneg s, norm_nonneg p]) ((norm_sub_le _ _).trans
-      (add_le_add_left hsB _)) hc0 (hsub s hsim)
-  have h12 : ‖u (f^[n] s)‖ < 1 / 2 := hu.trans_lt (hn.trans_le (min_le_left _ _))
-  have hden : (1 / 2 : ℝ) ≤ ‖1 - u (f^[n] s)‖ := by
-    have := norm_sub_norm_le (1 : ℂ) (u (f^[n] s))
-    rw [norm_one] at this
-    linarith
-  have hsolve : f^[n] s - p = u (f^[n] s) * (p - p⁻¹) / (1 - u (f^[n] s)) := by
-    have h2 := hne _ (horb s hsim n)
-    have h3 : u (f^[n] s) * (f^[n] s - p⁻¹) = f^[n] s - p := div_mul_cancel₀ _ h2
-    rw [eq_div_iff (norm_pos_iff.1 (lt_of_lt_of_le (by norm_num) hden))]
-    linear_combination -h3
-  rw [dist_comm, dist_eq_norm, hsolve, norm_div, norm_mul, div_lt_iff₀ (by linarith)]
-  have h13 : ‖u (f^[n] s)‖ < ε / (2 * (‖p - p⁻¹‖ + 1)) :=
-    hu.trans_lt (hn.trans_le (min_le_right _ _))
-  calc ‖u (f^[n] s)‖ * ‖p - p⁻¹‖
-      ≤ ε / (2 * (‖p - p⁻¹‖ + 1)) * ‖p - p⁻¹‖ :=
-        mul_le_mul_of_nonneg_right h13.le (norm_nonneg _)
-    _ < ε / 2 := by
-        rw [div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) two_pos]
-        nlinarith [norm_nonneg (p - p⁻¹)]
-    _ ≤ ε * ‖1 - u (f^[n] s)‖ := by
-        rw [div_eq_mul_one_div]
-        exact mul_le_mul_of_nonneg_left hden hε.le
+      exact neg_inv_add_im_nonneg hz ih
+  have horb (s : ℂ) (hs : 0 ≤ s.im) := div_sub_inv_orbit hp
+    (s := fun n => (fun s => -(z + s)⁻¹)^[n] s) (fun n => Function.iterate_succ_apply' _ n s)
+    (fun n => add_ne_zero_of_im_nonneg hz (hsim s hs n))
+    (norm_pos_iff.1 (hc0.trans_le (neg_inv_im_le_norm_sub hs)))
+  rw [← tendsto_prod_principal_iff]
+  refine tendsto_of_tendsto_div_sub_inv (eventually_prod_principal_iff.2
+    (.of_forall fun n s hs => (horb s hs.1 n).1)) ?_
+  -- the coordinate is at most `‖p‖ ^ (2 n) (B + ‖p‖) / (-Im p⁻¹)`
+  refine squeeze_zero_norm' (a := fun q : ℕ × ℂ => (‖p‖ ^ 2) ^ q.1 * ((B + ‖p‖) / -(p⁻¹).im))
+    (eventually_prod_principal_iff.2 (.of_forall fun n s hs => ?_)) ?_
+  · refine (congrArg norm (horb s hs.1 n).2).trans_le ?_
+    rw [norm_mul, norm_pow, norm_pow, norm_div]
+    refine mul_le_mul_of_nonneg_left (div_le_div₀ ?_ ((norm_sub_le _ _).trans
+      (add_le_add_left hs.2 _)) hc0 (neg_inv_im_le_norm_sub hs.1)) (by positivity)
+    linarith [norm_nonneg s, norm_nonneg p, hs.2]
+  · have h2 : ‖p‖ ^ 2 < 1 := pow_lt_one₀ (norm_nonneg p)
+      (norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim) two_ne_zero
+    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (sq_nonneg ‖p‖) h2).mul_const
+      ((B + ‖p‖) / -(p⁻¹).im)
+    rw [zero_mul] at h
+    exact h.comp tendsto_fst
 
 /-- **The cavity recursion is stable under vanishing errors:** if `Im sₙ ≥ 0` and
 `sₙ₊₁ + (z + sₙ)⁻¹ → 0`, then `sₙ` converges to the root of `p² + z p + 1 = 0` with `0 < Im p`. -/

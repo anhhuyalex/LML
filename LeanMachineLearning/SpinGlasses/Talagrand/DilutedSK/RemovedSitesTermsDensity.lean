@@ -212,8 +212,9 @@ theorem map_removedSitesDensity_fibre_eq (hθm : Measurable (Function.uncurry θ
     rw [hform e he3 p.1 p.2 ℓ]
     simp only [hG, hDm, Function.comp_apply]
     exact (termsDensityField_clip η _ _).symm
-  rw [hF, ← Measure.map_map hGm hDmm, key, hG, map_pi_termsDensityField_group η hθm hθ' lab κ]
-  refine congrArg Measure.pi (funext fun ℓ => ?_)
+  rw [hF, ← Measure.map_map hGm hDmm, key]
+  refine (map_pi_termsDensityField_group η hθm hθ' lab κ).trans
+    (congrArg Measure.pi (funext fun ℓ => ?_))
   rw [card_subtype_label_eq_sum_filter q A d n hn hlab ℓ]
 
 end Fibre

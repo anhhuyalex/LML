@@ -517,32 +517,30 @@ theorem eventually_exp_le_measure_isOpen_of_hasFDerivAt_cgf_dual
     fun _ hi => hi.trans (measure_mono inter_subset_left)
 
 open scoped RealInnerProductSpace in
-private theorem exists_hasFDerivAt_innerSL_of_forall_lt
+private theorem hasFDerivAt_neg_inner_add_const_mul_norm_sq
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (x : H) (ε : ℝ) (t : H) :
+    HasFDerivAt (fun t => -⟪x, t⟫ + ε * ‖t‖ ^ 2) (-(innerSL ℝ x) + ε • (2 • innerSL ℝ t)) t :=
+  (innerSL ℝ x).hasFDerivAt.neg.add ((hasStrictFDerivAt_norm_sq t).hasFDerivAt.const_mul ε)
+
+open scoped RealInnerProductSpace in
+/-- If `⟪k, x⟫ - L k` is bounded above, then `L t - ⟪x, t⟫ + ε ‖t‖²` has a minimum over the set
+where `L` is finite, and the minimum is at most `L 0`. -/
+private theorem exists_isMinOn_toReal_add_neg_inner_add_const_mul_norm_sq
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpace H]
     {L : H → EReal} (hlsc : LowerSemicontinuous L) (hbot : ∀ k, L k ≠ ⊥) (h0 : L 0 ≠ ⊤)
-    (hd : DifferentiableOn ℝ (fun k => (L k).toReal) (interior {k | L k ≠ ⊤}))
-    {x : H} {b : ℝ} (hb : ∀ k, L k ≠ ⊤ → ⟪k, x⟫ - (L k).toReal < b)
-    (hminInterior : ∀ ε > 0, ∀ k, L k ≠ ⊤ →
-      IsMinOn (fun t => (L t).toReal + (-⟪x, t⟫ + ε * ‖t‖ ^ 2)) {t | L t ≠ ⊤} k →
-      k ∈ interior {t | L t ≠ ⊤})
-    {S : Set H} (hS : S ∈ 𝓝 x) :
-    ∃ k y, k ∈ interior {t | L t ≠ ⊤} ∧ y ∈ S ∧
-      HasFDerivAt (fun t => (L t).toReal) (innerSL ℝ y) k ∧ ⟪k, y⟫ - (L k).toReal < b := by
+    {x : H} {b : ℝ} (hb : ∀ k, L k ≠ ⊤ → ⟪k, x⟫ - (L k).toReal < b) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, L k ≠ ⊤ ∧ (L k).toReal + (-⟪x, k⟫ + ε * ‖k‖ ^ 2) ≤ (L 0).toReal ∧
+      IsMinOn (fun t => (L t).toReal + (-⟪x, t⟫ + ε * ‖t‖ ^ 2)) {t | L t ≠ ⊤} k := by
   have hC : 0 < (L 0).toReal + b := by
     have hh := hb 0 h0
     simp at hh
     linarith
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hS
-  let ε := δ ^ 2 / (4 * ((L 0).toReal + b))
-  have hε : 0 < ε := div_pos (sq_pos_of_pos hδ) (by positivity)
   let q (t : H) := -⟪x, t⟫ + ε * ‖t‖ ^ 2
-  have hq (t : H) : HasFDerivAt q (-(innerSL ℝ x) + ε • (2 • innerSL ℝ t)) t :=
-    (innerSL ℝ x).hasFDerivAt.neg.add
-      ((hasStrictFDerivAt_norm_sq t).hasFDerivAt.const_mul ε)
+  have hq : Continuous q := continuous_iff_continuousAt.2 fun t =>
+    (hasFDerivAt_neg_inner_add_const_mul_norm_sq x ε t).continuousAt
   let f (t : H) := L t + (q t : EReal)
   have hfc : LowerSemicontinuous f := hlsc.add'
-    (continuous_coe_real_ereal.comp (continuous_iff_continuousAt.2 fun t =>
-      (hq t).continuousAt)).lowerSemicontinuous
+    (continuous_coe_real_ereal.comp hq).lowerSemicontinuous
     fun _ => EReal.continuousAt_add (.inr (by simp)) (.inr (by simp))
   have hf (t : H) (ht : L t ≠ ⊤) : f t = (((L t).toReal + q t : ℝ) : EReal) := by
     rw [EReal.coe_add, EReal.coe_toReal ht (hbot t)]
@@ -560,24 +558,46 @@ private theorem exists_hasFDerivAt_innerSL_of_forall_lt
     rw [htop] at hmin
     exact EReal.coe_ne_top _ (top_le_iff.1 hmin)
   rw [hf k hkfin, EReal.coe_le_coe_iff] at hmin
-  have hmin' : IsMinOn (fun t => (L t).toReal + q t) {t | L t ≠ ⊤} k := by
-    intro t ht
-    by_cases hRt : t ∈ Metric.closedBall (0 : H) R
-    · have hm := isMinOn_iff.1 hk t hRt
-      rwa [hf k hkfin, hf t ht, EReal.coe_le_coe_iff] at hm
-    · refine hmin.trans ?_
-      have hn : R ≤ ‖t‖ := (not_le.1 (show ¬ ‖t‖ ≤ R by
-        simpa only [Metric.mem_closedBall, dist_zero_right] using hRt)).le
-      have hsq := (sq_le_sq₀ hR₀ (norm_nonneg t)).2 hn
-      rw [hR, div_le_iff₀ hε, mul_comm] at hsq
-      dsimp [q]
-      rw [real_inner_comm t x]
-      linarith [hb t ht]
+  refine ⟨k, hkfin, hmin, fun t ht => ?_⟩
+  by_cases hRt : t ∈ Metric.closedBall (0 : H) R
+  · have hm := isMinOn_iff.1 hk t hRt
+    rwa [hf k hkfin, hf t ht, EReal.coe_le_coe_iff] at hm
+  · refine hmin.trans ?_
+    have hn : R ≤ ‖t‖ := (not_le.1 (show ¬ ‖t‖ ≤ R by
+      simpa only [Metric.mem_closedBall, dist_zero_right] using hRt)).le
+    have hsq := (sq_le_sq₀ hR₀ (norm_nonneg t)).2 hn
+    rw [hR, div_le_iff₀ hε, mul_comm] at hsq
+    dsimp [q]
+    rw [real_inner_comm t x]
+    linarith [hb t ht]
+
+open scoped RealInnerProductSpace in
+private theorem exists_hasFDerivAt_innerSL_of_forall_lt
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpace H]
+    {L : H → EReal} (hlsc : LowerSemicontinuous L) (hbot : ∀ k, L k ≠ ⊥) (h0 : L 0 ≠ ⊤)
+    (hd : DifferentiableOn ℝ (fun k => (L k).toReal) (interior {k | L k ≠ ⊤}))
+    {x : H} {b : ℝ} (hb : ∀ k, L k ≠ ⊤ → ⟪k, x⟫ - (L k).toReal < b)
+    (hminInterior : ∀ ε > 0, ∀ k, L k ≠ ⊤ →
+      IsMinOn (fun t => (L t).toReal + (-⟪x, t⟫ + ε * ‖t‖ ^ 2)) {t | L t ≠ ⊤} k →
+      k ∈ interior {t | L t ≠ ⊤})
+    {S : Set H} (hS : S ∈ 𝓝 x) :
+    ∃ k y, k ∈ interior {t | L t ≠ ⊤} ∧ y ∈ S ∧
+      HasFDerivAt (fun t => (L t).toReal) (innerSL ℝ y) k ∧ ⟪k, y⟫ - (L k).toReal < b := by
+  have hC : 0 < (L 0).toReal + b := by
+    have hh := hb 0 h0
+    rw [inner_zero_left] at hh
+    linarith
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hS
+  let ε := δ ^ 2 / (4 * ((L 0).toReal + b))
+  have hε : 0 < ε := div_pos (sq_pos_of_pos hδ) (by positivity)
+  obtain ⟨k, hkfin, hmin, hmin'⟩ :=
+    exists_isMinOn_toReal_add_neg_inner_add_const_mul_norm_sq hlsc hbot h0 hb hε
   have hki := hminInterior ε hε k hkfin hmin'
   have hn := isOpen_interior.mem_nhds hki
   have hd' := ((hd k hki).differentiableAt hn).hasFDerivAt
   have hminLocal := hmin'.isLocalMinOn.isLocalMin (mem_of_superset hn interior_subset)
-  have hzero := hminLocal.hasFDerivAt_eq_zero (hd'.add (hq k))
+  have hzero := hminLocal.hasFDerivAt_eq_zero
+    (hd'.add (hasFDerivAt_neg_inner_add_const_mul_norm_sq x ε k))
   let y := x - (2 * ε) • k
   have hdy : HasFDerivAt (fun t => (L t).toReal) (innerSL ℝ y) k := by
     have he : fderiv ℝ (fun t => (L t).toReal) k = innerSL ℝ y := by
@@ -589,7 +609,6 @@ private theorem exists_hasFDerivAt_innerSL_of_forall_lt
       ring
     exact he ▸ hd'
   have hquad : ε * ‖k‖ ^ 2 < (L 0).toReal + b := by
-    dsimp [q] at hmin
     rw [real_inner_comm k x] at hmin
     linarith [hb k hkfin]
   refine ⟨k, y, hki, hball ?_, hdy, ?_⟩
@@ -603,6 +622,27 @@ private theorem exists_hasFDerivAt_innerSL_of_forall_lt
   · dsimp only [y]
     rw [inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
     linarith [hb k hkfin, mul_nonneg (show 0 ≤ 2 * ε by positivity) (sq_nonneg ‖k‖)]
+
+omit [MeasurableSpace X] in
+private theorem hasFDerivAt_apply_symm_of_comp_equiv_dual
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (e : X ≃L[ℝ] H)
+    {p : H ≃L[ℝ] (X →L[ℝ] ℝ)} (hp : ∀ t z, p t z = inner ℝ t (e z)) {F : (X →L[ℝ] ℝ) → ℝ}
+    {t y : H} (h : HasFDerivAt (fun u => F (p u)) (innerSL ℝ y) t) :
+    HasFDerivAt F (ContinuousLinearMap.apply ℝ ℝ (e.symm y)) (p t) := by
+  have he : (innerSL ℝ y).comp p.symm.toContinuousLinearMap =
+      ContinuousLinearMap.apply ℝ ℝ (e.symm y) := by
+    ext u
+    obtain ⟨v, rfl⟩ := p.surjective u
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearMap.apply_apply, hp,
+      ContinuousLinearEquiv.apply_symm_apply, innerSL_apply_apply, real_inner_comm y v]
+  have h' : HasFDerivAt (fun u => F (p u)) (innerSL ℝ y) (p.symm (p t)) := by
+    rwa [ContinuousLinearEquiv.symm_apply_apply]
+  have hh := h'.comp (p t) p.symm.toContinuousLinearMap.hasFDerivAt
+  rw [he] at hh
+  convert hh using 1
+  ext u
+  simp
 
 private theorem eventually_exp_le_measure_isOpen_of_isMinOn_mem_interior_cgf_dual
     [FiniteDimensional ℝ X] [OpensMeasurableSpace X] {L : (X →L[ℝ] ℝ) → EReal}
@@ -640,8 +680,7 @@ private theorem eventually_exp_le_measure_isOpen_of_isMinOn_mem_interior_cgf_dua
     let g (u : X →L[ℝ] ℝ) := -inner ℝ (e x) (p.symm u) + ε * ‖p.symm u‖ ^ 2
     have hg : DifferentiableAt ℝ g (p t) := by
       have hq : Differentiable ℝ (fun v : H => -inner ℝ (e x) v + ε * ‖v‖ ^ 2) :=
-        fun v => ((innerSL ℝ (e x)).hasFDerivAt.neg.add
-          ((hasStrictFDerivAt_norm_sq v).hasFDerivAt.const_mul ε)).differentiableAt
+        fun v => (hasFDerivAt_neg_inner_add_const_mul_norm_sq (e x) ε v).differentiableAt
       exact (hq.comp p.symm.differentiable) (p t)
     refine hminInterior ht hg fun u hu => ?_
     have h := isMinOn_iff.1 hm (p.symm u) (by simpa using hu)
@@ -657,22 +696,7 @@ private theorem eventually_exp_le_measure_isOpen_of_isMinOn_mem_interior_cgf_dua
     change t ∈ p ⁻¹' interior {t | L t ≠ ⊤}
     rwa [hI]
   have htn := isOpen_interior.mem_nhds hti
-  have htd : HasFDerivAt (fun u => (L u).toReal) (ContinuousLinearMap.apply ℝ ℝ (e.symm y))
-      (p t) := by
-    have he : (innerSL ℝ y).comp p.symm.toContinuousLinearMap =
-        ContinuousLinearMap.apply ℝ ℝ (e.symm y) := by
-      ext u
-      obtain ⟨v, rfl⟩ := p.surjective u
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearMap.apply_apply, hp,
-        ContinuousLinearEquiv.apply_symm_apply, innerSL_apply_apply, real_inner_comm y v]
-    have hty' : HasFDerivAt (fun u : H => (L (p u)).toReal) (innerSL ℝ y) (p.symm (p t)) := by
-      simpa only [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply] using hty
-    have hh := hty'.comp (p t) p.symm.toContinuousLinearMap.hasFDerivAt
-    rw [he] at hh
-    convert hh using 1
-    ext u
-    simp
+  have htd := hasFDerivAt_apply_symm_of_comp_equiv_dual e hp (F := fun u => (L u).toReal) hty
   have hfin : ∀ᶠ i in l, IsFiniteMeasure (μ i) := (hint 0 h0).mono fun i hi =>
     (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hi)
   exact eventually_exp_le_measure_isOpen_of_hasFDerivAt_cgf_dual ha hfin hne

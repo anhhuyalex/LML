@@ -146,8 +146,7 @@ theorem decoupledAverage_prod_pow {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ}
       ∏ j, (∫ τ : ι → ℝ, f j s (τ (i s)) ∂dilutedGibbs p θ w ω) ^ m j)
   rw [decoupledAverage]
   simp_rw [hi]
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Finset.prod_univ_sum,
-    Fintype.piFinset_univ]
+  rw [← Finset.pow_card_mul_prod, Finset.card_univ, Fintype.prod_sum]
 
 /-- **The core step of Theorem 6.7.8 in terms of the coupled and the decoupled average.** -/
 theorem exists_abs_coupledAverage_sub_decoupledAverage_prod_pow_le {p : ℕ} (hp : 1 ≤ p)

@@ -225,8 +225,8 @@ theorem measureReal_pivot_mem_eq_of_equiv [Finite ι] [Finite κ] (k₀ : κ)
     ext a
     simp only [Set.mem_ofPred_eq, Set.mem_preimage]
     rw [hcomm]
-  change P.real {ω | (fun p => ζ p ω) ∈ T ⁻¹' E} = _
-  rw [h1, h2, hc]
+  refine h1.trans ?_
+  rw [h2, hc]
   exact (measurePreserving_pi_uniformOn_univ_equiv T).measureReal_preimage
     (MeasurableSet.of_discrete.nullMeasurableSet)
 

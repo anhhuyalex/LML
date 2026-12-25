@@ -14,12 +14,16 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 `|log z| ≤ (z ^ a + z ^ (-a)) / a` for `z ≥ 0` and `a > 0`. It is the standard way to see that
 `log T` is integrable as soon as both `T ^ a` and `T ^ (-a)` are.
 Two further facts serve to compare powers of the system size: `√(x ^ m) = x ^ (m / 2)`, and
-`K / a ^ e ≤ c ^ e K / b ^ e` when `b ≤ c a`.
+`K / a ^ e ≤ c ^ e K / b ^ e` when `b ≤ c a`. For natural powers, `exp (n log x) = x ^ n`.
 -/
 
 @[expose] public section
 
 namespace Real
+
+/-- `exp (n log x) = x ^ n` for `x > 0` and a natural number `n`. -/
+theorem exp_natCast_mul_log {x : ℝ} (hx : 0 < x) (n : ℕ) : exp (n * log x) = x ^ n := by
+  rw [exp_natCast_mul, exp_log hx]
 
 /-- `|log z| ≤ (z ^ a + z ^ (-a)) / a` for `z ≥ 0`, `a > 0` (both sides vanish at `z = 0`). -/
 theorem abs_log_le_rpow_add_rpow_neg {z a : ℝ} (hz : 0 ≤ z) (ha : 0 < a) :

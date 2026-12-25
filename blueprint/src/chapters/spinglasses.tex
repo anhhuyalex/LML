@@ -6645,19 +6645,25 @@ equality of laws holds for almost every $d$ and is integrated over $d$.
 
 \begin{lemma}[Homogeneity of $\mu_\zeta$]\label{lem:sg:pd-homogeneity}
   \lean{ProbabilityTheory.zetaPoissonMeasure_map_mul,
-        ProbabilityTheory.zetaPoissonMeasure_Ioi}
+        ProbabilityTheory.zetaPoissonMeasure_Ioi,
+        MeasureTheory.Measure.ext_of_Ioi_of_lt,
+        ProbabilityTheory.eq_smul_zetaPoissonMeasure_of_Ioi}
   \leanok
 \pansource{(2.20)}
 For $\zeta>0$ and $c>0$ the image of $\mu_\zeta$ under $u\mapsto uc$ is $c^\zeta\mu_\zeta$. For $s>0$,
-$\mu_\zeta((s,\infty))=s^{-\zeta}$.
+$\mu_\zeta((s,\infty))=s^{-\zeta}$. Conversely, a measure $\mu$ on $(0,\infty)$ with
+$\mu((s,\infty))=a\,s^{-\zeta}$ for all $s>0$ and a finite constant $a\ge0$ is $a\,\mu_\zeta$.
 \end{lemma}
 
 \begin{proof}
   \leanok
-For a measurable $A\subseteq(0,\infty)$ substitute $z=uc$:
-\[\mu_\zeta\{u:uc\in A\}=\int_0^\infty\mathbf 1\{uc\in A\}\,\zeta u^{-1-\zeta}\,du
-=c^{\zeta}\int_0^\infty\mathbf 1\{z\in A\}\,\zeta z^{-1-\zeta}\,dz=c^\zeta\mu_\zeta(A).\]
-The second claim is $\int_s^\infty\zeta x^{-1-\zeta}\,dx=s^{-\zeta}$.
+The second claim is $\int_s^\infty\zeta x^{-1-\zeta}\,dx=s^{-\zeta}$. For the third claim fix $s>0$. The
+restrictions of $\mu$ and $a\,\mu_\zeta$ to $(s,\infty)$ are finite measures with the same mass on every
+$(t,\infty)$. These intervals generate the Borel sets and are stable under intersection, so the restrictions are
+equal. Let $s\downarrow0$. For the first claim, the image of $\mu_\zeta$ under $u\mapsto uc$ is carried by
+$(0,\infty)$, and its mass above $s$ is
+\[\mu_\zeta\{u:uc>s\}=\mu_\zeta((s/c,\infty))=(s/c)^{-\zeta}=c^\zeta s^{-\zeta}.\]
+Apply the third claim with $a=c^\zeta$.
 \end{proof}
 
 \begin{definition}[The law of the mark under the density $X^\zeta/\mathbb EX^\zeta$]\label{def:sg:pd-tilt}
@@ -8443,12 +8449,12 @@ $x\mapsto x^e$ is $\mu_{\zeta/e}$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:sg:ranked-poisson, thm:sg:pd-weights}
-(1) For measurable $A\subseteq(0,\infty)$ substitute $y=x^e$, $dy=e\,x^{e-1}dx$:
+  \uses{lem:sg:pd-homogeneity, thm:sg:ranked-poisson, thm:sg:pd-weights}
+(1) For $s>0$ the mass of the image above $s$ is
 \[
- \int_A\frac{\zeta}{e}\,y^{-1-\zeta/e}\,dy=\int_{\{x^e\in A\}}\frac{\zeta}{e}\,x^{-e-\zeta}\,e\,x^{e-1}\,dx
- =\int_{\{x^e\in A\}}\zeta x^{-1-\zeta}\,dx=\mu_\zeta(x:x^e\in A).
+ \mu_\zeta\{x:x^e>s\}=\mu_\zeta((s^{1/e},\infty))=(s^{1/e})^{-\zeta}=s^{-\zeta/e},
 \]
+and the tails determine the measure by Lemma~\ref{lem:sg:pd-homogeneity}.
 (2) The points $u_n^e$ form the image of a Poisson process, which is a Poisson process with mean measure $\mu_{\zeta/e}$ by (1). Since $x\mapsto x^e$ is increasing, they are in
 decreasing order. Apply Theorem~\ref{thm:sg:ranked-poisson}.
 \end{proof}

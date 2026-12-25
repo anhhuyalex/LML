@@ -104,19 +104,6 @@ theorem integral_integral_tilted_prod_le {S₁ S₂ C K : ℝ}
     (integrable_const K) fun b => ?_).trans_eq (by simp))
   simpa only [hK'] using hK z₂ b
 
-omit [IsProbabilityMeasure ν] in
-/-- For a split energy the replica average of an observable of the second block is its average for
-the energy of the second block. -/
-private theorem integral_pi_tilted_prod_add_comp_snd [SigmaFinite ν] {I : Type*} [Fintype I]
-    {e₁ : A → ℝ} (he₁ : Measurable e₁) {S₁ : ℝ} (he₁b : ∀ a, |e₁ a| ≤ S₁) (e₂ : B → ℝ)
-    (g : (I → B) → ℝ) :
-    ∫ σ : I → A × B, g (fun i => (σ i).2)
-        ∂(Measure.pi fun _ : I => (μ.prod ν).tilted fun p => e₁ p.1 + e₂ p.2) =
-      ∫ τ, g τ ∂(Measure.pi fun _ : I => ν.tilted e₂) := by
-  have : IsProbabilityMeasure (μ.tilted e₁) := isProbabilityMeasure_tilted_of_ae_le (C := S₁)
-    he₁.aemeasurable (ae_of_all _ fun a => (le_abs_self _).trans (he₁b a))
-  simpa using integral_pi_tilted_prod_add_mul (ι := I) (μ := μ) (ν := ν) e₁ e₂ (fun _ => (1 : ℝ)) g
-
 /-- **Quenched replica averages under a bounded perturbation of a split energy.** The energy is
 `E₁ z₁ a + E₂ z₂ b + δ z₁ z₂ a b` with `|δ| ≤ S`; an observable `G z₂ (b-replicas)` bounded by
 `Aobs` that sees only the second block has a quenched `I`-replica average within
@@ -143,13 +130,15 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
   have hEm : Measurable fun q : (Z₁ × Z₂) × (A × B) => E₁ q.1.1 q.2.1 + E₂ q.1.2 q.2.2 :=
     (hE₁.comp (by fun_prop : Measurable fun q : (Z₁ × Z₂) × (A × B) => (q.1.1, q.2.1))).add
       (hE₂.comp (by fun_prop : Measurable fun q : (Z₁ × Z₂) × (A × B) => (q.1.2, q.2.2)))
+  have hprob (z₁ : Z₁) : IsProbabilityMeasure (μ.tilted (E₁ z₁)) :=
+    isProbabilityMeasure_tilted_of_ae_le (hE₁.comp measurable_prodMk_left).aemeasurable
+      (ae_of_all _ fun a => (abs_le.1 (hE₁b z₁ a)).2)
   have hGm : Measurable fun p : (Z₁ × Z₂) × (I → A × B) => G p.1.2 (fun i => (p.2 i).2) :=
     hG.comp (f := fun p : (Z₁ × Z₂) × (I → A × B) => (p.1.2, fun i => (p.2 i).2)) (by fun_prop)
   have hexp (z : Z₁ × Z₂) :
       Integrable (fun p : A × B => Real.exp (E₁ z.1 p.1 + E₂ z.2 p.2)) (μ.prod ν) :=
-    integrable_exp_of_ae_le (C := S₁ + S₂) (hEm.comp measurable_prodMk_left).aemeasurable
-      (ae_of_all _ fun p => (le_abs_self _).trans
-        ((abs_add_le _ _).trans (add_le_add (hE₁b _ _) (hE₂b _ _))))
+    integrable_exp_of_ae_le (hEm.comp measurable_prodMk_left).aemeasurable (ae_of_all _ fun p =>
+      add_le_add (abs_le.1 (hE₁b _ _)).2 (abs_le.1 (hE₂b _ _)).2)
   -- the perturbed Gibbs law is a tilt of the unperturbed one
   have hpw (z : Z₁ × Z₂) :
       |∫ σ : I → A × B, G z.2 (fun i => (σ i).2) ∂(Measure.pi fun _ : I => (μ.prod ν).tilted
@@ -166,8 +155,8 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
       (hGm.comp (measurable_prodMk_left (x := z))) (fun σ => hGb _ _) hl
     rwa [tilted_tilted (hexp z)] at h
   -- without the perturbation the first block integrates out
-  have hfac (z : Z₁ × Z₂) := integral_pi_tilted_prod_add_comp_snd (μ := μ) (ν := ν)
-    (e₁ := E₁ z.1) (hE₁.comp measurable_prodMk_left) (hE₁b _) (E₂ z.2) (G z.2)
+  have hfac (z : Z₁ × Z₂) := integral_pi_tilted_prod_add_comp_snd (μ := μ) (ν := ν) (E₁ z.1)
+    (E₂ z.2) (G z.2)
   have hQi := integrable_integral_pi_tilted (μ := μ.prod ν) (P := η₁.prod η₂)
     (E := fun z x => E₁ z.1 x.1 + E₂ z.2 x.2 + δ z.1 z.2 x.1 x.2)
     (G := fun z σ => G z.2 fun i => (σ i).2) (hEm.add hδ) hGm fun z σ => hGb _ _
@@ -178,9 +167,8 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
     (E := fun z x => E₁ z.1 x.1 + E₂ z.2 x.2) (Y := fun z x => δ z.1 z.2 x.1 x.2 ^ 2)
     hEm (hδ.pow_const 2) (M := S ^ 2) fun z x => by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hδb _ _ _ _) 2
-  have h2 := integral_fun_snd (μ := η₁) (ν := η₂)
+  have h2 := integral_prod_fun_snd_of_isProbabilityMeasure η₁ η₂
     fun z₂ => ∫ τ, G z₂ τ ∂(Measure.pi fun _ : I => ν.tilted (E₂ z₂))
-  rw [probReal_univ, one_smul] at h2
   simp_rw [← h2, ← hfac]
   rw [← integral_sub hQi hQ'i]
   refine (abs_integral_le_integral_abs.trans (integral_mono (hQi.sub hQ'i).abs

@@ -207,10 +207,10 @@ theorem integrable_exp_and_sum_exp_eq_integral (η : ι → E) {β : ℝ} (hβ :
     (hopfield_gibbs_conv_gaussian_eq_withDensity η hβ hN h)
   have hprob : IsProbabilityMeasure ((stdGaussian E).map
       (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g)) := inferInstance
-  rw [Measure.conv, Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ,
-    ← Set.univ_prod_univ, Measure.prod_prod, withDensity_apply _ MeasurableSet.univ,
-    Measure.restrict_univ] at hmain
-  simp only [measure_univ, mul_one] at hmain
+  rw [Measure.conv, Measure.map_apply (by fun_prop) MeasurableSet.univ,
+    withDensity_apply _ MeasurableSet.univ] at hmain
+  simp only [Set.preimage_univ, ← Set.univ_prod_univ, Measure.prod_prod, Measure.restrict_univ,
+    measure_univ, mul_one] at hmain
   have hU : ((∑ σ : ι → ℤˣ, ENNReal.ofReal (w σ) •
       Measure.dirac ((Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i)) : Measure E)
       Set.univ = ∑ σ, ENNReal.ofReal (w σ) := by simp
@@ -345,9 +345,10 @@ theorem measureReal_hopfield_gibbs_map_conv_gaussian (η : ι → E) {β : ℝ} 
   have hint := (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1
   have hI0 := integral_exp_pos hint
   rw [measureReal_def, hopfield_gibbs_map_conv_gaussian_eq_withDensity η hβ hN h,
-    withDensity_apply _ hA, ← integral_eq_lintegral_of_nonneg_ae
-      (ae_of_all _ fun z => div_nonneg (Real.exp_pos _).le hI0.le)
-      ((hint.div_const _).aestronglyMeasurable.restrict), integral_div]
+    withDensity_apply _ hA, ← integral_div]
+  exact (integral_eq_lintegral_of_nonneg_ae
+    (ae_of_all _ fun z => div_nonneg (Real.exp_pos _).le hI0.le)
+    (hint.div_const _).aestronglyMeasurable.restrict).symm
 
 omit [DecidableEq ι] in
 /-- The smoothed Hopfield Gibbs mass of a measurable set is at most one. -/

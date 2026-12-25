@@ -667,7 +667,7 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
     fun _ => subset_map_filter_exists_mem_clause {i}
   have hstep (v) (hv : v ∈ J) (ρ) :=
     abs_integral_mul_exp_dilutedEnergy_piecewise_swap_sub_le p hθm' rc tc hθ {i} η
-      (S := {x ∈ J | x < v}) (j := v) (by simp) a b hf'm hf' (hf'J _ (filter_subset _ _))
+      {x ∈ J | x < v} v a b hf'm hf' (hf'J _ (filter_subset _ _))
       (hf'J _ (insert_subset hv (filter_subset _ _))) ρ
       ((integrable_const M).mono' (hfm.comp ((MeasurableEquiv.measurable _).comp
         measurable_prodMk_left)).aestronglyMeasurable (ae_of_all _ fun τ =>

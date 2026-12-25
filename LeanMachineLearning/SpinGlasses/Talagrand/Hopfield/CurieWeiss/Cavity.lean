@@ -142,13 +142,7 @@ theorem sum_exp_curieWeiss_succ_div (β h : ℝ) (N : ℕ) :
   simp only [smul_eq_mul]
   rw [mul_sum, sum_div]
   refine sum_congr rfl fun ρ _ => ?_
-  have := key ρ
-  change 2 * (Real.exp (A ρ) * Real.cosh (L ρ)) / (∑ b, Real.exp (E b)) =
-    Real.exp (E ρ) / (∑ b, Real.exp (E b)) * (Real.exp (β * (1 - N / (N + 1)) / 2) *
-      Real.exp (-(β * (N / (N + 1)) * (M ρ / N) ^ 2 / 2)) *
-      (2 * Real.cosh (β * (N / (N + 1)) * (M ρ / N) + h)))
-  rw [mul_left_comm, this]
-  ring
+  linear_combination (∑ b, Real.exp (E b))⁻¹ * key ρ
 
 /-- **Law of large numbers for functions of the magnetization.** Let `G` be continuous on
 `[-1, 1]` and equal to `c` at every maximizer of `φ t = β t² / 2 + h t + binEntropy ((1 + t) / 2)`,
@@ -163,7 +157,6 @@ theorem tendsto_integral_comp_magnetization {β h c : ℝ} {G : ℝ → ℝ} {Gn
     Tendsto (fun N : ℕ => ∫ ρ : Fin N → ℤˣ, Gn N ((∑ i, ((ρ i : ℤ) : ℝ)) / N)
       ∂(Measure.count.tilted fun ρ =>
         β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((ρ i : ℤ) : ℝ))) atTop (𝓝 c) := by
-  classical
   set μ : ∀ N : ℕ, Measure (Fin N → ℤˣ) := fun N => Measure.count.tilted fun ρ =>
     β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((ρ i : ℤ) : ℝ) with hμ
   have : ∀ N, IsProbabilityMeasure (μ N) := fun N => isProbabilityMeasure_tilted .of_finite
@@ -208,7 +201,7 @@ theorem tendsto_integral_comp_magnetization {β h c : ℝ} {G : ℝ → ℝ} {Gn
   rw [dist_comm, Real.dist_eq] at h1
   have h2 := abs_sub_le (Gn N ((∑ i, ((ρ i : ℤ) : ℝ)) / N))
     (G ((∑ i, ((ρ i : ℤ) : ℝ)) / N)) c
-  change ε ≤ |Gn N ((∑ i, ((ρ i : ℤ) : ℝ)) / N) - c| at hρ
+  rw [Set.mem_ofPred_eq, Real.norm_eq_abs] at hρ
   linarith
 
 /-- **The cavity computation of the free entropy** (Krzakala--Zdeborová, Chapter 1, (1.22),
@@ -245,13 +238,12 @@ theorem tendsto_log_sum_exp_curieWeiss_succ_sub (β h : ℝ) :
       rw [← htanh, sub_self] at hval
       have hΦt : Φ = β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) :=
         (hmax.isGreatest_image ht).csSup_eq
-      change F 1 t = Real.exp Φ
-      rw [hΦt, hval, show Real.log 2 + (Real.log (Real.cosh (β * t + h)) - β * t ^ 2 / 2) +
-          β * 0 ^ 2 / 2 = Real.log 2 + Real.log (Real.cosh (β * t + h)) +
-          -(β * t ^ 2 / 2) by ring, Real.exp_add, Real.exp_add, Real.exp_log two_pos,
-        Real.exp_log (Real.cosh_pos _)]
-      simp only [hF, sub_self, mul_zero, zero_div, Real.exp_zero, one_mul, mul_one]
-      ring
+      have hF1 : F 1 t = Real.exp (Real.log 2 + Real.log (Real.cosh (β * t + h)) +
+          -(β * t ^ 2 / 2)) := by
+        simp only [hF, Real.exp_add, Real.exp_log two_pos, Real.exp_log (Real.cosh_pos _), sub_self,
+          mul_zero, zero_div, Real.exp_zero, one_mul, mul_one]
+        ring
+      exact hF1.trans (congrArg Real.exp (by rw [hΦt, hval]; ring))
   have hlog := hlim.log (Real.exp_pos Φ).ne'
   rw [Real.log_exp] at hlog
   refine hlog.congr fun N => ?_

@@ -126,7 +126,7 @@ theorem integral_integral_cloud_eq_card_mul_dilutedPressure (ν : Measure T)
       Fintype.card ι * dilutedPressure ι p θ ν s := by
   have hN : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   set C : ℝ := ((Fintype.card ι - 1).choose (p - 1) : ℝ) with hC
-  rw [dilutedPressure, ← mul_assoc, mul_inv_cancel₀ hN, one_mul, ← hC]
+  rw [dilutedPressure, mul_inv_cancel_left₀ hN, ← hC]
   have hm : ((0 : ℝ) + s * C⁻¹).toNNReal = (s / C).toNNReal := by rw [zero_add, div_eq_mul_inv]
   simp only [hm]
   exact Measure.integral_integral_infinitePi_curry (I := {I : Finset ι // I.card = p})

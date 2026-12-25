@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Covariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternNoiseEquations
 
@@ -111,7 +112,7 @@ private theorem sq_mul_integral_magnetization_sub_entry_pow_le (i₀ : ι) (k : 
     set m := mag[a; σ, k]
     set e := ((a (i₀, k) : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / n with he
     have h2 : e ^ 2 = 1 / n ^ 2 := by
-      rw [he, div_pow, mul_pow, Int.units_cast_sq, Int.units_cast_sq, one_mul]
+      simp only [he, div_pow, mul_pow, Int.units_cast_sq, one_mul]
     have h3 : 1 / n ^ 2 ≤ 1 := by
       rw [div_le_one (by positivity)]; exact one_le_pow₀ hN1
     have h1 : e ^ 4 ≤ 1 / n ^ 2 := by
@@ -328,8 +329,8 @@ private theorem integral_sq_sum_mean_mul_sub_le [Finite ι] [Finite κ] [IsFinit
   beta_reduce
   refine le_trans (le_of_eq ?_) (pow_integral_le_integral_pow_of_even even_two (P := G a)
     (f := fun σ => ∑ k ∈ K, f a k σ * f a k τ - r) .of_finite)
-  rw [integral_sub .of_finite .of_finite, integral_finsetSum _ fun _ _ => .of_finite,
-    integral_const, probReal_univ, one_smul]
+  rw [integral_sub_const_of_isProbabilityMeasure _ _ _ .of_finite,
+    integral_finsetSum _ fun _ _ => .of_finite]
   simp only [integral_mul_const]
 
 section Equations

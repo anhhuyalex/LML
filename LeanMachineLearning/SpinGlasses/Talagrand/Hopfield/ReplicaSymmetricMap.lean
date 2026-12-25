@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 
@@ -75,17 +76,18 @@ theorem abs_sqrt_div_sub_sqrt_div_le {β s₀ s₁ D₀ Q Q' : ℝ} (hβ : 0 ≤
   have hsub : |√Q - √Q'| ≤ 1 / (2 * s₀) * |Q - Q'| := by
     have hid : Q - Q' = (√Q - √Q') * (√Q + √Q') := by
       linear_combination -(Real.sq_sqrt hQ0) + Real.sq_sqrt hQ0'
-    rw [hid, abs_mul, abs_of_pos (by linarith : 0 < √Q + √Q'), one_div, inv_mul_eq_div,
-      le_div_iff₀ (by positivity)]
-    exact mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)
+    have h2 : 2 * s₀ ≤ √Q + √Q' := by linarith
+    rw [hid, abs_mul, abs_of_pos (by linarith : 0 < √Q + √Q')]
+    calc |√Q - √Q'| = 1 / (2 * s₀) * (|√Q - √Q'| * (2 * s₀)) := by field_simp
+      _ ≤ _ := by gcongr
   have hid : √Q / D - √Q' / D' = (√Q - √Q') / D + √Q' * (β * (Q' - Q)) / (D * D') := by
     field_simp
     rw [hDdef, hDdef']
     ring
   rw [hid]
   refine (abs_add_le _ _).trans ?_
-  rw [abs_div, abs_div, abs_mul, abs_mul, abs_of_pos hDp, abs_of_pos (mul_pos hDp hDp'),
-    abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg hβ, abs_sub_comm Q' Q]
+  simp only [abs_div, abs_mul, abs_of_pos hDp, abs_of_pos hDp', abs_of_nonneg (Real.sqrt_nonneg _),
+    abs_of_nonneg hβ, abs_sub_comm Q' Q]
   have e1 : |√Q - √Q'| / D ≤ 1 / (2 * s₀) * |Q - Q'| / D₀ :=
     div_le_div₀ (by positivity) hsub hD₀ hD
   have e2 : √Q' * (β * |Q - Q'|) / (D * D') ≤ s₁ * (β * |Q - Q'|) / (D₀ * D₀) :=
@@ -474,8 +476,7 @@ private theorem integral_one_sub_tanh_sq_le_of_two_le {β h m : ℝ} (hβ : 2 �
     linarith
   have h1 := integral_one_sub_tanh_sq_mul_add_gaussianReal_le ht.1 (by positivity) hx
   refine h1.trans (add_le_add (le_of_eq (by ring_nf)) ?_)
-  rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_log (pow_pos hβ0 12), ← Real.exp_neg,
-    Real.log_pow]
+  rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul_log hβ0, ← Real.exp_neg]
   refine Real.exp_le_exp.2 ?_
   push_cast
   linarith

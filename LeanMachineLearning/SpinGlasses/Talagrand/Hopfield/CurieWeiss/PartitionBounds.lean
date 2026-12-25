@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
 
@@ -50,12 +51,10 @@ theorem sum_exp_sq_add_eq_sqrt_mul_integral_exp {ι : Type u} [Fintype ι] [Deci
   congr 2
   refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
   simp only [smul_eq_mul]
-  have h1 : √(β / N) * √(N * β) = β := by
-    rw [← Real.sqrt_mul hc]
+  have h1 : √(β / N) * (√(N * β) * z) = β * z := by
     have : β / N * (N * β) = β ^ 2 := by field_simp
-    rw [this, Real.sqrt_sq hβ.le]
-  rw [← mul_assoc, h1, ← hNdef, ← Real.exp_log (Real.cosh_pos (β * z + h)), ← Real.exp_natCast_mul,
-    ← Real.exp_add, Real.exp_log (Real.cosh_pos (β * z + h))]
+    rw [← mul_assoc, ← Real.sqrt_mul hc, this, Real.sqrt_sq hβ.le]
+  rw [h1, ← hNdef, ← Real.exp_natCast_mul_log (Real.cosh_pos (β * z + h)), ← Real.exp_add]
   congr 1
   ring
 
@@ -98,8 +97,11 @@ theorem abs_log_sum_exp_sq_add_sub_le_of_quadratic_bound {β h m : ℝ} (hβ : 0
       ring
     rw [hint]
     ring
-  rw [hZ, Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity)
-    hApos.ne', Real.log_exp, Real.log_pow]
+  have hlog : Real.log (2 ^ N * (Real.exp (N * b) * A)) =
+      N * Real.log 2 + (N * b + Real.log A) := by
+    rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) hApos.ne',
+      Real.log_exp, Real.log_pow]
+  rw [hZ, hlog]
   have h1 : 0 ≤ Real.log A := Real.log_nonneg hA1
   have h2 : Real.log A ≤ Real.log U := Real.log_le_log hApos hAU
   rw [show (N : ℝ) * Real.log 2 + (N * b + Real.log A) - N * (Real.log 2 + b) = Real.log A by ring,

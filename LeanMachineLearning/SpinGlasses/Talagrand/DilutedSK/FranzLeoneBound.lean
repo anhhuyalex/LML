@@ -101,28 +101,8 @@ theorem map_cloud_clauses_eq (ν : Measure T) [IsProbabilityMeasure ν] (mean : 
         (Measure.infinitePi fun _ : (C ⊕ ι) × ℕ => ν)).map
       (fun z (I : C) => (z.1 (Sum.inl I), fun j : ℕ => z.2 (Sum.inl I, j))) =
       Measure.pi fun _ : C => (poissonMeasure l).prod (Measure.infinitePi fun _ : ℕ => ν) := by
-  have hinj : Function.Injective fun p : C × ℕ => ((Sum.inl p.1 : C ⊕ ι), p.2) := fun a b h => by
-    have := Prod.mk.inj h
-    exact Prod.ext (Sum.inl_injective this.1) this.2
-  have ha : (Measure.pi fun a : C ⊕ ι => poissonMeasure (mean a)).map
-      (fun n (I : C) => n (Sum.inl I)) = Measure.pi fun _ : C => poissonMeasure l := by
-    have h := (measurePreserving_sumPiEquivProdPi (X := fun _ : C ⊕ ι => ℕ)
-      (fun a : C ⊕ ι => poissonMeasure (mean a))).map_eq
-    have hfst : (fun (n : C ⊕ ι → ℕ) (I : C) => n (Sum.inl I)) =
-        Prod.fst ∘ (MeasurableEquiv.sumPiEquivProdPi (fun _ : C ⊕ ι => ℕ)) := rfl
-    rw [hfst, ← Measure.map_map measurable_fst (MeasurableEquiv.measurable _)]
-    rw [show (MeasurableEquiv.sumPiEquivProdPi (fun _ : C ⊕ ι => ℕ) : (C ⊕ ι → ℕ) → _) = _ from rfl,
-      h, Measure.map_fst_prod]
-    simp [hmean]
-  have hb := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hinj
-  have hfun : (fun (z : (C ⊕ ι → ℕ) × ((C ⊕ ι) × ℕ → T)) (I : C) =>
-      (z.1 (Sum.inl I), fun j : ℕ => z.2 (Sum.inl I, j))) =
-      (fun (w : (C → ℕ) × (C × ℕ → T)) (I : C) => (w.1 I, fun j : ℕ => w.2 (I, j))) ∘
-        Prod.map (fun (n : C ⊕ ι → ℕ) (I : C) => n (Sum.inl I))
-          (fun (τ : (C ⊕ ι) × ℕ → T) (q : C × ℕ) => τ (Sum.inl q.1, q.2)) := rfl
-  rw [hfun, ← Measure.map_map (by fun_prop) (by fun_prop)]
-  rw [← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop), ha, hb]
-  exact Measure.map_pi_prod_infinitePi_curry (poissonMeasure l) ν
+  simpa only [hmean] using Measure.map_pi_prod_infinitePi_curry_of_injective (K := ℕ)
+    (fun a => poissonMeasure (mean a)) ν (Sum.inl_injective (α := C) (β := ι))
 
 
 section Energy

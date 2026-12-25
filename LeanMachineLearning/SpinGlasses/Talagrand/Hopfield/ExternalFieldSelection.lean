@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
@@ -209,8 +210,7 @@ theorem exists_const_measureReal_not_selection_le {β : ℝ} (hβ : 0 < β) {h m
     _ ≤ ∑ _q : κ × ℤˣ, K * Real.exp (-(Fintype.card ι * u ^ 2 / K)) :=
         Finset.sum_le_sum fun q _ => ha q.1 q.2 u hu0 hu1
     _ ≤ _ := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_prod,
-          Fintype.card_units_int]
+        rw [Fintype.sum_const_eq_card_mul, Fintype.card_prod, Fintype.card_units_int]
         have : ((Fintype.card κ * 2 : ℕ) : ℝ) ≤ 2 * Fintype.card ι := by
           push_cast
           have : (Fintype.card κ : ℝ) ≤ Fintype.card ι := by exact_mod_cast hload

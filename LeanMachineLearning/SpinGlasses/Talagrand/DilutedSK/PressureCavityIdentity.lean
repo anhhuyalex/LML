@@ -90,8 +90,8 @@ theorem log_sum_exp_dilutedEnergy_eq_cavity (θ : T → (Fin p → S) → ℝ)
       (exp (Hm ρ) / ∑ ρ', exp (Hm ρ')) * exp (EA (e.symm (ρ, ε))) :=
     sum_pos (fun ε _ => sum_pos (fun ρ _ => mul_pos (div_pos (exp_pos _) hZ) (exp_pos _))
       univ_nonempty) univ_nonempty
-  rw [hsplit, hinner, Real.log_mul hZ.ne' hpos.ne', Real.log_mul (inv_ne_zero hcard.ne')
-    hpos.ne', Real.log_inv]
+  rw [hsplit.trans hinner, Real.log_mul hZ.ne' hpos.ne',
+    Real.log_mul (inv_ne_zero hcard.ne') hpos.ne', Real.log_inv]
   ring
 
 section Integral
@@ -190,11 +190,11 @@ theorem div_choose_removed_site (hp : 0 < p) (hpN : p < Fintype.card ι) (a : ι
   have hcard : Fintype.card {j // j ∉ ({a} : Finset ι)} = Fintype.card ι - 1 := by
     simp [Fintype.card_subtype_compl]
   obtain ⟨n, hn⟩ : ∃ n, Fintype.card ι = n + 2 := ⟨Fintype.card ι - 2, by omega⟩
-  obtain ⟨k, hk⟩ : ∃ k, p = k + 1 := ⟨p - 1, by omega⟩
+  obtain ⟨k, rfl⟩ : ∃ k, p = k + 1 := ⟨p - 1, by omega⟩
   have e1 : n + 2 - 1 - 1 = n := by omega
   have e2 : n + 2 - 1 = n + 1 := by omega
   have hkn : k ≤ n := by omega
-  rw [hcard, hn, hk, e1, e2]
+  rw [hcard, hn, e1, e2]
   have hC : (0 : ℝ) < (n.choose k : ℝ) := by exact_mod_cast Nat.choose_pos hkn
   have hC' : (0 : ℝ) < ((n + 1).choose k : ℝ) := by exact_mod_cast Nat.choose_pos (by omega)
   have h := Nat.cast_choose_mul_succ_eq (R := ℝ) (n := n) (k := k) (by omega)

@@ -84,7 +84,6 @@ omit [Fintype κ] in
 /-- Membership in `C_{k,τ}`, for rewriting. -/
 theorem mem_hopfieldCoordinateSet (η : ι → κ → ℤˣ) (t : ℝ) (k : κ) (τ : ℤˣ) (σ : ι → ℤˣ) :
     σ ∈ hopfieldCoordinateSet η t k τ ↔ t ≤ ((τ : ℤ) : ℝ) * hopfieldMagnetization η σ k := by
-  classical
   simp [hopfieldCoordinateSet]
 
 /-- A coordinate of `v - c eₖ` is at most its norm. -/

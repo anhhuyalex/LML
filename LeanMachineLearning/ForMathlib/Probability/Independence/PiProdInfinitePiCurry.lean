@@ -20,6 +20,8 @@ presented as an `I`-indexed product of the laws `μ ⊗ ν^{⊗K}`, or as the in
 count vector `(n_i)` and the i.i.d. array `(τ_{(i, j)})_{(i, j) ∈ I × K}`.
 `map_pi_prod_infinitePi_curry_general` identifies the two, and `map_pi_prod_infinitePi_curry` is the
 case `K = ℕ` of the diluted model (with `integral_integral_infinitePi_curry`).
+`map_pi_prod_infinitePi_curry_of_injective` is the general form: the counts may have different laws,
+and only the pairs at the places `e i` are kept, for an injective map `e`.
 
 `map_pi_prod_infinitePi_prod_eq` is the form with one more independent variable, for a measurable
 function of all the data. `pi_map_prod_eq_map_prod_pi` writes a product of images of product
@@ -37,6 +39,28 @@ namespace MeasureTheory.Measure
 
 variable {I K A T : Type*} [Fintype I] [MeasurableSpace A] [MeasurableSpace T]
 
+/-- **Counts and marks of a subfamily.** Let the counts `(n_a)` be independent with the laws `μ a`,
+and let the marks `(τ_{(a,j)})` be an independent i.i.d. array of law `ν`. For an injective map `e`,
+the pairs `(n_{e i}, (τ_{(e i,j)})_j)` are independent with the laws `μ (e i) ⊗ ν^{⊗K}`. -/
+theorem map_pi_prod_infinitePi_curry_of_injective {Λ : Type*} [Fintype Λ] (μ : Λ → Measure A)
+    [∀ a, IsProbabilityMeasure (μ a)] (ν : Measure T) [IsProbabilityMeasure ν] {e : I → Λ}
+    (he : Function.Injective e) :
+    ((Measure.pi μ).prod (infinitePi fun _ : Λ × K => ν)).map
+        (fun z (i : I) => (z.1 (e i), fun j : K => z.2 (e i, j))) =
+      Measure.pi fun i : I => (μ (e i)).prod (infinitePi fun _ : K => ν) := by
+  have hinj : Function.Injective (Prod.map e (id : K → K)) := he.prodMap Function.injective_id
+  have hcur : (infinitePi fun _ : Λ × K => ν).map (fun τ (i : I) (j : K) => τ (e i, j)) =
+      Measure.pi fun _ : I => infinitePi fun _ : K => ν := by
+    have h := infinitePi_map_curry (X := T) (ι := I) (κ := K) (fun _ _ => ν)
+    rw [← map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hinj,
+      Measure.map_map (MeasurableEquiv.measurable _) (by fun_prop)] at h
+    exact h.trans (infinitePi_eq_pi _)
+  have h := (measurePreserving_arrowProdEquivProdArrow A (K → T) I (fun i => μ (e i))
+    fun _ => infinitePi fun _ : K => ν).symm.map_eq
+  rw [← pi_map_comp_of_injective μ he, ← hcur, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+    Measure.map_map (MeasurableEquiv.measurable _) (by fun_prop)] at h
+  exact h
+
 /-- **Counts and marks.** The pair of the i.i.d. counts `(n_i)_{i ∈ I}` of law `μ` and the i.i.d.
 array of marks `(τ_{(i,j)})` of law `ν`, regrouped as the family of pairs `(n_i, (τ_{(i,j)})_j)`,
 has the law `⊗_i (μ ⊗ ν^{⊗K})`. -/
@@ -44,24 +68,8 @@ theorem map_pi_prod_infinitePi_curry_general (μ : Measure A) [IsProbabilityMeas
     (ν : Measure T) [IsProbabilityMeasure ν] :
     ((Measure.pi fun _ : I => μ).prod (infinitePi fun _ : I × K => ν)).map
         (fun z (i : I) => (z.1 i, fun j : K => z.2 (i, j))) =
-      Measure.pi fun _ : I => μ.prod (infinitePi fun _ : K => ν) := by
-  have hcur := infinitePi_map_curry (X := T) (ι := I) (κ := K) (fun _ _ => ν)
-  have hpi : (infinitePi fun _ : I => infinitePi fun _ : K => ν) =
-      Measure.pi fun _ : I => infinitePi fun _ : K => ν := infinitePi_eq_pi _
-  rw [hpi] at hcur
-  have hcm : Measurable (MeasurableEquiv.curry I K T) := (MeasurableEquiv.curry I K T).measurable
-  have h1 : ((Measure.pi fun _ : I => μ).prod (infinitePi fun _ : I × K => ν)).map
-      (Prod.map id (MeasurableEquiv.curry I K T)) =
-      (Measure.pi fun _ : I => μ).prod (Measure.pi fun _ : I => infinitePi fun _ : K => ν) := by
-    rw [← Measure.map_prod_map _ _ measurable_id hcm, Measure.map_id, hcur]
-  have h2 := (measurePreserving_arrowProdEquivProdArrow A (K → T) I (fun _ => μ)
-    (fun _ => infinitePi fun _ : K => ν)).symm (MeasurableEquiv.arrowProdEquivProdArrow A (K → T) I)
-  have hfun : (fun (z : (I → A) × (I × K → T)) (i : I) => (z.1 i, fun j : K => z.2 (i, j))) =
-      (MeasurableEquiv.arrowProdEquivProdArrow A (K → T) I).symm ∘
-        Prod.map id (MeasurableEquiv.curry I K T) := by
-    funext z i; rfl
-  rw [hfun, ← Measure.map_map (MeasurableEquiv.measurable _) (measurable_id.prodMap hcm), h1]
-  exact h2.map_eq
+      Measure.pi fun _ : I => μ.prod (infinitePi fun _ : K => ν) :=
+  map_pi_prod_infinitePi_curry_of_injective (fun _ => μ) ν Function.injective_id
 
 /-- **Counts and marks, as a measure preserving map.** This is
 `map_pi_prod_infinitePi_curry_general` together with the measurability of the regrouping. -/

@@ -282,10 +282,9 @@ theorem map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity
   rw [Measure.map_apply hr hS, withDensity_apply _ hS,
     ← ofReal_integral_eq_lintegral_ofReal hF.integrableOn
       (ae_of_all _ fun ε => cavityDensity_nonneg s η _ _ _ ε),
-    ← ENNReal.ofReal_toReal (measure_ne_top _ _), ← measureReal_def,
-    ← integral_indicator_one (hr hS),
-    ← integral_indicator hS]
-  congr 1
+    ← ofReal_measureReal]
+  refine congrArg ENNReal.ofReal ?_
+  rw [← integral_indicator_one (hr hS), ← integral_indicator hS]
   convert h using 1
   · exact integral_congr_ae (ae_of_all _ fun σ => by
       by_cases hσ : (fun i : {i : ι // ¬ i ∉ s} => σ i.val) ∈ S <;> simp [hσ])

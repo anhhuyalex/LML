@@ -302,7 +302,7 @@ theorem measureReal_hopfieldMagnetizationGibbs_away_le {ι E : Type*} {J : Sort*
   have hy' : ‖y‖ ≤ ρ / 2 := by simpa using hy
   have h1 := dist_triangle (A z) (A (z + y)) (c q)
   have h2 : dist (A z) (A (z + y)) ≤ ‖y‖ := by
-    rw [dist_eq_norm, ← map_sub, sub_add_cancel_left, map_neg, norm_neg]
+    rw [map_add, dist_self_add_right]
     exact A.le_of_opNorm_le_of_le hA le_rfl |>.trans_eq (one_mul _)
   linarith [hz q]
 
@@ -407,7 +407,6 @@ theorem exists_const_integral_measureReal_spin_away_le :
   obtain ⟨K, hK0, hK⟩ := hL hm hρ₀ hρm
   refine ⟨K, hK0, ?_⟩
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ β h hβ hh hroot hN hload
-  classical
   have hopen : MeasurableSet {z : EuclideanSpace ℝ κ | ∀ q : κ × ℤˣ, ρ₀ < dist z
       ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} := by
     simp only [Set.ofPred_forall]

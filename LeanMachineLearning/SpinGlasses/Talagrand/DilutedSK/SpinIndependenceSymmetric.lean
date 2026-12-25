@@ -281,9 +281,9 @@ theorem MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le [Finite J] {p :
       decoupledAt p θ w (dilutedDisorder ι p ν lam) U V i := by
     rw [decoupledAverage_eq_sum_decoupledAt,
       Finset.sum_congr rfl fun u _ => hsym.decoupledAt_eq hθjoint lam w hU hV.measurable i u,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fun, nsmul_eq_mul]
-    push_cast
-    rw [inv_pow, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
+      Finset.sum_const, nsmul_eq_mul]
+    push_cast [Finset.card_univ, Fintype.card_fun]
+    rw [inv_pow, inv_mul_cancel_left₀ (by positivity)]
   rw [← coupledAverage_eq_sum_coupledAt] at h1
   rw [← hd]
   rw [← hn] at h1

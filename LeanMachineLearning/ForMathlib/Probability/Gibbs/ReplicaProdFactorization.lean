@@ -283,6 +283,15 @@ theorem integral_pi_tilted_prod_add_comp_fst (E₁ : A → ℝ) (E₂ : B → �
       ∫ a, F a ∂(Measure.pi fun _ : ι => μ.tilted E₁) := by
   simpa using integral_pi_tilted_prod_add_mul (μ := μ) (ν := ν) E₁ E₂ F (fun _ => (1 : 𝕜))
 
+/-- If the tilted first factor is a probability law, a replica observable of the second coordinates
+only sees the tilted second factor. -/
+theorem integral_pi_tilted_prod_add_comp_snd (E₁ : A → ℝ) (E₂ : B → ℝ)
+    [IsProbabilityMeasure (μ.tilted E₁)] (G : (ι → B) → 𝕜) :
+    ∫ σ : ι → A × B, G (fun i => (σ i).2)
+        ∂(Measure.pi fun _ : ι => (μ.prod ν).tilted fun p => E₁ p.1 + E₂ p.2) =
+      ∫ b, G b ∂(Measure.pi fun _ : ι => ν.tilted E₂) := by
+  simpa using integral_pi_tilted_prod_add_mul (μ := μ) (ν := ν) E₁ E₂ (fun _ => (1 : 𝕜)) G
+
 /-- For an additively split energy, the second coordinate of one replica factors out of a replica
 average of an observable of the first coordinates. -/
 theorem integral_pi_tilted_prod_add_snd_mul (E₁ : A → ℝ) (E₂ : B → ℝ)

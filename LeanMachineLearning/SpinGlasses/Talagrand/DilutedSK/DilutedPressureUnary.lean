@@ -82,7 +82,7 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
     (hEval i).integral_comp_of_aestronglyMeasurable
       hG.aestronglyMeasurable
   rw [integral_finsetSum _ fun i _ => hi i]
-  simp_rw [hmean, sum_const, card_univ, nsmul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hN, one_mul]
+  simp only [hmean, sum_const, card_univ, nsmul_eq_mul, inv_mul_cancel_left₀ hN]
 
 /-- The term of (6.105) for `r` unary clauses: there are no cavity spins, so the logarithm of the
 average is the one-site log-partition function minus `log 2`. -/

@@ -247,9 +247,7 @@ theorem integral_count_tilted_add_mul_sign [Finite α] [Nonempty α] (H s : α �
         (1 + (∫ a, s a ∂(Measure.count.tilted H)) * Real.tanh t) := by
   have := Fintype.ofFinite α
   have hct : 0 < Real.cosh t := Real.cosh_pos t
-  have hp : Real.exp t = Real.cosh t * (1 + Real.tanh t) := by
-    rw [Real.tanh_eq_sinh_div_cosh, mul_add, mul_one, mul_div_cancel₀ _ hct.ne',
-      Real.cosh_add_sinh]
+  have hp : Real.exp t = Real.cosh t * (1 + Real.tanh t) := (Real.cosh_mul_one_add_tanh t).symm
   have hm : Real.exp (-t) = Real.cosh t * (1 - Real.tanh t) := by
     rw [Real.tanh_eq_sinh_div_cosh, mul_sub, mul_one, mul_div_cancel₀ _ hct.ne',
       Real.cosh_sub_sinh]

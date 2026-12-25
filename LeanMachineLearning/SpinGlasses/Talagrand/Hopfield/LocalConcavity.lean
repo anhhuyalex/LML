@@ -49,8 +49,7 @@ theorem sum_mul_sq_inner_le_of_pointwise {E ι : Type*} [NormedAddCommGroup E]
         Finset.sum_le_sum fun i _ => h1 i
     _ = d * ∑ i, ⟪η i, v⟫ ^ 2 + e * ∑ i ∈ Finset.univ.filter (fun i => s ≤ |⟪η i, w⟫|),
           ⟪η i, v⟫ ^ 2 := by
-        rw [Finset.sum_add_distrib, Finset.sum_ite, Finset.sum_const_zero, add_zero,
-          Finset.mul_sum, Finset.mul_sum]
+        simp only [Finset.sum_add_distrib, Finset.sum_filter, Finset.mul_sum, mul_ite, mul_zero]
 
 /-- **Concavity on a ball around the pattern direction** (Talagrand, proof of Theorem 4.2.2).
 Let `e` satisfy `⟪η i, e⟫ = 1` for all `i` and let `m` be a root `tanh (β m + h) = m` (not needed
@@ -144,8 +143,7 @@ theorem measureReal_not_concaveOn_closedBall_le {Ω ι κ : Type*} {mΩ : Measur
     ?_ (measure_ne_top _ _)) ?_
   · intro ω hω
     by_contra hnot
-    rw [Set.mem_union, not_or, Set.mem_ofPred_eq, Set.mem_ofPred_eq, not_exists,
-      not_exists] at hnot
+    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_exists] at hnot
     refine hω (concaveOn_closedBall_sum_log_cosh_of_selection
       (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
       (EuclideanSpace.single k₀ (1 : ℝ))

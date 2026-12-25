@@ -72,16 +72,9 @@ theorem abs_integral_le_integral_of_abs_integral_fibre_le {X Y Z : Type*} [Measu
     [SFinite P₁] [SFinite P₀] {Φ : X × Y → Z} (hΦ : MeasurePreserving Φ (P₁.prod P₀) P)
     {h : Z → ℝ} (hh : Integrable h P) {b : X → ℝ} (hb : Integrable b P₁)
     (hfib : ∀ᵐ x ∂P₁, |∫ y, h (Φ (x, y)) ∂P₀| ≤ b x) : |∫ z, h z ∂P| ≤ ∫ x, b x ∂P₁ := by
-  have hint : Integrable (fun w : X × Y => h (Φ w)) (P₁.prod P₀) :=
-    hΦ.integrable_comp_of_integrable hh
-  have hmap : ∫ z, h z ∂P = ∫ w, h (Φ w) ∂(P₁.prod P₀) := by
-    have := integral_map (μ := P₁.prod P₀) hΦ.measurable.aemeasurable
-      (hΦ.map_eq ▸ hh.aestronglyMeasurable : AEStronglyMeasurable h (Measure.map Φ (P₁.prod P₀)))
-    rw [hΦ.map_eq] at this
-    exact this
-  rw [hmap, integral_prod _ hint]
-  refine (abs_integral_le_integral_abs).trans ?_
-  exact integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) hb hfib
+  rw [← hΦ.integral_comp_of_aestronglyMeasurable hh.aestronglyMeasurable]
+  rw [integral_prod (fun w => h (Φ w)) (hΦ.integrable_comp_of_integrable hh)]
+  exact norm_integral_le_of_norm_le (f := fun x => ∫ y, h (Φ (x, y)) ∂P₀) hb hfib
 
 /-- **A function of the clauses meeting `A` only.** If `G` on the disorder of all clauses depends
 on the glued disorder `glueDisorder p A ω₀ ω₁` through `ω₁` only, then its integral is the integral

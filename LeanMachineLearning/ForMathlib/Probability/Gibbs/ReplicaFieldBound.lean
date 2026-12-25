@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 
@@ -273,15 +274,6 @@ private theorem abs_fieldCross_two_fresh_le {A D κ a c w v₁ v₀ u : ℝ} (hw
     hv₀ hu
   rwa [zero_add] at h
 
-/-- The number of ordered pairs of two different replicas. -/
-private theorem cast_card_sigma_erase (R : Type*) [Fintype R] [DecidableEq R] :
-    ((#(univ.sigma fun r : R => univ.erase r) : ℕ) : ℝ) =
-      Fintype.card R * ((Fintype.card R : ℝ) - 1) := by
-  have h (r : R) : ((#(univ.erase r) : ℕ) : ℝ) = (Fintype.card R : ℝ) - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ r), Finset.card_univ,
-      Nat.cast_pred (Fintype.card_pos_iff.2 ⟨r⟩)]
-  simp only [Finset.card_sigma, Nat.cast_sum, h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-
 /-- The pointwise bound on the integrand of `fieldCrossTerm`: the terms with zero, one and two
 fresh replicas, for factors `x`, `y`, `z` at most `A a`, speeds `v` at most `D` and a kernel `u`
 at most `κ c`. -/
@@ -371,7 +363,8 @@ theorem abs_integral_fieldCrossTerm_tilted_le {α Ω R : Type*} [MeasurableSpace
     all_goals simp [i, j, ss, sn]
   have hsum : ∑ x ∈ s, w x = 2 * n * (2 * n + 1) * K := by
     simp only [s, w, Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr, Finset.sum_const,
-      Finset.card_univ, Fintype.card_unit, nsmul_eq_mul, cast_card_sigma_erase, ← hn, Nat.cast_one]
+      Finset.card_univ, Fintype.card_unit, nsmul_eq_mul, Finset.cast_card_sigma_erase, ← hn,
+      Nat.cast_one]
     ring
   simp only [fieldCrossTerm]
   rw [← hsum]

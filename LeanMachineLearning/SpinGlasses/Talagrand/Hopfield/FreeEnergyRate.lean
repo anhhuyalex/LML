@@ -171,9 +171,11 @@ private theorem abs_scaledHopfield_freeEnergy_zero_sub_le [DecidableEq ι] (k₀
   have h1 (ω : Ω) (σ : ι → ℤˣ) := scaledHopfield_energy_zero_eq k₀ (fun i k => ζ (i, k) ω)
     (fun i => hpiv i ω) hN β h σ
   simp only [h1, integral_const, probReal_univ, one_smul]
-  rw [hf, le_div_iff₀ hNr, ← abs_of_pos hNr, ← abs_mul, abs_of_pos hNr, sub_mul,
-    mul_right_comm, inv_mul_cancel₀ hNr.ne', one_mul, mul_comm F]
-  exact hK₀.trans (le_abs_self _)
+  have e (x : ℝ) : (Fintype.card ι : ℝ)⁻¹ * x - f = (x - Fintype.card ι * F) / Fintype.card ι := by
+    rw [hf]
+    field_simp
+  rw [e, abs_div, abs_of_pos hNr]
+  exact div_le_div_of_nonneg_right (hK₀.trans (le_abs_self _)) hNr.le
 
 /-- A bound at `s ≤ 1` from a bound at `0` and a bound `ε (s - 0)` of the increment. -/
 private theorem abs_sub_le_add_of_abs_sub_sub_le {p f p₀ f₀ s ε δ : ℝ} (hε : 0 ≤ ε) (hs1 : s ≤ 1)
@@ -195,7 +197,7 @@ private theorem norm_mul_sub_le_of_abs_sub_le {α β b μ q s ρ ε : ℝ} (hβ 
     rw [mul_comm (2 : ℝ) (_ ^ 2), ← div_div]
     norm_num
     ring
-  rw [e, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  rw [e, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity)]
   exact mul_le_mul (mul_le_of_le_one_right hβ hs1) h (abs_nonneg _) hβ
 
 /-- **The free energy up to `K / N`, uniformly in a scaling of the patterns.** There is a universal

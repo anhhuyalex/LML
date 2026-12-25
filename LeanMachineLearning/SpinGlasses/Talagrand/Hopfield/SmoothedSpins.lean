@@ -65,8 +65,7 @@ private theorem sum_prod_spins_mul_exp [DecidableEq ι] (S : Finset ι) (y : ι 
     · simp [hi, Real.cosh_eq]
       ring
   simp only [h2]
-  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, ← Real.exp_sum, Finset.prod_ite_mem,
-    Finset.univ_inter]
+  simp only [Finset.prod_mul_distrib, ← Real.exp_sum, Finset.prod_ite_mem, Finset.univ_inter]
   simp
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -117,7 +116,8 @@ private theorem gaussian_integral_mul_sum_prod_spins [DecidableEq ι] (η : ι �
         rw [← integral_finsetSum _ fun σ _ => hint σ]
         refine integral_congr_ae (.of_forall fun z => ?_)
         simp only [mul_left_comm _ (Real.exp (-(β * Fintype.card ι / 2) * ‖z‖ ^ 2))]
-        rw [← Finset.mul_sum, sum_prod_spins_mul_exp, sub_eq_neg_add, Real.exp_add, ← neg_mul]
+        rw [← Finset.mul_sum, sum_prod_spins_mul_exp]
+        simp only [sub_eq_neg_add, Real.exp_add, neg_mul]
         ring
     _ = _ := integral_const_mul _ _
 

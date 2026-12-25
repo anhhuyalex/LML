@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeMean
@@ -153,7 +154,7 @@ theorem inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le [DecidableEq ι] (η : ι
       ← Finset.mul_sum, ← Finset.sum_mul]
     have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ β * Fintype.card ι / 2)
     refine (add_le_add_left h2 _).trans (le_of_eq ?_)
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hI, hc]
+    rw [Finset.sum_sub_distrib, Fintype.sum_const_eq_card_mul, hI, hc]
     field_simp
     ring
   have hZ : ∑ σ : ι → ℤˣ, Real.exp (-hopfieldHamiltonian β (fun _ => h) η σ) ≤

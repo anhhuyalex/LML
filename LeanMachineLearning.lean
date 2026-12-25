@@ -3,6 +3,7 @@ module -- shake: keep-all -- deprecated_module: ignore
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BlockProducts
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BoolPi
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSum
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSumCorrelation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinCutoff
@@ -582,6 +583,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrow
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExpandingMap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfFiniteBlocks
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfIoi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteMeasure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteSupportApproximation

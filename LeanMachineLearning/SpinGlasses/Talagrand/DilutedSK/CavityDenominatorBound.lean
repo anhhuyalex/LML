@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SmallDenominato
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteExponentialMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 
 /-!
 # The cavity denominator is not small (Talagrand, Lemma 6.7.10)
@@ -120,12 +121,9 @@ theorem abs_integral_mul_exp_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure 
     Integrable.of_bound (C := 1) (measurable_exp.comp hE).aestronglyMeasurable
       (ae_of_all _ fun ω => by
         rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]; exact exp_le_one_iff.2 (hE0 ω))
-  rw [← integral_const_mul]
-  have := norm_integral_le_of_norm_le (f := fun ω => f ω * exp (E ω)) (hi.const_mul C)
-    (ae_of_all _ fun ω => by
-      rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (exp_pos _)]
-      exact mul_le_mul_of_nonneg_right (hC ω) (exp_pos _).le)
-  simpa using this
+  refine abs_integral_le_const_mul_integral μ hi (ae_of_all _ fun ω => ?_)
+  rw [abs_mul, abs_exp]
+  exact mul_le_mul_of_nonneg_right (hC ω) (exp_pos _).le
 
 end FixedDisorder
 

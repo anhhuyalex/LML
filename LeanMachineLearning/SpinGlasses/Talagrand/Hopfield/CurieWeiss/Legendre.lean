@@ -132,34 +132,29 @@ private theorem curieWeiss_biconjugate_eq_envelope_on_Icc (β : ℝ) {m : ℝ}
 `I₀(m) = sup_{h'} (h' m - Φ(β, h')) + Φ(β, 0)` of the free entropy is the convex envelope of the
 zero-field rate function `I₀*(m)` on `[-1, 1]` (convex, lower semicontinuous, below `I₀*`, and the
 greatest such minorant). -/
-theorem curieWeiss_convexEnvelope_spec (β : ℝ) :
-    let Φ₀ : ℝ := sSup ((fun t : ℝ =>
-      β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)
-    let I₀s : ℝ → ℝ := fun t => Φ₀ - (β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2))
-    let I₀ : ℝ → ℝ := fun m => sSup (Set.range fun h' : ℝ =>
-      h' * m - sSup ((fun t : ℝ =>
-        β * t ^ 2 / 2 + h' * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)) + Φ₀
+theorem curieWeiss_convexEnvelope_spec (β : ℝ) {Φ₀ : ℝ} {I₀s I₀ : ℝ → ℝ}
+    (hΦ₀ : Φ₀ = sSup ((fun t : ℝ =>
+      β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1))
+    (hI₀s : ∀ t, I₀s t = Φ₀ - (β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)))
+    (hI₀ : ∀ m, I₀ m = sSup (Set.range fun h' : ℝ => h' * m - sSup ((fun t : ℝ =>
+      β * t ^ 2 / 2 + h' * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)) + Φ₀) :
     ConvexOn ℝ (Icc (-1 : ℝ) 1) I₀ ∧
       LowerSemicontinuousOn I₀ (Icc (-1 : ℝ) 1) ∧
       (∀ m ∈ Icc (-1 : ℝ) 1, I₀ m ≤ I₀s m) ∧
       (∀ g : ℝ → ℝ, ConvexOn ℝ (Icc (-1 : ℝ) 1) g → LowerSemicontinuousOn g (Icc (-1 : ℝ) 1) →
         (∀ y ∈ Icc (-1 : ℝ) 1, g y ≤ I₀s y) → ∀ m ∈ Icc (-1 : ℝ) 1, g m ≤ I₀ m) := by
-  intro Φ₀ I₀s I₀
-  let env : ℝ → ℝ := fun m => sSup (Set.range fun h' : ℝ =>
-    h' * m - sSup ((fun t : ℝ => h' * t - I₀s t) '' Icc (-1 : ℝ) 1))
+  subst hΦ₀
+  obtain rfl := funext hI₀s
+  obtain rfl := funext hI₀
   obtain ⟨hconv, hlsc, hle, hmax⟩ :=
     convex_envelope_real_spec isClosed_Icc (convex_Icc (-1 : ℝ) 1)
       (curieWeiss_zero_field_rate_bddAbove β)
-  have heqOn : Set.EqOn env I₀ (Icc (-1 : ℝ) 1) :=
+  have heqOn : Set.EqOn _ _ (Icc (-1 : ℝ) 1) :=
     fun m hm => (curieWeiss_biconjugate_eq_envelope_on_Icc β hm).symm
-  refine ⟨hconv.congr heqOn, ?_, fun m hm => ?_, fun g hg_conv hg_lsc hgle m hm => ?_⟩
-  · intro m hm
-    exact LowerSemicontinuousWithinAt.congr_of_eventuallyEq (hlsc m hm) hm
-      (Filter.eventually_of_mem self_mem_nhdsWithin fun y hy => heqOn hy)
-  · rw [← heqOn hm]
-    exact hle m hm
-  · rw [← heqOn hm]
-    exact hmax g hg_conv hg_lsc hgle m hm
+  exact ⟨hconv.congr heqOn, fun m hm => LowerSemicontinuousWithinAt.congr_of_eventuallyEq
+      (hlsc m hm) hm (Filter.eventually_of_mem self_mem_nhdsWithin fun y hy => heqOn hy),
+    fun m hm => (heqOn hm).ge.trans (hle m hm),
+    fun g hg_conv hg_lsc hgle m hm => (hmax g hg_conv hg_lsc hgle m hm).trans_eq (heqOn hm)⟩
 
 /-- At every maximizer (exposed point) `m ∈ [-1, 1]` of `t ↦ β t² / 2 + h' t + binEntropy ((1+t)/2)`
 for some field `h'`, the Legendre biconjugate `I₀(m)` coincides with the true rate `I₀*(m)`. -/
@@ -196,8 +191,7 @@ theorem curieWeiss_convexEnvelope_eq_of_isMaxOn {β h' m : ℝ} (hm : m ∈ Icc 
       linarith
     exact le_csSup hbdd ⟨h', rfl⟩
   refine le_antisymm ?_ ?_
-  · have hle := (curieWeiss_convexEnvelope_spec β).2.2.1 m hm
-    dsimp only at hle
+  · have hle := (curieWeiss_convexEnvelope_spec β rfl (fun _ => rfl) fun _ => rfl).2.2.1 m hm
     rwa [curieWeiss_biconjugate_eq_envelope_on_Icc β hm] at hle
   · dsimp only [I₀s] at hsup_eq hle_env
     linarith [hsup_eq, hle_env]
@@ -263,10 +257,9 @@ theorem curieWeiss_convexEnvelope_zero_lt_rate_of_one_lt {β : ℝ} (hβ : 1 < �
     rw [hΦ]
     refine lt_of_le_of_ne (hmax_m hzero_mem) fun heq => hnot_max fun t ht => ?_
     exact (hmax_m ht).trans_eq heq.symm
-  have hle_m := (curieWeiss_convexEnvelope_spec β).2.2.1 m hm_mem
-  have hle_neg := (curieWeiss_convexEnvelope_spec β).2.2.1 (-m) hneg_mem
-  have hconv := (curieWeiss_convexEnvelope_spec β).1
-  dsimp only at hle_m hle_neg hconv
+  obtain ⟨hconv, -, hle, -⟩ := curieWeiss_convexEnvelope_spec β rfl (fun _ => rfl) fun _ => rfl
+  have hle_m := hle m hm_mem
+  have hle_neg := hle (-m) hneg_mem
   have hmid : (1 / 2 : ℝ) • m + (1 / 2 : ℝ) • (-m) = 0 := by simp [smul_eq_mul]
   have hI₀_0_le := hconv.2 hm_mem hneg_mem (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)

@@ -97,11 +97,10 @@ theorem measurePreserving_rowPerm_map_pivot_array [Finite ι] [Finite κ] (k₀ 
   refine ⟨hS, ext_iff_measureReal_singleton.2 fun x => ?_⟩
   set g : (ι × κ → ℤˣ) → ℝ := Set.indicator {x} 1
   have h := integral_comp_rowPerm_eq_of_pivot k₀ hζ π g
-  rw [← integral_map (f := fun a : ι × κ → ℤˣ => g fun p => a (π p.1, p.2)) hA .of_discrete,
-    ← integral_map (f := g) hA .of_discrete,
-    ← integral_map (f := g) (φ := fun (a : ι × κ → ℤˣ) p => a (π p.1, p.2)) hS.aemeasurable
-      .of_discrete, integral_indicator_one .of_discrete, integral_indicator_one .of_discrete] at h
-  exact h
+  have hg (ν : Measure (ι × κ → ℤˣ)) : ∫ a, g a ∂ν = ν.real {x} :=
+    integral_indicator_one .of_discrete
+  rw [← hg, ← hg, integral_map hS.aemeasurable .of_discrete]
+  exact (integral_map hA .of_discrete).trans (h.trans (integral_map hA .of_discrete).symm)
 
 section RandomMeasure
 
@@ -301,7 +300,7 @@ omit [Fintype ι] in
 theorem card_filter_ne_eq [DecidableEq κ] (k₀ : κ) :
     ((Finset.univ.filter (· ≠ k₀)).card : ℝ) = Fintype.card κ - 1 := by
   rw [Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
-    Nat.cast_sub (Fintype.card_pos_iff.2 ⟨k₀⟩), Nat.cast_one]
+    Nat.cast_pred (Fintype.card_pos_iff.2 ⟨k₀⟩)]
 
 /-- The noise overlap `∑_{k ≠ k₀} m_k(σ) m_k(τ)` is the average of
 `σ_i ∑_{k ≠ k₀} η_{i,k} m_k(τ)` over the sites `i`. -/

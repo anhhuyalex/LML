@@ -93,8 +93,7 @@ private theorem abs_sub_mul_div_sq_le {α β b q r Q D₁ ε : ℝ} (hα : 0 ≤
         ring
       rw [hid]
       refine (abs_sub _ _).trans ((add_le_add (abs_add_le _ _) le_rfl).trans ?_)
-      rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_of_nonneg hα, abs_of_nonneg hr,
-        abs_of_nonneg hb0]
+      simp only [abs_mul, abs_of_nonneg hα, abs_of_nonneg hr, abs_of_nonneg hb0]
       calc _ ≤ ε + 1 * ε + B * (β * ε) * (2 + 4 * β) := by gcongr
         _ = _ := by ring
     have hid : r - α * Q / D ^ 2 = (r * D ^ 2 - α * Q) / D ^ 2 := by field_simp

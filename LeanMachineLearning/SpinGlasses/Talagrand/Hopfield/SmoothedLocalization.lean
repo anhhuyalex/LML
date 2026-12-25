@@ -122,8 +122,8 @@ theorem integral_measureReal_smoothedGibbs_dist_axis_ge_le {Ω ι κ : Type*} [M
       measureReal_smoothedGibbs_dist_axis_ge_le hβN hρ₀ h mappedPatternRows[
           orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]
         (by simp) hs0 hs1 t (by rwa [finrank_euclideanSpace])).trans_eq ?_
-  rw [integral_add' hA (hint _ _), integral_add' (hint _ _) (integrable_const _),
-    integral_const, probReal_univ, one_smul]
+  rw [integral_add' hA (hint _ _), integral_add' (hint _ _) (integrable_const _)]
+  simp only [integral_const, probReal_univ, one_smul]
 
 /-- **The smoothed Gibbs measure near `m e_{k₀}` (Talagrand, the step before (4.125)).** There is a
 universal `L ≥ 1` such that for `0 < ρ₀ ≤ m`, `β ≥ 1`,
@@ -230,7 +230,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le :
   rw [← h2ρ]
   refine hK k₀ hζ hN (hload.trans (le_of_eq ?_)) hs0 hs1
   have hsq : Real.sqrt β ^ 2 = β := Real.sq_sqrt (by linarith)
-  rw [hρ₀, div_pow, mul_pow, mul_pow, hsq]
+  simp only [hρ₀, div_pow, mul_pow, hsq]
   field_simp
   ring
 

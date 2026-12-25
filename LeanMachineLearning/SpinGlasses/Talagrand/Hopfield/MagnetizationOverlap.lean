@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJensen
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTwoReplica
@@ -114,8 +115,10 @@ theorem integrable_and_integral_offPivotSq_add_of_centered [Fintype κ] [Decidab
     obtain ⟨h1, h0, h2⟩ := hγ j
     have h1' : Integrable (fun y : EuclideanSpace ℝ κ => 2 * x j * y j)
         γ := h1.const_mul _
-    rw [hj, integral_add (integrable_const _) (hI j), integral_add h1' h2, integral_const_mul, h0]
-    simp
+    have h12 : ∫ y : EuclideanSpace ℝ κ, (2 * x j * y j + y j ^ 2) ∂γ = ∫ y, y j ^ 2 ∂γ := by
+      rw [integral_add h1' h2, integral_const_mul, h0]
+      ring
+    rw [hj, integral_const_add_of_isProbabilityMeasure _ _ _ (hI j), h12]
   refine ⟨integrable_finsetSum _ fun j _ => hij j, ?_⟩
   rw [integral_finsetSum _ fun j _ => hij j]
   simp_rw [hint]
@@ -159,9 +162,9 @@ theorem integrable_and_integral_overlap_add_prod_of_centered [Fintype κ] [Decid
       rw [integral_prod_mul (fun y : EuclideanSpace ℝ κ => y j) (fun y : EuclideanSpace ℝ κ => y j),
         h0]
       simp
-    rw [hj, integral_add (integrable_const _) (hI j), integral_add a1 a23, integral_add a2 a3, i1,
-      i2, i3]
-    simp
+    rw [hj, integral_const_add_of_isProbabilityMeasure _ _ _ (hI j), integral_add a1 a23,
+      integral_add a2 a3]
+    simp only [i1, i2, i3, add_zero]
   refine ⟨integrable_finsetSum _ fun j _ => hij j, ?_⟩
   rw [integral_finsetSum _ fun j _ => hij j]
   simp_rw [hint]
@@ -385,7 +388,6 @@ theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [F
     ∫ ω, ∫ z, z j ∂hopfieldMagnetizationGibbs β h
       mappedPatternRows[
           orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω] ∂P = 0 := by
-  classical
   let ε : κ → ℤˣ := fun l => if l = j then -1 else 1
   have hε : ε k₀ = 1 := by simp [ε, Ne.symm hj]
   let R : EuclideanSpace ℝ κ ≃ₗᵢ[ℝ] EuclideanSpace ℝ κ := LinearIsometryEquiv.piLpCongrRight 2
@@ -416,8 +418,8 @@ theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [F
   have key := integral_comp_arrayColumnEquiv_eq_of_pivot k₀ hζ (Equiv.refl κ) ε
     rfl hε Φ
   simp only [hflip, integral_neg] at key
-  change ∫ ω, Φ (fun p => ζ p ω) ∂P = 0
-  linarith
+  have h0 : ∫ ω, Φ (fun p => ζ p ω) ∂P = 0 := by linarith
+  simpa only [Φ] using h0
 
 /-- **Talagrand, Proposition 4.5.12 (4.162).** With `L` and `K` from Proposition 4.5.11: for
 `β > 1`, `h > 0`, the positive root `m = tanh (β m + h)`, the pivot pattern array,

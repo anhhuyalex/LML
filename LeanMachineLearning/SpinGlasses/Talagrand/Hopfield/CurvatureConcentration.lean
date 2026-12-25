@@ -90,8 +90,8 @@ theorem integrable_exp_sum_log_cosh_add_linear_norm_sq {ι E F : Type*} [Fintype
   refine hbase.mono' (Real.continuous_exp.comp
       (continuous_hopfield_tilted_exponent η β h T hT u a t)).aestronglyMeasurable
     (ae_of_all _ fun z => ?_)
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le, pow_zero, one_mul, ← Real.exp_add,
-    Real.exp_le_exp]
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, pow_zero, one_mul, ← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
   have hsum : ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) ≤
       (∑ i, |β| * ‖η i‖) * ‖z‖ + C := by
     calc ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i))
@@ -396,9 +396,7 @@ theorem abs_sum_filter_ne_sq_sub_le_of_norm_le {κ : Type*} [Fintype κ] [Decida
 theorem closedBall_smul_single_subset_closedBall_zero {κ : Type*} [Fintype κ] [DecidableEq κ]
     (k₀ : κ) (m r : ℝ) :
     Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r ⊆ Metric.closedBall 0 (|m| + r) :=
-  Metric.closedBall_subset_closedBall' (by
-    rw [dist_zero_right, norm_smul, PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs,
-      add_comm])
+  Metric.closedBall_subset_closedBall' (by simp [norm_smul, add_comm])
 
 /-- The points of the ball have norm at most two. -/
 theorem norm_le_two_of_mem_hopfieldBall {κ : Type*} [Fintype κ] [DecidableEq κ] {L β m : ℝ}

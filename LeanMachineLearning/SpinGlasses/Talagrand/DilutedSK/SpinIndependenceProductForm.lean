@@ -118,8 +118,7 @@ theorem integral_prod_overlaps_eq [Fintype S] [DecidableEq S] {p : ℕ}
       ∏ s, ((Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l.1 s (σ i l)) =
         ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S *
           ∑ i : S → ι, ∏ l, ∏ s, f l.1 s (σ (i s) l) := fun σ => by
-    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      Finset.prod_univ_sum, Fintype.piFinset_univ]
+    rw [← Finset.pow_card_mul_prod, Finset.card_univ, Fintype.prod_sum]
     congr 1
     exact Finset.sum_congr rfl fun i _ => Finset.prod_comm
   simp_rw [e]

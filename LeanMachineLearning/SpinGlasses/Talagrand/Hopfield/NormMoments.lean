@@ -177,7 +177,7 @@ theorem integral_integral_norm_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [
           · exact hT.1
           · exact add_div_pow_le_mul_one_add_pow (Nat.cast_nonneg _) hNpos hM' hβ k
       _ = 96 ^ k * (1 + r) := by
-          rw [← two_mul, ← mul_assoc, ← mul_assoc, h4, ← mul_pow]; norm_num
+          rw [show (96 : ℝ) = 4 * 24 by norm_num, mul_pow, ← h4]; ring
   · -- `k ≤ N`: `c ≤ 3` and `E T^k ≤ 32^k`
     have hc3 : c ≤ 3 := by
       rw [hc, div_le_iff₀ (by positivity)]
@@ -251,8 +251,7 @@ private theorem integrable_sub_pow_of_integrable_norm_sq_pow {E : Type*} [Normed
   have h := (integrable_and_integral_norm_sub_pow_le_of_ae_norm_le_mul hg
     (B := fun z => 1 + ‖z‖ ^ 2) (by simpa only [Real.norm_eq_abs] using hbound) henv a).1
   refine (integrable_norm_iff ((hg.sub aestronglyMeasurable_const).pow n)).1 ?_
-  change Integrable (fun z => ‖(g z - a) ^ n‖) μ
-  simpa only [norm_pow] using h
+  simpa only [Pi.pow_apply, Pi.sub_apply, norm_pow] using h
 
 /-- **Functions of quadratic growth have all moments under `Ḡ`.** For rows `η i` in a
 finite-dimensional space of dimension `≥ 1`, `β > 0`, `N > 0`, a measurable `g` with

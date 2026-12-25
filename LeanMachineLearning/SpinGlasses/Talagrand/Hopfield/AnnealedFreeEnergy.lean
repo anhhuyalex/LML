@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
@@ -59,8 +60,8 @@ theorem integral_log_sum_patternEnergy_le {β : ℝ} (hβ : 0 ≤ β) (hβ1 : β
   refine (integral_log_le_log_of_integral_le (.of_forall fun c => ?_) .of_finite .of_finite
     hK).trans (le_of_eq ?_)
   · exact Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty
-  · rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow, Real.log_inv,
-      Real.log_sqrt h1.le]
+  · rw [Real.log_mul (by positivity) (by positivity)]
+    simp only [Real.log_pow, Real.log_inv, Real.log_sqrt h1.le]
     ring
 
 /-- **The partition function is not small with a probability which is not too small.** If the
@@ -224,10 +225,8 @@ private theorem eventually_truncated_mean_ge (hβ : 0 ≤ β) (hβ1 : β < 1) {�
       (√(1 - (β + lam)))⁻¹ ^ Fintype.card (κ i) ≤ u ^ Fintype.card (κ i) / 2 := by
     refine le_trans (le_of_eq ?_) (le_trans (mul_le_mul_of_nonneg_right hi.le
       (pow_pos hu0 (Fintype.card (κ i))).le) (le_of_eq (by ring)))
-    rw [← Real.exp_log (pow_pos hu0 (Fintype.card (κ i))),
-      ← Real.exp_log (pow_pos (inv_pos.2 (Real.sqrt_pos.2 hs)) (Fintype.card (κ i))),
-      ← Real.exp_add, ← Real.exp_add, Real.log_pow, Real.log_pow, Real.log_inv,
-      Real.log_sqrt hs.le]
+    simp only [← Real.exp_natCast_mul_log hu0, ← Real.exp_natCast_mul_log (inv_pos.2
+      (Real.sqrt_pos.2 hs)), ← Real.exp_add, Real.log_inv, Real.log_sqrt hs.le]
     congr 1
     field_simp
     ring
@@ -266,9 +265,8 @@ private theorem eventually_exp_lt_second_moment_bound (hβ : 0 ≤ β) (hβ1 : �
   refine lt_of_eq_of_lt ?_ (mul_lt_mul_of_pos_left hi hW)
   rw [mul_left_comm]
   congr 1
-  rw [← Real.exp_log (pow_pos (pow_pos hu0 (Fintype.card (κ i))) 2),
-    ← Real.exp_log (pow_pos hb (Fintype.card (κ i))), ← Real.exp_add, ← Real.exp_add,
-    ← Real.exp_add, Real.log_pow, Real.log_pow, Real.log_pow]
+  simp only [← Real.exp_natCast_mul_log hu0, ← Real.exp_natCast_mul_log hb, ← Real.exp_natCast_mul,
+    ← Real.exp_add]
   congr 1
   field_simp
   push_cast

@@ -48,6 +48,35 @@ namespace ProbabilityTheory
 variable {Ω β E ι : Type*} {mΩ : MeasurableSpace Ω} {mβ : MeasurableSpace β} [MeasurableSpace E]
   {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → β}
 
+omit [IsProbabilityMeasure P] in
+/-- The probability that `X ∈ A` and `Y i ∈ u i` for all `i ∈ t`, as an integral over `X ⁻¹' A`. -/
+private theorem measureReal_prodMk_preimage_prod_pi {Y : ι → Ω → E} (hX : Measurable X)
+    (hY : ∀ i, Measurable (Y i)) {A : Set β} (hA : MeasurableSet A) (t : Finset ι)
+    {u : ι → Set E} (hu : ∀ i, MeasurableSet (u i)) :
+    P.real ((fun ω => (X ω, fun i => Y i ω)) ⁻¹' (A ×ˢ (t : Set ι).pi u)) =
+      ∫ ω in X ⁻¹' A, ∏ i ∈ t, (u i).indicator (1 : E → ℝ) (Y i ω) ∂P := by
+  classical
+  have hXY : Measurable fun ω => (X ω, fun i => Y i ω) := hX.prodMk (measurable_pi_iff.2 hY)
+  rw [← integral_indicator (hX hA), ← integral_indicator_one
+    (hXY (hA.prod (.pi t.countable_toSet fun i _ => hu i)))]
+  refine integral_congr_ae (.of_forall fun ω => ?_)
+  by_cases hω : X ω ∈ A
+  · simp only [Set.indicator_apply, Pi.one_apply, mem_preimage, Set.mem_pi, Finset.mem_coe, hω,
+      Set.mem_prod, true_and, ite_true, Finset.prod_boole]
+  · simp [hω]
+
+omit [IsProbabilityMeasure P] in
+/-- The integral of a product of transition probabilities, as an integral of real numbers. -/
+private theorem toReal_setLIntegral_prod_kernel (κ : ι → Kernel β E) [∀ i, IsMarkovKernel (κ i)]
+    {ν : Measure β} {A : Set β} (hA : MeasurableSet A) (t : Finset ι) {u : ι → Set E}
+    (hu : ∀ i, MeasurableSet (u i)) : (∫⁻ x in A, ∏ i ∈ t, κ i x (u i) ∂ν).toReal =
+      ∫ x in A, ∏ i ∈ t, ∫ y, (u i).indicator (1 : E → ℝ) y ∂κ i x ∂ν := by
+  rw [← integral_toReal (Finset.measurable_prod _ fun i _ =>
+    (κ i).measurable_coe (hu i)).aemeasurable
+    (ae_of_all _ fun x => ENNReal.prod_lt_top fun i _ => measure_lt_top _ _)]
+  refine setIntegral_congr_fun hA fun x _ => ?_
+  simp only [ENNReal.toReal_prod, integral_indicator_one (hu _), Measure.real]
+
 /-- **Conditionally independent coordinates form a mixture of product measures.**  If, given
 `σ(X)`, the coordinates `Y i` are independent (`hprod`) with laws `κ i (X ω)` (`hcond`), then
 `(X, Y)` has the law `P.map X ⊗ₘ K`, where `K x = ⊗ᵢ κ i x`. -/
@@ -82,34 +111,6 @@ theorem map_prodMk_eq_compProd_infinitePi {Y : ι → Ω → E} (κ : ι → Ker
   have hfm : ∀ i, Measurable (f i) := fun i => measurable_one.indicator (hu' i)
   have hfb : ∀ i, ∃ C, ∀ x, |f i x| ≤ C := fun i =>
     ⟨1, fun x => by by_cases hx : x ∈ u i <;> simp [hf, hx]⟩
-  have hXA : MeasurableSet (X ⁻¹' A) := hX hA
-  have hlhs : (P ((fun ω => (X ω, fun i => Y i ω)) ⁻¹' (A ×ˢ (t : Set ι).pi u))).toReal =
-      ∫ ω in X ⁻¹' A, ∏ i ∈ t, f i (Y i ω) ∂P := by
-    classical
-    have : ∀ ω, (X ⁻¹' A).indicator (fun ω => ∏ i ∈ t, f i (Y i ω)) ω =
-        ((fun ω => (X ω, fun i => Y i ω)) ⁻¹' (A ×ˢ (t : Set ι).pi u)).indicator 1 ω := by
-      intro ω
-      by_cases hω : X ω ∈ A
-      · simp only [hf, Set.indicator_apply, Pi.one_apply, mem_preimage, Set.mem_pi,
-          Finset.mem_coe, hω, Set.mem_prod, true_and]
-        rw [Finset.prod_boole]
-        simp
-      · simp [hω]
-    rw [← integral_indicator hXA]
-    simp_rw [this]
-    rw [integral_indicator_one (hmeasXY (hA.prod hbox))]
-    rfl
-  have hrhs : (∫⁻ x in A, ∏ i ∈ t, κ i x (u i) ∂P.map X).toReal =
-      ∫ x in A, ∏ i ∈ t, ∫ y, f i y ∂κ i x ∂P.map X := by
-    rw [← integral_toReal]
-    · refine setIntegral_congr_fun hA fun x _ => ?_
-      rw [ENNReal.toReal_prod]
-      refine Finset.prod_congr rfl fun i _ => ?_
-      simp only [hf]
-      rw [integral_indicator_one (hu' i)]
-      rfl
-    · exact (Finset.measurable_prod _ fun i _ => (κ i).measurable_coe (hu' i)).aemeasurable
-    · exact ae_of_all _ fun x => ENNReal.prod_lt_top fun i _ => measure_lt_top _ _
   have hψ : ∀ i, StronglyMeasurable fun x => ∫ y, f i y ∂κ i x := fun i =>
     (hfm i).stronglyMeasurable.integral_kernel
   have hψP : StronglyMeasurable fun x => ∏ i ∈ t, ∫ y, f i y ∂κ i x :=
@@ -126,9 +127,11 @@ theorem map_prodMk_eq_compProd_infinitePi {Y : ι → Ω → E} (κ : ι → Ker
     exact Integrable.of_bound
       (Finset.measurable_prod _ fun i _ => (hfm i).comp (hY i)).aestronglyMeasurable C
       (.of_forall hC)
-  rw [hlhs, hrhs, setIntegral_map hA hψP.aestronglyMeasurable hX.aemeasurable,
+  refine (measureReal_prodMk_preimage_prod_pi hX hY hA t hu').trans ?_
+  rw [toReal_setLIntegral_prod_kernel κ hA t hu',
+    setIntegral_map hA hψP.aestronglyMeasurable hX.aemeasurable,
     ← setIntegral_condExp hX.comap_le hgint ⟨A, hA, rfl⟩]
-  refine setIntegral_congr_ae hXA ?_
+  refine setIntegral_congr_ae (hX hA) ?_
   filter_upwards [hprod t f hfm hfb, hall] with ω h1 h2 _
   rw [h1]
   exact Finset.prod_congr rfl h2

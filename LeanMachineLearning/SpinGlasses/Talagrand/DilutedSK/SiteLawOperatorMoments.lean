@@ -77,8 +77,8 @@ theorem tendsto_mul_choose_succ {n : ℕ → ℕ} (hn : Tendsto n atTop atTop) (
   have hnq : ((m + 1 - q : ℕ) : ℝ) + q = (m : ℝ) + 1 := by rw [hsub, sub_add_cancel]
   rw [← hsub] at hc
   simp only [NNReal.coe_mul, NNReal.coe_natCast, hm, Nat.add_sub_cancel]
-  rw [one_add_div hpos.ne', hnq, mul_assoc, mul_div_assoc', hc, mul_div_assoc,
-    div_self hpos.ne', mul_one]
+  rw [one_add_div hpos.ne', hnq, mul_div_assoc', div_eq_iff hpos.ne']
+  linear_combination (lam N : ℝ) * hc
 
 /-- The sites `i ↦ some i` of `ι` are the sites of `WithTop ι` other than `⊤`. -/
 noncomputable def orderIsoWithTopNeTop (ι : Type*) [LinearOrder ι] :
