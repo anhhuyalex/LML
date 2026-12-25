@@ -18,6 +18,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
 * `Kernel.HasSubgaussianMGF.mono`, `HasCondSubgaussianMGF.mono`, `HasSubgaussianMGF.mono`: a
   sub-Gaussian moment-generating function with parameter `c` is sub-Gaussian with any larger
   parameter.
+* `ProbabilityTheory.hasSubgaussianMGF_eval_pi_gaussianReal`: the coordinates of a product of
+  centered Gaussians are sub-Gaussian.
 * `HasSubgaussianMGF.measureReal_exists_ge_le`: union bound for a finite maximum.
 * `HasSubgaussianMGF.measure_le_le`, `HasSubgaussianMGF.measure_sum_le_le_of_iIndepFun`: lower
   tail bounds (**Hoeffding's inequality** for the lower tail).
@@ -374,6 +376,15 @@ theorem hasSubgaussianMGF_id_gaussianReal (w : ℝ≥0) :
     HasSubgaussianMGF id w (gaussianReal 0 w) where
   integrable_exp_mul _ := integrable_exp_mul_gaussianReal _
   mgf_le t := by rw [mgf_id_gaussianReal]; simp
+
+/-- A coordinate of a vector of i.i.d. centered Gaussians of variance `w` has a sub-Gaussian
+moment generating function with parameter `w`. -/
+theorem hasSubgaussianMGF_eval_pi_gaussianReal {ι : Type*} [Fintype ι] (i : ι) (w : ℝ≥0) :
+    HasSubgaussianMGF (fun g : ι → ℝ => g i) w (Measure.pi fun _ : ι => gaussianReal 0 w) := by
+  refine (hasSubgaussianMGF_id_gaussianReal w).congr_identDistrib
+    ⟨aemeasurable_id, (measurable_pi_apply i).aemeasurable, ?_⟩
+  rw [Measure.map_id]
+  exact ((measurePreserving_eval (fun _ : ι => gaussianReal 0 w) i).map_eq).symm
 
 /-- **Gaussian tail bound**: a centered real Gaussian of variance `v` exceeds `t ≥ 0` with
 probability at most `exp (-t² / (2 v))`. -/
