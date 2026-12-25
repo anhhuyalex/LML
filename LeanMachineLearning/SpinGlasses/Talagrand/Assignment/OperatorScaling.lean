@@ -203,8 +203,8 @@ private theorem lintegral_sq_sum_div_sq_mul_sq_weighted_le
       (∀ᵐ x ∂(Measure.pi fun _ : ι => ν), 0 < ∑ l, W' (x l) * v l) ∧
       Integrable (fun x => (∑ l, W' (x l) * v l) ^ (-4 : ℝ)) (Measure.pi fun _ : ι => ν) ∧
       ∫ x, (∑ l, W' (x l) * v l) ^ (-4 : ℝ) ∂(Measure.pi fun _ : ι => ν) ≤ M4) :
-    let P := Measure.pi fun _ : ι => ν
-    ∫⁻ x, ENNReal.ofReal ((∑ l : ι, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2)) ∂P ≤
+    ∫⁻ x, ENNReal.ofReal ((∑ l, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2))
+        ∂(Measure.pi fun _ : ι => ν) ≤
       ENNReal.ofReal ((Fintype.card ι : ℝ) * (∫ y, D y ^ 2 ∂ν) * M4 +
         (Fintype.card ι : ℝ) ^ 2 * (∫ y, D y ∂ν) ^ 2 * M4) := by
   classical
@@ -278,15 +278,13 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
     {ι : Type*} [Fintype ι] {R : ℕ} (hR : 0 < R) {γ : ℝ} (hγ : 1 ≤ γ)
     {u : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     {s : ℝ} (hs : s + 2 ≤ ∑ l : ι, u l) (hγs : 16 * γ ≤ s) :
-    let Q₁ := Measure.pi fun _ : ι => weightLaw[γ]
-    let Q₂ := Measure.pi fun _ : ι × Fin R => weightLaw[γ * R]
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q₁.map fun a => (∑ l : ι, a l * u l)⁻¹)
-        (Q₂.map fun b => (∑ p : ι × Fin R, b p * u p.1)⁻¹) ≤
+        ((Measure.pi fun _ : ι => weightLaw[γ]).map fun a => (∑ l, a l * u l)⁻¹)
+        ((Measure.pi fun _ : ι × Fin R => weightLaw[γ * R]).map fun b =>
+          (∑ p, b p * u p.1)⁻¹) ≤
       ENNReal.ofReal (((9 / 4) * (Fintype.card ι : ℝ) / γ ^ 2 +
           4 * (Fintype.card ι : ℝ) ^ 2 / γ ^ 4) *
         (2 * (2 * exp 1 * γ / s) ^ 4)) := by
-  intro Q₁ Q₂
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   obtain ⟨ν, Y, Y', Φ, _, hYm, hY'm, hY0, hY'0, hmp₁, hmp₂, hΦ, hD1_int, hD1_le, hD2_int, hD2_le⟩ :=
     exists_coupling_weightLaw_blockRepeat ι hR hγ0
@@ -349,15 +347,17 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
     {u u' : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1)
     {s : ℝ} (hs : s + 2 ≤ ∑ l : ι, u l) (hs' : s + 2 ≤ ∑ l : ι, u' l)
     (hγs : 16 * γ ≤ s) :
-    let P := Measure.pi fun _ : ι => unifLaw
-    let D : ℝ → ℝ := fun t => exp (-(γ' * t)) - exp (-(γ * t))
-    let S : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u l * exp (-(γ * x l))
-    let S' : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u' l * exp (-(γ' * x l))
-    let d := 1 / γ' - 1 / γ
-    let M4 := 2 * (2 * exp 1 * γ / s) ^ 4
-    ∫⁻ x, ENNReal.ofReal ((∑ l : ι, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2)) ∂P ≤
-      ENNReal.ofReal ((Fintype.card ι : ℝ) * d * M4 + (Fintype.card ι : ℝ) ^ 2 * d ^ 2 * M4) := by
-  intro P D S S' d M4
+    ∫⁻ x, ENNReal.ofReal ((∑ l, (exp (-(γ' * x l)) - exp (-(γ * x l)))) ^ 2 /
+        ((∑ l, u l * exp (-(γ * x l))) ^ 2 * (∑ l, u' l * exp (-(γ' * x l))) ^ 2))
+        ∂(Measure.pi fun _ : ι => unifLaw) ≤
+      ENNReal.ofReal ((Fintype.card ι : ℝ) * (1 / γ' - 1 / γ) * (2 * (2 * exp 1 * γ / s) ^ 4) +
+        (Fintype.card ι : ℝ) ^ 2 * (1 / γ' - 1 / γ) ^ 2 * (2 * (2 * exp 1 * γ / s) ^ 4)) := by
+  let P := Measure.pi fun _ : ι => unifLaw
+  let D (t : ℝ) : ℝ := exp (-(γ' * t)) - exp (-(γ * t))
+  let S (x : ι → ℝ) : ℝ := ∑ l, u l * exp (-(γ * x l))
+  let S' (x : ι → ℝ) : ℝ := ∑ l, u' l * exp (-(γ' * x l))
+  set d := 1 / γ' - 1 / γ
+  set M4 := 2 * (2 * exp 1 * γ / s) ^ 4
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have hγ'0 : 0 < γ' := zero_lt_one.trans_le hγ'
   have hγ : 1 ≤ γ := hγ'.trans hγ'γ
@@ -449,17 +449,14 @@ private theorem lintegral_sq_sum_sub_mul_div_sq_mul_sq_le
     {u u' : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1)
     {s : ℝ} (hs : s + 2 ≤ ∑ l : ι, u l) (hs' : s + 2 ≤ ∑ l : ι, u' l)
     (hγs : 24 * γ ≤ s) :
-    let P := Measure.pi fun _ : ι => unifLaw
-    let S : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u l * exp (-(γ * x l))
-    let Stilde : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u' l * exp (-(γ * x l))
-    ∫⁻ x, ENNReal.ofReal ((∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2 /
-        (S x ^ 2 * Stilde x ^ 2)) ∂P ≤
+    ∫⁻ x, ENNReal.ofReal ((∑ l, (u l - u' l) * exp (-(γ * x l))) ^ 2 /
+        ((∑ l, u l * exp (-(γ * x l))) ^ 2 * (∑ l, u' l * exp (-(γ * x l))) ^ 2))
+        ∂(Measure.pi fun _ : ι => unifLaw) ≤
       ENNReal.ofReal (4 * (2 * exp 1 * γ / s) ^ 4 *
             ((1 / γ) ^ 2 * (∑ l : ι, (u l - u' l)) ^ 2 +
               (1 / (2 * γ)) * ∑ l : ι, (u l - u' l) ^ 2) +
           80 * (1 / γ) ^ 2 * (2 * exp 1 * γ / s) ^ 6 *
             (∑ l : ι, |u l - u' l|) ^ 2) := by
-  intro P S Stilde
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
   let Q := Measure.pi fun _ : ι => weightLaw[γ]
@@ -477,7 +474,8 @@ private theorem lintegral_sq_sum_sub_mul_div_sq_mul_sq_le
     (∑ l : ι, (u l - u' l) * a l) ^ 2 /
       ((∑ l : ι, u l * a l) ^ 2 * (∑ l : ι, u' l * a l) ^ 2)
   rw [show ∫⁻ x, ENNReal.ofReal ((∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2 /
-        (S x ^ 2 * Stilde x ^ 2)) ∂P = ∫⁻ a, ENNReal.ofReal (g a) ∂Q from
+        ((∑ l, u l * exp (-(γ * x l))) ^ 2 * (∑ l, u' l * exp (-(γ * x l))) ^ 2))
+        ∂(Measure.pi fun _ : ι => unifLaw) = ∫⁻ a, ENNReal.ofReal (g a) ∂Q from
       (measurePreserving_exp_neg_mul_pi ι γ).lintegral_comp
         (by fun_prop : Measurable g).ennreal_ofReal,
     ← ofReal_integral_eq_lintegral_ofReal (integrable_sq_sum_sub_mul_div hu0 hu1 hu0' hu1'
@@ -524,26 +522,22 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
     {u u' : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1)
     {s : ℝ} (hs : s + 2 ≤ ∑ l : ι, u l) (hs' : s + 2 ≤ ∑ l : ι, u' l)
     (hγs : 24 * γ ≤ s) :
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    let Q' := Measure.pi fun _ : ι => weightLaw[γ']
-    let d := 1 / γ' - 1 / γ
-    let M4 := 2 * (2 * exp 1 * γ / s) ^ 4
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q.map fun a => (∑ l : ι, a l * u l)⁻¹)
-        (Q'.map fun a => (∑ l : ι, a l * u' l)⁻¹) ≤
-      ENNReal.ofReal (2 * ((Fintype.card ι : ℝ) * d * M4 +
-          (Fintype.card ι : ℝ) ^ 2 * d ^ 2 * M4) +
+        ((Measure.pi fun _ : ι => weightLaw[γ]).map fun a => (∑ l, a l * u l)⁻¹)
+        ((Measure.pi fun _ : ι => weightLaw[γ']).map fun a => (∑ l, a l * u' l)⁻¹) ≤
+      ENNReal.ofReal (2 * ((Fintype.card ι : ℝ) * (1 / γ' - 1 / γ) *
+            (2 * (2 * exp 1 * γ / s) ^ 4) +
+          (Fintype.card ι : ℝ) ^ 2 * (1 / γ' - 1 / γ) ^ 2 * (2 * (2 * exp 1 * γ / s) ^ 4)) +
         2 * (4 * (2 * exp 1 * γ / s) ^ 4 *
               ((1 / γ) ^ 2 * (∑ l : ι, (u l - u' l)) ^ 2 +
                 (1 / (2 * γ)) * ∑ l : ι, (u l - u' l) ^ 2) +
             80 * (1 / γ) ^ 2 * (2 * exp 1 * γ / s) ^ 6 *
               (∑ l : ι, |u l - u' l|) ^ 2)) := by
-  intro Q Q' d M4
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have hγ'0 : 0 < γ' := zero_lt_one.trans_le hγ'
   have hγ : 1 ≤ γ := hγ'.trans hγ'γ
   have hs0 : 0 < s := by linarith
-  have hd_nn : 0 ≤ d := sub_nonneg.2 (one_div_le_one_div_of_le hγ'0 hγ'γ)
+  have hd_nn : 0 ≤ 1 / γ' - 1 / γ := sub_nonneg.2 (one_div_le_one_div_of_le hγ'0 hγ'γ)
   set P := Measure.pi fun _ : ι => unifLaw
   let S : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u l * exp (-(γ * x l))
   let S' : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u' l * exp (-(γ' * x l))
@@ -648,7 +642,7 @@ private theorem sameCard_termII_le {K : ℕ} (z : Fin K → ℝ) {C₄ C₆ β b
 /-- **Equal column counts with ordered weight scales** (the middle step of Proposition 7.6.1).
 Two systems with the same number `K = m_hi m_lo` of columns, weight scales
 `γ_lo = β n_lo m_hi ≤ γ_hi = β n_hi m_lo` and coefficients `v_hi`, `v_lo` in `[0, 1]` with means at
-least `α / 4` satisfy (7.92) with the explicit constants `K_diff`, `L₁ / 4`, `L₂ / 4`. -/
+least `α / 4` satisfy (7.92) with the explicit constants. -/
 private theorem transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le
     {α κ β : ℝ} (hα : 0 < α) (hκ : 1 ≤ κ) (hβ0 : 0 < β) (hβ : β ≤ α / 160)
     {K n_hi m_hi n_lo m_lo : ℕ} {γ_hi γ_lo : ℝ} {v_hi v_lo : Fin K → ℝ}
@@ -662,21 +656,17 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le
     (hv0 : 0 ≤ v_hi) (hv1 : v_hi ≤ 1) (hv0' : 0 ≤ v_lo) (hv1' : v_lo ≤ 1)
     (hsumh : α / 4 * (m_hi * m_lo : ℝ) ≤ ∑ k, v_hi k)
     (hsuml : α / 4 * (m_hi * m_lo : ℝ) ≤ ∑ k, v_lo k) :
-    let C4 : ℝ := (16 * exp 1 / α) ^ 4
-    let C6 : ℝ := (16 * exp 1 / α) ^ 6
-    let K_diff : ℝ := 2 * ((α / 160) ^ 3 + 2 * κ * (α / 160) ^ 2) * (2 * C4)
-    let L₁ : ℝ := 32 * C4 * κ ^ 2
-    let L₂ : ℝ := 4 * (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2)
-    let Q_hi := Measure.pi fun _ : Fin K => weightLaw[γ_hi]
-    let Q_lo := Measure.pi fun _ : Fin K => weightLaw[γ_lo]
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q_hi.map fun a => (∑ k, a k * v_hi k)⁻¹)
-        (Q_lo.map fun a => (∑ k, a k * v_lo k)⁻¹) ≤
-      ENNReal.ofReal (K_diff * |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| +
-        (L₁ / 4) * β ^ 2 *
+        ((Measure.pi fun _ : Fin K => weightLaw[γ_hi]).map fun a => (∑ k, a k * v_hi k)⁻¹)
+        ((Measure.pi fun _ : Fin K => weightLaw[γ_lo]).map fun a => (∑ k, a k * v_lo k)⁻¹) ≤
+      ENNReal.ofReal (2 * ((α / 160) ^ 3 + 2 * κ * (α / 160) ^ 2) * (2 * (16 * exp 1 / α) ^ 4) *
+          |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| +
+        8 * (16 * exp 1 / α) ^ 4 * κ ^ 2 * β ^ 2 *
           ((K : ℝ)⁻¹ * ∑ k, v_hi k - (K : ℝ)⁻¹ * ∑ k, v_lo k) ^ 2 +
-        (L₂ / 4) * β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2)) := by
-  intro C4 C6 K_diff L₁ L₂ Q_hi Q_lo
+        (16 * (16 * exp 1 / α) ^ 4 * κ + 160 * (16 * exp 1 / α) ^ 6 * (α / 160) * κ ^ 2) *
+          β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2)) := by
+  set C4 : ℝ := (16 * exp 1 / α) ^ 4
+  set C6 : ℝ := (16 * exp 1 / α) ^ 6
   have hg0 : 0 < (n_hi : ℝ) * m_lo := mul_pos hnh0 hml0
   have hK_r : (K : ℝ) = m_hi * m_lo := by exact_mod_cast hK
   have hKpos : 0 < (K : ℝ) := by rw [hK_r]; positivity
@@ -708,7 +698,8 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le
             80 * (1 / γ_hi) ^ 2 * (C6 * β ^ 6) * (∑ k, |v_hi k - v_lo k|) ^ 2) := by
         have hγ0 : 0 < γ_hi := one_pos.trans_le (hγlo.trans hle)
         gcongr
-    _ ≤ K_diff * |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| +
+    _ ≤ 2 * ((α / 160) ^ 3 + 2 * κ * (α / 160) ^ 2) * (2 * C4) *
+            |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| +
           (8 * C4 * κ ^ 2 * β ^ 2 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k)) ^ 2 +
             (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2) * β ^ 3 *
               ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2)) := by
@@ -718,7 +709,7 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le
         · rw [hγhi]
           exact sameCard_termII_le (fun k => v_hi k - v_lo k) (by positivity) (by positivity) hβ0
             hβ hg0 hKpos (by rw [hK_r, mul_div_mul_right _ _ hml0.ne']; exact hκh)
-    _ = _ := by rw [sum_sub_distrib]; simp only [L₁, L₂]; ring
+    _ = _ := by rw [sum_sub_distrib]; ring
 
 /-- Repeating each entry of a finite family the same number of times does not change its mean. -/
 theorem mean_blockRepeat {ι κ τ : Type*} [Fintype ι] [Finite κ] [Fintype τ] [Nonempty κ]
@@ -742,20 +733,17 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_transportCost
     {v v' : Fin (M * M') → ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hv0' : 0 ≤ v') (hv1' : v' ≤ 1)
     (hmean : α / 4 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v k)
     (hmean' : α / 4 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v' k) :
-    let C4 : ℝ := (16 * exp 1 / α) ^ 4
-    let C6 : ℝ := (16 * exp 1 / α) ^ 6
-    let K_diff : ℝ := 2 * ((α / 160) ^ 3 + 2 * κ * (α / 160) ^ 2) * (2 * C4)
-    let L₁ : ℝ := 32 * C4 * κ ^ 2
-    let L₂ : ℝ := 4 * (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2)
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         ((Measure.pi fun _ => weightLaw[β * N * M']).map fun a => (∑ k, a k * v k)⁻¹)
         ((Measure.pi fun _ => weightLaw[β * N' * M]).map fun a => (∑ k, a k * v' k)⁻¹) ≤
-      ENNReal.ofReal (K_diff * |(M : ℝ) / N - (M' : ℝ) / N'| + (L₁ / 4) * β ^ 2 *
-          (((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v k - ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v' k) ^ 2) +
-        ENNReal.ofReal ((L₂ / 4) * β ^ 3) *
+      ENNReal.ofReal (2 * ((α / 160) ^ 3 + 2 * κ * (α / 160) ^ 2) * (2 * (16 * exp 1 / α) ^ 4) *
+            |(M : ℝ) / N - (M' : ℝ) / N'| +
+          8 * (16 * exp 1 / α) ^ 4 * κ ^ 2 * β ^ 2 *
+            (((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v k - ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v' k) ^ 2) +
+        ENNReal.ofReal ((16 * (16 * exp 1 / α) ^ 4 * κ +
+            160 * (16 * exp 1 / α) ^ 6 * (α / 160) * κ ^ 2) * β ^ 3) *
           transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
             (empiricalFiniteMeasure v) (empiricalFiniteMeasure v') := by
-  intro C4 C6 K_diff L₁ L₂
   have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hN'0 : 0 < (N' : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN')
   have hM0 : 0 < (M : ℝ) := Nat.cast_pos.2 hM
@@ -793,7 +781,6 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_transportCost
       (by rw [mul_comm (M' : ℝ)]; exact hsum hmean)).trans_eq ?_
     rw [abs_sub_comm, sub_sq_comm (_ * ∑ k, v' (σ k))]
     simp only [sub_sq_comm (v' _)]
-    rfl
 
 /-- The three-step bound with one Lipschitz term in the middle, written as one constant and one
 multiple of `x`. -/
@@ -822,22 +809,19 @@ private theorem blockRepeat_error_le {C β b κ M N : ℝ} (hC : 0 ≤ C) (hβ0 
 
 /-- Block-repetition bound specialized to the parameters of Proposition 7.6.1: repeating each
 entry of `u : Fin M → [0, 1]` `R ≥ 1` times and scaling `β N` to `β N R` moves the law of
-`(∑ a u)⁻¹` by at most `K_blk / N` in `Δ`. -/
+`(∑ a u)⁻¹` by at most `C / N` in `Δ`, where `C` depends on `α` and `κ`. -/
 private theorem transportCost_edist_sq_inv_sum_blockRepeat_le_const
     {α κ β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ : β ≤ α / 160)
     {N M R K : ℕ} (hR : 0 < R) (hN : 1 ≤ β * N) (hNM : N ≤ M) (hMκ : (M : ℝ) ≤ κ * N)
     {u : Fin M → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     (hmean : α / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l)
     (e : Fin M × Fin R ≃ Fin K) :
-    let C4 : ℝ := (16 * exp 1 / α) ^ 4
-    let K_blk : ℝ := (9 / 4 * κ * (α / 160) ^ 2 + 4 * κ ^ 2) * (2 * C4)
-    let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
-    let QRep := Measure.pi fun _ : Fin K => weightLaw[β * N * R]
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q.map fun a => (∑ l : Fin M, a l * u l)⁻¹)
-        (QRep.map fun a => (∑ k : Fin K, a k * u (e.symm k).1)⁻¹) ≤
-      ENNReal.ofReal (K_blk / (N : ℝ)) := by
-  intro C4 K_blk Q QRep
+        ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map fun a => (∑ l, a l * u l)⁻¹)
+        ((Measure.pi fun _ : Fin K => weightLaw[β * N * R]).map fun a =>
+          (∑ k, a k * u (e.symm k).1)⁻¹) ≤
+      ENNReal.ofReal ((9 / 4 * κ * (α / 160) ^ 2 + 4 * κ ^ 2) * (2 * (16 * exp 1 / α) ^ 4) /
+        (N : ℝ)) := by
   have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hNpos : 0 < N := Nat.cast_pos.1 hN0
   have hMpos : 0 < M := hNpos.trans_le hNM
@@ -858,7 +842,8 @@ private theorem transportCost_edist_sq_inv_sum_blockRepeat_le_const
   rw [hreidx] at h1
   refine h1.trans (ENNReal.ofReal_le_ofReal ?_)
   have hratio : 2 * exp 1 * (β * N) / (α * N / 8) = (16 * exp 1 / α) * β := by field_simp; ring
-  have hpow : (2 * exp 1 * (β * N) / (α * N / 8)) ^ 4 = C4 * β ^ 4 := by rw [hratio, mul_pow]
+  have hpow : (2 * exp 1 * (β * N) / (α * N / 8)) ^ 4 = (16 * exp 1 / α) ^ 4 * β ^ 4 := by
+    rw [hratio, mul_pow]
   rw [hpow]
   exact blockRepeat_error_le (by positivity) hβ0 hβ hM0.le (Nat.one_le_cast.2 hNpos)
     ((div_le_iff₀ hN0).2 hMκ)
@@ -888,11 +873,9 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
         N ≤ M → (M : ℝ) ≤ κ * N → N' ≤ M' → (M' : ℝ) ≤ κ * N' →
         ∀ {u : Fin M → ℝ}, 0 ≤ u → u ≤ 1 → ∀ {u' : Fin M' → ℝ}, 0 ≤ u' → u' ≤ 1 →
         α / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l → α / 4 ≤ (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l →
-        let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
-        let Q' := Measure.pi fun _ : Fin M' => weightLaw[β * N']
         transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-            (Q.map fun a => (∑ l : Fin M, a l * u l)⁻¹)
-            (Q'.map fun a => (∑ l : Fin M', a l * u' l)⁻¹) ≤
+            ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map fun a => (∑ l, a l * u l)⁻¹)
+            ((Measure.pi fun _ : Fin M' => weightLaw[β * N']).map fun a => (∑ l, a l * u' l)⁻¹) ≤
           ENNReal.ofReal (K₁ * (1 / (N : ℝ) + 1 / (N' : ℝ) + |(M : ℝ) / N - (M' : ℝ) / N'|) +
             L₁ * β ^ 2 * ((M : ℝ)⁻¹ * ∑ l : Fin M, u l - (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l) ^ 2) +
           ENNReal.ofReal (L₂ * β ^ 3) *
@@ -907,7 +890,7 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
   let L₁ : ℝ := 32 * C4 * κ ^ 2
   let L₂ : ℝ := 4 * (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2)
   refine ⟨K₁, L₁, L₂, by positivity, by positivity, by positivity, ?_⟩
-  intro β hβ0 hβ N M N' M' hN hN' hNM hMκ hN'M' hM'κ u hu0 hu1 u' hu0' hu1' hmean hmean' Q Q'
+  intro β hβ0 hβ N M N' M' hN hN' hNM hMκ hN'M' hM'κ u hu0 hu1 u' hu0' hu1' hmean hmean'
   have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hN'0 : 0 < (N' : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN')
   have hM : 0 < M := (Nat.cast_pos.1 hN0).trans_le hNM
@@ -925,7 +908,6 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
     (v := fun k => u (e.symm k).1) (v' := fun k => u' (e'.symm k).1)
     (fun _ => hu0 _) (fun _ => hu1 _) (fun _ => hu0' _) (fun _ => hu1' _)
     (hm ▸ hmean) (hm' ▸ hmean')
-  dsimp only at hmid
   rw [hm, hm', empiricalFiniteMeasure_comp_fst_comp_symm e u,
     empiricalFiniteMeasure_comp_fst_comp_symm e' u'] at hmid
   refine (transportCost_edist_sq_le_three_step _ _ _ _).trans ((add_le_add (add_le_add

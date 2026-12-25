@@ -20,6 +20,9 @@ theorems of Section 1.10 are then proved for every such set.
 
 ## Main definitions and results
 
+* `SpinGlasses.skPairLimitVariance`, `SpinGlasses.skSingleLimitVariance`,
+  `SpinGlasses.skGlobalLimitVariance`: the limiting variances `A²`, `B²` and `C²` of the components
+  `√N T₁₂`, `√N T₁` and `√N T` of the overlap.
 * `SpinGlasses.IsUniformlyReplicaSymmetric`: the predicate.
 * `SpinGlasses.IsUniformlyReplicaSymmetric.exists_bound`: one constant that bounds `β²` and the
   inverse of `1 - β² α`, where `α = 𝔼 (1 - tanh²)²`.
@@ -28,7 +31,7 @@ theorems of Section 1.10 are then proved for every such set.
 
 ## References
 
-* M. Talagrand, *Mean Field Models for Spin Glasses*, Volume I, Section 1.10.
+* M. Talagrand, *Mean Field Models for Spin Glasses*, Volume I, Sections 1.8 and 1.10.
 -/
 
 @[expose] public section
@@ -37,6 +40,58 @@ open MeasureTheory ProbabilityTheory
 open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
+
+/-- The limit `A²` of `N ν(T₁₂²)`, the variance of the pair component
+`T₁₂ = N⁻¹ (σ¹ - ⟨σ⟩) ⬝ (σ² - ⟨σ⟩)` of the overlap, as a function of the inverse temperature `β`,
+`q = 𝔼 tanh² Y` and `qhat = 𝔼 tanh⁴ Y` (Talagrand, Section 1.8, Eqs. (1.247) and (1.248)).
+Talagrand's `A²` contains the factor `N⁻¹`, which is left out here. -/
+noncomputable def skPairLimitVariance (β q qhat : ℝ) : ℝ :=
+  (qhat - 2 * q + 1) / (1 - β ^ 2 * (qhat - 2 * q + 1))
+
+/-- The limit `B²` of `N ν(T₁²)`, the variance of the component `T₁ = N⁻¹ (σ¹ - ⟨σ⟩) ⬝ ⟨σ⟩` of the
+overlap, which depends on a single replica (Talagrand, Section 1.8, Eqs. (1.255), (1.256) and
+(1.260)). The factor `N⁻¹` of Talagrand's `B²` is left out. The formula is the one that follows from
+(1.260); `skSingleLimitVariance_eq_div` proves Talagrand's closed form (1.256). -/
+noncomputable def skSingleLimitVariance (β q qhat : ℝ) : ℝ :=
+  (q - qhat) * (1 + β ^ 2 * skPairLimitVariance β q qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))
+
+/-- The limit `C²` of `N ν(T²)`, the variance of the component `T = N⁻¹ ⟨σ⟩ ⬝ ⟨σ⟩ - q` of the
+overlap, which depends on the disorder only (Talagrand, Section 1.8, Eqs. (1.261) and (1.262)). The
+factor `N⁻¹` of Talagrand's `C²` is left out. -/
+noncomputable def skGlobalLimitVariance (β q qhat : ℝ) : ℝ :=
+  ((qhat - q ^ 2) + β ^ 2 * (qhat - q ^ 2) * skPairLimitVariance β q qhat +
+    2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * skSingleLimitVariance β q qhat) /
+      (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))
+
+theorem skPairLimitVariance_def (β q qhat : ℝ) : skPairLimitVariance β q qhat =
+    (qhat - 2 * q + 1) / (1 - β ^ 2 * (qhat - 2 * q + 1)) := rfl
+
+theorem skSingleLimitVariance_def (β q qhat : ℝ) : skSingleLimitVariance β q qhat =
+    (q - qhat) * (1 + β ^ 2 * skPairLimitVariance β q qhat) /
+      (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) := rfl
+
+theorem skGlobalLimitVariance_def (β q qhat : ℝ) : skGlobalLimitVariance β q qhat =
+    ((qhat - q ^ 2) + β ^ 2 * (qhat - q ^ 2) * skPairLimitVariance β q qhat +
+      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * skSingleLimitVariance β q qhat) /
+        (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) := rfl
+
+/-- Talagrand's formula (1.248) for the variance `A²`, without the factor `N⁻¹` and with the terms
+in Talagrand's order. -/
+theorem skPairLimitVariance_eq_div (β q qhat : ℝ) : skPairLimitVariance β q qhat =
+    (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) := by
+  rw [skPairLimitVariance_def, show qhat - 2 * q + 1 = 1 - 2 * q + qhat by ring]
+
+/-- Talagrand's closed form (1.256) of the variance `B²`, without the factor `N⁻¹`. The denominator
+of `skPairLimitVariance` must not vanish. -/
+theorem skSingleLimitVariance_eq_div {β q qhat : ℝ} (hD : 1 - β ^ 2 * (1 - 2 * q + qhat) ≠ 0) :
+    skSingleLimitVariance β q qhat =
+      (q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))) := by
+  have h {a : ℝ} (ha : 1 - β ^ 2 * a ≠ 0) :
+      1 + β ^ 2 * (a / (1 - β ^ 2 * a)) = (1 - β ^ 2 * a)⁻¹ := by
+    field_simp
+    ring
+  rw [skSingleLimitVariance_def, skPairLimitVariance_eq_div, h hD]
+  rw [← div_eq_mul_inv, div_div]
 
 /-- A set `Θ` of parameters `(β, h, q)` of the SK model is uniformly replica symmetric if every
 point solves the fixed point equation `q = 𝔼 tanh² (β √q Z + h)`, and, uniformly on `Θ`, the
@@ -122,6 +177,14 @@ theorem one_sub_sq_mul_pos (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q : ℝ}
     0 < 1 - β ^ 2 * (∫ t, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 - 2 * q + 1) := by
   obtain ⟨A, hA, hbd⟩ := hΘ.exists_bound
   exact (inv_pos.2 (one_pos.trans_le hA)).trans_le (hbd hx).2
+
+/-- The limiting variance `A²` of the pair component is nonnegative and bounded on `Θ`. -/
+theorem exists_skPairLimitVariance_mem_Icc (hΘ : IsUniformlyReplicaSymmetric Θ) :
+    ∃ A : ℝ, ∀ {β h q : ℝ}, (β, h, q) ∈ Θ → skPairLimitVariance β q
+      (∫ t, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1) ∈ Set.Icc 0 A := by
+  obtain ⟨A, hA, hbd⟩ := hΘ.exists_bound
+  exact ⟨A, fun hx => div_mem_Icc_of_inv_le (one_pos.trans_le hA) (hbd hx).2
+    (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint (hΘ.fixedPoint hx))⟩
 
 end IsUniformlyReplicaSymmetric
 

@@ -64,7 +64,8 @@ theorem sk_cavity_prod_contraction_compare
   refine ⟨C₀ + 2 * C₁, by positivity, ?_⟩
   intro β h q hx N A B hAB Wl hWl coef hcoef G hG ν hν hexact
   obtain rfl : G = _ := funext hG
-  have ht₀ := hC₀ β h q hx N A B hAB (fun σ => Wl fun r => σ r (Fin.last N)) fun _ => hWl _
+  have ht₀ := hC₀ β h q hx N A B hAB (fun σ => Wl fun r => σ r (Fin.last N)) (fun _ => hWl _) _
+    fun _ => rfl
   simp only [mul_comm (Wl _)] at ht₀
   rw [hexact] at ht₀
   simp only [hν]

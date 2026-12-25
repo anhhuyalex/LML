@@ -289,8 +289,8 @@ private lemma one_div_one_plus_tau_mul_lambda_ac (lambda s : ℝ)
     rw [Real.dist_eq, Real.dist_eq, h_left]
     have h_goal : |lambda * (τ₂ - τ₁) / ((1 + τ₁ * lambda) * (1 + τ₂ * lambda))| ≤
         lambda * |τ₁ - τ₂| := by
-      rw [abs_div, abs_of_nonneg h_denom_nonneg, abs_mul,
-        abs_of_nonneg hlambda_nonneg, ← abs_neg, neg_sub]
+      rw [abs_div, abs_of_nonneg h_denom_nonneg, abs_mul]
+      rw [abs_of_nonneg hlambda_nonneg, ← abs_neg, neg_sub]
       exact div_le_self h_num_nonneg h_denom_ge_one
     have h_lam_eq : (lam_nn : ℝ) = lambda := rfl
     simpa [h_lam_eq] using h_goal

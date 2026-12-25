@@ -481,9 +481,6 @@ replaced by a direct call to `pos_delta_bound_3_of_monotone` with `h_mono`. Cita
 `docs/Lasso.md`, Sec. 4.6, Eq. (4.14) and Eq. (789), and Sec. 3.1/4.7 for the monotone
 specialization.
 -/
--- `hdual` documents the dual-regularity assumption on `w`; the proof only needs the
--- pointwise selection `hdual_selected`, so the linter flags it as unused.
-@[nolint unusedArguments]
 lemma energy_complementarity_bound_of_monotone
     (M Mdagger : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι)
@@ -737,8 +734,8 @@ lemma positiveLassoObjective_eq_energy
   rw [positiveLassoObjective_eq M r lambda s (s⁻¹ • zε) hxE_nonneg,
     positiveLassoObjective_eq M r lambda s (s⁻¹ • z) hx_nonneg,
     quadratic_expansion M (lcpQ r lambda s) (s⁻¹ • z) (s⁻¹ • zε) hM_symm, hw_eq]
-  rw [(smul_sub s⁻¹ zε z).symm, matVec_smul_eq, real_inner_smul_left, real_inner_smul_left,
-    real_inner_smul_right, real_inner_smul_right]
+  rw [(smul_sub s⁻¹ zε z).symm, matVec_smul_eq, real_inner_smul_left]
+  rw [real_inner_smul_left, real_inner_smul_right, real_inner_smul_right]
   ring
 
 end Lasso

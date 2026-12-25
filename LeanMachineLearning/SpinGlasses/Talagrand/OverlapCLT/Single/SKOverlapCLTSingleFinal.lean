@@ -58,7 +58,7 @@ private theorem abs_single_recurrence_sub_le {A F D' Dm II κ a₁ d w m c₂ C�
 /-- **Eq. (1.320) for the fresh-factor products.** The recurrence of the leading single factor
 with the term II evaluated: the leading product is the multiplicity `|cls| - 1` times
 `(q - q̂)(1 + β² A²)/(N+1)` times the product with two members of the class deleted, up to
-`O(k+1)`; here `A² = α/(1-β²α)`. -/
+`O(k+1)`; here `A²` is `skPairLimitVariance β q q̂`. -/
 theorem sk_cavity_fresh_single_recurrence_final_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [DecidableEq R] [Fintype J] [DecidableEq J]
@@ -66,18 +66,17 @@ theorem sk_cavity_fresh_single_recurrence_final_uniform
     (a b : J → R) (u₀ : J)
     (href : ((Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p).Nonempty →
       u₀ ∈ (Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
-      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh → ∀ N : ℕ,
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat → ∀ N : ℕ,
       ∀ U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ,
         U = skReplicaOverlapStat% (N + 1) N q L S a b →
       ∀ ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, (∀ f, ν f = ∫ g, ∫ σ, f σ
         ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
-      ∀ α : ℝ, α = qh - 2 * q + 1 →
-    |(1 - β ^ 2 * (1 - 4 * q + 3 * qh)) * ν (fun σ => ∏ j, U j σ) -
-      ((q - qh) / (N + 1 : ℝ)) *
+    |(1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) * ν (fun σ => ∏ j, U j σ) -
+      ((q - qhat) / (N + 1 : ℝ)) *
         (((univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).card - 1 : ℕ) : ℝ) *
-        (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) *
+        (1 + β ^ 2 * skPairLimitVariance β q qhat) *
         ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, U j σ)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   have hLS : ∀ j, S j = true → L j = true := fun j hs => by simp [hnp j] at hs
@@ -91,14 +90,16 @@ theorem sk_cavity_fresh_single_recurrence_final_uniform
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   have hCpos : 0 < C₁ + A₀ * C₂ + A₀ ^ 2 * ((clsF.card - 1 : ℕ) : ℝ) * C₃ + 1 := by positivity
-  refine ⟨_, hCpos, fun β h q qh hx hqh N U hU ν hν α hα1 => ?_⟩
+  refine ⟨_, hCpos, fun β h q qhat hx hqhat N U hU ν hν => ?_⟩
+  subst hqhat
   have hfix := hΘ.fixedPoint hx
   let cls : Finset J := univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p
-  have hα : 0 ≤ α ∧ α ≤ 1 := by
-    rw [hα1, ← hqh]
-    exact tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-  have ht : |β ^ 2 * (q - qh)| ≤ A₀ := by
-    rw [abs_mul, abs_of_nonneg (sq_nonneg β), ← hqh]
+  have hc := div_one_sub_sq_mul_div_bounds (N := N) hA₀0
+    (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix) (hbd hx).2
+  rw [← skPairLimitVariance_def] at hc
+  have ht : |β ^ 2 * (q - ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1)| ≤
+      A₀ := by
+    rw [abs_mul, abs_of_nonneg (sq_nonneg β)]
     exact (mul_le_of_le_one_right (sq_nonneg β)
       (abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix)).trans (hbd hx).1
   have hr : ((cls.card - 1 : ℕ) : ℝ) ≠ 0 → ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) =
@@ -111,10 +112,9 @@ theorem sk_cavity_fresh_single_recurrence_final_uniform
   have h₃ := hC₃ β h q hx N
   rw [← hU] at h₃
   simp only [← hν] at h₃
-  have key := abs_single_recurrence_sub_le ht (Nat.cast_nonneg _)
-    (div_one_sub_sq_mul_div_bounds (N := N) hA₀0 hα (hα1 ▸ hqh ▸ (hbd hx).2)) (by positivity)
-    (by positivity) hr (hC₁ β h q qh hx hqh N U hU _ rfl ν hν _ fun _ _ => rfl)
-    (by simpa only [← hν] using hC₂ β h q hx N _ rfl _ (fun _ _ => rfl) α (hqh ▸ hα1)) h₃
+  have key := abs_single_recurrence_sub_le ht (Nat.cast_nonneg _) hc (by positivity)
+    (by positivity) hr (hC₁ β h q _ hx rfl N U hU _ rfl ν hν _ fun _ _ => rfl)
+    (by simpa only [← hν] using hC₂ β h q hx N _ rfl _ (fun _ _ => rfl) _ rfl) h₃
   refine (congrArg abs ?_).trans_le (key.trans ?_)
   · ring
   · exact div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity)
@@ -127,8 +127,8 @@ theorem sk_T_single_recurrence_finset_uniform
     (hLp : L p = true) (a b : J → R) (u₀ : J) (hu₀ : u₀ ∈ s)
     (href : ((s.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p).Nonempty →
       u₀ ∈ (s.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
-      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh → ∀ N : ℕ,
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat → ∀ N : ℕ,
       ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
       (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
         ∂(Measure.count.tilted ((skEnergy% N β h) g))) →
@@ -139,11 +139,10 @@ theorem sk_T_single_recurrence_finset_uniform
             (if L j || S j then 0 else q))
         ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
-      ∀ α : ℝ, α = qh - 2 * q + 1 →
-    |(1 - β ^ 2 * (1 - 4 * q + 3 * qh)) * νT s -
-      ((q - qh) / (N + 1 : ℝ)) *
+    |(1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) * νT s -
+      ((q - qhat) / (N + 1 : ℝ)) *
         (((s.filter fun u => L u = true ∧ S u = false ∧ a u = a p).card - 1 : ℕ) : ℝ) *
-        (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) * νT ((s.erase p).erase u₀)| ≤
+        (1 + β ^ 2 * skPairLimitVariance β q qhat) * νT ((s.erase p).erase u₀)| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
   let p' : s := ⟨p, hp⟩
   let u' : s := ⟨u₀, hu₀⟩
@@ -158,8 +157,8 @@ theorem sk_T_single_recurrence_finset_uniform
   obtain ⟨C, hC0, hC⟩ := sk_cavity_fresh_single_recurrence_final_uniform hΘ
     (fun j : s => L j.val) (fun j : s => S j.val) (fun j => hnp j.val j.property) p' hLp
     (fun j : s => a j.val) (fun j : s => b j.val) u' href'
-  refine ⟨C, hC0, fun β h q qh hx hqh N bmean hb νT hνT α hα => ?_⟩
-  have h1 := hC β h q qh hx hqh N _ rfl _ (fun _ => rfl) α hα
+  refine ⟨C, hC0, fun β h q qhat hx hqhat N bmean hb νT hνT => ?_⟩
+  have h1 := hC β h q qhat hx hqhat N _ rfl _ (fun _ => rfl)
   have havg (t : Finset s) (t' : Finset J) (ht : ∀ f : J → ℝ, ∏ j ∈ t, f j = ∏ j ∈ t', f j) :=
     (hνT t').trans (Eq.trans (by simp only [← ht, hb]) (sk_flagged_T_moment_eq_fresh N β h q
       (fun j : s => a j.val) (fun j => b j.val) (fun j => L j.val) (fun j => S j.val) t))
@@ -169,28 +168,26 @@ theorem sk_T_single_recurrence_finset_uniform
   exact h1
 
 /-- The coefficients of Eq. (1.320) are bounded: if `1 - β² α ≥ A⁻¹` for `α = 1 - 2q + q̂`, then
-`q - q̂ ≥ 0`, the denominator is at least `A⁻¹`, and the variance coefficient `B²` lies in
-`[0, A²]`. -/
-theorem sk_single_variance_coefficient_bounds {β h q qh A : ℝ} (hA : 0 < A)
+`q - q̂ ≥ 0`, the denominator is at least `A⁻¹`, and the variance `skSingleLimitVariance β q q̂`
+lies in `[0, A²]`. -/
+theorem sk_single_variance_coefficient_bounds {β h q qhat A : ℝ} (hA : 0 < A)
     (hfix : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hqh : qh = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1)
-    (hAT : A⁻¹ ≤ 1 - β ^ 2 * (qh - 2 * q + 1)) :
-    0 ≤ q - qh ∧ A⁻¹ ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qh) ∧
-      0 ≤ (q - qh) * (1 + β ^ 2 * ((qh - 2 * q + 1) / (1 - β ^ 2 * (qh - 2 * q + 1)))) /
-        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ∧
-      (q - qh) * (1 + β ^ 2 * ((qh - 2 * q + 1) / (1 - β ^ 2 * (qh - 2 * q + 1)))) /
-        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ≤ A ^ 2 := by
-  set α : ℝ := qh - 2 * q + 1 with hα'
-  have hd : q - qh ∈ Set.Icc 0 1 := hqh ▸ sub_integral_tanh_fourth_mem_Icc_of_fixedPoint hfix
+    (hqhat : qhat = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1)
+    (hAT : A⁻¹ ≤ 1 - β ^ 2 * (qhat - 2 * q + 1)) :
+    0 ≤ q - qhat ∧ A⁻¹ ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) ∧
+      0 ≤ skSingleLimitVariance β q qhat ∧ skSingleLimitVariance β q qhat ≤ A ^ 2 := by
+  rw [skSingleLimitVariance_def, skPairLimitVariance_def]
+  set α : ℝ := qhat - 2 * q + 1 with hα'
+  have hd : q - qhat ∈ Set.Icc 0 1 := hqhat ▸ sub_integral_tanh_fourth_mem_Icc_of_fixedPoint hfix
   have hα : A⁻¹ ≤ 1 - β ^ 2 * α := hAT
   have hα0 : 0 < 1 - β ^ 2 * α := (inv_pos.2 hA).trans_le hα
-  have hden : A⁻¹ ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qh) := by
+  have hden : A⁻¹ ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) := by
     refine hα.trans (sub_le_sub_left (mul_le_mul_of_nonneg_left ?_ (sq_nonneg β)) 1)
     linarith only [hd.1, hα']
   have he : 1 + β ^ 2 * (α / (1 - β ^ 2 * α)) = (1 - β ^ 2 * α)⁻¹ := by
     field_simp
     ring
-  have hn : (q - qh) * (1 - β ^ 2 * α)⁻¹ ∈ Set.Icc 0 A :=
+  have hn : (q - qhat) * (1 - β ^ 2 * α)⁻¹ ∈ Set.Icc 0 A :=
     ⟨mul_nonneg hd.1 (inv_pos.2 hα0).le,
       (mul_le_mul hd.2 (inv_le_of_inv_le₀ hA hα) (inv_pos.2 hα0).le zero_le_one).trans_eq
         (one_mul A)⟩
@@ -200,15 +197,14 @@ theorem sk_single_variance_coefficient_bounds {β h q qh A : ℝ} (hA : 0 < A)
     ((abs_of_nonneg hn.1).trans_le hn.2)).trans_eq (sq A).symm)
 
 /-- **Proposition 1.10.5 (Eq. (1.314)), enumerated form.** Every single factor class contributes
-the Gaussian moments of variance `B²/(N+1)` of its size, with
-`B² = (q - q̂)(1 + β² A²)/(1 - β²(1 - 4q + 3q̂))`, `A² = α/(1 - β²α)`, times the actual moment of
-the non-single factors, up to `O(k+1)`. -/
+the Gaussian moments of variance `B²/(N+1)` of its size, with `B² = skSingleLimitVariance β q q̂`,
+times the actual moment of the non-single factors, up to `O(k+1)`. -/
 theorem sk_T_single_gaussian_moment_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [DecidableEq R]
     (L S : J → Bool) (a b : J → R) (s : Finset J) (hnp : ∀ j ∈ s, S j = false) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
-      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh → ∀ N : ℕ,
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat → ∀ N : ℕ,
       ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
       (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
         ∂(Measure.count.tilted ((skEnergy% N β h) g))) →
@@ -219,10 +215,8 @@ theorem sk_T_single_gaussian_moment_uniform
             (if L j || S j then 0 else q))
         ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
-      ∀ α : ℝ, α = qh - 2 * q + 1 →
     |νT s - (∏ k : R, ∫ x : ℝ,
-        (Real.sqrt ((q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
-          (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ)) * x) ^
+        (Real.sqrt (skSingleLimitVariance β q qhat / (N + 1 : ℝ)) * x) ^
           (s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card ∂gaussianReal 0 1) *
       νT (s.filter fun j => ¬(L j = true ∧ S j = false))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
@@ -230,11 +224,9 @@ theorem sk_T_single_gaussian_moment_uniform
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   let P : J → Prop := fun j => L j = true ∧ S j = false
-  let qh : ℝ × ℝ × ℝ → ℝ := fun θ =>
+  let qhat : ℝ × ℝ × ℝ → ℝ := fun θ =>
     ∫ t : ℝ, Real.tanh (θ.1 * t * Real.sqrt θ.2.2 + θ.2.1) ^ 4 ∂gaussianReal 0 1
-  let c : ℝ × ℝ × ℝ → ℝ := fun θ =>
-    (θ.2.2 - qh θ) * (1 + θ.1 ^ 2 * ((qh θ - 2 * θ.2.2 + 1) /
-      (1 - θ.1 ^ 2 * (qh θ - 2 * θ.2.2 + 1)))) / (1 - θ.1 ^ 2 * (1 - 4 * θ.2.2 + 3 * qh θ))
+  let c : ℝ × ℝ × ℝ → ℝ := fun θ => skSingleLimitVariance θ.1 θ.2.2 (qhat θ)
   have hc : ∀ θ ∈ Θ, c θ ∈ Set.Icc 0 (A₀ ^ 2) := fun θ hθ =>
     (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) rfl (hbd hθ).2).2.2
   let m : ℝ × ℝ × ℝ → (N : ℕ) → (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun θ N g i =>
@@ -257,12 +249,12 @@ theorem sk_T_single_gaussian_moment_uniform
       rintro ⟨β, h, q⟩ hθ N
       have hD := (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) rfl (hbd hθ).2).2.1
       refine Eq.trans_le ?_ ((abs_sub_div_mul_le_of_inv_le _ _ _ hA₀0 hD (hC β h q _ hθ rfl N _
-        (fun _ _ => rfl) (F (β, h, q) N) (fun _ => rfl) _ rfl)).trans_eq
+        (fun _ _ => rfl) (F (β, h, q) N) (fun _ => rfl))).trans_eq
         (mul_div_assoc _ _ _).symm)
       rw [smul_eq_mul]
-      exact congrArg abs (by ring))
-  refine ⟨K, hK, fun β h q qh hx hqh N bmean hb νT hνT α hα => ?_⟩
-  subst hα hqh
+      exact congrArg abs (by rw [show c (β, h, q) = _ from skSingleLimitVariance_def ..]; ring))
+  refine ⟨K, hK, fun β h q qhat hx hqhat N bmean hb νT hνT => ?_⟩
+  subst hqhat
   obtain rfl : bmean = _ := funext₂ hb
   obtain rfl : νT = _ := funext hνT
   exact hK' (β, h, q) hx N

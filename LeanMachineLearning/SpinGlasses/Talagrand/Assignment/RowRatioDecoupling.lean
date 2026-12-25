@@ -485,30 +485,28 @@ private theorem uniformCost_slack {α β : ℝ} {n m : ℕ} (hβ : β ≤ α / 8
   have h4 : n ≤ m := by exact_mod_cast (by linarith : (n : ℝ) ≤ m)
   exact ⟨by linarith, h3, by rwa [Nat.cast_sub h4]⟩
 
-/-- Theorems 7.4.1 and 7.4.7 in the source normalization, with a common constant independent
-of `β` and `N`. The proof uses the slack of the original rectangle and the monotonicity
-bounds for the cavity coefficients. -/
+/-- Theorems 7.4.1 and 7.4.7 in the source normalization, with a common constant `K`
+that can be chosen independent of `β` and `N`. The proof uses the slack of the original rectangle
+and the monotonicity bounds for the cavity coefficients. -/
 theorem assignment_decoupling_uniformCost [Fintype ι] {α β : ℝ} (hα : 0 < α)
     (hβ : β ≤ α / 80) {S : Finset ι} {T : Finset κ}
     (hγ : 1 ≤ β * S.card) (hT : T.card = ⌊(S.card : ℝ) * (1 + α)⌋₊)
-    {i : ι} {j₀ j : κ} (hi : i ∈ S) (hj₀ : j₀ ∈ T) (hj : j ∈ T.erase j₀) :
-    let γ := β * S.card
-    let K := 2 + 2 * (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / α
-    (∫ a, (L[a](S, T, j₀, i)) ^ 2 ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
-    (∫ a, (R[a](S, T, j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
+    {i : ι} {j₀ j : κ} (hi : i ∈ S) (hj₀ : j₀ ∈ T) (hj : j ∈ T.erase j₀)
+    {K : ℝ} (hK : 2 + 2 * (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / α ≤ K) :
+    (∫ a, (L[a](S, T, j₀, i)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
+    (∫ a, (R[a](S, T, j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
     (∫ a, (colRatio[a](S, T, j) -
-      colRatio[a](S, T.erase j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
+      colRatio[a](S, T.erase j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
     (∫ a, (colRatio[a](S, T, j) -
-      colRatio[a](S.erase i, T, j)) ^ 2 ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
+      colRatio[a](S.erase i, T, j)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
     (∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S, T.erase j₀, i)) ^ 2
-      ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
+      ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
     ∀ l ∈ S.erase i, (∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S.erase l, T, i)) ^ 2
-      ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card := by
+      ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card := by
   let n : ℝ := S.card
   let γ : ℝ := β * n
   let s := α * n / 2
   let C := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-  let K := 2 + 2 * C / α
   have hnNat := card_pos.2 ⟨i, hi⟩
   have hn : 0 < n := by
     change 0 < (S.card : ℝ)
@@ -525,13 +523,12 @@ theorem assignment_decoupling_uniformCost [Fintype ι] {α β : ℝ} (hα : 0 < 
     hgap.trans (by exact_mod_cast (Nat.sub_le_sub_left (card_le_card (erase_subset i S)) T.card))
   have hK1 : 1 ≤ K := by
     have h : 0 ≤ 2 * C / α := by dsimp [C]; positivity
-    dsimp [K]
     linarith
   have hNle : 1 / n ≤ K / n := div_le_div_of_nonneg_right hK1 hn.le
   have hC : C / s ≤ K / n := by
     calc
       _ = (2 * C / α) / n := by dsimp [s]; field_simp
-      _ ≤ _ := div_le_div_of_nonneg_right (by dsimp [K]; linarith) hn.le
+      _ ≤ _ := div_le_div_of_nonneg_right (by linarith) hn.le
   have hPos := ae_map_exp_neg_mul (show 0 ≤ γ by linarith)
   have htri : (γ / s) ^ 3 ≤ 1 := by
     have h : γ / s ≤ 1 := (div_le_one₀ hs0).2 (by linarith)

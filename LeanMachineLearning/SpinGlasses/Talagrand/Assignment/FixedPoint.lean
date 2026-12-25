@@ -158,38 +158,38 @@ end SingleRatio
 
 /-- **Coupling the law of a single column ratio `u_{N, M}(j)` to `μ'_N`** (for the last step of
 Theorem 7.1.2, avoiding Jensen's inequality for random measures).
-For `0 < β ≤ α / 80`, `β N ≥ 1`, `M = ⌊N(1 + α)⌋`, and `j : Fin M`,
+For `0 < β ≤ α / 80`, `M(N) ≥ (1 + α / 2) N + 3`, and `j : Fin M`,
 `Δ(L(u_{N, M}(j)), μ'_N) → 0` as `N → ∞`.
 Proof: `u_{N, M}(j) = (1 + ∑_k a(k, j) w_{N, M-1}(k))⁻¹`, while `μ'_N` is the law of
 `(1 + ∑_k c(k) w_{N, M}(k))⁻¹` with `c` independent of `a`. Couple `c` with column `j` of `a`,
 apply Lemma 7.5.3 (`lintegral_edist_sq_inv_one_add_uniformCost_le`), and bound
 `E (w_{N, M}(k) - w_{N, M-1}(k))² ≤ K / N` by Theorem 7.4.7 (7.48). -/
 theorem tendsto_transportCost_law_u_muPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
-    (hβ80 : β ≤ α / 80) :
-    let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
+    (hβ80 : β ≤ α / 80) {M : ℕ → ℕ}
+    (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) :
     ∀ (j : ∀ N, 0 < M N → Fin (M N)),
       Tendsto (fun N =>
-        if hM : 0 < M N then
+        if hMN : 0 < M N then
           transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
             (weightMatrixLaw[Fin N, Fin (M N), β * N].map fun a =>
-              colRatio[a](Finset.univ, Finset.univ, j N hM)) muPrime[Fin N, Fin (M N), β * N]
+              colRatio[a](Finset.univ, Finset.univ, j N hMN)) muPrime[Fin N, Fin (M N), β * N]
         else 0) atTop (𝓝 0) := by
-  intro M j
+  intro j
   let C : ℝ := (1 / (2 * β) + 1 / β ^ 2) *
     ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / (α / 2))
   refine tendsto_zero_of_eventually_le_ofReal_div (C := C) ?_
-  filter_upwards [eventually_natFloor_mul_one_add_sizes hα hβ0] with N ⟨hγ, hN2, hMN, _, hgap, _⟩
+  filter_upwards [eventually_sizes_of_le hα hβ0 hM] with N ⟨hγ, hN2, hMN, hgap⟩
   have : Nonempty (Fin N) := ⟨⟨0, by omega⟩⟩
-  have hM : 0 < M N := (Nat.succ_pos _).trans_le hMN
-  rw [dite_eq_left hM]
+  have hM0 : 0 < M N := (Nat.succ_pos _).trans_le hMN
+  rw [dite_eq_left hM0]
   refine (transportCost_map_colRatio_muPrime_le (s := α * N / 2) hγ ?_ (by nlinarith)
-    (j N hM)).trans_eq ?_
+    (j N hM0)).trans_eq ?_
   · rw [Fintype.card_fin, Fintype.card_fin]; linarith
   · rw [Fintype.card_fin]; congr 1; simp only [C]; field_simp
 
 /-- **Coupling the law of a single row ratio `w_{N, M}(i)` to `ν'_N`** (for the last step of
 Theorem 7.1.2, avoiding Jensen's inequality for random measures).
-For `0 < β ≤ α / 80`, `β N ≥ 1`, `M = ⌊N(1 + α)⌋`, and `i : Fin N`,
+For `0 < β ≤ α / 80`, `M(N) ≥ (1 + α / 2) N + 3`, and `i : Fin N`,
 `Δ(L(w_{N, M}(i)), ν'_N) → 0` as `N → ∞`.
 Proof: `w_{N, M}(i) = (∑_l a(i, l) u_{N-1, M}(l))⁻¹`, so by `map_cavityW_insert_eq_map_inv_sum`
 its law equals the law of `(∑_l r(l) u_{N-1, M}(l))⁻¹` with `r` independent of `a`. Coupling on
@@ -197,8 +197,8 @@ its law equals the law of `(∑_l r(l) u_{N-1, M}(l))⁻¹` with `r` independent
 (`integral_sq_inv_sub_inv_le_of_sum_sub_eq_one`, since `u_{N-1, M} ≥ u_{N, M}` and
 `∑ (u_{N-1, M} - u_{N, M}) = 1`) gives `Δ(L(w_{N, M}(i)), ν'_N) ≤ C / (α N / 2) → 0`. -/
 theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
-    (hβ80 : β ≤ α / 80) :
-    let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
+    (hβ80 : β ≤ α / 80) {M : ℕ → ℕ}
+    (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) :
     ∀ (i : ∀ N, 0 < N → Fin N),
       Tendsto (fun N =>
         if hN : 0 < N then
@@ -206,10 +206,10 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
             (weightMatrixLaw[Fin N, Fin (M N), β * N].map fun a =>
               rowRatio[a](Finset.univ, Finset.univ, i N hN)) nuPrime[Fin N, Fin (M N), β * N]
         else 0) atTop (𝓝 0) := by
-  intro M i
+  intro i
   refine tendsto_zero_of_eventually_le_ofReal_div
     (C := (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / (α / 2)) ?_
-  filter_upwards [eventually_natFloor_mul_one_add_sizes hα hβ0] with N ⟨hγ, hN2, _, _, hgap, _⟩
+  filter_upwards [eventually_sizes_of_le hα hβ0 hM] with N ⟨hγ, hN2, _, hgap⟩
   have hN : 0 < N := by omega
   rw [dite_eq_left hN]
   refine (transportCost_map_rowRatio_nuPrime_le (s := α * N / 2) hγ ?_ (by nlinarith)
@@ -247,17 +247,17 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
     (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
     (hAμ : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ Aμ)
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ)
-    (h751_u : Tendsto (fun N : ℕ => let M := ⌊(N : ℝ) * (1 + α)⌋₊
-      ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
-        muPrime[Fin N, Fin M, β * N] ∂weightMatrixLaw[Fin N, Fin M, β * N]) atTop (𝓝 0))
+    (h751_u : Tendsto (fun N : ℕ => ∫⁻ a,
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
+        muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
+        ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]) atTop (𝓝 0))
     (hμ_lim : Tendsto (fun k =>
-      let M := ⌊(ψ k : ℝ) * (1 + α)⌋₊
-      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) muPrime[Fin (ψ k), Fin M, β * (ψ k : ℕ)] μ)
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        muPrime[Fin (ψ k), Fin ⌊(ψ k : ℝ) * (1 + α)⌋₊, β * (ψ k : ℕ)] μ)
       atTop (𝓝 0)) :
     Tendsto (fun k =>
-      let M := ⌊(ψ k : ℝ) * (1 + α)⌋₊
-      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) nuPrime[Fin (ψ k), Fin M,
-          β * (ψ k : ℕ)] Aμ)
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        nuPrime[Fin (ψ k), Fin ⌊(ψ k : ℝ) * (1 + α)⌋₊, β * (ψ k : ℕ)] Aμ)
       atTop (𝓝 0) := by
   let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
   let νbar (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
@@ -285,25 +285,24 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
 /-- **Step of Talagrand, Proposition 7.6.6 (subsequence form, not the printed (7.89)):**
 along any subsequence `(ψ k)` along which `ν' (ψ k) → ν` in `Δ` and
 `E Δ(ν_emp (ψ k), ν' (ψ k)) → 0`, if `Bν` satisfies (7.87) for `ν` (with finite second
-moment), then `Δ(μ' (ψ k), Bν) → 0`. -/
+moment), then `Δ(μ' (ψ k), Bν) → 0`. Nothing is assumed about the number of columns `M`. -/
 theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
-    {α β : ℝ} (hβ0 : 0 < β)
+    {β : ℝ} (hβ0 : 0 < β) {M : ℕ → ℕ}
     {ν Bν : Measure ℝ} (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
     (hBν : IsColumnRatioLimitLaw β ν Bν)
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ)
-    (h751_w : Tendsto (fun N : ℕ => let M := ⌊(N : ℝ) * (1 + α)⌋₊
-      ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
-        nuPrime[Fin N, Fin M, β * N] ∂weightMatrixLaw[Fin N, Fin M, β * N]) atTop (𝓝 0))
+    (h751_w : Tendsto (fun N : ℕ => ∫⁻ a,
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
+        nuPrime[Fin N, Fin (M N), β * N]
+        ∂weightMatrixLaw[Fin N, Fin (M N), β * N]) atTop (𝓝 0))
     (hν_lim : Tendsto (fun k =>
-      let M := ⌊(ψ k : ℝ) * (1 + α)⌋₊
-      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) nuPrime[Fin (ψ k), Fin M, β * (ψ k : ℕ)] ν)
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        nuPrime[Fin (ψ k), Fin (M (ψ k)), β * (ψ k : ℕ)] ν)
       atTop (𝓝 0)) :
     Tendsto (fun k =>
-      let M := ⌊(ψ k : ℝ) * (1 + α)⌋₊
-      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) muPrime[Fin (ψ k), Fin M,
-          β * (ψ k : ℕ)] Bν)
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        muPrime[Fin (ψ k), Fin (M (ψ k)), β * (ψ k : ℕ)] Bν)
       atTop (𝓝 0) := by
-  let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
   let μbar (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
     (Measure.pi fun _ : Fin N => weightLaw[β * N]).map fun c =>
       (1 + ∑ i : Fin N, c i * rowRatio[a](Finset.univ, Finset.univ, i))⁻¹
@@ -391,34 +390,19 @@ private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
   exact Prod.ext (eq_of_transportCost_edist_sq_eq_zero hμ0)
     (eq_of_transportCost_edist_sq_eq_zero hν0)
 
-/-- Support and probability properties of the auxiliary column-ratio law `μ'_N`. -/
-theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0 < β) (N : ℕ) :
-    let μ' := muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
-    IsProbabilityMeasure μ' ∧ μ' (Icc (0 : ℝ) 1) = 1 :=
-  ⟨inferInstance, muPrime_Icc (by positivity)⟩
-
-/-- Support and uniform fourth-moment bound for the auxiliary row-ratio law `ν'_N`. -/
-theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
-    (hβ80 : β ≤ α / 80) {N : ℕ} (hγ : 1 ≤ β * (N : ℝ))
-    (hs : α * (N : ℝ) / 2 + 2 ≤ ((⌊(N : ℝ) * (1 + α)⌋₊ - N : ℕ) : ℝ)) :
-    let ν' := nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
-    IsProbabilityMeasure ν' ∧ ν' (Ici (0 : ℝ)) = 1 ∧
-      ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν' ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) :=
-  ⟨inferInstance, nuPrime_Ici (by linarith),
-    lintegral_enorm_pow_four_nuPrime_natCast_le hα hβ0 hβ80 hγ hs⟩
-
 /-- Mean identification for any `Δ`-limit `μ` of a subsequence `μ' (ψ k)`:
 by Theorem 7.5.1 and (7.26), `∫ x d(μ_emp N) = (M N - N) / M N → α / (1 + α)`, so
 `∫ x dμ = α / (1 + α)`. -/
 private lemma integral_eq_div_one_add_of_tendsto_muPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
     {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμs : μ (Icc (0 : ℝ) 1) = 1)
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ)
-    (h751_u : Tendsto (fun N : ℕ => let M := ⌊(N : ℝ) * (1 + α)⌋₊
-      ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
-        muPrime[Fin N, Fin M, β * N] ∂weightMatrixLaw[Fin N, Fin M, β * N]) atTop (𝓝 0))
+    (h751_u : Tendsto (fun N : ℕ => ∫⁻ a,
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
+        muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
+        ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]) atTop (𝓝 0))
     (hμ_lim : Tendsto (fun k =>
-      let M := ⌊(ψ k : ℝ) * (1 + α)⌋₊
-      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) muPrime[Fin (ψ k), Fin M, β * (ψ k : ℕ)] μ)
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        muPrime[Fin (ψ k), Fin ⌊(ψ k : ℝ) * (1 + α)⌋₊, β * (ψ k : ℕ)] μ)
       atTop (𝓝 0)) :
     ∫ x, x ∂μ = α / (1 + α) := by
   let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
@@ -466,12 +450,13 @@ private lemma exists_subseq_tendsto_muPrime_nuPrime {α β : ℝ} (hα : 0 < α)
   let μ' (N : ℕ) : Measure ℝ := muPrime[Fin N, Fin (M N), β * N]
   let ν' (N : ℕ) : Measure ℝ := nuPrime[Fin N, Fin (M N), β * N]
   have hμ'_props : ∀ N, IsProbabilityMeasure (μ' N) ∧ (μ' N) (Icc (0 : ℝ) 1) = 1 := fun N =>
-    isProbabilityMeasure_and_support_muPrime hβ0 N
+    ⟨inferInstance, muPrime_Icc (by positivity)⟩
   have hν'_props : ∀ᶠ N in atTop,
       IsProbabilityMeasure (ν' N) ∧ (ν' N) (Ici (0 : ℝ)) = 1 ∧
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(ν' N) ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) :=
     (eventually_natFloor_mul_one_add_sizes hα hβ0).mono fun N ⟨hγ, _, _, _, hs, _⟩ =>
-      isProbabilityMeasure_and_moment_nuPrime hα hβ0 hβ80 hγ (by linarith)
+      ⟨inferInstance, nuPrime_Ici (by linarith),
+        lintegral_enorm_pow_four_nuPrime_natCast_le hα hβ0 hβ80 hγ (by linarith)⟩
   obtain ⟨k₀, hk₀'⟩ := eventually_atTop.1 (hψ.tendsto_atTop.eventually hν'_props)
   let ψ' : ℕ → ℕ := fun k => ψ (k + k₀)
   have hk₀ : ∀ k, IsProbabilityMeasure (ν' (ψ' k)) ∧ (ν' (ψ' k)) (Ici (0 : ℝ)) = 1 ∧
@@ -511,27 +496,26 @@ private lemma exists_subseq_fixedPoint_of_strictMono
       ν (Ici (0 : ℝ)) = 1 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤ →
       ∃ Bν : Measure ℝ, IsProbabilityMeasure Bν ∧ Bν (Icc (0 : ℝ) 1) = 1 ∧
         IsColumnRatioLimitLaw β ν Bν)
-    (h751_u : Tendsto (fun N : ℕ => let M := ⌊(N : ℝ) * (1 + α)⌋₊
-      ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
-        muPrime[Fin N, Fin M, β * N] ∂weightMatrixLaw[Fin N, Fin M, β * N]) atTop (𝓝 0))
-    (h751_w : Tendsto (fun N : ℕ => let M := ⌊(N : ℝ) * (1 + α)⌋₊
-      ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
-        nuPrime[Fin N, Fin M, β * N] ∂weightMatrixLaw[Fin N, Fin M, β * N]) atTop (𝓝 0))
+    (h751_u : Tendsto (fun N : ℕ => ∫⁻ a,
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
+        muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
+        ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]) atTop (𝓝 0))
+    (h751_w : Tendsto (fun N : ℕ => ∫⁻ a,
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
+        nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
+        ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]) atTop (𝓝 0))
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
-    let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
-    let μ' (N : ℕ) : Measure ℝ := muPrime[Fin N, Fin (M N), β * N]
-    let ν' (N : ℕ) : Measure ℝ := nuPrime[Fin N, Fin (M N), β * N]
     ∃ (φ : ℕ → ℕ) (μ ν : Measure ℝ), StrictMono φ ∧
       IsProbabilityMeasure μ ∧ μ (Icc (0 : ℝ) 1) = 1 ∧ ∫ x, x ∂μ = α / (1 + α) ∧
       IsProbabilityMeasure ν ∧ ν (Ici (0 : ℝ)) = 1 ∧
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) ∧
       IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν ∧
       IsColumnRatioLimitLaw β ν μ ∧
-      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μ' (ψ (φ k))) μ)
-        atTop (𝓝 0) ∧
-      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (ν' (ψ (φ k))) ν)
+      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        muPrime[Fin (ψ (φ k)), Fin ⌊(ψ (φ k) : ℝ) * (1 + α)⌋₊, β * (ψ (φ k) : ℕ)] μ) atTop (𝓝 0) ∧
+      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        nuPrime[Fin (ψ (φ k)), Fin ⌊(ψ (φ k) : ℝ) * (1 + α)⌋₊, β * (ψ (φ k) : ℕ)] ν)
         atTop (𝓝 0) := by
-  intro M μ' ν'
   have hα₀_mean := min_one_div_four_lt_div_one_add hα
   obtain ⟨φ, μ, ν, hφ, hμp, hμs, hνp, hνs, hν_mom, hμ_lim', hν_lim'⟩ :=
     exists_subseq_tendsto_muPrime_nuPrime hα hβ0 hβ80 hψ
@@ -597,10 +581,6 @@ It holds for all `α > 0` (removing the book's `α ≤ 1` restriction, gate G3).
 theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α) :
     ∃ (K₁ L₁ L₂ : ℝ), 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧
     ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
-      let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
-      let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
-      let μ' (N : ℕ) : Measure ℝ := muPrime[Fin N, Fin (M N), β * N]
-      let ν' (N : ℕ) : Measure ℝ := nuPrime[Fin N, Fin (M N), β * N]
       ∃ μ ν : Measure ℝ,
         IsProbabilityMeasure μ ∧ μ (Icc (0 : ℝ) 1) = 1 ∧ ∫ x, x ∂μ = α / (1 + α) ∧
         IsProbabilityMeasure ν ∧ ν (Ici (0 : ℝ)) = 1 ∧
@@ -611,19 +591,23 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
           μ₂ (Icc (0 : ℝ) 1) = 1 → ∫ x, x ∂μ₂ = α / (1 + α) → IsProbabilityMeasure ν₂ →
           IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L' μ₂ ν₂ →
           IsColumnRatioLimitLaw β ν₂ μ₂ → μ₂ = μ ∧ ν₂ = ν) ∧
-        Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μ' N) μ) atTop (𝓝 0) ∧
-        Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (ν' N) ν) atTop (𝓝 0) ∧
-        (∀ (j : ∀ N, 0 < M N → Fin (M N)),
-          Tendsto (fun N =>
-            if hM : 0 < M N then
+        Tendsto (fun N : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+          muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] μ) atTop (𝓝 0) ∧
+        Tendsto (fun N : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+          nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] ν) atTop (𝓝 0) ∧
+        (∀ (j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊),
+          Tendsto (fun N : ℕ =>
+            if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
               transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-                ((P N).map fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
+                (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map fun a =>
+                  colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
             else 0) atTop (𝓝 0)) ∧
         (∀ (i : ∀ N, 0 < N → Fin N),
           Tendsto (fun N =>
             if hN : 0 < N then
               transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-                ((P N).map fun a => rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
+                (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map fun a =>
+                  rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
             else 0) atTop (𝓝 0)) := by
   have hα₀_mean := (min_one_div_four_lt_div_one_add hα).le
   obtain ⟨K₁, L₁, L₂, C₄, hK₁, hL₁, hL₂, -, hOpA⟩ :=
@@ -632,12 +616,16 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
   obtain ⟨β₀, hβ₀, hβ_le⟩ := exists_threshold_fixedPoint hα hβ₁ hL₂
   refine ⟨K₁, L₁, L₂, hK₁, hL₁, hL₂, β₀, hβ₀, fun β ⟨hβ0, hβ⟩ => ?_⟩
   obtain ⟨hβ_751, hβ_160, hβ_80, hβ_contr⟩ := hβ_le β hβ hβ0
-  intro M P μ' ν'
+  let μ' (N : ℕ) : Measure ℝ := muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
+  let ν' (N : ℕ) : Measure ℝ := nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
+  have hM := eventually_mul_add_three_le_natFloor_mul_one_add hα
+  obtain ⟨h751_u, h751_w⟩ := h751 β ⟨hβ0, hβ_751⟩ _ hM
+    ((eventually_natFloor_mul_one_add_sizes hα hβ0).mono fun _ h => h.2.2.2.1)
   obtain ⟨hOpA_ex, -⟩ := hOpA hβ0 hβ_160
   -- Every subsequence of `(μ', ν')` has a further subsequence that converges to a fixed point.
   have hsubseq := fun (ψ : ℕ → ℕ) (hψ : StrictMono ψ) =>
     exists_subseq_fixedPoint_of_strictMono hα hβ0 hβ_80 hOpA_ex
-      (exists_isColumnRatioLimitLaw hβ0).1 (h751 β ⟨hβ0, hβ_751⟩).1 (h751 β ⟨hβ0, hβ_751⟩).2 hψ
+      (exists_isColumnRatioLimitLaw hβ0).1 h751_u h751_w hψ
   obtain ⟨_, μ, ν, -, hμp, hμs, hμm, hνp, hνs, -, hA, hB, -, -⟩ := hsubseq id strictMono_id
   have hν2 := lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw (lt_min hα one_pos)
     ((min_le_right α 1).trans (by norm_num)) (by linarith) hβ0 hβ_160 hμs hA
@@ -648,28 +636,20 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       IsColumnRatioLimitLaw β ν₂ μ₂ → μ₂ = μ ∧ ν₂ = ν := fun {μ₂ ν₂} _ hs hm _ hA₂ hB₂ =>
     Prod.ext_iff.1 (eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw (p₁ := (μ, ν))
       (p₂ := (μ₂, ν₂)) hα hβ0 hβ_contr hα₀_mean hμs hμm hνs hν2 hA hB hs hm hA₂ hB₂).symm
-  have hfull : ∀ ψ : ℕ → ℕ, StrictMono ψ → ∃ φ : ℕ → ℕ, StrictMono φ ∧
-      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μ' (ψ (φ k))) μ)
-        atTop (𝓝 0) ∧
-      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (ν' (ψ (φ k))) ν)
-        atTop (𝓝 0) := fun ψ hψ => by
-    obtain ⟨φ, μ₁, ν₁, hφ, hp, hs, hm, hp', -, -, hA₁, hB₁, h⟩ := hsubseq ψ hψ
-    obtain ⟨rfl, rfl⟩ := huniq hp hs hm hp' hA₁ hB₁
-    exact ⟨φ, hφ, h⟩
-  have hμ'_lim : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μ' N) μ)
-      atTop (𝓝 0) := tendsto_of_forall_strictMono_exists_tendsto fun ψ hψ =>
-    (hfull ψ hψ).imp fun _ h => ⟨h.1, h.2.1⟩
-  have hν'_lim : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (ν' N) ν)
-      atTop (𝓝 0) := tendsto_of_forall_strictMono_exists_tendsto fun ψ hψ =>
-    (hfull ψ hψ).imp fun _ h => ⟨h.1, h.2.2⟩
-  refine ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hν2, hA, hB, ?_, hμ'_lim, hν'_lim,
+  have hlim : Tendsto (fun N => (transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μ' N) μ,
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (ν' N) ν)) atTop (𝓝 (0, 0)) :=
+    tendsto_of_forall_strictMono_exists_tendsto fun ψ hψ => by
+      obtain ⟨φ, μ₁, ν₁, hφ, hp, hs, hm, hp', -, -, hA₁, hB₁, h⟩ := hsubseq ψ hψ
+      obtain ⟨rfl, rfl⟩ := huniq hp hs hm hp' hA₁ hB₁
+      exact ⟨φ, hφ, h.1.prodMk_nhds h.2⟩
+  refine ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hν2, hA, hB, ?_, hlim.fst_nhds, hlim.snd_nhds,
     fun j => tendsto_transportCost_dite_of_tendsto_mid
       ((tendsto_natFloor_natCast_mul_atTop (by positivity)).eventually_gt_atTop 0)
       (Eventually.of_forall fun _ => inferInstance)
-      (tendsto_transportCost_law_u_muPrime hα hβ0 hβ_80 j) hμ'_lim,
+      (tendsto_transportCost_law_u_muPrime hα hβ0 hβ_80 hM j) hlim.fst_nhds,
     fun i => tendsto_transportCost_dite_of_tendsto_mid (eventually_gt_atTop 0)
       (Eventually.of_forall fun _ => inferInstance)
-      (tendsto_transportCost_law_w_nuPrime hα hβ0 hβ_80 i) hν'_lim⟩
+      (tendsto_transportCost_law_w_nuPrime hα hβ0 hβ_80 hM i) hlim.snd_nhds⟩
   intro K L L' μ₂ ν₂ hμ₂p hμ₂s hμ₂m hν₂p hA₂ hB₂
   -- The relation `ν₂ = A(μ₂)` does not depend on the constants.
   obtain ⟨ρ, hρp, -, -, hρ⟩ := hOpA_ex hμ₂s (hμ₂m ▸ hα₀_mean)

@@ -112,8 +112,9 @@ private theorem tendsto_mul_sk_overlap_abs_pow_three {β h q V K : ℝ} (hh : h 
 /-- **The second moment of the overlap below the de Almeida–Thouless line.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)` and `q̂ = 𝔼 tanh⁴ (β √q Z + h)`, and assume the strict de
 Almeida–Thouless condition `β² (1 - 2q + q̂) < 1`. For the SK model with `M = N + 1` spins
-`M 𝔼 ⟨(R₁₂ - q)²⟩` converges to an explicit constant `V`, `M 𝔼 ⟨((σ¹ - σ²)⬝(σ³ - σ⁴) / M)²⟩`
-converges to `4 (1 - 2q + q̂) / (1 - β² (1 - 2q + q̂))`, and `M 𝔼 ⟨|R₁₂ - q|³⟩` converges to `0`.
+`M 𝔼 ⟨(R₁₂ - q)²⟩` converges to `V = A² + 2B² + C²`, `M 𝔼 ⟨((σ¹ - σ²)⬝(σ³ - σ⁴) / M)²⟩`
+converges to `4 A²`, where `A²`, `B²`, `C²` are `skPairLimitVariance`, `skSingleLimitVariance` and
+`skGlobalLimitVariance`, and `M 𝔼 ⟨|R₁₂ - q|³⟩` converges to `0`.
 
 The cavity equations determine the second moments up to a multiple of the third moment. The third
 moment is absorbed by the exponential concentration of the overlap. -/
@@ -122,13 +123,8 @@ theorem tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one {β h q 
     (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
     (hqhat : ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1 = qhat)
     (hAT : β ^ 2 * (1 - 2 * q + qhat) < 1)
-    (hV : V = (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) +
-      2 * ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)))) +
-      (qhat - q ^ 2 + β ^ 2 * (qhat - q ^ 2) *
-          ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat))) +
-        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) *
-          ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) *
-            (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)))
+    (hV : V = skPairLimitVariance β q qhat + 2 * skSingleLimitVariance β q qhat +
+      skGlobalLimitVariance β q qhat)
     (ν₂ : (N : ℕ) → ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
     (hν₂ : ∀ N, skReplicaAverage% N β h (ν₂ N) 2)
     (ν₄ : (N : ℕ) → ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
@@ -139,7 +135,7 @@ theorem tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one {β h q 
       Tendsto (fun N : ℕ => ((N : ℝ) + 1) * ν₄ N (fun σ => ((N + 1 : ℝ)⁻¹ *
         ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2))
-        atTop (𝓝 (4 * ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat))))) ∧
+        atTop (𝓝 (4 * skPairLimitVariance β q qhat)) ∧
       Tendsto (fun N : ℕ => ((N : ℝ) + 1) * ν₂ N (fun σ => |(N + 1 : ℝ)⁻¹ *
         ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3))
         atTop (𝓝 0) := by
@@ -169,7 +165,7 @@ theorem tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one {β h q 
     tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun N => ?_) herr),
     hDlim⟩
   refine abs_mul_sub_le_of_abs_sub_div_le (hM N)
-    (y := 4 * ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)))) ?_
+    (y := 4 * skPairLimitVariance β q qhat) ?_
   rw [mul_div_right_comm]
   exact (hrem N _ (hν₂ N) _ (hν₄ N)).1
 

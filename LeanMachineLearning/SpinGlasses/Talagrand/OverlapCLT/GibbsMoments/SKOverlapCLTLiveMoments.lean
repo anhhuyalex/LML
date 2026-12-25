@@ -168,25 +168,23 @@ theorem sk_live_T_expansion_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnif
     {K M : Type*} [Fintype K] [DecidableEq K] [Fintype M]
     (l s : K → M → Bool) (x y : K → M → R)
     (hxy : ∀ k m, l k m = true → s k m = true → x k m ≠ y k m) (γ : K → M → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let Tp : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) →
-        (R → Fin (N + 1) → ℤˣ) → ℝ := fun l s x y g ρ =>
-      ((N + 1 : ℝ)⁻¹ * ∑ i,
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ)
+      (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ)
+      (bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ)
+      (Tp : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ)
+      (qhat : ℝ),
+      E = skEnergy% N β h →
+      (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
+      (∀ l s x y g ρ, Tp l s x y g ρ = ((N + 1 : ℝ)⁻¹ * ∑ i,
         (if l then (ρ x i : ℝ) - bmean g i else bmean g i) *
-        (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q)
-    let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
-      ∂gaussianReal 0 1) - 2 * q + 1
+        (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q)) →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
     |(∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
         ∏ k, ∑ m, γ k m * Tp (l k m) (s k m) (x k m) (y k m) g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       ∑ f : K → M, (∏ k, γ k (f k)) *
-        ((∏ κ : R × R, ∫ z : ℝ,
-          (Real.sqrt (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) * z) ^
+        ((∏ κ : R × R, ∫ z : ℝ, (√(skPairLimitVariance β q qhat / (N + 1 : ℝ)) * z) ^
             (Finset.univ.filter fun k => (l k (f k) = true ∧ s k (f k) = true) ∧
               (min (x k (f k)) (y k (f k)), max (x k (f k)) (y k (f k))) = κ).card
             ∂gaussianReal 0 1) *
@@ -208,23 +206,26 @@ theorem sk_live_T_expansion_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnif
   have hw : 0 ≤ ∑ f : K → M, |∏ k, γ k (f k)| * C f :=
     sum_nonneg fun f _ => mul_nonneg (abs_nonneg _) (hC0 f).le
   refine ⟨∑ f : K → M, |∏ k, γ k (f k)| * C f + 1, by linarith, ?_⟩
-  intro β h q hx N E bmean Tp α
-  have hLHS := sk_live_T_expansion_exact N β h q l s x y γ
-  rw [hLHS, ← Finset.sum_sub_distrib]
+  intro β h q hx N E bmean Tp qhat hE hb hT hqhat
+  -- ordering the labels of the pair factors changes neither the factors nor the classes
+  have hprod : ∀ (f : K → M) (t : Finset K), (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
+      ∏ k ∈ t, Tp (l k (f k)) (s k (f k)) (x k (f k)) (y k (f k)) g ρ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) = _ := fun f t =>
+    integral_congr_ae (ae_of_all _ fun g => integral_congr_ae (ae_of_all _ fun ρ =>
+      prod_congr rfl fun k _ => (hT _ _ _ _ g ρ).trans (congrArg (fun c => (N + 1 : ℝ)⁻¹ * c - _)
+        (sum_congr rfl fun i _ => (flagged_mul_min_max (fun x => (ρ x i : ℝ)) (bmean g i)
+          (l k (f k)) (s k (f k)) (x k (f k)) (y k (f k))).symm))))
+  obtain rfl : bmean = _ := funext₂ hb
+  obtain rfl : Tp = _ := by funext l s x y g ρ; exact hT l s x y g ρ
+  subst hE hqhat
+  rw [sk_live_T_expansion_exact N β h q l s x y γ, ← Finset.sum_sub_distrib]
   simp only [← mul_sub]
   refine (abs_sum_mul_le_div univ _ _ C fun f _ => ?_).trans
     (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity))
-  -- ordering the labels of the pair factors changes neither the factors nor the classes
-  have hprod : ∀ t : Finset K, (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ k ∈ t, Tp (l k (f k)) (s k (f k)) (x k (f k)) (y k (f k)) g ρ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) = _ := fun t =>
-    integral_congr_ae (ae_of_all _ fun g => integral_congr_ae (ae_of_all _ fun ρ =>
-      prod_congr rfl fun k _ => congrArg (fun c => (N + 1 : ℝ)⁻¹ * c - _)
-        (sum_congr rfl fun i _ => (flagged_mul_min_max (fun x => (ρ x i : ℝ)) (bmean g i)
-          (l k (f k)) (s k (f k)) (x k (f k)) (y k (f k))).symm)))
-  refine (congrArg abs (congrArg₂ (· - ·) (hprod univ) (congrArg₂ (· * ·)
-    (prod_congr rfl fun κ _ => ?_) (hprod _)))).trans_le (hC f β h q hx N)
+  refine (congrArg abs (congrArg₂ (· - ·) (hprod f univ) (congrArg₂ (· * ·)
+    (prod_congr rfl fun κ _ => ?_) (hprod f _)))).trans_le
+      (hC f β h q hx N _ _ _ _ rfl (fun _ _ => rfl) (fun _ => rfl) rfl)
   refine integral_congr_ae (ae_of_all _ fun z => congrArg (fun t : Finset K => _ ^ t.card)
     (filter_congr fun k _ => and_congr_right fun hk => ?_))
   simp only [hk.1, hk.2, and_self, ite_true]
@@ -265,7 +266,7 @@ theorem sk_live_T_drop_pair_terms_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : 
   obtain ⟨C, hC0, hC⟩ := sk_live_T_expansion_uniform hΘ l s x y hxy γ
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean Tp
-  have h1 := hC β h q hx N
+  have h1 := hC β h q hx N _ _ _ _ rfl (fun _ _ => rfl) (fun _ _ _ _ _ _ => rfl) rfl
   rw [sk_live_T_expansion_exact N β h q l s x y
     (fun k m => if l k m = true ∧ s k m = true then 0 else γ k m)]
   convert h1 using 3
@@ -330,7 +331,8 @@ theorem sum_mul_integral_prod_erase_T_sum {R K M : Type*} [Fintype R] [Fintype K
 
 /-- **Integration by parts for a pair-only factor.** Let `S₀ = ∑_m γ₀ m T(1,1;u m,v m)` contain only
 pair terms, and let `S_k = ∑_m γ k m T(l,s;x,y)` be arbitrary sums of `T`-factors. Then
-`ν(S₀ ∏_k S_k) = α / (1 - β²α) / (N + 1) * ∑_k w_k ν(∏_{i ≠ k} S_i) + O(k+1)`, where `w_k` is
+`ν(S₀ ∏_k S_k) = A² / (N + 1) * ∑_k w_k ν(∏_{i ≠ k} S_i) + O(k+1)`, where `A²` is the limiting
+variance of the pair component (`skPairLimitVariance`) and `w_k` is
 the sum of `γ₀ m₀ γ k m` over the pair terms `m` of `S_k` with the unordered label `{u m₀, v m₀}`.
 There is no condition on the labels. The constant depends on the factor data and on `Θ` only. -/
 theorem sk_live_T_pair_only_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)}
@@ -342,18 +344,19 @@ theorem sk_live_T_pair_only_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)}
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ)
       (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ)
       (bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ)
-      (T : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ) (α : ℝ),
+      (T : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ)
+      (qhat : ℝ),
       E = skEnergy% N β h →
       (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
       (∀ l s x y g ρ, T l s x y g ρ = ((N + 1 : ℝ)⁻¹ * ∑ i,
         (if l then (ρ x i : ℝ) - bmean g i else bmean g i) *
         (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q)) →
-      α = (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       |(∫ g, ∫ ρ, (∑ m, γ₀ m * T true true (u m) (v m) g ρ) *
             ∏ k, ∑ m, γ k m * T (l k m) (s k m) (x k m) (y k m) g ρ
           ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-        α / (1 - β ^ 2 * α) / (N + 1 : ℝ) *
+        skPairLimitVariance β q qhat / (N + 1 : ℝ) *
           ∑ k, (∑ m₀, ∑ m, if (l k m = true ∧ s k m = true) ∧ s(x k m, y k m) = s(u m₀, v m₀)
               then γ₀ m₀ * γ k m else 0) *
             ∫ g, ∫ ρ, ∏ i ∈ univ.erase k, ∑ m, γ i m * T (l i m) (s i m) (x i m) (y i m) g ρ
@@ -365,8 +368,9 @@ theorem sk_live_T_pair_only_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)}
     (fun k => hxy k (i.2 k)) (u i.1) (v i.1) (huv i.1) univ
   let w : M₀ × (K → M) → ℝ := fun i => γ₀ i.1 * ∏ k, γ k (i.2 k)
   have hw : 0 ≤ ∑ i, |w i| * C i := sum_nonneg fun i _ => mul_nonneg (abs_nonneg _) (hC0 i).le
-  refine ⟨∑ i, |w i| * C i + 1, by linarith, fun β h q hx N E bmean T α hE hb hT hα => ?_⟩
-  have hsum := abs_sum_mul_le_div univ w _ C fun i _ => hC i β h q hx N E bmean T α hE hb hT hα
+  refine ⟨∑ i, |w i| * C i + 1, by linarith, fun β h q hx N E bmean T qhat hE hb hT hqhat => ?_⟩
+  have hsum := abs_sum_mul_le_div univ w _ C fun i _ =>
+    hC i β h q hx N E bmean T qhat hE hb hT hqhat
   refine (le_of_eq (congrArg abs ?_)).trans (hsum.trans
     (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity)))
   have hlin := integral_sk_replica_sum_mul_comp_mean (R := R) N β h hE hb
@@ -470,7 +474,8 @@ theorem sum_spec_eq_overlap_poly {R I : Type*} [Fintype I] (N : ℕ) (q : ℝ)
 /-- **Integration by parts for an increment of overlaps.** Let
 `Inc = ∑ sg₁ sg₂ (R_{X i₁,Y i₂} - q)` and let `U_k = ∑_i c k i (R_{A k i,B k i} - q)` be arbitrary
 overlap polynomials. Then
-`ν(Inc ∏_k U_k) = α / (1 - β²α) / (N + 1) * ∑_k w_k ν(∏_{j ≠ k} U_j) + O(k+1)`, where `w_k` is
+`ν(Inc ∏_k U_k) = A² / (N + 1) * ∑_k w_k ν(∏_{j ≠ k} U_j) + O(k+1)`, where `A²` is the limiting
+variance of the pair component (`skPairLimitVariance`) and `w_k` is
 the sum of `sg₁ sg₂ c k i` over the labels `{A k i, B k i} = {X i₁, Y i₂}`. -/
 theorem sk_live_inc_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R K I : Type*} [Fintype R] [LinearOrder R] [Fintype K] [DecidableEq K] [Fintype I]
@@ -479,16 +484,16 @@ theorem sk_live_inc_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUni
     (hw : ∀ k, w k = ∑ j : Bool × Bool, ∑ i, if s(A k i, B k i) = s(X j.1, Y j.2) then
       (if j.1 then (1 : ℝ) else -1) * (if j.2 then 1 else -1) * c k i else 0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ)
-      (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ) (α : ℝ),
+      (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ) (qhat : ℝ),
       E = skEnergy% N β h →
-      α = (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       |(∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
           (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
             ((N + 1 : ℝ)⁻¹ * ∑ v, (ρ (X i.1) v : ℝ) * (ρ (Y i.2) v : ℝ) - q)) *
           ∏ k, ∑ i, c k i * ((N + 1 : ℝ)⁻¹ * ∑ v, (ρ (A k i) v : ℝ) * (ρ (B k i) v : ℝ) - q)
           ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-        α / (1 - β ^ 2 * α) / (N + 1 : ℝ) *
+        skPairLimitVariance β q qhat / (N + 1 : ℝ) *
           ∑ k, w k * ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, ∏ k' ∈ univ.erase k,
               ∑ i, c k' i * ((N + 1 : ℝ)⁻¹ * ∑ v, (ρ (A k' i) v : ℝ) * (ρ (B k' i) v : ℝ) - q)
               ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
@@ -499,8 +504,8 @@ theorem sk_live_inc_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUni
     (fun j => (if j.1 then (1 : ℝ) else -1) * (if j.2 then 1 else -1))
     (fun _ m => m.2.1) (fun _ m => m.2.2) (fun k m => A k m.1) (fun k m => B k m.1)
     (fun k m _ _ => hAB k m.1) (fun k m => c k m.1)
-  refine ⟨C, hC0, fun β h q hx N E α hE hα => ?_⟩
-  have h1 := hC β h q hx N E _ _ α hE (fun _ _ => rfl) (fun _ _ _ _ _ _ => rfl) hα
+  refine ⟨C, hC0, fun β h q hx N E qhat hE hqhat => ?_⟩
+  have h1 := hC β h q hx N E _ _ qhat hE (fun _ _ => rfl) (fun _ _ _ _ _ _ => rfl) hqhat
   simp only [sum_spec_eq_overlap_poly] at h1
   convert h1 using 6 with g
   · funext ρ

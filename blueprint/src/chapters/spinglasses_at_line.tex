@@ -396,22 +396,19 @@ Consider $n$ replicas in one disorder, with an additional energy that may couple
         SpinGlasses.integral_one_sub_tanh_sq_sq_eq,
         SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one}
   \leanok
-  \uses{thm:at:overlap-tail-uniform, thm:sg-tal:lemma-194, lem:sg-tal:indicator-lower-bound}
+  \uses{thm:at:overlap-tail-uniform, thm:sg-tal:lemma-194, lem:sg-tal:indicator-lower-bound, def:sg-tal:limit-variances}
 \litsource{The third and the second limit: Kusuoka and Nakajima, arXiv:2608.23413, (5.3) and Theorem~1.1, (1.12), since the second quantity is $4N(A_1-2B_1+C_1)$ in their notation. The first limit: Talagrand, Volume~I, Lemma~1.9.4, (1.276) and (1.277), with (5.3) of Kusuoka and Nakajima (the book states this lemma for $\alpha>1$); Talagrand, Volume~I, Theorem~1.8.12, (1.265), for $\beta<1/2$}
-Let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$ and $c_2=1-2q+\hat q$, so that $\alpha=\beta^2c_2$, and suppose $\alpha<1$. Put $D_1=1-\alpha$ and $D_2=1-\beta^2(1-4q+3\hat q)$. For the SK model with $N$ spins, as $N\to\infty$,
+Let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$ and $c_2=1-2q+\hat q$, so that $\alpha=\beta^2c_2$, and suppose $\alpha<1$. For the SK model with $N$ spins, as $N\to\infty$,
 \[
  N\,\mathbb E\big\langle(R_{12}-q)^2\big\rangle\to V,\qquad
  N\,\mathbb E\Big\langle\Big(\frac{(\sigma^1-\sigma^2)\cdot(\sigma^3-\sigma^4)}N\Big)^2\Big\rangle\to\frac{4c_2}{1-\alpha},\qquad
  N\,\mathbb E\big\langle|R_{12}-q|^3\big\rangle\to0,
 \]
-where
-\[
- V=\frac{c_2}{D_1}+\frac{2(q-\hat q)}{D_1D_2}+\frac1{D_2}\Big(\hat q-q^2+\beta^2(\hat q-q^2)\frac{c_2}{D_1}+2\beta^2(2q+q^2-3\hat q)\frac{q-\hat q}{D_1D_2}\Big).
-\]
+where $V=A^2+2B^2+C^2$ with the limiting variances of Definition~\ref{def:sg-tal:limit-variances}.
 \end{theorem}
 \begin{proof}
   \leanok
-Since $\hat q\le q$, $D_2\ge D_1>0$. Let $u=N\,\mathbb E\langle(R_{12}-q)^2\rangle$ and $d=N\,\mathbb E\langle|R_{12}-q|^3\rangle$. Theorem~\ref{thm:sg-tal:lemma-194} gives $|u-V|\le K(N^{-1/2}+d)$ and the same bound for the second quantity. For $\varepsilon>0$, Lemma~\ref{lem:sg-tal:indicator-lower-bound} and Theorem~\ref{thm:at:overlap-tail-uniform} give $d\le\varepsilon u+8NCe^{-cN}\le\varepsilon(u+1)$ for large $N$. If $K\varepsilon\le1/2$, the two bounds show that $u$ is bounded. Then the second one, with $\varepsilon\to0$, shows $d\to0$, and the first one gives the limits.
+Put $D_1=1-\alpha$ and $D_2=1-\beta^2(1-4q+3\hat q)$. Since $\hat q\le q$, $D_2\ge D_1>0$. Let $u=N\,\mathbb E\langle(R_{12}-q)^2\rangle$ and $d=N\,\mathbb E\langle|R_{12}-q|^3\rangle$. Theorem~\ref{thm:sg-tal:lemma-194} gives $|u-V|\le K(N^{-1/2}+d)$ and the same bound for the second quantity. For $\varepsilon>0$, Lemma~\ref{lem:sg-tal:indicator-lower-bound} and Theorem~\ref{thm:at:overlap-tail-uniform} give $d\le\varepsilon u+8NCe^{-cN}\le\varepsilon(u+1)$ for large $N$. If $K\varepsilon\le1/2$, the two bounds show that $u$ is bounded. Then the second one, with $\varepsilon\to0$, shows $d\to0$, and the first one gives the limits.
 \end{proof}
 
 \begin{remark}
@@ -498,7 +495,7 @@ Let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, $r=\mathbb E\tanh^4(\beta\
 \[
  v=\frac{3(1-2q+r)}{1-\beta^2(1-2q+r)}-\frac{2(1-4q+3r)}{1-\beta^2(1-4q+3r)}-\frac{2q+q^2-3r}{\big(1-\beta^2(1-4q+3r)\big)^2}>0 .
 \]
-The rescaled overlaps of any finite number of replicas converge jointly to the Gaussian vector $\big(\sqrt a\,z_{ij}+\sqrt b\,z_i+\sqrt b\,z_j+\sqrt c\,z\big)_{i<j}$ with the numbers $a,b,c$ of Lemma~\ref{lem:sg-tal:variance-identification} and independent standard Gaussian variables $z_{ij},z_i,z$.
+The rescaled overlaps of any finite number of replicas converge jointly to the Gaussian vector $\big(\sqrt a\,z_{ij}+\sqrt b\,z_i+\sqrt b\,z_j+\sqrt c\,z\big)_{i<j}$ with the numbers $a=A^2$, $b=B^2$, $c=C^2$ of Definition~\ref{def:sg-tal:limit-variances} and independent standard Gaussian variables $z_{ij},z_i,z$.
 \end{theorem}
 \begin{proof}
   \leanok

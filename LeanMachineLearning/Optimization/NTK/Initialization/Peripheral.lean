@@ -75,7 +75,7 @@ theorem expected_reluDeriv_mul_reluDeriv_bivariate_eq_arcCosineJ0
     ∫ z : EuclideanSpace ℝ (Fin 2), threshold (z.ofLp 0) * threshold (z.ofLp 1)
       ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
       (1 / 2) * ((1 / Real.pi) * (Real.pi - Real.arccos (Φαβ / Real.sqrt (Φαα * Φββ)))) := by
-  rw [expected_reluDeriv_mul_reluDeriv_bivariate Φαα Φββ Φαβ hΦαα hΦββ hSigma,
+  rw [expected_reluIndicator_mul_reluIndicator_bivariate Φαα Φββ Φαβ hΦαα hΦββ hSigma,
     ← div_two_pi_pi_sub_arccos_eq_arcsin]
   ring
 

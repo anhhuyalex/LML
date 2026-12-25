@@ -181,49 +181,42 @@ private theorem transportCost_le_of_approx {θ η : ℕ → Measure ℝ} {μ μ'
 
 section RowRatioLimitLaw
 
+/-- For coefficients `u ≥ 0`, the law of `(∑ l, a l * u l)⁻¹` for i.i.d. weights `a l` is carried by
+`[0, ∞)`. -/
+theorem map_inv_sum_mul_weightLaw_Ici {ι : Type*} [Fintype ι] {γ : ℝ} (hγ : 0 ≤ γ) {u : ι → ℝ}
+    (hu0 : 0 ≤ u) :
+    ((Measure.pi fun _ : ι => weightLaw[γ]).map fun a => (∑ l, a l * u l)⁻¹) (Ici (0 : ℝ)) = 1 :=
+  map_eq_one_of_ae_mem (Measurable.aemeasurable (by fun_prop)) measurableSet_Ici <|
+    (ae_forall_pos_pi_weightLaw hγ).mono fun _ ha =>
+      inv_nonneg.2 (sum_nonneg fun l _ => mul_nonneg (ha l).le (hu0 l))
+
 /-- **Fourth-moment bound for the finite-`N` `A`-law.** For `α > 0`, `0 < β ≤ α / 160`,
 `1 ≤ β * N`, `N ≤ M`, and `u : Fin M → [0, 1]` with `M⁻¹ ∑ u ≥ α / 4`, the law
-`λ = (weightLaw[β * N]^M).map (fun a => (∑ l, a l * u l)⁻¹)` is a probability measure on `[0, ∞)`
-with `∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂λ ≤ ENNReal.ofReal (2 * (16 * e / α * β) ^ 4)`. -/
+`λ = (weightLaw[β * N]^M).map (fun a => (∑ l, a l * u l)⁻¹)` satisfies
+`∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂λ ≤ ENNReal.ofReal (2 * (16 * e / α * β) ^ 4)`. -/
 theorem lintegral_enorm_pow_four_map_inv_sum_le
     {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ : β ≤ α / 160)
     {N M : ℕ} (hN : 1 ≤ β * N) (hNM : N ≤ M)
     {u : Fin M → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     (hmean : α / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l) :
-    let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
-    let law := Q.map fun a => (∑ l : Fin M, a l * u l)⁻¹
-    IsProbabilityMeasure law ∧
-      law (Ici (0 : ℝ)) = 1 ∧
-      ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂law ≤ ENNReal.ofReal (2 * (16 * exp 1 / α * β) ^ 4) := by
-  intro Q law
+    ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ)
+        ∂((Measure.pi fun _ : Fin M => weightLaw[β * N]).map fun a => (∑ l, a l * u l)⁻¹) ≤
+      ENNReal.ofReal (2 * (16 * exp 1 / α * β) ^ 4) := by
   have hN0 : 0 < (N : ℝ) :=
     (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hMpos : 0 < M := (Nat.cast_pos.1 hN0).trans_le hNM
   have hM0 : 0 < (M : ℝ) := Nat.cast_pos.2 hMpos
   have hNM_r : (N : ℝ) ≤ M := Nat.cast_le.2 hNM
   have hfm : Measurable fun a : Fin M → ℝ => (∑ l : Fin M, a l * u l)⁻¹ := by fun_prop
-  have hprob : IsProbabilityMeasure law := inferInstance
-  have h01 : ∀ᵐ t ∂weightLaw[β * N], t ∈ Icc (0 : ℝ) 1 :=
-    (ae_map_exp_neg_mul (by positivity)).mono fun _ ht => Ioc_subset_Icc_self ht
-  have hbox_Q := Measure.ae_forall_pi_of_ae (ι := Fin M) _ h01
-  have hsupp : law (Ici (0 : ℝ)) = 1 := by
-    rw [Measure.map_apply hfm measurableSet_Ici, ← measure_univ (μ := Q)]
-    refine measure_congr ?_
-    filter_upwards [hbox_Q] with a ha
-    simp only [Set.mem_preimage, Set.mem_Ici, Set.mem_univ, iff_true]
-    exact inv_nonneg.2 (sum_nonneg fun l _ => mul_nonneg (ha l).1 (hu0 l))
-  -- Fourth-moment bound from Lemma 7.4.8
   have hsum_u : α * N / 8 ≤ ∑ l : Fin M, u l := by
     have h1 : (M : ℝ) * (α / 4) ≤ ∑ l : Fin M, u l := by
       have := mul_le_mul_of_nonneg_left hmean hM0.le
       rwa [mul_inv_cancel_left₀ hM0.ne'] at this
     nlinarith
-  have hmom : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂law ≤ ENNReal.ofReal (2 * (16 * exp 1 / α * β) ^ 4) := by
-    rw [lintegral_map (continuous_eNorm.measurable.pow_const 4) hfm]
-    refine (lintegral_enorm_inv_sum_pow_four_le hN hu0 hu1 hsum_u (by nlinarith)).trans_eq ?_
-    congr 3
-    field_simp; ring
-  exact ⟨hprob, hsupp, hmom⟩
+  rw [lintegral_map (continuous_eNorm.measurable.pow_const 4) hfm]
+  refine (lintegral_enorm_inv_sum_pow_four_le hN hu0 hu1 hsum_u (by nlinarith)).trans_eq ?_
+  congr 3
+  field_simp; ring
 
 /-- **Raising the mean of a family in `[0, 1]`.** A family `w` in `[0, 1]` with mean `m` can be
 changed to a family in `[0, 1]` with mean `max m c`, at quadratic cost at most `max m c - m`. The
@@ -421,16 +414,18 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
     gcongr
   obtain ⟨N_s, M_s, u_s, hNs_β, hNsM, hMsκ, hNs_inv, hMs_ratio, hu_box, hu_mean, hu_Δ, hu_m⟩ :=
     exists_empirical_approx_rowRatio_seq hα hκ hβ0 hμ_supp hμ_mean
-  have hθ_props := fun k => lintegral_enorm_pow_four_map_inv_sum_le hα₀ hβ0 hβ
+  have hθ_mom := fun k => lintegral_enorm_pow_four_map_inv_sum_le hα₀ hβ0 hβ
     (hNs_β k) (hNsM k) (fun l => (hu_box k l).1) (fun l => (hu_box k l).2) (hu_mean k)
   let θ : ℕ → Measure ℝ := fun k =>
     (Measure.pi fun _ : Fin (M_s k) => weightLaw[β * N_s k]).map
       fun a => (∑ l : Fin (M_s k), a l * u_s k l)⁻¹
-  have : ∀ k, IsProbabilityMeasure (θ k) := fun k => (hθ_props k).1
+  have : ∀ k, IsProbabilityMeasure (θ k) := fun k => inferInstance
   obtain ⟨φ, Aμ, hφ, hAμ_prob, hAμ_mom, hAμ_closed, hAμ_lim⟩ :=
     exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.ofReal_ne_top
-      θ (fun k => (hθ_props k).2.2.trans (ENNReal.ofReal_le_ofReal hβ_bound))
-  refine ⟨Aμ, hAμ_prob, hAμ_closed (Ici 0) isClosed_Ici fun k => (hθ_props k).2.1, hAμ_mom, ?_⟩
+      θ (fun k => (hθ_mom k).trans (ENNReal.ofReal_le_ofReal hβ_bound))
+  refine ⟨Aμ, hAμ_prob, hAμ_closed (Ici 0) isClosed_Ici fun k =>
+    map_inv_sum_mul_weightLaw_Ici (zero_le_one.trans (hNs_β k)) fun l =>
+      (hu_box k l).1, hAμ_mom, ?_⟩
   intro N M hN hNM hMκ u hu0 hu1 hmean
   have hφ' := hφ.tendsto_atTop
   have hratio : Tendsto (fun k => (M_s (φ k) : ℝ) / N_s (φ k)) atTop (𝓝 (1 + α)) :=
@@ -465,7 +460,7 @@ theorem lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw
   have : Nonempty (Fin N) := ⟨⟨0, Nat.cast_pos.1 hN0⟩⟩
   have hmean : α₀ / 4 ≤ (N : ℝ)⁻¹ * ∑ l : Fin N, (1 : Fin N → ℝ) l := by
     simp [hN0.ne']; linarith
-  obtain ⟨hlaw_prob, -, hlaw4⟩ := lintegral_enorm_pow_four_map_inv_sum_le hα₀ hβ0 hβ hN1 le_rfl
+  have hlaw4 := lintegral_enorm_pow_four_map_inv_sum_le hα₀ hβ0 hβ hN1 le_rfl
     (u := 1) zero_le_one le_rfl hmean
   have hνlaw := hA hN1 le_rfl (by nlinarith) (u := (1 : Fin N → ℝ)) zero_le_one le_rfl hmean
   set law : Measure ℝ := (Measure.pi fun _ : Fin N => weightLaw[β * N]).map
@@ -534,14 +529,12 @@ Unlike the `A`-operator there is no analogue of term I of Proposition 7.6.7: aft
 theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
     {N R : ℕ} (hR : 0 < R) {γ : ℝ} (hγ : 0 < γ)
     {w : Fin N → ℝ} (hw0 : 0 ≤ w) :
-    let Q₁ := Measure.pi fun _ : Fin N => weightLaw[γ]
-    let Q₂ := Measure.pi fun _ : Fin N × Fin R => weightLaw[γ * R]
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q₁.map fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹)
-        (Q₂.map fun b => (1 + ∑ p : Fin N × Fin R, b p * w p.1)⁻¹) ≤
+        ((Measure.pi fun _ : Fin N => weightLaw[γ]).map fun a => (1 + ∑ k, a k * w k)⁻¹)
+        ((Measure.pi fun _ : Fin N × Fin R => weightLaw[γ * R]).map fun b =>
+          (1 + ∑ p, b p * w p.1)⁻¹) ≤
       ENNReal.ofReal ((9 / (4 * γ ^ 2)) * ∑ k : Fin N, w k ^ 2 +
         (4 / γ ^ 4) * (∑ k : Fin N, w k) ^ 2) := by
-  intro Q₁ Q₂
   obtain ⟨ν, Y, Y', Φ, hν, hYm, hY'm, hY0, hY'0, hmp₁, hmp₂, hΦ, -, hD1_le, hD2_int, hD2_le⟩ :=
     exists_coupling_weightLaw_blockRepeat (Fin N) hR hγ
   have hSm : ∀ {Z : (Fin R → ℝ) → ℝ}, Measurable Z →
@@ -600,13 +593,13 @@ most `(n / (2 γ) + (n / γ)²) Δ` of the two empirical measures. -/
 theorem transportCost_edist_sq_inv_one_add_le_transportCost_empiricalMeasure {ι : Type*}
     [Fintype ι] [Nonempty ι] {γ : ℝ} (hγ : 0 < γ) {w w' : ι → ℝ}
     (hw : 0 ≤ w) (hw' : 0 ≤ w') :
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q.map fun a => (1 + ∑ k, a k * w k)⁻¹) (Q.map fun a => (1 + ∑ k, a k * w' k)⁻¹) ≤
+        ((Measure.pi fun _ : ι => weightLaw[γ]).map fun a => (1 + ∑ k, a k * w k)⁻¹)
+        ((Measure.pi fun _ : ι => weightLaw[γ]).map fun a => (1 + ∑ k, a k * w' k)⁻¹) ≤
       ENNReal.ofReal ((Fintype.card ι : ℝ) / (2 * γ) + ((Fintype.card ι : ℝ) / γ) ^ 2) *
         transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           (empiricalFiniteMeasure w) (empiricalFiniteMeasure w') := by
-  intro Q
+  let Q := Measure.pi fun _ : ι => weightLaw[γ]
   obtain ⟨σ, hσ⟩ := exists_perm_transportCost_empiricalMeasure_eq
     (c := fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (measurable_edist.pow_const 2) w w'
   have hperm : Q.map (fun a => (1 + ∑ k, a k * w' (σ k))⁻¹) =
@@ -632,11 +625,9 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
     {β : ℝ} (hβ0 : 0 < β)
     {N N' : ℕ} (hN : 1 ≤ β * N) (hN' : 1 ≤ β * N')
     {w : Fin N → ℝ} (hw0 : 0 ≤ w) {w' : Fin N' → ℝ} (hw0' : 0 ≤ w') :
-    let Q := Measure.pi fun _ : Fin N => weightLaw[β * N]
-    let Q' := Measure.pi fun _ : Fin N' => weightLaw[β * N']
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q.map fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹)
-        (Q'.map fun a => (1 + ∑ k : Fin N', a k * w' k)⁻¹) ≤
+        ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map fun a => (1 + ∑ k, a k * w k)⁻¹)
+        ((Measure.pi fun _ : Fin N' => weightLaw[β * N']).map fun a => (1 + ∑ k, a k * w' k)⁻¹) ≤
       ENNReal.ofReal ((9 / (2 * β ^ 2 * N) + 8 / (β ^ 4 * N ^ 2)) *
             ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2) +
           (9 / (β ^ 2 * N') + 16 / (β ^ 4 * N' ^ 2)) *
@@ -644,7 +635,6 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
       ENNReal.ofReal (4 * (1 / (2 * β) + 1 / β ^ 2)) *
         transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           (empiricalFiniteMeasure w) (empiricalFiniteMeasure w') := by
-  intro Q Q'
   have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hN'0 : 0 < (N' : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN')
   have hNpos : 0 < N := Nat.cast_pos.1 hN0

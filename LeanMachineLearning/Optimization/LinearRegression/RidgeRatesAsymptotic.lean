@@ -260,13 +260,12 @@ theorem isTheta_kernelRidge_risk (hα : 1 < α) (hℓ : 0 < ℓ) (hr : 0 < r) (h
     {lam ν : ℕ → ℝ} (hlam : lam =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (1 - ℓ))
     (hlam0 : ∀ᶠ n in atTop, 0 ≤ lam n)
     (h : ∀ᶠ n : ℕ in atTop, 0 < ν n ∧ df₁[α, ν n] < n ∧ lam n = ν n * (n - df₁[α, ν n])) :
-    let t := min (ℓ / α) 1
-    (ν =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(α * t))) ∧
+    (ν =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(α * min (ℓ / α) 1))) ∧
       ((fun n : ℕ => df₂[α, ν n] / ((n : ℝ) - df₂[α, ν n]))
-        =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(1 - t))) ∧
+        =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(1 - min (ℓ / α) 1))) ∧
       (fun n : ℕ => S[α, r, ν n] / (1 - df₂[α, ν n] / (n : ℝ)))
-        =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(2 * α * t * min r 1)) := by
-  intro t
+        =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(2 * α * min (ℓ / α) 1 * min r 1)) := by
+  set t := min (ℓ / α) 1
   have hα0 : 0 < α := by linarith
   have hν : ν =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(α * t)) :=
     isTheta_kernelRidge_regularization hα hℓ hlam hlam0 h
@@ -442,14 +441,13 @@ theorem isTheta_randomFeatures_risk (hα : 1 < α) (hℓ : 0 < ℓ) (hq : 0 < q)
     (h : ∀ᶠ n : ℕ in atTop, 0 < ν n ∧ df₁[α, ν n] < min (n : ℝ) (p n) ∧
       lam n = ν n * (n - df₁[α, ν n]) * (1 - df₁[α, ν n] / p n) ∧
       2 * df₁[α, ν n] ≤ max (n : ℝ) (p n)) :
-    let t := min (ℓ / α) (min 1 q)
     ((fun n : ℕ => Υ[α, ν n, (n : ℝ), p n] / (1 - Υ[α, ν n, (n : ℝ), p n]))
-        =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(1 - t))) ∧
+        =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(1 - min (ℓ / α) (min 1 q)))) ∧
       (fun n : ℕ => (1 - Υ[α, ν n, (n : ℝ), p n])⁻¹ * (S[α, r, ν n] +
           (df₁[α, ν n] - df₂[α, ν n]) / ν n / (p n - df₂[α, ν n]) * S[α, r + 1 / 2, ν n]))
-        =Θ[atTop] fun n : ℕ =>
-          (n : ℝ) ^ (-min (2 * α * t * min r 1) ((2 * α * min r (1 / 2) - 1) * t + q)) := by
-  intro t
+        =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-min (2 * α * min (ℓ / α) (min 1 q) * min r 1)
+          ((2 * α * min r (1 / 2) - 1) * min (ℓ / α) (min 1 q) + q)) := by
+  set t := min (ℓ / α) (min 1 q)
   have hα0 : 0 < α := by linarith
   have htpos : 0 < t := lt_min (div_pos hℓ hα0) (lt_min one_pos hq)
   have hν : ν =Θ[atTop] fun n : ℕ => (n : ℝ) ^ (-(α * t)) :=

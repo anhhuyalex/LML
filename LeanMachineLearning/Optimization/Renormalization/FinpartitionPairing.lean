@@ -271,7 +271,7 @@ identifies the parts as `insert {a, b} Q.1.parts`, so the block product factors 
 This is the standard "choose the partner of a fixed vertex" recursion for perfect matchings;
 see the proof of the recurrence for perfect matchings of a complete graph at
 <https://en.wikipedia.org/wiki/Perfect_matching>. -/
-theorem pairingSum_erase_aux {R : Type*} [CommSemiring R] (f : Finset α → R)
+theorem pairingSum_erase {R : Type*} [CommSemiring R] (f : Finset α → R)
     (s : Finset α) {a : α} (ha : a ∈ s) :
     pairingSum f s =
       ∑ b ∈ s.erase a, f {a, b} * pairingSum f ((s.erase a).erase b) := by
@@ -299,19 +299,6 @@ theorem pairingSum_erase_aux {R : Type*} [CommSemiring R] (f : Finset α → R)
         f {a, b} * Q.val.blockProduct f))]
       -- unfold `pairingSum` on the right and factor `f {a, b}` out of each inner sum
       simp [pairingSum, Finset.mul_sum]
-
-/-- Decompose the pairing sum by choosing the partner of a distinguished element.
-
-Informal proof: Every perfect matching of `s` pairs a distinguished element `a ∈ s` with a unique
-element `b ∈ s \ {a}`. Thus, the sum over all pairings of `s` equals the sum over all `b ∈ s \ {a}`
-of the block weight `f {a, b}` multiplied by the sum over all pairings of `s \ {a, b}`.
-This formalizes the recursive structure of perfect matchings.
-(Source: Perfect matching, Wikipedia, https://en.wikipedia.org/wiki/Perfect_matching) -/
-theorem pairingSum_erase {R : Type*} [CommSemiring R] (f : Finset α → R)
-    (s : Finset α) {a : α} (ha : a ∈ s) :
-    pairingSum f s =
-      ∑ b ∈ s.erase a, f {a, b} * pairingSum f ((s.erase a).erase b) :=
-  pairingSum_erase_aux f s ha
 
 end Finpartition
 

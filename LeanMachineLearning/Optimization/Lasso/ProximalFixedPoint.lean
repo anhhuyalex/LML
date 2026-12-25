@@ -44,8 +44,10 @@ theorem quadraticLoss_add {M : Matrix ι ι ℝ} (hM : M.IsSymm) (r x d : Euclid
       quadraticLoss M r x + inner ℝ (matVec M x - r) d + 1 / 2 * inner ℝ d (matVec M d) := by
   have h : inner ℝ x (matVec M d) = inner ℝ (matVec M x) d :=
     inner_matVec_comm_of_isSymm M hM x d
-  rw [quadraticLoss, quadraticLoss, matVec_add, inner_add_left, inner_add_right,
-    inner_add_right, inner_add_right, inner_sub_left, h, real_inner_comm d (matVec M x)]
+  rw [quadraticLoss, quadraticLoss, matVec_add]
+  rw [inner_add_left, inner_add_right, inner_add_right]
+  rw [inner_add_right, inner_sub_left, h]
+  rw [real_inner_comm d (matVec M x)]
   ring
 
 /-- The restriction of the lasso objective to a coordinate line bounds the slope of the penalty:
@@ -79,8 +81,8 @@ private theorem mul_abs_add_le_of_isLassoMinimizer {M : Matrix ι ι ℝ} (hM : 
     have hquad : inner ℝ (s • e) (matVec M (s • e)) = s ^ 2 * c := by
       rw [matVec_smul_eq, real_inner_smul_left, real_inner_smul_right]
       ring
-    rw [lassoObjective_eq_add_sum_abs, lassoObjective_eq_add_sum_abs, quadraticLoss_add hM,
-      hsum, hlin, hquad] at hmin
+    rw [lassoObjective_eq_add_sum_abs, lassoObjective_eq_add_sum_abs, quadraticLoss_add hM] at hmin
+    rw [hsum, hlin, hquad] at hmin
     refine nonneg_of_mul_nonneg_right ?_ hs.1
     linear_combination hmin + κ * habs
   have hlim : Tendsto (fun s : ℝ => κ * (|b| - |x i|) - (r - matVec M x) i * (b - x i) +
@@ -97,8 +99,8 @@ theorem isLassoMinimizer_iff_forall_le {M : Matrix ι ι ℝ} (hM : M.PosSemidef
     {r x : EuclideanSpace ℝ ι} {lambda μ : ℝ} (hκ : 0 ≤ lambda + 1 / μ) :
     IsLassoMinimizer M r lambda μ x ↔ ∀ i b,
       (lambda + 1 / μ) * |x i| + (r - matVec M x) i * (b - x i) ≤ (lambda + 1 / μ) * |b| := by
-  refine ⟨fun hx => mul_abs_add_le_of_isLassoMinimizer hM.isHermitian.isSymm hκ hx, fun h w _ => ?_⟩
-  change lassoObjective M r lambda μ x ≤ lassoObjective M r lambda μ w
+  refine ⟨fun hx => mul_abs_add_le_of_isLassoMinimizer hM.isHermitian.isSymm hκ hx, fun h => ?_⟩
+  refine isMinOn_univ_iff.2 fun w => ?_
   have hsum := sum_le_sum fun i (_ : i ∈ univ) => h i (w i)
   rw [sum_add_distrib, ← mul_sum, ← mul_sum] at hsum
   have hinner : inner ℝ (matVec M x - r) (w - x) =

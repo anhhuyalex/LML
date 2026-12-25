@@ -273,11 +273,11 @@ For applications without a minimizer (e.g., margin maximization), one uses a car
   \leanok
 \litsource{Telgarsky, Theorem~7.4}
 Suppose $f$ is convex and $w : [0, \infty) \to \mathbb{R}^d$ is a gradient flow trajectory.
-For any reference point $z \in \mathbb{R}^d$ and any $t > 0$,
+For any reference point $z \in \mathbb{R}^d$ and any $t \ge 0$,
 \[
   t\, f(w(t)) + \tfrac{1}{2}\|w(t) - z\|^2 \le t\, f(z) + \tfrac{1}{2}\|w(0) - z\|^2.
 \]
-In particular,
+In particular, for $t > 0$,
 \[
   f(w(t)) - f(z) \le \frac{\|w(0) - z\|^2}{2t}.
 \]

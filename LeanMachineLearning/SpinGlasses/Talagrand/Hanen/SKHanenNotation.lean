@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -14,8 +15,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 Two expressions occur in most statements on the way to Hanen's theorem. They are given by macros,
 not by definitions, so a statement is syntactically the expanded one after elaboration.
 
-* `skOverlapVariance% β h q` is `A² = α / (1 - β² α)` with `α = 𝔼 th⁴(β√q z + h) - 2q + 1`. It is
-  the limiting variance of the pair component of the overlap (Theorem 1.10.1).
+* `skOverlapVariance% β h q` is the limiting variance `A²` of the pair component of the overlap
+  (Theorem 1.10.1), that is, `skPairLimitVariance β q q̂` with `q̂ = 𝔼 th⁴(β√q z + h)` written out.
 * `skRectOverlap% N σ a b c d` is `R(a, c) - R(b, c) - R(a, d) + R(b, d)`, where `R` is the overlap
   of two replicas of the configuration `σ` of `N + 1` spins. For the difference labels `u` and `v`
   the book writes this rectangle as `U_{u,v}` (the full sum over the `N + 1` sites).
@@ -23,13 +24,11 @@ not by definitions, so a statement is syntactically the expanded one after elabo
 
 @[expose] public section
 
-/-- `skOverlapVariance% β h q` is `α / (1 - β² α)`, where `α = 𝔼 th⁴(β√q z + h) - 2q + 1` and `z` is
-a standard Gaussian. -/
+/-- `skOverlapVariance% β h q` is `skPairLimitVariance β q q̂`, where `q̂ = 𝔼 th⁴(β√q z + h)` and
+`z` is a standard Gaussian. -/
 macro "skOverlapVariance% " β:term:max ppSpace h:term:max ppSpace q:term:max : term =>
-  `((((∫ z : ℝ, Real.tanh ($β * Real.sqrt ($q) * z + $h) ^ 4
-        ∂ProbabilityTheory.gaussianReal 0 1) - 2 * $q + 1) /
-      (1 - $β ^ 2 * ((∫ z : ℝ, Real.tanh ($β * Real.sqrt ($q) * z + $h) ^ 4
-        ∂ProbabilityTheory.gaussianReal 0 1) - 2 * $q + 1))))
+  `((SpinGlasses.skPairLimitVariance $β $q (∫ z : ℝ, Real.tanh ($β * Real.sqrt ($q) * z + $h) ^ 4
+      ∂ProbabilityTheory.gaussianReal 0 1)))
 
 /-- `skRectOverlap% N σ a b c d` is the rectangle `R(a, c) - R(b, c) - R(a, d) + R(b, d)` of the
 overlaps `R(a, c) = (N + 1)⁻¹ ∑ᵢ σ a i * σ c i` of the replicas `a, b, c, d`. -/

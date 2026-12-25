@@ -15,11 +15,7 @@ public import Mathlib.Probability.Moments.Basic
 This file defines finite joint moments independently of cumulants and Gaussianity.  Indexing by an
 arbitrary finite type keeps repeated observables distinct and makes reindexing explicit.
 
-The external declarations used here are verified in `Renormalization/APIAudit.lean`.
-
-Deferred proof reference: Mathlib's Bochner-integral API is documented in
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Integral/Bochner/Basic.html>.
-Every deferred theorem below also gives its informal proof.
+The integral is Mathlib's Bochner integral (`Mathlib.MeasureTheory.Integral.Bochner.Basic`).
 -/
 
 @[expose] public section

@@ -1258,7 +1258,8 @@ for the outer expectation.
   SpinGlasses.exists_measurable_ge_empirical_u_bar,
   SpinGlasses.tendsto_lintegral_transportCost_empirical_u_bar,
   SpinGlasses.exists_measurable_ge_empirical_w_bar_trunc,
-  SpinGlasses.tendsto_lintegral_transportCost_empirical_w_bar_trunc}
+  SpinGlasses.tendsto_lintegral_transportCost_empirical_w_bar_trunc,
+  SpinGlasses.eventually_mul_add_three_le_natFloor_mul_one_add}
 \leanok
 \uses{lem:sg-tal:assign-tent-bound, thm:sg-tal:assign-decoupling,
   lem:sg-tal:assign-lemma-7-5-3, lem:sg-tal:assign-lemma-7-5-11}
@@ -1276,6 +1277,8 @@ removals, and let $C_w$ be a numerical constant:
   $\mathrm E(\int f\,\mathrm d\nu_{N,b}-\int f\,\mathrm d\bar\nu_{N,b})^2\le N^{-1}+4K\sqrt{4C_w/s}$,
   and consequently $\int^{-}\Delta(\nu_{N,b},\bar\nu_{N,b})\,\mathrm dP_N\to 0$.
 \end{enumerate}
+The two limits are proved for every sequence $M(N)$ with $M(N)\ge(1+\alpha/2)N+3$ for large $N$, which includes
+$\lfloor N(1+\alpha)\rfloor$.
 \end{proposition}
 
 \begin{proof}
@@ -1399,6 +1402,8 @@ Let $\alpha>0$, $0<\beta\le\alpha/80$, $M(N)=\lfloor N(1+\alpha)\rfloor$ and the
   for the truncated row ratios $\min(w(i),b)$ in place of $u(j)$, with $\nu_{N,b}$ and
   $\bar\nu_{N,b}$ in place of $\mu_N$ and $\bar\mu_N$.
 \end{enumerate}
+The formal statement holds for every sequence $M(N)$ with $M(N)\ge(1+\alpha/2)N+3$ for large $N$, which includes
+$\lfloor N(1+\alpha)\rfloor$.
 \end{proposition}
 
 \begin{proof}
@@ -1458,6 +1463,8 @@ $0<\beta\le\alpha/80$, put $c_\beta=1/(2\beta)+1/\beta^2$. Then
   \limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N)&\le 32C_\nu\limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N),
 \end{align*}
 where $C_\nu=2(2e)^4(1+\alpha)\beta^3/(\alpha/2)^4+80(2e)^6(1+\alpha)^2\beta^4/(\alpha/2)^6$.
+The first line holds for every sequence $M(N)$ with $M(N)\ge(1+\alpha/2)N+3$ for large $N$. The
+second line also needs $M(N)\le(1+\alpha)N$ for large $N$, because $C_\nu$ contains $1+\alpha$.
 \end{proposition}
 
 \begin{proof}
@@ -1485,6 +1492,9 @@ $M(N)=\lfloor N(1+\alpha)\rfloor$ and weight scale $\gamma(N)=\beta N$,
   \qquad\text{and}\qquad
   \lim_{N\to\infty}\int^{-}\Delta(\nu_N,\nu'_N)\,\mathrm dP_N=0.
 \]
+The formal statement holds for every sequence $M(N)$ with $M(N)\ge(1+\alpha/2)N+3$ and
+$M(N)\le(1+\alpha)N$ for large $N$, which includes
+$\lfloor N(1+\alpha)\rfloor$.
 \end{theorem}
 
 \begin{proof}
@@ -1502,8 +1512,8 @@ limits.
 \uses{thm:sg-tal:assign-thm-7-5-1}
 (1) \emph{Hypotheses the book assumes.} $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$, and
 $\beta\le\beta(\alpha)$ (sufficiently small depending only on $\alpha$).
-(2) \emph{Needed and weakenable?} Theorem~\ref{thm:sg-tal:assign-thm-7-5-1} uses the exact book
-hypotheses with the explicit $\beta_0(\alpha)=\min(\alpha/80,1,(384K+1)^{-1})$, where
+(2) \emph{Needed and weakenable?} Theorem~\ref{thm:sg-tal:assign-thm-7-5-1} allows every
+$M(N)$ between $(1+\alpha/2)N+3$ and $(1+\alpha)N$, not only the book's choice. It holds with the explicit $\beta_0(\alpha)=\min(\alpha/80,1,(384K+1)^{-1})$, where
 $C_\nu\le K\beta^3$ for $\beta\le1$, and does not require $\alpha\le 1$.
 Proposition~\ref{prop:sg-tal:assign-prop-7-5-9-10} needs no upper bound on $\beta$ other than
 $\beta\le\alpha/80$, because it has the factor $c_\beta$ in place of the book's $1/\beta^2$
@@ -1854,7 +1864,7 @@ second moment) and take a diagonal sequence.
 
 \begin{proposition}[Proposition~7.6.2, the operator $A$]\label{prop:sg-tal:assign-prop-7-6-2}
 \lean{SpinGlasses.IsRowRatioLimitLaw, SpinGlasses.exists_isRowRatioLimitLaw,
-  SpinGlasses.lintegral_enorm_pow_four_map_inv_sum_le,
+  SpinGlasses.map_inv_sum_mul_weightLaw_Ici, SpinGlasses.lintegral_enorm_pow_four_map_inv_sum_le,
   SpinGlasses.transportCost_edist_sq_le_of_isRowRatioLimitLaw, SpinGlasses.IsRowRatioLimitLaw.eq,
   SpinGlasses.lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw}
 \leanok
@@ -2086,6 +2096,8 @@ Let $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$ and $0<\beta\le\alpha/80$.
   $\Delta(\mathcal L(u_{N,M}(j_N)),\mu'_N)\to0$; for every choice of rows $i_N$,
   $\Delta(\mathcal L(w_{N,M}(i_N)),\nu'_N)\to0$.
 \end{enumerate}
+Item~2 holds for every sequence $M(N)$ with $M(N)\ge(1+\alpha/2)N+3$ for large $N$, and the statement
+about $B$ in item~1 holds for every sequence $M(N)$.
 \end{proposition}
 
 \begin{proof}
@@ -3219,8 +3231,10 @@ $M=\lfloor N(1+\alpha)\rfloor$. The bounds for fixed $N$ and $M$, such as those 
   $N\le M\le\kappa N$ with $\kappa=1+\alpha$. A general sequence can exceed this bound, so $\kappa$
   must be larger, for example $\kappa=2+\alpha$. Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}
   allows this, with other constants.
-\item Theorem~7.5.1, (7.12), (7.85), (7.89) and the energy limit must be restated. Their proofs
-  should not change otherwise.
+\item Theorem~7.5.1 is proved for all $M_N$ between $(1+\alpha/2)N+3$ and $(1+\alpha)N$. For larger
+  $M_N$ its constants need $1+\alpha$ replaced by a larger number.
+\item (7.12), (7.85), (7.89) and the energy limit must be restated. Their proofs should not change
+  otherwise.
 \item The free energy needs one more step, because its proof adds rows and columns along the
   sequence $\lfloor N(1+\alpha)\rfloor$. Compare $M_N$ with $\lfloor N(1+\alpha)\rfloor$ for fixed
   $N$: the two differ by $o(N)$ columns. Adding one column changes $\mathrm E\log Z$ by

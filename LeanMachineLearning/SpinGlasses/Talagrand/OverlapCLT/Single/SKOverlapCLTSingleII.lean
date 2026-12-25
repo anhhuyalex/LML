@@ -84,19 +84,20 @@ private theorem abs_sum_sub_card_mul_le_of_fiberwise {ι κ : Type*} [DecidableE
 /-- **An increment against the other factors: which replicas contribute.** Let `p` be a leading
 single factor and all factors single or global. For a replica `ℓ` other than the two replicas of
 `p`, the average of the increment
-`(R(a p, ℓ) - R(p₁, ℓ)) - (R(a p, *) - R(p₁, *))` times `∏_{j ≠ p} U j` equals `α/(1-β²α)/(N+1)`
-times the average of `∏_{j ≠ p, u} U j`, summed over the single factors `u ≠ p` with the label of
-`p` whose last fresh replica is `ℓ`, up to `O(k+1)`. There is at most one such `u`. The replicas are
-embedded by `e` in an arbitrary finite index type `T`; the increment uses `e none` for `*`. -/
+`(R(a p, ℓ) - R(p₁, ℓ)) - (R(a p, *) - R(p₁, *))` times `∏_{j ≠ p} U j` equals the limiting
+variance `A²` of the pair component, divided by `N+1`, times the average of `∏_{j ≠ p, u} U j`,
+summed over the single factors `u ≠ p` with the label of `p` whose last fresh replica is `ℓ`, up to
+`O(k+1)`. There is at most one such `u`. The replicas are embedded by `e` in an arbitrary finite
+index type `T`; the increment uses `e none` for `*`. -/
 theorem sk_single_inc_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J T : Type*} [DecidableEq R] [Fintype J] [DecidableEq J] [Fintype T]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
     (a b : J → R) {e : Option (R ⊕ (J ⊕ J)) → T} (he : Function.Injective e) (ℓ : R ⊕ (J ⊕ J))
     (hℓ1 : ℓ ≠ .inl (a p)) (hℓ2 : ℓ ≠ .inr (.inl p)) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ)
-      (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ) (α : ℝ)
+      (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ) (qhat : ℝ)
       (U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ), E = skEnergy% N β h →
-      α = (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       U = skReplicaOverlapStat% (N + 1) N q L S a b →
       |(∫ g, ∫ σ : T → Fin (N + 1) → ℤˣ,
           (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
@@ -106,7 +107,7 @@ theorem sk_single_inc_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsU
           ∏ j ∈ univ.erase p, U j (fun r => σ (e (some r)))
           ∂(Measure.pi fun _ : T => Measure.count.tilted (E g))
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-        α / (1 - β ^ 2 * α) / (N + 1 : ℝ) *
+        skPairLimitVariance β q qhat / (N + 1 : ℝ) *
           ∑ u ∈ univ.erase p with (L u = true ∧ a u = a p) ∧ .inr (.inr u) = ℓ,
             ∫ g, ∫ σ : T → Fin (N + 1) → ℤˣ,
               ∏ j ∈ (univ.erase p).erase u, U j (fun r => σ (e (some r)))
@@ -132,14 +133,14 @@ theorem sk_single_inc_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsU
       have hk := ne_of_mem_erase k.property
       cases hL : L k <;> simp [he.eq_iff, Fintype.sum_prod_type, A, B, c, hnp, hL, hk,
         eq_comm (b := ℓ), and_comm])
-  refine ⟨C, hC0, fun β h q hx N E α U hE hα hU => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N E qhat U hE hqhat hU => ?_⟩
   have hU' : ∀ (j : J) (σ : T → Fin (N + 1) → ℤˣ), ∑ i, c j i * ((N + 1 : ℝ)⁻¹ *
       ∑ v, (σ (e (some (A j i))) v : ℝ) * (σ (e (some (B j i))) v : ℝ) - q) =
       U j fun r => σ (e (some r)) := fun j σ => by
     rw [hU]
     exact sum_centered_pairs_eq_fresh_overlap (fun (s : Fin (N + 1) → ℤˣ) v => (s v : ℝ))
       (fun r => σ (e (some r))) (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
-  have h1 := hC β h q hx N E α hE hα
+  have h1 := hC β h q hx N E qhat hE hqhat
   have hcard : Fintype.card ↥(univ.erase p) + 2 = Fintype.card J + 1 := by
     rw [Fintype.card_coe, ← card_univ, ← card_erase_add_one (mem_univ p)]
   simp only [hU', hcard, fun σ : T → Fin (N + 1) → ℤˣ =>
@@ -269,7 +270,8 @@ theorem sk_single_Y_conv_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniform
     X Y _ rfl I hI
 
 /-- **One summand of the term II.** The double difference of the truncated averages for a
-replica `ℓ` other than the leading label and its fresh partner is `α / (1 - β² α) / (N + 1)` times
+replica `ℓ` other than the leading label and its fresh partner is the limiting
+variance `A²` of the pair component, divided by `N + 1`, times
 the average of the full product without `p` and `u`, summed over the single factors `u ≠ p` with
 the label of `p` whose last fresh replica is `ℓ`, up to `O(k+1)`. -/
 private theorem sk_single_Y_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
@@ -289,13 +291,13 @@ private theorem sk_single_Y_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : I
       ∀ ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, (∀ f, ν f = ∫ g, ∫ σ, f σ
         ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
-      ∀ α : ℝ,
-        α = (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 →
+      ∀ qhat : ℝ,
+        ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
     |(I (some (some (.inl (a p)))) (some (some ℓ)) -
         I (some (some (.inr (.inl p)))) (some (some ℓ)) -
         (I (some (some (.inl (a p)))) (some none) -
           I (some (some (.inr (.inl p)))) (some none))) -
-      α / (1 - β ^ 2 * α) / (N + 1 : ℝ) *
+      skPairLimitVariance β q qhat / (N + 1 : ℝ) *
         ∑ u ∈ univ.erase p with (L u = true ∧ a u = a p) ∧ .inr (.inr u) = ℓ,
           ν fun σ => ∏ j ∈ (univ.erase p).erase u,
             (skReplicaOverlapStat% (N + 1) N q L S a b) j σ| ≤
@@ -303,10 +305,10 @@ private theorem sk_single_Y_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : I
   let e := Fintype.equivFin (Option (R ⊕ (J ⊕ J)))
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_single_Y_conv_uniform hΘ L S hnp p a b _ e ℓ hℓ1 hℓ2
   obtain ⟨C₂, hC₂0, hC₂⟩ := sk_single_inc_mul_prod_uniform hΘ L S hnp p a b e.injective ℓ hℓ1 hℓ2
-  refine ⟨C₁ + C₂, add_pos hC₁0 hC₂0, fun β h q hx N I hI ν hν α hα => ?_⟩
+  refine ⟨C₁ + C₂, add_pos hC₁0 hC₂0, fun β h q hx N I hI ν hν qhat hqhat => ?_⟩
   refine (abs_sub_le _ _ _).trans ((add_le_add (hC₁ β h q hx N I hI) ?_).trans_eq
     (add_div _ _ _).symm)
-  convert hC₂ β h q hx N _ α _ rfl hα rfl using 5
+  convert hC₂ β h q hx N _ qhat _ rfl hqhat rfl using 5
   exact (hν _).trans (integral_congr_ae (ae_of_all _ fun g =>
     (integral_pi_comp_injective _ (e.injective.comp (Option.some_injective _)) _
       (measurable_of_finite _).aestronglyMeasurable).symm))
@@ -337,7 +339,8 @@ private theorem mul_div_add_mul_mul_div_le {A : ℝ} (l m E C1 c N' Dd κ : ℝ)
 /-- **The hard step (1.319).** The term II of the single-factor feedback equals
 `(|cls| - 1)` times `A²/(N+1)` times the truncated product over the factors other than the
 leading one and a reference member `u₀` of its class, up to `O(k+1)`; here
-`A² = α/(1-β²α)`. The constant is chosen before the temperature, the field and the site count. -/
+`A²` is `skPairLimitVariance`. The constant is chosen before the temperature, the
+field and the site count. -/
 theorem sk_cavity_single_II_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [DecidableEq R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J) (hLp : L p = true)
@@ -354,8 +357,8 @@ theorem sk_cavity_single_II_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : I
         ∂(Measure.pi fun _ : Option (Option (R ⊕ (J ⊕ J))) =>
           Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
-      ∀ α : ℝ,
-        α = (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 →
+      ∀ qhat : ℝ,
+        ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
     |∑ l ∈ univ.filter (fun l : R ⊕ (J ⊕ J) =>
           l ≠ .inl (a p) ∧ l ≠ .inr (.inl p) ∧ l ≠ .inr (.inr p)),
         (I (some (some (.inl (a p)))) (some (some l)) -
@@ -363,7 +366,7 @@ theorem sk_cavity_single_II_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : I
           (I (some (some (.inl (a p)))) (some none) -
             I (some (some (.inr (.inl p)))) (some none))) -
       (((univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).card - 1 : ℕ) : ℝ) *
-        (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) *
+        (skPairLimitVariance β q qhat / (N + 1 : ℝ)) *
         ∫ g, ∫ σ : R ⊕ (J ⊕ J) → Fin (N + 1) → ℤˣ,
           ∏ j ∈ (univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc)
           ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
@@ -381,24 +384,24 @@ theorem sk_cavity_single_II_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : I
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hE1 : 0 ≤ ∑ l, E l := sum_nonneg fun l _ => (hE0 l).le
   refine ⟨Lset.card * ∑ l, E l + A₀ * M.card * C1 + 1, by positivity, ?_⟩
-  rintro β h q hx N V rfl I hI α hα
+  rintro β h q hx N V rfl I hI qhat hqhat
   let ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f => ∫ g, ∫ σ, f σ
     ∂(Measure.pi fun _ : Q => Measure.count.tilted ((skEnergy% N β h) g))
     ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
   let U : J → (Q → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
   have hc := div_one_sub_sq_mul_div_bounds (N := N) (one_pos.trans_le hA₀)
     (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint (hΘ.fixedPoint hx)) (hbd hx).2
-  rw [← hα] at hc
+  rw [hqhat, ← skPairLimitVariance_def] at hc
   have hmem : ∀ u ∈ M, u ≠ p ∧ L u = true ∧ a u = a p := fun u hu => by simpa [M] using hu
   have hsum := abs_sum_sub_card_mul_le_of_fiberwise (L := Lset) (M := M)
     (f := fun u => (.inr (.inr u) : Q)) (fun u hu => mem_filter.2 ⟨mem_univ _, Sum.inr_ne_inl,
       fun h => Sum.inr_ne_inl (Sum.inr.inj h),
       fun h => (hmem u hu).1 (Sum.inr.inj (Sum.inr.inj h))⟩)
     (D := fun u => ν fun σ => ∏ j ∈ (univ.erase p).erase u, U j σ)
-    (c := α / (1 - β ^ 2 * α) / (N + 1 : ℝ))
+    (c := skPairLimitVariance β q qhat / (N + 1 : ℝ))
     (fun l hl => by
       obtain ⟨h1, h2, -⟩ := (mem_filter.1 hl).2
-      have h3 := (hE ⟨l, h1, h2⟩ β h q hx N I hI ν (fun _ => rfl) α hα).trans
+      have h3 := (hE ⟨l, h1, h2⟩ β h q hx N I hI ν (fun _ => rfl) qhat hqhat).trans
         (div_le_div_of_nonneg_right (single_le_sum (fun l _ => (hE0 l).le) (mem_univ _))
           (by positivity))
       dsimp only at h3

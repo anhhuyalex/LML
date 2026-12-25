@@ -38,18 +38,15 @@ open scoped BigOperators Real Topology Matrix BoundedContinuousFunction
 namespace SpinGlasses
 
 /-- **The joint central limit theorem for the overlaps below the de Almeida–Thouless line.** Let
-`h ≠ 0`, let `q = 𝔼 tanh² (β √q Z + h)` and `r = 𝔼 tanh⁴ (β √q Z + h)`, and assume
-`β² (1 - 2 q + r) < 1`. The rescaled overlaps `√(N + 1) (R_{r,s} - q)` of finitely many replicas
+`h ≠ 0`, let `q = 𝔼 tanh² (β √q Z + h)` and `q̂ = 𝔼 tanh⁴ (β √q Z + h)`, and assume
+`β² (1 - 2 q + q̂) < 1`. The rescaled overlaps `√(N + 1) (R_{r,s} - q)` of finitely many replicas
 converge jointly in distribution to `√A z_{r,s} + √B z_r + √B z_s + √C z`, where all `z` are
-independent standard Gaussian variables. -/
-theorem tendsto_integral_sk_overlaps_of_almeidaThouless_lt_one {β h q r A B C : ℝ} (hh : h ≠ 0)
+independent standard Gaussian variables and `A`, `B`, `C` are the limiting variances of the pair,
+single and global components. -/
+theorem tendsto_integral_sk_overlaps_of_almeidaThouless_lt_one {β h q qhat : ℝ} (hh : h ≠ 0)
     (hfix : ∫ t, Real.tanh (β * √q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hr : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = r)
-    (hAT : β ^ 2 * (1 - 2 * q + r) < 1)
-    (hA : A = (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)))
-    (hB : B = (q - r) * (1 + β ^ 2 * A) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
-    (hC : C = ((r - q ^ 2) * (1 + β ^ 2 * A) + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * r) * B) /
-      (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
+    (hqhat : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat)
+    (hAT : β ^ 2 * (1 - 2 * q + qhat) < 1)
     {R : Type*} [Fintype R] [LinearOrder R]
     (f : ({p : R × R // p.1 < p.2} → ℝ) →ᵇ ℝ) :
     Tendsto (fun N : ℕ => ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, f (fun p => √(N + 1) *
@@ -59,35 +56,37 @@ theorem tendsto_integral_sk_overlaps_of_almeidaThouless_lt_one {β h q r A B C :
             (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
           h * ∑ i, (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) atTop
-      (𝓝 (∫ z, f (fun p => √A * z (.inl p) + √B * z (.inr (.inl p.val.1)) +
-          √B * z (.inr (.inl p.val.2)) + √C * z (.inr (.inr ())))
+      (𝓝 (∫ z, f (fun p => √(skPairLimitVariance β q qhat) * z (.inl p) +
+          √(skSingleLimitVariance β q qhat) * z (.inr (.inl p.val.1)) +
+          √(skSingleLimitVariance β q qhat) * z (.inr (.inl p.val.2)) +
+          √(skGlobalLimitVariance β q qhat) * z (.inr (.inr ())))
         ∂(Measure.pi fun _ : {p : R × R // p.1 < p.2} ⊕ (R ⊕ Unit) => gaussianReal 0 1))) :=
   tendsto_integral_sk_overlaps (isUniformlyReplicaSymmetric_singleton hh hfix (by
-    rwa [integral_one_sub_tanh_sq_sq_eq, hfix, hr])) (Set.mem_singleton _) hr hA hB hC f
+    rwa [integral_one_sub_tanh_sq_sq_eq, hfix, hqhat])) (Set.mem_singleton _) hqhat f
 
 /-- The variance of the limit of the rescaled overlap is positive below the de Almeida–Thouless
 line. -/
-theorem sk_overlap_limit_variance_pos_of_almeidaThouless_lt_one {β h q r : ℝ} (hh : h ≠ 0)
+theorem sk_overlap_limit_variance_pos_of_almeidaThouless_lt_one {β h q qhat : ℝ} (hh : h ≠ 0)
     (hfix : ∫ t, Real.tanh (β * √q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hr : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = r)
-    (hAT : β ^ 2 * (1 - 2 * q + r) < 1) :
-    0 < 3 * (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)) -
-      2 * (1 - 4 * q + 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) -
-      (2 * q + q ^ 2 - 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) ^ 2 :=
+    (hqhat : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat)
+    (hAT : β ^ 2 * (1 - 2 * q + qhat) < 1) :
+    0 < 3 * (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) -
+      2 * (1 - 4 * q + 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) -
+      (2 * q + q ^ 2 - 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) ^ 2 :=
   sk_overlap_limit_variance_pos (isUniformlyReplicaSymmetric_singleton hh hfix (by
-    rwa [integral_one_sub_tanh_sq_sq_eq, hfix, hr])) (Set.mem_singleton _) hr
+    rwa [integral_one_sub_tanh_sq_sq_eq, hfix, hqhat])) (Set.mem_singleton _) hqhat
 
 /-- **The central limit theorem for the overlap below the de Almeida–Thouless line** (Kusuoka and
 Nakajima, Theorem 1.2). Let `h ≠ 0`, let `q = 𝔼 tanh² (β √q Z + h)` and
-`r = 𝔼 tanh⁴ (β √q Z + h)`, and assume `β² (1 - 2 q + r) < 1`. Then `√(N + 1) (R₁₂ - q)` converges
+`q̂ = 𝔼 tanh⁴ (β √q Z + h)`, and assume `β² (1 - 2 q + q̂) < 1`. Then `√(N + 1) (R₁₂ - q)` converges
 in distribution to `𝒩(0, v)`. -/
-theorem tendsto_integral_sk_overlap_of_almeidaThouless_lt_one {β h q r v : ℝ} (hh : h ≠ 0)
+theorem tendsto_integral_sk_overlap_of_almeidaThouless_lt_one {β h q qhat v : ℝ} (hh : h ≠ 0)
     (hfix : ∫ t, Real.tanh (β * √q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hr : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = r)
-    (hAT : β ^ 2 * (1 - 2 * q + r) < 1)
-    (hv : v = 3 * (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)) -
-      2 * (1 - 4 * q + 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) -
-      (2 * q + q ^ 2 - 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) ^ 2) (f : ℝ →ᵇ ℝ) :
+    (hqhat : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat)
+    (hAT : β ^ 2 * (1 - 2 * q + qhat) < 1)
+    (hv : v = 3 * (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) -
+      2 * (1 - 4 * q + 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) -
+      (2 * q + q ^ 2 - 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) ^ 2) (f : ℝ →ᵇ ℝ) :
     Tendsto (fun N : ℕ => ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, f (√(N + 1) *
           ((N + 1 : ℝ)⁻¹ * ((fun i => (σ 0 i : ℝ)) ⬝ᵥ fun i => (σ 1 i : ℝ)) - q))
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
@@ -97,6 +96,6 @@ theorem tendsto_integral_sk_overlap_of_almeidaThouless_lt_one {β h q r v : ℝ}
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) atTop
       (𝓝 (∫ x, f x ∂gaussianReal 0 v.toNNReal)) :=
   tendsto_integral_sk_overlap (isUniformlyReplicaSymmetric_singleton hh hfix (by
-    rwa [integral_one_sub_tanh_sq_sq_eq, hfix, hr])) (Set.mem_singleton _) hr hv f
+    rwa [integral_one_sub_tanh_sq_sq_eq, hfix, hqhat])) (Set.mem_singleton _) hqhat hv f
 
 end SpinGlasses

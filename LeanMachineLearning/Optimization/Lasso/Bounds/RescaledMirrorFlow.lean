@@ -269,7 +269,6 @@ lemma rescaled_mirror_upper_bound
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
     (hM_symm : M.IsSymm) (hβ : NonzeroCoordinates β)
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
-    (hu_pos : ∀ ε > 0, ∀ t i, posEffectiveParameter (u ε) t i ≠ 0)
     (X : ℝ) (hX_pos : 0 < X)
     (hX_ev : ∀ s : ℝ, 0 < s → ∀ᶠ ε in 𝓝[>] 0, ∀ τ ∈ Set.Icc (0 : ℝ) s,
       ∀ i, posEffectiveParameter (u ε) (posTimeFromRescaled ε τ) i ≤ X) :
@@ -302,7 +301,8 @@ lemma rescaled_mirror_upper_bound
     (matVec M (posIntegratedTrajectoryRescaled ε (u ε) τ))
   have h3 := norm_add_le (posRescaledMirrorVariable ε (u ε) 0 - τ • r +
     matVec M (posIntegratedTrajectoryRescaled ε (u ε) τ)) ((τ * lambda) • ones)
-  rw [← positive_integrated_mirror_equation M r lambda ε β (u ε) (hu ε hε.1) (hu_pos ε hε.1)
+  rw [← positive_integrated_mirror_equation M r lambda ε β (u ε) (hu ε hε.1)
+    (posEffectiveParameter_ne_zero M r lambda ε β (u ε) (hu ε hε.1) hε.1 hβ hM_symm)
     hM_symm τ (by linarith)] at h3
   rw [norm_smul, Real.norm_of_nonneg hτ.1] at h1
   rw [norm_smul, norm_mul, Real.norm_of_nonneg hτ.1, Real.norm_eq_abs] at h3
@@ -314,22 +314,16 @@ lemma rescaled_mirror_upper_bound
 /-- A bound on the norm of the effective parameter at nonnegative times bounds the derivative of the
 rescaled integrated trajectory. -/
 lemma posIntegratedTrajectoryRescaled_deriv_bound {ι : Type*} [Fintype ι]
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (ε : ℝ)
-    (β : EuclideanSpace ℝ ι) (u_eps : ℝ → EuclideanSpace ℝ ι)
-    (hε_pos : 0 < ε) (hε_lt_one : ε < 1)
-    (h_log_pos : 0 < Real.log (1 / ε))
-    (hu : posDlnGradientFlow M r lambda ε β u_eps)
+    (ε : ℝ) (u_eps : ℝ → EuclideanSpace ℝ ι) (h_log_pos : 0 < Real.log (1 / ε))
+    (h_cont_u : Continuous u_eps)
     (C₁ : ℝ)
     (hbound : ∀ t, 0 ≤ t → ‖posEffectiveParameter u_eps t‖ ≤ C₁)
     (τ : ℝ) (hτ_low : 0 ≤ τ) :
     ‖(deriv (fun (ρ : ℝ) => posIntegratedTrajectoryRescaled ε u_eps ρ) τ :
       EuclideanSpace ℝ ι)‖ ≤ C₁ := by
-  have h_cont_u : Continuous u_eps := hu.cont_diff.continuous
-  rw [(posIntegratedTrajectoryRescaled_hasDerivAt ε u_eps τ h_cont_u (ne_of_gt h_log_pos)).deriv]
-  have ht_nonneg : 0 ≤ posTimeFromRescaled ε τ := by
-    rw [posTimeFromRescaled]
-    have h_one_le_div : 1 ≤ 1 / ε := (one_le_div hε_pos).mpr hε_lt_one.le
-    exact mul_nonneg (div_nonneg hτ_low (by norm_num)) (Real.log_nonneg h_one_le_div)
-  exact hbound (posTimeFromRescaled ε τ) ht_nonneg
+  rw [(posIntegratedTrajectoryRescaled_hasDerivAt ε u_eps τ h_cont_u h_log_pos.ne').deriv]
+  refine hbound (posTimeFromRescaled ε τ) ?_
+  rw [posTimeFromRescaled_def]
+  positivity
 
 end Lasso

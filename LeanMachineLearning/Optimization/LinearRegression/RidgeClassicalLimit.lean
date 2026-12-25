@@ -30,6 +30,9 @@ open scoped Topology
 
 namespace LinearRegression
 
+/-- The matrix `(Aᵀ A + l)⁻¹ Aᵀ` of the ridge estimator with the design `A` and the penalty `l`. -/
+local notation "ridgeMatrix[" A ", " l "]" => (Aᵀ * A + l • 1)⁻¹ * Aᵀ
+
 variable {d : Type*} [Fintype d] [DecidableEq d]
 
 /-- **Classical limit of ridge regression.** If the normalised Gram matrices of the designs `X n`
@@ -39,12 +42,15 @@ regularisation `n κ` converges to `κ² ‖(S + κ)⁻¹ θ‖²_Σ`, and `n` t
 theorem tendsto_ridge_bias_variance (Sig S : Matrix d d ℝ) {κ : ℝ} (h : (S + κ • 1).det ≠ 0)
     (X : (n : ℕ) → Matrix (Fin n) d ℝ)
     (hX : Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ((X n)ᵀ * X n)) atTop (𝓝 S)) (θ : d → ℝ) :
-    let M (n : ℕ) := ((X n)ᵀ * X n + ((n : ℝ) * κ) • 1)⁻¹ * (X n)ᵀ
-    Tendsto (fun n => ((M n * X n - 1) *ᵥ θ) ⬝ᵥ (Sig *ᵥ ((M n * X n - 1) *ᵥ θ))) atTop
+    Tendsto (fun n : ℕ => ((ridgeMatrix[X n, (n : ℝ) * κ] * X n - 1) *ᵥ θ) ⬝ᵥ
+        (Sig *ᵥ ((ridgeMatrix[X n, (n : ℝ) * κ] * X n - 1) *ᵥ θ))) atTop
         (𝓝 (κ ^ 2 * (((S + κ • 1)⁻¹ *ᵥ θ) ⬝ᵥ (Sig *ᵥ ((S + κ • 1)⁻¹ *ᵥ θ))))) ∧
-      Tendsto (fun n : ℕ => (n : ℝ) * trace (M n * (M n)ᵀ * Sig)) atTop
+      Tendsto (fun n : ℕ => (n : ℝ) *
+        trace (ridgeMatrix[X n, (n : ℝ) * κ] * ridgeMatrix[X n, (n : ℝ) * κ]ᵀ * Sig)) atTop
         (𝓝 (trace ((S + κ • 1)⁻¹ * S * (S + κ • 1)⁻¹ * Sig))) := by
-  intro M
+  obtain ⟨M, hMdef⟩ : ∃ M : (n : ℕ) → Matrix d (Fin n) ℝ,
+      ∀ n : ℕ, M n = ridgeMatrix[X n, (n : ℝ) * κ] := ⟨_, fun _ => rfl⟩
+  simp only [← hMdef]
   set G : ℕ → Matrix d d ℝ := fun n : ℕ => (n : ℝ)⁻¹ • ((X n)ᵀ * X n) with hG
   set B : ℕ → Matrix d d ℝ := fun n => (G n + κ • 1)⁻¹ with hBdef
   have hGk : Tendsto (fun n => G n + κ • 1) atTop (𝓝 (S + κ • 1)) := hX.add_const _
@@ -64,13 +70,13 @@ theorem tendsto_ridge_bias_variance (Sig S : Matrix d d ℝ) {κ : ℝ} (h : (S 
       rw [hA, Matrix.smul_mul, Matrix.mul_smul, inv_smul_smul₀ hn0]
       exact nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hn)
     have hMn : M n = (n : ℝ)⁻¹ • (B n * (X n)ᵀ) := by
-      simp only [M, hinv, Matrix.smul_mul]
+      rw [hMdef, hinv, Matrix.smul_mul]
     refine ⟨hMn, ?_⟩
     have h1 : B n * (G n + κ • 1) = 1 := nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hn)
     have h2 : M n * X n = B n * G n := by
-      rw [hMn, Matrix.smul_mul, Matrix.mul_assoc, hG, Matrix.mul_smul]
-    have h3 : B n * G n = 1 - κ • B n := by
-      rw [← h1, Matrix.mul_add, Matrix.mul_smul (B n) κ, Matrix.mul_one, add_sub_cancel_right]
+      simp only [hMn, hG, Matrix.smul_mul, Matrix.mul_assoc, Matrix.mul_smul]
+    have h3 : B n * G n = 1 - κ • B n := eq_sub_of_add_eq <| by
+      simpa only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one] using h1
     rw [h2, h3, sub_sub_cancel_left, neg_smul]
   constructor
   · have hc : Continuous fun C : Matrix d d ℝ => (C *ᵥ θ) ⬝ᵥ (Sig *ᵥ (C *ᵥ θ)) := by fun_prop
@@ -87,10 +93,13 @@ theorem tendsto_ridge_bias_variance (Sig S : Matrix d d ℝ) {κ : ℝ} (h : (S 
     have hBt : (B n)ᵀ = B n := by
       simp [hBdef, hG, transpose_nonsing_inv]
     have hMM : M n * (M n)ᵀ = (n : ℝ)⁻¹ • (B n * G n * B n) := by
-      rw [hn.1, transpose_smul, transpose_mul, transpose_transpose, hBt, hG]
-      simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.mul_assoc]
+      simp only [hn.1, transpose_smul, transpose_mul, transpose_transpose, hBt, hG,
+        Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.mul_assoc]
     simp only [Function.comp_apply, hMM, Matrix.smul_mul, trace_smul, smul_eq_mul]
     rw [mul_inv_cancel_left₀ hn0]
+
+/-- The design with the first `n` observations `x 0 ω, …, x (n - 1) ω` as rows. -/
+local notation "design[" x ", " n ", " ω "]" => Matrix.of fun i : Fin n => x (i : ℕ) ω
 
 /-- **Classical limit of ridge regression for a random design.** For pairwise independent,
 identically distributed, square-integrable rows `x i` with second-moment matrix `S`, the limits of
@@ -102,11 +111,12 @@ theorem ae_tendsto_ridge_bias_variance {Ω : Type*} {mΩ : MeasurableSpace Ω} {
     (hS : ∀ j k, ∫ ω, x 0 ω j * x 0 ω k ∂P = S j k) {κ : ℝ} (h : (S + κ • 1).det ≠ 0)
     (θ : d → ℝ) :
     ∀ᵐ ω ∂P,
-      let X (n : ℕ) : Matrix (Fin n) d ℝ := of fun i => x i ω
-      let M (n : ℕ) := ((X n)ᵀ * X n + ((n : ℝ) * κ) • 1)⁻¹ * (X n)ᵀ
-      Tendsto (fun n => ((M n * X n - 1) *ᵥ θ) ⬝ᵥ (Sig *ᵥ ((M n * X n - 1) *ᵥ θ))) atTop
-          (𝓝 (κ ^ 2 * (((S + κ • 1)⁻¹ *ᵥ θ) ⬝ᵥ (Sig *ᵥ ((S + κ • 1)⁻¹ *ᵥ θ))))) ∧
-        Tendsto (fun n : ℕ => (n : ℝ) * trace (M n * (M n)ᵀ * Sig)) atTop
+      Tendsto (fun n : ℕ =>
+          ((ridgeMatrix[design[x, n, ω], (n : ℝ) * κ] * design[x, n, ω] - 1) *ᵥ θ) ⬝ᵥ
+            (Sig *ᵥ ((ridgeMatrix[design[x, n, ω], (n : ℝ) * κ] * design[x, n, ω] - 1) *ᵥ θ)))
+          atTop (𝓝 (κ ^ 2 * (((S + κ • 1)⁻¹ *ᵥ θ) ⬝ᵥ (Sig *ᵥ ((S + κ • 1)⁻¹ *ᵥ θ))))) ∧
+        Tendsto (fun n : ℕ => (n : ℝ) * trace (ridgeMatrix[design[x, n, ω], (n : ℝ) * κ] *
+          ridgeMatrix[design[x, n, ω], (n : ℝ) * κ]ᵀ * Sig)) atTop
           (𝓝 (trace ((S + κ • 1)⁻¹ * S * (S + κ • 1)⁻¹ * Sig))) := by
   let g : (d → ℝ) → (d → d → ℝ) := fun v j k => v j * v k
   have hg : Measurable g := by fun_prop
@@ -120,8 +130,7 @@ theorem ae_tendsto_ridge_bias_variance {Ω : Type*} {mΩ : MeasurableSpace Ω} {
     exact hS j k
   filter_upwards [strong_law_ae (fun i => g ∘ x i) hgx (fun i j hij => (hind hij).comp hg hg)
     fun i => (hid i).comp hg] with ω hω
-  intro X M
-  refine tendsto_ridge_bias_variance Sig S h X ?_ θ
+  refine tendsto_ridge_bias_variance Sig S h (fun n => design[x, n, ω]) ?_ θ
   simp only [Function.comp_apply] at hω
   rw [hmean] at hω
   refine hω.congr fun n => congrArg ((n : ℝ)⁻¹ • ·) ?_

@@ -474,10 +474,7 @@ theorem differentiableAt_piecewiseLinear_zero_iff (aPos aNeg : ℝ) :
         (nhds (deriv (piecewiseLinear aPos aNeg) 0)) := by
       have h := hslope.mono_left (nhdsGT_le_nhdsNE 0)
       refine h.congr' ?_
-      change ∀ᶠ y in nhdsWithin (0 : ℝ) (Set.Ioi 0),
-        slope (piecewiseLinear aPos aNeg) 0 y = aPos
-      rw [eventually_nhdsWithin_iff]
-      filter_upwards with y hy
+      filter_upwards [self_mem_nhdsWithin] with y hy
       dsimp [slope, piecewiseLinear]
       simp [le_of_lt (Set.mem_Ioi.mp hy)]
       have hy0 : y ≠ 0 := ne_of_gt (Set.mem_Ioi.mp hy)
@@ -486,10 +483,7 @@ theorem differentiableAt_piecewiseLinear_zero_iff (aPos aNeg : ℝ) :
         (nhds (deriv (piecewiseLinear aPos aNeg) 0)) := by
       have h := hslope.mono_left (nhdsLT_le_nhdsNE 0)
       refine h.congr' ?_
-      change ∀ᶠ y in nhdsWithin (0 : ℝ) (Set.Iio 0),
-        slope (piecewiseLinear aPos aNeg) 0 y = aNeg
-      rw [eventually_nhdsWithin_iff]
-      filter_upwards with y hy
+      filter_upwards [self_mem_nhdsWithin] with y hy
       dsimp [slope, piecewiseLinear]
       simp [not_le.mpr (Set.mem_Iio.mp hy)]
       have hy0 : y ≠ 0 := ne_of_lt (Set.mem_Iio.mp hy)

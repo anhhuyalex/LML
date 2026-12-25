@@ -154,7 +154,7 @@ which corresponds to the "arc length units" observation: GD with step `1/β` tak
 `t/β` units of arc length, while GF takes `t`. -/
 theorem gf_convex_convergence {f : E → ℝ} {w₀ : E} {w : ℝ → E}
     (hf : Differentiable ℝ f) (hcvx : IsConvex f) (hw : ForwardGFTrajectory f w₀ w)
-    (z : E) {t : ℝ} (ht : 0 < t) :
+    (z : E) {t : ℝ} (ht : 0 ≤ t) :
     t * f (w t) + (1 / 2) * ‖w t - z‖ ^ 2 ≤ t * f z + (1 / 2) * ‖w 0 - z‖ ^ 2 := by
   have hd : ∀ s ∈ interior (Set.Icc 0 t), HasDerivAt
       (fun s => s * f (w s) + (1 / 2) * ‖w s - z‖ ^ 2)
@@ -175,7 +175,7 @@ theorem gf_convex_convergence {f : E → ℝ} {w₀ : E} {w : ℝ → E}
       have hc := hcvx (w s) z
       rw [← neg_sub, inner_neg_right] at hc
       linarith)
-    0 ⟨le_rfl, ht.le⟩ t ⟨ht.le, le_rfl⟩ ht.le
+    0 ⟨le_rfl, ht⟩ t ⟨ht, le_rfl⟩ ht
   linarith
 
 /-- Simplified form: `f(w(t)) - f(z) ≤ ‖w(0) - z‖² / (2t)`. -/
@@ -183,7 +183,7 @@ theorem gf_convex_convergence_simplified {f : E → ℝ} {w₀ : E} {w : ℝ →
     (hf : Differentiable ℝ f) (hcvx : IsConvex f) (hw : ForwardGFTrajectory f w₀ w)
     (z : E) {t : ℝ} (ht : 0 < t) :
     f (w t) - f z ≤ ‖w 0 - z‖ ^ 2 / (2 * t) := by
-  have h := gf_convex_convergence hf hcvx hw z ht
+  have h := gf_convex_convergence hf hcvx hw z ht.le
   have hsq := sq_nonneg ‖w t - z‖
   have hsub : ‖w 0 - z‖ ^ 2 - ‖w t - z‖ ^ 2 ≤ ‖w 0 - z‖ ^ 2 := by nlinarith
   have h_mid : t * (f (w t) - f z) ≤ (1/2 : ℝ) * (‖w 0 - z‖ ^ 2 - ‖w t - z‖ ^ 2) := by linarith

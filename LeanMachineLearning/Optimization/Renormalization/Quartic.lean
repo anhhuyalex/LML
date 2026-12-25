@@ -89,50 +89,43 @@ theorem integral_coordinate_deform_eq_zero {m : ℕ} (A : EvenCoupling ι m)
 
 /-! ## Pairing-orbit moment formulae -/
 
+/-- The square of an even homogeneous potential times a coordinate monomial is integrable under
+every centered Gaussian law, because it is a polynomial in the coordinates. This is the moment
+condition of the first-order expansions below. -/
+theorem integrable_potential_sq_mul_coordinateMonomial {m n : ℕ} (A : EvenCoupling ι m)
+    (K : Matrix ι ι ℝ) (index : Fin n → ι) :
+    Integrable (fun z ↦ A.potential z ^ 2 * coordinateMonomial index z)
+      (multivariateGaussian 0 K) := by
+  have hsum : Integrable (fun z : EuclideanSpace ℝ ι ↦ ((((2 * m).factorial : ℝ)⁻¹) ^ 2) *
+      ∑ p : Fin (2 * m) → ι, ∑ q : Fin (2 * m) → ι, A.coeff p * A.coeff q *
+        ∏ r : (Fin (2 * m) ⊕ Fin (2 * m)) ⊕ Fin n, z (Sum.elim (Sum.elim p q) index r))
+      (multivariateGaussian 0 K) :=
+    (integrable_finsetSum _ fun p _ ↦ integrable_finsetSum _ fun q _ ↦
+      (integrable_finset_prod_gaussian_coordinate _ Finset.univ _).const_mul _).const_mul _
+  refine hsum.congr (ae_of_all _ fun z ↦ ?_)
+  simp only [potential_def, sq (∑ p, _), Finset.sum_mul, Finset.mul_sum,
+    coordinateMonomial_def, Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr]
+  exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
+
+/-- The square of an even homogeneous potential is integrable under every centered Gaussian law. -/
+theorem integrable_potential_sq {m : ℕ} (A : EvenCoupling ι m) (K : Matrix ι ι ℝ) :
+    Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K) := by
+  simpa [coordinateMonomial_def] using
+    A.integrable_potential_sq_mul_coordinateMonomial K Fin.elim0
+
+/-- The square of an even homogeneous potential times a product of two coordinates is integrable
+under every centered Gaussian law. -/
+theorem integrable_potential_sq_mul_mul {m : ℕ} (A : EvenCoupling ι m) (K : Matrix ι ι ℝ)
+    (i j : ι) :
+    Integrable (fun z ↦ A.potential z ^ 2 * (z i * z j)) (multivariateGaussian 0 K) := by
+  simpa [coordinateMonomial_def, Fin.prod_univ_two] using
+    A.integrable_potential_sq_mul_coordinateMonomial K ![i, j]
+
 /-- Expanding the quartic potential inside a Gaussian integral.
 
 Informal proof: unfold `coordinateMonomial` and `potential`, distribute multiplication over the
 finite sum over quartic labels, and use finite linearity of the Bochner integral.  The required
 integrability statements are polynomial-moment bounds for a finite-dimensional Gaussian. -/
-theorem integrable_coordinateMonomial_mul_potential
-    {n : ℕ} (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (index : Fin n → ι) :
-    Integrable (fun z : EuclideanSpace ℝ ι ↦ coordinateMonomial index z * A.potential z)
-      (multivariateGaussian 0 K) := by
-  let μ : Measure (EuclideanSpace ℝ ι) := multivariateGaussian 0 K
-  have hmono : ∀ q : Fin 4 → ι, Integrable (fun z : EuclideanSpace ℝ ι ↦
-      coordinateMonomial index z * ∏ r : Fin 4, z (q r)) μ := fun q ↦ by
-    simpa [coordinateMonomial, Fintype.prod_sum_type] using
-      (integrable_finset_prod_gaussian_coordinate (μ := μ)
-        (s := (Finset.univ : Finset (Sum (Fin n) (Fin 4)))) (coord := Sum.elim index q))
-  have hsum : Integrable (fun z : EuclideanSpace ℝ ι ↦
-      ∑ q : Fin 4 → ι, A.coeff q *
-        (coordinateMonomial index z * ∏ r : Fin 4, z (q r))) μ :=
-    integrable_finsetSum Finset.univ (fun q _hq ↦ (hmono q).const_mul (A.coeff q))
-  have hfun : (fun z : EuclideanSpace ℝ ι ↦ coordinateMonomial index z * A.potential z) =
-      fun z ↦ (((4 : ℕ).factorial : ℝ)⁻¹) *
-        ∑ q : Fin 4 → ι, A.coeff q *
-          (coordinateMonomial index z * ∏ r : Fin 4, z (q r)) := by
-    funext z
-    simp only [potential_two]
-    calc
-      coordinateMonomial index z *
-          ((((4 : ℕ).factorial : ℝ)⁻¹) *
-            ∑ q : Fin 4 → ι, A.coeff q * ∏ r : Fin 4, z (q r)) =
-          (((4 : ℕ).factorial : ℝ)⁻¹) *
-            (coordinateMonomial index z *
-              ∑ q : Fin 4 → ι, A.coeff q * ∏ r : Fin 4, z (q r)) := by ring
-      _ = (((4 : ℕ).factorial : ℝ)⁻¹) *
-            ∑ q : Fin 4 → ι,
-              coordinateMonomial index z * (A.coeff q * ∏ r : Fin 4, z (q r)) := by
-        rw [Finset.mul_sum]
-      _ = (((4 : ℕ).factorial : ℝ)⁻¹) *
-            ∑ q : Fin 4 → ι, A.coeff q *
-              (coordinateMonomial index z * ∏ r : Fin 4, z (q r)) := by
-        congr 1
-        exact Finset.sum_congr rfl (fun q _hq ↦ by ring)
-  rw [hfun]
-  exact hsum.const_mul _
-
 theorem integral_coordinateMonomial_mul_potential_eq_sum_integral
     {n : ℕ} (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (index : Fin n → ι) :
     ∫ z, coordinateMonomial index z * A.potential z ∂multivariateGaussian 0 K =
@@ -253,28 +246,6 @@ theorem coeff_sum_perm (A : EvenCoupling ι 2) (σ : Equiv.Perm (Fin 4))
     (∑ q : Fin 4 → ι, A.coeff q * g (q ∘ σ)) = ∑ q : Fin 4 → ι, A.coeff q * g q := by
   simpa [A.coeff_perm, Equiv.arrowCongr, Equiv.symm_symm] using
     (Equiv.sum_comp (Equiv.arrowCongr σ.symm (Equiv.refl ι)) (fun q : Fin 4 → ι ↦ A.coeff q * g q))
-
-omit [DecidableEq ι] in
-/-- Every ordering of the four vertex legs gives the same two-point contraction. -/
-theorem twoPointContraction_sum_perm (A : EvenCoupling ι 2)
-    (K : Matrix ι ι ℝ) (i j : ι) (σ : Equiv.Perm (Fin 4)) :
-    (∑ q : Fin 4 → ι, A.coeff q *
-      (K i (q (σ 0)) * (K j (q (σ 1)) * K (q (σ 2)) (q (σ 3))))) =
-        A.twoPointContraction K i j := by
-  simpa [twoPointContraction, Function.comp_apply, mul_assoc] using
-    coeff_sum_perm A σ
-      (fun q : Fin 4 → ι ↦ K i (q 0) * (K j (q 1) * K (q 2) (q 3)))
-
-omit [DecidableEq ι] in
-/-- Permuting the four vertex legs does not change a four-point contraction.
-
-Informal proof: apply `coeff_sum_perm` to the product of the four external-to-vertex covariance
-factors. Total symmetry of `A.coeff` absorbs the permutation of the vertex tuple. -/
-theorem fourPointContraction_sum_perm (A : EvenCoupling ι 2)
-    (K : Matrix ι ι ℝ) (index : Fin 4 → ι) (σ : Equiv.Perm (Fin 4)) :
-    (∑ q : Fin 4 → ι, A.coeff q * ∏ r : Fin 4, K (index r) (q (σ r))) =
-      A.fourPointContraction K index := by
-  exact coeff_sum_perm A σ (fun q : Fin 4 → ι ↦ ∏ r : Fin 4, K (index r) (q r))
 
 omit [DecidableEq ι] in
 /-- The quartic Wick sum collapses to three copies of the vacuum contraction.
@@ -577,15 +548,15 @@ theorem covarianceWith_coordinateMonomial_potential (A : EvenCoupling ι 2)
 
 /-- First-order relative partition-function formula with a quadratic right-hand remainder.
 
-`hV2` is the second-moment hypothesis used by the generic remainder theorem.  No normalizability
-hypothesis is needed: a nonnegative coupling already makes every tilt a probability measure.
+No normalizability hypothesis is needed: a nonnegative coupling already makes every tilt a
+probability measure, and the second moment of the potential is finite because the potential is a
+polynomial.
 
 Informal proof: apply `partitionFunction_sub_linear_isBigO` and rewrite `∫ V_A` using
 `integral_potential`.  The coefficient is `3 / 4! = 1 / 8`, obtained from the pairing orbit rather
 than a manual list. -/
 theorem partitionFunction_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
-    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
-    (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K)) :
+    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ mgf A.potential (multivariateGaussian 0 K) (-ε) -
         (1 - (ε / 8) * A.quarticContraction K))
@@ -600,7 +571,8 @@ theorem partitionFunction_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
         ε * ∫ z, A.potential z ∂multivariateGaussian 0 K)
       (fun ε : ℝ ↦ ε ^ 2) :=
     partitionFunction_sub_linear_isBigO (μ := multivariateGaussian 0 K)
-      (V := A.potential) hVnonneg A.continuous_potential.aestronglyMeasurable hV2
+      (V := A.potential) hVnonneg A.continuous_potential.aestronglyMeasurable
+      (A.integrable_potential_sq K)
   have hint : (∫ z, A.potential z ∂multivariateGaussian 0 K) =
       (1 / 8 : ℝ) * A.quarticContraction K :=
     integral_potential A K hK
@@ -707,14 +679,7 @@ connected fourth cumulant plus the three products of two-point functions.  Apply
 -/
 theorem fullFourPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
-    (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
-    (index : Fin 4 → ι)
-    (hV2two : ∀ r s : Fin 4,
-      Integrable (fun z ↦ A.potential z ^ 2 * (z (index r) * z (index s)))
-        (multivariateGaussian 0 K))
-    (hV2four : Integrable
-      (fun z ↦ A.potential z ^ 2 * coordinateMonomial index z)
-      (multivariateGaussian 0 K)) :
+    (index : Fin 4 → ι) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ ∫ z, coordinateMonomial index z ∂deform (multivariateGaussian 0 K) A.potential ε -
         (twoPoint(A, K, ε, index 0, index 1) *
@@ -725,7 +690,9 @@ theorem fullFourPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
             twoPoint(A, K, ε, index 1, index 2) -
           ε * A.fourPointContraction K index))
       (fun ε : ℝ ↦ ε ^ 2) := by
-  have hconnected := A.fourthCumulant_isBigO K hK hA hV2 index hV2two hV2four
+  have hconnected := A.fourthCumulant_isBigO K hK hA (A.integrable_potential_sq K) index
+    (fun r s ↦ A.integrable_potential_sq_mul_mul K (index r) (index s))
+    (A.integrable_potential_sq_mul_coordinateMonomial K index)
   refine hconnected.congr_left ?_
   intro ε
   have hcenter : ∀ r : Fin 4,
@@ -749,15 +716,13 @@ Informal proof: specialize `twoPoint_isBigO` to the unique coordinate `0 : Fin 1
 -/
 theorem oneDimensional_selfInteraction_isBigO
     (A : EvenCoupling (Fin 1) 2) (K : Matrix (Fin 1) (Fin 1) ℝ)
-    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
-    (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
-    (hV2O : Integrable (fun z ↦ A.potential z ^ 2 * (z 0 * z 0))
-      (multivariateGaussian 0 K)) :
+    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ ∫ z, z 0 * z 0 ∂deform (multivariateGaussian 0 K) A.potential ε -
         (K 0 0 - (ε / 2) * A.twoPointContraction K 0 0))
       (fun ε : ℝ ↦ ε ^ 2) :=
-  A.twoPoint_isBigO K hK hA 0 0 hV2 hV2O
+  A.twoPoint_isBigO K hK hA 0 0 (A.integrable_potential_sq K)
+    (A.integrable_potential_sq_mul_mul K 0 0)
 
 end EvenCoupling
 

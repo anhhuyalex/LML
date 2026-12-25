@@ -255,8 +255,8 @@ lemma card_glueParts (M : Matching π σ) (hAB : Disjoint A B) :
       (M.S.attach.image (fun s => (s.val : Finset α) ∪ (M.e s).val)).card := by
     rw [glueParts, Finset.card_union_of_disjoint (M.disjoint_unmatched_merged hAB),
       Finset.card_union_of_disjoint (M.disjoint_leftUnmatched_rightUnmatched hAB)]
-  rw [hcard, Finset.card_sdiff_of_subset (M.hS), Finset.card_sdiff_of_subset (M.hT),
-    Finset.card_image_of_injOn (fun s1 hs1 s2 hs2 h => M.injOn_mergeMap hAB (Set.mem_univ s1)
+  rw [hcard, Finset.card_sdiff_of_subset M.hS, Finset.card_sdiff_of_subset M.hT]
+  rw [Finset.card_image_of_injOn (fun s1 hs1 s2 hs2 h => M.injOn_mergeMap hAB (Set.mem_univ s1)
       (Set.mem_univ s2) h),
     Finset.card_attach]
   have hSle : M.S.card ≤ π.parts.card := Finset.card_le_card M.hS
@@ -273,8 +273,8 @@ lemma blockProduct_glue {R : Type*} [CommMonoid R] (M : Matching π σ) (hAB : D
   have hprod : (M.glue hAB).blockProduct f =
       (∏ t ∈ π.parts \ M.S, f t) * (∏ t ∈ σ.parts \ M.T, f t) *
         (∏ t ∈ M.S.attach.image (fun s => (s.val : Finset α) ∪ (M.e s).val), f t) := by
-    rw [Finpartition.blockProduct, glue_parts, glueParts,
-      Finset.prod_union (M.disjoint_unmatched_merged hAB),
+    rw [Finpartition.blockProduct, glue_parts, glueParts]
+    rw [Finset.prod_union (M.disjoint_unmatched_merged hAB),
       Finset.prod_union (M.disjoint_leftUnmatched_rightUnmatched hAB)]
   rw [hprod, Finset.prod_image (fun s1 hs1 s2 hs2 h => M.injOn_mergeMap hAB (Set.mem_univ s1)
     (Set.mem_univ s2) h)]

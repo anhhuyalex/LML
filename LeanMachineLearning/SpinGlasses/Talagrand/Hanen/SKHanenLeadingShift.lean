@@ -197,6 +197,7 @@ theorem sk_hanen_leading_term_shift {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnif
   set Cδ : ℝ := B + B ^ 2 * (4 * G + 2 * |L| + B) with hCδ
   refine ⟨(4 * (1 + B * B)) ^ p * (p * (B * Cδ) + (4 * p : ℕ) * G) + 1, by positivity, ?_⟩
   intro β h βm q qm hx N hβm' hxm hqq
+  simp only [skPairLimitVariance_def]
   set α := (∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1
   set αm := (∫ z : ℝ, Real.tanh (βm * √qm * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * qm + 1
   set A := α / (1 - β ^ 2 * α)

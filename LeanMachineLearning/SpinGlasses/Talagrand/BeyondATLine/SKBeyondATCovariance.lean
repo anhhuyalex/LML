@@ -110,9 +110,9 @@ Let `q` be a fixed point, `q̂ = 𝔼 tanh⁴`, and suppose the denominators
 (beyond the AT line `D₁ < 0`, and `D₂ > 0` by `sk_beta_sq_mul_one_sub_four_add_three_lt_one`).
 Put `M = N + 1`, `Δ = ν(|R_{1,2} - q|³)` and `E = K(β) (Δ + M^{-3/2})`.  Then
 `ν(((σ¹ - σ²)(σ³ - σ⁴)/M)²) = 4 (1 - 2q + q̂) / (M D₁) + 𝓡₁` and
-`ν((R_{1,2} - q)²) = V₀ / M + 𝓡₂` with `|𝓡₁| ≤ 16 E/δ` and `|𝓡₂| ≤ K(β, δ) E`; the explicit
-number `V₀ / M` is the book's `A² + 2B² + C²`.  No condition
-`4 β² < 1` and no moment bound on `R_{1,2} - q` is used. -/
+`ν((R_{1,2} - q)²) = V₀ / M + 𝓡₂` with `|𝓡₁| ≤ 16 E/δ` and `|𝓡₂| ≤ K(β, δ) E`; the
+number `V₀ / M` is the book's `A² + 2B² + C²`, and `(1 - 2q + q̂) / D₁` is `skPairLimitVariance`. No
+condition `4 β² < 1` and no moment bound on `R_{1,2} - q` is used. -/
 theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat δ : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
@@ -131,16 +131,11 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
       (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3) +
         (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3))
-    (hV₀ : V₀ = (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) +
-      2 * ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)))) +
-      (qhat - q ^ 2 + β ^ 2 * (qhat - q ^ 2) *
-          ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat))) +
-        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) *
-          ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) *
-            (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))) :
+    (hV₀ : V₀ = skPairLimitVariance β q qhat + 2 * skSingleLimitVariance β q qhat +
+      skGlobalLimitVariance β q qhat) :
     |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2) -
-        4 / ((N : ℝ) + 1) * ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)))| ≤
+        4 / ((N : ℝ) + 1) * skPairLimitVariance β q qhat| ≤
         16 / δ * E ∧
       |ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) - V₀ / ((N : ℝ) + 1)| ≤
@@ -184,11 +179,8 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
     hq.2 hqh_ge hqh_le hR₀ hR₁ hR₂ (by ring) (by ring) (by ring) hV₀
   refine ⟨?_, k₂⟩
   rw [hrect]
-  calc _ = 4 * |U - 2 * V + W - (1 - 2 * q + qhat) /
-        (((N : ℝ) + 1) * (1 - β ^ 2 * (1 - 2 * q + qhat)))| := by
+  calc _ = 4 * |U - 2 * V + W - skPairLimitVariance β q qhat / ((N : ℝ) + 1)| := by
         rw [← abs_of_pos (four_pos (α := ℝ)), ← abs_mul, abs_of_pos (four_pos (α := ℝ))]
-        generalize 1 - β ^ 2 * (1 - 2 * q + qhat) = D₁
-        generalize (N : ℝ) + 1 = m
         congr 1
         ring
     _ ≤ 4 * (4 * E / δ) := by gcongr
@@ -197,27 +189,22 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
 /-- **Lemma 1.9.4 with uniform constants.** Let `q` be a fixed point, `q̂ = 𝔼 tanh⁴`,
 `D₁ = 1 - β² (1 - 2q + q̂)` and `D₂ = 1 - β² (1 - 4q + 3q̂)`. For `M = N + 1` spins
 `ν(((σ¹ - σ²)(σ³ - σ⁴)/M)²) = 4 (1 - 2q + q̂) / (M D₁) + 𝓡₁` and `ν((R₁₂ - q)²) = V / M + 𝓡₂` with
-`|𝓡ᵢ| ≤ K (M^{-3/2} + ν(|R₁₂ - q|³))`. The constant `V` is explicit, and `|V| ≤ K`. The constant `K`
+`|𝓡ᵢ| ≤ K (M^{-3/2} + ν(|R₁₂ - q|³))`. The constant is
+`V = A² + 2B² + C²`, without the factor `1 / M` of the book, and `|V| ≤ K`. The constant `K`
 depends only on an upper bound for `β²` and on a lower bound `δ > 0` for `|D₁|` and `|D₂|`. -/
 theorem exists_forall_sk_overlap_second_moments_remainders (B : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ K : ℝ, 0 < K ∧ ∀ {β h q qhat V : ℝ}, β ^ 2 ≤ B →
       ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q →
       ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat →
       δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)| → δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)| →
-      V = (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) +
-        2 * ((q - qhat) /
-          ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)))) +
-        (qhat - q ^ 2 + β ^ 2 * (qhat - q ^ 2) *
-            ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat))) +
-          2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) *
-            ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) *
-              (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) →
+      V = skPairLimitVariance β q qhat + 2 * skSingleLimitVariance β q qhat +
+        skGlobalLimitVariance β q qhat →
       |V| ≤ K ∧ ∀ (N : ℕ)
         (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₂ 2 →
         ∀ (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₄ 4 →
         |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2) -
-          4 / ((N : ℝ) + 1) * ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)))| ≤
+          4 / ((N : ℝ) + 1) * skPairLimitVariance β q qhat| ≤
           K * ((Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3 + ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
             ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
               fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3)) ∧
@@ -269,25 +256,21 @@ theorem exists_forall_sk_overlap_second_moments_remainders (B : ℝ) {δ : ℝ} 
 `q̂ = 𝔼 tanh⁴`, and suppose that the denominators `D₁ = 1 - β² (1 - 2q + q̂)` and
 `D₂ = 1 - β² (1 - 4q + 3q̂)` are not zero. There is a constant `K`, which does not depend on `N`,
 such that for `M = N + 1` spins `ν(((σ¹ - σ²)(σ³ - σ⁴)/M)²) = 4 (1 - 2q + q̂) / (M D₁) + 𝓡₁` and
-`ν((R₁₂ - q)²) = V / M + 𝓡₂` with `|𝓡ᵢ| ≤ K (M^{-3/2} + ν(|R₁₂ - q|³))`. The constant `V` is
-explicit. Both sides of the de Almeida–Thouless line are allowed. -/
+`ν((R₁₂ - q)²) = V / M + 𝓡₂` with `|𝓡ᵢ| ≤ K (M^{-3/2} + ν(|R₁₂ - q|³))`. The constant is
+`V = A² + 2B² + C²`, without the factor `1 / M` of the book. Both sides of the de
+Almeida–Thouless line are allowed. -/
 theorem sk_overlap_second_moments_remainders {β h q qhat V : ℝ}
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     (hD₁ : 1 - β ^ 2 * (1 - 2 * q + qhat) ≠ 0) (hD₂ : 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) ≠ 0)
-    (hV : V = (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) +
-      2 * ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)))) +
-      (qhat - q ^ 2 + β ^ 2 * (qhat - q ^ 2) *
-          ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat))) +
-        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) *
-          ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) *
-            (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))) :
+    (hV : V = skPairLimitVariance β q qhat + 2 * skSingleLimitVariance β q qhat +
+      skGlobalLimitVariance β q qhat) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ)
       (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₂ 2 →
       ∀ (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₄ 4 →
       |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2) -
-        4 / ((N : ℝ) + 1) * ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)))| ≤
+        4 / ((N : ℝ) + 1) * skPairLimitVariance β q qhat| ≤
         K * ((Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3 + ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
           ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3)) ∧
       |ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ

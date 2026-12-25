@@ -206,11 +206,10 @@ theorem exists_endpoint_choices_of_pairing_fiber {κ γ : Type*}
     rw [(he v (i, c)).mp hc]
   -- `b v` records whether the endpoint chosen in the pair `v` is the first one.
   refine ⟨e, fun v => decide ((pairMap v).1 = endpoint (e v)), fun v => ?_, hi, fun i v hv => ?_⟩
-  · change endpoint (e v) = _
-    rcases (he v (e v)).mpr rfl with h | h
-    · simp [h]
+  · rcases (he v (e v)).mpr rfl with h | h
+    · exact h.trans (ite_eq_left (by simp [h])).symm
     · rw [Set.mem_singleton_iff] at h
-      simp [h, hxy v]
+      exact h.trans (ite_eq_right (by simp [h, hxy v])).symm
   · have hfirst (c : Bool) (h : (pairMap v).1 = endpoint (i, c)) :
         (pairMap v).1 = endpoint (e v) := by
       rw [(he v (i, c)).mp (h ▸ Set.mem_insert _ _), ← h]

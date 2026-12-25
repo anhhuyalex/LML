@@ -159,8 +159,7 @@ theorem wick_empty (C : ι → ι → ℝ) : wick C (∅ : Finset ι) = 1 := by
         simp }
   simp only [wick_def, Finpartition.pairingSum_def]
   rw [Fintype.sum_unique]
-  change (∏ B ∈ (∅ : Finset (Finset ι)), pairWeight C B) = 1
-  simp
+  exact Finset.prod_empty
 
 /-- The Wick sum on two distinct positions is their covariance. -/
 theorem wick_pair (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
@@ -188,10 +187,11 @@ theorem wick_four (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
     ext x
     simp only [Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]
     aesop
-  rw [wick_erase C hC ({a, b, c, d} : Finset ι) (Finset.mem_insert_self a _), hea,
-    Finset.sum_insert (by simp [hbc, hbd]), Finset.sum_insert (by simp [hcd]),
-    Finset.sum_singleton, heb, wick_pair C hC hcd, hec, wick_pair C hC hbd,
-    hed, wick_pair C hC hbc]
+  rw [wick_erase C hC ({a, b, c, d} : Finset ι) (Finset.mem_insert_self a _), hea]
+  rw [Finset.sum_insert (by simp [hbc, hbd]), Finset.sum_insert (by simp [hcd]),
+    Finset.sum_singleton]
+  rw [heb, hec, hed]
+  rw [wick_pair C hC hcd, wick_pair C hC hbd, wick_pair C hC hbc]
   ring
 
 /-! ### Transporting Wick sums along equivalences -/

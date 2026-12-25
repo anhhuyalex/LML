@@ -67,16 +67,11 @@ def layerCoordinate {ι : Type u} {κ : Type v}
   | .inl ji => q.1 ji.1 ji.2
   | .inr j => q.2 j
 
+/-- The Gaussian initialization of one layer is a probability measure. -/
 instance instIsProbabilityMeasureLayerGaussianInit (p : InitHyperparams)
     (ι : Type u) (κ : Type v) [Fintype ι] [Fintype κ] :
     IsProbabilityMeasure (layerGaussianInit p ι κ) := by
   simp only [layerGaussianInit_def]
-  infer_instance
-
-/-- Named theorem form of the probability-measure instance. -/
-theorem isProbabilityMeasure_layerGaussianInit (p : InitHyperparams)
-    (ι : Type u) (κ : Type v) [Fintype ι] [Fintype κ] :
-    IsProbabilityMeasure (layerGaussianInit p ι κ) := by
   infer_instance
 
 /-- An almost-everywhere measurable random variable with a (not necessarily centered) Gaussian
@@ -94,7 +89,7 @@ theorem memLp_two_of_map_eq_gaussianReal {Ω : Type*} [MeasurableSpace Ω]
 Informal proof: map the outer product by `Prod.snd`, then map the finite product by evaluation at
 `j`.  `Measure.map_snd_prod` and `Measure.pi_map_eval` reduce the result to the corresponding
 factor.  See Mathlib's finite product construction:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Constructions/Pi.html>. -/
+`Mathlib.MeasureTheory.Constructions.Pi`. -/
 theorem map_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] (j : κ) :
     Measure.map (fun q : LayerParams ι κ => q.2 j) (layerGaussianInit p ι κ) =
@@ -110,7 +105,7 @@ theorem map_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Typ
 
 Informal proof: map the outer product by `Prod.fst`, then apply `Measure.pi_map_eval` first at `j`
 and then at `i`.  Probability normalization removes the scalar factors introduced by projection.
-See <https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Constructions/Pi.html>. -/
+See `Mathlib.MeasureTheory.Constructions.Pi`. -/
 theorem map_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] (j : κ) (i : ι) :
     Measure.map (fun q : LayerParams ι κ => q.1 j i) (layerGaussianInit p ι κ) =
@@ -202,7 +197,7 @@ theorem gaussianPDFReal_weight_eq_source (p : InitHyperparams) (ι : Type u)
 Informal proof: `iIndepFun_pi` gives independence of evaluations under the bias law; composing
 with the second projection preserves it under the independent outer product.  See Mathlib's
 `ProbabilityTheory.iIndepFun_pi`:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Independence/Basic.html>. -/
+`Mathlib.Probability.Independence.Basic`. -/
 theorem iIndepFun_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] :
     iIndepFun (fun j (q : LayerParams ι κ) => q.2 j) (layerGaussianInit p ι κ) := by
@@ -226,7 +221,7 @@ theorem iIndepFun_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ
 Informal proof: apply `iIndepFun_pi` at the outer weight-row product and within every row, or use
 its `HasLaw` characterization to flatten the two finite products into a product indexed by
 `κ × ι`.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Independence/Basic.html>. -/
+`Mathlib.Probability.Independence.Basic`. -/
 theorem iIndepFun_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] :
     iIndepFun (fun ji : κ × ι => fun q : LayerParams ι κ => q.1 ji.1 ji.2)
@@ -274,7 +269,7 @@ theorem iIndepFun_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (
 Informal proof: these are the two coordinate projections of the product of the weight law and
 the bias law; independence of product projections is the defining
 product-measure theorem.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Independence/Basic.html>. -/
+`Mathlib.Probability.Independence.Basic`. -/
 theorem indepFun_weight_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] :
     IndepFun (fun q : LayerParams ι κ => q.1) (fun q => q.2) (layerGaussianInit p ι κ) := by
@@ -300,7 +295,7 @@ Informal proof: the two nested `Measure.pi` constructions make all weight evalua
 independent; the bias `Measure.pi` does the same for biases; and the outer product makes the two
 complete vectors independent.  Combining independent indexed families on a sum index gives the
 claim.  See Mathlib's product-independence API:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Independence/Basic.html>. -/
+`Mathlib.Probability.Independence.Basic`. -/
 theorem iIndepFun_layerCoordinate_layerGaussianInit (p : InitHyperparams)
     (ι : Type u) (κ : Type v) [Fintype ι] [Fintype κ] :
     iIndepFun (fun c : LayerCoordinate ι κ => layerCoordinate c)
@@ -360,7 +355,7 @@ theorem iIndepFun_layerCoordinate_layerGaussianInit (p : InitHyperparams)
 
 Informal proof: transfer the integral through `map_bias_layerGaussianInit` and use Mathlib's
 `integral_id_gaussianReal`.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Distributions/Gaussian/Real.html>. -/
+`Mathlib.Probability.Distributions.Gaussian.Real`. -/
 theorem integral_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] (j : κ) :
     ∫ q, q.2 j ∂layerGaussianInit p ι κ = 0 := by
@@ -378,7 +373,7 @@ theorem integral_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ 
 
 Informal proof: transfer the integral through `map_weight_layerGaussianInit` and apply
 `integral_id_gaussianReal`.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Distributions/Gaussian/Real.html>. -/
+`Mathlib.Probability.Distributions.Gaussian.Real`. -/
 theorem integral_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] (j : κ) (i : ι) :
     ∫ q, q.1 j i ∂layerGaussianInit p ι κ = 0 := by
@@ -399,7 +394,7 @@ theorem integral_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (�
 Informal proof: for equal indices this is `variance_id_gaussianReal` transported through the
 coordinate-law theorem; for unequal indices, mutual independence and centeredness give zero
 covariance.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Moments/Covariance.html>. -/
+`Mathlib.Probability.Moments.Covariance`. -/
 theorem covariance_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] [DecidableEq κ] (j j' : κ) :
     cov[fun q : LayerParams ι κ => q.2 j, fun q => q.2 j'; layerGaussianInit p ι κ] =
@@ -439,7 +434,7 @@ theorem covariance_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (�
 
 Informal proof: equality of the pairs reduces to the transported Gaussian variance theorem;
 distinct pairs are independent by `iIndepFun_weight_layerGaussianInit`, hence have covariance zero.
-See <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Moments/Covariance.html>. -/
+See `Mathlib.Probability.Moments.Covariance`. -/
 theorem covariance_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
     (j j' : κ) (i i' : ι) :
@@ -486,7 +481,7 @@ theorem covariance_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) 
 Informal proof: the complete weight and bias vectors are independent under the outer product law;
 measurable coordinate projections preserve independence.  Both Gaussian coordinates are in
 `L²`, so `IndepFun.covariance_eq_zero` applies.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Moments/Covariance.html>. -/
+`Mathlib.Probability.Moments.Covariance`. -/
 theorem covariance_weight_bias_layerGaussianInit (p : InitHyperparams)
     (ι : Type u) (κ : Type v) [Fintype ι] [Fintype κ]
     (jW : κ) (i : ι) (jB : κ) :

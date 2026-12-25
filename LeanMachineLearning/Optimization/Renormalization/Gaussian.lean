@@ -115,7 +115,7 @@ nonempty block `B`, put each factor in `L^{|B|}` and apply finite Hölder; the r
 in `L¹`.  The empty product is the integrable constant one.
 
 References: Mathlib, `Probability.Moments.IntegrableExpMul`,
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Moments/IntegrableExpMul.html>;
+`Mathlib.Probability.Moments.IntegrableExpMul`;
 and Terence Tao, *An Introduction to Measure Theory*, §1.11 (Hölder's inequality),
 <https://terrytao.files.wordpress.com/2011/01/measure-book1.pdf>. -/
 lemma hasFiniteJointMoments_sum_mul_of_integrable_exp {Ω ι κ : Type*}
@@ -132,9 +132,7 @@ lemma hasFiniteJointMoments_sum_mul_of_integrable_exp {Ω ι κ : Type*}
       intro r _hr
       have hset : integrableExpSet (fun ω ↦ ∑ j, A r j * Z j ω) ν = Set.univ := by
         ext t
-        simp only [Set.mem_univ, iff_true]
-        change Integrable
-          (fun ω ↦ Real.exp (t * ∑ j, A r j * Z j ω)) ν
+        simp only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
         have heq :
             (fun ω ↦ Real.exp (t * ∑ j, A r j * Z j ω)) =
               (fun ω ↦ Real.exp (∑ j : κ, (t * A r j) * Z j ω)) := by
@@ -192,9 +190,7 @@ lemma jointCumulant_const_eq_zero_of_cgf_eq_quadratic {Ω ι : Type*}
   have hn_two : n ≠ 2 := by omega
   have hfin : jointCumulant ν (fun _ : Fin n ↦ X) = 0 := by
     rw [← cumulant_eq_jointCumulant X n hmgf]
-    change iteratedDeriv n (cgf X ν) 0 = 0
-    rw [hcgf]
-    rw [iteratedDeriv_const_mul_field, iteratedDeriv_fun_pow_zero]
+    rw [cumulant, hcgf, iteratedDeriv_const_mul_field, iteratedDeriv_fun_pow_zero]
     simp [hn_two]
   let e : ι ≃ Fin n := Fintype.equivFin ι
   have hperm := jointCumulant_perm (μ := ν) e (fun _ : ι ↦ X)
@@ -220,7 +216,7 @@ References: Scholarpedia, *Cumulants*, <http://www.scholarpedia.org/article/Cumu
 *Cumulant generating function*,
 <https://www.statlect.com/fundamentals-of-probability/cumulant-generating-function>; and Mathlib's
 one-variable analytic MGF implementation,
-<https://github.com/leanprover-community/mathlib4/blob/master/Mathlib/Probability/Moments/MGFAnalytic.lean>.
+`Mathlib.Probability.Moments.MGFAnalytic`.
 The polarization step is Theorem 1 of Erik G. F. Thomas,
 <https://arxiv.org/abs/1309.1275>. -/
 lemma jointCumulant_eq_zero_of_log_mgf_quadratic {Ω ι : Type*}
@@ -245,8 +241,8 @@ lemma jointCumulant_eq_zero_of_log_mgf_quadratic {Ω ι : Type*}
     have hscale (t : ℝ) (ω : Ω) : t * X ω = ∑ j : ι, (t * a j) * Z j ω := by
       simp only [X, Finset.mul_sum, mul_assoc]
     have hset : integrableExpSet X ν = Set.univ := Set.eq_univ_of_forall fun t ↦ by
-      change Integrable (fun ω ↦ Real.exp (t * X ω)) ν
-      simpa only [hscale] using h_exp_integrable fun j ↦ t * a j
+      simpa only [integrableExpSet, Set.mem_ofPred_eq, hscale] using
+        h_exp_integrable fun j ↦ t * a j
     let q : ℝ := (∑ i : ι, ∑ j : ι, a i * a j * covariance (Z i) (Z j) ν) / 2
     have hcgf : cgf X ν = fun t ↦ q * t ^ 2 := by
       funext t
@@ -314,7 +310,7 @@ private lemma hasFiniteJointMoments_add_const {ι : Type*} {Ω : Type*} [Measura
     HasFiniteJointMoments μ (fun j x ↦ X j x + d j) := by
   classical
   intro B
-  change Integrable (fun ω => ∏ j ∈ B, (X j ω + d j)) μ
+  dsimp only
   have h_expand : (fun ω : Ω => ∏ j ∈ B, (X j ω + d j)) =
       (fun ω : Ω => ∑ T ∈ B.powerset, (∏ j ∈ T, d j) * (∏ j ∈ B \ T, X j ω)) := by
     funext ω

@@ -77,7 +77,7 @@ theorem outputLaw_def (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) :
 
 Informal proof: evaluate the pushforward on the whole space; measurability of the batched
 evaluator turns the preimage of `univ` into `univ`, whose mass is one. See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Measure/Map.html>. -/
+`Mathlib.MeasureTheory.Measure.Map`. -/
 instance instIsProbabilityMeasureOutputLaw (F : ParamModel Θ X Y) (D : A → X)
     (μ : Measure Θ) [IsProbabilityMeasure μ] : IsProbabilityMeasure (F.outputLaw D μ) := by
   simp only [outputLaw_def]
@@ -88,7 +88,7 @@ instance instIsProbabilityMeasureOutputLaw (F : ParamModel Θ X Y) (D : A → X)
 
 Informal proof: unfold `outputLaw` and apply `MeasureTheory.integral_map` using
 `measurable_evalBatch`; the strong-measurability hypothesis is exactly the remaining premise.
-See <https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Integral/Bochner/Basic.html>. -/
+See `Mathlib.MeasureTheory.Integral.Bochner.Basic`. -/
 theorem integral_outputLaw [NormedAddCommGroup E] [NormedSpace ℝ E]
     (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) (G : (A → Y) → E)
     (hG : AEStronglyMeasurable G (F.outputLaw D μ)) :
@@ -182,7 +182,7 @@ and equals the Gaussian density.
 Informal proof: this is the Fourier transform of the centered Gaussian.  Complete the square (or
 apply the already-formalized Gaussian Fourier transform), then translate by `s`; the factor
 `1/(2π)` yields variance `K`.  See Mathlib's Gaussian Fourier transform development:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Analysis/SpecialFunctions/Gaussian/FourierTransform.html>. -/
+`Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform`. -/
 theorem gaussianPDFReal_eq_regularizedFourierIntegral (s z : ℝ) (K : ℝ≥0) (hK : K ≠ 0) :
     (gaussianPDFReal s K z : ℂ) =
       (1 / (2 * Real.pi) : ℂ) *
@@ -232,7 +232,7 @@ def batchPreactivation [Fintype ι] (q : LayerParams ι κ)
 Informal proof: each output coordinate is a bias projection plus a finite sum of products of
 measurable coordinate projections. Measurability of a function into a finite product is equivalent
 to measurability of every coordinate. See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/MeasurableSpace/Constructions.html>. -/
+`Mathlib.MeasureTheory.MeasurableSpace.Constructions`. -/
 theorem measurable_batchPreactivation [Fintype ι] [Finite κ] :
     Measurable (fun p : LayerParams ι κ × (A → ι → ℝ) =>
       batchPreactivation p.1 p.2) := by
@@ -256,7 +256,8 @@ def layerCovariance (p : InitHyperparams) (s : A → ι → ℝ) [Fintype ι] : 
 Informal proof: for a coefficient vector `v`, expand its quadratic form as
 `C_b (∑ a, v a)^2 + (C_W / |ι|) ∑ i, (∑ a, v a * s a i)^2`.  Both coefficients are nonnegative
 and every square is nonnegative.  The covariance is symmetric by commutativity.  This is the Gram
-matrix argument described at <https://en.wikipedia.org/wiki/Gram_matrix#Positive-semidefiniteness>. -/
+matrix argument described at
+<https://en.wikipedia.org/wiki/Gram_matrix#Positive-semidefiniteness>. -/
 theorem layerCovariance_posSemidef [Fintype ι]
     (p : InitHyperparams) (s : A → ι → ℝ) : (layerCovariance p s).PosSemidef := by
   -- The covariance matrix is the all-ones matrix scaled by the bias variance plus the Gram
@@ -268,10 +269,8 @@ theorem layerCovariance_posSemidef [Fintype ι]
   have hS : layerCovariance p s =
       (p.biasVariance : ℝ) • J + (scaledWeightVariance p ι : ℝ) • G := by
     ext a a'
-    simp only [layerCovariance, Matrix.add_apply, J, G]
-    change (p.biasVariance : ℝ) + (scaledWeightVariance p ι : ℝ) * (∑ i, s a i * s a' i) =
-      (p.biasVariance : ℝ) * 1 + (scaledWeightVariance p ι : ℝ) * (∑ i, s a i * s a' i)
-    simp
+    simp only [layerCovariance, Matrix.add_apply, Matrix.smul_apply]
+    simp [J, G]
   have hJ : J.PosSemidef := by
     have hJ' : J = Matrix.vecMulVec (fun _ : A => (1 : ℝ)) (star (fun _ : A => (1 : ℝ))) := by
       ext a a'
@@ -372,7 +371,7 @@ bias and weight row.  Its mean is zero and its covariance is `layerCovariance p 
 moment lemmas.  Different `j` use disjoint independent parameter rows, so the joint law is the
 product of the per-neuron row laws; `map_row_preactivation` identifies each row law with
 `multivariateGaussian 0 (layerCovariance p s)`.  See Mathlib's multivariate Gaussian construction:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Distributions/Gaussian/Multivariate.html>. -/
+`Mathlib.Probability.Distributions.Gaussian.Multivariate`. -/
 theorem map_evalBatch_layerGaussianInit [Fintype ι] [Fintype κ] [Fintype A] [DecidableEq A]
     (p : InitHyperparams) (s : A → ι → ℝ) :
     (layerGaussianInit p ι κ).map (fun q j => WithLp.toLp 2 fun a => batchPreactivation q s a j) =
@@ -427,7 +426,7 @@ Informal construction: an output node is `randomLayerKernel`.  At a hidden node,
 random affine kernel, the deterministic coordinatewise activation kernel, and the recursively
 constructed tail.  Kernel composition integrates over the fresh parameter law at each layer,
 which is exactly independent initialization.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Kernel/Composition/Comp.html>. -/
+`Mathlib.Probability.Kernel.Composition.Comp`. -/
 def outputKernel {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA) {m n : ℕ} :
     (S : MLPShape m n) → S.Hyperparams → Kernel (A → Fin m → ℝ) (A → Fin n → ℝ)
   | .output, p => randomLayerKernel p
@@ -452,7 +451,7 @@ Informal proof: induct on the shape. The output case is `randomLayerKernel_apply
 case, expand kernel composition, use Tonelli/Fubini for the product probability measure, and apply
 the induction hypothesis. The evaluator recursion `MLPShape.eval_hidden` identifies the composed
 integrand with full MLP evaluation. See Mathlib's kernel-composition API:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Kernel/Composition/Comp.html>. -/
+`Mathlib.Probability.Kernel.Composition.Comp`. -/
 theorem outputKernel_apply_eq_outputLaw {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA)
     {m n : ℕ} (S : MLPShape m n) (p : S.Hyperparams) (D : A → Fin m → ℝ) :
     S.outputKernel hσ A p D = (S.paramModel σ hσ).outputLaw D (S.gaussianInit p) := by

@@ -196,6 +196,7 @@ theorem sk_truncated_pair_variance {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifo
   have hc₂ := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   rw [integral_tanh_pow_mul_z_sqrt_eq] at hc₂
   have hXb := hX β h q hx N
+  rw [skPairLimitVariance_def, ← mul_div_assoc, div_div, mul_comm (1 - _)] at hXb
   set c₂ : ℝ := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1)) -
     2 * q + 1 with hc₂def
   obtain ⟨ν, hν⟩ : ∃ ν : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, skReplicaAverage% N β h ν 4 :=

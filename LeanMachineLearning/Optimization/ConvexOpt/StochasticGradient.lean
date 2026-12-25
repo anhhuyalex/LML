@@ -54,10 +54,11 @@ theorem IsConvex.map_average_le {f : E → ℝ} (hcvx : IsConvex f) (w : ℕ →
   set m := (1 / (t : ℝ)) • ∑ i ∈ range t, w i with hm
   have h := Finset.sum_le_sum fun i (_ : i ∈ range t) => hcvx m (w i)
   have h0 : ∑ i ∈ range t, (w i - m) = 0 := by
-    rw [sum_sub_distrib, sum_const, card_range, hm, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
-      mul_one_div_cancel ht'.ne', one_smul, sub_self]
-  rw [sum_add_distrib, ← inner_sum, h0, inner_zero_right, add_zero, sum_const, card_range,
-    nsmul_eq_mul] at h
+    rw [sum_sub_distrib, sum_const, card_range]
+    rw [hm, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+    rw [mul_one_div_cancel ht'.ne', one_smul, sub_self]
+  rw [sum_add_distrib, ← inner_sum, h0, inner_zero_right] at h
+  rw [add_zero, sum_const, card_range, nsmul_eq_mul] at h
   rw [one_div, inv_mul_eq_div, le_div_iff₀ ht']
   linarith
 
@@ -76,11 +77,13 @@ theorem sum_sub_le_of_approxGD {f : E → ℝ} (hcvx : IsConvex f) {η : ℝ} (h
     have hc := mul_le_mul_of_nonneg_left (hcvx (w t) z) (mul_nonneg zero_le_two hη)
     have hexp : ‖w (t + 1) - z‖ ^ 2 =
         ‖w t - z‖ ^ 2 + 2 * η * inner ℝ (g t) (z - w t) + η ^ 2 * ‖g t‖ ^ 2 := by
-      rw [hstep t t.lt_succ_self, show w t - η • g t - z = -((z - w t) + η • g t) by abel,
-        norm_neg, norm_add_sq_real, real_inner_smul_right, real_inner_comm, norm_sub_rev,
-        norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+      rw [hstep t t.lt_succ_self, show w t - η • g t - z = -((z - w t) + η • g t) by abel, norm_neg]
+      rw [norm_add_sq_real, real_inner_smul_right, real_inner_comm]
+      rw [norm_sub_rev, norm_smul, mul_pow]
+      rw [Real.norm_eq_abs, sq_abs]
       ring
-    rw [sum_range_succ, sum_range_succ, hexp, approxNoiseTerm, inner_sub_left]
+    rw [sum_range_succ, sum_range_succ, hexp]
+    rw [approxNoiseTerm, inner_sub_left]
     linarith
 
 /-- Lemma 7.2 for any iterates with `w_{i+1} = wᵢ - (c/√t) gᵢ` and `‖gᵢ‖ ≤ G`, `i < t`. -/
@@ -98,9 +101,11 @@ theorem average_le_of_approxGD {f : E → ℝ} (hcvx : IsConvex f) {G c : ℝ} (
           have := hgbound i (mem_range.1 hi)
           gcongr
       _ = c ^ 2 * G ^ 2 := by
-          rw [sum_const, card_range, nsmul_eq_mul, div_pow, Real.sq_sqrt ht'.le]
+          rw [sum_const, card_range, nsmul_eq_mul]
+          rw [div_pow, Real.sq_sqrt ht'.le]
           field_simp
-  rw [sum_add_distrib, ← mul_sum, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul] at h
+  rw [sum_add_distrib, ← mul_sum, sum_sub_distrib] at h
+  rw [sum_const, card_range, nsmul_eq_mul] at h
   set A := ∑ i ∈ range t, f (w i)
   set N := ∑ i ∈ range t, approxNoiseTerm f g w z i
   have h' : 2 * (c / √t) * (A - t * f z - N) ≤ ‖w 0 - z‖ ^ 2 + c ^ 2 * G ^ 2 := by
@@ -124,12 +129,9 @@ theorem approxGD_convergence {f : E → ℝ} (hcvx : IsConvex f)
     {G : ℝ} (c : ℝ) (hc : 0 < c)
     (g : ℕ → E) (hgbound : ∀ i, ‖g i‖ ≤ G)
     (w₀ z : E) {t : ℕ} (ht : 0 < t) :
-    let w := approxGDIterate (c / Real.sqrt t) w₀ g
-    (1 : ℝ) / t * ∑ i ∈ range t, f (w i) ≤
-    f z
-    + ‖w₀ - z‖ ^ 2 / (2 * c * Real.sqrt t)
-    + c * G ^ 2 / (2 * Real.sqrt t)
-    + 1 / t * ∑ i ∈ range t, approxNoiseTerm f g w z i :=
+    (1 : ℝ) / t * ∑ i ∈ range t, f (approxGDIterate (c / √t) w₀ g i) ≤
+      f z + ‖w₀ - z‖ ^ 2 / (2 * c * √t) + c * G ^ 2 / (2 * √t)
+        + 1 / t * ∑ i ∈ range t, approxNoiseTerm f g (approxGDIterate (c / √t) w₀ g) z i :=
   average_le_of_approxGD hcvx hc ht (fun _ _ => rfl) (fun i _ => hgbound i) z
 
 /-! ### Martingale difference structure of the noise -/
@@ -166,7 +168,8 @@ lemma noise_is_martingale_diff [IsFiniteMeasure P] (hsgd : IsStochasticGradient 
       condExp_congr_ae (m := ℱ i) (hsgd.unbiased i),
       condExp_condExp_of_le (f := g i) (μ := P) le_rfl (ℱ.le i)] with ω h1 h2 h3 h4
     refine h1.trans ?_
-    rw [Pi.sub_apply, ← h3, h4, sub_self, Pi.zero_apply]
+    rw [Pi.sub_apply, ← h3, h4]
+    rw [sub_self, Pi.zero_apply]
   filter_upwards [condExp_bilin_of_stronglyMeasurable_right (innerSL ℝ)
     (hz.sub (hsgd.adapted_w i)) hint (hg.sub hgrad), h0] with ω h1 h2
   refine h1.trans ?_
@@ -227,9 +230,11 @@ theorem azuma_hoeffding [IsProbabilityMeasure P] {Z : ℕ → Ω → ℝ} {R : �
     (ℱ := 𝒢) (b := fun _ => ⟨R, hR.le⟩) hmds.stronglyMeasurable t hbound hmean0
     (fun i _ => hmds.condExp_eq_zero (i + 1)) (ε := ε) (by positivity)
   have hexp : rexp (-ε ^ 2 / (2 * ∑ _i ∈ range t, R ^ 2)) = δ := by
-    rw [sum_const, card_range, nsmul_eq_mul, hε, mul_pow, Real.sq_sqrt (by positivity),
-      show -(R ^ 2 * (2 * t * Real.log (1 / δ))) / (2 * (t * R ^ 2)) = -Real.log (1 / δ) by
-        field_simp, one_div, Real.log_inv, neg_neg, Real.exp_log hδ]
+    have h : -(R ^ 2 * (2 * t * Real.log (1 / δ))) / (2 * (t * R ^ 2)) = Real.log δ := by
+      rw [one_div, Real.log_inv]
+      field_simp
+    rw [sum_const, card_range, nsmul_eq_mul, hε]
+    rw [mul_pow, Real.sq_sqrt (by positivity), h, Real.exp_log hδ]
   have hmeas : MeasurableSet {ω | ∑ i ∈ range t, Z i ω ≤ ε} :=
     measurableSet_le (Finset.measurable_fun_sum _ fun i _ =>
       ((hmds.stronglyMeasurable i).mono (ℱ.le _)).measurable) measurable_const
@@ -358,8 +363,9 @@ theorem sgd_convergence_expectation
     (hC'.add hN) hle).trans_eq ?_
   simp only [Pi.add_apply]
   rw [integral_add hC' hN, integral_add hC (integrable_const _),
-    integral_add (integrable_const _) (hw0.div_const _), integral_div, integral_const_mul,
-    integral_finsetSum _ fun i hi => (hnoise i hi).1, sum_eq_zero fun i hi => (hnoise i hi).2]
+    integral_add (integrable_const _) (hw0.div_const _)]
+  rw [integral_div, integral_const_mul, integral_finsetSum _ fun i hi => (hnoise i hi).1,
+    sum_eq_zero fun i hi => (hnoise i hi).2]
   simp
 
 /-! ### High-probability SGD bound (Lemma 7.3) -/

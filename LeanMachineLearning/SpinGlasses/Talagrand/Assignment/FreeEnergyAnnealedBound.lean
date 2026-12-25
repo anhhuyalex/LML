@@ -119,18 +119,16 @@ private lemma log_descFactorial_le {M N : ℕ} (hNM : N ≤ M) :
     rw [show (M : ℝ) - (N + 1) + 1 = M - N by ring]
     linarith
 
-/-- The upper bound sequence of the annealed bound: with `M(N) = ⌊N(1 + α)⌋`,
+/-- The upper bound sequence of the annealed bound: if `M(N) / N → 1 + α`, then
 `((M + 1) / N) log ((M + 1) / N) - ((M - N + 1) / N) log ((M - N + 1) / N) - 1 - log β` tends to
 `A(α, β) = (1 + α) log (1 + α) - α log α - 1 - log β`. -/
-private lemma tendsto_annealed_entropy_bound {α : ℝ} (hα : 0 < α) (β : ℝ) :
-    let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
-    Tendsto (fun N : ℕ => ((M N + 1 : ℝ) / N) * log ((M N + 1 : ℝ) / N) -
-        ((M N - N + 1 : ℝ) / N) * log ((M N - N + 1 : ℝ) / N) - 1 - log β)
+private lemma tendsto_annealed_entropy_bound {α : ℝ} (hα : 0 < α) (β : ℝ) {M : ℕ → ℝ}
+    (hM : Tendsto (fun N : ℕ => M N / N) atTop (𝓝 (1 + α))) :
+    Tendsto (fun N : ℕ => ((M N + 1) / N) * log ((M N + 1) / N) -
+        ((M N - N + 1) / N) * log ((M N - N + 1) / N) - 1 - log β)
       atTop (𝓝 ((1 + α) * log (1 + α) - α * log α - 1 - log β)) := by
-  intro M
   have h1 : Tendsto (fun N : ℕ => (M N + 1 : ℝ) / (N : ℝ)) atTop (𝓝 (1 + α)) := by
-    have h := (tendsto_natFloor_natCast_mul_div (by positivity : (0 : ℝ) ≤ 1 + α)).add
-      tendsto_one_div_atTop_nhds_zero_nat
+    have h := hM.add tendsto_one_div_atTop_nhds_zero_nat
     rw [add_zero] at h
     exact h.congr fun N => by rw [add_div]
   have h2 : Tendsto (fun N : ℕ => (M N - N + 1 : ℝ) / (N : ℝ)) atTop (𝓝 α) := by
@@ -179,7 +177,8 @@ theorem eventually_freeEnergy_le_annealed_add {α β : ℝ} (hα : 0 < α) (hβ 
           log (Z[a](Finset.univ, Finset.univ))
           ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] ≤
         ((1 + α) * log (1 + α) - α * log α - 1 - log β) + ε := by
-  filter_upwards [eventually_gt_atTop 0, (tendsto_annealed_entropy_bound hα β).eventually
+  filter_upwards [eventually_gt_atTop 0, (tendsto_annealed_entropy_bound hα β
+    (tendsto_natFloor_natCast_mul_div (by positivity : (0 : ℝ) ≤ 1 + α))).eventually
     (Iic_mem_nhds (lt_add_of_pos_right _ hε))] with N hN hU
   exact (freeEnergy_le_annealed hβ hN (Nat.le_floor
     (le_mul_of_one_le_right (Nat.cast_nonneg N) (by linarith)))).trans hU
