@@ -632,14 +632,12 @@ private theorem eventually_card (hα : 0 < α)
 
 variable [∀ N, DecidableEq (κ N)]
 
-/-- With high probability the matrix has bounded operator norm, and the signal and the noise are
-bounded. -/
-theorem exists_tendsto_measureReal_csAmp_bad (hα : 0 < α)
+/-- With high probability the matrix has bounded operator norm, whatever the laws of the signal and
+the noise. -/
+theorem exists_tendsto_measureReal_csAmp_opNorm_gt (hα : 0 < α)
     (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
-    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
-    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) :
-    ∃ a : ℝ, 0 < a ∧ Tendsto (fun N => (ℙ[N]).real {p | ¬ (‖𝐖[N, p]‖ ≤ a ∧
-      (∀ i, |p.1.1 i| ≤ R) ∧ ∀ j, |p.1.2 j| ≤ R)}) atTop (𝓝 0) := by
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α)) :
+    ∃ a : ℝ, 0 < a ∧ Tendsto (fun N => (ℙ[N]).real {p | a < ‖𝐖[N, p]‖}) atTop (𝓝 0) := by
   classical
   obtain ⟨a, ha, h⟩ := exists_stdGaussian_real_l2_opNorm_gt_le_exp (α + 1)
   refine ⟨a, ha, squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg)
@@ -660,7 +658,24 @@ theorem exists_tendsto_measureReal_csAmp_bad (hα : 0 < α)
         PiLp.continuous_apply 2 (fun _ : ι N × κ N => ℝ) (i, j))).measurable
   refine le_trans ?_ (h (ι N) (κ N) h1)
   rw [← hsnd.measureReal_preimage hEm.nullMeasurableSet]
-  refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
+  refine measureReal_mono (fun p hp => ?_) (measure_ne_top _ _)
+  have hW : 𝐖[N, p] = (√(Fintype.card (ι N)))⁻¹ • Matrix.of fun i j => p.2 (i, j) := by
+    ext i j
+    simp [div_eq_inv_mul]
+  change a * √(Fintype.card (ι N)) < ‖Matrix.of fun i j => p.2 (i, j)‖
+  have hp' : a < ‖𝐖[N, p]‖ := hp
+  rwa [hW, norm_smul, norm_inv, Real.norm_of_nonneg hsn.le, lt_inv_mul_iff₀ hsn, mul_comm] at hp'
+
+/-- With high probability the matrix has bounded operator norm, and the signal and the noise are
+bounded. -/
+theorem exists_tendsto_measureReal_csAmp_bad (hα : 0 < α)
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) :
+    ∃ a : ℝ, 0 < a ∧ Tendsto (fun N => (ℙ[N]).real {p | ¬ (‖𝐖[N, p]‖ ≤ a ∧
+      (∀ i, |p.1.1 i| ≤ R) ∧ ∀ j, |p.1.2 j| ≤ R)}) atTop (𝓝 0) := by
+  obtain ⟨a, ha, h⟩ := exists_tendsto_measureReal_csAmp_opNorm_gt (μx := μx) (μw := μw) hα hn hmn
+  refine ⟨a, ha, squeeze_zero (fun _ => measureReal_nonneg) (fun N => ?_) h⟩
   have hw : ∀ᵐ w ∂Measure.pi fun _ : ι N => μw, ∀ i, |w i| ≤ R := eventually_all.2 fun i =>
     (measurePreserving_eval (fun _ : ι N => μw) i).quasiMeasurePreserving.ae hμw
   have hx : ∀ᵐ x ∂Measure.pi fun _ : κ N => μx, ∀ j, |x j| ≤ R := eventually_all.2 fun j =>
@@ -668,15 +683,10 @@ theorem exists_tendsto_measureReal_csAmp_bad (hα : 0 < α)
   have h2 := (Measure.quasiMeasurePreserving_fst
     (ν := stdGaussian (EuclideanSpace ℝ (ι N × κ N)))).ae
     ((Measure.quasiMeasurePreserving_fst.ae hw).and (Measure.quasiMeasurePreserving_snd.ae hx))
+  refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
   filter_upwards [h2] with p hp hbad
-  have hW : 𝐖[N, p] = (√(Fintype.card (ι N)))⁻¹ • Matrix.of fun i j => p.2 (i, j) := by
-    ext i j
-    simp [div_eq_inv_mul]
-  change a * √(Fintype.card (ι N)) < ‖Matrix.of fun i j => p.2 (i, j)‖
   by_contra hc
-  refine hbad ⟨?_, hp⟩
-  rw [hW, norm_smul, norm_inv, Real.norm_of_nonneg hsn.le, inv_mul_le_iff₀ hsn, mul_comm]
-  exact not_lt.1 hc
+  exact hbad ⟨not_lt.1 hc, hp⟩
 
 omit [∀ N, DecidableEq (κ N)] in
 /-- State evolution for the mass of a neighbourhood of the jumps. -/
