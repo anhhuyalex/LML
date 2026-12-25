@@ -41,7 +41,13 @@ Port order, one commit per step, each step reusing the library where it can.
    (`ForMathlib/LinearAlgebra/Matrix/TransferMatrix.lean`). Next: the square cylinder with row states
    `Fin n → ℤˣ`, compared with the free box by `abs_log_partitionFunction_sub_le` (error
    `|K₁| (m+1)`, replacing the source's `p2U_cyl_free`).
-2. Spin and Majorana operators on `Finset (Fin n)` (`TransferMatrices/*`). Check first against
+   Traced on 25 December: only 2,188 of the 4,605 lines are used by `p2U_onsager`
+   (`Derivatives` and most of `Clifford`, `SpinOperators`, `Strip` are not).
+2. Done: the fermion layer is `ForMathlib/LinearAlgebra/Matrix/JordanWigner.lean` (any finite
+   ordered set of modes, any commutative ring), written anew in place of the source's `cubAU_*`
+   operators. Remaining: spin flips `X_j` in these terms, and the Walsh-character form of the row
+   transfer matrix.
+   The source layer it replaces: spin and Majorana operators on `Finset (Fin n)` (`TransferMatrices/*`). Check first against
    Tau Ceti `Algebra/TemperleyLieb/EvenClifford` and Mathlib `CliffordAlgebra`.
 3. Free-fermion factorisation over momenta (`Onsager/Fermi*`, `CylAmp`). Check against Tau Ceti
    `LinearAlgebra/Matrix/Pfaffian`.
@@ -56,6 +62,10 @@ really uses (as was done for Stage 1, where the file closure of 298,000 lines sh
 folder plus one limit theorem). Stage 0 already covers existence of the pressure in a field.
 
 ## To do: duplicates and generalisations
+
+- [ ] Define the algebra map `CliffordAlgebra (cliffordForm (2N)) → Matrix (Finset (Fin N)) _ ℂ`
+  sending `TauCeti.TemperleyLieb.creation`/`annihilation` to `Matrix.fermionCreation` and its
+  transpose, so that Tau Ceti's quadratic-Hamiltonian results apply to the matrices.
 
 - [ ] Periodic form of the transfer-matrix identity (`trace (M ^ (m+1))`), for tori and rings; no
   caller yet. Restate the one-dimensional Ising computations of

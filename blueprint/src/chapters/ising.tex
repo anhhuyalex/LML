@@ -114,3 +114,41 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   Induction on $m$: summing over $s_0$ replaces $u$ by $M^{\mathsf T} u$.
 \end{proof}
 
+\section{Fermions on occupation states}
+
+\begin{definition}[Jordan--Wigner creation operators]
+  \label{def:ising_fermion_creation}
+  \lean{Matrix.fermionCreation}
+  \leanok
+  For a finite linearly ordered set $\iota$ of modes, the occupation states are the sets
+  $S \subseteq \iota$. The operator $c_i^\dagger$ sends $e_S$ to
+  $(-1)^{\#\{j \in S : j < i\}} e_{S \cup \{i\}}$ if $i \notin S$, and to $0$ otherwise. The
+  annihilation operator $c_i$ is its transpose.
+\end{definition}
+
+\begin{theorem}[Canonical anticommutation relations]
+  \label{thm:ising_car}
+  \lean{Matrix.fermionCreation_mul_add_mul_swap, Matrix.fermionCreation_transpose_mul_add_mul_swap}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  Over any commutative ring, $c_i^\dagger c_j^\dagger + c_j^\dagger c_i^\dagger = 0$ and
+  $c_i c_j^\dagger + c_j^\dagger c_i = \delta_{ij}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Evaluate on a basis state. For $i \neq j$ the two terms reach the same state, and their signs differ
+  because inserting or removing $j$ changes the sign of $i$ exactly when $j < i$.
+\end{proof}
+
+\begin{lemma}[Weights in the number of fermions]
+  \label{lem:ising_number_weight}
+  \lean{Matrix.diagonal_pow_card_mul_fermionCreation}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  With $N$ the number of fermions, $t^N c_i^\dagger = t\, c_i^\dagger t^N$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Both sides are nonzero only when $c_i^\dagger$ adds one fermion.
+\end{proof}
+
