@@ -550,9 +550,9 @@ theorem abs_average_observation_sub_le {ψ : ℝ × ℝ → ℝ} {Lψ : ℝ≥0}
   have hW : 0 ≤ W := le_trans (by positivity) hs
   have hδ : 0 ≤ δ := le_trans (by positivity) hrs
   have hmean (v : κ → ℝ) {b : ℝ} (hv : ‖WithLp.toLp 2 v‖ / √n ≤ b) :
-      (Fintype.card κ : ℝ)⁻¹ * ∑ j, ‖fun _ : Unit => v j‖ ^ 2 ≤ (q * b) ^ 2 := by
-    have h1 : ∑ j, ‖fun _ : Unit => v j‖ ^ 2 = ‖WithLp.toLp 2 v‖ ^ 2 := by
-      simp [EuclideanSpace.norm_sq_eq, pi_norm_const]
+      (Fintype.card κ : ℝ)⁻¹ * ∑ j, ‖v j‖ ^ 2 ≤ (q * b) ^ 2 := by
+    have h1 : ∑ j, ‖v j‖ ^ 2 = ‖WithLp.toLp 2 v‖ ^ 2 := by
+      simp [EuclideanSpace.norm_sq_eq]
     have h2 : ‖WithLp.toLp 2 v‖ ^ 2 / n ≤ b ^ 2 := by
       have h3 := pow_le_pow_left₀ (by positivity) hv 2
       rwa [div_pow, Real.sq_sqrt hn.le] at h3
@@ -560,12 +560,7 @@ theorem abs_average_observation_sub_le {ψ : ℝ × ℝ → ℝ} {Lψ : ℝ≥0}
     refine (mul_le_mul_of_nonneg_right hk (sq_nonneg _)).trans ?_
     rw [div_mul_eq_mul_div, mul_div_assoc]
     exact mul_le_mul_of_nonneg_left h2 (sq_nonneg _)
-  refine abs_average_sub_le_of_pseudoLipschitz (A := Unit) (ψ := fun p => ψ (p.1 (), p.2))
-    (L := Lψ) (fun a b v => ?_) (x := fun j _ => r j) (y := fun j _ => s j) x (sq_nonneg _)
-    (mul_nonneg hq hδ) hqδ (hmean s hs) (hmean (r - s) hrs)
-  have e1 (c : Unit → ℝ) : ‖c‖ = |c ()| := by
-    rw [show c = fun _ => c () from rfl, pi_norm_const, Real.norm_eq_abs]
-  rw [e1, e1, e1]
-  exact hψ _ _ _
+  exact abs_average_sub_le_of_pseudoLipschitz (ψ := ψ) (L := Lψ) hψ (x := r) (y := s) x
+    (sq_nonneg _) (mul_nonneg hq hδ) hqδ (hmean s hs) (hmean (r - s) hrs)
 
 end ProbabilityTheory

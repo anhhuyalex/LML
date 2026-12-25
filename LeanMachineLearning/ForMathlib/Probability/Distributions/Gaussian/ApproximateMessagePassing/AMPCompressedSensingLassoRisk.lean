@@ -76,19 +76,12 @@ private theorem abs_average_sub_lt_of_norm_sub {d : Type*} [Fintype d] {n α B �
     (hxy : n⁻¹ * ‖x - y‖ ^ 2 ≤ α * δ ^ 2 / 2) :
     |(Fintype.card d : ℝ)⁻¹ * ∑ j, ψ (x j, v j) - (Fintype.card d : ℝ)⁻¹ * ∑ j, ψ (y j, v j)| ≤
       L * √(3 * (2 + 4 * B)) * δ := by
-  have hsup (z : Unit → ℝ) : |z ()| ≤ ‖z‖ := by
-    simpa only [Real.norm_eq_abs] using norm_le_pi_norm z ()
-  have hu (z : Unit → ℝ) : ‖z‖ = |z ()| := by
-    refine le_antisymm ((pi_norm_le_iff_of_nonneg (abs_nonneg _)).2 fun i => ?_) (hsup z)
-    exact (Real.norm_eq_abs _).le
   have hcard : (0 : ℝ) < Fintype.card d := by
     have h := (div_pos hα zero_lt_two).trans_le hd
     exact (div_pos_iff_of_pos_right hn).1 h
-  refine abs_average_sub_le_of_pseudoLipschitz (A := Unit) (ψ := fun q => ψ (q.1 (), q.2))
-    (fun z z' w => by simpa only [hu, Pi.sub_apply] using hψL (z ()) (z' ()) w)
-    (x := fun j _ => x j) (y := fun j _ => y j) v hB hδ hδ1
-    (by simpa only [hu, sq_abs] using hy) ?_
-  simp only [hu, Pi.sub_apply, sq_abs]
+  refine abs_average_sub_le_of_pseudoLipschitz (ψ := ψ) hψL (x := x) (y := y) v hB hδ hδ1
+    (by simpa only [Real.norm_eq_abs, sq_abs] using hy) ?_
+  simp only [Real.norm_eq_abs, sq_abs]
   have hsum : ∑ j, (x j - y j) ^ 2 = ‖x - y‖ ^ 2 := by
     rw [EuclideanSpace.real_norm_sq_eq]
     rfl

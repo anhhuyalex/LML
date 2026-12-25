@@ -177,8 +177,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     `IMMSEFiniteMoment.lean` is now a local notation; pseudo-Lipschitz continuity and growth are
     `continuous_of_pseudoLipschitz` and `norm_le_of_pseudoLipschitz`, on any seminormed groups, and
     `tendsto_apply_of_pseudoLipschitz` follows from the first.
-48. [ ] Generalize: the pseudo-Lipschitz hypotheses written with `|x - x'|` or for `(A → ℝ) × S`
-    could be stated with the seminormed form of `continuous_of_pseudoLipschitz`.
+48. [x] `abs_average_sub_le_of_pseudoLipschitz` and `tendsto_apply_of_pseudoLipschitz` now take
+    arguments in any seminormed group instead of `A → ℝ`. Kept with `(A → ℝ) × S`: the lemmas
+    which truncate coordinate by coordinate or bound `∑ a, x a ^ 2`
+    (`tendsto_measureReal_average_of_pseudoLipschitz`, `abs_average_sub_le_of_norm_sub_le`).
+    Kept real-valued: the averages are compared with integrals of real test functions.
 49. [x] Shared lemma `MeasureTheory.tendstoWithGrowth_map_of_norm_le` (maps not increasing the
     norm), used by the square-moment limits of `tendsto_csStateEvolution_map` and of
     `IMMSEFiniteMoment.lean`; `tendstoWithGrowth_map` now needs only a.e. measurable maps and a.e.
