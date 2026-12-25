@@ -70,8 +70,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 19. [ ] The proximal form `Lasso.isLassoMinimizer_iff_eq_softThreshold` (quadratic form `M`) and
     Tau Ceti's lasso are two conventions for the same problem; a bridge lemma would let the
     fixed point theorem follow from either (no caller).
-4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
-   Lecture 19. Do not reprove them in LML.
+4. [ ] Lecture 19: the pinned Tau Ceti (`main-2026-12-23`) has `TauCeti.fista_rate_of_descent`
+   and `TauCeti.apply_prox_add_le`; `main-2026-12-24` adds `TauCeti.proxGradient_rate` and
+   `ConvexOn.fista_rate`. Cite them after the bump; do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains
    `integral_le_integral_multivariateGaussian_of_sum_nonneg` as the bounded-Hessian case.
 20. [x] Calibration of the lasso threshold. New general lemmas:
@@ -102,8 +103,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 30. [x] Duplicate search: a reindexing lemma for `multivariateGaussian` and negation invariance
     are Tau Ceti's `map_comp_multivariateGaussian` and `IsGaussian.map_neg_eq_self`; the copies
     were deleted.
-31. [ ] `Renormalization.instIsNegInvariantMultivariateGaussianZero` and `stdGaussian_map_neg`
-    repeat `IsGaussian.map_neg_eq_self`. Replace them in their callers.
+31. [x] Negation invariance of centered multivariate and standard Gaussian vectors is now two
+    instances in `PiNeg.lean`; callers use Mathlib's `Measure.map_neg_eq_self` and
+    `Measure.measurePreserving_neg`. `stdGaussian_map_neg` is removed. Upstream candidate.
 33. [x] `csStateCovariance_self`, `posSemidef_of_csStateCovariance` asked for smooth denoisers;
     they now ask only for Lipschitz ones.
 32. [ ] `tendsto_csStateCovariance_approx` and the private `tendsto_integral_field` of
@@ -155,6 +157,12 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done
   (`exists_softThreshold_stateEvolution_calibration`); uniqueness of `α` follows in the source from
   the risk limit, so it waits for it.
+* Sparse regime of the lasso risk: stability now follows from restricted isometry
+  (`norm_le_of_lasso_objective_le_of_hasRIP`, with Tau Ceti's `rip_of_subgaussian`). Still needed:
+  the limit of the fraction of nearly saturated coordinates from state evolution, and the assembly
+  in probability (the operator norm tail is `measureReal_l2_opNorm_gaussian_gt_le`). Done: the
+  deterministic bridge `norm_sub_le_of_amp_of_lasso_minimizer` from successive increments to the
+  distance to a lasso solution, for any matrix.
 * Lecture 24, done: TAP and mean field stationarity (`forall_hasDerivAt_spinFreeEnergy_iff`), the
   linear pencil (`Matrix.hasDerivAt_deriv_log_det_fromBlocks`); the Pastur equation is Tau Ceti's.
   Kept: `J` symmetric (otherwise `(J + Jᵀ)/2`), the pencil over `ℝ` (Jacobi's formula holds over any

@@ -10,17 +10,21 @@ public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Algebra.Group.EvenFunction
 public import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Symmetric laws and changes of sign
 
-A centered Gaussian law is `IsNegInvariant`, by an instance of Tau Ceti. Mathlib has the instance
+A centered real Gaussian law is `IsNegInvariant`, by an instance of Tau Ceti; the instances for
+centered multivariate and standard Gaussian vectors are here. Mathlib has the instance
 for finite products (`MeasureTheory.Measure.pi.isNegInvariant`), and
 `MeasureTheory.integral_neg_eq_self` gives `𝔼 F(-g) = 𝔼 F(g)` for one Gaussian variable and for a
 vector of independent Gaussian variables.
 
 ## Main results
 
+* `ProbabilityTheory.isNegInvariant_multivariateGaussian_zero`,
+  `ProbabilityTheory.isNegInvariant_stdGaussian`: centered Gaussian vectors are symmetric.
 * `MeasureTheory.measurePreserving_units_zsmul_pi`: a product of symmetric laws is invariant under a
   change of the signs of the coordinates.
 * `MeasureTheory.integral_comp_mul_add_neg_gaussianReal`: for an even function `f`, the average
@@ -57,3 +61,18 @@ theorem integral_comp_mul_add_neg_gaussianReal {E : Type*} [NormedAddCommGroup E
   ring_nf
 
 end MeasureTheory
+
+namespace ProbabilityTheory
+
+/-- A centered multivariate Gaussian is invariant under global negation. -/
+instance isNegInvariant_multivariateGaussian_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (S : Matrix ι ι ℝ) :
+    (multivariateGaussian (0 : EuclideanSpace ℝ ι) S).IsNegInvariant :=
+  ⟨IsGaussian.map_neg_eq_self _ integral_id_multivariateGaussian⟩
+
+/-- The standard Gaussian measure is invariant under global negation. -/
+instance isNegInvariant_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] : (stdGaussian E).IsNegInvariant :=
+  ⟨stdGaussian_map (LinearIsometryEquiv.neg ℝ)⟩
+
+end ProbabilityTheory

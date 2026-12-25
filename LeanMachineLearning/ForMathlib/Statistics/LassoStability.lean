@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.RestrictedIsometry
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.LpSparsity
 
 /-!
@@ -22,6 +23,8 @@ linear in `ε`, and no a priori bound on `‖r‖` is assumed.
 
 ## Main results
 
+* `norm_le_of_lasso_objective_le_of_hasRIP`: stability for a design with the restricted isometry
+  property.
 * `norm_le_of_lasso_objective_le`: the bound `‖r‖ ≤ 8 ε / c²`.
 
 ## References
@@ -176,3 +179,33 @@ theorem norm_le_of_lasso_objective_le (A : EuclideanSpace ℝ ι →ₗ[ℝ] F) 
   · rw [← h, zero_mul]
     positivity
   exact le_of_mul_le_mul_right (by nlinarith) h
+
+/-- **Stability of the lasso for a design with the restricted isometry property** (after Bayati and
+Montanari, Lemma 3.1): the lower bound of `norm_le_of_lasso_objective_le` holds with `c = √(1 - δ)`
+when `A` has the restricted isometry property of an order `s` which is at least `k` plus the number
+of nearly saturated coordinates. Tau Ceti's `rip_of_subgaussian` provides it for random designs. -/
+theorem norm_le_of_lasso_objective_le_of_hasRIP {m : Type*} [Fintype m] [DecidableEq ι]
+    (A : Matrix m ι ℝ) (y : EuclideanSpace ℝ m) {lam κ δ L ε : ℝ} {k s : ℕ}
+    {x r : EuclideanSpace ℝ ι} {v : ι → ℝ} (hlam : 0 < lam) (hκ : 0 < κ) (hk : 1 ≤ k)
+    (hε : 0 ≤ ε) (hv : ∀ i, |v i| ≤ 1) (hvx : ∀ i, v i * x i = |x i|)
+    (hg : -(ε * ‖r‖) ≤ lam * ∑ i, v i * r i - ⟪y - A.toEuclideanLin x, A.toEuclideanLin r⟫)
+    (hmin : ‖y - A.toEuclideanLin (x + r)‖ ^ 2 / 2 + lam * ∑ i, |(x + r) i| ≤
+      ‖y - A.toEuclideanLin x‖ ^ 2 / 2 + lam * ∑ i, |x i|)
+    (hL0 : 0 ≤ L) (hL : ∀ w, ‖A.toEuclideanLin w‖ ≤ L * ‖w‖)
+    (hA : A.HasRIP s δ) (hδ : δ < 1) (hsat : #{i | 1 - κ ≤ |v i|} + k ≤ s)
+    (hsmall : 2 * ((L + √(1 - δ)) * ε) ≤ √(1 - δ) * (lam * κ * √k)) :
+    ‖r‖ ≤ 8 * ε / (1 - δ) := by
+  have hδ' : 0 < 1 - δ := sub_pos.2 hδ
+  rw [← Real.sq_sqrt hδ'.le]
+  refine norm_le_of_lasso_objective_le A.toEuclideanLin y hlam hκ (Real.sqrt_pos.2 hδ') hk hε hv
+    hvx hg hmin hL0 hL (fun T hT w hw => ?_) hsmall
+  have hsub : ({i | w i ≠ 0} : Finset ι) ⊆ ({i | 1 - κ ≤ |v i|} : Finset ι) ∪ T := by
+    intro i hi
+    by_contra h
+    simp only [mem_union, mem_filter, mem_univ, true_and, not_or, not_le] at h
+    exact (mem_filter.1 hi).2 (hw i h.2 h.1)
+  have hsparse : hammingNorm (WithLp.ofLp w) ≤ s :=
+    (card_le_card hsub).trans ((card_union_le _ _).trans ((Nat.add_le_add_left hT _).trans hsat))
+  refine le_of_sq_le_sq ?_ (norm_nonneg _)
+  rw [mul_pow, Real.sq_sqrt hδ'.le]
+  exact ((Matrix.hasRIP_def _ _ _).1 hA w hsparse).1

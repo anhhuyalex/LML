@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianCentralMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import LeanMachineLearning.Optimization.Renormalization.Cumulant
@@ -448,12 +449,6 @@ theorem jointCumulant_dual_eq_zero (μ : Measure E) [ProbabilityTheory.IsGaussia
 end IsGaussian
 
 /-! ## Multivariate Gaussian coordinates -/
-
-/-- A centered multivariate Gaussian is invariant under global negation. -/
-instance instIsNegInvariantMultivariateGaussianZero
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Matrix ι ι ℝ) :
-    Measure.IsNegInvariant (multivariateGaussian (0 : EuclideanSpace ℝ ι) S) :=
-  ⟨IsGaussian.map_neg_eq_self _ (by rw [integral_id_multivariateGaussian])⟩
 
 /-- Finite products of coordinate projections are integrable under any Gaussian measure. -/
 theorem integrable_finset_prod_gaussian_coordinate
