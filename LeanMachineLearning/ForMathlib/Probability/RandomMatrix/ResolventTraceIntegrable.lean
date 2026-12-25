@@ -36,9 +36,9 @@ open MeasureTheory Matrix
 variable {Ω n : Type*} [MeasurableSpace Ω] [Fintype n] [DecidableEq n] {μ : Measure Ω}
   {H : Ω → Matrix n n ℂ}
 
-/-- The normalised resolvent trace of an a.e. measurable family of matrices is a.e. measurable. -/
-theorem AEMeasurable.normalizedResolventTrace (hH : AEMeasurable H μ) (z : ℂ) :
-    AEMeasurable (fun ω => (H ω).normalizedResolventTrace z) μ := by
+/-- The normalised resolvent trace of a measurable family of matrices is measurable. -/
+theorem Measurable.normalizedResolventTrace (hH : Measurable H) (z : ℂ) :
+    Measurable fun ω => (H ω).normalizedResolventTrace z := by
   have h : Measurable fun A : Matrix n n ℂ => A.normalizedResolventTrace z := by
     simp only [Matrix.normalizedResolventTrace_def, Matrix.trace]
     refine measurable_const.mul (Finset.measurable_sum _ fun i _ => ?_)
@@ -46,7 +46,12 @@ theorem AEMeasurable.normalizedResolventTrace (hH : AEMeasurable H μ) (z : ℂ)
       (Measurable.of_eval_matrix _ fun a b => ?_)).eval_matrix
     simp only [Matrix.sub_apply]
     exact Measurable.sub_const measurable_id.eval_matrix _
-  exact h.comp_aemeasurable hH
+  exact h.comp hH
+
+/-- The normalised resolvent trace of an a.e. measurable family of matrices is a.e. measurable. -/
+theorem AEMeasurable.normalizedResolventTrace (hH : AEMeasurable H μ) (z : ℂ) :
+    AEMeasurable (fun ω => (H ω).normalizedResolventTrace z) μ :=
+  (measurable_id.normalizedResolventTrace z).comp_aemeasurable hH
 
 /-- The normalised resolvent trace of an a.e. measurable family of Hermitian matrices, at a
 nonreal spectral parameter, is integrable against every finite measure. -/

@@ -4163,7 +4163,8 @@ Theorem~\ref{thm:inference-zk:stieltjes-continuity} gives the spectral measures.
 \end{proof}
 
 \begin{theorem}[Concentration of the resolvent trace for independent columns]\label{thm:inference-zk:resolvent-trace-concentration}
-\lean{Matrix.norm_trace_inv_smul_mul_conjTranspose_sub_le,
+\uses{thm:mei:resolvent-concentration}
+\lean{Matrix.rank_smul_mul_conjTranspose_sub_le,
 ProbabilityTheory.measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le,
 ProbabilityTheory.ae_tendsto_normalizedResolventTrace_gram_sub_integral}
 \leanok

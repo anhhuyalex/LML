@@ -283,7 +283,14 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   uniqueness for large `Im ξ` of the solution of the two self-consistent equations of Definition 1
   (`Complex.exists_forall_existsUnique_randomFeatures_fixedPoint`), and its analytic solution on the
   whole upper half plane (`Complex.exists_analytic_randomFeatures_fixedPoint`, Definition 1).
-  Open: the Stieltjes transform of the pencil (their Proposition 8.4) and the derivative
+  Done: concentration of the resolvent trace of the pencil, as a case of matrices with
+  `H a b = h a b (x a) (x b)`
+  (`measureReal_norm_normalizedResolventTrace_kernel_sub_integral_ge_le`); the Gram concentration
+  is now a corollary of the same rank theorem.
+  Done: by symmetry the mean trace is one diagonal entry per block
+  (`integral_normalizedResolventTrace_kernel_eq_sum_types`).
+  Open: the leave-one-out equations for those two entries, and so the limit of the mean of the
+  Stieltjes transform of the pencil (their Proposition 8.4) and the derivative
   identities giving the bias and the variance. Kept: uniqueness among solutions in the closed upper
   half plane (the contraction uses `Im νₖ ≥ 0`).
 
