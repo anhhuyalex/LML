@@ -579,6 +579,27 @@ Theorem~\ref{thm:zv:wishartProduct} gives the transforms of the eigenvalue distr
 and $m(\lambda)\le1/\lambda$. Apply Theorem~\ref{thm:zv:stieltjesHalfLine}.
 \end{proof}
 
+\begin{theorem}[Lower bound on the upper spectral edge, (3.47)]
+\label{thm:zv:productEdgeLower}
+\uses{thm:zv:wishartSpectrum, thm:zv:productEquationComplex}
+\lean{ProbabilityTheory.exists_pos_productEdge_of_measure_Ioi_eq_zero}
+\leanok
+\litsource{Zavatone-Veth, (3.47), derived there with replicas; this proof is in no source used here}
+In the setting of Theorem~\ref{thm:zv:wishartSpectrum}, with $c_\ell$ the limits of the width ratios
+($c_\ell=1/\alpha_\ell$), suppose $\rho((x,\infty))=0$ and $y>x\ge0$. Then
+$y=(1+1/A)\prod_\ell(1+c_\ell A)$ for some $A>0$. Consequently the right edge of the support of
+$\rho$ is at least $\inf_{A>0}(1+1/A)\prod_\ell(1+c_\ell A)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Let $\lambda\to-y$ from the upper half plane in (3.10) and take $A=\int t/(y-t)\,d\rho(t)$, which is
+positive because $A=0$ does not solve the limit equation.
+\end{proof}
+
+\textbf{Comparison.} The thesis obtains (3.47) as the value of the expected extreme eigenvalues. Here
+only one inequality is proved, and for the limit law: that the edge is at most this infimum, that
+the largest eigenvalue has no outliers, and the lower edge are open.
+
 \begin{theorem}[The product equation at complex argument, (3.10)]
 \label{thm:zv:productEquationComplex}
 \uses{thm:zv:wishartSpectrum}
