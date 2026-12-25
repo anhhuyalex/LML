@@ -18,6 +18,9 @@ Then `v = (u - x) / θ` is a subgradient of the `ℓ¹` norm at `x`, and the gra
 `lam = (1 - b) θ`. Together with the stability of the lasso this bounds the distance from `x` to
 the lasso solution. Everything is deterministic.
 
+The gradient bound holds in any real inner product spaces; the bound on the distance uses the
+coordinates of the `ℓ¹` norm.
+
 ## Main results
 
 * `abs_lassoGradient_le_of_amp`: the bound on the gradient.
@@ -57,18 +60,16 @@ private theorem abs_div_le_one_and_mul_softThreshold {θ : ℝ} (hθ : 0 < θ) (
 by the increments `x - x'`, `z - z'` and the mismatch between `lam / θ` and `1 - b`. When
 `x = η_θ(u)` the vector `(u - x) / θ` is a subgradient of the `ℓ¹` norm at `x`, so this is a
 gradient of the lasso objective. -/
-theorem abs_lassoGradient_le_of_amp (A : EuclideanSpace ℝ ι →ₗ[ℝ] F) (y : F)
-    {lam θ b L : ℝ} {x x' u : EuclideanSpace ℝ ι} {z z' : F} (hlam : 0 ≤ lam) (hθ : 0 < θ)
+theorem abs_lassoGradient_le_of_amp {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (A : E →ₗ[ℝ] F) (y : F) {lam θ b L : ℝ} {x x' u : E} {z z' : F} (hlam : 0 ≤ lam) (hθ : 0 < θ)
     (hL : ∀ w, ‖A w‖ ≤ L * ‖w‖) (hu : ∀ r, ⟪u - x', r⟫ = ⟪z', A r⟫)
-    (hz : z = y - A x + b • z') (r : EuclideanSpace ℝ ι) :
-    |lam * ∑ i, (u i - x i) / θ * r i - ⟪y - A x, A r⟫| ≤
+    (hz : z = y - A x + b • z') (r : E) :
+    |lam / θ * ⟪u - x, r⟫ - ⟪y - A x, A r⟫| ≤
       (lam / θ * ‖x - x'‖ + L * ‖z - z'‖ + |lam / θ - (1 - b)| * (L * ‖z'‖)) * ‖r‖ := by
-  have hsum : ∑ i, (u i - x i) / θ * r i = (⟪z', A r⟫ - ⟪x - x', r⟫) / θ := by
-    rw [← hu r, ← inner_sub_left, show u - x' - (x - x') = u - x by abel, PiLp.inner_apply,
-      sum_div]
-    exact sum_congr rfl fun i _ => by simp [RCLike.inner_apply, div_mul_eq_mul_div, mul_comm]
+  have hsum : ⟪u - x, r⟫ = ⟪z', A r⟫ - ⟪x - x', r⟫ := by
+    rw [← hu r, ← inner_sub_left, show u - x' - (x - x') = u - x by abel]
   have hres : y - A x = z - b • z' := by rw [hz]; abel
-  have hsplit : lam * ∑ i, (u i - x i) / θ * r i - ⟪y - A x, A r⟫ =
+  have hsplit : lam / θ * ⟪u - x, r⟫ - ⟪y - A x, A r⟫ =
       -(lam / θ * ⟪x - x', r⟫) - ⟪z - z', A r⟫ + (lam / θ - (1 - b)) * ⟪z', A r⟫ := by
     rw [hsum, hres, inner_sub_left z, inner_sub_left z, real_inner_smul_left]
     ring
@@ -112,5 +113,11 @@ theorem norm_sub_le_of_amp_of_lasso_minimizer (A : EuclideanSpace ℝ ι →ₗ[
   refine norm_le_of_lasso_objective_le A y hlam hκ hc hk hε0 (fun i => (hv i).1)
     (fun i => (hv i).2) ?_ (by rwa [add_sub_cancel]) hL0 hL hlow hsmall
   have h := abs_lassoGradient_le_of_amp A y (b := b) hlam.le hθ hL hu hz (xhat - x)
+  have hsum : lam * ∑ i, (u i - x i) / θ * (xhat - x) i = lam / θ * ⟪u - x, xhat - x⟫ := by
+    rw [PiLp.inner_apply, mul_sum, mul_sum]
+    exact sum_congr rfl fun i _ => by
+      simp only [RCLike.inner_apply, conj_trivial, PiLp.sub_apply]
+      ring
+  rw [← hsum] at h
   exact (neg_le_neg (mul_le_mul_of_nonneg_right hε (norm_nonneg _))).trans
     (neg_le_of_abs_le h)

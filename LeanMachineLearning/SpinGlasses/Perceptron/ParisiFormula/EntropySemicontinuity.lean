@@ -135,7 +135,7 @@ theorem tendsto_integral_mul_of_conditionalMean {T' : ℝ} {q p' : ℕ → ℝ �
   have hbC (x) : |b x| ≤ C := abs_max_neg_min_left_le hC0 (a x)
   have hab : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), a (p u) = b (p u) := by
     filter_upwards [hae, hH] with u hu hu'
-    exact (max_neg_min_left_eq_self (le_of_tendsto' hu'.abs fun n => hC n u hu)).symm
+    exact (TauCeti.max_neg_min_eq_self_of_abs_le (le_of_tendsto' hu'.abs fun n => hC n u hu)).symm
   refine tendsto_of_subseq_tendsto fun ns hns => ?_
   obtain ⟨φ, ρ, hφ, hρ, hφlim, hid⟩ := exists_subseq_tendsto_conditionalMean
     (fun n => hq (ns n)) (fun n => hpm (ns n)) (hlim.mono fun u hu => hu.comp hns)

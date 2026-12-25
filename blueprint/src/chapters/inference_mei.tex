@@ -410,6 +410,33 @@ of coordinates near the jumps by the probability that $X+\tau_tZ$ is near them, 
 because $\tau_t>0$ and the jumps form a null set.
 \end{proof}
 
+\begin{theorem}[State evolution for empirical frequencies]\label{thm:mei:cs-amp-frequency}
+  \lean{ProbabilityTheory.tendsto_measureReal_csAmp_frequency_of_approximation,
+        MeasureTheory.tendsto_measureReal_of_null_frontier_of_tendsto_lipschitz_integral,
+        ProbabilityTheory.tendsto_asymptoticallyLikely_iff_measureReal}
+  \uses{thm:mei:cs-amp-lipschitz}
+  \leanok
+Under the hypotheses of Theorem~\ref{thm:mei:cs-amp-lipschitz} (bounded signal and noise,
+positive aspect ratio, and positive state evolution variances at the preceding times), let
+$T\subseteq\mathbb R^2$ be measurable and let its frontier have probability zero under the law
+$\nu_t$ of $(X+\tau_tZ,X)$, where $Z$ is an independent standard Gaussian. Then
+\[
+  \frac1d\sum_{j=1}^d\mathbf 1_T(u_j^t,x_{0,j})
+     \longrightarrow \nu_t(T)
+  \qquad\text{in probability}.
+\]
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-lipschitz}
+State evolution gives convergence in probability for every bounded Lipschitz test function.
+For a closed set, the thickened indicators are bounded Lipschitz functions approaching its
+indicator from above. This gives an eventual upper bound for its empirical mass in the filter of
+asymptotically likely events. Applying the upper bound to the closure of $T$ and the closure of its
+complement gives convergence of the empirical frequency because the frontier has zero mass.
+The general measure lemma applies to arbitrary filters of finite measures, with the convergence
+of their total masses following from the constant test function.
+\end{proof}
+
 \begin{theorem}[State evolution of the lasso iteration]\label{thm:mei:cs-amp-lasso}
   \lean{ProbabilityTheory.isAmpApproximation_softThreshold,
         ProbabilityTheory.tendsto_measureReal_csAmp_softThreshold,
@@ -424,6 +451,38 @@ $\eta_t'(x)=\mathbf 1_{|x|>\lambda_t}$, under the same positivity of the varianc
 \uses{thm:mei:cs-amp-lipschitz, lem:mei:smoothed-pos-part}
 Soft thresholding is the difference of two positive parts, and smoothing them gives the denoisers
 required by Theorem~\ref{thm:mei:cs-amp-lipschitz}, with jumps at $\pm\lambda_t$.
+\end{proof}
+
+\begin{theorem}[Frequency of nearly saturated lasso subgradients]
+  \label{thm:mei:cs-amp-saturated-frequency}
+  \lean{ProbabilityTheory.tendsto_measureReal_csAmp_abs_ge_frequency_of_approximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_saturated_frequency_softThreshold,
+        ProbabilityTheory.absolutelyContinuous_map_add_mul_prod_gaussianReal,
+        le_abs_div_sub_softThreshold_iff, abs_max_neg_min_eq_min_abs}
+  \uses{thm:mei:cs-amp-frequency, thm:mei:cs-amp-lasso}
+  \leanok
+In the setting of Theorem~\ref{thm:mei:cs-amp-lasso}, suppose the threshold at time $t$ is
+$\theta_t>0$ and the state evolution variances up to and including time $t$ are positive.
+Let $u_j^t$ be the effective observation and
+$v_j^t=(u_j^t-\eta_{\theta_t}(u_j^t))/\theta_t$ the corresponding subgradient.
+For any cutoff $r\le 1$,
+\[
+  \frac{1}{d}\#\{j:|v_j^t|\ge r\}
+  \longrightarrow \mathbb P\bigl(|X+\tau_t Z|\ge r\theta_t\bigr)
+  \qquad\text{in probability}.
+\]
+This is the fixed-time frequency step needed for the nearly saturated sets in the
+Bayati--Montanari lasso risk proof. The stability bound typically uses $r=1-\kappa$
+with $0<\kappa<1$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-frequency, thm:mei:cs-amp-lasso}
+The residual $u-\eta_\theta(u)$ is the projection of $u$ onto $[-\theta,\theta]$.
+Its magnitude is $\min(\theta,|u|)$, so the saturation event is precisely
+$|u|\ge r\theta$. The field $X+\tau_t Z$ is absolutely continuous since $\tau_t>0$,
+by the absolute continuity of convolution with nondegenerate Gaussian noise.
+Thus the frontier of this event has probability zero, and
+Theorem~\ref{thm:mei:cs-amp-frequency} applies.
 \end{proof}
 
 \begin{lemma}[A smoothing of the positive part]\label{lem:mei:smoothed-pos-part}

@@ -313,9 +313,9 @@ theorem tendsto_freeEntropy_sub_spikeWishart [∀ i, Nonempty (ι₂ i)] (hμ₁
   have hf : Measurable f := measurable_const.max (measurable_const.min measurable_id)
   have hfb (x : ℝ) : |f x| ≤ B := abs_max_neg_min_left_le hB0 x
   have hf₁ : ∀ᵐ x ∂μ₁, f x = x := hμ₁.mono fun x hx =>
-    max_neg_min_left_eq_self (hx.trans (le_max_left _ _))
+    TauCeti.max_neg_min_eq_self_of_abs_le (hx.trans (le_max_left _ _))
   have hf₂ : ∀ᵐ x ∂μ₂, f x = x := hμ₂.mono fun x hx =>
-    max_neg_min_left_eq_self (hx.trans (le_max_left _ _))
+    TauCeti.max_neg_min_eq_self_of_abs_le (hx.trans (le_max_left _ _))
   refine (tendsto_bipartiteFreeEntropy_zero_sub hf hB hfb hf₁ hf₂ (integrable_sq_of_ae_abs_le hμ₁)
     (integrable_sq_of_ae_abs_le hμ₂) hlam hA hcard).congr fun i => ?_
   rw [bipartiteFreeEntropy_zero hf hf₁ hf₂]

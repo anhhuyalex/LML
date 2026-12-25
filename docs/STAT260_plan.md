@@ -108,9 +108,40 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     `Measure.measurePreserving_neg`. `stdGaussian_map_neg` is removed. Upstream candidate.
 33. [x] `csStateCovariance_self`, `posSemidef_of_csStateCovariance` asked for smooth denoisers;
     they now ask only for Lipschitz ones.
-32. [ ] `tendsto_csStateCovariance_approx` and the private `tendsto_integral_field` of
-    `AMPCompressedSensingLipschitz.lean` both pass to the limit in a Gaussian integral. Derive the
-    second from `tendsto_integral_prod_multivariateGaussian`.
+32. [x] Shared convergence proof for covariance and scalar noise-level variation.
+    `MeasureTheory.tendsto_integral_comp_clm_of_polynomial_growth`
+    (`MeasureTheory/Integral/BoundedContinuousComp.lean`) now supplies both
+    `tendsto_integral_prod_multivariateGaussian` and the private `tendsto_integral_field`.
+    Arbitrary input and output normed spaces over any nontrivially normed field, any measure
+    with an integrable growth bound and input moment, and countably generated filters.
+    The growth coefficient may have either sign. The Gaussian callers retain their existing
+    interfaces, and bounded side information remains in the AMP chain.
+34. [x] Continuity-set step: Octo found Mathlib's bounded Lipschitz Portmanteau criterion and
+    null-frontier convergence. The former assumes a countably generated filter. New
+    `tendsto_measureReal_of_null_frontier_of_tendsto_lipschitz_integral` works along arbitrary
+    filters of finite measures; total mass convergence follows from the constant test.
+    `tendsto_asymptoticallyLikely_iff_measureReal` connects the dependent probability spaces
+    to filter convergence. The AMP continuity-set theorem uses these with Tau Ceti's
+    `empiricalFiniteMeasure`, including empty populations.
+35. [x] Duplicate clamp searches: `max_neg_min_left_eq_self` repeated Tau Ceti's
+    `max_neg_min_eq_self_of_abs_le` and is removed. Kept: `abs_max_neg_min_left_le` and
+    `abs_max_neg_min_right_le` state the bound `a` for `0 ≤ a`, where Tau Ceti states `|a|`.
+38. [x] `abs_lassoGradient_le_of_amp` holds for a linear map between any two real inner product
+    spaces. Kept coordinates in `norm_sub_le_of_amp_of_lasso_minimizer`: the `ℓ¹` norm.
+39. [ ] The private `abs_div_le_one_and_mul_softThreshold` is the case `g = λ|·|` of Tau Ceti's
+    `inv_smul_sub_prox_mem_subdifferential`; a proximal map version of the two lasso theorems
+    would cover group and nuclear norms together with to-do 26.
+36. [x] The Gaussian field avoids null sets through Mathlib's `Measure.conv_absolutelyContinuous`.
+    The one-dimensional field lemma in `AMPCompressedSensingLipschitz` now uses
+    `absolutelyContinuous_map_add_mul_prod_gaussianReal` and accepts measurable sets.
+    Kept standard Gaussian and scaling since all callers use them; general additive convolution
+    absolute continuity already exists in Mathlib.
+37. [x] Exact magnitude of the symmetric clamp in any linearly ordered additive commutative group
+    (`abs_max_neg_min_eq_min_abs`), and the saturation criterion
+    `le_abs_div_sub_softThreshold_iff`. The radius is nonnegative for the clamp equality
+    (a negative radius gives a negative right side); the soft-threshold level is positive
+    since division at zero would give an incorrect equivalence. The subgradient cutoff
+    may be negative but must be at most one.
 29. [ ] The local notations `𝐜`, `𝐟`, `𝐟'`, `𝐠` of `AMPCompressedSensingChain.lean` are written out
     in `AMPCompressedSensing.lean`. State the chain lemmas through hypotheses on the denoisers so
     that neither form is needed.
@@ -159,10 +190,13 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   the risk limit, so it waits for it.
 * Sparse regime of the lasso risk: stability now follows from restricted isometry
   (`norm_le_of_lasso_objective_le_of_hasRIP`, with Tau Ceti's `rip_of_subgaussian`). Still needed:
-  the limit of the fraction of nearly saturated coordinates from state evolution, and the assembly
-  in probability (the operator norm tail is `measureReal_l2_opNorm_gaussian_gt_le`). Done: the
+  the large-time limit of the fraction of nearly saturated coordinates from state evolution, and the
+  assembly in probability (the operator norm tail is `measureReal_l2_opNorm_gaussian_gt_le`). Done: the
   deterministic bridge `norm_sub_le_of_amp_of_lasso_minimizer` from successive increments to the
-  distance to a lasso solution, for any matrix.
+  distance to a lasso solution, for any matrix. The fixed-time saturated fraction is now proved
+  (`tendsto_measureReal_csAmp_saturated_frequency_softThreshold`), including its Gaussian
+  boundary-null justification. The cutoff can be any `r ≤ 1`, and the current noise scale and
+  threshold must be positive. For the risk proof set `r = 1 - κ` with `0 < κ < 1`.
 * Lecture 24, done: TAP and mean field stationarity (`forall_hasDerivAt_spinFreeEnergy_iff`), the
   linear pencil (`Matrix.hasDerivAt_deriv_log_det_fromBlocks`); the Pastur equation is Tau Ceti's.
   Kept: `J` symmetric (otherwise `(J + Jᵀ)/2`), the pencil over `ℝ` (Jacobi's formula holds over any
@@ -180,3 +214,82 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 * Bayati–Montanari (LASSO risk), Proposition 1.4: `λ(α) → −∞` at the left end holds only for
   `δ < 1`; for `δ ≥ 1` the limit is `0`. Minor: every `λ > 0` is still attained.
 * Lecture 9, solution text: states `λ < 1` where `λ > 1` is meant.
+
+## 2026-12-24 convergence refactor verification
+
+Written for: the STAT260 formalization runner. Worktree based on `208b15c4` (concurrent changes
+may move HEAD). Octo scope `repo:anhhuyalex/LML` returned
+`tendsto_integral_prod_multivariateGaussian`, `TendstoWithGrowth.tendsto_integral`,
+`hasDerivAt_integral_comp_add_mul_of_dominated`, and empirical-measure convergence lemmas.
+Lean Explore returned an unknown-tool error for `search_summary`; local Mathlib and Tau Ceti
+source search provided the fallback.
+
+- Q1 checked: Mathlib provides dominated convergence and continuous linear evaluation; the new
+  result supplies the polynomial-growth dominator rather than restating that theorem.
+- Q2 changed: both Gaussian integral proofs use this one dominator; local Tau Ceti searches for
+  composition and polynomial moment integral convergence found no equivalent result.
+- Q3 changed: no finite-measure, probability, Gaussian, real-domain or nonnegative-growth-
+  coefficient hypothesis in the shared result. Countably generated filters retained for
+  Mathlib's dominated convergence (general nets need not obey dominated convergence).
+  Integrability of the two growth terms is needed for nonzero integrals: an uncontrolled
+  escaping concentration can have pointwise limit zero and an integral staying positive.
+- Q4 checked: the helper extends the existing composition-convergence module with no new
+  definition, root import, or public dependency on AMP.
+- Q5 checked: the helper and migrated proof fragments are short. The standalone slow-proofs
+  runner at the documented `agent/tools/slow_proofs` location is absent locally.
+
+Current-module Lean compilation succeeded for the composition, Gaussian covariance, and AMP
+Lipschitz modules. Logs: `/tmp/stat260-growth-base.log`, `/tmp/stat260-growth-gauss.log`,
+`/tmp/stat260-growth-amp.log`. Axiom audit `/tmp/stat260-growth-axioms.log` confirms only
+`propext`, `Classical.choice`, `Quot.sound` for the shared theorem, covariance theorem, and
+both Lipschitz AMP state evolution theorems. Full-tree build pending. The three changed declarations were measured at 2,532, 9,820, and
+2,090 heartbeats respectively in `/tmp/STAT260GrowthCount.log`,
+`/tmp/STAT260GaussCount.log`, and `/tmp/STAT260AMPCount.log`.
+
+### Empirical frequency and saturation progress
+
+- The new `AMPCompressedSensingFrequency.lean` isolates empirical frequencies from the smooth
+  approximation argument. `tendsto_measureReal_csAmp_frequency_of_approximation` proves
+  the fixed-time limit for an arbitrary measurable set of observation/signal pairs whose
+  frontier has zero mass. The original state evolution only tested pseudo-Lipschitz functions.
+- Q1 checked: reused Mathlib's `tendsto_integral_thickenedIndicator_of_isClosed`,
+  `measure_closure_of_null_frontier`, complement real-mass formula and `Measure.conv_absolutelyContinuous`.
+  The existing bounded-Lipschitz Portmanteau converse assumes a countably generated filter.
+- Q2 checked: Octo and local search found Tau Ceti empirical finite measures and the LML
+  `forall_tendsto_measureReal_le_dist_iff`. The latter converts real to extended-real tails,
+  and the new equivalence connects the real tails to the asymptotically likely filter.
+  The private Gaussian null-set proof is now a consequence of the shared absolute continuity
+  result. Clamp duplicate follow-up recorded above.
+- Q3 changed: finite measures suffice for the continuity-set result, total mass is derived, and
+  the index filter is unrestricted. The null-frontier hypothesis is necessary (point masses at
+  positive numbers tending to zero can give zero mass to the singleton zero in every approximant).
+  Measurability of the test set ensures the complement formula for every approximating measure.
+  The positive Gaussian noise level excludes atoms at an absolute threshold; without noise a
+  signal atom at the threshold is possible.
+- Q4 checked: no public wrapper definitions added. The frequency theorem lives separately from
+  the underlying AMP convergence proof.
+- Q5 checked: the proofs use the general bounded-test convergence, empirical-measure integration
+  and Gaussian absolute continuity; each proof is under 50 lines.
+
+Initial module checks for the general continuity-set theorem and the AMP frequency theorem passed,
+with standard axioms in `/tmp/stat260-frequency-axioms.log`. The source then moved into its own
+module and gained the absolute-threshold and soft-threshold saturated-frequency theorems.
+All three compile together in `/tmp/stat260-final-frequency.log`; the relocated Lipschitz
+module and the soft-threshold dependency also compile (`/tmp/stat260-final-lipschitz.log`,
+`/tmp/stat260-soft-threshold-module.log`). The general frequency, boundary-null, absolute
+threshold, and saturated threshold proofs cost 4,302, 673, 1,271 and 837 heartbeats
+(`/tmp/STAT260FrequencyCount.log`). The two arbitrary-filter Portmanteau proofs cost 1,612
+and 1,460 heartbeats (`/tmp/STAT260PortCount.log`), the affine Gaussian proof 647, the
+filter equivalence 141, the clamp equality 654, and the saturation criterion 1,083.
+Final axiom audit in `/tmp/stat260-final-axioms.log` confirms only standard axioms for all
+ten new public declarations audited. The final frequency module recompiled after moving the
+helper within the proof to respect the line length convention. Blueprint statements and registry
+entries were updated. The full library build is pending.
+
+Next source step: use the limit of `csStateEvolution` together with convergence of the
+Gaussian threshold probabilities as the scales and thresholds tend to their calibrated limits.
+Search found `TendstoInDistribution.tendsto_measure_preimage_of_null_frontier` in Tau Ceti and
+`tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure` in Mathlib. These supply the
+large-time continuity step; the bounded Lipschitz criterion is only needed for the empirical
+AMP limit. Then use the strict calibration gap to choose a positive margin and transfer the
+fixed-time frequency result to the sparse restricted-isometry stability bound.

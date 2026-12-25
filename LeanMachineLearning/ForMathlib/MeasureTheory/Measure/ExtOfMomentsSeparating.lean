@@ -182,7 +182,7 @@ theorem exists_mem_adjoin_close_bounded {g : 𝔉 → C(Y, ℝ)} (hg : ∀ f y, 
       _ ≤ 1 + ε := by linarith
   · have h1 := hnear y
     have h2 := hψK y hy
-    have hφc : max (-1) (min 1 (φ y)) = φ y := max_neg_min_left_eq_self (hφ y)
+    have hφc : max (-1) (min 1 (φ y)) = φ y := TauCeti.max_neg_min_eq_self_of_abs_le (hφ y)
     have hlip : |max (-1) (min 1 (ψ y)) - max (-1) (min 1 (φ y))| ≤ |ψ y - φ y| := by
       rw [max_comm (-1) (min 1 (ψ y)), max_comm (-1) (min 1 (φ y))]
       refine (abs_max_sub_max_le_abs _ _ _).trans ?_

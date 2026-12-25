@@ -27,22 +27,30 @@ In a field, truncating `a` at a level `k > 0` costs at most `a² / k` (`abs_min_
 
 variable {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
 
+/-- The absolute value of the projection onto a symmetric interval is the smaller of
+the absolute input and the nonnegative radius. -/
+theorem abs_max_neg_min_eq_min_abs {a : α} (ha : 0 ≤ a) (x : α) :
+    |max (-a) (min a x)| = min a |x| := by
+  rcases le_total |x| a with h | h
+  · rw [TauCeti.max_neg_min_eq_self_of_abs_le h, min_eq_right h]
+  rw [min_eq_left h]
+  rcases le_abs.1 h with hx | hx
+  · rw [min_eq_left hx, max_eq_right (neg_le_self ha), abs_of_nonneg ha]
+  · have hx' : x ≤ -a := le_neg.mp hx
+    rw [min_eq_right (hx'.trans (neg_le_self ha)), max_eq_left hx', abs_neg, abs_of_nonneg ha]
+
 /-- The projection `x ↦ max (-a) (min x a)` has values in `[-a, a]`. -/
 theorem abs_max_neg_min_right_le {a : α} (ha : 0 ≤ a) (x : α) : |max (-a) (min x a)| ≤ a :=
   abs_le.2 ⟨le_max_left _ _, max_le (neg_le_self ha) (min_le_right _ _)⟩
 
 /-- The projection `x ↦ max (-a) (min a x)` has values in `[-a, a]`. -/
 theorem abs_max_neg_min_left_le {a : α} (ha : 0 ≤ a) (x : α) : |max (-a) (min a x)| ≤ a :=
-  min_comm a x ▸ abs_max_neg_min_right_le ha x
-
-/-- The projection `x ↦ max (-a) (min a x)` fixes the points of `[-a, a]`. -/
-theorem max_neg_min_left_eq_self {a x : α} (h : |x| ≤ a) : max (-a) (min a x) = x := by
-  rw [min_eq_right (abs_le.1 h).2, max_eq_right (abs_le.1 h).1]
+  (TauCeti.abs_max_min_le a x).trans_eq (abs_of_nonneg ha)
 
 /-- For all large `a` the projection to `[-a, a]` fixes a given point. -/
 theorem eventually_max_neg_min_left_eq_self (x : α) :
     ∀ᶠ a in Filter.atTop, max (-a) (min a x) = x :=
-  (Filter.eventually_ge_atTop |x|).mono fun _ => max_neg_min_left_eq_self
+  (Filter.eventually_ge_atTop |x|).mono fun _ => TauCeti.max_neg_min_eq_self_of_abs_le
 
 /-- **The error of the truncation:** if `|x| ≤ a + b` with `a, b ≥ 0`, then `x` and its projection
 to `[-a, a]` differ by at most `b`. -/

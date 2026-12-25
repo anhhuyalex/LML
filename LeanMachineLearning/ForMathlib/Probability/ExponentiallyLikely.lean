@@ -292,6 +292,17 @@ theorem tendsto_exponentiallyLikely_atTop_iff {Ω : ℕ → Type*} [∀ N, Measu
   simp only [Metric.tendsto_nhds, Filter.Eventually, mem_exponentiallyLikely_atTop_iff,
     mem_ofPred_eq, not_lt]
 
+/-- Convergence to a constant along asymptotically likely events, expressed using real distances
+and real masses on varying finite measure spaces. -/
+theorem tendsto_asymptoticallyLikely_iff_measureReal [∀ i, IsFiniteMeasure (P i)]
+    {E : Type*} [PseudoMetricSpace E] {X : ∀ i, Ω i → E} {c : E} :
+    Tendsto (fun x : Σ i, Ω i => X x.1 x.2) (asymptoticallyLikely l P) (𝓝 c) ↔
+      ∀ ε > 0, Tendsto (fun i => (P i).real {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) := by
+  rw [Metric.tendsto_nhds]
+  simp only [eventually_asymptoticallyLikely_iff, not_lt]
+  exact forall_congr' fun ε => imp_congr_right fun _ =>
+    (ENNReal.tendsto_toReal_zero_iff (fun i => measure_ne_top (P i) _)).symm
+
 /-- On one space, convergence along the asymptotically likely events is convergence in measure. -/
 theorem tendsto_asymptoticallyLikely_iff_tendstoInMeasure {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {E : Type*} [PseudoEMetricSpace E] {X : ι → α → E} {Y : α → E} :

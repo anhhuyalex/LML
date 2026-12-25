@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrder
+public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
@@ -41,6 +42,27 @@ open MeasureTheory Topology
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
+
+/-- Adding independent nondegenerate Gaussian noise to any real law produces a law absolutely
+continuous with respect to Lebesgue measure. -/
+theorem absolutelyContinuous_map_add_mul_prod_gaussianReal (μ : Measure ℝ) {σ : ℝ}
+    (hσ : σ ≠ 0) :
+    (μ.prod (gaussianReal 0 1)).map (fun q => q.1 + σ * q.2) ≪ volume := by
+  have hnoise : (gaussianReal 0 1).map (fun z => σ * z) ≪ volume := by
+    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
+    exact gaussianReal_absolutelyContinuous 0
+      (fun h => pow_ne_zero 2 hσ (congrArg NNReal.toReal h))
+  have hlaw : (μ.prod (gaussianReal 0 1)).map (fun q => q.1 + σ * q.2) =
+      μ ∗ ((gaussianReal 0 1).map (fun z => σ * z)) := by
+    calc
+      _ = (((μ.map id).prod ((gaussianReal 0 1).map (fun z => σ * z))).map
+          (fun q => q.1 + q.2)) := by
+        rw [Measure.map_prod_map _ _ measurable_id (by fun_prop),
+          Measure.map_map (by fun_prop) (by fun_prop)]
+        rfl
+      _ = _ := by rw [Measure.map_id]; rfl
+  rw [hlaw]
+  exact Measure.conv_absolutelyContinuous hnoise
 
 /-! ### Exponential tilt and shift -/
 
