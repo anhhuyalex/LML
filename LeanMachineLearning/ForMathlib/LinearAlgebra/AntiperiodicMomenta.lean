@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Pi
-import Mathlib.Algebra.Field.GeomSum
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Antiperiodic nearest-neighbour sums in momentum space
@@ -67,34 +67,33 @@ variable {K : Type*} [Field K] {n : ℕ} {z : K}
 theorem sum_pow_odd_mul_pow_odd_rev (hz : IsPrimitiveRoot z (2 * n)) (i j : Fin n) :
     ∑ k : Fin n, z ^ ((2 * (k : ℕ) + 1) * i) * z ^ ((2 * (k.rev : ℕ) + 1) * j) =
       if i = j then (n : K) else 0 := by
-  have h2n : z ^ (2 * n) = 1 := hz.pow_eq_one
   have hz0 : z ≠ 0 := hz.ne_zero (by have := i.pos; omega)
+  have h2 : IsPrimitiveRoot (z ^ 2) n := hz.pow (by have := i.pos; omega) rfl
+  have hi := i.isLt
+  have hj := j.isLt
   have hrev (k : Fin n) : z ^ ((2 * (k.rev : ℕ) + 1) * j) * z ^ ((2 * (k : ℕ) + 1) * j) = 1 := by
     have : (2 * (k.rev : ℕ) + 1) * j + (2 * (k : ℕ) + 1) * j = 2 * n * j := by
       rw [← add_mul, Fin.val_rev]
       congr 1
       omega
-    rw [← pow_add, this, pow_mul, h2n, one_pow]
+    rw [← pow_add, this, pow_mul, hz.pow_eq_one, one_pow]
+  have hω : (z ^ 2) ^ ((i : ℕ) + (n - j)) = z ^ (2 * (i : ℕ)) / z ^ (2 * (j : ℕ)) := by
+    rw [eq_div_iff (pow_ne_zero _ hz0), pow_mul z 2 (j : ℕ), ← pow_add, add_assoc,
+      Nat.sub_add_cancel hj.le, pow_add, h2.pow_eq_one, mul_one, ← pow_mul]
   have hterm (k : Fin n) : z ^ ((2 * (k : ℕ) + 1) * i) * z ^ ((2 * (k.rev : ℕ) + 1) * j) =
-      z ^ (i : ℕ) / z ^ (j : ℕ) * (z ^ (2 * (i : ℕ)) / z ^ (2 * (j : ℕ))) ^ (k : ℕ) := by
-    rw [eq_inv_of_mul_eq_one_left (hrev k), ← div_eq_mul_inv, div_pow, div_mul_div_comm]
+      z ^ (i : ℕ) / z ^ (j : ℕ) * ((z ^ 2) ^ ((i : ℕ) + (n - j))) ^ (k : ℕ) := by
+    rw [eq_inv_of_mul_eq_one_left (hrev k), ← div_eq_mul_inv, hω, div_pow, div_mul_div_comm]
     simp only [← pow_mul, ← pow_add]
     ring_nf
-  simp only [hterm, ← mul_sum]
+  simp only [hterm, ← mul_sum, h2.sum_pow_pow_eq]
+  have hiff : n ∣ (i : ℕ) + (n - j) ↔ i = j := by
+    refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun h ↦ ⟨1, by rw [h]; omega⟩⟩
+    have : c < 2 := Nat.lt_of_mul_lt_mul_left (a := n) (by omega)
+    exact Fin.ext (by interval_cases c <;> omega)
+  simp only [hiff]
   split_ifs with h
-  · subst h
-    rw [div_self (pow_ne_zero _ hz0), div_self (pow_ne_zero _ hz0)]
-    simp
-  have hω : z ^ (2 * (i : ℕ)) / z ^ (2 * (j : ℕ)) ≠ 1 := fun hω ↦ h <| by
-    rw [div_eq_one_iff_eq (pow_ne_zero _ hz0)] at hω
-    have := hz.pow_inj (by omega) (by omega) hω
-    exact Fin.ext (by omega)
-  have hωn : (z ^ (2 * (i : ℕ)) / z ^ (2 * (j : ℕ))) ^ n = 1 := by
-    have (m : ℕ) : (z ^ (2 * m)) ^ n = 1 := by
-      rw [← pow_mul, mul_right_comm, pow_mul, h2n, one_pow]
-    rw [div_pow, this, this, div_one]
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ (z ^ (2 * (i : ℕ)) / z ^ (2 * (j : ℕ))) ^ k),
-    geom_sum_eq hω, hωn, sub_self, zero_div, mul_zero]
+  · rw [h, div_self (pow_ne_zero _ hz0), one_mul]
+  · rw [mul_zero]
 
 /-- **Orthogonality of the antiperiodic plane waves** for the bilinear pairing: `u_k` pairs to zero
 with every `u_l` except its dual `u_{n-1-k}`, with which it pairs to `n`. -/
@@ -103,25 +102,18 @@ theorem sum_pow_odd_mul_pow_odd (hz : IsPrimitiveRoot z (2 * n)) (k l : Fin n) :
       if l = k.rev then (n : K) else 0 := by
   have hk := k.isLt
   have hl := l.isLt
-  set ω := z ^ (2 * ((k : ℕ) + l + 1)) with hω
-  have h (j : Fin n) : z ^ ((2 * (k : ℕ) + 1) * j) * z ^ ((2 * (l : ℕ) + 1) * j) = ω ^ (j : ℕ) := by
-    rw [hω, ← pow_add, ← pow_mul]
+  have h2 : IsPrimitiveRoot (z ^ 2) n := hz.pow (by omega) rfl
+  have h (j : Fin n) : z ^ ((2 * (k : ℕ) + 1) * j) * z ^ ((2 * (l : ℕ) + 1) * j) =
+      ((z ^ 2) ^ ((k : ℕ) + l + 1)) ^ (j : ℕ) := by
+    rw [← pow_add, ← pow_mul, ← pow_mul]
     congr 1
     ring
-  have hrev : l = k.rev ↔ (k : ℕ) + l + 1 = n := by
+  have hiff : n ∣ (k : ℕ) + l + 1 ↔ l = k.rev := by
     rw [Fin.ext_iff, Fin.val_rev]
-    omega
-  simp only [h]
-  split_ifs with hlk
-  · have h1 : ω = 1 := by rw [hω, hrev.1 hlk, hz.pow_eq_one]
-    simp [h1]
-  have h1 : ω ≠ 1 := fun h1 ↦ hlk <| hrev.2 <| by
-    obtain ⟨c, hc⟩ := (hz.pow_eq_one_iff_dvd _).1 (hω ▸ h1)
-    have hc' : (k : ℕ) + l + 1 = n * c := Nat.eq_of_mul_eq_mul_left two_pos (by rw [hc, mul_assoc])
+    refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun h ↦ ⟨1, by omega⟩⟩
     have : c < 2 := Nat.lt_of_mul_lt_mul_left (a := n) (by omega)
     interval_cases c <;> omega
-  have hn : ω ^ n = 1 := by rw [hω, ← pow_mul, mul_right_comm, pow_mul, hz.pow_eq_one, one_pow]
-  rw [Fin.sum_univ_eq_sum_range (fun j ↦ ω ^ j), geom_sum_eq h1, hn, sub_self, zero_div]
+  simp only [h, h2.sum_pow_pow_eq, hiff]
 
 /-- The antiperiodic shift multiplies the plane wave `u_k` by `z ^ (-(2 k + 1))`. -/
 theorem sum_smul_antiperiodic_shift (hz : IsPrimitiveRoot z (2 * n)) (k : Fin n) :
