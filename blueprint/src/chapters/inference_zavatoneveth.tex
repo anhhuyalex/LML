@@ -832,6 +832,32 @@ Write $e^{f}=1+L\delta+r$ with $\mathbb Er^2$ of order $\varepsilon^2$, divide t
 and apply the Cauchy--Schwarz inequality to the centred observable.
 \end{proof}
 
+\begin{lemma}[First order expansion of a tilted covariance]
+\label{lem:zv:tiltedCovariance}
+\lean{MeasureTheory.abs_covariance_tilted_sub_sub_le}
+\leanok
+\uses{lem:zv:tiltedFirstOrder}
+\litsource{The leading posterior covariance is the object expanded in Zavatone-Veth,
+Appendix D. No source was found for the remainder bound.}
+In the setting of Lemma~\ref{lem:zv:tiltedFirstOrder}, put $D_i=O_i-\mathbb EO_i$ with
+$\operatorname{sd}O_i\le a_i$ and $\operatorname{sd}(D_1D_2)\le b$, and let
+$K=C+\|L\|^2+\|L\|C\sqrt\varepsilon$. Then the covariance of $O_1,O_2$ under the tilted measure
+differs from
+\[
+  \operatorname{cov}(O_1,O_2)+\mathbb E[D_1D_2\,L\delta]
+    -\operatorname{cov}(O_1,O_2)\,\mathbb E[L\delta]
+\]
+by at most $2b\varepsilon K+a_1a_2(\|L\|\sqrt\varepsilon+2\varepsilon K)^2$.
+The correction term is the third joint cumulant of $O_1$, $O_2$ and $L\delta$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:tiltedFirstOrder}
+The tilted covariance is $\mathbb E_\nu[D_1D_2]-\mathbb E_\nu D_1\,\mathbb E_\nu D_2$. Apply
+Lemma~\ref{lem:zv:tiltedFirstOrder} to $D_1D_2$, and to each $D_i$, which has prior mean zero, so that
+$|\mathbb E_\nu D_i|\le a_i(\|L\|\sqrt\varepsilon+2\varepsilon K)$.
+\end{proof}
+
 \begin{lemma}[Second order remainders for the resolvent and the determinant]
 \label{lem:zv:matrixSecondOrder}
 \lean{Matrix.abs_trace_inv_add_mul_sub_le, Matrix.abs_log_det_add_sub_sub_trace_le}

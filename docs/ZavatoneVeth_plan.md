@@ -150,7 +150,9 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
   (`Moments/IndependentAverageFourthMoment`). Done since: deeper priors with `|φ|, |φ'|, |φ''| ≤ B`
   (`Renormalization/FeatureKernelConcentration`, `exists_integral_featureKernel_sub_pow_four_le`).
   Open: unbounded activations (ReLU) at depth two and more.
-* Posterior covariance of two observables and the higher order terms of Appendix D.
+* The higher order terms of Appendix D. (The posterior covariance to first order is
+  `abs_covariance_tilted_sub_sub_le`, for bounded-above tilts; its correction is the third joint
+  cumulant. Kept: real observables with `D₁D₂ ∈ L²`, needed by the Cauchy--Schwarz remainder.)
 * The kernel formulas for deep linear networks and their temperature limits (§8.3.2 onwards).
 * Vector valued observables: apply the scalar statement to each linear functional.
 * The evidence is written with `det` and `trace` of matrices, not of operators: the Gaussian
