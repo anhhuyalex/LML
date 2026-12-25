@@ -1017,7 +1017,10 @@ diagonal of $Y$ vanishes. The severity is low.
 \begin{theorem}[Stability of the Pastur equation]\label{thm:mei:pastur-stability}
   \lean{TauCeti.Probability.IsPasturSolution.mul_integral_sq_norm_resolvent_le,
         TauCeti.Probability.IsPasturSolution.norm_sub_le,
-        TauCeti.Probability.IsPasturSolution.tendsto_of_tendsto}
+        TauCeti.Probability.IsPasturSolution.tendsto_of_tendsto,
+        MeasureTheory.norm_resolventTransform_sub_le_sqrt_integral,
+        MeasureTheory.tendsto_resolventTransform_of_finiteMeasure,
+        MeasureTheory.resolventTransform_empiricalFiniteMeasure}
   \leanok
 \textbf{[No source for this form; auxiliary for Theorem~\ref{thm:mei:deformed-semicircle}].} Let
 $\nu$ be a finite measure on $\mathbb R$, $m_\nu(w)=\int(x-w)^{-1}\nu(dx)$, $\eta=\Im z>0$, and $p$

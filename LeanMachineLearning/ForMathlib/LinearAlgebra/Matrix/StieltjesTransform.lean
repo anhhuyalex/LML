@@ -47,6 +47,18 @@ open TauCeti.Probability
 open MeasureTheory Complex Filter Topology Matrix
 open scoped NNReal ENNReal
 
+namespace MeasureTheory
+
+/-- **The resolvent transform of an empirical measure** is the average of `(x_i - z)⁻¹`. -/
+theorem resolventTransform_empiricalFiniteMeasure {ι : Type*} [Fintype ι] (x : ι → ℝ) (z : ℂ) :
+    resolventTransform (A := ℂ) (empiricalFiniteMeasure x : Measure ℝ) z =
+      (Fintype.card ι : ℂ)⁻¹ * ∑ i, ((x i : ℂ) - z)⁻¹ := by
+  rw [resolventTransform_apply, integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+  simp only [resolvent_ofReal, Complex.real_smul]
+  simp
+
+end MeasureTheory
+
 namespace Matrix.IsHermitian
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
@@ -95,10 +107,8 @@ theorem det_map_ofReal_sub_smul_one_eq_prod {B : Matrix n n ℝ} (hB : B.IsHermi
 /-- **The Stieltjes transform of a Hermitian matrix**: `S_A (z) = N⁻¹ ∑ᵢ (λᵢ - z)⁻¹`. -/
 theorem resolventTransform_eigenvalues (hA : A.IsHermitian) (z : ℂ) :
     resolventTransform (A := ℂ) (empiricalFiniteMeasure hA.eigenvalues : Measure ℝ) z =
-      (Fintype.card n : ℂ)⁻¹ * ∑ i, (((hA.eigenvalues i : ℝ) : ℂ) - z)⁻¹ := by
-  rw [resolventTransform_apply, integral_empiricalFiniteMeasure_of_measurableSingletonClass]
-  simp only [resolvent_ofReal, Complex.real_smul]
-  simp
+      (Fintype.card n : ℂ)⁻¹ * ∑ i, (((hA.eigenvalues i : ℝ) : ℂ) - z)⁻¹ :=
+  resolventTransform_empiricalFiniteMeasure _ z
 
 /-- **The resolvent of a Hermitian matrix is diagonalized by its eigenvectors**: for `z` outside
 the spectrum, `(A - z)⁻¹ = U diag ((λᵢ - z)⁻¹) U*`. -/

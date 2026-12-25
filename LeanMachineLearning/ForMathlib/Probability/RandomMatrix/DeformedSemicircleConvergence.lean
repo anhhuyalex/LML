@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 public import TauCeti.Probability.FreeProbability.Law.Pastur
@@ -194,23 +195,6 @@ theorem integral_norm_trace_resolvent_diagonal_add_sub_le [Nonempty ι] (hz : 0 
   obtain ⟨k⟩ := ‹Nonempty ι›
   rw [inv_sqrt_mul_sqrt_add_eq hN ((integral_nonneg fun y => sq_nonneg _).trans (hτ k)) hκ]
 
-omit [DecidableEq ι] in
-/-- The empirical measure of a nonempty family is a probability measure. -/
-private theorem isProbabilityMeasure_empiricalFiniteMeasure [Nonempty ι] (d : ι → ℝ) :
-    IsProbabilityMeasure (empiricalFiniteMeasure d : Measure ℝ) := by
-  refine ⟨?_⟩
-  rw [← FiniteMeasure.ennreal_mass, mass_empiricalFiniteMeasure, ENNReal.coe_one]
-
-omit [DecidableEq ι] in
-/-- The resolvent transform of the empirical measure of `d` at `z + w` is the average of
-`(d_i - z - w)⁻¹`. -/
-private theorem resolventTransform_empiricalFiniteMeasure_add (d : ι → ℝ) (z w : ℂ) :
-    resolventTransform (empiricalFiniteMeasure d : Measure ℝ) (z + w) =
-      (Fintype.card ι : ℂ)⁻¹ * ∑ i, (d i - z - w)⁻¹ := by
-  rw [resolventTransform_apply, integral_empiricalFiniteMeasure_of_measurableSingletonClass,
-    Complex.real_smul]
-  simp only [Complex.resolvent_real_eq_inv, sub_add_eq_sub_sub, ofReal_inv, ofReal_natCast]
-
 /-- **The deformed semicircle law at finite size**: `S = tr (D + W - z)⁻¹ / N` is close in `L¹` to
 the solution `p` of the Pastur equation `p = ∫ (x - z - p)⁻¹ dμ_D(x)` for the empirical measure
 `μ_D` of the diagonal of `D`. The constant depends on `Im z` only, so the bound is uniform in
@@ -233,7 +217,8 @@ theorem integral_norm_trace_resolvent_diagonal_add_sub_pastur_le [Nonempty ι] (
   have hmain := integral_norm_trace_resolvent_diagonal_add_sub_le (ν := ν) hz d h1 h2 h4 hκ hmom
     hdiag hτ hG
   set μ : Measure ℝ := (empiricalFiniteMeasure d : Measure ℝ) with hμ
-  have : IsProbabilityMeasure μ := isProbabilityMeasure_empiricalFiniteMeasure d
+  have : IsProbabilityMeasure μ := inferInstanceAs
+    (IsProbabilityMeasure (empiricalFiniteMeasure d : Measure ℝ))
   set S : (Sym2 ι → ℝ) → ℂ := fun x => (Fintype.card ι : ℂ)⁻¹ * (G x).trace with hS
   have hW (x : Sym2 ι → ℝ) : (diagonal (fun i => (d i : ℂ)) + Matrix.of (fun i j =>
       (((√(Fintype.card ι))⁻¹ * x s(i, j) : ℝ) : ℂ))).IsHermitian :=
@@ -260,7 +245,8 @@ theorem integral_norm_trace_resolvent_diagonal_add_sub_pastur_le [Nonempty ι] (
     measurable_resolvent_diagonal_add_apply d hG i)
   have hrhs (x : Sym2 ι → ℝ) : resolventTransform μ (z + S x) =
       (Fintype.card ι : ℂ)⁻¹ * ∑ i, (d i - z - S x)⁻¹ :=
-    resolventTransform_empiricalFiniteMeasure_add d z _
+    by
+    simp only [hμ, resolventTransform_empiricalFiniteMeasure, sub_add_eq_sub_sub]
   have hint : Integrable (fun x => ‖S x - resolventTransform μ (z + S x)‖) (Measure.pi ν) := by
     simp only [hrhs]
     refine Integrable.of_bound (C := μ.real Set.univ / z.im + z.im⁻¹)
@@ -356,8 +342,7 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_freeConv {K : Type*} {l :
   have hex (k : K) : ∃ q, Nonempty (n k) →
       IsPasturSolution (empiricalFiniteMeasure (d k) : Measure ℝ) 1 z q := by
     by_cases h : Nonempty (n k)
-    · have := isProbabilityMeasure_empiricalFiniteMeasure (d k)
-      obtain ⟨q, hq⟩ := exists_isPasturSolution (t := 1)
+    · obtain ⟨q, hq⟩ := exists_isPasturSolution (t := 1)
         (IsProbabilityMeasure.ne_zero (empiricalFiniteMeasure (d k) : Measure ℝ)) hz
       exact ⟨q, fun _ => hq⟩
     · exact ⟨0, fun h' => (h h').elim⟩
