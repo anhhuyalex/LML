@@ -11,6 +11,10 @@ public import LeanMachineLearning.ForMathlib.Analysis.ODE.AdditiveForcing
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.VectorWienerIntegral
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Probability.BrownianMotion.Integral.ByParts
+public import TauCeti.LinearAlgebra.Matrix.Control.Observability
+import TauCeti.Analysis.Matrix.Exponential.Hurwitz
+import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Criteria
+import TauCeti.LinearAlgebra.Matrix.Control.ObservableLyapunov
 
 /-!
 # Covariance of a linear Langevin process
@@ -38,6 +42,10 @@ formula for a linear equation with additive forcing.
   `2 Bm Bmᵀ` and `t' ≤ t`, the covariance is `e^(-(t - t') A) (C - e^(-t' A) C e^(-t' Aᵀ))`.
 * `TauCeti.Probability.IsPreBrownianVector.tendsto_covariance_langevin`: the stationary
   autocovariance `e^(-τ A) C` of (H.83) when `e^(-t A) → 0`.
+* `Matrix.tendsto_exp_smul_neg_of_isObservable` and
+  `Matrix.tendsto_exp_smul_neg_completeRecipe`: when the samplers of the complete recipe forget
+    their
+  initial condition.
 -/
 
 public section
@@ -267,3 +275,50 @@ theorem tendsto_covariance_langevin (hW : IsPreBrownianVector W P) {A C : Matrix
   rfl
 
 end TauCeti.Probability.IsPreBrownianVector
+
+namespace Matrix
+
+variable {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p]
+
+/-- **A linear sampler forgets its initial condition** when the stationary covariance `C` is
+  positive
+definite, `A C + C Aᵀ = Cmᵀ Cm`, and the pair `(-Aᵀ, Cm)` is observable: `e^(-t A) → 0`. The noise
+`Cm` may be degenerate. -/
+theorem tendsto_exp_smul_neg_of_isObservable {A C : Matrix n n ℝ} {Cm : Matrix p n ℝ}
+    (hC : C.PosDef) (h : A * C + C * Aᵀ = Cmᵀ * Cm) (hobs : IsObservable (-Aᵀ) Cm) :
+    Tendsto (fun t : ℝ => NormedSpace.exp (t • -A)) atTop (𝓝 0) := by
+  have hH : (-Aᵀ).IsHurwitz := by
+    refine hobs.isHurwitz_of_lyapunov hC.posSemidef ?_
+    have h0 : (-Aᵀ)ᵀ * C + C * -Aᵀ + Cmᵀ * Cm = 0 := by
+      rw [transpose_neg, transpose_transpose, neg_mul, mul_neg, ← h]
+      abel
+    rw [h0, neg_zero]
+    exact PosSemidef.zero
+  rw [← transpose_neg, isHurwitz_transpose] at hH
+  exact hH.tendsto_exp
+
+/-- **The sampler of the complete recipe with constant matrices converges** for a positive definite
+diffusion matrix `D`: with drift `-(D + S) Σ⁻¹`, `S` antisymmetric and `Σ` positive definite,
+`e^(-t (D + S) Σ⁻¹) → 0`. Positive semidefinite `D` is not enough, for instance `D = S = 0`. -/
+theorem tendsto_exp_smul_neg_completeRecipe {Sig D S : Matrix n n ℝ} (hSig : Sig.PosDef)
+    (hD : D.PosDef) (hS : Sᵀ = -S) :
+    Tendsto (fun t : ℝ => NormedSpace.exp (t • -((D + S) * Sig⁻¹))) atTop (𝓝 0) := by
+  set A := (D + S) * Sig⁻¹ with hA
+  have hSigT : Sigᵀ = Sig := by simpa using hSig.isHermitian.eq
+  have hDT : Dᵀ = D := by simpa using hD.isHermitian.eq
+  have hdet : IsUnit Sig.det := (isUnit_iff_isUnit_det _).1 hSig.isUnit
+  have h1 : A * Sig = D + S := by rw [hA, mul_assoc, nonsing_inv_mul _ hdet, mul_one]
+  have h2 : Sig * Aᵀ = D - S := by
+    have := congrArg transpose h1
+    rwa [transpose_mul, hSigT, transpose_add, hDT, hS, ← sub_eq_add_neg] at this
+  have hH : (-Aᵀ).IsHurwitz := by
+    refine (isHurwitz_iff_exists_posDef_and_neg_lyapunov_posDef _).2 ⟨Sig, hSig, ?_⟩
+    have h0 : -((-Aᵀ)ᵀ * Sig + Sig * -Aᵀ) = D + D := by
+      rw [transpose_neg, transpose_transpose, neg_mul, mul_neg, h1, h2]
+      abel
+    rw [h0]
+    exact hD.add hD
+  rw [← transpose_neg, isHurwitz_transpose] at hH
+  exact hH.tendsto_exp
+
+end Matrix

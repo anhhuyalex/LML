@@ -842,3 +842,11 @@ did not return the existing theorem: grep for the source authors as well.
 
 To do (no caller): `D`, `S` only locally Lipschitz; with `f` quadratic this gives another proof of
 the invariance part of `hasLaw_langevin`.
+
+## Convergence of the linear samplers (H.3.3, H.4)
+
+Done: `Matrix.tendsto_exp_smul_neg_of_isObservable`, `…_completeRecipe` (over Tau Ceti's Lyapunov
+criteria), which supply the hypothesis `e^(-tA) → 0` of `tendsto_covariance_langevin`. H.3.3 claims
+convergence for every positive semidefinite `D`, which is false (blueprint
+`rem:zv:errorSemidefiniteD`). To do (no caller): the converse (stability forces observability).
+

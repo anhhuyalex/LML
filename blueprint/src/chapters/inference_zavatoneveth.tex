@@ -1824,6 +1824,30 @@ $A\Sigma+\Sigma A^\top=(D+S)+(D+S)^\top=2D$, so the two theorems apply: started 
 $z_0\in\mathbb R^n$, the variable $\mu+e^{-tA}(z_0-\mu)+x_t$ has covariance
 $\Sigma-e^{-tA}\Sigma e^{-tA^\top}$, and $\mathcal N(\mu,\Sigma)$ is invariant.
 
+\begin{theorem}[When the linear sampler converges]
+\label{thm:zv:langevinConverges}
+\uses{thm:zv:langevinLaw}
+\lean{Matrix.tendsto_exp_smul_neg_of_isObservable, Matrix.tendsto_exp_smul_neg_completeRecipe}
+\leanok
+Let $C\succ0$ and $AC+CA^\top=C_m^\top C_m$. If the pair $(-A^\top,C_m)$ is observable, then
+$e^{-tA}\to0$. In particular, for $A=(D+S)\Sigma^{-1}$ with $\Sigma\succ0$, $S^\top=-S$ and
+$D\succ0$, $e^{-tA}\to0$.
+\end{theorem}
+\begin{proof}
+\leanok
+Lyapunov's criteria (Tau Ceti) show that $-A^\top$, hence $-A$, is Hurwitz; in the second case
+$A\Sigma+\Sigma A^\top=2D\succ0$.
+\end{proof}
+
+\begin{remark}[H.3.3: positive semidefinite $D$ does not suffice]
+\label{rem:zv:errorSemidefiniteD}
+\textbf{Severity: moderate.} H.3.3 asserts that (H.73) converges to $\mathcal N(\mu,\Sigma)$ for
+every positive semidefinite $D$ and antisymmetric $S$. With $D=S=0$ the state does not move. What
+holds for every such pair is that $\mathcal N(\mu,\Sigma)$ is invariant. Fix: assume $D\succ0$, or,
+for degenerate noise, observability of $(-A^\top,\sqrt2B_m^\top)$
+(Theorem~\ref{thm:zv:langevinConverges}); H.4 assumes stability of $A$ directly.
+\end{remark}
+
 
 \section{Concavity of the Poisson compressed sensing posterior (Chapter 15)}
 
