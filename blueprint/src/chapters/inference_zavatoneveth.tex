@@ -2029,9 +2029,9 @@ that metric is a Hessian metric.
 \label{rem:zv:errorCurvatureFactor}
 \textbf{Severity: quantitative only.} Curvature values, and any plot or numerical comparison of
 their size, are too large by the factor $3$. Signs, zeros, symmetry and the dependence on $x$ are
-unchanged, so the qualitative conclusions stand. The same factor appears in (16.15). The finite
-width formula (16.10) also has a prefactor $3$, but it was not rederived, so whether it is affected
-has not been checked.
+unchanged, so the qualitative conclusions stand. The same factor appears in (16.15), and in the
+finite width formula (16.10), whose prefactor should be $-1/n^3$
+(Theorem~\ref{thm:zv:shallowCurvature}); (J.35) is specialised from (J.34) and inherits the factor.
 \textbf{Fix:} correct the sign of the quadratic Christoffel terms in (J.3) and multiply the derived
 formulas by $\tfrac13$.
 \end{remark}
@@ -2039,6 +2039,54 @@ formulas by $\tfrac13$.
 \begin{proof}
 \leanok
 Substitute in Theorem~\ref{thm:zv:radialCurvature}.
+\end{proof}
+
+\begin{theorem}[Curvature of a sum of rank one metrics]
+\label{thm:zv:rankOneCurvature}
+\uses{thm:zv:hessianCurvature}
+\lean{TauCeti.Manifold.scalarCurvatureOfJet_sum_vecMulVec,
+  TauCeti.Manifold.det_sq_mul_scalarCurvatureOfJet_sum_vecMulVec}
+\leanok
+\litsource{No source found at this generality}
+Let $g=\sum_ma_mw_mw_m^\top$ be a finite sum with $\partial_kg=\sum_mc_m(w_m)_k\,w_mw_m^\top$ and
+totally symmetric second derivatives, and put $P_{mn}=w_m^\top g^{-1}w_n$. Then in every dimension
+\[
+  R=\tfrac14\sum_{mn}c_mc_n\,P_{mn}\big(P_{mn}^2-P_{mm}P_{nn}\big).
+\]
+In two dimensions, with $\det g\neq0$ and $M_{mn}=w_{m1}w_{n2}-w_{m2}w_{n1}$,
+\[
+  (\det g)^2R=-\tfrac14\sum_{mnk}c_mc_na_k\,M_{mn}^2M_{mk}M_{nk}.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+In Theorem~\ref{thm:zv:hessianCurvature} one has $t=\sum_mc_mP_{mm}w_m$ and
+$g^{-1}(\partial_jg)g^{-1}=\sum_mc_m(w_m)_j(g^{-1}w_m)(g^{-1}w_m)^\top$. In two dimensions
+$\det g\,P_{mn}=\sum_ka_kM_{mk}M_{nk}$ and
+$\det g\,(P_{mm}P_{nn}-P_{mn}^2)=M_{mn}^2$.
+\end{proof}
+
+\begin{theorem}[Curvature of a shallow network with two inputs; (16.10), corrected]
+\label{thm:zv:shallowCurvature}
+\uses{thm:zv:rankOneCurvature}
+\lean{TauCeti.det_sq_mul_coordinateScalarCurvature_shallowMetric}
+\leanok
+Let $g_{ij}(x)=\tfrac1n\sum_{m\le n}\varphi'(z_m)^2w_{mi}w_{mj}$ with $z_m=w_m\cdot x+b_m$,
+$x\in\mathbb R^2$, and $\varphi'$ twice differentiable. Where $\det g\neq0$,
+\[
+  (\det g)^2R=-\frac1{n^3}\sum_{mnk}M_{mn}^2M_{mk}M_{nk}\,\varphi'(z_k)^2\,
+    \varphi'(z_m)\varphi''(z_m)\,\varphi'(z_n)\varphi''(z_n).
+\]
+\textbf{Correction.} (16.10) and (J.34) have the prefactor $-3/n^3$
+(Remark~\ref{rem:zv:errorCurvatureFactor}). The Lean statement allows any real number in place of
+$1/n$ and any finite set of units.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Apply Theorem~\ref{thm:zv:rankOneCurvature} with $a_m=\varphi'(z_m)^2/n$ and
+$c_m=2\varphi'(z_m)\varphi''(z_m)/n$.
 \end{proof}
 
 \begin{theorem}[Monotonicity of the monomial curvature; (J.138)--(J.140)]

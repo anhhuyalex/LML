@@ -220,7 +220,10 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   `fderiv_fderiv_integral_comp_mul_comp_of_absolutelyContinuous`. The general theorem needs only a
   Lipschitz bound and derivatives at the two points.
 * Ricci scalar (16.15): done by the Appendix J.3 radial curvature (below). The finite width
-  closed formula (16.10) is not written out.
+  closed formula (16.10) is done: `det_sq_mul_coordinateScalarCurvature_shallowMetric`
+  (`Optimization/Renormalization/ShallowCurvature.lean`), from the general rank one formula
+  `scalarCurvatureOfJet_sum_vecMulVec` (`ForMathlib/Geometry/Manifold/RankOneSumCurvature.lean`).
+  The thesis prefactor `-3/n³` is wrong; it is `-1/n³`. Not done: the Riemann tensor at finite width.
 
 ## Duplicate and generalization pass after Appendix J.5.1 and D.3
 
@@ -318,7 +321,8 @@ To do (no caller yet):
   variable gives the spike and slab prior, the same for posteriors, and the drift in `u`. (I.93)
   misses `sign u` (blueprint `rem:zv:errorSpikeDrift`). Not done: convergence of the Langevin
   dynamics to its stationary density. Kept: a common rate and weight for all coordinates.
-* J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
+* J.2.3-J.2.4: the two dimensional Ricci formula (J.34) is done (with (16.10)); the specialisation
+  (J.35) to three units is not stated,
   (J.97) is the existing `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`.
 
 ## Appendix J.3: the Gaussian evaluation (J.94)-(J.96) (done)
