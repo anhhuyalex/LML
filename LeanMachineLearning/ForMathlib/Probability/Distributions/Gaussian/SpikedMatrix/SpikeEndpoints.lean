@@ -191,7 +191,7 @@ theorem scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ [Nonempty ι]
   have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
   have hv_ae : ∀ᵐ x ∂ν, ∀ k, spikeFeature v k x = spikeFeature (fun y (i : ι) => y i) k x := by
     filter_upwards [hae] with x hx k
-    exact spikeFeature_congr (funext fun i => max_neg_min_left_eq_self (hx i)) k
+    exact spikeFeature_congr (funext fun i => TauCeti.max_neg_min_eq_self_of_abs_le (hx i)) k
   have key := separableFreeEntropy_spike_zero_sub_le (ν := ν) hvm hR0 hvb hlam hm
   rw [separableFreeEntropy_congr_ae hv_ae, separableFreeEntropy_congr_ae hv_ae] at key
   have h0 : spikeStrength (ι := ι) lam m 0 = Sum.elim (fun _ => 0) fun _ => √(lam * m) := by

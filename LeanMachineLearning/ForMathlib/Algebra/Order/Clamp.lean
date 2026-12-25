@@ -45,16 +45,12 @@ theorem abs_max_neg_min_right_le {a : α} (ha : 0 ≤ a) (x : α) : |max (-a) (m
 
 /-- The projection `x ↦ max (-a) (min a x)` has values in `[-a, a]`. -/
 theorem abs_max_neg_min_left_le {a : α} (ha : 0 ≤ a) (x : α) : |max (-a) (min a x)| ≤ a :=
-  min_comm a x ▸ abs_max_neg_min_right_le ha x
-
-/-- The projection `x ↦ max (-a) (min a x)` fixes the points of `[-a, a]`. -/
-theorem max_neg_min_left_eq_self {a x : α} (h : |x| ≤ a) : max (-a) (min a x) = x := by
-  rw [min_eq_right (abs_le.1 h).2, max_eq_right (abs_le.1 h).1]
+  (TauCeti.abs_max_min_le a x).trans_eq (abs_of_nonneg ha)
 
 /-- For all large `a` the projection to `[-a, a]` fixes a given point. -/
 theorem eventually_max_neg_min_left_eq_self (x : α) :
     ∀ᶠ a in Filter.atTop, max (-a) (min a x) = x :=
-  (Filter.eventually_ge_atTop |x|).mono fun _ => max_neg_min_left_eq_self
+  (Filter.eventually_ge_atTop |x|).mono fun _ => TauCeti.max_neg_min_eq_self_of_abs_le
 
 /-- **The error of the truncation:** if `|x| ≤ a + b` with `a, b ≥ 0`, then `x` and its projection
 to `[-a, a]` differ by at most `b`. -/

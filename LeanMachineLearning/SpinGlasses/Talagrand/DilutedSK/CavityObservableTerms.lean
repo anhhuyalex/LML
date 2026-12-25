@@ -212,7 +212,7 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
     Measure.ae_forall_pi_of_ae (P := fun x : ℝ => |x| ≤ 1) μ
       (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
   refine integral_congr_ae (ae_of_all _ fun τ => integral_congr_ae (hbox.mono fun y hy => ?_))
-  have hcl (i) : max (-1) (min 1 (y i)) = y i := max_neg_min_left_eq_self (hy i)
+  have hcl (i) : max (-1) (min 1 (y i)) = y i := TauCeti.max_neg_min_eq_self_of_abs_le (hy i)
   have ht (j : Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val ({a} : Finset ι)},
       Fin (glueDisorder (q + 1) {a} (fun _ => d) (fun I => (n I, d.2)) I.val).1) :
       (glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d)

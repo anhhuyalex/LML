@@ -123,12 +123,14 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     `tendsto_asymptoticallyLikely_iff_measureReal` connects the dependent probability spaces
     to filter convergence. The AMP continuity-set theorem uses these with Tau Ceti's
     `empiricalFiniteMeasure`, including empty populations.
-35. [ ] Duplicate clamp searches: pinned Tau Ceti has `abs_max_min_le`,
-    `abs_max_min_le_abs`, and `max_neg_min_eq_self_of_abs_le`. LML's
-    `abs_max_neg_min_left_le`, `abs_max_neg_min_right_le`, and `max_neg_min_left_eq_self`
-    duplicate the first and third (the right-oriented bound also needs `min_comm`).
-    Migrate all callers and the two blueprint chapters before deleting the old names.
-    This is a cross-section change with roughly 30 calls; coordinate with concurrent work.
+35. [x] Duplicate clamp searches: `max_neg_min_left_eq_self` repeated Tau Ceti's
+    `max_neg_min_eq_self_of_abs_le` and is removed. Kept: `abs_max_neg_min_left_le` and
+    `abs_max_neg_min_right_le` state the bound `a` for `0 ≤ a`, where Tau Ceti states `|a|`.
+38. [x] `abs_lassoGradient_le_of_amp` holds for a linear map between any two real inner product
+    spaces. Kept coordinates in `norm_sub_le_of_amp_of_lasso_minimizer`: the `ℓ¹` norm.
+39. [ ] The private `abs_div_le_one_and_mul_softThreshold` is the case `g = λ|·|` of Tau Ceti's
+    `inv_smul_sub_prox_mem_subdifferential`; a proximal map version of the two lasso theorems
+    would cover group and nuclear norms together with to-do 26.
 36. [x] The Gaussian field avoids null sets through Mathlib's `Measure.conv_absolutelyContinuous`.
     The one-dimensional field lemma in `AMPCompressedSensingLipschitz` now uses
     `absolutelyContinuous_map_add_mul_prod_gaussianReal` and accepts measurable sets.
