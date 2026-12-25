@@ -43,16 +43,6 @@ private lemma abs_apply_le_of_lipschitzWith (hφ : LipschitzWith L φ) (x : ℝ)
   rw [Real.dist_eq, Real.dist_eq, sub_zero] at h
   linarith [abs_sub_abs_le_abs_sub (φ x) (φ 0)]
 
-/-- A Lipschitz feature of a coordinate of a Gaussian vector has all moments. -/
-private lemma memLp_feature (hφ : LipschitzWith L φ) (S : Matrix A A ℝ) (a : A) {q : ℝ≥0∞}
-    (hq : q ≠ ∞) : MemLp (fun h : EuclideanSpace ℝ A => φ (h a)) q (multivariateGaussian 0 S) := by
-  have h : MemLp (fun h : EuclideanSpace ℝ A => h a) q (multivariateGaussian 0 S) :=
-    IsGaussian.memLp_dual _ (EuclideanSpace.proj a) q hq
-  refine ((h.norm.const_mul (L : ℝ)).add (memLp_const |φ 0|)).mono'
-    (hφ.continuous.comp_aestronglyMeasurable h.aestronglyMeasurable) (.of_forall fun x => ?_)
-  simp only [Pi.add_apply, Real.norm_eq_abs]
-  linarith [abs_apply_le_of_lipschitzWith hφ (x a)]
-
 /-- The eighth moment of a feature is at most `c (1 + variance⁴)`. -/
 private lemma exists_integral_feature_pow_eight_le (hφ : LipschitzWith L φ) :
     ∃ c : ℝ, 0 ≤ c ∧ ∀ S : Matrix A A ℝ, S.PosSemidef → ∀ a,
@@ -156,7 +146,7 @@ private lemma lintegral_next_diag_le (hφ : LipschitzWith L φ) {c : ℝ} (hc : 
     (p.biasVariance : ℝ) + p.weightVariance * K a b)
   have hi : Integrable (fun h : EuclideanSpace ℝ A => φ (h a) ^ 8) ν := by
     have h8 : MemLp (fun h : EuclideanSpace ℝ A => φ (h a)) 8 ν :=
-      memLp_feature hφ _ a (by simp)
+      hφ.memLp_comp_apply_multivariateGaussian _ a (by simp)
     have h := h8.integrable_norm_pow (p := 8) (by norm_num)
     simpa [ν, Even.pow_abs (show Even 8 by decide)] using h
   have hiπ : ∀ j : Fin (N), Integrable
@@ -255,7 +245,7 @@ private lemma memLp_and_integral_feature_mul_sub_pow_four_le (hφ : LipschitzWit
   set f : EuclideanSpace ℝ A → ℝ := fun h => φ (h a) * φ (h b) with hf
   have h8 : ∀ c, Integrable (fun h : EuclideanSpace ℝ A => φ (h c) ^ 8) ν := fun c => by
     have h8' : MemLp (fun h : EuclideanSpace ℝ A => φ (h c)) 8 ν :=
-      memLp_feature hφ _ c (by simp)
+      hφ.memLp_comp_apply_multivariateGaussian _ c (by simp)
     have h := h8'.integrable_norm_pow (p := 8) (by norm_num)
     simpa [Even.pow_abs (show Even 8 by decide)] using h
   have hfm : AEStronglyMeasurable f ν :=

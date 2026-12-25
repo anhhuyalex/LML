@@ -731,6 +731,5 @@ form now needs only an s-finite measure. Kept: the `ℝ≥0∞` form, which need
   the LML one from Tau Ceti's if it keeps its callers' constants.
 * To do: `DeepLinear.mixedLinearLaw` with one feature map is `featureLaw` with the identity activation
   (not covered by the rate, which needs `φ` bounded). A common law over an activation would serve both.
-* To do (no caller): apply the rate in `LinearReadoutPosterior` to state (8.5) for a deep prior.
-* Kept: bounded `φ`; the fourth moment at depth needs the covariance map Lipschitz on the range of
-  the random kernel, which for unbounded `φ` needs moment bounds on the kernel.
+* Done: (8.5) for a deep prior with a rate (`Renormalization/DeepReadoutPosterior`).
+* Done: unbounded `φ` (Lipschitz), from moment bounds on the kernel diagonals.

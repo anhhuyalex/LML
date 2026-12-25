@@ -1795,6 +1795,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Weight
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightFlowRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightLaw
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ZeroTemperature
+public import LeanMachineLearning.Optimization.Renormalization.DeepReadoutPosterior
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import LeanMachineLearning.Optimization.Renormalization.Expectation
 public import LeanMachineLearning.Optimization.Renormalization.FeatureKernelConcentration
