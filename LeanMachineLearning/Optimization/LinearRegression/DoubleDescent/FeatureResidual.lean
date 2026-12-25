@@ -42,32 +42,6 @@ local notation "bias[" θ ", " X ", " S "]" =>
     ((Matrix.of S * (((Matrix.of X * Matrix.of S)ᵀ * (Matrix.of X * Matrix.of S))⁻¹ *
       (Matrix.of X * Matrix.of S)ᵀ)) * Matrix.of X - 1) *ᵥ θ
 
-/-- The variance trace of least squares on `X S` has the law of `tr (Gᵀ G)⁻¹`, whatever the law of
-the features. -/
-private lemma measure_variance_le {m n n₀ : ℕ} {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
-    [IsProbabilityMeasure μ] {S : Ω → Fin n₀ → Fin n → ℝ} (hSm : Measurable S)
-    (hS : ∀ᵐ ω ∂μ, IsUnit ((Matrix.of (S ω))ᵀ * Matrix.of (S ω)).det) {B : Set ℝ}
-    (hB : MeasurableSet B) :
-    (γ[m, n₀].prod μ)
-        {x | (((Matrix.of x.1 * Matrix.of (S x.2))ᵀ * (Matrix.of x.1 * Matrix.of (S x.2)))⁻¹ *
-          ((Matrix.of (S x.2))ᵀ * Matrix.of (S x.2))).trace ∈ B} ≤
-      γ[m, n] {G | ((Matrix.of G)ᵀ * Matrix.of G)⁻¹.trace ∈ B} := by
-  set E : Set (Ω × (Fin m → Fin n₀ → ℝ)) :=
-    {z | (((Matrix.of z.2 * Matrix.of (S z.1))ᵀ * (Matrix.of z.2 * Matrix.of (S z.1)))⁻¹ *
-      ((Matrix.of (S z.1))ᵀ * Matrix.of (S z.1))).trace ∈ B} with hE
-  have hmE : MeasurableSet E := by
-    have hX : Measurable fun z : Ω × (Fin m → Fin n₀ → ℝ) => Matrix.of z.2 :=
-      measurable_snd.matrix_of
-    have hF : Measurable fun z : Ω × (Fin m → Fin n₀ → ℝ) => Matrix.of (S z.1) :=
-      (hSm.comp measurable_fst).matrix_of
-    have hZ := hX.matrix_mul hF
-    exact ((TauCeti.measurable_matrix_inv.comp (hZ.matrix_transpose.matrix_mul hZ)).matrix_mul
-      (hF.matrix_transpose.matrix_mul hF)).matrix_trace hB
-  refine le_trans (measure_prod_swap_le γ[m, n₀] μ E) ?_
-  refine measure_prod_le_of_ae_section_le μ γ[m, n₀] hmE ?_
-  filter_upwards [hS] with ω hω
-  exact (measure_trace_inv_gram_mul_gram_mem (Matrix.of (S ω)) hω hB).le
-
 /-- **Ridgeless regression on random features of any law.** Let the target `θ` and the features `S`
 have any joint law, independent of the Gaussian data. With `n → ∞`, `n / m → δ < 1` and the squared
 distance from `θ` to the column space of `S` converging in probability to `a`, the risk converges in
@@ -109,7 +83,7 @@ theorem tendsto_measure_risk_deviation_of_residual {mm nn n0 : ℕ → ℕ} {δ 
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (tendsto_measure_trace_inv_gram_deviation hδ1 hn hnm hmm hδ hε)
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-  exact measure_variance_le (μ k) (hSm k) (hS k) (B := {y | ε ≤ |y - δ / (1 - δ)|})
+  exact measure_variance_trace_le (μ k) (hSm k) (hS k) (B := {y | ε ≤ |y - δ / (1 - δ)|})
     (measurableSet_le measurable_const (by fun_prop))
 
 end LinearRegression.DoubleDescent

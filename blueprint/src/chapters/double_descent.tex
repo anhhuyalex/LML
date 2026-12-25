@@ -1845,7 +1845,8 @@ If $|A-a_0|<\varepsilon/2$ and $|B-b_0|<\varepsilon/(2(|\sigma|+1))$, then $|R-(
 
 \begin{theorem}[Feature bottleneck, jointly over the data and the features]\label{thm:dd:featureJoint}
   \uses{thm:dd:featureVarianceProb, thm:dd:featureBiasProb, thm:dd:traceConcentration, thm:dd:projectorProbability}
-  \lean{LinearRegression.DoubleDescent.measure_featureVariance_joint_le,
+  \lean{LinearRegression.DoubleDescent.measure_variance_trace_le,
+        LinearRegression.DoubleDescent.measure_featureVariance_joint_le,
         LinearRegression.DoubleDescent.tendsto_measure_featureVariance_deviation,
         LinearRegression.DoubleDescent.tendsto_measure_featureBias_deviation,
         MeasureTheory.measure_prod_swap_le}

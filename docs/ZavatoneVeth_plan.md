@@ -966,8 +966,8 @@ surjective reparametrisation, the ridge-to-projector limit. To do:
   `tendsto_measure_bias_deviation_of_residual`, moved to `FeatureBottleneckLimits`.)
 * `measure_featureBias_joint_le` is the case `a` fixed of the private `measure_bias_sandwich_le`
   up to two tolerances; kept, as it is public and cited by the blueprint.
-* `tendsto_measure_featureVariance_deviation` is the Gaussian case of the private
-  `measure_variance_le` argument; state the variance limit for any feature law and derive it.
+* (Done: the variance bound for any feature law is `measure_variance_trace_le`, and
+  `measure_featureVariance_joint_le` is now its Gaussian case.)
 * The `local notation` for Gaussian matrix laws `γ[a, b]`, `Γ[n, L]` is repeated in four files; a shared
   scoped notation would be a thin wrapper, so it is kept local.
 

@@ -659,11 +659,39 @@ theorem tendsto_measure_featureBias_deviation {mm nn n0 : ℕ → ℕ} {δ γ r 
     ((1 - (nn k : ℝ) / (n0 k : ℝ)) * (θ k ⬝ᵥ θ k)) ((1 - δ / γ) * r)
   linarith
 
+/-- **The variance trace for features of any law.** The trace `tr ((Zᵀ Z)⁻¹ Sᵀ S)`, `Z = X S`,
+with `X` Gaussian and `S` independent of full column rank, falls in a measurable set no more often
+than `tr (Gᵀ G)⁻¹` for an `m × n` Gaussian matrix `G`. -/
+theorem measure_variance_trace_le {m n n₀ : ℕ} {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] {S : Ω → Fin n₀ → Fin n → ℝ} (hSm : Measurable S)
+    (hS : ∀ᵐ ω ∂μ, IsUnit ((Matrix.of (S ω))ᵀ * Matrix.of (S ω)).det) {B : Set ℝ}
+    (hB : MeasurableSet B) :
+    ((Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1).prod μ)
+        {x | (((Matrix.of x.1 * Matrix.of (S x.2))ᵀ * (Matrix.of x.1 * Matrix.of (S x.2)))⁻¹ *
+          ((Matrix.of (S x.2))ᵀ * Matrix.of (S x.2))).trace ∈ B} ≤
+      (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n => gaussianReal 0 1)
+        {G | ((Matrix.of G)ᵀ * Matrix.of G)⁻¹.trace ∈ B} := by
+  set E : Set (Ω × (Fin m → Fin n₀ → ℝ)) :=
+    {z | (((Matrix.of z.2 * Matrix.of (S z.1))ᵀ * (Matrix.of z.2 * Matrix.of (S z.1)))⁻¹ *
+      ((Matrix.of (S z.1))ᵀ * Matrix.of (S z.1))).trace ∈ B} with hE
+  have hmE : MeasurableSet E := by
+    have hX : Measurable fun z : Ω × (Fin m → Fin n₀ → ℝ) => Matrix.of z.2 :=
+      measurable_snd.matrix_of
+    have hF : Measurable fun z : Ω × (Fin m → Fin n₀ → ℝ) => Matrix.of (S z.1) :=
+      (hSm.comp measurable_fst).matrix_of
+    have hZ := hX.matrix_mul hF
+    exact ((TauCeti.measurable_matrix_inv.comp (hZ.matrix_transpose.matrix_mul hZ)).matrix_mul
+      (hF.matrix_transpose.matrix_mul hF)).matrix_trace hB
+  refine le_trans (measure_prod_swap_le (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1) μ E) ?_
+  refine measure_prod_le_of_ae_section_le μ (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1) hmE ?_
+  filter_upwards [hS] with ω hω
+  exact (measure_trace_inv_gram_mul_gram_mem (Matrix.of (S ω)) hω hB).le
+
 /-- **Joint variance bound in the feature-bottleneck regime.** For `X` an `m × n₀` and an
 independent `S` an `n₀ × n` Gaussian matrix with `n ≤ n₀`, the variance trace
 `Tr ((Zᵀ Z)⁻¹ Sᵀ S)`, `Z = X S`, falls in a measurable set `B` except with at most the probability
 that `Tr ((Gᵀ G)⁻¹) ∉ B` for `G` an `m × n` Gaussian matrix: for almost every `S` this is
-`measure_trace_inv_gram_mul_gram_mem`. -/
+`measure_variance_trace_le`. -/
 theorem measure_featureVariance_joint_le {m n n₀ : ℕ} (hnn₀ : n ≤ n₀) {B : Set ℝ}
     (hB : MeasurableSet B) :
     ((Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1).prod
@@ -672,24 +700,7 @@ theorem measure_featureVariance_joint_le {m n n₀ : ℕ} (hnn₀ : n ≤ n₀) 
           ((Matrix.of x.2)ᵀ * Matrix.of x.2)).trace ∈ B} ≤
       (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n => gaussianReal 0 1)
         {G | ((Matrix.of G)ᵀ * Matrix.of G)⁻¹.trace ∈ B} := by
-  set μX := Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1 with hμX
-  set μS := Measure.pi fun _ : Fin n₀ => Measure.pi fun _ : Fin n => gaussianReal 0 1 with hμS
-  have hX1 : IsProbabilityMeasure μX := by rw [hμX]; infer_instance
-  have hS1 : IsProbabilityMeasure μS := by rw [hμS]; infer_instance
-  set E : Set ((Fin n₀ → Fin n → ℝ) × (Fin m → Fin n₀ → ℝ)) :=
-    {z | (((Matrix.of z.2 * Matrix.of z.1)ᵀ * (Matrix.of z.2 * Matrix.of z.1))⁻¹ *
-      ((Matrix.of z.1)ᵀ * Matrix.of z.1)).trace ∈ B} with hE
-  have hmE : MeasurableSet E := by
-    have hm : Measurable fun z : (Fin n₀ → Fin n → ℝ) × (Fin m → Fin n₀ → ℝ) =>
-        (((Matrix.of z.2 * Matrix.of z.1)ᵀ * (Matrix.of z.2 * Matrix.of z.1))⁻¹ *
-          ((Matrix.of z.1)ᵀ * Matrix.of z.1)).trace :=
-      Measurable.matrix_trace (by fun_prop)
-    exact hm hB
-  refine le_trans (measure_prod_swap_le μX μS E) ?_
-  refine measure_prod_le_of_ae_section_le μS μX hmE ?_
-  filter_upwards [ae_isUnit_det_gram_gaussianMatrix n n₀ hnn₀] with S hS
-  refine le_of_eq ?_
-  exact measure_trace_inv_gram_mul_gram_mem (Matrix.of S) hS hB
+  exact measure_variance_trace_le _ measurable_id (ae_isUnit_det_gram_gaussianMatrix n n₀ hnn₀) hB
 
 /-- **Variance of the feature-bottleneck estimator converges in probability (joint over `X`, `S`).**
 For `X_k`, `S_k` independent Gaussian, `1 ≤ n_k ≤ min {m_k, n₀_k}`, `m_k → ∞`, `n_k / m_k → δ < 1`:
