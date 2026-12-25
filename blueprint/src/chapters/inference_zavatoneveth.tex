@@ -3632,6 +3632,31 @@ remainder would need a third moment. With $\mu_\ell=1-\alpha_\ell\int(\xi/(\xi+\
 the last limit is $\alpha_\ell(1-\mu_\ell)\to m_2/m_1^2$, the coefficient of the width terms in
 (G.180).
 
+\begin{theorem}[(G.179) with a remainder]
+\label{thm:zv:largeLoadRate}
+\uses{thm:zv:largeLoad}
+\lean{abs_mul_integral_sq_sub_div_le_of_ridgeless_selfConsistent}
+\leanok
+\litsource{Zavatone-Veth, thesis, (G.179); no source found for this remainder}
+If moreover $m_3=\int\xi^3<\infty$ and $\alpha\int\frac{\xi}{\xi+\kappa}=1$, then
+\[\Big|\alpha\int\Big(\frac{\xi}{\xi+\kappa}\Big)^2-\frac{m_2}{m_1^2\,\alpha}\Big|
+  \le2\Big(m_3+\frac{m_2^2}{m_1}\Big)\frac{\alpha}{\kappa^3}.\]
+Since $\kappa\sim\alpha m_1$, the right side is $O(\alpha^{-2})$, so
+$\mu=1-m_2/(m_1^2\alpha)+O(\alpha^{-2})$.
+\end{theorem}
+\begin{proof}
+\leanok
+Let $e=\int\xi^2/(\xi+\kappa)\le m_2/\kappa$. Then
+\begin{align*}
+\kappa&=\alpha(m_1-e)&&\text{(the self-consistent equation)}\\
+\Big|\kappa^2\int\Big(\tfrac{\xi}{\xi+\kappa}\Big)^2-m_2\Big|&\le\frac{2m_3}{\kappa}
+  &&\Big(\xi^2-\tfrac{\kappa^2\xi^2}{(\xi+\kappa)^2}
+    =\tfrac{\xi^3(\xi+2\kappa)}{(\xi+\kappa)^2}\le\tfrac{2\xi^3}{\kappa}\Big)\\
+\Big|m_2-\frac{m_2}{m_1^2}(m_1-e)^2\Big|&\le\frac{2m_2^2}{m_1\kappa}&&(0\le e\le m_1),
+\end{align*}
+and multiply by $\alpha/\kappa^2$.
+\end{proof}
+
 \begin{remark}[Typo in (G.176): minor]
 \label{rem:zv:errorWidthFactor}
 The $1/\alpha_\ell$ term of (G.176) has $\mathbb E[\tilde\sigma_\ell]$ in the numerator; it must

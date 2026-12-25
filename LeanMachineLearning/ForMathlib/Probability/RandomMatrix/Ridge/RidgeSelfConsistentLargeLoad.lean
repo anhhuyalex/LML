@@ -26,6 +26,7 @@ Zavatone-Veth, *Statistical mechanics of Bayesian inference and learning in neur
 * `tendsto_sq_mul_integral_of_ridgeless_selfConsistent`: `α² ∫ (s / (κ + s))² → m₂ / m₁²`
   (G.179).
 * `abs_sub_add_div_le_of_ridgeless_selfConsistent`: `|κ - α m₁ + m₂ / m₁| ≤ α m₃ / κ²`.
+* `abs_mul_integral_sq_sub_div_le_of_ridgeless_selfConsistent`: (G.179) with a remainder.
 -/
 
 public section
@@ -252,4 +253,77 @@ theorem abs_sub_add_div_le_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] ξ) (
     exact abs_sub_le_iff.2 ⟨by linarith [mul_nonneg hm.le hE0], by linarith [mul_nonneg hm₂0 hD0]⟩
   rw [hrem, abs_div, abs_neg, abs_of_pos (mul_pos hm hmD), div_le_iff₀ (mul_pos hm hmD), ← hid]
   refine hnum.trans_eq ?_
+  field_simp
+
+/-- The second moment of `ξ / (ξ + K)` is `m₂ / K²` up to `2 m₃ / K³`. -/
+private lemma abs_sq_mul_integral_sq_div_sub_le (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ)
+    (h2 : Integrable (fun x => ξ x ^ 2) μ) (h3 : Integrable (fun x => ξ x ^ 3) μ) {K : ℝ}
+    (hK : 0 < K) :
+    |K ^ 2 * ∫ x, (ξ x / (ξ x + K)) ^ 2 ∂μ - ∫ x, ξ x ^ 2 ∂μ|
+      ≤ 2 * (∫ x, ξ x ^ 3 ∂μ) / K := by
+  have hm : AEStronglyMeasurable (fun x => (ξ x / (ξ x + K)) ^ 2) μ :=
+    ((h1.aemeasurable.div (h1.aemeasurable.add_const K)).pow_const 2).aestronglyMeasurable
+  have hpt : ∀ᵐ x ∂μ, 0 ≤ ξ x ^ 2 - K ^ 2 * (ξ x / (ξ x + K)) ^ 2 ∧
+      ξ x ^ 2 - K ^ 2 * (ξ x / (ξ x + K)) ^ 2 ≤ 2 / K * ξ x ^ 3 := hξ.mono fun x hx => by
+    have hx0 : (0 : ℝ) ≤ ξ x := hx
+    have hpos := add_pos_of_nonneg_of_pos hx0 hK
+    have e : ξ x ^ 2 - K ^ 2 * (ξ x / (ξ x + K)) ^ 2
+        = ξ x ^ 3 * (ξ x + 2 * K) / (ξ x + K) ^ 2 := by
+      field_simp
+      ring
+    rw [e, div_mul_eq_mul_div, div_le_div_iff₀ (pow_pos hpos 2) hK]
+    refine ⟨by positivity, ?_⟩
+    have h := mul_le_mul_of_nonneg_left (show (ξ x + 2 * K) * K ≤ 2 * (ξ x + K) ^ 2 by
+      nlinarith [mul_nonneg hx0 hK.le, sq_nonneg (ξ x)]) (pow_nonneg hx0 3)
+    linear_combination h
+  have hi : Integrable (fun x => K ^ 2 * (ξ x / (ξ x + K)) ^ 2) μ := by
+    refine h2.mono' (hm.const_mul _) (hpt.mono fun x hx => ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    linarith [hx.1]
+  rw [← integral_const_mul, abs_sub_comm, ← integral_sub h2 hi,
+    abs_of_nonneg (integral_nonneg_of_ae (hpt.mono fun x hx => hx.1)), mul_div_right_comm,
+    ← integral_const_mul]
+  exact integral_mono_ae (h2.sub hi) (h3.const_mul _) (hpt.mono fun x hx => hx.2)
+
+/-- **(G.179) with a remainder**: `|α ∫ (ξ / (ξ + κ))² - (m₂ / m₁²) / α|` is at most
+`2 (m₃ + m₂² / m₁) α / κ³`, which is `O(α⁻²)` since `κ ∼ α m₁`. -/
+theorem abs_mul_integral_sq_sub_div_le_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] ξ)
+    (h1 : Integrable ξ μ) (h2 : Integrable (fun x => ξ x ^ 2) μ)
+    (h3 : Integrable (fun x => ξ x ^ 3) μ) (hm : 0 < ∫ x, ξ x ∂μ) {a K : ℝ} (hK : 0 < K)
+    (h : a * ∫ x, ξ x / (ξ x + K) ∂μ = 1) :
+    |a * ∫ x, (ξ x / (ξ x + K)) ^ 2 ∂μ - (∫ x, ξ x ^ 2 ∂μ) / (∫ x, ξ x ∂μ) ^ 2 / a|
+      ≤ 2 * ((∫ x, ξ x ^ 3 ∂μ) + (∫ x, ξ x ^ 2 ∂μ) ^ 2 / ∫ x, ξ x ∂μ) * a / K ^ 3 := by
+  set m₁ := ∫ x, ξ x ∂μ with hm₁
+  set m₂ := ∫ x, ξ x ^ 2 ∂μ with hm₂
+  set m₃ := ∫ x, ξ x ^ 3 ∂μ with hm₃
+  set B := ∫ x, (ξ x / (ξ x + K)) ^ 2 ∂μ with hB
+  set e := ∫ x, ξ x ^ 2 / (ξ x + K) ∂μ with he
+  obtain ⟨he0, he1⟩ : e ∈ Set.Icc 0 (m₂ / K) := integral_pow_div_add_mem hξ 1 h2 hK
+  have ha : 0 < a := pos_of_mul_pos_left (h ▸ one_pos) <| integral_nonneg_of_ae <|
+    hξ.mono fun x hx => div_nonneg hx (add_pos_of_nonneg_of_pos hx hK).le
+  have hKa : K = a * (m₁ - e) := by
+    rw [← show K / a = m₁ - e from div_eq_sub_integral hξ h1 hK h, mul_div_cancel₀ _ ha.ne']
+  have hme : e ≤ m₁ := by
+    have : 0 < m₁ - e := pos_of_mul_pos_right (hKa ▸ hK) ha.le
+    linarith
+  have hδ := abs_sq_mul_integral_sq_div_sub_le hξ h1 h2 h3 hK
+  rw [← hm₂, ← hm₃, ← hB] at hδ
+  have hnum : |K ^ 2 * B - m₂ / m₁ ^ 2 * (m₁ - e) ^ 2| ≤ 2 * (m₃ + m₂ ^ 2 / m₁) / K := by
+    have hm₂0 : 0 ≤ m₂ := integral_nonneg fun x => sq_nonneg _
+    have hcor : |m₂ - m₂ / m₁ ^ 2 * (m₁ - e) ^ 2| ≤ 2 * (m₂ ^ 2 / m₁) / K := by
+      have e1 : m₂ - m₂ / m₁ ^ 2 * (m₁ - e) ^ 2 = m₂ / m₁ ^ 2 * (e * (2 * m₁ - e)) := by
+        field_simp
+        ring
+      have h2m : 0 ≤ 2 * m₁ - e := by linarith
+      rw [e1, abs_of_nonneg (mul_nonneg (by positivity) (mul_nonneg he0 h2m))]
+      refine (mul_le_mul_of_nonneg_left (mul_le_mul he1 (by linarith : 2 * m₁ - e ≤ 2 * m₁)
+        h2m (div_nonneg hm₂0 hK.le)) (by positivity)).trans_eq ?_
+      field_simp
+    refine (abs_sub_le _ m₂ _).trans ((add_le_add hδ hcor).trans_eq (by ring))
+  have e2 : a * B - m₂ / m₁ ^ 2 / a = (K ^ 2 * B - m₂ / m₁ ^ 2 * (m₁ - e) ^ 2) * (a / K ^ 2) := by
+    have : m₁ - e ≠ 0 := right_ne_zero_of_mul (hKa ▸ hK.ne')
+    rw [hKa]
+    field_simp
+  rw [e2, abs_mul, abs_of_nonneg (div_nonneg ha.le (sq_nonneg K))]
+  refine (mul_le_mul_of_nonneg_right hnum (div_nonneg ha.le (sq_nonneg K))).trans_eq ?_
   field_simp
