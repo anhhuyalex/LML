@@ -31,7 +31,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Matrix
 open Matrix (normalizedGram)
-open scoped NNReal
+open scoped NNReal ENNReal
 
 namespace NeuralNetwork
 
@@ -39,7 +39,7 @@ variable {A : Type*}
 
 /-- The law of the post-activations of layer `ℓ` of a fully connected network on the batch `D`;
 layer `0` is the input. -/
-noncomputable def featureLaw (φ : ℝ → ℝ) (p : InitHyperparams) (n : ℕ → ℕ)
+@[expose] noncomputable def featureLaw (φ : ℝ → ℝ) (p : InitHyperparams) (n : ℕ → ℕ)
     (D : A → Fin (n 0) → ℝ) : (ℓ : ℕ) → Measure (A → Fin (n ℓ) → ℝ)
   | 0 => .dirac D
   | ℓ + 1 => ((featureLaw φ p n D ℓ).prod
@@ -64,7 +64,7 @@ theorem isProbabilityMeasure_featureLaw (hφ : Measurable φ) (ℓ : ℕ) :
       (measurable_featureLayer n hφ ℓ).aemeasurable).2 inferInstance
 
 /-- The covariance of a unit of the next layer, given the kernel `K` of the current one. -/
-private lemma posSemidef_bias_add_weight {K : Matrix A A ℝ} (hK : K.PosSemidef) :
+theorem posSemidef_bias_add_weight {K : Matrix A A ℝ} (hK : K.PosSemidef) :
     (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * K a b).PosSemidef := by
   have h1 : (Matrix.of fun _ _ : A => (1 : ℝ)).PosSemidef := by
     have h := posSemidef_vecMulVec_self_star (fun _ : A => (1 : ℝ))
@@ -131,6 +131,35 @@ theorem integral_featureLaw_succ (hφ : Measurable φ) (ℓ : ℕ)
       (measurable_id.prodMk measurable_const)
   exact (integral_map hmap.aemeasurable (hg.comp hu).aestronglyMeasurable).symm
 
+/-- The conditional law of a layer for lower integrals, with no boundedness condition. -/
+theorem lintegral_featureLaw_succ (hφ : Measurable φ) (ℓ : ℕ)
+    {g : (A → Fin (n (ℓ + 1)) → ℝ) → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ z, g z ∂featureLaw φ p n D (ℓ + 1)
+      = ∫⁻ x, ∫⁻ u, g (fun a j => φ (u j a))
+          ∂(Measure.pi fun _ : Fin (n (ℓ + 1)) => multivariateGaussian 0 (Matrix.of fun a b =>
+            (p.biasVariance : ℝ) + p.weightVariance * normalizedGram x a b))
+          ∂featureLaw φ p n D ℓ := by
+  have hm := measurable_featureLayer (A := A) n hφ ℓ
+  have hgm : AEMeasurable (fun q => g fun a j =>
+      φ ((DenseLayer.ofParams q.2).preactivation (q.1 a) j)) ((featureLaw φ p n D ℓ).prod
+        (layerGaussianInit p (Fin (n ℓ)) (Fin (n (ℓ + 1))))) := (hg.comp hm).aemeasurable
+  rw [featureLaw, lintegral_map hg hm]
+  refine (lintegral_prod _ hgm).trans ?_
+  refine lintegral_congr fun x => ?_
+  have hu : Measurable fun u : Fin (n (ℓ + 1)) → EuclideanSpace ℝ A =>
+      fun (a : A) j => φ (u j a) := by fun_prop
+  have h := map_preactivation_batch_layerGaussianInit (κ := Fin (n (ℓ + 1))) p x
+  have e : (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * normalizedGram x a b)
+      = fun a b => (p.biasVariance : ℝ) + p.weightVariance * normalizedGram x a b := rfl
+  rw [e, ← h]
+  have hmap : Measurable fun (q : LayerParams (Fin (n ℓ)) (Fin (n (ℓ + 1)))) j =>
+      WithLp.toLp 2 fun a => (DenseLayer.ofParams q).preactivation (x a) j := by
+    refine Measurable.of_eval fun j => (WithLp.measurable_toLp 2 (A → ℝ)).comp
+      (Measurable.of_eval fun a => (measurable_pi_apply j).comp ?_)
+    exact DenseLayer.measurable_preactivation.comp
+      (measurable_id.prodMk measurable_const)
+  exact (lintegral_map (hg.comp hu) hmap).symm
+
 omit [Fintype A] [DecidableEq A] in
 /-- The fluctuation of an empirical kernel of bounded independent units around its mean. -/
 private lemma integral_average_sub_pow_four_le (hφ : Measurable φ) {B : ℝ} (h0 : ∀ x, |φ x| ≤ B)
@@ -138,49 +167,27 @@ private lemma integral_average_sub_pow_four_le (hφ : Measurable φ) {B : ℝ} (
     ∫ u, ((∑ j : Fin N, φ (u j a) * φ (u j b)) / (N : ℝ) - ∫ h, φ (h a) * φ (h b) ∂ν) ^ 4
         ∂(Measure.pi fun _ : Fin N => ν)
       ≤ 64 * (2 * B ^ 2) ^ 4 / (N : ℝ) ^ 2 := by
-  have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
   have hB : 0 ≤ B := (abs_nonneg _).trans (h0 0)
   set f : EuclideanSpace ℝ A → ℝ := fun h => φ (h a) * φ (h b) with hf
   have hfm : Measurable f := by fun_prop
   have hfb : ∀ h, |f h| ≤ B ^ 2 := fun h => by
     rw [hf, abs_mul, sq]
     exact mul_le_mul (h0 _) (h0 _) (abs_nonneg _) hB
-  have hfi : Integrable f ν :=
+  have hfL : MemLp f 4 ν :=
     .of_bound hfm.aestronglyMeasurable (B ^ 2) (.of_forall fun h => by simpa using hfb h)
-  set F := ∫ h, f h ∂ν with hF
-  have hFb : |F| ≤ B ^ 2 := by
+  have hFb : |∫ h, f h ∂ν| ≤ B ^ 2 := by
     have := norm_integral_le_of_norm_le_const (μ := ν) (C := B ^ 2) (f := f)
       (.of_forall fun h => by simpa using hfb h)
     simpa using this
-  have hcb : ∀ h, |f h - F| ≤ 2 * B ^ 2 := fun h =>
-    (abs_sub _ _).trans (by linarith [hfb h])
-  set X : Fin N → (Fin N → EuclideanSpace ℝ A) → ℝ := fun j u => f (u j) - F with hX
-  have hXm : ∀ j, Measurable (X j) := fun j => (hfm.comp (measurable_pi_apply j)).sub_const F
-  have hind : iIndepFun X (Measure.pi fun _ : Fin N => ν) :=
-    iIndepFun_pi fun _ => (hfm.sub_const F).aemeasurable
-  have hmean : ∀ j, ∫ u, X j u ∂(Measure.pi fun _ : Fin N => ν) = 0 := fun j => by
-    rw [hX, integral_comp_eval (μ := fun _ : Fin N => ν) (i := j)
-      (f := fun h => f h - F) (hfm.sub_const F).aestronglyMeasurable,
-      integral_sub hfi (integrable_const F), integral_const, ← hF]
-    simp
-  have h := (integral_norm_average_pow_le (k := 2) two_ne_zero hind hmean
-    (M := (2 * B ^ 2) ^ 4)
-    (fun j => .of_bound (hXm j).aestronglyMeasurable (2 * B ^ 2) (.of_forall fun u => hcb _))
-    (fun j => by
-      refine (integral_mono_of_nonneg (.of_forall fun u => by positivity) (integrable_const _)
-        (.of_forall fun u => pow_le_pow_left₀ (norm_nonneg _) (hcb (u j)) 4)).trans ?_
-      simp)).2
-  refine (le_of_eq (integral_congr_ae (.of_forall fun u => ?_))).trans (h.trans_eq ?_)
-  · have hN' : (N : ℝ) ≠ 0 := by positivity
-    have e : (N : ℝ)⁻¹ * ∑ j, (f (u j) - F) = (∑ j, f (u j)) / N - F := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        nsmul_eq_mul]
-      field_simp
-    simp only [hX, smul_eq_mul, Fintype.card_fin, Real.norm_eq_abs, e,
-      Even.pow_abs (show Even (2 * 2) by decide)]
-    rfl
-  · rw [Fintype.card_fin]
-    norm_num
+  have h4 : ∫ h, (f h - ∫ x, f x ∂ν) ^ 4 ∂ν ≤ (2 * B ^ 2) ^ 4 := by
+    refine (integral_mono_of_nonneg
+      (.of_forall fun h => Even.pow_nonneg (by decide) _) (integrable_const _)
+      (.of_forall fun h => ?_)).trans_eq (by rw [integral_const, probReal_univ, one_smul])
+    dsimp only
+    rw [← Even.pow_abs (show Even 4 by decide)]
+    exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (by linarith [hfb h])) 4
+  exact (integral_iid_average_sub_pow_four_le hfL hN).trans
+    (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left h4 (by norm_num)) (sq_nonneg _))
 
 omit [Fintype A] [DecidableEq A] in
 /-- The kernel error of a layer is integrable: the features are bounded past the input. -/
