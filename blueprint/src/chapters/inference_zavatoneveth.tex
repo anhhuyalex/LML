@@ -1863,6 +1863,23 @@ Apply Theorem~\ref{thm:gfConvexLimit} to $-f(\Gamma\,\cdot\,)$.
 Theorem~\ref{thm:zv:poissonFlowLimit} assumes the existence of a solution which stays away from the
 boundary of the domain. Both assumptions can be removed when the priors form a barrier.
 
+\begin{lemma}[Forward existence from a compact a priori bound]
+\label{lem:zv:odeForwardCompact}
+\lean{exists_forall_nonneg_hasDerivAt_of_isCompact}
+\leanok
+Let $F$ be locally Lipschitz on an open subset $D$ of a Banach space, $K\subseteq D$ compact and
+$w_0\in D$, such that every solution of $\dot w=F(w)$ on $[0,t]$ from $w_0$ in $D$ has $w(t)\in K$.
+Then there is a solution from $w_0$ on $[0,\infty)$, and it stays in $K$.
+\end{lemma}
+\begin{proof}
+\leanok
+The maximal solution stays in $K$ for nonnegative times, and a maximal solution which stays in a
+compact subset of the domain exists for all forward times (Tau Ceti).
+\end{proof}
+
+\litsource{The classical escape lemma for ordinary differential equations; the maximal solution and
+its escape from compact sets are formalized in Tau Ceti.}
+
 \begin{lemma}[Global existence of gradient flows on open domains]
 \label{lem:zv:gradientFlowExistence}
 \lean{ConvexOpt.exists_forwardGFTrajectory_of_isCompact}
@@ -1874,13 +1891,13 @@ solution on $[0,\infty)$ with $w(t)\in K$.
 \end{lemma}
 \begin{proof}
 \leanok
-Take the maximal solution. Its derivative lies in $V$, so it stays in $w_0+V$, and $f$ does not
-increase along it, so it stays in $K$. A maximal solution which stays in a compact subset of the
-domain exists for all forward times (Tau Ceti).
+\uses{lem:zv:odeForwardCompact}
+The derivative of a solution lies in $V$, so it stays in $w_0+V$, and $f$ does not increase along it,
+so it stays in $K$. Apply Lemma~\ref{lem:zv:odeForwardCompact}.
 \end{proof}
 
-\litsource{No source found in this generality; it is the standard escape lemma for ordinary
-differential equations applied to a sublevel set.}
+\litsource{No source found in this form; it is the standard escape lemma applied to a sublevel
+set.}
 
 \begin{lemma}[Functions of a linear image]
 \label{lem:zv:gradientOrthogonalKer}

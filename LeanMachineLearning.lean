@@ -213,6 +213,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.Ring.ShiftedResolve
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.TruncatedNorm
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 public import LeanMachineLearning.ForMathlib.Analysis.ODE.AdditiveForcing
+public import LeanMachineLearning.ForMathlib.Analysis.ODE.ForwardExistenceOfCompact
 public import LeanMachineLearning.ForMathlib.Analysis.Optimization.MoreauEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Optimization.ProximalGradient
 public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
