@@ -790,9 +790,11 @@ Octo, LeanExplore and grep.
   conditional Jensen would give it); no caller.
 * To do: the expansion at zero target takes a real observable; a Hilbert space valued one should
   work with the same proof.
-* To do: the squared norm of a `d` dimensional Gaussian has small ball exponent `d / 2`.
-* To do (not ours): `NTK.gaussianReal_Icc_bound` duplicates Tau Ceti `gaussianReal_Icc_neg_le`.
-* To do: derive `scalarCurvatureOfJet_sum_vecMulVec` by contracting `riemannOfJet_sum_vecMulVec`.
+* Done: `measureReal_pi_gaussianReal_sum_sq_le_le_prod` (exponent `d / 2`, over the general box bound
+  `measureReal_pi_setOf_sum_le_le_prod`). Kept: product coordinates; no caller for a general covariance.
+* Resolved: `NTK.gaussianReal_Icc_bound` is no longer in the merged tree.
+* Done: `scalarCurvatureOfJet_sum_vecMulVec` is the contraction of `riemannOfJet_sum_vecMulVec`,
+  and now holds for every symmetric metric (the weights `a` are gone).
 
 ## Chapter 15: global existence of the preconditioned circuit (done)
 
