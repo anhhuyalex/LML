@@ -193,6 +193,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
+public import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.LogDetPencil
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.TwoPositiveNorm
@@ -367,6 +368,7 @@ public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.G
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.MapSequence
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.AMPFixedPoint
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.AntiperiodicMomenta
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductCentering
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
@@ -380,6 +382,8 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DampedStabilit
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.EquicorrelationLimit
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionPairState
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionRow
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjectorRow
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder

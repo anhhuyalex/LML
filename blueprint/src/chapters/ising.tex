@@ -226,6 +226,91 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   $ab(abw) = 0$, while $aa'$, $bb'$ and $b'a'$ kill $w$.
 \end{proof}
 
+\begin{lemma}[Sums over a pair of dual families] \label{lem:ising_dual_families}
+  \lean{LinearMap.sum_apply_single_eq_sum_apply_of_dual}
+  \leanok
+  If $\sum_k u_k(i) v_k(j) = \delta_{ij}$ and $B$ is bilinear, then
+  $\sum_j B(e_j, s_j) = \sum_k B\big(v_k, \sum_i u_k(i)\, s_i\big)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Expand $v_k$ in the standard basis and use the hypothesis.
+\end{proof}
+
+\begin{theorem}[The antiperiodic nearest-neighbour sum in momentum space]
+  \label{thm:ising_antiperiodic_momenta}
+  \lean{IsPrimitiveRoot.sum_apply_single_antiperiodic,
+    IsPrimitiveRoot.sum_pow_odd_mul_pow_odd_rev, IsPrimitiveRoot.sum_pow_odd_mul_pow_odd,
+    IsPrimitiveRoot.sum_smul_antiperiodic_shift}
+  \leanok
+  \uses{lem:ising_dual_families}
+  Let $z$ be a primitive $2n$-th root of unity in a field, $u_k(j) = z^{(2k+1)j}$ for
+  $0 \le k, j < n$, and $e_n = -e_0$. For every bilinear map $B$ on $K^n$,
+  \[
+    \sum_{j<n} B(e_j, e_{j+1}) = \frac1n \sum_{k<n} z^{-(2k+1)}\, B(u_{n-1-k}, u_k).
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  $\sum_k u_k(i)\, u_{n-1-k}(j) = n\,\delta_{ij}$, a geometric sum, and
+  $\sum_i u_k(i)\, e_{i+1} = z^{-(2k+1)} u_k$ since $z^n = -1$. Apply
+  Lemma~\ref{lem:ising_dual_families}.
+\end{proof}
+
+\begin{theorem}[The antiperiodic fermion chain] \label{thm:ising_antiperiodic_chain}
+  \lean{IsPrimitiveRoot.fermion_momentum_relations,
+    IsPrimitiveRoot.sum_fermion_antiperiodic_bond}
+  \leanok
+  \uses{thm:ising_antiperiodic_momenta, thm:ising_clifford_modes, thm:ising_fermion_pair}
+  Let $n = 2q$, $z$ a primitive $2n$-th root of unity, $u_p(j) = z^{(2p+1)j}$ and
+  $\bar u_p = u_{n-1-p}$ for $p < q$. Then
+  $a_p = \frac{z^q}{n} c^\dagger(u_p)$, $b_p = c^\dagger(\bar u_p)$ with annihilators
+  $a_p' = -z^q c(\bar u_p)$, $b_p' = \frac1n c(u_p)$ satisfy the canonical anticommutation
+  relations, and with $c_n = -c_0$ and $\mu_p = z^{2p+1}$,
+  \[
+    \sum_{j<n} (c_j^\dagger - c_j)(c_{j+1}^\dagger + c_{j+1})
+      = \sum_{p<q} \Big( (\mu_p + \mu_p^{-1})(a_p a_p' + b_p b_p' - 1)
+        - z^q (\mu_p - \mu_p^{-1})(a_p b_p + b_p' a_p') \Big).
+  \]
+  For $z = e^{i\pi/n}$ the coefficients are $2\cos\theta_p$ and $2\sin\theta_p$ with
+  $\theta_p = (2p+1)\pi/n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Apply Theorem~\ref{thm:ising_antiperiodic_momenta} to
+  $B(x,y) = (c^\dagger(x) - c(x))(c^\dagger(y) + c(y))$ and collect the momenta $k$ and $n-1-k$.
+\end{proof}
+
+\begin{theorem}[Product states of fermion pairs] \label{thm:ising_pair_states}
+  \lean{Matrix.commute_fermionPairFactor, Matrix.pairwise_commute_fermionPairFactor,
+    Matrix.diagonal_pow_card_mul_fermionPair, Matrix.diagonal_pow_card_mulVec_fermionPairState,
+    Matrix.fermionPairState_apply_empty, Matrix.mulVec_fermionPairState_of_commute}
+  \leanok
+  \uses{thm:ising_clifford_modes}
+  For modes $u_p$, $v_p$ and coefficients $c_p \in R^2$ put
+  $w(c) = \prod_p \big(c_{p0} + c_{p1}\, c^\dagger(u_p) c^\dagger(v_p)\big) e_\emptyset$. The factors
+  commute. The vacuum component of $w(c)$ is $\prod_p c_{p0}$; the weight $t^{|S|}$ sends $w(c)$ to
+  $w(c_{p0}, t^2 c_{p1})$; and an operator that commutes with all factors but the one of $q$ changes
+  only $c_q$, in the way it changes that factor on the vacuum.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Creation operators anticommute, so pairs commute; a creation operator has no vacuum component; and
+  $t^{|S|} c^\dagger(x) = t\, c^\dagger(x)\, t^{|S|}$.
+\end{proof}
+
+\begin{lemma}[Exponentials of involutions] \label{lem:ising_exp_involution}
+  \lean{Matrix.exp_smul_of_mul_self_eq_one, Matrix.prod_cosh_add_sinh_eq_exp_sum}
+  \leanok
+  If $F^2 = 1$ then $e^{tF} = \cosh t + \sinh t\, F$. For commuting involutions $F_b$,
+  $\prod_b (\cosh t_b + \sinh t_b F_b) = \exp\big(\sum_b t_b F_b\big)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Write $x$ as the half sum of the eigenvectors $x \pm Fx$, on which $e^{tF}$ is $e^{\pm t}$; commuting
+  exponentials multiply to the exponential of the sum.
+\end{proof}
+
 \section{Layered systems in the Walsh basis}
 
 Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and

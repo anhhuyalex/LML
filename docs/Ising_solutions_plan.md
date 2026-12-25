@@ -54,8 +54,11 @@ Port order, one commit per step, each step reusing the library where it can.
    The source layer it replaces: spin and Majorana operators on `Finset (Fin n)` (`TransferMatrices/*`). Check first against
    Tau Ceti `Algebra/TemperleyLieb/EvenClifford` and Mathlib `CliffordAlgebra`.
 Done for step 3: `FermionPair.hamiltonian_smul` (`ForMathlib/Algebra/FermionPair.lean`), the action
-of one pair Hamiltonian, for abstract modes. Left: the momentum modes, the sum of the bonds as a sum
-of pair Hamiltonians, the number-operator weight on pair states, and the product over pairs.
+of one pair Hamiltonian, for abstract modes; the momentum modes and the sum of the bonds as a sum of
+pair Hamiltonians (`LinearAlgebra/AntiperiodicMomenta.lean`, `Matrix/FermionRow.lean`); product
+states of pairs, the number-operator weight and the vacuum component (`Matrix/FermionPairState.lean`).
+Left: assembling these into `D (T D)^m`, which needs the layer weight as an exponential of the chain
+on even states.
 
 3. Free-fermion factorisation over momenta (`Onsager/Fermi*`, `CylAmp`). Check against Tau Ceti
    `LinearAlgebra/Matrix/Pfaffian`.
@@ -100,6 +103,18 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
   representation on `ExteriorAlgebra`; an isomorphism to the occupation basis would let one transfer
   results, but transfer matrices need explicit entries, so the matrices are kept. No caller yet.
 
+- [ ] `NTK.matrix_exp_smul_mulVec_of_eigenvector` (`Optimization/NTK/Training/GradientFlow/LinearDynamics`)
+  duplicates `Matrix.exp_mulVec_of_mulVec_eq_smul` of Tau Ceti; replace it and its callers.
+- [x] Plane-wave identities now use `IsPrimitiveRoot.sum_pow_pow_eq` of Tau Ceti instead of two
+  hand-written geometric sums.
+- [ ] `sum_apply_single_antiperiodic` fixes the twist `e_n = -e_0` and the offset `1`. A general
+  twist `e_n = ω e_0` and offset `r` use the same dual-family lemma and would give the periodic
+  sector (needed for a torus) and longer-range translation-invariant rows. No caller yet.
+- [ ] Rows that are discrete tori of higher dimension (the 3D layers) need plane waves of a finite
+  abelian group; compare `IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq` of Tau Ceti.
+- [ ] `Matrix.mulVec_fermionPairState_of_commute` uses only that the pair factors commute and that
+  `H` commutes with the other ones; it could be stated for `Finset.noncommProd` in any ring acting
+  on a module. No second caller yet.
 - [ ] Periodic form of the transfer-matrix identity (`trace (M ^ (m+1))`), for tori and rings; no
   caller yet. Restate the one-dimensional Ising computations of
   `TauCeti/Analysis/Matrix/Z2Transfer` through the identity.
