@@ -378,3 +378,40 @@ $\sigma \in \{-1, 1\}^\iota$.
   take the scalar $(2\cosh K)^{|\iota|}$ out of each link.
 \end{proof}
 
+\section{The square-lattice cylinder of finite size}
+
+\begin{theorem}[Partition function of the Ising cylinder]
+  \label{thm:ising_cylinder_product}
+  \lean{Ising.sum_exp_cylinder_eq_prod}
+  \leanok
+  \uses{thm:ising_uniform_layered, thm:ising_antiperiodic_chain, thm:ising_pair_states,
+    thm:ising_fermion_pair, lem:ising_exp_involution, lem:ising_bond_bilinear,
+    lem:ising_closing_bond}
+  [Onsager 1944; Schultz, Mattis, Lieb 1964] Consider $m+1$ periodic rows of $n = 2q$ spins with
+  coupling $K_1$ inside each row and $K_2$ between consecutive rows. For every $q, m \ge 0$ and all
+  real $K_1, K_2$,
+  \[
+    Z = 2^{n} (2 \cosh K_2)^{n m}
+      \prod_{p=0}^{q-1} \Big( d_p \big( \tau\, d_p \big)^m \Big)_{00},
+    \qquad \theta_p = \frac{(2p+1)\pi}{n},
+  \]
+  where $\tau = \operatorname{diag}(1, \tanh^2 K_2)$ and
+  \[
+    d_p = \begin{pmatrix}
+      \cosh 2K_1 - \sinh 2K_1 \cos\theta_p & \sinh 2K_1 \sin\theta_p \\
+      \sinh 2K_1 \sin\theta_p & \cosh 2K_1 + \sinh 2K_1 \cos\theta_p
+    \end{pmatrix}.
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  By Theorem~\ref{thm:ising_uniform_layered}, $Z$ is the vacuum entry of $D (T D)^m$ times the
+  stated scalar, with $D = \exp(K_1 \sum_j P_j)$ for the bond flips $P_j$ and
+  $T = \operatorname{diag}(\tanh^{|S|} K_2)$. A \emph{pair state} is the product
+  $\prod_p \big(c_{p0} + c_{p1}\, a_p b_p\big) \Omega$. It is supported on even sets, where each
+  $P_j$ equals the antiperiodic fermion bilinear of the bond $j$. The sum of these bilinears is
+  $\sum_p h_p$ with commuting pairing Hamiltonians $h_p$, so $D$ replaces $c_p$ by $d_p c_p$, and
+  $T$ replaces $c_p$ by $\tau c_p$. The vacuum is the pair state with $c_p = (1, 0)$, and the vacuum
+  entry of a pair state is $\prod_p c_{p0}$.
+\end{proof}
+

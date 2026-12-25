@@ -14149,3 +14149,4 @@ Matrix.mulVec_fermionPairState_of_commute
 Matrix.exp_smul_of_mul_self_eq_one
 Matrix.prod_cosh_add_sinh_eq_exp_sum
 IsPrimitiveRoot.sum_pow_odd_mul_pow_odd
+Ising.sum_exp_cylinder_eq_prod

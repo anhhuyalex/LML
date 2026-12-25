@@ -57,8 +57,11 @@ Done for step 3: `FermionPair.hamiltonian_smul` (`ForMathlib/Algebra/FermionPair
 of one pair Hamiltonian, for abstract modes; the momentum modes and the sum of the bonds as a sum of
 pair Hamiltonians (`LinearAlgebra/AntiperiodicMomenta.lean`, `Matrix/FermionRow.lean`); product
 states of pairs, the number-operator weight and the vacuum component (`Matrix/FermionPairState.lean`).
-Left: assembling these into `D (T D)^m`, which needs the layer weight as an exponential of the chain
-on even states.
+Step 3 is done: `Ising.sum_exp_cylinder_eq_prod`
+(`Probability/LatticeFieldTheory/IsingCylinder.lean`) is the exact product formula for every size and
+all real couplings (the source assumes `0 ≤ K₁, K₂` further on, for the limits). Kept specific and
+why: the two-layer-row geometry (periodic rows of even length `q + q`, uniform `K₁`, `K₂`), since the
+momentum decomposition needs translation invariance in the row. Left: the limits (step 4).
 
 3. Free-fermion factorisation over momenta (`Onsager/Fermi*`, `CylAmp`). Check against Tau Ceti
    `LinearAlgebra/Matrix/Pfaffian`.
@@ -73,6 +76,12 @@ really uses (as was done for Stage 1, where the file closure of 298,000 lines sh
 folder plus one limit theorem). Stage 0 already covers existence of the pressure in a field.
 
 ## To do: duplicates and generalisations
+
+- `IsingCylinder.lean` has two model-independent private lemmas to move to a general file once a
+  second caller exists: `commute_mul_mul_of_anticommute` (products of anticommuting pairs commute;
+  any ring) and `map_ofReal_exp` (entrywise coercion commutes with the matrix exponential; extends to
+  any continuous ring homomorphism).
+- Odd row length `n` in the cylinder formula: the momentum lemmas are stated for `n = q + q`.
 
 - [x] `symmDiff s {a}` as erase-or-insert: now `Finset.symmDiff_singleton`
   (`ForMathlib/Data/Finset/SymmDiffSingleton.lean`); Tau Ceti keeps a private copy in
