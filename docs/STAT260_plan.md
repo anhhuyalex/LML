@@ -104,6 +104,8 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     were deleted.
 31. [ ] `Renormalization.instIsNegInvariantMultivariateGaussianZero` and `stdGaussian_map_neg`
     repeat `IsGaussian.map_neg_eq_self`. Replace them in their callers.
+33. [x] `csStateCovariance_self`, `posSemidef_of_csStateCovariance` asked for smooth denoisers;
+    they now ask only for Lipschitz ones.
 32. [ ] `tendsto_csStateCovariance_approx` and the private `tendsto_integral_field` of
     `AMPCompressedSensingLipschitz.lean` both pass to the limit in a Gaussian integral. Derive the
     second from `tendsto_integral_prod_multivariateGaussian`.
@@ -140,8 +142,12 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   the state evolution of the iterates at several times is done for smooth denoisers
   (`tendsto_measureReal_csAmp_joint`, `tendsto_measureReal_csAmp_increment`; Bayati–Montanari
   Theorem 4.2) and for the soft threshold (`tendsto_measureReal_csAmp_joint_softThreshold`,
-  `tendsto_measureReal_csAmp_increment_softThreshold`). The analysis of the non-stationary
-  variances is not done. Possible
+  `tendsto_measureReal_csAmp_increment_softThreshold`). `‖x^{t+1} − x^t‖ → 0` is done for
+  convergent thresholds and variances (`tendsto_integral_softThreshold_increment`,
+  `eventually_tendsto_measureReal_csAmp_increment`; their Lemma 4.3), without their Lemma C.1 or
+  the Jacobian argument. Left there: prove that `τ_t² → τ*²` when `θ_t = a τ_t` (their
+  Proposition 1.3, monotonicity of the state evolution map in the variance), which is a hypothesis
+  of these theorems, and the exponential rate. Possible
   next project; the alternative route is the
   CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done

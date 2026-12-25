@@ -297,8 +297,9 @@ private theorem posSemidef_csStateCovariance_approx (hμx : ∀ᵐ x ∂μx, |x|
       Nat.casesOn n 0 (csStateEvolution μx v α (g m)) := by
     cases n with
     | zero => exact csStateCovariance_zero_left ..
-    | succ n => exact csStateCovariance_self hμx (h.isAmpDenoiser m) hv hα n
-  have h1 := posSemidef_of_csStateCovariance (A := Fin 2) hμx (h.isAmpDenoiser m) hv hα ![s, t]
+    | succ n => exact csStateCovariance_self hμx (h.isAmpDenoiser m).lipschitzWith hv hα n
+  have h1 := posSemidef_of_csStateCovariance (A := Fin 2) hμx (h.isAmpDenoiser m).lipschitzWith hv
+      hα ![s, t]
   have e : (Matrix.of fun a a' : Fin 2 =>
       csStateCovariance μx v α (g m) (![s, t] a) (![s, t] a')) =
       !![Nat.casesOn s 0 (csStateEvolution μx v α (g m)), csStateCovariance μx v α (g m) s t;
@@ -372,7 +373,7 @@ theorem csStateCovariance_self_of_approximation (hμx : ∀ᵐ x ∂μx, |x| ≤
     csStateCovariance μx v α η (t + 1) (t + 1) = csStateEvolution μx v α η t :=
   tendsto_nhds_unique (tendsto_csStateCovariance_approx hμx h hv hα (t + 1) (t + 1))
     ((tendsto_csStateEvolution_approx hμx h t).congr fun m =>
-      (csStateCovariance_self hμx (h.isAmpDenoiser m) hv hα t).symm)
+      (csStateCovariance_self hμx (h.isAmpDenoiser m).lipschitzWith hv hα t).symm)
 
 /-- The limit of the test function along the smoothed covariances. -/
 private theorem tendsto_integral_test_joint {A : Type*} [Fintype A] [DecidableEq A]
@@ -389,7 +390,7 @@ private theorem tendsto_integral_test_joint {A : Type*} [Fintype A] [DecidableEq
       (𝓝 (Matrix.of fun a a' => csStateCovariance μx v α η (k a + 1) (k a' + 1))) :=
     tendsto_pi_nhds.2 fun a => tendsto_pi_nhds.2 fun a' =>
       tendsto_csStateCovariance_approx hμx h hv hα _ _
-  have hpsd (m : ℕ) := posSemidef_of_csStateCovariance hμx (h.isAmpDenoiser m) hv hα
+  have hpsd (m : ℕ) := posSemidef_of_csStateCovariance hμx (h.isAmpDenoiser m).lipschitzWith hv hα
     fun a => k a + 1
   have hψm' : StronglyMeasurable
       fun q : ℝ × EuclideanSpace ℝ A => ψ (fun a => q.1 + q.2 a, q.1) :=

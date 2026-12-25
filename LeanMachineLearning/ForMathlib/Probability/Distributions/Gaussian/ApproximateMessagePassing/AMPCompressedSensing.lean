@@ -225,7 +225,8 @@ private theorem posSemidef_add_mul_integral_mul {Ω : Type*} [MeasurableSpace Ω
 
 /-- The errors of the estimates are square integrable under a signal and a Gaussian noise. -/
 private theorem memLp_csAmpError {A : Type*} [Fintype A] [DecidableEq A]
-    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hη : IsAmpDenoiser η η' L M) (s : ℕ) (S : Matrix A A ℝ) (i : A) :
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R)
+        (hη : ∀ t, LipschitzWith (L t) (η t)) (s : ℕ) (S : Matrix A A ℝ) (i : A) :
     MemLp (fun q : ℝ × EuclideanSpace ℝ A => csAmpError η s q.1 (q.2 i)) 2
       (μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S)) := by
   have hx : MemLp (fun q : ℝ × EuclideanSpace ℝ A => q.1) 2
@@ -239,7 +240,7 @@ private theorem memLp_csAmpError {A : Type*} [Fintype A] [DecidableEq A]
   | zero => exact hx.neg
   | succ s =>
     refine MemLp.sub ?_ hx
-    have hL := hη.lipschitzWith s
+    have hL := hη s
     have h0 : LipschitzWith (L s) fun p => η s p - η s 0 := by
       refine LipschitzWith.of_dist_le_mul fun a b => ?_
       rw [dist_sub_right]
@@ -250,13 +251,14 @@ private theorem memLp_csAmpError {A : Type*} [Fintype A] [DecidableEq A]
 
 /-- The variance of state evolution is the second moment of the error at the same time. -/
 private theorem csStateEvolution_eq_integral_csAmpError
-    (hη : IsAmpDenoiser η η' L M) (v α : ℝ) (s : ℕ) {S : Matrix (Fin 2) (Fin 2) ℝ}
+    (hη : ∀ t, LipschitzWith (L t) (η t)) (v α : ℝ) (s : ℕ) {S : Matrix (Fin 2) (Fin 2) ℝ}
     (hS : S.PosSemidef) (i : Fin 2)
     (hSi : S i i = Nat.casesOn s 0 (csStateEvolution μx v α η)) :
     v + α * ∫ q, csAmpError η s q.1 (q.2 i) * csAmpError η s q.1 (q.2 i)
         ∂μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S) =
       csStateEvolution μx v α η s := by
-  have h := measurable_csAmpError hη.measurable s (measurable_fst (α := ℝ) (β := ℝ)) measurable_snd
+  have h := measurable_csAmpError (fun t => (hη t).continuous.measurable) s
+    (measurable_fst (α := ℝ) (β := ℝ)) measurable_snd
   have hm : Measurable fun p : ℝ × ℝ => csAmpError η s p.1 p.2 * csAmpError η s p.1 p.2 := h.mul h
   rw [integral_prod_multivariateGaussian_eval hS i hm, hSi]
   cases s with
@@ -272,7 +274,7 @@ private theorem csStateEvolution_eq_integral_csAmpError
 /-- The covariance matrices of the noises are positive semidefinite, and so are the matrices formed
 by the covariances of two times. -/
 private theorem posSemidef_csStateCovariance (hμx : ∀ᵐ x ∂μx, |x| ≤ R)
-    (hη : IsAmpDenoiser η η' L M) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α) (s t : ℕ) :
+    (hη : ∀ t, LipschitzWith (L t) (η t)) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α) (s t : ℕ) :
     (!![Nat.casesOn s 0 (csStateEvolution μx v α η), csStateCovariance μx v α η s t;
       csStateCovariance μx v α η s t,
       Nat.casesOn t 0 (csStateEvolution μx v α η)]).PosSemidef := by
@@ -325,8 +327,8 @@ private theorem ae_eq_of_multivariateGaussian_const {a : ℝ}
   linarith
 
 /-- The covariance of a time with itself is the variance of state evolution. -/
-theorem csStateCovariance_self (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hη : IsAmpDenoiser η η' L M) {v α : ℝ}
-    (hv : 0 ≤ v) (hα : 0 ≤ α) (t : ℕ) :
+theorem csStateCovariance_self (hμx : ∀ᵐ x ∂μx, |x| ≤ R)
+    (hη : ∀ t, LipschitzWith (L t) (η t)) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α) (t : ℕ) :
     csStateCovariance μx v α η (t + 1) (t + 1) = csStateEvolution μx v α η t := by
   induction t using Nat.strong_induction_on with
   | _ t ih =>
@@ -347,7 +349,7 @@ theorem csStateCovariance_self (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hη : IsAmpD
 
 /-- The recursion for `csStateCovariance`, read on a Gaussian vector carrying the noises at all
 the times before `T`. -/
-private theorem csStateCovariance_succ_succ_eq_integral_fin (hη : IsAmpDenoiser η η' L M)
+private theorem csStateCovariance_succ_succ_eq_integral_fin (hη : ∀ t, LipschitzWith (L t) (η t))
     {v α : ℝ} {T : ℕ}
     (hT : (Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j).PosSemidef)
     (hdiag : ∀ s : Fin T, csStateCovariance μx v α η s s =
@@ -366,7 +368,7 @@ private theorem csStateCovariance_succ_succ_eq_integral_fin (hη : IsAmpDenoiser
     ext i j
     fin_cases i <;> fin_cases j
     exacts [hdiag s, rfl, csStateCovariance_comm .., hdiag t]
-  have h0 (n : ℕ) (i : Fin 2) := measurable_csAmpError hη.measurable n
+  have h0 (n : ℕ) (i : Fin 2) := measurable_csAmpError (fun t => (hη t).continuous.measurable) n
     (measurable_fst (α := ℝ) (β := EuclideanSpace ℝ (Fin 2)))
     (z := fun q => q.2 i) (by fun_prop)
   have hF : Measurable fun q : ℝ × EuclideanSpace ℝ (Fin 2) =>
@@ -379,7 +381,7 @@ private theorem csStateCovariance_succ_succ_eq_integral_fin (hη : IsAmpDenoiser
 covariances up to time `T + 1` form a Gram matrix if those up to time `T` form a covariance
 matrix. -/
 private theorem posSemidef_csStateCovariance_fin_succ (hμx : ∀ᵐ x ∂μx, |x| ≤ R)
-    (hη : IsAmpDenoiser η η' L M) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α) (T : ℕ)
+    (hη : ∀ t, LipschitzWith (L t) (η t)) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α) (T : ℕ)
     (hT : (Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j).PosSemidef) :
     (Matrix.of fun i j : Fin (T + 1) => csStateCovariance μx v α η i j).PosSemidef := by
   set Γ := Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j with hΓ
@@ -420,7 +422,7 @@ private theorem posSemidef_csStateCovariance_fin_succ (hμx : ∀ᵐ x ∂μx, |
 /-- **The covariances of state evolution over any family of times are positive semidefinite**, so
 that they are the covariances of a Gaussian vector. -/
 theorem posSemidef_of_csStateCovariance {A : Type*} [Finite A] (hμx : ∀ᵐ x ∂μx, |x| ≤ R)
-    (hη : IsAmpDenoiser η η' L M) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α) (k : A → ℕ) :
+    (hη : ∀ t, LipschitzWith (L t) (η t)) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α) (k : A → ℕ) :
     (Matrix.of fun a a' => csStateCovariance μx v α η (k a) (k a')).PosSemidef := by
   have h (T : ℕ) : (Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j).PosSemidef := by
     induction T with
@@ -556,26 +558,27 @@ private theorem rectAmpCovariance_cs_even (hα : 0 ≤ α) (hμx : ∀ᵐ x ∂�
       cases a with
       | zero => simp [hC]
       | succ a =>
-        rw [csStateCovariance_self hμx hη hv hα, show 2 * (a + 1) = 2 * a + 2 by ring, hC,
+        rw [csStateCovariance_self hμx hη.lipschitzWith hv hα, show 2 * (a + 1) = 2 * a + 2 by
+            ring, hC,
           rectAmpCovariance_self (μu := μw) (μv := μx) (lam := 0) (α := α) (gu := gu) (gv := gv)
             hα hg.measurable hf.measurable, hgu, hgv]
         rw [rectAmpStateEvolution_cs hα hμx hμw a]
         exact Real.sq_sqrt (csStateEvolution_nonneg μx hv hα η a)
     rw [show (S (2 * a + 1)).1.2 ^ 2 = (C (2 * a + 1) (2 * a + 1)).1 by rw [hself],
       rectAmpCovariance_cs_odd hα hμx hμw a a h, eq_sub_iff_add_eq, add_comm, ← hvdef,
-      ← csStateCovariance_succ_succ, csStateCovariance_self hμx hη hv hα]
+      ← csStateCovariance_succ_succ, csStateCovariance_self hμx hη.lipschitzWith hv hα]
   have hSm (a : ℕ) : (S (2 * a + 1)).1.1 = 0 := by
     rw [hS, rectAmpStateEvolution_succ]
     simp
-  have hN := posSemidef_csStateCovariance hμx hη hv hα s t
-  have h00 := csStateEvolution_eq_integral_csAmpError (μx := μx) hη v α s hN 0
+  have hN := posSemidef_csStateCovariance hμx hη.lipschitzWith hv hα s t
+  have h00 := csStateEvolution_eq_integral_csAmpError (μx := μx) hη.lipschitzWith v α s hN 0
     (by cases s <;> rfl)
-  have h11 := csStateEvolution_eq_integral_csAmpError (μx := μx) hη v α t hN 1
+  have h11 := csStateEvolution_eq_integral_csAmpError (μx := μx) hη.lipschitzWith v α t hN 1
     (by cases s <;> cases t <;> rfl)
   have hPSD : (!![τ s - v, (C (2 * s + 1) (2 * t + 1)).1;
       (C (2 * s + 1) (2 * t + 1)).1, τ t - v]).PosSemidef := by
-    have h := posSemidef_add_mul_integral_mul (memLp_csAmpError hμx hη s
-      _ 0) (memLp_csAmpError hμx hη t
+    have h := posSemidef_add_mul_integral_mul (memLp_csAmpError hμx hη.lipschitzWith s
+      _ 0) (memLp_csAmpError hμx hη.lipschitzWith t
       (!![Nat.casesOn s 0 τ, csStateCovariance μx v α η s t;
         csStateCovariance μx v α η s t, Nat.casesOn t 0 τ]) 1) le_rfl hα
     simp only [zero_add] at h
@@ -768,7 +771,7 @@ theorem tendsto_measureReal_csAmp (hα : 0 < α)
       csStateCovariance μx (∫ x, x ^ 2 ∂μw) α η (t + 1) (t + 1)) =
       diagonal fun _ => csStateEvolution μx (∫ x, x ^ 2 ∂μw) α η t := by
     ext a b
-    simp [csStateCovariance_self hμx hη hv hα.le]
+    simp [csStateCovariance_self hμx hη.lipschitzWith hv hα.le]
   have hPSD : (diagonal fun _ : Unit =>
       csStateEvolution μx (∫ x, x ^ 2 ∂μw) α η t).PosSemidef :=
     PosSemidef.diagonal fun _ => csStateEvolution_nonneg μx hv hα.le η t

@@ -313,6 +313,45 @@ converge, by induction and the continuity of Gaussian integrals in the covarianc
 stay close at each of the finitely many times, hence so do the averages.
 \end{proof}
 
+\begin{theorem}[The lasso iteration stops moving]\label{thm:mei:cs-amp-increment}
+  \lean{ProbabilityTheory.csStateCovariance_increment,
+        ProbabilityTheory.tendsto_integral_softThreshold_increment,
+        ProbabilityTheory.eventually_tendsto_measureReal_csAmp_increment,
+        ProbabilityTheory.map_prod_gaussianReal_linear_eq_multivariateGaussian,
+        Real.tendsto_zero_of_le_mul_add}
+  \uses{thm:mei:cs-amp-joint-soft}
+  \leanok
+\textbf{[Bayati--Montanari (LASSO risk), Lemma 4.3 and Lemma 5.7].} Let the thresholds
+$\theta_t\to\theta$ and the variances $\tau_t^2\to\tau^2$, and suppose
+$\alpha\,\mathbb P(|X+\tau Z|>\theta)<1$. Then $\mathbb E\,(\eta_{t+1}(X+Z_{t+1})-\eta_t(X+Z_t))^2\to 0$,
+where $(Z_t,Z_{t+1})$ is the Gaussian pair of state evolution. If moreover the noise is not zero, then
+for every $\varepsilon>0$ and every large $t$ the probability that
+$d^{-1}\|x^{t+2}-x^{t+1}\|^2\ge\varepsilon$ tends to $0$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-joint-soft}
+Put $y_t=\mathbb E\,(Z_{t+1}-Z_t)^2$. Then $y_{t+1}=\alpha D_t$, where $D_t$ is the mean squared
+increment of the estimates. Write $(Z_{t+1},Z_t)=(\tau_{t+1}(pU+qV),\tau_t(pU-qV))$ with
+$p^2+q^2=1$ and $U,V$ independent standard Gaussians. Then
+\begin{align*}
+D_t &\le (1+\kappa)\,\mathbb E\,\big(\eta_\theta(X+\tau(pU+qV))-\eta_\theta(X+\tau(pU-qV))\big)^2
+  + o(1) && \text{($\eta$ is Lipschitz)}\\
+&\le (1+\kappa)\,4\tau^2q^2\,\mathbb P(|X+\tau Z|>\theta) + o(1)
+  && \text{(Gaussian Poincar\'e inequality)}\\
+&= (1+\kappa)\,y_t\,\mathbb P(|X+\tau Z|>\theta) + o(1)
+  && \text{($\tau_t,\tau_{t+1}\to\tau$).}
+\end{align*}
+Choosing $\kappa$ small, $y_{t+1}\le q\,y_t+o(1)$ with $q<1$, so $y_t\to 0$ and $D_t\to 0$.
+\end{proof}
+\begin{remark}[Comparison with the source]
+Bayati and Montanari compute the Jacobian of the map $(\tau_{t-1}^2,\tau_t^2,y_t)\mapsto
+(\tau_t^2,\tau_{t+1}^2,y_{t+1})$ at its fixed point and use that the probability
+$\mathbb P(Z_1\in I,Z_2\in I)$ increases with the correlation (their Lemma C.1), which needs the noises
+to be positively correlated. The contraction used here holds for every correlation, so neither step is
+needed. Their exponential rate is not proved: it needs the rate of $\tau_t^2\to\tau^2$. The convergence
+of $\theta_t$ and $\tau_t^2$ is a hypothesis here.
+\end{remark}
+
 \begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
   \lean{ProbabilityTheory.exists_forall_norm_csAmp_le,
         ProbabilityTheory.norm_csAmp_succ_sub_le,
