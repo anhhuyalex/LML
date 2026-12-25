@@ -567,6 +567,20 @@ is $\sqrt{(P-1)/P}$ times a normalised sum of $(P-1)n$ independent Rademacher va
 takes the sequential limit, first in $n$ and then in $K$, and asserts that other limits with
 $K=O(N)$ agree. Only the sequential limit is proved here.
 
+\begin{lemma}[The crosstalk signs are independent]
+\label{lem:zv:patternSigns}
+\lean{SpinGlasses.iIndepFun_hasLaw_uniform_mul_column_of_ne}
+\leanok
+If the pattern entries $\xi^\mu_i$ are independent uniform signs, the products $\xi^1_i\xi^\mu_i$,
+$\mu\ne1$, are again independent uniform signs.
+\end{lemma}
+\begin{proof}
+\leanok
+Formalized earlier for the Hopfield model (Talagrand, (4.20)). The label multiplies every product
+by one common sign, under which the product law is invariant
+(\texttt{measurePreserving\_mul\_pi\_rademacherMeasure}).
+\end{proof}
+
 \begin{theorem}[Infinitely many inputs per branch]
 \label{thm:zv:hebbianInputs}
 \lean{ProbabilityTheory.tendstoInDistribution_pi_inv_sqrt_mul_sum_rademacherMeasure,
@@ -1031,7 +1045,34 @@ Take symmetric $p\times p$ kernels with the Frobenius inner product and $e=I_p$.
 $\|e\|^2=p$ and $d(K)=\operatorname{tr}(K)^2/\operatorname{tr}(K^2)$ is the dimensionality (9.2).
 The first bound is (9.7) with $\delta=\lambda\langle\delta K\rangle$, and the second is (9.6), with
 the error of order $\lambda^2$ made explicit. The formulas (9.8)--(9.9) insert the perturbative mean
-kernel of Chapter 8, and are not formalized.
+kernel of Chapter 8; (9.8) at the last hidden layer is
+Theorem~\ref{thm:zv:likelihoodKernel}, and (9.9), which inserts it into the dimensionality, is not
+formalized. The covariances (9.11)--(9.13) are the sequential case of
+Theorem~\ref{thm:zv:kernelCovarianceLimit}, and Theorem~\ref{thm:zv:deepLinearKernelMoments} gives
+them exactly at any width.
+
+\begin{theorem}[The mean top kernel at large width; (D.176) at every depth and (9.8)]
+\label{thm:zv:likelihoodKernel}
+\uses{thm:zv:kernelPosteriorAllDepths}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_likelihood_kernel_sub,
+  NeuralNetwork.DeepLinear.tendsto_mul_resolvent_mul_zero_noise}
+\leanok
+In the setting of Theorem~\ref{thm:zv:kernelPosteriorAllDepths} for a sequential network, let
+$k=C_w^{\ell}G$ and reweight the kernel $K$ of depth $\ell$ by the marginal likelihood of $o$ linear
+outputs with prior variance $\sigma^2$, targets $Y$ and noise $c>0$. With $\Gamma=k+cI$ and
+$R=\sigma^{-2}\Gamma^{-1}YY^\top\Gamma^{-1}-o\,\Gamma^{-1}$,
+\[r(\langle K_{ab}\rangle-k_{ab})\to\Big(\sum_{j<\ell}\alpha_j\Big)(kRk)_{ab}.\]
+If $k$ is invertible then $kRk\to\sigma^{-2}YY^\top-o\,k$ as $c\to0$, which gives (9.8).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:kernelPosteriorAllDepths}
+The derivative of the marginal likelihood in the kernel is $w\operatorname{tr}(R\,\cdot)/2$, and the
+sequential covariance limit is $(\sum_{j<\ell}\alpha_j)(k_{ac}k_{bd}+k_{ad}k_{bc})$.
+\end{proof}
+
+The two limits are taken in this order, width first. (9.8) at earlier layers needs the joint law of
+two layers and is not formalized.
 
 \section{The complete recipe for sampling (Chapter 14)}
 
@@ -1156,8 +1197,27 @@ Write $f$ for the log-posterior and $c=\Gamma g$. The dynamics $\tau\dot g=\Gamm
 are gradient ascent for $h(g)=f(\Gamma g)$, so $\frac d{dt}h(g(t))=\tau^{-1}\|\nabla h(g(t))\|^2\ge0$ while
 $\Gamma g(t)$ stays in the domain (\texttt{ConvexOpt.hasDerivAt\_comp\_of\_neg\_gradient} applied to
 $-h$). If $\Gamma\Gamma^\top$ is positive definite, a stationary $g$ has $\nabla f(\Gamma g)=0$, so
-$\Gamma g$ is a maximum of $f$ by Lemma~\ref{lem:zv:concaveCritical}. That the trajectory converges to
-it is not formalized.
+$\Gamma g$ is a maximum of $f$ by Lemma~\ref{lem:zv:concaveCritical}.
+
+\begin{theorem}[The preconditioned circuit converges to a MAP estimate]
+\label{thm:zv:poissonFlowLimit}
+\lean{PoissonSensing.exists_tendsto_gradientFlow}
+\leanok
+\uses{thm:zv:poissonConcave, thm:gfConvexLimit}
+Let $s_k\ge0$, $\alpha_j\ge1$ and $\tau=1$ (a rescaling of time). Suppose the flow $g(t)$ stays in a
+closed set $C$ of variables with $\Gamma g>0$ and $r+A\Gamma g>0$, and that $C$ contains a maximizer of
+$f(\Gamma\,\cdot\,)$ over all such variables. Then $g(t)$ converges to some $g_\infty\in C$, and
+$\Gamma g_\infty$ maximizes the posterior. No condition on $\Gamma$ and no uniqueness of the maximizer
+is needed.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:poissonConcave, thm:gfConvexLimit}
+Apply Theorem~\ref{thm:gfConvexLimit} to $-f(\Gamma\,\cdot\,)$.
+\end{proof}
+
+Existence of a solution, and that it stays away from the boundary of the domain, are assumptions of
+Theorem~\ref{thm:zv:poissonFlowLimit}; neither is formalized.
 
 \begin{remark}[Shapes below one: how serious, and fixes]
 \label{rem:zv:errorPoissonShape}

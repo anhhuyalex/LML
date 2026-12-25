@@ -250,8 +250,10 @@ For applications without a minimizer (e.g., margin maximization), one uses a car
   \lean{ConvexOpt.gf_convex_convergence, ConvexOpt.gf_convex_convergence_simplified}
   \leanok
 \litsource{Telgarsky, Theorem~7.4}
-Suppose $f$ is convex and $w : [0, \infty) \to \mathbb{R}^d$ is a gradient flow trajectory.
-For any reference point $z \in \mathbb{R}^d$ and any $t > 0$,
+Suppose $w : [0, \infty) \to \mathbb{R}^d$ is a gradient flow trajectory of $f$, let $z \in \mathbb{R}^d$
+and $t > 0$, let $f$ be differentiable at $w(s)$ for $s\in[0,t]$, and suppose
+$f(w(s))+\langle\nabla f(w(s)),z-w(s)\rangle\le f(z)$ for $s\in(0,t)$ (for instance $f$ convex on a
+set containing the trajectory and $z$). Then
 \[
   t\, f(w(t)) + \tfrac{1}{2}\|w(t) - z\|^2 \le t\, f(z) + \tfrac{1}{2}\|w(0) - z\|^2.
 \]
@@ -276,6 +278,27 @@ Integrating over $[0, t]$ and using $f(w(s)) \ge f(w(t))$ (monotone decrease via
   \tfrac{1}{2}\|w(t) - z\|^2 - \tfrac{1}{2}\|w(0) - z\|^2 \le t\, f(z) - \int_0^t f(w(s))\, \mathrm{d}s
     \le t\, f(z) - t\, f(w(t)).
 \]
+\end{proof}
+
+\begin{theorem}[Convex gradient flow converges to a minimizer]\label{thm:gfConvexLimit}
+  \uses{def:gfTrajectory, thm:gfConvex}
+  \lean{ConvexOpt.ForwardGFTrajectory.antitoneOn_norm_sub,
+    ConvexOpt.ForwardGFTrajectory.exists_tendsto_of_convex,
+    ConvexOpt.ForwardGFTrajectory.exists_tendsto_of_convexOn}
+  \leanok
+\litsource{Bruck (1975); Telgarsky, Chapter 7}
+In a proper space, let $K$ be a closed set containing the trajectory on which $f$ is differentiable
+and convex, and let $z\in K$ minimize $f$ over $K$. Then $w(t)$ converges to a point of $K$ at which
+$f$ takes the value $f(z)$. The minimizer need not be unique.
+\end{theorem}
+
+\begin{proof}
+  \uses{thm:gfConvex}
+  \leanok
+The distance $\|w(t)-m\|$ to any minimizer $m$ is nonincreasing, since its square has derivative
+$-2\langle w-m,\nabla f(w)\rangle\le-2(f(w)-f(m))\le0$. So the trajectory is bounded and
+$w(t_n)\to z'$ along some $t_n\to\infty$. By Theorem~\ref{thm:gfConvex}, $f(w(t))\to f(z)$, hence
+$z'$ is a minimizer, and therefore $\|w(t)-z'\|$ is nonincreasing with a subsequence tending to $0$.
 \end{proof}
 
 

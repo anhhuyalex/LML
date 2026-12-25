@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.Optimization.ConvexOpt.StationaryPoints
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Topology.MetricSpace.Sequences
+import TauCeti.Analysis.Convex.Strong
 
 /-!
 # Smooth+convex convergence rates (Theorems 7.3 and 7.4)
@@ -38,12 +40,15 @@ Integrating over `[0, t]` and using monotone decrease of `f(w(s))` yields the bo
 | `ConvexOpt.gd_convex_potential_step` | Per-step potential decrease for GD |
 | `ConvexOpt.gd_convex_convergence` | Theorem 7.3: `f(wₜ) - f(z) ≤ β/2t · ‖w₀ - z‖²` |
 | `ConvexOpt.gf_convex_convergence` | Theorem 7.4: `f(w(t)) - f(z) ≤ ‖w(0) - z‖²/(2t)` |
+| `ConvexOpt.ForwardGFTrajectory.antitoneOn_norm_sub` | Distance to a minimizer decreases |
+| `ConvexOpt.ForwardGFTrajectory.exists_tendsto_of_convex` | Convergence to a minimizer |
+| `ConvexOpt.ForwardGFTrajectory.exists_tendsto_of_convexOn` | The same, `f` convex on a set |
 
 -/
 
 @[expose] public section
 
-open Real MeasureTheory Filter Set
+open Real MeasureTheory Filter Set Topology
 
 namespace ConvexOpt
 
@@ -176,30 +181,35 @@ For a convex function `f` and gradient flow trajectory `w(t)`, for any reference
 
 In particular, `f(w(t)) - f(z) ≤ ‖w(0) - z‖² / (2t)`.
 
+Differentiability is only asked along the trajectory, and convexity only as the gradient inequality
+between the points of the trajectory and `z`, so `f` may be convex on a domain only.
+
 The GF bound is sharper than GD by a factor of `β` (no smoothness constant needed),
 which corresponds to the "arc length units" observation: GD with step `1/β` takes
 `t/β` units of arc length, while GF takes `t`. -/
 theorem gf_convex_convergence {f : E → ℝ} {w₀ : E} {w : ℝ → E}
-    (hf : Differentiable ℝ f) (hcvx : IsConvex f) (hw : ForwardGFTrajectory f w₀ w)
-    (z : E) {t : ℝ} (ht : 0 < t) :
+    (hw : ForwardGFTrajectory f w₀ w) (z : E) {t : ℝ} (ht : 0 < t)
+    (hf : ∀ s ∈ Set.Icc 0 t, DifferentiableAt ℝ f (w s))
+    (hcvx : ∀ s ∈ Set.Ioo 0 t, f (w s) + inner ℝ (gradient f (w s)) (z - w s) ≤ f z) :
     t * f (w t) + (1 / 2) * ‖w t - z‖ ^ 2 ≤ t * f z + (1 / 2) * ‖w 0 - z‖ ^ 2 := by
   have hd : ∀ s ∈ interior (Set.Icc 0 t), HasDerivAt
       (fun s => s * f (w s) + (1 / 2) * ‖w s - z‖ ^ 2)
       (1 * f (w s) + s * -‖gradient f (w s)‖ ^ 2 +
         (1 / 2) * (2 * inner ℝ (w s - z) (-gradient f (w s)))) s := fun s hs => by
     rw [interior_Icc] at hs
-    exact ((hasDerivAt_id s).fun_mul (hw.hasDerivAt_comp hs.1 (hf _))).add
+    exact ((hasDerivAt_id s).fun_mul
+      (hw.hasDerivAt_comp hs.1 (hf _ (Set.Ioo_subset_Icc_self hs)))).add
       ((HasDerivAt.norm_sq ((hw.ode s hs.1).sub_const z)).const_mul _)
   have h := (convex_Icc 0 t).image_sub_le_mul_sub_of_deriv_le
     (f := fun s => s * f (w s) + (1 / 2) * ‖w s - z‖ ^ 2)
-    ((continuousOn_id.mul (hw.continuousOn_comp fun s _ => hf _)).add (continuousOn_const.mul
+    ((continuousOn_id.mul (hw.continuousOn_comp hf)).add (continuousOn_const.mul
       (((hw.continuousOn.mono Set.Icc_subset_Ici_self).sub continuousOn_const).norm.pow 2)))
     (fun s hs => (hd s hs).differentiableAt.differentiableWithinAt) (C := f z)
     (fun s hs => by
       rw [(hd s hs).deriv, inner_neg_right, real_inner_comm]
       have hs0 : 0 ≤ s * ‖gradient f (w s)‖ ^ 2 :=
         mul_nonneg (interior_subset hs).1 (sq_nonneg _)
-      have hc := hcvx (w s) z
+      have hc := hcvx s (by rwa [interior_Icc] at hs)
       rw [← neg_sub, inner_neg_right] at hc
       linarith)
     0 ⟨le_rfl, ht.le⟩ t ⟨ht.le, le_rfl⟩ ht.le
@@ -207,21 +217,92 @@ theorem gf_convex_convergence {f : E → ℝ} {w₀ : E} {w : ℝ → E}
 
 /-- Simplified form: `f(w(t)) - f(z) ≤ ‖w(0) - z‖² / (2t)`. -/
 theorem gf_convex_convergence_simplified {f : E → ℝ} {w₀ : E} {w : ℝ → E}
-    (hf : Differentiable ℝ f) (hcvx : IsConvex f) (hw : ForwardGFTrajectory f w₀ w)
-    (z : E) {t : ℝ} (ht : 0 < t) :
+    (hw : ForwardGFTrajectory f w₀ w) (z : E) {t : ℝ} (ht : 0 < t)
+    (hf : ∀ s ∈ Set.Icc 0 t, DifferentiableAt ℝ f (w s))
+    (hcvx : ∀ s ∈ Set.Ioo 0 t, f (w s) + inner ℝ (gradient f (w s)) (z - w s) ≤ f z) :
     f (w t) - f z ≤ ‖w 0 - z‖ ^ 2 / (2 * t) := by
-  have h := gf_convex_convergence hf hcvx hw z ht
-  have hsq := sq_nonneg ‖w t - z‖
-  have hsub : ‖w 0 - z‖ ^ 2 - ‖w t - z‖ ^ 2 ≤ ‖w 0 - z‖ ^ 2 := by nlinarith
-  have h_mid : t * (f (w t) - f z) ≤ (1/2 : ℝ) * (‖w 0 - z‖ ^ 2 - ‖w t - z‖ ^ 2) := by linarith
-  have h_mid' : t * (f (w t) - f z) ≤ (1/2 : ℝ) * ‖w 0 - z‖ ^ 2 := by linarith
-  have h_final : f (w t) - f z ≤ ((1/2 : ℝ) * ‖w 0 - z‖ ^ 2) / t := by
-    rw [mul_comm] at h_mid'
-    exact (le_div_iff₀ ht).mpr h_mid'
-  -- Now simplify ((1/2) * A) / t = A / (2 * t)
-  have h_div_simp : ((1/2 : ℝ) * ‖w 0 - z‖ ^ 2) / t = ‖w 0 - z‖ ^ 2 / (2 * t) := by ring
-  rw [h_div_simp] at h_final
-  exact h_final
+  have h := gf_convex_convergence hw z ht hf hcvx
+  rw [le_div_iff₀ (by positivity)]
+  nlinarith [sq_nonneg ‖w t - z‖]
+
+/-- Gradient flow does not move away from a point `z` which lies below the trajectory and satisfies
+the gradient inequality against it. -/
+theorem ForwardGFTrajectory.antitoneOn_norm_sub {f : E → ℝ} {w₀ : E} {w : ℝ → E}
+    (hw : ForwardGFTrajectory f w₀ w) {z : E} (hmin : ∀ s, 0 < s → f z ≤ f (w s))
+    (hcvx : ∀ s, 0 < s → f (w s) + inner ℝ (gradient f (w s)) (z - w s) ≤ f z) :
+    AntitoneOn (fun s => ‖w s - z‖) (Set.Ici 0) := by
+  have hsq : AntitoneOn (fun s => ‖w s - z‖ ^ 2) (Set.Ici 0) := by
+    have hd : ∀ s ∈ interior (Set.Ici (0 : ℝ)), HasDerivAt (fun s => ‖w s - z‖ ^ 2)
+        (2 * inner ℝ (w s - z) (-gradient f (w s))) s := fun s hs => by
+      rw [interior_Ici] at hs
+      exact HasDerivAt.norm_sq ((hw.ode s hs).sub_const z)
+    refine antitoneOn_of_deriv_nonpos (convex_Ici 0)
+      ((hw.continuousOn.sub continuousOn_const).norm.pow 2)
+      (fun s hs => (hd s hs).differentiableAt.differentiableWithinAt) fun s hs => ?_
+    rw [(hd s hs).deriv, inner_neg_right, real_inner_comm]
+    rw [interior_Ici] at hs
+    have hc := hcvx s hs
+    rw [← neg_sub, inner_neg_right] at hc
+    linarith [hmin s hs]
+  exact fun a ha b hb hab =>
+    (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (hsq ha hb hab)
+
+/-- **Convex gradient flow converges to a minimizer** in a proper space. Let `K` be a closed set
+containing the trajectory on which `f` is differentiable and satisfies the gradient inequality, and
+suppose that `f` attains its minimum over `K` at `z`. Then the trajectory converges to a point of
+`K` where `f` takes the same value. The minimizer need not be unique. (The continuous-time
+analogue of `TauCeti.tendsto_gradientDescent_of_convex`, after Bruck, 1975.) -/
+theorem ForwardGFTrajectory.exists_tendsto_of_convex [ProperSpace E] {f : E → ℝ} {w₀ : E}
+    {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) {K : Set E} (hK : IsClosed K)
+    (hwK : ∀ s, 0 ≤ s → w s ∈ K) (hf : ∀ x ∈ K, DifferentiableAt ℝ f x)
+    (hcvx : ∀ x ∈ K, ∀ y ∈ K, f x + inner ℝ (gradient f x) (y - x) ≤ f y)
+    {z : E} (hz : z ∈ K) (hmin : ∀ x ∈ K, f z ≤ f x) :
+    ∃ z' ∈ K, f z' = f z ∧ Tendsto w atTop (𝓝 z') := by
+  have hmono : ∀ m ∈ K, f m = f z → AntitoneOn (fun s => ‖w s - m‖) (Set.Ici 0) :=
+    fun m hm hfm => hw.antitoneOn_norm_sub (fun s hs => hfm ▸ hmin _ (hwK s hs.le))
+      fun s hs => hcvx _ (hwK s hs.le) m hm
+  have hbdd : ∀ n : ℕ, w n ∈ Metric.closedBall z ‖w 0 - z‖ := fun n => by
+    rw [mem_closedBall_iff_norm]
+    exact hmono z hz rfl Set.self_mem_Ici n.cast_nonneg n.cast_nonneg
+  obtain ⟨z', -, φ, hφ, hlim⟩ := tendsto_subseq_of_bounded Metric.isBounded_closedBall hbdd
+  have hφ' : Tendsto (fun n => (φ n : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop
+  have hz' : z' ∈ K :=
+    hK.mem_of_tendsto hlim (Eventually.of_forall fun n => hwK _ (Nat.cast_nonneg _))
+  have hval : Tendsto (fun t => f (w t)) atTop (𝓝 (f z)) := by
+    have hup : Tendsto (fun t => f z + ‖w 0 - z‖ ^ 2 / (2 * t)) atTop (𝓝 (f z)) := by
+      simpa using tendsto_const_nhds.add
+        (tendsto_const_nhds.div_atTop (tendsto_id.const_mul_atTop (zero_lt_two' ℝ)))
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
+    · filter_upwards [eventually_ge_atTop 0] with t ht using hmin _ (hwK t ht)
+    · filter_upwards [eventually_gt_atTop 0] with t ht
+      have := gf_convex_convergence_simplified hw z ht (fun s hs => hf _ (hwK s hs.1))
+        fun s hs => hcvx _ (hwK s hs.1.le) z hz
+      linarith
+  have hfz' : f z' = f z :=
+    tendsto_nhds_unique ((hf z' hz').continuousAt.tendsto.comp hlim) (hval.comp hφ')
+  refine ⟨z', hz', hfz', tendsto_iff_norm_sub_tendsto_zero.2 ?_⟩
+  refine Metric.tendsto_atTop.2 fun ε hε => ?_
+  obtain ⟨n, hn⟩ :=
+    (Metric.tendsto_atTop.1 (tendsto_iff_norm_sub_tendsto_zero.1 hlim)) ε hε
+  refine ⟨φ n, fun t ht => ?_⟩
+  have h0 : (0 : ℝ) ≤ φ n := Nat.cast_nonneg _
+  have hle := hmono z' hz' hfz' h0 (h0.trans ht) ht
+  have hn' := hn n le_rfl
+  simp only [dist_zero_right, norm_norm, Function.comp_apply] at hn' ⊢
+  exact hle.trans_lt hn'
+
+/-- Convex gradient flow converges to a minimizer: the version for a function which is convex on a
+set `S` containing the closed set `K` in which the trajectory stays. -/
+theorem ForwardGFTrajectory.exists_tendsto_of_convexOn [ProperSpace E] {f : E → ℝ} {w₀ : E}
+    {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) {S K : Set E} (hS : ConvexOn ℝ S f)
+    (hKS : K ⊆ S) (hK : IsClosed K) (hwK : ∀ s, 0 ≤ s → w s ∈ K)
+    (hf : ∀ x ∈ K, DifferentiableAt ℝ f x) {z : E} (hz : z ∈ K) (hmin : ∀ x ∈ K, f z ≤ f x) :
+    ∃ z' ∈ K, f z' = f z ∧ Tendsto w atTop (𝓝 z') := by
+  refine hw.exists_tendsto_of_convex hK hwK hf (fun x hx y hy => ?_) hz hmin
+  have := hS.add_le_of_hasFDerivWithinAt (hKS hx) (hKS hy)
+    (hf x hx).hasGradientAt.hasFDerivAt.hasFDerivWithinAt
+  simpa using this
 
 end ConvexOpt
 
