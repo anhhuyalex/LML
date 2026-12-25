@@ -17,7 +17,7 @@ Later the same day came the interpolator theorem (step 9), the Hopfield free ene
 
 ## To-do list
 
-Order for what is left: step 16 first, because its hard part is done; then one structure for the hypotheses on the Hopfield patterns; then the larger Hopfield region (12c). Neither 16 nor 12c moved on 24 December, when the audits came first. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
+Order for what is left: step 16 first, because its hard part is done; then the first item of step 21, which is short; then the larger Hopfield region (12c). The clean-up that 12c waited for is done: one structure, `IsPivotSignArray`, now holds the hypotheses on the patterns. Neither 16 nor 12c moved on 24 December, when the audits came first. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
 
 ### Do first
 
@@ -79,7 +79,7 @@ For step 12c, the part about the equations is ready. The contraction, the existe
 
 **To do for the Hopfield part and the files it shares.**
 
-1. - [ ] Bundle the three hypotheses on the pattern array (column k₀ is one, the other entries are independent, and they are uniform signs) in one structure. They are repeated in 39 files of `Hopfield/`. Do this before step 12c, which will add more statements.
+1. - [x] Done 24 December (`IsPivotSignArray`, `Hopfield/PivotSignArray.lean`, in 118 statements). The item was: bundle the three hypotheses on the pattern array (column k₀ is one, the other entries are independent, and they are uniform signs) in one structure.
 2. - [ ] In `OverlapSecondMoments.lean` and `SmoothedTransfer.lean`, prove the bounds for two replicas and deduce the ones for one replica.
 3. - [ ] Partly done 24 December: both deductions are in the library. Left: move the general theorem to `BoundedTilted.lean` when that file is next changed, because 1,188 modules depend on it. The item was: move `hasDerivAt_integral_tilted_moving_of_ae_envelope` to `BoundedTilted.lean` and deduce it from `hasDerivAt_integral_tilted_moving_of_dominated`. The same theorem gives `hasDerivAt_integral_tilted_of_forall_exists_envelope`. Both deductions compile.
 4. - [ ] Give the energy on the path of step 16 a name. Its definition is repeated as a hypothesis in four files of `ShcherbinaTirozzi/`.
