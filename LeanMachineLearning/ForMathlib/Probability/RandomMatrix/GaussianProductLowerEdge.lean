@@ -162,21 +162,8 @@ private lemma exists_pos_measure_Iio_eq_zero_of_productEquation {ρ : Measure �
   have h2 := le_antisymm measureReal_le_one h1
   rwa [measureReal_def, ENNReal.toReal_eq_one_iff] at h2
 
-/-- The transform of the reflection of `t ρ(dt)`. -/
-private lemma integral_inv_sub_map_neg_withDensity {ρ : Measure ℝ} (h0 : ∀ᵐ t ∂ρ, 0 ≤ t)
-    (y : ℝ) : ∫ u, (y - u)⁻¹ ∂((ρ.withDensity fun t => ENNReal.ofReal t).map fun t => -t)
-      = -∫ t, t / (-y - t) ∂ρ := by
-  rw [integral_map (by fun_prop)
-    (by fun_prop : Measurable fun u : ℝ => (y - u)⁻¹).aestronglyMeasurable,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-    (.of_forall fun _ => ENNReal.ofReal_lt_top), ← integral_neg]
-  refine integral_congr_ae ?_
-  filter_upwards [h0] with t ht
-  rw [ENNReal.toReal_ofReal ht, smul_eq_mul, ← div_neg, neg_sub, sub_neg_eq_add,
-    sub_neg_eq_add, add_comm, div_eq_mul_inv, add_comm]
-
 /-- **The left edge of a measure through the edge function.** Let `ρ` live on `[s, R]` with
-`ρ {0} = 0`, and let `A x = ∫ t / (x - t) ∂ρ` tend to `Q` at `s-`, where `-f (-A x) = -x`. If the
+`ρ {0} = 0`, and let `A x = ∫ t / (x - t) ∂ρ` tend to `Q` at `s-`. If the
 edge function has a nonzero derivative at `Q`, then `ρ` gives no mass to `(-∞, a)` for some
 `a > s`. -/
 private lemma exists_lt_measure_Iio_eq_zero_of_productEdge {ρ : Measure ℝ}
@@ -199,46 +186,22 @@ private lemma exists_lt_measure_Iio_eq_zero_of_productEdge {ρ : Measure ℝ}
     (Integrable.of_bound (C := R) (by fun_prop) (by
       filter_upwards [h0, hsupp] with t ht ht'
       rw [Real.norm_of_nonneg ht]; exact ht'.2)).hasFiniteIntegral
-  set ν := ρt.map (fun t => -t) with hν
-  have hνt : ∀ y : ℝ, ∫ u, (y - u)⁻¹ ∂ν = -∫ t, t / (-y - t) ∂ρ :=
-    integral_inv_sub_map_neg_withDensity h0
-  set f : ℂ → ℂ := fun w => (1 + w⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + (c ℓ : ℂ) * w) with hf
-  set F : ℂ → ℂ := fun w => -f (-w) with hF
-  have hFd : HasStrictDerivAt F d ((-Q : ℝ) : ℂ) := by
-    have h1 : HasStrictDerivAt f d (-((-Q : ℝ) : ℂ)) := by
-      rw [show -((-Q : ℝ) : ℂ) = (Q : ℂ) by push_cast; ring]
-      exact hderiv
-    exact ((h1.comp _ (hasStrictDerivAt_neg _)).neg).congr_deriv (by ring)
-  have hFan : AnalyticAt ℂ F ((-Q : ℝ) : ℂ) := by
-    have h1 : -((-Q : ℝ) : ℂ) ≠ 0 := by simpa using hQ0
-    have h2 : AnalyticAt ℂ f (-((-Q : ℝ) : ℂ)) :=
-      analyticAt_productEdge L (fun ℓ => (c ℓ : ℂ)) h1
-    exact (h2.comp analyticAt_id.neg).neg
-  have hνs : ν (Set.Ioi (-s)) = 0 := by
-    rw [hν, Measure.map_apply (by fun_prop) measurableSet_Ioi]
-    refine withDensity_absolutelyContinuous _ _ (measure_mono_null (fun t ht => ?_) hs)
-    exact neg_lt_neg_iff.1 ht
-  obtain ⟨a, ha, hνa⟩ := exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero (ν := ν) (s := -s)
-    (P := -Q) hνs hFan (by rwa [hFd.hasDerivAt.deriv])
-    (.of_forall fun z => by simp [hF, hf, map_prod]) (by
-      simpa only [hνt, Function.comp_def] using (hQ.comp (tendsto_neg_nhdsGT_neg (a := s))).neg) (by
-      filter_upwards [self_mem_nhdsWithin] with y (hy : -s < y)
-      have heq := (productEdge_eq_of_lt h0 L hc h (hsupp.mono fun _ ht => ht.1)
-        (neg_lt.1 hy)).2
-      have heq' := congrArg (fun r : ℝ => -(r : ℂ)) heq
-      push_cast at heq'
+  have hνt : ∀ x : ℝ, ∫ t, (x - t)⁻¹ ∂ρt = ∫ t, t / (x - t) ∂ρ :=
+    integral_inv_sub_withDensity_ofReal h0
+  obtain ⟨a, ha, hνa⟩ := exists_lt_measure_Iio_eq_zero_of_deriv_ne_zero (ν := ρt) (s := s)
+    (P := Q) (withDensity_absolutelyContinuous _ _ hs)
+    (analyticAt_productEdge L (fun ℓ => (c ℓ : ℂ)) (mod_cast hQ0))
+    (by rwa [hderiv.hasDerivAt.deriv]) (.of_forall fun z => by simp [map_prod])
+    (by simpa only [hνt] using hQ) (by
+      filter_upwards [self_mem_nhdsWithin] with x (hx : x < s)
       rw [hνt]
-      simp only [hF, hf]
-      push_cast
-      rw [neg_neg]
-      simpa using heq')
-  refine ⟨-a, by linarith, ?_⟩
-  rw [hν, Measure.map_apply (by fun_prop) measurableSet_Ioi, hρt,
-    withDensity_apply_eq_zero (by fun_prop)] at hνa
-  refine measure_mono_null (fun t (ht : t < -a) => ?_) (measure_union_null h00 hνa)
+      exact_mod_cast (productEdge_eq_of_lt h0 L hc h (hsupp.mono fun _ ht => ht.1) hx).2)
+  refine ⟨a, ha, ?_⟩
+  rw [hρt, withDensity_apply_eq_zero (by fun_prop)] at hνa
+  refine measure_mono_null (fun t (ht : t < a) => ?_) (measure_union_null h00 hνa)
   rcases le_or_gt t 0 with ht0 | ht0
   · exact .inl ht0
-  · exact .inr ⟨(ENNReal.ofReal_pos.2 ht0).ne', show a < -t by linarith⟩
+  · exact .inr ⟨(ENNReal.ofReal_pos.2 ht0).ne', ht⟩
 
 /-- On `[-B, -1)`, if `f (-B)` exceeds `f Q`, the derivative of the edge function at `Q` is
 negative. -/
