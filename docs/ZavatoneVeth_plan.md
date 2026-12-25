@@ -989,6 +989,6 @@ To do:
   general-position hypothesis on the target against the eigenvectors of `R C_0^T`.
 * (Done: `exists_spectral_factor` now uses Tau Ceti's
   `Matrix.exists_unitary_mul_diagonal_mul_unitary` instead of rebuilding it.)
-* The NTK Gaussian Chebyshev bounds (`gaussianInit_quadForm_chebyshev`, `..._traceForm_chebyshev`)
-  and `measure_abs_quadForm_sub_trace_ge_le_pi` (any independent entries) overlap; derive the former
-  from a matrix version of the latter.
+* (Done: `NTK.gaussianInit_traceForm_chebyshev` is now the Gaussian case, weight `B ⊗ₖ A`, of
+  `measure_abs_quadForm_sub_trace_ge_le_pi`; no separate matrix version was needed. Kept:
+  `integral_traceForm_sq_gaussianInit`, an exact second moment that the bound does not give.)

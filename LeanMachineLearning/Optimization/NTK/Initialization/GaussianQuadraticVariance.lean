@@ -38,7 +38,7 @@ which is the fluctuation estimate behind the backward-concentration step of the 
 @[expose]
 public section
 
-open scoped Matrix ENNReal
+open scoped Matrix ENNReal Kronecker
 open MeasureTheory ProbabilityTheory Matrix
 
 namespace NTK
@@ -182,23 +182,25 @@ lemma traceForm_eq_sum_coord (n p : ℕ) (B : Matrix (Fin n) (Fin n) ℝ)
   ring
 
 
+/-- The squared Frobenius norm is multiplicative under the Kronecker product. -/
+private lemma sum_sq_kronecker {m n : Type*} [Fintype m] [Fintype n] (B : Matrix m m ℝ)
+    (A : Matrix n n ℝ) :
+    ∑ a, ∑ b, (B ⊗ₖ A) a b ^ 2 = (∑ i, ∑ j, B i j ^ 2) * ∑ k, ∑ l, A k l ^ 2 := by
+  simp only [kronecker_apply, mul_pow, Fintype.sum_prod_type, Finset.sum_mul_sum]
+
 /-- **Mean of the Gaussian trace form.** `E ∑ᵢⱼ Bᵢⱼ (W A Wᵀ)ᵢⱼ = tr B · tr A`. -/
 theorem integral_traceForm_gaussianInit (n p : ℕ) (B : Matrix (Fin n) (Fin n) ℝ)
     (A : Matrix (Fin p) (Fin p) ℝ) :
     ∫ W : Fin n → Fin p → ℝ, ∑ i, ∑ j, B i j * ((Matrix.of W * A * (Matrix.of W)ᵀ) i j)
         ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1) =
       B.trace * A.trace := by
-  set C : Matrix (Fin n × Fin p) (Fin n × Fin p) ℝ :=
-    Matrix.of fun x y => B x.1 y.1 * A x.2 y.2 with hC
   simp_rw [traceForm_eq_sum_coord]
   have h := integral_quadForm_eq_trace_pi (ν := fun _ : Fin n × Fin p => gaussianReal 0 1)
     (fun _ => by simp) (fun _ => integral_sq_gaussianReal_zero_one)
-    (fun _ => memLp_id_gaussianReal' 2 (by simp)) C
+    (fun _ => memLp_id_gaussianReal' 2 (by simp)) (B ⊗ₖ A)
   rw [← map_gaussianInit_pairIndex,
     integral_map measurable_uncurry.aemeasurable (by fun_prop)] at h
-  refine h.trans ?_
-  simp only [hC, Matrix.trace, Matrix.diag, Matrix.of_apply, Fintype.sum_prod_type,
-    Finset.sum_mul_sum]
+  exact h.trans (trace_kronecker B A)
 
 /-- **Second moment of the Gaussian trace form.**
 `E[(∑ᵢⱼ Bᵢⱼ (W A Wᵀ)ᵢⱼ)²] = (tr B tr A)² + (∑ Bᵢⱼ Bⱼᵢ)(∑ Aₖₗ Aₗₖ) + ‖B‖_F² ‖A‖_F²`. -/
@@ -208,8 +210,7 @@ theorem integral_traceForm_sq_gaussianInit (n p : ℕ) (B : Matrix (Fin n) (Fin 
         ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1) =
       (B.trace * A.trace) ^ 2 + (∑ i, ∑ j, B i j * B j i) * ∑ k, ∑ l, A k l * A l k +
         (∑ i, ∑ j, B i j ^ 2) * ∑ k, ∑ l, A k l ^ 2 := by
-  set C : Matrix (Fin n × Fin p) (Fin n × Fin p) ℝ :=
-    Matrix.of fun x y => B x.1 y.1 * A x.2 y.2 with hC
+  set C := B ⊗ₖ A with hC
   have hq : ∀ W : Fin n → Fin p → ℝ,
       (∑ i, ∑ j, B i j * ((Matrix.of W * A * (Matrix.of W)ᵀ) i j)) ^ 2 =
       (fun z : EuclideanSpace ℝ (Fin n × Fin p) => (∑ a, ∑ b, C a b * (z a * z b)) ^ 2)
@@ -222,21 +223,14 @@ theorem integral_traceForm_sq_gaussianInit (n p : ℕ) (B : Matrix (Fin n) (Fin 
     (by fun_prop : Measurable fun z : EuclideanSpace ℝ (Fin n × Fin p) =>
       (∑ a, ∑ b, C a b * (z a * z b)) ^ 2).aestronglyMeasurable,
     map_gaussianInit_toLp_uncurry, integral_quadForm_sq_stdGaussian]
-  have htr : C.trace = B.trace * A.trace := by
-    simp only [hC, Matrix.trace, Matrix.diag, Matrix.of_apply, Fintype.sum_prod_type,
-      Finset.sum_mul_sum]
-  have hF : ∑ a, ∑ b, C a b ^ 2 = (∑ i, ∑ j, B i j ^ 2) * ∑ k, ∑ l, A k l ^ 2 := by
-    have h1 := sum_prod_prod_mul (fun i j : Fin n => B i j ^ 2) (fun k l : Fin p => A k l ^ 2)
-    simp only [hC, Matrix.of_apply, mul_pow]
-    exact h1
   have hS : ∑ a, ∑ b, C a b * C b a = (∑ i, ∑ j, B i j * B j i) * ∑ k, ∑ l, A k l * A l k := by
     have h1 := sum_prod_prod_mul (fun i j : Fin n => B i j * B j i)
       (fun k l : Fin p => A k l * A l k)
     refine Eq.trans ?_ h1
     refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-    simp only [hC, Matrix.of_apply]
+    simp only [hC, kroneckerMap_apply]
     ring
-  rw [htr, hF, hS]
+  rw [hS, hC, trace_kronecker, sum_sq_kronecker]
 
 /-- The Gaussian trace form is square integrable. -/
 theorem memLp_traceForm_gaussianInit (n p : ℕ) (B : Matrix (Fin n) (Fin n) ℝ)
@@ -257,33 +251,28 @@ theorem memLp_traceForm_gaussianInit (n p : ℕ) (B : Matrix (Fin n) (Fin n) ℝ
   exact traceForm_eq_sum_coord n p B A W
 
 /-- **Chebyshev bound for the Gaussian trace form.** For `W ~ 𝒩(0,1)^{n×p}`,
-`P(|∑ᵢⱼ Bᵢⱼ (W A Wᵀ)ᵢⱼ - tr B tr A| ≥ ε) ≤ 2 ‖B‖_F² ‖A‖_F² / ε²`. -/
+`P(|∑ᵢⱼ Bᵢⱼ (W A Wᵀ)ᵢⱼ - tr B tr A| ≥ ε) ≤ 2 ‖B‖_F² ‖A‖_F² / ε²`. This is the Gaussian case, with
+weight `B ⊗ₖ A`, of `ProbabilityTheory.measure_abs_quadForm_sub_trace_ge_le_pi`. -/
 theorem gaussianInit_traceForm_chebyshev (n p : ℕ) (B : Matrix (Fin n) (Fin n) ℝ)
     (A : Matrix (Fin p) (Fin p) ℝ) {ε : ℝ} (hε : 0 < ε) :
     (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1)
       {W | ε ≤ |∑ i, ∑ j, B i j * ((Matrix.of W * A * (Matrix.of W)ᵀ) i j) -
         B.trace * A.trace|} ≤
       ENNReal.ofReal (2 * (∑ i, ∑ j, B i j ^ 2) * (∑ k, ∑ l, A k l ^ 2) / ε ^ 2) := by
-  have hmem := memLp_traceForm_gaussianInit n p B A
-  have hmean := integral_traceForm_gaussianInit n p B A
-  have h := meas_ge_le_variance_div_sq hmem hε
-  simp only [hmean] at h
-  refine h.trans (ENNReal.ofReal_le_ofReal ?_)
-  refine div_le_div_of_nonneg_right ?_ (sq_nonneg ε)
-  rw [variance_eq_sub hmem]
-  simp only [Pi.pow_apply]
-  rw [integral_traceForm_sq_gaussianInit, hmean]
-  have hFA : 0 ≤ ∑ k, ∑ l, A k l ^ 2 :=
-    Finset.sum_nonneg fun k _ => Finset.sum_nonneg fun l _ => sq_nonneg _
-  have hFB : 0 ≤ ∑ i, ∑ j, B i j ^ 2 :=
-    Finset.sum_nonneg fun k _ => Finset.sum_nonneg fun l _ => sq_nonneg _
-  have hSA := abs_sum_mul_transpose_le_frobSq A
-  have hSB := abs_sum_mul_transpose_le_frobSq B
-  have hprod : (∑ i, ∑ j, B i j * B j i) * (∑ k, ∑ l, A k l * A l k) ≤
-      (∑ i, ∑ j, B i j ^ 2) * ∑ k, ∑ l, A k l ^ 2 :=
-    (le_abs_self _).trans (by
-      rw [abs_mul]; exact mul_le_mul hSB hSA (abs_nonneg _) hFB)
-  nlinarith
+  have h := measure_abs_quadForm_sub_trace_ge_le_pi (ν := fun _ : Fin n × Fin p => gaussianReal 0 1)
+    (fun _ => by simp) (fun _ => integral_sq_gaussianReal_zero_one)
+    (fun _ => memLp_id_gaussianReal' 4 (by simp)) le_rfl
+    (fun _ => by rw [integral_pow_four_gaussianReal_zero_one, add_zero]) (B ⊗ₖ A) hε
+  rw [← map_gaussianInit_pairIndex, Measure.map_apply measurable_uncurry
+    (measurableSet_le measurable_const (by unfold dotProduct mulVec; fun_prop))] at h
+  have hq (W : Fin n → Fin p → ℝ) :
+      Function.uncurry W ⬝ᵥ ((B ⊗ₖ A) *ᵥ Function.uncurry W) =
+        ∑ i, ∑ j, B i j * ((Matrix.of W * A * (Matrix.of W)ᵀ) i j) := by
+    simp only [traceForm_eq_sum_coord, dotProduct, mulVec, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by
+      simp only [kroneckerMap_apply]; ring
+  simpa only [Set.preimage_ofPred_eq, hq, trace_kronecker, sum_sq_kronecker, add_zero,
+    mul_assoc] using h
 
 /-! ### The bilinear quadratic form `u ⬝ᵥ (W A Wᵀ) v` -/
 

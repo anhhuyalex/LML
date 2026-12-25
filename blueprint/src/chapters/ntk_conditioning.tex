@@ -460,14 +460,15 @@ and $\Pr\bigl[|u^\top WAW^\top v-(u\cdot v)\operatorname{tr}A|\ge\varepsilon\big
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:ntkcond:coordVec, thm:ntkcond:stdQuad, thm:ntkcond:quadMean, lem:ntkcond:elementary}
+  \uses{lem:ntkcond:coordVec, thm:ntkcond:stdQuad, thm:ntkcond:quadMean, lem:ntkcond:elementary,
+    thm:inference-zk:quadratic-form-variance}
   \leanok
 Write $\tau=\sum_{x,y}C_{xy}\,\xi_x\xi_y$ with $\xi=\mathrm{vec}(W)\sim\mathcal N(0,I_{np})$, $x=(i,k)$, $y=(j,l)$ and $C_{xy}=B_{ij}A_{kl}$ (\texttt{traceForm\_eq\_sum\_coord}). Then $C=B\otimes A$ is a Kronecker product, so by the Kronecker factorization of Lemma~\ref{lem:ntkcond:elementary}(2):
 $\operatorname{tr}C=\operatorname{tr}B\operatorname{tr}A$, $\operatorname{tr}(C^2)=\bigl(\sum B_{ij}B_{ji}\bigr)\bigl(\sum A_{kl}A_{lk}\bigr)$ and $\|C\|_F^2=\|B\|_F^2\|A\|_F^2$. Theorem~\ref{thm:ntkcond:stdQuad} gives the second moment and Theorem~\ref{thm:ntkcond:quadMean} the mean $\operatorname{tr}C$, hence
 \[
   \operatorname{Var}\tau=\Bigl(\sum B_{ij}B_{ji}\Bigr)\Bigl(\sum A_{kl}A_{lk}\Bigr)+\|B\|_F^2\|A\|_F^2\le2\|B\|_F^2\|A\|_F^2
 \]
-by the Cauchy--Schwarz bound $\sum_{i,j}B_{ij}B_{ji}\le\|B\|_F^2$ and $\operatorname{tr}(A^2)\le\|A\|_F^2$ of Lemma~\ref{lem:ntkcond:elementary}(1). Chebyshev's inequality gives the tail bound. The rank-one case is the substitution $B=uv^\top$.
+by the Cauchy--Schwarz bound $\sum_{i,j}B_{ij}B_{ji}\le\|B\|_F^2$ and $\operatorname{tr}(A^2)\le\|A\|_F^2$ of Lemma~\ref{lem:ntkcond:elementary}(1). The tail bound is Chebyshev's inequality for a quadratic form in independent coordinates with vanishing excess fourth moment (Theorem~\ref{thm:inference-zk:quadratic-form-variance}), applied with the weight $C$. The rank-one case is the substitution $B=uv^\top$.
 \end{proof}
 
 \begin{remark}[Scaling]\label{rmk:ntkcond:sandwichScaling}
