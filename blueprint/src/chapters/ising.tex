@@ -225,6 +225,20 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\chi_A = \pm 1$, and $\chi_A \chi_S = \chi_{A \triangle S}$.
 \end{proof}
 
+\begin{lemma}[The weight inside a layer]
+  \label{lem:ising_layer_weight_walsh}
+  \lean{ProbabilityTheory.diagonal_exp_sum_mul_walshMatrix}
+  \leanok
+  \uses{lem:ising_bond_walsh}
+  For any finite list of sets $A_b$ and couplings $K_b$, the operator of multiplication by
+  $e^{\sum_b K_b \chi_{A_b}}$ is, in the basis $(\chi_S)$, the ordered product of the operators
+  $\chi_S \mapsto \cosh K_b\, \chi_S + \sinh K_b\, \chi_{S \triangle A_b}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Induction on the list with Lemma~\ref{lem:ising_bond_walsh}.
+\end{proof}
+
 \begin{theorem}[Partition function of a layered system]
   \label{thm:ising_layered_walsh}
   \lean{ProbabilityTheory.sum_prod_exp_layered_eq,

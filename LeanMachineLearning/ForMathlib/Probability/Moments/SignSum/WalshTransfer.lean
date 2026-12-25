@@ -23,6 +23,8 @@ layers is diagonal, with entries `∏ i, 2 cosh (h i) * ∏ i ∈ S, tanh (h i)`
 
 * `ProbabilityTheory.walshMatrix_transpose_mul_self`: the characters are orthogonal.
 * `ProbabilityTheory.diagonal_exp_mul_walshMatrix`: a multi-spin bond in the Walsh basis.
+* `ProbabilityTheory.diagonal_exp_sum_mul_walshMatrix`: the weight of finitely many such bonds,
+  which supplies the matrix `D` in the next result.
 * `ProbabilityTheory.sum_prod_exp_layered_eq`: the partition function of the layered system is
   `2 ^ |ι|` times a matrix element between empty sets.
 
@@ -86,6 +88,20 @@ theorem diagonal_exp_mul_walshMatrix (K : ℝ) (A : Finset ι) :
     Matrix.smul_apply, Matrix.smul_apply, hperm, walshMatrix_apply, exp_mul_walsh, smul_eq_mul,
     smul_eq_mul]
   ring
+
+/-- **The in-layer weight of any spin-product interaction** `∑ b, K b * ∏_{i ∈ A b} σ i`, taken
+over a list of bonds `b`, is in the Walsh basis the product of the one-bond matrices. The sets
+`A b` are arbitrary: external fields, pair bonds in any dimension and multi-body terms. -/
+theorem diagonal_exp_sum_mul_walshMatrix {β : Type*} (K : β → ℝ) (A : β → Finset ι) (l : List β) :
+    diagonal (fun σ ↦ Real.exp (l.map fun b ↦ K b * walsh (A b) σ).sum) * walshMatrix ι =
+      walshMatrix ι * (l.map fun b ↦ Real.cosh (K b) • 1 + Real.sinh (K b) •
+        ((symmDiff_left_involutive (A b)).toPerm _).permMatrix ℝ).prod := by
+  induction l with
+  | nil => simp
+  | cons b l ih =>
+    simp only [List.map_cons, List.sum_cons, List.prod_cons, Real.exp_add]
+    rw [← diagonal_mul_diagonal, Matrix.mul_assoc, ih, ← Matrix.mul_assoc,
+      diagonal_exp_mul_walshMatrix, Matrix.mul_assoc]
 
 /-- The coupling between two layers is diagonal in the Walsh basis. -/
 theorem of_exp_mul_walshMatrix (h : ι → ℝ) :
