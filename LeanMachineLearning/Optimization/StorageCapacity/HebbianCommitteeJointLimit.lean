@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ConvergenceInDistributionAddConst
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RademacherSmoothShift
 import TauCeti.Probability.CentralLimitTheorem.Lindeberg
 import TauCeti.Probability.Distributions.Binomial.Basic
@@ -427,9 +427,7 @@ theorem tendstoInDistribution_hebbianCommittee_joint {g : ℝ → ℝ} (hg : Con
     g ((∑ m, η m) / √(P i * r i) + (if 0 ≤ v i j then y else -y) * √(r i / P i)) with hG
   set ρ : ∀ i, Measure (Fin ((P i - 1) * r i) → ℝ) := fun i =>
     Measure.pi fun _ => rademacherMeasure with hρ
-  have hρp (i : ℕ) : IsProbabilityMeasure (ρ i) := by
-    rw [hρ]
-    infer_instance
+  have hρp (i : ℕ) : IsProbabilityMeasure (ρ i) := by rw [hρ]; infer_instance
   have hGm (i : ℕ) (j : Fin (K i)) : Measurable (G i j) := by
     rw [hG]
     fun_prop
@@ -455,8 +453,15 @@ theorem tendstoInDistribution_hebbianCommittee_joint {g : ℝ → ℝ} (hg : Con
       hv).add (ha.const_mul (y / √α * ∫ x, deriv g x ∂(gaussianReal 0 1)))
     rw [zero_add] at this
     exact this.congr fun i => sub_add_cancel _ _
-  have hslutsky := hclt.continuous_comp_prodMk_tendsto (hsK.prodMk_nhds hμ)
-    (f := fun q : ℝ × ℝ × ℝ => q.2.1 * q.1 + q.2.2) (by fun_prop)
+  have hW : TauCeti.TendstoInProbability
+      (fun i => Measure.pi fun _ : Fin (K i) => ρ i)
+      (fun i (_ : Fin (K i) → Fin ((P i - 1) * r i) → ℝ) => (√(s2 i / K i), μm i)) atTop
+      (√(τ * Var[g; gaussianReal 0 1]),
+        y / √α * (∫ x, deriv g x ∂(gaussianReal 0 1)) * a) :=
+    TauCeti.TendstoInProbability.of_tendsto_center (hsK.prodMk_nhds hμ) fun ε hε => by
+      simp [hε.not_ge]
+  have hslutsky := (hclt.prodMk_of_tendstoInProbability (fun i => aemeasurable_const)
+    hW).continuous_comp (g := fun q : ℝ × ℝ × ℝ => q.2.1 * q.1 + q.2.2) (by fun_prop)
   refine ⟨fun i => (by fun_prop : Measurable _).aemeasurable, hslutsky.aemeasurable_limit,
     hslutsky.tendsto.congr' ?_⟩
   filter_upwards [hs2top.eventually_gt_atTop 0, hK.eventually_ne_atTop 0] with i hi hKi

@@ -5,9 +5,11 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianClassRecurrence
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+public import TauCeti.Probability.Distributions.Gaussian.Transforms
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Moments.Lindeberg
 
@@ -38,36 +40,6 @@ open scoped Topology Nat NNReal
 namespace ProbabilityTheory
 
 local notation "γ" => gaussianReal 0 1
-
-/-- The normalised sum of independent standard Gaussians is standard Gaussian. -/
-theorem map_sum_div_sqrt_pi_gaussianReal {n : ℕ} (hn : n ≠ 0) :
-    (Measure.pi fun _ : Fin n => γ).map (fun z => (∑ i, z i) / √n) = γ := by
-  set u : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun _ => (√n)⁻¹ with hu
-  have h : (fun z : Fin n → ℝ => (∑ i, z i) / √n) = innerSL ℝ u ∘ WithLp.toLp 2 := by
-    funext z
-    simp [hu, PiLp.inner_apply, Finset.sum_mul, div_eq_mul_inv]
-  have hnorm : ‖u‖ ^ 2 = 1 := by
-    have : (0 : ℝ) < n := by positivity
-    simp [hu, EuclideanSpace.norm_sq_eq, abs_of_nonneg, inv_pow, sq_sqrt (Nat.cast_nonneg n),
-      this.ne']
-  have hvar : Var[innerSL ℝ u; stdGaussian (EuclideanSpace ℝ (Fin n))] = 1 := by
-    simp only [variance_dual_stdGaussian, innerSL_apply_norm, hnorm]
-  calc (Measure.pi fun _ : Fin n => γ).map (fun z => (∑ i, z i) / √n)
-      = (stdGaussian (EuclideanSpace ℝ (Fin n))).map (innerSL ℝ u) := by
-        rw [h, ← Measure.map_map (by fun_prop) (by fun_prop), map_pi_eq_stdGaussian]
-    _ = γ := by
-        simp only [IsGaussian.map_eq_gaussianReal, integral_strongDual_stdGaussian, hvar,
-          Real.toNNReal_one]
-
-private lemma integrable_of_abs_le_mul_one_add_abs_pow {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsProbabilityMeasure P] {g : ℝ → ℝ} (hg : Continuous g) {A : ℝ} {p : ℕ}
-    (hA : ∀ x, |g x| ≤ A * (1 + |x|) ^ (p + 1)) {X : Ω → ℝ} (hX : MemLp X (p + 1 : ℕ) P) :
-    Integrable (fun ω => g (X ω)) P := by
-  have h1 : MemLp (fun ω => 1 + |X ω|) (p + 1 : ℕ) P := (memLp_const 1).add hX.norm
-  refine ((h1.integrable_norm_pow p.succ_ne_zero).const_mul A).mono'
-    (hg.comp_aestronglyMeasurable hX.aestronglyMeasurable) (ae_of_all _ fun ω => ?_)
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ 1 + |X ω|)]
-  exact hA _
 
 /-- The Rademacher and standard Gaussian laws have the same moments up to order three. -/
 theorem integral_pow_rademacherMeasure_eq_gaussianReal {k : ℕ} (hk : k ≤ 3) :
@@ -108,7 +80,16 @@ private lemma integrable_comp_sum_pi_ite {g : ℝ → ℝ} (hg : Continuous g) {
   have hX : MemLp (fun z : Fin n → ℝ => c * ((∑ i, z i) / √n) + d) (p + 1 : ℕ) (Measure.pi μ) := by
     simp only [div_eq_mul_inv]
     exact ((hsum.mul_const _).const_mul c).add (memLp_const d)
-  exact integrable_of_abs_le_mul_one_add_abs_pow hg hA hX
+  exact integrable_of_norm_le_one_add_norm_pow hX (hg.comp_aestronglyMeasurable
+    hX.aestronglyMeasurable) (ae_of_all _ fun z => hA _)
+
+private lemma map_sum_inv_sqrt_pi_gaussianReal {n : ℕ} (hn : n ≠ 0) :
+    (Measure.pi fun _ : Fin n => γ).map (fun z => (∑ i, z i) / √n) = γ := by
+  have h := map_sum_mul_pi_gaussianReal fun _ : Fin n => (√n)⁻¹
+  have h1 : ∑ _i : Fin n, ‖(√n)⁻¹‖ ^ 2 = 1 := by
+    simp [abs_of_nonneg, inv_pow, sq_sqrt (Nat.cast_nonneg n), Nat.cast_ne_zero.2 hn]
+  have h2 : √(n : ℝ) ≠ 0 := by positivity
+  simpa [h1, ← Finset.mul_sum, div_eq_inv_mul, h2] using h
 
 /-- **Lindeberg bound for a shifted Rademacher sum**: if `|g⁽⁴⁾| ≤ M` and `g` grows at most
 polynomially, then `|E g(c Sₙ / √n + d) - E g(c Z + d)| ≤ M c⁴ / (6n)`. -/
@@ -119,7 +100,7 @@ theorem abs_integral_comp_sum_rademacher_sub_integral_gaussianReal_le {g : ℝ �
       ∫ x, g (c * x + d) ∂γ| ≤ M * c ^ 4 / (6 * n) := by
   set f : (Fin n → ℝ) → ℝ := fun z => g (c * ((∑ i, z i) / √n) + d) with hf
   have hγ : ∫ x, g (c * x + d) ∂γ = ∫ z, f z ∂(Measure.pi fun _ : Fin n => γ) := by
-    conv_lhs => rw [← map_sum_div_sqrt_pi_gaussianReal hn]
+    conv_lhs => rw [← map_sum_inv_sqrt_pi_gaussianReal hn]
     have := hg.continuous
     exact integral_map (by fun_prop) (by fun_prop)
   have hrad4 (k : ℕ) : Integrable (fun t : ℝ => |t| ^ k) rademacherMeasure :=
@@ -166,23 +147,6 @@ theorem abs_integral_comp_sum_rademacher_sub_integral_gaussianReal_le {g : ℝ �
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_right (hM _) (Even.pow_nonneg (by decide) _)
 
-private lemma abs_le_mul_one_add_abs_pow_succ {g : ℝ → ℝ} (hg : Differentiable ℝ g) {A : ℝ}
-    {p : ℕ} (hA : ∀ x, |deriv g x| ≤ A * (1 + |x|) ^ p) (x : ℝ) :
-    |g x| ≤ (|g 0| + A) * (1 + |x|) ^ (p + 1) := by
-  have hA0 : 0 ≤ A := by simpa using (abs_nonneg _).trans (hA 0)
-  have h := (convex_uIcc (0 : ℝ) x).norm_image_sub_le_of_norm_deriv_le
-    (C := A * (1 + |x|) ^ p) (fun y _ => hg y) (fun y hy => (hA y).trans ?_)
-    Set.left_mem_uIcc Set.right_mem_uIcc
-  · rw [sub_zero, Real.norm_eq_abs, Real.norm_eq_abs] at h
-    have h1 : (1 : ℝ) ≤ (1 + |x|) ^ (p + 1) := one_le_pow₀ (by simp)
-    have h2 : A * (1 + |x|) ^ p * |x| ≤ A * (1 + |x|) ^ (p + 1) := by
-      rw [pow_succ, ← mul_assoc]
-      exact mul_le_mul_of_nonneg_left (by simp) (by positivity)
-    have h3 := abs_sub_abs_le_abs_sub (g x) (g 0)
-    nlinarith [mul_le_mul_of_nonneg_left h1 (abs_nonneg (g 0))]
-  · have : |y| ≤ |x| := by simpa using Set.abs_sub_left_of_mem_uIcc hy
-    gcongr
-
 private lemma abs_mul_comp_add_sub_le {g : ℝ → ℝ} (hg : Differentiable ℝ g) {A : ℝ} {p : ℕ}
     (hA : ∀ x, |deriv g x| ≤ A * (1 + |x|) ^ p) {k c d B x : ℝ} (hc : |c - 1| ≤ 1)
     (hd : |d| ≤ 1) (hkd : |k * d| ≤ B) (hkc : |k * (c - 1)| ≤ B) :
@@ -214,28 +178,6 @@ private lemma abs_mul_comp_add_sub_le {g : ℝ → ℝ} (hg : Differentiable ℝ
     rw [mul_assoc, ← mul_pow]
     gcongr
 
-/-- **First-order increment along a vanishing shift**: if `c → 1`, `d → 0`, `k d → b` and
-`k (c - 1) → 0`, then `k (g (c x + d) - g x) → b g'(x)` at a point of differentiability. -/
-theorem tendsto_mul_comp_add_sub {ι : Type*} {l : Filter ι} {g : ℝ → ℝ} {g' x : ℝ}
-    (hg : HasDerivAt g g' x) {k c d : ι → ℝ} {b : ℝ} (hc : Tendsto c l (𝓝 1))
-    (hd : Tendsto d l (𝓝 0)) (hkd : Tendsto (fun i => k i * d i) l (𝓝 b))
-    (hkc : Tendsto (fun i => k i * (c i - 1)) l (𝓝 0)) :
-    Tendsto (fun i => k i * (g (c i * x + d i) - g x)) l (𝓝 (b * g')) := by
-  have hΔ : Tendsto (fun i => c i * x + d i - x) l (𝓝 0) := by
-    simpa using ((hc.mul_const x).add hd).sub_const x
-  have hkΔ : Tendsto (fun i => k i * (c i * x + d i - x)) l (𝓝 b) := by
-    have := (hkc.mul_const x).add hkd
-    rw [zero_mul, zero_add] at this
-    exact this.congr fun i => by ring
-  have ho := (hasDerivAt_iff_isLittleO_nhds_zero.1 hg).comp_tendsto hΔ
-  have ho' := (Asymptotics.isBigO_refl k l).mul_isLittleO ho
-  have h0 := (Asymptotics.isLittleO_one_iff ℝ).1 (ho'.trans_isBigO (hkΔ.isBigO_one ℝ))
-  have := h0.add (hkΔ.mul_const g')
-  rw [zero_add] at this
-  refine this.congr fun i => ?_
-  simp only [Function.comp_apply, smul_eq_mul, add_sub_cancel]
-  ring
-
 /-- **First-order expansion under a Gaussian**: for `g ∈ C¹` with `g'` of polynomial growth, if
 `c → 1`, `d → 0`, `k d → b` and `k (c - 1) → 0`, then `k (E g(c Z + d) - E g(Z)) → b E g'(Z)`. -/
 theorem tendsto_mul_integral_comp_add_gaussianReal_sub {ι : Type*} {l : Filter ι}
@@ -247,10 +189,13 @@ theorem tendsto_mul_integral_comp_add_gaussianReal_sub {ι : Type*} {l : Filter 
       (𝓝 (b * ∫ x, deriv g x ∂γ)) := by
   have hA0 : 0 ≤ A := by simpa using (abs_nonneg _).trans (hA 0)
   have hdiff : Differentiable ℝ g := hg.differentiable one_ne_zero
-  have hgrow := abs_le_mul_one_add_abs_pow_succ hdiff hA
-  have hint (a e : ℝ) : Integrable (fun x => g (a * x + e)) γ :=
-    integrable_of_abs_le_mul_one_add_abs_pow hg.continuous hgrow
-      (((memLp_id_gaussianReal' _ (ENNReal.natCast_ne_top _)).const_mul a).add (memLp_const e))
+  have hgrow (x : ℝ) : ‖g x‖ ≤ (‖g 0‖ + A) * (1 + ‖x‖) ^ (p + 1) :=
+    norm_le_mul_one_add_abs_pow_of_hasDerivAt (fun y => (hdiff y).hasDerivAt) hA x
+  have hint (a e : ℝ) : Integrable (fun x => g (a * x + e)) γ := by
+    have hX : MemLp (fun x : ℝ => a * x + e) (p + 1 : ℕ) γ :=
+      ((memLp_id_gaussianReal' _ (ENNReal.natCast_ne_top _)).const_mul a).add (memLp_const e)
+    exact integrable_of_norm_le_one_add_norm_pow hX (hg.continuous.comp_aestronglyMeasurable
+      hX.aestronglyMeasurable) (ae_of_all _ fun x => hgrow _)
   have hint0 : Integrable g γ := by simpa using hint 1 0
   simp_rw [← integral_sub (hint _ _) hint0, ← integral_const_mul]
   set B := |b| + 1 with hB
@@ -273,7 +218,16 @@ theorem tendsto_mul_integral_comp_add_gaussianReal_sub {ι : Type*} {l : Filter 
       (memLp_const 1).add (memLp_id_gaussianReal' _ (ENNReal.natCast_ne_top _)).norm
     refine (h.integrable_norm_pow p.succ_ne_zero).congr (ae_of_all _ fun x => ?_)
     simp only [Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |x|)]
-  · exact fun x => tendsto_mul_comp_add_sub (hdiff x).hasDerivAt hc hd hkd hkc
+  · intro x
+    have hΔ : Tendsto (fun i => c i * x + d i - x) l (𝓝 0) := by
+      simpa using ((hc.mul_const x).add hd).sub_const x
+    have hkΔ : Tendsto (fun i => k i • (c i * x + d i - x)) l (𝓝 b) := by
+      have := (hkc.mul_const x).add hkd
+      rw [zero_mul, zero_add] at this
+      exact this.congr fun i => by rw [smul_eq_mul]; ring
+    have := (hdiff x).hasDerivAt.hasFDerivAt.hasFDerivWithinAt.lim hΔ
+      (Eventually.of_forall fun _ => Set.mem_univ _) hkΔ
+    simpa using this
 
 /-- **First-order expansion of a shifted Rademacher sum**: if `c → 1`, `d → 0`, `k d → b`,
 `k (c - 1) → 0` and `k / n → 0`, then `k (E g(c Sₙ / √n + d) - E g(Z)) → b E g'(Z)`. -/
@@ -288,7 +242,9 @@ theorem tendsto_mul_integral_comp_sum_rademacher_sub {ι : Type*} {l : Filter ι
       ((∫ ω, g (c i * ((∑ j, ω j) / √(n i)) + d i)
           ∂(Measure.pi fun _ : Fin (n i) => rademacherMeasure)) - ∫ x, g x ∂γ)) l
       (𝓝 (b * ∫ x, deriv g x ∂γ)) := by
-  have hgrow := abs_le_mul_one_add_abs_pow_succ (hg.differentiable (by norm_num)) hA
+  have hgrow (x : ℝ) : |g x| ≤ (‖g 0‖ + A) * (1 + |x|) ^ (p + 1) :=
+    norm_le_mul_one_add_abs_pow_of_hasDerivAt
+      (fun y => (hg.differentiable (by norm_num) y).hasDerivAt) hA x
   have hrep : Tendsto (fun i => k i *
       ((∫ ω, g (c i * ((∑ j, ω j) / √(n i)) + d i)
           ∂(Measure.pi fun _ : Fin (n i) => rademacherMeasure)) -

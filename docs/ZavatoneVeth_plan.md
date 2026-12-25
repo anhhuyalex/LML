@@ -875,8 +875,20 @@ The positive joint limit of the mean for `g ∈ C⁴` and every `r ≥ 1` is don
 (`ForMathlib/.../RademacherSmoothShift.lean`, on Tau Ceti's `abs_integral_pi_sub_integral_pi_le`).
 The joint law of the internal field is done for bounded derivatives up to order four
 (`tendstoInDistribution_hebbianCommittee_joint`, via Tau Ceti's CLT for bounded summands).
-`add_tendsto_const` was generalised to Slutsky for a deterministic second variable on any filter.
 Open: less smooth or unbounded `g`; the margin probability as a corollary (Portmanteau). Kept: `C⁴` (the rate `1 / n`
 needs the fourth-order remainder), real-valued `g`, Rademacher inputs (the thesis' model). To do:
 `LindebergReplacement.lean` (normed spaces, order 2) and Tau Ceti (real line, any order) overlap;
 a normed-space version of any order would subsume both.
+
+## Duplicate pass after the joint limit (done)
+
+Octo, LeanExplore and grep found that four new lemmas existed already; all were deleted:
+`map_sum_div_sqrt_pi_gaussianReal` (Tau Ceti `map_sum_mul_pi_gaussianReal`), an integrability
+helper (`MeasureTheory.integrable_of_norm_le_one_add_norm_pow`), a growth helper
+(`ProbabilityTheory.norm_le_mul_one_add_abs_pow_of_hasDerivAt`), `tendsto_mul_comp_add_sub`
+(Mathlib `HasFDerivWithinAt.lim`); the Slutsky lemma is now Tau Ceti
+`TendstoInDistribution.prodMk_of_tendstoInProbability`, which also gives `add_tendsto_const` on any
+filter. To do: `tendstoInDistribution_sum_comp_eval_div_sqrt` (private) is a reusable CLT for
+independent bounded functions on a product space; make it public if a second caller appears.
+`LindebergReplacement.lean` (order 2, normed spaces) and Tau Ceti `Moments/Lindeberg` (any order,
+real line) overlap.
