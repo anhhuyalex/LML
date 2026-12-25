@@ -1047,5 +1047,7 @@ To do:
   `m := r`) is the case `s = 1` of `tendsto_measure_trace_inv_anisotropicGram_deviation`, where
   `kappa = d / r - 1`. Kept: it allows `m = p` and sits below the anisotropic files in the import
   order; deriving it would need those files moved down.
-* Audit the earlier anisotropic theorems for limit hypotheses that a finite-size statement would
-  make unnecessary.
+* Done: finite-size forms of the earlier anisotropic risk theorems (`AnisotropicEquivalent`), by a
+  subsequence argument. Kept: the ratios `r / mm -> delta` and `r / d -> rho` still converge (they
+  define the regime). Still to audit: the isotropic and earlier double-descent limit theorems, and
+  the chapters before 12, for convergence hypotheses on deterministic quantities.

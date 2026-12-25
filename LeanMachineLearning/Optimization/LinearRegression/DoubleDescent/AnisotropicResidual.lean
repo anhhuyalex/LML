@@ -136,7 +136,7 @@ theorem tendsto_measure_trace_residual_deviation {d r m : ℕ → ℕ} {ρ a h s
   rw [mul_comm]
 
 /-- A bound on the operator norm of `H Hᵀ` bounds the squared norm of every column of `H`. -/
-private lemma dotProduct_col_le_of_norm_le {d m : ℕ} {H : Matrix (Fin d) (Fin m) ℝ} {h : ℝ}
+theorem dotProduct_col_le_of_norm_le {d m : ℕ} {H : Matrix (Fin d) (Fin m) ℝ} {h : ℝ}
     (hH : ‖H * Hᵀ‖ ≤ h) (j : Fin m) : (fun i => H i j) ⬝ᵥ (fun i => H i j) ≤ h := by
   have h1 : ‖H‖ * ‖H‖ ≤ h := by
     rw [← conjTranspose_eq_transpose_of_trivial, ← Matrix.l2_opNorm_conjTranspose H,

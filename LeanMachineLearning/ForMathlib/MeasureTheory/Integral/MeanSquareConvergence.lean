@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import Mathlib.Topology.MetricSpace.Sequences
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Variance
 
@@ -37,6 +38,8 @@ inequality `(∫⁻ ‖D‖) ^ p ≤ ∫⁻ ‖D‖ ^ p`.
 * `MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance`: convergence of the means and
   variances tending to `0` imply convergence in mean square.
 * `MeasureTheory.eq_of_tendsto_integral_norm_sub`: limits in mean are unique.
+* `MeasureTheory.tendsto_measure_le_dist_of_forall_subseq`: a limit theorem along every subsequence
+  where a bounded sequence of parameters converges gives an equivalent at finite index.
 -/
 
 @[expose] public section
@@ -188,5 +191,38 @@ theorem eq_of_tendsto_integral_norm_sub {E : Type*} [NormedAddCommGroup E] [l.Ne
       simpa [norm_sub_rev p] using norm_sub_le_norm_sub_add_norm_sub p (X i ω) q
   rwa [integral_const, probReal_univ, one_smul, integral_add' ((hX i).sub (integrable_const p)).norm
     ((hX i).sub (integrable_const q)).norm] at h
+
+end MeasureTheory
+
+namespace MeasureTheory
+
+/-- **A deterministic equivalent from limit theorems.** Let `c k` be a bounded sequence of
+parameters. Suppose that along every subsequence on which `c` tends to some `a`, the variables
+`X k` tend to `g a` in probability, with `g` continuous. Then `dist (X k) (g (c k)) → 0` in
+probability, so `c` need not converge. -/
+theorem tendsto_measure_le_dist_of_forall_subseq {E F : Type*} [PseudoMetricSpace E]
+    [ProperSpace E] [PseudoMetricSpace F] {Ω : ℕ → Type*} [∀ k, MeasurableSpace (Ω k)]
+    {P : ∀ k, Measure (Ω k)} {X : ∀ k, Ω k → F} {c : ℕ → E} {g : E → F} (hg : Continuous g)
+    (hc : Bornology.IsBounded (Set.range c))
+    (h : ∀ φ : ℕ → ℕ, StrictMono φ → ∀ a, Tendsto (c ∘ φ) atTop (𝓝 a) → ∀ ε > (0 : ℝ),
+      Tendsto (fun k => P (φ k) {ω | ε ≤ dist (X (φ k) ω) (g a)}) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun k => P k {ω | ε ≤ dist (X k ω) (g (c k))}) atTop (𝓝 0) := by
+  refine tendsto_of_subseq_tendsto fun ns hns => ?_
+  obtain ⟨ms, -, hmono⟩ := strictMono_subseq_of_tendsto_atTop hns
+  obtain ⟨a, -, ψ, hψ, ha⟩ :=
+    tendsto_subseq_of_bounded hc (x := fun k => c (ns (ms k))) fun k => Set.mem_range_self _
+  refine ⟨ms ∘ ψ, ?_⟩
+  have hφ : StrictMono fun k => ns (ms (ψ k)) := hmono.comp hψ
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (h _ hφ a ha (ε / 2) (half_pos hε)) (Eventually.of_forall fun _ => zero_le) ?_
+  have hga : Tendsto (fun k => g (c (ns (ms (ψ k))))) atTop (𝓝 (g a)) := (hg.tendsto a).comp ha
+  filter_upwards [Metric.tendsto_nhds.1 hga (ε / 2) (half_pos hε)] with k hk
+  refine measure_mono fun ω (hω : ε ≤ _) => ?_
+  change ε / 2 ≤ dist _ (g a)
+  have h3 := dist_triangle (X (ns (ms (ψ k))) ω) (g a) (g (c (ns (ms (ψ k)))))
+  rw [dist_comm (g a)] at h3
+  change ε ≤ dist (X (ns (ms (ψ k))) ω) (g (c (ns (ms (ψ k))))) at hω
+  linarith
 
 end MeasureTheory

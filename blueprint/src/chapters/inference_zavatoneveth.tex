@@ -2045,6 +2045,29 @@ the features $MG$, and the column space identity of Theorem~\ref{thm:zv:structur
 the network.
 \end{proof}
 
+\begin{corollary}[The anisotropic ridgeless risk at finite size]
+\label{cor:zv:anisotropicEquivalent}
+\lean{MeasureTheory.tendsto_measure_le_dist_of_forall_subseq,
+  LinearRegression.DoubleDescent.tendsto_measure_anisotropicRisk_sub_equivalent,
+  LinearRegression.DoubleDescent.tendsto_measure_fixedTargetRisk_sub_equivalent,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepAnisotropicRisk_sub_equivalent,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFixedTargetRisk_sub_equivalent}
+\leanok
+\uses{thm:zv:fixedTargetRisk}
+The limit theorems for anisotropic features hold without assuming that the deterministic
+expression for the residual converges: at each size $k$ the risk is within $o(1)$, in probability,
+of $c_k/(1-\delta)+\sigma^2\delta/(1-\delta)$, where $c_k$ is that expression. The thesis states
+(12.22)--(12.23) as limits; this covers spectra with no limit.
+\end{corollary}
+\begin{proof}
+\leanok
+\uses{thm:zv:fixedTargetRisk}
+The expression $c_k$ lies in $[0,h]$, since $\kappa\,x^\top(K+\kappa)^{-1}x\le\|x\|^2$ for
+$K\succeq0$. If the claim failed, Bolzano--Weierstrass would give a subsequence on which the
+probability stays away from $0$ and $c_k$ converges, contradicting the limit theorem applied to
+that subsequence.
+\end{proof}
+
 \begin{lemma}[Inverse trace of an anisotropic Wishart matrix]
 \label{lem:zv:anisotropicTrace}
 \lean{LinearRegression.DoubleDescent.tendsto_measure_trace_inv_anisotropicGram_deviation,
