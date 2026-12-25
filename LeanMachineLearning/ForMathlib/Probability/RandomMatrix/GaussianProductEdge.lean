@@ -43,58 +43,59 @@ namespace ProbabilityTheory
 
 /-- The transform `∫ (z + t)⁻¹ ∂ρ` is continuous at `z = -y` along `re z = -y`, for `y` beyond
 the support. -/
-private lemma tendsto_integral_inv_add_of_supp_lt {ρ : Measure ℝ} [IsFiniteMeasure ρ] {x y : ℝ}
-    (hsupp : ∀ᵐ t ∂ρ, t ∈ Set.Icc 0 x) (hxy : x < y) {ι : Type*} {l : Filter ι}
+private lemma tendsto_integral_inv_add_of_dist_le {ρ : Measure ℝ} [IsFiniteMeasure ρ] {y δ : ℝ}
+    (hδ : 0 < δ) (hgap : ∀ᵐ t ∂ρ, δ ≤ |t - y|) {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {w : ι → ℂ} (hwt : Tendsto w l (𝓝 (-(y : ℂ))))
     (hre : ∀ i, (w i).re = -y) :
     Tendsto (fun i => ∫ t, (w i + (t : ℂ))⁻¹ ∂ρ) l (𝓝 ((∫ t, (t - y)⁻¹ ∂ρ : ℝ) : ℂ)) := by
   rw [← integral_complex_ofReal]
-  refine tendsto_integral_filter_of_dominated_convergence (fun _ => (y - x)⁻¹)
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ => δ⁻¹)
     (.of_forall fun i => (by fun_prop : Measurable fun t : ℝ => (w i + (t : ℂ))⁻¹)
       |>.aestronglyMeasurable) (.of_forall fun i => ?_) (integrable_const _) ?_
-  · filter_upwards [hsupp] with t ht
+  · filter_upwards [hgap] with t ht
     rw [norm_inv]
-    refine inv_anti₀ (sub_pos.2 hxy) (le_trans ?_ (Complex.abs_re_le_norm _))
-    have e : (w i + (t : ℂ)).re = t - y := by simp [hre]; ring
-    rw [e, abs_sub_comm]
-    exact le_trans (by linarith [ht.2]) (le_abs_self _)
-  · filter_upwards [hsupp] with t ht
+    refine inv_anti₀ hδ (ht.trans (le_of_eq_of_le ?_ (Complex.abs_re_le_norm _)))
+    congr 1
+    simp [hre]
+    ring
+  · filter_upwards [hgap] with t ht
     have ht0 : (-(y : ℂ) + t) ≠ 0 := by
       rw [neg_add_eq_sub, sub_ne_zero]
-      exact_mod_cast (ht.2.trans_lt hxy).ne
+      refine fun h => hδ.not_ge (ht.trans ?_)
+      rw [Complex.ofReal_injective h, sub_self, abs_zero]
     have e : ((t - y)⁻¹ : ℝ) = (-(y : ℂ) + t)⁻¹ := by push_cast; rw [neg_add_eq_sub]
     rw [e]
     exact (hwt.add_const _).inv₀ ht0
 
 /-- `∫ t / (y - t) ∂ρ`, written through the transform. -/
 private lemma neg_one_add_mul_integral_inv_sub {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
-    {x y : ℝ} (hsupp : ∀ᵐ t ∂ρ, t ∈ Set.Icc 0 x) (hxy : x < y) :
+    {y δ : ℝ} (hδ : 0 < δ) (hgap : ∀ᵐ t ∂ρ, δ ≤ |t - y|) :
     -(1 + y * ∫ t, (t - y)⁻¹ ∂ρ) = ∫ t, t / (y - t) ∂ρ := by
   have hi : Integrable (fun t => (t - y)⁻¹) ρ := by
-    refine .of_bound (by fun_prop) (y - x)⁻¹ ?_
-    filter_upwards [hsupp] with t ht
-    rw [norm_inv, Real.norm_eq_abs, abs_sub_comm]
-    exact inv_anti₀ (sub_pos.2 hxy) (le_trans (by linarith [ht.2]) (le_abs_self _))
+    refine .of_bound (by fun_prop) δ⁻¹ ?_
+    filter_upwards [hgap] with t ht
+    rw [norm_inv, Real.norm_eq_abs]
+    exact inv_anti₀ hδ ht
   have e : -(1 + y * ∫ t, (t - y)⁻¹ ∂ρ) = ∫ t, -(1 + y * (t - y)⁻¹) ∂ρ := by
     rw [integral_neg, integral_add (integrable_const _) (hi.const_mul _), integral_const_mul]
     simp
   rw [e]
   refine integral_congr_ae ?_
-  filter_upwards [hsupp] with t ht
-  have h1 : y - t ≠ 0 := by linarith [ht.2]
-  have h2 : t - y ≠ 0 := fun h => h1 (by linarith)
+  filter_upwards [hgap] with t ht
+  have h2 : t - y ≠ 0 := fun h => by rw [h, abs_zero] at ht; exact hδ.not_ge ht
+  have h1 : y - t ≠ 0 := fun h => h2 (by linarith)
   field_simp
   ring
 
-/-- Beyond the support, `P = ∫ t / (y - t) ∂ρ` is positive and solves the product equation at
-the negative argument `-y`. -/
-private lemma productEdge_integral_div_sub {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+/-- **Off the support the product equation holds on the real axis**: `A = ∫ t / (y - t) ∂ρ` is
+nonzero and `(1 + 1 / A) ∏ (1 + c ℓ * A) = y`. -/
+lemma productEdge_eq_of_dist_le {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
     (h0 : ∀ᵐ t ∂ρ, 0 ≤ t) (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ)
     (h : ∀ lam m : ℝ, 0 < lam → 0 ≤ m → (∀ ℓ < L, c ℓ * m < 1) →
       lam * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) →
       ∫ t, (t + lam)⁻¹ ∂ρ = (1 - m) / lam)
-    {x y : ℝ} (hsupp : ∀ᵐ t ∂ρ, t ∈ Set.Icc 0 x) (hxy : x < y) :
-    0 < ∫ t, t / (y - t) ∂ρ ∧ (1 + (∫ t, t / (y - t) ∂ρ)⁻¹)
+    {y δ : ℝ} (hδ : 0 < δ) (hgap : ∀ᵐ t ∂ρ, δ ≤ |t - y|) :
+    (∫ t, t / (y - t) ∂ρ) ≠ 0 ∧ (1 + (∫ t, t / (y - t) ∂ρ)⁻¹)
       * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * ∫ t, t / (y - t) ∂ρ) = y := by
   -- approach `-y` from the upper half plane
   set w : ℝ → ℂ := fun η => -(y : ℂ) + η * Complex.I with hw
@@ -103,7 +104,7 @@ private lemma productEdge_integral_div_sub {ρ : Measure ℝ} [IsProbabilityMeas
     simpa [hw] using (hc'.tendsto 0).mono_left nhdsWithin_le_nhds
   set G : ℝ := ∫ t, (t - y)⁻¹ ∂ρ with hG
   have hGt : Tendsto (fun η => ∫ t, (w η + (t : ℂ))⁻¹ ∂ρ) (𝓝[>] 0) (𝓝 (G : ℂ)) :=
-    tendsto_integral_inv_add_of_supp_lt hsupp hxy hwt fun η => by simp [hw]
+    tendsto_integral_inv_add_of_dist_le hδ hgap hwt fun η => by simp [hw]
   set m : ℂ := 1 - (-(y : ℂ)) * G with hm
   have hmt : Tendsto (fun η => 1 - w η * ∫ t, (w η + (t : ℂ))⁻¹ ∂ρ) (𝓝[>] 0) (𝓝 m) :=
     tendsto_const_nhds.sub (hwt.mul hGt)
@@ -124,21 +125,31 @@ private lemma productEdge_integral_div_sub {ρ : Measure ℝ} [IsProbabilityMeas
     rw [← Complex.ofReal_inj]
     push_cast at heq ⊢
     linear_combination heq
-  -- `P = ∫ t / (y - t)` is nonnegative, and the equation excludes `0`
-  have hPint : P = ∫ t, t / (y - t) ∂ρ := neg_one_add_mul_integral_inv_sub hsupp hxy
-  have hP0 : 0 ≤ P := by
-    rw [hPint]
-    refine integral_nonneg_of_ae ?_
-    filter_upwards [hsupp] with t ht
-    exact div_nonneg ht.1 (by linarith [ht.2])
-  have hPpos : 0 < P := by
-    refine hP0.lt_of_ne fun h => ?_
-    rw [← h] at hreal
+  have hP0 : P ≠ 0 := fun h => by
+    rw [h] at hreal
     simp at hreal
-  rw [← hPint]
-  refine ⟨hPpos, ?_⟩
-  rw [show 1 + P⁻¹ = (1 + P) / P by field_simp; ring, div_mul_eq_mul_div, div_eq_iff hPpos.ne']
+  rw [← neg_one_add_mul_integral_inv_sub hδ hgap, ← hG, ← hP]
+  refine ⟨hP0, ?_⟩
+  rw [show 1 + P⁻¹ = (1 + P) / P by field_simp; ring, div_mul_eq_mul_div, div_eq_iff hP0]
   linear_combination -hreal
+
+/-- Beyond the support, `A = ∫ t / (y - t) ∂ρ` is positive and solves the product equation. -/
+private lemma productEdge_integral_div_sub {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+    (h0 : ∀ᵐ t ∂ρ, 0 ≤ t) (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ)
+    (h : ∀ lam m : ℝ, 0 < lam → 0 ≤ m → (∀ ℓ < L, c ℓ * m < 1) →
+      lam * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) →
+      ∫ t, (t + lam)⁻¹ ∂ρ = (1 - m) / lam)
+    {x y : ℝ} (hsupp : ∀ᵐ t ∂ρ, t ∈ Set.Icc 0 x) (hxy : x < y) :
+    0 < ∫ t, t / (y - t) ∂ρ ∧ (1 + (∫ t, t / (y - t) ∂ρ)⁻¹)
+      * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * ∫ t, t / (y - t) ∂ρ) = y := by
+  obtain ⟨hne, heq⟩ := productEdge_eq_of_dist_le h0 L hc h (y := y) (sub_pos.2 hxy) (by
+    filter_upwards [hsupp] with t ht
+    rw [abs_sub_comm]
+    exact le_trans (by linarith [ht.2]) (le_abs_self _))
+  refine ⟨lt_of_le_of_ne ?_ hne.symm, heq⟩
+  refine integral_nonneg_of_ae ?_
+  filter_upwards [hsupp] with t ht
+  exact div_nonneg ht.1 (by linarith [ht.2])
 
 /-- **Beyond the support, the spectral argument is a value of the edge function.** If the limit
 law `ρ` of the product ensemble gives no mass to `(x, ∞)`, then every `y > x` is
@@ -158,8 +169,15 @@ theorem exists_pos_productEdge_of_measure_Ioi_eq_zero {ρ : Measure ℝ} [IsProb
   obtain ⟨hpos, heq⟩ := productEdge_integral_div_sub h0 L hc h hsupp hxy
   exact ⟨_, hpos, heq.symm⟩
 
+/-- The edge function is analytic away from `0`. -/
+lemma analyticAt_productEdge (L : ℕ) (c : ℕ → ℂ) {z : ℂ} (hz : z ≠ 0) :
+    AnalyticAt ℂ (fun w => (1 + w⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * w)) z :=
+  (analyticAt_const.add (analyticAt_id.inv hz)).mul
+    (Finset.analyticAt_fun_prod _ fun _ _ =>
+      analyticAt_const.add (analyticAt_const.mul analyticAt_id))
+
 /-- The logarithmic derivative of the edge function `z ↦ (1 + z⁻¹) ∏ (1 + c_ℓ z)`. -/
-private lemma hasStrictDerivAt_productEdge {𝕜 : Type*} [NontriviallyNormedField 𝕜] (L : ℕ)
+lemma hasStrictDerivAt_productEdge {𝕜 : Type*} [NontriviallyNormedField 𝕜] (L : ℕ)
     (c : ℕ → 𝕜) {z : 𝕜} (hz : z ≠ 0) (hz1 : 1 + z ≠ 0) (hcz : ∀ ℓ < L, 1 + c ℓ * z ≠ 0) :
     HasStrictDerivAt (fun w => (1 + w⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * w))
       (((1 + z⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * z))
@@ -184,27 +202,28 @@ private lemma hasStrictDerivAt_productEdge {𝕜 : Type*} [NontriviallyNormedFie
     field_simp
     ring
 
-/-- `z` times the logarithmic derivative of the edge function increases with `z > 0`, so the
-derivative changes sign at most once, from negative to positive. -/
-private lemma mul_logDeriv_productEdge_lt (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ)
-    {P B : ℝ} (hP : 0 < P) (hPB : P < B) :
+/-- `z` times the logarithmic derivative of the edge function increases with `z` on every
+interval avoiding `0` and `-1` where the factors `1 + c_ℓ z` stay positive. -/
+lemma mul_logDeriv_productEdge_lt (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ)
+    {P B : ℝ} (hPB : P < B) (hP : P ≠ 0) (hB : B ≠ 0) (hside : 0 < (1 + P) * (1 + B))
+    (hcP : ∀ ℓ < L, 0 < 1 + c ℓ * P) :
     P * ((∑ ℓ ∈ Finset.range L, c ℓ / (1 + c ℓ * P)) - (P * (1 + P))⁻¹)
       < B * ((∑ ℓ ∈ Finset.range L, c ℓ / (1 + c ℓ * B)) - (B * (1 + B))⁻¹) := by
-  have e : ∀ B : ℝ, 0 < B → B * ((∑ ℓ ∈ Finset.range L, c ℓ / (1 + c ℓ * B)) - (B * (1 + B))⁻¹)
+  have e : ∀ B : ℝ, B ≠ 0 → B * ((∑ ℓ ∈ Finset.range L, c ℓ / (1 + c ℓ * B)) - (B * (1 + B))⁻¹)
       = (∑ ℓ ∈ Finset.range L, c ℓ * B / (1 + c ℓ * B)) - (1 + B)⁻¹ := fun B hB => by
-    rw [mul_sub, Finset.mul_sum, mul_inv, mul_inv_cancel_left₀ hB.ne']
+    rw [mul_sub, Finset.mul_sum, mul_inv, mul_inv_cancel_left₀ hB]
     congr 1
     exact Finset.sum_congr rfl fun ℓ _ => by ring
-  have hB := hP.trans hPB
   have h3 : ∑ ℓ ∈ Finset.range L, c ℓ * P / (1 + c ℓ * P)
       ≤ ∑ ℓ ∈ Finset.range L, c ℓ * B / (1 + c ℓ * B) := Finset.sum_le_sum fun ℓ hℓ => by
-    have h0 := hc ℓ (Finset.mem_range.1 hℓ)
-    have h1 := mul_nonneg h0 hP.le
-    have h1' := mul_nonneg h0 hB.le
-    have h2 := mul_le_mul_of_nonneg_left hPB.le h0
-    rw [div_le_div_iff₀ (by linarith) (by linarith)]
+    have h2 := mul_le_mul_of_nonneg_left hPB.le (hc ℓ (Finset.mem_range.1 hℓ))
+    have h1 := hcP ℓ (Finset.mem_range.1 hℓ)
+    rw [div_le_div_iff₀ h1 (by linarith)]
     linarith
-  have h4 : (1 + B)⁻¹ < (1 + P)⁻¹ := inv_strictAnti₀ (by linarith) (by linarith)
+  have h4 : (1 + B)⁻¹ < (1 + P)⁻¹ := by
+    rcases mul_pos_iff.1 hside with ⟨h1, -⟩ | ⟨-, h2⟩
+    · exact inv_strictAnti₀ h1 (by linarith)
+    · exact (inv_lt_inv_of_neg h2 (by linarith)).2 (by linarith)
   rw [e P hP, e B hB]
   linarith
 
@@ -236,7 +255,9 @@ private lemma productEdge_lt_of_nonneg_logDeriv (L : ℕ) {c : ℕ → ℝ} (hc 
   have hB0 := hP.trans hB.1
   rw [(hasDerivAt_productEdge L hc hB0).deriv]
   refine mul_pos (productEdge_prefactor_pos L hc hB0) (pos_of_mul_pos_right ?_ hB0.le)
-  exact (mul_nonneg hP.le hd).trans_lt (mul_logDeriv_productEdge_lt L hc hP hB.1)
+  refine (mul_nonneg hP.le hd).trans_lt (mul_logDeriv_productEdge_lt L hc hB.1 hP.ne' hB0.ne'
+    (by positivity) fun ℓ hℓ => ?_)
+  exact add_pos_of_pos_of_nonneg one_pos (mul_nonneg (hc ℓ hℓ) hP.le)
 
 /-- If the derivative of the edge function is nonpositive at `P`, the function decreases before
 `P`. -/
@@ -253,8 +274,10 @@ private lemma productEdge_lt_of_nonpos_logDeriv (L : ℕ) {c : ℕ → ℝ} (hc 
   rw [(hasDerivAt_productEdge L hc hB0).deriv]
   refine mul_neg_of_pos_of_neg (productEdge_prefactor_pos L hc hB0)
     (neg_of_mul_neg_right ?_ hB0.le)
-  exact (mul_logDeriv_productEdge_lt L hc hB0 hB.2).trans_le
-    (mul_nonpos_of_nonneg_of_nonpos (hB0.trans hB.2).le hd)
+  have hP := hB0.trans hB.2
+  refine (mul_logDeriv_productEdge_lt L hc hB.2 hB0.ne' hP.ne' (by positivity)
+    fun ℓ hℓ => ?_).trans_le (mul_nonpos_of_nonneg_of_nonpos hP.le hd)
+  exact add_pos_of_pos_of_nonneg one_pos (mul_nonneg (hc ℓ hℓ) hB0.le)
 
 /-- **The critical point of the edge function**, thesis (3.48): it exists as soon as one width
 ratio is nonzero. -/
@@ -419,9 +442,7 @@ private lemma exists_lt_measure_Ioi_eq_zero_of_productEdge_lt {ρ : Measure ℝ}
     have h1 : (1 + P⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * P) ≠ 0 := by rw [hfP]; exact hs0.ne'
     exact_mod_cast mul_ne_zero h1 hd.ne
   have hFan : AnalyticAt ℂ F P :=
-    (analyticAt_const.add (analyticAt_id.inv (show id (P : ℂ) ≠ 0 by simpa using hP0.ne'))).mul
-      (Finset.analyticAt_fun_prod _ fun ℓ _ =>
-        analyticAt_const.add (analyticAt_const.mul analyticAt_id))
+    analyticAt_productEdge L (fun ℓ => (c ℓ : ℂ)) (mod_cast hP0.ne')
   obtain ⟨a, ha, hνa⟩ := exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero (ν := ν) (s := s) (P := P)
     (withDensity_absolutelyContinuous _ _ hs) hFan hF'
     (.of_forall fun z => by simp [hF, map_prod]) (by simpa only [hνt] using hP) (by

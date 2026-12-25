@@ -690,9 +690,43 @@ edge is $\frac{\alpha+A}{\alpha-(L-1)A}(1+A/\alpha)^L$.
 $A$ is the positive root of $LA^2+(L-1)A-\alpha=0$, which is (3.48) for equal widths.
 \end{proof}
 
+\begin{theorem}[Lower bound for the lower edge, (3.52)]
+\label{thm:zv:productLowerEdge}
+\uses{lem:zv:edgeCritical, thm:zv:productEquationComplex, thm:zv:productEdgeLower}
+\lean{ProbabilityTheory.measure_Iio_productEdge_eq_zero}
+\leanok
+\litsource{Zavatone-Veth, (3.47) and (3.52), derived there with replicas; this proof is in no source
+used here}
+Let $\rho$ solve the limit equation with bounded support and all $c_\ell<1$, and put
+$g(B)=(1-1/B)\prod_\ell(1-c_\ell B)$. Then $\rho((-\infty,g(B)))=0$ for every $B>1$ with $c_\ell B<1$
+for all $\ell$.
+\end{theorem}
+\begin{proof}
+\leanok
+As $x\to0^-$ the limit equation gives $\int t/(x-t)\,d\rho\to-1$, so $\rho(\{0\})=0$ and $0$ lies in a
+gap. Suppose the left edge $s$ is below $g(B_0)$. The function $p(x)=\int t/(x-t)\,d\rho$ equals $-1$
+at $0$, solves $g(-p(x))=x$ on $[0,s)$, so stays above $-B_0$, and tends to some $Q$ with $g(-Q)=s$.
+There $g$ has a nonzero derivative, and Lemma~\ref{lem:zv:edgeCritical}, applied to the reflection
+of $t\,d\rho(t)$, contradicts that $s$ is the edge.
+\end{proof}
+
+\begin{theorem}[Upper bound for the lower edge, (3.52)]
+\label{thm:zv:productLowerEdgeConverse}
+\uses{thm:zv:productLowerEdge}
+\lean{ProbabilityTheory.exists_productEdge_of_measure_Iio_eq_zero}
+\leanok
+\litsource{Zavatone-Veth, (3.52), derived there with replicas; this proof is in no source used here}
+In the same setting, if $\rho((-\infty,x))=0$ and $0<y<x$, then $y=g(B)$ for some $B>1$ with
+$c_\ell B<1$. Hence the left edge of the support is $\sup g$ over these $B$.
+\end{theorem}
+\begin{proof}
+\leanok
+Take $B=-\int t/(y-t)\,d\rho(t)$.
+\end{proof}
+
 \textbf{Comparison.} The thesis states (3.47) for the expected extreme eigenvalues of the finite
-matrices. Here it is the edge of the limit law. That the largest eigenvalue has no outliers beyond
-this edge, and the lower edge, are open.
+matrices. Here the two edges are those of the limit law. That the finite matrices have no eigenvalues
+outside these edges is open.
 
 \begin{theorem}[The product equation at complex argument, (3.10)]
 \label{thm:zv:productEquationComplex}
