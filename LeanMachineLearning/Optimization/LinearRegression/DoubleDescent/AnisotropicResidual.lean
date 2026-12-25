@@ -735,7 +735,8 @@ private lemma measure_residual_quadForm_le {d r : ℕ} (hd : 0 < d)
   rw [add_zero]
   refine (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hF zero_le_two)
     (sq_nonneg _)).trans_eq ?_
-  field_simp
+  rw [mul_pow, div_div, div_eq_div_iff (by positivity) (by positivity)]
+  ring
 
 /-- The distance from the random target to the span of the features converges. -/
 private lemma tendsto_measure_random_residual_deviation {d r : ℕ → ℕ} {a h : ℝ}

@@ -682,8 +682,9 @@ theorem measure_variance_trace_le {m n n₀ : ℕ} {Ω : Type*} [MeasurableSpace
     have hZ := hX.matrix_mul hF
     exact ((TauCeti.measurable_matrix_inv.comp (hZ.matrix_transpose.matrix_mul hZ)).matrix_mul
       (hF.matrix_transpose.matrix_mul hF)).matrix_trace hB
-  refine le_trans (measure_prod_swap_le (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1) μ E) ?_
-  refine measure_prod_le_of_ae_section_le μ (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1) hmE ?_
+  set γX := Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1
+  refine le_trans (measure_prod_swap_le γX μ E) ?_
+  refine measure_prod_le_of_ae_section_le μ γX hmE ?_
   filter_upwards [hS] with ω hω
   exact (measure_trace_inv_gram_mul_gram_mem (Matrix.of (S ω)) hω hB).le
 
