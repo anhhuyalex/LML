@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
 import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalKer
+import LeanMachineLearning.ForMathlib.Analysis.ODE.PrimalDualCircuit
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulLogSubMul
 import LeanMachineLearning.Optimization.ConvexOpt.GradientFlowExistence
 import TauCeti.Analysis.Calculus.Gradient
@@ -32,6 +33,8 @@ sensing in the olfactory bulb* (2023), and Chapter 15 of Zavatone-Veth's thesis.
 * `PoissonSensing.exists_gradientFlow_tendsto_isMinOn`: with positive baseline rates, a nonnegative
   sensing matrix and shapes larger than one, this flow exists for all time and converges to a
   maximum a posteriori estimate, with no assumption on the trajectory.
+* `PoissonSensing.exists_circuit_solution_tendsto`: the full spiking-compatible rate circuit, with
+  auxiliary cells for the two ratios and arbitrary time constants, converges to it too.
 
 Hence a critical point maximizes it, by the variational inequality of Tau Ceti,
 `ConvexOn.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg`, applied to its negative.
@@ -123,9 +126,9 @@ private lemma exists_Icc_of_le_logPosterior (s : K → ℝ) (hs : ∀ k, 0 ≤ s
       ∀ j, c j ∈ Set.Icc (δ j) (R j) := by
   set M : K → ℝ := fun k => s k * log (s k) - s k with hM
   set N : J → ℝ := fun j => (α j - 1) * log ((α j - 1) / lam j) - (α j - 1) with hN
-  set P : J → ℝ := fun j => (α j - 1) * log ((α j - 1) / (lam j / 2)) - (α j - 1) with hP
   set b : J → ℝ := fun j => B - (∑ k, M k) - ((∑ i, N i) - N j) with hb
-  refine ⟨fun j => exp (b j / (α j - 1)), fun j => 2 * (P j - b j) / lam j,
+  refine ⟨fun j => exp (b j / (α j - 1)),
+    fun j => 2 * ((α j - 1) * log ((α j - 1) / (lam j / 2)) - (α j - 1) - b j) / lam j,
     fun j => exp_pos _, fun x c hx hc h j => ?_⟩
   have ha : ∀ i, 0 < α i - 1 := fun i => sub_pos.2 (hα i)
   have hk : ∑ k, (s k * log (x k) - x k) ≤ ∑ k, M k := Finset.sum_le_sum fun k _ => by
@@ -137,13 +140,7 @@ private lemma exists_Icc_of_le_logPosterior (s : K → ℝ) (hs : ∀ k, 0 ≤ s
     rw [Finset.sum_sub_distrib] at hsum
     simp only [hb]
     linarith
-  have hhalf := mul_log_sub_mul_le (ha j).le (half_pos (hlam j)) (hc j)
-  refine ⟨?_, ?_⟩
-  · rw [← le_log_iff_exp_le (hc j), div_le_iff₀' (ha j)]
-    linarith [mul_pos (hlam j) (hc j)]
-  · rw [le_div_iff₀ (hlam j)]
-    simp only [hP]
-    linarith
+  exact mem_Icc_of_le_mul_log_sub_mul (ha j) (hlam j) (hc j) hbj
 
 /-- Minus the log-posterior of the preconditioned variables is `C²` where the concentrations and
 the intensities are positive. -/
@@ -268,5 +265,133 @@ theorem exists_gradientFlow_tendsto_isMinOn {G : Type*} [Fintype G] (A : Matrix 
     (fun j => (hα j).le) Γ hL hD hSD hScomp.isClosed hw hwS hz hmin
   refine ⟨w, hw, fun t ht => (hSD (hwS t ht)).1, z', (hSD hz').1, ?_, hlim⟩
   exact fun g hg => hz'min (hint g hg)
+
+/-- At a local minimum of minus the log-posterior, with positive concentrations and intensities,
+the drive of the circuit with its auxiliary cells at equilibrium vanishes. -/
+private lemma sum_ratio_eq_zero_of_isLocalMin {G : Type*} [Fintype G] (A : Matrix K J ℝ)
+    (r s : K → ℝ) (α lam : J → ℝ) (Γ : Matrix J G ℝ) {L : EuclideanSpace ℝ G → ℝ}
+    (hL : ∀ g, L g = -((∑ k, (s k * log (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)
+        - (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)))
+      + ∑ j, ((α j - 1) * log ((Γ *ᵥ g.ofLp) j) - lam j * (Γ *ᵥ g.ofLp) j)))
+    {z : EuclideanSpace ℝ G} (hc : ∀ j, 0 < (Γ *ᵥ z.ofLp) j)
+    (hi : ∀ k, 0 < r k + (A *ᵥ Γ *ᵥ z.ofLp) k) (hmin : IsLocalMin L z) (v : G → ℝ) :
+    ∑ k, (s k / (r k + (A *ᵥ Γ *ᵥ z.ofLp) k) - 1) * (A *ᵥ Γ *ᵥ v) k
+      + ∑ j, ((α j - 1) / (Γ *ᵥ z.ofLp) j - lam j) * (Γ *ᵥ v) j = 0 := by
+  set x : ℝ → EuclideanSpace ℝ G := fun t => z + t • WithLp.toLp 2 v with hx
+  have hx0 : x 0 = z := by simp [hx]
+  have hcj : ∀ (t : ℝ) j, (Γ *ᵥ (x t).ofLp) j = (Γ *ᵥ z.ofLp) j + t * (Γ *ᵥ v) j :=
+    fun t j => by simp [hx, mulVec_add, mulVec_smul]
+  have hik : ∀ (t : ℝ) k, (A *ᵥ Γ *ᵥ (x t).ofLp) k
+      = (A *ᵥ Γ *ᵥ z.ofLp) k + t * (A *ᵥ Γ *ᵥ v) k :=
+    fun t k => by simp [hx, mulVec_add, mulVec_smul]
+  have haff : ∀ c d : ℝ, HasDerivAt (fun t : ℝ => c + t * d) d 0 := fun c d => by
+    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const d).const_add c
+  have hd : HasDerivAt (fun t => L (x t))
+      (-((∑ k, (s k * ((A *ᵥ Γ *ᵥ v) k / (r k + (A *ᵥ Γ *ᵥ z.ofLp) k)) - (A *ᵥ Γ *ᵥ v) k))
+        + ∑ j, ((α j - 1) * ((Γ *ᵥ v) j / (Γ *ᵥ z.ofLp) j) - lam j * (Γ *ᵥ v) j))) 0 := by
+    simp only [hL, hik, hcj, ← add_assoc]
+    refine (HasDerivAt.add (HasDerivAt.fun_sum fun k _ => ?_)
+      (HasDerivAt.fun_sum fun j _ => ?_)).neg
+    · have h := haff (r k + (A *ᵥ Γ *ᵥ z.ofLp) k) ((A *ᵥ Γ *ᵥ v) k)
+      simpa using ((h.log (by simpa using (hi k).ne')).const_mul (s k)).fun_sub h
+    · have h := haff ((Γ *ᵥ z.ofLp) j) ((Γ *ᵥ v) j)
+      simpa using ((h.log (by simpa using (hc j).ne')).const_mul (α j - 1)).fun_sub
+        (h.const_mul (lam j))
+  have hloc : IsLocalMin (fun t => L (x t)) 0 := by
+    have hcont : ContinuousAt x 0 := by fun_prop
+    rw [← hx0] at hmin
+    exact hmin.comp_continuous hcont
+  have h0 := hloc.hasDerivAt_eq_zero hd
+  rw [neg_eq_zero] at h0
+  rw [← h0]
+  congr 1 <;> exact Finset.sum_congr rfl fun _ _ => by ring
+
+/-- The weighted sum of the rows of two matrices, minus the sum with the weights `1` and `lam`, is
+the drive of the circuit. -/
+private lemma sum_smul_rows_sub {G : Type*} (M : Matrix K G ℝ) (N : Matrix J G ℝ)
+    (lam : J → ℝ) (c : K ⊕ J → ℝ) :
+    ∑ i, c i • Sum.elim (fun k => WithLp.toLp 2 (M k)) (fun j => WithLp.toLp 2 (N j)) i
+        - ∑ i, (Sum.elim 1 lam : K ⊕ J → ℝ) i
+          • Sum.elim (fun k => WithLp.toLp 2 (M k)) (fun j => WithLp.toLp 2 (N j)) i
+      = WithLp.toLp 2 (Mᵀ *ᵥ (c ∘ Sum.inl - 1) + Nᵀ *ᵥ (c ∘ Sum.inr - lam)) := by
+  ext m
+  change _ = (∑ k, M k m * (c (.inl k) - 1)) + ∑ j, N j m * (c (.inr j) - lam j)
+  simp [Fintype.sum_sum_type, mul_sub, Finset.sum_sub_distrib, mul_comm]
+  have e : (∑ k, M k) m = ∑ k, M k m := Fintype.sum_apply m fun k => M k
+  linear_combination -e
+
+/-- **The full rate circuit converges to the MAP estimate.** The circuit with `g` cells, cells `p`
+computing `s / (r + A Γ g)` and cells `z` computing `(α - 1) / (Γ g)`, each with its own time
+constant, is globally stable: if `z⋆` is a local minimum of minus the log-posterior with positive
+concentrations and intensities, then from every state with `p, z > 0` there is a solution on
+`[0, ∞)` with `p, z > 0` whose concentrations `Γ g` tend to `Γ z⋆`. -/
+theorem exists_circuit_solution_tendsto {G : Type*} [Fintype G] (A : Matrix K J ℝ) (r s : K → ℝ)
+    (hs : ∀ k, 0 < s k) (α lam : J → ℝ) (hα : ∀ j, 1 < α j) (Γ : Matrix J G ℝ)
+    {L : EuclideanSpace ℝ G → ℝ}
+    (hL : ∀ g, L g = -((∑ k, (s k * log (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)
+        - (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)))
+      + ∑ j, ((α j - 1) * log ((Γ *ᵥ g.ofLp) j) - lam j * (Γ *ᵥ g.ofLp) j)))
+    {z : EuclideanSpace ℝ G} (hc : ∀ j, 0 < (Γ *ᵥ z.ofLp) j)
+    (hi : ∀ k, 0 < r k + (A *ᵥ Γ *ᵥ z.ofLp) k) (hmin : IsLocalMin L z)
+    {τg : ℝ} {τp : K → ℝ} {τz : J → ℝ} (hτg : 0 < τg) (hτp : ∀ k, 0 < τp k)
+    (hτz : ∀ j, 0 < τz j) (g₀ : EuclideanSpace ℝ G) {p₀ : K → ℝ} {z₀ : J → ℝ}
+    (hp₀ : ∀ k, 0 < p₀ k) (hz₀ : ∀ j, 0 < z₀ j) :
+    ∃ (g : ℝ → EuclideanSpace ℝ G) (p : ℝ → K → ℝ) (y : ℝ → J → ℝ),
+      g 0 = g₀ ∧ p 0 = p₀ ∧ y 0 = z₀ ∧
+      (∀ t, 0 ≤ t → (∀ k, 0 < p t k) ∧ (∀ j, 0 < y t j) ∧
+        HasDerivAt g (τg⁻¹ • WithLp.toLp 2
+          ((A * Γ)ᵀ *ᵥ (p t - 1) + Γᵀ *ᵥ (y t - lam))) t ∧
+        (∀ k, HasDerivAt (fun u => p u k)
+          ((τp k)⁻¹ * (s k - p t k * (r k + (A *ᵥ Γ *ᵥ (g t).ofLp) k))) t) ∧
+        ∀ j, HasDerivAt (fun u => y u j)
+          ((τz j)⁻¹ * (α j - 1 - y t j * (Γ *ᵥ (g t).ofLp) j)) t) ∧
+      Tendsto (fun t => Γ *ᵥ (g t).ofLp) atTop (𝓝 (Γ *ᵥ z.ofLp)) := by
+  set a : K ⊕ J → EuclideanSpace ℝ G :=
+    Sum.elim (fun k => WithLp.toLp 2 ((A * Γ) k)) fun j => WithLp.toLp 2 (Γ j) with ha
+  have hinner : ∀ (g : EuclideanSpace ℝ G),
+      (∀ k, inner ℝ (a (.inl k)) g = (A *ᵥ Γ *ᵥ g.ofLp) k) ∧
+        ∀ j, inner ℝ (a (.inr j)) g = (Γ *ᵥ g.ofLp) j := fun g => by
+    refine ⟨fun k => ?_, fun j => ?_⟩
+    · rw [mulVec_mulVec]
+      simp [ha, EuclideanSpace.inner_eq_star_dotProduct, mulVec, dotProduct_comm]
+    · simp [ha, EuclideanSpace.inner_eq_star_dotProduct, mulVec, dotProduct_comm]
+  set w : K ⊕ J → ℝ := Sum.elim s fun j => α j - 1 with hw
+  set rr : K ⊕ J → ℝ := Sum.elim r 0 with hrr
+  set us : K ⊕ J → ℝ := Sum.elim (fun k => s k / (r k + (A *ᵥ Γ *ᵥ z.ofLp) k))
+    fun j => (α j - 1) / (Γ *ᵥ z.ofLp) j with hus
+  set b : EuclideanSpace ℝ G := ∑ i, (Sum.elim 1 lam : K ⊕ J → ℝ) i • a i with hb
+  have hsum : ∀ (c : K ⊕ J → ℝ), ∑ i, c i • a i - b = WithLp.toLp 2
+      ((A * Γ)ᵀ *ᵥ (c ∘ Sum.inl - 1) + Γᵀ *ᵥ (c ∘ Sum.inr - lam)) := fun c =>
+    sum_smul_rows_sub (A * Γ) Γ lam c
+  have hbal : ∑ i, us i • a i = b := by
+    rw [← sub_eq_zero]
+    refine ext_inner_right ℝ fun v => ?_
+    have h := sum_ratio_eq_zero_of_isLocalMin A r s α lam Γ hL hc hi hmin v.ofLp
+    simp only [sub_mul, Finset.sum_sub_distrib] at h
+    simp only [hb, inner_sub_left, inner_add_left, sum_inner, real_inner_smul_left,
+      Fintype.sum_sum_type,
+      inner_zero_left, (hinner v).1, (hinner v).2, hus, Sum.elim_inl, Sum.elim_inr, Pi.one_apply]
+    linear_combination h
+  have huspos : ∀ i, 0 < us i := by
+    rintro (k | j)
+    · exact div_pos (hs k) (hi k)
+    · exact div_pos (sub_pos.2 (hα j)) (hc j)
+  obtain ⟨g, u, hg0, hu0, hsol, -, hlim⟩ := PrimalDualCircuit.exists_solution_tendsto
+    (a := a) (b := b) (gs := z) (r := rr) (w := w) (us := us) (τ := Sum.elim τp τz) hτg
+    (Sum.rec hτp hτz) (Sum.rec hs fun j => sub_pos.2 (hα j)) huspos
+    (by
+      rintro (k | j)
+      · simpa [hus, hrr, hw, (hinner z).1] using div_mul_cancel₀ (s k) (hi k).ne'
+      · simpa [hus, hrr, hw, (hinner z).2] using div_mul_cancel₀ (α j - 1) (hc j).ne')
+    hbal g₀ (u₀ := Sum.elim p₀ z₀) (Sum.rec hp₀ hz₀)
+  refine ⟨g, fun t k => u t (.inl k), fun t j => u t (.inr j), hg0,
+    funext fun k => by simp [hu0], funext fun j => by simp [hu0], fun t ht => ?_, ?_⟩
+  · obtain ⟨hpos, hgd, hud⟩ := hsol t ht
+    refine ⟨fun k => hpos _, fun j => hpos _, ?_, fun k => ?_, fun j => ?_⟩
+    · rw [hsum] at hgd
+      exact hgd
+    · simpa [hrr, hw, (hinner (g t)).1] using hud (.inl k)
+    · simpa [hrr, hw, (hinner (g t)).2] using hud (.inr j)
+  · exact tendsto_pi_nhds.2 fun j => by simpa only [(hinner _).2] using hlim (.inr j)
 
 end PoissonSensing

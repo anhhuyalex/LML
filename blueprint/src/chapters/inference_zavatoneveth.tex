@@ -1971,6 +1971,108 @@ maximizer. Apply Lemma~\ref{lem:zv:gradientFlowExistence} and Theorem~\ref{thm:z
 \litsource{No source found; the thesis asserts convergence of the circuit (15.2)--(15.3) without
 proof.}
 
+\paragraph{The full rate circuit (Appendix I.3).}
+The thesis computes $s\oslash(r+A\Gamma g)$ and $(\alpha-1)\oslash\Gamma g$ with further cells
+$p,z$, analyses only the linearization for one neuron of each type, and leaves a rigorous stability
+analysis as future work. The nonlinear circuit is globally stable for all time constants.
+
+\begin{lemma}[Barb\u{a}lat]
+\label{lem:zv:barbalat}
+\lean{tendsto_zero_of_uniformContinuousOn_of_integrableOn_Ioi,
+  tendsto_zero_of_hasDerivAt_of_uniformContinuousOn, integrableOn_Ioi_of_hasDerivAt_neg}
+\leanok
+\litsource{I.~Barb\u{a}lat, Rev.\ Math.\ Pures Appl.\ 4 (1959)}
+A uniformly continuous integrable function on a half line tends to $0$; if $f$ has a limit and $f'$
+is uniformly continuous, then $f'\to0$. If $V'=-d\le0$ and $V$ is bounded below, then $d$ is
+integrable.
+\end{lemma}
+\begin{proof}
+\leanok
+If $\|f(t)\|\ge\varepsilon$ for arbitrarily large $t$, uniform continuity gives a fixed amount of
+$\int\|f\|$ beyond every $t$, resp.\ a fixed increment of $f$.
+\end{proof}
+
+\begin{lemma}[A logarithmic barrier]
+\label{lem:zv:mulLogBarrier}
+\uses{lem:zv:mulLogSubMul}
+\lean{Real.mem_Icc_of_le_mul_log_sub_mul}
+\leanok
+\litsource{Elementary}
+If $a,b,c>0$ and $B\le a\log c-bc$, then $c$ lies in a compact interval of positive numbers
+depending on $a,b,B$ only.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:mulLogSubMul}
+Use Lemma~\ref{lem:zv:mulLogSubMul} with $b/2$.
+\end{proof}
+
+\begin{theorem}[Global stability of a primal-dual rate circuit]
+\label{thm:zv:primalDualCircuit}
+\uses{lem:zv:odeForwardCompact, lem:zv:barbalat, lem:zv:mulLogBarrier}
+\lean{PrimalDualCircuit.exists_solution, PrimalDualCircuit.exists_solution_tendsto}
+\leanok
+Consider, on a finite dimensional inner product space times $\mathbb R^I$,
+\[
+  \tau_0\dot g=\sum_iu_ia_i-b,\qquad \tau_i\dot u_i=w_i-u_i\,(r_i+\langle a_i,g\rangle),
+\]
+with positive time constants and $w_i>0$, and suppose there is an equilibrium $(g_\star,u_\star)$
+with $u_{\star i}>0$. From every $g(0)$ and $u(0)>0$ there is a solution on $[0,\infty)$ with $u>0$;
+$u_i\to u_{\star i}$ and $\langle a_i,g\rangle\to\langle a_i,g_\star\rangle$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:odeForwardCompact, lem:zv:barbalat, lem:zv:mulLogBarrier}
+The function
+\[
+  V=\frac{\tau_0}{2}\|g-g_\star\|^2+\sum_i\tau_i\Bigl(u_i-u_{\star i}-u_{\star i}\log
+    \frac{u_i}{u_{\star i}}\Bigr)
+\]
+is nonnegative and, using the equilibrium equations,
+\[
+  \dot V=-\sum_i\frac{w_i\,(u_i-u_{\star i})^2}{u_i\,u_{\star i}}\le0 .
+\]
+Its sublevel sets are compact in $\{u>0\}$, which gives global existence by
+Lemma~\ref{lem:zv:odeForwardCompact}. The dissipation is integrable and $u_i$ is Lipschitz, so
+$u_i\to u_{\star i}$ by Lemma~\ref{lem:zv:barbalat}; then $\dot u_i\to0$, again by that lemma, so
+$u_i(r_i+\langle a_i,g\rangle)\to w_i$.
+\end{proof}
+
+\litsource{No source found for this circuit; the Lyapunov function is the Volterra--Lyapunov
+function of population dynamics added to a squared distance.}
+
+\begin{theorem}[The Poisson compressed sensing circuit is globally stable]
+\label{thm:zv:poissonCircuit}
+\uses{thm:zv:primalDualCircuit, thm:zv:poissonConcave}
+\lean{PoissonSensing.exists_circuit_solution_tendsto}
+\leanok
+Let $s_k>0$, $\alpha_j>1$, and let $g_\star$ be a local maximizer of $f(\Gamma\,\cdot\,)$ with
+$\Gamma g_\star>0$, $r+A\Gamma g_\star>0$ (it exists under the hypotheses of
+Theorem~\ref{thm:zv:poissonFlowGlobal}). Then the circuit
+\[
+  \tau_g\dot g=(A\Gamma)^\top(p-1)+\Gamma^\top(z-\lambda),\quad
+  \tau_{p,k}\dot p_k=s_k-p_k(r+A\Gamma g)_k,\quad
+  \tau_{z,j}\dot z_j=\alpha_j-1-z_j(\Gamma g)_j,
+\]
+has from every $g(0)$ and $p(0),z(0)>0$ a solution on $[0,\infty)$ with $p,z>0$ whose
+concentrations $\Gamma g(t)$ converge to $\Gamma g_\star$. No condition on $\Gamma$, on the sign of
+$A$, or on the separation of time scales is needed.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:primalDualCircuit}
+Apply Theorem~\ref{thm:zv:primalDualCircuit} with $a_i$ the rows of $A\Gamma$ and of $\Gamma$; the
+equilibrium equations are the stationarity of $f(\Gamma\,\cdot\,)$ at $g_\star$.
+\end{proof}
+
+\begin{remark}[What the circuit result does not cover]
+\label{rem:zv:circuitScope}
+The thesis omits the noise in (I.31) for its stability analysis, as here. Zero counts $s_k=0$ are
+excluded: then $p_{\star k}=0$ and the barrier at $p_k=0$ is lost, although the same $V$ is still
+nonincreasing; a fix is to prove separately that $p_k$ stays positive. With $\alpha_j=1$ the cells
+$z$ are not needed, and one takes them out of the circuit.
+\end{remark}
+
 The shapes equal to one, for which the priors give no barrier at zero, are only covered by the
 conditional Theorem~\ref{thm:zv:poissonFlowLimit}.
 
