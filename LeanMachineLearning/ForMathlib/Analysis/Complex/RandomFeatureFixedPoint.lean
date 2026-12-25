@@ -290,6 +290,25 @@ private theorem randomFeature_iterate_mem {ξ : ℂ} {ψ₁ ψ₂ ζ : ℝ} (h�
     have k₂ := randomFeature_value (ζ := ζ) h₂ hξ (nonneg ih.2.1) (nonneg ih.1)
     exact ⟨k₁.1, k₂.1, nonneg k₁.1, k₁.2.1, nonneg k₂.1, k₂.2.1⟩
 
+/-- On the imaginary axis the iterates stay purely imaginary. -/
+private theorem randomFeature_iterate_re {ξ : ℂ} {ψ₁ ψ₂ ζ : ℝ} (hξ : ξ.re = 0) (n : ℕ) :
+    ((rfMap[ψ₁, ψ₂, ξ, ζ])^[n] 0).1.re = 0 ∧ ((rfMap[ψ₁, ψ₂, ξ, ζ])^[n] 0).2.re = 0 := by
+  have step {ψ : ℝ} {a b : ℂ} (ha : a.re = 0) (hb : b.re = 0) :
+      ((ψ : ℂ) / den[ξ, ζ](a, b)).re = 0 := by
+    have hab : (1 - (ζ : ℂ) ^ 2 * a * b).im = 0 := by
+      simp [← ofReal_pow, mul_im, mul_re, ha, hb]
+    have hfrac : ((ζ : ℂ) ^ 2 * b / (1 - (ζ : ℂ) ^ 2 * a * b)).re = 0 := by
+      rw [div_re, hab]
+      simp [← ofReal_pow, mul_re, hb]
+    have hd : (den[ξ, ζ](a, b)).re = 0 := by simp only [sub_re, neg_re, hξ, hb, hfrac]; simp
+    rw [div_re, hd]
+    simp
+  induction n with
+  | zero => exact ⟨rfl, rfl⟩
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact ⟨step ih.1 ih.2, step ih.2 ih.1⟩
+
 /-- A component of the map is holomorphic along holomorphic admissible arguments. -/
 private theorem differentiableOn_randomFeature_step {ψ ζ : ℝ} (hψ : 0 ≤ ψ) {a b : ℂ → ℂ}
     (ha : DifferentiableOn ℂ a {ξ | 0 < ξ.im}) (hb : DifferentiableOn ℂ b {ξ | 0 < ξ.im})
@@ -452,7 +471,8 @@ private theorem exists_limit_randomFeature_iterate {ψ₁ ψ₂ : ℝ} (h₁ : 0
 open Filter Topology in
 /-- **The solution of the random features equations on the upper half plane** (Mei–Montanari,
 Definition 1): there is a solution holomorphic on `Im ξ > 0`, with `Im νₖ ≥ 0` and
-`‖νₖ‖ ≤ ψₖ / Im ξ`, and for `Im ξ` large it is the only admissible one. -/
+`‖νₖ‖ ≤ ψₖ / Im ξ`, and for `Im ξ` large it is the only admissible one. On the imaginary axis it
+is purely imaginary, so that `χ = ν₁ ν₂` in the risk formula is real. -/
 theorem exists_analytic_randomFeatures_fixedPoint {ψ₁ ψ₂ : ℝ} (h₁ : 0 ≤ ψ₁) (h₂ : 0 ≤ ψ₂)
     (ζ : ℝ) :
     ∃ ν : ℂ → ℂ × ℂ, DifferentiableOn ℂ ν {ξ | 0 < ξ.im} ∧
@@ -460,6 +480,7 @@ theorem exists_analytic_randomFeatures_fixedPoint {ψ₁ ψ₂ : ℝ} (h₁ : 0 
         (0 ≤ (ν ξ).1.im ∧ ‖(ν ξ).1‖ ≤ ψ₁ / ξ.im ∧ 0 ≤ (ν ξ).2.im ∧ ‖(ν ξ).2‖ ≤ ψ₂ / ξ.im) ∧
           (ν ξ).1 = ψ₁ / den[ξ, ζ]((ν ξ).1, (ν ξ).2) ∧
             (ν ξ).2 = ψ₂ / den[ξ, ζ]((ν ξ).2, (ν ξ).1)) ∧
+      (∀ ξ : ℂ, 0 < ξ.im → ξ.re = 0 → (ν ξ).1.re = 0 ∧ (ν ξ).2.re = 0) ∧
       ∃ C : ℝ, ∀ ξ : ℂ, C < ξ.im → ∀ p : ℂ × ℂ,
         (0 ≤ p.1.im ∧ ‖p.1‖ ≤ ψ₁ / ξ.im ∧ 0 ≤ p.2.im ∧ ‖p.2‖ ≤ ψ₂ / ξ.im) →
           p.1 = ψ₁ / den[ξ, ζ](p.1, p.2) → p.2 = ψ₂ / den[ξ, ζ](p.2, p.1) → p = ν ξ := by
@@ -474,7 +495,12 @@ theorem exists_analytic_randomFeatures_fixedPoint {ψ₁ ψ₂ : ℝ} (h₁ : 0 
             (isClosed_le (by fun_prop) continuous_const)))
     exact hclosed.mem_of_tendsto (hlim ξ hξ)
       (.of_forall fun n => (randomFeature_iterate_mem h₁ h₂ hξ n).2.2)
-  refine ⟨ν, hν, fun ξ hξ => ⟨hmem ξ hξ, ?_⟩,
+  have hre (ξ : ℂ) (hξ : 0 < ξ.im) (h0 : ξ.re = 0) : (ν ξ).1.re = 0 ∧ (ν ξ).2.re = 0 :=
+    ⟨tendsto_nhds_unique ((continuous_re.comp continuous_fst).tendsto _ |>.comp (hlim ξ hξ))
+        (tendsto_const_nhds.congr fun n => (randomFeature_iterate_re h0 n).1.symm),
+      tendsto_nhds_unique ((continuous_re.comp continuous_snd).tendsto _ |>.comp (hlim ξ hξ))
+        (tendsto_const_nhds.congr fun n => (randomFeature_iterate_re h0 n).2.symm)⟩
+  refine ⟨ν, hν, fun ξ hξ => ⟨hmem ξ hξ, ?_⟩, hre,
     C, fun ξ hξ p hp e₁ e₂ => (huniq ξ hξ).2 p hp (Prod.ext e₁.symm e₂.symm)⟩
   have h₁' (ξ : ℂ) (hξ : C < ξ.im) : (ν ξ).1 = ψ₁ / den[ξ, ζ]((ν ξ).1, (ν ξ).2) :=
     (congrArg Prod.fst (huniq ξ hξ).1).symm
