@@ -149,7 +149,12 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 * `E‖S - S₀‖⁴ = O(width⁻²)` is proved for one hidden layer with any activation
   (`Moments/IndependentAverageFourthMoment`). Done since: deeper priors with `|φ|, |φ'|, |φ''| ≤ B`
   (`Renormalization/FeatureKernelConcentration`, `exists_integral_featureKernel_sub_pow_four_le`).
-  Open: unbounded activations (ReLU) at depth two and more.
+  Lipschitz activations (ReLU included) are done at every depth
+  (`Renormalization/FeatureKernelConcentrationLipschitz`), for positive definite infinite width
+  covariances. Generalisations not done: nondegeneracy of the 2x2 marginals should suffice instead of
+  the whole matrix; polynomial growth activations (needs higher moments); the square root perturbation
+  bound (`InnerProductSpace/SqrtSub`) for bounded self-adjoint operators on Hilbert spaces (the proof
+  uses an eigenbasis). Kept: the bounded activation theorem, which needs no definiteness.
 * The higher order terms of Appendix D. (The posterior covariance to first order is
   `abs_covariance_tilted_sub_sub_le`, for bounded-above tilts; its correction is the third joint
   cumulant. Kept: real observables with `D₁D₂ ∈ L²`, needed by the Cauchy--Schwarz remainder.)

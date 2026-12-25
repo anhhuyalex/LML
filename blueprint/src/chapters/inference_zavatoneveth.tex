@@ -960,7 +960,8 @@ $x=b$.
 
 \begin{lemma}[Concentration of an empirical kernel]
 \label{lem:zv:averageMoments}
-\lean{MeasureTheory.integral_norm_average_pow_le, Matrix.integral_l2OpNorm_average_sub_pow_four_le}
+\lean{MeasureTheory.integral_norm_average_pow_le, Matrix.integral_l2OpNorm_average_sub_pow_four_le,
+  MeasureTheory.integral_iid_average_sub_pow_four_le}
 \leanok
 Let $X_1,\dots,X_n$ be independent centred vectors of a Hilbert space with
 $\mathbb E\|X_i\|^{2k}\le M$. Then $\mathbb E\|\frac1n\sum X_i\|^{2k}\le(4k)^kM/n^k$. Consequently, for
@@ -1018,6 +1019,58 @@ the covariance map of the current kernel (Lemma~\ref{lem:zv:averageMoments}), an
 Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
 \end{proof}
 
+\begin{theorem}[Concentration for Lipschitz activations, ReLU included]
+\label{thm:zv:featureKernelConcentrationLipschitz}
+\uses{lem:zv:averageMoments, lem:zv:covarianceLipschitz}
+\lean{NeuralNetwork.lintegral_featureLaw_succ,
+  NeuralNetwork.exists_lintegral_featureKernel_diag_pow_four_le,
+  NeuralNetwork.exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith}
+\leanok
+\litsource{No source found for this rate}
+Let $\varphi$ be Lipschitz and $K^{(\ell)}$, $k^{(\ell)}$ as in
+Theorem~\ref{thm:zv:featureKernelConcentration}. The fourth moments of the diagonals
+$K^{(\ell)}_{aa}$ are bounded uniformly in the widths. If moreover $C_b+C_wk^{(j)}$ is positive
+definite for every $j<\ell$, there is $C$ with
+$\mathbb E\big(K^{(\ell)}_{ab}-k^{(\ell)}_{ab}\big)^4\le C/m^2$ whenever all widths are at least $m$.
+\end{theorem}
+\begin{proof}
+\leanok
+The diagonal bound follows by Jensen's inequality and induction on the depth. For the rate, condition
+on a layer: the next kernel is an average of independent variables with bounded fourth moments
+(Lemma~\ref{lem:zv:averageMoments}), and near a nondegenerate covariance the mean is Lipschitz in the
+covariance, uniformly over all positive semidefinite perturbations
+(Lemma~\ref{lem:zv:covarianceLipschitz}).
+\end{proof}
+
+\begin{lemma}[Square roots near a nondegenerate operator]
+\label{lem:zv:sqrtPerturbation}
+\lean{LinearMap.IsSymmetric.norm_sub_apply_le_of_norm_sq_sub_le}
+\leanok
+\litsource{No source found in this form; a perturbation bound for the positive square root}
+Let $X,Y$ be symmetric on a finite dimensional inner product space, $X\ge0$ and $Y\ge c>0$. If
+$\|(X^2-Y^2)v\|\le M\|v\|$ for all $v$, then $\|(X-Y)v\|\le(M/c)\|v\|$ for all $v$.
+\end{lemma}
+\begin{proof}
+\leanok
+Test the identity $X^2-Y^2=X(X-Y)+(X-Y)Y$ on eigenvectors of $X-Y$.
+\end{proof}
+
+\begin{lemma}[Gaussian expectations are Lipschitz in the covariance]
+\label{lem:zv:covarianceLipschitz}
+\uses{lem:zv:sqrtPerturbation}
+\lean{ProbabilityTheory.exists_abs_integral_multivariateGaussian_sub_le}
+\leanok
+\litsource{No source found in this form}
+Let $T$ be positive definite and $L\ge0$. There is $C$ such that for every continuous $f$ with
+$|f(x)-f(y)|\le L\|x-y\|(1+\|x\|+\|y\|)$ and every positive semidefinite $S$,
+$\big|\mathbb E f(\mathcal N(0,S))-\mathbb E f(\mathcal N(0,T))\big|\le C\sum_{ij}|S_{ij}-T_{ij}|$.
+\end{lemma}
+\begin{proof}
+\leanok
+Couple the two laws as $S^{1/2}g$ and $T^{1/2}g$ and use Lemma~\ref{lem:zv:sqrtPerturbation} for
+small perturbations; for large ones both expectations grow linearly in $\sum_{ij}|S_{ij}-T_{ij}|$.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 The thesis states (8.5) as a conjecture, because the formal series of its Appendix D comes with no
 bounds. Its leading term is $\operatorname{cov}(O,L\delta)$ above, with $Y^\top Y=n_dG_{yy}$ and unit
@@ -1025,7 +1078,8 @@ readout variance. The statement here is an inequality at finite width: when
 $\mathbb E\|\delta\|^4=O(\mathrm{width}^{-2})$, so $\varepsilon=O(\mathrm{width}^{-1})$, and
 $a=O(\mathrm{width}^{-1/2})$, the remainder is of order $\mathrm{width}^{-3/2}$.
 Lemma~\ref{lem:zv:averageMoments} derives the moment bound for one hidden layer and
-Theorem~\ref{thm:zv:featureKernelConcentration} for any depth with bounded smooth activations; neither
+Theorem~\ref{thm:zv:featureKernelConcentration} for any depth with bounded smooth activations, and
+Theorem~\ref{thm:zv:featureKernelConcentrationLipschitz} for Lipschitz ones; neither
 the higher order terms nor the posterior covariance are treated. The expansion of Zavatone-Veth,
 Canatar, Ruben and Pehlevan (2022) is the source of the form of the leading term; the remainder
 bound is in neither.
