@@ -1026,6 +1026,31 @@ hold for $\mathrm{Im}\,\xi$ large and hence everywhere by the identity theorem; 
 $1-\zeta^2\nu_1\nu_2=0$.
 \end{proof}
 
+\begin{theorem}[Concentration of the resolvent trace of a random Hermitian matrix]
+  \label{thm:mei:resolvent-concentration}
+  \lean{Matrix.rank_le_card_add_card_of_forall_eq_zero,
+        ProbabilityTheory.measureReal_norm_normalizedResolventTrace_sub_integral_ge_le_of_rank,
+        ProbabilityTheory.measureReal_norm_normalizedResolventTrace_kernel_sub_integral_ge_le,
+        ProbabilityTheory.ae_tendsto_normalizedResolventTrace_kernel_sub_integral}
+  \leanok
+\textbf{[Auxiliary; the bounded differences argument of Bai--Silverstein, Chapter 3. The lecture
+notes do not state it.]} Let $H(x)$ be a Hermitian $N\times N$ matrix depending measurably on
+independent inputs $x_1,\dots,x_n$ with arbitrary laws, such that changing $x_j$ alone changes $H$
+by rank at most $r_j$. Let $z\notin\mathbb R$ and $S=\frac1N\operatorname{Tr}(H-z)^{-1}$. Then
+\[\mathbb P\big(|S-\mathbb ES|\ge t\big)\le4\exp\Big(-\frac{t^2N^2(\operatorname{Im}z)^2}
+{2\sum_jr_j^2}\Big).\]
+If $n=N$ and $H_{ab}=h_{ab}(x_a,x_b)$, then $r_j\le2$ and the bound is
+$4e^{-t^2N(\operatorname{Im}z)^2/8}$; for matrices of growing size with
+$\sum_ke^{-cN_k}<\infty$ for all $c>0$, $S_k-\mathbb ES_k\to0$ almost surely. The linear pencil
+of random features regression has this form, the inputs being the random features and the data
+points.
+\end{theorem}
+\begin{proof}\leanok
+Changing $x_j$ moves $S$ by at most $r_j/(N|\operatorname{Im}z|)$ (the rank bound for resolvent
+traces, Tau Ceti); apply McDiarmid's inequality and, for the almost sure statement,
+Borel--Cantelli. A matrix that vanishes outside one row and one column has rank at most two.
+\end{proof}
+
 \begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
   \lean{Real.hasDerivAt_binEntropy_one_add_div_two,
         Real.hasDerivAt_sum_sub_dotProduct_mulVec_add_comp_update,
