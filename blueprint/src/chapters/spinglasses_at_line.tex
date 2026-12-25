@@ -211,7 +211,7 @@ Let $w^2=a+cq$, $X=h+wG$, $q=\mathbb E\tanh^2X$ and $P=2\log2+2\,\mathbb E\log\c
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Under the two-point law with the fields $x,y$, Hoeffding's inequality gives $L_\lambda(x,y)\le L_0(x,y)+\lambda\tanh x\tanh y+\frac{\lambda^2}2$. The second bound is a Gaussian interpolation between the covariances $a+cu$ and $a+cq$ of $x$ and $y$.
+(1) Under the two-point law with the fields $x,y$, Hoeffding's inequality gives $L_\lambda(x,y)\le L_0(x,y)+\lambda\tanh x\tanh y+\frac{\lambda^2}2$. The second bound holds since $x$ and $y$ both have the law of $X$, so that $\mathbb E\tanh x\tanh y=q-\frac12\mathbb E(\tanh x-\tanh y)^2$, and the Gaussian Poincar\'e inequality bounds the mean squared increment.
 
 (2) Apply Hoeffding's inequality for the two spins, and then once more for the Gaussian average in $\Lambda_{1/2}$. The tilted Gaussian law is that of $T_{\sqrt{cd}}$.
 

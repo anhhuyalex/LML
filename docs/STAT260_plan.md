@@ -85,8 +85,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 22. [x] Increment inequality for Lipschitz functions (`GaussianPoincare.lean`). The `C²`, bounded
     estimate `abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq` follows from a different
     argument and also bounds the covariance for general equal variance pairs.
-23. [ ] Derive the latter estimate for Lipschitz `f` from `integral_sq_comp_add_sub_comp_sub_le`
-    and drop its `C²` and boundedness hypotheses if its callers allow.
+23. [x] `abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq` now takes a Lipschitz `f`
+    (no `C²` or boundedness): the difference is half the mean squared increment of
+    `integral_sq_comp_add_sub_comp_sub_le`, with the same constant.
 24. [x] Duplicate search: a private Gaussian linear combination law repeated
     `map_mul_add_mul_prod_gaussianReal` (removed); the measurability of
     `x ↦ P(θ < |f x + g Z|)` is now `measurable_measureReal_lt_abs_add`.

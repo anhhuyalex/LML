@@ -244,12 +244,8 @@ theorem sub_le_integral_tanh_mul_tanh (hw : s₁ ^ 2 + s₂ ^ 2 = w ^ 2) (h : �
         ∂(gaussianReal 0 1).prod (gaussianReal 0 1) := by
   have hd : deriv Real.tanh = fun x => 1 - Real.tanh x ^ 2 :=
     funext fun x => (Real.hasDerivAt_tanh_one_sub_sq x).deriv
-  have key := abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq Real.contDiff_tanh
-    (fun x => (Real.abs_tanh_lt_one x).le) (M1 := 1) (M2 := 2) (fun x => by
-      rw [hd, abs_of_nonneg (sub_nonneg.2 (Real.tanh_sq_lt_one x).le)]
-      exact sub_le_self _ (sq_nonneg _)) (fun x => by
-      rw [hd, ((Real.hasDerivAt_tanh_sq x).const_sub 1).deriv, abs_neg]
-      exact Real.abs_deriv_tanh_sq_le x) h hw
+  have key := abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq Real.lipschitzWith_tanh
+    h hw
   rw [hd] at key
   linarith [(abs_le.1 key).1]
 

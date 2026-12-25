@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 
 /-!
 # Correlated Gaussian pairs with equal variances
@@ -28,7 +30,7 @@ of `f'²` under the one-dimensional law. This is sharper than
 @[expose] public section
 
 open MeasureTheory Finset
-open scoped Matrix
+open scoped Matrix NNReal
 
 namespace ProbabilityTheory
 
@@ -143,83 +145,66 @@ theorem abs_integral_comp_mul_comp_sub_le_of_variance_eq
     one_mul, zero_add, add_zero] at key
   linarith
 
-/-- The mean of a linear combination of two independent standard Gaussian variables is `0`, and the
-covariance of two such combinations is the inner product of the coefficients. -/
-private theorem integral_lincomb_prod_gaussianReal (a b c d : ℝ) :
-    ∫ q : ℝ × ℝ, (a * q.1 + b * q.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = 0 ∧
-      ∫ q : ℝ × ℝ, (a * q.1 + b * q.2) * (c * q.1 + d * q.2)
-        ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = a * c + b * d := by
-  have hm (c : ℝ) : MemLp (fun x : ℝ => c * x) 2 (gaussianReal 0 1) :=
-    (memLp_id_gaussianReal 2).const_mul c
-  have h0 (c : ℝ) : ∫ x, c * x ∂gaussianReal 0 1 = 0 := by
-    rw [integral_const_mul, integral_id_gaussianReal, mul_zero]
-  have hsq (c d : ℝ) : ∫ x, c * x * (d * x) ∂gaussianReal 0 1 = c * d := by
-    have e (x : ℝ) : c * x * (d * x) = c * d * x ^ 2 := by ring
-    simp only [e, integral_const_mul, integral_sq_gaussianReal_zero_one, mul_one]
-  constructor
-  · rw [integral_add_prod ((hm _).integrable one_le_two) ((hm _).integrable one_le_two), h0, h0,
-      add_zero]
-  · rw [integral_add_mul_add_prod (hm _) (hm _) (hm _) (hm _) (h0 _) (h0 _), hsq, hsq]
-
-/-- The covariance estimate for a pair with a common part and an antisymmetric part: the mean of
-`f (h + s₁ y₁ + s₂ y₂) f (h + s₁ y₁ - s₂ y₂)` is compared with the mean of `f²`. The covariance of
-the two arguments is `w² - 2 s₂²`. -/
-theorem abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
-    {M0 M1 M2 : ℝ} (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1)
-    (h2 : ∀ x, |deriv (deriv f) x| ≤ M2) (h : ℝ) {s₁ s₂ w : ℝ} (hw : s₁ ^ 2 + s₂ ^ 2 = w ^ 2) :
+/-- **The covariance estimate for a pair with a common part and an antisymmetric part**: the mean
+of `f (h + s₁ y₁ + s₂ y₂) f (h + s₁ y₁ - s₂ y₂)` is compared with the mean of `f²`, for a
+Lipschitz `f`. The covariance of the two arguments is `w² - 2 s₂²`. Both arguments have the law of
+`h + w z`, so the difference is half the mean squared increment, which the Gaussian Poincaré
+inequality bounds (`integral_sq_comp_add_sub_comp_sub_le`). -/
+theorem abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq {f : ℝ → ℝ} {K : ℝ≥0}
+    (hf : LipschitzWith K f) (h : ℝ) {s₁ s₂ w : ℝ} (hw : s₁ ^ 2 + s₂ ^ 2 = w ^ 2) :
     |∫ y : ℝ × ℝ, f (h + s₁ * y.1 + s₂ * y.2) * f (h + s₁ * y.1 - s₂ * y.2)
           ∂(gaussianReal 0 1).prod (gaussianReal 0 1) -
         ∫ z, f (h + w * z) ^ 2 ∂gaussianReal 0 1| ≤
       2 * s₂ ^ 2 * ∫ z, deriv f (h + w * z) ^ 2 ∂gaussianReal 0 1 := by
   set γ := gaussianReal 0 1 with hγ
-  let X : Fin 2 → (ℝ × ℝ) × ℝ → ℝ := fun _ p => w * p.2
-  let Y : Fin 2 → (ℝ × ℝ) × ℝ → ℝ := fun l p => s₁ * p.1.1 + (if l = 0 then s₂ else -s₂) * p.1.2
-  let L : (ℝ × ℝ) × ℝ →L[ℝ] ℝ × ℝ := .fst ℝ (ℝ × ℝ) ℝ
-  have hXY : HasGaussianLaw (fun p s => Sum.elim X Y s p) ((γ.prod γ).prod γ) := by
-    have h3 := (IsGaussian.hasGaussianLaw_id (μ := (γ.prod γ).prod γ)).map_fun
-      (ContinuousLinearMap.pi (Sum.elim (fun _ : Fin 2 => w • .snd ℝ (ℝ × ℝ) ℝ)
-        fun l : Fin 2 => s₁ • (.comp (.fst ℝ ℝ ℝ) L) +
-          (if l = 0 then s₂ else -s₂) • (.comp (.snd ℝ ℝ ℝ) L)))
-    refine h3.congr (.of_forall fun p => ?_)
-    ext (l | l) <;> rfl
-  have hYY (c d : ℝ) : ∫ p : (ℝ × ℝ) × ℝ, (s₁ * p.1.1 + c * p.1.2) * (s₁ * p.1.1 + d * p.1.2)
-      ∂((γ.prod γ).prod γ) = s₁ * s₁ + c * d := by
-    rw [integral_fun_fst (fun q : ℝ × ℝ => (s₁ * q.1 + c * q.2) * (s₁ * q.1 + d * q.2)),
-      (integral_lincomb_prod_gaussianReal _ _ _ _).2, probReal_univ, one_smul]
-  have hY0 (c : ℝ) : ∫ q : ℝ × ℝ, (s₁ * q.1 + c * q.2) ∂(γ.prod γ) = 0 :=
-    (integral_lincomb_prod_gaussianReal _ _ 0 0).1
-  have hXX (l k : Fin 2) : ∫ p, X l p * X k p ∂((γ.prod γ).prod γ) = w ^ 2 := by
-    simp only [X, mul_mul_mul_comm w, integral_const_mul]
-    rw [integral_fun_snd (fun x : ℝ => x * x)]
-    simp only [probReal_univ, one_smul, ← sq, hγ, integral_sq_gaussianReal_zero_one, mul_one]
-  have hd : deriv (fun x => f (h + x)) = (deriv f <| h + ·) := funext (deriv_comp_const_add f h)
-  have key := abs_integral_comp_mul_comp_sub_le_of_variance_eq hXY
-    (fun l => by
-      simp only [X, integral_const_mul]
-      rw [integral_fun_snd fun x : ℝ => x, integral_id_gaussianReal, smul_zero, mul_zero])
-    (fun l => by
-      simp only [Y]
-      rw [integral_fun_fst (fun q : ℝ × ℝ => s₁ * q.1 + (if l = 0 then s₂ else -s₂) * q.2), hY0,
-        smul_zero])
-    (fun l k => by
-      simp only [X, Y, mul_comm (w * _)]
-      rw [integral_prod_mul (fun q : ℝ × ℝ => s₁ * q.1 + (if k = 0 then s₂ else -s₂) * q.2)
-        fun x => w * x, hY0, zero_mul])
-    (fun l => hXX l l) (w := w) (fun l => by
-      simp only [Y]
-      rw [hYY, ← hw]
-      split_ifs <;> ring)
-    (f := fun x => f (h + x)) (hf.comp (contDiff_const.add contDiff_id)) (fun x => h0 _)
-    (fun x => by simpa only [hd] using h1 _)
-    (fun x => by simpa only [hd, deriv_comp_const_add] using h2 _)
-  rw [hXX 0 1, hd] at key
-  simp only [X, Y, ite_true, one_ne_zero, ite_false, hYY] at key
-  have habs : |s₁ * s₁ + s₂ * -s₂ - w ^ 2| = 2 * s₂ ^ 2 :=
-    (abs_of_nonpos (by nlinarith [sq_nonneg s₂])).trans (by linear_combination -hw)
-  rw [integral_fun_fst (fun q : ℝ × ℝ => f (h + (s₁ * q.1 + s₂ * q.2)) *
-    f (h + (s₁ * q.1 + -s₂ * q.2))), integral_fun_snd (fun x => f (h + w * x) * f (h + w * x)),
-    habs] at key
-  simpa only [probReal_univ, one_smul, ← add_assoc, neg_mul, ← sub_eq_add_neg, ← add_sub_assoc,
-    ← sq] using key
+  set g : ℝ → ℝ := fun x => f (h + x) with hg
+  have hgK : LipschitzWith K g := by
+    simpa [hg, Function.comp_def] using hf.comp (IsometryEquiv.addLeft h).isometry.lipschitzWith
+  have hlaw {c : ℝ} (hc : c ^ 2 = s₂ ^ 2) :
+      (γ.prod γ).map (fun y => s₁ * y.1 + c * y.2) = γ.map (w * ·) :=
+    map_mul_add_mul_prod_gaussianReal (by rw [hc, hw])
+  have hgw : MemLp g 2 (γ.map (w * ·)) := by
+    have hid : MemLp id 2 (γ.map (w * ·)) := by
+      rw [hγ, gaussianReal_map_const_mul]
+      exact memLp_id_gaussianReal 2
+    have h0 := hgK.sub (LipschitzWith.const (g 0))
+    exact ((h0.comp_memLp (sub_self _) hid).add (memLp_const (g 0))).ae_eq
+      (.of_forall fun x => sub_add_cancel _ _)
+  have hcomp {c : ℝ} (hc : c ^ 2 = s₂ ^ 2) {φ : ℝ → ℝ} (hφ : Measurable φ) :
+      ∫ y, φ (s₁ * y.1 + c * y.2) ∂(γ.prod γ) = ∫ z, φ (w * z) ∂γ := by
+    rw [← integral_map (φ := fun y : ℝ × ℝ => s₁ * y.1 + c * y.2) (by fun_prop)
+      hφ.aestronglyMeasurable, hlaw hc, integral_map (by fun_prop) hφ.aestronglyMeasurable]
+  have hL {c : ℝ} (hc : c ^ 2 = s₂ ^ 2) :
+      MemLp (fun y : ℝ × ℝ => g (s₁ * y.1 + c * y.2)) 2 (γ.prod γ) :=
+    (hlaw hc ▸ hgw).comp_of_map (by fun_prop)
+  have hinc := integral_sq_comp_add_sub_comp_sub_le (E := ℝ) hgK s₁ s₂
+  simp only [TauCeti.Probability.stdGaussian_real, smul_eq_mul, ← norm_deriv_eq_norm_fderiv,
+    Real.norm_eq_abs, sq_abs, ← hγ] at hinc
+  rw [hcomp rfl ((measurable_deriv g).pow_const 2)] at hinc
+  have hA := hL (c := s₂) rfl
+  have hB := hL (c := -s₂) (neg_sq s₂)
+  simp only [neg_mul, ← sub_eq_add_neg] at hB
+  have hAB : Integrable (fun y : ℝ × ℝ => g (s₁ * y.1 + s₂ * y.2) * g (s₁ * y.1 - s₂ * y.2))
+      (γ.prod γ) := hA.integrable_mul hB
+  have hexp : ∫ y, (g (s₁ * y.1 + s₂ * y.2) - g (s₁ * y.1 - s₂ * y.2)) ^ 2 ∂(γ.prod γ) =
+      2 * ∫ z, g (w * z) ^ 2 ∂γ -
+        2 * ∫ y, g (s₁ * y.1 + s₂ * y.2) * g (s₁ * y.1 - s₂ * y.2) ∂(γ.prod γ) := by
+    have hm : Measurable fun x => g x ^ 2 := hgK.continuous.measurable.pow_const 2
+    have h1 := hcomp (c := s₂) rfl hm
+    have h2 := hcomp (c := -s₂) (neg_sq s₂) hm
+    simp only [neg_mul, ← sub_eq_add_neg] at h2
+    simp only [sub_sq, mul_assoc]
+    rw [integral_add, integral_sub, integral_const_mul, h1, h2]
+    · ring
+    exacts [hA.integrable_sq, hAB.const_mul 2, hA.integrable_sq.sub (hAB.const_mul 2),
+      hB.integrable_sq]
+  have h0 := integral_nonneg (μ := γ.prod γ)
+    (f := fun y => (g (s₁ * y.1 + s₂ * y.2) - g (s₁ * y.1 - s₂ * y.2)) ^ 2) fun _ => sq_nonneg _
+  have hd : deriv g = fun x => deriv f (h + x) := funext (deriv_comp_const_add f h)
+  rw [hd, hexp] at hinc
+  rw [hexp] at h0
+  simp only [hg, ← add_assoc, ← add_sub_assoc] at hinc h0
+  rw [abs_of_nonpos (by linarith)]
+  linarith
 
 end ProbabilityTheory
