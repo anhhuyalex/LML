@@ -423,15 +423,17 @@ private theorem norm_csAmp_succ_sub_le_of_approximation {ι κ : Type*} [Fintype
     ‖WithLp.toLp 2 ((csAmp A y η η' (t + 1)).1 - (csAmp A y (g m) (g' m) (t + 1)).1)‖ /
         √(Fintype.card ι) ≤ C * (δ + e m + ν + (δ / τ) ^ 2) ∧
       ‖WithLp.toLp 2 ((csAmp A y η η' (t + 1)).2 - (csAmp A y (g m) (g' m) (t + 1)).2)‖ /
-        √(Fintype.card ι) ≤ C * (δ + e m + ν + (δ / τ) ^ 2) :=
-  norm_csAmp_succ_sub_le (η := η) (η' := η') (g := g m) (g' := g' m) (e := e m) (τ := τ) (δ := δ)
-    (B := 2 * L) (t := t) hn hdn ha hc (h.error_nonneg m) hτ hA hAt (h.lipschitzWith t)
+        √(Fintype.card ι) ≤ C * (δ + e m + ν + (δ / τ) ^ 2) := by
+  have h' := norm_csAmp_succ_sub_le (y' := y) (ε := 0) (η := η) (η' := η') (g := g m) (g' := g' m)
+    (e := e m) (τ := τ) (δ := δ) (B := 2 * L) (t := t) hn hdn ha hc (h.error_nonneg m) hτ hA hAt
+    (h.lipschitzWith t)
     (h.abs_sub_le m t) (h.abs_deriv_sub_le_jump τ hτ t)
     (fun x hx => h.abs_deriv_sub_le m t x fun hm => hx (Metric.thickening_mono hρm _ hm))
     (fun x => (abs_sub _ _).trans (by
       push_cast
       linarith [(h.isAmpDenoiser m).abs_deriv_le t x, h.abs_deriv_le t x]))
-    ((h.isAmpDenoiser m).abs_deriv_le t) hx hz hW hν
+    ((h.isAmpDenoiser m).abs_deriv_le t) hx hz hW hν (by simp)
+  simpa only [add_zero] using h'
 
 /-- An event covered by three events of vanishing probability has vanishing probability. -/
 private theorem tendsto_measureReal_of_subset_union₃ {Ω : ℕ → Type*}

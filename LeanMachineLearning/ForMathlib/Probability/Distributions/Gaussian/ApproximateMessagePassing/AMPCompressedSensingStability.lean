@@ -334,29 +334,34 @@ private theorem abs_onsager_sub_le {d f : ℝ → ℝ} {J K B : ℝ≥0} {a c e 
   gcongr
 
 /-- The difference of two residuals. -/
-private theorem norm_csAmp_snd_succ_sub_le {A : Matrix ι κ ℝ} {y : ι → ℝ}
-    {η η' g g' : ℕ → ℝ → ℝ} {a X β γ δ W : ℝ} {t : ℕ} (ha : 0 ≤ a)
+private theorem norm_csAmp_snd_succ_sub_le {A : Matrix ι κ ℝ} {y y' : ι → ℝ}
+    {η η' g g' : ℕ → ℝ → ℝ} {a X β γ δ W ε : ℝ} {t : ℕ} (ha : 0 ≤ a)
     (hA : ∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖)
-    (hx : 𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).1 - (csAmp A y g g' (t + 1)).1] ≤ X)
+    (hx : 𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).1 - (csAmp A y' g g' (t + 1)).1] ≤ X)
     (hβ : |(Fintype.card ι : ℝ)⁻¹ * ∑ j, η' t (csAmpObservation A y η η' t j) -
-      (Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y g g' t j)| ≤ β)
-    (hγ : |(Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y g g' t j)| ≤ γ)
-    (hz : 𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y g g' t).2] ≤ δ)
-    (hW : 𝐍[Fintype.card ι, (csAmp A y η η' t).2] ≤ W) :
-    𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).2 - (csAmp A y g g' (t + 1)).2] ≤
-      a * X + β * W + γ * δ := by
+      (Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y' g g' t j)| ≤ β)
+    (hγ : |(Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y' g g' t j)| ≤ γ)
+    (hz : 𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y' g g' t).2] ≤ δ)
+    (hW : 𝐍[Fintype.card ι, (csAmp A y η η' t).2] ≤ W)
+    (hy : 𝐍[Fintype.card ι, y - y'] ≤ ε) :
+    𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).2 - (csAmp A y' g g' (t + 1)).2] ≤
+      a * X + β * W + γ * δ + ε := by
   set b := (Fintype.card ι : ℝ)⁻¹ * ∑ j, η' t (csAmpObservation A y η η' t j) with hb
-  set bg := (Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y g g' t j) with hbg
-  have e1 : (csAmp A y η η' (t + 1)).2 - (csAmp A y g g' (t + 1)).2 =
-      -(A *ᵥ ((csAmp A y η η' (t + 1)).1 - (csAmp A y g g' (t + 1)).1)) +
+  set bg := (Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y' g g' t j) with hbg
+  have e1 : (csAmp A y η η' (t + 1)).2 - (csAmp A y' g g' (t + 1)).2 =
+      -(A *ᵥ ((csAmp A y η η' (t + 1)).1 - (csAmp A y' g g' (t + 1)).1)) +
         (b - bg) • (csAmp A y η η' t).2 +
-        bg • ((csAmp A y η η' t).2 - (csAmp A y g g' t).2) := by
+        bg • ((csAmp A y η η' t).2 - (csAmp A y' g g' t).2) + (y - y') := by
     rw [csAmp_succ_snd, csAmp_succ_snd, ← hb, ← hbg, mulVec_sub]
     module
   have hβ0 : 0 ≤ β := (abs_nonneg _).trans hβ
   have hγ0 : 0 ≤ γ := (abs_nonneg _).trans hγ
-  rw [e1, WithLp.toLp_add, WithLp.toLp_add, WithLp.toLp_neg, WithLp.toLp_smul, WithLp.toLp_smul]
-  refine (div_le_div_of_nonneg_right norm_add₃_le (Real.sqrt_nonneg _)).trans ?_
+  rw [e1, WithLp.toLp_add, WithLp.toLp_add, WithLp.toLp_add, WithLp.toLp_neg, WithLp.toLp_smul,
+    WithLp.toLp_smul]
+  refine (div_le_div_of_nonneg_right (norm_add_le_of_le norm_add₃_le le_rfl)
+    (Real.sqrt_nonneg _)).trans ?_
+  rw [add_div]
+  refine add_le_add ?_ hy
   rw [norm_neg, norm_smul, norm_smul, add_div, add_div, mul_div_assoc, mul_div_assoc,
     Real.norm_eq_abs, Real.norm_eq_abs]
   refine add_le_add (add_le_add ?_ (mul_le_mul hβ hW (by positivity) hβ0))
@@ -403,11 +408,11 @@ private theorem step_arithmetic {a c J K B L e δ ν q W X β : ℝ} (ha : 0 ≤
   have t3 : c * L * δ ≤ c * L * S := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   linarith
 
-/-- One step of the comparison of two iterations: if they are `δ`-close at time `t`, they are
-close at time `t + 1`, up to the approximation error `e`, the mass `ν` of the coordinates near a
-jump of `η'`, and `(δ / τ)²`. -/
-theorem norm_csAmp_succ_sub_le {A : Matrix ι κ ℝ} {y : ι → ℝ} {η η' g g' : ℕ → ℝ → ℝ}
-    {a c W e τ δ ν : ℝ} {L J K B : ℝ≥0} {T : Set ℝ} {t : ℕ} (hn : 0 < Fintype.card ι)
+/-- One step of the comparison of two iterations, run on data `y` and `y'`: if they are `δ`-close
+at time `t`, they are close at time `t + 1`, up to the approximation error `e`, the mass `ν` of the
+coordinates near a jump of `η'`, `(δ / τ)²` and, for the residual, the distance `ε` of the data. -/
+theorem norm_csAmp_succ_sub_le {A : Matrix ι κ ℝ} {y y' : ι → ℝ} {η η' g g' : ℕ → ℝ → ℝ}
+    {a c W e τ δ ν ε : ℝ} {L J K B : ℝ≥0} {T : Set ℝ} {t : ℕ} (hn : 0 < Fintype.card ι)
     (hdn : (Fintype.card κ : ℝ) ≤ c * Fintype.card ι) (ha : 0 ≤ a) (hc : 0 ≤ c) (he : 0 ≤ e)
     (hτ : 0 < τ) (hA : ∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖)
     (hAt : ∀ v, ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖)
@@ -416,32 +421,33 @@ theorem norm_csAmp_succ_sub_le {A : Matrix ι κ ℝ} {y : ι → ℝ} {η η' g
       J * (Set.indicator T 1 y + Set.indicator {z | τ ≤ |x - z|} 1 y))
     (hg' : ∀ x, x ∉ T → |g' t x - η' t x| ≤ e) (hB : ∀ x, |g' t x - η' t x| ≤ B)
     (hgL : ∀ x, |g' t x| ≤ L)
-    (hx : 𝐍[Fintype.card ι, (csAmp A y η η' t).1 - (csAmp A y g g' t).1] ≤ δ)
-    (hz : 𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y g g' t).2] ≤ δ)
+    (hx : 𝐍[Fintype.card ι, (csAmp A y η η' t).1 - (csAmp A y' g g' t).1] ≤ δ)
+    (hz : 𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y' g g' t).2] ≤ δ)
     (hW : 𝐍[Fintype.card ι, (csAmp A y η η' t).2] ≤ W)
-    (hν : (Fintype.card ι : ℝ)⁻¹ * ∑ j, Set.indicator T 1 (csAmpObservation A y g g' t j) ≤ ν) :
+    (hν : (Fintype.card ι : ℝ)⁻¹ * ∑ j, Set.indicator T 1 (csAmpObservation A y' g g' t j) ≤ ν)
+    (hy : 𝐍[Fintype.card ι, y - y'] ≤ ε) :
     let C := (a + 1) * (L * (a + 1) + √c) + c * L +
       W * (c + (J + B) + J * (a + 1) ^ 2 + K * √c * (a + 1))
-    𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).1 - (csAmp A y g g' (t + 1)).1] ≤
+    𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).1 - (csAmp A y' g g' (t + 1)).1] ≤
         C * (δ + e + ν + (δ / τ) ^ 2) ∧
-      𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).2 - (csAmp A y g g' (t + 1)).2] ≤
-        C * (δ + e + ν + (δ / τ) ^ 2) := by
+      𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).2 - (csAmp A y' g g' (t + 1)).2] ≤
+        C * (δ + e + ν + (δ / τ) ^ 2) + ε := by
   intro C
   set n := Fintype.card ι with hn_def
   have hsn : (0 : ℝ) < √(n : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn)
   set r := csAmpObservation A y η η' t with hr
-  set s := csAmpObservation A y g g' t with hs
+  set s := csAmpObservation A y' g g' t with hs
   have hδ : 0 ≤ δ := le_trans (by positivity) hx
   have hν0 : 0 ≤ ν := le_trans (mul_nonneg (by positivity)
     (sum_nonneg fun j _ => Set.indicator_nonneg (fun _ _ => by simp) _)) hν
   have hrs : 𝐍[n, r - s] ≤ (a + 1) * δ := by
-    have e1 : r - s = Aᵀ *ᵥ ((csAmp A y η η' t).2 - (csAmp A y g g' t).2) +
-        ((csAmp A y η η' t).1 - (csAmp A y g g' t).1) := by
+    have e1 : r - s = Aᵀ *ᵥ ((csAmp A y η η' t).2 - (csAmp A y' g g' t).2) +
+        ((csAmp A y η η' t).1 - (csAmp A y' g g' t).1) := by
       rw [hr, hs, csAmpObservation_def, csAmpObservation_def, mulVec_sub]
       abel
     rw [e1, add_mul, one_mul]
     exact norm_transpose_mulVec_add_le ha hAt hz hx
-  have hx' : 𝐍[n, (csAmp A y η η' (t + 1)).1 - (csAmp A y g g' (t + 1)).1] ≤
+  have hx' : 𝐍[n, (csAmp A y η η' (t + 1)).1 - (csAmp A y' g g' (t + 1)).1] ≤
       (L * (a + 1) + √c) * (δ + e) := by
     have h1 := norm_comp_sub_le (α := κ) hη he hg r s
     rw [csAmp_succ_fst, csAmp_succ_fst, ← hr, ← hs]
@@ -455,14 +461,14 @@ theorem norm_csAmp_succ_sub_le {A : Matrix ι κ ℝ} {y : ι → ℝ} {η η' g
       L * ((a + 1) * δ) + √c * e + (L * (a + 1) * e + √c * δ) by ring]
   have hbb := abs_onsager_sub_le hn hc hdn he hτ hd hg' hB hrs hν
   have hz' := norm_csAmp_snd_succ_sub_le ha hA hx' hbb
-    (abs_inv_card_mul_sum_le hn hdn hgL s) hz hW
+    (abs_inv_card_mul_sum_le hn hdn hgL s) hz hW hy
   have h := step_arithmetic (a := a) (c := c) (J := J) (K := K) (B := B) (L := L) (e := e) (δ := δ)
     (ν := ν) (q := (δ / τ) ^ 2) (W := W) ha hc J.coe_nonneg K.coe_nonneg B.coe_nonneg L.coe_nonneg
     he hδ hν0 (sq_nonneg _) (le_trans (by positivity) hW) le_rfl
     (le_of_eq (by rw [mul_div_assoc, mul_pow, mul_assoc (J : ℝ)] :
       c * e + (J + B) * ν + J * ((a + 1) * δ / τ) ^ 2 + K * √c * ((a + 1) * δ) =
         c * e + (J + B) * ν + J * (a + 1) ^ 2 * (δ / τ) ^ 2 + K * √c * ((a + 1) * δ)))
-  exact ⟨hx'.trans h.1, hz'.trans h.2⟩
+  exact ⟨hx'.trans h.1, hz'.trans (add_le_add_left h.2 ε)⟩
 
 /-- Averages of a pseudo-Lipschitz test function over two effective observations which are close
 in mean square are close. -/

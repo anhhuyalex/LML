@@ -12,7 +12,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 |---|---|---|
 | 1 | LASSO, restricted strong convexity bound | covered by Tau Ceti (`lasso_restrictedEigenvalue`) |
 | 12 | existence and uniqueness for the lasso state evolution equation | new: `SoftThresholdStateEvolution.lean`; calibration to the penalty in `SoftThresholdCalibration.lean` |
-| 1, 12 | Bayati–Montanari asymptotic risk | not formalized (below) |
+| 1, 12 | Bayati–Montanari asymptotic risk | new, in the restricted isometry regime and in probability: `AMPCompressedSensingLassoRisk.lean`; the general case is open (below) |
 | 2 | derivatives of the free energy | covered |
 | 3 | Curie–Weiss free entropy | covered |
 | 4 | Bayes estimator, `Z2` synchronization | Mathlib `bayesRisk`; spiked Wigner covered |
@@ -56,7 +56,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 11. [x] Denoisers which are only Lipschitz, soft thresholding included: smoothing and stability of
     the iteration (`AMPCompressedSensing{Stability,Lipschitz,SoftThreshold}.lean`).
 12. [ ] Unbounded signal and noise with finite second moment (truncate, then use
-    `norm_csAmp_succ_sub_le` with perturbed data; the stability lemmas assume equal `y`).
+    `norm_csAmp_succ_sub_le` with perturbed data). First step done: that lemma now compares runs on
+    different data `y`, `y'`. Left: the state evolution limit for the truncated signal and noise and
+    the passage to the limit in the truncation level.
 13. [x] Kept: the clamp `max (-|R|) (min |R| s)` is the value of `Set.projIcc (-|R|) |R|`; using
     the Mathlib function would add an order proof at each occurrence and a coercion.
 14. [ ] Upstream to Tau Ceti: `softThreshold_eq_max_sub_max` and `lipschitzWith_softThreshold`.
@@ -85,18 +87,21 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 22. [x] Increment inequality for Lipschitz functions (`GaussianPoincare.lean`). The `C²`, bounded
     estimate `abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq` follows from a different
     argument and also bounds the covariance for general equal variance pairs.
-23. [ ] Derive the latter estimate for Lipschitz `f` from `integral_sq_comp_add_sub_comp_sub_le`
-    and drop its `C²` and boundedness hypotheses if its callers allow.
+23. [x] `abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq` now takes a Lipschitz `f`
+    (no `C²` or boundedness): the difference is half the mean squared increment of
+    `integral_sq_comp_add_sub_comp_sub_le`, with the same constant.
 24. [x] Duplicate search: a private Gaussian linear combination law repeated
     `map_mul_add_mul_prod_gaussianReal` (removed); the measurability of
     `x ↦ P(θ < |f x + g Z|)` is now `measurable_measureReal_lt_abs_add`.
 25. [ ] `integral_sq_comp_add_sub_comp_sub_le` uses only that `V` is symmetric and satisfies a
     Poincaré inequality, and that `aU + bv` avoids the non-differentiability set: state it for such
     laws (Tau Ceti `PoincareInequality`) and Hilbert valued `f`. Kept Gaussian: no other caller.
-26. [ ] `norm_le_of_lasso_objective_le` uses of the `ℓ¹` norm only its subgradient gap off the
-    saturated coordinates and Stechkin's bound: group and nuclear norm versions would share it.
-27. [ ] `SoftThresholdCalibration.lean` repeats dominated convergence with a locally bounded
-    dominating function; a parameter continuity lemma with `∀ᶠ` bounds would shorten it.
+26. [x] `norm_le_of_penalized_objective_le` states the lasso stability for an arbitrary penalty
+    with `E` a seminormed space; the `ℓ¹` theorem is derived from it through
+    `mul_sum_abs_le_l1_gap` and Stechkin's bound.
+27. [x] Closed without a new lemma: the proofs in `SoftThresholdCalibration.lean` already apply
+    Mathlib's `tendsto_integral_filter_of_dominated_convergence`, which takes `∀ᶠ` bounds. Two of
+    them share only the three line bound `p.1 < q.1 + 1` on a neighbourhood.
 28. [x] Several times for Lipschitz denoisers (`tendsto_measureReal_csAmp_joint_of_approximation`).
     Bounded signal and noise remain: the change of variables uses a common bound for the side
     information of `rectAmpField`.
@@ -145,11 +150,20 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 29. [ ] The local notations `𝐜`, `𝐟`, `𝐟'`, `𝐠` of `AMPCompressedSensingChain.lean` are written out
     in `AMPCompressedSensing.lean`. State the chain lemmas through hypotheses on the denoisers so
     that neither form is needed.
-40. [ ] `eventually_asymptoticallyLikely_iff_measureReal` is proved by hand again in
-    `AMPAdaptive.lean` and later in `ExponentiallyLikely.lean`; use it there.
+40. [x] `tendsto_asymptoticallyLikely_iff_measureReal` uses
+    `eventually_asymptoticallyLikely_iff_measureReal`. The helper in `AMPAdaptive.lean` concludes
+    Tau Ceti's `TendstoInProbability`, not a statement about the filter, so it stays.
 41. [ ] The sparse lasso assembly is stated for i.i.d. Gaussian designs and bounded signal and noise.
     Only the design hypothesis is abstract. The other two enter through the state evolution of the
     iteration; generalize them there first.
+42. [ ] Group and nuclear norm instances of `norm_le_of_penalized_objective_le`: each needs only its
+    decomposability bound `g (x + r) - g x - σ ≥ M ‖u‖` (no caller).
+43. [ ] `tendsto_integral_comp_softThreshold` uses of `softThreshold` only that it is 1-Lipschitz,
+    vanishes at `0` and depends continuously on the threshold: state it for such a family of
+    denoisers (no second caller yet).
+44. [ ] `abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq` is stated on `ℝ`; the same
+    argument gives `f : E → ℝ` with `stdGaussian E`, since the increment inequality is already
+    general (the caller `Coercivity.lean` is scalar).
 
 ## Kept specific, and why
 

@@ -384,7 +384,9 @@ mean square. Let two families of denoisers be $\delta$-close in root mean square
 $|\eta_t-g_t|\le e$, and let $g_t'$ be within $e$ of $\eta_t'$ outside a set $T$ near which $\eta_t'$
 jumps. Then at time $t+1$ they differ by at most $C\,(\delta+e+\nu+(\delta/\tau)^2)$, where $\nu$
 bounds the proportion of coordinates of the effective observation of $g$ in $T$ and $\tau$ is the
-width of $T$.
+width of $T$. The two iterations may run on different data $y$, $y'$: if
+$\|y-y'\|/\sqrt n\le\varepsilon$, the bound for the residuals gains an additive $\varepsilon$, and the
+bound for the estimates is unchanged.
 \end{lemma}
 \begin{proof}\leanok
 The two Onsager coefficients differ only through the coordinates in $T$, those at which the two
@@ -699,9 +701,41 @@ by stability of the iteration.
   not formalized.
 \end{remark}
 
+\begin{theorem}[Stability of penalized least squares]\label{thm:mei:penalized-stability}
+  \lean{norm_le_of_penalized_objective_le}
+  \leanok
+  Let $A : E \to F$ be a linear map from a normed space to an inner product space, $g : E \to
+  \mathbb R$ any penalty and $f(b) = \tfrac12\|y - Ab\|^2 + g(b)$. Let $\sigma \in \mathbb R$ and
+  $x, r, u \in E$ satisfy $f(x + r) \le f(x)$, $\sigma - \langle y - Ax, Ar\rangle \ge
+  -\varepsilon\|r\|$ and $g(x + r) - g(x) - \sigma \ge M\|u\|$ with $M > 0$. Assume
+  $\|Aw\| \le L\|w\|$ for all $w$ and $\|A(r - u)\| \ge c\|r - u\|$ with $c > 0$. If
+  $2(L + c)\,\varepsilon \le cM$, then $\|r\| \le 8\varepsilon/c^2$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Expanding the square, the convexity gap $D = g(x+r) - g(x) - \sigma$ satisfies
+  $D + \tfrac12\|Ar\|^2 \le \varepsilon\|r\|$. Hence $M\|u\| \le \varepsilon\|r\|$, so
+  $(L + c)\|u\| \le \tfrac c2\|r\|$, and $\|Ar\|^2 \le 2\varepsilon\|r\|$. Then
+  \begin{align*}
+    c\|r\| &\le c\|r - u\| + c\|u\| && \text{(triangle inequality)}\\
+    &\le \|Ar\| + (L + c)\|u\| && \text{(lower bound on } A \text{ at } r - u)\\
+    &\le \|Ar\| + \tfrac c2\|r\|,
+  \end{align*}
+  and $(c\|r\|/2)^2 \le 2\varepsilon\|r\|$.
+\end{proof}
+
+\begin{remark}
+  \leanok
+  Bayati and Montanari state this for the $\ell^1$ norm; no source was found for an arbitrary
+  penalty. The penalty enters only through the bound $D \ge M\|u\|$, so a group or nuclear norm
+  needs only its own version of this inequality.
+\end{remark}
+
 \begin{theorem}[Approximate solutions of the lasso]\label{thm:mei:lasso-stability}
   \lean{norm_le_of_lasso_objective_le}
   \leanok
+  \uses{thm:mei:penalized-stability}
   [after Bayati--Montanari 2012, Lemma 3.1] Let $f(b) = \tfrac12\|y - Ab\|^2 + \lambda\|b\|_1$ with
   $\lambda > 0$, let $v$ be a subgradient of $\|\cdot\|_1$ at $x$, and let $r$ satisfy
   $f(x + r) \le f(x)$ and $\langle \lambda v - A^\top(y - Ax), r\rangle \ge -\varepsilon\|r\|$.
@@ -715,23 +749,14 @@ by stability of the iteration.
 
 \begin{proof}
   \leanok
-  Put $S = \{i : |v_i| \ge 1 - \kappa\}$. Then
-  \begin{align*}
-    0 &\ge f(x + r) - f(x) && \text{(assumption)}\\
-    &= \lambda \sum_i \big(|x_i + r_i| - |x_i| - v_i r_i\big) + \tfrac12 \|Ar\|^2
-      + \langle \lambda v - A^\top(y - Ax), r\rangle && \text{(expanding the square)}.
-  \end{align*}
-  Each summand is nonnegative, and it is at least $\kappa|r_i|$ for $i \notin S$, where $x_i = 0$.
-  Hence $\|Ar\|^2 \le 2\varepsilon\|r\|$ and $\lambda\kappa\|r_{S^c}\|_1 \le \varepsilon\|r\|$. Let
-  $T$ be the $k$ largest coordinates of $r$ off $S$ and $u$ the restriction of $r$ to the complement
-  of $S \cup T$. Stechkin's inequality gives $\|u\| \le \|r_{S^c}\|_1 / \sqrt k$, and $r - u$ is
-  supported on $S \cup T$, so
-  \begin{align*}
-    c\|r\| &\le c\|r - u\| + c\|u\| && \text{(triangle inequality)}\\
-    &\le \|Ar\| + (L + c)\|u\| && \text{(lower bound on } A \text{ at } r - u)\\
-    &\le \|Ar\| + \tfrac c2 \|r\| && \text{(smallness of } \varepsilon).
-  \end{align*}
-  Therefore $(c\|r\|/2)^2 \le \|Ar\|^2 \le 2\varepsilon\|r\|$.
+  \uses{thm:mei:penalized-stability}
+  Apply Theorem~\ref{thm:mei:penalized-stability} with $g = \lambda\|\cdot\|_1$ and
+  $\sigma = \lambda\langle v, r\rangle$. Put $S = \{i : |v_i| \ge 1 - \kappa\}$. Each summand of
+  $D = \lambda\sum_i(|x_i + r_i| - |x_i| - v_i r_i)$ is nonnegative, and it is at least
+  $\lambda\kappa|r_i|$ for $i \notin S$, where $x_i = 0$. Let $T$ be the $k$ largest coordinates of
+  $r$ off $S$ and $u$ the restriction of $r$ to the complement of $S \cup T$. Stechkin's inequality
+  gives $\|u\| \le \|r_{S^c}\|_1/\sqrt k$, so $D \ge \lambda\kappa\sqrt k\,\|u\|$, and $r - u$ is
+  supported on $S \cup T$.
 \end{proof}
 
 \begin{corollary}[Designs with the restricted isometry property]\label{cor:mei:lasso-stability-rip}
