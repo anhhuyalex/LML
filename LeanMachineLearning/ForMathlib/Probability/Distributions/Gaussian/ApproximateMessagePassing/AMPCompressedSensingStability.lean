@@ -22,6 +22,7 @@ rarely visits.
 * `ProbabilityTheory.csAmp_bounds`: the bounds on the matrix and on the data.
 * `ProbabilityTheory.exists_forall_norm_csAmp_le`: the iterates are bounded.
 * `ProbabilityTheory.norm_csAmp_succ_sub_le`: one step of the comparison.
+* `ProbabilityTheory.exists_forall_norm_csAmp_sub_le`: continuity in the data.
 * `ProbabilityTheory.abs_average_observation_sub_le`: averages of pseudo-Lipschitz functions.
 
 ## References
@@ -263,6 +264,34 @@ theorem csAmp_bounds {A : Matrix ι κ ℝ} [DecidableEq κ] {w : ι → ℝ} {x
   rw [mul_div_assoc]
   exact mul_le_mul_of_nonneg_left hx' ha
 
+/-- **The iteration stays bounded**, uniformly in the dimensions, when the matrix and its transpose
+are bounded, the data are bounded in root mean square and the number of unknowns per measurement is
+bounded. -/
+theorem exists_forall_norm_csAmp_le_of_norm_le {η η' : ℕ → ℝ → ℝ} {L : ℝ≥0}
+    (hη : ∀ t, LipschitzWith L (η t)) (hη' : ∀ t x, |η' t x| ≤ L) {a c Y : ℝ} (ha : 0 ≤ a)
+    (hc : 0 ≤ c) (hY : 0 ≤ Y) (t : ℕ) :
+    ∃ W : ℝ, 0 ≤ W ∧ ∀ (ι κ : Type*) [Fintype ι] [Fintype κ] (A : Matrix ι κ ℝ) (y : ι → ℝ),
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ c * Fintype.card ι →
+      (∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) →
+      (∀ v, ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) →
+      𝐍[Fintype.card ι, y] ≤ Y →
+      𝐍[Fintype.card ι, (csAmp A y η η' t).1] ≤ W ∧
+        𝐍[Fintype.card ι, (csAmp A y η η' t).2] ≤ W := by
+  set g₀ := ∑ s ∈ range t, |η s 0| with hg₀_def
+  have hg₀ : 0 ≤ g₀ := by positivity
+  set P := 1 + (a + 1) * (L * (a + 1) + √c * g₀) + c * L with hP
+  set w : ℕ → ℝ := fun s => (fun x => P * (x + 1))^[s] Y with hw_def
+  have hw (s : ℕ) : w (s + 1) = P * (w s + 1) := Function.iterate_succ_apply' _ _ _
+  have hw0 (s : ℕ) : 0 ≤ w s := by
+    induction s with
+    | zero => exact hY
+    | succ s ih => rw [hw]; positivity
+  refine ⟨w t, hw0 t, fun ι κ _ _ A y hn hdn h1 h2 hy => ?_⟩
+  obtain ⟨hx', hz', -⟩ := norm_csAmp_le (w := w) (η' := η') hn hdn ha hc hg₀ h1 h2 hy hη hη'
+    hP.ge rfl hw t fun s hs =>
+      single_le_sum (f := fun s => |η s 0|) (fun _ _ => abs_nonneg _) (mem_range.2 hs)
+  exact ⟨hx', hz'⟩
+
 /-- **The iteration stays bounded**, uniformly in the dimensions, when the operator norm of the
 matrix, the signal, the noise and the number of unknowns per measurement are bounded. -/
 theorem exists_forall_norm_csAmp_le {η η' : ℕ → ℝ → ℝ} {L : ℝ≥0}
@@ -274,22 +303,11 @@ theorem exists_forall_norm_csAmp_le {η η' : ℕ → ℝ → ℝ} {L : ℝ≥0}
       (∀ j, |x j| ≤ R) →
       𝐍[Fintype.card ι, (csAmp A (A *ᵥ x + w) η η' t).1] ≤ W ∧
         𝐍[Fintype.card ι, (csAmp A (A *ᵥ x + w) η η' t).2] ≤ W := by
-  set g₀ := ∑ s ∈ range t, |η s 0| with hg₀_def
-  have hg₀ : 0 ≤ g₀ := by positivity
-  set Y := a * (√c * R) + R with hY
-  set P := 1 + (a + 1) * (L * (a + 1) + √c * g₀) + c * L with hP
-  set w : ℕ → ℝ := fun s => (fun x => P * (x + 1))^[s] Y with hw_def
-  have hw (s : ℕ) : w (s + 1) = P * (w s + 1) := Function.iterate_succ_apply' _ _ _
-  have hw0 (s : ℕ) : 0 ≤ w s := by
-    induction s with
-    | zero => exact show 0 ≤ Y by positivity
-    | succ s ih => rw [hw]; positivity
-  refine ⟨w t, hw0 t, fun ι κ _ _ _ A v x hn hdn hA hv hx => ?_⟩
+  obtain ⟨W, hW0, hW⟩ := exists_forall_norm_csAmp_le_of_norm_le hη hη' ha hc
+    (show 0 ≤ a * (√c * R) + R by positivity) t
+  refine ⟨W, hW0, fun ι κ _ _ _ A v x hn hdn hA hv hx => ?_⟩
   obtain ⟨h1, h2, hy⟩ := csAmp_bounds hn hdn hc hR hA hv hx
-  obtain ⟨hx', hz', -⟩ := norm_csAmp_le (w := w) (η' := η') hn hdn ha hc hg₀ h1 h2 hy hη hη'
-    hP.ge rfl hw t fun s hs =>
-      single_le_sum (f := fun s => |η s 0|) (fun _ _ => abs_nonneg _) (mem_range.2 hs)
-  exact ⟨hx', hz'⟩
+  exact hW ι κ A _ hn hdn h1 h2 hy
 
 /-- The difference of the two Onsager coefficients. -/
 private theorem abs_onsager_sub_le {d f : ℝ → ℝ} {J K B : ℝ≥0} {a c e τ δ : ℝ} {T : Set ℝ}
@@ -469,6 +487,48 @@ theorem norm_csAmp_succ_sub_le {A : Matrix ι κ ℝ} {y y' : ι → ℝ} {η η
       c * e + (J + B) * ν + J * ((a + 1) * δ / τ) ^ 2 + K * √c * ((a + 1) * δ) =
         c * e + (J + B) * ν + J * (a + 1) ^ 2 * (δ / τ) ^ 2 + K * √c * ((a + 1) * δ)))
   exact ⟨hx'.trans h.1, hz'.trans (add_le_add_left h.2 ε)⟩
+
+/-- **The iteration depends continuously on the data**, uniformly in the dimensions: for denoisers
+with bounded Lipschitz derivatives, data which are close in root mean square give iterates which
+are close in root mean square at a given time. -/
+theorem exists_forall_norm_csAmp_sub_le {η η' : ℕ → ℝ → ℝ} {L : ℝ≥0} {M : ℕ → ℝ≥0}
+    (hη : ∀ t, LipschitzWith L (η t)) (hη' : ∀ t x, |η' t x| ≤ L)
+    (hη'' : ∀ t, LipschitzWith (M t) (η' t)) {a c Y : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) (hY : 0 ≤ Y)
+    (t : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ (ι κ : Type*) [Fintype ι] [Fintype κ] (A : Matrix ι κ ℝ) (y y' : ι → ℝ),
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ c * Fintype.card ι →
+      (∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) →
+      (∀ v, ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) →
+      𝐍[Fintype.card ι, y] ≤ Y → 𝐍[Fintype.card ι, y - y'] ≤ δ →
+      𝐍[Fintype.card ι, (csAmp A y η η' t).1 - (csAmp A y' η η' t).1] ≤ ε ∧
+        𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y' η η' t).2] ≤ ε := by
+  induction t generalizing ε with
+  | zero =>
+    refine ⟨ε, hε, fun ι κ _ _ A y y' _ _ _ _ _ hyy => ?_⟩
+    simpa [csAmp_zero] using ⟨hε.le, hyy⟩
+  | succ t ih =>
+    obtain ⟨W, hW0, hW⟩ := exists_forall_norm_csAmp_le_of_norm_le hη hη' ha hc hY t
+    set C := (a + 1) * (L * (a + 1) + √c) + c * L +
+      W * (c + (0 + 0) + 0 * (a + 1) ^ 2 + M t * √c * (a + 1)) with hC
+    have hC0 : 0 ≤ C := by positivity
+    set r := min 1 (ε / (4 * (C + 1))) with hr
+    have hr0 : 0 < r := lt_min one_pos (by positivity)
+    have hCr : C * (r + r ^ 2) ≤ ε / 2 := by
+      have h1 : r ^ 2 ≤ r := by nlinarith [min_le_left 1 (ε / (4 * (C + 1)))]
+      have h2 : r * (4 * (C + 1)) ≤ ε := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
+      nlinarith [mul_le_mul_of_nonneg_left h1 hC0]
+    obtain ⟨δ, hδ, h⟩ := ih hr0
+    refine ⟨min δ (ε / 2), lt_min hδ (half_pos hε), fun ι κ _ _ A y y' hn hdn hA hAt hy hyy => ?_⟩
+    obtain ⟨hx, hz⟩ := h ι κ A y y' hn hdn hA hAt hy (hyy.trans (min_le_left _ _))
+    have hstep := norm_csAmp_succ_sub_le (A := A) (y := y) (y' := y') (η := η) (η' := η') (g := η)
+      (g' := η') (a := a) (c := c) (W := W) (e := 0) (τ := 1) (δ := r) (ν := 0)
+      (ε := min δ (ε / 2)) (L := L) (J := 0) (K := M t) (B := 0) (T := ∅) (t := t) hn hdn ha hc
+      le_rfl one_pos hA hAt (hη t) (by simp) (fun u v => by
+        simpa [Real.dist_eq] using (hη'' t).dist_le_mul u v) (by simp) (by simp) (hη' t) hx hz
+      (hW ι κ A y hn hdn hA hAt hy).2 (by simp) hyy
+    simp only [NNReal.coe_zero, add_zero, div_one] at hstep
+    have hm := min_le_right δ (ε / 2)
+    exact ⟨hstep.1.trans (by linarith), hstep.2.trans (by linarith)⟩
 
 /-- Averages of a pseudo-Lipschitz test function over two effective observations which are close
 in mean square are close. -/
