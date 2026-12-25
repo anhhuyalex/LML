@@ -241,6 +241,36 @@ Theorem~\ref{thm:zv:scaleMixtureMellin} with $c=m/2$ and $V=\kappa\prod_\ell\|g_
 moments factorize into those of Lemma~\ref{lem:zv:gammaComplexMoments}.
 \end{proof}
 
+\begin{theorem}[The Meijer $G$ characteristic function of a deep linear prior, (2.13)]
+\label{thm:zv:meijerChar}
+\uses{thm:zv:meijer, thm:zv:homogeneous, lem:zv:gammaComplexMoments}
+\lean{ProbabilityTheory.mellin_integral_exp_neg_mul_eq_Gamma_mul,
+  ProbabilityTheory.mellinConvergent_integral_exp_neg_mul,
+  ProbabilityTheory.mellin_integral_exp_neg_mul,
+  ProbabilityTheory.integral_exp_neg_mul_eq_mellinInv,
+  NeuralNetwork.DeepLinear.charFun_eval_linear_eq_mellinBarnes}
+\leanok
+\litsource{Zavatone-Veth, (2.13), with the Meijer function written out as the integral (2.12). The
+identity for a general variance is the Mellin inversion theorem applied to its Laplace transform}
+If $V>0$ almost surely and $E\,V^{-\sigma}<\infty$ with $\sigma>0$, then for $u>0$
+\[
+ E\,e^{-uV/2}=\frac1{2\pi i}\int_{\sigma-i\infty}^{\sigma+i\infty}u^{-s}\,2^s\Gamma(s)\,E\,V^{-s}\,ds .
+\]
+In the network of Theorem~\ref{thm:zv:meijer}, for $0<\sigma<\min_\ell n_\ell/2$ and $q\ne0$, the
+characteristic function of the output is
+\[
+ \frac1{\prod_\ell\Gamma(n_\ell/2)}\;\frac1{2\pi i}\int_{\sigma-i\infty}^{\sigma+i\infty}
+ \big(2^{d-2}\kappa\|q\|^2\big)^{-s}\,\Gamma(s)\prod_{\ell=1}^{d-1}\Gamma\Big(\frac{n_\ell}2-s\Big)\,ds,
+\]
+which is $\gamma_d\,G^{1,d-1}_{d-1,1}$ at $2^{d-2}\kappa\|q\|^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+The Mellin transform in $u$ of $E\,e^{-uV/2}$ is $2^s\Gamma(s)\,E\,V^{-s}$ by Fubini, and it is
+integrable on vertical lines because $\Gamma$ is. For the network, the characteristic function is
+$E\,e^{-\|q\|^2V/2}$ with $V=\kappa\prod_\ell\|g_\ell\|^2$, whose moments factorize.
+\end{proof}
+
 \begin{lemma}[The optimal exponent of a stretched exponential tail]
 \label{lem:zv:weibullExponent}
 \lean{Real.exists_forall_le_mul_exp_neg_rpow_iff}

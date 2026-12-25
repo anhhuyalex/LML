@@ -59,8 +59,10 @@ and the generic density of a Gaussian scale mixture.
 
 Done: the Meijer `G` density (2.14) as the Mellin--Barnes integral that defines it
 (`map_eval_linear_eq_withDensity_mellinBarnes`), from the inversion theorem for any Gaussian scale
-mixture (`ScaleMixtureMellin`) and the complex chi-squared moments (`GammaComplexMoments`). Open:
-(2.13), the same form for the characteristic function. Kept: linear activation in the Meijer form
+mixture (`ScaleMixtureMellin`) and the complex chi-squared moments (`GammaComplexMoments`). Done:
+(2.13), the same form for the characteristic function (`charFun_eval_linear_eq_mellinBarnes`), from
+the Mellin--Barnes form of the Laplace transform of any positive variance
+(`integral_exp_neg_mul_eq_mellinInv`). Kept: linear activation in the Meijer form
 (the ReLU prior is the mixture (2.16) over widths); a `G`-function definition has no second caller.
 The large-width
 correction (2.21) is done for the characteristic function, with an `O((Σ 1/n)²)` error uniform in
@@ -694,5 +696,10 @@ From Octo, LeanExplore and grep:
   theorem in place of the upper half plane one.
 * Kept: the continuity theorem is for `[0, ∞)`; a half line `[a, ∞)` is a translation.
 * Kept: `scaleMixtureRadialDensity_eq_mellinInv` is for scalar variance; a matrix variance has no
-  Mellin form. (2.13) by the same method is open.
+  Mellin form.
 
+
+Unification after (2.13): the Gamma--Laplace identity `E Y^{-s} Γ(s) = M[E e^{-tY}](s)` is stated once
+at a complex exponent (`mellin_integral_exp_neg_mul_eq_Gamma_mul`, `Moments/NegativeMoment`). The real
+form (Talagrand, Exercise 7.4.10) and the variance form used by (2.13) are derived from it; the real
+form now needs only an s-finite measure. Kept: the `ℝ≥0∞` form, which needs no integrability.
