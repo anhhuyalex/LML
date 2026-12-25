@@ -326,7 +326,7 @@ constant, is globally stable: if `z⋆` is a local minimum of minus the log-post
 concentrations and intensities, then from every state with `p, z > 0` there is a solution on
 `[0, ∞)` with `p, z > 0` whose concentrations `Γ g` tend to `Γ z⋆`. -/
 theorem exists_circuit_solution_tendsto {G : Type*} [Fintype G] (A : Matrix K J ℝ) (r s : K → ℝ)
-    (hs : ∀ k, 0 < s k) (α lam : J → ℝ) (hα : ∀ j, 1 < α j) (Γ : Matrix J G ℝ)
+    (hs : ∀ k, 0 ≤ s k) (α lam : J → ℝ) (hα : ∀ j, 1 < α j) (Γ : Matrix J G ℝ)
     {L : EuclideanSpace ℝ G → ℝ}
     (hL : ∀ g, L g = -((∑ k, (s k * log (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)
         - (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)))
@@ -372,13 +372,14 @@ theorem exists_circuit_solution_tendsto {G : Type*} [Fintype G] (A : Matrix K J 
       Fintype.sum_sum_type,
       inner_zero_left, (hinner v).1, (hinner v).2, hus, Sum.elim_inl, Sum.elim_inr, Pi.one_apply]
     linear_combination h
-  have huspos : ∀ i, 0 < us i := by
+  have husz : ∀ j, 0 < us (.inr j) := fun j => div_pos (sub_pos.2 (hα j)) (hc j)
+  have hcpos : ∀ i, 0 < rr i + inner ℝ (a i) z := by
     rintro (k | j)
-    · exact div_pos (hs k) (hi k)
-    · exact div_pos (sub_pos.2 (hα j)) (hc j)
+    · simpa [hrr, (hinner z).1] using hi k
+    · simpa [hrr, (hinner z).2] using hc j
   obtain ⟨g, u, hg0, hu0, hsol, -, hlim⟩ := PrimalDualCircuit.exists_solution_tendsto
     (a := a) (b := b) (gs := z) (r := rr) (w := w) (us := us) (τ := Sum.elim τp τz) hτg
-    (Sum.rec hτp hτz) (Sum.rec hs fun j => sub_pos.2 (hα j)) huspos
+    (Sum.rec hτp hτz) hcpos (Sum.rec (fun k => div_nonneg (hs k) (hi k).le) fun j => (husz j).le)
     (by
       rintro (k | j)
       · simpa [hus, hrr, hw, (hinner z).1] using div_mul_cancel₀ (s k) (hi k).ne'
@@ -392,6 +393,6 @@ theorem exists_circuit_solution_tendsto {G : Type*} [Fintype G] (A : Matrix K J 
       exact hgd
     · simpa [hrr, hw, (hinner (g t)).1] using hud (.inl k)
     · simpa [hrr, hw, (hinner (g t)).2] using hud (.inr j)
-  · exact tendsto_pi_nhds.2 fun j => by simpa only [(hinner _).2] using hlim (.inr j)
+  · exact tendsto_pi_nhds.2 fun j => by simpa only [(hinner _).2] using hlim (.inr j) (husz j)
 
 end PoissonSensing
