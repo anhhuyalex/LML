@@ -398,29 +398,11 @@ Let $\mathrm{vec}:W\mapsto(W_{ik})_{(i,k)\in[n]\times[p]}\in\mathbb R^{[n]\times
 The matrix measure is by definition the product of one-dimensional standard Gaussians over $(i,k)$, and flattening only relabels coordinates.
 \end{proof}
 
-\begin{lemma}[Coordinate Gaussian moments]\label{lem:ntkcond:coordFour}
-  \lean{NTK.memLp_coord_stdGaussian, ENNReal.instHolderTripleFourFourTwo, NTK.memLp_coord_mul_stdGaussian,
-        NTK.integrable_coord_four, NTK.integral_coord_four}
-  \leanok
-\litsource{Isserlis' formula; no text with a numbered statement was checked}
-Let $z\sim\mathcal N(0,I_N)$. Every coordinate is in $L^q$ for all $q<\infty$; products $z_az_b$ are in $L^2$ and products $z_az_bz_cz_d$ are integrable, and
-\[
-  \mathbb E\bigl[z_az_bz_cz_d\bigr]=\delta_{ab}\delta_{cd}+\delta_{ac}\delta_{bd}+\delta_{ad}\delta_{bc}\qquad(\text{Isserlis' formula}).
-\]
-\end{lemma}
-
-\begin{proof}
-  \leanok
-Gaussian coordinates have all moments; the product $z_az_b$ is in $L^2$ by H\"older with exponents $(4,4,2)$ (\texttt{holderTriple\_four\_four\_two}), and the four-fold product is integrable by the same argument. For the formula, if some index appears exactly once the expectation vanishes by independence and zero mean. Otherwise either all four indices coincide, giving $\mathbb E z^4=3$ (the right-hand side is $1+1+1$), or they split into two distinct pairs, giving a product of two variances $=1$, which equals the single nonvanishing term on the right.
-\end{proof}
-
-The Lean proof of this lemma cites the already formalized Isserlis formula for the quartic model (\texttt{Renormalization/Quartic}) rather than repeating the Wick expansion.
-
 \begin{theorem}[Second moment of a Gaussian quadratic form]\label{thm:ntkcond:stdQuad}
-  \uses{lem:ntkcond:coordFour}
+  \uses{thm:inference-zk:quadratic-form-variance}
   \lean{NTK.integral_quadForm_sq_stdGaussian}
   \leanok
-\litsource{No source found for this form; it follows from Lemma~\ref{lem:ntkcond:coordFour}}
+\litsource{No source found for this form; it follows from the four-point function in Theorem~\ref{thm:inference-zk:quadratic-form-variance}}
 Let $z\sim\mathcal N(0,I_N)$ and let $C$ be any real $N\times N$ matrix. Then
 \[
   \mathbb E\bigl[(z^\top Cz)^2\bigr]=(\operatorname{tr}C)^2+\operatorname{tr}(C^2)+\|C\|_F^2 .
@@ -429,9 +411,9 @@ In particular $\operatorname{Var}(z^\top Cz)=\operatorname{tr}(C^2)+\|C\|_F^2$.
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:ntkcond:coordFour}
+  \uses{thm:inference-zk:quadratic-form-variance}
   \leanok
-$(z^\top Cz)^2=\sum_{a,b,c,d}C_{ab}C_{cd}\,z_az_bz_cz_d$. By Lemma~\ref{lem:ntkcond:coordFour} the expectation is
+$(z^\top Cz)^2=\sum_{a,b,c,d}C_{ab}C_{cd}\,z_az_bz_cz_d$. By the four-point function of independent centred unit-variance coordinates with fourth moment $3$ (Isserlis' formula; Theorem~\ref{thm:inference-zk:quadratic-form-variance}) the expectation is
 $\sum C_{ab}C_{cd}(\delta_{ab}\delta_{cd}+\delta_{ac}\delta_{bd}+\delta_{ad}\delta_{bc})
 =(\sum_aC_{aa})^2+\sum_{a,b}C_{ab}^2+\sum_{a,b}C_{ab}C_{ba}$. The mean of $z^\top Cz$ is $\operatorname{tr}C$, which gives the variance.
 \end{proof}

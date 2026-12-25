@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Real.HolderTripleExponents
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Analysis.Complex.Basic
@@ -131,9 +132,6 @@ omit [DecidableEq ι] in
 /-- Products of four coordinates are integrable. -/
 theorem integrable_mul_four_eval_pi (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) (i j k l : ι) :
     Integrable (fun x : ι → ℝ => x i * x j * x k * x l) (Measure.pi ν) := by
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
-      ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
   have m := fun i => memLp_eval_pi (ν := ν) i (h4 i)
   have hij : MemLp (fun x : ι → ℝ => x i * x j) 2 (Measure.pi ν) := (m i).fun_mul (m j)
   have hkl : MemLp (fun x : ι → ℝ => x k * x l) 2 (Measure.pi ν) := (m k).fun_mul (m l)
@@ -286,11 +284,29 @@ theorem memLp_quadForm_pi (h4 : ∀ i, MemLp (fun y => y) 4 (ν i))
     (C : Matrix ι ι ℝ) :
     MemLp (fun x : ι → ℝ => ∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0))
       2 (Measure.pi ν) := by
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
-      ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
   refine memLp_finsetSum _ fun p _ => (MemLp.sub ?_ (memLp_const _)).const_mul _
   exact (memLp_eval_pi p.1 (h4 p.1)).fun_mul (memLp_eval_pi p.2 (h4 p.2))
+
+open Matrix in
+/-- The centred quadratic form `x ⬝ C x - tr C` written over the pairs of coordinates. -/
+private lemma dotProduct_mulVec_sub_trace (C : Matrix ι ι ℝ) (x : ι → ℝ) :
+    x ⬝ᵥ (C *ᵥ x) - C.trace =
+      ∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0) := by
+  simp only [mul_sub, Finset.sum_sub_distrib, Fintype.sum_prod_type, mul_ite, mul_one,
+    mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true, dotProduct, mulVec, Matrix.trace,
+    diag_apply, Finset.mul_sum]
+  exact congrArg (· - _) (Finset.sum_congr rfl fun i _ =>
+    Finset.sum_congr rfl fun j _ => by ring)
+
+omit [DecidableEq ι] in
+open Matrix in
+/-- A quadratic form in independent coordinates with finite fourth moments is
+square-integrable. -/
+theorem memLp_dotProduct_mulVec_pi (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) (C : Matrix ι ι ℝ) :
+    MemLp (fun x : ι → ℝ => x ⬝ᵥ (C *ᵥ x)) 2 (Measure.pi ν) := by
+  classical
+  refine ((memLp_quadForm_pi h4 C).add (memLp_const C.trace)).ae_eq (ae_of_all _ fun x => ?_)
+  simp only [Pi.add_apply, ← dotProduct_mulVec_sub_trace, sub_add_cancel]
 
 omit [DecidableEq ι] in
 open Matrix in
@@ -303,25 +319,18 @@ theorem measure_abs_quadForm_sub_trace_ge_le_pi
     Measure.pi ν {x | η ≤ |x ⬝ᵥ (C *ᵥ x) - C.trace|} ≤
       ENNReal.ofReal ((2 + κ) * (∑ i, ∑ j, C i j ^ 2) / η ^ 2) := by
   classical
-  have e (x : ι → ℝ) : x ⬝ᵥ (C *ᵥ x) - C.trace =
-      ∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0) := by
-    simp only [mul_sub, Finset.sum_sub_distrib, Fintype.sum_prod_type, mul_ite, mul_one,
-      mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true, dotProduct, mulVec, Matrix.trace,
-      diag_apply, Finset.mul_sum]
-    exact congrArg (· - _) (Finset.sum_congr rfl fun i _ =>
-      Finset.sum_congr rfl fun j _ => by ring)
   have hsq : {x : ι → ℝ | η ≤ |x ⬝ᵥ (C *ᵥ x) - C.trace|} =
       {x | η ^ 2 ≤ (x ⬝ᵥ (C *ᵥ x) - C.trace) ^ 2} := by
     ext x
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← sq_abs (x ⬝ᵥ (C *ᵥ x) - C.trace),
       pow_le_pow_iff_left₀ hη.le (abs_nonneg _) two_ne_zero]
   have hint : Integrable (fun x => (x ⬝ᵥ (C *ᵥ x) - C.trace) ^ 2) (Measure.pi ν) := by
-    simp only [e]
+    simp only [dotProduct_mulVec_sub_trace]
     exact (memLp_quadForm_pi h4 C).integrable_sq
   have h := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun x => sq_nonneg _) hint (η ^ 2)
   rw [hsq, ← ofReal_measureReal]
   refine ENNReal.ofReal_le_ofReal ((le_div_iff₀' (by positivity)).2 (h.trans ?_))
-  simp only [e]
+  simp only [dotProduct_mulVec_sub_trace]
   exact integral_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ hmom C
 
 /-- **The variance bound for complex coefficients:**

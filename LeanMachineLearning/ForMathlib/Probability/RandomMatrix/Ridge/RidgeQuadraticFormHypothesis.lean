@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Real.HolderTripleExponents
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -88,9 +89,6 @@ theorem memLp_dotProduct (h : HasQuadraticFormVarianceLE P S C) (b : ι → ℝ)
 /-- Quadratic forms are square integrable. -/
 theorem memLp_two_dotProduct_mulVec (h : HasQuadraticFormVarianceLE P S C) (B : Matrix ι ι ℝ) :
     MemLp (fun x => x ⬝ᵥ B *ᵥ x) 2 P := by
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
-      ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
   simp only [dotProduct_mulVec_eq_sum]
   exact memLp_finsetSum _ fun i _ => memLp_finsetSum _ fun j _ =>
     ((h.memLp i).fun_mul (h.memLp j)).const_mul (B i j)
@@ -100,9 +98,6 @@ variable [IsProbabilityMeasure P]
 /-- The mean of a quadratic form is `tr (S B)`. -/
 theorem integral_dotProduct_mulVec (h : HasQuadraticFormVarianceLE P S C) (B : Matrix ι ι ℝ) :
     ∫ x, x ⬝ᵥ B *ᵥ x ∂P = (S * B).trace := by
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
-      ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
   have hi : ∀ i j, Integrable (fun x : ι → ℝ => B i j * (x i * x j)) P := fun i j =>
     (((h.memLp i).fun_mul (h.memLp j) : MemLp _ 2 P).integrable one_le_two).const_mul _
   simp only [dotProduct_mulVec_eq_sum]

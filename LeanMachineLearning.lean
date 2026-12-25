@@ -221,6 +221,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Optimization.MoreauEnvelop
 public import LeanMachineLearning.ForMathlib.Analysis.Optimization.ProximalGradient
 public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+public import LeanMachineLearning.ForMathlib.Analysis.Real.HolderTripleExponents
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv

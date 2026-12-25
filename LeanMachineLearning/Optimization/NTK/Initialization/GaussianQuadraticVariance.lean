@@ -75,48 +75,8 @@ lemma map_gaussianInit_toLp_uncurry (n p : ℕ) :
 
 section stdGaussian
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι]
 
-omit [DecidableEq ι] in
-/-- A single coordinate of a standard Gaussian vector in `EuclideanSpace` has finite moments of
-every finite order. -/
-lemma memLp_coord_stdGaussian (a : ι) (p : ℝ≥0∞) (hp : p ≠ ⊤) :
-    MemLp (fun z : EuclideanSpace ℝ ι => z a) p (stdGaussian (EuclideanSpace ℝ ι)) :=
-  IsGaussian.memLp_dual _ (EuclideanSpace.proj a) p hp
-
-omit [DecidableEq ι] in
-/-- A product of two Gaussian coordinates is square integrable. -/
-lemma memLp_coord_mul_stdGaussian (a b : ι) :
-    MemLp (fun z : EuclideanSpace ℝ ι => z a * z b) 2 (stdGaussian (EuclideanSpace ℝ ι)) := by
-  have h4 : ∀ x : ι, MemLp (fun z : EuclideanSpace ℝ ι => z x) 4
-      (stdGaussian (EuclideanSpace ℝ ι)) := fun x => memLp_coord_stdGaussian x 4 (by simp)
-  exact MemLp.mul (r := 2) (h4 a) (h4 b)
-
-omit [DecidableEq ι] in
-/-- A product of four Gaussian coordinates is integrable. -/
-lemma integrable_coord_four (a b c d : ι) :
-    Integrable (fun z : EuclideanSpace ℝ ι => z a * z b * z c * z d)
-      (stdGaussian (EuclideanSpace ℝ ι)) := by
-  have := (memLp_coord_mul_stdGaussian a b).integrable_mul (memLp_coord_mul_stdGaussian c d)
-  convert this using 1
-  funext z; simp [mul_assoc]
-
-/-- Fourth moment of four standard Gaussian coordinates (Isserlis with `K = 1`), from the
-four-point function of independent centred unit-variance coordinates. -/
-lemma integral_coord_four (a b c d : ι) :
-    ∫ z : EuclideanSpace ℝ ι, z a * z b * z c * z d ∂(stdGaussian (EuclideanSpace ℝ ι)) =
-      (if a = b then 1 else 0) * (if c = d then 1 else 0) +
-        (if a = c then 1 else 0) * (if b = d then 1 else 0) +
-          (if a = d then 1 else 0) * (if b = c then 1 else 0) := by
-  rw [← map_pi_eq_stdGaussian, integral_map (by fun_prop) (by fun_prop)]
-  have h := integral_mul_four_eval_pi (ν := fun _ : ι => gaussianReal 0 1)
-    (fun _ => by simp) (fun _ => integral_sq_gaussianReal_zero_one) a b c d
-  rw [integral_pow_four_gaussianReal_zero_one, sub_self, zero_mul, add_zero] at h
-  simp only [ite_and] at h
-  rw [h]
-  split_ifs <;> norm_num
-
-omit [DecidableEq ι] in
 /-- **Second moment of a Gaussian quadratic form.** For `z ~ 𝒩(0, I)` and any matrix `C`,
 `E[(zᵀ C z)²] = (tr C)² + tr(C²) + ∑_{ab} C_{ab}²`, so `Var(zᵀ C z) = tr(C²) + ‖C‖_F²`.
 The centred part is `ProbabilityTheory.integral_sq_quadForm_sub_trace_eq_pi`. -/
@@ -232,23 +192,26 @@ theorem integral_traceForm_sq_gaussianInit (n p : ℕ) (B : Matrix (Fin n) (Fin 
     ring
   rw [hS, hC, trace_kronecker, sum_sq_kronecker]
 
+/-- The trace form is the quadratic form with weight `B ⊗ₖ A` in the entries of `W`. -/
+private lemma uncurry_dotProduct_kronecker_mulVec (n p : ℕ) (B : Matrix (Fin n) (Fin n) ℝ)
+    (A : Matrix (Fin p) (Fin p) ℝ) (W : Fin n → Fin p → ℝ) :
+    Function.uncurry W ⬝ᵥ ((B ⊗ₖ A) *ᵥ Function.uncurry W) =
+      ∑ i, ∑ j, B i j * ((Matrix.of W * A * (Matrix.of W)ᵀ) i j) := by
+  simp only [traceForm_eq_sum_coord, dotProduct, mulVec, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by
+    simp only [kroneckerMap_apply]; ring
+
 /-- The Gaussian trace form is square integrable. -/
 theorem memLp_traceForm_gaussianInit (n p : ℕ) (B : Matrix (Fin n) (Fin n) ℝ)
     (A : Matrix (Fin p) (Fin p) ℝ) :
     MemLp (fun W : Fin n → Fin p → ℝ =>
       ∑ i, ∑ j, B i j * ((Matrix.of W * A * (Matrix.of W)ᵀ) i j)) 2
       (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1) := by
-  have hz : MemLp (fun z : EuclideanSpace ℝ (Fin n × Fin p) =>
-      ∑ x : Fin n × Fin p, ∑ y : Fin n × Fin p,
-        (B x.1 y.1 * A x.2 y.2) * (z x * z y)) 2
-      (stdGaussian (EuclideanSpace ℝ (Fin n × Fin p))) := by
-    refine memLp_finsetSum _ fun x _ => memLp_finsetSum _ fun y _ => ?_
-    exact (memLp_coord_mul_stdGaussian x y).const_mul _
-  rw [← map_gaussianInit_toLp_uncurry] at hz
-  have := hz.comp_of_map (measurable_toLp_uncurry n p).aemeasurable
-  convert this using 1
-  funext W
-  exact traceForm_eq_sum_coord n p B A W
+  have h := memLp_dotProduct_mulVec_pi (ν := fun _ : Fin n × Fin p => gaussianReal 0 1)
+    (fun _ => memLp_id_gaussianReal' 4 (by simp)) (B ⊗ₖ A)
+  rw [← map_gaussianInit_pairIndex] at h
+  simpa only [Function.comp_def, uncurry_dotProduct_kronecker_mulVec] using
+    h.comp_of_map measurable_uncurry.aemeasurable
 
 /-- **Chebyshev bound for the Gaussian trace form.** For `W ~ 𝒩(0,1)^{n×p}`,
 `P(|∑ᵢⱼ Bᵢⱼ (W A Wᵀ)ᵢⱼ - tr B tr A| ≥ ε) ≤ 2 ‖B‖_F² ‖A‖_F² / ε²`. This is the Gaussian case, with
@@ -265,14 +228,8 @@ theorem gaussianInit_traceForm_chebyshev (n p : ℕ) (B : Matrix (Fin n) (Fin n)
     (fun _ => by rw [integral_pow_four_gaussianReal_zero_one, add_zero]) (B ⊗ₖ A) hε
   rw [← map_gaussianInit_pairIndex, Measure.map_apply measurable_uncurry
     (measurableSet_le measurable_const (by unfold dotProduct mulVec; fun_prop))] at h
-  have hq (W : Fin n → Fin p → ℝ) :
-      Function.uncurry W ⬝ᵥ ((B ⊗ₖ A) *ᵥ Function.uncurry W) =
-        ∑ i, ∑ j, B i j * ((Matrix.of W * A * (Matrix.of W)ᵀ) i j) := by
-    simp only [traceForm_eq_sum_coord, dotProduct, mulVec, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by
-      simp only [kroneckerMap_apply]; ring
-  simpa only [Set.preimage_ofPred_eq, hq, trace_kronecker, sum_sq_kronecker, add_zero,
-    mul_assoc] using h
+  simpa only [Set.preimage_ofPred_eq, uncurry_dotProduct_kronecker_mulVec, trace_kronecker,
+    sum_sq_kronecker, add_zero, mul_assoc] using h
 
 /-! ### The bilinear quadratic form `u ⬝ᵥ (W A Wᵀ) v` -/
 

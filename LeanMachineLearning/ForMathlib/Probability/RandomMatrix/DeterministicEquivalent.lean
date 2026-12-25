@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Real.HolderTripleExponents
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
@@ -827,9 +828,6 @@ private theorem integral_sq_dotProduct_mulVec_sub_le (h1 : ∀ t, ∫ y, y ∂μ
 omit [DecidableEq d] in
 private theorem memLp_dotProduct_self (h4 : ∀ t, MemLp (fun y => y) 4 (μ t)) :
     MemLp (fun w : τ → ℝ => (B *ᵥ w) ⬝ᵥ (B *ᵥ w)) 2 (Measure.pi μ) := by
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [show (4 : ENNReal) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
-      ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
   have h (j : d) : MemLp (fun w : τ → ℝ => (B *ᵥ w) j) 4 (Measure.pi μ) :=
     memLp_finsetSum _ fun a _ => (memLp_eval_pi a (h4 a)).const_mul _
   exact memLp_finsetSum _ fun j _ => (h j).fun_mul (h j)

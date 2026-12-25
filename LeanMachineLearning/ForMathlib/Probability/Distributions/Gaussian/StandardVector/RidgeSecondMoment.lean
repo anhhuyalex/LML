@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Real.HolderTripleExponents
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import Mathlib.Probability.Independence.Integration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
@@ -183,10 +184,6 @@ theorem integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt (u v a
   have hi2 : Integrable (fun g : E => ⟪u, g⟫ * (⟪v, g⟫ * h ⟪a, g⟫)) (stdGaussian E) := by
     have hL4 : ∀ w : E, MemLp (fun g => ⟪w, g⟫) 4 (stdGaussian E) := fun w =>
       IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ w) 4 (by simp)
-    have : ENNReal.HolderTriple 4 4 2 := ⟨by
-      rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp)
-        (by simp)]
-      norm_num⟩
     exact (((hL4 v).mul (hL4 u) (r := 2)).integrable_mul (hb h hhc h0)).congr
       (ae_of_all _ fun g => by simp only [Pi.mul_apply]; ring)
   have key := TauCeti.Probability.integral_inner_smul_stdGaussian u
