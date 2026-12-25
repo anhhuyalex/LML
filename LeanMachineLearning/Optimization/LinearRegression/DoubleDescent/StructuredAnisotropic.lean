@@ -19,11 +19,14 @@ non-input covariance matters: the risk has the law of ridgeless regression on th
 ## Main results
 
 * `LinearRegression.DoubleDescent.tendsto_measure_structuredDeepAnisotropicRisk_deviation`
+* `LinearRegression.DoubleDescent.tendsto_measure_structuredDeepMatchedRisk_deviation`: the case of
+  an isotropic teacher, where the limit is explicit in `κ`.
 
 ## References
 
 * J. A. Zavatone-Veth, *Statistical mechanics of learning in neural networks*, PhD thesis,
-  Proposition 12.3.2, second case, derived there by the replica method.
+  Proposition 12.3.2, second case, and Corollary 12.3.4, equation (12.27), derived there by the
+  replica method.
 -/
 
 public section
@@ -128,5 +131,35 @@ theorem tendsto_measure_structuredDeepAnisotropicRisk_deviation {n : ℕ → ℕ
       (√(n k 0))⁻¹ • (R k * H k) *ᵥ g).measurable) _
     (s := {y | ε ≤ |y - (a / (1 - δ) + σ_sq * (δ / (1 - δ)))|})
     (measurableSet_le measurable_const (by fun_prop))).symm
+
+/-- **The isotropic teacher** (Zavatone-Veth, Corollary 12.3.4, equation (12.27), second case).
+When the covariance of the target equals that of the features, as for an isotropic teacher behind
+structured data and orthogonal first layer covariance, `a = κ ρ`: the risk converges to
+`κ ρ / (1 - δ) + σ² δ / (1 - δ)`, with `κ` the limit of the effective regularization. -/
+theorem tendsto_measure_structuredDeepMatchedRisk_deviation {n : ℕ → ℕ → ℕ} {l mm : ℕ → ℕ}
+    {δ ρ s0 s1 κlim : ℝ} (σ_sq : ℝ) (hδ1 : δ < 1)
+    (hlow : ∀ k, ∀ j ≤ l k + 1, n k (l k + 1) ≤ n k j) (hpos : ∀ k, 0 < n k (l k + 1))
+    (hm : ∀ k, n k (l k + 1) ≤ mm k) (htop : Tendsto (fun k => n k (l k + 1)) atTop atTop)
+    (hδ : Tendsto (fun k => (n k (l k + 1) : ℝ) / (mm k : ℝ)) atTop (𝓝 δ)) (hρ : 0 < ρ)
+    (hρ1 : ρ < 1) (hratio : Tendsto (fun k => (n k (l k + 1) : ℝ) / (n k 0 : ℝ)) atTop (𝓝 ρ))
+    (B : ∀ k ℓ, Matrix (Fin (n k (ℓ + 1))) (Fin (n k (ℓ + 1))) ℝ)
+    (C : ∀ k ℓ, Matrix (Fin (n k ℓ)) (Fin (n k ℓ)) ℝ) (hB : ∀ k ℓ, IsUnit (B k ℓ).det)
+    (hC : ∀ k ℓ, IsUnit (C k ℓ).det) (R H : ∀ k, Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ)
+    (M : ∀ k, Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ) (hM : ∀ k, M k = R k * (C k 0)ᵀ)
+    (hH : ∀ k, R k * H k * (R k * H k)ᵀ = M k * (M k)ᵀ) (hs0 : 0 < s0)
+    (hM0 : ∀ k, (M k * (M k)ᵀ - s0 • (1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ)).PosSemidef)
+    (hM1 : ∀ k, ‖M k * (M k)ᵀ‖ ≤ s1) (κ : ℕ → ℝ) (hκ0 : ∀ k, 0 < κ k)
+    (hκ : ∀ k, (M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹).trace = n k (l k + 1))
+    (hκlim : Tendsto κ atTop (𝓝 κlim)) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun k => ((Measure.pi fun _ : Fin (n k 0) => gaussianReal 0 1).prod
+        (γ[mm k, n k 0].prod Γ[n k, l k + 1]))
+      {x | ε ≤ |conditionalRisk σ_sq (R k *ᵥ ((√(n k 0))⁻¹ • H k *ᵥ x.1)) (Matrix.of x.2.1)
+          (R k * (matrixProduct (n k) (l k + 1) ⟪B k, C k, x.2.2⟫)ᵀ) -
+        (κlim * ρ / (1 - δ) + σ_sq * (δ / (1 - δ)))|}) atTop (𝓝 0) := by
+  refine tendsto_measure_structuredDeepAnisotropicRisk_deviation (h := s1) σ_sq hδ1 hlow hpos hm
+    htop hδ hρ hρ1 hratio B C hB hC R H M hM hs0 hM0 hM1 (fun k => by rw [hH]; exact hM1 k) κ hκ0
+    hκ ?_ hε
+  refine (hκlim.mul hratio).congr fun k => ?_
+  rw [hH, hκ, mul_div_assoc]
 
 end LinearRegression.DoubleDescent

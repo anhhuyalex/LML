@@ -1995,6 +1995,25 @@ Conditionally on $g$ the risk has the law of the risk on the features $MG$, $G$ 
 Theorem~\ref{thm:zv:anisotropicRisk}.
 \end{proof}
 
+\begin{theorem}[Isotropic teacher; Corollary 12.3.4, (12.27), second case]
+\label{thm:zv:matchedTeacher}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_structuredDeepMatchedRisk_deviation}
+\leanok
+\uses{thm:zv:structuredAnisotropic}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.3.4, derived there with the replica
+method.}
+In the setting of Theorem~\ref{thm:zv:structuredAnisotropic} suppose that $RH(RH)^\top=MM^\top$, as for
+an isotropic teacher behind structured data with orthogonal $C_0$, and that $\kappa\to\kappa_\infty$.
+Then the risk converges in probability to
+$\dfrac{\rho\,\kappa_\infty}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$, $\rho=\lim n/d$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:structuredAnisotropic}
+Here $\frac\kappa d\operatorname{tr}RH(RH)^\top(MM^\top+\kappa)^{-1}
+=\frac\kappa d\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=\kappa n/d$.
+\end{proof}
+
 \section{Kernels of common activation functions (Appendix C.6)}
 
 \begin{lemma}[Arcsine law]
