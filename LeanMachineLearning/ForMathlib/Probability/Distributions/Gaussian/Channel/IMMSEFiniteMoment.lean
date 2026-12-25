@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pratt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
 
@@ -313,15 +315,11 @@ private theorem integrable_sq_map (i : ι) : Integrable (fun x => x ^ 2) (μ.map
   (integrable_map_measure (by fun_prop) (ha i).aemeasurable).2 (integrable_sq_comp ha hax h2 i)
 
 omit hs hslim hlam [IsProbabilityMeasure μ] in
-private theorem tendsto_integral_sq_map :
-    Tendsto (fun i => ∫ x, x ^ 2 ∂μ.map (a i)) l (𝓝 (∫ x, x ^ 2 ∂μ)) := by
-  simp_rw [fun i => integral_map (μ := μ) (f := fun x : ℝ => x ^ 2) (ha i).aemeasurable
-    (by fun_prop)]
-  refine tendsto_integral_filter_of_dominated_convergence (fun x => x ^ 2)
-    (.of_forall fun i => by have := ha i; fun_prop)
-    (.of_forall fun i => .of_forall fun x => ?_) h2 (.of_forall fun x => (halim x).pow 2)
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs x, ← sq_abs]
-  exact pow_le_pow_left₀ (abs_nonneg _) (hax i x) 2
+private theorem tendsto_integral_sq_map [IsFiniteMeasure μ] :
+    Tendsto (fun i => ∫ x, x ^ 2 ∂μ.map (a i)) l (𝓝 (∫ x, x ^ 2 ∂μ)) :=
+  (tendstoWithGrowth_map_of_norm_le (l := l) (p := 2) (by simpa using h2)
+    (fun i => (ha i).aemeasurable) hax (.of_forall halim)).tendsto_integral (continuous_pow 2)
+    (C := 1) fun x => by simp
 
 omit hax halim hs hslim h2 hlam [IsProbabilityMeasure μ] [l.IsCountablyGenerated] in
 /-- The joint law of signal and noise of an approximating channel is a push-forward. -/
@@ -527,30 +525,16 @@ end Approximation
 /-! ### The bounded-support theorems pass to the limit -/
 
 /-- The truncation of the signal to `[-n, n]`. -/
-private def truncation (n : ℕ) (x : ℝ) : ℝ := max (-(n : ℝ)) (min (n : ℝ) x)
+local notation "𝐓[" n "]" => fun x : ℝ => max (-((n : ℕ) : ℝ)) (min ((n : ℕ) : ℝ) x)
 
-private theorem measurable_truncation (n : ℕ) : Measurable (truncation n) :=
+private theorem measurable_truncation (n : ℕ) : Measurable 𝐓[n] :=
   measurable_const.max (measurable_const.min measurable_id)
 
-private theorem abs_truncation_le (n : ℕ) (x : ℝ) : |truncation n x| ≤ |x| := by
-  have hn : (0 : ℝ) ≤ n := n.cast_nonneg
-  refine abs_le.2 ⟨le_max_of_le_right (le_min (le_trans (by simp) hn)
-    (neg_abs_le x)), max_le (le_trans (by simp) (abs_nonneg x))
-    ((min_le_right _ _).trans (le_abs_self x))⟩
-
-private theorem tendsto_truncation (x : ℝ) :
-    Tendsto (fun n => truncation n x) atTop (𝓝 x) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop |x|] with n hn
-  obtain ⟨h1, h2⟩ := abs_le.1 hn
-  rw [truncation, min_eq_right h2, max_eq_right h1]
-
 private theorem ae_abs_le_map_truncation (μ : Measure ℝ) (n : ℕ) :
-    ∀ᵐ x ∂(μ.map (truncation n)), |x| ≤ (n : ℝ) := by
-  refine (ae_map_iff (measurable_truncation n).aemeasurable
-    (measurableSet_le measurable_norm measurable_const)).2 (.of_forall fun x => ?_)
-  have hn : (0 : ℝ) ≤ n := n.cast_nonneg
-  exact abs_le.2 ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
+    ∀ᵐ x ∂(μ.map 𝐓[n]), |x| ≤ (n : ℝ) :=
+  (ae_map_iff (measurable_truncation n).aemeasurable
+    (measurableSet_le measurable_norm measurable_const)).2
+      (.of_forall fun x => abs_max_neg_min_left_le n.cast_nonneg x)
 
 section Limit
 
@@ -601,24 +585,26 @@ theorem scalarChannelOverlap_nonneg (μ : Measure ℝ) (t : ℝ) : 0 ≤ scalarC
   exact integral_nonneg fun _ => sq_nonneg _
 
 private theorem tendsto_scalarChannelFreeEntropy_truncation {t : ℝ} (ht : 0 ≤ t) :
-    Tendsto (fun n => scalarChannelFreeEntropy (μ.map (truncation n)) t) atTop
+    Tendsto (fun n => scalarChannelFreeEntropy (μ.map 𝐓[n]) t) atTop
       (𝓝 (scalarChannelFreeEntropy μ t)) :=
-  tendsto_scalarChannelFreeEntropy (s := fun _ => t) measurable_truncation abs_truncation_le
-    tendsto_truncation (fun _ => ht) tendsto_const_nhds h2 ht
+  tendsto_scalarChannelFreeEntropy (s := fun _ => t) measurable_truncation (fun n x =>
+    TauCeti.abs_max_min_le_abs n.cast_nonneg x)
+    tendsto_max_neg_min_natCast (fun _ => ht) tendsto_const_nhds h2 ht
 
 private theorem tendsto_observable_truncation {t : ℝ} (ht : 0 ≤ t) {φ : ℝ → ℝ → ℝ}
     (hφ : Continuous fun q : ℝ × ℝ => φ q.1 q.2) {C : ℝ}
     (hC : ∀ x m, |φ x m| ≤ C * (1 + x ^ 2 + m ^ 2)) :
     Tendsto (fun n => ∫ p : ℝ × ℝ,
-        φ p.1 (postMean[μ.map (truncation n), t, (√t * p.1 + p.2)])
-          ∂(μ.map (truncation n)).prod (gaussianReal 0 1)) atTop
+        φ p.1 (postMean[μ.map 𝐓[n], t, (√t * p.1 + p.2)])
+          ∂(μ.map 𝐓[n]).prod (gaussianReal 0 1)) atTop
       (𝓝 (∫ p : ℝ × ℝ, φ p.1 (postMean[μ, t, (√t * p.1 + p.2)])
         ∂μ.prod (gaussianReal 0 1))) :=
   tendsto_integral_scalarChannel_observable (s := fun _ => t) measurable_truncation
-    abs_truncation_le tendsto_truncation (fun _ => ht) tendsto_const_nhds h2 ht hφ hC
+    (fun n x => TauCeti.abs_max_min_le_abs n.cast_nonneg x) tendsto_max_neg_min_natCast (fun _ =>
+      ht) tendsto_const_nhds h2 ht hφ hC
 
 private theorem tendsto_scalarChannelOverlap_truncation {t : ℝ} (ht : 0 ≤ t) :
-    Tendsto (fun n => scalarChannelOverlap (μ.map (truncation n)) t) atTop
+    Tendsto (fun n => scalarChannelOverlap (μ.map 𝐓[n]) t) atTop
       (𝓝 (scalarChannelOverlap μ t)) := by
   simp_rw [scalarChannelOverlap_def]
   exact tendsto_observable_truncation h2 ht (φ := fun _ m => m ^ 2) (by fun_prop) (C := 1)
@@ -629,18 +615,18 @@ theorem scalarChannelFreeEntropy_sub_eq_integral_overlap {b c : ℝ} (hb : 0 < b
     scalarChannelFreeEntropy μ c - scalarChannelFreeEntropy μ b =
       ∫ t in b..c, scalarChannelOverlap μ t / 2 := by
   have hpos : uIcc b c ⊆ Ioi 0 := fun t ht => (lt_min hb hc).trans_le ht.1
-  have hsq (n : ℕ) : Integrable (fun x => x ^ 2) (μ.map (truncation n)) := by
+  have hsq (n : ℕ) : Integrable (fun x => x ^ 2) (μ.map 𝐓[n]) := by
     refine (integrable_map_measure (by fun_prop) (measurable_truncation n).aemeasurable).2
       (h2.mono' (by have := measurable_truncation n; fun_prop) (.of_forall fun x => ?_))
     rw [Function.comp_apply, Real.norm_eq_abs, abs_sq]
-    exact sq_le_sq.2 (abs_truncation_le n x)
-  have hcont (n : ℕ) : ContinuousOn (fun t => scalarChannelOverlap (μ.map (truncation n)) t / 2)
+    exact sq_le_sq.2 (TauCeti.abs_max_min_le_abs n.cast_nonneg x)
+  have hcont (n : ℕ) : ContinuousOn (fun t => scalarChannelOverlap (μ.map 𝐓[n]) t / 2)
       (uIcc b c) :=
     ((continuousOn_scalarChannelOverlap (hsq n)).mono
       (hpos.trans Ioi_subset_Ici_self)).div_const 2
-  have hn (n : ℕ) : ∫ t in b..c, scalarChannelOverlap (μ.map (truncation n)) t / 2 =
-      scalarChannelFreeEntropy (μ.map (truncation n)) c -
-        scalarChannelFreeEntropy (μ.map (truncation n)) b :=
+  have hn (n : ℕ) : ∫ t in b..c, scalarChannelOverlap (μ.map 𝐓[n]) t / 2 =
+      scalarChannelFreeEntropy (μ.map 𝐓[n]) c -
+        scalarChannelFreeEntropy (μ.map 𝐓[n]) b :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t ht =>
       hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le (ae_abs_le_map_truncation μ n) (hpos ht))
       (hcont n).intervalIntegrable
@@ -660,7 +646,7 @@ theorem scalarChannelFreeEntropy_sub_eq_integral_overlap {b c : ℝ} (hb : 0 < b
     ((scalarChannelOverlap_le (hsq n) ht0).trans ?_) zero_le_two
   rw [integral_map (measurable_truncation n).aemeasurable (by fun_prop)]
   exact integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) h2
-    (.of_forall fun x => sq_le_sq.2 (abs_truncation_le n x))
+    (.of_forall fun x => sq_le_sq.2 (TauCeti.abs_max_min_le_abs n.cast_nonneg x))
 
 /-- **`F'(lam) = q(lam) / 2`** (7.43) for every prior with a finite second moment. -/
 theorem hasDerivAt_scalarChannelFreeEntropy (hlam : 0 < lam) :
@@ -693,7 +679,7 @@ theorem integral_mul_scalarChannelPosteriorMean_eq_overlap (hlam : 0 ≤ lam) :
 /-- `MMSE(lam) = 𝔼 [X²] - q(lam)` for every prior with a finite second moment. -/
 theorem scalarChannelMMSE_eq (hlam : 0 ≤ lam) :
     scalarChannelMMSE μ lam = (∫ x, x ^ 2 ∂μ) - scalarChannelOverlap μ lam := by
-  have h1 : Tendsto (fun n => scalarChannelMMSE (μ.map (truncation n)) lam) atTop
+  have h1 : Tendsto (fun n => scalarChannelMMSE (μ.map 𝐓[n]) lam) atTop
       (𝓝 (scalarChannelMMSE μ lam)) := by
     simp_rw [scalarChannelMMSE_def]
     refine tendsto_observable_truncation h2 hlam (φ := fun x m => (x - m) ^ 2)
@@ -701,7 +687,7 @@ theorem scalarChannelMMSE_eq (hlam : 0 ≤ lam) :
     rw [abs_of_nonneg (sq_nonneg _)]
     nlinarith [sq_nonneg (x + m)]
   have h3 := tendsto_integral_sq_map (μ := μ) (l := atTop) measurable_truncation
-    abs_truncation_le tendsto_truncation h2
+    (fun n x => TauCeti.abs_max_min_le_abs n.cast_nonneg x) tendsto_max_neg_min_natCast h2
   refine tendsto_nhds_unique h1 ((h3.sub (tendsto_scalarChannelOverlap_truncation h2 hlam)).congr
     fun n => (scalarChannelMMSE_eq_of_ae_abs_le (ae_abs_le_map_truncation μ n) hlam).symm)
 

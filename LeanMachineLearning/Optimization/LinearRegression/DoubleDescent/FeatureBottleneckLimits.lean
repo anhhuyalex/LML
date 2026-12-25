@@ -52,7 +52,7 @@ private theorem measurable_trace_inv_gram {p q : ℕ} :
     Measurable fun W : Fin p → Fin q → ℝ => ((Matrix.of W)ᵀ * Matrix.of W)⁻¹.trace := by
   have hW : Measurable fun W : Fin p → Fin q → ℝ => (Matrix.of W : Matrix (Fin p) (Fin q) ℝ) :=
     Measurable.of_eval_matrix _ fun i k => (measurable_pi_apply k).comp (measurable_pi_apply i)
-  have h := Matrix.measurable_nonsing_inv.comp
+  have h := TauCeti.measurable_matrix_inv.comp
     (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
   exact Finset.measurable_sum _ fun i _ => h.eval_matrix (i := i) (j := i)
 
@@ -308,7 +308,7 @@ theorem measurable_featureBias {m n n₀ : ℕ} (θ : Fin n₀ → ℝ) :
       (Matrix.of x.2 : Matrix (Fin n₀) (Fin n) ℝ) :=
     Measurable.matrix_of measurable_snd
   have hZ := Measurable.matrix_mul hX hS
-  have hInv := Matrix.measurable_nonsing_inv.comp
+  have hInv := TauCeti.measurable_matrix_inv.comp
     (Measurable.matrix_mul (Measurable.matrix_transpose hZ) hZ)
   have hM := Measurable.matrix_mul hS (Measurable.matrix_mul hInv (Measurable.matrix_transpose hZ))
   have hMX := Measurable.matrix_mul hM hX

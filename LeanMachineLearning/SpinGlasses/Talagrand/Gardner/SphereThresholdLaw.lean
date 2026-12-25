@@ -95,8 +95,9 @@ private theorem tendsto_thresholdLawHardInf_relative (hν1 : ν.real univ ≤ 1)
   have h : TendstoWithGrowth (fun t => max t 0 ^ 2) (fun δ : ℝ => ν.map fun t => t + δ * |t|)
       (𝓝 0) (ν.map id) := by
     refine tendstoWithGrowth_map (K := 4) hν (fun t => sq_nonneg _) (fun δ => by fun_prop)
-      continuous_id ?_ fun t => ?_
-    · filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_pos] with δ hδ t
+      aemeasurable_id ?_ (.of_forall fun t => ?_)
+    · filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_pos] with δ hδ
+      refine .of_forall fun t => ?_
       have h1 : |δ| ≤ 1 := by simpa using hδ
       have h2 : (1 + |δ|) ^ 2 ≤ (1 + 1) ^ 2 := by gcongr
       have h3 := (max_zero_sq_le _).trans ((sq_add_mul_abs_le δ t).trans

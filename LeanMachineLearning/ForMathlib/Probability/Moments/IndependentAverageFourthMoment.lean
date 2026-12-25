@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Probability.Moments.CovarianceBilin
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Probability.Moments.MarcinkiewiczZygmund
 
@@ -23,10 +24,13 @@ independent units concentrates at rate `n⁻²` in `E ‖·‖⁴`.
 ## Main results
 
 * `MeasureTheory.integral_norm_average_pow_le`
+* `MeasureTheory.integral_iid_average_sub_pow_four_le`: the i.i.d. real case, centred at the mean.
 * `Matrix.integral_l2OpNorm_average_sub_pow_four_le`
 -/
 
 public section
+
+open scoped ENNReal
 
 open MeasureTheory ProbabilityTheory
 open scoped Matrix.Norms.L2Operator
@@ -78,6 +82,45 @@ theorem integral_norm_average_pow_le [Nonempty ι] {k : ℕ} (hk : k ≠ 0) (hin
     (by positivity)).trans_eq ?_
   rw [pow_mul, inv_pow, inv_pow, ← pow_mul, two_mul, pow_add]
   field_simp
+
+/-- **The fourth moment of an i.i.d. average about its mean**: for `f ∈ L⁴(ν)`,
+`E (N⁻¹ ∑ⱼ f(uⱼ) - E f)⁴ ≤ 64 E (f - E f)⁴ / N²`. -/
+theorem integral_iid_average_sub_pow_four_le {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    [IsProbabilityMeasure ν] {f : Ω → ℝ} (hf : MemLp f 4 ν) {N : ℕ} (hN : 0 < N) :
+    ∫ u, ((∑ j : Fin N, f (u j)) / (N : ℝ) - ∫ x, f x ∂ν) ^ 4 ∂(Measure.pi fun _ : Fin N => ν)
+      ≤ 64 * (∫ x, (f x - ∫ y, f y ∂ν) ^ 4 ∂ν) / (N : ℝ) ^ 2 := by
+  have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
+  set F := ∫ x, f x ∂ν with hF
+  set X : Fin N → (Fin N → Ω) → ℝ := fun j u => f (u j) - F with hX
+  have hc : MemLp (fun x => f x - F) 4 ν := hf.sub (memLp_const _)
+  have hXm : ∀ j, MemLp (X j) 4 (Measure.pi fun _ : Fin N => ν) := fun j =>
+    hc.comp_measurePreserving (measurePreserving_eval (fun _ : Fin N => ν) j)
+  have hind : iIndepFun X (Measure.pi fun _ : Fin N => ν) :=
+    iIndepFun_pi fun _ => hc.aestronglyMeasurable.aemeasurable
+  have hfi : Integrable f ν := hf.integrable (by norm_num)
+  have hmean : ∀ j, ∫ u, X j u ∂(Measure.pi fun _ : Fin N => ν) = 0 := fun j => by
+    rw [hX, integral_comp_eval (μ := fun _ : Fin N => ν) (i := j)
+      (f := fun x => f x - F) hc.aestronglyMeasurable,
+      integral_sub hfi (integrable_const F), integral_const, ← hF]
+    simp
+  have h := (integral_norm_average_pow_le (k := 2) two_ne_zero hind hmean
+    (M := ∫ x, (f x - F) ^ 4 ∂ν) (fun j => by
+      have e : (2 * ((2 : ℕ) : ℝ≥0∞)) = 4 := by norm_num
+      exact e ▸ hXm j) (fun j => le_of_eq ?_)).2
+  · refine (le_of_eq (integral_congr_ae (.of_forall fun u => ?_))).trans (h.trans_eq ?_)
+    · have hN' : (N : ℝ) ≠ 0 := by positivity
+      have e : (N : ℝ)⁻¹ * ∑ j, (f (u j) - F) = (∑ j, f (u j)) / N - F := by
+        rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+          nsmul_eq_mul]
+        field_simp
+      simp only [hX, smul_eq_mul, Fintype.card_fin, Real.norm_eq_abs, e,
+        Even.pow_abs (show Even (2 * 2) by decide)]
+    · rw [Fintype.card_fin]
+      push_cast
+      ring
+  · simp_rw [hX, Real.norm_eq_abs, Even.pow_abs (show Even (2 * 2) by decide)]
+    exact integral_comp_eval (μ := fun _ : Fin N => ν) (i := j) (f := fun x => (f x - F) ^ 4)
+      ((hc.aestronglyMeasurable.aemeasurable.pow_const 4).aestronglyMeasurable)
 
 end MeasureTheory
 

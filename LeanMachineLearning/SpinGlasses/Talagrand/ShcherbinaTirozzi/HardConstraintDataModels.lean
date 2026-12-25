@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
 
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintRandomOverlaps
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.MeasureTheory.Measure.WithDensity
@@ -79,7 +80,7 @@ theorem map_smul_gaussianMixture_eq (he : ‖e‖ = 1) (m : ℝ) {β : Measure �
       filter_upwards [hβ] with y hy
       rcases hy with rfl | rfl
       · simp [preimage]
-      · conv_rhs => rw [← stdGaussian_map_neg]
+      · conv_rhs => rw [← Measure.map_neg_eq_self (stdGaussian E)]
         rw [Measure.map_apply (by fun_prop) ((by fun_prop : Measurable fun z : E => m • e + z) hs)]
         simp [preimage, smul_add]
     rw [lintegral_congr_ae h2, lintegral_const, measure_univ, mul_one]
@@ -123,7 +124,7 @@ theorem map_smul_linkModel_eq (he : ‖e‖ = 1) (hm : Measurable h) :
     inner_smul_self_add_coe_orthogonal he p.1 p.2
   have hg : Measurable fun x : E => h ⟪e, x⟫ * f x := (hm.comp (by fun_prop)).mul hf
   have hneg : ∫⁻ x, h (-⟪e, x⟫) * f (-x) ∂stdGaussian E = ∫⁻ x, h ⟪e, x⟫ * f x ∂stdGaussian E := by
-    conv_rhs => rw [← stdGaussian_map_neg]
+    conv_rhs => rw [← Measure.map_neg_eq_self (stdGaussian E)]
     rw [lintegral_map hg (by fun_prop)]
     simp only [inner_neg_right]
   calc _ = ∫⁻ x, (h ⟪e, x⟫ * f x + h (-⟪e, x⟫) * f (-x)) ∂stdGaussian E := by

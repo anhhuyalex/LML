@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
@@ -27,11 +28,12 @@ The version for a bounded exponent and bounded observable is
 * `MeasureTheory.abs_integral_tilted_sub_sub_le_of_integral_sq_le`: the abstract form, with
   `L²` bounds on the linear part and the remainder of `exp`.
 * `MeasureTheory.abs_integral_tilted_sub_sub_le_of_abs_sub_le_mul_sq`.
+* `MeasureTheory.abs_covariance_tilted_sub_sub_le`: the tilted covariance.
 -/
 
 public section
 
-open Real
+open Real ProbabilityTheory
 
 namespace MeasureTheory
 
@@ -185,6 +187,38 @@ theorem abs_integral_tilted_sub_sub_le_of_integral_sq_le {u l O : Ω → ℝ} {a
   have h0 : 0 ≤ a * (ρ + lam * (lam + ρ)) := by positivity
   nlinarith [mul_le_mul_of_nonneg_left hZh h0]
 
+omit [NormedSpace ℝ E] in
+/-- The second moment of `‖δ‖` from the fourth. -/
+private lemma memLp_norm_sq_and_integral_le {δ : Ω → E} {ε : ℝ} (hε : 0 ≤ ε)
+    (hδ : AEStronglyMeasurable δ μ) (hδ4 : Integrable (fun ω => ‖δ ω‖ ^ 4) μ)
+    (hmom : ∫ ω, ‖δ ω‖ ^ 4 ∂μ ≤ ε ^ 2) :
+    MemLp (fun ω => ‖δ ω‖ ^ 2) 2 μ ∧ ∫ ω, ‖δ ω‖ ^ 2 ∂μ ≤ ε := by
+  have hsq : MemLp (fun ω => ‖δ ω‖ ^ 2) 2 μ := by
+    refine (memLp_two_iff_integrable_sq (hδ.norm.pow 2)).2 ?_
+    exact hδ4.congr (.of_forall fun ω => (pow_mul ‖δ ω‖ 2 2))
+  have hsq2 : ∫ ω, (‖δ ω‖ ^ 2) ^ 2 ∂μ ≤ ε ^ 2 := by simpa only [← pow_mul] using hmom
+  refine ⟨hsq, ?_⟩
+  have h := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hsq
+    (memLp_const (1 : ℝ) (μ := μ) (p := 2))
+  simp only [mul_one, one_pow, integral_const, probReal_univ, one_smul] at h
+  exact (sq_le_sq₀ (integral_nonneg fun _ => sq_nonneg _) hε).1 (h.trans hsq2)
+
+omit [IsProbabilityMeasure μ] in
+/-- The linear score `L δ` is square integrable, of second moment at most `‖L‖² ε`. -/
+private lemma memLp_and_integral_sq_apply_le (L : E →L[ℝ] ℝ) {δ : Ω → E} {ε : ℝ} (hε : 0 ≤ ε)
+    (hsq : Integrable (fun ω => ‖δ ω‖ ^ 2) μ ∧ AEStronglyMeasurable δ μ)
+    (h2 : ∫ ω, ‖δ ω‖ ^ 2 ∂μ ≤ ε) :
+    MemLp (fun ω => L (δ ω)) 2 μ ∧ ∫ ω, L (δ ω) ^ 2 ∂μ ≤ (‖L‖ * √ε) ^ 2 := by
+  have hlm : MemLp (fun ω => L (δ ω)) 2 μ :=
+    L.comp_memLp' ((memLp_two_iff_integrable_sq_norm hsq.2).2 hsq.1)
+  refine ⟨hlm, ?_⟩
+  have h (ω : Ω) : L (δ ω) ^ 2 ≤ ‖L‖ ^ 2 * ‖δ ω‖ ^ 2 := by
+    rw [← mul_pow, ← sq_abs (L (δ ω))]
+    exact pow_le_pow_left₀ (abs_nonneg _) (L.le_opNorm _) 2
+  refine (integral_mono hlm.integrable_sq (hsq.1.const_mul _) h).trans ?_
+  rw [integral_const_mul, mul_pow, sq_sqrt hε]
+  exact mul_le_mul_of_nonneg_left h2 (sq_nonneg _)
+
 /-- **A tilted mean to first order.** With `C` the explicit remainder constant, if
 `‖L‖ √ε + C ε ≤ 1/2` then the tilted mean of `O` differs from
 `E O + cov (O, L δ)` by at most `2 a ε (C + ‖L‖² + ‖L‖ C √ε)`, where `a ≥ sd (O)`. -/
@@ -201,24 +235,9 @@ theorem abs_integral_tilted_sub_sub_le_of_abs_sub_le_mul_sq {f : E → ℝ} {L :
         (∫ ω, O ω * L (δ ω) ∂μ - (∫ ω, O ω ∂μ) * ∫ ω, L (δ ω) ∂μ)| ≤
       2 * a * ε * (C + ‖L‖ ^ 2 + ‖L‖ * C * √ε) := by
   have hC0 : 0 ≤ C := by rw [hC]; positivity
-  have hsq : MemLp (fun ω => ‖δ ω‖ ^ 2) 2 μ := by
-    refine (memLp_two_iff_integrable_sq (hδ.norm.pow 2)).2 ?_
-    exact hδ4.congr (.of_forall fun ω => (pow_mul ‖δ ω‖ 2 2))
+  obtain ⟨hsq, h2⟩ := memLp_norm_sq_and_integral_le hε hδ hδ4 hmom
   have hsq2 : ∫ ω, (‖δ ω‖ ^ 2) ^ 2 ∂μ ≤ ε ^ 2 := by simpa only [← pow_mul] using hmom
-  have h2 : ∫ ω, ‖δ ω‖ ^ 2 ∂μ ≤ ε := by
-    have h := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hsq
-      (memLp_const (1 : ℝ) (μ := μ) (p := 2))
-    simp only [mul_one, one_pow, integral_const, probReal_univ, one_smul] at h
-    exact (sq_le_sq₀ (integral_nonneg fun _ => sq_nonneg _) hε).1 (h.trans hsq2)
-  have hlm : MemLp (fun ω => L (δ ω)) 2 μ := L.comp_memLp' ((memLp_two_iff_integrable_sq_norm
-    hδ).2 (hsq.integrable one_le_two))
-  have hlsq : ∫ ω, L (δ ω) ^ 2 ∂μ ≤ (‖L‖ * √ε) ^ 2 := by
-    have h (ω : Ω) : L (δ ω) ^ 2 ≤ ‖L‖ ^ 2 * ‖δ ω‖ ^ 2 := by
-      rw [← mul_pow, ← sq_abs (L (δ ω))]
-      exact pow_le_pow_left₀ (abs_nonneg _) (L.le_opNorm _) 2
-    refine (integral_mono hlm.integrable_sq ((hsq.integrable one_le_two).const_mul _) h).trans ?_
-    rw [integral_const_mul, mul_pow, sq_sqrt hε]
-    exact mul_le_mul_of_nonneg_left h2 (sq_nonneg _)
+  obtain ⟨hlm, hlsq⟩ := memLp_and_integral_sq_apply_le L hε ⟨hsq.integrable one_le_two, hδ⟩ h2
   have hrb : ∀ᵐ ω ∂μ, |exp (f (δ ω)) - 1 - L (δ ω)| ≤ C * ‖δ ω‖ ^ 2 := by
     filter_upwards [hfc, hfL] with ω h1 h3
     rw [hC]
@@ -238,5 +257,84 @@ theorem abs_integral_tilted_sub_sub_le_of_abs_sub_le_mul_sq {f : E → ℝ} {L :
     (mul_nonneg hC0 hε) hO hvar hlm hrm hlsq hrsq hsmall).trans_eq ?_
   have hs : √ε * √ε = ε := mul_self_sqrt hε
   linear_combination 2 * a * ‖L‖ ^ 2 * hs
+
+omit [IsProbabilityMeasure μ] in
+/-- A probability measure tilted by a bounded-above exponent is dominated by the measure. -/
+private lemma tilted_le_smul {g : Ω → ℝ} {c : ℝ} (hg : ∀ᵐ ω ∂μ, g ω ≤ c) :
+    μ.tilted g ≤ ENNReal.ofReal (exp c / ∫ ω, exp (g ω) ∂μ) • μ := by
+  rw [Measure.tilted, ← withDensity_const]
+  refine withDensity_mono (hg.mono fun ω h => ENNReal.ofReal_le_ofReal ?_)
+  exact div_le_div_of_nonneg_right (exp_le_exp.2 h) (integral_nonneg fun _ => (exp_pos _).le)
+
+/-- **A tilted covariance to first order**: it is the covariance plus the third joint cumulant of
+the two observables with the linear score `L δ`, up to `O(ε)`. -/
+theorem abs_covariance_tilted_sub_sub_le {f : E → ℝ} {L : E →L[ℝ] ℝ} {δ : Ω → E}
+    {O₁ O₂ : Ω → ℝ} {M c a₁ a₂ b ε C : ℝ} (hM : 0 ≤ M) (ha₁ : 0 ≤ a₁) (ha₂ : 0 ≤ a₂)
+    (hb : 0 ≤ b) (hε : 0 ≤ ε) (hδ : AEStronglyMeasurable δ μ)
+    (hδ4 : Integrable (fun ω => ‖δ ω‖ ^ 4) μ) (hmom : ∫ ω, ‖δ ω‖ ^ 4 ∂μ ≤ ε ^ 2)
+    (hO₁ : MemLp O₁ 2 μ) (hO₂ : MemLp O₂ 2 μ)
+    (hP : MemLp (fun ω => (O₁ ω - ∫ x, O₁ x ∂μ) * (O₂ ω - ∫ x, O₂ x ∂μ)) 2 μ)
+    (hv₁ : ∫ ω, (O₁ ω - ∫ x, O₁ x ∂μ) ^ 2 ∂μ ≤ a₁ ^ 2)
+    (hv₂ : ∫ ω, (O₂ ω - ∫ x, O₂ x ∂μ) ^ 2 ∂μ ≤ a₂ ^ 2)
+    (hvP : ∫ ω, ((O₁ ω - ∫ x, O₁ x ∂μ) * (O₂ ω - ∫ x, O₂ x ∂μ) - cov[O₁, O₂; μ]) ^ 2 ∂μ
+      ≤ b ^ 2)
+    (hfm : AEStronglyMeasurable (fun ω => f (δ ω)) μ) (hfc : ∀ᵐ ω ∂μ, f (δ ω) ≤ c)
+    (hfL : ∀ᵐ ω ∂μ, |f (δ ω) - L (δ ω)| ≤ M * ‖δ ω‖ ^ 2)
+    (hC : C = (exp c + 2) * (1 + (‖L‖ + M) ^ 2) + (‖L‖ + M) + M)
+    (hsmall : ‖L‖ * √ε + C * ε ≤ 1 / 2) :
+    |cov[O₁, O₂; μ.tilted fun ω => f (δ ω)] - cov[O₁, O₂; μ] -
+        (∫ ω, (O₁ ω - ∫ x, O₁ x ∂μ) * (O₂ ω - ∫ x, O₂ x ∂μ) * L (δ ω) ∂μ
+          - cov[O₁, O₂; μ] * ∫ ω, L (δ ω) ∂μ)| ≤
+      2 * b * ε * (C + ‖L‖ ^ 2 + ‖L‖ * C * √ε)
+        + a₁ * a₂ * (‖L‖ * √ε + 2 * ε * (C + ‖L‖ ^ 2 + ‖L‖ * C * √ε)) ^ 2 := by
+  have hC0 : 0 ≤ C := by rw [hC]; positivity
+  set K := C + ‖L‖ ^ 2 + ‖L‖ * C * √ε with hK
+  obtain ⟨hsq, h2⟩ := memLp_norm_sq_and_integral_le hε hδ hδ4 hmom
+  obtain ⟨hlm, hlsq⟩ := memLp_and_integral_sq_apply_le L hε ⟨hsq.integrable one_le_two, hδ⟩ h2
+  have hmean : ∀ {O : Ω → ℝ} {a : ℝ}, 0 ≤ a → MemLp O 2 μ →
+      ∫ ω, (O ω - ∫ x, O x ∂μ) ^ 2 ∂μ ≤ a ^ 2 →
+      |∫ ω, O ω ∂μ.tilted (fun ω => f (δ ω)) - ∫ ω, O ω ∂μ -
+        (∫ ω, O ω * L (δ ω) ∂μ - (∫ ω, O ω ∂μ) * ∫ ω, L (δ ω) ∂μ)| ≤ 2 * a * ε * K :=
+    fun ha hO hv => abs_integral_tilted_sub_sub_le_of_abs_sub_le_mul_sq hM ha hε hδ hδ4 hmom hO
+      hv hfm hfc hfL hC hsmall
+  set ν := μ.tilted fun ω => f (δ ω) with hν
+  have hfi : Integrable (fun ω => exp (f (δ ω))) μ :=
+    .of_bound (continuous_exp.comp_aestronglyMeasurable hfm) (exp c) (hfc.mono fun ω h => by
+      rw [Real.norm_eq_abs, abs_exp]
+      exact exp_le_exp.2 h)
+  have : IsProbabilityMeasure ν := isProbabilityMeasure_tilted hfi
+  have hν2 : ∀ {O : Ω → ℝ}, MemLp O 2 μ → MemLp O 2 ν := fun hO =>
+    hO.of_measure_le_smul ENNReal.ofReal_ne_top (tilted_le_smul hfc)
+  set D₁ := fun ω => O₁ ω - ∫ x, O₁ x ∂μ with hD₁
+  set D₂ := fun ω => O₂ ω - ∫ x, O₂ x ∂μ with hD₂
+  have hD : ∀ {O : Ω → ℝ} {a : ℝ}, 0 ≤ a → MemLp O 2 μ →
+      ∫ ω, (O ω - ∫ x, O x ∂μ) ^ 2 ∂μ ≤ a ^ 2 →
+      |∫ ω, (O ω - ∫ x, O x ∂μ) ∂ν| ≤ a * (‖L‖ * √ε + 2 * ε * K) := fun {O a} ha hO hv => by
+    set D := fun ω => O ω - ∫ x, O x ∂μ with hDdef
+    have hDm : MemLp D 2 μ := hO.sub (memLp_const _)
+    have hD0 : ∫ ω, D ω ∂μ = 0 := by
+      rw [hDdef, integral_sub (hO.integrable one_le_two) (integrable_const _)]
+      simp
+    have h := hmean (O := D) ha hDm (by simpa [hD0] using hv)
+    rw [hD0, sub_zero, zero_mul, sub_zero] at h
+    have hcs := ProbabilityTheory.abs_integral_mul_le_of_integral_sq_le hDm hlm ha
+      (by positivity) hv hlsq
+    linarith [abs_sub_abs_le_abs_sub (∫ ω, D ω ∂ν) (∫ ω, D ω * L (δ ω) ∂μ)]
+  have hcov : cov[O₁, O₂; μ] = ∫ ω, D₁ ω * D₂ ω ∂μ := rfl
+  have hcovν : cov[O₁, O₂; ν] = ∫ ω, D₁ ω * D₂ ω ∂ν - (∫ ω, D₁ ω ∂ν) * ∫ ω, D₂ ω ∂ν := by
+    rw [← covariance_sub_const_left ((hν2 hO₁).integrable one_le_two) (∫ x, O₁ x ∂μ),
+      ← covariance_sub_const_right ((hν2 hO₂).integrable one_le_two) (∫ x, O₂ x ∂μ)]
+    exact covariance_eq_sub (hν2 (hO₁.sub (memLp_const _))) (hν2 (hO₂.sub (memLp_const _)))
+  have hprod := hmean (O := fun ω => D₁ ω * D₂ ω) hb hP (by rw [← hcov]; exact hvP)
+  rw [← hcov] at hprod
+  have h12 := mul_le_mul (hD ha₁ hO₁ hv₁) (hD ha₂ hO₂ hv₂) (abs_nonneg _)
+    (le_trans (abs_nonneg _) (hD ha₁ hO₁ hv₁))
+  rw [← abs_mul] at h12
+  rw [hcovν]
+  have habs := abs_sub
+    (∫ ω, D₁ ω * D₂ ω ∂ν - cov[O₁, O₂; μ] - (∫ ω, D₁ ω * D₂ ω * L (δ ω) ∂μ
+      - cov[O₁, O₂; μ] * ∫ ω, L (δ ω) ∂μ)) ((∫ ω, D₁ ω ∂ν) * ∫ ω, D₂ ω ∂ν)
+  refine le_trans (le_of_eq (by congr 1; ring)) (habs.trans (add_le_add hprod (h12.trans_eq ?_)))
+  ring
 
 end MeasureTheory

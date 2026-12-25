@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 
 public import Mathlib.Analysis.Real.Cardinality
+public import Mathlib.MeasureTheory.Integral.Indicator
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Topology.TietzeExtension
@@ -36,6 +37,9 @@ null-boundary thickenings and the finite partitions.
   limit.
 * `MeasureTheory.ProbabilityMeasure.ae_eq_zero_of_tendsto_of_ae_abs_le`: a continuous function whose
   almost sure bounds tend to `0` vanishes almost surely in the limit.
+* `MeasureTheory.tendsto_measureReal_setOf_le_of_ae_tendsto`: the measure of `{f i ≤ g i}`
+  converges when `f i` and `g i` converge almost everywhere to limits which differ almost
+  everywhere.
 -/
 
 @[expose] public section
@@ -96,7 +100,7 @@ theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
       exact ⟨le_max_of_le_left (neg_le_neg (le_abs_self K)), max_le (neg_le_abs K)
         ((min_le_left _ _).trans (le_abs_self K))⟩
   have hf : ∀ {m : Measure X}, (∀ᵐ x ∂m, |g x| ≤ K) → ∫ x, f x ∂m = ∫ x, g x ∂m := fun hm =>
-    integral_congr_ae <| hm.mono fun _ => max_neg_min_left_eq_self
+    integral_congr_ae <| hm.mono fun _ => TauCeti.max_neg_min_eq_self_of_abs_le
   rw [← hf hν]
   exact (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h f).congr' (hK.mono fun i => hf)
 
@@ -203,5 +207,84 @@ theorem tendsto_integral_of_ae_continuousAt {X ι : Type*}
 end Integral
 
 end ProbabilityMeasure
+
+/-- Convergence on bounded Lipschitz tests gives eventual upper bounds on closed-set masses
+along an arbitrary filter of finite measures. -/
+theorem eventually_measureReal_lt_of_isClosed_of_tendsto_lipschitz_integral
+    {ι X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    {l : Filter ι} {μ : ι → Measure X} [∀ i, IsFiniteMeasure (μ i)]
+    {ν : Measure X} [IsFiniteMeasure ν]
+    (h : ∀ (f : X → ℝ) (L : ℝ≥0), LipschitzWith L f → (∀ x, |f x| ≤ 1) →
+      Tendsto (fun i => ∫ x, f x ∂μ i) l (𝓝 (∫ x, f x ∂ν)))
+    {s : Set X} (hs : IsClosed s) {a : ℝ} (ha : ν.real s < a) :
+    ∀ᶠ i in l, (μ i).real s < a := by
+  have hr (n : ℕ) : (0 : ℝ) < 1 / (n + 1) := Nat.one_div_pos_of_nat
+  have hlim := tendsto_integral_thickenedIndicator_of_isClosed ν hs hr
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  obtain ⟨n, hn⟩ := (hlim.eventually_lt_const ha).exists
+  have htest := h (fun x => (thickenedIndicator (hr n) s x : ℝ)) _
+    (lipschitzWith_thickenedIndicator (hr n) s) (fun x => by
+      rw [NNReal.abs_eq]
+      exact_mod_cast thickenedIndicator_le_one (hr n) s x)
+  filter_upwards [htest.eventually_lt_const hn] with i hi
+  refine lt_of_le_of_lt ?_ hi
+  rw [← integral_indicator_one hs.measurableSet]
+  refine integral_mono ((integrable_const (1 : ℝ)).indicator hs.measurableSet)
+    (integrable_thickenedIndicator s (hr n)) ?_
+  intro x
+  change s.indicator (1 : X → ℝ) x ≤ (thickenedIndicator (hr n) s x : ℝ)
+  by_cases hx : x ∈ s
+  · rw [indicator_of_mem hx, thickenedIndicator_one _ _ hx]
+    simp
+  · rw [indicator_of_notMem hx]
+    exact NNReal.coe_nonneg _
+
+/-- The real masses of continuity sets converge if the integrals of bounded Lipschitz tests
+converge along an arbitrary filter of finite measures. -/
+theorem tendsto_measureReal_of_null_frontier_of_tendsto_lipschitz_integral
+    {ι X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    {l : Filter ι} {μ : ι → Measure X} [∀ i, IsFiniteMeasure (μ i)]
+    {ν : Measure X} [IsFiniteMeasure ν]
+    (h : ∀ (f : X → ℝ) (L : ℝ≥0), LipschitzWith L f → (∀ x, |f x| ≤ 1) →
+      Tendsto (fun i => ∫ x, f x ∂μ i) l (𝓝 (∫ x, f x ∂ν)))
+    {s : Set X} (hs : MeasurableSet s) (hfront : ν (frontier s) = 0) :
+    Tendsto (fun i => (μ i).real s) l (𝓝 (ν.real s)) := by
+  have upper {t : Set X} (ht : ν (frontier t) = 0) {a : ℝ} (ha : ν.real t < a) :
+      ∀ᶠ i in l, (μ i).real t < a := by
+    have heq : ν.real (closure t) = ν.real t := by
+      simp only [measureReal_def, measure_closure_of_null_frontier ht]
+    exact (eventually_measureReal_lt_of_isClosed_of_tendsto_lipschitz_integral
+      h isClosed_closure (heq ▸ ha)).mono fun i hi =>
+        (measureReal_mono subset_closure).trans_lt hi
+  refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => upper hfront ha⟩
+  have hc : ν (frontier sᶜ) = 0 := by rwa [frontier_compl]
+  have hmass : Tendsto (fun i => (μ i).real univ) l (𝓝 (ν.real univ)) := by
+    simpa only [integral_const, smul_eq_mul, mul_one] using
+      h (fun _ => 1) 0 (LipschitzWith.const _) (fun _ => by norm_num)
+  set δ := (ν.real s - a) / 2
+  have hδ : 0 < δ := by dsimp [δ]; linarith
+  filter_upwards [upper hc (lt_add_of_pos_right (ν.real sᶜ) (half_pos hδ)),
+    hmass.eventually_const_lt (sub_lt_self _ (half_pos hδ))] with i hi hmi
+  rw [measureReal_compl (μ := μ i) hs, measureReal_compl (μ := ν) hs] at hi
+  dsimp [δ] at hi hmi
+  linarith
+
+/-- **The probability of an inequality between convergent functions converges** when the limits
+are almost everywhere different, so that the boundary of the limit event is a null set. -/
+theorem tendsto_measureReal_setOf_le_of_ae_tendsto {α β ι : Type*}
+    [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] [TopologicalSpace β] [LinearOrder β]
+    [OrderClosedTopology β] [SecondCountableTopology β] [MeasurableSpace β] [BorelSpace β]
+    {l : Filter ι} [l.IsCountablyGenerated] {f g : ι → α → β} {F G : α → β}
+    (hf : ∀ i, Measurable (f i)) (hg : ∀ i, Measurable (g i)) (hF : Measurable F)
+    (hG : Measurable G) (hfF : ∀ᵐ x ∂μ, Tendsto (fun i => f i x) l (𝓝 (F x)))
+    (hgG : ∀ᵐ x ∂μ, Tendsto (fun i => g i x) l (𝓝 (G x))) (hne : ∀ᵐ x ∂μ, F x ≠ G x) :
+    Tendsto (fun i => μ.real {x | f i x ≤ g i x}) l (𝓝 (μ.real {x | F x ≤ G x})) := by
+  refine (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
+    (tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure l (measurableSet_le hF hG)
+      (fun i => measurableSet_le (hf i) (hg i)) ?_)
+  filter_upwards [hfF, hgG, hne] with x hfx hgx hx
+  rcases hx.lt_or_gt with h | h
+  · exact (hfx.eventually_lt hgx h).mono fun i hi => iff_of_true hi.le h.le
+  · exact (hgx.eventually_lt hfx h).mono fun i hi => iff_of_false hi.not_ge h.not_ge
 
 end MeasureTheory

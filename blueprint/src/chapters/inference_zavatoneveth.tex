@@ -181,6 +181,96 @@ $\|g_1\|^2\sim\chi^2_n$. Substituting $\|g_1\|^2=2s$ gives
 which is the Macdonald integral.
 \end{proof}
 
+\begin{theorem}[The radial density of a scale mixture as a Mellin--Barnes integral]
+\label{thm:zv:scaleMixtureMellin}
+\uses{lem:zv:scaleMixtureDensity}
+\lean{ProbabilityTheory.mellin_scaleMixtureRadialDensity,
+ProbabilityTheory.scaleMixtureRadialDensity_eq_mellinInv,
+ProbabilityTheory.integrable_scaleMixtureKernel}
+\leanok
+\litsource{No source found at this generality}
+Let $V>0$ almost everywhere under a finite measure, $c\ge0$, $\sigma>0$ with
+$\mathbb E\,V^{\sigma-c}<\infty$, and $F(u)=\mathbb E\,(2\pi V)^{-c}e^{-u/2V}$. On
+$\operatorname{Re}s=\sigma$ the Mellin transform of $F$ is
+$\pi^{-c}2^{s-c}\Gamma(s)\,\mathbb E\,V^{s-c}$, and for every $u>0$ the function $F(u)$ is the
+inverse Mellin transform of this along $\operatorname{Re}s=\sigma$.
+\end{theorem}
+\begin{proof}
+\leanok
+Exchange the integrals and use the Gamma integral. Vertical integrability follows from the decay of
+$\Gamma$ on vertical lines, since $|\mathbb E V^{s-c}|\le\mathbb E V^{\sigma-c}$; apply Mellin
+inversion at the continuity points of $F$.
+\end{proof}
+
+\begin{lemma}[Complex moments of gamma and chi-squared laws]
+\label{lem:zv:gammaComplexMoments}
+\lean{ProbabilityTheory.integral_cpow_gammaMeasure,
+ProbabilityTheory.integral_cpow_sum_sq_pi_gaussianReal,
+ProbabilityTheory.ae_sum_sq_pos_pi_gaussianReal,
+ProbabilityTheory.prod_gaussianPDF_eq_ofReal}
+\leanok
+For $X$ gamma distributed with shape $a$ and rate $r$ and $\operatorname{Re}z>-a$,
+$\mathbb E X^z=r^{-z}\Gamma(a+z)/\Gamma(a)$. Hence for $g$ standard Gaussian in $\mathbb R^n$,
+$\mathbb E\|g\|^{2z}=2^z\Gamma(n/2+z)/\Gamma(n/2)$.
+\end{lemma}
+\begin{proof}
+\leanok
+The Gamma integral with a complex exponent.
+\end{proof}
+
+\begin{theorem}[The Meijer $G$ density of a deep linear prior, (2.14)]
+\label{thm:zv:meijer}
+\uses{thm:zv:homogeneous, thm:zv:scaleMixtureMellin, lem:zv:gammaComplexMoments}
+\lean{NeuralNetwork.DeepLinear.map_eval_linear_eq_withDensity_mellinBarnes}
+\leanok
+\litsource{Zavatone-Veth, (2.14), with the Meijer function written out as the integral (2.12)}
+Let a bias-free linear network have $d$ layers, hidden widths $n_1,\dots,n_{d-1}>0$, $m>0$ outputs
+and $\kappa=C_W^d\|x\|^2/(n_0\prod_\ell n_\ell)>0$, where $C_W$ is the weight variance times the
+fan-in. For $\sigma>0$ with $\sigma>(m-n_\ell)/2$ for all $\ell$, the output has density
+\[
+ \frac{(2^d\pi\kappa)^{-m/2}}{\prod_\ell\Gamma(n_\ell/2)}\;\frac1{2\pi i}
+ \int_{\sigma-i\infty}^{\sigma+i\infty}\Big(\frac{\|y\|^2}{2^d\kappa}\Big)^{-s}
+ \Gamma(s)\prod_{\ell=1}^{d-1}\Gamma\Big(\frac{n_\ell-m}2+s\Big)\,ds .
+\]
+The integral with $s$ replaced by $-s$ is $G^{d,0}_{0,d}$ with the parameters
+$0,(n_1-m)/2,\dots,(n_{d-1}-m)/2$.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:scaleMixtureMellin} with $c=m/2$ and $V=\kappa\prod_\ell\|g_\ell\|^2$, whose
+moments factorize into those of Lemma~\ref{lem:zv:gammaComplexMoments}.
+\end{proof}
+
+\begin{theorem}[The Meijer $G$ characteristic function of a deep linear prior, (2.13)]
+\label{thm:zv:meijerChar}
+\uses{thm:zv:meijer, thm:zv:homogeneous, lem:zv:gammaComplexMoments}
+\lean{ProbabilityTheory.mellin_integral_exp_neg_mul_eq_Gamma_mul,
+  ProbabilityTheory.mellinConvergent_integral_exp_neg_mul,
+  ProbabilityTheory.mellin_integral_exp_neg_mul,
+  ProbabilityTheory.integral_exp_neg_mul_eq_mellinInv,
+  NeuralNetwork.DeepLinear.charFun_eval_linear_eq_mellinBarnes}
+\leanok
+\litsource{Zavatone-Veth, (2.13), with the Meijer function written out as the integral (2.12). The
+identity for a general variance is the Mellin inversion theorem applied to its Laplace transform}
+If $V>0$ almost surely and $E\,V^{-\sigma}<\infty$ with $\sigma>0$, then for $u>0$
+\[
+ E\,e^{-uV/2}=\frac1{2\pi i}\int_{\sigma-i\infty}^{\sigma+i\infty}u^{-s}\,2^s\Gamma(s)\,E\,V^{-s}\,ds .
+\]
+In the network of Theorem~\ref{thm:zv:meijer}, for $0<\sigma<\min_\ell n_\ell/2$ and $q\ne0$, the
+characteristic function of the output is
+\[
+ \frac1{\prod_\ell\Gamma(n_\ell/2)}\;\frac1{2\pi i}\int_{\sigma-i\infty}^{\sigma+i\infty}
+ \big(2^{d-2}\kappa\|q\|^2\big)^{-s}\,\Gamma(s)\prod_{\ell=1}^{d-1}\Gamma\Big(\frac{n_\ell}2-s\Big)\,ds,
+\]
+which is $\gamma_d\,G^{1,d-1}_{d-1,1}$ at $2^{d-2}\kappa\|q\|^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+The Mellin transform in $u$ of $E\,e^{-uV/2}$ is $2^s\Gamma(s)\,E\,V^{-s}$ by Fubini, and it is
+integrable on vertical lines because $\Gamma$ is. For the network, the characteristic function is
+$E\,e^{-\|q\|^2V/2}$ with $V=\kappa\prod_\ell\|g_\ell\|^2$, whose moments factorize.
+\end{proof}
+
 \begin{lemma}[The optimal exponent of a stretched exponential tail]
 \label{lem:zv:weibullExponent}
 \lean{Real.exists_forall_le_mul_exp_neg_rpow_iff}
@@ -452,10 +542,237 @@ is bounded with high probability. If $m=m_{L-1}(\nu)$ with $\nu=\lambda/(1-c_Lm)
 $\nu m=(1-m)\prod_{\ell<L}(1-c_\ell m)$, which is the equation at depth $L$.
 \end{proof}
 
+\begin{theorem}[Stieltjes continuity on the half line from the negative axis]
+\label{thm:zv:stieltjesHalfLine}
+\lean{MeasureTheory.exists_measure_of_tendsto_integral_inv_add,
+MeasureTheory.tendsto_integral_norm_integral_sub_of_inv_add}
+\leanok
+\litsource{No source found in this form}
+Let $\mu_k$ be random probability measures on $[0,\infty)$ with
+$\mathbb E\,\lvert\int(x+\lambda)^{-1}d\mu_k-g(\lambda)\rvert\to0$ for every $\lambda>0$.
+If $\lambda g(\lambda)\to1$ as $\lambda\to\infty$, then $g$ is the transform of a probability measure
+$\rho$ on $[0,\infty)$. If $g$ is the transform of such a $\rho$, then
+$\mathbb E\,\lvert\int f\,d\mu_k-\int f\,d\rho\rvert\to0$ for every bounded continuous $f$.
+\end{theorem}
+\begin{proof}
+\leanok
+In the coordinate $t=(1+x)^{-1}$ the functions $(x+\lambda)^{-1}$ and $1$ span a dense subspace of
+$C[0,1]$, by the partial fraction identity and the Stone--Weierstrass theorem. Existence follows by
+compactness of the probability measures on $[0,1]$; the condition on $\lambda g(\lambda)$ excludes
+mass at $t=0$.
+\end{proof}
+
+\begin{theorem}[The limiting spectrum of a product of Gaussian matrices, (3.4)--(3.5)]
+\label{thm:zv:wishartSpectrum}
+\uses{thm:zv:wishartProduct, thm:zv:stieltjesHalfLine}
+\lean{ProbabilityTheory.exists_measure_tendsto_eigenvalues_gaussianProduct}
+\leanok
+\litsource{R. M\"uller (2002); Zavatone-Veth, (3.4)--(3.5)}
+In the setting of Theorem~\ref{thm:zv:wishartProduct} there is a probability measure $\rho$ on
+$[0,\infty)$ with $\int(x+\lambda)^{-1}d\rho=(1-m(\lambda))/\lambda$ for $\lambda>0$, and the
+eigenvalue distribution of $K$ converges to $\rho$ weakly, in mean. It is not shown that $\rho$ has a
+density, which (3.5) presupposes.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:wishartProduct} gives the transforms of the eigenvalue distributions at $-\lambda$,
+and $m(\lambda)\le1/\lambda$. Apply Theorem~\ref{thm:zv:stieltjesHalfLine}.
+\end{proof}
+
+\begin{theorem}[Lower bound on the upper spectral edge, (3.47)]
+\label{thm:zv:productEdgeLower}
+\uses{thm:zv:wishartSpectrum, thm:zv:productEquationComplex}
+\lean{ProbabilityTheory.exists_pos_productEdge_of_measure_Ioi_eq_zero}
+\leanok
+\litsource{Zavatone-Veth, (3.47), derived there with replicas; this proof is in no source used here}
+In the setting of Theorem~\ref{thm:zv:wishartSpectrum}, with $c_\ell$ the limits of the width ratios
+($c_\ell=1/\alpha_\ell$), suppose $\rho((x,\infty))=0$ and $y>x\ge0$. Then
+$y=(1+1/A)\prod_\ell(1+c_\ell A)$ for some $A>0$. Consequently the right edge of the support of
+$\rho$ is at least $\inf_{A>0}(1+1/A)\prod_\ell(1+c_\ell A)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Let $\lambda\to-y$ from the upper half plane in (3.10) and take $A=\int t/(y-t)\,d\rho(t)$, which is
+positive because $A=0$ does not solve the limit equation.
+\end{proof}
+
+
+\begin{lemma}[A spectral edge is a critical value]
+\label{lem:zv:edgeCritical}
+\lean{MeasureTheory.exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero,
+  MeasureTheory.exists_lt_measure_Iio_eq_zero_of_deriv_ne_zero}
+\leanok
+\litsource{no source states this form; compare Silverstein and Choi (1995), Theorem 4.1}
+Let $\nu$ be a finite measure on $\mathbb R$ with $\nu((s,\infty))=0$ and $p(x)=\int(x-t)^{-1}d\nu(t)$
+for $x>s$. Suppose $F(p(x))=x$ for $x$ near $s$, with $F$ analytic and commuting with complex
+conjugation, and $p(x)\to P$ as $x\to s^+$. If $F'(P)\ne0$, then $\nu((a,\infty))=0$ for some $a<s$.
+The mirror statement holds at the left edge.
+\end{lemma}
+\begin{proof}
+\leanok
+The local inverse of $F$ at $P$ is analytic at $s$, real on the real axis, and equal to $p$ to the
+right of $s$. By the identity theorem minus this inverse is the Stieltjes transform on a half disc
+above $s$, so the imaginary part of the transform vanishes on an interval around $s$.
+\end{proof}
+
+\begin{theorem}[Compact support of the limit spectrum]
+\label{thm:zv:productCompact}
+\uses{thm:zv:wishartSpectrum}
+\lean{ProbabilityTheory.exists_measure_Ioi_eq_zero_of_tendsto_eigenvalues_gaussianProduct}
+\leanok
+\litsource{follows from the operator norm tail bound for Gaussian matrices}
+The limit law $\rho$ of Theorem~\ref{thm:zv:wishartSpectrum} has bounded support.
+\end{theorem}
+\begin{proof}
+\leanok
+The norm of each layer, hence of the product, is bounded with high probability.
+\end{proof}
+
+\begin{theorem}[Upper bound on the upper spectral edge, (3.47)]
+\label{thm:zv:productEdgeUpper}
+\uses{thm:zv:productEdgeLower, lem:zv:edgeCritical}
+\lean{ProbabilityTheory.measure_Ioi_productEdge_eq_zero}
+\leanok
+\litsource{Zavatone-Veth, (3.47), derived there with replicas; this proof is in no source used here}
+If $\rho$ solves the limit equation and has bounded support, then $\rho((f(A),\infty))=0$ for every
+$A>0$, where $f(A)=(1+1/A)\prod_\ell(1+c_\ell A)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Suppose the right edge $s$ exceeds $f(A_0)$. The function $p(x)=\int t/(x-t)\,d\rho$, $x>s$, solves
+$f(p(x))=x$ and vanishes at infinity, so it stays below $A_0$ and tends to some $P\le A_0$ with
+$f(P)=s$. The product $A f'(A)/f(A)=\sum_\ell c_\ell A/(1+c_\ell A)-1/(1+A)$ increases, so
+$f'(P)\ge0$ would give $f(P)\le f(A_0)$. Hence $f'(P)<0$, and
+Lemma~\ref{lem:zv:edgeCritical}, applied to $t\,d\rho(t)$, contradicts that $s$ is the edge.
+\end{proof}
+
+\begin{theorem}[The upper spectral edge, (3.47)]
+\label{thm:zv:productEdge}
+\uses{thm:zv:wishartSpectrum, thm:zv:productCompact, thm:zv:productEdgeUpper,
+  thm:zv:productEdgeLower}
+\lean{ProbabilityTheory.exists_measure_productEdge_gaussianProduct}
+\leanok
+\litsource{Zavatone-Veth, (3.47), derived there with replicas; this proof is in no source used here}
+The right edge of the support of the limit law of the product ensemble is
+$\inf_{A>0}(1+1/A)\prod_\ell(1+c_\ell A)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Combine the three preceding theorems.
+\end{proof}
+
+\begin{theorem}[The edge at the critical point, (3.48)]
+\label{thm:zv:productEdgeCritical}
+\uses{thm:zv:productEdgeUpper, thm:zv:productEdgeLower}
+\lean{ProbabilityTheory.exists_pos_criticalPoint_productEdge,
+  ProbabilityTheory.isLeast_productEdge}
+\leanok
+\litsource{Zavatone-Veth, (3.47)--(3.48), derived there with replicas}
+If some $c_\ell$ is positive there is $A_\star>0$ with
+$\sum_\ell c_\ell/(1+c_\ell A_\star)=1/(A_\star(1+A_\star))$, and for a solution $\rho$ of the limit
+equation with bounded support the right edge of its support is $f(A_\star)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Existence is the intermediate value theorem. As $Af'(A)/f(A)$ increases, $f$ decreases before
+$A_\star$ and increases after it, so $f(A_\star)$ is the minimum of $f$.
+\end{proof}
+
+\begin{theorem}[Equal widths, (3.49) and (3.50)]
+\label{thm:zv:productEdgeEqualWidth}
+\uses{thm:zv:productEdgeCritical}
+\lean{ProbabilityTheory.isLeast_productEdge_equalWidth}
+\leanok
+\litsource{Zavatone-Veth, (3.49)--(3.50); Akemann, Ipsen and Kieburg (2013) for complex matrices}
+If $c_\ell=1/\alpha$ for all $L\ge1$ layers and $A=(\sqrt{4L\alpha+(L-1)^2}-(L-1))/(2L)$, the right
+edge is $\frac{\alpha+A}{\alpha-(L-1)A}(1+A/\alpha)^L$.
+\end{theorem}
+\begin{proof}
+\leanok
+$A$ is the positive root of $LA^2+(L-1)A-\alpha=0$, which is (3.48) for equal widths.
+\end{proof}
+
+\begin{theorem}[Lower bound for the lower edge, (3.52)]
+\label{thm:zv:productLowerEdge}
+\uses{lem:zv:edgeCritical, thm:zv:productEquationComplex, thm:zv:productEdgeLower}
+\lean{ProbabilityTheory.measure_Iio_productEdge_eq_zero}
+\leanok
+\litsource{Zavatone-Veth, (3.47) and (3.52), derived there with replicas; this proof is in no source
+used here}
+Let $\rho$ solve the limit equation with bounded support and all $c_\ell<1$, and put
+$g(B)=(1-1/B)\prod_\ell(1-c_\ell B)$. Then $\rho((-\infty,g(B)))=0$ for every $B>1$ with $c_\ell B<1$
+for all $\ell$.
+\end{theorem}
+\begin{proof}
+\leanok
+As $x\to0^-$ the limit equation gives $\int t/(x-t)\,d\rho\to-1$, so $\rho(\{0\})=0$ and $0$ lies in a
+gap. Suppose the left edge $s$ is below $g(B_0)$. The function $p(x)=\int t/(x-t)\,d\rho$ equals $-1$
+at $0$, solves $g(-p(x))=x$ on $[0,s)$, so stays above $-B_0$, and tends to some $Q$ with $g(-Q)=s$.
+There $g$ has a nonzero derivative, and Lemma~\ref{lem:zv:edgeCritical}, at the left edge of
+$t\,d\rho(t)$, contradicts that $s$ is the edge.
+\end{proof}
+
+\begin{theorem}[Upper bound for the lower edge, (3.52)]
+\label{thm:zv:productLowerEdgeConverse}
+\uses{thm:zv:productLowerEdge}
+\lean{ProbabilityTheory.exists_productEdge_of_measure_Iio_eq_zero}
+\leanok
+\litsource{Zavatone-Veth, (3.52), derived there with replicas; this proof is in no source used here}
+In the same setting, if $\rho((-\infty,x))=0$ and $0<y<x$, then $y=g(B)$ for some $B>1$ with
+$c_\ell B<1$. Hence the left edge of the support is $\sup g$ over these $B$.
+\end{theorem}
+\begin{proof}
+\leanok
+Take $B=-\int t/(y-t)\,d\rho(t)$.
+\end{proof}
+
+\begin{theorem}[The lower edge at the critical point, (3.51) and (3.52)]
+\label{thm:zv:productLowerEdgeCritical}
+\uses{thm:zv:productLowerEdge, thm:zv:productLowerEdgeConverse}
+\lean{ProbabilityTheory.isGreatest_productEdge_lower,
+  ProbabilityTheory.isGreatest_productEdge_equalWidth_lower}
+\leanok
+\litsource{Zavatone-Veth, (3.48), (3.51) and (3.52), derived there with replicas}
+If all $c_\ell<1$ and $B>1$ with $c_\ell B<1$ solves $\sum_\ell c_\ell/(1-c_\ell B)=1/(B(B-1))$, the
+left edge of the support is $g(B)$. For $c_\ell=1/\alpha$ with $\alpha>1$ and $L\ge1$, with
+$B=(\sqrt{4L\alpha+(L-1)^2}+(L-1))/(2L)$, it is
+$\frac{\alpha-B}{\alpha+(L-1)B}(1-B/\alpha)^L$.
+\end{theorem}
+\begin{proof}
+\leanok
+As $Af'(A)/f(A)$ increases on each side of $-1$, $g$ increases before the critical point and
+decreases after it. For equal widths the critical point solves $LB^2-(L-1)B-\alpha=0$.
+\end{proof}
+
+\textbf{Comparison.} The thesis states (3.47) for the expected extreme eigenvalues of the finite
+matrices. Here the two edges are those of the limit law. That the finite matrices have no eigenvalues
+outside these edges is open.
+
+\begin{theorem}[The product equation at complex argument, (3.10)]
+\label{thm:zv:productEquationComplex}
+\uses{thm:zv:wishartSpectrum}
+\lean{MeasureTheory.differentiableOn_integral_inv_add_slitPlane,
+  ProbabilityTheory.productEquation_of_mem_slitPlane}
+\leanok
+\litsource{Zavatone-Veth, (3.10); the identity theorem}
+Let $\rho$ be a finite measure on $[0,\infty)$ whose transform satisfies
+$\int(x+\lambda)^{-1}d\rho=(1-m)/\lambda$ for every $\lambda>0$ and every root $m$ of
+$\lambda m=(1-m)\prod_\ell(1-c_\ell m)$ as in Theorem~\ref{thm:zv:wishartSpectrum}. Then for every
+$z\in\mathbb C\setminus(-\infty,0]$, the function $m(z)=1-z\int(z+x)^{-1}d\rho$ satisfies
+\[
+ z\,m(z)=(1-m(z))\prod_{\ell}(1-c_\ell m(z)).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Both sides are holomorphic on the slit plane, which is connected, and they agree on $(0,\infty)$.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 With $z=-\lambda$, $G(z)=(1-m)/\lambda$, $M(z)=-m$ and $\alpha_\ell=1/c_\ell$, the equation is
-(3.11). The thesis also uses it at complex $z$ to get the density of eigenvalues (3.5); that
-extension, and the structured factors of \S3.2.3, are not proved here.
+(3.11), and Theorem~\ref{thm:zv:productEquationComplex} extends it to complex argument. The thesis
+takes the boundary values there to get the density of eigenvalues (3.5); the existence of the
+density, and the structured factors of \S3.2.3, are not proved here.
 
 \section{The kernel at nearly collinear inputs (Chapter 6)}
 
@@ -684,6 +1001,32 @@ Write $e^{f}=1+L\delta+r$ with $\mathbb Er^2$ of order $\varepsilon^2$, divide t
 and apply the Cauchy--Schwarz inequality to the centred observable.
 \end{proof}
 
+\begin{lemma}[First order expansion of a tilted covariance]
+\label{lem:zv:tiltedCovariance}
+\lean{MeasureTheory.abs_covariance_tilted_sub_sub_le}
+\leanok
+\uses{lem:zv:tiltedFirstOrder}
+\litsource{The leading posterior covariance is the object expanded in Zavatone-Veth,
+Appendix D. No source was found for the remainder bound.}
+In the setting of Lemma~\ref{lem:zv:tiltedFirstOrder}, put $D_i=O_i-\mathbb EO_i$ with
+$\operatorname{sd}O_i\le a_i$ and $\operatorname{sd}(D_1D_2)\le b$, and let
+$K=C+\|L\|^2+\|L\|C\sqrt\varepsilon$. Then the covariance of $O_1,O_2$ under the tilted measure
+differs from
+\[
+  \operatorname{cov}(O_1,O_2)+\mathbb E[D_1D_2\,L\delta]
+    -\operatorname{cov}(O_1,O_2)\,\mathbb E[L\delta]
+\]
+by at most $2b\varepsilon K+a_1a_2(\|L\|\sqrt\varepsilon+2\varepsilon K)^2$.
+The correction term is the third joint cumulant of $O_1$, $O_2$ and $L\delta$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:tiltedFirstOrder}
+The tilted covariance is $\mathbb E_\nu[D_1D_2]-\mathbb E_\nu D_1\,\mathbb E_\nu D_2$. Apply
+Lemma~\ref{lem:zv:tiltedFirstOrder} to $D_1D_2$, and to each $D_i$, which has prior mean zero, so that
+$|\mathbb E_\nu D_i|\le a_i(\|L\|\sqrt\varepsilon+2\varepsilon K)$.
+\end{proof}
+
 \begin{lemma}[Second order remainders for the resolvent and the determinant]
 \label{lem:zv:matrixSecondOrder}
 \lean{Matrix.abs_trace_inv_add_mul_sub_le, Matrix.abs_log_det_add_sub_sub_trace_le}
@@ -746,9 +1089,69 @@ $\Phi\le0$, the matrix remainders give $|\Phi(S_0+x)-\Phi(S_0)-Lx|\le M\|x\|^2$,
 constant to $\Phi$ does not change the tilted measure.
 \end{proof}
 
+\begin{theorem}[High and low temperature limits; (8.6), (8.7), (8.9)]
+\label{thm:zv:temperatureLimits}
+\lean{NormedRing.isBigO_highTemperature, NormedRing.isBigO_lowTemperature,
+  NormedRing.eventually_inverse_add_smul_one, NormedRing.isBigO_mul_lowTemperature_mul,
+  NormedRing.isBigO_lowTemperature_singular}
+\leanok
+Let $a,g$ belong to a real normed algebra with convergent geometric series, for instance square
+matrices. As $b\to0$,
+\[
+ b^2(1+ba)^{-1}g(1+ba)^{-1}-b(1+ba)^{-1}=-b+b^2(g+a)+O(b^3),
+\]
+and, if $a$ is invertible and $\Gamma=a+t$, as $t\to0$,
+\[
+ \Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}=a^{-1}ga^{-1}-a^{-1}+O(t).
+\]
+More generally, let $p=p^2$ with $ap=pa=0$ and $b=a+p$ invertible (for a symmetric positive
+semidefinite matrix, $p$ is the orthogonal projector onto its kernel), and put $c=b^{-1}(1-p)$. Then
+$\Gamma^{-1}=t^{-1}p+(b+t)^{-1}(1-p)$ for small $t\ne0$, and as $t\to0$,
+\[
+ a\bigl(\Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}\bigr)a=(1-p)g(1-p)-a+O(t),
+\]
+\[
+ \Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}=t^{-2}pgp+t^{-1}(pgc+cgp-p)+O(1).
+\]
+The second display makes precise the ``additional contributions involving projectors'' of the
+thesis: when $pgp\ne0$ the correction (8.7) diverges like $\beta^2$, while the kernel (8.9) stays
+bounded and sees only the part of the target transverse to the kernel of $a$.
+With $a=K_\infty^{(d-1)}$, $g=\sigma_d^{-2}G_{yy}$, $b=\beta\sigma_d^2$ and $t=b^{-1}$ these are
+(8.6) and (8.7). With $a=G_{xx}$ and $g=m_d^{-2}G_{yy}$, the identity for $a(\cdots)a$ turns (8.8) into (8.9), with
+$G_{yy}$ replaced by $(1-p)G_{yy}(1-p)$ when $G_{xx}$ is singular.
+\end{theorem}
+\begin{proof}
+\leanok
+Expand $(x+s)^{-1}$ to first and second order in $s$, at $x=1$, $s=ba$ and at $x=a$, $s=t$. In the
+singular case verify that $t^{-1}p+(b+t)^{-1}(1-p)$ is a two sided inverse of $a+t$, and expand at
+$x=b$.
+\end{proof}
+
+\begin{lemma}[The kernel projector of a normal operator]
+\label{lem:zv:kernelProjection}
+\uses{thm:zv:temperatureLimits}
+\lean{ContinuousLinearMap.exists_units_eq_add_starProjection_ker,
+  ContinuousLinearMap.isBigO_mul_lowTemperature_mul_of_isStarNormal}
+\leanok
+\litsource{Standard linear algebra}
+Let $T$ be a normal operator on a finite dimensional inner product space, for instance a positive
+semidefinite kernel, and $p$ the orthogonal projector onto $\ker T$. Then $p^2=p$, $Tp=pT=0$ and
+$T+p$ is invertible. Consequently, over the reals, for every $g$ and $\Gamma=T+t$, $t\to0$,
+\[
+  T\bigl(\Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}\bigr)T=(1-p)g(1-p)-T+O(t).
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{thm:zv:temperatureLimits}
+The range of a normal operator is orthogonal to its kernel, which gives $pT=0$ and the injectivity
+of $T+p$. Apply Theorem~\ref{thm:zv:temperatureLimits}.
+\end{proof}
+
 \begin{lemma}[Concentration of an empirical kernel]
 \label{lem:zv:averageMoments}
-\lean{MeasureTheory.integral_norm_average_pow_le, Matrix.integral_l2OpNorm_average_sub_pow_four_le}
+\lean{MeasureTheory.integral_norm_average_pow_le, Matrix.integral_l2OpNorm_average_sub_pow_four_le,
+  MeasureTheory.integral_iid_average_sub_pow_four_le}
 \leanok
 Let $X_1,\dots,X_n$ be independent centred vectors of a Hilbert space with
 $\mathbb E\|X_i\|^{2k}\le M$. Then $\mathbb E\|\frac1n\sum X_i\|^{2k}\le(4k)^kM/n^k$. Consequently, for
@@ -765,8 +1168,193 @@ bound of the operator norm by the Frobenius norm.
 The kernel of one hidden layer of width $n$ is $S=\frac1n\sum_iv_iv_i^\top$, where
 $v_i=(\varphi(w_i\cdot x_\mu))_\mu$ and the units are independent under the prior. Hence, whenever
 $\mathbb E\|v_iv_i^\top-S_0\|_F^4\le M$, Theorem~\ref{thm:zv:conjecture831} applies with
-$\varepsilon=8\sqrt M/n$, for any activation. Deeper networks, whose units are not independent, are
-not covered.
+$\varepsilon=8\sqrt M/n$, for any activation.
+
+\paragraph{Deeper networks.}
+The units of a deep network are independent only conditionally on the previous layer. For bounded
+smooth activations the moment bound propagates through the layers.
+
+\begin{lemma}[The activation covariance map is Lipschitz]
+\label{lem:zv:activationCovariance}
+\lean{ProbabilityTheory.abs_integral_mul_comp_multivariateGaussian_sub_le}
+\leanok
+If $|\varphi|,|\varphi'|,|\varphi''|\le B$ and $h$ is a centred Gaussian vector, then changing its
+covariance from $S$ to $T$ changes $\mathbb E\,\varphi(h_p)\varphi(h_q)$ by at most
+$B^2\big(|T_{pq}-S_{pq}|+\tfrac12(|T_{pp}-S_{pp}|+|T_{qq}-S_{qq}|)\big)$.
+\end{lemma}
+\begin{proof}
+\leanok
+Write $h$ as the square root of the covariance applied to a standard Gaussian vector and use Gaussian
+interpolation for $y\mapsto\varphi(y_p)\varphi(y_q)$.
+\end{proof}
+
+\begin{theorem}[The feature kernel concentrates at every depth]
+\label{thm:zv:featureKernelConcentration}
+\uses{lem:zv:activationCovariance, lem:zv:averageMoments}
+\lean{NeuralNetwork.integral_featureLaw_succ,
+  NeuralNetwork.exists_integral_featureKernel_sub_pow_four_le}
+\leanok
+\litsource{No source found for this rate; the kernel recursion is the standard infinite width one}
+Let $K^{(\ell)}$ be the feature kernel at layer $\ell$ of a fully connected network with Gaussian
+weights and biases and $|\varphi|,|\varphi'|,|\varphi''|\le B$, and $k^{(\ell)}$ the infinite width
+recursion, $k^{(\ell+1)}_{ab}=\mathbb E\,\varphi(h_a)\varphi(h_b)$ with
+$h\sim\mathcal N(0,C_b+C_wk^{(\ell)})$. For each depth $\ell$ there is $C$, independent of widths and
+inputs, with $\mathbb E\big(K^{(\ell)}_{ab}-k^{(\ell)}_{ab}\big)^4\le C/m^2$ whenever all widths are at
+least $m$.
+\end{theorem}
+\begin{proof}
+\leanok
+Given the features of a layer, the next kernel is an average of independent bounded variables around
+the covariance map of the current kernel (Lemma~\ref{lem:zv:averageMoments}), and that map is
+Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
+\end{proof}
+
+\begin{lemma}[Correlated Gaussians: Lipschitz dependence on the correlation]
+\label{lem:zv:correlationLipschitz}
+\lean{ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le}
+\leanok
+\litsource{Price, \emph{A useful theorem for nonlinear devices having Gaussian inputs}, 1958,
+gives the derivative identity; this Lipschitz form is proved by the Hermite expansion}
+Let $f,g$ be Lipschitz, $z,w$ independent standard Gaussians and
+$I(\rho)=\mathbb E\,f(z)\,g(\rho z+\sqrt{1-\rho^2}\,w)$. For $\rho,\rho'\in[-1,1]$,
+$|I(\rho)-I(\rho')|\le|\rho-\rho'|\,\big(\mathbb E f'(z)^2\big)^{1/2}
+\big(\mathbb E g'(z)^2\big)^{1/2}$.
+\end{lemma}
+\begin{proof}
+\leanok
+Mehler's formula gives $I(\rho)=\sum_n\rho^n\hat f_n\hat g_n/n!$, and Gaussian integration by parts
+identifies the $(n+1)$-st Hermite coefficient of $f$ with the $n$-th one of $f'$. Bound
+$|\rho^{n+1}-\rho'^{n+1}|\le(n+1)|\rho-\rho'|$ and apply Cauchy--Schwarz.
+\end{proof}
+
+\begin{theorem}[Products of Lipschitz features are Lipschitz in the covariance]
+\label{thm:zv:kernelCovarianceLipschitz}
+\uses{lem:zv:correlationLipschitz}
+\lean{ProbabilityTheory.exists_abs_integral_comp_mul_comp_multivariateGaussian_sub_le}
+\leanok
+\litsource{No source found in this form}
+Let $F,G$ be Lipschitz, $T$ a covariance matrix and $a,b$ indices with $T_{aa},T_{bb}>0$. There is
+$C$ such that for every covariance matrix $S$,
+$\big|\mathbb E_{\mathcal N(0,S)}F(h_a)G(h_b)-\mathbb E_{\mathcal N(0,T)}F(h_a)G(h_b)\big|
+\le C\big(|S_{aa}-T_{aa}|+|S_{bb}-T_{bb}|+|S_{ab}-T_{ab}|\big)$.
+The correlation of $h_a$ and $h_b$ may be $\pm1$.
+\end{theorem}
+\begin{proof}
+\leanok
+When $S$ is close to $T$, write $h_a=\sqrt{S_{aa}}\,u$, $h_b=\sqrt{S_{bb}}\,v$ with $u,v$ standard
+Gaussians of correlation $\rho$. Change $\rho$ first, by
+Lemma~\ref{lem:zv:correlationLipschitz}, and then the two standard deviations. When $S$ is far from
+$T$, both expectations grow at most linearly in $S_{aa}+S_{bb}$.
+\end{proof}
+
+\begin{theorem}[Concentration for Lipschitz activations, ReLU included]
+\label{thm:zv:featureKernelConcentrationLipschitz}
+\uses{lem:zv:averageMoments, thm:zv:kernelCovarianceLipschitz}
+\lean{NeuralNetwork.lintegral_featureLaw_succ,
+  NeuralNetwork.exists_lintegral_featureKernel_diag_pow_four_le,
+  NeuralNetwork.exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith}
+\leanok
+\litsource{No source found for this rate}
+Let $\varphi$ be Lipschitz and $K^{(\ell)}$, $k^{(\ell)}$ as in
+Theorem~\ref{thm:zv:featureKernelConcentration}. The fourth moments of the diagonals
+$K^{(\ell)}_{aa}$ are bounded uniformly in the widths. If moreover every diagonal entry
+$(C_b+C_wk^{(j)})_{aa}$ is positive for $j<\ell$, there is $C$ with
+$\mathbb E\big(K^{(\ell)}_{ab}-k^{(\ell)}_{ab}\big)^4\le C/m^2$ whenever all widths are at least $m$.
+\end{theorem}
+\begin{proof}
+\leanok
+The diagonal bound follows by Jensen's inequality and induction on the depth. For the rate, condition
+on a layer: the next kernel is an average of independent variables with bounded fourth moments
+(Lemma~\ref{lem:zv:averageMoments}), and near a covariance with positive variances the mean is
+Lipschitz in the covariance, uniformly over all positive semidefinite perturbations
+(Theorem~\ref{thm:zv:kernelCovarianceLipschitz}).
+\end{proof}
+
+\begin{lemma}[Square roots near a nondegenerate operator]
+\label{lem:zv:sqrtPerturbation}
+\lean{LinearMap.IsSymmetric.norm_sub_apply_le_of_norm_sq_sub_le}
+\leanok
+\litsource{No source found in this form; a perturbation bound for the positive square root}
+Let $X,Y$ be symmetric on a finite dimensional inner product space, $X\ge0$ and $Y\ge c>0$. If
+$\|(X^2-Y^2)v\|\le M\|v\|$ for all $v$, then $\|(X-Y)v\|\le(M/c)\|v\|$ for all $v$.
+\end{lemma}
+\begin{proof}
+\leanok
+Test the identity $X^2-Y^2=X(X-Y)+(X-Y)Y$ on eigenvectors of $X-Y$.
+\end{proof}
+
+\begin{lemma}[Gaussian expectations are Lipschitz in the covariance]
+\label{lem:zv:covarianceLipschitz}
+\uses{lem:zv:sqrtPerturbation}
+\lean{ProbabilityTheory.exists_abs_integral_multivariateGaussian_sub_le}
+\leanok
+\litsource{No source found in this form}
+Let $T$ be positive definite and $L\ge0$. There is $C$ such that for every continuous $f$ with
+$|f(x)-f(y)|\le L\|x-y\|(1+\|x\|+\|y\|)$ and every positive semidefinite $S$,
+$\big|\mathbb E f(\mathcal N(0,S))-\mathbb E f(\mathcal N(0,T))\big|\le C\sum_{ij}|S_{ij}-T_{ij}|$.
+\end{lemma}
+\begin{proof}
+\leanok
+Couple the two laws as $S^{1/2}g$ and $T^{1/2}g$ and use Lemma~\ref{lem:zv:sqrtPerturbation} for
+small perturbations; for large ones both expectations grow linearly in $\sum_{ij}|S_{ij}-T_{ij}|$.
+\end{proof}
+
+\begin{theorem}[Conjecture 8.3.1 at any depth, with a rate]
+\label{thm:zv:deepReadoutPosterior}
+\uses{thm:zv:featureKernelConcentrationLipschitz}
+\lean{Renormalization.exists_integral_norm_featureKernel_sub_pow_four_le,
+  Renormalization.exists_abs_posteriorMean_deep_sub_le}
+\leanok
+\litsource{Zavatone-Veth, thesis, Conjecture 8.3.1; no source found for the rate}
+Let the hidden layers be those of a fully connected network of depth $\ell$ with Lipschitz
+activation, the diagonal entries of $C_b+C_wk^{(j)}$ positive for
+$j<\ell$, and let the outputs have the Gaussian
+prior with covariance $S=C_b+C_wK^{(\ell)}$, with Gaussian likelihood of inverse temperature $\beta$.
+There are $C$ and $m_0$ such that, when all widths are at least $m\ge m_0$, the posterior mean of an
+observable $O$ of the hidden layers with $\operatorname{sd}(O)\le a$ is
+$\mathbb E\,O+\operatorname{cov}\big(O,T(S-S_\infty)\big)$ up to $Ca/m$, where $\mathbb E$ is the
+prior expectation, $S_\infty=C_b+C_wk^{(\ell)}$ and $T$ is the derivative of the log evidence at
+$S_\infty$.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:featureKernelConcentrationLipschitz} gives
+$\mathbb E\|S-S_\infty\|^4=O(m^{-2})$, which is the hypothesis of the expansion for a general prior
+of the hidden layers.
+\end{proof}
+
+\begin{lemma}[The next order of a tilted mean]
+\label{lem:zv:tiltedThirdOrder}
+\lean{MeasureTheory.abs_integral_tilted_sub_sub_covariance_sub_le}
+\leanok
+\litsource{Standard cumulant expansion; Zavatone-Veth, thesis, Appendix D computes its terms formally}
+Let $\mu$ be a probability measure, $|A|\le a$, $|f|\le B$, and $\bar f=\mathbb E f$, $\bar A=\mathbb E A$
+under $\mu$. Then the mean of $f$ under the measure proportional to $e^A\mu$ is
+\[
+\bar f+\mathbb E[(f-\bar f)A]+\tfrac12\mathbb E[(f-\bar f)(A-\bar A)^2]
+\]
+up to $6(1+a)e^{2a}B\,\mathbb E|A|^3$.
+\end{lemma}
+\begin{proof}
+\leanok
+Expand $e^A$ to second order in numerator and partition function, and use
+$\mathbb E|A|\,\mathbb EA^2\le\mathbb E|A|^3$.
+\end{proof}
+
+\begin{lemma}[Kernel of a single nonlinear hidden layer; (8.15), (8.16)]
+\label{lem:zv:oneLayerKernelMoments}
+\lean{ProbabilityTheory.integral_mean_pi, ProbabilityTheory.covariance_mean_pi}
+\leanok
+Let $K=\frac1n\sum_{i\le n}f(w_i)$ and $K'=\frac1n\sum_{i\le n}g(w_i)$ with $w_i$ independent with law
+$\nu$. Then $\mathbb EK=\mathbb E_\nu f$ for integrable $f$, and
+$n\operatorname{cov}(K,K')=\operatorname{cov}_\nu(f,g)$ for $f,g\in L^2(\nu)$. With
+$f=\varphi(h_\mu)\varphi(h_\nu)$ and $g=\varphi(h_\rho)\varphi(h_\lambda)$ these are (8.15) and (8.16),
+for any activation with $f,g$ in these spaces.
+\end{lemma}
+\begin{proof}
+\leanok
+Linearity of the integral, and independence kills the covariances between different neurons.
+\end{proof}
 
 \paragraph{Comparison with the thesis.}
 The thesis states (8.5) as a conjecture, because the formal series of its Appendix D comes with no
@@ -774,8 +1362,13 @@ bounds. Its leading term is $\operatorname{cov}(O,L\delta)$ above, with $Y^\top 
 readout variance. The statement here is an inequality at finite width: when
 $\mathbb E\|\delta\|^4=O(\mathrm{width}^{-2})$, so $\varepsilon=O(\mathrm{width}^{-1})$, and
 $a=O(\mathrm{width}^{-1/2})$, the remainder is of order $\mathrm{width}^{-3/2}$.
-Lemma~\ref{lem:zv:averageMoments} derives the moment bound for one hidden layer; neither the higher
-order terms nor the posterior covariance are treated. The expansion of Zavatone-Veth,
+Lemma~\ref{lem:zv:averageMoments} derives the moment bound for one hidden layer and
+Theorem~\ref{thm:zv:featureKernelConcentration} for any depth with bounded smooth activations, and
+Theorem~\ref{thm:zv:featureKernelConcentrationLipschitz} for Lipschitz ones, and
+Theorem~\ref{thm:zv:deepReadoutPosterior} inserts the latter into the expansion.
+Lemma~\ref{lem:zv:tiltedCovariance} treats the posterior covariance, and
+Lemma~\ref{lem:zv:tiltedThirdOrder} the next order of the mean for bounded tilts only, so it does
+not yet apply to the Gaussian likelihood above. The expansion of Zavatone-Veth,
 Canatar, Ruben and Pehlevan (2022) is the source of the form of the leading term; the remainder
 bound is in neither.
 
@@ -869,7 +1462,8 @@ $S'^\top S'=\tilde\Sigma_0$. With $U_l=\Gamma_l^{1/2}Z_l\Sigma_l^{1/2}$,
 Lemma~\ref{lem:zv:chainRegroup} gives
 \[U_1\cdots U_L=\Gamma_1^{1/2}(Z_1A_1)\cdots(Z_LA_L)\,\Gamma_{L+1}^{-1/2},\]
 so $\Psi$ is the normalized product of the layers, over widths that may vary.
-Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized.
+Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized in general; see
+Theorem~\ref{thm:zv:unstructuredCurves} for a rigorous special case.
 
 \begin{lemma}[Spectrum inequalities behind Lemmas 12.4.1 and 12.4.2]
 \label{lem:zv:spectrumInequalities}
@@ -893,7 +1487,38 @@ $r^2<r$ for $r\in(0,1)$ and $(\mathbb Er)^2\le\mathbb Er^2$.
 Both are obtained by inserting Lemma~\ref{lem:zv:spectrumInequalities} into the replica formula
 (12.23): $(1-\mu_\ell)/\mu_\ell\ge1/(\alpha_\ell-1)$ gives (12.29) when $\psi$ is nonnegative, and
 $\kappa_0\le(\alpha_0-1)\mathbb E\tilde\sigma_0$ gives (12.30). The inequalities about the spectrum
-are formalized; the formula (12.23) is not.
+are formalized; the formula (12.23) is not, apart from the unstructured case of
+Theorem~\ref{thm:zv:unstructuredCurves}.
+
+\begin{theorem}[Unstructured learning curves at depth one; Corollary 12.3.2, (12.25)]
+\label{thm:zv:unstructuredCurves}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_featureRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_sampleRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_ambientRisk_deviation}
+\leanok
+\uses{thm:dd:regimeRisks}
+\litsource{Rigorous at one hidden layer for Gaussian data and features; the thesis obtains (12.25)
+from the replica formula (12.23).}
+Take $L=1$ and identity covariances, with $p$ samples, data dimension $n_0$, hidden width $n_1$,
+$\alpha_0=n_0/p$, $\alpha_1=n_1/p$ in the limit, $\|w_*\|^2=n_0$ and noise variance $\eta^2$. The
+risk of the ridgeless estimator converges in probability to
+\[
+ \Bigl(1-\frac1{\alpha_0}\Bigr)\frac{\alpha_1}{\alpha_1-1}
+   +\eta^2\Bigl(\frac1{\alpha_0-1}+\frac1{\alpha_1-1}\Bigr)\quad(\alpha_0,\alpha_1>1),
+\]
+\[
+ \frac{1-\alpha_1/\alpha_0}{1-\alpha_1}+\frac{\alpha_1}{1-\alpha_1}\eta^2
+   \quad(\alpha_1<1,\ \alpha_1<\alpha_0),\qquad
+ \frac{\alpha_0}{1-\alpha_0}\eta^2\quad(\alpha_0<1,\ \alpha_0<\alpha_1),
+\]
+the three branches of (12.25).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:dd:regimeRisks}
+In the double descent theorems put $\gamma=\alpha_0$, $\delta=\alpha_1$, $\theta=w_*/\sqrt{n_0}$,
+so that $\|\theta\|^2=1$. The dimension inequalities they assume hold eventually in each regime.
+\end{proof}
 
 \section{Kernels of common activation functions (Appendix C.6)}
 
@@ -1046,8 +1671,8 @@ $\|e\|^2=p$ and $d(K)=\operatorname{tr}(K)^2/\operatorname{tr}(K^2)$ is the dime
 The first bound is (9.7) with $\delta=\lambda\langle\delta K\rangle$, and the second is (9.6), with
 the error of order $\lambda^2$ made explicit. The formulas (9.8)--(9.9) insert the perturbative mean
 kernel of Chapter 8; (9.8) at the last hidden layer is
-Theorem~\ref{thm:zv:likelihoodKernel}, and (9.9), which inserts it into the dimensionality, is not
-formalized. The covariances (9.11)--(9.13) are the sequential case of
+Theorem~\ref{thm:zv:likelihoodKernel}, and Theorem~\ref{thm:zv:likelihoodDimension} corrects (9.9)
+(see Remark~\ref{rem:zv:errorDimensionVariance}). The covariances (9.11)--(9.13) are the sequential case of
 Theorem~\ref{thm:zv:kernelCovarianceLimit}, and Theorem~\ref{thm:zv:deepLinearKernelMoments} gives
 them exactly at any width.
 
@@ -1071,6 +1696,46 @@ The derivative of the marginal likelihood in the kernel is $w\operatorname{tr}(R
 sequential covariance limit is $(\sum_{j<\ell}\alpha_j)(k_{ac}k_{bd}+k_{ad}k_{bc})$.
 \end{proof}
 
+\begin{theorem}[The mean dimensionality at large width; (9.9) corrected]
+\label{thm:zv:likelihoodDimension}
+\uses{thm:zv:likelihoodKernel, thm:zv:kernelObservableAllDepths}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_likelihood_dimensionality_sub,
+  fderiv_sq_div_bilin, fderiv_fderiv_sq_div_bilin_apply, contDiffAt_sq_div_bilin}
+\leanok
+In the setting of Theorem~\ref{thm:zv:likelihoodKernel} with $k\ne0$, let
+$d(K)=\operatorname{tr}(K)^2/\operatorname{tr}(K^2)$, $t=\operatorname{tr}k$,
+$q=\operatorname{tr}k^2$, $S=\sum_{j<\ell}\alpha_j$. Then $r(\langle d(K)\rangle-d(k))$ tends to
+\[
+  S\,d(k)\Bigl(\frac{2q}{t^2}-\frac{t^2}{q}-1-\frac{8\operatorname{tr}k^3}{tq}
+   +\frac{8\operatorname{tr}k^4}{q^2}
+   +2\Bigl(\frac{\operatorname{tr}(kRk)}t-\frac{\operatorname{tr}(k\,kRk)}q\Bigr)\Bigr).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:kernelObservableAllDepths, thm:zv:likelihoodKernel}
+The dimensionality is bounded on positive semidefinite matrices and smooth at $k$, so the second
+order expansion of a reweighted mean applies. Its Hessian term is computed from the second
+derivative of $\tau(x)^2/\beta(x,x)$, and its first derivative term is the derivative of $d$ along
+the shift $SkRk$ of the mean.
+\end{proof}
+
+\begin{remark}[(9.9) omits the kernel fluctuations: how serious, and the fix]
+\label{rem:zv:errorDimensionVariance}
+\textbf{Severity: significant.} The thesis applies (9.6),
+$\langle d(\mathbf K)\rangle=d(\langle\mathbf K\rangle)+O(\lambda^2)$, justified by
+$\langle\delta K\delta K\rangle=O(n^{-2})$. By its own (9.12) the covariance of the kernel is of
+order $n^{-1}$, so the second order term is of the same order as the mean shift. Hence (9.9) is the
+dimensionality of the mean kernel, not the mean dimensionality. For $\mathbf G_{xx}=I_p$ the thesis
+says that the correction vanishes; by Theorem~\ref{thm:zv:likelihoodDimension} with $k$
+proportional to $I_p$ the shift term vanishes for every target, but
+\[r(\langle d(K)\rangle-p)\to-S\,(p-1)(p+2)\ne0\qquad(p\ge2).\]
+\textbf{Fix:} state (9.9) for $d(\langle\mathbf K\rangle)$, or add
+$S\bigl(2q/t^2-t^2/q-1-8\operatorname{tr}k^3/(tq)+8\operatorname{tr}k^4/q^2\bigr)$ to the relative
+correction. Conclusions drawn from the shift term alone, such as invariance under adding a multiple
+of $\mathbf G_{xx}$ to $\mathbf G_{yy}$, are unaffected.
+\end{remark}
+
 The two limits are taken in this order, width first. (9.8) at earlier layers needs the joint law of
 two layers and is not formalized.
 
@@ -1078,22 +1743,32 @@ two layers and is not formalized.
 
 \begin{theorem}[Ma, Chen and Fox 2015, Theorem 1]
 \label{thm:zv:completeRecipe}
-\lean{MeasureTheory.integral_completeRecipe_generator_mul_exp_neg_eq_zero}
+\lean{MeasureTheory.integral_exp_mul_fderiv_add_eq_zero,
+  MeasureTheory.integral_exp_mul_trace_fderiv_add_eq_zero,
+  MeasureTheory.integral_completeRecipe_generator_mul_exp_eq_zero}
 \leanok
 Let $E$ be a finite dimensional real inner product space with orthonormal basis $(e_i)$, let $U$ be
-$C^1$, let $D,S$ be $C^1$ fields of operators with $S(x)$ skew adjoint, and let
-$\Phi=\sum_i\partial_i(D+S)e_i$. For every compactly supported $\varphi\in C^2$,
+locally Lipschitz on an open set $V\subseteq E$, let $D,S$ be $C^1$ fields of operators with $S(x)$
+skew adjoint, and let $\Phi=\sum_i\partial_i(D+S)e_i$. For every $\varphi\in C^2$ with compact support
+in $V$,
 \[
  \int\Bigl(\sum_i\langle\nabla^2\varphi\,e_i,De_i\rangle
- +\langle\nabla\varphi,\Phi-(D+S)\nabla U\rangle\Bigr)e^{-U}\,dx=0.
+ +\langle\nabla\varphi,\Phi-(D+S)\nabla U\rangle\Bigr)e^{-U}\,dx=0,
 \]
+where $\nabla U$ exists almost everywhere.
 \end{theorem}
 \begin{proof}
 \leanok
-With $X=(D+S)^{*}\nabla\varphi$ the integrand is $(\operatorname{div}X-\langle\nabla U,X\rangle)
-e^{-U}=\operatorname{div}(e^{-U}X)$: the skew part of $D+S$ does not see the symmetric Hessian.
-Apply the weighted divergence theorem (Tau Ceti).
+The basic identity is $\int\partial_w(e^{-U}h)=0$ for $h\in C^1_c(V)$: the function $e^{-U}h$ is
+Lipschitz with compact support, and its derivative is given almost everywhere by the product rule
+(Rademacher). Summing over coordinates gives $\int e^{-U}(\operatorname{div}X-\langle\nabla U,X\rangle)=0$
+for $X\in C^1_c(V;E)$. With $X=(D+S)^{*}\nabla\varphi$ the integrand is that of the statement: the
+skew part of $D+S$ does not see the symmetric Hessian.
 \end{proof}
+
+\litsource{Y.-A. Ma, T. Chen and E. B. Fox, \emph{A complete recipe for stochastic gradient MCMC}
+(NeurIPS 2015), Theorem 1, stated there for smooth potentials; the extension to locally Lipschitz
+potentials on an open set is by Rademacher's theorem.}
 
 \paragraph{(14.12) of the thesis.}
 The bracket is the generator of $dz=(\Phi-(D+S)\nabla U)\,dt+\sqrt{2D}\,dW$, so the measure with
@@ -1216,8 +1891,208 @@ is needed.
 Apply Theorem~\ref{thm:gfConvexLimit} to $-f(\Gamma\,\cdot\,)$.
 \end{proof}
 
-Existence of a solution, and that it stays away from the boundary of the domain, are assumptions of
-Theorem~\ref{thm:zv:poissonFlowLimit}; neither is formalized.
+Theorem~\ref{thm:zv:poissonFlowLimit} assumes the existence of a solution which stays away from the
+boundary of the domain. Both assumptions can be removed when the priors form a barrier.
+
+\begin{lemma}[Forward existence from a compact a priori bound]
+\label{lem:zv:odeForwardCompact}
+\lean{exists_forall_nonneg_hasDerivAt_of_isCompact}
+\leanok
+Let $F$ be locally Lipschitz on an open subset $D$ of a Banach space, $K\subseteq D$ compact and
+$w_0\in D$, such that every solution of $\dot w=F(w)$ on $[0,t]$ from $w_0$ in $D$ has $w(t)\in K$.
+Then there is a solution from $w_0$ on $[0,\infty)$, and it stays in $K$.
+\end{lemma}
+\begin{proof}
+\leanok
+The maximal solution stays in $K$ for nonnegative times, and a maximal solution which stays in a
+compact subset of the domain exists for all forward times (Tau Ceti).
+\end{proof}
+
+\litsource{The classical escape lemma for ordinary differential equations; the maximal solution and
+its escape from compact sets are formalized in Tau Ceti.}
+
+\begin{lemma}[Global existence of gradient flows on open domains]
+\label{lem:zv:gradientFlowExistence}
+\lean{ConvexOpt.exists_forwardGFTrajectory_of_isCompact}
+\leanok
+Let $D$ be an open subset of a Hilbert space, $f$ differentiable on $D$ with a locally Lipschitz
+gradient, and $V$ a closed subspace containing all gradients. If $w_0\in D$ and
+$K=\{x\in D\cap(w_0+V): f(x)\le f(w_0)\}$ is compact, then $\dot w=-\nabla f(w)$, $w(0)=w_0$, has a
+solution on $[0,\infty)$ with $w(t)\in K$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:odeForwardCompact}
+The derivative of a solution lies in $V$, so it stays in $w_0+V$, and $f$ does not increase along it,
+so it stays in $K$. Apply Lemma~\ref{lem:zv:odeForwardCompact}.
+\end{proof}
+
+\litsource{No source found in this form; it is the standard escape lemma applied to a sublevel
+set.}
+
+\begin{lemma}[Functions of a linear image]
+\label{lem:zv:gradientOrthogonalKer}
+\lean{gradient_mem_orthogonal_ker, ContinuousLinearMap.isCompact_setOf_sub_mem_orthogonal_ker,
+  isMinOn_preimage_of_isMinOn_sub_mem_orthogonal_ker}
+\leanok
+Let $f(g)$ depend only on $Tg$ for a continuous linear map $T$. Then $\nabla f(g)\in(\ker T)^\perp$. In
+finite dimensions the $g\in w_0+(\ker T)^\perp$ with $Tg$ in a compact set form a compact set, and a
+minimizer of $f$ over the sublevel set of $w_0$ in the slice of $T^{-1}(P)$ minimizes $f$ over all of
+$T^{-1}(P)$.
+\end{lemma}
+\begin{proof}
+\leanok
+$f$ is constant along $\ker T$; $T$ is injective on $(\ker T)^\perp$; and projecting onto
+$w_0+(\ker T)^\perp$ does not change $Tg$.
+\end{proof}
+
+\begin{lemma}[The maximum of $a\log c-bc$]
+\label{lem:zv:mulLogSubMul}
+\lean{Real.mul_log_sub_mul_le}
+\leanok
+$a\log c-bc\le a\log(a/b)-a$ for $a\ge0$, $b>0$, $c>0$.
+\end{lemma}
+\begin{proof}
+\leanok
+Apply $\log x\le x-1$ to $x=bc/a$.
+\end{proof}
+
+\begin{theorem}[The preconditioned circuit solves the MAP problem]
+\label{thm:zv:poissonFlowGlobal}
+\lean{PoissonSensing.exists_gradientFlow_tendsto_isMinOn}
+\leanok
+\uses{thm:zv:poissonFlowLimit, lem:zv:gradientFlowExistence, lem:zv:gradientOrthogonalKer,
+  lem:zv:mulLogSubMul}
+Let $r_k>0$, $A_{kj}\ge0$, $s_k\ge0$, $\alpha_j>1$, $\lambda_j>0$ and $\tau=1$, with no condition on
+$\Gamma$. From every $g(0)$ with $\Gamma g(0)>0$ the flow exists for all $t\ge0$, keeps
+$\Gamma g(t)>0$, and converges to some $g_\infty$ with $\Gamma g_\infty>0$ such that $\Gamma g_\infty$
+maximizes the posterior among the concentrations $\Gamma g$, $g$ arbitrary.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:poissonFlowLimit, lem:zv:gradientFlowExistence, lem:zv:gradientOrthogonalKer,
+  lem:zv:mulLogSubMul}
+By Lemma~\ref{lem:zv:mulLogSubMul} each term of $f$ is bounded above, so a lower bound on $f$ confines
+every $(\Gamma g)_j$ to a compact interval in $(0,\infty)$. Lemma~\ref{lem:zv:gradientOrthogonalKer}
+gives compactness of the sublevel set in $g(0)+(\ker\Gamma)^\perp$, which contains the flow and a
+maximizer. Apply Lemma~\ref{lem:zv:gradientFlowExistence} and Theorem~\ref{thm:zv:poissonFlowLimit}.
+\end{proof}
+
+\litsource{No source found; the thesis asserts convergence of the circuit (15.2)--(15.3) without
+proof.}
+
+\paragraph{The full rate circuit (Appendix I.3).}
+The thesis computes $s\oslash(r+A\Gamma g)$ and $(\alpha-1)\oslash\Gamma g$ with further cells
+$p,z$, analyses only the linearization for one neuron of each type, and leaves a rigorous stability
+analysis as future work. The nonlinear circuit is globally stable for all time constants.
+
+\begin{lemma}[Barb\u{a}lat]
+\label{lem:zv:barbalat}
+\lean{tendsto_zero_of_uniformContinuousOn_of_integrableOn_Ioi,
+  tendsto_zero_of_hasDerivAt_of_uniformContinuousOn, integrableOn_Ioi_of_hasDerivAt_neg}
+\leanok
+\litsource{I.~Barb\u{a}lat, Rev.\ Math.\ Pures Appl.\ 4 (1959)}
+A uniformly continuous integrable function on a half line tends to $0$; if $f$ has a limit and $f'$
+is uniformly continuous, then $f'\to0$. If $V'=-d\le0$ and $V$ is bounded below, then $d$ is
+integrable.
+\end{lemma}
+\begin{proof}
+\leanok
+If $\|f(t)\|\ge\varepsilon$ for arbitrarily large $t$, uniform continuity gives a fixed amount of
+$\int\|f\|$ beyond every $t$, resp.\ a fixed increment of $f$.
+\end{proof}
+
+\begin{lemma}[A logarithmic barrier]
+\label{lem:zv:mulLogBarrier}
+\uses{lem:zv:mulLogSubMul}
+\lean{Real.mem_Icc_of_le_mul_log_sub_mul}
+\leanok
+\litsource{Elementary}
+If $a,b,c>0$ and $B\le a\log c-bc$, then $c$ lies in a compact interval of positive numbers
+depending on $a,b,B$ only.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:mulLogSubMul}
+Use Lemma~\ref{lem:zv:mulLogSubMul} with $b/2$.
+\end{proof}
+
+\begin{theorem}[Global stability of a primal-dual rate circuit]
+\label{thm:zv:primalDualCircuit}
+\uses{lem:zv:odeForwardCompact, lem:zv:barbalat, lem:zv:mulLogBarrier}
+\lean{PrimalDualCircuit.exists_solution, PrimalDualCircuit.exists_solution_tendsto,
+  PrimalDualCircuit.exists_solution_stable}
+\leanok
+Consider, on a finite dimensional inner product space times $\mathbb R^I$,
+\[
+  \tau_0\dot g=\sum_iu_ia_i-b,\qquad \tau_i\dot u_i=w_i-u_i\,(r_i+\langle a_i,g\rangle),
+\]
+with positive time constants, and suppose there is an equilibrium $(g_\star,u_\star)$ with
+$u_{\star i}\ge0$ and $c_i:=r_i+\langle a_i,g_\star\rangle>0$ (so $w_i=u_{\star i}c_i\ge0$). From every
+$g(0)$ and $u(0)>0$ there is a solution on $[0,\infty)$ with $u>0$; $u_i\to u_{\star i}$ for every $i$,
+and $\langle a_i,g\rangle\to\langle a_i,g_\star\rangle$ for every $i$ with $u_{\star i}>0$. The
+equilibrium is Lyapunov stable: for every $\varepsilon>0$ a solution with $u>0$ starting close
+enough to $(g_\star,u_\star)$ stays within $\varepsilon$ of it.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:odeForwardCompact, lem:zv:barbalat, lem:zv:mulLogBarrier}
+The function
+\[
+  V=\frac{\tau_0}{2}\|g-g_\star\|^2+\sum_i\tau_i\Bigl(u_i-u_{\star i}-u_{\star i}\log
+    \frac{u_i}{u_{\star i}}\Bigr)
+\]
+(with $0\log0=0$) is nonnegative and, using the equilibrium equations,
+\[
+  \dot V=-\sum_i\frac{c_i\,(u_i-u_{\star i})^2}{u_i}\le0 .
+\]
+Its sublevel sets are compact in $\{u\ge0,\ u_i>0\text{ if }u_{\star i}>0\}$. A rate with
+$w_i=0$ solves the linear equation $\tau_i\dot u_i=-(r_i+\langle a_i,g\rangle)u_i$, so it stays
+positive; this gives global existence by Lemma~\ref{lem:zv:odeForwardCompact}. The dissipation is
+integrable and $u_i$ is bounded and Lipschitz, so $u_i\to u_{\star i}$ by
+Lemma~\ref{lem:zv:barbalat}. If $u_{\star i}>0$ then $\dot u_i\to0$, again by that lemma, so
+$u_i(r_i+\langle a_i,g\rangle)\to w_i$.
+For stability, $V$ is continuous at the equilibrium, vanishes there and is positive at every other
+point of its compact sublevel set $\{V\le1\}$, hence is bounded below outside the
+$\varepsilon$-ball; it does not increase along the solution.
+\end{proof}
+
+\litsource{No source found for this circuit; the Lyapunov function is the Volterra--Lyapunov
+function of population dynamics added to a squared distance.}
+
+\begin{theorem}[The Poisson compressed sensing circuit is globally stable]
+\label{thm:zv:poissonCircuit}
+\uses{thm:zv:primalDualCircuit, thm:zv:poissonConcave}
+\lean{PoissonSensing.exists_circuit_solution_tendsto}
+\leanok
+Let $s_k\ge0$, $\alpha_j>1$, and let $g_\star$ be a local maximizer of $f(\Gamma\,\cdot\,)$ with
+$\Gamma g_\star>0$, $r+A\Gamma g_\star>0$ (it exists under the hypotheses of
+Theorem~\ref{thm:zv:poissonFlowGlobal}). Then the circuit
+\[
+  \tau_g\dot g=(A\Gamma)^\top(p-1)+\Gamma^\top(z-\lambda),\quad
+  \tau_{p,k}\dot p_k=s_k-p_k(r+A\Gamma g)_k,\quad
+  \tau_{z,j}\dot z_j=\alpha_j-1-z_j(\Gamma g)_j,
+\]
+has from every $g(0)$ and $p(0),z(0)>0$ a solution on $[0,\infty)$ with $p,z>0$ whose
+concentrations $\Gamma g(t)$ converge to $\Gamma g_\star$. No condition on $\Gamma$, on the sign of
+$A$, or on the separation of time scales is needed.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:primalDualCircuit}
+Apply Theorem~\ref{thm:zv:primalDualCircuit} with $a_i$ the rows of $A\Gamma$ and of $\Gamma$; the
+equilibrium equations are the stationarity of $f(\Gamma\,\cdot\,)$ at $g_\star$.
+\end{proof}
+
+\begin{remark}[What the circuit result does not cover]
+\label{rem:zv:circuitScope}
+The thesis omits the noise in (I.31) for its stability analysis, as here. Zero counts $s_k=0$ are
+included, although then $p_{\star k}=0$ and $V$ has no barrier at $p_k=0$. With $\alpha_j=1$ the cells
+$z$ are not needed, and one takes them out of the circuit.
+\end{remark}
+
+The shapes equal to one, for which the priors give no barrier at zero, are only covered by the
+conditional Theorem~\ref{thm:zv:poissonFlowLimit}.
 
 \begin{remark}[Shapes below one: how serious, and fixes]
 \label{rem:zv:errorPoissonShape}
@@ -1227,6 +2102,51 @@ $(\alpha_j-1)\log c_j\to+\infty$ as $c_j\to0^+$ while the other terms stay bound
 density is unbounded, no MAP estimate exists, and $f$ is not concave. Fixes: assume $\alpha_j\ge1$
 (as in Theorem~\ref{thm:zv:poissonConcave}), or take the MAP in the variables $u_j=\log c_j$, whose
 density carries the Jacobian $c_j$ and therefore the coefficient $\alpha_j>0$.
+\end{remark}
+
+\begin{theorem}[The Langevin sampler of Poisson compressed sensing targets the posterior]
+\label{thm:zv:poissonSampler}
+\uses{thm:zv:completeRecipe}
+\lean{PoissonSensing.integral_posterior_mul_langevinGenerator_eq_zero}
+\leanok
+Let $f(g)$ be the log-posterior at $c=\Gamma g$, without its additive constant. For any shapes,
+rates and counts, the density $e^f$ on $\{\Gamma g>0,\ r+A\Gamma g>0\}$ is infinitesimally invariant
+under the diffusion with constant diffusion matrix $D$ and drift $(D+S)\nabla f$, $S=-S^\top$:
+the generator of every $C^2$ test function with compact support in this domain integrates to zero.
+The sampler $\tau_g\,dg=\nabla f\,dt+\xi$ with noise covariance $2\tau_g$, (I.27) and (I.30) with
+$p$ and $z$ at their pseudo-steady values, is the case $D=\tau_g^{-1}I$, $S=0$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:completeRecipe}
+$f$ is $C^1$ on the open domain.
+\end{proof}
+
+\begin{theorem}[The sampler with a spike and slab prior targets its posterior]
+\label{thm:zv:spikeSlabSampler}
+\uses{thm:zv:completeRecipe}
+\lean{PoissonSensing.integral_spikeSlabPosterior_mul_langevinGenerator_eq_zero}
+\leanok
+Let $c_j=(|u_j|-u_0)_+$ and
+$f(u)=\sum_k\bigl(s_k\log(r+Ac)_k-(r+Ac)_k\bigr)-\sum_j\lambda_j|u_j|$. The density $e^f$ on
+$\{r+Ac>0\}$ is infinitesimally invariant under the diffusion with constant diffusion matrix $D$ and
+drift $(D+S)\nabla f$, $S=-S^\top$, where $\nabla f$ exists almost everywhere. By
+Theorem~\ref{thm:zv:spikeDrift}, $\nabla f$ carries the factor $\operatorname{sign}(u_j)$ missing
+from (I.93); this is the corrected form of the sampler of Appendix I.5.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:completeRecipe}
+$u\mapsto(c,|u|)$ is $1$-Lipschitz and $f$ is a $C^1$ function of $(c,|u|)$ on the domain.
+\end{proof}
+
+\begin{remark}[What invariance does not say]
+\label{rem:zv:samplerScope}
+This is the stationary Fokker--Planck equation in weak form. It does not give a solution of the
+stochastic differential equation, which would also need a condition at the boundary of the domain,
+nor uniqueness of the invariant law or convergence to it. It also says nothing about the circuit
+with positive time constants $\tau_p,\tau_z$, where $(g,p,z)$ is the state and only the limit
+$\tau_p,\tau_z\downarrow0$ reduces to the sampler above.
 \end{remark}
 
 \section{Stability of the MAP circuit (Appendix I.3)}
@@ -1672,7 +2592,103 @@ is bounded on $[0,\infty)$; apply (i) and the expansion for a general weight.
 \end{proof}
 With $c=my^2/2$ and $y\ne0$ this is the $\beta=\infty$ formula (J.174), with
 $A=\varphi(z_a)^2$ and $B$ a metric entry, and needs no condition on small values of the kernel.
-The case $y=0$, where the weight is singular at $0$, is not covered.
+The case $y=0$, where the weight is singular at $0$, is Theorem~\ref{thm:zv:negativePowerWeight}.
+
+\begin{lemma}[Sample means: monotonicity and lower tail]
+\label{lem:zv:sampleMeanConvex}
+\lean{ProbabilityTheory.lintegral_ofReal_comp_mean_pi_le,
+  ProbabilityTheory.convexOn_Ioi_rpow_of_nonpos,
+  ProbabilityTheory.exists_measureReal_mean_pi_le_le_exp}
+\leanok
+\litsource{Classical; the averaging argument is in the spirit of Hoeffding, \emph{Probability
+inequalities for sums of bounded random variables}, 1963, Section 5}
+Let $\bar A_n$ be the mean of $n$ i.i.d.\ copies of $A$. (i) If $A$ takes values in a set on which
+$f\ge0$ is convex, then $\mathbb Ef(\bar A_n)\le\mathbb Ef(\bar A_m)$ for $0<m\le n$. In particular
+this holds for $f(x)=x^q$, $q\le0$, and $A>0$. (ii) If $A\ge0$ and $\mathbb EA>0$, there is $c>0$
+with $\mathbb P(\bar A_n\le\mathbb EA/2)\le e^{-cn}$ for every $n$.
+\end{lemma}
+\begin{proof}
+\leanok
+(i) $\bar A_n$ is the average of the means over the $n$ cyclic windows of length $m$, each
+distributed as $\bar A_m$; apply Jensen's inequality. (ii) Truncate $A$ and use Hoeffding's
+inequality.
+\end{proof}
+
+\begin{theorem}[The zero temperature mean at zero target; (J.174) with $y=0$]
+\label{thm:zv:negativePowerWeight}
+\uses{thm:zv:sampleMeanWeight, lem:zv:sampleMeanConvex}
+\lean{ProbabilityTheory.tendsto_mul_integral_mean_mul_rpow_mean_div_sub}
+\leanok
+\litsource{Zavatone-Veth, thesis, (J.174); no source found for this proof}
+Let $A>0$ have a finite fourth moment, $B$ a finite second moment, $p\ge0$, and suppose
+$\mathbb E\bar A_m^{-4p}<\infty$ for one $m\ge1$. Then
+\[n\Bigl(\frac{\mathbb E[\bar B\,\bar A_n^{-p}]}{\mathbb E\bar A_n^{-p}}-\mathbb EB\Bigr)\to
+  -\frac{p}{\mathbb EA}\operatorname{Cov}(A,B).\]
+With $p=m/2$ this is (J.174) with $y=0$.
+\end{theorem}
+\begin{proof}
+\leanok
+Replace the weight by $\max(k,\mathbb EA/2)^{-p}$, to which the expansion for a smooth weight
+applies. The two weights differ only when $\bar A_n\le\mathbb EA/2$, an event of exponentially small
+probability, and by Lemma~\ref{lem:zv:sampleMeanConvex}(i) the negative moments are bounded
+uniformly in $n\ge m$; Cauchy--Schwarz shows that the difference is $o(1/n)$.
+\end{proof}
+
+\begin{corollary}[(J.174) with $y=0$ under a small ball bound]
+\label{cor:zv:negativePowerSmallBall}
+\uses{thm:zv:negativePowerWeight}
+\lean{ProbabilityTheory.integrable_rpow_neg_mean_pi_of_measureReal_le,
+  ProbabilityTheory.tendsto_mul_integral_mean_mul_rpow_mean_div_sub_of_measureReal_le}
+\leanok
+\litsource{No source found}
+Suppose $A>0$ and $\mathbb P(A\le t)\le(t/x_0)^\beta$ for $0<t\le x_0$, with $x_0,\beta>0$. Then
+$\mathbb E\bar A_m^{-q}<\infty$ whenever $0<q<m\beta$, and the conclusion of
+Theorem~\ref{thm:zv:negativePowerWeight} holds for every $p>0$.
+\end{corollary}
+\begin{proof}
+\leanok
+If $\bar A_m\le t$ then every $A_i\le mt$, so $\mathbb P(\bar A_m\le t)\le(mt/x_0)^{m\beta}$.
+\end{proof}
+\begin{lemma}[Small ball bound for a squared Gaussian]
+\label{lem:zv:gaussianSquareSmallBall}
+\lean{ProbabilityTheory.measureReal_gaussianReal_sq_le_le_rpow}
+\leanok
+\litsource{Elementary; the density is bounded by its value at the mean}
+If $g\sim\mathcal N(0,v)$ with $v>0$ and $t\ge0$, then $\mathbb P(g^2\le t)\le(t/v)^{1/2}$.
+\end{lemma}
+\begin{proof}
+\leanok
+The density is at most $(2\pi v)^{-1/2}$ on $[-\sqrt t,\sqrt t]$, and $2/\pi\le1$.
+\end{proof}
+
+\begin{lemma}[Small balls in dimension $d$]
+\label{lem:zv:gaussianSumSqSmallBall}
+\uses{lem:zv:gaussianSquareSmallBall}
+\lean{MeasureTheory.measureReal_pi_setOf_sum_le_le_prod,
+  ProbabilityTheory.measureReal_pi_gaussianReal_sum_sq_le_le_prod}
+\leanok
+\litsource{Elementary}
+Under a product measure and for $f_i\ge0$,
+$\mathbb P(\sum_if_i(x_i)\le t)\le\prod_i\mathbb P(f_i(x_i)\le t)$. Hence for independent
+$g_i\sim\mathcal N(0,v_i)$ with $v_i>0$ and $t\ge0$,
+$\mathbb P(\sum_{i\le d}g_i^2\le t)\le\prod_i(t/v_i)^{1/2}$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:gaussianSquareSmallBall}
+The event is contained in the box $\{f_i(x_i)\le t\ \forall i\}$.
+\end{proof}
+So for a linear activation and a Gaussian input, $A=(w\cdot x)^2$ with $x\ne0$, the hypothesis of
+Corollary~\ref{cor:zv:negativePowerSmallBall} holds with $x_0=\lVert x\rVert^2$ and $\beta=1/2$,
+and (J.174) with $y=0$ holds with no further assumption.
+
+\begin{remark}
+The moment hypothesis is not automatic, and the thesis states none. If
+$\mathbb P(\varphi(z_a)=0)>0$, as for the ReLU, then $\bar A_n=0$ with positive probability at every
+width, the weight $\bar A_n^{-m/2}$ is infinite and the formula has no meaning as written.
+\textbf{Severity: a missing hypothesis.} \textbf{Fix:} assume a finite negative moment at some
+width.
+\end{remark}
 
 
 \begin{theorem}[The correction to the volume element; (J.161)--(J.162), (J.175)--(J.177)]
@@ -1989,9 +3005,10 @@ that metric is a Hessian metric.
 \label{rem:zv:errorCurvatureFactor}
 \textbf{Severity: quantitative only.} Curvature values, and any plot or numerical comparison of
 their size, are too large by the factor $3$. Signs, zeros, symmetry and the dependence on $x$ are
-unchanged, so the qualitative conclusions stand. The same factor appears in (16.15). The finite
-width formula (16.10) also has a prefactor $3$, but it was not rederived, so whether it is affected
-has not been checked.
+unchanged, so the qualitative conclusions stand. The same factor appears in (16.15), and in the
+finite width formula (16.10), whose prefactor should be $-1/n^3$
+(Theorem~\ref{thm:zv:shallowCurvature}); likewise (J.35)
+(Corollary~\ref{cor:zv:shallowCurvatureThree}).
 \textbf{Fix:} correct the sign of the quadratic Christoffel terms in (J.3) and multiply the derived
 formulas by $\tfrac13$.
 \end{remark}
@@ -1999,6 +3016,92 @@ formulas by $\tfrac13$.
 \begin{proof}
 \leanok
 Substitute in Theorem~\ref{thm:zv:radialCurvature}.
+\end{proof}
+
+\begin{theorem}[The Riemann tensor at finite width]
+\label{thm:zv:rankOneRiemann}
+\uses{thm:zv:hessianCurvature}
+\lean{TauCeti.Manifold.riemannOfJet_sum_vecMulVec}
+\leanok
+\litsource{No source found at this generality; the thesis (Appendix J.2) gives the shallow network
+case with the prefactor discussed in Remark~\ref{rem:zv:errorCurvatureFactor}}
+Let $g$ be a metric with $\partial_kg=\sum_mc_m(w_m)_k\,w_mw_m^\top$ and totally symmetric second
+derivatives, for instance $g=\sum_ma_mw_mw_m^\top$, and let $P_{mn}=w_m^\top g^{-1}w_n$. Then
+\[R_{ijk}{}^{l}=-\tfrac14\sum_{mn}c_mc_n\,P_{mn}\,(g^{-1}w_m)_l\,(w_n)_k
+  \big((w_m)_i(w_n)_j-(w_m)_j(w_n)_i\big).\]
+\end{theorem}
+\begin{proof}
+\leanok
+Insert $\partial_kg$ into the formula of Theorem~\ref{thm:zv:hessianCurvature}.
+\end{proof}
+
+\begin{theorem}[Curvature of a sum of rank one metrics]
+\label{thm:zv:rankOneCurvature}
+\uses{thm:zv:rankOneRiemann}
+\lean{TauCeti.Manifold.scalarCurvatureOfJet_sum_vecMulVec,
+  TauCeti.Manifold.det_sq_mul_scalarCurvatureOfJet_sum_vecMulVec}
+\leanok
+\litsource{No source found at this generality}
+Let $g$ be a symmetric matrix, such as $\sum_ma_mw_mw_m^\top$, with
+$\partial_kg=\sum_mc_m(w_m)_k\,w_mw_m^\top$ and totally symmetric second derivatives, and put
+$P_{mn}=w_m^\top g^{-1}w_n$. Then in every dimension
+\[
+  R=\tfrac14\sum_{mn}c_mc_n\,P_{mn}\big(P_{mn}^2-P_{mm}P_{nn}\big).
+\]
+For $g=\sum_ma_mw_mw_m^\top$ in two dimensions, with $\det g\neq0$ and $M_{mn}=w_{m1}w_{n2}-w_{m2}w_{n1}$,
+\[
+  (\det g)^2R=-\tfrac14\sum_{mnk}c_mc_na_k\,M_{mn}^2M_{mk}M_{nk}.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+Contract the Riemann tensor of Theorem~\ref{thm:zv:rankOneRiemann} twice, using $P_{mn}=P_{nm}$. In two
+dimensions $\det g\,P_{mn}=\sum_ka_kM_{mk}M_{nk}$ and
+$\det g\,(P_{mm}P_{nn}-P_{mn}^2)=M_{mn}^2$.
+\end{proof}
+
+\begin{theorem}[Curvature of a shallow network with two inputs; (16.10), corrected]
+\label{thm:zv:shallowCurvature}
+\uses{thm:zv:rankOneCurvature}
+\lean{TauCeti.det_sq_mul_coordinateScalarCurvature_shallowMetric}
+\leanok
+Let $g_{ij}(x)=\tfrac1n\sum_{m\le n}\varphi'(z_m)^2w_{mi}w_{mj}$ with $z_m=w_m\cdot x+b_m$,
+$x\in\mathbb R^2$, and $\varphi'$ twice differentiable. Where $\det g\neq0$,
+\[
+  (\det g)^2R=-\frac1{n^3}\sum_{mnk}M_{mn}^2M_{mk}M_{nk}\,\varphi'(z_k)^2\,
+    \varphi'(z_m)\varphi''(z_m)\,\varphi'(z_n)\varphi''(z_n).
+\]
+\textbf{Correction.} (16.10) and (J.34) have the prefactor $-3/n^3$
+(Remark~\ref{rem:zv:errorCurvatureFactor}). The Lean statement allows any real number in place of
+$1/n$ and any finite set of units.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Apply Theorem~\ref{thm:zv:rankOneCurvature} with $a_m=\varphi'(z_m)^2/n$ and
+$c_m=2\varphi'(z_m)\varphi''(z_m)/n$.
+\end{proof}
+
+\begin{corollary}[Three units; (J.35), corrected]
+\label{cor:zv:shallowCurvatureThree}
+\uses{thm:zv:shallowCurvature}
+\lean{TauCeti.det_sq_mul_coordinateScalarCurvature_shallowMetric_three}
+\leanok
+For $n=3$, writing $\varphi'_m=\varphi'(z_m)$ and $\varphi''_m=\varphi''(z_m)$,
+\[
+  (\det g)^2R=\frac2{27}\,M_{12}M_{23}M_{31}\,\varphi'_1\varphi'_2\varphi'_3\,
+  \big(M_{12}\varphi'_3\varphi''_1\varphi''_2+M_{23}\varphi'_1\varphi''_2\varphi''_3
+    +M_{31}\varphi'_2\varphi''_1\varphi''_3\big).
+\]
+\textbf{Correction.} (J.35) has $\tfrac29$, the factor $3$ of
+Remark~\ref{rem:zv:errorCurvatureFactor}; the bracket agrees.
+\end{corollary}
+
+\begin{proof}
+\leanok
+Expand the sum of Theorem~\ref{thm:zv:shallowCurvature}; the terms with a repeated unit in $M$
+vanish.
 \end{proof}
 
 \begin{theorem}[Monotonicity of the monomial curvature; (J.138)--(J.140)]
@@ -2810,11 +3913,60 @@ where $\int\frac{\xi^2}{\xi+\kappa}\le m_2/\kappa\to0$, and
 $\int\xi^2(\kappa/(\xi+\kappa))^n\to m_2$ by dominated convergence.
 \end{proof}
 
+\begin{theorem}[A remainder bound for the large width expansion]
+\label{thm:zv:largeLoadRemainder}
+\lean{abs_sub_add_div_le_of_ridgeless_selfConsistent}
+\leanok
+\uses{thm:zv:largeLoad}
+\litsource{The thesis posits a Laurent series for $\kappa$ (Appendix G.5); no source was found for
+this bound.}
+If moreover $m_3=\int\xi^3<\infty$, then at every load
+\[
+ \Bigl|\kappa-\alpha m_1+\frac{m_2}{m_1}\Bigr|\le\frac{\alpha\,m_3}{\kappa^2},
+\]
+so that the remainder after the first two terms is $O(1/\alpha)$.
+\end{theorem}
+\begin{proof}
+\leanok
+With $D=\int\frac{\xi^2}{\xi+\kappa}$ and $E=\int\frac{\xi^3}{\xi+\kappa}$ one has
+$\kappa/\alpha=m_1-D$ and $\kappa D=m_2-E$, hence
+\[
+ \kappa-\alpha m_1+\frac{m_2}{m_1}=-\frac{m_2D-m_1E}{m_1(m_1-D)}.
+\]
+Both $m_2D$ and $m_1E$ are nonnegative and at most $m_1m_3/\kappa$, using $D\le m_2/\kappa$,
+$E\le m_3/\kappa$ and $m_2^2\le m_1m_3$.
+\end{proof}
+
 The thesis assumes a Laurent series for $\kappa$ in $1/\alpha$ and solves order by order. The
 limits above need neither that ansatz nor moments beyond the second; an $\mathcal O(\alpha^{-1})$
 remainder would need a third moment. With $\mu_\ell=1-\alpha_\ell\int(\xi/(\xi+\kappa_\ell))^2$
 the last limit is $\alpha_\ell(1-\mu_\ell)\to m_2/m_1^2$, the coefficient of the width terms in
 (G.180).
+
+\begin{theorem}[(G.179) with a remainder]
+\label{thm:zv:largeLoadRate}
+\uses{thm:zv:largeLoad}
+\lean{abs_mul_integral_sq_sub_div_le_of_ridgeless_selfConsistent}
+\leanok
+\litsource{Zavatone-Veth, thesis, (G.179); no source found for this remainder}
+If moreover $m_3=\int\xi^3<\infty$ and $\alpha\int\frac{\xi}{\xi+\kappa}=1$, then
+\[\Big|\alpha\int\Big(\frac{\xi}{\xi+\kappa}\Big)^2-\frac{m_2}{m_1^2\,\alpha}\Big|
+  \le2\Big(m_3+\frac{m_2^2}{m_1}\Big)\frac{\alpha}{\kappa^3}.\]
+Since $\kappa\sim\alpha m_1$, the right side is $O(\alpha^{-2})$, so
+$\mu=1-m_2/(m_1^2\alpha)+O(\alpha^{-2})$.
+\end{theorem}
+\begin{proof}
+\leanok
+Let $e=\int\xi^2/(\xi+\kappa)\le m_2/\kappa$. Then
+\begin{align*}
+\kappa&=\alpha(m_1-e)&&\text{(the self-consistent equation)}\\
+\Big|\kappa^2\int\Big(\tfrac{\xi}{\xi+\kappa}\Big)^2-m_2\Big|&\le\frac{2m_3}{\kappa}
+  &&\Big(\xi^2-\tfrac{\kappa^2\xi^2}{(\xi+\kappa)^2}
+    =\tfrac{\xi^3(\xi+2\kappa)}{(\xi+\kappa)^2}\le\tfrac{2\xi^3}{\kappa}\Big)\\
+\Big|m_2-\frac{m_2}{m_1^2}(m_1-e)^2\Big|&\le\frac{2m_2^2}{m_1\kappa}&&(0\le e\le m_1),
+\end{align*}
+and multiply by $\alpha/\kappa^2$.
+\end{proof}
 
 \begin{remark}[Typo in (G.176): minor]
 \label{rem:zv:errorWidthFactor}

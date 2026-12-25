@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import TauCeti.Statistics.Nonparametric.GaussianSequence.SoftThreshold
 
 /-!
@@ -22,6 +23,15 @@ proximal gradient step `x ↦ softThreshold (η κ) (x + η g)`, for any step si
 @[expose] public section
 
 open TauCeti
+
+/-- A coordinate of the subgradient furnished by soft thresholding has magnitude at least `r ≤ 1`
+exactly when the input magnitude is at least `r * θ`. -/
+theorem le_abs_div_sub_softThreshold_iff {θ r : ℝ} (hθ : 0 < θ) (hr : r ≤ 1) (u : ℝ) :
+    r ≤ |(u - softThreshold θ u) / θ| ↔ r * θ ≤ |u| := by
+  rw [abs_div, abs_of_pos hθ, le_div_iff₀ hθ, sub_softThreshold_eq_max_min hθ.le,
+    abs_max_neg_min_eq_min_abs hθ.le, le_min_iff]
+  exact and_iff_right (by simpa using mul_le_mul_of_nonneg_right hr hθ.le)
+
 
 /-- **The subgradients of `κ |·|` are the fixed points of soft thresholding.** -/
 theorem forall_mul_abs_add_le_iff_eq_softThreshold {κ η g x : ℝ} (hκ : 0 ≤ κ) (hη : 0 < η) :

@@ -22,7 +22,6 @@ vector in the orthogonal complement of `e`.
   Gaussian vector in the direction `e` can be replaced by an independent standard Gaussian variable.
 * `ProbabilityTheory.stdGaussian_eq_map_prod_orthogonal`: the decomposition. It is the case of a
   line in `Submodule.map_add_prod_stdGaussian` of Tau Ceti.
-* `ProbabilityTheory.stdGaussian_map_neg`: the symmetry of the standard Gaussian measure.
 -/
 
 public section
@@ -34,10 +33,6 @@ namespace ProbabilityTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- The standard Gaussian measure is symmetric. -/
-theorem stdGaussian_map_neg : (stdGaussian E).map (fun x => -x) = stdGaussian E :=
-  stdGaussian_map (LinearIsometryEquiv.neg ℝ)
 
 /-- **The decomposition of a standard Gaussian vector** in the direction of a unit vector `e` and in
 the orthogonal complement of `e`. -/

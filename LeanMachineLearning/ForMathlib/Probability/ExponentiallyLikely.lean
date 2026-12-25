@@ -128,6 +128,15 @@ theorem eventually_asymptoticallyLikely_iff {p : (Σ i, Ω i) → Prop} :
     (∀ᶠ x in asymptoticallyLikely l P, p x) ↔ Tendsto (fun i => P i {ω | ¬p ⟨i, ω⟩}) l (𝓝 0) :=
   Iff.rfl
 
+/-- For finite measures, an event is asymptotically likely if and only if the real probability of
+its complement tends to zero. -/
+theorem eventually_asymptoticallyLikely_iff_measureReal [∀ i, IsFiniteMeasure (P i)]
+    {p : (Σ i, Ω i) → Prop} :
+    (∀ᶠ x in asymptoticallyLikely l P, p x) ↔
+      Tendsto (fun i => (P i).real {ω | ¬p ⟨i, ω⟩}) l (𝓝 0) :=
+  eventually_asymptoticallyLikely_iff.trans
+    (ENNReal.tendsto_toReal_zero_iff fun _ => measure_ne_top _ _).symm
+
 /-- Fewer indices give more exponentially likely events. -/
 theorem exponentiallyLikely_mono (h : l ≤ l') :
     exponentiallyLikely l n P ≤ exponentiallyLikely l' n P := by
@@ -291,6 +300,14 @@ theorem tendsto_exponentiallyLikely_atTop_iff {Ω : ℕ → Type*} [∀ N, Measu
         (P N).real {ω | ε ≤ dist (X N ω) c} ≤ K * Real.exp (-n N / K) := by
   simp only [Metric.tendsto_nhds, Filter.Eventually, mem_exponentiallyLikely_atTop_iff,
     mem_ofPred_eq, not_lt]
+
+/-- Convergence to a constant along asymptotically likely events, expressed using real distances
+and real masses on varying finite measure spaces. -/
+theorem tendsto_asymptoticallyLikely_iff_measureReal [∀ i, IsFiniteMeasure (P i)]
+    {E : Type*} [PseudoMetricSpace E] {X : ∀ i, Ω i → E} {c : E} :
+    Tendsto (fun x : Σ i, Ω i => X x.1 x.2) (asymptoticallyLikely l P) (𝓝 c) ↔
+      ∀ ε > 0, Tendsto (fun i => (P i).real {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) := by
+  simp only [Metric.tendsto_nhds, eventually_asymptoticallyLikely_iff_measureReal, not_lt]
 
 /-- On one space, convergence along the asymptotically likely events is convergence in measure. -/
 theorem tendsto_asymptoticallyLikely_iff_tendstoInMeasure {α : Type*} [MeasurableSpace α]

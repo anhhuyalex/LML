@@ -80,7 +80,7 @@ private lemma measurable_whitenedError {Ω : Type*} [MeasurableSpace Ω] {M : Ω
     Measurable.of_eval_matrix _ fun i j => measurable_const.add
       ((Measurable.matrix_mul (Measurable.matrix_transpose hMG) hMG).eval_matrix (i := i) (j := j))
   have hu := (Measurable.matrix_mulVec hG (Measurable.matrix_mulVec
-    (measurable_nonsing_inv.comp hreg)
+    (TauCeti.measurable_matrix_inv.comp hreg)
     (Measurable.matrix_mulVec (Measurable.matrix_transpose hMG)
       ((Measurable.matrix_mulVec hM (measurable_const (a := w))).add hξ)))).sub
     (measurable_const (a := w))

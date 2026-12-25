@@ -17,7 +17,7 @@ Later the same day came the interpolator theorem (step 9), the Hopfield free ene
 
 ## To-do list
 
-Order for what is left: step 16 first, because its hard part is done; then one structure for the hypotheses on the Hopfield patterns; then the larger Hopfield region (12c). Neither 16 nor 12c moved on 24 December, when the audits came first. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
+Order for what is left: step 16 first, because its hard part is done; then the first item of step 21, which is short; then the larger Hopfield region (12c). The clean-up that 12c waited for is done: one structure, `IsPivotSignArray`, now holds the hypotheses on the patterns. Neither 16 nor 12c moved on 24 December, when the audits came first. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
 
 ### Do first
 
@@ -79,7 +79,7 @@ For step 12c, the part about the equations is ready. The contraction, the existe
 
 **To do for the Hopfield part and the files it shares.**
 
-1. - [ ] Bundle the three hypotheses on the pattern array (column k₀ is one, the other entries are independent, and they are uniform signs) in one structure. They are repeated in 39 files of `Hopfield/`. Do this before step 12c, which will add more statements.
+1. - [x] Done 24 December (`IsPivotSignArray`, `Hopfield/PivotSignArray.lean`, in 118 statements). The item was: bundle the three hypotheses on the pattern array (column k₀ is one, the other entries are independent, and they are uniform signs) in one structure.
 2. - [ ] In `OverlapSecondMoments.lean` and `SmoothedTransfer.lean`, prove the bounds for two replicas and deduce the ones for one replica.
 3. - [ ] Partly done 24 December: both deductions are in the library. Left: move the general theorem to `BoundedTilted.lean` when that file is next changed, because 1,188 modules depend on it. The item was: move `hasDerivAt_integral_tilted_moving_of_ae_envelope` to `BoundedTilted.lean` and deduce it from `hasDerivAt_integral_tilted_moving_of_dominated`. The same theorem gives `hasDerivAt_integral_tilted_of_forall_exists_envelope`. Both deductions compile.
 4. - [ ] Give the energy on the path of step 16 a name. Its definition is repeated as a hypothesis in four files of `ShcherbinaTirozzi/`.
@@ -103,7 +103,8 @@ Third search, for the lemmas of audit round 18 and of the deep linear networks. 
 
 - [ ] `SpinGlasses.cosh_pow_le_exp_bound` should follow from the new `Real.cosh_pow_le_cosh_nat_mul`, since `cosh y ^ n ≤ cosh (n y)`. (`hopfield`)
 - [ ] `MeasureTheory.hasDerivAt_integral_inner_prod_self` is stated on `EuclideanSpace ℝ ι` with derivatives of the coordinates. The natural form is on a Hilbert space, with the derivative of the barycenter as the hypothesis. The coordinate form is then a corollary. (`sphere`)
-- [ ] `pi_gaussianReal_eq_map_sqrt_mul` (deep linear networks) and `ProbabilityTheory.map_toLp_pi_gaussianReal` say the same thing on `κ → ℝ` and on `EuclideanSpace ℝ κ`. Prove one from the other and keep both next to each other in `ForMathlib/`. (`chaos`)
+- [x] `pi_gaussianReal_eq_map_sqrt_mul` was Tau Ceti's `pi_gaussianReal_zero_eq_map_smul` and is deleted;
+  `ProbabilityTheory.map_toLp_pi_gaussianReal` is now derived from the Tau Ceti lemma.
 - [ ] `tendsto_prod_one_add_div_of_tendsto_sum_inv` is stated for numbers `c / n`. The general statement: if the largest `|a|` tends to `0`, the sums of `|a|` stay bounded and the sums of `a` tend to `r`, then `∏ (1 + a)` tends to `exp r`. Mathlib has no such statement for finite families that change with the index. (`chaos`)
 
 Checked and kept: `isProbabilityMeasure_ofReal_smul_add` (Mathlib's instance is for coefficients of the form `p` and `1 - p` in the unit interval, not for two real numbers).

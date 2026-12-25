@@ -194,7 +194,8 @@ This explicit bound proves the inequality for the second number if $\frac13\le a
   \lean{SpinGlasses.pairLogCosh_le_add,
         SpinGlasses.logMeanExp_pairLogCosh_self_le,
         SpinGlasses.logMeanExp_pairLogCosh_neg_le,
-        ProbabilityTheory.abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq,
+        ProbabilityTheory.abs_integral_comp_mul_comp_sub_le_mul_integral_fderiv_sq,
+        ProbabilityTheory.map_smul_add_smul_prod_stdGaussian,
         SpinGlasses.pairGuerraBound_zero_le,
         SpinGlasses.sub_le_integral_tanh_mul_tanh,
         SpinGlasses.pairGuerraBound_self_le,
@@ -203,6 +204,8 @@ This explicit bound proves the inequality for the second number if $\frac13\le a
   \uses{def:at:pair-bound, lem:at:cosh-step}
 \litsource{No source found for this form, which is quadratic in $\lambda$ and has an explicit gap. Compare Kusuoka and Nakajima, arXiv:2608.23413, proof of Proposition~2.5: (2.48) and (2.49) for (1), (2.53) for (2), and the strict inequality (2.54) for (3)}
 Let $w^2=a+cq$, $X=h+wG$, $q=\mathbb E\tanh^2X$ and $P=2\log2+2\,\mathbb E\log\cosh X+\frac c2(1-q)^2$. In the three cases below $m=\frac12$.
+The second inequality in (1) is proved for a Lipschitz function on a finite dimensional inner
+product space, with $\|Df\|^2$ in place of $(1-\tanh^2)^2$.
 \begin{enumerate}
 \item For $d=0$, $\mathcal B(v)\le P+\frac c2(v-u)^2+\frac{\lambda^2}2-\lambda\big(v-\mathbb E\tanh x\tanh y\big)$, and $\mathbb E\tanh x\tanh y\ge q-2s_2^2\,\mathbb E(1-\tanh^2X)^2$.
 \item For $u=q$, $e=1$, $v=q+d$, $\mathcal B(v)\le P+\frac9{16}\lambda^2-\lambda\big(v-\mathbb ET_{\sqrt{cd}}\tanh^2(X)\big)$.
@@ -211,7 +214,7 @@ Let $w^2=a+cq$, $X=h+wG$, $q=\mathbb E\tanh^2X$ and $P=2\log2+2\,\mathbb E\log\c
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Under the two-point law with the fields $x,y$, Hoeffding's inequality gives $L_\lambda(x,y)\le L_0(x,y)+\lambda\tanh x\tanh y+\frac{\lambda^2}2$. The second bound is a Gaussian interpolation between the covariances $a+cu$ and $a+cq$ of $x$ and $y$.
+(1) Under the two-point law with the fields $x,y$, Hoeffding's inequality gives $L_\lambda(x,y)\le L_0(x,y)+\lambda\tanh x\tanh y+\frac{\lambda^2}2$. The second bound holds since $x$ and $y$ both have the law of $X$, so that $\mathbb E\tanh x\tanh y=q-\frac12\mathbb E(\tanh x-\tanh y)^2$, and the Gaussian Poincar\'e inequality bounds the mean squared increment.
 
 (2) Apply Hoeffding's inequality for the two spins, and then once more for the Gaussian average in $\Lambda_{1/2}$. The tilted Gaussian law is that of $T_{\sqrt{cd}}$.
 

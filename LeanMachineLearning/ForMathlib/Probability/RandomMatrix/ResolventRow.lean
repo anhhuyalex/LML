@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
+public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.CavityResolvent
 public import Mathlib.Data.Finset.Sym
@@ -51,7 +51,7 @@ theorem measurable_resolvent_coord_apply {m E : Type*} [Fintype m] [DecidableEq 
     (f : m → m → E) (c : m → m → ℝ) (z : ℂ) (i j : m) :
     Measurable fun y : E → ℝ =>
       (Matrix.of (fun a b => ((c a b * y (f a b) : ℝ) : ℂ)) - z • 1)⁻¹ i j := by
-  refine (Matrix.measurable_nonsing_inv.comp
+  refine (TauCeti.measurable_matrix_inv.comp
     (Measurable.of_eval_matrix _ fun a b => ?_)).eval_matrix
   simp only [Matrix.sub_apply, Matrix.of_apply]
   fun_prop
@@ -111,7 +111,7 @@ private theorem integrable_norm_inv_schur_sub_inv {E : Type*} [MeasurableSpace E
       (B q.2 - z • 1)⁻¹ *ᵥ fun a => ((s a * q.1 a : ℝ) : ℂ))⁻¹ -
         (-z - ∑ a, (s a : ℂ) ^ 2 * (B q.2 - z • 1)⁻¹ a a)⁻¹‖) μ := by
   have hR (i j : ι) : Measurable fun q : (ι → ℝ) × E => (B q.2 - z • 1)⁻¹ i j := by
-    refine (Matrix.measurable_nonsing_inv.comp
+    refine (TauCeti.measurable_matrix_inv.comp
       (Measurable.of_eval_matrix _ fun a b => ?_)).eval_matrix
     simp only [Matrix.sub_apply]
     exact ((hBm a b).comp measurable_snd).sub measurable_const

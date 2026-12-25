@@ -158,6 +158,28 @@ theorem measureReal_fun_le_ge_one_sub_of_integral_le {α : Type*} [MeasurableSpa
     _ = 1 - μ.real {x | τ ≤ F x} := probReal_compl_eq_one_sub₀ hbad_meas
     _ ≥ 1 - δ := sub_le_sub_left hbad 1
 
+/-- **Markov's inequality for an empirical average.** If each of the maps `f i` has law `μ`, the
+average of a nonnegative `g` over them is at least `τ` with probability at most `E g / τ`. No
+independence is needed. -/
+theorem measureReal_le_average_comp_le {Ω α ι : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+    [Fintype ι] {P : Measure Ω} {μ : Measure α} {f : ι → Ω → α}
+    (hf : ∀ i, MeasurePreserving (f i) P μ) {g : α → ℝ} (hg : Integrable g μ) (hg0 : ∀ x, 0 ≤ g x)
+    {τ : ℝ} (hτ : 0 < τ) :
+    P.real {ω | τ ≤ (Fintype.card ι : ℝ)⁻¹ * ∑ i, g (f i ω)} ≤ (∫ x, g x ∂μ) / τ := by
+  have hterm (i : ι) : Integrable (fun ω => g (f i ω)) P :=
+    ((hf i).integrable_comp hg.aestronglyMeasurable).2 hg
+  have hint : Integrable (fun ω => (Fintype.card ι : ℝ)⁻¹ * ∑ i, g (f i ω)) P :=
+    (integrable_finsetSum _ fun i _ => hterm i).const_mul _
+  have hmean : ∫ ω, (Fintype.card ι : ℝ)⁻¹ * ∑ i, g (f i ω) ∂P ≤ ∫ x, g x ∂μ := by
+    rw [integral_const_mul, integral_finsetSum _ fun i _ => hterm i]
+    simp only [(hf _).integral_comp_of_aestronglyMeasurable hg.aestronglyMeasurable,
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc]
+    exact mul_le_of_le_one_left (integral_nonneg hg0)
+      (inv_mul_le_one_of_le₀ le_rfl (Nat.cast_nonneg _))
+  rw [le_div_iff₀' hτ]
+  exact (mul_meas_ge_le_integral_of_nonneg (.of_forall fun ω =>
+    mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => hg0 _)) hint τ).trans hmean
+
 /-- **Markov bound for an i.i.d. empirical average.** For a nonnegative observable `g` that is
 integrable under a probability law `μ`, the empirical average `n⁻¹ ∑ᵢ g (xᵢ)` over `n` independent
 samples is at most `τ` with probability at least `1 - δ`, as soon as `E g ≤ τ δ`. The threshold does
@@ -167,32 +189,17 @@ theorem measureReal_pi_average_le_ge_one_sub {α : Type*} [MeasurableSpace α] {
     (hint : Integrable g μ) (hnn : ∀ x, 0 ≤ g x) {τ δ : ℝ} (hτ : 0 < τ)
     (hv : ∫ x, g x ∂μ ≤ τ * δ) :
     (Measure.pi fun _ : Fin n => μ).real {x | (n : ℝ)⁻¹ * ∑ i : Fin n, g (x i) ≤ τ} ≥ 1 - δ := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · have hδ : 0 ≤ δ := nonneg_of_mul_nonneg_right ((integral_nonneg hnn).trans hv) hτ
-    have hset : {x : Fin 0 → α | ((0 : ℕ) : ℝ)⁻¹ * ∑ i : Fin 0, g (x i) ≤ τ} = Set.univ :=
-      Set.eq_univ_of_forall fun x => by simp [hτ.le]
-    rw [hset, probReal_univ]
-    linarith
-  have hmp : ∀ i : Fin n, MeasurePreserving (fun x : Fin n → α => x i)
-      (Measure.pi fun _ : Fin n => μ) μ := fun i => measurePreserving_eval (fun _ : Fin n => μ) i
-  have hterm : ∀ i : Fin n, Integrable (fun x : Fin n → α => g (x i))
-      (Measure.pi fun _ : Fin n => μ) := fun i =>
-    ((hmp i).integrable_comp hint.aestronglyMeasurable).2 hint
-  set F : (Fin n → α) → ℝ := fun x => (n : ℝ)⁻¹ * ∑ i : Fin n, g (x i) with hF
-  have hFint : Integrable F (Measure.pi fun _ : Fin n => μ) :=
-    Integrable.const_mul (integrable_finsetSum _ fun i _ => hterm i) _
-  have hFnn : ∀ x, 0 ≤ F x := fun x => by
-    have : 0 ≤ ∑ i : Fin n, g (x i) := Finset.sum_nonneg fun i _ => hnn _
-    positivity
-  have hFint_eq : ∫ x, F x ∂(Measure.pi fun _ : Fin n => μ) = ∫ x, g x ∂μ := by
-    rw [hF, integral_const_mul, integral_finsetSum _ fun i _ => hterm i]
-    simp only [(hmp _).integral_comp_of_aestronglyMeasurable hint.aestronglyMeasurable,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-    field_simp
-  exact measureReal_fun_le_ge_one_sub_of_integral_le _ hFint
-    (Filter.Eventually.of_forall hFnn) hτ (hFint_eq ▸ hv)
-
+  have hbad := measureReal_le_average_comp_le (P := Measure.pi fun _ : Fin n => μ)
+    (fun i => measurePreserving_eval (fun _ : Fin n => μ) i) hint hnn hτ
+  rw [Fintype.card_fin] at hbad
+  have huniv : (Set.univ : Set (Fin n → α)) ⊆ {x | (n : ℝ)⁻¹ * ∑ i, g (x i) ≤ τ} ∪
+      {x | τ ≤ (n : ℝ)⁻¹ * ∑ i, g (x i)} := fun x _ =>
+    le_total ((n : ℝ)⁻¹ * ∑ i, g (x i)) τ
+  have h := (measureReal_mono huniv (measure_ne_top (Measure.pi fun _ : Fin n => μ) _)).trans
+    (measureReal_union_le _ _)
+  rw [probReal_univ] at h
+  have hδ : (∫ x, g x ∂μ) / τ ≤ δ := (div_le_iff₀ hτ).2 (hv.trans_eq (mul_comm _ _))
+  linarith [hbad.trans hδ]
 
 end MeasureTheory
 

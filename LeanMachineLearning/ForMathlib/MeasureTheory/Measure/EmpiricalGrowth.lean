@@ -92,10 +92,11 @@ theorem tendstoWithGrowth_map_truncation [IsFiniteMeasure ν] (hν : Integrable 
       ν := by
   have h := tendstoWithGrowth_map (l := (atTop : Filter ℝ)) (w' := fun t : ℝ => t ^ 2)
     (φs := fun L t => max (-L) (min L t)) (φ := fun t => t) (K := 1) hν (fun t => sq_nonneg t)
-    (fun L => by fun_prop) continuous_id ?_
-    fun t => tendsto_nhds_of_eventually_eq (eventually_max_neg_min_left_eq_self t)
+    (fun L => by fun_prop) aemeasurable_id ?_
+    (.of_forall fun t => tendsto_nhds_of_eventually_eq (eventually_max_neg_min_left_eq_self t))
   · rwa [Measure.map_id'] at h
-  · filter_upwards [eventually_ge_atTop 0] with L hL t
+  · filter_upwards [eventually_ge_atTop 0] with L hL
+    refine .of_forall fun t => ?_
     linarith only [sq_le_sq.2 (TauCeti.abs_max_min_le_abs hL t)]
 
 /-- **The mean squared error of the truncation tends to zero.** -/

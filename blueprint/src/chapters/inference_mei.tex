@@ -376,6 +376,8 @@ where $r_a(\vartheta)=\mathbb E(\eta_a(\vartheta+Z)-\vartheta)^2$.
 \begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
   \lean{ProbabilityTheory.exists_forall_norm_csAmp_le,
         ProbabilityTheory.norm_csAmp_succ_sub_le,
+        ProbabilityTheory.exists_forall_norm_csAmp_le_of_norm_le,
+        ProbabilityTheory.exists_forall_norm_csAmp_sub_le,
         ProbabilityTheory.abs_average_observation_sub_le}
   \uses{thm:mei:cs-amp}
   \leanok
@@ -384,11 +386,52 @@ mean square. Let two families of denoisers be $\delta$-close in root mean square
 $|\eta_t-g_t|\le e$, and let $g_t'$ be within $e$ of $\eta_t'$ outside a set $T$ near which $\eta_t'$
 jumps. Then at time $t+1$ they differ by at most $C\,(\delta+e+\nu+(\delta/\tau)^2)$, where $\nu$
 bounds the proportion of coordinates of the effective observation of $g$ in $T$ and $\tau$ is the
-width of $T$.
+width of $T$. The two iterations may run on different data $y$, $y'$: if
+$\|y-y'\|/\sqrt n\le\varepsilon$, the bound for the residuals gains an additive $\varepsilon$, and the
+bound for the estimates is unchanged. Hence, for denoisers with bounded Lipschitz derivatives and data bounded in root
+mean square, the iterates at a given time depend continuously on the data in root mean square,
+uniformly in the dimensions.
 \end{lemma}
 \begin{proof}\leanok
 The two Onsager coefficients differ only through the coordinates in $T$, those at which the two
 observations are more than $\tau$ apart (at most $\|r-s\|^2/\tau^2$ of them), and the errors $e$.
+\end{proof}
+
+\begin{lemma}[State evolution is continuous in the laws]\label{lem:mei:cs-amp-truncation}
+  \lean{ProbabilityTheory.tendsto_csStateEvolution_map}
+  \uses{thm:mei:cs-amp}
+  \leanok
+\textbf{[not in the source].} Let the signal law $\mu$ have a finite second moment, let maps $X_i$
+with $|X_i(x)|\le|x|$ converge pointwise to the identity (for instance truncations), let the noise
+variances converge, and let the $\eta_t$ be Lipschitz. Then at each time the state evolution
+variances for the laws of $X_i$ converge to those for $\mu$.
+\end{lemma}
+\begin{proof}\leanok
+By induction on $t$ and dominated convergence, with a dominating function affine in $|x|$ and $|z|$.
+\end{proof}
+
+\begin{theorem}[State evolution with finite second moments]\label{thm:mei:cs-amp-moments}
+  \lean{ProbabilityTheory.tendsto_measureReal_csAmp_of_memLp,
+        MeasureTheory.measureReal_le_average_comp_le,
+        ProbabilityTheory.exists_tendsto_measureReal_csAmp_opNorm_gt,
+        ProbabilityTheory.norm_mulVec_le_of_l2_opNorm_le}
+  \uses{thm:mei:cs-amp, lem:mei:cs-amp-stability, lem:mei:cs-amp-truncation}
+  \leanok
+\textbf{[Bayati--Montanari, Theorem 2, for smooth denoisers].} In the setting of
+Theorem~\ref{thm:mei:cs-amp}, let the signal and noise laws have only finite second moments, let the
+$\eta_t$ have derivatives bounded by one constant and Lipschitz, and let $\psi$ be pseudo-Lipschitz in
+both variables:
+\[|\psi(p)-\psi(q)|\le L(1+\|p\|+\|q\|)\|p-q\|.\]
+Then the state evolution limit of Theorem~\ref{thm:mei:cs-amp} holds. The proof is by truncation and is
+not the one of the source. The source also allows Lipschitz denoisers, for which the unbounded case
+is not formalized here.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp, lem:mei:cs-amp-stability, lem:mei:cs-amp-truncation}
+Truncate the signal and noise at level $m$. By Markov's inequality, the truncation changes the data
+little in root mean square with high probability when $m$ is large, uniformly in the dimensions, and
+so changes the iterates little. State evolution for the truncated data then applies, and its limit
+converges as $m\to\infty$.
 \end{proof}
 
 \begin{theorem}[State evolution for Lipschitz denoisers]\label{thm:mei:cs-amp-lipschitz}
@@ -410,6 +453,33 @@ of coordinates near the jumps by the probability that $X+\tau_tZ$ is near them, 
 because $\tau_t>0$ and the jumps form a null set.
 \end{proof}
 
+\begin{theorem}[State evolution for empirical frequencies]\label{thm:mei:cs-amp-frequency}
+  \lean{ProbabilityTheory.tendsto_measureReal_csAmp_frequency_of_approximation,
+        MeasureTheory.tendsto_measureReal_of_null_frontier_of_tendsto_lipschitz_integral,
+        ProbabilityTheory.tendsto_asymptoticallyLikely_iff_measureReal}
+  \uses{thm:mei:cs-amp-lipschitz}
+  \leanok
+Under the hypotheses of Theorem~\ref{thm:mei:cs-amp-lipschitz} (bounded signal and noise,
+positive aspect ratio, and positive state evolution variances at the preceding times), let
+$T\subseteq\mathbb R^2$ be measurable and let its frontier have probability zero under the law
+$\nu_t$ of $(X+\tau_tZ,X)$, where $Z$ is an independent standard Gaussian. Then
+\[
+  \frac1d\sum_{j=1}^d\mathbf 1_T(u_j^t,x_{0,j})
+     \longrightarrow \nu_t(T)
+  \qquad\text{in probability}.
+\]
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-lipschitz}
+State evolution gives convergence in probability for every bounded Lipschitz test function.
+For a closed set, the thickened indicators are bounded Lipschitz functions approaching its
+indicator from above. This gives an eventual upper bound for its empirical mass in the filter of
+asymptotically likely events. Applying the upper bound to the closure of $T$ and the closure of its
+complement gives convergence of the empirical frequency because the frontier has zero mass.
+The general measure lemma applies to arbitrary filters of finite measures, with the convergence
+of their total masses following from the constant test function.
+\end{proof}
+
 \begin{theorem}[State evolution of the lasso iteration]\label{thm:mei:cs-amp-lasso}
   \lean{ProbabilityTheory.isAmpApproximation_softThreshold,
         ProbabilityTheory.tendsto_measureReal_csAmp_softThreshold,
@@ -425,6 +495,169 @@ $\eta_t'(x)=\mathbf 1_{|x|>\lambda_t}$, under the same positivity of the varianc
 Soft thresholding is the difference of two positive parts, and smoothing them gives the denoisers
 required by Theorem~\ref{thm:mei:cs-amp-lipschitz}, with jumps at $\pm\lambda_t$.
 \end{proof}
+
+\begin{theorem}[Frequency of nearly saturated lasso subgradients]
+  \label{thm:mei:cs-amp-saturated-frequency}
+  \lean{ProbabilityTheory.tendsto_measureReal_csAmp_abs_ge_frequency_of_approximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_saturated_frequency_softThreshold,
+        ProbabilityTheory.absolutelyContinuous_map_add_mul_prod_gaussianReal,
+        le_abs_div_sub_softThreshold_iff, abs_max_neg_min_eq_min_abs}
+  \uses{thm:mei:cs-amp-frequency, thm:mei:cs-amp-lasso}
+  \leanok
+In the setting of Theorem~\ref{thm:mei:cs-amp-lasso}, suppose the threshold at time $t$ is
+$\theta_t>0$ and the state evolution variances up to and including time $t$ are positive.
+Let $u_j^t$ be the effective observation and
+$v_j^t=(u_j^t-\eta_{\theta_t}(u_j^t))/\theta_t$ the corresponding subgradient.
+For any cutoff $r\le 1$,
+\[
+  \frac{1}{d}\#\{j:|v_j^t|\ge r\}
+  \longrightarrow \mathbb P\bigl(|X+\tau_t Z|\ge r\theta_t\bigr)
+  \qquad\text{in probability}.
+\]
+This is the fixed-time frequency step needed for the nearly saturated sets in the
+Bayati--Montanari lasso risk proof. The stability bound typically uses $r=1-\kappa$
+with $0<\kappa<1$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-frequency, thm:mei:cs-amp-lasso}
+The residual $u-\eta_\theta(u)$ is the projection of $u$ onto $[-\theta,\theta]$.
+Its magnitude is $\min(\theta,|u|)$, so the saturation event is precisely
+$|u|\ge r\theta$. The field $X+\tau_t Z$ is absolutely continuous since $\tau_t>0$,
+by the absolute continuity of convolution with nondegenerate Gaussian noise.
+Thus the frontier of this event has probability zero, and
+Theorem~\ref{thm:mei:cs-amp-frequency} applies.
+\end{proof}
+
+\begin{theorem}[Saturated fraction at large times]\label{thm:mei:saturated-large-time}
+  \lean{MeasureTheory.tendsto_measureReal_setOf_le_of_ae_tendsto,
+        ProbabilityTheory.tendsto_measureReal_abs_add_mul_ge,
+        ProbabilityTheory.tendsto_measureReal_saturated_stateEvolution}
+  \uses{thm:mei:cs-amp-saturated-frequency}
+  \leanok
+Let $\tau > 0$ solve the state evolution equation at the threshold $a\tau$, let the noise variance be
+positive, and let the thresholds be $\theta_t = a\tau_t$. Then for every $r$,
+\[
+  \mathbb P\big(|X + \tau_t Z| \ge r\theta_t\big) \longrightarrow
+  \mathbb P\big(|X + \tau Z| \ge r a\tau\big) \qquad (t \to \infty).
+\]
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-saturated-frequency}
+The state evolution gives $\tau_t \to \tau$. In general, if $f_i \to F$ and $g_i \to G$ almost
+everywhere and $F \ne G$ almost everywhere, then $\mu\{f_i \le g_i\} \to \mu\{F \le G\}$ for a
+finite measure $\mu$. Apply this with $f_t = r\theta_t$ and $g_t = |X + \tau_tZ|$; the law of
+$X + \tau Z$ has no atoms.
+\end{proof}
+
+\begin{lemma}[A perturbed contraction along a filter]\label{lem:mei:perturbed-contraction-filter}
+  \lean{Filter.eventually_eventually_lt_of_le_mul_add}
+  \leanok
+Let $d_n \ge 0$ be functions with $d_{n+1} \le q\,d_n + e_n$ on a set of a filter $F$ which may
+depend on $n$, where $0 \le q < 1$ and $e_n \to 0$, and let $d_0$ be bounded on a set of $F$. Then
+for every $\varepsilon > 0$ and every large $n$, $d_n < \varepsilon$ on a set of $F$. This lemma is
+not in the source texts.
+\end{lemma}
+\begin{proof}\leanok
+Induction bounds $d_n$ by the deterministic sequence $v_{n+1} = qv_n + e_n$, which tends to $0$.
+\end{proof}
+
+\begin{theorem}[The residual of the lasso iteration stops moving]
+  \label{thm:mei:residual-increment}
+  \lean{ProbabilityTheory.tendsto_onsager_softThreshold,
+        ProbabilityTheory.eventually_tendsto_measureReal_csAmp_residual_increment}
+  \uses{thm:mei:saturated-large-time, lem:mei:perturbed-contraction-filter}
+  \leanok
+\textbf{[Bayati--Montanari, \emph{The LASSO risk for Gaussian matrices}, Lemma 4.3].} Let
+$\tau > 0$ solve the state evolution equation at the threshold $a\tau$, let the noise variance be
+positive, let $\theta_t = a\tau_t$, and let $\alpha\,\mathbb P(a\tau \le |X + \tau Z|) < 1$. Then
+for every $\varepsilon > 0$ and every large $t$,
+\[
+  \mathbb P\Big(\tfrac1n \|z^{t+2} - z^{t+1}\|^2 \ge \varepsilon\Big) \longrightarrow 0
+  \qquad (n \to \infty).
+\]
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:saturated-large-time, lem:mei:perturbed-contraction-filter}
+The source reads this from state evolution on the side of the measurements. The proof here uses
+the recursion for the residual. With $c_t = \frac1n \sum_j \eta'_t(r^t_j)$, where $r^t$ is the
+effective observation,
+\begin{align*}
+  z^{t+2} - z^{t+1}
+    &= -A(x^{t+2} - x^{t+1}) + c_{t+1} z^{t+1} - c_t z^t
+      && \text{(definition of the residual)} \\
+    &= -A(x^{t+2} - x^{t+1}) + c_{t+1}(z^{t+1} - z^t) + (c_{t+1} - c_t) z^t.
+\end{align*}
+With probability tending to $1$, $\|A\|$ is bounded, and $c_t$ tends to
+$\alpha\,\mathbb P(\theta_t \le |X + \tau_t Z|)$, which tends to a limit below $1$. The same
+recursion for $z^{t+1}$ therefore bounds $\|z^t\|/\sqrt n$ uniformly in $t$. The increments of the
+estimates vanish, so the lemma on perturbed contractions applies.
+\end{proof}
+
+\begin{theorem}[The lasso solutions are close to the iterate]\label{thm:mei:lasso-iterate}
+  \lean{ProbabilityTheory.tendsto_measureReal_lasso_sub_csAmp,
+        ProbabilityTheory.exists_tendsto_measureReal_lasso_sub_csAmp_gaussian}
+  \leanok
+  \uses{thm:mei:lasso-amp, cor:mei:lasso-stability-rip, thm:mei:gaussian-rip,
+    thm:mei:saturated-large-time, thm:mei:residual-increment}
+  [Bayati--Montanari 2012, Theorem 1.8, in a regime of restricted isometry] In the setting of
+  Theorem~\ref{thm:mei:residual-increment}, let $b = \alpha\,\mathbb P(a\tau \le |X + \tau Z|) < 1$,
+  let $\lambda = a\tau(1 - b)$, and let $\delta < 1$, $\rho > b$ be such that the design has with
+  high probability the restricted isometry property of order $\lfloor\rho n\rfloor$ with constant
+  $\delta$. Then for every $\varepsilon > 0$ and every large $t$,
+  \[
+    \mathbb P\Big(\text{some lasso solution } \hat x \text{ has }
+      \tfrac1n\|\hat x - x^{t+2}\|^2 \ge \varepsilon\Big) \longrightarrow 0 .
+  \]
+  There is a universal $C$ such that the design hypothesis holds for Gaussian matrices as soon as
+  $b < \rho < \alpha$ and $C\rho\log(e\alpha/\rho) < 1$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  \uses{thm:mei:lasso-amp, cor:mei:lasso-stability-rip, thm:mei:gaussian-rip,
+    thm:mei:saturated-large-time, thm:mei:residual-increment}
+  Lower the saturation level to $(1-\kappa)a\tau$ so that the limiting fraction stays below
+  $\rho$. For large $t$, on events of probability tending to $1$: the increments of $x^t$ and
+  $z^t$ are small, $\lambda/\theta_t$ nearly matches the Onsager coefficient, the operator norm of
+  the design is bounded, $\|z^t\|/\sqrt n$ is bounded, and at most $\rho n - k$ coordinates are
+  nearly saturated, with $k$ of order $n$. Theorem~\ref{thm:mei:lasso-amp} with the restricted
+  isometry of order $\lfloor\rho n\rfloor$ then bounds $\|\hat x - x^{t+2}\|/\sqrt n$.
+\end{proof}
+
+\begin{theorem}[The risk of the lasso]\label{thm:mei:lasso-risk}
+  \lean{ProbabilityTheory.tendsto_measureReal_lasso_risk,
+        ProbabilityTheory.tendsto_integral_comp_softThreshold}
+  \leanok
+  \uses{thm:mei:lasso-iterate}
+  [Bayati--Montanari 2012, Theorem 1.5, in a regime of restricted isometry] In the setting of
+  Theorem~\ref{thm:mei:lasso-iterate}, let $\psi : \mathbb R^2 \to \mathbb R$ be measurable with
+  $|\psi(x, v)| \le C(1 + x^2)$ and $|\psi(x, v) - \psi(x', v)| \le L(1 + |x| + |x'|)|x - x'|$, and let
+  \[
+    E = \mathbb E\, \psi\big(\eta_{a\tau}(X + \tau Z), X\big).
+  \]
+  Then for every $\varepsilon > 0$,
+  \[
+    \mathbb P\Big(\text{some lasso solution } \hat x \text{ has }
+      \Big|\tfrac1p \sum_{j \le p} \psi(\hat x_j, x_j) - E\Big| \ge \varepsilon\Big) \longrightarrow 0 .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  \uses{thm:mei:lasso-iterate}
+  Fix a large time $t$. State evolution gives the average of $\psi$ over $x^{t+2}$ as
+  $E_{t+1} = \mathbb E\,\psi(\eta_{\theta_{t+1}}(X + \tau_{t+1} Z), X)$, and $E_{t+1} \to E$ by dominated
+  convergence. Theorem~\ref{thm:mei:lasso-iterate} makes $\hat x - x^{t+2}$ small in mean square,
+  and pseudo-Lipschitz averages of families close in mean square are close.
+\end{proof}
+
+\begin{remark}[Scope compared with Bayati--Montanari]\label{rem:mei:lasso-iterate}
+  \uses{thm:mei:lasso-iterate}
+  Theorem 1.8 of the source holds for every $\alpha$ and $\lambda$, because Lemmas 3.2--3.4 bound
+  the design from below on the saturated coordinates at every fraction. Here restricted isometry
+  replaces those lemmas, which limits the theorems to a small saturated fraction. The convergence
+  here is in probability; the source proves it almost surely.
+\end{remark}
 
 \begin{lemma}[A smoothing of the positive part]\label{lem:mei:smoothed-pos-part}
   \lean{Real.abs_smoothedPosPart_sub_max_le,
@@ -509,9 +742,41 @@ by stability of the iteration.
   not formalized.
 \end{remark}
 
+\begin{theorem}[Stability of penalized least squares]\label{thm:mei:penalized-stability}
+  \lean{norm_le_of_penalized_objective_le}
+  \leanok
+  Let $A : E \to F$ be a linear map from a normed space to an inner product space, $g : E \to
+  \mathbb R$ any penalty and $f(b) = \tfrac12\|y - Ab\|^2 + g(b)$. Let $\sigma \in \mathbb R$ and
+  $x, r, u \in E$ satisfy $f(x + r) \le f(x)$, $\sigma - \langle y - Ax, Ar\rangle \ge
+  -\varepsilon\|r\|$ and $g(x + r) - g(x) - \sigma \ge M\|u\|$ with $M > 0$. Assume
+  $\|Aw\| \le L\|w\|$ for all $w$ and $\|A(r - u)\| \ge c\|r - u\|$ with $c > 0$. If
+  $2(L + c)\,\varepsilon \le cM$, then $\|r\| \le 8\varepsilon/c^2$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Expanding the square, the convexity gap $D = g(x+r) - g(x) - \sigma$ satisfies
+  $D + \tfrac12\|Ar\|^2 \le \varepsilon\|r\|$. Hence $M\|u\| \le \varepsilon\|r\|$, so
+  $(L + c)\|u\| \le \tfrac c2\|r\|$, and $\|Ar\|^2 \le 2\varepsilon\|r\|$. Then
+  \begin{align*}
+    c\|r\| &\le c\|r - u\| + c\|u\| && \text{(triangle inequality)}\\
+    &\le \|Ar\| + (L + c)\|u\| && \text{(lower bound on } A \text{ at } r - u)\\
+    &\le \|Ar\| + \tfrac c2\|r\|,
+  \end{align*}
+  and $(c\|r\|/2)^2 \le 2\varepsilon\|r\|$.
+\end{proof}
+
+\begin{remark}
+  \leanok
+  Bayati and Montanari state this for the $\ell^1$ norm; no source was found for an arbitrary
+  penalty. The penalty enters only through the bound $D \ge M\|u\|$, so a group or nuclear norm
+  needs only its own version of this inequality.
+\end{remark}
+
 \begin{theorem}[Approximate solutions of the lasso]\label{thm:mei:lasso-stability}
   \lean{norm_le_of_lasso_objective_le}
   \leanok
+  \uses{thm:mei:penalized-stability}
   [after Bayati--Montanari 2012, Lemma 3.1] Let $f(b) = \tfrac12\|y - Ab\|^2 + \lambda\|b\|_1$ with
   $\lambda > 0$, let $v$ be a subgradient of $\|\cdot\|_1$ at $x$, and let $r$ satisfy
   $f(x + r) \le f(x)$ and $\langle \lambda v - A^\top(y - Ax), r\rangle \ge -\varepsilon\|r\|$.
@@ -525,23 +790,90 @@ by stability of the iteration.
 
 \begin{proof}
   \leanok
-  Put $S = \{i : |v_i| \ge 1 - \kappa\}$. Then
+  \uses{thm:mei:penalized-stability}
+  Apply Theorem~\ref{thm:mei:penalized-stability} with $g = \lambda\|\cdot\|_1$ and
+  $\sigma = \lambda\langle v, r\rangle$. Put $S = \{i : |v_i| \ge 1 - \kappa\}$. Each summand of
+  $D = \lambda\sum_i(|x_i + r_i| - |x_i| - v_i r_i)$ is nonnegative, and it is at least
+  $\lambda\kappa|r_i|$ for $i \notin S$, where $x_i = 0$. Let $T$ be the $k$ largest coordinates of
+  $r$ off $S$ and $u$ the restriction of $r$ to the complement of $S \cup T$. Stechkin's inequality
+  gives $\|u\| \le \|r_{S^c}\|_1/\sqrt k$, so $D \ge \lambda\kappa\sqrt k\,\|u\|$, and $r - u$ is
+  supported on $S \cup T$.
+\end{proof}
+
+\begin{corollary}[Designs with the restricted isometry property]\label{cor:mei:lasso-stability-rip}
+  \lean{norm_le_of_lasso_objective_le_of_hasRIP}
+  \leanok
+  \uses{thm:mei:lasso-stability}
+  In Theorem~\ref{thm:mei:lasso-stability}, suppose that $A$ has the restricted isometry property of
+  order $s$ with constant $\delta < 1$, and that $\#\{i : |v_i| \ge 1 - \kappa\} + k \le s$. Then one
+  may take $c = \sqrt{1-\delta}$, so that $\|r\| \le 8\varepsilon/(1-\delta)$.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  A vector supported on $\{i : |v_i| \ge 1-\kappa\}$ and $k$ further coordinates is $s$-sparse.
+\end{proof}
+
+\begin{remark}
+  \leanok
+  For a matrix with independent sub-Gaussian entries, Tau Ceti's \texttt{rip\_of\_subgaussian}
+  (Foucart--Rauhut, Theorem 9.2) gives the property for all $s$ with $s\log(ep/s) \lesssim n$ with
+  high probability. So when the fraction of nearly saturated coordinates is small enough, no
+  conditioning on the history of the algorithm is needed; this covers only part of the regime of
+  Bayati and Montanari, whose Lemmas 3.2--3.4 treat every fraction.
+\end{remark}
+
+\begin{theorem}[Restricted isometry of Gaussian matrices]\label{thm:mei:gaussian-rip}
+  \lean{ProbabilityTheory.exists_measureReal_not_hasRIP_gaussian,
+        ProbabilityTheory.exists_tendsto_measureReal_not_hasRIP_gaussian}
+  \leanok
+  [Foucart--Rauhut 2013, Theorem 9.2, through Tau Ceti] There are universal $C, c > 0$ such that
+  if $A$ is an $n \times p$ matrix with i.i.d.\ $N(0, 1/n)$ entries, $0 < \delta < 1$, $s \le p$ and
+  $C\delta^{-2} s \log(ep/s) \le n$, then $A$ fails to have the restricted isometry property of
+  order $s$ with constant $\delta$ with probability at most $2e^{-c\delta^2 n}$. Hence if
+  $p/n \to \alpha$, $0 < \rho < \alpha$ and $C\rho\log(e\alpha/\rho) < \delta^2$, the property of
+  order $\lfloor \rho n \rfloor$ holds with probability tending to $1$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  The first part is Tau Ceti's theorem for sub-Gaussian designs. For the second, $s \mapsto
+  s\log(ep/s)$ increases on $[0, p]$, so $s = \lfloor\rho n\rfloor$ satisfies the size condition
+  once $\rho n \log(ep/(\rho n))$ does.
+\end{proof}
+
+\begin{theorem}[One step of message passing nearly solves the lasso]\label{thm:mei:lasso-amp}
+  \lean{abs_lassoGradient_le_of_amp, norm_sub_le_of_amp_of_lasso_minimizer}
+  \leanok
+  \uses{thm:mei:lasso-stability}
+  [after the proof of Bayati--Montanari 2012, Theorem 1.8] Let $u - x' = A^\top z'$ and
+  $z = y - Ax + b z'$, let $\theta > 0$, $\lambda \ge 0$, and $\|Aw\| \le L\|w\|$ for all $w$. Then
+  for every $r$,
+  \[
+    \Big|\Big\langle \tfrac{\lambda}{\theta}(u - x) - A^\top(y - Ax),\, r\Big\rangle\Big|
+    \le \Big(\tfrac{\lambda}{\theta}\|x - x'\| + L\|z - z'\|
+      + \big|\tfrac{\lambda}{\theta} - (1 - b)\big| L \|z'\|\Big)\|r\|.
+  \]
+  If moreover $x = \eta_\theta(u)$ (soft thresholding), $\lambda > 0$, the bracket is at most
+  $\varepsilon$, the lower bound and the smallness of Theorem~\ref{thm:mei:lasso-stability} hold with
+  $v = (u - x)/\theta$, and $f(\hat x) \le f(x)$, then $\|\hat x - x\| \le 8\varepsilon/c^2$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  With $\mu = \lambda/\theta$,
   \begin{align*}
-    0 &\ge f(x + r) - f(x) && \text{(assumption)}\\
-    &= \lambda \sum_i \big(|x_i + r_i| - |x_i| - v_i r_i\big) + \tfrac12 \|Ar\|^2
-      + \langle \lambda v - A^\top(y - Ax), r\rangle && \text{(expanding the square)}.
+    \big\langle \mu(u - x) - A^\top(y - Ax), r\big\rangle
+    &= \mu\langle u - x', r\rangle - \mu\langle x - x', r\rangle - \langle z - bz', Ar\rangle
+      && (y - Ax = z - bz')\\
+    &= \mu\langle z', Ar\rangle - \mu\langle x - x', r\rangle - \langle z - bz', Ar\rangle
+      && (u - x' = A^\top z')\\
+    &= -\mu\langle x - x', r\rangle - \langle z - z', Ar\rangle
+      + \big(\mu - (1 - b)\big)\langle z', Ar\rangle && \text{(regroup)}.
   \end{align*}
-  Each summand is nonnegative, and it is at least $\kappa|r_i|$ for $i \notin S$, where $x_i = 0$.
-  Hence $\|Ar\|^2 \le 2\varepsilon\|r\|$ and $\lambda\kappa\|r_{S^c}\|_1 \le \varepsilon\|r\|$. Let
-  $T$ be the $k$ largest coordinates of $r$ off $S$ and $u$ the restriction of $r$ to the complement
-  of $S \cup T$. Stechkin's inequality gives $\|u\| \le \|r_{S^c}\|_1 / \sqrt k$, and $r - u$ is
-  supported on $S \cup T$, so
-  \begin{align*}
-    c\|r\| &\le c\|r - u\| + c\|u\| && \text{(triangle inequality)}\\
-    &\le \|Ar\| + (L + c)\|u\| && \text{(lower bound on } A \text{ at } r - u)\\
-    &\le \|Ar\| + \tfrac c2 \|r\| && \text{(smallness of } \varepsilon).
-  \end{align*}
-  Therefore $(c\|r\|/2)^2 \le \|Ar\|^2 \le 2\varepsilon\|r\|$.
+  Apply the Cauchy--Schwarz inequality to each term. For the second claim, $(u - x)/\theta$ is a
+  subgradient of $\|\cdot\|_1$ at $x = \eta_\theta(u)$; apply
+  Theorem~\ref{thm:mei:lasso-stability} with $r = \hat x - x$.
 \end{proof}
 
 \begin{remark}[Comparison with Lemma 3.1 of Bayati--Montanari]\label{rem:mei:lasso-stability}
@@ -608,11 +940,150 @@ by stability of the iteration.
   \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz}
   \leanok
 \textbf{[Mei, Lectures 20, 22].} State evolution for pseudo-Lipschitz test functions. Belief
-propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of ISTA
-and FISTA of Lecture~19 (Beck and Teboulle) are in current Tau Ceti, but not yet in the version
-used here. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
-exact statements of Lecture~24 which do not need the analysis of the two papers are below.
+propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of
+Lecture~19 are Theorem~\ref{thm:mei:accelerated-rates} for smooth objectives and
+Theorem~\ref{thm:mei:proximal-rates} for a smooth plus a nonsmooth convex term. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
+exact statements of Lecture~24 which do not need the analysis of the two papers are below, with the
+well-posedness of the equations in the Mei--Montanari formula
+(Theorem~\ref{thm:mei:rf-fixed-point}).
 \end{remark}
+
+\begin{theorem}[Rates of gradient descent and of FISTA]\label{thm:mei:accelerated-rates}
+  \lean{TauCeti.gradientDescent_convex_rate, TauCeti.fista_gradientStep_convex_rate,
+        TauCeti.fista_rate_of_descent}
+  \leanok
+\textbf{[Mei, Lecture 19; Nesterov 1983; A.~Beck and M.~Teboulle 2009, Theorem 4.4].} Let $f$ be
+convex and $K$-smooth on a Hilbert space, $0<\eta\le1/K$ and $k\ge1$. Gradient descent satisfies
+$f(x_k)-f(u)\le\|x_0-u\|^2/(2\eta k)$, and the accelerated method satisfies
+$f(x_k)-f(u)\le2\|x_0-u\|^2/(\eta(k+1)^2)$. The second rate holds for every step map $T$ with
+values in a set $S$ such that, for all $y$, all $x\in S$,
+\[
+  2\eta\,\big(F(Ty)-F(x)\big)\le\|y-x\|^2-\|Ty-x\|^2,
+\]
+with $F$ in place of $f$ and $u\in S$.
+\end{theorem}
+\begin{proof}\leanok
+These are Tau Ceti's theorems.
+\end{proof}
+
+\begin{theorem}[Rates of ISTA and of FISTA]\label{thm:mei:proximal-rates}
+  \lean{TauCeti.apply_iterate_sub_le_of_descent,
+        TauCeti.ClosedProperConvex.mul_prox_gradientStep_sub_le,
+        TauCeti.ClosedProperConvex.ista_convex_rate,
+        TauCeti.ClosedProperConvex.fista_convex_rate}
+  \leanok
+  \uses{thm:mei:accelerated-rates}
+\textbf{[Mei, Lecture 19; A.~Beck and M.~Teboulle 2009, Lemma 2.3, Theorems 3.1 and 4.4].} Let $f$
+be convex and $K$-smooth on a Hilbert space, $g$ closed proper convex, $F=f+g$,
+$0<\eta\le1/K$, $u$ a point with $g(u)<\infty$ and $k\ge1$. The proximal gradient step
+$T y=\mathrm{prox}_{\eta g}(y-\eta\nabla f(y))$ satisfies
+$2\eta\,(F(Ty)-F(x))\le\|y-x\|^2-\|Ty-x\|^2$ whenever $g(x)<\infty$. Hence ISTA, $x_k=T^kx_0$,
+satisfies $F(x_k)-F(u)\le\|x_0-u\|^2/(2\eta k)$, and FISTA satisfies
+$F(x_k)-F(u)\le2\|x_0-u\|^2/(\eta(k+1)^2)$.
+\end{theorem}
+\begin{proof}\leanok
+Add the proximal inequality, the smoothness upper bound of $f$ at $y$ and the convexity lower bound
+of $f$ at $y$. For ISTA, the inequality with $x=Ty$ shows that $F(x_k)$ is nonincreasing, and the
+inequalities with $x=u$ telescope. For FISTA, apply Theorem~\ref{thm:mei:accelerated-rates}.
+\end{proof}
+
+\begin{theorem}[The self-consistent equations of random features regression are well posed]\label{thm:mei:rf-fixed-point}
+  \lean{Complex.exists_forall_existsUnique_randomFeatures_fixedPoint}
+  \leanok
+\textbf{[Mei, Lecture 24; Mei--Montanari 2019, Definition 1 (ii), (iii)].} Let $\psi_1,\psi_2\ge0$
+and $\zeta\in\mathbb{R}$. There is $C$ such that for every $\xi$ with $\mathrm{Im}\,\xi>C$ there is
+exactly one pair $(\nu_1,\nu_2)$ in the closed upper half plane with $|\nu_k|\le\psi_k/\mathrm{Im}\,\xi$
+satisfying
+\[
+  \nu_1=\frac{\psi_1}{-\xi-\nu_2-\frac{\zeta^2\nu_2}{1-\zeta^2\nu_1\nu_2}},\qquad
+  \nu_2=\frac{\psi_2}{-\xi-\nu_1-\frac{\zeta^2\nu_1}{1-\zeta^2\nu_1\nu_2}}.
+\]
+\end{theorem}
+\begin{proof}\leanok
+Since $\mathrm{Im}\big(\nu_2/(1-\zeta^2\nu_1\nu_2)\big)$ has the sign of
+$\mathrm{Im}\,\nu_2+\zeta^2|\nu_2|^2\,\mathrm{Im}\,\nu_1\ge0$, both denominators have imaginary part at
+most $-\mathrm{Im}\,\xi$. So the set of admissible pairs is invariant. On it the map is a
+contraction of constant $1/2$ for $\mathrm{Im}\,\xi$ large; apply Banach's fixed point theorem.
+\end{proof}
+
+\begin{theorem}[The solution on the upper half plane]\label{thm:mei:rf-holomorphic}
+  \lean{Complex.exists_analytic_randomFeatures_fixedPoint}
+  \leanok
+  \uses{thm:mei:rf-fixed-point}
+\textbf{[Mei, Lecture 24; Mei--Montanari 2019, Definition 1].} There are functions $\nu_1,\nu_2$,
+holomorphic on $\{\mathrm{Im}\,\xi>0\}$, which satisfy the equations of
+Theorem~\ref{thm:mei:rf-fixed-point} there, with $\mathrm{Im}\,\nu_k\ge0$ and
+$|\nu_k|\le\psi_k/\mathrm{Im}\,\xi$, and for $\mathrm{Im}\,\xi$ large they are the only admissible
+solution. On the imaginary axis $\nu_1,\nu_2$ are purely imaginary, so that
+$\chi=\nu_1\nu_2$ in the risk formula is real.
+\end{theorem}
+\begin{proof}\leanok
+The iterates of the map from $(0,0)$ are holomorphic on the upper half plane, since
+$1-\zeta^2ab\ne0$ when $\mathrm{Im}\,b\ge0$ and $a$ is $0$ or $\mathrm{Im}\,a>0$. They are bounded by
+$\psi_k/\mathrm{Im}\,\xi$ and converge for $\mathrm{Im}\,\xi$ large, so by Vitali's theorem (Tau Ceti)
+they converge locally uniformly to a holomorphic limit. The equations, cleared of denominators,
+hold for $\mathrm{Im}\,\xi$ large and hence everywhere by the identity theorem; they exclude
+$1-\zeta^2\nu_1\nu_2=0$.
+\end{proof}
+
+\begin{theorem}[Concentration of the resolvent trace of a random Hermitian matrix]
+  \label{thm:mei:resolvent-concentration}
+  \lean{Matrix.rank_le_card_add_card_of_forall_eq_zero,
+        ProbabilityTheory.measureReal_norm_normalizedResolventTrace_sub_integral_ge_le_of_rank,
+        ProbabilityTheory.measureReal_norm_normalizedResolventTrace_kernel_sub_integral_ge_le,
+        ProbabilityTheory.ae_tendsto_normalizedResolventTrace_kernel_sub_integral}
+  \leanok
+\textbf{[Auxiliary; the bounded differences argument of Bai--Silverstein, Chapter 3. The lecture
+notes do not state it.]} Let $H(x)$ be a Hermitian $N\times N$ matrix depending measurably on
+independent inputs $x_1,\dots,x_n$ with arbitrary laws, such that changing $x_j$ alone changes $H$
+by rank at most $r_j$. Let $z\notin\mathbb R$ and $S=\frac1N\operatorname{Tr}(H-z)^{-1}$. Then
+\[\mathbb P\big(|S-\mathbb ES|\ge t\big)\le4\exp\Big(-\frac{t^2N^2(\operatorname{Im}z)^2}
+{2\sum_jr_j^2}\Big).\]
+If $n=N$ and $H_{ab}=h_{ab}(x_a,x_b)$, then $r_j\le2$ and the bound is
+$4e^{-t^2N(\operatorname{Im}z)^2/8}$; for matrices of growing size with
+$\sum_ke^{-cN_k}<\infty$ for all $c>0$, $S_k-\mathbb ES_k\to0$ almost surely. The linear pencil
+of random features regression has this form, the inputs being the random features and the data
+points.
+\end{theorem}
+\begin{proof}\leanok
+Changing $x_j$ moves $S$ by at most $r_j/(N|\operatorname{Im}z|)$ (the rank bound for resolvent
+traces, Tau Ceti); apply McDiarmid's inequality and, for the almost sure statement,
+Borel--Cantelli. A matrix that vanishes outside one row and one column has rank at most two.
+\end{proof}
+
+\begin{theorem}[The mean resolvent trace reduces to one entry per block]
+  \label{thm:mei:resolvent-exchangeable}
+  \lean{ProbabilityTheory.integral_inv_kernel_sub_apply_perm,
+        ProbabilityTheory.integral_normalizedResolventTrace_kernel_eq_sum_types}
+  \leanok
+\textbf{[Auxiliary; the symmetry step behind Mei--Montanari's self-consistent equations.]} Let
+$H_{ab}=h_{ab}(x_a,x_b)$ for independent inputs $x_a$ and $G=(H-z)^{-1}$. If a permutation $\sigma$
+preserves the laws of the inputs and $h_{\sigma a\sigma b}=h_{ab}$, then
+$\mathbb EG_{\sigma a\sigma a}=\mathbb EG_{aa}$. If $H$ is Hermitian, $\mathrm{Im}\,z\ne0$, and the
+law and the kernel depend only on the types $c(a)$ (with a separate function on the diagonal), then
+\[\mathbb E\,\frac1N\operatorname{Tr}G=\sum_t\frac{\#\{a:c(a)=t\}}N\,\mathbb EG_{a_ta_t},\]
+where $a_t$ is any index of type $t$. For the random features pencil the types are the two blocks.
+\end{theorem}
+\begin{proof}\leanok
+Relabelling the inputs by $\sigma$ preserves their joint law and conjugates $H$ by the permutation
+matrix, hence conjugates $G$. Apply this to the transposition of $a$ with $a_{c(a)}$.
+\end{proof}
+
+\begin{theorem}[Fluctuations of a quadratic form of nonlinear features]
+  \label{thm:mei:bilinear-variance}
+  \lean{ProbabilityTheory.variance_bilinear_self_comp_stdGaussian_le}
+  \leanok
+\textbf{[Auxiliary; from the Gaussian Poincar\'e inequality.]} Let $x$ be a standard Gaussian
+vector, $f$ a $K$-Lipschitz map into a normed space, and $B$ a continuous bilinear form. Then
+\[\operatorname{Var}B(f(x),f(x))\le4\|B\|^2K^2\,\mathbb E\|f(x)\|^2.\]
+Here $f(x)=\sigma(Wx)$ gives the features of the leave-one-out step, for Gaussian data; no
+differentiability of $\sigma$ is needed. Mei and Montanari take data on the sphere.
+\end{theorem}
+\begin{proof}\leanok
+On the ball of radius $r$ about $x$ the quadratic form is Lipschitz with constant
+$2\|B\|K(\|f(x)\|+Kr)$, so its derivative at $x$ has norm at most $2\|B\|K\|f(x)\|$. Apply the
+Gaussian Poincar\'e inequality.
+\end{proof}
 
 \begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
   \lean{Real.hasDerivAt_binEntropy_one_add_div_two,
@@ -663,11 +1134,115 @@ $-\tfrac\lambda2\sum_iY_{ii}(1-m_i^2)$, which depends on $m$; the identification
 diagonal of $Y$ vanishes. The severity is low.
 \end{remark}
 
+\begin{lemma}[Integrability of resolvent traces]\label{lem:mei:resolvent-trace-integrable}
+    \lean{AEMeasurable.normalizedResolventTrace,
+        AEMeasurable.integrable_normalizedResolventTrace}
+    \leanok
+    [Not stated in a source.] Let $H$ be an almost everywhere measurable family of $N \times N$
+    matrices and $z \in \mathbb{C}$. Then $\omega \mapsto N^{-1} \mathrm{tr}\,(H(\omega) - z)^{-1}$
+    is almost everywhere measurable. If moreover every $H(\omega)$ is Hermitian and
+    $\mathrm{Im}\, z \ne 0$, it is integrable against every finite measure.
+\end{lemma}
+\begin{proof}
+    \leanok
+    Matrix inversion is measurable, and the normalised trace of the resolvent has modulus at most
+    $1 / |\mathrm{Im}\, z|$.
+\end{proof}
+
+\begin{theorem}[Stability of the Pastur equation]\label{thm:mei:pastur-stability}
+  \lean{TauCeti.Probability.IsPasturSolution.mul_integral_sq_norm_resolvent_le,
+        TauCeti.Probability.IsPasturSolution.norm_sub_le,
+        TauCeti.Probability.IsPasturSolution.tendsto_of_tendsto,
+        MeasureTheory.norm_resolventTransform_sub_le_sqrt_integral,
+        MeasureTheory.tendsto_resolventTransform_of_finiteMeasure,
+        MeasureTheory.resolventTransform_empiricalFiniteMeasure}
+  \leanok
+\textbf{[No source for this form; auxiliary for Theorem~\ref{thm:mei:deformed-semicircle}].} Let
+$\nu$ be a finite measure on $\mathbb R$, $m_\nu(w)=\int(x-w)^{-1}\nu(dx)$, $\eta=\Im z>0$, and $p$
+the solution of $p=m_\nu(z+tp)$ in the upper half-plane (L.~Pastur 1972). Put
+$M=t\,\nu(\mathbb R)$ and $c=\big(M/(\eta^2+M)\big)^{1/2}<1$. Then
+$t\int|x-z-tp|^{-2}\nu(dx)\le c^2$. If $\Im s\ge0$ and $|s|\le\nu(\mathbb R)/\eta$, then
+\[
+  |s-p|\le\frac{1+c\,M/\eta^2}{1-c}\,\big|s-m_\nu(z+ts)\big|.
+\]
+The constant depends on $M$ and $\eta$ only. Consequently, if finite measures $\nu_k$ converge
+weakly to $\nu$, the solutions for $\nu_k$ converge to $p$.
+\end{theorem}
+\begin{proof}\leanok
+The imaginary part of the equation is $\Im p=(\eta+t\Im p)J$, $J=\int|x-z-tp|^{-2}\nu(dx)$, so
+$tJ=t\Im p/(\eta+t\Im p)$; then use $\Im p\le|p|\le\nu(\mathbb R)/\eta$. Let
+$e=|s-m_\nu(z+ts)|$. Then
+\[
+\begin{aligned}
+  |s-p|&\le e+|m_\nu(z+ts)-m_\nu(z+tp)| &&\text{triangle inequality, $p=m_\nu(z+tp)$}\\
+  &\le e+a\,c\,|s-p| &&\text{Cauchy--Schwarz, $a^2=t\int|x-z-ts|^{-2}\nu(dx)$.}
+\end{aligned}
+\]
+The identity $\Im m_\nu(w)=\Im w\int|x-w|^{-2}\nu(dx)$ gives $a^2\le1+te/\eta$, hence
+$a\le1+te/(2\eta)$. Finally $|s-p|\le2\nu(\mathbb R)/\eta$. For the limit: the solutions $p_k$ are
+bounded, and a limit point $q$ along an ultrafilter satisfies $q=m_\nu(z+tq)$, since $m_{\nu_k}$ is
+Lipschitz on $\{\Im w\ge\eta\}$ and converges pointwise. Uniqueness gives $q=p$.
+\end{proof}
+
+\begin{theorem}[The deformed semicircle law]\label{thm:mei:deformed-semicircle}
+  \lean{ProbabilityTheory.integral_norm_trace_resolvent_diagonal_add_sub_le,
+        ProbabilityTheory.integral_norm_trace_resolvent_diagonal_add_sub_pastur_le}
+  \leanok
+  \uses{thm:mei:pastur-stability}
+\textbf{[Mei, Lecture 24, ``free probability heuristics''; L.~Pastur 1972; Anderson--Guionnet--%
+Zeitouni, \S5.4].} Let $W=(x_{ij}/\sqrt N)$ be real symmetric with independent entries up to
+symmetry, not necessarily identically distributed: off the diagonal centred, of unit variance, with
+fourth moment at most $3+\kappa$; on the diagonal with second moment at most $\tau$. Let $D$ be
+diagonal with real entries $d_i$, $\eta=\Im z>0$ and $S=\operatorname{tr}(D+W-z)^{-1}/N$. Then,
+uniformly in $D$,
+\[
+  \mathbb E\Big|S-\frac1N\sum_i\frac1{d_i-z-S}\Big|\le\varepsilon_N,\qquad
+  \varepsilon_N=\eta^{-2}\Big(\sqrt{\tau/N}+\frac{\sqrt{(2+\kappa)/N}+1/N}{\eta}\Big),
+\]
+and $\mathbb E|S-p|\le C\varepsilon_N$, where $p$ solves the Pastur equation for the empirical
+measure $\mu_D$ of the $d_i$ and $C$ depends on $\eta$ only (Theorem~\ref{thm:mei:pastur-stability}
+with $t=\nu(\mathbb R)=1$).
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:mei:pastur-stability}
+For row $k$, write $D+W-z=W'-(z-d_k)$, where $W'=W+D-d_k$. The row $k$ of $W'$ is that of $W$,
+and the other diagonal entries of $W'$ have arbitrary laws, which the estimate of the diagonal
+resolvent entries allows. It gives $\mathbb E|G_{kk}-(d_k-z-S)^{-1}|\le\varepsilon_N$ for
+$G=(D+W-z)^{-1}$. Average over $k$, then apply Theorem~\ref{thm:mei:pastur-stability} with $t=1$.
+\end{proof}
+\begin{theorem}[Free convolution limit]\label{thm:mei:deformed-free-convolution}
+  \lean{ProbabilityTheory.tendsto_integral_norm_integral_eigenvalues_sub_freeConv}
+  \leanok
+  \uses{thm:mei:deformed-semicircle, thm:mei:pastur-stability}
+\textbf{[Mei, Lecture 24, ``free convolution of two distributions''; L.~Pastur 1972;
+Anderson--Guionnet--Zeitouni, \S5.4].} In the setting of
+Theorem~\ref{thm:mei:deformed-semicircle}, with $\kappa$, $\tau$ fixed and $N\to\infty$, suppose that
+the empirical measures of the diagonals of $D_N$ converge weakly to a compactly supported
+probability measure $\mu$. Then, for every bounded continuous $f$,
+\[
+  \mathbb E\Big|\int f\,d\mu_{D_N+W_N}-\int f\,d(\mu\boxplus\mathrm{sc})\Big|\to0,
+\]
+where $\mathrm{sc}$ is the standard semicircle law.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:mei:deformed-semicircle, thm:mei:pastur-stability}
+The transform $p$ of $\mu\boxplus\mathrm{sc}$ solves the Pastur equation for $\mu$ (Tau Ceti). The
+solutions $p_N$ for the empirical measures of the diagonals converge to $p$, and
+$\mathbb E|S_N-p_N|\le C\varepsilon_N$. Convergence of the Stieltjes transforms in $L^1$ gives
+convergence of the spectral measures.
+\end{proof}
+\begin{remark}[Comparison with the source]\label{rem:mei:deformed-semicircle}
+The slide states $\mathbb E S=\frac1N\sum_i(d_i-z-\mathbb ES)^{-1}+o(1)$ for Gaussian $W$, as a
+heuristic. The bounds above give it with a rate, for general entries. The case $D=0$ is Wigner's
+semicircle law, and the formalization of that case is now derived from this one.
+\end{remark}
+
 \begin{remark}[The rest of Lecture 24]\label{rem:mei:lecture24}
 The fixed point equation used for the determinant of the Hessian,
 $g(z)=\int(x-z-g(z))^{-1}\,\mu_D(dx)$, is the Pastur equation: Tau Ceti proves that it determines the
 free convolution of $\mu_D$ with a semicircle law
-(\texttt{isPasturSolution\_iff\_eq\_resolventTransform\_freeConv\_semicircleReal}). Not formalized:
+(\texttt{isPasturSolution\_iff\_eq\_resolventTransform\_freeConv\_semicircleReal}), and
+Theorem~\ref{thm:mei:deformed-free-convolution} shows that $D+W$ follows it. Not formalized:
 the Kac--Rice complexity computation behind the TAP theorem of Fan, Mei and Montanari, and the
 random features asymptotics of Mei and Montanari.
 \end{remark}

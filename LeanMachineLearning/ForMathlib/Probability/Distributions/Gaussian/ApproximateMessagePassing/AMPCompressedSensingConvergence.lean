@@ -574,6 +574,19 @@ theorem tendsto_integral_softThreshold_increment {μx : Measure ℝ} [IsProbabil
     simpa using ((hε0.pow 2).const_mul (1 + κ⁻¹)).mul_const M
   exact tendsto_zero_of_coupled_contraction (κ := κ) hα hP0 hcontr rfl hD0 hy0 hy1 hbound hδ0 herr
 
+/-- The covariances of the estimates at two successive times, as an explicit matrix. -/
+theorem of_csStateCovariance_succ_pair {μx : Measure ℝ} [IsProbabilityMeasure μx] {v α R : ℝ}
+    {η : ℕ → ℝ → ℝ} {L : ℕ → ℝ≥0} (hμx : ∀ᵐ x ∂μx, |x| ≤ R)
+    (hη : ∀ t, LipschitzWith (L t) (η t)) (hv : 0 ≤ v) (hα : 0 ≤ α) (t : ℕ) :
+    (Matrix.of fun a a' : Fin 2 =>
+        csStateCovariance μx v α η (![t + 1, t] a + 1) (![t + 1, t] a' + 1)) =
+      !![csStateEvolution μx v α η (t + 1), csStateCovariance μx v α η (t + 2) (t + 1);
+        csStateCovariance μx v α η (t + 2) (t + 1), csStateEvolution μx v α η t] := by
+  ext i j
+  fin_cases i <;> fin_cases j
+  exacts [csStateCovariance_self hμx hη hv hα (t + 1), rfl,
+    csStateCovariance_comm .., csStateCovariance_self hμx hη hv hα t]
+
 /-- **The lasso iteration stops moving** (Bayati and Montanari, Lemma 4.3). Under the hypotheses
 of `tendsto_integral_softThreshold_increment` with positive noise, for every `ε > 0` and every
 large enough time `t`, the probability that `d⁻¹ ‖x^(t+2) - x^(t+1)‖² ≥ ε` tends to `0` as the
@@ -606,19 +619,9 @@ theorem eventually_tendsto_measureReal_csAmp_increment {μx μw : Measure ℝ}
       (fun t => softThreshold (lam t)) u :=
     hw.trans_le (le_csStateEvolution μx _ hα.le _ u)
   have hη (t : ℕ) : LipschitzWith 1 (softThreshold (lam t)) := lipschitzWith_softThreshold (hlam t)
-  have hΓ : (Matrix.of fun a a' : Fin 2 => csStateCovariance μx (∫ x, x ^ 2 ∂μw) α
-      (fun t => softThreshold (lam t)) (![t + 1, t] a + 1) (![t + 1, t] a' + 1)) =
-      !![csStateEvolution μx (∫ x, x ^ 2 ∂μw) α (fun t => softThreshold (lam t)) (t + 1),
-        csStateCovariance μx (∫ x, x ^ 2 ∂μw) α (fun t => softThreshold (lam t)) (t + 2) (t + 1);
-        csStateCovariance μx (∫ x, x ^ 2 ∂μw) α (fun t => softThreshold (lam t)) (t + 2) (t + 1),
-        csStateEvolution μx (∫ x, x ^ 2 ∂μw) α (fun t => softThreshold (lam t)) t] := by
-    ext i j
-    fin_cases i <;> fin_cases j
-    exacts [csStateCovariance_self hμx hη hw.le hα.le (t + 1), rfl,
-      csStateCovariance_comm .., csStateCovariance_self hμx hη hw.le hα.le t]
   have key := tendsto_measureReal_csAmp_increment_softThreshold hα hn hmn hμx hμw hlam (t + 1) t
     (fun u _ => hpos u) (half_pos hε)
-  rw [hΓ] at key
+  rw [of_csStateCovariance_succ_pair hμx hη hw.le hα.le t] at key
   refine squeeze_zero (fun N => measureReal_nonneg) (fun N => measureReal_mono fun p hp => ?_) key
   rw [Set.mem_ofPred_eq] at hp ⊢
   refine le_trans ?_ (le_abs_self _)

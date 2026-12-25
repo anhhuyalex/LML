@@ -22,6 +22,7 @@ rarely visits.
 * `ProbabilityTheory.csAmp_bounds`: the bounds on the matrix and on the data.
 * `ProbabilityTheory.exists_forall_norm_csAmp_le`: the iterates are bounded.
 * `ProbabilityTheory.norm_csAmp_succ_sub_le`: one step of the comparison.
+* `ProbabilityTheory.exists_forall_norm_csAmp_sub_le`: continuity in the data.
 * `ProbabilityTheory.abs_average_observation_sub_le`: averages of pseudo-Lipschitz functions.
 
 ## References
@@ -229,6 +230,18 @@ private theorem norm_csAmp_le {A : Matrix ι κ ℝ} {y : ι → ℝ} {η η' : 
     · nlinarith [mul_le_mul_of_nonneg_right k3 hW]
     · nlinarith [mul_le_mul_of_nonneg_right hP1 hW]
 
+/-- A bound on the operator norm of a real matrix bounds the matrix and its transpose on
+vectors. -/
+theorem norm_mulVec_le_of_l2_opNorm_le [DecidableEq κ] {A : Matrix ι κ ℝ} {a : ℝ}
+    (hA : ‖A‖ ≤ a) :
+    (∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) ∧
+      ∀ v, ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖ := by
+  classical
+  refine ⟨fun v => (Matrix.l2_opNorm_mulVec A (WithLp.toLp 2 v)).trans (by gcongr), fun v => ?_⟩
+  refine (Matrix.l2_opNorm_mulVec Aᵀ (WithLp.toLp 2 v)).trans ?_
+  rw [← conjTranspose_eq_transpose_of_trivial, Matrix.l2_opNorm_conjTranspose]
+  gcongr
+
 /-- The bounds on the matrix and on the data used in the comparison. -/
 theorem csAmp_bounds {A : Matrix ι κ ℝ} [DecidableEq κ] {w : ι → ℝ} {x : κ → ℝ}
     {a c R : ℝ} (hn : 0 < Fintype.card ι) (hdn : (Fintype.card κ : ℝ) ≤ c * Fintype.card ι)
@@ -240,12 +253,7 @@ theorem csAmp_bounds {A : Matrix ι κ ℝ} [DecidableEq κ] {w : ι → ℝ} {x
   set n := Fintype.card ι with hn_def
   have hsn : (0 : ℝ) < √(n : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn)
   have ha : 0 ≤ a := (norm_nonneg _).trans hA
-  have h1 (v : κ → ℝ) : ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖ :=
-    (Matrix.l2_opNorm_mulVec A (WithLp.toLp 2 v)).trans (by gcongr)
-  have h2 (v : ι → ℝ) : ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖ := by
-    refine (Matrix.l2_opNorm_mulVec Aᵀ (WithLp.toLp 2 v)).trans ?_
-    rw [← conjTranspose_eq_transpose_of_trivial, Matrix.l2_opNorm_conjTranspose]
-    gcongr
+  obtain ⟨h1, h2⟩ := norm_mulVec_le_of_l2_opNorm_le hA
   have hx' : 𝐍[n, x] ≤ √c * R := by
     rw [div_le_iff₀ hsn]
     refine (norm_le_sqrt_card_mul hR hx).trans ?_
@@ -263,6 +271,34 @@ theorem csAmp_bounds {A : Matrix ι κ ℝ} [DecidableEq κ] {w : ι → ℝ} {x
   rw [mul_div_assoc]
   exact mul_le_mul_of_nonneg_left hx' ha
 
+/-- **The iteration stays bounded**, uniformly in the dimensions, when the matrix and its transpose
+are bounded, the data are bounded in root mean square and the number of unknowns per measurement is
+bounded. -/
+theorem exists_forall_norm_csAmp_le_of_norm_le {η η' : ℕ → ℝ → ℝ} {L : ℝ≥0}
+    (hη : ∀ t, LipschitzWith L (η t)) (hη' : ∀ t x, |η' t x| ≤ L) {a c Y : ℝ} (ha : 0 ≤ a)
+    (hc : 0 ≤ c) (hY : 0 ≤ Y) (t : ℕ) :
+    ∃ W : ℝ, 0 ≤ W ∧ ∀ (ι κ : Type*) [Fintype ι] [Fintype κ] (A : Matrix ι κ ℝ) (y : ι → ℝ),
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ c * Fintype.card ι →
+      (∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) →
+      (∀ v, ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) →
+      𝐍[Fintype.card ι, y] ≤ Y →
+      𝐍[Fintype.card ι, (csAmp A y η η' t).1] ≤ W ∧
+        𝐍[Fintype.card ι, (csAmp A y η η' t).2] ≤ W := by
+  set g₀ := ∑ s ∈ range t, |η s 0| with hg₀_def
+  have hg₀ : 0 ≤ g₀ := by positivity
+  set P := 1 + (a + 1) * (L * (a + 1) + √c * g₀) + c * L with hP
+  set w : ℕ → ℝ := fun s => (fun x => P * (x + 1))^[s] Y with hw_def
+  have hw (s : ℕ) : w (s + 1) = P * (w s + 1) := Function.iterate_succ_apply' _ _ _
+  have hw0 (s : ℕ) : 0 ≤ w s := by
+    induction s with
+    | zero => exact hY
+    | succ s ih => rw [hw]; positivity
+  refine ⟨w t, hw0 t, fun ι κ _ _ A y hn hdn h1 h2 hy => ?_⟩
+  obtain ⟨hx', hz', -⟩ := norm_csAmp_le (w := w) (η' := η') hn hdn ha hc hg₀ h1 h2 hy hη hη'
+    hP.ge rfl hw t fun s hs =>
+      single_le_sum (f := fun s => |η s 0|) (fun _ _ => abs_nonneg _) (mem_range.2 hs)
+  exact ⟨hx', hz'⟩
+
 /-- **The iteration stays bounded**, uniformly in the dimensions, when the operator norm of the
 matrix, the signal, the noise and the number of unknowns per measurement are bounded. -/
 theorem exists_forall_norm_csAmp_le {η η' : ℕ → ℝ → ℝ} {L : ℝ≥0}
@@ -274,22 +310,11 @@ theorem exists_forall_norm_csAmp_le {η η' : ℕ → ℝ → ℝ} {L : ℝ≥0}
       (∀ j, |x j| ≤ R) →
       𝐍[Fintype.card ι, (csAmp A (A *ᵥ x + w) η η' t).1] ≤ W ∧
         𝐍[Fintype.card ι, (csAmp A (A *ᵥ x + w) η η' t).2] ≤ W := by
-  set g₀ := ∑ s ∈ range t, |η s 0| with hg₀_def
-  have hg₀ : 0 ≤ g₀ := by positivity
-  set Y := a * (√c * R) + R with hY
-  set P := 1 + (a + 1) * (L * (a + 1) + √c * g₀) + c * L with hP
-  set w : ℕ → ℝ := fun s => (fun x => P * (x + 1))^[s] Y with hw_def
-  have hw (s : ℕ) : w (s + 1) = P * (w s + 1) := Function.iterate_succ_apply' _ _ _
-  have hw0 (s : ℕ) : 0 ≤ w s := by
-    induction s with
-    | zero => exact show 0 ≤ Y by positivity
-    | succ s ih => rw [hw]; positivity
-  refine ⟨w t, hw0 t, fun ι κ _ _ _ A v x hn hdn hA hv hx => ?_⟩
+  obtain ⟨W, hW0, hW⟩ := exists_forall_norm_csAmp_le_of_norm_le hη hη' ha hc
+    (show 0 ≤ a * (√c * R) + R by positivity) t
+  refine ⟨W, hW0, fun ι κ _ _ _ A v x hn hdn hA hv hx => ?_⟩
   obtain ⟨h1, h2, hy⟩ := csAmp_bounds hn hdn hc hR hA hv hx
-  obtain ⟨hx', hz', -⟩ := norm_csAmp_le (w := w) (η' := η') hn hdn ha hc hg₀ h1 h2 hy hη hη'
-    hP.ge rfl hw t fun s hs =>
-      single_le_sum (f := fun s => |η s 0|) (fun _ _ => abs_nonneg _) (mem_range.2 hs)
-  exact ⟨hx', hz'⟩
+  exact hW ι κ A _ hn hdn h1 h2 hy
 
 /-- The difference of the two Onsager coefficients. -/
 private theorem abs_onsager_sub_le {d f : ℝ → ℝ} {J K B : ℝ≥0} {a c e τ δ : ℝ} {T : Set ℝ}
@@ -334,29 +359,34 @@ private theorem abs_onsager_sub_le {d f : ℝ → ℝ} {J K B : ℝ≥0} {a c e 
   gcongr
 
 /-- The difference of two residuals. -/
-private theorem norm_csAmp_snd_succ_sub_le {A : Matrix ι κ ℝ} {y : ι → ℝ}
-    {η η' g g' : ℕ → ℝ → ℝ} {a X β γ δ W : ℝ} {t : ℕ} (ha : 0 ≤ a)
+private theorem norm_csAmp_snd_succ_sub_le {A : Matrix ι κ ℝ} {y y' : ι → ℝ}
+    {η η' g g' : ℕ → ℝ → ℝ} {a X β γ δ W ε : ℝ} {t : ℕ} (ha : 0 ≤ a)
     (hA : ∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖)
-    (hx : 𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).1 - (csAmp A y g g' (t + 1)).1] ≤ X)
+    (hx : 𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).1 - (csAmp A y' g g' (t + 1)).1] ≤ X)
     (hβ : |(Fintype.card ι : ℝ)⁻¹ * ∑ j, η' t (csAmpObservation A y η η' t j) -
-      (Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y g g' t j)| ≤ β)
-    (hγ : |(Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y g g' t j)| ≤ γ)
-    (hz : 𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y g g' t).2] ≤ δ)
-    (hW : 𝐍[Fintype.card ι, (csAmp A y η η' t).2] ≤ W) :
-    𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).2 - (csAmp A y g g' (t + 1)).2] ≤
-      a * X + β * W + γ * δ := by
+      (Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y' g g' t j)| ≤ β)
+    (hγ : |(Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y' g g' t j)| ≤ γ)
+    (hz : 𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y' g g' t).2] ≤ δ)
+    (hW : 𝐍[Fintype.card ι, (csAmp A y η η' t).2] ≤ W)
+    (hy : 𝐍[Fintype.card ι, y - y'] ≤ ε) :
+    𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).2 - (csAmp A y' g g' (t + 1)).2] ≤
+      a * X + β * W + γ * δ + ε := by
   set b := (Fintype.card ι : ℝ)⁻¹ * ∑ j, η' t (csAmpObservation A y η η' t j) with hb
-  set bg := (Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y g g' t j) with hbg
-  have e1 : (csAmp A y η η' (t + 1)).2 - (csAmp A y g g' (t + 1)).2 =
-      -(A *ᵥ ((csAmp A y η η' (t + 1)).1 - (csAmp A y g g' (t + 1)).1)) +
+  set bg := (Fintype.card ι : ℝ)⁻¹ * ∑ j, g' t (csAmpObservation A y' g g' t j) with hbg
+  have e1 : (csAmp A y η η' (t + 1)).2 - (csAmp A y' g g' (t + 1)).2 =
+      -(A *ᵥ ((csAmp A y η η' (t + 1)).1 - (csAmp A y' g g' (t + 1)).1)) +
         (b - bg) • (csAmp A y η η' t).2 +
-        bg • ((csAmp A y η η' t).2 - (csAmp A y g g' t).2) := by
+        bg • ((csAmp A y η η' t).2 - (csAmp A y' g g' t).2) + (y - y') := by
     rw [csAmp_succ_snd, csAmp_succ_snd, ← hb, ← hbg, mulVec_sub]
     module
   have hβ0 : 0 ≤ β := (abs_nonneg _).trans hβ
   have hγ0 : 0 ≤ γ := (abs_nonneg _).trans hγ
-  rw [e1, WithLp.toLp_add, WithLp.toLp_add, WithLp.toLp_neg, WithLp.toLp_smul, WithLp.toLp_smul]
-  refine (div_le_div_of_nonneg_right norm_add₃_le (Real.sqrt_nonneg _)).trans ?_
+  rw [e1, WithLp.toLp_add, WithLp.toLp_add, WithLp.toLp_add, WithLp.toLp_neg, WithLp.toLp_smul,
+    WithLp.toLp_smul]
+  refine (div_le_div_of_nonneg_right (norm_add_le_of_le norm_add₃_le le_rfl)
+    (Real.sqrt_nonneg _)).trans ?_
+  rw [add_div]
+  refine add_le_add ?_ hy
   rw [norm_neg, norm_smul, norm_smul, add_div, add_div, mul_div_assoc, mul_div_assoc,
     Real.norm_eq_abs, Real.norm_eq_abs]
   refine add_le_add (add_le_add ?_ (mul_le_mul hβ hW (by positivity) hβ0))
@@ -403,11 +433,11 @@ private theorem step_arithmetic {a c J K B L e δ ν q W X β : ℝ} (ha : 0 ≤
   have t3 : c * L * δ ≤ c * L * S := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   linarith
 
-/-- One step of the comparison of two iterations: if they are `δ`-close at time `t`, they are
-close at time `t + 1`, up to the approximation error `e`, the mass `ν` of the coordinates near a
-jump of `η'`, and `(δ / τ)²`. -/
-theorem norm_csAmp_succ_sub_le {A : Matrix ι κ ℝ} {y : ι → ℝ} {η η' g g' : ℕ → ℝ → ℝ}
-    {a c W e τ δ ν : ℝ} {L J K B : ℝ≥0} {T : Set ℝ} {t : ℕ} (hn : 0 < Fintype.card ι)
+/-- One step of the comparison of two iterations, run on data `y` and `y'`: if they are `δ`-close
+at time `t`, they are close at time `t + 1`, up to the approximation error `e`, the mass `ν` of the
+coordinates near a jump of `η'`, `(δ / τ)²` and, for the residual, the distance `ε` of the data. -/
+theorem norm_csAmp_succ_sub_le {A : Matrix ι κ ℝ} {y y' : ι → ℝ} {η η' g g' : ℕ → ℝ → ℝ}
+    {a c W e τ δ ν ε : ℝ} {L J K B : ℝ≥0} {T : Set ℝ} {t : ℕ} (hn : 0 < Fintype.card ι)
     (hdn : (Fintype.card κ : ℝ) ≤ c * Fintype.card ι) (ha : 0 ≤ a) (hc : 0 ≤ c) (he : 0 ≤ e)
     (hτ : 0 < τ) (hA : ∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖)
     (hAt : ∀ v, ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖)
@@ -416,32 +446,33 @@ theorem norm_csAmp_succ_sub_le {A : Matrix ι κ ℝ} {y : ι → ℝ} {η η' g
       J * (Set.indicator T 1 y + Set.indicator {z | τ ≤ |x - z|} 1 y))
     (hg' : ∀ x, x ∉ T → |g' t x - η' t x| ≤ e) (hB : ∀ x, |g' t x - η' t x| ≤ B)
     (hgL : ∀ x, |g' t x| ≤ L)
-    (hx : 𝐍[Fintype.card ι, (csAmp A y η η' t).1 - (csAmp A y g g' t).1] ≤ δ)
-    (hz : 𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y g g' t).2] ≤ δ)
+    (hx : 𝐍[Fintype.card ι, (csAmp A y η η' t).1 - (csAmp A y' g g' t).1] ≤ δ)
+    (hz : 𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y' g g' t).2] ≤ δ)
     (hW : 𝐍[Fintype.card ι, (csAmp A y η η' t).2] ≤ W)
-    (hν : (Fintype.card ι : ℝ)⁻¹ * ∑ j, Set.indicator T 1 (csAmpObservation A y g g' t j) ≤ ν) :
+    (hν : (Fintype.card ι : ℝ)⁻¹ * ∑ j, Set.indicator T 1 (csAmpObservation A y' g g' t j) ≤ ν)
+    (hy : 𝐍[Fintype.card ι, y - y'] ≤ ε) :
     let C := (a + 1) * (L * (a + 1) + √c) + c * L +
       W * (c + (J + B) + J * (a + 1) ^ 2 + K * √c * (a + 1))
-    𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).1 - (csAmp A y g g' (t + 1)).1] ≤
+    𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).1 - (csAmp A y' g g' (t + 1)).1] ≤
         C * (δ + e + ν + (δ / τ) ^ 2) ∧
-      𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).2 - (csAmp A y g g' (t + 1)).2] ≤
-        C * (δ + e + ν + (δ / τ) ^ 2) := by
+      𝐍[Fintype.card ι, (csAmp A y η η' (t + 1)).2 - (csAmp A y' g g' (t + 1)).2] ≤
+        C * (δ + e + ν + (δ / τ) ^ 2) + ε := by
   intro C
   set n := Fintype.card ι with hn_def
   have hsn : (0 : ℝ) < √(n : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn)
   set r := csAmpObservation A y η η' t with hr
-  set s := csAmpObservation A y g g' t with hs
+  set s := csAmpObservation A y' g g' t with hs
   have hδ : 0 ≤ δ := le_trans (by positivity) hx
   have hν0 : 0 ≤ ν := le_trans (mul_nonneg (by positivity)
     (sum_nonneg fun j _ => Set.indicator_nonneg (fun _ _ => by simp) _)) hν
   have hrs : 𝐍[n, r - s] ≤ (a + 1) * δ := by
-    have e1 : r - s = Aᵀ *ᵥ ((csAmp A y η η' t).2 - (csAmp A y g g' t).2) +
-        ((csAmp A y η η' t).1 - (csAmp A y g g' t).1) := by
+    have e1 : r - s = Aᵀ *ᵥ ((csAmp A y η η' t).2 - (csAmp A y' g g' t).2) +
+        ((csAmp A y η η' t).1 - (csAmp A y' g g' t).1) := by
       rw [hr, hs, csAmpObservation_def, csAmpObservation_def, mulVec_sub]
       abel
     rw [e1, add_mul, one_mul]
     exact norm_transpose_mulVec_add_le ha hAt hz hx
-  have hx' : 𝐍[n, (csAmp A y η η' (t + 1)).1 - (csAmp A y g g' (t + 1)).1] ≤
+  have hx' : 𝐍[n, (csAmp A y η η' (t + 1)).1 - (csAmp A y' g g' (t + 1)).1] ≤
       (L * (a + 1) + √c) * (δ + e) := by
     have h1 := norm_comp_sub_le (α := κ) hη he hg r s
     rw [csAmp_succ_fst, csAmp_succ_fst, ← hr, ← hs]
@@ -455,14 +486,56 @@ theorem norm_csAmp_succ_sub_le {A : Matrix ι κ ℝ} {y : ι → ℝ} {η η' g
       L * ((a + 1) * δ) + √c * e + (L * (a + 1) * e + √c * δ) by ring]
   have hbb := abs_onsager_sub_le hn hc hdn he hτ hd hg' hB hrs hν
   have hz' := norm_csAmp_snd_succ_sub_le ha hA hx' hbb
-    (abs_inv_card_mul_sum_le hn hdn hgL s) hz hW
+    (abs_inv_card_mul_sum_le hn hdn hgL s) hz hW hy
   have h := step_arithmetic (a := a) (c := c) (J := J) (K := K) (B := B) (L := L) (e := e) (δ := δ)
     (ν := ν) (q := (δ / τ) ^ 2) (W := W) ha hc J.coe_nonneg K.coe_nonneg B.coe_nonneg L.coe_nonneg
     he hδ hν0 (sq_nonneg _) (le_trans (by positivity) hW) le_rfl
     (le_of_eq (by rw [mul_div_assoc, mul_pow, mul_assoc (J : ℝ)] :
       c * e + (J + B) * ν + J * ((a + 1) * δ / τ) ^ 2 + K * √c * ((a + 1) * δ) =
         c * e + (J + B) * ν + J * (a + 1) ^ 2 * (δ / τ) ^ 2 + K * √c * ((a + 1) * δ)))
-  exact ⟨hx'.trans h.1, hz'.trans h.2⟩
+  exact ⟨hx'.trans h.1, hz'.trans (add_le_add_left h.2 ε)⟩
+
+/-- **The iteration depends continuously on the data**, uniformly in the dimensions: for denoisers
+with bounded Lipschitz derivatives, data which are close in root mean square give iterates which
+are close in root mean square at a given time. -/
+theorem exists_forall_norm_csAmp_sub_le {η η' : ℕ → ℝ → ℝ} {L : ℝ≥0} {M : ℕ → ℝ≥0}
+    (hη : ∀ t, LipschitzWith L (η t)) (hη' : ∀ t x, |η' t x| ≤ L)
+    (hη'' : ∀ t, LipschitzWith (M t) (η' t)) {a c Y : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) (hY : 0 ≤ Y)
+    (t : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ (ι κ : Type*) [Fintype ι] [Fintype κ] (A : Matrix ι κ ℝ) (y y' : ι → ℝ),
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ c * Fintype.card ι →
+      (∀ v, ‖WithLp.toLp 2 (A *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) →
+      (∀ v, ‖WithLp.toLp 2 (Aᵀ *ᵥ v)‖ ≤ a * ‖WithLp.toLp 2 v‖) →
+      𝐍[Fintype.card ι, y] ≤ Y → 𝐍[Fintype.card ι, y - y'] ≤ δ →
+      𝐍[Fintype.card ι, (csAmp A y η η' t).1 - (csAmp A y' η η' t).1] ≤ ε ∧
+        𝐍[Fintype.card ι, (csAmp A y η η' t).2 - (csAmp A y' η η' t).2] ≤ ε := by
+  induction t generalizing ε with
+  | zero =>
+    refine ⟨ε, hε, fun ι κ _ _ A y y' _ _ _ _ _ hyy => ?_⟩
+    simpa [csAmp_zero] using ⟨hε.le, hyy⟩
+  | succ t ih =>
+    obtain ⟨W, hW0, hW⟩ := exists_forall_norm_csAmp_le_of_norm_le hη hη' ha hc hY t
+    set C := (a + 1) * (L * (a + 1) + √c) + c * L +
+      W * (c + (0 + 0) + 0 * (a + 1) ^ 2 + M t * √c * (a + 1)) with hC
+    have hC0 : 0 ≤ C := by positivity
+    set r := min 1 (ε / (4 * (C + 1))) with hr
+    have hr0 : 0 < r := lt_min one_pos (by positivity)
+    have hCr : C * (r + r ^ 2) ≤ ε / 2 := by
+      have h1 : r ^ 2 ≤ r := by nlinarith [min_le_left 1 (ε / (4 * (C + 1)))]
+      have h2 : r * (4 * (C + 1)) ≤ ε := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
+      nlinarith [mul_le_mul_of_nonneg_left h1 hC0]
+    obtain ⟨δ, hδ, h⟩ := ih hr0
+    refine ⟨min δ (ε / 2), lt_min hδ (half_pos hε), fun ι κ _ _ A y y' hn hdn hA hAt hy hyy => ?_⟩
+    obtain ⟨hx, hz⟩ := h ι κ A y y' hn hdn hA hAt hy (hyy.trans (min_le_left _ _))
+    have hstep := norm_csAmp_succ_sub_le (A := A) (y := y) (y' := y') (η := η) (η' := η') (g := η)
+      (g' := η') (a := a) (c := c) (W := W) (e := 0) (τ := 1) (δ := r) (ν := 0)
+      (ε := min δ (ε / 2)) (L := L) (J := 0) (K := M t) (B := 0) (T := ∅) (t := t) hn hdn ha hc
+      le_rfl one_pos hA hAt (hη t) (by simp) (fun u v => by
+        simpa [Real.dist_eq] using (hη'' t).dist_le_mul u v) (by simp) (by simp) (hη' t) hx hz
+      (hW ι κ A y hn hdn hA hAt hy).2 (by simp) hyy
+    simp only [NNReal.coe_zero, add_zero, div_one] at hstep
+    have hm := min_le_right δ (ε / 2)
+    exact ⟨hstep.1.trans (by linarith), hstep.2.trans (by linarith)⟩
 
 /-- Averages of a pseudo-Lipschitz test function over two effective observations which are close
 in mean square are close. -/
@@ -477,9 +550,9 @@ theorem abs_average_observation_sub_le {ψ : ℝ × ℝ → ℝ} {Lψ : ℝ≥0}
   have hW : 0 ≤ W := le_trans (by positivity) hs
   have hδ : 0 ≤ δ := le_trans (by positivity) hrs
   have hmean (v : κ → ℝ) {b : ℝ} (hv : ‖WithLp.toLp 2 v‖ / √n ≤ b) :
-      (Fintype.card κ : ℝ)⁻¹ * ∑ j, ‖fun _ : Unit => v j‖ ^ 2 ≤ (q * b) ^ 2 := by
-    have h1 : ∑ j, ‖fun _ : Unit => v j‖ ^ 2 = ‖WithLp.toLp 2 v‖ ^ 2 := by
-      simp [EuclideanSpace.norm_sq_eq, pi_norm_const]
+      (Fintype.card κ : ℝ)⁻¹ * ∑ j, ‖v j‖ ^ 2 ≤ (q * b) ^ 2 := by
+    have h1 : ∑ j, ‖v j‖ ^ 2 = ‖WithLp.toLp 2 v‖ ^ 2 := by
+      simp [EuclideanSpace.norm_sq_eq]
     have h2 : ‖WithLp.toLp 2 v‖ ^ 2 / n ≤ b ^ 2 := by
       have h3 := pow_le_pow_left₀ (by positivity) hv 2
       rwa [div_pow, Real.sq_sqrt hn.le] at h3
@@ -487,12 +560,7 @@ theorem abs_average_observation_sub_le {ψ : ℝ × ℝ → ℝ} {Lψ : ℝ≥0}
     refine (mul_le_mul_of_nonneg_right hk (sq_nonneg _)).trans ?_
     rw [div_mul_eq_mul_div, mul_div_assoc]
     exact mul_le_mul_of_nonneg_left h2 (sq_nonneg _)
-  refine abs_average_sub_le_of_pseudoLipschitz (A := Unit) (ψ := fun p => ψ (p.1 (), p.2))
-    (L := Lψ) (fun a b v => ?_) (x := fun j _ => r j) (y := fun j _ => s j) x (sq_nonneg _)
-    (mul_nonneg hq hδ) hqδ (hmean s hs) (hmean (r - s) hrs)
-  have e1 (c : Unit → ℝ) : ‖c‖ = |c ()| := by
-    rw [show c = fun _ => c () from rfl, pi_norm_const, Real.norm_eq_abs]
-  rw [e1, e1, e1]
-  exact hψ _ _ _
+  exact abs_average_sub_le_of_pseudoLipschitz (ψ := ψ) (L := Lψ) hψ (x := r) (y := s) x
+    (sq_nonneg _) (mul_nonneg hq hδ) hqδ (hmean s hs) (hmean (r - s) hrs)
 
 end ProbabilityTheory
