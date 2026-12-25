@@ -2062,6 +2062,29 @@ Theorem~\ref{thm:zv:gramSmallest}; hence the cross term concentrates around
 $|c|^2\operatorname{tr}B^\top B$. Summing gives the factor $p/(p-S)$ on $|c|^2$.
 \end{proof}
 
+\begin{theorem}[First case of (12.23) in terms of the feature covariance]
+\label{thm:zv:lowRankResolvent}
+\lean{Matrix.smul_inv_frame_diagonal_add_smul_one,
+  LinearRegression.DoubleDescent.tendsto_measure_lowRankRisk_sub_resolvent}
+\leanok
+\uses{thm:zv:lowRankRisk}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, first case of (12.23). The
+basis-free form is not taken from a source.}
+In the setting of Theorem~\ref{thm:zv:lowRankRisk} put $K=MM^\top$, $T=K(K+\kappa)^{-1}$, with
+$\kappa>0$ solving $\operatorname{tr}T=p$, and $S=\operatorname{tr}T^2$. Then in probability the risk
+minus
+\[
+ \frac{p}{p-S}\,\bigl|\kappa(K+\kappa)^{-1}\theta\bigr|^2+\sigma^2\frac{S}{p-S}
+\]
+converges to $0$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:lowRankRisk}
+If $K=U\operatorname{diag}(s)U^\top$ with $U^\top U=1$, the push-through identity gives
+$\kappa(K+\kappa)^{-1}=1-U\operatorname{diag}(s/(s+\kappa))U^\top$.
+\end{proof}
+
 \begin{remark}[What is left of (12.23) and (12.25)]
 Theorem~\ref{thm:zv:lowRankRisk} applies at every depth $L$, since conditionally on the layers the
 features are linear: $M$ is their product. What remains for the first case of (12.23) at $L\ge2$ is

@@ -6,6 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjectorRow
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
@@ -852,5 +853,96 @@ theorem tendsto_measure_lowRankRisk_sub_equivalent {p n m r : ℕ → ℕ} {ρ h
     (Eventually.of_forall fun _ => zero_le) (hlt.mono fun k hk => ?_)
   exact measure_lowRankRisk_le (hp0 k) hk σ_sq hs0 hC (U k) (hU k) (s k) (hs k) (M k) (hM k)
     (θ k) (hθ k) (hκ0 k) (hκ k) hε (a k) (u k) rfl rfl
+
+/-- For `K = U diag(s) Uᵀ` with `Uᵀ U = 1`, `s > 0` and `T = K (K + κ)⁻¹`: the traces of `T` and
+`T²` and the squared norm of `κ (K + κ)⁻¹ θ` in terms of `s` and `a = Uᵀ θ`. -/
+private lemma lowRank_resolvent_statistics {n r : ℕ} {U : Matrix (Fin n) (Fin r) ℝ}
+    (hU : Uᵀ * U = 1) {s : Fin r → ℝ} (hs : ∀ i, 0 < s i) {κ : ℝ} (hκ : 0 < κ)
+    {K : Matrix (Fin n) (Fin n) ℝ} (hK : K = U * diagonal s * Uᵀ) (θ : Fin n → ℝ) :
+    (K * (K + κ • 1)⁻¹).trace = ∑ i, s i / (s i + κ) ∧
+      (K * (K + κ • 1)⁻¹ * (K * (K + κ • 1)⁻¹)).trace = 𝐒[s, κ] ∧
+      (κ • ((K + κ • 1)⁻¹ *ᵥ θ)) ⬝ᵥ (κ • ((K + κ • 1)⁻¹ *ᵥ θ)) =
+        κ ^ 2 * (∑ i, (Uᵀ *ᵥ θ) i ^ 2 / (s i + κ) ^ 2) +
+          (θ ⬝ᵥ θ - (Uᵀ *ᵥ θ) ⬝ᵥ (Uᵀ *ᵥ θ)) := by
+  have hsc (i : Fin r) : s i + κ ≠ 0 := (add_pos (hs i) hκ).ne'
+  set f : Fin r → ℝ := fun i => s i / (s i + κ) with hf
+  have hres : κ • (K + κ • 1)⁻¹ = 1 - U * diagonal f * Uᵀ := by
+    rw [hK]
+    exact smul_inv_frame_diagonal_add_smul_one hU s hκ.ne' hsc
+  have hUU (d e : Fin r → ℝ) : U * diagonal d * Uᵀ * (U * diagonal e * Uᵀ) =
+      U * diagonal (fun i => d i * e i) * Uᵀ := by
+    rw [← diagonal_mul_diagonal]
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc Uᵀ U, hU, Matrix.one_mul]
+  have htr (d : Fin r → ℝ) : (U * diagonal d * Uᵀ).trace = ∑ i, d i := by
+    rw [trace_mul_cycle, hU, Matrix.one_mul, trace_diagonal]
+  have hT : K * (K + κ • 1)⁻¹ = U * diagonal f * Uᵀ := by
+    have h : K * (κ • (K + κ • 1)⁻¹) = κ • (U * diagonal f * Uᵀ) := by
+      rw [hres, hK, Matrix.mul_sub]
+      rw [Matrix.mul_one, hUU, sub_eq_iff_eq_add]
+      rw [← Matrix.smul_mul, ← Matrix.mul_smul, ← diagonal_smul]
+      rw [← Matrix.add_mul, ← Matrix.mul_add, diagonal_add]
+      congr 3
+      funext i
+      simp only [hf, Pi.smul_apply, smul_eq_mul]
+      field_simp [hsc i]
+      ring
+    rw [Matrix.mul_smul] at h
+    exact smul_right_injective _ hκ.ne' h
+  refine ⟨by rw [hT, htr], ?_, ?_⟩
+  · rw [hT, hUU, htr]
+    exact Finset.sum_congr rfl fun i _ => by simp only [hf, div_mul_div_comm, sq]
+  set a := Uᵀ *ᵥ θ with ha
+  have hv : κ • ((K + κ • 1)⁻¹ *ᵥ θ) = θ - U *ᵥ (fun i => f i * a i) := by
+    rw [← smul_mulVec, hres, sub_mulVec, one_mulVec]
+    rw [← mulVec_mulVec, ← mulVec_mulVec, ← ha]
+    congr 2
+    funext i
+    rw [mulVec_diagonal]
+  have hdot (x : Fin r → ℝ) : θ ⬝ᵥ (U *ᵥ x) = a ⬝ᵥ x := by
+    rw [dotProduct_mulVec, ha, mulVec_transpose]
+  have hiso (x y : Fin r → ℝ) : (U *ᵥ x) ⬝ᵥ (U *ᵥ y) = x ⬝ᵥ y := by
+    rw [dotProduct_mulVec, vecMul_mulVec, hU, vecMul_one]
+  rw [hv, sub_dotProduct, dotProduct_sub, dotProduct_sub]
+  rw [hiso, dotProduct_comm (U *ᵥ _) θ, hdot]
+  have hsum : κ ^ 2 * (∑ i, a i ^ 2 / (s i + κ) ^ 2) =
+      a ⬝ᵥ a - 2 * (a ⬝ᵥ fun i => f i * a i) + (fun i => f i * a i) ⬝ᵥ fun i => f i * a i := by
+    simp only [dotProduct, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [hf]
+    field_simp [hsc i]
+    ring
+  rw [hsum]
+  ring
+
+/-- **The first case of (12.23) in terms of the feature covariance.** With `K = M Mᵀ` of rank `r`,
+nonzero spectrum in `[s₀, s₁]`, `κ > 0` solving `tr T = p` for `T = K (K + κ)⁻¹`, and `S = tr T²`,
+the risk minus `p / (p - S) · |κ (K + κ)⁻¹ θ|² + σ² S / (p - S)` tends to zero in probability.
+The frame `U` and the spectrum `s` enter the hypotheses only. -/
+theorem tendsto_measure_lowRankRisk_sub_resolvent {p n m r : ℕ → ℕ} {ρ h s0 s1 : ℝ} (σ_sq : ℝ)
+    (hρ1 : ρ < 1) (hp0 : ∀ k, 0 < p k) (hr : Tendsto r atTop atTop)
+    (hratio : Tendsto (fun k => (p k : ℝ) / (r k : ℝ)) atTop (𝓝 ρ)) (hs0 : 0 < s0)
+    (M : ∀ k, Matrix (Fin (n k)) (Fin (m k)) ℝ)
+    (hM : ∀ k, ∃ (U : Matrix (Fin (n k)) (Fin (r k)) ℝ) (s : Fin (r k) → ℝ), Uᵀ * U = 1 ∧
+      (∀ i, s i ∈ Set.Icc s0 s1) ∧ M k * (M k)ᵀ = U * diagonal s * Uᵀ)
+    (θ : ∀ k, Fin (n k) → ℝ) (hθ : ∀ k, θ k ⬝ᵥ θ k ≤ h) (κ : ℕ → ℝ) (hκ0 : ∀ k, 0 < κ k)
+    (hκ : ∀ k, (M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹).trace = (p k : ℝ)) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun k => γ[p k, n k] {Z | ε ≤
+      |conditionalRisk σ_sq (θ k) (Matrix.of Z) (M k) -
+        ((p k : ℝ) / (p k - (M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹ *
+              (M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹)).trace) *
+            ((κ k • ((M k * (M k)ᵀ + κ k • 1)⁻¹ *ᵥ θ k)) ⬝ᵥ
+              (κ k • ((M k * (M k)ᵀ + κ k • 1)⁻¹ *ᵥ θ k))) +
+          σ_sq * ((M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹ *
+              (M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹)).trace /
+            (p k - (M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹ *
+              (M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹)).trace)))|}) atTop (𝓝 0) := by
+  choose U s hU hs hUs using hM
+  have hstat (k : ℕ) := lowRank_resolvent_statistics (hU k)
+    (fun i => hs0.trans_le (hs k i).1) (hκ0 k) (hUs k) (θ k)
+  have h := tendsto_measure_lowRankRisk_sub_equivalent σ_sq hρ1 hp0 hr hratio hs0 U hU s hs M hUs
+    θ hθ κ hκ0 (fun k => (hstat k).1.symm.trans (hκ k)) hε
+  refine h.congr fun k => ?_
+  rw [(hstat k).2.1, (hstat k).2.2]
 
 end LinearRegression.DoubleDescent

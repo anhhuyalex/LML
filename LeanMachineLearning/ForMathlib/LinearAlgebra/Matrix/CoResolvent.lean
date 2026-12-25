@@ -20,6 +20,7 @@ follow.
 ## Main results
 
 * `Matrix.inv_mul_sub_smul_one`: the resolvent of `U V`.
+* `Matrix.smul_inv_frame_diagonal_add_smul_one`: the resolvent of `U diag(s) Uᵀ`, `Uᵀ U = 1`.
 * `Matrix.inv_mul_sub_smul_one_mul`: the push-through identity.
 * `Matrix.trace_inv_mul_sub_smul_one`, `Matrix.trace_inv_mul_sub_smul_one_sq`: the traces.
 * `Matrix.mul_inv_mul_sub_smul_one_mul`, `Matrix.mul_inv_mul_sub_smul_one_sq_mul`: the Woodbury
@@ -149,5 +150,32 @@ theorem inv_transpose_mul_self_add_mul_transpose_of_svd {r : Type*} [Fintype r] 
       Matrix.mul_assoc]
     rw [← Matrix.mul_assoc Vᵀ V, hV, Matrix.one_mul]
   exact (congrArg _ hX.symm).trans (nonsing_inv_mul_cancel_left _ _ hdet)
+
+/-- **The resolvent of a matrix of low rank:** for `Uᵀ U = 1`,
+`c (U diag(s) Uᵀ + c)⁻¹ = 1 - U diag(s / (s + c)) Uᵀ`. -/
+theorem smul_inv_frame_diagonal_add_smul_one {U : Matrix m n K} (hU : U.transpose * U = 1)
+    (s : n → K) {c : K} (hc : c ≠ 0) (hsc : ∀ j, s j + c ≠ 0) :
+    c • (U * diagonal s * U.transpose + c • 1)⁻¹ =
+      1 - U * diagonal (fun j => s j / (s j + c)) * U.transpose := by
+  have he : diagonal s * U.transpose * U - (-c) • (1 : Matrix n n K) =
+      diagonal fun j => s j + c := by
+    rw [Matrix.mul_assoc, hU, Matrix.mul_one, neg_smul]
+    rw [sub_neg_eq_add, smul_one_eq_diagonal, diagonal_add]
+  have hdet : IsUnit (diagonal s * U.transpose * U - (-c) • (1 : Matrix n n K)).det := by
+    rw [he, det_diagonal]
+    exact isUnit_iff_ne_zero.2 (Finset.prod_ne_zero_iff.2 fun j _ => hsc j)
+  have hinv : (diagonal fun j => s j + c)⁻¹ = diagonal fun j => (s j + c)⁻¹ := by
+    refine inv_eq_right_inv ?_
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    exact congrArg diagonal (funext fun j => mul_inv_cancel₀ (hsc j))
+  have h := inv_mul_sub_smul_one (V := diagonal s * U.transpose) (neg_ne_zero.2 hc) hdet
+  rw [he, hinv, neg_smul] at h
+  rw [sub_neg_eq_add, ← Matrix.mul_assoc U (diagonal s)] at h
+  have hprod : U * (diagonal fun j => (s j + c)⁻¹) * (diagonal s * U.transpose) =
+      U * diagonal (fun j => s j / (s j + c)) * U.transpose := by
+    rw [← Matrix.mul_assoc, Matrix.mul_assoc U, diagonal_mul_diagonal]
+    simp only [div_eq_inv_mul]
+  rw [h, hprod, smul_smul, inv_neg]
+  rw [mul_neg, mul_inv_cancel₀ hc, neg_one_smul, neg_sub]
 
 end Matrix

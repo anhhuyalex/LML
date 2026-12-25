@@ -1081,7 +1081,7 @@ To do:
   (spectral measure convergence; that file is shared with the other session).
 
 **Next step for the first case of (12.23) with random layers:**
-* State `tendsto_measure_lowRankRisk_sub_equivalent` without `U`, `s`: with `K = MMᵀ`,
+* Done (`tendsto_measure_lowRankRisk_sub_resolvent`): state it without `U`, `s`: with `K = MMᵀ`,
   `T = K (K + κ)⁻¹`, `tr T = p` and `S = tr T²`, the equivalent is
   `p / (p - S) · |κ (K + κ)⁻¹ θ|² + σ² S / (p - S)`. This is what a random `M` needs.
 * Transfer: reuse `IndepFun.measureReal_preimage_le_add` (Tau Ceti) or
