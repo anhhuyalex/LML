@@ -33,7 +33,8 @@ under `x ↦ √v • x`. -/
 theorem map_toLp_pi_gaussianReal (v : ℝ≥0) :
     (Measure.pi fun _ : κ => gaussianReal 0 v).map (WithLp.toLp 2) =
       (stdGaussian (EuclideanSpace ℝ κ)).map (fun x => Real.sqrt v • x) := by
-  rw [TauCeti.Probability.pi_gaussianReal_zero_eq_map_smul, Measure.map_map (WithLp.measurable_toLp 2 _) (by fun_prop),
+  rw [TauCeti.Probability.pi_gaussianReal_zero_eq_map_smul,
+    Measure.map_map (WithLp.measurable_toLp 2 _) (by fun_prop),
     ← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (WithLp.measurable_toLp 2 _)]
   congr 1
 

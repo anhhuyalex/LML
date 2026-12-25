@@ -25,6 +25,8 @@ the derivatives in `x` hold for any noise (`LogMeanExpNoise.lean`).
 
 * `LipschitzWith.logMeanExp_comp_add_mul_gaussianReal`: `W` has the Lipschitz constant of `U`.
 * `ProbabilityTheory.logMeanExp_logMeanExp_comp_gaussianReal`: the semigroup property.
+* `ProbabilityTheory.map_smul_add_smul_prod_stdGaussian`: the law of a combination of two
+  independent standard Gaussian vectors.
 * `ProbabilityTheory.integral_id_mul_comp_tilted_gaussianReal`: Gaussian integration by parts under
   the tilted law.
 * `ProbabilityTheory.hasFDerivAt_logMeanExp_gaussianReal_path`: the derivative along a path of
@@ -59,18 +61,38 @@ theorem LipschitzWith.logMeanExp_comp_add_mul_gaussianReal {U : ℝ → ℝ} {K 
 
 namespace ProbabilityTheory
 
+/-- If `c ^ 2 = a ^ 2 + b ^ 2`, then `a • Y₁ + b • Y₂` has the law of `c • Z`, for independent
+standard Gaussian vectors `Y₁`, `Y₂` and a standard Gaussian vector `Z`. The sign of `c` is
+arbitrary. -/
+theorem map_smul_add_smul_prod_stdGaussian {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {a b c : ℝ} (h : c ^ 2 = a ^ 2 + b ^ 2) :
+    ((stdGaussian E).prod (stdGaussian E)).map (fun z => a • z.1 + b • z.2) =
+      (stdGaussian E).map (c • ·) := by
+  have hconv : ((stdGaussian E).prod (stdGaussian E)).map (fun z => a • z.1 + b • z.2) =
+      (stdGaussian E).map (a • ·) ∗ (stdGaussian E).map (b • ·) := by
+    rw [Measure.conv, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+      Measure.map_map (by fun_prop) (by fun_prop)]
+    rfl
+  rw [hconv]
+  refine Measure.ext_of_charFun (funext fun t => ?_)
+  simp only [charFun_conv, charFun_map_smul, charFun_stdGaussian, norm_smul, Real.norm_eq_abs,
+    ← Complex.exp_add]
+  congr 1
+  have hc : (c : ℂ) ^ 2 = (a : ℂ) ^ 2 + (b : ℂ) ^ 2 := mod_cast h
+  push_cast
+  simp only [mul_pow, ← Complex.ofReal_pow, sq_abs]
+  push_cast
+  rw [hc]
+  ring
+
 /-- The sum of two independent centered Gaussian variables with the standard deviations `a` and `b`
 is a centered Gaussian variable with the variance `a ^ 2 + b ^ 2`. -/
 theorem map_mul_add_mul_prod_gaussianReal {a b c : ℝ} (h : c ^ 2 = a ^ 2 + b ^ 2) :
     ((gaussianReal 0 1).prod (gaussianReal 0 1)).map (fun z => a * z.1 + b * z.2) =
       (gaussianReal 0 1).map (c * ·) := by
-  have hlaw (d : ℝ) : HasLaw (d * ·) (gaussianReal 0 (.mk (d ^ 2) (sq_nonneg d)))
-      (gaussianReal 0 1) := by
-    have h1 := gaussianReal_const_mul (HasLaw.id (μ := gaussianReal 0 1)) d
-    rwa [mul_zero, mul_one] at h1
-  rw [map_prod_add_gaussianReal (hlaw a) (hlaw b), (hlaw c).map_eq, add_zero]
-  congr 1
-  exact NNReal.eq h.symm
+  simpa only [TauCeti.Probability.stdGaussian_real, smul_eq_mul] using
+    map_smul_add_smul_prod_stdGaussian (E := ℝ) h
 
 /-- **The splitting of a Gaussian step.** If `F(x + c y)` is integrable for a standard Gaussian `y`
 and `c ^ 2 = a ^ 2 + b ^ 2`, then `F(x + a y + b z)` is integrable for two independent standard
