@@ -56,7 +56,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 11. [x] Denoisers which are only Lipschitz, soft thresholding included: smoothing and stability of
     the iteration (`AMPCompressedSensing{Stability,Lipschitz,SoftThreshold}.lean`).
 12. [ ] Unbounded signal and noise with finite second moment (truncate, then use
-    `norm_csAmp_succ_sub_le` with perturbed data; the stability lemmas assume equal `y`).
+    `norm_csAmp_succ_sub_le` with perturbed data). First step done: that lemma now compares runs on
+    different data `y`, `y'`. Left: the state evolution limit for the truncated signal and noise and
+    the passage to the limit in the truncation level.
 13. [x] Kept: the clamp `max (-|R|) (min |R| s)` is the value of `Set.projIcc (-|R|) |R|`; using
     the Mathlib function would add an order proof at each occurrence and a coercion.
 14. [ ] Upstream to Tau Ceti: `softThreshold_eq_max_sub_max` and `lipschitzWith_softThreshold`.

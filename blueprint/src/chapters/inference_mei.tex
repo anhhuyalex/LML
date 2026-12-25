@@ -384,7 +384,9 @@ mean square. Let two families of denoisers be $\delta$-close in root mean square
 $|\eta_t-g_t|\le e$, and let $g_t'$ be within $e$ of $\eta_t'$ outside a set $T$ near which $\eta_t'$
 jumps. Then at time $t+1$ they differ by at most $C\,(\delta+e+\nu+(\delta/\tau)^2)$, where $\nu$
 bounds the proportion of coordinates of the effective observation of $g$ in $T$ and $\tau$ is the
-width of $T$.
+width of $T$. The two iterations may run on different data $y$, $y'$: if
+$\|y-y'\|/\sqrt n\le\varepsilon$, the bound for the residuals gains an additive $\varepsilon$, and the
+bound for the estimates is unchanged.
 \end{lemma}
 \begin{proof}\leanok
 The two Onsager coefficients differ only through the coordinates in $T$, those at which the two
