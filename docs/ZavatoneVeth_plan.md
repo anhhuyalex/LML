@@ -792,7 +792,8 @@ Octo, LeanExplore and grep.
   work with the same proof.
 * To do: the squared norm of a `d` dimensional Gaussian has small ball exponent `d / 2`.
 * To do (not ours): `NTK.gaussianReal_Icc_bound` duplicates Tau Ceti `gaussianReal_Icc_neg_le`.
-* To do: derive `scalarCurvatureOfJet_sum_vecMulVec` by contracting `riemannOfJet_sum_vecMulVec`.
+* Done: `scalarCurvatureOfJet_sum_vecMulVec` is the contraction of `riemannOfJet_sum_vecMulVec`,
+  and now holds for every symmetric metric (the weights `a` are gone).
 
 ## Chapter 15: global existence of the preconditioned circuit (done)
 

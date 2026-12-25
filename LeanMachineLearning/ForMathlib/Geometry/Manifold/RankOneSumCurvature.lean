@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Scala
 /-!
 # The scalar curvature of the metric of a shallow network
 
-The metric `g = ∑ m, a m • w m w mᵀ`, with totally symmetric first derivative
+A symmetric metric `g`, such as `∑ m, a m • w m w mᵀ`, with totally symmetric first derivative
 `∂ₖ g = ∑ m, c m (w m)ₖ • w m w mᵀ`, has the scalar curvature
 `¼ ∑ m n, c m c n P m n (P m n ² - P m m P n n)`, where `P m n = w mᵀ g⁻¹ w n`. In two dimensions
 this is `-¼ (det g)⁻² ∑ m n k, c m c n a k M m n ² M m k M n k`, with `M` the `2 × 2` minors of
@@ -34,12 +34,6 @@ namespace Manifold
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
 
-omit [Fintype ι] [DecidableEq ι] in
-private lemma isSymm_sum_vecMulVec (a : κ → ℝ) (w : κ → ι → ℝ) :
-    (∑ m, a m • vecMulVec (w m) (w m)).IsSymm := by
-  refine IsSymm.ext fun i j => ?_
-  simp only [Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply, mul_comm (w _ i)]
-
 private lemma sum_comm_pairs {α β : Type*} [Fintype α] [Fintype β] (F : α → α → β → β → ℝ) :
     ∑ j, ∑ k, ∑ m, ∑ n, F j k m n = ∑ m, ∑ n, ∑ j, ∑ k, F j k m n := by
   calc ∑ j, ∑ k, ∑ m, ∑ n, F j k m n = ∑ j, ∑ m, ∑ k, ∑ n, F j k m n :=
@@ -48,25 +42,6 @@ private lemma sum_comm_pairs {α β : Type*} [Fintype α] [Fintype β] (F : α �
     _ = ∑ m, ∑ j, ∑ n, ∑ k, F j k m n :=
         Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => Finset.sum_comm
     _ = ∑ m, ∑ n, ∑ j, ∑ k, F j k m n := Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-
-omit [DecidableEq ι] in
-private lemma mul_sum_vecMulVec_mul {G : Matrix ι ι ℝ} (hG : Gᵀ = G) (c : κ → ℝ)
-    (w : κ → ι → ℝ) :
-    G * (∑ m, c m • vecMulVec (w m) (w m)) * G
-      = ∑ m, c m • vecMulVec (G *ᵥ w m) (G *ᵥ w m) := by
-  rw [Finset.mul_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [Matrix.mul_smul, Matrix.smul_mul, mul_vecMulVec, vecMulVec_mul, ← mulVec_transpose, hG]
-
-omit [DecidableEq ι] in
-private lemma sum_mul_sum_pairs (G : Matrix ι ι ℝ) (α : κ → κ → ℝ) (w : κ → ι → ℝ) :
-    ∑ j, ∑ k, G j k * ∑ m, ∑ n, α m n * (w m j * w n k)
-      = ∑ m, ∑ n, α m n * (w m ⬝ᵥ (G *ᵥ w n)) := by
-  simp only [Finset.mul_sum]
-  rw [sum_comm_pairs]
-  refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun n _ => ?_
-  simp only [dotProduct, mulVec, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by ring
 
 /-- **The Riemann tensor of a metric whose derivative is a sum of rank one tensors**
 `∂ₖ g = ∑ m, c m (w m)ₖ • w m w mᵀ`, for any metric `g`, such as `g = ∑ m, a m • w m w mᵀ`. -/
@@ -103,9 +78,10 @@ theorem riemannOfJet_sum_vecMulVec (c : κ → ℝ) (w : κ → ι → ℝ) (g :
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun n _ => Finset.sum_congr rfl fun p _ => by ring
 
-/-- **The scalar curvature of a sum of rank one metrics** with totally symmetric derivatives. -/
-theorem scalarCurvatureOfJet_sum_vecMulVec (a c : κ → ℝ) (w : κ → ι → ℝ) {g : Matrix ι ι ℝ}
-    (hg : g = ∑ m, a m • vecMulVec (w m) (w m)) {dg : ι → ι → ι → ℝ}
+/-- **The scalar curvature** of a symmetric metric whose derivative is a sum of rank one tensors,
+the contraction of `riemannOfJet_sum_vecMulVec`. -/
+theorem scalarCurvatureOfJet_sum_vecMulVec (c : κ → ℝ) (w : κ → ι → ℝ) {g : Matrix ι ι ℝ}
+    (hg : g.IsSymm) {dg : ι → ι → ι → ℝ}
     (hdg : ∀ k i j, dg k i j = ∑ m, c m * (w m k * w m i * w m j))
     {ddg : ι → ι → ι → ι → ℝ} (h3 : ∀ a b i j, ddg a b i j = ddg b a i j)
     (h4 : ∀ a b i j, ddg a b i j = ddg a i b j) (h5 : ∀ a b i j, ddg a b i j = ddg a b j i) :
@@ -113,50 +89,44 @@ theorem scalarCurvatureOfJet_sum_vecMulVec (a c : κ → ℝ) (w : κ → ι →
     scalarCurvatureOfJet g dg ddg
       = 4⁻¹ * ∑ m, ∑ n, c m * c n * (P m n * (P m n ^ 2 - P m m * P n n)) := by
   intro P
-  have hgs : g.IsSymm := hg ▸ isSymm_sum_vecMulVec a w
-  have hP : ∀ m n, ∑ i, ∑ p, g⁻¹ i p * (w m i * w n p) = P m n := fun m n => by
-    simp only [P, dotProduct, mulVec, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun p _ => by ring
-  set t : ι → ℝ := fun q => ∑ m, c m * P m m * w m q with ht
-  have htq : ∀ q, t q = ∑ i, ∑ p, g⁻¹ i p * dg i p q := fun q => by
-    simp only [ht, hdg, ← hP, Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun m _ => by ring
-  have hsym : ∀ a i j, dg a i j = dg i a j ∧ dg a i j = dg a j i := fun a i j => by
-    simp only [hdg]
-    exact ⟨Finset.sum_congr rfl fun m _ => by ring, Finset.sum_congr rfl fun m _ => by ring⟩
-  have hGi : (g⁻¹)ᵀ = g⁻¹ := hgs.inv
-  have hT : ∀ j, g⁻¹ * of (dg j) * g⁻¹
-      = ∑ m, (c m * w m j) • vecMulVec (g⁻¹ *ᵥ w m) (g⁻¹ *ᵥ w m) := fun j => by
-    have h : of (dg j) = ∑ m, (c m * w m j) • vecMulVec (w m) (w m) := by
-      ext i k
-      simp only [of_apply, hdg, Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul]
-      exact Finset.sum_congr rfl fun m _ => by ring
-    rw [h, mul_sum_vecMulVec_mul hGi]
-  have hPv : ∀ m n, w n ⬝ᵥ (g⁻¹ *ᵥ w m) = P m n := fun m n => by
+  have hGi : (g⁻¹)ᵀ = g⁻¹ := hg.inv
+  have hPs : ∀ m n, P n m = P m n := fun m n => by
     simp only [P]
     rw [dotProduct_mulVec, ← mulVec_transpose, hGi, dotProduct_comm]
-  have hin : ∀ j k, ∑ p, ∑ q, (g⁻¹ * of (dg j) * g⁻¹) p q * dg k p q
-      = ∑ m, ∑ n, c m * c n * P m n ^ 2 * (w m j * w n k) := fun j k => by
-    simp only [hT, hdg, Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul,
-      Finset.sum_mul_sum]
-    rw [sum_comm_pairs]
-    refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun n _ => ?_
-    rw [← hPv m n, sq]
-    simp only [dotProduct, Finset.mul_sum, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => by ring
-  have htt : ∀ q r, g⁻¹ q r * t q * t r
-      = g⁻¹ q r * ∑ m, ∑ n, (c m * P m m * (c n * P n n)) * (w m q * w n r) := fun q r => by
-    rw [mul_assoc, show t q = ∑ m, c m * P m m * w m q from rfl,
-      show t r = ∑ n, c n * P n n * w n r from rfl, Finset.sum_mul_sum]
-    exact congrArg _ (Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun n _ => by ring)
-  have h2 : ∀ a i j, dg a i j = dg a j i := fun a i j => (hsym a i j).2
-  rw [scalarCurvatureOfJet_of_symmetric hgs (fun a i j => (hsym a i j).1) h2 h3 h4 h5 htq]
-  simp only [hin, htt, sum_mul_sum_pairs]
-  simp only [← Finset.sum_sub_distrib]
-  exact congrArg _ (Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun n _ => by ring)
+  have htrace : ∀ j k, ∑ i, riemannOfJet g dg ddg i j k i
+      = ∑ m, ∑ n, -4⁻¹ * (c m * c n * P m n) * (P m m * (w n j * w n k)
+          - P m n * (w m j * w n k)) := fun j k => by
+    simp only [riemannOfJet_sum_vecMulVec c w g hdg h3 h4 h5, ← Finset.mul_sum]
+    rw [Finset.sum_comm]
+    simp only [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun n _ => ?_
+    change ∑ i, -4⁻¹ * (c m * c n * (P m n * (g⁻¹ *ᵥ w m) i * w n k
+      * (w m i * w n j - w m j * w n i))) = _
+    have h : ∀ i, -4⁻¹ * (c m * c n * (P m n * (g⁻¹ *ᵥ w m) i * w n k
+          * (w m i * w n j - w m j * w n i)))
+        = -4⁻¹ * (c m * c n * P m n) * (w n j * w n k) * (w m i * (g⁻¹ *ᵥ w m) i)
+          - -4⁻¹ * (c m * c n * P m n) * (w m j * w n k) * (w n i * (g⁻¹ *ᵥ w m) i) :=
+      fun i => by ring
+    have hmm : ∑ i, w m i * (g⁻¹ *ᵥ w m) i = P m m := rfl
+    have hnm : ∑ i, w n i * (g⁻¹ *ᵥ w m) i = P m n := hPs m n
+    simp only [h, Finset.sum_sub_distrib, ← Finset.mul_sum, hmm, hnm]
+    ring
+  have hP : ∀ m n, ∑ j, ∑ k, g⁻¹ j k * (w m j * w n k) = P m n := fun m n => by
+    simp only [P, dotProduct, mulVec, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by ring
+  simp only [scalarCurvatureOfJet_def, htrace]
+  simp only [Finset.mul_sum]
+  rw [sum_comm_pairs]
+  refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun n _ => ?_
+  have h : ∀ j k, g⁻¹ j k * (-4⁻¹ * (c m * c n * P m n)
+        * (P m m * (w n j * w n k) - P m n * (w m j * w n k)))
+      = -4⁻¹ * (c m * c n * P m n) * P m m * (g⁻¹ j k * (w n j * w n k))
+        - -4⁻¹ * (c m * c n * P m n) * P m n * (g⁻¹ j k * (w m j * w n k)) :=
+    fun j k => by ring
+  simp only [h, Finset.sum_sub_distrib, ← Finset.mul_sum, hP]
+  ring
 
 /-- **The two dimensional case**: `(det g)² R` as a sum over triples of units. -/
 theorem det_sq_mul_scalarCurvatureOfJet_sum_vecMulVec (a c : κ → ℝ) (w : κ → Fin 2 → ℝ)
@@ -208,7 +178,8 @@ theorem det_sq_mul_scalarCurvatureOfJet_sum_vecMulVec (a c : κ → ℝ) (w : κ
     refine Finset.sum_congr rfl fun m _ => ?_
     rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun n _ => hterm m n
-  rw [scalarCurvatureOfJet_sum_vecMulVec a c w hg hdg h3 h4 h5, mul_left_comm, neg_mul,
+  have hgs : g.IsSymm := IsSymm.ext fun i j => by simp only [hgij, mul_comm (w _ i)]
+  rw [scalarCurvatureOfJet_sum_vecMulVec c w hgs hdg h3 h4 h5, mul_left_comm, neg_mul,
     ← mul_neg]
   exact congrArg _ hsum
 

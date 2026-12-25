@@ -2833,17 +2833,18 @@ Insert $\partial_kg$ into the formula of Theorem~\ref{thm:zv:hessianCurvature}.
 
 \begin{theorem}[Curvature of a sum of rank one metrics]
 \label{thm:zv:rankOneCurvature}
-\uses{thm:zv:hessianCurvature}
+\uses{thm:zv:rankOneRiemann}
 \lean{TauCeti.Manifold.scalarCurvatureOfJet_sum_vecMulVec,
   TauCeti.Manifold.det_sq_mul_scalarCurvatureOfJet_sum_vecMulVec}
 \leanok
 \litsource{No source found at this generality}
-Let $g=\sum_ma_mw_mw_m^\top$ be a finite sum with $\partial_kg=\sum_mc_m(w_m)_k\,w_mw_m^\top$ and
-totally symmetric second derivatives, and put $P_{mn}=w_m^\top g^{-1}w_n$. Then in every dimension
+Let $g$ be a symmetric matrix, such as $\sum_ma_mw_mw_m^\top$, with
+$\partial_kg=\sum_mc_m(w_m)_k\,w_mw_m^\top$ and totally symmetric second derivatives, and put
+$P_{mn}=w_m^\top g^{-1}w_n$. Then in every dimension
 \[
   R=\tfrac14\sum_{mn}c_mc_n\,P_{mn}\big(P_{mn}^2-P_{mm}P_{nn}\big).
 \]
-In two dimensions, with $\det g\neq0$ and $M_{mn}=w_{m1}w_{n2}-w_{m2}w_{n1}$,
+For $g=\sum_ma_mw_mw_m^\top$ in two dimensions, with $\det g\neq0$ and $M_{mn}=w_{m1}w_{n2}-w_{m2}w_{n1}$,
 \[
   (\det g)^2R=-\tfrac14\sum_{mnk}c_mc_na_k\,M_{mn}^2M_{mk}M_{nk}.
 \]
@@ -2851,9 +2852,8 @@ In two dimensions, with $\det g\neq0$ and $M_{mn}=w_{m1}w_{n2}-w_{m2}w_{n1}$,
 
 \begin{proof}
 \leanok
-In Theorem~\ref{thm:zv:hessianCurvature} one has $t=\sum_mc_mP_{mm}w_m$ and
-$g^{-1}(\partial_jg)g^{-1}=\sum_mc_m(w_m)_j(g^{-1}w_m)(g^{-1}w_m)^\top$. In two dimensions
-$\det g\,P_{mn}=\sum_ka_kM_{mk}M_{nk}$ and
+Contract the Riemann tensor of Theorem~\ref{thm:zv:rankOneRiemann} twice, using $P_{mn}=P_{nm}$. In two
+dimensions $\det g\,P_{mn}=\sum_ka_kM_{mk}M_{nk}$ and
 $\det g\,(P_{mm}P_{nn}-P_{mn}^2)=M_{mn}^2$.
 \end{proof}
 
