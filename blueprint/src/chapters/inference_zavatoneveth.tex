@@ -2099,7 +2099,8 @@ density carries the Jacobian $c_j$ and therefore the coefficient $\alpha_j>0$.
 \lean{MeasureTheory.integral_exp_mul_fderiv_fderiv_add_eq_zero,
   MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero}
 \leanok
-Let $f$ be $C^1$ on an open set $U$ of a finite dimensional real normed space with Haar measure, and
+Let $f$ be locally Lipschitz on an open set $U$ of a finite dimensional real normed space with Haar
+measure (so $\partial f$ exists almost everywhere), and
 $\varphi$ a $C^2$ function with compact support in $U$. For all directions $v,w$,
 \[
   \int e^f\,\bigl(\partial_w\partial_v\varphi+\partial_wf\,\partial_v\varphi\bigr)=0 .
@@ -2112,8 +2113,8 @@ Hence for constant matrices $D$ and $Q=-Q^\top$ and vectors $b_i$,
 \end{theorem}
 \begin{proof}
 \leanok
-The first integrand is $\partial_w(e^f\partial_v\varphi)$, the derivative of a compactly supported
-$C^1$ function. Sum with the weights $(D+Q)_{ij}$: the second derivatives are symmetric in $(i,j)$,
+The first integrand is almost everywhere $\partial_w(e^f\partial_v\varphi)$, the derivative of a
+compactly supported Lipschitz function, whose integral vanishes; Rademacher's theorem. Sum with the weights $(D+Q)_{ij}$: the second derivatives are symmetric in $(i,j)$,
 so their contribution with the weights $Q_{ij}$ vanishes.
 \end{proof}
 
@@ -2136,6 +2137,24 @@ $p$ and $z$ at their pseudo-steady values, is the case $D=\tau_g^{-1}I$, $Q=0$.
 \leanok
 \uses{thm:zv:langevinInvariance}
 $f$ is $C^1$ on the open domain.
+\end{proof}
+
+\begin{theorem}[The sampler with a spike and slab prior targets its posterior]
+\label{thm:zv:spikeSlabSampler}
+\uses{thm:zv:langevinInvariance}
+\lean{PoissonSensing.integral_spikeSlabPosterior_mul_langevinGenerator_eq_zero}
+\leanok
+Let $c_j=(|u_j|-u_0)_+$ and
+$f(u)=\sum_k\bigl(s_k\log(r+Ac)_k-(r+Ac)_k\bigr)-\sum_j\lambda_j|u_j|$. The density $e^f$ on
+$\{r+Ac>0\}$ is infinitesimally invariant under the diffusion with constant diffusion matrix $D$ and
+drift $(D+Q)\nabla f$, $Q=-Q^\top$, where $\nabla f$ exists almost everywhere. By
+Theorem~\ref{thm:zv:spikeDrift}, $\nabla f$ carries the factor $\operatorname{sign}(u_j)$ missing
+from (I.93); this is the corrected form of the sampler of Appendix I.5.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:langevinInvariance}
+$u\mapsto(c,|u|)$ is $1$-Lipschitz and $f$ is a $C^1$ function of $(c,|u|)$ on the domain.
 \end{proof}
 
 \begin{remark}[What invariance does not say]

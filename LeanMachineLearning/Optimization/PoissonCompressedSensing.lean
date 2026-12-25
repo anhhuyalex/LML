@@ -40,6 +40,8 @@ sensing in the olfactory bulb* (2023), and Chapter 15 of Zavatone-Veth's thesis.
   auxiliary cells for the two ratios and arbitrary time constants, converges to it too.
 * `PoissonSensing.integral_posterior_mul_langevinGenerator_eq_zero`: the posterior density is
   infinitesimally invariant under the Langevin samplers of the concentrations.
+* `PoissonSensing.integral_spikeSlabPosterior_mul_langevinGenerator_eq_zero`: the same for the
+  sampler with a spike and slab prior, whose log-posterior is only Lipschitz.
 
 Hence a critical point maximizes it, by the variational inequality of Tau Ceti,
 `ConvexOn.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg`, applied to its negative.
@@ -430,9 +432,69 @@ theorem integral_posterior_mul_langevinGenerator_eq_zero {G : Type*} [Fintype G]
     exact (isOpen_iInter_of_finite fun j => isOpen_lt continuous_const (hc j).continuous).inter
       (isOpen_iInter_of_finite fun k => isOpen_lt continuous_const (hq k).continuous)
   · rw [funext hf]
-    exact (ContDiffOn.sum fun k _ => (contDiffOn_const.mul ((hq k).contDiffOn.log
-        fun g hg => (hg.2 k).ne')).sub (hq k).contDiffOn).add
-      (ContDiffOn.sum fun j _ => (contDiffOn_const.mul ((hc j).contDiffOn.log
-        fun g hg => (hg.1 j).ne')).sub (contDiffOn_const.mul (hc j).contDiffOn))
+    refine fun g hg => ?_
+    have h : ContDiffAt ℝ 1 (fun g : EuclideanSpace ℝ G => (∑ k,
+        (s k * log (r k + (A *ᵥ Γ *ᵥ g.ofLp) k) - (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)))
+        + ∑ j, ((α j - 1) * log ((Γ *ᵥ g.ofLp) j) - lam j * (Γ *ᵥ g.ofLp) j)) g :=
+      (ContDiffAt.sum fun k _ => (contDiffAt_const.mul
+        ((hq k).contDiffAt.log (hg.2 k).ne')).sub (hq k).contDiffAt).add
+      (ContDiffAt.sum fun j _ => (contDiffAt_const.mul
+        ((hc j).contDiffAt.log (hg.1 j).ne')).sub (contDiffAt_const.mul (hc j).contDiffAt))
+    obtain ⟨C, t, ht, hC⟩ := h.exists_lipschitzOnWith
+    exact ⟨C, t, mem_nhdsWithin_of_mem_nhds ht, hC⟩
+
+/-- **The sampler with a spike and slab prior targets its posterior.** With the concentrations
+`c j = (|u j| - u₀)₊`, a Laplace prior on the coordinates `u j` gives the spike and slab prior on
+`c j`, and the log-posterior in `u` is only Lipschitz. Its density is infinitesimally invariant
+  under
+the diffusion with drift `(D + Q)` times the gradient, which exists almost everywhere. This is the
+sampler of Appendix I.5 of Zavatone-Veth's thesis, with the gradient including `sign (u j)`. -/
+theorem integral_spikeSlabPosterior_mul_langevinGenerator_eq_zero (A : Matrix K J ℝ)
+    (r s : K → ℝ) (lam : J → ℝ) (u₀ : ℝ) (D Q : J → J → ℝ) (hQ : ∀ i j, Q j i = -Q i j)
+    {φ : EuclideanSpace ℝ J → ℝ} (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
+    (hφU : tsupport φ ⊆ {u | ∀ k, 0 < r k + (A *ᵥ fun j => max (|u j| - u₀) 0) k})
+    {f : EuclideanSpace ℝ J → ℝ}
+    (hf : ∀ u, f u = (∑ k, (s k * log (r k + (A *ᵥ fun j => max (|u j| - u₀) 0) k)
+        - (r k + (A *ᵥ fun j => max (|u j| - u₀) 0) k))) - ∑ j, lam j * |u j|)
+    (b : J → EuclideanSpace ℝ J) :
+    ∫ u, exp (f u) * (∑ i, ∑ j, D i j * fderiv ℝ (fderiv ℝ φ) u (b j) (b i)
+      + ∑ i, ∑ j, (D i j + Q i j) * fderiv ℝ f u (b j) * fderiv ℝ φ u (b i)) = 0 := by
+  set c : EuclideanSpace ℝ J → J → ℝ := fun u j => max (|u j| - u₀) 0 with hcdef
+  set a : EuclideanSpace ℝ J → J → ℝ := fun u j => |u j| with hadef
+  have ha : ∀ u v j, |a u j - a v j| ≤ dist u v := fun u v j =>
+    (abs_abs_sub_abs_le_abs_sub _ _).trans (by
+      rw [dist_eq_norm]; exact PiLp.norm_apply_le (u - v) j)
+  have hΨ : LipschitzWith (max 1 1) fun u => (c u, a u) := by
+    refine (LipschitzWith.of_dist_le_mul fun u v => ?_).prodMk
+      (LipschitzWith.of_dist_le_mul fun u v => ?_)
+    all_goals
+      rw [NNReal.coe_one, one_mul, dist_pi_le_iff dist_nonneg]
+      intro j
+      rw [Real.dist_eq]
+    · refine (abs_max_sub_max_le_abs _ _ _).trans ?_
+      rw [sub_sub_sub_cancel_right]
+      exact ha u v j
+    · exact ha u v j
+  have hq : ∀ k, ContDiff ℝ 1 fun p : (J → ℝ) × (J → ℝ) => r k + (A *ᵥ p.1) k := fun k => by
+    simp only [mulVec, dotProduct]
+    fun_prop
+  refine MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero ?_ ?_ hφ hφc hφU b D Q hQ
+  · simp only [Set.ofPred_forall]
+    exact isOpen_iInter_of_finite fun k => isOpen_lt continuous_const
+      ((hq k).continuous.comp hΨ.continuous)
+  · intro u hu
+    have h : ContDiffAt ℝ 1 (fun p : (J → ℝ) × (J → ℝ) =>
+        (∑ k, (s k * log (r k + (A *ᵥ p.1) k) - (r k + (A *ᵥ p.1) k))) - ∑ j, lam j * p.2 j)
+        (c u, a u) :=
+      (ContDiffAt.sum fun k _ => (contDiffAt_const.mul
+        ((hq k).contDiffAt.log (hu k).ne')).sub (hq k).contDiffAt).sub
+      (by fun_prop)
+    obtain ⟨C, t, ht, hC⟩ := h.exists_lipschitzOnWith
+    have h' := hC.comp (hΨ.lipschitzOnWith (s := (fun u => (c u, a u)) ⁻¹' t)) fun v hv => hv
+    refine ⟨C * max 1 1, _, mem_nhdsWithin_of_mem_nhds
+      (hΨ.continuous.continuousAt.preimage_mem_nhds ht),
+      fun v hv w hw => ?_⟩
+    rw [hf v, hf w]
+    exact h' hv hw
 
 end PoissonSensing
