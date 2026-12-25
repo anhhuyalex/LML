@@ -1127,6 +1127,27 @@ singular case verify that $t^{-1}p+(b+t)^{-1}(1-p)$ is a two sided inverse of $a
 $x=b$.
 \end{proof}
 
+\begin{lemma}[The kernel projector of a normal operator]
+\label{lem:zv:kernelProjection}
+\uses{thm:zv:temperatureLimits}
+\lean{ContinuousLinearMap.exists_units_eq_add_starProjection_ker,
+  ContinuousLinearMap.isBigO_mul_lowTemperature_mul_of_isStarNormal}
+\leanok
+\litsource{Standard linear algebra}
+Let $T$ be a normal operator on a finite dimensional inner product space, for instance a positive
+semidefinite kernel, and $p$ the orthogonal projector onto $\ker T$. Then $p^2=p$, $Tp=pT=0$ and
+$T+p$ is invertible. Consequently, over the reals, for every $g$ and $\Gamma=T+t$, $t\to0$,
+\[
+  T\bigl(\Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}\bigr)T=(1-p)g(1-p)-T+O(t).
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{thm:zv:temperatureLimits}
+The range of a normal operator is orthogonal to its kernel, which gives $pT=0$ and the injectivity
+of $T+p$. Apply Theorem~\ref{thm:zv:temperatureLimits}.
+\end{proof}
+
 \begin{lemma}[Concentration of an empirical kernel]
 \label{lem:zv:averageMoments}
 \lean{MeasureTheory.integral_norm_average_pow_le, Matrix.integral_l2OpNorm_average_sub_pow_four_le,
