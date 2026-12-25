@@ -512,6 +512,43 @@ is bounded with high probability. If $m=m_{L-1}(\nu)$ with $\nu=\lambda/(1-c_Lm)
 $\nu m=(1-m)\prod_{\ell<L}(1-c_\ell m)$, which is the equation at depth $L$.
 \end{proof}
 
+\begin{theorem}[Stieltjes continuity on the half line from the negative axis]
+\label{thm:zv:stieltjesHalfLine}
+\lean{MeasureTheory.exists_measure_of_tendsto_integral_inv_add,
+MeasureTheory.tendsto_integral_norm_integral_sub_of_inv_add}
+\leanok
+\litsource{No source found in this form}
+Let $\mu_k$ be random probability measures on $[0,\infty)$ with
+$\mathbb E\,\lvert\int(x+\lambda)^{-1}d\mu_k-g(\lambda)\rvert\to0$ for every $\lambda>0$.
+If $\lambda g(\lambda)\to1$ as $\lambda\to\infty$, then $g$ is the transform of a probability measure
+$\rho$ on $[0,\infty)$. If $g$ is the transform of such a $\rho$, then
+$\mathbb E\,\lvert\int f\,d\mu_k-\int f\,d\rho\rvert\to0$ for every bounded continuous $f$.
+\end{theorem}
+\begin{proof}
+\leanok
+In the coordinate $t=(1+x)^{-1}$ the functions $(x+\lambda)^{-1}$ and $1$ span a dense subspace of
+$C[0,1]$, by the partial fraction identity and the Stone--Weierstrass theorem. Existence follows by
+compactness of the probability measures on $[0,1]$; the condition on $\lambda g(\lambda)$ excludes
+mass at $t=0$.
+\end{proof}
+
+\begin{theorem}[The limiting spectrum of a product of Gaussian matrices, (3.4)--(3.5)]
+\label{thm:zv:wishartSpectrum}
+\uses{thm:zv:wishartProduct, thm:zv:stieltjesHalfLine}
+\lean{ProbabilityTheory.exists_measure_tendsto_eigenvalues_gaussianProduct}
+\leanok
+\litsource{R. M\"uller (2002); Zavatone-Veth, (3.4)--(3.5)}
+In the setting of Theorem~\ref{thm:zv:wishartProduct} there is a probability measure $\rho$ on
+$[0,\infty)$ with $\int(x+\lambda)^{-1}d\rho=(1-m(\lambda))/\lambda$ for $\lambda>0$, and the
+eigenvalue distribution of $K$ converges to $\rho$ weakly, in mean. It is not shown that $\rho$ has a
+density, which (3.5) presupposes.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:wishartProduct} gives the transforms of the eigenvalue distributions at $-\lambda$,
+and $m(\lambda)\le1/\lambda$. Apply Theorem~\ref{thm:zv:stieltjesHalfLine}.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 With $z=-\lambda$, $G(z)=(1-m)/\lambda$, $M(z)=-m$ and $\alpha_\ell=1/c_\ell$, the equation is
 (3.11). The thesis also uses it at complex $z$ to get the density of eigenvalues (3.5); that

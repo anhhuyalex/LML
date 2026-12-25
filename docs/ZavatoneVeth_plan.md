@@ -87,8 +87,12 @@ a sum of two differently scaled chi-squared variables and the components are not
 random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduct`). No replicas.
 
 **Open:**
-* Complex spectral argument and the density (3.5): needs the deterministic equivalent off the
-  negative axis, or a moment/Vitali argument from the real axis.
+* Done: the limiting eigenvalue distribution and its Stieltjes transform (3.4)/(3.5) at every
+  depth (`exists_measure_tendsto_eigenvalues_gaussianProduct`), from a continuity theorem on the
+  half line that needs the negative axis only (`StieltjesContinuityHalfLine`); weak convergence
+  gives the upper half plane by the existing continuity theorem. Open: that the limit law has a
+  density, and the polynomial equation (3.10) at complex `z` (needs analytic continuation of the
+  Stieltjes transform of the limit).
 * Structured factors (§3.2.3): the step theorem takes any population, so row and column
   correlations need only a product with deterministic square roots between the layers.
 * Extreme eigenvalues (§3.3): the thesis uses a spherical spin glass with replicas; not started.
@@ -674,3 +678,21 @@ in the blueprint without separate declarations. (D.249)-(D.253) were already for
   (9.8), (9.9) with several readout layers.
 * Kept: `ForwardGFTrajectory.exists_tendsto_of_convex` is in proper spaces; in Hilbert spaces the
   convergence is only weak (compare `TauCeti.tendsto_toWeakSpace_gradientDescent_of_convex`).
+
+## Duplicate and generalization pass after (2.14) and (3.5) (to do)
+
+From Octo, LeanExplore and grep:
+* Done: a private complex power of a product duplicated `TauCeti.ofReal_prod_cpow`; the eigenvalue
+  theorem no longer takes the Hermitian proof as a hypothesis.
+* To do: `resolventCM_mul_mem_closure` and the density of the resolvents in `C([0, 1])` are private;
+  make the density public if a second caller appears (Stieltjes inversion on the half line).
+* To do: state the limit law's transform through `TauCeti.stieltjesExtension`, which is holomorphic
+  off the negative axis; that gives (3.10) at complex `z` by the identity theorem.
+* To do (no caller): `exists_measure_tendsto_eigenvalues_gaussianProduct` asks `0 < n k 0` for
+  every `k`; eventual positivity suffices (compare the `comap` argument in `SpectralConvergence`).
+* To do (no caller): Marchenko-Pastur and ridge limits at negative arguments could use the half line
+  theorem in place of the upper half plane one.
+* Kept: the continuity theorem is for `[0, ∞)`; a half line `[a, ∞)` is a translation.
+* Kept: `scaleMixtureRadialDensity_eq_mellinInv` is for scalar variance; a matrix variance has no
+  Mellin form. (2.13) by the same method is open.
+

@@ -9,6 +9,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Homoge
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureMellin
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComplexMoments
+public import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The Meijer `G`-function density of the prior of a deep linear network
@@ -37,17 +38,6 @@ open scoped BigOperators ENNReal NNReal Real
 namespace NeuralNetwork.DeepLinear
 
 local notation "γ[" ι "]" => Measure.pi fun _ : ι => gaussianReal 0 1
-
-/-- A complex power of a product of nonnegative reals is the product of the powers. -/
-private lemma ofReal_prod_cpow {ι : Type*} (s : Finset ι) {f : ι → ℝ} (hf : ∀ i ∈ s, 0 ≤ f i)
-    (z : ℂ) : ((∏ i ∈ s, f i : ℝ) : ℂ) ^ z = ∏ i ∈ s, (f i : ℂ) ^ z := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.prod_insert ha, ofReal_mul,
-        ofReal_mul_cpow (hf a (s.mem_insert_self a)),
-        ih fun i hi => hf i (Finset.mem_insert_of_mem hi)]
 
 /-- Rescaling the argument of an inverse Mellin transform. -/
 private lemma mellinInv_const_mul_cpow (σ : ℝ) (A : ℂ) {B u : ℝ} (hB : 0 < B) (hu : 0 < u)
@@ -85,7 +75,7 @@ private lemma integral_cpow_layerVariance {L : ℕ} (w : Fin L → ℕ) (hw : �
   have h : ∀ h : (ℓ : Fin L) → Fin (w ℓ) → ℝ, ((κ * ∏ ℓ, ∑ i, h ℓ i ^ 2 : ℝ) : ℂ) ^ z
       = (κ : ℂ) ^ z * ∏ ℓ, ((∑ i, h ℓ i ^ 2 : ℝ) : ℂ) ^ z := fun h => by
     rw [ofReal_mul, ofReal_mul_cpow hκ,
-      ofReal_prod_cpow _ fun ℓ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _]
+      TauCeti.ofReal_prod_cpow _ fun ℓ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _]
   simp_rw [h]
   rw [integral_const_mul, integral_fintype_prod_eq_prod
     (fun ℓ (g : Fin (w ℓ) → ℝ) => ((∑ i, g i ^ 2 : ℝ) : ℂ) ^ z)]
@@ -149,7 +139,7 @@ private lemma radialDensity_layerVariance_eq {L m : ℕ} (w : Fin L → ℕ) (hw
   have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   have hκ' : (κ : ℂ) ≠ 0 := by exact_mod_cast hκ.ne'
   have hpow : ∀ z : ℂ, ((2 ^ (L + 1) : ℝ) : ℂ) ^ z = ((2 : ℂ) ^ z) ^ (L + 1) := fun z => by
-    simpa using ofReal_prod_cpow (Finset.range (L + 1)) (f := fun _ => (2 : ℝ)) (by simp) z
+    simpa using TauCeti.ofReal_prod_cpow (Finset.range (L + 1)) (f := fun _ => (2 : ℝ)) (by simp) z
   have e1 : ((2 ^ (L + 1) * π * κ : ℝ) : ℂ) ^ (-((m : ℂ) / 2))
       = ((2 : ℂ) ^ (-((m : ℂ) / 2))) ^ (L + 1) * (π : ℂ) ^ (-((m : ℂ) / 2))
         * (κ : ℂ) ^ (-((m : ℂ) / 2)) := by

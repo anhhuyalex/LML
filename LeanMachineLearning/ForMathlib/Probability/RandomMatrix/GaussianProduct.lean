@@ -6,6 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RandomPopulation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuityHalfLine
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+public import TauCeti.Probability.Process.EmpiricalMeasure
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
@@ -26,6 +31,8 @@ argument is needed.
 
 * `ProbabilityTheory.existsUnique_productEquation`: the limit equation has exactly one solution.
 * `ProbabilityTheory.tendsto_integral_abs_trace_resolvent_sub_gaussianProduct`: the limit.
+* `ProbabilityTheory.exists_measure_tendsto_eigenvalues_gaussianProduct`: the limiting eigenvalue
+  distribution, thesis (3.4) and (3.5).
 
 ## References
 
@@ -425,5 +432,121 @@ theorem tendsto_integral_abs_trace_resolvent_sub_gaussianProduct (n : ℕ → �
       rw [Finset.prod_range_succ, ← mul_assoc] at heq
       rw [div_mul_eq_mul_div, div_eq_iff h1]
       exact heq
+
+/-- `∫ (x + λ)⁻¹` against the eigenvalue distribution of `M`, through `tr (M (M + λ)⁻¹)`. -/
+private lemma integral_inv_add_empirical {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {M : Matrix ι ι ℝ} (hM : M.PosSemidef) {lam : ℝ} (hlam : 0 < lam) :
+    ∫ x, (x + lam)⁻¹ ∂(TauCeti.Probability.empiricalFiniteMeasure hM.isHermitian.eigenvalues
+        : Measure ℝ)
+      = (1 - (M * (M + lam • 1)⁻¹).trace / Fintype.card ι) / lam := by
+  have hn : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have h : ∀ i, (hM.isHermitian.eigenvalues i + lam)⁻¹
+      = (1 - hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + lam)) / lam :=
+    fun i => by
+      have := (add_pos_of_nonneg_of_pos (hM.eigenvalues_nonneg i) hlam).ne'
+      field_simp
+      ring
+  rw [TauCeti.Probability.integral_empiricalFiniteMeasure_of_measurableSingletonClass,
+    hM.trace_mul_inv_add_smul_one hlam, smul_eq_mul, Finset.sum_congr rfl fun i _ => h i,
+    ← Finset.sum_div, Finset.sum_sub_distrib]
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
+  field_simp
+
+private lemma ae_nonneg_empirical {ι : Type*} [Fintype ι] {s : ι → ℝ} (hs : ∀ i, 0 ≤ s i) :
+    ∀ᵐ x ∂(TauCeti.Probability.empiricalFiniteMeasure s : Measure ℝ), 0 ≤ x := by
+  rw [TauCeti.Probability.empiricalFiniteMeasure_toMeasure, ae_iff]
+  simp [hs]
+
+/-- The solutions of the limit equation satisfy `1 - m(λ) → 1` as `λ → ∞`: no mass escapes. -/
+private lemma tendsto_mul_one_sub_productEquation (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 < c ℓ)
+    {m : ℝ → ℝ} (hm : ∀ lam : ℝ, 0 < lam → 0 ≤ m lam ∧ (∀ ℓ < L, c ℓ * m lam < 1) ∧
+      lam * m lam = (1 - m lam) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m lam)) :
+    Tendsto (fun lam => lam * ((1 - m lam) / lam)) atTop (𝓝 1) := by
+  have hm0 : Tendsto m atTop (𝓝 0) := by
+    refine squeeze_zero' ?_ ?_ tendsto_inv_atTop_zero
+    · filter_upwards [eventually_gt_atTop 0] with lam hlam using (hm lam hlam).1
+    filter_upwards [eventually_gt_atTop 0] with lam hlam
+    obtain ⟨h0, h1, h2⟩ := hm lam hlam
+    have hle := productEquation_le_one hlam h1 h2
+    have hb : (1 - m lam) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m lam) ≤ 1 := by
+      have hf0 : ∀ ℓ ∈ Finset.range L, 0 ≤ 1 - c ℓ * m lam := fun ℓ hℓ =>
+        sub_nonneg.2 (h1 ℓ (Finset.mem_range.1 hℓ)).le
+      refine (mul_le_of_le_one_left (Finset.prod_nonneg hf0) (by linarith)).trans
+        (Finset.prod_le_one₀ hf0 fun ℓ hℓ => ?_)
+      exact sub_le_self _ (mul_nonneg (hc ℓ (Finset.mem_range.1 hℓ)).le h0)
+    rw [inv_eq_one_div, le_div_iff₀' hlam]
+    linarith
+  have h := (tendsto_const_nhds (x := (1 : ℝ))).sub hm0
+  rw [sub_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with lam hlam
+  field_simp
+
+/-- **The limiting eigenvalue distribution of a product of Gaussian matrices**, thesis (3.4) and
+(3.5). There is a probability measure `ρ` on `[0, ∞)` with Stieltjes transform `(1 - m) / λ` at
+`-λ`, and the eigenvalue distribution of `Yᵀ Y` converges to it weakly, in mean. -/
+theorem exists_measure_tendsto_eigenvalues_gaussianProduct (n : ℕ → ℕ → ℕ) (L : ℕ)
+    {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 < c ℓ) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
+    (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ)))
+    (hpos : ∀ k, 0 < n k 0) :
+    ∃ ρ : Measure ℝ, IsProbabilityMeasure ρ ∧ (∀ᵐ x ∂ρ, 0 ≤ x)
+      ∧ (∀ lam m : ℝ, 0 < lam → 0 ≤ m → (∀ ℓ < L, c ℓ * m < 1) →
+          lam * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) →
+          ∫ x, (x + lam)⁻¹ ∂ρ = (1 - m) / lam)
+      ∧ ∀ f : ℝ → ℝ, Continuous f → ∀ C : ℝ, (∀ x, ‖f x‖ ≤ C) →
+        Tendsto (fun k => ∫ X, ‖∫ x, f x ∂(TauCeti.Probability.empiricalFiniteMeasure
+          (isHermitian_conjTranspose_mul_self (matrixProduct (n k) L X)).eigenvalues : Measure ℝ)
+          - ∫ x, f x ∂ρ‖ ∂Γ[n k, L]) atTop (𝓝 0) := by
+  have hK : ∀ k X, ((matrixProduct (n k) L X)ᴴ * matrixProduct (n k) L X).IsHermitian :=
+    fun k X => isHermitian_conjTranspose_mul_self _
+  have hne : ∀ k, Nonempty (Fin (n k 0)) := fun k => Fin.pos_iff_nonempty.1 (hpos k)
+  have hps : ∀ k X, ((matrixProduct (n k) L X)ᴴ * matrixProduct (n k) L X).PosSemidef :=
+    fun k X => posSemidef_conjTranspose_mul_self (matrixProduct (n k) L X)
+  set μ := fun k X => (TauCeti.Probability.empiricalFiniteMeasure (hK k X).eigenvalues
+    : Measure ℝ) with hμ
+  have hμm : ∀ k, Measurable (μ k) := fun k => by
+    refine measurable_coe_empiricalFiniteMeasure.comp
+      (Measurable.of_eval <| Matrix.IsHermitian.measurable_eigenvalues (hK k) fun i j => ?_)
+    have h := continuous_matrixProduct (n k) L
+    exact ((h.matrix_transpose.matrix_mul h).matrix_elem i j).measurable
+  have hsupp : ∀ k X, ∀ᵐ x ∂μ k X, 0 ≤ x := fun k X =>
+    ae_nonneg_empirical (hps k X).eigenvalues_nonneg
+  have hex (lam : ℝ) : ∃ m : ℝ, 0 < lam → 0 ≤ m ∧ (∀ ℓ < L, c ℓ * m < 1) ∧
+      lam * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) := by
+    by_cases h : 0 < lam
+    · obtain ⟨m, hm, -⟩ := existsUnique_productEquation L (fun ℓ hℓ => (hc ℓ hℓ).le) h
+      exact ⟨m, fun _ => hm⟩
+    · exact ⟨0, fun h' => absurd h' h⟩
+  choose m hm using hex
+  have hconv : ∀ lam : ℝ, 0 < lam → Tendsto (fun k => ∫ X, ‖∫ x, (x + lam)⁻¹ ∂μ k X
+      - (1 - m lam) / lam‖ ∂Γ[n k, L]) atTop (𝓝 0) := fun lam hlam => by
+    obtain ⟨h0, h1, h2⟩ := hm lam hlam
+    have h := (tendsto_integral_abs_trace_resolvent_sub_gaussianProduct n L hc hn0 hratio hlam h0
+      h1 h2).div_const lam
+    rw [zero_div] at h
+    refine h.congr fun k => ?_
+    rw [← integral_div]
+    refine integral_congr_ae (.of_forall fun X => ?_)
+    have e : ∫ x, (x + lam)⁻¹ ∂μ k X = (1 - ((matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X
+        * ((matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X + lam • 1)⁻¹).trace / n k 0)
+          / lam := by
+      have := integral_inv_add_empirical (hps k X) hlam
+      rwa [Fintype.card_fin] at this
+    dsimp only
+    rw [e, Real.norm_eq_abs, ← sub_div, abs_div, abs_of_pos hlam]
+    congr 1
+    rw [abs_sub_comm]
+    congr 1
+    ring
+  have htight := tendsto_mul_one_sub_productEquation L hc (fun lam hlam => (hm lam hlam))
+  obtain ⟨ρ, hρ, hρ0, hρg⟩ := exists_measure_of_tendsto_integral_inv_add hμm hsupp
+    (g := fun lam => (1 - m lam) / lam) hconv htight
+  refine ⟨ρ, hρ, hρ0, fun lam m' hlam h0 h1 h2 => ?_, fun f hf C hC => ?_⟩
+  · have hu := (existsUnique_productEquation L (fun ℓ hℓ => (hc ℓ hℓ).le) hlam).unique
+      (hm lam hlam) ⟨h0, h1, h2⟩
+    rw [hρg lam hlam, hu]
+  refine tendsto_integral_norm_integral_sub_of_inv_add hμm hρ0 hsupp (fun lam hlam => ?_) hf hC
+  simp only [hρg lam hlam]
+  exact hconv lam hlam
 
 end ProbabilityTheory
