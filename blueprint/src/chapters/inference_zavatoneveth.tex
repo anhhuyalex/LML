@@ -543,7 +543,19 @@ $H^1(\gamma)$. Theorem~\ref{thm:zv:kernelLeftDerivative} gives the criterion
 $\sum_nn\,c_n^2/n!<\infty$ for every square integrable $f$, and
 Theorem~\ref{thm:zv:kernelLeftDerivativeDeriv} identifies the value for locally Lipschitz $f$.
 The identification of the Hermite criterion with weak differentiability for discontinuous $f$
-is not proved here, nor is the divergence for $f=\mathrm{sign}$.
+is not proved here. The divergence for $f=\mathrm{sign}$ is Theorem~\ref{thm:zv:kernelSign}.
+
+\begin{theorem}[The kernel of $\mathrm{sign}$]
+\label{thm:zv:kernelSign}
+\lean{ProbabilityTheory.tendsto_ofReal_gaussianKernel_leftDerivative_sign}
+\leanok
+For $f=\mathrm{sign}$ the difference quotient of the kernel at $1$ tends to $+\infty$.
+\end{theorem}
+\begin{proof}
+\leanok
+By the arcsine law the quotient is $\frac2\pi\frac{\arccos q}{1-q}\ge\frac{2}{\pi\sqrt{1-q}}$, since
+$\arccos q\ge\sqrt{1-q^2}$.
+\end{proof}
 
 \section{Hebbian treelike committee machines (Chapter 7)}
 
@@ -1129,13 +1141,14 @@ Apply Lemma~\ref{lem:zv:logAffineConcave} to the intensities and the coordinates
 
 \begin{lemma}[Critical points of concave functions]
 \label{lem:zv:concaveCritical}
-\lean{ConcaveOn.isMaxOn_of_hasFDerivAt_zero}
+\lean{ConvexOn.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg}
 \leanok
 A point of $S$ where a function concave on $S$ has derivative zero maximizes it on $S$.
 \end{lemma}
 \begin{proof}
 \leanok
-Restrict to segments and use the tangent line inequality.
+This is Tau Ceti's variational inequality for minimizers of convex functions, applied to the
+negative of the function.
 \end{proof}
 
 \paragraph{The preconditioned circuit (15.2)--(15.3).}

@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -31,13 +32,15 @@ Gaussian `Z`.
 
 * `ProbabilityTheory.integral_sign_mul_sign_of_hasGaussianLaw`
 * `ProbabilityTheory.integral_erf_mul_erf_of_hasGaussianLaw`
+* `ProbabilityTheory.tendsto_ofReal_gaussianKernel_leftDerivative_sign`: the left derivative at `1`
+  of the kernel of `sign` is infinite.
 * `ProbabilityTheory.integral_sq_deriv_erf_gaussianReal`: `E [erf' Z ^ 2] = 4 / (√5 π)`.
 -/
 
 public section
 
 open MeasureTheory Real Set
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace ProbabilityTheory
 
@@ -337,5 +340,60 @@ theorem integral_sq_deriv_erf_gaussianReal :
   have h2 : √(2 * π) ≠ 0 := by positivity
   rw [h5]
   field_simp
+
+/-- The kernel of `sign` at correlation `q` is `(2 / π) arcsin q`. -/
+private lemma integral_sign_mul_sign_correlated {q : ℝ} (hq : q ^ 2 ≤ 1) :
+    ∫ p : ℝ × ℝ, Real.sign p.1 * Real.sign (q * p.1 + √(1 - q ^ 2) * p.2)
+      ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = 2 / π * arcsin q := by
+  obtain ⟨hg, hmean, hvar, hcov⟩ := hasGaussianLaw_prodMk_mul_add_sqrt_mul
+    (r := q) (abs_le.1 (abs_le_one_iff_mul_self_le_one.2 (by rwa [← pow_two])))
+  have hv : Var[fun p : ℝ × ℝ => p.1; (gaussianReal 0 1).prod (gaussianReal 0 1)] = 1 :=
+    ((measurePreserving_fst (μ := gaussianReal 0 1)
+      (ν := gaussianReal 0 1)).hasLaw.variance_eq).trans (by simp)
+  rw [integral_sign_mul_sign_of_hasGaussianLaw hg (by simp [integral_fun_fst (fun x : ℝ => x)])
+    hmean (by rw [hv]; exact one_pos) (by rw [hvar]; exact one_pos), hcov, hv, hvar]
+  simp
+
+/-- **The left derivative of the kernel of `sign` at `1` is infinite** (thesis Section 6.2): the
+difference quotient of `q ↦ E [sign Z sign (q Z + √(1 - q²) Z')]` diverges as `q ↑ 1`. -/
+theorem tendsto_ofReal_gaussianKernel_leftDerivative_sign :
+    Filter.Tendsto (fun q => ENNReal.ofReal ((∫ z, Real.sign z ^ 2 ∂gaussianReal 0 1 -
+        ∫ p, Real.sign p.1 * Real.sign (q * p.1 + √(1 - q ^ 2) * p.2)
+          ∂(gaussianReal 0 1).prod (gaussianReal 0 1)) / (1 - q)))
+      (𝓝[<] 1) (𝓝 ⊤) := by
+  have h1 : ∫ z, Real.sign z ^ 2 ∂gaussianReal 0 1 = 1 := by
+    have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+    rw [integral_congr_ae (g := fun _ => (1 : ℝ))]
+    · simp
+    filter_upwards [MeasureTheory.Measure.ae_ne (gaussianReal 0 1) 0] with z hz
+    rcases lt_or_gt_of_ne hz with h | h
+    · simp [Real.sign_of_neg h]
+    · simp [Real.sign_of_pos h]
+  refine ENNReal.tendsto_ofReal_atTop.comp ?_
+  have hlim : Filter.Tendsto (fun q : ℝ => 2 / π * (√(1 - q))⁻¹) (𝓝[<] 1) Filter.atTop := by
+    refine Filter.Tendsto.const_mul_atTop (by positivity) (tendsto_inv_nhdsGT_zero.comp ?_)
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have h : Continuous fun q : ℝ => √(1 - q) := by fun_prop
+      simpa using (h.tendsto 1).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with q (hq : q < 1)
+      exact Real.sqrt_pos.2 (sub_pos.2 hq)
+  refine Filter.tendsto_atTop_mono' _ ?_ hlim
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (Ioi_mem_nhds (zero_lt_one' ℝ))] with q (hq : q < 1) (hq0 : 0 < q)
+  have hq2 : q ^ 2 ≤ 1 := by nlinarith
+  rw [h1, integral_sign_mul_sign_correlated hq2]
+  have harc : √(1 - q ^ 2) ≤ arccos q := by
+    rw [← Real.sin_arccos]
+    exact Real.sin_le (arccos_nonneg q)
+  have hsq : √(1 - q) ≤ √(1 - q ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
+  have hs : 0 < √(1 - q) := Real.sqrt_pos.2 (sub_pos.2 hq)
+  have heq : 1 - 2 / π * arcsin q = 2 / π * arccos q := by
+    rw [arccos_eq_pi_div_two_sub_arcsin]
+    field_simp
+  rw [heq, mul_div_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  rw [le_div_iff₀ (sub_pos.2 hq), inv_mul_eq_div, div_le_iff₀ hs]
+  calc 1 - q = √(1 - q) * √(1 - q) := (Real.mul_self_sqrt (sub_pos.2 hq).le).symm
+    _ ≤ arccos q * √(1 - q) := mul_le_mul_of_nonneg_right (hsq.trans harc) hs.le
 
 end ProbabilityTheory

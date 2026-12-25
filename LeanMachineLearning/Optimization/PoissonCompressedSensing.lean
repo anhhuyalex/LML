@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
 public import Mathlib.Data.Matrix.Mul
+public import TauCeti.Analysis.Variational.FirstVariation
 
 /-!
 # Concavity of the log-posterior of Poisson compressed sensing
@@ -20,6 +21,9 @@ sensing in the olfactory bulb* (2023), and Chapter 15 of Zavatone-Veth's thesis.
 
 * `PoissonSensing.concaveOn_logPosterior`: the log-posterior is concave when every shape is at
   least one.
+
+Hence a critical point maximizes it, by the variational inequality of Tau Ceti,
+`ConvexOn.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg`, applied to its negative.
 -/
 
 @[expose] public section
