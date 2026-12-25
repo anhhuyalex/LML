@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Matri
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.CavityResolvent
 public import Mathlib.Data.Finset.Sym
+import TauCeti.Analysis.Matrix.Resolvent.LeaveOneOut
 
 /-!
 # The diagonal entries of the resolvent of a random matrix with a variance profile
@@ -83,7 +84,7 @@ theorem integrable_norm_resolvent_apply_sub (hz : 0 < z.im) (s : Sym2 ι → ℝ
     fun j => sq_nonneg _
   simp only [ofReal_pow] at h
   rw [norm_norm]
-  refine (norm_sub_le _ _).trans (add_le_add (hW.norm_inv_apply_self_le hz.ne' _) ?_)
+  refine (norm_sub_le _ _).trans (add_le_add (hW.norm_inv_apply_le hz.ne' _ _) ?_)
   rw [norm_inv]
   exact inv_anti₀ hz h
 
@@ -124,6 +125,22 @@ private theorem integrable_norm_inv_schur_sub_inv {E : Type*} [MeasurableSpace E
         ((hB q.2).le_norm_bordered_schur hz (funext fun a => conj_ofReal _) _))
   · exact inv_anti₀ hz (by simpa only [ofReal_pow] using
       (hB q.2).le_norm_neg_sub_sum_mul_inv_apply hz (w := fun a => s a ^ 2) fun a => sq_nonneg _)
+
+/-- The Schur complement for the row `k` of the real symmetric matrix `(w s(i, j))`. -/
+private theorem inv_sub_smul_one_apply_self_of_sym2 (w : Sym2 ι → ℝ) {z : ℂ} (hz : z.im ≠ 0)
+    (k : ι) :
+    (Matrix.of (fun i j => ((w s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹ k k =
+      (w s(k, k) - z - (fun a : {j // j ≠ k} => ((w s(k, a) : ℝ) : ℂ)) ⬝ᵥ
+        (Matrix.of (fun i j : {j // j ≠ k} => ((w s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹ *ᵥ
+          fun a : {j // j ≠ k} => ((w s(k, a) : ℝ) : ℂ))⁻¹ := by
+  have hstar : star (fun a : {j // j ≠ k} => ((w s(k, a) : ℝ) : ℂ)) =
+      fun a : {j // j ≠ k} => ((w s(k, a) : ℝ) : ℂ) :=
+    funext fun a => conj_ofReal _
+  have hW : (Matrix.of fun i j => ((w s(i, j) : ℝ) : ℂ)).IsHermitian :=
+    isHermitian_of_sym2 (fun e => ((w e : ℝ) : ℂ)) fun _ => conj_ofReal _
+  have h := hW.inv_sub_smul_one_apply_self_eq hz k
+  simp only [Matrix.of_apply, Sym2.eq_swap (b := k), hstar, Matrix.minorResolvent_def] at h
+  exact h
 
 variable {ν : Sym2 ι → Measure ℝ} [∀ e, IsProbabilityMeasure (ν e)]
 
@@ -188,9 +205,7 @@ theorem integral_norm_resolvent_apply_sub_minor_le (hz : 0 < z.im) (k : ι)
       ‖(Matrix.of (fun i j => ((s s(i, j) * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹ k k -
         (-z - ∑ j : {j // j ≠ k}, (s s(k, j) : ℂ) ^ 2 * (Matrix.of (fun i j : {j // j ≠ k} =>
           ((s s(i, j) * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹ j j)⁻¹‖ := fun x => by
-    rw [(isHermitian_of_sym2 (fun e => ((s e * x e : ℝ) : ℂ))
-      fun _ => conj_ofReal _).inv_sub_smul_one_apply_self hz k fun j => conj_ofReal _]
-    rfl
+    rw [inv_sub_smul_one_apply_self_of_sym2 (fun e => s e * x e) hz.ne' k]
   simp only [hpt] at key
   refine ⟨key.1, key.2.trans ?_⟩
   have hK := integral_add hdi (integrable_const K)

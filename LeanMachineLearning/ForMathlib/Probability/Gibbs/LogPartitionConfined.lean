@@ -328,17 +328,12 @@ private lemma hasDerivAt_integral_integral_logZ {v₀ : ℝ} (hv₀ : v₀ ∈ I
       (hMb v (Ioo_subset_Icc_self hv) q (by positivity) fun p => ?_)
     rw [abs_of_nonneg (by positivity)]
     exact (add_le_add (hA q p) (hC q p)).trans_eq (by ring)
-  have hdm : Measurable fun q : Ω × (K → ℝ) => ∫ p : E × ℝ,
-      ((X p.1 ⬝ᵥ q.2) / (2 * Real.sqrt v₀) - (Y ⬝ᵥ q.2 + c_ξ * p.2) / (2 * Real.sqrt (1 - v₀))) *
-        deriv u (S[v₀, q.2, p]) ∂ν[q.1, v₀, q.2] :=
-    measurable_integral_tilted_dep (by fun_prop [dotProduct]) (by fun_prop [dotProduct])
   obtain ⟨hdi, hd⟩ := integrable_and_hasDerivAt_integral_log_integral_exp_sqrt_path
     (P := P₀.prod γK) (ρ := fun q : Ω × (K → ℝ) => ρ[q.1]) (A := fun q p => X p.1 ⬝ᵥ q.2)
     (C := fun q p => Y ⬝ᵥ q.2 + c_ξ * p.2) hu hu0 hD₁ (fun q => by fun_prop [dotProduct])
     (fun q => by fun_prop) (fun q => hbase (by fun_prop [dotProduct]) (hA q))
     (fun q => hbase (by fun_prop) (hC q)) (hM.const_mul _) hbM hv₀
     (fun v _ => (hm v).aestronglyMeasurable) (hi v₀ (Ioo_subset_Icc_self hv₀))
-    (by simpa only [hρt] using hdm.aestronglyMeasurable)
   simp only [hρt] at hdi hd
   rw [integral_prod _ hdi] at hd
   exact hd.congr_of_eventuallyEq (eventually_of_mem (Ioo_mem_nhds hv₀.1 hv₀.2) fun v hv =>

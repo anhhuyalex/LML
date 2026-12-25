@@ -448,7 +448,7 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp {N M : ℕ}
   have hFm := measurable_spin_only (N := N) (M := M) f
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   refine (hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms_spin_only ht
-    hu.hasFDerivAt hu.measurable_partial hu.abs_le hu.abs_partial_le v f).congr_deriv ?_
+    hu.hasFDerivAt hu.abs_le hu.abs_partial_le v f).congr_deriv ?_
   have hA := integrable_replicaDiff_smartPathFieldEnergyDerivA (μ := smartBase[ρ, M]) (t := t)
     hu.measurable hu.le hu.measurable_partial hu.abs_partial_le v (Pold := Pold) _ hFm hFb
   have hY := integrable_replicaDiff_smartPathFieldEnergy_derivY (μ := smartBase[ρ, M])

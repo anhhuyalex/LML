@@ -224,8 +224,8 @@ theorem convexOn_thresholdLawHardFunctional_line (hνa : ν.real univ ≤ a)
     (h3.smul (by positivity : 0 ≤ h ^ 2 / 2))).add h4).congr fun s hs => ?_
   have h0 := hpos hs
   simp only [Pi.add_apply, Pi.sub_apply, smul_eq_mul]
-  rw [integral_sub (hint hs) (integrable_const _), integral_const, thresholdLawHardFunctional_def,
-    sub_sub_cancel, Real.log_inv, smul_eq_mul]
+  simp only [integral_sub (hint hs) (integrable_const _), integral_const,
+    thresholdLawHardFunctional_def, sub_sub_cancel, Real.log_inv, smul_eq_mul]
   field_simp
   ring
 
@@ -251,8 +251,8 @@ theorem concaveOn_thresholdLawHardFunctional_ray (hνa : ν.real univ ≤ a)
     (h3.smul (mul_nonneg hκ (sq_nonneg c)))).add h4).congr fun v hv => ?_
   have h0 : 0 < v := hv
   simp only [Pi.add_apply, Pi.sub_apply, smul_eq_mul]
-  rw [integral_add (hint hv) (integrable_const _), integral_const, thresholdLawHardFunctional_def,
-    add_sub_cancel_left, smul_eq_mul]
+  simp only [integral_add (hint hv) (integrable_const _), integral_const,
+    thresholdLawHardFunctional_def, add_sub_cancel_left, smul_eq_mul]
   field_simp
   ring
 

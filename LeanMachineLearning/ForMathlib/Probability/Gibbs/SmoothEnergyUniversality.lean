@@ -59,8 +59,7 @@ This is not a case of `MeasureTheory.exists_forall_abs_log_integral_exp_sub_quad
 the error bound there does not become small when the derivatives are small, and the replacement of
 many entries needs this. -/
 theorem exists_forall_abs_log_integral_exp_sub_quadratic_le {g g₁ g₂ g₃ : ℝ → α → ℝ}
-    (hm : ∀ t, Measurable (g t)) (hm₁ : ∀ t, Measurable (g₁ t)) (hm₂ : ∀ t, Measurable (g₂ t))
-    (hm₃ : ∀ t, Measurable (g₃ t)) (hg : ∀ a t, HasDerivAt (fun r => g r a) (g₁ t a) t)
+    (hm : ∀ t, Measurable (g t)) (hg : ∀ a t, HasDerivAt (fun r => g r a) (g₁ t a) t)
     (hg₁ : ∀ a t, HasDerivAt (fun r => g₁ r a) (g₂ t a) t)
     (hg₂ : ∀ a t, HasDerivAt (fun r => g₂ r a) (g₃ t a) t) {A D₁ D₂ D₃ : ℝ}
     (hA : ∀ a, g 0 a ≤ A) (hD₁ : ∀ t a, |g₁ t a| ≤ D₁) (hD₂ : ∀ t a, |g₂ t a| ≤ D₂)
@@ -82,7 +81,7 @@ theorem exists_forall_abs_log_integral_exp_sub_quadratic_le {g g₁ g₂ g₃ : 
     ⟨max 1 (max D₁ (max D₂ D₃)), by simp⟩
   have hG2 : G ≤ G ^ 2 := le_self_pow₀ hG1 two_ne_zero
   have hG3 : G ≤ G ^ 3 := le_self_pow₀ hG1 three_ne_zero
-  have hD (t : ℝ) := hasDerivAt_log_integral_exp_and_cumulants (η := η) hm hm₁ hm₂ hm₃ hg hg₁ hg₂
+  have hD (t : ℝ) := hasDerivAt_log_integral_exp_and_cumulants (η := η) hm hg hg₁ hg₂
     (G := fun _ => G) (fun t a => (hD₁ t a).trans hGD.1)
     (fun t a => ((hD₂ t a).trans hGD.2.1).trans hG2)
     (fun t a => ((hD₃ t a).trans hGD.2.2).trans hG3)
@@ -135,8 +134,6 @@ theorem abs_integral_log_integral_exp_sub_le_of_hasDerivAt {μ ν : K → Measur
     (hμ : ∀ k, Integrable (fun x => |x| ^ 3) (μ k)) (hν : ∀ k, Integrable (fun x => |x| ^ 3) (ν k))
     (h1 : ∀ k, ∫ x, x ∂μ k = ∫ x, x ∂ν k) (h2 : ∀ k, ∫ x, x ^ 2 ∂μ k = ∫ x, x ^ 2 ∂ν k)
     {H : (K → ℝ) → α → ℝ} {H₁ H₂ H₃ : K → (K → ℝ) → α → ℝ} (hm : ∀ x, Measurable (H x))
-    (hm₁ : ∀ k x, Measurable (H₁ k x)) (hm₂ : ∀ k x, Measurable (H₂ k x))
-    (hm₃ : ∀ k x, Measurable (H₃ k x))
     (hH : ∀ k x a t, HasDerivAt (fun y => H (update x k y) a) (H₁ k (update x k t) a) t)
     (hH₁ : ∀ k x a t, HasDerivAt (fun y => H₁ k (update x k y) a) (H₂ k (update x k t) a) t)
     (hH₂ : ∀ k x a t, HasDerivAt (fun y => H₂ k (update x k y) a) (H₃ k (update x k t) a) t)
@@ -155,7 +152,7 @@ theorem abs_integral_log_integral_exp_sub_le_of_hasDerivAt {μ ν : K → Measur
   obtain ⟨b, c, h⟩ := exists_forall_abs_log_integral_exp_sub_quadratic_le (η := η)
     (g := fun y => H (update x k y)) (g₁ := fun y => H₁ k (update x k y))
     (g₂ := fun y => H₂ k (update x k y)) (g₃ := fun y => H₃ k (update x k y)) (fun _ => hm _)
-    (fun _ => hm₁ k _) (fun _ => hm₂ k _) (fun _ => hm₃ k _) (hH k x) (hH₁ k x) (hH₂ k x)
+    (hH k x) (hH₁ k x) (hH₂ k x)
     (hA _) (fun _ => hD₁ k _) (fun _ => hD₂ k _) fun _ => hD₃ k _
   exact exists_clm_of_norm_sub_quadratic_le h
 
@@ -241,12 +238,8 @@ theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFin
   have hgrow (t : ℝ) : |u t| ≤ |u 0| + D₁ * |t| :=
     norm_le_norm_zero_add_of_norm_deriv_le (fun t => (hu t).differentiableAt)
       (fun t => by rw [(hu t).deriv]; exact hD₁ t) t
-  have hm {v v' : ℝ → ℝ} (hv : ∀ t, HasDerivAt v (v' t) t) : Measurable v :=
-    (continuous_iff_continuousAt.2 fun t => (hv t).continuousAt).measurable
-  have hum := hm hu
-  have hu₃ : Measurable u₃ := by
-    rw [← funext fun t => (hu₂ t).deriv]
-    exact measurable_deriv u₂
+  have hum : Measurable u :=
+    (continuous_iff_continuousAt.2 fun t => (hu t).continuousAt).measurable
   have hpow (s : T) (i : I) (n : ℕ) {z D : ℝ} (hz : |z| ≤ D) : |w s i ^ n * z| ≤ δ ^ n * D := by
     have hδ : 0 ≤ δ := (abs_nonneg _).trans (hw s i)
     rw [abs_mul, abs_pow]
@@ -258,14 +251,12 @@ theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFin
         (w s k.2 ^ (n + 1) * v' (∑ j, w s j * update x k t (k.1, j))) t :=
     (((hv _).comp t (hasDerivAt_linear_update (w s) k x k.1 t)).const_mul _).congr_deriv (by
       rw [ite_eq_left rfl]; ring)
-  have hdm {v : ℝ → ℝ} (hv : Measurable v) (n : ℕ) (k : P × I) (x : P × I → ℝ) :
-      Measurable fun s => w s k.2 ^ n * v (∑ i, w s i * x (k.1, i)) := by fun_prop
   refine (abs_integral_log_integral_exp_sub_le_of_hasDerivAt (η := η) hμ hν h1 h2
     (H := fun x s => h s + ∑ p, u (∑ i, w s i * x (p, i)))
     (H₁ := fun k x s => w s k.2 ^ 1 * u₁ (∑ i, w s i * x (k.1, i)))
     (H₂ := fun k x s => w s k.2 ^ 2 * u₂ (∑ i, w s i * x (k.1, i)))
     (H₃ := fun k x s => w s k.2 ^ 3 * u₃ (∑ i, w s i * x (k.1, i)))
-    (fun _ => by fun_prop) (hdm (hm hu₁) 1) (hdm (hm hu₂) 2) (hdm hu₃ 3) (fun k x s t => ?_)
+    (fun _ => by fun_prop) (fun k x s t => ?_)
     (hder hu₁ 1) (hder hu₂ 2) (A := fun x => B + ∑ p, (|u 0| + D₁ * ∑ i, δ * |x (p, i)|))
     (fun x s => ?_) (fun k x s => hpow s k.2 1 (hD₁ _)) (fun k x s => hpow s k.2 2 (hD₂ _))
     (fun k x s => hpow s k.2 3 (hD₃ _)) (fun s => ?_)).trans_eq ?_

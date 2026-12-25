@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Equivariance of Gibbs replica averages under a measurable equivalence
@@ -41,7 +42,7 @@ theorem map_tilted_of_map_eq_smul {α β : Type*} [MeasurableSpace α] [Measurab
     {μ : Measure α} {ν : Measure β} (T : α ≃ᵐ β) {a : ENNReal} (ha : a ≠ 0) (ha' : a ≠ ⊤)
     (hT : μ.map T = a • ν) (e : α → ℝ) :
     (μ.tilted e).map T = ν.tilted (e ∘ T.symm) := by
-  rw [← tilted_smul ν (e ∘ T.symm) ha ha', ← hT]
+  rw [← Measure.tilted_smul_measure ν (e ∘ T.symm) ha ha', ← hT]
   have hZ : (∫ y, Real.exp (e (T.symm y)) ∂(μ.map T)) = ∫ x, Real.exp (e x) ∂μ := by
     rw [integral_map_equiv T]
     simp only [T.symm_apply_apply]

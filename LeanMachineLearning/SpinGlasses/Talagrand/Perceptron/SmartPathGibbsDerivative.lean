@@ -39,7 +39,7 @@ theorem hasDerivAt_integral_pi_smartPathFieldEnergy {N M : ℕ}
     {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) {V : (Fin M → ℝ) → ℝ} {V' : Fin M → (Fin M → ℝ) → ℝ}
     (hV : ∀ S, HasFDerivAt V
       (∑ k, V' k S • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) S)
-    (hV'm : ∀ k, Measurable (V' k)) {B D : ℝ} (hB : ∀ S, V S ≤ B) (hD : ∀ k S, |V' k S| ≤ D)
+    {B D : ℝ} (hB : ∀ S, V S ≤ B) (hD : ∀ k S, |V' k S| ≤ D)
     (ω : SmartPathDisorder N M) (F : (R → SmartPathState N M) → ℝ)
     (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) :
     HasDerivAt (fun s => ∫ σ, F σ
@@ -73,10 +73,11 @@ theorem hasDerivAt_integral_pi_smartPathFieldEnergy {N M : ℕ}
     (E := fun r => smartPathFieldEnergy V r ω)
     (E' := fun r x => smartPathFieldEnergyDerivA V' r ω x +
       smartPathFieldEnergyDerivXi V' r ω x + smartPathEnergyDerivY r ω x) hs (fun r _ => hmE r)
-    (measurable_smartPathFieldEnergyDeriv_slice hV'm t ω) hEb hib hdb hcalc hF hFb
+    hEb hib hdb hcalc hF hFb
   have hts : t ∈ s := mem_of_mem_nhds hs
   have hiTilted := integrable_tilted_of_abs_le_envelope (hmE t).aemeasurable
-    (measurable_smartPathFieldEnergyDeriv_slice hV'm t ω).aestronglyMeasurable hib
+    (measurable_smartPathFieldEnergyDeriv_slice
+      (measurable_partial_of_hasFDerivAt hV) t ω).aestronglyMeasurable hib
     (ae_of_all _ (hEb t hts)) (ae_of_all _ (hdb t hts))
   convert hres using 1
   exact (integral_pi_cov_sum_eq_sum_sub_fresh _ F hF.aestronglyMeasurable hFb _ hiTilted).symm

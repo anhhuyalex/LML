@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedProductError
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The derivative in a sum rule for confined energies
@@ -194,7 +195,7 @@ theorem abs_integral_sum_rule_sub_product_le_of_confining (hκ : 0 < κ) (hC : 0
     have h := confining_prod hκ.le (mul_nonneg hC (zero_le_one.trans (hS1 ω))) (hconf t ht ω)
       (hlow t ht ω)
     have hm : Measurable (e t ω) := (he t ht).of_uncurry_left
-    rw [hG, Measure.tilted_prod_tilted]
+    rw [hG, Measure.prod_tilted]
     exact memLp_of_poly_bound_of_confining hκ
       ((hm.comp measurable_fst).add (hm.comp measurable_snd)).aestronglyMeasurable (A := 0)
       (fun z => (h z).1.trans_eq (by rw [zero_add])) hR₁₂.aestronglyMeasurable (C := 1) (m := 2)

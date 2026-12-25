@@ -97,10 +97,6 @@ theorem deriv_two_add_sq (h : IsConstraintPotential D u) {f : ℝ → ℝ}
     (hf : ∀ x, f x = deriv (deriv u) x + deriv u x ^ 2) :
     Differentiable ℝ f ∧ Differentiable ℝ (deriv f) ∧ (∀ x, |f x| ≤ D + D ^ 2) ∧
       (∀ x, |deriv f x| ≤ D + 2 * D ^ 2) ∧ ∀ x, |deriv (deriv f) x| ≤ D + 4 * D ^ 2 := by
-  obtain rfl : f = fun x => deriv (deriv u) x + deriv u x ^ 2 := funext hf
-  let f (x : ℝ) : ℝ := deriv (deriv u) x + deriv u x ^ 2
-  change Differentiable ℝ f ∧ Differentiable ℝ (deriv f) ∧ (∀ x, |f x| ≤ _) ∧
-    (∀ x, |deriv f x| ≤ _) ∧ ∀ x, |deriv (deriv f) x| ≤ _
   let d (j : ℕ) := iteratedDeriv j u
   have hd (j : ℕ) (hj : j < 4) (x : ℝ) : HasDerivAt (d j) (d (j + 1) x) x :=
     h.hasDerivAt_iteratedDeriv hj x
@@ -112,8 +108,8 @@ theorem deriv_two_add_sq (h : IsConstraintPotential D u) {f : ℝ → ℝ}
     exact mul_le_mul (hb i h1 h4 x) (hb j h1' h4' x) (abs_nonneg _) h.bound_nonneg
   have hf : f = fun x => d 2 x + d 1 x ^ 2 := by
     funext x
-    simp only [f, d]
-    rw [h.deriv_deriv_eq, h.deriv_eq]
+    simp only [d]
+    rw [hf, h.deriv_deriv_eq, h.deriv_eq]
   have h₁ (x : ℝ) : HasDerivAt f (d 3 x + 2 * (d 1 x * d 2 x)) x := by
     rw [hf]
     refine ((hd 2 (by norm_num) x).add ((hd 1 (by norm_num) x).pow 2)).congr_deriv ?_

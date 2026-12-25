@@ -224,7 +224,7 @@ replicas times the moving one-replica observable at the replica `o`. The energy 
 observable move with `∂ e = c h` and `∂ h = c h₂`. -/
 private theorem hasDerivAt_integral_comp_some_mul_tilted_of_confining {κ : ℝ} (hκ : 0 < κ)
     {e h h₂ : ℝ → E → ℝ} {t c : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t) (he : ∀ r ∈ s, Measurable (e r))
-    (hh : ∀ r ∈ s, Measurable (h r)) (hh₂ : Measurable (h₂ t)) {A B L : ℝ} {n : ℕ}
+    (hh : ∀ r ∈ s, Measurable (h r)) {A B L : ℝ} {n : ℕ}
     (hconf : ∀ r ∈ s, ∀ x, e r x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
     (hhb : ∀ r ∈ s, ∀ x, |h r x| ≤ L * (1 + ‖x‖) ^ n)
     (hh₂b : ∀ r ∈ s, ∀ x, |h₂ r x| ≤ L * (1 + ‖x‖) ^ n)
@@ -243,14 +243,13 @@ private theorem hasDerivAt_integral_comp_some_mul_tilted_of_confining {κ : ℝ}
     measurable_pi_iff.2 fun j => measurable_pi_apply (some j)
   have hmain := hasDerivAt_integral_pi_tilted_of_confining_replicaDiff (μ := μ)
     (R := Option R) hκ hs
-    (e := e) (e' := fun r x => c * h r x) he ((hh t ht).const_mul c) hconf
+    (e := e) (e' := fun r x => c * h r x) he hconf
     (L := |c| * L) (n := n) (fun r hr x => by
       rw [abs_mul, mul_assoc]
       exact mul_le_mul_of_nonneg_left (hhb r hr x) (abs_nonneg c))
     hed (Ψ := fun r σ => F (fun j => σ (some j)) * h r (σ o))
     (Ψ' := fun r σ => F (fun j => σ (some j)) * (c * h₂ r (σ o)))
     (fun r hr => (hF.comp hsome).mul ((hh r hr).comp (measurable_pi_apply o)))
-    ((hF.comp hsome).mul ((hh₂.comp (measurable_pi_apply o)).const_mul c))
     (C := max (C * L) (C * (|c| * L))) (m := m + n)
     (fun r hr σ => (abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod hFb σ)
       (abs_comp_eval_le_prod (hhb r hr) σ o)).trans
@@ -290,7 +289,7 @@ theorem hasDerivAt_replicaDiff_tilted_of_confining [LinearOrder R] {κ : ℝ} (h
       (he t ht).aestronglyMeasurable (hconf t ht))
   set G : (Option R → E) → ℝ := fun σ => F fun j => σ (some j) with hG
   -- each of the `|R| + 1` terms is a moving replica observable
-  have hterm := hasDerivAt_integral_comp_some_mul_tilted_of_confining (μ := μ) hκ hs he hh hh₂ hconf
+  have hterm := hasDerivAt_integral_comp_some_mul_tilted_of_confining (μ := μ) hκ hs he hh hconf
     hhb hh₂b hed hhd hF hFb
   have hsum : HasDerivAt (fun r => replicaDiff (μ.tilted (e r)) F (h r))
       ((∑ i : R, (c * (∫ σ, G σ * h₂ t (σ (some i)) ∂(Measure.pi fun _ : Option R => ν)) +

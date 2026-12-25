@@ -15,6 +15,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanVariance
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Growth of the logarithm of the exponential integral of a random linear form
@@ -336,10 +337,10 @@ theorem div_four_le_sum_variance_tilted {e : T → ℝ} (he : Measurable e) {M :
       ((he.comp measurable_fst).add (he.comp measurable_snd)).aemeasurable
       (.of_forall fun q => (abs_add_le _ _).trans (by linarith [heM q.1, heM q.2]))
       ((integrable_const 1).indicator hm)
-    rw [← Measure.tilted_prod_tilted, ← hPdef, integral_indicator_one hm, probReal_univ,
-      div_one, abs_of_nonneg measureReal_nonneg] at h
-    simp only [abs_of_nonneg (indicator_nonneg (fun _ _ => zero_le_one (α := ℝ)) _),
-      Pi.one_def, integral_indicator_const (1 : ℝ) hm, smul_eq_mul, mul_one] at h
+    rw [← Measure.prod_tilted, ← hPdef, integral_indicator_one hm] at h
+    simp only [probReal_univ, div_one, abs_of_nonneg measureReal_nonneg,
+      abs_of_nonneg (indicator_nonneg (fun _ _ => zero_le_one (α := ℝ)) _), Pi.one_def,
+      integral_indicator_const (1 : ℝ) hm, smul_eq_mul, mul_one] at h
     refine (h.trans (mul_le_mul_of_nonneg_left hG (Real.exp_pos _).le)).trans ?_
     rwa [show 2 * (2 * M) = 4 * M by ring]
   have h3 := mul_meas_ge_le_integral_of_nonneg (μ := P.prod P) (f := S)

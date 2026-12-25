@@ -50,19 +50,6 @@ section Spectrum
 
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
 
-omit [Fintype m] [DecidableEq m] in
-/-- `X Xᵀ / N` is positive semidefinite. -/
-private theorem posSemidef_wishart_ofReal [Finite m] (y : m × n → ℝ) :
-    ((((Fintype.card n : ℝ)⁻¹ : ℝ) : ℂ) • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
-      (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ)).PosSemidef := by
-  have h : (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ
-      = (Matrix.of (fun i j => (y (i, j) : ℂ)))ᴴ := by
-    ext i j
-    simp
-  rw [h]
-  have := Fintype.ofFinite m
-  exact (posSemidef_self_mul_conjTranspose _).smul (Complex.zero_le_real.2 (by positivity))
-
 /-- `det (X Xᵀ / N + c)` is the product of the `μ i + c` over the eigenvalues. -/
 private theorem det_smul_one_add_wishart (c : ℝ) (y : m × n → ℝ) :
     (c • (1 : Matrix m m ℝ) + (Fintype.card n : ℝ)⁻¹ • (Matrix.of (fun i j => y (i, j)) *
@@ -200,7 +187,8 @@ theorem tendsto_integral_abs_log_det_wishart_sub
         ∫ x, Real.log (x + c) ∂marchenkoPastur α| ∂Measure.pi (ν k)) l (𝓝 0) := by
   let μ : ∀ k, (m k × n k → ℝ) → m k → ℝ := fun k y =>
     (isHermitian_smul_mul_transpose_ofReal (Fintype.card (n k) : ℝ)⁻¹ y).eigenvalues
-  have hμ0 : ∀ k y i, 0 ≤ μ k y i := fun k y i => (posSemidef_wishart_ofReal y).eigenvalues_nonneg i
+  have hμ0 : ∀ k y i, 0 ≤ μ k y i := fun k y i =>
+    (posSemidef_smul_mul_transpose_ofReal (by positivity) y).eigenvalues_nonneg i
   -- the first moment of the spectral measure is the normalised trace
   have hV : ∀ k y, ∫ x, |x| ∂(empiricalFiniteMeasure (μ k y) : Measure ℝ) =
       (Fintype.card (m k) : ℝ)⁻¹ * ((Fintype.card (n k) : ℝ)⁻¹ * ∑ p, y p ^ 2) := fun k y => by

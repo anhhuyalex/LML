@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.OrthogonalSlices
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
+import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
 
 /-!
 # The Gardner volume at a fixed overlap, and volumes in balls
@@ -51,8 +51,9 @@ theorem volume_constraints_shell_eq_lintegral {e : E} (he : ‖e‖ = 1) (c : ι
         r ^ 2 - x ^ 2 ≤ ‖y‖ ^ 2 ∧ ‖y‖ ^ 2 ≤ R ^ 2 - x ^ 2} := by
   have hm : MeasurableSet {z : E | (∀ k, c k ≤ ⟪g k, z⟫) ∧ ⟪e, z⟫ ∈ J} :=
     (measurableSet_forall_le_inner c g).inter ((by fun_prop : Measurable fun z : E => ⟪e, z⟫) hJ)
-  rw [volume_eq_lintegral_volume_orthogonal he (hm.inter (measurable_norm measurableSet_Icc)),
-    ← lintegral_indicator hJ]
+  rw [TauCeti.volume_eq_lintegral_volume_hyperplaneSection e he
+    (hm.inter (measurable_norm measurableSet_Icc)).nullMeasurableSet, ← lintegral_indicator hJ]
+  simp only [add_comm _ (_ • e)]
   refine lintegral_congr fun x => ?_
   have hin (y : (ℝ ∙ e)ᗮ) : ⟪e, x • e + (y : E)⟫ = x := by
     simp [inner_add_right, real_inner_smul_right, he,

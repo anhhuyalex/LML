@@ -187,6 +187,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOneG
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.LogDetPencil
@@ -650,7 +651,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreser
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.OrthogonalSlices
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiExtIci
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiLevyConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMeasureIntegral

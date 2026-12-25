@@ -150,10 +150,10 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
   -- the loads needed by Propositions 4.5.4–4.5.5 and by (4.146)
   obtain ⟨hl₁, hl₁'⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ (le_max_left _ _) (one_pos.trans hβ)
     (Nat.cast_nonneg _) hload
-  have htr₁ := htr₁ k₀ hζ hN hl₁' zero_le_one le_rfl
+  have htr₁ := htr₁ k₀ hζ hN hl₁' zero_le_one le_rfl rfl
   obtain ⟨hl₂, hl₂'⟩ := hopfield_load_of_sq hL₀ le_rfl hL₂ (le_max_right _ _) (one_pos.trans hβ)
     (Nat.cast_nonneg _) hload
-  have htr₂ := htr₂ k₀ hζ hN hl₂' zero_le_one le_rfl
+  have htr₂ := htr₂ k₀ hζ hN hl₂' zero_le_one le_rfl rfl
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply,
     localizedGibbs_def] at htr₁ htr₂
   -- the bound `1 + ‖z‖²` is at most `5` on the balls of (4.125)

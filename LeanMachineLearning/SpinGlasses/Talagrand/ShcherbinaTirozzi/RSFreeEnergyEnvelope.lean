@@ -67,7 +67,7 @@ theorem continuousWithinAt_shcherbinaTirozziHardFunctional_critical {A : Set ℝ
   have hcrit : ∀ a ∈ A ∩ U, 0 < x a ∧ q a = x a * ρ a / (1 + x a) ∧
       HasDerivAt (fun u => G a u (ρ a)) 0 (x a) ∧ HasDerivAt (fun v => G a (x a) v) 0 (ρ a) :=
     fun a ha => shcherbinaTirozziHardFunctional_ratio_critical a κ h τ (hq_pos a ha)
-      (hqρ a ha) (hcq a ha) (hcρ a ha)
+      (hqρ a ha) (hcq a ha) (hcρ a ha) rfl
   have ha₀ : α₀ ∈ A ∩ U := ⟨hα₀, mem_of_mem_nhds hU⟩
   obtain ⟨hx0, hqx0, hdx0, hdρ0⟩ := hcrit α₀ ha₀
   have hρ0 := hρ_pos α₀ ha₀
@@ -140,7 +140,7 @@ theorem hasDerivWithinAt_shcherbinaTirozziHardFunctional_branch {A : Set ℝ} {�
   have hcrit : ∀ a ∈ A ∩ U, 0 < x a ∧ q a = x a * ρ a / (1 + x a) ∧
       HasDerivAt (fun u => G a u (ρ a)) 0 (x a) ∧ HasDerivAt (fun v => G a (x a) v) 0 (ρ a) :=
     fun a ha => shcherbinaTirozziHardFunctional_ratio_critical a κ h τ (hq_pos a ha)
-      (hqρ a ha) (hcq a ha) (hcρ a ha)
+      (hqρ a ha) (hcq a ha) (hcρ a ha) rfl
   have hx0 := (hcrit α₀ ha₀).1
   have hρ0 := hρ_pos α₀ ha₀
   obtain ⟨hq_cont, hρ_cont⟩ := continuousWithinAt_shcherbinaTirozziHardFunctional_critical
@@ -214,9 +214,10 @@ theorem shcherbinaTirozziHardFunctional_zero_load {κ : ℝ} (hκ : 0 < κ) (h �
     field_simp
     ring
   refine ⟨hq₀, hqρ, hval, ?_⟩
-  rw [hval, Real.log_inv, Real.log_mul two_ne_zero hκ.ne',
-    Real.log_mul (mul_ne_zero two_ne_zero (Real.exp_pos 1).ne') Real.pi_ne_zero,
-    Real.log_mul two_ne_zero (Real.exp_pos 1).ne', Real.log_exp,
+  have h1 : Real.log (2 * Real.exp 1 * Real.pi) = Real.log 2 + 1 + Real.log Real.pi := by
+    rw [Real.log_mul (mul_ne_zero two_ne_zero (Real.exp_pos 1).ne') Real.pi_ne_zero,
+      Real.log_mul two_ne_zero (Real.exp_pos 1).ne', Real.log_exp]
+  simp only [hval, h1, Real.log_inv, Real.log_mul two_ne_zero hκ.ne',
     Real.log_div Real.pi_ne_zero hκ.ne']
   ring
 
@@ -234,8 +235,8 @@ theorem integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_zero {N : ℕ
       (N : ℝ) / 2 * Real.log (π / κ) + h ^ 2 / (4 * κ) * ∑ i, d.2 i ^ 2 := by
     have hH (σ : ℝ^N) : -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ =
         -κ * ‖σ‖ ^ 2 + ⟪WithLp.toLp 2 fun i => h * d.2 i, σ⟫ := by
-      rw [neg_shcherbinaTirozziHamiltonian_eq, Finset.univ_eq_empty, Finset.sum_empty, zero_sub,
-        neg_mul]
+      simp only [neg_shcherbinaTirozziHamiltonian_eq, Finset.univ_eq_empty, Finset.sum_empty,
+        zero_sub, neg_mul]
     simp only [hH]
     rw [integral_exp_neg_mul_sq_norm_add_inner hκ,
       Real.log_mul (Real.rpow_pos_of_pos hpiκ _).ne' (Real.exp_pos _).ne',

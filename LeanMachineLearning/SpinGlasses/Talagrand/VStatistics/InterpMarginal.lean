@@ -168,17 +168,16 @@ theorem hasFDerivAt_effectiveFieldEnergy (hV : SmartPathFieldPotential V V' V'' 
   have hint := integrable_exp_affineField (c := c) (ν := ν) hV hΘ S
   have hmeasE : ∀ p : Fin M → ℝ, Measurable fun b => V fun j => c j * p j + Θ b j :=
     fun p => hVm.comp (hAff p)
-  have hmeasE' : Measurable fun b => ∑ k, (c k * V' k fun j => c j * S j + Θ b j) •
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k :=
-    Finset.measurable_sum _ fun k _ =>
-      (((hV.measurable_partial k).comp (hAff S)).const_mul (c k)).smul_const _
   have key := hasFDerivAt_log_integral_exp_of_dominated (μ := ν)
     (E := fun p b => V fun j => c j * p j + Θ b j)
     (E' := fun p b => ∑ k, (c k * V' k fun j => c j * p j + Θ b j) •
       ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k)
     (p₀ := S) (s := Set.univ) Filter.univ_mem
     (Eventually.of_forall fun p => (hmeasE p).exp.aestronglyMeasurable) hint
-    ((hmeasE S).exp.aestronglyMeasurable.smul hmeasE'.aestronglyMeasurable)
+    ((hmeasE S).exp.aestronglyMeasurable.smul
+      (aestronglyMeasurable_of_hasFDerivAt_param_of_eventually
+        (ae_of_all _ fun b => hV.hasFDerivAt_comp_affine c (Θ b) S)
+        (.of_forall fun p => (hmeasE p).aestronglyMeasurable)))
     (b := fun _ => Real.exp B * ∑ _k : Fin M, D) (integrable_const _)
     (ae_of_all _ fun b p _ => by
       rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
@@ -216,8 +215,6 @@ theorem hasDerivAt_effectiveFieldPartial (hV : SmartPathFieldPotential V V' V'' 
     hasDerivAt_comp_mul_update_add (hV.hasDerivAt_partial_comp_update · k ·) c S (Θ b)
   have mV' : ∀ r, Measurable fun b => V' k fun j => c j * Function.update S k r j + Θ b j :=
     fun r => (hV.measurable_partial k).comp (hAff _)
-  have mV'' : ∀ r, Measurable fun b => V'' k fun j => c j * Function.update S k r j + Θ b j :=
-    fun r => (hV.measurable_partial₂ k).comp (hAff _)
   have mE : ∀ r, Measurable fun b => V fun j => c j * Function.update S k r j + Θ b j :=
     fun r => hVm.comp (hAff _)
   have key := hasDerivAt_integral_tilted_moving (μ := ν) (t := S k) (s := Set.univ)
@@ -226,7 +223,6 @@ theorem hasDerivAt_effectiveFieldPartial (hV : SmartPathFieldPotential V V' V'' 
     (e' := fun r b => c k * V' k fun j => c j * Function.update S k r j + Θ b j)
     (Eventually.of_forall fun r => (mE r).exp.aestronglyMeasurable)
     (integrable_exp_affineField hV hΘ _)
-    (((mV' _).const_mul _).mul (mE _).exp).aestronglyMeasurable
     (b := fun _ => D * Real.exp B) (integrable_const _)
     (ae_of_all _ fun b r _ => by
       rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
@@ -236,8 +232,7 @@ theorem hasDerivAt_effectiveFieldPartial (hV : SmartPathFieldPotential V V' V'' 
     (ae_of_all _ fun b r _ => hd1 b r)
     (F := fun r b => V' k fun j => c j * Function.update S k r j + Θ b j)
     (F' := fun r b => c k * V'' k fun j => c j * Function.update S k r j + Θ b j)
-    (Eventually.of_forall fun r => (mV' r).aestronglyMeasurable)
-    (((mV'' _).const_mul _).aestronglyMeasurable) (C := D)
+    (Eventually.of_forall fun r => (mV' r).aestronglyMeasurable) (C := D)
     (ae_of_all _ fun b r _ => hV.abs_partial_le k _)
     (b₂ := fun _ => D₂ * Real.exp B) (integrable_const _)
     (ae_of_all _ fun b r _ => by

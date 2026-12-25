@@ -151,8 +151,7 @@ theorem transportCost_empiricalMeasure_self_eq_iInf_perm (C : ι × ι → ℝ�
   calc ⨅ σ : Equiv.Perm ι, (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, C (i, σ i)
       = ∑ σ : Equiv.Perm ι, ENNReal.ofReal (w σ) *
           ⨅ τ : Equiv.Perm ι, (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, C (i, τ i) := by
-        rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun σ _ => hw0 σ, hw1,
-          ENNReal.ofReal_one, one_mul]
+        simp [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun σ _ => hw0 σ, hw1]
     _ ≤ _ := Finset.sum_le_sum fun σ _ => mul_le_mul_right (iInf_le _ σ) _
 
 end Assignment
@@ -284,8 +283,7 @@ theorem transportCost_empiricalMeasure_le_of_embedding [Nonempty κ]
     simp only [lintegral_smul_measure, hdirac, smul_eq_mul, ← Finset.mul_sum]
     calc _ ≤ (Fintype.card κ : ℝ≥0∞)⁻¹ * ∑ _k : κ, D := by gcongr with k; exact hD i hi' k
       _ = D := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
-          ENNReal.inv_mul_cancel hκ (ENNReal.natCast_ne_top _), one_mul]
+        simp [← mul_assoc, ENNReal.inv_mul_cancel hκ (ENNReal.natCast_ne_top _)]
 
 end Subfamily
 

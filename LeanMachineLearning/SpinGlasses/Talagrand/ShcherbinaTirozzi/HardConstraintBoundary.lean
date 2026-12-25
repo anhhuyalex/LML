@@ -132,7 +132,7 @@ theorem eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero {α τ : ℝ
     · exact h0.symm
     have heq := (hd.hasDerivAt (Ici_mem_nhds h0)).unique
       (hasDerivAt_shcherbinaTirozziHardFunctional_overlap α κ h τ h0 hqρ)
-    rw [hα0, hh0, zero_mul, zero_div, sub_zero, zero_pow two_ne_zero, sub_zero] at heq
+    simp only [hα0, hh0, zero_mul, zero_div, sub_zero, zero_pow two_ne_zero] at heq
     have hpos : 0 < q / (ρ' - q) ^ 2 := div_pos h0 (pow_pos (sub_pos.2 hqρ) 2)
     linarith
   -- at `q = α = h = 0` the equation in `ρ` determines `ρ`

@@ -38,14 +38,6 @@ namespace MeasureTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- The resolvent at a real point is bounded by `1 / |Im z|`. -/
-theorem norm_resolvent_ofReal_le {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) :
-    ‖resolvent z x‖ ≤ |z.im|⁻¹ := by
-  rw [resolvent_ofReal, norm_inv]
-  refine inv_anti₀ (abs_pos.2 hz) ?_
-  simpa using abs_im_le_norm ((x : ℂ) - z)
-
-
 /-- **The Cauchy smoothing of a bounded uniformly continuous function converges uniformly.** -/
 theorem tendstoUniformly_integral_cauchyPDFReal {f : ℝ → E} (hf : UniformContinuous f) {C : ℝ}
     (hC : ∀ x, ‖f x‖ ≤ C) :
@@ -187,7 +179,7 @@ theorem measurable_resolventTransform_ofReal_add_mul_I {Ω : Type*} [MeasurableS
     Measurable fun p : Ω × ℝ => resolventTransform (A := ℂ) (μ p.1) (p.2 + ε * I) := by
   have hres : Measurable (Function.uncurry fun (p : Ω × ℝ) (x : ℝ) =>
       resolvent ((p.2 : ℂ) + ε * I) x) := by
-    simp only [Function.uncurry_def, resolvent_ofReal]
+    simp only [Function.uncurry_def, Complex.resolvent_real_eq_inv]
     fun_prop
   set κ : Kernel (Ω × ℝ) ℝ := ⟨fun p => μ p.1, hμ.comp measurable_fst⟩ with hκ
   have : IsMarkovKernel κ := ⟨fun p => inferInstanceAs (IsProbabilityMeasure (μ p.1))⟩

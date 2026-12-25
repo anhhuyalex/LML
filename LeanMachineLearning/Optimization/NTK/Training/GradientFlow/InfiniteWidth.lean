@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Bootstrap
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 
 /-!
 # Gradient flow: asymptotic properties in the infinite-width limit
@@ -51,13 +52,6 @@ attribute [local instance]
 attribute [local instance 2000] instCompleteSpaceMatrix
 
 /-! ### Asymptotic Properties in the Infinite-Width Limit -/
-
-/-- Reusable Limit: Reciprocal square root sequence vanishes as `n → ∞`. -/
-lemma tendsto_const_div_sqrt_nat_atTop (c : ℝ) :
-    Tendsto (fun n : ℕ => c / Real.sqrt (n : ℝ)) atTop (𝓝 0) := by
-  have hg : Tendsto (fun n : ℕ => Real.sqrt (n : ℝ)) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-  exact Filter.Tendsto.const_div_atTop hg c
 
 /-- Property 2 (Kernel Constancy / Lazy Training Freeze Bound):
 Under parameter displacement `‖θ(t) - θ₀‖ ≤ C / √n` and `L_K`-Lipschitz empirical NTK,
@@ -214,8 +208,8 @@ theorem lazy_training_kernel_freeze_bound_of_ball_hypotheses
 /-- Property 2 (Asymptotic Freeze of Empirical NTK Bound in Infinite-Width Limit):
 As the network width `n → ∞`, the kernel displacement bound `L_K * C / √n` converges to `0`. -/
 theorem tendsto_lazy_training_kernel_freeze (L_K C : ℝ) :
-    Tendsto (fun n : ℕ => L_K * C / Real.sqrt (n : ℝ)) atTop (𝓝 0) :=
-  tendsto_const_div_sqrt_nat_atTop (L_K * C)
+    Tendsto (fun n : ℕ => L_K * C / Real.sqrt (n : ℝ)) atTop (𝓝 0) := by
+  simpa using tendsto_const_div_sqrt_natCast_add (L_K * C) 0
 
 /-- Property 2 (Asymptotic Freeze of Empirical NTK Matrix in Infinite-Width Limit):
 Under lazy training displacement `‖θ(t) - θ₀‖ ≤ C / √n` and Lipschitz continuity of the

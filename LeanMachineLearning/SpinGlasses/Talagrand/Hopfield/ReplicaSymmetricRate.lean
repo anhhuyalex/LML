@@ -78,17 +78,20 @@ theorem exists_const_abs_scaled_mean_sub_integral_tanh_le :
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
-      ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {b μ q r : ℝ}, b = β * s ^ 2 →
+      ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ {S : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ},
+        S = orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s →
+          ∀ {b μ q r : ℝ}, b = β * s ^ 2 →
       ∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P = μ →
+        ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P = μ →
       ∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
-        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P = q →
+        ∂(hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]].prod
+          hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]]) ∂P = q →
       ∫ ω, ∫ x, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
           hopfieldMagnetization (fun i k => ζ (i, k) ω) x.1 k *
             hopfieldMagnetization (fun i k => ζ (i, k) ω) x.2 k
-        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P = r →
+        ∂(hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]].prod
+          hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]]) ∂P = r →
       |μ - ∫ g, Real.tanh (β * μ + h + √(b ^ 2 * r) * g) ∂gaussianReal 0 1| ≤
         K / Fintype.card ι ∧
       |q - ∫ g, Real.tanh (β * μ + h + √(b ^ 2 * r) * g) ^ 2 ∂gaussianReal 0 1| ≤
@@ -101,20 +104,21 @@ theorem exists_const_abs_scaled_mean_sub_integral_tanh_le :
   obtain ⟨K₀, hK₀, H₀⟩ := H₀ hL₁ hβ.le hh hm hroot
   obtain ⟨K₁, hK₁, H₁⟩ := H₁ L₁ le_rfl β hβ h m hh.le hm hroot K₀ hK₀.le
   refine ⟨K₀ + K₁, by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1 b μ q r hb hμ hq hr
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1 S hSeq b μ q r hb hμ hq hr
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   obtain ⟨hl1, hl2⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ le_rfl (one_pos.trans hβ) hNr.le hM
   have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
-  obtain ⟨a1, a2, a3, a4, a5⟩ := H₀ k₀ hζ hN hl2 (by exact_mod_cast hl4) hs0 hs1
+  obtain ⟨a1, a2, a3, a4, a5⟩ := H₀ k₀ hζ hN hl2 (by exact_mod_cast hl4) hs0 hs1 hSeq
   rw [hμ] at a1 a4
   rw [hr] at a2
   rw [hq] at a5
   have hr0 : 0 ≤ r := hr ▸ integral_nonneg fun ω =>
-    have : IsProbabilityMeasure scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] :=
+    have : IsProbabilityMeasure hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] :=
       isProbabilityMeasure_tilted .of_finite
     (integral_prod_sum_mul_nonneg_and_le _ _ fun k σ =>
       hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k).1
+  subst hSeq
   have hs2 : 0 ≤ s ^ 2 := sq_nonneg s
   have H₁ := H₁ ι κ k₀ hN hl1
     (Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩))
@@ -163,7 +167,7 @@ theorem exists_const_abs_mean_sub_integral_tanh_le :
   obtain ⟨K, hK, H⟩ := H hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM
-  have h1 := H k₀ hζ hN hM zero_le_one le_rfl (b := β) (by ring) rfl rfl rfl
+  have h1 := H k₀ hζ hN hM zero_le_one le_rfl rfl (b := β) (by ring) rfl rfl rfl
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   simpa only [tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] using h1
 

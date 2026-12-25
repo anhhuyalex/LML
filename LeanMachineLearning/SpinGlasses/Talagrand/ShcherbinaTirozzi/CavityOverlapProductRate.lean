@@ -88,9 +88,7 @@ private theorem measurePreserving_cavity_disorder_split (N M : ℕ) (r : ℝ≥0
   have h := measurePreserving_prodProd_split (μ := gaussianReal 0 r) hg h0
   have hc (a : Fin (N + 1) → ℝ) :
       (MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N) a).2 =
-        fun i => a i.castSucc := funext fun i => by
-    change a ((Fin.last N).succAbove i) = a i.castSucc
-    rw [Fin.succAbove_last]
+        fun i => a i.castSucc := funext fun i => congrArg a (Fin.succAbove_last_apply i)
   have hfun : (fun d : CavDis[N, M] => ((d.1, d.2.2 (Fin.last N)),
         (fun k (i : Fin N) => d.2.1 k i.castSucc, fun i : Fin N => d.2.2 i.castSucc))) =
       fun d => ((d.1, (MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N) d.2.2).1),

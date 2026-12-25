@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The perceptron smart path: the named objects
@@ -411,7 +412,7 @@ theorem prod_spin_gaussian_eq_smul :
 theorem prod_spin_gaussian_tilted_eq (E : SmartPathState N M → ℝ) :
     (ρ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted E =
       (((ρ Set.univ)⁻¹ • ρ).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted E := by
-  rw [prod_spin_gaussian_eq_smul ρ, tilted_smul _ _ (by simpa using NeZero.ne ρ)
+  rw [prod_spin_gaussian_eq_smul ρ, Measure.tilted_smul_measure _ _ (by simpa using NeZero.ne ρ)
     (measure_ne_top _ _)]
 
 end SpinLaw

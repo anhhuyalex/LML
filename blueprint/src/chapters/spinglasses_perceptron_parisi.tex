@@ -3659,7 +3659,7 @@ The entries of the patterns need not be Gaussian. In this section $\mu$ is a pro
   \leanok
 \litsource{OpenAI 2026, proof of Theorem~8.5; the method is that of Chatterjee, \emph{Ann.~Probab.}~34 (2006),
 Theorem~1.1, as it is cited there}
-Let $\eta\ne0$ be a finite measure on a measurable space $A$, and let $H(x,a)$ be an energy that depends on finitely many real entries $x=(x_k)$. Suppose that $H$ is three times differentiable in every entry $x_k$, with derivatives bounded by $D_{1,k},D_{2,k},D_{3,k}$, that $a\mapsto H(x,a)$ and these derivatives are measurable, and that $H(x,\cdot)$ is bounded above for every $x$. Let the entries be independent, with laws $(\mu_k)$ or with laws $(\nu_k)$, where $\mu_k$ and $\nu_k$ have the same mean, the same second moment and finite third absolute moments. Suppose that $F(x)=\log\int e^{H(x,a)}\,d\eta(a)$ is integrable for every mixed choice of the laws. Then
+Let $\eta\ne0$ be a finite measure on a measurable space $A$, and let $H(x,a)$ be an energy that depends on finitely many real entries $x=(x_k)$. Suppose that $H$ is three times differentiable in every entry $x_k$, with derivatives bounded by $D_{1,k},D_{2,k},D_{3,k}$, that $a\mapsto H(x,a)$ is measurable, and that $H(x,\cdot)$ is bounded above for every $x$. Let the entries be independent, with laws $(\mu_k)$ or with laws $(\nu_k)$, where $\mu_k$ and $\nu_k$ have the same mean, the same second moment and finite third absolute moments. Suppose that $F(x)=\log\int e^{H(x,a)}\,d\eta(a)$ is integrable for every mixed choice of the laws. Then
 \[
  \big|\mathbb E_\mu F-\mathbb E_\nu F\big|\le\sum_k\frac{D_{3,k}+6D_{1,k}D_{2,k}+6D_{1,k}^3}{6}\big(\mathbb E_{\mu_k}|x|^3+\mathbb E_{\nu_k}|x|^3\big).
 \]
@@ -7205,7 +7205,7 @@ Theorem~\ref{thm:pp:smooth-energy-universality} replaces the entries of the patt
         MeasureTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le_of_moment}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:concave-energy-universality}}
-Let $\eta\ne0$ be a measure on $A$, and let $g_t(a)$, $t\in\mathbb R$, be measurable in $a$ and three times differentiable in $t$, with measurable derivatives $|g'_t|\le G$, $|g''_t|\le G^2$ and $|g^{(3)}_t|\le G^3$ for a measurable function $G$ on $A$. Suppose that every $t$ has an integrable function that dominates $(1+G^3)e^{g_r}$ for all $r$ with $|r-t|<1$. Let $\Lambda(t)=\log\int e^{g_t}\,d\eta$, and let $\langle\cdot\rangle_t$ be the Gibbs average for $g_t$.
+Let $\eta\ne0$ be a measure on $A$, and let $g_t(a)$, $t\in\mathbb R$, be measurable in $a$ and three times differentiable in $t$, with derivatives $|g'_t|\le G$, $|g''_t|\le G^2$ and $|g^{(3)}_t|\le G^3$ for a measurable function $G$ on $A$. Suppose that every $t$ has an integrable function that dominates $(1+G^3)e^{g_r}$ for all $r$ with $|r-t|<1$. Let $\Lambda(t)=\log\int e^{g_t}\,d\eta$, and let $\langle\cdot\rangle_t$ be the Gibbs average for $g_t$.
 \begin{enumerate}
 \item $\Lambda$ is three times differentiable. With $m_1=\langle g'\rangle$, $m_2=\langle g''+g'^2\rangle$ and $m_3=\langle g^{(3)}+3g'g''+g'^3\rangle$ at $t$, the derivatives are $m_1$, $m_2-m_1^2$ and $m_3-3m_1m_2+2m_1^3$.
 \item If $\beta\ge1$ and $\langle G^3\rangle_t\le(\beta(1+|t|))^3$ for all $t$, then for all $t\in\mathbb R$

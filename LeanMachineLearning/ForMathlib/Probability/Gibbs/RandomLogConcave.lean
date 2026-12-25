@@ -187,7 +187,7 @@ theorem hasDerivAt_integral_pi_tilted_line (hκ : 0 < κ) (he : ∀ ω, Measurab
     (hA : Continuous A) (hB : Continuous B) (hL : Continuous L)
     (hconf : ∀ ω x, e ω x ≤ A ω + B ω * ‖x‖ - κ * ‖x‖ ^ 2)
     (hd : ∀ ω v x, HasDerivAt (fun t : ℝ => e (ω + t • v) x) (X ω v x) 0)
-    (hX : ∀ ω v, Measurable (X ω v)) (hXb : ∀ ω v x, |X ω v x| ≤ L ω * ‖v‖ * (1 + ‖x‖) ^ n)
+    (hXb : ∀ ω v x, |X ω v x| ≤ L ω * ‖v‖ * (1 + ‖x‖) ^ n)
     {Ψ : (R → E) → ℝ} (hΨ : Measurable Ψ) {C : ℝ} {m : ℕ}
     (hΨb : ∀ σ, |Ψ σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) (ω v : D) :
     HasDerivAt (fun t : ℝ => ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => μ.tilted (e (ω + t • v))))
@@ -204,17 +204,19 @@ theorem hasDerivAt_integral_pi_tilted_line (hκ : 0 < κ) (he : ∀ ω, Measurab
     simpa using h
   have key := hasDerivAt_integral_pi_tilted_of_confining (μ := μ) (R := R) hκ
     (e := fun t => e (ω + t • v)) (e' := fun t => X (ω + t • v) v) hs (fun t _ => he _)
-    (hX _ _) (A := A ω + 1) (B := B ω + 1) (L := (L ω + 1) * ‖v‖) (n := n)
+    (A := A ω + 1) (B := B ω + 1) (L := (L ω + 1) * ‖v‖) (n := n)
     (fun t ht x => (hconf _ x).trans ?_) (fun t ht x => (hXb _ v x).trans ?_) (fun x t _ => ?_)
-    (Ψ := fun _ => Ψ) (Ψ' := fun _ _ => 0) (fun _ _ => hΨ) measurable_const (fun _ _ => hΨb)
+    (Ψ := fun _ => Ψ) (Ψ' := fun _ _ => 0) (fun _ _ => hΨ) (fun _ _ => hΨb)
     (fun _ _ σ => by rw [abs_zero]; positivity) (fun σ t _ => hasDerivAt_const _ _)
   · simp only [h0, integral_zero, zero_add] at key
     have hi := integrable_exp_of_confining hκ (he ω).aestronglyMeasurable (hconf ω) (μ := μ)
     have := isProbabilityMeasure_tilted hi
     have h1 : MemLp Ψ 2 (Measure.pi fun _ : R => μ.tilted (e ω)) := memLp_pi_tilted_of_confining hκ
       (he ω).aestronglyMeasurable (hconf ω) hΨ.aestronglyMeasurable hΨb 2
+    have hX : Measurable (X ω v) := measurable_of_hasDerivAt_param_of_eventually
+      (G := fun x t => e (ω + t • v) x) (hd ω v) (.of_forall fun _ => he _)
     have h2 : MemLp (X ω v) 2 (μ.tilted (e ω)) := memLp_of_poly_bound_of_confining hκ
-      (he ω).aestronglyMeasurable (hconf ω) (hX ω v).aestronglyMeasurable (hXb ω v) 2
+      (he ω).aestronglyMeasurable (hconf ω) hX.aestronglyMeasurable (hXb ω v) 2
     have h3 : MemLp (fun σ : R → E => ∑ i, X ω v (σ i)) 2
         (Measure.pi fun _ : R => μ.tilted (e ω)) :=
       memLp_finsetSum _ fun i _ => h2.comp_measurePreserving
@@ -238,7 +240,7 @@ theorem integral_integral_pi_tilted_sub_sq_le (hκ : 0 < κ) (he : ∀ ω, Measu
     (hL0 : ∀ ω, 0 ≤ L ω) (hV0 : ∀ ω, 0 ≤ V ω)
     (hconf : ∀ ω x, e ω x ≤ A ω + B ω * ‖x‖ - κ * ‖x‖ ^ 2)
     (hd : ∀ ω v x, HasDerivAt (fun t : ℝ => e (ω + t • v) x) (X ω v x) 0)
-    (hX : ∀ ω v, Measurable (X ω v)) (hXb : ∀ ω v x, |X ω v x| ≤ L ω * ‖v‖ * (1 + ‖x‖) ^ n)
+    (hXb : ∀ ω v x, |X ω v x| ≤ L ω * ‖v‖ * (1 + ‖x‖) ^ n)
     (hXV : ∀ ω v, Var[X ω v; μ.tilted (e ω)] ≤ V ω * ‖v‖ ^ 2)
     {Ψ : (R → E) → ℝ} (hΨ : Measurable Ψ) {C : ℝ} {m : ℕ}
     (hΨb : ∀ σ, |Ψ σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
@@ -276,8 +278,10 @@ theorem integral_integral_pi_tilted_sub_sq_le (hκ : 0 < κ) (he : ∀ ω, Measu
       linarith only [variance_nonneg Ψ (P ω), hW ω, hW0 ω])
   have hcov (ω v : D) : |cov[Ψ, fun σ => ∑ i, X ω v (σ i); P ω]| ≤
       √(Fintype.card R * V ω * Var[Ψ; P ω]) * ‖v‖ := by
+    have hX : Measurable (X ω v) := measurable_of_hasDerivAt_param_of_eventually
+      (G := fun x t => e (ω + t • v) x) (hd ω v) (.of_forall fun _ => he _)
     have h2 : MemLp (X ω v) 2 (μ.tilted (e ω)) := memLp_of_poly_bound_of_confining hκ
-      (he ω).aestronglyMeasurable (hconf ω) (hX ω v).aestronglyMeasurable (hXb ω v) 2
+      (he ω).aestronglyMeasurable (hconf ω) hX.aestronglyMeasurable (hXb ω v) 2
     rw [← Real.sqrt_sq (norm_nonneg v), ← Real.sqrt_mul (hv0 ω)]
     refine (abs_covariance_sum_pi_le (hΨ2 ω) h2).trans (Real.sqrt_le_sqrt ?_)
     have h5 := mul_le_mul_of_nonneg_left (hXV ω v)
@@ -286,7 +290,7 @@ theorem integral_integral_pi_tilted_sub_sq_le (hκ : 0 < κ) (he : ∀ ω, Measu
   obtain ⟨hm, hv⟩ := memLp_and_variance_stdGaussian_le_of_hasDerivAt_line
     (f := fun ω => ∫ σ, Ψ σ ∂P ω) (B := fun ω => √(Fintype.card R * V ω * Var[Ψ; P ω]))
     (by fun_prop) (fun _ => Real.sqrt_nonneg _)
-    (fun ω v => ⟨_, hasDerivAt_integral_pi_tilted_line hκ he hA hB hL hconf hd hX hXb hΨ hΨb ω v,
+    (fun ω v => ⟨_, hasDerivAt_integral_pi_tilted_line hκ he hA hB hL hconf hd hXb hΨ hΨb ω v,
       hcov ω v⟩) (by simpa only [Real.sq_sqrt (hv0 _)] using hi2)
   simp only [Real.sq_sqrt (hv0 _)] at hv
   change Integrable (fun ω => ∫ σ, (Ψ σ - c) ^ 2 ∂P ω) (stdGaussian D) ∧
@@ -314,7 +318,7 @@ theorem integral_integral_norm_sq_tilted_sub_sq_le (hκ : 0 < κ) (hκ' : 0 < κ
     (hL0 : ∀ ω, 0 ≤ L ω) (hV0 : ∀ ω, 0 ≤ V ω)
     (hconf : ∀ ω x, e ω x ≤ A ω + B ω * ‖x‖ - κ' * ‖x‖ ^ 2)
     (hd : ∀ ω v x, HasDerivAt (fun t : ℝ => e (ω + t • v) x) (X ω v x) 0)
-    (hX : ∀ ω v, Measurable (X ω v)) (hXb : ∀ ω v x, |X ω v x| ≤ L ω * ‖v‖ * (1 + ‖x‖) ^ n)
+    (hXb : ∀ ω v x, |X ω v x| ≤ L ω * ‖v‖ * (1 + ‖x‖) ^ n)
     (hXV : ∀ ω v, Var[X ω v; μ.tilted (e ω)] ≤ V ω * ‖v‖ ^ 2)
     (S : E →L[ℝ] F) {a : ℝ} (hS : ∀ x, ‖S x‖ ≤ a * ‖x‖)
     (hi : Integrable (fun ω => (1 + V ω) * ∫ x, ‖S x‖ ^ 2 ∂μ.tilted (e ω)) (stdGaussian D))
@@ -337,7 +341,7 @@ theorem integral_integral_norm_sq_tilted_sub_sq_le (hκ : 0 < κ) (hκ' : 0 < κ
   have h1 (ω : D) := hint ω (f := fun x => ‖S x‖ ^ 2) (by fun_prop)
   have key := integral_integral_pi_tilted_sub_sq_le (R := Fin 1) (C := ‖S‖ ^ 2) (m := 1 * 2)
     (Ψ := fun σ => ‖S (σ 0)‖ ^ 2) (W := fun ω => 2 * a ^ 2 / κ * ∫ x, ‖S x‖ ^ 2 ∂μ.tilted (e ω))
-    hκ' he hA hB hL hV hL0 hV0 hconf hd hX hXb hXV
+    hκ' he hA hB hL hV hL0 hV0 hconf hd hXb hXV
     ((S.continuous.norm.pow 2).measurable.comp (measurable_pi_apply 0)) (fun σ => ?_)
     (fun ω => ?_) ?_ (c := c) (by simpa only [h1] using hc)
   · have h2 (ω : D) := hint ω (f := fun x => (‖S x‖ ^ 2 - c) ^ 2) (by fun_prop)
@@ -365,7 +369,7 @@ theorem integral_integral_inner_tilted_sub_sq_le (hκ : 0 < κ) (hκ' : 0 < κ')
     (hL0 : ∀ ω, 0 ≤ L ω) (hV0 : ∀ ω, 0 ≤ V ω)
     (hconf : ∀ ω x, e ω x ≤ A ω + B ω * ‖x‖ - κ' * ‖x‖ ^ 2)
     (hd : ∀ ω v x, HasDerivAt (fun t : ℝ => e (ω + t • v) x) (X ω v x) 0)
-    (hX : ∀ ω v, Measurable (X ω v)) (hXb : ∀ ω v x, |X ω v x| ≤ L ω * ‖v‖ * (1 + ‖x‖) ^ n)
+    (hXb : ∀ ω v x, |X ω v x| ≤ L ω * ‖v‖ * (1 + ‖x‖) ^ n)
     (hXV : ∀ ω v, Var[X ω v; μ.tilted (e ω)] ≤ V ω * ‖v‖ ^ 2)
     (S : E →L[ℝ] F) {a : ℝ} (hS : ∀ x, ‖S x‖ ≤ a * ‖x‖)
     (hi : Integrable (fun ω => (1 + 2 * V ω) * ∫ x, ‖S x‖ ^ 2 ∂μ.tilted (e ω)) (stdGaussian D))
@@ -394,7 +398,7 @@ theorem integral_integral_inner_tilted_sub_sq_le (hκ : 0 < κ) (hκ' : 0 < κ')
   have h1 (ω : D) := hint ω hc2
   have key := integral_integral_pi_tilted_sub_sq_le (R := Fin 2) (C := ‖S‖ ^ 2) (m := 1)
     (Ψ := fun σ => ⟪S (σ 0), S (σ 1)⟫) (W := fun ω => a ^ 2 / κ * ∫ x, ‖S x‖ ^ 2 ∂μ.tilted (e ω))
-    hκ' he hA hB hL hV hL0 hV0 hconf hd hX hXb hXV
+    hκ' he hA hB hL hV hL0 hV0 hconf hd hXb hXV
     (hc2.measurable.comp (g := fun p : E × E => ⟪S p.1, S p.2⟫) (f := fun σ : Fin 2 → E =>
       (σ 0, σ 1)) ((measurable_pi_apply 0).prodMk (measurable_pi_apply 1))) (fun σ => ?_)
     (fun ω => ?_) ?_ (c := c) (by simpa only [h1] using hc)

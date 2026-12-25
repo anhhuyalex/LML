@@ -222,7 +222,7 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : �
     (h := h) hκpos 0 q ρ (fun _ => hum) (fun _ => hu0) u)
   have hΦ1 := (congrFun hΦ 1).trans (integral_log_integral_exp_shcherbinaTirozziCavity_one
     (h := h) hκpos 0 q ρ (u := fun _ => u) (fun _ => hum) (fun _ => hu0) fun _ => hgrow)
-  rw [hΦ1, hΦ0, sub_zero, abs_one, mul_one] at hdiff
+  simp only [hΦ1, hΦ0, sub_zero, abs_one, mul_one] at hdiff
   simpa only [Real.norm_eq_abs, abs_of_nonneg hD0, Real.sqrt_div hK, mul_div_assoc] using hdiff
 
 end SpinGlasses

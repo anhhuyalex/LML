@@ -71,8 +71,6 @@ theorem hasDerivAt_log_integral_exp_comp_sqrt_path {F : Type*} [NormedAddCommGro
     (Ioo_mem_nhds (by linarith) (by linarith : t < t + δ))
     (.of_forall fun s => (hm s).aemeasurable.exp.aestronglyMeasurable)
     (integrable_exp_of_ae_le (hm t).aemeasurable (hB.mono fun a h => h t ht))
-    ((aestronglyMeasurable_of_hasDerivAt_param (ae_of_all _ fun a => hd a ht) hm).mul
-      (hm t).aemeasurable.exp.aestronglyMeasurable)
     ((((hA.norm.add hC.norm).div_const (2 * √δ)).const_mul D).mul_const (Real.exp B)) ?_
     (ae_of_all _ fun a s hs => hd a (hI hs))
   filter_upwards [hB] with a ha s hs
@@ -132,10 +130,7 @@ theorem integrable_and_hasDerivAt_integral_log_integral_exp_sqrt_path {P : Measu
     (hm : ∀ s ∈ Ioo (0 : ℝ) 1, AEStronglyMeasurable (fun ω =>
       Real.log (∫ x, Real.exp (u (√s * A ω x + √(1 - s) * C ω x)) ∂ρ ω)) P)
     (hi : Integrable (fun ω =>
-      Real.log (∫ x, Real.exp (u (√t * A ω x + √(1 - t) * C ω x)) ∂ρ ω)) P)
-    (hm' : AEStronglyMeasurable (fun ω => ∫ x, (A ω x / (2 * √t) - C ω x / (2 * √(1 - t))) *
-      deriv u (√t * A ω x + √(1 - t) * C ω x)
-      ∂(ρ ω).tilted (fun x => u (√t * A ω x + √(1 - t) * C ω x))) P) :
+      Real.log (∫ x, Real.exp (u (√t * A ω x + √(1 - t) * C ω x)) ∂ρ ω)) P) :
     Integrable (fun ω => ∫ x, (A ω x / (2 * √t) - C ω x / (2 * √(1 - t))) *
       deriv u (√t * A ω x + √(1 - t) * C ω x)
       ∂(ρ ω).tilted (fun x => u (√t * A ω x + √(1 - t) * C ω x))) P ∧
@@ -148,12 +143,14 @@ theorem integrable_and_hasDerivAt_integral_log_integral_exp_sqrt_path {P : Measu
   have hI {s : ℝ} (hs : s ∈ Ioo (t - δ) (t + δ)) : s ∈ Ioo (0 : ℝ) 1 :=
     ⟨hδ.trans_le (hδt s hs).1, by linarith [(hδt s hs).2]⟩
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD 0)
+  have hmt := eventually_of_mem (Ioo_mem_nhds ht.1 ht.2) hm
   refine hasDerivAt_integral_of_dominated_loc_of_deriv_le (s := Ioo (t - δ) (t + δ))
     (bound := fun ω => D₁ / (2 * √δ) * b ω) (F' := fun s ω => ∫ x,
       (A ω x / (2 * √s) - C ω x / (2 * √(1 - s))) * deriv u (√s * A ω x + √(1 - s) * C ω x)
       ∂(ρ ω).tilted (fun x => u (√s * A ω x + √(1 - s) * C ω x)))
     (Ioo_mem_nhds (by linarith) (by linarith))
-    (eventually_of_mem (Ioo_mem_nhds ht.1 ht.2) hm) hi hm'
+    hmt hi (aestronglyMeasurable_of_hasDerivAt_param_of_eventually
+      (ae_of_all _ fun ω => hasDerivAt_log_integral_exp_sqrt_path hu hB hD (hA ω) (hC ω) ht) hmt)
     (ae_of_all _ fun ω s hs => ?_) (hb.const_mul _) (ae_of_all _ fun ω s hs =>
       hasDerivAt_log_integral_exp_sqrt_path hu hB hD (hA ω) (hC ω) (hI hs))
   have hSm : Measurable fun x => u (√s * A ω x + √(1 - s) * C ω x) :=

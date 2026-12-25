@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Replica averages as derivatives of a logarithm
@@ -84,7 +85,7 @@ theorem abs_integral_pi_tilted_prod_sub_le {S E R : Type*} [Fintype R] [Measurab
     exact Real.exp_le_exp.2 ((le_abs_self _).trans (hFb _))
   have e1 : ((Measure.pi fun _ : R => G).prod ((Measure.pi fun _ => ν).tilted fun e => t * F e)) =
       W.tilted fun x => t * F x.2 := by
-    have := Measure.tilted_prod_tilted (μ := Measure.pi fun _ : R => G)
+    have := Measure.prod_tilted (μ := Measure.pi fun _ : R => G)
       (ν := Measure.pi fun _ : R => ν) (f := fun _ => 0) (g := fun e => t * F e)
     simpa using this
   have e2 : ∫ e, Real.exp (t * F e) ∂(Measure.pi fun _ : R => ν) =

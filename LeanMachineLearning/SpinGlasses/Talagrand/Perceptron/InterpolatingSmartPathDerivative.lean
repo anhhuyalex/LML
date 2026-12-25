@@ -212,7 +212,6 @@ theorem hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
     (B := fun ω => (D + 1) / √δ * Real.exp (|ω.2.2.1| + ∑ k, |ω.1.1.2 k|))
     (b := fun x => 1 + ∑ k, |x.2 k 0|) isOpen_Ioo ⟨hδt, by linarith⟩
     (fun t' _ => measurable_interpSPEnergy hu.continuous.measurable s t' q r)
-    (fun t' _ => measurable_interpSPEnergyDeriv u s t' q)
     (fun t' ht' => abs_interpSPEnergy_le hB s (hδ.trans ht'.1).le q r)
     ((integrable_const 1).add (integrable_finsetSum _ fun k _ =>
       (integrable_auxiliary_interpSPBase k).abs))

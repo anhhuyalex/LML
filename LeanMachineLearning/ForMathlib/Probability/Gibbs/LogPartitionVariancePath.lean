@@ -51,9 +51,8 @@ for all `r` near `t`, then `r ↦ ⟨F r⟩_{e r}` has the derivative
 theorem hasDerivAt_integral_tilted_moving_of_ae_envelope {α V : Type*} [MeasurableSpace α]
     [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure α} [NeZero μ]
     {e e' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (he : ∀ r ∈ s, AEStronglyMeasurable (e r) μ) (he' : AEStronglyMeasurable (e' t) μ)
-    {F F' : ℝ → α → V} (hF : ∀ r ∈ s, AEStronglyMeasurable (F r) μ)
-    (hF' : AEStronglyMeasurable (F' t) μ) {b : α → ℝ} (hb : Integrable b μ)
+    (he : ∀ r ∈ s, AEStronglyMeasurable (e r) μ) {F F' : ℝ → α → V}
+    (hF : ∀ r ∈ s, AEStronglyMeasurable (F r) μ) {b : α → ℝ} (hb : Integrable b μ)
     (hbd : ∀ᵐ a ∂μ, ∀ r ∈ s, (1 + ‖F r a‖) * (1 + |e' r a|) * Real.exp (e r a) ≤ b a)
     (hbd' : ∀ᵐ a ∂μ, ∀ r ∈ s, ‖F' r a‖ * Real.exp (e r a) ≤ b a)
     (hd : ∀ᵐ a ∂μ, ∀ r ∈ s, HasDerivAt (fun q => e q a) (e' r a) r)
@@ -62,6 +61,12 @@ theorem hasDerivAt_integral_tilted_moving_of_ae_envelope {α V : Type*} [Measura
       ((∫ a, F' t a ∂μ.tilted (e t)) + ((∫ a, e' t a • F t a ∂μ.tilted (e t)) -
         (∫ a, e' t a ∂μ.tilted (e t)) • ∫ a, F t a ∂μ.tilted (e t))) t := by
   have ht : t ∈ s := mem_of_mem_nhds hs
+  have he' : AEStronglyMeasurable (e' t) μ :=
+    aestronglyMeasurable_of_hasDerivAt_param_of_eventually (G := fun a r => e r a)
+      (hd.mono fun _ h => h t ht) (eventually_of_mem hs he)
+  have hF' : AEStronglyMeasurable (F' t) μ :=
+    aestronglyMeasurable_of_hasDerivAt_param_of_eventually (G := fun a r => F r a)
+      (hFd.mono fun _ h => h t ht) (eventually_of_mem hs hF)
   have key : ∀ᵐ a ∂μ, ∀ r ∈ s, Real.exp (e r a) ≤ b a ∧ |e' r a| * Real.exp (e r a) ≤ b a ∧
       ‖F r a‖ * Real.exp (e r a) ≤ b a ∧ ‖e' r a • F r a‖ * Real.exp (e r a) ≤ b a := by
     filter_upwards [hbd] with a h r hr
@@ -84,10 +89,10 @@ theorem hasDerivAt_integral_tilted_moving_of_ae_envelope {α V : Type*} [Measura
   have h1 := hi hF' (hbd'.mono fun a h => h t ht)
   have h2 := hi (he'.smul (hF t ht)) (key.mono fun a h => (h t ht).2.2.2)
   refine (hasDerivAt_integral_tilted_moving_of_dominated hs (eventually_of_mem hs hexp) hZ
-    (he'.mul (hexp t ht)) hb (key.mono fun a h r hr => by simpa [abs_mul] using (h r hr).2.1) hd
+    hb (key.mono fun a h r hr => by simpa [abs_mul] using (h r hr).2.1) hd
     (eventually_of_mem hs fun r hr => (hexp r hr).smul (hF r hr))
     (hi (hF t ht) (key.mono fun a h => (h t ht).2.2.1))
-    ((hexp t ht).smul (hF'.add (he'.smul (hF t ht)))) (hb.add hb) ?_ hFd).congr_deriv ?_
+    (hb.add hb) ?_ hFd).congr_deriv ?_
   · filter_upwards [key, hbd'] with a h h' r hr
     exact (mul_le_mul_of_nonneg_right (norm_add_le _ _) (Real.exp_pos _).le).trans
       ((add_mul _ _ _).trans_le (add_le_add (h' r hr) (h r hr).2.2.2))
@@ -125,8 +130,7 @@ theorem isProbabilityMeasure_and_integrable_tilted_of_envelope [NeZero μ] {e H 
 /-- The derivative of a log-partition function, if the derivative of the energy has an envelope
 `C H` with `H ≥ 1`, and `H exp e` is dominated by an integrable function near `t`. -/
 theorem hasDerivAt_log_integral_exp_of_envelope [NeZero μ] {e e' : ℝ → X → ℝ} {t : ℝ} {s : Set ℝ}
-    (hs : s ∈ 𝓝 t) (he : ∀ r ∈ s, Measurable (e r)) (he' : Measurable (e' t)) {H : X → ℝ}
-    (hH1 : ∀ x, 1 ≤ H x)
+    (hs : s ∈ 𝓝 t) (he : ∀ r ∈ s, Measurable (e r)) {H : X → ℝ} (hH1 : ∀ x, 1 ≤ H x)
     (hdom : ∃ k : X → ℝ, Integrable k μ ∧ ∀ r ∈ s, ∀ x, H x * Real.exp (e r x) ≤ k x) {C : ℝ}
     (hC : 0 ≤ C) (he'H : ∀ r ∈ s, ∀ x, |e' r x| ≤ C * H x)
     (hd : ∀ x, ∀ r ∈ s, HasDerivAt (fun q => e q x) (e' r x) r) :
@@ -136,7 +140,7 @@ theorem hasDerivAt_log_integral_exp_of_envelope [NeZero μ] {e e' : ℝ → X �
   refine hasDerivAt_log_integral_exp_of_dominated hs
     (eventually_of_mem hs fun q hq => (he q hq).exp.aestronglyMeasurable)
     (hk.mono' (he t ht).exp.aestronglyMeasurable (ae_of_all _ fun x => ?_))
-    (he'.mul (he t ht).exp).aestronglyMeasurable (hk.const_mul C)
+    (hk.const_mul C)
     (ae_of_all _ fun x q hq => ?_) (ae_of_all _ hd)
   · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
     exact (le_mul_of_one_le_left (Real.exp_pos _).le (hH1 x)).trans (h t ht x)
@@ -235,8 +239,8 @@ theorem IsStdGaussianCoord.integral_mul_integral_tilted_of_envelope [NeZero μ]
   have hb0 : 0 ≤ 2 + 2 * |b| := by positivity
   have h' := hasDerivAt_integral_tilted_moving_of_ae_envelope (μ := μ) h
     (e := fun τ => e (upd ω τ)) (e' := fun τ x => b * a (upd ω τ) x) (F := fun τ => a (upd ω τ))
-    (F' := fun τ x => b * a' (upd ω τ) x) (fun τ _ => hline he τ) ((hline ha _).const_mul b)
-    (fun τ _ => hline ha τ) ((hline ha' _).const_mul b) (hk.const_mul (2 + 2 * |b|))
+    (F' := fun τ x => b * a' (upd ω τ) x) (fun τ _ => hline he τ)
+    (fun τ _ => hline ha τ) (hk.const_mul (2 + 2 * |b|))
     (ae_of_all _ fun x τ hτ => ?_) (ae_of_all _ fun x τ hτ => ?_)
     (ae_of_all _ fun x τ _ => hed ω x τ) (ae_of_all _ fun x τ _ => had ω x τ)
   · refine h'.congr_deriv ?_
@@ -299,15 +303,10 @@ theorem hasDerivAt_integral_log_integral_exp_of_gaussianCoord {J : Type*} [Finty
   have hC0 (ω) : 0 ≤ 1 + ∑ j, B * |c j ω| :=
     add_nonneg zero_le_one (Finset.sum_nonneg fun j _ =>
       mul_nonneg ((abs_nonneg _).trans (hB t ht j)) (abs_nonneg _))
-  have hDm' (r) (hr : r ∈ s) : Measurable fun p : Ω × X =>
-      v r p.1 p.2 + ∑ j, b' r j * c j p.1 * a r j p.1 p.2 :=
-    (hv r hr).add (Finset.measurable_sum _ fun j _ =>
-      (((hcm j).comp measurable_fst).const_mul _).mul (ha r hr j))
   have hder (ω) (r) (hr : r ∈ interior s) := hasDerivAt_log_integral_exp_of_envelope
     (mem_interior_iff_mem_nhds.1 hr) (e := fun q => e q ω)
     (e' := fun q x => v q ω x + ∑ j, b' q j * c j ω * a q j ω x)
-    (fun q hq => (he q hq).of_uncurry_left)
-    ((hDm' r (interior_subset hr)).comp measurable_prodMk_left) hH1 (hdom ω) (hC0 ω)
+    (fun q hq => (he q hq).of_uncurry_left) hH1 (hdom ω) (hC0 ω)
     (fun q hq => hbd q hq ω) (hd ω)
   have hstein (j : J) := (hP j).integral_mul_integral_tilted_of_envelope (hcm j) (hupd j) (he t ht)
     (ha t ht j) (ha' j) (hed j) (had j) hH hH1 (haH t ht j) (haH2 j) (ha'H j) (hdom' j) (hK t ht)
@@ -324,11 +323,10 @@ theorem hasDerivAt_integral_log_integral_exp_of_gaussianCoord {J : Type*} [Finty
   have hbi : Integrable (fun ω => (1 + ∑ j, B * |c j ω|) * K ω) P := by
     simp only [add_mul, one_mul, Finset.sum_mul, mul_assoc]
     exact hKi.add (integrable_finsetSum _ fun j _ => (hcK j).const_mul B)
-  have hmain := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (interior_mem_nhds.2 hs)
+  have hmain := hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (interior_mem_nhds.2 hs)
     (eventually_of_mem hs fun r hr => ((he r hr).exp.stronglyMeasurable.integral_prod_right'
       (ν := μ)).measurable.log.aestronglyMeasurable) hi
-    (measurable_integral_tilted_dep (he t ht) (hDm' t ht)).aestronglyMeasurable
-    (ae_of_all _ fun ω r hr => ?_) hbi (ae_of_all _ fun ω r hr => hder ω r hr)).2
+    (ae_of_all _ fun ω r hr => ?_) hbi (ae_of_all _ fun ω r hr => hder ω r hr)
   · refine hmain.congr_deriv ?_
     rw [integral_congr_ae (ae_of_all _ hD), integral_add hvi (integrable_finsetSum _ fun j _ =>
       (hstein j).1.const_mul _), integral_add hvi (integrable_finsetSum _ fun j _ =>

@@ -102,7 +102,8 @@ private theorem sum_inv_fromBlocks_sub_smul_one_apply_self (Y : Matrix m n ℂ) 
   have hw0 : w ≠ 0 := fun h => by simp [← hw, h] at hz
   have hdet : IsUnit (Y * Yᴴ - w ^ 2 • 1).det := by
     rw [hw]
-    exact ((posSemidef_self_mul_conjTranspose Y).1.det_sub_smul_one_ne_zero hz).isUnit
+    exact (isUnit_iff_isUnit_det _).1
+      ((posSemidef_self_mul_conjTranspose Y).1.isUnit_sub_smul_one_of_im_ne_zero hz)
   have hblock : fromBlocks 0 Y Yᴴ 0 - w • 1 = fromBlocks (-w • 1) Y Yᴴ (-w • 1) := by
     ext (i | i) (j | j) <;> simp [Matrix.one_apply]
   have h11 : ∑ i, (fromBlocks 0 Y Yᴴ 0 - w • 1)⁻¹ (Sum.inl i) (Sum.inl i) =
@@ -145,7 +146,9 @@ theorem norm_inv_card_mul_trace_inv_sub_marchenkoPastur_le (Y : Matrix m n ℂ)
   rw [← hMS] at h11 h22
   -- the imaginary part of `D = α z S + z + α - 1` is positive
   have hzS : 0 ≤ (z * S).im := by
-    rw [hS, mul_left_comm, ← ofReal_natCast, ← ofReal_inv, im_ofReal_mul]
+    have h : z * S = ((Fintype.card m : ℝ)⁻¹ : ℝ) * (z * ((Y * Yᴴ - z • 1)⁻¹).trace) := by
+      rw [hS, mul_left_comm, ofReal_inv, ofReal_natCast]
+    rw [h, im_ofReal_mul]
     exact mul_nonneg (inv_nonneg.2 hM.le) (hPSD.im_mul_trace_inv_nonneg hz)
   set D : ℂ := α * z * S + z + α - 1 with hD
   have hD0 : D ≠ 0 := fun h => by
@@ -164,12 +167,13 @@ theorem norm_inv_card_mul_trace_inv_sub_marchenkoPastur_le (Y : Matrix m n ℂ)
   -- the average of the errors is `w (S + D⁻¹)`
   have h : S + D⁻¹ = w⁻¹ * ((Fintype.card m : ℂ)⁻¹ *
       ∑ i, ((fromBlocks 0 Y Yᴴ 0 - w • 1)⁻¹ (Sum.inl i) (Sum.inl i) - (-D / w)⁻¹)) := by
-    rw [Finset.sum_sub_distrib, h11, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    simp only [Finset.sum_sub_distrib, h11, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     field_simp
     ring
   refine (norm_sub_le_mul_norm_add_inv_marchenkoPastur hα0 hz hp hpim hzS).trans
     (mul_le_mul_of_nonneg_left ?_ ?_)
-  · rw [← hD, h, hb, norm_mul, norm_mul, norm_inv, norm_inv, RCLike.norm_natCast]
+  · rw [← hD, h, hb]
+    simp only [norm_mul, norm_inv, RCLike.norm_natCast]
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (norm_sum_le _ _)
       (inv_nonneg.2 hM.le)) (inv_nonneg.2 (norm_nonneg _))
   · have := Complex.neg_inv_im_pos hpim
@@ -183,7 +187,6 @@ private theorem exists_measurePreserving_pi_sym2_sum (ν : m × n → Measure �
     ∃ r : Sym2 (m ⊕ n) → m × n,
       MeasurePreserving (fun (x : Sym2 (m ⊕ n) → ℝ) (q : m × n) => x s(Sum.inl q.1, Sum.inr q.2))
         (Measure.pi fun e => ν (r e)) (Measure.pi ν) := by
-  classical
   let φ : m × n → Sym2 (m ⊕ n) := fun q => s(Sum.inl q.1, Sum.inr q.2)
   have hφ : Function.Injective φ := by
     rintro ⟨a, b⟩ ⟨c, d⟩ h
@@ -287,8 +290,8 @@ theorem integral_norm_trace_wishart_resolvent_sub_le
     refine (integral_norm_resolvent_apply_sub_le (ν := fun e => ν (r e)) hwim (Sum.inl i)
       (fun j _ => h1 _) (fun j _ => h2 _) (fun j _ => h4 _) hκ (fun j _ => hmom _)
       ((h4 _).mono_exponent (by norm_num)) (h2 _).le s (fun j => hsle _)).trans_eq ?_
-    rw [hc, Fintype.card_sum, Real.sqrt_one, mul_one, hσ2, Nat.cast_add, one_div, Real.sqrt_inv,
-      ← hσ, inv_mul_eq_div (Fintype.card n : ℝ)]
+    simp only [hc, Fintype.card_sum, Real.sqrt_one, mul_one, hσ2, Nat.cast_add, one_div,
+      Real.sqrt_inv, ← hσ, inv_mul_eq_div (Fintype.card n : ℝ)]
   -- the linearisation: `W x` is the block matrix of `X / √N`
   set C : ℝ := (1 + ‖p‖ / (-(p⁻¹).im)) * (1 + α / z.im) * ‖w‖⁻¹ with hC
   have hC0 : 0 ≤ C := by

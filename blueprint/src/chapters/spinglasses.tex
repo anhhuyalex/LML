@@ -1699,6 +1699,31 @@ $N\mapsto\mathbb E[\log Z_N]$ in Section~\ref{sec:sg:gt}. Formalized in
 \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/LogPartition.lean} and
 \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/Covariance.lean}.
 
+\begin{lemma}[A derivative in a parameter is measurable]\label{lem:sg:measurable-parameter-derivative}
+  \lean{MeasureTheory.aestronglyMeasurable_of_hasDerivAt_param_of_eventually,
+        MeasureTheory.stronglyMeasurable_of_hasDerivAt_param_of_eventually,
+        MeasureTheory.measurable_of_hasDerivAt_param_of_eventually,
+        MeasureTheory.aestronglyMeasurable_of_hasFDerivAt_param_of_eventually}
+  \leanok
+\litsource{No source found for this form; standard}
+Let $E$ be a finite-dimensional normed space over $\mathbb R$ or $\mathbb C$, let $F$ be a normed space, and let
+$G_\omega:E\to F$ depend on a point $\omega$ of a measure space. Suppose that $\omega\mapsto G_\omega(y)$ is almost
+everywhere strongly measurable for all $y$ near $x$, and that $G_\omega$ has the derivative $G'_\omega$ at $x$ for almost
+every $\omega$. Then $\omega\mapsto G'_\omega$ is almost everywhere strongly measurable. If $E$ is the field and the two
+hypotheses hold without exceptional sets, then $\omega\mapsto G'_\omega$ is strongly measurable.
+\end{lemma}
+\begin{proof}
+  \leanok
+If $E$ is the field, $G'_\omega$ is the limit of the difference quotients $n\,(G_\omega(x+1/n)-G_\omega(x))$, and these are
+measurable for large $n$. In finite dimension a linear map is determined by its values on a finite basis, so the partial
+derivatives give the claim.
+
+The dimension has to be finite. Let $E=\ell^1$, and let $G_\omega(y)=\sum_nr_n(\omega)y_n$ with independent random signs
+$r_n$. For fixed $y$ this is measurable, and the derivative is $r(\omega)\in\ell^\infty$. Different sequences of signs have
+distance $2$ in $\ell^\infty$, so a separable set contains only countably many of them, and $r$ takes its value in a
+countable set with probability $0$. So $r$ is not almost everywhere strongly measurable.
+\end{proof}
+
 \begin{lemma}[Derivative of the expected log-partition function along a path]\label{lem:sg:pathderiv}
   \lean{MeasureTheory.hasDerivAt_log_sum_exp_path, MeasureTheory.hasDerivAt_integral_log_sum_exp_path}
   \leanok
@@ -9666,7 +9691,7 @@ $t=\varepsilon/c$. (c) For independent variables the variance proxies add.
         Matrix.cholInf_of_lt,
         Real.rpow_neg_lt_iff,
         Measurable.integral_prod_right',
-        MeasureTheory.Measure.smul_cond_eq_restrict}
+        ProbabilityTheory.measure_smul_cond}
   \leanok
 \litsource{Standard facts; for (b) see Lemma~\ref{lem:sg:cholesky} and Panchenko, Section~1.5, before (1.102)}
 (a) A function $f$ on a finite nonempty set with values in a linear order attains its maximum at an

@@ -6260,18 +6260,17 @@ $((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))^2=4(1-\varepsilon_
 \label{lem:sg-tal:rect-structure}
   \uses{lem:sg-tal:replica-marginals}
   \lean{SpinGlasses.sk_replica_avg_calculus,
-        SpinGlasses.sk_dev_moment_le,
-        SpinGlasses.sk_abs_dev_le}
+        SpinGlasses.sk_dev_moment_le}
   \leanok
 \talsource{Section~1.8, proof of Proposition~1.8.5, the estimates $\nu(|R^--q|^k)=O(k)$}
 (a) The average $\nu$ over the replicas and the disorder is additive, homogeneous and monotone.
 (b) $((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))^2\le16$ for four signs.
 (c) If $4\beta_0^2<1$ and $r\in\mathbb N$, there is $K$ with $\nu((R_{1,2}-q)^{2r})\le K/M^r$ for all $h$, all $\beta^2\le\beta_0^2$, every fixed point $q$ and every number $M\ge1$ of spins (Eq.~(1.88)).
-(d) If $\nu((R_{1,2}-q)^2)\le K_1/M$ then $\nu(|R_{1,2}-q|)\le(K_1+1)/(2\sqrt M)$.
+The bound for all absolute moments $\nu(|R_{1,2}-q|^n)$, in particular for $n=1$ and $n=3$, is in Lemma~\ref{lem:sg-tal:uniformly-rs}.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) All functions of the spins are bounded, so all integrals converge.  (b) Each factor is at most $2$ in absolute value.  (c) Eq.~(1.88) as in Theorem~\ref{thm:sg-tal:overlap-moments-all}.  (d) $|x|\le\frac{\sqrt M}2x^2+\frac1{2\sqrt M}$.
+(a) All functions of the spins are bounded, so all integrals converge.  (b) Each factor is at most $2$ in absolute value.  (c) Eq.~(1.88) as in Theorem~\ref{thm:sg-tal:overlap-moments-all}.
 \end{proof}
 
 \begin{lemma}[The last site of the rectangle]
@@ -6292,8 +6291,9 @@ Eq.~(1.215) with $\tau_1=\infty$ and $a_N^2\le16$, and Lemma~\ref{lem:sg-tal:rec
 
 \begin{theorem}[Proposition~1.8.5, Eq.~(1.238)]
 \label{thm:sg-tal:prop-185}
-  \uses{thm:sg-tal:prop-187, lem:sg-tal:uniformly-rs}
-  \lean{SpinGlasses.integral_rect_sq_eq_four_mul_dev_dot_sq,
+  \uses{thm:sg-tal:lemma-194, lem:sg-tal:uniformly-rs, def:sg-tal:limit-variances}
+  \lean{SpinGlasses.IsUniformlyReplicaSymmetric.exists_abs_sk_overlap_second_moments_sub_le,
+        SpinGlasses.integral_rect_sq_eq_four_mul_dev_dot_sq,
         MeasureTheory.integral_two_replicas_coord_cov,
         SpinGlasses.sk_rect_second_moment}
   \leanok
@@ -6305,7 +6305,9 @@ Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:un
 \end{theorem}
 \begin{proof}
   \leanok
-For every Gibbs measure, $\langle((\boldsymbol\sigma^1-\boldsymbol\sigma^2)\cdot(\boldsymbol\sigma^3-\boldsymbol\sigma^4)/M)^2\rangle=4\langle T_{1,2}^2\rangle$ exactly.  Both sides equal $4M^{-2}\sum_{i,j}C_{ij}^2$ with $C_{ij}=\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle$, because the rectangle is $T_{13}-T_{14}-T_{23}+T_{24}$, the cross terms vanish and the four squares agree.  Average over the disorder and multiply the estimate for $T_{1,2}$ in Theorem~\ref{thm:sg-tal:prop-187} by $4$.
+On $\Theta$ the number $\beta$ is bounded, and both denominators $1-\beta^2(1-2q+\hat q)$ and $1-\beta^2(1-4q+3\hat q)$ are at least some $\delta>0$. So Theorem~\ref{thm:sg-tal:lemma-194} holds with one constant for all points of $\Theta$, and its error is $K(M^{-3/2}+\nu(|R_{1,2}-q|^3))$. The third moment is at most $K_3M^{-3/2}$ (Lemma~\ref{lem:sg-tal:uniformly-rs} with $n=3$). The same argument gives $\nu((R_{1,2}-q)^2)=(A^2+2B^2+C^2)/M+O(M^{-3/2})$, the first formula of Theorem~\ref{thm:sg-tal:thm-1812}.
+
+\emph{Relation to $T_{1,2}$.} For every Gibbs measure, $\langle((\boldsymbol\sigma^1-\boldsymbol\sigma^2)\cdot(\boldsymbol\sigma^3-\boldsymbol\sigma^4)/M)^2\rangle=4\langle T_{1,2}^2\rangle$ exactly.  Both sides equal $4M^{-2}\sum_{i,j}C_{ij}^2$ with $C_{ij}=\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle$, because the rectangle is $T_{13}-T_{14}-T_{23}+T_{24}$, the cross terms vanish and the four squares agree.  So Proposition~1.8.5 is also four times the estimate for $T_{1,2}$ in Theorem~\ref{thm:sg-tal:prop-187}.
 \end{proof}
 
 \begin{theorem}[Corollary~1.8.6, Eq.~(1.244)]
@@ -6325,7 +6327,7 @@ Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:un
 \end{theorem}
 \begin{proof}
   \leanok
-By site symmetry (swaps of sites, \texttt{sk\_replica\_site\_perm}) $\nu(a_ka_l)$ depends only on whether $k=l$, so $\nu(\mathrm{rect}^2)=M^{-2}\sum_{k,l}\nu(a_ka_l)=\nu(a_N^2)/M+\frac{M-1}M\nu(a_ia_j)$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(c), $\nu(a_ia_j)=4V$ with $V=\mathbb E(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle)^2$.  Solving, $V=(M\nu(\mathrm{rect}^2)-\nu(a_N^2))/(4(M-1))$.  Insert $\nu(\mathrm{rect}^2)=\frac{4c_2}{M(1-\lambda)}+O(M^{-3/2})$ (Theorem~\ref{thm:sg-tal:prop-185}) and $\nu(a_N^2)=4c_2+O(M^{-1/2})$ (Lemma~\ref{lem:sg-tal:rect-comparisons} with Lemma~\ref{lem:sg-tal:rect-structure}(d)): the main term is $\frac{c_2\lambda}{(1-\lambda)M}$ and the elementary estimate \texttt{abs\_variance\_sub\_div\_le\_of\_rect\_approx} bounds the remainder by $\frac{2A}{M^2}+\frac E2+\frac e{2M}$, where $1-\lambda\ge1/A$ (Lemma~\ref{lem:sg-tal:uniformly-rs}) and $E$, $e$ bound the two errors.
+By site symmetry (swaps of sites, \texttt{sk\_replica\_site\_perm}) $\nu(a_ka_l)$ depends only on whether $k=l$, so $\nu(\mathrm{rect}^2)=M^{-2}\sum_{k,l}\nu(a_ka_l)=\nu(a_N^2)/M+\frac{M-1}M\nu(a_ia_j)$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(c), $\nu(a_ia_j)=4V$ with $V=\mathbb E(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle)^2$.  Solving, $V=(M\nu(\mathrm{rect}^2)-\nu(a_N^2))/(4(M-1))$.  Insert $\nu(\mathrm{rect}^2)=\frac{4c_2}{M(1-\lambda)}+O(M^{-3/2})$ (Theorem~\ref{thm:sg-tal:prop-185}) and $\nu(a_N^2)=4c_2+O(M^{-1/2})$ (Lemma~\ref{lem:sg-tal:rect-comparisons} with Lemma~\ref{lem:sg-tal:uniformly-rs}, $n=1$): the main term is $\frac{c_2\lambda}{(1-\lambda)M}$ and the elementary estimate \texttt{abs\_variance\_sub\_div\_le\_of\_rect\_approx} bounds the remainder by $\frac{2A}{M^2}+\frac E2+\frac e{2M}$, where $1-\lambda\ge1/A$ (Lemma~\ref{lem:sg-tal:uniformly-rs}) and $E$, $e$ bound the two errors.
 \end{proof}
 
 \subsection{Part D: General Lemma~1.8.2 and the AT Matrix System}
@@ -6824,7 +6826,7 @@ This is the case of degree two of Theorem~1.10.1.  Take two replicas in Theorem~
 
 \begin{theorem}[Theorem~1.8.12, Eq.~(1.265)]
 \label{thm:sg-tal:thm-1812}
-  \uses{thm:sg-tal:prop-187, def:sg-tal:limit-variances, thm:sg-tal:overlap-covariances-T, thm:sg-tal:gibbs-mean-trick}
+  \uses{thm:sg-tal:prop-185, thm:sg-tal:prop-187, def:sg-tal:limit-variances, thm:sg-tal:overlap-covariances-T, thm:sg-tal:gibbs-mean-trick}
   \lean{SpinGlasses.sk_overlap_covariances}
   \leanok
 \talsource{Section~1.8, Theorem~1.8.12, Eqs.~(1.248), (1.256), (1.262), (1.265)}
@@ -6835,10 +6837,12 @@ Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:un
 \end{theorem}
 \begin{proof}
   \leanok
-For every Gibbs measure, Theorem~\ref{thm:sg-tal:overlap-covariances-T} gives
-$\langle(R_{12}-q)^2\rangle=\langle T_{1,2}^2\rangle+2\langle T_1^2\rangle+T^2$,
+The first estimate is proved with Theorem~\ref{thm:sg-tal:prop-185}: it is Lemma~1.9.4 (Theorem~\ref{thm:sg-tal:lemma-194}) on the set $\Theta$.
+For the other two, Theorem~\ref{thm:sg-tal:overlap-covariances-T} gives for every Gibbs measure
 $\langle(R_{12}-q)(R_{13}-q)\rangle=\langle T_1^2\rangle+T^2$ and $\langle(R_{12}-q)(R_{34}-q)\rangle=T^2$.
-Average over the disorder and insert Theorem~\ref{thm:sg-tal:prop-187}.  The three errors are at most $4K$, $2K$ and $K$ times $M^{-3/2}$.
+Average over the disorder and insert Theorem~\ref{thm:sg-tal:prop-187}. If $K_1$ and $K_2$ are the constants of Theorems~\ref{thm:sg-tal:prop-185} and~\ref{thm:sg-tal:prop-187}, the three errors are at most $K_1$, $2K_2$ and $K_2$ times $M^{-3/2}$.
+
+\emph{Comparison with the book.} The book also derives the first formula from the $T$ basis, by $\langle(R_{12}-q)^2\rangle=\langle T_{1,2}^2\rangle+2\langle T_1^2\rangle+T^2$. This identity is part of Theorem~\ref{thm:sg-tal:overlap-covariances-T} and gives the same value.
 \end{proof}
 
 \begin{remark}[What remains of Section~1.8]
@@ -11158,7 +11162,8 @@ Write $\mathcal Z(t)=\int e^{tX}d\mu$ and $\mathcal N(t)=\int Ye^{tX}d\mu$, so t
 \litsource{Standard calculus for Gibbs averages; auxiliary for Talagrand, Volume~I, (1.363) and (1.377)}
 Let $V$ be a real normed space, $\mu\ne0$ a measure, $e_r$ energies with $\partial_re_r=e'_r$ for $r$ in a
 neighbourhood $S$ of $t$ (a.e.), $F_r$ observables with values in $V$ and $\partial_rF_r=F'_r$ (a.e.), and
-$\mu_r=\mu.\mathrm{tilted}(e_r)$. Assume the functions involved are a.e.\ strongly measurable, $e^{e_t}$ is
+$\mu_r=\mu.\mathrm{tilted}(e_r)$. Assume that $e^{e_r}$ and $F_r$ are a.e.\ strongly measurable for $r$ near $t$
+(the derivatives at $t$ are then a.e.\ strongly measurable by Lemma~\ref{lem:sg:measurable-parameter-derivative}), that $e^{e_t}$ is
 integrable, $\|F_r\|\le C$, $|e'_re^{e_r}|\le b$ and $\|F'_r\|e^{e_r}\le b_2$ with $b,b_2\in L^1(\mu)$. Then
 \[
 \frac d{dr}\Big|_{t}\int F_r\,d\mu_r=\int F'_t\,d\mu_t
@@ -11166,7 +11171,8 @@ integrable, $\|F_r\|\le C$, $|e'_re^{e_r}|\le b$ and $\|F'_r\|e^{e_r}\le b_2$ wi
 \]
 The observables $F_r$ may be unbounded: it is enough that $|e'_r|e^{e_r}\le b$ and
 $\|F'_r+e'_rF_r\|e^{e_r}\le b_2$ with $b,b_2\in L^1(\mu)$, and that $e^{e_t}$ and $e^{e_t}F_t$ are integrable.
-The same statement holds for a parameter $p$ in a real normed space, with Fr\'echet derivatives: if
+The same statement holds for a parameter $p$ in a real normed space, with Fr\'echet derivatives, if these
+derivatives are a.e.\ strongly measurable at the point: if
 $\mu_p=\mu.\mathrm{tilted}(E_p)$, then
 \[
 D\Bigl(\int F_p\,d\mu_p\Bigr)=\int(DF_p+DE_p\otimes F_p)\,d\mu_p
@@ -11556,7 +11562,7 @@ Continuity: the Gibbs average is a continuous function of the parameters and the
 \end{proof}
 
 \begin{lemma}[A Gibbs measure whose energy splits over the last site is a product]\label{lem:sg-tal:gibbs-product-split}
-\lean{MeasureTheory.Measure.tilted_prod_tilted, MeasureTheory.integral_pi_eq_integral_finSnoc, MeasureTheory.map_tilted_pi_succ_last, MeasureTheory.integral_tilted_pi_succ_last}
+\lean{MeasureTheory.Measure.prod_tilted, MeasureTheory.integral_pi_eq_integral_finSnoc, MeasureTheory.map_tilted_pi_succ_last, MeasureTheory.integral_tilted_pi_succ_last}
 \leanok
 \uses{lem:sg-tal:hop-tilted-prod}
 \talsource{Proof of Theorem~1.12.1: the decoupling of the last spin at $t=0$ in Eq.~(1.375)}

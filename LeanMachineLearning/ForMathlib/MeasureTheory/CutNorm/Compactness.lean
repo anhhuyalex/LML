@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 public import Mathlib.Probability.Kernel.Representation
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 
 /-!
 # The compactness theorem of Lovász and Szegedy for the cut norm
@@ -198,11 +199,8 @@ theorem exists_forall_eventually_exists_cutNorm_le [∀ N, StandardBorelSpace (�
   have hκ : (P : Measure ((Codes × Codes) × X)) = ((p : Measure Codes).prod q) ⊗ₘ κ :=
     hpq ▸ ((P : Measure ((Codes × Codes) × X)).disintegrate _).symm
   refine ⟨φ, p, q, κ, hφ, inferInstance, fun K ε hε => ?_⟩
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, 2 / √((m : ℝ) + 1) ≤ ε / 8 := by
-    have h1 : Tendsto (fun m : ℕ => 2 / √((m : ℝ) + 1)) atTop (𝓝 0) :=
-      (Real.tendsto_sqrt_atTop.comp (tendsto_atTop_add_const_right _ _
-        tendsto_natCast_atTop_atTop)).const_div_atTop 2
-    exact (h1.eventually_le_const (by positivity)).exists
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, 2 / √((m : ℝ) + 1) ≤ ε / 8 :=
+    ((tendsto_const_div_sqrt_natCast_add 2 1).eventually_le_const (by positivity)).exists
   let r : Codes → Fin K → Fin (m + 1) → Bool := fun s k => s (k, m)
   have hr : Continuous r := by fun_prop
   have hε' : 0 < ENNReal.ofReal (ε / 8) := by simpa using hε

@@ -197,10 +197,8 @@ theorem integral_shcherbinaTirozzi_radius_pow_le_of_load_le (hM : M ≤ 10 * N) 
   · simp [hP]
   have e : ∀ d, B d ^ k = 4 ^ k * (B d / 4) ^ k := fun d => by
     rw [← mul_pow, mul_div_cancel₀ _ (by norm_num : (4 : ℝ) ≠ 0)]
-  change Integrable (fun d => B d ^ k) P ∧ ∫ d, B d ^ k ∂P ≤ (8 * (k + 4 * N)) ^ k
-  simp_rw [e]
-  refine ⟨hmom.1.const_mul _, ?_⟩
-  rw [integral_const_mul]
+  refine ⟨(hmom.1.const_mul (4 ^ k)).congr (ae_of_all _ fun d => (e d).symm), ?_⟩
+  rw [integral_congr_ae (ae_of_all _ e), integral_const_mul]
   refine (mul_le_mul_of_nonneg_left hmom.2 (by positivity)).trans ?_
   calc (4 : ℝ) ^ k * (2 ^ k * ((k : ℝ) ^ k + (4 * N) ^ k))
       ≤ 4 ^ k * (2 ^ k * ((k : ℝ) + 4 * N) ^ k) := by

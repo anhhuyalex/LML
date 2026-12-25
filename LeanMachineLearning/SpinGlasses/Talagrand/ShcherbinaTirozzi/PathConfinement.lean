@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePath
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PrescribedSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementLowerBound
@@ -157,8 +158,8 @@ private theorem path_potential_bounds {ρ D t Q : ℝ} (hD : 0 ≤ D) (hQ : Q �
     refine (integral_mono (hbi k) (((integrable_const (1 + √ρ)).add
       ((hv k).const_mul √ρ)).const_mul D) h2).trans ?_
     simp only [Pi.add_apply]
-    rw [integral_const_mul, integral_add (integrable_const _) ((hv k).const_mul _), integral_const,
-      probReal_univ, one_smul, integral_const_mul]
+    rw [integral_const_mul, integral_const_add_of_isProbabilityMeasure _ _ _ ((hv k).const_mul _),
+      integral_const_mul]
     exact mul_le_mul_of_nonneg_left (by
       linarith only [mul_le_mul_of_nonneg_left h1 (Real.sqrt_nonneg ρ)]) hD
 

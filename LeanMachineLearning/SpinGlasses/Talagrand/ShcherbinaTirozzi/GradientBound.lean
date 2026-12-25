@@ -187,8 +187,7 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
     rw [← EuclideanSpace.inner_toLp_const_mul_eq]
     congr 1
     ext i
-    change (Real.sqrt N)⁻¹ * g k i + r * ((Real.sqrt N)⁻¹ * Δ k i) =
-      (Real.sqrt N)⁻¹ * (g k i + r * Δ k i)
+    simp only [hv, hw, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
     ring
   have hH : ∀ r : ℝ, (fun σ : ℝ^N => -shcherbinaTirozziHamiltonian κ h u
         (fun k i => g k i + r * Δ k i) (fun i => g₀ i + r * Δ₀ i) σ) =
@@ -196,7 +195,7 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
     funext σ
     have e : a + r • c' = WithLp.toLp 2 (fun i => h * (g₀ i + r * Δ₀ i)) := by
       ext i
-      change h * g₀ i + r * (h * Δ₀ i) = h * (g₀ i + r * Δ₀ i)
+      simp only [ha, hc', PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
       ring
     rw [neg_shcherbinaTirozziHamiltonian_eq, e]
     simp only [hline]

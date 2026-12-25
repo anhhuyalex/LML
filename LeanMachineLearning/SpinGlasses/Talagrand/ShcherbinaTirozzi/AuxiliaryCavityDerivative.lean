@@ -453,8 +453,9 @@ theorem auxCavity_split_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (
     (Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q))
   refine ⟨fun x => ?_, fun x y p _ => ?_, ?_, ?_⟩
   · rw [(h x x).2, horth x, mul_zero]
-  · rw [← sub_sub, (h x y).1, Real.sq_sqrt hA₀, hXX x y, hYY, Real.mul_self_sqrt hq,
-      Real.sq_sqrt (mul_nonneg hA₀ (sub_nonneg.2 hqρ))]
+  · have h1 := (h x y).1
+    simp only [Real.sq_sqrt hA₀, hXX x y, hYY, Real.mul_self_sqrt hq] at h1
+    rw [← sub_sub, h1, Real.sq_sqrt (mul_nonneg hA₀ (sub_nonneg.2 hqρ))]
     split <;> ring
   · rintro (k | j)
     · exact (hXm k).const_mul _

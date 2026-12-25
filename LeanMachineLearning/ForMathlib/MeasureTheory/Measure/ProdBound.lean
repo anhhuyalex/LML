@@ -66,8 +66,7 @@ theorem lintegral_min_one_ofReal_le {α : Type*} [MeasurableSpace α] (μ : Meas
         · simp only [Set.indicator_of_notMem hx, zero_add]
           exact (min_le_right _ _).trans (ENNReal.ofReal_le_ofReal (hf x hx))
     _ = μ E + ENNReal.ofReal c := by
-        rw [lintegral_add_right _ measurable_const, lintegral_indicator_one hE, lintegral_const,
-          measure_univ, mul_one]
+        simp [lintegral_add_right _ measurable_const, lintegral_indicator_one hE]
 
 /-- **An event of a product space, off a small event of the first factor.** If the section of `s`
 at `x` has measure at most `c` for all `x ∉ E`, then `s` has measure at most `μ E + c`. The set `E`

@@ -205,9 +205,10 @@ theorem memLp_two_shcherbinaTirozzi_overlaps_sub_sq {N M : ℕ} {κ h : ℝ} (h�
     isProbabilityMeasure_shcherbinaTirozziGibbs hκ hu hu0 d.1 d.2
   obtain ⟨m1, m2⟩ := memLp_shcherbinaTirozzi_overlaps_sub (h := h) hκ hu hu0 d ρ q 4
   have : ENNReal.HolderTriple (4 : NNReal) (4 : NNReal) 2 := ⟨by
-    rw [ENNReal.coe_ofNat, ← two_mul, show (4 : ENNReal) = 2 * 2 by norm_num,
-      ENNReal.mul_inv (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), ← mul_assoc,
-      ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]⟩
+    have h1 : (4 : ENNReal)⁻¹ = 2⁻¹ * 2⁻¹ := by
+      rw [← ENNReal.mul_inv (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top)]
+      norm_num
+    simp only [ENNReal.coe_ofNat, h1, ← mul_add, ENNReal.inv_two_add_inv_two, mul_one]⟩
   simp only [pow_two (_ - _)]
   exact ⟨m1.mul (r := 2) m1, m2.mul (r := 2) m2⟩
 
@@ -224,8 +225,8 @@ private theorem integrable_weighted_sum_and_integral_le {A : Type*} [MeasurableS
   have h2 : Integrable (fun x => (Real.sqrt n)⁻¹ * E x) P := hE.const_mul _
   have h12 : Integrable (fun x => Real.sqrt n * (X x + Y x) + (Real.sqrt n)⁻¹ * E x) P := h1.add h2
   refine ⟨h12.add (hJ.const_mul c), ?_⟩
-  rw [integral_add h12 (hJ.const_mul c), integral_add h1 h2, integral_const_mul,
-    integral_const_mul, integral_const_mul, integral_add hX hY]
+  simp only [integral_add h12 (hJ.const_mul c), integral_add h1 h2, integral_const_mul,
+    integral_add hX hY]
   have e : Real.sqrt n * (K / n) = K * (Real.sqrt n)⁻¹ := by
     rw [mul_div_assoc', mul_comm, mul_div_assoc, Real.sqrt_div_self]
   have hs : 0 ≤ (Real.sqrt n)⁻¹ := inv_nonneg.2 (Real.sqrt_nonneg _)

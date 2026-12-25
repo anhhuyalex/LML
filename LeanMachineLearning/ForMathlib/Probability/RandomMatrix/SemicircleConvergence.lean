@@ -119,7 +119,7 @@ theorem integral_norm_trace_resolvent_add_inv_le [Nonempty ι] (hz : 0 < z.im)
   rw [integral_const_mul, integral_finsetSum _ fun k _ => hDi k]
   refine (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ => hrow k)
     (inv_nonneg.2 hN.le)).trans_eq ?_
-  rw [Finset.sum_const, Finset.card_univ, ← hNdef, nsmul_eq_mul, inv_mul_cancel_left₀ hN.ne']
+  simp only [Finset.sum_const, Finset.card_univ, ← hNdef, nsmul_eq_mul, inv_mul_cancel_left₀ hN.ne']
   obtain ⟨k⟩ := ‹Nonempty ι›
   rw [inv_sqrt_mul_sqrt_add_eq hN ((integral_nonneg fun y => sq_nonneg _).trans (hτ k)) hκ]
 

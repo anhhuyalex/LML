@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.CentredFieldFreeEnergy
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyIncrement
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
@@ -213,10 +214,9 @@ theorem shcherbinaTirozzi_freeEnergy_le (hκ : 0 < κ) (hN : 0 < N) (hu : ∀ k,
     fun d => log_integral_exp_neg_shcherbinaTirozziHamiltonian_le hκ hu hu0 d.1 d.2
   refine (mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 hN0.le)).trans_eq ?_
   simp only [Pi.add_apply]
-  rw [integral_add (integrable_const _) hi', integral_const, integral_div, integral_const_mul,
+  rw [integral_const_add_of_isProbabilityMeasure _ _ _ hi', integral_div, integral_const_mul,
     integral_finsetSum _ fun i _ => hi i]
-  simp only [h1, probReal_univ, one_smul, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, mul_one]
+  simp only [h1, Fin.sum_const, nsmul_eq_mul, mul_one]
   field_simp
 
 end SpinGlasses

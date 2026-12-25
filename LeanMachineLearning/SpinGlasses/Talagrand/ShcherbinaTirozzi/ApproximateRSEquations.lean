@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeEnergyIntegrationByParts
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintFieldIntegrationByParts
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.GradientBound
 
@@ -81,9 +82,9 @@ private theorem integrable_externalField_coord {N M : ℕ} {κ h : ℝ} (hκ : 0
       (memLp_id_gaussianReal 2).integrable_sq) _
   refine ⟨(ig.add i₁).mono' (((measurable_pi_apply i).comp measurable_snd).mul m₁
     ).aestronglyMeasurable (ae_of_all _ fun d => ?_), i₂, i₁⟩
-  rw [Real.norm_eq_abs, Pi.add_apply, abs_mul, ← sq_abs (d.2 i),
-    ← sq_abs (∫ σ : ℝ^N, σ i ∂gibbs[κ, h, u, d])]
-  linarith only [two_mul_le_add_sq |d.2 i| |∫ σ : ℝ^N, σ i ∂gibbs[κ, h, u, d]|,
+  simp only [Real.norm_eq_abs, Pi.add_apply, abs_mul]
+  linarith only [two_mul_le_add_sq |d.2 i| |∫ σ : ℝ^N, σ i ∂gibbs[κ, h, u, d]|, sq_abs (d.2 i),
+    sq_abs (∫ σ : ℝ^N, σ i ∂gibbs[κ, h, u, d]),
     mul_nonneg (abs_nonneg (d.2 i)) (abs_nonneg (∫ σ : ℝ^N, σ i ∂gibbs[κ, h, u, d]))]
 
 /-- **Gaussian integration by parts in one coordinate of the external field.** -/
@@ -161,7 +162,7 @@ theorem integral_externalField_shcherbinaTirozzi_eq {N M : ℕ} {κ h D : ℝ} (
   simp only [e₀, e₁, e₂]
   refine ⟨integrable_finsetSum _ fun i _ => (key i).1,
     integrable_finsetSum _ fun i _ => (key i).2.2.1, ?_⟩
-  rw [integral_finsetSum _ fun i _ => (key i).1, integral_finsetSum _ fun i _ => (key i).2.1,
+  simp only [integral_finsetSum _ fun i _ => (key i).1, integral_finsetSum _ fun i _ => (key i).2.1,
     integral_finsetSum _ fun i _ => (key i).2.2.1, ← Finset.sum_sub_distrib, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => (key i).2.2.2.trans ?_
   rw [integral_sub ((key i).2.1.const_mul h) ((key i).2.2.1.const_mul h), integral_const_mul,
@@ -284,9 +285,9 @@ theorem two_mul_mean_overlap_shcherbinaTirozzi_eq {N M : ℕ} {κ h D ρ q : ℝ
   have e₂ : ∫ d : Dis[N, M], (if i₀ = 0 then ∫ σ : ℝ^N, ‖σ‖ ^ 2 ∂gibbs[κ, h, u, d] else
       ‖∫ σ : ℝ^N, σ ∂gibbs[κ, h, u, d]‖ ^ 2) ∂law[N, M] = N * if i₀ = 0 then ρ else q := by
     split <;> assumption
-  rw [integral_const_mul, e₂, integral_add i₄ (i₁.const_mul h),
-    integral_add (integrable_const _) hs, integral_const, probReal_univ, one_smul,
-    integral_finsetSum _ fun k _ => i₃ k, integral_const_mul, e₁, hρ', hq'] at key
+  simp only [integral_const_mul, e₂, integral_add i₄ (i₁.const_mul h),
+    integral_const_add_of_isProbabilityMeasure _ _ _ hs, integral_finsetSum _ fun k _ => i₃ k, e₁,
+    hρ', hq'] at key
   have e₃ : (if i₀ = 0 then (N : ℝ) else 0) = N * if i₀ = 0 then 1 else 0 := by
     split <;> simp only [mul_one, mul_zero]
   rw [e₃] at key
@@ -329,17 +330,16 @@ theorem exists_abs_rs_equations_shcherbinaTirozzi_le (κ₀ h₀ D : ℝ) (hκ�
   have key (i₀ : Fin 2) : |2 * κ * (if i₀ = 0 then ρ else q) - ((if i₀ = 0 then 1 else 0) +
       h ^ 2 * (ρ - q) + (N : ℝ)⁻¹ * ∑ k, ((if i₀ = 0 then ρ else q) * rBar k +
         (if i₀ = 1 then ρ else q) * r k - 2 * (q * r k)))| ≤ 10 * K / Real.sqrt N := by
-    rw [two_mul_mean_overlap_shcherbinaTirozzi_eq hN0 (hκ₀.trans_le hκ) hu hρ hq hVi hVd i₀,
-      add_sub_add_left_eq_sub,
-      ← mul_sub, ← Finset.sum_sub_distrib, abs_mul, abs_of_nonneg (by positivity)]
+    have hN0' : (0 : ℝ) ≤ (N : ℝ)⁻¹ := by positivity
+    simp only [two_mul_mean_overlap_shcherbinaTirozzi_eq hN0 (hκ₀.trans_le hκ) hu hρ hq hVi hVd i₀,
+      add_sub_add_left_eq_sub, ← mul_sub, ← Finset.sum_sub_distrib, abs_mul, abs_of_nonneg hN0']
     refine (mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
       (Finset.sum_le_sum (g := fun _ => K / Real.sqrt N) fun k _ => ?_)) (by positivity)).trans ?_
     · cases M with
       | zero => exact k.elim0
       | succ M =>
         exact h2 N M κ h u k hNb hκ hh hM hu ρ q hρ hq (r k) (rBar k) (hr k) (hrBar k) i₀
-    · rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
-        mul_div_assoc]
+    · rw [Fin.sum_const, nsmul_eq_mul, ← mul_assoc, mul_div_assoc]
       refine mul_le_mul_of_nonneg_right ?_ (by positivity)
       rw [inv_mul_le_iff₀ (by exact_mod_cast hN0), mul_comm]
       exact_mod_cast hM

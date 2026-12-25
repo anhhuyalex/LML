@@ -9,10 +9,11 @@ public import Mathlib.Order.Filter.Curry
 public import Mathlib.Topology.Order.LiminfLimsup
 
 /-!
-# The upper limit in an iterated limit
+# The upper and lower limits in an iterated limit
 
 If `F e d` is close to `x`, first for `d` far along `m` and then for `e` far along `l`, that is if
-`F → x` along the curried filter `l.curry m`, then the upper limits `limsup (F e) m` tend to `x`.
+`F → x` along the curried filter `l.curry m`, then the upper limits `limsup (F e) m` and the lower
+limits `liminf (F e) m` tend to `x`.
 The limits of `F e` along `m` need not exist.
 -/
 
@@ -45,5 +46,14 @@ theorem Tendsto.limsup_curry {E D X : Type*} [ConditionallyCompleteLinearOrder X
   · obtain ⟨c, hxc, hcb⟩ := exists_between hb
     filter_upwards [hgt hxc, hlt ha₀] with e h1 h2
     exact (limsup_le_of_le (IsCoboundedUnder.of_frequently_ge h2.frequently) h1).trans_lt hcb
+
+/-- **The lower limits in an iterated limit.** If `F → x` along `l.curry m`, then
+`liminf (F e) m → x` along `l`. -/
+theorem Tendsto.liminf_curry {E D X : Type*} [ConditionallyCompleteLinearOrder X]
+    [TopologicalSpace X] [OrderTopology X] [DenselyOrdered X] [NoMaxOrder X] [NoMinOrder X]
+    {l : Filter E} {m : Filter D} [m.NeBot] {F : E → D → X} {x : X}
+    (h : Tendsto (fun p : E × D => F p.1 p.2) (l.curry m) (𝓝 x)) :
+    Tendsto (fun e => liminf (F e) m) l (𝓝 x) :=
+  Tendsto.limsup_curry (X := Xᵒᵈ) h
 
 end Filter

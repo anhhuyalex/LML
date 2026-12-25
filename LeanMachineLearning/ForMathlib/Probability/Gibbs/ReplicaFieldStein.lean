@@ -377,10 +377,10 @@ theorem IsStdGaussianCoord.integral_mul_integral_pi_tilted {Ω α R : Type*} [Me
   obtain ⟨B, hB⟩ := hEb ω
   have hd := hasDerivAt_integral_pi_tilted_moving (μ := μ) (R := R)
     (E := fun r => E (upd ω r)) (E' := fun r => E' (upd ω r)) (t := c ω) (s := Set.univ)
-    Filter.univ_mem (fun r _ => hE.of_uncurry_left) hE'.of_uncurry_left (fun r _ a => hB r a)
+    Filter.univ_mem (fun r _ => hE.of_uncurry_left) (fun r _ a => hB r a)
     (integrable_const D) (fun r _ a => hE'b _ a) (fun a r _ => hEd ω a r)
     (Ψ := fun r => G (upd ω r)) (Ψ' := fun r => G' (upd ω r)) (fun r _ => hG.of_uncurry_left)
-    hG'.of_uncurry_left (fun r _ σ => hGb _ σ) (fun r _ σ => hG'b _ σ)
+    (fun r _ σ => hGb _ σ) (fun r _ σ => hG'b _ σ)
     (fun σ r _ => hGd ω σ r)
   simpa only [hupd] using hd
 

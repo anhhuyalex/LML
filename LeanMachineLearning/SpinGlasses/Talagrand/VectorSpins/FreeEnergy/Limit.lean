@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.PressureBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.DerivativeBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 
 /-!
 # Theorem 1.12.3: the free energy of the vector SK model
@@ -218,11 +219,7 @@ theorem tendsto_skVectorFreeEnergy {d : ℕ} (μ : Measure α) [IsProbabilityMea
   obtain ⟨C, hC⟩ := exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt μ ξ hξ hbound hβ hββ₁
     hκ hβ₁ hx hxf
   rw [← tendsto_add_atTop_iff_nat 1, tendsto_iff_dist_tendsto_zero]
-  have hlim : Tendsto (fun N : ℕ => C / Real.sqrt ((N : ℝ) + 1)) atTop (𝓝 0) := by
-    refine tendsto_const_nhds.div_atTop ?_
-    refine Real.tendsto_sqrt_atTop.comp ?_
-    exact tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
-  refine squeeze_zero (fun N => dist_nonneg) (fun N => ?_) hlim
+  refine squeeze_zero (fun N => dist_nonneg) (fun N => ?_) (tendsto_const_div_sqrt_natCast_add C 1)
   rw [Real.dist_eq]; exact hC N
 
 /-- **The book's hypothesis `L β d ≤ 1` with `L = 15` implies our two smallness conditions**

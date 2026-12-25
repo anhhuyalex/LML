@@ -325,7 +325,7 @@ theorem exists_confinement_critical_of_lt_gardnerCriticalDensity {α₀ τ ρ : 
     · gcongr
       exact le_add_of_nonneg_right (by positivity)
     · have h := shcherbinaTirozziHardFunctional_critical_zero_load (κ := 1 / (2 * ρ))
-        (by positivity) 0 τ
+        (by positivity) 0 τ rfl rfl
       have e : (2 * (1 / (2 * ρ)))⁻¹ = ρ := by field_simp
       simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, add_zero,
         e] at h

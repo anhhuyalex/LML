@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.TwoReplicaOverlap
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Two replicas under the smoothed Gibbs measure (Talagrand (4.156))
@@ -61,7 +62,7 @@ theorem integral_tilted_restrict_replicaProj_eq_integral_prod {κ : Type*} [Fint
       mem_ofPred_eq, Fin.forall_fin_two]
   have hre := he.restrict_preimage (hB.prod hB)
   rw [hpre] at hre
-  rw [Measure.tilted_prod_tilted, Measure.prod_restrict]
+  rw [Measure.prod_tilted, Measure.prod_restrict]
   have := hre.integral_tilted_comp (fun p => ψ p.1 + ψ p.2) Φ
   simp only [e, finTwoProdMeasurableEquiv_eq_replicaProj] at this
   exact this
@@ -115,7 +116,7 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
     (Nat.cast_nonneg _) hload
   have hMN : Fintype.card κ ≤ Fintype.card ι := Nat.cast_le.1
     (le_of_hopfield_load hL hβ.le hm.le hm1.le (Nat.cast_nonneg _) hl)
-  have htr := htr k₀ hζ hN hl' zero_le_one le_rfl
+  have htr := htr k₀ hζ hN hl' zero_le_one le_rfl rfl
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply,
     localizedGibbs_def] at htr
   -- the overlap is at most `4` on `B × B` and at most `1 + ‖p‖²` everywhere

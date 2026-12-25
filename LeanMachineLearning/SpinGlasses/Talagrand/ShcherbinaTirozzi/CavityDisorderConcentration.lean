@@ -85,10 +85,7 @@ private lemma cfield_eq_mul_sum_lastScale {N M : ℕ} {t : ℝ} (g : Fin M → F
 private lemma lastScale_sub {N : ℕ} (t : ℝ) (σ τ : ℝ^(N + 1)) :
     lastScale t σ - lastScale t τ = lastScale t (σ - τ) := by
   ext i
-  change (if i = Fin.last N then Real.sqrt t else 1) * σ i -
-      (if i = Fin.last N then Real.sqrt t else 1) * τ i =
-    (if i = Fin.last N then Real.sqrt t else 1) * (σ i - τ i)
-  ring
+  simp only [lastScale, PiLp.sub_apply, mul_sub]
 
 /-- The map `σ ↦ (u'(S_{k,t}(σ)))_k` is `D ‖g‖ / √(N + 1)`-Lipschitz uniformly in `t ∈ [0, 1]`. -/
 private theorem norm_cavity_deriv_field_sub_le {N M : ℕ} {t D : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
@@ -117,14 +114,8 @@ private theorem norm_cavity_deriv_field_sub_le {N M : ℕ} {t D : ℝ} (ht0 : 0 
       have hterm : ∀ k : Fin M, (cfield[N, t, g, k, σ] - cfield[N, t, g, k, τ]) ^ 2 =
           ((Real.sqrt (N + 1))⁻¹) ^ 2 *
             (∑ i : Fin (N + 1), g k i * lastScale t (σ - τ) i) ^ 2 := fun k => by
-        rw [cfield_eq_mul_sum_lastScale, cfield_eq_mul_sum_lastScale, ← mul_sub,
-          ← Finset.sum_sub_distrib, mul_pow]
-        congr 2
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [← mul_sub]
-        have hsub : lastScale t σ i - lastScale t τ i = lastScale t (σ - τ) i := by
-          rw [← lastScale_sub]; rfl
-        rw [hsub]
+        simp only [cfield_eq_mul_sum_lastScale, ← mul_sub, ← Finset.sum_sub_distrib, mul_pow,
+          ← lastScale_sub, PiLp.sub_apply]
       simp_rw [hterm]
       rw [← Finset.mul_sum, mul_pow]
       exact mul_le_mul_of_nonneg_left hmv (sq_nonneg _)
@@ -410,7 +401,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
   simp only [← hG] at hder
   refine ⟨_, hder, ?_⟩
   have hFL : MemLp F 2 G := memLp_const_mul_norm_sq hid.aestronglyMeasurable
-    (h319 N M 2 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD).1 _
+    (h319 N M 2 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD hG).1 _
   have hXL := memLp_cavityDisorderDerivative hD1 g Δg Δg₀ G hid X fun _ => rfl
   set f : ℝ^(N + 1) → ℝ := fun σ => F σ - ∫ τ, F τ ∂G with hf
   have hfL : MemLp f 2 G := hFL.sub (memLp_const _)
@@ -423,8 +414,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
   have hbary : ‖∫ σ, σ ∂G‖ ^ 2 ≤ K₉ * B := by
     refine (sq_norm_integral_le_integral_sq_norm hid).trans ?_
     have h1 := (h319 N M 1 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum
-      hu0 hD).2
-    rw [← hG] at h1
+      hu0 hD hG).2
     simpa only [mul_one, pow_one] using h1
   rw [integral_mul_sub_const_mul_integral (hFL.integrable_mul hXL) (hXL.integrable one_le_two)]
   exact sq_integral_mul_cavityDisorderDerivative_le hκ₀ hκ hh hrr ht0 ht1 hM hu hu0 hD1 hD2
@@ -489,8 +479,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
   have hbary : ‖b‖ ^ 2 ≤ K₉ * B := by
     refine (sq_norm_integral_le_integral_sq_norm hid).trans ?_
     have h1 := (h319 N M 1 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum
-      hu0 hD).2
-    rw [← hG] at h1
+      hu0 hD hG).2
     simpa only [mul_one, pow_one] using h1
   have hf2 := integral_sq_two_mul_inv_mul_inner_sub_self_le (hid.integrable one_le_two) hb.symm
     hκ₀ hκ (ν := (N : ℝ) + 1) (by positivity) hbary (by

@@ -115,9 +115,8 @@ private theorem measureReal_not_exists_near_le {A : Set Dis[N, M]}
   obtain ⟨ω, hω, hdist⟩ := (Metric.infDist_lt_iff hne).1 (not_le.1 hlt)
   refine hd ⟨Ψ ω, hω, ?_⟩
   have h2 := pow_le_pow_left₀ dist_nonneg hdist.le 2
-  rw [mul_pow, Real.sq_sqrt N.cast_nonneg, dist_eq_norm, EuclideanSpace.norm_sq_eq,
-    Fintype.sum_sum_type, Fintype.sum_prod_type] at h2
-  simp only [EuclideanSpace.norm_sq_eq]
+  simp only [mul_pow, Real.sq_sqrt N.cast_nonneg, dist_eq_norm, EuclideanSpace.norm_sq_eq,
+    Fintype.sum_sum_type, Fintype.sum_prod_type] at h2 ⊢
   exact h2
 
 /-- **The constraints can be solved with room**, outside an exponentially small event, for the

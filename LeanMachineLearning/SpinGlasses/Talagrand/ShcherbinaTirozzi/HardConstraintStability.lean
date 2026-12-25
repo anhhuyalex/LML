@@ -129,12 +129,12 @@ private theorem tendsto_integral_mul_exp_soft_potential {u : ℕ → ℝ → ℝ
 * `c_n⁻¹ 𝔼[ξ e^{u_n}] / 𝔼[e^{u_n}] → c₀⁻¹ mills v₀`,
 * `c_n⁻² 𝔼[(ξ² - 1) e^{u_n}] / 𝔼[e^{u_n}] → c₀⁻² v₀ mills v₀`,
 where `v₀ = (τ - y₀) / c₀`. -/
-private theorem tendsto_soft_gaussian_ratios {u : ℕ → ℝ → ℝ} {ε y c : ℕ → ℝ} {y₀ c₀ τ : ℝ}
-    (hc₀ : 0 < c₀) (hmono : ∀ n, Monotone (u n)) (hu0 : ∀ n x, u n x ≤ 0)
+private theorem tendsto_soft_gaussian_ratios {u : ℕ → ℝ → ℝ} {ε y c : ℕ → ℝ}
+    {y₀ c₀ τ v₀ : ℝ} (hc₀ : 0 < c₀) (hmono : ∀ n, Monotone (u n)) (hu0 : ∀ n x, u n x ≤ 0)
     (huτ : ∀ n x, τ ≤ x → u n x = 0)
     (huε : ∀ n, Real.exp (u n (τ - ε n)) ≤ ε n)
-    (hε : Tendsto ε atTop (𝓝 0)) (hy : Tendsto y atTop (𝓝 y₀)) (hc : Tendsto c atTop (𝓝 c₀)) :
-    let v₀ : ℝ := (τ - y₀) / c₀
+    (hε : Tendsto ε atTop (𝓝 0)) (hy : Tendsto y atTop (𝓝 y₀)) (hc : Tendsto c atTop (𝓝 c₀))
+    (hv₀ : v₀ = (τ - y₀) / c₀) :
     Tendsto (fun n => (c n)⁻¹ * (∫ ξ, ξ * Real.exp (u n (y n + c n * ξ)) ∂(gaussianReal 0 1)) /
         (∫ ξ, Real.exp (u n (y n + c n * ξ)) ∂(gaussianReal 0 1))) atTop
       (𝓝 (c₀⁻¹ * mills v₀)) ∧
@@ -142,7 +142,7 @@ private theorem tendsto_soft_gaussian_ratios {u : ℕ → ℝ → ℝ} {ε y c :
         (∫ ξ, (ξ ^ 2 - 1) * Real.exp (u n (y n + c n * ξ)) ∂(gaussianReal 0 1)) /
         (∫ ξ, Real.exp (u n (y n + c n * ξ)) ∂(gaussianReal 0 1))) atTop
       (𝓝 (c₀⁻¹ ^ 2 * (v₀ * mills v₀))) := by
-  intro v₀
+  subst hv₀
   have hL {g : ℝ → ℝ} (hg : Integrable g (gaussianReal 0 1)) :=
     tendsto_integral_mul_exp_soft_potential hc₀ hmono hu0 huτ huε hε hy hc hg
   have hZ := hL (integrable_const (1 : ℝ))
@@ -151,7 +151,7 @@ private theorem tendsto_soft_gaussian_ratios {u : ℕ → ℝ → ℝ} {ε y c :
   have hN2 := hL (((memLp_id_gaussianReal 2).integrable_sq).sub (integrable_const (1 : ℝ)))
   simp only [id_eq, Pi.sub_apply, setIntegral_Ici_id_gaussianReal,
     setIntegral_Ici_sq_sub_one_gaussianReal] at hN1 hN2
-  have hZpos := (measureReal_gaussianReal_Ici_pos v₀).ne'
+  have hZpos := (measureReal_gaussianReal_Ici_pos ((τ - y₀) / c₀)).ne'
   have hci := hc.inv₀ hc₀.ne'
   simp only [mul_div_assoc] at *
   refine ⟨hci.mul (hN1.div hZ hZpos), (hci.pow 2).mul ?_⟩
@@ -164,20 +164,19 @@ first two derivatives, `W_n(y) ≤ V_n(y)²` and `W_n(y) ≥ -c⁻²` (from `ξ�
 private theorem abs_W_le_sq_V_add_inv_sq {u : ℝ → ℝ} (huc : ConcaveOn ℝ univ u)
     (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u) (hu2 : Differentiable ℝ (deriv u))
     {D D₂ c : ℝ} (hD : ∀ x, |deriv u x| ≤ D) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂)
-    (hc : 0 < c) (y : ℝ) :
-    let Z := ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-    let V := (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z
-    let W := (∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
-      Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z
+    (hc : 0 < c) (y : ℝ) {Z V W : ℝ} (hZ : Z = ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1))
+    (hV : V = (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z)
+    (hW : W = (∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
+      Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z) :
     |W| ≤ V ^ 2 + c⁻¹ ^ 2 := by
-  intro Z V W
   have hum : Measurable u := hu1.continuous.measurable
-  have hZ0 : 0 < Z := integral_exp_comp_add_gaussianReal_pos hum hu0 y c
-  have hupper : W ≤ V ^ 2 :=
-    integral_deriv_two_add_sq_mul_exp_div_le_sq huc hu1 hu2 hD hD₂ y c
+  have hZ0 : 0 < Z := hZ ▸ integral_exp_comp_add_gaussianReal_pos hum hu0 y c
+  have hupper : W ≤ V ^ 2 := by
+    rw [hW, hV, hZ]
+    exact integral_deriv_two_add_sq_mul_exp_div_le_sq huc hu1 hu2 hD hD₂ y c
   have hlower : -(c⁻¹ ^ 2) ≤ W := by
-    dsimp only [W]
-    rw [integral_deriv_two_add_sq_mul_exp_eq_inv_sq_mul hu1 hu2 hD hD₂ hc.ne' y, mul_div_assoc]
+    rw [hW, integral_deriv_two_add_sq_mul_exp_eq_inv_sq_mul hu1 hu2 hD hD₂ hc.ne' y,
+      mul_div_assoc]
     have hge : -Z ≤ ∫ ξ, (ξ ^ 2 - 1) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
       have hexp_i : Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1) :=
         integrable_exp_comp_add_gaussianReal hum hu0 y c
@@ -190,7 +189,7 @@ private theorem abs_W_le_sq_V_add_inv_sq {u : ℝ → ℝ} (huc : ConcaveOn ℝ 
         rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
         refine (mul_le_of_le_one_right (abs_nonneg _) (Real.exp_le_one_iff.2 (hu0 _))).trans ?_
         exact (abs_sub _ _).trans (by rw [abs_of_nonneg (sq_nonneg _), abs_one])
-      rw [← integral_neg]
+      rw [hZ, ← integral_neg]
       refine integral_mono hexp_i.neg hnum_i fun ξ => ?_
       have := Real.exp_pos (u (y + c * ξ))
       nlinarith [sq_nonneg ξ]
@@ -227,7 +226,7 @@ private theorem exists_integrable_bound_soft_ratios {u : ℕ → ℝ → ℝ} {D
   have hV := sq_mul_integral_deriv_mul_exp_div_le (hu1 n)
     ((huc n).monotone_of_forall_ge_eq (huτ n)) (huτ n) (hD n) hcn0 (σ n * z)
   have hW := abs_W_le_sq_V_add_inv_sq (huc n) (hu0 n) (hu1 n) (hu2 n) (hD n) (hD₂ n) hcn0 (σ n * z)
-  dsimp only at hW
+    rfl rfl rfl
   set V := (∫ ξ, deriv (u n) (σ n * z + c n * ξ) * Real.exp (u n (σ n * z + c n * ξ))
     ∂(gaussianReal 0 1)) / ∫ ξ, Real.exp (u n (σ n * z + c n * ξ)) ∂(gaussianReal 0 1)
   have hmax : max ((τ - σ n * z) / c n) 0 ≤ c₁⁻¹ * (|τ| + s * |z|) := by
@@ -276,7 +275,7 @@ private theorem tendsto_shcherbinaTirozziR_and_RBar {α q ρ : ℕ → ℝ} {u :
     (hq_lim.sqrt.eventually (Iic_mem_nhds (lt_add_one (Real.sqrt q₀))))
   have hinv : ((Real.sqrt (ρ₀ - q₀))⁻¹) ^ 2 = (ρ₀ - q₀)⁻¹ := by rw [inv_pow, Real.sq_sqrt hs₀.le]
   have hlim (z : ℝ) := tendsto_soft_gaussian_ratios hc₀ hmono hu0 huτ huε hε
-    (hq_lim.sqrt.mul_const z) hc_lim
+    (hq_lim.sqrt.mul_const z) hc_lim rfl
   have hne : ∀ᶠ n in atTop, Real.sqrt (ρ n - q n) ≠ 0 := hc_lim.eventually_ne hc₀.ne'
   constructor
   · rw [mul_div_assoc, ← integral_div]
@@ -558,21 +557,18 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
     obtain ⟨h5, h6⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero _ _
       ha.1.1.1.1 hτ (hTlt _ ha.2).1 (hTlt _ ha.2).2 ha.1.2.1.1 ha.1.2.1.2 h1 h2 ha.1.2.2.1
       ha.1.2.2.2
-    change dist a.2 a.1.2 < ε
-    rwa [Prod.ext h5 h6, dist_self]
+    rwa [mem_ofPred_eq, Prod.ext h5 h6, dist_self]
 
 /-- The pair in the zero-load evaluation satisfies the critical equations. -/
-theorem shcherbinaTirozziHardFunctional_critical_zero_load {κ : ℝ} (hκ : 0 < κ) (h τ : ℝ) :
-    let q := h ^ 2 / (4 * κ ^ 2)
-    let ρ := (2 * κ)⁻¹ + q
+theorem shcherbinaTirozziHardFunctional_critical_zero_load {κ : ℝ} (hκ : 0 < κ) (h τ : ℝ)
+    {q ρ : ℝ} (hq : q = h ^ 2 / (4 * κ ^ 2)) (hρ : ρ = (2 * κ)⁻¹ + h ^ 2 / (4 * κ ^ 2)) :
     HasDerivWithinAt (fun a => shcherbinaTirozziHardFunctional 0 κ h τ a ρ) 0 (Ici 0) q ∧
       HasDerivAt (fun a => shcherbinaTirozziHardFunctional 0 κ h τ q a) 0 ρ := by
-  intro q ρ
-  have hgap : ρ - q = (2 * κ)⁻¹ := add_sub_cancel_right _ _
+  have hgap : ρ - q = (2 * κ)⁻¹ := by rw [hq, hρ, add_sub_cancel_right]
   have hqρ : q < ρ := sub_pos.1 (hgap ▸ inv_pos.2 (by positivity))
-  refine (shcherbinaTirozziHardFunctional_critical_iff (by positivity) hqρ).2 ?_
+  refine (shcherbinaTirozziHardFunctional_critical_iff (by rw [hq]; positivity) hqρ).2 ?_
   rw [hgap]
-  simp only [zero_mul, zero_div, zero_add, add_zero, sub_zero, inv_inv, and_true, q]
+  simp only [zero_mul, zero_div, zero_add, add_zero, sub_zero, inv_inv, and_true, hq]
   field_simp
   ring
 
@@ -591,7 +587,7 @@ theorem inv_mul_integral_log_shcherbinaTirozzi_zero_load_eq {κ : ℝ} (hκ : 0 
       shcherbinaTirozziHardFunctional 0 κ h τ q ρ +
         Real.log (2 * Real.exp 1 * Real.pi) / 2 := by
   obtain ⟨hQ, hQρ, -, hval⟩ := shcherbinaTirozziHardFunctional_zero_load hκ h τ rfl rfl
-  obtain ⟨hQc, hRc⟩ := shcherbinaTirozziHardFunctional_critical_zero_load hκ h τ
+  obtain ⟨hQc, hRc⟩ := shcherbinaTirozziHardFunctional_critical_zero_load hκ h τ rfl rfl
   obtain ⟨rfl, rfl⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero κ h
     (α := 0) le_rfl hτ hq hqρ hQ hQρ hcq hcρ hQc hRc
   rw [hval]

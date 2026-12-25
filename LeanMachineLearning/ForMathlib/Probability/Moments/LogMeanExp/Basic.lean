@@ -276,20 +276,20 @@ the tilted measure, for every weight. -/
 theorem hasDerivAt_logMeanExp_of_dominated [IsProbabilityMeasure μ] {X X' : ℝ → Ω → ℝ} {r₀ : ℝ}
     {s : Set ℝ} (hs : s ∈ 𝓝 r₀) (hm : ∀ᶠ r in 𝓝 r₀, AEStronglyMeasurable (X r) μ)
     (h0 : t = 0 → Integrable (X r₀) μ) (hi : Integrable (fun ω => Real.exp (t * X r₀ ω)) μ)
-    (hm' : AEStronglyMeasurable (X' r₀) μ) {b : Ω → ℝ} (hb : Integrable b μ)
+    {b : Ω → ℝ} (hb : Integrable b μ)
     (hdb : ∀ᵐ ω ∂μ, ∀ r ∈ s, |X' r ω| * Real.exp (t * X r ω) ≤ b ω)
     (hd : ∀ᵐ ω ∂μ, ∀ r ∈ s, HasDerivAt (fun q => X q ω) (X' r ω) r) :
     HasDerivAt (fun r => logMeanExp (X r) μ t) (∫ ω, X' r₀ ω ∂μ.tilted fun ω => t * X r₀ ω) r₀ := by
   rcases eq_or_ne t 0 with rfl | ht
   · simp only [logMeanExp_zero, zero_mul, tilted_const]
-    exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le hs hm (h0 rfl) hm'
-      (by simpa using hdb) hb hd).2
+    exact hasDerivAt_integral_of_dominated_loc_of_hasDerivAt hs hm (h0 rfl)
+      (by simpa using hdb) hb hd
   · have he : ∀ {r}, AEStronglyMeasurable (X r) μ →
         AEStronglyMeasurable (fun ω => Real.exp (t * X r ω)) μ := fun hr =>
       Real.continuous_exp.comp_aestronglyMeasurable (hr.const_mul t)
     have h := hasDerivAt_log_integral_exp_of_dominated (E := fun r ω => t * X r ω)
       (E' := fun r ω => t * X' r ω) (b := fun ω => |t| * b ω) hs (hm.mono fun r hr => he hr) hi
-      ((hm'.const_mul t).mul (he hm.self_of_nhds)) (hb.const_mul _)
+      (hb.const_mul _)
       (hdb.mono fun ω hω r hr => by
         rw [mul_assoc, abs_mul, abs_mul, Real.abs_exp]
         exact mul_le_mul_of_nonneg_left (hω r hr) (abs_nonneg t))
@@ -323,7 +323,7 @@ theorem hasDerivAt_logMeanExp_add_mul [IsProbabilityMeasure μ] (hXm : AEStrongl
   refine hasDerivAt_logMeanExp_of_dominated (X' := fun _ => A)
     (b := fun ω => C * (Real.exp (|t| * ((|ε| + 1) * C)) * Real.exp (t * X ω)))
     (Metric.ball_mem_nhds ε one_pos) (.of_forall hm)
-    (fun h => (h0 h).add ((Integrable.of_bound hA C hAC).const_mul ε)) ?_ hA
+    (fun h => (h0 h).add ((Integrable.of_bound hA C hAC).const_mul ε)) ?_
     ((hX.const_mul _).const_mul C) ?_ (ae_of_all _ fun ω r _ => ?_)
   · refine (hX.const_mul (Real.exp (|t| * ((|ε| + 1) * C)))).mono'
       (Real.continuous_exp.comp_aestronglyMeasurable ((hm ε).const_mul t)) ?_

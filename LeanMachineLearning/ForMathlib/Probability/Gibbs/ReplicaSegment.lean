@@ -63,7 +63,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_add_mul {Ω α R : Type*} [Measur
   have h := hasDerivAt_integral_integral_pi_tilted_moving_of_dominated (P := P) (μ := μ)
     (R := R) (E := fun s ω a => E ω a + s * V ω a) (E' := fun _ => V) (t := x)
     (Ioo_mem_nhds (sub_one_lt x) (lt_add_one x))
-    (fun r _ => hE.add (hV.const_mul r)) (fun _ _ => hV)
+    (fun r _ => hE.add (hV.const_mul r))
     (A := fun ω => A ω + (|x| + 1) * |δ|) (B := fun _ => |δ|) (b := fun _ => (1 : ℝ))
     (fun r hr ω a => by
       refine (abs_add_le _ _).trans (add_le_add (hA ω a) ?_)
@@ -73,7 +73,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_add_mul {Ω α R : Type*} [Measur
       linarith [abs_sub_abs_le_abs_sub r x])
     (integrable_const 1) (fun r _ ω a => by simpa using (hδ ω a).trans (le_abs_self δ))
     (fun ω a r _ => by simpa using ((hasDerivAt_id r).mul_const (V ω a)).const_add (E ω a))
-    (Ψ := fun _ => Φ) (Ψ' := fun _ _ _ => 0) (fun _ _ => hΦ) (fun _ _ => measurable_const)
+    (Ψ := fun _ => Φ) (Ψ' := fun _ _ _ => 0) (fun _ _ => hΦ)
     (fun _ _ => hΦC) (b₂ := fun _ => 0) (integrable_zero _ _ _) (fun _ _ ω σ => by simp)
     (fun ω σ r _ => hasDerivAt_const r _) houter
   simpa only [integral_zero, zero_add] using h

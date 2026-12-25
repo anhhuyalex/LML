@@ -17,6 +17,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.TruncatedLogPartitionCon
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyLimit
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalLowerBound
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
@@ -105,8 +106,8 @@ private theorem log_integral_exp_neg_hamiltonian_eq {N M : ℕ} {κ : ℝ} (hκ 
     congr 1
     ring
   rw [h2, h3, finrank_euclideanSpace_fin, mul_div_mul_left _ _ two_ne_zero] at h1
-  rw [h1, Real.log_mul (by positivity) hZ.ne', Real.log_rpow (by positivity), Real.log_div hκ.ne'
-    Real.pi_ne_zero, Real.log_div Real.pi_ne_zero hκ.ne']
+  have h4 : Real.log (κ / Real.pi) = -Real.log (Real.pi / κ) := by rw [← Real.log_inv, inv_div]
+  rw [h1, Real.log_mul (by positivity) hZ.ne', Real.log_rpow (by positivity), h4]
   ring
 
 /-- A smooth concave penalty that vanishes on `[τ, ∞)`, whose mean free energy for Gaussian patterns
@@ -150,12 +151,14 @@ private theorem exists_penalty_integral_log_le {κ₀ κ₁ α₀ τ ε : ℝ} (
       ((√(Fintype.card (Fin (n + 1))))⁻¹ * (z ⬝ᵥ x k)))) ∂Measure.pi fun _ : Fin (n + 1) =>
         gaussianReal 0 1)
   rw [probReal_univ, one_smul] at h0
-  rw [integral_add (integrable_const _) hint', integral_const, probReal_univ, one_smul, h0] at h1
+  rw [integral_const_add_of_isProbabilityMeasure _ _ _ hint', h0] at h1
   have hn : (0 : ℝ) < (n + 1 : ℕ) := Nat.cast_pos.2 n.succ_pos
   have h2 := (abs_le.1 h1).2
-  rw [← Nat.cast_succ, Nat.succ_eq_add_one, mul_add, inv_mul_cancel_left₀ hn.ne',
-    Real.log_mul (by positivity) Real.pi_ne_zero, Real.log_mul two_ne_zero (Real.exp_pos 1).ne',
-    Real.log_exp, Real.log_div Real.pi_ne_zero hκ0.ne'] at h2
+  have h3 : Real.log (2 * Real.exp 1 * Real.pi) = Real.log 2 + 1 + Real.log Real.pi := by
+    rw [Real.log_mul (by positivity) Real.pi_ne_zero, Real.log_mul two_ne_zero (Real.exp_pos 1).ne',
+      Real.log_exp]
+  rw [← Nat.cast_succ, Nat.succ_eq_add_one, mul_add, inv_mul_cancel_left₀ hn.ne'] at h2
+  rw [h3, Real.log_div Real.pi_ne_zero hκ0.ne'] at h2
   rw [Real.log_mul two_ne_zero hκ0.ne', ← inv_mul_le_iff₀ hn]
   linarith only [h2]
 
@@ -173,7 +176,7 @@ private theorem penalty_comp_mul_bounds {u : ℝ → ℝ} {D s s₀ : ℝ} (hs :
   refine ⟨huc.comp_linearMap (LinearMap.mulLeft ℝ s), fun y => ?_, fun k y => ?_,
     fun j hj hj3 y => ?_⟩
   · refine le_trans ?_ (hgrow (s * y))
-    rw [neg_mul, neg_mul, neg_le_neg_iff, mul_assoc, abs_mul, abs_of_pos hs]
+    simp only [neg_mul, neg_le_neg_iff, mul_assoc, abs_mul, abs_of_pos hs]
     refine mul_le_mul_of_nonneg_left ?_ hD0
     have h1 : 1 + s₀ ≤ (1 + s₀) ^ 3 := le_self_pow₀ (by linarith) three_ne_zero
     nlinarith [mul_le_mul_of_nonneg_right hs₀ (abs_nonneg y), abs_nonneg y,

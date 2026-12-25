@@ -387,7 +387,7 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation :
     (μ := μ₀.prod γ[K_aux]) (S := fun s w q => S[s, w, q]) (S' := fun s w q => V[s, w, q])
     Filter.univ_mem (F := fun σ => f fun r => (σ r).1)
     (b := fun w q => bw w + bη q.2) (fun s _ => (hXm.const_mul _).add (hYm.const_mul _))
-    (fun s _ => (hXm.const_mul _).add (hYm.const_mul _)) (fun w q s _ =>
+    (fun w q s _ =>
       ((Real.hasDerivAt_cos s).mul_const _).add ((Real.hasDerivAt_sin s).mul_const _))
     (fun w => (integrable_const _).add (hbη.comp_snd μ₀))
     (fun s _ w q => abs_neg_sin_mul_add_cos_mul_dotProduct_le X_sh Y_sh X_aux Y_aux s (π q.1) w q.2)

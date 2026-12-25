@@ -109,7 +109,8 @@ theorem hasDerivAt_scaledHopfield_freeEnergy [DecidableEq ι] (k₀ : κ) {ζ : 
             ∑ i, h * ((σ i : ℤ) : ℝ))) ∂P)
       (β * s * ∫ ω, ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
           hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k ^ 2
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P) s := by
+        ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[
+            orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]] ∂P) s := by
   simp only [← integral_const_mul (_ : ℝ) (fun ω : Ω => (_ : ℝ))]
   exact hasDerivAt_integral_comp_of_finite (aemeasurable_pivot_array k₀ hpiv hm)
     (F := fun s (a : ι × κ → ℤˣ) => (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ : ι → ℤˣ, Real.exp
@@ -263,7 +264,7 @@ theorem exists_const_abs_scaledHopfield_freeEnergy_sub_le :
   have hp (t : ℝ) := hasDerivAt_scaledHopfield_freeEnergy k₀ hζ.apply_pivot hζ.aemeasurable hN β h t
   have key := norm_image_sub_le_of_norm_deriv_le_segment' (C := β * (K / Fintype.card ι))
     (fun t ht => (hp t).hasDerivWithinAt.fun_sub (hf t ht)) (fun t ht => by
-      obtain ⟨-, -, h1, -⟩ := H k₀ hζ hN hloadL ht.1 ht.2.le rfl (hx t ⟨ht.1, ht.2.le⟩)
+      obtain ⟨-, -, h1, -⟩ := H k₀ hζ hN hloadL ht.1 ht.2.le rfl rfl (hx t ⟨ht.1, ht.2.le⟩)
       exact norm_mul_sub_le_of_abs_sub_le hβ0.le ht.1 ht.2.le h1) s ⟨hs0, hs1⟩
   have h0 := abs_scaledHopfield_freeEnergy_zero_sub_le (P := P) k₀ hζ.apply_pivot hN
     (hK₀ ι hN) (f := hopfieldRSFreeEnergy α β (β * 0 ^ 2) h (x 0).1 (x 0).2.1 (x 0).2.2) (by

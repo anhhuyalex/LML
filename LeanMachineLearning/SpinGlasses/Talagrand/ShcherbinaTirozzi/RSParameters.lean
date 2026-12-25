@@ -56,41 +56,32 @@ private theorem integral_comp_inv_mul_sqrt_sq_mul_gaussianReal {a : ℝ} (ha : a
     (∫ z, F ((a⁻¹ * Real.sqrt (a ^ 2 * q)) * z) ∂gaussianReal 0 1) =
       ∫ z, F (Real.sqrt q * z) ∂gaussianReal 0 1 := by
   have h : |a⁻¹ * Real.sqrt (a ^ 2 * q)| = Real.sqrt q := by
-    rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq_eq_abs, abs_mul, abs_inv,
-      abs_of_nonneg (mul_nonneg (abs_nonneg _) (Real.sqrt_nonneg _)),
-      inv_mul_cancel_left₀ (abs_ne_zero.2 ha)]
+    simp only [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq_eq_abs, abs_mul, abs_inv, abs_abs,
+      abs_of_nonneg (Real.sqrt_nonneg _), inv_mul_cancel_left₀ (abs_ne_zero.2 ha)]
   rw [← integral_gaussianReal_abs_mul, h]
 
 private theorem inv_mul_sqrt_sq_mul_add {a : ℝ} (ha : a ≠ 0)
     (q σ z ξ : ℝ) : a⁻¹ * (Real.sqrt (a ^ 2 * q) * z + a * σ * ξ) =
       (a⁻¹ * Real.sqrt (a ^ 2 * q)) * z + σ * ξ := by
-  rw [mul_add, ← mul_assoc, ← mul_assoc a⁻¹ (a * σ), ← mul_assoc a⁻¹ a σ,
-    inv_mul_cancel₀ ha, one_mul]
+  field_simp
 
 /-- Scaling the smoothing variables by a nonzero factor divides the first RS parameter
 by the square of that factor. -/
 theorem shcherbinaTirozziR_comp_inv_mul (u : ℝ → ℝ) (α q σ : ℝ) {a : ℝ} (ha : a ≠ 0) :
     shcherbinaTirozziR (fun y => u (a⁻¹ * y)) α (a ^ 2 * q) (a * σ) =
       a⁻¹ ^ 2 * shcherbinaTirozziR u α q σ := by
-  let F (x : ℝ) := ((∫ ξ, deriv u (x + σ * ξ) * Real.exp (u (x + σ * ξ))
-        ∂gaussianReal 0 1) / ∫ ξ, Real.exp (u (x + σ * ξ)) ∂gaussianReal 0 1) ^ 2
   have hx := inv_mul_sqrt_sq_mul_add ha q σ
   simp_rw [shcherbinaTirozziR, deriv_comp_mul_left, smul_eq_mul, hx]
-  simp only [mul_assoc, integral_const_mul, mul_div_assoc, mul_pow]
-  change α * (a⁻¹ ^ 2 * ∫ z, F (a⁻¹ * (Real.sqrt (a ^ 2 * q) * z)) ∂gaussianReal 0 1) =
-    a⁻¹ ^ 2 * (α * ∫ z, F (Real.sqrt q * z) ∂gaussianReal 0 1)
-  have hmap := integral_comp_inv_mul_sqrt_sq_mul_gaussianReal ha q F
-  simp only [mul_assoc] at hmap
-  rw [hmap]
+  simp only [mul_assoc a⁻¹ (deriv _ _), integral_const_mul, mul_div_assoc, mul_pow]
+  rw [integral_comp_inv_mul_sqrt_sq_mul_gaussianReal ha q fun x =>
+    ((∫ ξ, deriv u (x + σ * ξ) * Real.exp (u (x + σ * ξ)) ∂gaussianReal 0 1) /
+      ∫ ξ, Real.exp (u (x + σ * ξ)) ∂gaussianReal 0 1) ^ 2]
   ring
 
 /-- The second RS parameter has the same scaling law as the first. -/
 theorem shcherbinaTirozziRBar_comp_inv_mul (u : ℝ → ℝ) (α q σ : ℝ) {a : ℝ} (ha : a ≠ 0) :
     shcherbinaTirozziRBar (fun y => u (a⁻¹ * y)) α (a ^ 2 * q) (a * σ) =
       a⁻¹ ^ 2 * shcherbinaTirozziRBar u α q σ := by
-  let F (x : ℝ) := (∫ ξ, (deriv (deriv u) (x + σ * ξ) + deriv u (x + σ * ξ) ^ 2) *
-      Real.exp (u (x + σ * ξ)) ∂gaussianReal 0 1) /
-      (∫ ξ, Real.exp (u (x + σ * ξ)) ∂gaussianReal 0 1)
   have hx := inv_mul_sqrt_sq_mul_add ha q σ
   have hD₁ : deriv (fun y => u (a⁻¹ * y)) = fun y => a⁻¹ * deriv u (a⁻¹ * y) := by
     funext y
@@ -101,12 +92,10 @@ theorem shcherbinaTirozziRBar_comp_inv_mul (u : ℝ → ℝ) (α q σ : ℝ) {a 
     ring
   simp only [shcherbinaTirozziRBar_def]
   simp_rw [hD₂, hD₁, hx, mul_pow, ← mul_add]
-  simp only [mul_assoc, integral_const_mul, mul_div_assoc]
-  change α * (a⁻¹ ^ 2 * ∫ z, F (a⁻¹ * (Real.sqrt (a ^ 2 * q) * z)) ∂gaussianReal 0 1) =
-    a⁻¹ ^ 2 * (α * ∫ z, F (Real.sqrt q * z) ∂gaussianReal 0 1)
-  have hmap := integral_comp_inv_mul_sqrt_sq_mul_gaussianReal ha q F
-  simp only [mul_assoc] at hmap
-  rw [hmap]
+  simp only [mul_assoc (a⁻¹ ^ 2), integral_const_mul, mul_div_assoc]
+  rw [integral_comp_inv_mul_sqrt_sq_mul_gaussianReal ha q fun x =>
+    (∫ ξ, (deriv (deriv u) (x + σ * ξ) + deriv u (x + σ * ξ) ^ 2) * Real.exp (u (x + σ * ξ))
+      ∂gaussianReal 0 1) / ∫ ξ, Real.exp (u (x + σ * ξ)) ∂gaussianReal 0 1]
   ring
 
 /-- **Talagrand, Lemma 3.3.10, Eq. (3.144).** The RS parameter `r` averages the squared first
@@ -114,12 +103,12 @@ derivative of the smoothed log weight, and `r̄ - r` averages its second derivat
 theorem shcherbinaTirozziR_eq_integral_deriv_sq_and_RBar_sub_R
     {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu₂ : Differentiable ℝ (deriv u))
     (hu0 : ∀ x, u x ≤ 0) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (α q c : ℝ) :
-    let v (y : ℝ) := Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1)
+    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (α q c : ℝ) {v : ℝ → ℝ}
+    (hv : v = fun y => Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1)) :
     shcherbinaTirozziR u α q c = α * ∫ z, deriv v (Real.sqrt q * z) ^ 2 ∂gaussianReal 0 1 ∧
       shcherbinaTirozziRBar u α q c - shcherbinaTirozziR u α q c =
         α * ∫ z, deriv (deriv v) (Real.sqrt q * z) ∂gaussianReal 0 1 := by
-  intro v
+  subst hv
   let a (z : ℝ) := Real.sqrt q * z
   let G := gaussianReal 0 1
   let Z (y : ℝ) := ∫ ξ, Real.exp (u (y + c * ξ)) ∂G
@@ -127,7 +116,8 @@ theorem shcherbinaTirozziR_eq_integral_deriv_sq_and_RBar_sub_R
   let K (y : ℝ) := (∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
     Real.exp (u (y + c * ξ)) ∂G) / Z y
   have h (y : ℝ) := hasDerivAt_log_integral_exp_comp_add_gaussianReal hu hu₂ hu0 hD hD₂ c y
-  have hA : deriv v = A := funext fun y => (h y).2.1.deriv
+  have hA : deriv (fun y => Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1)) = A :=
+    funext fun y => (h y).2.1.deriv
   have hK (y : ℝ) : deriv A y = K y - A y ^ 2 := (h y).2.2.deriv
   have hum := hu.continuous.measurable
   have ha : Measurable a := by fun_prop
@@ -138,12 +128,8 @@ theorem shcherbinaTirozziR_eq_integral_deriv_sq_and_RBar_sub_R
     (memLp_integral_mul_exp_comp_add_div_of_abs_le hum
       ((measurable_deriv (deriv u)).add ((measurable_deriv u).pow_const 2)) ha c
       (abs_deriv_deriv_add_sq_deriv_le hD hD₂) 1).integrable le_rfl
-  constructor
-  · rw [hA]
-    rfl
-  · simp_rw [hA, hK]
-    change α * (∫ z, K (a z) ∂G) - α * (∫ z, A (a z) ^ 2 ∂G) =
-      α * ∫ z, K (a z) - A (a z) ^ 2 ∂G
-    rw [integral_sub hKi hAi, mul_sub]
+  have hR : shcherbinaTirozziR u α q c = α * ∫ z, A (a z) ^ 2 ∂G := rfl
+  have hRBar : shcherbinaTirozziRBar u α q c = α * ∫ z, K (a z) ∂G := rfl
+  exact ⟨by rw [hA, hR], by simp only [hA, hK, hR, hRBar, a, G, ← mul_sub, ← integral_sub hKi hAi]⟩
 
 end SpinGlasses

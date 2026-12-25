@@ -65,9 +65,9 @@ theorem integral_comp_bilin [NormedSpace ℝ H] (hφ : LipschitzWith K φ) (B : 
     [IsFiniteMeasure μ] (hμ : Integrable (fun x => x) μ) :
     LipschitzWith (K * ‖B‖₊ * (∫ x, ‖x‖ ∂μ).toNNReal) fun v => ∫ x, φ (B x v) ∂μ := by
   refine LipschitzWith.of_dist_le_mul fun v w => ?_
-  rw [NNReal.coe_mul, NNReal.coe_mul, coe_nnNorm,
-    Real.coe_toNNReal _ (integral_nonneg fun _ => norm_nonneg _), dist_eq_norm, dist_eq_norm,
-    ← integral_sub (hφ.integrable_comp_bilin B hμ v) (hφ.integrable_comp_bilin B hμ w),
+  simp only [NNReal.coe_mul, coe_nnNorm, dist_eq_norm,
+    Real.coe_toNNReal _ (integral_nonneg fun _ => norm_nonneg _)]
+  rw [← integral_sub (hφ.integrable_comp_bilin B hμ v) (hφ.integrable_comp_bilin B hμ w),
     ← integral_const_mul, ← integral_mul_const]
   refine norm_integral_le_of_norm_le ((hμ.norm.const_mul _).mul_const _) (ae_of_all _ fun x => ?_)
   calc ‖φ (B x v) - φ (B x w)‖ ≤ K * ‖B x (v - w)‖ := by rw [map_sub]; exact hφ.norm_sub_le _ _

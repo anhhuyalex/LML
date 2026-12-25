@@ -294,10 +294,6 @@ private theorem hasDerivAt_log_sideZ (hw : ∀ k, Measurable (w k)) (hv : ∀ j,
     integrable_of_measurable_bound (measurable_sideEnergy hw hv t p).exp fun x => by
       rw [abs_of_pos (Real.exp_pos _)]
       exact hexp t ⟨by linarith, by linarith⟩ x
-  have hdm : AEStronglyMeasurable
-      (fun x => sideDrift v t p x * Real.exp (sideEnergy b w v t p x)) ν :=
-    ((measurable_sideDrift hv t p).mul
-      (measurable_sideEnergy hw hv t p).exp).aestronglyMeasurable
   have hdb : ∀ᵐ x ∂ν, ∀ r ∈ Icc (t / 2) (2 * t),
       |sideDrift v r p x * Real.exp (sideEnergy b w v r p x)| ≤ D * Real.exp E :=
     ae_of_all _ fun x r hr => by
@@ -307,19 +303,17 @@ private theorem hasDerivAt_log_sideZ (hw : ∀ k, Measurable (w k)) (hv : ∀ j,
   have hd : ∀ᵐ x ∂ν, ∀ r ∈ Icc (t / 2) (2 * t),
       HasDerivAt (fun q => sideEnergy b w v q p x) (sideDrift v r p x) r :=
     ae_of_all _ fun x r hr => hasDerivAt_sideEnergy (h2.trans_le hr.1) p x
-  refine ⟨hasDerivAt_log_integral_exp_of_dominated hs (.of_forall hm) hi hdm
+  refine ⟨hasDerivAt_log_integral_exp_of_dominated hs (.of_forall hm) hi
     (integrable_const _) hdb hd, ?_⟩
-  refine hasDerivAt_integral_tilted_moving (e := fun r => sideEnergy b w v r p)
+  exact hasDerivAt_integral_tilted_moving (e := fun r => sideEnergy b w v r p)
     (e' := fun r => sideDrift v r p) (F := fun r => sideDrift v r p)
-    (F' := fun r x => -(∑ j, p.2 (.inr j) * v j x) / (4 * r * √r)) hs (.of_forall hm) hi hdm
+    (F' := fun r x => -(∑ j, p.2 (.inr j) * v j x) / (4 * r * √r)) hs (.of_forall hm) hi
     (integrable_const (D * Real.exp E)) hdb hd
-    (.of_forall fun r => (measurable_sideDrift hv r p).aestronglyMeasurable) ?_ (C := D)
+    (.of_forall fun r => (measurable_sideDrift hv r p).aestronglyMeasurable) (C := D)
     (ae_of_all _ fun x r hr => hD r hr x) (integrable_const (D' * Real.exp E))
     (ae_of_all _ fun x r hr => mul_le_mul (hD' r hr x) (hexp r hr x) (Real.exp_pos _).le
       ((abs_nonneg _).trans (hD' r hr x)))
     (ae_of_all _ fun x r hr => hasDerivAt_sideDrift (h2.trans_le hr.1) p x)
-  exact (((Finset.measurable_sum _ fun j _ => (hv j).const_mul _).neg).div_const
-    _).aestronglyMeasurable
 
 /-! ### The convex function and its mean -/
 

@@ -466,7 +466,7 @@ The number $\beta^2$ is bounded on $\Theta$ by compactness. Every point of $\The
         SpinGlasses.tendsto_mul_sk_overlap_second_moments,
         SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one}
   \leanok
-  \uses{thm:at:uniformly-rs, lem:sg-tal:uniformly-rs, thm:sg-tal:lemma-194, def:sg-tal:limit-variances}
+  \uses{thm:at:uniformly-rs, lem:sg-tal:uniformly-rs, thm:sg-tal:prop-185, def:sg-tal:limit-variances}
 \litsource{The third and the second limit: Kusuoka and Nakajima, arXiv:2608.23413, (5.3) and Theorem~1.1, (1.12), since the second quantity is $4N(A_1-2B_1+C_1)$ in their notation. The first limit: Talagrand, Volume~I, Lemma~1.9.4, (1.276) and (1.277), with (5.3) of Kusuoka and Nakajima (the book states this lemma for $\alpha>1$); Talagrand, Volume~I, Theorem~1.8.12, (1.265), for $\beta<1/2$}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and let $(\beta,h,q)\in\Theta$. Let $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$, $c_2=1-2q+\hat q$ and $\alpha=\beta^2c_2$, so that $\alpha<1$. For the SK model with $N$ spins, as $N\to\infty$,
 \[
@@ -478,7 +478,7 @@ where $V=A^2+2B^2+C^2$ with the limiting variances of Definition~\ref{def:sg-tal
 \end{theorem}
 \begin{proof}
   \leanok
-Put $D_1=1-\alpha$ and $D_2=1-\beta^2(1-4q+3\hat q)$. Since $\hat q\le q$, $D_2\ge D_1>0$. Let $m_3=\mathbb E\langle|R_{12}-q|^3\rangle$. Theorem~\ref{thm:sg-tal:lemma-194} gives $|\mathbb E\langle(R_{12}-q)^2\rangle-V/N|\le K(N^{-3/2}+m_3)$ and the same bound for the second quantity. By Lemma~\ref{lem:sg-tal:uniformly-rs}, $m_3\le K_3N^{-3/2}$. Multiply by $N$. For the last claim use the set with the single point $(\beta,h,q)$ in Theorem~\ref{thm:at:uniformly-rs}.
+The proof of Theorem~\ref{thm:sg-tal:prop-185} gives $|\mathbb E\langle(R_{12}-q)^2\rangle-V/N|\le KN^{-3/2}$ and the same bound for the difference of the second quantity and $4c_2/(N(1-\alpha))$. By Lemma~\ref{lem:sg-tal:uniformly-rs}, $\mathbb E\langle|R_{12}-q|^3\rangle\le K_3N^{-3/2}$. Multiply by $N$. For the last claim use the set with the single point $(\beta,h,q)$ in Theorem~\ref{thm:at:uniformly-rs}.
 \end{proof}
 
 \begin{remark}

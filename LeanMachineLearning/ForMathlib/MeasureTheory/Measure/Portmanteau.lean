@@ -130,9 +130,8 @@ theorem tendsto_integral_mul_comp_of_ae_mem_closed {X Y ι : Type*} [Topological
     calc |Φ y| = ‖Φ y‖ := (Real.norm_eq_abs _).symm
       _ ≤ ‖Φ‖ := Φ.norm_coe_le_norm y
       _ = ‖φS‖ := hΦn
-      _ ≤ max M 0 := (BoundedContinuousFunction.norm_le (le_max_right M 0)).2 fun z => by
-          change |φ z.val| ≤ max M 0
-          exact (hM z.val z.property).trans (le_max_left M 0)
+      _ ≤ max M 0 := (BoundedContinuousFunction.norm_le (le_max_right M 0)).2 fun z =>
+          (hM z.val z.property).trans (le_max_left M 0)
   have hmain := tendsto_integral_of_ae_abs_le h (hg₁.mul (Φ.continuous.comp hg₂))
     (K := max K 0 * max M 0) (hK.mono fun i hi => hi.mono fun x hx => by
       simp only [Pi.mul_apply, Function.comp_apply, abs_mul]

@@ -451,9 +451,6 @@ private theorem hasDerivAt_interpolation {B D₁ D₂ : ℝ} (hu : SmartPathPote
     (Integrable.of_bound (hL v).aestronglyMeasurable B (ae_of_all _ fun ω =>
       abs_log_integral_exp_le_of_ae_abs_le (hSs v ω).aemeasurable
         (ae_of_all _ fun _ => hu.abs_le _)))
-    (measurable_integral_gibbs hu.measurable (hu.measurable.comp (hS v))
-      (((hA.div_const _).sub (Measurable.div_const (by fun_prop) _)).mul
-        ((measurable_deriv u).comp (hS v)))).aestronglyMeasurable
 
 /-- The field in the vector coordinates. -/
 private theorem sumElim_dotProduct_vector_coordinates (a b c r z ξ : ℝ) (g : Fin (N + 1) → ℝ)

@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Produ
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignValued
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The cavity recursion for one Ising spin and independent neighbours
@@ -162,10 +163,10 @@ theorem integral_fst_count_tilted_star (b : ℝ) (J h : ι → ℝ) :
   simp only [integral_count_tilted_units_int_eq_tanh] at key
   rw [← key]
   congr 1
-  rw [show (fun p : ℤˣ × (ι → ℤˣ) => (p.1 : ℝ) * b + ∑ i, J i * (p.1 : ℝ) * (p.2 i : ℝ)) =
-      (fun p => (p.1 : ℝ) * b) + fun p => ∑ i, J i * (p.1 : ℝ) * (p.2 i : ℝ) from rfl,
-    ← tilted_tilted .of_finite, tilted_prod_comp_fst _ _ fun s : ℤˣ => (s : ℝ) * b,
-    Measure.pi_tilted_eq_tilted_sum, Measure.tilted_prod_tilted, Measure.pi_count,
+  have hsplit : (fun p : ℤˣ × (ι → ℤˣ) => (p.1 : ℝ) * b + ∑ i, J i * (p.1 : ℝ) * (p.2 i : ℝ)) =
+      (fun p => (p.1 : ℝ) * b) + fun p => ∑ i, J i * (p.1 : ℝ) * (p.2 i : ℝ) := rfl
+  rw [hsplit, ← tilted_tilted .of_finite, tilted_prod_comp_fst _ _ fun s : ℤˣ => (s : ℝ) * b]
+  simp only [Measure.pi_tilted_eq_tilted_sum, Measure.prod_tilted, Measure.pi_count,
     Measure.count_prod_count, tilted_tilted .of_finite]
   congr 1
   funext p

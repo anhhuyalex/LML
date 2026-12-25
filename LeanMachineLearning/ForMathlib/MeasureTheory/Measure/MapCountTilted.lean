@@ -35,9 +35,9 @@ theorem Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac {m : α → F} (hm :
   refine Measure.ext_of_lintegral _ fun φ hφ => ?_
   have hZ : ∫ x, Real.exp (f x) ∂(Measure.count : Measure α) = ∑ b, Real.exp (f b) :=
     integral_count _
-  rw [lintegral_map hφ hm, lintegral_tilted, hZ, lintegral_count_fintype,
-    lintegral_smul_measure, lintegral_finsetSum_measure]
-  simp only [lintegral_smul_measure, lintegral_dirac' _ hφ, smul_eq_mul]
+  rw [lintegral_map hφ hm, lintegral_tilted, hZ, lintegral_count_fintype]
+  simp only [lintegral_smul_measure, lintegral_finsetSum_measure, lintegral_dirac' _ hφ,
+    smul_eq_mul]
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
   have hpos : 0 < ∑ b, Real.exp (f b) := Finset.sum_pos (fun b _ => Real.exp_pos _)

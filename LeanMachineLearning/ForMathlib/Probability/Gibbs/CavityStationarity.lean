@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Analytic.PowerSeriesZero
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IsingSpinWeight
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PopulationFreeEntropy
+import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
 # Stationary points of the Ising population free entropy solve the cavity recursion
@@ -133,8 +134,8 @@ theorem ext_of_integral_log_cosh_add_mul_sinh {J : ℝ} (hJ : J ≠ 0)
   have hemb : MeasurableEmbedding (Subtype.val : Icc (-1 : ℝ) 1 → ℝ) :=
     .subtypeVal measurableSet_Icc
   have hmap : μ.map Subtype.val = ν.map Subtype.val :=
-    Measure.ext_of_integral_pow_eq (K := 1) (hemb.ae_map_iff.2 <| ae_of_all _ habs)
-      (hemb.ae_map_iff.2 <| ae_of_all _ habs) fun n => by
+    TauCeti.Measure.ext_of_forall_integral_pow_eq_of_support (K := Icc (-1) 1) isCompact_Icc
+      (by simp [hemb.map_apply]) (by simp [hemb.map_apply]) fun n => by
         rw [hemb.integral_map, hemb.integral_map]
         exact hmom n
   rw [← hemb.comap_map μ, ← hemb.comap_map ν, hmap]

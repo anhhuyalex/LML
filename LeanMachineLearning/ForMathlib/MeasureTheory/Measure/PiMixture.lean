@@ -66,9 +66,9 @@ theorem integral_mixture (hε : ε ∈ Icc (0 : ℝ) 1) {g : X → ℝ} (hg : In
     ∫ x, g x ∂(ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q') =
       (∫ x, g x ∂Q) + ε * ((∫ x, g x ∂Q') - ∫ x, g x ∂Q) := by
   rw [integral_add_measure (hg.smul_measure ENNReal.ofReal_ne_top)
-      (hg'.smul_measure ENNReal.ofReal_ne_top), integral_smul_measure, integral_smul_measure,
-    ENNReal.toReal_ofReal (sub_nonneg.2 hε.2), ENNReal.toReal_ofReal hε.1, smul_eq_mul,
-    smul_eq_mul]
+      (hg'.smul_measure ENNReal.ofReal_ne_top)]
+  simp only [integral_smul_measure, ENNReal.toReal_ofReal (sub_nonneg.2 hε.2),
+    ENNReal.toReal_ofReal hε.1, smul_eq_mul]
   ring
 
 /-- Changing the law of one coordinate of a product changes an integral by the average over the
@@ -187,10 +187,10 @@ theorem integral_pi_mixture_sub {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1) {G : (F
     ext j
     simp [hS, Nat.le_of_lt_succ j.is_lt]
   have h0 : I 0 = ∫ y, G y ∂Measure.pi fun _ => Q := by
-    change ∫ y, G y ∂Measure.pi ((S 0).piecewise (fun _ => R) fun _ => Q) = _
+    simp only [I]
     rw [hS0, Finset.piecewise_empty]
   have hn : I (n + 1) = ∫ y, G y ∂Measure.pi fun _ => R := by
-    change ∫ y, G y ∂Measure.pi ((S (n + 1)).piecewise (fun _ => R) fun _ => Q) = _
+    simp only [I]
     rw [hSn, Finset.piecewise_univ]
   rw [← h0, ← hn, ← sum_range_sub I, ← Fin.sum_univ_eq_sum_range fun m => I (m + 1) - I m,
     mul_sum]
@@ -200,9 +200,9 @@ theorem integral_pi_mixture_sub {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1) {G : (F
     simp [hS]
   have hSk1 : S (k + 1) = insert k (Finset.Iio k) := by
     ext j
-    simp only [hS, mem_filter, Finset.mem_univ, true_and]
-    rw [Finset.mem_insert, Finset.mem_Iio, or_comm, ← le_iff_lt_or_eq, Nat.lt_succ_iff]
-    rfl
+    simp only [hS, mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_Iio,
+      Fin.ext_iff, Fin.lt_def]
+    omega
   have hprob : ∀ i, IsProbabilityMeasure
       ((Finset.Iio k).piecewise (fun _ => R) (fun _ => Q) i) :=
     isProbabilityMeasure_piecewise _

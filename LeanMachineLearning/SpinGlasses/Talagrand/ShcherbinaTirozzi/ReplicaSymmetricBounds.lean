@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
@@ -79,11 +80,12 @@ theorem sub_le_sqrt_div_two_mul_inv {V W : ℝ → ℝ} {α q s r rBar : ℝ} (h
     ring
   refine hdiff.trans_le ((mul_le_mul_of_nonneg_left hneg (div_nonneg hα hsq0.le)).trans ?_)
   refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, mul_pow, div_pow, Real.sq_sqrt hq, Real.sq_sqrt (div_nonneg
-    (integral_nonneg fun _ => sq_nonneg _) zero_le_two), Real.sq_sqrt (by positivity), inv_pow,
-    div_mul_div_comm, mul_comm q, ← div_mul_div_comm, sq α, mul_div_right_comm, mul_assoc,
-    ← mul_div_assoc, ← hr]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have h1 : 0 ≤ (∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1)) / 2 :=
+    div_nonneg (integral_nonneg fun _ => sq_nonneg _) zero_le_two
+  simp only [mul_pow, div_pow, Real.sq_sqrt hq, Real.sq_sqrt h1,
+    Real.sq_sqrt (by positivity : 0 ≤ α / 2), inv_pow]
+  calc _ = α / 2 * (r / q) := by rw [hr]; ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left ?_ (by positivity)
   rw [div_le_iff₀ hqpos, inv_mul_eq_div, le_div_iff₀ (pow_pos hs 2)]
   exact hrq
 
@@ -108,7 +110,7 @@ private theorem mul_sq_le_of_sq_mul_le {V : ℝ → ℝ} {α q c r τ L a : ℝ}
     have h3 : max ((τ - Real.sqrt q * z) / c) 0 ^ 2 = q / c ^ 2 * min (z - b) 0 ^ 2 := by
       have h4 : max (Real.sqrt q / c * (b - z)) 0 = Real.sqrt q / c * max (b - z) 0 := by
         rw [mul_max_of_nonneg _ _ (div_nonneg hsq0.le hc.le), mul_zero]
-      rw [h1, h4, h2, mul_pow, div_pow, Real.sq_sqrt hq.le, neg_sq]
+      simp only [h1, h4, h2, mul_pow, div_pow, Real.sq_sqrt hq.le, neg_sq]
     calc (c ^ 2) ^ 2 * V (Real.sqrt q * z) ^ 2
         = c ^ 2 * (c * V (Real.sqrt q * z)) ^ 2 := by ring
       _ ≤ c ^ 2 * (q / c ^ 2 * min (z - b) 0 ^ 2 + L) :=
@@ -120,7 +122,8 @@ private theorem mul_sq_le_of_sq_mul_le {V : ℝ → ℝ} {α q c r τ L a : ℝ}
     refine ((hL2.sub (memLp_const b)).integrable_sq).mono'
       (by fun_prop : Measurable fun z : ℝ => min (z - b) 0 ^ 2).aestronglyMeasurable
       (ae_of_all _ fun z => ?_)
-    rw [norm_pow, Real.norm_eq_abs, Pi.sub_apply, id_eq, ← sq_abs (z - b)]
+    simp only [norm_pow, Real.norm_eq_abs, Pi.sub_apply, id_eq]
+    rw [← sq_abs (z - b)]
     refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
     rcases le_total (z - b) 0 with h | h
     · rw [min_eq_left h]
@@ -132,8 +135,7 @@ private theorem mul_sq_le_of_sq_mul_le {V : ℝ → ℝ} {α q c r τ L a : ℝ}
     refine (integral_mono_of_nonneg
       (ae_of_all _ fun _ => mul_nonneg (sq_nonneg _) (sq_nonneg _)) hdom
       (ae_of_all _ hpt)).trans ?_
-    rw [integral_add (hmini.const_mul _) (integrable_const _), integral_const_mul,
-      integral_const, probReal_univ, one_smul]
+    rw [integral_add_const_of_isProbabilityMeasure _ _ _ (hmini.const_mul _), integral_const_mul]
     exact add_le_add (mul_le_mul_of_nonneg_left hmin hq.le) le_rfl
   rw [hr, mul_assoc, mul_comm (∫ z, V (Real.sqrt q * z) ^ 2 ∂γ)]
   exact mul_le_mul_of_nonneg_left hint hα

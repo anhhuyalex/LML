@@ -95,6 +95,23 @@ theorem skSingleLimitVariance_eq_div {β q qhat : ℝ} (hD : 1 - β ^ 2 * (1 - 2
   rw [skSingleLimitVariance_def, skPairLimitVariance_eq_div, h hD]
   rw [← div_eq_mul_inv, div_div]
 
+/-- **The two eigenvalues of the cavity system.** If the de Almeida–Thouless number is at most
+`1 - δ`, then `1 - β² (1 - 2q + q̂)` and `1 - β² (1 - 4q + 3q̂)` are at least `δ`, where
+`q̂ = 𝔼 tanh⁴ (β √q Z + h)`. -/
+theorem le_abs_one_sub_of_almeidaThouless_le {β h q δ : ℝ}
+    (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1 - δ) :
+    δ ≤ |1 - β ^ 2 * (1 - 2 * q + ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1)| ∧
+      δ ≤ |1 - β ^ 2 *
+        (1 - 4 * q + 3 * ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1)| := by
+  have hqq := qhat_le_of_fixedPoint β q h _ hfix rfl
+  rw [integral_one_sub_tanh_sq_sq_eq, hfix] at hAT
+  refine ⟨le_trans (by linarith) (le_abs_self _), le_trans ?_ (le_abs_self _)⟩
+  have := mul_le_mul_of_nonneg_left (show 1 - 4 * q + 3 * ∫ z, Real.tanh (β * √q * z + h) ^ 4
+    ∂gaussianReal 0 1 ≤ 1 - 2 * q + ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1 by
+      linarith) (sq_nonneg β)
+  linarith
+
 /-- A set `Θ` of parameters `(β, h, q)` of the SK model is uniformly replica symmetric if every
 point solves the fixed point equation `q = 𝔼 tanh² (β √q Z + h)`, and, uniformly on `Θ`, the
 inverse temperature `β` is bounded, the de Almeida–Thouless condition holds with a margin, and

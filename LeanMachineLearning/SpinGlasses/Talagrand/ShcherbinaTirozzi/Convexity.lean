@@ -113,10 +113,9 @@ theorem shcherbinaTirozziHamiltonian_midpoint_gap (κ h : ℝ) {u : Fin M → �
   have hfield : ∀ a : Fin N → ℝ, ∀ c : ℝ,
       c * ∑ i, a i * ((1 / 2 : ℝ) • (x + y)) i =
         (1 / 2) * (c * ∑ i, a i * x i) + (1 / 2) * (c * ∑ i, a i * y i) := fun a c => by
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ => by
-      change c * (a i * ((1 / 2) * (x i + y i))) = _
-      ring
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib, PiLp.smul_apply, PiLp.add_apply,
+      smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ => by ring
   have hconc : ∀ k : Fin M,
       (u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * x i) + u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * y i)) / 2 ≤
         u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((1 / 2 : ℝ) • (x + y)) i) := fun k => by
@@ -179,9 +178,7 @@ theorem integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 
   have hnorm : ‖(WithLp.toLp 2 (fun i => h * g₀ i) : ℝ^N)‖ ^ 2 =
       h ^ 2 * ∑ i, g₀ i ^ 2 := by
     rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by
-      change (h * g₀ i) ^ 2 = _
-      ring
+    exact Finset.sum_congr rfl fun i _ => mul_pow _ _ _
   rwa [hnorm] at key
 
 /-- Under the Gibbs measure the configuration is square integrable. -/
@@ -211,9 +208,7 @@ private theorem mul_norm_toLp_le_sqrt {κ c : ℝ} (hκ : 0 < κ) (hc0 : 0 ≤ c
   have h1 : ‖(WithLp.toLp 2 (fun i => (Real.sqrt N)⁻¹ * g i) : ℝ^N)‖ ^ 2 =
       (N : ℝ)⁻¹ * ∑ i, g i ^ 2 := by
     rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by
-      change ((Real.sqrt N)⁻¹ * g i) ^ 2 = _
-      rw [mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
+    simp only [mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
   have h2 : c ^ 2 ≤ κ⁻¹ := (pow_le_pow_left₀ hc0 hcκ 2).trans_eq (by
     rw [inv_pow, Real.sq_sqrt hκ.le])
   rw [mul_pow, h1, mul_inv, mul_assoc]
@@ -294,8 +289,7 @@ theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ
     have h1 := (hD k₀ 0).trans (hu0 k₀ 0)
     simp only [abs_zero, add_zero, mul_one] at h1
     linarith
-  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, mul_one]
+  simp only [← Finset.mul_sum, Finset.sum_add_distrib, Fin.sum_const, nsmul_eq_mul, mul_one]
   refine mul_le_mul_of_nonneg_left (add_le_add le_rfl (Real.le_sqrt_of_sq_le ?_)) hD0
   have h2 := sq_sum_le_card_mul_sum_sq (s := Finset.univ)
     (f := fun k => Real.sqrt ((κ * N)⁻¹ * ∑ i, g k i ^ 2))

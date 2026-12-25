@@ -3141,7 +3141,7 @@ with eigenvalues $\lambda_1,\dots,\lambda_N$ let $\nu_A=\frac1N\sum_i\delta_{\la
 the transform of the notes is $S_A(z)=-\frac1N\sum_i\frac1{z-\lambda_i}=S_{\nu_A}(z)$.
 
 \begin{proposition}[The imaginary part is a Cauchy smoothing]\label{prop:inference-zk:stieltjes-cauchy}
-  \lean{MeasureTheory.resolvent_ofReal, MeasureTheory.im_resolvent_eq,
+  \lean{Complex.resolvent_real_eq_inv, Complex.im_resolvent_real,
         MeasureTheory.im_resolventTransform}
   \leanok
 \zksource{Chapter 3, Section~3.1, Sokhotsky's formula}
@@ -3172,7 +3172,7 @@ measure $\nu$, so the imaginary part commutes with the integral. The formula for
         ProbabilityTheory.measurable_cauchyPDFReal_uncurry',
         MeasureTheory.tendsto_integral_mul_integral_cauchyPDFReal,
         MeasureTheory.tendsto_integral_mul_im_resolventTransform,
-        MeasureTheory.notMem_algebraMap_image_of_im_ne_zero,
+        Complex.notMem_image_ofReal_of_im_ne_zero,
         MeasureTheory.resolventTransform_add_measure,
         MeasureTheory.tendsto_im_resolventTransform_of_notMem_support}
   \leanok
@@ -3280,7 +3280,8 @@ $\prod_i(X-\lambda_i)$, and $\det(B-z\mathbf 1)=(-1)^N\chi_B(z)$.
   \lean{TauCeti.Probability.empiricalFiniteMeasure,
         TauCeti.Probability.integral_empiricalFiniteMeasure_of_measurableSingletonClass,
         Matrix.IsHermitian.resolventTransform_eigenvalues,
-        Matrix.IsHermitian.inv_sub_smul_one_eq,
+        Matrix.IsHermitian.inv_sub_smul_one_eq_conjStarAlgAut_diagonal,
+        Matrix.IsHermitian.trace_inv_sub_smul_one,
         Matrix.IsHermitian.resolventTransform_eigenvalues_eq_trace_inv,
         Matrix.IsHermitian.resolventTransform_eigenvalues_eq_neg_logDeriv,
         Matrix.IsHermitian.tendsto_integral_mul_im_resolventTransform_eigenvalues}
@@ -3351,7 +3352,7 @@ measures have mass one; this reduces $g$ to $g\varphi$.
 
 \begin{theorem}[The Stieltjes continuity theorem]\label{thm:inference-zk:stieltjes-continuity}
   \uses{thm:inference-zk:stieltjes-inversion, lem:inference-zk:vague-convergence}
-  \lean{MeasureTheory.norm_resolvent_ofReal_le, MeasureTheory.norm_resolventTransform_le,
+  \lean{Complex.norm_resolvent_real_le, MeasureTheory.norm_resolventTransform_le,
         MeasureTheory.integral_cauchyPDFReal_smul_swap, MeasureTheory.tendstoUniformly_integral_cauchyPDFReal,
         MeasureTheory.norm_integral_sub_integral_le_of_resolventTransform,
         MeasureTheory.tendsto_integral_norm_integral_sub_of_resolventTransform,
@@ -3705,16 +3706,16 @@ Divide by $\|x\|$ when $x\ne0$; the case $x=0$ is clear.
 \begin{proposition}[Elementary bounds on the resolvent]\label{prop:inference-zk:resolvent-bounds}
   \uses{lem:inference-zk:symmetric-resolvent}
   \lean{Matrix.IsHermitian.star_dotProduct_self_eq, Matrix.IsHermitian.im_star_dotProduct_mulVec_sub_smul_one,
-        Matrix.IsHermitian.sub_smul_one_mulVec_eq_zero, Matrix.IsHermitian.det_sub_smul_one_ne_zero,
-        Matrix.IsHermitian.im_star_dotProduct_inv_mulVec, Matrix.IsHermitian.im_inv_apply_self,
+        Matrix.IsHermitian.isUnit_sub_smul_one_of_im_ne_zero,
+        Matrix.IsHermitian.im_star_dotProduct_inv_mulVec, Matrix.IsHermitian.im_inv_sub_smul_one_apply_self,
         Matrix.IsHermitian.sum_norm_sq_inv_mulVec_le, Matrix.IsHermitian.sum_norm_sq_inv_apply_le,
-        Matrix.IsHermitian.norm_inv_apply_self_le, Matrix.IsHermitian.sum_norm_sq_inv_le,
+        Matrix.IsHermitian.norm_inv_apply_le, Matrix.IsHermitian.sum_norm_sq_inv_le,
         Matrix.IsHermitian.im_sum_mul_inv_apply_nonneg, Matrix.IsHermitian.le_norm_neg_sub_sum_mul_inv_apply,
         Matrix.IsHermitian.im_trace_inv_nonneg, Matrix.IsHermitian.le_im_add_ofReal_mul_trace_inv}
   \leanok
 \zksource{Chapter 3, Section~3.3}
 Let $A$ be an $N\times N$ Hermitian matrix, $\eta=\operatorname{Im}z\ne0$ and $R=(A-z)^{-1}$. Then $A-z$ is invertible,
-\[\operatorname{Im}(v^{\ast}Rv)=\eta\,\|Rv\|^2,\quad\|Rv\|\le\frac{\|v\|}{|\eta|},\quad|R_{kk}|\le\frac1{|\eta|},\quad
+\[\operatorname{Im}(v^{\ast}Rv)=\eta\,\|Rv\|^2,\quad\|Rv\|\le\frac{\|v\|}{|\eta|},\quad|R_{ij}|\le\frac1{|\eta|},\quad
 \sum_{i}|R_{ik}|^2\le\frac1{\eta^2},\quad\sum_{i,k}|R_{ik}|^2\le\frac{N}{\eta^2},\]
 and, when $\eta>0$, $\operatorname{Im}\sum_iw_iR_{ii}\ge0$ for all weights $w_i\ge0$, so that $|{-z}-\sum_iw_iR_{ii}|\ge\eta$;
 in particular $\operatorname{Im}(z+c\operatorname{Tr}R)\ge\eta$ for every $c\ge0$.
@@ -3722,14 +3723,12 @@ in particular $\operatorname{Im}(z+c\operatorname{Tr}R)\ge\eta$ for every $c\ge0
 \begin{proof}
   \leanok
   \uses{lem:inference-zk:symmetric-resolvent}
-\emph{Step 1 (invertibility).} If $(A-z)w=0$ then Lemma~\ref{lem:inference-zk:symmetric-resolvent} gives
-\[|\eta|\,\|w\|\le\|(A-z)w\|=0,\]
-so $w=0$ and $\det(A-z)\ne0$.
+\emph{Step 1 (invertibility).} The eigenvalues of $A$ are real, so $z$ is not one of them and $A-z$ is invertible.
 \emph{Step 2 (Ward identity).} With $w=Rv$, so $v=(A-z)w$, one has $v^{\ast}w=\overline{w^{\ast}(A-z)w}$, hence
 \[\operatorname{Im}(v^{\ast}Rv)=\eta\,\|Rv\|^2.\]
-\emph{Step 3 (norm bounds).} Lemma~\ref{lem:inference-zk:symmetric-resolvent} applied to $w=Rv$ gives
-$|\eta|\,\|Rv\|\le\|v\|$. Taking $v=e_k$ bounds the $k$-th column of $R$ and hence its diagonal entry:
-\[|R_{kk}|^2\le\sum_i|R_{ik}|^2\le\eta^{-2}.\]
+\emph{Step 3 (norm bounds).} In an orthonormal basis of eigenvectors $R$ is diagonal with entries $(\lambda_i-z)^{-1}$, whose
+moduli are at most $1/|\eta|$, so $|\eta|\,\|Rv\|\le\|v\|$. Taking $v=e_k$ bounds the $k$-th column of $R$ and hence its entries:
+\[|R_{jk}|^2\le\sum_i|R_{ik}|^2\le\eta^{-2}.\]
 \emph{Step 4 (sum over columns and trace).} Summing Step~3 over $k$ gives the Frobenius bound, and Step~2 with $v=e_k$
 shows $\operatorname{Im}R_{kk}=\eta\sum_i|R_{ik}|^2\ge0$, so that
 \[\operatorname{Im}\sum_kw_kR_{kk}\ge0\qquad(w_k\ge0).\]
@@ -3764,16 +3763,16 @@ the bottom right block of $M^{-1}$ as $s^{-1}$:
   \lean{Matrix.IsHermitian.sum_norm_sq_inv_conj_mulVec, Matrix.IsHermitian.im_bordered_schur,
         Matrix.IsHermitian.le_norm_bordered_schur, Matrix.IsHermitian.fromBlocks_sub_smul_one,
         Matrix.IsHermitian.inv_fromBlocks_sub_smul_one_apply_inr,
-        Matrix.IsHermitian.inv_sub_smul_one_apply_self,
-        Matrix.inv_toBlocks₁₁, Matrix.inv_submatrix_ne_apply,
+        Matrix.IsHermitian.inv_sub_smul_one_apply_self_eq,
+        Matrix.inv_toBlocks₁₁_nonsing_inv, Matrix.inv_submatrix_ne_apply,
         Matrix.IsHermitian.inv_apply_self_ne_zero, Matrix.IsHermitian.sum_norm_sq_inv_apply_row,
         Matrix.IsHermitian.norm_sum_mul_inv_apply_sub_le}
   \leanok
 \zksource{Chapter 3, Section~3.3}
 (a) Let $A$ be Hermitian, $a$ a real vector, $d$ real, $A'=\begin{pmatrix}A&a\\a^{\top}&d\end{pmatrix}$,
 $\eta=\operatorname{Im}z>0$, $R=(A-z)^{-1}$ and $X=d-z-a^{\top}Ra$. Then $|X|\ge\eta\,(1+\|Ra\|^2)$ and the last diagonal
-entry of $(A'-z)^{-1}$ is $X^{-1}$. The same holds for any diagonal entry: if the row $k$ of a Hermitian matrix $H$ is
-real, then $\big((H-z)^{-1}\big)_{kk}=(H_{kk}-z-a^{\top}R^{(k)}a)^{-1}$, where $a$ is the row $k$ without its diagonal
+entry of $(A'-z)^{-1}$ is $X^{-1}$. The same holds for any diagonal entry: if $H$ is
+Hermitian, then $\big((H-z)^{-1}\big)_{kk}=(H_{kk}-z-a^{\ast}R^{(k)}a)^{-1}$, where $a$ is the column $k$ without its diagonal
 entry and $R^{(k)}$ is the resolvent of $H$ without the row and the column $k$.
 (b) Let $H$ be Hermitian, $R=(H-z)^{-1}$, $H^{(k)}$ the matrix without row and column $k$, $R^{(k)}$ its resolvent, and
 $|w_i|\le c$. Then, whatever the size of $H$,
@@ -5664,7 +5663,7 @@ $\int K(x,\cdot)\,d(TQ-Q)$ minus a number which does not depend on $x$.
         Real.exists_pos_forall_exp_mul_prod_cosh_add_mul_sinh, Real.sum_units_exp_mul_cosh_add_mul_sinh,
         Real.log_sum_units_exp_mul_prod_succAbove, Real.abs_log_sum_units_exp_mul_prod_le,
         MeasureTheory.hasSum_log_cosh_sub_integral_log_cosh_add_mul_sinh,
-        MeasureTheory.Measure.ext_of_integral_pow_eq, MeasureTheory.ext_of_integral_log_cosh_add_mul_sinh,
+        TauCeti.Measure.ext_of_forall_integral_pow_eq_of_support, MeasureTheory.ext_of_integral_log_cosh_add_mul_sinh,
         MeasureTheory.stationary_isingPopulationFreeEntropy_iff}
   \leanok
   \uses{thm:inference-zk:population-derivative, lem:inference-zk:site-link}

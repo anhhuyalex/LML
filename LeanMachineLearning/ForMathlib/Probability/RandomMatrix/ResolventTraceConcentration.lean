@@ -78,8 +78,7 @@ theorem measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le
       Finset.card_univ, nsmul_eq_mul, hbr] using h
   have hcol (k : n) (hk : k ≠ j) : (M x).col k = (M y).col k := hxy k hk
   have htrace := Matrix.norm_trace_inv_smul_mul_conjTranspose_sub_le hz c j hcol
-  rw [normalizedResolventTrace_def, normalizedResolventTrace_def,
-    ← mul_sub, norm_mul, norm_inv, Complex.norm_natCast, hbr]
+  simp only [normalizedResolventTrace_def, ← mul_sub, norm_mul, norm_inv, Complex.norm_natCast, hbr]
   exact (mul_le_mul_of_nonneg_left htrace (by positivity)).trans_eq (by ring)
 
 variable {m n : ℕ → Type*} [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]

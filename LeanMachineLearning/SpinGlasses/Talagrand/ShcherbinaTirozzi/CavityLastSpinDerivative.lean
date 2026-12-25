@@ -93,17 +93,12 @@ constraint field `Fin.last M`. -/
 theorem integral_shcherbinaTirozziCavity_constraint_swap {R_rep : Type*} [Fintype R_rep]
     {N M : ℕ} (κ h : ℝ) (r : ℝ≥0) (rBar t : ℝ) (u : ℝ → ℝ) (k : Fin (M + 1))
     (Φ : (Fin (N + 1) → ℝ) → (R_rep → ℝ^(N + 1)) → ℝ) :
-    let P_full := (gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
     ∫ d, ∫ σ : R_rep → ℝ^(N + 1), Φ (d.2.1 k) σ
-        ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 x) ∂P_full =
+        ∂(Measure.pi fun _ : R_rep => cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d])
+        ∂cavLaw[N, M + 1, r] =
       ∫ d, ∫ σ : R_rep → ℝ^(N + 1), Φ (d.2.1 (Fin.last M)) σ
-        ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 x)
-            ∂P_full := by
-  intro P_full
+        ∂(Measure.pi fun _ : R_rep => cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d])
+        ∂cavLaw[N, M + 1, r] := by
   set perm : Equiv.Perm (Fin (M + 1)) := Equiv.swap k (Fin.last M)
   set γ_row : Measure (Fin (N + 1) → ℝ) := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
   set e_g : (Fin (M + 1) → Fin (N + 1) → ℝ) ≃ᵐ (Fin (M + 1) → Fin (N + 1) → ℝ) :=
@@ -113,7 +108,7 @@ theorem integral_shcherbinaTirozziCavity_constraint_swap {R_rep : Type*} [Fintyp
     measurePreserving_piCongrLeft (fun _ : Fin (M + 1) => γ_row) perm
   set e_d := (MeasurableEquiv.refl ℝ).prodCongr
     (e_g.prodCongr (MeasurableEquiv.refl (Fin (N + 1) → ℝ)))
-  have he_d : MeasurePreserving e_d P_full P_full :=
+  have he_d : MeasurePreserving e_d cavLaw[N, M + 1, r] cavLaw[N, M + 1, r] :=
     (MeasurePreserving.id _).prod (he_g.prod (MeasurePreserving.id _))
   rw [← he_d.integral_comp e_d.measurableEmbedding]
   refine integral_congr_ae (ae_of_all _ fun d => ?_)
@@ -132,10 +127,8 @@ theorem integral_shcherbinaTirozziCavity_constraint_swap {R_rep : Type*} [Fintyp
     congr 4
     refine Fintype.sum_equiv perm.symm _ _ fun j => ?_
     rw [heg_apply]
-  change (∫ σ : R_rep → ℝ^(N + 1), Φ (e_g d.2.1 k) σ
-      ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) (e_g d.2.1) d.2.2 x)) = _
-  simp_rw [hk_eq, hH]
+  have he : e_d d = (d.1, e_g d.2.1, d.2.2) := rfl
+  simp only [he, hk_eq, hH]
 
 /-- Under `ν_{t,v}`, the `L²` norm of `R_{a,b} - m_{ab}` is bounded by `K` times
 `√(ν_t((R_{1,1} - ρ)²)) + (N+1)⁻¹` (if `a = b`) or `√(ν_t((R_{1,2} - q)²)) + (N+1)⁻¹`

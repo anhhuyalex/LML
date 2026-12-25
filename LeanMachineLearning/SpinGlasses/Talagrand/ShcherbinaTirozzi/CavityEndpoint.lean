@@ -7,6 +7,7 @@ module
 
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableCoordinates
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
@@ -196,17 +197,10 @@ theorem shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : Fin M → ℝ → ℝ
         (T.apply_symm_apply σ)
 
 private theorem exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm
-    (κ h : ℝ) {u : Fin M → ℝ → ℝ} (π : Equiv.Perm (Fin N))
-    {P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))}
-    (hP : P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :
-    let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (volume : Measure (ℝ^N)).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
-    ∃ T : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ≃ᵐ ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
-      MeasurePreserving T P P ∧ ∀ d, G (T d) = (G d).map
+    (κ h : ℝ) {u : Fin M → ℝ → ℝ} (π : Equiv.Perm (Fin N)) :
+    ∃ T : Dis[N, M] ≃ᵐ Dis[N, M], MeasurePreserving T law[N, M] law[N, M] ∧
+      ∀ d, gibbs[κ, h, u, T d] = gibbs[κ, h, u, d].map
         (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm := by
-  intro G
   set c : (Fin N → ℝ) ≃ᵐ (Fin N → ℝ) :=
     MeasurableEquiv.piCongrLeft (fun _ : Fin N => ℝ) π.symm with hc
   have hca : ∀ (a : Fin N → ℝ) i, c a i = a (π i) := fun a i => by
@@ -217,13 +211,12 @@ private theorem exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm
     measurePreserving_piCongrLeft (fun _ : Fin N => gaussianReal 0 1) π.symm
   set C : (Fin M → Fin N → ℝ) × (Fin N → ℝ) ≃ᵐ (Fin M → Fin N → ℝ) × (Fin N → ℝ) :=
     (MeasurableEquiv.piCongrRight fun _ : Fin M => c).prodCongr c with hC
-  have hCmp : MeasurePreserving C P P := by
-    rw [hP]
-    exact (measurePreserving_pi _ _ fun _ => hcmp).prod hcmp
+  have hCmp : MeasurePreserving C law[N, M] law[N, M] :=
+    (measurePreserving_pi _ _ fun _ => hcmp).prod hcmp
   refine ⟨C, hCmp, fun d => ?_⟩
   have hCd : C d = (fun k i => d.1 k (π i), fun i => d.2 (π i)) :=
     Prod.ext (funext fun k => funext fun i => hca (d.1 k) i) (funext fun i => hca d.2 i)
-  simpa only [hCd, G] using shcherbinaTirozziGibbs_comp_perm κ h d.1 d.2 π
+  simpa only [hCd] using shcherbinaTirozziGibbs_comp_perm κ h d.1 d.2 π
 
 /-- **Symmetry between sites** after averaging over the disorder: the law of any quenched average
 is unchanged when the observable is composed with a permutation of the sites. -/
@@ -237,8 +230,9 @@ theorem integral_shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : Fin M → �
         ∫ d, F (∫ σ, Φ ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm σ)
           ∂(volume.tilted fun σ =>
               -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂P := by
-  intro P hP
-  obtain ⟨T, hT, hG⟩ := exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h π hP
+  rintro _ rfl
+  obtain ⟨T, hT, hG⟩ :=
+    exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h (u := u) π
   rw [← hT.integral_comp T.measurableEmbedding]
   refine integral_congr_ae (ae_of_all _ fun d => ?_)
   have hd := hG d
@@ -253,18 +247,13 @@ theorem integral_integral_pi_shcherbinaTirozziGibbs_comp_perm
     (κ h : ℝ) {u : Fin M → ℝ → ℝ}
     (π : Equiv.Perm (Fin N)) {R V : Type*} [Fintype R]
     [NormedAddCommGroup V] [NormedSpace ℝ V] (F : (R → ℝ^N) → V) :
-    let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (volume : Measure (ℝ^N)).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
-    (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G d) ∂P) =
+    (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => gibbs[κ, h, u, d]) ∂law[N, M]) =
       ∫ d, ∫ σ, F (fun r => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm (σ r))
-        ∂(Measure.pi fun _ : R => G d) ∂P := by
-  intro P G
+        ∂(Measure.pi fun _ : R => gibbs[κ, h, u, d]) ∂law[N, M] := by
   obtain ⟨T, hT, hG⟩ :=
-    exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h π (P := P) rfl
-  exact integral_integral_pi_comp_eq_of_measurePreserving (fun d (_ : R) => G d) hT
+    exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h (u := u) π
+  exact integral_integral_pi_comp_eq_of_measurePreserving
+    (fun (d : Dis[N, M]) (_ : R) => gibbs[κ, h, u, d]) hT
     (fun _ => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm.toHomeomorph.toMeasurableEquiv)
     (ae_of_all _ fun d _ => hG d) F
 
@@ -274,33 +263,31 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap
     (κ h : ℝ) {u : Fin M → ℝ → ℝ}
     {R : Type*} [Fintype R] (a b : R) (F : (R → ℝ^(N + 1)) → ℝ)
     (hF : ∀ (π : Equiv.Perm (Fin (N + 1))) σ,
-      F (fun r => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm (σ r)) = F σ) :
-    let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-    let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
-    let Φ (i : Fin (N + 1)) (σ : R → ℝ^(N + 1)) := F σ * (σ a i * σ b i)
-    (∀ i d, Integrable (Φ i) (Measure.pi fun _ : R => G d)) →
-    (∀ i, Integrable (fun d => ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d)) P) →
-    (∫ d, ∫ σ, Φ (Fin.last N) σ ∂(Measure.pi fun _ : R => G d) ∂P) =
+      F (fun r => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm (σ r)) = F σ)
+    (hin : ∀ i (d : Dis[N + 1, M]),
+      Integrable (fun σ => F σ * (σ a i * σ b i)) (Measure.pi fun _ : R => gibbs[κ, h, u, d]))
+    (hout : ∀ i, Integrable (fun d => ∫ σ, F σ * (σ a i * σ b i)
+      ∂(Measure.pi fun _ : R => gibbs[κ, h, u, d])) law[N + 1, M]) :
+    (∫ d, ∫ σ, F σ * (σ a (Fin.last N) * σ b (Fin.last N))
+        ∂(Measure.pi fun _ : R => gibbs[κ, h, u, d]) ∂law[N + 1, M]) =
       ∫ d, ∫ σ, F σ * (((N : ℝ) + 1)⁻¹ * ∑ i, σ a i * σ b i)
-        ∂(Measure.pi fun _ : R => G d) ∂P := by
-  intro P G Φ hin hout
+        ∂(Measure.pi fun _ : R => gibbs[κ, h, u, d]) ∂law[N + 1, M] := by
+  let Φ (i : Fin (N + 1)) (σ : R → ℝ^(N + 1)) := F σ * (σ a i * σ b i)
   have hsym (i : Fin (N + 1)) :
-      (∫ d, ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d) ∂P) =
-        ∫ d, ∫ σ, Φ (Fin.last N) σ ∂(Measure.pi fun _ : R => G d) ∂P := by
+      (∫ d, ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => gibbs[κ, h, u, d]) ∂law[N + 1, M]) =
+        ∫ d, ∫ σ, Φ (Fin.last N) σ ∂(Measure.pi fun _ : R => gibbs[κ, h, u, d])
+          ∂law[N + 1, M] := by
     let π := Equiv.swap i (Fin.last N)
     refine (integral_integral_pi_shcherbinaTirozziGibbs_comp_perm κ h π (Φ i)).trans
       (integral_congr_ae (ae_of_all _ fun d => integral_congr_ae (ae_of_all _ fun σ => ?_)))
     have hi : π i = Fin.last N := Equiv.swap_apply_left i (Fin.last N)
     simp only [Φ]
     rw [hF π σ]
-    simp only [LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.piLpCongrLeft_apply]
-    change F σ * (σ a (π i) * σ b (π i)) = F σ * (σ a (Fin.last N) * σ b (Fin.last N))
-    rw [hi]
-  rw [integral_integral_eq_inv_card_smul_sum_of_forall_eq P _ Φ (Fin.last N) hsym hin hout]
-  refine integral_congr_ae (ae_of_all _ fun d => integral_congr_ae (ae_of_all _ fun σ => ?_))
+    simp only [LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.piLpCongrLeft_apply,
+      Equiv.piCongrLeft'_apply, Equiv.symm_symm, hi]
+  refine (integral_integral_eq_inv_card_smul_sum_of_forall_eq _ _ Φ (Fin.last N) hsym hin
+    hout).trans <| integral_congr_ae <| ae_of_all _ fun d => integral_congr_ae <|
+      ae_of_all _ fun σ => ?_
   simp only [Φ, ← Finset.mul_sum, Fintype.card_fin, Nat.cast_add, Nat.cast_one, smul_eq_mul]
   ring
 
@@ -346,8 +333,8 @@ theorem integral_shcherbinaTirozzi_overlaps_eq_last_spin {κ h : ℝ} (hκ : 0 <
     set T := LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Equiv.swap i (Fin.last N)) with hT
     obtain ⟨τ, rfl⟩ := T.surjective σ
     have hTa : T τ (Fin.last N) = τ i := by
-      change τ ((Equiv.swap i (Fin.last N)).symm (Fin.last N)) = τ i
-      rw [Equiv.symm_swap, Equiv.swap_apply_right]
+      simp only [hT, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply,
+        Equiv.symm_swap, Equiv.swap_apply_right]
     simp only [T.symm_apply_apply, hTa]
   have h := integral_integral_inv_card_mul_sq_norm_of_exchangeable hmeas hsq hint (Fin.last N)
     hsymm
@@ -441,8 +428,7 @@ private theorem integral_sq_field (h : ℝ) (r : ℝ≥0) (n : Fin (N + 1)) (c a
   refine (hmp.integral_comp_of_aestronglyMeasurable (g := fun x : ℝ => c + (x / a) ^ 2)
     (by fun_prop)).trans ?_
   simp only [div_pow]
-  rw [integral_add (integrable_const c) (hsq.div_const _), integral_div, hmom, integral_const,
-    probReal_univ, one_smul, hv]
+  rw [integral_const_add_of_isProbabilityMeasure _ _ _ (hsq.div_const _), integral_div, hmom, hv]
   push_cast
   ring
 

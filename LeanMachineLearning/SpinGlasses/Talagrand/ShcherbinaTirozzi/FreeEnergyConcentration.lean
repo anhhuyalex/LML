@@ -168,12 +168,10 @@ theorem hasDerivAt_log_integral_exp_neg_shcherbinaTirozziHamiltonian_line {κ h 
     (e' := fun r σ => (∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, (g + r • Δ) k i * σ i) *
       ((Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i)) + h * ∑ i, Δ₀ i * σ i)
     (Metric.ball_mem_nhds t one_pos)
-    (fun r _ => (measurable_shcherbinaTirozziHamiltonian_apply κ h hum _ _).neg) ?_
+    (fun r _ => (measurable_shcherbinaTirozziHamiltonian_apply κ h hum _ _).neg)
     (fun r hr σ => neg_shcherbinaTirozziHamiltonian_line_le κ h hu0 _ g₀ Δ₀ (R := |t| + 1) ?_ σ)
     (fun r _ σ => ?_)
     (fun σ r _ => hasDerivAt_neg_shcherbinaTirozziHamiltonian_line κ h hu g Δ g₀ Δ₀ σ r)
-  · have := fun k => measurable_deriv (u k)
-    fun_prop
   · rw [Metric.mem_ball, Real.dist_eq] at hr
     linarith only [hr, abs_sub_abs_le_abs_sub r t]
   · refine (abs_disorderDerivative_le (abs_nonneg D)

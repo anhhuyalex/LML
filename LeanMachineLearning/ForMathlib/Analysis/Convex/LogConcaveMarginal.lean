@@ -337,9 +337,7 @@ theorem hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed {A ι : Type*} [Mea
       simpa using ((hasDerivAt_id y).const_mul (c k)).const_add (a k ρ)
     exact ((hu k _).hasDerivAt.comp y h).congr_deriv (mul_comm _ _)
   refine (hasDerivAt_log_integral_exp_of_dominated univ_mem
-    (.of_forall fun x => (hEm x).exp.aestronglyMeasurable) hEi
-    ((Finset.measurable_sum _ fun k _ => (hum' k x).const_mul (c k)).aemeasurable.mul
-      (hEm x).exp).aestronglyMeasurable (hVi.const_mul (∑ k, |c k| * D))
+    (.of_forall fun x => (hEm x).exp.aestronglyMeasurable) hEi (hVi.const_mul (∑ k, |c k| * D))
     (ae_of_all _ fun ρ y _ => ?_) (ae_of_all _ fun ρ y _ => hd ρ y)).congr_deriv ?_
   · rw [abs_mul, Real.abs_exp]
     exact mul_le_mul (hbd y ρ) (hle y ρ) (Real.exp_pos _).le ((abs_nonneg _).trans (hbd y ρ))

@@ -136,8 +136,8 @@ theorem exists_measureReal_exp_le_hardPartition_le_of_freeEnergy_le {κ₀ ε : 
     Real.log_exp] at hF
   rw [Real.log_mul two_ne_zero hκ0.ne'] at h2
   have h4 := mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 hN0.le)
-  rw [inv_mul_cancel_left₀ hN0.ne', mul_add, ← mul_assoc, mul_div_assoc',
-    inv_mul_cancel₀ hN0.ne'] at h4
+  have h5 (x : ℝ) : (N : ℝ)⁻¹ * (N / 2 * x) = x / 2 := by field_simp
+  rw [inv_mul_cancel_left₀ hN0.ne', mul_add, h5] at h4
   linarith only [hF, h4]
 
 /-- **Upper bound for the hard constraints under a Gaussian confinement** (the upper half of

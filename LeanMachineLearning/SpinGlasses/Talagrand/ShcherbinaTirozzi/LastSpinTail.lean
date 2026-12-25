@@ -172,7 +172,7 @@ theorem shcherbinaTirozziCavityHamiltonian_midpoint_gap (κ h : ℝ) {r rBar t :
   obtain ⟨m, hm⟩ : ∃ m : ℝ^(N + 1), m = (1 / 2 : ℝ) • (x + z) := ⟨_, rfl⟩
   rw [← hm]
   have hmi : ∀ i, m i = (x i + z i) / 2 := fun i => by
-    rw [hm]; change (1 / 2) * (x i + z i) = _; ring
+    rw [hm, PiLp.smul_apply, PiLp.add_apply, smul_eq_mul]; ring
   obtain ⟨S, hS⟩ : ∃ S : ℝ^(N + 1) → Fin M → ℝ, ∀ σ k, S σ k =
       (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
         Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))) := ⟨_, fun _ _ => rfl⟩
@@ -190,7 +190,9 @@ theorem shcherbinaTirozziCavityHamiltonian_midpoint_gap (κ h : ℝ) {r rBar t :
           ∑ i : Fin N, g k i.castSucc * z i.castSucc) / 2 := by
       rw [← Finset.sum_add_distrib, Finset.sum_div]
       exact Finset.sum_congr rfl fun i _ => by rw [hmi]; ring
-    rw [hS, hS, hS, h1, hmi]; ring
+    have h2 := hS m k
+    rw [h1, hmi] at h2
+    rw [h2, hS, hS]; ring
   have hconc : ∑ k, (u k (S x k) + u k (S z k)) / 2 ≤ ∑ k, u k (S m k) :=
     Finset.sum_le_sum fun k _ => by
       rw [hSm]
@@ -205,8 +207,7 @@ theorem shcherbinaTirozziCavityHamiltonian_midpoint_gap (κ h : ℝ) {r rBar t :
   have hsq : m (Fin.last N) ^ 2 ≤ (x (Fin.last N) ^ 2 + z (Fin.last N) ^ 2) / 2 := by
     rw [hmi]; nlinarith [sq_nonneg (x (Fin.last N) - z (Fin.last N))]
   have hquad := mul_le_mul_of_nonneg_left hsq hq
-  rw [hH, hH, hH, hpar, hsum, hmi (Fin.last N)]
-  rw [hmi (Fin.last N)] at hquad
+  simp only [hH, hpar, hsum, hmi (Fin.last N)] at hquad ⊢
   linear_combination hconc + hquad / 2
 
 /-- **Eq. (3.87), with one potential per constraint:** Maurey's inequality for the last spin of the
@@ -332,9 +333,8 @@ private theorem integral_exp_sq_lastColumn_le_two
         (MeasurableEquiv.arrowProdEquivProdArrow ℝ (Fin N → ℝ) (Fin M) ∘ fun g k =>
           MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N) (g k)) id := by
       funext d
-      refine Prod.ext (funext fun k => rfl) (Prod.ext (funext fun k => funext fun i => ?_) rfl)
-      change d.1 k i.castSucc = d.1 k ((Fin.last N).succAbove i)
-      rw [Fin.succAbove_last]
+      exact Prod.ext (funext fun k => rfl) (Prod.ext (funext fun k => funext fun i =>
+        congrArg (d.1 k) (Fin.succAbove_last_apply i).symm) rfl)
     rw [e]
     exact h4
   obtain ⟨hFi, hFle⟩ := integral_exp_mul_sq_sum_pi_gaussianReal_prod_le_two γ2 hwm hlw

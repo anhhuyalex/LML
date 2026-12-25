@@ -100,11 +100,11 @@ theorem hasDerivAt_integral_pi_tilted_moving_of_integrable {α R : Type*} [Measu
     [Fintype R]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
-    {Ψ Ψ' : ℝ → (R → α) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r)) (hΨ' : Measurable (Ψ' t))
+    {Ψ Ψ' : ℝ → (R → α) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r))
     {C : ℝ} (hΨb : ∀ r ∈ s, ∀ σ, |Ψ r σ| ≤ C)
     {b₂ : (R → α) → ℝ} (hb₂ : Integrable b₂ (Measure.pi fun _ : R => μ))
     (hΨ'b : ∀ r ∈ s, ∀ σ, |Ψ' r σ| ≤ b₂ σ)
@@ -119,9 +119,6 @@ theorem hasDerivAt_integral_pi_tilted_moving_of_integrable {α R : Type*} [Measu
   have hJ (r : ℝ) (hr : r ∈ s) : Measurable (J r) := by
     dsimp only [J]
     fun_prop
-  have hJ' : Measurable (J' t) := by
-    dsimp only [J']
-    fun_prop
   have hJb (r : ℝ) (hr : r ∈ s) (σ : R → α) : J r σ ≤ (Fintype.card R : ℝ) * B := by
     simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using
       Finset.sum_le_sum (s := Finset.univ) (fun i _ => hEb r hr (σ i))
@@ -130,8 +127,8 @@ theorem hasDerivAt_integral_pi_tilted_moving_of_integrable {α R : Type*} [Measu
   have hderb (r : ℝ) (hr : r ∈ s) (σ : R → α) : |J' r σ| ≤ ∑ i, b (σ i) :=
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => hdb r hr (σ i))
   have hres := hasDerivAt_integral_tilted_of_integrable_moving
-    (μ := Measure.pi fun _ : R => μ) (E := J) (E' := J') hs hJ hJ' hJb hib
-    hderb (fun σ r hr => HasDerivAt.fun_sum fun i _ => hd (σ i) r hr) hΨ hΨ' hΨb hb₂ hΨ'b hΨd
+    (μ := Measure.pi fun _ : R => μ) (E := J) (E' := J') hs hJ hJb hib
+    hderb (fun σ r hr => HasDerivAt.fun_sum fun i _ => hd (σ i) r hr) hΨ hΨb hb₂ hΨ'b hΨd
   simpa only [J, J', ← pi_tilted_eq_tilted_pi] using hres
 
 
@@ -144,11 +141,11 @@ derivatives. -/
 theorem hasDerivAt_integral_pi_tilted_moving {α R : Type*} [MeasurableSpace α] [Fintype R]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
-    {Ψ Ψ' : ℝ → (R → α) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r)) (hΨ' : Measurable (Ψ' t))
+    {Ψ Ψ' : ℝ → (R → α) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r))
     {C C' : ℝ} (hΨb : ∀ r ∈ s, ∀ σ, |Ψ r σ| ≤ C) (hΨ'b : ∀ r ∈ s, ∀ σ, |Ψ' r σ| ≤ C')
     (hΨd : ∀ σ, ∀ r ∈ s, HasDerivAt (fun q => Ψ q σ) (Ψ' r σ) r) :
     HasDerivAt (fun r => ∫ σ, Ψ r σ ∂(Measure.pi fun _ : R => μ.tilted (E r)))
@@ -156,7 +153,7 @@ theorem hasDerivAt_integral_pi_tilted_moving {α R : Type*} [MeasurableSpace α]
         ((∫ σ, Ψ t σ * (∑ i, E' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t))) -
           (∫ σ, Ψ t σ ∂(Measure.pi fun _ : R => μ.tilted (E t))) *
             ∫ σ, (∑ i, E' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t)))) t :=
-  hasDerivAt_integral_pi_tilted_moving_of_integrable hs hE hE' hEb hb hdb hd hΨ hΨ' hΨb
+  hasDerivAt_integral_pi_tilted_moving_of_integrable hs hE hEb hb hdb hd hΨ hΨb
     (integrable_const C') hΨ'b hΨd
 
 /-- Differentiate a bounded replica observable along a smooth energy path. A uniform upper
@@ -166,7 +163,7 @@ The derivative is the covariance with the sum of the replica energy derivatives.
 theorem hasDerivAt_integral_pi_tilted_of_dominated {α R : Type*} [MeasurableSpace α] [Fintype R]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
@@ -175,8 +172,8 @@ theorem hasDerivAt_integral_pi_tilted_of_dominated {α R : Type*} [MeasurableSpa
       ((∫ σ, F σ * (∑ i, E' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t))) -
         (∫ σ, F σ ∂(Measure.pi fun _ : R => μ.tilted (E t))) *
           ∫ σ, (∑ i, E' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t))) t := by
-  have := hasDerivAt_integral_pi_tilted_moving hs hE hE' hEb hb hdb hd (Ψ := fun _ => F)
-    (Ψ' := fun _ _ => 0) (fun _ _ => hF) measurable_const (C := C) (C' := 0)
+  have := hasDerivAt_integral_pi_tilted_moving hs hE hEb hb hdb hd (Ψ := fun _ => F)
+    (Ψ' := fun _ _ => 0) (fun _ _ => hF) (C := C) (C' := 0)
     (fun _ _ σ => hFb σ) (fun _ _ _ => by simp) (fun σ r _ => hasDerivAt_const r (F σ))
   simpa using this
 

@@ -214,8 +214,7 @@ theorem exists_confined_free_energy_bounds {a : ℝ} (ha : a < 2) {D : ℝ} (hD0
 private theorem inv_mul_sum_const_le (hN : 0 < N) (hM : M ≤ 10 * N) (D : ℝ) :
     (N : ℝ)⁻¹ * ∑ _k : Fin M, D ≤ 10 * |D| := by
   have hM' : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    inv_mul_le_iff₀ (Nat.cast_pos.2 hN)]
+  rw [Fin.sum_const, nsmul_eq_mul, inv_mul_le_iff₀ (Nat.cast_pos.2 hN)]
   linarith only [mul_le_mul_of_nonneg_left (le_abs_self D) (Nat.cast_nonneg (α := ℝ) M),
     mul_le_mul_of_nonneg_right hM' (abs_nonneg D)]
 
@@ -253,7 +252,7 @@ theorem exists_selfOverlap_mem_Icc {κ₀ : ℝ} (hκ₀ : 0 < κ₀) (κ₁ h�
     have h2 := shcherbinaTirozzi_freeEnergy_le (h := h) hLκ hN hu hu0 huD
     have h3 := sub_mul_selfOverlap_le_freeEnergy_sub (h := h) hκ0 hLκ hN hM hu hu0 huD
     have h4 : Real.log (Real.pi / (L * κ)) = Real.log (Real.pi / κ) - 2 * (E + B + 1) := by
-      rw [mul_comm, ← div_div, Real.log_div (by positivity) hL0.ne', hL, Real.log_exp]
+      rw [div_mul_eq_div_div_swap, Real.log_div (by positivity) hL0.ne', hL, Real.log_exp]
     have hL1 : κ ≤ L * κ :=
       le_mul_of_one_le_left hκ0.le (Real.one_le_exp_iff.2 (by positivity))
     have h5 : h ^ 2 / (4 * (L * κ)) ≤ h ^ 2 / (4 * κ) :=

@@ -107,8 +107,7 @@ theorem _root_.Measurable.lintegral_pi_kernel (κ : ∀ j, Kernel A (S j))
     Measure.measurable_pi_family fun j => ((κ j).seq (q j)).measurable⟩
   have : IsFiniteKernel K := ⟨∏ j, ((κ j).seq (q j)).bound,
     ENNReal.prod_lt_top fun j _ => Kernel.bound_lt_top _, fun a => by
-      change Measure.pi (fun j => (κ j).seq (q j) a) Set.univ ≤ _
-      rw [Measure.pi_univ]
+      refine (Measure.pi_univ _).trans_le ?_
       exact Finset.prod_le_prod fun j _ => Kernel.measure_le_bound _ a _⟩
   exact hΦ.lintegral_kernel_prod_right' (κ := K)
 

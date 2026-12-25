@@ -87,12 +87,11 @@ theorem enorm_integral_sub_le_add_mul_transportCost {μ ν : Measure α} [IsProb
   rw [ENNReal.coe_one, one_mul] at h
   refine h.trans ?_
   have : Nonempty {π : Measure (α × α) // IsCoupling π μ ν} := ⟨⟨μ.prod ν, isCoupling_prod μ ν⟩⟩
-  rw [transportCost_def, transportCost_def, iInf_subtype', iInf_subtype',
+  simp only [transportCost_def, iInf_subtype',
     ENNReal.mul_iInf (fun h => absurd h ENNReal.coe_ne_top), ENNReal.add_iInf]
   refine iInf_mono fun π => ?_
   have : IsProbabilityMeasure π.val := π.property.isProbabilityMeasure
-  rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-    lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  simp [lintegral_add_left measurable_const, lintegral_const_mul' _ _ ENNReal.coe_ne_top]
 
 end MeasureTheory
 
@@ -184,8 +183,8 @@ theorem UniformContinuousOn.tendsto_integral_sq_norm_integral_sub_of_tendsto_tra
           (hK _ _ h2 h4)
     _ = 2 * C * (ε + K * ∫⁻ ω,
         transportCost (fun z => edist z.1 z.2 ^ n) (μ i ω) (ν i ω) ∂P i) := by
-        rw [lintegral_const_mul' _ _ (by finiteness), lintegral_add_left measurable_const,
-          lintegral_const, measure_univ, mul_one, lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+        rw [lintegral_const_mul' _ _ (by finiteness)]
+        simp [lintegral_add_left measurable_const, lintegral_const_mul' _ _ ENNReal.coe_ne_top]
     _ ≤ 2 * C * (ε + ε) := by gcongr
     _ ≤ δ := hεδ
 

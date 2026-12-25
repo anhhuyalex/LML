@@ -54,10 +54,12 @@ private theorem lintegral_Ioi_indicator_mul_exp {k a : ℝ} (hk : 0 < k) (ha : 0
       ENNReal.ofReal (Real.exp (-k * a)) := by
   have hint : IntegrableOn (fun r => k * Real.exp (-k * r)) (Ioi a) :=
     (integrableOn_exp_mul_Ioi (neg_neg_of_pos hk) a).const_mul k
+  have hval : ∫⁻ r in Ioi a, ENNReal.ofReal (k * Real.exp (-k * r)) =
+      ENNReal.ofReal (k * (-Real.exp (-k * a) / -k)) := by
+    rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun r => by positivity),
+      integral_const_mul, integral_exp_mul_Ioi (neg_neg_of_pos hk)]
   rw [lintegral_indicator measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici,
-    setLIntegral_congr (t := Ioi a), ← ofReal_integral_eq_lintegral_ofReal hint
-      (ae_of_all _ fun r => by positivity), integral_const_mul,
-    integral_exp_mul_Ioi (neg_neg_of_pos hk)]
+    setLIntegral_congr (t := Ioi a), hval]
   · congr 1
     field_simp
   · refine (ae_eq_set_inter Ioi_ae_eq_Ici.symm (.refl _ (Ioi 0))).trans ?_

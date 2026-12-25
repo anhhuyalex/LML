@@ -84,28 +84,15 @@ theorem tendsto_mul_sk_overlap_second_moments {Θ : Set (ℝ × ℝ × ℝ)}
       Tendsto (fun N : ℕ => ((N : ℝ) + 1) * ν₂ N (fun σ => |(N + 1 : ℝ)⁻¹ *
         ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3))
         atTop (𝓝 0) := by
-  have hfix := hΘ.fixedPoint hx
-  obtain ⟨δ, hδ, hAT⟩ := hΘ.exists_almeidaThouless_le
-  obtain ⟨hD₁, hD₂⟩ := le_abs_one_sub_of_almeidaThouless_le hfix (hAT hx)
-  rw [hqhat] at hD₁ hD₂
-  obtain ⟨K, hK, hrem⟩ := sk_overlap_second_moments_remainders hfix hqhat
-    (abs_pos.1 (hδ.trans_le hD₁)) (abs_pos.1 (hδ.trans_le hD₂)) hV
+  obtain ⟨K, -, H⟩ := hΘ.exists_abs_sk_overlap_second_moments_sub_le
   obtain ⟨K₃, -, hthird⟩ := hΘ.exists_abs_moment_le 3
-  have hD (N : ℕ) := hthird β h q hx N _ (hν₂ N)
-  have herr (N : ℕ) : K * ((√((N : ℝ) + 1))⁻¹ ^ 3 + ν₂ N (fun σ => |(N + 1 : ℝ)⁻¹ *
-      ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3)) ≤
-      K * (1 + K₃) / √((N : ℝ) + 1) ^ 3 := by
-    rw [mul_div_assoc, add_div, one_div, ← inv_pow]
-    gcongr
-    exact hD N
-  refine ⟨tendsto_mul_of_abs_sub_div_le fun N => (hrem N _ (hν₂ N) _ (hν₄ N)).2.trans (herr N),
-    tendsto_mul_of_abs_sub_div_le (C := K * (1 + K₃)) fun N => ?_,
+  have h₁ (N : ℕ) := H β h q qhat hx hqhat N _ (hν₂ N) _ (hν₄ N)
+  refine ⟨hV ▸ tendsto_mul_of_abs_sub_div_le fun N => (h₁ N).2,
+    tendsto_mul_of_abs_sub_div_le fun N => (h₁ N).1,
     tendsto_mul_of_abs_sub_div_le (C := K₃) fun N => ?_⟩
-  · rw [mul_div_right_comm]
-    exact (hrem N _ (hν₂ N) _ (hν₄ N)).1.trans (herr N)
-  · rw [zero_div, sub_zero,
-      abs_of_nonneg (sk_avg_nonneg N β h 2 _ (hν₂ N) _ fun σ => by positivity)]
-    exact hD N
+  rw [zero_div, sub_zero,
+    abs_of_nonneg (sk_avg_nonneg N β h 2 _ (hν₂ N) _ fun σ => by positivity)]
+  exact hthird β h q hx N _ (hν₂ N)
 
 /-- **The second moment of the overlap below the de Almeida–Thouless line.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)` and `q̂ = 𝔼 tanh⁴ (β √q Z + h)`, and assume the strict de

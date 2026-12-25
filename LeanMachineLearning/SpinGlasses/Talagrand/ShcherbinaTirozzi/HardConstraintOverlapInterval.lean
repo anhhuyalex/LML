@@ -64,8 +64,7 @@ private theorem sqrt_mul_lpNorm_sub_iff {A : Ω → ℝ} (hA : MemLp A 2 P) (hα
   have h1 : α * ∫ ω, A ω ^ 2 ∂P = (√α * lpNorm A 2 P) ^ 2 := by
     rw [mul_pow, Real.sq_sqrt hα, h]
   have h0 : 0 ≤ √α * lpNorm A 2 P := mul_nonneg (Real.sqrt_nonneg _) lpNorm_nonneg
-  rw [h1, sub_neg, sub_eq_zero, sq_lt_sq₀ h0 ht, sq_eq_sq₀ h0 ht]
-  exact ⟨Iff.rfl, Iff.rfl⟩
+  exact ⟨by rw [h1, sub_neg, sq_lt_sq₀ h0 ht], by rw [h1, sub_eq_zero, sq_eq_sq₀ h0 ht]⟩
 
 variable [IsFiniteMeasure P]
 

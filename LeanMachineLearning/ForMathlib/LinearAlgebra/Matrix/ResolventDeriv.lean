@@ -39,7 +39,7 @@ theorem PosSemidef.hasDerivAt_trace_mul_inv_pow (hM : M.PosSemidef) (ht : 0 < t)
       (-k * (B * (M + t • 1)⁻¹ ^ (k + 1)).trace) t := by
   have he : (fun t : ℝ => (M + t • (1 : Matrix d d ℝ))⁻¹) = resolvent (-M) := by
     funext t
-    rw [resolvent, sub_neg_eq_add, add_comm, Algebra.algebraMap_eq_smul_one,
+    simp only [resolvent, sub_neg_eq_add, add_comm M, Algebra.algebraMap_eq_smul_one,
       nonsing_inv_eq_ringInverse]
   have hmem : t ∈ resolventSet ℝ (-M) := by
     rw [spectrum.mem_resolventSet_iff, sub_neg_eq_add, add_comm, Algebra.algebraMap_eq_smul_one]
@@ -51,6 +51,7 @@ theorem PosSemidef.hasDerivAt_trace_mul_inv_pow (hM : M.PosSemidef) (ht : 0 < t)
   have h := h1.fun_pow' k
   let L : Matrix d d ℝ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
     ((traceLinearMap d ℝ ℝ).comp (LinearMap.mulLeft ℝ B))
+  have hL (x : Matrix d d ℝ) : L x = (B * x).trace := rfl
   have h' := L.hasFDerivAt.comp_hasDerivAt t h
   refine h'.congr_deriv ?_
   set G := (M + t • (1 : Matrix d d ℝ))⁻¹
@@ -58,14 +59,15 @@ theorem PosSemidef.hasDerivAt_trace_mul_inv_pow (hM : M.PosSemidef) (ht : 0 < t)
       -(k • G ^ (k + 1)) := by
     have e (i : ℕ) (hi : i ∈ Finset.range k) :
         G ^ (k.pred - i) * -(G * G) * G ^ i = -G ^ (k + 1) := by
-      rw [Matrix.mul_neg, Matrix.neg_mul, ← sq, ← pow_add, ← pow_add]
+      simp only [Matrix.mul_neg, Matrix.neg_mul, ← sq, ← pow_add]
       congr 2
       have := Finset.mem_range.1 hi
       simp only [Nat.pred_eq_sub_one]
       omega
     rw [Finset.sum_congr rfl e, Finset.sum_const, Finset.card_range, smul_neg]
-  rw [hsum, map_neg]
-  change -(B * (k • G ^ (k + 1))).trace = -k * (B * G ^ (k + 1)).trace
-  rw [Matrix.mul_smul, trace_smul, nsmul_eq_mul, neg_mul]
+  have hk : (B * k • G ^ (k + 1)).trace = k * (B * G ^ (k + 1)).trace := by
+    rw [Matrix.mul_smul, trace_smul, nsmul_eq_mul]
+  rw [hsum, map_neg, hL, hk]
+  exact (neg_mul _ _).symm
 
 end Matrix
