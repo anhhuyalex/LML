@@ -873,8 +873,10 @@ coincide" (blueprint rem:zv:errorJointLimits). The central binomial asymptotic c
 de Moivre–Laplace theorem. Kept concrete: `K = N = P`, Heaviside `g`, label `1` (a counterexample).
 The positive joint limit of the mean for `g ∈ C⁴` and every `r ≥ 1` is done
 (`ForMathlib/.../RademacherSmoothShift.lean`, on Tau Ceti's `abs_integral_pi_sub_integral_pi_le`).
-Open: joint limit of the variance (7.27) and of the law of the margin (needs a triangular-array CLT,
-Tau Ceti `tendstoInDistribution_sum_of_lindeberg`); less smooth `g`. Kept: `C⁴` (the rate `1 / n`
+The joint law of the internal field is done for bounded derivatives up to order four
+(`tendstoInDistribution_hebbianCommittee_joint`, via Tau Ceti's CLT for bounded summands).
+`add_tendsto_const` was generalised to Slutsky for a deterministic second variable on any filter.
+Open: less smooth or unbounded `g`; the margin probability as a corollary (Portmanteau). Kept: `C⁴` (the rate `1 / n`
 needs the fourth-order remainder), real-valued `g`, Rademacher inputs (the thesis' model). To do:
 `LindebergReplacement.lean` (normed spaces, order 2) and Tau Ceti (real line, any order) overlap;
 a normed-space version of any order would subsume both.

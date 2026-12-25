@@ -34,7 +34,7 @@ variable {ι E T F Ω' : Type*} {l : Filter ι} {Ω : ι → Type*} {m : ∀ i, 
   {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ']
   [TopologicalSpace E] [MeasurableSpace E] {X : (i : ι) → Ω i → E} {Z : Ω' → E}
 
-private lemma map_comp_prodMk_const [OpensMeasurableSpace E] [SecondCountableTopology E]
+private lemma map_comp_prodMk_const [OpensMeasurableSpace E]
     [MeasurableSpace T] [TopologicalSpace T] [OpensMeasurableSpace T] [SecondCountableTopology T]
     [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] {Ω₀ : Type*} [MeasurableSpace Ω₀]
     (ν : Measure Ω₀) [IsProbabilityMeasure ν] {Y : Ω₀ → E} (hY : AEMeasurable Y ν) (t : T)

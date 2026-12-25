@@ -934,7 +934,8 @@ $\mathbb E(e^{tZ-t^2/2}-1-tZ)^2=e^{t^2}-1-t^2$. Apply Cauchy--Schwarz.
 
 \begin{theorem}[Central limit theorem with slightly shifted arguments]
 \label{thm:zv:localShiftCLT}
-\lean{MeasureTheory.TendstoInDistribution.add_tendsto_const,
+\lean{MeasureTheory.TendstoInDistribution.continuous_comp_prodMk_tendsto,
+  MeasureTheory.TendstoInDistribution.add_tendsto_const,
   ProbabilityTheory.tendstoInDistribution_sum_mul_comp_add_gaussianReal}
 \leanok
 \uses{lem:zv:gaussianShift}
@@ -1028,6 +1029,31 @@ Theorem~\ref{thm:zv:smoothRademacherShift} with $k=\sqrt K$, $n=(P-1)r$, $c=\sqr
 $d=y\sqrt{r/P}$; here $k/n\to0$ because $P$ is of order at least $K$.
 \end{proof}
 
+\begin{theorem}[The law of the internal field in the joint limit]
+\label{thm:zv:hebbianJointLaw}
+\lean{ProbabilityTheory.tendstoInDistribution_hebbianCommittee_joint}
+\leanok
+\uses{thm:zv:hebbianJointSmooth, thm:zv:localShiftCLT}
+Let the derivatives of $g$ up to order four be bounded, let $K\to\infty$ with $r=N/K\ge1$,
+$P/(Kr)\to\alpha>0$, bounded readouts with $\|v\|_1/K\to a$, $\|v\|_2^2/K\to\tau^2$ and
+$\tau^2\operatorname{Var}g(Z)>0$. Then
+\[
+ \sum_{j\le K}\frac{v_j}{\sqrt K}\Bigl(g\bigl(C_j+s_jy\sqrt{r/P}\bigr)-\mathbb Eg(Z)\Bigr)
+ \longrightarrow\mathcal N\Bigl(\frac{ya}{\sqrt\alpha}\,\mathbb Eg'(Z),\;
+   \tau^2\operatorname{Var}g(Z)\Bigr),
+\]
+where $s_j$ is the sign of $v_j$ and $C_j=S_{(P-1)r}/\sqrt{Pr}$ are independent. This is the
+thesis' claim on joint limits for this class of activations.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:hebbianJointSmooth, thm:zv:localShiftCLT}
+The central limit theorem for independent bounded summands with diverging variance, the limits
+(7.23) of the mean and (7.27) of the variance, and Slutsky's theorem for deterministic sequences.
+The variance of a branch converges by Theorem~\ref{thm:zv:hebbianJointSmooth} applied to $g$ and
+$g^2$.
+\end{proof}
+
 \begin{theorem}[Joint width--load limits of the Hebbian committee need not exist]
 \label{thm:zv:hebbianJointLimit}
 \lean{ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul,
@@ -1063,8 +1089,10 @@ $\operatorname{sign}$ with $\operatorname{sign}0=0$ the two parities agree, so t
 the value of $g$ on the lattice.
 
 \emph{Fix:} assume $g\in C^4$ with bounded fourth derivative; then the mean has the predicted limit
-for every $K\le N$ (Theorem~\ref{thm:zv:hebbianJointSmooth}). Not proved here: the joint limit of
-the variance and of the law of the margin, and weaker smoothness or a fast growth of $N/K$.
+for every $K\le N$ (Theorem~\ref{thm:zv:hebbianJointSmooth}), and if all derivatives up to order
+four are bounded, the law of the internal field has the predicted Gaussian limit
+(Theorem~\ref{thm:zv:hebbianJointLaw}). Not proved here: weaker smoothness or a fast growth of
+$N/K$.
 \end{remark}
 
 \section{Finite width corrections to the posterior (Chapter 8)}

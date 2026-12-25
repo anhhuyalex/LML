@@ -5,7 +5,9 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.ConvergenceInDistributionAddConst
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RademacherSmoothShift
+import TauCeti.Probability.CentralLimitTheorem.Lindeberg
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.LocalLimit.DeMoivreLaplace
 
@@ -27,6 +29,8 @@ patterns, the preactivation of a branch on a stored pattern with label `y` is
 * `ProbabilityTheory.tendsto_hebbianCommittee_signal_joint`: the joint limit for one branch.
 * `ProbabilityTheory.tendsto_hebbianCommittee_signal_joint_readout`: the thesis (7.23) in the joint
   limit, `y ‖v‖₁ E g'(Z) / (K √α)`.
+* `ProbabilityTheory.tendstoInDistribution_hebbianCommittee_joint`: the law of the internal field in
+  the joint limit, for bounded activations with bounded derivatives.
 * `ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul`: the Heaviside limit is `1 / √(2π)`
   for odd `P`.
 * `ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul_add_one`: it is `√(2 / π)` for even
@@ -229,6 +233,237 @@ theorem tendsto_hebbianCommittee_signal_joint_readout {ι : Type*} {l : Filter �
   refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun j _ => hterm j).trans_eq ?_)
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
     mul_div_cancel₀ _ hK0.ne']
+
+private lemma abs_iteratedDeriv_sq_le {g : ℝ → ℝ} (hg : ContDiff ℝ 4 g) {M : ℝ}
+    (hM : ∀ k ≤ 4, ∀ x, |iteratedDeriv k g x| ≤ M) (x : ℝ) :
+    |iteratedDeriv 4 (g * g) x| ≤ 16 * M ^ 2 := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 (by norm_num) 0)
+  have hg' : ContDiffAt ℝ (4 : ℕ) g x := hg.contDiffAt
+  rw [iteratedDeriv_mul hg' hg']
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  have hterm (i : ℕ) (hi : i ∈ Finset.range (4 + 1)) :
+      |((4 : ℕ).choose i : ℝ) * iteratedDeriv i g x * iteratedDeriv (4 - i) g x| ≤
+        ((4 : ℕ).choose i : ℝ) * M ^ 2 := by
+    rw [Finset.mem_range] at hi
+    simp only [abs_mul, Nat.abs_cast]
+    rw [mul_assoc, sq]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul (hM i (by omega) x) (hM _ (by omega) x)
+      (abs_nonneg _) hM0) (by positivity)
+  refine (Finset.sum_le_sum hterm).trans_eq ?_
+  rw [← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose]
+  norm_num
+
+/-- The variance of the branch output converges to the Gaussian variance. -/
+private lemma tendsto_variance_hebbianBranch {g : ℝ → ℝ} (hg : ContDiff ℝ 4 g) {M : ℝ}
+    (hM : ∀ k ≤ 4, ∀ x, |iteratedDeriv k g x| ≤ M) {K r P : ℕ → ℕ} {α : ℝ} (hα : 0 < α)
+    (hK : Tendsto K atTop atTop) (hr : ∀ᶠ i in atTop, r i ≠ 0)
+    (hP : Tendsto (fun i => (P i : ℝ) / (K i * r i)) atTop (𝓝 α)) (y : ℝ) :
+    Tendsto (fun i => Var[fun ω => g ((∑ m, ω m) / √(P i * r i) + y * √(r i / P i));
+        Measure.pi fun _ : Fin ((P i - 1) * r i) => rademacherMeasure]) atTop
+      (𝓝 Var[g; gaussianReal 0 1]) := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 (by norm_num) 0)
+  have h0 (x : ℝ) : |g x| ≤ M := by simpa using hM 0 (by norm_num) x
+  have h1 (x : ℝ) : |deriv g x| ≤ M := by simpa using hM 1 (by norm_num) x
+  have hgd : Differentiable ℝ g := hg.differentiable (by norm_num)
+  have hsqrt : Tendsto (fun i => (√(K i))⁻¹) atTop (𝓝 0) :=
+    (tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp hK)).inv_tendsto_atTop
+  have hconv {h : ℝ → ℝ} (hh : ContDiff ℝ 4 h) {A M' : ℝ}
+      (hA : ∀ x, |deriv h x| ≤ A * (1 + |x|) ^ 0) (hM' : ∀ x, |iteratedDeriv 4 h x| ≤ M') :
+      Tendsto (fun i => ∫ ω, h ((∑ m, ω m) / √(P i * r i) + y * √(r i / P i))
+          ∂(Measure.pi fun _ : Fin ((P i - 1) * r i) => rademacherMeasure)) atTop
+        (𝓝 (∫ x, h x ∂(gaussianReal 0 1))) := by
+    have := (tendsto_hebbianCommittee_signal_joint hh hA hM' hα hK hr hP y).mul hsqrt
+    rw [mul_zero] at this
+    refine tendsto_sub_nhds_zero_iff.1 (this.congr' ?_)
+    filter_upwards [hK.eventually_ne_atTop 0] with i hi
+    have : √(K i) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
+    field_simp
+  have hmean := hconv hg (A := M) (M' := M) (by simpa using h1) (hM 4 le_rfl)
+  have hsq := hconv (hg.mul hg) (A := 2 * M ^ 2) (M' := 16 * M ^ 2) (fun x => by
+    rw [pow_zero, mul_one, deriv_fun_mul (hgd x) (hgd x)]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul]
+    nlinarith [mul_le_mul (h1 x) (h0 x) (abs_nonneg _) hM0]) (abs_iteratedDeriv_sq_le hg hM)
+  have hvar {Ω₀ : Type} [MeasurableSpace Ω₀] (ρ : Measure Ω₀) [IsProbabilityMeasure ρ]
+      {X : Ω₀ → ℝ} (hX : Measurable X) : Var[fun ω => g (X ω); ρ] =
+        ∫ ω, (g * g) (X ω) ∂ρ - (∫ ω, g (X ω) ∂ρ) ^ 2 := by
+    have := hg.continuous
+    rw [variance_eq_sub (MemLp.of_bound (by fun_prop) M (ae_of_all _ fun ω => h0 _))]
+    simp only [Pi.pow_apply, Pi.mul_apply, sq]
+  have hlim : Var[g; gaussianReal 0 1] =
+      ∫ x, (g * g) x ∂(gaussianReal 0 1) - (∫ x, g x ∂(gaussianReal 0 1)) ^ 2 :=
+    hvar (gaussianReal 0 1) measurable_id
+  rw [hlim]
+  exact (hsq.sub (hmean.pow 2)).congr fun i => (hvar _ (by fun_prop)).symm
+
+/-- A weighted average of two-valued quantities that both converge to `V`. -/
+private lemma tendsto_sum_sq_mul_ite_div {K : ℕ → ℕ} {v : ∀ i, Fin (K i) → ℝ} {B τ V : ℝ}
+    (hK : Tendsto K atTop atTop) (hv : ∀ i j, |v i j| ≤ B)
+    (hτ : Tendsto (fun i => (∑ j, v i j ^ 2) / K i) atTop (𝓝 τ)) {a b : ℕ → ℝ}
+    (ha : Tendsto a atTop (𝓝 V)) (hb : Tendsto b atTop (𝓝 V)) :
+    Tendsto (fun i => (∑ j, v i j ^ 2 * if 0 ≤ v i j then a i else b i) / K i) atTop
+      (𝓝 (τ * V)) := by
+  have h0 : Tendsto (fun i => (∑ j, v i j ^ 2 * ((if 0 ≤ v i j then a i else b i) - V)) / K i)
+      atTop (𝓝 0) := by
+    have hbound : Tendsto (fun i => B ^ 2 * (|a i - V| + |b i - V|)) atTop (𝓝 0) := by
+      have h := ((ha.sub_const V).abs.add (hb.sub_const V).abs).const_mul (B ^ 2)
+      simpa using h
+    refine squeeze_zero_norm' ?_ hbound
+    filter_upwards [hK.eventually_ne_atTop 0] with i hi
+    have hK0 : (0 : ℝ) < K i := by positivity
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos hK0, div_le_iff₀ hK0]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun j _ => ?_).trans_eq
+      (show ∑ _j : Fin (K i), B ^ 2 * (|a i - V| + |b i - V|) = _ by
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        rw [mul_comm]))
+    rw [abs_mul, abs_pow]
+    refine mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) (hv i j) 2) ?_ (abs_nonneg _)
+      (sq_nonneg _)
+    split_ifs
+    exacts [le_add_of_nonneg_right (abs_nonneg _), le_add_of_nonneg_left (abs_nonneg _)]
+  have := h0.add (hτ.mul_const V)
+  rw [zero_add] at this
+  refine this.congr fun i => ?_
+  rw [div_mul_eq_mul_div, Finset.sum_mul, ← add_div, ← Finset.sum_add_distrib]
+  congr 1
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- The variance of the internal field, divided by the width, tends to `τ² Var g(Z)`. -/
+private lemma tendsto_variance_hebbianField_div {g : ℝ → ℝ} (hg : ContDiff ℝ 4 g) {M B τ : ℝ}
+    (hM : ∀ k ≤ 4, ∀ x, |iteratedDeriv k g x| ≤ M) {K r P : ℕ → ℕ} {α : ℝ} (hα : 0 < α)
+    (hK : Tendsto K atTop atTop) (hr : ∀ᶠ i in atTop, r i ≠ 0)
+    (hP : Tendsto (fun i => (P i : ℝ) / (K i * r i)) atTop (𝓝 α)) (y : ℝ)
+    {v : ∀ i, Fin (K i) → ℝ} (hv : ∀ i j, |v i j| ≤ B)
+    (hτ : Tendsto (fun i => (∑ j, v i j ^ 2) / K i) atTop (𝓝 τ)) :
+    Tendsto (fun i => (∑ j, Var[fun ω : Fin (K i) → Fin ((P i - 1) * r i) → ℝ =>
+          v i j * g ((∑ m, ω j m) / √(P i * r i) +
+            (if 0 ≤ v i j then y else -y) * √(r i / P i));
+        Measure.pi fun _ : Fin (K i) =>
+          Measure.pi fun _ : Fin ((P i - 1) * r i) => rademacherMeasure]) / K i) atTop
+      (𝓝 (τ * Var[g; gaussianReal 0 1])) := by
+  have hgc := hg.continuous
+  refine (tendsto_sum_sq_mul_ite_div hK hv hτ (tendsto_variance_hebbianBranch hg hM hα hK hr hP y)
+    (tendsto_variance_hebbianBranch hg hM hα hK hr hP (-y))).congr fun i => ?_
+  refine congrArg (· / (K i : ℝ)) (Finset.sum_congr rfl fun j _ => ?_)
+  set z := if 0 ≤ v i j then y else -y with hz
+  set G : (Fin ((P i - 1) * r i) → ℝ) → ℝ := fun η =>
+    g ((∑ m, η m) / √(P i * r i) + z * √(r i / P i)) with hG
+  have hGm : Measurable G := by fun_prop
+  have hcomp := (measurePreserving_eval (fun _ : Fin (K i) =>
+    Measure.pi fun _ : Fin ((P i - 1) * r i) => rademacherMeasure) j).variance_fun_comp
+      hGm.aemeasurable
+  have hfun : (fun ω : Fin (K i) → Fin ((P i - 1) * r i) → ℝ =>
+      g ((∑ m, ω j m) / √(P i * r i) + z * √(r i / P i))) = fun ω => G (ω j) := rfl
+  simp only [variance_const_mul, hfun, hcomp]
+  simp only [hG, hz]
+  split_ifs <;> rfl
+
+/-- Recombining the standardised sum: `√(s / K) (∑ⱼ (vⱼ Xⱼ - vⱼ mⱼ) / √s) + μ`. -/
+private lemma sum_div_sqrt_mul_sub_eq {κ : Type*} [Fintype κ] {s K c : ℝ} (hs : 0 < s)
+    (v X m : κ → ℝ) :
+    ∑ j, v j / √K * (X j - c) =
+      √(s / K) * ((∑ j, (v j * X j - v j * m j)) / √s) + ∑ j, v j / √K * (m j - c) := by
+  have : √s ≠ 0 := (sqrt_pos.2 hs).ne'
+  have hscale : √(s / K) * ((∑ j, (v j * X j - v j * m j)) / √s) =
+      (∑ j, (v j * X j - v j * m j)) / √K := by
+    rw [sqrt_div hs.le]
+    field_simp
+  rw [hscale, Finset.sum_div, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- The standardised sum of independent bounded functions of the blocks of a product space, whose
+variances add up to infinity, is asymptotically standard Gaussian. -/
+private lemma tendstoInDistribution_sum_comp_eval_div_sqrt {κ : ℕ → Type*} [∀ i, Fintype (κ i)]
+    {Ω : ℕ → Type*} [∀ i, MeasurableSpace (Ω i)] (ρ : ∀ i, Measure (Ω i))
+    [∀ i, IsProbabilityMeasure (ρ i)] {G : ∀ i, κ i → Ω i → ℝ} (hG : ∀ i j, Measurable (G i j))
+    {C : ℝ} (hC : ∀ i j η, |G i j η| ≤ C)
+    (hvar : Tendsto (fun i => ∑ j, Var[fun ω : κ i → Ω i => G i j (ω j);
+      Measure.pi fun _ => ρ i]) atTop atTop) :
+    TendstoInDistribution
+      (fun i (ω : κ i → Ω i) => (∑ j, (G i j (ω j) - ∫ η, G i j η ∂ρ i)) /
+        √(∑ j, Var[fun ω : κ i → Ω i => G i j (ω j); Measure.pi fun _ => ρ i])) atTop id
+      (fun i => Measure.pi fun _ : κ i => ρ i) (gaussianReal 0 1) := by
+  have hE (i : ℕ) (j : κ i) : ∫ ω : κ i → Ω i, G i j (ω j) ∂(Measure.pi fun _ => ρ i) =
+      ∫ η, G i j η ∂ρ i :=
+    integral_comp_eval (μ := fun _ : κ i => ρ i) (hG i j).aestronglyMeasurable
+  have h := HasLaw.tendstoInDistribution_sum_sub_div_sqrt_of_abs_sub_le (ι := κ)
+    (X := fun i j (ω : κ i → Ω i) => G i j (ω j)) (P := fun i => Measure.pi fun _ : κ i => ρ i)
+    (Y := id) (HasLaw.id (μ := gaussianReal 0 1))
+    (fun i => iIndepFun_pi (X := G i) fun j => (hG i j).aemeasurable)
+    (fun i j => ((hG i j).comp (measurable_pi_apply j)).aemeasurable)
+    (C := 2 * C) (fun i j => ae_of_all _ fun ω => ?_) hvar
+  · simpa only [hE] using h
+  · rw [hE, two_mul]
+    refine (abs_sub _ _).trans (add_le_add (hC _ _ _) ?_)
+    have := norm_integral_le_of_norm_le_const (μ := ρ i) (f := G i j) (C := C)
+      (ae_of_all _ fun η => by rw [Real.norm_eq_abs]; exact hC i j η)
+    simpa using this
+
+/-- **The internal field of the Hebbian committee in the joint limit** (thesis, Section 7.3): for
+`g` with bounded derivatives up to order four, `‖v‖₁ / K → a`, `‖v‖² / K → τ²` and
+`τ² Var g(Z) > 0`, the field `∑ⱼ vⱼ / √K (g(Cⱼ + sⱼ y √(r / P)) - E g(Z))` converges in
+distribution to `N(y a E g'(Z) / √α, τ² Var g(Z))`, for every `r = N / K ≥ 1`. -/
+theorem tendstoInDistribution_hebbianCommittee_joint {g : ℝ → ℝ} (hg : ContDiff ℝ 4 g)
+    {M B α τ a : ℝ} (hM : ∀ k ≤ 4, ∀ x, |iteratedDeriv k g x| ≤ M) {K r P : ℕ → ℕ}
+    (hα : 0 < α) (hK : Tendsto K atTop atTop) (hr : ∀ᶠ i in atTop, r i ≠ 0)
+    (hP : Tendsto (fun i => (P i : ℝ) / (K i * r i)) atTop (𝓝 α)) (y : ℝ)
+    (v : ∀ i, Fin (K i) → ℝ) (hv : ∀ i j, |v i j| ≤ B)
+    (ha : Tendsto (fun i => (∑ j, |v i j|) / K i) atTop (𝓝 a))
+    (hτ : Tendsto (fun i => (∑ j, v i j ^ 2) / K i) atTop (𝓝 τ))
+    (hpos : 0 < τ * Var[g; gaussianReal 0 1]) :
+    TendstoInDistribution
+      (fun i (ω : Fin (K i) → Fin ((P i - 1) * r i) → ℝ) => ∑ j, v i j / √(K i) *
+        (g ((∑ m, ω j m) / √(P i * r i) + (if 0 ≤ v i j then y else -y) * √(r i / P i)) -
+          ∫ x, g x ∂(gaussianReal 0 1))) atTop
+      (fun x => √(τ * Var[g; gaussianReal 0 1]) * x +
+        y / √α * (∫ x, deriv g x ∂(gaussianReal 0 1)) * a)
+      (fun i => Measure.pi fun _ : Fin (K i) =>
+        Measure.pi fun _ : Fin ((P i - 1) * r i) => rademacherMeasure)
+      (gaussianReal 0 1) := by
+  have h0 (x : ℝ) : |g x| ≤ M := by simpa using hM 0 (by norm_num) x
+  have h1 (x : ℝ) : |deriv g x| ≤ M * (1 + |x|) ^ 0 := by simpa using hM 1 (by norm_num) x
+  have hgc := hg.continuous
+  set G : ∀ i, Fin (K i) → (Fin ((P i - 1) * r i) → ℝ) → ℝ := fun i j η =>
+    g ((∑ m, η m) / √(P i * r i) + (if 0 ≤ v i j then y else -y) * √(r i / P i)) with hG
+  set ρ : ∀ i, Measure (Fin ((P i - 1) * r i) → ℝ) := fun i =>
+    Measure.pi fun _ => rademacherMeasure with hρ
+  have hρp (i : ℕ) : IsProbabilityMeasure (ρ i) := by
+    rw [hρ]
+    infer_instance
+  have hGm (i : ℕ) (j : Fin (K i)) : Measurable (G i j) := by
+    rw [hG]
+    fun_prop
+  have hGb (i : ℕ) (j : Fin (K i)) (η : Fin ((P i - 1) * r i) → ℝ) : |v i j * G i j η| ≤ B * M := by
+    rw [abs_mul]
+    exact mul_le_mul (hv i j) (h0 _) (abs_nonneg _) ((abs_nonneg _).trans (hv i j))
+  set s2 : ℕ → ℝ := fun i => ∑ j, Var[fun ω => v i j * G i j (ω j);
+    Measure.pi fun _ : Fin (K i) => ρ i] with hs2
+  have hs2K : Tendsto (fun i => s2 i / K i) atTop (𝓝 (τ * Var[g; gaussianReal 0 1])) :=
+    tendsto_variance_hebbianField_div hg hM hα hK hr hP y hv hτ
+  have hs2top : Tendsto s2 atTop atTop := by
+    refine (hs2K.pos_mul_atTop hpos (tendsto_natCast_atTop_atTop.comp hK)).congr' ?_
+    filter_upwards [hK.eventually_ne_atTop 0] with i hi
+    exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hi)
+  have hclt := tendstoInDistribution_sum_comp_eval_div_sqrt ρ (G := fun i j η => v i j * G i j η)
+    (fun i j => (hGm i j).const_mul _) hGb hs2top
+  have hsK : Tendsto (fun i => √(s2 i / K i)) atTop (𝓝 (√(τ * Var[g; gaussianReal 0 1]))) :=
+    hs2K.sqrt
+  set μm : ℕ → ℝ := fun i => ∑ j, v i j / √(K i) *
+    ((∫ η, G i j η ∂ρ i) - ∫ x, g x ∂(gaussianReal 0 1)) with hμm
+  have hμ : Tendsto μm atTop (𝓝 (y / √α * (∫ x, deriv g x ∂(gaussianReal 0 1)) * a)) := by
+    have := (tendsto_hebbianCommittee_signal_joint_readout hg h1 (hM 4 le_rfl) hα hK hr hP y v
+      hv).add (ha.const_mul (y / √α * ∫ x, deriv g x ∂(gaussianReal 0 1)))
+    rw [zero_add] at this
+    exact this.congr fun i => sub_add_cancel _ _
+  have hslutsky := hclt.continuous_comp_prodMk_tendsto (hsK.prodMk_nhds hμ)
+    (f := fun q : ℝ × ℝ × ℝ => q.2.1 * q.1 + q.2.2) (by fun_prop)
+  refine ⟨fun i => (by fun_prop : Measurable _).aemeasurable, hslutsky.aemeasurable_limit,
+    hslutsky.tendsto.congr' ?_⟩
+  filter_upwards [hs2top.eventually_gt_atTop 0, hK.eventually_ne_atTop 0] with i hi hKi
+  refine Subtype.ext (Measure.map_congr (ae_of_all _ fun ω => ?_))
+  simp only [integral_const_mul]
+  exact (sum_div_sqrt_mul_sub_eq hi (v i) (fun j => G i j (ω j))
+    (fun j => ∫ η, G i j η ∂ρ i)).symm
 
 /-- The number of positive signs among `n` independent Rademacher signs is binomial. -/
 private lemma hasLaw_card_pos_rademacher (n : ℕ) :
