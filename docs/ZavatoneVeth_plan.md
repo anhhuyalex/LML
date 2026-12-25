@@ -739,3 +739,19 @@ form now needs only an s-finite measure. Kept: the `ℝ≥0∞` form, which need
   (not covered by the rate, which needs `φ` bounded). A common law over an activation would serve both.
 * Done: (8.5) for a deep prior with a rate (`Renormalization/DeepReadoutPosterior`).
 * Done: unbounded `φ` (Lipschitz), from moment bounds on the kernel diagonals.
+
+## Duplicate and generalization pass after the deep readout, third order and Section 8.4
+
+* Done: two duplicates removed. The moment inequality `E|A| E A² ≤ E|A|³` is
+  `integral_mul_integral_le_integral_mul` (Chebyshev), and the Frobenius bound on the operator norm
+  is `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq` (Tau Ceti).
+* Searched, no duplicate: the square root perturbation bound (Tau Ceti and Mathlib have the scalar
+  Lipschitz bound, norms of square roots, and smooth families only).
+* To do (no caller): the third order expansion with integrability of `|A|³` and a one sided bound on
+  `A` instead of `|A| ≤ a`; its general order in terms of cumulants.
+* To do (no caller): `norm_pow_four_le_card_mul_sum` for rectangular matrices and any even power.
+* To do (no caller): `posSemidef_infiniteKernel` for any square integrable feature map of a Gaussian,
+  not only a Lipschitz activation applied coordinatewise.
+* Kept: the deep readout theorem is stated for `featureLaw`; its proof uses only the fourth moment
+  bound, and the general prior version already exists
+  (`abs_posteriorMean_sub_sub_covariance_le`).
