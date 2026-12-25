@@ -124,17 +124,6 @@ private lemma integral_chiSquared_mul_gaussian {n m : ℕ} (hn : 0 < n) {κ r : 
     field_simp
     linear_combination (-1 : ℝ) * (∫ s in Set.Ioi 0, I s) * hpow
 
-/-- The product of the centred Gaussian densities of variance `v` at `y`. -/
-private lemma prod_gaussianPDF_eq_ofReal {m : ℕ} {v : ℝ} (hv : 0 < v) (y : Fin m → ℝ) :
-    ∏ i, gaussianPDF 0 v.toNNReal (y i) = ENNReal.ofReal
-      ((√(2 * Real.pi * v))⁻¹ ^ m * Real.exp (-√(∑ i, y i ^ 2) ^ 2 / (2 * v))) := by
-  simp only [gaussianPDF]
-  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ => gaussianPDFReal_nonneg _ _ _]
-  simp only [gaussianPDFReal, Real.coe_toNNReal _ hv.le, sub_zero]
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    ← Real.exp_sum, Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg _), ← Finset.sum_div,
-    Finset.sum_neg_distrib]
-
 /-- The mixture density over the hidden layer is the Bessel density. -/
 private lemma lintegral_prod_gaussianPDF_eq_bessel {n m : ℕ} (hn : 0 < n) {κ : ℝ} (hκ : 0 < κ)
     {y : Fin m → ℝ} (hy : 0 < √(∑ i, y i ^ 2)) :
@@ -173,7 +162,8 @@ private lemma lintegral_prod_gaussianPDF_eq_bessel {n m : ℕ} (hn : 0 < n) {κ 
         refine setLIntegral_congr_fun measurableSet_Ioi fun w (hw : 0 < w) => ?_
         rw [Pi.mul_apply, hF]
         dsimp only
-        rw [prod_gaussianPDF_eq_ofReal (by positivity) y, chiSquaredPDF_eq_ofReal,
+        rw [prod_gaussianPDF_eq_ofReal (by positivity) y, Fintype.card_fin,
+          Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg (y i)), chiSquaredPDF_eq_ofReal,
           ENNReal.ofReal_mul (chiSquaredPDFReal_nonneg (by positivity) _)]
     _ = _ := by
         rw [← hval, ofReal_integral_eq_lintegral_ofReal hint]

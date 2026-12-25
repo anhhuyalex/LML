@@ -57,8 +57,12 @@ rate constant inside the exponent.
 Done: the Bessel-`K` density (2.11) (`DeepLinear/BesselDensity`), from Tau Ceti's Macdonald integral
 and the generic density of a Gaussian scale mixture.
 
-**Open in P1:** the density for more than one hidden layer is a Meijer `G`-function (2.14), which
-neither Mathlib nor Tau Ceti has; the scale mixture states the same law without it. The large-width
+Done: the Meijer `G` density (2.14) as the Mellin--Barnes integral that defines it
+(`map_eval_linear_eq_withDensity_mellinBarnes`), from the inversion theorem for any Gaussian scale
+mixture (`ScaleMixtureMellin`) and the complex chi-squared moments (`GammaComplexMoments`). Open:
+(2.13), the same form for the characteristic function. Kept: linear activation in the Meijer form
+(the ReLU prior is the mixture (2.16) over widths); a `G`-function definition has no second caller.
+The large-width
 correction (2.21) is done for the characteristic function, with an `O((Σ 1/n)²)` error uniform in
 depth (`exists_norm_charFun_map_eval_sub_le`). Open: the corresponding expansion of the density.
 
@@ -83,8 +87,12 @@ a sum of two differently scaled chi-squared variables and the components are not
 random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduct`). No replicas.
 
 **Open:**
-* Complex spectral argument and the density (3.5): needs the deterministic equivalent off the
-  negative axis, or a moment/Vitali argument from the real axis.
+* Done: the limiting eigenvalue distribution and its Stieltjes transform (3.4)/(3.5) at every
+  depth (`exists_measure_tendsto_eigenvalues_gaussianProduct`), from a continuity theorem on the
+  half line that needs the negative axis only (`StieltjesContinuityHalfLine`); weak convergence
+  gives the upper half plane by the existing continuity theorem. Open: that the limit law has a
+  density, and the polynomial equation (3.10) at complex `z` (needs analytic continuation of the
+  Stieltjes transform of the limit).
 * Structured factors (§3.2.3): the step theorem takes any population, so row and column
   correlations need only a product with deterministic square roots between the layers.
 * Extreme eigenvalues (§3.3): the thesis uses a spherical spin glass with replicas; not started.
@@ -154,7 +162,9 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
   `integral_normalizedGram_mul_normalizedGram_eval_linear`; (9.8) at the last hidden layer
   (`DeepLinear/KernelPosteriorLikelihood`, over `fderiv_regression_likelihood`). The hypothesis
   that `Cw^ℓ G` is positive semidefinite is kept (automatic for a nonempty family of widths).
-* (9.8) at earlier layers needs the joint law of two layers; (9.9) is not inserted.
+* Done: (9.9), corrected (`tendsto_mul_likelihood_dimensionality_sub`): the thesis drops the
+  kernel fluctuations, which are of the same order (blueprint remark).
+* (9.8), (9.9) at earlier layers need the joint law of two layers.
 
 ## Chapters 11-13 (linear Bayesian learning curves)
 
@@ -218,7 +228,10 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   `fderiv_fderiv_integral_comp_mul_comp_of_absolutelyContinuous`. The general theorem needs only a
   Lipschitz bound and derivatives at the two points.
 * Ricci scalar (16.15): done by the Appendix J.3 radial curvature (below). The finite width
-  closed formula (16.10) is not written out.
+  closed formula (16.10) is done: `det_sq_mul_coordinateScalarCurvature_shallowMetric`
+  (`Optimization/Renormalization/ShallowCurvature.lean`), from the general rank one formula
+  `scalarCurvatureOfJet_sum_vecMulVec` (`ForMathlib/Geometry/Manifold/RankOneSumCurvature.lean`).
+  The thesis prefactor `-3/n³` is wrong; it is `-1/n³`. Not done: the Riemann tensor at finite width.
 
 ## Duplicate and generalization pass after Appendix J.5.1 and D.3
 
@@ -316,7 +329,8 @@ To do (no caller yet):
   variable gives the spike and slab prior, the same for posteriors, and the drift in `u`. (I.93)
   misses `sign u` (blueprint `rem:zv:errorSpikeDrift`). Not done: convergence of the Langevin
   dynamics to its stationary density. Kept: a common rate and weight for all coordinates.
-* J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
+* J.2.3-J.2.4: the two dimensional Ricci formula (J.34) is done (with (16.10)), and its specialisation
+  (J.35) to three units (`…_shallowMetric_three`, prefactor `2/27` for the thesis's `2/9`),
   (J.97) is the existing `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`.
 
 ## Appendix J.3: the Gaussian evaluation (J.94)-(J.96) (done)
@@ -648,3 +662,37 @@ in the blueprint without separate declarations. (D.249)-(D.253) were already for
 * To do (no caller): `hasLaw_langevin` for a general initial law and as a Markov kernel, which would
   contain Tau Ceti's `invariant_ouKernel`; `map_randomFeatureRidgeError_eq` for rotation invariant
   (not only Gaussian) layers.
+
+## Duplicate and generalization pass after the circuit, (9.8), (9.9) (to do)
+
+* Done: `norm_likelihood_le` uses `Matrix.pow_card_le_det_add_smul_one` (now public);
+  `measurable_likelihood` uses `Matrix.measurable_nonsing_inv`. To do (no caller): one public
+  measurability lemma shared with `SampleMeanWeight`.
+* To do (no caller): the two forms of the likelihood (`det ^ (-n/2) exp (-tr (Yᵀ Γ⁻¹ Y) / 2σ²)`
+  in `GaussianProcessRegression`, `exp (n/2 (-log det - tr (Γ⁻¹ Q)))` in
+  `GaussianLikelihoodTaylor`) agree for `Q = Y Yᵀ / (n σ²)`; one definition-free bridge lemma
+  would let the Taylor bound serve both.
+* To do (no caller): `norm_dimensionality_le` is `⟪1, K⟫² / ‖K‖² ≤ ‖1‖²` for the Frobenius inner
+  product (`ParticipationRatio`); it is proved directly because `A → A → ℝ` carries the sup norm.
+* To do (no caller): the Hessian of `d` for a general reweighting with both kernel observables, and
+  (9.8), (9.9) with several readout layers.
+* Kept: `ForwardGFTrajectory.exists_tendsto_of_convex` is in proper spaces; in Hilbert spaces the
+  convergence is only weak (compare `TauCeti.tendsto_toWeakSpace_gradientDescent_of_convex`).
+
+## Duplicate and generalization pass after (2.14) and (3.5) (to do)
+
+From Octo, LeanExplore and grep:
+* Done: a private complex power of a product duplicated `TauCeti.ofReal_prod_cpow`; the eigenvalue
+  theorem no longer takes the Hermitian proof as a hypothesis.
+* To do: `resolventCM_mul_mem_closure` and the density of the resolvents in `C([0, 1])` are private;
+  make the density public if a second caller appears (Stieltjes inversion on the half line).
+* To do: state the limit law's transform through `TauCeti.stieltjesExtension`, which is holomorphic
+  off the negative axis; that gives (3.10) at complex `z` by the identity theorem.
+* To do (no caller): `exists_measure_tendsto_eigenvalues_gaussianProduct` asks `0 < n k 0` for
+  every `k`; eventual positivity suffices (compare the `comap` argument in `SpectralConvergence`).
+* To do (no caller): Marchenko-Pastur and ridge limits at negative arguments could use the half line
+  theorem in place of the upper half plane one.
+* Kept: the continuity theorem is for `[0, ∞)`; a half line `[a, ∞)` is a translation.
+* Kept: `scaleMixtureRadialDensity_eq_mellinInv` is for scalar variance; a matrix variance has no
+  Mellin form. (2.13) by the same method is open.
+

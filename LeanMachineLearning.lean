@@ -345,6 +345,7 @@ public import LeanMachineLearning.ForMathlib.Dynamics.SphereConsensus
 public import LeanMachineLearning.ForMathlib.Dynamics.SphereFlow
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.HessianCurvature
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RadialHessianCurvature
+public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RankOneSumCurvature
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
@@ -676,6 +677,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDist
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuityHalfLine
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegralUniform
@@ -782,6 +784,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComplexMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineCompositionInMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AlmostSureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPAdaptive
@@ -928,6 +931,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RegressionDecomposition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureMellin
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SignCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageFDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
@@ -1761,6 +1765,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LargeW
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LogNormalLimit
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MeijerDensity
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCovariance
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCumulants
@@ -1813,6 +1818,7 @@ public import LeanMachineLearning.Optimization.Renormalization.RGFlow.FourPointV
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Marginalization
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Metric
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Subleading
+public import LeanMachineLearning.Optimization.Renormalization.ShallowCurvature
 public import LeanMachineLearning.Optimization.Renormalization.SixPointCounting
 public import LeanMachineLearning.Optimization.Renormalization.Symmetry
 public import LeanMachineLearning.Optimization.SpikingNetwork

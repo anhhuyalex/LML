@@ -181,6 +181,66 @@ $\|g_1\|^2\sim\chi^2_n$. Substituting $\|g_1\|^2=2s$ gives
 which is the Macdonald integral.
 \end{proof}
 
+\begin{theorem}[The radial density of a scale mixture as a Mellin--Barnes integral]
+\label{thm:zv:scaleMixtureMellin}
+\uses{lem:zv:scaleMixtureDensity}
+\lean{ProbabilityTheory.mellin_scaleMixtureRadialDensity,
+ProbabilityTheory.scaleMixtureRadialDensity_eq_mellinInv,
+ProbabilityTheory.integrable_scaleMixtureKernel}
+\leanok
+\litsource{No source found at this generality}
+Let $V>0$ almost everywhere under a finite measure, $c\ge0$, $\sigma>0$ with
+$\mathbb E\,V^{\sigma-c}<\infty$, and $F(u)=\mathbb E\,(2\pi V)^{-c}e^{-u/2V}$. On
+$\operatorname{Re}s=\sigma$ the Mellin transform of $F$ is
+$\pi^{-c}2^{s-c}\Gamma(s)\,\mathbb E\,V^{s-c}$, and for every $u>0$ the function $F(u)$ is the
+inverse Mellin transform of this along $\operatorname{Re}s=\sigma$.
+\end{theorem}
+\begin{proof}
+\leanok
+Exchange the integrals and use the Gamma integral. Vertical integrability follows from the decay of
+$\Gamma$ on vertical lines, since $|\mathbb E V^{s-c}|\le\mathbb E V^{\sigma-c}$; apply Mellin
+inversion at the continuity points of $F$.
+\end{proof}
+
+\begin{lemma}[Complex moments of gamma and chi-squared laws]
+\label{lem:zv:gammaComplexMoments}
+\lean{ProbabilityTheory.integral_cpow_gammaMeasure,
+ProbabilityTheory.integral_cpow_sum_sq_pi_gaussianReal,
+ProbabilityTheory.ae_sum_sq_pos_pi_gaussianReal,
+ProbabilityTheory.prod_gaussianPDF_eq_ofReal}
+\leanok
+For $X$ gamma distributed with shape $a$ and rate $r$ and $\operatorname{Re}z>-a$,
+$\mathbb E X^z=r^{-z}\Gamma(a+z)/\Gamma(a)$. Hence for $g$ standard Gaussian in $\mathbb R^n$,
+$\mathbb E\|g\|^{2z}=2^z\Gamma(n/2+z)/\Gamma(n/2)$.
+\end{lemma}
+\begin{proof}
+\leanok
+The Gamma integral with a complex exponent.
+\end{proof}
+
+\begin{theorem}[The Meijer $G$ density of a deep linear prior, (2.14)]
+\label{thm:zv:meijer}
+\uses{thm:zv:homogeneous, thm:zv:scaleMixtureMellin, lem:zv:gammaComplexMoments}
+\lean{NeuralNetwork.DeepLinear.map_eval_linear_eq_withDensity_mellinBarnes}
+\leanok
+\litsource{Zavatone-Veth, (2.14), with the Meijer function written out as the integral (2.12)}
+Let a bias-free linear network have $d$ layers, hidden widths $n_1,\dots,n_{d-1}>0$, $m>0$ outputs
+and $\kappa=C_W^d\|x\|^2/(n_0\prod_\ell n_\ell)>0$, where $C_W$ is the weight variance times the
+fan-in. For $\sigma>0$ with $\sigma>(m-n_\ell)/2$ for all $\ell$, the output has density
+\[
+ \frac{(2^d\pi\kappa)^{-m/2}}{\prod_\ell\Gamma(n_\ell/2)}\;\frac1{2\pi i}
+ \int_{\sigma-i\infty}^{\sigma+i\infty}\Big(\frac{\|y\|^2}{2^d\kappa}\Big)^{-s}
+ \Gamma(s)\prod_{\ell=1}^{d-1}\Gamma\Big(\frac{n_\ell-m}2+s\Big)\,ds .
+\]
+The integral with $s$ replaced by $-s$ is $G^{d,0}_{0,d}$ with the parameters
+$0,(n_1-m)/2,\dots,(n_{d-1}-m)/2$.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:scaleMixtureMellin} with $c=m/2$ and $V=\kappa\prod_\ell\|g_\ell\|^2$, whose
+moments factorize into those of Lemma~\ref{lem:zv:gammaComplexMoments}.
+\end{proof}
+
 \begin{lemma}[The optimal exponent of a stretched exponential tail]
 \label{lem:zv:weibullExponent}
 \lean{Real.exists_forall_le_mul_exp_neg_rpow_iff}
@@ -450,6 +510,43 @@ Induction on $L$. For $L=0$, $K=I$. Adding a layer is
 Theorem~\ref{thm:zv:randomPopulation} with $B^\top$ the product of the previous layers, whose norm
 is bounded with high probability. If $m=m_{L-1}(\nu)$ with $\nu=\lambda/(1-c_Lm)$, then
 $\nu m=(1-m)\prod_{\ell<L}(1-c_\ell m)$, which is the equation at depth $L$.
+\end{proof}
+
+\begin{theorem}[Stieltjes continuity on the half line from the negative axis]
+\label{thm:zv:stieltjesHalfLine}
+\lean{MeasureTheory.exists_measure_of_tendsto_integral_inv_add,
+MeasureTheory.tendsto_integral_norm_integral_sub_of_inv_add}
+\leanok
+\litsource{No source found in this form}
+Let $\mu_k$ be random probability measures on $[0,\infty)$ with
+$\mathbb E\,\lvert\int(x+\lambda)^{-1}d\mu_k-g(\lambda)\rvert\to0$ for every $\lambda>0$.
+If $\lambda g(\lambda)\to1$ as $\lambda\to\infty$, then $g$ is the transform of a probability measure
+$\rho$ on $[0,\infty)$. If $g$ is the transform of such a $\rho$, then
+$\mathbb E\,\lvert\int f\,d\mu_k-\int f\,d\rho\rvert\to0$ for every bounded continuous $f$.
+\end{theorem}
+\begin{proof}
+\leanok
+In the coordinate $t=(1+x)^{-1}$ the functions $(x+\lambda)^{-1}$ and $1$ span a dense subspace of
+$C[0,1]$, by the partial fraction identity and the Stone--Weierstrass theorem. Existence follows by
+compactness of the probability measures on $[0,1]$; the condition on $\lambda g(\lambda)$ excludes
+mass at $t=0$.
+\end{proof}
+
+\begin{theorem}[The limiting spectrum of a product of Gaussian matrices, (3.4)--(3.5)]
+\label{thm:zv:wishartSpectrum}
+\uses{thm:zv:wishartProduct, thm:zv:stieltjesHalfLine}
+\lean{ProbabilityTheory.exists_measure_tendsto_eigenvalues_gaussianProduct}
+\leanok
+\litsource{R. M\"uller (2002); Zavatone-Veth, (3.4)--(3.5)}
+In the setting of Theorem~\ref{thm:zv:wishartProduct} there is a probability measure $\rho$ on
+$[0,\infty)$ with $\int(x+\lambda)^{-1}d\rho=(1-m(\lambda))/\lambda$ for $\lambda>0$, and the
+eigenvalue distribution of $K$ converges to $\rho$ weakly, in mean. It is not shown that $\rho$ has a
+density, which (3.5) presupposes.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:wishartProduct} gives the transforms of the eigenvalue distributions at $-\lambda$,
+and $m(\lambda)\le1/\lambda$. Apply Theorem~\ref{thm:zv:stieltjesHalfLine}.
 \end{proof}
 
 \paragraph{Comparison with the thesis.}
@@ -1046,8 +1143,8 @@ $\|e\|^2=p$ and $d(K)=\operatorname{tr}(K)^2/\operatorname{tr}(K^2)$ is the dime
 The first bound is (9.7) with $\delta=\lambda\langle\delta K\rangle$, and the second is (9.6), with
 the error of order $\lambda^2$ made explicit. The formulas (9.8)--(9.9) insert the perturbative mean
 kernel of Chapter 8; (9.8) at the last hidden layer is
-Theorem~\ref{thm:zv:likelihoodKernel}, and (9.9), which inserts it into the dimensionality, is not
-formalized. The covariances (9.11)--(9.13) are the sequential case of
+Theorem~\ref{thm:zv:likelihoodKernel}, and Theorem~\ref{thm:zv:likelihoodDimension} corrects (9.9)
+(see Remark~\ref{rem:zv:errorDimensionVariance}). The covariances (9.11)--(9.13) are the sequential case of
 Theorem~\ref{thm:zv:kernelCovarianceLimit}, and Theorem~\ref{thm:zv:deepLinearKernelMoments} gives
 them exactly at any width.
 
@@ -1070,6 +1167,46 @@ If $k$ is invertible then $kRk\to\sigma^{-2}YY^\top-o\,k$ as $c\to0$, which give
 The derivative of the marginal likelihood in the kernel is $w\operatorname{tr}(R\,\cdot)/2$, and the
 sequential covariance limit is $(\sum_{j<\ell}\alpha_j)(k_{ac}k_{bd}+k_{ad}k_{bc})$.
 \end{proof}
+
+\begin{theorem}[The mean dimensionality at large width; (9.9) corrected]
+\label{thm:zv:likelihoodDimension}
+\uses{thm:zv:likelihoodKernel, thm:zv:kernelObservableAllDepths}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_likelihood_dimensionality_sub,
+  fderiv_sq_div_bilin, fderiv_fderiv_sq_div_bilin_apply, contDiffAt_sq_div_bilin}
+\leanok
+In the setting of Theorem~\ref{thm:zv:likelihoodKernel} with $k\ne0$, let
+$d(K)=\operatorname{tr}(K)^2/\operatorname{tr}(K^2)$, $t=\operatorname{tr}k$,
+$q=\operatorname{tr}k^2$, $S=\sum_{j<\ell}\alpha_j$. Then $r(\langle d(K)\rangle-d(k))$ tends to
+\[
+  S\,d(k)\Bigl(\frac{2q}{t^2}-\frac{t^2}{q}-1-\frac{8\operatorname{tr}k^3}{tq}
+   +\frac{8\operatorname{tr}k^4}{q^2}
+   +2\Bigl(\frac{\operatorname{tr}(kRk)}t-\frac{\operatorname{tr}(k\,kRk)}q\Bigr)\Bigr).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:kernelObservableAllDepths, thm:zv:likelihoodKernel}
+The dimensionality is bounded on positive semidefinite matrices and smooth at $k$, so the second
+order expansion of a reweighted mean applies. Its Hessian term is computed from the second
+derivative of $\tau(x)^2/\beta(x,x)$, and its first derivative term is the derivative of $d$ along
+the shift $SkRk$ of the mean.
+\end{proof}
+
+\begin{remark}[(9.9) omits the kernel fluctuations: how serious, and the fix]
+\label{rem:zv:errorDimensionVariance}
+\textbf{Severity: significant.} The thesis applies (9.6),
+$\langle d(\mathbf K)\rangle=d(\langle\mathbf K\rangle)+O(\lambda^2)$, justified by
+$\langle\delta K\delta K\rangle=O(n^{-2})$. By its own (9.12) the covariance of the kernel is of
+order $n^{-1}$, so the second order term is of the same order as the mean shift. Hence (9.9) is the
+dimensionality of the mean kernel, not the mean dimensionality. For $\mathbf G_{xx}=I_p$ the thesis
+says that the correction vanishes; by Theorem~\ref{thm:zv:likelihoodDimension} with $k$
+proportional to $I_p$ the shift term vanishes for every target, but
+\[r(\langle d(K)\rangle-p)\to-S\,(p-1)(p+2)\ne0\qquad(p\ge2).\]
+\textbf{Fix:} state (9.9) for $d(\langle\mathbf K\rangle)$, or add
+$S\bigl(2q/t^2-t^2/q-1-8\operatorname{tr}k^3/(tq)+8\operatorname{tr}k^4/q^2\bigr)$ to the relative
+correction. Conclusions drawn from the shift term alone, such as invariance under adding a multiple
+of $\mathbf G_{xx}$ to $\mathbf G_{yy}$, are unaffected.
+\end{remark}
 
 The two limits are taken in this order, width first. (9.8) at earlier layers needs the joint law of
 two layers and is not formalized.
@@ -1989,9 +2126,10 @@ that metric is a Hessian metric.
 \label{rem:zv:errorCurvatureFactor}
 \textbf{Severity: quantitative only.} Curvature values, and any plot or numerical comparison of
 their size, are too large by the factor $3$. Signs, zeros, symmetry and the dependence on $x$ are
-unchanged, so the qualitative conclusions stand. The same factor appears in (16.15). The finite
-width formula (16.10) also has a prefactor $3$, but it was not rederived, so whether it is affected
-has not been checked.
+unchanged, so the qualitative conclusions stand. The same factor appears in (16.15), and in the
+finite width formula (16.10), whose prefactor should be $-1/n^3$
+(Theorem~\ref{thm:zv:shallowCurvature}); likewise (J.35)
+(Corollary~\ref{cor:zv:shallowCurvatureThree}).
 \textbf{Fix:} correct the sign of the quadratic Christoffel terms in (J.3) and multiply the derived
 formulas by $\tfrac13$.
 \end{remark}
@@ -1999,6 +2137,75 @@ formulas by $\tfrac13$.
 \begin{proof}
 \leanok
 Substitute in Theorem~\ref{thm:zv:radialCurvature}.
+\end{proof}
+
+\begin{theorem}[Curvature of a sum of rank one metrics]
+\label{thm:zv:rankOneCurvature}
+\uses{thm:zv:hessianCurvature}
+\lean{TauCeti.Manifold.scalarCurvatureOfJet_sum_vecMulVec,
+  TauCeti.Manifold.det_sq_mul_scalarCurvatureOfJet_sum_vecMulVec}
+\leanok
+\litsource{No source found at this generality}
+Let $g=\sum_ma_mw_mw_m^\top$ be a finite sum with $\partial_kg=\sum_mc_m(w_m)_k\,w_mw_m^\top$ and
+totally symmetric second derivatives, and put $P_{mn}=w_m^\top g^{-1}w_n$. Then in every dimension
+\[
+  R=\tfrac14\sum_{mn}c_mc_n\,P_{mn}\big(P_{mn}^2-P_{mm}P_{nn}\big).
+\]
+In two dimensions, with $\det g\neq0$ and $M_{mn}=w_{m1}w_{n2}-w_{m2}w_{n1}$,
+\[
+  (\det g)^2R=-\tfrac14\sum_{mnk}c_mc_na_k\,M_{mn}^2M_{mk}M_{nk}.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+In Theorem~\ref{thm:zv:hessianCurvature} one has $t=\sum_mc_mP_{mm}w_m$ and
+$g^{-1}(\partial_jg)g^{-1}=\sum_mc_m(w_m)_j(g^{-1}w_m)(g^{-1}w_m)^\top$. In two dimensions
+$\det g\,P_{mn}=\sum_ka_kM_{mk}M_{nk}$ and
+$\det g\,(P_{mm}P_{nn}-P_{mn}^2)=M_{mn}^2$.
+\end{proof}
+
+\begin{theorem}[Curvature of a shallow network with two inputs; (16.10), corrected]
+\label{thm:zv:shallowCurvature}
+\uses{thm:zv:rankOneCurvature}
+\lean{TauCeti.det_sq_mul_coordinateScalarCurvature_shallowMetric}
+\leanok
+Let $g_{ij}(x)=\tfrac1n\sum_{m\le n}\varphi'(z_m)^2w_{mi}w_{mj}$ with $z_m=w_m\cdot x+b_m$,
+$x\in\mathbb R^2$, and $\varphi'$ twice differentiable. Where $\det g\neq0$,
+\[
+  (\det g)^2R=-\frac1{n^3}\sum_{mnk}M_{mn}^2M_{mk}M_{nk}\,\varphi'(z_k)^2\,
+    \varphi'(z_m)\varphi''(z_m)\,\varphi'(z_n)\varphi''(z_n).
+\]
+\textbf{Correction.} (16.10) and (J.34) have the prefactor $-3/n^3$
+(Remark~\ref{rem:zv:errorCurvatureFactor}). The Lean statement allows any real number in place of
+$1/n$ and any finite set of units.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Apply Theorem~\ref{thm:zv:rankOneCurvature} with $a_m=\varphi'(z_m)^2/n$ and
+$c_m=2\varphi'(z_m)\varphi''(z_m)/n$.
+\end{proof}
+
+\begin{corollary}[Three units; (J.35), corrected]
+\label{cor:zv:shallowCurvatureThree}
+\uses{thm:zv:shallowCurvature}
+\lean{TauCeti.det_sq_mul_coordinateScalarCurvature_shallowMetric_three}
+\leanok
+For $n=3$, writing $\varphi'_m=\varphi'(z_m)$ and $\varphi''_m=\varphi''(z_m)$,
+\[
+  (\det g)^2R=\frac2{27}\,M_{12}M_{23}M_{31}\,\varphi'_1\varphi'_2\varphi'_3\,
+  \big(M_{12}\varphi'_3\varphi''_1\varphi''_2+M_{23}\varphi'_1\varphi''_2\varphi''_3
+    +M_{31}\varphi'_2\varphi''_1\varphi''_3\big).
+\]
+\textbf{Correction.} (J.35) has $\tfrac29$, the factor $3$ of
+Remark~\ref{rem:zv:errorCurvatureFactor}; the bracket agrees.
+\end{corollary}
+
+\begin{proof}
+\leanok
+Expand the sum of Theorem~\ref{thm:zv:shallowCurvature}; the terms with a repeated unit in $M$
+vanish.
 \end{proof}
 
 \begin{theorem}[Monotonicity of the monomial curvature; (J.138)--(J.140)]

@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 
 /-!
 # The participation ratio `⟪e, K⟫² / ‖K‖²` and its first order expansion
@@ -22,6 +26,9 @@ mean of the ratio differs from the ratio of the mean by at most the relative var
 
 * `abs_sq_inner_div_norm_sq_sub_le`: the expansion, with constant `48 ‖e‖²`.
 * `abs_integral_sq_inner_div_norm_sq_sub_le`: the mean of the ratio.
+* `fderiv_sq_div_bilin`, `fderiv_fderiv_sq_div_bilin_apply`: the first two derivatives of
+  `x ↦ τ x ^ 2 / β x x` for a linear form `τ` and a symmetric bilinear form `β`, which is
+  `tr(K)² / tr(K²)` also off the symmetric matrices.
 -/
 
 public section
@@ -168,3 +175,63 @@ theorem abs_integral_sq_inner_div_norm_sq_sub_le (e : E) {K : Ω → E} (hK : Me
       (hfi.sub (integrable_const _)) hLi, integral_sub hfi (integrable_const _), integral_const,
     probReal_univ, one_smul, hL0, sub_zero, integral_const_mul, Real.norm_eq_abs] at h
   exact h.trans_eq (by ring)
+
+section Derivatives
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (τ : F →L[ℝ] ℝ)
+  (β : F →L[ℝ] F →L[ℝ] ℝ)
+
+/-- `x ↦ τ x ^ 2 / β x x` is smooth where `β x x ≠ 0`. -/
+theorem contDiffAt_sq_div_bilin {x : F} (hx : β x x ≠ 0) {n : WithTop ℕ∞} :
+    ContDiffAt ℝ n (fun y => τ y ^ 2 / β y y) x :=
+  (τ.contDiff.contDiffAt.pow 2).div (β.contDiff.contDiffAt.clm_apply contDiffAt_id) hx
+
+private lemma hasFDerivAt_bilin_self (hβ : ∀ x y, β x y = β y x) (x : F) :
+    HasFDerivAt (fun y => β y y) ((2 : ℝ) • β x) x := by
+  refine (β.hasFDerivAt.clm_apply (hasFDerivAt_id x)).congr_fderiv ?_
+  ext h
+  simp [hβ h x, two_mul]
+
+/-- The derivative of `x ↦ τ x ^ 2 / β x x`. -/
+theorem fderiv_sq_div_bilin (hβ : ∀ x y, β x y = β y x) {x : F} (hx : β x x ≠ 0) :
+    fderiv ℝ (fun y => τ y ^ 2 / β y y) x
+      = (2 * τ x / β x x) • τ - (2 * τ x ^ 2 / β x x ^ 2) • β x := by
+  have hτ : HasFDerivAt (fun y => τ y) τ x := τ.hasFDerivAt
+  have h := (hτ.pow 2).fun_mul
+    (HasDerivAt.comp_hasFDerivAt (f := fun y => β y y) x (hasDerivAt_inv hx)
+      (hasFDerivAt_bilin_self β hβ x))
+  simp only [Function.comp_def, ← div_eq_mul_inv] at h
+  rw [h.fderiv]
+  ext v
+  simp
+  field_simp
+  ring
+
+/-- The second derivative of `x ↦ τ x ^ 2 / β x x`. -/
+theorem fderiv_fderiv_sq_div_bilin_apply (hβ : ∀ x y, β x y = β y x) {x : F} (hx : β x x ≠ 0)
+    (u v : F) :
+    fderiv ℝ (fderiv ℝ fun y => τ y ^ 2 / β y y) x u v
+      = 2 * τ u * τ v / β x x - 4 * τ x * β x u * τ v / β x x ^ 2
+        - 4 * τ x * τ u * β x v / β x x ^ 2 - 2 * τ x ^ 2 * β u v / β x x ^ 2
+        + 8 * τ x ^ 2 * β x u * β x v / β x x ^ 3 := by
+  have hD := hasFDerivAt_bilin_self β hβ x
+  have hev : ∀ᶠ y in nhds x, β y y ≠ 0 := hD.continuousAt.eventually_ne hx
+  have heq : fderiv ℝ (fun y => τ y ^ 2 / β y y) =ᶠ[nhds x]
+      fun y => (2 * τ y * (β y y)⁻¹) • τ - (2 * τ y ^ 2 * (β y y ^ 2)⁻¹) • β y :=
+    hev.mono fun y hy => by rw [fderiv_sq_div_bilin τ β hβ hy]; simp only [div_eq_mul_inv]
+  have hτ : HasFDerivAt (fun y => τ y) τ x := τ.hasFDerivAt
+  have hβx : HasFDerivAt (fun y => β y) β x := β.hasFDerivAt
+  have ha := (hτ.const_mul 2).fun_mul (HasDerivAt.comp_hasFDerivAt (f := fun y => β y y) x
+      (hasDerivAt_inv hx) hD)
+  have hb := ((hτ.pow 2).const_mul 2).fun_mul
+    (HasDerivAt.comp_hasFDerivAt (f := fun y => β y y ^ 2) x (hasDerivAt_inv (pow_ne_zero 2 hx))
+      (hD.pow 2))
+  have h := (ha.smul_const τ).sub (hb.fun_smul hβx)
+  simp only [Function.comp_def] at h
+  rw [heq.fderiv_eq, HasFDerivAt.fderiv (f := fun y => (2 * τ y * (β y y)⁻¹) • τ
+    - (2 * τ y ^ 2 * (β y y ^ 2)⁻¹) • β y) h]
+  simp
+  field_simp
+  ring
+
+end Derivatives
