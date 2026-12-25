@@ -2010,7 +2010,8 @@ Use Lemma~\ref{lem:zv:mulLogSubMul} with $b/2$.
 \begin{theorem}[Global stability of a primal-dual rate circuit]
 \label{thm:zv:primalDualCircuit}
 \uses{lem:zv:odeForwardCompact, lem:zv:barbalat, lem:zv:mulLogBarrier}
-\lean{PrimalDualCircuit.exists_solution, PrimalDualCircuit.exists_solution_tendsto}
+\lean{PrimalDualCircuit.exists_solution, PrimalDualCircuit.exists_solution_tendsto,
+  PrimalDualCircuit.exists_solution_stable}
 \leanok
 Consider, on a finite dimensional inner product space times $\mathbb R^I$,
 \[
@@ -2019,7 +2020,9 @@ Consider, on a finite dimensional inner product space times $\mathbb R^I$,
 with positive time constants, and suppose there is an equilibrium $(g_\star,u_\star)$ with
 $u_{\star i}\ge0$ and $c_i:=r_i+\langle a_i,g_\star\rangle>0$ (so $w_i=u_{\star i}c_i\ge0$). From every
 $g(0)$ and $u(0)>0$ there is a solution on $[0,\infty)$ with $u>0$; $u_i\to u_{\star i}$ for every $i$,
-and $\langle a_i,g\rangle\to\langle a_i,g_\star\rangle$ for every $i$ with $u_{\star i}>0$.
+and $\langle a_i,g\rangle\to\langle a_i,g_\star\rangle$ for every $i$ with $u_{\star i}>0$. The
+equilibrium is Lyapunov stable: for every $\varepsilon>0$ a solution with $u>0$ starting close
+enough to $(g_\star,u_\star)$ stays within $\varepsilon$ of it.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -2039,6 +2042,9 @@ positive; this gives global existence by Lemma~\ref{lem:zv:odeForwardCompact}. T
 integrable and $u_i$ is bounded and Lipschitz, so $u_i\to u_{\star i}$ by
 Lemma~\ref{lem:zv:barbalat}. If $u_{\star i}>0$ then $\dot u_i\to0$, again by that lemma, so
 $u_i(r_i+\langle a_i,g\rangle)\to w_i$.
+For stability, $V$ is continuous at the equilibrium, vanishes there and is positive at every other
+point of its compact sublevel set $\{V\le1\}$, hence is bounded below outside the
+$\varepsilon$-ball; it does not increase along the solution.
 \end{proof}
 
 \litsource{No source found for this circuit; the Lyapunov function is the Volterra--Lyapunov

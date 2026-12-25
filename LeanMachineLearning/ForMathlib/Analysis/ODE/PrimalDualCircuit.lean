@@ -27,9 +27,9 @@ auxiliary rates `u i > 0`, each computing the ratio of a target `w i ≥ 0` to t
 At an equilibrium `(g⋆, u⋆)` the function
 `τ₀ / 2 ‖g - g⋆‖² + ∑ i, τ i (u i - u⋆ i - u⋆ i log (u i / u⋆ i))` is a Lyapunov function with
 derivative `-∑ i, c i (u i - u⋆ i)² / u i`, where `c i = r i + ⟪a i, g⋆⟫ > 0`. Hence the circuit is
-globally stable: it exists for all time, every `u i` converges to `u⋆ i`, and `⟪a i, g⟫` converges
-to
-`⟪a i, g⋆⟫` when the target `w i` is positive. Targets may vanish.
+globally asymptotically stable: it exists for all time, every `u i` converges to `u⋆ i`,
+`⟪a i, g⟫` converges to `⟪a i, g⋆⟫` when the target `w i` is positive, and solutions starting near
+the equilibrium stay near it. Targets may vanish.
 
 This covers the circuits for maximum a posteriori inference under a Poisson likelihood of
 J. A. Zavatone-Veth, P. Masset, W. L. Tong, J. D. Zak, V. N. Murthy and C. Pehlevan (2023),
@@ -42,6 +42,7 @@ analyzed.
   Lyapunov function.
 * `PrimalDualCircuit.exists_solution_tendsto`: global stability, convergence of the rates and of
   the affine forms.
+* `PrimalDualCircuit.exists_solution_stable`: Lyapunov stability of the equilibrium.
 -/
 
 public section
@@ -389,6 +390,85 @@ private lemma tendsto_affine {a : ι → E} {b gs : E} {r w us τ R : ι → ℝ
     filter_upwards [hlim.eventually (eventually_gt_nhds hus)] with t ht
     rw [Pi.div_apply, mul_div_cancel_left₀ _ ht.ne']
   simpa using h.sub_const (r i)
+
+omit [InnerProductSpace ℝ E] in
+/-- The Lyapunov function of the circuit vanishes only at the equilibrium: on nonnegative rates
+which are positive where the equilibrium rate is, it is positive elsewhere. -/
+private lemma lyapunov_pos_of_ne {gs : E} {us τ : ι → ℝ} {τ₀ : ℝ} (hτ₀ : 0 < τ₀)
+    (hτ : ∀ i, 0 < τ i) (hus : ∀ i, 0 ≤ us i) {p : E × (ι → ℝ)} (h0 : ∀ i, 0 ≤ p.2 i)
+    (hpos : ∀ i, us i ≠ 0 → 0 < p.2 i) (hne : p ≠ (gs, us)) :
+    0 < τ₀ / 2 * ‖p.1 - gs‖ ^ 2
+      + ∑ i, τ i * (p.2 i - us i - us i * (log (p.2 i) - log (us i))) := by
+  have hterm : ∀ i, 0 ≤ p.2 i - us i - us i * (log (p.2 i) - log (us i)) ∧
+      (p.2 i ≠ us i → 0 < p.2 i - us i - us i * (log (p.2 i) - log (us i))) := fun i => by
+    rcases (hus i).eq_or_lt with hi | hi
+    · rw [← hi]
+      simp only [sub_zero, zero_mul]
+      exact ⟨h0 i, fun h => (h0 i).lt_of_ne' h⟩
+    have hp := hpos i hi.ne'
+    have hq : us i * (p.2 i / us i - 1) = p.2 i - us i := by
+      rw [mul_sub, mul_div_cancel₀ _ hi.ne', mul_one]
+    have hlog : log (p.2 i) - log (us i) = log (p.2 i / us i) := (log_div hp.ne' hi.ne').symm
+    rw [hlog]
+    refine ⟨?_, fun h => ?_⟩
+    · nlinarith [mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (div_pos hp hi)) hi.le]
+    · nlinarith [mul_lt_mul_of_pos_left (log_lt_sub_one_of_pos (div_pos hp hi)
+        fun h1 => h ((div_eq_one_iff_eq hi.ne').1 h1)) hi]
+  have hsum : 0 ≤ ∑ i, τ i * (p.2 i - us i - us i * (log (p.2 i) - log (us i))) :=
+    Finset.sum_nonneg fun i _ => mul_nonneg (hτ i).le (hterm i).1
+  rcases eq_or_ne p.1 gs with h1 | h1
+  swap
+  · exact add_pos_of_pos_of_nonneg (mul_pos (half_pos hτ₀)
+      (pow_pos (norm_pos_iff.2 (sub_ne_zero.2 h1)) 2)) hsum
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 fun h2 : p.2 = us => hne (Prod.ext h1 h2)
+  refine add_pos_of_nonneg_of_pos (by positivity) (Finset.sum_pos'
+    (fun j _ => mul_nonneg (hτ j).le (hterm j).1) ⟨i, Finset.mem_univ i, ?_⟩)
+  exact mul_pos (hτ i) ((hterm i).2 hi)
+
+/-- **Lyapunov stability of the circuit.** From every state with positive rates close enough to the
+equilibrium there is a solution on `[0, ∞)`, with positive rates, which stays close to it. -/
+theorem exists_solution_stable [FiniteDimensional ℝ E] {a : ι → E} {b gs : E}
+    {r w us τ : ι → ℝ} {τ₀ : ℝ} (hτ₀ : 0 < τ₀) (hτ : ∀ i, 0 < τ i)
+    (hc : ∀ i, 0 < r i + ⟪a i, gs⟫) (hus : ∀ i, 0 ≤ us i)
+    (heq : ∀ i, us i * (r i + ⟪a i, gs⟫) = w i) (hbal : ∑ i, us i • a i = b) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ δ > 0, ∀ (g₀ : E) (u₀ : ι → ℝ), (∀ i, 0 < u₀ i) → dist (g₀, u₀) (gs, us) < δ →
+      ∃ (g : ℝ → E) (u : ℝ → ι → ℝ), g 0 = g₀ ∧ u 0 = u₀ ∧ ∀ t, 0 ≤ t → (∀ i, 0 < u t i) ∧
+        HasDerivAt g (τ₀⁻¹ • (∑ i, u t i • a i - b)) t ∧
+        (∀ i, HasDerivAt (fun s => u s i)
+          ((τ i)⁻¹ * (w i - u t i * (r i + ⟪a i, g t⟫))) t) ∧
+        dist (g t, u t) (gs, us) < ε := by
+  set V : E × (ι → ℝ) → ℝ := fun p => τ₀ / 2 * ‖p.1 - gs‖ ^ 2
+    + ∑ i, τ i * (p.2 i - us i - us i * (log (p.2 i) - log (us i))) with hV
+  set D : Set (E × (ι → ℝ)) := {p | ∀ i, us i ≠ 0 → 0 < p.2 i} with hD
+  have hVc : ContinuousOn V D := by
+    refine (by fun_prop : Continuous fun p : E × (ι → ℝ) =>
+      τ₀ / 2 * ‖p.1 - gs‖ ^ 2).continuousOn.add
+      (continuousOn_finsetSum _ fun i _ => continuousOn_const.mul ?_)
+    have hc2 : ContinuousOn (fun p : E × (ι → ℝ) => p.2 i) D := by fun_prop
+    refine (hc2.sub continuousOn_const).sub ?_
+    rcases eq_or_ne (us i) 0 with h | h
+    · simp only [h, zero_mul]
+      exact continuousOn_const
+    exact continuousOn_const.mul ((hc2.log fun p hp => (hp i h).ne').sub continuousOn_const)
+  set K := {p : E × (ι → ℝ) | (∀ i, 0 ≤ p.2 i) ∧ (∀ i, us i ≠ 0 → 0 < p.2 i) ∧ V p ≤ 1} with hK
+  have hKc : IsCompact (K \ Metric.ball (gs, us) ε) :=
+    (isCompact_sublevel hτ₀ hτ hus 1).diff Metric.isOpen_ball
+  obtain ⟨m, hm0, hm⟩ := hKc.exists_forall_le' (a := 0) (hVc.mono fun p hp => hp.1.2.1)
+    fun p hp => lyapunov_pos_of_ne hτ₀ hτ hus hp.1.1 hp.1.2.1 fun h =>
+      hp.2 (h ▸ Metric.mem_ball_self hε)
+  have hV0 : V (gs, us) = 0 := by simp [hV]
+  have hVat : ContinuousAt V (gs, us) := hVc.continuousAt
+    ((isOpen_setOf_pos_of_ne us).mem_nhds fun i hi => (hus i).lt_of_ne' hi)
+  obtain ⟨δ, hδ, hVδ⟩ := Metric.eventually_nhds_iff.1
+    (hVat.eventually (gt_mem_nhds (by rw [hV0]; exact lt_min hm0 one_pos)))
+  refine ⟨δ, hδ, fun g₀ u₀ hu₀ hd => ?_⟩
+  obtain ⟨g, u, hg0, hu0, h⟩ := exists_solution hτ₀ hτ hc hus heq hbal g₀ hu₀
+  refine ⟨g, u, hg0, hu0, fun t ht => ⟨(h t ht).1, (h t ht).2.1, (h t ht).2.2.1, ?_⟩⟩
+  have hlt : V (g t, u t) < min m 1 := (h t ht).2.2.2.trans_lt (hVδ hd)
+  by_contra hfar
+  exact (lt_min_iff.1 hlt).1.not_ge (hm _ ⟨⟨fun i => ((h t ht).1 i).le,
+    fun i _ => (h t ht).1 i, (lt_min_iff.1 hlt).2.le⟩, hfar⟩)
 
 /-- **Global stability of the circuit.** If it has an equilibrium with nonnegative rates at which
 the
