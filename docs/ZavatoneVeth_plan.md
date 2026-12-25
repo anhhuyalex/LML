@@ -265,7 +265,8 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   closed formula (16.10) is done: `det_sq_mul_coordinateScalarCurvature_shallowMetric`
   (`Optimization/Renormalization/ShallowCurvature.lean`), from the general rank one formula
   `scalarCurvatureOfJet_sum_vecMulVec` (`ForMathlib/Geometry/Manifold/RankOneSumCurvature.lean`).
-  The thesis prefactor `-3/n³` is wrong; it is `-1/n³`. Not done: the Riemann tensor at finite width.
+  The thesis prefactor `-3/n³` is wrong; it is `-1/n³`. The Riemann tensor at finite width is
+  `riemannOfJet_sum_vecMulVec`.
 
 ## Duplicate and generalization pass after Appendix J.5.1 and D.3
 
@@ -776,3 +777,18 @@ form now needs only an s-finite measure. Kept: the `ℝ≥0∞` form, which need
 * Kept: the deep readout theorem is stated for `featureLaw`; its proof uses only the fourth moment
   bound, and the general prior version already exists
   (`abs_posteriorMean_sub_sub_covariance_le`).
+
+## Duplicate and generalization pass after (J.174) at zero target, (G.179) and the Riemann tensor
+
+Octo, LeanExplore and grep.
+* Done: the private Cauchy-Schwarz lemma for rare events duplicated
+  `integral_mul_le_mul_integral_add_sqrt_sqrt_mul`; removed. The squared Gaussian small ball bound
+  moved to `Distributions/Gaussian/SquareSmallBall.lean`.
+* To do: `lintegral_ofReal_comp_mean_pi_le` uses only that the laws of subfamilies are equal, so it
+  holds for exchangeable families (Tau Ceti `ExchangeableFamily.isRelativeCondExp_sampleMean` and
+  conditional Jensen would give it); no caller.
+* To do: the expansion at zero target takes a real observable; a Hilbert space valued one should
+  work with the same proof.
+* To do: the squared norm of a `d` dimensional Gaussian has small ball exponent `d / 2`.
+* To do (not ours): `NTK.gaussianReal_Icc_bound` duplicates Tau Ceti `gaussianReal_Icc_neg_le`.
+* To do: derive `scalarCurvatureOfJet_sum_vecMulVec` by contracting `riemannOfJet_sum_vecMulVec`.

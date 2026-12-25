@@ -2724,6 +2724,23 @@ formulas by $\tfrac13$.
 Substitute in Theorem~\ref{thm:zv:radialCurvature}.
 \end{proof}
 
+\begin{theorem}[The Riemann tensor at finite width]
+\label{thm:zv:rankOneRiemann}
+\uses{thm:zv:hessianCurvature}
+\lean{TauCeti.Manifold.riemannOfJet_sum_vecMulVec}
+\leanok
+\litsource{No source found at this generality; the thesis (Appendix J.2) gives the shallow network
+case with the prefactor discussed in Remark~\ref{rem:zv:errorCurvatureFactor}}
+Let $g$ be a metric with $\partial_kg=\sum_mc_m(w_m)_k\,w_mw_m^\top$ and totally symmetric second
+derivatives, for instance $g=\sum_ma_mw_mw_m^\top$, and let $P_{mn}=w_m^\top g^{-1}w_n$. Then
+\[R_{ijk}{}^{l}=-\tfrac14\sum_{mn}c_mc_n\,P_{mn}\,(g^{-1}w_m)_l\,(w_n)_k
+  \big((w_m)_i(w_n)_j-(w_m)_j(w_n)_i\big).\]
+\end{theorem}
+\begin{proof}
+\leanok
+Insert $\partial_kg$ into the formula of Theorem~\ref{thm:zv:hessianCurvature}.
+\end{proof}
+
 \begin{theorem}[Curvature of a sum of rank one metrics]
 \label{thm:zv:rankOneCurvature}
 \uses{thm:zv:hessianCurvature}
