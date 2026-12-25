@@ -188,6 +188,8 @@ Done: the matrix measurability lemmas moved from `NTK` to
 composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multiplication map.
 
 **Open:**
+* (12.25) at `L = 1` is rigorous from the double descent theorems (blueprint
+  `thm:zv:unstructuredCurves`). Depth `L ≥ 2` and structured covariances are open.
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
   `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
   probability for products of Wishart matrices (see the Chapter 3 section above).

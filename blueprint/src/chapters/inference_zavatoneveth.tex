@@ -1120,7 +1120,8 @@ $S'^\top S'=\tilde\Sigma_0$. With $U_l=\Gamma_l^{1/2}Z_l\Sigma_l^{1/2}$,
 Lemma~\ref{lem:zv:chainRegroup} gives
 \[U_1\cdots U_L=\Gamma_1^{1/2}(Z_1A_1)\cdots(Z_LA_L)\,\Gamma_{L+1}^{-1/2},\]
 so $\Psi$ is the normalized product of the layers, over widths that may vary.
-Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized.
+Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized in general; see
+Theorem~\ref{thm:zv:unstructuredCurves} for a rigorous special case.
 
 \begin{lemma}[Spectrum inequalities behind Lemmas 12.4.1 and 12.4.2]
 \label{lem:zv:spectrumInequalities}
@@ -1144,7 +1145,38 @@ $r^2<r$ for $r\in(0,1)$ and $(\mathbb Er)^2\le\mathbb Er^2$.
 Both are obtained by inserting Lemma~\ref{lem:zv:spectrumInequalities} into the replica formula
 (12.23): $(1-\mu_\ell)/\mu_\ell\ge1/(\alpha_\ell-1)$ gives (12.29) when $\psi$ is nonnegative, and
 $\kappa_0\le(\alpha_0-1)\mathbb E\tilde\sigma_0$ gives (12.30). The inequalities about the spectrum
-are formalized; the formula (12.23) is not.
+are formalized; the formula (12.23) is not, apart from the unstructured case of
+Theorem~\ref{thm:zv:unstructuredCurves}.
+
+\begin{theorem}[Unstructured learning curves at depth one; Corollary 12.3.2, (12.25)]
+\label{thm:zv:unstructuredCurves}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_featureRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_sampleRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_ambientRisk_deviation}
+\leanok
+\uses{thm:dd:regimeRisks}
+\litsource{Rigorous at one hidden layer for Gaussian data and features; the thesis obtains (12.25)
+from the replica formula (12.23).}
+Take $L=1$ and identity covariances, with $p$ samples, data dimension $n_0$, hidden width $n_1$,
+$\alpha_0=n_0/p$, $\alpha_1=n_1/p$ in the limit, $\|w_*\|^2=n_0$ and noise variance $\eta^2$. The
+risk of the ridgeless estimator converges in probability to
+\[
+ \Bigl(1-\frac1{\alpha_0}\Bigr)\frac{\alpha_1}{\alpha_1-1}
+   +\eta^2\Bigl(\frac1{\alpha_0-1}+\frac1{\alpha_1-1}\Bigr)\quad(\alpha_0,\alpha_1>1),
+\]
+\[
+ \frac{1-\alpha_1/\alpha_0}{1-\alpha_1}+\frac{\alpha_1}{1-\alpha_1}\eta^2
+   \quad(\alpha_1<1,\ \alpha_1<\alpha_0),\qquad
+ \frac{\alpha_0}{1-\alpha_0}\eta^2\quad(\alpha_0<1,\ \alpha_0<\alpha_1),
+\]
+the three branches of (12.25).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:dd:regimeRisks}
+In the double descent theorems put $\gamma=\alpha_0$, $\delta=\alpha_1$, $\theta=w_*/\sqrt{n_0}$,
+so that $\|\theta\|^2=1$. The dimension inequalities they assume hold eventually in each regime.
+\end{proof}
 
 \section{Kernels of common activation functions (Appendix C.6)}
 
