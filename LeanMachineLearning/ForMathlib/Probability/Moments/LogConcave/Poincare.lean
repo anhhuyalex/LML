@@ -125,9 +125,9 @@ private theorem integral_exp_mul_integral_exp_le_one_of_midpoint_gap
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     {U V : E → ℝ} (hUm : AEMeasurable U (μ₀.restrict C)) (hVm : AEMeasurable V (μ₀.restrict C))
     (hUV : ∀ x ∈ C, ∀ y ∈ C, U x + V y ≤ κ / 2 * ‖x - y‖ ^ 2) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    (∫ x, Real.exp (U x) ∂G) * (∫ y, Real.exp (V y) ∂G) ≤ 1 := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
+    (∫ x, Real.exp (U x) ∂((μ₀.restrict C).tilted fun x => -H x)) *
+      (∫ y, Real.exp (V y) ∂((μ₀.restrict C).tilted fun x => -H x)) ≤ 1 := by
+  set G := (μ₀.restrict C).tilted fun x => -H x
   let Z := ∫ x in C, Real.exp (-H x) ∂μ₀
   have : NeZero (μ₀.restrict C) := ⟨mt Measure.restrict_eq_zero.1 hC0⟩
   have hZpos : 0 < Z := integral_exp_pos hZ
@@ -147,8 +147,10 @@ private theorem integral_exp_mul_integral_exp_le_one_of_midpoint_gap
     rw [← ofReal_integral_eq_lintegral_ofReal hZ (ae_of_all _ fun x => (Real.exp_pos _).le),
       ← ENNReal.ofReal_mul (inv_nonneg.2 hZpos.le), inv_mul_cancel₀ hZpos.ne',
       ENNReal.ofReal_one]
-  have hi := mul_le_mul_right h2 (z ^ 2)
-  rw [← mul_pow, hnorm, one_pow, pow_two, mul_mul_mul_comm, ← hz U, ← hz V] at hi
+  have hi : (∫⁻ x, ENNReal.ofReal (Real.exp (U x)) ∂G) *
+      (∫⁻ x, ENNReal.ofReal (Real.exp (V x)) ∂G) ≤ 1 := by
+    rw [hz U, hz V, mul_mul_mul_comm, ← pow_two]
+    exact (mul_le_mul_right h2 (z ^ 2)).trans_eq (by rw [← mul_pow, hnorm, one_pow])
   have hG : G ≪ μ₀.restrict C := tilted_absolutelyContinuous _ _
   have hi' := ENNReal.toReal_mono ENNReal.one_ne_top hi
   rwa [ENNReal.toReal_mul, ENNReal.toReal_one,
@@ -197,9 +199,9 @@ private theorem variance_le_integral_descentSup_sq
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {g : E → ℝ} (hg : LipschitzWith A g)
     {B : ℝ} (hB : ∀ᵐ x ∂(μ₀.restrict C).tilted (fun x => -H x), ‖g x‖ ≤ B) {r : ℝ} (hr : 0 < r) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    Var[g; G] ≤ (2 * κ)⁻¹ * ∫ x, descentSup(E, g, x, r) ^ 2 ∂G := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
+    Var[g; (μ₀.restrict C).tilted fun x => -H x] ≤
+      (2 * κ)⁻¹ * ∫ x, descentSup(E, g, x, r) ^ 2 ∂((μ₀.restrict C).tilted fun x => -H x) := by
+  set G := (μ₀.restrict C).tilted fun x => -H x
   let k : E → ℝ := fun x => descentSup(E, g, x, r) ^ 2 / (2 * κ)
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
   have hkm : Measurable k := ((hg.measurable_iSup_max_sub_div_norm r).pow_const 2).div_const _
@@ -235,7 +237,6 @@ private theorem variance_le_integral_descentSup_sq
     have ht := (hc.continuousAt.continuousWithinAt (x := (0 : ℝ)) (s := Ioi 0)).tendsto
     simpa only [mul_zero, zero_mul, Real.exp_zero, one_mul] using ht
   have h := ge_of_tendsto hlim hevent'
-  change Var[g; G] ≤ _
   simp only [k, div_eq_mul_inv, integral_mul_const] at h
   rwa [mul_comm] at h
 
@@ -250,10 +251,10 @@ theorem variance_le_integral_limsup_sq_of_midpoint_gap
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {g : E → ℝ} (hg : LipschitzWith A g)
     {B : ℝ} (hB : ∀ᵐ x ∂(μ₀.restrict C).tilted (fun x => -H x), ‖g x‖ ≤ B) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    Integrable (fun x => slope(g, x) ^ 2) G ∧
-      Var[g; G] ≤ (2 * κ)⁻¹ * ∫ x, slope(g, x) ^ 2 ∂G := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
+    Integrable (fun x => slope(g, x) ^ 2) ((μ₀.restrict C).tilted fun x => -H x) ∧
+      Var[g; (μ₀.restrict C).tilted fun x => -H x] ≤
+        (2 * κ)⁻¹ * ∫ x, slope(g, x) ^ 2 ∂((μ₀.restrict C).tilted fun x => -H x) := by
+  set G := (μ₀.restrict C).tilted fun x => -H x
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
   have hm (n : ℕ) : Measurable (fun x => descentSup(E, g, x, radius(n)) ^ 2) :=
     (hg.measurable_iSup_max_sub_div_norm _).pow_const 2

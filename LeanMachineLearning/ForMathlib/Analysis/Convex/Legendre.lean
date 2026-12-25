@@ -183,19 +183,6 @@ theorem convexOn_ciSup {ι : Type*} [Nonempty ι] {E : Type*} [AddCommGroup E] [
         · exact le_ciSup (hbdd x hx) i
         · exact le_ciSup (hbdd y hy) i
 
-private theorem sSup_sub_legendre_eq_iSup {s : Set E} {f : E → ℝ} :
-    let A := { l : E →L[ℝ] ℝ | BddAbove ((fun y => l y - f y) '' s) }
-    (fun x : E => sSup ((fun l : E →L[ℝ] ℝ => l x - sSup ((fun y => l y - f y) '' s)) '' A)) =
-      fun x : E => ⨆ l : A, (l.val x - sSup ((fun y => l.val y - f y) '' s)) := by
-  intro A
-  ext x
-  rw [← sSup_range]
-  congr 1
-  ext r
-  constructor
-  · rintro ⟨l, hl, rfl⟩; exact ⟨⟨l, hl⟩, rfl⟩
-  · rintro ⟨⟨l, hl⟩, rfl⟩; exact ⟨l, hl, rfl⟩
-
 /-- The biconjugate is convex on `s` whenever `f` admits a continuous affine minorant on `s` and
 `s` is convex. -/
 theorem convexOn_sSup_sub_legendre {s : Set E} (hs : Convex ℝ s) {f : E → ℝ}
@@ -208,7 +195,7 @@ theorem convexOn_sSup_sub_legendre {s : Set E} (hs : Convex ℝ s) {f : E → �
   obtain ⟨l₀, c₀, hl₀⟩ := hminor
   let A := { l : E →L[ℝ] ℝ | BddAbove ((fun y => l y - f y) '' s) }
   have hneA : Nonempty A := ⟨⟨l₀, (le_sub_sSup_sub_image_of_affine_le hne hl₀).1⟩⟩
-  rw [sSup_sub_legendre_eq_iSup]
+  simp only [sSup_image' (s := {l : E →L[ℝ] ℝ | BddAbove ((fun y => l y - f y) '' s)})]
   refine convexOn_ciSup (fun l => ?_) (fun x hx => ?_)
   · have hl_aff : ConvexOn ℝ Set.univ
         (fun x : E => l.val x - sSup ((fun y => l.val y - f y) '' s)) :=
@@ -231,7 +218,7 @@ theorem lowerSemicontinuousOn_sSup_sub_legendre {s : Set E} {f : E → ℝ}
     exact False.elim hx
   obtain ⟨l₀, c₀, hl₀⟩ := hminor
   let A := { l : E →L[ℝ] ℝ | BddAbove ((fun y => l y - f y) '' s) }
-  rw [sSup_sub_legendre_eq_iSup]
+  simp only [sSup_image' (s := {l : E →L[ℝ] ℝ | BddAbove ((fun y => l y - f y) '' s)})]
   refine lowerSemicontinuousOn_ciSup (fun x hx => ?_) fun l => ?_
   · refine ⟨f x, ?_⟩
     rintro _ ⟨l, rfl⟩
@@ -266,8 +253,7 @@ theorem sSup_sub_legendre_eq_of_isMaxOn {s : Set E} {f : E → ℝ} {l : E →L[
       { l' : E →L[ℝ] ℝ | BddAbove ((fun y => l' y - f y) '' s) }) = f x := by
   refine sSup_sub_legendre_eq_of_hasSubgradientWithinAt (l := l) hx
     (hasSubgradientWithinAt_iff_le.2 fun y hy => ?_)
-  have h1 := hmax hy
-  change l y - f y ≤ l x - f x at h1
+  have h1 := isMaxOn_iff.1 hmax y hy
   rw [map_sub]
   linarith
 
@@ -374,11 +360,14 @@ bounded below on bounded `s` (specifically `∀ h, BddAbove ((fun y => h * y - f
 `f` on `s`, and dominates every convex lower semicontinuous minorant of `f` on `s`. -/
 theorem convex_envelope_real_spec {s : Set ℝ} (hsc : IsClosed s) (hsconv : Convex ℝ s) {f : ℝ → ℝ}
     (hbdd : ∀ h : ℝ, BddAbove ((fun y : ℝ => h * y - f y) '' s)) :
-    let env := fun x : ℝ =>
-      sSup (Set.range fun h : ℝ => h * x - sSup ((fun y : ℝ => h * y - f y) '' s))
-    ConvexOn ℝ s env ∧ LowerSemicontinuousOn env s ∧ (∀ x ∈ s, env x ≤ f x) ∧
-      (∀ g : ℝ → ℝ, ConvexOn ℝ s g → LowerSemicontinuousOn g s → (∀ y ∈ s, g y ≤ f y) →
-        ∀ x ∈ s, g x ≤ env x) := by
+    ConvexOn ℝ s (fun x : ℝ =>
+        sSup (Set.range fun h : ℝ => h * x - sSup ((fun y : ℝ => h * y - f y) '' s))) ∧
+      LowerSemicontinuousOn (fun x : ℝ =>
+        sSup (Set.range fun h : ℝ => h * x - sSup ((fun y : ℝ => h * y - f y) '' s))) s ∧
+      (∀ x ∈ s,
+        sSup (Set.range fun h : ℝ => h * x - sSup ((fun y : ℝ => h * y - f y) '' s)) ≤ f x) ∧
+      ∀ g : ℝ → ℝ, ConvexOn ℝ s g → LowerSemicontinuousOn g s → (∀ y ∈ s, g y ≤ f y) → ∀ x ∈ s,
+        g x ≤ sSup (Set.range fun h : ℝ => h * x - sSup ((fun y : ℝ => h * y - f y) '' s)) := by
   -- Boundedness at the slope `0` is a lower bound for `f`.
   obtain ⟨c₀, hc₀⟩ := hbdd 0
   have hmin : ∃ (l₀ : ℝ →L[ℝ] ℝ) (c : ℝ), ∀ y ∈ s, l₀ y + c ≤ f y := by
@@ -395,11 +384,9 @@ theorem convex_envelope_real_spec {s : Set ℝ} (hsc : IsClosed s) (hsconv : Con
   have h2 := lowerSemicontinuousOn_sSup_sub_legendre hmin
   rw [← heq] at h1 h2
   refine ⟨h1, h2, fun x hx => ?_, fun g hg_conv hg_lsc hle x hx => ?_⟩
-  · dsimp only
-    rw [congrFun heq x]
+  · rw [congrFun heq x]
     exact sSup_sub_legendre_le hx hmin
-  · dsimp only
-    rw [congrFun heq x]
+  · rw [congrFun heq x]
     exact le_sSup_sub_legendre_of_convexOn hsc hg_lsc hg_conv hle hx
 
 end Real

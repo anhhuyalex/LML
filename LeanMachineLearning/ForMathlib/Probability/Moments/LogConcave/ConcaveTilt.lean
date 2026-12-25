@@ -82,8 +82,8 @@ theorem ConcaveOn.memLp_and_variance_tilted_restrict_le {C : Set E} (hκ : 0 < �
     (H := fun x => -g x) (hconc.1.nullMeasurableSet μ₀)).mono fun x hx => hfF hx
   obtain ⟨hL, hs, hv⟩ := memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_gap
     (H := fun x => -g x) hconc.1 hint hC0 (fun x hx y hy => hconc.midpoint_gap_le_neg hx hy) hκ
-    (hF.lipschitzOnWith (s := C))
-  simp only [neg_neg] at hL hs hv hprob heq
+    (hF.lipschitzOnWith (s := C)) (G := (μ₀.restrict C).tilted g) (by simp only [neg_neg])
+  simp only [neg_neg] at hprob heq
   refine ⟨hL.ae_eq heq.symm, (variance_congr heq).trans_le (hv.trans ?_)⟩
   have hle := integral_mono hs (integrable_const ((A : ℝ) ^ 2)) fun x =>
     pow_le_pow_left₀ (hF.locallyLipschitz.limsup_max_sub_div_norm_nonneg x)

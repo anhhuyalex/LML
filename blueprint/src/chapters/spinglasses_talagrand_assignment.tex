@@ -1204,6 +1204,9 @@ $\mu'=(P\otimes Q)\circ((\omega,a)\mapsto F(a,X(\omega)))^{-1}$, we have for $P$
 \]
 and integrating over $\omega$ gives
 $\int^{-}\Delta(\bar\mu,\mu')\,\mathrm dP\le C\int^{-}\Delta(\mathrm{emp}(X),\mathrm{emp}(\tilde X))\,\mathrm d(P\otimes P)$.
+The Lean statement is more general: the coordinates of $a$ lie in any measurable space, those of $X$ in a
+separable metric space and the values of $F$ in a separable pseudometric space, with the distance in place
+of the absolute difference.
 \end{lemma}
 
 \begin{proof}
@@ -1717,7 +1720,8 @@ result uses this value, because the measure $\mu$ of Theorem~7.1.2 has the mean 
 \end{remark}
 
 \begin{lemma}[Lemma~7.6.9, minimum coupling]\label{lem:sg-tal:assign-lemma-7-6-9}
-\lean{ProbabilityTheory.map_one_sub_pow_min_unif,
+\lean{ProbabilityTheory.map_one_sub_prod_one_sub_cdf_min,
+  ProbabilityTheory.map_one_sub_pow_min_unif,
   ProbabilityTheory.map_exp_neg_min_coupling_and_integral_abs_sub_le,
   ProbabilityTheory.integral_sub_exp_neg_mul_le}
 \leanok
@@ -1731,7 +1735,11 @@ for $0<\gamma_1\le\gamma_2$, $0\le\mathrm E(e^{-\gamma_1X}-e^{-\gamma_2X})\le1/\
 
 \begin{proof}
 \leanok
-The law of $m$ is computed from $P(m>x)=(1-x)^R$. Put $b^*=e^{-\gamma Rm}$. Bernoulli's
+The variable $m$ has the continuous distribution function $F(x)=1-(1-x)^R$ on $[0,1]$, so
+$V=F(m)$ is uniform by the probability integral transform. In Lean this step is proved for
+independent variables with arbitrary laws without atoms: if $F_i$ is the distribution function of
+$X_i$ and $m=\min_iX_i$, then $1-\prod_i(1-F_i(m))$ is uniform on $[0,1]$. Put
+$b^*=e^{-\gamma Rm}$. Bernoulli's
 inequality gives $V\le Rm$, hence $b^*\le Y$, and $b^*\le Y'$ because $m$ is one of the $X_\ell$.
 So $\mathrm E|Y-Y'|\le\mathrm E(Y-b^*)+\mathrm E(Y'-b^*)$ and
 $\mathrm E(Y-Y')^2\le\mathrm E(Y-b^*)+\mathrm E(Y'^2-b^{*2})$, and all these expectations are

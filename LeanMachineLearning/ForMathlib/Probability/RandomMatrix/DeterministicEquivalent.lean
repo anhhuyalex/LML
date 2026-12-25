@@ -311,7 +311,7 @@ private theorem integral_sq_leaveOneOut_sub_le [Nonempty ι]
       ring
     rw [e, div_pow, div_mul_eq_mul_div]
     refine div_le_div_of_nonneg_right ?_ (sq_nonneg _)
-    nlinarith [sq_nonneg (Q z - D), sq_nonneg (Q z - F z), sq_nonneg (D - F z)]
+    linarith [sq_nonneg (Q z - D), sq_nonneg (Q z - F z), sq_nonneg (D - F z)]
   have hsum : Integrable (fun z => Q z ^ 2 + (s / lam) ^ 2) π := hQint.add (integrable_const _)
   refine (integral_mono_of_nonneg (.of_forall fun z => sq_nonneg _)
     ((hsum.add hFint).const_mul (3 / n ^ 2)) (.of_forall hpt)).trans ?_

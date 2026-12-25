@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.CompMul
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Lipschitz bounds from bounded iterated derivatives
@@ -37,6 +38,19 @@ theorem differentiableAt_and_differentiableAt_deriv_of_eventuallyEq_comp_mul_lef
     h.deriv.trans (.of_eq (funext fun y => deriv_comp_mul_left a g y))
   exact ⟨(hg.comp x hm).congr_of_eventuallyEq h,
     ((hg'.comp x hm).const_smul a).congr_of_eventuallyEq hd⟩
+
+/-- A weighted bound on the `n`-th derivative of `g` at `a * x` gives a bound on the `n`-th
+derivative at `x` of a function which agrees near `x` with `y ↦ g (a * y)`: the derivative is
+multiplied by `a ^ n`. -/
+theorem mul_norm_iteratedDeriv_le_of_eventuallyEq_comp_mul_left
+    {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f g : 𝕜 → F} {a x : 𝕜} {n : ℕ} {w T : ℝ} (hg : w * ‖iteratedDeriv n g (a * x)‖ ≤ T)
+    (h : f =ᶠ[nhds x] fun y => g (a * y)) :
+    w * ‖iteratedDeriv n f x‖ ≤ ‖a‖ ^ n * T := by
+  have e : ‖iteratedDeriv n f x‖ = ‖a‖ ^ n * ‖iteratedDeriv n g (a * x)‖ := by
+    rw [h.iteratedDeriv_eq n, TauCeti.iteratedDeriv_comp_mul_left, norm_smul, norm_pow]
+  rw [e, mul_left_comm]
+  exact mul_le_mul_of_nonneg_left hg (by positivity)
 
 /-- A function `f` which agrees on `[0, A]` with `y ↦ g (A⁻¹ y)` has a right derivative at zero that
 is the limit of its derivatives, if `g` has these properties. -/

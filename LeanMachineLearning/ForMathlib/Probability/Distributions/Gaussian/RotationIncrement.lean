@@ -241,7 +241,7 @@ theorem sq_sum_rotation_sub_le {ι : Type*} [Fintype ι] {f f₁ f₂ : ι → �
       (θ - w) ^ 2 * (((fun a => f₁ a (b a)) ⬝ᵥ t) * ((fun a => f₁ a (b a)) ⬝ᵥ t)) := by
     rw [hx₂, mul_pow, h4]
   rw [← h5]
-  nlinarith [sq_nonneg (x₁ - x₂), sq_nonneg (x₁ - x₃), sq_nonneg (x₁ - K / 2),
+  linarith [sq_nonneg (x₁ - x₂), sq_nonneg (x₁ - x₃), sq_nonneg (x₁ - K / 2),
     sq_nonneg (x₂ - x₃), sq_nonneg (x₂ - K / 2), sq_nonneg (x₃ - K / 2)]
 
 /-- The total increment under a rotation has moments of all orders if the functions are continuous

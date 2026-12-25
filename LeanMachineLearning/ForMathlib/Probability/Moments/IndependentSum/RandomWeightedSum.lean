@@ -27,6 +27,8 @@ model-free form. The weights `ε k` are independent random variables; the sums a
 * `integral_sq_sum_mul_eq`: the exact second moment
   `E (∑ x ε)² = ∑ x_k² Var ε_k + (∑ x_k E ε_k)²` (the corrected (7.40)). The book's
   constant in (7.40) is too small by about a factor 2: the off-diagonal sum is over ordered pairs.
+* `integral_sum_comp_eval_pi`, `integral_sq_sum_comp_mul_le`: the mean of `∑ i, f (x i)` and a
+  bound for the second moment of `∑ i, f (x i) w i` when the `x i` are independent of one law.
 * `mgf_neg_sum_mul_le_prod`: the Laplace product bound (7.56)
   `E e^{-t ∑ u ε} ≤ ∏ (E e^{-t ε_k})^{u_k}` for `0 ≤ u ≤ 1`.
 * `integrable_rpow_neg_sum_mul`: Lemma 7.4.8 for general weight laws: if every weight satisfies
@@ -181,6 +183,40 @@ theorem integral_sq_sum_mul_le [IsProbabilityMeasure P]
       rw [mul_comm v]; exact mul_le_mul_of_nonneg_left (hv k) (sq_nonneg _)
   rw [mul_pow, mul_comm ((∑ k, x k) ^ 2)]
   linarith
+
+/-- **Mean of a sum of i.i.d. variables.** If the `x i`, `i ∈ ι`, are independent of law `μ`,
+then `E ∑ i, f (x i) = |ι| ∫ f dμ`. -/
+theorem integral_sum_comp_eval_pi {E : Type*} [MeasurableSpace E] {μ : Measure E}
+    [IsProbabilityMeasure μ] {f : E → ℝ} (hf : Integrable f μ) :
+    ∫ x, ∑ i, f (x i) ∂(Measure.pi fun _ : ι => μ) = Fintype.card ι * ∫ t, f t ∂μ := by
+  rw [integral_finsetSum (f := fun i (x : ι → E) => f (x i)) _ fun i _ =>
+    (measurePreserving_eval (fun _ : ι => μ) i).integrable_comp_of_integrable hf]
+  simp only [integral_comp_eval (μ := fun _ : ι => μ) hf.aestronglyMeasurable, sum_const,
+    card_univ, nsmul_eq_mul]
+
+/-- **Second moment of a weighted sum of independent copies.** If `f` has mean at most `d₁` in
+absolute value and second moment at most `d₂` under `μ`, and the `x i` are independent of law `μ`,
+then `E (∑ i, f (x i) w i)² ≤ d₂ ∑ w² + d₁² (∑ w)²`. -/
+theorem integral_sq_sum_comp_mul_le {E : Type*} [MeasurableSpace E] {μ : Measure E}
+    [IsProbabilityMeasure μ] {f : E → ℝ} (hf : MemLp f 2 μ) {d₁ d₂ : ℝ} (hd₁ : |∫ t, f t ∂μ| ≤ d₁)
+    (hd₂ : ∫ t, f t ^ 2 ∂μ ≤ d₂) (w : ι → ℝ) :
+    ∫ x, (∑ i, f (x i) * w i) ^ 2 ∂(Measure.pi fun _ : ι => μ) ≤
+      d₂ * ∑ i, w i ^ 2 + d₁ ^ 2 * (∑ i, w i) ^ 2 := by
+  have hL2 (i : ι) : MemLp (fun x : ι → E => f (x i)) 2 (Measure.pi fun _ => μ) :=
+    hf.comp_measurePreserving (measurePreserving_eval (fun _ : ι => μ) i)
+  have hind : Pairwise fun i j : ι =>
+      IndepFun (fun x : ι → E => f (x i)) (fun x => f (x j)) (Measure.pi fun _ => μ) :=
+    fun i j hij => (iIndepFun_pi (μ := fun _ : ι => μ) (X := fun _ => f)
+      fun _ => hf.aestronglyMeasurable.aemeasurable).indepFun hij
+  have hvar (i : ι) : Var[fun x : ι → E => f (x i); Measure.pi fun _ => μ] ≤ d₂ :=
+    (variance_le_expectation_sq (hL2 i).aestronglyMeasurable).trans
+      ((integral_comp_eval (μ := fun _ : ι => μ) (f := fun t => f t ^ 2)
+        (hf.aestronglyMeasurable.pow 2)).trans_le hd₂)
+  have h := integral_sq_sum_mul_le hind hL2
+    (fun i => integral_comp_eval (μ := fun _ : ι => μ) hf.aestronglyMeasurable) hvar w
+  have hd₁_sq : (∫ t, f t ∂μ) ^ 2 ≤ d₁ ^ 2 := sq_le_sq.2 (hd₁.trans (le_abs_self d₁))
+  simp only [mul_comm (f _)]
+  exact h.trans (by gcongr)
 
 /-- **Lemma 7.5.3, (7.64).** For pairwise independent square-integrable weights `ε k ≥ 0` with
 common mean `m` and variance at most `v`, and coefficients `w, w' ≥ 0`,
@@ -491,37 +527,18 @@ theorem lintegral_sq_sum_div_sq_mul_sq_le_of_indep [DecidableEq ι]
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   congr 1; ring
 
-/-- **Second moment of a weighted sum of independent copies.** If `D` has mean at most `d₁` in
-absolute value and second moment at most `d₂`, and the `x k` are independent of law `ν`, then
-`E (∑ D(x k) w k)² ≤ d₂ ∑ w² + d₁² (∑ w)²`. -/
+/-- `integral_sq_sum_comp_mul_le` for the lower Lebesgue integral. -/
 theorem lintegral_sq_sum_comp_mul_le {E : Type*} [MeasurableSpace E]
-    {ν : Measure E} [IsProbabilityMeasure ν] {D : E → ℝ} (hDm : Measurable D) (hD : MemLp D 2 ν)
+    {ν : Measure E} [IsProbabilityMeasure ν] {D : E → ℝ} (hD : MemLp D 2 ν)
     {d₁ d₂ : ℝ} (hd₁ : |∫ z, D z ∂ν| ≤ d₁) (hd₂ : ∫ z, D z ^ 2 ∂ν ≤ d₂) (w : ι → ℝ) :
     ∫⁻ x, ENNReal.ofReal ((∑ k, D (x k) * w k) ^ 2) ∂(Measure.pi fun _ : ι => ν) ≤
       ENNReal.ofReal (d₂ * ∑ k, w k ^ 2 + d₁ ^ 2 * (∑ k, w k) ^ 2) := by
-  set P := Measure.pi fun _ : ι => ν
-  have hmp : ∀ k, MeasurePreserving (fun x : ι → E => x k) P ν :=
-    measurePreserving_eval fun _ : ι => ν
-  have hL2 : ∀ k, MemLp (fun x : ι → E => D (x k)) 2 P := fun k =>
-    hD.comp_measurePreserving (hmp k)
-  have hmean : ∀ k, ∫ x, D (x k) ∂P = ∫ z, D z ∂ν := fun k => by
-    rw [← (hmp k).map_eq, integral_map (hmp k).measurable.aemeasurable hDm.aestronglyMeasurable]
-  have hvar : ∀ k, Var[fun x : ι → E => D (x k); P] ≤ d₂ := fun k => by
-    refine (variance_le_expectation_sq (hL2 k).aestronglyMeasurable).trans (le_trans ?_ hd₂)
-    rw [← (hmp k).map_eq, integral_map (hmp k).measurable.aemeasurable
-      (hDm.pow_const 2).aestronglyMeasurable]
-    rfl
-  have hind : Pairwise fun k l : ι =>
-      IndepFun (fun x : ι → E => D (x k)) (fun x : ι → E => D (x l)) P := fun k l hkl =>
-    (iIndepFun_pi (μ := fun _ : ι => ν) (X := fun _ => D) fun _ => hDm.aemeasurable).indepFun hkl
-  simp only [mul_comm (D _)]
-  have hint : Integrable (fun x : ι → E => (∑ k, w k * D (x k)) ^ 2) P :=
-    (memLp_finsetSum (f := fun k (x : ι → E) => w k * D (x k)) univ
-      fun k _ => (hL2 k).const_mul (w k)).integrable_sq
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall fun _ => sq_nonneg _)]
-  refine ENNReal.ofReal_le_ofReal ((integral_sq_sum_mul_le hind hL2 hmean hvar w).trans ?_)
-  have hd₁_sq : (∫ z, D z ∂ν) ^ 2 ≤ d₁ ^ 2 := sq_le_sq.2 (hd₁.trans (le_abs_self d₁))
-  gcongr
+  have hint : Integrable (fun x : ι → E => (∑ k, D (x k) * w k) ^ 2) (Measure.pi fun _ => ν) :=
+    (memLp_finsetSum (f := fun k (x : ι → E) => D (x k) * w k) univ fun k _ =>
+      (hD.comp_measurePreserving (measurePreserving_eval (fun _ : ι => ν) k)).mul_const
+        (w k)).integrable_sq
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ => sq_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal (integral_sq_sum_comp_mul_le hD hd₁ hd₂ w)
 
 /-- **Negative moments of a weighted sum of the coordinates of a product measure.** Let `ρ` be a law
 on `[0, ∞)` with `E e^{-t a} ≤ t^{-θ}` for `t ≥ 1`, and let `0 ≤ v ≤ 1` with `s ≤ ∑ v`. For every
@@ -948,7 +965,7 @@ theorem integral_sq_div_sq_mul_sq_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : ℝ) 
     have e2 : Y' ^ (-4 : ℝ) = ((Y' ^ 2)⁻¹) ^ 2 := by
       rw [rpow_neg h'.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]; ring
     rw [e1, e2, div_eq_mul_inv, mul_inv]
-    nlinarith [mul_nonneg (sq_nonneg (∑ k, y k * a k)) (sq_nonneg ((Y ^ 2)⁻¹ - (Y' ^ 2)⁻¹))]
+    linarith [mul_nonneg (sq_nonneg (∑ k, y k * a k)) (sq_nonneg ((Y ^ 2)⁻¹ - (Y' ^ 2)⁻¹))]
   have hLint : Integrable (fun a : ι → ℝ =>
       (∑ k, y k * a k) ^ 2 / ((∑ k, u k * a k) ^ 2 * (∑ k, u' k * a k) ^ 2))
       (Measure.pi fun _ : ι => ρ) := by

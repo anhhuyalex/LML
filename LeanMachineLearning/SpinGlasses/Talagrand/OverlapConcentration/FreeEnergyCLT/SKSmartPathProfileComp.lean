@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.FunctionOfLogPartition
 
 /-!
@@ -189,86 +190,38 @@ theorem exists_sk_smart_path_profile_comp_random_field {N : ℕ} (hN : 0 < N) (�
           ((Measure.pi fun _ : Fin N => μ).prod
           ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
             (Measure.pi fun _ : Fin N => gaussianReal 0 1))) := by
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
-  obtain ⟨Pg, hPg⟩ : ∃ Pg : Measure (FinPairs N → ℝ),
-      Pg = Measure.pi fun _ : FinPairs N => gaussianReal 0 1 := ⟨_, rfl⟩
-  obtain ⟨Pz, hPz⟩ : ∃ Pz : Measure (Fin N → ℝ),
-      Pz = Measure.pi fun _ : Fin N => gaussianReal 0 1 := ⟨_, rfl⟩
-  obtain ⟨Pμ, hPμ⟩ : ∃ Pμ : Measure (Fin N → ℝ), Pμ = Measure.pi fun _ : Fin N => μ := ⟨_, rfl⟩
-  have : IsProbabilityMeasure Pg := by rw [hPg]; infer_instance
-  have : IsProbabilityMeasure Pz := by rw [hPz]; infer_instance
-  have : IsProbabilityMeasure Pμ := by rw [hPμ]; infer_instance
-  obtain ⟨F, G, hF, hG, hFm, hGm, hXG', hX0, hY0, h0, hCov'⟩ :=
-    exists_sk_smart_path_fields hN β q hq (P := Pg.prod Pz) (by rw [hPg, hPz])
-  have hH : HasGaussianLaw (fun (η : Fin N → ℝ) (σ : Fin N → ℤˣ) => ∑ i, η i * ((σ i : ℤ) : ℝ))
-      Pμ := by
-    rw [hPμ]
-    exact (hasGaussianLaw_pi_id (μ := fun _ : Fin N => μ)).map_fun
-      (ContinuousLinearMap.pi fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) •
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N => ℝ) i) |>.congr
-      (ae_of_all _ fun η => funext fun σ => by simp [mul_comm])
-  have hHm : Measurable fun (η : Fin N → ℝ) (σ : Fin N → ℤˣ) => ∑ i, η i * ((σ i : ℤ) : ℝ) := by
-    fun_prop
-  refine ⟨F, G, hF, hG, fun {W} hW {C₀ c₀ C₁ c₁ C₂ c₂} hW0 hW1 hW2 => ?_⟩
-  have hWm := hW.continuous.measurable
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : ℝ → ℝ, ∀ s, ψ s = ∫ ω, W ((N : ℝ)⁻¹ *
-      Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * F ω.2.1 σ + Real.sin s * G ω.2.2 σ +
-        ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))) ∂(Pμ.prod (Pg.prod Pz)) := ⟨_, fun _ => rfl⟩
-  refine ⟨ψ, ?_, ?_, ?_, ?_⟩
-  · intro s
-    rw [hψ s, hPg, hPz, hPμ]
-  · have hT : MeasurePreserving (fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) =>
-        (ω.1, ω.2.1)) (Pμ.prod (Pg.prod Pz)) (Pμ.prod Pg) :=
-      (MeasurePreserving.id Pμ).prod (measurePreserving_fst (μ := Pg) (ν := Pz))
-    rw [hψ, ← hPμ, ← hPg, ← hT.map_eq, integral_map hT.aemeasurable]
-    · simp only [Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero]
-    · exact (hWm.comp (by fun_prop)).aestronglyMeasurable
-  · have hT : MeasurePreserving (fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) =>
-        (ω.1, ω.2.2)) (Pμ.prod (Pg.prod Pz)) (Pμ.prod Pz) :=
-      (MeasurePreserving.id Pμ).prod (measurePreserving_snd (μ := Pg) (ν := Pz))
-    rw [hψ, ← hPμ, ← hPz, ← hT.map_eq, integral_map hT.aemeasurable]
-    swap
-    · exact (hWm.comp (by fun_prop)).aestronglyMeasurable
-    simp only [Real.cos_pi_div_two, Real.sin_pi_div_two, zero_mul, one_mul, zero_add]
-    refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    have hfield : ∀ σ : Fin N → ℤˣ, G ω.2.2 σ + ∑ i, ω.1 i * ((σ i : ℤ) : ℝ) =
-        ∑ i, ((σ i : ℤ) : ℝ) * (β * Real.sqrt q * ω.2.2 i + ω.1 i) := fun σ => by
-      rw [hG, Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    simp only [hfield]
-    rw [log_decoupled_partition_function_eq (fun i => β * Real.sqrt q * ω.2.2 i + ω.1 i)]
-    simp only [Fintype.card_fin]
-    congr 1
-    field_simp
-  · intro t
-    have hψfun : ψ = fun s => ∫ ω, W ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
-        Real.exp (Real.cos s * F ω.2.1 σ + Real.sin s * G ω.2.2 σ +
-          ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))) ∂(Pμ.prod (Pg.prod Pz)) := funext hψ
-    obtain ⟨hder, hint, hintW⟩ := hasDerivAt_integral_comp_log_sum_exp_trig_random_field
-      (X := fun σ ω => F ω.1 σ) (Y := fun σ ω => G ω.2 σ) (P := Pg.prod Pz) hXG' hX0 hY0 h0
+  obtain ⟨F, G, hF, hG, hFm, hGm, hFG, hF0, hG0, h0, hcov⟩ :=
+    exists_sk_smart_path_fields hN β q hq rfl
+  refine ⟨F, G, hF, hG, fun {W} hW {C₀ c₀ C₁ c₁ C₂ c₂} hW0 hW1 hW2 =>
+    ⟨_, fun s => rfl, ?_, ?_, fun t => ?_⟩⟩
+  · simp only [Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero]
+    exact integral_prod_prod_fst_fst _ _ _ fun ω : (Fin N → ℝ) × (FinPairs N → ℝ) =>
+      W ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+        Real.exp (F ω.2 σ + ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))))
+  · simp only [Real.cos_pi_div_two, Real.sin_pi_div_two, zero_mul, one_mul, zero_add, hG,
+      log_sum_exp_site_field]
+    refine (integral_prod_prod_fst_snd _ _ _ fun ω : (Fin N → ℝ) × (Fin N → ℝ) =>
+      W ((N : ℝ)⁻¹ * ∑ i, (Real.log 2 + Real.log (Real.cosh (β * Real.sqrt q * ω.2 i +
+        ω.1 i))))).trans (integral_congr_ae (ae_of_all _ fun ω => congrArg W ?_))
+    have hN0 : (N : ℝ) ≠ 0 := by positivity
+    simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, mul_add, inv_mul_cancel_left₀ hN0]
+  · obtain ⟨hder, hint, hintW⟩ := hasDerivAt_integral_comp_log_sum_exp_trig_random_field
+      (X := fun σ (ω : (FinPairs N → ℝ) × (Fin N → ℝ)) => F ω.1 σ) (Y := fun σ ω => G ω.2 σ)
+      hFG hF0 hG0 h0
       (fun σ => (hFm.comp measurable_fst).eval) (fun σ => (hGm.comp measurable_snd).eval)
-      hH hHm hW hW0 hW1 hW2 (N : ℝ)⁻¹ t
-    subst hPg hPz hPμ
-    have hpt : ∀ ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)),
-        ∑ σ : Fin N → ℤˣ, ∑ τ : Fin N → ℤˣ,
-          ((∫ ω', G ω'.2 σ * G ω'.2 τ ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-              (Measure.pi fun _ : Fin N => gaussianReal 0 1))) -
-            ∫ ω', F ω'.1 σ * F ω'.1 τ ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-              (Measure.pi fun _ : Fin N => gaussianReal 0 1))) *
-          freeEnergyCompHessian W (N : ℝ)⁻¹ (fun σ => ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))
-            (fun m => Real.cos t * F ω.2.1 m + Real.sin t * G ω.2.2 m) σ τ =
-        _ := fun ω => sum_freeEnergyCompHessian_eq hN β q W
-          (fun m => Real.cos t * F ω.2.1 m + Real.sin t * G ω.2.2 m)
-          (fun σ => ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)) _ hCov'
-    refine ⟨?_, ?_, hintW⟩
-    · rw [hψfun]
-      refine hder.congr_deriv ?_
-      rw [integral_congr_ae (ae_of_all _ hpt), integral_const_mul]
+      (hasGaussianLaw_sum_mul_pi (μ := fun _ : Fin N => μ) fun (σ : Fin N → ℤˣ) i =>
+        ((σ i : ℤ) : ℝ)) (by fun_prop) hW hW0 hW1 hW2 (N : ℝ)⁻¹ t
+    have hpt (ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ))) :=
+      sum_freeEnergyCompHessian_eq hN β q W
+        (fun m => Real.cos t * F ω.2.1 m + Real.sin t * G ω.2.2 m)
+        (fun σ => ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)) _ hcov
+    refine ⟨hder.congr_deriv ?_, ?_, hintW⟩
+    · rw [integral_congr_ae (ae_of_all _ hpt), integral_const_mul]
       ring
     · exact (integrable_finsetSum _ fun σ _ => integrable_finsetSum _ fun τ _ =>
         (hint σ τ).const_mul _).congr (ae_of_all _ fun ω => (hpt ω).trans (by ring))
-
 
 /-- **Eq. (1.125) for the SK smart path.**  For `N > 0` and `q ≥ 0` there are the SK pair field `F`
 and the cavity field `G` such that, for every `C²` function `W` with `W`, `W'`, `W''` of

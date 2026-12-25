@@ -98,8 +98,9 @@ theorem exists_coupling_weightLaw_blockRepeat (ι : Type*) [Fintype ι] {R : ℕ
       Integrable (fun z => |Y z - Y' z| ^ 2) ν ∧ ∫ z, |Y z - Y' z| ^ 2 ∂ν ≤ 9 / (4 * γ ^ 2) := by
   have : Nonempty (Fin R) := ⟨⟨0, hR⟩⟩
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
-  obtain ⟨hY_law, hD1_int, hD1_le, hD2_int, hD2_le⟩ :=
-    map_exp_neg_min_coupling_and_integral_abs_sub_le hR hγ
+  have h := map_exp_neg_min_coupling_and_integral_abs_sub_le (ι := Fin R) hγ
+  simp only [Fintype.card_fin] at h
+  obtain ⟨hY_law, hD1_int, hD1_le, hD2_int, hD2_le⟩ := h
   have hYm : Measurable fun x : Fin R → ℝ =>
       exp (-(γ * (1 - (1 - univ.inf' univ_nonempty x) ^ R))) :=
     (measurable_const.mul

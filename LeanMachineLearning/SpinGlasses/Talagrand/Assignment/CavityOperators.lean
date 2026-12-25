@@ -566,7 +566,7 @@ theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
       (ENNReal.ofReal_le_ofReal (div_le_self (sq_nonneg _) ?_))
     exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ (h1 hY0)) (one_le_pow₀ (h1 hY'0))
   have hDm : Measurable fun z => |Y z - Y' z| := continuous_abs.measurable.comp (hYm.sub hY'm)
-  refine (lintegral_mono hpt).trans ((lintegral_sq_sum_comp_mul_le hDm
+  refine (lintegral_mono hpt).trans ((lintegral_sq_sum_comp_mul_le
     ((memLp_two_iff_integrable_sq hDm.aestronglyMeasurable).2 hD2_int)
     ((abs_of_nonneg (integral_nonneg fun _ => abs_nonneg _)).trans_le hD1_le) hD2_le w).trans_eq ?_)
   congr 2; ring

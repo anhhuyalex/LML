@@ -76,7 +76,7 @@ private lemma norm_mul_abs_likelihood_sub_le {c : ℝ} (hc : 0 < c) {A : E →L[
     refine htabs.trans ?_
     have h1 : a ^ 2 * ‖z‖ ^ 2 ≤ a * ‖z‖ ^ 2 :=
       mul_le_mul_of_nonneg_right (by nlinarith) (sq_nonneg _)
-    nlinarith [mul_nonneg ha0 (norm_nonneg z), mul_nonneg ha0 (sq_nonneg ‖z‖),
+    linarith [mul_nonneg ha0 (norm_nonneg z), mul_nonneg ha0 (sq_nonneg ‖z‖),
       mul_nonneg (mul_nonneg ha0 (norm_nonneg o)) (sq_nonneg ‖z‖)]
   have hexp : exp |t| ≤ exp (c / 2 * ‖z‖ ^ 2) * exp (a ^ 2 * ‖o‖ ^ 2 / c) := by
     rw [← exp_add]
@@ -107,7 +107,7 @@ private lemma norm_mul_abs_likelihood_sub_le {c : ℝ} (hc : 0 < c) {A : E →L[
     one_le_mul_of_one_le_of_one_le
       (one_le_mul_of_one_le_of_one_le (one_le_exp (by positivity)) (one_le_exp (by positivity)))
       (one_le_pow₀ (by linarith [norm_nonneg o]))
-  nlinarith [mul_le_mul_of_nonneg_left h1
+  linarith [mul_le_mul_of_nonneg_left h1
     (by positivity : (0 : ℝ) ≤ a ^ 2 * ‖z‖ * (‖z‖ ^ 2 / 2))]
 
 /-- The weight `‖z‖ ((‖z‖ + ‖z‖²)² + ‖z‖² / 2) e^{c ‖z‖² / 2}` is at most a multiple of

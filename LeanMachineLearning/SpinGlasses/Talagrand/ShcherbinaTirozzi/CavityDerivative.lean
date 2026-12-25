@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.NestedSqAdd
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaVariancePathConfined
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 
 /-!
@@ -36,7 +37,7 @@ Gaussian coordinates `g_{k,N}` and `y / √r`.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function
-open scoped NNReal Topology ENNReal SpinGlasses.DisorderNotation
+open scoped NNReal Topology ENNReal SpinGlasses.DisorderNotation SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
 
@@ -766,34 +767,24 @@ private theorem exists_integrable_bound_integral_pi_shcherbinaTirozziCavity {κ 
     {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
     {f : CavDis[N, M] → (R → ℝ^(N + 1)) → ℝ} {C : ℝ} {m : ℕ}
     (hfb : ∀ p σ, |f p σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) :
-    let G (s : ℝ) (p : CavDis[N, M]) : Measure (ℝ^(N + 1)) :=
-      volume.tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 (fun _ => u) p.2.1 p.2.2 σ
     ∃ B : CavDis[N, M] → ℝ, Integrable B cavLaw[N, M, r] ∧ ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      ∀ p : CavDis[N, M], ‖∫ σ : R → ℝ^(N + 1), f p σ ∂(Measure.pi fun _ : R => G t p)‖ ≤ B p := by
-  intro G
+      ∀ p : CavDis[N, M], ‖∫ σ : R → ℝ^(N + 1), f p σ
+        ∂(Measure.pi fun _ : R => cavGibbs[N, M, κ, h, r, rBar, t, u, p])‖ ≤ B p := by
   have hum : Measurable u := hu1.continuous.measurable
   have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hfb 0 0))
     (Finset.prod_pos fun _ _ => by positivity)
   obtain ⟨A0, -, hA0⟩ := exists_integral_one_add_norm_pow_cavity_le (N := N) (M := M) (κ := κ)
     (h := h) (r := r) (rBar := rBar) (u := u) hκ hrr hu1 hu0 hD m
-  have hdom_out : Integrable (fun p : CavDis[N, M] => C * A0 ^ Fintype.card R *
-      size p ^ (m * Fintype.card R)) cavLaw[N, M, r] :=
-    (integrable_cavity_disorder_pow r (m * Fintype.card R)).const_mul _
-  have hbound_out : ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      ∀ p : CavDis[N, M], ‖∫ σ : R → ℝ^(N + 1), f p σ ∂(Measure.pi fun _ : R => G t p)‖ ≤
-        C * A0 ^ Fintype.card R * size p ^ (m * Fintype.card R) := by
-    intro t ht p
-    rw [Real.norm_eq_abs]
-    have h1 := abs_integral_pi_tilted_le_of_confining (μ := volume) hκ
-      (measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t p)
-      (cavity_exponent_le (κ := κ) (h := h) hrr hu0 ht.1 ht.2 p) (hfb p)
-    refine h1.trans ?_
-    have h2 := pow_le_pow_left₀ (integral_nonneg fun _ => by positivity)
-      (hA0 t ht.1 ht.2 p) (Fintype.card R)
-    rw [mul_pow, ← pow_mul] at h2
-    exact (mul_le_mul_of_nonneg_left h2 hC0).trans_eq (by ring)
-  exact ⟨_, hdom_out, hbound_out⟩
+  refine ⟨fun p => C * A0 ^ Fintype.card R * size p ^ (m * Fintype.card R),
+    (integrable_cavity_disorder_pow r (m * Fintype.card R)).const_mul _, fun t ht p => ?_⟩
+  rw [Real.norm_eq_abs]
+  refine (abs_integral_pi_tilted_le_of_confining (μ := volume) hκ
+    (measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t p)
+    (cavity_exponent_le (κ := κ) (h := h) hrr hu0 ht.1 ht.2 p) (hfb p)).trans ?_
+  have h2 := pow_le_pow_left₀ (integral_nonneg fun _ => by positivity)
+    (hA0 t ht.1 ht.2 p) (Fintype.card R)
+  rw [mul_pow, ← pow_mul] at h2
+  exact (mul_le_mul_of_nonneg_left h2 hC0).trans_eq (by ring)
 
 /-- A polynomially bounded replica observable has an integrable cavity Gibbs expectation. -/
 theorem integrable_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < κ)
@@ -803,20 +794,13 @@ theorem integrable_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < �
     {f : CavDis[N, M] → (R → ℝ^(N + 1)) → ℝ} {C : ℝ} {m : ℕ}
     (hfb : ∀ p σ, |f p σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m)
     (hf : Measurable fun p : CavDis[N, M] × (R → ℝ^(N + 1)) => f p.1 p.2) :
-    let G (s : ℝ) (p : CavDis[N, M]) : Measure (ℝ^(N + 1)) :=
-      volume.tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 (fun _ => u) p.2.1 p.2.2 σ
     Integrable (fun p : CavDis[N, M] => ∫ σ : R → ℝ^(N + 1), f p σ
-      ∂(Measure.pi fun _ : R => G t p)) cavLaw[N, M, r] := by
-  intro G
+      ∂(Measure.pi fun _ : R => cavGibbs[N, M, κ, h, r, rBar, t, u, p])) cavLaw[N, M, r] := by
   obtain ⟨B, hBi, hB⟩ :=
     exists_integrable_bound_integral_pi_shcherbinaTirozziCavity hκ r hrr hu0 hu1 hD hfb
-  have hmeas : Measurable fun p : CavDis[N, M] =>
-      ∫ σ : R → ℝ^(N + 1), f p σ ∂(Measure.pi fun _ : R => G t p) :=
-    measurable_integral_pi_tilted
-      (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar)
-        (fun _ => hu1.continuous.measurable) t) hf
-  exact hBi.mono' hmeas.aestronglyMeasurable (ae_of_all _ (hB t ht))
+  exact hBi.mono' (measurable_integral_pi_tilted
+    (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar)
+      (fun _ => hu1.continuous.measurable) t) hf).aestronglyMeasurable (ae_of_all _ (hB t ht))
 
 /-- A polynomially bounded replica observable is integrable under the replicated cavity Gibbs
 measure for every disorder. -/
@@ -865,16 +849,10 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth
     {C : ℝ} {m : ℕ} (hFb : ∀ σ, |F σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m)
     (hF : ∀ (π : Equiv.Perm (Fin (N + 1))) σ,
       F (fun r => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm (σ r)) = F σ) :
-    let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-    let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     (∫ d, ∫ σ, F σ * (σ a (Fin.last N) * σ b (Fin.last N))
-        ∂(Measure.pi fun _ : R => G d) ∂P) =
+        ∂(Measure.pi fun _ : R => gibbs[κ, h, fun _ => u, d]) ∂law[N + 1, M]) =
       ∫ d, ∫ σ, F σ * (((N : ℝ) + 1)⁻¹ * ∑ i, σ a i * σ b i)
-        ∂(Measure.pi fun _ : R => G d) ∂P := by
-  intro P G
+        ∂(Measure.pi fun _ : R => gibbs[κ, h, fun _ => u, d]) ∂law[N + 1, M] := by
   have hum : Measurable u := hu1.continuous.measurable
   let Φ (i : Fin (N + 1)) (σ : R → ℝ^(N + 1)) := F σ * (σ a i * σ b i)
   have hcoord (i : Fin (N + 1)) (r : R) : Measurable fun σ : R → ℝ^(N + 1) => σ r i := by
@@ -906,7 +884,8 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth
       (h := h) hκ 0 (rBar := 0) le_rfl (t := 1) ⟨zero_le_one, le_rfl⟩ hu0 hu1 hD
       (f := fun _ => Φ i) (fun _ σ => hΦb i σ) ((hΦm i).comp measurable_snd)
     simp only [shcherbinaTirozziCavityHamiltonian_one] at hcav
-    have hm : Measurable fun d => ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d) :=
+    have hm : Measurable fun d : Dis[N + 1, M] => ∫ σ, Φ i σ
+        ∂(Measure.pi fun _ : R => gibbs[κ, h, fun _ => u, d]) :=
       measurable_integral_pi_tilted
         (measurable_shcherbinaTirozziHamiltonian κ h (fun _ => hum)).neg
         ((hΦm i).comp measurable_snd)

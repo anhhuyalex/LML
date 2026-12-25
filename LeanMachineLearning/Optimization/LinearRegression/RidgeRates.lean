@@ -109,30 +109,34 @@ theorem randomFeatures_factors_mem_Icc {ν Υ : ℝ} (hn : 0 < n) (hc : 0 < c) (
   have hx : d₁ / p ≤ 1 := (div_le_one hp0).2 hp.le
   have hdn : d₁ / n ≤ 1 := (div_le_one hn).2 hn₁.le
   have hΥd : Υ ≤ d₁ / n :=
-    h.2.trans (mul_le_of_le_one_right (by positivity) (by nlinarith))
+    h.2.trans (mul_le_of_le_one_right (by positivity)
+      (sub_le_self 1 (mul_nonneg hc.le (sub_nonneg.2 hx))))
   have hgap' : Υ ≤ 1 - c / 2 := by
     rcases le_max_iff.1 hgap with h2 | h2
     · have : d₁ / n ≤ 1 / 2 := by rw [div_le_iff₀ hn]; linarith
       linarith
     · have : d₁ / p ≤ 1 / 2 := by rw [div_le_iff₀ hp0]; linarith
       have hx0 : 0 ≤ d₁ / p := div_nonneg h₁ hp0.le
-      have hy : 0 ≤ 1 - c * (1 - d₁ / p) := by
-        nlinarith
-      exact h.2.trans ((mul_le_of_le_one_left hy hdn).trans (by nlinarith))
+      have hy : c * (1 - d₁ / p) ≤ 1 :=
+        (mul_le_of_le_one_left (sub_nonneg.2 hx) hc1).trans (sub_le_self 1 hx0)
+      have hz := mul_le_mul_of_nonneg_left this hc.le
+      exact h.2.trans ((mul_le_of_le_one_left (sub_nonneg.2 hy) hdn).trans (by linarith))
   have h1 : 0 < 1 - Υ := by linarith
   have hinv : (1 - Υ)⁻¹ ∈ Icc 1 (2 / c) := by
     refine ⟨(one_le_inv₀ h1).2 (by linarith), ?_⟩
     rw [show 2 / c = (c / 2)⁻¹ by rw [inv_div]]
     exact inv_anti₀ (by positivity) (by linarith)
   have h₂ : 0 ≤ d₂ := (mul_nonneg hc.le h₁).trans hl
-  have hd : 0 < p - d₂ := by nlinarith
-  have hcp : c * p ≤ p - d₂ := by nlinarith
+  have hcp : c * p ≤ p - d₂ := by
+    linarith [mul_le_mul_of_nonneg_left hp.le (sub_nonneg.2 hc1)]
+  have hd : 0 < p - d₂ := (mul_pos hc hp0).trans_le hcp
   refine ⟨hinv, ⟨h.1.trans (le_div_self hΥ0 h1 (by linarith)), ?_⟩, ?_, ?_⟩
   · rw [div_eq_inv_mul]
     exact mul_le_mul hinv.2 hΥd hΥ0 (by positivity)
   · calc c * (d₁ / (ν * p)) = c * d₁ / ν / p := by field_simp
       _ ≤ (d₁ - d₂) / ν / (p - d₂) := by
-          refine div_le_div₀ (div_nonneg (by nlinarith) hν.le) ?_ hd (sub_le_self p h₂)
+          refine div_le_div₀ (div_nonneg (by linarith [mul_nonneg hc.le h₁]) hν.le) ?_ hd
+            (sub_le_self p h₂)
           exact div_le_div_of_nonneg_right (by linarith) hν.le
   · calc (d₁ - d₂) / ν / (p - d₂) ≤ d₁ / ν / (c * p) :=
           div_le_div₀ (by positivity) (div_le_div_of_nonneg_right (by linarith) hν.le)

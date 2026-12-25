@@ -132,6 +132,30 @@ theorem integrable_cavity_confinement_pow (κ h : ℝ) (r : ℝ≥0) {rBar : ℝ
   rw [abs_of_nonneg (pow_nonneg (hpos d) _), ← mul_pow]
   exact pow_le_pow_left₀ (hpos d) (one_add_cavity_confinement_le κ h hrr u hD0 d) deg
 
+/-- **The exponent of the cavity path is confining,** with constants `B₀` and `c₀` that depend on
+the disorder and have finite moments of all orders: `-H ≤ B₀ ‖σ‖ - κ ‖σ‖²` everywhere, and
+`-c₀ ≤ -H` on the unit ball. These are the assumptions on the static part of the energy in the
+theorems on Gaussian paths of confined Gibbs measures. -/
+theorem exists_cavity_exponent_confinement {κ h : ℝ} (r : ℝ≥0) {rBar : ℝ} (hrr : rBar ≤ r) {t : ℝ}
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0) {D₁ : ℝ}
+    (hD₁ : ∀ x, |deriv u x| ≤ D₁) :
+    ∃ B₀ c₀ : CavDis[N, M] → ℝ, (∀ d, 0 ≤ B₀ d) ∧
+      (∀ deg : ℕ, Integrable (fun d => (1 + B₀ d + c₀ d) ^ deg) cavLaw[N, M, r]) ∧
+      (Measurable fun p : CavDis[N, M] × ℝ^(N + 1) =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2) ∧
+      (∀ (d : CavDis[N, M]) (σ : ℝ^(N + 1)),
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ ≤
+          B₀ d * ‖σ‖ - κ * ‖σ‖ ^ 2) ∧
+      ∀ (d : CavDis[N, M]) (σ : ℝ^(N + 1)), ‖σ‖ ≤ 1 →
+        -c₀ d ≤ -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ :=
+  ⟨_, _, fun _ => by positivity,
+    integrable_cavity_confinement_pow κ h r hrr (fun _ => u) ((abs_nonneg _).trans (hD₁ 0)),
+    measurable_cavity_exponent (fun _ => hu.continuous.measurable) t,
+    fun d σ =>
+      neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0) d.2.1 d.2.2 σ,
+    fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1
+      (fun _ => hu) (fun _ => hD₁) d.2.1 d.2.2 hσ⟩
+
 /-- The overlap whose last term carries the factor `t ∈ [0, 1]` is the inner product of the images
 of the spins under a map that does not increase the norm. -/
 theorem exists_contraction_inner_eq_truncated (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
@@ -261,15 +285,10 @@ theorem integrable_and_integral_shcherbinaTirozziAuxCavity_eq {κ h : ℝ} (hκ 
       Finset.univ.abs_prod_le_pow_card fun l _ => hM₀ l _
     rw [abs_mul, mul_right_comm]
     exact mul_le_mul hf' hp (abs_nonneg _) ((abs_nonneg _).trans hf')
+  obtain ⟨_, _, hB₀, hmom, hEm, hE_le, hE_low⟩ :=
+    exists_cavity_exponent_confinement (N := N) (M := M) (κ := κ) (h := h) r hrr ht0 ht1 hu hu0 hD₁
   have hint := integrable_prod_pi_tilted_prod_gaussianReal_sqrt (ι := R)
-    (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
-    (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) ((abs_nonneg _).trans (hD₁ 0)))
-    (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
-    (fun d σ =>
-      neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0) d.2.1 d.2.2 σ)
-    (fun d _ hσ =>
-      le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1 (fun _ => hu)
-      (fun _ => hD₁) d.2.1 d.2.2 hσ)
+    (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ hB₀ hmom hEm hE_le hE_low
     X Y hXm hXb (Real.sqrt (ρ - q)) hu hu0 hD₁ hv.1 hv.2 hm hb
   have hfield (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :
       S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) p =
@@ -330,15 +349,11 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le [DecidableEq R] {κ 
         cavOverlap[N, t, x, y] - if a = b then ρ else q := by
     rw [hXX, hYY, Real.mul_self_sqrt hq, Real.sq_sqrt (sub_nonneg.2 hqρ)]
     split <;> ring
+  obtain ⟨_, _, hB₀, hmom, hEm, hE_le, hE_low⟩ :=
+    exists_cavity_exponent_confinement (N := N) (M := M) (κ := κ) (h := h) r hrr ht0 ht1 hu hu0 hD₁
   obtain ⟨d, hd, hdb⟩ :=
     exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs_le
-      (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
-      (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) ((abs_nonneg _).trans (hD₁ 0)))
-      (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
-      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0)
-        d.2.1 d.2.2 σ)
-      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1
-        (fun _ => hu) (fun _ => hD₁) d.2.1 d.2.2 hσ)
+      (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ hB₀ hmom hEm hE_le hE_low
       X Y hXm hXb horth (Real.sqrt (ρ - q)) hu hu₂ hu0 hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hfb hv₀
   refine ⟨d, hd.congr_of_eventuallyEq ?_, hdb.trans_eq (congrArg _ ?_)⟩
   · filter_upwards [isOpen_Ioo.mem_nhds hv₀] with s hs
@@ -401,14 +416,10 @@ theorem continuousOn_integral_shcherbinaTirozziAuxCavity {κ h : ℝ} (hκ : 0 <
       ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
       ∂auxLaw[N, M, r]) (Icc 0 1) := by
   obtain ⟨X, Y, hX, hY, -, -, -, hXm, hXb, -, -⟩ := exists_auxCavity_field_coefficients N ht0 ht1 q
+  obtain ⟨_, _, hB₀, hmom, hEm, hE_le, hE_low⟩ :=
+    exists_cavity_exponent_confinement (N := N) (M := M) (κ := κ) (h := h) r hrr ht0 ht1 hu hu0 hD₁
   exact (continuousOn_integral_integral_pi_tilted_prod_gaussianReal_sqrt
-    (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
-    (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) ((abs_nonneg _).trans (hD₁ 0)))
-    (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
-    (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0)
-      d.2.1 d.2.2 σ)
-    (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht0 ht1
-      (fun _ => hu) (fun _ => hD₁) d.2.1 d.2.2 hσ)
+    (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ hB₀ hmom hEm hE_le hE_low
     X Y hXm hXb (Real.sqrt (ρ - q)) hu hu0 hD₁ ψ hψ hM₀ hf hfb).congr fun _ hv =>
       (integrable_and_integral_shcherbinaTirozziAuxCavity_eq (N := N) (M := M) (h := h) hκ r hrr
         ht0 ht1 hv q ρ hu hu0 hD₁ (fun l => (hψ l).measurable) hM₀ hf hfb hX hY hXm hXb).2

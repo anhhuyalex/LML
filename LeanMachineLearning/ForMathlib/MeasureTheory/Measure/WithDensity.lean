@@ -5,8 +5,7 @@ Authors: Paulo Rauber
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
-public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # Image of a measure with density
@@ -17,8 +16,6 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
   `(μ.map g).withDensity f`.
 * `map_equiv_withDensity`: the image of a measure with density by a measurable equivalence.
 * `lintegral_withDensity_const_mul`: integrating against `ν.withDensity (a Q)`.
-* `Integrable.ae_eq_of_withDensity_ofReal_eq`: a nonnegative integrable density is determined by
-  its measure.
 -/
 
 @[expose] public section
@@ -58,15 +55,5 @@ theorem lintegral_withDensity_const_mul {Ω : Type*} [MeasurableSpace Ω] {ν : 
     show ∫⁻ x, ((fun x => a * Q x) * G) x ∂ν = ∫⁻ x, a * (G x * Q x) ∂ν from
       lintegral_congr fun t => by simp only [Pi.mul_apply]; ring]
   exact lintegral_const_mul'' _ (hG.mul hQ)
-
-/-- Two almost everywhere nonnegative real densities of the same measure, one of them integrable,
-agree almost everywhere. -/
-theorem Integrable.ae_eq_of_withDensity_ofReal_eq {f g : α → ℝ} (hf : Integrable f μ)
-    (hg : AEMeasurable g μ) (hf0 : 0 ≤ᵐ[μ] f) (hg0 : 0 ≤ᵐ[μ] g)
-    (h : μ.withDensity (fun x => ENNReal.ofReal (f x)) =
-      μ.withDensity fun x => ENNReal.ofReal (g x)) : f =ᵐ[μ] g := by
-  filter_upwards [(withDensity_eq_iff hf.aemeasurable.ennreal_ofReal hg.ennreal_ofReal
-    hf.lintegral_lt_top.ne).1 h, hf0, hg0] with x hx hfx hgx
-  exact (ENNReal.ofReal_eq_ofReal_iff hfx hgx).1 hx
 
 end MeasureTheory

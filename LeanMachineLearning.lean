@@ -125,6 +125,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.IntegralInv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
@@ -683,6 +684,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.Lattice
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg

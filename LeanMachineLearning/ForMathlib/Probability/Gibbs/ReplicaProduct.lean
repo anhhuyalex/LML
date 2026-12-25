@@ -1204,14 +1204,10 @@ theorem integral_replicaPairAverage_eq_combination
     (h_out : ∀ i j : Option (Option R),
       Integrable (fun ω => ∫ τ : Option (Option R) → α,
         F (fun r => τ (some (some r))) * U ω (τ i) (τ j) ∂(Measure.pi fun _ => ν ω)) P) :
-    let T (i j : Option (Option R)) : ℝ :=
-      ∫ ω, ∫ τ : Option (Option R) → α,
-        F (fun r => τ (some (some r))) * U ω (τ i) (τ j) ∂(Measure.pi fun _ => ν ω) ∂P
-    (∫ ω, replicaPairAverage (ν ω) F (U ω) ∂P) =
-      (∑ p : R × R with p.1 < p.2, T (some (some p.1)) (some (some p.2))) -
-        (Fintype.card R : ℝ) * (∑ r : R, T (some (some r)) (some none)) +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 * T (some none) none := by
-  intro T
+    ∫ ω, replicaPairAverage (ν ω) F (U ω) ∂P =
+      replicaPairCombination (fun i j => ∫ ω, ∫ τ : Option (Option R) → α,
+        F (fun r => τ (some (some r))) * U ω (τ i) (τ j) ∂(Measure.pi fun _ => ν ω) ∂P) id := by
+  simp only [replicaPairCombination_eq, id]
   rw [← integral_sum_sub_mul_sum_add_mul (fun p _ => h_out _ _) (fun r _ => h_out _ _) (h_out _ _)]
   exact integral_congr_ae (ae_of_all _ fun ω =>
     replicaPairAverage_eq_combination (ν ω) F (U ω) fun i j _ => h_in i j ω)

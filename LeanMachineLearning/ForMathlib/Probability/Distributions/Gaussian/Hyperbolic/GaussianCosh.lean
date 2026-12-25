@@ -102,15 +102,24 @@ theorem inv_mul_log_integral_prod_two_mul_cosh_rpow_pi {ι : Type*} [Fintype ι]
   have : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   field_simp
 
+/-- `(log cosh (a z + h))^j` is integrable for a Gaussian `z` and an independent `h` with a finite
+`j`-th moment. -/
+theorem integrable_pow_log_cosh_affine_prod {μ : Measure ℝ} [IsFiniteMeasure μ] {j : ℕ}
+    (hμ : MemLp id j μ) (a : ℝ) :
+    Integrable (fun p : ℝ × ℝ => Real.log (Real.cosh (a * p.2 + p.1)) ^ j)
+      (μ.prod (gaussianReal m v)) := by
+  have h : MemLp (fun p : ℝ × ℝ => a * p.2 + p.1) j (μ.prod (gaussianReal m v)) :=
+    (((memLp_id_gaussianReal (j : ℝ≥0)).comp_snd μ).const_mul a).add (hμ.comp_fst _)
+  exact integrable_pow_log_cosh_of_integrable_abs_pow h.aestronglyMeasurable
+    (by simpa only [Real.norm_eq_abs] using h.integrable_norm_pow')
+
 /-- `log cosh (a z + h)` is integrable for a Gaussian `z` and an independent `h` with a finite first
 moment. -/
 theorem integrable_log_cosh_affine_prod {μ : Measure ℝ} [IsFiniteMeasure μ]
     (hμ : Integrable (fun x => x) μ) (a : ℝ) :
     Integrable (fun p : ℝ × ℝ => Real.log (Real.cosh (a * p.2 + p.1)))
       (μ.prod (gaussianReal m v)) := by
-  have h : Integrable (fun p : ℝ × ℝ => a * p.2 + p.1) (μ.prod (gaussianReal m v)) :=
-    ((((memLp_id_gaussianReal 1).integrable le_rfl).const_mul a).comp_snd μ).add (hμ.comp_fst _)
-  simpa only [pow_one] using integrable_pow_log_cosh_of_integrable_abs_pow (j := 1) h.1
-    (by simpa only [pow_one] using h.abs)
+  simpa only [pow_one] using integrable_pow_log_cosh_affine_prod (j := 1)
+    (by rw [Nat.cast_one]; exact memLp_one_iff_integrable.2 hμ) a
 
 end ProbabilityTheory

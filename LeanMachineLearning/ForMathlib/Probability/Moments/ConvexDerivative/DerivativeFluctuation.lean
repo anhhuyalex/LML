@@ -422,14 +422,13 @@ theorem integral_pow_sub_le_sqrt_pow [IsProbabilityMeasure μ]
       (Real.sqrt_nonneg _) (by omega)).trans ?_)
     gcongr
     rw [Real.le_sqrt (by positivity) (by positivity)]
-    have e1 := Real.sq_sqrt (show 0 ≤ 81 * C₁ ^ 2 * c * k / N by positivity)
-    have e2 := Real.sq_sqrt (show 0 ≤ 16 * C₀ ^ 4 * D ^ 3 * k / N by positivity)
     have hlin : (2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3)) * k / N ≤ K * k / N := by
       gcongr; rw [hK]; linarith [show 0 ≤ 16 * C₀ ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2) by positivity]
     refine le_trans ?_ hlin
     rw [show 2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3) * k / N =
       2 * (81 * C₁ ^ 2 * c * k / N + 16 * C₀ ^ 4 * D ^ 3 * k / N) by ring]
-    nlinarith [sq_nonneg (√(81 * C₁ ^ 2 * c * k / N) - √(16 * C₀ ^ 4 * D ^ 3 * k / N))]
+    refine add_sq_le.trans_eq ?_
+    rw [Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
   · -- large `k`: the deterministic bound `|φ' 0 - φb' 0| ≤ 2 C₀`
     refine (h.integral_pow_sub_le_four_mul_sq hlam k).trans ?_
     have hr : 1 ≤ c * k / N / (lam₀ ^ 4 * C₁ ^ 2) := by

@@ -40,6 +40,7 @@ proof here uses instead that at time zero the last spins are independent of the 
 
 open MeasureTheory ProbabilityTheory Set
 open scoped Matrix NNReal RealInnerProductSpace SpinGlasses.DisorderNotation
+  SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
 
@@ -305,26 +306,20 @@ is of order `1/(N+1)`, uniformly in `t`. Here `m_{i,j}` is `ρ` on the diagonal 
 theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
     (R I : Type) [Fintype R] [Fintype I] (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t : ℝ) (u : ℝ → ℝ) (a : I → R) (i j : R)
-      [Decidable (i = j)],
+      [Decidable (i = j)] {ρ q r rBar : ℝ},
       κ₀ ≤ κ → |h| ≤ h₀ → t ∈ Icc (0 : ℝ) 1 → M + 1 ≤ 10 * (N + 1) → 8 ≤ N + 1 →
       ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) → -D ≤ u 0 →
       (∀ k < 4, Differentiable ℝ (iteratedDeriv k u)) →
       (∀ k, 1 ≤ k → k ≤ 4 → ∀ x, |iteratedDeriv k u x| ≤ D) →
-      let P_full := (Measure.pi fun _ : Fin (M + 1) =>
-        Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-      let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-        (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
-      let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
-      let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ k, (∫ x, x k ∂(G_full p)) ^ 2 ∂P_full
-      let r := shcherbinaTirozziR u (((M : ℝ) + 1) / ((N : ℝ) + 1)) q (Real.sqrt (ρ - q))
-      let rBar := shcherbinaTirozziRBar u (((M : ℝ) + 1) / ((N : ℝ) + 1)) q (Real.sqrt (ρ - q))
-      let G (d : CavDis[N, M + 1]) := (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t d.1 (fun _ => u) d.2.1 d.2.2 x
+      ρ = ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, fun _ => u, d] ∂law[N + 1, M + 1] →
+      q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂gibbs[κ, h, fun _ => u, d]) ^ 2
+        ∂law[N + 1, M + 1] →
+      r = shcherbinaTirozziR u (((M : ℝ) + 1) / ((N : ℝ) + 1)) q (Real.sqrt (ρ - q)) →
+      rBar = shcherbinaTirozziRBar u (((M : ℝ) + 1) / ((N : ℝ) + 1)) q (Real.sqrt (ρ - q)) →
       |∫ d, ∫ σ : R → ℝ^(N + 1), (∏ z, σ (a z) (Fin.last N)) *
           (((N : ℝ) + 1)⁻¹ * ⟪σ i, σ j⟫ - if i = j then ρ else q)
-          ∂(Measure.pi fun _ : R => G d) ∂cavLaw[N, M + 1, r.toNNReal]| ≤
+          ∂(Measure.pi fun _ : R => cavGibbs[N, M + 1, κ, h, r.toNNReal, rBar, t, u, d])
+          ∂cavLaw[N, M + 1, r.toNNReal]| ≤
         K / ((N : ℝ) + 1) := by
   obtain ⟨Q, -, hphys⟩ := exists_shcherbinaTirozziCavity_rsParameters_bounds κ₀ h₀ D hκ₀
   obtain ⟨K_r, hK_r, hrate⟩ :=
@@ -335,16 +330,15 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
   obtain ⟨K_d, hK_d, hder⟩ :=
     exists_hasDerivAt_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_abs_le R I κ₀ h₀ D Q
       (10 * D ^ 2) (10 * (2 * D ^ 2 + D)) hκ₀
-  refine ⟨K_d + K₀, by positivity, fun N M κ h t u a i j _ hκ hh ht hM hN hconcu hu0 huD hud huDk =>
-    ?_⟩
-  intro P_full G_full ρ q r rBar G
+  refine ⟨K_d + K₀, by positivity, fun N M κ h t u a i j _ ρ q r rBar hκ hh ht hM hN hconcu hu0 huD
+    hud huDk hρ₀ hq₀ hr hrBar => ?_⟩
   have hκpos := hκ₀.trans_le hκ
   obtain ⟨⟨hu1, hu2, -⟩, hD1, hD2, -⟩ :=
     differentiable_and_norm_deriv_le_of_iteratedDeriv_four hud huDk
   obtain ⟨⟨hq0, hqρ, hρQ⟩, ⟨hcoe, hrr, hrR, hdiff⟩, hρ, hq⟩ := hphys N M κ h u ρ q r rBar hκ hh hM
-    hconcu hu0 huD hu1 hu2 hD1 hD2 rfl rfl rfl rfl
-  have hr := hrate N (M + 1) κ h 0 u hκ hh ⟨le_rfl, zero_le_one⟩ hM hconcu hu0 huD hud huDk
-  rw [Nat.cast_add_one] at hr
+    hconcu hu0 huD hu1 hu2 hD1 hD2 hρ₀ hq₀ hr hrBar
+  have hr0 := hrate N (M + 1) κ h 0 u (r := r) (rBar := rBar) hκ hh ⟨le_rfl, zero_le_one⟩ hM hconcu
+    hu0 huD hud huDk hρ₀ hq₀ (by rwa [Nat.cast_add_one]) (by rwa [Nat.cast_add_one])
   have h0 := hzero N M κ h (if i = j then ρ else q) rBar r.toNNReal u a i j hκ hh hrr hrR
     ((Nat.le_succ M).trans hM) hconcu hu0 hu1 hu2 hD1 hD2 (by
       rw [integral_shcherbinaTirozziCavity_overlap_sub hκpos r.toNNReal hrr
@@ -352,7 +346,7 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
         integral_shcherbinaTirozziCavity_overlap_eq_ite hκpos hrr zero_le_one
           hu1.continuous.measurable hu0]
       split_ifs
-      exacts [hr.1, hr.2])
+      exacts [hr0.1, hr0.2])
   have hcont := continuousOn_integral_integral_pi_shcherbinaTirozziCavity (N := N) (M := M + 1)
     (h := h) hκpos r.toNNReal hrr hu0 hu1 hD1
     (f := fun σ : R → ℝ^(N + 1) => (∏ z, σ (a z) (Fin.last N)) *
@@ -360,7 +354,7 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
     (fun σ => abs_mul_le_mul_prod_one_add_norm_pow (abs_prod_apply_le_prod_one_add_norm_pow σ a)
       (abs_scaled_inner_sub_le_prod_one_add_norm (X := id) (fun _ => le_rfl) _ _ i j σ))
   have hmv := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont (fun s hs =>
-    hder N M κ h s q ρ r rBar u a i j hκ hh hs hq0 hqρ hρQ hM hN hconcu hu0 huD hud huDk rfl rfl
+    hder N M κ h s q ρ r rBar u a i j hκ hh hs hq0 hqρ hρQ hM hN hconcu hu0 huD hud huDk hr hrBar
       hcoe hrr hrR hdiff hρ hq)
     (x := 0) (y := t) ⟨le_rfl, zero_le_one⟩ ht
   rw [sub_zero, abs_of_nonneg ht.1] at hmv

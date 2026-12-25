@@ -63,10 +63,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_on
   have hum := hu.continuous.measurable
   have hκpos := hκ₀.trans_le hκ
   obtain ⟨hq, hqρ, hρQ, -⟩ :=
-    hphys N (M + 1) κ h D u hκ hh hM huc hu0 hgrow hu hu₂ hD hD₂
-  rw [← hqd] at hq
-  rw [← hρ, ← hqd] at hqρ
-  rw [← hρ] at hρQ
+    hphys N (M + 1) κ h D u hκ hh hM huc hu0 hgrow hu hu₂ hD hD₂ hρ hqd rfl rfl
   have hDlip := norm_sub_le_mul_norm_sub_of_norm_deriv_le hu₂ hD₂
   have hm := hmom (N + 1) (M + 1) κ h (fun _ => u) hκ hh hM (by omega) (fun _ => huc)
     (fun _ => hu0) (fun _ => hgrow) (fun _ => hu) (fun _ => hD) fun _ => hDlip
@@ -213,6 +210,7 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : �
   have hum := hu.continuous.measurable
   have hD0 := (abs_nonneg _).trans (hD 0)
   obtain ⟨hq, hqρ, -, -⟩ := hphys N (M + 1) κ h D u hκ hh hM huc hu0 hgrow hu hu₂ hD hD₂
+    rfl rfl rfl rfl
   obtain ⟨Φ, hΦ⟩ : ∃ Φ : ℝ → ℝ, Φ = fun v =>
       ∫ w, Real.log (∫ p, Real.exp (u (shcherbinaTirozziAuxField 1 v q ρ w p))
         ∂(Measure.prod gibbs[κ, h, fun _ => u,

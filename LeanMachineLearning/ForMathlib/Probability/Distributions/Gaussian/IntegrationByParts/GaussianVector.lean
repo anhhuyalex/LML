@@ -939,6 +939,16 @@ theorem hasGaussianLaw_pi_id [∀ i, IsGaussian (μ i)] :
     (fun i => (measurePreserving_eval μ i).hasLaw.hasGaussianLaw)
     (iIndepFun_pi (X := fun _ x => x) fun _ => aemeasurable_id)
 
+/-- Linear forms of independent Gaussian coordinates form a Gaussian vector. -/
+theorem hasGaussianLaw_sum_mul_pi [∀ i, IsGaussian (μ i)] {α : Type*} [Finite α]
+    (x : α → ι → ℝ) :
+    HasGaussianLaw (fun (η : ι → ℝ) (a : α) => ∑ i, η i * x a i) (Measure.pi μ) := by
+  have := Fintype.ofFinite α
+  exact (hasGaussianLaw_pi_id (μ := μ)).map_fun
+    (ContinuousLinearMap.pi fun a => ∑ i, x a i •
+      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i) |>.congr
+    (ae_of_all _ fun η => funext fun a => by simp [mul_comm])
+
 /-- The variance of a linear form of independent coordinates. -/
 theorem variance_dotProduct_pi [∀ i, IsProbabilityMeasure (μ i)]
     (hμ : ∀ i, MemLp id 2 (μ i)) (x : ι → ℝ) :

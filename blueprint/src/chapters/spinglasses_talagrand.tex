@@ -715,7 +715,9 @@ Two elementary facts are used throughout the covariance computations and are sta
 
 \begin{lemma}[Normalized trigonometric smart-path derivative]
   \label{lem:sg-tal:trig-smart-path-derivative}
-  \lean{SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference}
+  \lean{SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference,
+        SpinGlasses.hasDerivAt_normalized_integral_log_sum_exp_trig_of_covariance_difference,
+        SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_random_field}
   \leanok
 \talsource{Eqs.~(1.60), (1.65), in the variable $t=\cos^2 s$}
 Let $X_\sigma$ and $Y_\sigma$ be centered, jointly Gaussian, independent fields on a finite
@@ -731,6 +733,8 @@ derivative
 \frac{\beta^2}{2}\sin s\cos s\,
 \mathbb{E}[\left\langle (r(\sigma^1,\sigma^2)-q)^2-(1-q)^2\right\rangle_s].
 \]
+The same holds for a random field $h$ that is independent of $(X,Y)$ and has integrable values; the
+expectations are then also over $h$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -1328,6 +1332,7 @@ In the variable $t=\cos^2 s$ (with $t=1$ the SK end) this is Talagrand's Eq.~(1.
   \lean{MeasureTheory.integral_mul_integral_le_integral_mul,
         MeasureTheory.integral_comp_mul_integral_comp_le,
         MeasureTheory.integral_pi_fin_two,
+        SpinGlasses.replica_decoupling_comb_eq,
         SpinGlasses.replica_decoupling_comb_nonneg}
   \leanok
 \talsource{Lemma~1.4.5, Eq.~(1.98); Corollary~1.4.6, Eq.~(1.100); the $n=2$ derivative is Eq.~(1.97)}
@@ -1558,6 +1563,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKOverlapConcen
         SpinGlasses.exists_sk_smart_path_profile,
         SpinGlasses.sk_free_energy_sub_rs_le,
         SpinGlasses.tendsto_sk_free_energy_of_lt,
+        SpinGlasses.exists_sk_smart_path_profile_field_law,
         SpinGlasses.exists_sk_smart_path_profile_site_field,
         SpinGlasses.exists_sk_smart_path_profile_random_field,
         SpinGlasses.sk_free_energy_sub_rs_le_random_field,
@@ -1607,6 +1613,7 @@ Now average the profile over $\eta$ with law $\mu^{\otimes N}$.
 \item By the symmetry of the sites, the averaged endpoint is $\log2+\mathbb{E}\log\cosh(\beta\sqrt q\,z+h)$ with $h\sim\mu$ independent of $z$; integrability uses $|\log\cosh x|\le|x|$ and the first moment of $\mu$.
 \item The averaged $A(s)$ is still bounded by $K/N$, by the random-field form of Theorem~\ref{thm:sg-tal:overlap-conc}.
 \end{enumerate}
+Item~1 does not use that the fields are independent of each other: \texttt{exists\_sk\_smart\_path\_profile\_field\_law} gives the profile for a random vector $\eta$ with any law with integrable coordinates; fixed fields are the case of a Dirac law and i.i.d.\ fields the case of a product law.
 Steps~3 and~4 then apply unchanged. The constant-field theorem is obtained by taking $\mu=\delta_h$ and rewriting $\delta_h^{\otimes N}=\delta_{(h,\dots,h)}$.
 Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKAizenmanLebowitzRuelle.lean}, with the profile in \texttt{GuerraReplicaSymmetric/SKSmartPathProfile.lean} and the endpoint averages in \texttt{GuerraReplicaSymmetric/SKRandomField.lean}.
 \end{proof}
@@ -1810,6 +1817,9 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/S
 
 \begin{theorem}[The differential equation of the centered moments, Eq.~(1.120)]\label{thm:sg-tal:centered-ode}
   \lean{SpinGlasses.exists_sk_centered_path_ode,
+        SpinGlasses.exists_smart_path_moment_bounds,
+        SpinGlasses.integral_centered_moment_derivative_eq,
+        SpinGlasses.abs_centered_moment_remainder_le,
         ProbabilityTheory.abs_integral_pow_mul_le,
         SpinGlasses.abs_remainder_combination_le,
         SpinGlasses.abs_integral_overlap_sq_le_four,
@@ -1884,6 +1894,7 @@ Formalized in \texttt{ForMathlib/Probability/Moments/IndependentSum/IidSumMoment
 
 \begin{theorem}[Central limit theorem for the SK free energy (Theorem~1.4.11, Eq.~(1.109))]\label{thm:sg-tal:free-energy-clt}
   \lean{SpinGlasses.sk_free_energy_clt_random_field, SpinGlasses.sk_free_energy_clt,
+        SpinGlasses.exists_abs_integral_pow_avg_log_cosh_sub_le,
         ProbabilityTheory.integrable_pow_log_cosh_of_integrable_abs_pow, Real.clt_induction, Real.abs_sub_ref_le_of_ode,
         Real.exists_clt_const, Real.hasDerivAt_clt_ref,
         Nat.eq_zero_of_odd_of_two_step_mul,
