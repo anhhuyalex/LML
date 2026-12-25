@@ -166,3 +166,37 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   those below $i$ and possibly $i$ itself, and these signs cancel.
 \end{proof}
 
+\section{Layered systems in the Walsh basis}
+
+Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and
+$\sigma \in \{-1, 1\}^\iota$.
+
+\begin{lemma}[A multi-spin bond in the Walsh basis]
+  \label{lem:ising_bond_walsh}
+  \lean{ProbabilityTheory.diagonal_exp_mul_walshMatrix, ProbabilityTheory.walsh_mul_walsh}
+  \leanok
+  $e^{K \chi_A} \chi_S = \cosh K\, \chi_S + \sinh K\, \chi_{S \triangle A}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  $\chi_A = \pm 1$, and $\chi_A \chi_S = \chi_{A \triangle S}$.
+\end{proof}
+
+\begin{theorem}[Partition function of a layered system]
+  \label{thm:ising_layered_walsh}
+  \lean{ProbabilityTheory.sum_prod_exp_layered_eq,
+    ProbabilityTheory.walshMatrix_transpose_mul_self, ProbabilityTheory.of_exp_mul_walshMatrix}
+  \leanok
+  \uses{lem:ising_transfer_matrix, lem:ising_bond_walsh}
+  Take $m + 1$ layers, each of weight $w$, with consecutive layers coupled by
+  $e^{\sum_i h_i \sigma_i \tau_i}$. Let $D$ be multiplication by $w$ in the basis $(\chi_S)$, and
+  $\Lambda$ the diagonal matrix with entries
+  $\prod_i 2 \cosh h_i \prod_{i \in S} \tanh h_i$. The partition function is
+  $2^{|\iota|} \big(D^{\mathsf T} (\Lambda D)^m\big)_{\emptyset \emptyset}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The characters are orthogonal and diagonalise the coupling between layers, so the transfer matrix
+  is conjugate to $\Lambda D$. Apply Lemma~\ref{lem:ising_transfer_matrix}.
+\end{proof}
+

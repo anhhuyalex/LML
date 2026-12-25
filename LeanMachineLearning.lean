@@ -1474,6 +1474,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSqu
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumGaussianComparison
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.WalshTransfer
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SmallDenominator
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SquaredNormConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential

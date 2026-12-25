@@ -34,6 +34,9 @@ moment, any finite single-site measure of bounded support (so also an external f
 Source: `3d-ising-lean/Ising/PaperII/Planar` (16 files, 4,605 lines), theorem `p2U_onsager`.
 Port order, one commit per step, each step reusing the library where it can.
 
+   Steps 1 and 2 are now covered for arbitrary layers by
+   `ProbabilityTheory.sum_prod_exp_layered_eq` and `diagonal_exp_mul_walshMatrix`
+   (`ForMathlib/Probability/Moments/SignSum/WalshTransfer.lean`), replacing `p2U_cyl_amp`.
 1. Cylinder partition function and its transfer matrix (`Onsager/Definitions`, `Cyl`, `CylFree`).
    Generalise: a transfer-matrix trace/entry formula for any nearest-neighbour row system on a
    finite row-state type; compare `TauCeti/Analysis/Matrix/Z2Transfer`.
@@ -68,9 +71,13 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
   `RootSystem/SimplyConnectedRootDatum/D/SpinWeight.lean`.
 - [x] Row-link diagonalisation: no new lemma needed, it is
   `Real.sum_prod_units_mul_exp_sum_eq` (`ForMathlib/Algebra/BigOperators/HypercubeProduct.lean`).
-- [ ] `walsh S u * walsh T u = walsh (symmDiff S T) u` for `ProbabilityTheory.walsh`
-  (`SignSum/SignCubeChaos.lean`); needed for the in-row bonds. `walsh` is real-valued and indexed by
-  `Finset κ`; a version with values in any commutative ring would serve the complex computation.
+- [x] `ProbabilityTheory.walsh_mul_walsh` added to `SignSum/SignCubeChaos.lean`.
+- [ ] Tau Ceti has a second Walsh theory on `ι → Bool`
+  (`TauCeti/Analysis/Fourier/BooleanCube`, `walshCoeff`). Restate
+  `ProbabilityTheory.walshMatrix_transpose_mul_self` through it, or record why the sign-unit
+  version is kept (LML's spins are `ι → ℤˣ`).
+- [ ] `sum_prod_exp_layered_eq` assumes all layers carry the same weight; layer-dependent weights
+  give an ordered product of matrices. No caller yet.
 - [ ] `fermionCreation_sub_mul_add_mulVec_single` is stated for consecutive modes `i ⋖ j`. For any
   `i < j` the same bilinear flips `i`, `j` with the sign of the occupied modes between them; no
   caller yet. The closing bond of a periodic row needs the parity operator.
