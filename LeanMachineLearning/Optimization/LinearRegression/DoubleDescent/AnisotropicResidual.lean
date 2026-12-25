@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureResidual
+public import TauCeti.Analysis.Matrix.SingularValues
 
 /-!
 # The distance to the span of anisotropic Gaussian features
@@ -516,7 +517,7 @@ variable {d r : ℕ} {M : Matrix (Fin d) (Fin d) ℝ} {s0 s1 : ℝ}
 
 /-- A feature matrix in spectral form: `M = U diag(√s) V` with `U`, `V` orthogonal and `s` the
 spectrum of `M Mᵀ`. -/
-private lemma exists_spectral_factor (hs0 : 0 < s0)
+private lemma exists_spectral_factor
     (hM0 : (M * Mᵀ - s0 • (1 : Matrix (Fin d) (Fin d) ℝ)).PosSemidef) (hM1 : ‖M * Mᵀ‖ ≤ s1) :
     ∃ (U V : Matrix (Fin d) (Fin d) ℝ) (s : Fin d → ℝ), Uᵀ * U = 1 ∧ Vᵀ * V = 1 ∧
       (∀ i, s i ∈ Set.Icc s0 s1) ∧ M * Mᵀ = U * diagonal s * Uᵀ ∧
@@ -524,16 +525,24 @@ private lemma exists_spectral_factor (hs0 : 0 < s0)
   have hA : (M * Mᵀ).IsHermitian := by
     rw [← conjTranspose_eq_transpose_of_trivial]
     exact isHermitian_mul_conjTranspose_self M
-  set U : Matrix (Fin d) (Fin d) ℝ := (hA.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℝ) with hU
-  set s := hA.eigenvalues
+  obtain ⟨⟨U, hU⟩, ⟨V, hV⟩, hsvd⟩ := exists_unitary_mul_diagonal_mul_unitary M
+  set σ : Fin d → ℝ := fun i => (toEuclideanLin M).singularValues i
+  set s : Fin d → ℝ := fun i => σ i ^ 2
+  replace hsvd : M = U * diagonal σ * V := hsvd
   have hUU : Uᵀ * U = 1 := by
-    have h := Unitary.coe_star_mul_self hA.eigenvectorUnitary
-    rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+    rw [mem_unitaryGroup_iff', star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at hU
+    exact hU
+  have hVV : V * Vᵀ = 1 := by
+    rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at hV
+    exact hV
   have hUU' : U * Uᵀ = 1 := mul_eq_one_comm.1 hUU
   have hspec : M * Mᵀ = U * diagonal s * Uᵀ := by
-    have h := hA.spectral_theorem
-    rwa [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose,
-      conjTranspose_eq_transpose_of_trivial] at h
+    have h : diagonal s = diagonal σ * diagonal σ := by
+      rw [diagonal_mul_diagonal]
+      exact congrArg _ (funext fun i => sq (σ i))
+    conv_lhs => rw [hsvd]
+    simp only [h, transpose_mul, diagonal_transpose, Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc V, hVV, Matrix.one_mul]
   have hdiag : Uᵀ * (M * Mᵀ) * U = diagonal s := by
     simp only [hspec, Matrix.mul_assoc, hUU, Matrix.mul_one]
     simp only [← Matrix.mul_assoc, hUU, Matrix.one_mul]
@@ -549,24 +558,11 @@ private lemma exists_spectral_factor (hs0 : 0 < s0)
     simp only [Matrix.sub_apply, Matrix.smul_apply, diagonal_apply_eq, one_apply_eq, smul_eq_mul,
       mul_one, sub_nonneg] at h0 h1
     exact ⟨h0, h1⟩
-  have hs' (i) : 0 < s i := hs0.trans_le (hs i).1
-  set V := diagonal (fun i => (√(s i))⁻¹) * Uᵀ * M with hV
-  have hVV : V * Vᵀ = 1 := by
-    have e : V * Vᵀ = diagonal (fun i => (√(s i))⁻¹) * (Uᵀ * (M * Mᵀ) * U) *
-        diagonal (fun i => (√(s i))⁻¹) := by
-      simp only [hV, transpose_mul, diagonal_transpose, transpose_transpose, Matrix.mul_assoc]
-    simp only [e, hdiag, diagonal_mul_diagonal, diagonal_mul_diagonal, ← diagonal_one]
-    refine congrArg _ (funext fun i => ?_)
-    have h := Real.sqrt_pos.2 (hs' i)
-    field_simp
-    rw [Real.sq_sqrt (hs' i).le]
   refine ⟨U, V, s, hUU, mul_eq_one_comm.1 hVV, hs, hspec, ?_⟩
-  have h1 : diagonal (fun i => √(s i)) * diagonal (fun i => (√(s i))⁻¹) = 1 := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    exact congrArg _ (funext fun i => mul_inv_cancel₀ (Real.sqrt_pos.2 (hs' i)).ne')
-  simp only [hV, Matrix.mul_assoc]
-  simp only [← Matrix.mul_assoc (diagonal _), h1, Matrix.one_mul, ← Matrix.mul_assoc, hUU',
-    Matrix.one_mul]
+  have h : (fun i => √(s i)) = σ :=
+    funext fun i => Real.sqrt_sq (LinearMap.singularValues_nonneg _ _)
+  rw [h]
+  exact hsvd
 
 /-- The trace against the resolvent of `U diag(s) Uᵀ` in the eigenbasis. -/
 private lemma trace_mul_inv_conj {U : Matrix (Fin d) (Fin d) ℝ} {s : Fin d → ℝ} (hU : Uᵀ * U = 1)
@@ -643,7 +639,7 @@ theorem tendsto_measure_trace_residual_deviation_of_covariance {d r : ℕ → �
     Tendsto (fun k => γ[d k, r k] {G | ε ≤
       |((H k)ᵀ * (1 - gramProjector (M k * Matrix.of G)) * H k).trace / d k - a|})
       atTop (𝓝 0) := by
-  choose U V s hU hV hs hspec hfac using fun k => exists_spectral_factor hs0 (hM0 k) (hM1 k)
+  choose U V s hU hV hs hspec hfac using fun k => exists_spectral_factor (hM0 k) (hM1 k)
   have hs' (k i) : 0 ≤ s k i := hs0.le.trans (hs k i).1
   have hH' (k) : ‖(U k)ᵀ * H k * ((U k)ᵀ * H k)ᵀ‖ ≤ h := by
     have hUu : (U k)ᵀ ∈ unitaryGroup (Fin (d k)) ℝ := by

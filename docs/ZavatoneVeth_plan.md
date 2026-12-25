@@ -983,5 +983,8 @@ To do:
   the second case of (12.23) at any depth with any covariances, for a Gaussian random target.)
 * A fixed target in the second case of (12.23) with a general spectrum is open: it needs a
   general-position hypothesis on the target against the eigenvectors of `R C_0^T`.
-* `exists_spectral_factor` is a singular value decomposition of a square matrix; move it to
-  `ForMathlib` when a second caller appears.
+* (Done: `exists_spectral_factor` now uses Tau Ceti's
+  `Matrix.exists_unitary_mul_diagonal_mul_unitary` instead of rebuilding it.)
+* The NTK Gaussian Chebyshev bounds (`gaussianInit_quadForm_chebyshev`, `..._traceForm_chebyshev`)
+  and `measure_abs_quadForm_sub_trace_ge_le_pi` (any independent entries) overlap; derive the former
+  from a matrix version of the latter.
