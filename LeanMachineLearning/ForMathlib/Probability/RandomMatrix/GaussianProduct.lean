@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RealIdentity
+public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RandomPopulation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuityHalfLine
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
@@ -31,6 +33,7 @@ argument is needed.
 
 * `ProbabilityTheory.existsUnique_productEquation`: the limit equation has exactly one solution.
 * `ProbabilityTheory.tendsto_integral_abs_trace_resolvent_sub_gaussianProduct`: the limit.
+* `ProbabilityTheory.productEquation_of_mem_slitPlane`: the equation at complex argument.
 * `ProbabilityTheory.exists_measure_tendsto_eigenvalues_gaussianProduct`: the limiting eigenvalue
   distribution, thesis (3.4) and (3.5).
 
@@ -482,6 +485,41 @@ private lemma tendsto_mul_one_sub_productEquation (L : ℕ) {c : ℕ → ℝ} (h
   filter_upwards [eventually_gt_atTop 0] with lam hlam
   field_simp
 
+/-- **The product equation at complex argument**, Zavatone-Veth (3.10): a measure on `[0, ∞)`
+whose Stieltjes transform solves the equation on the positive reals solves it on the slit plane. -/
+theorem productEquation_of_mem_slitPlane {ρ : Measure ℝ} [IsFiniteMeasure ρ]
+    (h0 : ∀ᵐ x ∂ρ, 0 ≤ x) (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ)
+    (h : ∀ lam m : ℝ, 0 < lam → 0 ≤ m → (∀ ℓ < L, c ℓ * m < 1) →
+      lam * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) →
+      ∫ x, (x + lam)⁻¹ ∂ρ = (1 - m) / lam)
+    {z : ℂ} (hz : z ∈ Complex.slitPlane) :
+    let m := 1 - z * ∫ x, (z + (x : ℂ))⁻¹ ∂ρ
+    z * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) := by
+  intro m
+  have hG := differentiableOn_integral_inv_add_slitPlane h0
+  set M : ℂ → ℂ := fun w => 1 - w * ∫ x, (w + (x : ℂ))⁻¹ ∂ρ with hM
+  have hMd : DifferentiableOn ℂ M Complex.slitPlane :=
+    (differentiableOn_const _).sub (differentiableOn_id.mul hG)
+  have hA : DifferentiableOn ℂ (fun w => w * M w) Complex.slitPlane := differentiableOn_id.mul hMd
+  have hB : DifferentiableOn ℂ (fun w => (1 - M w) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * M w))
+      Complex.slitPlane :=
+    ((differentiableOn_const _).sub hMd).mul (DifferentiableOn.fun_finsetProd fun ℓ _ =>
+      (differentiableOn_const _).sub (hMd.const_mul _))
+  refine AnalyticOnNhd.eqOn_slitPlane_of_ofReal_pos_eq (hA.analyticOnNhd Complex.isOpen_slitPlane)
+    (hB.analyticOnNhd Complex.isOpen_slitPlane) (fun t ht => ?_) hz
+  obtain ⟨r, ⟨hr0, hr1, hr⟩, -⟩ := existsUnique_productEquation L hc ht
+  have hMt : M t = (r : ℂ) := by
+    have hint : ∫ x, ((t : ℂ) + (x : ℂ))⁻¹ ∂ρ = (((1 - r) / t : ℝ) : ℂ) := by
+      rw [← h t r ht hr0 hr1 hr, ← integral_complex_ofReal]
+      exact integral_congr_ae (.of_forall fun x => by simp [add_comm])
+    have ht0 : (t : ℂ) ≠ 0 := by exact_mod_cast ht.ne'
+    simp only [hM, hint]
+    push_cast
+    field_simp
+    ring
+  simp only [hMt]
+  exact_mod_cast hr
+
 /-- **The limiting eigenvalue distribution of a product of Gaussian matrices**, thesis (3.4) and
 (3.5). There is a probability measure `ρ` on `[0, ∞)` with Stieltjes transform `(1 - m) / λ` at
 `-λ`, and the eigenvalue distribution of `Yᵀ Y` converges to it weakly, in mean. -/
@@ -545,8 +583,7 @@ theorem exists_measure_tendsto_eigenvalues_gaussianProduct (n : ℕ → ℕ → 
   · have hu := (existsUnique_productEquation L (fun ℓ hℓ => (hc ℓ hℓ).le) hlam).unique
       (hm lam hlam) ⟨h0, h1, h2⟩
     rw [hρg lam hlam, hu]
-  refine tendsto_integral_norm_integral_sub_of_inv_add hμm hρ0 hsupp (fun lam hlam => ?_) hf hC
-  simp only [hρg lam hlam]
-  exact hconv lam hlam
+  exact tendsto_integral_norm_integral_sub_of_inv_add hμm hρ0 hsupp
+    (fun lam hlam => by simpa only [hρg lam hlam] using hconv lam hlam) hf hC
 
 end ProbabilityTheory

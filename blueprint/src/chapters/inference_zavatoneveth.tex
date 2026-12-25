@@ -579,10 +579,31 @@ Theorem~\ref{thm:zv:wishartProduct} gives the transforms of the eigenvalue distr
 and $m(\lambda)\le1/\lambda$. Apply Theorem~\ref{thm:zv:stieltjesHalfLine}.
 \end{proof}
 
+\begin{theorem}[The product equation at complex argument, (3.10)]
+\label{thm:zv:productEquationComplex}
+\uses{thm:zv:wishartSpectrum}
+\lean{MeasureTheory.differentiableOn_integral_inv_add_slitPlane,
+  ProbabilityTheory.productEquation_of_mem_slitPlane}
+\leanok
+\litsource{Zavatone-Veth, (3.10); the identity theorem}
+Let $\rho$ be a finite measure on $[0,\infty)$ whose transform satisfies
+$\int(x+\lambda)^{-1}d\rho=(1-m)/\lambda$ for every $\lambda>0$ and every root $m$ of
+$\lambda m=(1-m)\prod_\ell(1-c_\ell m)$ as in Theorem~\ref{thm:zv:wishartSpectrum}. Then for every
+$z\in\mathbb C\setminus(-\infty,0]$, the function $m(z)=1-z\int(z+x)^{-1}d\rho$ satisfies
+\[
+ z\,m(z)=(1-m(z))\prod_{\ell}(1-c_\ell m(z)).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Both sides are holomorphic on the slit plane, which is connected, and they agree on $(0,\infty)$.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 With $z=-\lambda$, $G(z)=(1-m)/\lambda$, $M(z)=-m$ and $\alpha_\ell=1/c_\ell$, the equation is
-(3.11). The thesis also uses it at complex $z$ to get the density of eigenvalues (3.5); that
-extension, and the structured factors of \S3.2.3, are not proved here.
+(3.11), and Theorem~\ref{thm:zv:productEquationComplex} extends it to complex argument. The thesis
+takes the boundary values there to get the density of eigenvalues (3.5); the existence of the
+density, and the structured factors of \S3.2.3, are not proved here.
 
 \section{The kernel at nearly collinear inputs (Chapter 6)}
 
