@@ -1006,17 +1006,23 @@ most $-\mathrm{Im}\,\xi$. So the set of admissible pairs is invariant. On it the
 contraction of constant $1/2$ for $\mathrm{Im}\,\xi$ large; apply Banach's fixed point theorem.
 \end{proof}
 
-\begin{theorem}[The solution is holomorphic]\label{thm:mei:rf-holomorphic}
-  \lean{Complex.exists_differentiableOn_randomFeatures_fixedPoint}
+\begin{theorem}[The solution on the upper half plane]\label{thm:mei:rf-holomorphic}
+  \lean{Complex.exists_analytic_randomFeatures_fixedPoint}
   \leanok
   \uses{thm:mei:rf-fixed-point}
-\textbf{[Mei--Montanari 2019, Definition 1 (i), for large imaginary part].} There is $C$ such that
-the solution of Theorem~\ref{thm:mei:rf-fixed-point} is holomorphic in $\xi$ on
-$\{\mathrm{Im}\,\xi>C\}$. The analytic continuation to the whole upper half plane is not formalized.
+\textbf{[Mei, Lecture 24; Mei--Montanari 2019, Definition 1].} There are functions $\nu_1,\nu_2$,
+holomorphic on $\{\mathrm{Im}\,\xi>0\}$, which satisfy the equations of
+Theorem~\ref{thm:mei:rf-fixed-point} there, with $\mathrm{Im}\,\nu_k\ge0$ and
+$|\nu_k|\le\psi_k/\mathrm{Im}\,\xi$, and for $\mathrm{Im}\,\xi$ large they are the only admissible
+solution.
 \end{theorem}
 \begin{proof}\leanok
-The iterates of the map from $0$ are holomorphic in $\xi$ and converge uniformly to the solution,
-with error at most $2^{-n}(\psi_1+\psi_2)$.
+The iterates of the map from $(0,0)$ are holomorphic on the upper half plane, since
+$1-\zeta^2ab\ne0$ when $\mathrm{Im}\,b\ge0$ and $a$ is $0$ or $\mathrm{Im}\,a>0$. They are bounded by
+$\psi_k/\mathrm{Im}\,\xi$ and converge for $\mathrm{Im}\,\xi$ large, so by Vitali's theorem (Tau Ceti)
+they converge locally uniformly to a holomorphic limit. The equations, cleared of denominators,
+hold for $\mathrm{Im}\,\xi$ large and hence everywhere by the identity theorem; they exclude
+$1-\zeta^2\nu_1\nu_2=0$.
 \end{proof}
 
 \begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
