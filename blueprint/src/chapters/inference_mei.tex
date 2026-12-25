@@ -567,6 +567,40 @@ by stability of the iteration.
   Bayati and Montanari, whose Lemmas 3.2--3.4 treat every fraction.
 \end{remark}
 
+\begin{theorem}[One step of message passing nearly solves the lasso]\label{thm:mei:lasso-amp}
+  \lean{abs_lassoGradient_le_of_amp, norm_sub_le_of_amp_of_lasso_minimizer}
+  \leanok
+  \uses{thm:mei:lasso-stability}
+  [after the proof of Bayati--Montanari 2012, Theorem 1.8] Let $u - x' = A^\top z'$ and
+  $z = y - Ax + b z'$, let $\theta > 0$, $\lambda \ge 0$, and $\|Aw\| \le L\|w\|$ for all $w$. Then
+  for every $r$,
+  \[
+    \Big|\Big\langle \tfrac{\lambda}{\theta}(u - x) - A^\top(y - Ax),\, r\Big\rangle\Big|
+    \le \Big(\tfrac{\lambda}{\theta}\|x - x'\| + L\|z - z'\|
+      + \big|\tfrac{\lambda}{\theta} - (1 - b)\big| L \|z'\|\Big)\|r\|.
+  \]
+  If moreover $x = \eta_\theta(u)$ (soft thresholding), $\lambda > 0$, the bracket is at most
+  $\varepsilon$, the lower bound and the smallness of Theorem~\ref{thm:mei:lasso-stability} hold with
+  $v = (u - x)/\theta$, and $f(\hat x) \le f(x)$, then $\|\hat x - x\| \le 8\varepsilon/c^2$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  With $\mu = \lambda/\theta$,
+  \begin{align*}
+    \big\langle \mu(u - x) - A^\top(y - Ax), r\big\rangle
+    &= \mu\langle u - x', r\rangle - \mu\langle x - x', r\rangle - \langle z - bz', Ar\rangle
+      && (y - Ax = z - bz')\\
+    &= \mu\langle z', Ar\rangle - \mu\langle x - x', r\rangle - \langle z - bz', Ar\rangle
+      && (u - x' = A^\top z')\\
+    &= -\mu\langle x - x', r\rangle - \langle z - z', Ar\rangle
+      + \big(\mu - (1 - b)\big)\langle z', Ar\rangle && \text{(regroup)}.
+  \end{align*}
+  Apply the Cauchy--Schwarz inequality to each term. For the second claim, $(u - x)/\theta$ is a
+  subgradient of $\|\cdot\|_1$ at $x = \eta_\theta(u)$; apply
+  Theorem~\ref{thm:mei:lasso-stability} with $r = \hat x - x$.
+\end{proof}
+
 \begin{remark}[Comparison with Lemma 3.1 of Bayati--Montanari]\label{rem:mei:lasso-stability}
   \uses{thm:mei:lasso-stability}
   Their lemma assumes a bound $\|r\| \le c_1\sqrt N$ and concludes $\|r\| \le \sqrt N\,\xi(\varepsilon)$
