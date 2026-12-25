@@ -639,6 +639,26 @@ theorem existsUnique_tsum_div_add_add_div_eq {ι : Type*} [Countable ι] {ξ : �
   refine (existsUnique_congr fun ν => and_congr_right fun hν => ?_).1 h
   rw [integral_div_add_count hξ hs hν]
 
+/-- **The ridgeless equation for a finite spectrum.** For positive `ξ` and `0 < n < #ι`, the
+equation `∑ i, ξ i / (ξ i + ν) = n` has exactly one positive solution. -/
+theorem existsUnique_sum_div_add_eq {ι : Type*} [Fintype ι] {ξ : ι → ℝ} (hξ : ∀ i, 0 < ξ i)
+    (hn : 0 < n) (hcard : n < Fintype.card ι) :
+    ∃! ν : ℝ, 0 < ν ∧ ∑ i, ξ i / (ξ i + ν) = n := by
+  let _ : MeasurableSpace ι := ⊤
+  have hsupp : Function.support ξ = Set.univ :=
+    Set.eq_univ_of_forall fun i => (hξ i).ne'
+  have hsum : Summable ξ := (hasSum_fintype ξ).summable
+  have h := existsUnique_integral_div_add_add_div_eq (μ := Measure.count) (lam := 0)
+    (Eventually.of_forall fun i => (hξ i).le)
+    (integrable_div_add_one_count (fun i => (hξ i).le) hsum) hn le_rfl (Or.inr (by
+      rw [hsupp, Measure.count_univ, ENat.card_eq_coe_fintype_card]
+      exact (ENNReal.ofReal_lt_natCast (by
+        rintro h0
+        rw [h0, Nat.cast_zero] at hcard
+        exact absurd (hn.trans hcard) (lt_irrefl _))).2 hcard))
+  refine (existsUnique_congr fun ν => and_congr_right fun hν => ?_).1 h
+  rw [integral_div_add_count (fun i => (hξ i).le) hsum hν, tsum_fintype, zero_div, add_zero]
+
 /-- Zero eigenvalues do not change the effective regularization: a spectrum `ξ` on `ι` and its
 extension by zero along an injective map `e` have the same one. So a finite spectrum may be extended
 by zeros to a sequence. -/

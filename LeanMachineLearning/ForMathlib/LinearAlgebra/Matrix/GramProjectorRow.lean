@@ -91,8 +91,9 @@ private theorem inv_sub_inv_add_vecMulVec (hN : N.PosDef) (f : r → ℝ) :
     rwa [conjTranspose_eq_transpose_of_trivial] at this
   have hd : IsUnit (1 + f ⬝ᵥ (N⁻¹ *ᵥ f)) :=
     isUnit_iff_ne_zero.2 (add_pos_of_pos_of_nonneg one_pos hτ).ne'
-  rw [inv_add_vecMulVec N hN.isUnit f f hd, sub_sub_cancel, Ring.inverse_eq_inv',
-    ← mulVec_transpose, hsymm]
+  rw [inv_add_vecMulVec N hN.isUnit f f hd, sub_sub_cancel, Ring.inverse_eq_inv', ←
+    mulVec_transpose]
+  rw [hsymm]
 
 /-- **Sherman-Morrison on the added vector:**
 `(N + f fᵀ)⁻¹ f = N⁻¹ f / (1 + fᵀ N⁻¹ f)`. -/
@@ -118,8 +119,8 @@ theorem trace_inv_sub_trace_inv_add_vecMulVec_mem_Icc (hN : N.PosDef) (hc : 0 < 
   set τ := f ⬝ᵥ (N⁻¹ *ᵥ f) with hτdef
   have hτ : 0 ≤ τ := by simpa using hN.inv.posSemidef.dotProduct_mulVec_nonneg f
   have h1τ : 0 < 1 + τ := add_pos_of_pos_of_nonneg one_pos hτ
-  rw [← trace_sub, inv_sub_inv_add_vecMulVec hN, trace_smul, trace_vecMulVec, ← hτdef,
-    smul_eq_mul, inv_mul_eq_div]
+  rw [← trace_sub, inv_sub_inv_add_vecMulVec hN, trace_smul, trace_vecMulVec]
+  rw [← hτdef, smul_eq_mul, inv_mul_eq_div]
   refine ⟨div_nonneg (Finset.sum_nonneg fun i _ => mul_self_nonneg _) h1τ.le,
     (div_le_iff₀ h1τ).2 ?_⟩
   refine (inv_mulVec_dotProduct_self_le hN hc h f).1.trans ?_
@@ -169,6 +170,31 @@ theorem sq_dotProduct_mulVec_sub_sum_le {Q : Matrix m m ℝ} (u t : m → ℝ)
   rw [← sq_abs, sq]
   exact mul_le_of_le_one_left (abs_nonneg _) (h i)
 
+/-- **The inverse trace is convex along lines.** If `A` and `A + t B` are positive definite, then
+`tr (A + t B)⁻¹` is at least its tangent `tr A⁻¹ - t tr (A⁻¹ B A⁻¹)` at `t = 0`. -/
+theorem trace_inv_sub_mul_le_trace_inv_add {m : Type*} [Fintype m] [DecidableEq m]
+    {A B : Matrix m m ℝ} {t : ℝ} (hA : A.PosDef) (hC : (A + t • B).PosDef) :
+    A⁻¹.trace - t * (A⁻¹ * B * A⁻¹).trace ≤ ((A + t • B)⁻¹).trace := by
+  set C := A + t • B with hCdef
+  have hAu : IsUnit A.det := (isUnit_iff_isUnit_det A).1 hA.isUnit
+  have hCu : IsUnit C.det := (isUnit_iff_isUnit_det C).1 hC.isUnit
+  have h := hC.posSemidef.conjTranspose_mul_mul_same (C⁻¹ - A⁻¹)
+  rw [conjTranspose_sub, hC.isHermitian.inv.eq, hA.isHermitian.inv.eq] at h
+  have e : (C⁻¹ - A⁻¹) * C * (C⁻¹ - A⁻¹) = C⁻¹ - A⁻¹ + t • (A⁻¹ * B * A⁻¹) := by
+    have h1 : (C⁻¹ - A⁻¹) * C = 1 - A⁻¹ * C := by rw [Matrix.sub_mul, nonsing_inv_mul C hCu]
+    have h2 : A⁻¹ * C * A⁻¹ = A⁻¹ + t • (A⁻¹ * B * A⁻¹) := by
+      rw [hCdef, Matrix.mul_add, nonsing_inv_mul A hAu, Matrix.add_mul]
+      rw [Matrix.one_mul, Matrix.mul_smul, Matrix.smul_mul]
+    have h3 : A⁻¹ * C * C⁻¹ = A⁻¹ := by
+      rw [Matrix.mul_assoc, mul_nonsing_inv C hCu, Matrix.mul_one]
+    rw [h1, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub]
+    rw [h2, h3]
+    abel
+  have h' := h.trace_nonneg
+  rw [e, trace_add, trace_sub, trace_smul] at h'
+  rw [smul_eq_mul] at h'
+  linarith
+
 end Matrix
 
 /-- The sum over the off-diagonal pairs of `Fin (n + 1)`, row by row. -/
@@ -177,8 +203,8 @@ theorem Finset.sum_offDiag_univ_fin_succ {M : Type*} [AddCommMonoid M] [IsRightC
     ∑ q ∈ Finset.univ.offDiag, f q = ∑ i, ∑ k : Fin n, f (i, i.succAbove k) := by
   refine add_right_cancel (b := ∑ i, f (i, i)) ?_
   rw [← Finset.sum_diag, ← Finset.sum_union (Finset.disjoint_diag_offDiag _).symm,
-    Finset.union_comm, Finset.diag_union_offDiag, Finset.sum_product, Finset.sum_diag,
-    ← Finset.sum_add_distrib]
+    Finset.union_comm, Finset.diag_union_offDiag]
+  rw [Finset.sum_product, Finset.sum_diag, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Fin.sum_univ_succAbove _ i, add_comm]
 

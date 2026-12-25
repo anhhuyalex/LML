@@ -350,7 +350,7 @@ private lemma integrable_projector_mul (s : Fin (d + 1) → ℝ) (i j k l : Fin 
 local notation "δ[" s ", " G ", " i "]" =>
   |𝐐[s, G] i i - (1 + s i * Matrix.trace (((𝐅[s, G])ᵀ * 𝐅[s, G])⁻¹))⁻¹|
 
-private lemma integrable_diag_error (s : Fin (d + 1) → ℝ) (hs : ∀ k, 0 ≤ s k) (i : Fin (d + 1)) :
+theorem integrable_diag_error (s : Fin (d + 1) → ℝ) (hs : ∀ k, 0 ≤ s k) (i : Fin (d + 1)) :
     Integrable (fun G => δ[s, G, i]) γ[d + 1, r] ∧ ∀ G : Fin (d + 1) → Fin r → ℝ,
       δ[s, G, i] ≤ 1 := by
   have hle (G : Fin (d + 1) → Fin r → ℝ) : δ[s, G, i] ≤ 1 := by
@@ -408,7 +408,7 @@ private lemma measureReal_quadForm_inv_sub_trace_le {N : Matrix (Fin r) (Fin r) 
   field_simp
 
 /-- The mean of the distance of a diagonal entry from its value given by the full Gram matrix. -/
-private lemma integral_diag_error_le (hr : 0 < r) (hrd : r < d) (hs0 : 0 < s0)
+theorem integral_diag_error_le (hr : 0 < r) (hrd : r < d) (hs0 : 0 < s0)
     (hs : ∀ k, s k ∈ Set.Icc s0 s1) (hc : c = s0 * ((√(d : ℝ) - √(r : ℝ)) / 2) ^ 2)
     (hp : p = 2 * Real.exp (-(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8)) {η : ℝ} (hη : 0 < η)
     (i : Fin (d + 1)) :
@@ -475,7 +475,7 @@ theorem isUnit_det_gram_features {m : Type*} [Fintype m] [DecidableEq m] {s : m 
 
 /-- **A diagonal entry of the projector off anisotropic Gaussian features** is close in mean to
 `κ / (sᵢ + κ)`. -/
-private lemma integral_abs_diag_sub_le (hrd : r < d) (hs0 : 0 < s0)
+theorem integral_abs_diag_sub_le (hrd : r < d) (hs0 : 0 < s0)
     (hs : ∀ k, s k ∈ Set.Icc s0 s1) (hκ0 : 0 < κ) (hκ : ∑ k, s k / (s k + κ) = r) {β : ℝ}
     (hβ : ∀ i, ∫ G, δ[s, G, i] ∂γ[d + 1, r] ≤ β) (i : Fin (d + 1)) :
     ∫ G, |𝐐[s, G] i i - κ / (s i + κ)| ∂γ[d + 1, r] ≤ (1 + (s1 / s0) ^ 3) * β := by
