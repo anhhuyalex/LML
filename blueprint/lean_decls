@@ -14150,3 +14150,10 @@ Matrix.exp_smul_of_mul_self_eq_one
 Matrix.prod_cosh_add_sinh_eq_exp_sum
 IsPrimitiveRoot.sum_pow_odd_mul_pow_odd
 Ising.sum_exp_cylinder_eq_prod
+Matrix.PosSemidef.pow_apply_le
+Matrix.PosSemidef.le_pow_apply
+Matrix.PosSemidef.tendsto_log_pow_apply_div
+Matrix.posSemidef_fin_two
+Matrix.pow_fin_two_apply_pos
+Matrix.tendsto_log_pow_fin_two_apply_div
+Ising.tendsto_log_sum_exp_cylinder_div

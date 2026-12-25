@@ -196,6 +196,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterex
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.LogDetPencil
+public import LeanMachineLearning.ForMathlib.Analysis.Matrix.PowDiagLimit
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.TwoPositiveNorm
 public import LeanMachineLearning.ForMathlib.Analysis.MeanInequalities
 public import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
@@ -1389,6 +1390,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LaplaceLogLimit
 public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinder
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderLimit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
 public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw

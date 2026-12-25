@@ -61,7 +61,10 @@ Step 3 is done: `Ising.sum_exp_cylinder_eq_prod`
 (`Probability/LatticeFieldTheory/IsingCylinder.lean`) is the exact product formula for every size and
 all real couplings (the source assumes `0 ≤ K₁, K₂` further on, for the limits). Kept specific and
 why: the two-layer-row geometry (periodic rows of even length `q + q`, uniform `K₁`, `K₂`), since the
-momentum decomposition needs translation invariance in the row. Left: the limits (step 4).
+momentum decomposition needs translation invariance in the row. Of step 4, the limit in the number
+of rows is done (`Ising.tendsto_log_sum_exp_cylinder_div`, all real couplings, with the generic
+`Matrix.PosSemidef.tendsto_log_pow_apply_div`). Left: the limit in the row length, the comparison
+with the free box, and the angular integral.
 
 3. Free-fermion factorisation over momenta (`Onsager/Fermi*`, `CylAmp`). Check against Tau Ceti
    `LinearAlgebra/Matrix/Pfaffian`.
@@ -76,6 +79,10 @@ really uses (as was done for Stage 1, where the file closure of 298,000 lines sh
 folder plus one limit theorem). Stage 0 already covers existence of the pressure in a field.
 
 ## To do: duplicates and generalisations
+
+- Two Walsh developments: LML `ProbabilityTheory.walsh` on `ι → ℤˣ` (used here) and Tau Ceti
+  `walsh` on `ι → ZMod 2` (`Analysis/Fourier/BooleanCube`). Relate them by the sign map, and see which
+  LML facts follow from Tau Ceti's.
 
 - `IsingCylinder.lean` has two model-independent private lemmas to move to a general file once a
   second caller exists: `commute_mul_mul_of_anticommute` (products of anticommuting pairs commute;

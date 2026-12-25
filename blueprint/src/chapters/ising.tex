@@ -415,3 +415,46 @@ $\sigma \in \{-1, 1\}^\iota$.
   entry of a pair state is $\prod_p c_{p0}$.
 \end{proof}
 
+\begin{lemma}[Growth of a diagonal entry of matrix powers]
+  \label{lem:ising_pow_diag_growth}
+  \lean{Matrix.PosSemidef.pow_apply_le, Matrix.PosSemidef.le_pow_apply,
+    Matrix.PosSemidef.tendsto_log_pow_apply_div, Matrix.posSemidef_fin_two,
+    Matrix.pow_fin_two_apply_pos, Matrix.tendsto_log_pow_fin_two_apply_div}
+  \leanok
+  [Power method, without a spectral gap] Let $0 \preceq A \preceq r$ with $r > 0$, and let
+  $A v = r v$ with $v_j \ne 0$. Then $\frac1m \log (A^m)_{jj} \to \log r$. For
+  $A = \begin{pmatrix} a & b \\ b & c \end{pmatrix}$ with $a > 0$, $c \ge 0$, $b^2 \le ac$, and
+  $c < a$ if $b = 0$, the limit at $j = 0$ is
+  $\log \frac12 \big(a + c + \sqrt{(a-c)^2 + 4 b^2}\big)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Write $e_j = \alpha v + w$ with $w \perp v$. The cross terms in $e_j^{\top} A^m e_j$ vanish, so
+  $\frac{v_j^2}{\lVert v \rVert^2} r^m \le (A^m)_{jj}$, and $A \preceq r$ gives
+  $(A^m)_{jj} \le r^m$.
+\end{proof}
+
+\begin{theorem}[Free energy of the infinitely long cylinder]
+  \label{thm:ising_cylinder_long}
+  \lean{Ising.tendsto_log_sum_exp_cylinder_div}
+  \leanok
+  \uses{thm:ising_cylinder_product, lem:ising_pow_diag_growth}
+  [Onsager 1944] With the notation of Theorem~\ref{thm:ising_cylinder_product}, let
+  $t = \tanh K_2$ and
+  \[
+    T(\theta) = (1 + t^2) \cosh 2K_1 - (1 - t^2) \sinh 2K_1 \cos\theta,
+    \qquad \lambda(\theta) = \tfrac12 \big(T + \sqrt{T^2 - 4 t^2}\big).
+  \]
+  For all real $K_1, K_2$, as $m \to \infty$,
+  \[
+    \frac{\log Z}{m+1} \to n \log (2 \cosh K_2) + \sum_{p=0}^{q-1} \log \lambda(\theta_p).
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  With $D = \operatorname{diag}(1, t)$ one has $\tau = D^2$ and
+  $\big(d (\tau d)^m\big)_{00} = \big((D d D)^{m+1}\big)_{00}$. The matrix $D d D$ is positive
+  semidefinite with determinant $t^2$ and trace $T$. Apply
+  Lemma~\ref{lem:ising_pow_diag_growth} to each momentum.
+\end{proof}
+
