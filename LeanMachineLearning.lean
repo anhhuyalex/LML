@@ -60,6 +60,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePath
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePathPerturbation
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproxSignIBP
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproximateDerivativeLimit
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Barbalat
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ConstantOnHalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ContDiffAtDeriv
@@ -215,6 +216,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.TruncatedNorm
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 public import LeanMachineLearning.ForMathlib.Analysis.ODE.AdditiveForcing
 public import LeanMachineLearning.ForMathlib.Analysis.ODE.ForwardExistenceOfCompact
+public import LeanMachineLearning.ForMathlib.Analysis.ODE.PrimalDualCircuit
 public import LeanMachineLearning.ForMathlib.Analysis.Optimization.MoreauEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Optimization.ProximalGradient
 public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum

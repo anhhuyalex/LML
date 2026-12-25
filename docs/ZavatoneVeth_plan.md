@@ -246,8 +246,10 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   invariance (nonlinear drift).
 
 **Appendix I.3 (MAP circuit stability), done:** linear stability of the `(q, p)` circuit for all time
-constants (`Matrix/DampedStability`), which the thesis leaves open. Open: the non-negativity
-constraints and nonlinear stability.
+constants (`Matrix/DampedStability`), which the thesis leaves open. Done: nonlinear global stability
+of the full `(g, p, z)` circuit with positive `p`, `z`
+(`PoissonSensing.exists_circuit_solution_tendsto`, from `PrimalDualCircuit.exists_solution_tendsto`).
+Open: zero counts, noise.
 
 ## Chapter 16 (representational geometry)
 
@@ -811,3 +813,19 @@ a globally Lipschitz field. Kept: real scalar field `f` (gradient flow); shapes 
 no barrier; only the conditional theorem applies). Done next:
 the existence lemma for a general locally Lipschitz field on an open domain of a Banach space,
 `exists_forall_nonneg_hasDerivAt_of_isCompact`; the gradient version is derived from it.
+
+## Duplicate and generalization pass after the circuit stability theorem
+
+Searches: Octo (barrier bounds, relative entropy Lyapunov function, integrable derivative), LeanExplore
+and grep. Done: the two copies of the box bound from `a log c - b c` are now
+`Real.mem_Icc_of_le_mul_log_sub_mul`; the integrable dissipation lemma is public in
+`Calculus/Barbalat`. Tau Ceti `isGloballyAsymptoticallyStable_of_lyapunov` (Barbashin-Krasovskii)
+needs a globally `C¹` field and an isolated equilibrium, so it does not apply here.
+
+To do:
+* In the variables `u = exp y` the circuit field is globally `C¹`; when the `a i` span `E`, Tau
+  Ceti's theorem would then give Lyapunov stability of the equilibrium as well as attractivity.
+* `w i = 0` (zero counts): positivity of `u i` needs a separate argument, the rest is unchanged.
+* The primal part could be any convex gradient field in place of `-b`
+  (`τ₀ g' = -∇φ g + ∑ u i • a i`), with the same Lyapunov function; no caller.
+
