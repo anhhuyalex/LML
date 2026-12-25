@@ -91,9 +91,10 @@ theorem abs_integral_mul_gaussianReal_correlated_sub_le_of_primitive {u w f g : 
     rw [Nat.factorial_succ]
     push_cast
     ring
-  rw [e, Real.norm_eq_abs, abs_div, abs_mul, abs_mul (α n),
-    abs_of_pos (show (0 : ℝ) < (n + 1) * (n ! : ℝ) by positivity), div_mul_div_comm,
-    Real.mul_self_sqrt hfac.le, mul_div_assoc', div_le_div_iff₀ (by positivity) hfac]
+  rw [e, Real.norm_eq_abs, abs_div, abs_mul]
+  rw [abs_mul (α n), abs_of_pos (show (0 : ℝ) < (n + 1) * (n ! : ℝ) by positivity),
+    div_mul_div_comm, Real.mul_self_sqrt hfac.le]
+  rw [mul_div_assoc', div_le_div_iff₀ (by positivity) hfac]
   have h1 := mul_le_mul_of_nonneg_right hpow (mul_nonneg (abs_nonneg (α n)) (abs_nonneg (β n)))
   exact (mul_le_mul_of_nonneg_right h1 hfac.le).trans_eq (by simp only [hα, hβ]; ring)
 
@@ -175,10 +176,10 @@ private lemma integral_sq_linear_prod_gaussianReal {ρ σ : ℝ} (h : ρ ^ 2 + �
   have h2 : MemLp (fun p : ℝ × ℝ => p.2) 2 γ :=
     (IsGaussian.memLp_two_id (μ := gaussianReal 0 1)).comp_snd _
   have hsq1 : ∫ p, p.1 ^ 2 ∂γ = 1 := by
-    rw [hγ, integral_fun_fst (fun x => x ^ 2), probReal_univ, one_smul,
+    simp only [hγ, integral_fun_fst (fun x => x ^ 2), probReal_univ, one_smul,
       integral_sq_gaussianReal_zero_one]
   have hsq2 : ∫ p, p.2 ^ 2 ∂γ = 1 := by
-    rw [hγ, integral_fun_snd (fun x => x ^ 2), probReal_univ, one_smul,
+    simp only [hγ, integral_fun_snd (fun x => x ^ 2), probReal_univ, one_smul,
       integral_sq_gaussianReal_zero_one]
   have hcross : ∫ p, p.1 * p.2 ∂γ = 0 := by
     rw [hγ, integral_prod_mul (fun x => x) (fun x => x), integral_id_gaussianReal, zero_mul]
@@ -191,7 +192,7 @@ private lemma integral_sq_linear_prod_gaussianReal {ρ σ : ℝ} (h : ρ ^ 2 + �
   have i12 : Integrable (fun p : ℝ × ℝ => ρ ^ 2 * p.1 ^ 2 + (2 * ρ * σ) * (p.1 * p.2)) γ :=
     i1.add i2
   simp only [e]
-  rw [integral_add i12 i3, integral_add i1 i2, integral_const_mul, integral_const_mul,
+  simp only [integral_add i12 i3, integral_add i1 i2, integral_const_mul, integral_const_mul,
     integral_const_mul, hsq1, hsq2, hcross]
   linarith
 
@@ -226,11 +227,11 @@ private lemma exists_abs_integral_scaled_sub_le {F G : ℝ → ℝ} {L : ℝ≥0
   refine (norm_integral_le_of_norm_le hbound (.of_forall fun p =>
     abs_mul_comp_sub_mul_comp_le hF hG hb ha' _ _)).trans_eq ?_
   have hsq1 : ∫ p, p.1 ^ 2 ∂γ = 1 := by
-    rw [hγ, integral_fun_fst (fun x => x ^ 2), probReal_univ, one_smul,
+    simp only [hγ, integral_fun_fst (fun x => x ^ 2), probReal_univ, one_smul,
       integral_sq_gaussianReal_zero_one]
   rw [integral_const_mul, integral_add i1 hz.integrable_sq,
-    integral_add (integrable_const _) h1.integrable_sq, integral_const, probReal_univ, hsq1,
-    integral_sq_linear_prod_gaussianReal hσρ]
+    integral_add (integrable_const _) h1.integrable_sq, integral_const]
+  rw [probReal_univ, hsq1, integral_sq_linear_prod_gaussianReal hσρ]
   simp only [one_smul]
   ring
 
@@ -289,7 +290,7 @@ private lemma integral_comp_mul_comp_multivariateGaussian_eq {κ : Type*} [Finty
     rw [← hinner i i, real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
   set w : κ → EuclideanSpace ℝ κ := fun i => (√(S i i))⁻¹ • u i with hw
   have hw1 : ∀ i, 0 < S i i → ‖w i‖ = 1 := fun i hi => by
-    rw [hw, norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _), hnorm i hi,
+    simp only [hw, norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _), hnorm i hi,
       inv_mul_cancel₀ (Real.sqrt_pos.2 hi).ne']
   have hwρ : ⟪w a, w b⟫ = ρ := by
     rw [hw, real_inner_smul_left, real_inner_smul_right, hinner]
@@ -302,7 +303,8 @@ private lemma integral_comp_mul_comp_multivariateGaussian_eq {κ : Type*} [Finty
   refine ⟨hρ, ?_⟩
   have hcoord : ∀ (g : EuclideanSpace ℝ κ) (i : κ), 0 < S i i →
       toEuclideanCLM (𝕜 := ℝ) R g i = √(S i i) * ⟪w i, g⟫ := fun g i hi => by
-    rw [hw, real_inner_smul_left, ← mul_assoc, mul_inv_cancel₀ (Real.sqrt_pos.2 hi).ne', one_mul]
+    simp only [hw, real_inner_smul_left, ← mul_assoc, mul_inv_cancel₀ (Real.sqrt_pos.2 hi).ne',
+      one_mul]
     simp [hu, PiLp.inner_apply, Matrix.mulVec, dotProduct, mul_comm]
   have hlaw : ∫ h, F (h a) * G (h b) ∂multivariateGaussian 0 S
       = ∫ g, F (√(S a a) * ⟪w a, g⟫) * G (√(S b b) * ⟪w b, g⟫)
@@ -327,7 +329,7 @@ private lemma abs_sqrt_sub_sqrt_le {s t : ℝ} (hs : 0 ≤ s) (ht : 0 < t) :
   have ht' := Real.sqrt_pos.2 ht
   have e : s - t = (√s - √t) * (√s + √t) := by
     linear_combination (-1 : ℝ) * Real.sq_sqrt hs + Real.sq_sqrt ht.le
-  rw [inv_mul_eq_div, le_div_iff₀ ht', e, abs_mul,
+  simp only [inv_mul_eq_div, le_div_iff₀ ht', e, abs_mul,
     abs_of_pos (add_pos_of_nonneg_of_pos (Real.sqrt_nonneg s) ht')]
   exact mul_le_mul_of_nonneg_left (by linarith [Real.sqrt_nonneg s]) (abs_nonneg _)
 
@@ -468,7 +470,7 @@ private lemma abs_integral_comp_mul_comp_multivariateGaussian_le {κ : Type*} [F
       (multivariateGaussian 0 S) := i1.add (hev b).1.integrable_sq
   rw [← Real.norm_eq_abs]
   refine (norm_integral_le_of_norm_le (i2.const_mul K) (.of_forall hpt)).trans_eq ?_
-  rw [integral_const_mul, integral_add i1 (hev b).1.integrable_sq,
+  simp only [integral_const_mul, integral_add i1 (hev b).1.integrable_sq,
     integral_add (integrable_const _) (hev a).1.integrable_sq, integral_const, probReal_univ,
     (hev a).2, (hev b).2, one_smul]
 

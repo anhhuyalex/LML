@@ -52,7 +52,8 @@ theorem integral_hermite_mul_pow_gaussianReal (n m : ℕ) :
     rw [integral_hermite_succ_mul_gaussianReal (f := fun z : ℝ => z ^ m) hl
       (by rw [hd]; exact (memLp_pow_gaussianReal (m - 1)).const_mul _), hd]
     simp only [mul_left_comm _ (m : ℝ)]
-    rw [integral_const_mul, ih, ← mul_assoc, ← Nat.cast_mul, Nat.sub_sub, Nat.add_comm 1 n]
+    rw [integral_const_mul, ih, ← mul_assoc, ← Nat.cast_mul]
+    rw [Nat.sub_sub, Nat.add_comm 1 n]
     congr 2
     cases m with
     | zero => simp
@@ -68,8 +69,8 @@ private lemma descFactorial_two_mul_mul_doubleFactorial (a j : ℕ) :
     | zero => simp
     | succ k =>
       rw [show 2 * (k + 1) = (2 * k + 1) + 1 by ring, Nat.factorial_eq_mul_doubleFactorial,
-        show 2 * k + 1 + 1 = 2 * (k + 1) by ring, Nat.doubleFactorial_two_mul,
-        show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
+        show 2 * k + 1 + 1 = 2 * (k + 1) by ring, Nat.doubleFactorial_two_mul]
+      rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
   have h1 := Nat.factorial_mul_descFactorial (show 2 * j ≤ 2 * a by omega)
   rw [show 2 * a - 2 * j = 2 * (a - j) by omega, hfac, hfac a] at h1
   have h2 := Nat.factorial_mul_descFactorial h
@@ -127,7 +128,8 @@ theorem integral_pow_two_mul_mul_pow_two_mul_correlated (a b : ℕ) {ρ σ : ℝ
   rw [hs.unique (hasSum_sum_of_ne_finset_zero h0),
     Finset.sum_image fun _ _ _ _ hij => by simpa using hij,
     ← TauCeti.ordinaryHypergeometricPolynomial_eval_eq_ordinaryHypergeometric,
-    TauCeti.ordinaryHypergeometricPolynomial_def, eval_finsetSum, Finset.mul_sum]
+    TauCeti.ordinaryHypergeometricPolynomial_def]
+  rw [eval_finsetSum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [integral_hermite_two_mul_pow_two_mul, integral_hermite_two_mul_pow_two_mul]
   simp only [eval_mul, eval_C, eval_pow, eval_X, ordinaryHypergeometricCoefficient,

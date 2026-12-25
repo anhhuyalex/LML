@@ -180,8 +180,8 @@ theorem tendstoInDistribution_hebbianCommittee_width (hgm : Measurable g) (hg : 
     refine squeeze_zero (fun K => Finset.sum_nonneg fun j _ => by positivity) (fun K => ?_) hb
     have hterm (j : Fin K) : |v j / √K| * (s j * (h / √K)) ^ 2 ≤
         B / √K * (h ^ 2 / K) := by
-      rw [abs_div, abs_of_nonneg (Real.sqrt_nonneg _), mul_pow, div_pow, ← sq_abs (s j), habs,
-        one_pow, one_mul, hsq]
+      simp only [abs_div, abs_of_nonneg (Real.sqrt_nonneg _), mul_pow, div_pow, ← sq_abs (s j),
+        habs, one_pow, one_mul, hsq]
       gcongr
       exact hv j
     refine (Finset.sum_le_sum fun j _ => hterm j).trans ?_
