@@ -14101,4 +14101,5 @@ integrableOn_Ioi_of_hasDerivAt_neg
 Real.mem_Icc_of_le_mul_log_sub_mul
 PrimalDualCircuit.exists_solution
 PrimalDualCircuit.exists_solution_tendsto
+PrimalDualCircuit.exists_solution_stable
 PoissonSensing.exists_circuit_solution_tendsto
