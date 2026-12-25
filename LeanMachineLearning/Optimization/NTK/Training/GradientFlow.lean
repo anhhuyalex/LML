@@ -158,7 +158,7 @@ Steps 2--5 hold at learning rate `η` (the parameter ODE is `∂_t θ = -η ∇L
 * `NTK.rayleigh_lower_bound_on_ball`, `NTK.lazy_training_global_bounds_of_ball_hypotheses` :
   Rayleigh bound on the bootstrap ball and the global consequences (displacement, uniform gap,
   kernel drift, exponential residual and loss decay) of the positive-gap bootstrap.
-* `NTK.norm_sub_sub_fderiv_le_of_lipschitz_fderiv`,
+* `norm_sub_sub_fderiv_le_of_lipschitz_fderiv`,
   `NTK.norm_trainingOutputs_sub_linearization_le` :
   `C^{1,1}` Taylor bound `(L / 2) ‖x - x₀‖²` for any map with an `L`-Lipschitz Fréchet derivative,
   and its instance for the training outputs under an `L`-Lipschitz output Jacobian (test-input

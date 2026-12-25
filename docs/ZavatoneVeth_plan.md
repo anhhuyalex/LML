@@ -274,9 +274,10 @@ Done: the likelihood bounds now reuse `norm_sub_sub_smul_le_of_norm_deriv_sub_le
 one layer mean in `DeepLinear/Moments.lean` is `integral_normalizedGram_layer`.
 
 To do:
-* Three `C^{1,1}` Taylor bounds coexist: `NTK.norm_sub_sub_fderiv_le_of_lipschitz_fderiv`, Tau Ceti
-  `LipschitzOnWith.norm_sub_sub_fderiv_le`, and the one dimensional one in `QuadraticTaylor.lean`.
-  The NTK one (not ours) should follow from Tau Ceti's.
+* Done: `norm_sub_sub_fderiv_le_of_lipschitz_fderiv` moved from `NTK` to
+  `ForMathlib/Analysis/Calculus/QuadraticTaylor.lean`. Kept beside Tau Ceti's
+  `LipschitzOnWith.norm_sub_sub_fderiv_le`: it has the sharp constant `L / 2` instead of `L` and
+  needs the Lipschitz estimate only at the base point.
 * Done: the mean and covariance of an i.i.d. sample mean (`SampleMeanWeight.lean`) are public.
   Kept private: integrability and convex membership (no second caller).
 * `DeepLinear/Moments.lean` is over 1000 lines; its two coordinate integrability lemmas are special
