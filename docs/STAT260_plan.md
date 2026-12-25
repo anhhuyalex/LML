@@ -94,8 +94,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 25. [ ] `integral_sq_comp_add_sub_comp_sub_le` uses only that `V` is symmetric and satisfies a
     Poincaré inequality, and that `aU + bv` avoids the non-differentiability set: state it for such
     laws (Tau Ceti `PoincareInequality`) and Hilbert valued `f`. Kept Gaussian: no other caller.
-26. [ ] `norm_le_of_lasso_objective_le` uses of the `ℓ¹` norm only its subgradient gap off the
-    saturated coordinates and Stechkin's bound: group and nuclear norm versions would share it.
+26. [x] `norm_le_of_penalized_objective_le` states the lasso stability for an arbitrary penalty
+    with `E` a seminormed space; the `ℓ¹` theorem is derived from it through
+    `mul_sum_abs_le_l1_gap` and Stechkin's bound.
 27. [x] Closed without a new lemma: the proofs in `SoftThresholdCalibration.lean` already apply
     Mathlib's `tendsto_integral_filter_of_dominated_convergence`, which takes `∀ᶠ` bounds. Two of
     them share only the three line bound `p.1 < q.1 + 1` on a neighbourhood.
@@ -153,6 +154,14 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 41. [ ] The sparse lasso assembly is stated for i.i.d. Gaussian designs and bounded signal and noise.
     Only the design hypothesis is abstract. The other two enter through the state evolution of the
     iteration; generalize them there first.
+42. [ ] Group and nuclear norm instances of `norm_le_of_penalized_objective_le`: each needs only its
+    decomposability bound `g (x + r) - g x - σ ≥ M ‖u‖` (no caller).
+43. [ ] `tendsto_integral_comp_softThreshold` uses of `softThreshold` only that it is 1-Lipschitz,
+    vanishes at `0` and depends continuously on the threshold: state it for such a family of
+    denoisers (no second caller yet).
+44. [ ] `abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq` is stated on `ℝ`; the same
+    argument gives `f : E → ℝ` with `stdGaussian E`, since the increment inequality is already
+    general (the caller `Coercivity.lean` is scalar).
 
 ## Kept specific, and why
 
