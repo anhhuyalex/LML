@@ -88,6 +88,12 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
 - [ ] Define the algebra map `CliffordAlgebra (cliffordForm (2N)) → Matrix (Finset (Fin N)) _ ℂ`
   sending `TauCeti.TemperleyLieb.creation`/`annihilation` to `Matrix.fermionCreation` and its
   transpose, so that Tau Ceti's quadratic-Hamiltonian results apply to the matrices.
+  The Clifford relation it needs is now
+  `Matrix.linearCombination_fermionCreation_add_transpose_mul_self`
+  (`(c†(u) + c(w))² = u ⬝ᵥ w`), so only `CliffordAlgebra.lift` and the change of basis to
+  `cliffordForm` remain. Tau Ceti also has `TauCeti.SpinPolarizationData.cliffordOperator`, the same
+  representation on `ExteriorAlgebra`; an isomorphism to the occupation basis would let one transfer
+  results, but transfer matrices need explicit entries, so the matrices are kept. No caller yet.
 
 - [ ] Periodic form of the transfer-matrix identity (`trace (M ^ (m+1))`), for tori and rings; no
   caller yet. Restate the one-dimensional Ising computations of

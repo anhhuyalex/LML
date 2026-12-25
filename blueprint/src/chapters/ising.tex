@@ -179,6 +179,29 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   The first mode carries no sign, and the sign of the last mode counts all the other fermions.
 \end{proof}
 
+\begin{theorem}[Clifford relation for arbitrary modes] \label{thm:ising_clifford_modes}
+  \lean{Matrix.fermionCreation_mul_self,
+    Matrix.linearCombination_fermionCreation_mul_self,
+    Matrix.linearCombination_fermionCreation_mul_add_mul_swap,
+    Matrix.linearCombination_fermionCreation_transpose_mul_add_mul_swap,
+    Matrix.linearCombination_fermionCreation_add_transpose_mul_self}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  For $u$, $w$ indexed by the modes with entries in a commutative ring put
+  $c^\dagger(u) = \sum_i u_i c_i^\dagger$ and $c(w) = c^\dagger(w)^{\top}$. Then $c^\dagger(u)^2 = 0$,
+  $\{c^\dagger(u), c^\dagger(w)\} = 0$, $\{c(u), c^\dagger(w)\} = u \cdot w$, and hence
+  \[
+    \big(c^\dagger(u) + c(w)\big)^2 = u \cdot w .
+  \]
+  The last identity is the defining relation of the Clifford algebra of the quadratic form
+  $(u, w) \mapsto u \cdot w$, so these matrices represent it.
+\end{theorem}
+\begin{proof} \leanok
+  In $\sum_{i,j} u_i u_j c_i^\dagger c_j^\dagger$ the terms $(i,j)$ and $(j,i)$ cancel and the terms
+  with $i = j$ vanish. Polarising gives the second identity, and the third follows from the relation
+  between the basis operators by bilinearity.
+\end{proof}
+
 \section{Layered systems in the Walsh basis}
 
 Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and
