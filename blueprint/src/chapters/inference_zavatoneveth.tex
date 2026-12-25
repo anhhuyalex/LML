@@ -920,6 +920,44 @@ $\Phi\le0$, the matrix remainders give $|\Phi(S_0+x)-\Phi(S_0)-Lx|\le M\|x\|^2$,
 constant to $\Phi$ does not change the tilted measure.
 \end{proof}
 
+\begin{theorem}[High and low temperature limits; (8.6), (8.7), (8.9)]
+\label{thm:zv:temperatureLimits}
+\lean{NormedRing.isBigO_highTemperature, NormedRing.isBigO_lowTemperature,
+  NormedRing.eventually_inverse_add_smul_one, NormedRing.isBigO_mul_lowTemperature_mul,
+  NormedRing.isBigO_lowTemperature_singular}
+\leanok
+Let $a,g$ belong to a real normed algebra with convergent geometric series, for instance square
+matrices. As $b\to0$,
+\[
+ b^2(1+ba)^{-1}g(1+ba)^{-1}-b(1+ba)^{-1}=-b+b^2(g+a)+O(b^3),
+\]
+and, if $a$ is invertible and $\Gamma=a+t$, as $t\to0$,
+\[
+ \Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}=a^{-1}ga^{-1}-a^{-1}+O(t).
+\]
+More generally, let $p=p^2$ with $ap=pa=0$ and $b=a+p$ invertible (for a symmetric positive
+semidefinite matrix, $p$ is the orthogonal projector onto its kernel), and put $c=b^{-1}(1-p)$. Then
+$\Gamma^{-1}=t^{-1}p+(b+t)^{-1}(1-p)$ for small $t\ne0$, and as $t\to0$,
+\[
+ a\bigl(\Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}\bigr)a=(1-p)g(1-p)-a+O(t),
+\]
+\[
+ \Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}=t^{-2}pgp+t^{-1}(pgc+cgp-p)+O(1).
+\]
+The second display makes precise the ``additional contributions involving projectors'' of the
+thesis: when $pgp\ne0$ the correction (8.7) diverges like $\beta^2$, while the kernel (8.9) stays
+bounded and sees only the part of the target transverse to the kernel of $a$.
+With $a=K_\infty^{(d-1)}$, $g=\sigma_d^{-2}G_{yy}$, $b=\beta\sigma_d^2$ and $t=b^{-1}$ these are
+(8.6) and (8.7). With $a=G_{xx}$ and $g=m_d^{-2}G_{yy}$, the identity for $a(\cdots)a$ turns (8.8) into (8.9), with
+$G_{yy}$ replaced by $(1-p)G_{yy}(1-p)$ when $G_{xx}$ is singular.
+\end{theorem}
+\begin{proof}
+\leanok
+Expand $(x+s)^{-1}$ to first and second order in $s$, at $x=1$, $s=ba$ and at $x=a$, $s=t$. In the
+singular case verify that $t^{-1}p+(b+t)^{-1}(1-p)$ is a two sided inverse of $a+t$, and expand at
+$x=b$.
+\end{proof}
+
 \begin{lemma}[Concentration of an empirical kernel]
 \label{lem:zv:averageMoments}
 \lean{MeasureTheory.integral_norm_average_pow_le, Matrix.integral_l2OpNorm_average_sub_pow_four_le}
@@ -1082,7 +1120,8 @@ $S'^\top S'=\tilde\Sigma_0$. With $U_l=\Gamma_l^{1/2}Z_l\Sigma_l^{1/2}$,
 Lemma~\ref{lem:zv:chainRegroup} gives
 \[U_1\cdots U_L=\Gamma_1^{1/2}(Z_1A_1)\cdots(Z_LA_L)\,\Gamma_{L+1}^{-1/2},\]
 so $\Psi$ is the normalized product of the layers, over widths that may vary.
-Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized.
+Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized in general; see
+Theorem~\ref{thm:zv:unstructuredCurves} for a rigorous special case.
 
 \begin{lemma}[Spectrum inequalities behind Lemmas 12.4.1 and 12.4.2]
 \label{lem:zv:spectrumInequalities}
@@ -1106,7 +1145,38 @@ $r^2<r$ for $r\in(0,1)$ and $(\mathbb Er)^2\le\mathbb Er^2$.
 Both are obtained by inserting Lemma~\ref{lem:zv:spectrumInequalities} into the replica formula
 (12.23): $(1-\mu_\ell)/\mu_\ell\ge1/(\alpha_\ell-1)$ gives (12.29) when $\psi$ is nonnegative, and
 $\kappa_0\le(\alpha_0-1)\mathbb E\tilde\sigma_0$ gives (12.30). The inequalities about the spectrum
-are formalized; the formula (12.23) is not.
+are formalized; the formula (12.23) is not, apart from the unstructured case of
+Theorem~\ref{thm:zv:unstructuredCurves}.
+
+\begin{theorem}[Unstructured learning curves at depth one; Corollary 12.3.2, (12.25)]
+\label{thm:zv:unstructuredCurves}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_featureRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_sampleRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_ambientRisk_deviation}
+\leanok
+\uses{thm:dd:regimeRisks}
+\litsource{Rigorous at one hidden layer for Gaussian data and features; the thesis obtains (12.25)
+from the replica formula (12.23).}
+Take $L=1$ and identity covariances, with $p$ samples, data dimension $n_0$, hidden width $n_1$,
+$\alpha_0=n_0/p$, $\alpha_1=n_1/p$ in the limit, $\|w_*\|^2=n_0$ and noise variance $\eta^2$. The
+risk of the ridgeless estimator converges in probability to
+\[
+ \Bigl(1-\frac1{\alpha_0}\Bigr)\frac{\alpha_1}{\alpha_1-1}
+   +\eta^2\Bigl(\frac1{\alpha_0-1}+\frac1{\alpha_1-1}\Bigr)\quad(\alpha_0,\alpha_1>1),
+\]
+\[
+ \frac{1-\alpha_1/\alpha_0}{1-\alpha_1}+\frac{\alpha_1}{1-\alpha_1}\eta^2
+   \quad(\alpha_1<1,\ \alpha_1<\alpha_0),\qquad
+ \frac{\alpha_0}{1-\alpha_0}\eta^2\quad(\alpha_0<1,\ \alpha_0<\alpha_1),
+\]
+the three branches of (12.25).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:dd:regimeRisks}
+In the double descent theorems put $\gamma=\alpha_0$, $\delta=\alpha_1$, $\theta=w_*/\sqrt{n_0}$,
+so that $\|\theta\|^2=1$. The dimension inequalities they assume hold eventually in each regime.
+\end{proof}
 
 \section{Kernels of common activation functions (Appendix C.6)}
 
@@ -3131,6 +3201,30 @@ If $\kappa\le K$ then $1/\alpha\ge\int\frac{\xi}{\xi+K}>0$, so $\kappa\to\infty$
 \end{align*}
 where $\int\frac{\xi^2}{\xi+\kappa}\le m_2/\kappa\to0$, and
 $\int\xi^2(\kappa/(\xi+\kappa))^n\to m_2$ by dominated convergence.
+\end{proof}
+
+\begin{theorem}[A remainder bound for the large width expansion]
+\label{thm:zv:largeLoadRemainder}
+\lean{abs_sub_add_div_le_of_ridgeless_selfConsistent}
+\leanok
+\uses{thm:zv:largeLoad}
+\litsource{The thesis posits a Laurent series for $\kappa$ (Appendix G.5); no source was found for
+this bound.}
+If moreover $m_3=\int\xi^3<\infty$, then at every load
+\[
+ \Bigl|\kappa-\alpha m_1+\frac{m_2}{m_1}\Bigr|\le\frac{\alpha\,m_3}{\kappa^2},
+\]
+so that the remainder after the first two terms is $O(1/\alpha)$.
+\end{theorem}
+\begin{proof}
+\leanok
+With $D=\int\frac{\xi^2}{\xi+\kappa}$ and $E=\int\frac{\xi^3}{\xi+\kappa}$ one has
+$\kappa/\alpha=m_1-D$ and $\kappa D=m_2-E$, hence
+\[
+ \kappa-\alpha m_1+\frac{m_2}{m_1}=-\frac{m_2D-m_1E}{m_1(m_1-D)}.
+\]
+Both $m_2D$ and $m_1E$ are nonnegative and at most $m_1m_3/\kappa$, using $D\le m_2/\kappa$,
+$E\le m_3/\kappa$ and $m_2^2\le m_1m_3$.
 \end{proof}
 
 The thesis assumes a Laurent series for $\kappa$ in $1/\alpha$ and solves order by order. The

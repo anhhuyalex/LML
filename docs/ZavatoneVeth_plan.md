@@ -153,7 +153,10 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 * The higher order terms of Appendix D. (The posterior covariance to first order is
   `abs_covariance_tilted_sub_sub_le`, for bounded-above tilts; its correction is the third joint
   cumulant. Kept: real observables with `D₁D₂ ∈ L²`, needed by the Cauchy--Schwarz remainder.)
-* The kernel formulas for deep linear networks and their temperature limits (§8.3.2 onwards).
+* The kernel formulas for deep linear networks (§8.4 onwards). The temperature limits (8.6), (8.7),
+  (8.9) are done, including a singular limiting kernel
+  (`ForMathlib/Analysis/Normed/Ring/ShiftedResolvent`). Kept: the kernel projector `p` is a
+  hypothesis; its construction for a positive semidefinite matrix is not formalized.
 * Vector valued observables: apply the scalar statement to each linear functional.
 * The evidence is written with `det` and `trace` of matrices, not of operators: the Gaussian
   integral used (`multivariateGaussian`) is a matrix statement.
@@ -185,6 +188,8 @@ Done: the matrix measurability lemmas moved from `NTK` to
 composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multiplication map.
 
 **Open:**
+* (12.25) at `L = 1` is rigorous from the double descent theorems (blueprint
+  `thm:zv:unstructuredCurves`). Depth `L ≥ 2` and structured covariances are open.
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
   `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
   probability for products of Wishart matrices (see the Chapter 3 section above).
@@ -311,7 +316,8 @@ To do (no caller yet):
 * G.5: done (`ForMathlib/Probability/RandomMatrix/Ridge/RidgeSelfConsistentLargeLoad.lean`):
   the first terms of the large width expansion of the self consistent equation, with only a
   finite second moment (blueprint `rem:zv:errorWidthFactor` for a typo in (G.176)). (G.180) and
-  (G.181) substitute these into replica formulas. Not done: remainder rates (third moment).
+  (G.181) substitute these into replica formulas. The remainder of (G.174) is bounded with a third moment
+  (`abs_sub_add_div_le_of_ridgeless_selfConsistent`). Not done: a rate for (G.179).
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
   acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
   (H.74) are substitutions into the membrane dynamics plus the modelling step `θ ← Γr`. Not

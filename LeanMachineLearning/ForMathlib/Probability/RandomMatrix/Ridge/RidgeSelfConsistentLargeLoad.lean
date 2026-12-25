@@ -25,6 +25,7 @@ Zavatone-Veth, *Statistical mechanics of Bayesian inference and learning in neur
 * `tendsto_sub_of_ridgeless_selfConsistent`: `κ - α m₁ → -m₂ / m₁` (G.174).
 * `tendsto_sq_mul_integral_of_ridgeless_selfConsistent`: `α² ∫ (s / (κ + s))² → m₂ / m₁²`
   (G.179).
+* `abs_sub_add_div_le_of_ridgeless_selfConsistent`: `|κ - α m₁ + m₂ / m₁| ≤ α m₃ / κ²`.
 -/
 
 public section
@@ -167,3 +168,88 @@ theorem tendsto_sq_mul_integral_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] 
     exact integral_congr_ae (Eventually.of_forall fun x => by dsimp only; ring)
   rw [Function.comp_apply, hpull, inv_div, div_pow, ← mul_assoc, div_mul_cancel₀]
   exact pow_ne_zero 2 hi.ne'
+
+/-- `m₂² ≤ m₁ m₃` for a nonnegative variable with positive mean. -/
+private lemma sq_integral_sq_le_mul (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ)
+    (h2 : Integrable (fun x => ξ x ^ 2) μ) (h3 : Integrable (fun x => ξ x ^ 3) μ)
+    (hm : 0 < ∫ x, ξ x ∂μ) :
+    (∫ x, ξ x ^ 2 ∂μ) ^ 2 ≤ (∫ x, ξ x ∂μ) * ∫ x, ξ x ^ 3 ∂μ := by
+  set t := (∫ x, ξ x ^ 2 ∂μ) / ∫ x, ξ x ∂μ with ht
+  have h0 : 0 ≤ ∫ x, ξ x * (ξ x - t) ^ 2 ∂μ :=
+    integral_nonneg_of_ae <| hξ.mono fun x hx => mul_nonneg hx (sq_nonneg _)
+  have hexp : ∫ x, ξ x * (ξ x - t) ^ 2 ∂μ
+      = (∫ x, ξ x ^ 3 ∂μ) - 2 * t * (∫ x, ξ x ^ 2 ∂μ) + t ^ 2 * ∫ x, ξ x ∂μ := by
+    rw [← integral_const_mul, ← integral_const_mul,
+      ← integral_sub h3 (h2.const_mul _), ← integral_add (h3.sub' (h2.const_mul _))
+        (h1.const_mul _)]
+    exact integral_congr_ae (Eventually.of_forall fun x => by dsimp only; ring)
+  have ht' : t * ∫ x, ξ x ∂μ = ∫ x, ξ x ^ 2 ∂μ := div_mul_cancel₀ _ hm.ne'
+  rw [hexp] at h0
+  nlinarith [mul_nonneg hm.le h0]
+
+/-- `∫ ξ^(n+1) / (ξ + K)` lies between `0` and `(∫ ξ^(n+1)) / K`. -/
+private lemma integral_pow_div_add_mem (hξ : 0 ≤ᵐ[μ] ξ) (n : ℕ)
+    (h : Integrable (fun x => ξ x ^ (n + 1)) μ) {K : ℝ} (hK : 0 < K) :
+    ∫ x, ξ x ^ (n + 1) / (ξ x + K) ∂μ ∈ Set.Icc 0 ((∫ x, ξ x ^ (n + 1) ∂μ) / K) := by
+  have h0 : 0 ≤ᵐ[μ] fun x => ξ x ^ (n + 1) / (ξ x + K) := hξ.mono fun x hx =>
+    div_nonneg (pow_nonneg hx _) (add_pos_of_nonneg_of_pos hx hK).le
+  refine ⟨integral_nonneg_of_ae h0, ?_⟩
+  rw [← integral_div]
+  refine integral_mono_of_nonneg h0 (h.div_const _) (hξ.mono fun x hx => ?_)
+  exact div_le_div_of_nonneg_left (pow_nonneg hx _) hK (le_add_of_nonneg_left hx)
+
+/-- **A remainder bound for the large width expansion**: with a finite third moment `m₃`,
+`|κ - α m₁ + m₂ / m₁| ≤ α m₃ / κ²` at every load. Since `κ ~ α m₁`, the remainder is
+`O(1 / α)`. -/
+theorem abs_sub_add_div_le_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ)
+    (h2 : Integrable (fun x => ξ x ^ 2) μ) (h3 : Integrable (fun x => ξ x ^ 3) μ)
+    (hm : 0 < ∫ x, ξ x ∂μ) {a K : ℝ} (hK : 0 < K) (h : a * ∫ x, ξ x / (ξ x + K) ∂μ = 1) :
+    |K - a * ∫ x, ξ x ∂μ + (∫ x, ξ x ^ 2 ∂μ) / ∫ x, ξ x ∂μ|
+      ≤ a * (∫ x, ξ x ^ 3 ∂μ) / K ^ 2 := by
+  set m₁ := ∫ x, ξ x ∂μ with hm₁
+  set m₂ := ∫ x, ξ x ^ 2 ∂μ with hm₂
+  set m₃ := ∫ x, ξ x ^ 3 ∂μ with hm₃
+  set D := ∫ x, ξ x ^ 2 / (ξ x + K) ∂μ with hD
+  set E := ∫ x, ξ x ^ 3 / (ξ x + K) ∂μ with hE
+  obtain ⟨hD0, hD1⟩ := integral_pow_div_add_mem hξ 1 h2 hK
+  obtain ⟨hE0, hE1⟩ := integral_pow_div_add_mem hξ 2 h3 hK
+  have ha : 0 < a := pos_of_mul_pos_left (h ▸ one_pos) <| integral_nonneg_of_ae <|
+    hξ.mono fun x hx => div_nonneg hx (add_pos_of_nonneg_of_pos hx hK).le
+  have hid : K / a = m₁ - D := div_eq_sub_integral hξ h1 hK h
+  have hKD : K * D = m₂ - E := by
+    have hpt : (fun x => K * (ξ x ^ 2 / (ξ x + K))) =ᵐ[μ]
+        fun x => ξ x ^ 2 - ξ x ^ 3 / (ξ x + K) := hξ.mono fun x hx => by
+      have : ξ x + K ≠ 0 := (add_pos_of_nonneg_of_pos hx hK).ne'
+      field_simp
+      ring
+    have hEint : Integrable (fun x => ξ x ^ 3 / (ξ x + K)) μ := by
+      refine (h2.sub' (h2.const_mul 0)).mono' ((h3.aestronglyMeasurable.aemeasurable.div
+        (h1.aemeasurable.add_const K)).aestronglyMeasurable) (hξ.mono fun x hx => ?_)
+      have hx0 : (0 : ℝ) ≤ ξ x := hx
+      have hpos := add_pos_of_nonneg_of_pos hx0 hK
+      rw [Real.norm_of_nonneg (div_nonneg (pow_nonneg hx0 _) hpos.le), zero_mul, sub_zero,
+        div_le_iff₀ hpos]
+      nlinarith [pow_nonneg hx0 2]
+    rw [hD, ← integral_const_mul, integral_congr_ae hpt, integral_sub h2 hEint]
+  have hmD : 0 < m₁ - D := hid ▸ div_pos hK ha
+  have hrem : K - a * m₁ + m₂ / m₁ = (m₂ * D - m₁ * E) / -(m₁ * (m₁ - D)) := by
+    have hKa : K = a * (m₁ - D) := by rw [← hid, mul_div_cancel₀ _ ha.ne']
+    have haD : a * D * (m₁ - D) = m₂ - E := by rw [← hKD, hKa]; ring
+    have hne : -(m₁ * (m₁ - D)) ≠ 0 := neg_ne_zero.2 (mul_ne_zero hm.ne' hmD.ne')
+    rw [eq_div_iff hne, hKa]
+    field_simp
+    linear_combination m₁ * haD
+  have h23 : m₂ ^ 2 ≤ m₁ * m₃ := sq_integral_sq_le_mul hξ h1 h2 h3 hm
+  have hm₂0 : 0 ≤ m₂ := integral_nonneg fun x => sq_nonneg _
+  have hnum : |m₂ * D - m₁ * E| ≤ m₁ * m₃ / K := by
+    have hx : m₂ * D ≤ m₁ * m₃ / K := by
+      refine (mul_le_mul_of_nonneg_left hD1 hm₂0).trans ?_
+      rw [← mul_div_assoc, ← sq]
+      exact div_le_div_of_nonneg_right h23 hK.le
+    have hy : m₁ * E ≤ m₁ * m₃ / K := by
+      rw [mul_div_assoc]
+      exact mul_le_mul_of_nonneg_left hE1 hm.le
+    exact abs_sub_le_iff.2 ⟨by linarith [mul_nonneg hm.le hE0], by linarith [mul_nonneg hm₂0 hD0]⟩
+  rw [hrem, abs_div, abs_neg, abs_of_pos (mul_pos hm hmD), div_le_iff₀ (mul_pos hm hmD), ← hid]
+  refine hnum.trans_eq ?_
+  field_simp

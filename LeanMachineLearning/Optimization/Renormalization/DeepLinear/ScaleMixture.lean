@@ -216,7 +216,7 @@ theorem map_eval_linear_gaussianInit {m n : ℕ} (S : MLPShape m n) (p : ℕ →
   induction S generalizing p w with
   | @output m n =>
     have h1 := map_preactivation_layerGaussianInit (κ := Fin n) (p 0) x
-    rw [pi_gaussianReal_eq_map_sqrt_mul] at h1
+    rw [TauCeti.Probability.pi_gaussianReal_zero_eq_map_smul] at h1
     refine ((map_eval_linear_gaussianInit_output p (fun _ : Unit => x) (fun y => y ())).trans
       h1).trans ?_
     have h2 : (fun (z : (ℕ → ℝ) × (Fin n → ℝ)) (j : Fin n) =>
@@ -226,6 +226,7 @@ theorem map_eval_linear_gaussianInit {m n : ℕ} (S : MLPShape m n) (p : ℕ →
     simp only [hiddenWidths_output, List.length_nil]
     rw [h2, ← Measure.map_map (by fun_prop) (by fun_prop), Measure.map_snd_prod]
     simp [Real.norm_eq_abs, sq_abs]
+    rfl
   | @hidden m n k tail ih =>
     obtain rfl : k = w 0 := hw 0 (by simp)
     have hw' (l : ℕ) (hl : l < tail.hiddenWidths.length) : tail.hiddenWidths[l] = w (l + 1) := by
