@@ -6,7 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.LangevinInvariance
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CompleteRecipe
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
@@ -50,6 +50,7 @@ Hence a critical point maximizes it, by the variational inequality of Tau Ceti,
 @[expose] public section
 
 open Real Matrix Filter Topology
+open scoped RealInnerProductSpace
 
 namespace PoissonSensing
 
@@ -404,22 +405,24 @@ theorem exists_circuit_solution_tendsto {G : Type*} [Fintype G] (A : Matrix K J 
 
 /-- **The Langevin sampler targets the posterior.** In the coordinates `g` with `c = Γ g`, the
 unnormalized posterior density is infinitesimally invariant under the diffusion with constant
-diffusion matrix `D` and drift `(D + Q)` times the gradient of the log-posterior, `Q`
-antisymmetric: the generator of every test function supported where concentrations and intensities
-are positive integrates to zero. The sampler of the thesis, `τ dg = ∇ log p dt + ξ` with noise
-covariance `2 τ`, is `D = τ⁻¹ I`, `Q = 0`. No condition on the shapes is needed. -/
+diffusion operator `D` and drift `(D + S)` applied to the gradient of the log-posterior, `S` skew
+adjoint: the generator of every test function supported where concentrations and intensities
+are positive integrates to zero. This is the complete recipe with constant
+matrices. The sampler of the thesis, `τ dg = ∇ log p dt + ξ` with noise
+covariance `2 τ`, is `D = τ⁻¹ I`, `S = 0`. No condition on the shapes is needed. -/
 theorem integral_posterior_mul_langevinGenerator_eq_zero {G : Type*} [Fintype G]
     (A : Matrix K J ℝ) (r s : K → ℝ) (α lam : J → ℝ) (Γ : Matrix J G ℝ)
-    (D Q : G → G → ℝ) (hQ : ∀ i j, Q j i = -Q i j) {φ : EuclideanSpace ℝ G → ℝ}
+    (D S : EuclideanSpace ℝ G →L[ℝ] EuclideanSpace ℝ G) (hS : ∀ v w, ⟪S v, w⟫ = -⟪v, S w⟫)
+    {φ : EuclideanSpace ℝ G → ℝ}
     (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
     (hφU : tsupport φ ⊆ {g | (∀ j, 0 < (Γ *ᵥ g.ofLp) j) ∧ ∀ k, 0 < r k + (A *ᵥ Γ *ᵥ g.ofLp) k})
     {f : EuclideanSpace ℝ G → ℝ}
     (hf : ∀ g, f g = (∑ k, (s k * log (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)
         - (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)))
       + ∑ j, ((α j - 1) * log ((Γ *ᵥ g.ofLp) j) - lam j * (Γ *ᵥ g.ofLp) j))
-    (b : G → EuclideanSpace ℝ G) :
-    ∫ g, exp (f g) * (∑ i, ∑ j, D i j * fderiv ℝ (fderiv ℝ φ) g (b j) (b i)
-      + ∑ i, ∑ j, (D i j + Q i j) * fderiv ℝ f g (b j) * fderiv ℝ φ g (b i)) = 0 := by
+    (b : OrthonormalBasis G ℝ (EuclideanSpace ℝ G)) :
+    ∫ g, (∑ i, ⟪fderiv ℝ (gradient φ) g (b i), D (b i)⟫
+      + ⟪gradient φ g, (D + S) (gradient f g)⟫) * exp (f g) = 0 := by
   have hc : ∀ j, ContDiff ℝ 1 fun g : EuclideanSpace ℝ G => (Γ *ᵥ g.ofLp) j := fun j => by
     simp only [mulVec, dotProduct]
     fun_prop
@@ -427,7 +430,11 @@ theorem integral_posterior_mul_langevinGenerator_eq_zero {G : Type*} [Fintype G]
     fun k => by
     simp only [mulVec, dotProduct]
     fun_prop
-  refine MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero ?_ ?_ hφ hφc hφU b D Q hQ
+  have h := MeasureTheory.integral_completeRecipe_generator_mul_exp_eq_zero (μ :=
+    MeasureTheory.volume) b
+    (f := f) (D := fun _ => D) (S := fun _ => S) ?_ ?_ contDiff_const contDiff_const
+    (fun _ => hS) hφ hφc hφU
+  · simpa using h
   · simp only [Set.ofPred_and, Set.ofPred_forall]
     exact (isOpen_iInter_of_finite fun j => isOpen_lt continuous_const (hc j).continuous).inter
       (isOpen_iInter_of_finite fun k => isOpen_lt continuous_const (hq k).continuous)
@@ -447,18 +454,20 @@ theorem integral_posterior_mul_langevinGenerator_eq_zero {G : Type*} [Fintype G]
 `c j = (|u j| - u₀)₊`, a Laplace prior on the coordinates `u j` gives the spike and slab prior on
 `c j`, and the log-posterior in `u` is only Lipschitz. Its density is infinitesimally invariant
   under
-the diffusion with drift `(D + Q)` times the gradient, which exists almost everywhere. This is the
+the diffusion with drift `(D + S)` applied to the gradient, which exists almost everywhere. This
+  is the
 sampler of Appendix I.5 of Zavatone-Veth's thesis, with the gradient including `sign (u j)`. -/
 theorem integral_spikeSlabPosterior_mul_langevinGenerator_eq_zero (A : Matrix K J ℝ)
-    (r s : K → ℝ) (lam : J → ℝ) (u₀ : ℝ) (D Q : J → J → ℝ) (hQ : ∀ i j, Q j i = -Q i j)
+    (r s : K → ℝ) (lam : J → ℝ) (u₀ : ℝ)
+    (D S : EuclideanSpace ℝ J →L[ℝ] EuclideanSpace ℝ J) (hS : ∀ v w, ⟪S v, w⟫ = -⟪v, S w⟫)
     {φ : EuclideanSpace ℝ J → ℝ} (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
     (hφU : tsupport φ ⊆ {u | ∀ k, 0 < r k + (A *ᵥ fun j => max (|u j| - u₀) 0) k})
     {f : EuclideanSpace ℝ J → ℝ}
     (hf : ∀ u, f u = (∑ k, (s k * log (r k + (A *ᵥ fun j => max (|u j| - u₀) 0) k)
         - (r k + (A *ᵥ fun j => max (|u j| - u₀) 0) k))) - ∑ j, lam j * |u j|)
-    (b : J → EuclideanSpace ℝ J) :
-    ∫ u, exp (f u) * (∑ i, ∑ j, D i j * fderiv ℝ (fderiv ℝ φ) u (b j) (b i)
-      + ∑ i, ∑ j, (D i j + Q i j) * fderiv ℝ f u (b j) * fderiv ℝ φ u (b i)) = 0 := by
+    (b : OrthonormalBasis J ℝ (EuclideanSpace ℝ J)) :
+    ∫ u, (∑ i, ⟪fderiv ℝ (gradient φ) u (b i), D (b i)⟫
+      + ⟪gradient φ u, (D + S) (gradient f u)⟫) * exp (f u) = 0 := by
   set c : EuclideanSpace ℝ J → J → ℝ := fun u j => max (|u j| - u₀) 0 with hcdef
   set a : EuclideanSpace ℝ J → J → ℝ := fun u j => |u j| with hadef
   have ha : ∀ u v j, |a u j - a v j| ≤ dist u v := fun u v j =>
@@ -478,7 +487,11 @@ theorem integral_spikeSlabPosterior_mul_langevinGenerator_eq_zero (A : Matrix K 
   have hq : ∀ k, ContDiff ℝ 1 fun p : (J → ℝ) × (J → ℝ) => r k + (A *ᵥ p.1) k := fun k => by
     simp only [mulVec, dotProduct]
     fun_prop
-  refine MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero ?_ ?_ hφ hφc hφU b D Q hQ
+  have h := MeasureTheory.integral_completeRecipe_generator_mul_exp_eq_zero (μ :=
+    MeasureTheory.volume) b
+    (f := f) (D := fun _ => D) (S := fun _ => S) ?_ ?_ contDiff_const contDiff_const
+    (fun _ => hS) hφ hφc hφU
+  · simpa using h
   · simp only [Set.ofPred_forall]
     exact isOpen_iInter_of_finite fun k => isOpen_lt continuous_const
       ((hq k).continuous.comp hΨ.continuous)

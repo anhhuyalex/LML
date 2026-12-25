@@ -230,9 +230,10 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   (`BrownianMotion/LinearLangevinLaw`, `hasLaw_langevin`, `conv_map_affine_langevin`, over Tau
   Ceti's Gaussian affine image and convolution). Tau Ceti's `invariant_ouKernel` is the case
   `A = C = 1`; a transition kernel for general `A` would subsume both (no caller yet).
-* Semigroup invariance under the "complete recipe" (14.12). The generator identity is done
-  (`Integral/CompleteRecipe`, over Tau Ceti's weighted divergence theorem). As printed, (14.12) has
-  the wrong sign on the correction `Φ` for state dependent matrices.
+* Infinitesimal invariance under the "complete recipe" (14.12) is done
+  (`Integral/CompleteRecipe`, locally Lipschitz potentials on open sets). As printed, (14.12) has
+  the wrong sign on the correction `Φ` for state dependent matrices. Open: existence of the
+  diffusion and invariance under its semigroup.
 * Done: Chapter 15 concavity of the log-posterior for Gamma shapes `≥ 1`
   (`PoissonCompressedSensing`, `Analysis/Convex/LogAffine`);
   critical points are maxima by Tau Ceti's
@@ -242,8 +243,8 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   (`PoissonSensing.exists_tendsto_gradientFlow`, from the general
   `ForwardGFTrajectory.exists_tendsto_of_convex`; `gf_convex_convergence` now only asks for
   differentiability along the trajectory and the gradient inequality against `z`). Existence of the
-  solution is done for shapes `> 1` (section "Chapter 15: global existence"). Open: the sampler's
-  invariance (nonlinear drift).
+  solution is done for shapes `> 1` (section "Chapter 15: global existence"). The sampler's infinitesimal
+  invariance is done (section "Invariance of the samplers").
 
 **Appendix I.3 (MAP circuit stability), done:** linear stability of the `(q, p)` circuit for all time
 constants (`Matrix/DampedStability`), which the thesis leaves open. Done: nonlinear global stability
@@ -828,16 +829,16 @@ To do:
 * The primal part could be any convex gradient field in place of `-b`
   (`τ₀ g' = -∇φ g + ∑ u i • a i`), with the same Lyapunov function; no caller.
 
-## Invariance of the samplers (Chapter 15, I.3)
+## Invariance of the samplers (Chapter 15, I.3, I.5)
 
-Done: `MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero` (weak stationary Fokker-Planck for
-constant diffusion and antisymmetric matrices, after Ma, Chen and Fox 2015) and its instance for the
-Poisson posterior. The potential is only locally Lipschitz (Rademacher, and Tau Ceti integration by
-parts against Lipschitz functions), which covers the spike and slab sampler of I.5. Tau Ceti `DiffusionTriple` states integration by parts for a given triple, and no
-triple with a density `exp f` on a domain was found. Not done: existence of the diffusion on the
-positive domain, uniqueness and convergence; the circuit with positive `τ_p`, `τ_z`.
+Done: the Poisson and spike and slab samplers, as instances of the complete recipe with constant
+matrices (`MeasureTheory.integral_completeRecipe_generator_mul_exp_eq_zero`). Not done: existence of
+the diffusion on the positive domain, uniqueness and convergence; the circuit with positive `τ_p`,
+`τ_z`.
 
-To do (no caller):
-* State dependent `D(x)`, `Q(x)` with the correction drift `Γ` (the full theorem of Ma, Chen, Fox).
-* With `f` quadratic this gives another proof of the invariance part of `hasLaw_langevin`.
+A separate file for constant matrices was written first and removed as a duplicate of
+`Integral/CompleteRecipe`; its Lipschitz argument now generalizes that theorem. The Octo query for it
+did not return the existing theorem: grep for the source authors as well.
 
+To do (no caller): `D`, `S` only locally Lipschitz; with `f` quadratic this gives another proof of
+the invariance part of `hasLaw_langevin`.
