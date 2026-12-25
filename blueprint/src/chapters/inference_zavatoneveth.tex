@@ -4461,6 +4461,34 @@ remainder would need a third moment. With $\mu_\ell=1-\alpha_\ell\int(\xi/(\xi+\
 the last limit is $\alpha_\ell(1-\mu_\ell)\to m_2/m_1^2$, the coefficient of the width terms in
 (G.180).
 
+\begin{theorem}[The width coefficient of the large width expansion; Corollary 12.3.5, (12.28)]
+\label{thm:zv:widthCoefficient}
+\uses{thm:zv:largeLoad}
+\lean{tendsto_mul_one_sub_div_of_ridgeless_selfConsistent}
+\leanok
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.3.5 and Appendix G.5}
+In the setting of Theorem~\ref{thm:zv:largeLoad} put
+$\mu(\alpha)=1-\alpha\int\big(\frac{\xi}{\xi+\kappa}\big)^2$. Then
+\[\alpha\,\frac{1-\mu(\alpha)}{\mu(\alpha)}\to\frac{m_2}{m_1^2}\qquad(\alpha\to\infty).\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:largeLoad}
+\begin{align*}
+\alpha\,\frac{1-\mu}{\mu}
+ &=\frac{\alpha^2\int(\xi/(\xi+\kappa))^2}{1-\alpha\int(\xi/(\xi+\kappa))^2}
+   &&\text{(definition of $\mu$)},
+\end{align*}
+where the numerator tends to $m_2/m_1^2$ by Theorem~\ref{thm:zv:largeLoad}, and so the
+denominator tends to $1$.
+\end{proof}
+
+In (12.23), case $\alpha_0,\alpha_{\min}>1$, the widths $\alpha_\ell$, $\ell\ge1$, enter only through
+the factors $(1-\mu_\ell)/\mu_\ell$. Replacing each by $(m_2/m_1^2)_\ell/\alpha_\ell+o(1/\alpha_\ell)$
+gives the expansion (12.28). The thesis states the remainder as $\mathcal O(\alpha_\ell^{-2})$,
+which needs a third moment; only $o(1/\alpha_\ell)$ is proved here. The formula (12.23) itself is a
+replica result and is not formalized in general.
+
 \begin{theorem}[(G.179) with a remainder]
 \label{thm:zv:largeLoadRate}
 \uses{thm:zv:largeLoad}

@@ -992,3 +992,9 @@ To do:
 * (Done: `NTK.gaussianInit_traceForm_chebyshev` is now the Gaussian case, weight `B ⊗ₖ A`, of
   `measure_abs_quadForm_sub_trace_ge_le_pi`; no separate matrix version was needed. Kept:
   `integral_traceForm_sq_gaussianInit`, an exact second moment that the bound does not give.)
+
+## Corollary 12.3.5 (large width)
+
+Done: `tendsto_mul_one_sub_div_of_ridgeless_selfConsistent`, the coefficient of `1/α_ℓ` in (12.28)
+(blueprint `thm:zv:widthCoefficient`). Kept: the remainder is `o(1/α)`; the thesis's `O(α⁻²)` needs a
+third moment and no statement uses it.
