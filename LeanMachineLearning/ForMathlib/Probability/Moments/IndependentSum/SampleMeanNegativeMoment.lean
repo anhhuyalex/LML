@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import Mathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.MeanInequalities
-public import TauCeti.Probability.Distributions.Gaussian.SmallBall
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 
 /-!
@@ -214,40 +214,6 @@ private lemma integrable_and_integral_rpow_mean_le {A : Ω → ℝ} (hA : Measur
   rw [← ofReal_integral_eq_lintegral_ofReal hint (h0 n)] at h
   exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae (h0 m))).1 h
 
-/-- Cauchy--Schwarz for a function supported on an event of small probability. -/
-private lemma abs_integral_mul_indicator_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsProbabilityMeasure μ] {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 4 μ) {t : Set α}
-    (ht : MeasurableSet t) :
-    |∫ x, f x * t.indicator g x ∂μ|
-      ≤ √(∫ x, f x ^ 2 ∂μ) * √(√(∫ x, g x ^ 4 ∂μ) * √(μ.real t)) := by
-  have cs : ∀ {u v : α → ℝ}, MemLp u 2 μ → MemLp v 2 μ →
-      |∫ x, u x * v x ∂μ| ≤ √(∫ x, u x ^ 2 ∂μ) * √(∫ x, v x ^ 2 ∂μ) := fun {u v} hu hv => by
-    have e : ENNReal.ofReal 2 = 2 := by norm_num
-    have h := integral_mul_norm_le_Lp_mul_Lq (μ := μ) (f := u) (g := v) (p := 2) (q := 2)
-      Real.HolderConjugate.two_two (e ▸ hu) (e ▸ hv)
-    simp only [Real.norm_eq_abs, Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow] at h
-    exact abs_integral_le_integral_abs.trans (by simpa only [abs_mul] using h)
-  have hg2 : MemLp g 2 μ := hg.mono_exponent (by norm_num)
-  have hsq : MemLp (fun x => g x ^ 2) 2 μ := by
-    refine (memLp_two_iff_integrable_sq (hg.aestronglyMeasurable.pow 2)).2 ?_
-    refine (hg.integrable_norm_pow (p := 4) (by norm_num)).congr (.of_forall fun x => ?_)
-    simp only [Real.norm_eq_abs, Pi.pow_apply, ← pow_mul]
-    exact Even.pow_abs (by decide) _
-  have h1 : MemLp (t.indicator fun _ => (1 : ℝ)) 2 μ := 
-    memLp_indicator_const 2 ht.nullMeasurableSet 1 (.inr (measure_ne_top _ _))
-  refine (cs hf (hg2.indicator ht.nullMeasurableSet)).trans (mul_le_mul_of_nonneg_left
-    (Real.sqrt_le_sqrt ?_) (Real.sqrt_nonneg _))
-  have e1 : (fun x => t.indicator g x ^ 2)
-      = fun x => g x ^ 2 * t.indicator (fun _ => (1 : ℝ)) x := by
-    funext x; by_cases hx : x ∈ t <;> simp [hx]
-  have e2 : (fun x => t.indicator (fun _ => (1 : ℝ)) x ^ 2) = t.indicator fun _ => 1 := by
-    funext x; by_cases hx : x ∈ t <;> simp [hx]
-  have h := cs hsq h1
-  rw [e2, integral_indicator_const _ ht, smul_eq_mul, mul_one] at h
-  simp only [← pow_mul, show 2 * 2 = 4 from rfl] at h
-  rw [e1]
-  exact (le_abs_self _).trans h
-
 /-- A quantity which is exponentially small in `n` is `o (1 / n)`. -/
 private lemma tendsto_nat_mul_of_abs_le_exp {u : ℕ → ℝ} {c C : ℝ} (hc : 0 < c) {m : ℕ}
     (h : ∀ n, m ≤ n → |u n| ≤ C * Real.exp (-(c / 4) * n)) :
@@ -328,12 +294,23 @@ private lemma abs_integral_mul_rpow_sub_le {α : Type*} [MeasurableSpace α] {μ
       simp [max_eq_left (not_le.1 hx).le]
   have hdm : MemLp d 4 μ := hg.sub hmax
   have ht : MeasurableSet {x | Y x ≤ b} := hY measurableSet_Iic
-  have h := abs_integral_mul_indicator_le hF hdm ht
-  rw [hsupp] at h
+  set χ := {x | Y x ≤ b}.indicator fun _ => (1 : ℝ) with hχ
+  have h := integral_mul_le_mul_integral_add_sqrt_sqrt_mul (μ := μ) (F := fun x => |F x|)
+    (X := fun x => |d x|) (χ := χ) (K₀ := 0) (fun _ => abs_nonneg _) (fun _ => abs_nonneg _)
+    (fun x => Set.indicator_nonneg (fun _ _ => zero_le_one) x)
+    (fun x => Set.indicator_le_self' (fun _ _ => zero_le_one) x) le_rfl (fun x hx => by
+      by_cases h : Y x ≤ b
+      · exact absurd hx (by simp [hχ, h])
+      · simp [hd, max_eq_left (not_le.1 h).le]) hF.abs hdm.abs
+    (aestronglyMeasurable_const.indicator ht)
+  simp only [zero_mul, zero_add, sq_abs, ← abs_mul, hχ, integral_indicator_const _ ht,
+    smul_eq_mul, mul_one, Even.pow_abs (show Even 4 by decide)] at h
   rw [← integral_sub h1 h2]
   simp only [← mul_sub]
-  refine h.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right
-    (Real.sqrt_le_sqrt ?_) (Real.sqrt_nonneg _))) (Real.sqrt_nonneg _))
+  refine abs_integral_le_integral_abs.trans (h.trans ?_)
+  rw [mul_comm √√(μ.real {x | Y x ≤ b}), Real.sqrt_mul (Real.sqrt_nonneg _), mul_comm]
+  refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
+    (Real.sqrt_le_sqrt (Real.sqrt_le_sqrt ?_)) (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _)
   refine integral_mono_of_nonneg (.of_forall fun x => Even.pow_nonneg (by decide) _) hi ?_
   filter_upwards [e4, hY0] with x hx hx0
   have h3 : max (Y x) b ^ (-p) ≤ Y x ^ (-p) :=
@@ -532,24 +509,5 @@ theorem tendsto_mul_integral_mean_mul_rpow_mean_div_sub_of_measureReal_le {A B :
   exact tendsto_mul_integral_mean_mul_rpow_mean_div_sub hAm hA hB hA0 hp.le hm0
     (integrable_rpow_neg_mean_pi_of_measureReal_le hAm (hA0.mono fun x hx => hx.le) hx₀
       (by positivity) hsmall hm)
-
-/-- **The square of a centered Gaussian satisfies a small ball bound of exponent `1 / 2`**, as
-needed for a linear activation in `integrable_rpow_neg_mean_pi_of_measureReal_le`. -/
-theorem measureReal_gaussianReal_sq_le_le_rpow {v : ℝ≥0} (hv : v ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
-    (gaussianReal 0 v).real {x | x ^ 2 ≤ t} ≤ (t / v) ^ (1 / 2 : ℝ) := by
-  have hv' : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
-  have e : {x : ℝ | x ^ 2 ≤ t} = Set.Icc (-√t) (√t) := by
-    ext x
-    exact Real.sq_le ht
-  have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top
-    (TauCeti.Probability.gaussianReal_Icc_neg_le 0 hv √t)
-  rw [ENNReal.toReal_ofReal (by positivity)] at h
-  rw [e, ← Real.sqrt_eq_rpow, measureReal_def]
-  refine h.trans ?_
-  rw [← Real.sqrt_mul (by positivity)]
-  refine Real.sqrt_le_sqrt ?_
-  rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) hv']
-  have := mul_le_mul_of_nonneg_right (Real.two_le_pi) (mul_nonneg ht hv'.le)
-  linear_combination this
 
 end ProbabilityTheory

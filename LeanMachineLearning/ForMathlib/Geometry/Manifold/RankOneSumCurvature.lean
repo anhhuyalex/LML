@@ -19,6 +19,7 @@ the vectors `w m`. No source states the formula at this generality.
 
 ## Main results
 
+* `TauCeti.Manifold.riemannOfJet_sum_vecMulVec`: the Riemann tensor.
 * `TauCeti.Manifold.scalarCurvatureOfJet_sum_vecMulVec`: the formula in any dimension.
 * `TauCeti.Manifold.det_sq_mul_scalarCurvatureOfJet_sum_vecMulVec`: the two dimensional case.
 -/
@@ -66,6 +67,41 @@ private lemma sum_mul_sum_pairs (G : Matrix ι ι ℝ) (α : κ → κ → ℝ) 
   refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun n _ => ?_
   simp only [dotProduct, mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by ring
+
+/-- **The Riemann tensor of a metric whose derivative is a sum of rank one tensors**
+`∂ₖ g = ∑ m, c m (w m)ₖ • w m w mᵀ`, for any metric `g`, such as `g = ∑ m, a m • w m w mᵀ`. -/
+theorem riemannOfJet_sum_vecMulVec (c : κ → ℝ) (w : κ → ι → ℝ) (g : Matrix ι ι ℝ)
+    {dg : ι → ι → ι → ℝ}
+    (hdg : ∀ k i j, dg k i j = ∑ m, c m * (w m k * w m i * w m j))
+    {ddg : ι → ι → ι → ι → ℝ} (h3 : ∀ a b i j, ddg a b i j = ddg b a i j)
+    (h4 : ∀ a b i j, ddg a b i j = ddg a i b j) (h5 : ∀ a b i j, ddg a b i j = ddg a b j i)
+    (i j k l : ι) :
+    let P := fun m n => w m ⬝ᵥ (g⁻¹ *ᵥ w n)
+    riemannOfJet g dg ddg i j k l
+      = -4⁻¹ * ∑ m, ∑ n, c m * c n * (P m n * (g⁻¹ *ᵥ w m) l * w n k
+          * (w m i * w n j - w m j * w n i)) := by
+  intro P
+  have hsym : ∀ a i j, dg a i j = dg i a j ∧ dg a i j = dg a j i := fun a i j => by
+    simp only [hdg]
+    exact ⟨Finset.sum_congr rfl fun m _ => by ring, Finset.sum_congr rfl fun m _ => by ring⟩
+  have hpair : ∀ i p j, ∑ q, ∑ r, g⁻¹ q r * (dg i p q * dg j k r)
+      = ∑ m, ∑ n, c m * c n * P m n * (w m i * w n j * w n k) * w m p := fun i p j => by
+    simp only [hdg, Finset.sum_mul_sum]
+    simp only [Finset.mul_sum]
+    rw [sum_comm_pairs]
+    refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun n _ => ?_
+    simp only [P, dotProduct, mulVec, Finset.mul_sum, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun r _ => by ring
+  rw [riemannOfJet_of_symmetric (fun a i j => (hsym a i j).1) (fun a i j => (hsym a i j).2)
+    h3 h4 h5]
+  congr 1
+  simp only [mul_sub, Finset.sum_sub_distrib, hpair, mulVec, dotProduct]
+  simp only [Finset.mul_sum, Finset.sum_mul]
+  congr 1 <;>
+  · rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun n _ => Finset.sum_congr rfl fun p _ => by ring
 
 /-- **The scalar curvature of a sum of rank one metrics** with totally symmetric derivatives. -/
 theorem scalarCurvatureOfJet_sum_vecMulVec (a c : κ → ℝ) (w : κ → ι → ℝ) {g : Matrix ι ι ℝ}
