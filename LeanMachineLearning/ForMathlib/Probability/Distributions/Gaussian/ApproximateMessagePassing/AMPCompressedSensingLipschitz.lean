@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingStability
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # State evolution in compressed sensing for Lipschitz denoisers
@@ -88,31 +89,30 @@ private theorem tendsto_integral_field (hμx : ∀ᵐ x ∂μx, |x| ≤ R) {σ :
       Tendsto (fun m => h m (v m) x) atTop (𝓝 (h₀ u x))) :
     Tendsto (fun m => ∫ q, h m (q.1 + σ m * q.2) q.1 ∂μx.prod (gaussianReal 0 1)) atTop
       (𝓝 (∫ q, h₀ (q.1 + σ₀ * q.2) q.1 ∂μx.prod (gaussianReal 0 1))) := by
-  set B := |σ₀| + 1 with hB
-  have hq2 : Integrable (fun q : ℝ × ℝ => q.2 ^ 2) (μx.prod (gaussianReal 0 1)) :=
-    (memLp_id_gaussianReal (μ := 0) (v := 1) 2).integrable_sq.comp_snd μx
+  have hq2 : Integrable (fun q : ℝ × ℝ => ‖q.2‖ ^ 2) (μx.prod (gaussianReal 0 1)) := by
+    simpa only [Real.norm_eq_abs, sq_abs, id_eq] using
+      (memLp_id_gaussianReal (μ := 0) (v := 1) 2).integrable_sq.comp_snd μx
   have hq1 : ∀ᵐ q ∂μx.prod (gaussianReal 0 1), |q.1| ≤ R :=
     (Measure.quasiMeasurePreserving_fst (ν := gaussianReal 0 1)).ae hμx
-  refine tendsto_integral_filter_of_dominated_convergence
-    (fun q => C * (1 + (2 * R ^ 2 + 2 * B ^ 2 * q.2 ^ 2) + R ^ 2))
-    (Eventually.of_forall fun m => (hm m).aestronglyMeasurable) ?_ ?_ ?_
-  · have hσB : ∀ᶠ m in atTop, |σ m| ≤ B :=
-      (hσ.abs.eventually (eventually_le_nhds (lt_add_one _)))
-    filter_upwards [hb, hσB] with m hm' hσm
+  have hA : Tendsto (fun m => σ m • ContinuousLinearMap.id ℝ ℝ) atTop
+      (𝓝 (σ₀ • ContinuousLinearMap.id ℝ ℝ)) := hσ.smul_const _
+  refine tendsto_integral_comp_clm_of_polynomial_growth hA hq2
+    (F := fun m q z => h m (q.1 + z) q.1) (F₀ := fun q z => h₀ (q.1 + z) q.1)
+    (B := fun _ => C * (1 + 3 * R ^ 2)) (integrable_const _) (D := 2 * C) ?_ ?_ ?_
+  · exact .of_forall fun m => (hm m).aestronglyMeasurable
+  · filter_upwards [hb] with m hm'
     filter_upwards [hq1] with q hq
-    rw [Real.norm_eq_abs]
-    refine (hm' _ _).trans (mul_le_mul_of_nonneg_left ?_ hC)
+    intro z
     have h1 : q.1 ^ 2 ≤ R ^ 2 := by
       rw [← sq_abs]
       exact pow_le_pow_left₀ (abs_nonneg _) hq 2
-    have h2 : (σ m * q.2) ^ 2 ≤ B ^ 2 * q.2 ^ 2 := by
-      rw [mul_pow, ← sq_abs (σ m)]
-      exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) hσm 2) (sq_nonneg _)
-    have h3 := add_sq_le (a := q.1) (b := σ m * q.2)
-    linarith
-  · exact (((integrable_const _).add ((integrable_const _).add (hq2.const_mul _))).add
-      (integrable_const _)).const_mul C
-  · exact Eventually.of_forall fun q => hlim _ _ _ (tendsto_const_nhds.add (hσ.mul_const _))
+    have h2 := add_sq_le (a := q.1) (b := z)
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, sq_abs]
+    calc
+      |h m (q.1 + z) q.1| ≤ C * (1 + (q.1 + z) ^ 2 + q.1 ^ 2) := hm' _ _
+      _ ≤ C * (1 + 3 * R ^ 2) + 2 * C * z ^ 2 := by
+        linarith only [mul_le_mul_of_nonneg_left h1 hC, mul_le_mul_of_nonneg_left h2 hC]
+  · exact ae_of_all _ fun q z z₀ hz => hlim _ _ _ (tendsto_const_nhds.add hz)
 
 /-- The smoothed denoisers converge to the limit along convergent arguments. -/
 private theorem tendsto_approx_apply (h : IsAmpApproximation η η' S g g' L J K M e ρ) (t : ℕ)
@@ -171,25 +171,15 @@ private theorem tendsto_csStateEvolution_approx (hμx : ∀ᵐ x ∂μx, |x| ≤
 
 omit [IsProbabilityMeasure μx] in
 /-- The state evolution field avoids a closed set of Lebesgue measure zero. -/
-private theorem integral_indicator_field_eq_zero {T : Set ℝ} (hT : IsClosed T)
+private theorem integral_indicator_field_eq_zero {T : Set ℝ} (hT : MeasurableSet T)
     (hT0 : volume T = 0) {σ : ℝ} (hσ : σ ≠ 0) :
     ∫ q, T.indicator 1 (q.1 + σ * q.2) ∂μx.prod (gaussianReal 0 1) = (0 : ℝ) := by
-  refine integral_eq_zero_of_ae (((measure_eq_zero_iff_ae_notMem (s :=
-    (fun q : ℝ × ℝ => q.1 + σ * q.2) ⁻¹' T)).1 ?_).mono fun q hq => ?_)
-  · rw [Measure.measure_prod_null (hT.measurableSet.preimage (by fun_prop))]
-    refine Eventually.of_forall fun x => ?_
-    have h1 : (gaussianReal 0 1).map (fun z => x + σ * z) =
-        gaussianReal x (.mk (σ ^ 2) (sq_nonneg σ)) := by
-      rw [show (fun z => x + σ * z) = (x + ·) ∘ (σ * ·) from rfl,
-        ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
-        gaussianReal_map_const_add]
-      simp
-    have h2 : gaussianReal x (.mk (σ ^ 2) (sq_nonneg σ)) T = 0 :=
-      gaussianReal_absolutelyContinuous x
-        (fun h => pow_ne_zero 2 hσ (by simpa using congrArg NNReal.toReal h)) hT0
-    rw [← h1, Measure.map_apply (by fun_prop) hT.measurableSet] at h2
-    exact h2
-  · exact Set.indicator_of_notMem (s := T) hq _
+  have hmap := integral_map
+    (μ := μx.prod (gaussianReal 0 1)) (φ := fun q : ℝ × ℝ => q.1 + σ * q.2)
+    (f := T.indicator (1 : ℝ → ℝ)) (by fun_prop)
+    ((measurable_const.indicator hT).aestronglyMeasurable)
+  rw [← hmap, integral_indicator_one hT, measureReal_def,
+    absolutelyContinuous_map_add_mul_prod_gaussianReal μx hσ hT0, ENNReal.toReal_zero]
 
 /-- The state evolution field puts little mass near a closed set of Lebesgue measure zero. -/
 private theorem exists_integral_thickenedIndicator_lt {T : Set ℝ}
@@ -197,7 +187,7 @@ private theorem exists_integral_thickenedIndicator_lt {T : Set ℝ}
     ∃ τ, ∃ hτ : 0 < τ, ∫ q, (thickenedIndicator hτ (Metric.thickening τ T) (q.1 + σ * q.2) : ℝ)
       ∂μx.prod (gaussianReal 0 1) < ε := by
   have hτ (n : ℕ) : (0 : ℝ) < 1 / (n + 1) := Nat.one_div_pos_of_nat
-  have h0 := integral_indicator_field_eq_zero (μx := μx) hT hT0 hσ
+  have h0 := integral_indicator_field_eq_zero (μx := μx) hT.measurableSet hT0 hσ
   have hlim : Tendsto (fun n => ∫ q, (thickenedIndicator (hτ n) (Metric.thickening (1 / (n + 1)) T)
       (q.1 + σ * q.2) : ℝ) ∂μx.prod (gaussianReal 0 1)) atTop
       (𝓝 (∫ q, T.indicator 1 (q.1 + σ * q.2) ∂μx.prod (gaussianReal 0 1))) := by
@@ -918,6 +908,7 @@ theorem tendsto_measureReal_csAmp_of_approximation (hα : 0 < α)
   rw [diagonal_apply_eq] at hI
   simp only [hS, hI] at key
   exact key
+
 
 end Limit
 

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -124,26 +125,25 @@ theorem tendsto_integral_prod_multivariateGaussian
     have h1 := (h Q₀ hQ₀).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall hQ⟩)
     exact ((Matrix.toEuclideanCLM (n := κ) (𝕜 := ℝ)).toAlgEquiv.toLinearEquiv.toLinearMap
       |>.continuous_of_finiteDimensional.tendsto _).comp h1
-  obtain ⟨c, hc⟩ := hsqrt.norm.bddAbove_range
-  have hc' (n) : ‖A (Q n)‖ ≤ c := hc ⟨n, rfl⟩
-  have hc0 : 0 ≤ c := (norm_nonneg _).trans (hc' 0)
   simp only [integral_prod_multivariateGaussian_eq_sqrt ν _ (hFm _),
     integral_prod_multivariateGaussian_eq_sqrt ν _ hF₀]
-  have hint : Integrable (fun q : S × EuclideanSpace ℝ κ => |D| * (1 + c ^ p * ‖q.2‖ ^ p))
+  have hint : Integrable (fun q : S × EuclideanSpace ℝ κ => ‖q.2‖ ^ p)
       (ν.prod (stdGaussian (EuclideanSpace ℝ κ))) :=
-    (((integrable_const 1).add ((IsGaussian.memLp_id (stdGaussian (EuclideanSpace ℝ κ)) p
-      (ENNReal.natCast_ne_top p)).integrable_norm_pow'.const_mul (c ^ p))).const_mul |D|).comp_snd ν
-  refine tendsto_integral_of_dominated_convergence _ (fun n => ?_) hint (fun n => ?_)
-    (ae_of_all _ fun q => hF _ _ _ ?_)
-  · exact ((hFm n).comp_measurable (measurable_fst.prodMk
+    ((IsGaussian.memLp_id (stdGaussian (EuclideanSpace ℝ κ)) p
+      (ENNReal.natCast_ne_top p)).integrable_norm_pow').comp_snd ν
+  refine tendsto_integral_comp_clm_of_polynomial_growth hsqrt hint
+    (F := fun n q z => F n (q.1, z)) (F₀ := fun q z => F₀ (q.1, z))
+    (B := fun _ => |D|) (integrable_const _) (D := |D|) ?_ ?_ ?_
+  · exact .of_forall fun n => ((hFm n).comp_measurable (measurable_fst.prodMk
       ((A (Q n)).continuous.measurable.comp measurable_snd))).aestronglyMeasurable
-  · filter_upwards [Measure.quasiMeasurePreserving_fst.ae hFD] with q hq
-    refine (hq n _).trans ((mul_le_mul_of_nonneg_right (le_abs_self D) (by positivity)).trans
-      (mul_le_mul_of_nonneg_left (add_le_add le_rfl ?_) (abs_nonneg D)))
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) (((A (Q n)).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right (hc' n) (norm_nonneg _))) p
-  · exact ((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ κ) q.2).continuous.tendsto _).comp hsqrt
+  · refine .of_forall fun n => ?_
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hFD] with q hq
+    intro z
+    calc
+      ‖F n (q.1, z)‖ ≤ D * (1 + ‖z‖ ^ p) := hq n z
+      _ ≤ |D| * (1 + ‖z‖ ^ p) := mul_le_mul_of_nonneg_right (le_abs_self D) (by positivity)
+      _ = |D| + |D| * ‖z‖ ^ p := by ring
+  · exact ae_of_all _ fun q => hF q.1
 
 end Product
 
