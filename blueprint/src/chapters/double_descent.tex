@@ -1577,6 +1577,7 @@ Theorem~\ref{thm:dd:biasReduction}, $R_{\mathrm{bias}}=\|\theta_\perp\|^2\bigl(1
         LinearRegression.DoubleDescent.measure_featureBias_joint_le,
         LinearRegression.DoubleDescent.exists_tolerance_sandwich,
         LinearRegression.DoubleDescent.tendsto_feature_ratios,
+        LinearRegression.DoubleDescent.tendsto_measure_bias_deviation_of_residual,
         LinearRegression.DoubleDescent.tendsto_measure_featureBias_deviation}
   \leanok
 \litsource{Li, Proposition~3.5, (3.20), the bias}
@@ -1590,7 +1591,8 @@ Let $1\le n_k\le\min\{m_k,n_{0,k}\}$ with $n_k\to\infty$, $n_k/m_k\to\delta<1$, 
   \leanok
 Put $a_k:=(1-n_k/n_{0,k})\|\theta_k\|^2$, with limit $a:=(1-\delta/\gamma)r$, and $c:=\delta/(1-\delta)$, so that $\frac{\gamma-\delta}{\gamma(1-\delta)}r=a(1+c)$ (\texttt{tendsto\_feature\_ratios}). The two-stage union bound
 (\texttt{measure\_prod\_sandwich\_le}: either $\|\theta_\perp\|^2$ is far from $a_k$ on the $S$-side, or $R_{\mathrm{bias}}$ leaves its sandwich given $S$) combines Theorem~\ref{thm:dd:featureBiasFixedS}, valid for $S$-a.e.\ $S$ by
-Theorem~\ref{thm:dd:fullRankAS}, with Theorem~\ref{thm:dd:projectorProbability}; this is \texttt{measure\_featureBias\_joint\_le}. A single small tolerance $t$ (\texttt{exists\_tolerance\_sandwich}:
+Theorem~\ref{thm:dd:fullRankAS}, with Theorem~\ref{thm:dd:projectorProbability}; this is \texttt{measure\_featureBias\_joint\_le}. The limit theorem holds for features of any law once $\|\theta_\perp\|^2$ converges
+(\texttt{tendsto\_measure\_bias\_deviation\_of\_residual}): a single small tolerance $t$ (\texttt{exists\_tolerance\_sandwich}:
 both sides of the sandwich are continuous in $t$ and equal $a(1+c)$ at $t=0$) puts the sandwich inside $(L-\varepsilon,L+\varepsilon)$ eventually, and every failure probability tends to $0$ because $\nu_k,n_k\to\infty$.
 \end{proof}
 

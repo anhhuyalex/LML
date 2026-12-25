@@ -962,8 +962,12 @@ surjective reparametrisation, the ridge-to-projector limit. To do:
   `ae_isUnit_det_gram_gaussianMatrix`, `isUnit_det_gram_iff_injective`, `exists_orthonormal_factor`
   (`LinearRegression.DoubleDescent`), then `lintegral_gaussianLayer_transpose_mul` and the column space
   theorems. Not done: many callers, shared with the other session.
-* `tendsto_measure_featureBias_deviation` and `..._featureVariance_deviation` follow from
-  `tendsto_measure_risk_deviation_of_residual` (Gaussian features).
+* (Done: `tendsto_measure_featureBias_deviation` is now derived from the general
+  `tendsto_measure_bias_deviation_of_residual`, moved to `FeatureBottleneckLimits`.)
+* `measure_featureBias_joint_le` is the case `a` fixed of the private `measure_bias_sandwich_le`
+  up to two tolerances; kept, as it is public and cited by the blueprint.
+* `tendsto_measure_featureVariance_deviation` is the Gaussian case of the private
+  `measure_variance_le` argument; state the variance limit for any feature law and derive it.
 * The `local notation` for Gaussian matrix laws `γ[a, b]`, `Γ[n, L]` is repeated in four files; a shared
   scoped notation would be a thin wrapper, so it is kept local.
 

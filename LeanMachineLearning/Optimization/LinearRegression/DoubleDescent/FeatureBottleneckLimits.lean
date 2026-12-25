@@ -32,6 +32,8 @@ inputs of Milestone 3b:
   (`bias_eq_omitted_add_fit_error`) with `ζ = X θ⊥ / ‖θ⊥‖` independent of `G = X Q`;
 * `measure_prod_sandwich_le`, `measure_featureBias_joint_le`: the two-stage union bound over
   `(X, S)` with the `S`-event `‖(1 - P_S) θ‖² ≈ (1 - n/n₀) ‖θ‖²` of Milestone 7e;
+* `tendsto_measure_bias_deviation_of_residual`: the bias converges to `a / (1 - δ)` when the
+  squared distance from the target to the span of features of any law converges to `a`.
 * `tendsto_measure_featureBias_deviation`: the bias converges in probability to
   `(γ - δ) / (γ (1 - δ)) r` when `‖θ_k‖² → r`.
 
@@ -490,6 +492,117 @@ theorem tendsto_feature_ratios {mm nn n0 : ℕ → ℕ} {δ γ : ℝ} (hδ1 : δ
     simp only [Pi.div_apply]
     rw [div_div_div_cancel_right₀ (hmpos k).ne']
 
+section Residual
+
+local notation "γ[" a ", " b "]" => Measure.pi fun _ : Fin a => Measure.pi fun _ : Fin b =>
+  gaussianReal 0 1
+
+/-- The squared distance from `θ` to the column space of `S`. -/
+local notation "resid[" θ ", " S "]" =>
+  ((1 - gramProjector (Matrix.of S)) *ᵥ θ) ⬝ᵥ ((1 - gramProjector (Matrix.of S)) *ᵥ θ)
+
+/-- The bias of least squares on the features `X S`. -/
+local notation "bias[" θ ", " X ", " S "]" =>
+  ((Matrix.of S * (((Matrix.of X * Matrix.of S)ᵀ * (Matrix.of X * Matrix.of S))⁻¹ *
+      (Matrix.of X * Matrix.of S)ᵀ)) * Matrix.of X - 1) *ᵥ θ ⬝ᵥ
+    ((Matrix.of S * (((Matrix.of X * Matrix.of S)ᵀ * (Matrix.of X * Matrix.of S))⁻¹ *
+      (Matrix.of X * Matrix.of S)ᵀ)) * Matrix.of X - 1) *ᵥ θ
+
+/-- The bias leaves its sandwich around `resid (1 + n / (m - n + 1))` only if the residual leaves
+its limit or the fit error leaves its mean. -/
+private lemma measure_bias_sandwich_le {m n n₀ : ℕ} (hn : 0 < n) (hnm : n ≤ m) {Ω : Type*}
+    [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] {θ : Ω → Fin n₀ → ℝ}
+    {S : Ω → Fin n₀ → Fin n → ℝ} (hθ : Measurable θ) (hSm : Measurable S)
+    (hS : ∀ᵐ ω ∂μ, IsUnit ((Matrix.of (S ω))ᵀ * Matrix.of (S ω)).det) {a η : ℝ} (hη : 0 < η)
+    (hη1 : η < 1) (Rb : (Fin m → Fin n₀ → ℝ) × Ω → ℝ)
+    (hRb : ∀ x, Rb x = bias[θ x.2, x.1, S x.2]) :
+    (γ[m, n₀].prod μ)
+        {x | ¬ ((a - η) * (1 + (n : ℝ) * (1 - η) / (((m - n + 1 : ℕ) : ℝ) * (1 + η))) ≤ Rb x ∧
+            Rb x ≤
+            (a + η) * (1 + (n : ℝ) * (1 + η) / (((m - n + 1 : ℕ) : ℝ) * (1 - η))))} ≤
+      μ {ω | η ≤ |resid[θ ω, S ω] - a|} +
+        (ENNReal.ofReal (60 / (η ^ 4 * ((m - n + 1 : ℕ) : ℝ) ^ 2)) +
+          ENNReal.ofReal (60 / (η ^ 4 * (n : ℝ) ^ 2))) := by
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  have e : m - (q + 1) + 1 = m - q := by omega
+  rw [e]
+  have h1η : 0 < 1 - η := by linarith
+  have hs2 : Measurable fun ω => resid[θ ω, S ω] := by
+    have := (measurable_resid (n₀ := n₀) (n := q + 1)).comp (hSm.prodMk hθ)
+    exact this
+  have hb : Measurable fun z : Ω × (Fin m → Fin n₀ → ℝ) => Rb z.swap := by
+    rw [funext hRb]
+    exact measurable_featureBias_comp (measurable_fst.comp measurable_swap)
+      (hSm.comp (measurable_snd.comp measurable_swap))
+      (hθ.comp (measurable_snd.comp measurable_swap))
+  have hsec : ∀ᵐ ω ∂μ, γ[m, n₀] {X | ¬ (resid[θ ω, S ω] *
+      (1 + ((q + 1 : ℕ) : ℝ) * (1 - η) / (((m - q : ℕ) : ℝ) * (1 + η))) ≤ Rb (X, ω) ∧
+        Rb (X, ω) ≤ resid[θ ω, S ω] *
+          (1 + ((q + 1 : ℕ) : ℝ) * (1 + η) / (((m - q : ℕ) : ℝ) * (1 - η))))} ≤
+      ENNReal.ofReal (60 / (η ^ 4 * ((m - q : ℕ) : ℝ) ^ 2)) +
+        ENNReal.ofReal (60 / (η ^ 4 * ((q + 1 : ℕ) : ℝ) ^ 2)) := by
+    filter_upwards [hS] with ω hω
+    exact measure_featureBias_deviation_le hnm (Matrix.of (S ω)) hω (θ ω) (fun X => Rb (X, ω))
+      (fun X => hRb (X, ω)) hη hη1
+  exact (measure_prod_swap_le _ _ _).trans (measure_prod_sandwich_le μ γ[m, n₀] hs2 hb (a := a)
+    (by positivity : 0 ≤ ((q + 1 : ℕ) : ℝ) * (1 - η) / (((m - q : ℕ) : ℝ) * (1 + η)))
+    (by positivity : 0 ≤ ((q + 1 : ℕ) : ℝ) * (1 + η) / (((m - q : ℕ) : ℝ) * (1 - η))) hsec)
+
+/-- **The bias converges** to `a / (1 - δ)` when the squared distance from the target to the span
+of the features converges to `a` in probability, for features of **any** law. -/
+theorem tendsto_measure_bias_deviation_of_residual {mm nn n0 : ℕ → ℕ} {δ a : ℝ}
+    {Ω : ℕ → Type*} [∀ k, MeasurableSpace (Ω k)]
+    (hδ1 : δ < 1) (hn : ∀ k, 0 < nn k) (hnm : ∀ k, nn k ≤ mm k) (hnn : Tendsto nn atTop atTop)
+    (hδ : Tendsto (fun k => (nn k : ℝ) / (mm k : ℝ)) atTop (𝓝 δ))
+    (μ : ∀ k, Measure (Ω k)) [∀ k, IsProbabilityMeasure (μ k)]
+    (θ : ∀ k, Ω k → Fin (n0 k) → ℝ) (S : ∀ k, Ω k → Fin (n0 k) → Fin (nn k) → ℝ)
+    (hθ : ∀ k, Measurable (θ k)) (hSm : ∀ k, Measurable (S k))
+    (hS : ∀ k, ∀ᵐ ω ∂μ k, IsUnit ((Matrix.of (S k ω))ᵀ * Matrix.of (S k ω)).det)
+    (hres : ∀ ε, 0 < ε → Tendsto (fun k => μ k {ω | ε ≤ |resid[θ k ω, S k ω] - a|}) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun k => (γ[mm k, n0 k].prod (μ k))
+      {x | ε ≤ |bias[θ k x.2, x.1, S k x.2] - a / (1 - δ)|}) atTop (𝓝 0) := by
+  obtain ⟨Rb, hRb⟩ : ∃ Rb : ∀ k, (Fin (mm k) → Fin (n0 k) → ℝ) × Ω k → ℝ,
+      ∀ k x, Rb k x = bias[θ k x.2, x.1, S k x.2] :=
+    ⟨fun k x => _, fun _ _ => rfl⟩
+  simp only [← hRb]
+  have hmm : Tendsto mm atTop atTop := tendsto_atTop_mono hnm hnn
+  have hone : Tendsto (fun k => (mm k : ℝ) / (mm k : ℝ)) atTop (𝓝 1) := by
+    refine tendsto_const_nhds.congr fun k => (div_self ?_).symm
+    exact_mod_cast ((hn k).trans_le (hnm k)).ne'
+  obtain ⟨hνtop, hnν, -⟩ := tendsto_feature_ratios hδ1 one_pos hn hnm hmm hδ hone
+  have hδ1' : 1 - δ ≠ 0 := by linarith
+  have hL : a / (1 - δ) = a * (1 + δ / (1 - δ)) := by field_simp; ring
+  obtain ⟨t, ht0, ht1, hlow, hhigh⟩ := exists_tolerance_sandwich hL hε
+  have hc (u v : ℝ) (hv : v ≠ 0) : Tendsto (fun k =>
+      (nn k : ℝ) * u / (((mm k - nn k + 1 : ℕ) : ℝ) * v)) atTop (𝓝 (δ / (1 - δ) * (u / v))) := by
+    refine (hnν.mul_const (u / v)).congr fun k => ?_
+    have : (0 : ℝ) < ((mm k - nn k + 1 : ℕ) : ℝ) := by positivity
+    field_simp
+  have hlowk := ((tendsto_const_nhds (x := a - t)).mul (tendsto_const_nhds.add
+    (hc (1 - t) (1 + t) (by positivity)))).eventually (lt_mem_nhds hlow)
+  have hhighk := ((tendsto_const_nhds (x := a + t)).mul (tendsto_const_nhds.add
+    (hc (1 + t) (1 - t) (by linarith : (1 - t) ≠ 0)))).eventually (gt_mem_nhds hhigh)
+  have hbound : Tendsto (fun k => μ k {ω | t ≤ |resid[θ k ω, S k ω] - a|} +
+      (ENNReal.ofReal (60 / (t ^ 4 * ((mm k - nn k + 1 : ℕ) : ℝ) ^ 2)) +
+        ENNReal.ofReal (60 / (t ^ 4 * (nn k : ℝ) ^ 2)))) atTop (𝓝 0) := by
+    have := (hres t ht0).add ((ENNReal.tendsto_ofReal_div_mul_sq hνtop 60 (t ^ 4)).add
+      (ENNReal.tendsto_ofReal_div_mul_sq (tendsto_natCast_atTop_atTop.comp hnn) 60 (t ^ 4)))
+    simpa using this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
+    (Eventually.of_forall fun _ => bot_le) ?_
+  filter_upwards [hlowk, hhighk] with k hk1 hk2
+  refine le_trans (measure_mono fun x hx => ?_)
+    (measure_bias_sandwich_le (hn k) (hnm k) (μ k) (hθ k) (hSm k) (hS k) (a := a) ht0 ht1
+      (Rb k) (hRb k))
+  simp only [Set.mem_ofPred_eq] at hx ⊢
+  intro ⟨h1, h2⟩
+  have : |Rb k x - a / (1 - δ)| < ε := by
+    rw [abs_lt]; constructor <;> linarith
+  exact absurd hx (not_le.2 this)
+
+end Residual
+
 /-- **Bias of the feature-bottleneck estimator converges in probability (Milestone 3b, bias
 half).** Let `X_k` be `m_k × n₀_k` and `S_k` independent `n₀_k × n_k` Gaussian matrices,
 `1 ≤ n_k ≤ min {m_k, n₀_k}`, `n_k → ∞`, `n_k / m_k → δ < 1`, `n₀_k / m_k → γ > 0` and
@@ -497,10 +610,9 @@ half).** Let `X_k` be `m_k × n₀_k` and `S_k` independent `n₀_k × n_k` Gaus
 `Z = X S`, converges in probability to `(γ - δ) / (γ (1 - δ)) r`: for every `ε > 0` the probability
 that it differs from this by at least `ε` tends to `0`.
 
-Proof: with `a = (1 - δ/γ) r` and `c = δ/(1-δ)`, the limit is `a (1 + c)`. A single small tolerance
-`t` (`exists_tolerance_sandwich`) makes the sandwich `[(a_k - t)(1 + c₁), (a_k + t)(1 + c₂)]` of
-`measure_featureBias_joint_le` lie inside `(L - ε, L + ε)` eventually, and its failure
-probability tends to `0` by `tendsto_measure_resid_deviation` (Milestone 7e) and `ν_k, n_k → ∞`. -/
+Proof: `‖(1 - P_S) θ‖²` concentrates at `(1 - n/n₀) ‖θ‖² → (1 - δ/γ) r`
+(`tendsto_measure_resid_deviation`, Milestone 7e); apply
+`tendsto_measure_bias_deviation_of_residual`. -/
 theorem tendsto_measure_featureBias_deviation {mm nn n0 : ℕ → ℕ} {δ γ r : ℝ} (hδ1 : δ < 1)
     (hγ0 : 0 < γ) (hn : ∀ k, 0 < nn k) (hnm : ∀ k, nn k ≤ mm k) (hnn0 : ∀ k, nn k ≤ n0 k)
     (hnn : Tendsto nn atTop atTop)
@@ -519,54 +631,33 @@ theorem tendsto_measure_featureBias_deviation {mm nn n0 : ℕ → ℕ} {δ γ r 
         (Measure.pi fun _ : Fin (n0 k) => Measure.pi fun _ : Fin (nn k) => gaussianReal 0 1))
         {x | ε ≤ |Rb k x - (γ - δ) / (γ * (1 - δ)) * r|}) atTop (𝓝 0) := by
   have hmm : Tendsto mm atTop atTop := tendsto_atTop_mono hnm hnn
-  obtain ⟨hνtop, hnν, hnn0r⟩ := tendsto_feature_ratios hδ1 hγ0 hn hnm hmm hδ hγ
+  obtain ⟨-, -, hnn0r⟩ := tendsto_feature_ratios hδ1 hγ0 hn hnm hmm hδ hγ
   have hδ1' : 1 - δ ≠ 0 := by linarith
-  have hL : (γ - δ) / (γ * (1 - δ)) * r = (1 - δ / γ) * r * (1 + δ / (1 - δ)) := by
-    field_simp; ring
-  obtain ⟨t, ht0, ht1, hlow, hhigh⟩ := exists_tolerance_sandwich hL hε
+  have hL : (γ - δ) / (γ * (1 - δ)) * r = (1 - δ / γ) * r / (1 - δ) := by
+    field_simp
+  obtain ⟨M, hM⟩ := hθ.bddAbove_range
+  have hM' (k) : θ k ⬝ᵥ θ k ≤ max M 1 := (hM ⟨k, rfl⟩).trans (le_max_left _ _)
   have hak : Tendsto (fun k => (1 - (nn k : ℝ) / (n0 k : ℝ)) * (θ k ⬝ᵥ θ k)) atTop
       (𝓝 ((1 - δ / γ) * r)) := (tendsto_const_nhds.sub hnn0r).mul hθ
-  have hc1 : Tendsto (fun k => (nn k : ℝ) * (1 - t) / (((mm k - nn k + 1 : ℕ) : ℝ) * (1 + t)))
-      atTop (𝓝 (δ / (1 - δ) * ((1 - t) / (1 + t)))) := by
-    refine ((hnν.mul_const ((1 - t) / (1 + t)))).congr fun k => ?_
-    have : (0 : ℝ) < ((mm k - nn k + 1 : ℕ) : ℝ) := by positivity
-    field_simp
-  have hc2 : Tendsto (fun k => (nn k : ℝ) * (1 + t) / (((mm k - nn k + 1 : ℕ) : ℝ) * (1 - t)))
-      atTop (𝓝 (δ / (1 - δ) * ((1 + t) / (1 - t)))) := by
-    refine ((hnν.mul_const ((1 + t) / (1 - t)))).congr fun k => ?_
-    have : (0 : ℝ) < ((mm k - nn k + 1 : ℕ) : ℝ) := by positivity
-    have h1t : (1 - t) ≠ 0 := by linarith
-    field_simp
-  have hlowk := ((hak.sub_const t).mul (tendsto_const_nhds.add hc1)).eventually
-    (lt_mem_nhds hlow)
-  have hhighk := ((hak.add_const t).mul (tendsto_const_nhds.add hc2)).eventually
-    (gt_mem_nhds hhigh)
-  obtain ⟨M, hM⟩ := hθ.bddAbove_range
-  have hM' : ∀ k, θ k ⬝ᵥ θ k ≤ max (M) 1 := fun k =>
-    (hM ⟨k, rfl⟩).trans (le_max_left _ _)
+  simp only [hRb, hL]
+  refine tendsto_measure_bias_deviation_of_residual (mm := mm) (nn := nn) (n0 := n0) hδ1 hn hnm
+    hnn hδ
+    (fun k => Measure.pi fun _ : Fin (n0 k) => Measure.pi fun _ : Fin (nn k) => gaussianReal 0 1)
+    (fun k _ => θ k) (fun _ S => S) (fun _ => measurable_const)
+    (fun _ => measurable_id)
+    (fun k => ae_isUnit_det_gram_gaussianMatrix (nn k) (n0 k) (hnn0 k)) (fun η hη => ?_) hε
   have h7e := tendsto_measure_resid_deviation n0 nn hnn0 hnn (M := max M 1)
-    (lt_of_lt_of_le one_pos (le_max_right _ _)) ht0 θ hM'
-  have hbound : Tendsto (fun k =>
-      (Measure.pi fun _ : Fin (n0 k) => Measure.pi fun _ : Fin (nn k) => gaussianReal 0 1)
-        {S | t ≤ |((1 - gramProjector (Matrix.of S)) *ᵥ θ k) ⬝ᵥ
-          ((1 - gramProjector (Matrix.of S)) *ᵥ θ k) - (1 - (nn k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|} +
-        (ENNReal.ofReal (60 / (t ^ 4 * ((mm k - nn k + 1 : ℕ) : ℝ) ^ 2)) +
-          ENNReal.ofReal (60 / (t ^ 4 * (nn k : ℝ) ^ 2)))) atTop (𝓝 0) := by
-    have := h7e.add ((ENNReal.tendsto_ofReal_div_mul_sq hνtop 60 (t ^ 4)).add
-      (ENNReal.tendsto_ofReal_div_mul_sq (tendsto_natCast_atTop_atTop.comp hnn) 60
-        (t ^ 4)))
-    simpa using this
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
+    (lt_of_lt_of_le one_pos (le_max_right _ _)) (half_pos hη) θ hM'
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h7e
     (Eventually.of_forall fun _ => bot_le) ?_
-  filter_upwards [hlowk, hhighk] with k hk1 hk2
-  refine le_trans (measure_mono ?_) (measure_featureBias_joint_le (hn k) (hnm k) (hnn0 k) (θ k)
-    (Rb k) (hRb k) (η := t) (ε₁ := t) ht0 ht1)
-  intro x hx
-  simp only [Set.mem_ofPred_eq] at hx ⊢
-  intro ⟨h1, h2⟩
-  have : |Rb k x - (γ - δ) / (γ * (1 - δ)) * r| < ε := by
-    rw [abs_lt]; constructor <;> linarith
-  exact absurd hx (not_le.2 this)
+  filter_upwards [hak.eventually (Metric.ball_mem_nhds _ (half_pos hη))] with k hk
+  rw [Real.dist_eq] at hk
+  refine measure_mono fun S hS => ?_
+  simp only [Set.mem_ofPred_eq] at hS ⊢
+  have := abs_sub_le (((1 - gramProjector (Matrix.of S)) *ᵥ θ k) ⬝ᵥ
+    ((1 - gramProjector (Matrix.of S)) *ᵥ θ k))
+    ((1 - (nn k : ℝ) / (n0 k : ℝ)) * (θ k ⬝ᵥ θ k)) ((1 - δ / γ) * r)
+  linarith
 
 /-- **Joint variance bound in the feature-bottleneck regime.** For `X` an `m × n₀` and an
 independent `S` an `n₀ × n` Gaussian matrix with `n ≤ n₀`, the variance trace
