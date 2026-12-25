@@ -2031,7 +2031,8 @@ that metric is a Hessian metric.
 their size, are too large by the factor $3$. Signs, zeros, symmetry and the dependence on $x$ are
 unchanged, so the qualitative conclusions stand. The same factor appears in (16.15), and in the
 finite width formula (16.10), whose prefactor should be $-1/n^3$
-(Theorem~\ref{thm:zv:shallowCurvature}); (J.35) is specialised from (J.34) and inherits the factor.
+(Theorem~\ref{thm:zv:shallowCurvature}); likewise (J.35)
+(Corollary~\ref{cor:zv:shallowCurvatureThree}).
 \textbf{Fix:} correct the sign of the quadratic Christoffel terms in (J.3) and multiply the derived
 formulas by $\tfrac13$.
 \end{remark}
@@ -2087,6 +2088,27 @@ $1/n$ and any finite set of units.
 \leanok
 Apply Theorem~\ref{thm:zv:rankOneCurvature} with $a_m=\varphi'(z_m)^2/n$ and
 $c_m=2\varphi'(z_m)\varphi''(z_m)/n$.
+\end{proof}
+
+\begin{corollary}[Three units; (J.35), corrected]
+\label{cor:zv:shallowCurvatureThree}
+\uses{thm:zv:shallowCurvature}
+\lean{TauCeti.det_sq_mul_coordinateScalarCurvature_shallowMetric_three}
+\leanok
+For $n=3$, writing $\varphi'_m=\varphi'(z_m)$ and $\varphi''_m=\varphi''(z_m)$,
+\[
+  (\det g)^2R=\frac2{27}\,M_{12}M_{23}M_{31}\,\varphi'_1\varphi'_2\varphi'_3\,
+  \big(M_{12}\varphi'_3\varphi''_1\varphi''_2+M_{23}\varphi'_1\varphi''_2\varphi''_3
+    +M_{31}\varphi'_2\varphi''_1\varphi''_3\big).
+\]
+\textbf{Correction.} (J.35) has $\tfrac29$, the factor $3$ of
+Remark~\ref{rem:zv:errorCurvatureFactor}; the bracket agrees.
+\end{corollary}
+
+\begin{proof}
+\leanok
+Expand the sum of Theorem~\ref{thm:zv:shallowCurvature}; the terms with a repeated unit in $M$
+vanish.
 \end{proof}
 
 \begin{theorem}[Monotonicity of the monomial curvature; (J.138)--(J.140)]

@@ -21,6 +21,7 @@ J. Zavatone-Veth, *Statistical mechanics of Bayesian inference and learning in n
 ## Main results
 
 * `TauCeti.det_sq_mul_coordinateScalarCurvature_shallowMetric`: (16.10), corrected.
+* `TauCeti.det_sq_mul_coordinateScalarCurvature_shallowMetric_three`: (J.35), corrected.
 -/
 
 @[expose] public section
@@ -123,6 +124,25 @@ theorem det_sq_mul_coordinateScalarCurvature_shallowMetric
   refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun n _ =>
     Finset.sum_congr rfl fun k _ => ?_
   simp only [hc, z, M]
+  ring
+
+/-- **Three units**, Eq. (J.35) with the coefficient corrected: the thesis has `2 / 9` where
+`2 * (1 / 3) ^ 3 = 2 / 27` stands. -/
+theorem det_sq_mul_coordinateScalarCurvature_shallowMetric_three
+    (w : Fin 3 → Fin 2 → ℝ) (b : Fin 3 → ℝ) (s : ℝ) {φ1 φ2 φ3 : ℝ → ℝ}
+    (h1 : ∀ z, HasDerivAt φ1 (φ2 z) z) (h2 : ∀ z, HasDerivAt φ2 (φ3 z) z)
+    (g : EuclideanSpace ℝ (Fin 2) → Fin 2 → Fin 2 → ℝ)
+    (hg : ∀ y i j, g y i j = s * ∑ m, φ1 (w m ⬝ᵥ y.ofLp + b m) ^ 2 * (w m i * w m j))
+    (x : EuclideanSpace ℝ (Fin 2)) (h0 : (Matrix.of (g x)).det ≠ 0) :
+    let z := fun m => w m ⬝ᵥ x.ofLp + b m
+    let M := fun m n => w m 0 * w n 1 - w m 1 * w n 0
+    (Matrix.of (g x)).det ^ 2 * coordinateScalarCurvature g x
+      = 2 * s ^ 3 * (M 0 1 * M 1 2 * M 2 0) * (φ1 (z 0) * φ1 (z 1) * φ1 (z 2))
+        * (M 0 1 * φ1 (z 2) * φ2 (z 0) * φ2 (z 1) + M 1 2 * φ1 (z 0) * φ2 (z 1) * φ2 (z 2)
+          + M 2 0 * φ1 (z 1) * φ2 (z 0) * φ2 (z 2)) := by
+  intro z M
+  rw [det_sq_mul_coordinateScalarCurvature_shallowMetric w b s h1 h2 g hg x h0]
+  simp only [Fin.sum_univ_three, z, M]
   ring
 
 end Shallow

@@ -321,8 +321,8 @@ To do (no caller yet):
   variable gives the spike and slab prior, the same for posteriors, and the drift in `u`. (I.93)
   misses `sign u` (blueprint `rem:zv:errorSpikeDrift`). Not done: convergence of the Langevin
   dynamics to its stationary density. Kept: a common rate and weight for all coordinates.
-* J.2.3-J.2.4: the two dimensional Ricci formula (J.34) is done (with (16.10)); the specialisation
-  (J.35) to three units is not stated,
+* J.2.3-J.2.4: the two dimensional Ricci formula (J.34) is done (with (16.10)), and its specialisation
+  (J.35) to three units (`…_shallowMetric_three`, prefactor `2/27` for the thesis's `2/9`),
   (J.97) is the existing `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`.
 
 ## Appendix J.3: the Gaussian evaluation (J.94)-(J.96) (done)
