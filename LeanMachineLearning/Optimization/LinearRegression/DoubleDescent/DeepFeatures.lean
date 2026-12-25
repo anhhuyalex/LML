@@ -32,8 +32,6 @@ thesis (Harvard, 2024), (12.25), at every depth; the thesis derives it with the 
 * `LinearRegression.DoubleDescent.ae_mulVec_eq_of_isMinOn_deep`: the least squares predictor of the
   deep network is that of the features `X A`.
 * `LinearRegression.DoubleDescent.tendsto_measure_deepFeatureRisk_deviation`: the risk limit.
-* `LinearRegression.DoubleDescent.risk_structured_eq`: with more samples than dimensions, the risk
-  for structured data covariance and arbitrary full rank features is `σ² tr (Zᵀ Z)⁻¹`.
 -/
 
 public section
@@ -87,10 +85,6 @@ theorem ae_isUnit_det_gram_gaussianMatrix_mul {p n r : ℕ} (hr : r ≤ p)
   rw [det_mul, det_mul, det_transpose]
   exact hR.mul (hW.mul hR)
 
-private lemma measurable_matrixProduct (n : ℕ → ℕ) (L : ℕ) : Measurable (matrixProduct n L) :=
-  Measurable.of_eval_matrix _ fun i j =>
-    ((continuous_matrixProduct n L).matrix_elem i j).measurable
-
 private lemma matrixProduct_succ (n : ℕ → ℕ) (L : ℕ)
     (Y : ∀ ℓ : Fin (L + 1), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) :
     matrixProduct n (L + 1) Y = (√(n (L + 1)))⁻¹ •
@@ -133,7 +127,7 @@ theorem ae_isUnit_det_gram_matrixProduct (n : ℕ → ℕ) : ∀ L : ℕ, (∀ j
     exact hY
 
 /-- A Gaussian layer, transposed and applied to an orthonormal frame, is a Gaussian matrix. -/
-private lemma measurePreserving_transpose_mul {a b r : ℕ} (Q : Matrix (Fin a) (Fin r) ℝ)
+theorem measurePreserving_transpose_mul {a b r : ℕ} (Q : Matrix (Fin a) (Fin r) ℝ)
     (hQ : Qᵀ * Q = 1) :
     MeasurePreserving (fun W : Fin a → Fin b → ℝ => fun i k => ((Matrix.of W)ᵀ * Q) i k)
       γ[a, b] γ[b, r] := by
@@ -144,7 +138,49 @@ private lemma measurePreserving_transpose_mul {a b r : ℕ} (Q : Matrix (Fin a) 
     ⟨Matrix.measurable_array_mul_const Q, map_gaussianMatrix_mul_orthonormal Q hQ⟩
   exact h2.comp h1
 
-/-- Peeling one layer off `(W_{L+1} ⋯ W₁)ᵀ V` for a function of the column space. -/
+/-- **Peeling one Gaussian layer** off a product `B W C M`, for a function `φ` of the column space:
+the layer `W` is replaced by a Gaussian matrix `H` acting on the frame, `φ ((B W C M)ᵀ V)` having
+the law of `φ (Mᵀ Cᵀ H)`. Here `M` is any random matrix independent of `W`. -/
+theorem lintegral_gaussianLayer_transpose_mul {a b k r : ℕ}
+    {φ : Matrix (Fin k) (Fin r) ℝ → ℝ≥0∞}
+    (hφm : Measurable fun G : Fin k → Fin r → ℝ => φ (Matrix.of G))
+    (hφ : ∀ Q (M : Matrix (Fin r) (Fin r) ℝ), IsUnit M.det → φ (Q * M) = φ Q)
+    {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω) [SFinite ν] {M : Ω → Matrix (Fin b) (Fin k) ℝ}
+    (hM : Measurable M) (B : Matrix (Fin a) (Fin a) ℝ) (C : Matrix (Fin b) (Fin b) ℝ) {c : ℝ}
+    (hc : c ^ r ≠ 0) (V : Matrix (Fin a) (Fin r) ℝ) (hV : IsUnit ((Bᵀ * V)ᵀ * (Bᵀ * V)).det) :
+    ∫⁻ p, φ ((c • (B * Matrix.of p.1 * C * M p.2))ᵀ * V) ∂γ[a, b].prod ν =
+      ∫⁻ H, ∫⁻ y, φ ((M y)ᵀ * (Cᵀ * Matrix.of H)) ∂ν ∂γ[b, r] := by
+  obtain ⟨Q, R, hQ, hR, -, hQR⟩ := exists_orthonormal_factor (Bᵀ * V) hV
+  have hcR : IsUnit (c • R).det := by
+    rw [det_smul, Fintype.card_fin]
+    exact (isUnit_iff_ne_zero.2 hc).mul hR
+  set F := fun p : (Fin b → Fin r → ℝ) × Ω => φ ((M p.2)ᵀ * (Cᵀ * Matrix.of p.1)) with hFdef
+  have hF : Measurable F := hφm.comp ((hM.comp measurable_snd).matrix_transpose.matrix_mul
+    (measurable_const.matrix_mul measurable_fst.matrix_of))
+  have hmp := (measurePreserving_transpose_mul (b := b) Q hQ).prod (.id ν)
+  have hkey (p : (Fin a → Fin b → ℝ) × Ω) :
+      φ ((c • (B * Matrix.of p.1 * C * M p.2))ᵀ * V) =
+        F (Prod.map (fun W i k => ((Matrix.of W)ᵀ * Q) i k) id p) := by
+    refine Eq.trans ?_ (hφ _ _ hcR)
+    congr 1
+    have he : (Matrix.of fun i k => ((Matrix.of p.1)ᵀ * Q) i k) = (Matrix.of p.1)ᵀ * Q := rfl
+    have hV' : (c • (B * Matrix.of p.1 * C * M p.2))ᵀ * V =
+        c • ((M p.2)ᵀ * Cᵀ * (Matrix.of p.1)ᵀ * (Bᵀ * V)) := by
+      simp only [transpose_smul, transpose_mul, Matrix.smul_mul, Matrix.mul_assoc]
+    rw [hV', hQR]
+    simp only [Prod.map_fst, Prod.map_snd, id_eq, he, Matrix.mul_smul, Matrix.mul_assoc]
+  have h := hmp.lintegral_comp hF
+  simp only [← hkey] at h
+  rw [h, lintegral_prod _ hF.aemeasurable]
+
+/-- A power of the layer normalisation does not vanish when the width is at least `r`. -/
+theorem inv_sqrt_pow_ne_zero {r w : ℕ} (h : r ≤ w) : ((√(w : ℝ))⁻¹) ^ r ≠ 0 := by
+  rcases Nat.eq_zero_or_pos r with h0 | h0
+  · simp [h0]
+  have hpos : (0 : ℝ) < w := by exact_mod_cast h0.trans_le h
+  positivity
+
+/-- Peeling the last layer off `(W_{L+1} ⋯ W₁)ᵀ V`. -/
 private lemma lintegral_transpose_matrixProduct_succ (n : ℕ → ℕ) (L : ℕ) {r : ℕ}
     (hr : r ≤ n (L + 1)) {φ : Matrix (Fin (n 0)) (Fin r) ℝ → ℝ≥0∞}
     (hφm : Measurable fun G : Fin (n 0) → Fin r → ℝ => φ (Matrix.of G))
@@ -152,35 +188,25 @@ private lemma lintegral_transpose_matrixProduct_succ (n : ℕ → ℕ) (L : ℕ)
     (V : Matrix (Fin (n (L + 1))) (Fin r) ℝ) (hV : IsUnit (Vᵀ * V).det) :
     ∫⁻ Y, φ ((matrixProduct n (L + 1) Y)ᵀ * V) ∂Γ[n, L + 1] =
       ∫⁻ H, ∫⁻ Y, φ ((matrixProduct n L Y)ᵀ * Matrix.of H) ∂Γ[n, L] ∂γ[n L, r] := by
-  obtain ⟨Q, R, hQ, hR, -, rfl⟩ := exists_orthonormal_factor V hV
-  set c := (√(n (L + 1)))⁻¹ with hc
-  have hcR : IsUnit (c • R).det := by
-    rw [det_smul, Fintype.card_fin]
-    refine IsUnit.mul ?_ hR
-    rcases Nat.eq_zero_or_pos r with h0 | h0
-    · simp [h0]
-    have hpos : (0 : ℝ) < n (L + 1) := by exact_mod_cast h0.trans_le hr
-    exact (isUnit_iff_ne_zero.2 (by positivity)).pow _
-  set F := fun p : (Fin (n L) → Fin r → ℝ) × (∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) =>
-    φ ((matrixProduct n L p.2)ᵀ * Matrix.of p.1) with hFdef
-  have hF : Measurable F := hφm.comp
-    (((measurable_matrixProduct n L).comp measurable_snd).matrix_transpose.matrix_mul
-      measurable_fst.matrix_of)
-  have hmp := (measurePreserving_transpose_mul (b := n L) Q hQ).prod (.id Γ[n, L])
-  have hkey (Y : ∀ ℓ : Fin (L + 1), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) :
-      φ ((matrixProduct n (L + 1) Y)ᵀ * (Q * R)) =
-        F (Prod.map (fun W i k => ((Matrix.of W)ᵀ * Q) i k) id
-          ((show Fin (n (L + 1)) → Fin (n L) → ℝ from Y (Fin.last L)),
-            fun ℓ => Y ℓ.castSucc)) := by
-    refine Eq.trans ?_ (hφ _ _ hcR)
-    congr 1
-    have he (W : Fin (n (L + 1)) → Fin (n L) → ℝ) :
-        (Matrix.of fun i k => ((Matrix.of W)ᵀ * Q) i k) = (Matrix.of W)ᵀ * Q := rfl
-    simp only [Prod.map_apply, id_eq, he, matrixProduct_succ, ← hc, transpose_smul,
-      transpose_mul, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
-  have h := (hmp.comp (measurePreserving_split_last n L)).lintegral_comp hF
-  simp only [Function.comp_apply, ← hkey] at h
-  rw [h, lintegral_prod _ hF.aemeasurable]
+  have h := lintegral_gaussianLayer_transpose_mul (a := n (L + 1)) hφm hφ Γ[n, L]
+    (measurable_matrixProduct n L) 1 1 (inv_sqrt_pow_ne_zero hr) V
+    (by simpa only [transpose_one, Matrix.one_mul] using hV)
+  simp only [Matrix.one_mul, Matrix.mul_one, transpose_one] at h
+  have hmeas : Measurable fun p : (Fin (n (L + 1)) → Fin (n L) → ℝ) ×
+      (∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) =>
+      φ (((√(n (L + 1)))⁻¹ • (Matrix.of p.1 * matrixProduct n L p.2))ᵀ * V) := by
+    have hp : Measurable fun p : (Fin (n (L + 1)) → Fin (n L) → ℝ) ×
+        (∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) =>
+        Matrix.of p.1 * matrixProduct n L p.2 :=
+      measurable_fst.matrix_of.matrix_mul ((measurable_matrixProduct n L).comp measurable_snd)
+    have hs : Measurable fun p : (Fin (n (L + 1)) → Fin (n L) → ℝ) ×
+        (∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) =>
+        (√(n (L + 1)))⁻¹ • (Matrix.of p.1 * matrixProduct n L p.2) :=
+      Measurable.of_eval_matrix _ fun i j => (hp.eval_matrix (i := i) (j := j)).const_mul _
+    exact hφm.comp (hs.matrix_transpose.matrix_mul measurable_const)
+  refine Eq.trans (lintegral_congr fun Y => ?_)
+    (((measurePreserving_split_last n L).lintegral_comp hmeas).trans h)
+  rw [matrixProduct_succ]
 
 /-- **The column space of a product of Gaussian layers** has the law of the column space of one
 Gaussian matrix: for a function `φ` of the column space and `V` of full column rank `r`, with all
@@ -311,7 +337,7 @@ theorem ae_mulVec_eq_of_isMinOn_deep (n : ℕ → ℕ) (l u m : ℕ) (hlow : ∀
   exact mulVec_eq_of_isMinOn_leastSquaresLoss_mul _ _ _ (by rwa [transpose_transpose]) hXAx y hβ
 
 /-- The conditional risk in the feature regime is measurable in the data and the features. -/
-private lemma measurable_conditionalRisk_of_feature {m n n₀ : ℕ} (σ_sq : ℝ) (θ : Fin n₀ → ℝ)
+lemma measurable_conditionalRisk_of_feature {m n n₀ : ℕ} (σ_sq : ℝ) (θ : Fin n₀ → ℝ)
     (h : n ≤ min m n₀) {Z : Type*} [MeasurableSpace Z] {X : Z → Matrix (Fin m) (Fin n₀) ℝ}
     {S : Z → Matrix (Fin n₀) (Fin n) ℝ} (hX : Measurable X) (hS : Measurable S) :
     Measurable fun z => conditionalRisk σ_sq θ (X z) (S z) := by
@@ -394,64 +420,5 @@ theorem tendsto_measure_deepFeatureRisk_deviation {n : ℕ → ℕ → ℕ} {l m
     measurableSet_le measurable_const
       (continuous_id.sub continuous_const).abs.measurable
   exact (measure_deepFeatureRisk_eq (n k) (l k) hk hkm σ_sq (θ k) hs).symm
-
-/-! ### Structured covariances with more samples than dimensions
-
-Here the features `S` are any matrix of full row rank and the data are `X = Z R`, so the data
-covariance is `Rᵀ R`. No Gaussian assumption is needed for the identities. -/
-
-/-- **With more samples than dimensions the features do not matter**, and whitening reduces to
-isotropic least squares: for `X = Z R` and `S` of full row rank, every least squares solution `β`
-on the features `X S` satisfies `R S β = (Zᵀ Z)⁻¹ Zᵀ y`. -/
-theorem mulVec_eq_of_isMinOn_leastSquaresLoss_structured {m n₀ n : Type*} [Fintype m] [Fintype n₀]
-    [Fintype n] [DecidableEq n₀] (Z : Matrix m n₀ ℝ) (R : Matrix n₀ n₀ ℝ) (S : Matrix n₀ n ℝ)
-    (hZ : IsUnit (Zᵀ * Z).det) (hR : IsUnit R.det) (hS : IsUnit (S * Sᵀ).det)
-    (y : EuclideanSpace ℝ m) {β : EuclideanSpace ℝ n}
-    (hβ : IsMinOn (LinearRegression.leastSquaresLoss (Z * R * S) y) Set.univ β) :
-    R *ᵥ (S *ᵥ β.ofLp) = ((Zᵀ * Z)⁻¹ * Zᵀ) *ᵥ y.ofLp := by
-  have hX : IsUnit ((Z * R * (1 : Matrix n₀ n₀ ℝ))ᵀ * (Z * R * (1 : Matrix n₀ n₀ ℝ))).det := by
-    simp only [Matrix.mul_one, transpose_mul, Matrix.mul_assoc]
-    simp only [← Matrix.mul_assoc Zᵀ, det_mul, det_transpose]
-    exact hR.mul (hZ.mul hR)
-  have h := mulVec_eq_of_isMinOn_leastSquaresLoss_mul (Z * R) (1 : Matrix n₀ n₀ ℝ) S hS hX y
-    (by rwa [Matrix.one_mul])
-  have he := operator_eq_orthonormal_frame Z (1 : Matrix n₀ n₀ ℝ) R hR
-  simp only [Matrix.one_mul, Matrix.mul_one] at h he
-  rw [h, mulVec_mulVec, he]
-
-/-- With the identity as features, the risk is pure variance. -/
-theorem conditionalRisk_one {m n₀ : ℕ} (σ_sq : ℝ) (θ : Fin n₀ → ℝ)
-    (Z : Matrix (Fin m) (Fin n₀) ℝ) (hm : n₀ ≤ m) (hZ : IsUnit (Zᵀ * Z).det) :
-    conditionalRisk σ_sq θ Z (1 : Matrix (Fin n₀) (Fin n₀) ℝ) = σ_sq * ((Zᵀ * Z)⁻¹).trace := by
-  have hb : (Zᵀ * Z)⁻¹ * Zᵀ * Z - 1 = 0 := by
-    rw [Matrix.mul_assoc, nonsing_inv_mul _ hZ, sub_self]
-  rw [conditionalRisk_of_feature σ_sq θ Z (1 : Matrix (Fin n₀) (Fin n₀) ℝ) (le_min hm le_rfl)]
-  simp only [Matrix.mul_one, Matrix.one_mul, transpose_one, hb, zero_mulVec, dotProduct_zero,
-    zero_add]
-
-/-- **The risk with structured covariances**, third case of (12.23) of J. Zavatone-Veth, PhD thesis
-(2024), at finite size: with data `X = Z R`, features of full row rank and centered noise of
-covariance `σ² I`, the prediction error `E ‖R (S β - θ)‖²` is `σ² tr (Zᵀ Z)⁻¹`, whatever `θ`, `R`
-and `S` are. Its limit for Gaussian `Z` is `tendsto_measure_trace_inv_gram_deviation`. -/
-theorem risk_structured_eq {m n₀ n : ℕ} (σ_sq : ℝ) (θ : Fin n₀ → ℝ)
-    (Z : Matrix (Fin m) (Fin n₀) ℝ) (R : Matrix (Fin n₀) (Fin n₀) ℝ) (S : Matrix (Fin n₀) (Fin n) ℝ)
-    (hm : n₀ ≤ m) (hZ : IsUnit (Zᵀ * Z).det) (hR : IsUnit R.det) (hS : IsUnit (S * Sᵀ).det)
-    (P : Measure (Fin m → ℝ)) [IsProbabilityMeasure P]
-    (hε : ∀ i, MemLp (fun ε : Fin m → ℝ => ε i) 2 P) (h_mean : ∀ i, ∫ ε, ε i ∂P = 0)
-    (h_cov : ∀ i j, ∫ ε, ε i * ε j ∂P = if i = j then σ_sq else 0)
-    (β : (Fin m → ℝ) → EuclideanSpace ℝ (Fin n))
-    (hβ : ∀ ε, IsMinOn (LinearRegression.leastSquaresLoss (Z * R * S)
-      (WithLp.toLp 2 ((Z * R) *ᵥ θ + ε))) Set.univ (β ε)) :
-    LinearRegression.risk 1 P (fun ε => WithLp.toLp 2 (R *ᵥ (S *ᵥ (β ε).ofLp)))
-      (WithLp.toLp 2 (R *ᵥ θ)) = σ_sq * ((Zᵀ * Z)⁻¹).trace := by
-  rw [risk_eq_conditionalRisk σ_sq (WithLp.toLp 2 (R *ᵥ θ)) Z (1 : Matrix (Fin n₀) (Fin n₀) ℝ) P
-    hε h_mean h_cov]
-  · exact conditionalRisk_one σ_sq _ Z hm hZ
-  intro ε
-  have hM : minNormOperator Z (1 : Matrix (Fin n₀) (Fin n₀) ℝ) = (Zᵀ * Z)⁻¹ * Zᵀ := by
-    rw [minNormOperator_of_feature (le_min hm le_rfl)]
-    simp only [Matrix.mul_one, Matrix.one_mul]
-  simp only [mulVec_eq_of_isMinOn_leastSquaresLoss_structured Z R S hZ hR hS _ (hβ ε), hM,
-    mulVec_mulVec]
 
 end LinearRegression.DoubleDescent

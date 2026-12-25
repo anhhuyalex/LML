@@ -1803,10 +1803,46 @@ $S$ is surjective, so $\gamma=S\beta$ solves least squares on $X$; then $R\gamma
 on $Z$ with teacher $R\theta$, which is unbiased with variance $\eta^2\operatorname{tr}(Z^\top Z)^{-1}$.
 \end{proof}
 
+\begin{theorem}[Structured covariances below the sample size; second case of (12.23)]
+\label{thm:zv:structuredDeep}
+\lean{LinearRegression.DoubleDescent.lintegral_gaussianLayer_transpose_mul,
+  LinearRegression.DoubleDescent.lintegral_transpose_matrixProduct_structured,
+  LinearRegression.DoubleDescent.measure_structuredDeepFeatureRisk_eq,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFeatureRisk_deviation}
+\leanok
+\uses{thm:zv:deepUnstructured}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case, derived there with
+the replica method. The proof here is rigorous; the column space identity is not stated in the
+thesis.}
+Let the layers be $B_\ell W_\ell C_\ell$ with $W_\ell$ standard Gaussian and $B_\ell,C_\ell$
+invertible, and let the data be $ZR$. Then:
+\begin{enumerate}
+\item the column space of the product of the layers up to the narrowest one has the law of the column
+space of $C_0^\top G$, $G$ Gaussian: \emph{no other covariance affects the learning curve};
+\item if moreover $RC_0^\top$ is a multiple of an orthogonal matrix, $\|R\theta\|^2\to\rho$,
+$n_{\min}/p\to\alpha_{\min}<1$, $n_0/p\to\alpha_0>0$ and the narrowest layer is not the input, the risk
+converges in probability to
+\[
+ \frac{1-\alpha_{\min}/\alpha_0}{1-\alpha_{\min}}\,\rho+\frac{\alpha_{\min}}{1-\alpha_{\min}}\eta^2 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:deepUnstructured}
+Peel one layer at a time: with $B^\top V=QR'$ and $Q^\top Q=1$, one has
+$(BWCM)^\top V=M^\top C^\top (W^\top Q)R'$, the factor $R'$ does not change the column space, and
+$H=W^\top Q$ is Gaussian. Induction ends at $C_0^\top H$. For (2), $RC_0^\top=\sqrt\kappa\,O$ with $O$
+orthogonal and $OG$ has the law of $G$; apply the depth-one theorem.
+\end{proof}
+
 \begin{remark}[What is left of (12.25)]
 The first case, $\alpha_0,\alpha_{\min}>1$, is proved here only at depth one. At depth $L\ge2$ the
 estimator is the minimum norm solution through several wide layers, whose dependence on the layers
-does not reduce to a column space. It remains a replica prediction.
+does not reduce to a column space. It remains a replica prediction. So does the second case of
+(12.23) when $RC_0^\top C_0R^\top$ is not a multiple of the identity: the reduction to depth one of
+Theorem~\ref{thm:zv:structuredDeep} holds, and what is missing is the depth-one learning curve with a
+general spectrum.
 \end{remark}
 
 \section{Kernels of common activation functions (Appendix C.6)}

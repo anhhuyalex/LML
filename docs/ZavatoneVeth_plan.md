@@ -220,7 +220,9 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
 * (12.25) at `L = 1` is rigorous from the double descent theorems (blueprint
   `thm:zv:unstructuredCurves`). At every depth the cases `α_min < 1` are rigorous
   (`DoubleDescent/DeepFeatures.lean`, `thm:zv:deepUnstructured`). The third case of (12.23) holds for any
-  structured covariances (`risk_structured_eq`). The case `α0, α_min > 1` at `L ≥ 2`, and the first two
+  structured covariances (`risk_structured_eq`). The second case holds with arbitrary weight
+  covariances when `R C₀ᵀ` is a multiple of an orthogonal matrix (`StructuredDeepFeatures.lean`); the
+  other spectra reduce to the depth one curve (open). The case `α0, α_min > 1` at `L ≥ 2`, and the first two
   cases with structured covariances, are open.
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
   `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
@@ -934,3 +936,10 @@ lemmas they use (which still live under `LinearRegression`); `mulVec_eq_of_isMin
 could be stated for any loss depending on the parameter through `B β`. The narrowest-layer split is stated
 with two independent chains of layers, which is the law of one network but not proved as a single product
 measure.
+
+## Generalisation pass for structured layers (done)
+
+The layer peeling step is now one lemma for `B W C M` with `M` any independent random matrix
+(`lintegral_gaussianLayer_transpose_mul`); the isotropic and structured column space theorems both use it.
+Kept: `B`, `C`, `R` invertible (the thesis takes positive definite covariances); the isotropic theorem is not
+derived from the structured one because it also covers zero layers.

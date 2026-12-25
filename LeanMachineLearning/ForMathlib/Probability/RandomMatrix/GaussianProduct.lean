@@ -152,6 +152,11 @@ lemma continuous_matrixProduct (n : ℕ → ℕ) : ∀ L, Continuous (matrixProd
           (ℓ : Fin L) => X ℓ.castSucc from continuous_pi fun ℓ => continuous_apply ℓ.castSucc)
     exact (h1.matrix_mul h2).fun_const_smul _
 
+/-- The product of the normalised layers is measurable in the layers. -/
+lemma measurable_matrixProduct (n : ℕ → ℕ) (L : ℕ) : Measurable (matrixProduct n L) :=
+  Measurable.of_eval_matrix _ fun i j =>
+    ((continuous_matrixProduct n L).matrix_elem i j).measurable
+
 /-- The law of `L + 1` layers is that of the last layer times that of the first `L`. -/
 lemma measurePreserving_split_last (n : ℕ → ℕ) (L : ℕ) :
     MeasurePreserving
