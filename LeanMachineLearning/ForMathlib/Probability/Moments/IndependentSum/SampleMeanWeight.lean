@@ -296,7 +296,7 @@ theorem exists_abs_integral_mean_mul_comp_mean_sub_le {A : Ω → F} {B : Ω →
   exact (by gcongr : _ ≤ |M| * (√(cov[B, B; ν]) * (√n)⁻¹ * (√K * (√n)⁻¹ ^ 2))).trans_eq (by ring)
 
 /-- The expected weight at a sample mean is `h(a) + O(1/n)`. -/
-private lemma exists_abs_integral_comp_mean_sub_le {A : Ω → F} (hA : MemLp A 4 ν) {h : F → ℝ}
+lemma exists_abs_integral_comp_mean_sub_le {A : Ω → F} (hA : MemLp A 4 ν) {h : F → ℝ}
     (hh : Measurable h) {s : Set F} (hs : Convex ℝ s) (hAs : ∀ᵐ x ∂ν, A x ∈ s) {L : F →L[ℝ] ℝ}
     {M : ℝ} (hT : ∀ t ∈ s, |h t - h (∫ x, A x ∂ν) - L (t - ∫ x, A x ∂ν)|
       ≤ M * ‖t - ∫ x, A x ∂ν‖ ^ 2) :
