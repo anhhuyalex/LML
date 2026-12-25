@@ -19,6 +19,9 @@ Let `ρ` be a probability measure on `[0, ∞)` with bounded support solving the
 
 * `ProbabilityTheory.measure_Iio_productEdge_eq_zero`: the edge is at least `g B`.
 * `ProbabilityTheory.exists_productEdge_of_measure_Iio_eq_zero`: the edge is at most the supremum.
+* `ProbabilityTheory.isGreatest_productEdge_lower`,
+  `ProbabilityTheory.isGreatest_productEdge_equalWidth_lower`: the edge at the critical point of
+  `g`, and the closed form (3.51), (3.52).
 
 ## References
 
@@ -473,5 +476,164 @@ theorem exists_productEdge_of_measure_Iio_eq_zero {ρ : Measure ℝ} [IsProbabil
   refine ⟨-p y, by linarith, fun ℓ hℓ => by linarith [hfac ℓ hℓ], ?_⟩
   simp only [inv_neg, mul_neg, sub_neg_eq_add]
   exact heq.symm
+
+/-- Below `-1` the derivative of the edge function is a positive multiple of its logarithmic
+derivative. -/
+private lemma exists_hasDerivAt_productEdge_of_lt_neg_one (L : ℕ) {c : ℕ → ℝ} {A : ℝ}
+    (hA : A < -1) (hcA : ∀ ℓ < L, 0 < 1 + c ℓ * A) :
+    ∃ K : ℝ, 0 < K ∧ HasDerivAt (fun w => (1 + w⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * w))
+      (K * ((∑ ℓ ∈ Finset.range L, c ℓ / (1 + c ℓ * A)) - (A * (1 + A))⁻¹)) A := by
+  have hinv : -1 < A⁻¹ := by
+    rw [show (-1 : ℝ) = (-1 : ℝ)⁻¹ by norm_num]
+    exact (inv_lt_inv_of_neg (by norm_num) (by linarith)).2 hA
+  exact ⟨_, mul_pos (by linarith) (Finset.prod_pos fun ℓ hℓ => hcA ℓ (Finset.mem_range.1 hℓ)),
+    (hasStrictDerivAt_productEdge L c (show A ≠ 0 by linarith)
+      (show 1 + A ≠ 0 by linarith) fun ℓ hℓ => (hcA ℓ hℓ).ne').hasDerivAt⟩
+
+/-- The edge function increases up to a critical point `-B < -1` and decreases after it. -/
+private lemma strictMonoOn_strictAntiOn_productEdge (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ)
+    {a B b : ℝ} (hB : 1 < B) (hb : b < -1) (hcB : ∀ ℓ < L, 0 < 1 + c ℓ * -B)
+    (hca : ∀ ℓ < L, 0 < 1 + c ℓ * a)
+    (hd : (∑ ℓ ∈ Finset.range L, c ℓ / (1 + c ℓ * -B)) - (-B * (1 + -B))⁻¹ = 0) :
+    StrictMonoOn (fun w => (1 + w⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * w)) (Set.Icc a (-B))
+      ∧ StrictAntiOn (fun w => (1 + w⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * w))
+        (Set.Icc (-B) b) := by
+  have hpos : ∀ A' A : ℝ, A' ≤ A → (∀ ℓ < L, 0 < 1 + c ℓ * A') → ∀ ℓ < L, 0 < 1 + c ℓ * A :=
+    fun A' A h hA' ℓ hℓ => by
+      have := mul_le_mul_of_nonneg_left h (hc ℓ hℓ)
+      have := hA' ℓ hℓ
+      linarith
+  have hcont : ∀ x y : ℝ, y < -1 → (∀ ℓ < L, 0 < 1 + c ℓ * x) →
+      ContinuousOn (fun w => (1 + w⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * w)) (Set.Icc x y) :=
+    fun x y hy hx A hA => by
+      obtain ⟨K, -, hK⟩ := exists_hasDerivAt_productEdge_of_lt_neg_one L (hA.2.trans_lt hy)
+        (hpos x A hA.1 hx)
+      exact hK.continuousAt.continuousWithinAt
+  refine ⟨strictMonoOn_of_deriv_pos (convex_Icc _ _) (hcont a (-B) (by linarith) hca)
+    fun A hA => ?_, strictAntiOn_of_deriv_neg (convex_Icc _ _) (hcont (-B) b hb hcB)
+    fun A hA => ?_⟩
+  · rw [interior_Icc] at hA
+    have hA1 : A < -1 := by linarith [hA.2]
+    have hcA := hpos a A hA.1.le hca
+    obtain ⟨K, hK0, hK⟩ := exists_hasDerivAt_productEdge_of_lt_neg_one L hA1 hcA
+    rw [hK.deriv]
+    refine mul_pos hK0 (pos_of_mul_neg_right ?_ (by linarith : A ≤ 0))
+    have := mul_logDeriv_productEdge_lt L hc (show A < -B from hA.2) (show A ≠ 0 by linarith)
+      (show -B ≠ 0 by linarith) (mul_pos_of_neg_of_neg (by linarith) (by linarith)) hcA
+    rwa [hd, mul_zero] at this
+  · rw [interior_Icc] at hA
+    have hA1 : A < -1 := hA.2.trans hb
+    obtain ⟨K, hK0, hK⟩ := exists_hasDerivAt_productEdge_of_lt_neg_one L hA1
+      (hpos (-B) A hA.1.le hcB)
+    rw [hK.deriv]
+    refine mul_neg_of_pos_of_neg hK0 (neg_of_mul_pos_right ?_ (by linarith : A ≤ 0))
+    have := mul_logDeriv_productEdge_lt L hc (show -B < A from hA.1) (show -B ≠ 0 by linarith)
+      (show A ≠ 0 by linarith) (mul_pos_of_neg_of_neg (by linarith) (by linarith)) hcB
+    rwa [hd, mul_zero] at this
+
+/-- At a critical point `-B` of the edge function, `g` is maximal. -/
+private lemma productEdge_le_of_criticalPoint (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ)
+    {B B' : ℝ} (hB : 1 < B) (hcB : ∀ ℓ < L, c ℓ * B < 1) (hB' : 1 < B')
+    (hcB' : ∀ ℓ < L, c ℓ * B' < 1)
+    (hcrit : ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * B) = (B * (B - 1))⁻¹) :
+    (1 - B'⁻¹) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * B')
+      ≤ (1 - B⁻¹) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * B) := by
+  have hd : (∑ ℓ ∈ Finset.range L, c ℓ / (1 + c ℓ * -B)) - (-B * (1 + -B))⁻¹ = 0 := by
+    rw [show -B * (1 + -B) = B * (B - 1) by ring]
+    simp only [mul_neg, ← sub_eq_add_neg]
+    exact sub_eq_zero.2 hcrit
+  have hfA : ∀ b : ℝ, (1 + (-b)⁻¹) * ∏ ℓ ∈ Finset.range L, (1 + c ℓ * -b)
+      = (1 - b⁻¹) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * b) := fun b => by
+    simp only [inv_neg, mul_neg, ← sub_eq_add_neg]
+  have hpos : ∀ b : ℝ, (∀ ℓ < L, c ℓ * b < 1) → ∀ ℓ < L, 0 < 1 + c ℓ * -b :=
+    fun b hb ℓ hℓ => by rw [mul_neg, ← sub_eq_add_neg]; exact sub_pos.2 (hb ℓ hℓ)
+  obtain ⟨hmono, hanti⟩ := strictMonoOn_strictAntiOn_productEdge L hc (a := -B') (b := -B') hB
+    (by linarith) (hpos B hcB) (hpos B' hcB') hd
+  rw [← hfA, ← hfA]
+  rcases lt_trichotomy B' B with h | rfl | h
+  · exact (hanti (Set.left_mem_Icc.2 (by linarith)) (Set.right_mem_Icc.2 (by linarith))
+      (neg_lt_neg h)).le
+  · exact le_rfl
+  · exact (hmono (Set.left_mem_Icc.2 (by linarith)) (Set.right_mem_Icc.2 (by linarith))
+      (neg_lt_neg h)).le
+
+/-- **The lower edge at the critical point**, thesis (3.47) and (3.48) for the minimum
+eigenvalue: if every `c ℓ < 1` and `B > 1` solves `∑ c ℓ / (1 - c ℓ B) = 1 / (B (B - 1))` with
+`c ℓ * B < 1`, the left edge of the limit law is `g B`. -/
+theorem isGreatest_productEdge_lower {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+    (h0 : ∀ᵐ t ∂ρ, 0 ≤ t) (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ)
+    (h : ∀ lam m : ℝ, 0 < lam → 0 ≤ m → (∀ ℓ < L, c ℓ * m < 1) →
+      lam * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) →
+      ∫ t, (t + lam)⁻¹ ∂ρ = (1 - m) / lam)
+    {R : ℝ} (hR : ρ (Set.Ioi R) = 0) {B : ℝ} (hB : 1 < B) (hcB : ∀ ℓ < L, c ℓ * B < 1)
+    (hcrit : ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * B) = (B * (B - 1))⁻¹) :
+    IsGreatest {x | ρ (Set.Iio x) = 0}
+      ((1 - B⁻¹) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * B)) := by
+  have hc1 : ∀ ℓ < L, c ℓ < 1 := fun ℓ hℓ =>
+    (le_mul_of_one_le_right (hc ℓ hℓ) hB.le).trans_lt (hcB ℓ hℓ)
+  refine ⟨measure_Iio_productEdge_eq_zero h0 L hc h hR hB hcB, fun x hx => ?_⟩
+  have hg : 0 < (1 - B⁻¹) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * B) :=
+    mul_pos (sub_pos.2 (inv_lt_one_of_one_lt₀ hB))
+      (Finset.prod_pos fun ℓ hℓ => sub_pos.2 (hcB ℓ (Finset.mem_range.1 hℓ)))
+  refine le_of_forall_lt_imp_le_of_dense fun y hy => ?_
+  rcases le_or_gt y 0 with hy0 | hy0
+  · exact hy0.trans hg.le
+  obtain ⟨B', hB', hcB', rfl⟩ :=
+    exists_productEdge_of_measure_Iio_eq_zero h0 L hc hc1 h hR hx hy0 hy
+  exact productEdge_le_of_criticalPoint L hc hB hcB hB' hcB' hcrit
+
+/-- **The lower edge for equal widths**, thesis (3.51) and (3.52): with `n₀ / n_ℓ → 1 / α`,
+`α > 1`, for all `L ≥ 1` layers and `B = (√(4 L α + (L - 1)²) + (L - 1)) / (2 L)`, the left edge
+is `(α - B) / (α + (L - 1) B) * (1 - B / α) ^ L`. -/
+theorem isGreatest_productEdge_equalWidth_lower {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+    (h0 : ∀ᵐ t ∂ρ, 0 ≤ t) {L : ℕ} (hL : L ≠ 0) {α B : ℝ} (hα : 1 < α)
+    (hBdef : B = (√(4 * L * α + (L - 1) ^ 2) + (L - 1)) / (2 * L))
+    (h : ∀ lam m : ℝ, 0 < lam → 0 ≤ m → (∀ ℓ < L, α⁻¹ * m < 1) →
+      lam * m = (1 - m) * ∏ _ℓ ∈ Finset.range L, (1 - α⁻¹ * m) →
+      ∫ t, (t + lam)⁻¹ ∂ρ = (1 - m) / lam)
+    {R : ℝ} (hR : ρ (Set.Ioi R) = 0) :
+    IsGreatest {x | ρ (Set.Iio x) = 0}
+      ((α - B) / (α + (L - 1) * B) * (1 - B / α) ^ L) := by
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hL
+  have hα0 : 0 < α := one_pos.trans hα
+  have hsq : √(4 * L * α + (L - 1) ^ 2) ^ 2 = 4 * L * α + (L - 1) ^ 2 :=
+    Real.sq_sqrt (by positivity)
+  -- the quadratic equation (3.51) solves
+  have hquad : L * B ^ 2 - (L - 1) * B - α = 0 := by
+    have e : 2 * L * B - (L - 1) = √(4 * L * α + (L - 1) ^ 2) := by
+      rw [hBdef]; field_simp; ring
+    have := congrArg (· ^ 2) e
+    simp only [hsq] at this
+    refine mul_left_cancel₀ (show (4 * L : ℝ) ≠ 0 by positivity) ?_
+    linear_combination this
+  have hB0 : 0 < B := by
+    rw [hBdef]
+    have : 0 < √(4 * L * α + (L - 1) ^ 2) := Real.sqrt_pos.2 (by positivity)
+    exact div_pos (by linarith) (by positivity)
+  have hB : 1 < B := by
+    by_contra hle
+    have h1 := mul_nonneg (mul_nonneg (Nat.cast_nonneg (α := ℝ) L) hB0.le) (sub_nonneg.2
+      (not_lt.1 hle))
+    nlinarith
+  have hBα : B < α := by
+    have hL0 : (0 : ℝ) < L := by linarith
+    nlinarith [mul_pos (mul_pos hL0 hB0) (sub_pos.2 hB)]
+  have hcB : ∀ ℓ < L, α⁻¹ * B < 1 := fun _ _ => by
+    rwa [inv_mul_eq_div, div_lt_one hα0]
+  have hden : α + (L - 1) * B = L * B ^ 2 := by linear_combination -hquad
+  have e : (1 - B⁻¹) * ∏ _ℓ ∈ Finset.range L, (1 - α⁻¹ * B)
+      = (α - B) / (α + (L - 1) * B) * (1 - B / α) ^ L := by
+    rw [Finset.prod_const, Finset.card_range, inv_mul_eq_div, hden]
+    congr 1
+    have hL0 : (L : ℝ) ≠ 0 := by positivity
+    field_simp
+    linear_combination hquad
+  rw [← e]
+  refine isGreatest_productEdge_lower h0 L (fun _ _ => (inv_pos.2 hα0).le) h hR hB hcB ?_
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have h1 : α - B ≠ 0 := (sub_pos.2 hBα).ne'
+  have h2 : B - 1 ≠ 0 := (sub_pos.2 hB).ne'
+  field_simp
+  linear_combination hquad
 
 end ProbabilityTheory
