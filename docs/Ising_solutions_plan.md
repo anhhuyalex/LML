@@ -1,0 +1,65 @@
+# The 2D and 3D Ising solutions in LML
+
+Target: re-create in LML (a) Onsager's formula for the square lattice and (b) the zero-temperature
+field series for the cubic lattice of arXiv 2612.02396 / 2612.31314. Companion survey:
+`docs/Atlas_3D_Ising_reuse_plan.md` (its Tau Ceti roadmap to-dos are out of scope here).
+
+## Sources and attribution
+
+- **3D repository**: <https://github.com/DavetheSlayer/3d-ising-formalization-evidence> at commit
+  `3c6e9293e33e4cb5f704ebbdc4cbae9515d0adb4`, Lean 4.37.0-rc1. It has no licence file; reuse rests
+  on its authors' agreement (22 December 2026). Every adapted declaration says
+  "Adapted from <URL> at commit <sha>, file `<path>` (`<declaration>`)".
+- **Atlas** <https://github.com/facebookresearch/atlas-lean> (Apache 2.0): a second proof of the
+  equal-coupling case, `Atlas/TheoryOfProbability/code/IsingModel`. Not needed so far.
+
+## Conventions
+
+Tau Ceti's: spins `s : V → ℤˣ`, couplings `J : Sym2 V → ℝ`, `H = -∑ J s s`, weight `exp (-H)`, so
+`J ≥ 0` is ferromagnetic (`TauCeti.LatticeFieldTheory.partitionFunction J ρ`). The source uses
+finite sets of minus spins (`spin S x`); translate at the boundary and keep no second convention.
+Tau Ceti's partition function is `2^{-|V|}` times the sum over configurations
+(`toReal_partitionFunction_rademacherMeasure`).
+
+## Stage 0: the pressure exists (done)
+
+`ForMathlib/Analysis/NearlyAdditive.lean` and
+`ForMathlib/Probability/LatticeFieldTheory/PressureLimit.lean`. This replaces the source's
+`p2N_psi_tendsto`, which goes through Lee–Yang zeros and series (about 4,900 lines outside the
+`Planar` folder), and is more general: any dimension, couplings of either sign with finite first
+moment, any finite single-site measure of bounded support (so also an external field).
+
+## Stage 1: Onsager's formula for `K₁, K₂ ≥ 0`
+
+Source: `3d-ising-lean/Ising/PaperII/Planar` (16 files, 4,605 lines), theorem `p2U_onsager`.
+Port order, one commit per step, each step reusing the library where it can.
+
+1. Cylinder partition function and its transfer matrix (`Onsager/Definitions`, `Cyl`, `CylFree`).
+   Generalise: a transfer-matrix trace/entry formula for any nearest-neighbour row system on a
+   finite row-state type; compare `TauCeti/Analysis/Matrix/Z2Transfer`.
+2. Spin and Majorana operators on `Finset (Fin n)` (`TransferMatrices/*`). Check first against
+   Tau Ceti `Algebra/TemperleyLieb/EvenClifford` and Mathlib `CliffordAlgebra`.
+3. Free-fermion factorisation over momenta (`Onsager/Fermi*`, `CylAmp`). Check against Tau Ceti
+   `LinearAlgebra/Matrix/Pfaffian`.
+4. Limits and the angular integral (`Onsager/Analysis`, `Main`). Use Stage 0 for the box limit.
+5. Statement: `lim (1/|Λ|) log ∑_s exp (-H) = log 2 + (1/8π²) ∬ log A`.
+
+## Stage 2: the cubic-lattice field series
+
+Source: `PaperII/Results/Pressure/FieldSeriesAndRemainder.lean`, `pressure_in_magnetic_field`
+(closure about 1,500 files and 366,000 lines). Before porting, trace which declarations the theorem
+really uses (as was done for Stage 1, where the file closure of 298,000 lines shrank to the planar
+folder plus one limit theorem). Stage 0 already covers existence of the pressure in a field.
+
+## To do: duplicates and generalisations
+
+- [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
+  lemmas of `ForMathlib/Analysis/Subadditive.lean`; those assume one-sided inequalities and are not
+  special cases. A one-sided multidimensional version (superadditive, bounded above) would cover
+  ferromagnets without the first-moment bound; no caller yet.
+- [ ] Unbounded spins (`φ⁴`): needs superstability estimates in place of `|φ| ≤ R`; no caller yet.
+- [ ] Vector-valued spins (`O(n)` models): `TauCeti.LatticeFieldTheory.partitionFunction` is scalar.
+- [ ] Boundary conditions: show periodic and fixed boundary conditions give the same pressure from
+  `abs_log_partitionFunction_sub_le`. Stage 1 may need the cylinder case.
+- [ ] Identify the Curie–Weiss and lattice limits' common interface
+  (`TauCeti.CurieWeiss.tendsto_log_partitionFunction_div`).

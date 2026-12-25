@@ -1,0 +1,76 @@
+\chapter{Lattice Ising models}
+\label{chap:ising}
+
+This chapter re-creates exact solutions of Ising models. Spins live on a finite set $V$, the energy
+is $H_J(\varphi) = -\sum_{\{x,y\},\, x \neq y} J_{xy} \varphi_x \varphi_y$, and the partition
+function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site measure $\rho$.
+
+\section{Existence of the pressure}
+
+\begin{theorem}[Volume averages of nearly additive box functions]
+  \label{thm:ising_box_fekete}
+  \lean{exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le}
+  \leanok
+  Let $\iota$ be finite and $f$ a function of side lengths $n \in \mathbb N^\iota$ with values in a
+  Banach space. Suppose that cutting a box across the direction $i$ into two boxes changes $f$ by at
+  most $c_i \prod_{j \neq i} n_j$ in norm. Then $f(n) / \prod_i n_i$ converges as all $n_i \to \infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Stacking $k_i$ copies of a box in the direction $i$, one direction after the other, shows
+  $\big\| \frac{f(kn)}{\prod k_i n_i} - \frac{f(n)}{\prod n_i} \big\| \le \sum_i c_i / n_i$. Apply
+  this to the common multiple $mn$ of two boxes $m$ and $n$: the averages form a Cauchy net.
+\end{proof}
+
+\begin{lemma}[The log partition function is Lipschitz in the couplings]
+  \label{lem:ising_log_partition_lipschitz}
+  \lean{TauCeti.LatticeFieldTheory.abs_log_partitionFunction_sub_le}
+  \leanok
+  If $\rho$ is finite, nonzero and carried by $[-R, R]$, then
+  $|\log Z_J(\rho) - \log Z_{J'}(\rho)| \le \frac{R^2}{2} \sum_{x, y} |J_{xy} - J'_{xy}|$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The energies differ by at most the right side, and $\log \int e^{f}$ is $1$-Lipschitz in $f$ for
+  the uniform norm.
+\end{proof}
+
+\begin{lemma}[Near additivity over disjoint volumes]
+  \label{lem:ising_log_partition_union}
+  \lean{TauCeti.LatticeFieldTheory.abs_log_partitionFunction_union_sub_le}
+  \leanok
+  \uses{lem:ising_log_partition_lipschitz}
+  For disjoint finite sets $s, t$,
+  $|\log Z_{s \cup t} - \log Z_s - \log Z_t| \le R^2 \sum_{x \in s} \sum_{y \in t} |J_{xy}|$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Remove the couplings between $s$ and $t$ using
+  Lemma~\ref{lem:ising_log_partition_lipschitz}; the partition function then factorises.
+\end{proof}
+
+\begin{theorem}[Existence of the pressure]
+  \label{thm:ising_pressure_exists}
+  \lean{TauCeti.LatticeFieldTheory.exists_tendsto_log_partitionFunction_box_div}
+  \leanok
+  \uses{thm:ising_box_fekete, lem:ising_log_partition_union}
+  Let $J$ be a translation-invariant coupling on $\mathbb Z^\iota$ with
+  $\sum_v |J_{0v}|\, |v_i| < \infty$ for every $i$, and $\rho$ finite, nonzero and carried by
+  $[-R, R]$. Then $|\Lambda_n|^{-1} \log Z_{\Lambda_n}$ converges as all sides of the box
+  $\Lambda_n = \prod_i \{0, \dots, n_i - 1\}$ tend to infinity.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Cut a box across the direction $i$. A displacement $v$ joins at most
+  $|v_i| \prod_{j \neq i} n_j$ pairs of sites on opposite sides of the cut, so
+  Lemma~\ref{lem:ising_log_partition_union} gives the hypothesis of
+  Theorem~\ref{thm:ising_box_fekete} with $c_i = R^2 \sum_v |J_{0v}|\, |v_i|$.
+\end{proof}
+
+\begin{remark}[Comparison with the sources]
+  Friedli and Velenik (Theorem 3.6) prove the existence of the pressure for the nearest-neighbour
+  Ising model. The Onsager formalization of
+  \texttt{github.com/DavetheSlayer/3d-ising-formalization-evidence} obtains it for ferromagnetic
+  nearest-neighbour couplings from Lee--Yang zeros. Here the couplings may have either sign and
+  infinite range, and the spins may be any bounded real variables.
+\end{remark}
