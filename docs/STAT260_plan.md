@@ -27,7 +27,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | 17 | Stieltjes transform, semicircle, Hanson–Wright | covered |
 | 18 | Lindeberg principle, universality of the SK free energy | covered |
 | 18 | universality of the ground state | new: `ExpectedMaxUniversality.lean` |
-| 19 | ISTA and FISTA rates | upstream Tau Ceti; not in the pinned version |
+| 19 | ISTA and FISTA rates | smooth case and abstract FISTA cited from the pinned Tau Ceti; the composite case awaits the bump (item 4) |
 | 20 | belief propagation on trees | covered (`GraphicalModel/PairwiseTree.lean`) |
 | 21 | derivation of AMP from BP | heuristic in the notes |
 | 22 | AMP state evolution, Bolthausen conditioning | covered |

@@ -940,11 +940,30 @@ by stability of the iteration.
   \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz}
   \leanok
 \textbf{[Mei, Lectures 20, 22].} State evolution for pseudo-Lipschitz test functions. Belief
-propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of ISTA
-and FISTA of Lecture~19 (Beck and Teboulle) are in current Tau Ceti, but not yet in the version
-used here. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
+propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of
+Lecture~19 for smooth objectives are Theorem~\ref{thm:mei:accelerated-rates}. The rates of ISTA
+and of FISTA for a smooth plus a nonsmooth convex term (Beck and Teboulle) are in current Tau Ceti,
+but not yet in the version used here. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
 exact statements of Lecture~24 which do not need the analysis of the two papers are below.
 \end{remark}
+
+\begin{theorem}[Rates of gradient descent and of FISTA]\label{thm:mei:accelerated-rates}
+  \lean{TauCeti.gradientDescent_convex_rate, TauCeti.fista_gradientStep_convex_rate,
+        TauCeti.fista_rate_of_descent}
+  \leanok
+\textbf{[Mei, Lecture 19; Nesterov 1983; A.~Beck and M.~Teboulle 2009, Theorem 4.4].} Let $f$ be
+convex and $K$-smooth on a Hilbert space, $0<\eta\le1/K$ and $k\ge1$. Gradient descent satisfies
+$f(x_k)-f(u)\le\|x_0-u\|^2/(2\eta k)$, and the accelerated method satisfies
+$f(x_k)-f(u)\le2\|x_0-u\|^2/(\eta(k+1)^2)$. The second rate holds for every step map $T$ with
+values in a set $S$ such that, for all $y$, all $x\in S$,
+\[
+  2\eta\,\big(F(Ty)-F(x)\big)\le\|y-x\|^2-\|Ty-x\|^2,
+\]
+with $F$ in place of $f$ and $u\in S$.
+\end{theorem}
+\begin{proof}\leanok
+These are Tau Ceti's theorems.
+\end{proof}
 
 \begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
   \lean{Real.hasDerivAt_binEntropy_one_add_div_two,

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Derivative
+public import TauCeti.Analysis.Optimization.FISTA.Basic
+public import TauCeti.Analysis.Optimization.GradientDescent.Convex
 public import TauCeti.Analysis.Optimization.ProximalMap.Basic
 
 /-!
@@ -31,6 +33,9 @@ to the minimizer to be continuous in the step; here this is proved from convexit
 
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., 2017, Proposition 12.30.
+
+The rates of gradient descent and of FISTA for smooth convex objectives (Mei, STAT 260, Lecture 19)
+are Tau Ceti's `gradientDescent_convex_rate` and `fista_rate_of_descent`, imported here.
 -/
 
 public section
