@@ -287,7 +287,14 @@ To do:
 
 **(J.174) at `β = ∞`, done for `y ≠ 0`** (`tendsto_mul_integral_mean_mul_zeroTemperature_sub`):
 the weight is bounded, so the general expansion applies through
-`ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq`. Open: `y = 0` (negative moments of the kernel).
+`ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq`. `y = 0` is done
+(`IndependentSum/SampleMeanNegativeMoment`, `tendsto_mul_integral_mean_mul_rpow_mean_div_sub`),
+assuming a finite negative moment at one width; blueprint remark: the ReLU violates it. Generic
+parts: `E f(mean)` decreases in the sample size for convex `f`, and the exponential lower tail of a
+nonnegative mean. To do: the negative moment hypothesis for concrete activations (for the linear
+one it is a chi-square moment), and from a small ball bound `P(A ≤ t) ≤ C t^α`. To do:
+`measurePreserving_pi_comp_injective` (LML) is a special case of Tau Ceti's
+`measurePreserving_pi_comp_embedding`; replace it.
 
 ## Second duplicate and generalization pass (spiking to depth two)
 

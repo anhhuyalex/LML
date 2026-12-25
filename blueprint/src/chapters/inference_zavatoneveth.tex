@@ -2316,7 +2316,55 @@ is bounded on $[0,\infty)$; apply (i) and the expansion for a general weight.
 \end{proof}
 With $c=my^2/2$ and $y\ne0$ this is the $\beta=\infty$ formula (J.174), with
 $A=\varphi(z_a)^2$ and $B$ a metric entry, and needs no condition on small values of the kernel.
-The case $y=0$, where the weight is singular at $0$, is not covered.
+The case $y=0$, where the weight is singular at $0$, is Theorem~\ref{thm:zv:negativePowerWeight}.
+
+\begin{lemma}[Sample means: monotonicity and lower tail]
+\label{lem:zv:sampleMeanConvex}
+\lean{ProbabilityTheory.lintegral_ofReal_comp_mean_pi_le,
+  ProbabilityTheory.convexOn_Ioi_rpow_of_nonpos,
+  ProbabilityTheory.exists_measureReal_mean_pi_le_le_exp}
+\leanok
+\litsource{Classical; the averaging argument is in the spirit of Hoeffding, \emph{Probability
+inequalities for sums of bounded random variables}, 1963, Section 5}
+Let $\bar A_n$ be the mean of $n$ i.i.d.\ copies of $A$. (i) If $A$ takes values in a set on which
+$f\ge0$ is convex, then $\mathbb Ef(\bar A_n)\le\mathbb Ef(\bar A_m)$ for $0<m\le n$. In particular
+this holds for $f(x)=x^q$, $q\le0$, and $A>0$. (ii) If $A\ge0$ and $\mathbb EA>0$, there is $c>0$
+with $\mathbb P(\bar A_n\le\mathbb EA/2)\le e^{-cn}$ for every $n$.
+\end{lemma}
+\begin{proof}
+\leanok
+(i) $\bar A_n$ is the average of the means over the $n$ cyclic windows of length $m$, each
+distributed as $\bar A_m$; apply Jensen's inequality. (ii) Truncate $A$ and use Hoeffding's
+inequality.
+\end{proof}
+
+\begin{theorem}[The zero temperature mean at zero target; (J.174) with $y=0$]
+\label{thm:zv:negativePowerWeight}
+\uses{thm:zv:sampleMeanWeight, lem:zv:sampleMeanConvex}
+\lean{ProbabilityTheory.tendsto_mul_integral_mean_mul_rpow_mean_div_sub}
+\leanok
+\litsource{Zavatone-Veth, thesis, (J.174); no source found for this proof}
+Let $A>0$ have a finite fourth moment, $B$ a finite second moment, $p\ge0$, and suppose
+$\mathbb E\bar A_m^{-4p}<\infty$ for one $m\ge1$. Then
+\[n\Bigl(\frac{\mathbb E[\bar B\,\bar A_n^{-p}]}{\mathbb E\bar A_n^{-p}}-\mathbb EB\Bigr)\to
+  -\frac{p}{\mathbb EA}\operatorname{Cov}(A,B).\]
+With $p=m/2$ this is (J.174) with $y=0$.
+\end{theorem}
+\begin{proof}
+\leanok
+Replace the weight by $\max(k,\mathbb EA/2)^{-p}$, to which the expansion for a smooth weight
+applies. The two weights differ only when $\bar A_n\le\mathbb EA/2$, an event of exponentially small
+probability, and by Lemma~\ref{lem:zv:sampleMeanConvex}(i) the negative moments are bounded
+uniformly in $n\ge m$; Cauchy--Schwarz shows that the difference is $o(1/n)$.
+\end{proof}
+
+\begin{remark}
+The moment hypothesis is not automatic, and the thesis states none. If
+$\mathbb P(\varphi(z_a)=0)>0$, as for the ReLU, then $\bar A_n=0$ with positive probability at every
+width, the weight $\bar A_n^{-m/2}$ is infinite and the formula has no meaning as written.
+\textbf{Severity: a missing hypothesis.} \textbf{Fix:} assume a finite negative moment at some
+width.
+\end{remark}
 
 
 \begin{theorem}[The correction to the volume element; (J.161)--(J.162), (J.175)--(J.177)]
