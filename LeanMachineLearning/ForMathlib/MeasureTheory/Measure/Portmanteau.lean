@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 
 public import Mathlib.Analysis.Real.Cardinality
+public import Mathlib.MeasureTheory.Integral.Indicator
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Topology.TietzeExtension
@@ -36,6 +37,9 @@ null-boundary thickenings and the finite partitions.
   limit.
 * `MeasureTheory.ProbabilityMeasure.ae_eq_zero_of_tendsto_of_ae_abs_le`: a continuous function whose
   almost sure bounds tend to `0` vanishes almost surely in the limit.
+* `MeasureTheory.tendsto_measureReal_setOf_le_of_ae_tendsto`: the measure of `{f i ≤ g i}`
+  converges when `f i` and `g i` converge almost everywhere to limits which differ almost
+  everywhere.
 -/
 
 @[expose] public section
@@ -265,5 +269,23 @@ theorem tendsto_measureReal_of_null_frontier_of_tendsto_lipschitz_integral
   rw [measureReal_compl (μ := μ i) hs, measureReal_compl (μ := ν) hs] at hi
   dsimp [δ] at hi hmi
   linarith
+
+/-- **The probability of an inequality between convergent functions converges** when the limits
+are almost everywhere different, so that the boundary of the limit event is a null set. -/
+theorem tendsto_measureReal_setOf_le_of_ae_tendsto {α β ι : Type*}
+    [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] [TopologicalSpace β] [LinearOrder β]
+    [OrderClosedTopology β] [SecondCountableTopology β] [MeasurableSpace β] [BorelSpace β]
+    {l : Filter ι} [l.IsCountablyGenerated] {f g : ι → α → β} {F G : α → β}
+    (hf : ∀ i, Measurable (f i)) (hg : ∀ i, Measurable (g i)) (hF : Measurable F)
+    (hG : Measurable G) (hfF : ∀ᵐ x ∂μ, Tendsto (fun i => f i x) l (𝓝 (F x)))
+    (hgG : ∀ᵐ x ∂μ, Tendsto (fun i => g i x) l (𝓝 (G x))) (hne : ∀ᵐ x ∂μ, F x ≠ G x) :
+    Tendsto (fun i => μ.real {x | f i x ≤ g i x}) l (𝓝 (μ.real {x | F x ≤ G x})) := by
+  refine (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
+    (tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure l (measurableSet_le hF hG)
+      (fun i => measurableSet_le (hf i) (hg i)) ?_)
+  filter_upwards [hfF, hgG, hne] with x hfx hgx hx
+  rcases hx.lt_or_gt with h | h
+  · exact (hfx.eventually_lt hgx h).mono fun i hi => iff_of_true hi.le h.le
+  · exact (hgx.eventually_lt hfx h).mono fun i hi => iff_of_false hi.not_ge h.not_ge
 
 end MeasureTheory

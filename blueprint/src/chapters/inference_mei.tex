@@ -485,6 +485,27 @@ Thus the frontier of this event has probability zero, and
 Theorem~\ref{thm:mei:cs-amp-frequency} applies.
 \end{proof}
 
+\begin{theorem}[Saturated fraction at large times]\label{thm:mei:saturated-large-time}
+  \lean{MeasureTheory.tendsto_measureReal_setOf_le_of_ae_tendsto,
+        ProbabilityTheory.tendsto_measureReal_abs_add_mul_ge,
+        ProbabilityTheory.tendsto_measureReal_saturated_stateEvolution}
+  \uses{thm:mei:cs-amp-saturated-frequency}
+  \leanok
+Let $\tau > 0$ solve the state evolution equation at the threshold $a\tau$, let the noise variance be
+positive, and let the thresholds be $\theta_t = a\tau_t$. Then for every $r$,
+\[
+  \mathbb P\big(|X + \tau_t Z| \ge r\theta_t\big) \longrightarrow
+  \mathbb P\big(|X + \tau Z| \ge r a\tau\big) \qquad (t \to \infty).
+\]
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-saturated-frequency}
+The state evolution gives $\tau_t \to \tau$. In general, if $f_i \to F$ and $g_i \to G$ almost
+everywhere and $F \ne G$ almost everywhere, then $\mu\{f_i \le g_i\} \to \mu\{F \le G\}$ for a
+finite measure $\mu$. Apply this with $f_t = r\theta_t$ and $g_t = |X + \tau_tZ|$; the law of
+$X + \tau Z$ has no atoms.
+\end{proof}
+
 \begin{lemma}[A smoothing of the positive part]\label{lem:mei:smoothed-pos-part}
   \lean{Real.abs_smoothedPosPart_sub_max_le,
         Real.hasDerivAt_smoothedPosPart,
