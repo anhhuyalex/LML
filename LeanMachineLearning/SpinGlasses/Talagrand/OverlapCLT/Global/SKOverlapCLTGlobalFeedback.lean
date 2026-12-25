@@ -46,28 +46,26 @@ theorem sk_truncated_overlap_blocks_uniform {Θ : Set (ℝ × ℝ × ℝ)}
       (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
       ∀ (ν : ℕ → ℝ), (∀ j, ν j = ∫ g, (((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i) - q) ^ j
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
-      ∀ qh α A2 B2 : ℝ, qh = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
-      α = qh - 2 * q + 1 → A2 = α / (1 - β ^ 2 * α) / (N + 1 : ℝ) →
-      B2 = (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
-        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ) →
+      ∀ qhat : ℝ, qhat = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
       |(∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
             (σ (ca u) v.castSucc : ℝ) * (σ (da u) v.castSucc : ℝ) - q)) *
           ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ x v.castSucc : ℝ) * (σ y v.castSucc : ℝ) - q)
           ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-        (ν (Fintype.card B + 1) + ((t x + t y) * B2 + s x y * A2) * ν (Fintype.card B - 1))| ≤
+        (ν (Fintype.card B + 1) + ((t x + t y) * (skSingleLimitVariance β q qhat / (N + 1 : ℝ)) +
+          s x y * (skPairLimitVariance β q qhat / (N + 1 : ℝ))) * ν (Fintype.card B - 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := by
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_overlap_prod_full_sub_truncated_uniform hΘ (κ := B ⊕ Unit)
     (ι := fun _ => Unit) (fun _ _ => (1 : ℝ))
   obtain ⟨C₂, hC₂0, hC₂⟩ := sk_overlap_blocks_uniform hΘ ca da hinj hxy
-  refine ⟨C₁ + C₂, add_pos hC₁0 hC₂0, fun β h q hx N t s ht1 ht0 hs1 hs0 E hE bmean hb ν hν qh α
-    A2 B2 hqh hα hA hB => ?_⟩
+  refine ⟨C₁ + C₂, add_pos hC₁0 hC₂0, fun β h q hx N t s ht1 ht0 hs1 hs0 E hE bmean hb ν hν
+    qhat hqhat => ?_⟩
   have h1 := hC₁ β h q hx N R (fun j _ => Sum.elim ca (fun _ => x) j)
     (fun j _ => Sum.elim da (fun _ => y) j) (fun j _ => by
       cases j
       · exact (Sum.elim_injective.1 hinj).2.2 _ _
       · exact hxy) E hE _ _ (fun _ _ => rfl) fun _ _ => rfl
-  have h2 := hC₂ β h q hx N t s ht1 ht0 hs1 hs0 E hE bmean hb ν hν qh α A2 B2 hqh hα hA hB
+  have h2 := hC₂ β h q hx N t s ht1 ht0 hs1 hs0 E hE bmean hb ν hν qhat hqhat
   rw [abs_sub_comm] at h1
   simp only [Fintype.prod_sum_type, univ_unique, prod_singleton, sum_singleton, one_mul,
     Sum.elim_inl, Sum.elim_inr, Fintype.card_sum, Fintype.card_unit, add_assoc,
@@ -80,18 +78,15 @@ replica pairs of Lemma 1.10.2 equals
 `ν_j = 𝔼 T^j`. -/
 theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} (e : V ⊕ V ≃ Fin n) (p : V) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
-      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh → ∀ N : ℕ,
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat → ∀ N : ℕ,
       ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
       (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
         ∂(Measure.count.tilted ((skEnergy% N β h) g))) →
       ∀ ν : ℕ → ℝ, (∀ j, ν j = ∫ g, ((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i - q) ^ j
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
-      ∀ α A2 B2 : ℝ, α = qh - 2 * q + 1 → A2 = α / (1 - β ^ 2 * α) / (N + 1 : ℝ) →
-      B2 = (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
-        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ) →
     |∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
-        (skCavityBCoef β q qh (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
+        (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
           ∫ g, ∫ σ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
             (∏ u : {u // u ≠ p}, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
               (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
@@ -102,9 +97,11 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
             ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
               Measure.count.tilted ((skEnergy% N β h) g))
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (β ^ 2 * (1 - 4 * q + 3 * qh) * ν (Fintype.card V) +
-        ((Fintype.card V - 1 : ℕ) : ℝ) * (β ^ 2 * (qh - q ^ 2) * A2 +
-          2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2) * ν (Fintype.card V - 2))| ≤
+      (β ^ 2 * (1 - 4 * q + 3 * qhat) * ν (Fintype.card V) +
+        ((Fintype.card V - 1 : ℕ) : ℝ) * (β ^ 2 * (qhat - q ^ 2) *
+            (skPairLimitVariance β q qhat / (N + 1 : ℝ)) +
+          2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) *
+            (skSingleLimitVariance β q qhat / (N + 1 : ℝ))) * ν (Fintype.card V - 2))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
   have hinj : Function.Injective fun r => some (some (e r)) :=
     (Option.some_injective _).comp ((Option.some_injective _).comp e.injective)
@@ -115,7 +112,7 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   refine ⟨(∑ j, |skCavityReplicaPairWeight n j| * (A₀ * C j)) + 1, add_pos_of_nonneg_of_pos
     (sum_nonneg fun j _ => by have := hC0 j; positivity) one_pos,
-    fun β h q qh hx hqh N bmean hb ν hν α A2 B2 hα hA hB => ?_⟩
+    fun β h q qhat hx hqhat N bmean hb ν hν => ?_⟩
   let t : Option (Option (Fin n)) → ℝ := fun z => match z with
     | some (some r) => 1 - (if r = e (.inl p) ∨ r = e (.inr p) then 1 else 0)
     | _ => 0
@@ -133,19 +130,20 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
       rcases z with _ | _ | r <;> rcases z' with _ | _ | r' <;> try rfl
       exact ite_eq_right ((exists_block_pair_iff e p r r').not.1 (by
         simpa [not_or] using hz)))
-    _ rfl bmean hb ν hν qh α A2 B2 hqh.symm hα hA hB
+    _ rfl bmean hb ν hν qhat hqhat.symm
   have hV : 0 < Fintype.card V := Fintype.card_pos_iff.2 ⟨p⟩
   have hcard : Fintype.card {u : V // u ≠ p} = Fintype.card V - 1 := Set.card_ne_eq p
   rw [show Fintype.card {u : V // u ≠ p} + 1 = Fintype.card V by omega,
     show Fintype.card {u : V // u ≠ p} - 1 = Fintype.card V - 2 by omega,
     show Fintype.card {u : V // u ≠ p} + 2 = Fintype.card V + 1 by omega] at hj
   have hcount := sk_count_feedback (by simpa [two_mul] using (Fintype.card_congr e).symm) hV
-    (e.injective.ne Sum.inl_ne_inr) β q qh _ (blockPartner_spec e p) t (fun _ => rfl) rfl rfl s
-    (fun _ _ => rfl) (fun _ => rfl) rfl (ν (Fintype.card V)) (ν (Fintype.card V - 2)) A2 B2
-  have hbc c : |skCavityBCoef β q qh c| ≤ A₀ := by
+    (e.injective.ne Sum.inl_ne_inr) β q qhat _ (blockPartner_spec e p) t (fun _ => rfl) rfl rfl s
+    (fun _ _ => rfl) (fun _ => rfl) rfl (ν (Fintype.card V)) (ν (Fintype.card V - 2))
+    (skPairLimitVariance β q qhat / (N + 1 : ℝ)) (skSingleLimitVariance β q qhat / (N + 1 : ℝ))
+  have hbc c : |skCavityBCoef β q qhat c| ≤ A₀ := by
     rw [skCavityBCoef_def, abs_mul, abs_of_nonneg (sq_nonneg β)]
     exact (mul_le_of_le_one_right (sq_nonneg β) (abs_skCavityBUnscaled_le (fixedPoint_mem_Icc
-      (hΘ.fixedPoint hx)) (hqh ▸ integral_tanh_pow_mem_Icc (by decide) _) c)).trans (hbd hx).1
+      (hΘ.fixedPoint hx)) (hqhat ▸ integral_tanh_pow_mem_Icc (by decide) _) c)).trans (hbd hx).1
   have key := abs_sum_mul_le_div univ (skCavityReplicaPairWeight n) _ (fun j => A₀ * C j)
     (D := ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2)) fun j _ => by
       rw [mul_div_assoc]

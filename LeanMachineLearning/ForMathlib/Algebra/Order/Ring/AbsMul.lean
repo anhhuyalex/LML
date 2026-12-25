@@ -14,6 +14,7 @@ public import Mathlib.Algebra.Order.Ring.Abs
 counterpart for ordered rings of Mathlib's `norm_mul_le_of_le`. With one bound for both factors it
 reads `|a * b| ≤ c ^ 2` (`abs_mul_le_sq_of_abs_le`). In a linearly ordered additive group,
 `|a + b| ≤ c + d` (`abs_add_le_add_of_abs_le`) and `|a - b| ≤ c + d` (`abs_sub_le_add_of_abs_le`).
+`abs_mul_sub_mul_le_of_mul_eq_mul` compares two products that agree at another pair of points.
 `abs_ite_le_of_nonneg` bounds a number that takes one of two nonnegative values.
 -/
 
@@ -39,6 +40,16 @@ theorem abs_add_le_add_of_abs_le {G : Type*} [AddCommGroup G] [LinearOrder G]
 theorem abs_sub_le_add_of_abs_le {G : Type*} [AddCommGroup G] [LinearOrder G]
     [IsOrderedAddMonoid G] {a b c d : G} (ha : |a| ≤ c) (hb : |b| ≤ d) : |a - b| ≤ c + d :=
   (abs_sub a b).trans (add_le_add ha hb)
+
+/-- If `a * x₀ = b * y₀`, then `a * x₁ - b * y₁` is small as soon as `x₁` is close to `x₀` and `y₁`
+is close to `y₀`. -/
+theorem abs_mul_sub_mul_le_of_mul_eq_mul {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    {a b x₀ x₁ y₀ y₁ c d ε δ : R} (h : a * x₀ = b * y₀) (ha : |a| ≤ c) (hb : |b| ≤ d)
+    (hx : |x₁ - x₀| ≤ ε) (hy : |y₁ - y₀| ≤ δ) : |a * x₁ - b * y₁| ≤ c * ε + d * δ := by
+  have e : a * x₁ - b * y₁ = a * (x₁ - x₀) - b * (y₁ - y₀) := by
+    rw [mul_sub, mul_sub, h, sub_sub_sub_cancel_right]
+  rw [e]
+  exact abs_sub_le_add_of_abs_le (abs_mul_le_mul_of_abs_le ha hx) (abs_mul_le_mul_of_abs_le hb hy)
 
 /-- If `0 ≤ b ≤ a ≤ c`, then a number that is `a` or `b` has absolute value at most `c`. -/
 theorem abs_ite_le_of_nonneg {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]

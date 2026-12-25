@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity

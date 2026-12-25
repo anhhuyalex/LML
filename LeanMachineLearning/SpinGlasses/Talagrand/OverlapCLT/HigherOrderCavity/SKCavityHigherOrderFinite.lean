@@ -34,19 +34,15 @@ theorem sk_cavity_lincomb_first_order_finset
       (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : ∀ j, ι j → R),
       (∀ j ∈ s, ∀ i, a j i ≠ b j i) →
       ∀ W : (R → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, |W σ| ≤ M) →
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let f : (R → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-      W σ * ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v : Fin N => (σ (a j i) v.castSucc : ℝ)) ⬝ᵥ
-          fun v : Fin N => (σ (b j i) v.castSucc : ℝ)) - q)
+      ∀ f : (R → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, f σ = W σ * ∏ j ∈ s, ∑ i : ι j, c j i *
+        ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (σ (a j i) v.castSucc : ℝ)) ⬝ᵥ
+          fun v : Fin N => (σ (b j i) v.castSucc : ℝ)) - q)) →
     |(∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : R =>
+          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
@@ -55,36 +51,17 @@ theorem sk_cavity_lincomb_first_order_finset
   obtain ⟨C, hC0, hC⟩ := sk_cavity_expansion_of_sq_le_uniform hΘ
     (Fintype.card R) s.card H hH0.le
   refine ⟨C, hC0, ?_⟩
-  intro β h q hx N a b hab W hW B E Esk f
+  intro β h q hx N a b hab W hW f hf0
   let f' : (Fin (Fintype.card R) → Fin (N + 1) → ℤˣ) → ℝ :=
     fun σ => f (fun r => σ (e r))
   have hf := hH β h q hx N (Fintype.card R)
     (fun j i => e (a j i)) (fun j i => e (b j i))
     (fun j hj i => e.injective.ne (hab j hj i))
     (fun σ => W (fun r => σ (e r))) (fun σ => hW _)
-  have ht := (hC β h q hx N f' (by simpa only [f', f] using hf) _ rfl _ _ rfl rfl).1
-  have hfull : (∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, f σ
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =
-      ∫ g, ∫ σ : Fin (Fintype.card R) → Fin (N + 1) → ℤˣ, f' σ
-        ∂(Measure.pi fun _ : Fin (Fintype.card R) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-    apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) e f
-  have hzero : (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ, f σ
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
-      ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
-      ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ σ : Fin (Fintype.card R) → Fin (N + 1) → ℤˣ, f' σ
-          ∂(Measure.pi fun _ : Fin (Fintype.card R) =>
-            Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-    apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    apply integral_congr_ae (ae_of_all _ fun ω => ?_)
-    exact integral_pi_comp_equiv (μ := Measure.count.tilted (E (π / 2) g ω)) e f
-  rw [hfull, hzero]
+  have ht := (hC β h q hx N f' (by simpa only [f', hf0] using hf) _ rfl _ _ rfl rfl).1
+  have he (μ : Measure (Fin (N + 1) → ℤˣ)) [IsFiniteMeasure μ] :=
+    integral_pi_comp_equiv (μ := μ) e f
+  simp only [he]
   exact ht
 
 /-- **Eq. (1.298) evaluated on the old spins.** For a product of linear combinations of truncated
@@ -112,13 +89,13 @@ theorem sk_cavity_lincomb_old_spin_compare_uniform
   obtain ⟨C, hC0, hC⟩ := sk_cavity_lincomb_first_order_finset hΘ (R := R) s 1 c
   refine ⟨C, hC0, fun β h q hx N a b hab F hF => ?_⟩
   obtain rfl : F = _ := funext hF
-  have ht := hC β h q hx N a b hab (fun _ => 1) (fun _ => by norm_num)
+  have ht := hC β h q hx N a b hab (fun _ => 1) (fun _ => by norm_num) _ fun _ => rfl
   have h0 := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset R) fun ρ : R → Fin N → ℤˣ =>
     ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
       ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ fun v : Fin N => (ρ (b j i) v : ℝ)) - q)
   simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, integral_const,
     probReal_univ, one_smul, one_mul] at h0
   simp only [one_mul] at ht
-  rwa [h0] at ht
+  exact (le_of_eq (congrArg (fun x => |_ - x|) h0.symm)).trans ht
 
 end SpinGlasses

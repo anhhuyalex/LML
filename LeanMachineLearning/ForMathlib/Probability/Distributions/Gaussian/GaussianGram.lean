@@ -38,7 +38,9 @@ A centered Gaussian vector is determined in law by its covariance matrix
 * `ProbabilityTheory.map_prod_add_gaussianReal`: for `X₁ ∼ 𝒩(m₁, v₁)` under `μ₁` and
   `X₂ ∼ 𝒩(m₂, v₂)` under `μ₂`, `X₁ ω.1 + X₂ ω.2 ∼ 𝒩(m₁ + m₂, v₁ + v₂)` under `μ₁ ⊗ μ₂`.
 * `ProbabilityTheory.map_dotProduct_add_dotProduct_prod`: the single form
-  `a₁ ⬝ᵥ u + a₂ ⬝ᵥ v` has law `𝒩(0, a₁ ⬝ᵥ a₁ + a₂ ⬝ᵥ a₂)`.
+  `a₁ ⬝ᵥ u + a₂ ⬝ᵥ v` has law `𝒩(0, a₁ ⬝ᵥ a₁ + a₂ ⬝ᵥ a₂)`;
+* `ProbabilityTheory.exists_measurePreserving_sqrt_mul_eq_dotProduct_inr`: a linear combination of
+  variance `v > 0` is `√v` times one standard Gaussian, independent of the other coordinates.
 
 This is how a Gaussian Hamiltonian is rewritten as a sum of independent Gaussian pieces *in law*
 without any change of variables on the disorder
@@ -459,6 +461,29 @@ theorem measurePreserving_inl_dotProduct_inr {L : Type*} [Fintype L] {c : L → 
     ⟨(Finset.measurable_sum _ fun l _ => (measurable_pi_apply l).const_mul _),
       map_dotProduct_pi_gaussianReal_of_dotProduct_self hc⟩
   exact ((MeasurePreserving.id _).prod h₂).comp h₁
+
+/-- **A linear combination of independent standard Gaussians with variance `v > 0` is `√v` times one
+standard Gaussian**, which is independent of a second block of coordinates. The new coordinates
+`T ω` keep the block `K` and replace the block `L` by this one Gaussian. -/
+theorem exists_measurePreserving_sqrt_mul_eq_dotProduct_inr {L : Type*} [Fintype L] {d : L → ℝ}
+    {v : ℝ} (hv : 0 < v) (hd : d ⬝ᵥ d = v) :
+    ∃ T : (K ⊕ L → ℝ) → (K ⊕ Unit → ℝ),
+      MeasurePreserving T (Measure.pi fun _ : K ⊕ L => gaussianReal 0 1)
+        (Measure.pi fun _ : K ⊕ Unit => gaussianReal 0 1) ∧
+      (∀ ω k, T ω (Sum.inl k) = ω (Sum.inl k)) ∧
+      ∀ ω, Real.sqrt v * T ω (Sum.inr ()) = d ⬝ᵥ fun l => ω (Sum.inr l) := by
+  have hv' : Real.sqrt v ≠ 0 := Real.sqrt_ne_zero'.2 hv
+  have hc : ((Real.sqrt v)⁻¹ • d) ⬝ᵥ ((Real.sqrt v)⁻¹ • d) = 1 := by
+    simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul, hd]
+    field_simp
+    exact (Real.sq_sqrt hv.le).symm
+  have h₁ := measurePreserving_inl_dotProduct_inr (K := K) hc
+  have h₂ := (MeasurePreserving.id (Measure.pi fun _ : K => gaussianReal 0 1)).prod
+    ((measurePreserving_funUnique (gaussianReal 0 1) Unit).symm _)
+  have h₃ := (measurePreserving_sumPiEquivProdPi (fun _ : K ⊕ Unit => gaussianReal 0 1)).symm
+    (MeasurableEquiv.sumPiEquivProdPi fun _ : K ⊕ Unit => ℝ)
+  refine ⟨_, h₃.comp (h₂.comp h₁), fun _ _ => rfl, fun ω => ?_⟩
+  exact (congrArg (Real.sqrt v * ·) (smul_dotProduct _ d _)).trans (mul_inv_cancel_left₀ hv' _)
 
 end SumBlocks
 

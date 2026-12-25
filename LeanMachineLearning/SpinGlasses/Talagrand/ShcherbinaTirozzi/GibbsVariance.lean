@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.AffineTiltedVariance
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityEndpoint
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
-import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.Convex.IntegralInv
 import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
 /-!
@@ -25,6 +25,7 @@ physical gap between the self-overlap and the two-replica overlap.
 
 open MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace NNReal SpinGlasses.DisorderNotation
+  SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
 
@@ -56,16 +57,13 @@ theorem inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs
   have hs : ∑ k, (a k v) ^ 2 = (N : ℝ)⁻¹ * ∑ k, g k i ^ 2 := by
     simp only [ha, mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg N), Finset.mul_sum]
   have hb := sq_apply_le_variance_tilted_mul_of_affine_potential (μ₀ := volume)
-    hκ hu hu' hub h₁ h₂ a (fun _ => 0) b (EuclideanSpace.proj i) v
-  dsimp only at hb
+    hκ (fun _ => hu) (fun _ => hu') (fun _ => hub) (fun _ => h₁) (fun _ => h₂) a (fun _ => 0) b
+    (EuclideanSpace.proj i) v
   simp only [he, hl, hv, hs, one_pow, mul_one] at hb
   have hD₂ : 0 ≤ D₂ := (abs_nonneg _).trans (h₂ 0)
   have hpos : 0 < 2 * κ + D₂ / (N : ℝ) * ∑ k, g k i ^ 2 := by positivity
   rw [← one_div, div_le_iff₀ hpos]
   simp only [div_eq_mul_inv, mul_assoc]
-  change 1 ≤ Var[(fun σ : ℝ^N => σ i); volume.tilted (- (fun σ : ℝ^N =>
-    shcherbinaTirozziHamiltonian κ h (fun _ => u) g g₀ σ))] *
-    (2 * κ + D₂ * ((N : ℝ)⁻¹ * ∑ k, g k i ^ 2))
   exact hb
 
 /-- The difference of the physical overlaps is at least the reciprocal of the Gaussian
@@ -74,99 +72,59 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
     {N M : ℕ} {κ h D₁ D₂ : ℝ} (hκ : 0 < κ) (hM : M ≤ 10 * (N + 1))
     {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu' : Differentiable ℝ (deriv u))
     (hu0 : ∀ x, u x ≤ 0)
-    (h₁ : ∀ x, |deriv u x| ≤ D₁) (h₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) :
-    let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-    let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
-    let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂G d ∂P
-    let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂G d) ^ 2 ∂P
+    (h₁ : ∀ x, |deriv u x| ≤ D₁) (h₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {ρ q : ℝ}
+    (hρ : ρ = ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, fun _ => u, d] ∂law[N + 1, M])
+    (hq : q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂gibbs[κ, h, fun _ => u, d]) ^ 2
+      ∂law[N + 1, M]) :
     (2 * κ + D₂ * (M / ((N : ℝ) + 1)))⁻¹ ≤ ρ - q := by
-  intro P G ρ q
   let i := Fin.last N
   let X (σ : ℝ^(N + 1)) := σ i
-  have : IsProbabilityMeasure P := by dsimp only [P]; infer_instance
+  let G (d : Dis[N + 1, M]) := gibbs[κ, h, fun _ => u, d]
+  have hum := hu.continuous.measurable
   have hprob (d) : IsProbabilityMeasure (G d) :=
-    isProbabilityMeasure_shcherbinaTirozziGibbs hκ (fun _ => hu.continuous.measurable)
-    (fun _ => hu0) d.1 d.2
-  have hcoord : Measurable X := by
-    fun_prop
-  have hSpin (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :
-      MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G d) :=
-    memLp_id_shcherbinaTirozziGibbs hκ (fun _ => hu.continuous.measurable) (fun _ => hu0) d.1 d.2
+    isProbabilityMeasure_shcherbinaTirozziGibbs hκ (fun _ => hum) (fun _ => hu0) d.1 d.2
+  have hcoord : Measurable X := by fun_prop
+  have hSpin (d : Dis[N + 1, M]) : MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G d) :=
+    memLp_id_shcherbinaTirozziGibbs hκ (fun _ => hum) (fun _ => hu0) d.1 d.2
   have hX2 (d) : MemLp X 2 (G d) :=
     (hSpin d).mono hcoord.aestronglyMeasurable (ae_of_all _ fun σ => PiLp.norm_apply_le σ i)
-  have hmeas (f : ℝ^(N + 1) → ℝ) (hf : Measurable f) :
-      Measurable (fun d => ∫ σ, f σ ∂G d) :=
-    measurable_integral_tilted (measurable_shcherbinaTirozziHamiltonian κ h
-      fun _ => hu.continuous.measurable).neg hf
+  have hmeas (f : ℝ^(N + 1) → ℝ) (hf : Measurable f) : Measurable (fun d => ∫ σ, f σ ∂G d) :=
+    measurable_integral_tilted (measurable_shcherbinaTirozziHamiltonian κ h fun _ => hum).neg hf
+  -- the gap is the mean variance of one spin
   obtain ⟨D, -, hGrow⟩ := exists_ge_neg_mul_one_add_abs_of_abs_deriv_le hu h₁
-  obtain ⟨K, -, hK⟩ :=
-    exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ |h| D hκ
-  have hnorm : Integrable (fun d => ∫ σ, ‖σ‖ ^ 2 ∂G d) P := by
-    simpa only [mul_one] using
-      (hK (N + 1) M 1 κ h (fun _ => u) le_rfl le_rfl hM (by omega)
-        (fun _ => hu.continuous.measurable) (fun _ => hu0) (fun _ => hGrow) G fun _ => rfl).1
-  obtain ⟨hρ, hq⟩ :=
-    integral_shcherbinaTirozzi_overlaps_eq_last_spin (h := h) hκ (fun _ => hu.continuous.measurable)
-      (fun _ => hu0)
-      G (fun _ => rfl) P rfl hnorm
-  have hsqle (d) : (∫ σ, X σ ^ 2 ∂G d) ≤ ∫ σ, ‖σ‖ ^ 2 ∂G d := by
-    refine integral_mono (hX2 d).integrable_sq (hSpin d).norm.integrable_sq fun σ => ?_
-    rw [← sq_abs (X σ)]
-    exact pow_le_pow_left₀ (abs_nonneg _) (PiLp.norm_apply_le σ i) 2
-  have hsq : Integrable (fun d => ∫ σ, X σ ^ 2 ∂G d) P :=
-    hnorm.mono' (hmeas _ (hcoord.pow_const _)).aestronglyMeasurable
-      (ae_of_all _ fun d => by
-        rw [Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]
-        exact hsqle d)
+  obtain ⟨K, -, hK⟩ := exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ |h| D hκ
+  have hnorm := (hK (N + 1) M 1 κ h (fun _ => u) le_rfl le_rfl hM (by omega) (fun _ => hum)
+    (fun _ => hu0) (fun _ => hGrow) G fun _ => rfl).1
+  obtain ⟨hρ1, hq1⟩ := integral_shcherbinaTirozzi_overlaps_eq_last_spin (h := h) hκ (fun _ => hum)
+    (fun _ => hu0) G (fun _ => rfl) _ rfl hnorm
+  have hsq : Integrable (fun d => ∫ σ, X σ ^ 2 ∂G d) law[N + 1, M] :=
+    hnorm.mono' (hmeas _ (hcoord.pow_const _)).aestronglyMeasurable (ae_of_all _ fun d => by
+      rw [Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]
+      refine integral_mono (hX2 d).integrable_sq (hSpin d).norm.integrable_sq fun σ => ?_
+      exact sq_le_sq.2 ((PiLp.norm_apply_le σ i).trans_eq (abs_norm σ).symm))
   obtain ⟨hVar, hGap⟩ := integral_integral_sq_sub_integral_sq_eq_integral_variance
-    (ae_of_all P hX2) (hmeas X hcoord).aestronglyMeasurable hsq
-  have hgap : ρ - q = ∫ d, Var[X; G d] ∂P := by
-    dsimp only [ρ, q]
-    rw [hρ, hq]
-    exact hGap
-  let f (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-    2 * κ + D₂ / ((N : ℝ) + 1) * ∑ k, d.1 k i ^ 2
+    (ae_of_all _ hX2) (hmeas X hcoord).aestronglyMeasurable hsq
+  -- the mean of the random load
+  have hrow (k : Fin M) : MeasurePreserving (fun d : Dis[N + 1, M] => d.1 k i) law[N + 1, M]
+      (gaussianReal 0 1) :=
+    (measurePreserving_eval (fun _ : Fin (N + 1) => gaussianReal 0 1) i).comp
+      ((measurePreserving_eval (fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) =>
+        gaussianReal 0 1) k).comp measurePreserving_fst)
+  have hint (k : Fin M) : Integrable (fun d : Dis[N + 1, M] => d.1 k i ^ 2) law[N + 1, M] :=
+    ((memLp_id_gaussianReal 2).comp_measurePreserving (hrow k)).integrable_sq
+  have hone (k : Fin M) : ∫ d : Dis[N + 1, M], d.1 k i ^ 2 ∂law[N + 1, M] = 1 :=
+    ((hrow k).integral_comp_of_aestronglyMeasurable (g := fun z : ℝ => z ^ 2) (by fun_prop)).trans
+      (by simpa using integral_pow_add_two_gaussianReal 0)
   have hD₂ : 0 ≤ D₂ := (abs_nonneg _).trans (h₂ 0)
-  have hfm (k : Fin M) : MeasurePreserving
-      (fun d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) => d.1 k i)
-      P (gaussianReal 0 1) := by
-    dsimp only [P]
-    exact (measurePreserving_eval (fun _ : Fin (N + 1) => gaussianReal 0 1) i).comp
-      ((measurePreserving_eval
-        (fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) k).comp
-          measurePreserving_fst)
-  have h₂gauss : MemLp id 2 (gaussianReal 0 1) := memLp_id_gaussianReal 2
-  have hint (k : Fin M) : Integrable (fun d => d.1 k i ^ 2) P :=
-    (h₂gauss.comp_measurePreserving (hfm k)).integrable_sq
-  have hfs := integrable_finsetSum Finset.univ fun k _ => hint k
-  have hf : Integrable f P := (integrable_const _).add (hfs.const_mul _)
-  have hfmin (d) : 2 * κ ≤ f d := le_add_of_nonneg_right (by positivity)
-  have hpos (d) : 0 < f d := (by positivity : 0 < 2 * κ).trans_le (hfmin d)
-  have hfi : Integrable (fun d => (f d)⁻¹) P := by
-    refine (integrable_const (2 * κ)⁻¹).mono' hf.aemeasurable.inv.aestronglyMeasurable ?_
-    exact ae_of_all _ fun d => by
-      rw [Real.norm_eq_abs, abs_of_pos (inv_pos.2 (hpos d))]
-      exact (inv_le_inv₀ (hpos d) (by positivity)).2 (hfmin d)
-  have hJ := inv_integral_le_integral_inv (ae_of_all P hpos) hfi
-  have hIntegral : (∫ d, f d ∂P) = 2 * κ + D₂ * (M / ((N : ℝ) + 1)) := by
-    have hg : (∫ z, z ^ 2 ∂gaussianReal 0 1) = 1 := by
-      simpa using integral_pow_add_two_gaussianReal 0
-    have hj (k : Fin M) : (∫ d, d.1 k i ^ 2 ∂P) = 1 := by
-      rw [(hfm k).integral_comp_of_aestronglyMeasurable (g := fun z : ℝ => z ^ 2)
-        (measurable_id.pow_const 2).aestronglyMeasurable]
-      exact hg
-    simp only [f, integral_add (integrable_const _) (hfs.const_mul _), integral_const,
-      probReal_univ, one_smul, integral_const_mul, integral_finsetSum _ (fun k _ => hint k),
-      hj, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-    ring
-  rw [hgap, ← hIntegral]
-  refine hJ.trans ?_
-  refine integral_mono hfi hVar fun d => ?_
-  simpa only [f, X, G, Nat.cast_add, Nat.cast_one] using
-    inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs
-      hκ hu hu' hu0 h₁ h₂ d.1 d.2 i
+  obtain ⟨hi, hJ⟩ := inv_add_integral_le_integral_inv_add (a := 2 * κ)
+    ((integrable_finsetSum Finset.univ fun k _ => hint k).const_mul (D₂ / ((N : ℝ) + 1)))
+    (ae_of_all _ fun d => by positivity) (by positivity)
+  rw [integral_const_mul, integral_finsetSum _ fun k _ => hint k] at hJ
+  simp only [hone, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+    at hJ
+  rw [hρ.trans hρ1, hq.trans hq1, mul_div_left_comm, mul_comm (M : ℝ)]
+  refine hJ.trans ((integral_mono hi hVar fun d => ?_).trans_eq hGap.symm)
+  simpa only [Nat.cast_add_one] using
+    inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs hκ hu hu' hu0 h₁ h₂ d.1 d.2 i
 
 end SpinGlasses

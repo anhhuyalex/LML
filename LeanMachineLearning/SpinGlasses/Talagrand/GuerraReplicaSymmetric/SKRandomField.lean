@@ -70,6 +70,19 @@ theorem integral_sk_pair_field_eq_zero (N : ℕ) (c : ℝ) (σ : Fin N → ℤˣ
   simpa only [dotProduct_const_pair_spin] using integral_dotProduct_pi_gaussianReal
     fun p : FinPairs N => c * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)
 
+/-- **The log-partition function of independent spins** in the field `a z_i + h_i` is the sum over
+the sites of `log 2 + log cosh (a z_i + h_i)`. -/
+theorem log_sum_exp_site_field {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ) (z h : ι → ℝ) :
+    Real.log (∑ σ : ι → ℤˣ, Real.exp (a * ∑ i, z i * ((σ i : ℤ) : ℝ) +
+      ∑ i, h i * ((σ i : ℤ) : ℝ))) =
+      ∑ i, (Real.log 2 + Real.log (Real.cosh (a * z i + h i))) := by
+  have hs (σ : ι → ℤˣ) : a * ∑ i, z i * ((σ i : ℤ) : ℝ) + ∑ i, h i * ((σ i : ℤ) : ℝ) =
+      ∑ i, ((σ i : ℤ) : ℝ) * (a * z i + h i) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  simp only [hs, log_decoupled_partition_function_eq, Finset.sum_add_distrib, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul]
+
 /-- **The expected log-partition function of independent spins**: for a field `a z_i + h_i` with
 independent standard Gaussians `z_i`, it is the sum over the sites of `log 2 + 𝔼 log cosh`. -/
 theorem integral_log_sum_exp_site_field {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ)
@@ -81,19 +94,7 @@ theorem integral_log_sum_exp_site_field {ι : Type*} [Fintype ι] [DecidableEq �
       (Measure.pi fun _ : ι => gaussianReal 0 1) := fun i =>
     (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i).integrable_comp_of_integrable
       (integrable_log_cosh_affine_gaussianReal a (h i))
-  have hlog : ∀ z : ι → ℝ, Real.log (∑ σ : ι → ℤˣ, Real.exp (a * ∑ i, z i * ((σ i : ℤ) : ℝ) +
-      ∑ i, h i * ((σ i : ℤ) : ℝ))) =
-      ∑ i, (Real.log 2 + Real.log (Real.cosh (a * z i + h i))) := fun z => by
-    have hs : ∀ σ : ι → ℤˣ, a * ∑ i, z i * ((σ i : ℤ) : ℝ) + ∑ i, h i * ((σ i : ℤ) : ℝ) =
-        ∑ i, ((σ i : ℤ) : ℝ) * (a * z i + h i) := fun σ => by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    simp_rw [hs]
-    rw [Real.sum_exp_sum_units_mul_eq_prod, Real.log_prod fun i _ =>
-      (mul_pos two_pos (Real.cosh_pos _)).ne']
-    exact Finset.sum_congr rfl fun i _ =>
-      Real.log_mul two_ne_zero (Real.cosh_pos _).ne'
-  simp_rw [hlog]
+  simp_rw [log_sum_exp_site_field]
   refine (integral_finsetSum _ fun i _ => (integrable_const _).add (hcoord i)).trans ?_
   refine Finset.sum_congr rfl fun i _ => (integral_add (integrable_const _) (hcoord i)).trans ?_
   rw [integral_const, probReal_univ, one_smul]

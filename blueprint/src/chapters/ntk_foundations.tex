@@ -503,7 +503,7 @@ inequalities that hold only while a bootstrap hypothesis is in force.
 \end{proof}
 
 \begin{lemma}[Mathlib's Gr\"onwall bound and an exponential integral]\label{lem:ntkf:gronwallBound}
-  \lean{gronwallBound_le_mul_exp, integral_exp_neg_le}
+  \lean{gronwallBound_le_mul_exp, TauCeti.integral_exp_neg_mul_le}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:flowExists}}
 For $K,\varepsilon\ge0$ and $\delta,x\in\mathbb R$, Mathlib's Gr\"onwall bound satisfies
@@ -515,7 +515,7 @@ $T\in\mathbb R$, $\int_0^Te^{-ct}\,dt\le1/c$.
   \leanok
 If $K=0$ the bound is $\delta+\varepsilon x$, and otherwise
 $\operatorname{gronwallBound}=\delta e^{Kx}+\varepsilon(e^{Kx}-1)/K\le(\delta+\varepsilon x)e^{Kx}$
-because $e^{y}-1\le ye^{y}$. The exact integral is $(1-e^{-cT})/c\le1/c$.
+because $e^{y}-1\le ye^{y}$. The exact integral is $(1-e^{-cT})/c\le1/c$; this bound is Tau Ceti's.
 \end{proof}
 
 \subsection{The bootstrap principle}
@@ -550,11 +550,12 @@ trajectory never leaves it (Chapter~\ref{chap:ntkgf}, Section on the bootstrap).
 \subsection{Extension of a field from a ball and existence of flows}
 
 \begin{lemma}[Extension of a Lipschitz map from a ball]\label{lem:ntkf:truncation}
-  \lean{norm_smul_sub_smul_le_two_mul, exists_lipschitzWith_eq_on_ball}
+  \lean{TauCeti.lipschitzWith_radialRetraction, exists_lipschitzWith_eq_on_ball}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkf:flowWindow}}
 Let $E$ and $F$ be normed spaces. For $A>0$ the radial projection $\pi_A(x)=\frac{A}{\max(A,\|x\|)}\,x$ onto the ball
-of radius $A$ satisfies $\|\pi_A(x)-\pi_A(y)\|\le2\|x-y\|$. Consequently, if $V:E\to F$ is
+of radius $A$ (\texttt{TauCeti.radialRetraction}, written there as $\min(1,A/\|x\|)\,x$) satisfies
+$\|\pi_A(x)-\pi_A(y)\|\le2\|x-y\|$. Consequently, if $V:E\to F$ is
 $K$-Lipschitz on $\{\|x\|\le A\}$, $A\in\mathbb R$, then there is a Lipschitz map $W:E\to F$ with $W=V$ on this ball.
 \end{lemma}
 
@@ -565,7 +566,8 @@ Put $m(x)=\max(A,\|x\|)$, so that $|m(x)-m(y)|\le\|x-y\|$. Then
   \pi_A(x)-\pi_A(y)=\frac{A}{m(x)}(x-y)+\frac{A}{m(x)}\cdot\frac{m(y)-m(x)}{m(y)}\,y ,
 \]
 and both terms have norm at most $\|x-y\|$, because $A\le m(x)$ and $\|y\|\le m(y)$. For $A>0$ take
-$W=V\circ\pi_A$, which is $2K$-Lipschitz. For $A\le0$ the constant map $W=V(0)$ will do.
+$W=V\circ\pi_A$, which is $2K$-Lipschitz. For $A\le0$ the constant map $W=V(0)$ will do. The Lipschitz bound for
+$\pi_A$ is taken from Tau Ceti.
 \end{proof}
 
 \begin{theorem}[Solutions up to a given time from an a priori bound]\label{thm:ntkf:flowWindow}
@@ -590,37 +592,39 @@ $C+1$ and bound $C$. As long as $d\le C+1$ on $[0,s]$, the curve solves the equa
 priori bound gives $d(s)\le\rho\le C$. Hence $d\le C$ on $[0,T]$, where $W=V$.
 \end{proof}
 
-\begin{lemma}[Locally Lipschitz implies Lipschitz on balls]\label{lem:ntkf:lipBall}
-  \lean{lipschitz_on_ball_of_locallyLipschitz}
+\begin{lemma}[Local Lipschitz continuity and Lipschitz continuity on balls]\label{lem:ntkf:lipBall}
+  \lean{lipschitz_on_ball_of_locallyLipschitz, locallyLipschitz_of_lipschitz_on_ball}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:flowExists}}
 On a proper normed space, a locally Lipschitz map $V$ is Lipschitz on every closed ball centred at
 $0$: for each $A$ there is $K\ge0$ with $\|V(x)-V(y)\|\le K\|x-y\|$ whenever $\|x\|,\|y\|\le A$.
+Conversely, on every normed space, a map that is Lipschitz on every ball is locally Lipschitz.
 \end{lemma}
 
 \begin{proof}
   \leanok
 The closed ball is compact. Cover it by finitely many balls on which $V$ is Lipschitz; a Lebesgue-number
-argument and boundedness of $V$ on the compact ball combine the local constants into a global one.
+argument and boundedness of $V$ on the compact ball combine the local constants into a global one. For the converse,
+use the constant for the ball of radius $\|x\|+1$ near $x$.
 \end{proof}
 
 \begin{theorem}[Forward uniqueness]\label{thm:ntkf:uniqueness}
   \lean{forwardFlow_unique}
   \leanok
 \litsource{No source found for this form; standard, it follows from Gr\"onwall's inequality}
-Let $V$ be Lipschitz on balls, and let $f,g:\mathbb R\to E$ be continuous on $[0,\infty)$,
-differentiable for $t>0$ with $f'=V(f)$ and $g'=V(g)$ there, and $f(0)=g(0)$. Then $f=g$ on
-$[0,\infty)$.
+Let $V$ be a locally Lipschitz field on a normed space $E$, let $a\in\mathbb R$, and let $f,g:\mathbb R\to E$ be continuous on
+$[a,\infty)$, differentiable for $t>a$ with $f'=V(f)$ and $g'=V(g)$ there, and $f(a)=g(a)$. Then $f=g$ on
+$[a,\infty)$.
 \end{theorem}
 
 \begin{proof}
   \leanok
-On $[0,T]$ both trajectories lie in a ball; there $\|f(t)-g(t)\|\le K\int_0^t\|f-g\|$, and Gr\"onwall's
-inequality forces $f=g$. The Lean proof uses the uniqueness theorem of Tau Ceti for locally Lipschitz fields.
+On $[a,T]$ both trajectories stay in a compact set, on which $V$ is Lipschitz with some constant $K$. So
+$\|f(t)-g(t)\|\le K\int_a^t\|f-g\|$, and Gr\"onwall's inequality forces $f=g$. The Lean proof uses the uniqueness theorem of Tau Ceti for locally Lipschitz fields.
 \end{proof}
 
 \begin{theorem}[Forward flow from local Lipschitz continuity and a priori bounds]\label{thm:ntkf:forwardFlow}
-  \uses{thm:ntkf:flowWindow, thm:ntkf:uniqueness}
+  \uses{thm:ntkf:flowWindow, thm:ntkf:uniqueness, lem:ntkf:lipBall}
   \lean{exists_forward_flow}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:flowExists}}
@@ -632,7 +636,7 @@ forward flow.
 \end{theorem}
 
 \begin{proof}
-  \uses{thm:ntkf:flowWindow, thm:ntkf:uniqueness}
+  \uses{thm:ntkf:flowWindow, thm:ntkf:uniqueness, lem:ntkf:lipBall}
   \leanok
 For every $N\in\mathbb N$, Theorem~\ref{thm:ntkf:flowWindow} with $T=r=N$ gives a continuous map $\alpha_N$ that solves the
 equation of $V$ for $\|x\|\le N$ and $0\le t\le N$. By uniqueness $\alpha_N$ and $\alpha_M$ agree where both solve the
@@ -644,19 +648,19 @@ which gives the equation and the continuity. The values for negative time carry 
 
 \begin{lemma}[Closure properties of local Lipschitz continuity]\label{lem:ntkf:locLip}
   \lean{locallyLipschitz_finset_sum, locallyLipschitz_mul_real,
-        norm_euclidean_le_sum_norm, locallyLipschitz_euclidean_of_coord}
+        locallyLipschitz_euclidean_of_coord}
   \leanok
 \litsource{No source found for this form; auxiliary for Lemma~\ref{lem:ntktl:fieldLipschitz}}
 Finite sums of locally Lipschitz maps are locally Lipschitz. The product of two locally Lipschitz
 functions with values in a normed algebra over $\mathbb R$ is locally Lipschitz (Mathlib's
 \texttt{LocallyLipschitz.mul} only treats products in a commutative group). A map into a finite
 $\ell^p$ product, $1\le p\le\infty$, for example into a Euclidean space, is locally Lipschitz as soon as every
-coordinate is. The Euclidean norm satisfies $\|v\|\le\sum_k|v_k|$.
+coordinate is.
 \end{lemma}
 
 \begin{proof}
   \leanok
-The sum statement and $\|v\|\le\sum_k|v_k|$ follow from the triangle inequality. Near a point all coordinates are
+The sum statement follows from the triangle inequality. Near a point all coordinates are
 Lipschitz with one constant, so the map is Lipschitz for the maximum norm, and the identity map from the maximum norm
 to the $\ell^p$ norm is Lipschitz. The product is the composition of $x\mapsto(f(x),g(x))$ with multiplication, which
 is $C^1$ and hence locally Lipschitz.

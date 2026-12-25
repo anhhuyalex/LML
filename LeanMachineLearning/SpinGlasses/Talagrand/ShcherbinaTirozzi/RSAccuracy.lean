@@ -41,6 +41,7 @@ where `a = 2 κ + r - r̄` and `(r, r̄)` are the RS parameters (3.69) at `α = 
 
 open MeasureTheory ProbabilityTheory Set Function
 open scoped ENNReal NNReal Topology RealInnerProductSpace Real SpinGlasses.DisorderNotation
+  SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
 
@@ -123,15 +124,9 @@ theorem exists_shcherbinaTirozziCavity_rsParameters_bounds (κ₀ h₀ D : ℝ) 
       κ₀ ≤ κ → |h| ≤ h₀ → M + 1 ≤ 10 * (N + 1) → ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
       -D ≤ u 0 → Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
       (∀ x, |deriv (deriv u) x| ≤ D) →
-      ρ = ∫ d, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2
-          ∂((volume : Measure (ℝ^(N + 1))).tilted fun x =>
-            -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 x)
-          ∂((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) =>
-            gaussianReal 0 1).prod (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) →
-      q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ k, (∫ x, x k ∂((volume : Measure (ℝ^(N + 1))).tilted fun x =>
-            -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 x)) ^ 2
-          ∂((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) =>
-            gaussianReal 0 1).prod (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) →
+      ρ = ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, fun _ => u, d] ∂law[N + 1, M + 1] →
+      q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂gibbs[κ, h, fun _ => u, d]) ^ 2
+        ∂law[N + 1, M + 1] →
       r = shcherbinaTirozziR u (((M : ℝ) + 1) / ((N : ℝ) + 1)) q (Real.sqrt (ρ - q)) →
       rBar = shcherbinaTirozziRBar u (((M : ℝ) + 1) / ((N : ℝ) + 1)) q (Real.sqrt (ρ - q)) →
       (0 ≤ q ∧ q ≤ ρ ∧ ρ ≤ Q) ∧
@@ -147,13 +142,9 @@ theorem exists_shcherbinaTirozziCavity_rsParameters_bounds (κ₀ h₀ D : ℝ) 
     ?_⟩
   have hκpos := hκ₀.trans_le hκ
   have hum := hu1.continuous.measurable
-  have hp := hphys N (M + 1) κ h D u hκ hh hM hconc hu0
-    (neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hD1 huD) hu1 hu2 hD1 hD2
-  rw [Nat.cast_add_one] at hp
-  obtain ⟨hq0, hqρ, hρQ, hr0, hrR, hrr, hdiff⟩ : 0 ≤ q ∧ q ≤ ρ ∧ ρ ≤ Q ∧ 0 ≤ r ∧ r ≤ 10 * D ^ 2 ∧
-      rBar ≤ r ∧ r - rBar ≤ 10 * (2 * D ^ 2 + D) := by
-    subst hρ hq hr hrBar
-    exact hp
+  obtain ⟨hq0, hqρ, hρQ, hr0, hrR, hrr, hdiff⟩ := hphys N (M + 1) κ h D u (r := r) (rBar := rBar)
+    hκ hh hM hconc hu0 (neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hD1 huD) hu1 hu2 hD1 hD2 hρ hq
+    (by rwa [Nat.cast_add_one]) (by rwa [Nat.cast_add_one])
   have hcoe := Real.coe_toNNReal r hr0
   have hrr' : rBar ≤ (r.toNNReal : ℝ) := hrr.trans_eq hcoe.symm
   refine ⟨⟨hq0, hqρ, hρQ⟩, ⟨hcoe, hrr', hcoe.trans_le hrR,
@@ -161,9 +152,8 @@ theorem exists_shcherbinaTirozziCavity_rsParameters_bounds (κ₀ h₀ D : ℝ) 
   · rw [hρ]
     exact integral_apply_shcherbinaTirozziCavity_one κ h _ rBar _ _ _
       fun μ => ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂μ
-  · rw [hq]
-    exact (integral_integral_pi_overlap_shcherbinaTirozziCavity_one hκpos (fun _ => hum)
-      (fun _ => hu0) (0 : Fin 2) 1 _ _).trans (ite_eq_right (by decide))
+  · exact (integral_integral_pi_overlap_shcherbinaTirozziCavity_one hκpos (fun _ => hum)
+      (fun _ => hu0) (0 : Fin 2) 1 _ hρ hq).trans (ite_eq_right (by decide))
 
 /-- **The error term of Proposition 3.2.10** is of order `(N + 1)^{-1/2}` on the whole cavity path,
 if `ρ` and `q` are the averages of the overlaps at `t = 1`. -/
@@ -273,47 +263,40 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
 `K / √(N + 1)` along the cavity path. The bounds on `r, r̄` are derived from concavity. -/
 theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters
     (κ₀ h₀ D α₀ : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t α q c : ℝ) (u : ℝ → ℝ),
+    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t α q c : ℝ) (u : ℝ → ℝ) {r rBar : ℝ},
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ α → α ≤ α₀ → M ≤ 10 * (N + 1) →
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       Differentiable ℝ u → Differentiable ℝ (deriv u) →
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
-      let r : ℝ := shcherbinaTirozziR u α q c
-      let rBar : ℝ := shcherbinaTirozziRBar u α q c
-      let G (s : ℝ) (d : CavDis[N, M]) : Measure (ℝ^(N + 1)) :=
-        volume.tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
-      |(∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G t d)
-            ∂cavLaw[N, M, r.toNNReal]) -
-          ∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G 1 d)
-            ∂cavLaw[N, M, r.toNNReal]| ≤ K / Real.sqrt ((N : ℝ) + 1) ∧
+      r = shcherbinaTirozziR u α q c → rBar = shcherbinaTirozziRBar u α q c →
+      |(∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2
+            ∂cavGibbs[N, M, κ, h, r.toNNReal, rBar, t, u, d] ∂cavLaw[N, M, r.toNNReal]) -
+          ∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2
+            ∂cavGibbs[N, M, κ, h, r.toNNReal, rBar, 1, u, d] ∂cavLaw[N, M, r.toNNReal]| ≤
+          K / Real.sqrt ((N : ℝ) + 1) ∧
         |(∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
-              ∂(Measure.pi fun _ : Fin 2 => G t d) ∂cavLaw[N, M, r.toNNReal]) -
+              ∂(Measure.pi fun _ : Fin 2 => cavGibbs[N, M, κ, h, r.toNNReal, rBar, t, u, d])
+              ∂cavLaw[N, M, r.toNNReal]) -
             ∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
-              ∂(Measure.pi fun _ : Fin 2 => G 1 d) ∂cavLaw[N, M, r.toNNReal]| ≤
-          K / Real.sqrt ((N : ℝ) + 1) := by
+              ∂(Measure.pi fun _ : Fin 2 => cavGibbs[N, M, κ, h, r.toNNReal, rBar, 1, u, d])
+              ∂cavLaw[N, M, r.toNNReal]| ≤ K / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨K₁, hK₁, h1⟩ := exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le κ₀ h₀ D
     (α₀ * D ^ 2) (α₀ * (|D| + 2 * D ^ 2)) hκ₀
   obtain ⟨K₂, hK₂, h2⟩ := exists_abs_shcherbinaTirozziCavity_overlap_sub_le κ₀ h₀ D
     (α₀ * D ^ 2) (α₀ * (|D| + 2 * D ^ 2)) hκ₀
-  refine ⟨K₁ + K₂, by positivity, fun N M κ h t α q c u hκ hh ht0 ht1 hα hα1 hM huc hu0 hgrow
-    hu1 hu2 hD1 hD2 => ?_⟩
-  intro r rBar G
+  refine ⟨K₁ + K₂, by positivity, fun N M κ h t α q c u r rBar hκ hh ht0 ht1 hα hα1 hM huc hu0
+    hgrow hu1 hu2 hD1 hD2 hr hrBar => ?_⟩
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
   obtain ⟨hr0, hrR, hrr, hdiff⟩ := shcherbinaTirozzi_rsParameters_uniform_bounds huc hu1
     hu2 hD1 hD2 hα hα1 q c
-  change 0 ≤ r at hr0
-  change r ≤ α₀ * D ^ 2 at hrR
-  change rBar ≤ r at hrr
-  change r - rBar ≤ α₀ * (D + 2 * D ^ 2) at hdiff
+  rw [← hr] at hr0 hrR
+  rw [← hr, ← hrBar] at hrr hdiff
   rw [abs_of_nonneg hD0] at h1 h2
-  have hcoe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
+  rw [← Real.coe_toNNReal r hr0] at hrR hrr hdiff
   have hsq : 0 ≤ Real.sqrt ((N : ℝ) + 1) := Real.sqrt_nonneg _
-  refine ⟨(h1 N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 (by rw [hcoe]; exact hrr)
-      (by rw [hcoe]; exact hrR) (by rw [hcoe]; exact hdiff) hM huc hu0 hgrow hu1 hu2 hD1
+  exact ⟨(h1 N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 hrr hrR hdiff hM huc hu0 hgrow hu1 hu2 hD1
       hD2 fun _ _ => rfl).trans (div_le_div_of_nonneg_right (by linarith) hsq),
-    (h2 N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 (by rw [hcoe]; exact hrr)
-      (by rw [hcoe]; exact hrR) (by rw [hcoe]; exact hdiff) hM huc hu0 hgrow hu1 hu2 hD1
+    (h2 N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 hrr hrR hdiff hM huc hu0 hgrow hu1 hu2 hD1
       hD2 fun _ _ => rfl).trans (div_le_div_of_nonneg_right (by linarith) hsq)⟩
 
 /-- Without constraints and with vanishing replica-symmetric parameters the cavity path is
@@ -346,18 +329,13 @@ theorem abs_sub_rsEquations_le_of_cavity_increment_le {N M : ℕ} {κ h D ε : �
     (hM : M ≤ 10 * (N + 1)) {u : ℝ → ℝ} (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
     (hu1 : Differentiable ℝ u)
     (hu2 : Differentiable ℝ (deriv u)) (hD1 : ∀ x, |deriv u x| ≤ D) {D₂ : ℝ}
-    (hD2 : ∀ x, |deriv (deriv u) x| ≤ D₂) (hε : 0 ≤ ε) :
-    let P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-    let G : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)) := fun d =>
-      volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
-    let ρ : ℝ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
-    let q : ℝ := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
-    let r : ℝ := shcherbinaTirozziR u (M / (N + 1)) q (Real.sqrt (ρ - q))
-    let rBar : ℝ := shcherbinaTirozziRBar u (M / (N + 1)) q (Real.sqrt (ρ - q))
-    let a : ℝ := 2 * κ + r - rBar
-    (0 < M →
+    (hD2 : ∀ x, |deriv (deriv u) x| ≤ D₂) (hε : 0 ≤ ε) {ρ q r rBar : ℝ}
+    (hρ : ρ = ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, fun _ => u, d] ∂law[N + 1, M])
+    (hq : q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂gibbs[κ, h, fun _ => u, d]) ^ 2
+      ∂law[N + 1, M])
+    (hr : r = shcherbinaTirozziR u (M / (N + 1)) q (Real.sqrt (ρ - q)))
+    (hrBar : rBar = shcherbinaTirozziRBar u (M / (N + 1)) q (Real.sqrt (ρ - q)))
+    (hinc : 0 < M →
       ∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2
         ∂(cavGibbs[N, M, κ, h, r.toNNReal, rBar, 1, u, d]) ∂cavLaw[N, M, r.toNNReal] = ρ →
       ∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
@@ -369,66 +347,49 @@ theorem abs_sub_rsEquations_le_of_cavity_increment_le {N M : ℕ} {κ h D ε : �
             ∂cavLaw[N, M, r.toNNReal]) -
           ∫ d, ∫ σ : Fin 2 → ℝ^(N + 1), (σ i) (Fin.last N) * (σ j) (Fin.last N)
             ∂(Measure.pi fun _ : Fin 2 => cavGibbs[N, M, κ, h, r.toNNReal, rBar, 0, u, d])
-            ∂cavLaw[N, M, r.toNNReal]| ≤ ε) →
-    0 < a ∧ |ρ - (a⁻¹ + (r + h ^ 2) / a ^ 2)| ≤ ε ∧ |q - (r + h ^ 2) / a ^ 2| ≤ ε := by
-  intro P G ρ q r rBar a hinc
+            ∂cavLaw[N, M, r.toNNReal]| ≤ ε) :
+    0 < 2 * κ + r - rBar ∧
+      |ρ - ((2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2)| ≤ ε ∧
+      |q - (r + h ^ 2) / (2 * κ + r - rBar) ^ 2| ≤ ε := by
   have hum : Measurable u := hu1.continuous.measurable
-  obtain ⟨hr0, -, hrr, -⟩ : 0 ≤ r ∧ _ ∧ rBar ≤ r ∧ _ :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2
-      (show (0 : ℝ) ≤ M / (N + 1) by positivity) q (Real.sqrt (ρ - q))
-  have hcoe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
-  have hrr' : rBar ≤ (r.toNNReal : ℝ) := hrr.trans_eq hcoe.symm
+  have hrr : rBar ≤ (r.toNNReal : ℝ) := by
+    rw [hr, hrBar]
+    exact (shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2 (by positivity) q
+      (Real.sqrt (ρ - q))).2.2.1.trans (Real.le_coe_toNNReal _)
   -- Proposition 3.2.4: the residuals are increments between `t = 0` and `t = 1`
-  obtain ⟨ha_pos, hres_ρ, hres_q⟩ :=
-    shcherbinaTirozzi_overlaps_sub_decoupled (N := N) (M := M) (κ := κ) (h := h) (D := D)
-      (D₂ := D₂) hκ0 hM huc hu0 hu1 hu2 hD1 hD2
-  refine ⟨ha_pos, ?_⟩
-  set law := cavLaw[N, M, r.toNNReal] with hlaw
-  let Gc (s : ℝ) (d : CavDis[N, M]) := cavGibbs[N, M, κ, h, r.toNNReal, rBar, s, u, d]
+  obtain ⟨ha, hresρ, hresq⟩ :=
+    shcherbinaTirozzi_overlaps_sub_decoupled hκ0 hM huc hu0 hu1 hu2 hD1 hD2 hρ hq hr hrBar
+  have hpair {s : ℝ} (hs : s ≤ 1) (d : CavDis[N, M]) :
+      ∫ σ : Fin 2 → ℝ^(N + 1), (σ 0) (Fin.last N) * (σ 0) (Fin.last N)
+          ∂(Measure.pi fun _ => cavGibbs[N, M, κ, h, r.toNNReal, rBar, s, u, d]) =
+        ∫ x, x (Fin.last N) ^ 2 ∂cavGibbs[N, M, κ, h, r.toNNReal, rBar, s, u, d] ∧
+      ∫ σ : Fin 2 → ℝ^(N + 1), (σ 0) (Fin.last N) * (σ 1) (Fin.last N)
+          ∂(Measure.pi fun _ => cavGibbs[N, M, κ, h, r.toNNReal, rBar, s, u, d]) =
+        (∫ x, x (Fin.last N) ∂cavGibbs[N, M, κ, h, r.toNNReal, rBar, s, u, d]) ^ 2 := by
+    have := isProbabilityMeasure_shcherbinaTirozziCavityGibbs (h := h) (y := d.1) hκ0 hrr hs
+      (fun _ => hum) (fun _ => hu0) d.2.1 d.2.2
+    simp only [← sq]
+    exact ⟨integral_pi_eval _ (0 : Fin 2) (fun x : ℝ^(N + 1) => x (Fin.last N) ^ 2) (by fun_prop),
+      (integral_pi_fin_two_mul_fun _ (fun x : ℝ^(N + 1) => x (Fin.last N)) fun x =>
+        x (Fin.last N)).trans (sq _).symm⟩
   let pair (i j : Fin 2) (ν : Measure (ℝ^(N + 1))) :=
     ∫ σ : Fin 2 → ℝ^(N + 1), (σ i) (Fin.last N) * (σ j) (Fin.last N) ∂(Measure.pi fun _ => ν)
-  have hself (ν : Measure (ℝ^(N + 1))) [IsProbabilityMeasure ν] :
-      pair 0 0 ν = ∫ x, x (Fin.last N) ^ 2 ∂ν := by
-    simp only [pair, ← sq]
-    exact integral_pi_eval ν (0 : Fin 2) (fun x : ℝ^(N + 1) => x (Fin.last N) ^ 2) (by fun_prop)
-  have hmul (ν : Measure (ℝ^(N + 1))) [IsProbabilityMeasure ν] :
-      pair 0 1 ν = (∫ x, x (Fin.last N) ∂ν) ^ 2 :=
-    (integral_pi_fin_two_mul_fun ν (fun x => x (Fin.last N)) fun x => x (Fin.last N)).trans
-      (sq _).symm
-  have hG (e) : IsProbabilityMeasure (G e) :=
-    isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 (fun _ => hum) (fun _ => hu0) _ _
-  have hG₀ (y) (e : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :
-      IsProbabilityMeasure (Gc 0 (y, e)) :=
-    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr' zero_le_one (fun _ => hum)
-      (fun _ => hu0) _ _
-  have hone (Φ : Measure (ℝ^(N + 1)) → ℝ) : ∫ d, Φ (Gc 1 d) ∂law = ∫ e, Φ (G e) ∂P :=
-    integral_apply_shcherbinaTirozziCavity_one κ h r.toNNReal rBar (fun _ => u)
-      (gaussianReal 0 r.toNNReal) P Φ
-  have hzero (i j : Fin 2) : ∫ d, pair i j (Gc 0 d) ∂law =
-      ∫ y, ∫ e, pair i j (Gc 0 (y, e)) ∂P ∂(gaussianReal 0 r.toNNReal) :=
-    integral_prod _ (integrable_integral_pi_shcherbinaTirozziCavity (R := Fin 2) (N := N) (M := M)
-      (h := h) hκ0 r.toNNReal hrr' ⟨le_rfl, zero_le_one⟩ hu0 hu1 hD1
-      (f := fun _ σ => (σ i) (Fin.last N) * (σ j) (Fin.last N)) (C := 1) (m := 2)
-      (fun _ σ => by simpa [Fin.prod_univ_two] using
-        abs_prod_apply_le_prod_one_add_norm_pow σ (j := Fin.last N) ![i, j]) (by fun_prop))
   have hinc' (i j : Fin 2) :
-      |(∫ d, pair i j (Gc 1 d) ∂law) - ∫ d, pair i j (Gc 0 d) ∂law| ≤ ε := by
-    rcases Nat.eq_zero_or_pos M with hM0 | hM0
+      |(∫ d, pair i j cavGibbs[N, M, κ, h, r.toNNReal, rBar, 1, u, d] ∂cavLaw[N, M, r.toNNReal]) -
+        ∫ d, pair i j cavGibbs[N, M, κ, h, r.toNNReal, rBar, 0, u, d] ∂cavLaw[N, M, r.toNNReal]| ≤
+          ε := by
+    rcases Nat.eq_zero_or_pos M with rfl | hM0
     · -- without constraints the cavity path is constant
-      subst hM0
-      refine (congrArg abs (integral_apply_shcherbinaTirozziCavity_sub_eq_zero_of_no_constraint
-        κ h u ?_ ?_ 1 0 (pair i j))).trans_le (abs_zero.trans_le hε)
-      · simp [r, shcherbinaTirozziR]
-      · simp [rBar, shcherbinaTirozziRBar]
-    · exact hinc hM0 (hone fun μ => ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂μ)
+      exact (congrArg abs (integral_apply_shcherbinaTirozziCavity_sub_eq_zero_of_no_constraint
+        κ h u (by simp [hr, shcherbinaTirozziR]) (by simp [hrBar, shcherbinaTirozziRBar]) 1 0
+        (pair i j))).trans_le (abs_zero.trans_le hε)
+    · exact hinc hM0 ((integral_apply_shcherbinaTirozziCavity_one κ h _ rBar _ _ _
+          fun μ => ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂μ).trans hρ.symm)
         ((integral_integral_pi_overlap_shcherbinaTirozziCavity_one hκ0 (fun _ => hum)
-          (fun _ => hu0) (0 : Fin 2) 1 P _).trans (ite_eq_right (by decide))) i j
-  have hρ := hinc' 0 0
-  have hq := hinc' 0 1
-  rw [hone, hzero] at hρ hq
-  simp only [hself, hmul] at hρ hq
-  simp only [Gc, hcoe] at hρ hq
-  exact ⟨(congrArg abs hres_ρ).trans_le hρ, (congrArg abs hres_q).trans_le hq⟩
+          (fun _ => hu0) (0 : Fin 2) 1 _ hρ hq).trans (ite_eq_right (by decide))) i j
+  refine ⟨ha, ?_, ?_⟩
+  · simpa only [pair, hresρ, (hpair le_rfl _).1, (hpair zero_le_one _).1] using hinc' 0 0
+  · simpa only [pair, hresq, (hpair le_rfl _).2, (hpair zero_le_one _).2] using hinc' 0 1
 
 /-- **Talagrand, Proposition 3.2.12 (Eq. (3.115)):** at the physical parameters `(q, ρ, r, r̄)`
 for the Shcherbina--Tirozzi model on `ℝ^(N+1)` with `M` constraints (`M ≤ 10 (N + 1)`), the
@@ -439,7 +400,7 @@ replica-symmetric equations (3.69), (3.76), (3.77) hold with accuracy `K / √(N
 ```
 where `a = 2 κ + r - r̄ > 0`, and `K > 0` depends only on `κ₀, h₀, D`. -/
 theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : ℝ → ℝ),
+    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : ℝ → ℝ) {ρ q r rBar : ℝ},
       κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * (N + 1) →
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       Differentiable ℝ u → Differentiable ℝ (deriv u) →
@@ -447,20 +408,15 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
       (∀ x, |deriv (deriv (deriv u)) x| ≤ D) →
       (∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D) →
-      let P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-        (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-      let G : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)) := fun d =>
-        volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
-      let ρ : ℝ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
-      let q : ℝ := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
-      let c : ℝ := Real.sqrt (ρ - q)
-      let r : ℝ := shcherbinaTirozziR u (M / (N + 1)) q c
-      let rBar : ℝ := shcherbinaTirozziRBar u (M / (N + 1)) q c
-      let a : ℝ := 2 * κ + r - rBar
-      0 < a ∧
-        |ρ - (a⁻¹ + (r + h ^ 2) / a ^ 2)| ≤ K / Real.sqrt ((N : ℝ) + 1) ∧
-        |q - (r + h ^ 2) / a ^ 2| ≤ K / Real.sqrt ((N : ℝ) + 1) := by
+      ρ = ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, fun _ => u, d] ∂law[N + 1, M] →
+      q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂gibbs[κ, h, fun _ => u, d]) ^ 2
+        ∂law[N + 1, M] →
+      r = shcherbinaTirozziR u (M / (N + 1)) q (Real.sqrt (ρ - q)) →
+      rBar = shcherbinaTirozziRBar u (M / (N + 1)) q (Real.sqrt (ρ - q)) →
+      0 < 2 * κ + r - rBar ∧
+        |ρ - ((2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2)| ≤
+          K / Real.sqrt ((N : ℝ) + 1) ∧
+        |q - (r + h ^ 2) / (2 * κ + r - rBar) ^ 2| ≤ K / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨Q, hQ0, hphys⟩ := exists_shcherbinaTirozzi_physical_parameter_bounds κ₀ h₀ D hκ₀
   obtain ⟨K_inc, hK_inc, hinc⟩ :=
     exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le κ₀ h₀ D Q hκ₀
@@ -468,18 +424,13 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
   have hB0 : 0 ≤ B := by positivity
   set K : ℝ := K_inc + 2 * B with hK
   have hK0 : 0 < K := by positivity
-  refine ⟨K, hK0, fun N M κ h u hκ hh hM huc hu0 hgrow hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4 => ?_⟩
-  intro P G ρ q c r rBar a
+  refine ⟨K, hK0, fun N M κ h u ρ q r rBar hκ hh hM huc hu0 hgrow hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4
+    hρ hq hr hrBar => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   -- Physical parameter bounds
-  obtain ⟨hq0, hqρ, hρQ, hr0, hrR, hrr, hrr_diff0⟩ :=
-    hphys N M κ h D u hκ hh hM huc hu0 hgrow hu1 hu2 hD1 hD2
-  have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
-  have ha_pos : 0 < a := by
-    have h : rBar ≤ r := hrr
-    change 0 < 2 * κ + r - rBar
-    linarith
-  refine ⟨ha_pos, ?_⟩
+  obtain ⟨hq0, hqρ, hρQ, hr0, hrR, hrr, -⟩ :=
+    hphys N M κ h D u hκ hh hM huc hu0 hgrow hu1 hu2 hD1 hD2 hρ hq hr hrBar
+  refine ⟨by linarith, ?_⟩
   by_cases hN4 : 4 ≤ N + 1
   swap
   -- For `N + 1 < 4` it is enough that the residuals are bounded.
@@ -494,14 +445,13 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
     exact ⟨hres.1.trans hBK, hres.2.trans hBK⟩
   have hKK : K_inc / Real.sqrt ((N : ℝ) + 1) ≤ K / Real.sqrt ((N : ℝ) + 1) :=
     div_le_div_of_nonneg_right (by linarith) (Real.sqrt_nonneg _)
-  refine (abs_sub_rsEquations_le_of_cavity_increment_le (N := N) (M := M) (κ := κ) (h := h)
-    (D := D) (D₂ := D) (ε := K / Real.sqrt ((N : ℝ) + 1)) hκ0 hM huc hu0 hu1 hu2 hD1 hD2
-    (by positivity) ?_).2
+  refine (abs_sub_rsEquations_le_of_cavity_increment_le hκ0 hM huc hu0 hu1 hu2 hD1 hD2
+    (by positivity) hρ hq hr hrBar ?_).2
   intro hM0
   obtain ⟨M, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hM0.ne'
   exact fun hρ1 hq1 i j => (hinc N M κ h q ρ r rBar u hκ hh hq0 hqρ hρQ hM hN4 huc hu0 hgrow hu1 hu2
-    hu3 hu4 hD1 hD2 hD3 hD4 (by simp only [r, c, Nat.cast_add_one])
-    (by simp only [rBar, c, Nat.cast_add_one]) hρ1 hq1 i j).trans hKK
+    hu3 hu4 hD1 hD2 hD3 hD4 (by rwa [← Nat.cast_add_one]) (by rwa [← Nat.cast_add_one]) hρ1 hq1
+    i j).trans hKK
 
 end Proposition3212
 

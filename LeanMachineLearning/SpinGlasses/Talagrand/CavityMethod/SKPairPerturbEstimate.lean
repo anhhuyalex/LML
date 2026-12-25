@@ -91,7 +91,7 @@ theorem exists_hasDerivAt_sk_pair_perturb_path
           (∫ ω', Y a ω' * Y b ω' ∂P - ∫ ω', X a ω' * X b ω' ∂P)) =
         (Real.sin t * Real.cos t * (β ^ 2 / 2)) * (Z a b - q ^ 2) +
           Real.sin t * Real.cos t * (-(β ^ 2 / 2) * (1 - q ^ 2)) := by
-      rw [sk_pair_perturb_bracket_eq N hN β q a b]
+      rw [sk_pair_perturb_bracket_eq N hN β q a b P rfl X Y (fun _ _ => rfl) fun _ _ => rfl]
       ring
     simp only [hbr]
     refine (integral_nested_prod_gibbs_affine P₀ P E hE (fun a b => Z a b - q ^ 2) _ _).trans ?_

@@ -92,12 +92,15 @@ variable {κ : Type*} [Fintype κ] {γ H B : ℝ} {h φ : ℝ → ℝ} {u : κ �
 `γ`, because the sum of the remaining `u_l` is at least `8γ` (Lemma 7.4.8 with `θs = 4`). -/
 private theorem ae_pos_and_integral_inv_sum_update_zero_le [DecidableEq κ] (hγ : 1 ≤ γ)
     (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hs : 8 * γ + 1 ≤ ∑ l, u l) (j : κ) :
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let W := fun x : κ → ℝ => ∑ l, Function.update u j 0 l * x l
-    (∀ᵐ x ∂Q, 0 < W x) ∧
-      (Integrable (fun x => (W x)⁻¹) Q ∧ ∫ x, (W x)⁻¹ ∂Q ≤ 2) ∧
-      (Integrable (fun x => (W x ^ 2)⁻¹) Q ∧ ∫ x, (W x ^ 2)⁻¹ ∂Q ≤ 1) := by
-  intro Q W
+    (∀ᵐ x ∂(Measure.pi fun _ : κ => weightLaw[γ]), 0 < ∑ l, Function.update u j 0 l * x l) ∧
+      (Integrable (fun x => (∑ l, Function.update u j 0 l * x l)⁻¹)
+          (Measure.pi fun _ : κ => weightLaw[γ]) ∧
+        ∫ x, (∑ l, Function.update u j 0 l * x l)⁻¹ ∂(Measure.pi fun _ : κ => weightLaw[γ]) ≤ 2) ∧
+      (Integrable (fun x => ((∑ l, Function.update u j 0 l * x l) ^ 2)⁻¹)
+          (Measure.pi fun _ : κ => weightLaw[γ]) ∧
+        ∫ x, ((∑ l, Function.update u j 0 l * x l) ^ 2)⁻¹
+          ∂(Measure.pi fun _ : κ => weightLaw[γ]) ≤ 1) := by
+  let W (x : κ → ℝ) : ℝ := ∑ l, Function.update u j 0 l * x l
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
     (ae_map_exp_neg_mul hγ0.le).mono fun _ h => ⟨h.1.le, h.2⟩
@@ -1082,7 +1085,9 @@ theorem exists_fixedPoint_tendsto_assignment_freeEnergy {α : ℝ} (hα : 0 < α
   obtain ⟨hμ_pos, hμ_log, hν_pos, hν_log, -⟩ := not_tendsto_freeEnergy_of_fixedPoint hβ0 hβ32
     (min_one_div_four_lt_div_one_add hα) le_rfl hμm hA hu
   have hΔ {r : ℕ} (hr : 1 ≤ r) := tendsto_lintegral_transportCost_empirical_colRatio_of_row_removed
-    hα.le hβ0.le (Hemp β ⟨hβ0, hβ12.trans (min_le_right _ _)⟩).1 hμ' hr
+    hα.le hβ0.le (Hemp β ⟨hβ0, hβ12.trans (min_le_right _ _)⟩ _
+      (eventually_mul_add_three_le_natFloor_mul_one_add hα)
+      ((eventually_natFloor_mul_one_add_sizes hα hβ0).mono fun _ h => h.2.2.2.1)).1 hμ' hr
   have hE (s : ℕ) := tendsto_mul_meanCost hβ0 hβ8 hA s (hΔ (Nat.le_add_right 1 s))
   have hE₀ := hE 0
   simp only [add_zero] at hE₀

@@ -66,6 +66,19 @@ theorem integral_pi_option {ι α V : Type*} [Fintype ι] [MeasurableSpace α] [
       ∫ σ, ∫ a, g σ a ∂μ ∂(Measure.pi fun _ : ι => μ) :=
   integral_pi_option_of_integrable μ g Integrable.of_finite
 
+/-- **Two extra replicas are independent of the others.** For an i.i.d. configuration on
+`Option (Option ι)`, the average of a function of the coordinates in `ι` times a function of the two
+extra coordinates is the product of the averages. -/
+theorem integral_pi_option_option_mul {ι α 𝕜 : Type*} [Fintype ι] [MeasurableSpace α] [Finite α]
+    [MeasurableSingletonClass α] [RCLike 𝕜] (μ : Measure α) [IsFiniteMeasure μ]
+    (f : (ι → α) → 𝕜) (g : α → α → 𝕜) :
+    ∫ τ, f (fun i => τ (some (some i))) * g (τ (some none)) (τ none)
+        ∂(Measure.pi fun _ : Option (Option ι) => μ) =
+      (∫ σ, f σ ∂(Measure.pi fun _ : ι => μ)) * ∫ x, ∫ y, g x y ∂μ ∂μ := by
+  rw [integral_pi_option (ι := Option ι) μ fun σ y => f (fun i => σ (some i)) * g (σ none) y,
+    integral_pi_option μ fun σ x => ∫ y, f σ * g x y ∂μ]
+  simp only [integral_const_mul, integral_mul_const]
+
 /-- **Relabelling the coordinates of an i.i.d. configuration preserves its law.** -/
 theorem measurePreserving_comp_equiv_symm {ι ι' α : Type*} [Fintype ι] [Fintype ι']
     [MeasurableSpace α] (μ : Measure α) [SigmaFinite μ] (e : ι ≃ ι') :

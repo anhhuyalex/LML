@@ -35,6 +35,8 @@ The identity holds for an arbitrary finite index type `ι` and an arbitrary comm
 * `hypercube_sum_prod_erase_eq_prod_add`: singles out a coordinate `j : ι`.
 * `prod_one_add_mul_eq`: `∏ᵢ (1 + xᵢ eᵢ) = 2^|ι|` if all signs agree and `0` otherwise, the
   Walsh expansion of the indicator of a point of the hypercube (in any commutative ring).
+* `coeff_eq_and_const_eq_of_forall_signs`: an affine function of signs determines its coefficients
+  and its constant term.
 
 ## References
 
@@ -109,9 +111,7 @@ theorem Real.sum_prod_units_mul_exp_sum_eq (S : Finset ι) (x : ι → ℝ) :
   simp only [h1]
   rw [hypercube_sum_prod_eq_prod_add fun i s => (if i ∈ S then (s : ℝ) else 1) *
     Real.exp ((s : ℝ) * x i)]
-  simp only [h2]
-  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, ← Real.exp_sum, Finset.prod_ite_mem,
-    Finset.univ_inter]
+  simp only [h2, Finset.prod_mul_distrib, ← Real.exp_sum, Finset.prod_ite_mem, Finset.univ_inter]
   simp
 
 /-- Hypercube sum-product with a singled-out coordinate `j : ι`. -/
@@ -146,3 +146,32 @@ theorem prod_one_add_mul_eq {R : Type*} [CommRing R] {x e : ι → R}
     · rw [ite_eq_left rfl, neg_mul_neg, mul_one, one_add_one_eq_two]
   rw [Finset.prod_congr rfl fun i _ => key _ _ (hx i) (he i), Finset.prod_ite_zero]
   by_cases hall : ∀ i, x i = e i <;> simp [hall]
+
+omit [DecidableEq ι] in
+/-- **An affine function of signs determines its coefficients.** If two affine functions
+`α ↦ ∑ l, α l • U l + u` of the signs `α : ι → {-1, 1}` agree everywhere, then they have the same
+coefficients and the same constant term. The values lie in any abelian group without elements of
+order two. -/
+theorem coeff_eq_and_const_eq_of_forall_signs {M : Type*} [AddCommGroup M]
+    (h2 : ∀ x : M, 2 • x = 0 → x = 0) {U V : ι → M} {u v : M}
+    (h : ∀ α : ι → ℤˣ, ∑ l, α l • U l + u = ∑ l, α l • V l + v) : U = V ∧ u = v := by
+  classical
+  have hUV : U = V := funext fun j => by
+    -- flip the sign `j`
+    have hs (W : ι → M) : ∑ l, (1 : ι → ℤˣ) l • W l -
+        ∑ l, Function.update (1 : ι → ℤˣ) j (-1) l • W l = 2 • W j := by
+      rw [← Finset.sum_sub_distrib, Finset.sum_eq_single j]
+      · simp [two_nsmul]
+      · intro l _ hl
+        simp [hl]
+      · simp
+    have h0 := congrArg₂ (· - ·) (h 1) (h (Function.update 1 j (-1)))
+    simp only [add_sub_add_right_eq_sub, hs] at h0
+    exact sub_eq_zero.1 (h2 _ (by rw [smul_sub, h0, sub_self]))
+  exact ⟨hUV, add_left_cancel (hUV ▸ h 1)⟩
+
+omit [DecidableEq ι] in
+/-- Two linear forms in signs that agree on every sign vector have the same coefficients. -/
+theorem coeff_eq_of_forall_signs {M : Type*} [AddCommGroup M] (h2 : ∀ x : M, 2 • x = 0 → x = 0)
+    {U V : ι → M} (h : ∀ α : ι → ℤˣ, ∑ l, α l • U l = ∑ l, α l • V l) : U = V :=
+  (coeff_eq_and_const_eq_of_forall_signs h2 (u := 0) (v := 0) fun α => by rw [h α]).1

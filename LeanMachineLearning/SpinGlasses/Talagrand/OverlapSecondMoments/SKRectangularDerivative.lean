@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAlgebra
 
 /-!
@@ -38,19 +38,15 @@ theorem sk_cavity_deriv_zero_rect (N n : ℕ) (β q h : ℝ)
     (hf : ∀ σ, f σ = F (fun r i => σ r i.castSucc) *
       ((((σ i₁ (Fin.last N) : ℤˣ) : ℝ) - ((σ i₂ (Fin.last N) : ℤˣ) : ℝ)) *
         (((σ j₁ (Fin.last N) : ℤˣ) : ℝ) - ((σ j₂ (Fin.last N) : ℤˣ) : ℝ)))) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
           f (fun r => τ (some (some r))) *
             ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
+                skCavityPathKernel N β q (τ (some (some p.1))) (τ (some (some p.2)))) -
+              (n : ℝ) * ∑ r : Fin n, skCavityPathKernel N β q (τ (some (some r))) (τ (some none)) +
+              (n : ℝ) * ((n : ℝ) + 1) / 2 * skCavityPathKernel N β q (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
+          (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     β ^ 2 * ((∫ z, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)) - 2 * q + 1) *
@@ -65,7 +61,6 @@ theorem sk_cavity_deriv_zero_rect (N n : ℕ) (β q h : ℝ)
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ)))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  intro B E K
   -- the signed sum of the four pair covariances of the rectangle
   have H := sk_cavity_deriv_zero_pair_combo N n β q h
     ((integral_tanh_pow_mul_z_sqrt_eq β q h 2).symm.trans hfix) _ rfl (ι := Bool × Bool)

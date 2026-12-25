@@ -362,7 +362,7 @@ private lemma pos_delta_bound_3_of_deriv_eq_zero_or_identities
   obtain ⟨C_low, hC_low_pos, hW_low_ev⟩ := rescaled_mirror_lower_bound X u hX_ev hu_pos
   obtain ⟨C_w, _, hW_ev⟩ :=
     rescaled_mirror_upper_bound M r lambda β u hdata.psd.isHermitian.isSymm hβ hu
-      hu_pos X hX_pos hX_ev
+      X hX_pos hX_ev
   have hC : 0 < max C_low C_w := lt_max_of_lt_left hC_low_pos
   refine ⟨max C_low C_w, hC, fun s hs => ?_⟩
   filter_upwards [hW_low_ev s hs, hW_ev s hs, Ioo_mem_nhdsGT one_pos] with ε hW_low hW hε τ hτ
@@ -530,8 +530,8 @@ lemma pos_delta_bound_4_term2
     (Real.exp_pos (-((C₁ + C₂) * ‖v‖ / δ))))] with ε ⟨hε, hlt⟩ τ hτ
   obtain ⟨⟨hε₀, hε1⟩, hexp⟩ := (lt_min_iff.1 hlt).imp_left lt_min_iff.1
   have hlog : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε hε1)
-  have h1 := posIntegratedTrajectoryRescaled_deriv_bound M r lambda ε β (u ε) hε hε1 hlog
-    (hu ε hε) C₁ (hbound ε hε hε₀.le) τ hτ.1
+  have h1 := posIntegratedTrajectoryRescaled_deriv_bound ε (u ε) hlog
+    (hu ε hε).cont_diff.continuous C₁ (hbound ε hε hε₀.le) τ hτ.1
   have h2 := (div_le_iff₀ hδ).1 (le_log_one_div_of_le_exp_neg hε hexp.le)
   refine (real_inner_le_norm _ _).trans ((mul_le_mul_of_nonneg_right
     ((norm_sub_le _ _).trans (add_le_add h1 (hC₂ τ hτ))) (norm_nonneg _)).trans ?_)

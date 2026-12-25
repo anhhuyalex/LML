@@ -130,21 +130,22 @@ theorem sk_hanen_truncated_pairings_sum_approx {Θ : Set (ℝ × ℝ × ℝ)}
     linarith
   rw [mul_div_assoc]
   refine hterm _ (by positivity) _ fun P' => ?_
-  have h2 := abs_le.1 (hb2 β h q hx N P P' pairMap hdisj)
-  have h3 := abs_le.1 (hb3 β h q hx N P P' pairMap hdisj)
   have hK4D : 0 ≤ K4 / D := by positivity
   have hK5D : 0 ≤ K5 / D := by positivity
   rw [add_div, add_div, add_div]
   by_cases hPP : P' = P
   · subst hPP
     rw [ite_eq_left rfl]
-    have h4' := abs_le.1 h4
-    exact abs_le.2 ⟨by linarith [h2.1, h2.2, h3.1, h3.2, h4'.1, h4'.2],
-      by linarith [h2.1, h2.2, h3.1, h3.2, h4'.1, h4'.2]⟩
-  · rw [ite_eq_right hPP, sub_zero]
-    have h5 := abs_le.1 (hb5 β h q hx N P P' hPP pairMap hxy hdisj)
-    exact abs_le.2 ⟨by linarith [h2.1, h2.2, h3.1, h3.2, h5.1, h5.2],
-      by linarith [h2.1, h2.2, h3.1, h3.2, h5.1, h5.2]⟩
+    refine ((abs_sub_le _ _ _).trans (add_le_add ((abs_sub_comm _ _).trans_le
+      (hb2 β h q hx N P' P' pairMap hdisj)) ((abs_sub_le _ _ _).trans
+        (add_le_add (hb3 β h q hx N P' P' pairMap hdisj) h4)))).trans ?_
+    linarith
+  · rw [ite_eq_right hPP]
+    refine ((abs_sub_le _ _ _).trans (add_le_add ((abs_sub_comm _ _).trans_le
+      (hb2 β h q hx N P P' pairMap hdisj)) ((abs_sub_le _ _ _).trans
+        (add_le_add (hb3 β h q hx N P P' pairMap hdisj) ((congrArg _ (sub_zero _)).trans_le
+          (hb5 β h q hx N P P' hPP pairMap hxy hdisj)))))).trans ?_
+    linarith
 
 /-- **Talagrand's Proposition 1.11.10 (Eq. (1.341)).** Evaluation for any pairing of the
 `2m` difference labels, with error linear in an arbitrary bound `M` on `fhat`.

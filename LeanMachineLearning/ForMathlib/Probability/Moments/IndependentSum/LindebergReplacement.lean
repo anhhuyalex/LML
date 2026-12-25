@@ -78,15 +78,14 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
   have b1 : ∀ x, ‖x • (F x - F 0 - x • F' 0)‖ ≤ L / 2 * |x| ^ 3 := fun x => by
     have := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := x)
       (fun t _ => (hF t).hasDerivWithinAt) (fun t _ => by simpa using hL t)
-    rw [norm_smul, Real.norm_eq_abs]
-    calc _ ≤ |x| * (L / 2 * |x| ^ 2) := by gcongr; simpa using this
+    calc _ ≤ |x| * (L / 2 * |x| ^ 2) := by
+          rw [norm_smul, Real.norm_eq_abs]; gcongr; simpa using this
       _ = _ := by ring
   have I1 : Integrable (fun x => x • (F x - F 0 - x • F' 0)) μ :=
     (h3.const_mul (L / 2)).mono' (by fun_prop) (ae_of_all _ b1)
   have I2 : Integrable (fun x => F' x - F' 0) μ :=
     (i1.abs.const_mul L).mono' (hFm.sub aestronglyMeasurable_const) (ae_of_all _ hL)
-  have iF' : Integrable F' μ := (I2.add (integrable_const (F' 0))).congr
-    (ae_of_all _ fun t => by simp)
+  have iF' : Integrable F' μ := by simpa [sub_eq_add_neg] using I2
   have e1 : ∫ x, x • F x ∂μ =
       (∫ x, x • (F x - F 0 - x • F' 0) ∂μ) + (∫ x, x ^ 2 ∂μ) • F' 0 := by
     have e : ∀ x : ℝ, x • F x = x • (F x - F 0 - x • F' 0) + (x • F 0 + x ^ 2 • F' 0) :=
@@ -95,8 +94,7 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
     rw [integral_add I1 (by exact (i1.smul_const _).add (i2.smul_const _)),
       integral_add (i1.smul_const _) (i2.smul_const _), integral_smul_const, integral_smul_const,
       h0, zero_smul, zero_add]
-  have e2 : ∫ x, (F' x - F' 0) ∂μ = (∫ x, F' x ∂μ) - F' 0 := by
-    rw [integral_sub iF' (integrable_const _)]; simp
+  have e2 : ∫ x, (F' x - F' 0) ∂μ = (∫ x, F' x ∂μ) - F' 0 := by simp [integral_sub iF']
   have hcheb : (∫ x, x ^ 2 ∂μ) * ∫ x, |x| ∂μ ≤ ∫ x, |x| ^ 3 ∂μ := by
     simpa using integral_norm_pow_mul_integral_norm_pow_le (p := 2) (q := 1)
       (aestronglyMeasurable_id (μ := μ)) h3

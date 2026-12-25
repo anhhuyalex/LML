@@ -197,13 +197,12 @@ theorem integral_pi_tilted_prod_mul_prod_eq_integral_fst
     (hi : Integrable (fun σ : R → A × B =>
       (∏ r, (g r (σ r) * Real.exp (E (σ r)))) • f (fun r => (σ r).1))
       (Measure.pi fun _ : R => μ.prod ν)) :
-    let Z (a : A) := ∫ b, Real.exp (E (a, b)) ∂ν
-    let G (r : R) (a : A) := (∫ b, g r (a, b) * Real.exp (E (a, b)) ∂ν) / Z a
-    (∫ σ, (∏ r, g r (σ r)) • f (fun r => (σ r).1)
-      ∂(Measure.pi fun _ : R => (μ.prod ν).tilted E)) =
-      ∫ a, (∏ r, G r (a r)) • f a ∂(Measure.pi fun _ : R =>
-        μ.tilted (fun a => Real.log (Z a))) := by
-  intro Z G
+    ∫ σ, (∏ r, g r (σ r)) • f (fun r => (σ r).1)
+        ∂(Measure.pi fun _ : R => (μ.prod ν).tilted E) =
+      ∫ a, (∏ r, (∫ b, g r (a r, b) * Real.exp (E (a r, b)) ∂ν) /
+          ∫ b, Real.exp (E (a r, b)) ∂ν) • f a
+        ∂(Measure.pi fun _ : R => μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) := by
+  set Z : A → ℝ := fun a => ∫ b, Real.exp (E (a, b)) ∂ν
   by_cases hF : CompleteSpace F
   swap
   · simp [integral_of_not_completeSpace hF]
@@ -218,10 +217,9 @@ theorem integral_pi_tilted_prod_mul_prod_eq_integral_fst
         refine Measure.measure_univ_eq_zero.mp ?_
         rw [Measure.pi_univ]
         exact Finset.prod_eq_zero (Finset.mem_univ r) (by simp)
-      have hG (a : R → A) : ∏ r, G r (a r) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ r) (by simp [G])
       rw [hπ, integral_zero_measure]
-      simp [hG]
+      refine (integral_eq_zero_of_ae (ae_of_all _ fun a => ?_)).symm
+      rw [Finset.prod_eq_zero (Finset.mem_univ r) (by simp), zero_smul, Pi.zero_apply]
   have : NeZero ν := ⟨hν⟩
   have hZ : ∀ᵐ a ∂μ, 0 < Z a :=
     hE.prod_right_ae.mono fun a ha => integral_exp_pos ha
@@ -244,8 +242,8 @@ theorem integral_pi_tilted_prod_mul_prod_eq_integral_fst
       rw [smul_smul, Real.exp_sum, ← Finset.prod_mul_distrib]
       congr 1
       refine Finset.prod_congr rfl fun r _ => ?_
-      rw [Real.exp_log (ha r), mul_comm (Z (a r))]
-      exact (div_mul_cancel₀ _ (ha r).ne').symm
+      rw [Real.exp_log (ha r)]
+      exact (mul_inv_cancel_left₀ (ha r).ne' _).symm
 
 /-- **Two distinct replicas are independent**, for almost everywhere strongly measurable
 observables valued in an `RCLike` field. -/
@@ -382,19 +380,18 @@ theorem integral_pi_tilted_prod_add_mul_prod_eq_integral_fst
     (hg : ∀ r, Measurable (g r)) {C : ℝ} (hgC : ∀ r p, |g r p| ≤ C)
     (hf : Integrable (fun a : R → A => (∏ r, Real.exp (E (a r))) • f a)
       (Measure.pi fun _ : R => μ)) :
-    let W (a : A) := ∫ b, Real.exp (V (a, b)) ∂ν
-    let G (r : R) (a : A) := (∫ b, g r (a, b) * Real.exp (V (a, b)) ∂ν) / W a
-    (∫ σ, (∏ r, g r (σ r)) • f (fun r => (σ r).1)
-      ∂(Measure.pi fun _ : R => (μ.prod ν).tilted (fun p => E p.1 + V p))) =
-      ∫ a, (∏ r, G r (a r)) • f a ∂(Measure.pi fun _ : R =>
-        μ.tilted (fun a => E a + Real.log (W a))) := by
-  intro W G
+    ∫ σ, (∏ r, g r (σ r)) • f (fun r => (σ r).1)
+        ∂(Measure.pi fun _ : R => (μ.prod ν).tilted fun p => E p.1 + V p) =
+      ∫ a, (∏ r, (∫ b, g r (a r, b) * Real.exp (V (a r, b)) ∂ν) /
+          ∫ b, Real.exp (V (a r, b)) ∂ν) • f a
+        ∂(Measure.pi fun _ : R =>
+          μ.tilted fun a => E a + Real.log (∫ b, Real.exp (V (a, b)) ∂ν)) := by
+  let W (a : A) := ∫ b, Real.exp (V (a, b)) ∂ν
   let E' (p : A × B) := E p.1 + V p
   have hE' : Integrable (fun p => Real.exp (E' p)) (μ.prod ν) :=
     hE.exp_comp_fst_add_of_le hV.aemeasurable hVU
   have hF := integral_pi_tilted_prod_mul_prod_eq_integral_fst hE'
     (integrable_prod_mul_exp_add_smul_of_integrable hV hVU hg hgC hf)
-  dsimp only at hF
   have hW (a : A) : 0 < W a :=
     integral_exp_pos_of_ae_le (hV.comp measurable_prodMk_left).aemeasurable
       (ae_of_all _ fun b => hVU (a, b))
@@ -404,11 +401,11 @@ theorem integral_pi_tilted_prod_add_mul_prod_eq_integral_fst
       E a + Real.log (W a) := by
     rw [hZ, Real.log_mul (Real.exp_pos _).ne' (hW a).ne', Real.log_exp]
   have hMark (r : R) (a : A) : (∫ b, g r (a, b) * Real.exp (E' (a, b)) ∂ν) /
-      (∫ b, Real.exp (E' (a, b)) ∂ν) = G r a := by
+      (∫ b, Real.exp (E' (a, b)) ∂ν) = (∫ b, g r (a, b) * Real.exp (V (a, b)) ∂ν) / W a := by
     have he (b : B) : g r (a, b) * Real.exp (E' (a, b)) =
         Real.exp (E a) * (g r (a, b) * Real.exp (V (a, b))) := by
       simp only [E', Real.exp_add]; ring
-    simp only [he, hZ, integral_const_mul, G, mul_div_mul_left _ _ (Real.exp_pos _).ne']
+    simp only [he, hZ, integral_const_mul, mul_div_mul_left _ _ (Real.exp_pos _).ne']
   simpa only [hLog, hMark] using hF
 
 /-- Split one independent thermal variable into a sum of two and integrate out the second,

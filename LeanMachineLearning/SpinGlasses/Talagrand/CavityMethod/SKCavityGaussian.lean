@@ -363,14 +363,11 @@ lemma sum_sq_units_add_or_sub_le (N : ℕ) (σ τ : Fin N → ℤˣ) (sign : ℝ
 is at most `4 β²`. -/
 lemma sum_sq_sk_cavity_linear_combo_le (N : ℕ) (hN : 0 < N) (β q s : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ τ : Fin N → ℤˣ) (sign : ℝ) (hsign : sign = 1 ∨ sign = -1) :
-    let c_edge : Fin N → ℝ := fun i =>
-      Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ((σ i : ℝ) + sign * (τ i : ℝ)))
-    let c_scalar : ℝ := Real.sin s * (β * Real.sqrt q * (1 + sign))
-    (∑ i, (c_edge i) ^ 2) + c_scalar ^ 2 ≤ 4 * β ^ 2 := by
-  intro c_edge c_scalar
+    ∑ i, (Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ((σ i : ℝ) + sign * (τ i : ℝ)))) ^ 2 +
+      (Real.sin s * (β * Real.sqrt q * (1 + sign))) ^ 2 ≤ 4 * β ^ 2 := by
   have hNpos : 0 < (N : ℝ) := Nat.cast_pos.2 hN
-  have h_edge : ∑ i, (c_edge i) ^ 2 ≤ Real.cos s ^ 2 * (4 * β ^ 2) := by
-    dsimp [c_edge]
+  have h_edge : ∑ i, (Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β *
+      ((σ i : ℝ) + sign * (τ i : ℝ)))) ^ 2 ≤ Real.cos s ^ 2 * (4 * β ^ 2) := by
     have h_rw : (∑ i : Fin N,
         (Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ((σ i : ℝ) + sign * (τ i : ℝ)))) ^ 2) =
         (Real.cos s ^ 2 * ((Real.sqrt (N : ℝ))⁻¹ ^ 2 * β ^ 2)) *
@@ -390,8 +387,8 @@ lemma sum_sq_sk_cavity_linear_combo_le (N : ℕ) (hN : 0 < N) (β q s : ℝ)
       _ = Real.cos s ^ 2 * (4 * β ^ 2) := by
         have hNne : (N : ℝ) ≠ 0 := hNpos.ne'
         field_simp
-  have h_scalar : c_scalar ^ 2 ≤ Real.sin s ^ 2 * (4 * β ^ 2) := by
-    dsimp [c_scalar]
+  have h_scalar : (Real.sin s * (β * Real.sqrt q * (1 + sign))) ^ 2 ≤
+      Real.sin s ^ 2 * (4 * β ^ 2) := by
     have h_sign_sq : (1 + sign) ^ 2 ≤ 4 := by
       rcases hsign with rfl | rfl <;> norm_num
     have h_prod : q * (1 + sign) ^ 2 ≤ 1 * 4 := by
@@ -403,8 +400,7 @@ lemma sum_sq_sk_cavity_linear_combo_le (N : ℕ) (hN : 0 < N) (β q s : ℝ)
         have : 0 ≤ Real.sin s ^ 2 * β ^ 2 := by positivity
         exact mul_le_mul_of_nonneg_left h_prod this
       _ = Real.sin s ^ 2 * (4 * β ^ 2) := by ring
-  calc (∑ i, (c_edge i) ^ 2) + c_scalar ^ 2
-    _ ≤ Real.cos s ^ 2 * (4 * β ^ 2) + Real.sin s ^ 2 * (4 * β ^ 2) :=
+  calc _ ≤ Real.cos s ^ 2 * (4 * β ^ 2) + Real.sin s ^ 2 * (4 * β ^ 2) :=
       add_le_add h_edge h_scalar
     _ = (Real.cos s ^ 2 + Real.sin s ^ 2) * (4 * β ^ 2) := by ring
     _ = 4 * β ^ 2 := by rw [Real.cos_sq_add_sin_sq, one_mul]
@@ -425,23 +421,22 @@ theorem integral_cosh_sk_cavity_linear_combo_le (N : ℕ) (hN : 0 < N) (β q s m
   rw [integral_cosh_sum_mul_add_mul_gaussianReal]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (Real.cosh_pos m).le
   have hvar := sum_sq_sk_cavity_linear_combo_le N hN β q s hq σ τ sign hsign
-  dsimp only at hvar
   linarith
 
 /-- A linear combination of two cavity fields is again an affine form in the edge and scalar
 Gaussian coordinates.  Keeping arbitrary coefficients here unifies the sum and difference
 expansions used in hyperbolic moment estimates. -/
 theorem sk_cavity_field_linear_combo_eq (N : ℕ) (β q s h u v : ℝ)
-    (σ τ : Fin N → ℤˣ) (ω : (Fin N → ℝ) × ℝ) :
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ w =>
-      Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, w.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * w.2 * Real.sqrt q) + h
+    (σ τ : Fin N → ℤˣ) (ω : (Fin N → ℝ) × ℝ)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω =
+      Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
+      Real.sin s * (β * ω.2 * Real.sqrt q) + h) :
     u * L σ ω + v * L τ ω =
       ∑ i : Fin N,
         (Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β *
           (u * (σ i : ℝ) + v * (τ i : ℝ)))) * ω.1 i +
       (Real.sin s * (β * Real.sqrt q * (u + v))) * ω.2 + (u + v) * h := by
-  intro L
   have hsum : u * (∑ i : Fin N, ω.1 i * (σ i : ℝ)) +
       v * (∑ i : Fin N, ω.1 i * (τ i : ℝ)) =
       ∑ i : Fin N, (u * (ω.1 i * (σ i : ℝ)) + v * (ω.1 i * (τ i : ℝ))) := by
@@ -451,7 +446,7 @@ theorem sk_cavity_field_linear_combo_eq (N : ℕ) (β q s h u v : ℝ)
           (u * (∑ i : Fin N, ω.1 i * (σ i : ℝ)) +
             v * (∑ i : Fin N, ω.1 i * (τ i : ℝ))) +
         (Real.sin s * (β * Real.sqrt q * (u + v))) * ω.2 + (u + v) * h by
-      dsimp [L]
+      simp only [hL]
       ring]
   rw [hsum, Finset.mul_sum]
   congr 2
@@ -460,31 +455,31 @@ theorem sk_cavity_field_linear_combo_eq (N : ℕ) (β q s h u v : ℝ)
 /-- Any real combination `u * L σ + v * L τ` of the two cavity fields along the trigonometric path
 has an integrable `cosh` under the product Gaussian law. -/
 theorem integrable_cosh_sk_cavity_field_combo (N : ℕ) (β q s h u v : ℝ)
-    (σ τ : Fin N → ℤˣ) :
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
+    (σ τ : Fin N → ℤˣ)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω =
       Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * ω.2 * Real.sqrt q) + h
+      Real.sin s * (β * ω.2 * Real.sqrt q) + h) :
     Integrable (fun ω : (Fin N → ℝ) × ℝ => Real.cosh (u * L σ ω + v * L τ ω))
       ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-  intro L
   simp_rw [show ∀ ω : (Fin N → ℝ) × ℝ, u * L σ ω + v * L τ ω = _ from fun ω =>
-    sk_cavity_field_linear_combo_eq N β q s h u v σ τ ω]
+    sk_cavity_field_linear_combo_eq N β q s h u v σ τ ω L hL]
   exact integrable_cosh_sum_mul_add_mul_gaussianReal _ _ _
 
 /-- The Gaussian expectation of `cosh (L σ + sign * L τ)` along the trigonometric path is at most
 `cosh ((1 + sign) h) exp (2 β²)` for `sign = ±1`. -/
 theorem integral_cosh_sk_cavity_field_combo_le (N : ℕ) (hN : 0 < N) (β q s h : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ τ : Fin N → ℤˣ) (sign : ℝ)
-    (hsign : sign = 1 ∨ sign = -1) :
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
+    (hsign : sign = 1 ∨ sign = -1)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω =
       Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * ω.2 * Real.sqrt q) + h
+      Real.sin s * (β * ω.2 * Real.sqrt q) + h) :
     (∫ ω : (Fin N → ℝ) × ℝ, Real.cosh (L σ ω + sign * L τ ω)
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) ≤
       Real.cosh ((1 + sign) * h) * Real.exp (2 * β ^ 2) := by
-  intro L
   have h_eq := fun ω : (Fin N → ℝ) × ℝ =>
-    sk_cavity_field_linear_combo_eq N β q s h 1 sign σ τ ω
+    sk_cavity_field_linear_combo_eq N β q s h 1 sign σ τ ω L hL
   simp only [one_mul] at h_eq
   have key := integral_cosh_sk_cavity_linear_combo_le N hN β q s ((1 + sign) * h) hq σ τ sign hsign
   simp_rw [show ∀ ω : (Fin N → ℝ) × ℝ, L σ ω + sign * L τ ω = _ from h_eq]
@@ -493,34 +488,34 @@ theorem integral_cosh_sk_cavity_field_combo_le (N : ℕ) (hN : 0 < N) (β q s h 
 /-- `cosh (L σ + L τ)` and `cosh (L σ - L τ)` are integrable for the cavity field `L` along the
 trigonometric path. -/
 private theorem integrable_cosh_sk_cavity_field_add_sub (N : ℕ) (β q s h : ℝ)
-    (σ τ : Fin N → ℤˣ) :
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
+    (σ τ : Fin N → ℤˣ)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω =
       Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * ω.2 * Real.sqrt q) + h
+      Real.sin s * (β * ω.2 * Real.sqrt q) + h) :
     Integrable (fun ω => Real.cosh (L σ ω + L τ ω))
         ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) ∧
       Integrable (fun ω => Real.cosh (L σ ω - L τ ω))
         ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-  intro L
-  refine ⟨by simpa using integrable_cosh_sk_cavity_field_combo N β q s h 1 1 σ τ, ?_⟩
+  refine ⟨by simpa using integrable_cosh_sk_cavity_field_combo N β q s h 1 1 σ τ L hL, ?_⟩
   have e (ω : (Fin N → ℝ) × ℝ) : L σ ω - L τ ω = 1 * L σ ω + (-1) * L τ ω := by ring
   simp_rw [e]
-  exact integrable_cosh_sk_cavity_field_combo N β q s h 1 (-1) σ τ
+  exact integrable_cosh_sk_cavity_field_combo N β q s h 1 (-1) σ τ L hL
 
 /-- The product of the two `sinh` cavity factors along the trigonometric path is integrable
 under the product Gaussian law.  This is separated from its moment bound because Fubini
 arguments need integrability independently of the numerical estimate. -/
 theorem integrable_abs_sinh_mul_sinh_sk_cavity (N : ℕ) (β q s h : ℝ)
-    (σ τ : Fin N → ℤˣ) :
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
+    (σ τ : Fin N → ℤˣ)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω =
       Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * ω.2 * Real.sqrt q) + h
+      Real.sin s * (β * ω.2 * Real.sqrt q) + h) :
     Integrable (fun ω : (Fin N → ℝ) × ℝ =>
       |Real.sinh (L σ ω)| * |Real.sinh (L τ ω)|)
       ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-  intro L
-  obtain ⟨hint_add, hint_sub⟩ := integrable_cosh_sk_cavity_field_add_sub N β q s h σ τ
-  refine ((hint_add.add hint_sub).div_const 2).mono' (by dsimp [L]; fun_prop)
+  obtain ⟨hint_add, hint_sub⟩ := integrable_cosh_sk_cavity_field_add_sub N β q s h σ τ L hL
+  refine ((hint_add.add hint_sub).div_const 2).mono' (by simp only [hL]; fun_prop)
     (.of_forall fun ω => ?_)
   rw [Real.norm_eq_abs, abs_mul, abs_abs, abs_abs]
   exact Real.abs_sinh_mul_abs_sinh_le _ _
@@ -528,30 +523,29 @@ theorem integrable_abs_sinh_mul_sinh_sk_cavity (N : ℕ) (β q s h : ℝ)
 /-- The product of the two `sinh` cavity factors along the trigonometric path has Gaussian
 expectation bounded by `cosh(2h) exp(2β²)`. -/
 theorem integral_abs_sinh_mul_sinh_sk_cavity_le (N : ℕ) (hN : 0 < N) (β q s h : ℝ)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ τ : Fin N → ℤˣ) :
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ τ : Fin N → ℤˣ)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω =
       Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * ω.2 * Real.sqrt q) + h
+      Real.sin s * (β * ω.2 * Real.sqrt q) + h) :
     (∫ ω : (Fin N → ℝ) × ℝ, |Real.sinh (L σ ω)| * |Real.sinh (L τ ω)|
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) ≤
       Real.cosh (2 * h) * Real.exp (2 * β ^ 2) := by
-  intro L
-  obtain ⟨hint_add, hint_sub⟩ := integrable_cosh_sk_cavity_field_add_sub N β q s h σ τ
-  refine (integral_mono (integrable_abs_sinh_mul_sinh_sk_cavity N β q s h σ τ)
+  obtain ⟨hint_add, hint_sub⟩ := integrable_cosh_sk_cavity_field_add_sub N β q s h σ τ L hL
+  refine (integral_mono (integrable_abs_sinh_mul_sinh_sk_cavity N β q s h σ τ L hL)
     ((hint_add.add hint_sub).div_const 2) fun ω => Real.abs_sinh_mul_abs_sinh_le _ _).trans ?_
   rw [integral_div, integral_add' hint_add hint_sub]
   have h_int_add : (∫ ω : (Fin N → ℝ) × ℝ, Real.cosh (L σ ω + L τ ω)
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) ≤
       Real.cosh (2 * h) * Real.exp (2 * β ^ 2) := by
     simpa [one_add_one_eq_two] using
-      integral_cosh_sk_cavity_field_combo_le N hN β q s h hq σ τ 1 (Or.inl rfl)
+      integral_cosh_sk_cavity_field_combo_le N hN β q s h hq σ τ 1 (Or.inl rfl) L hL
   have h_int_sub : (∫ ω : (Fin N → ℝ) × ℝ, Real.cosh (L σ ω - L τ ω)
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) ≤
       Real.cosh (2 * h) * Real.exp (2 * β ^ 2) := by
     have e : ∀ ω : (Fin N → ℝ) × ℝ, L σ ω - L τ ω = L σ ω + (-1) * L τ ω := fun ω => by ring
     simp_rw [e]
-    have h0 := integral_cosh_sk_cavity_field_combo_le N hN β q s h hq σ τ (-1) (Or.inr rfl)
-    dsimp only at h0
+    have h0 := integral_cosh_sk_cavity_field_combo_le N hN β q s h hq σ τ (-1) (Or.inr rfl) L hL
     refine le_trans h0 ?_
     rw [show (1 + -1 : ℝ) * h = 0 by ring, Real.cosh_zero, one_mul]
     have h1le : 1 ≤ Real.cosh (2 * h) := Real.one_le_cosh (2 * h)
@@ -562,23 +556,23 @@ theorem integral_abs_sinh_mul_sinh_sk_cavity_le (N : ℕ) (hN : 0 < N) (β q s h
 /-- The signed two-replica cavity overlap is integrable in the new Gaussian disorder for every
 fixed base energy.  This is a direct application of bounded finite-Gibbs integrability. -/
 theorem integrable_integral_sk_cavity_signed_overlap (N : ℕ) (β h q s : ℝ)
-    (A : (Fin N → ℤˣ) → ℝ) :
-    let P := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
+    (A : (Fin N → ℤˣ) → ℝ)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω =
       Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * ω.2 * Real.sqrt q) + h
+      Real.sin s * (β * ω.2 * Real.sqrt q) + h) :
     Integrable (fun ω =>
       ∫ p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ),
         (p.1.2 : ℝ) * (p.2.2 : ℝ) *
           (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q))
         ∂((Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω).prod
-          (Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω))) P := by
-  intro P L
-  refine integrable_integral_prod_count_tilted_det P (fun x => ?_)
+          (Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω)))
+      ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+  refine integrable_integral_prod_count_tilted_det _ (fun x => ?_)
     (fun (x : (Fin N → ℤˣ) × ℤˣ) (y : (Fin N → ℤˣ) × ℤˣ) =>
       (x.2 : ℝ) * (y.2 : ℝ) *
       (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (x.1 i : ℝ) * (y.1 i : ℝ) - q)))
-  dsimp only [L]
+  simp only [hL]
   fun_prop
 
 /-- **Fixed-base cavity `cosh` error bound (Talagrand Eqs. 1.179--1.181).**
@@ -586,30 +580,32 @@ After the two Ising signs are integrated out, the signed overlap term is bounded
 old-system Gibbs expectation of `|R - q|`.  The base energy is arbitrary, so this statement
 can be applied pointwise in the old SK disorder. -/
 theorem abs_integral_sk_cavity_signed_overlap_le (N : ℕ) (β h q s : ℝ) (hN : 0 < N)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (A : (Fin N → ℤˣ) → ℝ) :
-    let P := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (A : (Fin N → ℤˣ) → ℝ)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω =
       Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * ω.2 * Real.sqrt q) + h
+      Real.sin s * (β * ω.2 * Real.sqrt q) + h) :
     |∫ ω, ∫ p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ),
       (p.1.2 : ℝ) * (p.2.2 : ℝ) *
         (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q))
       ∂((Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω).prod
-        (Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω)) ∂P| ≤
+        (Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω))
+      ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))| ≤
       β ^ 2 * (Real.cosh (2 * h) * Real.exp (2 * β ^ 2)) *
         ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ),
           |(N : ℝ)⁻¹ * ∑ i, (p.1 i : ℝ) * (p.2 i : ℝ) - q|
           ∂((Measure.count.tilted A).prod (Measure.count.tilted A)) := by
-  intro P L
+  let P : Measure ((Fin N → ℝ) × ℝ) :=
+    (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
   let g : (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ := fun σ τ =>
     β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (σ i : ℝ) * (τ i : ℝ) - q)
   let F : (Fin N → ℤˣ) → (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun σ τ ω =>
     |Real.sinh (L σ ω)| * |Real.sinh (L τ ω)|
   let C := Real.cosh (2 * h) * Real.exp (2 * β ^ 2)
   have hF_int : ∀ σ τ, Integrable (F σ τ) P := fun σ τ =>
-    integrable_abs_sinh_mul_sinh_sk_cavity N β q s h σ τ
+    integrable_abs_sinh_mul_sinh_sk_cavity N β q s h σ τ L hL
   have hF_le : ∀ σ τ, (∫ ω, F σ τ ω ∂P) ≤ C := fun σ τ =>
-    integral_abs_sinh_mul_sinh_sk_cavity_le N hN β q s h hq σ τ
+    integral_abs_sinh_mul_sinh_sk_cavity_le N hN β q s h hq σ τ L hL
   have h_rhs_int : Integrable (fun ω => ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ),
       |g p.1 p.2| * F p.1 p.2 ω
       ∂((Measure.count.tilted A).prod (Measure.count.tilted A))) P :=
@@ -654,21 +650,23 @@ is the reusable outer-disorder form needed in Talagrand's Eq. (1.181). -/
 theorem abs_integral_integral_sk_cavity_signed_overlap_le
     {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
     (N : ℕ) (β h q s : ℝ) (hN : 0 < N) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (A : Ω₀ → (Fin N → ℤˣ) → ℝ) (hA : ∀ ρ, Measurable fun η => A η ρ) :
-    let P := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
+    (A : Ω₀ → (Fin N → ℤˣ) → ℝ) (hA : ∀ ρ, Measurable fun η => A η ρ)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω =
       Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * ω.2 * Real.sqrt q) + h
+      Real.sin s * (β * ω.2 * Real.sqrt q) + h) :
     |∫ η, ∫ ω, ∫ p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ),
       (p.1.2 : ℝ) * (p.2.2 : ℝ) *
         (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q))
       ∂((Measure.count.tilted fun x => A η x.1 + (x.2 : ℝ) * L x.1 ω).prod
-        (Measure.count.tilted fun x => A η x.1 + (x.2 : ℝ) * L x.1 ω)) ∂P ∂P₀| ≤
+        (Measure.count.tilted fun x => A η x.1 + (x.2 : ℝ) * L x.1 ω))
+      ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) ∂P₀| ≤
       β ^ 2 * (Real.cosh (2 * h) * Real.exp (2 * β ^ 2)) *
         ∫ η, ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ),
           |(N : ℝ)⁻¹ * ∑ i, (p.1 i : ℝ) * (p.2 i : ℝ) - q|
           ∂((Measure.count.tilted (A η)).prod (Measure.count.tilted (A η))) ∂P₀ := by
-  intro P L
+  let P : Measure ((Fin N → ℝ) × ℝ) :=
+    (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
   let J : Ω₀ → ℝ := fun η => ∫ ω, ∫ p : ((Fin N → ℤˣ) × ℤˣ) ×
       ((Fin N → ℤˣ) × ℤˣ),
     (p.1.2 : ℝ) * (p.2.2 : ℝ) *
@@ -679,12 +677,11 @@ theorem abs_integral_integral_sk_cavity_signed_overlap_le
     |(N : ℝ)⁻¹ * ∑ i, (p.1 i : ℝ) * (p.2 i : ℝ) - q|
     ∂((Measure.count.tilted (A η)).prod (Measure.count.tilted (A η)))
   let K := β ^ 2 * (Real.cosh (2 * h) * Real.exp (2 * β ^ 2))
-  change |∫ η, J η ∂P₀| ≤ K * ∫ η, R η ∂P₀
   have hRint : Integrable R P₀ :=
     integrable_integral_prod_count_tilted_det P₀ hA fun σ τ =>
       |(N : ℝ)⁻¹ * ∑ i, (σ i : ℝ) * (τ i : ℝ) - q|
   have hJR (η : Ω₀) : |J η| ≤ K * R η :=
-    abs_integral_sk_cavity_signed_overlap_le N β h q s hN hq (A η)
+    abs_integral_sk_cavity_signed_overlap_le N β h q s hN hq (A η) L hL
   exact abs_integral_le_const_mul_integral P₀ hRint (ae_of_all _ hJR)
 
 /-- **Covariance bracket identity for the cavity cosh derivative (Talagrand Eq. 1.178).**
@@ -692,12 +689,12 @@ For the signed Gaussian fields on `(Fin N → ℤˣ) × ℤˣ`, the bracket
 `([E Y² - E X²]_diag - [E Y_a Y_b - E X_a X_b]_pair)` evaluates to
 `-β² (1 - q) + ε¹ ε² β² (R(ρ¹, ρ²) - q)`. -/
 theorem sk_cavity_covariance_bracket_eq (N : ℕ) (hN : 0 < N) (β q : ℝ) (hq : 0 ≤ q)
-    (p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ)) :
-    let P := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
-    let X : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun σ ω =>
-      (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (σ i : ℝ)
-    let Y : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun _ ω =>
-      β * ω.2 * Real.sqrt q
+    (p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ))
+    (P : Measure ((Fin N → ℝ) × ℝ))
+    (hP : P = (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
+    (X Y : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hX : ∀ σ ω, X σ ω = (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (σ i : ℝ))
+    (hY : ∀ σ ω, Y σ ω = β * ω.2 * Real.sqrt q) :
     ((∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.1.2 : ℝ) * Y p.1.1 ω') ∂P -
         ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.1.2 : ℝ) * X p.1.1 ω') ∂P) -
       (∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.2.2 : ℝ) * Y p.2.1 ω') ∂P -
@@ -705,16 +702,16 @@ theorem sk_cavity_covariance_bracket_eq (N : ℕ) (hN : 0 < N) (β q : ℝ) (hq 
     -β ^ 2 * (1 - q) +
       (p.1.2 : ℝ) * (p.2.2 : ℝ) *
         (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i : Fin N, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q)) := by
-  intro P X Y
   rw [integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.units_cast_sq p.1.2) (Y p.1.1),
-    integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.units_cast_sq p.1.2) (X p.1.1),
-    integral_mul_mul_eq_mul_integral P (p.1.2 : ℝ) (p.2.2 : ℝ)
+    integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.units_cast_sq p.1.2) (X p.1.1)]
+  rw [integral_mul_mul_eq_mul_integral P (p.1.2 : ℝ) (p.2.2 : ℝ)
       (Y p.1.1) (Y p.2.1),
     integral_mul_mul_eq_mul_integral P (p.1.2 : ℝ) (p.2.2 : ℝ)
       (X p.1.1) (X p.2.1), ← mul_sub]
   have hdiff1 := sk_cavity_N_covariance_difference N β q hq p.1.1 p.1.1
   have hdiff2 := sk_cavity_N_covariance_difference N β q hq p.1.1 p.2.1
-  dsimp [P, X, Y] at hdiff1 hdiff2 ⊢
+  subst hP
+  simp only [hX, hY]
   rw [← hdiff1, ← hdiff2]
   have hdiag : (N : ℝ)⁻¹ * ∑ i : Fin N, (p.1.1 i : ℝ) * (p.1.1 i : ℝ) = 1 :=
     inv_mul_units_dotProduct_self (by simp) (by positivity) p.1.1
@@ -726,14 +723,14 @@ For a fixed base energy, the Gaussian comparison bracket is exactly the constant
 `-β²(1-q)` plus the signed two-replica overlap term. -/
 theorem integral_integral_sk_cavity_covariance_bracket_eq
     (N : ℕ) (hN : 0 < N) (β h q s : ℝ) (hq : 0 ≤ q)
-    (A : (Fin N → ℤˣ) → ℝ) :
-    let P := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
-    let X : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun σ ω =>
-      (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (σ i : ℝ)
-    let Y : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun _ ω =>
-      β * ω.2 * Real.sqrt q
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
-      Real.cos s * X ρ ω + Real.sin s * Y ρ ω + h
+    (A : (Fin N → ℤˣ) → ℝ)
+    (P : Measure ((Fin N → ℝ) × ℝ))
+    (hP : P = (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
+    (X Y : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hX : ∀ σ ω, X σ ω = (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (σ i : ℝ))
+    (hY : ∀ σ ω, Y σ ω = β * ω.2 * Real.sqrt q)
+    (L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ)
+    (hL : ∀ ρ ω, L ρ ω = Real.cos s * X ρ ω + Real.sin s * Y ρ ω + h) :
     (∫ ω, ∫ p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ),
       Real.sin s * Real.cos s *
         ((∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.1.2 : ℝ) * Y p.1.1 ω') ∂P -
@@ -749,7 +746,9 @@ theorem integral_integral_sk_cavity_covariance_bracket_eq
               (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q))
             ∂((Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω).prod
               (Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω)) ∂P) := by
-  intro P X Y L
+  subst hP
+  set P : Measure ((Fin N → ℝ) × ℝ) :=
+    (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
   let C := -β ^ 2 * (1 - q)
   let G : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ) → ℝ := fun p =>
     (p.1.2 : ℝ) * (p.2.2 : ℝ) *
@@ -759,8 +758,8 @@ theorem integral_integral_sk_cavity_covariance_bracket_eq
     (Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω).prod
       (Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω)
   have hGint : Integrable (fun ω => ∫ p, G p ∂μ ω) P := by
-    simpa only [G, μ, L, X, Y] using
-      (integrable_integral_sk_cavity_signed_overlap N β h q s A)
+    exact integrable_integral_sk_cavity_signed_overlap N β h q s A L fun ρ ω => by
+      rw [hL, hX, hY]
   have hpoint (ω : (Fin N → ℝ) × ℝ) :
       (∫ p, Real.sin s * Real.cos s *
         ((∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.1.2 : ℝ) * Y p.1.1 ω') ∂P -
@@ -774,7 +773,7 @@ theorem integral_integral_sk_cavity_covariance_bracket_eq
           ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.1.2 : ℝ) * X p.1.1 ω') ∂P) -
         (∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.2.2 : ℝ) * Y p.2.1 ω') ∂P -
           ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.2.2 : ℝ) * X p.2.1 ω') ∂P)) =
-        C + G p := fun p => sk_cavity_covariance_bracket_eq N hN β q hq p
+        C + G p := fun p => sk_cavity_covariance_bracket_eq N hN β q hq p P rfl X Y hX hY
     simp_rw [heq]
     rw [integral_const_add_of_isProbabilityMeasure (μ ω) C G Integrable.of_finite]
   rw [integral_congr_ae (ae_of_all _ hpoint)]

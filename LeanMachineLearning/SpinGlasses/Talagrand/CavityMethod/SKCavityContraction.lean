@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDerivativeBound
@@ -44,13 +45,10 @@ theorem sk_cavity_nu_sub_nu_zero_le_of_pair_le (N n : ℕ) (β q h : ℝ) (hq : 
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
         ∂(Measure.pi fun _ : Fin n =>
-          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
     2 * (n : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β ^ 2) * C := by
-  let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-  let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-      (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
   let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
   let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
     |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (y i : ℝ)) - q|
@@ -63,14 +61,16 @@ theorem sk_cavity_nu_sub_nu_zero_le_of_pair_le (N n : ℕ) (β q h : ℝ) (hq : 
   rw [Fintype.card_fin] at hsum
   let Φ : ℝ → ℝ := fun s =>
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E s g' ω))
+      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityPathEnergy N β q h s g' ω))
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
   have hd (s : ℝ) : ∃ D : ℝ, HasDerivAt Φ (Real.sin s * Real.cos s * D) s ∧
       (s ∈ Set.Icc (0 : ℝ) (π / 2) →
         |D| ≤ 4 * (n : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β ^ 2) * C) := by
-    refine ⟨_, hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f s, fun hs => ?_⟩
-    refine (abs_sk_cavity_angle_derivative_le N n β q h hq f hs).trans ?_
+    refine ⟨_, hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f _ (fun _ _ => rfl) s,
+      fun hs => ?_⟩
+    refine (abs_sk_cavity_angle_derivative_le N n β q h hq f _ (fun _ _ => rfl) dev
+      (fun _ _ => rfl) hs).trans ?_
     exact (mul_le_mul_of_nonneg_left hsum (by positivity)).trans_eq (by ring)
   have hzero : Φ 0 = ∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
@@ -84,25 +84,22 @@ theorem sk_cavity_nu_sub_nu_zero_le_of_pair_le (N n : ℕ) (β q h : ℝ) (hq : 
 `n + 2` replicas). -/
 theorem sk_cavity_nu_sub_nu_zero_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {p r : ℝ} (hpr : p.HolderConjugate r) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin n =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
     2 * (n : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β ^ 2) *
       ((∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / p) *
       (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
           |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ r
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r)) := by
   exact sk_cavity_nu_sub_nu_zero_le_of_pair_le N n β q h hq f fun a b hab =>
     integral_integral_abs_mul_pair_le_Lp_mul_Lq
@@ -116,24 +113,21 @@ observable, `|ν(f) - ν₀(f)| ≤ 2 n² β² exp (4 (n+2)² β²) · sup |f| �
 theorem sk_cavity_nu_sub_nu_zero_le_of_abs_le (N n : ℕ) (β q h : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {M : ℝ}
     (hM : ∀ σ, |f σ| ≤ M) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin n =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
     2 * (n : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β ^ 2) * M *
       ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
           |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  intro B E Esk
+  let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
   have hint {R : Type} [Fintype R] (Θ : (R → Fin (N + 1) → ℤˣ) → ℝ) :=
     integrable_integral_pi_count_tilted_det (P := Measure.pi fun _ : FinPairs (N + 1) =>
       gaussianReal 0 1) (g := fun a g => Esk g a)
@@ -153,27 +147,23 @@ theorem sk_cavity_nu_sub_nu_zero_le_of_abs_le (N n : ℕ) (β q h : ℝ)
 `|ν(f) - ν₀(f)| ≤ 2 n² β² exp (4 (n+2)² β²) ν(f²)^{1/2} ν((R_{1,2} - q)²)^{1/2}`. -/
 theorem sk_cavity_nu_sub_nu_zero_le_two (N n : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin n =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
     2 * (n : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β ^ 2) *
       (Real.sqrt (∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ ^ 2
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) *
       Real.sqrt (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))) := by
-  intro B E Esk
   have := sk_cavity_nu_sub_nu_zero_le N n β q h hq f Real.HolderConjugate.two_two
   simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow] at this
   exact this

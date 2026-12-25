@@ -539,12 +539,10 @@ theorem outputJacobian_netFromParams_frobenius_norm_concentration
     (φ : ℝ → ℝ) (n d m : ℕ) (hn : 0 < n) (X : Fin m → Fin d → ℝ)
     (C₀ C₁ : ℝ) (hC₀ : ∀ z, |φ z| ≤ C₀) (hC₁ : ∀ z, |deriv φ z| ≤ C₁)
     (hφ : Differentiable ℝ φ) {δ : ℝ} (hδ : 0 < δ) :
-    let M := Real.sqrt ((m : ℝ) * C₀ ^ 2 +
-      (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) / δ)
     ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun
         _ : Fin n => gaussianReal 0 1)).real {p | ‖outputJacobian (netFromParams φ n d) X
-      (packParams p.1 p.2)‖ ≤ M} ≥ 1 - δ := by
-  dsimp only
+      (packParams p.1 p.2)‖ ≤ Real.sqrt ((m : ℝ) * C₀ ^ 2 +
+        (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) / δ)} ≥ 1 - δ := by
   set K : ℝ := C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2
   have htail : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real

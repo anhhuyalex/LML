@@ -120,11 +120,11 @@ private theorem tendsto_average_ridge {d : ℕ → Type*} [∀ k, Fintype (d k)]
 matrix. -/
 private theorem trace_ridge_eq_sum {d : Type*} [Fintype d] [DecidableEq d] {H : Matrix d d ℂ}
     (hH : H.PosSemidef) {a lam : ℝ} (ha : 0 ≤ a) (hlam : 0 < lam) :
-    let R := (a • H + lam • 1)⁻¹
-    (R * R).trace = ∑ i, ((((a * hH.isHermitian.eigenvalues i + lam) ^ 2)⁻¹ : ℝ) : ℂ) ∧
-      (R * R * (a • H)).trace = ∑ i, ((a * hH.isHermitian.eigenvalues i /
-        (a * hH.isHermitian.eigenvalues i + lam) ^ 2 : ℝ) : ℂ) := by
-  intro R
+    ((a • H + lam • 1)⁻¹ * (a • H + lam • 1)⁻¹).trace =
+        ∑ i, ((((a * hH.isHermitian.eigenvalues i + lam) ^ 2)⁻¹ : ℝ) : ℂ) ∧
+      ((a • H + lam • 1)⁻¹ * (a • H + lam • 1)⁻¹ * (a • H)).trace =
+        ∑ i, ((a * hH.isHermitian.eigenvalues i /
+          (a * hH.isHermitian.eigenvalues i + lam) ^ 2 : ℝ) : ℂ) := by
   have hsa : IsSelfAdjoint H := hH.isHermitian
   have hfin : (spectrum ℝ H).Finite := Matrix.finite_real_spectrum
   have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ H) := hfin.continuousOn f
@@ -136,15 +136,15 @@ private theorem trace_ridge_eq_sum {d : Type*} [Fintype d] [DecidableEq d] {H : 
   have haH : a • H = cfc (fun x => a * x) H := (cfc_const_mul_id a H).symm
   have hsum : a • H + lam • 1 = cfc (fun x => a * x + lam) H := by
     rw [cfc_add_const lam (fun x => a * x) H (hc _), ← haH, Algebra.algebraMap_eq_smul_one]
-  have hR : R = cfc (fun x => (a * x + lam)⁻¹) H := by
+  have hR : (a • H + lam • 1)⁻¹ = cfc (fun x => (a * x + lam)⁻¹) H := by
     refine inv_eq_right_inv ?_
     rw [hsum, ← cfc_mul _ _ H (hc _) (hc _), ← cfc_one ℝ H]
     exact cfc_congr fun x hx => mul_inv_cancel₀ (h0 x hx)
   constructor
   · rw [hR, ← cfc_mul _ _ H (hc _) (hc _), hH.isHermitian.trace_cfc]
     exact Finset.sum_congr rfl fun i _ => by rw [sq, mul_inv]; rfl
-  · rw [hR, haH, ← cfc_mul _ _ H (hc _) (hc _), ← cfc_mul _ _ H (hc _) (hc _),
-      hH.isHermitian.trace_cfc]
+  · rw [hR, haH, ← cfc_mul _ _ H (hc _) (hc _), ← cfc_mul _ _ H (hc _) (hc _)]
+    rw [hH.isHermitian.trace_cfc]
     have key (t : ℝ) : (a * t + lam)⁻¹ * (a * t + lam)⁻¹ * (a * t) =
         a * t / (a * t + lam) ^ 2 := by
       rw [div_eq_mul_inv, sq, mul_inv, mul_comm]
@@ -173,10 +173,14 @@ variable {d n : ℕ → Type*} [∀ k, Fintype (d k)] [∀ k, DecidableEq (d k)]
   {Y : (k : ℕ) → Ω → d k × n k → ℝ} {ρ : (k : ℕ) → d k × n k → Measure ℝ}
   [∀ k q, IsProbabilityMeasure (ρ k q)]
 
+/-- The Gram matrix `Aᵀ A` of the design whose transpose has the entries `y (i, j) / √|D|`. -/
+local notation "designGram[" D ", " y "]" => ((Fintype.card D : ℝ)⁻¹) •
+  (of (fun i j => (y (i, j) : ℂ)) * (of (fun i j => (y (i, j) : ℂ)))ᵀ : Matrix D D ℂ)
+
 /-- **Isotropic ridge regression in the proportional regime** (equations (7.15)–(7.16) of the
-Loureiro notes). `Y k` holds the standardised entries of the transposed design, `G` is the Gram
-matrix `Aᵀ A` of the design, and `ν` is the positive solution of `α ν - λ = ν / (1 + ν)`, equation
-(7.17). -/
+Loureiro notes). `Y k` holds the standardised entries of the transposed design,
+`designGram[d k, Y k ω]` is the Gram matrix `Aᵀ A` of the design, and `ν` is the positive solution
+of `α ν - λ = ν / (1 + ν)`, equation (7.17). -/
 theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
     (h2 : ∀ k q, ∫ y, y ^ 2 ∂ρ k q = 1) (h4 : ∀ k q, MemLp (fun y => y) 4 (ρ k q))
     {κ : ℝ} (hmom : ∀ k q, ∫ y, y ^ 4 ∂ρ k q ≤ 3 + κ)
@@ -185,12 +189,11 @@ theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
     (hratio : Tendsto (fun k => (Fintype.card (d k) : ℝ) / Fintype.card (n k)) atTop (𝓝 α⁻¹))
     {ν : ℝ} (hν : 0 < ν) (hνeq : α * ν - lam = ν / (1 + ν)) :
     ∀ᵐ ω ∂P,
-      let Z (k : ℕ) : Matrix (d k) (n k) ℂ := of fun i j => (Y k ω (i, j) : ℂ)
-      let G (k : ℕ) : Matrix (d k) (d k) ℂ := ((Fintype.card (d k) : ℝ)⁻¹) • (Z k * (Z k)ᵀ)
-      let R (k : ℕ) := (G k + lam • 1)⁻¹
-      Tendsto (fun k => (lam : ℂ) ^ 2 * ((Fintype.card (d k) : ℂ)⁻¹ * (R k * R k).trace))
+      Tendsto (fun k => (lam : ℂ) ^ 2 * ((Fintype.card (d k) : ℂ)⁻¹ *
+          ((designGram[d k, Y k ω] + lam • 1)⁻¹ * (designGram[d k, Y k ω] + lam • 1)⁻¹).trace))
           atTop (𝓝 (α * ν ^ 2 / ((1 + ν) ^ 2 * (α - ((1 + ν) ^ 2)⁻¹)) : ℝ)) ∧
-        Tendsto (fun k => (Fintype.card (d k) : ℂ)⁻¹ * (R k * R k * G k).trace)
+        Tendsto (fun k => (Fintype.card (d k) : ℂ)⁻¹ * ((designGram[d k, Y k ω] + lam • 1)⁻¹ *
+          (designGram[d k, Y k ω] + lam • 1)⁻¹ * designGram[d k, Y k ω]).trace)
           atTop (𝓝 (((1 + ν) ^ 2)⁻¹ / (α - ((1 + ν) ^ 2)⁻¹) : ℝ)) := by
   obtain ⟨N, rfl, hN, hNeq⟩ := exists_ridge_solution_eq hα hlam hν hνeq
   set a : ℕ → ℝ := fun k => (Fintype.card (n k) : ℝ) / Fintype.card (d k) with hadef
@@ -202,22 +205,23 @@ theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
   filter_upwards [ae_tendsto_empiricalFiniteMeasure_marchenkoPastur h1 h2 h4
     (le_max_right κ 0) (fun k q => (hmom k q).trans (by gcongr; exact le_max_left _ _)) hlaw
     (inv_pos.2 (Real.toNNReal_pos.2 hα)) hsum
-    (by rwa [NNReal.coe_inv, Real.coe_toNNReal α hα.le])] with ω hω Z G R
+    (by rwa [NNReal.coe_inv, Real.coe_toNNReal α hα.le])] with ω hω
+  choose G hG using fun k => (⟨_, rfl⟩ : ∃ G, G = designGram[d k, Y k ω])
+  simp only [← hG]
   set H : (k : ℕ) → Matrix (d k) (d k) ℂ := fun k =>
-    (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) • (Z k * (Z k)ᵀ) with hHdef
-  have hHh (k : ℕ) : (H k).IsHermitian :=
-    isHermitian_smul_mul_transpose_ofReal ((Fintype.card (n k) : ℝ)⁻¹) (Y k ω)
+    (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) • (of (fun i j => (Y k ω (i, j) : ℂ)) *
+      (of (fun i j => (Y k ω (i, j) : ℂ)))ᵀ) with hHdef
   have hHp (k : ℕ) : (H k).PosSemidef :=
     posSemidef_smul_mul_transpose_ofReal (by positivity) (Y k ω)
   have hGH : ∀ᶠ k in atTop, G k = a k • H k := by
     filter_upwards [hcard] with k hk
-    simp only [G, hHdef, hadef, Complex.coe_smul, smul_smul]
+    simp only [hG, hHdef, hadef, Complex.coe_smul, smul_smul]
     congr 1
     field_simp
   have ha0 (k : ℕ) : 0 ≤ a k := by positivity
   have hlim {F : ℝ → ℝ} (hF : Continuous F) {f : ℝ → ℝ → ℝ}
       (hf : ∀ b s, 0 ≤ b → 0 ≤ s → F (b * s / (b * s + lam)) = f b s) :=
-    tendsto_average_ridge (e := fun k => (hHh k).eigenvalues)
+    tendsto_average_ridge (e := fun k => (hHp k).isHermitian.eigenvalues)
       (fun k => (hHp k).eigenvalues_nonneg) hα hlam rfl hω ha ha0 hF hf
   constructor
   · have h := hlim (F := fun u => (1 - u) ^ 2) (by fun_prop)
@@ -228,7 +232,7 @@ theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
     refine (Complex.continuous_ofReal.tendsto _ |>.comp h).congr' ?_
     filter_upwards [hGH] with k hk
     have ht := (trace_ridge_eq_sum (hHp k) (ha0 k) hlam).1
-    simp only [Function.comp_apply, R, hk, ht, ← Finset.mul_sum]
+    simp only [Function.comp_apply, hk, ht, ← Finset.mul_sum]
     push_cast
     ring
   · have h := hlim (F := fun u => u * (1 - u) / lam) (by fun_prop)
@@ -238,7 +242,7 @@ theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
     refine (Complex.continuous_ofReal.tendsto _ |>.comp h).congr' ?_
     filter_upwards [hGH] with k hk
     have ht := (trace_ridge_eq_sum (hHp k) (ha0 k) hlam).2
-    simp only [Function.comp_apply, R, hk, ht]
+    simp only [Function.comp_apply, hk, ht]
     push_cast
     ring
 

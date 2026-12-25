@@ -53,7 +53,7 @@ def permuteInput (e : ι ≃ κ) (L : DenseLayer ι κ') : DenseLayer κ κ' whe
 Informal proof: expand the matrix-vector product and reindex the finite sum by `e`; bijectivity
 ensures that every old input coordinate occurs exactly once.  This is the standard change-of-index
 identity for a finite sum; see Mathlib's `Equiv.sum_comp` documentation at
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Algebra/BigOperators/Group/Finset/Basic.html>.
+`Mathlib.Algebra.BigOperators.Group.Finset.Basic`.
 -/
 theorem preactivation_permuteInput [Fintype ι] [Fintype κ] (e : ι ≃ κ)
     (L : DenseLayer ι κ') (x : ι → ℝ) :

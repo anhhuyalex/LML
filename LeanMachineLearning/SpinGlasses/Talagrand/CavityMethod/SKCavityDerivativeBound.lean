@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairHolder
@@ -33,14 +34,14 @@ namespace SpinGlasses
 the combination with the covariance kernel `β² ε ε' (q - R⁻)` is at most `2 β²` times the
 weighted sum of `|R - q|` over the three replica families. -/
 theorem abs_sk_cavity_angle_combination_le (N n : ℕ) (β q : ℝ)
+    (U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hU : ∀ a b, U a b = β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
+      (q - (N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ))))
+    (dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hdev : ∀ x y, dev x y = |(N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (y i : ℝ)) - q|)
     (τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) :
-    let U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-      β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
-        (q - (N + 1 : ℝ)⁻¹ *
-          ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))
-    let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
-      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (y i : ℝ)) - q|
     |2 * (∑ s : Fin n × Fin n with s.1 < s.2, U (τ (some (some s.1))) (τ (some (some s.2)))) -
         2 * (n : ℝ) * ∑ s : Fin n, U (τ (some (some s))) (τ (some none)) +
         (n : ℝ) * ((n : ℝ) + 1) * U (τ (some none)) (τ none)| ≤
@@ -48,20 +49,18 @@ theorem abs_sk_cavity_angle_combination_le (N n : ℕ) (β q : ℝ)
             dev (τ (some (some s.1))) (τ (some (some s.2)))) +
           (n : ℝ) * ∑ s : Fin n, dev (τ (some (some s))) (τ (some none)) +
           (n : ℝ) * ((n : ℝ) + 1) / 2 * dev (τ (some none)) (τ none)) := by
-  intro U dev
-  have hU : ∀ a b, U a b = -(β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
+  have hU' : ∀ a b, U a b = -(β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (b i : ℝ)) - q)) + β ^ 2 / (N + 1 : ℝ) := fun a b => by
-    rw [sk_cavity_kernel_full_eq]
-    simp only [U]
+    rw [hU, sk_cavity_kernel_full_eq]
     ring
   have h := abs_two_sum_lt_combination_le n U
     (fun a b => β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (b i : ℝ)) - q)) (β ^ 2 / (N + 1 : ℝ)) hU τ
+        fun i : Fin (N + 1) => (b i : ℝ)) - q)) (β ^ 2 / (N + 1 : ℝ)) hU' τ
   simp only [abs_sk_cavity_kernel_full, ← Finset.mul_sum] at h
   refine h.trans (le_of_eq ?_)
-  simp only [dev]
+  simp only [hdev]
   ring
 
 /-- **Pointwise bound for the angle derivative of the cavity path.**  For `s ∈ [0, π/2]` the angle
@@ -70,18 +69,15 @@ derivative integrand of Eq. (1.151) (kernel `U = β² ε ε' (q - R⁻)` with we
 the weighted sum of the deviations `|R - q|` over the replica pairs (the weights of
 `MeasureTheory.exists_replicaPair_weights`). -/
 theorem abs_sk_cavity_angle_derivative_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) (π / 2)) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-      β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
-        (q - (N + 1 : ℝ)⁻¹ *
-          ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))
-    let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
-      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (y i : ℝ)) - q|
+    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
+    (U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hU : ∀ a b, U a b = β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
+      (q - (N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ))))
+    (dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hdev : ∀ x y, dev x y = |(N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (y i : ℝ)) - q|)
+    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) (π / 2)) :
     |∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
           f (fun r => τ (some (some r))) *
@@ -89,7 +85,8 @@ theorem abs_sk_cavity_angle_derivative_le (N n : ℕ) (β q h : ℝ) (hq : q ∈
                 U (τ (some (some p.1))) (τ (some (some p.2)))) -
               2 * (n : ℝ) * ∑ r : Fin n, U (τ (some (some r))) (τ (some none)) +
               (n : ℝ) * ((n : ℝ) + 1) * U (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E s g' ω))
+        ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
+          Measure.count.tilted (skCavityPathEnergy N β q h s g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)| ≤
     2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β ^ 2) *
@@ -99,9 +96,8 @@ theorem abs_sk_cavity_angle_derivative_le (N n : ℕ) (β q h : ℝ) (hq : q ∈
                 dev (τ (some (some p.1))) (τ (some (some p.2)))) +
               (n : ℝ) * ∑ r : Fin n, dev (τ (some (some r))) (τ (some none)) +
               (n : ℝ) * ((n : ℝ) + 1) / 2 * dev (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted ((skEnergy% N β h) g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  intro B E Esk U dev
   let P₀ : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1
   let P : Measure ((Fin N → ℝ) × ℝ) :=
     (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
@@ -109,13 +105,9 @@ theorem abs_sk_cavity_angle_derivative_le (N n : ℕ) (β q h : ℝ) (hq : q ∈
     (∑ s : Fin n × Fin n with s.1 < s.2, dev (τ (some (some s.1))) (τ (some (some s.2)))) +
       (n : ℝ) * ∑ s : Fin n, dev (τ (some (some s))) (τ (some none)) +
       (n : ℝ) * ((n : ℝ) + 1) / 2 * dev (τ (some none)) (τ none)
-  have hEm : ∀ a : Fin (N + 1) → ℤˣ,
-      Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E s x.1 x.2 a) := fun a => by
-    dsimp [E, B]
-    fun_prop
   have hs' := Real.arccos_sqrt_cos_sq hs.1 hs.2
   have hWnn : ∀ τ, 0 ≤ Wsum τ := fun τ => by
-    simp only [Wsum, dev]
+    simp only [Wsum, hdev]
     positivity
   have hcard : (Fintype.card (Option (Option (Fin n))) : ℝ) = n + 2 := by
     simp only [Fintype.card_option, Fintype.card_fin]
@@ -126,11 +118,11 @@ theorem abs_sk_cavity_angle_derivative_le (N n : ℕ) (β q h : ℝ) (hq : q ∈
     (fun τ => mul_nonneg (abs_nonneg _) (hWnn τ)) (Real.cos s ^ 2)
     ⟨sq_nonneg _, by nlinarith [Real.cos_sq_le_one s]⟩
   simp only [hs', hcard] at key
-  refine le_trans (abs_integral_nested_gibbs_le P₀ P (E s) hEm
+  refine le_trans (abs_integral_nested_gibbs_le P₀ P _ (measurable_skCavityPathEnergy N β q h s)
     (H := fun τ => 2 * β ^ 2 * (|f fun s => τ (some (some s))| * Wsum τ)) ?_) ?_
   · intro τ
     rw [abs_mul]
-    have h1 := abs_sk_cavity_angle_combination_le N n β q τ
+    have h1 := abs_sk_cavity_angle_combination_le N n β q U hU dev hdev τ
     calc _ ≤ |f fun s => τ (some (some s))| * (2 * β ^ 2 * Wsum τ) :=
           mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
       _ = _ := by ring

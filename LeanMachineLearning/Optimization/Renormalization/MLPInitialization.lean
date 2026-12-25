@@ -43,32 +43,16 @@ def gaussianInit {m n : ℕ} : (S : MLPShape m n) → S.Hyperparams → Measure 
   | .hidden (k := k) tail, p =>
       (layerGaussianInit p.1 (Fin m) (Fin k)).prod (tail.gaussianInit p.2)
 
--- The law at a hidden constructor is the product of the first-layer Gaussian law with the tail
--- law.  The first factor is a probability measure by `isProbabilityMeasure_layerGaussianInit`,
--- so the product is a probability measure exactly when the tail law is one; that hypothesis is
--- supplied by the induction hypothesis in `isProbabilityMeasure_gaussianInit`.
-private lemma isProbabilityMeasure_gaussianInit_hidden {k n m : ℕ} (p₁ : InitHyperparams)
-    (tail : MLPShape k n) (p₂ : tail.Hyperparams)
-    (htail : IsProbabilityMeasure (tail.gaussianInit p₂)) :
-    IsProbabilityMeasure ((layerGaussianInit p₁ (Fin m) (Fin k)).prod (tail.gaussianInit p₂)) :=
-  inferInstance
-
-/-- Every full-network Gaussian initialization is a probability measure.
-
-Informal proof: induct on the architecture. The output case is
-`isProbabilityMeasure_layerGaussianInit`. At a hidden constructor, the first-layer law and the
-induction-hypothesis law for the tail are probability measures, and their product is again a
-probability measure. See Mathlib's product-measure API:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Constructions/Prod/Basic.html>. -/
-theorem isProbabilityMeasure_gaussianInit {m n : ℕ} (S : MLPShape m n)
+/-- Every full-network Gaussian initialization is a probability measure, by induction on the
+architecture: the law at a hidden constructor is the product of the law of the first layer with the
+law of the remaining layers. -/
+instance instIsProbabilityMeasureGaussianInit {m n : ℕ} (S : MLPShape m n)
     (p : S.Hyperparams) : IsProbabilityMeasure (S.gaussianInit p) := by
   induction S with
-  | output => exact isProbabilityMeasure_layerGaussianInit p _ _
-  | hidden tail ih => exact isProbabilityMeasure_gaussianInit_hidden p.1 tail p.2 (ih p.2)
-
-noncomputable instance instIsProbabilityMeasureGaussianInit {m n : ℕ} (S : MLPShape m n)
-    (p : S.Hyperparams) : IsProbabilityMeasure (S.gaussianInit p) :=
-  S.isProbabilityMeasure_gaussianInit p
+  | output => exact instIsProbabilityMeasureLayerGaussianInit p _ _
+  | hidden tail ih =>
+    have := ih p.2
+    exact inferInstanceAs (IsProbabilityMeasure ((layerGaussianInit p.1 _ _).prod _))
 
 /-- A single index type for every scalar weight and bias in every layer of a fixed MLP. -/
 def Coordinate {m n : ℕ} : MLPShape m n → Type
@@ -145,7 +129,7 @@ marginal to the first-layer law because the tail law is a probability measure, t
 `map_weight_layerGaussianInit`/`map_bias_layerGaussianInit` finish. If `c` is in the tail, use
 `Prod.snd`, `Measure.map_snd_prod`, the probability-measure instance for the first-layer law, and
 the induction hypothesis. This is the standard product-measure marginal argument documented at
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Constructions/Prod/Basic.html>. -/
+`Mathlib.MeasureTheory.Constructions.Prod.Basic`. -/
 private theorem map_coordinate_gaussianInit_hidden {m n k : ℕ} (tail : MLPShape k n)
     (ih : ∀ (p : tail.Hyperparams) (c : tail.Coordinate),
       Measure.map (tail.coordinate c) (tail.gaussianInit p) =
@@ -185,7 +169,7 @@ Informal proof: induct on the shape and on whether the coordinate belongs to the
 the tail. In the first case, project the first factor of the product and apply
 `map_weight_layerGaussianInit` or `map_bias_layerGaussianInit`; in the second case, project the
 tail factor and use the induction hypothesis. See Mathlib's product projection theorems:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Constructions/Prod/Basic.html>. -/
+`Mathlib.MeasureTheory.Constructions.Prod.Basic`. -/
 theorem map_coordinate_gaussianInit {m n : ℕ} (S : MLPShape m n)
     (p : S.Hyperparams) (c : S.Coordinate) :
     Measure.map (S.coordinate c) (S.gaussianInit p) =
@@ -255,7 +239,7 @@ becomes, under `MeasurableEquiv.sumPiEquivProdPi`, the pair of tuple maps indexe
 measures by `hf.map_fun_eq_pi_map` and `hg.map_fun_eq_pi_map`; projection marginals are normalized
 by `Measure.map_fst_prod` and `Measure.map_snd_prod`. This is the standard product-measure
 factorization characterization of independence; see Mathlib's independence API:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Independence/Basic.html>. -/
+`Mathlib.Probability.Independence.Basic`. -/
 private lemma iIndepFun_sum_prod_real {Ω Ω' ι κ : Type*} [MeasurableSpace Ω]
     [MeasurableSpace Ω'] [Finite ι] [Finite κ] (μ : Measure Ω) (ν : Measure Ω')
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (f : ι → Ω → ℝ) (g : κ → Ω' → ℝ)
@@ -316,7 +300,7 @@ sum of the first-layer scalar coordinate family and the tail scalar coordinate f
 factors of the product measure. Apply `iIndepFun_sum_prod_real` with
 `iIndepFun_layerCoordinate_layerGaussianInit` for the first layer and the induction hypothesis for
 the tail. See the product-measure factorization characterization of independence in Mathlib:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Independence/Basic.html>. -/
+`Mathlib.Probability.Independence.Basic`. -/
 private theorem iIndepFun_coordinate_gaussianInit_hidden {m n k : ℕ} (tail : MLPShape k n)
     (p : (MLPShape.hidden tail : MLPShape m n).Hyperparams)
     (ih : iIndepFun (fun c : tail.Coordinate => tail.coordinate c) (tail.gaussianInit p.2)) :
@@ -348,7 +332,7 @@ Informal proof: `iIndepFun_layerCoordinate_layerGaussianInit` gives joint indepe
 layer, and the induction hypothesis gives it in the tail. The two families are independent because
 the full law is their product; combining them along the sum index `S.Coordinate` proves the result.
 See Mathlib's independence API:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Independence/Basic.html>. -/
+`Mathlib.Probability.Independence.Basic`. -/
 theorem iIndepFun_coordinate_gaussianInit {m n : ℕ} (S : MLPShape m n)
     (p : S.Hyperparams) :
     iIndepFun (fun c : S.Coordinate => S.coordinate c) (S.gaussianInit p) := by

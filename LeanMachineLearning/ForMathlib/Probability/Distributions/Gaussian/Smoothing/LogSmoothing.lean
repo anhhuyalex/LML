@@ -42,6 +42,7 @@ nondecreasing, and its second derivative is nonpositive when `u` is concave (Tal
   `ProbabilityTheory.integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le`: integrability
   for `u ≤ 0`, or for `u` with bounded derivative.
 * `ProbabilityTheory.measurable_integral_mul_exp_comp_add_gaussianReal`,
+  `ProbabilityTheory.measurable_integral_exp_comp_add_gaussianReal`,
   `ProbabilityTheory.abs_integral_mul_exp_comp_add_div_le`: measurability and bounds for the
   ratios `A / Z`, `K / Z`; `ProbabilityTheory.norm_inv_smul_integral_exp_smul_comp_add_le` is the
   bound for observables valued in a normed space.
@@ -141,16 +142,22 @@ theorem measurable_integral_mul_exp_comp_add_gaussianReal {Ω : Type*} [Measurab
   exact (((hf.comp hshift).mul (hu.comp hshift).exp).stronglyMeasurable.integral_prod_right'
     (ν := gaussianReal 0 1)).measurable
 
+/-- Measurability in `ω` of `∫ e^{u (a ω + c ξ)}`. -/
+theorem measurable_integral_exp_comp_add_gaussianReal {Ω : Type*} [MeasurableSpace Ω]
+    (hu : Measurable u) {a : Ω → ℝ} (ha : Measurable a) (c : ℝ) :
+    Measurable fun ω => ∫ ξ, Real.exp (u (a ω + c * ξ)) ∂(gaussianReal 0 1) := by
+  simpa only [one_mul] using
+    measurable_integral_mul_exp_comp_add_gaussianReal hu (f := fun _ => 1) measurable_const ha c
+
 /-- Measurability in `ω` of the ratio `𝔼 [f e^{u}] / 𝔼 e^{u}` at `a ω + c ξ`. With
 `abs_integral_mul_exp_comp_add_div_le` this gives a bounded measurable function of `ω`. -/
 theorem measurable_integral_mul_exp_comp_add_div {Ω : Type*} [MeasurableSpace Ω]
     (hu : Measurable u) {f : ℝ → ℝ} (hf : Measurable f) {a : Ω → ℝ} (ha : Measurable a)
     (c : ℝ) : Measurable fun ω =>
       (∫ ξ, f (a ω + c * ξ) * Real.exp (u (a ω + c * ξ)) ∂(gaussianReal 0 1)) /
-        ∫ ξ, Real.exp (u (a ω + c * ξ)) ∂(gaussianReal 0 1) := by
-  refine (measurable_integral_mul_exp_comp_add_gaussianReal hu hf ha c).div ?_
-  simpa only [one_mul] using
-    measurable_integral_mul_exp_comp_add_gaussianReal hu (f := fun _ => 1) measurable_const ha c
+        ∫ ξ, Real.exp (u (a ω + c * ξ)) ∂(gaussianReal 0 1) :=
+  (measurable_integral_mul_exp_comp_add_gaussianReal hu hf ha c).div
+    (measurable_integral_exp_comp_add_gaussianReal hu ha c)
 
 /-- A bounded observable valued in a real normed space, averaged with the translated Boltzmann
 weight, belongs to every `Lᵖ` of the finite measure on the shifts. -/

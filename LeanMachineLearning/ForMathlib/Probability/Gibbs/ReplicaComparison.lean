@@ -74,16 +74,19 @@ theorem integrable_pi_tilted_and_integrable_integral_abs_iff_of_abs_sub_le [NeZe
     (hZ₀ : ∀ ω, Integrable (fun a => Real.exp (E₀ ω a)) μ)
     {C : ℝ} (hC : ∀ ω a, |E₁ ω a - E₀ ω a| ≤ C)
     {F : Ω → (ι → α) → ℝ} (hF : Measurable fun p : Ω × (ι → α) => F p.1 p.2) :
-    let M (E : Ω → α → ℝ) : Prop :=
-      (∀ᵐ ω ∂P, Integrable (F ω) (Measure.pi fun _ : ι => μ.tilted (E ω))) ∧
-      Integrable (fun ω => ∫ a, |F ω a| ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P
-    M E₀ ↔ M E₁ := by
-  intro M
+    ((∀ᵐ ω ∂P, Integrable (F ω) (Measure.pi fun _ : ι => μ.tilted (E₀ ω))) ∧
+        Integrable (fun ω => ∫ a, |F ω a| ∂(Measure.pi fun _ : ι => μ.tilted (E₀ ω))) P) ↔
+      (∀ᵐ ω ∂P, Integrable (F ω) (Measure.pi fun _ : ι => μ.tilted (E₁ ω))) ∧
+        Integrable (fun ω => ∫ a, |F ω a| ∂(Measure.pi fun _ : ι => μ.tilted (E₁ ω))) P := by
   have transfer {E E' : Ω → α → ℝ}
       (hE : Measurable fun p : Ω × α => E p.1 p.2)
       (hE' : Measurable fun p : Ω × α => E' p.1 p.2)
       (hZ : ∀ ω, Integrable (fun a => Real.exp (E ω a)) μ)
-      (hDiff : ∀ ω a, |E' ω a - E ω a| ≤ C) (h : M E) : M E' := by
+      (hDiff : ∀ ω a, |E' ω a - E ω a| ≤ C)
+      (h : (∀ᵐ ω ∂P, Integrable (F ω) (Measure.pi fun _ : ι => μ.tilted (E ω))) ∧
+        Integrable (fun ω => ∫ a, |F ω a| ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P) :
+      (∀ᵐ ω ∂P, Integrable (F ω) (Measure.pi fun _ : ι => μ.tilted (E' ω))) ∧
+        Integrable (fun ω => ∫ a, |F ω a| ∂(Measure.pi fun _ : ι => μ.tilted (E' ω))) P := by
     have hm (ω : Ω) : Measurable fun a => E' ω a - E ω a :=
       (hE'.sub hE).comp (measurable_const.prodMk measurable_id)
     have hsec : ∀ᵐ ω ∂P, Integrable (F ω) (Measure.pi fun _ : ι => μ.tilted (E' ω)) := by

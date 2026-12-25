@@ -243,7 +243,6 @@ linearization error).
   `NTK.norm_map_sub_le_integral_of_forwardGF` : displacement of a *block of coordinates* (or any
   continuous linear image) of a gradient flow is at most the integral of the speed of that block;
   the block speed under MSE flow is `(1/m) ‖J_block‖ ‖r‖`.
-* `integral_exp_neg_le` : Reusable bound `∫₀ᵀ exp(-c t) dt ≤ 1/c` for `c > 0`.
 * `NTK.displacement_integral_bound` : A `T`-independent displacement
   cap `(M * ‖r₀‖) / lambda_min` given a uniform-in-time Rayleigh bound on `[0, T]`.
 * `NTK.lazy_training_displacement_bound` : The continuous-induction

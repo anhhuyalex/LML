@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # Derivatives of integrals along random paths and in coordinates
@@ -42,10 +41,9 @@ theorem hasDerivAt_integral_comp_path {Ω V W : Type*} [MeasurableSpace Ω] {P :
     hc.comp_aestronglyMeasurable (hzm r)
   have hd : ∀ᵐ ω ∂P, ∀ r ∈ s, HasDerivAt (fun q => Φ (z q ω)) (Φ' (z r ω) (z' r ω)) r :=
     hz.mono fun ω h r hr => (hΦ (z r ω)).comp_hasDerivAt r (h r hr)
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+  refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt
     (F' := fun r ω => Φ' (z r ω) (z' r ω)) hs (.of_forall hm) hi
-    (aestronglyMeasurable_of_hasDerivAt_param (hd.mono fun ω h => h t (mem_of_mem_nhds hs)) hm)
-    (hgb.mono fun ω h r hr => ?_) (hg.const_mul C) hd).2
+    (hgb.mono fun ω h r hr => ?_) (hg.const_mul C) hd
   exact (Φ' (z r ω)).le_of_opNorm_le_of_le (hC _) (h r hr)
 
 /-- **Differentiation under the integral sign, in coordinates.** If the integrand has the derivative

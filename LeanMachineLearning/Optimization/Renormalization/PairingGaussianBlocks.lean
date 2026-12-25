@@ -40,7 +40,6 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
         P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) =
       ∏ B ∈ P₀.val.parts ∪ P.val.parts, if B ∈ P₀.val.parts ∧ B ∈ P.val.parts then s else 0 := by
-  classical
   let w (z : D → ℝ) : Finset L → ℝ := pairWeight fun a b => V a b ⬝ᵥ z
   have hw (z : D → ℝ) {a b : L} (hab : a ≠ b) : w z {a, b} = V a b ⬝ᵥ z :=
     pairWeight_pair (fun a b => V a b ⬝ᵥ z) (fun a b => by simp only [hVs a b]) hab

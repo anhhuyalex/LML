@@ -1603,6 +1603,7 @@ not differentiable at the endpoints. The system has $N+1$ spins.
         SpinGlasses.one_add_cavity_confinement_le,
         SpinGlasses.integrable_of_abs_le_cavity_disorder_pow,
         SpinGlasses.measurable_cavity_exponent,
+        SpinGlasses.exists_cavity_exponent_confinement,
         SpinGlasses.exists_integral_one_add_norm_pow_cavity_le,
         SpinGlasses.integrable_integral_pi_shcherbinaTirozziCavity,
         SpinGlasses.continuousOn_integral_integral_pi_shcherbinaTirozziCavity,
@@ -1627,6 +1628,9 @@ $r-\bar r\le R_{\mathrm{diff}}$ and $u(x)\ge-D(1+|x|)$, the conditional norm mom
 order $2k$ is integrable over the disorder for $k\le4(N+1)$ and
 $\nu_t(\|\sigma\|^{2k})\le(K(N+1))^k$ uniformly in $t\in[0,1]$.
 This estimate needs measurability and the two bounds on $u$.
+\item For $t\in[0,1]$ there are functions $B_0,c_0$ of the disorder with $B_0\ge0$, such that $1+B_0+c_0$ has finite
+moments of all orders, $-H_t(\sigma)\le B_0\|\sigma\|-\kappa\|\sigma\|^2$ for all $\sigma$, and
+$-H_t(\sigma)\ge-c_0$ for $\|\sigma\|\le1$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -1639,7 +1643,8 @@ the finiteness of the Gaussian moments.
 \[
 -H_t(\sigma)\le\Bigl(|h|\sum_i|g_{0,i}|+|y|\Bigr)\|\sigma\|-\kappa\|\sigma\|^2,
 \]
-and on the unit ball $-H_t$ is bounded below by minus a constant multiple of $\mathrm{size}$. Together with
+and on the unit ball $-H_t$ is bounded below by minus a constant multiple of $\mathrm{size}$. With (1) this is (5).
+Together with
 Lemma~\ref{lem:sg-tal:st-replica-second}(2) this gives (2), and then
 \[
 |\langle f\rangle_t|\le A\,\mathrm{size}^{d}
@@ -2893,10 +2898,10 @@ Let $E$ be a finite-dimensional real inner-product space with additive Haar
 measure $\mu_0$. Let $a_k,b,L$ be continuous linear functionals, with $k$
 in a finite index set, and let $c_k$ be real constants. For $\kappa>0$ set
 \[
-H(x)=\kappa\|x\|^2-\sum_k u(a_k(x)+c_k)-b(x).
+H(x)=\kappa\|x\|^2-\sum_k u_k(a_k(x)+c_k)-b(x).
 \]
-Suppose $u$ is bounded above and twice differentiable, with bounded first
-derivative and $|u''|\le D_2$. Under $d\mu=Z^{-1}e^{-H}d\mu_0$, for every $v\in E$,
+Suppose the functions $u_k$ are bounded above and twice differentiable, with bounded first
+derivatives and $|u_k''|\le D_2$. Under $d\mu=Z^{-1}e^{-H}d\mu_0$, for every $v\in E$,
 \[
 L(v)^2\le\operatorname{Var}_{\mu}(L)
 \Bigl(2\kappa\|v\|^2+D_2\sum_k a_k(v)^2\Bigr).
@@ -2907,12 +2912,12 @@ L(v)^2\le\operatorname{Var}_{\mu}(L)
   \uses{lem:sg-tal:st-tilted-variance-lower}
 \emph{Step 1 (Differentiate along $v$).} The first and second line derivatives are
 \begin{align*}
-S(x)&=2\kappa\langle x,v\rangle-\sum_k u'(a_k(x)+c_k)a_k(v)-b(v),\\
-D_vS(x)&=2\kappa\|v\|^2-\sum_k u''(a_k(x)+c_k)a_k(v)^2.
+S(x)&=2\kappa\langle x,v\rangle-\sum_k u_k'(a_k(x)+c_k)a_k(v)-b(v),\\
+D_vS(x)&=2\kappa\|v\|^2-\sum_k u_k''(a_k(x)+c_k)a_k(v)^2.
 \end{align*}
-The upper bound on $u$ and quadratic confinement give a finite normalizer
-and finite polynomial moments. The bound on $u'$ puts $S$ in $L^2(\mu)$.
-The bound on $u''$ makes $D_vS$ integrable.
+The upper bounds on the $u_k$ and quadratic confinement give a finite normalizer
+and finite polynomial moments. The bounds on $u_k'$ put $S$ in $L^2(\mu)$.
+The bounds on $u_k''$ make $D_vS$ integrable.
 
 \emph{Step 2 (Use integration by parts twice).} First use the variance
 inequality for $g=L$, whose line derivative is constant. Then use the
@@ -2928,6 +2933,7 @@ Formalized in \texttt{AffineTiltedVariance}.
 \begin{lemma}[The physical overlap gap]
 \label{lem:sg-tal:st-physical-overlap-gap}
   \lean{MeasureTheory.inv_integral_le_integral_inv,
+        MeasureTheory.inv_add_integral_le_integral_inv_add,
         MeasureTheory.integral_integral_sq_sub_integral_sq_eq_integral_variance,
         SpinGlasses.inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs,
         SpinGlasses.inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub}

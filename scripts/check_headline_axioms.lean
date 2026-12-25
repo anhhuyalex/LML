@@ -12,9 +12,13 @@ every listed theorem that uses it, with a chain of declarations that leads to it
 
 Since Lean 4.38 `Lean.collectAxioms` walks the whole dependency closure at every call. Here the
 closure of all listed theorems is walked once, with one set of visited declarations, so the cost
-hardly grows with the length of the list. The private data of all modules is loaded, because with
+hardly grows with the length of the list. The private data of the modules is loaded, because with
 the module system the proofs of imported theorems are stored there. A theorem whose proof is not
 loaded appears as an axiom, so it is reported and not passed over.
+
+Private data is loaded only for the modules that declare a listed name and for what they import.
+For the whole library the number of mapped files exceeds the usual limit of a Linux process
+(`vm.max_map_count = 65530`).
 -/
 import Lean
 
@@ -125,6 +129,19 @@ def readNames (path : System.FilePath) : IO (Array Name) := do
     let name := (line.takeWhile (· != '#')).trimAscii.toString
     if name.isEmpty then none else some name.toName
 
+/-- The modules that declare one of `names`, found among the public declarations of `rootModule`.
+The result is copied, because the memory of the environment is released. -/
+unsafe def declaringModules (rootModule : Name) (names : Array Name) : IO (Array Name) := do
+  let env ← importModules #[{ module := rootModule }] {} (level := .exported)
+  let mut modules : Array String := #[]
+  for name in names do
+    if let some idx := env.getModuleIdxFor? name then
+      if let some module := env.header.moduleNames[idx.toNat]? then
+        let module := String.ofList module.toString.toList
+        unless modules.contains module do modules := modules.push module
+  env.freeRegions
+  return modules.map String.toName
+
 unsafe def main (args : List String) : IO UInt32 := do
   let [rootModule, namesFile] := args
     | IO.eprintln "usage: check_headline_axioms.lean ROOT_MODULE NAMES_FILE"; return 2
@@ -133,7 +150,8 @@ unsafe def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"::error::{namesFile} lists no theorem"; return 2
   initSearchPath (← findSysroot)
   let start ← IO.monoMsNow
-  let env ← importModules #[{ module := rootModule.toName }] {} (level := .private)
+  let modules ← declaringModules rootModule.toName names
+  let env ← importModules (modules.map fun module => { module }) {} (level := .private)
   let imported ← IO.monoMsNow
   let find? := env.find? (skipRealize := true)
   unless selfTestPasses find? do

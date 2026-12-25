@@ -103,7 +103,7 @@ private lemma exists_twoBlock_of_mem_fourTwoPartitions
     rw [Finset.supIndep_iff_pairwiseDisjoint] at hsi
     exact hsi (hPparts ▸ hBmem) (hPparts ▸ hCmem) hBC
   have hunion : B ∪ C = Finset.univ := by
-    rw [← P.sup_parts, hPparts, Finset.sup_insert, Finset.sup_singleton, id_eq, id_eq]
+    simp [← P.sup_parts, hPparts]
   have hCeq : C = Finset.univ \ B := by
     ext x
     simp only [Finset.mem_sdiff, Finset.mem_univ, true_and]

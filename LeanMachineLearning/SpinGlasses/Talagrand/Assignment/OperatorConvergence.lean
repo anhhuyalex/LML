@@ -110,17 +110,18 @@ constants `K₁, L₁, L₂` and `β₀ > 0` such that for every `β ∈ (0, β�
 2. if `ρ N = A(μ'_N)` for all large `N`, with any constants in (7.82), then `Δ(ν'_N, ρ N) → 0`. -/
 theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_muPrime {α : ℝ} (hα : 0 < α) :
     ∃ K₁ L₁ L₂ : ℝ, 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧ ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
-      let μ' (N : ℕ) : Measure ℝ := muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
-      let ν' (N : ℕ) : Measure ℝ := nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
       (∀ᶠ N : ℕ in atTop, ∃ ρ : Measure ℝ, IsProbabilityMeasure ρ ∧ ρ (Ici (0 : ℝ)) = 1 ∧
-        IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ (μ' N) ρ ∧
+        IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂
+          muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] ρ ∧
         ∀ (K L L' : ℝ) (ρ₂ : Measure ℝ), IsProbabilityMeasure ρ₂ →
-          IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L' (μ' N) ρ₂ → ρ₂ = ρ) ∧
+          IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L'
+            muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] ρ₂ → ρ₂ = ρ) ∧
       ∀ (K L L' : ℝ) (ρ : ℕ → Measure ℝ),
         (∀ᶠ N : ℕ in atTop,
-          IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L' (μ' N) (ρ N)) →
+          IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L'
+            muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] (ρ N)) →
         Tendsto (fun N : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-          (ν' N) (ρ N)) atTop (𝓝 0) := by
+          nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] (ρ N)) atTop (𝓝 0) := by
   have hα₀ : 0 < min α 1 := lt_min hα one_pos
   have hα₀_mean := min_one_div_four_lt_div_one_add hα
   obtain ⟨_, _, _, -, -, -, β₁, hβ₁, hfix⟩ := existsUnique_assignment_fixedPoint_and_tendsto hα
@@ -128,29 +129,29 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_muPrime {α : ℝ} (hα :
     exists_isRowRatioLimitLaw α (min α 1) (1 + α) hα hα₀ le_rfl
   refine ⟨K₁, L₁, L₂, hK₁, hL₁, hL₂, min β₁ (min α 1 / 160), lt_min hβ₁ (by positivity),
     fun β ⟨hβ0, hβ⟩ => ?_⟩
-  intro μ' ν'
+  let μ' (N : ℕ) : Measure ℝ := muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
+  let ν' (N : ℕ) : Measure ℝ := nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
   have hβ160 : β ≤ min α 1 / 160 := hβ.trans (min_le_right _ _)
   obtain ⟨μ, ν, hμp, hμs, hμm, hνp, -, -, hν, -, -, hμ'_lim, hν'_lim, -, -⟩ :=
     hfix β ⟨hβ0, hβ.trans (min_le_left _ _)⟩
-  have hμ' (N : ℕ) : IsProbabilityMeasure (μ' N) ∧
-      μ' N (Icc (0 : ℝ) 1) = 1 := isProbabilityMeasure_and_support_muPrime hβ0 N
-  have hμ'p (N : ℕ) : IsProbabilityMeasure (μ' N) := (hμ' N).1
+  have hμ'p (N : ℕ) : IsProbabilityMeasure (μ' N) := inferInstance
+  have hμ's (N : ℕ) : μ' N (Icc (0 : ℝ) 1) = 1 := muPrime_Icc (by positivity)
   have hmean : ∀ᶠ N : ℕ in atTop, min α 1 / 4 ≤ ∫ x, x ∂μ' N := by
     have h := tendsto_integral_of_tendsto_transportCost_edist_sq hμ'_lim
       (g := fun x : ℝ => x) LipschitzWith.id
-      (fun N => integrable_id_of_measure_Icc (hμ' N).2) (integrable_id_of_measure_Icc hμs)
+      (fun N => integrable_id_of_measure_Icc (hμ's N)) (integrable_id_of_measure_Icc hμs)
     rw [hμm] at h
     exact h.eventually (Ici_mem_nhds hα₀_mean)
   constructor
   · filter_upwards [hmean] with N hN
-    obtain ⟨ρ, hρp, hρs, -, hρ⟩ := (hA hβ0 hβ160).1 (hμ' N).2 hN
+    obtain ⟨ρ, hρp, hρs, -, hρ⟩ := (hA hβ0 hβ160).1 (hμ's N) hN
     exact ⟨ρ, hρp, hρs, hρ, fun K L L' ρ₂ hρ₂p hρ₂ =>
-      hρ₂.eq hα le_rfl hβ0 (hμ' N).2 hN hρ⟩
+      hρ₂.eq hα le_rfl hβ0 (hμ's N) hN hρ⟩
   · intro K L L' ρ hρ
     exact tendsto_transportCost_edist_sq_of_tendsto_of_tendsto
       (Eventually.of_forall fun _ => inferInstance) hν'_lim
       (tendsto_transportCost_of_isRowRatioLimitLaw hα le_rfl hβ0 hμs
-        (hμm ▸ hα₀_mean.le) hν (Eventually.of_forall hμ') hρ hμ'_lim)
+        (hμm ▸ hα₀_mean.le) hν (Eventually.of_forall fun N => ⟨hμ'p N, hμ's N⟩) hρ hμ'_lim)
 
 /-- **Talagrand, Proposition 7.6.6: `Δ(μ'_N, B(ν'_N)) → 0` (7.89).** For every `α > 0` there is
 `β₀ > 0` such that for every `β ∈ (0, β₀]`:
@@ -160,27 +161,29 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_muPrime {α : ℝ} (hα :
 2. if `σ N = B(ν'_N)` for all large `N`, then `Δ(μ'_N, σ N) → 0`. -/
 theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_nuPrime {α : ℝ} (hα : 0 < α) :
     ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
-      let μ' (N : ℕ) : Measure ℝ := muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
-      let ν' (N : ℕ) : Measure ℝ := nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
       (∀ᶠ N : ℕ in atTop, ∃ σ : Measure ℝ, IsProbabilityMeasure σ ∧ σ (Icc (0 : ℝ) 1) = 1 ∧
-        IsColumnRatioLimitLaw β (ν' N) σ ∧
+        IsColumnRatioLimitLaw β nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] σ ∧
         ∀ σ₂ : Measure ℝ, IsProbabilityMeasure σ₂ →
-          IsColumnRatioLimitLaw β (ν' N) σ₂ → σ₂ = σ) ∧
+          IsColumnRatioLimitLaw β nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] σ₂ → σ₂ = σ) ∧
       ∀ σ : ℕ → Measure ℝ,
-        (∀ᶠ N : ℕ in atTop, IsColumnRatioLimitLaw β (ν' N) (σ N)) →
+        (∀ᶠ N : ℕ in atTop, IsColumnRatioLimitLaw β
+          nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] (σ N)) →
         Tendsto (fun N : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-          (μ' N) (σ N)) atTop (𝓝 0) := by
+          muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] (σ N)) atTop (𝓝 0) := by
   obtain ⟨_, _, _, -, -, -, β₁, hβ₁, hfix⟩ := existsUnique_assignment_fixedPoint_and_tendsto hα
   refine ⟨min β₁ (α / 80), lt_min hβ₁ (by positivity),
     fun β ⟨hβ0, hβ⟩ => ?_⟩
-  intro μ' ν'
+  let μ' (N : ℕ) : Measure ℝ := muPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
+  let ν' (N : ℕ) : Measure ℝ := nuPrime[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
   have hβ80 : β ≤ α / 80 := hβ.trans (min_le_right _ _)
   obtain ⟨μ, ν, hμp, -, -, hνp, hνs, hν2, -, hμ, -, hμ'_lim, hν'_lim, -, -⟩ :=
     hfix β ⟨hβ0, hβ.trans (min_le_left _ _)⟩
   constructor
   · filter_upwards [eventually_natFloor_mul_one_add_sizes hα hβ0] with N ⟨hγ, _, _, _, hgap, _⟩
-    obtain ⟨hν'p, hν's, hν'4⟩ :=
-      isProbabilityMeasure_and_moment_nuPrime hα hβ0 hβ80 hγ (by linarith)
+    have hν'p : IsProbabilityMeasure (ν' N) := inferInstance
+    have hν's : ν' N (Ici (0 : ℝ)) = 1 := nuPrime_Ici (by linarith)
+    have hν'4 : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν' N ≤ _ :=
+      lintegral_enorm_pow_four_nuPrime_natCast_le hα hβ0 hβ80 hγ (by linarith)
     have hν'2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν' N ≠ ⊤ :=
       (lintegral_rpow_lt_top_of_exponent_le zero_le_two (by norm_num)
         (hν'4.trans_lt ENNReal.ofReal_lt_top)).ne

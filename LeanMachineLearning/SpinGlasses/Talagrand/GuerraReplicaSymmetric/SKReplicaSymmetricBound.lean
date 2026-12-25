@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecou
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 import Mathlib.Algebra.BigOperators.Sym
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -35,6 +36,8 @@ the replica-symmetric bound, which is assembled in `SKGuerraBound.lean`.
 * `SpinGlasses.sk_smart_path_half_covariance_difference_eq`: Eq. (1.64).
 * `SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference`: the derivative
   along the trigonometric path when the covariance difference is a completed square.
+* `SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_random_field`: the same derivative for a
+  random external field, in terms of the expected squared overlap of two replicas.
 * `SpinGlasses.le_endpoint_of_trig_square_deriv`, `SpinGlasses.ge_endpoint_of_trig_square_deriv`:
   the calculus endpoint estimates.
 
@@ -88,8 +91,49 @@ theorem smart_path_half_covariance_difference_eq [Nonempty ι] (β q : ℝ)
   ring
 
 /-- The normalized derivative along a trigonometric Gaussian interpolation when the covariance
-difference has the completed-square form of Guerra's smart path.  This reuses the general
-Gaussian interpolation theorem; it is independent of the SK realization of the two fields. -/
+difference has the completed-square form of Guerra's smart path, for an external field `B η` with
+integrable values, independent of the two interpolated fields.  This reuses the general Gaussian
+interpolation theorem; it is independent of the SK realization of the two fields. -/
+theorem hasDerivAt_normalized_integral_log_sum_exp_trig_of_covariance_difference
+    {α Ω Ω₀ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {mΩ₀ : MeasurableSpace Ω₀}
+    {P₀ : Measure Ω₀} [IsProbabilityMeasure P₀] {X Y : α → Ω → ℝ}
+    {N : ℕ} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
+    (β q t : ℝ) (r : α → α → ℝ)
+    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
+    (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0)
+    (hCov : ∀ a b, (N : ℝ)⁻¹ *
+      ((∫ ω, X a ω * X b ω ∂P - ∫ ω, Y a ω * Y b ω ∂P) / 2) =
+        β ^ 2 / 4 * ((r a b - q) ^ 2 - q ^ 2 - (N : ℝ)⁻¹))
+    (hdiag : ∀ a, r a a = 1) {B : Ω₀ → α → ℝ} (hB : ∀ a, Integrable (fun η => B η a) P₀) :
+    HasDerivAt (fun s => (N : ℝ)⁻¹ *
+      ∫ η, ∫ ω, Real.log (∑ a, Real.exp (Real.cos s * X a ω +
+        Real.sin s * Y a ω + B η a)) ∂P ∂P₀)
+      (β ^ 2 / 2 * Real.sin t * Real.cos t *
+        ∫ η, ∫ ω, ∫ p : α × α, ((r p.1 p.2 - q) ^ 2 - (1 - q) ^ 2)
+          ∂((Measure.count.tilted fun a => Real.cos t * X a ω +
+            Real.sin t * Y a ω + B η a).prod
+            (Measure.count.tilted fun a => Real.cos t * X a ω +
+              Real.sin t * Y a ω + B η a)) ∂P ∂P₀) t := by
+  have hderiv := hasDerivAt_integral_conditional_log_sum_exp_trig P₀ hXY hX hY h0 B hB t
+  have hkernel (a b : α) :
+      (N : ℝ)⁻¹ *
+          ((∫ ω, Y a ω * Y a ω ∂P - ∫ ω, X a ω * X a ω ∂P) -
+            (∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P)) =
+        β ^ 2 / 2 * ((r a b - q) ^ 2 - (1 - q) ^ 2) := by
+    have hdiag_cov := hCov a a
+    rw [hdiag a] at hdiag_cov
+    linarith only [hdiag_cov, hCov a b]
+  refine (hderiv.const_mul (N : ℝ)⁻¹).congr_deriv ?_
+  simp only [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun η => integral_congr_ae (ae_of_all _ fun ω =>
+    integral_congr_ae (ae_of_all _ fun p => ?_)))
+  linear_combination (Real.sin t * Real.cos t) * hkernel p.1 p.2
+
+/-- The normalized derivative along a trigonometric Gaussian interpolation when the covariance
+difference has the completed-square form of Guerra's smart path, for a deterministic external
+field.  It is the case of a one-point probability space in
+`hasDerivAt_normalized_integral_log_sum_exp_trig_of_covariance_difference`. -/
 theorem hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference
     {α Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : α → Ω → ℝ}
     {N : ℕ} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
@@ -110,19 +154,55 @@ theorem hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference
             Real.sin t * Y a ω + h a).prod
             (Measure.count.tilted fun a => Real.cos t * X a ω +
               Real.sin t * Y a ω + h a)) ∂P) t := by
-  have hderiv := hasDerivAt_integral_log_sum_exp_trig hXY hX hY h0 h t
-  have hkernel (a b : α) :
-      (N : ℝ)⁻¹ *
-          ((∫ ω, Y a ω * Y a ω ∂P - ∫ ω, X a ω * X a ω ∂P) -
-            (∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P)) =
-        β ^ 2 / 2 * ((r a b - q) ^ 2 - (1 - q) ^ 2) := by
-    have hdiag_cov := hCov a a
-    rw [hdiag a] at hdiag_cov
-    nlinarith [hdiag_cov, hCov a b]
-  refine (hderiv.const_mul (N : ℝ)⁻¹).congr_deriv ?_
-  simp only [← integral_const_mul]
-  refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun p => ?_))
-  linear_combination (Real.sin t * Real.cos t) * hkernel p.1 p.2
+  simpa only [integral_dirac] using
+    hasDerivAt_normalized_integral_log_sum_exp_trig_of_covariance_difference
+      (P₀ := Measure.dirac ()) β q t r hXY hX hY h0 hCov hdiag (B := fun _ => h)
+      fun _ => integrable_const _
+
+/-- **The normalized derivative along the smart path, with a random external field and two
+replicas.**  This is `hasDerivAt_normalized_integral_log_sum_exp_trig_of_covariance_difference`
+with the average over the field and over the two interpolated fields written as one integral, and
+with the remainder written as the expected Gibbs average of `(r(σ¹, σ²) - q)²` over two
+replicas. -/
+theorem hasDerivAt_normalized_log_sum_exp_trig_random_field
+    {α Ω Ω₀ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {mΩ₀ : MeasurableSpace Ω₀}
+    {P₀ : Measure Ω₀} [IsProbabilityMeasure P₀] {X Y : α → Ω → ℝ}
+    {N : ℕ} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
+    (β q t : ℝ) (r : α → α → ℝ)
+    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
+    (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0)
+    (hCov : ∀ a b, (N : ℝ)⁻¹ *
+      ((∫ ω, X a ω * X b ω ∂P - ∫ ω, Y a ω * Y b ω ∂P) / 2) =
+        β ^ 2 / 4 * ((r a b - q) ^ 2 - q ^ 2 - (N : ℝ)⁻¹))
+    (hdiag : ∀ a, r a a = 1) {B : Ω₀ → α → ℝ} (hB : ∀ a, Integrable (fun η => B η a) P₀) :
+    HasDerivAt (fun s => (N : ℝ)⁻¹ *
+      ∫ ω, Real.log (∑ a, Real.exp (Real.cos s * X a ω.2 +
+        Real.sin s * Y a ω.2 + B ω.1 a)) ∂(P₀.prod P))
+      (β ^ 2 / 2 * Real.sin t * Real.cos t *
+        ((∫ ω, ∫ σ : Fin 2 → α, (r (σ 0) (σ 1) - q) ^ 2
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a => Real.cos t * X a ω.2 +
+            Real.sin t * Y a ω.2 + B ω.1 a) ∂(P₀.prod P)) - (1 - q) ^ 2)) t := by
+  have := hXY.isProbabilityMeasure
+  have hE (s : ℝ) (a : α) : Integrable (fun ω : Ω₀ × Ω => Real.cos s * X a ω.2 +
+      Real.sin s * Y a ω.2 + B ω.1 a) (P₀.prod P) :=
+    (((hXY.eval (Sum.inl a)).integrable.comp_snd P₀).const_mul _).add
+      (((hXY.eval (Sum.inr a)).integrable.comp_snd P₀).const_mul _) |>.add ((hB a).comp_fst P)
+  have hQ := integrable_integral_pi_count_tilted_det (R := Fin 2) (P := P₀.prod P)
+    (g := fun a ω => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2 + B ω.1 a)
+    (fun a => (hE t a).aemeasurable) fun σ => (r (σ 0) (σ 1) - q) ^ 2
+  rw [show (fun s => (N : ℝ)⁻¹ * ∫ ω, Real.log (∑ a, Real.exp (Real.cos s * X a ω.2 +
+      Real.sin s * Y a ω.2 + B ω.1 a)) ∂(P₀.prod P)) = _ from
+    funext fun s => congrArg _ (integral_prod _ (integrable_log_sum_exp (hE s)))]
+  refine (hasDerivAt_normalized_integral_log_sum_exp_trig_of_covariance_difference β q t r hXY hX
+    hY h0 hCov hdiag hB).congr_deriv (congrArg _ ?_)
+  rw [← integral_sub_const_of_isProbabilityMeasure _ _ _ hQ]
+  refine (integral_congr_ae (ae_of_all _ fun η => integral_congr_ae
+    (ae_of_all _ fun ω => ?_))).trans
+      (integral_prod _ (hQ.sub (integrable_const ((1 - q) ^ 2)))).symm
+  simp only [Pi.sub_apply]
+  rw [integral_sub_const_of_isProbabilityMeasure _ _ _ Integrable.of_finite,
+    integral_pi_fin_two _ (fun x y => (r x y - q) ^ 2), integral_prod _ Integrable.of_finite]
 
 /-- A calculus form of Guerra's endpoint estimate.  A derivative with a nonnegative square
 remainder along the trigonometric path yields the usual replica-symmetric endpoint correction. -/

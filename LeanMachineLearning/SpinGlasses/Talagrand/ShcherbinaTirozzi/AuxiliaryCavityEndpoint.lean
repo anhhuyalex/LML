@@ -60,15 +60,11 @@ theorem hasDerivWithinAt_zero_shcherbinaTirozziAuxCavityMarked
   obtain ⟨W, X, Y, B, -, ⟨hB, hW, hWd, hQb⟩, ⟨hOrth, hScaled, hXm, hXb⟩, hsplit⟩ :=
     exists_shcherbinaTirozziAuxCavity_split_path n D (M := M) (h := h) hκ r hrr ht₀ ht₁ hu₀
       hud huD hq hδ hA hA₁
+  obtain ⟨_, _, hB₀, hmom, hEm, hE_le, hE_low⟩ :=
+    exists_cavity_exponent_confinement (N := N) (M := M) (κ := κ) (h := h) r hrr ht₀ ht₁ hu hu₀ hDu
   have hEndpoint :=
     hasDerivWithinAt_zero_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div
-      (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
-      (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) ((abs_nonneg _).trans (hDu 0)))
-      (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
-      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ (fun _ => hu₀) d.2.1
-        d.2.2 σ)
-      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁
-        (fun _ => hu) (fun _ => hDu) d.2.1 d.2.2 hσ)
+      (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ hB₀ hmom hEm hE_le hE_low
       X Y hXm hXb hOrth (Real.sqrt (A * (ρ - q)))
       (W := W) (fun x => (hW x).1) (fun x => (hW x).2) (fun j hj => hWd j (by omega)) hB
       (fun j hj => hQb j (by omega)) d hd hf hfb ((hWd (n + 2) (by omega)).continuous)
@@ -108,7 +104,6 @@ theorem hasDerivAt_deriv_shcherbinaTirozziAuxCavityMarked
   have hu : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hud 0 (by omega)
   have hDu (x : ℝ) : |deriv u x| ≤ D := by
     simpa only [iteratedDeriv_one] using huD 1 le_rfl (by omega) x
-  have hD₀ : 0 ≤ D := (abs_nonneg _).trans (hDu 0)
   let A := (1 + v₀) / 2
   have hA : 0 < A := by dsimp only [A]; linarith [hv₀.1]
   have hAv : v₀ < A := by dsimp only [A]; linarith [hv₀.2]
@@ -121,26 +116,16 @@ theorem hasDerivAt_deriv_shcherbinaTirozziAuxCavityMarked
       hud huD hq hδ hA hA₁
   have hlocal := Filter.eventuallyEq_of_mem (Ioo_mem_nhds hv₀.1 hAv) fun v hv =>
     hsplit hf hfb d (fun i => (hd i).trans (by omega)) v (Ioo_subset_Icc_self hv)
+  obtain ⟨_, _, hB₀, hmom, hEm, hE_le, hE_low⟩ :=
+    exists_cavity_exponent_confinement (N := N) (M := M) (κ := κ) (h := h) r hrr ht₀ ht₁ hu hu₀ hDu
   have hFirst :=
     hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div_sum
-      (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
-      (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) hD₀)
-      (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
-      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ (fun _ => hu₀) d.2.1
-        d.2.2 σ)
-      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁
-        (fun _ => hu) (fun _ => hDu) d.2.1 d.2.2 hσ)
+      (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ hB₀ hmom hEm hE_le hE_low
       _ _ hXm hXb hOrth (Real.sqrt (A * (ρ - q))) (fun x => (hW x).1) (fun x => (hW x).2)
       (fun j hj => hWd j (by omega)) hB (fun j hj => hQb j (by omega)) d hd hf hfb hw₀
   have hSecond :=
     hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div
-      (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
-      (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) hD₀)
-      (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
-      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ (fun _ => hu₀) d.2.1
-        d.2.2 σ)
-      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁
-        (fun _ => hu) (fun _ => hDu) d.2.1 d.2.2 hσ)
+      (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ hB₀ hmom hEm hE_le hE_low
       _ _ hXm hXb hOrth (Real.sqrt (A * (ρ - q))) (fun x => (hW x).1) (fun x => (hW x).2)
       hWd hB hQb d hd hf hfb hw₀
   exact differentiableAt_and_differentiableAt_deriv_of_eventuallyEq_comp_mul_left hlocal

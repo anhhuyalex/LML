@@ -46,10 +46,8 @@ theorem skCavityPathMean_one (N n : ℕ) (β q h : ℝ) (f : (Fin n → Fin (N +
             (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
             h * ∑ i : Fin (N + 1), (a i : ℝ))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  have := integral_sk_cavity_path_zero N n β q h f
-  simp only [skCavityPathMean] at this ⊢
-  rw [Real.sqrt_one, Real.arccos_one]
-  exact this
+  rw [skCavityPathMean_eq, Real.sqrt_one, Real.arccos_one]
+  exact integral_sk_cavity_path_zero N n β q h f
 
 /-- The cavity-path average of a nonnegative observable is nonnegative. -/
 theorem skCavityPathMean_nonneg (N n : ℕ) (β q h u : ℝ)

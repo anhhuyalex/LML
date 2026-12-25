@@ -223,11 +223,12 @@ theorem gd_strongly_convex_ref_step {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β)
   rw [← hp] at h1 h2
   have e1 : w - η • p - w = -(η • p) := by abel
   have e2 : w - η • p - z = (w - z) - η • p := by abel
-  rw [e1, inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq, norm_neg,
-    norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at h1
+  rw [e1, inner_neg_right, real_inner_smul_right] at h1
+  rw [real_inner_self_eq_norm_sq, norm_neg, norm_smul] at h1
+  rw [mul_pow, Real.norm_eq_abs, sq_abs] at h1
   rw [← neg_sub w z, inner_neg_right, norm_neg] at h2
-  rw [e2, norm_sub_sq_real, real_inner_smul_right, real_inner_comm, norm_smul, mul_pow,
-    Real.norm_eq_abs, sq_abs]
+  rw [e2, norm_sub_sq_real, real_inner_smul_right, real_inner_comm]
+  rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
   have hρ : (β - mu) / (β + mu) = 1 - η * mu := by rw [hη]; field_simp; ring
   rw [hρ]
   have h3 := mul_le_mul_of_nonneg_left h2 (mul_nonneg (div_pos two_pos hs).le hmu)

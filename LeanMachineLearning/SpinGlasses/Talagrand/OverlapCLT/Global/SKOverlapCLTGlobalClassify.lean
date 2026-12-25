@@ -108,27 +108,23 @@ theorem sk_overlap_blocks_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifor
       (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
       ∀ (ν : ℕ → ℝ), (∀ j, ν j = ∫ g, (((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i) - q) ^ j
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
-      ∀ qh α A2 B2 : ℝ, qh = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
-      α = qh - 2 * q + 1 → A2 = α / (1 - β ^ 2 * α) / (N + 1 : ℝ) →
-      B2 = (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
-        (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ) →
+      ∀ qhat : ℝ, qhat = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
       |(∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, ((N + 1 : ℝ)⁻¹ * ∑ i, (ρ x i : ℝ) * (ρ y i : ℝ) - q) *
           ∏ u, ((N + 1 : ℝ)⁻¹ * ∑ i, (ρ (ca u) i : ℝ) * (ρ (da u) i : ℝ) - q)
           ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-        (ν (Fintype.card V + 1) + ((t x + t y) * B2 + s x y * A2) * ν (Fintype.card V - 1))| ≤
+        (ν (Fintype.card V + 1) + ((t x + t y) * (skSingleLimitVariance β q qhat / (N + 1 : ℝ)) +
+          s x y * (skPairLimitVariance β q qhat / (N + 1 : ℝ))) * ν (Fintype.card V - 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform hΘ x (Fintype.card V - 1)
   obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform hΘ y (Fintype.card V - 1)
   obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_pair_square_moment_uniform hΘ hxy (Fintype.card V - 1)
   obtain ⟨C₄, hC₄0, hC₄⟩ := sk_T_pair_two_singles_moment_uniform hΘ hxy (Fintype.card V - 2)
   refine ⟨C₁ + C₂ + C₃ + C₄, by positivity, fun β h q hx N t s ht1 ht0 hs1 hs0 E hE bmean hb ν hν
-    qh α A2 B2 hqh hα hA hB => ?_⟩
+    qhat hqhat => ?_⟩
   have hexact := sk_overlap_blocks_exact ca da hinj hxy t ht1 ht0 s hs1 hs0 N β h q hE hb
     (fun _ => rfl) (fun _ _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
-  obtain rfl := funext fun g => funext (hb g)
   obtain rfl := funext hν
-  subst hE hB hA hα hqh
   simp only [integral_const_mul, integral_const, probReal_univ, one_smul] at hexact
   have hD {C : ℝ} {l : ℕ} (hC : 0 < C) (hl : Fintype.card V + 2 ≤ l) :
       C / ((N : ℝ) + 1) ^ ((l : ℝ) / 2) ≤
@@ -149,9 +145,10 @@ theorem sk_overlap_blocks_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifor
   have key := abs_sum_mul_le_div univ ![t x, t y, s x y, t x * t y - s x y] ![_, _, _, _]
     ![C₁, C₂, C₃, C₄] fun i _ => by
       fin_cases i
-      exacts [(hC₁ β h q hx N).trans (hD hC₁0 (by omega)),
-        (hC₂ β h q hx N).trans (hD hC₂0 (by omega)), (hC₃ β h q hx N).trans (hD hC₃0 (by omega)),
-        (hC₄ β h q hx N).trans (hD hC₄0 (by omega))]
+      exacts [(hC₁ β h q _ hx hqhat.symm N E hE bmean hb).trans (hD hC₁0 (by omega)),
+        (hC₂ β h q _ hx hqhat.symm N E hE bmean hb).trans (hD hC₂0 (by omega)),
+        (hC₃ β h q _ hx hqhat.symm N E hE bmean hb).trans (hD hC₃0 (by omega)),
+        (hC₄ β h q hx N E hE bmean hb).trans (hD hC₄0 (by omega))]
   simp only [Fin.sum_univ_four, Matrix.cons_val, abs_of_nonneg (ht _).1, abs_of_nonneg hs.1] at key
   rw [hexact]
   refine (le_of_eq (congrArg abs ?_)).trans (key.trans (div_le_div_of_nonneg_right ?_ ?_))

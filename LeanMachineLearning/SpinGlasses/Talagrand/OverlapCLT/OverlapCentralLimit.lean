@@ -88,12 +88,8 @@ private theorem integral_integral_prod_scaled_components_pow {α R G S : Type*} 
 /-- The mixed moments of the rescaled components of the overlaps converge to those of independent
 Gaussian variables. This is Talagrand's Theorem 1.10.1 without its rate. -/
 theorem tendsto_integral_prod_sk_overlap_components_pow {Θ : Set (ℝ × ℝ × ℝ)}
-    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q r A B C : ℝ} (hx : (β, h, q) ∈ Θ)
-    (hr : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = r)
-    (hA : A = (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)))
-    (hB : B = (q - r) * (1 + β ^ 2 * A) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
-    (hC : C = ((r - q ^ 2) * (1 + β ^ 2 * A) + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * r) * B) /
-      (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
+    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q qhat : ℝ} (hx : (β, h, q) ∈ Θ)
+    (hqhat : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat)
     {R : Type*} [Fintype R] [LinearOrder R] [Nonempty R]
     {b : (N : ℕ) → (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ}
     (hb : ∀ N g i, b N g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
@@ -112,14 +108,16 @@ theorem tendsto_integral_prod_sk_overlap_components_pow {Θ : Set (ℝ × ℝ ×
             (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
           h * ∑ i, (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) atTop
-      (𝓝 (∫ z, ∏ k, (√(Sum.elim (fun _ => A) (Sum.elim (fun _ => B) fun _ => C) k) * z k) ^ m k
+      (𝓝 (∫ z, ∏ k, (√(Sum.elim (fun _ => skPairLimitVariance β q qhat) (Sum.elim
+        (fun _ => skSingleLimitVariance β q qhat) fun _ => skGlobalLimitVariance β q qhat) k) *
+          z k) ^ m k
         ∂(Measure.pi fun _ : {p : R × R // p.1 < p.2} ⊕ (R ⊕ Unit) => gaussianReal 0 1))) := by
   let kP : R × R → ℕ := fun p => if h : p.1 < p.2 then m (.inl ⟨p, h⟩) else 0
   obtain ⟨K, -, hK⟩ := sk_T_multiindex_gaussian_moment_normalized_uniform hΘ kP
     (fun s => m (.inr (.inl s))) (m (.inr (.inr ()))) fun p hp => by
       by_contra hlt
       simp [kP, hlt] at hp
-  rw [← integral_tanh_pow_mul_z_sqrt_eq] at hr
+  rw [← integral_tanh_pow_mul_z_sqrt_eq] at hqhat
   have hscale (N : ℕ) := integral_integral_prod_scaled_components_pow
     (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     (fun g => Measure.pi fun _ : R => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
@@ -136,19 +134,15 @@ theorem tendsto_integral_prod_sk_overlap_components_pow {Θ : Set (ℝ × ℝ ×
     ((tendsto_const_nhds (x := K)).div_atTop (Real.tendsto_sqrt_atTop.comp
       (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop))))
   rw [Real.norm_eq_abs]
-  refine le_of_eq_of_le (congrArg _ (congrArg₂ _ ?_ ?_)) (hK β h q hx N)
+  refine le_of_eq_of_le (congrArg _ (congrArg₂ _ ?_ ?_)) (hK β h q qhat hx hqhat N _ fun _ _ => rfl)
   · rw [Real.rpow_div_two_eq_sqrt _ (by positivity), Real.rpow_natCast]
-  · have hA' : (r - 2 * q + 1) / (1 - β ^ 2 * (r - 2 * q + 1)) = A := by
-      rw [hA, show 1 - 2 * q + r = r - 2 * q + 1 by ring]
-    have hC' : ((r - q ^ 2) + β ^ 2 * (r - q ^ 2) * A +
-        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * r) * B) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) = C := by
-      rw [hC]
-      ring
-    rw [integral_fintype_prod_eq_prod (𝕜 := ℝ) (fun k x => (√(Sum.elim (fun _ => A)
-      (Sum.elim (fun _ => B) fun _ => C) k) * x) ^ m k)]
-    simp only [hr, hA', ← hB, hC', kP]
-    rw [prod_dite_exponent (fun a => m (.inl a)) (fun _ n => ∫ x, (√A * x) ^ n ∂gaussianReal 0 1)
-      fun _ => by simp]
+  · rw [integral_fintype_prod_eq_prod (𝕜 := ℝ) (fun k x => (√(Sum.elim
+      (fun _ => skPairLimitVariance β q qhat) (Sum.elim (fun _ => skSingleLimitVariance β q qhat)
+        fun _ => skGlobalLimitVariance β q qhat) k) * x) ^ m k)]
+    simp only [kP]
+    rw [prod_dite_exponent (fun a => m (.inl a))
+      (fun _ n => ∫ x, (√(skPairLimitVariance β q qhat) * x) ^ n ∂gaussianReal 0 1)
+        fun _ => by simp]
     simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.prod_unique,
       PUnit.default_eq_unit, ← mul_assoc]
 
@@ -195,14 +189,11 @@ private theorem abs_scaled_components_le {R : Type*} [LT R] {N : ℕ} (q : ℝ)
 (Talagrand, Theorem 1.10.1). Let `b_i = ⟨σ_i⟩`. The variables
 `√(N + 1) (N + 1)⁻¹ ∑ i, (σ^r_i - b_i) (σ^s_i - b_i)` for `r < s`,
 `√(N + 1) (N + 1)⁻¹ ∑ i, (σ^r_i - b_i) b_i` and `√(N + 1) ((N + 1)⁻¹ ∑ i, b_i² - q)` converge
-jointly in distribution to independent centred Gaussian variables of variances `A`, `B` and `C`. -/
+jointly in distribution to independent centred Gaussian variables of variances
+`skPairLimitVariance`, `skSingleLimitVariance` and `skGlobalLimitVariance`. -/
 theorem tendsto_integral_sk_overlap_components {Θ : Set (ℝ × ℝ × ℝ)}
-    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q r A B C : ℝ} (hx : (β, h, q) ∈ Θ)
-    (hr : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = r)
-    (hA : A = (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)))
-    (hB : B = (q - r) * (1 + β ^ 2 * A) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
-    (hC : C = ((r - q ^ 2) * (1 + β ^ 2 * A) + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * r) * B) /
-      (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
+    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q qhat : ℝ} (hx : (β, h, q) ∈ Θ)
+    (hqhat : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat)
     {R : Type*} [Fintype R] [LinearOrder R] [Nonempty R]
     {b : (N : ℕ) → (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ}
     (hb : ∀ N g i, b N g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
@@ -221,7 +212,8 @@ theorem tendsto_integral_sk_overlap_components {Θ : Set (ℝ × ℝ × ℝ)}
             (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
           h * ∑ i, (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) atTop
-      (𝓝 (∫ z, f (fun k => √(Sum.elim (fun _ => A) (Sum.elim (fun _ => B) fun _ => C) k) * z k)
+      (𝓝 (∫ z, f (fun k => √(Sum.elim (fun _ => skPairLimitVariance β q qhat) (Sum.elim
+        (fun _ => skSingleLimitVariance β q qhat) fun _ => skGlobalLimitVariance β q qhat) k) * z k)
         ∂(Measure.pi fun _ : {p : R × R // p.1 < p.2} ⊕ (R ⊕ Unit) => gaussianReal 0 1))) := by
   have hbm (N : ℕ) (i : Fin (N + 1)) : Measurable fun g => b N g i := by
     simp only [hb]
@@ -241,21 +233,19 @@ theorem tendsto_integral_sk_overlap_components {Θ : Set (ℝ × ℝ × ℝ)}
     (fun N => measurable_pi_iff.2 ?_) (C := fun N => √(N + 1) * (4 + |q|))
     (fun N g σ => abs_scaled_components_le q (hb1 N g) σ)
     (measurable_pi_iff.2 fun k => (measurable_pi_apply k).const_mul _).aemeasurable (fun t => ?_)
-    (tendsto_integral_prod_sk_overlap_components_pow hΘ hx hr hA hB hC hb) f
+    (tendsto_integral_prod_sk_overlap_components_pow hΘ hx hqhat hb) f
   · rintro (p | s | u) <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop
   · simpa only [mul_assoc] using integrable_exp_sum_mul_gaussianReal fun k =>
-      t k * √(Sum.elim (fun _ => A) (Sum.elim (fun _ => B) fun _ => C) k)
+      t k * √(Sum.elim (fun _ => skPairLimitVariance β q qhat) (Sum.elim
+        (fun _ => skSingleLimitVariance β q qhat) fun _ => skGlobalLimitVariance β q qhat) k)
 
 /-- **The joint central limit theorem for the overlaps.** For finitely many replicas, the vector of
 the rescaled overlaps `√(N + 1) (R_{r,s} - q)`, `r < s`, converges in distribution to
-`√A z_{r,s} + √B z_r + √B z_s + √C z`, where all `z` are independent standard Gaussian variables. -/
+`√A z_{r,s} + √B z_r + √B z_s + √C z`, where all `z` are independent standard Gaussian variables and
+`A`, `B`, `C` are the limiting variances of the pair, single and global components. -/
 theorem tendsto_integral_sk_overlaps {Θ : Set (ℝ × ℝ × ℝ)}
-    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q r A B C : ℝ} (hx : (β, h, q) ∈ Θ)
-    (hr : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = r)
-    (hA : A = (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)))
-    (hB : B = (q - r) * (1 + β ^ 2 * A) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
-    (hC : C = ((r - q ^ 2) * (1 + β ^ 2 * A) + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * r) * B) /
-      (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
+    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q qhat : ℝ} (hx : (β, h, q) ∈ Θ)
+    (hqhat : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat)
     {R : Type*} [Fintype R] [LinearOrder R]
     (f : ({p : R × R // p.1 < p.2} → ℝ) →ᵇ ℝ) :
     Tendsto (fun N : ℕ => ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, f (fun p => √(N + 1) *
@@ -265,13 +255,15 @@ theorem tendsto_integral_sk_overlaps {Θ : Set (ℝ × ℝ × ℝ)}
             (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
           h * ∑ i, (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) atTop
-      (𝓝 (∫ z, f (fun p => √A * z (.inl p) + √B * z (.inr (.inl p.val.1)) +
-          √B * z (.inr (.inl p.val.2)) + √C * z (.inr (.inr ())))
+      (𝓝 (∫ z, f (fun p => √(skPairLimitVariance β q qhat) * z (.inl p) +
+          √(skSingleLimitVariance β q qhat) * z (.inr (.inl p.val.1)) +
+          √(skSingleLimitVariance β q qhat) * z (.inr (.inl p.val.2)) +
+          √(skGlobalLimitVariance β q qhat) * z (.inr (.inr ())))
         ∂(Measure.pi fun _ : {p : R × R // p.1 < p.2} ⊕ (R ⊕ Unit) => gaussianReal 0 1))) := by
   rcases isEmpty_or_nonempty R with hR | hR
   · have h1 (y) : f y = f 0 := congrArg f (Subsingleton.elim y 0)
     simp only [h1, integral_const, probReal_univ, one_smul, tendsto_const_nhds_iff]
-  refine (tendsto_integral_sk_overlap_components hΘ hx hr hA hB hC (R := R) (fun _ _ _ => rfl)
+  refine (tendsto_integral_sk_overlap_components hΘ hx hqhat (R := R) (fun _ _ _ => rfl)
     (f.compContinuous ⟨fun y p => y (.inl p) + y (.inr (.inl p.val.1)) + y (.inr (.inl p.val.2)) +
       y (.inr (.inr ())), by fun_prop⟩)).congr fun N => ?_
   refine integral_congr_ae (.of_forall fun g => integral_congr_ae (.of_forall fun σ => ?_))
@@ -303,80 +295,72 @@ private theorem map_overlap_limit {R : Type*} [Fintype R] [LinearOrder R] {A B C
   have h := map_dotProduct_pi_gaussianReal a
   rwa [h2, show (fun z => a ⬝ᵥ z) = _ from funext h1] at h
 
-/-- **The variance of Kusuoka and Nakajima.** The sum `A + 2 B + C` of the limiting variances of
-the four components of an overlap equals the variance `σ²` of their Theorem 1.2. -/
-theorem sk_overlap_component_variances_add {β q r A B C : ℝ}
-    (hD : 1 - β ^ 2 * (1 - 2 * q + r) ≠ 0) (hD' : 1 - β ^ 2 * (1 - 4 * q + 3 * r) ≠ 0)
-    (hA : A = (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)))
-    (hB : B = (q - r) * (1 + β ^ 2 * A) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
-    (hC : C = ((r - q ^ 2) * (1 + β ^ 2 * A) + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * r) * B) /
-      (1 - β ^ 2 * (1 - 4 * q + 3 * r))) :
-    A + 2 * B + C = 3 * (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)) -
-      2 * (1 - 4 * q + 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) -
-      (2 * q + q ^ 2 - 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) ^ 2 := by
-  have hA' : A * (1 - β ^ 2 * (1 - 2 * q + r)) = 1 - 2 * q + r := by
-    rw [hA, div_mul_cancel₀ _ hD]
-  have hB' : B * (1 - β ^ 2 * (1 - 4 * q + 3 * r)) = (q - r) * (1 + β ^ 2 * A) := by
-    rw [hB, div_mul_cancel₀ _ hD']
-  have hC' : C * (1 - β ^ 2 * (1 - 4 * q + 3 * r)) =
-      (r - q ^ 2) * (1 + β ^ 2 * A) + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * r) * B := by
-    rw [hC, div_mul_cancel₀ _ hD']
-  rw [mul_div_assoc, ← hA, eq_sub_iff_add_eq, eq_sub_iff_add_eq,
-    ← mul_left_inj' (pow_ne_zero 2 hD'), add_mul, add_mul, div_mul_cancel₀ _ (pow_ne_zero 2 hD'),
-    pow_two (1 - β ^ 2 * (1 - 4 * q + 3 * r)), ← mul_assoc (_ / _), div_mul_cancel₀ _ hD']
-  linear_combination (1 - β ^ 2 * (1 - 4 * q + 3 * r)) * hC' +
-    (2 * (1 - β ^ 2 * (1 - 4 * q + 3 * r)) + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * r)) * hB' -
-    (2 * (1 - β ^ 2 * (1 - 4 * q + 3 * r)) + β ^ 2 * (2 * q + q ^ 2 - 3 * r)) * hA'
+/-- **The variance of Kusuoka and Nakajima.** The sum of the limiting variances of the four
+components `T₁₂`, `T₁`, `T₂` and `T` of an overlap is the variance `σ²` of their Theorem 1.2. -/
+theorem sk_overlap_component_variances_add {β q qhat : ℝ}
+    (hD : 1 - β ^ 2 * (1 - 2 * q + qhat) ≠ 0) (hD' : 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) ≠ 0) :
+    skPairLimitVariance β q qhat + 2 * skSingleLimitVariance β q qhat +
+        skGlobalLimitVariance β q qhat =
+      3 * (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) -
+      2 * (1 - 4 * q + 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) -
+      (2 * q + q ^ 2 - 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) ^ 2 := by
+  have hA := skPairLimitVariance_eq_div β q qhat
+  have hA' := (eq_div_iff hD).1 hA
+  have hB' := (eq_div_iff hD').1 (skSingleLimitVariance_def β q qhat)
+  have hC' := (eq_div_iff hD').1 (skGlobalLimitVariance_def β q qhat)
+  rw [mul_div_assoc, ← hA, eq_sub_iff_add_eq, eq_sub_iff_add_eq]
+  refine mul_right_cancel₀ (pow_ne_zero 2 hD') ?_
+  rw [add_mul, add_mul, div_mul_cancel₀ _ (pow_ne_zero 2 hD')]
+  rw [pow_two (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)), ← mul_assoc (_ / _), div_mul_cancel₀ _ hD']
+  linear_combination (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) * hC' +
+    (2 * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat)) * hB' -
+    (2 * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) + β ^ 2 * (2 * q + q ^ 2 - 3 * qhat)) * hA'
 
-/-- At a point of a uniformly replica symmetric set the limiting variances `A`, `B` and `C` of the
-components of the overlap are nonnegative, `A` is positive, and the denominators are positive. -/
+/-- At a point of a uniformly replica symmetric set the limiting variances of the components of
+the overlap are nonnegative, the first one is positive, and the denominators are positive. -/
 private theorem overlap_component_variances {Θ : Set (ℝ × ℝ × ℝ)}
-    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q r A B C : ℝ} (hx : (β, h, q) ∈ Θ)
-    (hr : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = r)
-    (hA : A = (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)))
-    (hB : B = (q - r) * (1 + β ^ 2 * A) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)))
-    (hC : C = ((r - q ^ 2) * (1 + β ^ 2 * A) + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * r) * B) /
-      (1 - β ^ 2 * (1 - 4 * q + 3 * r))) :
-    0 < 1 - β ^ 2 * (1 - 2 * q + r) ∧ 0 < 1 - β ^ 2 * (1 - 4 * q + 3 * r) ∧
-      0 < A ∧ 0 ≤ B ∧ 0 ≤ C := by
+    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q qhat : ℝ} (hx : (β, h, q) ∈ Θ)
+    (hqhat : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat) :
+    0 < 1 - β ^ 2 * (1 - 2 * q + qhat) ∧ 0 < 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) ∧
+      0 < skPairLimitVariance β q qhat ∧ 0 ≤ skSingleLimitVariance β q qhat ∧
+        0 ≤ skGlobalLimitVariance β q qhat := by
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   have hfix := hΘ.fixedPoint hx
-  have hα : 0 < 1 - 2 * q + r := by
+  have e : qhat - 2 * q + 1 = 1 - 2 * q + qhat := by ring
+  have hα : 0 < 1 - 2 * q + qhat := by
     have h1 := integral_one_sub_tanh_sq_sq_eq (w := β * √q) (h := h)
-    rw [hfix, hr] at h1
+    rw [hfix, hqhat] at h1
     exact h1 ▸ integral_one_sub_tanh_sq_sq_pos _ _
-  have hr' := hr
-  rw [← integral_tanh_pow_mul_z_sqrt_eq] at hr'
+  have hqhat' := hqhat
+  rw [← integral_tanh_pow_mul_z_sqrt_eq] at hqhat'
   have hD := hΘ.one_sub_sq_mul_pos hx
   obtain ⟨-, hD', hB0, -⟩ := sk_single_variance_coefficient_bounds hA₀0 hfix rfl (hbd hx).2
-  have hC0 := sk_T_global_variance_nonneg hΘ hx rfl rfl rfl rfl
-  have e : r - 2 * q + 1 = 1 - 2 * q + r := by ring
-  simp only [hr', e, ← hA, ← hB] at hD hD' hB0 hC0
-  refine ⟨hD, (inv_pos.2 hA₀0).trans_le hD', hA ▸ div_pos hα hD, hB0, hC0.trans_eq ?_⟩
-  rw [hC]
-  ring
+  rw [hqhat'] at hD hD' hB0
+  rw [e] at hD
+  exact ⟨hD, (inv_pos.2 hA₀0).trans_le hD', by rw [skPairLimitVariance_def, e]; exact div_pos hα hD,
+    hB0, sk_T_global_variance_nonneg hΘ hx hqhat'.symm⟩
 
 /-- The limiting variance of the rescaled overlap is positive. -/
 theorem sk_overlap_limit_variance_pos {Θ : Set (ℝ × ℝ × ℝ)}
-    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q r : ℝ} (hx : (β, h, q) ∈ Θ)
-    (hr : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = r) :
-    0 < 3 * (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)) -
-      2 * (1 - 4 * q + 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) -
-      (2 * q + q ^ 2 - 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) ^ 2 := by
-  obtain ⟨hD, hD', hA, hB, hC⟩ := overlap_component_variances hΘ hx hr rfl rfl rfl
-  rw [← sk_overlap_component_variances_add hD.ne' hD'.ne' rfl rfl rfl]
+    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q qhat : ℝ} (hx : (β, h, q) ∈ Θ)
+    (hqhat : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat) :
+    0 < 3 * (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) -
+      2 * (1 - 4 * q + 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) -
+      (2 * q + q ^ 2 - 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) ^ 2 := by
+  obtain ⟨hD, hD', hA, hB, hC⟩ := overlap_component_variances hΘ hx hqhat
+  rw [← sk_overlap_component_variances_add hD.ne' hD'.ne']
   positivity
 
 /-- **The central limit theorem for the overlap** (Kusuoka and Nakajima, Theorem 1.2). At every
 point `(β, h, q)` of a uniformly replica symmetric set, `√(N + 1) (R₁₂ - q)` converges in
 distribution to `𝒩(0, v)` under the average over the disorder of the Gibbs measure. -/
 theorem tendsto_integral_sk_overlap {Θ : Set (ℝ × ℝ × ℝ)}
-    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q r v : ℝ} (hx : (β, h, q) ∈ Θ)
-    (hr : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = r)
-    (hv : v = 3 * (1 - 2 * q + r) / (1 - β ^ 2 * (1 - 2 * q + r)) -
-      2 * (1 - 4 * q + 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) -
-      (2 * q + q ^ 2 - 3 * r) / (1 - β ^ 2 * (1 - 4 * q + 3 * r)) ^ 2) (f : ℝ →ᵇ ℝ) :
+    (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q qhat v : ℝ} (hx : (β, h, q) ∈ Θ)
+    (hqhat : ∫ t, Real.tanh (β * √q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat)
+    (hv : v = 3 * (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) -
+      2 * (1 - 4 * q + 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) -
+      (2 * q + q ^ 2 - 3 * qhat) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) ^ 2) (f : ℝ →ᵇ ℝ) :
     Tendsto (fun N : ℕ => ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, f (√(N + 1) *
           ((N + 1 : ℝ)⁻¹ * ((fun i => (σ 0 i : ℝ)) ⬝ᵥ fun i => (σ 1 i : ℝ)) - q))
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
@@ -385,11 +369,11 @@ theorem tendsto_integral_sk_overlap {Θ : Set (ℝ × ℝ × ℝ)}
           h * ∑ i, (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) atTop
       (𝓝 (∫ x, f x ∂gaussianReal 0 v.toNNReal)) := by
-  obtain ⟨hD, hD', hA, hB, hC⟩ := overlap_component_variances hΘ hx hr rfl rfl rfl
+  obtain ⟨hD, hD', hA, hB, hC⟩ := overlap_component_variances hΘ hx hqhat
   let p : {p : Fin 2 × Fin 2 // p.1 < p.2} := ⟨(0, 1), by decide⟩
-  have key := tendsto_integral_sk_overlaps hΘ hx hr rfl rfl rfl
+  have key := tendsto_integral_sk_overlaps hΘ hx hqhat
     (f.compContinuous ⟨fun y : {p : Fin 2 × Fin 2 // p.1 < p.2} → ℝ => y p, by fun_prop⟩)
-  rw [hv, ← sk_overlap_component_variances_add hD.ne' hD'.ne' rfl rfl rfl,
+  rw [hv, ← sk_overlap_component_variances_add hD.ne' hD'.ne',
     ← map_overlap_limit hA.le hB hC p,
     integral_map (Measurable.aemeasurable (by fun_prop)) (by fun_prop)]
   exact key

@@ -32,6 +32,6 @@ theorem pairingSum_orderings {α R : Type*} [DecidableEq α] [CommSemiring R]
   have hparts : P.val.parts.card = m := P.card_parts_of_card_eq hs
   let e0 : Fin m ≃ P.val.parts := Fintype.equivOfCardEq (by simp [hparts])
   simp_rw [P.prod_equiv_eq_blockProduct]
-  rw [sum_const, card_univ, Fintype.card_equiv e0, Fintype.card_fin, nsmul_eq_mul]
+  simp [sum_const, card_univ, Fintype.card_equiv e0]
 
 end Finpartition

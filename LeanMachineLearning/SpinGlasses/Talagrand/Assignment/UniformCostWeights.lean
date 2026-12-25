@@ -41,6 +41,60 @@ open Real MeasureTheory ProbabilityTheory
 
 namespace SpinGlasses
 
+/-- The first case of Lemma 7.4.9, `λ ≤ exp γ`: the weight `λ exp (-γ x)` is at least `1` on
+`[0, log λ / γ]`. -/
+private theorem integral_exp_neg_mul_exp_neg_le_of_log_le {γ l : ℝ} (hγ0 : 0 < γ) (hl : 1 ≤ l)
+    (hsmall : log l ≤ γ) :
+    ∫ x in (0 : ℝ)..1, exp (-(l * exp (-(γ * x)))) ≤ exp (-(log l / (2 * γ))) := by
+  have hcont : Continuous fun x : ℝ => exp (-(l * exp (-(γ * x)))) := by fun_prop
+  set s := log l / γ with hs
+  have hs0 : 0 ≤ s := div_nonneg (log_nonneg hl) hγ0.le
+  have hs1 : s ≤ 1 := (div_le_one hγ0).2 hsmall
+  rw [← intervalIntegral.integral_add_adjacent_intervals (b := s)
+    (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _)]
+  have h₁ : ∫ x in (0 : ℝ)..s, exp (-(l * exp (-(γ * x)))) ≤ s / 2 := by
+    have := intervalIntegral.integral_mono_on hs0 (hcont.intervalIntegrable _ _)
+      (intervalIntegrable_const (μ := volume) (c := (1 / 2 : ℝ))) fun x hx => ?_
+    · simpa [div_eq_inv_mul, mul_comm] using this
+    refine (exp_le_exp.2 (neg_le_neg ?_)).trans exp_neg_one_lt_half.le
+    have : -(γ * x) ≥ -log l := by
+      have := mul_le_mul_of_nonneg_left hx.2 hγ0.le
+      rw [hs, mul_div_cancel₀ _ hγ0.ne'] at this; linarith
+    calc (1 : ℝ) = l * exp (-log l) := by rw [exp_neg, exp_log (by linarith)]; field_simp
+      _ ≤ l * exp (-(γ * x)) := by gcongr
+  have h₂ : ∫ x in s..1, exp (-(l * exp (-(γ * x)))) ≤ 1 - s := by
+    have := intervalIntegral.integral_mono_on hs1 (hcont.intervalIntegrable _ _)
+      (intervalIntegrable_const (μ := volume) (c := (1 : ℝ))) fun x _ => ?_
+    · simpa using this
+    rw [exp_le_one_iff, neg_nonpos]; positivity
+  calc _ ≤ s / 2 + (1 - s) := add_le_add h₁ h₂
+    _ = 1 + (-(s / 2)) := by ring
+    _ ≤ exp (-(s / 2)) := by linarith [add_one_le_exp (-(s / 2))]
+    _ = exp (-(log l / (2 * γ))) := by rw [hs, div_div, mul_comm γ 2]
+
+/-- The second case of Lemma 7.4.9, `λ ≥ exp γ`: the weight is at least
+`λ exp (-γ) ≥ log λ / γ` on `[0, 1]`. -/
+private theorem integral_exp_neg_mul_exp_neg_le_of_le_log {γ l : ℝ} (hγ : 1 ≤ γ) (hl : 1 ≤ l)
+    (hlarge : γ ≤ log l) :
+    ∫ x in (0 : ℝ)..1, exp (-(l * exp (-(γ * x)))) ≤ exp (-(log l / (2 * γ))) := by
+  have hγ0 : 0 < γ := by linarith
+  have hcont : Continuous fun x : ℝ => exp (-(l * exp (-(γ * x)))) := by fun_prop
+  have hkey : log l / γ ≤ l * exp (-γ) := by
+    have h1 : log l - γ + 1 ≤ exp (log l - γ) := by linarith [add_one_le_exp (log l - γ)]
+    rw [exp_sub, exp_log (by linarith), le_div_iff₀ (exp_pos γ)] at h1
+    rw [div_le_iff₀ hγ0, exp_neg, show l * (exp γ)⁻¹ * γ = γ * l / exp γ by ring,
+      le_div_iff₀ (exp_pos γ)]
+    nlinarith [mul_le_mul_of_nonneg_left h1 hγ0.le,
+      mul_nonneg (mul_nonneg (sub_nonneg.2 hγ) (sub_nonneg.2 hlarge)) (exp_pos γ).le]
+  have := intervalIntegral.integral_mono_on zero_le_one (hcont.intervalIntegrable _ _)
+    (intervalIntegrable_const (μ := volume) (c := exp (-(l * exp (-γ))))) fun x hx => by
+      gcongr; nlinarith [hx.2]
+  have h2 : log l / (2 * γ) ≤ log l / γ :=
+    div_le_div_of_nonneg_left (log_nonneg hl) hγ0 (by linarith)
+  calc _ ≤ ∫ x in (0 : ℝ)..1, exp (-(l * exp (-γ))) := this
+    _ = exp (-(l * exp (-γ))) := by simp
+    _ ≤ _ := exp_le_exp.2 (by linarith)
+
 /-- **Talagrand, Lemma 7.4.9.** For `γ ≥ 1` (the book's `βN ≥ 1`) and `λ ≥ 1`,
 `E exp (-λ exp (-γ X)) ≤ exp (-log λ / (2γ))` for `X` uniform on `[0, 1]`. Two cases, as in the
 book: for `λ ≤ exp γ` the weight `λ exp (-γ X)` is at least `1` with probability `log λ / γ`, and
@@ -48,51 +102,10 @@ for `λ ≥ exp γ` the weight is at least `λ exp (-γ) ≥ log λ / γ`. The b
 inequality from the monotonicity of `x / log x` on `[e, ∞)`; here it follows from
 `exp y ≥ 1 + y` and `(γ - 1)(log λ - γ) ≥ 0`. -/
 theorem integral_exp_neg_mul_exp_neg_le {γ l : ℝ} (hγ : 1 ≤ γ) (hl : 1 ≤ l) :
-    ∫ x in (0 : ℝ)..1, exp (-(l * exp (-(γ * x)))) ≤ exp (-(log l / (2 * γ))) := by
-  have hγ0 : 0 < γ := by linarith
-  have hlog : 0 ≤ log l := log_nonneg hl
-  have hcont : Continuous fun x : ℝ => exp (-(l * exp (-(γ * x)))) := by fun_prop
-  rcases le_or_gt (log l) γ with hsmall | hlarge
-  · -- The book's first case, `λ ≤ exp (βN)`.
-    set s := log l / γ with hs
-    have hs0 : 0 ≤ s := div_nonneg hlog hγ0.le
-    have hs1 : s ≤ 1 := (div_le_one hγ0).2 hsmall
-    rw [← intervalIntegral.integral_add_adjacent_intervals (b := s)
-      (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _)]
-    have h₁ : ∫ x in (0 : ℝ)..s, exp (-(l * exp (-(γ * x)))) ≤ s / 2 := by
-      have := intervalIntegral.integral_mono_on hs0 (hcont.intervalIntegrable _ _)
-        (intervalIntegrable_const (μ := volume) (c := (1 / 2 : ℝ))) fun x hx => ?_
-      · simpa [div_eq_inv_mul, mul_comm] using this
-      refine (exp_le_exp.2 (neg_le_neg ?_)).trans exp_neg_one_lt_half.le
-      have : -(γ * x) ≥ -log l := by
-        have := mul_le_mul_of_nonneg_left hx.2 hγ0.le
-        rw [hs, mul_div_cancel₀ _ hγ0.ne'] at this; linarith
-      calc (1 : ℝ) = l * exp (-log l) := by rw [exp_neg, exp_log (by linarith)]; field_simp
-        _ ≤ l * exp (-(γ * x)) := by gcongr
-    have h₂ : ∫ x in s..1, exp (-(l * exp (-(γ * x)))) ≤ 1 - s := by
-      have := intervalIntegral.integral_mono_on hs1 (hcont.intervalIntegrable _ _)
-        (intervalIntegrable_const (μ := volume) (c := (1 : ℝ))) fun x _ => ?_
-      · simpa using this
-      rw [exp_le_one_iff, neg_nonpos]; positivity
-    calc _ ≤ s / 2 + (1 - s) := add_le_add h₁ h₂
-      _ = 1 + (-(s / 2)) := by ring
-      _ ≤ exp (-(s / 2)) := by linarith [add_one_le_exp (-(s / 2))]
-      _ = exp (-(log l / (2 * γ))) := by rw [hs, div_div, mul_comm γ 2]
-  · -- The book's second case, `λ ≥ exp (βN)`: then `λ exp (-βN) ≥ log λ / (βN)`.
-    have hkey : log l / γ ≤ l * exp (-γ) := by
-      have h1 : log l - γ + 1 ≤ exp (log l - γ) := by linarith [add_one_le_exp (log l - γ)]
-      rw [exp_sub, exp_log (by linarith), le_div_iff₀ (exp_pos γ)] at h1
-      rw [div_le_iff₀ hγ0, exp_neg, show l * (exp γ)⁻¹ * γ = γ * l / exp γ by ring,
-        le_div_iff₀ (exp_pos γ)]
-      nlinarith [mul_le_mul_of_nonneg_left h1 hγ0.le,
-        mul_nonneg (mul_nonneg (sub_nonneg.2 hγ) (sub_nonneg.2 hlarge.le)) (exp_pos γ).le]
-    have := intervalIntegral.integral_mono_on zero_le_one (hcont.intervalIntegrable _ _)
-      (intervalIntegrable_const (μ := volume) (c := exp (-(l * exp (-γ))))) fun x hx => by
-        gcongr; nlinarith [hx.2]
-    have h2 : log l / (2 * γ) ≤ log l / γ := div_le_div_of_nonneg_left hlog hγ0 (by linarith)
-    calc _ ≤ ∫ x in (0 : ℝ)..1, exp (-(l * exp (-γ))) := this
-      _ = exp (-(l * exp (-γ))) := by simp
-      _ ≤ _ := exp_le_exp.2 (by linarith)
+    ∫ x in (0 : ℝ)..1, exp (-(l * exp (-(γ * x)))) ≤ exp (-(log l / (2 * γ))) :=
+  (le_total (log l) γ).elim
+    (integral_exp_neg_mul_exp_neg_le_of_log_le (by linarith) hl)
+    (integral_exp_neg_mul_exp_neg_le_of_le_log hγ hl)
 
 namespace Assignment
 

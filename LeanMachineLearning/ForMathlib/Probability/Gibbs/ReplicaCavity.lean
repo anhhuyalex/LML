@@ -647,7 +647,7 @@ theorem two_mul_integral_replicaPairAverage_add_eq_sum [LinearOrder R] {Ω : Typ
       (hH.comp measurable_snd) fun _ => hHA,
     integral_replicaDiff_eq fun o => integrable_integral_pi_tilted hE
       ((hm o).comp measurable_snd) fun _ σ => abs_mul_le_mul_of_abs_le (hFb _) (hH₁A (σ o))]
-  simp only [ho, ← hT, hd, hs]
+  simp only [replicaPairCombination_eq, id, ho, ← hT, hd, hs]
   ring
 
 /-- **Continuity of the expected replica Gibbs average along an interpolation.** If the coefficients

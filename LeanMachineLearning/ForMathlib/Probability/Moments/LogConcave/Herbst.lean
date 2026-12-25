@@ -59,10 +59,10 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith A f) (n : ℕ) (c : ℝ) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    Var[fun x => Real.exp (c * trunc(n, f, x)); G] ≤
-      ((A : ℝ) ^ 2 / (2 * κ)) * c ^ 2 * ∫ x, Real.exp (2 * c * trunc(n, f, x)) ∂G := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
+    Var[fun x => Real.exp (c * trunc(n, f, x)); (μ₀.restrict C).tilted fun x => -H x] ≤
+      ((A : ℝ) ^ 2 / (2 * κ)) * c ^ 2 *
+        ∫ x, Real.exp (2 * c * trunc(n, f, x)) ∂((μ₀.restrict C).tilted fun x => -H x) := by
+  set G := (μ₀.restrict C).tilted fun x => -H x
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
   let B : ℝ≥0 := ‖c‖₊ * A
   let u (x : E) : ℝ := c * trunc(n, f, x)
@@ -96,11 +96,9 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
     apply pow_le_pow_left₀ (hg.locallyLipschitz.limsup_max_sub_div_norm_nonneg x)
     simpa only [dist_eq_norm] using hu.limsup_max_exp_sub_div_dist_le x
   have hsq (x : E) : g x ^ 2 = Real.exp (2 * c * trunc(n, f, x)) := by
-    rw [pow_two]
-    change Real.exp (u x) * Real.exp (u x) = _
-    rw [← Real.exp_add]
+    rw [← Real.exp_natCast_mul]
     congr 1
-    dsimp [u]
+    push_cast
     ring
   refine hv.trans (le_trans (mul_le_mul_of_nonneg_left
     (integral_mono hs (hi.const_mul ((B : ℝ) ^ 2)) hle) (by positivity)) ?_)
@@ -114,11 +112,11 @@ private theorem aemeasurable_and_variance_exp_truncation_le_of_lipschitzOnWith_o
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith A f C) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    AEMeasurable f G ∧ ∀ (n : ℕ) (c : ℝ),
-      Var[fun x => Real.exp (c * trunc(n, f, x)); G] ≤
-        ((A : ℝ) ^ 2 / (2 * κ)) * c ^ 2 * ∫ x, Real.exp (2 * c * trunc(n, f, x)) ∂G := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
+    AEMeasurable f ((μ₀.restrict C).tilted fun x => -H x) ∧ ∀ (n : ℕ) (c : ℝ),
+      Var[fun x => Real.exp (c * trunc(n, f, x)); (μ₀.restrict C).tilted fun x => -H x] ≤
+        ((A : ℝ) ^ 2 / (2 * κ)) * c ^ 2 *
+          ∫ x, Real.exp (2 * c * trunc(n, f, x)) ∂((μ₀.restrict C).tilted fun x => -H x) := by
+  set G := (μ₀.restrict C).tilted fun x => -H x
   obtain ⟨g, hg, hfg⟩ := hf.extend_real
   have he : f =ᵐ[G] g :=
     (ae_mem_of_tilted_restrict (hC.nullMeasurableSet μ₀)).mono fun _ hx => hfg hx
@@ -140,14 +138,14 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_lipschitzOnWith_of_mi
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith A f C)
-    {lam : ℝ} (hlam : lam ^ 2 * ((A : ℝ) ^ 2 / (2 * κ)) < 4) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    let V := (A : ℝ) ^ 2 / (2 * κ)
+    {lam : ℝ} (hlam : lam ^ 2 * ((A : ℝ) ^ 2 / (2 * κ)) < 4)
+    {G : Measure E} (hG : G = (μ₀.restrict C).tilted fun x => -H x) :
     Integrable f G ∧ Integrable (fun x => Real.exp (lam * (f x - ∫ y, f y ∂G))) G ∧
       (∫ x, Real.exp (lam * (f x - ∫ y, f y ∂G)) ∂G) ≤
-        Real.exp (lam ^ 2 * V / (2 - lam ^ 2 * V / 2)) := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
-  have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
+        Real.exp (lam ^ 2 * ((A : ℝ) ^ 2 / (2 * κ)) /
+          (2 - lam ^ 2 * ((A : ℝ) ^ 2 / (2 * κ)) / 2)) := by
+  subst hG
+  have := isProbabilityMeasure_tilted_restrict hC0 hZ
   obtain ⟨hm, hv⟩ := aemeasurable_and_variance_exp_truncation_le_of_lipschitzOnWith_of_midpoint_gap
     hC hZ hC0 hmid hκ hf
   exact integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncation_le
@@ -159,11 +157,10 @@ theorem hasSubexponentialMGF_sub_integral_of_lipschitzOnWith_of_midpoint_gap
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith A f C) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    let V := (A : ℝ) ^ 2 / (2 * κ)
-    HasSubexponentialMGF (fun x => f x - ∫ y, f y ∂G) (2 * V) (Real.sqrt (V / 2)) G := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
-  have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
+    HasSubexponentialMGF (fun x => f x - ∫ y, f y ∂((μ₀.restrict C).tilted fun x => -H x))
+      (2 * ((A : ℝ) ^ 2 / (2 * κ))) (Real.sqrt ((A : ℝ) ^ 2 / (2 * κ) / 2))
+      ((μ₀.restrict C).tilted fun x => -H x) := by
+  have := isProbabilityMeasure_tilted_restrict hC0 hZ
   obtain ⟨hm, hv⟩ := aemeasurable_and_variance_exp_truncation_le_of_lipschitzOnWith_of_midpoint_gap
     hC hZ hC0 hmid hκ hf
   exact hasSubexponentialMGF_sub_integral_of_variance_exp_truncation_le hm fun n c _ => hv n c

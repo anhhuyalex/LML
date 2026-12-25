@@ -194,7 +194,7 @@ theorem hasDerivAt_integral_log_integral_exp_q
   refine (hasDerivAt_integral_log_integral_exp_of_dominated
     (E := fun t z ξ => u (√t * z + √(1 - t) * ξ))
     (E' := fun t z ξ => (z / (2 * √t) - ξ / (2 * √(1 - t))) * deriv u (√t * z + √(1 - t) * ξ))
-    (Ioo_mem_nhds (by linarith) (by linarith)) hE (by fun_prop)
+    (Ioo_mem_nhds (by linarith) (by linarith)) hE
     (integrable_log_integral_exp_cavityPath hu.measurable hu.abs_le q)
     (((IsGaussian.integrable_id.abs.add (integrable_const _)).const_mul _).const_mul _)
     (ae_of_all _ fun z t ht => hbd z ht) (ae_of_all _ fun z t ht => ?_)).congr_deriv

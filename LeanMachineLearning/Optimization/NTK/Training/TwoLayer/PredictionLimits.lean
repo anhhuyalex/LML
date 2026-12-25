@@ -89,7 +89,7 @@ theorem tendsto_measure_residual_sub_matrix_exp_finite_horizon
   obtain ⟨hL2, hL2mul, hdL2, hdL2mul⟩ := activation_memLp_two hact (d := d)
   have hK_inf := dotProduct_mulVec_nonneg_of_posSemidef (limitingFullNTKMatrix_posSemidef φ X
     hφ.continuous.measurable (fun α => hL2 (Xs α)) (fun α => hdL2 (Xs α)))
-  refine tendsto_measure_of_eventually_good_events _ _ hθ_flow fun c hc => ?_
+  refine tendsto_measure_of_eventually_good_events hθ_flow fun c hc => ?_
   obtain ⟨R, freezeRate, N, hR, hrate, h⟩ := exists_measurableSet_finite_horizon_kernel_freeze hm φ
     hact X y t ht (δ := min 1 (c / 8)) (ε := c / 4) (lt_min one_pos (by positivity))
     (min_le_left _ _) (by positivity)
@@ -298,7 +298,7 @@ theorem tendsto_measure_test_prediction_finite_horizon
   set xs : Fin d → ℝ := fun j => (Real.sqrt (d : ℝ))⁻¹ * x j
   have hφ := hact.differentiable
   obtain ⟨hL2, -, hdL2, -⟩ := activation_memLp_two hact (d := d)
-  refine tendsto_measure_of_eventually_good_events _ _ hθ_flow fun c hc => ?_
+  refine tendsto_measure_of_eventually_good_events hθ_flow fun c hc => ?_
   obtain ⟨R, C, _, freezeRate, jacRate, _, N, hR, hfr, hjr, -, h⟩ :=
     exists_measurableSet_finite_horizon_lazy_training_event hm φ hact X y t ht
       (δ := min 1 (c / 8)) (ε := c / 4) (lt_min one_pos (by positivity)) (min_le_left _ _)
@@ -370,7 +370,7 @@ theorem tendsto_measure_test_prediction_global_positive_gap
   have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
   have hφ := hact.differentiable
   obtain ⟨lam, hlam, hgapK⟩ := exists_pos_sub_smul_one_posSemidef_of_posDef hKpd
-  refine tendsto_measure_of_eventually_good_events _ _ hθ_flow fun c hc => ?_
+  refine tendsto_measure_of_eventually_good_events hθ_flow fun c hc => ?_
   -- the global lazy-training event with a positive gap
   obtain ⟨freezeRate, jacRate, _, N, C, M, R, hfr, hjr, -, -, -, -, hR, h⟩ :=
     exists_measurableSet_global_lazy_training_event_with_extra hm hd φ hact X y lam hlam hgapK

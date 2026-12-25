@@ -180,10 +180,10 @@ theorem affineFlow_eq_solution (J : Matrix (Fin m) (Fin P) ℝ) (hG : IsUnit (J 
     ext i : 1
     simp [hV, matrixCLM_apply, Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_mulVec,
       Matrix.neg_mulVec, Matrix.smul_mulVec]
-  have hLip : ∀ A : ℝ, ∃ K : ℝ, 0 ≤ K ∧ ∀ x y : EuclideanSpace ℝ (Fin P), ‖x‖ ≤ A → ‖y‖ ≤ A →
-      ‖V x - V y‖ ≤ K * ‖x - y‖ := fun A =>
-    ⟨‖matrixCLM (-(m : ℝ)⁻¹ • (Jᵀ * J))‖, norm_nonneg _, fun x y _ _ => by
-      rw [hVsub]; exact (matrixCLM (-(m : ℝ)⁻¹ • (Jᵀ * J))).le_opNorm _⟩
+  have hLip : LocallyLipschitz V :=
+    (LipschitzWith.of_dist_le_mul (K := ‖matrixCLM (-(m : ℝ)⁻¹ • (Jᵀ * J))‖₊) fun x y => by
+      rw [dist_eq_norm, dist_eq_norm, hVsub]
+      exact (matrixCLM (-(m : ℝ)⁻¹ • (Jᵀ * J))).le_opNorm _).locallyLipschitz
   have hsolc : ContinuousOn (fun s : ℝ => matrixCLM (-(Jᵀ * (J * Jᵀ)⁻¹)) (r₀ -
       WithLp.toLp 2 (NormedSpace.exp (-(s / (m : ℝ)) • (J * Jᵀ)) *ᵥ r₀.ofLp))) (Set.Ici 0) :=
     fun s _ => (hasDerivAt_affineFlowSolution J hG r₀ s).continuousAt.continuousWithinAt
@@ -191,7 +191,7 @@ theorem affineFlow_eq_solution (J : Matrix (Fin m) (Fin P) ℝ) (hG : IsUnit (J 
       WithLp.toLp 2 (NormedSpace.exp (-(0 / (m : ℝ)) • (J * Jᵀ)) *ᵥ r₀.ofLp)) = 0 := by
     have := matrix_exp_residual_trajectory_zero (J * Jᵀ) r₀
     rw [show -(0 / (m : ℝ)) = -(0 * (m : ℝ)⁻¹) by ring, this, sub_self, map_zero]
-  exact forwardFlow_unique V hLip hwc (fun s hs => hw s hs) hsolc
+  exact forwardFlow_unique hLip hwc (fun s hs => hw s hs) hsolc
     (fun s _ => hasDerivAt_affineFlowSolution J hG r₀ s) (by rw [hw0, h0]) ht
 
 

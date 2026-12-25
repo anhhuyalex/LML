@@ -180,7 +180,7 @@ theorem hasDerivAt_integral_exp_mul_log_sum_exp_trig
         (t * ∑ a, Real.exp (Real.cos s * y (Sum.inl a) + Real.sin s * y (Sum.inr a) + h a) /
           (∑ b, Real.exp (Real.cos s * y (Sum.inl b) + Real.sin s * y (Sum.inr b) + h b)) *
           (-Real.sin s * y (Sum.inl a) + Real.cos s * y (Sum.inr a))))
-    s (fun s => by fun_prop) (by fun_prop)
+    s (fun s => by fun_prop)
     (fun s y => hasDerivAt_exp_mul_log_sum_exp_trig h (fun a => y (Sum.inl a))
       (fun a => y (Sum.inr a)) t s) (C := |t|) (c := 2 * |t| + 1)
     (fun s y => by

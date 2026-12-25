@@ -8,18 +8,25 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
-import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+public import Mathlib.Probability.CDF
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Probability.Distributions.Relations
+import TauCeti.Probability.Distributions.Uniform.Basic
+import TauCeti.Probability.Quantile
 
 /-!
 # The minimum coupling of uniform random variables
 
-Let `X₁, …, X_R` (`R ≥ 1`) be i.i.d. uniform on `[0, 1]` and `m = min_ℓ X_ℓ`. Then
-`V = 1 - (1 - m) ^ R` is again uniform on `[0, 1]` (`map_one_sub_pow_min_unif`). Coupling
-`exp (-γ V)` with `∑_ℓ exp (-γ R X_ℓ)` on the same `X` shows that a weight `exp (-γ X)` and the sum
-of `R` weights at scale `γ R` are close in `L¹` and `L²`
-(`map_exp_neg_min_coupling_and_integral_abs_sub_le`): both are squeezed between
-`exp (-γ R m)` and a function of `V` whose moments are explicit.
+Let `X_i`, `i ∈ ι`, be independent real random variables whose laws `μ i` have no atoms, with
+distribution functions `F_i`, and let `m = min_i X_i`. Then `1 - ∏ i, (1 - F_i m)` is uniform on
+`[0, 1]` (`map_one_sub_prod_one_sub_cdf_min`). For `R` uniform variables this is the variable
+`V = 1 - (1 - m) ^ R` (`map_one_sub_pow_min_unif`).
+
+Coupling `exp (-γ V)` with `∑ i, exp (-γ R X_i)` on the same `X` shows that a weight `exp (-γ X)`
+and the sum of `R` weights at scale `γ R` are close in `L¹` and `L²`
+(`map_exp_neg_min_coupling_and_integral_abs_sub_le`). Both variables are at least
+`exp (-γ R m)`, and the moments of the three variables are explicit. Two variables with a common
+lower bound are compared in `integral_abs_sub_le_of_ae_le` and `integral_sq_sub_le_of_ae_le`.
 
 This is Lemma 7.6.9 of Talagrand's *Mean Field Models for Spin Glasses* (Vol. I), with explicit
 constants and for every `γ > 0` (the book needs `γ ≥ 2` and uses a quantile coupling).
@@ -40,389 +47,271 @@ local notation "unifLaw" => (volume.restrict (Icc (0 : ℝ) 1))
 local notation "weightLaw[" γ "]" =>
   Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Icc (0 : ℝ) 1))
 
-/-- The uniform measure on `[0, 1]` is a probability measure. -/
-private theorem isProbabilityMeasure_unifLaw : IsProbabilityMeasure unifLaw :=
-  ⟨by simp⟩
+variable {ι : Type*} [Fintype ι]
 
-/-- `unifLaw (Ioi x) = ENNReal.ofReal (1 - x)` for `x ∈ [0, 1]`. -/
-private theorem unifLaw_Ioi {x : ℝ} (hx0 : 0 ≤ x) :
-    unifLaw (Ioi x) = ENNReal.ofReal (1 - x) := by
-  rw [Measure.restrict_apply measurableSet_Ioi, show Ioi x ∩ Icc 0 1 = Ioc x 1 by
-    ext y; simp only [Set.mem_inter_iff, Set.mem_Ioi, Set.mem_Icc, Set.mem_Ioc]; constructor
-    · rintro ⟨h1, _, h3⟩; exact ⟨h1, h3⟩
-    · rintro ⟨h1, h2⟩; exact ⟨h1, hx0.trans h1.le, h2⟩, Real.volume_Ioc]
+/-! ### The law of the minimum -/
 
-/-- `unifLaw (Iic x) = ENNReal.ofReal x` for `x ∈ [0, 1]`. -/
-private theorem unifLaw_Iic {x : ℝ} (hx1 : x ≤ 1) :
-    unifLaw (Iic x) = ENNReal.ofReal x := by
-  rw [Measure.restrict_apply measurableSet_Iic, show Iic x ∩ Icc 0 1 = Icc 0 x by
-    ext y; simp only [Set.mem_inter_iff, Set.mem_Iic, Set.mem_Icc]; constructor
-    · rintro ⟨h1, h2, _⟩; exact ⟨h2, h1⟩
-    · rintro ⟨h1, h2⟩; exact ⟨h2, h1, h2.trans hx1⟩, Real.volume_Icc, sub_zero]
+/-- **The probability integral transform of a minimum.** Let `X_i` be independent with atomless laws
+`μ i` and distribution functions `F_i`. Then `1 - ∏ i, (1 - F_i (min_j X_j))` is uniform on
+`[0, 1]`. -/
+theorem map_one_sub_prod_one_sub_cdf_min [Nonempty ι] (μ : ι → Measure ℝ)
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] :
+    (Measure.pi μ).map (fun x => 1 - ∏ i, (1 - cdf (μ i) (univ.inf' univ_nonempty x))) =
+      unifLaw := by
+  have hmin : Measurable fun x : ι → ℝ => univ.inf' univ_nonempty x := measurable_min
+  set ν := (Measure.pi μ).map fun x => univ.inf' univ_nonempty x
+  have : IsProbabilityMeasure ν :=
+    (Measure.isProbabilityMeasure_map_iff hmin.aemeasurable).2 inferInstance
+  have hcdf : ⇑(cdf ν) = fun t => 1 - ∏ i, (1 - cdf (μ i) t) :=
+    funext (TauCeti.Probability.cdf_map_min_pi μ)
+  have : NullSingletonClass ν := (Measure.continuous_cdf_iff ν).1 <| by
+    rw [hcdf]
+    exact continuous_const.sub <| continuous_finsetProd _ fun i _ =>
+      continuous_const.sub ((Measure.continuous_cdf_iff (μ i)).2 inferInstance)
+  rw [← Measure.cdf_map_eq_volume_restrict ν, Measure.map_map (cdf ν).mono.measurable hmin, hcdf]
+  rfl
 
-/-- For i.i.d. uniform `[0, 1]` coordinates `x : Fin R → ℝ` (`R ≥ 1`), the transformation
-`V(x) = 1 - (1 - min_ℓ x_ℓ)^R` is uniform on `[0, 1]`. -/
-theorem map_one_sub_pow_min_unif {R : ℕ} (hR : 0 < R) :
-    let _ : Nonempty (Fin R) := ⟨⟨0, hR⟩⟩
-    let m : (Fin R → ℝ) → ℝ := fun x => univ.inf' univ_nonempty x
-    Measure.map (fun x => 1 - (1 - m x) ^ R) (Measure.pi fun _ : Fin R => unifLaw) = unifLaw := by
-  intro hne m
-  have : IsProbabilityMeasure unifLaw := isProbabilityMeasure_unifLaw
-  set P := Measure.pi fun _ : Fin R => unifLaw
-  have hm_meas : Measurable m := measurable_min
-  have hV_meas : Measurable (fun x : Fin R → ℝ => 1 - (1 - m x) ^ R) :=
-    measurable_const.sub ((measurable_const.sub hm_meas).pow_const R)
-  have : IsProbabilityMeasure (Measure.map (fun x => 1 - (1 - m x) ^ R) P) :=
-    ⟨by rw [Measure.map_apply hV_meas MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-  refine Measure.ext_of_Iic _ _ fun v => ?_
-  rw [Measure.map_apply hV_meas measurableSet_Iic]
-  -- Support of `P` is `[0, 1]^R`
-  have hbox : ∀ᵐ x ∂P, ∀ i : Fin R, x i ∈ Icc (0 : ℝ) 1 := by
-    rw [ae_all_iff]
-    intro i
-    exact (measurePreserving_eval (fun _ : Fin R => unifLaw) i).quasiMeasurePreserving.ae
-      (ae_restrict_mem measurableSet_Icc)
-  have hm_box : ∀ᵐ x ∂P, m x ∈ Icc (0 : ℝ) 1 := hbox.mono fun x hx =>
-    ⟨(le_inf'_iff _ _).2 fun i _ => (hx i).1,
-      (inf'_le _ (Finset.mem_univ ⟨0, hR⟩)).trans (hx ⟨0, hR⟩).2⟩
-  have hV_box : ∀ᵐ x ∂P, 1 - (1 - m x) ^ R ∈ Icc (0 : ℝ) 1 := hm_box.mono fun x hx => by
-    have h1 : 0 ≤ 1 - m x := sub_nonneg.2 hx.2
-    have h2 : 1 - m x ≤ 1 := by linarith [hx.1]
-    exact ⟨sub_nonneg.2 (pow_le_one₀ h1 h2), by linarith [pow_nonneg h1 R]⟩
-  rcases lt_or_ge v 0 with hv | hv0
-  · -- `v < 0`: both measures give 0
-    have hL : P ((fun x => 1 - (1 - m x) ^ R) ⁻¹' Iic v) = 0 := by
-      refine measure_mono_null (fun x hx => ?_) (ae_iff.1 hV_box)
-      simp only [Set.mem_preimage, Set.mem_Iic] at hx
-      simp only [Set.mem_ofPred_eq, Set.mem_Icc, not_and_or, not_le]
-      exact Or.inl (hx.trans_lt hv)
-    have hR0 : unifLaw (Iic v) = 0 := by
-      rw [Measure.restrict_apply measurableSet_Iic, show Iic v ∩ Icc 0 1 = ∅ by
-        ext y
-        simp only [Set.mem_inter_iff, Set.mem_Iic, Set.mem_Icc, Set.mem_empty_iff_false,
-          iff_false, not_and]
-        intro h1 h2; linarith, measure_empty]
-    rw [hL, hR0]
-  · rcases le_or_gt v 1 with hv1 | hv1
-    · -- `0 ≤ v ≤ 1`: compute via the complement `P(V > v) = P(∀ i, x i > 1 - (1 - v)^(1/R))`
-      rw [unifLaw_Iic hv1]
-      set t : ℝ := 1 - (1 - v) ^ ((R : ℝ)⁻¹) with ht
-      have h1v0 : 0 ≤ 1 - v := sub_nonneg.2 hv1
-      have h1v1 : 1 - v ≤ 1 := by linarith
-      have ht0 : 0 ≤ t := by
-        rw [ht, sub_nonneg]
-        exact rpow_le_one h1v0 h1v1 (by positivity)
-      have ht1 : t ≤ 1 := by
-        rw [ht]; linarith [rpow_nonneg h1v0 ((R : ℝ)⁻¹)]
-      have ht_pow : (1 - t) ^ R = 1 - v := by
-        rw [ht, sub_sub_cancel, ← rpow_natCast, ← rpow_mul h1v0,
-          inv_mul_cancel₀ (Nat.cast_ne_zero.2 hR.ne'), rpow_one]
-      -- On `m x ∈ [0, 1]`, `1 - (1 - m x)^R > v ↔ m x > t ↔ ∀ i, x i > t`
-      have hcompl_eq : P ((fun x => 1 - (1 - m x) ^ R) ⁻¹' Ioi v) =
-          P (Set.univ.pi fun _ : Fin R => Ioi t) := by
-        refine measure_congr ?_
-        filter_upwards [hm_box] with x hx
-        simp only [Set.mem_preimage, Set.mem_Ioi, Set.mem_univ_pi]
-        have h1m0 : 0 ≤ 1 - m x := sub_nonneg.2 hx.2
-        have h1t0 : 0 ≤ 1 - t := sub_nonneg.2 ht1
-        constructor
-        · intro h i
-          have hlt : (1 - m x) ^ R < (1 - t) ^ R := by linarith
-          have hlt' : 1 - m x < 1 - t := by
-            by_contra! hle
-            exact hlt.not_ge (pow_le_pow_left₀ h1t0 hle R)
-          exact (by linarith : t < m x).trans_le (inf'_le _ (Finset.mem_univ i))
-        · intro hall
-          have htm : t < m x := (lt_inf'_iff _).2 fun i _ => hall i
-          have hlt : (1 - m x) ^ R < (1 - t) ^ R :=
-            pow_lt_pow_left₀ (by linarith) h1m0 hR.ne'
-          linarith
-      have hprod : P (Set.univ.pi fun _ : Fin R => Ioi t) = ENNReal.ofReal (1 - v) := by
-        rw [Measure.pi_pi]
-        simp_rw [unifLaw_Ioi ht0, prod_const, card_univ, Fintype.card_fin,
-          ← ENNReal.ofReal_pow (sub_nonneg.2 ht1), ht_pow]
-      have hcompl : P ((fun x => 1 - (1 - m x) ^ R) ⁻¹' Iic v) +
-          P ((fun x => 1 - (1 - m x) ^ R) ⁻¹' Ioi v) = 1 := by
-        have hdisj : Disjoint (Iic v) (Ioi v) :=
-          Set.disjoint_left.2 fun _ h1 h2 => not_lt.2 h1 h2
-        rw [← measure_union (hdisj.preimage _) (hV_meas measurableSet_Ioi),
-          ← Set.preimage_union, Iic_union_Ioi, Set.preimage_univ, measure_univ]
-      rw [hcompl_eq, hprod] at hcompl
-      have hsum : ENNReal.ofReal v + ENNReal.ofReal (1 - v) = 1 := by
-        rw [← ENNReal.ofReal_add hv0 h1v0, add_sub_cancel, ENNReal.ofReal_one]
-      exact (ENNReal.add_left_inj ENNReal.ofReal_ne_top).1 (hcompl.trans hsum.symm)
-    · -- `1 < v`: both measures give 1
-      have hL : P ((fun x => 1 - (1 - m x) ^ R) ⁻¹' Iic v) = 1 := by
-        rw [← measure_univ (μ := P)]
-        refine measure_congr ?_
-        filter_upwards [hV_box] with x hx
-        simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_univ, iff_true]
-        exact hx.2.trans hv1.le
-      have hR1 : unifLaw (Iic v) = 1 := by
-        rw [Measure.restrict_apply measurableSet_Iic,
-          show Iic v ∩ Icc 0 1 = Icc (0 : ℝ) 1 by
-            ext y; simp only [Set.mem_inter_iff, Set.mem_Iic, Set.mem_Icc, and_iff_right_iff_imp]
-            intro hy; exact hy.2.trans hv1.le, Real.volume_Icc, sub_zero, ENNReal.ofReal_one]
-      rw [hL, hR1]
+/-- The coordinates of a point drawn from the uniform law on `[0, 1]^ι` lie in `[0, 1]`. -/
+private theorem ae_forall_mem_Icc_pi_unif :
+    ∀ᵐ x ∂Measure.pi fun _ : ι => unifLaw, ∀ i, x i ∈ Icc (0 : ℝ) 1 := by
+  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
+  exact ae_all_iff.2 fun i => (measurePreserving_eval (fun _ : ι => unifLaw) i)
+    |>.quasiMeasurePreserving.ae (ae_restrict_mem measurableSet_Icc)
+
+/-- The minimum of a point of `[0, 1]^ι` lies in `[0, 1]`. -/
+private theorem inf'_mem_Icc [Nonempty ι] {x : ι → ℝ} (hx : ∀ i, x i ∈ Icc (0 : ℝ) 1) :
+    univ.inf' univ_nonempty x ∈ Icc (0 : ℝ) 1 :=
+  ⟨(le_inf'_iff _ _).2 fun i _ => (hx i).1,
+    (inf'_le _ (Finset.mem_univ (Classical.arbitrary ι))).trans (hx _).2⟩
+
+/-- For i.i.d. uniform `[0, 1]` coordinates `x_i`, `i ∈ ι`, and `R = |ι| ≥ 1`, the variable
+`V(x) = 1 - (1 - min_i x_i) ^ R` is uniform on `[0, 1]`. -/
+theorem map_one_sub_pow_min_unif [Nonempty ι] :
+    (Measure.pi fun _ : ι => unifLaw).map
+      (fun x => 1 - (1 - univ.inf' univ_nonempty x) ^ Fintype.card ι) = unifLaw := by
+  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
+  refine (Measure.map_congr (ae_forall_mem_Icc_pi_unif.mono fun x hx => ?_)).trans
+    (map_one_sub_prod_one_sub_cdf_min fun _ : ι => unifLaw)
+  simp only [TauCeti.Probability.cdf_volume_restrict_Icc_zero_one (inf'_mem_Icc hx), prod_const,
+    card_univ]
+
+/-! ### Two variables with a common lower bound -/
+
+section CommonLowerBound
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y b : Ω → ℝ}
+
+/-- **First moment of a difference, by a common lower bound.** If `b ≤ X` and `b ≤ Y`, then
+`E |X - Y| ≤ (E X - E b) + (E Y - E b)`. -/
+theorem integral_abs_sub_le_of_ae_le (hX : Integrable X P) (hY : Integrable Y P)
+    (hb : Integrable b P) (hbX : b ≤ᵐ[P] X) (hbY : b ≤ᵐ[P] Y) :
+    ∫ ω, |X ω - Y ω| ∂P ≤ (∫ ω, X ω ∂P - ∫ ω, b ω ∂P) + (∫ ω, Y ω ∂P - ∫ ω, b ω ∂P) := by
+  rw [← integral_sub' hX hb, ← integral_sub' hY hb, ← integral_add' (hX.sub hb) (hY.sub hb)]
+  refine integral_mono_ae (hX.sub hY).abs ((hX.sub hb).add (hY.sub hb)) ?_
+  filter_upwards [hbX, hbY] with ω h1 h2
+  simp only [Pi.add_apply, Pi.sub_apply]
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- **Second moment of a difference, by a common lower bound.** If `0 ≤ b ≤ X ≤ 1` and `b ≤ Y`,
+then `E (X - Y)² ≤ (E X - E b) + (E Y² - E b²)`. -/
+theorem integral_sq_sub_le_of_ae_le (hX : MemLp X 2 P) (hY : MemLp Y 2 P) (hb : MemLp b 2 P)
+    (hX1 : Integrable X P) (hb1 : Integrable b P) (hb0 : 0 ≤ᵐ[P] b) (hbX : b ≤ᵐ[P] X)
+    (hXle : ∀ᵐ ω ∂P, X ω ≤ 1) (hbY : b ≤ᵐ[P] Y) :
+    ∫ ω, (X ω - Y ω) ^ 2 ∂P ≤
+      (∫ ω, X ω ∂P - ∫ ω, b ω ∂P) + (∫ ω, Y ω ^ 2 ∂P - ∫ ω, b ω ^ 2 ∂P) := by
+  have hY2 := hY.integrable_sq
+  have hb2 := hb.integrable_sq
+  rw [← integral_sub' hX1 hb1, ← integral_sub' hY2 hb2,
+    ← integral_add' (hX1.sub hb1) (hY2.sub hb2)]
+  refine integral_mono_ae (hX.sub hY).integrable_sq ((hX1.sub hb1).add (hY2.sub hb2)) ?_
+  filter_upwards [hb0, hbX, hXle, hbY] with ω (h0 : 0 ≤ b ω) h1 h2 h3
+  have hsq : (X ω - b ω) ^ 2 ≤ X ω - b ω :=
+    pow_le_of_le_one (sub_nonneg.2 h1) (by linarith) two_ne_zero
+  have hcross := mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h3)
+  have hbY' := mul_nonneg h0 (sub_nonneg.2 h3)
+  simp only [Pi.add_apply, Pi.sub_apply]
+  linarith
+
+end CommonLowerBound
+
+/-! ### The three variables of the coupling -/
+
+/-- `exp (-γ n m) ≤ exp (-γ (1 - (1 - m) ^ n))` for `m ≤ 1` and `γ ≥ 0`, by Bernoulli's
+inequality. -/
+private theorem exp_neg_mul_le_exp_neg_one_sub_pow {γ m : ℝ} (hγ : 0 ≤ γ) (hm : m ≤ 1) (n : ℕ) :
+    exp (-(γ * n * m)) ≤ exp (-(γ * (1 - (1 - m) ^ n))) := by
+  have hbern : 1 + n * -m ≤ (1 + -m) ^ n := one_add_mul_le_pow (by linarith) n
+  rw [← sub_eq_add_neg] at hbern
+  rw [exp_le_exp, neg_le_neg_iff, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (by linarith) hγ
+
+/-- `((1 - m) ^ n) ^ γ ≤ exp (-γ n m)` for `m ≤ 1` and `γ ≥ 0`. -/
+private theorem one_sub_pow_rpow_le_exp_neg {γ m : ℝ} (hγ : 0 ≤ γ) (hm : m ≤ 1) (n : ℕ) :
+    ((1 - m) ^ n) ^ γ ≤ exp (-(γ * n * m)) := by
+  have h0 : 0 ≤ 1 - m := sub_nonneg.2 hm
+  calc ((1 - m) ^ n) ^ γ ≤ (exp (-m) ^ n) ^ γ :=
+        rpow_le_rpow (pow_nonneg h0 n) (pow_le_pow_left₀ h0 (one_sub_le_exp_neg m) n) hγ
+    _ = exp (-(γ * n * m)) := by rw [← exp_natCast_mul, ← exp_mul]; ring_nf
+
+/-- `E (1 - U) ^ γ = 1 / (γ + 1)` for `U` uniform on `[0, 1]` and `γ > -1`. -/
+theorem integral_one_sub_rpow_unif {γ : ℝ} (hγ : -1 < γ) :
+    ∫ u, (1 - u) ^ γ ∂unifLaw = 1 / (γ + 1) := by
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
+    intervalIntegral.integral_comp_sub_left (fun u => u ^ γ) 1, integral_rpow (Or.inl hγ)]
+  simp [zero_rpow (by linarith : γ + 1 ≠ 0)]
+
+/-- For the minimum `m` of `R = |ι|` independent uniform variables,
+`1 / (γ + 1) ≤ E exp (-γ R m)`. -/
+theorem one_div_add_one_le_integral_exp_neg_min [Nonempty ι] {γ : ℝ} (hγ : 0 ≤ γ) :
+    1 / (γ + 1) ≤ ∫ x, exp (-(γ * Fintype.card ι * univ.inf' univ_nonempty x))
+      ∂Measure.pi fun _ : ι => unifLaw := by
+  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
+  have hmin : Measurable fun x : ι → ℝ => univ.inf' univ_nonempty x := measurable_min
+  have hV := integral_map (μ := Measure.pi fun _ : ι => unifLaw)
+    (φ := fun x => 1 - (1 - univ.inf' univ_nonempty x) ^ Fintype.card ι)
+    (f := fun u : ℝ => (1 - u) ^ γ) (by fun_prop) (by fun_prop)
+  rw [map_one_sub_pow_min_unif, integral_one_sub_rpow_unif (by linarith)] at hV
+  simp only [hV, sub_sub_cancel]
+  refine integral_mono_of_nonneg ?_ (Integrable.of_bound (by fun_prop) 1 ?_) ?_
+  all_goals filter_upwards [ae_forall_mem_Icc_pi_unif] with x hx
+  · exact rpow_nonneg (pow_nonneg (sub_nonneg.2 (inf'_mem_Icc hx).2) _) _
+  · rw [Real.norm_of_nonneg (exp_pos _).le]
+    have := (inf'_mem_Icc hx).1
+    exact exp_le_one_iff.2 (neg_nonpos.2 (by positivity))
+  · exact one_sub_pow_rpow_le_exp_neg hγ (inf'_mem_Icc hx).2 _
+
+/-- `E exp (-t U) ≤ 1 / t` for `U` uniform on `[0, 1]` and `t > 0`. -/
+private theorem setIntegral_exp_neg_mul_le {t : ℝ} (ht : 0 < t) :
+    ∫ u, exp (-(t * u)) ∂unifLaw ≤ 1 / t := by
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
+  exact integral_exp_neg_mul_le ht
+
+/-- `exp (-t U)` is square integrable for `U` uniform on `[0, 1]` and `t ≥ 0`. -/
+private theorem memLp_exp_neg_mul_unif {t : ℝ} (ht : 0 ≤ t) :
+    MemLp (fun u : ℝ => exp (-(t * u))) 2 unifLaw :=
+  MemLp.of_bound (by fun_prop) 1 <| (ae_restrict_mem measurableSet_Icc).mono fun u hu => by
+    rw [Real.norm_of_nonneg (exp_pos _).le]
+    exact exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg ht hu.1))
+
+/-- For `R = |ι|` independent uniform variables, `S = ∑ i, exp (-γ R X_i)` satisfies
+`E S ≤ 1 / γ` and `E S² ≤ 1 / (2 γ) + 1 / γ²`. -/
+private theorem integral_sum_exp_neg_unif_le [Nonempty ι] {γ : ℝ} (hγ : 0 < γ) :
+    ∫ x, ∑ i, exp (-(γ * Fintype.card ι * x i)) ∂(Measure.pi fun _ : ι => unifLaw) ≤ 1 / γ ∧
+      ∫ x, (∑ i, exp (-(γ * Fintype.card ι * x i))) ^ 2 ∂(Measure.pi fun _ : ι => unifLaw) ≤
+        1 / (2 * γ) + 1 / γ ^ 2 := by
+  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
+  have hR : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  have hf := memLp_exp_neg_mul_unif (mul_pos hγ hR).le
+  have h1 : ∫ t, exp (-(γ * Fintype.card ι * t)) ∂unifLaw ≤ 1 / (γ * Fintype.card ι) :=
+    setIntegral_exp_neg_mul_le (mul_pos hγ hR)
+  have h2 : ∫ t, exp (-(γ * Fintype.card ι * t)) ^ 2 ∂unifLaw ≤
+      1 / (2 * (γ * Fintype.card ι)) := by
+    simpa only [← exp_natCast_mul, Nat.cast_ofNat, mul_neg, mul_assoc] using
+      setIntegral_exp_neg_mul_le (mul_pos two_pos (mul_pos hγ hR))
+  have h0 : 0 ≤ ∫ t, exp (-(γ * Fintype.card ι * t)) ∂unifLaw :=
+    integral_nonneg fun _ => (exp_pos _).le
+  constructor
+  · rw [integral_sum_comp_eval_pi (hf.integrable one_le_two)]
+    calc _ ≤ (Fintype.card ι : ℝ) * (1 / (γ * Fintype.card ι)) := by gcongr
+      _ = 1 / γ := by field_simp
+  · have h := integral_sq_sum_comp_mul_le hf ((abs_of_nonneg h0).trans_le h1) h2 fun _ : ι => 1
+    simp only [mul_one, one_pow, sum_const, card_univ, nsmul_eq_mul] at h
+    exact h.trans_eq (by field_simp)
+
+/-! ### The coupling -/
+
+/-- `minWeight[ι, γ, x] = exp (-γ V(x))` with `V(x) = 1 - (1 - min_i x_i) ^ |ι|`. -/
+local notation "minWeight[" ι ", " γ ", " x "]" =>
+  exp (-(γ * (1 - (1 - univ.inf' univ_nonempty x) ^ Fintype.card ι)))
+
+/-- `sumWeights[ι, γ, x] = ∑ i, exp (-γ |ι| x_i)`. -/
+local notation "sumWeights[" ι ", " γ ", " x "]" => ∑ i : ι, exp (-(γ * Fintype.card ι * x i))
+
+/-- `lowerBound[ι, γ, x] = exp (-γ |ι| min_i x_i)`, a lower bound of the two weights. -/
+local notation "lowerBound[" ι ", " γ ", " x "]" =>
+  exp (-(γ * Fintype.card ι * univ.inf' univ_nonempty x))
+
+/-- Almost surely `exp (-γ R m) ≤ exp (-γ V) ≤ 1`. -/
+private theorem ae_lowerBound_le_minWeight_le_one [Nonempty ι] {γ : ℝ} (hγ : 0 ≤ γ) :
+    ∀ᵐ x ∂Measure.pi fun _ : ι => unifLaw,
+      lowerBound[ι, γ, x] ≤ minWeight[ι, γ, x] ∧ minWeight[ι, γ, x] ≤ 1 := by
+  filter_upwards [ae_forall_mem_Icc_pi_unif] with x hx
+  have hm := inf'_mem_Icc hx
+  exact ⟨exp_neg_mul_le_exp_neg_one_sub_pow hγ hm.2 _,
+    exp_le_one_iff.2 <| neg_nonpos.2 <| mul_nonneg hγ <| sub_nonneg.2 <|
+      pow_le_one₀ (sub_nonneg.2 hm.2) (by linarith [hm.1])⟩
+
+/-- `exp (-γ R m) ≤ ∑ i, exp (-γ R x_i)`, because the minimum `m` is one of the `x_i`. -/
+private theorem lowerBound_le_sumWeights [Nonempty ι] (γ : ℝ) (x : ι → ℝ) :
+    lowerBound[ι, γ, x] ≤ sumWeights[ι, γ, x] := by
+  obtain ⟨i, -, hi⟩ := exists_mem_eq_inf' univ_nonempty x
+  rw [hi]
+  exact single_le_sum (f := fun j => exp (-(γ * Fintype.card ι * x j)))
+    (fun _ _ => (exp_pos _).le) (Finset.mem_univ i)
+
+/-- The law of `exp (-γ V)` is the law of `exp (-γ X)` for `X` uniform on `[0, 1]`. -/
+private theorem map_minWeight [Nonempty ι] (γ : ℝ) :
+    (Measure.pi fun _ : ι => unifLaw).map (fun x => minWeight[ι, γ, x]) = weightLaw[γ] := by
+  have hmin : Measurable fun x : ι → ℝ => univ.inf' univ_nonempty x := measurable_min
+  conv_rhs => rw [← map_one_sub_pow_min_unif (ι := ι)]
+  rw [Measure.map_map (by fun_prop) (by fun_prop)]
+  rfl
 
 /-- **The minimum coupling (Talagrand, Lemma 7.6.9).**
-Let `X₁, …, X_R` (`R ≥ 1`) be i.i.d. uniform on `[0, 1]` and `γ > 0`. Let
-`m(x) = min_ℓ x_ℓ`, `V(x) = 1 - (1 - m(x))^R`, `Y(x) = exp (-γ V(x))`, and
-`Y'(x) = ∑_ℓ exp (-γ R x_ℓ)`. Then:
+Let `X_i`, `i ∈ ι`, be i.i.d. uniform on `[0, 1]`, `R = |ι| ≥ 1` and `γ > 0`. Let
+`m(x) = min_i x_i`, `Y(x) = exp (-γ (1 - (1 - m(x)) ^ R))` and `Y'(x) = ∑ i, exp (-γ R x_i)`. Then:
 1. `Y` has the law `weightLaw[γ]` of `exp (-γ X)`;
 2. `E |Y - Y'| ≤ 2 / (γ (γ + 1))` (hence `≤ 2 / γ²`);
 3. `E (Y - Y')² ≤ 9 / (4 γ²)`.
 
 This holds for every `γ > 0` and `R ≥ 1` (the book requires `γ ≥ 2`), with explicit constants,
 and avoids the quantile coupling and area-exchange argument. -/
-theorem map_exp_neg_min_coupling_and_integral_abs_sub_le {R : ℕ} (hR : 0 < R) {γ : ℝ} (hγ : 0 < γ) :
-    let _ : Nonempty (Fin R) := ⟨⟨0, hR⟩⟩
-    let P := Measure.pi fun _ : Fin R => unifLaw
-    let Y : (Fin R → ℝ) → ℝ := fun x => exp (-(γ * (1 - (1 - univ.inf' univ_nonempty x) ^ R)))
-    let Y' : (Fin R → ℝ) → ℝ := fun x => ∑ l : Fin R, exp (-(γ * R * x l))
-    Measure.map Y P = weightLaw[γ] ∧
-      Integrable (fun x => |Y x - Y' x|) P ∧
-      ∫ x, |Y x - Y' x| ∂P ≤ 2 / (γ * (γ + 1)) ∧
-      Integrable (fun x => (Y x - Y' x) ^ 2) P ∧
-      ∫ x, (Y x - Y' x) ^ 2 ∂P ≤ 9 / (4 * γ ^ 2) := by
-  intro hne P Y Y'
-  have : IsProbabilityMeasure unifLaw := isProbabilityMeasure_unifLaw
-  set m : (Fin R → ℝ) → ℝ := fun x => univ.inf' univ_nonempty x with hm_def
-  set V : (Fin R → ℝ) → ℝ := fun x => 1 - (1 - m x) ^ R with hV_def
-  set bstar : (Fin R → ℝ) → ℝ := fun x => exp (-(γ * R * m x)) with hbstar_def
-  have hm_meas : Measurable m := measurable_min
-  have hV_meas : Measurable V := measurable_const.sub ((measurable_const.sub hm_meas).pow_const R)
-  have hY_meas : Measurable Y := (measurable_const.mul hV_meas).neg.exp
-  have hY'_meas : Measurable Y' :=
-    Finset.measurable_sum _ fun l _ => (measurable_const.mul (measurable_pi_apply l)).neg.exp
-  have hbstar_meas : Measurable bstar := (measurable_const.mul hm_meas).neg.exp
-  -- Law of `V` is uniform on `[0, 1]`, hence law of `Y` is `weightLaw[γ]`
-  have hV_law : Measure.map V P = unifLaw := map_one_sub_pow_min_unif hR
-  have hY_law : Measure.map Y P = weightLaw[γ] := by
-    have : Y = (fun v => exp (-(γ * v))) ∘ V := rfl
-    rw [this, ← Measure.map_map (by fun_prop) hV_meas, hV_law]
-  -- Support `[0, 1]^R` a.s.
-  have hbox : ∀ᵐ x ∂P, ∀ i : Fin R, x i ∈ Icc (0 : ℝ) 1 := by
-    rw [ae_all_iff]
-    intro i
-    exact (measurePreserving_eval (fun _ : Fin R => unifLaw) i).quasiMeasurePreserving.ae
-      (ae_restrict_mem measurableSet_Icc)
-  have hm_box : ∀ᵐ x ∂P, m x ∈ Icc (0 : ℝ) 1 := hbox.mono fun x hx =>
-    ⟨(le_inf'_iff _ _).2 fun i _ => (hx i).1,
-      (inf'_le _ (Finset.mem_univ ⟨0, hR⟩)).trans (hx ⟨0, hR⟩).2⟩
-  have hV_box : ∀ᵐ x ∂P, V x ∈ Icc (0 : ℝ) 1 := hm_box.mono fun x hx => by
-    have h1 : 0 ≤ 1 - m x := sub_nonneg.2 hx.2
-    have h2 : 1 - m x ≤ 1 := by linarith [hx.1]
-    exact ⟨sub_nonneg.2 (pow_le_one₀ h1 h2), by linarith [pow_nonneg h1 R]⟩
-  -- Pointwise bounds on `[0, 1]^R`
-  have hY_bd : ∀ᵐ x ∂P, Y x ∈ Icc (0 : ℝ) 1 := hV_box.mono fun x hx =>
-    ⟨(exp_pos _).le, exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hγ.le hx.1))⟩
-  have hY'_bd : ∀ᵐ x ∂P, Y' x ∈ Icc (0 : ℝ) R := hbox.mono fun x hx => by
-    refine ⟨sum_nonneg fun l _ => (exp_pos _).le, ?_⟩
-    calc ∑ l : Fin R, exp (-(γ * R * x l)) ≤ ∑ _l : Fin R, (1 : ℝ) :=
-          sum_le_sum fun l _ => exp_le_one_iff.2 (neg_nonpos.2 (by
-            have h1 := (hx l).1; positivity))
-      _ = R := by simp
-  have hbstar_bd : ∀ᵐ x ∂P, bstar x ∈ Icc (0 : ℝ) 1 := hm_box.mono fun x hx =>
-    ⟨(exp_pos _).le, exp_le_one_iff.2 (neg_nonpos.2 (by have h1 := hx.1; positivity))⟩
-  -- Integrability of all bounded functions
-  have hY_int : Integrable Y P := Integrable.of_bound hY_meas.aestronglyMeasurable 1
-    (hY_bd.mono fun x hx => by rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
-  have hY'_int : Integrable Y' P := Integrable.of_bound hY'_meas.aestronglyMeasurable R
-    (hY'_bd.mono fun x hx => by rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
-  have hbstar_int : Integrable bstar P := Integrable.of_bound hbstar_meas.aestronglyMeasurable 1
-    (hbstar_bd.mono fun x hx => by rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
-  have hY'_sq_int : Integrable (fun x => Y' x ^ 2) P :=
-    Integrable.of_bound (hY'_meas.pow_const 2).aestronglyMeasurable (R ^ 2)
-      (hY'_bd.mono fun x hx => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-        exact pow_le_pow_left₀ hx.1 hx.2 2)
-  have hbstar_sq_int : Integrable (fun x => bstar x ^ 2) P :=
-    Integrable.of_bound (hbstar_meas.pow_const 2).aestronglyMeasurable 1
-      (hbstar_bd.mono fun x hx => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-        exact pow_le_one₀ hx.1 hx.2)
-  have habs_int : Integrable (fun x => |Y x - Y' x|) P := (hY_int.sub hY'_int).abs
-  have hsq_int : Integrable (fun x => (Y x - Y' x) ^ 2) P :=
-    Integrable.of_bound ((hY_meas.sub hY'_meas).pow_const 2).aestronglyMeasurable ((1 + R : ℝ) ^ 2)
-      ((hY_bd.and hY'_bd).mono fun x ⟨hy, hy'⟩ => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-        have : |Y x - Y' x| ≤ 1 + R := by
-          rw [abs_le]; constructor <;> linarith [hy.1, hy.2, hy'.1, hy'.2]
-        simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) this 2)
-  -- Key pointwise comparison: `bstar x ≤ Y x`, `bstar x ≤ Y' x`, and `(1 - V x)^γ ≤ bstar x`
-  have hkey_pt : ∀ᵐ x ∂P,
-      bstar x ≤ Y x ∧ bstar x ≤ Y' x ∧ (1 - V x) ^ γ ≤ bstar x ∧
-      (1 - V x) ^ (2 * γ) ≤ bstar x ^ 2 := by
-    filter_upwards [hbox, hm_box, hV_box] with x hx hm hv
-    have h1m0 : 0 ≤ 1 - m x := sub_nonneg.2 hm.2
-    -- Bernoulli: `1 - R * m x ≤ (1 - m x)^R`, hence `V x ≤ R * m x`
-    have hbern : 1 - (R : ℝ) * m x ≤ (1 - m x) ^ R := by
-      have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -m x by linarith [hm.2]) R
-      simpa [sub_eq_add_neg, mul_neg] using this
-    have hVRm : V x ≤ R * m x := by rw [hV_def]; linarith
-    have hb_le_Y : bstar x ≤ Y x := by
-      refine exp_le_exp.2 ?_
-      have : γ * V x ≤ γ * (R * m x) := mul_le_mul_of_nonneg_left hVRm hγ.le
-      linarith
-    -- `bstar x ≤ Y' x` since `m x = x l₀` for some `l₀`
-    have hb_le_Y' : bstar x ≤ Y' x := by
-      obtain ⟨l₀, -, hl₀⟩ := Finset.exists_mem_eq_inf' univ_nonempty x
-      calc bstar x = exp (-(γ * R * x l₀)) := by rw [hbstar_def, hm_def, ← hl₀]
-        _ ≤ ∑ l : Fin R, exp (-(γ * R * x l)) :=
-            single_le_sum (f := fun l : Fin R => exp (-(γ * R * x l)))
-              (fun l _ => (exp_pos _).le) (Finset.mem_univ l₀)
-    -- `(1 - V x)^γ = (1 - m x)^(γ R) ≤ exp (-γ R m x) = bstar x`
-    have hpow_le_b : (1 - V x) ^ γ ≤ bstar x := by
-      have h1V : 1 - V x = (1 - m x) ^ R := by rw [hV_def]; ring
-      rw [h1V, ← rpow_natCast (1 - m x) R, ← rpow_mul h1m0, hbstar_def]
-      rcases eq_or_lt_of_le h1m0 with h0 | hpos
-      · rw [← h0, zero_rpow (by positivity)]
-        exact (exp_pos _).le
-      · rw [rpow_def_of_pos hpos]
-        refine exp_le_exp.2 ?_
-        have hlog : log (1 - m x) ≤ -m x := by
-          rw [log_le_iff_le_exp hpos]
-          linarith [add_one_le_exp (-m x)]
-        have hmul : log (1 - m x) * ((R : ℝ) * γ) ≤ (-m x) * ((R : ℝ) * γ) :=
-          mul_le_mul_of_nonneg_right hlog (by positivity)
-        linarith
-    have hpow2_le_b2 : (1 - V x) ^ (2 * γ) ≤ bstar x ^ 2 := by
-      have h1V0 : 0 ≤ 1 - V x := sub_nonneg.2 hv.2
-      rw [show (2 * γ : ℝ) = γ * (2 : ℕ) by norm_num; ring, rpow_mul h1V0, rpow_natCast]
-      exact pow_le_pow_left₀ (rpow_nonneg h1V0 γ) hpow_le_b 2
-    exact ⟨hb_le_Y, hb_le_Y', hpow_le_b, hpow2_le_b2⟩
-  -- Explicit expectations of `Y`, `Y'`, `Y'^2`, `(1 - V)^γ`, `(1 - V)^(2γ)`
-  have hEY : ∫ x, Y x ∂P ≤ 1 / γ := by
-    have : ∫ x, Y x ∂P = ∫ a, a ∂weightLaw[γ] := by
-      rw [← hY_law]
-      exact (integral_map hY_meas.aemeasurable (f := fun a : ℝ => a)
-        measurable_id.aestronglyMeasurable).symm
-    exact this.trans_le (integral_map_exp_neg_mul_le hγ)
-  have hEY' : ∫ x, Y' x ∂P ≤ 1 / γ := by
-    have hR0 : (0 : ℝ) < R := Nat.cast_pos.2 hR
-    have h1 : ∀ l : Fin R, ∫ x, exp (-(γ * R * x l)) ∂P = ∫ a, a ∂weightLaw[γ * R] := fun l => by
-      have hmp := measurePreserving_eval (fun _ : Fin R => unifLaw) l
-      rw [integral_map (by fun_prop) (f := fun a : ℝ => a) measurable_id.aestronglyMeasurable,
-        ← hmp.map_eq, integral_map hmp.measurable.aemeasurable (by fun_prop)]
-    have hint_l : ∀ l : Fin R, Integrable (fun x : Fin R → ℝ => exp (-(γ * R * x l))) P := fun l =>
-      Integrable.of_bound
-        ((measurable_const.mul (measurable_pi_apply l)).neg.exp).aestronglyMeasurable
-        1 (hbox.mono fun x hx => by
-          rw [Real.norm_eq_abs, abs_of_nonneg (exp_pos _).le, exp_le_one_iff]
-          exact neg_nonpos.2 (by have h1 := (hx l).1; positivity))
-    rw [show ∫ x, Y' x ∂P = ∑ l : Fin R, ∫ x, exp (-(γ * R * x l)) ∂P from
-      integral_finsetSum _ fun l _ => hint_l l]
-    simp_rw [h1, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    calc (R : ℝ) * ∫ a, a ∂weightLaw[γ * R] ≤ (R : ℝ) * (1 / (γ * R)) :=
-          mul_le_mul_of_nonneg_left (integral_map_exp_neg_mul_le (by positivity)) hR0.le
-      _ = 1 / γ := by field_simp
-  have hEpow : ∀ p : ℝ, 0 < p → ∫ x, (1 - V x) ^ p ∂P = 1 / (p + 1) := by
-    intro p hp
-    have hg_meas : Measurable (fun v : ℝ => (1 - v) ^ p) :=
-      (measurable_const.sub measurable_id).pow_const p
-    have hmap : ∫ x, (1 - V x) ^ p ∂P = ∫ v, (1 - v) ^ p ∂unifLaw := by
-      rw [← hV_law, integral_map hV_meas.aemeasurable hg_meas.aestronglyMeasurable]
-    rw [hmap, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-      intervalIntegral.integral_comp_sub_left (fun u => u ^ p) 1]
-    simp only [sub_self, sub_zero]
-    rw [integral_rpow (Or.inl (by linarith : (-1 : ℝ) < p))]
-    simp [zero_rpow (by linarith : p + 1 ≠ 0)]
-  have hpow_int : ∀ p : ℝ, 0 < p → Integrable (fun x => (1 - V x) ^ p) P := fun p hp =>
-    Integrable.of_bound (((measurable_const.sub hV_meas).pow_const p)).aestronglyMeasurable 1
-      (hV_box.mono fun x hx => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (rpow_nonneg (sub_nonneg.2 hx.2) p)]
-        exact rpow_le_one (sub_nonneg.2 hx.2) (by linarith [hx.1]) hp.le)
-  have hEbstar : 1 / (γ + 1) ≤ ∫ x, bstar x ∂P := by
-    rw [← hEpow γ hγ]
-    exact integral_mono_ae (hpow_int γ hγ) hbstar_int (hkey_pt.mono fun _ h => h.2.2.1)
-  have hEbstar2 : 1 / (2 * γ + 1) ≤ ∫ x, bstar x ^ 2 ∂P := by
-    rw [← hEpow (2 * γ) (by positivity)]
-    exact integral_mono_ae (hpow_int (2 * γ) (by positivity)) hbstar_sq_int
-      (hkey_pt.mono fun _ h => h.2.2.2)
-  -- First moment bound: `E |Y - Y'| ≤ E(Y - b*) + E(Y' - b*) ≤ 2 / (γ(γ+1))`
-  have hL1 : ∫ x, |Y x - Y' x| ∂P ≤ 2 / (γ * (γ + 1)) := by
-    have hpt_abs : ∀ᵐ x ∂P, |Y x - Y' x| ≤ (Y x - bstar x) + (Y' x - bstar x) :=
-      hkey_pt.mono fun x ⟨h1, h2, _, _⟩ => by
-        rw [abs_le]; constructor <;> linarith
-    have hint_rhs1 : Integrable (fun x => Y x - bstar x) P := hY_int.sub hbstar_int
-    have hint_rhs2 : Integrable (fun x => Y' x - bstar x) P := hY'_int.sub hbstar_int
-    calc ∫ x, |Y x - Y' x| ∂P ≤ ∫ x, ((Y x - bstar x) + (Y' x - bstar x)) ∂P :=
-          integral_mono_ae habs_int (hint_rhs1.add hint_rhs2) hpt_abs
-      _ = (∫ x, Y x ∂P - ∫ x, bstar x ∂P) + (∫ x, Y' x ∂P - ∫ x, bstar x ∂P) := by
-          rw [integral_add hint_rhs1 hint_rhs2, integral_sub hY_int hbstar_int,
-            integral_sub hY'_int hbstar_int]
-      _ ≤ (1 / γ - 1 / (γ + 1)) + (1 / γ - 1 / (γ + 1)) := by linarith
+theorem map_exp_neg_min_coupling_and_integral_abs_sub_le [Nonempty ι] {γ : ℝ} (hγ : 0 < γ) :
+    (Measure.pi fun _ : ι => unifLaw).map (fun x => minWeight[ι, γ, x]) = weightLaw[γ] ∧
+      Integrable (fun x => |minWeight[ι, γ, x] - sumWeights[ι, γ, x]|)
+        (Measure.pi fun _ => unifLaw) ∧
+      ∫ x, |minWeight[ι, γ, x] - sumWeights[ι, γ, x]| ∂(Measure.pi fun _ => unifLaw) ≤
+        2 / (γ * (γ + 1)) ∧
+      Integrable (fun x => (minWeight[ι, γ, x] - sumWeights[ι, γ, x]) ^ 2)
+        (Measure.pi fun _ => unifLaw) ∧
+      ∫ x, (minWeight[ι, γ, x] - sumWeights[ι, γ, x]) ^ 2 ∂(Measure.pi fun _ => unifLaw) ≤
+        9 / (4 * γ ^ 2) := by
+  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
+  have hmin : Measurable fun x : ι → ℝ => univ.inf' univ_nonempty x := measurable_min
+  have hbY := ae_lowerBound_le_minWeight_le_one (ι := ι) hγ.le
+  have hYL : MemLp (fun x => minWeight[ι, γ, x]) 2 (Measure.pi fun _ : ι => unifLaw) :=
+    MemLp.of_bound (by fun_prop) 1 <| hbY.mono fun x h => by
+      rw [Real.norm_of_nonneg (exp_pos _).le]; exact h.2
+  have hbL : MemLp (fun x => lowerBound[ι, γ, x]) 2 (Measure.pi fun _ : ι => unifLaw) :=
+    MemLp.of_bound (by fun_prop) 1 <| hbY.mono fun x h => by
+      rw [Real.norm_of_nonneg (exp_pos _).le]; exact h.1.trans h.2
+  have hY'L : MemLp (fun x => sumWeights[ι, γ, x]) 2 (Measure.pi fun _ : ι => unifLaw) :=
+    memLp_finsetSum _ fun i _ => (memLp_exp_neg_mul_unif (by positivity)).comp_measurePreserving
+      (measurePreserving_eval (fun _ : ι => unifLaw) i)
+  have hY1 := hYL.integrable one_le_two
+  have hb1 := hbL.integrable one_le_two
+  have hY'1 := hY'L.integrable one_le_two
+  -- The moments of the three variables
+  have hEY : ∫ x : ι → ℝ, minWeight[ι, γ, x] ∂(Measure.pi fun _ => unifLaw) ≤ 1 / γ := by
+    have h := integral_map_exp_neg_mul_le hγ
+    rwa [← map_minWeight (ι := ι), integral_map (by fun_prop) (by fun_prop)] at h
+  have hEb := one_div_add_one_le_integral_exp_neg_min (ι := ι) hγ.le
+  have hEb2 : 1 / (2 * γ + 1) ≤
+      ∫ x : ι → ℝ, lowerBound[ι, γ, x] ^ 2 ∂(Measure.pi fun _ => unifLaw) := by
+    simpa only [← exp_natCast_mul, Nat.cast_ofNat, mul_neg, mul_assoc] using
+      one_div_add_one_le_integral_exp_neg_min (ι := ι) (mul_nonneg zero_le_two hγ.le)
+  obtain ⟨hEY', hEY'2⟩ := integral_sum_exp_neg_unif_le (ι := ι) hγ
+  refine ⟨map_minWeight γ, (hY1.sub hY'1).abs, ?_, (hYL.sub hY'L).integrable_sq, ?_⟩
+  · refine (integral_abs_sub_le_of_ae_le hY1 hY'1 hb1 (hbY.mono fun _ h => h.1)
+      (.of_forall (lowerBound_le_sumWeights (ι := ι) γ))).trans ?_
+    calc _ ≤ (1 / γ - 1 / (γ + 1)) + (1 / γ - 1 / (γ + 1)) := by gcongr
       _ = 2 / (γ * (γ + 1)) := by field_simp; ring
-  -- Second moment of `Y'`: `E Y'^2 ≤ 1/(2γ) + 1/γ²` via `integral_sq_sum_mul_le`
-  have hEY'2 : ∫ x, Y' x ^ 2 ∂P ≤ 1 / (2 * γ) + 1 / γ ^ 2 := by
-    set ε : Fin R → (Fin R → ℝ) → ℝ := fun l x => exp (-(γ * R * x l))
-    have hεm : ∀ l, Measurable (ε l) := fun l =>
-      (measurable_const.mul (measurable_pi_apply l)).neg.exp
-    have hind : Pairwise fun k l : Fin R => IndepFun (ε k) (ε l) P :=
-      fun k l hkl => (iIndepFun_pi (μ := fun _ : Fin R => unifLaw)
-        (X := fun _ t => exp (-(γ * R * t)))
-        fun _ => (by fun_prop : Measurable fun t : ℝ =>
-          exp (-(γ * R * t))).aemeasurable).indepFun hkl
-    have hL2 : ∀ l, MemLp (ε l) 2 P := fun l =>
-      MemLp.of_bound (hεm l).aestronglyMeasurable 1 (hbox.mono fun x hx => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (exp_pos _).le, exp_le_one_iff]
-        exact neg_nonpos.2 (by have h1 := (hx l).1; positivity))
-    have hlaw : ∀ l, Measure.map (ε l) P = weightLaw[γ * R] := fun l => by
-      exact ((measurePreserving_eval (fun _ : Fin R => unifLaw) l).identDistrib_comp
-        (T := fun t : ℝ => exp (-(γ * R * t))) (by fun_prop)).map_eq
-    have hmean_eq : ∀ l, ∫ x, ε l x ∂P = ∫ a, a ∂weightLaw[γ * R] := fun l => by
-      rw [← hlaw l]
-      exact (integral_map (hεm l).aemeasurable (f := fun a : ℝ => a)
-        measurable_id.aestronglyMeasurable).symm
-    have hmean_le : ∫ a, a ∂weightLaw[γ * R] ≤ 1 / (γ * R) :=
-      integral_map_exp_neg_mul_le (by positivity)
-    have hmean_nn : 0 ≤ ∫ a, a ∂weightLaw[γ * R] := by
-      rw [← hmean_eq ⟨0, hR⟩]
-      exact integral_nonneg fun _ => (exp_pos _).le
-    have hvar : ∀ l, Var[ε l; P] ≤ 1 / (2 * (γ * R)) := fun l => by
-      refine (variance_le_expectation_sq (hεm l).aestronglyMeasurable).trans ?_
-      have hsq_eq : ∫ x, (ε l ^ 2) x ∂P = ∫ a, a ^ 2 ∂weightLaw[γ * R] := by
-        rw [← hlaw l, integral_map (hεm l).aemeasurable (by fun_prop)]
-        rfl
-      rw [hsq_eq]
-      exact integral_sq_map_exp_neg_mul_le (by positivity)
-    have hkey := integral_sq_sum_mul_le hind hL2 hmean_eq hvar (fun _ : Fin R => (1 : ℝ))
-    simp only [one_mul, one_pow, sum_const, card_univ, Fintype.card_fin,
-      nsmul_eq_mul, mul_one] at hkey
-    have hsq_m : (∫ a, a ∂weightLaw[γ * R]) ^ 2 ≤ (1 / (γ * R)) ^ 2 :=
-      pow_le_pow_left₀ hmean_nn hmean_le 2
-    calc ∫ x, Y' x ^ 2 ∂P ≤ 1 / (2 * (γ * R)) * R + (∫ a, a ∂weightLaw[γ * R]) ^ 2 * (R : ℝ) ^ 2 :=
-          hkey
-      _ ≤ 1 / (2 * (γ * R)) * R + (1 / (γ * R)) ^ 2 * (R : ℝ) ^ 2 := by gcongr
-      _ = 1 / (2 * γ) + 1 / γ ^ 2 := by field_simp
-  -- Second moment bound: `E (Y - Y')² ≤ E(Y - b*) + E(Y'² - b*²) ≤ 9 / (4 γ²)`
-  have hL2 : ∫ x, (Y x - Y' x) ^ 2 ∂P ≤ 9 / (4 * γ ^ 2) := by
-    have hpt_sq : ∀ᵐ x ∂P, (Y x - Y' x) ^ 2 ≤ (Y x - bstar x) + (Y' x ^ 2 - bstar x ^ 2) := by
-      filter_upwards [hY_bd, hbstar_bd, hkey_pt] with x hY hB ⟨h1, h2, _, _⟩
-      have hsub1 : (Y x - bstar x) ^ 2 ≤ Y x - bstar x :=
-        pow_le_of_le_one (sub_nonneg.2 h1) (by linarith [hY.2, hB.1]) two_ne_zero
-      have hsub2 : (Y' x - bstar x) ^ 2 ≤ Y' x ^ 2 - bstar x ^ 2 := by
-        linarith [mul_nonneg hB.1 (sub_nonneg.2 h2)]
-      have hcross := mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)
-      linarith
-    have hcalc1 : 1 / γ - 1 / (γ + 1) ≤ 1 / γ ^ 2 := by
-      rw [show 1 / γ - 1 / (γ + 1) = 1 / (γ * (γ + 1)) by field_simp; ring]
-      exact one_div_le_one_div_of_le (by positivity) (by linarith)
-    have hcalc2 : 1 / (2 * γ) - 1 / (2 * γ + 1) ≤ 1 / (4 * γ ^ 2) := by
-      rw [show 1 / (2 * γ) - 1 / (2 * γ + 1) = 1 / (2 * γ * (2 * γ + 1)) by field_simp; ring]
-      exact one_div_le_one_div_of_le (by positivity) (by linarith)
-    have hint_rhs1 : Integrable (fun x => Y x - bstar x) P := hY_int.sub hbstar_int
-    have hint_rhs2 : Integrable (fun x => Y' x ^ 2 - bstar x ^ 2) P := hY'_sq_int.sub hbstar_sq_int
-    calc ∫ x, (Y x - Y' x) ^ 2 ∂P
-        ≤ ∫ x, ((Y x - bstar x) + (Y' x ^ 2 - bstar x ^ 2)) ∂P :=
-          integral_mono_ae hsq_int (hint_rhs1.add hint_rhs2) hpt_sq
-      _ = (∫ x, Y x ∂P - ∫ x, bstar x ∂P) + (∫ x, Y' x ^ 2 ∂P - ∫ x, bstar x ^ 2 ∂P) := by
-          rw [integral_add hint_rhs1 hint_rhs2, integral_sub hY_int hbstar_int,
-            integral_sub hY'_sq_int hbstar_sq_int]
-      _ ≤ (1 / γ - 1 / (γ + 1)) + (1 / (2 * γ) + 1 / γ ^ 2 - 1 / (2 * γ + 1)) := by linarith
-      _ ≤ 1 / γ ^ 2 + (1 / (4 * γ ^ 2) + 1 / γ ^ 2) := by linarith
-      _ = 9 / (4 * γ ^ 2) := by ring
-  exact ⟨hY_law, habs_int, hL1, hsq_int, hL2⟩
+  · refine (integral_sq_sub_le_of_ae_le hYL hY'L hbL hY1 hb1 (.of_forall fun _ => (exp_pos _).le)
+      (hbY.mono fun _ h => h.1) (hbY.mono fun _ h => h.2)
+      (.of_forall (lowerBound_le_sumWeights (ι := ι) γ))).trans ?_
+    calc _ ≤ (1 / γ - 1 / (γ + 1)) + (1 / (2 * γ) + 1 / γ ^ 2 - 1 / (2 * γ + 1)) := by gcongr
+      _ = 1 / (γ * (γ + 1)) + (1 / (2 * γ * (2 * γ + 1)) + 1 / γ ^ 2) := by field_simp; ring
+      _ ≤ 1 / (γ * γ) + (1 / (2 * γ * (2 * γ)) + 1 / γ ^ 2) := by gcongr <;> linarith
+      _ = 9 / (4 * γ ^ 2) := by field_simp; ring
 
 end ProbabilityTheory

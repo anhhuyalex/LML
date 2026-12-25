@@ -72,9 +72,9 @@ theorem not_summable_one_div_mul_log :
 /-- **Finite mass, infinite entropy.** The weights `w n = 1 / (n log² n)`, `n ≥ 2`, are summable,
 but `∑ w n |log (w n)|` diverges. -/
 theorem summable_weight_and_not_summable_mul_abs_log :
-    let w : ℕ → ℝ := fun n => 1 / (((n : ℝ) + 2) * log (n + 2) ^ 2)
-    Summable w ∧ ¬Summable fun n => w n * |log (w n)| := by
-  intro w
+    (Summable fun n : ℕ => 1 / (((n : ℝ) + 2) * log (n + 2) ^ 2)) ∧
+      ¬Summable fun n : ℕ => 1 / (((n : ℝ) + 2) * log (n + 2) ^ 2) *
+        |log (1 / (((n : ℝ) + 2) * log (n + 2) ^ 2))| := by
   refine ⟨(summable_one_div_mul_log_pow_iff 2).2 (summable_one_div_nat_pow.2 one_lt_two),
     fun h => not_summable_one_div_mul_log ?_⟩
   rw [← summable_nat_add_iff 1] at h ⊢
@@ -94,12 +94,10 @@ theorem summable_weight_and_not_summable_mul_abs_log :
     exact (le_of_lt exp_one_lt_three).trans hx3
   have hL0 : 0 < log x := by linarith
   have hlogw : log x ≤ |log (1 / (x * log x ^ 2))| := by
-    rw [one_div, log_inv, abs_neg, log_mul hx0.ne' (pow_ne_zero 2 hL0.ne'), log_pow]
-    refine le_trans ?_ (le_abs_self _)
-    have := log_nonneg hL
-    push_cast
-    linarith
-  change 1 / (x * log x) ≤ 1 / (x * log x ^ 2) * |log (1 / (x * log x ^ 2))|
+    have h : log (x * log x ^ 2) = log x + 2 * log (log x) := by
+      rw [log_mul hx0.ne' (pow_ne_zero 2 hL0.ne'), log_pow, Nat.cast_ofNat]
+    rw [one_div, log_inv, abs_neg, h]
+    exact (le_add_of_nonneg_right (mul_nonneg zero_le_two (log_nonneg hL))).trans (le_abs_self _)
   refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left hlogw (by positivity))
   field_simp
 

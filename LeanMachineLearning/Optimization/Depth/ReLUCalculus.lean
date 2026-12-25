@@ -72,12 +72,8 @@ theorem sub {f g : (ι → ℝ) → ℝ} (hf : IsAffineFunctional f) (hg : IsAff
 
 theorem sum {α : Type*} {s : Finset α} {f : α → (ι → ℝ) → ℝ}
     (hf : ∀ a ∈ s, IsAffineFunctional (f a)) : IsAffineFunctional fun x => ∑ a ∈ s, f a x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using const 0
-  | insert a s ha ih =>
-    simp only [sum_insert ha]
-    exact (hf a (mem_insert_self a s)).add (ih fun b hb => hf b (mem_insert_of_mem hb))
+  have h := Finset.sum_induction f IsAffineFunctional (fun _ _ => add) (const 0) hf
+  rwa [Finset.sum_fn] at h
 
 theorem comp [Fintype κ] {f : (κ → ℝ) → ℝ} (hf : IsAffineFunctional f) {g : (ι → ℝ) → κ → ℝ}
     (hg : ∀ j, IsAffineFunctional fun x => g x j) : IsAffineFunctional fun x => f (g x) := by

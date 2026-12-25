@@ -179,6 +179,17 @@ theorem integral_sq_integral_empiricalMeasure_sub_le [Nonempty κ] [IsProbabilit
   · exact (integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _) (integrable_const _)
       (ae_of_all _ fun ω => sq_le_sq' (abs_le.1 (hb _)).1 (abs_le.1 (hb _)).2)).trans_eq (by simp)
 
+/-- The empirical mean of a bounded function, centred at a constant, is in every `L^p`. -/
+theorem memLp_integral_empiricalMeasure_sub_const [Nonempty κ] [IsFiniteMeasure P]
+    {Y : κ → Ω → X} (hY : ∀ k, AEMeasurable (Y k) P) {h : X → ℝ} (hh : Measurable h) {C : ℝ}
+    (hC : ∀ x, |h x| ≤ C) (c : ℝ) (p : ℝ≥0∞) :
+    MemLp (fun ω => ∫ x, h x ∂(empiricalMeasureOfFintype fun k => Y k ω : Measure X) - c) p P := by
+  have hk (k : κ) : AEMeasurable (fun ω => h (Y k ω)) P := hh.comp_aemeasurable (hY k)
+  refine .of_bound ?_ (C + |c|) (ae_of_all _ fun ω => (norm_sub_le _ _).trans
+    (add_le_add_left (abs_integral_le_of_forall_abs_le _ hC) _))
+  simp_rw [integral_empiricalMeasureOfFintype hh.stronglyMeasurable]
+  exact (by fun_prop : AEMeasurable _ P).aestronglyMeasurable
+
 /-- The mean of a product of random variables bounded by `C` is close to the product of constants
 bounded by `C`, if every factor is close to its constant in mean. -/
 theorem abs_integral_prod_sub_prod_le [IsFiniteMeasure P] {J : Type*} [Fintype J]
@@ -228,20 +239,14 @@ theorem abs_integral_prod_sub_prod_integral_le {m : ℕ} [Nonempty κ] [IsProbab
   simp_rw [integral_fintype_prod_eq_prod] at h1
   let a (j : Fin m) (ω : Ω) : ℝ :=
     ∫ x, h j x ∂(empiricalMeasureOfFintype fun k => Y k ω : Measure X)
+  have hLp (j : Fin m) (c : ℝ) : MemLp (fun ω => a j ω - c) 2 P :=
+    memLp_integral_empiricalMeasure_sub_const hY (hh j) (hC j) c 2
   have ha (j : Fin m) : AEStronglyMeasurable (a j) P := by
-    have hk (k : κ) : AEMeasurable (fun ω => h j (Y k ω)) P := (hh j).comp_aemeasurable (hY k)
-    have : AEMeasurable (fun ω => ((Fintype.card κ : ℕ) : ℝ)⁻¹ • ∑ k, h j (Y k ω)) P := by
-      fun_prop
-    simpa only [a, integral_empiricalMeasureOfFintype (hh j).stronglyMeasurable]
-      using this.aestronglyMeasurable
+    simpa using (hLp j 0).aestronglyMeasurable
   have haC (j : Fin m) (ω : Ω) : |a j ω| ≤ C := abs_integral_le_of_forall_abs_le _ (hC j)
   have hroot (j : Fin m) : ∫ ω, |a j ω - ∫ x, h j x ∂ν| ∂P ≤
       √((2 * C) ^ 2 / Fintype.card κ + δ) :=
-    Real.le_sqrt_of_sq_le ((sq_integral_abs_le_integral_sq (.of_bound
-      (((ha j).sub aestronglyMeasurable_const).pow 2) ((C + C) ^ 2) (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs, abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _)
-          ((abs_sub _ _).trans (add_le_add (haC j ω) (hc j))) 2))).trans
+    Real.le_sqrt_of_sq_le ((sq_integral_abs_le_integral_sq (hLp j _).integrable_sq).trans
       (integral_sq_integral_empiricalMeasure_sub_le hY (hh j) (hC j) (hc j) hδ0 (hδ j)))
   have h2 := abs_integral_prod_sub_prod_le ha haC hc hroot
   rw [integral_sub (.of_bound (Finset.aestronglyMeasurable_fun_prod _ fun j _ => ha j) (C ^ m)
@@ -362,17 +367,10 @@ theorem tendsto_measure_empiricalMeasure_notMem_nhds_of_pair [OpensMeasurableSpa
     refine (integral_sq_integral_empiricalMeasure_sub_le (hY i) f.continuous.measurable
       f.norm_coe_le_norm hcf (half_pos hδ).le fun k k' hkk' => ?_).trans_lt (by linarith)
     exact (hi1 ⟨i, ⟨![k, k'], Matrix.injective_pair_iff_ne.2 hkk'⟩⟩ rfl).le
-  have hm (i : ι) : MemLp (fun ω => ∫ x, f x ∂(empiricalMeasureOfFintype fun k => Y i k ω :
-      Measure X) - c) 2 (P i) := by
-    have hk (k : κ i) : AEMeasurable (fun ω => f (Y i k ω)) (P i) :=
-      f.continuous.measurable.comp_aemeasurable (hY i k)
-    refine .of_bound ?_ (‖f‖ + ‖f‖) (ae_of_all _ fun ω => (norm_sub_le _ _).trans
-      (add_le_add ?_ hcf))
-    · simp_rw [integral_empiricalMeasureOfFintype f.continuous.measurable.stronglyMeasurable]
-      exact (by fun_prop : AEMeasurable _ (P i)).aestronglyMeasurable
-    · exact abs_integral_le_of_forall_abs_le _ f.norm_coe_le_norm
   exact (ENNReal.tendsto_toReal_iff (fun _ => measure_ne_top _ _) ENNReal.zero_ne_top).1
-    (tendsto_measureReal_le_abs_of_tendsto_integral_sq (.of_forall hm) hsq hε)
+    (tendsto_measureReal_le_abs_of_tendsto_integral_sq (.of_forall fun i =>
+      memLp_integral_empiricalMeasure_sub_const (hY i) f.continuous.measurable
+        f.norm_coe_le_norm c 2) hsq hε)
 
 /-- For exchangeable systems whose sizes tend to infinity, the mean of a bounded measurable function
 of `m` distinct particles has the same limit as the mean of its integral against the `m`-th power of

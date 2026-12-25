@@ -192,22 +192,22 @@ theorem integral_integral_pi_tilted_sum_eq_card_mul {Z X T ι : Type*} [Fintype 
     {K : Finset ι} {i : ι} (hi : i ∈ K)
     (hperm : ∀ π : Equiv.Perm ι, (∀ j ∈ K, π j ∈ K) → ∀ s, V (s ∘ π) = V s)
     {f : T → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ t, |f t| ≤ C) :
-    let P := Measure.pi fun _ : ι => ρ
-    let μ := Measure.pi fun _ : ι => ν
-    let S (z : ι → Z) (x : ι → X) (j : ι) := θ (z j, x j)
-    let E (z : ι → Z) (x : ι → X) := V (S z x)
-    (∫ z, ∫ x, ∑ j ∈ K, f (S z x j) ∂(μ.tilted (E z)) ∂P) =
-      K.card * ∫ z, ∫ x, f (S z x i) ∂(μ.tilted (E z)) ∂P := by
-  intro P μ S E
-  have hS (j : ι) : Measurable (fun p : (ι → Z) × (ι → X) => S p.1 p.2 j) :=
+    ∫ z : ι → Z, ∫ x, ∑ j ∈ K, f (θ (z j, x j))
+        ∂((Measure.pi fun _ : ι => ν).tilted fun x => V fun j => θ (z j, x j))
+        ∂(Measure.pi fun _ : ι => ρ) =
+      K.card * ∫ z : ι → Z, ∫ x, f (θ (z i, x i))
+        ∂((Measure.pi fun _ : ι => ν).tilted fun x => V fun j => θ (z j, x j))
+        ∂(Measure.pi fun _ : ι => ρ) := by
+  have hS (j : ι) : Measurable fun p : (ι → Z) × (ι → X) => θ (p.1 j, p.2 j) :=
     hθ.comp (((measurable_pi_apply j).comp measurable_fst).prodMk
       ((measurable_pi_apply j).comp measurable_snd))
-  have hE : Measurable (Function.uncurry E) := hV.comp (measurable_pi_iff.mpr hS)
+  have hE : Measurable (Function.uncurry fun (z : ι → Z) (x : ι → X) => V fun j => θ (z j, x j)) :=
+    hV.comp (measurable_pi_iff.mpr hS)
   refine integral_integral_tilted_sum_eq_card_mul_of_perm hE hi
-    (F := fun j z x => f (S z x j)) (fun j _ => hf.comp (hS j)) (fun _ _ _ _ => hC _) ?_
+    (F := fun j z x => f (θ (z j, x j))) (fun j _ => hf.comp (hS j)) (fun _ _ _ _ => hC _) ?_
   intro π hπ
   obtain ⟨e, e', he, he', hcoord⟩ := exists_measurePreserving_pi_prod_comp_perm ρ ν θ π
-  exact ⟨e, e', he, he', fun z x => by dsimp only [E, S]; rw [hcoord, hperm π hπ],
+  exact ⟨e, e', he, he', fun z x => (congrArg V (hcoord z x)).trans (hperm π hπ _),
     fun j _ z x => congrArg (fun v : ι → T => f (v j)) (hcoord z x)⟩
 
 /-- The centered-sum identity for fields formed coordinatewise from independent disorder
@@ -220,23 +220,22 @@ theorem integral_integral_pi_tilted_sq_sum_eq {Z X T ι : Type*} [Fintype ι]
     {K : Finset ι} {i : ι} (hi : i ∈ K)
     (hperm : ∀ π : Equiv.Perm ι, (∀ j ∈ K, π j ∈ K) → ∀ s, V (s ∘ π) = V s)
     {f : T → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ t, |f t| ≤ C) (c g : ℝ) :
-    let P := Measure.pi fun _ : ι => ρ
-    let μ := Measure.pi fun _ : ι => ν
-    let S (z : ι → Z) (x : ι → X) (j : ι) := θ (z j, x j)
-    let E (z : ι → Z) (x : ι → X) := V (S z x)
-    (∫ z, ∫ x, (c * ∑ j ∈ K, f (S z x j) - g) ^ 2 ∂(μ.tilted (E z)) ∂P) =
-      ∫ z, ∫ x, (c * K.card * f (S z x i) - g) * (c * ∑ j ∈ K, f (S z x j) - g)
-        ∂(μ.tilted (E z)) ∂P := by
-  intro P μ S E
-  have hS (j : ι) : Measurable (fun p : (ι → Z) × (ι → X) => S p.1 p.2 j) :=
+    ∫ z : ι → Z, ∫ x, (c * ∑ j ∈ K, f (θ (z j, x j)) - g) ^ 2
+        ∂((Measure.pi fun _ : ι => ν).tilted fun x => V fun j => θ (z j, x j))
+        ∂(Measure.pi fun _ : ι => ρ) =
+      ∫ z : ι → Z, ∫ x, (c * K.card * f (θ (z i, x i)) - g) * (c * ∑ j ∈ K, f (θ (z j, x j)) - g)
+        ∂((Measure.pi fun _ : ι => ν).tilted fun x => V fun j => θ (z j, x j))
+        ∂(Measure.pi fun _ : ι => ρ) := by
+  have hS (j : ι) : Measurable fun p : (ι → Z) × (ι → X) => θ (p.1 j, p.2 j) :=
     hθ.comp (((measurable_pi_apply j).comp measurable_fst).prodMk
       ((measurable_pi_apply j).comp measurable_snd))
-  have hE : Measurable (Function.uncurry E) := hV.comp (measurable_pi_iff.mpr hS)
+  have hE : Measurable (Function.uncurry fun (z : ι → Z) (x : ι → X) => V fun j => θ (z j, x j)) :=
+    hV.comp (measurable_pi_iff.mpr hS)
   refine integral_integral_tilted_sq_sum_eq_of_perm hE hi
-    (F := fun j z x => f (S z x j)) (fun j _ => hf.comp (hS j)) (fun _ _ _ _ => hC _) c g ?_
+    (F := fun j z x => f (θ (z j, x j))) (fun j _ => hf.comp (hS j)) (fun _ _ _ _ => hC _) c g ?_
   intro π hπ
   obtain ⟨e, e', he, he', hcoord⟩ := exists_measurePreserving_pi_prod_comp_perm ρ ν θ π
-  exact ⟨e, e', he, he', fun z x => by dsimp only [E, S]; rw [hcoord, hperm π hπ],
+  exact ⟨e, e', he, he', fun z x => (congrArg V (hcoord z x)).trans (hperm π hπ _),
     fun j _ z x => congrArg (fun v : ι → T => f (v j)) (hcoord z x)⟩
 
 end MeasureTheory

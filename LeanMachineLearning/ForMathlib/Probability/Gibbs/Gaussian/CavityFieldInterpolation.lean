@@ -265,13 +265,11 @@ private theorem hasDerivAt_integral_prod_comp_rotation (s₀ : ℝ) :
     hfi.mono fun ω hω s => hasDerivAt_integral_gaussian_tilted_rotation (μ.tilted (E ω)) π hπ X Y X'
       Y' hu hB hD₁ ψ hψd hM₀ hM₁ hω s
   simp only [mul_assoc _ (∏ r, ψ r _) (deriv u _)] at hd
-  refine ((hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P) Filter.univ_mem
-    (Filter.Eventually.of_forall fun s => (hF s).integral_prod_left.1) (hF s₀).integral_prod_left
-    (aestronglyMeasurable_of_hasDerivAt_param (hd.mono fun _ h => h s₀)
-      fun s => (hF s).integral_prod_left.1)
+  refine ((hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (μ := P) Filter.univ_mem
+    (.of_forall fun s => (hF s).integral_prod_left.1) (hF s₀).integral_prod_left
     (bound := fun ω => (∑ i, K i + Fintype.card R * K') * ∫ a, |f ω a|
       ∂(Measure.pi fun _ : R => μ.tilted (E ω))) ?_ (hfi₁.const_mul _)
-    (hd.mono fun _ h s _ => h s)).2.congr_of_eventuallyEq
+    (hd.mono fun _ h s _ => h s)).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun s => integral_prod _ (hF s))).congr_deriv ?_
   · refine hfi.mono fun ω hω s _ => ?_
     rw [Real.norm_eq_abs, add_mul, Finset.sum_mul, mul_assoc]

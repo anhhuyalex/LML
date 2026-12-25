@@ -557,7 +557,7 @@ theorem hasDerivAt_interpPressure_eq (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
     (μ := interpBase N M) (E := fun s' ω x => interpEnergy N M V q r s' ω x)
     (E' := fun s' ω x => interpEnergyDeriv N M V' q r s' ω x) (s := Set.Ioo (s - δ) (s + δ))
     (Ioo_mem_nhds (by linarith) (by linarith)) (measurable_interpEnergy_uncurry N M hVm q r)
-    (measurable_interpEnergyDeriv_uncurry N M hV'm q r s) hlogi
+    hlogi
     (g := fun ω => interpDerivDisorderBound N M D δ q r ω +
       ∑ _k : Fin M, D * (2 * √δ)⁻¹ *
         (√(1 - q) * (Real.exp (2 * B) * ∫ y : ℝ, |y| ∂gaussianReal 0 1)))

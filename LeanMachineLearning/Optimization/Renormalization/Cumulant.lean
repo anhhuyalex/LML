@@ -28,7 +28,7 @@ Deferred proof references:
 
 * G.-C. Rota, Möbius inversion: <https://doi.org/10.1007/BF00531932>.
 * Mathlib's analytic MGF theorem:
-  <https://github.com/leanprover-community/mathlib4/blob/abb22825db7e020c94f38a007ae3fffe6c3a7532/Mathlib/Probability/Moments/MGFAnalytic.lean>.
+  `Mathlib.Probability.Moments.MGFAnalytic`.
 
 Each deferred theorem includes an informal proof specialized to its statement.
 -/
@@ -97,14 +97,6 @@ theorem blockCumulant_eq_jointCumulant_subtype [DecidableEq ι]
   ext s
   rw [blockMoment_subtype]
 
-/-- A joint moment is the block moment on the universal set.
-
-Informal proof: The joint moment is defined as the integral of the product of all `X i`, which
-matches `blockMoment` on `univ`. -/
-lemma jointMoment_eq_blockMoment_univ [Fintype ι] (X : ι → Ω → ℝ) :
-    jointMoment μ X = blockMoment μ X Finset.univ := by
-  rfl
-
 /-- The block moment of an empty set is 1.
 
 Informal proof: The product over an empty set is 1, and the integral of 1 is 1 since `μ` is a
@@ -136,7 +128,7 @@ theorem jointMoment_eq_sum_partition_jointCumulant [Fintype ι] [DecidableEq ι]
     jointMoment μ X =
       ∑ P : Finpartition (Finset.univ : Finset ι),
         ∏ B ∈ P.parts, jointCumulant μ (fun i : B ↦ X i.val) := by
-  rw [jointMoment_eq_blockMoment_univ]
+  rw [jointMoment_def]
   have h_empty : blockMoment μ X ∅ = 1 := blockMoment_empty X
   have h_inv := partitionTransform_cumulantTransform_univ (blockMoment μ X) h_empty
   dsimp [Finpartition.partitionTransform] at h_inv
@@ -193,8 +185,9 @@ lemma sum_Finpartition_singleton {α : Type*} [DecidableEq α] (x : α)
 /-- The cumulant coefficient of the top partition is 1.
 
 Informal proof: The top partition has 1 block, so the formula `(-1)^(1-1) * (1-1)!` gives 1. -/
-lemma cumulantCoefficient_top {α : Type*} [DecidableEq α] {s : Finset α} (hs : s.Nonempty) :
-    (Finpartition.cumulantCoefficient (⊤ : Finpartition s) : ℝ) = 1 := by
+lemma cumulantCoefficient_top {R : Type*} [CommRing R] {α : Type*} [DecidableEq α]
+    {s : Finset α} (hs : s.Nonempty) :
+    (Finpartition.cumulantCoefficient (⊤ : Finpartition s) : R) = 1 := by
   dsimp [Finpartition.cumulantCoefficient]
   rw [Finpartition.parts_top (Finset.ne_empty_iff_nonempty.mpr hs)]
   simp
@@ -233,8 +226,9 @@ lemma sum_Finpartition_pair {α : Type*} [DecidableEq α] (x y : α) (hxy : x �
 
 Informal proof: The discrete partition has 2 blocks, so the formula `(-1)^(2-1) * (2-1)!` gives
 `-1`. -/
-lemma cumulantCoefficient_bot_pair {α : Type*} [DecidableEq α] (x y : α) (hxy : x ≠ y) :
-    (Finpartition.cumulantCoefficient (⊥ : Finpartition ({x, y} : Finset α)) : ℝ) = -1 := by
+lemma cumulantCoefficient_bot_pair {R : Type*} [CommRing R] {α : Type*} [DecidableEq α]
+    (x y : α) (hxy : x ≠ y) :
+    (Finpartition.cumulantCoefficient (⊥ : Finpartition ({x, y} : Finset α)) : R) = -1 := by
   dsimp [Finpartition.cumulantCoefficient]
   rw [Finset.card_map]
   simp [hxy]
@@ -339,24 +333,6 @@ lemma cumulantTransform_fin_four_of_singleton_vanish {R : Type*} [CommRing R]
   rw [show ({0, 1, 2, 3} : Finset (Fin 4)) = Finset.univ by decide]
   linear_combination h
 
-/-- A partition of a 4-element set without singletons must be either the indiscrete partition, or
-one of the 3 pairings.
-
-Informal proof: Split the sum into partitions with and without a singleton. For a centered family,
-a singleton block moment is zero, so its block product vanishes. Thus only `⊤` (coefficient one)
-and the three pairings (coefficient negative one) remain. -/
-lemma jointCumulant_four_of_centered_combinatorics
-    (X : Fin 4 → Ω → ℝ)
-    (hcenter : ∀ i, ∫ ω, X i ω ∂μ = 0) :
-    Finpartition.cumulantTransform (blockMoment μ X) Finset.univ =
-      blockMoment μ X {0, 1, 2, 3}
-      - blockMoment μ X {0, 1} * blockMoment μ X {2, 3}
-      - blockMoment μ X {0, 2} * blockMoment μ X {1, 3}
-      - blockMoment μ X {0, 3} * blockMoment μ X {1, 2} := by
-  have hsingle : ∀ i : Fin 4, blockMoment μ X {i} = 0 :=
-    fun i => by simpa [blockMoment] using hcenter i
-  simpa using cumulantTransform_fin_four_of_singleton_vanish (blockMoment μ X) hsingle
-
 lemma blockMoment_four_eq (X : Fin 4 → Ω → ℝ) :
     blockMoment μ X {0, 1, 2, 3} = ∫ ω, X 0 ω * X 1 ω * X 2 ω * X 3 ω ∂μ := by
   dsimp [blockMoment]
@@ -364,29 +340,10 @@ lemma blockMoment_four_eq (X : Fin 4 → Ω → ℝ) :
   ext ω
   rw [show ({0, 1, 2, 3} : Finset (Fin 4)) = Finset.univ by decide, Fin.prod_univ_four]
 
-lemma blockMoment_pair_eq_01 (X : Fin 4 → Ω → ℝ) :
-    blockMoment μ X {0, 1} = ∫ ω, X 0 ω * X 1 ω ∂μ := by
-  simp [blockMoment, Finset.prod_insert, Finset.prod_singleton]
-
-lemma blockMoment_pair_eq_23 (X : Fin 4 → Ω → ℝ) :
-    blockMoment μ X {2, 3} = ∫ ω, X 2 ω * X 3 ω ∂μ := by
-  simp [blockMoment, Finset.prod_insert, Finset.prod_singleton]
-
-lemma blockMoment_pair_eq_02 (X : Fin 4 → Ω → ℝ) :
-    blockMoment μ X {0, 2} = ∫ ω, X 0 ω * X 2 ω ∂μ := by
-  simp [blockMoment, Finset.prod_insert, Finset.prod_singleton]
-
-lemma blockMoment_pair_eq_13 (X : Fin 4 → Ω → ℝ) :
-    blockMoment μ X {1, 3} = ∫ ω, X 1 ω * X 3 ω ∂μ := by
-  simp [blockMoment, Finset.prod_insert, Finset.prod_singleton]
-
-lemma blockMoment_pair_eq_03 (X : Fin 4 → Ω → ℝ) :
-    blockMoment μ X {0, 3} = ∫ ω, X 0 ω * X 3 ω ∂μ := by
-  simp [blockMoment, Finset.prod_insert, Finset.prod_singleton]
-
-lemma blockMoment_pair_eq_12 (X : Fin 4 → Ω → ℝ) :
-    blockMoment μ X {1, 2} = ∫ ω, X 1 ω * X 2 ω ∂μ := by
-  simp [blockMoment, Finset.prod_insert, Finset.prod_singleton]
+/-- The block moment of a two-element block is the integral of the product of its two factors. -/
+lemma blockMoment_pair [DecidableEq ι] (X : ι → Ω → ℝ) {i j : ι} (hij : i ≠ j) :
+    blockMoment μ X {i, j} = ∫ ω, X i ω * X j ω ∂μ := by
+  simp only [blockMoment_def, Finset.prod_pair hij]
 
 /-- Exact centered fourth-cumulant formula.
 
@@ -402,9 +359,14 @@ theorem jointCumulant_four_of_centered (X : Fin 4 → Ω → ℝ)
         - (∫ ω, X 0 ω * X 2 ω ∂μ) * (∫ ω, X 1 ω * X 3 ω ∂μ)
         - (∫ ω, X 0 ω * X 3 ω ∂μ) * (∫ ω, X 1 ω * X 2 ω ∂μ) := by
   dsimp [jointCumulant, blockCumulant]
-  rw [jointCumulant_four_of_centered_combinatorics X hcenter, blockMoment_four_eq,
-    blockMoment_pair_eq_01, blockMoment_pair_eq_23, blockMoment_pair_eq_02,
-    blockMoment_pair_eq_13, blockMoment_pair_eq_03, blockMoment_pair_eq_12]
+  rw [cumulantTransform_fin_four_of_singleton_vanish _ fun i ↦ by
+    simpa [blockMoment] using hcenter i, blockMoment_four_eq]
+  simp only [blockMoment_pair X (show (0 : Fin 4) ≠ 1 by decide),
+    blockMoment_pair X (show (2 : Fin 4) ≠ 3 by decide),
+    blockMoment_pair X (show (0 : Fin 4) ≠ 2 by decide),
+    blockMoment_pair X (show (1 : Fin 4) ≠ 3 by decide),
+    blockMoment_pair X (show (0 : Fin 4) ≠ 3 by decide),
+    blockMoment_pair X (show (1 : Fin 4) ≠ 2 by decide)]
 
 lemma cumulantTransform_equiv [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     {R : Type*} [CommRing R]
@@ -443,7 +405,7 @@ lemma Finpartition.blockProduct_eq_part_mul_rest [Fintype ι] [DecidableEq ι]
   conv_lhs => rw [← Finset.insert_erase ha_mem]
   exact Finset.prod_insert (Finset.notMem_erase (P.part i) P.parts)
 
-lemma blockProduct_add [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
+lemma blockProduct_add [Fintype ι] [DecidableEq ι] {R : Type*} [CommSemiring R]
     (P : Finpartition (Finset.univ : Finset ι)) (f g h : Finset ι → R) (i : ι)
     (h_add : ∀ s, f s = if i ∈ s then g s + h s else g s)
     (h_id : ∀ s, i ∉ s → h s = g s) :
@@ -549,7 +511,7 @@ theorem jointCumulant_add [Fintype ι] [DecidableEq ι]
   · intro s hs
     exact blockMoment_update_not_mem X i Y s hs
 
-lemma blockProduct_smul [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
+lemma blockProduct_smul [Fintype ι] [DecidableEq ι] {R : Type*} [CommMonoid R]
     (P : Finpartition (Finset.univ : Finset ι)) (f : Finset ι → R) (c : R) (i : ι) :
     P.blockProduct (fun s => if i ∈ s then c * f s else f s) =
       c * P.blockProduct f := by
@@ -570,14 +532,13 @@ lemma blockProduct_smul [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
     rw [Finpartition.blockProduct_eq_part_mul_rest P f i]
   calc
     P.blockProduct (fun s => if i ∈ s then c * f s else f s) = (c * f a) * rest := hf
-    _ = c * (f a * rest) := by ring
+    _ = c * (f a * rest) := mul_assoc _ _ _
     _ = c * P.blockProduct f := by rw [hg]
 
 lemma cumulantTransform_smul [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
     (f : Finset ι → R) (c : R) (i : ι) :
     Finpartition.cumulantTransform (fun s => if i ∈ s then c * f s else f s) Finset.univ =
       c * Finpartition.cumulantTransform f Finset.univ := by
-  classical
   by_cases huniv : (Finset.univ : Finset ι) = ∅
   · simp [Finpartition.cumulantTransform, huniv]
   · simp only [Finpartition.cumulantTransform, ite_eq_right huniv]
@@ -806,7 +767,7 @@ private lemma partialMatching_finiteDifference_sum_eq_zero (p q : ℕ) (hp : 0 <
       have hsquare : (-1 : ℤ) ^ (p - m) * (-1 : ℤ) ^ (p - m) = 1 := by
         rw [← pow_add, ← two_mul, pow_mul]
         norm_num
-      rw [mul_comm, ← hmul, ← mul_assoc, hsquare, one_mul]
+      rw [← hmul, mul_right_comm, hsquare, one_mul]
     calc
       (∑ m ∈ Finset.range (p + 1),
         (-1 : ℤ) ^ m * (((p.choose m : ℕ) : ℤ) * P m))
@@ -1173,9 +1134,7 @@ noncomputable def ofFinpartition (P : Finpartition (Finset.univ : Finset (Fin n)
           (rfl : (sortedParts P m₂).card = (sortedParts P m₂).card) hpos₂).symm)
   disjoint := by
     intro m hm m' hm' hne
-    change Disjoint (Set.range (Finset.orderEmbOfFin (sortedParts P m) rfl))
-      (Set.range (Finset.orderEmbOfFin (sortedParts P m') rfl))
-    rw [Finset.range_orderEmbOfFin, Finset.range_orderEmbOfFin, Finset.disjoint_coe]
+    simp only [Function.onFun, Finset.range_orderEmbOfFin, Finset.disjoint_coe]
     exact P.disjoint (sortedParts_mem P m) (sortedParts_mem P m') ((sortedParts_injective P).ne hne)
   cover := by
     intro a
@@ -1196,8 +1155,7 @@ lemma toFinpartition_parts_injective (c : OrderedFinpartition n) :
     Function.Injective (fun m : Fin c.length =>
       (Finset.univ : Finset (Fin (c.partSize m))).image (c.emb m)) := by
   intro m m' h
-  change (Finset.univ : Finset (Fin (c.partSize m))).image (c.emb m) =
-    (Finset.univ : Finset (Fin (c.partSize m'))).image (c.emb m') at h
+  dsimp only at h
   have hmem : c.emb m ⟨0, c.partSize_pos m⟩ ∈
       (Finset.univ : Finset (Fin (c.partSize m))).image (c.emb m) :=
     Finset.mem_image.mpr ⟨⟨0, c.partSize_pos m⟩, Finset.mem_univ _, rfl⟩
@@ -1221,11 +1179,10 @@ lemma toFinpartition_ofFinpartition (P : Finpartition (Finset.univ : Finset (Fin
   apply Finpartition.ext
   rw [toFinpartition_parts]
   -- each part `{emb m r | r}` of `ofFinpartition P` is the sorted part `sortedParts P m`
-  change (Finset.univ : Finset (Fin P.parts.card)).image
-    (fun m : Fin P.parts.card =>
-      (Finset.univ : Finset (Fin ((sortedParts P m).card))).image
-        ((sortedParts P m).orderEmbOfFin rfl)) = P.parts
-  simp only [Finset.image_orderEmbOfFin_univ]
+  have hpart (m : Fin (ofFinpartition P).length) :
+      Finset.univ.image ((ofFinpartition P).emb m) = sortedParts P m :=
+    Finset.image_orderEmbOfFin_univ (sortedParts P m) rfl
+  simp only [hpart]
   ext A
   constructor
   · intro hA
@@ -1326,9 +1283,7 @@ lemma iteratedDeriv_cgf_zero_eq_sum_partitions [IsProbabilityMeasure μ]
       ∑ P : Finpartition (Finset.univ : Finset (Fin n)),
         (P.cumulantCoefficient : ℝ) * ∏ B ∈ P.parts, iteratedDeriv B.card (mgf X μ) 0 := by
   -- `cgf X μ` is the logarithm of the moment-generating function
-  change iteratedDeriv n (Real.log ∘ mgf X μ) 0 =
-      ∑ P : Finpartition (Finset.univ : Finset (Fin n)),
-        (P.cumulantCoefficient : ℝ) * ∏ B ∈ P.parts, iteratedDeriv B.card (mgf X μ) 0
+  rw [show cgf X μ = Real.log ∘ mgf X μ from rfl]
   have hmgf1 : mgf X μ 0 = 1 := ProbabilityTheory.mgf_zero
   -- The derivatives of `Real.log` at `1` are the Möbius coefficients
   have hlog (c : OrderedFinpartition n) :

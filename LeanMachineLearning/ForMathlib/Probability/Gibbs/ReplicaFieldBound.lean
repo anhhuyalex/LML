@@ -202,11 +202,8 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
         (abs_mul_le_mul_of_abs_le ((hCd _ _).trans (add_le_add (hdL _ _) le_rfl)) (hWb _ _ _))
   have h := integral_replicaPairAverage_eq_combination P (fun ω => μ.tilted (E ω)) F
     (fun ω a b => C a b * W ω a b) (fun i j => (hi i j).1) fun i j => (hi i j).2
-  dsimp only at h
   rw [h]
-  refine (abs_replicaPairCombination_scalar_le
-    (fun i j => ∫ ω, ∫ τ, F (fun r => τ (some (some r))) * (C (τ i) (τ j) * W ω (τ i) (τ j))
-      ∂(Measure.pi fun _ => μ.tilted (E ω)) ∂P) fun i j hij =>
+  refine (abs_replicaPairCombination_le_of_ne id fun i j hij =>
     abs_integral_integral_pi_tilted_le_of_pairs (μ := μ) (P := P) hE
       ((Option.some_injective (Option R)).comp (Option.some_injective R)) (f := fun _ => F)
       (hF.comp measurable_snd) (fun _ => hFb) hd hd0 hdL hε hpq {()} (w := fun _ => K)

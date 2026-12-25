@@ -273,13 +273,13 @@ For applications without a minimizer (e.g., margin maximization), one uses a car
   \leanok
 \litsource{Telgarsky, Theorem~7.4}
 Suppose $w : [0, \infty) \to \mathbb{R}^d$ is a gradient flow trajectory of $f$, let $z \in \mathbb{R}^d$
-and $t > 0$, let $f$ be differentiable at $w(s)$ for $s\in[0,t]$, and suppose
+and $t \ge 0$, let $f$ be differentiable at $w(s)$ for $s\in[0,t]$, and suppose
 $f(w(s))+\langle\nabla f(w(s)),z-w(s)\rangle\le f(z)$ for $s\in(0,t)$ (for instance $f$ convex on a
 set containing the trajectory and $z$). Then
 \[
   t\, f(w(t)) + \tfrac{1}{2}\|w(t) - z\|^2 \le t\, f(z) + \tfrac{1}{2}\|w(0) - z\|^2.
 \]
-In particular,
+In particular, for $t > 0$,
 \[
   f(w(t)) - f(z) \le \frac{\|w(0) - z\|^2}{2t}.
 \]

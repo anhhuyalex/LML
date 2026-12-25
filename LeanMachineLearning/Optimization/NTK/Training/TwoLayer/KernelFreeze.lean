@@ -174,7 +174,6 @@ lemma jacobian_ball_bounds_of_initial_bounds
     have hKle := outputJacobian_netFromParams_frobenius_sub_le φ n d m hn X θ θ₀ C₁ C₂ (R₀ + r)
       hφ_lip hC₁_bdd hderiv_lip
       (fun _ _ => hφ.differentiableAt) (fun _ _ => hφ.differentiableAt) hRθ
-    dsimp only at hKle
     exact hKle.trans (mul_le_mul_of_nonneg_right hL_J_ge (norm_nonneg _))
   have hJ_bdd_ball : ∀ θ : EuclideanSpace ℝ (Fin (n * d + n)), ‖θ - θ₀‖ ≤ r →
       ‖outputJacobian (netFromParams φ n d) X θ‖ ≤ M := by
@@ -307,15 +306,15 @@ theorem lazy_training_kernel_freeze_bound_of_gaussian_init
     ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun
         _ : Fin n => gaussianReal 0 1)).real
       {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) |
-        let θ₀ := packParams p.1 p.2
         ∀ (θ_traj : ℝ → EuclideanSpace ℝ (Fin (n * d + n)))
           (lambda_min₀ r C M L_J : ℝ),
-          ForwardGFTrajectory (mseLoss (netFromParams φ n d) X y) θ₀ θ_traj →
+          ForwardGFTrajectory (mseLoss (netFromParams φ n d) X y) (packParams p.1 p.2) θ_traj →
           (∀ t : ℝ, ∀ β : Fin m,
             DifferentiableAt ℝ (fun θ' => netFromParams φ n d (X β) θ') (θ_traj t)) →
           0 < lambda_min₀ → 0 ≤ r → C < r → 0 ≤ M → 0 ≤ L_J →
           (∀ v : EuclideanSpace ℝ (Fin m), lambda_min₀ * ‖v‖ ^ 2 ≤
-            v.ofLp ⬝ᵥ ((empiricalNTKMatrix (netFromParams φ n d) X θ₀) *ᵥ v.ofLp)) →
+            v.ofLp ⬝ᵥ ((empiricalNTKMatrix (netFromParams φ n d) X (packParams p.1 p.2)) *ᵥ
+              v.ofLp)) →
           Real.sqrt ((m : ℝ) * C₀ ^ 2 +
               (C₁ ^ 2 * ∑ α : Fin m, ∑ j : Fin d, X α j ^ 2) / δ) + L_J * r ≤ M →
           Real.sqrt (∑ α : Fin m,
@@ -323,10 +322,12 @@ theorem lazy_training_kernel_freeze_bound_of_gaussian_init
                 (∑ j : Fin d, X α j ^ 2) ^ 2 +
               3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2))) / Real.sqrt (n : ℝ) ≤ L_J →
           2 * M * L_J * r ≤ lambda_min₀ / 2 →
-          M * ‖trainingResidual (netFromParams φ n d) X y θ₀‖ / (lambda_min₀ / 2) ≤ C →
+          M * ‖trainingResidual (netFromParams φ n d) X y (packParams p.1 p.2)‖ /
+            (lambda_min₀ / 2) ≤ C →
           ∀ t : ℝ, 0 ≤ t →
             ‖empiricalNTKMatrix (netFromParams φ n d) X (θ_traj t) -
-              empiricalNTKMatrix (netFromParams φ n d) X θ₀‖ ≤ (2 * M * L_J) * C} ≥
+              empiricalNTKMatrix (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤
+                (2 * M * L_J) * C} ≥
       1 - 2 * δ := by
   obtain ⟨E, -, hE, hpE⟩ := exists_measurableSet_initial_jacobian_and_readout_bounds
     φ n d m hn X hφ hδ hδ1 _

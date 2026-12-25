@@ -79,8 +79,8 @@ theorem sk_cavity_pair_lincomb_expansion_uniform
     ((integral_tanh_pow_mul_z_sqrt_eq β q h 2).trans hfix) hxy F
   have hl := sk_cavity_deriv_zero_pair N n β q h hfix qhat
     ((integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm.trans hhat) hxy F
-  simp only [] at ht hz hl
-  rw [hz, hl, sub_zero] at ht
+  replace ht := (le_of_eq (congrArg₂ (fun u v => |_ - u - v|) hz hl).symm).trans ht
+  simp only [sub_zero] at ht
   obtain rfl : (fun ρ => _) = F := (funext hF).symm
   have hv (j : SKCavityReplicaPair n) := hC₁ β h q hx N
     (fun | none => fun _ => (skCavityReplicaPairMap j).1 | some k => fun i => some (some (a k i)))

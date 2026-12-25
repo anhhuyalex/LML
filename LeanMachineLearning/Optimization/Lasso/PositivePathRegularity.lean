@@ -227,7 +227,7 @@ sufficiently small `μ`, so the scaled path is constant near zero; the two
 pieces glue on every `[0,b]`. This is the endpoint argument in Sections
 4.5--4.6 of <https://arxiv.org/abs/2509.18766>. Mathlib's supported operations
 on absolutely continuous functions are documented at
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Function/AbsolutelyContinuous.html>.
+`Mathlib.MeasureTheory.Function.AbsolutelyContinuous`.
 
 Informal Proof Outline:
 1. Let `z(μ) = μ x(μ)`. We must show `z` is locally absolutely continuous on `[0, ∞)`.

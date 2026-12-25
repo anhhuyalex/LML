@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.InitializationEvents
 
 /-!
@@ -17,7 +18,7 @@ under a positive gap (test-input linearization error), including the test-input 
 ## Main results and proof outline
 
 - `exists_measurableSet_finite_horizon_lazy_training_event`,
-  `tendsto_measure_exists_gt_of_good_events`, `tendsto_measure_jacobian_drift_finite_horizon`,
+  `tendsto_measure_jacobian_drift_finite_horizon`,
   `tendsto_measure_jacobian_drift_global_positive_gap`,
   `tendsto_measure_linearization_error_finite_horizon`,
   `tendsto_measure_linearization_error_global_positive_gap`,
@@ -26,7 +27,8 @@ under a positive gap (test-input linearization error), including the test-input 
   (tangent-feature) freezing, proved directly from the Jacobian Lipschitz bound and not from Gram
   freezing, and convergence in probability of the nonlinear network to its initialization
   linearization (training outputs and any test input), on `[0, T]` without a gap and on `[0, ∞)`
-  under a positive limiting gap; all four share one generic outer-measure lemma.
+  under a positive limiting gap; all four use
+  `MeasureTheory.tendsto_measure_exists_gt_of_good_events`.
 
 See `LeanMachineLearning.Optimization.NTK.Training.TwoLayer` for the overview of the whole
 development.
@@ -162,57 +164,6 @@ family of trajectories that solve the gradient-flow ODE almost everywhere in the
 kernel stationarity in probability on `[0, T]` and, below, convergence of the residual to the
 frozen matrix-exponential residual. -/
 
-/-- Any positive `κ : ℝ≥0∞` dominates `ENNReal.ofReal c` for some real `c > 0`. -/
-lemma exists_pos_real_ofReal_le {κ : ENNReal} (hκ : 0 < κ) :
-    ∃ c : ℝ, 0 < c ∧ ENNReal.ofReal c ≤ κ := by
-  by_cases h : κ = ⊤
-  · exact ⟨1, one_pos, by simp [h]⟩
-  · exact ⟨κ.toReal, ENNReal.toReal_pos hκ.ne' h, (ENNReal.ofReal_toReal h).le⟩
-
-/-- `μ S ≤ ofReal c` from the corresponding bound on `μ.real S`, for a finite measure. -/
-lemma measure_le_ofReal_of_measureReal_le {α : Type*} [MeasurableSpace α]
-    (μ : Measure α) [IsFiniteMeasure μ] {S : Set α} {c : ℝ} (h : μ.real S ≤ c) :
-    μ S ≤ ENNReal.ofReal c :=
-  (ENNReal.ofReal_toReal (measure_ne_top μ S)).symm.le.trans (ENNReal.ofReal_le_ofReal h)
-
-/-- **Bad sets excluded by good events of every confidence level have vanishing measure.** Let `μ n`
-be finite measures and `Good n p` a property holding almost surely (in applications, "the trajectory
-`θ n p` solves the gradient-flow ODE"). Suppose that for every confidence level `c > 0` and all
-large `n` there is an event `E` with `μ n Eᶜ ≤ c` such that no `p ∈ E` with `Good n p` lies in
-`Bad n`. Then `μ n (Bad n)` tends to zero. No set need be measurable, so `μ n` evaluates `Bad n` as
-an outer measure. -/
-theorem tendsto_measure_of_eventually_good_events {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
-    (μ : ∀ n, Measure (Ω n)) [∀ n, IsFiniteMeasure (μ n)] {Good : ∀ n, Ω n → Prop}
-    (Bad : ∀ n, Set (Ω n)) (hgood : ∀ n, ∀ᵐ p ∂(μ n), Good n p)
-    (hev : ∀ c : ℝ, 0 < c → ∀ᶠ n in Filter.atTop, ∃ E : Set (Ω n), (μ n).real Eᶜ ≤ c ∧
-      ∀ p ∈ E, Good n p → p ∉ Bad n) :
-    Filter.Tendsto (fun n => μ n (Bad n)) Filter.atTop (nhds 0) := by
-  rw [ENNReal.tendsto_nhds_zero]
-  intro κ hκ
-  obtain ⟨c, hc, hcκ⟩ := exists_pos_real_ofReal_le hκ
-  filter_upwards [hev c hc] with n ⟨E, hEc, hE⟩
-  exact ((measure_mono_ae ((hgood n).mono fun p hg hp hpE => hE p hpE hg hp)).trans
-    (measure_le_ofReal_of_measureReal_le _ hEc)).trans hcκ
-
-/-- **Generic "supremum of a drift tends to zero in probability".** The special case of
-`tendsto_measure_of_eventually_good_events` in which the bad set is "`D n p t` exceeds `ε₀` at some
-`t ∈ S`" and, for each confidence level `c`, the good event forces `D n p t ≤ ρ n` for a fixed
-sequence `ρ → 0`. This is the shared endgame of the kernel-, Jacobian- and linearization-drift
-theorems below. -/
-theorem tendsto_measure_exists_gt_of_good_events {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
-    (μ : ∀ n, Measure (Ω n)) [∀ n, IsFiniteMeasure (μ n)] (S : Set ℝ)
-    (Good : ∀ n, Ω n → Prop) (D : ∀ n, Ω n → ℝ → ℝ)
-    (hgood : ∀ n, ∀ᵐ p ∂(μ n), Good n p)
-    (hev : ∀ c : ℝ, 0 < c → ∃ ρ : ℕ → ℝ, Filter.Tendsto ρ Filter.atTop (nhds 0) ∧
-      ∀ᶠ n in Filter.atTop, ∃ E : Set (Ω n), (μ n).real Eᶜ ≤ c ∧
-        ∀ p ∈ E, Good n p → ∀ t ∈ S, D n p t ≤ ρ n)
-    {ε₀ : ℝ} (hε₀ : 0 < ε₀) :
-    Filter.Tendsto (fun n => μ n {p | ∃ t ∈ S, ε₀ < D n p t}) Filter.atTop (nhds 0) :=
-  tendsto_measure_of_eventually_good_events μ _ hgood fun c hc => by
-    obtain ⟨ρ, hρ, hn⟩ := hev c hc
-    filter_upwards [hn, hρ.eventually (gt_mem_nhds hε₀)] with n ⟨E, hEc, hE⟩ hlt
-    exact ⟨E, hEc, fun p hp hg ⟨t, ht, hgt⟩ => hgt.not_ge ((hE p hp hg t ht).trans hlt.le)⟩
-
 /-- **Kernel stationarity in probability on `[0, T]`.** If the trajectories `θ n p` solve the
 gradient-flow ODE for `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`-almost every initialization, then for every `ε₀ >
 0` the
@@ -240,15 +191,7 @@ theorem tendsto_measure_kernel_drift_finite_horizon
           empiricalNTKMatrix (netFromParams φ n d)
             (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0)‖})
       Filter.atTop (nhds 0) := by
-  refine tendsto_measure_exists_gt_of_good_events (fun n => ((Measure.pi fun _ : Fin n => Measure.pi
-      fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
-          (Set.Icc 0 T)
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d)
-      (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y) (packParams p.1 p.2) (θ n p))
-    (fun n p t => ‖empiricalNTKMatrix (netFromParams φ n d)
-        (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p t) -
-      empiricalNTKMatrix (netFromParams φ n d)
-        (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0)‖) hθ_flow (fun c hc => ?_) hε₀
+  refine tendsto_measure_exists_gt_of_good_events hθ_flow (fun c hc => ?_) hε₀
   obtain ⟨R, freezeRate, N, -, hrate, h⟩ := exists_measurableSet_finite_horizon_kernel_freeze hm φ
     hact X y T hT (δ := min 1 (c / 8)) (ε := c / 2) (lt_min one_pos (by positivity))
     (min_le_left _ _) (by positivity)
@@ -287,15 +230,7 @@ theorem tendsto_measure_jacobian_drift_finite_horizon
           outputJacobian (netFromParams φ n d)
             (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0)‖})
       Filter.atTop (nhds 0) := by
-  refine tendsto_measure_exists_gt_of_good_events (fun n => ((Measure.pi fun _ : Fin n => Measure.pi
-      fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
-          (Set.Icc 0 T)
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d)
-      (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y) (packParams p.1 p.2) (θ n p))
-    (fun n p t => ‖outputJacobian (netFromParams φ n d)
-        (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p t) -
-      outputJacobian (netFromParams φ n d)
-        (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0)‖) hθ_flow (fun c hc => ?_) hε₀
+  refine tendsto_measure_exists_gt_of_good_events hθ_flow (fun c hc => ?_) hε₀
   obtain ⟨R, _, _, _, jacRate, _, N, -, -, hjac, -, h⟩ :=
     exists_measurableSet_finite_horizon_lazy_training_event hm φ hact X y T hT
       (δ := min 1 (c / 8)) (ε := c / 2) (lt_min one_pos (by positivity)) (min_le_left _ _)
@@ -338,18 +273,7 @@ theorem tendsto_measure_linearization_error_finite_horizon
             (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0) *ᵥ
               (θ n p t - θ n p 0).ofLp)‖})
       Filter.atTop (nhds 0) := by
-  refine tendsto_measure_exists_gt_of_good_events (fun n => ((Measure.pi fun _ : Fin n => Measure.pi
-      fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
-          (Set.Icc 0 T)
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d)
-      (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y) (packParams p.1 p.2) (θ n p))
-    (fun n p t => ‖WithLp.toLp 2 (fun α => netFromParams φ n d
-        (fun j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p t)) -
-      WithLp.toLp 2 (fun α => netFromParams φ n d
-        (fun j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0)) -
-      WithLp.toLp 2 (outputJacobian (netFromParams φ n d)
-        (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0) *ᵥ
-          (θ n p t - θ n p 0).ofLp)‖) hθ_flow (fun c hc => ?_) hε₀
+  refine tendsto_measure_exists_gt_of_good_events hθ_flow (fun c hc => ?_) hε₀
   obtain ⟨R, _, _, _, _, taylorRate, N, -, -, -, htay, h⟩ :=
     exists_measurableSet_finite_horizon_lazy_training_event hm φ hact X y T hT
       (δ := min 1 (c / 8)) (ε := c / 2) (lt_min one_pos (by positivity)) (min_le_left _ _)
@@ -392,15 +316,7 @@ theorem tendsto_measure_jacobian_drift_global_positive_gap
           outputJacobian (netFromParams φ n d)
             (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0)‖})
       Filter.atTop (nhds 0) := by
-  refine tendsto_measure_exists_gt_of_good_events (fun n => ((Measure.pi fun _ : Fin n => Measure.pi
-      fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
-          (Set.Ici 0)
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d)
-      (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y) (packParams p.1 p.2) (θ n p))
-    (fun n p t => ‖outputJacobian (netFromParams φ n d)
-        (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p t) -
-      outputJacobian (netFromParams φ n d)
-        (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0)‖) hθ_flow (fun c hc => ?_) hε₀
+  refine tendsto_measure_exists_gt_of_good_events hθ_flow (fun c hc => ?_) hε₀
   obtain ⟨_, jacRate, _, N, C, M, R, -, hjac, htay, -, -, -, -, h⟩ :=
     exists_measurableSet_global_lazy_training_event_with_extra hm hd φ hact X y lambda_inf
       hlambda_inf hK_gap (δ := min 1 (c / 8)) (ε := c / 4) (lt_min one_pos (by positivity))
@@ -445,18 +361,7 @@ theorem tendsto_measure_linearization_error_global_positive_gap
             (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0) *ᵥ
               (θ n p t - θ n p 0).ofLp)‖})
       Filter.atTop (nhds 0) := by
-  refine tendsto_measure_exists_gt_of_good_events (fun n => ((Measure.pi fun _ : Fin n => Measure.pi
-      fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
-          (Set.Ici 0)
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d)
-      (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y) (packParams p.1 p.2) (θ n p))
-    (fun n p t => ‖WithLp.toLp 2 (fun α => netFromParams φ n d
-        (fun j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p t)) -
-      WithLp.toLp 2 (fun α => netFromParams φ n d
-        (fun j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0)) -
-      WithLp.toLp 2 (outputJacobian (netFromParams φ n d)
-        (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) (θ n p 0) *ᵥ
-          (θ n p t - θ n p 0).ofLp)‖) hθ_flow (fun c hc => ?_) hε₀
+  refine tendsto_measure_exists_gt_of_good_events hθ_flow (fun c hc => ?_) hε₀
   obtain ⟨_, _, taylorRate, N, C, M, R, -, hjac, htay, -, -, -, -, h⟩ :=
     exists_measurableSet_global_lazy_training_event_with_extra hm hd φ hact X y lambda_inf
       hlambda_inf hK_gap (δ := min 1 (c / 8)) (ε := c / 4) (lt_min one_pos (by positivity))
@@ -524,15 +429,7 @@ theorem tendsto_measure_test_linearization_error_finite_horizon
             netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0) -
           ⟪gradParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0), θ n p t - θ n p 0⟫|})
       Filter.atTop (nhds 0) := by
-  refine tendsto_measure_exists_gt_of_good_events (fun n => ((Measure.pi fun _ : Fin n => Measure.pi
-      fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
-          (Set.Icc (0 : ℝ) T)
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d)
-      (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y) (packParams p.1 p.2) (θ n p))
-    (fun n p t => |netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p t) -
-        netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0) -
-      ⟪gradParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0),
-        θ n p t - θ n p 0⟫|) hθ_flow (fun c hc => ?_) hε₀
+  refine tendsto_measure_exists_gt_of_good_events hθ_flow (fun c hc => ?_) hε₀
   obtain ⟨R, C, _, _, _, _, N, -, -, -, -, h⟩ :=
     exists_measurableSet_finite_horizon_lazy_training_event hm φ hact X y T hT
       (δ := min 1 (c / 8)) (ε := c / 2) (lt_min one_pos (by positivity)) (min_le_left _ _)
@@ -578,15 +475,7 @@ theorem tendsto_measure_test_linearization_error_global_positive_gap
             netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0) -
           ⟪gradParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0), θ n p t - θ n p 0⟫|})
       Filter.atTop (nhds 0) := by
-  refine tendsto_measure_exists_gt_of_good_events (fun n => ((Measure.pi fun _ : Fin n => Measure.pi
-      fun _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
-          (Set.Ici (0 : ℝ))
-    (fun n p => ForwardGFTrajectory (mseLoss (netFromParams φ n d)
-      (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) y) (packParams p.1 p.2) (θ n p))
-    (fun n p t => |netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p t) -
-        netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0) -
-      ⟪gradParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0),
-        θ n p t - θ n p 0⟫|) hθ_flow (fun c hc => ?_) hε₀
+  refine tendsto_measure_exists_gt_of_good_events hθ_flow (fun c hc => ?_) hε₀
   obtain ⟨_, _, _, N, C, M, R, -, -, -, -, -, -, -, h⟩ :=
     exists_measurableSet_global_lazy_training_event_with_extra hm hd φ hact X y lambda_inf
       hlambda_inf hK_gap (δ := min 1 (c / 8)) (ε := c / 4) (lt_min one_pos (by positivity))

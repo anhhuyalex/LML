@@ -103,14 +103,17 @@ lemma grad_single_neuron_sub_le (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → �
     (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
     (ha₁ : |θ₁ (paramIndexEquiv n d (Sum.inr i))| ≤ R) :
-    let Sx := ∑ j : Fin d, x j ^ 2
-    let Wdiff := ∑ j : Fin d, (θ₁ (paramIndexEquiv n d (Sum.inl (i, j))) -
-        θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ^ 2
-    let Adiff := (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2
     (∑ j : Fin d, (gradW φ n d x θ₁ i j - gradW φ n d x θ₂ i j) ^ 2) +
       (gradA φ n d x θ₁ i - gradA φ n d x θ₂ i) ^ 2 ≤
-        (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) * (Wdiff + Adiff) := by
-  intro Sx Wdiff Adiff
+        (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, x j ^ 2) ^ 2 +
+            3 * C₁ ^ 2 * ∑ j : Fin d, x j ^ 2) *
+          ((∑ j : Fin d, (θ₁ (paramIndexEquiv n d (Sum.inl (i, j))) -
+              θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ^ 2) +
+            (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2) := by
+  set Sx := ∑ j : Fin d, x j ^ 2
+  set Wdiff := ∑ j : Fin d, (θ₁ (paramIndexEquiv n d (Sum.inl (i, j))) -
+    θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ^ 2
+  set Adiff := (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2
   set a₁ := θ₁ (paramIndexEquiv n d (Sum.inr i))
   set a₂ := θ₂ (paramIndexEquiv n d (Sum.inr i))
   set u₁ := (fun j => θ₁ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ x
@@ -155,7 +158,7 @@ lemma grad_single_neuron_sub_le (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → �
     _ ≤ _ := le_of_sub_nonneg (hrest.trans_eq (by ring))
 
 /-- Lipschitz bound for the full gradient: summing the single-neuron bounds gives `‖∇f(θ₁) -
-∇f(θ₂)‖² ≤ n⁻¹ (2 R² C₂² Sx² + 3 C₁² Sx) ‖θ₁ - θ₂‖²`. -/
+∇f(θ₂)‖² ≤ n⁻¹ (2 R² C₂² Sx² + 3 C₁² Sx) ‖θ₁ - θ₂‖²`, where `Sx = ‖x‖²`. -/
 lemma grad_sum_neurons_sub_le (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
     (θ₁ θ₂ : EuclideanSpace ℝ (Fin (n * d + n)))
     (C₁ C₂ R : ℝ)
@@ -163,46 +166,19 @@ lemma grad_sum_neurons_sub_le (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
     (hderiv_bound : ∀ z, |deriv φ z| ≤ C₁)
     (hderiv_lip : ∀ u v, |deriv φ u - deriv φ v| ≤ C₂ * |u - v|)
     (ha₁ : ∀ i : Fin n, |θ₁ (paramIndexEquiv n d (Sum.inr i))| ≤ R) :
-    let Sx := ∑ j : Fin d, x j ^ 2
     (∑ i : Fin n, ∑ j : Fin d, (gradW φ n d x θ₁ i j - gradW φ n d x θ₂ i j) ^ 2) +
       ∑ i : Fin n, (gradA φ n d x θ₁ i - gradA φ n d x θ₂ i) ^ 2 ≤
-        (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) * ‖θ₁ - θ₂‖ ^ 2 := by
-  dsimp only
-  let Sx := ∑ j : Fin d, x j ^ 2
-  have h_single : ∀ i : Fin n,
-      (∑ j : Fin d, (gradW φ n d x θ₁ i j - gradW φ n d x θ₂ i j) ^ 2) +
-        (gradA φ n d x θ₁ i - gradA φ n d x θ₂ i) ^ 2 ≤
-          (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) *
-            ((∑ j : Fin d, (θ₁ (paramIndexEquiv n d (Sum.inl (i, j))) -
-                θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ^ 2) +
-             (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2) :=
-                 by
-    intro i
-    exact grad_single_neuron_sub_le φ n d x θ₁ θ₂ i C₁ C₂ R
-      hφ_lip hderiv_bound hderiv_lip (ha₁ i)
-  rw [← Finset.sum_add_distrib]
-  calc
-    (∑ i : Fin n, ((∑ j : Fin d, (gradW φ n d x θ₁ i j - gradW φ n d x θ₂ i j) ^ 2) +
-        (gradA φ n d x θ₁ i - gradA φ n d x θ₂ i) ^ 2))
-      ≤ ∑ i : Fin n, (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) *
-          ((∑ j : Fin d, (θ₁ (paramIndexEquiv n d (Sum.inl (i, j))) -
-              θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ^ 2) +
-           (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2) := by
-        apply Finset.sum_le_sum
-        intro i _
-        exact h_single i
-    _ = (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) *
-        ∑ i : Fin n, ((∑ j : Fin d, (θ₁ (paramIndexEquiv n d (Sum.inl (i, j))) -
-            θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ^ 2) +
-           (θ₁ (paramIndexEquiv n d (Sum.inr i)) - θ₂ (paramIndexEquiv n d (Sum.inr i))) ^ 2) := by
-      rw [← Finset.mul_sum]
-    _ = (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx) * ‖θ₁ - θ₂‖ ^ 2 := by
-      rw [Finset.sum_add_distrib]
-      rw [← norm_sq_sub_unpack n d θ₁ θ₂]
+        (n : ℝ)⁻¹ * (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, x j ^ 2) ^ 2 +
+          3 * C₁ ^ 2 * ∑ j : Fin d, x j ^ 2) * ‖θ₁ - θ₂‖ ^ 2 := by
+  rw [← Finset.sum_add_distrib, norm_sq_sub_unpack n d θ₁ θ₂, ← Finset.sum_add_distrib,
+    Finset.mul_sum]
+  exact Finset.sum_le_sum fun i _ => grad_single_neuron_sub_le φ n d x θ₁ θ₂ i C₁ C₂ R
+    hφ_lip hderiv_bound hderiv_lip (ha₁ i)
 
 /-- Local Lipschitz bound on the output Jacobian of `netFromParams` in Frobenius norm.
 For parameters `θ₁, θ₂` whose readout weights are bounded by `R`, the Frobenius difference
-`‖J(θ₁) - J(θ₂)‖` is bounded by `(K / √n) * ‖θ₁ - θ₂‖`, where `K` is width-independent.
+`‖J(θ₁) - J(θ₂)‖` is bounded by `(K / √n) * ‖θ₁ - θ₂‖`, where
+`K² = ∑ α, (2 R² C₂² ‖x_α‖⁴ + 3 C₁² ‖x_α‖²)` is width-independent.
 The `1 / √n` scaling rate is explicit. -/
 theorem outputJacobian_netFromParams_frobenius_sub_le
     (φ : ℝ → ℝ) (n d m : ℕ) (hn : 0 < n) (X : Fin m → Fin d → ℝ)
@@ -216,12 +192,10 @@ theorem outputJacobian_netFromParams_frobenius_sub_le
     (hφ₂ : ∀ α : Fin m, ∀ i : Fin n, DifferentiableAt ℝ φ
         ((fun j => θ₂ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α))
     (ha₁ : ∀ i : Fin n, |θ₁ (paramIndexEquiv n d (Sum.inr i))| ≤ R) :
-    let K := Real.sqrt (∑ α : Fin m, (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, X α j ^ 2) ^ 2 +
-      3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2)))
     ‖outputJacobian (netFromParams φ n d) X θ₁ -
       outputJacobian (netFromParams φ n d) X θ₂‖ ≤
-        (K / Real.sqrt (n : ℝ)) * ‖θ₁ - θ₂‖ := by
-  dsimp only
+        (Real.sqrt (∑ α : Fin m, (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, X α j ^ 2) ^ 2 +
+          3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2))) / Real.sqrt (n : ℝ)) * ‖θ₁ - θ₂‖ := by
   have h0 : 0 ≤ ∑ α : Fin m, (2 * R ^ 2 * C₂ ^ 2 * (∑ j : Fin d, X α j ^ 2) ^ 2 +
       3 * C₁ ^ 2 * (∑ j : Fin d, X α j ^ 2)) := by positivity
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_

@@ -66,8 +66,7 @@ def activate [Fintype ι] (σ : ℝ → ℝ) (L : DenseLayer ι κ) (x : ι → 
 
 @[simp] theorem preactivation_apply [Fintype ι] (L : DenseLayer ι κ) (x : ι → ℝ)
     (j : κ) : L.preactivation x j = L.bias j + ∑ i, L.weight j i * x i := by
-  change (∑ i, L.weight j i * x i) + L.bias j = _
-  rw [add_comm]
+  simp [preactivation_def, Matrix.mulVec, dotProduct, add_comm]
 
 @[simp] theorem activate_apply [Fintype ι] (σ : ℝ → ℝ) (L : DenseLayer ι κ)
     (x : ι → ℝ) (j : κ) : L.activate σ x j = σ (L.preactivation x j) := rfl
@@ -106,13 +105,11 @@ theorem measurable_preactivation_fixed [Fintype ι] [Finite κ] (L : DenseLayer 
 
 theorem continuous_activate_fixed [Fintype ι] (L : DenseLayer ι κ)
     {σ : ℝ → ℝ} (hσ : Continuous σ) : Continuous (L.activate σ) := by
-  change Continuous (fun x j => σ (L.preactivation x j))
   exact continuous_pi fun j => hσ.comp ((continuous_apply j).comp L.continuous_preactivation_fixed)
 
 theorem measurable_activate_fixed [Fintype ι] [Finite κ] (L : DenseLayer ι κ)
     {σ : ℝ → ℝ} (hσ : Measurable σ) : Measurable (L.activate σ) := by
   let _ := Fintype.ofFinite κ
-  change Measurable (fun x j => σ (L.preactivation x j))
   exact Measurable.of_eval fun j =>
     hσ.comp ((measurable_pi_apply j).comp L.measurable_preactivation_fixed)
 

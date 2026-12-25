@@ -36,7 +36,10 @@ Tau Ceti (`tendstoInMeasure_const`).
 * `tendsto_integral_of_tendstoInMeasure_of_bounded`: bounded convergence for convergence in measure;
 * `tendsto_lintegral_min_one_ofReal`, `tendsto_measure_of_le_lintegral_min_one`: if
   `P(Eₙ) ≤ ∫ min 1 (bₙ)` with `bₙ → 0` in measure, then `P(Eₙ) → 0` (the shape of the conditional
-  Chebyshev bounds).
+  Chebyshev bounds);
+* `tendsto_measure_of_eventually_good_events`, `tendsto_measure_exists_gt_of_good_events`: bad sets
+  that are excluded by good events of every confidence level have vanishing measure, on spaces that
+  change with the index.
 -/
 
 @[expose]
@@ -541,6 +544,49 @@ theorem tendstoInMeasure_const_mul_inv_nat_mul {Ω : Type*} {mΩ : MeasurableSpa
     (tendstoInMeasure_inv_nat_mul hf)
 
 end general
+
+section GoodEvents
+
+variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+  {μ : ∀ i, Measure (Ω i)} [∀ i, IsFiniteMeasure (μ i)] {Good : ∀ i, Ω i → Prop}
+
+/-- **Bad sets excluded by good events of every confidence level have vanishing measure.** Let `μ i`
+be finite measures and `Good i p` a property that holds almost surely (in applications, "the
+trajectory with initial value `p` solves the differential equation"). Suppose that for every
+confidence level `c > 0` and eventually in `i` there is an event `E` with `μ i Eᶜ ≤ c` such that no
+`p ∈ E` with `Good i p` lies in `Bad i`. Then `μ i (Bad i)` tends to zero. No set need be
+measurable, so `μ i` evaluates `Bad i` as an outer measure. -/
+theorem tendsto_measure_of_eventually_good_events {Bad : ∀ i, Set (Ω i)}
+    (hgood : ∀ i, ∀ᵐ p ∂(μ i), Good i p)
+    (hev : ∀ c : ℝ, 0 < c → ∀ᶠ i in l, ∃ E : Set (Ω i), (μ i).real Eᶜ ≤ c ∧
+      ∀ p ∈ E, Good i p → p ∉ Bad i) :
+    Tendsto (fun i => μ i (Bad i)) l (nhds 0) := by
+  refine ENNReal.tendsto_nhds_zero.2 fun κ hκ => ?_
+  obtain ⟨c, -, hc, hcκ⟩ := ENNReal.lt_iff_exists_real_btwn.1 hκ
+  filter_upwards [hev c (ENNReal.ofReal_pos.1 hc)] with i ⟨E, hEc, hE⟩
+  calc μ i (Bad i) ≤ μ i Eᶜ :=
+        measure_mono_ae ((hgood i).mono fun p hg hp hpE => hE p hpE hg hp)
+    _ = ENNReal.ofReal ((μ i).real Eᶜ) := (ofReal_measureReal (measure_ne_top _ _)).symm
+    _ ≤ κ := (ENNReal.ofReal_le_ofReal hEc).trans hcκ.le
+
+/-- **The supremum of a process tends to its bound in probability.** The special case of
+`tendsto_measure_of_eventually_good_events` in which the bad set is "`D i p t` exceeds `b` at some
+`t ∈ S`" and, for each confidence level `c`, the good event forces `D i p t ≤ ρ i` for a fixed
+family `ρ` that tends to a limit `a < b`. -/
+theorem tendsto_measure_exists_gt_of_good_events {T R : Type*} [LinearOrder R] [TopologicalSpace R]
+    [OrderTopology R] {S : Set T} {D : ∀ i, Ω i → T → R} {a b : R}
+    (hgood : ∀ i, ∀ᵐ p ∂(μ i), Good i p)
+    (hev : ∀ c : ℝ, 0 < c → ∃ ρ : ι → R, Tendsto ρ l (nhds a) ∧
+      ∀ᶠ i in l, ∃ E : Set (Ω i), (μ i).real Eᶜ ≤ c ∧
+        ∀ p ∈ E, Good i p → ∀ t ∈ S, D i p t ≤ ρ i)
+    (hab : a < b) :
+    Tendsto (fun i => μ i {p | ∃ t ∈ S, b < D i p t}) l (nhds 0) :=
+  tendsto_measure_of_eventually_good_events hgood fun c hc => by
+    obtain ⟨ρ, hρ, hn⟩ := hev c hc
+    filter_upwards [hn, hρ.eventually (gt_mem_nhds hab)] with i ⟨E, hEc, hE⟩ hlt
+    exact ⟨E, hEc, fun p hp hg ⟨t, ht, hgt⟩ => hgt.not_ge ((hE p hp hg t ht).trans hlt.le)⟩
+
+end GoodEvents
 
 end MeasureTheory
 

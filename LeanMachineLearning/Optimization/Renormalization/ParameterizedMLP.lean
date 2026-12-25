@@ -126,7 +126,7 @@ Informal proof: induction over the shape.  A single affine layer is jointly meas
 layer, compose coordinatewise with measurable `σ`, and apply the induction hypothesis to the tail
 parameters and resulting activation.  This is exactly the recursion in Chapter 2.  See Mathlib's
 finite-product measurable-space API:
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Constructions/Pi.html>. -/
+`Mathlib.MeasureTheory.Constructions.Pi`. -/
 theorem measurable_eval {m n : ℕ} (S : MLPShape m n) {σ : ℝ → ℝ} (hσ : Measurable σ) :
     Measurable (fun p : S.Params × (Fin m → ℝ) => S.eval σ p.1 p.2) := by
   induction S with
@@ -139,7 +139,7 @@ theorem measurable_eval {m n : ℕ} (S : MLPShape m n) {σ : ℝ → ℝ} (hσ :
 
 Informal proof: the same structural induction as `measurable_eval`, using the continuous affine
 and activation composition lemmas instead.  See
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/ContinuousMap/Basic.html>. -/
+`Mathlib.Topology.ContinuousMap.Basic`. -/
 theorem continuous_eval {m n : ℕ} (S : MLPShape m n) {σ : ℝ → ℝ} (hσ : Continuous σ) :
     Continuous (fun p : S.Params × (Fin m → ℝ) => S.eval σ p.1 p.2) := by
   induction S with

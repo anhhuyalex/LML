@@ -20,7 +20,7 @@ measure to a probability measure takes the integrability of `exp (-ε V)` as an 
 Deferred proof references:
 
 * Mathlib's tilted-measure API:
-  <https://github.com/leanprover-community/mathlib4/blob/abb22825db7e020c94f38a007ae3fffe6c3a7532/Mathlib/MeasureTheory/Measure/Tilted.lean>.
+  `Mathlib.MeasureTheory.Measure.Tilted`.
 * The dominated-convergence argument and quadratic exponential remainder are recorded in
   `LML/blueprint/src/chapters/renormalization.tex`, Section "Actions as exponential
   deformations".
@@ -551,7 +551,8 @@ integrable dominating function.  The measurability/integrability of the weighted
 the pointwise bound `0 ≤ exp (-ε * V x) ≤ 1`, and `hO.bdd_smul`.  This is the standard
 Taylor-remainder argument from the blueprint theorem `thm:renorm:quadraticResponse`; see also the
 elementary scalar estimate recorded above in `abs_exp_neg_mul_add_le` (equivalently Taylor's
-theorem with integral remainder, e.g. <https://www.bowaggoner.com/blog/2017/10-06-useful-bounds-taylors>). -/
+theorem with integral remainder, e.g.
+<https://www.bowaggoner.com/blog/2017/10-06-useful-bounds-taylors>). -/
 private lemma norm_weightedIntegral_sub_linear_le
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {V : Ω → ℝ} {O : Ω → E} (hVnonneg : 0 ≤ V)

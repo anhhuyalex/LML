@@ -2063,7 +2063,7 @@ coordinate lemma once; do not repeat product-measure calculations for weights, b
 \begin{lemma}[Initialization is a probability law]
 \label{lem:renorm:initProbability}
 \uses{def:renorm:layerGaussianInit}
-\lean{NeuralNetwork.isProbabilityMeasure_layerGaussianInit}
+\lean{NeuralNetwork.instIsProbabilityMeasureLayerGaussianInit}
 \litsource{No source found for this form; auxiliary for Definition~\ref{def:renorm:layerGaussianInit}}
 The Gaussian layer initialization is a probability measure, including when either variance is
 zero.  A separate density theorem may assume $C_b>0$ and $C_W>0$.
@@ -2107,7 +2107,7 @@ of the source's product over every parameter, not an additional modeling assumpt
 \label{thm:renorm:mlpGaussianInitCoordinates}
 \uses{def:renorm:mlpGaussianInit, lem:renorm:initCoordinates,
 lem:renorm:initProbability}
-\lean{NeuralNetwork.MLPShape.isProbabilityMeasure_gaussianInit,
+\lean{NeuralNetwork.MLPShape.instIsProbabilityMeasureGaussianInit,
 NeuralNetwork.MLPShape.map_coordinate_gaussianInit,
 NeuralNetwork.MLPShape.iIndepFun_coordinate_gaussianInit}
 \litsource{Roberts--Yaida, (2.19)--(2.22) and the sentence after (2.20)}

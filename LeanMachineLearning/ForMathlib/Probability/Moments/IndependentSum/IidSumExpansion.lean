@@ -105,8 +105,8 @@ private theorem abs_gaussian_moment_increment_sub_le
       exact le_mul_of_one_le_right (by positivity) (one_le_sqrt_natCast_add_one n)
     have hg : g ≤ ((2 * (p + 2) : ℕ) : ℝ) * (((2 * (p + 2) : ℕ) : ℝ) - 1) *
         Real.sqrt ((n : ℝ) + 1) ^ (2 * p + 1) :=
-      hg1.trans (mul_le_mul (by push_cast; nlinarith) hs (by positivity)
-        (by push_cast; nlinarith))
+      hg1.trans (mul_le_mul (by push_cast; linarith [sq_nonneg (p : ℝ), Nat.cast_nonneg (α := ℝ) p])
+        hs (by positivity) (by push_cast; linarith [sq_nonneg (p : ℝ), Nat.cast_nonneg (α := ℝ) p]))
     rw [hΘ, abs_neg, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ σ2 ^ (p + 2)),
       abs_of_nonneg hg0]
     exact (mul_le_mul_of_nonneg_left hg (by positivity)).trans_eq (by ring)

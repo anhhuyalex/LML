@@ -264,13 +264,13 @@ private theorem abs_sign_mul_exp_sub_le {φ : ℝ → ℝ} (hφ : ContDiff ℝ 4
     (p₃ := p₃) rfl rfl rfl rfl
   have h3 := abs_cosh_sinh_taylor_sub_le a v (p₀ := p₀) (hK 1 (by norm_num) y)
     (hK 2 (by norm_num) y) (hK 3 (by norm_num) y)
-  have h4 := abs_le.1 h2
+  have h4 := (abs_mul (Real.cosh v) _).trans_le
+    (mul_le_mul (abs_of_pos hc).le h2 (abs_nonneg _) hc.le)
+  rw [mul_sub, abs_sub_comm] at h4
+  refine ((abs_sub_le _ _ _).trans
+    (add_le_add h1 ((abs_sub_le _ _ _).trans (add_le_add h3 h4)))).trans ?_
   have h5 := mul_le_mul_of_nonneg_left (error_sum_le (a := a) hv) (mul_nonneg hc.le hK0)
-  have h6 := mul_le_mul_of_nonneg_left h4.1 hc.le
-  have h7 := mul_le_mul_of_nonneg_left h4.2 hc.le
-  have h8 := abs_le.1 h1
-  have h9 := abs_le.1 h3
-  exact abs_le.2 ⟨by linarith [h8.1, h9.1], by linarith [h8.2, h9.2]⟩
+  refine (le_of_eq ?_).trans (h5.trans_eq ?_) <;> ring
 
 /-- The mean over `Option κ` in `abs_integral_pi_sign_mul_exp_sub_le`, with the new sign written
 out. -/

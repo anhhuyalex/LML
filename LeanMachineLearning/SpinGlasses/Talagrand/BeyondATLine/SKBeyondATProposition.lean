@@ -75,7 +75,7 @@ theorem sk_overlap_moment_lower_bounds_of_beyond_at (β h q qhat : ℝ) (hq : 0 
   have ha : 0 < 1 - 2 * q + qhat := pos_of_mul_pos_right (one_pos.trans hAT) (sq_nonneg β)
   refine exists_cubic_lower_bounds ha hAT hK
     (fun N => sk_avg_nonneg N β h 4 _ (fun _ => rfl) _ fun σ => sq_nonneg _)
-    (fun N => (hrem N _ (fun _ => rfl) _ fun _ => rfl).1)
+    (fun N => skPairLimitVariance_eq_div β q qhat ▸ (hrem N _ (fun _ => rfl) _ fun _ => rfl).1)
     (fun N => (hrem N _ (fun _ => rfl) _ fun _ => rfl).2)
     (fun N => sk_avg_nonneg N β h 2 _ (fun _ => rfl) _ fun σ => by positivity) fun N => ?_
   refine (sk_replica_avg_mono N 2 β h _ (fun _ => rfl) _ _ fun σ => ?_).trans_eq

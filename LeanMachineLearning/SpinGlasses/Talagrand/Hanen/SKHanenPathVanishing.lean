@@ -48,13 +48,14 @@ theorem skCavityOldEnergy_def (N : ℕ) (β h : ℝ) (g' : FinPairs N → ℝ) (
       (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) + h * ∑ i : Fin N, (r i : ℝ) :=
         rfl
 
-/-- **The decoupled endpoint of the cavity path** (Talagrand, Lemma 1.6.2): at `u = 0` the
-`R`-replica Gibbs average is the average over old spins and independent last spins with
+/-- **The decoupled endpoint of the cavity path** (Talagrand, Lemma 1.6.2): at the angle `π / 2`
+the `R`-replica Gibbs average is the average over old spins and independent last spins with
 energy `A(σ⁻) + ε Y`, `Y = β ω₂ √q + h`. -/
 theorem integral_skCavityPath_zero_decoupled (N R : ℕ) (β q h : ℝ) (g' : FinPairs N → ℝ)
     (ω : (Fin N → ℝ) × ℝ) (G : (Fin R → Fin (N + 1) → ℤˣ) → ℝ) :
     ∫ σ : Fin R → Fin (N + 1) → ℤˣ, G σ
-        ∂(Measure.pi fun _ : Fin R => Measure.count.tilted (skCavityPathEnergy N β q h 0 g' ω)) =
+        ∂(Measure.pi fun _ : Fin R =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω)) =
       ∫ x : Fin R → (Fin N → ℤˣ) × ℤˣ, G (fun r => Fin.snoc (x r).1 (x r).2)
         ∂(Measure.pi fun _ : Fin R => Measure.count.tilted
           fun y : (Fin N → ℤˣ) × ℤˣ =>
@@ -63,14 +64,12 @@ theorem integral_skCavityPath_zero_decoupled (N R : ℕ) (β q h : ℝ) (g' : Fi
     (MeasurableEquiv.finSuccProd ℤˣ N).symm.toEquiv
   have he (x : (Fin N → ℤˣ) × ℤˣ) : e x = Fin.snoc x.1 x.2 :=
     MeasurableEquiv.finSuccProd_symm_apply N x
-  rw [integral_pi_count_tilted_equiv (R := Fin R) e (skCavityPathEnergy N β q h 0 g' ω)]
-  have hE : (fun x : (Fin N → ℤˣ) × ℤˣ => skCavityPathEnergy N β q h 0 g' ω (e x)) =
+  rw [integral_pi_count_tilted_equiv (R := Fin R) e (skCavityPathEnergy N β q h (π / 2) g' ω)]
+  have hE : (fun x : (Fin N → ℤˣ) × ℤˣ => skCavityPathEnergy N β q h (π / 2) g' ω (e x)) =
       fun x => skCavityOldEnergy N β h g' x.1 + ((x.2 : ℤˣ) : ℝ) * (β * ω.2 * Real.sqrt q + h) := by
     funext x
-    simp only [skCavityPathEnergy, skCavityOldEnergy, he, Real.sqrt_zero, Real.arccos_zero,
-      Real.cos_pi_div_two, Real.sin_pi_div_two, Fin.snoc_castSucc, Fin.snoc_last,
-      Fin.sum_univ_castSucc, zero_mul, one_mul, zero_add]
-    ring
+    simp only [skCavityPathEnergy_pi_div_two, skCavityOldEnergy_def, he, Fin.snoc_castSucc,
+      Fin.snoc_last]
   rw [hE]
   simp only [he]
 
@@ -86,12 +85,12 @@ theorem skCavityPathMean_zero_mul (N n : ℕ) (β q h : ℝ)
       (∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ, F ρ
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) := by
-  rw [skCavityPathMean_eq]
+  rw [skCavityPathMean_eq, Real.sqrt_zero, Real.arccos_zero]
   have hinner (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ) :
       (∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           F (fun k i => σ k i.castSucc) * fhat (fun k => σ k (Fin.last N))
         ∂(Measure.pi fun _ : Fin n =>
-          Measure.count.tilted (skCavityPathEnergy N β q h 0 g' ω))) =
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))) =
       (∫ ε : Fin n → ℤˣ, fhat ε
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
           fun s : ℤˣ => ((s : ℤˣ) : ℝ) * (β * ω.2 * Real.sqrt q + h))) *
@@ -198,7 +197,7 @@ theorem skCavityPathMean_zero_vanishing_of_missing_pair (N R : ℕ) (β q h : �
       (∏ j ∈ J, ((σ j (Fin.last N) : ℤˣ) : ℝ)) *
       (∏ j : Fin m, ((σ (p j).1 (Fin.last N) : ℤˣ) : ℝ) * ((σ (p j).2 (Fin.last N) : ℤˣ) : ℝ)) *
       fhat (fun r => σ r (Fin.last N))) = 0 := by
-  rw [skCavityPathMean_eq]
+  rw [skCavityPathMean_eq, Real.sqrt_zero, Real.arccos_zero]
   have h0 : ∀ (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ),
       ∫ σ : Fin R → Fin (N + 1) → ℤˣ, F (fun r i => σ r i.castSucc) *
         (∏ w ∈ V, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
@@ -206,7 +205,8 @@ theorem skCavityPathMean_zero_vanishing_of_missing_pair (N R : ℕ) (β q h : �
         (∏ j ∈ J, ((σ j (Fin.last N) : ℤˣ) : ℝ)) *
         (∏ j : Fin m, ((σ (p j).1 (Fin.last N) : ℤˣ) : ℝ) *
           ((σ (p j).2 (Fin.last N) : ℤˣ) : ℝ)) * fhat (fun r => σ r (Fin.last N))
-        ∂(Measure.pi fun _ : Fin R => Measure.count.tilted (skCavityPathEnergy N β q h 0 g' ω))
+        ∂(Measure.pi fun _ : Fin R =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         = 0 := fun g' ω => by
     rw [integral_skCavityPath_zero_decoupled]
     simp only [Fin.snoc_castSucc, Fin.snoc_last]

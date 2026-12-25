@@ -39,7 +39,7 @@ through `Finpartition.map`.
 References:
 
 * Mathlib's finite-partition implementation:
-  <https://github.com/leanprover-community/mathlib4/blob/abb22825db7e020c94f38a007ae3fffe6c3a7532/Mathlib/Order/Partition/Finpartition.lean>
+  `Mathlib.Order.Partition.Finpartition`
 * G.-C. Rota, *On the foundations of combinatorial theory I. Theory of Möbius functions*:
   <https://doi.org/10.1007/BF00531932>
 -/

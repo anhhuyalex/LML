@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
 /-!
@@ -19,6 +20,8 @@ For a probability measure `ν` and a random variable `f` with values in `[a, b]`
   `∫ (f - ∫ f) ^ (2 k) dν ≤ ((b - a) ^ 2) ^ k`;
 * `MeasureTheory.integral_sub_pow_le_two_pow_mul_add`: the moment around any `c` splits as
   `∫ (f - c) ^ (2 k) ≤ 2 ^ (2 k - 1) (∫ (f - ∫ f) ^ (2 k) + (∫ f - c) ^ (2 k))`.
+* `MeasureTheory.integral_abs_pow_le_of_abs_sub_le`: if `|Y - X| ≤ c`, then
+  `∫ |Y| ^ k ≤ 2 ^ (k - 1) (∫ |X| ^ k + c ^ k)`; here the variables need not be bounded.
 
 In Talagrand's Section 4.5 these give the deterministic bounds on Gibbs moments of an overlap on
 a ball and split a Gibbs-and-disorder moment into a Gibbs part and a disorder part.
@@ -75,5 +78,22 @@ theorem integral_sub_pow_le_two_pow_mul_add (hf : AEStronglyMeasurable f ν)
   have h := (ProbabilityTheory.integral_add_pow_two_mul_le (hf.sub aestronglyMeasurable_const)
     aestronglyMeasurable_const hbd (integrable_const ((∫ y, f y ∂ν - c) ^ (2 * k)))).2
   simpa using h
+
+/-- **Moments of a perturbed variable:** if `|Y - X| ≤ c` almost everywhere for a probability
+measure and `|X| ^ k` is integrable, then `|Y| ^ k` is integrable and
+`∫ |Y| ^ k ≤ 2 ^ (k - 1) (∫ |X| ^ k + c ^ k)`. -/
+theorem integral_abs_pow_le_of_abs_sub_le {X Y : α → ℝ} {c : ℝ} {k : ℕ}
+    (hY : AEStronglyMeasurable Y ν) (h : ∀ᵐ x ∂ν, |Y x - X x| ≤ c)
+    (hX : Integrable (fun x => |X x| ^ k) ν) :
+    Integrable (fun x => |Y x| ^ k) ν ∧
+      ∫ x, |Y x| ^ k ∂ν ≤ 2 ^ (k - 1) * (∫ x, |X x| ^ k ∂ν + c ^ k) := by
+  have hle := h.mono fun x hx => abs_pow_le_of_abs_sub_le hx k
+  have hi := (hX.add (integrable_const (c ^ k))).const_mul (2 ^ (k - 1))
+  have hY' : Integrable (fun x => |Y x| ^ k) ν :=
+    hi.mono' ((continuous_abs.comp_aestronglyMeasurable hY).pow k) (hle.mono fun x hx => by
+      rwa [Real.norm_eq_abs, abs_of_nonneg (by positivity)])
+  refine ⟨hY', (integral_mono_ae hY' hi hle).trans_eq ?_⟩
+  simp only [Pi.add_apply, integral_const_mul, integral_add hX (integrable_const _),
+    integral_const, probReal_univ, one_smul]
 
 end MeasureTheory

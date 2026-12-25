@@ -128,58 +128,25 @@ standard deviations
 recovers the unstandardized 2x2 covariance matrix `!![Φαα, Φαβ; Φαβ, Φββ]`. -/
 lemma diagScale2x2_mul_corr_mul_diagScale
     (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
-    let D := (!![Real.sqrt Φαα, 0; 0, Real.sqrt Φββ] : Matrix (Fin 2) (Fin 2) ℝ)
-    D * !![1, ρ; ρ, 1] * Dᵀ = !![Φαα, Φαβ; Φαβ, Φββ] := by
-  intro ρ D
+    !![Real.sqrt Φαα, 0; 0, Real.sqrt Φββ] *
+        !![1, Φαβ / Real.sqrt (Φαα * Φββ); Φαβ / Real.sqrt (Φαα * Φββ), 1] *
+      !![Real.sqrt Φαα, 0; 0, Real.sqrt Φββ]ᵀ = !![Φαα, Φαβ; Φαβ, Φββ] := by
+  have h := diagonal_scale_offDiagonal_eq Φαα Φββ Φαβ hΦαα hΦββ
   ext i j
   fin_cases i <;> fin_cases j
-  · dsimp [D]
-    simp only [cons_mul, Nat.succ_eq_add_one, Nat.reduceAdd, vecMul_cons, head_cons, smul_cons,
-      smul_eq_mul, mul_one, smul_empty, tail_cons, zero_smul, empty_vecMul, add_zero, zero_add,
-      empty_mul, Equiv.symm_apply_apply, Fin.isValue, Matrix.mul_apply, of_apply, cons_val',
-      cons_val_fin_one, cons_val_zero, Fin.sum_univ_two, cons_val_one, mul_zero]
-    exact Real.mul_self_sqrt (le_of_lt hΦαα)
-  · dsimp [D, ρ]
-    simp only [cons_mul, Nat.succ_eq_add_one, Nat.reduceAdd, vecMul_cons, head_cons, smul_cons,
-      smul_eq_mul, mul_one, smul_empty, tail_cons, zero_smul, empty_vecMul, add_zero, zero_add,
-      empty_mul, Equiv.symm_apply_apply, Fin.isValue, Matrix.mul_apply, of_apply, cons_val',
-      cons_val_fin_one, cons_val_zero, cons_val_one, Fin.sum_univ_two, mul_zero]
-    exact diagonal_scale_offDiagonal_eq Φαα Φββ Φαβ hΦαα hΦββ
-  · dsimp [D, ρ]
-    simp only [cons_mul, Nat.succ_eq_add_one, Nat.reduceAdd, vecMul_cons, head_cons, smul_cons,
-      smul_eq_mul, mul_one, smul_empty, tail_cons, zero_smul, empty_vecMul, add_zero, zero_add,
-      empty_mul, Equiv.symm_apply_apply, Fin.isValue, Matrix.mul_apply, of_apply, cons_val',
-      cons_val_fin_one, cons_val_one, cons_val_zero, Fin.sum_univ_two, mul_zero]
-    calc
-      Real.sqrt Φββ * (Φαβ / Real.sqrt (Φαα * Φββ)) * Real.sqrt Φαα =
-          Real.sqrt Φαα * (Φαβ / Real.sqrt (Φαα * Φββ)) * Real.sqrt Φββ := by ring
-      _ = Φαβ := diagonal_scale_offDiagonal_eq Φαα Φββ Φαβ hΦαα hΦββ
-  · dsimp [D]
-    simp only [cons_mul, Nat.succ_eq_add_one, Nat.reduceAdd, vecMul_cons, head_cons, smul_cons,
-      smul_eq_mul, mul_one, smul_empty, tail_cons, zero_smul, empty_vecMul, add_zero, zero_add,
-      empty_mul, Equiv.symm_apply_apply, Fin.isValue, Matrix.mul_apply, of_apply, cons_val',
-      cons_val_fin_one, cons_val_one, Fin.sum_univ_two, cons_val_zero, mul_zero]
-    exact Real.mul_self_sqrt (le_of_lt hΦββ)
+  · simp [Matrix.mul_apply, Fin.sum_univ_two, hΦαα.le]
+  · simpa [Matrix.mul_apply, Fin.sum_univ_two] using h
+  · rw [mul_comm, mul_comm (Real.sqrt Φαα)] at h
+    simpa [Matrix.mul_apply, Fin.sum_univ_two, mul_assoc] using h
+  · simp [Matrix.mul_apply, Fin.sum_univ_two, hΦββ.le]
 
 /-- Coordinate-wise action of the 2x2 diagonal scaling operator on `EuclideanSpace ℝ (Fin 2)`. -/
 lemma toEuclideanCLM_diagScale_apply
     (s0 s1 : ℝ) (z : EuclideanSpace ℝ (Fin 2)) :
-    let D := (!![s0, 0; 0, s1] : Matrix (Fin 2) (Fin 2) ℝ)
-    (toEuclideanCLM (𝕜 := ℝ) D z).ofLp 0 = s0 * z.ofLp 0 ∧
-    (toEuclideanCLM (𝕜 := ℝ) D z).ofLp 1 = s1 * z.ofLp 1 := by
-  intro D
-  constructor
-  · have h : (toEuclideanCLM (𝕜 := ℝ) D z).ofLp = D *ᵥ z.ofLp := ofLp_toEuclideanCLM D z
-    have h0 : (toEuclideanCLM (𝕜 := ℝ) D z).ofLp 0 = (D *ᵥ z.ofLp) 0 := by rw [h]
-    rw [h0]
-    dsimp [D]
-    simp [mulVec, dotProduct, Fin.sum_univ_two]
-  · have h : (toEuclideanCLM (𝕜 := ℝ) D z).ofLp = D *ᵥ z.ofLp := ofLp_toEuclideanCLM D z
-    have h1 : (toEuclideanCLM (𝕜 := ℝ) D z).ofLp 1 = (D *ᵥ z.ofLp) 1 := by rw [h]
-    rw [h1]
-    dsimp [D]
-    simp [mulVec, dotProduct, Fin.sum_univ_two]
+    (toEuclideanCLM (𝕜 := ℝ) !![s0, 0; 0, s1] z).ofLp 0 = s0 * z.ofLp 0 ∧
+    (toEuclideanCLM (𝕜 := ℝ) !![s0, 0; 0, s1] z).ofLp 1 = s1 * z.ofLp 1 := by
+  rw [ofLp_toEuclideanCLM]
+  constructor <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- Pullback of the ReLU product under diagonal scaling:
 `relu (D z)₀ * relu (D z)₁ = √(Φαα * Φββ) * (relu z₀ * relu z₁)`. -/
@@ -244,42 +211,29 @@ lemma toEuclideanCLM_adjoint {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix
 
 /-- Self-adjointness of the 2x2 diagonal scaling operator. -/
 lemma toEuclideanCLM_diagScale_adjoint (s0 s1 : ℝ) :
-    let D := (!![s0, 0; 0, s1] : Matrix (Fin 2) (Fin 2) ℝ)
-    (toEuclideanCLM (𝕜 := ℝ) D).adjoint = toEuclideanCLM (𝕜 := ℝ) D := by
-  intro D
-  rw [toEuclideanCLM_adjoint D]
-  have hD : Dᵀ = D := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [D]
-  rw [hD]
+    (toEuclideanCLM (𝕜 := ℝ) !![s0, 0; 0, s1]).adjoint =
+      toEuclideanCLM (𝕜 := ℝ) !![s0, 0; 0, s1] := by
+  rw [toEuclideanCLM_adjoint]
+  congr 1
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- Cholesky factorization of the 2x2 correlation matrix: `L * Lᵀ = !![1, ρ; ρ, 1]`. -/
 lemma cholesky2x2_mul_transpose (ρ : ℝ) (hρ : ρ ∈ Set.Icc (-1) 1) :
-    let L : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; ρ, Real.sqrt (1 - ρ ^ 2)]
-    L * Lᵀ = !![1, ρ; ρ, 1] := by
-  intro L
+    !![1, 0; ρ, Real.sqrt (1 - ρ ^ 2)] * !![1, 0; ρ, Real.sqrt (1 - ρ ^ 2)]ᵀ =
+      !![1, ρ; ρ, 1] := by
+  have h_diff : 0 ≤ 1 - ρ ^ 2 := by nlinarith [hρ.1, hρ.2]
   ext i j
-  fin_cases i <;> fin_cases j
-  · dsimp [L]
-    simp [Matrix.mul_apply, Fin.sum_univ_two]
-  · dsimp [L]
-    simp [Matrix.mul_apply, Fin.sum_univ_two]
-  · dsimp [L]
-    simp [Matrix.mul_apply, Fin.sum_univ_two]
-  · dsimp [L]
-    have h_diff : 0 ≤ 1 - ρ ^ 2 := by
-      rcases hρ with ⟨h_ge, h_le⟩
-      nlinarith
-    simp [Matrix.mul_apply, Fin.sum_univ_two, Real.mul_self_sqrt h_diff]
-    ring
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, ← sq, Real.sq_sqrt h_diff]
 
 /-- Pushforward of the standard bivariate normal distribution under the lower-triangular Cholesky
 factor `L_ρ = !![1, 0; ρ, √(1 - ρ²)]` yields the standardized correlation normal `𝒩(0, R_ρ)`. -/
 lemma map_cholesky2x2_stdGaussian (ρ : ℝ) (hρ : ρ ∈ Set.Icc (-1) 1) :
-    let L : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; ρ, Real.sqrt (1 - ρ ^ 2)]
-    Measure.map (toEuclideanCLM (𝕜 := ℝ) L) (stdGaussian (EuclideanSpace ℝ (Fin 2))) =
+    Measure.map (toEuclideanCLM (𝕜 := ℝ) !![1, 0; ρ, Real.sqrt (1 - ρ ^ 2)])
+        (stdGaussian (EuclideanSpace ℝ (Fin 2))) =
       multivariateGaussian 0 !![1, ρ; ρ, 1] := by
-  intro L
+  set L : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; ρ, Real.sqrt (1 - ρ ^ 2)]
   have hR_pos : (!![1, ρ; ρ, 1] : Matrix (Fin 2) (Fin 2) ℝ).PosSemidef :=
     corrMatrix2x2_posSemidef hρ
   set T := toEuclideanCLM (𝕜 := ℝ) L
@@ -324,11 +278,12 @@ under the diagonal standard deviation scaling yields the unstandardized bivariat
 lemma map_diagScale2x2_multivariateGaussian
     (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
     (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
-    let D := (!![Real.sqrt Φαα, 0; 0, Real.sqrt Φββ] : Matrix (Fin 2) (Fin 2) ℝ)
-    Measure.map (toEuclideanCLM (𝕜 := ℝ) D) (multivariateGaussian 0 !![1, ρ; ρ, 1]) =
+    Measure.map (toEuclideanCLM (𝕜 := ℝ) !![Real.sqrt Φαα, 0; 0, Real.sqrt Φββ])
+        (multivariateGaussian 0
+          !![1, Φαβ / Real.sqrt (Φαα * Φββ); Φαβ / Real.sqrt (Φαα * Φββ), 1]) =
       multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ] := by
-  intro ρ D
+  set ρ := Φαβ / Real.sqrt (Φαα * Φββ)
+  set D : Matrix (Fin 2) (Fin 2) ℝ := !![Real.sqrt Φαα, 0; 0, Real.sqrt Φββ]
   have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hSigma
   have hR_pos : (!![1, ρ; ρ, 1] : Matrix (Fin 2) (Fin 2) ℝ).PosSemidef :=
     corrMatrix2x2_posSemidef hρ
@@ -382,10 +337,10 @@ private lemma integral_multivariateGaussian_eq_const_mul_integral_of_diagScale_p
     (hpullback : ∀ z : EuclideanSpace ℝ (Fin 2),
       g (toEuclideanCLM (𝕜 := ℝ)
         (!![Real.sqrt Φαα, 0; 0, Real.sqrt Φββ] : Matrix (Fin 2) (Fin 2) ℝ) z) = c * g z) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
     ∫ z : EuclideanSpace ℝ (Fin 2), g z ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
-      c * ∫ z : EuclideanSpace ℝ (Fin 2), g z ∂(multivariateGaussian 0 !![1, ρ; ρ, 1]) := by
-  intro ρ
+      c * ∫ z : EuclideanSpace ℝ (Fin 2), g z ∂(multivariateGaussian 0
+        !![1, Φαβ / Real.sqrt (Φαα * Φββ); Φαβ / Real.sqrt (Φαα * Φββ), 1]) := by
+  set ρ := Φαβ / Real.sqrt (Φαα * Φββ)
   let D := (!![Real.sqrt Φαα, 0; 0, Real.sqrt Φββ] : Matrix (Fin 2) (Fin 2) ℝ)
   have hmap := map_diagScale2x2_multivariateGaussian Φαα Φββ Φαβ hΦαα hΦββ hSigma
   rw [← hmap]
@@ -406,13 +361,12 @@ Linearity of expectation pulls out the factor `√(Φαα * Φββ)`.
 lemma expected_relu_mul_relu_eq_scale_mul_standardized
     (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
     (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
     ∫ z : EuclideanSpace ℝ (Fin 2), relu (z.ofLp 0) * relu (z.ofLp 1)
       ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
       Real.sqrt (Φαα * Φββ) *
         ∫ z : EuclideanSpace ℝ (Fin 2), relu (z.ofLp 0) * relu (z.ofLp 1)
-          ∂(multivariateGaussian 0 !![1, ρ; ρ, 1]) := by
-  intro ρ
+          ∂(multivariateGaussian 0
+          !![1, Φαβ / Real.sqrt (Φαα * Φββ); Φαβ / Real.sqrt (Φαα * Φββ), 1]) := by
   exact integral_multivariateGaussian_eq_const_mul_integral_of_diagScale_pullback Φαα Φββ Φαβ
     hΦαα hΦββ hSigma (fun z => relu (z.ofLp 0) * relu (z.ofLp 1))
     ((continuous_relu.comp (EuclideanSpace.proj (0 : Fin 2)).continuous).mul
@@ -429,12 +383,11 @@ to the standardized orthant probability `p(ρ) = 𝔼_{(z₁, z₂)}[1[z₁ ≥ 
 lemma expected_reluIndicator_mul_reluIndicator_eq_standardized
     (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
     (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
     ∫ z : EuclideanSpace ℝ (Fin 2), threshold (z.ofLp 0) * threshold (z.ofLp 1)
       ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
       ∫ z : EuclideanSpace ℝ (Fin 2), threshold (z.ofLp 0) * threshold (z.ofLp 1)
-        ∂(multivariateGaussian 0 !![1, ρ; ρ, 1]) := by
-  intro ρ
+        ∂(multivariateGaussian 0
+          !![1, Φαβ / Real.sqrt (Φαα * Φββ); Φαβ / Real.sqrt (Φαα * Φββ), 1]) := by
   have h := integral_multivariateGaussian_eq_const_mul_integral_of_diagScale_pullback Φαα Φββ Φαβ
     hΦαα hΦββ hSigma (fun z => threshold (z.ofLp 0) * threshold (z.ofLp 1))
     ((NeuralNetwork.measurable_threshold.comp (EuclideanSpace.proj (0 : Fin 2)).measurable).mul
@@ -459,7 +412,6 @@ private lemma integral_corrGaussian_eq_angle
       ∂(stdGaussian (EuclideanSpace ℝ (Fin 2))) := by
   let L : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; ρ, Real.sqrt (1 - ρ ^ 2)]
   have hmap := map_cholesky2x2_stdGaussian ρ hρ
-  dsimp [L] at hmap
   rw [← hmap]
   have hint : AEStronglyMeasurable
       (fun z : EuclideanSpace ℝ (Fin 2) => f (z.ofLp 0) * g (z.ofLp 1))
@@ -555,26 +507,13 @@ ReLU weak derivatives equals the orthant probability: `1/4 + (1 / (2π)) * arcsi
 theorem expected_reluIndicator_mul_reluIndicator_bivariate
     (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
     (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
     ∫ z : EuclideanSpace ℝ (Fin 2), threshold (z.ofLp 0) * threshold (z.ofLp 1)
       ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
-      1 / 4 + (1 / (2 * Real.pi)) * Real.arcsin ρ := by
-  intro ρ
+      1 / 4 + (1 / (2 * Real.pi)) * Real.arcsin (Φαβ / Real.sqrt (Φαα * Φββ)) := by
+  set ρ := Φαβ / Real.sqrt (Φαα * Φββ)
   have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hSigma
   rw [expected_reluIndicator_mul_reluIndicator_eq_standardized Φαα Φββ Φαβ hΦαα hΦββ hSigma]
   exact expected_reluIndicator_mul_reluIndicator_standardized ρ hρ
-
-/-- Proposition 2.5 stated with the weak-derivative name used in the paper. -/
-theorem expected_reluDeriv_mul_reluDeriv_bivariate
-    (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
-    (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from
-      !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
-    ∫ z : EuclideanSpace ℝ (Fin 2), threshold (z.ofLp 0) * threshold (z.ofLp 1)
-      ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
-      1 / 4 + (1 / (2 * Real.pi)) * Real.arcsin ρ := by
-  exact expected_reluIndicator_mul_reluIndicator_bivariate
-    Φαα Φββ Φαβ hΦαα hΦββ hSigma
 
 /-- **Proposition 2.5 (Cho-Saul / Arc-Cosine Kernel for ReLU - 0th order / NNGP Kernel)**:
 Under centered bivariate Gaussian preactivations `(h^α, h^β) ~ 𝒩(0, Σ)` with positive diagonal
@@ -583,12 +522,13 @@ ReLU activations is `(√(Φαα * Φββ) / (2π)) * (√(1 - ρ²) + ρ * (π/
 theorem expected_relu_mul_relu_bivariate
     (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
     (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
     ∫ z : EuclideanSpace ℝ (Fin 2), relu (z.ofLp 0) * relu (z.ofLp 1)
       ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
       (Real.sqrt (Φαα * Φββ) / (2 * Real.pi)) *
-        (Real.sqrt (1 - ρ ^ 2) + ρ * (Real.pi / 2 + Real.arcsin ρ)) := by
-  intro ρ
+        (Real.sqrt (1 - (Φαβ / Real.sqrt (Φαα * Φββ)) ^ 2) +
+          Φαβ / Real.sqrt (Φαα * Φββ) *
+            (Real.pi / 2 + Real.arcsin (Φαβ / Real.sqrt (Φαα * Φββ)))) := by
+  set ρ := Φαβ / Real.sqrt (Φαα * Φββ)
   have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hSigma
   rw [expected_relu_mul_relu_eq_scale_mul_standardized Φαα Φββ Φαβ hΦαα hΦββ hSigma]
   rw [expected_relu_mul_relu_standardized ρ hρ]
@@ -599,12 +539,12 @@ given by the Cho-Saul / Arc-Cosine kernel (Proposition 2.5). -/
 theorem limitingRecurrence_relu_bivariate
     (σw σb Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
     (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
     σb ^ 2 + σw ^ 2 * (∫ z : EuclideanSpace ℝ (Fin 2),
       relu (z.ofLp 0) * relu (z.ofLp 1) ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ])) =
       σb ^ 2 + σw ^ 2 * ((Real.sqrt (Φαα * Φββ) / (2 * Real.pi)) *
-        (Real.sqrt (1 - ρ ^ 2) + ρ * (Real.pi / 2 + Real.arcsin ρ))) := by
-  intro ρ
+        (Real.sqrt (1 - (Φαβ / Real.sqrt (Φαα * Φββ)) ^ 2) +
+          Φαβ / Real.sqrt (Φαα * Φββ) *
+            (Real.pi / 2 + Real.arcsin (Φαβ / Real.sqrt (Φαα * Φββ))))) := by
   rw [expected_relu_mul_relu_bivariate Φαα Φββ Φαβ hΦαα hΦββ hSigma]
 
 end NTK

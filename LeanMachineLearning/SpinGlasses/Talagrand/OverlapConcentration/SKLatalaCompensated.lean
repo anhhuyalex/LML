@@ -35,6 +35,23 @@ variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
 
 variable [Finite α] [Nonempty α]
 
+omit [MeasurableSpace α] [MeasurableSingletonClass α] [Finite α] [Nonempty α] in
+/-- The algebra of Lemma 1.4.5: for covariances `U = -κ (A - c)` with `A` symmetric and of constant
+diagonal, the combination of Lemma 1.4.2 for two replicas `σ 0, σ 1` and two further replicas
+`x, y` is `-κ (2 A(σ⁰,σ¹) - 4 A(σ⁰,x) - 4 A(σ¹,x) + 6 A(x,y))`; the constant `c` and the diagonal
+cancel. -/
+theorem replica_decoupling_comb_eq {A U : α → α → ℝ} {κ c a₀ : ℝ}
+    (hAs : ∀ σ τ, A σ τ = A τ σ) (hAd : ∀ σ, A σ σ = a₀)
+    (hU : ∀ σ τ, U σ τ = -κ * (A σ τ - c)) (φ : ℝ) (σ : Fin 2 → α) (x y : α) :
+    φ * ((∑ r : Fin 2, ∑ r' : Fin 2, U (σ r) (σ r')) -
+        2 * Fintype.card (Fin 2) * ∑ r : Fin 2, U (σ r) x - Fintype.card (Fin 2) * U x x +
+        Fintype.card (Fin 2) * (Fintype.card (Fin 2) + 1) * U x y) =
+      (-2 * κ) * (φ * A (σ 0) (σ 1)) + (4 * κ) * (φ * A (σ 0) x) + (4 * κ) * (φ * A (σ 1) x) +
+        (-6 * κ) * (φ * A x y) := by
+  simp only [Fin.sum_univ_two, Fintype.card_fin, hU, hAd, hAs (σ 1) (σ 0)]
+  push_cast
+  ring
+
 /-- **Lemma 1.4.5 (replica decoupling) inside the derivative formula.**  For a Gibbs measure
 `count.tilted f`, a nonnegative symmetric overlap function `A` with constant diagonal, covariances
 `U σ τ = -κ (A σ τ - c)` with `κ ≥ 0`, and `u ≥ 0`, the combination of Lemma 1.4.2 for
@@ -54,126 +71,86 @@ theorem replica_decoupling_comb_nonneg (f : α → ℝ) (A U : α → α → ℝ
       8 * κ * ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Real.exp (u * A (σ 0) (σ 1))
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted f) := by
   set μ : Measure α := Measure.count.tilted f with hμ
-  set μ2 : Measure (Fin 2 → α) := Measure.pi fun _ : Fin 2 => μ
-  set μ3 : Measure (Option (Fin 2) → α) := Measure.pi fun _ : Option (Fin 2) => μ
-  set μ4 : Measure (Option (Option (Fin 2)) → α) :=
-    Measure.pi fun _ : Option (Option (Fin 2)) => μ
-  set Φ : (Fin 2 → α) → ℝ := fun σ => Real.exp (u * A (σ 0) (σ 1)) with hΦ
-  -- Replica index layout on `τ : Option (Option (Fin 2)) → α`:
-  --   `τ (some (some 0))` = σ¹,  `τ (some (some 1))` = σ²,
-  --   `τ (some none)`     = σ³,  `τ none`            = σ⁴.
-  -- Slicing `fun r : Fin 2 => τ (some (some r))` extracts the first pair `(σ¹, σ²)`.
-  -- Step 1: Algebraic collapse of the four-replica `U`-combination.
-  -- Since `U = -κ (A - c)` and `A` has constant diagonal `a₀`, the `c` terms cancel
-  -- (`4 - 8 - 2 + 6 = 0`) and the diagonal `a₀` terms cancel (`2 - 2 = 0`), leaving
-  -- `-κ (2 A₁₂ - 4 A₁₃ - 4 A₂₃ + 6 A₃₄)`.
-  have hpt : ∀ τ : Option (Option (Fin 2)) → α,
-      Real.exp (u * A (τ (some (some 0))) (τ (some (some 1)))) *
-          ((∑ r : Fin 2, ∑ r' : Fin 2, U (τ (some (some r))) (τ (some (some r')))) -
-            2 * Fintype.card (Fin 2) * ∑ r : Fin 2, U (τ (some (some r))) (τ (some none)) -
-            Fintype.card (Fin 2) * U (τ (some none)) (τ (some none)) +
-            Fintype.card (Fin 2) * (Fintype.card (Fin 2) + 1) * U (τ (some none)) (τ none)) =
-        (-2 * κ) * (Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some (some 1)))) +
-          (4 * κ) * (Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some none))) +
-          (4 * κ) * (Φ (fun r => τ (some (some r))) * A (τ (some (some 1))) (τ (some none))) +
-          (-6 * κ) * (Φ (fun r => τ (some (some r))) * A (τ (some none)) (τ none)) := by
-    intro τ
-    let σ₁ := τ (some (some 0))
-    let σ₂ := τ (some (some 1))
-    let σ₃ := τ (some none)
-    let σ₄ := τ none
-    calc
-      Real.exp (u * A σ₁ σ₂) *
-          ((∑ r : Fin 2, ∑ r' : Fin 2, U (τ (some (some r))) (τ (some (some r')))) -
-            2 * Fintype.card (Fin 2) * ∑ r : Fin 2, U (τ (some (some r))) σ₃ -
-            Fintype.card (Fin 2) * U σ₃ σ₃ +
-            Fintype.card (Fin 2) * (Fintype.card (Fin 2) + 1) * U σ₃ σ₄)
-        = Φ (fun r => τ (some (some r))) *
-            ((U σ₁ σ₁ + U σ₁ σ₂ + (U σ₂ σ₁ + U σ₂ σ₂)) -
-              4 * (U σ₁ σ₃ + U σ₂ σ₃) - 2 * U σ₃ σ₃ + 6 * U σ₃ σ₄) := by
-          simp only [hΦ, Fin.sum_univ_two, Fintype.card_fin]
-          push_cast
-          norm_num
-          rfl
-      _ = Φ (fun r => τ (some (some r))) *
-            (-κ * (2 * A σ₁ σ₂ - 4 * A σ₁ σ₃ - 4 * A σ₂ σ₃ + 6 * A σ₃ σ₄)) := by
-          simp only [hU, hAd, hAs σ₂ σ₁]
-          ring
-      _ = (-2 * κ) * (Φ (fun r => τ (some (some r))) * A σ₁ σ₂) +
-            (4 * κ) * (Φ (fun r => τ (some (some r))) * A σ₁ σ₃) +
-            (4 * κ) * (Φ (fun r => τ (some (some r))) * A σ₂ σ₃) +
-            (-6 * κ) * (Φ (fun r => τ (some (some r))) * A σ₃ σ₄) := by ring
+  have hprob : IsProbabilityMeasure μ := by rw [hμ]; infer_instance
+  have hpt (τ : Option (Option (Fin 2)) → α) := replica_decoupling_comb_eq hAs hAd hU
+    (Real.exp (u * A (τ (some (some 0))) (τ (some (some 1)))))
+    (fun r => τ (some (some r))) (τ (some none)) (τ none)
+  beta_reduce at hpt
   simp_rw [hpt]
   simp only [integral_add Integrable.of_finite Integrable.of_finite, integral_const_mul]
-  -- Step 2: Marginalize the four-replica integrals onto two replicas.
-  have hprob : IsProbabilityMeasure μ := by rw [hμ]; infer_instance
-  -- Any observable depending only on the `(σ¹, σ²)` slice `r ↦ τ (some (some r))` drops the
-  -- unused replicas `σ³, σ⁴` via `integral_pi_comp_injective`.
-  have hG : ∀ G : (Fin 2 → α) → ℝ,
-      ∫ τ : Option (Option (Fin 2)) → α, G (fun r => τ (some (some r))) ∂μ4 =
-        ∫ σ, G σ ∂μ2 := fun G =>
-    integral_pi_comp_injective μ ((Option.some_injective _).comp (Option.some_injective _)) G
-      (measurable_of_finite _).aestronglyMeasurable
-  have h12 : ∫ τ : Option (Option (Fin 2)) → α,
-      Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some (some 1))) ∂μ4 =
-      ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂μ2 := by
-    rw [← integral_congr_ae (ae_of_all _ fun σ : Fin 2 → α => mul_comm (Φ σ) (A (σ 0) (σ 1)))]
-    exact hG fun σ => Φ σ * A (σ 0) (σ 1)
-  have h13 : 0 ≤ ∫ τ : Option (Option (Fin 2)) → α,
-      Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some none)) ∂μ4 :=
+  -- the replicas `σ³ = τ (some none)` and `σ⁴ = τ none` are integrated out
+  have h12 := integral_pi_comp_injective μ
+    ((Option.some_injective _).comp (Option.some_injective (Fin 2)))
+    (fun σ => Real.exp (u * A (σ 0) (σ 1)) * A (σ 0) (σ 1))
+    (measurable_of_finite _).aestronglyMeasurable
+  have h34 := integral_pi_option_option_mul μ
+    (fun σ : Fin 2 → α => Real.exp (u * A (σ 0) (σ 1))) A
+  have h13 (r : Fin 2) : 0 ≤ ∫ τ : Option (Option (Fin 2)) → α,
+      Real.exp (u * A (τ (some (some 0))) (τ (some (some 1)))) * A (τ (some (some r)))
+        (τ (some none)) ∂(Measure.pi fun _ => μ) :=
     integral_nonneg fun τ => mul_nonneg (Real.exp_pos _).le (hA0 _ _)
-  have h23 : 0 ≤ ∫ τ : Option (Option (Fin 2)) → α,
-      Φ (fun r => τ (some (some r))) * A (τ (some (some 1))) (τ (some none)) ∂μ4 :=
-    integral_nonneg fun τ => mul_nonneg (Real.exp_pos _).le (hA0 _ _)
-  -- Independence of `(σ¹, σ²)` from `(σ³, σ⁴)`: peel off `σ⁴ = τ none`, then `σ³ = σ' none`,
-  -- factor out `Φ σ`, and recombine `(x, a)` into `Fin 2 → α`.
-  have h34 : ∫ τ : Option (Option (Fin 2)) → α,
-      Φ (fun r => τ (some (some r))) * A (τ (some none)) (τ none) ∂μ4 =
-      (∫ σ, Φ σ ∂μ2) * ∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂μ2 := by
-    calc
-      ∫ τ : Option (Option (Fin 2)) → α,
-          Φ (fun r => τ (some (some r))) * A (τ (some none)) (τ none) ∂μ4
-        = ∫ σ' : Option (Fin 2) → α,
-            ∫ a, Φ (fun r => σ' (some r)) * A (σ' none) a ∂μ ∂μ3 :=
-          integral_pi_option (ι := Option (Fin 2)) μ
-            (fun σ' a => Φ (fun r => σ' (some r)) * A (σ' none) a)
-      _ = ∫ σ : Fin 2 → α, ∫ x, ∫ a, Φ σ * A x a ∂μ ∂μ ∂μ2 :=
-          integral_pi_option (ι := Fin 2) μ (fun σ x => ∫ a, Φ σ * A x a ∂μ)
-      _ = ∫ σ : Fin 2 → α, Φ σ * (∫ x, ∫ a, A x a ∂μ ∂μ) ∂μ2 := by
-          simp_rw [integral_const_mul]
-      _ = (∫ σ, Φ σ ∂μ2) * (∫ x, ∫ a, A x a ∂μ ∂μ) :=
-          integral_mul_const _ _
-      _ = (∫ σ, Φ σ ∂μ2) * ∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂μ2 := by
-          rw [integral_pi_fin_two μ (fun x y => A x y)]
-  -- Step 3: Chebyshev's association inequality `⟨A⟩ ⟨exp(u A)⟩ ≤ ⟨A exp(u A)⟩` on `Fin 2 → α`.
-  have hcheb : (∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂μ2) * ∫ σ, Φ σ ∂μ2 ≤
-      ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂μ2 :=
+  -- Chebyshev's association inequality `⟨A⟩ ⟨exp (u A)⟩ ≤ ⟨A exp (u A)⟩`
+  have hcheb : (∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂(Measure.pi fun _ => μ)) *
+      ∫ σ : Fin 2 → α, Real.exp (u * A (σ 0) (σ 1)) ∂(Measure.pi fun _ => μ) ≤
+      ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Real.exp (u * A (σ 0) (σ 1)) ∂(Measure.pi fun _ => μ) :=
     integral_comp_mul_integral_comp_le (X := fun σ : Fin 2 → α => A (σ 0) (σ 1))
       (f := id) (g := fun t => Real.exp (u * t)) monotone_id
       (fun a b hab => Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hab hu))
       Integrable.of_finite Integrable.of_finite Integrable.of_finite
-  -- Step 4: Combine with `+ 8 κ ⟨A Φ⟩`, turning `-2 κ ⟨A Φ⟩` into `+6 κ ⟨A Φ⟩`.
-  set I12 := ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂μ2
-  set I13 := ∫ τ : Option (Option (Fin 2)) → α,
-    Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some none)) ∂μ4
-  set I23 := ∫ τ : Option (Option (Fin 2)) → α,
-    Φ (fun r => τ (some (some r))) * A (τ (some (some 1))) (τ (some none)) ∂μ4
-  set IΦ := ∫ σ, Φ σ ∂μ2
-  set IA := ∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂μ2
-  have hcomb_eq :
-      (-2 * κ) * I12 + (4 * κ) * I13 + (4 * κ) * I23 + (-6 * κ) * (IΦ * IA) + 8 * κ * I12 =
-        κ * (6 * (I12 - IA * IΦ) + 4 * I13 + 4 * I23) := by ring
-  have hnonneg : 0 ≤ κ * (6 * (I12 - IA * IΦ) + 4 * I13 + 4 * I23) :=
-    mul_nonneg hκ (by linarith [hcheb, h13, h23])
-  calc
-    0 ≤ κ * (6 * (I12 - IA * IΦ) + 4 * I13 + 4 * I23) := hnonneg
-    _ = (-2 * κ) * I12 + (4 * κ) * I13 + (4 * κ) * I23 + (-6 * κ) * (IΦ * IA) + 8 * κ * I12 :=
-        hcomb_eq.symm
-    _ = _ := by rw [h12, h34]
+  rw [← integral_pi_fin_two μ (fun x y => A x y)] at h34
+  simp only [Function.comp_apply, mul_comm (Real.exp _) (A _ _)] at h12 h34 h13 ⊢
+  rw [h12, h34]
+  have := mul_nonneg hκ (add_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 6) (sub_nonneg.2 hcheb))
+    (mul_nonneg zero_le_four (add_nonneg (h13 0) (h13 1))))
+  linarith only [this]
 
 section Compensated
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : α → Ω → ℝ}
+
+/-- The observable `exp ((u - 4 κ cos² s) a)` of the compensated functional has the derivative
+`8 κ sin s cos s · a exp ((u - 4 κ cos² s) a)` in `s`. -/
+theorem hasDerivAt_exp_sub_mul_cos_sq_mul (u κ a s : ℝ) :
+    HasDerivAt (fun s => Real.exp ((u - 4 * κ * Real.cos s ^ 2) * a))
+      (8 * κ * Real.sin s * Real.cos s * (a * Real.exp ((u - 4 * κ * Real.cos s ^ 2) * a))) s :=
+  ((((Real.hasDerivAt_cos_sq s).const_mul (4 * κ)).const_sub u).mul_const a).exp.congr_deriv
+    (by ring)
+
+/-- The observables `exp ((u - 4 κ cos² s) a)` and their derivatives in `s` are bounded uniformly in
+`s`, and in `a` in a finite family. -/
+theorem exists_abs_exp_sub_mul_cos_sq_mul_le {ι : Type*} [Finite ι] (u κ : ℝ) (a : ι → ℝ) :
+    ∃ M : ℝ, ∀ s i, |Real.exp ((u - 4 * κ * Real.cos s ^ 2) * a i)| ≤ M ∧
+      |8 * κ * Real.sin s * Real.cos s *
+        (a i * Real.exp ((u - 4 * κ * Real.cos s ^ 2) * a i))| ≤ M := by
+  obtain ⟨M, hM⟩ := (Set.finite_range fun i =>
+    (1 + 8 * |κ| * |a i|) * Real.exp ((|u| + 4 * |κ|) * |a i|)).bddAbove
+  refine ⟨M, fun s i => ?_⟩
+  have hu : |u - 4 * κ * Real.cos s ^ 2| ≤ |u| + 4 * |κ| := by
+    refine (abs_sub _ _).trans (add_le_add_right ?_ _)
+    rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4),
+      abs_of_nonneg (sq_nonneg (Real.cos s))]
+    exact mul_le_of_le_one_right (by positivity) (Real.cos_sq_le_one s)
+  have he : Real.exp ((u - 4 * κ * Real.cos s ^ 2) * a i) ≤
+      Real.exp ((|u| + 4 * |κ|) * |a i|) := Real.exp_le_exp.2 <| (le_abs_self _).trans <| by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_right hu (abs_nonneg _)
+  have hsc : |Real.sin s * Real.cos s| ≤ 1 := by
+    rw [abs_mul]
+    exact mul_le_one₀ (Real.abs_sin_le_one s) (abs_nonneg _) (Real.abs_cos_le_one s)
+  have h8 : 0 ≤ 8 * |κ| * |a i| := by positivity
+  have hMi := hM ⟨i, rfl⟩
+  dsimp only at hMi
+  rw [add_mul, one_mul] at hMi
+  refine ⟨?_, ?_⟩
+  · rw [Real.abs_exp]
+    linarith only [he, hMi, mul_nonneg h8 (Real.exp_pos ((|u| + 4 * |κ|) * |a i|)).le]
+  · calc _ = 8 * |κ| * |a i| * (|Real.sin s * Real.cos s| *
+          Real.exp ((u - 4 * κ * Real.cos s ^ 2) * a i)) := by
+          simp only [abs_mul, Real.abs_exp, abs_of_pos (by norm_num : (0 : ℝ) < 8)]
+          ring
+      _ ≤ 8 * |κ| * |a i| * (1 * Real.exp ((|u| + 4 * |κ|) * |a i|)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul hsc he (Real.exp_pos _).le zero_le_one) h8
+      _ ≤ M := by linarith only [hMi, Real.exp_pos ((|u| + 4 * |κ|) * |a i|)]
 
 /-- **Monotonicity of the compensated functional (Talagrand, Corollary 1.4.7).**
 Along the trigonometric interpolation `s ↦ cos s · X + sin s · Y + h` between two jointly Gaussian
@@ -195,66 +172,14 @@ theorem monotoneOn_compensated_functional
             Measure.count.tilted fun a => Real.cos s * X a ω + Real.sin s * Y a ω + h a) ∂P)
       (Set.Icc 0 (Real.pi / 2)) := by
   have hP := hXY.isProbabilityMeasure
-  obtain ⟨K, hK⟩ : ∃ K, ∀ σ τ, A σ τ ≤ K :=
-    (Set.finite_range fun p : α × α => A p.1 p.2).bddAbove.imp fun K hK σ τ => hK ⟨(σ, τ), rfl⟩
-  set C : ℝ := |u₀| + 4 * |κ| with hC
-  have hC0 : 0 ≤ C := by positivity
-  have hu : ∀ s, |u₀ - 4 * κ * Real.cos s ^ 2| ≤ C := fun s => by
-    refine (abs_sub _ _).trans ?_
-    have e : |4 * κ * Real.cos s ^ 2| = 4 * |κ| * Real.cos s ^ 2 := by
-      rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4),
-        abs_of_nonneg (sq_nonneg (Real.cos s))]
-    rw [e, hC]
-    have := Real.cos_sq_le_one s
-    nlinarith [abs_nonneg κ, abs_nonneg u₀]
-  set M : ℝ := Real.exp (C * K) with hM
-  have hbd : ∀ s (σ : Fin 2 → α), Real.exp ((u₀ - 4 * κ * Real.cos s ^ 2) * A (σ 0) (σ 1)) ≤ M :=
-    fun s σ => Real.exp_le_exp.2 <| by
-      have h1 := (le_abs_self _).trans (hu s)
-      have h2 := hA0 (σ 0) (σ 1)
-      have h3 := hK (σ 0) (σ 1)
-      nlinarith [mul_le_mul_of_nonneg_right h1 h2, mul_le_mul_of_nonneg_left h3 hC0]
-  have hK0 : 0 ≤ K := (hA0 (Classical.arbitrary α) (Classical.arbitrary α)).trans
-    (hK _ _)
+  obtain ⟨M, hM⟩ := exists_abs_exp_sub_mul_cos_sq_mul_le u₀ κ
+    fun σ : Fin 2 → α => A (σ 0) (σ 1)
   have hg : ∀ (t : ℝ) a, AEMeasurable (fun ω => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
       P := fun t a => ((((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _).aemeasurable
-  have hderiv : ∀ t, HasDerivAt (fun s => ∫ ω, ∫ σ : Fin 2 → α,
-        Real.exp ((u₀ - 4 * κ * Real.cos s ^ 2) * A (σ 0) (σ 1))
-          ∂(Measure.pi fun _ : Fin 2 =>
-            Measure.count.tilted fun a => Real.cos s * X a ω + Real.sin s * Y a ω + h a) ∂P) _ t :=
-    fun t => hasDerivAt_integral_replica_trig_moving (R := Fin 2) hXY hX hY h0
-      (fun a b => ∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P) (fun _ _ => rfl) h
-      (Φ := fun s σ => Real.exp ((u₀ - 4 * κ * Real.cos s ^ 2) * A (σ 0) (σ 1)))
-      (Φ' := fun s σ => (8 * κ * Real.sin s * Real.cos s) *
-        (A (σ 0) (σ 1) * Real.exp ((u₀ - 4 * κ * Real.cos s ^ 2) * A (σ 0) (σ 1))))
-      (M := M) (M' := 8 * |κ| * (K * M))
-      (fun s σ => by
-        have hu : HasDerivAt (fun s => (u₀ - 4 * κ * Real.cos s ^ 2) * A (σ 0) (σ 1))
-            (8 * κ * Real.sin s * Real.cos s * A (σ 0) (σ 1)) s := by
-          have := (((Real.hasDerivAt_cos s).pow 2).const_mul (4 * κ)).const_sub u₀
-            |>.mul_const (A (σ 0) (σ 1))
-          convert this using 1
-          simp only [Nat.cast_ofNat]
-          ring
-        convert hu.exp using 1
-        ring)
-      (fun s σ => by
-        rw [abs_of_pos (Real.exp_pos _)]; exact hbd s σ)
-      (fun s σ => by
-        rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 8),
-          abs_of_nonneg (hA0 _ _), abs_of_pos (Real.exp_pos _)]
-        have hs := Real.abs_sin_le_one s
-        have hc := Real.abs_cos_le_one s
-        have hsc : |Real.sin s| * |Real.cos s| ≤ 1 := by
-          nlinarith [abs_nonneg (Real.sin s), abs_nonneg (Real.cos s)]
-        have hAe : A (σ 0) (σ 1) * Real.exp ((u₀ - 4 * κ * Real.cos s ^ 2) * A (σ 0) (σ 1)) ≤
-            K * M := mul_le_mul (hK _ _) (hbd s σ) (Real.exp_pos _).le hK0
-        have hAe0 : 0 ≤ A (σ 0) (σ 1) *
-            Real.exp ((u₀ - 4 * κ * Real.cos s ^ 2) * A (σ 0) (σ 1)) :=
-          mul_nonneg (hA0 _ _) (Real.exp_pos _).le
-        nlinarith [abs_nonneg κ, mul_nonneg (abs_nonneg κ) hAe0,
-          mul_le_mul_of_nonneg_left hsc (mul_nonneg (abs_nonneg κ) hAe0)])
-      t
+  have hderiv (t : ℝ) := hasDerivAt_integral_replica_trig_moving (R := Fin 2) hXY hX hY h0
+    (fun a b => ∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P) (fun _ _ => rfl) h
+    (fun s σ => hasDerivAt_exp_sub_mul_cos_sq_mul u₀ κ (A (σ 0) (σ 1)) s)
+    (fun s σ => (hM s σ).1) (fun s σ => (hM s σ).2) t
   refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 (Real.pi / 2))
     (fun t _ => (hderiv t).continuousAt.continuousWithinAt)
     (fun t _ => (hderiv t).hasDerivWithinAt) fun t ht => ?_

@@ -25,9 +25,8 @@ variable {α : Type*} [DecidableEq α]
 
 /-- The empty set has one pair partition. -/
 @[simp] theorem Pairing.card_empty : Fintype.card (Pairing (∅ : Finset α)) = 1 := by
-  have : Unique (Finpartition (∅ : Finset α)) := by
-    change Unique (Finpartition (⊥ : Finset α))
-    infer_instance
+  have : Unique (Finpartition (∅ : Finset α)) :=
+    inferInstanceAs (Unique (Finpartition (⊥ : Finset α)))
   refine Fintype.card_eq_one_iff.mpr ⟨⟨default, ?_⟩, ?_⟩
   · intro B hB
     have he : (default : Finpartition (∅ : Finset α)) = ⊥ := Subsingleton.elim _ _
@@ -106,10 +105,7 @@ theorem Pairing.card_partner_eq (s : Finset α) {a : α} (ha : a ∈ s)
     Fintype.card {P : Pairing s // P.partner ha = b} =
       Fintype.card (Pairing ((s.erase a).erase b.val)) :=
   Fintype.card_congr
-    (((Pairing.eraseEquiv s a ha).subtypeEquiv fun P => by
-      change P.partner ha = b ↔ (⟨P.partner ha, _⟩ : Σ b : {b : α // b ∈ s.erase a},
-        Pairing ((s.erase a).erase b)).1 = b
-      rfl).trans (Equiv.sigmaSubtype b))
+    (((Pairing.eraseEquiv s a ha).subtypeEquiv fun _ => Iff.rfl).trans (Equiv.sigmaSubtype b))
 
 /-- **Uniform partner**: in a set of even cardinality, `a` is paired with each other element in
 exactly the `1 / (|s| - 1)` fraction of the pairings, `(|s| - 1) · #{P | P.partner a = b} =
@@ -295,7 +291,8 @@ theorem Pairing.card_mul_card_mem_parts_pair {s B B' : Finset α} (hBs : B ⊆ s
         rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;>
           first | exact absurd rfl hxy | exact hdisj | exact hdisj.symm)
     (by rw [card_pair hne]; omega)
-  rw [hset, h3, Pairing.card_eq_pred_mul_card h1, Pairing.card_eq_pred_mul_card h2, ← mul_assoc]
+  rw [hset, h3, Pairing.card_eq_pred_mul_card h1, Pairing.card_eq_pred_mul_card h2]
+  rw [← mul_assoc]
   congr 2
   omega
 
