@@ -1022,3 +1022,21 @@ To do:
 * `Matrix.PosSemidef.inv_add_smul_vecMulVec_mulVec` (`RidgeResolvent`) is a special case of
   `Matrix.inv_add_vecMulVec_mulVec`; derive it from the latter.
 * The matched-teacher corollary for a fixed isotropic target.
+
+## Bias of anisotropic minimum norm interpolation (done, with to-dos)
+
+`DoubleDescent/AnisotropicBias.lean`: Hastie et al., Theorem 2 (bias), from the projector bound by
+concavity in a perturbation of the variances. Searched: Octo and LeanExplore found no such theorem;
+`tendsto_deriv_of_convexOn_tendsto` was not needed, a two-sided difference quotient bound is
+deterministic. Kept and why:
+* diagonal covariance: a general one follows by rotation as in `AnisotropicFixedTarget`, no caller.
+* convergence of `L` is a hypothesis: it is a statement about the spectrum, as in the source.
+To do:
+* The variance term `sigma^2 tr(D^2 (X^T X)^+)`, by the same perturbation with a trace in place of
+  the quadratic form (needs concentration of `tr (F^T F)^{-1}` under the perturbed variances).
+* With the variance and the component of the target outside the column space of the layers, the
+  first case of (12.23) at depth `L >= 2` (`n_0, n_min > p`) reduces to the spectrum of the product
+  of the layers.
+* `Matrix.dotProduct_one_sub_gramProjector_mulVec_le` is the matrix form of
+  `Submodule.starProjection_minimal`; derive it from that if the bridge to `EuclideanSpace` is short.
+

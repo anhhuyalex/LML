@@ -134,6 +134,28 @@ theorem dotProduct_one_sub_gramProjector_mulVec_self {n m : Type*} [Fintype n] [
     Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub]
 
 
+/-- **Least squares.** If `Φᵀ Φ` is invertible, the squared residual `yᵀ (1 - P_Φ) y` is at most
+`‖y - Φ z‖²` for every `z`. -/
+theorem dotProduct_one_sub_gramProjector_mulVec_le {n m : Type*} [Fintype n] [Fintype m]
+    [DecidableEq n] [DecidableEq m] (Φ : Matrix n m ℝ) (h : IsUnit (Φᵀ * Φ).det) (y : n → ℝ)
+    (z : m → ℝ) :
+    y ⬝ᵥ ((1 - gramProjector Φ) *ᵥ y) ≤ (y - Φ *ᵥ z) ⬝ᵥ (y - Φ *ᵥ z) := by
+  set w := y - Φ *ᵥ z with hw
+  have hQ : (1 - gramProjector Φ) *ᵥ w = (1 - gramProjector Φ) *ᵥ y := by
+    rw [hw, mulVec_sub, mulVec_mulVec, Matrix.sub_mul, Matrix.one_mul, gramProjector_mul_self Φ h,
+      sub_self, zero_mulVec, sub_zero]
+  have hsq (v : n → ℝ) : ((1 - gramProjector Φ) *ᵥ v) ⬝ᵥ ((1 - gramProjector Φ) *ᵥ v) =
+      v ⬝ᵥ ((1 - gramProjector Φ) *ᵥ v) := by
+    rw [dotProduct_one_sub_gramProjector_mulVec_self, sub_mulVec, one_mulVec, dotProduct_sub]
+  have hP : (gramProjector Φ *ᵥ w) ⬝ᵥ (gramProjector Φ *ᵥ w) = w ⬝ᵥ (gramProjector Φ *ᵥ w) := by
+    have hidem : gramProjector Φ * gramProjector Φ = gramProjector Φ :=
+      (isOrthogonalProjection_gramProjector Φ).isIdempotentElem
+    rw [← Matrix.dotProduct_transpose_mulVec, gramProjector_transpose, mulVec_mulVec, hidem]
+  have h0 : 0 ≤ w ⬝ᵥ (gramProjector Φ *ᵥ w) :=
+    hP ▸ Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+  rw [← hsq, ← hQ, hsq, sub_mulVec, one_mulVec, dotProduct_sub]
+  linarith
+
 /-- The Gram projector only depends on the span of the columns: relabelling the columns by an
 equivalence does not change it. -/
 theorem gramProjector_submatrix_equiv {n m m' : Type*} [Fintype n] [Fintype m] [Fintype m']

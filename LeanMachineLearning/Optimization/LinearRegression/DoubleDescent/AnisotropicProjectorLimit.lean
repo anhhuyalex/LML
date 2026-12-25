@@ -142,7 +142,7 @@ private lemma integral_sq_projector_quadForm_sub_le_of_lt {n r : ℕ} {s : Fin n
   exact integral_sq_projector_quadForm_sub_le hr hrn hs0 hs hκ0 hκ hc hp u hη
 
 /-- If `r / d → ρ < 1` and `d → ∞`, then `r < d - 1` eventually. -/
-private lemma eventually_lt_sub_one {d r : ℕ → ℕ} {ρ : ℝ} (hρ1 : ρ < 1)
+theorem eventually_lt_sub_one {d r : ℕ → ℕ} {ρ : ℝ} (hρ1 : ρ < 1)
     (hd : Tendsto d atTop atTop)
     (hratio : Tendsto (fun k => (r k : ℝ) / (d k : ℝ)) atTop (𝓝 ρ)) :
     ∀ᶠ k in atTop, r k < d k - 1 := by

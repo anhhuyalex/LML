@@ -2045,6 +2045,35 @@ the features $MG$, and the column space identity of Theorem~\ref{thm:zv:structur
 the network.
 \end{proof}
 
+\begin{theorem}[Bias of minimum norm interpolation, anisotropic covariates]
+\label{thm:zv:interpolationBias}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_interpolationBias_deviation,
+  Matrix.dotProduct_one_sub_gramProjector_mulVec_le}
+\leanok
+\uses{lem:zv:anisotropicProjector}
+\litsource{T.~Hastie, A.~Montanari, S.~Rosset and R.~J.~Tibshirani, arXiv:1903.08560, Theorem~2 (bias),
+here for Gaussian covariates with diagonal covariance. The proof by concavity is not in that paper.}
+Let $F=\operatorname{diag}(\sqrt s)\,G$ with $G$ a $d\times r$ standard Gaussian matrix,
+$s_i\in[s_0,s_1]$, $s_0>0$, $d\to\infty$, $r/d\to\rho<1$, $\|u\|$ bounded and $Q=1-P_F$. For $t$ near
+$0$ let $\kappa_t$ solve $\sum_i s_i(1+ts_i)/(s_i(1+ts_i)+\kappa_t)=r$, and suppose that
+$\sum_iu_i^2(1+ts_i)\,\kappa_t/(s_i(1+ts_i)+\kappa_t)\to L(t)$ with $L$ differentiable at $0$. Then
+the excess risk $\sum_is_i\,(Qu)_i^2$ of the minimum norm interpolator of $r$ noiseless samples
+converges to $L'(0)$ in probability.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:anisotropicProjector}
+Put $g(t)=u_t^\top Q_tu_t$ with variances $s_i(1+ts_i)$ and $u_{t,i}=u_i\sqrt{1+ts_i}$. Since
+$g(t)=\min_z\sum_i(1+ts_i)\,(u_i-(Fz)_i)^2$, the minimiser at $t=0$ gives
+\begin{align*}
+ g(t)&\le g(0)+t\sum_is_i\,(Qu)_i^2 &&\text{(for $t$ of either sign),}\\
+ \frac{g(\tau)-g(0)}{\tau}&\le\sum_is_i\,(Qu)_i^2\le\frac{g(0)-g(-\tau)}{\tau}
+   &&\text{(with $t=\pm\tau$).}
+\end{align*}
+By Lemma~\ref{lem:zv:anisotropicProjector}, $g(t)\to L(t)$ in probability for $t=-\tau,0,\tau$, and
+both difference quotients of $L$ tend to $L'(0)$ as $\tau\to0$.
+\end{proof}
+
 \begin{theorem}[Isotropic teacher; Corollary 12.3.4, (12.27), second case]
 \label{thm:zv:matchedTeacher}
 \lean{LinearRegression.DoubleDescent.tendsto_measure_structuredDeepMatchedRisk_deviation}

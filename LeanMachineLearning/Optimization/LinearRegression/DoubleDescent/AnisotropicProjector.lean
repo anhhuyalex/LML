@@ -455,7 +455,7 @@ private lemma integral_diag_error_le (hr : 0 < r) (hrd : r < d) (hs0 : 0 < s0)
   exact add_le_add le_rfl hEp
 
 /-- Scaling the rows by positive variances keeps the Gram matrix invertible. -/
-private lemma isUnit_det_gram_features {m : Type*} [Fintype m] [DecidableEq m] {s : m → ℝ}
+theorem isUnit_det_gram_features {m : Type*} [Fintype m] [DecidableEq m] {s : m → ℝ}
     (hs' : ∀ k, 0 < s k) {G : m → Fin r → ℝ}
     (hG : IsUnit ((Matrix.of G)ᵀ * Matrix.of G).det) :
     IsUnit ((𝐅[s, G])ᵀ * 𝐅[s, G]).det := by
