@@ -998,13 +998,25 @@ satisfying
   \nu_1=\frac{\psi_1}{-\xi-\nu_2-\frac{\zeta^2\nu_2}{1-\zeta^2\nu_1\nu_2}},\qquad
   \nu_2=\frac{\psi_2}{-\xi-\nu_1-\frac{\zeta^2\nu_1}{1-\zeta^2\nu_1\nu_2}}.
 \]
-Analyticity in $\xi$, part (i) of the definition, is not formalized.
 \end{theorem}
 \begin{proof}\leanok
 Since $\mathrm{Im}\big(\nu_2/(1-\zeta^2\nu_1\nu_2)\big)$ has the sign of
 $\mathrm{Im}\,\nu_2+\zeta^2|\nu_2|^2\,\mathrm{Im}\,\nu_1\ge0$, both denominators have imaginary part at
 most $-\mathrm{Im}\,\xi$. So the set of admissible pairs is invariant. On it the map is a
 contraction of constant $1/2$ for $\mathrm{Im}\,\xi$ large; apply Banach's fixed point theorem.
+\end{proof}
+
+\begin{theorem}[The solution is holomorphic]\label{thm:mei:rf-holomorphic}
+  \lean{Complex.exists_differentiableOn_randomFeatures_fixedPoint}
+  \leanok
+  \uses{thm:mei:rf-fixed-point}
+\textbf{[Mei--Montanari 2019, Definition 1 (i), for large imaginary part].} There is $C$ such that
+the solution of Theorem~\ref{thm:mei:rf-fixed-point} is holomorphic in $\xi$ on
+$\{\mathrm{Im}\,\xi>C\}$. The analytic continuation to the whole upper half plane is not formalized.
+\end{theorem}
+\begin{proof}\leanok
+The iterates of the map from $0$ are holomorphic in $\xi$ and converge uniformly to the solution,
+with error at most $2^{-n}(\psi_1+\psi_2)$.
 \end{proof}
 
 \begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}

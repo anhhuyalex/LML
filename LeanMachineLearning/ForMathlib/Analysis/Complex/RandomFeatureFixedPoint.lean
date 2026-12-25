@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Topology.MetricSpace.Contracting
 
 /-!
@@ -21,12 +21,14 @@ For `Im ξ` large there is exactly one solution in the closed upper half plane w
 ## Main results
 
 * `Complex.exists_forall_existsUnique_randomFeatures_fixedPoint`: existence and uniqueness.
+* `Complex.exists_differentiableOn_randomFeatures_fixedPoint`: the solution is holomorphic in `ξ`
+  for `Im ξ` large.
 
 ## References
 
 * S. Mei and A. Montanari, *The generalization error of random features regression: precise
-  asymptotics and double descent curve*, 2019, arXiv:1908.05355, Definition 1. Analyticity in `ξ`,
-  part (i) of the definition, is not proved here.
+  asymptotics and double descent curve*, 2019, arXiv:1908.05355, Definition 1. Analyticity is
+  proved for `Im ξ` large; part (i) of the definition asks for it on the whole upper half plane.
 -/
 
 public section
@@ -39,6 +41,20 @@ namespace Complex
 /-- The denominator of the equation for `ν₁`, at `a = ν₁` and `b = ν₂`. -/
 local notation "den[" ξ ", " ζ "](" a ", " b ")" =>
   (-ξ - b - (ζ : ℂ) ^ 2 * b / (1 - (ζ : ℂ) ^ 2 * a * b) : ℂ)
+
+/-- The map of the two equations. -/
+local syntax "rfMap[" term ", " term ", " term ", " term "]" : term
+
+local macro_rules
+  | `(rfMap[$ψ₁, $ψ₂, $ξ, $ζ]) => `(fun p : ℂ × ℂ =>
+      ((($ψ₁ : ℝ) : ℂ) / den[$ξ, $ζ](p.1, p.2), (($ψ₂ : ℝ) : ℂ) / den[$ξ, $ζ](p.2, p.1)))
+
+/-- The region of the solution: closed upper half plane, `‖νₖ‖ ≤ ψₖ / Im ξ`. -/
+local syntax "rfSet[" term ", " term ", " term "]" : term
+
+local macro_rules
+  | `(rfSet[$ψ₁, $ψ₂, $ξ]) => `({p : ℂ × ℂ | 0 ≤ p.1.im ∧ ‖p.1‖ ≤ $ψ₁ / Complex.im $ξ ∧
+      0 ≤ p.2.im ∧ ‖p.2‖ ≤ $ψ₂ / Complex.im $ξ})
 
 /-- The denominator stays below the real axis by at least `Im ξ`. -/
 private theorem im_randomFeatureDen_le {ξ a b : ℂ} {ζ : ℝ} (ha : 0 ≤ a.im) (hb : 0 ≤ b.im) :
@@ -169,6 +185,18 @@ private theorem dist_randomFeature_map_le {ξ : ℂ} {ψ₁ ψ₂ ζ : ℝ} (h�
       (norm_sq_mul_mul_le_half hξ hsw hν'.2.2.2 hν'.2.1) (hν.2.1.trans (hR h₁ le₁))
       (hν'.2.1.trans (hR h₁ le₁)) hd₂ hd₁
 
+private theorem mapsTo_randomFeature {ξ : ℂ} {ψ₁ ψ₂ ζ : ℝ} (h₁ : 0 ≤ ψ₁) (h₂ : 0 ≤ ψ₂)
+    (hξ : 0 < ξ.im) : MapsTo rfMap[ψ₁, ψ₂, ξ, ζ] rfSet[ψ₁, ψ₂, ξ] rfSet[ψ₁, ψ₂, ξ] := by
+  intro ν hν
+  have k₁ := randomFeature_step (ζ := ζ) h₁ hξ hν.1 hν.2.2.1
+  have k₂ := randomFeature_step (ζ := ζ) h₂ hξ hν.2.2.1 hν.1
+  exact ⟨k₁.1, k₁.2.1, k₂.1, k₂.2.1⟩
+
+private theorem zero_mem_randomFeature {ξ : ℂ} {ψ₁ ψ₂ : ℝ} (h₁ : 0 ≤ ψ₁) (h₂ : 0 ≤ ψ₂)
+    (hξ : 0 < ξ.im) : (0 : ℂ × ℂ) ∈ rfSet[ψ₁, ψ₂, ξ] := by
+  simp only [mem_ofPred_eq, Prod.fst_zero, Prod.snd_zero, zero_im, norm_zero, le_refl, true_and]
+  exact ⟨div_nonneg h₁ hξ.le, div_nonneg h₂ hξ.le⟩
+
 /-- **The self-consistent equations of random features regression are well posed** (Mei–Montanari,
 Definition 1, (ii) and (iii)): for `Im ξ` large there is exactly one solution in the closed upper
 half plane with `‖ν₁‖ ≤ ψ₁ / Im ξ` and `‖ν₂‖ ≤ ψ₂ / Im ξ`. -/
@@ -183,13 +211,9 @@ theorem exists_forall_existsUnique_randomFeatures_fixedPoint {ψ₁ ψ₂ : ℝ}
   have hB : 0 ≤ 2 * (ψ₁ + ψ₂) * M := by positivity
   have hη1 : 1 ≤ ξ.im := by linarith
   have hη0 : 0 < ξ.im := one_pos.trans_le hη1
-  set s : Set (ℂ × ℂ) :=
-    {ν | 0 ≤ ν.1.im ∧ ‖ν.1‖ ≤ ψ₁ / ξ.im ∧ 0 ≤ ν.2.im ∧ ‖ν.2‖ ≤ ψ₂ / ξ.im} with hs
-  set F : ℂ × ℂ → ℂ × ℂ := fun ν => (ψ₁ / den[ξ, ζ](ν.1, ν.2), ψ₂ / den[ξ, ζ](ν.2, ν.1)) with hF
-  have hmaps : MapsTo F s s := fun ν hν =>
-    have k₁ := randomFeature_step (ζ := ζ) h₁ hη0 hν.1 hν.2.2.1
-    have k₂ := randomFeature_step (ζ := ζ) h₂ hη0 hν.2.2.1 hν.1
-    ⟨k₁.1, k₁.2.1, k₂.1, k₂.2.1⟩
+  set s : Set (ℂ × ℂ) := rfSet[ψ₁, ψ₂, ξ] with hs
+  set F : ℂ × ℂ → ℂ × ℂ := rfMap[ψ₁, ψ₂, ξ, ζ] with hF
+  have hmaps : MapsTo F s s := mapsTo_randomFeature h₁ h₂ hη0
   have hlip : ∀ ν ∈ s, ∀ ν' ∈ s, dist (F ν) (F ν') ≤ 1 / 2 * dist ν ν' := fun ν hν ν' hν' =>
     dist_randomFeature_map_le h₁ h₂ hη1 (by linarith) (by rw [← hM]; linarith) hν hν'
   have hclosed : IsClosed s := by
@@ -201,10 +225,7 @@ theorem exists_forall_existsUnique_randomFeatures_fixedPoint {ψ₁ ψ₂ : ℝ}
   have hcontr : ContractingWith (1 / 2) (hmaps.restrict F s s) := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
     simpa [Subtype.dist_eq, MapsTo.val_restrict_apply] using hlip _ x.property _ y.property
-  have h0 : (0 : ℂ × ℂ) ∈ s := by
-    simp only [hs, mem_ofPred_eq, Prod.fst_zero, Prod.snd_zero, zero_im, norm_zero, le_refl,
-      true_and]
-    exact ⟨div_nonneg h₁ hη0.le, div_nonneg h₂ hη0.le⟩
+  have h0 : (0 : ℂ × ℂ) ∈ s := zero_mem_randomFeature h₁ h₂ hη0
   obtain ⟨ν, hνs, hfix, -⟩ :=
     hcontr.exists_fixedPoint' hclosed.isComplete hmaps h0 (edist_ne_top _ _)
   refine ⟨ν, ⟨hνs, (congrArg Prod.fst hfix).symm, (congrArg Prod.snd hfix).symm⟩, ?_⟩
@@ -213,5 +234,103 @@ theorem exists_forall_existsUnique_randomFeatures_fixedPoint {ψ₁ ψ₂ : ℝ}
   have h := hlip ν' hν's ν hνs
   rw [hfix', hfix.eq] at h
   exact dist_le_zero.1 (by linarith)
+
+/-- A component of the map is holomorphic along holomorphic arguments in the region. -/
+private theorem differentiableOn_randomFeature_step {ψ ζ : ℝ} (hψ : 0 ≤ ψ) {U : Set ℂ}
+    (hU : ∀ ξ ∈ U, 0 < ξ.im) {a b : ℂ → ℂ} (ha : DifferentiableOn ℂ a U)
+    (hb : DifferentiableOn ℂ b U)
+    (hab : ∀ ξ ∈ U, 0 ≤ (a ξ).im ∧ 0 ≤ (b ξ).im ∧ ‖(ζ : ℂ) ^ 2 * a ξ * b ξ‖ ≤ 1 / 2) :
+    DifferentiableOn ℂ (fun ξ => (ψ : ℂ) / den[ξ, ζ](a ξ, b ξ)) U := by
+  have h1 : ∀ ξ ∈ U, 1 - (ζ : ℂ) ^ 2 * a ξ * b ξ ≠ 0 := fun ξ hξ h0 => by
+    have h := (hab ξ hξ).2.2
+    rw [← sub_eq_zero.1 h0, norm_one] at h
+    norm_num at h
+  refine (differentiableOn_const _).div
+    ((differentiableOn_id.neg.sub hb).sub
+      (((differentiableOn_const _).mul hb).div ((differentiableOn_const _).sub
+        (((differentiableOn_const _).mul ha).mul hb)) h1)) fun ξ hξ => ?_
+  exact norm_pos_iff.1 ((hU ξ hξ).trans_le
+    (randomFeature_step (ζ := ζ) hψ (hU ξ hξ) (hab ξ hξ).1 (hab ξ hξ).2.1).2.2)
+
+/-- The Picard iterates are holomorphic for `Im ξ` large. -/
+private theorem differentiableOn_randomFeature_iterate {ψ₁ ψ₂ ζ : ℝ} (h₁ : 0 ≤ ψ₁)
+    (h₂ : 0 ≤ ψ₂) {U : Set ℂ} (hU : ∀ ξ ∈ U, 1 ≤ ξ.im ∧ 2 * ζ ^ 2 * (ψ₁ * ψ₂) ≤ ξ.im)
+    (n : ℕ) : DifferentiableOn ℂ (fun ξ => (rfMap[ψ₁, ψ₂, ξ, ζ])^[n] 0) U := by
+  induction n with
+  | zero => exact differentiableOn_const 0
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply']
+    have hη0 (ξ : ℂ) (hξ : ξ ∈ U) : 0 < ξ.im := one_pos.trans_le (hU ξ hξ).1
+    have hmem (ξ : ℂ) (hξ : ξ ∈ U) : (rfMap[ψ₁, ψ₂, ξ, ζ])^[n] 0 ∈ rfSet[ψ₁, ψ₂, ξ] :=
+      (mapsTo_randomFeature h₁ h₂ (hη0 ξ hξ)).iterate n (zero_mem_randomFeature h₁ h₂ (hη0 ξ hξ))
+    refine (differentiableOn_randomFeature_step h₁ hη0 ih.fst ih.snd fun ξ hξ => ?_).prodMk
+      (differentiableOn_randomFeature_step h₂ hη0 ih.snd ih.fst fun ξ hξ => ?_)
+    · have m := hmem ξ hξ
+      exact ⟨m.1, m.2.2.1,
+        norm_sq_mul_mul_le_half (hU ξ hξ).1 (hU ξ hξ).2 m.2.1 m.2.2.2⟩
+    · have m := hmem ξ hξ
+      exact ⟨m.2.2.1, m.1, norm_sq_mul_mul_le_half (hU ξ hξ).1
+        (by rw [mul_comm ψ₂]; exact (hU ξ hξ).2) m.2.2.2 m.2.1⟩
+
+/-- The Picard iterates from `0` converge geometrically to the solution. -/
+private theorem dist_randomFeature_iterate_le {ξ : ℂ} {ψ₁ ψ₂ ζ : ℝ} (h₁ : 0 ≤ ψ₁)
+    (h₂ : 0 ≤ ψ₂) (hξ : 1 ≤ ξ.im) (hζ : 2 * ζ ^ 2 * (ψ₁ * ψ₂) ≤ ξ.im)
+    (hM : 2 * (ψ₁ + ψ₂) * (1 + 4 * ζ ^ 2 + 4 * ζ ^ 4 * (ψ₁ + ψ₂) ^ 2) ≤ ξ.im) {ν : ℂ × ℂ}
+    (hν : ν ∈ rfSet[ψ₁, ψ₂, ξ]) (hfix : rfMap[ψ₁, ψ₂, ξ, ζ] ν = ν) (n : ℕ) :
+    dist ν ((rfMap[ψ₁, ψ₂, ξ, ζ])^[n] 0) ≤ (1 / 2) ^ n * (ψ₁ + ψ₂) := by
+  have hη0 : 0 < ξ.im := one_pos.trans_le hξ
+  induction n with
+  | zero =>
+    rw [pow_zero, one_mul, Function.iterate_zero_apply, dist_zero_right, Prod.norm_def]
+    refine max_le (hν.2.1.trans ((div_le_self h₁ hξ).trans ?_))
+      (hν.2.2.2.trans ((div_le_self h₂ hξ).trans ?_))
+    exacts [le_add_of_nonneg_right h₂, le_add_of_nonneg_left h₁]
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    conv_lhs => rw [← hfix]
+    conv_rhs => rw [pow_succ', mul_assoc]
+    refine (dist_randomFeature_map_le h₁ h₂ hξ hζ hM hν ?_).trans
+      (mul_le_mul_of_nonneg_left ih (by norm_num))
+    exact (mapsTo_randomFeature h₁ h₂ hη0).iterate n (zero_mem_randomFeature h₁ h₂ hη0)
+
+open Filter Topology in
+/-- **The solution is holomorphic in `ξ` for `Im ξ` large** (Mei–Montanari, Definition 1 (i), on a
+half plane): the Picard iterates are holomorphic and converge uniformly. -/
+theorem exists_differentiableOn_randomFeatures_fixedPoint {ψ₁ ψ₂ : ℝ} (h₁ : 0 ≤ ψ₁)
+    (h₂ : 0 ≤ ψ₂) (ζ : ℝ) :
+    ∃ C : ℝ, ∃ ν : ℂ → ℂ × ℂ, DifferentiableOn ℂ ν {ξ | C < ξ.im} ∧ ∀ ξ : ℂ, C < ξ.im →
+      (0 ≤ (ν ξ).1.im ∧ ‖(ν ξ).1‖ ≤ ψ₁ / ξ.im ∧ 0 ≤ (ν ξ).2.im ∧ ‖(ν ξ).2‖ ≤ ψ₂ / ξ.im) ∧
+        (ν ξ).1 = ψ₁ / den[ξ, ζ]((ν ξ).1, (ν ξ).2) ∧
+          (ν ξ).2 = ψ₂ / den[ξ, ζ]((ν ξ).2, (ν ξ).1) := by
+  obtain ⟨C, h⟩ := exists_forall_existsUnique_randomFeatures_fixedPoint h₁ h₂ ζ
+  set M : ℝ := 1 + 4 * ζ ^ 2 + 4 * ζ ^ 4 * (ψ₁ + ψ₂) ^ 2 with hM
+  set C' : ℝ := max C (1 + 2 * ζ ^ 2 * (ψ₁ * ψ₂) + 2 * (ψ₁ + ψ₂) * M) with hC'
+  have hsol : ∀ ξ : ℂ, ∃ p : ℂ × ℂ, C' < ξ.im → p ∈ rfSet[ψ₁, ψ₂, ξ] ∧
+      p.1 = ψ₁ / den[ξ, ζ](p.1, p.2) ∧ p.2 = ψ₂ / den[ξ, ζ](p.2, p.1) := fun ξ => by
+    by_cases hξ : C' < ξ.im
+    · obtain ⟨p, hp, -⟩ := h ξ ((le_max_left _ _).trans_lt hξ)
+      exact ⟨p, fun _ => hp⟩
+    · exact ⟨0, fun h => absurd h hξ⟩
+  choose ν hν using hsol
+  refine ⟨C', ν, ?_, hν⟩
+  have hbig (ξ : ℂ) (hξ : C' < ξ.im) : 1 ≤ ξ.im ∧ 2 * ζ ^ 2 * (ψ₁ * ψ₂) ≤ ξ.im ∧
+      2 * (ψ₁ + ψ₂) * M ≤ ξ.im := by
+    have hA : 0 ≤ 2 * ζ ^ 2 * (ψ₁ * ψ₂) := by positivity
+    have hB : 0 ≤ 2 * (ψ₁ + ψ₂) * M := by positivity
+    have := (le_max_right _ _).trans_lt hξ
+    exact ⟨by linarith, by linarith, by linarith⟩
+  refine TendstoLocallyUniformlyOn.differentiableOn
+    (F := fun n ξ => (rfMap[ψ₁, ψ₂, ξ, ζ])^[n] 0) (φ := atTop)
+    (TendstoUniformlyOn.tendstoLocallyUniformlyOn (Metric.tendstoUniformlyOn_iff.2 fun ε hε => ?_))
+    (.of_forall fun n => differentiableOn_randomFeature_iterate h₁ h₂
+      (fun ξ hξ => ⟨(hbig ξ hξ).1, (hbig ξ hξ).2.1⟩) n)
+    (isOpen_lt continuous_const continuous_im)
+  have hlim : Tendsto (fun n : ℕ => (1 / 2 : ℝ) ^ n * (ψ₁ + ψ₂)) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
+      (by norm_num)).mul_const (ψ₁ + ψ₂)
+  filter_upwards [hlim.eventually_lt_const hε] with n hn ξ hξ
+  obtain ⟨hη1, hζ, hM'⟩ := hbig ξ hξ
+  exact (dist_randomFeature_iterate_le h₁ h₂ hη1 hζ hM' (hν ξ hξ).1
+    (Prod.ext (hν ξ hξ).2.1.symm (hν ξ hξ).2.2.symm) n).trans_lt hn
 
 end Complex

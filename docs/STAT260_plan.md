@@ -276,7 +276,8 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 * **Mei–Montanari random features asymptotics** (Lecture 24): a linear pencil analysis; the
   ridgeless limit that is available is `tendsto_randomFeatures_ridgeless`. Done: existence and
   uniqueness for large `Im ξ` of the solution of the two self-consistent equations of Definition 1
-  (`Complex.exists_forall_existsUnique_randomFeatures_fixedPoint`). Open: its analytic continuation
+  (`Complex.exists_forall_existsUnique_randomFeatures_fixedPoint`), holomorphic there
+  (`Complex.exists_differentiableOn_randomFeatures_fixedPoint`). Open: its analytic continuation
   to `C+`, the Stieltjes transform of the pencil (their Proposition 8.4) and the derivative
   identities giving the bias and the variance. Kept: uniqueness among solutions in the closed upper
   half plane (the contraction uses `Im νₖ ≥ 0`).
