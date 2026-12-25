@@ -307,10 +307,7 @@ theorem tendsto_asymptoticallyLikely_iff_measureReal [∀ i, IsFiniteMeasure (P 
     {E : Type*} [PseudoMetricSpace E] {X : ∀ i, Ω i → E} {c : E} :
     Tendsto (fun x : Σ i, Ω i => X x.1 x.2) (asymptoticallyLikely l P) (𝓝 c) ↔
       ∀ ε > 0, Tendsto (fun i => (P i).real {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) := by
-  rw [Metric.tendsto_nhds]
-  simp only [eventually_asymptoticallyLikely_iff, not_lt]
-  exact forall_congr' fun ε => imp_congr_right fun _ =>
-    (ENNReal.tendsto_toReal_zero_iff (fun i => measure_ne_top (P i) _)).symm
+  simp only [Metric.tendsto_nhds, eventually_asymptoticallyLikely_iff_measureReal, not_lt]
 
 /-- On one space, convergence along the asymptotically likely events is convergence in measure. -/
 theorem tendsto_asymptoticallyLikely_iff_tendstoInMeasure {α : Type*} [MeasurableSpace α]

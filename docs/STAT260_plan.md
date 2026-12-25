@@ -12,7 +12,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 |---|---|---|
 | 1 | LASSO, restricted strong convexity bound | covered by Tau Ceti (`lasso_restrictedEigenvalue`) |
 | 12 | existence and uniqueness for the lasso state evolution equation | new: `SoftThresholdStateEvolution.lean`; calibration to the penalty in `SoftThresholdCalibration.lean` |
-| 1, 12 | Bayati–Montanari asymptotic risk | not formalized (below) |
+| 1, 12 | Bayati–Montanari asymptotic risk | new, in the restricted isometry regime and in probability: `AMPCompressedSensingLassoRisk.lean`; the general case is open (below) |
 | 2 | derivatives of the free energy | covered |
 | 3 | Curie–Weiss free entropy | covered |
 | 4 | Bayes estimator, `Z2` synchronization | Mathlib `bayesRisk`; spiked Wigner covered |
@@ -95,8 +95,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     laws (Tau Ceti `PoincareInequality`) and Hilbert valued `f`. Kept Gaussian: no other caller.
 26. [ ] `norm_le_of_lasso_objective_le` uses of the `ℓ¹` norm only its subgradient gap off the
     saturated coordinates and Stechkin's bound: group and nuclear norm versions would share it.
-27. [ ] `SoftThresholdCalibration.lean` repeats dominated convergence with a locally bounded
-    dominating function; a parameter continuity lemma with `∀ᶠ` bounds would shorten it.
+27. [x] Closed without a new lemma: the proofs in `SoftThresholdCalibration.lean` already apply
+    Mathlib's `tendsto_integral_filter_of_dominated_convergence`, which takes `∀ᶠ` bounds. Two of
+    them share only the three line bound `p.1 < q.1 + 1` on a neighbourhood.
 28. [x] Several times for Lipschitz denoisers (`tendsto_measureReal_csAmp_joint_of_approximation`).
     Bounded signal and noise remain: the change of variables uses a common bound for the side
     information of `rectAmpField`.
@@ -145,8 +146,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 29. [ ] The local notations `𝐜`, `𝐟`, `𝐟'`, `𝐠` of `AMPCompressedSensingChain.lean` are written out
     in `AMPCompressedSensing.lean`. State the chain lemmas through hypotheses on the denoisers so
     that neither form is needed.
-40. [ ] `eventually_asymptoticallyLikely_iff_measureReal` is proved by hand again in
-    `AMPAdaptive.lean` and later in `ExponentiallyLikely.lean`; use it there.
+40. [x] `tendsto_asymptoticallyLikely_iff_measureReal` uses
+    `eventually_asymptoticallyLikely_iff_measureReal`. The helper in `AMPAdaptive.lean` concludes
+    Tau Ceti's `TendstoInProbability`, not a statement about the filter, so it stays.
 41. [ ] The sparse lasso assembly is stated for i.i.d. Gaussian designs and bounded signal and noise.
     Only the design hypothesis is abstract. The other two enter through the state evolution of the
     iteration; generalize them there first.
