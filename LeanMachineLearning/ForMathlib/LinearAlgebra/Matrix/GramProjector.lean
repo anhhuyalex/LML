@@ -307,7 +307,7 @@ theorem trace_mul_smul_inv_sub_trace_mul_one_sub_gramProjector_mem_Icc (F : Matr
     have h := Matrix.posSemidef_conjTranspose_mul_self F
     rwa [conjTranspose_eq_transpose_of_trivial] at h
   have hGpd : G.PosDef := hGpsd.posDef_iff_isUnit.2 ((Matrix.isUnit_iff_isUnit_det _).2 hF)
-  have htpsd : (t • (1 : Matrix m m ℝ)).PosSemidef := Matrix.PosSemidef.one.smul ht.le
+  have htpsd : (t • (1 : Matrix m m ℝ)).PosSemidef := .smul .one ht.le
   set K := (G + t • (1 : Matrix m m ℝ))⁻¹ with hK
   set D := G⁻¹ - K with hD
   have hDpsd : D.PosSemidef := hGpd.inv_sub_inv_posSemidef htpsd
@@ -317,19 +317,17 @@ theorem trace_mul_smul_inv_sub_trace_mul_one_sub_gramProjector_mem_Icc (F : Matr
     rwa [conjTranspose_eq_transpose_of_trivial] at h
   have hdiff : (C * (t • (F * Fᵀ + t • (1 : Matrix n n ℝ))⁻¹)).trace -
       (C * (1 - gramProjector F)).trace = (M * D).trace := by
-    have e : t • (F * Fᵀ + t • (1 : Matrix n n ℝ))⁻¹ - (1 - gramProjector F) =
-        F * D * Fᵀ := by
+    have e : t • (F * Fᵀ + t • 1)⁻¹ - (1 - gramProjector F) = F * D * Fᵀ := by
       simp only [smul_inv_mul_transpose_add_smul_one F ht, gramProjector_def, ← hG, ← hK, hD,
         Matrix.mul_sub, Matrix.sub_mul]
       abel
-    rw [← trace_sub, ← Matrix.mul_sub, e, ← Matrix.mul_assoc]
-    rw [trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+    simp only [← trace_sub, ← Matrix.mul_sub, e, ← Matrix.mul_assoc, trace_mul_comm _ Fᵀ, hM]
   rw [hdiff]
   refine ⟨hMpsd.trace_mul_nonneg hDpsd, ?_⟩
   have hsub : (h • G - M).PosSemidef := by
     have e : h • G - M = Fᵀ * (h • 1 - C) * F := by
-      rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one]
-      rw [Matrix.smul_mul]
+      simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one,
+        Matrix.smul_mul, hG, hM]
     have h' := hCh.conjTranspose_mul_mul_same F
     rw [conjTranspose_eq_transpose_of_trivial] at h'
     rwa [e]
