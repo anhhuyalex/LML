@@ -943,7 +943,9 @@ by stability of the iteration.
 propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of
 Lecture~19 are Theorem~\ref{thm:mei:accelerated-rates} for smooth objectives and
 Theorem~\ref{thm:mei:proximal-rates} for a smooth plus a nonsmooth convex term. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
-exact statements of Lecture~24 which do not need the analysis of the two papers are below.
+exact statements of Lecture~24 which do not need the analysis of the two papers are below, with the
+well-posedness of the equations in the Mei--Montanari formula
+(Theorem~\ref{thm:mei:rf-fixed-point}).
 \end{remark}
 
 \begin{theorem}[Rates of gradient descent and of FISTA]\label{thm:mei:accelerated-rates}
@@ -983,6 +985,38 @@ $F(x_k)-F(u)\le2\|x_0-u\|^2/(\eta(k+1)^2)$.
 Add the proximal inequality, the smoothness upper bound of $f$ at $y$ and the convexity lower bound
 of $f$ at $y$. For ISTA, the inequality with $x=Ty$ shows that $F(x_k)$ is nonincreasing, and the
 inequalities with $x=u$ telescope. For FISTA, apply Theorem~\ref{thm:mei:accelerated-rates}.
+\end{proof}
+
+\begin{theorem}[The self-consistent equations of random features regression are well posed]\label{thm:mei:rf-fixed-point}
+  \lean{Complex.exists_forall_existsUnique_randomFeatures_fixedPoint}
+  \leanok
+\textbf{[Mei, Lecture 24; Mei--Montanari 2019, Definition 1 (ii), (iii)].} Let $\psi_1,\psi_2\ge0$
+and $\zeta\in\mathbb{R}$. There is $C$ such that for every $\xi$ with $\mathrm{Im}\,\xi>C$ there is
+exactly one pair $(\nu_1,\nu_2)$ in the closed upper half plane with $|\nu_k|\le\psi_k/\mathrm{Im}\,\xi$
+satisfying
+\[
+  \nu_1=\frac{\psi_1}{-\xi-\nu_2-\frac{\zeta^2\nu_2}{1-\zeta^2\nu_1\nu_2}},\qquad
+  \nu_2=\frac{\psi_2}{-\xi-\nu_1-\frac{\zeta^2\nu_1}{1-\zeta^2\nu_1\nu_2}}.
+\]
+\end{theorem}
+\begin{proof}\leanok
+Since $\mathrm{Im}\big(\nu_2/(1-\zeta^2\nu_1\nu_2)\big)$ has the sign of
+$\mathrm{Im}\,\nu_2+\zeta^2|\nu_2|^2\,\mathrm{Im}\,\nu_1\ge0$, both denominators have imaginary part at
+most $-\mathrm{Im}\,\xi$. So the set of admissible pairs is invariant. On it the map is a
+contraction of constant $1/2$ for $\mathrm{Im}\,\xi$ large; apply Banach's fixed point theorem.
+\end{proof}
+
+\begin{theorem}[The solution is holomorphic]\label{thm:mei:rf-holomorphic}
+  \lean{Complex.exists_differentiableOn_randomFeatures_fixedPoint}
+  \leanok
+  \uses{thm:mei:rf-fixed-point}
+\textbf{[Mei--Montanari 2019, Definition 1 (i), for large imaginary part].} There is $C$ such that
+the solution of Theorem~\ref{thm:mei:rf-fixed-point} is holomorphic in $\xi$ on
+$\{\mathrm{Im}\,\xi>C\}$. The analytic continuation to the whole upper half plane is not formalized.
+\end{theorem}
+\begin{proof}\leanok
+The iterates of the map from $0$ are holomorphic in $\xi$ and converge uniformly to the solution,
+with error at most $2^{-n}(\psi_1+\psi_2)$.
 \end{proof}
 
 \begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
