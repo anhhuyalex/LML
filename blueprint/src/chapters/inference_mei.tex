@@ -995,11 +995,68 @@ $-\tfrac\lambda2\sum_iY_{ii}(1-m_i^2)$, which depends on $m$; the identification
 diagonal of $Y$ vanishes. The severity is low.
 \end{remark}
 
+\begin{theorem}[Stability of the Pastur equation]\label{thm:mei:pastur-stability}
+  \lean{TauCeti.Probability.IsPasturSolution.norm_sub_le}
+  \leanok
+\textbf{[No source for this form; auxiliary for Theorem~\ref{thm:mei:deformed-semicircle}].} Let
+$\nu$ be a finite measure on $\mathbb R$, $m_\nu(w)=\int(x-w)^{-1}\nu(dx)$, $\eta=\Im z>0$, and $p$
+the solution of $p=m_\nu(z+tp)$ in the upper half-plane (L.~Pastur 1972). Put
+$c=\big(t\int|x-z-tp|^{-2}\nu(dx)\big)^{1/2}$, so that $c<1$. If $\Im s\ge0$ and
+$|s|\le\nu(\mathbb R)/\eta$, then
+\[
+  |s-p|\le\frac{1+c\,t\,\nu(\mathbb R)/\eta^2}{1-c}\,\big|s-m_\nu(z+ts)\big|.
+\]
+\end{theorem}
+\begin{proof}\leanok
+Let $e=|s-m_\nu(z+ts)|$. Then
+\[
+\begin{aligned}
+  |s-p|&\le e+|m_\nu(z+ts)-m_\nu(z+tp)| &&\text{triangle inequality, $p=m_\nu(z+tp)$}\\
+  &\le e+a\,c\,|s-p| &&\text{Cauchy--Schwarz, $a^2=t\int|x-z-ts|^{-2}\nu(dx)$.}
+\end{aligned}
+\]
+The identity $\Im m_\nu(w)=\Im w\int|x-w|^{-2}\nu(dx)$ gives $a^2\le1+te/\eta$, hence
+$a\le1+te/(2\eta)$. Finally $|s-p|\le2\nu(\mathbb R)/\eta$.
+\end{proof}
+
+\begin{theorem}[The deformed semicircle law]\label{thm:mei:deformed-semicircle}
+  \lean{ProbabilityTheory.integral_norm_trace_resolvent_diagonal_add_sub_le,
+        ProbabilityTheory.integral_norm_trace_resolvent_diagonal_add_sub_pastur_le}
+  \leanok
+  \uses{thm:mei:pastur-stability}
+\textbf{[Mei, Lecture 24, ``free probability heuristics''; L.~Pastur 1972; Anderson--Guionnet--%
+Zeitouni, \S5.4].} Let $W=(x_{ij}/\sqrt N)$ be real symmetric with independent entries up to
+symmetry, not necessarily identically distributed: off the diagonal centred, of unit variance, with
+fourth moment at most $3+\kappa$; on the diagonal with second moment at most $\tau$. Let $D$ be
+diagonal with real entries $d_i$, $\eta=\Im z>0$ and $S=\operatorname{tr}(D+W-z)^{-1}/N$. Then,
+uniformly in $D$,
+\[
+  \mathbb E\Big|S-\frac1N\sum_i\frac1{d_i-z-S}\Big|\le\varepsilon_N,\qquad
+  \varepsilon_N=\eta^{-2}\Big(\sqrt{\tau/N}+\frac{\sqrt{(2+\kappa)/N}+1/N}{\eta}\Big),
+\]
+and $\mathbb E|S-p|\le C\varepsilon_N$, where $p$ solves the Pastur equation for the empirical
+measure $\mu_D$ of the $d_i$ and $C$ depends on $\mu_D$, $z$, $p$ as in
+Theorem~\ref{thm:mei:pastur-stability}.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:mei:pastur-stability}
+For row $k$, write $D+W-z=W'-(z-d_k)$, where $W'=W+D-d_k$. The row $k$ of $W'$ is that of $W$,
+and the other diagonal entries of $W'$ have arbitrary laws, which the estimate of the diagonal
+resolvent entries allows. It gives $\mathbb E|G_{kk}-(d_k-z-S)^{-1}|\le\varepsilon_N$ for
+$G=(D+W-z)^{-1}$. Average over $k$, then apply Theorem~\ref{thm:mei:pastur-stability} with $t=1$.
+\end{proof}
+\begin{remark}[Comparison with the source]\label{rem:mei:deformed-semicircle}
+The slide states $\mathbb E S=\frac1N\sum_i(d_i-z-\mathbb ES)^{-1}+o(1)$ for Gaussian $W$, as a
+heuristic. The bounds above give it with a rate, for general entries. The case $D=0$ is Wigner's
+semicircle law, and the formalization of that case is now derived from this one.
+\end{remark}
+
 \begin{remark}[The rest of Lecture 24]\label{rem:mei:lecture24}
 The fixed point equation used for the determinant of the Hessian,
 $g(z)=\int(x-z-g(z))^{-1}\,\mu_D(dx)$, is the Pastur equation: Tau Ceti proves that it determines the
 free convolution of $\mu_D$ with a semicircle law
-(\texttt{isPasturSolution\_iff\_eq\_resolventTransform\_freeConv\_semicircleReal}). Not formalized:
+(\texttt{isPasturSolution\_iff\_eq\_resolventTransform\_freeConv\_semicircleReal}), and
+Theorem~\ref{thm:mei:deformed-semicircle} shows that $D+W$ follows it. Not formalized:
 the Kac--Rice complexity computation behind the TAP theorem of Fan, Mei and Montanari, and the
 random features asymptotics of Mei and Montanari.
 \end{remark}
