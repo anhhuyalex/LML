@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingChain
 public import TauCeti.MeasureTheory.Integral.PosSemidef
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
@@ -514,14 +515,9 @@ private theorem rectAmpCovariance_cs_odd (hα : 0 ≤ α) (hμx : ∀ᵐ x ∂μ
   dsimp only
   rw [hab, hSv, hSv]
   congr 1
-  have hneg := (MeasurePreserving.id μx).prod (show MeasurePreserving (-·)
-    (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
+  have hneg := (MeasurePreserving.id μx).prod (Measure.measurePreserving_neg (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
     !![Nat.casesOn a 0 (csStateEvolution μx v α η), csStateCovariance μx v α η a b;
-      csStateCovariance μx v α η a b, Nat.casesOn b 0 (csStateEvolution μx v α η)])
-      (multivariateGaussian 0
-    !![Nat.casesOn a 0 (csStateEvolution μx v α η), csStateCovariance μx v α η a b;
-      csStateCovariance μx v α η a b, Nat.casesOn b 0 (csStateEvolution μx v α η)]) from
-      ⟨measurable_neg, IsGaussian.map_neg_eq_self _ integral_id_multivariateGaussian⟩)
+      csStateCovariance μx v α η a b, Nat.casesOn b 0 (csStateEvolution μx v α η)]))
   refine Eq.trans ?_ (hneg.integral_comp ((MeasurableEquiv.refl ℝ).prodCongr
     (MeasurableEquiv.neg (EuclideanSpace ℝ (Fin 2)))).measurableEmbedding
       fun q => csAmpError η a q.1 (q.2 0) * csAmpError η b q.1 (q.2 1))
@@ -650,9 +646,7 @@ private theorem integral_chain_cs {A : Type*} [Fintype A] [DecidableEq A]
         ∂μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S) =
       ∫ q, ψ (fun a => q.1 + q.2 a, q.1) ∂μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S)
     := by
-  have hneg := (MeasurePreserving.id μx).prod (show MeasurePreserving (-·)
-    (multivariateGaussian 0 S) (multivariateGaussian 0 S) from
-      ⟨measurable_neg, IsGaussian.map_neg_eq_self _ integral_id_multivariateGaussian⟩)
+  have hneg := (MeasurePreserving.id μx).prod (Measure.measurePreserving_neg (multivariateGaussian 0 S))
   refine Eq.trans ?_ (hneg.integral_comp ((MeasurableEquiv.refl ℝ).prodCongr
     (MeasurableEquiv.neg (EuclideanSpace ℝ A))).measurableEmbedding
       fun q => ψ (fun a => q.1 + q.2 a, q.1))
