@@ -828,3 +828,15 @@ To do:
 * The primal part could be any convex gradient field in place of `-b`
   (`τ₀ g' = -∇φ g + ∑ u i • a i`), with the same Lyapunov function; no caller.
 
+## Invariance of the samplers (Chapter 15, I.3)
+
+Done: `MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero` (weak stationary Fokker-Planck for
+constant diffusion and antisymmetric matrices, after Ma, Chen and Fox 2015) and its instance for the
+Poisson posterior. Tau Ceti `DiffusionTriple` states integration by parts for a given triple, and no
+triple with a density `exp f` on a domain was found. Not done: existence of the diffusion on the
+positive domain, uniqueness and convergence; the circuit with positive `τ_p`, `τ_z`.
+
+To do (no caller):
+* State dependent `D(x)`, `Q(x)` with the correction drift `Γ` (the full theorem of Ma, Chen, Fox).
+* With `f` quadratic this gives another proof of the invariance part of `hasLaw_langevin`.
+
