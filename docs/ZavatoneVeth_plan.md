@@ -892,3 +892,9 @@ filter. To do: `tendstoInDistribution_sum_comp_eval_div_sqrt` (private) is a reu
 independent bounded functions on a product space; make it public if a second caller appears.
 `LindebergReplacement.lean` (order 2, normed spaces) and Tau Ceti `Moments/Lindeberg` (any order,
 real line) overlap.
+
+## Margin probability in the joint limit (done)
+
+`tendsto_measureReal_hebbianCommittee_margin_joint` (thesis (7.9) with `K ≤ N`). The Portmanteau step shared with
+the fixed-load margin theorem is now `TendstoInDistribution.tendsto_measureReal_preimage_of_hasLaw` (any space with
+outer approximation of closed sets, any limit law).

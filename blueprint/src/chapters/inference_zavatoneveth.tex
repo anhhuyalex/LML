@@ -1051,6 +1051,25 @@ The variance of a branch converges by Theorem~\ref{thm:zv:hebbianJointSmooth} ap
 $g^2$.
 \end{proof}
 
+\begin{theorem}[Margin probability in the joint limit]
+\label{thm:zv:hebbianJointMargin}
+\lean{ProbabilityTheory.tendsto_measureReal_hebbianCommittee_margin_joint,
+  MeasureTheory.TendstoInDistribution.tendsto_measureReal_preimage_of_hasLaw}
+\leanok
+\uses{thm:zv:hebbianJointLaw}
+Under the hypotheses of Theorem~\ref{thm:zv:hebbianJointLaw}, for $y=\pm1$ and every $\kappa$, the
+probability that $y$ times the internal field is at least $\kappa$ tends to
+$\Pr[\mathcal N(a\alpha^{-1/2}\,\mathbb Eg',\tau\operatorname{Var}g)\ge\kappa]$. This is the thesis
+(7.9) in the joint limit; the limit does not depend on $y$. It is not stated in this joint form in
+the thesis.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:hebbianJointLaw}
+The limit law of $y$ times the field is that Gaussian because $y^2=1$. It is nondegenerate, so
+$\{\kappa\}$ is null and the Portmanteau theorem applies.
+\end{proof}
+
 \begin{theorem}[Joint width--load limits of the Hebbian committee need not exist]
 \label{thm:zv:hebbianJointLimit}
 \lean{ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul,

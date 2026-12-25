@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RademacherSmoothShift
 import TauCeti.Probability.CentralLimitTheorem.Lindeberg
@@ -31,6 +32,8 @@ patterns, the preactivation of a branch on a stored pattern with label `y` is
   limit, `y ‖v‖₁ E g'(Z) / (K √α)`.
 * `ProbabilityTheory.tendstoInDistribution_hebbianCommittee_joint`: the law of the internal field in
   the joint limit, for bounded activations with bounded derivatives.
+* `ProbabilityTheory.tendsto_measureReal_hebbianCommittee_margin_joint`: the probability that a
+  stored pattern is classified with margin `κ`, in the joint limit.
 * `ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul`: the Heaviside limit is `1 / √(2π)`
   for odd `P`.
 * `ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul_add_one`: it is `√(2 / π)` for even
@@ -469,6 +472,47 @@ theorem tendstoInDistribution_hebbianCommittee_joint {g : ℝ → ℝ} (hg : Con
   simp only [integral_const_mul]
   exact (sum_div_sqrt_mul_sub_eq hi (v i) (fun j => G i j (ω j))
     (fun j => ∫ η, G i j η ∂ρ i)).symm
+
+/-- **The margin probability in the joint limit** (thesis (7.9)): for a label `y = ±1`, the limit
+of the probability of margin at least `κ` does not depend on `y`. -/
+theorem tendsto_measureReal_hebbianCommittee_margin_joint {g : ℝ → ℝ} (hg : ContDiff ℝ 4 g)
+    {M B α τ a y : ℝ} (hM : ∀ k ≤ 4, ∀ x, |iteratedDeriv k g x| ≤ M) {K r P : ℕ → ℕ}
+    (hα : 0 < α) (hK : Tendsto K atTop atTop) (hr : ∀ᶠ i in atTop, r i ≠ 0)
+    (hP : Tendsto (fun i => (P i : ℝ) / (K i * r i)) atTop (𝓝 α)) (hy : y = 1 ∨ y = -1)
+    (v : ∀ i, Fin (K i) → ℝ) (hv : ∀ i j, |v i j| ≤ B)
+    (ha : Tendsto (fun i => (∑ j, |v i j|) / K i) atTop (𝓝 a))
+    (hτ : Tendsto (fun i => (∑ j, v i j ^ 2) / K i) atTop (𝓝 τ))
+    (hpos : 0 < τ * Var[g; gaussianReal 0 1]) (κ : ℝ) :
+    Tendsto (fun i => (Measure.pi fun _ : Fin (K i) =>
+        Measure.pi fun _ : Fin ((P i - 1) * r i) => rademacherMeasure).real
+        {ω | κ ≤ y * ∑ j, v i j / √(K i) *
+          (g ((∑ m, ω j m) / √(P i * r i) + (if 0 ≤ v i j then y else -y) * √(r i / P i)) -
+            ∫ x, g x ∂(gaussianReal 0 1))}) atTop
+      (𝓝 ((gaussianReal (a / √α * ∫ x, deriv g x ∂(gaussianReal 0 1))
+        (τ * Var[g; gaussianReal 0 1]).toNNReal).real (Set.Ici κ))) := by
+  have hy2 : y * y = 1 := by rcases hy with rfl | rfl <;> norm_num
+  have hw := (tendstoInDistribution_hebbianCommittee_joint hg hM hα hK hr hP y v hv ha hτ hpos
+    ).continuous_comp (continuous_const_mul y)
+  set c := y / √α * (∫ x, deriv g x ∂(gaussianReal 0 1)) * a with hc
+  set V := τ * Var[g; gaussianReal 0 1]
+  have hlaw : HasLaw (fun x => y * (√V * x + c))
+      (gaussianReal (a / √α * ∫ x, deriv g x ∂(gaussianReal 0 1)) V.toNNReal)
+      (gaussianReal 0 1) := by
+    refine ⟨by fun_prop, ?_⟩
+    have hf : (fun x => y * (√V * x + c)) = (· + y * c) ∘ (y * √V * ·) := by
+      funext x
+      simp only [Function.comp_apply]
+      ring
+    rw [hf, ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
+      gaussianReal_map_add_const]
+    congr 1
+    · rw [hc]
+      linear_combination (a / √α * ∫ x, deriv g x ∂(gaussianReal 0 1)) * hy2
+    · ext
+      simp [mul_pow, sq_sqrt hpos.le, hpos.le, sq y, hy2]
+  refine hw.tendsto_measureReal_preimage_of_hasLaw hlaw measurableSet_Ici ?_
+  rw [frontier_Ici]
+  exact (nullSingletonClass_gaussianReal (Real.toNNReal_pos.2 hpos).ne').measure_singleton κ
 
 /-- The number of positive signs among `n` independent Rademacher signs is binomial. -/
 private lemma hasLaw_card_pos_rademacher (n : ℕ) :

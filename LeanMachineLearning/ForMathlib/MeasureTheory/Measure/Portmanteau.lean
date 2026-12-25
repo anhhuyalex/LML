@@ -11,7 +11,9 @@ public import Mathlib.Analysis.Real.Cardinality
 public import Mathlib.MeasureTheory.Integral.Indicator
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Topology.TietzeExtension
+public import TauCeti.MeasureTheory.Function.TendstoInDistribution
 public import TauCeti.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.MeasureTheory.Measure.Portmanteau
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
@@ -40,11 +42,13 @@ null-boundary thickenings and the finite partitions.
 * `MeasureTheory.tendsto_measureReal_setOf_le_of_ae_tendsto`: the measure of `{f i ≤ g i}`
   converges when `f i` and `g i` converge almost everywhere to limits which differ almost
   everywhere.
+* `MeasureTheory.TendstoInDistribution.tendsto_measureReal_preimage_of_hasLaw`: the portmanteau
+  theorem for convergence in distribution, in terms of the limit law.
 -/
 
 @[expose] public section
 
-open Filter Function MeasureTheory Set
+open Filter Function MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
@@ -287,5 +291,25 @@ theorem tendsto_measureReal_setOf_le_of_ae_tendsto {α β ι : Type*}
   rcases hx.lt_or_gt with h | h
   · exact (hfx.eventually_lt hgx h).mono fun i hi => iff_of_true hi.le h.le
   · exact (hgx.eventually_lt hfx h).mono fun i hi => iff_of_false hi.not_ge h.not_ge
+
+/-- **Portmanteau theorem in terms of the limit law.** If `X i` converges in distribution to a
+variable with law `ν`, then `P i (X i ∈ s)` converges to `ν s` when `ν (frontier s) = 0`. -/
+theorem TendstoInDistribution.tendsto_measureReal_preimage_of_hasLaw {ι E Ω' : Type*}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] [MeasurableSpace Ω'] {P : (i : ι) → Measure (Ω i)}
+    {Q : Measure Ω'} [∀ i, IsProbabilityMeasure (P i)] [IsProbabilityMeasure Q]
+    [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E] [HasOuterApproxClosed E]
+    {l : Filter ι} {X : (i : ι) → Ω i → E} {Z : Ω' → E} {ν : Measure E}
+    (h : TendstoInDistribution X l Z P Q) (hZ : HasLaw Z ν Q) {s : Set E} (hsm : MeasurableSet s)
+    (hs : ν (frontier s) = 0) :
+    Tendsto (fun i => (P i).real (X i ⁻¹' s)) l (𝓝 (ν.real s)) := by
+  have := hZ.isProbabilityMeasure_iff.1 ‹_›
+  have h0 : Q (Z ⁻¹' frontier s) = 0 := by
+    rwa [← hZ.map_eq, Measure.map_apply_of_aemeasurable hZ.aemeasurable
+      measurableSet_frontier] at hs
+  have hl : Q (Z ⁻¹' s) = ν s := by
+    rw [← hZ.map_eq, Measure.map_apply_of_aemeasurable hZ.aemeasurable hsm]
+  have hp := h.tendsto_measure_preimage_of_null_frontier h0
+  rw [hl] at hp
+  exact (ENNReal.tendsto_toReal (measure_ne_top ν s)).comp hp
 
 end MeasureTheory

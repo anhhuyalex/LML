@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincareRademacher
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LocalShiftCLT
-public import TauCeti.MeasureTheory.Function.TendstoInDistribution
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 
 /-!
 # The margin of a Hebbian treelike committee machine
@@ -205,24 +205,17 @@ theorem tendsto_measureReal_hebbianCommittee_margin (hgm : Measurable g) (hg : M
   have hy2 : y * y = 1 := by rcases hy with rfl | rfl <;> norm_num
   have hw := (tendstoInDistribution_hebbianCommittee_width (h := y * h) hgm hg hv hs ha hσ
     ).continuous_comp (continuous_const_mul y)
-  set μ := gaussianReal (y * h * a * ∫ x, x * g x ∂γ) (σ * Var[g; γ]).toNNReal with hμ
-  have hmap : μ.map (y * ·) =
-      gaussianReal (h * a * ∫ x, x * g x ∂γ) (σ * Var[g; γ]).toNNReal := by
-    rw [hμ, gaussianReal_map_const_mul]
+  have hlaw : HasLaw (y * ·) (gaussianReal (h * a * ∫ x, x * g x ∂γ) (σ * Var[g; γ]).toNNReal)
+      (gaussianReal (y * h * a * ∫ x, x * g x ∂γ) (σ * Var[g; γ]).toNNReal) := by
+    refine ⟨by fun_prop, ?_⟩
+    rw [gaussianReal_map_const_mul]
     congr 1
     · linear_combination (h * a * ∫ x, x * g x ∂γ) * hy2
     · ext
       simp [sq, hy2]
   have hv0 : (σ * Var[g; γ]).toNNReal ≠ 0 := (Real.toNNReal_pos.2 hvar).ne'
-  have hfr : μ ((fun x => y * x) ⁻¹' frontier (Set.Ici κ)) = 0 := by
-    rw [frontier_Ici, ← Measure.map_apply (by fun_prop) (measurableSet_singleton κ), hmap]
-    exact (nullSingletonClass_gaussianReal hv0).measure_singleton κ
-  have hp := hw.tendsto_measure_preimage_of_null_frontier (s := Set.Ici κ) hfr
-  have hlim : μ ((fun x => y * x) ⁻¹' Set.Ici κ) =
-      gaussianReal (h * a * ∫ x, x * g x ∂γ) (σ * Var[g; γ]).toNNReal (Set.Ici κ) := by
-    rw [← hmap, Measure.map_apply (by fun_prop) measurableSet_Ici]
-  change Tendsto _ _ (𝓝 (μ ((fun x => y * x) ⁻¹' Set.Ici κ))) at hp
-  rw [hlim] at hp
-  exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp hp
+  refine hw.tendsto_measureReal_preimage_of_hasLaw hlaw measurableSet_Ici ?_
+  rw [frontier_Ici]
+  exact (nullSingletonClass_gaussianReal hv0).measure_singleton κ
 
 end ProbabilityTheory
