@@ -80,7 +80,8 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
   give an ordered product of matrices. No caller yet.
 - [ ] `fermionCreation_sub_mul_add_mulVec_single` is stated for consecutive modes `i ⋖ j`. For any
   `i < j` the same bilinear flips `i`, `j` with the sign of the occupied modes between them; no
-  caller yet. The closing bond of a periodic row needs the parity operator.
+  caller yet. The closing bond of a periodic row is
+  `fermionCreation_sub_mul_add_mulVec_single_of_isBot_of_isTop`.
 - [ ] `Matrix.fermionCreation` assumes `Fintype ι`; only the sign needs the modes below `i` to be
   finite, so a locally finite order with a least element would allow infinitely many modes; no caller.
 

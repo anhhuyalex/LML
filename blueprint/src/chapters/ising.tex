@@ -166,6 +166,19 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   those below $i$ and possibly $i$ itself, and these signs cancel.
 \end{proof}
 
+\begin{lemma}[The bond closing a periodic chain]
+  \label{lem:ising_closing_bond}
+  \lean{Matrix.fermionCreation_sub_mul_add_mulVec_single_of_isBot_of_isTop}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  If $i$ is the first mode and $j \neq i$ the last one, then
+  $(c_j^\dagger - c_j)(c_i^\dagger + c_i)\, e_S = -(-1)^{|S|} e_{S \triangle \{j, i\}}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The first mode carries no sign, and the sign of the last mode counts all the other fermions.
+\end{proof}
+
 \section{Layered systems in the Walsh basis}
 
 Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and
