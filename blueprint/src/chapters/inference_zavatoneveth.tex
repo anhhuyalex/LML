@@ -1414,11 +1414,13 @@ Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
 
 \begin{lemma}[Correlated Gaussians: Lipschitz dependence on the correlation]
 \label{lem:zv:correlationLipschitz}
-\lean{ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le}
+\lean{ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le_of_primitive,
+  ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le}
 \leanok
+\uses{thm:zv:kernelSobolev}
 \litsource{Price, \emph{A useful theorem for nonlinear devices having Gaussian inputs}, 1958,
 gives the derivative identity; this Lipschitz form is proved by the Hermite expansion}
-Let $f,g$ be Lipschitz, $z,w$ independent standard Gaussians and
+Let $f,g\in H^1(\gamma)$ (primitives of square integrable functions; for instance Lipschitz), $z,w$ independent standard Gaussians and
 $I(\rho)=\mathbb E\,f(z)\,g(\rho z+\sqrt{1-\rho^2}\,w)$. For $\rho,\rho'\in[-1,1]$,
 $|I(\rho)-I(\rho')|\le|\rho-\rho'|\,\big(\mathbb E f'(z)^2\big)^{1/2}
 \big(\mathbb E g'(z)^2\big)^{1/2}$.

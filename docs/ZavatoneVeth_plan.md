@@ -140,8 +140,8 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 (`Gaussian/LocalShiftCLT`).
 
 **Open:**
-* Joint limits with `K = O(N)` (the thesis asserts they agree): needs a Berry–Esseen bound that is
-  uniform in the number of branches.
+* Joint limits with `K = O(N)`: done for `C⁴` activations (see "Section 7.3: joint limits"); less
+  smooth or unbounded activations are open.
 * Done: the reduction from random patterns to independent signs is
   `SpinGlasses.iIndepFun_hasLaw_uniform_mul_column_of_ne` (blueprint link).
 * The perceptron (7.10) alone is the classical CLT and has no separate statement.
@@ -912,3 +912,8 @@ Stein identities of Tau Ceti and `GaussianStein` require differentiability every
 `integral_id_smul_comp_affine_gaussianReal` (`GaussianStein`) is a special case of the primitive version up to
 its weaker integrability hypotheses; deriving it needs `Primitive` to stop importing `GaussianStein` (only for
 `hasDerivAt_gaussianPDFReal_zero`).
+
+Generalised with the Sobolev tools: the correlation Lipschitz bound now holds for all of `H¹(γ)`
+(`abs_integral_mul_gaussianReal_correlated_sub_le_of_primitive`). To do: the Lipschitz activation hypotheses of
+`exists_abs_integral_comp_mul_comp_multivariateGaussian_sub_le` also control the variance dependence, so they
+are kept.
