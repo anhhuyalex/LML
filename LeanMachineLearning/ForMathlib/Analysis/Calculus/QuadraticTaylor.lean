@@ -34,6 +34,9 @@ and for derivatives of polynomial growth.
 
 `ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq` gives a uniform quadratic remainder on any set
 for a bounded function that is `C²` at the base point.
+
+`norm_sub_sub_fderiv_le_of_lipschitz_fderiv` is the bound `(L / 2) ‖x - x₀‖²` on a ball for a
+derivative which is `L`-Lipschitz at the center.
 -/
 
 @[expose] public section
@@ -368,3 +371,55 @@ theorem ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq_of_growth {h : E → F} 
       mul_le_mul_of_nonneg_left hu1 (le_max_right B 0)]
 
 end BoundedRemainder
+
+/-- **`C^{1,1}` Taylor bound (first-order remainder under a Lipschitz derivative).** Let `G : E → F`
+be Fréchet differentiable with derivative `G' z` at every `z` in the closed ball of radius `r`
+around `x₀`, and suppose `‖G' z - G' x₀‖ ≤ L ‖z - x₀‖` there. Then for `‖x - x₀‖ ≤ r`,
+`‖G x - G x₀ - G' x₀ (x - x₀)‖ ≤ (L / 2) ‖x - x₀‖²`. Mathlib's Taylor theorems need `n + 1` times
+continuous differentiability (`taylor_mean_remainder_bound`); this only needs a Lipschitz derivative
+and keeps the sharp constant `1 / 2`. The proof applies
+`image_norm_le_of_norm_deriv_right_le_deriv_boundary` on `[0, 1]` to `s ↦ G (x₀ + s (x - x₀)) - ...`
+with boundary `L ‖x - x₀‖² s² / 2`. -/
+theorem norm_sub_sub_fderiv_le_of_lipschitz_fderiv
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {G : E → F} {G' : E → E →L[ℝ] F} {x₀ x : E} {r L : ℝ}
+    (hd : ∀ z, ‖z - x₀‖ ≤ r → HasFDerivAt G (G' z) z)
+    (hlip : ∀ z, ‖z - x₀‖ ≤ r → ‖G' z - G' x₀‖ ≤ L * ‖z - x₀‖) (hx : ‖x - x₀‖ ≤ r) :
+    ‖G x - G x₀ - G' x₀ (x - x₀)‖ ≤ L / 2 * ‖x - x₀‖ ^ 2 := by
+  set Δ := x - x₀ with hΔ
+  have hseg : ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖x₀ + s • Δ - x₀‖ ≤ r := fun s hs => by
+    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hs.1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) hs.2).trans hx
+  set g : ℝ → F := fun s => G (x₀ + s • Δ) - G x₀ - s • G' x₀ Δ with hg
+  have hgd : ∀ s ∈ Set.Icc (0 : ℝ) 1, HasDerivAt g ((G' (x₀ + s • Δ) - G' x₀) Δ) s := by
+    intro s hs
+    have hline : HasDerivAt (fun u : ℝ => x₀ + u • Δ) Δ s := by
+      simpa using ((hasDerivAt_id s).smul_const Δ).const_add x₀
+    have h1 := (hd _ (hseg s hs)).comp_hasDerivAt s hline
+    have h2 := (h1.sub_const (G x₀)).sub ((hasDerivAt_id s).smul_const (G' x₀ Δ))
+    refine h2.congr_deriv ?_
+    simp
+  have hbound := image_norm_le_of_norm_deriv_right_le_deriv_boundary
+    (f := g) (a := 0) (b := 1) (B := fun s => L * ‖Δ‖ ^ 2 * s ^ 2 / 2)
+    (B' := fun s => L * ‖Δ‖ ^ 2 * s)
+    (fun s hs => (hgd s hs).continuousAt.continuousWithinAt)
+    (fun s hs => (hgd s ⟨hs.1, hs.2.le⟩).hasDerivWithinAt)
+    (by simp [hg])
+    (fun s => by
+      have := ((hasDerivAt_pow 2 s).const_mul (L * ‖Δ‖ ^ 2)).div_const 2
+      convert this using 1
+      push_cast
+      ring)
+    (fun s hs => by
+      have hs' : s ∈ Set.Icc (0 : ℝ) 1 := ⟨hs.1, hs.2.le⟩
+      calc ‖(G' (x₀ + s • Δ) - G' x₀) Δ‖
+          ≤ ‖G' (x₀ + s • Δ) - G' x₀‖ * ‖Δ‖ := ContinuousLinearMap.le_opNorm _ _
+        _ ≤ (L * ‖s • Δ‖) * ‖Δ‖ := by
+            gcongr
+            simpa using hlip _ (hseg s hs')
+        _ = L * ‖Δ‖ ^ 2 * s := by
+            rw [norm_smul, Real.norm_of_nonneg hs.1]; ring)
+    (x := 1) ⟨zero_le_one, le_rfl⟩
+  have hxΔ : x₀ + Δ = x := by rw [hΔ]; abel
+  simp only [hg, one_smul, hxΔ] at hbound
+  linarith
