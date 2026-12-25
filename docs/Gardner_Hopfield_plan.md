@@ -450,6 +450,8 @@ function of `g`" (`MeasureTheory.integral_tilted_mul_slope_le`) was not found el
 measure on the line and every strictly increasing `g`. The kernel `exp (x y)` is kept, although the
 argument works for kernels that are totally positive of order three, because no other kernel is used.
 
+**Fifteenth search (25 December 2026).** Five octo queries and a text search on the lemmas of rounds 55 to 57 (quasiconvexity from monotone pieces, derivatives in a parameter, sums over graphs, pairings, universality of networks). No duplicate in Mathlib was found; Tau Ceti is not indexed by octo and was searched only by the agents. Three points inside LML to settle are listed as JJ1, JJ2 and JJ4 in the audit list: the joint measurability of a derivative is stated for real values only, two special lemmas on measurable derivatives may be cases of the general one, and the networks in `Approximation/Basic.lean` may be possible on any real inner product space.
+
 ## Risks
 
 | Risk | Stage | What to do |
