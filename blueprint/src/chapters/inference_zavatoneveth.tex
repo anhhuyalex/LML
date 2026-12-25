@@ -1029,14 +1029,14 @@ Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
 \litsource{No source found for this rate}
 Let $\varphi$ be Lipschitz and $K^{(\ell)}$, $k^{(\ell)}$ as in
 Theorem~\ref{thm:zv:featureKernelConcentration}. The fourth moments of the diagonals
-$K^{(\ell)}_{aa}$ are bounded uniformly in the widths. If moreover $C_b+C_wk^{(j)}$ is positive
-definite for every $j<\ell$, there is $C$ with
+$K^{(\ell)}_{aa}$ are bounded uniformly in the widths. If moreover every $2\times2$ (or, for
+$a=b$, $1\times1$) principal block of $C_b+C_wk^{(j)}$ is positive definite for $j<\ell$, there is $C$ with
 $\mathbb E\big(K^{(\ell)}_{ab}-k^{(\ell)}_{ab}\big)^4\le C/m^2$ whenever all widths are at least $m$.
 \end{theorem}
 \begin{proof}
 \leanok
 The diagonal bound follows by Jensen's inequality and induction on the depth. For the rate, condition
-on a layer: the next kernel is an average of independent variables with bounded fourth moments
+on a layer, and for the pair $a,b$ keep only the two coordinates of the Gaussian: the next kernel is an average of independent variables with bounded fourth moments
 (Lemma~\ref{lem:zv:averageMoments}), and near a nondegenerate covariance the mean is Lipschitz in the
 covariance, uniformly over all positive semidefinite perturbations
 (Lemma~\ref{lem:zv:covarianceLipschitz}).
@@ -1079,7 +1079,8 @@ small perturbations; for large ones both expectations grow linearly in $\sum_{ij
 \leanok
 \litsource{Zavatone-Veth, thesis, Conjecture 8.3.1; no source found for the rate}
 Let the hidden layers be those of a fully connected network of depth $\ell$ with Lipschitz
-activation, $C_b+C_wk^{(j)}$ positive definite for $j<\ell$, and let the outputs have the Gaussian
+activation, the principal blocks of $C_b+C_wk^{(j)}$ on pairs of inputs positive definite for
+$j<\ell$, and let the outputs have the Gaussian
 prior with covariance $S=C_b+C_wK^{(\ell)}$, with Gaussian likelihood of inverse temperature $\beta$.
 There are $C$ and $m_0$ such that, when all widths are at least $m\ge m_0$, the posterior mean of an
 observable $O$ of the hidden layers with $\operatorname{sd}(O)\le a$ is
@@ -1094,6 +1095,24 @@ $\mathbb E\|S-S_\infty\|^4=O(m^{-2})$, which is the hypothesis of the expansion 
 of the hidden layers.
 \end{proof}
 
+\begin{lemma}[The next order of a tilted mean]
+\label{lem:zv:tiltedThirdOrder}
+\lean{MeasureTheory.abs_integral_tilted_sub_sub_covariance_sub_le}
+\leanok
+\litsource{Standard cumulant expansion; Zavatone-Veth, thesis, Appendix D computes its terms formally}
+Let $\mu$ be a probability measure, $|A|\le a$, $|f|\le B$, and $\bar f=\mathbb E f$, $\bar A=\mathbb E A$
+under $\mu$. Then the mean of $f$ under the measure proportional to $e^A\mu$ is
+\[
+\bar f+\mathbb E[(f-\bar f)A]+\tfrac12\mathbb E[(f-\bar f)(A-\bar A)^2]
+\]
+up to $6(1+a)e^{2a}B\,\mathbb E|A|^3$.
+\end{lemma}
+\begin{proof}
+\leanok
+Expand $e^A$ to second order in numerator and partition function, and use
+$\mathbb E|A|\,\mathbb EA^2\le\mathbb E|A|^3$.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 The thesis states (8.5) as a conjecture, because the formal series of its Appendix D comes with no
 bounds. Its leading term is $\operatorname{cov}(O,L\delta)$ above, with $Y^\top Y=n_dG_{yy}$ and unit
@@ -1103,8 +1122,10 @@ $a=O(\mathrm{width}^{-1/2})$, the remainder is of order $\mathrm{width}^{-3/2}$.
 Lemma~\ref{lem:zv:averageMoments} derives the moment bound for one hidden layer and
 Theorem~\ref{thm:zv:featureKernelConcentration} for any depth with bounded smooth activations, and
 Theorem~\ref{thm:zv:featureKernelConcentrationLipschitz} for Lipschitz ones, and
-Theorem~\ref{thm:zv:deepReadoutPosterior} inserts the latter into the expansion; neither
-the higher order terms nor the posterior covariance are treated. The expansion of Zavatone-Veth,
+Theorem~\ref{thm:zv:deepReadoutPosterior} inserts the latter into the expansion.
+Lemma~\ref{lem:zv:tiltedCovariance} treats the posterior covariance, and
+Lemma~\ref{lem:zv:tiltedThirdOrder} the next order of the mean for bounded tilts only, so it does
+not yet apply to the Gaussian likelihood above. The expansion of Zavatone-Veth,
 Canatar, Ruben and Pehlevan (2022) is the source of the form of the leading term; the remainder
 bound is in neither.
 

@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz
 public import LeanMachineLearning.Optimization.Renormalization.FeatureKernelConcentration
+public import TauCeti.MeasureTheory.Integral.PosSemidef
+public import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # The feature kernel concentrates for Lipschitz activations, such as the ReLU
@@ -415,6 +417,71 @@ private lemma integrable_featureKernel_sub_pow_of_diag (hφ : LipschitzWith L φ
   rw [← e.pow_abs]
   exact pow_le_pow_left₀ (abs_nonneg _) (abs_sub _ _) 4
 
+/-- The mean of a product of two features is Lipschitz in the covariance near any `T` whose
+`2 × 2` blocks are positive definite. -/
+private lemma exists_abs_integral_feature_mul_sub_le (hφ : LipschitzWith L φ) {T : Matrix A A ℝ}
+    (hT : T.PosSemidef)
+    (hpd : ∀ a b : A, (T.submatrix (Subtype.val : ({a, b} : Finset A) → A) Subtype.val).PosDef) :
+    ∃ Cl : ℝ, ∀ (a b : A) (S : Matrix A A ℝ), S.PosSemidef →
+      |(∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0 S)
+          - ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0 T|
+        ≤ Cl * ∑ i, ∑ j, |S i j - T i j| := by
+  have h : ∀ q : A × A, ∃ C : ℝ, 0 ≤ C ∧ ∀ S : Matrix A A ℝ, S.PosSemidef →
+      |(∫ h, φ (h q.1) * φ (h q.2) ∂multivariateGaussian 0 S)
+          - ∫ h, φ (h q.1) * φ (h q.2) ∂multivariateGaussian 0 T|
+        ≤ C * ∑ i, ∑ j, |S i j - T i j| := fun ⟨a, b⟩ => by
+    set e : ({a, b} : Finset A) → A := Subtype.val with he
+    set a' : ({a, b} : Finset A) := ⟨a, Finset.mem_insert_self _ _⟩ with ha'
+    set b' : ({a, b} : Finset A) := ⟨b, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
+      with hb'
+    set f : EuclideanSpace ℝ ({a, b} : Finset A) → ℝ := fun g => φ (g a') * φ (g b') with hf
+    have hfc : Continuous f :=
+      (hφ.continuous.comp (by fun_prop : Continuous fun g : EuclideanSpace ℝ ({a, b} : Finset A) =>
+        g a')).mul (hφ.continuous.comp (by fun_prop))
+    have hmarg : ∀ S : Matrix A A ℝ, S.PosSemidef →
+        ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0 S
+          = ∫ g, f g ∂multivariateGaussian 0 (S.submatrix e e) := fun S hS => by
+      have h := TauCeti.Probability.map_comp_multivariateGaussian 0 hS e
+      rw [show (WithLp.toLp 2 fun k => (0 : EuclideanSpace ℝ A) (e k)) = 0 from rfl] at h
+      rw [← h, integral_map (by fun_prop) hfc.aestronglyMeasurable]
+    obtain ⟨C, hC0, hC⟩ := exists_abs_integral_multivariateGaussian_sub_le (hpd a b)
+      (L * (2 * |φ 0| + L)) (by positivity)
+    refine ⟨C, hC0, fun S hS => ?_⟩
+    rw [hmarg S hS, hmarg T hT]
+    refine (hC f hfc (abs_feature_mul_sub_le hφ a' b') _ (hS.submatrix e)).trans
+      (mul_le_mul_of_nonneg_left ?_ hC0)
+    have hinj : Function.Injective e := Subtype.val_injective
+    calc ∑ i, ∑ j, |S.submatrix e e i j - T.submatrix e e i j|
+        = ∑ q : ({a, b} : Finset A) × ({a, b} : Finset A),
+            |S (e q.1) (e q.2) - T (e q.1) (e q.2)| :=
+          (Fintype.sum_prod_type' fun i j => |S (e i) (e j) - T (e i) (e j)|).symm
+      _ ≤ ∑ q : A × A, |S q.1 q.2 - T q.1 q.2| := by
+          refine (Finset.sum_image (f := fun q : A × A => |S q.1 q.2 - T q.1 q.2|)
+            (g := Prod.map e e) (hinj.prodMap hinj).injOn).symm.trans_le ?_
+          exact Finset.sum_le_univ_sum_of_nonneg fun _ => abs_nonneg _
+      _ = ∑ i, ∑ j, |S i j - T i j| := Fintype.sum_prod_type' fun i j => |S i j - T i j|
+  choose C hC0 hC using h
+  refine ⟨∑ q, C q, fun a b S hS => (hC (a, b) S hS).trans
+    (mul_le_mul_of_nonneg_right ?_ (Finset.sum_nonneg fun _ _ =>
+      Finset.sum_nonneg fun _ _ => abs_nonneg _))⟩
+  exact Finset.single_le_sum (fun q _ => hC0 q) (Finset.mem_univ (a, b))
+
+/-- The infinite width kernel is positive semidefinite at every depth. -/
+theorem posSemidef_infiniteKernel {A : Type*} [Fintype A] [DecidableEq A] {φ : ℝ → ℝ} {L : ℝ≥0}
+    {k : ℕ → Matrix A A ℝ} (hφ : LipschitzWith L φ)
+    (hk : ∀ ℓ a b, k (ℓ + 1) a b = ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0
+      (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b))
+    (h0 : (k 0).PosSemidef) : ∀ ℓ, (k ℓ).PosSemidef
+  | 0 => h0
+  | ℓ + 1 => by
+    have h := TauCeti.posSemidef_integral_mul_star (φ := fun a (h : EuclideanSpace ℝ A) => φ (h a))
+      (μ := multivariateGaussian 0
+        (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b))
+      fun a => hφ.memLp_comp_apply_multivariateGaussian _ a (by simp)
+    refine (congrArg Matrix.PosSemidef ?_).mp h
+    ext a b
+    simp [hk ℓ a b]
+
 /-- The conditional step: given the current kernel `K`, the next kernel error is controlled by
 the diagonals of `K` and the distance of `K` to the infinite width kernel `k`. -/
 private lemma lintegral_next_featureKernel_sub_pow_four_le (hφ : LipschitzWith L φ)
@@ -426,13 +493,12 @@ private lemma lintegral_next_featureKernel_sub_pow_four_le (hφ : LipschitzWith 
       ∫ h, φ (h a) ^ 8 ∂multivariateGaussian 0
           (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * K a b)
         ≤ c * (1 + K a a ^ 4))
-    (hlip : ∀ f : EuclideanSpace ℝ A → ℝ, Continuous f →
-      (∀ x y, |f x - f y| ≤ L * (2 * |φ 0| + L) * ‖x - y‖ * (1 + ‖x‖ + ‖y‖)) →
-      ∀ S : Matrix A A ℝ, S.PosSemidef →
-        |(∫ h, f h ∂multivariateGaussian 0 S) - ∫ h, f h ∂multivariateGaussian 0
+    (hlip : ∀ (a b : A) (S : Matrix A A ℝ), S.PosSemidef →
+      |(∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0 S) - ∫ h, φ (h a) * φ (h b)
+          ∂multivariateGaussian 0
             (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k a b)|
-          ≤ Cl * ∑ i, ∑ j, |S i j - (Matrix.of fun a b =>
-            (p.biasVariance : ℝ) + p.weightVariance * k a b) i j|)
+        ≤ Cl * ∑ i, ∑ j, |S i j - (Matrix.of fun a b =>
+          (p.biasVariance : ℝ) + p.weightVariance * k a b) i j|)
     {m N : ℕ} (hm0 : 0 < m) (hmN : m ≤ N) {K : Matrix A A ℝ} (hK : K.PosSemidef) (a b : A) :
     ∫⁻ u, ENNReal.ofReal ((normalizedGram (fun a j => φ (u j a)) a b - k' a b) ^ 4)
         ∂(Measure.pi fun _ : Fin N => multivariateGaussian 0 (Matrix.of fun a b =>
@@ -441,11 +507,7 @@ private lemma lintegral_next_featureKernel_sub_pow_four_le (hφ : LipschitzWith 
         + Cl ^ 4 * ((p.weightVariance : ℝ) ^ 4 * (Fintype.card (A × A) : ℝ) ^ 3)
           * ∑ q : A × A, (K q.1 q.2 - k q.1 q.2) ^ 4)) := by
   have hS := posSemidef_bias_add_weight p hK
-  have hbias := hlip _ ((hφ.continuous.comp
-      (by fun_prop : Continuous fun h : EuclideanSpace ℝ A => h a)).mul
-    (hφ.continuous.comp (by fun_prop : Continuous fun h : EuclideanSpace ℝ A => h b)))
-    (abs_feature_mul_sub_le hφ a b) _ hS
-  simp only [Pi.mul_apply, Function.comp_apply] at hbias
+  have hbias := hlip a b _ hS
   rw [← hk a b] at hbias
   have hE := pow_le_pow_left₀ (abs_nonneg _) hbias 4
   rw [Even.pow_abs (show Even 4 by decide), mul_pow] at hE
@@ -498,14 +560,15 @@ private lemma integrable_and_integral_kernel_bound_le {α ι : Type*} [Measurabl
     (mul_le_mul_of_nonneg_left hS hE)) (by norm_num)).trans_eq (by ring)
 
 /-- **The feature kernel concentrates at every depth for Lipschitz activations.** If the infinite
-width covariances of the first `ℓ` layers are positive definite, then
+width covariances of each pair of inputs are nondegenerate at the first `ℓ` layers, then
 `E (K⁽ˡ⁾_ab - k⁽ˡ⁾_ab)⁴ ≤ C / m²` when all widths are at least `m`. -/
 theorem exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith (hφ : LipschitzWith L φ)
     {k : ℕ → Matrix A A ℝ}
     (hk : ∀ ℓ a b, k (ℓ + 1) a b = ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0
       (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b)) (ℓ : ℕ)
-    (hpd : ∀ j < ℓ, (Matrix.of fun a b =>
-      (p.biasVariance : ℝ) + p.weightVariance * k j a b).PosDef) :
+    (hpd : ∀ j < ℓ, ∀ a b : A, ((Matrix.of fun a b =>
+      (p.biasVariance : ℝ) + p.weightVariance * k j a b).submatrix
+        (Subtype.val : ({a, b} : Finset A) → A) Subtype.val).PosDef) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (n : ℕ → ℕ) (D : A → Fin (n 0) → ℝ), normalizedGram D = k 0 →
       ∀ m : ℕ, 0 < m → (∀ j, m ≤ n j) → ∀ a b,
         Integrable (fun z => (normalizedGram z a b - k ℓ a b) ^ 4) (featureLaw φ p n D ℓ) ∧
@@ -519,13 +582,15 @@ theorem exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith (hφ : Li
       _ |>.pow_const 4).stronglyMeasurable, hD]
     simp
   | succ ℓ ih =>
+    by_cases h0 : (k 0).PosSemidef; swap
+    · exact ⟨0, le_rfl, fun n D hD => (h0 (hD ▸ Matrix.normalizedGram_posSemidef D)).elim⟩
     obtain ⟨C, hC0, hC⟩ := ih fun j hj => hpd j (by omega)
-    obtain ⟨Cl, hCl0, hlip⟩ := exists_abs_integral_multivariateGaussian_sub_le
-      (hpd ℓ (Nat.lt_succ_self ℓ)) (L * (2 * |φ 0| + L)) (by positivity)
+    obtain ⟨Cl, hlip⟩ := exists_abs_integral_feature_mul_sub_le hφ
+      (posSemidef_bias_add_weight p (posSemidef_infiniteKernel p hφ hk h0 ℓ))
+      (hpd ℓ (Nat.lt_succ_self ℓ))
     obtain ⟨c, hc, hnext⟩ := exists_integral_feature_next_le (A := A) p hφ
     obtain ⟨R, hR0, hR⟩ := exists_lintegral_featureKernel_diag_pow_four_le p hφ (k 0) ℓ
-    set N : ℝ := (Fintype.card (A × A) : ℝ)
-    set w : ℝ := (p.weightVariance : ℝ) with hw
+    set N : ℝ := (Fintype.card (A × A) : ℝ); set w : ℝ := (p.weightVariance : ℝ) with hw
     set E := Cl ^ 4 * (w ^ 4 * N ^ 3)
     refine ⟨8 * (64 * (8 * (c * (2 + 2 * R))) + E * (N * C)), by positivity,
       fun n D hD m hm0 hmn a b => ?_⟩
@@ -549,15 +614,13 @@ theorem exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith (hφ : Li
       have h : ∀ y : A, 0 ≤ normalizedGram x y y ^ 4 := fun y => Even.pow_nonneg (by decide) _
       have h' : 0 ≤ ∑ q : A × A, (normalizedGram x q.1 q.2 - k ℓ q.1 q.2) ^ 4 :=
         Finset.sum_nonneg fun q _ => Even.pow_nonneg (by decide) _
-      have := h a
-      have := h b
+      have := h a; have := h b
       positivity
     refine le_trans ?_ hGle
     rw [← ENNReal.ofReal_le_ofReal_iff (integral_nonneg hG0),
       ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun z => Even.pow_nonneg (by decide) _),
       ofReal_integral_eq_lintegral_ofReal hGi (.of_forall hG0),
-      lintegral_featureLaw_succ p n D hm ℓ (g := fun z => ENNReal.ofReal
-        ((normalizedGram z a b - k (ℓ + 1) a b) ^ 4))
+      lintegral_featureLaw_succ p n D hm ℓ (g := fun z => ENNReal.ofReal _)
         (((measurable_normalizedGram_apply a b).sub_const _).pow_const 4).ennreal_ofReal]
     exact lintegral_mono hstep
 

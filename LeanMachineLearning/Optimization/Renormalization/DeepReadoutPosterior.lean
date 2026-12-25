@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.FeatureKernelConcentrationLipschitz
 public import LeanMachineLearning.Optimization.Renormalization.LinearReadoutPosterior
-public import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # The leading finite width correction for a deep Bayesian network with a linear readout
@@ -60,27 +59,13 @@ private lemma norm_pow_four_le_card_mul_sum (M : Matrix A A ℝ) :
   have h4 := pow_le_pow_left₀ (sq_nonneg _) h2 2
   rwa [← pow_mul] at h4
 
-/-- The infinite width kernel is positive semidefinite at every depth. -/
-private lemma posSemidef_infiniteKernel (hφ : LipschitzWith L φ)
-    (hk : ∀ ℓ a b, k (ℓ + 1) a b = ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0
-      (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b))
-    (h0 : (k 0).PosSemidef) : ∀ ℓ, (k ℓ).PosSemidef
-  | 0 => h0
-  | ℓ + 1 => by
-    have h := TauCeti.posSemidef_integral_mul_star (φ := fun a (h : EuclideanSpace ℝ A) => φ (h a))
-      (μ := multivariateGaussian 0
-        (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b))
-      fun a => hφ.memLp_comp_apply_multivariateGaussian _ a (by simp)
-    refine (congrArg Matrix.PosSemidef ?_).mp h
-    ext a b
-    simp [hk ℓ a b]
-
 /-- The fourth moment of the operator norm error of the output covariance is `O(1 / m²)`. -/
 theorem exists_integral_norm_featureKernel_sub_pow_four_le (hφ : LipschitzWith L φ)
     (hk : ∀ ℓ a b, k (ℓ + 1) a b = ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0
       (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b)) (ℓ : ℕ)
-    (hpd : ∀ j < ℓ, (Matrix.of fun a b =>
-      (p.biasVariance : ℝ) + p.weightVariance * k j a b).PosDef) :
+    (hpd : ∀ j < ℓ, ∀ a b : A, ((Matrix.of fun a b =>
+      (p.biasVariance : ℝ) + p.weightVariance * k j a b).submatrix
+        (Subtype.val : ({a, b} : Finset A) → A) Subtype.val).PosDef) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (n : ℕ → ℕ) (D : A → Fin (n 0) → ℝ), normalizedGram D = k 0 →
       ∀ m : ℕ, 0 < m → (∀ j, m ≤ n j) →
         Integrable (fun θ => ‖(Matrix.of fun a b =>
@@ -138,8 +123,9 @@ of the output covariance `S θ`, up to `C a / m`. -/
 theorem exists_abs_posteriorMean_deep_sub_le (hφ : LipschitzWith L φ)
     (hk : ∀ ℓ a b, k (ℓ + 1) a b = ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0
       (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b)) (ℓ : ℕ)
-    (hpd : ∀ j < ℓ, (Matrix.of fun a b =>
-      (p.biasVariance : ℝ) + p.weightVariance * k j a b).PosDef)
+    (hpd : ∀ j < ℓ, ∀ a b : A, ((Matrix.of fun a b =>
+      (p.biasVariance : ℝ) + p.weightVariance * k j a b).submatrix
+        (Subtype.val : ({a, b} : Finset A) → A) Subtype.val).PosDef)
     {β : ℝ} (hβ : 0 ≤ β) (Y : Matrix κ A ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∃ m₀ : ℕ, ∀ (n : ℕ → ℕ) (D : A → Fin (n 0) → ℝ), normalizedGram D = k 0 →
       ∀ m : ℕ, m₀ ≤ m → (∀ j, m ≤ n j) → ∀ (O : (A → Fin (n ℓ) → ℝ) → ℝ) (a : ℝ), 0 ≤ a →
