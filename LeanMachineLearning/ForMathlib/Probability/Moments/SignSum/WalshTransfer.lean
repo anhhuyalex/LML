@@ -27,6 +27,8 @@ layers is diagonal, with entries `∏ i, 2 cosh (h i) * ∏ i ∈ S, tanh (h i)`
   which supplies the matrix `D` in the next result.
 * `ProbabilityTheory.sum_prod_exp_layered_eq`: the partition function of the layered system is
   `2 ^ |ι|` times a matrix element between empty sets.
+* `ProbabilityTheory.sum_prod_exp_uniform_layered_eq`: the case of a uniform coupling between
+  layers, which covers cylinders of every dimension.
 
 ## References
 
@@ -179,5 +181,36 @@ theorem sum_prod_exp_layered_eq (h : ι → ℝ) (w : (ι → ℤˣ) → ℝ) (D
   rw [← dotProduct_mulVec, single_one_dotProduct, mulVec_single_one, col_apply]
   -- a diagonal entry does not see the transpose
   rw [← Matrix.transpose_apply (Dᵀ * (Λ * D) ^ m), transpose_mul, transpose_transpose]
+
+/-- Multiplication by a function of the spins is a symmetric matrix in the Walsh basis. -/
+theorem transpose_eq_of_diagonal_mul_walshMatrix {w : (ι → ℤˣ) → ℝ}
+    {D : Matrix (Finset ι) (Finset ι) ℝ} (hD : diagonal w * walshMatrix ι = walshMatrix ι * D) :
+    Dᵀ = D := by
+  have h : (walshMatrix ι)ᵀ * diagonal w * walshMatrix ι = (2 : ℝ) ^ Fintype.card ι • D := by
+    rw [Matrix.mul_assoc, hD, ← Matrix.mul_assoc, walshMatrix_transpose_mul_self, Matrix.smul_mul,
+      Matrix.one_mul]
+  have ht := congrArg transpose h
+  rw [transpose_mul, transpose_mul, diagonal_transpose, transpose_transpose, transpose_smul,
+    ← Matrix.mul_assoc, h] at ht
+  exact (smul_right_injective _ (pow_ne_zero _ (two_ne_zero' ℝ)) ht).symm
+
+/-- **Layers coupled by a uniform nearest-neighbour bond `K`.** For any weight `w` inside a layer,
+the partition function of `m + 1` layers is `2 ^ |ι| (2 cosh K) ^ (|ι| m)` times the vacuum entry
+of `D (T D) ^ m`, where `T` weights a state `S` by `tanh K ^ |S|`. With `ι` a discrete torus this
+is the cylinder of any dimension. -/
+theorem sum_prod_exp_uniform_layered_eq (K : ℝ) (w : (ι → ℤˣ) → ℝ)
+    (D : Matrix (Finset ι) (Finset ι) ℝ) (hD : diagonal w * walshMatrix ι = walshMatrix ι * D)
+    (m : ℕ) :
+    ∑ s : Fin (m + 1) → ι → ℤˣ, (∏ y, w (s y)) *
+        ∏ y : Fin m, Real.exp (∑ i, K * (s y.castSucc i : ℝ) * (s y.succ i : ℝ)) =
+      2 ^ Fintype.card ι * (2 * Real.cosh K) ^ (Fintype.card ι * m) *
+        (D * (diagonal (fun S : Finset ι ↦ Real.tanh K ^ S.card) * D) ^ m) ∅ ∅ := by
+  have hT : (diagonal fun S : Finset ι ↦
+        (∏ _i : ι, 2 * Real.cosh K) * ∏ _i ∈ S, Real.tanh K) =
+      (2 * Real.cosh K) ^ Fintype.card ι • diagonal fun S : Finset ι ↦ Real.tanh K ^ S.card := by
+    simp only [prod_const, card_univ, ← diagonal_smul, Pi.smul_def, smul_eq_mul]
+  rw [sum_prod_exp_layered_eq (fun _ ↦ K) w D hD, transpose_eq_of_diagonal_mul_walshMatrix hD, hT,
+    Matrix.smul_mul, smul_pow, Matrix.mul_smul, ← pow_mul, Matrix.smul_apply, smul_eq_mul,
+    mul_assoc]
 
 end ProbabilityTheory

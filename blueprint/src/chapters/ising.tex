@@ -257,3 +257,22 @@ $\sigma \in \{-1, 1\}^\iota$.
   is conjugate to $\Lambda D$. Apply Lemma~\ref{lem:ising_transfer_matrix}.
 \end{proof}
 
+\begin{theorem}[Uniform coupling between layers]
+  \label{thm:ising_uniform_layered}
+  \lean{ProbabilityTheory.sum_prod_exp_uniform_layered_eq,
+    ProbabilityTheory.transpose_eq_of_diagonal_mul_walshMatrix}
+  \leanok
+  \uses{thm:ising_layered_walsh, lem:ising_layer_weight_walsh}
+  Let $D$ be the matrix of multiplication by the layer weight $w$ in the Walsh basis. It is
+  symmetric. If consecutive layers are coupled by $e^{K \sum_i \sigma_i \tau_i}$, then the partition
+  function of $m+1$ layers is
+  $2^{|\iota|} (2\cosh K)^{|\iota| m}\, \big(D (T D)^m\big)_{\emptyset\emptyset}$, where
+  $T = \operatorname{diag}(\tanh^{|S|} K)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The Walsh matrix $H$ has $H^{\top} H = 2^{|\iota|}$, so $2^{|\iota|} D = H^{\top}
+  \operatorname{diag}(w) H$, which is symmetric. Apply Theorem~\ref{thm:ising_layered_walsh} and
+  take the scalar $(2\cosh K)^{|\iota|}$ out of each link.
+\end{proof}
+
