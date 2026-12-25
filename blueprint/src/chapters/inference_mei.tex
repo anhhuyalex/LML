@@ -1051,6 +1051,24 @@ traces, Tau Ceti); apply McDiarmid's inequality and, for the almost sure stateme
 Borel--Cantelli. A matrix that vanishes outside one row and one column has rank at most two.
 \end{proof}
 
+\begin{theorem}[The mean resolvent trace reduces to one entry per block]
+  \label{thm:mei:resolvent-exchangeable}
+  \lean{ProbabilityTheory.integral_inv_kernel_sub_apply_perm,
+        ProbabilityTheory.integral_normalizedResolventTrace_kernel_eq_sum_types}
+  \leanok
+\textbf{[Auxiliary; the symmetry step behind Mei--Montanari's self-consistent equations.]} Let
+$H_{ab}=h_{ab}(x_a,x_b)$ for independent inputs $x_a$ and $G=(H-z)^{-1}$. If a permutation $\sigma$
+preserves the laws of the inputs and $h_{\sigma a\sigma b}=h_{ab}$, then
+$\mathbb EG_{\sigma a\sigma a}=\mathbb EG_{aa}$. If $H$ is Hermitian, $\mathrm{Im}\,z\ne0$, and the
+law and the kernel depend only on the types $c(a)$ (with a separate function on the diagonal), then
+\[\mathbb E\,\frac1N\operatorname{Tr}G=\sum_t\frac{\#\{a:c(a)=t\}}N\,\mathbb EG_{a_ta_t},\]
+where $a_t$ is any index of type $t$. For the random features pencil the types are the two blocks.
+\end{theorem}
+\begin{proof}\leanok
+Relabelling the inputs by $\sigma$ preserves their joint law and conjugates $H$ by the permutation
+matrix, hence conjugates $G$. Apply this to the transposition of $a$ with $a_{c(a)}$.
+\end{proof}
+
 \begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
   \lean{Real.hasDerivAt_binEntropy_one_add_div_two,
         Real.hasDerivAt_sum_sub_dotProduct_mulVec_add_comp_update,

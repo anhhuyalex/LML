@@ -287,7 +287,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   `H a b = h a b (x a) (x b)`
   (`measureReal_norm_normalizedResolventTrace_kernel_sub_integral_ge_le`); the Gram concentration
   is now a corollary of the same rank theorem.
-  Open: the limit of the mean of the Stieltjes transform of the pencil (their Proposition 8.4) and the derivative
+  Done: by symmetry the mean trace is one diagonal entry per block
+  (`integral_normalizedResolventTrace_kernel_eq_sum_types`).
+  Open: the leave-one-out equations for those two entries, and so the limit of the mean of the
+  Stieltjes transform of the pencil (their Proposition 8.4) and the derivative
   identities giving the bias and the variance. Kept: uniqueness among solutions in the closed upper
   half plane (the contraction uses `Im νₖ ≥ 0`).
 
