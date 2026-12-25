@@ -204,6 +204,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlg
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Module.UniformSMul
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Ring.ShiftedResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.TruncatedNorm
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 public import LeanMachineLearning.ForMathlib.Analysis.ODE.AdditiveForcing

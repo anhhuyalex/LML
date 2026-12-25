@@ -920,6 +920,29 @@ $\Phi\le0$, the matrix remainders give $|\Phi(S_0+x)-\Phi(S_0)-Lx|\le M\|x\|^2$,
 constant to $\Phi$ does not change the tilted measure.
 \end{proof}
 
+\begin{theorem}[High and low temperature limits; (8.6), (8.7), (8.9)]
+\label{thm:zv:temperatureLimits}
+\lean{NormedRing.isBigO_highTemperature, NormedRing.isBigO_lowTemperature,
+  NormedRing.isBigO_mul_lowTemperature_mul}
+\leanok
+Let $a,g$ belong to a real normed algebra with convergent geometric series, for instance square
+matrices. As $b\to0$,
+\[
+ b^2(1+ba)^{-1}g(1+ba)^{-1}-b(1+ba)^{-1}=-b+b^2(g+a)+O(b^3),
+\]
+and, if $a$ is invertible and $\Gamma=a+t$, as $t\to0$,
+\[
+ \Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}=a^{-1}ga^{-1}-a^{-1}+O(t),\qquad
+ a\bigl(\Gamma^{-1}g\Gamma^{-1}-\Gamma^{-1}\bigr)a=g-a+O(t).
+\]
+With $a=K_\infty^{(d-1)}$, $g=\sigma_d^{-2}G_{yy}$, $b=\beta\sigma_d^2$ and $t=b^{-1}$ these are
+(8.6) and (8.7). With $a=G_{xx}$ and $g=m_d^{-2}G_{yy}$, the last identity turns (8.8) into (8.9).
+\end{theorem}
+\begin{proof}
+\leanok
+Expand $(x+s)^{-1}$ to first and second order in $s$, at $x=1$, $s=ba$ and at $x=a$, $s=t$.
+\end{proof}
+
 \begin{lemma}[Concentration of an empirical kernel]
 \label{lem:zv:averageMoments}
 \lean{MeasureTheory.integral_norm_average_pow_le, Matrix.integral_l2OpNorm_average_sub_pow_four_le}
