@@ -25,6 +25,8 @@ row of `F` through the leave-one-out matrix `N⁻¹`, and bound `N⁻¹` when `N
 
 public section
 
+open scoped RealInnerProductSpace
+
 namespace Matrix
 
 variable {r : Type*} [Fintype r] [DecidableEq r] {N : Matrix r r ℝ} {c : ℝ}
@@ -194,6 +196,53 @@ theorem trace_inv_sub_mul_le_trace_inv_add {m : Type*} [Fintype m] [DecidableEq 
   rw [e, trace_add, trace_sub, trace_smul] at h'
   rw [smul_eq_mul] at h'
   linarith
+
+/-- If `N⁻¹ ≤ c` for a positive definite `N`, then `‖v‖² ≤ c vᵀ N v`. -/
+theorem PosDef.dotProduct_self_le_of_inv_le {r : Type*} [Fintype r] [DecidableEq r]
+    {N : Matrix r r ℝ} {c : ℝ} (hN : N.PosDef) (hc : 0 < c)
+    (h : ∀ v, v ⬝ᵥ (N⁻¹ *ᵥ v) ≤ c * (v ⬝ᵥ v)) (v : r → ℝ) :
+    v ⬝ᵥ v ≤ c * (v ⬝ᵥ (N *ᵥ v)) := by
+  have hNN : N * N⁻¹ = 1 := mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hN.isUnit)
+  have hNN' : N⁻¹ * N = 1 := nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 hN.isUnit)
+  have hsymm : Nᵀ = N := by
+    rw [← conjTranspose_eq_transpose_of_trivial]
+    exact hN.isHermitian
+  have h0 := hN.posSemidef.dotProduct_mulVec_nonneg (v - c⁻¹ • (N⁻¹ *ᵥ v))
+  have hcross : (N⁻¹ *ᵥ v) ⬝ᵥ (N *ᵥ v) = v ⬝ᵥ v := by
+    rw [dotProduct_comm, ← vecMul_transpose, hsymm, ← dotProduct_mulVec]
+    rw [mulVec_mulVec, hNN, one_mulVec]
+  simp only [star_trivial, mulVec_sub, mulVec_smul, mulVec_mulVec, hNN, one_mulVec,
+    sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, smul_eq_mul, hcross] at h0
+  rw [dotProduct_comm (N⁻¹ *ᵥ v) v] at h0
+  have h1 := mul_le_mul_of_nonneg_left (h v) (mul_nonneg (inv_nonneg.2 hc.le) (inv_nonneg.2 hc.le))
+  have e : c⁻¹ * c⁻¹ * (c * (v ⬝ᵥ v)) = c⁻¹ * (v ⬝ᵥ v) := by field_simp
+  have h2 : c⁻¹ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (N *ᵥ v) := by
+    rw [e] at h1
+    linarith
+  exact (inv_mul_le_iff₀ hc).1 h2
+
+/-- **A bound `‖B x‖² ≤ c ‖x‖²` passes to the transpose.** -/
+theorem transpose_mulVec_dotProduct_self_le {m n : Type*} [Fintype m] [Fintype n]
+    {B : Matrix m n ℝ} {c : ℝ} (hc : 0 ≤ c) (h : ∀ x, (B *ᵥ x) ⬝ᵥ (B *ᵥ x) ≤ c * (x ⬝ᵥ x))
+    (z : m → ℝ) : (Bᵀ *ᵥ z) ⬝ᵥ (Bᵀ *ᵥ z) ≤ c * (z ⬝ᵥ z) := by
+  set w := Bᵀ *ᵥ z with hw
+  have hww : w ⬝ᵥ w = z ⬝ᵥ (B *ᵥ w) := by
+    nth_rewrite 1 [hw]
+    rw [mulVec_transpose, ← dotProduct_mulVec]
+  have h0 (v : m → ℝ) : 0 ≤ v ⬝ᵥ v := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+  have h0w : 0 ≤ w ⬝ᵥ w := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+  have hcs : (z ⬝ᵥ (B *ᵥ w)) ^ 2 ≤ (z ⬝ᵥ z) * ((B *ᵥ w) ⬝ᵥ (B *ᵥ w)) := by
+    simpa only [dotProduct, sq] using
+      Finset.sum_mul_sq_le_sq_mul_sq Finset.univ z (B *ᵥ w)
+  have h2 : (w ⬝ᵥ w) * (w ⬝ᵥ w) ≤ (c * (z ⬝ᵥ z)) * (w ⬝ᵥ w) := by
+    rw [← sq, hww]
+    refine hcs.trans ((mul_le_mul_of_nonneg_left (h w) (h0 z)).trans_eq ?_)
+    rw [← hww]
+    ring
+  rcases h0w.eq_or_lt with h3 | h3
+  · rw [← h3]
+    exact mul_nonneg hc (h0 z)
+  · exact le_of_mul_le_mul_right h2 h3
 
 end Matrix
 

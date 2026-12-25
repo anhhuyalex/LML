@@ -224,8 +224,23 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   covariances when `R C₀ᵀ` is a multiple of an orthogonal matrix (`StructuredDeepFeatures.lean`); the
   other spectra are reduced (`…_of_residual`) to
   `dist (Rθ, col (R C₀ᵀ G))² → κψ(κ)`, open: an anisotropic Marchenko-Pastur limit of a quadratic form
-  (ridge limit `λ → 0`). The case `α0, α_min > 1` at `L ≥ 2`, and the first two
-  cases with structured covariances, are open.
+  (ridge limit `λ → 0`). The first case is rigorous for any deterministic features with a bounded
+  nonzero spectrum (`DoubleDescent/LowRankRidgeless.lean`,
+  `tendsto_measure_lowRankRisk_sub_equivalent`, blueprint `thm:zv:lowRankRisk`). Open: apply it to
+  random layers at `L ≥ 2` (spectrum bounds for the product, using
+  `exists_tendsto_measure_norm_inv_gram`, and the limits of `κ`, `S/p` from products of Wishart
+  matrices).
+
+**Reuse and generalization pass after the low rank case:**
+* `dotProduct_mulVec_le_of_l2_opNorm_le` duplicated `Matrix.abs_dotProduct_mulVec_le`; removed.
+* Tau Ceti's least singular value bounds (`LeastSingularValue/Basic`) cover sub-Gaussian entries but
+  give a threshold of order 1 at a fixed aspect ratio; the risk argument needs order `√p`. Kept.
+* To do: sub-Gaussian entries in the order `√p` bound (the chi-squared step is Gaussian only); move
+  it under `ForMathlib`; general index types in place of `Fin` there and in the low rank theorems;
+  check `TauCeti.meas_gt_le_div_sq_of_integral_sq_le` for the tail bound
+  `measure_le_abs_two_mul_dotProduct_add_quadForm_pi`.
+* Kept: `MMᵀ = U diag s Uᵀ` is a representation of `M` (spectral theorem) with `s ∈ [s₀, s₁]` a
+  real assumption; `hp0 : 0 < p k` is used for the ratios at every `k`, to weaken to `∀ᶠ`.
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
   `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
   probability for products of Wishart matrices (see the Chapter 3 section above).

@@ -333,6 +333,59 @@ theorem measure_abs_quadForm_sub_trace_ge_le_pi
   simp only [dotProduct_mulVec_sub_trace]
   exact integral_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ hmom C
 
+omit [DecidableEq ι] in
+open Matrix in
+/-- **Chebyshev's inequality for a linear plus a centred quadratic form:**
+`2 w ⬝ x + (x ⬝ A x - tr A)` exceeds `η` with probability at most
+`16 ‖w‖² / η² + 4 (2 + κ) ∑ Aᵢⱼ² / η²`. -/
+theorem measure_le_abs_two_mul_dotProduct_add_quadForm_pi
+    (h1 : ∀ i, ∫ y, y ∂ν i = 0) (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1)
+    (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) {κ : ℝ} (hκ : 0 ≤ κ)
+    (hmom : ∀ i, ∫ y, y ^ 4 ∂ν i ≤ 3 + κ) (w : ι → ℝ) (A : Matrix ι ι ℝ) {η : ℝ}
+    (hη : 0 < η) :
+    Measure.pi ν {x | η ≤ |2 * (w ⬝ᵥ x) + (x ⬝ᵥ (A *ᵥ x) - A.trace)|} ≤
+      ENNReal.ofReal (16 * (w ⬝ᵥ w) / η ^ 2 + 4 * (2 + κ) * (∑ i, ∑ j, A i j ^ 2) / η ^ 2) := by
+  classical
+  have hww (x : ι → ℝ) : x ⬝ᵥ (vecMulVec w w *ᵥ x) = (w ⬝ᵥ x) ^ 2 := by
+    rw [vecMulVec_mulVec, op_smul_eq_smul, dotProduct_smul]
+    rw [smul_eq_mul, dotProduct_comm x w, sq]
+  have hlin : Measure.pi ν {x | (η / 4) ^ 2 ≤ (w ⬝ᵥ x) ^ 2} ≤
+      ENNReal.ofReal (16 * (w ⬝ᵥ w) / η ^ 2) := by
+    have hint : Integrable (fun x => (w ⬝ᵥ x) ^ 2) (Measure.pi ν) := by
+      simp only [← hww]
+      exact (memLp_dotProduct_mulVec_pi h4 _).integrable one_le_two
+    have hE : ∫ x, (w ⬝ᵥ x) ^ 2 ∂(Measure.pi ν) = w ⬝ᵥ w := by
+      have h := integral_quadForm_eq_trace_pi h1 h2
+        (fun i => (h4 i).mono_exponent (by norm_num)) (vecMulVec w w)
+      rw [trace_vecMulVec] at h
+      refine (integral_congr_ae (ae_of_all _ fun x => ?_)).trans h
+      rw [sq, dotProduct, Finset.sum_mul_sum]
+      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
+        rw [vecMulVec_apply]
+        ring
+    have h := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun x => sq_nonneg _) hint
+      ((η / 4) ^ 2)
+    rw [← ofReal_measureReal]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [hE, ← le_div_iff₀' (by positivity)] at h
+    exact h.trans_eq (by field_simp; ring)
+  have hquad := measure_abs_quadForm_sub_trace_ge_le_pi h1 h2 h4 hκ hmom A (half_pos hη)
+  refine (measure_mono fun x hx => ?_).trans ((measure_union_le
+    {x | (η / 4) ^ 2 ≤ (w ⬝ᵥ x) ^ 2} {x | η / 2 ≤ |x ⬝ᵥ (A *ᵥ x) - A.trace|}).trans
+    ((add_le_add hlin hquad).trans_eq ?_))
+  · by_contra h
+    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at h hx
+    have h1' : |w ⬝ᵥ x| < η / 4 := abs_lt_of_sq_lt_sq h.1 (by positivity)
+    have h3 := abs_add_le (2 * (w ⬝ᵥ x)) (x ⬝ᵥ (A *ᵥ x) - A.trace)
+    rw [abs_mul, abs_two] at h3
+    linarith [h.2]
+  · have h0 : 0 ≤ w ⬝ᵥ w := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+    have h1' : 0 ≤ ∑ i, ∑ j, A i j ^ 2 :=
+      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+    rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+    congr 1
+    ring
+
 /-- **The variance bound for complex coefficients:**
 `E ‖∑ Cᵢⱼ (xᵢ xⱼ - δᵢⱼ)‖² ≤ (2 + κ) ∑ ‖Cᵢⱼ‖²`, together with the square integrability. -/
 theorem integral_norm_sq_quadForm_sub_trace_le_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
