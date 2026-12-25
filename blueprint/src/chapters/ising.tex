@@ -74,3 +74,22 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   nearest-neighbour couplings from Lee--Yang zeros. Here the couplings may have either sign and
   infinite range, and the spins may be any bounded real variables.
 \end{remark}
+
+\section{Transfer matrices}
+
+\begin{lemma}[The transfer-matrix identity]
+  \label{lem:ising_transfer_matrix}
+  \lean{Matrix.sum_mul_prod_mul_eq_dotProduct_pow_mulVec}
+  \leanok
+  Let $M$ be a square matrix indexed by a finite set of states, over a commutative semiring, and
+  $u, v$ weights on states. Then
+  \[
+    \sum_{s_0, \dots, s_m} u(s_0) \Big( \prod_{i=0}^{m-1} M_{s_i s_{i+1}} \Big) v(s_m)
+      = u^{\mathsf T} M^m v .
+  \]
+\end{lemma}
+\begin{proof}
+  \leanok
+  Induction on $m$: summing over $s_0$ replaces $u$ by $M^{\mathsf T} u$.
+\end{proof}
+

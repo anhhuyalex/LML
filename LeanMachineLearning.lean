@@ -397,6 +397,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.WishartContraction
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.SignPatternCount

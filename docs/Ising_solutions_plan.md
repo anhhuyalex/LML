@@ -37,6 +37,10 @@ Port order, one commit per step, each step reusing the library where it can.
 1. Cylinder partition function and its transfer matrix (`Onsager/Definitions`, `Cyl`, `CylFree`).
    Generalise: a transfer-matrix trace/entry formula for any nearest-neighbour row system on a
    finite row-state type; compare `TauCeti/Analysis/Matrix/Z2Transfer`.
+   Done: the generic identity `Matrix.sum_mul_prod_mul_eq_dotProduct_pow_mulVec`
+   (`ForMathlib/LinearAlgebra/Matrix/TransferMatrix.lean`). Next: the square cylinder with row states
+   `Fin n → ℤˣ`, compared with the free box by `abs_log_partitionFunction_sub_le` (error
+   `|K₁| (m+1)`, replacing the source's `p2U_cyl_free`).
 2. Spin and Majorana operators on `Finset (Fin n)` (`TransferMatrices/*`). Check first against
    Tau Ceti `Algebra/TemperleyLieb/EvenClifford` and Mathlib `CliffordAlgebra`.
 3. Free-fermion factorisation over momenta (`Onsager/Fermi*`, `CylAmp`). Check against Tau Ceti
@@ -53,6 +57,9 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
 
 ## To do: duplicates and generalisations
 
+- [ ] Periodic form of the transfer-matrix identity (`trace (M ^ (m+1))`), for tori and rings; no
+  caller yet. Restate the one-dimensional Ising computations of
+  `TauCeti/Analysis/Matrix/Z2Transfer` through the identity.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
   lemmas of `ForMathlib/Analysis/Subadditive.lean`; those assume one-sided inequalities and are not
   special cases. A one-sided multidimensional version (superadditive, bounded above) would cover
