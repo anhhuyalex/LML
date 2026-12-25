@@ -14118,3 +14118,4 @@ Matrix.fermionCreation
 Matrix.fermionCreation_mul_add_mul_swap
 Matrix.fermionCreation_transpose_mul_add_mul_swap
 Matrix.diagonal_pow_card_mul_fermionCreation
+Matrix.fermionCreation_sub_mul_add_mulVec_single

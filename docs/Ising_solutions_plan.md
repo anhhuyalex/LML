@@ -63,6 +63,20 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
 
 ## To do: duplicates and generalisations
 
+- [x] `symmDiff s {a}` as erase-or-insert: now `Finset.symmDiff_singleton`
+  (`ForMathlib/Data/Finset/SymmDiffSingleton.lean`); Tau Ceti keeps a private copy in
+  `RootSystem/SimplyConnectedRootDatum/D/SpinWeight.lean`.
+- [x] Row-link diagonalisation: no new lemma needed, it is
+  `Real.sum_prod_units_mul_exp_sum_eq` (`ForMathlib/Algebra/BigOperators/HypercubeProduct.lean`).
+- [ ] `walsh S u * walsh T u = walsh (symmDiff S T) u` for `ProbabilityTheory.walsh`
+  (`SignSum/SignCubeChaos.lean`); needed for the in-row bonds. `walsh` is real-valued and indexed by
+  `Finset κ`; a version with values in any commutative ring would serve the complex computation.
+- [ ] `fermionCreation_sub_mul_add_mulVec_single` is stated for consecutive modes `i ⋖ j`. For any
+  `i < j` the same bilinear flips `i`, `j` with the sign of the occupied modes between them; no
+  caller yet. The closing bond of a periodic row needs the parity operator.
+- [ ] `Matrix.fermionCreation` assumes `Fintype ι`; only the sign needs the modes below `i` to be
+  finite, so a locally finite order with a least element would allow infinitely many modes; no caller.
+
 - [ ] Define the algebra map `CliffordAlgebra (cliffordForm (2N)) → Matrix (Finset (Fin N)) _ ℂ`
   sending `TauCeti.TemperleyLieb.creation`/`annihilation` to `Matrix.fermionCreation` and its
   transpose, so that Tau Ceti's quadratic-Hamiltonian results apply to the matrices.

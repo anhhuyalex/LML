@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Data.Finset.Sort
+public import LeanMachineLearning.ForMathlib.Data.Finset.SymmDiffSingleton
+public import Mathlib.Order.Cover
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -30,6 +32,8 @@ Clifford algebra; the matrices here give their action on states, which transfer 
 
 * `Matrix.fermionCreation_mul_add_mul_swap`: creation operators anticommute.
 * `Matrix.fermionCreation_transpose_mul_add_mul_swap`: `c_i c†_j + c†_j c_i = δ_ij`.
+* `Matrix.fermionCreation_sub_mul_add_mulVec_single`: a bond between consecutive modes as a
+  fermion bilinear.
 * `Matrix.diagonal_pow_card_mul_fermionCreation`: a weight `t ^ N` in the number of fermions.
 
 ## References
@@ -171,6 +175,67 @@ theorem fermionCreation_transpose_mul_add_mul_swap (i j : ι) :
   refine (congrArg (· • _) ?_).trans (zero_smul R _)
   linear_combination ((-1 : R) ^ #{k ∈ S | k < i} * (-1) ^ #{k ∈ S | k < j}) *
     ite_lt_add_ite_lt (R := R) hij
+
+/-- The Majorana operator `c†ᵢ + cᵢ` flips the occupation of the mode `i`. -/
+theorem fermionCreation_add_transpose_mulVec_single (i : ι) (S : Finset ι) :
+    (fermionCreation R i + (fermionCreation R i)ᵀ) *ᵥ Pi.single S 1 =
+      (-1 : R) ^ #{k ∈ S | k < i} • Pi.single (symmDiff S {i}) 1 := by
+  rw [add_mulVec, fermionCreation_mulVec_single, fermionCreation_transpose_mulVec_single]
+  rw [symmDiff_singleton]
+  split_ifs <;> simp [-mulVec_single]
+
+/-- The other Majorana operator `c†ᵢ - cᵢ` flips the occupation of the mode `i`, with an extra sign
+if the mode is occupied. -/
+theorem fermionCreation_sub_transpose_mulVec_single (i : ι) (S : Finset ι) :
+    (fermionCreation R i - (fermionCreation R i)ᵀ) *ᵥ Pi.single S 1 =
+      ((if i ∈ S then -1 else 1) * (-1 : R) ^ #{k ∈ S | k < i}) •
+        Pi.single (symmDiff S {i}) 1 := by
+  rw [sub_mulVec, fermionCreation_mulVec_single, fermionCreation_transpose_mulVec_single]
+  rw [symmDiff_singleton]
+  split_ifs <;> simp [-mulVec_single]
+
+/-- **A nearest-neighbour bond as a fermion bilinear**: for consecutive modes `i ⋖ j`, the operator
+`(c†ᵢ - cᵢ) (c†ⱼ + cⱼ)` flips both occupations, without any sign. -/
+theorem fermionCreation_sub_mul_add_mulVec_single {i j : ι} (h : i ⋖ j) (S : Finset ι) :
+    ((fermionCreation R i - (fermionCreation R i)ᵀ) *
+        (fermionCreation R j + (fermionCreation R j)ᵀ)) *ᵥ Pi.single S 1 =
+      Pi.single (symmDiff S {i, j}) 1 := by
+  have hmem : i ∈ symmDiff S {j} ↔ i ∈ S := by simp [mem_symmDiff, h.lt.ne]
+  have hlt : {k ∈ symmDiff S {j} | k < i} = {k ∈ S | k < i} := by
+    ext k
+    simp only [mem_filter, mem_symmDiff, mem_singleton]
+    exact and_congr_left fun hk ↦ by simp [(hk.trans h.lt).ne]
+  -- the sign of `j` counts the modes below `j`, which are those below `i` and possibly `i`
+  have hj : {k ∈ S | k < j} = {k ∈ S | k < i} ∪ {k ∈ S | k = i} := by
+    rw [← filter_or]
+    refine filter_congr fun k _ ↦ ⟨fun hk ↦ ?_, ?_⟩
+    · exact (lt_or_ge k i).imp_right fun hik ↦
+        hik.eq_or_lt.elim Eq.symm fun hik' ↦ (h.2 hik' hk).elim
+    · rintro (hk | rfl)
+      exacts [hk.trans h.lt, h.lt]
+  have hsign : (-1 : R) ^ #{k ∈ S | k < j} =
+      (if i ∈ S then -1 else 1) * (-1) ^ #{k ∈ S | k < i} := by
+    rw [hj, card_union_of_disjoint (disjoint_filter.2 fun k _ hk hki ↦ hk.ne hki), pow_add,
+      mul_comm, filter_eq']
+    split_ifs <;> simp
+  have hflip : symmDiff (symmDiff S {j}) {i} = symmDiff S {i, j} := by
+    rw [symmDiff_assoc]
+    refine congrArg (symmDiff S) ?_
+    ext k
+    have := h.lt.ne
+    by_cases hki : k = i <;> by_cases hkj : k = j <;> simp_all [mem_symmDiff]
+  have hone : ∀ x : R, x = (-1) ^ #{k ∈ S | k < i} → ∀ e : R, (e = 1 ∨ e = -1) →
+      e * x * (e * x) = 1 := by
+    rintro x rfl e he
+    have hsq : (-1 : R) ^ #{k ∈ S | k < i} * (-1) ^ #{k ∈ S | k < i} = 1 := by
+      rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+    rcases he with rfl | rfl
+    · simpa using hsq
+    · simpa using hsq
+  rw [← mulVec_mulVec, fermionCreation_add_transpose_mulVec_single, mulVec_smul,
+    fermionCreation_sub_transpose_mulVec_single, smul_smul, hflip, hlt, hsign]
+  simp only [hmem]
+  rw [hone _ rfl _ (by split_ifs <;> simp), one_smul]
 
 /-- A weight `t ^ N`, `N` the number of fermions, multiplies a creation operator by `t` as it moves
 through it. -/
