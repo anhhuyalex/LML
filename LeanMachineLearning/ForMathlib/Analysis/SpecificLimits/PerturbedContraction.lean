@@ -15,6 +15,8 @@ A nonnegative sequence which contracts up to a vanishing error tends to zero.
 ## Main results
 
 * `Real.tendsto_zero_of_le_mul_add`
+* `Filter.eventually_eventually_lt_of_le_mul_add`: the same along a filter, for bounds which hold
+  on sets depending on the time.
 
 ## References
 
@@ -53,3 +55,34 @@ theorem tendsto_zero_of_le_mul_add {u e : ℕ → ℝ} {q : ℝ} (hu : ∀ n, 0 
   linarith [hbound k, hK k (Nat.le_of_add_le_add_left hn)]
 
 end Real
+
+namespace Filter
+
+/-- **A perturbed contraction along a filter.** Let `d n s ≥ 0` satisfy
+`d (n + 1) s ≤ q * d n s + e n` for `s` in a set of `F` which may depend on `n`, with `0 ≤ q < 1`
+and `e n → 0`, and let `d 0` be bounded on a set of `F`. Then for large `n`, `d n s < ε` on a set
+of `F`. For `F` the filter of asymptotically likely events this is the contraction argument "in
+probability, then in time". -/
+theorem eventually_eventually_lt_of_le_mul_add {S : Type*} {F : Filter S} {d : ℕ → S → ℝ}
+    {e : ℕ → ℝ} {q B : ℝ} (hq0 : 0 ≤ q) (hq : q < 1) (he0 : ∀ n, 0 ≤ e n)
+    (he : Tendsto e atTop (𝓝 0)) (h0 : ∀ᶠ s in F, d 0 s ≤ B)
+    (h : ∀ n, ∀ᶠ s in F, d (n + 1) s ≤ q * d n s + e n) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n in atTop, ∀ᶠ s in F, d n s < ε := by
+  set v : ℕ → ℝ := fun n => Nat.rec (max B 0) (fun k x => q * x + e k) n with hv
+  have hv0 (n : ℕ) : 0 ≤ v n := by
+    induction n with
+    | zero => exact le_max_right _ _
+    | succ n ih => exact add_nonneg (mul_nonneg hq0 ih) (he0 n)
+  have hdv (n : ℕ) : ∀ᶠ s in F, d n s ≤ v n := by
+    induction n with
+    | zero => exact h0.mono fun s hs => hs.trans (le_max_left _ _)
+    | succ n ih =>
+      filter_upwards [ih, h n] with s h1 h2
+      exact h2.trans (add_le_add_left (mul_le_mul_of_nonneg_left h1 hq0) _)
+  have hlim : Tendsto v atTop (𝓝 0) :=
+    Real.tendsto_zero_of_le_mul_add hv0 hq0 hq (Eventually.of_forall fun _ => le_rfl) he
+  filter_upwards [hlim.eventually_lt_const hε] with n hn
+  exact (hdv n).mono fun s hs => hs.trans_lt hn
+
+end Filter
+

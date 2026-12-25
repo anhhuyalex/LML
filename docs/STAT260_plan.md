@@ -196,7 +196,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   (`tendsto_measureReal_csAmp_saturated_frequency_softThreshold`), including its Gaussian
   boundary-null justification. The cutoff can be any `r ≤ 1`, and the current noise scale and
   threshold must be positive. For the risk proof set `r = 1 - κ` with `0 < κ < 1`. The large
-  time limit is `tendsto_measureReal_saturated_stateEvolution`.
+  time limit is `tendsto_measureReal_saturated_stateEvolution`. The residual increments vanish
+(`eventually_tendsto_measureReal_csAmp_residual_increment`, by a recursion for the residual rather
+than state evolution on the measurement side). Left for the sparse case: assembling restricted
+isometry, the operator norm bound, the saturated fraction and the deterministic bridge.
 * Lecture 24, done: TAP and mean field stationarity (`forall_hasDerivAt_spinFreeEnergy_iff`), the
   linear pencil (`Matrix.hasDerivAt_deriv_log_det_fromBlocks`); the Pastur equation is Tau Ceti's.
   Kept: `J` symmetric (otherwise `(J + Jᵀ)/2`), the pencil over `ℝ` (Jacobi's formula holds over any

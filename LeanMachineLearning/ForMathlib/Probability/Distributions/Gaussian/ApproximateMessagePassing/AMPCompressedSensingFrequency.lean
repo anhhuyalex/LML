@@ -107,12 +107,11 @@ theorem tendsto_measureReal_csAmp_frequency_of_approximation (hα : 0 < α)
   simpa only [μ, measureReal_def, empiricalFiniteMeasure_apply_toReal _ hT, Real.dist_eq,
     Y, W, P, ν, τ] using hreal
 
-/-- The limiting field has no mass on the frontier of an absolute-threshold event whenever
-the Gaussian noise level is nonzero. -/
-private theorem measure_frontier_abs_fst_eq_zero (μ : Measure ℝ) {σ : ℝ} (hσ : σ ≠ 0)
-    (a : ℝ) :
+/-- The limiting field takes a given absolute value with probability zero whenever the Gaussian
+noise level is nonzero. So absolute-threshold events have null frontiers. -/
+theorem measure_map_setOf_eq_abs_fst_eq_zero (μ : Measure ℝ) {σ : ℝ} (hσ : σ ≠ 0) (a : ℝ) :
     ((μ.prod (gaussianReal 0 1)).map fun q => (q.1 + σ * q.2, q.1))
-      (frontier {q : ℝ × ℝ | a ≤ |q.1|}) = 0 := by
+      {q : ℝ × ℝ | a = |q.1|} = 0 := by
   have hnull : volume {x : ℝ | a = |x|} = 0 := by
     refine measure_mono_null ?_ ((Set.toFinite ({a, -a} : Set ℝ)).measure_zero volume)
     intro x hx
@@ -126,13 +125,8 @@ private theorem measure_frontier_abs_fst_eq_zero (μ : Measure ℝ) {σ : ℝ} (
       simp [← h']
   have hc := absolutelyContinuous_map_add_mul_prod_gaussianReal μ hσ hnull
   rw [Measure.map_apply (by fun_prop) (measurableSet_eq_fun (by fun_prop) (by fun_prop))] at hc
-  rw [Measure.map_apply (by fun_prop) isClosed_frontier.measurableSet]
-  have hsub : frontier {q : ℝ × ℝ | a ≤ |q.1|} ⊆ {q | a = |q.1|} :=
-    frontier_le_subset_eq continuous_const (continuous_abs.comp continuous_fst)
-  refine measure_mono_null (fun q hq => ?_) hc
-  have hq' : (q.1 + σ * q.2, q.1) ∈ frontier {q : ℝ × ℝ | a ≤ |q.1|} := hq
-  have hh := hsub hq'
-  exact hh
+  rw [Measure.map_apply (by fun_prop) (measurableSet_eq_fun (by fun_prop) (by fun_prop))]
+  exact hc
 
 /-- State evolution for the proportion of effective observations whose magnitude is at least
 a given threshold. The Gaussian noise level at the observation time must be positive. -/
@@ -158,7 +152,9 @@ theorem tendsto_measureReal_csAmp_abs_ge_frequency_of_approximation (hα : 0 < �
   let T := {q : ℝ × ℝ | a ≤ |q.1|}
   have hT : MeasurableSet T := measurableSet_le (by fun_prop) (by fun_prop)
   have hτ : τ ≠ 0 := (Real.sqrt_pos.2 (hv t le_rfl)).ne'
-  have hfront := measure_frontier_abs_fst_eq_zero μx hτ a
+  have hfront := measure_mono_null
+    (frontier_le_subset_eq continuous_const (continuous_abs.comp continuous_fst))
+    (measure_map_setOf_eq_abs_fst_eq_zero μx hτ a)
   have hlim := tendsto_measureReal_csAmp_frequency_of_approximation hα hn hmn hμx hμw h t
     (fun s hs => hv s hs.le) hT hfront hε
   have hmass : ((μx.prod (gaussianReal 0 1)).map fun q => (q.1 + τ * q.2, q.1)).real T =
