@@ -98,8 +98,8 @@ theorem tendsto_measure_structuredDeepAnisotropicRisk_deviation {n : ℕ → ℕ
     {δ ρ a h s0 s1 : ℝ} (σ_sq : ℝ) (hδ1 : δ < 1)
     (hlow : ∀ k, ∀ j ≤ l k + 1, n k (l k + 1) ≤ n k j) (hpos : ∀ k, 0 < n k (l k + 1))
     (hm : ∀ k, n k (l k + 1) ≤ mm k) (htop : Tendsto (fun k => n k (l k + 1)) atTop atTop)
-    (hδ : Tendsto (fun k => (n k (l k + 1) : ℝ) / (mm k : ℝ)) atTop (𝓝 δ)) (hρ : 0 < ρ)
-    (hρ1 : ρ < 1) (hratio : Tendsto (fun k => (n k (l k + 1) : ℝ) / (n k 0 : ℝ)) atTop (𝓝 ρ))
+    (hδ : Tendsto (fun k => (n k (l k + 1) : ℝ) / (mm k : ℝ)) atTop (𝓝 δ)) (hρ1 : ρ < 1)
+    (hratio : Tendsto (fun k => (n k (l k + 1) : ℝ) / (n k 0 : ℝ)) atTop (𝓝 ρ))
     (B : ∀ k ℓ, Matrix (Fin (n k (ℓ + 1))) (Fin (n k (ℓ + 1))) ℝ)
     (C : ∀ k ℓ, Matrix (Fin (n k ℓ)) (Fin (n k ℓ)) ℝ) (hB : ∀ k ℓ, IsUnit (B k ℓ).det)
     (hC : ∀ k ℓ, IsUnit (C k ℓ).det) (R H : ∀ k, Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ)
@@ -117,7 +117,7 @@ theorem tendsto_measure_structuredDeepAnisotropicRisk_deviation {n : ℕ → ℕ
           (R k * (matrixProduct (n k) (l k + 1) ⟪B k, C k, x.2.2⟫)ᵀ) -
         (a / (1 - δ) + σ_sq * (δ / (1 - δ)))|}) atTop (𝓝 0) := by
   have h := tendsto_measure_anisotropicRisk_deviation (mm := mm) (d := fun k => n k 0)
-    (r := fun k => n k (l k + 1)) σ_sq hδ1 hm hδ hρ hρ1 hpos
+    (r := fun k => n k (l k + 1)) σ_sq hδ1 hm hδ hρ1 hpos
     (fun k => hlow k 0 (Nat.zero_le _)) htop hratio hs0 M (fun k => R k * H k) hM0 hM1 hH κ hκ0
     hκ ha hε
   refine h.congr fun k => ?_
@@ -140,8 +140,8 @@ theorem tendsto_measure_structuredDeepMatchedRisk_deviation {n : ℕ → ℕ →
     {δ ρ s0 s1 κlim : ℝ} (σ_sq : ℝ) (hδ1 : δ < 1)
     (hlow : ∀ k, ∀ j ≤ l k + 1, n k (l k + 1) ≤ n k j) (hpos : ∀ k, 0 < n k (l k + 1))
     (hm : ∀ k, n k (l k + 1) ≤ mm k) (htop : Tendsto (fun k => n k (l k + 1)) atTop atTop)
-    (hδ : Tendsto (fun k => (n k (l k + 1) : ℝ) / (mm k : ℝ)) atTop (𝓝 δ)) (hρ : 0 < ρ)
-    (hρ1 : ρ < 1) (hratio : Tendsto (fun k => (n k (l k + 1) : ℝ) / (n k 0 : ℝ)) atTop (𝓝 ρ))
+    (hδ : Tendsto (fun k => (n k (l k + 1) : ℝ) / (mm k : ℝ)) atTop (𝓝 δ)) (hρ1 : ρ < 1)
+    (hratio : Tendsto (fun k => (n k (l k + 1) : ℝ) / (n k 0 : ℝ)) atTop (𝓝 ρ))
     (B : ∀ k ℓ, Matrix (Fin (n k (ℓ + 1))) (Fin (n k (ℓ + 1))) ℝ)
     (C : ∀ k ℓ, Matrix (Fin (n k ℓ)) (Fin (n k ℓ)) ℝ) (hB : ∀ k ℓ, IsUnit (B k ℓ).det)
     (hC : ∀ k ℓ, IsUnit (C k ℓ).det) (R H : ∀ k, Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ)
@@ -157,7 +157,7 @@ theorem tendsto_measure_structuredDeepMatchedRisk_deviation {n : ℕ → ℕ →
           (R k * (matrixProduct (n k) (l k + 1) ⟪B k, C k, x.2.2⟫)ᵀ) -
         (κlim * ρ / (1 - δ) + σ_sq * (δ / (1 - δ)))|}) atTop (𝓝 0) := by
   refine tendsto_measure_structuredDeepAnisotropicRisk_deviation (h := s1) σ_sq hδ1 hlow hpos hm
-    htop hδ hρ hρ1 hratio B C hB hC R H M hM hs0 hM0 hM1 (fun k => by rw [hH]; exact hM1 k) κ hκ0
+    htop hδ hρ1 hratio B C hB hC R H M hM hs0 hM0 hM1 (fun k => by rw [hH]; exact hM1 k) κ hκ0
     hκ ?_ hε
   refine (hκlim.mul hratio).congr fun k => ?_
   rw [hH, hκ, mul_div_assoc]

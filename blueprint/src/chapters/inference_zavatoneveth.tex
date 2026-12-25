@@ -1856,34 +1856,26 @@ $\operatorname{tr}(F^\top CF\,D)$ with $D=G^{-1}-(G+t)^{-1}\succeq0$. Now
 \label{thm:zv:anisotropicDistance}
 \lean{LinearRegression.DoubleDescent.tendsto_measure_trace_residual_deviation}
 \leanok
-\uses{lem:zv:ridgeResidual}
+\uses{lem:zv:anisotropicProjector}
 \litsource{J.~Zavatone-Veth, PhD thesis (2024), equations (12.22)--(12.23), derived there by the
-replica method. The proof here is rigorous and uses the deterministic equivalent of Silverstein and
-Bai (1995).}
+replica method. The proof here is rigorous and is not in the thesis.}
 Let $G$ be a $d\times r$ standard Gaussian matrix, $F=\operatorname{diag}(\sqrt{s})\,G$ with
-$0<s_0\le s_i\le s_1$, $r/d\to\rho\in(0,1)$, $\|HH^\top\|\le h$, and let $\kappa>0$ solve
-$\sum_i s_i/(s_i+\kappa)=r$. If
-$\frac{\kappa}{d}\sum_i(HH^\top)_{ii}/(s_i+\kappa)\to a$, then
+$0<s_0\le s_i\le s_1$, $d\to\infty$, $r/d\to\rho<1$, $H$ a $d\times m$ matrix whose columns have
+norm at most $\sqrt h$, and let $\kappa>0$ solve $\sum_i s_i/(s_i+\kappa)=r$. If
+$\frac{\kappa}{m}\sum_i(HH^\top)_{ii}/(s_i+\kappa)\to a$, then
 \[
- \frac1d\operatorname{tr}\bigl(H^\top(1-P_F)H\bigr)\to a\quad\text{in probability.}
+ \frac1m\operatorname{tr}\bigl(H^\top(1-P_F)H\bigr)\to a\quad\text{in probability.}
 \]
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{lem:zv:ridgeResidual}
-Fix $\lambda>0$, let $\nu$ solve $\nu-\lambda=\nu\,r^{-1}\sum_is_i/(s_i+\nu)$ and put
-$C=HH^\top$, $R_\lambda=r\lambda\,(FF^\top+r\lambda)^{-1}$. Then
-\begin{align*}
- \tfrac1d\operatorname{tr}C(1-P_F)
- &=\tfrac1d\operatorname{tr}CR_\lambda+O\bigl(\lambda\operatorname{tr}(F^\top F)^{-1}\bigr)
-   &&\text{(Lemma~\ref{lem:zv:ridgeResidual})}\\
- &=\tfrac{\nu}{d}\sum_i\frac{C_{ii}}{s_i+\nu}+o(1)+O(\lambda)
-   &&\text{(deterministic equivalent)}\\
- &=\tfrac{\kappa}{d}\sum_i\frac{C_{ii}}{s_i+\kappa}+o(1)+O(\lambda)
-   &&(0\le\nu-\kappa\le\lambda(1+s_1/\kappa)),
-\end{align*}
-where $\operatorname{tr}(F^\top F)^{-1}\le s_0^{-1}\operatorname{tr}(G^\top G)^{-1}$ is bounded in
-probability and $\kappa$ is bounded below because $r/d$ stays away from $1$.
+\uses{lem:zv:anisotropicProjector}
+Apply Lemma~\ref{lem:zv:anisotropicProjector} to each column $h_j$ of $H$; its mean square bound is
+uniform over columns of bounded norm, and
+\[
+ \Bigl(\frac1m\sum_j Y_j\Bigr)^2\le\frac1m\sum_jY_j^2,\qquad
+ Y_j=h_j^\top(1-P_F)h_j-\sum_i h_{ij}^2\,\frac{\kappa}{s_i+\kappa}.
+\]
 \end{proof}
 
 \begin{theorem}[Distance to the span of Gaussian features of any covariance]
@@ -1894,10 +1886,10 @@ probability and $\kappa$ is bounded below because $r/d$ stays away from $1$.
 \litsource{The thesis states its result for general covariances; the reduction by rotation
 invariance is standard.}
 Let $G$ be $d\times r$ standard Gaussian, $s_0\preceq MM^\top\preceq s_1$ with $s_0>0$,
-$r/d\to\rho\in(0,1)$, $\|HH^\top\|\le h$, and let $\kappa>0$ solve
-$\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=r$. If
-$\frac{\kappa}{d}\operatorname{tr}HH^\top(MM^\top+\kappa)^{-1}\to a$, then
-$\frac1d\operatorname{tr}\bigl(H^\top(1-P_{MG})H\bigr)\to a$ in probability.
+$d\to\infty$, $r/d\to\rho<1$, $H$ a $d\times m$ matrix with columns of bounded norm, and let
+$\kappa>0$ solve $\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=r$. If
+$\frac{\kappa}{m}\operatorname{tr}HH^\top(MM^\top+\kappa)^{-1}\to a$, then
+$\frac1m\operatorname{tr}\bigl(H^\top(1-P_{MG})H\bigr)\to a$ in probability.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -1981,7 +1973,7 @@ Theorem~\ref{thm:zv:fixedTargetRisk} for a fixed target.
 the replica method. Proved here rigorously for a Gaussian random target.}
 In the setting of Theorem~\ref{thm:zv:structuredDeep} let $M=RC_0^\top$ with
 $s_0\preceq MM^\top\preceq s_1$, $s_0>0$, the narrowest layer (not the input) of width $n$,
-$n/p\to\alpha<1$, $n/d\to\rho\in(0,1)$, and the target $\theta=Hg/\sqrt d$ with $g$ standard Gaussian
+$n/p\to\alpha<1$, $n/d\to\rho<1$, and the target $\theta=Hg/\sqrt d$ with $g$ standard Gaussian
 and $\|RH(RH)^\top\|$ bounded. Let $\kappa>0$ solve $\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=n$
 and $\frac\kappa d\operatorname{tr}RH(RH)^\top(MM^\top+\kappa)^{-1}\to a$. Then the risk converges in
 probability to $\dfrac{a}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$.

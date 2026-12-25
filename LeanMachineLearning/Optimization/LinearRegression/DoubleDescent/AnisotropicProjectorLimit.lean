@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicProjector
 
 /-!
@@ -155,18 +156,16 @@ private lemma eventually_lt_sub_one {d r : ℕ → ℕ} {ρ : ℝ} (hρ1 : ρ < 
   have : r k + 1 < d k := by exact_mod_cast h
   omega
 
-/-- The mean square error of the quadratic form in the projector tends to zero. -/
-private lemma tendsto_integral_sq_projector_quadForm {d r : ℕ → ℕ} {ρ h s0 s1 : ℝ} (hρ1 : ρ < 1)
+/-- The mean square error of the quadratic form in the projector is eventually small, uniformly
+over directions `u` of squared norm at most `h`. -/
+theorem eventually_integral_sq_projector_quadForm_lt {d r : ℕ → ℕ} {ρ h s0 s1 : ℝ} (hρ1 : ρ < 1)
     (hr0 : ∀ k, 0 < r k) (hd : Tendsto d atTop atTop)
     (hratio : Tendsto (fun k => (r k : ℝ) / (d k : ℝ)) atTop (𝓝 ρ)) (s : ∀ k, Fin (d k) → ℝ)
     (hs0 : 0 < s0) (hs : ∀ k i, s k i ∈ Set.Icc s0 s1) (κ : ℕ → ℝ) (hκ0 : ∀ k, 0 < κ k)
-    (hκ : ∀ k, ∑ i, s k i / (s k i + κ k) = r k) (u : ∀ k, Fin (d k) → ℝ)
-    (hu : ∀ k, u k ⬝ᵥ u k ≤ h) :
-    Tendsto (fun k => ∫ G, (u k ⬝ᵥ (𝐐[s k, G] *ᵥ u k) -
-      ∑ i, u k i ^ 2 * (κ k / (s k i + κ k))) ^ 2 ∂γ[d k, r k]) atTop (𝓝 0) := by
-  refine tendsto_order.2 ⟨fun a ha => Eventually.of_forall fun k =>
-    ha.trans_le (integral_nonneg fun _ => sq_nonneg _), fun a ha => ?_⟩
-  have hh : 0 ≤ h := (Finset.sum_nonneg fun _ _ => mul_self_nonneg _).trans (hu 0)
+    (hκ : ∀ k, ∑ i, s k i / (s k i + κ k) = r k) {a : ℝ} (ha : 0 < a) :
+    ∀ᶠ k in atTop, ∀ u : Fin (d k) → ℝ, u ⬝ᵥ u ≤ h →
+      ∫ G, (u ⬝ᵥ (𝐐[s k, G] *ᵥ u) - ∑ i, u i ^ 2 * (κ k / (s k i + κ k))) ^ 2 ∂γ[d k, r k] <
+        a := by
   have hsub := eventually_lt_sub_one hρ1 hd hratio
   have hd1 : Tendsto (fun k => d k - 1) atTop atTop := (tendsto_sub_atTop_nat 1).comp hd
   have hratio1 : Tendsto (fun k => (r k : ℝ) / ((d k - 1 : ℕ) : ℝ)) atTop (𝓝 ρ) := by
@@ -189,17 +188,28 @@ private lemma tendsto_integral_sq_projector_quadForm {d r : ℕ → ℕ} {ρ h s
   set η := a / (h ^ 2 * (2 * K + 1) + 1) with hηdef
   have hη : 0 < η := div_pos ha (by positivity)
   filter_upwards [hsub, eventually_projector_error_le (s1 := s1) hρ1 hs0 hsub hd1 hratio1 hη
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)] with k hk1 hk
+    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)] with k hk1 hk u hu
   refine (integral_sq_projector_quadForm_sub_le_of_lt (hr0 k) hk1 hs0 (hs k) (hκ0 k) (hκ k)
-    rfl rfl (u k) hη).trans_lt ?_
-  have hU0 : 0 ≤ u k ⬝ᵥ u k := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+    rfl rfl u hη).trans_lt ?_
+  have hU0 : 0 ≤ u ⬝ᵥ u := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
   have hE : 0 ≤ 2 * K * η + η := by positivity
   refine ((mul_le_mul_of_nonneg_left hk (sq_nonneg _)).trans
-    (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hU0 (hu k) 2) hE)).trans_lt ?_
+    (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hU0 hu 2) hE)).trans_lt ?_
   have e : h ^ 2 * (2 * K * η + η) = h ^ 2 * (2 * K + 1) * a / (h ^ 2 * (2 * K + 1) + 1) := by
     rw [hηdef]; ring
   rw [e, div_lt_iff₀ (by positivity)]
   nlinarith
+
+/-- A quadratic form in the projector off the features is square integrable over the Gaussian
+matrix. -/
+theorem memLp_projector_quadForm {m r : ℕ} (s u : Fin m → ℝ) :
+    MemLp (fun G => u ⬝ᵥ (𝐐[s, G] *ᵥ u)) 2 γ[m, r] := by
+  simp only [dotProduct, mulVec]
+  exact memLp_finsetSum _ fun i _ => by
+    simp only [Finset.mul_sum]
+    exact memLp_finsetSum _ fun j _ => MemLp.const_mul (MemLp.mul_const (MemLp.of_bound
+      (measurable_projector s i j).aestronglyMeasurable 1 (ae_of_all _ fun G => by
+        rw [Real.norm_eq_abs]; exact abs_projector_le_one G _ _)) _) _
 
 /-- **The projector off anisotropic Gaussian features, in any direction, in the limit.** Let the
 dimension `d` of the ambient space grow and the number `r` of features satisfy `r / d → ρ < 1`
@@ -214,30 +224,17 @@ theorem tendsto_measure_projector_quadForm_deviation {d r : ℕ → ℕ} {ρ h s
     (hu : ∀ k, u k ⬝ᵥ u k ≤ h) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun k => γ[d k, r k] {G | ε ≤ |u k ⬝ᵥ (𝐐[s k, G] *ᵥ u k) -
       ∑ i, u k i ^ 2 * (κ k / (s k i + κ k))|}) atTop (𝓝 0) := by
-  set X := fun k (G : Fin (d k) → Fin (r k) → ℝ) =>
-    u k ⬝ᵥ (𝐐[s k, G] *ᵥ u k) - ∑ i, u k i ^ 2 * (κ k / (s k i + κ k)) with hX
-  have hXm (k) : MemLp (X k) 2 γ[d k, r k] := by
-    refine MemLp.sub ?_ (memLp_const _)
-    simp only [dotProduct, mulVec]
-    exact memLp_finsetSum _ fun i _ => by
-      simp only [Finset.mul_sum]
-      exact memLp_finsetSum _ fun j _ => MemLp.const_mul (MemLp.mul_const (MemLp.of_bound
-        (measurable_projector (s k) i j).aestronglyMeasurable 1 (ae_of_all _ fun G => by
-          rw [Real.norm_eq_abs]; exact abs_projector_le_one G _ _)) _) _
-  have hlim := tendsto_integral_sq_projector_quadForm hρ1 hr0 hd hratio s hs0 hs κ hκ0 hκ u hu
-  have hcheb (k) : γ[d k, r k] {G | ε ≤ |X k G|} ≤
-      ENNReal.ofReal ((∫ G, X k G ^ 2 ∂γ[d k, r k]) / ε ^ 2) := by
-    have e : {G | ε ≤ |X k G|} = {G | ε ^ 2 ≤ X k G ^ 2} := by
-      ext G
-      simp only [Set.mem_ofPred_eq, ← sq_abs (X k G)]
-      exact (pow_le_pow_iff_left₀ hε.le (abs_nonneg _) two_ne_zero).symm
-    have hm := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun G => sq_nonneg (X k G))
-      (hXm k).integrable_sq (ε ^ 2)
-    rw [e, ← ofReal_measureReal]
-    exact ENNReal.ofReal_le_ofReal ((le_div_iff₀' (pow_pos hε 2)).2 hm)
-  have h0 := ENNReal.tendsto_ofReal (hlim.div_const (ε ^ 2))
-  rw [zero_div, ENNReal.ofReal_zero] at h0
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ => zero_le) hcheb
+  refine tendsto_measure_le_abs_sub_of_tendsto_integral_sq
+    (X := fun k G => u k ⬝ᵥ (𝐐[s k, G] *ᵥ u k) - ∑ i, u k i ^ 2 * (κ k / (s k i + κ k)))
+    (b := fun _ => 0) (a := 0) (fun k => (memLp_projector_quadForm _ _).sub (memLp_const _))
+    ?_ tendsto_const_nhds hε |>.congr fun k => by
+      simp only [sub_zero]
+      rfl
+  simp only [sub_zero]
+  exact tendsto_order.2 ⟨fun a ha => .of_forall fun k =>
+    ha.trans_le (integral_nonneg fun _ => sq_nonneg _), fun a ha =>
+      (eventually_integral_sq_projector_quadForm_lt hρ1 hr0 hd hratio s hs0 hs κ hκ0 hκ
+        ha).mono fun k hk => hk _ (hu k)⟩
 
 end LinearRegression.DoubleDescent
 

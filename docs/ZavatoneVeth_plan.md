@@ -1012,12 +1012,13 @@ form. Kept and why:
   eighth moment), with no caller.
 * `s_i` in `[s0, s1]`: the constants `(s1/s0)^3` and `s1/c` depend on both ends.
 To do:
-* The new bound may replace the ridge and deterministic equivalent proof of
-  `tendsto_measure_trace_residual_deviation` (`AnisotropicResidual.lean`, about 250 lines):
-  `tr (H^T Q H) / d` is the average of `h_k^T Q h_k` over the columns, so `||H H^T|| <= h` may
-  weaken to a bound on `tr (H H^T) / d`. The columns are not uniformly bounded then, which needs a
-  uniform integrability step. The random-target theorems of `AnisotropicResidual` and
-  `StructuredAnisotropic` would follow.
+* (Done: the new bound replaced the ridge and deterministic equivalent proof of
+  `tendsto_measure_trace_residual_deviation`, applied column by column. `0 < rho` and
+  `r -> infinity` are gone, `H` may be rectangular, and only its columns need bounded norm, which
+  is weaker than `||H H^T|| <= h`. Chebyshev for varying spaces is now
+  `MeasureTheory.tendsto_measure_le_abs_sub_of_tendsto_integral_sq`.)
+  Kept: a uniform column bound; an average bound `tr (H H^T) / m <= h` would need uniform
+  integrability, with no caller.
 * `Matrix.PosSemidef.inv_add_smul_vecMulVec_mulVec` (`RidgeResolvent`) is a special case of
   `Matrix.inv_add_vecMulVec_mulVec`; derive it from the latter.
 * The matched-teacher corollary for a fixed isotropic target.

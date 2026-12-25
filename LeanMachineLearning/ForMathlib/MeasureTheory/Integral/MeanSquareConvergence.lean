@@ -32,6 +32,8 @@ inequality `(∫⁻ ‖D‖) ^ p ≤ ∫⁻ ‖D‖ ^ p`.
   implies convergence of the means.
 * `MeasureTheory.tendsto_measureReal_le_abs_of_tendsto_integral_sq`: convergence in mean square
   implies convergence in measure.
+* `MeasureTheory.tendsto_measure_le_abs_sub_of_tendsto_integral_sq`: the same for a moving
+  centre `b i → a`.
 * `MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance`: convergence of the means and
   variances tending to `0` imply convergence in mean square.
 * `MeasureTheory.eq_of_tendsto_integral_norm_sub`: limits in mean are unique.
@@ -130,6 +132,25 @@ theorem tendsto_measureReal_le_abs_of_tendsto_integral_sq {D : ∀ i, Ω i → �
   have h1 := tendsto_measureReal_le_abs_of_tendsto_integral_abs (D := fun i ω => D i ω ^ 2)
     (hD.mono fun i hi => hi.integrable_sq) (by simpa only [abs_sq] using h) (sq_pos_of_pos hε)
   simpa only [abs_sq, ← sq_abs (D _ _), sq_le_sq₀ hε.le (abs_nonneg _)] using h1
+
+/-- If `X i` is close in mean square to a number `b i`, and `b i → a`, then `X i → a` in
+probability, for probability spaces that may vary with `i`. -/
+theorem tendsto_measure_le_abs_sub_of_tendsto_integral_sq {X : ∀ i, Ω i → ℝ} {b : ι → ℝ} {a : ℝ}
+    (hX : ∀ i, MemLp (X i) 2 (P i)) (h : Tendsto (fun i => ∫ ω, (X i ω - b i) ^ 2 ∂P i) l (𝓝 0))
+    (hb : Tendsto b l (𝓝 a)) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun i => P i {ω | ε ≤ |X i ω - a|}) l (𝓝 0) := by
+  have h1 := ENNReal.tendsto_ofReal (tendsto_measureReal_le_abs_of_tendsto_integral_sq
+    (D := fun i ω => X i ω - b i) (.of_forall fun i => (hX i).sub (memLp_const _)) h (half_pos hε))
+  rw [ENNReal.ofReal_zero] at h1
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h1
+    (.of_forall fun _ => zero_le) ?_
+  filter_upwards [Metric.tendsto_nhds.1 hb (ε / 2) (half_pos hε)] with i hi
+  rw [Real.dist_eq] at hi
+  rw [ofReal_measureReal]
+  refine measure_mono fun ω (hω : ε ≤ |X i ω - a|) => ?_
+  have h := hω.trans (abs_sub_le _ (b i) a)
+  change ε / 2 ≤ |X i ω - b i|
+  linarith
 
 /-- If the second moments of square integrable functions tend to `0`, then so do the means of the
 absolute values. -/
