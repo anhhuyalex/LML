@@ -1069,6 +1069,22 @@ Relabelling the inputs by $\sigma$ preserves their joint law and conjugates $H$ 
 matrix, hence conjugates $G$. Apply this to the transposition of $a$ with $a_{c(a)}$.
 \end{proof}
 
+\begin{theorem}[Fluctuations of a quadratic form of nonlinear features]
+  \label{thm:mei:bilinear-variance}
+  \lean{ProbabilityTheory.variance_bilinear_self_comp_stdGaussian_le}
+  \leanok
+\textbf{[Auxiliary; from the Gaussian Poincar\'e inequality.]} Let $x$ be a standard Gaussian
+vector, $f$ a $K$-Lipschitz map into a normed space, and $B$ a continuous bilinear form. Then
+\[\operatorname{Var}B(f(x),f(x))\le4\|B\|^2K^2\,\mathbb E\|f(x)\|^2.\]
+Here $f(x)=\sigma(Wx)$ gives the features of the leave-one-out step, for Gaussian data; no
+differentiability of $\sigma$ is needed. Mei and Montanari take data on the sphere.
+\end{theorem}
+\begin{proof}\leanok
+On the ball of radius $r$ about $x$ the quadratic form is Lipschitz with constant
+$2\|B\|K(\|f(x)\|+Kr)$, so its derivative at $x$ has norm at most $2\|B\|K\|f(x)\|$. Apply the
+Gaussian Poincar\'e inequality.
+\end{proof}
+
 \begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
   \lean{Real.hasDerivAt_binEntropy_one_add_div_two,
         Real.hasDerivAt_sum_sub_dotProduct_mulVec_add_comp_update,

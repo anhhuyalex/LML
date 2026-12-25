@@ -289,6 +289,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   is now a corollary of the same rank theorem.
   Done: by symmetry the mean trace is one diagonal entry per block
   (`integral_normalizedResolventTrace_kernel_eq_sum_types`).
+  Done for Gaussian data: the fluctuation of a quadratic form of Lipschitz features
+  (`variance_bilinear_self_comp_stdGaussian_le`). Kept: Gaussian rather than spherical data (no
+  Poincaré inequality on the sphere in the library).
   Open: the leave-one-out equations for those two entries, and so the limit of the mean of the
   Stieltjes transform of the pencil (their Proposition 8.4) and the derivative
   identities giving the bias and the variance. Kept: uniqueness among solutions in the closed upper
