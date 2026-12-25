@@ -157,6 +157,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done
   (`exists_softThreshold_stateEvolution_calibration`); uniqueness of `α` follows in the source from
   the risk limit, so it waits for it.
+* Sparse regime of the lasso risk: stability now follows from restricted isometry
+  (`norm_le_of_lasso_objective_le_of_hasRIP`, with Tau Ceti's `rip_of_subgaussian`). Still needed:
+  an operator norm bound for the design, the limit of the fraction of nearly saturated coordinates
+  from state evolution, and the approximate optimality condition along the iteration.
 * Lecture 24, done: TAP and mean field stationarity (`forall_hasDerivAt_spinFreeEnergy_iff`), the
   linear pencil (`Matrix.hasDerivAt_deriv_log_det_fromBlocks`); the Pastur equation is Tau Ceti's.
   Kept: `J` symmetric (otherwise `(J + Jᵀ)/2`), the pencil over `ℝ` (Jacobi's formula holds over any
