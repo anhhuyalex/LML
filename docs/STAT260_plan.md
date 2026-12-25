@@ -27,7 +27,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | 17 | Stieltjes transform, semicircle, Hanson–Wright | covered |
 | 18 | Lindeberg principle, universality of the SK free energy | covered |
 | 18 | universality of the ground state | new: `ExpectedMaxUniversality.lean` |
-| 19 | ISTA and FISTA rates | smooth case and abstract FISTA cited from the pinned Tau Ceti; the composite case awaits the bump (item 4) |
+| 19 | ISTA and FISTA rates | smooth case cited from Tau Ceti; composite rates proved in `ProximalGradient.lean` (item 4) |
 | 20 | belief propagation on trees | covered (`GraphicalModel/PairwiseTree.lean`) |
 | 21 | derivation of AMP from BP | heuristic in the notes |
 | 22 | AMP state evolution, Bolthausen conditioning | covered |
@@ -73,9 +73,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 19. [ ] The proximal form `Lasso.isLassoMinimizer_iff_eq_softThreshold` (quadratic form `M`) and
     Tau Ceti's lasso are two conventions for the same problem; a bridge lemma would let the
     fixed point theorem follow from either (no caller).
-4. [ ] Lecture 19: the pinned Tau Ceti (`main-2026-12-23`) has `TauCeti.fista_rate_of_descent`
-   and `TauCeti.apply_prox_add_le`; `main-2026-12-24` adds `TauCeti.proxGradient_rate` and
-   `ConvexOn.fista_rate`. Cite them after the bump; do not reprove them in LML.
+4. [x] Lecture 19: the composite ISTA and FISTA rates are in
+    `ForMathlib/Analysis/Optimization/ProximalGradient.lean`, from the descent inequality of the
+    proximal gradient step and the pinned `TauCeti.fista_rate_of_descent`. Current Tau Ceti has
+    these rates: replace the file by its theorems when the dependency is updated.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains
    `integral_le_integral_multivariateGaussian_of_sum_nonneg` as the bounded-Hessian case.
 20. [x] Calibration of the lasso threshold. New general lemmas:
@@ -177,8 +178,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     `IMMSEFiniteMoment.lean` is now a local notation; pseudo-Lipschitz continuity and growth are
     `continuous_of_pseudoLipschitz` and `norm_le_of_pseudoLipschitz`, on any seminormed groups, and
     `tendsto_apply_of_pseudoLipschitz` follows from the first.
-48. [ ] Generalize: the pseudo-Lipschitz hypotheses written with `|x - x'|` or for `(A → ℝ) × S`
-    could be stated with the seminormed form of `continuous_of_pseudoLipschitz`.
+48. [x] `abs_average_sub_le_of_pseudoLipschitz` and `tendsto_apply_of_pseudoLipschitz` now take
+    arguments in any seminormed group instead of `A → ℝ`. Kept with `(A → ℝ) × S`: the lemmas
+    which truncate coordinate by coordinate or bound `∑ a, x a ^ 2`
+    (`tendsto_measureReal_average_of_pseudoLipschitz`, `abs_average_sub_le_of_norm_sub_le`).
+    Kept real-valued: the averages are compared with integrals of real test functions.
 49. [x] Shared lemma `MeasureTheory.tendstoWithGrowth_map_of_norm_le` (maps not increasing the
     norm), used by the square-moment limits of `tendsto_csStateEvolution_map` and of
     `IMMSEFiniteMoment.lean`; `tendstoWithGrowth_map` now needs only a.e. measurable maps and a.e.

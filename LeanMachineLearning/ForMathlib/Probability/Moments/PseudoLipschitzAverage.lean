@@ -306,10 +306,10 @@ theorem tendsto_measureReal_average_of_pseudoLipschitz {Ω : ℕ → Type*}
     (integral_sub hVi hWi ▸ hk))
 
 /-- **Pseudo-Lipschitz averages of families close in mean square are close.** -/
-theorem abs_average_sub_le_of_pseudoLipschitz {ι A S : Type*} [Fintype ι] [Fintype A]
-    {ψ : (A → ℝ) × S → ℝ} {L : ℝ≥0}
+theorem abs_average_sub_le_of_pseudoLipschitz {ι E S : Type*} [Fintype ι]
+    [SeminormedAddCommGroup E] {ψ : E × S → ℝ} {L : ℝ≥0}
     (hψ : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ L * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖)
-    {x y : ι → A → ℝ} (s : ι → S) {B δ : ℝ} (hB : 0 ≤ B) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
+    {x y : ι → E} (s : ι → S) {B δ : ℝ} (hB : 0 ≤ B) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
     (hy : (Fintype.card ι : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2 ≤ B)
     (hxy : (Fintype.card ι : ℝ)⁻¹ * ∑ i, ‖x i - y i‖ ^ 2 ≤ δ ^ 2) :
     |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ψ (x i, s i) - (Fintype.card ι : ℝ)⁻¹ * ∑ i, ψ (y i, s i)| ≤
@@ -487,9 +487,10 @@ theorem norm_le_of_pseudoLipschitz {E F : Type*} [SeminormedAddCommGroup E]
   linear_combination h + h2 + h3
 
 /-- A pseudo-Lipschitz function is continuous in its first argument. -/
-theorem tendsto_apply_of_pseudoLipschitz {A S : Type*} [Fintype A] {ψ : (A → ℝ) × S → ℝ} {L : ℝ≥0}
+theorem tendsto_apply_of_pseudoLipschitz {E S : Type*} [SeminormedAddCommGroup E] {ψ : E × S → ℝ}
+    {L : ℝ≥0}
     (hψ : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ L * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖) (s : S)
-    {x : ℕ → A → ℝ} {x₀ : A → ℝ} (hx : Tendsto x atTop (𝓝 x₀)) :
+    {x : ℕ → E} {x₀ : E} (hx : Tendsto x atTop (𝓝 x₀)) :
     Tendsto (fun t => ψ (x t, s)) atTop (𝓝 (ψ (x₀, s))) :=
   ((continuous_of_pseudoLipschitz (ψ := fun x => ψ (x, s)) (L := L)
     fun x x' => hψ x x' s).tendsto x₀).comp hx
