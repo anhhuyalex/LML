@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.ResolventTransform.Density
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Analysis.Complex.Convex
+public import Mathlib.Topology.Algebra.Group.Order
 
 /-!
 # The right edge of a measure is a critical value of the inverse of its Stieltjes transform
@@ -21,7 +22,8 @@ axis. Hence at the true right edge of `ν` the derivative `F' P` vanishes.
 
 ## Main results
 
-* `MeasureTheory.exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero`.
+* `MeasureTheory.exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero`: the right edge.
+* `MeasureTheory.exists_lt_measure_Iio_eq_zero_of_deriv_ne_zero`: the left edge.
 
 ## References
 
@@ -182,5 +184,48 @@ theorem exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero {ν : Measure ℝ} [IsFin
   by_cases hts : s < t
   · exact .inr hts
   · exact .inl ⟨by linarith, by linarith [not_lt.1 hts]⟩
+
+/-- **The left edge of a measure is a critical value**: the mirror image of
+`exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero`. -/
+theorem exists_lt_measure_Iio_eq_zero_of_deriv_ne_zero {ν : Measure ℝ} [IsFiniteMeasure ν]
+    {s P : ℝ} (hs : ν (Iio s) = 0) {F : ℂ → ℂ} (hF : AnalyticAt ℂ F P) (hF' : deriv F P ≠ 0)
+    (hconj : ∀ᶠ z in 𝓝 (P : ℂ), F (conj z) = conj (F z))
+    (hp : Tendsto (fun x => ∫ t, (x - t)⁻¹ ∂ν) (𝓝[<] s) (𝓝 P))
+    (heq : ∀ᶠ x in 𝓝[<] s, F (∫ t, (x - t)⁻¹ ∂ν : ℝ) = x) : ∃ a, s < a ∧ ν (Iio a) = 0 := by
+  -- reflect `ν` and `F` through the origin
+  have hint : ∀ y : ℝ, ∫ t, (y - t)⁻¹ ∂(ν.map Neg.neg) = -∫ t, (-y - t)⁻¹ ∂ν := fun y => by
+    rw [integral_map (by fun_prop)
+      (by fun_prop : Measurable fun t : ℝ => (y - t)⁻¹).aestronglyMeasurable, ← integral_neg]
+    refine integral_congr_ae (.of_forall fun t => ?_)
+    change (y - -t)⁻¹ = -(-y - t)⁻¹
+    rw [← inv_neg, neg_sub, sub_neg_eq_add, sub_neg_eq_add, add_comm]
+  have hP : -((-P : ℝ) : ℂ) = (P : ℂ) := by push_cast; ring
+  have hG : HasDerivAt (fun w => -F (-w)) (deriv F P) ((-P : ℝ) : ℂ) := by
+    have h1 : HasDerivAt F (deriv F P) (-((-P : ℝ) : ℂ)) := by
+      rw [hP]; exact hF.differentiableAt.hasDerivAt
+    exact ((h1.comp _ (hasDerivAt_neg _)).neg).congr_deriv (by ring)
+  have hGan : AnalyticAt ℂ (fun w => -F (-w)) ((-P : ℝ) : ℂ) := by
+    have h1 : AnalyticAt ℂ F (-((-P : ℝ) : ℂ)) := by rw [hP]; exact hF
+    exact (h1.comp analyticAt_id.neg).neg
+  have hsm : (ν.map Neg.neg) (Ioi (-s)) = 0 := by
+    rw [Measure.map_apply measurable_neg measurableSet_Ioi]
+    exact measure_mono_null (fun t (ht : -s < -t) => neg_lt_neg_iff.1 ht) hs
+  have hneg : Tendsto (fun z : ℂ => -z) (𝓝 ((-P : ℝ) : ℂ)) (𝓝 (P : ℂ)) :=
+    hP ▸ continuous_neg.tendsto _
+  obtain ⟨a, ha, hνa⟩ := exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero
+    (ν := ν.map Neg.neg) (s := -s) (P := -P) hsm hGan (by rwa [hG.deriv])
+    (by
+      filter_upwards [hneg.eventually hconj] with z hz
+      rw [show -conj z = conj (-z) by rw [map_neg], hz, map_neg])
+    (by simpa only [hint, Function.comp_def] using (hp.comp (tendsto_neg_nhdsGT_neg (a := s))).neg)
+    (by
+      filter_upwards [(tendsto_neg_nhdsGT_neg (a := s)).eventually heq] with y hy
+      rw [hint, show -((-∫ t, (-y - t)⁻¹ ∂ν : ℝ) : ℂ) = (∫ t, (-y - t)⁻¹ ∂ν : ℝ) by
+        push_cast; ring, hy]
+      push_cast
+      ring)
+  refine ⟨-a, by linarith, ?_⟩
+  rw [Measure.map_apply measurable_neg measurableSet_Ioi] at hνa
+  exact measure_mono_null (fun t (ht : t < -a) => show a < -t by linarith) hνa
 
 end MeasureTheory

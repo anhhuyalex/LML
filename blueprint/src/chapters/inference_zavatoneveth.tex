@@ -599,12 +599,14 @@ positive because $A=0$ does not solve the limit equation.
 
 \begin{lemma}[A spectral edge is a critical value]
 \label{lem:zv:edgeCritical}
-\lean{MeasureTheory.exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero}
+\lean{MeasureTheory.exists_lt_measure_Ioi_eq_zero_of_deriv_ne_zero,
+  MeasureTheory.exists_lt_measure_Iio_eq_zero_of_deriv_ne_zero}
 \leanok
 \litsource{no source states this form; compare Silverstein and Choi (1995), Theorem 4.1}
 Let $\nu$ be a finite measure on $\mathbb R$ with $\nu((s,\infty))=0$ and $p(x)=\int(x-t)^{-1}d\nu(t)$
 for $x>s$. Suppose $F(p(x))=x$ for $x$ near $s$, with $F$ analytic and commuting with complex
 conjugation, and $p(x)\to P$ as $x\to s^+$. If $F'(P)\ne0$, then $\nu((a,\infty))=0$ for some $a<s$.
+The mirror statement holds at the left edge.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -706,8 +708,8 @@ for all $\ell$.
 As $x\to0^-$ the limit equation gives $\int t/(x-t)\,d\rho\to-1$, so $\rho(\{0\})=0$ and $0$ lies in a
 gap. Suppose the left edge $s$ is below $g(B_0)$. The function $p(x)=\int t/(x-t)\,d\rho$ equals $-1$
 at $0$, solves $g(-p(x))=x$ on $[0,s)$, so stays above $-B_0$, and tends to some $Q$ with $g(-Q)=s$.
-There $g$ has a nonzero derivative, and Lemma~\ref{lem:zv:edgeCritical}, applied to the reflection
-of $t\,d\rho(t)$, contradicts that $s$ is the edge.
+There $g$ has a nonzero derivative, and Lemma~\ref{lem:zv:edgeCritical}, at the left edge of
+$t\,d\rho(t)$, contradicts that $s$ is the edge.
 \end{proof}
 
 \begin{theorem}[Upper bound for the lower edge, (3.52)]

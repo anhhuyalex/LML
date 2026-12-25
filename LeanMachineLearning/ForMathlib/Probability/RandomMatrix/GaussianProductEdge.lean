@@ -397,6 +397,15 @@ private lemma exists_tendsto_productEdge {ρ : Measure ℝ} [IsProbabilityMeasur
   filter_upwards [self_mem_nhdsWithin] with x hx
   exact (hsol x hx).2
 
+/-- The transform of `t ρ(dt)` is `x ↦ ∫ t / (x - t) ∂ρ`. -/
+lemma integral_inv_sub_withDensity_ofReal {ρ : Measure ℝ} (h0 : ∀ᵐ t ∂ρ, 0 ≤ t) (x : ℝ) :
+    ∫ t, (x - t)⁻¹ ∂(ρ.withDensity fun t => ENNReal.ofReal t) = ∫ t, t / (x - t) ∂ρ := by
+  rw [integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+    (.of_forall fun _ => ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae ?_
+  filter_upwards [h0] with t ht
+  rw [ENNReal.toReal_ofReal ht, smul_eq_mul, div_eq_mul_inv]
+
 /-- The mass of `ρ` cannot reach beyond a value `f A₀` of the edge function. -/
 private lemma exists_lt_measure_Ioi_eq_zero_of_productEdge_lt {ρ : Measure ℝ}
     [IsProbabilityMeasure ρ] (h0 : ∀ᵐ t ∂ρ, 0 ≤ t) (L : ℕ) {c : ℕ → ℝ}
@@ -423,12 +432,8 @@ private lemma exists_lt_measure_Ioi_eq_zero_of_productEdge_lt {ρ : Measure ℝ}
     · exact hlt.ne hfP
   -- the measure `t ρ(dt)`, whose transform is `∫ t / (x - t) ∂ρ`
   set ν := ρ.withDensity fun t => ENNReal.ofReal t with hν
-  have hνt : ∀ x : ℝ, ∫ t, (x - t)⁻¹ ∂ν = ∫ t, t / (x - t) ∂ρ := fun x => by
-    rw [hν, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (.of_forall fun _ => ENNReal.ofReal_lt_top)]
-    refine integral_congr_ae ?_
-    filter_upwards [h0] with t ht
-    rw [ENNReal.toReal_ofReal ht, smul_eq_mul, div_eq_mul_inv]
+  have hνt : ∀ x : ℝ, ∫ t, (x - t)⁻¹ ∂ν = ∫ t, t / (x - t) ∂ρ :=
+    integral_inv_sub_withDensity_ofReal h0
   have : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal
     (Integrable.of_bound (C := s) (by fun_prop) (by
       filter_upwards [hsupp] with t ht
