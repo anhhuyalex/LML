@@ -23,6 +23,7 @@ The integral is the Mellin--Barnes integral that defines the Meijer function `G^
 ## Main results
 
 * `NeuralNetwork.DeepLinear.map_eval_linear_eq_withDensity_mellinBarnes`: thesis (2.14).
+* `NeuralNetwork.DeepLinear.charFun_eval_linear_eq_mellinBarnes`: thesis (2.13).
 
 ## References
 
@@ -163,6 +164,26 @@ private lemma radialDensity_layerVariance_eq {L m : ℕ} (w : Fin L → ℕ) (hw
   push_cast
   ring
 
+/-- The powers of `2` and of `κ` collected into the rescaling of (2.13). -/
+private lemma two_cpow_mul_layer_eq {κ : ℝ} (hκ : 0 < κ) (L : ℕ) (s : ℂ) :
+    (2 : ℂ) ^ s * ((κ : ℂ) ^ (-s) * ((2 : ℂ) ^ (-s)) ^ L)
+      = ((((2 : ℝ) ^ L / 2 * κ)⁻¹ : ℝ) : ℂ) ^ s := by
+  have h : ((2 : ℝ) ^ L / 2 * κ)⁻¹ = 2 * κ⁻¹ * ((2 : ℝ)⁻¹) ^ L := by
+    rw [inv_pow]
+    field_simp
+  have harg : ∀ r : ℝ, 0 ≤ r → (r : ℂ).arg ≠ π := fun r hr => by
+    rw [arg_ofReal_of_nonneg hr]
+    exact Real.pi_ne_zero.symm
+  have hpow : ((((2 : ℝ)⁻¹) ^ L : ℝ) : ℂ) ^ s = (((2 : ℂ) ^ (-s))) ^ L := by
+    have := TauCeti.ofReal_prod_cpow (Finset.range L) (f := fun _ => (2 : ℝ)⁻¹)
+      (fun _ _ => by positivity) s
+    simp only [Finset.prod_const, Finset.card_range] at this
+    rw [this, ofReal_inv, ofReal_ofNat, inv_cpow _ _ (by
+      simpa using harg 2 two_pos.le), ← cpow_neg]
+  rw [h, ofReal_mul, ofReal_mul_cpow (by positivity), ofReal_mul, ofReal_mul_cpow two_pos.le,
+    hpow, ofReal_inv, inv_cpow _ _ (harg κ hκ.le), ← cpow_neg, ofReal_ofNat]
+  ring
+
 /-- **The Meijer `G`-function density of the deep linear prior**, Zavatone-Veth (2.14). -/
 theorem map_eval_linear_eq_withDensity_mellinBarnes {dIn dOut : ℕ} (S : MLPShape dIn dOut)
     (Cw : ℝ≥0) (x : Fin dIn → ℝ) (hOut : 0 < dOut) {σ : ℝ} (hσ : 0 < σ)
@@ -215,5 +236,62 @@ theorem map_eval_linear_eq_withDensity_mellinBarnes {dIn dOut : ℕ} (S : MLPSha
   · rw [← key, ofReal_re]
   · exact integrable_scaleMixtureKernel hVm hVpos (by positivity) hy
   · exact hVpos.mono fun h hh => by positivity
+
+/-- **The Meijer `G`-function characteristic function of the deep linear prior**, Zavatone-Veth
+(2.13). -/
+theorem charFun_eval_linear_eq_mellinBarnes {dIn dOut : ℕ} (S : MLPShape dIn dOut)
+    (Cw : ℝ≥0) (x : Fin dIn → ℝ) {σ : ℝ} (hσ : 0 < σ)
+    (hw : ∀ n ∈ S.hiddenWidths, 0 < n ∧ σ < n / 2)
+    (hx : 0 < (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2))
+    {t : EuclideanSpace ℝ (Fin dOut)} (ht : t ≠ 0) :
+    let κ := (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2)
+      / ∏ ℓ, (S.hiddenWidths.get ℓ : ℝ)
+    let B := (2 : ℝ) ^ S.hiddenWidths.length / 2 * κ
+    charFun (((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0, Cw⟩)).map
+        fun θ => S.eval id θ x).map (WithLp.toLp 2)) t
+      = (∏ ℓ, Gamma ((S.hiddenWidths.get ℓ : ℂ) / 2))⁻¹
+        * mellinInv σ (fun s => Gamma s * ∏ ℓ, Gamma ((S.hiddenWidths.get ℓ : ℂ) / 2 - s))
+          (B * ‖t‖ ^ 2) := by
+  intro κ B
+  have hwpos : ∀ ℓ, 0 < S.hiddenWidths.get ℓ := fun ℓ => (hw _ (List.get_mem _ ℓ)).1
+  have hκ : 0 < κ := div_pos hx (Finset.prod_pos fun ℓ _ => by exact_mod_cast hwpos ℓ)
+  have hz : ∀ ℓ, -((S.hiddenWidths.get ℓ : ℝ) / 2) < -σ := fun ℓ =>
+    neg_lt_neg (hw _ (List.get_mem _ ℓ)).2
+  have hu : 0 < ‖t‖ ^ 2 := by positivity
+  have hchar : charFun (((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0, Cw⟩)).map
+        fun θ => S.eval id θ x).map (WithLp.toLp 2)) t
+      = ((∫ h, Real.exp (-(‖t‖ ^ 2 * (κ * ∏ ℓ, ∑ i, h ℓ i ^ 2)) / 2)
+          ∂(Measure.pi fun ℓ : Fin S.hiddenWidths.length => γ[Fin (S.hiddenWidths.get ℓ)])
+          : ℝ) : ℂ) := by
+    rw [charFun_map_eval_gaussianInit_eq_integral S Cw posHomogeneous_id x t,
+      ← integral_complex_ofReal]
+    refine integral_congr_ae (.of_forall fun h => ?_)
+    dsimp only
+    congr 3
+    simp only [κ, id, Fintype.expect_eq_sum_div_card (ι := Fin (S.hiddenWidths.get _)),
+      Fintype.card_fin, Finset.prod_div_distrib]
+    ring
+  rw [hchar, integral_exp_neg_mul_eq_mellinInv (by fun_prop) (ae_layerVariance_pos _ hwpos hκ)
+    hσ (integrable_rpow_layerVariance _ hwpos hκ.le hz) hu]
+  have hB : 0 < B := by positivity
+  have key := mellinInv_const_mul_cpow σ (∏ ℓ, Gamma ((S.hiddenWidths.get ℓ : ℂ) / 2))⁻¹
+    (B := B⁻¹) (inv_pos.2 hB) hu
+    (fun s => Gamma s * ∏ ℓ, Gamma ((S.hiddenWidths.get ℓ : ℂ) / 2 - s))
+  rw [show ‖t‖ ^ 2 / B⁻¹ = B * ‖t‖ ^ 2 by rw [div_inv_eq_mul, mul_comm]] at key
+  rw [← key]
+  unfold mellinInv
+  congr 1
+  refine integral_congr_ae (.of_forall fun y => ?_)
+  set s : ℂ := σ + y * I with hs
+  have hre : (-s).re = -σ := by simp [hs]
+  dsimp only
+  rw [integral_cpow_layerVariance _ hwpos hκ.le (z := -s) (fun ℓ => by rw [hre]; exact hz ℓ)]
+  have hpow : (2 : ℂ) ^ s * ((κ : ℂ) ^ (-s) * ((2 : ℂ) ^ (-s)) ^ S.hiddenWidths.length)
+      = (((B⁻¹ : ℝ)) : ℂ) ^ s :=
+    two_cpow_mul_layer_eq hκ S.hiddenWidths.length s
+  simp only [← sub_eq_add_neg, Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  rw [← hs, ← hpow]
+  ring
 
 end NeuralNetwork.DeepLinear
