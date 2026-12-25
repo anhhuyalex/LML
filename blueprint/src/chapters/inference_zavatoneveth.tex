@@ -981,6 +981,45 @@ The signal is $\Delta_0=a\,\mathbb E[Zg(Z)]$, which equals $a\,\mathbb Eg'(Z)$ w
 Lipschitz; no differentiability is used, so the sign activation is included. The internal field is
 centred by $\mathbb Eg$, which is the thesis' choice of threshold $\vartheta=\eta_0$.
 
+\begin{theorem}[Joint width--load limits of the Hebbian committee need not exist]
+\label{thm:zv:hebbianJointLimit}
+\lean{ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul,
+  ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul_add_one,
+  ProbabilityTheory.not_exists_tendsto_hebbianCommittee_signal}
+\leanok
+Take $K=N=P$ (one input per branch, load $1$), $v_j=1$, the label $y=1$ and the Heaviside
+activation $g=1_{[0,\infty)}$. The preactivation of a branch is $(S_{P-1}+1)/\sqrt P$, where
+$S_n$ is a sum of $n$ independent signs, and the mean internal field minus its crosstalk-only value
+$m_0$ is $\sqrt P\,\bigl(\mathbb P(S_{P-1}\ge-1)-\tfrac12\bigr)$. It tends to
+$1/\sqrt{2\pi}$ along odd $P$ and to $\sqrt{2/\pi}$ along even $P$, so it has no limit. This
+theorem is not in the thesis.
+\end{theorem}
+\begin{proof}
+\leanok
+By symmetry of the signs, $\mathbb P(S_{2m}\ge-1)=\tfrac12+\binom{2m}{m}/(2\cdot4^m)$ and
+$\mathbb P(S_{2m+1}\ge-1)=\tfrac12+\binom{2m+2}{m+1}/4^{m+1}$. The de Moivre--Laplace theorem
+gives $\sqrt{\pi n}\,\binom{2n}{n}/4^n\to1$.
+\end{proof}
+
+\begin{remark}[Error in Zavatone-Veth, Section 7.3: the limits do not all coincide]
+\label{rem:zv:errorJointLimits}
+The thesis says that all limits with $N,P\to\infty$, $N/P=\alpha$ fixed and $K=\mathcal O(N)$
+coincide, for any activation $g\in L^2(\gamma)$ with a Hermite expansion.
+Theorem~\ref{thm:zv:hebbianJointLimit} contradicts this for $K=N$: convergence in distribution of
+each crosstalk does not control the shift $\sqrt K\,(\mathbb Eg-g_0)$ of order one, which depends
+on how the lattice of values of a finite sign sum meets the jumps of $g$. The equation (7.23)
+holds for exactly Gaussian crosstalks, and the odd-$P$ value agrees with it.
+
+\emph{Severity: moderate.} The sequential limit of Theorem~\ref{thm:zv:hebbianWidth}, and hence
+(7.9), is unaffected, but the extension to joint limits fails for discontinuous activations. For
+$\operatorname{sign}$ with $\operatorname{sign}0=0$ the two parities agree, so the failure depends on
+the value of $g$ on the lattice.
+
+\emph{Possible fixes (not proved here):} assume $g$ smooth with bounded derivatives and compare
+each branch with its Gaussian limit by Lindeberg's replacement method; or require the number of
+inputs per branch $N/K$ to grow fast enough relative to $K$.
+\end{remark}
+
 \section{Finite width corrections to the posterior (Chapter 8)}
 
 \begin{lemma}[First order expansion of a tilted mean]

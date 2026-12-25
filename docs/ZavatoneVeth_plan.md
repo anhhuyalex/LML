@@ -850,3 +850,25 @@ criteria), which supply the hypothesis `e^(-tA) → 0` of `tendsto_covariance_la
 convergence for every positive semidefinite `D`, which is false (blueprint
 `rem:zv:errorSemidefiniteD`). To do (no caller): the converse (stability forces observability).
 
+
+## Duplicate and generalization pass after the samplers and circuit (to do)
+
+Octo and grep found no duplicate of `integral_exp_mul_fderiv_add_eq_zero` (the integration by parts
+results in `Gaussian/IntegrationByParts` and `Gibbs/` are for specific densities).
+
+* To do: a `LocallyLipschitzOn.prodMk` lemma would shorten the composition arguments in
+  `CompleteRecipe` and `PoissonCompressedSensing` (Mathlib `LocallyLipschitzOn.mul` is for normed
+  groups, Tau Ceti `LocallyLipschitzOn.comp` alone is not enough).
+* To do (no second caller): the term bound `0 ≤ u - a - a log (u / a)`, strict for `u ≠ a`, in
+  `PrimalDualCircuit.lyapunov_pos_of_ne` is `a * klFun (u / a)`; state it next to
+  `Real.mul_log_sub_mul_le` if reused.
+* To do (no caller): the circuit with any convex gradient field in place of `-b`; the sampler results
+  with state dependent `D`, `S` (already allowed by the recipe theorem).
+* To do (no caller): the converse of `Matrix.tendsto_exp_smul_neg_of_isObservable`.
+
+## Section 7.3: joint limits (done)
+
+`Optimization/StorageCapacity/HebbianCommitteeJointLimit.lean` disproves "all limits with `K = O(N)`
+coincide" (blueprint rem:zv:errorJointLimits). The central binomial asymptotic comes from Tau Ceti's
+de Moivre–Laplace theorem. Kept concrete: `K = N = P`, Heaviside `g`, label `1` (a counterexample).
+Open: the positive joint limit for smooth `g` (Lindeberg), and `N / K → 0` slower regimes.
