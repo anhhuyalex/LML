@@ -32,6 +32,8 @@ thesis (Harvard, 2024), (12.25), at every depth; the thesis derives it with the 
 * `LinearRegression.DoubleDescent.ae_mulVec_eq_of_isMinOn_deep`: the least squares predictor of the
   deep network is that of the features `X A`.
 * `LinearRegression.DoubleDescent.tendsto_measure_deepFeatureRisk_deviation`: the risk limit.
+* `LinearRegression.DoubleDescent.risk_structured_eq`: with more samples than dimensions, the risk
+  for structured data covariance and arbitrary full rank features is `σ² tr (Zᵀ Z)⁻¹`.
 -/
 
 public section
@@ -392,5 +394,64 @@ theorem tendsto_measure_deepFeatureRisk_deviation {n : ℕ → ℕ → ℕ} {l m
     measurableSet_le measurable_const
       (continuous_id.sub continuous_const).abs.measurable
   exact (measure_deepFeatureRisk_eq (n k) (l k) hk hkm σ_sq (θ k) hs).symm
+
+/-! ### Structured covariances with more samples than dimensions
+
+Here the features `S` are any matrix of full row rank and the data are `X = Z R`, so the data
+covariance is `Rᵀ R`. No Gaussian assumption is needed for the identities. -/
+
+/-- **With more samples than dimensions the features do not matter**, and whitening reduces to
+isotropic least squares: for `X = Z R` and `S` of full row rank, every least squares solution `β`
+on the features `X S` satisfies `R S β = (Zᵀ Z)⁻¹ Zᵀ y`. -/
+theorem mulVec_eq_of_isMinOn_leastSquaresLoss_structured {m n₀ n : Type*} [Fintype m] [Fintype n₀]
+    [Fintype n] [DecidableEq n₀] (Z : Matrix m n₀ ℝ) (R : Matrix n₀ n₀ ℝ) (S : Matrix n₀ n ℝ)
+    (hZ : IsUnit (Zᵀ * Z).det) (hR : IsUnit R.det) (hS : IsUnit (S * Sᵀ).det)
+    (y : EuclideanSpace ℝ m) {β : EuclideanSpace ℝ n}
+    (hβ : IsMinOn (LinearRegression.leastSquaresLoss (Z * R * S) y) Set.univ β) :
+    R *ᵥ (S *ᵥ β.ofLp) = ((Zᵀ * Z)⁻¹ * Zᵀ) *ᵥ y.ofLp := by
+  have hX : IsUnit ((Z * R * (1 : Matrix n₀ n₀ ℝ))ᵀ * (Z * R * (1 : Matrix n₀ n₀ ℝ))).det := by
+    simp only [Matrix.mul_one, transpose_mul, Matrix.mul_assoc]
+    simp only [← Matrix.mul_assoc Zᵀ, det_mul, det_transpose]
+    exact hR.mul (hZ.mul hR)
+  have h := mulVec_eq_of_isMinOn_leastSquaresLoss_mul (Z * R) (1 : Matrix n₀ n₀ ℝ) S hS hX y
+    (by rwa [Matrix.one_mul])
+  have he := operator_eq_orthonormal_frame Z (1 : Matrix n₀ n₀ ℝ) R hR
+  simp only [Matrix.one_mul, Matrix.mul_one] at h he
+  rw [h, mulVec_mulVec, he]
+
+/-- With the identity as features, the risk is pure variance. -/
+theorem conditionalRisk_one {m n₀ : ℕ} (σ_sq : ℝ) (θ : Fin n₀ → ℝ)
+    (Z : Matrix (Fin m) (Fin n₀) ℝ) (hm : n₀ ≤ m) (hZ : IsUnit (Zᵀ * Z).det) :
+    conditionalRisk σ_sq θ Z (1 : Matrix (Fin n₀) (Fin n₀) ℝ) = σ_sq * ((Zᵀ * Z)⁻¹).trace := by
+  have hb : (Zᵀ * Z)⁻¹ * Zᵀ * Z - 1 = 0 := by
+    rw [Matrix.mul_assoc, nonsing_inv_mul _ hZ, sub_self]
+  rw [conditionalRisk_of_feature σ_sq θ Z (1 : Matrix (Fin n₀) (Fin n₀) ℝ) (le_min hm le_rfl)]
+  simp only [Matrix.mul_one, Matrix.one_mul, transpose_one, hb, zero_mulVec, dotProduct_zero,
+    zero_add]
+
+/-- **The risk with structured covariances**, third case of (12.23) of J. Zavatone-Veth, PhD thesis
+(2024), at finite size: with data `X = Z R`, features of full row rank and centered noise of
+covariance `σ² I`, the prediction error `E ‖R (S β - θ)‖²` is `σ² tr (Zᵀ Z)⁻¹`, whatever `θ`, `R`
+and `S` are. Its limit for Gaussian `Z` is `tendsto_measure_trace_inv_gram_deviation`. -/
+theorem risk_structured_eq {m n₀ n : ℕ} (σ_sq : ℝ) (θ : Fin n₀ → ℝ)
+    (Z : Matrix (Fin m) (Fin n₀) ℝ) (R : Matrix (Fin n₀) (Fin n₀) ℝ) (S : Matrix (Fin n₀) (Fin n) ℝ)
+    (hm : n₀ ≤ m) (hZ : IsUnit (Zᵀ * Z).det) (hR : IsUnit R.det) (hS : IsUnit (S * Sᵀ).det)
+    (P : Measure (Fin m → ℝ)) [IsProbabilityMeasure P]
+    (hε : ∀ i, MemLp (fun ε : Fin m → ℝ => ε i) 2 P) (h_mean : ∀ i, ∫ ε, ε i ∂P = 0)
+    (h_cov : ∀ i j, ∫ ε, ε i * ε j ∂P = if i = j then σ_sq else 0)
+    (β : (Fin m → ℝ) → EuclideanSpace ℝ (Fin n))
+    (hβ : ∀ ε, IsMinOn (LinearRegression.leastSquaresLoss (Z * R * S)
+      (WithLp.toLp 2 ((Z * R) *ᵥ θ + ε))) Set.univ (β ε)) :
+    LinearRegression.risk 1 P (fun ε => WithLp.toLp 2 (R *ᵥ (S *ᵥ (β ε).ofLp)))
+      (WithLp.toLp 2 (R *ᵥ θ)) = σ_sq * ((Zᵀ * Z)⁻¹).trace := by
+  rw [risk_eq_conditionalRisk σ_sq (WithLp.toLp 2 (R *ᵥ θ)) Z (1 : Matrix (Fin n₀) (Fin n₀) ℝ) P
+    hε h_mean h_cov]
+  · exact conditionalRisk_one σ_sq _ Z hm hZ
+  intro ε
+  have hM : minNormOperator Z (1 : Matrix (Fin n₀) (Fin n₀) ℝ) = (Zᵀ * Z)⁻¹ * Zᵀ := by
+    rw [minNormOperator_of_feature (le_min hm le_rfl)]
+    simp only [Matrix.mul_one, Matrix.one_mul]
+  simp only [mulVec_eq_of_isMinOn_leastSquaresLoss_structured Z R S hZ hR hS _ (hβ ε), hM,
+    mulVec_mulVec]
 
 end LinearRegression.DoubleDescent

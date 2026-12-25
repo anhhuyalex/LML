@@ -1775,6 +1775,34 @@ Lemma~\ref{lem:zv:productColumnSpace} the risk has the law of the depth-one risk
 $n_0\times n_{\min}$ feature matrix. Apply Theorem~\ref{thm:zv:unstructuredCurves}.
 \end{proof}
 
+\begin{theorem}[Structured covariances, more samples than dimensions; third case of (12.23)]
+\label{thm:zv:structuredOLS}
+\lean{LinearRegression.DoubleDescent.mulVec_eq_of_isMinOn_leastSquaresLoss_structured,
+  LinearRegression.DoubleDescent.conditionalRisk_one,
+  LinearRegression.DoubleDescent.risk_structured_eq}
+\leanok
+\uses{thm:dd:regimeRisks, thm:zv:deepUnstructured}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, third case, derived there with
+the replica method. The exact finite-size identity used here is the classical reduction of least
+squares to whitened data.}
+Let the data be $X=ZR$ with $Z\in\mathbb R^{p\times n_0}$, $p\ge n_0$, $Z^\top Z$ and $R$ invertible,
+so the data covariance is $R^\top R$, and let $S$ be any feature matrix of full row rank, from any
+depth and any weight covariances. Every least squares solution $\beta$ on $XS$ satisfies
+$RS\beta=(Z^\top Z)^{-1}Z^\top y$, and for centred noise of covariance $\eta^2I$,
+\[
+ \mathbb E\,\|R(S\beta-\theta)\|^2=\eta^2\operatorname{tr}(Z^\top Z)^{-1}.
+\]
+For Gaussian $Z$ with $n_0/p\to\alpha_0<1$ this converges in probability to
+$\eta^2\alpha_0/(1-\alpha_0)$ (Theorem~\ref{thm:dd:regimeRisks} and the inverse Gram trace limit),
+independently of $\theta$, $R$ and $S$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:deepUnstructured}
+$S$ is surjective, so $\gamma=S\beta$ solves least squares on $X$; then $R\gamma$ solves least squares
+on $Z$ with teacher $R\theta$, which is unbiased with variance $\eta^2\operatorname{tr}(Z^\top Z)^{-1}$.
+\end{proof}
+
 \begin{remark}[What is left of (12.25)]
 The first case, $\alpha_0,\alpha_{\min}>1$, is proved here only at depth one. At depth $L\ge2$ the
 estimator is the minimum norm solution through several wide layers, whose dependence on the layers

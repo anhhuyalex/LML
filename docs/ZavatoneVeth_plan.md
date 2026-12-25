@@ -219,8 +219,9 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
 **Open:**
 * (12.25) at `L = 1` is rigorous from the double descent theorems (blueprint
   `thm:zv:unstructuredCurves`). At every depth the cases `α_min < 1` are rigorous
-  (`DoubleDescent/DeepFeatures.lean`, `thm:zv:deepUnstructured`). The case `α0, α_min > 1` at `L ≥ 2`
-  and structured covariances are open.
+  (`DoubleDescent/DeepFeatures.lean`, `thm:zv:deepUnstructured`). The third case of (12.23) holds for any
+  structured covariances (`risk_structured_eq`). The case `α0, α_min > 1` at `L ≥ 2`, and the first two
+  cases with structured covariances, are open.
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
   `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
   probability for products of Wishart matrices (see the Chapter 3 section above).
