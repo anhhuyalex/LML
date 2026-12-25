@@ -14066,3 +14066,4 @@ TauCeti.apply_iterate_sub_le_of_descent
 TauCeti.ClosedProperConvex.mul_prox_gradientStep_sub_le
 TauCeti.ClosedProperConvex.ista_convex_rate
 TauCeti.ClosedProperConvex.fista_convex_rate
+Complex.exists_forall_existsUnique_randomFeatures_fixedPoint

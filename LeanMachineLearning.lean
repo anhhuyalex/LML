@@ -118,6 +118,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEn
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.RandomFeatureFixedPoint
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SemicircleResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SteepestDescent
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedAbove
