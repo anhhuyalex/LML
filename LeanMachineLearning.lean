@@ -866,6 +866,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianBilinearVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianConvexConcentration
