@@ -864,10 +864,9 @@ theorem tendsto_measureReal_csAmp_joint_of_approximation (hα : 0 < α)
   have hk0' : (0 : ℝ) < Fintype.card (κ N) := lt_of_lt_of_le (by positivity) h2
   obtain ⟨-, hAt, -⟩ := csAmp_bounds h0 h1 hc.le hR hW hwb hxb
   refine (show |_ - _| < ε from ?_).not_ge hp
+  have hb := fun b => hbound b (ι N) (κ N) _ _ _ h0 h1 hW hwb hxb
   have hav := abs_average_csAmp_joint_sub_le hψL k hn0 ha.le hq.le hW0 hδ.le hδ1 hsmall
-    (inv_card_le_of_half_mul_card_le hα hn0 h2) hk0' hAt (fun b => (hbound b (ι N) (κ N) _ _
-      _ h0 h1 hW hwb hxb).1)
-    (fun b => (hbound b (ι N) (κ N) _ _ _ h0 h1 hW hwb hxb).2)
+    (inv_card_le_of_half_mul_card_le hα hn0 h2) hk0' hAt (fun b => (hb b).1) (fun b => (hb b).2)
     (fun b => (hdist b).1) (fun b => (hdist b).2) p.1.2
   refine (abs_sub_le _ _ _).trans_lt (lt_of_lt_of_le (add_lt_add_of_le_of_lt (hav.trans hkδ)
     ((abs_sub_le _ (∫ q, ψ (fun a => q.1 + q.2 a, q.1) ∂μx.prod (multivariateGaussian 0
