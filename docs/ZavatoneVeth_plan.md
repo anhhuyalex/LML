@@ -101,7 +101,9 @@ series (`SpecificLimits/PowerSeriesLeftDerivative`) and Stein's identity for loc
 functions (`IntegrationByParts/LocallyLipschitz`).
 
 **Open:**
-* The Sobolev characterisation for discontinuous `f`, and divergence for `sign`.
+* The Sobolev characterisation for discontinuous `f`. Done: divergence for `sign`
+  (`tendsto_ofReal_gaussianKernel_leftDerivative_sign`, `SignCorrelation`). To do (no caller): a
+  general `f` with a jump, where the same `(1 - q)^(-1/2)` rate should hold.
 * Appendix C.6: the `sign` and `erf` kernels and `E erf'(Z)²` are done
   (`Gaussian/SignCorrelation`); the ReLU kernel is `NTK.expected_relu_mul_relu_bivariate`. The
   constants of the quadratic, hyperbolic tangent, Swish and Mish activations (numerical) are not.
@@ -185,7 +187,9 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   (`Integral/CompleteRecipe`, over Tau Ceti's weighted divergence theorem). As printed, (14.12) has
   the wrong sign on the correction `Φ` for state dependent matrices.
 * Done: Chapter 15 concavity of the log-posterior for Gamma shapes `≥ 1`
-  (`PoissonCompressedSensing`, `Analysis/Convex/LogAffine`, `ConcaveOn.isMaxOn_of_hasFDerivAt_zero`);
+  (`PoissonCompressedSensing`, `Analysis/Convex/LogAffine`);
+  critical points are maxima by Tau Ceti's
+  `ConvexOn.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg`;
   shapes below one give an unbounded density (blueprint remark). Monotonicity of the preconditioned
   flow is `ConvexOpt.hasDerivAt_comp_of_neg_gradient` for `g ↦ f (Γ g)`. Open: convergence of the
   trajectory to the maximum, and the sampler's invariance (nonlinear drift).
@@ -625,3 +629,17 @@ in the blueprint without separate declarations. (D.249)-(D.253) were already for
   commute with `exp`). The NN comparisons of F.6 are for two layers, as in the thesis.
 * To do (no caller yet): the large load limits for `effectiveRegularization` as the sample number
   tends to `0`; a remainder rate under a finite third moment.
+
+## Duplicate pass after Lemma 12.2.1, (14.13), Chapter 15 and `sign` (done, with to-dos)
+
+* Removed: a critical-point lemma for concave functions (Tau Ceti's variational inequality gives
+  it); a hand proof of the correlated Gaussian pair (`hasGaussianLaw_prodMk_mul_add_sqrt_mul`).
+* Kept: `concaveOn_sum_mul_log_affineMap_add` (Tau Ceti's `LogConcave` is closed under products
+  only; no weighted powers), the composed `Measurable.matrix_*` forms (upstream has the pair map).
+* Declined: deriving the mean of `integral_normalizedGram_layer` from
+  `integral_normalizedGram_preactivation` (two lines from the Wishart moments already used);
+  `TauCeti.powerMean_le_powerMean` for `sum_mul_pow_four_le` (needs normalized weights). The split
+  of `integral_succ_sub_pow_four_le` is done.
+* To do (no caller): `hasLaw_langevin` for a general initial law and as a Markov kernel, which would
+  contain Tau Ceti's `invariant_ouKernel`; `map_randomFeatureRidgeError_eq` for rotation invariant
+  (not only Gaussian) layers.
