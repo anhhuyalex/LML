@@ -244,8 +244,8 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   `A = C = 1`; a transition kernel for general `A` would subsume both (no caller yet).
 * Infinitesimal invariance under the "complete recipe" (14.12) is done
   (`Integral/CompleteRecipe`, locally Lipschitz potentials on open sets). As printed, (14.12) has
-  the wrong sign on the correction `Φ` for state dependent matrices. Open: existence of the
-  diffusion and invariance under its semigroup.
+  the wrong sign on the correction `Φ` for state dependent matrices. Open: invariance under the
+  semigroup (existence: see below for constant matrices).
 * Done: Chapter 15 concavity of the log-posterior for Gamma shapes `≥ 1`
   (`PoissonCompressedSensing`, `Analysis/Convex/LogAffine`);
   critical points are maxima by Tau Ceti's
@@ -257,6 +257,13 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   differentiability along the trajectory and the gradient inequality against `z`). Existence of the
   solution is done for shapes `> 1` (section "Chapter 15: global existence"). The sampler's infinitesimal
   invariance is done (section "Invariance of the samplers").
+
+* Done: pathwise existence, uniqueness, stability and measurability for any Lipschitz drift with a
+  continuous forcing in a Banach space (`Analysis/ODE/AdditiveForcing.lean`): (14.11), and (14.12)
+  with constant matrices, when `grad U` is Lipschitz. Still open: drifts that are not globally
+  Lipschitz (Poisson likelihood with a Gamma prior, spike and slab) and state dependent noise; the
+  law of the solution (invariance under the semigroup, needs the Fokker-Planck equation).
+  To do: derive the existence part of the linear sampler from it where that shortens `LinearLangevin`.
 
 **Appendix I.3 (MAP circuit stability), done:** linear stability of the `(q, p)` circuit for all time
 constants (`Matrix/DampedStability`), which the thesis leaves open. Done: nonlinear global stability

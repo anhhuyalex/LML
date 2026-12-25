@@ -2412,6 +2412,27 @@ skew part of $D+S$ does not see the symmetric Hessian.
 (NeurIPS 2015), Theorem 1, stated there for smooth potentials; the extension to locally Lipschitz
 potentials on an open set is by Rademacher's theorem.}
 
+\begin{theorem}[The sampler exists, path by path]
+\label{thm:zv:additiveNoiseExistence}
+\lean{ODE.existsUnique_eq_forcing_add_integral, ODE.norm_sub_le_of_eq_forcing_add_integral,
+  ODE.measurable_of_eq_forcing_add_integral}
+\leanok
+\litsource{H.~Doss, \emph{Ann. Inst. H. Poincar\'e} \textbf{13} (1977), the substitution $y=x-w$.}
+Let $b$ be a $K$-Lipschitz drift on a Banach space and $w$ a continuous path. There is exactly one
+continuous $x$ on $\mathbb R$ with $x(t)=w(t)+\int_0^tb(x(u))\,du$; two such solutions satisfy
+$\|x(t)-x'(t)\|\le\sup_{[0,t]}\|w-w'\|\,e^{K|t|}$; and if $w$ is random then $x(t)$ is measurable.
+With $w(t)=z_0+\sqrt2\,W(t)$ and $b=-\nabla U$ this is (14.11), and with
+$w(t)=z_0+\sqrt2\,B\,W(t)$ and $b=-(D+S)\nabla U$ it is (14.12) for constant matrices, whenever
+$\nabla U$ is Lipschitz.
+\end{theorem}
+\begin{proof}
+\leanok
+The function $y=x-w$ solves $y'=b(y+w(t))$, $y(0)=0$, a differential equation whose right-hand side
+is Lipschitz in $y$ and continuous in $t$; no derivative of $w$ is needed. Apply the global
+existence and uniqueness theorem. Stability is Gr\"onwall's inequality for the difference of the
+two functions $y$, and measurability follows since the solution depends continuously on the path.
+\end{proof}
+
 \paragraph{(14.12) of the thesis.}
 The bracket is the generator of $dz=(\Phi-(D+S)\nabla U)\,dt+\sqrt{2D}\,dW$, so the measure with
 density $e^{-U}$ is infinitesimally invariant. The sign of the correction matters: the drift is
