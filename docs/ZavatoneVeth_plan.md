@@ -227,7 +227,10 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   (ridge limit `λ → 0`). The first case is rigorous for any deterministic features with a bounded
   nonzero spectrum (`DoubleDescent/LowRankRidgeless.lean`,
   `tendsto_measure_lowRankRisk_sub_equivalent`, blueprint `thm:zv:lowRankRisk`). Open: apply it to
-  random layers at `L ≥ 2` (spectrum bounds for the product, using
+  random layers at `L ≥ 2`. Done: lower bounds for products of Gaussian layers
+  (`DoubleDescent/GaussianProductSingularValue.lean`). To do: an asymptotic form in the
+  proportional regime, the transfer to random `M` (uniformity over a good event), and
+  (spectrum bounds, using
   `exists_tendsto_measure_norm_inv_gram`, and the limits of `κ`, `S/p` from products of Wishart
   matrices).
 

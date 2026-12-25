@@ -1977,6 +1977,32 @@ controls its norm. The union bound costs $2\cdot25^r$, which the exponent beats 
 the threshold $8/(\beta(p-r))$.
 \end{proof}
 
+\begin{theorem}[Products of Gaussian layers do not collapse a fixed range]
+\label{thm:zv:productExpansion}
+\lean{LinearRegression.DoubleDescent.measure_not_forall_le_mulVec_gaussian,
+  LinearRegression.DoubleDescent.measure_not_forall_le_transpose_mulVec_gaussian,
+  LinearRegression.DoubleDescent.measure_not_forall_le_matrixProduct_mulVec,
+  LinearRegression.DoubleDescent.measure_not_forall_le_matrixProduct_transpose_mulVec}
+\leanok
+\uses{thm:zv:gramSmallest}
+\litsource{K.~Davidson and S.~Szarek (2001), Theorem~II.13, for one tall Gaussian matrix. The
+statement for products is an elementary consequence and is not taken from a source.}
+Let $M_L$ be the product of $L$ independent Gaussian layers $W_{j+1}/\sqrt{n_{j+1}}$, let $V$ have
+full column rank $r\ge1$, let $0<\beta\le1$, and let $\varepsilon(w)=2\cdot25^r
+e^{-(w-r+1)(\beta-1-\log\beta)/2}$. If $n_1,\dots,n_L\ge r$, then
+$|M_LVx|^2\ge\prod_{j=1}^L\frac{\beta(n_j-r+1)}{8n_j}\,|Vx|^2$ for every $x$, except with
+probability at most $\sum_{j=1}^L\varepsilon(n_j)$. If $n_0,\dots,n_{L-1}\ge r$, then
+$|M_L^\top Vx|^2\ge\prod_{j=0}^{L-1}\frac{\beta(n_j-r+1)}{8n_{j+1}}\,|Vx|^2$ for every $x$, except
+with probability at most $\sum_{j=0}^{L-1}\varepsilon(n_j)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gramSmallest}
+Peel one layer. Conditionally on the other layers it acts on an $r$-dimensional range $V'$ of full
+rank; with $V'=QR$ and $Q^\top Q=1$, the matrix $WQ$ is again Gaussian with $r$ columns, and
+Theorem~\ref{thm:zv:gramSmallest} applies to it. The bounds compose along the layers.
+\end{proof}
+
 \begin{theorem}[Rank deficient features reduce to regression on the column space]
 \label{thm:zv:lowRankReduction}
 \lean{LinearRegression.DoubleDescent.map_frame_gaussianMatrix,
@@ -2039,7 +2065,8 @@ $|c|^2\operatorname{tr}B^\top B$. Summing gives the factor $p/(p-S)$ on $|c|^2$.
 \begin{remark}[What is left of (12.23) and (12.25)]
 Theorem~\ref{thm:zv:lowRankRisk} applies at every depth $L$, since conditionally on the layers the
 features are linear: $M$ is their product. What remains for the first case of (12.23) at $L\ge2$ is
-to apply it to random layers, that is, to bound the nonzero spectrum $s$ of the product and to
+to apply it to random layers: lower bounds for the nonzero spectrum $s$ are
+Theorem~\ref{thm:zv:productExpansion}; it remains to combine them with the norm bound and to
 compute the limits of $\kappa$, $S/p$ and the two sums, which involve products of Wishart matrices
 (Theorem~\ref{thm:zv:wishartProduct}). The second case of (12.23) with a general spectrum is
 Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target and
