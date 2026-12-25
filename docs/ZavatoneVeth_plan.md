@@ -985,8 +985,9 @@ The diagonal risk theorem was replaced by the general one.
 To do:
 * (Done: `StructuredAnisotropic.lean` composes with the column space law of the deep model, giving
   the second case of (12.23) at any depth with any covariances, for a Gaussian random target.)
-* A fixed target in the second case of (12.23) with a general spectrum is open: it needs a
-  general-position hypothesis on the target against the eigenvectors of `R C_0^T`.
+* (Done: a fixed target in the second case of (12.23) with a general spectrum, at any depth,
+  `DoubleDescent/AnisotropicFixedTarget.lean`. No general-position hypothesis is needed, contrary to
+  the earlier note here.)
 * (Done: `exists_spectral_factor` now uses Tau Ceti's
   `Matrix.exists_unitary_mul_diagonal_mul_unitary` instead of rebuilding it.)
 * (Done: `NTK.gaussianInit_traceForm_chebyshev` is now the Gaussian case, weight `B ⊗ₖ A`, of
@@ -998,3 +999,25 @@ To do:
 Done: `tendsto_mul_one_sub_div_of_ridgeless_selfConsistent`, the coefficient of `1/α_ℓ` in (12.28)
 (blueprint `thm:zv:widthCoefficient`). Kept: the remainder is `o(1/α)`; the thesis's `O(α⁻²)` needs a
 third moment and no statement uses it.
+
+## Fixed target on anisotropic features (done, with to-dos)
+
+`GramProjectorRow.lean`, `ProdSection.lean`, `AnisotropicProjector{,Limit}.lean`,
+`AnisotropicFixedTarget.lean`, and a lower bound on the least singular value in `GordonEscape.lean`.
+Reused after searching Octo, Tau Ceti (LeanExplore) and the tree: `Matrix.inv_add_vecMulVec`,
+`map_gaussianMatrix_orthogonal_mul` (the row sign flips), the first two moments of a Gaussian linear
+form. Kept and why:
+* Gaussian `G`: the least singular value bound (Gordon), the sign symmetry and the rotation from
+  diagonal to general covariance; the first two hold more widely (symmetric entries, bounded
+  eighth moment), with no caller.
+* `s_i` in `[s0, s1]`: the constants `(s1/s0)^3` and `s1/c` depend on both ends.
+To do:
+* The new bound may replace the ridge and deterministic equivalent proof of
+  `tendsto_measure_trace_residual_deviation` (`AnisotropicResidual.lean`, about 250 lines):
+  `tr (H^T Q H) / d` is the average of `h_k^T Q h_k` over the columns, so `||H H^T|| <= h` may
+  weaken to a bound on `tr (H H^T) / d`. The columns are not uniformly bounded then, which needs a
+  uniform integrability step. The random-target theorems of `AnisotropicResidual` and
+  `StructuredAnisotropic` would follow.
+* `Matrix.PosSemidef.inv_add_smul_vecMulVec_mulVec` (`RidgeResolvent`) is a special case of
+  `Matrix.inv_add_vecMulVec_mulVec`; derive it from the latter.
+* The matched-teacher corollary for a fixed isotropic target.

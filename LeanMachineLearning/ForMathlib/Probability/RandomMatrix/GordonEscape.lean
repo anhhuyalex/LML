@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Normed.Module.CoveringNumber
 public import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import TauCeti.Probability.Distributions.Gaussian.Gordon
+public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 public import TauCeti.Probability.Distributions.Gaussian.Width
 public import TauCeti.Probability.RandomMatrices.Ginibre.OperatorNorm
 
@@ -34,6 +35,8 @@ sphere this is the lower bound `√m - √n ≤ 𝔼 σ_min(G)` of Davidson and 
   `𝔼 ‖h‖ - 𝔼 ‖g‖ ≤ 𝔼 σ_min(G)`.
 * `TauCeti.Probability.sqrt_card_sub_sqrt_card_le_integral_minimalStretch`:
   `√m - √n ≤ 𝔼 σ_min(G)` for `1 ≤ n ≤ m`.
+* `TauCeti.Probability.measureReal_minimalStretch_le_half_sqrt_sub_le`: the lower tail
+  `P(σ_min(G) ≤ (√m - √n) / 2) ≤ 2 exp (-(√m - √n)² / 8)`.
 
 ## References
 
@@ -453,5 +456,62 @@ theorem sqrt_card_sub_sqrt_card_le_integral_minimalStretch [DecidableEq n] [None
     (by rwa [finrank_euclideanSpace, finrank_euclideanSpace])
   rw [finrank_euclideanSpace, finrank_euclideanSpace] at h
   exact h.trans integral_norm_sub_integral_norm_le_integral_minimalStretch
+
+/-- The matrix with entries `x (i, j)` moves a vector `u` by at most `‖x‖ ‖u‖`. -/
+private theorem norm_toEuclideanLin_toMatrix_le [DecidableEq n] (x : EuclideanSpace ℝ (m × n))
+    (u : EuclideanSpace ℝ n) : ‖(toMatrix x).toEuclideanLin u‖ ≤ ‖x‖ * ‖u‖ := by
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [mul_pow, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq,
+    EuclideanSpace.real_norm_sq_eq, Fintype.sum_prod_type, sum_mul]
+  refine sum_le_sum fun i _ => ?_
+  have e : (toMatrix x).toEuclideanLin u i = ∑ j, x (i, j) * u j := by
+    simp [Matrix.mulVec, dotProduct]
+  rw [e]
+  exact sum_mul_sq_le_sq_mul_sq univ (fun j => x (i, j)) fun j => u j
+
+/-- The smallest singular value of the matrix with entries `x (i, j)` is `1`-Lipschitz in `x`. -/
+theorem lipschitzWith_minimalStretch_toMatrix [DecidableEq n] :
+    LipschitzWith 1 fun x : EuclideanSpace ℝ (m × n) =>
+      (toMatrix x).toEuclideanLin.minimalStretch := by
+  let L : EuclideanSpace ℝ (m × n) →ₗ[ℝ] EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ m :=
+    { toFun := fun x => LinearMap.toContinuousLinearMap (toMatrix x).toEuclideanLin
+      map_add' := fun x y => by
+        have e : toMatrix (x + y) = toMatrix x + toMatrix y := by ext; simp
+        simp only [e, map_add]
+      map_smul' := fun c x => by
+        have e : toMatrix (c • x) = c • toMatrix x := by ext; simp
+        simp only [e, map_smul, RingHom.id_apply] }
+  have hL : LipschitzWith 1 L := AddMonoidHomClass.lipschitz_of_bound_nnNorm L 1 fun x => by
+    rw [one_mul]
+    exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
+      (norm_toEuclideanLin_toMatrix_le x)
+  simpa only [mul_one, Function.comp_def, L, LinearMap.coe_mk, AddHom.coe_mk,
+    LinearMap.coe_toContinuousLinearMap] using
+    (LinearMap.lipschitzWith_minimalStretch (𝕜 := ℝ) (E := EuclideanSpace ℝ n)
+      (F := EuclideanSpace ℝ m)).comp hL
+
+/-- **Lower tail of the smallest singular value of a Gaussian matrix.** For an `m × n` matrix `G`
+with independent standard Gaussian entries and `1 ≤ n ≤ m`,
+`P(σ_min(G) ≤ (√m - √n) / 2) ≤ 2 exp (-(√m - √n)² / 8)`: Gordon's bound on the mean and the
+Gaussian concentration of Lipschitz functions. -/
+theorem measureReal_minimalStretch_le_half_sqrt_sub_le [DecidableEq n] [Nonempty n]
+    (hnm : Fintype.card n ≤ Fintype.card m) :
+    (stdGaussian (EuclideanSpace ℝ (m × n))).real
+        {x | (toMatrix x).toEuclideanLin.minimalStretch ≤
+          (√(Fintype.card m : ℝ) - √(Fintype.card n : ℝ)) / 2} ≤
+      2 * Real.exp (-(√(Fintype.card m : ℝ) - √(Fintype.card n : ℝ)) ^ 2 / 8) := by
+  set D := √(Fintype.card m : ℝ) - √(Fintype.card n : ℝ) with hD
+  have hD0 : 0 ≤ D := sub_nonneg.2 (Real.sqrt_le_sqrt (Nat.cast_le.2 hnm))
+  have hmean := sqrt_card_sub_sqrt_card_le_integral_minimalStretch (m := m) (n := n) hnm
+  have h := measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian _
+    (lipschitzWith_minimalStretch_toMatrix (m := m) (n := n)) (t := D / 2) (by positivity)
+  refine (measureReal_mono fun x hx => ?_).trans (h.trans_eq ?_)
+  · have hx' : (toMatrix x).toEuclideanLin.minimalStretch ≤ D / 2 := hx
+    change D / 2 ≤ |(toMatrix x).toEuclideanLin.minimalStretch -
+      ∫ y, (toMatrix y).toEuclideanLin.minimalStretch ∂stdGaussian (EuclideanSpace ℝ (m × n))|
+    rw [abs_sub_comm]
+    exact le_trans (by linarith) (le_abs_self _)
+  · rw [NNReal.coe_one]
+    ring_nf
 
 end TauCeti.Probability

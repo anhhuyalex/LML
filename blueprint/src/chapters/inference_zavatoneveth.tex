@@ -1968,9 +1968,8 @@ $\operatorname{dist}(R\theta,\operatorname{col}RC_0^\top G)^2\to a$.
 The first case, $\alpha_0,\alpha_{\min}>1$, is proved here only at depth one. At depth $L\ge2$ the
 estimator is the minimum norm solution through several wide layers, whose dependence on the layers
 does not reduce to a column space. It remains a replica prediction. The second case of (12.23) with a
-general spectrum is Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target. For a
-fixed target one needs in addition that the target is in general position with respect to the
-eigenvectors of $RC_0^\top$, which is not proved here.
+general spectrum is Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target and
+Theorem~\ref{thm:zv:fixedTargetRisk} for a fixed target.
 \end{remark}
 
 \begin{theorem}[Structured covariances below the sample size, general spectrum]
@@ -1993,6 +1992,65 @@ probability to $\dfrac{a}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$.
 Conditionally on $g$ the risk has the law of the risk on the features $MG$, $G$ Gaussian
 (Theorem~\ref{thm:zv:structuredDeep}); integrate over $g$ and apply
 Theorem~\ref{thm:zv:anisotropicRisk}.
+\end{proof}
+
+\begin{lemma}[A projector off anisotropic features, in any direction]
+\label{lem:zv:anisotropicProjector}
+\lean{LinearRegression.DoubleDescent.integral_sq_projector_quadForm_sub_le,
+  LinearRegression.DoubleDescent.tendsto_measure_projector_quadForm_deviation,
+  Matrix.inv_add_vecMulVec_mulVec, TauCeti.Probability.measureReal_minimalStretch_le_half_sqrt_sub_le}
+\leanok
+\uses{lem:zv:anisotropicRidge}
+\litsource{Not in the thesis, nor taken from another source; it replaces the replica computation of
+equations (12.22)--(12.23) for a fixed target.}
+Let $F=\operatorname{diag}(\sqrt s)\,G$ with $G$ a $d\times r$ standard Gaussian matrix,
+$s_i\in[s_0,s_1]$, $s_0>0$, $P$ the projector on the columns of $F$, and $\kappa>0$ with
+$\sum_i s_i/(s_i+\kappa)=r$. If $d\to\infty$ and $r/d\to\rho<1$ then, for vectors $u$ of bounded
+norm, $u^\top(1-P)u-\sum_i u_i^2\,\kappa/(s_i+\kappa)\to0$ in probability.
+\end{lemma}
+\begin{proof}
+\leanok
+Write $Q=1-P$, let $f_i$ be row $i$ of $F$ and $N_i=F^\top F-f_if_i^\top$. By the
+Sherman--Morrison formula,
+\begin{align*}
+ Q_{ii} &= \bigl(1+f_i^\top N_i^{-1}f_i\bigr)^{-1} &&\text{(Sherman--Morrison)}\\
+ &\approx \bigl(1+s_i\operatorname{tr}N_i^{-1}\bigr)^{-1}
+   &&\text{(row $i$ is independent of $N_i$; Chebyshev)}\\
+ &\approx \bigl(1+s_i\operatorname{tr}(F^\top F)^{-1}\bigr)^{-1}
+   &&\text{(one row changes the trace by $O(1/d)$).}
+\end{align*}
+Here $N_i\ge c\,d$ outside an event of exponentially small probability (Gordon's comparison theorem
+and Gaussian concentration). The identity $\operatorname{tr}Q=d-r$ then forces
+$\operatorname{tr}(F^\top F)^{-1}\approx1/\kappa$, so $Q_{ii}\approx\kappa/(s_i+\kappa)$. Changing
+the sign of a row of $G$ shows that the off-diagonal part
+$\sum_{i\ne j}u_iu_jQ_{ij}$ has second moment
+$2\sum_{i\ne j}u_i^2u_j^2\,\mathbb E\,Q_{ij}^2$, and the row sum $\sum_{j\ne i}Q_{ij}^2\,u_j^2$
+is of order $1/d$. No delocalisation of $u$ is used.
+\end{proof}
+
+\begin{theorem}[Structured covariances, fixed target; second case of (12.23)]
+\label{thm:zv:fixedTargetRisk}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_residual_quadForm_of_covariance,
+  LinearRegression.DoubleDescent.tendsto_measure_fixedTargetRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFixedTargetRisk_deviation}
+\leanok
+\uses{lem:zv:anisotropicProjector, thm:zv:featureResidual, thm:zv:structuredDeep}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case, derived there with
+the replica method. The proof here is rigorous and for a deterministic target.}
+In the setting of Theorem~\ref{thm:zv:structuredDeep} let $M=RC_0^\top$ with
+$s_0\preceq MM^\top\preceq s_1$, $s_0>0$, the narrowest layer (not the input) of width $n$,
+$n/p\to\alpha<1$, $n/d\to\rho<1$, and a fixed target with $\|R\theta\|$ bounded. Let $\kappa>0$
+solve $\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=n$ and
+$\kappa\,(R\theta)^\top(MM^\top+\kappa)^{-1}R\theta\to a$. Then the risk converges in probability to
+$\dfrac{a}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:anisotropicProjector, thm:zv:featureResidual, thm:zv:structuredDeep}
+By the spectral theorem and rotation invariance of $G$ reduce $M$ to a diagonal matrix and apply
+Lemma~\ref{lem:zv:anisotropicProjector}; then Theorem~\ref{thm:zv:featureResidual} gives the risk on
+the features $MG$, and the column space identity of Theorem~\ref{thm:zv:structuredDeep} the risk of
+the network.
 \end{proof}
 
 \begin{theorem}[Isotropic teacher; Corollary 12.3.4, (12.27), second case]

@@ -517,7 +517,7 @@ variable {d r : ℕ} {M : Matrix (Fin d) (Fin d) ℝ} {s0 s1 : ℝ}
 
 /-- A feature matrix in spectral form: `M = U diag(√s) V` with `U`, `V` orthogonal and `s` the
 spectrum of `M Mᵀ`. -/
-private lemma exists_spectral_factor
+theorem exists_spectral_factor
     (hM0 : (M * Mᵀ - s0 • (1 : Matrix (Fin d) (Fin d) ℝ)).PosSemidef) (hM1 : ‖M * Mᵀ‖ ≤ s1) :
     ∃ (U V : Matrix (Fin d) (Fin d) ℝ) (s : Fin d → ℝ), Uᵀ * U = 1 ∧ Vᵀ * V = 1 ∧
       (∀ i, s i ∈ Set.Icc s0 s1) ∧ M * Mᵀ = U * diagonal s * Uᵀ ∧
@@ -565,7 +565,7 @@ private lemma exists_spectral_factor
   exact hsvd
 
 /-- The trace against the resolvent of `U diag(s) Uᵀ` in the eigenbasis. -/
-private lemma trace_mul_inv_conj {U : Matrix (Fin d) (Fin d) ℝ} {s : Fin d → ℝ} (hU : Uᵀ * U = 1)
+theorem trace_mul_inv_conj {U : Matrix (Fin d) (Fin d) ℝ} {s : Fin d → ℝ} (hU : Uᵀ * U = 1)
     (hs : ∀ i, 0 ≤ s i) {ν : ℝ} (hν : 0 < ν) (A : Matrix (Fin d) (Fin d) ℝ) :
     (A * (U * diagonal s * Uᵀ + ν • 1)⁻¹).trace = ∑ i, (Uᵀ * A * U) i i / (s i + ν) := by
   have hU' : U * Uᵀ = 1 := mul_eq_one_comm.1 hU
@@ -603,7 +603,7 @@ private lemma trace_residual_rotate {U V : Matrix (Fin d) (Fin d) ℝ} {s : Fin 
   simp only [Matrix.mul_assoc]
 
 /-- A feature matrix with `M Mᵀ ≥ s₀ > 0` keeps a Gaussian matrix of full column rank. -/
-private lemma ae_isUnit_det_gram_mul_gaussian (hs0 : 0 < s0)
+theorem ae_isUnit_det_gram_mul_gaussian (hs0 : 0 < s0)
     (hM0 : (M * Mᵀ - s0 • (1 : Matrix (Fin d) (Fin d) ℝ)).PosSemidef) (hrd : r ≤ d) :
     ∀ᵐ G ∂γ[d, r], IsUnit ((M * Matrix.of G)ᵀ * (M * Matrix.of G)).det := by
   have hpd : (M * Mᵀ).PosDef := by

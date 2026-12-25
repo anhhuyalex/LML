@@ -378,6 +378,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.EquicorrelationLimit
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjectorRow
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftEigenProjection
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
@@ -572,6 +573,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SumProjec
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PolynomialApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pratt
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProdSection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RadialAntitone
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RelativePerturbation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.CenteredReplica
@@ -1661,6 +1663,9 @@ public import LeanMachineLearning.Optimization.Lasso.ProximalFixedPoint
 public import LeanMachineLearning.Optimization.Lasso.SignedReduction
 public import LeanMachineLearning.Optimization.Lasso.Theorems
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AmbientBottleneck
+public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicFixedTarget
+public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicProjector
+public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicProjectorLimit
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicResidual
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Basic
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.BiasProjector
