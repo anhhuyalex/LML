@@ -6,6 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.DeepFeatures
+public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureResidual
 
 /-!
 # Deep linear random features with structured covariances
@@ -15,7 +16,7 @@ are `X = Z R`. Below the sample size, the column space of the weight product dep
 input side covariance `C₀`; above it, the features do not matter at all. These are the second and
 third cases of the learning curve (12.23) of J. Zavatone-Veth, PhD thesis (Harvard, 2024), which
 the thesis derives with the replica method. The second case is proved here when `R C₀ᵀ` is a
-multiple of an orthogonal matrix; the dependence on its spectrum is open.
+multiple of an orthogonal matrix, and in general reduced to the limit of one distance.
 
 ## Main results
 
@@ -23,6 +24,8 @@ multiple of an orthogonal matrix; the dependence on its spectrum is open.
   a structured product has the law of the column space of `C₀ᵀ G`.
 * `LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFeatureRisk_deviation`: the learning
   curve with arbitrary covariances at every layer but the input one.
+* `LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFeatureRisk_deviation_of_residual`:
+  any spectrum, given the limit of the distance from the teacher to the feature span.
 * `LinearRegression.DoubleDescent.risk_structured_eq`: with more samples than dimensions, the risk
   is `σ² tr (Zᵀ Z)⁻¹`.
 -/
@@ -168,20 +171,19 @@ private lemma lintegral_risk_mul_eq {m n₀ r : ℕ} (σ_sq : ℝ) (θ : Fin n�
     exact (isUnit_iff_ne_zero.2 hs).pow _
   simp only [Function.comp_apply, he, hmul, conditionalRisk_mul_of_isUnit_det σ_sq θ Z _ h hd]
 
-/-- The risk with structured layers and data `Z R` has the law of the isotropic depth one risk, when
-`R C₀ᵀ` is a multiple of an orthogonal matrix. -/
+/-- **The risk with structured layers reduces to depth one**: with data `Z R`, it has the law of the
+risk on the features `R C₀ᵀ G`, `G` a Gaussian `n₀ × r` matrix. -/
 theorem measure_structuredDeepFeatureRisk_eq {m : ℕ} (n : ℕ → ℕ) (L : ℕ)
     (hlow : ∀ j ≤ L + 1, n (L + 1) ≤ n j) (hm : n (L + 1) ≤ m)
     (B : ∀ ℓ, Matrix (Fin (n (ℓ + 1))) (Fin (n (ℓ + 1))) ℝ)
     (C : ∀ ℓ, Matrix (Fin (n ℓ)) (Fin (n ℓ)) ℝ) (hB : ∀ ℓ, IsUnit (B ℓ).det)
-    (hC : ∀ ℓ, IsUnit (C ℓ).det) (R : Matrix (Fin (n 0)) (Fin (n 0)) ℝ) {κ : ℝ} (hκ : 0 < κ)
-    (hK : R * (C 0)ᵀ * (R * (C 0)ᵀ)ᵀ = κ • 1) (σ_sq : ℝ) (θ : Fin (n 0) → ℝ) {s : Set ℝ}
-    (hs : MeasurableSet s) :
+    (hC : ∀ ℓ, IsUnit (C ℓ).det) (R : Matrix (Fin (n 0)) (Fin (n 0)) ℝ) (σ_sq : ℝ)
+    (θ : Fin (n 0) → ℝ) {s : Set ℝ} (hs : MeasurableSet s) :
     (γ[m, n 0].prod Γ[n, L + 1])
         {x | conditionalRisk σ_sq θ (Matrix.of x.1)
           (R * (matrixProduct n (L + 1) ⟪B, C, x.2⟫)ᵀ) ∈ s} =
       (γ[m, n 0].prod γ[n 0, n (L + 1)])
-        {x | conditionalRisk σ_sq θ (Matrix.of x.1) (Matrix.of x.2) ∈ s} := by
+        {x | conditionalRisk σ_sq θ (Matrix.of x.1) (R * (C 0)ᵀ * Matrix.of x.2) ∈ s} := by
   have h : n (L + 1) ≤ min m (n 0) := le_min hm (hlow 0 (Nat.zero_le _))
   have h1 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
     (measurable_fst.matrix_of (m := Fin m) (n := Fin (n 0)))
@@ -190,7 +192,9 @@ theorem measure_structuredDeepFeatureRisk_eq {m : ℕ} (n : ℕ → ℕ) (L : �
       (A := fun _ => R)))
   have h2 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
     (measurable_fst.matrix_of (m := Fin m) (n := Fin (n 0)))
-    (measurable_snd.matrix_of (m := Fin (n 0)) (n := Fin (n (L + 1)))))
+    (measurable_const.matrix_mul
+      (measurable_snd.matrix_of (m := Fin (n 0)) (n := Fin (n (L + 1))))
+      (A := fun _ => R * (C 0)ᵀ)))
   refine (Measure.prod_apply h1).trans (Eq.trans ?_ (Measure.prod_apply h2).symm)
   refine lintegral_congr fun Z => ?_
   set φ : Matrix (Fin (n 0)) (Fin (n (L + 1))) ℝ → ℝ≥0∞ :=
@@ -206,12 +210,119 @@ theorem measure_structuredDeepFeatureRisk_eq {m : ℕ} (n : ℕ → ℕ) (L : �
     simp only [hφdef, ← Matrix.mul_assoc R, conditionalRisk_mul_of_isUnit_det σ_sq θ _ _ h hM]
   have hkey := lintegral_transpose_matrixProduct_structured n B C hB hC hφm hφ L hlow 1 (by simp)
   simp only [Matrix.mul_one] at hkey
-  have hrot := lintegral_risk_mul_eq σ_sq θ (Matrix.of Z) h (R * (C 0)ᵀ) hκ hK
-    (f := s.indicator 1) (measurable_one.indicator hs)
   simp only [hφdef, ← Matrix.mul_assoc R] at hkey
   rw [← lintegral_indicator_one (h1.preimage measurable_prodMk_left),
     ← lintegral_indicator_one (h2.preimage measurable_prodMk_left)]
-  exact hkey.trans hrot
+  exact hkey
+
+/-- When `K` is a multiple of an orthogonal matrix, the features `K G` may be replaced by `G`. -/
+private lemma measure_risk_mul_eq {m n₀ r : ℕ} (σ_sq : ℝ) (θ : Fin n₀ → ℝ) (h : r ≤ min m n₀)
+    (K : Matrix (Fin n₀) (Fin n₀) ℝ) {κ : ℝ} (hκ : 0 < κ) (hK : K * Kᵀ = κ • 1) {s : Set ℝ}
+    (hs : MeasurableSet s) :
+    (γ[m, n₀].prod γ[n₀, r])
+        {x | conditionalRisk σ_sq θ (Matrix.of x.1) (K * Matrix.of x.2) ∈ s} =
+      (γ[m, n₀].prod γ[n₀, r])
+        {x | conditionalRisk σ_sq θ (Matrix.of x.1) (Matrix.of x.2) ∈ s} := by
+  have h1 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
+    (measurable_fst.matrix_of (m := Fin m) (n := Fin n₀))
+    (measurable_const.matrix_mul (measurable_snd.matrix_of (m := Fin n₀) (n := Fin r))
+      (A := fun _ => K)))
+  have h2 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
+    (measurable_fst.matrix_of (m := Fin m) (n := Fin n₀))
+    (measurable_snd.matrix_of (m := Fin n₀) (n := Fin r)))
+  refine (Measure.prod_apply h1).trans (Eq.trans ?_ (Measure.prod_apply h2).symm)
+  refine lintegral_congr fun Z => ?_
+  rw [← lintegral_indicator_one (h1.preimage measurable_prodMk_left),
+    ← lintegral_indicator_one (h2.preimage measurable_prodMk_left)]
+  exact lintegral_risk_mul_eq σ_sq θ (Matrix.of Z) h K hκ hK (f := s.indicator 1)
+    (measurable_one.indicator hs)
+
+/-- The features `K G`, with `K` invertible, have full column rank almost surely. -/
+private lemma ae_isUnit_det_gram_map_mul {n₀ r : ℕ} (h : r ≤ n₀) (K : Matrix (Fin n₀) (Fin n₀) ℝ)
+    (hK : IsUnit K.det) :
+    ∀ᵐ S ∂(γ[n₀, r]).map (fun G i j => (K * Matrix.of G) i j),
+      IsUnit ((Matrix.of S)ᵀ * Matrix.of S).det := by
+  have hf : Measurable fun (G : Fin n₀ → Fin r → ℝ) i j => (K * Matrix.of G) i j := by
+    have h' : Measurable fun G : Fin n₀ → Fin r → ℝ => K * Matrix.of G :=
+      measurable_const.matrix_mul measurable_id.matrix_of
+    exact Measurable.of_eval fun i => Measurable.of_eval fun j => h'.eval_matrix (i := i) (j := j)
+  have hmeas : MeasurableSet {S : Fin n₀ → Fin r → ℝ |
+      IsUnit ((Matrix.of S)ᵀ * Matrix.of S).det} := by
+    have hS : Measurable fun S : Fin n₀ → Fin r → ℝ => Matrix.of S := measurable_id.matrix_of
+    simp only [isUnit_iff_ne_zero]
+    exact ((measurableSet_singleton (0 : ℝ)).preimage
+      (hS.matrix_transpose.matrix_mul hS).matrix_det).compl
+  refine (ae_map_iff hf.aemeasurable hmeas).2 ?_
+  filter_upwards [ae_isUnit_det_gram_gaussianMatrix r n₀ h] with G hG
+  exact isUnit_det_gram_mul K hK _ hG
+
+/-- **The learning curve with arbitrary structured covariances**, second case of (12.23), reduced to
+one geometric limit: if the squared distance from `R θ` to the column space of `R C₀ᵀ G` converges
+in probability to `a`, the risk converges to `a / (1 - δ) + σ² δ / (1 - δ)`. The thesis' value of
+`a` is `κ ψ (κ)`. -/
+theorem tendsto_measure_structuredDeepFeatureRisk_deviation_of_residual {n : ℕ → ℕ → ℕ}
+    {l mm : ℕ → ℕ} {δ a : ℝ} (σ_sq : ℝ) (hδ1 : δ < 1)
+    (hlow : ∀ k, ∀ j ≤ l k + 1, n k (l k + 1) ≤ n k j) (hpos : ∀ k, 0 < n k (l k + 1))
+    (hm : ∀ k, n k (l k + 1) ≤ mm k) (htop : Tendsto (fun k => n k (l k + 1)) atTop atTop)
+    (hδ : Tendsto (fun k => (n k (l k + 1) : ℝ) / (mm k : ℝ)) atTop (𝓝 δ))
+    (B : ∀ k ℓ, Matrix (Fin (n k (ℓ + 1))) (Fin (n k (ℓ + 1))) ℝ)
+    (C : ∀ k ℓ, Matrix (Fin (n k ℓ)) (Fin (n k ℓ)) ℝ) (hB : ∀ k ℓ, IsUnit (B k ℓ).det)
+    (hC : ∀ k ℓ, IsUnit (C k ℓ).det) (R : ∀ k, Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ)
+    (hR : ∀ k, IsUnit (R k).det) (θ : ∀ k, Fin (n k 0) → ℝ)
+    (hres : ∀ ε, 0 < ε → Tendsto (fun k => γ[n k 0, n k (l k + 1)]
+      {G | ε ≤ |((1 - gramProjector (R k * (C k 0)ᵀ * Matrix.of G)) *ᵥ (R k *ᵥ θ k)) ⬝ᵥ
+        ((1 - gramProjector (R k * (C k 0)ᵀ * Matrix.of G)) *ᵥ (R k *ᵥ θ k)) - a|})
+      atTop (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun k => (γ[mm k, n k 0].prod Γ[n k, l k + 1])
+        {x | ε ≤ |conditionalRisk σ_sq (R k *ᵥ θ k) (Matrix.of x.1)
+            (R k * (matrixProduct (n k) (l k + 1) ⟪B k, C k, x.2⟫)ᵀ) -
+          (a / (1 - δ) + σ_sq * (δ / (1 - δ)))|}) atTop (𝓝 0) := by
+  set K := fun k => R k * (C k 0)ᵀ with hKdef
+  have hKu (k : ℕ) : IsUnit (K k).det := by
+    rw [hKdef, det_mul, det_transpose]
+    exact (hR k).mul (hC k 0)
+  set f := fun k (G : Fin (n k 0) → Fin (n k (l k + 1)) → ℝ) => fun i j =>
+    (K k * Matrix.of G) i j with hfdef
+  have hf (k : ℕ) : Measurable (f k) := by
+    have h : Measurable fun G : Fin (n k 0) → Fin (n k (l k + 1)) → ℝ => K k * Matrix.of G :=
+      measurable_const.matrix_mul measurable_id.matrix_of
+    exact Measurable.of_eval fun i => Measurable.of_eval fun j => h.eval_matrix (i := i) (j := j)
+  set μS := fun k => (γ[n k 0, n k (l k + 1)]).map (f k) with hμS
+  have hprob (k : ℕ) : IsProbabilityMeasure (μS k) :=
+    (Measure.isProbabilityMeasure_map_iff (hf k).aemeasurable).2 inferInstance
+  have hnn0 (k : ℕ) : n k (l k + 1) ≤ n k 0 := hlow k 0 (Nat.zero_le _)
+  have hfull (k : ℕ) : ∀ᵐ S ∂μS k, IsUnit ((Matrix.of S)ᵀ * Matrix.of S).det :=
+    ae_isUnit_det_gram_map_mul (hnn0 k) (K k) (hKu k)
+  have hres' : ∀ ε, 0 < ε → Tendsto (fun k => μS k
+      {S | ε ≤ |((1 - gramProjector (Matrix.of S)) *ᵥ (R k *ᵥ θ k)) ⬝ᵥ
+        ((1 - gramProjector (Matrix.of S)) *ᵥ (R k *ᵥ θ k)) - a|}) atTop (𝓝 0) := by
+    intro ε hε
+    refine (hres ε hε).congr fun k => ?_
+    have hmeas : MeasurableSet {S : Fin (n k 0) → Fin (n k (l k + 1)) → ℝ |
+        ε ≤ |((1 - gramProjector (Matrix.of S)) *ᵥ (R k *ᵥ θ k)) ⬝ᵥ
+          ((1 - gramProjector (Matrix.of S)) *ᵥ (R k *ᵥ θ k)) - a|} := by
+      have h := (measurable_resid (n₀ := n k 0) (n := n k (l k + 1))).comp
+        (measurable_id.prodMk (measurable_const (a := R k *ᵥ θ k)))
+      exact measurableSet_le measurable_const
+        ((continuous_id.sub continuous_const).abs.measurable.comp h)
+    exact (Measure.map_apply (hf k) hmeas).symm
+  have h := tendsto_measure_risk_deviation_of_residual (mm := mm)
+    (nn := fun k => n k (l k + 1)) (n0 := fun k => n k 0) σ_sq hδ1 hpos hm hnn0 htop hδ
+    (fun k => R k *ᵥ θ k) μS hfull hres' hε
+  refine h.congr fun k => ?_
+  have hs : MeasurableSet {t : ℝ | ε ≤ |t - (a / (1 - δ) + σ_sq * (δ / (1 - δ)))|} :=
+    measurableSet_le measurable_const (continuous_id.sub continuous_const).abs.measurable
+  have hmeas := hs.preimage (measurable_conditionalRisk_of_feature σ_sq (R k *ᵥ θ k)
+    (le_min (hm k) (hnn0 k))
+    (measurable_fst.matrix_of (m := Fin (mm k)) (n := Fin (n k 0)))
+    (measurable_snd.matrix_of (m := Fin (n k 0)) (n := Fin (n k (l k + 1)))))
+  refine Eq.trans ?_ (measure_structuredDeepFeatureRisk_eq (n k) (l k) (hlow k) (hm k) (B k)
+    (C k) (hB k) (hC k) (R k) σ_sq (R k *ᵥ θ k) hs).symm
+  have hmap : (γ[mm k, n k 0]).prod (μS k) =
+      ((γ[mm k, n k 0]).prod γ[n k 0, n k (l k + 1)]).map (Prod.map id (f k)) := by
+    rw [hμS, ← Measure.map_prod_map _ _ measurable_id (hf k), Measure.map_id]
+  rw [hmap]
+  exact Measure.map_apply (measurable_id.prodMap (hf k)) hmeas
 
 /-- **The learning curve with structured covariances**, second and third cases of (12.23) of
 J. Zavatone-Veth, PhD thesis (2024), when `R C₀ᵀ` is a multiple of an orthogonal matrix: the
@@ -246,8 +357,9 @@ theorem tendsto_measure_structuredDeepFeatureRisk_deviation {n : ℕ → ℕ →
       σ_sq * (δ / (1 - δ)))|} :=
     measurableSet_le measurable_const
       (continuous_id.sub continuous_const).abs.measurable
-  exact (measure_structuredDeepFeatureRisk_eq (n k) (l k) hk hkm (B k) (C k) (hB k) (hC k)
-    (R k) (hκ k) (hK k) σ_sq (R k *ᵥ θ k) hs).symm
+  exact ((measure_structuredDeepFeatureRisk_eq (n k) (l k) hk hkm (B k) (C k) (hB k) (hC k)
+    (R k) σ_sq (R k *ᵥ θ k) hs).trans (measure_risk_mul_eq σ_sq (R k *ᵥ θ k)
+    (le_min hkm (hk 0 (Nat.zero_le _))) _ (hκ k) (hK k) hs)).symm
 
 /-! ### Structured covariances with more samples than dimensions
 

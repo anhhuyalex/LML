@@ -1803,14 +1803,39 @@ $S$ is surjective, so $\gamma=S\beta$ solves least squares on $X$; then $R\gamma
 on $Z$ with teacher $R\theta$, which is unbiased with variance $\eta^2\operatorname{tr}(Z^\top Z)^{-1}$.
 \end{proof}
 
+\begin{theorem}[Ridgeless regression on random features of any law]
+\label{thm:zv:featureResidual}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_risk_deviation_of_residual}
+\leanok
+\uses{thm:dd:regimeRisks}
+\litsource{Not stated in this form in the thesis. The mechanism, that the part of the target outside
+the feature span acts as noise, is classical for misspecified least squares.}
+Let $X$ be a Gaussian $p\times n_0$ matrix and $S$ an independent $n_0\times n$ matrix of full column
+rank with \emph{any} law. If $n\to\infty$, $n/p\to\alpha<1$ and
+$\operatorname{dist}(\theta,\operatorname{col}S)^2\to a$ in probability, the risk of least squares on
+the features $XS$ converges in probability to
+\[
+ \frac{a}{1-\alpha}+\frac{\alpha}{1-\alpha}\eta^2 .
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:dd:regimeRisks}
+Condition on $S=QR'$. The bias is $a_S+\|(G^\top G)^{-1}G^\top X\theta_\perp\|^2$ with $G=XQ$,
+$\theta_\perp$ the component of $\theta$ outside the span and $a_S=\|\theta_\perp\|^2$; here
+$X\theta_\perp$ is independent of $G$, so the second term concentrates at $a_S\,n/(p-n)$. The variance
+has the law of $\eta^2\operatorname{tr}(G_0^\top G_0)^{-1}$ for a $p\times n$ Gaussian $G_0$.
+\end{proof}
+
 \begin{theorem}[Structured covariances below the sample size; second case of (12.23)]
 \label{thm:zv:structuredDeep}
 \lean{LinearRegression.DoubleDescent.lintegral_gaussianLayer_transpose_mul,
   LinearRegression.DoubleDescent.lintegral_transpose_matrixProduct_structured,
   LinearRegression.DoubleDescent.measure_structuredDeepFeatureRisk_eq,
-  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFeatureRisk_deviation}
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFeatureRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFeatureRisk_deviation_of_residual}
 \leanok
-\uses{thm:zv:deepUnstructured}
+\uses{thm:zv:deepUnstructured, thm:zv:featureResidual}
 \litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case, derived there with
 the replica method. The proof here is rigorous; the column space identity is not stated in the
 thesis.}
@@ -1833,16 +1858,19 @@ converges in probability to
 Peel one layer at a time: with $B^\top V=QR'$ and $Q^\top Q=1$, one has
 $(BWCM)^\top V=M^\top C^\top (W^\top Q)R'$, the factor $R'$ does not change the column space, and
 $H=W^\top Q$ is Gaussian. Induction ends at $C_0^\top H$. For (2), $RC_0^\top=\sqrt\kappa\,O$ with $O$
-orthogonal and $OG$ has the law of $G$; apply the depth-one theorem.
+orthogonal and $OG$ has the law of $G$; apply the depth-one theorem. Without the condition on
+$RC_0^\top$, Theorem~\ref{thm:zv:featureResidual} applies with $S=RC_0^\top G$: the risk tends to
+$\frac{a}{1-\alpha_{\min}}+\frac{\alpha_{\min}}{1-\alpha_{\min}}\eta^2$ whenever
+$\operatorname{dist}(R\theta,\operatorname{col}RC_0^\top G)^2\to a$.
 \end{proof}
 
 \begin{remark}[What is left of (12.25)]
 The first case, $\alpha_0,\alpha_{\min}>1$, is proved here only at depth one. At depth $L\ge2$ the
 estimator is the minimum norm solution through several wide layers, whose dependence on the layers
-does not reduce to a column space. It remains a replica prediction. So does the second case of
-(12.23) when $RC_0^\top C_0R^\top$ is not a multiple of the identity: the reduction to depth one of
-Theorem~\ref{thm:zv:structuredDeep} holds, and what is missing is the depth-one learning curve with a
-general spectrum.
+does not reduce to a column space. It remains a replica prediction. For the second case of (12.23)
+with a general spectrum, what is missing is one geometric limit: Theorem~\ref{thm:zv:structuredDeep}
+reduces it to $\operatorname{dist}(R\theta,\operatorname{col}RC_0^\top G)^2\to\kappa\psi(\kappa)$, an
+anisotropic Marchenko--Pastur statement for a quadratic form.
 \end{remark}
 
 \section{Kernels of common activation functions (Appendix C.6)}
