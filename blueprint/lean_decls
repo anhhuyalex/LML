@@ -11585,6 +11585,7 @@ MeasureTheory.TendstoWithGrowth.mono
 MeasureTheory.TendstoWithGrowth.map
 MeasureTheory.tendstoWithGrowth_const
 MeasureTheory.tendstoWithGrowth_map
+MeasureTheory.tendstoWithGrowth_map_of_norm_le
 MeasureTheory.TendstoWithGrowth.max_sq
 MeasureTheory.tendstoWithGrowth_map_truncation
 MeasureTheory.tendsto_integral_sq_sub_truncation

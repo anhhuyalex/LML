@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
 public import Mathlib.Tactic.LinearCombination
@@ -71,14 +72,9 @@ theorem tendsto_csStateEvolution_map {μ : Measure ℝ} [IsProbabilityMeasure μ
   | zero =>
     simp only [csStateEvolution_zero]
     refine hv.add (Tendsto.const_mul α ?_)
-    simp only [fun i => integral_map (μ := μ) (hXm i).aemeasurable
-      (f := fun x : ℝ => x ^ 2) (by fun_prop)]
-    refine tendsto_integral_filter_of_dominated_convergence (fun x => x ^ 2)
-      (.of_forall fun i => ((hXm i).pow_const 2).aestronglyMeasurable)
-      (.of_forall fun i => .of_forall fun x => ?_) hμ.integrable_sq
-      (.of_forall fun x => (hXt x).pow 2)
-    rw [Real.norm_eq_abs, abs_pow]
-    exact (pow_le_pow_left₀ (abs_nonneg _) (hX i x) 2).trans_eq (sq_abs x)
+    exact (tendstoWithGrowth_map_of_norm_le (l := l) (p := 2) (by simpa using hμ.integrable_sq)
+      (fun i => (hXm i).aemeasurable) hX (.of_forall hXt)).tendsto_integral (continuous_pow 2)
+      (C := 1) fun x => by simp
   | succ t ih =>
     set σ := √(csStateEvolution μ v₀ α η t) with hσ
     set σ' := fun i => √(csStateEvolution (μ.map (X i)) (v i) α η t) with hσ'

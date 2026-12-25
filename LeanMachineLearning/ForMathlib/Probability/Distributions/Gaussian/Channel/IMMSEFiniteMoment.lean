@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pratt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
@@ -314,15 +315,11 @@ private theorem integrable_sq_map (i : ι) : Integrable (fun x => x ^ 2) (μ.map
   (integrable_map_measure (by fun_prop) (ha i).aemeasurable).2 (integrable_sq_comp ha hax h2 i)
 
 omit hs hslim hlam [IsProbabilityMeasure μ] in
-private theorem tendsto_integral_sq_map :
-    Tendsto (fun i => ∫ x, x ^ 2 ∂μ.map (a i)) l (𝓝 (∫ x, x ^ 2 ∂μ)) := by
-  simp_rw [fun i => integral_map (μ := μ) (f := fun x : ℝ => x ^ 2) (ha i).aemeasurable
-    (by fun_prop)]
-  refine tendsto_integral_filter_of_dominated_convergence (fun x => x ^ 2)
-    (.of_forall fun i => by have := ha i; fun_prop)
-    (.of_forall fun i => .of_forall fun x => ?_) h2 (.of_forall fun x => (halim x).pow 2)
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs x, ← sq_abs]
-  exact pow_le_pow_left₀ (abs_nonneg _) (hax i x) 2
+private theorem tendsto_integral_sq_map [IsFiniteMeasure μ] :
+    Tendsto (fun i => ∫ x, x ^ 2 ∂μ.map (a i)) l (𝓝 (∫ x, x ^ 2 ∂μ)) :=
+  (tendstoWithGrowth_map_of_norm_le (l := l) (p := 2) (by simpa using h2)
+    (fun i => (ha i).aemeasurable) hax (.of_forall halim)).tendsto_integral (continuous_pow 2)
+    (C := 1) fun x => by simp
 
 omit hax halim hs hslim h2 hlam [IsProbabilityMeasure μ] [l.IsCountablyGenerated] in
 /-- The joint law of signal and noise of an approximating channel is a push-forward. -/
