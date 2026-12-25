@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.PerturbedCo
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingSoftThreshold
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearImagePair
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdIncrement
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdStateEvolution
+public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
 
@@ -20,6 +22,9 @@ evolution contracts, then two successive iterates become close.
 
 ## Main results
 
+* `ProbabilityTheory.tendsto_csStateEvolution_softThreshold`: with thresholds `a τ_t`, the
+  variances converge to the solution of the state evolution equation.
+* `ProbabilityTheory.exists_eq_mul_sqrt_csStateEvolution`: such thresholds exist.
 * `ProbabilityTheory.csStateCovariance_increment`: the variance of the difference of two noises.
 * `ProbabilityTheory.tendsto_integral_softThreshold_increment`: the increments of the lasso
   iteration vanish in state evolution.
@@ -29,16 +34,17 @@ evolution contracts, then two successive iterates become close.
 ## References
 
 * M. Bayati and A. Montanari, *The LASSO risk for Gaussian matrices*, IEEE Trans. Inform. Theory
-  58 (2012), Lemma 4.3 and Lemma 5.7. Their proof computes a Jacobian at the fixed point and uses
-  the monotonicity of Gaussian two-point probabilities (Lemma C.1); here the contraction of the
-  stationary map for all correlations, from the Gaussian Poincaré inequality, replaces both.
+  58 (2012), Proposition 1.3 (proved there by concavity; here only monotonicity is used), Lemma 4.3
+  and Lemma 5.7. Their proof computes a Jacobian at the fixed point and uses the monotonicity of
+  Gaussian two-point probabilities (Lemma C.1); here the contraction of the stationary map for all
+  correlations, from the Gaussian Poincaré inequality, replaces both.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Filter Topology Matrix TauCeti
+open MeasureTheory ProbabilityTheory Filter Topology Matrix TauCeti Set
 open scoped NNReal
 
 namespace ProbabilityTheory
@@ -111,6 +117,132 @@ theorem csStateCovariance_increment (hμx : ∀ᵐ x ∂μx, |x| ≤ R)
   ring
 
 end Covariance
+
+/-- The state evolution map of soft thresholding in the noise variance is increasing and
+continuous, and it crosses the identity only at the solution of the state evolution equation. -/
+private theorem softThreshold_stateEvolutionMap_properties {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] {v α a τ : ℝ} (hv : 0 < v) (hα : 0 ≤ α) (ha : 0 ≤ a) (hτ : 0 < τ)
+    (hfix : v + α * ∫ x, ∫ z, (softThreshold (a * τ) (x + τ * z) - x) ^ 2
+      ∂gaussianReal 0 1 ∂μ = τ ^ 2) :
+    letI F : ℝ → ℝ := fun s => v + α * ∫ x, s * softThresholdRisk a ((√s)⁻¹ * x) ∂μ
+    MonotoneOn F (Ioi 0) ∧ ContinuousOn F (Ioi 0) ∧ Function.IsFixedPt F (τ ^ 2) ∧
+      (∀ s, 0 < s → s < τ ^ 2 → s < F s) ∧ ∀ s, τ ^ 2 < s → F s < s := by
+  have hcr := continuous_softThresholdRisk ha
+  have hb (y : ℝ) : ‖softThresholdRisk a y‖ ≤ 1 + a ^ 2 := by
+    rw [Real.norm_eq_abs, abs_of_nonneg (softThresholdRisk_nonneg a y)]
+    exact softThresholdRisk_le_one_add_sq ha y
+  have hi (c d : ℝ) : Integrable (fun x => d * softThresholdRisk a (c * x)) μ :=
+    (Integrable.of_bound (hcr.comp (continuous_const_mul c)).aestronglyMeasurable _
+      (ae_of_all _ fun x => hb _)).const_mul d
+  have hF (s : ℝ) (hs : 0 < s) : v + α * ∫ x, s * softThresholdRisk a ((√s)⁻¹ * x) ∂μ =
+      s * (√v ^ 2 / √s ^ 2 + ∫ x, α * softThresholdRisk a ((√s)⁻¹ • x) ∂μ) := by
+    simp only [smul_eq_mul, integral_const_mul, Real.sq_sqrt hv.le, Real.sq_sqrt hs.le]
+    field_simp
+  have hanti := strictAntiOn_sq_div_add_integral (μ := μ) (σ := √v)
+    (ρ := fun y : ℝ => α * softThresholdRisk a y)
+    (fun t ht y => mul_le_mul_of_nonneg_left (softThresholdRisk_le_of_abs_le ha (by
+      rw [smul_eq_mul, abs_mul, abs_of_nonneg ht.1]
+      exact mul_le_of_le_one_left (abs_nonneg y) ht.2)) hα)
+    (Real.sqrt_pos.2 hv) (fun t => by simpa only [smul_eq_mul] using hi t⁻¹ α)
+  have hfixF : v + α * ∫ x, τ ^ 2 * softThresholdRisk a ((√(τ ^ 2))⁻¹ * x) ∂μ = τ ^ 2 := by
+    rw [Real.sqrt_sq hτ.le]
+    simpa only [integral_sq_softThreshold_mul_add_mul_sub hτ] using hfix
+  have h1 : √v ^ 2 / τ ^ 2 + ∫ x, α * softThresholdRisk a (τ⁻¹ • x) ∂μ = 1 := by
+    have h := (hF _ (pow_pos hτ 2)).symm.trans hfixF
+    rw [Real.sqrt_sq hτ.le] at h
+    exact (mul_eq_left₀ (pow_pos hτ 2).ne').1 h
+  refine ⟨fun s hs t ht hst => ?_, ?_, hfixF, fun s hs h => ?_, fun s h => ?_⟩
+  · refine add_le_add_right (mul_le_mul_of_nonneg_left ?_ hα) v
+    have hint (s : ℝ) := hi (√s)⁻¹ s
+    exact integral_mono (hint s) (hint t) fun x =>
+      monotoneOn_mul_softThresholdRisk_inv_sqrt ha x hs ht hst
+  · refine continuousOn_const.add (continuousOn_const.mul fun s hs => ?_)
+    have h0 : √s ≠ 0 := (Real.sqrt_pos.2 hs).ne'
+    have hc : ContinuousAt (fun s => ∫ x, softThresholdRisk a ((√s)⁻¹ * x) ∂μ) s :=
+      continuousAt_of_dominated (bound := fun _ => 1 + a ^ 2)
+        (Eventually.of_forall fun t =>
+          (hcr.comp (continuous_const_mul _)).aestronglyMeasurable)
+        (Eventually.of_forall fun t => ae_of_all _ fun x => hb _) (integrable_const _)
+        (ae_of_all _ fun x => hcr.continuousAt.comp
+          ((Real.continuous_sqrt.continuousAt.inv₀ h0).mul_const x))
+    simp only [integral_const_mul]
+    exact (continuousAt_id.mul hc).continuousWithinAt
+  · change s < v + α * ∫ x, s * softThresholdRisk a ((√s)⁻¹ * x) ∂μ
+    rw [hF s hs]
+    have h2 := hanti (Real.sqrt_pos.2 hs) hτ ((Real.sqrt_lt' hτ).2 h)
+    exact lt_mul_of_one_lt_right hs (h1.symm.trans_lt h2)
+  · have hs : 0 < s := (pow_pos hτ 2).trans h
+    change v + α * ∫ x, s * softThresholdRisk a ((√s)⁻¹ * x) ∂μ < s
+    rw [hF s hs]
+    have h2 := hanti hτ (Real.sqrt_pos.2 hs) ((Real.lt_sqrt hτ.le).2 h)
+    exact mul_lt_of_lt_one_right hs (h2.trans_eq h1)
+
+/-- Thresholds proportional to the current noise level exist: the recursion is well founded. -/
+theorem exists_eq_mul_sqrt_csStateEvolution (μx : Measure ℝ) (v α a : ℝ) (η : ℝ → ℝ → ℝ) :
+    ∃ lam : ℕ → ℝ, ∀ t,
+      lam t = a * √(csStateEvolution μx v α (fun t => η (lam t)) t) := by
+  set G : ℕ → ℝ := fun n => Nat.rec (v + α * ∫ x, x ^ 2 ∂μx)
+    (fun _ s => v + α * ∫ q, (η (a * √s) (q.1 + √s * q.2) - q.1) ^ 2
+      ∂μx.prod (gaussianReal 0 1)) n with hG
+  have h (t : ℕ) : csStateEvolution μx v α (fun t => η (a * √(G t))) t = G t := by
+    induction t with
+    | zero => exact csStateEvolution_zero ..
+    | succ t ih => rw [csStateEvolution_succ, ih]
+  exact ⟨fun t => a * √(G t), fun t => by rw [h t]⟩
+
+/-- **The variances of the lasso iteration converge** (Bayati and Montanari, Proposition 1.3). If
+`τ > 0` solves the state evolution equation at the threshold `a τ`, and the thresholds are
+`a` times the current noise levels, then `τ_t ^ 2 → τ ^ 2`. -/
+theorem tendsto_csStateEvolution_softThreshold {μx : Measure ℝ} [IsProbabilityMeasure μx]
+    {R v α a τ : ℝ} {lam : ℕ → ℝ} (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hv : 0 < v) (hα : 0 ≤ α)
+    (ha : 0 ≤ a) (hτ : 0 < τ)
+    (hfix : v + α * ∫ x, ∫ z, (softThreshold (a * τ) (x + τ * z) - x) ^ 2
+      ∂gaussianReal 0 1 ∂μx = τ ^ 2)
+    (hlam : ∀ t, lam t = a * √(csStateEvolution μx v α (fun t => softThreshold (lam t)) t)) :
+    Tendsto (csStateEvolution μx v α fun t => softThreshold (lam t)) atTop (𝓝 (τ ^ 2)) := by
+  set T := csStateEvolution μx v α (fun t => softThreshold (lam t)) with hT
+  set F : ℝ → ℝ := fun s => v + α * ∫ x, s * softThresholdRisk a ((√s)⁻¹ * x) ∂μx with hF
+  have hTv (t : ℕ) : v ≤ T t := le_csStateEvolution μx v hα _ t
+  have hFT (t : ℕ) : T (t + 1) = F (T t) := by
+    have hs : 0 < √(T t) := Real.sqrt_pos.2 (hv.trans_le (hTv t))
+    have hlam0 : 0 ≤ lam t := by rw [hlam t]; positivity
+    have hη := lipschitzWith_softThreshold hlam0
+    have hi : Integrable (fun q : ℝ × ℝ =>
+        (softThreshold (lam t) (q.1 + √(T t) * q.2) - q.1) ^ 2)
+        (μx.prod (gaussianReal 0 1)) := by
+      have hx : MemLp (fun q : ℝ × ℝ => q.1) 2 (μx.prod (gaussianReal 0 1)) :=
+        (MemLp.of_bound measurable_id.aestronglyMeasurable R hμx).comp_fst _
+      have hz : MemLp (fun q : ℝ × ℝ => q.2) 2 (μx.prod (gaussianReal 0 1)) :=
+        (IsGaussian.memLp_two_id (μ := gaussianReal 0 1)).comp_snd μx
+      exact ((hη.comp_memLp (softThreshold_of_abs_le (by simpa))
+        (hx.add (hz.const_mul _))).sub hx).integrable_sq
+    have hTt : √(T t) ^ 2 = T t := Real.sq_sqrt (hv.le.trans (hTv t))
+    rw [hT, csStateEvolution_succ, ← hT, integral_prod _ hi]
+    refine congrArg (fun I => v + α * I) (integral_congr_ae (ae_of_all _ fun x => ?_))
+    change ∫ z, (softThreshold (lam t) (x + √(T t) * z) - x) ^ 2 ∂gaussianReal 0 1 = _
+    rw [hlam t, integral_sq_softThreshold_mul_add_mul_sub hs, hTt]
+  have hiter (t : ℕ) : T t = F^[t] (T 0) := by
+    induction t with
+    | zero => rfl
+    | succ t ih => rw [Function.iterate_succ_apply', ← ih, hFT]
+  have hT0 : 0 < T 0 := hv.trans_le (hTv 0)
+  obtain ⟨hmono, hcont, hfixF, hbelow, habove⟩ :=
+    softThreshold_stateEvolutionMap_properties (μ := μx) hv hα ha hτ hfix
+  have hsub : uIcc (T 0) (τ ^ 2) ⊆ Ioi 0 := fun y hy =>
+    (lt_min hT0 (pow_pos hτ 2)).trans_le hy.1
+  refine (MonotoneOn.tendsto_iterate_of_unique_fixedPoint (f := F) (hmono.mono hsub)
+    (hcont.mono hsub) hfixF (fun y hy h => ?_) (fun h => ?_) fun h => ?_).congr
+    fun t => (hiter t).symm
+  · rcases lt_trichotomy y (τ ^ 2) with h' | h' | h'
+    · exact absurd h.eq (hbelow y (hsub hy) h').ne'
+    · exact h'
+    · exact absurd h.eq (habove y h').ne
+  · rcases h.lt_or_eq with h' | h'
+    · exact (hbelow _ hT0 h').le
+    · rw [h']; exact hfixF.eq.ge
+  · rcases h.lt_or_eq with h' | h'
+    · exact (habove _ h').le
+    · rw [← h']; exact hfixF.eq.le
 
 /-- Soft thresholding is Lipschitz in the point and in the threshold together. -/
 private theorem abs_softThreshold_sub_softThreshold_le {l θ : ℝ} (hl : 0 ≤ l) (hθ : 0 ≤ θ)
@@ -491,5 +623,41 @@ theorem eventually_tendsto_measureReal_csAmp_increment {μx μw : Measure ℝ}
   rw [Set.mem_ofPred_eq] at hp ⊢
   refine le_trans ?_ (le_abs_self _)
   linarith
+
+/-- **The lasso iteration at a calibrated threshold stops moving.** With thresholds `a τ_t`, where
+`τ > 0` solves the state evolution equation and `α 𝔼 P(a τ < |X + τ Z|) < 1` (the calibration to
+a positive penalty), the mean squared difference of two successive estimates tends to `0` in
+probability as the size of the instance and then the time grow. -/
+theorem eventually_tendsto_measureReal_csAmp_increment_of_calibration {μx μw : Measure ℝ}
+    [IsProbabilityMeasure μx] [IsProbabilityMeasure μw] {α R a τ : ℝ} (hα : 0 < α)
+    {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)] [∀ N, Fintype (κ N)]
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hμw : ∀ᵐ x ∂μw, |x| ≤ R) (hw : 0 < ∫ x, x ^ 2 ∂μw)
+    (ha : 0 ≤ a) (hτ : 0 < τ)
+    (hfix : ∫ x, x ^ 2 ∂μw + α * ∫ x, ∫ z, (softThreshold (a * τ) (x + τ * z) - x) ^ 2
+      ∂gaussianReal 0 1 ∂μx = τ ^ 2)
+    (hcontr : α * ∫ x, (gaussianReal 0 1).real {z | a * τ < |x + τ * z|} ∂μx < 1)
+    {lam : ℕ → ℝ} (hlam : ∀ t, lam t = a * √(csStateEvolution μx (∫ x, x ^ 2 ∂μw) α
+      (fun t => softThreshold (lam t)) t))
+    {ε : ℝ} (hε : 0 < ε) :
+    letI η := fun t => softThreshold (lam t)
+    letI η' := fun t (x : ℝ) => if lam t < |x| then (1 : ℝ) else 0
+    letI W := fun (N : ℕ) (ξ : EuclideanSpace ℝ (ι N × κ N)) =>
+      Matrix.of fun i j => ξ (i, j) / √(Fintype.card (ι N))
+    ∀ᶠ t in atTop, Tendsto (fun N => (((Measure.pi fun _ : ι N => μw).prod
+        (Measure.pi fun _ : κ N => μx)).prod
+          (stdGaussian (EuclideanSpace ℝ (ι N × κ N)))).real
+      {p | ε ≤ (Fintype.card (κ N) : ℝ)⁻¹ *
+          ∑ j, ((csAmp (W N p.2) (W N p.2 *ᵥ p.1.2 + p.1.1) η η' (t + 2)).1 j -
+            (csAmp (W N p.2) (W N p.2 *ᵥ p.1.2 + p.1.1) η η' (t + 1)).1 j) ^ 2}) atTop (𝓝 0) := by
+  have hT := tendsto_csStateEvolution_softThreshold hμx hw hα.le ha hτ hfix hlam
+  have hlam0 (t : ℕ) : 0 ≤ lam t := by rw [hlam t]; positivity
+  have hlamθ : Tendsto lam atTop (𝓝 (a * τ)) := by
+    have h := hT.sqrt.const_mul a
+    rw [Real.sqrt_sq hτ.le] at h
+    exact h.congr fun t => (hlam t).symm
+  exact eventually_tendsto_measureReal_csAmp_increment hα hn hmn hμx hμw hw (by positivity)
+    hτ.le hlam0 hlamθ hT hcontr hε
 
 end ProbabilityTheory

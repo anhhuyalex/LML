@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Statistics.Nonparametric.GaussianSequence.SoftThreshold
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+
 /-!
 # The state evolution equation of the lasso
 
@@ -23,6 +27,8 @@ The proof divides by `τ²`: the right side becomes `σ² / τ² + δ⁻¹ 𝔼 
 ## Main results
 
 * `TauCeti.softThresholdRisk_le_of_abs_le`: the risk of soft thresholding increases with `|θ|`.
+* `TauCeti.monotoneOn_mul_softThresholdRisk_inv_sqrt`: the state evolution map of soft
+  thresholding increases with the variance.
 * `ProbabilityTheory.existsUnique_sq_add_sq_mul_integral_comp_div_eq_iff`: the equation
   `σ² + τ² ∫ ρ (τ⁻¹ • x) ∂μ = τ²` for a bounded continuous `ρ` increasing along rays.
 * `ProbabilityTheory.existsUnique_softThreshold_stateEvolution_iff`: the lasso equation.
@@ -117,6 +123,74 @@ theorem integral_sq_softThreshold_mul_add_mul_sub {τ : ℝ} (hτ : 0 < τ) (α 
   rw [e, mul_comm α, softThreshold_mul hτ.le]
   conv_lhs => arg 1; arg 2; rw [hx]
   rw [← mul_sub, mul_pow]
+
+/-- The part of the risk coming from the observations which are set to zero. -/
+theorem sq_mul_le_softThresholdRisk {lam : ℝ} (hlam : 0 ≤ lam) (θ : ℝ) :
+    θ ^ 2 * (1 - ((gaussianReal 0 1).real (Ioi (lam - θ)) +
+      (gaussianReal 0 1).real (Ioi (lam + θ)))) ≤ softThresholdRisk lam θ := by
+  set A : Set ℝ := {z | |θ + z| ≤ lam} with hA
+  have hAm : MeasurableSet A := measurableSet_le (by fun_prop) measurable_const
+  have hsym : (gaussianReal 0 1).real (Iio (-lam - θ)) =
+      (gaussianReal 0 1).real (Ioi (lam + θ)) := by
+    have hmap : (gaussianReal 0 1).map (fun z => -z) = gaussianReal 0 1 := by
+      simpa using gaussianReal_map_neg (μ := 0) (v := 1)
+    conv_rhs => rw [← hmap]
+    rw [map_measureReal_apply measurable_neg measurableSet_Ioi]
+    congr 1
+    ext z
+    simp only [mem_preimage, mem_Ioi, mem_Iio]
+    constructor <;> intro h <;> linarith
+  have hcover : (univ : Set ℝ) ⊆ A ∪ (Ioi (lam - θ) ∪ Iio (-lam - θ)) := fun z _ => by
+    by_cases h : |θ + z| ≤ lam
+    · exact Or.inl h
+    rw [abs_le, not_and_or, not_le, not_le] at h
+    rcases h with h | h
+    · exact Or.inr (Or.inr (by rw [mem_Iio]; linarith))
+    · exact Or.inr (Or.inl (by rw [mem_Ioi]; linarith))
+  have h1 : 1 ≤ (gaussianReal 0 1).real A + ((gaussianReal 0 1).real (Ioi (lam - θ)) +
+      (gaussianReal 0 1).real (Ioi (lam + θ))) := by
+    rw [← probReal_univ (μ := gaussianReal 0 1), ← hsym]
+    refine (measureReal_mono hcover).trans ((measureReal_union_le _ _).trans ?_)
+    exact add_le_add_right (measureReal_union_le _ _) _
+  have hmem : MemLp (fun z => softThreshold lam (θ + z) - θ) 2 (gaussianReal 0 1) :=
+    ((lipschitzWith_softThreshold hlam).comp_memLp (softThreshold_of_abs_le (by simpa))
+      ((memLp_const θ).add IsGaussian.memLp_two_id)).sub (memLp_const θ)
+  calc _ ≤ θ ^ 2 * (gaussianReal 0 1).real A :=
+        mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg θ)
+    _ = ∫ z, A.indicator (fun _ => θ ^ 2) z ∂gaussianReal 0 1 := by
+        rw [integral_indicator_const _ hAm, smul_eq_mul, mul_comm]
+    _ ≤ ∫ z, (softThreshold lam (θ + z) - θ) ^ 2 ∂gaussianReal 0 1 := by
+        refine integral_mono ((integrable_const _).indicator hAm) hmem.integrable_sq fun z => ?_
+        by_cases hz : z ∈ A
+        · rw [indicator_of_mem hz, softThreshold_of_abs_le hz, zero_sub, neg_sq]
+        · rw [indicator_of_notMem hz]
+          exact sq_nonneg _
+    _ = softThresholdRisk lam θ := (softThresholdRisk_def lam θ).symm
+
+/-- **The state evolution map of soft thresholding is increasing**: `s r_α (x / √s)`, the mean
+squared error at noise variance `s` with threshold `α √s`, increases with `s`. -/
+theorem monotoneOn_mul_softThresholdRisk_inv_sqrt {α : ℝ} (hα : 0 ≤ α) (x : ℝ) :
+    MonotoneOn (fun s => s * softThresholdRisk α ((√s)⁻¹ * x)) (Ioi 0) := by
+  have hd (s : ℝ) (hs : 0 < s) : HasDerivAt (fun s => s * softThresholdRisk α ((√s)⁻¹ * x))
+      (softThresholdRisk α ((√s)⁻¹ * x) - ((√s)⁻¹ * x) ^ 2 *
+        (1 - ((gaussianReal 0 1).real (Ioi (α - (√s)⁻¹ * x)) +
+          (gaussianReal 0 1).real (Ioi (α + (√s)⁻¹ * x))))) s := by
+    have h0 : √s ≠ 0 := (Real.sqrt_pos.2 hs).ne'
+    have h1 := (((hasDerivAt_id s).sqrt hs.ne').inv h0).mul_const x
+    have h2 := (hasDerivAt_id s).mul
+      ((hasDerivAt_softThresholdRisk hα ((√s)⁻¹ * x)).comp s h1)
+    refine h2.congr_deriv ?_
+    have hss : √s ^ 2 = s := Real.sq_sqrt hs.le
+    simp only [id_eq, Function.comp_apply, Pi.inv_apply]
+    set t := √s with ht
+    rw [← hss]
+    simp only [ht]
+    field_simp
+    ring
+  refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ioi 0)
+    (fun s hs => (hd s hs).continuousAt.continuousWithinAt)
+    (fun s hs => (hd s (interior_subset hs)).hasDerivWithinAt) fun s _ => ?_
+  exact sub_nonneg.2 (sq_mul_le_softThresholdRisk hα _)
 
 end TauCeti
 

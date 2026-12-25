@@ -145,9 +145,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   `tendsto_measureReal_csAmp_increment_softThreshold`). `‖x^{t+1} − x^t‖ → 0` is done for
   convergent thresholds and variances (`tendsto_integral_softThreshold_increment`,
   `eventually_tendsto_measureReal_csAmp_increment`; their Lemma 4.3), without their Lemma C.1 or
-  the Jacobian argument. Left there: prove that `τ_t² → τ*²` when `θ_t = a τ_t` (their
-  Proposition 1.3, monotonicity of the state evolution map in the variance), which is a hypothesis
-  of these theorems, and the exponential rate. Possible
+  the Jacobian argument. `τ_t² → τ*²` for `θ_t = a τ_t` is done from the monotonicity of the state evolution map
+  (`monotoneOn_mul_softThresholdRisk_inv_sqrt`, `tendsto_csStateEvolution_softThreshold`;
+  their Proposition 1.3 without concavity), so the calibrated iteration stops moving
+  (`eventually_tendsto_measureReal_csAmp_increment_of_calibration`). Left there: the exponential
+  rate. Possible
   next project; the alternative route is the
   CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done

@@ -318,7 +318,13 @@ stay close at each of the finitely many times, hence so do the averages.
         ProbabilityTheory.tendsto_integral_softThreshold_increment,
         ProbabilityTheory.eventually_tendsto_measureReal_csAmp_increment,
         ProbabilityTheory.map_prod_gaussianReal_linear_eq_multivariateGaussian,
-        Real.tendsto_zero_of_le_mul_add}
+        Real.tendsto_zero_of_le_mul_add,
+        TauCeti.sq_mul_le_softThresholdRisk,
+        TauCeti.monotoneOn_mul_softThresholdRisk_inv_sqrt,
+        MonotoneOn.tendsto_iterate_of_unique_fixedPoint,
+        ProbabilityTheory.tendsto_csStateEvolution_softThreshold,
+        ProbabilityTheory.exists_eq_mul_sqrt_csStateEvolution,
+        ProbabilityTheory.eventually_tendsto_measureReal_csAmp_increment_of_calibration}
   \uses{thm:mei:cs-amp-joint-soft}
   \leanok
 \textbf{[Bayati--Montanari (LASSO risk), Lemma 4.3 and Lemma 5.7].} Let the thresholds
@@ -327,6 +333,12 @@ $\alpha\,\mathbb P(|X+\tau Z|>\theta)<1$. Then $\mathbb E\,(\eta_{t+1}(X+Z_{t+1}
 where $(Z_t,Z_{t+1})$ is the Gaussian pair of state evolution. If moreover the noise is not zero, then
 for every $\varepsilon>0$ and every large $t$ the probability that
 $d^{-1}\|x^{t+2}-x^{t+1}\|^2\ge\varepsilon$ tends to $0$.
+
+The hypotheses on $\theta_t$ and $\tau_t$ hold for the lasso: take $\theta_t=a\tau_t$ and let
+$\tau>0$ solve $\tau^2=v+\alpha\,\mathbb E(\eta_{a\tau}(X+\tau Z)-X)^2$ with $v>0$. Then
+$\tau_t^2\to\tau^2$ \textbf{[Bayati--Montanari (LASSO risk), Proposition 1.3]}, and the increments
+vanish as soon as $\alpha\,\mathbb P(|X+\tau Z|>a\tau)<1$, which holds at the threshold calibrated to
+a positive penalty.
 \end{theorem}
 \begin{proof}\leanok
 \uses{thm:mei:cs-amp-joint-soft}
@@ -348,8 +360,17 @@ Bayati and Montanari compute the Jacobian of the map $(\tau_{t-1}^2,\tau_t^2,y_t
 (\tau_t^2,\tau_{t+1}^2,y_{t+1})$ at its fixed point and use that the probability
 $\mathbb P(Z_1\in I,Z_2\in I)$ increases with the correlation (their Lemma C.1), which needs the noises
 to be positively correlated. The contraction used here holds for every correlation, so neither step is
-needed. Their exponential rate is not proved: it needs the rate of $\tau_t^2\to\tau^2$. The convergence
-of $\theta_t$ and $\tau_t^2$ is a hypothesis here.
+needed. Their exponential rate is not proved: it needs the rate of $\tau_t^2\to\tau^2$. For
+$\tau_t^2\to\tau^2$ the source uses the concavity of the state evolution map $F$; monotonicity of $F$
+and the uniqueness of its fixed point suffice. Monotonicity holds pointwise in the signal $x$: with
+$\vartheta=x/\sqrt s$,
+\begin{align*}
+\frac{d}{ds}\Big[s\,r_a(\vartheta)\Big] &= r_a(\vartheta)-\tfrac{\vartheta}{2}r_a'(\vartheta)
+  && \text{(chain rule)}\\
+&= r_a(\vartheta)-\vartheta^2\,\mathbb P(|\vartheta+Z|\le a) && \text{(formula for $r_a'$)}\\
+&\ge 0 && \text{($\eta_a(\vartheta+Z)=0$ on this event),}
+\end{align*}
+where $r_a(\vartheta)=\mathbb E(\eta_a(\vartheta+Z)-\vartheta)^2$.
 \end{remark}
 
 \begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
