@@ -1860,8 +1860,81 @@ is needed.
 Apply Theorem~\ref{thm:gfConvexLimit} to $-f(\Gamma\,\cdot\,)$.
 \end{proof}
 
-Existence of a solution, and that it stays away from the boundary of the domain, are assumptions of
-Theorem~\ref{thm:zv:poissonFlowLimit}; neither is formalized.
+Theorem~\ref{thm:zv:poissonFlowLimit} assumes the existence of a solution which stays away from the
+boundary of the domain. Both assumptions can be removed when the priors form a barrier.
+
+\begin{lemma}[Global existence of gradient flows on open domains]
+\label{lem:zv:gradientFlowExistence}
+\lean{ConvexOpt.exists_forwardGFTrajectory_of_isCompact}
+\leanok
+Let $D$ be an open subset of a Hilbert space, $f$ differentiable on $D$ with a locally Lipschitz
+gradient, and $V$ a closed subspace containing all gradients. If $w_0\in D$ and
+$K=\{x\in D\cap(w_0+V): f(x)\le f(w_0)\}$ is compact, then $\dot w=-\nabla f(w)$, $w(0)=w_0$, has a
+solution on $[0,\infty)$ with $w(t)\in K$.
+\end{lemma}
+\begin{proof}
+\leanok
+Take the maximal solution. Its derivative lies in $V$, so it stays in $w_0+V$, and $f$ does not
+increase along it, so it stays in $K$. A maximal solution which stays in a compact subset of the
+domain exists for all forward times (Tau Ceti).
+\end{proof}
+
+\litsource{No source found in this generality; it is the standard escape lemma for ordinary
+differential equations applied to a sublevel set.}
+
+\begin{lemma}[Functions of a linear image]
+\label{lem:zv:gradientOrthogonalKer}
+\lean{gradient_mem_orthogonal_ker, ContinuousLinearMap.isCompact_setOf_sub_mem_orthogonal_ker,
+  isMinOn_preimage_of_isMinOn_sub_mem_orthogonal_ker}
+\leanok
+Let $f(g)$ depend only on $Tg$ for a continuous linear map $T$. Then $\nabla f(g)\in(\ker T)^\perp$. In
+finite dimensions the $g\in w_0+(\ker T)^\perp$ with $Tg$ in a compact set form a compact set, and a
+minimizer of $f$ over the sublevel set of $w_0$ in the slice of $T^{-1}(P)$ minimizes $f$ over all of
+$T^{-1}(P)$.
+\end{lemma}
+\begin{proof}
+\leanok
+$f$ is constant along $\ker T$; $T$ is injective on $(\ker T)^\perp$; and projecting onto
+$w_0+(\ker T)^\perp$ does not change $Tg$.
+\end{proof}
+
+\begin{lemma}[The maximum of $a\log c-bc$]
+\label{lem:zv:mulLogSubMul}
+\lean{Real.mul_log_sub_mul_le}
+\leanok
+$a\log c-bc\le a\log(a/b)-a$ for $a\ge0$, $b>0$, $c>0$.
+\end{lemma}
+\begin{proof}
+\leanok
+Apply $\log x\le x-1$ to $x=bc/a$.
+\end{proof}
+
+\begin{theorem}[The preconditioned circuit solves the MAP problem]
+\label{thm:zv:poissonFlowGlobal}
+\lean{PoissonSensing.exists_gradientFlow_tendsto_isMinOn}
+\leanok
+\uses{thm:zv:poissonFlowLimit, lem:zv:gradientFlowExistence, lem:zv:gradientOrthogonalKer,
+  lem:zv:mulLogSubMul}
+Let $r_k>0$, $A_{kj}\ge0$, $s_k\ge0$, $\alpha_j>1$, $\lambda_j>0$ and $\tau=1$, with no condition on
+$\Gamma$. From every $g(0)$ with $\Gamma g(0)>0$ the flow exists for all $t\ge0$, keeps
+$\Gamma g(t)>0$, and converges to some $g_\infty$ with $\Gamma g_\infty>0$ such that $\Gamma g_\infty$
+maximizes the posterior among the concentrations $\Gamma g$, $g$ arbitrary.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:poissonFlowLimit, lem:zv:gradientFlowExistence, lem:zv:gradientOrthogonalKer,
+  lem:zv:mulLogSubMul}
+By Lemma~\ref{lem:zv:mulLogSubMul} each term of $f$ is bounded above, so a lower bound on $f$ confines
+every $(\Gamma g)_j$ to a compact interval in $(0,\infty)$. Lemma~\ref{lem:zv:gradientOrthogonalKer}
+gives compactness of the sublevel set in $g(0)+(\ker\Gamma)^\perp$, which contains the flow and a
+maximizer. Apply Lemma~\ref{lem:zv:gradientFlowExistence} and Theorem~\ref{thm:zv:poissonFlowLimit}.
+\end{proof}
+
+\litsource{No source found; the thesis asserts convergence of the circuit (15.2)--(15.3) without
+proof.}
+
+The shapes equal to one, for which the priors give no barrier at zero, are only covered by the
+conditional Theorem~\ref{thm:zv:poissonFlowLimit}.
 
 \begin{remark}[Shapes below one: how serious, and fixes]
 \label{rem:zv:errorPoissonShape}

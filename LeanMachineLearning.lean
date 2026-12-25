@@ -176,6 +176,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GreedyAp
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NearCoordinateAxis
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NormDerivBound
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NormPowSMul
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalKer
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthonormalSubspace
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OverlapLipschitz
@@ -269,6 +270,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogVarian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MatchingBethe
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulLogSubMul
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MultinomialEntropy
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddPow
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddRpowRate
@@ -1619,6 +1621,7 @@ public import LeanMachineLearning.Optimization.Approximation.Universal
 public import LeanMachineLearning.Optimization.ConvexOpt
 public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
+public import LeanMachineLearning.Optimization.ConvexOpt.GradientFlowExistence
 public import LeanMachineLearning.Optimization.ConvexOpt.StationaryPoints
 public import LeanMachineLearning.Optimization.ConvexOpt.StochasticGradient
 public import LeanMachineLearning.Optimization.ConvexOpt.StrongConvexity

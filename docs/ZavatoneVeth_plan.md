@@ -240,8 +240,9 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   flow is `ConvexOpt.hasDerivAt_comp_of_neg_gradient` for `g ↦ f (Γ g)`. Done: the trajectory converges to a MAP estimate
   (`PoissonSensing.exists_tendsto_gradientFlow`, from the general
   `ForwardGFTrajectory.exists_tendsto_of_convex`; `gf_convex_convergence` now only asks for
-  differentiability along the trajectory and the gradient inequality against `z`). Open: existence
-  of a solution staying inside the domain, and the sampler's invariance (nonlinear drift).
+  differentiability along the trajectory and the gradient inequality against `z`). Existence of the
+  solution is done for shapes `> 1` (section "Chapter 15: global existence"). Open: the sampler's
+  invariance (nonlinear drift).
 
 **Appendix I.3 (MAP circuit stability), done:** linear stability of the `(q, p)` circuit for all time
 constants (`Matrix/DampedStability`), which the thesis leaves open. Open: the non-negativity
@@ -792,3 +793,17 @@ Octo, LeanExplore and grep.
 * To do: the squared norm of a `d` dimensional Gaussian has small ball exponent `d / 2`.
 * To do (not ours): `NTK.gaussianReal_Icc_bound` duplicates Tau Ceti `gaussianReal_Icc_neg_le`.
 * To do: derive `scalarCurvatureOfJet_sum_vecMulVec` by contracting `riemannOfJet_sum_vecMulVec`.
+
+## Chapter 15: global existence of the preconditioned circuit (done)
+
+`PoissonSensing.exists_gradientFlow_tendsto_isMinOn` removes both assumptions on the trajectory of
+`exists_tendsto_gradientFlow` (positive baselines, nonnegative sensing matrix, shapes `> 1`, any
+`Γ`). General tools: `ConvexOpt.exists_forwardGFTrajectory_of_isCompact` (open domain, closed
+subspace of gradients; over Tau Ceti `odeMaximalSolution`), the `OrthogonalKer` lemmas and
+`Real.mul_log_sub_mul_le`.
+
+Duplicate check (Octo, grep): `exists_forward_flow` (ForMathlib `ForwardFlow`) is for fields defined
+and Lipschitz on balls of the whole space, not for an open domain; Tau Ceti's `GlobalSolution` needs
+a globally Lipschitz field. Kept: real scalar field `f` (gradient flow); shapes `> 1` (at `1` there is
+no barrier; only the conditional theorem applies). To do: a version of the existence lemma for a
+general vector field with a Lyapunov function (would also serve non-gradient preconditioned flows).
